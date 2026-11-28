@@ -88,3 +88,77 @@ Counted over 200 default worlds (summary level chronicle plus holding openers of
 - `5703 e987 artifact_recovered/50: After the slaying of its keeper, the Zamuguk Horde recovered Kukh's Hammer, a hammer, from the hoard of Mossback Zeet.`
 
 Reading notes: kind 116 (burial) is not a summary line; the 'lost' line names the field but not the bearer; the staff line has no cause clause (no occasion is cited for a tower-born making in the template's cause words, which reads well enough); the sack and capture lines dominate (405 and 248 of 745 summary takings), so one artifact passes between realms in a run of near-identical lines.
+
+## Recalibration with corruption (r4)
+
+Engine `572b6eb` (branch `p5/11-calib2`, spec r4, ruling L-28). Data only; `artifacts.toml` and one line of `report.toml` (cause words), mirrored byte for byte into `worldgen/tests/data/geo` and `geo-small`. No C++ change, no golden re-recorded, no ctest. Scripts and tables: `~/.cache/the-unmapped/out/p511-calib2/` (`scripts/sweep.sh`, `m12.py`, `agg12.py`; tables `t1`..`t7` (seeds 0-49), `FA`, `FB`, `Om Od Oh Oc Ot`). Six tuning sweeps (t2 to t7) after the untuned baseline t1. `exposed` is a proxy (a world with a realm-kept evil holding, a faith-exposed relic or a corrupted ruler), not the spec's exact CR0b.
+
+### Values changed (old to new)
+
+- Rows 13 and 14 `chance_permille`: `divine_bless` 600 to **1000**, `cult_adopted` 500 to **1000**. Alone this lifted evil artifacts from 19 to 23 of 50 worlds (t2): the pool is bounded by the evil gods' acts, as the engineer found.
+- **Two new evil rows** (`god_camp = "evil"`, appended after row 14, so earlier draws are unchanged): `divine_curse.civilization` 300 and `divine_mark.civilization` 300, bearer realm, classes arms/armour/regalia. A data-only widening of the pool (the spec's L-27 would have reported a miss at rows 13 and 14 alone). `report.toml`: the cause words of `artifact_made` gain `divine_curse=a curse laid,divine_mark=a profane mark`. Lead's call whether these two rows are acceptable.
+- `corrupt_permille` 150 to **80**, `corrupt_years` 25 to **55** (fewer periods per artifact: less clustering; max in a world 17 at 100/40, 10 at 70/40, 7 at 80/55).
+- `corrupt_bearer_permille` 300 to **220**, `corrupt_bearer_years` 10 to **20**, `corrupt_sack_permille` 500 to **1000**.
+- Untouched: `corrupt_camp_permille`, `corrupt_warlike_permille` (500; 650 gave 35 warlike to 14 grasping), the divine-champion row, all r1 values.
+
+### Table, default 1024 worlds (A = seeds 0-99, B = 100-199)
+
+| Target | Bound | A | B |
+| --- | --- | --- | --- |
+| CR0 worlds with an evil artifact | >=50 | 75 | 71 |
+| CR0b exposed worlds (proxy) | >=35 | 74 | 71 |
+| CR1 worlds with a corrupted ruler | 20-60 | 41 | 54 |
+| CR2 corruptions a world: median; max | 0-2; <=8 | 0; 7 | 1; 7 |
+| CR3 worlds with a war by a corrupted ruler; share of wars | >=10; <=8% | 10; 0.4% | 12; 0.4% |
+| CR4 warlike / grasping | both occur | 49 / 56 | 59 / 72 |
+| **BR1 worlds with a corrupted general or hero; max** | 10-40; <=4 | 18; 3 | **8**; 2 |
+| **BR2 worlds with a sack citing one; share of sacks** | >=5; <=5% | **2**; 0.1% | **0**; 0.0% |
+| AR1 artifacts: median; max; worlds with one | 8-20; <=40; >=95 | 16; 40; 100 | 18; 40; 100 |
+| gods' share of artifacts | <=25% | 14.3 | 14.0 |
+| AR2 smith-made; dwarven; commissions; casters; gods | >=45; >=30; >=10; >=5; >=5 | 76.2; 44.5; 32.6; 9.5; 14.3 | 76.6; 44.8; 30.6; 9.5; 14.0 |
+| **AR3 changed hands** | >=30% | 30.4 | **28.0** |
+| AR8 figures, max (lead's restatement) | <=320 | 274 | 238 |
+| C1 wars median | 22-28 | 26 | 26 |
+| G2 standing median; population median | >=81; >=205,000 | 85; 215,806 | 87; 210,758 |
+| **T16 per thousand** | <=2 | **2.38** (9 of 3,780) | 0.75 |
+| T18 summary median (max) | <=750 | 673 (816) | 688 (824) |
+| M4a / M4b | >=85; avg>=65, each>=60 | 97 / 75 | 94 / 76 |
+| **CU6 prophets** | <=70% pooled | 68.7 | 68.9 (pooled 68.8) |
+
+Corrupted rulers a world, A: 59 worlds 0, 13 one, 13 two, 7 three, then 2, 1, 3, 2 at four, five, six, seven. B: 46 / 18 / 16 / 10 / 5 / 1 / 2 / 2. Dark gifts 50 and 54 (faith relics 20 and 29); rulers turned through a faith 5 and 1; heroes taking up an evil arm 10 and 8. The P5-06 exile and disputed-succession counts, FU/PN/CU/DP guards other than the above were not re-aggregated beyond the table printed by `agg11` (`FA/table.txt`, `FB/table.txt`); no line there changed class from the first calibration except T16 on A.
+
+### Option sets (seeds 0-19)
+
+| Set | Result |
+| --- | --- |
+| `meddling` | evil artifacts in 15 of 20 worlds; corrupted rulers in 11, median 1, max 9; bearers 4 worlds; wars 24; standing 82; population 199,477 (the set's own low value, as before); T16 0 |
+| `distant` | evil artifacts in 4 of 20, corrupted rulers in 2 (3 each), no bearer: the pool follows the gods' acts, which this setting nearly removes; T16 3.27 on 917 battles (3 repeats); figures max 271 |
+| `--monster-pressure high` | evil artifacts 13 worlds, rulers 4, bearers 3 (heroes); standing 77, population 188,115 (as P5-08's high set); wars 22 |
+| `--civs-per-race 4` | evil artifacts 19 worlds, median 3, corrupted rulers median 5, max 19 (the cap of 8 is a default-world bound); wars 98.5; summary median 978; figures max 416 |
+| `--event-intensity turbulent` | evil 15 worlds, rulers 12 (max 7), bearers 2; wars 33; summary median 720; figures max 470; T16 4.18 (7 repeats) |
+
+### Misses, plainly
+
+1. **BR2: sacks citing a corrupted general** 2 worlds on A, 0 on B (bound 5; 0.1% against 5% max). The sack term fires only when a corrupted general leads the conquering side: with 24 corrupted bearers in 100 worlds it is rare. `corrupt_sack_permille` is at its 1000 ceiling; the next lever is the number of bearers, which the data pulls against BR1's max of 4 and the clustering of rulers.
+2. **BR1 on B**: 8 worlds (bound 10); A has 18. Pooled 13 of 100. Both samples are within the 4-per-world cap (max 3 and 2).
+3. **AR3 on B** 28.0% (bound 30; A 30.4%).
+4. **T16 on A** 2.38 per thousand (9 repeats of 3,780); B 0.75. Not touched by any value moved here (t1 1.20 and t6 1.73 on seeds 0-49 under similar data); history shifts with every data change.
+5. CU6 68.8% pooled stays above 60% and under the 70% restatement (P5-08's miss, not a lever here).
+6. CR1 on B 54 of 100 (bound 60) and CR3 on A exactly 10 are at their edges. CR0b is a proxy.
+7. Option sets: `distant` has almost no pool (4 of 20); `meddling` and `high` populations are the sets' own lows.
+8. Guard G2 and the ruler target did not pull against each other (standing median 85 and 87).
+
+### Paths that still rarely fire
+
+Per 200 default worlds: corrupted generals 28 against heroes 5 (the hero route needs a `hero_rose` while a kept evil arm is held; 18 heroes took up an evil arm, 5 were turned); rulers turned by a faith (relic enshrined at a temple whose cult the realm follows) 6, so 6.13 is a thin path; sacks citing a corruption 2; `artifact_made` by a profane mark 4 summary lines (curse laid 15, dark blessing 13); wars citing a corruption 12 and 12 in the two samples (6 are visible at summary level).
+
+### Chronicle lines (summary level, seeds 0 to 199)
+
+- `3732 e167 artifact_made/45: In answer to a dark blessing, Kurz'ugold the Red Banner bestowed Gnitgnunk, a hammer, upon the Warrens of Kozz.`
+- `5943 e555 artifact_made/45: In answer to a curse laid, Dak'makh the Maker of Orcs bestowed the Helm of Reard, a helm, upon the Stird League.`
+- `5570 e732 artifact_made/45: In answer to a profane mark, Gnokink the Maker of Goblins bestowed Iethles, a spear, upon the Court of Miena.`
+- `5875 e589 artifact_made/45: In answer to a faith taken, Nislozz the Maker of Goblins bestowed the Chalice of Ashodcol, a chalice, upon the Kingdom of Ashur.`
+- `4927 e431 artifact_corrupted/50: Geex-Kritch, a sword of Sneezz-Drik the Burner of Halls, turned the heart of the Gnankgeerk Mob under Kruslunk the Dark.`
+- `5923 e838 bearer_corrupted/50: Gnizz-Slox's Spear, a spear of Uraamduush the Red Banner, turned the heart of Gnoggskoz the Butcher of the Warrens of Zagskig, who would put cities to the sword.`
+- `4754 e572 war_declared/70: The Snoskrag Mob under Slub-Grux the Dark declared war on the Bik Horde over Nettlecombe. (Claimed since 4296.) [causes e516, e558]` (cites a corruption)
+- A hero bearer line and a sack citing a corruption do not appear at summary level in these 200 worlds (the sack path fired in 2 worlds, see the stats), so none is quoted.
