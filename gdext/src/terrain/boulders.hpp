@@ -30,7 +30,7 @@ inline constexpr std::uint32_t ROCK_MESH_KEY = 0x524F434Bu;
 // (1000 - MB0)) of the mountain weight and K the cluster factor
 // clamp(1000 + K_GAIN n / 32768, 0, K_MAX) of a value-noise octave of
 // CLUSTER_LAMBDA m (V3D-06 r1: q from the amplitude above 200 cm, at most 256).
-inline constexpr std::int64_t BOULDER_Q_PATCH = 384;
+inline constexpr std::int64_t BOULDER_Q_PATCH = 1024;  // first retune: 384
 inline constexpr std::int64_t BOULDER_Q_MOUNT = 1024;
 inline constexpr std::int64_t BOULDER_Q_MAX = 1024;  // 4 per cell, 156 per hectare
 inline constexpr std::int64_t BOULDER_MB0 = 100;

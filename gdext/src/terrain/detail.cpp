@@ -452,11 +452,15 @@ DetailFactors build_detail_factors(const Layout& layout, std::span<const std::in
             out.ridge[k] = static_cast<std::int16_t>(count > 0 ? sr[k] / count : 0);
             out.billow[k] = static_cast<std::int16_t>(count > 0 ? sb[k] / count : 0);
             out.a_cell[k] = static_cast<std::int32_t>(std::min<std::int64_t>(A_MAX_CM, ab * M / 1000 * P / 1000) * wn / 1000);
-            // Hummocks: rough patches (scaled down on marsh and fen, whose
-            // amplitude is below grassland's) and the mountains.
+            // Hummocks: the larger of the rough patches' (scaled down on marsh
+            // and fen, whose amplitude is below grassland's) and the
+            // mountains', the latter with P at most HUM_MOUNT_P_MAX (second
+            // retune: a sum with P up to 7000 broke U59's 45 degree bound on
+            // patches at the foot of hills).
             const std::int64_t tf = std::clamp<std::int64_t>(ab * 1000 / DETAIL_AMPLITUDE[1].amp_cm, 0, 1000);
             const std::int64_t hm = mw * (2000 - mw) / 1000;
-            const std::int64_t h = HUM_PATCH_CM * R / 1000 * tf / 1000 + HUM_MOUNT_CM * hm / 1000 * P / 1000;
+            const std::int64_t h = std::max(HUM_PATCH_CM * R / 1000 * tf / 1000,
+                                            HUM_MOUNT_CM * hm / 1000 * std::min<std::int64_t>(P, HUM_MOUNT_P_MAX) / 1000);
             out.h_cell[k] = static_cast<std::int32_t>(std::min<std::int64_t>(H_MAX_CM, h) * wn / 1000);
         }
     }

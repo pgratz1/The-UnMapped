@@ -170,7 +170,7 @@ TEST_CASE("U67 patch field: determinism, range, skew, smoothness") {
                 CHECK(z == patch_z(seed, xm, zm));
                 const std::int32_t P = patch_factor(z);
                 CHECK(P >= 330);
-                CHECK(P <= 4000);
+                CHECK(P <= 7000);
                 ++total;
                 calm += P <= 1000 ? 1u : 0u;
                 low += P <= 500 ? 1u : 0u;
@@ -182,24 +182,28 @@ TEST_CASE("U67 patch field: determinism, range, skew, smoothness") {
         }
         MESSAGE("seed ", seed, ": P <= 1000 ", calm, ", <= 500 ", low, ", >= 2000 ", rough, ", R > 0 ", some_rough,
                 ", R 1000 ", any, " of ", total, "; largest step over 16 m ", worst_step);
-        // The skew: most ground at or below today's level, a fifth or more at
-        // half of it or less, a minority at twice or more.
-        CHECK(calm * 100 >= 70 * total);
+        // The skew (second retune, Paul 2026-11-28: patches rougher and more
+        // common): 50 to 65 % of the ground at or below the base level, 8 % or
+        // more at half of it or less, 18 to 28 % at twice it or more.
+        CHECK(calm * 100 >= 50 * total);
+        CHECK(calm * 100 <= 65 * total);
         CHECK(low * 100 >= 8 * total);
-        CHECK(rough * 100 >= 3 * total);
-        CHECK(rough * 100 <= 15 * total);
-        CHECK(some_rough * 100 >= 5 * total);
-        CHECK(some_rough * 100 <= 25 * total);
+        CHECK(rough * 100 >= 18 * total);
+        CHECK(rough * 100 <= 28 * total);
+        CHECK(some_rough * 100 >= 20 * total);
+        CHECK(some_rough * 100 <= 40 * total);
         CHECK(any > 0);
-        // No lines: P is continuous and changes by at most a quarter of its
-        // range (1,000 per mille) between neighbouring 16 m cells, so the
-        // steepest change from calm to rough takes 50 m or more.
-        CHECK(worst_step <= 1000);
+        // No lines: P is continuous and changes by at most 1,500 per mille
+        // (under a quarter of its range) between neighbouring 16 m cells, so
+        // the steepest change from calm to the roughest takes 64 m or more.
+        CHECK(worst_step <= 1500);
     }
     CHECK(patch_factor(-1000) == 330);
-    CHECK(patch_factor(250) == 1000);
-    CHECK(patch_factor(450) == 2000);
-    CHECK(patch_factor(1000) == 4000);
+    CHECK(patch_factor(40) == 830);
+    CHECK(patch_factor(240) == 2000);
+    CHECK(patch_factor(400) == 4500);
+    CHECK(patch_factor(550) == 7000);
+    CHECK(patch_factor(1000) == 7000);
     CHECK(rough_weight(ROUGH_Z0) == 0);
     CHECK(rough_weight(ROUGH_Z1) == 1000);
 }
@@ -388,10 +392,10 @@ TEST_CASE("U57 field: wet quads, sea guard, recorded hashes") {
     const GroundField f4 = build_ground_field(w.plan(4));
     const std::uint64_t h8 = fnv1a64(f8.heights.data(), f8.heights.size() * sizeof(float));
     const std::uint64_t h4 = fnv1a64(f4.heights.data(), f4.heights.size() * sizeof(float));
-    // Recorded with GCC 2026-11-28 after the retune (patch field, hummocks,
-    // terraces); the same on Clang and MSVC (integer only).
-    CHECK(h8 == 5536572764916579651ull);
-    CHECK(h4 == 6527249536233757528ull);
+    // Recorded with GCC 2026-11-28 after the second retune (rougher, more common
+    // patches); the same on Clang and MSVC (integer only).
+    CHECK(h8 == 5697836679773927737ull);
+    CHECK(h4 == 3085121244799283906ull);
 }
 
 TEST_CASE("U58 pads") {
@@ -684,8 +688,11 @@ TEST_CASE("detail stats on plain grassland") {
     for (const auto& s : stats) {
         MESSAGE("type ", s.type, " rms ", s.rms, " steep ", s.steep_pm, " windows ", s.windows);
         if (s.type == 1) {
+            // The median window is calm ground at about the base level: with
+            // the second retune's patches (Paul 2026-11-28, more common) about
+            // half of the grassland lies at or below it (0.23 m before, 0.33 after).
             CHECK(s.rms > 0.08);
-            CHECK(s.rms < 0.30);
+            CHECK(s.rms < 0.40);
             CHECK(s.steep_pm < 5.0);
         }
     }

@@ -57,16 +57,24 @@ inline constexpr std::int32_t PATCH_LAMBDA_SMALL = 320;   // m
 inline constexpr std::int32_t PATCH_LAMBDA_LARGE = 1024;  // m
 inline constexpr std::int32_t PATCH_W_LARGE = 600;
 // Patch factor P (per mille) piecewise linear in z through these knots,
-// constant beyond the ends.
-inline constexpr std::array<std::array<std::int32_t, 2>, 4> PATCH_KNOTS = {{{-450, 330}, {250, 1000}, {450, 2000}, {600, 4000}}};
-// Rough weight R (per mille): smoothstep of z from ROUGH_Z0 to ROUGH_Z1.
-inline constexpr std::int32_t ROUGH_Z0 = 300;
-inline constexpr std::int32_t ROUGH_Z1 = 550;
+// constant beyond the ends. Second retune (Paul, 2026-11-28: patches rougher
+// and more common): 55 to 60 % of the ground at P <= 1000, 21 to 24 % at
+// P >= 2000, P up to 7000 (first retune: {-450, 330}, {250, 1000}, {450, 2000},
+// {600, 4000}).
+inline constexpr std::array<std::array<std::int32_t, 2>, 5> PATCH_KNOTS = {
+    {{-450, 330}, {40, 830}, {240, 2000}, {400, 4500}, {550, 7000}}};
+// Rough weight R (per mille): smoothstep of z from ROUGH_Z0 to ROUGH_Z1
+// (first retune: 300 to 550).
+inline constexpr std::int32_t ROUGH_Z0 = 160;
+inline constexpr std::int32_t ROUGH_Z1 = 400;
 // Hummocks: three octaves, rounded (no billow), half the cell's ridge in mountains.
 inline constexpr std::array<std::int32_t, 3> HUM_LAMBDA = {96, 48, 24};
 inline constexpr std::array<std::int32_t, 3> HUM_PM = {350, 400, 250};
-inline constexpr std::int32_t HUM_PATCH_CM = 700;   // at R 1000 on grassland-like ground
+inline constexpr std::int32_t HUM_PATCH_CM = 1500;  // at R 1000 on grassland-like ground (first retune: 700)
 inline constexpr std::int32_t HUM_MOUNT_CM = 2000;  // times mw (2000 - mw) / 1000, so foothills get most of it
+// The mountain hummocks read P at most this (the first retune's top), and the
+// cell takes the larger of the patch and mountain hummocks (first retune: the sum).
+inline constexpr std::int32_t HUM_MOUNT_P_MAX = 4000;
 inline constexpr std::int32_t H_MAX_CM = 2000;
 // The hummocks take this share (per mille) of the cell's ridge.
 inline constexpr std::int32_t HUM_RIDGE_PM = 500;
