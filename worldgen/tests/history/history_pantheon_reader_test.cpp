@@ -149,7 +149,7 @@ TEST_CASE("P5-08 9: the site, figure and monster rows") {
         refused_prefix("S6", "UPDATE site SET origin_event = 1 WHERE id = " + n(b.sanctum) + ";",
                        "corrupt table 'site': row " + n(b.sanctum) + ": ");
     }
-    refused_prefix("R1", "UPDATE figure SET role = 8 WHERE id = " + n(b.champion) + ";",
+    refused_prefix("R1", "UPDATE figure SET role = 9 WHERE id = " + n(b.champion) + ";",
                    "corrupt table 'figure': row " + n(b.champion) + ": ");
     refused_prefix("R2", "UPDATE figure SET start_event = 1 WHERE id = " + n(b.champion) + ";",
                    "corrupt table 'figure': row " + n(b.champion) + ": ");
@@ -181,7 +181,7 @@ TEST_CASE("P5-08 9: a schema 13 world (as 0.29.0 writes) is refused with the ver
                                            "'schema_version';");
     auto r = db::WorldReader::open(p13);
     REQUIRE_FALSE(r.ok());
-    CHECK(r.error().message.find("world schema version 13, this build reads 14") != std::string::npos);
+    CHECK(r.error().message.find("world schema version 13, this build reads 15") != std::string::npos);
 }
 
 }  // TEST_SUITE

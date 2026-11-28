@@ -76,6 +76,8 @@ bool link_names_target(const wh::LoadedHistory& h, std::int64_t event, std::stri
         return same(h.view.region_name_at_event(l.id, event)) || same(h.view.region_name_at_event(l.id, event - 1));
     }
     if (*type == wh::EntityType::monster && same(h.view.monster_noun(l.id))) return true;
+    // P5-11 7.6: an artifact link is its name or its kind phrase ("a sword")
+    if (*type == wh::EntityType::artifact && same(h.view.artifact_kind_text(l.id))) return true;
     return same(h.view.name(*type, l.id));
 }
 

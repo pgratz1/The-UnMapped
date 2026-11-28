@@ -621,17 +621,24 @@ events = [
   { kind = "warren_delved", salience = 15, template = "{telling?Ever greedy for the dark, |Squabbling and scraping, |Grub by grub and stone by stone, |Whipped on by their chiefs, |Stealing each other's picks, |Gnawing like rats, |Chasing a rumour of gold, |Fleeing the daylight, |In fits of greed and spite, }{civilization} dug the warrens of {@settlement} {depth?deeper|below the reach of daylight|down among the mountain's roots|into the oldest dark beneath the world}{telling?, and ate what they found there|, and found a nest of blind worms|, and lost a dozen in a fall|, and fought over a lump of silver|, and found old bones to gnaw|, and heard something breathing|, and struck a cold black water|, and found a passage no goblin had cut|, and came up shrieking}." },
   { kind = "warren_sealed", salience = 50, template = "{telling?|Shrieking and stabbing in the dark, |With rockfall and fire, }{civilization}{civilization:under}{telling? caved in the tunnels over | blocked the deep ways against | buried }{monster}{telling? beneath | under | deep below }{@settlement}{telling?||, and no goblin went that way again}." },
   # P5-08 8.2 (generator 0.30.0): kinds 100 to 110.
-  { kind = "divine_bless", salience = 55, template = "{@causes:sacked=the sack of a city,settlement_captured=a city taken,civ_conquered=a realm conquered,war_won=a war won,battle=a battle won,battle_led=a battle won,allied_battle=a battle won,monster_slain=a monster slain,monster_slain_by_hero=a monster slain,became_city=a city grown great,became_town=a town grown,deep_sealed=the deep sealed,deep_woken=greed in the deep,refuge_held=a refuge held,peace=a peace made,tribute=tribute paid,truce=a truce made,mine_opened=a mine opened,delving_deepened=deep delving,arms_sold=arms sold,blight=a blighted land,trade_opened=trade opened,tower_founded=a tower raised,book_written=a book written,alliance_formed=an oath sworn,spoils_shared=spoils shared,ally_joined_war=an ally's faith kept,alliance_betrayed=an oath broken,spoils_withheld=spoils withheld,ally_refused=a call to arms refused,ally_withdrew=an ally's flight,colony_founded=the felling of the wild,settlement_abandoned=land given back to the wild,outpost_abandoned=land given back to the wild,cult_adopted=a faith taken up,cult_suppressed=its faithful put down|Pleased by |, }{actor:titled}{telling? blessed| smiled upon| set its hand over}{effect?| the fields of| the arms of} {civilization}{years?| for a year| for # years}." },
-  { kind = "divine_curse", salience = 60, template = "{@causes:sacked=the sack of a city,settlement_captured=a city taken,civ_conquered=a realm conquered,war_won=a war won,battle=a battle won,battle_led=a battle won,allied_battle=a battle won,monster_slain=a monster slain,monster_slain_by_hero=a monster slain,became_city=a city grown great,became_town=a town grown,deep_sealed=the deep sealed,deep_woken=greed in the deep,refuge_held=a refuge held,peace=a peace made,tribute=tribute paid,truce=a truce made,mine_opened=a mine opened,delving_deepened=deep delving,arms_sold=arms sold,blight=a blighted land,trade_opened=trade opened,tower_founded=a tower raised,book_written=a book written,alliance_formed=an oath sworn,spoils_shared=spoils shared,ally_joined_war=an ally's faith kept,alliance_betrayed=an oath broken,spoils_withheld=spoils withheld,ally_refused=a call to arms refused,ally_withdrew=an ally's flight,colony_founded=the felling of the wild,settlement_abandoned=land given back to the wild,outpost_abandoned=land given back to the wild,cult_adopted=a faith taken up,cult_suppressed=its faithful put down|Angered by |, }{actor:titled}{effect?| sent a pestilence upon| withered the fields of| turned the fortunes of war against} {civilization}{dead?|; one died|; # died}." },
-  { kind = "divine_champion", salience = 55, template = "{@causes:sacked=the sack of a city,settlement_captured=a city taken,civ_conquered=a realm conquered,war_won=a war won,battle=a battle won,battle_led=a battle won,allied_battle=a battle won,monster_slain=a monster slain,monster_slain_by_hero=a monster slain,became_city=a city grown great,became_town=a town grown,deep_sealed=the deep sealed,deep_woken=greed in the deep,refuge_held=a refuge held,peace=a peace made,tribute=tribute paid,truce=a truce made,mine_opened=a mine opened,delving_deepened=deep delving,arms_sold=arms sold,blight=a blighted land,trade_opened=trade opened,tower_founded=a tower raised,book_written=a book written,alliance_formed=an oath sworn,spoils_shared=spoils shared,ally_joined_war=an ally's faith kept,alliance_betrayed=an oath broken,spoils_withheld=spoils withheld,ally_refused=a call to arms refused,ally_withdrew=an ally's flight,colony_founded=the felling of the wild,settlement_abandoned=land given back to the wild,outpost_abandoned=land given back to the wild,cult_adopted=a faith taken up,cult_suppressed=its faithful put down|Pleased by |, }{actor:titled}{telling? raised up| chose| set its mark upon} {figure} as the champion of {civilization}." },
-  { kind = "divine_monster", salience = 60, template = "{@causes:sacked=the sack of a city,settlement_captured=a city taken,civ_conquered=a realm conquered,war_won=a war won,battle=a battle won,battle_led=a battle won,allied_battle=a battle won,monster_slain=a monster slain,monster_slain_by_hero=a monster slain,became_city=a city grown great,became_town=a town grown,deep_sealed=the deep sealed,deep_woken=greed in the deep,refuge_held=a refuge held,peace=a peace made,tribute=tribute paid,truce=a truce made,mine_opened=a mine opened,delving_deepened=deep delving,arms_sold=arms sold,blight=a blighted land,trade_opened=trade opened,tower_founded=a tower raised,book_written=a book written,alliance_formed=an oath sworn,spoils_shared=spoils shared,ally_joined_war=an ally's faith kept,alliance_betrayed=an oath broken,spoils_withheld=spoils withheld,ally_refused=a call to arms refused,ally_withdrew=an ally's flight,colony_founded=the felling of the wild,settlement_abandoned=land given back to the wild,outpost_abandoned=land given back to the wild,cult_adopted=a faith taken up,cult_suppressed=its faithful put down|Angered by |, }{actor:titled}{telling? sent| loosed| woke} {monster}, {monster:kind}, against {civilization}." },
-  { kind = "divine_mark", salience = 45, template = "{@causes:sacked=the sack of a city,settlement_captured=a city taken,civ_conquered=a realm conquered,war_won=a war won,battle=a battle won,battle_led=a battle won,allied_battle=a battle won,monster_slain=a monster slain,monster_slain_by_hero=a monster slain,became_city=a city grown great,became_town=a town grown,deep_sealed=the deep sealed,deep_woken=greed in the deep,refuge_held=a refuge held,peace=a peace made,tribute=tribute paid,truce=a truce made,mine_opened=a mine opened,delving_deepened=deep delving,arms_sold=arms sold,blight=a blighted land,trade_opened=trade opened,tower_founded=a tower raised,book_written=a book written,alliance_formed=an oath sworn,spoils_shared=spoils shared,ally_joined_war=an ally's faith kept,alliance_betrayed=an oath broken,spoils_withheld=spoils withheld,ally_refused=a call to arms refused,ally_withdrew=an ally's flight,colony_founded=the felling of the wild,settlement_abandoned=land given back to the wild,outpost_abandoned=land given back to the wild,cult_adopted=a faith taken up,cult_suppressed=its faithful put down|After |, }{actor:titled}{profane? cursed| hallowed} the ground of {site}." },
+  { kind = "divine_bless", salience = 55, template = "{@causes:sacked=the sack of a city,settlement_captured=a city taken,civ_conquered=a realm conquered,war_won=a war won,battle=a battle won,battle_led=a battle won,allied_battle=a battle won,monster_slain=a monster slain,monster_slain_by_hero=a monster slain,became_city=a city grown great,became_town=a town grown,deep_sealed=the deep sealed,deep_woken=greed in the deep,refuge_held=a refuge held,peace=a peace made,tribute=tribute paid,truce=a truce made,mine_opened=a mine opened,delving_deepened=deep delving,arms_sold=arms sold,blight=a blighted land,trade_opened=trade opened,tower_founded=a tower raised,book_written=a book written,alliance_formed=an oath sworn,spoils_shared=spoils shared,ally_joined_war=an ally's faith kept,alliance_betrayed=an oath broken,spoils_withheld=spoils withheld,ally_refused=a call to arms refused,ally_withdrew=an ally's flight,colony_founded=the felling of the wild,settlement_abandoned=land given back to the wild,outpost_abandoned=land given back to the wild,cult_adopted=a faith taken up,cult_suppressed=its faithful put down,artifact_made=a great work forged,artifact_taken=a treasure taken|Pleased by |, }{actor:titled}{telling? blessed| smiled upon| set its hand over}{effect?| the fields of| the arms of} {civilization}{years?| for a year| for # years}." },
+  { kind = "divine_curse", salience = 60, template = "{@causes:sacked=the sack of a city,settlement_captured=a city taken,civ_conquered=a realm conquered,war_won=a war won,battle=a battle won,battle_led=a battle won,allied_battle=a battle won,monster_slain=a monster slain,monster_slain_by_hero=a monster slain,became_city=a city grown great,became_town=a town grown,deep_sealed=the deep sealed,deep_woken=greed in the deep,refuge_held=a refuge held,peace=a peace made,tribute=tribute paid,truce=a truce made,mine_opened=a mine opened,delving_deepened=deep delving,arms_sold=arms sold,blight=a blighted land,trade_opened=trade opened,tower_founded=a tower raised,book_written=a book written,alliance_formed=an oath sworn,spoils_shared=spoils shared,ally_joined_war=an ally's faith kept,alliance_betrayed=an oath broken,spoils_withheld=spoils withheld,ally_refused=a call to arms refused,ally_withdrew=an ally's flight,colony_founded=the felling of the wild,settlement_abandoned=land given back to the wild,outpost_abandoned=land given back to the wild,cult_adopted=a faith taken up,cult_suppressed=its faithful put down,artifact_made=a great work forged,artifact_taken=a treasure taken|Angered by |, }{actor:titled}{effect?| sent a pestilence upon| withered the fields of| turned the fortunes of war against} {civilization}{dead?|; one died|; # died}." },
+  { kind = "divine_champion", salience = 55, template = "{@causes:sacked=the sack of a city,settlement_captured=a city taken,civ_conquered=a realm conquered,war_won=a war won,battle=a battle won,battle_led=a battle won,allied_battle=a battle won,monster_slain=a monster slain,monster_slain_by_hero=a monster slain,became_city=a city grown great,became_town=a town grown,deep_sealed=the deep sealed,deep_woken=greed in the deep,refuge_held=a refuge held,peace=a peace made,tribute=tribute paid,truce=a truce made,mine_opened=a mine opened,delving_deepened=deep delving,arms_sold=arms sold,blight=a blighted land,trade_opened=trade opened,tower_founded=a tower raised,book_written=a book written,alliance_formed=an oath sworn,spoils_shared=spoils shared,ally_joined_war=an ally's faith kept,alliance_betrayed=an oath broken,spoils_withheld=spoils withheld,ally_refused=a call to arms refused,ally_withdrew=an ally's flight,colony_founded=the felling of the wild,settlement_abandoned=land given back to the wild,outpost_abandoned=land given back to the wild,cult_adopted=a faith taken up,cult_suppressed=its faithful put down,artifact_made=a great work forged,artifact_taken=a treasure taken|Pleased by |, }{actor:titled}{telling? raised up| chose| set its mark upon} {figure} as the champion of {civilization}." },
+  { kind = "divine_monster", salience = 60, template = "{@causes:sacked=the sack of a city,settlement_captured=a city taken,civ_conquered=a realm conquered,war_won=a war won,battle=a battle won,battle_led=a battle won,allied_battle=a battle won,monster_slain=a monster slain,monster_slain_by_hero=a monster slain,became_city=a city grown great,became_town=a town grown,deep_sealed=the deep sealed,deep_woken=greed in the deep,refuge_held=a refuge held,peace=a peace made,tribute=tribute paid,truce=a truce made,mine_opened=a mine opened,delving_deepened=deep delving,arms_sold=arms sold,blight=a blighted land,trade_opened=trade opened,tower_founded=a tower raised,book_written=a book written,alliance_formed=an oath sworn,spoils_shared=spoils shared,ally_joined_war=an ally's faith kept,alliance_betrayed=an oath broken,spoils_withheld=spoils withheld,ally_refused=a call to arms refused,ally_withdrew=an ally's flight,colony_founded=the felling of the wild,settlement_abandoned=land given back to the wild,outpost_abandoned=land given back to the wild,cult_adopted=a faith taken up,cult_suppressed=its faithful put down,artifact_made=a great work forged,artifact_taken=a treasure taken|Angered by |, }{actor:titled}{telling? sent| loosed| woke} {monster}, {monster:kind}, against {civilization}." },
+  { kind = "divine_mark", salience = 45, template = "{@causes:sacked=the sack of a city,settlement_captured=a city taken,civ_conquered=a realm conquered,war_won=a war won,battle=a battle won,battle_led=a battle won,allied_battle=a battle won,monster_slain=a monster slain,monster_slain_by_hero=a monster slain,became_city=a city grown great,became_town=a town grown,deep_sealed=the deep sealed,deep_woken=greed in the deep,refuge_held=a refuge held,peace=a peace made,tribute=tribute paid,truce=a truce made,mine_opened=a mine opened,delving_deepened=deep delving,arms_sold=arms sold,blight=a blighted land,trade_opened=trade opened,tower_founded=a tower raised,book_written=a book written,alliance_formed=an oath sworn,spoils_shared=spoils shared,ally_joined_war=an ally's faith kept,alliance_betrayed=an oath broken,spoils_withheld=spoils withheld,ally_refused=a call to arms refused,ally_withdrew=an ally's flight,colony_founded=the felling of the wild,settlement_abandoned=land given back to the wild,outpost_abandoned=land given back to the wild,cult_adopted=a faith taken up,cult_suppressed=its faithful put down,artifact_made=a great work forged,artifact_taken=a treasure taken|After |, }{actor:titled}{profane? cursed| hallowed} the ground of {site}." },
   { kind = "cult_founded", salience = 50, template = "{telling?In the name of |Calling upon |Sworn to }{god:titled}, {founder} founded {faction} at {site} in {@settlement}." },
   { kind = "cult_spread", salience = 25, template = "{faction} spread from {from} into {civilization}{@causes:trade_opened=the roads of trade,alliance_formed=the bonds of alliance| along |}." },
   { kind = "cult_adopted", salience = 45, template = "{civilization}{civilization:under} took {faction} as the faith of the realm." },
   { kind = "cult_suppressed", salience = 50, template = "{civilization}{civilization:under} put down {faction}{hidden?, and its faithful fled into hiding|}." },
   { kind = "tower_taken_up", salience = 20, template = "{@causes:figure_died=the death of its last master|After |, }{figure} of {civilization} became master of {site}." },
   { kind = "tower_abandoned", salience = 25, template = "{@causes:figure_died=the death of its last master|After |, }{site} of {civilization} stood empty." },
+  # P5-11 8.2 (generator 0.31.0): kinds 111 to 116.
+  { kind = "artifact_made", salience = 45, template = "{@causes:war_declared=the coming of war,sacked=the sack of a city,civ_conquered=a realm conquered,succession_disputed=a throne disputed,hero_rose=a hunt begun,settlement_overrun=a town overrun,deep_woken=a horror woken in the deep,divine_champion=a champion raised,cult_founded=a cult founded|In answer to |, }{maker:all}{god:titled}{maker_kind?| forged| forged| wrought| bestowed} {artifact}, {artifact:kind},{maker_kind?| for| for| for| upon} {civilization}{maker_kind?|| at the forges of ||}{maker_realm:all}." },
+  { kind = "artifact_taken", salience = 40, template = "{@causes:fell_in_battle=the fall of its bearer,sacked=the sack of a city,settlement_captured=the taking of a city,civ_conquered=the fall of a realm,civ_ended=the end of a realm|After |, }{taker} took {artifact}, {artifact:kind}, from {from}." },
+  { kind = "artifact_lost", salience = 35, template = "{@causes:fell_in_battle=the fall of its bearer,sacked=the sack of a city,civ_ended=the end of a realm|After |, }{artifact}, {artifact:kind}, was lost to {civilization} in {@region}." },
+  { kind = "artifact_hoarded", salience = 50, template = "{@causes:hero_slain=the death of its bearer,monster_raid=a raid,hold_lost=the fall of a hold|After |, }{monster} carried {artifact}, {artifact:kind}, off from {civilization} to its hoard." },
+  { kind = "artifact_recovered", salience = 50, template = "{@causes:monster_slain_by_hero=the slaying of its keeper,monster_slain=the slaying of its keeper,peace=a war won,war_won=a war won|After |, }{civilization} recovered {artifact}, {artifact:kind}{how?|, from the hoard of |, from }{monster:all}{from:all}." },
+  { kind = "artifact_buried", salience = 25, template = "{artifact}, {artifact:kind}, was laid in the grave of {figure} of {civilization}." },
 ]
 )";
 
@@ -1353,6 +1360,9 @@ tower_spacing_permille = 30
 hero_return_years = 100
 # P5-08 12.6 (generator 0.30.0): a tower without a master lapses after these years (0: never).
 tower_lapse_years = 200
+# P5-11 4.3 (generator 0.31.0): a smith's age at entry, per mille of lifespan.
+smith_age_permille = 250
+smith_age_span_permille = 300
 )";
 
 inline constexpr std::string_view ALLIANCES_TOML = R"(# Alliances, trade and the dwarves' mines and arms (spec P5-04 4.2).
@@ -1536,6 +1546,7 @@ temple_forms = ["The Hall of {god}", "The Deep Shrine of {god}"]
 sanctum_forms = ["The Sealed Hall of {god}"]
 sacred_forms = ["The Hallowed Stone of {god}"]
 profane_forms = ["The Shunned Delving of {god}"]
+artifact_forms = ["{root}", "The {title} of {root}", "{root}'s Rune-{title}"]
 )";
     }
     if (id == "elven") {
@@ -1544,14 +1555,16 @@ temple_forms = ["The House of {god}", "The White Fane of {god}"]
 sanctum_forms = ["The Hidden Fane of {god}"]
 sacred_forms = ["The Blessed Grove of {god}"]
 profane_forms = ["The Withered Grove of {god}"]
+artifact_forms = ["{root}", "The {title} of {root}", "The Silver {title} of {root}"]
 )";
     }
     if (id == "faerie") {
-        return R"(cult_forms = ["The Dreamers of {god}", "The Hidden Ring of {god}"]
+        return R"(cult_forms = ["The Dreamers of {god}", "The Silver Ring of {god}"]
 temple_forms = ["The Bower of {god}", "The Moon-Glade of {god}"]
 sanctum_forms = ["The Lost Bower of {god}"]
 sacred_forms = ["The Shining Ring of {god}"]
 profane_forms = ["The Black Ring of {god}"]
+artifact_forms = ["{root}", "The Moon-{title} of {root}", "The {title} of {root}"]
 )";
     }
     if (id == "goblin") {
@@ -1560,6 +1573,7 @@ temple_forms = ["The Pit of {god}", "The Bone-House of {god}"]
 sanctum_forms = ["The Secret Pit of {god}"]
 sacred_forms = ["The Fat Stone of {god}"]
 profane_forms = ["The Stinking Ground of {god}"]
+artifact_forms = ["{root}", "{root}'s {title}", "The Black {title} of {root}"]
 )";
     }
     if (id == "human") {
@@ -1568,6 +1582,7 @@ temple_forms = ["The Temple of {god}", "The Sanctuary of {god}"]
 sanctum_forms = ["The Hidden Sanctum of {god}"]
 sacred_forms = ["The Holy Ground of {god}"]
 profane_forms = ["The Cursed Ground of {god}"]
+artifact_forms = ["{root}", "The {title} of {root}", "{root}'s {title}"]
 )";
     }
     if (id == "orcish") {
@@ -1576,6 +1591,7 @@ temple_forms = ["The Blood-Hall of {god}", "The War-Fane of {god}"]
 sanctum_forms = ["The Black Cave of {god}"]
 sacred_forms = ["The Red Stone of {god}"]
 profane_forms = ["The Ashen Field of {god}"]
+artifact_forms = ["{root}", "The Red {title} of {root}", "{root}'s {title}"]
 )";
     }
     return "";
@@ -1655,7 +1671,7 @@ profane_years = 300
 champion_epithet = "Chosen of {god}"
 cult_found_permille = 400
 cult_fear_permille = 700
-cult_spread_permille = 20
+cult_spread_permille = 6
 affinity_permille = { same = 1000, near = 500, opposed = 100 }
 adopt_regard = 50
 adopt_permille = 15
@@ -1667,6 +1683,8 @@ rival_faith_points = 40
 suppress_points = 120
 hide_permille = 800
 sanctum_hops = 3
+# P5-11 12.2 (generator 0.31.0): a suppressed cult does not spread back into the realm for these years.
+cult_return_years = 1500
 
 [history.pantheon.creator]
 favour = { bless = 400, champion = 450, mark = 150 }
@@ -1723,6 +1741,7 @@ deeds = [
     { kind = "arms_sold", role = "seller", points = 10, who = "any", against = "" },
     { kind = "deep_sealed", role = "civilization", points = 30, who = "any", against = "" },
     { kind = "deep_woken", role = "civilization", points = -40, who = "any", against = "" },
+    { kind = "artifact_made", role = "maker_realm", points = 20, who = "any", against = "" },
 ]
 )";
 inline constexpr std::string_view GOD_DEATH_TOML = R"(# P5-08 4.1 (generator 0.30.0): a god of the pantheon.
@@ -1841,6 +1860,7 @@ deeds = [
     { kind = "war_won", role = "winner", points = 25, who = "any", against = "" },
     { kind = "ally_refused", role = "ally", points = -30, who = "any", against = "" },
     { kind = "ally_withdrew", role = "ally", points = -30, who = "any", against = "" },
+    { kind = "artifact_taken", role = "taker", points = 10, who = "any", against = "" },
 ]
 )";
 inline constexpr std::string_view GOD_WILD_TOML = R"(# P5-08 4.1 (generator 0.30.0): a god of the pantheon.
@@ -1863,6 +1883,208 @@ deeds = [
     { kind = "outpost_abandoned", role = "civilization", points = 10, who = "any", against = "" },
 ]
 )";
+
+inline constexpr std::string_view ARTIFACTS_TOML = R"(# P5-11 4.3 (generator 0.31.0): the artifacts. What occasions a making (4.4),
+# the forge's factor, the rest between makings, the world's cap, deep metal,
+# the caps of the effects and the chances of the moves (6.7).
+[history.artifacts]
+occasions = [
+    { kind = "war_declared", role = "defender", chance_permille = 180, bearer = "general", classes = { arms = 500, armour = 300, regalia = 0, relic = 0, staff = 150 } },
+    { kind = "war_declared", role = "attacker", chance_permille = 100, bearer = "general", classes = { arms = 600, armour = 300, regalia = 0, relic = 0, staff = 150 } },
+    { kind = "sacked", role = "defender", chance_permille = 160, bearer = "realm", classes = { arms = 600, armour = 200, regalia = 0, relic = 0, staff = 300 } },
+    { kind = "civ_conquered", role = "conqueror", chance_permille = 320, bearer = "realm", classes = { arms = 0, armour = 0, regalia = 1000, relic = 0, staff = 1000 } },
+    { kind = "succession_disputed", role = "civilization", chance_permille = 60, bearer = "realm", classes = { arms = 0, armour = 0, regalia = 1000, relic = 0, staff = 1000 } },
+    { kind = "hero_rose", role = "civilization", chance_permille = 240, bearer = "figure", classes = { arms = 600, armour = 300, regalia = 0, relic = 0, staff = 1000 } },
+    { kind = "settlement_overrun", role = "civilization", chance_permille = 240, bearer = "realm", classes = { arms = 700, armour = 0, regalia = 0, relic = 0, staff = 300 } },
+    { kind = "deep_woken", role = "civilization", chance_permille = 640, bearer = "realm", classes = { arms = 600, armour = 0, regalia = 0, relic = 0, staff = 500 } },
+    { kind = "divine_champion", role = "civilization", chance_permille = 800, bearer = "figure", classes = { arms = 600, armour = 400, regalia = 0, relic = 0, staff = 1000 } },
+    { kind = "cult_founded", role = "civilization", chance_permille = 130, bearer = "site", classes = { arms = 0, armour = 0, regalia = 0, relic = 1000, staff = 1000 } },
+    { kind = "tower_founded", role = "civilization", chance_permille = 120, bearer = "realm", classes = { arms = 0, armour = 0, regalia = 0, relic = 0, staff = 1000 } },
+    { kind = "book_written", role = "civilization", chance_permille = 40, bearer = "realm", classes = { arms = 0, armour = 0, regalia = 0, relic = 0, staff = 1000 } },
+]
+forge_chance_permille = 2000
+realm_rest_years = 30
+world_max = 40
+deep_metal_depth = 3
+deep_metal_permille = 30
+force_max_permille = 150
+hunt_max_permille = 200
+claim_max_permille = 1000
+burial_permille = 150
+battle_take_permille = 850
+sack_take_permille = 1000
+capture_take_permille = 1000
+raid_take_permille = 800
+hoard_hunt_permille = 50
+)";
+inline constexpr std::string_view ARTIFACT_AXE_TOML = R"(# P5-11 4.1 (generator 0.31.0): a kind of artifact.
+[artifact.axe]
+class = "arms"
+title = "Axe"
+noun = "axe"
+weight = 250
+battle_permille = 40
+hunt_permille = 60
+claim_permille = 100
+)";
+inline constexpr std::string_view ARTIFACT_CHALICE_TOML = R"(# P5-11 4.1 (generator 0.31.0): a kind of artifact.
+[artifact.chalice]
+class = "relic"
+title = "Chalice"
+noun = "chalice"
+weight = 300
+battle_permille = 0
+hunt_permille = 0
+claim_permille = 300
+)";
+inline constexpr std::string_view ARTIFACT_CROWN_TOML = R"(# P5-11 4.1 (generator 0.31.0): a kind of artifact.
+[artifact.crown]
+class = "regalia"
+title = "Crown"
+noun = "crown"
+weight = 500
+battle_permille = 0
+hunt_permille = 0
+claim_permille = 500
+)";
+inline constexpr std::string_view ARTIFACT_HAMMER_TOML = R"(# P5-11 4.1 (generator 0.31.0): a kind of artifact.
+[artifact.hammer]
+class = "arms"
+title = "Hammer"
+noun = "hammer"
+weight = 200
+battle_permille = 40
+hunt_permille = 60
+claim_permille = 100
+)";
+inline constexpr std::string_view ARTIFACT_HAUBERK_TOML = R"(# P5-11 4.1 (generator 0.31.0): a kind of artifact.
+[artifact.hauberk]
+class = "armour"
+title = "Hauberk"
+noun = "hauberk"
+weight = 300
+battle_permille = 30
+hunt_permille = 30
+claim_permille = 100
+)";
+inline constexpr std::string_view ARTIFACT_HELM_TOML = R"(# P5-11 4.1 (generator 0.31.0): a kind of artifact.
+[artifact.helm]
+class = "armour"
+title = "Helm"
+noun = "helm"
+weight = 300
+battle_permille = 30
+hunt_permille = 30
+claim_permille = 100
+)";
+inline constexpr std::string_view ARTIFACT_IDOL_TOML = R"(# P5-11 4.1 (generator 0.31.0): a kind of artifact.
+[artifact.idol]
+class = "relic"
+title = "Idol"
+noun = "idol"
+weight = 300
+battle_permille = 0
+hunt_permille = 0
+claim_permille = 300
+)";
+inline constexpr std::string_view ARTIFACT_ORB_TOML = R"(# P5-11 4.1 (generator 0.31.0): a kind of artifact.
+[artifact.orb]
+class = "staff"
+title = "Orb"
+noun = "orb"
+weight = 300
+battle_permille = 0
+hunt_permille = 40
+claim_permille = 100
+)";
+inline constexpr std::string_view ARTIFACT_RELIQUARY_TOML = R"(# P5-11 4.1 (generator 0.31.0): a kind of artifact.
+[artifact.reliquary]
+class = "relic"
+title = "Reliquary"
+noun = "reliquary"
+weight = 400
+battle_permille = 0
+hunt_permille = 0
+claim_permille = 300
+)";
+inline constexpr std::string_view ARTIFACT_RING_TOML = R"(# P5-11 4.1 (generator 0.31.0): a kind of artifact.
+[artifact.ring]
+class = "regalia"
+title = "Ring"
+noun = "ring"
+weight = 200
+battle_permille = 0
+hunt_permille = 0
+claim_permille = 300
+)";
+inline constexpr std::string_view ARTIFACT_SCEPTRE_TOML = R"(# P5-11 4.1 (generator 0.31.0): a kind of artifact.
+[artifact.sceptre]
+class = "regalia"
+title = "Sceptre"
+noun = "sceptre"
+weight = 300
+battle_permille = 0
+hunt_permille = 0
+claim_permille = 400
+)";
+inline constexpr std::string_view ARTIFACT_SHIELD_TOML = R"(# P5-11 4.1 (generator 0.31.0): a kind of artifact.
+[artifact.shield]
+class = "armour"
+title = "Shield"
+noun = "shield"
+weight = 400
+battle_permille = 30
+hunt_permille = 20
+claim_permille = 100
+)";
+inline constexpr std::string_view ARTIFACT_SPEAR_TOML = R"(# P5-11 4.1 (generator 0.31.0): a kind of artifact.
+[artifact.spear]
+class = "arms"
+title = "Spear"
+noun = "spear"
+weight = 250
+battle_permille = 40
+hunt_permille = 80
+claim_permille = 100
+)";
+inline constexpr std::string_view ARTIFACT_STAFF_TOML = R"(# P5-11 4.1 (generator 0.31.0): a kind of artifact.
+[artifact.staff]
+class = "staff"
+title = "Staff"
+noun = "staff"
+weight = 700
+battle_permille = 0
+hunt_permille = 40
+claim_permille = 100
+)";
+inline constexpr std::string_view ARTIFACT_SWORD_TOML = R"(# P5-11 4.1 (generator 0.31.0): a kind of artifact.
+[artifact.sword]
+class = "arms"
+title = "Sword"
+noun = "sword"
+weight = 500
+battle_permille = 50
+hunt_permille = 60
+claim_permille = 150
+)";
+inline void add_artifact_files(std::map<std::string, std::string>& f) {
+    f["history/artifacts.toml"] = std::string(ARTIFACTS_TOML);
+    f["artifacts/axe.toml"] = std::string(ARTIFACT_AXE_TOML);
+    f["artifacts/chalice.toml"] = std::string(ARTIFACT_CHALICE_TOML);
+    f["artifacts/crown.toml"] = std::string(ARTIFACT_CROWN_TOML);
+    f["artifacts/hammer.toml"] = std::string(ARTIFACT_HAMMER_TOML);
+    f["artifacts/hauberk.toml"] = std::string(ARTIFACT_HAUBERK_TOML);
+    f["artifacts/helm.toml"] = std::string(ARTIFACT_HELM_TOML);
+    f["artifacts/idol.toml"] = std::string(ARTIFACT_IDOL_TOML);
+    f["artifacts/orb.toml"] = std::string(ARTIFACT_ORB_TOML);
+    f["artifacts/reliquary.toml"] = std::string(ARTIFACT_RELIQUARY_TOML);
+    f["artifacts/ring.toml"] = std::string(ARTIFACT_RING_TOML);
+    f["artifacts/sceptre.toml"] = std::string(ARTIFACT_SCEPTRE_TOML);
+    f["artifacts/shield.toml"] = std::string(ARTIFACT_SHIELD_TOML);
+    f["artifacts/spear.toml"] = std::string(ARTIFACT_SPEAR_TOML);
+    f["artifacts/staff.toml"] = std::string(ARTIFACT_STAFF_TOML);
+    f["artifacts/sword.toml"] = std::string(ARTIFACT_SWORD_TOML);
+}
 
 inline void add_pantheon_files(std::map<std::string, std::string>& f) {
     f["history/pantheon.toml"] = std::string(PANTHEON_TOML);
@@ -1899,6 +2121,7 @@ inline Files shipped_files() {
     f["history/alliances.toml"] = std::string(ALLIANCES_TOML);   // P5-04 4.2
     add_monster_files(f);   // P5-02 4.1 to 4.3
     add_pantheon_files(f);   // P5-08 4.1, 4.2
+    add_artifact_files(f);   // P5-11 4.1, 4.3
     return f;
 }
 
@@ -1910,6 +2133,7 @@ inline std::string_view kind_of_directory(std::string_view directory) {
     if (directory == "beasts") return "beast";      // P5-02 4.1
     if (directory == "monsters") return "monster";  // P5-02 4.2
     if (directory == "gods") return "god";          // P5-08 4.1
+    if (directory == "artifacts") return "artifact";   // P5-11 4.1
     return {};
 }
 
@@ -2043,7 +2267,8 @@ inline const std::vector<std::string_view>& naming_fields() {
                                                      "person_forms", "tower_forms", "library_forms", "book_titles",
                                                      "regnal_permille",   // P5-06 (generator 0.27.0)
                                                      "cult_forms", "temple_forms", "sanctum_forms", "sacred_forms",
-                                                     "profane_forms"};   // P5-08 6.7 (generator 0.30.0)
+                                                     "profane_forms",   // P5-08 6.7 (generator 0.30.0)
+                                                     "artifact_forms"};   // P5-11 6.9 (generator 0.31.0)
     return v;
 }
 inline const std::vector<std::string_view>& chronology_fields() {

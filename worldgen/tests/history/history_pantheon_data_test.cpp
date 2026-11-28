@@ -227,7 +227,7 @@ TEST_CASE("P5-08 4.2: history.pantheon in order with its starts, bounds, absence
         "defeat_permille", "pestilence_toll_permille", "send_hops", "sacred_growth_permille", "profane_years",
         "champion_epithet", "cult_found_permille", "cult_fear_permille", "cult_spread_permille", "affinity_permille",
         "adopt_regard", "adopt_permille", "suppress_permille", "temper_adopt_permille", "temper_suppress_permille",
-        "faith_points", "rival_faith_points", "suppress_points", "hide_permille", "sanctum_hops", "creator"};
+        "faith_points", "rival_faith_points", "suppress_points", "hide_permille", "sanctum_hops", "creator", "cult_return_years"};
     REQUIRE(d->record.size() == order.size());
     for (std::size_t i = 0; i < order.size(); ++i) CHECK(d->record.name_at(i) == order[i]);
     // Integration: the shipped (calibrated, 15.2) values; 4.2's starts were regard_fade_per_century 20,
@@ -238,9 +238,9 @@ TEST_CASE("P5-08 4.2: history.pantheon in order with its starts, bounds, absence
         {"flare_regard", 130}, {"flare_permille", 100}, {"bless_years", 50}, {"curse_years", 50},
         {"plenty_growth_permille", 800}, {"withering_growth_permille", 500}, {"valour_permille", 50},
         {"defeat_permille", 60}, {"pestilence_toll_permille", 50}, {"send_hops", 3}, {"sacred_growth_permille", 200},
-        {"profane_years", 300}, {"cult_found_permille", 400}, {"cult_fear_permille", 700}, {"cult_spread_permille", 20},
+        {"profane_years", 300}, {"cult_found_permille", 400}, {"cult_fear_permille", 700}, {"cult_spread_permille", 6},
         {"adopt_regard", 50}, {"adopt_permille", 15}, {"suppress_permille", 8}, {"faith_points", 60},
-        {"rival_faith_points", 40}, {"suppress_points", 120}, {"hide_permille", 800}, {"sanctum_hops", 3}};
+        {"rival_faith_points", 40}, {"suppress_points", 120}, {"hide_permille", 800}, {"sanctum_hops", 3}, {"cult_return_years", 1500}};
     for (const auto& [k, v] : starts) {
         CAPTURE(k);
         CHECK(d->record.get_int(k) == v);

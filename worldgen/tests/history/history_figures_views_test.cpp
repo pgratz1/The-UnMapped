@@ -70,7 +70,7 @@ TEST_CASE("P5-06 10.1, 10.2, 10.4, 10.5: report v8: header, [figures], [sites] w
     for (const HistoryLevel level : {HistoryLevel::summary, HistoryLevel::full}) {
         const std::string text = hrtest::report_of(r, level);
         CAPTURE(level == HistoryLevel::full);
-        CHECK(starts(text, "# worldgen history v11"));
+        CHECK(starts(text, "# worldgen history v12"));
         const auto fb = block(text, "[figures]");
         REQUIRE_FALSE(fb.empty());
         std::map<std::int64_t, std::int64_t> by_role;
@@ -83,7 +83,7 @@ TEST_CASE("P5-06 10.1, 10.2, 10.4, 10.5: report v8: header, [figures], [sites] w
                                   std::to_string(by_role[1]) + ", claimants " + std::to_string(by_role[2]) +
                                   ", generals " + std::to_string(by_role[3]) + ", heroes " + std::to_string(by_role[4]) +
                                   ", casters " + std::to_string(by_role[5]) + ", champions " + std::to_string(by_role[6]) +
-                                  ", prophets " + std::to_string(by_role[7]) + "; alive at the end " +
+                                  ", prophets " + std::to_string(by_role[7]) + ", smiths " + std::to_string(by_role[8]) + "; alive at the end " +
                                   std::to_string(alive);
         CHECK(fb.front() == count);
         std::size_t listed = 0;

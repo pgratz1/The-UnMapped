@@ -119,6 +119,13 @@ TEST_CASE("P4-05 engineer: render_event_linked") {
             }
             name = h.view.name(type, l.id);
             REQUIRE(name != nullptr);
+            if (type == wh::EntityType::artifact) {
+                // P5-11 7.6: `{artifact}` is the name, `{artifact:kind}` its kind phrase ("a sword")
+                const std::string* kind_text = h.view.artifact_kind_text(l.id);
+                CHECK(((kind_text != nullptr && s == *kind_text) || s == *name ||
+                       (name->rfind("The ", 0) == 0 && s == "the " + name->substr(4))));
+                continue;
+            }
             CHECK((s == *name || (name->rfind("The ", 0) == 0 && s == "the " + name->substr(4))));
         }
     }

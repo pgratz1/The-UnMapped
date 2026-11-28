@@ -304,7 +304,9 @@ inline wd::ContentSet figures_zero_of(const wd::ContentSet& base0) {
     // "without" a subsystem build no pantheon either).
     wd::Record activity;
     for (const char* a : {"distant", "normal", "meddling"}) activity.add(a, V(0));
-    return with_history(fig, "pantheon", {{"activity_permille", wd::Value::record(std::move(activity))}});
+    const wd::ContentSet pan = with_history(fig, "pantheon", {{"activity_permille", wd::Value::record(std::move(activity))}});
+    // P5-11 (0.31.0), spec 4.3 and 14: the artifacts at their zero (the `zero` tuning: `occasions` empty).
+    return with_history(pan, "artifacts", {{"occasions", wd::Value::array({})}});
 }
 inline wd::ContentSet alliances_zero_of(const wd::ContentSet& base) {
     return figures_zero_of(without_origin_allies(

@@ -10,6 +10,7 @@
 // p3_06_conflict_api.hpp.
 
 #include "worldgen/history/alliances.hpp"
+#include "worldgen/history/artifacts.hpp"
 #include "worldgen/history/figures.hpp"
 #include "worldgen/history/monsters.hpp"
 #include "worldgen/history/pantheon.hpp"
@@ -692,6 +693,9 @@ inline void check_invariants_06(const Tables& t, const eng::HistoryInputs& in, s
             for (const std::int64_t c : x.causes.at(id)) {
                 if (x.kind(c) == 78) {
                     ++arms;
+                } else if (x.kind(c) == 100 || x.kind(c) == 101 || x.kind(c) == 111) {
+                    // P5-11 7.2, 12.1: a battle of a led force may also cite the artifact_made of its sword, and any
+                    // battle a divine_bless or divine_curse in force for its side (13 item 8)
                 } else {
                     cs.push_back(c);
                 }
@@ -1881,6 +1885,8 @@ struct ConflictConfig {
     // P5-08 6.12 item 3 (0.30.0): the pantheon after the figures (the third tension source, the intervention source
     // and applier), in the full configuration only
     std::unique_ptr<worldgen::history::PantheonSubsystem> pantheon;
+    // P5-11 6.10 item 3 (0.31.0): the artifacts after the pantheon, conflict's and the monsters' artifact view
+    std::unique_ptr<worldgen::history::ArtifactsSubsystem> artifacts;
     bool default_interventions = true;
 
     // with_relations defaults to with_monsters: the full configuration of the history stage (0.24.0), or P5-02's
@@ -1922,6 +1928,12 @@ struct ConflictConfig {
                 pantheon->set_conflict(pair->sub.get());
                 pair->peoples.sub->set_divine(pantheon.get());
                 pair->sub->set_divine(pantheon.get());
+                artifacts = std::make_unique<worldgen::history::ArtifactsSubsystem>(*pair->peoples.sub, c);
+                pair->sub->set_artifacts(artifacts.get());
+                monsters->set_artifacts(artifacts.get());
+                artifacts->set_figures(figures.get());
+                artifacts->set_alliances(alliances.get());
+                artifacts->set_sites(monsters.get());
             }
         }
     }
@@ -1947,6 +1959,7 @@ struct ConflictConfig {
         if (alliances) c.subsystems.push_back(alliances.get());
         if (figures) c.subsystems.push_back(figures.get());
         if (pantheon) c.subsystems.push_back(pantheon.get());
+        if (artifacts) c.subsystems.push_back(artifacts.get());   // P5-11 6.10 item 3
         for (const auto& s : after) c.subsystems.push_back(s.get());
         c.tension.push_back(pair->tension());
         if (monsters) c.tension.push_back(monsters.get());
@@ -1982,6 +1995,11 @@ struct ConflictConfig {
         }
         if (pantheon) {   // P5-08 9
             r.factions = pantheon->faction_rows();
+        }
+        if (artifacts) {   // P5-11 9
+            r.artifact_kinds = artifacts->artifact_kind_rows();
+            r.artifacts = artifacts->artifact_rows();
+            r.artifact_holdings = artifacts->artifact_holding_rows();
         }
         return eng::tables_of(r);
     }

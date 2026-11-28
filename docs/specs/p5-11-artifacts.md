@@ -392,7 +392,7 @@ CREATE TABLE artifact_holding (artifact INTEGER NOT NULL, seq INTEGER NOT NULL, 
 - `SCHEMA_VERSION`, `PRAGMA user_version`, `meta.schema_version` **15**; readers refuse 14 (`world schema version 14, this build reads 15`). The empty world gains the root pages of the three tables and `sqlite_autoindex_artifact_kind_1` (and possibly a `sqlite_schema` page): expected 52 or 53 pages, measured by the engineer with the vendored SQLite.
 - `event_kind` gains 111 to 116.
 
-**Reader checks** (both readers, one function as P5-02 11.4 and P5-08 9; messages `corrupt table '<t>': row <k>: <reason>`):
+**Reader checks** (both readers, one function as P5-02 11.4 and P5-08 9; messages `corrupt table '<t>': row <k>: <reason>`; for `artifact_holding` the row is named by its key, `corrupt table 'artifact_holding': holding <seq> of artifact <a>: <reason>`, lead ruling E1 of P5-11 integration part 2):
 
 - `artifact_kind`: ids dense; `class` 1 to 5; `battle_permille` 0 to 500 and 0 unless class 1 or 2; `hunt_permille` 0 to 1000 and 0 for class 3 or 4; `claim_permille` 0 to 1000.
 - `artifact`: ids dense; `kind` a row of `artifact_kind`; `civ` a civilization; `made_event` an `artifact_made` naming the artifact, of year `made_year`, whose participants and values agree with `civ`, `maker_kind`, `maker`, `god`, `maker_civ` (the `maker_realm` when 2; the maker's `civ` when 1 or 3), `maker_site`, `deep`; `occasion_event` its first cause; a `maker` of kind 1 or 2 is a role 8 figure whose `start_event` is `made_event`, of kind 3 a role 5 figure; `deep` 1 only for `maker_kind` 1 or 2; `status` = the last holding's `state`.

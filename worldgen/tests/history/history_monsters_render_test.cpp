@@ -196,7 +196,7 @@ TEST_SUITE("history") {
 
 TEST_CASE("P5-02 10.1: kinds 44 to 55 appended in the table's order, their uses, roles and values") {
     const auto& c = eng::compiled();
-    REQUIRE(c.kinds.size() == 110U)  /* P5-04 8.1 (0.26.0): kinds 63 to 78 */;
+    REQUIRE(c.kinds.size() == 116U)  /* P5-04 8.1 (0.26.0): kinds 63 to 78 */;
     struct K {
         std::int64_t id;
         const char* key;
@@ -256,9 +256,9 @@ TEST_CASE("P5-02 10.3: template_problem of the form kind and {@beast}, where the
     REQUIRE(slain != nullptr);
     CHECK_FALSE(eng::template_problem(*raid, "{monster:kind} raided {@settlement}.").has_value());
     CHECK(eng::template_problem(*raid, "{civilization:kind} raided.") ==
-          std::optional<std::string>("form 'kind' needs a monster role at byte 0"));
+          std::optional<std::string>("form 'kind' needs a monster or artifact role at byte 0"));
     CHECK(eng::template_problem(*battle, "Then {winner:kind} won.") ==
-          std::optional<std::string>("form 'kind' needs a monster role at byte 5"));
+          std::optional<std::string>("form 'kind' needs a monster or artifact role at byte 5"));
     CHECK(eng::template_problem(*slain, "{monster:plural} fell.") ==
           std::optional<std::string>("form 'plural' needs a race role at byte 0"));
     CHECK_FALSE(eng::template_problem(*bold, "The {@beast} of {@region}.").has_value());

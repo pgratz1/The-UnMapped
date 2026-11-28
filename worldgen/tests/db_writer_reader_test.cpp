@@ -93,7 +93,7 @@ Rows expected_empty_meta(const std::string& seed_text, const std::string& phrase
     return {
         {"content_hash", EMPTY_SHA256},
         {"format", "the-unmapped-world"},
-        {"generator_version", "0.30.0"},
+        {"generator_version", "0.31.0"},
         {"history_end_year", "6000"},
         {"param.civs_per_race", "auto"},
         {"param.divine_activity", "normal"},
@@ -104,7 +104,7 @@ Rows expected_empty_meta(const std::string& seed_text, const std::string& phrase
         {"param.map_size", "1024"},
         {"param.monster_pressure", "normal"},
         {"param.races", "elf,goblin,dwarf,faerie,human,orc"},
-        {"schema_version", "14"},   // P5-03 16.1; P5-04 9.2
+        {"schema_version", "15"},   // P5-03 16.1; P5-04 9.2
         {"seed", seed_text},
         {"seed_phrase", phrase},
         {"stages", ""},
@@ -136,7 +136,7 @@ void check_header(const std::string& path) {
     CHECK(dbtest::be32(b, 52) == 0);  // largest root page (auto-vacuum)
     CHECK(dbtest::be32(b, 56) == 1);  // text encoding UTF-8
     CHECK(dbtest::be32(b, 60) == static_cast<std::uint32_t>(worldgen::db::SCHEMA_VERSION));  // user version
-    CHECK(dbtest::be32(b, 60) == 14);  // schema 12 (P5-06)
+    CHECK(dbtest::be32(b, 60) == 15);  // schema 12 (P5-06)
     CHECK(dbtest::be32(b, 64) == 0);           // incremental vacuum
     CHECK(dbtest::be32(b, 68) == 0x554E4D50U);  // application id "UNMP"
     CHECK(b[68] == 'U');
@@ -216,21 +216,22 @@ TEST_CASE("empty world for seed 0: tables, meta rows and values as in section 8 
     // the thirteen history tables, the key index of event_kind and two
     // sqlite_schema leaf pages, so 34 (P3-04 9.6); schema version 8 adds the
     // root page of table region_name, so 35 (P5-12 12).
-    CHECK(dbtest::read_file(path).size() == 196608);   // 47 pages at schema 12 (P5-06; 45 pages at schema 10) at schema 10 (P5-03 16.1; P5-03a 12 item 5): 184,320 bytes
+    CHECK(dbtest::read_file(path).size() == 212992);   // 47 pages at schema 12 (P5-06; 45 pages at schema 10) at schema 10 (P5-03 16.1; P5-03a 12 item 5): 184,320 bytes
 
     dbtest::SqliteFile db(path);
     REQUIRE(db.ok());
     // sqlite_schema: the twenty-seven tables and the automatic indexes of
     // biome.key, culture.key, event_kind.key, layer.name and race.key.
     const Rows schema = db.rows("SELECT type, name, tbl_name FROM sqlite_schema ORDER BY type, name");
-    Rows want_schema = {{"index", "sqlite_autoindex_beast_1", "beast"},   // P5-02 11.1
+    Rows want_schema = {{"index", "sqlite_autoindex_artifact_kind_1", "artifact_kind"},   // P5-11 9
+                        {"index", "sqlite_autoindex_beast_1", "beast"},   // P5-02 11.1
                         {"index", "sqlite_autoindex_biome_1", "biome"},
                         {"index", "sqlite_autoindex_culture_1", "culture"},
                         {"index", "sqlite_autoindex_event_kind_1", "event_kind"},
                         {"index", "sqlite_autoindex_layer_1", "layer"},
                         {"index", "sqlite_autoindex_monster_kind_1", "monster_kind"},
                         {"index", "sqlite_autoindex_race_1", "race"}};
-    for (const char* t : {"age", "beast", "beast_population", "biome", "book", "civilization", "climate", "culture", "event", "event_cause", "event_kind",
+    for (const char* t : {"age", "artifact", "artifact_holding", "artifact_kind", "beast", "beast_population", "biome", "book", "civilization", "climate", "culture", "event", "event_cause", "event_kind",
                           "event_kind_role", "event_kind_value", "event_participant", "event_value", "faction", "figure", "god", "layer",
                           "meta", "monster", "monster_kind", "pass", "phase", "race", "race_biome", "race_relation", "region", "region_biome", "region_border",
                           "region_control", "region_name", "relation", "settlement", "settlement_census", "settlement_race", "site"}) {
@@ -261,7 +262,7 @@ TEST_CASE("empty world for seed 0: tables, meta rows and values as in section 8 
     CHECK(worldgen::db::DDL_CLIMATE == std::string_view(SPEC_DDL_CLIMATE));
     CHECK(db.rows("SELECT count(*) FROM biome") == Rows{{"0"}});
     CHECK(db.rows("SELECT count(*) FROM climate") == Rows{{"0"}});
-    CHECK(worldgen::db::SCHEMA_VERSION == 14);
+    CHECK(worldgen::db::SCHEMA_VERSION == 15);
 
     // meta: exactly 17 rows (8 history keys since schema 6, P3-03 4.2;
     // history_end_year since schema 7, P3-04 9.4), in key order, all TEXT.
@@ -272,7 +273,7 @@ TEST_CASE("empty world for seed 0: tables, meta rows and values as in section 8 
     CHECK(db.rows("SELECT count(*) FROM layer") == Rows{{"0"}});
     // Pragmas agree with the header.
     CHECK(db.rows("PRAGMA application_id") == Rows{{"1431194960"}});
-    CHECK(db.rows("PRAGMA user_version") == Rows{{"14"}});
+    CHECK(db.rows("PRAGMA user_version") == Rows{{"15"}});
     CHECK(db.rows("PRAGMA page_size") == Rows{{"4096"}});
     CHECK(db.rows("PRAGMA encoding") == Rows{{"UTF-8"}});
     CHECK(db.rows("PRAGMA auto_vacuum") == Rows{{"0"}});
@@ -290,8 +291,8 @@ TEST_CASE("empty world through the reader (9)") {
     REQUIRE_MESSAGE(opened.ok(), (opened.ok() ? std::string() : opened.error().message));
     const WorldReader& reader = opened.value();
     CHECK(reader.seed() == 0);
-    CHECK(reader.schema_version() == 14);
-    CHECK(reader.generator_version() == "0.30.0");
+    CHECK(reader.schema_version() == 15);
+    CHECK(reader.generator_version() == "0.31.0");
     CHECK(reader.seed_phrase().empty());
     CHECK(reader.map_size() == 1024);
     CHECK(reader.stages().empty());
@@ -811,45 +812,45 @@ TEST_CASE("reader errors are distinct and in the order of section 9 (12.2, 14.2)
         CHECK(open_code(path) == name(ErrorCode::not_world));
         CHECK(dbtest::dir_entries(dir.path()) == before);
     }
-    SUBCASE("user_version 15") {   // a version above this build's (14)
-        const auto r = WorldReader::open(variant("uv15.db", "PRAGMA user_version = 15"));
+    SUBCASE("user_version 16") {   // a version above this build's (14)
+        const auto r = WorldReader::open(variant("uv16.db", "PRAGMA user_version = 16"));
         REQUIRE_FALSE(r.ok());
         CHECK(r.code() == ErrorCode::unsupported_schema_version);
         // "world schema version X, this build reads Y"
-        CHECK(r.error().message == "world schema version 15, this build reads 14");
+        CHECK(r.error().message == "world schema version 16, this build reads 15");
     }
     SUBCASE("user_version 8: a schema-8 (0.22.0) world is refused (P5-02 11.1)") {
         const auto r = WorldReader::open(variant("uv8.db", "PRAGMA user_version = 8"));
         REQUIRE_FALSE(r.ok());
         CHECK(r.code() == ErrorCode::unsupported_schema_version);
-        CHECK(r.error().message == "world schema version 8, this build reads 14");
+        CHECK(r.error().message == "world schema version 8, this build reads 15");
     }
     SUBCASE("user_version 7: a schema-7 (0.14.0 to 0.21.0) world is refused (P3-04 r21 23.4)") {
         const auto r = WorldReader::open(variant("uv7.db", "PRAGMA user_version = 7"));
         REQUIRE_FALSE(r.ok());
         CHECK(r.code() == ErrorCode::unsupported_schema_version);
-        CHECK(r.error().message == "world schema version 7, this build reads 14");
+        CHECK(r.error().message == "world schema version 7, this build reads 15");
     }
     SUBCASE("user_version 6: a schema-6 (0.13.0) world is refused (P3-04 9.5)") {
         const auto r = WorldReader::open(variant("uv6.db", "PRAGMA user_version = 6"));
         REQUIRE_FALSE(r.ok());
         CHECK(r.code() == ErrorCode::unsupported_schema_version);
-        CHECK(r.error().message == "world schema version 6, this build reads 14");
+        CHECK(r.error().message == "world schema version 6, this build reads 15");
     }
     SUBCASE("user_version 5: a schema-5 (0.11.0 to 0.12.0) world is refused (P3-03 4.4)") {
         const auto r = WorldReader::open(variant("uv5.db", "PRAGMA user_version = 5"));
         REQUIRE_FALSE(r.ok());
         CHECK(r.code() == ErrorCode::unsupported_schema_version);
-        CHECK(r.error().message == "world schema version 5, this build reads 14");
+        CHECK(r.error().message == "world schema version 5, this build reads 15");
     }
     SUBCASE("user_version 4: a schema-4 (0.9.0 to 0.10.0) world is refused (P0-02 amendment 17)") {
         const auto r = WorldReader::open(variant("uv4.db", "PRAGMA user_version = 4"));
         REQUIRE_FALSE(r.ok());
         CHECK(r.code() == ErrorCode::unsupported_schema_version);
-        CHECK(r.error().message == "world schema version 4, this build reads 14");
+        CHECK(r.error().message == "world schema version 4, this build reads 15");
     }
-    SUBCASE("meta.schema_version 15, 7 and 4") {   // 15: above this build's 14
-        CHECK(open_code(variant("msv15.db", "UPDATE meta SET value = '15' WHERE key = 'schema_version'")) ==
+    SUBCASE("meta.schema_version 16, 7 and 4") {   // 16: above this build's 15
+        CHECK(open_code(variant("msv16.db", "UPDATE meta SET value = '16' WHERE key = 'schema_version'")) ==
               name(ErrorCode::unsupported_schema_version));
         CHECK(open_code(variant("msv7.db", "UPDATE meta SET value = '7' WHERE key = 'schema_version'")) ==
               name(ErrorCode::unsupported_schema_version));
@@ -946,7 +947,7 @@ TEST_CASE("reader errors are distinct and in the order of section 9 (12.2, 14.2)
     SUBCASE("validation order: the earlier check wins") {
         CHECK(open_code(variant("o1.db", "PRAGMA application_id = 1; PRAGMA user_version = 10")) ==
               name(ErrorCode::not_world));
-        CHECK(open_code(variant("o2.db", "PRAGMA user_version = 15; DELETE FROM meta WHERE key = 'seed'")) ==
+        CHECK(open_code(variant("o2.db", "PRAGMA user_version = 16; DELETE FROM meta WHERE key = 'seed'")) ==
               name(ErrorCode::unsupported_schema_version));
         CHECK(open_code(variant("o3.db", "DELETE FROM meta WHERE key = 'seed'; UPDATE meta SET value = '7' WHERE key "
                                          "= 'param.map_size'")) == name(ErrorCode::meta_key_missing));

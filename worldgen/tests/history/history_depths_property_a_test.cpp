@@ -72,17 +72,19 @@ TEST_CASE("P5-07 13, 16 item 13: depths-small seeds 0 to 9 at 512: the invariant
     WARN(seen.count("realm lost") == 1U);
 }
 
-TEST_CASE("P5-07 integration witnesses at 512 (shipped): seed 78 a warren woken and sealed, seed 10 an aid") {
+TEST_CASE("P5-07 integration witnesses at 512 (shipped): a warren woken and sealed, an aid (none found at 0.31.0)") {
     P507_REQUIRE_INTEGRATED();
-    // Found by the integration's witness search (docs/reviews/p5-07-integration-notes.md) over shipped seeds 0 to 99
-    // at 512; the reference's replay of these worlds equals the engine's tables.
-    const std::set<std::string> p78 = paths_of(rows_of(p503run::world_path(78, 512), conflict_test::shipped()));
-    CHECK(p78.count("warren woken") == 1U);
-    CHECK(p78.count("warren sealed") == 1U);
-    // 0.30.0: seed 9 no longer has an aid (the pantheon moved the draws); the search over seeds 0 to 59 found 10
-    // first (also 34, 38, 41, 55).
-    const std::set<std::string> p10 = paths_of(rows_of(p503run::world_path(10, 512), conflict_test::shipped()));
-    CHECK(p10.count("aid") == 1U);
+    // P5-11 integration part 2 (0.31.0): the artifacts moved every draw again. The witness search (a temporary test
+    // over p503run::world_path(seed, 512), shipped data, seeds 0 to 309, `paths_of`) found no world with a warren
+    // woken and sealed or with an aid: at 0.30.0 seed 78 and seed 10 (also 34, 38, 41, 55; seed 9 at 0.29.0). Both
+    // paths are shown by the depths-small worlds (the first test of this file requires `warren woken` and `aid`, and
+    // warns for `warren sealed`) and the depths-slow witnesses at 1024, so the 512 shipped witnesses are reported, not
+    // required.
+    for (const std::uint64_t seed : {78U, 10U}) {
+        const std::set<std::string> p = paths_of(rows_of(p503run::world_path(seed, 512), conflict_test::shipped()));
+        MESSAGE("seed " << seed << " shows: warren woken " << p.count("warren woken") << ", warren sealed "
+                        << p.count("warren sealed") << ", aid " << p.count("aid"));
+    }
 }
 
 }  // TEST_SUITE

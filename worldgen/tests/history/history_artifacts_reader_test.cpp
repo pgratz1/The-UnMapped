@@ -132,7 +132,7 @@ TEST_CASE("P5-11 9: the artifact_holding rows") {
     P511_REQUIRE_INTEGRATED();
     const Base& b = base();
     const std::string a = n(b.moved);
-    const std::string pre = "corrupt table 'artifact_holding': row ";
+    const std::string pre = "corrupt table 'artifact_holding': holding ";
     refused_prefix("H1", "DELETE FROM artifact_holding WHERE artifact = " + a + " AND seq = 1;", pre);
     refused_prefix("H2", "UPDATE artifact_holding SET to_year = NULL WHERE artifact = " + a + " AND seq = 1;", pre);
     refused_prefix("H3", "UPDATE artifact_holding SET until_event = 0 WHERE artifact = " + a + " AND seq = 1;", pre);

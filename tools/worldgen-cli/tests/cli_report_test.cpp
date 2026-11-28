@@ -64,7 +64,7 @@ TEST_CASE("cli 12.4: escaping in meta values (test-only world)") {
             s += v.empty() ? k + " =\n" : k + " = " + v + "\n";
         }
         s += line;
-        s += "[tables]\nage = 0\nbeast = 0\nbeast_population = 0\nbiome = 0\nbook = 0\ncivilization = 0\nclimate = 0\nculture = 0\nevent = 0\nevent_cause = 0\nevent_kind = 0\nevent_kind_role = 0\nevent_kind_value = 0\nevent_participant = 0\nevent_value = 0\nfaction = 0\nfigure = 0\ngod = 0\nlayer = 0\nmeta = 18\nmonster = 0\nmonster_kind = 0\npass = 0\nphase = 0\nrace = 0\nrace_biome = 0\nrace_relation = 0\nregion = 0\nregion_biome = 0\nregion_border = 0\nregion_control = 0\nregion_name = 0\nrelation = 0\nsettlement = 0\nsettlement_census = 0\nsettlement_race = 0\nsite = 0\n[layers]\n(none)\n";
+        s += "[tables]\nage = 0\nartifact = 0\nartifact_holding = 0\nartifact_kind = 0\nbeast = 0\nbeast_population = 0\nbiome = 0\nbook = 0\ncivilization = 0\nclimate = 0\nculture = 0\nevent = 0\nevent_cause = 0\nevent_kind = 0\nevent_kind_role = 0\nevent_kind_value = 0\nevent_participant = 0\nevent_value = 0\nfaction = 0\nfigure = 0\ngod = 0\nlayer = 0\nmeta = 18\nmonster = 0\nmonster_kind = 0\npass = 0\nphase = 0\nrace = 0\nrace_biome = 0\nrace_relation = 0\nregion = 0\nregion_biome = 0\nregion_border = 0\nregion_control = 0\nregion_name = 0\nrelation = 0\nsettlement = 0\nsettlement_census = 0\nsettlement_race = 0\nsite = 0\n[layers]\n(none)\n";
         return s;
     };
     SUBCASE("backslash and tab") {
@@ -94,14 +94,14 @@ TEST_CASE("cli 12.4: test-pattern world") {
     const ProcessResult r = sb.cli({"report", "--db", u8(world)});
     REQUIRE(r.exit_code == EXIT_OK);
     const std::vector<std::string> lines = lines_of(r.out);
-    REQUIRE(lines.size() == 61);  // 17 meta rows and 37 tables since schema 14 (P5-08 9)
+    REQUIRE(lines.size() == 64);  // 17 meta rows and 37 tables since schema 15 (P5-08 9)
     CHECK(r.out.back() == '\n');
     CHECK(lines[0] == "# worldgen report v2");
     CHECK(lines[1] == "[meta]");
     CHECK(lines[18] == "stages = test_pattern");
     CHECK(lines[19] == "[tables]");
     std::vector<std::string> tables;
-    for (const char* t : {"age", "beast", "beast_population", "biome", "book", "civilization", "climate", "culture", "event", "event_cause", "event_kind",
+    for (const char* t : {"age", "artifact", "artifact_holding", "artifact_kind", "beast", "beast_population", "biome", "book", "civilization", "climate", "culture", "event", "event_cause", "event_kind",
                           "event_kind_role", "event_kind_value", "event_participant", "event_value", "faction", "figure", "god", "layer",
                           "meta", "monster", "monster_kind", "pass", "phase", "race", "race_biome", "race_relation", "region", "region_biome", "region_border",
                           "region_control", "region_name", "relation", "settlement", "settlement_census", "settlement_race", "site"}) {
@@ -111,13 +111,13 @@ TEST_CASE("cli 12.4: test-pattern world") {
     for (std::size_t k = 0; k < tables.size(); ++k) {
         CHECK(lines[20 + k] == tables[k]);
     }
-    CHECK(lines[57] == "[layers]");   // schema 14: 37 tables
-    CHECK(starts_with(lines[58], "test.ramp u8 256x256 codec=1 bytes="));
-    CHECK(lines[58].substr(lines[58].size() - 14) == " min=0 max=255");
-    CHECK(lines[58] == layer_line("test.ramp", "u8", p004::ramp_cells()));
-    CHECK(lines[59] == layer_line("test.hash", "u8", p004::hash_cells(0)));
-    CHECK(lines[60] == layer_line("test.noise", "i16", p004::noise_cells(0)));
-    MESSAGE("seed-0 pattern report layer lines:\n", lines[58], "\n", lines[59], "\n", lines[60]);
+    CHECK(lines[60] == "[layers]");   // schema 15: 40 tables
+    CHECK(starts_with(lines[61], "test.ramp u8 256x256 codec=1 bytes="));
+    CHECK(lines[61].substr(lines[61].size() - 14) == " min=0 max=255");
+    CHECK(lines[61] == layer_line("test.ramp", "u8", p004::ramp_cells()));
+    CHECK(lines[62] == layer_line("test.hash", "u8", p004::hash_cells(0)));
+    CHECK(lines[63] == layer_line("test.noise", "i16", p004::noise_cells(0)));
+    MESSAGE("seed-0 pattern report layer lines:\n", lines[61], "\n", lines[62], "\n", lines[63]);
 }
 
 TEST_CASE("cli 12.4: --out writes the same bytes as stdout") {

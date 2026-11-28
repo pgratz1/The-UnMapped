@@ -129,7 +129,7 @@ TEST_CASE("P5-08 11.1: shrine_word, the browser group gods and the marker glyphs
     CHECK(p508api::shrine_word(false) == "holy to");
     CHECK(p508api::shrine_word(true) == "cursed by");
     CHECK(p508api::GROUP_GODS == 9);
-    CHECK(p508api::ALL_GROUPS == 0x3FF);
+    CHECK(p508api::ALL_GROUPS == 0x7FF);
     CHECK(p508api::GLYPH_SHRINE == 21);
     CHECK(p508api::GLYPH_TEMPLE == 22);
     CHECK(p508api::GLYPH_SANCTUM == 23);
