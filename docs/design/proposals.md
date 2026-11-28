@@ -1690,3 +1690,52 @@ Status: decided by the lead. All eleven are approved as the spec recommends: one
 
 Status: decided by the lead. On the engineers' and the test writer's readings: a forge realm is one with an open mine at any depth (spec invariant 3; the formula `forge_depth >= 1` in 6.4 is corrected to that); `artifact.occasion_event` is the occasion and the reader checks that it is a cause of the making, not the first cause (a deep artifact also cites the older deepening); an artifact event that names a settlement takes that settlement's region; the report stat `cult_returns_barred` is dropped, since the world file cannot give it exactly; `wars_citing_artifacts` is defined from the holdings; region tags print as `rg<id>`; an artifact's marker is drawn one glyph cell above a settlement at the same place. On calibration: casters made 1% of artifacts with the spec's starting rows, so the occasions `tower_founded` and `book_written` were added for staffs (data); AR8 (most figures in a world, 250) is restated to 320, since each smith is a figure (263 and 301 measured; Paul's question Q-P5-11-4 on smiths is open and may change this); CU6 keeps P5-08's restated bound of 70% pooled; the drift in DP2, DP4 and FU5 on one sample goes to validation as measured.
 
+### Artifacts: Paul's answers to Q-P5-11-1 to 7 (2026-11-28)
+
+- Date: 2026-11-28
+- Raised by: spec writer (P5-11 r2), recording Paul's answers
+- Design doc section: 5 (artifacts), 9 (quest lines)
+- Answers, in Paul's words: Q-P5-11-1 (how many artifacts): "8-20 sounds reasonable". Q-P5-11-2 (destroyed in history): "I'd say they are magical so very difficult to destroy but maybe that could be a quest line for later (like such and such item needs to be unmade to save a town/city)". Q-P5-11-3 (evil artifacts corrupt): "Actually, I really like that as a plot point, yes an evil relic corrupting a bearer would be great." Q-P5-11-4 (named smiths): "Agree, yes". Q-P5-11-5 (the fifteen kinds): "Agree". Q-P5-11-6 (lost things stay lost): "Yes". Q-P5-11-7 (regalia as a grievance): "yes".
+- The reversal (Q-P5-11-3; the spec had recommended no corruption): `docs/specs/p5-11-artifacts.md` r2 6.11 adds the rule. An artifact given by a god of the evil camp and kept in a realm's treasury is tested every 25 years of its keeping, and may turn the reigning ruler's temper to warlike or grasping (event `artifact_corrupted`, kind 117) until the reign ends or the artifact leaves the realm; the corrupted ruler's wars cite it, and each new ruler faces it anew. The lead reads "a bearer" as the holder through the realm that keeps it (spec L-12), since relics are never borne.
+- For the design conversation: (1) unmaking an artifact is a quest-line candidate for the game (design 9's quest lines), as Paul suggests; history never destroys one, so every artifact, the corrupting ones first, lies somewhere at the present day with its chain of holders as its case. (2) Corrupting relics are a plot point the game can build on: a court under a shadow at the present day, a relic that has turned a line of rulers, a player who carries it off and so lifts the corruption by the same rule history used. Design 5 could say that evil artifacts corrupt the rulers who keep them.
+- Interim choice: as the spec r2; schema 15 unchanged (no column; kind 117 is a catalogue row).
+- Status: decided by Paul (answers); the rule's form awaits the lead's approval of spec r2
+
+### Artifacts: corruption also takes a bearer (Paul, 2026-11-28)
+
+- Date: 2026-11-28
+- Raised by: spec writer (P5-11 r3), recording Paul's decision
+- Design doc section: 5 (artifacts), 6 (figures)
+- Decision, in Paul's words: "Actually, I like the idea that it could also corrupt a hero or a general that bears the artifact". This supersedes the spec's lead question L-12 (r2: a bearer is not exposed) for generals and heroes; the ruler rule of r2 stands.
+- The rule (`docs/specs/p5-11-artifacts.md` r3 6.12): a general or hero who bears arms or armour given by an evil god is tested every 10 years of bearing and may be corrupted once in its life (event `bearer_corrupted`, kind 118). A corrupted general puts cities to the sword (his side's siege falls are sacked more often, and each such sack cites him; epithet `the Butcher`); a corrupted hero forsakes the realm for the wilds (an outlaw who hunts no more and dies in exile; epithet `the Forsworn`). The god's own champion is immune: the corruption takes those who inherit or take the gift after it, by the existing moves (the next general takes up a kept arm), and a newly risen hero now takes up a kept evil arm, so the gift keeps finding hands. When a bearer dies, the artifact moves by the existing rules: buried with him, or back to the realm's treasury, where it can turn the next ruler.
+- For the design conversation: an outlaw hero alive at the present day with a dark blade, and the graves and treasuries such blades come to, are quest hooks; design 6 could note that figures can be corrupted by what they carry.
+- Interim choice: as the spec r3 (schema 15 unchanged; kind 118 is a catalogue row; reader check F28 allows an outlawed hero in exile).
+- Status: decided by Paul (the rule's intent); its form awaits the lead's approval of spec r3
+
+### Artifacts: the dark gift and enshrined relics, so that corruption has cases (2026-11-28)
+
+- Date: 2026-11-28
+- Raised by: spec writer (P5-11 r4), on the lead's direction after the engineer's measurement
+- Design doc section: 5 (artifacts, gods)
+- Problem: built as r2, the corruption rule had almost nothing to act on: on 40 default worlds 5 of 41 god-given artifacts were evil, only 2 worlds ever kept one (the rest lay enshrined at a temple, which corrupted no one), and no ruler was corrupted. Raising the chance could not help; the bearer rule of r3 drew on the same pool.
+- Proposal (`docs/specs/p5-11-artifacts.md` r4 4.4a, 6.13): (1) the dark gift: when an evil god blesses a realm, or a realm takes an evil god's cult as its faith, the god may give a treasure (arms, armour or regalia kept in the ruler's hall; a relic for the faith's temple), told in the chronicle as "In answer to a dark blessing, <god> bestowed …"; two data rows and an optional camp filter on occasions, so good gods' blessings bring nothing. (2) An evil relic enshrined at a temple of its god's cult turns the rulers of every realm whose faith that cult is, by the same periods, draw and event as a kept one. Targets: evil artifacts in at least 50 of 100 worlds, an exposed ruler in at least 35, corrupted rulers in 20 to 60; the number of artifacts a world (8 to 20) and the smiths' majority kept.
+- For the design conversation: design 5 could say that the evil gods give dark gifts and that a faith's relic can corrupt the rulers who keep that faith.
+- Interim choice: as the spec r4; schema 15 unchanged, no new stream or event kind.
+- Status: open (lead approval of spec r4)
+
+### P5-11 spec r2: lead rulings L-12 to L-17 on corruption by evil relics (2026-11-28)
+
+Status: decided by the lead. All six are approved as the spec recommends. In particular L-12: only the ruler of a realm that keeps an evil artifact at its seat is exposed, since relics are never borne (Paul's "a bearer" is read as the one who holds it); L-13: if fewer than 25 of 100 default worlds have a kept evil artifact, target CR1 is judged as 70% of the worlds that have one.
+
+### P5-11 spec r3: lead rulings L-18 to L-23 on corrupted bearers (2026-11-28)
+
+Status: decided by the lead; all six approved as the spec recommends. A god's own champion is immune and corruption takes the later bearers of the gift (L-18); the new move M15 lets a newly risen hero take up a kept evil arm, so the rule has cases (L-19); the bearer draw has its own stream; a corrupted general's sieges end in a sack more often and a corrupted hero turns outlaw; the event is a kind of its own, 118 `bearer_corrupted` (L-23). Paul is told the choices and may change them.
+
+### P5-11 spec r4: lead rulings L-24 to L-27 (2026-11-28)
+
+Status: decided by the lead; all four approved as the spec recommends: the optional occasion field `god_camp` and the two data rows of the dark gift (an evil god's blessing, an evil god's cult taken as a faith); the faith reading of the enshrined relic (L-25: an evil relic enshrined at an open temple of its god's cult exposes the ruler of every realm whose faith is that cult); the keys of the faith draws on stream 128; the restated targets. The widening is the lead's direction after the ruler rule never fired in 40 worlds; Paul was told and may scale it back.
+
+
+### Artifacts: corrupted bearers made common, and the cursed blade's line stays (Paul, 2026-11-28)
+
+Status: decided. After the first numbers (a corrupted general or hero in 18 and 8 of 100 worlds) Paul asked to "make this more common". Data now gives a dark gift with every curse and mark of an evil god, weighted to arms and armour, and a bearer faces a draw of 450 per mille every 10 years: a corrupted general or hero in 41 and 52 of 100 worlds, sacks citing one in 13 and 8. One realm's blade can turn a line of generals (up to 12 corrupted bearers in a world); offered a cap rule, Paul: "Leave it, that makes a good story". Lead rulings with it: the two extra evil occasion rows (`divine_curse`, `divine_mark`) stay; bounds restated to what is built: corrupted bearers in 25 to 55 worlds with at most 12 in one, corrupted rulers at most 12 in one world, corrupted heroes at least 10 per 100 worlds, artifacts changing hands at least 26%; repeated battles (T16: 3.03 per thousand on seeds 0 to 99) go to validation as measured.
