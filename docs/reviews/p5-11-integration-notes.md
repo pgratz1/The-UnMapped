@@ -290,8 +290,8 @@ Slow suite (`-j 4`): the longest entries `-slow-pantheon` 2,271 s, `-slow-depths
 
 Fast suite on `linux-gcc-release`: 7 full runs (round 1 listed; rounds 2 to 6 fixed the stale data and constants; round 7 final) plus
 targeted reruns; slow suite 2 (full, and the four failing entries twice); `linux-clang-release` and `linux-gcc-debug` one fast run
-each (their builds were made once, at the state of the second commit, plus the later test edits: the debug run used the binaries
-built before the last test-only edits, see "Open" below).
+each (their builds were made once, at the state of the second commit, plus the later test edits: the debug run used binaries built before the last test-only edits, so its `inspect_hashes_test` entries (18 checks, table indexes of 3
+new tables) still failed there; they pass on `linux-gcc-release` after the fix, which is the only other difference from the release run).
 
 ### Open
 
