@@ -87,6 +87,53 @@ std::vector<std::int32_t> window_range(std::span<const std::int16_t> e, int n, i
     return out;
 }
 
+// Windowed max - min over (2r + 1)^2 for a large r: monotonic queues per
+// row, then per column (the same values as window_range, in O(n^2)).
+std::vector<std::int32_t> window_range_wide(std::span<const std::int16_t> e, int n, int r) {
+    const std::size_t total = static_cast<std::size_t>(n) * static_cast<std::size_t>(n);
+    std::vector<std::int32_t> rmax(total), rmin(total), out(total);
+    std::vector<int> qa(static_cast<std::size_t>(n)), qb(static_cast<std::size_t>(n));
+    // pass(get, put): sliding max and min of get(0..n-1) with window [i - r, i + r].
+    auto pass = [&](auto get, auto put) {
+        std::size_t ha = 0, ta = 0, hb = 0, tb = 0;
+        int next = 0;
+        for (int i = 0; i < n; ++i) {
+            for (; next < n && next <= i + r; ++next) {
+                const std::int32_t v = get(next);
+                while (ta > ha && get(qa[ta - 1]) <= v) {
+                    --ta;
+                }
+                qa[ta++] = next;
+                while (tb > hb && get(qb[tb - 1]) >= v) {
+                    --tb;
+                }
+                qb[tb++] = next;
+            }
+            while (qa[ha] < i - r) {
+                ++ha;
+            }
+            while (qb[hb] < i - r) {
+                ++hb;
+            }
+            put(i, get(qa[ha]), get(qb[hb]));
+        }
+    };
+    for (int y = 0; y < n; ++y) {
+        pass([&](int x) { return static_cast<std::int32_t>(e[at(n, x, y)]); },
+             [&](int x, std::int32_t hi, std::int32_t lo) {
+                 rmax[at(n, x, y)] = hi;
+                 rmin[at(n, x, y)] = lo;
+             });
+    }
+    std::vector<std::int32_t> cmax(total);
+    for (int x = 0; x < n; ++x) {
+        pass([&](int y) { return rmax[at(n, x, y)]; }, [&](int y, std::int32_t hi, std::int32_t) { cmax[at(n, x, y)] = hi; });
+        pass([&](int y) { return rmin[at(n, x, y)]; },
+             [&](int y, std::int32_t, std::int32_t lo) { out[at(n, x, y)] = cmax[at(n, x, y)] - lo; });
+    }
+    return out;
+}
+
 // Windowed sum over (2r + 1)^2 of v, cells outside skipped (separable).
 std::vector<std::int64_t> window_sum(const std::vector<std::int64_t>& v, int n, int r) {
     std::vector<std::int64_t> rows(v.size());
@@ -296,8 +343,39 @@ std::int32_t detail_ramp(std::int32_t d) noexcept {
     return std::clamp((d - 3) * 1000 / 6, 0, 1000);
 }
 
+std::uint32_t patch_key(std::uint64_t seed, int k) noexcept {
+    const std::uint64_t salt = static_cast<std::uint64_t>(static_cast<std::uint32_t>(k)) << 8;
+    return static_cast<std::uint32_t>(mix64(seed ^ (DETAIL_KEY ^ salt)) >> 32);
+}
+
+std::int32_t patch_z(std::uint64_t seed, std::int64_t xm, std::int64_t zm) noexcept {
+    const std::int64_t small = noise_octave(patch_key(seed, 1), PATCH_LAMBDA_SMALL, xm, zm);
+    const std::int64_t large = noise_octave(patch_key(seed, 2), PATCH_LAMBDA_LARGE, xm, zm);
+    const std::int64_t u = PATCH_W_LARGE * large + (1000 - PATCH_W_LARGE) * small;  // per mille of 32768
+    return static_cast<std::int32_t>(std::clamp<std::int64_t>(fdiv(u, 32768), -1000, 1000));
+}
+
+std::int32_t patch_factor(std::int32_t z) noexcept {
+    if (z <= PATCH_KNOTS[0][0]) {
+        return PATCH_KNOTS[0][1];
+    }
+    for (std::size_t k = 1; k < PATCH_KNOTS.size(); ++k) {
+        if (z <= PATCH_KNOTS[k][0]) {
+            const std::int64_t z0 = PATCH_KNOTS[k - 1][0], p0 = PATCH_KNOTS[k - 1][1];
+            const std::int64_t z1 = PATCH_KNOTS[k][0], p1 = PATCH_KNOTS[k][1];
+            return static_cast<std::int32_t>(p0 + fdiv((p1 - p0) * (z - z0), z1 - z0));
+        }
+    }
+    return PATCH_KNOTS.back()[1];
+}
+
+std::int32_t rough_weight(std::int32_t z) noexcept {
+    const std::int64_t t = std::clamp<std::int64_t>((static_cast<std::int64_t>(z) - ROUGH_Z0) * 1000 / (ROUGH_Z1 - ROUGH_Z0), 0, 1000);
+    return static_cast<std::int32_t>(pad_smooth(t));
+}
+
 DetailFactors build_detail_factors(const Layout& layout, std::span<const std::int16_t> elevation,
-                                   const GroundCells& cells, std::span<const std::uint8_t> water) {
+                                   const GroundCells& cells, std::span<const std::uint8_t> water, std::uint64_t seed) {
     const int n = layout.n;
     const std::size_t total = static_cast<std::size_t>(n) * static_cast<std::size_t>(n);
     if (elevation.size() != total || (!water.empty() && water.size() != total) ||
@@ -329,6 +407,7 @@ DetailFactors build_detail_factors(const Layout& layout, std::span<const std::in
     const std::vector<std::int32_t> dl = chamfer_distance(wet_level, n);
     const std::vector<std::int32_t> da = chamfer_distance(alpine, n);
     const std::vector<std::int32_t> relief = window_range(elevation, n, 4);
+    const std::vector<std::int32_t> relief_wide = window_range_wide(elevation, n, WIDE_R);
     const auto sa = window_sum(amp, n, 2);
     const auto sr = window_sum(ridge, n, 2);
     const auto sb = window_sum(billow, n, 2);
@@ -341,19 +420,45 @@ DetailFactors build_detail_factors(const Layout& layout, std::span<const std::in
     out.w_noise.resize(total);
     out.w_level.resize(total);
     out.m.resize(total);
-    for (std::size_t k = 0; k < total; ++k) {
-        const std::int32_t wn = detail_ramp(dn[k]);
-        out.w_noise[k] = static_cast<std::int16_t>(wn);
-        out.w_level[k] = static_cast<std::int16_t>(detail_ramp(dl[k]));
-        const std::int32_t m_rel = std::clamp((relief[k] - 50) * 1000 / 950, 0, 1000);
-        const std::int32_t prox = std::clamp(1000 - da[k] * 1000 / 192, 0, 1000);
-        const std::int32_t M = 1000 + m_rel + prox / 2;
-        out.m[k] = static_cast<std::int16_t>(M);
-        const std::int64_t count = sl[k];
-        const std::int64_t ab = count > 0 ? sa[k] / count : 0;
-        out.ridge[k] = static_cast<std::int16_t>(count > 0 ? sr[k] / count : 0);
-        out.billow[k] = static_cast<std::int16_t>(count > 0 ? sb[k] / count : 0);
-        out.a_cell[k] = static_cast<std::int32_t>(std::min<std::int64_t>(A_MAX_CM, ab * M / 1000) * wn / 1000);
+    out.mw.resize(total);
+    out.patch.resize(total);
+    out.rough.resize(total);
+    out.h_cell.resize(total);
+    for (int y = 0; y < n; ++y) {
+        for (int x = 0; x < n; ++x) {
+            const std::size_t k = at(n, x, y);
+            const std::int64_t wn = detail_ramp(dn[k]);
+            out.w_noise[k] = static_cast<std::int16_t>(wn);
+            out.w_level[k] = static_cast<std::int16_t>(detail_ramp(dl[k]));
+            const std::int64_t p = std::clamp<std::int64_t>(1000 - static_cast<std::int64_t>(da[k]) * 1000 / PROX_REACH, 0, 1000);
+            const std::int64_t rc =
+                std::clamp<std::int64_t>((static_cast<std::int64_t>(relief[k]) - REL_LO_DM) * 1000 / (REL_HI_DM - REL_LO_DM), 0, 1000);
+            const std::int64_t rw = std::clamp<std::int64_t>(
+                (static_cast<std::int64_t>(relief_wide[k]) - WIDE_LO_DM) * 1000 / (WIDE_HI_DM - WIDE_LO_DM), 0, 1000);
+            const std::int64_t mw = std::max(std::max(p * p / 1000, rc), rw);
+            const std::int64_t M = 1000 + M_GAIN * mw / 1000;
+            out.mw[k] = static_cast<std::int16_t>(mw);
+            out.m[k] = static_cast<std::int16_t>(M);
+            const std::int32_t z = patch_z(seed, 16 * static_cast<std::int64_t>(x), 16 * static_cast<std::int64_t>(y));
+            std::int64_t P = patch_factor(z);
+            if (P < 1000) {
+                P += (1000 - P) * mw / 1000;  // no calm patches in the mountains
+            }
+            const std::int64_t R = rough_weight(z);
+            out.patch[k] = static_cast<std::int16_t>(P);
+            out.rough[k] = static_cast<std::int16_t>(R);
+            const std::int64_t count = sl[k];
+            const std::int64_t ab = count > 0 ? sa[k] / count : 0;
+            out.ridge[k] = static_cast<std::int16_t>(count > 0 ? sr[k] / count : 0);
+            out.billow[k] = static_cast<std::int16_t>(count > 0 ? sb[k] / count : 0);
+            out.a_cell[k] = static_cast<std::int32_t>(std::min<std::int64_t>(A_MAX_CM, ab * M / 1000 * P / 1000) * wn / 1000);
+            // Hummocks: rough patches (scaled down on marsh and fen, whose
+            // amplitude is below grassland's) and the mountains.
+            const std::int64_t tf = std::clamp<std::int64_t>(ab * 1000 / DETAIL_AMPLITUDE[1].amp_cm, 0, 1000);
+            const std::int64_t hm = mw * (2000 - mw) / 1000;
+            const std::int64_t h = HUM_PATCH_CM * R / 1000 * tf / 1000 + HUM_MOUNT_CM * hm / 1000 * P / 1000;
+            out.h_cell[k] = static_cast<std::int32_t>(std::min<std::int64_t>(H_MAX_CM, h) * wn / 1000);
+        }
     }
     return out;
 }
@@ -403,7 +508,44 @@ std::int32_t detail_noise(const std::array<std::uint32_t, 6>& keys, int octaves,
     return static_cast<std::int32_t>(fdiv(sum, 1000));
 }
 
+std::array<std::int32_t, 2> detail_noise_parts(const std::array<std::uint32_t, 6>& keys, int octaves, std::int64_t xm,
+                                               std::int64_t zm, std::int32_t ridge, std::int32_t billow) noexcept {
+    std::array<std::int64_t, 2> sum{};
+    for (int o = 0; o < octaves; ++o) {
+        const std::int64_t n = noise_octave(keys[static_cast<std::size_t>(o)], OCT_LAMBDA[static_cast<std::size_t>(o)], xm, zm);
+        const std::int64_t mag = n < 0 ? -n : n;
+        const std::int64_t r = std::max<std::int64_t>(-32768, 32767 - 2 * mag);
+        const std::int64_t b = 2 * mag - 32768;
+        const std::int64_t c = n + fdiv(ridge * (r - n) + billow * (b - n), 1000);
+        sum[OCT_LAMBDA[static_cast<std::size_t>(o)] > SHORT_LAMBDA ? 0 : 1] += OCT_PM[static_cast<std::size_t>(o)] * c;
+    }
+    return {static_cast<std::int32_t>(fdiv(sum[0], 1000)), static_cast<std::int32_t>(fdiv(sum[1], 1000))};
+}
+
+std::int32_t hummock_noise(const std::array<std::uint32_t, 3>& keys, std::int64_t xm, std::int64_t zm,
+                           std::int32_t ridge) noexcept {
+    std::int64_t sum = 0;
+    for (std::size_t o = 0; o < keys.size(); ++o) {
+        const std::int64_t n = noise_octave(keys[o], HUM_LAMBDA[o], xm, zm);
+        const std::int64_t mag = n < 0 ? -n : n;
+        const std::int64_t r = std::max<std::int64_t>(-32768, 32767 - 2 * mag);
+        sum += HUM_PM[o] * (n + fdiv(ridge * (r - n), 1000));
+    }
+    return static_cast<std::int32_t>(fdiv(sum, 1000));
+}
+
 // --- Pads -----------------------------------------------------------------------------------
+
+std::int64_t terrace_mm(const Pad& pad, std::int64_t up_mm) noexcept {
+    const std::int64_t d = up_mm - pad.p_mm;
+    if (d > TERRACE_FLAT_MM) {
+        return pad.p_mm + fdiv((d - TERRACE_FLAT_MM) * TERRACE_SLOPE_PM, 1000);
+    }
+    if (d < -TERRACE_FLAT_MM) {
+        return pad.p_mm - fdiv((-d - TERRACE_FLAT_MM) * TERRACE_SLOPE_PM, 1000);
+    }
+    return pad.p_mm;
+}
 
 std::vector<Pad> build_pads(std::span<const PadPlace> places, int n, std::span<const std::int32_t> hd,
                             std::span<const std::int16_t> elevation, std::span<const std::uint8_t> water) {
@@ -425,18 +567,25 @@ std::vector<Pad> build_pads(std::span<const PadPlace> places, int n, std::span<c
         pad.x = 16 * static_cast<std::int64_t>(place.cell_x);
         pad.z = 16 * static_cast<std::int64_t>(place.cell_y);
         pad.r0 = place.r0;
-        pad.p_mm = 100 * static_cast<std::int64_t>(hd[k]);
         const int reach = place.r0 / 16;
         std::int32_t lo = hd[k];
         std::int32_t hi = hd[k];
+        std::int64_t sum = 0;
+        std::int64_t count = 0;
         for (int y = std::max(0, place.cell_y - reach); y <= std::min(n - 1, place.cell_y + reach); ++y) {
             for (int x = std::max(0, place.cell_x - reach); x <= std::min(n - 1, place.cell_x + reach); ++x) {
                 lo = std::min(lo, hd[at(n, x, y)]);
                 hi = std::max(hi, hd[at(n, x, y)]);
+                sum += hd[at(n, x, y)];
+                ++count;
             }
         }
         pad.rel_dm = hi - lo;
-        pad.level_pm = pad.rel_dm <= PAD_FLAT_DM ? 1000 : 1000 * PAD_FLAT_DM / pad.rel_dm;
+        pad.p_mm = fdiv(100 * sum + count / 2, count);
+        const std::int64_t cut =
+            std::max(abs64(100 * static_cast<std::int64_t>(hi) - terrace_mm(pad, 100 * static_cast<std::int64_t>(hi))),
+                     abs64(100 * static_cast<std::int64_t>(lo) - terrace_mm(pad, 100 * static_cast<std::int64_t>(lo))));
+        pad.fall = static_cast<std::int32_t>(std::clamp<std::int64_t>(3 * ((cut + 999) / 1000) + 8, PAD_FALL, PAD_FALL_MAX));
         out.push_back(pad);
     }
     return out;
@@ -448,10 +597,24 @@ std::int64_t pad_rho(const Pad& pad, std::int64_t d) noexcept {
     if (d <= pad.r0) {
         return 1000;
     }
-    if (d >= pad.r0 + PAD_FALL) {
+    if (d >= pad.r0 + pad.fall) {
         return 0;
     }
-    return pad_smooth((pad.r0 + PAD_FALL - d) * 1000 / PAD_FALL);
+    return pad_smooth((pad.r0 + pad.fall - d) * 1000 / pad.fall);
+}
+
+std::int64_t pad_reach(const Pad& pad) noexcept { return static_cast<std::int64_t>(pad.r0) + pad.fall + PAD_APRON; }
+
+std::int64_t pad_calm(const Pad& pad, std::int64_t d) noexcept {
+    const std::int64_t inner = static_cast<std::int64_t>(pad.r0) + PAD_QUIET;
+    const std::int64_t outer = pad_reach(pad);
+    if (d <= inner) {
+        return 1000;
+    }
+    if (d >= outer) {
+        return 0;
+    }
+    return pad_smooth((outer - d) * 1000 / (outer - inner));
 }
 
 // --- The plan --------------------------------------------------------------------------------
@@ -468,13 +631,13 @@ DetailPlan make_detail_plan(const Layout& coarse, int s, std::uint64_t seed, std
     p.v = p.n * p.f;
     p.seed = seed;
     p.hd = coarse_decimetres(elevation, water_depth);
-    p.factors = build_detail_factors(coarse, elevation, cells, water);
+    p.factors = build_detail_factors(coarse, elevation, cells, water, seed);
     p.pads = build_pads(places, p.n, p.hd, elevation, water);
     p.blocks = p.n / 16;
     p.block_pads.assign(static_cast<std::size_t>(p.blocks) * static_cast<std::size_t>(p.blocks), {});
     for (std::size_t i = 0; i < p.pads.size(); ++i) {
         const Pad& pad = p.pads[i];
-        const std::int64_t r = pad.r0 + PAD_FALL;
+        const std::int64_t r = pad_reach(pad);
         const int bx0 = static_cast<int>(std::max<std::int64_t>(0, fdiv(pad.x - r, BLOCK_M)));
         const int bx1 = static_cast<int>(std::min<std::int64_t>(p.blocks - 1, fdiv(pad.x + r, BLOCK_M)));
         const int bz0 = static_cast<int>(std::max<std::int64_t>(0, fdiv(pad.z - r, BLOCK_M)));
@@ -487,6 +650,9 @@ DetailPlan make_detail_plan(const Layout& coarse, int s, std::uint64_t seed, std
     }
     for (int o = 0; o < 6; ++o) {
         p.keys[static_cast<std::size_t>(o)] = octave_key(seed, o);
+    }
+    for (std::size_t o = 0; o < p.hum_keys.size(); ++o) {
+        p.hum_keys[o] = patch_key(seed, 3) ^ (0x9E3779B9u * static_cast<std::uint32_t>(o + 1));
     }
     p.octaves = octave_count(s);
     p.warp_x = warp_key(seed, 1);
@@ -508,7 +674,7 @@ std::int32_t pad_noise_factor(const DetailPlan& plan, std::int64_t xm, std::int6
     for (const std::uint32_t i : plan.block_pads[at(plan.blocks, bx, bz)]) {
         const Pad& pad = plan.pads[i];
         const std::int64_t d = std::max(abs64(xm - pad.x), abs64(zm - pad.z));
-        rho = std::max(rho, pad_rho(pad, d));
+        rho = std::max(rho, pad_calm(pad, d));
     }
     return static_cast<std::int32_t>(1000 - rho);
 }
@@ -519,6 +685,7 @@ std::int64_t field_mm(const DetailPlan& p, int xf, int yf) noexcept {
     const Quad q = quad_of(p, xf, yf);
     const std::int64_t up = upsample_mm(p.hd, p.n, p.f, xf, yf);
     const std::vector<std::uint32_t>* list = nullptr;
+    std::int64_t calm = 0;
     std::int64_t rho_max = 0;
     if (!p.pads.empty()) {
         const int bx = static_cast<int>(std::min<std::int64_t>(p.blocks - 1, xm / BLOCK_M));
@@ -527,18 +694,33 @@ std::int64_t field_mm(const DetailPlan& p, int xf, int yf) noexcept {
         for (const std::uint32_t i : *list) {
             const Pad& pad = p.pads[i];
             const std::int64_t d = std::max(abs64(xm - pad.x), abs64(zm - pad.z));
+            calm = std::max(calm, pad_calm(pad, d));
             rho_max = std::max(rho_max, pad_rho(pad, d));
         }
     }
-    const std::int64_t n_pad = 1000 - rho_max;
+    const std::int64_t n_pad = 1000 - calm;
     std::int64_t a_mm = 10 * bil(p, p.factors.a_cell, q) * n_pad / 1000;
-    a_mm = std::min(a_mm, std::max<std::int64_t>(0, up - 200));
+    std::int64_t h_mm = 10 * bil(p, p.factors.h_cell, q) * n_pad / 1000;
+    // The sea guard on both layers together.
+    const std::int64_t lim = std::max<std::int64_t>(0, up - 200);
+    if (a_mm + h_mm > lim) {
+        const std::int64_t sum = a_mm + h_mm;
+        a_mm = a_mm * lim / sum;
+        h_mm = h_mm * lim / sum;
+    }
     std::int64_t h1 = up;
-    if (a_mm > 0) {
+    if (a_mm > 0 || h_mm > 0) {
         const auto ridge = static_cast<std::int32_t>(bil(p, p.factors.ridge, q));
-        const auto billow = static_cast<std::int32_t>(bil(p, p.factors.billow, q));
-        const std::int64_t noise = detail_noise(p.keys, p.octaves, xm, zm, ridge, billow);
-        h1 = up + fdiv(a_mm * noise + 16384, 32768);
+        std::int64_t sum = 0;
+        if (a_mm > 0) {
+            const auto billow = static_cast<std::int32_t>(bil(p, p.factors.billow, q));
+            const auto parts = detail_noise_parts(p.keys, p.octaves, xm, zm, ridge, billow);
+            sum += a_mm * parts[0] + std::min<std::int64_t>(a_mm, 10 * A_SHORT_CAP_CM) * parts[1];
+        }
+        if (h_mm > 0) {
+            sum += h_mm * hummock_noise(p.hum_keys, xm, zm, ridge * HUM_RIDGE_PM / 1000);
+        }
+        h1 = up + fdiv(sum + 16384, 32768);
     }
     if (list == nullptr || rho_max == 0) {
         return h1;
@@ -548,9 +730,12 @@ std::int64_t field_mm(const DetailPlan& p, int xf, int yf) noexcept {
     for (const std::uint32_t i : *list) {
         const Pad& pad = p.pads[i];
         const std::int64_t d = std::max(abs64(xm - pad.x), abs64(zm - pad.z));
-        const std::int64_t l = static_cast<std::int64_t>(pad.level_pm) * pad_rho(pad, d) / 1000;
+        const std::int64_t l = pad_rho(pad, d);
+        if (l == 0) {
+            continue;
+        }
         ls += l;
-        hs += l * (pad.p_mm - h1);
+        hs += l * (terrace_mm(pad, up) - h1);
     }
     const std::int64_t wl = bil(p, p.factors.w_level, q);
     return h1 + fdiv(hs * wl, 1000 * std::max<std::int64_t>(1000, ls));

@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <map>
 #include <string>
 #include <utility>
@@ -108,11 +109,18 @@ TEST_CASE("U61 boulder placement") {
     for (const auto& [type, ev] : expect) {
         CHECK(std::abs(got[type] - ev.first) <= 4.0 * std::sqrt(ev.second) + 1.0);
     }
+    // Calm plains (no rough patch, mountain weight at most MB0, no rock): none.
+    std::size_t calm = 0;
     for (int y = 20 + 4; y < N; y += 3) {
         for (int x = 0; x < 250; x += 3) {
-            CHECK(boulder_density(in, x, y) == 0u);  // plains far from the ridge: none
+            const std::size_t k = at(x, y);
+            if (f.plan.factors.rough[k] == 0 && f.plan.factors.mw[k] <= BOULDER_MB0 && f.cells.rock[k] == 0) {
+                ++calm;
+                CHECK(boulder_density(in, x, y) == 0u);
+            }
         }
     }
+    CHECK(calm > 1000);
     CHECK(expect[9].first > 1000.0);
     // Exclusions: none on the sea, none within the pad's flat part.
     for (const Boulder& b : all) {
@@ -122,16 +130,19 @@ TEST_CASE("U61 boulder placement") {
         // Jitter < 8 m: the boulder's nearest vertex is its own cell.
         CHECK(c.inside);
     }
-    // Diameters: median 0.84 m, 5 % above 5 m.
+    // Diameters: 0.3 + 3.7 u^3 m, one in 32 from 4 to 8 m: median about
+    // 0.81 m, about 3.1 % at 4 m or more, none above 8 m.
     std::vector<float> d;
     for (const Boulder& b : all) {
         d.push_back(b.d);
     }
     REQUIRE(d.size() > 1000);
     std::sort(d.begin(), d.end());
-    CHECK(std::abs(d[d.size() / 2] - 0.84f) <= 0.05f);
-    const auto big = static_cast<double>(std::count_if(d.begin(), d.end(), [](float v) { return v > 5.0f; }));
-    CHECK(std::abs(big / static_cast<double>(d.size()) - 0.05) <= 0.01);
+    CHECK(std::abs(d[d.size() / 2] - 0.81f) <= 0.05f);
+    const auto big = static_cast<double>(std::count_if(d.begin(), d.end(), [](float v) { return v >= 4.0f; }));
+    CHECK(std::abs(big / static_cast<double>(d.size()) - 1.0 / 32.0) <= 0.008);
+    CHECK(d.front() >= 0.3f);
+    CHECK(d.back() <= 8.0f);
     // Every boulder's lowest point at or below the ground at its five points.
     for (std::size_t k = 0; k < all.size(); k += 7) {
         const Boulder& b = all[k];
@@ -168,6 +179,50 @@ TEST_CASE("U61 boulder placement") {
         CHECK(c1[k].thin == c2[k].thin);
     }
     CHECK(BOULDER_SLOT == 5);
+}
+
+TEST_CASE("U69 boulder fields: clusters and the mountain weight") {
+    const Fixture& f = fixture();
+    const BoulderInputs& in = f.in;
+    // On the ridge's alpine cells (mountain weight 1000, rock 255) q follows
+    // the cluster factor K: dense fields and gaps, never above Q_MAX.
+    double hi_q = 0.0, lo_q = 0.0;
+    std::size_t hi_n = 0, lo_n = 0, zero_k = 0, full_k = 0, cells = 0;
+    for (int y = 40; y < N; ++y) {
+        for (int x = 384 - 20; x <= 384 + 20; ++x) {
+            const std::int64_t K = boulder_cluster(42, x, y);
+            CHECK(K >= 0);
+            CHECK(K <= CLUSTER_MAX);
+            const std::uint32_t q = boulder_density(in, x, y);
+            CHECK(q <= static_cast<std::uint32_t>(BOULDER_Q_MAX));
+            ++cells;
+            zero_k += K == 0 ? 1u : 0u;
+            full_k += K == CLUSTER_MAX ? 1u : 0u;
+            if (K >= 1500) {
+                hi_q += q;
+                ++hi_n;
+            } else if (K <= 500) {
+                lo_q += q;
+                ++lo_n;
+            }
+        }
+    }
+    REQUIRE(hi_n > 100);
+    REQUIRE(lo_n > 100);
+    CHECK(hi_q / static_cast<double>(hi_n) >= 3.0 * (lo_q / static_cast<double>(lo_n)));
+    CHECK(hi_q / static_cast<double>(hi_n) >= 768.0);  // at least 3 boulders per 16 m cell in a dense field
+    CHECK(static_cast<double>(zero_k) >= 0.05 * static_cast<double>(cells));
+    CHECK(static_cast<double>(full_k) >= 0.05 * static_cast<double>(cells));
+    // K is a smooth field (one octave of 128 m): neighbouring cells differ by
+    // at most half its range, so a field fades out over two cells or more.
+    std::int64_t worst = 0;
+    for (int y = 40; y < 200; ++y) {
+        for (int x = 0; x < 200; ++x) {
+            worst = std::max<std::int64_t>(worst, std::abs(boulder_cluster(42, x + 1, y) - boulder_cluster(42, x, y)));
+        }
+    }
+    MESSAGE("largest step of K between neighbouring cells ", worst);
+    CHECK(worst <= CLUSTER_MAX / 2);
 }
 
 TEST_CASE("U62 boulder meshes") {

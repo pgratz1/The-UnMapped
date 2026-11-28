@@ -101,6 +101,11 @@ Poly subdivide(const Poly& in) {
 
 }  // namespace
 
+std::int64_t boulder_cluster(std::uint64_t seed, int x, int y) noexcept {
+    const std::int64_t c = noise_octave(patch_key(seed, 4), CLUSTER_LAMBDA, 16 * static_cast<std::int64_t>(x), 16 * static_cast<std::int64_t>(y));
+    return std::clamp<std::int64_t>(1000 + CLUSTER_GAIN * c / 32768, 0, CLUSTER_MAX);
+}
+
 std::uint32_t boulder_density(const BoulderInputs& in, int x, int y) {
     const int n = in.layout->n;
     const std::size_t c = at(n, x, y);
@@ -109,8 +114,15 @@ std::uint32_t boulder_density(const BoulderInputs& in, int x, int y) {
     if (type < 1 || type > 10 || cells.painted[c] > 0 || (!in.water.empty() && in.water[c] != 0) || in.elevation[c] <= 0) {
         return 0;
     }
-    const std::int64_t a = in.plan != nullptr ? in.plan->factors.a_cell[c] : 0;
-    const std::int64_t base = std::clamp<std::int64_t>((a - BOULDER_A0_CM) * 192 / (A_MAX_CM - BOULDER_A0_CM), 0, 192) + static_cast<std::int64_t>(cells.rock[c]) * 64 / 255;
+    std::int64_t field = 0;
+    if (in.plan != nullptr) {
+        const std::int64_t R = in.plan->factors.rough[c];
+        const std::int64_t mw = in.plan->factors.mw[c];
+        const std::int64_t mb = std::clamp<std::int64_t>((mw - BOULDER_MB0) * 1000 / (1000 - BOULDER_MB0), 0, 1000);
+        field = (BOULDER_Q_PATCH * R + BOULDER_Q_MOUNT * mb) / 1000 * boulder_cluster(in.seed, x, y) / 1000 *
+                in.plan->factors.w_noise[c] / 1000;  // banks and shores stay clear
+    }
+    const std::int64_t base = std::min<std::int64_t>(BOULDER_Q_MAX, field + static_cast<std::int64_t>(cells.rock[c]) * 64 / 255);
     const std::int64_t n_pad =
         in.plan != nullptr ? pad_noise_factor(*in.plan, 16 * static_cast<std::int64_t>(x), 16 * static_cast<std::int64_t>(y)) : 1000;
     return static_cast<std::uint32_t>(base * n_pad / 1000);
@@ -152,9 +164,8 @@ std::vector<Boulder> place_boulders(const BoulderInputs& in, int x0, int y0, int
                 b.tint = static_cast<std::uint8_t>(h & 0xFF);
                 b.yaw1024 = static_cast<std::uint16_t>((h >> 20) & 0x3FF);
                 const std::int64_t u = static_cast<std::int64_t>((h >> 30) & 0x3FF);
-                const std::int64_t u4 = u * u * u * u;
-                constexpr std::int64_t full = 1023LL * 1023LL * 1023LL * 1023LL;
-                const std::int64_t d_mm = 500 + 5500 * u4 / full;
+                constexpr std::int64_t full = 1023LL * 1023LL * 1023LL;
+                const std::int64_t d_mm = ((h >> 8) % BOULDER_BIG_ONE) == 0 ? 4000 + 4000 * u / 1023 : 300 + 3700 * u * u * u / full;
                 b.d = static_cast<float>(d_mm) / 1000.0f;
                 b.shape = static_cast<std::uint8_t>(((h >> 40) & 0xFF) % 3);
                 b.tilt_x = (static_cast<float>((h >> 48) & 0xFF) - 127.5f) * 20.0f / 127.5f;

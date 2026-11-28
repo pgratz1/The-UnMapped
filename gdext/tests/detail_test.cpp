@@ -141,6 +141,69 @@ std::int64_t own_noise(std::uint64_t seed, std::int64_t xm, std::int64_t zm, int
 
 }  // namespace
 
+TEST_CASE("U67 patch field: determinism, range, skew, smoothness") {
+    // The test's own copy of the patch field: two value-noise octaves of 320
+    // and 1,024 m weighted 400 and 600, P piecewise linear through the knots.
+    const auto own_octave = [](std::uint32_t key, std::int64_t l, std::int64_t xm, std::int64_t zm) {
+        auto val = [key](std::int64_t p, std::int64_t q) {
+            return static_cast<std::int64_t>(own_hash(static_cast<std::uint32_t>(p), static_cast<std::uint32_t>(q), key) >> 16) - 32768;
+        };
+        auto sm = [](std::int64_t t) { return (t * t * (196608 - 2 * t)) >> 32; };
+        const std::int64_t L = xm / l, K = zm / l;
+        const std::int64_t sx = sm((xm % l) * 65536 / l), sy = sm((zm % l) * 65536 / l);
+        const std::int64_t top = val(L, K) * (65536 - sx) + val(L + 1, K) * sx;
+        const std::int64_t bot = val(L, K + 1) * (65536 - sx) + val(L + 1, K + 1) * sx;
+        return (top * (65536 - sy) + bot * sy) >> 32;
+    };
+    const auto own_key = [](std::uint64_t seed, std::uint64_t k) {
+        return static_cast<std::uint32_t>(mix64(seed ^ (0x64657461696C3036ull ^ (k << 8))) >> 32);
+    };
+    for (const std::uint64_t seed : {std::uint64_t{42}, std::uint64_t{7}}) {
+        std::size_t total = 0, calm = 0, low = 0, rough = 0, some_rough = 0, any = 0;
+        std::int32_t worst_step = 0;
+        for (int y = 0; y < 512; ++y) {
+            for (int x = 0; x < 512; ++x) {
+                const std::int64_t xm = 32 * x, zm = 32 * y;  // 16 km square, a cell every 32 m
+                const std::int32_t z = patch_z(seed, xm, zm);
+                const std::int64_t u = 600 * own_octave(own_key(seed, 2), 1024, xm, zm) + 400 * own_octave(own_key(seed, 1), 320, xm, zm);
+                CHECK(z == std::clamp<std::int64_t>(own_floor(u, 32768), -1000, 1000));
+                CHECK(z == patch_z(seed, xm, zm));
+                const std::int32_t P = patch_factor(z);
+                CHECK(P >= 330);
+                CHECK(P <= 4000);
+                ++total;
+                calm += P <= 1000 ? 1u : 0u;
+                low += P <= 500 ? 1u : 0u;
+                rough += P >= 2000 ? 1u : 0u;
+                some_rough += rough_weight(z) > 0 ? 1u : 0u;
+                any += rough_weight(z) == 1000 ? 1u : 0u;
+                worst_step = std::max(worst_step, std::abs(P - patch_factor(patch_z(seed, xm + 16, zm))));
+            }
+        }
+        MESSAGE("seed ", seed, ": P <= 1000 ", calm, ", <= 500 ", low, ", >= 2000 ", rough, ", R > 0 ", some_rough,
+                ", R 1000 ", any, " of ", total, "; largest step over 16 m ", worst_step);
+        // The skew: most ground at or below today's level, a fifth or more at
+        // half of it or less, a minority at twice or more.
+        CHECK(calm * 100 >= 70 * total);
+        CHECK(low * 100 >= 8 * total);
+        CHECK(rough * 100 >= 3 * total);
+        CHECK(rough * 100 <= 15 * total);
+        CHECK(some_rough * 100 >= 5 * total);
+        CHECK(some_rough * 100 <= 25 * total);
+        CHECK(any > 0);
+        // No lines: P is continuous and changes by at most a quarter of its
+        // range (1,000 per mille) between neighbouring 16 m cells, so the
+        // steepest change from calm to rough takes 50 m or more.
+        CHECK(worst_step <= 1000);
+    }
+    CHECK(patch_factor(-1000) == 330);
+    CHECK(patch_factor(250) == 1000);
+    CHECK(patch_factor(450) == 2000);
+    CHECK(patch_factor(1000) == 4000);
+    CHECK(rough_weight(ROUGH_Z0) == 0);
+    CHECK(rough_weight(ROUGH_Z1) == 1000);
+}
+
 TEST_CASE("U53 Catmull-Rom weights") {
     for (const int f : {2, 4, 8}) {
         for (int a = 0; a < f; ++a) {
@@ -244,27 +307,46 @@ TEST_CASE("U56 factor fields") {
     CHECK(detail_ramp(4) == 0);
     CHECK(detail_ramp(6) == 500);
     CHECK(detail_ramp(9) == 1000);
-    const DetailFactors f = build_detail_factors(w.layout, w.e, w.cells, w.water);
-    // Plain grassland far from anything: M 1000, A = AMP_CM.
-    CHECK(f.m[at(200, 100)] == 1000);
-    CHECK(f.a_cell[at(200, 100)] == DETAIL_AMPLITUDE[1].amp_cm);
-    CHECK(f.billow[at(200, 100)] == 600);
-    // Alpine at the ridge: capped.
-    // 9 x 9 relief 76 m: m_rel (760 - 50) 1000 / 950 = 747; prox 1000.
-    CHECK(f.m[at(384, 200)] == 1000 + 747 + 500);
-    CHECK(f.a_cell[at(384, 200)] == A_MAX_CM);
-    CHECK(f.ridge[at(384, 200)] == 1000);
+    const DetailFactors f = build_detail_factors(w.layout, w.e, w.cells, w.water, 42);
+    // Plain grassland far from anything (160 cells from alpine ground, no
+    // relief): mountain weight 0, M 1000, A = AMP_CM times the patch factor.
+    const std::size_t g = at(200, 100);
+    CHECK(f.mw[g] == 0);
+    CHECK(f.m[g] == 1000);
+    CHECK(f.patch[g] == patch_factor(patch_z(42, 16 * 200, 16 * 100)));
+    CHECK(f.a_cell[g] == DETAIL_AMPLITUDE[1].amp_cm * f.patch[g] / 1000);
+    CHECK(f.rough[g] == rough_weight(patch_z(42, 16 * 200, 16 * 100)));
+    CHECK(f.billow[g] == 600);
+    // Alpine at the ridge: mountain weight 1000, M 1000 + M_GAIN, the patch
+    // lifted to at least 1000, A = min(A_MAX, 600 M P), hummocks HUM_MOUNT.
+    const std::size_t r = at(384, 200);
+    CHECK(f.mw[r] == 1000);
+    CHECK(f.m[r] == 1000 + M_GAIN);
+    CHECK(f.patch[r] >= 1000);
+    CHECK(f.a_cell[r] == std::min<std::int64_t>(A_MAX_CM, std::int64_t{600} * (1000 + M_GAIN) / 1000 * f.patch[r] / 1000));
+    CHECK(f.h_cell[r] == std::min<std::int64_t>(H_MAX_CM, std::int64_t{HUM_MOUNT_CM} * f.patch[r] / 1000));
+    CHECK(f.ridge[r] == 1000);
+    // The mountain weight falls with the distance to alpine ground (no relief
+    // on the plain west of the ridge: proximity squared alone).
+    std::int32_t last = 1000;
+    for (int x = 384 - 24; x >= 200; x -= 8) {
+        const std::int32_t mw = f.mw[at(x, 100)];
+        CHECK(mw <= last);
+        last = mw;
+    }
     // Zero on wet cells and their neighbours (diagonal included).
     for (int x = 99; x <= 120; ++x) {
         CHECK(f.a_cell[at(x, 199)] == 0);
         CHECK(f.w_noise[at(x, 210)] == 0);
     }
     CHECK(f.a_cell[at(120, 220)] == 0);
+    CHECK(f.h_cell[at(120, 220)] == 0);
+    CHECK(f.h_cell[at(80, 301)] == 0);
     CHECK(f.a_cell[at(80, 301)] == 0);
     CHECK(f.a_cell[at(80, 299)] == 0);
     CHECK(f.a_cell[at(80, 302)] > 0);
-    // Ab at a border: mean of the 5 x 5 window.
-    CHECK(f.a_cell[at(326, 100)] > DETAIL_AMPLITUDE[1].amp_cm);
+    // Rb at a border: mean of the 5 x 5 window (one grass column, four heath).
+    CHECK(f.ridge[at(326, 100)] == 4 * 300 / 5);
     CHECK(DETAIL_AMPLITUDE[9].amp_cm == 600);
     CHECK(DETAIL_AMPLITUDE[4].amp_cm == 40);
 }
@@ -306,9 +388,10 @@ TEST_CASE("U57 field: wet quads, sea guard, recorded hashes") {
     const GroundField f4 = build_ground_field(w.plan(4));
     const std::uint64_t h8 = fnv1a64(f8.heights.data(), f8.heights.size() * sizeof(float));
     const std::uint64_t h4 = fnv1a64(f4.heights.data(), f4.heights.size() * sizeof(float));
-    // Recorded with GCC 2026-11-28; the same on Clang and MSVC (integer only).
-    CHECK(h8 == 14621603434702135909ull);
-    CHECK(h4 == 13664493670390306587ull);
+    // Recorded with GCC 2026-11-28 after the retune (patch field, hummocks,
+    // terraces); the same on Clang and MSVC (integer only).
+    CHECK(h8 == 5536572764916579651ull);
+    CHECK(h4 == 6527249536233757528ull);
 }
 
 TEST_CASE("U58 pads") {
@@ -318,24 +401,38 @@ TEST_CASE("U58 pads") {
     const DetailPlan p = w.plan(4, 42, places);
     REQUIRE(p.pads.size() == 3);
     const Pad& a = p.pads[0];
-    CHECK(a.level_pm == 1000);
+    CHECK(a.rel_dm == 0);
+    CHECK(a.p_mm == 50000);
+    CHECK(a.fall == PAD_FALL);
     CHECK(field_mm(p, 4 * 200, 4 * 400) != 0);
     // Within r0 of the first pad and outside the second's reach: exactly P.
     for (int dz = -64; dz <= 64; dz += 4) {
         const int xf = (200 * 16 - 64) / 4, yf = (400 * 16 + dz) / 4;
         CHECK(field_mm(p, xf, yf) == a.p_mm);
     }
-    // The flank pad: rel > 6 m, LEVEL 1000 * 60 / rel.
+    // The flank pad: P the mean over its footprint, the terrace within r0.
     const Pad& c = p.pads[2];
-    CHECK(c.rel_dm > PAD_FLAT_DM);
-    CHECK(c.level_pm == 1000 * PAD_FLAT_DM / c.rel_dm);
+    CHECK(c.rel_dm > 0);
+    std::int64_t sum = 0;
+    for (int y = 100 - 2; y <= 100 + 2; ++y) {
+        for (int x = 340 - 2; x <= 340 + 2; ++x) {
+            sum += p.hd[at(x, y)];
+        }
+    }
+    CHECK(c.p_mm == (100 * sum + 12) / 25);
+    CHECK(c.fall > PAD_FALL);
+    CHECK(c.fall <= PAD_FALL_MAX);
+    for (int k = -40; k <= 40; k += 4) {
+        const int xf = (340 * 16 + k) / 4, yf = (100 * 16 + k / 2) / 4;
+        CHECK(field_mm(p, xf, yf) == terrace_mm(c, upsample_mm(p.hd, N, 4, xf, yf)));
+    }
     // Adjacent vertices across the overlap stay close.
     std::int64_t worst = 0;
     for (int xf = 4 * 180; xf < 4 * 230; ++xf) {
         worst = std::max(worst, abs64(field_mm(p, xf + 1, 1600) - field_mm(p, xf, 1600)));
     }
     CHECK(worst < 400);
-    // r0 per kind.
+    // r0 per kind (retuned 2026-11-28: settlements larger, sites as in r1).
     MarkerRecord r;
     r.kind = MarkerKind::lair;
     CHECK(pad_radius(r) == 16);
@@ -350,13 +447,88 @@ TEST_CASE("U58 pads") {
     r.kind = MarkerKind::settlement;
     r.settlement_kind = 4;
     r.population = 0;
-    CHECK(pad_radius(r) == 16 * marker_extent(r) + 24);
+    CHECK(pad_radius(r) == 16 * marker_extent(r) + 40);
     r.settlement_kind = 2;
-    CHECK(pad_radius(r) == 16 * marker_extent(r) + 16);
+    CHECK(pad_radius(r) == 16 * marker_extent(r) + 28);
+    r.kind = MarkerKind::ruin;
+    CHECK(pad_radius(r) == 16 * marker_extent(r) + 24);
     CHECK(pad_smooth(0) == 0);
     CHECK(pad_smooth(1000) == 1000);
     CHECK(pad_rho(a, 64) == 1000);
-    CHECK(pad_rho(a, 64 + PAD_FALL) == 0);
+    CHECK(pad_rho(a, 64 + a.fall) == 0);
+    CHECK(pad_calm(a, 64 + PAD_QUIET) == 1000);
+    CHECK(pad_calm(a, pad_reach(a)) == 0);
+    CHECK(pad_reach(a) == 64 + a.fall + PAD_APRON);
+    // terrace_mm: level within TERRACE_FLAT_MM, then half the slope.
+    Pad t;
+    t.p_mm = 100000;
+    CHECK(terrace_mm(t, 100000 + TERRACE_FLAT_MM) == 100000);
+    CHECK(terrace_mm(t, 100000 - TERRACE_FLAT_MM) == 100000);
+    CHECK(terrace_mm(t, 100000 + TERRACE_FLAT_MM + 4000) == 102000);
+    CHECK(terrace_mm(t, 100000 - TERRACE_FLAT_MM - 4000) == 98000);
+}
+
+TEST_CASE("U68 terraces: level to a tolerance, bounded embankments") {
+    // Ramps of 0.5 and 3 m per 16 m cell along x, every cell painted (no
+    // noise), so the field is the upsampled ground and the pads alone.
+    for (const int step_dm : {5, 30}) {
+        World w;
+        for (int y = 0; y < N; ++y) {
+            for (int x = 0; x < N; ++x) {
+                w.e[at(x, y)] = static_cast<std::int16_t>(10000 + step_dm * (x - 256));
+                w.cells.painted[at(x, y)] = 1;
+            }
+        }
+        const DetailPlan p = w.plan(4, 42, {{256, 256, 76}});
+        REQUIRE(p.pads.size() == 1);
+        const Pad& pad = p.pads[0];
+        std::int64_t level = 0, inside = 0, worst_inside = 0;
+        const std::int64_t r0 = pad.r0;
+        for (std::int64_t zm = pad.z - r0; zm <= pad.z + r0; zm += 4) {
+            for (std::int64_t xm = pad.x - r0; xm <= pad.x + r0; xm += 4) {
+                const int xf = static_cast<int>(xm / 4), yf = static_cast<int>(zm / 4);
+                const std::int64_t up = upsample_mm(p.hd, N, 4, xf, yf);
+                const std::int64_t h = field_mm(p, xf, yf);
+                ++inside;
+                worst_inside = std::max(worst_inside, abs64(h - terrace_mm(pad, up)));
+                if (abs64(up - pad.p_mm) <= TERRACE_FLAT_MM) {
+                    ++level;
+                    CHECK(h == pad.p_mm);  // level: exactly P (tolerance 0 mm)
+                }
+            }
+        }
+        CHECK(worst_inside == 0);
+        // The gentle ramp is level over the whole footprint; the steep one
+        // over a band of about 2 TERRACE_FLAT_MM / 3 m per 16 m.
+        if (step_dm == 5) {
+            CHECK(level == inside);
+        } else {
+            CHECK(level > inside / 3);
+            CHECK(level < inside);
+        }
+        // The embankment: between the terrace and the ground, and its slope
+        // within the ramp's own plus 1.5 cut / fall (smoothstep's steepest).
+        std::int64_t cut = 0;
+        for (std::int64_t xm = pad.x - r0 - pad.fall; xm <= pad.x + r0 + pad.fall; xm += 4) {
+            const std::int64_t up = upsample_mm(p.hd, N, 4, static_cast<int>(xm / 4), static_cast<int>(pad.z / 4));
+            cut = std::max(cut, abs64(up - terrace_mm(pad, up)));
+        }
+        const std::int64_t ramp_step = 100 * step_dm / 4 + 1;  // mm per 4 m
+        const std::int64_t bound = ramp_step + 3 * cut * 4 / (2 * pad.fall) + 50;
+        std::int64_t worst = 0;
+        for (std::int64_t xm = pad.x - r0 - pad.fall - 8; xm <= pad.x + r0 + pad.fall + 8; xm += 4) {
+            const int xf = static_cast<int>(xm / 4), yf = static_cast<int>(pad.z / 4);
+            worst = std::max(worst, abs64(field_mm(p, xf + 1, yf) - field_mm(p, xf, yf)));
+            const std::int64_t up = upsample_mm(p.hd, N, 4, xf, yf);
+            const std::int64_t t = terrace_mm(pad, up);
+            const std::int64_t h = field_mm(p, xf, yf);
+            CHECK(h >= std::min(up, t));
+            CHECK(h <= std::max(up, t));
+        }
+        CHECK(worst <= bound);
+        MESSAGE("ramp ", step_dm, " dm/cell: level ", level, " of ", inside, ", cut ", cut, " mm, fall ", pad.fall,
+                " m, steepest 4 m step ", worst, " mm (bound ", bound, ")");
+    }
 }
 
 TEST_CASE("U59 slope bound and walkability") {
@@ -380,8 +552,11 @@ TEST_CASE("U59 slope bound and walkability") {
             ++total;
         }
     }
-    // Grassland: |grad detail| <= 0.186 A over 8 m (the central difference spans 2 s).
-    CHECK(static_cast<double>(worst_flat) <= 0.186 * 1200.0 * 8.0 * 1.6);
+    // Grassland and heath west of the ridge (rough patches and foothills
+    // included): the detail's slope over 8 m stays below 1 (45 degrees), and
+    // at most 10 per mille of the ground turns steep.
+    MESSAGE("detail slope over 8 m at most ", worst_flat, " mm; steep ", steep, " of ", total);
+    CHECK(worst_flat <= 8000);
     CHECK(steep * 1000 <= 10 * total);
 }
 
@@ -449,9 +624,10 @@ TEST_CASE("U64 options and constants") {
     CHECK_FALSE(parse_detail_threads("17"));
     CHECK(ground_detail_refusal("3") == "--ground-detail 3: off, 8, 4 or 2");
     CHECK(detail_threads_refusal("17") == "--detail-threads 17: a whole number from 0 to 16");
-    CHECK(A_MAX_CM == 1200);
-    CHECK(PAD_FLAT_DM == 60);
-    CHECK(PAD_FALL == 48);
+    CHECK(A_MAX_CM == 3000);
+    CHECK(A_SHORT_CAP_CM == 1200);
+    CHECK(TERRACE_FLAT_MM == 8000);
+    CHECK(PAD_FALL == 16);
     CHECK(MINE_BEACON == 0xD6A840u);
 }
 

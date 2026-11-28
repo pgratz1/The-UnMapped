@@ -24,9 +24,21 @@ namespace unmapped::terrain {
 inline constexpr int BOULDER_SHAPES = 3;
 inline constexpr std::uint64_t BOULDER_SLOT = 5;
 inline constexpr std::uint32_t ROCK_MESH_KEY = 0x524F434Bu;
-// q's amplitude threshold (cm): spec 150; tuned to 200 with grassland's
-// AMP_CM 200, so that plains stay free of boulders.
-inline constexpr std::int64_t BOULDER_A0_CM = 200;
+// q (Q8 boulders per 16 m cell), retuned after Paul's flight of 2026-11-28:
+//   q = min(Q_MAX, (Q_PATCH R + Q_MOUNT mb) / 1000 * K / 1000 + rock 64 / 255) * N_pad / 1000
+// with R the rough weight of the patch field, mb = clamp((mw - MB0) 1000 /
+// (1000 - MB0)) of the mountain weight and K the cluster factor
+// clamp(1000 + K_GAIN n / 32768, 0, K_MAX) of a value-noise octave of
+// CLUSTER_LAMBDA m (V3D-06 r1: q from the amplitude above 200 cm, at most 256).
+inline constexpr std::int64_t BOULDER_Q_PATCH = 384;
+inline constexpr std::int64_t BOULDER_Q_MOUNT = 1024;
+inline constexpr std::int64_t BOULDER_Q_MAX = 1024;  // 4 per cell, 156 per hectare
+inline constexpr std::int64_t BOULDER_MB0 = 100;
+inline constexpr std::int32_t CLUSTER_LAMBDA = 128;
+inline constexpr std::int64_t CLUSTER_GAIN = 2500;
+inline constexpr std::int64_t CLUSTER_MAX = 2000;
+// Diameters: 0.3 + 3.7 u^3 m, and one in BOULDER_BIG_ONE 4 + 4 u m.
+inline constexpr std::uint64_t BOULDER_BIG_ONE = 32;
 inline constexpr float BOULDER_LOD0_END = 250.0f;
 inline constexpr float BOULDER_LOD1_END = 1200.0f;
 inline constexpr float BOULDER_FADE = 100.0f;
@@ -46,6 +58,8 @@ struct BoulderInputs {
 
 // q(c) of 11 (Q8 per cell); 0 on an excluded cell.
 [[nodiscard]] std::uint32_t boulder_density(const BoulderInputs& in, int x, int y);
+// K of the cell (per mille, 0 to CLUSTER_MAX).
+[[nodiscard]] std::int64_t boulder_cluster(std::uint64_t seed, int x, int y) noexcept;
 
 struct Boulder {
     float x = 0.0f;

@@ -29,9 +29,59 @@ namespace unmapped::terrain {
 
 // --- Constants (5 to 7) ---------------------------------------------------------------
 
-inline constexpr std::int32_t A_MAX_CM = 1200;
-inline constexpr std::int32_t PAD_FLAT_DM = 60;
-inline constexpr std::int32_t PAD_FALL = 48;  // m
+// Retuned after Paul's flight of 2026-11-28 (bursty ground, dramatic towards
+// the mountains, terraces under places; gdext/README.md "Rugged ground").
+inline constexpr std::int32_t A_MAX_CM = 3000;  // the fine layer's cap (V3D-06 r1: 1200)
+// The octaves of 16 m and less keep r1's cap, so that the steps between
+// vertices stay as before; only the longer octaves grow beyond it.
+inline constexpr std::int32_t A_SHORT_CAP_CM = 1200;
+inline constexpr std::int32_t SHORT_LAMBDA = 16;  // m
+// Mountain weight mw (per mille) = max(proximity, relief, wide relief):
+//   proximity p = clamp(1000 - D_alpine 1000 / PROX_REACH), squared (p p / 1000);
+//   relief rc = clamp((R9 - REL_LO_DM) 1000 / (REL_HI_DM - REL_LO_DM)), R9 the
+//   max - min of the elevation over 9 x 9 cells;
+//   wide relief rw = clamp((R33 - WIDE_LO_DM) 1000 / (WIDE_HI_DM - WIDE_LO_DM)),
+//   R33 over (2 WIDE_R + 1)^2 cells (528 m), so a valley floor between peaks
+//   is rough.
+// M = 1000 + M_GAIN mw / 1000 (r1: 1000 + m_rel + prox / 2, at most 2500).
+inline constexpr std::int32_t PROX_REACH = 384;  // chamfer units (3 per cell): 128 cells, 2,048 m
+inline constexpr std::int32_t REL_LO_DM = 80;
+inline constexpr std::int32_t REL_HI_DM = 1500;
+inline constexpr std::int32_t WIDE_R = 24;
+inline constexpr std::int32_t WIDE_LO_DM = 600;
+inline constexpr std::int32_t WIDE_HI_DM = 8000;
+inline constexpr std::int32_t M_GAIN = 3000;
+// The patch field: z (per mille, -1000 to 1000) = (PATCH_W_LARGE n_large +
+// (1000 - PATCH_W_LARGE) n_small) / 32768 of two value-noise octaves.
+inline constexpr std::int32_t PATCH_LAMBDA_SMALL = 320;   // m
+inline constexpr std::int32_t PATCH_LAMBDA_LARGE = 1024;  // m
+inline constexpr std::int32_t PATCH_W_LARGE = 600;
+// Patch factor P (per mille) piecewise linear in z through these knots,
+// constant beyond the ends.
+inline constexpr std::array<std::array<std::int32_t, 2>, 4> PATCH_KNOTS = {{{-450, 330}, {250, 1000}, {450, 2000}, {600, 4000}}};
+// Rough weight R (per mille): smoothstep of z from ROUGH_Z0 to ROUGH_Z1.
+inline constexpr std::int32_t ROUGH_Z0 = 300;
+inline constexpr std::int32_t ROUGH_Z1 = 550;
+// Hummocks: three octaves, rounded (no billow), half the cell's ridge in mountains.
+inline constexpr std::array<std::int32_t, 3> HUM_LAMBDA = {96, 48, 24};
+inline constexpr std::array<std::int32_t, 3> HUM_PM = {350, 400, 250};
+inline constexpr std::int32_t HUM_PATCH_CM = 700;   // at R 1000 on grassland-like ground
+inline constexpr std::int32_t HUM_MOUNT_CM = 2000;  // times mw (2000 - mw) / 1000, so foothills get most of it
+inline constexpr std::int32_t H_MAX_CM = 2000;
+// The hummocks take this share (per mille) of the cell's ridge.
+inline constexpr std::int32_t HUM_RIDGE_PM = 500;
+// Pads: a terrace at P (the mean of hd over the footprint). Within
+// TERRACE_FLAT_MM of P the ground is cut or filled to P exactly; beyond it
+// the terrace follows the slope at TERRACE_SLOPE_PM of it. The level blend
+// falls off over fall = clamp(3 cut + 8, PAD_FALL, PAD_FALL_MAX) m beyond r0
+// (cut: the largest cut or fill in metres), the noise over PAD_QUIET more
+// metres at full calm and then PAD_APRON more.
+inline constexpr std::int64_t TERRACE_FLAT_MM = 8000;
+inline constexpr std::int64_t TERRACE_SLOPE_PM = 500;
+inline constexpr std::int32_t PAD_FALL = 16;      // m, at least (r1: always 48)
+inline constexpr std::int32_t PAD_FALL_MAX = 96;  // m
+inline constexpr std::int32_t PAD_QUIET = 8;      // m
+inline constexpr std::int32_t PAD_APRON = 64;     // m
 inline constexpr std::uint64_t DETAIL_KEY = 0x64657461696C3036ull;
 inline constexpr int DETAIL_DEFAULT_SPACING = 4;
 inline constexpr int DETAIL_DEFAULT_THREADS = 8;
@@ -98,13 +148,24 @@ struct DetailFactors {
     std::vector<std::int16_t> billow;   // Bb, per mille
     std::vector<std::int16_t> w_noise;  // per mille
     std::vector<std::int16_t> w_level;  // per mille
-    std::vector<std::int16_t> m;        // M, 1000 to 2500
+    std::vector<std::int16_t> m;        // M, 1000 to 1000 + M_GAIN
+    std::vector<std::int16_t> mw;       // mountain weight, per mille
+    std::vector<std::int16_t> patch;    // P on the cell (after the mountain lift), per mille
+    std::vector<std::int16_t> rough;    // R, per mille
+    std::vector<std::int32_t> h_cell;   // hummock amplitude, cm
 };
+
+// The patch field's z (per mille) at (xm, zm) metres, P(z) and R(z).
+[[nodiscard]] std::int32_t patch_z(std::uint64_t seed, std::int64_t xm, std::int64_t zm) noexcept;
+[[nodiscard]] std::int32_t patch_factor(std::int32_t z) noexcept;
+[[nodiscard]] std::int32_t rough_weight(std::int32_t z) noexcept;
+[[nodiscard]] std::uint32_t patch_key(std::uint64_t seed, int k) noexcept;  // k 1 small, 2 large, 3 hummocks, 4 clusters
 
 // Section 5 from the elevation (dm), the ground cells (empty: every cell type
 // 0, none painted) and the water layer (empty when absent).
 [[nodiscard]] DetailFactors build_detail_factors(const Layout& layout, std::span<const std::int16_t> elevation,
-                                                 const GroundCells& cells, std::span<const std::uint8_t> water);
+                                                 const GroundCells& cells, std::span<const std::uint8_t> water,
+                                                 std::uint64_t seed = 0);
 
 // --- Noise (6) -------------------------------------------------------------------------
 
@@ -133,10 +194,18 @@ struct Pad {
     std::int64_t x = 0;  // anchor, metres from the map's corner (16 cell_x)
     std::int64_t z = 0;
     std::int32_t r0 = 0;
-    std::int64_t p_mm = 0;
-    std::int32_t rel_dm = 0;
-    std::int32_t level_pm = 0;
+    std::int64_t p_mm = 0;   // P: the mean of 100 hd over the footprint's cells
+    std::int32_t rel_dm = 0;  // max - min of hd over the footprint's cells
+    std::int32_t fall = PAD_FALL;  // m, the level blend's fall-off
 };
+
+// The terrace's height (mm) over a point whose upsampled ground is up_mm.
+[[nodiscard]] std::int64_t terrace_mm(const Pad& pad, std::int64_t up_mm) noexcept;
+// The noise fade of a pad (per mille, 1000 inside r0 + PAD_QUIET, 0 from
+// r0 + fall + PAD_APRON on) at Chebyshev distance d.
+[[nodiscard]] std::int64_t pad_calm(const Pad& pad, std::int64_t d) noexcept;
+// The reach of a pad's influence beyond its anchor (m).
+[[nodiscard]] std::int64_t pad_reach(const Pad& pad) noexcept;
 
 // 7: one pad per place in order, none on a model cell of a lake or the sea
 // (water 2 or 3) or with E <= 0 (built; the spec's water != 0 would drop the
@@ -145,7 +214,7 @@ struct Pad {
                                           std::span<const std::int16_t> elevation, std::span<const std::uint8_t> water);
 // sm(t) of 7.
 [[nodiscard]] std::int64_t pad_smooth(std::int64_t t) noexcept;
-// rho_i(d) of 7.
+// rho_i(d) of 7: the level blend, 1000 within r0, 0 from r0 + fall on.
 [[nodiscard]] std::int64_t pad_rho(const Pad& pad, std::int64_t d) noexcept;
 
 // --- The plan and the bands (8, 9) -----------------------------------------------------
@@ -163,6 +232,7 @@ struct DetailPlan {
     int blocks = 0;
     std::vector<std::vector<std::uint32_t>> block_pads;
     std::array<std::uint32_t, 6> keys{};
+    std::array<std::uint32_t, 3> hum_keys{};
     int octaves = 0;
     std::uint32_t warp_x = 0;
     std::uint32_t warp_z = 0;
@@ -183,7 +253,15 @@ struct DetailPlan {
                                           std::span<const std::uint32_t> control, std::span<const std::uint8_t> colour,
                                           bool textured, const Look& look);
 
-// H (mm) at fine vertex (xf, yf), and N_pad (per mille) there.
+// detail_noise split into the octaves longer than SHORT_LAMBDA and the rest.
+[[nodiscard]] std::array<std::int32_t, 2> detail_noise_parts(const std::array<std::uint32_t, 6>& keys, int octaves,
+                                                            std::int64_t xm, std::int64_t zm, std::int32_t ridge,
+                                                            std::int32_t billow) noexcept;
+// The hummock noise (-32768 to 32767) with the given ridge (per mille).
+[[nodiscard]] std::int32_t hummock_noise(const std::array<std::uint32_t, 3>& keys, std::int64_t xm, std::int64_t zm,
+                                         std::int32_t ridge) noexcept;
+// H (mm) at fine vertex (xf, yf), and N_pad (per mille) there: the calm of
+// the pads, 1000 away from every pad.
 [[nodiscard]] std::int64_t field_mm(const DetailPlan& plan, int xf, int yf) noexcept;
 [[nodiscard]] std::int32_t pad_noise_factor(const DetailPlan& plan, std::int64_t xm, std::int64_t zm) noexcept;
 

@@ -323,7 +323,7 @@ void run_detail_checks(TerrainPreview& preview, const TerrainCheckOptions& optio
             const int f = field.f;
             const auto near_pad = [&p](std::int64_t xm, std::int64_t zm) {
                 for (const terrain::Pad& pad : p.pads) {
-                    if (std::max(std::llabs(xm - pad.x), std::llabs(zm - pad.z)) < pad.r0 + terrain::PAD_FALL) {
+                    if (std::max(std::llabs(xm - pad.x), std::llabs(zm - pad.z)) < terrain::pad_reach(pad)) {
                         return true;
                     }
                 }
@@ -359,26 +359,27 @@ void run_detail_checks(TerrainPreview& preview, const TerrainCheckOptions& optio
             c.check(lake_bad == 0 && wet_bad == 0, "T44 lake quads flat at their surface (" + num(lake_n) + " vertices, " +
                                                        num(lake_bad) + " differ); wet-only coarse vertices at 100 hd (" +
                                                        num(wet_n) + ", " + num(wet_bad) + " differ)");
-            // Pads: the check's own rule for a lone, fully level pad.
-            std::size_t pad_full = 0, pad_bad = 0, pad_vertices = 0;
+            // Pads: the check's own rule for a lone terrace (retuned
+            // 2026-11-28): P the mean of 100 hd over the footprint's cells; a
+            // vertex within r0 lies at P where its upsampled ground is within
+            // TERRACE_FLAT_MM of P, else at P + (d -+ TERRACE_FLAT_MM) / 2.
+            std::size_t pad_full = 0, pad_bad = 0, pad_vertices = 0, pad_level = 0;
+            const auto own_floor = [](std::int64_t a, std::int64_t b) { return (a % b != 0 && a < 0) ? a / b - 1 : a / b; };
             for (std::size_t i = 0; i < p.pads.size(); ++i) {
                 const terrain::Pad& pad = p.pads[i];
                 const int reach = pad.r0 / 16;
-                std::int32_t lo = p.hd[idx(n, pad.cell_x, pad.cell_y)];
-                std::int32_t top = lo;
+                std::int64_t sum = 0, count = 0;
                 for (int y = std::max(0, pad.cell_y - reach); y <= std::min(n - 1, pad.cell_y + reach); ++y) {
                     for (int x = std::max(0, pad.cell_x - reach); x <= std::min(n - 1, pad.cell_x + reach); ++x) {
-                        lo = std::min(lo, p.hd[idx(n, x, y)]);
-                        top = std::max(top, p.hd[idx(n, x, y)]);
+                        sum += p.hd[idx(n, x, y)];
+                        ++count;
                     }
                 }
-                if (top - lo > terrain::PAD_FLAT_DM) {
-                    continue;
-                }
+                const std::int64_t want_p = own_floor(100 * sum + count / 2, count);
                 bool alone = true;
                 for (std::size_t o = 0; o < p.pads.size(); ++o) {
                     if (o != i && std::max(std::llabs(p.pads[o].x - pad.x), std::llabs(p.pads[o].z - pad.z)) <
-                                      pad.r0 + p.pads[o].r0 + terrain::PAD_FALL) {
+                                      pad.r0 + p.pads[o].r0 + p.pads[o].fall) {
                         alone = false;
                     }
                 }
@@ -388,23 +389,34 @@ void run_detail_checks(TerrainPreview& preview, const TerrainCheckOptions& optio
                         dry = dry && p.factors.w_level[idx(n, x, y)] == 1000;
                     }
                 }
+                pad_bad += want_p == pad.p_mm ? 0u : 1u;
                 if (!alone || !dry) {
                     continue;
                 }
                 ++pad_full;
-                const std::int64_t want_mm = 100 * static_cast<std::int64_t>(p.hd[idx(n, pad.cell_x, pad.cell_y)]);
-                for (std::int64_t zm = pad.z - pad.r0; zm <= pad.z + pad.r0; zm += s) {
-                    for (std::int64_t xm = pad.x - pad.r0; xm <= pad.x + pad.r0; xm += s) {
+                // Vertices within r0: from the first multiple of s.
+                const std::int64_t z0 = -own_floor(-(pad.z - pad.r0), s) * s;
+                const std::int64_t x0 = -own_floor(-(pad.x - pad.r0), s) * s;
+                for (std::int64_t zm = z0; zm <= pad.z + pad.r0; zm += s) {
+                    for (std::int64_t xm = x0; xm <= pad.x + pad.r0; xm += s) {
                         if (xm < 0 || zm < 0 || xm >= 16 * n || zm >= 16 * n) {
                             continue;
                         }
+                        const int xf = static_cast<int>(xm / s), yf = static_cast<int>(zm / s);
+                        const std::int64_t d = terrain::upsample_mm(p.hd, n, f, xf, yf) - want_p;
+                        const std::int64_t flat = terrain::TERRACE_FLAT_MM;
+                        const std::int64_t want_t = d > flat ? want_p + own_floor((d - flat) * 500, 1000)
+                                                  : d < -flat ? want_p - own_floor((-d - flat) * 500, 1000)
+                                                              : want_p;
                         ++pad_vertices;
-                        pad_bad += mm_of(field.heights[idx(fl.n, static_cast<int>(xm / s), static_cast<int>(zm / s))]) == want_mm ? 0u : 1u;
+                        pad_level += want_t == want_p ? 1u : 0u;
+                        pad_bad += mm_of(field.heights[idx(fl.n, xf, yf)]) == want_t ? 0u : 1u;
                     }
                 }
             }
-            c.check(pad_bad == 0, "T44 " + num(pad_full) + " lone level pads of " + num(p.pads.size()) + " flat at P (" +
-                                      num(pad_vertices) + " vertices, " + num(pad_bad) + " differ)");
+            c.check(pad_bad == 0 && (p.pads.empty() || pad_level > 0),
+                    "T44 " + num(pad_full) + " lone terraces of " + num(p.pads.size()) + " at the check's own height (" +
+                        num(pad_vertices) + " vertices, " + num(pad_level) + " level at P, " + num(pad_bad) + " differ)");
             if (preview.no_markers_option()) {
                 c.check(p.pads.empty(), "T44 --no-markers: no pads");
             }

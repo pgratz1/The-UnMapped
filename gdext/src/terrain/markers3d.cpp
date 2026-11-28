@@ -752,9 +752,10 @@ int marker_extent(const MarkerRecord& rec) {
 std::int32_t pad_radius(const MarkerRecord& rec) {
     switch (rec.kind) {
         case MarkerKind::settlement:
-            return 16 * marker_extent(rec) + ((rec.settlement_kind == 4 || rec.settlement_kind == 5) ? 24 : 16);
+            // Retuned 2026-11-28 (r1: + 24 and + 16): larger terraces.
+            return 16 * marker_extent(rec) + ((rec.settlement_kind == 4 || rec.settlement_kind == 5) ? 40 : 28);
         case MarkerKind::ruin:
-        case MarkerKind::old_ruin: return 16 * marker_extent(rec) + 16;
+        case MarkerKind::old_ruin: return 16 * marker_extent(rec) + 24;
         case MarkerKind::lair: return 16;
         case MarkerKind::outpost: return 20;
         case MarkerKind::mine: return 24;
