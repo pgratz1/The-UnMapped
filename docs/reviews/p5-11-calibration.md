@@ -162,3 +162,55 @@ Per 200 default worlds: corrupted generals 28 against heroes 5 (the hero route n
 - `5923 e838 bearer_corrupted/50: Gnizz-Slox's Spear, a spear of Uraamduush the Red Banner, turned the heart of Gnoggskoz the Butcher of the Warrens of Zagskig, who would put cities to the sword.`
 - `4754 e572 war_declared/70: The Snoskrag Mob under Slub-Grux the Dark declared war on the Bik Horde over Nettlecombe. (Claimed since 4296.) [causes e516, e558]` (cites a corruption)
 - A hero bearer line and a sack citing a corruption do not appear at summary level in these 200 worlds (the sack path fired in 2 worlds, see the stats), so none is quoted.
+
+## Bearers made more common (Paul, 2026-11-28)
+
+Data only (`artifacts.toml`, mirrored byte for byte into `worldgen/tests/data/geo` and `geo-small`); no C++ change, no golden re-recorded, no ctest. Scripts as before (`~/.cache/the-unmapped/out/p511-calib2/scripts/`), sweeps and tables in `~/.cache/the-unmapped/out/p511-calib3/` (`u1` to `u3` seeds 0-49, `FA`, `FB`).
+
+### Values changed (old to new)
+
+- `divine_curse` and `divine_mark` evil rows `chance_permille` 300 to **1000**.
+- Class weights (arms / armour / regalia) of the four evil rows: bless 400/300/300 to **550/400/50**; curse 500/200/300 to **600/350/50**; mark 400/300/300 to **550/400/50** (regalia is never borne).
+- `corrupt_bearer_years` 20 to **10**, `corrupt_bearer_permille` 220 to **450**.
+- Tried and dropped: raising the two rows only to 800 with bearer 30 years/400 (u1: 8 of 50 worlds, little change); a second set of bless/curse/mark rows at 700 (u3: no change in evil artifacts, 41 of 50 worlds, median 2: the pool is bounded by the evil gods' acts, not by the row chances, which are now at 1000).
+
+### Table, default 1024 worlds (A = seeds 0-99, B = 100-199)
+
+| Target | Bound | A | B |
+| --- | --- | --- | --- |
+| **BR1 worlds with a corrupted general or hero; max** | 25-50; <=5 | 41; **12** | **52**; **8** |
+| BR1 generals / heroes corrupted per 100 worlds | >=15 / >=15 | 86 / **13** | 98 / 17 |
+| BR2 worlds with a sack citing one; share of sacks | >=5; <=5% | 13; 2.4% | 8; 1.3% |
+| CR0 worlds with an evil artifact | >=50 | 83 | 84 |
+| CR1 worlds with a corrupted ruler | 20-60 | 52 | 54 |
+| **CR2 corruptions a world: median; max** | 0-2; <=8 | 1; **9** | 1; **11** |
+| CR3 worlds with a war by a corrupted ruler; share of wars | >=10; <=8% | 12; 0.5% | 15; 0.6% |
+| AR1 artifacts: median; max; worlds with one | 8-20; <=40; >=95 | 16; 40; 100 | 19; 40; 100 |
+| gods' share of artifacts | <=25% | 16.3 | 17.8 |
+| **AR3 changed hands** | >=30% | 30.4 | **26.8** |
+| AR8 figures, max | <=320 | 274 | 227 |
+| C1 wars median | 22-28 | 25.5 | 25.0 |
+| G2 standing median; population median | >=81; >=205,000 | 85; 215,983 | 86.5; 208,324 |
+| **T16 per thousand** | <=2 | **3.03** (12 of 3,964) | 1.04 |
+| T18 summary median (max) | <=750 | 672.5 (827) | 686.5 (813) |
+| M4a / M4b | >=85; avg>=65, each>=60 | 98 / 73 | 97 / 77 |
+| CU6 prophets | <=70% pooled | 67.6 | 65.0 |
+
+Heroes taking up an evil arm: 21 and 24 (corrupted 13 and 17). Dark gifts 38 and 43.
+
+### Misses, plainly
+
+1. **Corrupted heroes** 13 per 100 on A (bound 15; B 17). Only 21 to 24 heroes take up an evil arm in 100 worlds (M15 needs a hero risen while the realm keeps an evil arm or armour); at 450 per mille every period about half are corrupted. More would need more evil arms kept (see 5) or a rule change.
+2. **Worlds with a bearer** 52 on B (bound 50; A 41). Max in one world **12** on A and **8** on B (bound 5): one realm with a kept evil arm appoints many generals, each drawn once. Data cannot cap it; a per-realm limit on corrupted bearers would be a rule.
+3. **CR2 max** 9 and 11 (bound 8; before 7 and 7): more evil artifacts reach rulers too. CR1 stays 52 and 54.
+4. **T16 on A** 3.03 per thousand (12 of 3,964); B 1.04. History moves with every data change; not a lever of this change. **AR3 on B** 26.8% (28.0% before; A 30.4%).
+5. The pool of evil artifacts is bounded by the evil gods' acts (median 2 a world with all four rows at 1000 and a duplicate row set changing nothing); this is why the heroes cannot be raised by data alone. The rule that would have to change: let a realm's smith-made arms be turned evil (a new occasion kind), or add an evil-god act kind.
+
+### Chronicle lines (summary level, seeds 0 to 199)
+
+- A general: `4646 e353 bearer_corrupted/50: The Black Shield of Kuz, a shield of Drixsnozz the Burner of Halls, turned the heart of Skiz the Butcher of the Warrens of Slaz, who would put cities to the sword.`
+- A general: `5954 e816 bearer_corrupted/50: The Black Hauberk of Krank-Slazz, a hauberk of Ark'krurk the Red Banner, turned the heart of Keegg the Butcher of the Zot Mob, who would put cities to the sword.`
+- A hero: `5118 e373 bearer_corrupted/50: Snizz's Spear, a spear of Uum'ugark the Red Banner, turned the heart of Drankgrark the Forsworn of the Gritchkuz Horde, who forsook the realm for the wilds.`
+- A hero: `5996 e809 bearer_corrupted/50: Urold's Sword, a sword of Uurk'kakh the Red Banner, turned the heart of Baak'bog the Forsworn of the Ghuugh Horde, who forsook the realm for the wilds.`
+- A sack citing a corrupted general (seed 69, cause e1139): `5980 e1139 bearer_corrupted/50: The Black Spear of Zagg, a spear of Skrunk-Skik the Burner of Halls, turned the heart of Skuskreegg the Butcher of the Warrens of Keetgnok, who would put cities to the sword.` then `5980 e1142 sacked/75: The Warrens of Keetgnok sacked Sneekriz Pit of the Kudrax Mob; 376 died and 879 fled. [causes e1139, e1141]`
+- A second sack: `5982 e1148 sacked/75: The Warrens of Keetgnok sacked Kogslib Pit of the Kudrax Mob; 612 died and 1,431 fled. [causes e1139, e1147]`
