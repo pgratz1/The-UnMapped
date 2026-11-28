@@ -15,8 +15,10 @@ occasions = [
     { kind = "cult_founded", role = "civilization", chance_permille = 130, bearer = "site", classes = { arms = 0, armour = 0, regalia = 0, relic = 1000, staff = 1000 } },
     { kind = "tower_founded", role = "civilization", chance_permille = 120, bearer = "realm", classes = { arms = 0, armour = 0, regalia = 0, relic = 0, staff = 1000 } },
     { kind = "book_written", role = "civilization", chance_permille = 40, bearer = "realm", classes = { arms = 0, armour = 0, regalia = 0, relic = 0, staff = 1000 } },
-    { kind = "divine_bless", role = "civilization", chance_permille = 600, bearer = "realm", classes = { arms = 400, armour = 300, regalia = 300, relic = 0, staff = 0 }, god_camp = "evil" },
-    { kind = "cult_adopted", role = "civilization", chance_permille = 500, bearer = "site", classes = { arms = 0, armour = 0, regalia = 0, relic = 1000, staff = 0 }, god_camp = "evil" },
+    { kind = "divine_bless", role = "civilization", chance_permille = 1000, bearer = "realm", classes = { arms = 400, armour = 300, regalia = 300, relic = 0, staff = 0 }, god_camp = "evil" },
+    { kind = "cult_adopted", role = "civilization", chance_permille = 1000, bearer = "site", classes = { arms = 0, armour = 0, regalia = 0, relic = 1000, staff = 0 }, god_camp = "evil" },
+    { kind = "divine_curse", role = "civilization", chance_permille = 300, bearer = "realm", classes = { arms = 500, armour = 200, regalia = 300, relic = 0, staff = 0 }, god_camp = "evil" },
+    { kind = "divine_mark", role = "civilization", chance_permille = 300, bearer = "realm", classes = { arms = 400, armour = 300, regalia = 300, relic = 0, staff = 0 }, god_camp = "evil" },
 ]
 forge_chance_permille = 2000
 realm_rest_years = 30
@@ -33,11 +35,11 @@ capture_take_permille = 1000
 raid_take_permille = 800
 hoard_hunt_permille = 50
 # P5-11 r2 4.3 (6.11): an evil god's artifact kept by a realm may turn its ruler.
-corrupt_years = 25
-corrupt_permille = 150
+corrupt_years = 55
+corrupt_permille = 80
 corrupt_camp_permille = { good = 1000, neutral = 1000, evil = 600 }
 corrupt_warlike_permille = 500
 # P5-11 r3 4.3 (6.12): an evil god's arms borne by a general or hero may turn the bearer.
-corrupt_bearer_years = 10
-corrupt_bearer_permille = 300
-corrupt_sack_permille = 500
+corrupt_bearer_years = 20
+corrupt_bearer_permille = 220
+corrupt_sack_permille = 1000
