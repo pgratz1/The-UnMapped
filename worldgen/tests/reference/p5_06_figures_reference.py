@@ -1377,6 +1377,12 @@ class Figures:
                 ev, ending = w.owner[R][1], 4
             else:
                 ev = None
+            # The engine's reading (P5-04a integration part 3; spec 21.4 is silent): an ending event older than the
+            # site (a tower raised in a region its realm did not own) waits for the next change of owner, so that
+            # ended_year is never below origin_year. P5-11 integration part 2 (reading P-R30, spec P5-08 12.6 item 3
+            # silent, the engine's): such a tower is not ended by 4 or 5, so the lapse test below still applies to it.
+            if ev is not None and (not ev or w.events[ev - 1]["year"] < site.get("origin_year", 0)):
+                ev = None
             if ev is None:
                 lapse = self.t.get("tower_lapse_years", 0) if p508_on() else 0
                 mf = self.master_of(site["id"]) if lapse > 0 else None
@@ -1389,11 +1395,6 @@ class Figures:
                                             ("figure", FIGURE, mf["id"])), causes=(mf["death_event"],))
                 m.end_site(site["id"], e7, 7, year=w.year)
                 self.log.append((w.year, "tower-abandoned", site["id"], e7))
-                continue
-            # The engine's reading (P5-04a integration part 3; spec 21.4 is silent): an ending event older than the
-            # site (a tower raised in a region its realm did not own) waits for the next change of owner, so that
-            # ended_year is never below origin_year.
-            if not ev or w.events[ev - 1]["year"] < site.get("origin_year", 0):
                 continue
             m.end_site(site["id"], ev, ending, year=w.events[ev - 1]["year"])
             self.log.append((w.year, "tower-ended", site["id"], ending, ev))

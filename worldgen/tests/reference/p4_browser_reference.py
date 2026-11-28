@@ -120,6 +120,7 @@ B11 4.6 event_place: an event with settlement s != 0 is placed at s's (x, y); el
 """
 
 RACE, GOD, CIV, SETTLEMENT, REGION, FIGURE, FACTION, MONSTER, SITE = 1, 2, 3, 4, 5, 6, 7, 8, 9
+ARTIFACT = 10   # P5-11 entity type 10
 
 # 4.4
 GROUP_WORDS = ("realms", "settlements", "war", "calamity", "other", "monsters", "peoples")
@@ -169,12 +170,24 @@ GROUP_KEYS_030 = dict(GROUP_KEYS_029)
 GROUP_KEYS_030.update({8: GROUP_KEYS_029[8] + ("tower_taken_up", "tower_abandoned"),
                        9: ("divine_bless", "divine_curse", "divine_champion", "divine_monster", "divine_mark",
                            "cult_founded", "cult_spread", "cult_adopted", "cult_suppressed")})
+# P5-11 11.1 (generator 0.31.0): kinds 111 to 116 in the eleventh group `artifacts` = 10; ALL_GROUPS 0x7FF
+GROUP_KEYS_031 = dict(GROUP_KEYS_030)
+GROUP_KEYS_031.update({10: ("artifact_made", "artifact_taken", "artifact_lost", "artifact_hoarded",
+                            "artifact_recovered", "artifact_buried")})
 GROUP_VERSION = "0.27.0"
 
 
 def use_groups(v):
     global GROUP_KEYS, GROUP_OF, ALL_GROUPS, GROUP_VERSION, GROUP_WORDS
     GROUP_VERSION = v
+    if v == "0.31.0":
+        GROUP_KEYS = GROUP_KEYS_031
+        GROUP_WORDS = ("realms", "settlements", "war", "calamity", "other", "monsters", "peoples", "alliances",
+                       "figures", "gods", "artifacts")
+        GROUP_OF = {k: g for g, ks in GROUP_KEYS.items() for k in ks}
+        ALL_GROUPS = 0x7FF
+        assert sum(len(x) for x in GROUP_KEYS.values()) == 116 and len(GROUP_OF) == 116
+        return
     if v == "0.30.0":
         GROUP_KEYS = GROUP_KEYS_030
         GROUP_WORDS = ("realms", "settlements", "war", "calamity", "other", "monsters", "peoples", "alliances",
@@ -273,6 +286,26 @@ def tagged_line(t_):
 
 def sen(i):
     return ("sen", None, 0, i)
+
+
+ARTIFACT_RE = re.compile(r"ar(\d+) (.*?)(?=(?: e\d+)?(?:, |; | and \d+ more|$))|(?<= )e(\d+)(?!\d)")
+
+
+def artifacts_line_segments(t_):
+    """P5-11 10 item 3: the realm line `  artifacts: ...` as segments: each `ar<id> <name>` a tagged segment (type
+    10), each `e<id>` an event segment, the rest literal (the C++ realm_artifacts_line)."""
+    segs, at = [], 0
+    for m in ARTIFACT_RE.finditer(t_):
+        if m.start() > at:
+            segs.append(lit(t_[at:m.start()]))
+        if m.group(3) is not None:
+            segs.append(evs(int(m.group(3))))
+        else:
+            segs.append(("tg", "ar%s %s" % (m.group(1), m.group(2)), ARTIFACT, int(m.group(1))))
+        at = m.end()
+    if at < len(t_):
+        segs.append(lit(t_[at:]))
+    return segs
 
 
 class Browser:
@@ -429,6 +462,10 @@ class Browser:
             dn = figure_display(f)
             if fq in fold(dn):
                 out.append((FIGURE, f[0], dn))
+        if prr.V12:   # P5-11 11.1: artifacts by id (name) after the figures
+            for a in sorted(w.t.get("artifact", ())):
+                if fq in fold(a[1]):
+                    out.append((ARTIFACT, a[0], a[1]))
         return out[:limit]
 
     # --- 4.2 block lines ----------------------------------------------------------------------------------
@@ -563,6 +600,10 @@ class Browser:
             # the entities named in them are tagged segments (links), the event ids event segments
             for t_ in prr.p508().realm_lines(w.t, cid) + prr.deep_line(w, cid):
                 o.append(tagged_line(t_))
+            if prr.V12:   # P5-11 10 item 3: after the deep line
+                ln = prr.p511().realm_line(prr.artifact_rows(w), cid)
+                if ln is not None:
+                    o.append(artifacts_line_segments(ln))
         if prr.V8 and (level == "full" or len(w.t["civilization"]) <= prr.SUMMARY_LINES_CIVS):
             # P5-06 10.3: the rulers lines (as the C++ BlockLines: the figure references are entity segments)
             rulers = sorted((x for x in w.t["figure"] if x[3] == 1 and x[6] == cid), key=lambda x: x[15])
@@ -1277,8 +1318,12 @@ def main(argv):
             prr.use_version("0.30.0")
             use_groups("0.30.0")
             GENERATOR_VERSION = "0.30.0"
+        elif v == "0.31.0":   # P5-11 11.1: the group `artifacts`, the realm artifacts line, artifacts in the search
+            prr.use_version("0.31.0")
+            use_groups("0.31.0")
+            GENERATOR_VERSION = "0.31.0"
         elif v not in ("0.27.0", "0.28.0"):
-            raise SystemExit("--version: 0.23.0 to 0.30.0")
+            raise SystemExit("--version: 0.23.0 to 0.31.0")
     cmd, rest = argv[0], argv[1:]
     if cmd == "dump":
         if rest[1] == "groups":

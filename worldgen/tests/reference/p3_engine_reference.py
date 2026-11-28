@@ -833,6 +833,8 @@ def placeholder_problem(kind, body, at):
         if form in ("plural", "adjective") and r["type"] != RACE:
             return "form '%s' needs a race role at byte %d" % (form, at)
         if form == "kind" and r["type"] != MONSTER and not (RENDER_R31 and r["type"] == ARTIFACT):   # P5-02 10.3
+            if RENDER_R31:   # P5-11 7.6 (reading K10, spec silent on the text: the engine's): a monster or artifact role
+                return "form 'kind' needs a monster or artifact role at byte %d" % at
             return "form 'kind' needs a monster role at byte %d" % at
         if form == "raid" and r["type"] != MONSTER:   # P5-03 9.5
             return "form 'raid' needs a monster role at byte %d" % at

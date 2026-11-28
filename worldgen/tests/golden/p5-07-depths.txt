@@ -4,37 +4,37 @@
 # depths-forced (size 0: a conflict stress geography; worldgen/tests/data/depths/depths-forced.toml) also has
 # path forced_seal <year> <monster> <seal event> and path no_take <year> <monster> <settlement> (the replay's log).
 case depths-small-0-512 0 512 depths-small
-table site 6f5ace030ae16d24f4237eb8796aa2f7a9afbeb16ff5873ba58bf57dc14f3902
-table monster dc1647df95346089749f533dd051fed6d4d246e08f119d73348a668d1e7898e6
-table event 974fd623ad851ab0f656d34740a993ec4b2e53b5c6ef08bfbb30b9ea1262ee7a
-table event_value 65d872de1d5eb289c6c90ae01645f8d22f7641b61c287e73230598d4b5c39446
-stat mines_deepened 14
-stat mines_deepest 4
-stat deep_woken 7
+table site c095bf265202fb79efceee5446255497b69bbcd72d47daeff1aee82207cfd156
+table monster 5ee83843fd6c0db57bba3907bc8fdac3bdcb50f900668b4544b8d0b644fc959f
+table event 0716f43bac5e313139d86ae9704b0f460862b2c690d1d5735ff4d075408539f3
+table event_value 04e12f7da95519521a2e85f8d8827fb6da138aaa5e5a508a5f362649d957b9a8
+stat mines_deepened 4
+stat mines_deepest 0
+stat deep_woken 3
 stat deep_sealed 1
-stat holds_lost 8
-stat deep_flights 3
-stat realms_lost_to_deep 0
-stat deep_alive 5
-stat warrens_delved 15
-stat warrens_deepest 4
-stat warrens_woken 2
-stat warrens_sealed 1
+stat holds_lost 5
+stat deep_flights 0
+stat realms_lost_to_deep 1
+stat deep_alive 3
+stat warrens_delved 2
+stat warrens_deepest 0
+stat warrens_woken 1
+stat warrens_sealed 0
 stat deep_aided 0
 stat wakings_aided 0
 case depths-small-1-512 1 512 depths-small
-table site c7936507978a77b7f3162fd2fb86d24aacb9bce5d947020560ce83de2b50b17b
-table monster 2ee6cbb01b727b45b07a205ff2312bbac2c4a8d582a7cecc76e9622a5e67375f
-table event 4eebdfcbe45671a8facd2667d44488ddf8116baca9191bfb89bd283f452e4f3b
-table event_value f134779cc6d519c5ffa4177a50d84f0e1d29f469598299d8e5656901b3ffa21c
-stat mines_deepened 2
-stat mines_deepest 0
-stat deep_woken 1
+table site ba2a799319e1e25095e48b13483b677e7b60773b526d311f36419eeba801a1aa
+table monster c712d2832ed9eb5225354ff4aa97aefda4a2b2ccedd1b51363647bc999986ce2
+table event c184bbaae9cda64b9fe6677542fb8415326606059f87fc2fd01da87ed250363c
+table event_value 0b8c0b5a5eaa078872ee7068fa38240211bea7ab1c2f5e9e690f2880b8f0ad9a
+stat mines_deepened 9
+stat mines_deepest 1
+stat deep_woken 4
 stat deep_sealed 1
-stat holds_lost 0
-stat deep_flights 0
+stat holds_lost 3
+stat deep_flights 3
 stat realms_lost_to_deep 0
-stat deep_alive 1
+stat deep_alive 3
 stat warrens_delved 0
 stat warrens_deepest 0
 stat warrens_woken 0
@@ -42,29 +42,29 @@ stat warrens_sealed 0
 stat deep_aided 0
 stat wakings_aided 0
 case depths-small-2-512 2 512 depths-small
-table site c61dc09f7e370b749ae98ebd9dde975160ca551bb4dd30b3d66867bd3d9333b0
-table monster 350446af199388757ce2d762f24969cd6b8696928b72e52f1c24eb7d63c8bbe9
-table event d1ebdd34a351356cb18165d5f23a53184a32356ed738355ce4a80cf5cbce0c0a
-table event_value 4256d38899c9e31b59ae8324ea354de00a8601ce3891ad29139ae5c31632b8c8
+table site d1a723841856d6fc77ec5e5b9d1a74ebae81283db1a26eb3c97037321eff75c4
+table monster b13a1c9c9de63dc65eead0052a9595bc2d2255222f5239fe55d08297adc52ba6
+table event 331a42b200282b6010a5152cfd68904c5c8ff253eec0e1b2435a5e150ccc170e
+table event_value 8c05dcc8bfb56c5c0f654681a1eed6e8f37489ba873c93a935da4a1a511b3424
 stat mines_deepened 4
 stat mines_deepest 0
-stat deep_woken 5
+stat deep_woken 4
 stat deep_sealed 1
-stat holds_lost 3
+stat holds_lost 1
 stat deep_flights 0
 stat realms_lost_to_deep 1
-stat deep_alive 5
-stat warrens_delved 9
+stat deep_alive 4
+stat warrens_delved 7
 stat warrens_deepest 1
-stat warrens_woken 3
-stat warrens_sealed 1
-stat deep_aided 1
-stat wakings_aided 1
+stat warrens_woken 2
+stat warrens_sealed 2
+stat deep_aided 0
+stat wakings_aided 0
 case depths-small-3-512 3 512 depths-small
-table site 0620aefb267fb3eb0c6292d648cea3b4fb99c85f11fd6d0b191bf7c3ae28bb59
-table monster 5f28ec3e4db1a53e7eaf8f820fe2213b5bab6de7a12395a8aea7596b832c26dd
-table event 5df0a3c93177f23a546328b42ad5affaea236421ce0d319d6d7760e6f7a468f4
-table event_value 4a8e0c36f474d797ebe2d68390665094d30ab4a1acc2ae62a17427db8b80839a
+table site 70eaa094c9beeea1b2c323a4cb940480f5a2925db510d2d9c0abbeb2a7f05328
+table monster affd397a8f6e6a81d01400356794d93bc7d3110c0af77f9a01eb74fea2c9efe5
+table event 70223476d67267f00690361ccf26216188e610823df0d23593a851d3f1df96bb
+table event_value 7498bc2baa29003de47f89e32efbf0c783b95d2376030dcd948ec176ed5c47e7
 stat mines_deepened 2
 stat mines_deepest 0
 stat deep_woken 2
@@ -72,64 +72,64 @@ stat deep_sealed 0
 stat holds_lost 2
 stat deep_flights 2
 stat realms_lost_to_deep 0
+stat deep_alive 1
+stat warrens_delved 4
+stat warrens_deepest 0
+stat warrens_woken 2
+stat warrens_sealed 0
+stat deep_aided 0
+stat wakings_aided 0
+case depths-small-4-512 4 512 depths-small
+table site 1b0e388eb606187f0bc28e0f17e435d3d9265fe414454bd483fe6cba4f4285bf
+table monster fdd64d217ff1d355f8107d25ce1271559b69af43046d9f3a21043b2db95c246a
+table event e1e4572af1c2778944fd89b3dd60ec5f66f1c8eaecb6afbcee7a621f0787b3fc
+table event_value 17aaee5db2b04027927c2053792b354e6837141b10a2242e542b227ff723b1ec
+stat mines_deepened 9
+stat mines_deepest 3
+stat deep_woken 6
+stat deep_sealed 1
+stat holds_lost 9
+stat deep_flights 7
+stat realms_lost_to_deep 1
+stat deep_alive 5
+stat warrens_delved 13
+stat warrens_deepest 2
+stat warrens_woken 4
+stat warrens_sealed 1
+stat deep_aided 0
+stat wakings_aided 0
+case depths-small-5-512 5 512 depths-small
+table site f0754bcfdf69d34974f36693f3c5eebf057d2548843e5e6556b67df2d5185556
+table monster 8a4d64eb314aba0215661ade447d3bf6b0940bebe4a0dccf8bb650e1f05c23c0
+table event 7985dc05193708d4b98e313d20dbe415cce7ba0e4fce15ecf8ef99dd5cd5c998
+table event_value 4fadfc45e3c8dabd6ded5b82013216974882e2a6490e586b7f700564078bbdd2
+stat mines_deepened 2
+stat mines_deepest 0
+stat deep_woken 2
+stat deep_sealed 1
+stat holds_lost 2
+stat deep_flights 0
+stat realms_lost_to_deep 0
 stat deep_alive 2
-stat warrens_delved 2
+stat warrens_delved 4
 stat warrens_deepest 0
 stat warrens_woken 1
 stat warrens_sealed 0
 stat deep_aided 0
 stat wakings_aided 0
-case depths-small-4-512 4 512 depths-small
-table site 53e1c007e60aeec2c5dcedcf967ba5c4bff4974c175d7c374309e96dcf4a258d
-table monster 8c4575c79370afc4a48a1c8c9b463c7c76a43fea0e847aafbec63258bff1d652
-table event f81befe10cb362988fba78e8792f016fa743a230fa6e55380723039351b1be49
-table event_value 6854c2520a419c2207ef6d6b20db21332760a37ddbe684a2a714efb610570921
-stat mines_deepened 11
-stat mines_deepest 3
-stat deep_woken 6
-stat deep_sealed 0
-stat holds_lost 14
-stat deep_flights 8
-stat realms_lost_to_deep 1
-stat deep_alive 5
-stat warrens_delved 13
-stat warrens_deepest 1
-stat warrens_woken 5
-stat warrens_sealed 0
-stat deep_aided 0
-stat wakings_aided 0
-case depths-small-5-512 5 512 depths-small
-table site d1caeaa7efbafd3dab7144b213550995c873e35b2b5510341cc9bf374b7e00f3
-table monster c4cc245e5f749137648fd51358f0a077c9a389761ebc1372866deb26a68466c6
-table event 34c10e9418e8eae0a6b37d1505999e69e7ac25f8a1df884e4b07a58e9d00b0bf
-table event_value 3e1234d1fe16bc493500e97350083cb94dd6f1abf96374888e06c7a223d2b678
-stat mines_deepened 19
-stat mines_deepest 5
-stat deep_woken 5
-stat deep_sealed 1
-stat holds_lost 5
-stat deep_flights 4
-stat realms_lost_to_deep 0
-stat deep_alive 5
-stat warrens_delved 0
-stat warrens_deepest 0
-stat warrens_woken 0
-stat warrens_sealed 0
-stat deep_aided 2
-stat wakings_aided 1
 case depths-small-6-512 6 512 depths-small
-table site 4a2e5278425ed4fe9aa9d9ebecea8aacd95fbaa305a014c670c6c28dacaf9943
-table monster 7e2f5255fd0d3a4506591eee2217c7e2be9e650fd9a168352819928785d54d81
-table event 04129873c105f944ca1d0cf22e06e8008ee627f4cb0a9be08beb5863b06b388d
-table event_value 544cc7253854dffa0a3aaae80ce361fde43a5fd1eeb5634c6030a8b04d9d1aef
-stat mines_deepened 6
+table site c957c46465af279604766f3c012578713bc65be6d6e161f39a592684cf73d505
+table monster 64b72e472156cd7e5449167239f9a15bde3932029352189f326d4f9723b74b08
+table event 7bf4a13742cbcc0dd6d0d0475da227c883d8b0cf762cf050be5ce7db3b6ac32e
+table event_value 048ad19831840ca6f83d26175dff5e11b5fda53952d2a25546d902d7310dc9e1
+stat mines_deepened 7
 stat mines_deepest 2
 stat deep_woken 3
-stat deep_sealed 2
-stat holds_lost 1
-stat deep_flights 0
+stat deep_sealed 1
+stat holds_lost 3
+stat deep_flights 1
 stat realms_lost_to_deep 1
-stat deep_alive 3
+stat deep_alive 1
 stat warrens_delved 3
 stat warrens_deepest 1
 stat warrens_woken 1
@@ -137,37 +137,37 @@ stat warrens_sealed 0
 stat deep_aided 0
 stat wakings_aided 0
 case depths-small-7-512 7 512 depths-small
-table site 2fb1e588f75e6da183123e64c4ef0a8954794fe639d91288a539a1d8385c5570
-table monster 5f7f06ac51fc2ac9954bbdbd5a609d2c8bfc15369d61ece5e846e44929dd7983
-table event 16fc96ff677b0f6d71b07bef6674bf6b7729ef32bd0d9baf2d6e9def50dfa6cb
-table event_value fa2d975ab21acefc8cbdc61b8647bb93492e17229ecd6501014b3ecd986a4cba
-stat mines_deepened 19
-stat mines_deepest 5
+table site 90be60c90be9f9c587644015a2da586cb990eb83fcaad7516ec33c6efc3dec3b
+table monster c27c76e1867e382a3648812fd79fdb5ab9319d9db00f4301925a1cf86e66df97
+table event 5c04eb4a5920bb59ce61899dd2cc7c2eb5f3e9b6e1997eae006bd0a827f94199
+table event_value f1538082b7ec7f9e1fea8aa85900c6b968f8f1ce24916e6f6012665ac8ec7f9f
+stat mines_deepened 10
+stat mines_deepest 2
 stat deep_woken 6
-stat deep_sealed 2
-stat holds_lost 4
-stat deep_flights 3
+stat deep_sealed 1
+stat holds_lost 7
+stat deep_flights 6
 stat realms_lost_to_deep 0
 stat deep_alive 5
-stat warrens_delved 3
-stat warrens_deepest 0
-stat warrens_woken 1
+stat warrens_delved 8
+stat warrens_deepest 1
+stat warrens_woken 3
 stat warrens_sealed 0
-stat deep_aided 0
-stat wakings_aided 0
+stat deep_aided 1
+stat wakings_aided 1
 case depths-small-8-512 8 512 depths-small
-table site 824348f49308106c523e84639a41d9f1498d0bba5286940ed80d91fb7e5e9199
-table monster 4ecc583cfb1c9ff2f488e99c50bf4c83aa805fe57ac817c3651712a2f655a890
-table event 2840c1227db30f7b068b78e6b8ca90d9ba1d57c095c4c67d9aad6cf7b9702cf4
-table event_value 81f6ee36982bdd07a6967a8eb9ff63a04fee5341724d43bfead184d870744670
-stat mines_deepened 8
+table site d47c78ec132df30e8c949f4875dd3f33426cfaae083a11dd86c793a15ce9deb9
+table monster 7d8b545e2a63899f2e00ee2c2554ed0d35051e3145dd8a2b97d6396f515579c9
+table event 41880d702f8cf9eb54bb73d4e5ad9fc897e6bc67a469e944571bd7994df346f6
+table event_value 3a9e5481ceb769aceb2bcb2a7ca36a7b3c443ac4d35aa4efb05409843d9bfb32
+stat mines_deepened 12
 stat mines_deepest 2
-stat deep_woken 3
-stat deep_sealed 1
-stat holds_lost 4
-stat deep_flights 4
+stat deep_woken 5
+stat deep_sealed 0
+stat holds_lost 7
+stat deep_flights 6
 stat realms_lost_to_deep 0
-stat deep_alive 3
+stat deep_alive 5
 stat warrens_delved 0
 stat warrens_deepest 0
 stat warrens_woken 0
@@ -175,29 +175,29 @@ stat warrens_sealed 0
 stat deep_aided 0
 stat wakings_aided 0
 case depths-small-9-512 9 512 depths-small
-table site 7c6a2f39c4a78a801542efd092a168f387b1531ad0b70372ade612f0da33c663
-table monster df2e7525cbb567bb756dccad5241a913704acdea4aba64d9b67fc922fe17fdb4
-table event 75ff1d676b5414f523ac0690e8e96fd429382309b5391665c8c0e45c63c20c3d
-table event_value 114cb685816c3452dc2ab33fd93bccb05f4c3e031bd6eb57c2f322f0611c9a57
-stat mines_deepened 21
-stat mines_deepest 6
-stat deep_woken 5
+table site f92409c5920803f7f88135c261c609dade2c31be99a7918aea682f516f6e8f39
+table monster c97278effc653bcd15d2f9022b07d739e4be66171501aaf9d4eeb71afd61cfc9
+table event 67d6f85d32345c1ff35c9746217f98bf30cbf4a5b22456a0de683d606c901e1d
+table event_value f417e105568312d53e13e9b93ebab9404a2e796977985324e19425dcf22a3df7
+stat mines_deepened 10
+stat mines_deepest 2
+stat deep_woken 4
 stat deep_sealed 2
 stat holds_lost 3
-stat deep_flights 2
+stat deep_flights 1
 stat realms_lost_to_deep 0
-stat deep_alive 5
-stat warrens_delved 2
+stat deep_alive 4
+stat warrens_delved 0
 stat warrens_deepest 0
 stat warrens_woken 0
 stat warrens_sealed 0
 stat deep_aided 1
 stat wakings_aided 1
 case shipped-42-1024 42 1024 shipped
-table site 508f2f295f539eacb308dae38abcf982d53d1591bc3f348faf54c6d657dc2eba
-table monster 16c4d0139fec0cc1e557f89d5d5ff3489a697a5d8c6363774968189a0d1e10ca
-table event b0fcb2d879c86d28504898e474a28262b1aadd5d99fe960b0fc5ffd9e2e8b709
-table event_value 01e3a95b9c691027a70148cb4c3b1ac5042d84f35a22dd925b3d9dd3d8e37225
+table site df811faa384150f1bcc4f62349af4ad7a058d8af0facd710e1243040a864c46c
+table monster 1735355cd4948918e3d52d76577e666279faaeb691bd03e8d51409b241b992a2
+table event 6abff418736fcc4403e69799a2b77bea271430525ba631bb38022240d27993b1
+table event_value 3659068ae684bd2ddc0c146ea73011f3a268ad72c075db7c4d63e4028c3fc9e2
 stat mines_deepened 0
 stat mines_deepest 0
 stat deep_woken 0
@@ -206,19 +206,19 @@ stat holds_lost 0
 stat deep_flights 0
 stat realms_lost_to_deep 0
 stat deep_alive 0
-stat warrens_delved 4
+stat warrens_delved 1
 stat warrens_deepest 0
 stat warrens_woken 0
 stat warrens_sealed 0
 stat deep_aided 0
 stat wakings_aided 0
 case depths-forced-48 48 0 depths-forced
-table site f3f871f2fe0c8792e753d08664f0b71c6781a1c6d3331d855b1d9e5aa43fd409
-table monster b65e2ff9b010f355ae32bbeee802e8a7e6ee3a7e26860e6f8feaefe63f827a75
-table event 93605cd0a27435947f989a691bdb227c072f88dd4c4f046a7bb7b0cfc75a7838
-table event_value dd029883aa0e4c68ffc6f4292104e30a6b3c38132ecd211f2cb3684198f84490
-stat mines_deepened 3
-stat mines_deepest 1
+table site e66f08ca099018b300087e00668fd4f4e5980bd8ce2f5200787237eb94dcc9fe
+table monster 5bfcfcaf3752d623bf771ffaf73cce373a39c63b5e3f25131dbc418452a3e08f
+table event 5b1ad7d6a10280be2c26a22034e959d1498bfd20581e195a3b228181e126dcd8
+table event_value 6d918d0cddcff18ccd5fa23cf878d2810600682e5181a0b7b7fc9af56ef319a1
+stat mines_deepened 2
+stat mines_deepest 0
 stat deep_woken 5
 stat deep_sealed 1
 stat holds_lost 3
@@ -232,17 +232,16 @@ stat warrens_sealed 2
 stat deep_aided 0
 stat wakings_aided 0
 path forced_seal 734 7 38
-path forced_seal 950 12 77
-path forced_seal 1177 14 127
+path forced_seal 950 12 79
+path forced_seal 1144 13 120
 path no_take 952 10 5
 path no_take 952 11 5
 path no_take 1115 10 5
-path no_take 1177 10 5
 case depths-forced-39 39 0 depths-forced
-table site b626f7960eab8fb2c946edb6d1e089e1c6e51fee770240f9bd4725bf915f41dc
-table monster 435c4f8d3ad78782dd331272b05c3e3ae291a4abfc119f09d47c00a013a7f723
-table event 49d4b750c9c802728ee7c4401f7a16db48c2fcb6a4fadcec3e4ab60ee2eb9d53
-table event_value 575f0de2829c24f69bad1c7cb63d89054d3e892e04ae06e8922cd75511d715be
+table site 300d6305d9773f25a2c11632a15002299c8fccf4c798b1181d9f69a01d8277e2
+table monster 2b0d095543d8ac88efb3a1ae85cca5b0fd93663b9776bbb575454bb62346aa57
+table event 453442f0c6d8bd711801f5675f9f7344b97a573fdf4fa6208fe21df0afa2e0a5
+table event_value c2bf56c944b056479d57447c755ae35ce0aa309ffa073c15c16eab289bae08d1
 stat mines_deepened 7
 stat mines_deepest 1
 stat deep_woken 3
@@ -257,7 +256,7 @@ stat warrens_woken 0
 stat warrens_sealed 0
 stat deep_aided 0
 stat wakings_aided 0
-path forced_seal 49 8 38
+path forced_seal 49 8 40
 path no_take 852 14 2
 path no_take 871 14 2
 path no_take 4129 14 2

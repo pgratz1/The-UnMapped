@@ -1,5 +1,5 @@
 # P5-03 golden values (docs/specs/p5-03-race-relations.md r1 sections 6, 7, 9 to 14, 16, 21, 23; P5-03a r1 3 to 8,
-# 9.6, 12), generator 0.30.0 (schema 10), written by worldgen/tests/reference/p5_03_relations_reference.py golden, an independent reference
+# 9.6, 12), generator 0.31.0 (schema 10), written by worldgen/tests/reference/p5_03_relations_reference.py golden, an independent reference
 # written from the spec (the relations subsystem runs inside p3_conflict_reference.py's replay, the part-B rules in
 # p5_02_monsters_reference.py and p3_peoples_reference.py). Do not edit by hand; never regenerate to make a C++
 # test pass.
@@ -13,93 +13,93 @@
 #   <case> events_<key> <n>                  kinds 56 to 62
 #   <case> stat <key> <value>                the [stats] keys of 17.4 (report --history --level full), in order
 case relations-small-0 0 0 2000 all --civs-per-race auto --event-intensity normal relations-small
-relations-small-0 table race_relation 70820655d3e7905e48cd643c44f19169a0c89b8ca3f35af7a73080fb39414499
-relations-small-0 table settlement_race b38497a81f038a3d325773c647492d4aebaded460e176a53b2135273ac31cedb
+relations-small-0 table race_relation 1c1ef1225e29f483589e463fff23fa21e01289a45e684b96cbfec9926c7c07f5
+relations-small-0 table settlement_race 4093ac2408e69c29c8a65b2d6ca9aafb52ffec78fc0cf802ef803944ed0b0536
 relations-small-0 events_settlement_fled 0
 relations-small-0 events_peoples_met 15
-relations-small-0 events_disposition_turned 5
-relations-small-0 events_refugees_arrived 4
-relations-small-0 events_settlement_mixed 2
-relations-small-0 events_standing_changed 0
-relations-small-0 events_people_expelled 2
-relations-small-0 stat race_relations 66
-relations-small-0 stat settlement_races 25
+relations-small-0 events_disposition_turned 12
+relations-small-0 events_refugees_arrived 6
+relations-small-0 events_settlement_mixed 8
+relations-small-0 events_standing_changed 2
+relations-small-0 events_people_expelled 4
+relations-small-0 stat race_relations 95
+relations-small-0 stat settlement_races 57
 relations-small-0 stat race_pairs 15
 relations-small-0 stat race_pairs_met 15
-relations-small-0 stat dispositions_turned 5
-relations-small-0 stat pairs_hatred 6
+relations-small-0 stat dispositions_turned 12
+relations-small-0 stat pairs_hatred 7
 relations-small-0 stat pairs_friendship 3
-relations-small-0 stat refugees_arrived 4
-relations-small-0 stat refugees_people 482
-relations-small-0 stat people_expelled 2
-relations-small-0 stat expelled_people 234
-relations-small-0 stat settlements_mixed 0
-relations-small-0 stat settlements_mixed_ever 2
+relations-small-0 stat refugees_arrived 6
+relations-small-0 stat refugees_people 772
+relations-small-0 stat people_expelled 4
+relations-small-0 stat expelled_people 477
+relations-small-0 stat settlements_mixed 2
+relations-small-0 stat settlements_mixed_ever 5
 relations-small-0 stat settlements_fled 0
 relations-small-0 stat abandoned_without_destination 0
 relations-small-0 stat abandonment_lost 0
 relations-small-0 stat monster_stories 0
 relations-small-0 stat ruins_oldest_year 934
 relations-small-0 stat peoples_met_by_word 0
-relations-small-0 stat dispositions_warmed 2
+relations-small-0 stat dispositions_warmed 5
 case relations-small-1 1 0 6000 all --civs-per-race auto --event-intensity turbulent relations-small
-relations-small-1 table race_relation 3d4ed87af07fbf9b4d4bebfb5baa5e82f3042c27201ce703b908181e6887a4fa
+relations-small-1 table race_relation 88d4e5ddee0290150830cbf87eb40b381b4bb7789cf8817685bed97c8061849d
 relations-small-1 table settlement_race 6c380f1dd29321fe1a30733fca50d9211ff8c6443e5e7d0bafc6b5f12f8f42ba
-relations-small-1 events_settlement_fled 1
+relations-small-1 events_settlement_fled 2
 relations-small-1 events_peoples_met 15
-relations-small-1 events_disposition_turned 24
+relations-small-1 events_disposition_turned 21
 relations-small-1 events_refugees_arrived 0
 relations-small-1 events_settlement_mixed 0
 relations-small-1 events_standing_changed 0
 relations-small-1 events_people_expelled 0
-relations-small-1 stat race_relations 120
+relations-small-1 stat race_relations 133
 relations-small-1 stat settlement_races 9
 relations-small-1 stat race_pairs 15
 relations-small-1 stat race_pairs_met 15
-relations-small-1 stat dispositions_turned 24
+relations-small-1 stat dispositions_turned 21
 relations-small-1 stat pairs_hatred 0
-relations-small-1 stat pairs_friendship 8
+relations-small-1 stat pairs_friendship 7
 relations-small-1 stat refugees_arrived 0
 relations-small-1 stat refugees_people 0
 relations-small-1 stat people_expelled 0
 relations-small-1 stat expelled_people 0
 relations-small-1 stat settlements_mixed 0
 relations-small-1 stat settlements_mixed_ever 0
-relations-small-1 stat settlements_fled 1
+relations-small-1 stat settlements_fled 2
 relations-small-1 stat abandoned_without_destination 0
-relations-small-1 stat abandonment_lost 32
+relations-small-1 stat abandonment_lost 178
 relations-small-1 stat monster_stories 1
-relations-small-1 stat ruins_oldest_year 2347
+relations-small-1 stat ruins_oldest_year 2360
 relations-small-1 stat peoples_met_by_word 0
-relations-small-1 stat dispositions_warmed 17
+relations-small-1 stat dispositions_warmed 15
 case relations-small-2 2 0 2000 elf,goblin --civs-per-race auto --event-intensity calm relations-small
-relations-small-2 table race_relation d75ef71b1491b01b22bf8cdaded79b09b122f24972adbba0916e7f8ad9878d4d
-relations-small-2 table settlement_race f0b1e0caaf82acc8c053d86cec3b07c8c9b2bcec9a432b879b7fb625d05cf54f
+relations-small-2 table race_relation abb63a16127099669f3cac1f547a8e721d6896abd85d29c070098f07f880cd65
+relations-small-2 table settlement_race fe372d3f185a581144ab6b3635ecaec95cc15658341686338d7329948b913157
 relations-small-2 events_settlement_fled 0
 relations-small-2 events_peoples_met 1
 relations-small-2 events_disposition_turned 0
-relations-small-2 events_refugees_arrived 1
-relations-small-2 events_settlement_mixed 1
+relations-small-2 events_refugees_arrived 2
+relations-small-2 events_settlement_mixed 0
 relations-small-2 events_standing_changed 0
-relations-small-2 events_people_expelled 4
+relations-small-2 events_people_expelled 0
 relations-small-2 stat race_relations 17
-relations-small-2 stat settlement_races 36
+relations-small-2 stat settlement_races 17
 relations-small-2 stat race_pairs 1
 relations-small-2 stat race_pairs_met 1
 relations-small-2 stat dispositions_turned 0
 relations-small-2 stat pairs_hatred 1
 relations-small-2 stat pairs_friendship 0
-relations-small-2 stat refugees_arrived 1
-relations-small-2 stat refugees_people 252
-relations-small-2 stat people_expelled 4
-relations-small-2 stat expelled_people 586
+relations-small-2 stat refugees_arrived 2
+relations-small-2 stat refugees_people 767
+relations-small-2 stat people_expelled 0
+relations-small-2 stat expelled_people 0
 relations-small-2 stat settlements_mixed 0
-relations-small-2 stat settlements_mixed_ever 1
+relations-small-2 stat settlements_mixed_ever 0
 relations-small-2 stat settlements_fled 0
 relations-small-2 stat abandoned_without_destination 0
 relations-small-2 stat abandonment_lost 0
-relations-small-2 stat monster_stories 0
-relations-small-2 stat ruins_oldest_year 819
+relations-small-2 stat monster_stories 1
+relations-small-2 stat ruins_oldest_year 814
 relations-small-2 stat peoples_met_by_word 0
 relations-small-2 stat dispositions_warmed 0
 case relations-small-3 3 0 6000 elf,goblin --civs-per-race auto --event-intensity normal relations-small
@@ -133,97 +133,97 @@ relations-small-3 stat ruins_oldest_year 5713
 relations-small-3 stat peoples_met_by_word 0
 relations-small-3 stat dispositions_warmed 0
 case relations-small-5 5 0 6000 goblin,human,orc --civs-per-race 4 --event-intensity calm relations-small
-relations-small-5 table race_relation 26d812c8527b7f9ea9d36d3b9ff0e09da403bd212294213757d4dc858674a510
-relations-small-5 table settlement_race 9eb8d2690094fd68b0ac4f94dc0e1af58dfb9534bb38a6090576f084a8ee2fb5
+relations-small-5 table race_relation 4359ce7455cafceed4032e48372902ac4b5232b43cd41b80b1d4e102a4af6bb8
+relations-small-5 table settlement_race 3e76a9182e4605f8f30d84b1b8078f30721078a6fed1551bcd0a58d323747ad6
 relations-small-5 events_settlement_fled 0
 relations-small-5 events_peoples_met 3
-relations-small-5 events_disposition_turned 3
-relations-small-5 events_refugees_arrived 2
-relations-small-5 events_settlement_mixed 1
-relations-small-5 events_standing_changed 1
-relations-small-5 events_people_expelled 0
+relations-small-5 events_disposition_turned 4
+relations-small-5 events_refugees_arrived 9
+relations-small-5 events_settlement_mixed 3
+relations-small-5 events_standing_changed 0
+relations-small-5 events_people_expelled 6
 relations-small-5 stat race_relations 18
-relations-small-5 stat settlement_races 27
+relations-small-5 stat settlement_races 46
 relations-small-5 stat race_pairs 3
 relations-small-5 stat race_pairs_met 3
-relations-small-5 stat dispositions_turned 3
-relations-small-5 stat pairs_hatred 1
-relations-small-5 stat pairs_friendship 1
-relations-small-5 stat refugees_arrived 2
-relations-small-5 stat refugees_people 658
-relations-small-5 stat people_expelled 0
-relations-small-5 stat expelled_people 0
-relations-small-5 stat settlements_mixed 1
-relations-small-5 stat settlements_mixed_ever 1
+relations-small-5 stat dispositions_turned 4
+relations-small-5 stat pairs_hatred 3
+relations-small-5 stat pairs_friendship 0
+relations-small-5 stat refugees_arrived 9
+relations-small-5 stat refugees_people 2731
+relations-small-5 stat people_expelled 6
+relations-small-5 stat expelled_people 515
+relations-small-5 stat settlements_mixed 0
+relations-small-5 stat settlements_mixed_ever 3
 relations-small-5 stat settlements_fled 0
 relations-small-5 stat abandoned_without_destination 0
 relations-small-5 stat abandonment_lost 0
-relations-small-5 stat monster_stories 1
-relations-small-5 stat ruins_oldest_year 215
+relations-small-5 stat monster_stories 2
+relations-small-5 stat ruins_oldest_year 233
 relations-small-5 stat peoples_met_by_word 0
-relations-small-5 stat dispositions_warmed 1
+relations-small-5 stat dispositions_warmed 0
 case relations-small-6 6 0 2000 all --civs-per-race 4 --event-intensity normal relations-small
-relations-small-6 table race_relation 37aadbff71495d229b225d7e51ae8266daa7e7220752ccbe95194395580ea9b3
-relations-small-6 table settlement_race 0b63c81e36f8fdb47983d9e3c5ef6f4c65ce1108368497aa5b2b6434d7725476
+relations-small-6 table race_relation 9af2225634846ccaa2b35debbbe55ffde446d97ee50723987d3dbc57614e0cbc
+relations-small-6 table settlement_race 7a2189ecba092b3f6531839793f35f3738b33832d303ca4c679ef35cb60b0a06
 relations-small-6 events_settlement_fled 0
 relations-small-6 events_peoples_met 14
-relations-small-6 events_disposition_turned 11
-relations-small-6 events_refugees_arrived 10
+relations-small-6 events_disposition_turned 6
+relations-small-6 events_refugees_arrived 5
 relations-small-6 events_settlement_mixed 5
-relations-small-6 events_standing_changed 3
-relations-small-6 events_people_expelled 6
-relations-small-6 stat race_relations 106
-relations-small-6 stat settlement_races 120
+relations-small-6 events_standing_changed 1
+relations-small-6 events_people_expelled 3
+relations-small-6 stat race_relations 105
+relations-small-6 stat settlement_races 52
 relations-small-6 stat race_pairs 15
 relations-small-6 stat race_pairs_met 14
-relations-small-6 stat dispositions_turned 11
+relations-small-6 stat dispositions_turned 6
 relations-small-6 stat pairs_hatred 7
-relations-small-6 stat pairs_friendship 2
-relations-small-6 stat refugees_arrived 10
-relations-small-6 stat refugees_people 2578
-relations-small-6 stat people_expelled 6
-relations-small-6 stat expelled_people 740
+relations-small-6 stat pairs_friendship 3
+relations-small-6 stat refugees_arrived 5
+relations-small-6 stat refugees_people 2586
+relations-small-6 stat people_expelled 3
+relations-small-6 stat expelled_people 357
 relations-small-6 stat settlements_mixed 1
-relations-small-6 stat settlements_mixed_ever 4
+relations-small-6 stat settlements_mixed_ever 5
 relations-small-6 stat settlements_fled 0
-relations-small-6 stat abandoned_without_destination 0
-relations-small-6 stat abandonment_lost 30
+relations-small-6 stat abandoned_without_destination 1
+relations-small-6 stat abandonment_lost 50
 relations-small-6 stat monster_stories 0
 relations-small-6 stat ruins_oldest_year 813
 relations-small-6 stat peoples_met_by_word 0
-relations-small-6 stat dispositions_warmed 4
+relations-small-6 stat dispositions_warmed 2
 case relations-small-7 7 0 6000 all --civs-per-race 4 --event-intensity turbulent relations-small
-relations-small-7 table race_relation 84e4a583bcff6af425e7f4544e5c3d98445f9f2ae3c358772bb02f1584f3a929
-relations-small-7 table settlement_race b5becccaafec93e47dfc44ae0212bfd31f5ea4c35bf19a59866db16f39959def
-relations-small-7 events_settlement_fled 0
+relations-small-7 table race_relation 043a24e7a107352828027a1744614695fe2da0748dc1f0824db3c1eaed7eaa62
+relations-small-7 table settlement_race c07e035970927d25aa522ca5ef29e8ae2db0b6b01673e0f4256a04913ff4a4bf
+relations-small-7 events_settlement_fled 1
 relations-small-7 events_peoples_met 15
-relations-small-7 events_disposition_turned 8
-relations-small-7 events_refugees_arrived 13
-relations-small-7 events_settlement_mixed 5
+relations-small-7 events_disposition_turned 12
+relations-small-7 events_refugees_arrived 12
+relations-small-7 events_settlement_mixed 7
 relations-small-7 events_standing_changed 1
 relations-small-7 events_people_expelled 3
-relations-small-7 stat race_relations 209
-relations-small-7 stat settlement_races 130
+relations-small-7 stat race_relations 195
+relations-small-7 stat settlement_races 124
 relations-small-7 stat race_pairs 15
 relations-small-7 stat race_pairs_met 15
-relations-small-7 stat dispositions_turned 8
-relations-small-7 stat pairs_hatred 6
-relations-small-7 stat pairs_friendship 6
-relations-small-7 stat refugees_arrived 13
-relations-small-7 stat refugees_people 5426
+relations-small-7 stat dispositions_turned 12
+relations-small-7 stat pairs_hatred 8
+relations-small-7 stat pairs_friendship 4
+relations-small-7 stat refugees_arrived 12
+relations-small-7 stat refugees_people 5694
 relations-small-7 stat people_expelled 3
-relations-small-7 stat expelled_people 510
+relations-small-7 stat expelled_people 383
 relations-small-7 stat settlements_mixed 1
-relations-small-7 stat settlements_mixed_ever 5
-relations-small-7 stat settlements_fled 0
+relations-small-7 stat settlements_mixed_ever 6
+relations-small-7 stat settlements_fled 1
 relations-small-7 stat abandoned_without_destination 0
-relations-small-7 stat abandonment_lost 34
+relations-small-7 stat abandonment_lost 5
 relations-small-7 stat monster_stories 3
-relations-small-7 stat ruins_oldest_year 2381
+relations-small-7 stat ruins_oldest_year 2543
 relations-small-7 stat peoples_met_by_word 0
 relations-small-7 stat dispositions_warmed 5
 case relations-small-9 9 0 6000 all --civs-per-race auto --event-intensity normal relations-small
-relations-small-9 table race_relation 5b5e1fe1dc38a4a01e966802673006649fd04256e4c4b69e4dc29e37f28630ef
+relations-small-9 table race_relation 6aa118a9fa31559f4b1479d1277258ea6d0e1804037936d4fd58aa3cf8355b9e
 relations-small-9 table settlement_race b79dc31ed3f41a8ae0f44e043315c12d4fc91df573cff101fda606a9d9894ac6
 relations-small-9 events_settlement_fled 0
 relations-small-9 events_peoples_met 15
@@ -232,7 +232,7 @@ relations-small-9 events_refugees_arrived 0
 relations-small-9 events_settlement_mixed 0
 relations-small-9 events_standing_changed 0
 relations-small-9 events_people_expelled 0
-relations-small-9 stat race_relations 66
+relations-small-9 stat race_relations 64
 relations-small-9 stat settlement_races 9
 relations-small-9 stat race_pairs 15
 relations-small-9 stat race_pairs_met 15
@@ -247,118 +247,118 @@ relations-small-9 stat settlements_mixed 0
 relations-small-9 stat settlements_mixed_ever 0
 relations-small-9 stat settlements_fled 0
 relations-small-9 stat abandoned_without_destination 0
-relations-small-9 stat abandonment_lost 0
+relations-small-9 stat abandonment_lost 65
 relations-small-9 stat monster_stories 0
-relations-small-9 stat ruins_oldest_year 4148
+relations-small-9 stat ruins_oldest_year 2954
 relations-small-9 stat peoples_met_by_word 0
 relations-small-9 stat dispositions_warmed 0
 case relations-small-12 12 0 2000 goblin,human,orc --civs-per-race 4 --event-intensity normal relations-small
-relations-small-12 table race_relation c2507143c8f29f16c010679bb110e0752cc62e1e3318d5673f78f8ddf8918198
-relations-small-12 table settlement_race 13bccccb2a68ae54b8fba8ed36978e509f03f74ad5e2c1f9f5fc8a081ed0a06a
-relations-small-12 events_settlement_fled 0
+relations-small-12 table race_relation 693b401098294e8bb2bbbac1eb816f303442d9cb63cfebb9844d6ec698f74da3
+relations-small-12 table settlement_race 6ce72c9b23899488abce5b5249689f519fef0444dc86138db2d527f2baf68d6f
+relations-small-12 events_settlement_fled 1
 relations-small-12 events_peoples_met 3
-relations-small-12 events_disposition_turned 2
-relations-small-12 events_refugees_arrived 2
+relations-small-12 events_disposition_turned 4
+relations-small-12 events_refugees_arrived 1
 relations-small-12 events_settlement_mixed 0
 relations-small-12 events_standing_changed 0
 relations-small-12 events_people_expelled 0
-relations-small-12 stat race_relations 14
-relations-small-12 stat settlement_races 28
+relations-small-12 stat race_relations 19
+relations-small-12 stat settlement_races 27
 relations-small-12 stat race_pairs 3
 relations-small-12 stat race_pairs_met 3
-relations-small-12 stat dispositions_turned 2
-relations-small-12 stat pairs_hatred 1
-relations-small-12 stat pairs_friendship 0
-relations-small-12 stat refugees_arrived 2
-relations-small-12 stat refugees_people 4557
+relations-small-12 stat dispositions_turned 4
+relations-small-12 stat pairs_hatred 2
+relations-small-12 stat pairs_friendship 1
+relations-small-12 stat refugees_arrived 1
+relations-small-12 stat refugees_people 543
 relations-small-12 stat people_expelled 0
 relations-small-12 stat expelled_people 0
 relations-small-12 stat settlements_mixed 0
 relations-small-12 stat settlements_mixed_ever 0
-relations-small-12 stat settlements_fled 0
+relations-small-12 stat settlements_fled 1
 relations-small-12 stat abandoned_without_destination 0
-relations-small-12 stat abandonment_lost 0
+relations-small-12 stat abandonment_lost 64
 relations-small-12 stat monster_stories 1
-relations-small-12 stat ruins_oldest_year 524
+relations-small-12 stat ruins_oldest_year 410
 relations-small-12 stat peoples_met_by_word 0
-relations-small-12 stat dispositions_warmed 0
+relations-small-12 stat dispositions_warmed 1
 case relations-small-13 13 0 6000 goblin,human,orc --civs-per-race 4 --event-intensity turbulent relations-small
-relations-small-13 table race_relation d97155c2c26faca9be8b2c8874a3afde8fecba290be8cb8cbe5557895ae67b50
-relations-small-13 table settlement_race d0a90fcccfd56010cc56efb4ad09bccfcda08fc3a17d323378a34a060eb6708f
+relations-small-13 table race_relation 659365b432f5c79854b463635910d4952851f57ddb5acc47566aaf576a8fb296
+relations-small-13 table settlement_race 462a7b69be7ed8c136b27e1221c935965c116429f882ef55e8c9bf459a4733bf
 relations-small-13 events_settlement_fled 0
 relations-small-13 events_peoples_met 3
-relations-small-13 events_disposition_turned 1
-relations-small-13 events_refugees_arrived 104
-relations-small-13 events_settlement_mixed 65
+relations-small-13 events_disposition_turned 4
+relations-small-13 events_refugees_arrived 6
+relations-small-13 events_settlement_mixed 1
 relations-small-13 events_standing_changed 0
-relations-small-13 events_people_expelled 98
-relations-small-13 stat race_relations 12
-relations-small-13 stat settlement_races 417
+relations-small-13 events_people_expelled 1
+relations-small-13 stat race_relations 15
+relations-small-13 stat settlement_races 28
 relations-small-13 stat race_pairs 3
 relations-small-13 stat race_pairs_met 3
-relations-small-13 stat dispositions_turned 1
+relations-small-13 stat dispositions_turned 4
 relations-small-13 stat pairs_hatred 1
-relations-small-13 stat pairs_friendship 1
-relations-small-13 stat refugees_arrived 104
-relations-small-13 stat refugees_people 29245
-relations-small-13 stat people_expelled 98
-relations-small-13 stat expelled_people 25854
+relations-small-13 stat pairs_friendship 0
+relations-small-13 stat refugees_arrived 6
+relations-small-13 stat refugees_people 3977
+relations-small-13 stat people_expelled 1
+relations-small-13 stat expelled_people 476
 relations-small-13 stat settlements_mixed 0
-relations-small-13 stat settlements_mixed_ever 2
+relations-small-13 stat settlements_mixed_ever 1
 relations-small-13 stat settlements_fled 0
 relations-small-13 stat abandoned_without_destination 0
-relations-small-13 stat abandonment_lost 432
+relations-small-13 stat abandonment_lost 122
 relations-small-13 stat monster_stories 0
 relations-small-13 stat ruins_oldest_year 498
 relations-small-13 stat peoples_met_by_word 0
-relations-small-13 stat dispositions_warmed 0
+relations-small-13 stat dispositions_warmed 1
 case monsters-small-fear-0 0 0 2000 all --civs-per-race auto --event-intensity normal monsters-small-fear
-monsters-small-fear-0 table race_relation 07fb13fed3fb5e4e12ed6df296c4ac8e50f1d6714314f0d8610b39f8744adf0e
-monsters-small-fear-0 table settlement_race 6097fdbb3ed549baec988db3f46ae973842a4e628cf579104921916923e7bda9
-monsters-small-fear-0 events_settlement_fled 3
+monsters-small-fear-0 table race_relation 70368cff2a9ee8d3a9effecce38b4a44149e8f91e62de28efaf251d9c820a0e3
+monsters-small-fear-0 table settlement_race 41239e48e799df2a446a759d8811f30e53db66108f98d165e0f216bd04e2618d
+monsters-small-fear-0 events_settlement_fled 4
 monsters-small-fear-0 events_peoples_met 15
-monsters-small-fear-0 events_disposition_turned 2
-monsters-small-fear-0 events_refugees_arrived 2
-monsters-small-fear-0 events_settlement_mixed 3
+monsters-small-fear-0 events_disposition_turned 3
+monsters-small-fear-0 events_refugees_arrived 3
+monsters-small-fear-0 events_settlement_mixed 2
 monsters-small-fear-0 events_standing_changed 0
 monsters-small-fear-0 events_people_expelled 0
-monsters-small-fear-0 stat race_relations 76
-monsters-small-fear-0 stat settlement_races 25
+monsters-small-fear-0 stat race_relations 77
+monsters-small-fear-0 stat settlement_races 22
 monsters-small-fear-0 stat race_pairs 15
 monsters-small-fear-0 stat race_pairs_met 15
-monsters-small-fear-0 stat dispositions_turned 2
+monsters-small-fear-0 stat dispositions_turned 3
 monsters-small-fear-0 stat pairs_hatred 4
-monsters-small-fear-0 stat pairs_friendship 2
-monsters-small-fear-0 stat refugees_arrived 2
-monsters-small-fear-0 stat refugees_people 259
+monsters-small-fear-0 stat pairs_friendship 3
+monsters-small-fear-0 stat refugees_arrived 3
+monsters-small-fear-0 stat refugees_people 545
 monsters-small-fear-0 stat people_expelled 0
 monsters-small-fear-0 stat expelled_people 0
 monsters-small-fear-0 stat settlements_mixed 0
 monsters-small-fear-0 stat settlements_mixed_ever 2
-monsters-small-fear-0 stat settlements_fled 3
+monsters-small-fear-0 stat settlements_fled 4
 monsters-small-fear-0 stat abandoned_without_destination 1
-monsters-small-fear-0 stat abandonment_lost 32
+monsters-small-fear-0 stat abandonment_lost 37
 monsters-small-fear-0 stat monster_stories 3
 monsters-small-fear-0 stat ruins_oldest_year 1009
 monsters-small-fear-0 stat peoples_met_by_word 0
-monsters-small-fear-0 stat dispositions_warmed 1
+monsters-small-fear-0 stat dispositions_warmed 2
 case monsters-small-fear-1 1 0 6000 all --civs-per-race auto --event-intensity turbulent monsters-small-fear
-monsters-small-fear-1 table race_relation c705d2792c00ecad1032216cf6431a22edfbb52098a8d6400070c3b5b91fd1c8
+monsters-small-fear-1 table race_relation b1c797c52bff9a1bf39cab1cf10be343cb3c7e10190f073ca62bd474761a8ae8
 monsters-small-fear-1 table settlement_race b760d68c44dbec48db5354ea28dab75a6698ce6fd08f7c396b34676486434f3a
 monsters-small-fear-1 events_settlement_fled 2
 monsters-small-fear-1 events_peoples_met 15
-monsters-small-fear-1 events_disposition_turned 8
+monsters-small-fear-1 events_disposition_turned 7
 monsters-small-fear-1 events_refugees_arrived 0
 monsters-small-fear-1 events_settlement_mixed 0
 monsters-small-fear-1 events_standing_changed 0
 monsters-small-fear-1 events_people_expelled 0
-monsters-small-fear-1 stat race_relations 123
+monsters-small-fear-1 stat race_relations 110
 monsters-small-fear-1 stat settlement_races 12
 monsters-small-fear-1 stat race_pairs 15
 monsters-small-fear-1 stat race_pairs_met 15
-monsters-small-fear-1 stat dispositions_turned 8
+monsters-small-fear-1 stat dispositions_turned 7
 monsters-small-fear-1 stat pairs_hatred 2
-monsters-small-fear-1 stat pairs_friendship 8
+monsters-small-fear-1 stat pairs_friendship 7
 monsters-small-fear-1 stat refugees_arrived 0
 monsters-small-fear-1 stat refugees_people 0
 monsters-small-fear-1 stat people_expelled 0
@@ -367,23 +367,23 @@ monsters-small-fear-1 stat settlements_mixed 0
 monsters-small-fear-1 stat settlements_mixed_ever 0
 monsters-small-fear-1 stat settlements_fled 2
 monsters-small-fear-1 stat abandoned_without_destination 0
-monsters-small-fear-1 stat abandonment_lost 273
+monsters-small-fear-1 stat abandonment_lost 269
 monsters-small-fear-1 stat monster_stories 3
 monsters-small-fear-1 stat ruins_oldest_year 2110
 monsters-small-fear-1 stat peoples_met_by_word 0
-monsters-small-fear-1 stat dispositions_warmed 8
+monsters-small-fear-1 stat dispositions_warmed 7
 case monsters-small-fear-2 2 0 2000 elf,goblin --civs-per-race auto --event-intensity calm monsters-small-fear
-monsters-small-fear-2 table race_relation 270ce133bc57873546ec01495b11c6e25478486bad8a739074d815c5c63beb70
-monsters-small-fear-2 table settlement_race 3099a973dbeeb26d6eb50e0064cc3e1286acd7991ba38f929401e7454e74f0ef
-monsters-small-fear-2 events_settlement_fled 2
+monsters-small-fear-2 table race_relation 1e1633f0bf57f50221afd09f7ea9f93f67600ded3d6a72a1cb550eb0d83e3cef
+monsters-small-fear-2 table settlement_race 38b3d5ef6ba29a5bca92cf2e5cc4b05d4be39b0524ef15e8719f66bb4fb33b69
+monsters-small-fear-2 events_settlement_fled 1
 monsters-small-fear-2 events_peoples_met 1
 monsters-small-fear-2 events_disposition_turned 0
 monsters-small-fear-2 events_refugees_arrived 0
 monsters-small-fear-2 events_settlement_mixed 0
 monsters-small-fear-2 events_standing_changed 0
 monsters-small-fear-2 events_people_expelled 0
-monsters-small-fear-2 stat race_relations 22
-monsters-small-fear-2 stat settlement_races 16
+monsters-small-fear-2 stat race_relations 18
+monsters-small-fear-2 stat settlement_races 21
 monsters-small-fear-2 stat race_pairs 1
 monsters-small-fear-2 stat race_pairs_met 1
 monsters-small-fear-2 stat dispositions_turned 0
@@ -395,11 +395,11 @@ monsters-small-fear-2 stat people_expelled 0
 monsters-small-fear-2 stat expelled_people 0
 monsters-small-fear-2 stat settlements_mixed 0
 monsters-small-fear-2 stat settlements_mixed_ever 0
-monsters-small-fear-2 stat settlements_fled 2
+monsters-small-fear-2 stat settlements_fled 1
 monsters-small-fear-2 stat abandoned_without_destination 0
-monsters-small-fear-2 stat abandonment_lost 368
+monsters-small-fear-2 stat abandonment_lost 130
 monsters-small-fear-2 stat monster_stories 3
-monsters-small-fear-2 stat ruins_oldest_year 810
+monsters-small-fear-2 stat ruins_oldest_year 973
 monsters-small-fear-2 stat peoples_met_by_word 0
 monsters-small-fear-2 stat dispositions_warmed 0
 case monsters-small-fear-3 3 0 6000 elf,goblin --civs-per-race auto --event-intensity normal monsters-small-fear
@@ -433,97 +433,97 @@ monsters-small-fear-3 stat ruins_oldest_year 4129
 monsters-small-fear-3 stat peoples_met_by_word 0
 monsters-small-fear-3 stat dispositions_warmed 0
 case monsters-small-fear-5 5 0 6000 goblin,human,orc --civs-per-race 4 --event-intensity calm monsters-small-fear
-monsters-small-fear-5 table race_relation adc520cc43ba2b098d2cf590373f650de9253494648b2196691133eb3b99b1b9
-monsters-small-fear-5 table settlement_race 37510a896c05dc2cc2b51c06d04e72bf5b2c66a64c62795324fa6fba922e7ef4
-monsters-small-fear-5 events_settlement_fled 6
+monsters-small-fear-5 table race_relation e6d4518d1917a8dcb0376a831663d36cea581fdfbcba54a9e4e15868e460112c
+monsters-small-fear-5 table settlement_race a55eb5c8ae3d0cfb32f52e76e2b62fe1e932be161886298dd728f7d9eb87d4e7
+monsters-small-fear-5 events_settlement_fled 5
 monsters-small-fear-5 events_peoples_met 3
-monsters-small-fear-5 events_disposition_turned 3
+monsters-small-fear-5 events_disposition_turned 1
 monsters-small-fear-5 events_refugees_arrived 3
-monsters-small-fear-5 events_settlement_mixed 5
+monsters-small-fear-5 events_settlement_mixed 2
 monsters-small-fear-5 events_standing_changed 0
 monsters-small-fear-5 events_people_expelled 0
-monsters-small-fear-5 stat race_relations 16
-monsters-small-fear-5 stat settlement_races 31
+monsters-small-fear-5 stat race_relations 17
+monsters-small-fear-5 stat settlement_races 29
 monsters-small-fear-5 stat race_pairs 3
 monsters-small-fear-5 stat race_pairs_met 3
-monsters-small-fear-5 stat dispositions_turned 3
+monsters-small-fear-5 stat dispositions_turned 1
 monsters-small-fear-5 stat pairs_hatred 0
 monsters-small-fear-5 stat pairs_friendship 0
 monsters-small-fear-5 stat refugees_arrived 3
-monsters-small-fear-5 stat refugees_people 1404
+monsters-small-fear-5 stat refugees_people 596
 monsters-small-fear-5 stat people_expelled 0
 monsters-small-fear-5 stat expelled_people 0
-monsters-small-fear-5 stat settlements_mixed 2
-monsters-small-fear-5 stat settlements_mixed_ever 4
-monsters-small-fear-5 stat settlements_fled 6
-monsters-small-fear-5 stat abandoned_without_destination 4
-monsters-small-fear-5 stat abandonment_lost 154
+monsters-small-fear-5 stat settlements_mixed 0
+monsters-small-fear-5 stat settlements_mixed_ever 2
+monsters-small-fear-5 stat settlements_fled 5
+monsters-small-fear-5 stat abandoned_without_destination 2
+monsters-small-fear-5 stat abandonment_lost 360
 monsters-small-fear-5 stat monster_stories 3
 monsters-small-fear-5 stat ruins_oldest_year 76
 monsters-small-fear-5 stat peoples_met_by_word 0
-monsters-small-fear-5 stat dispositions_warmed 1
+monsters-small-fear-5 stat dispositions_warmed 0
 case monsters-small-fear-6 6 0 2000 all --civs-per-race 4 --event-intensity normal monsters-small-fear
-monsters-small-fear-6 table race_relation 12ac7ead47798b5a51e474485ccb52afd8c1e62bfcdf4c1079354fb0b43ae0bc
-monsters-small-fear-6 table settlement_race 16e4639efa3b861ee0cc45e8801ebb1338bc9226a21c7b6fe9faed2d1067a80b
+monsters-small-fear-6 table race_relation 10a2b0b881da3cb2d9a63504cebe18bc50ca7757b03164a85414f14432e6bd96
+monsters-small-fear-6 table settlement_race 17611a23f17452b91cdbf462e8c20815bb558745c544c66c6b7404adfdac0055
 monsters-small-fear-6 events_settlement_fled 2
 monsters-small-fear-6 events_peoples_met 15
 monsters-small-fear-6 events_disposition_turned 3
-monsters-small-fear-6 events_refugees_arrived 1
-monsters-small-fear-6 events_settlement_mixed 0
+monsters-small-fear-6 events_refugees_arrived 2
+monsters-small-fear-6 events_settlement_mixed 1
 monsters-small-fear-6 events_standing_changed 0
 monsters-small-fear-6 events_people_expelled 0
-monsters-small-fear-6 stat race_relations 115
-monsters-small-fear-6 stat settlement_races 22
+monsters-small-fear-6 stat race_relations 136
+monsters-small-fear-6 stat settlement_races 34
 monsters-small-fear-6 stat race_pairs 15
 monsters-small-fear-6 stat race_pairs_met 15
 monsters-small-fear-6 stat dispositions_turned 3
 monsters-small-fear-6 stat pairs_hatred 5
 monsters-small-fear-6 stat pairs_friendship 4
-monsters-small-fear-6 stat refugees_arrived 1
-monsters-small-fear-6 stat refugees_people 247
+monsters-small-fear-6 stat refugees_arrived 2
+monsters-small-fear-6 stat refugees_people 498
 monsters-small-fear-6 stat people_expelled 0
 monsters-small-fear-6 stat expelled_people 0
-monsters-small-fear-6 stat settlements_mixed 0
-monsters-small-fear-6 stat settlements_mixed_ever 0
+monsters-small-fear-6 stat settlements_mixed 1
+monsters-small-fear-6 stat settlements_mixed_ever 1
 monsters-small-fear-6 stat settlements_fled 2
 monsters-small-fear-6 stat abandoned_without_destination 1
-monsters-small-fear-6 stat abandonment_lost 234
+monsters-small-fear-6 stat abandonment_lost 167
 monsters-small-fear-6 stat monster_stories 3
 monsters-small-fear-6 stat ruins_oldest_year 689
-monsters-small-fear-6 stat peoples_met_by_word 0
+monsters-small-fear-6 stat peoples_met_by_word 1
 monsters-small-fear-6 stat dispositions_warmed 2
 case monsters-small-fear-7 7 0 6000 all --civs-per-race 4 --event-intensity turbulent monsters-small-fear
-monsters-small-fear-7 table race_relation 59f782a844ce4fb1cc39d7ce2e28ef1fe3ac9827fc7265ba0d36dda392928e4d
-monsters-small-fear-7 table settlement_race 87fe99cd453cc1c465934f74fdf67b1204e94e609823f7a7bb63645318ba1e6f
-monsters-small-fear-7 events_settlement_fled 8
+monsters-small-fear-7 table race_relation 2658c9ef88dc2e4830898e6e83bc9d732d18ec9cc161cecd50435bab138a1b08
+monsters-small-fear-7 table settlement_race c2ae0ab9547446f34d0656e2a96628d07c0ed1dd478a01151b8ffcdfa537ace2
+monsters-small-fear-7 events_settlement_fled 5
 monsters-small-fear-7 events_peoples_met 15
-monsters-small-fear-7 events_disposition_turned 7
-monsters-small-fear-7 events_refugees_arrived 6
-monsters-small-fear-7 events_settlement_mixed 2
-monsters-small-fear-7 events_standing_changed 2
+monsters-small-fear-7 events_disposition_turned 5
+monsters-small-fear-7 events_refugees_arrived 13
+monsters-small-fear-7 events_settlement_mixed 7
+monsters-small-fear-7 events_standing_changed 3
 monsters-small-fear-7 events_people_expelled 0
-monsters-small-fear-7 stat race_relations 167
-monsters-small-fear-7 stat settlement_races 85
+monsters-small-fear-7 stat race_relations 196
+monsters-small-fear-7 stat settlement_races 199
 monsters-small-fear-7 stat race_pairs 15
 monsters-small-fear-7 stat race_pairs_met 15
-monsters-small-fear-7 stat dispositions_turned 7
-monsters-small-fear-7 stat pairs_hatred 3
-monsters-small-fear-7 stat pairs_friendship 2
-monsters-small-fear-7 stat refugees_arrived 6
-monsters-small-fear-7 stat refugees_people 3778
+monsters-small-fear-7 stat dispositions_turned 5
+monsters-small-fear-7 stat pairs_hatred 5
+monsters-small-fear-7 stat pairs_friendship 4
+monsters-small-fear-7 stat refugees_arrived 13
+monsters-small-fear-7 stat refugees_people 7337
 monsters-small-fear-7 stat people_expelled 0
 monsters-small-fear-7 stat expelled_people 0
-monsters-small-fear-7 stat settlements_mixed 0
-monsters-small-fear-7 stat settlements_mixed_ever 2
-monsters-small-fear-7 stat settlements_fled 8
+monsters-small-fear-7 stat settlements_mixed 3
+monsters-small-fear-7 stat settlements_mixed_ever 7
+monsters-small-fear-7 stat settlements_fled 5
 monsters-small-fear-7 stat abandoned_without_destination 2
-monsters-small-fear-7 stat abandonment_lost 269
+monsters-small-fear-7 stat abandonment_lost 255
 monsters-small-fear-7 stat monster_stories 3
 monsters-small-fear-7 stat ruins_oldest_year 507
 monsters-small-fear-7 stat peoples_met_by_word 0
-monsters-small-fear-7 stat dispositions_warmed 4
+monsters-small-fear-7 stat dispositions_warmed 3
 case monsters-small-fear-9 9 0 6000 all --civs-per-race auto --event-intensity normal monsters-small-fear
-monsters-small-fear-9 table race_relation 6effffa9b84a1b4e7662bf126c159747becb64a4f58fe08f3c7e0bf0e9f6dbb0
+monsters-small-fear-9 table race_relation c0959c96121871caa333d31eac5662ca9376eec0a5420444053f3e409d363ff3
 monsters-small-fear-9 table settlement_race 5df95e05393bf6cfe74ed4b4419cbc3f60296f4e6bec289345b5ac73260476bc
 monsters-small-fear-9 events_settlement_fled 0
 monsters-small-fear-9 events_peoples_met 15
@@ -549,12 +549,12 @@ monsters-small-fear-9 stat settlements_fled 0
 monsters-small-fear-9 stat abandoned_without_destination 0
 monsters-small-fear-9 stat abandonment_lost 65
 monsters-small-fear-9 stat monster_stories 0
-monsters-small-fear-9 stat ruins_oldest_year 3056
+monsters-small-fear-9 stat ruins_oldest_year 4202
 monsters-small-fear-9 stat peoples_met_by_word 0
 monsters-small-fear-9 stat dispositions_warmed 1
 case monsters-small-fear-12 12 0 2000 goblin,human,orc --civs-per-race 4 --event-intensity normal monsters-small-fear
-monsters-small-fear-12 table race_relation 34032b3e2857f68faa6af422adceb2b3d8ee549f2a3c2318b6ce7fe9e6f55238
-monsters-small-fear-12 table settlement_race 96ec9e0f553b82fc0e4b06257040aa917cb164f515944e546aa4566a6fc4235b
+monsters-small-fear-12 table race_relation 99881cf1efefbbbb656b7f15a0e504a267a8c718b59d19b0ef626ce635d79475
+monsters-small-fear-12 table settlement_race 0f37a2adb0278aba07af679b5906456ed72b5c470f056a7ff70c1b0a3743e13b
 monsters-small-fear-12 events_settlement_fled 7
 monsters-small-fear-12 events_peoples_met 3
 monsters-small-fear-12 events_disposition_turned 1
@@ -562,59 +562,59 @@ monsters-small-fear-12 events_refugees_arrived 3
 monsters-small-fear-12 events_settlement_mixed 0
 monsters-small-fear-12 events_standing_changed 0
 monsters-small-fear-12 events_people_expelled 0
-monsters-small-fear-12 stat race_relations 14
-monsters-small-fear-12 stat settlement_races 28
+monsters-small-fear-12 stat race_relations 16
+monsters-small-fear-12 stat settlement_races 29
 monsters-small-fear-12 stat race_pairs 3
 monsters-small-fear-12 stat race_pairs_met 3
 monsters-small-fear-12 stat dispositions_turned 1
-monsters-small-fear-12 stat pairs_hatred 0
-monsters-small-fear-12 stat pairs_friendship 0
+monsters-small-fear-12 stat pairs_hatred 1
+monsters-small-fear-12 stat pairs_friendship 1
 monsters-small-fear-12 stat refugees_arrived 3
-monsters-small-fear-12 stat refugees_people 3699
+monsters-small-fear-12 stat refugees_people 2398
 monsters-small-fear-12 stat people_expelled 0
 monsters-small-fear-12 stat expelled_people 0
 monsters-small-fear-12 stat settlements_mixed 0
 monsters-small-fear-12 stat settlements_mixed_ever 0
 monsters-small-fear-12 stat settlements_fled 7
 monsters-small-fear-12 stat abandoned_without_destination 1
-monsters-small-fear-12 stat abandonment_lost 719
+monsters-small-fear-12 stat abandonment_lost 726
 monsters-small-fear-12 stat monster_stories 3
 monsters-small-fear-12 stat ruins_oldest_year 278
 monsters-small-fear-12 stat peoples_met_by_word 0
 monsters-small-fear-12 stat dispositions_warmed 0
 case monsters-small-fear-13 13 0 6000 goblin,human,orc --civs-per-race 4 --event-intensity turbulent monsters-small-fear
-monsters-small-fear-13 table race_relation 52c03c0ff6dd767c42c130202209941eb4daa80695a39b8da794bccc5a457d38
-monsters-small-fear-13 table settlement_race 2c7386ad1f0437c31dd1dce15d583b39e9a62140780e0a95a519ea73c3041230
-monsters-small-fear-13 events_settlement_fled 11
+monsters-small-fear-13 table race_relation a94313ae1364ec70761bfb728926795641266a21d84b50927241bc8766c77108
+monsters-small-fear-13 table settlement_race b55393d92cc679ac6922508954601ce9d347546f063f56c2a03ec554845f9a75
+monsters-small-fear-13 events_settlement_fled 9
 monsters-small-fear-13 events_peoples_met 3
 monsters-small-fear-13 events_disposition_turned 2
 monsters-small-fear-13 events_refugees_arrived 3
 monsters-small-fear-13 events_settlement_mixed 1
 monsters-small-fear-13 events_standing_changed 0
-monsters-small-fear-13 events_people_expelled 0
-monsters-small-fear-13 stat race_relations 15
-monsters-small-fear-13 stat settlement_races 26
+monsters-small-fear-13 events_people_expelled 1
+monsters-small-fear-13 stat race_relations 19
+monsters-small-fear-13 stat settlement_races 51
 monsters-small-fear-13 stat race_pairs 3
 monsters-small-fear-13 stat race_pairs_met 3
 monsters-small-fear-13 stat dispositions_turned 2
 monsters-small-fear-13 stat pairs_hatred 0
 monsters-small-fear-13 stat pairs_friendship 1
 monsters-small-fear-13 stat refugees_arrived 3
-monsters-small-fear-13 stat refugees_people 2545
-monsters-small-fear-13 stat people_expelled 0
-monsters-small-fear-13 stat expelled_people 0
+monsters-small-fear-13 stat refugees_people 2066
+monsters-small-fear-13 stat people_expelled 1
+monsters-small-fear-13 stat expelled_people 583
 monsters-small-fear-13 stat settlements_mixed 0
 monsters-small-fear-13 stat settlements_mixed_ever 1
-monsters-small-fear-13 stat settlements_fled 11
-monsters-small-fear-13 stat abandoned_without_destination 3
-monsters-small-fear-13 stat abandonment_lost 439
+monsters-small-fear-13 stat settlements_fled 9
+monsters-small-fear-13 stat abandoned_without_destination 2
+monsters-small-fear-13 stat abandonment_lost 320
 monsters-small-fear-13 stat monster_stories 3
 monsters-small-fear-13 stat ruins_oldest_year 425
 monsters-small-fear-13 stat peoples_met_by_word 0
 monsters-small-fear-13 stat dispositions_warmed 1
 case zero-0 0 0 2000 all --civs-per-race auto --event-intensity normal zero
 zero-0 table race_relation f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
-zero-0 table settlement_race db99b5c03a649206ba53bf70bee3976c216b1cc54c746e3bbe5eb8a8892e90d6
+zero-0 table settlement_race a28dc41f775ae45f9d31b3af9ed38f48cc7449e1260ae46206b5e1e09d8eadad
 zero-0 events_settlement_fled 0
 zero-0 events_peoples_met 0
 zero-0 events_disposition_turned 0
@@ -623,7 +623,7 @@ zero-0 events_settlement_mixed 0
 zero-0 events_standing_changed 0
 zero-0 events_people_expelled 0
 zero-0 stat race_relations 0
-zero-0 stat settlement_races 16
+zero-0 stat settlement_races 15
 zero-0 stat race_pairs 15
 zero-0 stat race_pairs_met 0
 zero-0 stat dispositions_turned 0
@@ -639,7 +639,7 @@ zero-0 stat settlements_fled 0
 zero-0 stat abandoned_without_destination 0
 zero-0 stat abandonment_lost 0
 zero-0 stat monster_stories 0
-zero-0 stat ruins_oldest_year 1910
+zero-0 stat ruins_oldest_year 1917
 zero-0 stat peoples_met_by_word 0
 zero-0 stat dispositions_warmed 0
 case zero-1 1 0 6000 all --civs-per-race auto --event-intensity turbulent zero
@@ -794,8 +794,8 @@ zero-6 stat peoples_met_by_word 0
 zero-6 stat dispositions_warmed 0
 case zero-7 7 0 6000 all --civs-per-race 4 --event-intensity turbulent zero
 zero-7 table race_relation f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
-zero-7 table settlement_race 8a5039b4dc07802e584f0630cdfe7da1e4bde790a25b633aacedfa620697987c
-zero-7 events_settlement_fled 1
+zero-7 table settlement_race 97ce6f762bb006d605c1e1f7208451936299e5983714835bad53589f8283dbf4
+zero-7 events_settlement_fled 0
 zero-7 events_peoples_met 0
 zero-7 events_disposition_turned 0
 zero-7 events_refugees_arrived 0
@@ -803,7 +803,7 @@ zero-7 events_settlement_mixed 0
 zero-7 events_standing_changed 0
 zero-7 events_people_expelled 0
 zero-7 stat race_relations 0
-zero-7 stat settlement_races 86
+zero-7 stat settlement_races 71
 zero-7 stat race_pairs 15
 zero-7 stat race_pairs_met 0
 zero-7 stat dispositions_turned 0
@@ -813,12 +813,12 @@ zero-7 stat refugees_arrived 0
 zero-7 stat refugees_people 0
 zero-7 stat people_expelled 0
 zero-7 stat expelled_people 0
-zero-7 stat settlements_mixed 3
+zero-7 stat settlements_mixed 1
 zero-7 stat settlements_mixed_ever 0
-zero-7 stat settlements_fled 1
-zero-7 stat abandoned_without_destination 1
-zero-7 stat abandonment_lost 419
-zero-7 stat monster_stories 2
+zero-7 stat settlements_fled 0
+zero-7 stat abandoned_without_destination 0
+zero-7 stat abandonment_lost 248
+zero-7 stat monster_stories 0
 zero-7 stat ruins_oldest_year 2847
 zero-7 stat peoples_met_by_word 0
 zero-7 stat dispositions_warmed 0
@@ -854,7 +854,7 @@ zero-9 stat peoples_met_by_word 0
 zero-9 stat dispositions_warmed 0
 case zero-12 12 0 2000 goblin,human,orc --civs-per-race 4 --event-intensity normal zero
 zero-12 table race_relation f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
-zero-12 table settlement_race c97b5aca354971e2b73b18dd1c1ce8d2b579e803c1cfb7f044df26c90516bfed
+zero-12 table settlement_race 031d7ccbe4c576812ec6ca1eb219c70900617a4892427a4a75dd3b830758e552
 zero-12 events_settlement_fled 0
 zero-12 events_peoples_met 0
 zero-12 events_disposition_turned 0
@@ -913,137 +913,137 @@ zero-13 stat ruins_oldest_year 4950
 zero-13 stat peoples_met_by_word 0
 zero-13 stat dispositions_warmed 0
 case geo-seed-0-512 0 512 6000 all --history-detail normal --civs-per-race auto --event-intensity normal
-geo-seed-0-512 table race_relation 73dd35fd03f815ce5895069a2d2a3f15c2737a4b1a7baeb625d775c774819d48
-geo-seed-0-512 table settlement_race fcd5437aefb99057dd217805ebae332b7eec5e6ab87165163618454d14e28244
-geo-seed-0-512 events_settlement_fled 2
+geo-seed-0-512 table race_relation a49a7ef4063fe05f93dc203983eaf31a61d38ddd94ed9027c1daf753107199d5
+geo-seed-0-512 table settlement_race d3272d9c98baf43e8e919dbf62e9533ecdae6224382c58bd5db97da06f8dcdda
+geo-seed-0-512 events_settlement_fled 1
 geo-seed-0-512 events_peoples_met 15
-geo-seed-0-512 events_disposition_turned 4
-geo-seed-0-512 events_refugees_arrived 0
-geo-seed-0-512 events_settlement_mixed 1
+geo-seed-0-512 events_disposition_turned 3
+geo-seed-0-512 events_refugees_arrived 1
+geo-seed-0-512 events_settlement_mixed 10
 geo-seed-0-512 events_standing_changed 0
 geo-seed-0-512 events_people_expelled 0
-geo-seed-0-512 stat race_relations 72
-geo-seed-0-512 stat settlement_races 39
+geo-seed-0-512 stat race_relations 83
+geo-seed-0-512 stat settlement_races 74
 geo-seed-0-512 stat race_pairs 15
 geo-seed-0-512 stat race_pairs_met 15
-geo-seed-0-512 stat dispositions_turned 4
+geo-seed-0-512 stat dispositions_turned 3
 geo-seed-0-512 stat pairs_hatred 4
-geo-seed-0-512 stat pairs_friendship 6
-geo-seed-0-512 stat refugees_arrived 0
-geo-seed-0-512 stat refugees_people 0
+geo-seed-0-512 stat pairs_friendship 5
+geo-seed-0-512 stat refugees_arrived 1
+geo-seed-0-512 stat refugees_people 308
 geo-seed-0-512 stat people_expelled 0
 geo-seed-0-512 stat expelled_people 0
-geo-seed-0-512 stat settlements_mixed 1
-geo-seed-0-512 stat settlements_mixed_ever 1
-geo-seed-0-512 stat settlements_fled 2
+geo-seed-0-512 stat settlements_mixed 5
+geo-seed-0-512 stat settlements_mixed_ever 8
+geo-seed-0-512 stat settlements_fled 1
 geo-seed-0-512 stat abandoned_without_destination 0
-geo-seed-0-512 stat abandonment_lost 357
+geo-seed-0-512 stat abandonment_lost 126
 geo-seed-0-512 stat monster_stories 3
-geo-seed-0-512 stat ruins_oldest_year 5074
+geo-seed-0-512 stat ruins_oldest_year 4886
 geo-seed-0-512 stat peoples_met_by_word 0
-geo-seed-0-512 stat dispositions_warmed 4
+geo-seed-0-512 stat dispositions_warmed 3
 case geo-seed-42-512 42 512 6000 all --history-detail normal --civs-per-race auto --event-intensity normal
-geo-seed-42-512 table race_relation 1728116bed6112ff3942afc3a9002c19b35489dc10b29ee064154c166f7b447a
-geo-seed-42-512 table settlement_race ac5aa50cfccb99ebc7217b76d634980b81fc8244cd6b477e8496348487e06445
-geo-seed-42-512 events_settlement_fled 3
+geo-seed-42-512 table race_relation c7b755488f49b49bad0ded3ff8d37354877952d25b9f6b73e0a93f9b70ea1e85
+geo-seed-42-512 table settlement_race 416917937d2c1bac9a9b13e7ffff555e347595d42e629229bc98d2313732cdfd
+geo-seed-42-512 events_settlement_fled 0
 geo-seed-42-512 events_peoples_met 15
-geo-seed-42-512 events_disposition_turned 5
-geo-seed-42-512 events_refugees_arrived 13
-geo-seed-42-512 events_settlement_mixed 16
+geo-seed-42-512 events_disposition_turned 8
+geo-seed-42-512 events_refugees_arrived 4
+geo-seed-42-512 events_settlement_mixed 17
 geo-seed-42-512 events_standing_changed 3
-geo-seed-42-512 events_people_expelled 4
-geo-seed-42-512 stat race_relations 137
-geo-seed-42-512 stat settlement_races 239
+geo-seed-42-512 events_people_expelled 2
+geo-seed-42-512 stat race_relations 150
+geo-seed-42-512 stat settlement_races 211
 geo-seed-42-512 stat race_pairs 15
 geo-seed-42-512 stat race_pairs_met 15
-geo-seed-42-512 stat dispositions_turned 5
-geo-seed-42-512 stat pairs_hatred 5
+geo-seed-42-512 stat dispositions_turned 8
+geo-seed-42-512 stat pairs_hatred 4
 geo-seed-42-512 stat pairs_friendship 6
-geo-seed-42-512 stat refugees_arrived 13
-geo-seed-42-512 stat refugees_people 10219
-geo-seed-42-512 stat people_expelled 4
-geo-seed-42-512 stat expelled_people 593
-geo-seed-42-512 stat settlements_mixed 7
-geo-seed-42-512 stat settlements_mixed_ever 11
-geo-seed-42-512 stat settlements_fled 3
+geo-seed-42-512 stat refugees_arrived 4
+geo-seed-42-512 stat refugees_people 1697
+geo-seed-42-512 stat people_expelled 2
+geo-seed-42-512 stat expelled_people 287
+geo-seed-42-512 stat settlements_mixed 9
+geo-seed-42-512 stat settlements_mixed_ever 13
+geo-seed-42-512 stat settlements_fled 0
 geo-seed-42-512 stat abandoned_without_destination 0
-geo-seed-42-512 stat abandonment_lost 248
+geo-seed-42-512 stat abandonment_lost 288
 geo-seed-42-512 stat monster_stories 3
 geo-seed-42-512 stat ruins_oldest_year 2344
 geo-seed-42-512 stat peoples_met_by_word 0
-geo-seed-42-512 stat dispositions_warmed 4
+geo-seed-42-512 stat dispositions_warmed 6
 case geo-phrase-512 15629206466951235176 512 6000 all --history-detail normal --civs-per-race auto --event-intensity normal
-geo-phrase-512 table race_relation aacaa2d1ba6b5ed5c16062c34b67e44d865cf2a79a9077f94ab09e0992275692
-geo-phrase-512 table settlement_race 8c0c57c57a1e8b523dff20078371faff8b6f92019c4d22d2398ad6f2686a16e2
-geo-phrase-512 events_settlement_fled 0
+geo-phrase-512 table race_relation cc86834ecde9e7aeb426e506c3498011b9f07f91ce409694a3ed39963bac2687
+geo-phrase-512 table settlement_race f0629e8d9c9a32c5e333c52666351ad4021a9b1d932cec8eea9bed9a6324d587
+geo-phrase-512 events_settlement_fled 1
 geo-phrase-512 events_peoples_met 15
-geo-phrase-512 events_disposition_turned 7
-geo-phrase-512 events_refugees_arrived 0
-geo-phrase-512 events_settlement_mixed 2
-geo-phrase-512 events_standing_changed 0
-geo-phrase-512 events_people_expelled 0
-geo-phrase-512 stat race_relations 136
-geo-phrase-512 stat settlement_races 56
+geo-phrase-512 events_disposition_turned 8
+geo-phrase-512 events_refugees_arrived 2
+geo-phrase-512 events_settlement_mixed 14
+geo-phrase-512 events_standing_changed 8
+geo-phrase-512 events_people_expelled 2
+geo-phrase-512 stat race_relations 119
+geo-phrase-512 stat settlement_races 184
 geo-phrase-512 stat race_pairs 15
 geo-phrase-512 stat race_pairs_met 15
-geo-phrase-512 stat dispositions_turned 7
-geo-phrase-512 stat pairs_hatred 4
-geo-phrase-512 stat pairs_friendship 5
-geo-phrase-512 stat refugees_arrived 0
-geo-phrase-512 stat refugees_people 0
-geo-phrase-512 stat people_expelled 0
-geo-phrase-512 stat expelled_people 0
-geo-phrase-512 stat settlements_mixed 2
-geo-phrase-512 stat settlements_mixed_ever 2
-geo-phrase-512 stat settlements_fled 0
+geo-phrase-512 stat dispositions_turned 8
+geo-phrase-512 stat pairs_hatred 3
+geo-phrase-512 stat pairs_friendship 7
+geo-phrase-512 stat refugees_arrived 2
+geo-phrase-512 stat refugees_people 343
+geo-phrase-512 stat people_expelled 2
+geo-phrase-512 stat expelled_people 343
+geo-phrase-512 stat settlements_mixed 7
+geo-phrase-512 stat settlements_mixed_ever 9
+geo-phrase-512 stat settlements_fled 1
 geo-phrase-512 stat abandoned_without_destination 0
-geo-phrase-512 stat abandonment_lost 144
-geo-phrase-512 stat monster_stories 1
-geo-phrase-512 stat ruins_oldest_year 3330
+geo-phrase-512 stat abandonment_lost 109
+geo-phrase-512 stat monster_stories 3
+geo-phrase-512 stat ruins_oldest_year 3340
 geo-phrase-512 stat peoples_met_by_word 0
-geo-phrase-512 stat dispositions_warmed 5
+geo-phrase-512 stat dispositions_warmed 7
 case geo-seed-1-1024 1 1024 6000 all --history-detail normal --civs-per-race auto --event-intensity normal
-geo-seed-1-1024 table race_relation 07dd636c869f94eb7c265186b6a8603e82e64b048669bce5738877dd0bf50193
-geo-seed-1-1024 table settlement_race 8be481cb9a3bd597e920c09808ebe6a3c9a6b2757fa913da0654a78151c1f7ba
-geo-seed-1-1024 events_settlement_fled 8
+geo-seed-1-1024 table race_relation c1696be702d89d444413b2f83157300fee49026775e5a71fe5c80d0db988620c
+geo-seed-1-1024 table settlement_race a2d707fb1551088f7fe874f4d486cb9fb52241801bd6f698b2b3e6a50c123ad4
+geo-seed-1-1024 events_settlement_fled 3
 geo-seed-1-1024 events_peoples_met 15
-geo-seed-1-1024 events_disposition_turned 7
-geo-seed-1-1024 events_refugees_arrived 9
-geo-seed-1-1024 events_settlement_mixed 23
-geo-seed-1-1024 events_standing_changed 2
-geo-seed-1-1024 events_people_expelled 5
-geo-seed-1-1024 stat race_relations 90
-geo-seed-1-1024 stat settlement_races 299
+geo-seed-1-1024 events_disposition_turned 4
+geo-seed-1-1024 events_refugees_arrived 7
+geo-seed-1-1024 events_settlement_mixed 25
+geo-seed-1-1024 events_standing_changed 0
+geo-seed-1-1024 events_people_expelled 4
+geo-seed-1-1024 stat race_relations 113
+geo-seed-1-1024 stat settlement_races 322
 geo-seed-1-1024 stat race_pairs 15
 geo-seed-1-1024 stat race_pairs_met 15
-geo-seed-1-1024 stat dispositions_turned 7
+geo-seed-1-1024 stat dispositions_turned 4
 geo-seed-1-1024 stat pairs_hatred 5
-geo-seed-1-1024 stat pairs_friendship 4
-geo-seed-1-1024 stat refugees_arrived 9
-geo-seed-1-1024 stat refugees_people 8461
-geo-seed-1-1024 stat people_expelled 5
-geo-seed-1-1024 stat expelled_people 2554
-geo-seed-1-1024 stat settlements_mixed 14
-geo-seed-1-1024 stat settlements_mixed_ever 22
-geo-seed-1-1024 stat settlements_fled 8
-geo-seed-1-1024 stat abandoned_without_destination 4
-geo-seed-1-1024 stat abandonment_lost 694
+geo-seed-1-1024 stat pairs_friendship 5
+geo-seed-1-1024 stat refugees_arrived 7
+geo-seed-1-1024 stat refugees_people 1724
+geo-seed-1-1024 stat people_expelled 4
+geo-seed-1-1024 stat expelled_people 1004
+geo-seed-1-1024 stat settlements_mixed 12
+geo-seed-1-1024 stat settlements_mixed_ever 20
+geo-seed-1-1024 stat settlements_fled 3
+geo-seed-1-1024 stat abandoned_without_destination 1
+geo-seed-1-1024 stat abandonment_lost 858
 geo-seed-1-1024 stat monster_stories 3
 geo-seed-1-1024 stat ruins_oldest_year 2072
 geo-seed-1-1024 stat peoples_met_by_word 0
-geo-seed-1-1024 stat dispositions_warmed 4
+geo-seed-1-1024 stat dispositions_warmed 3
 case hist-span-2000-512 7 512 2000 all --history-detail normal --civs-per-race auto --event-intensity normal
-hist-span-2000-512 table race_relation 3374f5a9ab19505c878f4c7e614f4d0e9209c7eacf191d35248ef02b7f8cf038
-hist-span-2000-512 table settlement_race 77b568170ae5b4241da972d38bbc7d0fc268b40d668168585d8c1b5befadcb3c
+hist-span-2000-512 table race_relation be2b5e39a8e090b6b0d2c3351e41c5e8ff48b8283dc519a94cc2fc346962324f
+hist-span-2000-512 table settlement_race 8376791bde22194557e78a8647021f29ea19eb800e81ec9e300b258d34168075
 hist-span-2000-512 events_settlement_fled 0
 hist-span-2000-512 events_peoples_met 15
 hist-span-2000-512 events_disposition_turned 2
 hist-span-2000-512 events_refugees_arrived 0
-hist-span-2000-512 events_settlement_mixed 0
+hist-span-2000-512 events_settlement_mixed 1
 hist-span-2000-512 events_standing_changed 0
 hist-span-2000-512 events_people_expelled 0
-hist-span-2000-512 stat race_relations 116
-hist-span-2000-512 stat settlement_races 41
+hist-span-2000-512 stat race_relations 99
+hist-span-2000-512 stat settlement_races 35
 hist-span-2000-512 stat race_pairs 15
 hist-span-2000-512 stat race_pairs_met 15
 hist-span-2000-512 stat dispositions_turned 2
@@ -1053,27 +1053,27 @@ hist-span-2000-512 stat refugees_arrived 0
 hist-span-2000-512 stat refugees_people 0
 hist-span-2000-512 stat people_expelled 0
 hist-span-2000-512 stat expelled_people 0
-hist-span-2000-512 stat settlements_mixed 0
-hist-span-2000-512 stat settlements_mixed_ever 0
+hist-span-2000-512 stat settlements_mixed 1
+hist-span-2000-512 stat settlements_mixed_ever 1
 hist-span-2000-512 stat settlements_fled 0
 hist-span-2000-512 stat abandoned_without_destination 0
-hist-span-2000-512 stat abandonment_lost 91
+hist-span-2000-512 stat abandonment_lost 0
 hist-span-2000-512 stat monster_stories 1
-hist-span-2000-512 stat ruins_oldest_year 1092
+hist-span-2000-512 stat ruins_oldest_year 1091
 hist-span-2000-512 stat peoples_met_by_word 0
 hist-span-2000-512 stat dispositions_warmed 2
 case hist-races-elf-orc-1024 3 1024 6000 elf,orc --history-detail normal --civs-per-race auto --event-intensity normal
-hist-races-elf-orc-1024 table race_relation d8c882d1f0b7cff4a056b0e9be8c402a394cf1077c4bab5a0e87e58c697e2ebf
-hist-races-elf-orc-1024 table settlement_race 479c3ac7a0ebfb82aef04fcebd0657fd97b942daf746d284fec4f0da7e030e34
+hist-races-elf-orc-1024 table race_relation 6fbfd4fe83adfaebf7b73ed0b4fa69859a27ed3db365580cadf94f2d98bff2c7
+hist-races-elf-orc-1024 table settlement_race 371476a311141a048b441e6d39f6bcad48d31990d608045d244232a2e5f7ebbc
 hist-races-elf-orc-1024 events_settlement_fled 2
 hist-races-elf-orc-1024 events_peoples_met 1
 hist-races-elf-orc-1024 events_disposition_turned 0
 hist-races-elf-orc-1024 events_refugees_arrived 0
-hist-races-elf-orc-1024 events_settlement_mixed 1
+hist-races-elf-orc-1024 events_settlement_mixed 5
 hist-races-elf-orc-1024 events_standing_changed 0
 hist-races-elf-orc-1024 events_people_expelled 0
 hist-races-elf-orc-1024 stat race_relations 2
-hist-races-elf-orc-1024 stat settlement_races 54
+hist-races-elf-orc-1024 stat settlement_races 60
 hist-races-elf-orc-1024 stat race_pairs 1
 hist-races-elf-orc-1024 stat race_pairs_met 1
 hist-races-elf-orc-1024 stat dispositions_turned 0
@@ -1083,222 +1083,222 @@ hist-races-elf-orc-1024 stat refugees_arrived 0
 hist-races-elf-orc-1024 stat refugees_people 0
 hist-races-elf-orc-1024 stat people_expelled 0
 hist-races-elf-orc-1024 stat expelled_people 0
-hist-races-elf-orc-1024 stat settlements_mixed 1
-hist-races-elf-orc-1024 stat settlements_mixed_ever 1
+hist-races-elf-orc-1024 stat settlements_mixed 5
+hist-races-elf-orc-1024 stat settlements_mixed_ever 5
 hist-races-elf-orc-1024 stat settlements_fled 2
 hist-races-elf-orc-1024 stat abandoned_without_destination 1
-hist-races-elf-orc-1024 stat abandonment_lost 232
+hist-races-elf-orc-1024 stat abandonment_lost 96
 hist-races-elf-orc-1024 stat monster_stories 3
 hist-races-elf-orc-1024 stat ruins_oldest_year 5727
 hist-races-elf-orc-1024 stat peoples_met_by_word 0
 hist-races-elf-orc-1024 stat dispositions_warmed 0
 case hist-dense-1024 11 1024 6000 all --history-detail dense --civs-per-race auto --event-intensity normal
-hist-dense-1024 table race_relation abcb8766984c119df930132f9fb83fe84c8e6030c5f9ce94619b65fb78ec03fc
-hist-dense-1024 table settlement_race 2b9a157cbd5acb63e0f30a45bae8ed20e1be9503ae9ab2601739c44522c26b4e
-hist-dense-1024 events_settlement_fled 6
+hist-dense-1024 table race_relation c53fdacba64e956aa2b91b57f0889224bf4da2ca4f04b7a12bc0334960ffb565
+hist-dense-1024 table settlement_race c52dec954a0d3567c34054c0a665f21b3f1114ed90b619629f2b9add0d8003a7
+hist-dense-1024 events_settlement_fled 8
 hist-dense-1024 events_peoples_met 15
-hist-dense-1024 events_disposition_turned 4
-hist-dense-1024 events_refugees_arrived 12
-hist-dense-1024 events_settlement_mixed 17
-hist-dense-1024 events_standing_changed 0
+hist-dense-1024 events_disposition_turned 3
+hist-dense-1024 events_refugees_arrived 6
+hist-dense-1024 events_settlement_mixed 16
+hist-dense-1024 events_standing_changed 1
 hist-dense-1024 events_people_expelled 0
-hist-dense-1024 stat race_relations 80
-hist-dense-1024 stat settlement_races 168
+hist-dense-1024 stat race_relations 112
+hist-dense-1024 stat settlement_races 182
 hist-dense-1024 stat race_pairs 15
 hist-dense-1024 stat race_pairs_met 15
-hist-dense-1024 stat dispositions_turned 4
+hist-dense-1024 stat dispositions_turned 3
 hist-dense-1024 stat pairs_hatred 4
-hist-dense-1024 stat pairs_friendship 6
-hist-dense-1024 stat refugees_arrived 12
-hist-dense-1024 stat refugees_people 3715
+hist-dense-1024 stat pairs_friendship 5
+hist-dense-1024 stat refugees_arrived 6
+hist-dense-1024 stat refugees_people 2679
 hist-dense-1024 stat people_expelled 0
 hist-dense-1024 stat expelled_people 0
-hist-dense-1024 stat settlements_mixed 10
+hist-dense-1024 stat settlements_mixed 11
 hist-dense-1024 stat settlements_mixed_ever 16
-hist-dense-1024 stat settlements_fled 6
+hist-dense-1024 stat settlements_fled 8
 hist-dense-1024 stat abandoned_without_destination 1
-hist-dense-1024 stat abandonment_lost 881
+hist-dense-1024 stat abandonment_lost 1097
 hist-dense-1024 stat monster_stories 3
 hist-dense-1024 stat ruins_oldest_year 2098
 hist-dense-1024 stat peoples_met_by_word 0
-hist-dense-1024 stat dispositions_warmed 4
+hist-dense-1024 stat dispositions_warmed 3
 case hist-conflict-42-1024 42 1024 6000 all --history-detail normal --civs-per-race auto --event-intensity normal
-hist-conflict-42-1024 table race_relation 2ede599888baeff536e7e9f0e05543e8ff39b2feca4a6f96abb25a3d892a6a5c
-hist-conflict-42-1024 table settlement_race 95ef802b1b6576d762544063aba0bfb88bb2f26a86f968e6362f0f0c0f3c64ba
+hist-conflict-42-1024 table race_relation 58795ad6054475eecf53d02bc26da100887d1278026d4ed99c358e8c03411b0e
+hist-conflict-42-1024 table settlement_race b88a89ab0897b49be3425a2d1086f8ce3a75be04f364cad53294bb6ba8dece2b
 hist-conflict-42-1024 events_settlement_fled 6
 hist-conflict-42-1024 events_peoples_met 15
-hist-conflict-42-1024 events_disposition_turned 6
-hist-conflict-42-1024 events_refugees_arrived 1
-hist-conflict-42-1024 events_settlement_mixed 6
-hist-conflict-42-1024 events_standing_changed 1
-hist-conflict-42-1024 events_people_expelled 0
-hist-conflict-42-1024 stat race_relations 75
-hist-conflict-42-1024 stat settlement_races 136
+hist-conflict-42-1024 events_disposition_turned 8
+hist-conflict-42-1024 events_refugees_arrived 4
+hist-conflict-42-1024 events_settlement_mixed 16
+hist-conflict-42-1024 events_standing_changed 9
+hist-conflict-42-1024 events_people_expelled 2
+hist-conflict-42-1024 stat race_relations 102
+hist-conflict-42-1024 stat settlement_races 241
 hist-conflict-42-1024 stat race_pairs 15
 hist-conflict-42-1024 stat race_pairs_met 15
-hist-conflict-42-1024 stat dispositions_turned 6
-hist-conflict-42-1024 stat pairs_hatred 3
-hist-conflict-42-1024 stat pairs_friendship 5
-hist-conflict-42-1024 stat refugees_arrived 1
-hist-conflict-42-1024 stat refugees_people 1484
-hist-conflict-42-1024 stat people_expelled 0
-hist-conflict-42-1024 stat expelled_people 0
-hist-conflict-42-1024 stat settlements_mixed 4
-hist-conflict-42-1024 stat settlements_mixed_ever 6
+hist-conflict-42-1024 stat dispositions_turned 8
+hist-conflict-42-1024 stat pairs_hatred 5
+hist-conflict-42-1024 stat pairs_friendship 3
+hist-conflict-42-1024 stat refugees_arrived 4
+hist-conflict-42-1024 stat refugees_people 943
+hist-conflict-42-1024 stat people_expelled 2
+hist-conflict-42-1024 stat expelled_people 664
+hist-conflict-42-1024 stat settlements_mixed 9
+hist-conflict-42-1024 stat settlements_mixed_ever 14
 hist-conflict-42-1024 stat settlements_fled 6
 hist-conflict-42-1024 stat abandoned_without_destination 0
-hist-conflict-42-1024 stat abandonment_lost 406
+hist-conflict-42-1024 stat abandonment_lost 356
 hist-conflict-42-1024 stat monster_stories 3
 hist-conflict-42-1024 stat ruins_oldest_year 2074
 hist-conflict-42-1024 stat peoples_met_by_word 3
-hist-conflict-42-1024 stat dispositions_warmed 5
+hist-conflict-42-1024 stat dispositions_warmed 4
 case hist-conflict-turbulent-512 42 512 6000 all --history-detail normal --civs-per-race auto --event-intensity turbulent
-hist-conflict-turbulent-512 table race_relation 585782eaa2fc7484a717e3c31e94a9c5cb5e4e218e398fe46316f161cb6650c0
-hist-conflict-turbulent-512 table settlement_race 736341cd88ddf551ac87245505348eea657b42000a460903f6431d5f5f3f8b3b
+hist-conflict-turbulent-512 table race_relation 8cdb86e23d6fd02fdcc977f205a929f455aad53a96824a6e1bf5c9a6bf317b07
+hist-conflict-turbulent-512 table settlement_race 1a245017bc17016c2fc815e8d126727688c8662e858baa646abb5176d7e136e4
 hist-conflict-turbulent-512 events_settlement_fled 2
 hist-conflict-turbulent-512 events_peoples_met 15
-hist-conflict-turbulent-512 events_disposition_turned 8
-hist-conflict-turbulent-512 events_refugees_arrived 9
-hist-conflict-turbulent-512 events_settlement_mixed 20
-hist-conflict-turbulent-512 events_standing_changed 3
-hist-conflict-turbulent-512 events_people_expelled 5
-hist-conflict-turbulent-512 stat race_relations 184
-hist-conflict-turbulent-512 stat settlement_races 402
+hist-conflict-turbulent-512 events_disposition_turned 12
+hist-conflict-turbulent-512 events_refugees_arrived 11
+hist-conflict-turbulent-512 events_settlement_mixed 22
+hist-conflict-turbulent-512 events_standing_changed 5
+hist-conflict-turbulent-512 events_people_expelled 1
+hist-conflict-turbulent-512 stat race_relations 169
+hist-conflict-turbulent-512 stat settlement_races 335
 hist-conflict-turbulent-512 stat race_pairs 15
 hist-conflict-turbulent-512 stat race_pairs_met 15
-hist-conflict-turbulent-512 stat dispositions_turned 8
-hist-conflict-turbulent-512 stat pairs_hatred 4
+hist-conflict-turbulent-512 stat dispositions_turned 12
+hist-conflict-turbulent-512 stat pairs_hatred 6
 hist-conflict-turbulent-512 stat pairs_friendship 6
-hist-conflict-turbulent-512 stat refugees_arrived 9
-hist-conflict-turbulent-512 stat refugees_people 10351
-hist-conflict-turbulent-512 stat people_expelled 5
-hist-conflict-turbulent-512 stat expelled_people 5761
+hist-conflict-turbulent-512 stat refugees_arrived 11
+hist-conflict-turbulent-512 stat refugees_people 6541
+hist-conflict-turbulent-512 stat people_expelled 1
+hist-conflict-turbulent-512 stat expelled_people 369
 hist-conflict-turbulent-512 stat settlements_mixed 7
-hist-conflict-turbulent-512 stat settlements_mixed_ever 17
+hist-conflict-turbulent-512 stat settlements_mixed_ever 15
 hist-conflict-turbulent-512 stat settlements_fled 2
 hist-conflict-turbulent-512 stat abandoned_without_destination 0
-hist-conflict-turbulent-512 stat abandonment_lost 415
+hist-conflict-turbulent-512 stat abandonment_lost 522
 hist-conflict-turbulent-512 stat monster_stories 3
 hist-conflict-turbulent-512 stat ruins_oldest_year 2094
 hist-conflict-turbulent-512 stat peoples_met_by_word 0
-hist-conflict-turbulent-512 stat dispositions_warmed 6
+hist-conflict-turbulent-512 stat dispositions_warmed 7
 case hist-conflict-civs4-512 42 512 6000 all --history-detail normal --civs-per-race 4 --event-intensity normal
-hist-conflict-civs4-512 table race_relation a71c99190efe51b337b10636870ab6706ae3ab79cf0c332fb995220921ca6ae0
-hist-conflict-civs4-512 table settlement_race e4df5eea44286bd1d37d5381606169b84a0b1d39e6bbb802be65433f5fcc389d
-hist-conflict-civs4-512 events_settlement_fled 2
+hist-conflict-civs4-512 table race_relation dbc14abc27115bcd037f9cd355656c4c8689f72b9994f1c40b3a65436bc1d32e
+hist-conflict-civs4-512 table settlement_race b6d533279adff3155728efd063b4ea180d905953493517d916d35e46bff4fbe1
+hist-conflict-civs4-512 events_settlement_fled 3
 hist-conflict-civs4-512 events_peoples_met 15
-hist-conflict-civs4-512 events_disposition_turned 9
-hist-conflict-civs4-512 events_refugees_arrived 15
-hist-conflict-civs4-512 events_settlement_mixed 17
+hist-conflict-civs4-512 events_disposition_turned 8
+hist-conflict-civs4-512 events_refugees_arrived 14
+hist-conflict-civs4-512 events_settlement_mixed 27
 hist-conflict-civs4-512 events_standing_changed 2
 hist-conflict-civs4-512 events_people_expelled 5
-hist-conflict-civs4-512 stat race_relations 193
-hist-conflict-civs4-512 stat settlement_races 344
+hist-conflict-civs4-512 stat race_relations 171
+hist-conflict-civs4-512 stat settlement_races 473
 hist-conflict-civs4-512 stat race_pairs 15
 hist-conflict-civs4-512 stat race_pairs_met 15
-hist-conflict-civs4-512 stat dispositions_turned 9
-hist-conflict-civs4-512 stat pairs_hatred 5
+hist-conflict-civs4-512 stat dispositions_turned 8
+hist-conflict-civs4-512 stat pairs_hatred 4
 hist-conflict-civs4-512 stat pairs_friendship 6
-hist-conflict-civs4-512 stat refugees_arrived 15
-hist-conflict-civs4-512 stat refugees_people 9613
+hist-conflict-civs4-512 stat refugees_arrived 14
+hist-conflict-civs4-512 stat refugees_people 5421
 hist-conflict-civs4-512 stat people_expelled 5
-hist-conflict-civs4-512 stat expelled_people 1632
-hist-conflict-civs4-512 stat settlements_mixed 3
-hist-conflict-civs4-512 stat settlements_mixed_ever 11
-hist-conflict-civs4-512 stat settlements_fled 2
-hist-conflict-civs4-512 stat abandoned_without_destination 0
-hist-conflict-civs4-512 stat abandonment_lost 288
+hist-conflict-civs4-512 stat expelled_people 1983
+hist-conflict-civs4-512 stat settlements_mixed 8
+hist-conflict-civs4-512 stat settlements_mixed_ever 21
+hist-conflict-civs4-512 stat settlements_fled 3
+hist-conflict-civs4-512 stat abandoned_without_destination 1
+hist-conflict-civs4-512 stat abandonment_lost 541
 hist-conflict-civs4-512 stat monster_stories 3
 hist-conflict-civs4-512 stat ruins_oldest_year 2341
 hist-conflict-civs4-512 stat peoples_met_by_word 0
 hist-conflict-civs4-512 stat dispositions_warmed 6
 case hist-conflict-flight 1 512 6000 all --history-detail normal --civs-per-race auto --event-intensity normal
-hist-conflict-flight table race_relation 35ea3008ec8137eb8dd87094666f4841f3440fdfcdfa2b7aae6bfc3a6c144b94
-hist-conflict-flight table settlement_race 61fd56fb749f86eee89adb7395fa5dde6af7992e93c1bbe2f88393fce56a3973
-hist-conflict-flight events_settlement_fled 2
+hist-conflict-flight table race_relation 786ee210b68a65ee6bf8b85688b973bf80da5b8729491c6cdbd52fd82ee2bf98
+hist-conflict-flight table settlement_race bd6e45abbcade19f436de4d79d291f957ff272c4e3dbd6496718a8cab83a4050
+hist-conflict-flight events_settlement_fled 1
 hist-conflict-flight events_peoples_met 15
-hist-conflict-flight events_disposition_turned 10
-hist-conflict-flight events_refugees_arrived 5
-hist-conflict-flight events_settlement_mixed 13
-hist-conflict-flight events_standing_changed 7
-hist-conflict-flight events_people_expelled 2
-hist-conflict-flight stat race_relations 208
-hist-conflict-flight stat settlement_races 309
+hist-conflict-flight events_disposition_turned 5
+hist-conflict-flight events_refugees_arrived 2
+hist-conflict-flight events_settlement_mixed 7
+hist-conflict-flight events_standing_changed 2
+hist-conflict-flight events_people_expelled 4
+hist-conflict-flight stat race_relations 120
+hist-conflict-flight stat settlement_races 202
 hist-conflict-flight stat race_pairs 15
 hist-conflict-flight stat race_pairs_met 15
-hist-conflict-flight stat dispositions_turned 10
-hist-conflict-flight stat pairs_hatred 3
-hist-conflict-flight stat pairs_friendship 7
-hist-conflict-flight stat refugees_arrived 5
-hist-conflict-flight stat refugees_people 5875
-hist-conflict-flight stat people_expelled 2
-hist-conflict-flight stat expelled_people 766
-hist-conflict-flight stat settlements_mixed 7
-hist-conflict-flight stat settlements_mixed_ever 9
-hist-conflict-flight stat settlements_fled 2
+hist-conflict-flight stat dispositions_turned 5
+hist-conflict-flight stat pairs_hatred 2
+hist-conflict-flight stat pairs_friendship 3
+hist-conflict-flight stat refugees_arrived 2
+hist-conflict-flight stat refugees_people 2349
+hist-conflict-flight stat people_expelled 4
+hist-conflict-flight stat expelled_people 3655
+hist-conflict-flight stat settlements_mixed 0
+hist-conflict-flight stat settlements_mixed_ever 5
+hist-conflict-flight stat settlements_fled 1
 hist-conflict-flight stat abandoned_without_destination 0
-hist-conflict-flight stat abandonment_lost 281
-hist-conflict-flight stat monster_stories 3
-hist-conflict-flight stat ruins_oldest_year 3343
+hist-conflict-flight stat abandonment_lost 424
+hist-conflict-flight stat monster_stories 1
+hist-conflict-flight stat ruins_oldest_year 3443
 hist-conflict-flight stat peoples_met_by_word 0
-hist-conflict-flight stat dispositions_warmed 8
+hist-conflict-flight stat dispositions_warmed 4
 case hist-conflict-73-1024 73 1024 6000 all --history-detail normal --civs-per-race auto --event-intensity normal
-hist-conflict-73-1024 table race_relation 219564e69ce5cb7659403e6e5c1786022278cea1f694d5077db43035ad9fe4e6
-hist-conflict-73-1024 table settlement_race e25952cc69722e072522ee5a8c3c0b8d91ec4701419ebc65c2b24dec9e89fcc7
-hist-conflict-73-1024 events_settlement_fled 1
+hist-conflict-73-1024 table race_relation 3e68d556e4749da152045b78bedb7a755bef8441cd0e7987cd7917e9fbea056d
+hist-conflict-73-1024 table settlement_race 112bbd8304fd9b0e9931cdfc4957bda54b7a35a63063d31ac59ccccc1bccd75a
+hist-conflict-73-1024 events_settlement_fled 0
 hist-conflict-73-1024 events_peoples_met 15
-hist-conflict-73-1024 events_disposition_turned 10
-hist-conflict-73-1024 events_refugees_arrived 10
-hist-conflict-73-1024 events_settlement_mixed 26
-hist-conflict-73-1024 events_standing_changed 4
-hist-conflict-73-1024 events_people_expelled 4
-hist-conflict-73-1024 stat race_relations 176
-hist-conflict-73-1024 stat settlement_races 495
+hist-conflict-73-1024 events_disposition_turned 6
+hist-conflict-73-1024 events_refugees_arrived 36
+hist-conflict-73-1024 events_settlement_mixed 45
+hist-conflict-73-1024 events_standing_changed 13
+hist-conflict-73-1024 events_people_expelled 16
+hist-conflict-73-1024 stat race_relations 232
+hist-conflict-73-1024 stat settlement_races 932
 hist-conflict-73-1024 stat race_pairs 15
 hist-conflict-73-1024 stat race_pairs_met 15
-hist-conflict-73-1024 stat dispositions_turned 10
+hist-conflict-73-1024 stat dispositions_turned 6
 hist-conflict-73-1024 stat pairs_hatred 5
 hist-conflict-73-1024 stat pairs_friendship 5
-hist-conflict-73-1024 stat refugees_arrived 10
-hist-conflict-73-1024 stat refugees_people 9151
-hist-conflict-73-1024 stat people_expelled 4
-hist-conflict-73-1024 stat expelled_people 1818
-hist-conflict-73-1024 stat settlements_mixed 7
-hist-conflict-73-1024 stat settlements_mixed_ever 20
-hist-conflict-73-1024 stat settlements_fled 1
+hist-conflict-73-1024 stat refugees_arrived 36
+hist-conflict-73-1024 stat refugees_people 28003
+hist-conflict-73-1024 stat people_expelled 16
+hist-conflict-73-1024 stat expelled_people 8167
+hist-conflict-73-1024 stat settlements_mixed 6
+hist-conflict-73-1024 stat settlements_mixed_ever 30
+hist-conflict-73-1024 stat settlements_fled 0
 hist-conflict-73-1024 stat abandoned_without_destination 0
-hist-conflict-73-1024 stat abandonment_lost 586
+hist-conflict-73-1024 stat abandonment_lost 425
 hist-conflict-73-1024 stat monster_stories 3
 hist-conflict-73-1024 stat ruins_oldest_year 2449
 hist-conflict-73-1024 stat peoples_met_by_word 0
-hist-conflict-73-1024 stat dispositions_warmed 6
+hist-conflict-73-1024 stat dispositions_warmed 4
 case p5-monsters-high-1024 7 1024 6000 all --history-detail normal --civs-per-race auto --event-intensity normal --monster-pressure high
-p5-monsters-high-1024 table race_relation d2c9b38dad24ce777c90a47d67cc6ac034dc02578bf42064a0fc767308ffdb4c
-p5-monsters-high-1024 table settlement_race f399fb992660c6a3a709a1a99829da05e9bd50e87171b78f5a0c57077625cf62
-p5-monsters-high-1024 events_settlement_fled 3
+p5-monsters-high-1024 table race_relation 342eefc4957600d23cda900b609484cbb867d26b94e8535598369dc9b048b33c
+p5-monsters-high-1024 table settlement_race 53c4d2df29a967590e046e2fba65da257e14a40df00c4fc31936537bb8ca32bf
+p5-monsters-high-1024 events_settlement_fled 5
 p5-monsters-high-1024 events_peoples_met 15
-p5-monsters-high-1024 events_disposition_turned 5
-p5-monsters-high-1024 events_refugees_arrived 4
-p5-monsters-high-1024 events_settlement_mixed 19
-p5-monsters-high-1024 events_standing_changed 3
-p5-monsters-high-1024 events_people_expelled 2
-p5-monsters-high-1024 stat race_relations 89
-p5-monsters-high-1024 stat settlement_races 301
+p5-monsters-high-1024 events_disposition_turned 6
+p5-monsters-high-1024 events_refugees_arrived 3
+p5-monsters-high-1024 events_settlement_mixed 15
+p5-monsters-high-1024 events_standing_changed 5
+p5-monsters-high-1024 events_people_expelled 1
+p5-monsters-high-1024 stat race_relations 92
+p5-monsters-high-1024 stat settlement_races 234
 p5-monsters-high-1024 stat race_pairs 15
 p5-monsters-high-1024 stat race_pairs_met 15
-p5-monsters-high-1024 stat dispositions_turned 5
-p5-monsters-high-1024 stat pairs_hatred 4
+p5-monsters-high-1024 stat dispositions_turned 6
+p5-monsters-high-1024 stat pairs_hatred 3
 p5-monsters-high-1024 stat pairs_friendship 5
-p5-monsters-high-1024 stat refugees_arrived 4
-p5-monsters-high-1024 stat refugees_people 7402
-p5-monsters-high-1024 stat people_expelled 2
-p5-monsters-high-1024 stat expelled_people 1133
-p5-monsters-high-1024 stat settlements_mixed 3
+p5-monsters-high-1024 stat refugees_arrived 3
+p5-monsters-high-1024 stat refugees_people 1345
+p5-monsters-high-1024 stat people_expelled 1
+p5-monsters-high-1024 stat expelled_people 199
+p5-monsters-high-1024 stat settlements_mixed 10
 p5-monsters-high-1024 stat settlements_mixed_ever 15
-p5-monsters-high-1024 stat settlements_fled 3
+p5-monsters-high-1024 stat settlements_fled 5
 p5-monsters-high-1024 stat abandoned_without_destination 0
-p5-monsters-high-1024 stat abandonment_lost 552
+p5-monsters-high-1024 stat abandonment_lost 500
 p5-monsters-high-1024 stat monster_stories 3
-p5-monsters-high-1024 stat ruins_oldest_year 2699
+p5-monsters-high-1024 stat ruins_oldest_year 2729
 p5-monsters-high-1024 stat peoples_met_by_word 0
-p5-monsters-high-1024 stat dispositions_warmed 4
+p5-monsters-high-1024 stat dispositions_warmed 5

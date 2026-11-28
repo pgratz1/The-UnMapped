@@ -89,6 +89,8 @@ INPUTS_026 = tl.INPUTS_P5_04
 # `--version 0.26.0` serves the committed P5-04 file.
 INPUTS = tl.INPUTS_P5_06
 GENERATOR_VERSION = "0.28.0"
+ARTIFACT_GLYPH = 24   # P5-11 11.1
+ARTIFACT_FILL = (70, 200, 220)   # MARKER_ARTIFACT (reading K9: the spec gives no colour)
 MINE_GLYPH = 19   # 16 + site kind 3
 TOWER_GLYPH = 20  # 16 + site kind 4 (P5-06 11.4)
 SHRINE_GLYPH, TEMPLE_GLYPH, SANCTUM_GLYPH = 21, 22, 23   # 16 + site kinds 5 to 7 (P5-08 11.1)
@@ -98,12 +100,17 @@ OLD_RUIN_YEARS = 1500   # P5-06 25.1 (e)
 
 
 def v027():
-    return GENERATOR_VERSION in ("0.27.0", "0.28.0", "0.29.0", "0.30.0")
+    return GENERATOR_VERSION in ("0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0")
 
 
 def v030():
     """P5-08 11.1: shrines (kind 5), temples (6) and sanctums (7) are marker entries (the options are all on)."""
-    return GENERATOR_VERSION == "0.30.0"
+    return GENERATOR_VERSION in ("0.30.0", "0.31.0")
+
+
+def v031():
+    """P5-11 11.1: glyph 24, the artifacts of artifacts_placed(Y), drawn last (the options are all on)."""
+    return GENERATOR_VERSION == "0.31.0"
 
 
 def site_kinds():
@@ -149,11 +156,14 @@ def use_version(v):
     elif v == "0.29.0":   # P5-07 11.1 (no new glyph; hold_lost a sack symbol)
         GENERATOR_VERSION = "0.29.0"
         prr.use_version("0.29.0")
+    elif v == "0.31.0":   # P5-11 11.1: glyph 24 (spec: fill |dx| + |dy| <= 1, ink at the tips, halo), kinds 111 to 116 plain
+        GENERATOR_VERSION = "0.31.0"
+        prr.use_version("0.31.0")
     elif v == "0.30.0":   # P5-08 11.1: glyphs 21 to 23 (the grids are the engine's, reading K8), kinds 100 to 110 plain
         GENERATOR_VERSION = "0.30.0"
         prr.use_version("0.30.0")
     elif v not in ("0.27.0", "0.28.0"):
-        raise SystemExit("--version: 0.22.0 to 0.30.0")
+        raise SystemExit("--version: 0.22.0 to 0.31.0")
 WORLD_CASES = tl.WORLD_CASES
 
 READINGS = """
@@ -233,7 +243,7 @@ def event_symbol(key):
     """key: bytes. P5-06 11.1: battle_led is a battle at 0.27.0."""
     if key == b"battle_led" and v027():
         return BATTLE
-    if key == b"hold_lost" and GENERATOR_VERSION in ("0.29.0", "0.30.0"):   # P5-07 11.1: a lost hold is a sack's symbol
+    if key == b"hold_lost" and GENERATOR_VERSION in ("0.29.0", "0.30.0", "0.31.0"):   # P5-07 11.1: a lost hold is a sack's symbol
         return SACK
     return SYMBOL_KEYS.get(key, PLAIN)
 
@@ -388,6 +398,11 @@ class World:
             m["sites"] = [dict(site=x[0], x=x[4], y=x[5], kind=x[2], glyph=16 + x[2], founder=x[7], since=x[9],
                                settlement=x[6])
                           for x in self.h.sites if x[2] in site_kinds() and x[9] <= y and (x[11] is None or y < x[11])]
+        if v031():   # P5-11 11.1: the artifacts of artifacts_placed(y), ascending id
+            m["artifacts"] = []
+            for a in self.h.artifacts_placed(y):
+                st = self.h.artifact_at(a, y)
+                m["artifacts"].append(dict(artifact=a, x=st[6], y=st[7], state=st[0], settlement=st[4], site=st[5]))
         return m
 
 
@@ -535,6 +550,17 @@ def glyph(base, declining=False, capital=False):
                 elif d < 2:
                     put(dx, dy, 2)
         return radius, halo(radius, cells)
+    if base == ARTIFACT_GLYPH and v031() and not declining and not capital:   # P5-11 11.1
+        radius, n = 3, 7
+        cells = [0] * (n * n)
+        for dy in range(-radius, radius + 1):
+            for dx in range(-radius, radius + 1):
+                i = (dy + radius) * n + dx + radius
+                if abs(dx) + abs(dy) <= 1:
+                    cells[i] = 2
+                elif (dx == 0 and abs(dy) == 2) or (dy == 0 and abs(dx) == 2):
+                    cells[i] = 3
+        return radius, halo(radius, cells)
     if base == TOWER_GLYPH and v027():   # P5-06 11.4: fill dx = 0, -1 <= dy <= 1; ink (|dx| = 1, -1 <= dy <= 2) or
         # (dx = 0, dy = -2 or 2); then the halo rule; radius 3
         radius, n = 3, 7
@@ -655,6 +681,9 @@ def draw_list(m, colours):
         out.append((x["x"] + dx, x["y"] + dy, key, col))
     out += [(s["x"], s["y"], glyph_of(s), fill(s)) for s in ss if s["type"] == "standing" and not s["capital"]]
     out += [(s["x"], s["y"], glyph_of(s), fill(s)) for s in ss if s["type"] == "standing" and s["capital"]]
+    for a in m.get("artifacts", ()):   # P5-11 11.1: above everything else; one glyph cell above a place with a settlement
+        out.append((a["x"], a["y"] - (SITE_OFFSET if a["settlement"] else 0), (ARTIFACT_GLYPH, False, False),
+                    ARTIFACT_FILL))
     return out
 
 

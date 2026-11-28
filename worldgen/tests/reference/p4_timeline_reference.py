@@ -357,6 +357,9 @@ class History:
             has_fig = conn.execute("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND "
                                    "name = 'figure'").fetchone()[0] == 1
             t["figure"] = prr.pk_rows(conn, "figure")[1] if has_fig else []   # schema 12 (P5-06 9.1)
+            has_art = conn.execute("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND "
+                                   "name = 'artifact_holding'").fetchone()[0] == 1
+            t["artifact_holding"] = prr.pk_rows(conn, "artifact_holding")[1] if has_art else []   # schema 15 (P5-11 9)
         finally:
             conn.close()
         self.E = int(self.meta["history_end_year"])
@@ -394,6 +397,11 @@ class History:
         self.sites = t["site"]             # id, name, kind, region, x, y, settlement, founder, monster, oy, oe, ey, ee, ending
         self.monsters = t["monster"]       # id, name, kind, lair_site, born, born_event, died, death_event, slain_by, status, hoard
         self.beast_rows = t["beast_population"]
+        # P5-11 9 (schema 15): artifact, seq, from_year, to_year, state, holder_type, holder, region, settlement, site,
+        # x, y, event, until_event, in (artifact, seq) order
+        self.holdings = {}
+        for r in t["artifact_holding"]:
+            self.holdings.setdefault(r[0], []).append(r)
         self.race_relation = t.get("race_relation", [])      # race_a, race_b, year, disposition, band
         self.settlement_race = t.get("settlement_race", [])  # settlement, race, year, share, standing
         # P5-06 9.1 (schema 12): id, name, epithet, role, race, culture, civ, born, office_from, start_event, died,
@@ -514,6 +522,30 @@ class History:
             if x[2] == 1 and x[8] == mid and x[9] <= y and (x[11] is None or y < x[11]):
                 lair, region = x[0], x[3]
         return (mid, m[2], 1 if alive else 0, 1 if (alive and awake) else 0, lair, region)
+
+    def artifact_at(self, a, y):
+        """P5-11 11.1 ArtifactPlace as (state, holder_type, holder, region, settlement, site, x, y, since, event): the
+        last holding with from_year <= y (state 0 and all zero before the making); state 3 takes the place of the
+        monster's lair at y (monster_at), states 1 and 2 have no place, 4 to 6 the holding's own."""
+        at = None
+        for r in self.holdings.get(a, []):
+            if r[2] <= y:
+                at = r
+        if at is None:
+            return (0,) * 10
+        state, region, settlement, site, x, yy = at[4], 0, 0, 0, 0, 0
+        if state == 3:
+            lair = self.monster_at(at[6], y)[4]
+            if lair:
+                st = [z for z in self.sites if z[0] == lair][0]
+                region, settlement, site, x, yy = st[3], st[6], st[0], st[4], st[5]
+        elif state >= 4:
+            region, settlement, site, x, yy = at[7], at[8], at[9], at[10], at[11]
+        return (state, at[5], at[6], region, settlement, site, x, yy, at[2], at[12])
+
+    def artifacts_placed(self, y):
+        """Ascending ids of the artifacts in state 3 to 6 at y."""
+        return [a for a in sorted(self.holdings) if self.artifact_at(a, y)[0] >= 3]
 
     def beast_count(self, region, beast, y):
         best = 0
@@ -1147,7 +1179,7 @@ def fixture_ddl():
 def fixture_meta(meta):
     """READINGS F5: a 0.27.0 fixture is the 0.26.0 one with meta generator_version 0.27.0 and schema_version 12."""
     if r7():
-        meta = dict(meta, generator_version=prr.GENERATOR_VERSION, schema_version="14" if prr.V11 else "13" if prr.V10 else "12")
+        meta = dict(meta, generator_version=prr.GENERATOR_VERSION, schema_version="15" if prr.V12 else "14" if prr.V11 else "13" if prr.V10 else "12")
     return meta
 
 
