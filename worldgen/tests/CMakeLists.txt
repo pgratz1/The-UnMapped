@@ -723,7 +723,9 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD pantheon 40 "*history_pantheon_data_test.cpp,*history_pantheon_golden_test.cpp,*history_pantheon_reader_test.cpp,*history_pantheon_report_test.cpp,*history_pantheon_unit_test.cpp"
     SHARD artifacts-property-a 80 "*history_artifacts_property_a_test.cpp"
     SHARD artifacts-property-b 80 "*history_artifacts_property_b_test.cpp"
-    SHARD artifacts 40 "*history_artifacts_data_test.cpp,*history_artifacts_golden_test.cpp,*history_artifacts_reader_test.cpp,*history_artifacts_report_test.cpp,*history_artifacts_unit_test.cpp"
+    SHARD artifacts 40 "*history_artifacts_data_test.cpp,*history_artifacts_report_test.cpp,*history_artifacts_unit_test.cpp"
+    SHARD artifacts-reader 40 "*history_artifacts_reader_test.cpp"
+    SHARD artifacts-golden 40 "*history_artifacts_golden_test.cpp"
     REST other 13
     # The *-slow suites (label slow; ctest --preset <p>-slow). Costs: seconds
     # per file group under linux-gcc-release, measured 2026-11-21 at 0.18.0

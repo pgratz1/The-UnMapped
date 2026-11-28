@@ -231,8 +231,12 @@ TEST_CASE("P3-07 r17 24.11 item 8: the seed 0 pair (c1, c2) has different milest
     // P5-08 (generator 0.30.0, integration part 3b): the House of Nife (c1) holds the battles led e162 of 3197 and
     // e247 of 3867, the Baskeeb Mob (c2) its declarations e105 of 2522 and e152 of 3193 (the report text of the
     // world is the golden's p3-07-report.txt, from p3_report_reference.py)
-    CHECK(std::find(a.begin(), a.end(), "    3197 e162 battle_led") != a.end());
-    CHECK(std::find(a.begin(), a.end(), "    3867 e247 battle_led") != a.end());
+    // P5-11 (generator 0.31.0, integration part 2): the history of the world moved again. The House of Nife (c1)
+    // holds its sack e252 of 3993 and its won war e255 of 3994 (with the cession e256), the Baskeeb Mob (c2) its two
+    // declarations e106 of 2522 and e160 of 3222 (the full report text of p3_report_reference.py on the 0.31.0 input
+    // seed-0-1024, the text of the golden file p3-07-report.txt).
+    CHECK(std::find(a.begin(), a.end(), "    3993 e252 sacked") != a.end());
+    CHECK(std::find(a.begin(), a.end(), "    3994 e255 war_won") != a.end());
     std::int64_t declarations = 0;
     for (const std::string& x : b) declarations += x.find(" war_declared") != std::string::npos ? 1 : 0;
     CHECK(declarations == 2);

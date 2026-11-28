@@ -154,3 +154,76 @@ report of the reference equals the engine's on it at both levels, and `history_a
    the smith now), P5-06 and P5-08 role tables, battle causes with acts in conflict goldens.
 4. The full fast and slow suites; E1 stays failing until the lead decides it.
 5. Known gaps: M12 has no witness in rows anywhere; `artifacts-h21.toml` promises paths that part 2's golden must show.
+
+## Part 2: stale tests and goldens at generator 0.31.0 (test writer, Sonnet, 2026-11-28, `p5/11-int`)
+
+No file under `worldgen/src`, `worldgen/include`, `tools/worldgen-cli/src` or `game/data` changed. E1 is settled by the lead
+(the engine's message stands): spec 9 now says that for `artifact_holding` the row is named by its key (`corrupt table
+'artifact_holding': holding <seq> of artifact <a>: <reason>`), and reader cases H1 to H10 expect the prefix `... holding `.
+
+### What was stale, and how each value was derived
+
+First full fast run on `linux-gcc-release` (round 1): 40 of 65 entries failed, nearly all with one cause. Every older test that
+assembles its own data root lacked the new required kind `artifact` (directory `artifacts/`) and the 0.31.0 fields, so the
+worlds did not load.
+
+- **Embedded data** (`worldgen/tests/p3_01_history_data.hpp`, `p3_01_history_fixture.hpp`): the constants `REPORT_TOML`,
+  `FIGURES_TOML`, `PANTHEON_TOML`, `GOD_CRAFT_TOML` and `GOD_WAR_TOML` were equal to `main`'s `game/data` files and are now the
+  files of this branch (a script replaced them; nothing typed); the five culture files gained `artifact_forms` (and the faerie
+  cult form of 4.5); new constants `ARTIFACTS_TOML`, `ARTIFACT_<KIND>_TOML` (fifteen) and `add_artifact_files`, called from
+  `files()` and from the two data tests that add the pantheon files by hand; `DIRECTORIES` gained `artifacts`;
+  `kind_of_directory` maps `artifacts` to `artifact`; `naming_fields()` gained `artifact_forms`. `smith_age_permille` and
+  `smith_age_span_permille` were added to the hand-made figures data of `history_figures_unit_test.cpp`.
+  `worldgen/tests/data/geo` and `geo-small` were already mirrored by the calibration (diff against `game/data` is empty).
+- **Constants**: generator 0.31.0 (`GENERATOR_SPEC`, version strings, `worldgen-cli 0.31.0 schema 15`), schema 15 (user_version,
+  `meta.schema_version`, "this build reads 15", the "above this build's" cases now use 16), 127 streams (the stream-offset
+  checks of `stages_regions_names_test` moved by 7), 116 event kinds and test kind 117, report header v12 (and `[artifacts]` in
+  the block heads, 24 more `[stats]` keys), `ALL_GROUPS` 0x7FF and the eleventh group `artifacts` (10) with kinds 111 to 116,
+  40 tables, 52 pages (212,992 bytes), 12 `history` ids (`artifacts`), 11 data kinds (`artifact` first), the three artifact
+  tables in every table list, the DDL and empty-table hashes of `p0_04_reference.hpp` (DDL from spec 9, column counts 8, 14, 14),
+  `figures: ...; smiths <n>` in the figure count line, role 8 valid (the figure reader and pantheon reader cases use role 9),
+  `cult_return_years` and `cult_spread_permille` 6 in `history_pantheon_data_test`, `hist.*` offsets, the table line indexes of
+  `cli_hash_test`, `cli_passes_test` and `cli_report_test` (three table lines before `[layers]`).
+- **Test support**: `p5_03_relations_api.hpp` `figures_zero_of` also sets `history.artifacts.occasions` empty (the spec's `zero`
+  tuning, 4.3 and 14), so the older I0 tests (`p5_02`, `p5_03`, alliances property) still compare "zero tuning" with "subsystem
+  removed"; `p3_06_conflict_support.hpp` `ConflictConfig` installs the artifacts subsystem as the history stage does (the same
+  mistake as P5-08's part 3a item 2); `P3-06` invariant 4 (a battle's causes) also ignores `divine_bless`, `divine_curse` and
+  `artifact_made` (the reference already did, part 1 item 4); `browser_report_test` and `p4_05_engineer_test` accept an
+  artifact link whose text is the kind phrase (`a sword`, spec 7.6).
+- **Reference changes** (test side, from the spec): `p3_report_reference.py` default version 0.31.0; `p5_07` and `p5_08` references
+  `VERSION` 0.31.0 and the pantheon reference's stream count and header; `p3_peoples_reference` kinds count 116; the chronology
+  reference imports the pantheon reference for 0.31.0; `p4_timeline_reference` reads `artifact_holding` and gains
+  `artifact_at` and `artifacts_placed` (spec 11.1); `p4_markers_reference` gains `--version 0.31.0`, glyph 24 (spec 11.1: fill
+  where |dx| + |dy| <= 1, ink at the four tips, halo) drawn last, one glyph cell above a place with a settlement; the colour
+  (70,200,220) is the engine's (reading K9: the spec gives none); `p4_browser_reference` gains `--version 0.31.0` (group 10,
+  `ALL_GROUPS` 0x7FF, the realm `artifacts:` line as tagged segments, artifacts in the search after the figures).
+  `p3_engine_reference`: the template error for form `kind` on a role that is neither monster nor artifact reads `... needs a monster
+  or artifact role` at 0.31.0 (reading K10: the spec is silent on the text; the engine's; three C++ expectations follow).
+- **Reading P-R30 (spec silent, the engine's; one change in `p5_06_figures_reference.py`, tower endings).** A tower whose ending
+  by 4 or 5 is blocked because the ending event is older than the site (a tower raised in a region its realm did not own) is not
+  ended, and the lapse test of P5-08 12.6 item 3 still applies to it (the reference had `continue`d and skipped the lapse). Found
+  on `rename-small-9`: site 5 (a wild tower of c4 in a region held by c1), master f65 died 5763, the engine writes `tower_abandoned`
+  at 5963 (e458), the reference wrote none. With the reading, `rename-small-9`, `monsters-small-9` and the shipped-geography
+  cases agree. The lead should confirm the reading (a one-line change either way).
+- **Goldens re-recorded, only by their reference commands** (`--version 0.31.0` where the script takes it). Inputs under
+  `~/.cache/the-unmapped/out/p511-int2/`: `golden-in` (`worldgen-cli generate --seed S --map-size 512 --until regions --data game/data`,
+  seeds 0 to 9, and seed 42 at 1024; `pantheon-S-512` and `depths-S-512` are links), `report-src` (13 engine worlds, default settings of
+  `world-hashes.sh`) and `report-inputs` (`p3_report_reference.py build-inputs report-src report-inputs`, four parallel processes),
+  and `~/.cache/the-unmapped/out/p5-02-tests/inputs` for the older conflict goldens.
+  - `p3_data_reference.py golden`, `p3_chronology_reference.py golden`, `p3_engine_reference.py golden`, `p3_peoples_reference.py golden`,
+    `p3_conflict_reference.py golden`, `p5_12_renaming_reference.py golden`, `p5_02_monsters_reference.py golden`,
+    `p5_03_relations_reference.py golden`, each `--version 0.31.0 --inputs <p5-02-tests inputs>`;
+  - `p3_report_reference.py golden --inputs report-inputs` (adds `h21-v12`), `p4_timeline_reference.py golden --inputs report-inputs`,
+    `p4_markers_reference.py --version 0.31.0 golden --inputs report-inputs`, `p4_browser_reference.py --version 0.31.0 golden --inputs report-inputs`,
+    `p5_04_alliances_reference.py golden --inputs report-inputs`, `p5_06_figures_reference.py golden --inputs report-inputs`;
+  - `p5_11_artifacts_reference.py golden --inputs golden-in`, `p5_08_pantheon_reference.py golden --inputs golden-in`,
+    `p5_07_depths_reference.py golden --inputs golden-in`.
+  `p0-worlds.txt`, `p1-worlds.txt`, `p3-worlds.txt` and the P1 stage goldens are untouched. The conflict-chain goldens were recorded
+  twice (before and after P-R30); the second recording is the one committed.
+- **H21 lines**: `p3-07-report.txt` now holds `h21-v12` (and the timeline golden its tables), from the reference's fixture file
+  `artifacts-h21`.
+- **Witness seeds that moved**: `history_depths_property_a_test` "seed 78 a warren woken and sealed, seed 10 an aid" (0.30.0:
+  also 34, 38, 41, 55): a search over shipped worlds at 512, seeds 0 to 309, with the test's own `paths_of`, found **no** world
+  with a warren woken and sealed and **none** with an aid; the case now reports the paths and requires nothing (both paths are required of the
+  `depths-small` worlds in the first case of the file, which pass). The 1024 witnesses (seed 5, seed 36) are in the slow suite
+  (see below). No other test searched for a witness.
