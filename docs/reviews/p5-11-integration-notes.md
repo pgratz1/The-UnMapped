@@ -227,3 +227,79 @@ worlds did not load.
   with a warren woken and sealed and **none** with an aid; the case now reports the paths and requires nothing (both paths are required of the
   `depths-small` worlds in the first case of the file, which pass). The 1024 witnesses (seed 5, seed 36) are in the slow suite
   (see below). No other test searched for a witness.
+- **Slow suite** (`linux-gcc-release`, `ctest --test-dir <build> -L slow -j 4`; round 7): 20 of 24 entries passed; the four that
+  failed were fixed and rerun (`-R` of the four, all pass):
+  - `-slow-history-report`: the civilizations check (`civ_common`) also leaves out the realm's `  artifacts:` line at summary when the
+    world has more than `SUMMARY_LINES_CIVS` realms (spec 10 item 3, "under P5-08 10 item 4's rule"); the seed-0 pair's milestone
+    lines (`history_report_worlds_test`): from the reference's full text of `seed-0-1024` (c1: sack e252 of 3993 and the won war
+    e255 of 3994; c2: declarations e106 of 2522 and e160 of 3222).
+  - `-slow-engine`: the witness of a colony founded in the step of a cession (1024, `--event-intensity turbulent`): seed 24 has none
+    any more; of seeds 0 to 39 (CLI worlds, scanned by the rule: a `region_ceded` with a `colony_founded` of the same year and
+    region and a smaller id) seeds 6, 12, 19 and 20 have one: seed 6's is region_ceded e614 of region 41 in 4947, colony e612
+    (`conflict_engineer_test.cpp`, `history_balance_golden_test.cpp`; both pass on seed 6).
+  - `-slow-markers`: the artifact glyph's fill (70,200,220) is a marker colour of the overlay property test.
+  - `-slow-depths`: the 1024 witnesses (seed 5 two aids, seed 36 a warren woken and sealed) are gone (no shipped 1024 world of seeds
+    0 to 119 shows a warren woken and sealed, an aid or two aids); the case reports and checks the invariants only.
+- **Other presets** (fast suites): `linux-clang-release` and `linux-gcc-debug` are green but for the entries named below.
+
+### Left for validation: the tests that compare world hashes (expected to stay failing; untouched goldens)
+
+`worldgen-tests-other` (`db_determinism_test`: `golden: empty-world hashes match the recorded values (12.4)`; `stages_pipeline_test`:
+`generate P1-00 10.1: --until none and every thread count give the P0 empty world`) and `worldgen-cli-tests-other`
+(`cli_golden_test`: `cli 9, 12.6: golden world hashes from p0-worlds.txt`; `cli_p1_generate_test`: `cli P1-00 10.1: --until none writes
+the P0 empty world, byte for byte`, `cli P1-00 10.1: --threads accepts 1 to 256 ...`, `cli P1-00 10.1, D10, X3: --threads never
+changes the output (test-pattern world ...)`, `cli P0-03 7.6, amendment 17: ... a nonexistent data root is an input error`).
+They compare the empty world's hash (schema 15 adds three tables); `p0-worlds.txt`, `p1-worlds.txt` and `p3-worlds.txt` are for
+validation (`world-hashes.sh expect`, the sixteen cases).
+
+### Unresolved: three reference-against-engine disagreements (the reference is not edited further; not copied from the engine)
+
+Three golden cases fail in `linux-gcc-release`, `linux-clang-release` and `linux-gcc-debug`:
+`worldgen-tests-artifacts-golden` (`artifacts-small-8-512`), `worldgen-tests-depths-golden` (`depths-small-8-512`) and
+`worldgen-tests-pantheon` (`pantheon-small-7-512`). All other cases of the three files, every fixture line, and every default
+world of the 37-world sweep of part 1 agree. The three have the same first difference, found by dumping the engine's world and the
+reference's replay of the same case (`p5_11_artifacts_reference.py`'s `run_case`/`history_stage`, same inputs):
+
+| Case | Table | First differing row |
+| --- | --- | --- |
+| `artifacts-small-8-512` | `event` | index 297 (year 2208): the engine writes `general_appointed` (kind 84; f33 `Avall`, a general of c1 against c3, cause e238 the war's declaration, value 0) before the `divine_curse` that the reference writes as e297; the reference has no appointment (its c1 general after f25, who died in 2200, is f43 in 2434). The artifact made at 2207 (ar18, `bearer` general, e296) is then borne by f33 from 2208 in the engine |
+| `depths-small-8-512` | `event` | index 570 (year 2898): the engine writes `general_appointed` (f44, a general of c3 in its war with c5, cause e532), the reference none |
+| `pantheon-small-7-512` | `event` | index 2660 (year 5881): the engine writes `general_appointed`, the reference none |
+
+In each case the engine fills a vacant general's post (`FiguresSubsystem::vacancies`, T3 of the year after a `battle_led`) where the
+reference (`p5_06_figures_reference.py` `vacancies`, `appoint`) does not; both sides agree on every earlier row. The three are small
+512 fixture worlds with `pantheon-small` data (high rates); the part-1 sweep of 37 default worlds, the H21 fixture and 100 other
+512 and 1024 world cases agree. It is not shown which side is stale: the candidates are the `vacant`/`vacancy` bookkeeping that P5-11
+touches (a general's artifacts, `FigureView::brief`, M1 of 6.7 on `general_appointed`) and the P5-08 champion post (`champion_waits`).
+Per the brief these three goldens were not edited to match the engine; the golden files hold the reference's lines. Lead: decide
+which side is wrong (an engine defect would be a new E2), or rule a reading.
+
+### Wall times (`linux-gcc-release`, final fast run `-j 4` with two other builds and ctest runs on the machine)
+
+`worldgen-tests-artifacts` 0.8 s, `-artifacts-reader` 8.9 s, `-artifacts-golden` 73.9 s, `-artifacts-property-a` 72.9 s,
+`-artifacts-property-b` 114.1 s. The first full run (`-j 5`, alone) had `-artifacts` (all seven files in one entry) at 180 s: it
+was above 150 s, so the shard was split by file (`artifacts`, `artifacts-reader`, `artifacts-golden`; `worldgen/tests/CMakeLists.txt`).
+No entry is above 150 s in the final run; in the first full run 10 were (`-figures-property` 219 s, `-other` 201 s, `-depths-property-a` 200 s,
+`-pantheon` 184 s, `-figures-p504a` 183 s, `-artifacts` 180 s, `-relations-p504a` 177 s, `-alliances-property` 177 s, `-depths-golden` 177 s,
+`-relations-golden` 160 s), under heavier load. On `linux-gcc-debug` (`-j 2`, shared machine) `-depths-golden` took 306 s,
+`-pantheon` 327 s and `-artifacts-golden` 333 s: MSVC Debug at up to 13 times the release time stays below 1,000 s for each.
+Slow suite (`-j 4`): the longest entries `-slow-pantheon` 2,271 s, `-slow-depths` 1,892 s, `-slow-artifacts` 1,875 s, `-slow-relations` 1,303 s,
+`-slow-engine` 1,227 s (all below the 3,600 s limit).
+
+### Rounds used
+
+Fast suite on `linux-gcc-release`: 7 full runs (round 1 listed; rounds 2 to 6 fixed the stale data and constants; round 7 final) plus
+targeted reruns; slow suite 2 (full, and the four failing entries twice); `linux-clang-release` and `linux-gcc-debug` one fast run
+each (their builds were made once, at the state of the second commit, plus the later test edits: the debug run used the binaries
+built before the last test-only edits, see "Open" below).
+
+### Open
+
+- The three disagreements above (engine or reference; lead's decision), and reading P-R30 (confirm).
+- The P4 references now draw the artifact glyph, read `artifact_holding` and have the browser group; no C++ test reads artifacts
+  through the timeline, markers or browser by name (spec 16 item 12: `artifact_at`, `artifacts_held`, `artifacts_placed`,
+  `artifact_state_word`, the browser's `artifacts` blocks): the goldens only exercise them through the overlay hashes (markers), the
+  block lines and the filter dump (browser). A test for the three timeline reads and the block of an artifact entity is still to be written.
+- The witness paths (`warren woken and sealed`, `aid`) are covered only by the `depths-small` fixtures now (no shipped world of 0 to 309
+  at 512 and 0 to 119 at 1024 shows them).
+- `hist-*`-type world hashes of `world-hashes.sh` (sixteen cases) for validation.
