@@ -40,6 +40,14 @@
 #    and 2, --no-markers (--no-trees) and --ground-detail off with boulders; the 1024 world at
 #    4 m; two refusals; a headless bench with the detail lines. The 2 m and
 #    1024 runs use --no-trees (no near path) to keep the debug check short.
+# V3D-07 12.2: every run above gains --textures generated --look-v3d06 all
+# (V3D-06's preview). 9. The real-texture runs on the 512 world (T54 to
+# T62): a the default (real, 2048, bc3, every V3D-07 item; no Terrain3D
+# texture error on stderr), b and c together: --texture-size 1024
+# --texture-compress none --look-v3d06 all --no-trees, d --texture-root <a folder with
+# the manifest alone> --no-trees (the fallback); the refusals of 10.1. The
+# ground-detail bench of 8 runs with real textures and also checks the
+# texture and rock lines.
 
 cmake_minimum_required(VERSION 3.25)
 
@@ -60,6 +68,7 @@ function(run_step name)
     math(EXPR _secs "${_t1} - ${_t0}")
     string(STRIP "${_out}" _out)
     string(STRIP "${_err}" _err)
+    set(STEP_ERROR "${_err}" PARENT_SCOPE)
     message("---- ${name}: exit ${_rc} (${_secs} s)")
     if(_out)
         message("${_out}")
@@ -100,8 +109,10 @@ if(TERRAIN3D)
 else()
     set(_expect absent)
 endif()
-# V3D-06 15.2: every run of V3D-01 to V3D-05 shows V3D-05's ground.
-set(_off --ground-detail off --no-boulders)
+# V3D-06 15.2: every run of V3D-01 to V3D-05 shows V3D-05's ground; V3D-07
+# 12.2: and every run of V3D-01 to V3D-06 V3D-06's textures and light.
+set(_old --textures generated --look-v3d06 all)
+set(_off --ground-detail off --no-boulders ${_old})
 function(detail_check label dir expect)
     run_step("terrain check, ${label}" "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn
         -- "${WORK_DIR}/${dir}/world.db" --check "${WORK_DIR}/${dir}" --expect-terrain3d ${expect} ${ARGN})
@@ -109,6 +120,7 @@ function(detail_check label dir expect)
         message(FATAL_ERROR "terrain check: the preview did not report UNMAPPED-TERRAIN-CHECK: PASS for the ${label}")
     endif()
     set(STEP_OUTPUT "${STEP_OUTPUT}" PARENT_SCOPE)
+    set(STEP_ERROR "${STEP_ERROR}" PARENT_SCOPE)
 endfunction()
 function(terrain_check label dir expect)
     detail_check("${label}" ${dir} ${expect} ${_off} ${ARGN})
@@ -187,36 +199,57 @@ terrain_refusal("--at-marker --at-peak" "${_at_refusal}" --at-marker rank:1 --at
 terrain_refusal("--at-marker --no-markers" "${_at_refusal}" --at-marker rank:1 --no-markers)
 
 # --- 8. Ground detail (V3D-06 15.2, T41 to T53) ----------------------------------------------
-detail_check("512 world, ground detail 4" w512 ${_expect})
+detail_check("512 world, ground detail 4" w512 ${_expect} ${_old})
 set(_hash "")
 if(STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: detail hashes ([0-9a-f ]+)")
     set(_hash "${CMAKE_MATCH_1}")
 endif()
 # --no-trees: T52 compares the field, control and colour, which the near
 # path does not touch (the default run above checks the near path).
-detail_check("512 world, --detail-threads 0 --no-trees" w512 ${_expect} --detail-threads 0 --no-trees)
+detail_check("512 world, --detail-threads 0 --no-trees" w512 ${_expect} --detail-threads 0 --no-trees ${_old})
 if(TERRAIN3D OR NOT _hash STREQUAL "")
     if(NOT STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: detail hashes ${_hash}")
         message(FATAL_ERROR "terrain check: T52 --detail-threads 0 gave other field, control or colour hashes than '${_hash}'")
     endif()
     message("---- T52 --detail-threads 0: the same hashes ${_hash}")
 endif()
-detail_check("512 world, --ground-detail 8" w512 ${_expect} --ground-detail 8)
-detail_check("512 world, --ground-detail 2 --no-trees" w512 ${_expect} --ground-detail 2 --no-trees)
-detail_check("512 world, ground detail, --no-markers --no-trees" w512 ${_expect} --no-markers --no-trees)
-detail_check("512 world, --ground-detail off, boulders" w512 ${_expect} --ground-detail off)
-detail_check("1024 world, ground detail 4, --no-trees" w1024 ${_expect} --no-trees)
+detail_check("512 world, --ground-detail 8" w512 ${_expect} --ground-detail 8 ${_old})
+detail_check("512 world, --ground-detail 2 --no-trees" w512 ${_expect} --ground-detail 2 --no-trees ${_old})
+detail_check("512 world, ground detail, --no-markers --no-trees" w512 ${_expect} --no-markers --no-trees ${_old})
+detail_check("512 world, --ground-detail off, boulders" w512 ${_expect} --ground-detail off ${_old})
+detail_check("1024 world, ground detail 4, --no-trees" w1024 ${_expect} --no-trees ${_old})
 terrain_refusal("--ground-detail 16" "--ground-detail 16: off, 8, 4 or 2" --ground-detail 16)
 terrain_refusal("--detail-threads 17" "--detail-threads 17: a whole number from 0 to 16" --detail-threads 17)
 if(TERRAIN3D)
     run_step("bench, 512 world, ground detail" "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn
         -- "${WORK_DIR}/w512/world.db" --bench)
-    foreach(_line "UNMAPPED-TERRAIN-BENCH: ground detail: 4 m, 2048^2 vertices" "UNMAPPED-TERRAIN-BENCH: ground detail stats: ")
+    foreach(_line "UNMAPPED-TERRAIN-BENCH: ground detail: 4 m, 2048^2 vertices" "UNMAPPED-TERRAIN-BENCH: ground detail stats: "
+                  "UNMAPPED-TERRAIN-BENCH: textures: real 15 at 2048 BC3; files " "UNMAPPED-TERRAIN-BENCH: rock patches: 11 ")
         string(FIND "${STEP_OUTPUT}" "${_line}" _at)
         if(_at LESS 0)
-            message(FATAL_ERROR "terrain check: T51 the bench printed no '${_line}'")
+            message(FATAL_ERROR "terrain check: T51 / T61 the bench printed no '${_line}'")
         endif()
     endforeach()
-    message("---- T51 bench detail lines present")
+    message("---- T51 bench detail lines and T61 texture and rock lines present")
 endif()
+
+# --- 9. Real textures and light (V3D-07 12.2, T54 to T62) ----------------------------------
+detail_check("512 world, V3D-07 default (a)" w512 ${_expect})
+if(STEP_ERROR MATCHES "Texture ID [0-9]+ (albedo|normal)")
+    message(FATAL_ERROR "terrain check: T54 Terrain3D reported a texture error:\n${STEP_ERROR}")
+endif()
+# b and c of the spec in one run: the packing compared byte for byte (T55)
+# with real textures drawn in V3D-06's light, colour map and material (T58,
+# T59).
+detail_check("512 world, --texture-size 1024 --texture-compress none --look-v3d06 all --no-trees (b, c)" w512 ${_expect}
+    --texture-size 1024 --texture-compress none --look-v3d06 all --no-trees)
+file(MAKE_DIRECTORY "${WORK_DIR}/empty")
+file(COPY_FILE "${PROJECT_DIR}/assets/terrain/manifest.toml" "${WORK_DIR}/empty/manifest.toml")
+detail_check("512 world, --texture-root with the manifest alone --no-trees (d)" w512 ${_expect}
+    --texture-root "${WORK_DIR}/empty" --no-trees)
+terrain_refusal("--textures x" "--textures x: real or generated" --textures x)
+terrain_refusal("--texture-size 512" "--texture-size 512: 2048 or 1024" --texture-size 512)
+terrain_refusal("--texture-compress dxt" "--texture-compress dxt: bc3, bc7 or none" --texture-compress dxt)
+terrain_refusal("--look-v3d06 trees" "--look-v3d06 trees: all, or a comma list of light, shadows, ao, macro, projection"
+    --look-v3d06 trees)
 message("terrain check: all runs passed")

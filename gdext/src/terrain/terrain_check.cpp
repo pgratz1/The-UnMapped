@@ -206,6 +206,11 @@ int run_terrain_check(TerrainPreview& preview, const TerrainCheckOptions& option
         // V3D-06 15.2: T41 to T53, the markers on the field (T46: T31 to T34)
         // and the near path (T45, T47 over frames).
         run_detail_checks(preview, options, c);
+        run_texture_checks(preview, options, c);  // V3D-07
+        if (preview.ground_detail_option() == 4 && preview.detail_threads_option() != 0 && !preview.no_markers_option() &&
+            preview.textures_real_option() && preview.texture_root().is_empty() && !preview.no_trees_option()) {
+            run_texture_key_checks(preview, options, c);
+        }
         run_marker_checks(preview, options, c);
         // The near path (T17 to T24, T47 over frames) in the default detail
         // run and with --ground-detail off and boulders only, so that the

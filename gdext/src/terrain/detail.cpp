@@ -1,4 +1,5 @@
 #include "terrain/detail.hpp"
+#include "terrain/texture_set.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -851,7 +852,10 @@ std::uint32_t control_at(const DetailPlan& p, const Corners& c, int xf, int yf, 
             blend = blend * hold / 255;
         }
         if (rock > blend && !(overlay == 12 && blend >= 128)) {
-            overlay = p.look.rock ? rock_variant(xf, yf, static_cast<std::int32_t>(fdiv(h, 100))) : 11u;
+            overlay = !p.look.rock ? 11u
+                      : p.rock_patches
+                          ? rock_patch(p.seed, static_cast<std::int64_t>(xf) * p.s, static_cast<std::int64_t>(yf) * p.s)
+                          : rock_variant(xf, yf, static_cast<std::int32_t>(fdiv(h, 100)));
             blend = rock;
         }
     }
@@ -920,7 +924,13 @@ void build_detail_band(const DetailPlan& p, int y0, int y1, std::span<float> hei
                 control[k] = control_at(p, c, x, y, H(x, y), H(x - 1, y), H(x + 1, y), H(x, y - 1), H(x, y + 1));
             }
             if (!colour.empty()) {
-                const auto rgba = colour_at(p, c);
+                auto rgba = colour_at(p, c);
+                if (p.macro && !control.empty() && macro_base(control[k] >> 27)) {
+                    const std::uint8_t mb = macro_byte(p.seed, static_cast<std::int64_t>(x) * p.s, static_cast<std::int64_t>(y) * p.s);
+                    for (std::size_t ch = 0; ch < 3; ++ch) {
+                        rgba[ch] = macro_scale(rgba[ch], mb);
+                    }
+                }
                 for (std::size_t ch = 0; ch < 4; ++ch) {
                     colour[4 * k + ch] = rgba[ch];
                 }

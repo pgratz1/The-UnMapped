@@ -569,7 +569,9 @@ void run_ground_checks(TerrainPreview& preview, const TerrainCheckOptions& optio
     // T9: the seventeen texture assets (V3D-04 T25; flat: one).
     if (present && assets != nullptr) {
         const int64_t count = assets->call("get_texture_count");
-        if (textured) {
+        if (textured && scene.real_textures) {
+            TerrainChecker::info("T9 real textures: checked by T54 to T56");
+        } else if (textured) {
             c.check(count == 17, "T25 17 texture assets (" + godot::String::num_int64(count) + ")");
             int bad_image = 0;
             int bad_colour = 0;
@@ -881,8 +883,9 @@ void run_ground_checks(TerrainPreview& preview, const TerrainCheckOptions& optio
         c.check(ok, "T15 status lines of 10.3 (and T29 of V3D-04 9.2): '" + status.replace("\n", " / ") + "'");
     }
 
-    // T26: the sun and the ambient light of section 5 (V3D-03's restored).
-    {
+    // T26: the sun and the ambient light of section 5 (V3D-03's restored);
+    // V3D-07's light is T59's.
+    if (!preview.look7().light) {
         const bool v4 = look.light;
         const double DEG = 3.14159265358979323846 / 180.0;
         const double A = (v4 ? 210.0 : 315.0) * DEG;

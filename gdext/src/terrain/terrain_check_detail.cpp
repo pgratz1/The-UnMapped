@@ -31,6 +31,7 @@
 #include "terrain/terrain_check.hpp"
 #include "terrain/terrain_check_internal.hpp"
 #include "terrain/terrain_preview.hpp"
+#include "terrain/texture_set.hpp"
 #include "terrain/vegetation.hpp"
 
 namespace unmapped {
@@ -53,6 +54,22 @@ std::int64_t mm_of(float h) { return std::llround(static_cast<double>(h) * 1000.
 std::int64_t own_fdiv(std::int64_t a, std::int64_t b) { return (a % b != 0 && a < 0) ? a / b - 1 : a / b; }
 
 // The check's own copy of 9's control rule at fine vertex (x, y).
+// V3D-07 8 and 7.3: the check's own copies of the rock patch and the macro
+// byte (on V3D-06's noise_octave and patch_key).
+std::uint32_t own_rock_patch(std::uint64_t seed, std::int64_t xm, std::int64_t zm) {
+    const std::int64_t z = own_fdiv(700 * static_cast<std::int64_t>(terrain::noise_octave(terrain::patch_key(seed, 5), 2048, xm, zm)) +
+                                        300 * static_cast<std::int64_t>(terrain::noise_octave(terrain::patch_key(seed, 6), 512, xm, zm)),
+                                    1000);
+    return z < -terrain::ROCK_PATCH_T ? 15u : z > terrain::ROCK_PATCH_T ? 16u : 11u;
+}
+
+std::int64_t own_macro(std::uint64_t seed, std::int64_t xm, std::int64_t zm) {
+    const std::int64_t z = own_fdiv(600 * static_cast<std::int64_t>(terrain::noise_octave(terrain::patch_key(seed, 7), 512, xm, zm)) +
+                                        400 * static_cast<std::int64_t>(terrain::noise_octave(terrain::patch_key(seed, 8), 128, xm, zm)),
+                                    1000);
+    return 255 - ((20 * (32767 - z)) >> 16);
+}
+
 std::uint32_t own_control(const terrain::DetailPlan& p, const std::vector<float>& h, int x, int y) {
     if (!p.textured || p.control.empty()) {
         return 0;
@@ -115,7 +132,9 @@ std::uint32_t own_control(const terrain::DetailPlan& p, const std::vector<float>
             blend = blend * hold / 255;
         }
         if (rock > blend && !(overlay == 12 && blend >= 128)) {
-            overlay = p.look.rock ? terrain::rock_variant(x, y, static_cast<std::int32_t>(own_fdiv(H(x, y), 100))) : 11u;
+            overlay = !p.look.rock ? 11u
+                      : p.rock_patches ? own_rock_patch(p.seed, static_cast<std::int64_t>(x) * p.s, static_cast<std::int64_t>(y) * p.s)
+                                       : terrain::rock_variant(x, y, static_cast<std::int32_t>(own_fdiv(H(x, y), 100)));
             blend = rock;
         }
     }
@@ -249,6 +268,7 @@ void run_detail_checks(TerrainPreview& preview, const TerrainCheckOptions& optio
             std::size_t bad = 0;
             std::size_t bad_bits = 0;
             std::size_t bad_colour = 0;
+            std::size_t macro_points = 0;
             for (const auto& [x, y] : points) {
                 const std::size_t k = idx(fl.n, x, y);
                 const std::uint32_t got = control_at(k);
@@ -256,7 +276,16 @@ void run_detail_checks(TerrainPreview& preview, const TerrainCheckOptions& optio
                 const std::uint32_t base = got >> 27;
                 const std::uint32_t overlay = (got >> 22) & 0x1F;
                 bad_bits += ((base <= 10 || base == 13 || base == 14) && overlay <= 16 && (got & 0x3FFFu) == 0) ? 0u : 1u;
-                const auto rgba = terrain::fine_colour(*scene.plan, x, y);
+                auto rgba = terrain::fine_colour(*scene.plan, x, y);
+                if (scene.plan->macro && (base <= 10 || base == 14)) {
+                    // V3D-07 T58: land and shore vertices take the macro byte.
+                    const std::int64_t mb = own_macro(scene.plan->seed, static_cast<std::int64_t>(x) * scene.plan->s,
+                                                      static_cast<std::int64_t>(y) * scene.plan->s);
+                    for (std::size_t ch = 0; ch < 3; ++ch) {
+                        rgba[ch] = static_cast<std::uint8_t>((static_cast<std::int64_t>(rgba[ch]) * mb + 127) / 255);
+                    }
+                    ++macro_points;
+                }
                 for (std::size_t ch = 0; ch < 4; ++ch) {
                     bad_colour += ob[static_cast<int64_t>(4 * k + ch)] == rgba[ch] ? 0u : 1u;
                 }
@@ -264,6 +293,13 @@ void run_detail_checks(TerrainPreview& preview, const TerrainCheckOptions& optio
             c.check(bad == 0 && bad_bits == 0 && bad_colour == 0,
                     "T43 control and colour at " + num(points.size()) + " vertices equal the check's own rule (" + num(bad) +
                         " controls, " + num(bad_colour) + " colour channels differ; " + num(bad_bits) + " invalid bits)");
+            if (scene.plan->rock_patches || scene.plan->macro) {
+                c.check(bad == 0 && bad_colour == 0,
+                        godot::String("T57/T58 V3D-07: rock overlays by the check's own rock_patch") +
+                            (scene.plan->macro ? ", " + num(macro_points) + " land and shore colours by its own macro byte"
+                                               : godot::String(", colours without the macro (look-v3d06 macro)")) +
+                            ", river, lake and sea colours V3D-06's");
+            }
         }
 
         // T41 / T42 against Terrain3D.

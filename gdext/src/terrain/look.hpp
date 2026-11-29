@@ -56,6 +56,38 @@ inline constexpr float V3D03_AMBIENT_SKY_CONTRIBUTION = 1.0f;
 inline constexpr std::array<float, 3> V3D03_AMBIENT_RGB = {0.0f, 0.0f, 0.0f};
 inline constexpr float V3D03_AMBIENT_ENERGY = 1.0f;
 
+// --- V3D-07 9: the lighting pass and the texture items ---------------------------------
+
+// true = the V3D-07 item; false = V3D-06's (--look-v3d06).
+struct Look7 {
+    bool light = true;
+    bool shadows = true;
+    bool ao = true;
+    bool macro = true;
+    bool projection = true;
+};
+
+// `all`, or a comma list of light, shadows, ao, macro, projection (repeats
+// allowed): those items false. Anything else: std::nullopt.
+[[nodiscard]] std::optional<Look7> parse_look_v3d06(std::string_view list);
+// The items drawn as in V3D-06, in the order light, shadows, ao, macro,
+// projection, joined by ", "; empty when none is.
+[[nodiscard]] std::string restored_items_v3d06(const Look7& look);
+inline constexpr const char* LOOK_V3D06_REFUSAL = ": all, or a comma list of light, shadows, ao, macro, projection";
+
+inline constexpr float SUN7_ELEVATION_DEG = 30.0f;
+inline constexpr float SUN7_ENERGY = 1.05f;
+inline constexpr float SHADOW_MAX_DISTANCE = 1500.0f;
+inline constexpr std::array<float, 3> SHADOW_SPLITS = {0.1f, 0.2f, 0.5f};
+inline constexpr float SHADOW_NORMAL_BIAS = 2.0f;
+inline constexpr float SSAO_RADIUS = 3.0f;
+inline constexpr float SSAO_INTENSITY = 1.5f;
+inline constexpr float SSAO_POWER = 1.5f;
+inline constexpr float SSAO_DETAIL = 0.5f;
+inline constexpr float SSAO_HORIZON = 0.06f;
+inline constexpr float SSAO_SHARPNESS = 0.98f;
+inline constexpr float SSAO_LIGHT_AFFECT = 0.0f;
+
 // The direction the light travels (the light's -Z axis), X east, Y up,
 // Z south: (-cos e sin A, -sin e, cos e cos A).
 [[nodiscard]] std::array<float, 3> sun_direction(float azimuth_deg, float elevation_deg);

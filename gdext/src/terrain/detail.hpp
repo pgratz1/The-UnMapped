@@ -250,6 +250,10 @@ struct DetailPlan {
     std::span<const std::uint8_t> colour;
     bool textured = false;
     Look look;
+    // V3D-07: real textures pick the rock overlay by rock_patch (8) and
+    // multiply land and shore colours by macro_byte (7.3).
+    bool rock_patches = false;
+    bool macro = false;
 };
 
 // The plan of a world: factors, pads and keys; spans in `plan` point into

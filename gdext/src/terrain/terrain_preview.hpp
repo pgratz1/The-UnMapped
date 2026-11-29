@@ -56,11 +56,18 @@
 //   --ground-detail <v>     V3D-06: off, 8, 4 or 2 (default 4) m vertex spacing
 //   --no-boulders           no boulders
 //   --detail-threads <n>    0 to 16 (default 8) tasks building the field
+//   --textures <v>          V3D-07: real (default) or generated (V3D-06's)
+//   --texture-size <S>      2048 (default) or 1024
+//   --texture-compress <c>  bc3 (default), bc7 or none
+//   --look-v3d06 <list>     the named V3D-07 items (light, shadows, ao, macro,
+//                           projection, or all) drawn as in V3D-06
+//   --texture-root <dir>    read the texture files from <dir> (absolute)
 //
 // Keys of V3D-02 10.2: T vegetation on or off, G ground textured or flat.
 // V3D-05 8.2: M markers on or off, N and Shift+N the next and previous
 // settlement of the jump order (terrain_preview_markers.cpp). V3D-06: J
-// ground detail on or off (reopens the world as G does).
+// ground detail on or off (reopens the world as G does). V3D-07: K textures
+// real or generated (reopens), L the lighting pass on or off (no reopen).
 //
 // Vegetation in tiers (spec V3D-03): the far tier (trees and snags thinned
 // to the budget) goes to Terrain3D's instancer once at load; the near tier
@@ -74,6 +81,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -105,6 +113,7 @@
 #include "terrain/near_cells.hpp"
 #include "terrain/terrain_check.hpp"
 #include "terrain/terrain_data.hpp"
+#include "terrain/texture_set.hpp"
 #include "terrain/vegetation.hpp"
 #include "world_file.hpp"
 
@@ -148,6 +157,42 @@ struct TerrainScene {
     std::unique_ptr<terrain::DetailPlan> plan;
     int detail_threads = 0;   // as run
     std::uint64_t far_instancer_cells = 0;  // instancer cells holding far instances
+    // V3D-07: the real textures drawn (textured, --textures real and the set loaded).
+    bool real_textures = false;
+};
+
+// V3D-07 5.4: the real texture set as built, once per process.
+struct RealTextureSet {
+    bool tried = false;
+    bool ok = false;
+    std::string problem;  // the first problem when not ok
+    int size = 0;
+    terrain::TextureCompress compress = terrain::TextureCompress::bc3;
+    std::vector<godot::Ref<godot::ImageTexture>> albedo;  // by id
+    std::vector<godot::Ref<godot::ImageTexture>> normal;
+    std::vector<std::array<double, 3>> mean_lin;          // m of 6 per id (ids 0, 13: unused)
+    // The images as built, before upload (W42; kept only for the check).
+    std::vector<godot::Ref<godot::Image>> albedo_images;
+    std::vector<godot::Ref<godot::Image>> normal_images;
+    // The packed RGBA8 images before compression (the check only).
+    std::vector<godot::Ref<godot::Image>> albedo_raw;
+    std::vector<godot::Ref<godot::Image>> normal_raw;
+    // The decoded maps per id (colour, height, normal, roughness, AO), kept
+    // for the check with --texture-compress none only (T55).
+    std::vector<std::array<std::vector<std::uint8_t>, 5>> decoded;
+    int assets = 0;
+    std::uint64_t file_bytes = 0;
+    std::uint64_t read_usec = 0;
+    std::uint64_t decode_usec = 0;
+    int resized = 0;
+    std::uint64_t pack_usec = 0;
+    int threads = 0;
+    std::uint64_t compress_usec = 0;
+    std::uint64_t assets_usec = 0;
+    std::uint64_t video_bytes = 0;
+    std::uint64_t total_usec = 0;
+    std::uint64_t resident_peak = 0;
+    std::vector<int> clamped;  // ids whose tint rho was clamped (6)
 };
 
 // Times of the last open, in microseconds (10).
@@ -206,6 +251,10 @@ struct NearResult {
     std::array<std::vector<float>, terrain::BOULDER_SHAPES> boulder_buffers;
     std::array<std::uint32_t, terrain::BOULDER_SHAPES> boulder_counts{};
 };
+
+// V3D-07 5.4 step 2: one texture file decoded to S x S bytes of 1 or 3
+// channels (Godot's decoder, Lanczos resize where the size differs).
+bool decode_texture_map(const godot::String& path, int S, int channels, std::vector<std::uint8_t>& out);
 
 class TerrainPreview : public godot::Node3D {
     GDCLASS(TerrainPreview, godot::Node3D)
@@ -319,6 +368,26 @@ public:
     // Key J: ground detail on or off, reopening the world as key G does.
     bool toggle_detail();
 
+    // V3D-07.
+    [[nodiscard]] bool textures_real_option() const noexcept { return textures_real_; }
+    [[nodiscard]] int texture_size_option() const noexcept { return texture_size_; }
+    [[nodiscard]] terrain::TextureCompress texture_compress_option() const noexcept { return texture_compress_; }
+    [[nodiscard]] const godot::String& texture_root() const noexcept { return texture_root_; }
+    [[nodiscard]] const terrain::Look7& look7_option() const noexcept { return look7_; }
+    // The V3D-07 items in force: --look-v3d03 light turns off light, shadows
+    // and ao; generated textures turn off macro and projection.
+    [[nodiscard]] terrain::Look7 look7() const noexcept;
+    [[nodiscard]] const RealTextureSet& real_textures() const noexcept { return real_; }
+    [[nodiscard]] int real_texture_builds() const noexcept { return real_builds_; }
+    // The bench's texture and rock lines (10.3, without the prefix).
+    [[nodiscard]] std::string textures_bench_line() const;
+    [[nodiscard]] std::string rock_bench_line() const;
+    // Key K: textures real or generated, reopening the world; false when it
+    // does not apply (no biome layer, --flat-colours).
+    bool toggle_textures();
+    // Key L: light, shadows and ao together between V3D-07's and V3D-06's.
+    bool toggle_light();
+
     // Key T: vegetation on or off (enabled on every mesh asset). Key G:
     // reopen the world with the other ground, keeping the camera. Both do
     // nothing when they do not apply (V3D-02 10.2); they return whether
@@ -349,6 +418,11 @@ private:
     void clear_world();
     void read_optional_layer(const char* name, const char* type, std::vector<godot::String>& notes);
     void build_ground_assets();
+    // V3D-07 (terrain_preview_textures.cpp).
+    bool build_real_textures();
+    void set_real_texture_assets(godot::Object* assets_object);
+    void apply_material_features();
+    void count_rock_overlays(std::span<const std::uint32_t> control);
     bool make_terrain();
     void add_vegetation();
     void place_sea();
@@ -380,6 +454,8 @@ private:
     void start_flight();
     void on_first_drawn_frame();
     void finish_bench();
+    void start_effect();
+    void bench_effect_frame();
 
     // Near tier (terrain_preview_near.cpp).
     void near_open();
@@ -450,6 +526,20 @@ private:
     bool at_forest_ = false;
     bool at_peak_ = false;
     terrain::Look look_;
+    // V3D-07.
+    bool textures_real_ = true;
+    int texture_size_ = terrain::DEFAULT_TEXTURE_SIZE;
+    terrain::TextureCompress texture_compress_ = terrain::DEFAULT_TEXTURE_COMPRESS;
+    godot::String texture_root_;
+    terrain::Look7 look7_;
+    RealTextureSet real_;
+    int real_builds_ = 0;
+    std::array<std::uint64_t, 3> rock_counts_{};  // overlays 11, 15, 16 (bench)
+    terrain::Look7 effects_saved_;
+    int effect_index_ = 0;
+    int effect_frames_ = 0;
+    std::vector<std::uint64_t> effect_means_;
+    std::vector<std::uint64_t> effect_maxes_;
     bool trees_visible_ = true;
     godot::String current_path_;
     bool refused_ = false;

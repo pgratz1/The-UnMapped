@@ -52,6 +52,51 @@ std::string restored_items(const Look& look) {
     return out;
 }
 
+std::optional<Look7> parse_look_v3d06(std::string_view list) {
+    if (list == "all") {
+        return Look7{false, false, false, false, false};
+    }
+    Look7 look;
+    std::size_t start = 0;
+    while (true) {
+        const std::size_t comma = list.find(',', start);
+        const std::string_view item = list.substr(start, comma == std::string_view::npos ? std::string_view::npos : comma - start);
+        if (item == "light") {
+            look.light = false;
+        } else if (item == "shadows") {
+            look.shadows = false;
+        } else if (item == "ao") {
+            look.ao = false;
+        } else if (item == "macro") {
+            look.macro = false;
+        } else if (item == "projection") {
+            look.projection = false;
+        } else {
+            return std::nullopt;  // empty, unknown, or a trailing comma
+        }
+        if (comma == std::string_view::npos) {
+            return look;
+        }
+        start = comma + 1;
+    }
+}
+
+std::string restored_items_v3d06(const Look7& look) {
+    std::string out;
+    auto add = [&out](bool restored, const char* name) {
+        if (restored) {
+            out += out.empty() ? "" : ", ";
+            out += name;
+        }
+    };
+    add(!look.light, "light");
+    add(!look.shadows, "shadows");
+    add(!look.ao, "ao");
+    add(!look.macro, "macro");
+    add(!look.projection, "projection");
+    return out;
+}
+
 std::array<float, 3> sun_direction(float azimuth_deg, float elevation_deg) {
     constexpr double DEG = 3.14159265358979323846 / 180.0;
     const double a = static_cast<double>(azimuth_deg) * DEG;

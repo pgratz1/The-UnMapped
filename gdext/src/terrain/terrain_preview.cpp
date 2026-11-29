@@ -426,6 +426,44 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse(to_godot(terrain::detail_threads_refusal(to_utf8(text))));
             }
+        } else if (arg == "--textures") {
+            // V3D-07 10.1.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            const std::optional<bool> v = terrain::parse_textures(to_utf8(text));
+            if (v) {
+                textures_real_ = *v;
+            } else {
+                refuse("--textures " + text + godot::String(terrain::TEXTURES_REFUSAL));
+            }
+        } else if (arg == "--texture-size") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            const std::optional<int> v = terrain::parse_texture_size(to_utf8(text));
+            if (v) {
+                texture_size_ = *v;
+            } else {
+                refuse("--texture-size " + text + godot::String(terrain::TEXTURE_SIZE_REFUSAL));
+            }
+        } else if (arg == "--texture-compress") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            const std::optional<terrain::TextureCompress> v = terrain::parse_texture_compress(to_utf8(text));
+            if (v) {
+                texture_compress_ = *v;
+            } else {
+                refuse("--texture-compress " + text + godot::String(terrain::TEXTURE_COMPRESS_REFUSAL));
+            }
+        } else if (arg == "--look-v3d06") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            const std::optional<terrain::Look7> v = terrain::parse_look_v3d06(to_utf8(text));
+            if (v) {
+                look7_ = *v;
+            } else {
+                refuse("--look-v3d06 " + text + godot::String(terrain::LOOK_V3D06_REFUSAL));
+            }
+        } else if (arg == "--texture-root" && has_one) {
+            texture_root_ = args[++i];
+            if (!texture_root_.ends_with("/")) {
+                texture_root_ += "/";
+            }
         } else if (!arg.begins_with("--") && world_path_.is_empty()) {
             world_path_ = arg;
         }
@@ -628,6 +666,16 @@ bool TerrainPreview::open_world(const godot::String& path) {
         scene_.ground = terrain::build_ground_cells(in);
     }
     timings_.cells = now_usec() - t0;
+    // V3D-07 5.4 and 8: the real texture set (once per process) and the rock
+    // patches; without the set, V3D-06's textures and rock bands.
+    scene_.real_textures = false;
+    if (scene_.textured && textures_real_) {
+        const bool t3d = !no_terrain3d_ && godot::ClassDBSingleton::get_singleton()->class_exists("Terrain3D");
+        scene_.real_textures = !t3d || build_real_textures();
+    }
+    if (scene_.real_textures) {
+        terrain::apply_rock_patches(layout, scene_.ground, scene_.seed);
+    }
     t0 = now_usec();
     if (scene_.textured) {
         scene_.control = terrain::build_control(layout, scene_.ground, look_);  // V3D-04 4.4
@@ -806,6 +854,33 @@ bool TerrainPreview::open_world(const godot::String& path) {
     if (const std::string items = terrain::restored_items(look_); !items.empty()) {
         status_lines_.push_back(to_godot("look: V3D-03 for " + items));  // V3D-04 9.2
     }
+    // V3D-07 10.2.
+    if (scene_.textured) {
+        if (scene_.real_textures && real_.ok) {
+            status_lines_.push_back("textures: real, " + godot::String::num_int64(real_.assets) + " assets at " +
+                                    godot::String::num_int64(real_.size) + " (" + godot::String(terrain::compress_name(real_.compress)) +
+                                    "), " + godot::String::num_int64(static_cast<int64_t>((real_.file_bytes + 500000) / 1000000)) +
+                                    " MB of files; built in " + ms(real_.total_usec) + " ms");
+        } else if (textures_real_ && real_.tried && !real_.ok) {
+            status_lines_.push_back("textures: real assets missing or damaged (" + to_godot(real_.problem) + "): generated used");
+        } else if (!textures_real_) {
+            status_lines_.push_back("textures: generated (as V3D-06)");
+        }
+    }
+    if (const std::string items = terrain::restored_items_v3d06(look7()); !items.empty()) {
+        status_lines_.push_back(to_godot("look: V3D-06 for " + items));
+    }
+    {
+        const terrain::Look7 l = look7();
+        godot::String line = !look_.light ? "light: sun 315/40" : l.light ? "light: sun 210/30" : "light: sun 210/45";
+        if (l.shadows) {
+            line += ", shadows to 1500 m in 4 splits";
+        }
+        if (l.ao) {
+            line += ", SSAO";
+        }
+        status_lines_.push_back(line);
+    }
     for (const godot::String& line : marker_status_) {
         status_lines_.push_back(line);  // V3D-05 8.4
     }
@@ -875,7 +950,9 @@ bool TerrainPreview::make_terrain() {
         if (scene_.textured || scene_.vegetation) {
             build_ground_assets();
         }
-        if (scene_.textured) {
+        if (scene_.textured && scene_.real_textures && real_.ok) {
+            set_real_texture_assets(assets_object);  // V3D-07 5.4 step 5
+        } else if (scene_.textured) {
             // The seventeen ground types (V3D-02 3, V3D-04 4.1).
             const auto& records = world_->biome_records();
             for (int id = 0; id < terrain::GROUND_TYPE_COUNT; ++id) {
@@ -955,6 +1032,8 @@ bool TerrainPreview::make_terrain() {
     if (godot::Object* m = material; m != nullptr) {
         m->set("world_background", 0);  // V8: None
     }
+    node->set("cast_shadows", 1);  // V3D-07 9.1: the only shadow caster
+    apply_material_features();     // V3D-07 7.2
     node->call("set_camera", camera_);  // V10
 
     godot::Object* data = node->call("get_data");
@@ -1106,13 +1185,30 @@ void TerrainPreview::place_sea() {
 }
 
 void TerrainPreview::apply_light() {
-    // V3D-04 5: the sun and the ambient light of the look, in every mode.
+    // V3D-04 5: the sun and the ambient light of the look, in every mode;
+    // V3D-07 9.1: the lower sun, terrain shadows and SSAO.
     const bool v4 = look_.light;
-    const auto d = v4 ? terrain::sun_direction(terrain::SUN_AZIMUTH_DEG, terrain::SUN_ELEVATION_DEG)
-                      : terrain::sun_direction(terrain::V3D03_SUN_AZIMUTH_DEG, terrain::V3D03_SUN_ELEVATION_DEG);
+    const terrain::Look7 l7 = look7();
+    const auto d = !v4       ? terrain::sun_direction(terrain::V3D03_SUN_AZIMUTH_DEG, terrain::V3D03_SUN_ELEVATION_DEG)
+                   : l7.light ? terrain::sun_direction(terrain::SUN_AZIMUTH_DEG, terrain::SUN7_ELEVATION_DEG)
+                              : terrain::sun_direction(terrain::SUN_AZIMUTH_DEG, terrain::SUN_ELEVATION_DEG);
     if (sun_ != nullptr) {
         sun_->set_basis(godot::Basis::looking_at(godot::Vector3(d[0], d[1], d[2]), godot::Vector3(0.0f, 1.0f, 0.0f)));
-        sun_->set_param(godot::Light3D::PARAM_ENERGY, v4 ? terrain::SUN_ENERGY : terrain::V3D03_SUN_ENERGY);
+        sun_->set_param(godot::Light3D::PARAM_ENERGY,
+                        !v4 ? terrain::V3D03_SUN_ENERGY : l7.light ? terrain::SUN7_ENERGY : terrain::SUN_ENERGY);
+        sun_->set_shadow(l7.shadows);
+        if (l7.shadows) {
+            sun_->set_shadow_mode(godot::DirectionalLight3D::SHADOW_PARALLEL_4_SPLITS);
+            sun_->set_param(godot::Light3D::PARAM_SHADOW_MAX_DISTANCE, terrain::SHADOW_MAX_DISTANCE);
+            sun_->set_param(godot::Light3D::PARAM_SHADOW_SPLIT_1_OFFSET, terrain::SHADOW_SPLITS[0]);
+            sun_->set_param(godot::Light3D::PARAM_SHADOW_SPLIT_2_OFFSET, terrain::SHADOW_SPLITS[1]);
+            sun_->set_param(godot::Light3D::PARAM_SHADOW_SPLIT_3_OFFSET, terrain::SHADOW_SPLITS[2]);
+            sun_->set_blend_splits(true);
+            sun_->set_param(godot::Light3D::PARAM_SHADOW_NORMAL_BIAS, terrain::SHADOW_NORMAL_BIAS);
+        }
+    }
+    if (sea_ != nullptr) {
+        sea_->set_cast_shadows_setting(godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
     }
     auto* env_node = godot::Object::cast_to<godot::WorldEnvironment>(get_node_or_null("WorldEnvironment"));
     const godot::Ref<godot::Environment> env = env_node != nullptr ? env_node->get_environment() : godot::Ref<godot::Environment>();
@@ -1122,7 +1218,54 @@ void TerrainPreview::apply_light() {
         env->set_ambient_light_sky_contribution(v4 ? terrain::AMBIENT_SKY_CONTRIBUTION : terrain::V3D03_AMBIENT_SKY_CONTRIBUTION);
         env->set_ambient_light_color(godot::Color(rgb[0], rgb[1], rgb[2]));
         env->set_ambient_light_energy(v4 ? terrain::AMBIENT_ENERGY : terrain::V3D03_AMBIENT_ENERGY);
+        env->set_ssao_enabled(l7.ao);
+        if (l7.ao) {
+            env->set_ssao_radius(terrain::SSAO_RADIUS);
+            env->set_ssao_intensity(terrain::SSAO_INTENSITY);
+            env->set_ssao_power(terrain::SSAO_POWER);
+            env->set_ssao_detail(terrain::SSAO_DETAIL);
+            env->set_ssao_horizon(terrain::SSAO_HORIZON);
+            env->set_ssao_sharpness(terrain::SSAO_SHARPNESS);
+            env->set_ssao_direct_light_affect(terrain::SSAO_LIGHT_AFFECT);
+        }
+        env->set_ssil_enabled(false);
     }
+}
+
+terrain::Look7 TerrainPreview::look7() const noexcept {
+    terrain::Look7 l = look7_;
+    if (!look_.light) {
+        l.light = l.shadows = l.ao = false;  // 9.2: V3D-03 had none of them
+    }
+    if (!scene_.real_textures) {
+        l.macro = l.projection = false;
+    }
+    return l;
+}
+
+bool TerrainPreview::toggle_light() {
+    // 9.2: the three items together, no reopen.
+    const bool on = look7_.light || look7_.shadows || look7_.ao;
+    look7_.light = look7_.shadows = look7_.ao = !on;
+    apply_light();
+    return true;
+}
+
+bool TerrainPreview::toggle_textures() {
+    if (!scene_.layout || scene_.biome.empty() || current_path_.is_empty() || flat_colours_) {
+        return false;
+    }
+    const terrain::FlyState keep = fly_;
+    const terrain::FlyState keep_start = start_;
+    textures_real_ = !textures_real_;
+    const godot::String path = current_path_;
+    if (!open_world(path)) {
+        return false;
+    }
+    fly_ = keep;
+    start_ = keep_start;
+    apply_camera();
+    return true;
 }
 
 godot::Ref<godot::ArrayMesh> TerrainPreview::vegetation_mesh(int kind, int lod) const {
@@ -1338,6 +1481,12 @@ void TerrainPreview::bench_first_frame() {
         godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: ", to_godot(line));  // V3D-06 13.3
         godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: ", to_godot(detail_stats_line()));
     }
+    if (const std::string line = textures_bench_line(); !line.empty()) {
+        godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: ", to_godot(line));  // V3D-07 10.3
+    }
+    if (const std::string line = rock_bench_line(); !line.empty() && scene_.real_textures) {
+        godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: ", to_godot(line));
+    }
     // V3D-02 12: the view at the centre cell, 150 m above the ground,
     // heading 0, pitch -10, vsync off: 60 warm-up frames, then 300. V3D-03
     // 12.2: the near tier's settling is timed from here.
@@ -1412,8 +1561,65 @@ void TerrainPreview::bench_view_frame() {
     }
     marker_bench_view_ = false;
     print_markers_frame_line();  // V3D-05 13
+    // V3D-07 10.3: the view's frame time with each lighting effect.
+    effects_saved_ = look7_;
+    effect_index_ = 0;
+    effect_frames_ = 0;
+    effect_means_.clear();
+    effect_maxes_.clear();
+    start_effect();
+    godot::RenderingServer::get_singleton()->connect("frame_post_draw",
+                                                     callable_mp(this, &TerrainPreview::bench_effect_frame));
+}
+
+void TerrainPreview::start_effect() {
+    // base (V3D-06's light), +light, +shadows, +ao, all.
+    static constexpr std::array<std::array<bool, 3>, 5> CONFIGS = {{
+        {false, false, false}, {true, false, false}, {false, true, false}, {false, false, true}, {true, true, true}}};
+    const auto& c = CONFIGS[static_cast<std::size_t>(effect_index_)];
+    look7_.light = c[0];
+    look7_.shadows = c[1];
+    look7_.ao = c[2];
+    apply_light();
+    effect_frames_ = 0;
+    frame_usec_.clear();
+    last_frame_usec_ = now_usec();
+}
+
+void TerrainPreview::bench_effect_frame() {
+    const std::uint64_t t = now_usec();
+    ++effect_frames_;
+    if (effect_frames_ > 60) {
+        frame_usec_.push_back(t - last_frame_usec_);
+    }
+    last_frame_usec_ = t;
+    if (frame_usec_.size() < 300) {
+        return;
+    }
+    std::uint64_t sum = 0;
+    std::uint64_t max = 0;
+    for (const std::uint64_t f : frame_usec_) {
+        sum += f;
+        max = std::max(max, f);
+    }
+    effect_means_.push_back(sum / frame_usec_.size());
+    effect_maxes_.push_back(max);
+    ++effect_index_;
+    if (effect_index_ < 5) {
+        start_effect();
+        return;
+    }
+    godot::RenderingServer::get_singleton()->disconnect("frame_post_draw",
+                                                        callable_mp(this, &TerrainPreview::bench_effect_frame));
+    const std::uint64_t worst = *std::max_element(effect_maxes_.begin(), effect_maxes_.end());
+    godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: view effects: base ", ms(effect_means_[0]), ", +light ",
+                                   ms(effect_means_[1]), ", +shadows ", ms(effect_means_[2]), ", +ao ", ms(effect_means_[3]),
+                                   ", all ", ms(effect_means_[4]), " (300 frames each, mean; max ", ms(worst), ")");
+    look7_ = effects_saved_;
+    apply_light();
     // V3D-03 12.2: the tiers line once the near tier has settled, then the
     // forest flights, then V3D-01's flight.
+    frame_usec_.clear();
     phase_ = Phase::view_settle;
     phase_frames_ = 0;
     phase_start_usec_ = now_usec();
@@ -1593,6 +1799,15 @@ void TerrainPreview::_unhandled_input(const godot::Ref<godot::InputEvent>& event
             case godot::KEY_J:
                 toggle_detail();  // V3D-06 13.2
                 break;
+            case godot::KEY_K:
+                if (!toggle_textures() && flat_colours_) {
+                    status_lines_.push_back("key K: no textures with --flat-colours");  // V3D-07 10.1
+                    show_status();
+                }
+                break;
+            case godot::KEY_L:
+                toggle_light();  // V3D-07 9.2
+                break;
             case godot::KEY_M:
                 toggle_markers();  // V3D-05 8.2
                 break;
@@ -1762,10 +1977,19 @@ void TerrainPreview::build_detail() {
         layout, s != 0 ? s : terrain::DETAIL_DEFAULT_SPACING, scene_.seed, scene_.elevation, scene_.water_depth,
         scene_.ground, scene_.water, pads ? std::span<const terrain::PadPlace>(marker_load_.pad_places) : std::span<const terrain::PadPlace>(none),
         scene_.control, scene_.colours, scene_.textured, look_));
+    // V3D-07 7.3 and 8.
+    scene_.plan->rock_patches = scene_.real_textures;
+    scene_.plan->macro = scene_.real_textures && look7().macro;
     timings_.factors = now_usec() - t0;
     if (s == 0) {
         scene_.field = terrain::coarse_field(layout, scene_.heights);
         scene_.detail_threads = 0;
+        if (scene_.plan->macro) {
+            terrain::apply_macro_coarse(layout, scene_.control, scene_.colours, scene_.seed);
+        }
+        if (bench_) {
+            count_rock_overlays(scene_.control);
+        }
         return;
     }
     t0 = now_usec();
@@ -1799,6 +2023,9 @@ void TerrainPreview::build_detail() {
         pool->wait_for_group_task_completion(id);
     }
     timings_.field = now_usec() - t0;
+    if (bench_) {
+        count_rock_overlays(std::span<const std::uint32_t>(reinterpret_cast<const std::uint32_t*>(control.ptr()), total));
+    }
     t0 = now_usec();
     godot::PackedByteArray bytes;
     bytes.resize(static_cast<int64_t>(total * sizeof(float)));

@@ -9,6 +9,7 @@ The Godot 4 project of The Unmapped: scenes, assets and TOML data, no scripts (d
 | `project.godot` | Project settings. Main scene: the world viewer. |
 | `unmapped.gdextension` | Loads the C++ extension from `res://bin/` (see below). |
 | `unmapped.gdextension.uid` | The resource UID Godot gives the `.gdextension` file; committed as Godot recommends for `.uid` files. |
+| `assets/terrain/` | The real ground textures of the 3D preview (spec V3D-07): fifteen CC0 texture sets from Poly Haven and ambientCG as published (2K JPEG colour, height, OpenGL normal, roughness), `manifest.toml` (source, page, licence, URL, bytes, SHA-256 and size of every file, and the substitutions against the spec), `LICENSE-CC0-1.0.txt`, and an empty `.gdignore`. |
 | `viewer/viewer.tscn` | World viewer v0: layout only. Its root is `ViewerScreen`, a C++ class; parts the code uses have unique names (`%OpenButton`, `%OpenDialog`, `%FileLabel`, `%LayerList`, `%MetaTree`, `%MapView`, `%LegendTitle`, `%LegendList`, `%CellLabel`, `%StatusLabel`). Rearranging the layout in the editor is safe as long as those names stay. |
 
 Folders from design doc section 10 (`core/`, `world/`, `rigs/`, `ui/`, `data/`) are added with their first file.
@@ -38,5 +39,7 @@ Measured with Godot 4.7.2 (`--headless --import`, then a viewer run):
 | Scene files | Not rewritten by import or by running | Not rewritten |
 
 Nothing else is written. `.import` files are small text files that record import settings and are meant to be committed with their assets; the imported data itself goes to `.godot/imported/`. The first asset added to the project brings the first `.import` file, which should be committed with it.
+
+**`assets/terrain/` is not imported.** Its `.gdignore` makes Godot skip the folder: no scan, no `.import` or `.uid` file beside the images (which would be written through the run copy's link into this folder), nothing in `.godot/imported/`. The extension reads the files as bytes with `FileAccess` and decodes them itself (spec V3D-07 4.4). The cost: an exported game would not contain them, since a folder with `.gdignore` is not exported; the shipped game will need its own import decision. Changing the set: replace the files with the published ones, update `manifest.toml` (`gdext-terrain-tests` U70 checks every byte count and SHA-256, the licence and the 200 MB budget).
 
 Godot cannot move `.godot/` out of the project folder: the only related setting, `application/config/use_hidden_project_data_directory`, switches between `.godot/` and `godot/`. Hence the run copy.
