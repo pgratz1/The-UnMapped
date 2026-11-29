@@ -1769,3 +1769,7 @@ Status: decided by Paul. (1) The review of phase P5 waits for the P5-11a follow-
 ### A corrupted ruler's dark deed: a stage of its own after P5-11a (Paul, 2026-11-29)
 
 Status: decided. Q-P5-11a-4: "I agree with your suggestion on merging P5-11a". P5-11a merges as built, with corruptions cited at about 16% pooled; whether and how a corrupted ruler always commits an act a reader can follow (turning on a neighbour, an ally or their own general at the corruption itself) is specified and calibrated as a small stage of its own after it.
+
+### P5-11a: Paul's answers on casting out, the gift wording and the epithets (2026-11-29)
+
+Status: decided by Paul in `docs/questions-for-paul.md`. Q-P5-11a-1, how often a figure sees the corruption and casts the artifact out (about one in four): "Sounds good". Q-P5-11a-2, the wording of an evil god's gift: "Sounds good". Q-P5-11a-3, the epithets `the Wise`, `the Unbowed` and `the Steadfast`, and a corruption epithet ahead of `the Conqueror`: "Great". All three stand as built in P5-11a.
