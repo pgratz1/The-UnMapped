@@ -214,3 +214,53 @@ Heroes taking up an evil arm: 21 and 24 (corrupted 13 and 17). Dark gifts 38 and
 - A hero: `5996 e809 bearer_corrupted/50: Urold's Sword, a sword of Uurk'kakh the Red Banner, turned the heart of Baak'bog the Forsworn of the Ghuugh Horde, who forsook the realm for the wilds.`
 - A sack citing a corrupted general (seed 69, cause e1139): `5980 e1139 bearer_corrupted/50: The Black Spear of Zagg, a spear of Skrunk-Skik the Burner of Halls, turned the heart of Skuskreegg the Butcher of the Warrens of Keetgnok, who would put cities to the sword.` then `5980 e1142 sacked/75: The Warrens of Keetgnok sacked Sneekriz Pit of the Kudrax Mob; 376 died and 879 fled. [causes e1139, e1141]`
 - A second sack: `5982 e1148 sacked/75: The Warrens of Keetgnok sacked Kogslib Pit of the Kudrax Mob; 612 died and 1,431 fled. [causes e1139, e1147]`
+
+## P5-11a (calibration of casting out and citations, generator 0.32.0; Sonnet 5.5, 2026-11-29)
+
+Data only: `game/data/history/artifacts.toml`. The fixture roots `worldgen/tests/data/geo` and `geo-small` were left alone (they carry the fields only so that the worlds load; the spec asks no mirror of calibrated values). Scripts and sweeps: `~/.cache/the-unmapped/out/p511a-calib/` (`scripts/sweep.sh`, `m13.py`, `agg13.py`; tables in `sw/<tag>/table.txt`). Chains are counted as events 117 and 118 per artifact; CO1 is cast-outs over cast-outs plus 117 plus 118.
+
+### Values changed (old to new)
+
+- `cast_out_permille` {200, 200, 200} to **{150, 170, 400}**: CO1 was 28% at the start (n=50), so the lever was used only to lengthen chains (CO2: lengths 4 and 5 were absent) and to let heroes be tested enough for CO4.
+- `corrupt_ruler_sack_permille` 300 to **1000** (its maximum), for CI2.
+
+### Sweeps
+
+1. s1 (seeds 0-49, starting values): CO1 28.2%, chains 24/8/7/0/0 (lengths 1,2,3,4,5+), 1 world with a ruler sack, CI1 11.5%.
+2. s2 (0-49): cast_out 170 each, sack 800: CO1 25.0%, chains 26/7/6/2/0, CI1 12.1%.
+3. s3 (0-49): cast_out {150, 170, 400}, sack 1000: identical to s2 (keyed draws: few tests fall between the old and new values).
+4. A (0-99), B (100-199): final values. 3 sweeps on seeds 0-49, then A and B once; the cap of 6 was not reached.
+
+### Table (A = seeds 0-99, B = 100-199)
+
+| Target | Bound | A | B | Result |
+| --- | --- | --- | --- | --- |
+| CO1 share cast out | 20-40% each | 23.4% | 21.2% | pass |
+| CO2 chain lengths 1/2/3/4/5+ (A+B) | each of 1-4 >= 3, 5+ >= 1 | 59/19/13/4/1 | 67/29/11/5/3 | pass (pooled 126/48/24/9/4) |
+| CO3 after corruption; none earlier | >= 5 each; >= 1 | 22; 26 | 20; 32 | pass |
+| CO4 roles ruler/general/hero | all three on A+B | 24/20/4 | 31/12/9 | pass |
+| CO5 worlds with a 119 | >= 15 each | 29 | 36 | pass |
+| **CI1 corruptions cited** | >= 30% | **16.6%** | **7.8%** | **miss** |
+| **CI2 worlds with a ruler-corruption sack** | >= 5 each | **3** | **0** | **miss** |
+| CI2 sacks citing any corruption | <= 8% pooled | 1.7% | 0.7% | pass |
+| CB1 worlds with a corrupted bearer | 25-55 | 26 | 38 | pass |
+| CB2 max in a world; corrupted heroes per 100 worlds | <= 12; >= 10 | 6; 7 | 7; 6 | max pass, **heroes miss** |
+| CR1 worlds with a corrupted ruler; max in a world | 20-60; <= 12 | 46; 7 | 48; 9 | pass |
+| AR1 median; max | 8-20; <= 40 | 16; 40 | 19; 40 | pass |
+| AR3 changed hands | >= 26% | 29.6 | 28.0 | pass |
+| AR4 median | 2-8 | 3 | 3.5 | pass |
+| AR8 figures max | <= 320 | 299 | 263 | pass |
+| C1 wars median | 22-28 | 26 | 25 | pass |
+| G2 standing; population | >= 81; >= 205,000 | 84; 218,100 | 86; 208,324 | pass |
+| M4a / M4b | >= 85; avg >= 65, each >= 60 | 97 / 76 | 98 / 77 | pass |
+| CU6 prophets | <= 70% pooled | 67.4 | 67.0 | pass |
+| **T16 per thousand** | <= 2 | **2.56** (10 of 3,899) | 1.23 | **A miss**; pooled 1.88 (pass) |
+| T18 summary median | <= 750 | 674.5 | 687.5 | pass |
+
+Not measured: FG11, PN and the timing guard (no engine change; the epithet count and timing are the engineer's).
+
+### Misses, plainly
+
+1. **CI1 and CI2.** Sack permille is at its maximum (1000), and raising it from 300 to 1000 moved the count of ruler-sack worlds only from 1 in 50 to 2 in 50. A sack by a corrupted ruler is rare because corrupted rulers are in 46-48 worlds of 100 and few sack in their term; the citation share is bounded by that, not by the term. Tried: 300, 800, 1000. Not tried, outside this stage's order: raising `corrupt_permille` (CR1 is already 46-48 against 60) or a rule change (for example counting the citation in the siege's causes of every war of a corrupted ruler's realm).
+2. **Corrupted heroes** 7 and 6 per 100 worlds (bound >= 10). Heroes that take up an evil arm are the limit (19 and 23 per 100); casting out now tests them at 400. Needs a rule change as in the P5-11 review, or the bound restated.
+3. **T16 on A** 2.56 (pooled 1.88, B 1.23). The lever of 15.3 step 1 (q toward 40%) would shorten chains and cost CO2, which has little margin (5+ in 4 artifacts), so it was not tried; it is the lead's call whether to restate T16 as pooled.
