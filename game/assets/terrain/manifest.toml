@@ -1,0 +1,679 @@
+version = 1
+budget_bytes = 200000000
+
+[[asset]]
+name = "Grass004"
+source = "ambientCG"
+page = "https://ambientcg.com/a/Grass004"
+licence = "CC0-1.0"
+licence_url = "https://docs.ambientcg.com/license/"
+fetched = "2026-11-28"
+size_m = 1.4
+processing = "extracted from Grass004_2K-JPG.zip, zip SHA-256 d7d3f08e8bb1e59aed0c3dbb85ea0b46d5308481f89b6a3fd62c0ec9e862245b"
+  [[asset.file]]
+  map = "colour"
+  file = "Grass004_2K-JPG_Color.jpg"
+  url = "https://ambientcg.com/get?file=Grass004_2K-JPG.zip"
+  bytes = 7644307
+  sha256 = "735b141c8f1972e70a45879424f1238fea9f887324173097785f4ac36e67e9a3"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "height"
+  file = "Grass004_2K-JPG_Displacement.jpg"
+  url = "https://ambientcg.com/get?file=Grass004_2K-JPG.zip"
+  bytes = 3491166
+  sha256 = "7b3f8f545fad85bd980330dc29bb59fc5c76ea3099fb1ef2a29fb1d916f602c9"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "normal_gl"
+  file = "Grass004_2K-JPG_NormalGL.jpg"
+  url = "https://ambientcg.com/get?file=Grass004_2K-JPG.zip"
+  bytes = 10015079
+  sha256 = "15ccad231764049d6581a52076d02bb6b627df77895cb0508e4017d8a4877fef"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "roughness"
+  file = "Grass004_2K-JPG_Roughness.jpg"
+  url = "https://ambientcg.com/get?file=Grass004_2K-JPG.zip"
+  bytes = 3413801
+  sha256 = "c449fdf1e779eb7be5a19c1d58ee28cc155ed0523a141b151f3cbc843c4ae2e3"
+  width = 2048
+  height = 2048
+
+[[asset]]
+name = "Rock030"
+source = "ambientCG"
+page = "https://ambientcg.com/a/Rock030"
+licence = "CC0-1.0"
+licence_url = "https://docs.ambientcg.com/license/"
+fetched = "2026-11-28"
+size_m = 0.0
+processing = "extracted from Rock030_2K-JPG.zip, zip SHA-256 18992ddc09f8f0cc60eceb875243c0c2449666c662ab7fedbd8bdea4b3d15a99"
+  [[asset.file]]
+  map = "colour"
+  file = "Rock030_2K-JPG_Color.jpg"
+  url = "https://ambientcg.com/get?file=Rock030_2K-JPG.zip"
+  bytes = 5905796
+  sha256 = "c7169827afa47148833a3d778bd2827f12b124852efcabf3364910b1cb6d4beb"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "height"
+  file = "Rock030_2K-JPG_Displacement.jpg"
+  url = "https://ambientcg.com/get?file=Rock030_2K-JPG.zip"
+  bytes = 950184
+  sha256 = "f78b29522ae74863c11435038efbe4795e36276cacc4823d91d754a3d04b3509"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "normal_gl"
+  file = "Rock030_2K-JPG_NormalGL.jpg"
+  url = "https://ambientcg.com/get?file=Rock030_2K-JPG.zip"
+  bytes = 10244967
+  sha256 = "bf4b029b98fc771887e80807e28f97488c3a8936369152bd1020b2535415a5af"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "roughness"
+  file = "Rock030_2K-JPG_Roughness.jpg"
+  url = "https://ambientcg.com/get?file=Rock030_2K-JPG.zip"
+  bytes = 2506870
+  sha256 = "a057169aa693438170a969249eb7e1113078f04c38b3fc2766fdccf21d5a918f"
+  width = 2048
+  height = 2048
+
+[[asset]]
+name = "Snow006"
+source = "ambientCG"
+page = "https://ambientcg.com/a/Snow006"
+licence = "CC0-1.0"
+licence_url = "https://docs.ambientcg.com/license/"
+fetched = "2026-11-28"
+size_m = 2.5
+processing = "extracted from Snow006_2K-JPG.zip, zip SHA-256 40f7ad9659ffa54312df8cd9ad387bf9522559935d7072f7e73780d9892c71b8"
+  [[asset.file]]
+  map = "colour"
+  file = "Snow006_2K-JPG_Color.jpg"
+  url = "https://ambientcg.com/get?file=Snow006_2K-JPG.zip"
+  bytes = 2686797
+  sha256 = "931fd2c5a486877de79890018ab94e65d9ee57d67ca3e0f92f23b46d3bff5ffc"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "height"
+  file = "Snow006_2K-JPG_Displacement.jpg"
+  url = "https://ambientcg.com/get?file=Snow006_2K-JPG.zip"
+  bytes = 1671115
+  sha256 = "9254b36fc5154f6f9ae27318818e019cd0d3314ba57f77e714e80a479476089e"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "normal_gl"
+  file = "Snow006_2K-JPG_NormalGL.jpg"
+  url = "https://ambientcg.com/get?file=Snow006_2K-JPG.zip"
+  bytes = 9311873
+  sha256 = "cae6ed862b9de94cc8c0ed1ad1175fed4985145331d8c42a03021232b2d58026"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "roughness"
+  file = "Snow006_2K-JPG_Roughness.jpg"
+  url = "https://ambientcg.com/get?file=Snow006_2K-JPG.zip"
+  bytes = 2650977
+  sha256 = "39b9482a5ac372e7255ca5b2d439585a43e1c0bdb4794f160bda70c34c404f6f"
+  width = 2048
+  height = 2048
+
+[[asset]]
+name = "brown_mud_02"
+source = "Poly Haven"
+page = "https://polyhaven.com/a/brown_mud_02"
+licence = "CC0-1.0"
+licence_url = "https://polyhaven.com/license"
+fetched = "2026-11-28"
+size_m = 1.3
+processing = "none"
+  [[asset.file]]
+  map = "colour"
+  file = "brown_mud_02_diff_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_02/brown_mud_02_diff_2k.jpg"
+  bytes = 2163682
+  sha256 = "5c735b1df784ab1990f4e209c55d27fa4e7a19508e40484ed5aa783266783726"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "height"
+  file = "brown_mud_02_disp_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_02/brown_mud_02_disp_2k.jpg"
+  bytes = 585864
+  sha256 = "e788adc410cf05a4d0e381c1b8a1c93c7c0ec0c471faeefcc3f4a018f8a4c5ec"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "normal_gl"
+  file = "brown_mud_02_nor_gl_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_02/brown_mud_02_nor_gl_2k.jpg"
+  bytes = 4234657
+  sha256 = "3d6eec0adba8fd514d5634c56f806ad40206975c3ef17de1e2468b9e3ebcf719"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "roughness"
+  file = "brown_mud_02_rough_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_02/brown_mud_02_rough_2k.jpg"
+  bytes = 1662813
+  sha256 = "00ef047ecda114930311efd31cbdb371c7a236f211a00f1dfeb6b1b73ac2f674"
+  width = 2048
+  height = 2048
+
+[[asset]]
+name = "brown_mud_03"
+source = "Poly Haven"
+page = "https://polyhaven.com/a/brown_mud_03"
+licence = "CC0-1.0"
+licence_url = "https://polyhaven.com/license"
+fetched = "2026-11-28"
+size_m = 1.3
+processing = "none"
+  [[asset.file]]
+  map = "colour"
+  file = "brown_mud_03_diff_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_03/brown_mud_03_diff_2k.jpg"
+  bytes = 2133326
+  sha256 = "57a87dae26769677578ab53b8829fe9b1e4dfec1ae1726f2942ce99fc73f400b"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "height"
+  file = "brown_mud_03_disp_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_03/brown_mud_03_disp_2k.jpg"
+  bytes = 276662
+  sha256 = "295bc090d6c436a84fa2e3402f37b8637ea5c6478b71f6fe892d237ab33cd2f4"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "normal_gl"
+  file = "brown_mud_03_nor_gl_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_03/brown_mud_03_nor_gl_2k.jpg"
+  bytes = 3728131
+  sha256 = "4d9ea1c9321618dbde7bdb2287fae85b646e4bd7b27c294a3475096d30b33880"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "roughness"
+  file = "brown_mud_03_rough_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_03/brown_mud_03_rough_2k.jpg"
+  bytes = 1159072
+  sha256 = "d4beda6f00e1d0bd431360037569cb7807c38a4f3a5102c256f3c24a4bc0e860"
+  width = 2048
+  height = 2048
+
+[[asset]]
+name = "coast_land_rocks_01"
+source = "Poly Haven"
+page = "https://polyhaven.com/a/coast_land_rocks_01"
+licence = "CC0-1.0"
+licence_url = "https://polyhaven.com/license"
+fetched = "2026-11-28"
+size_m = 20.0
+processing = "none"
+  [[asset.file]]
+  map = "colour"
+  file = "coast_land_rocks_01_diff_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_land_rocks_01/coast_land_rocks_01_diff_2k.jpg"
+  bytes = 3567190
+  sha256 = "78eb0b928b50affa50d34176aa38790bc75a6b075e34d9e34a6a9431d91da602"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "height"
+  file = "coast_land_rocks_01_disp_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_land_rocks_01/coast_land_rocks_01_disp_2k.jpg"
+  bytes = 1028647
+  sha256 = "4a454487770787fae81df5d958ef0ce79414e8ae5cef22e2997f50daf956f6af"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "normal_gl"
+  file = "coast_land_rocks_01_nor_gl_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_land_rocks_01/coast_land_rocks_01_nor_gl_2k.jpg"
+  bytes = 4960096
+  sha256 = "5cb2771de4f9cc13dd364ba3a37f7bf75d42fb0cdd5a7426ac3b2338f585d46d"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "roughness"
+  file = "coast_land_rocks_01_rough_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_land_rocks_01/coast_land_rocks_01_rough_2k.jpg"
+  bytes = 2659983
+  sha256 = "3bdf8e68c14c5b7e6dfd805e9ed287a0d0df2795449a3623246cd6d74e15d38e"
+  width = 2048
+  height = 2048
+
+[[asset]]
+name = "coast_sand_01"
+source = "Poly Haven"
+page = "https://polyhaven.com/a/coast_sand_01"
+licence = "CC0-1.0"
+licence_url = "https://polyhaven.com/license"
+fetched = "2026-11-28"
+size_m = 15.0
+processing = "none"
+  [[asset.file]]
+  map = "colour"
+  file = "coast_sand_01_diff_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_01/coast_sand_01_diff_2k.jpg"
+  bytes = 3552676
+  sha256 = "e1c37ea8b4282fda612b0584d864ca4eef2da28c2fa9f3930cad9209414eb979"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "height"
+  file = "coast_sand_01_disp_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_01/coast_sand_01_disp_2k.jpg"
+  bytes = 1042031
+  sha256 = "063a569b436f64f3efd32e4dee256814b40cdb3994c55b4de5748bd074941db5"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "normal_gl"
+  file = "coast_sand_01_nor_gl_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_01/coast_sand_01_nor_gl_2k.jpg"
+  bytes = 4630126
+  sha256 = "e5b1430c751727c8ab0332adfd8960c48342936146de258aa9b7736630cdbb62"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "roughness"
+  file = "coast_sand_01_rough_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_01/coast_sand_01_rough_2k.jpg"
+  bytes = 1389332
+  sha256 = "93caeb7332d1593702d97a59040ce178a27c9d705b30c55413e0d2507e09a762"
+  width = 2048
+  height = 2048
+
+[[asset]]
+name = "coast_sand_rocks_02"
+source = "Poly Haven"
+page = "https://polyhaven.com/a/coast_sand_rocks_02"
+licence = "CC0-1.0"
+licence_url = "https://polyhaven.com/license"
+fetched = "2026-11-28"
+size_m = 15.0
+processing = "none"
+  [[asset.file]]
+  map = "colour"
+  file = "coast_sand_rocks_02_diff_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_rocks_02/coast_sand_rocks_02_diff_2k.jpg"
+  bytes = 2905160
+  sha256 = "98a8850f24cba18e4c99e46c56f5675f910809ee7f75df3e8587ec9e27088ed6"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "height"
+  file = "coast_sand_rocks_02_disp_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_rocks_02/coast_sand_rocks_02_disp_2k.jpg"
+  bytes = 1044275
+  sha256 = "109dfa81b1085e1b1d32ba740c0efb04b06e0b497925ef8e58e9c3c0e6753617"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "normal_gl"
+  file = "coast_sand_rocks_02_nor_gl_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_rocks_02/coast_sand_rocks_02_nor_gl_2k.jpg"
+  bytes = 4810192
+  sha256 = "e75cd105d218aae5bf669630635e6753a78f6325bc799be3d0ee8b974853a84d"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "roughness"
+  file = "coast_sand_rocks_02_rough_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/coast_sand_rocks_02/coast_sand_rocks_02_rough_2k.jpg"
+  bytes = 2218518
+  sha256 = "1751909cb470fb6cb2a7e01b2dfb9e009088a0dafa5ea6fba43fb5a1215ec6fa"
+  width = 2048
+  height = 2048
+
+[[asset]]
+name = "dry_ground_01"
+source = "Poly Haven"
+page = "https://polyhaven.com/a/dry_ground_01"
+licence = "CC0-1.0"
+licence_url = "https://polyhaven.com/license"
+fetched = "2026-11-28"
+size_m = 4.0
+processing = "none"
+  [[asset.file]]
+  map = "colour"
+  file = "dry_ground_01_diff_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dry_ground_01/dry_ground_01_diff_2k.jpg"
+  bytes = 2541635
+  sha256 = "b6b601e75ba68d91ea1b09af87e95f186d15d8210e4f14692f9b20d2e21d437b"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "height"
+  file = "dry_ground_01_disp_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dry_ground_01/dry_ground_01_disp_2k.jpg"
+  bytes = 475729
+  sha256 = "5f2d0b4cdd24962ce75dfd30ff0645c3ad55f92a2e99a0c9511d95da9d2c0652"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "normal_gl"
+  file = "dry_ground_01_nor_gl_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dry_ground_01/dry_ground_01_nor_gl_2k.jpg"
+  bytes = 1080854
+  sha256 = "ffb7d63a0d93ff7fa352a2b9340ce5d3e29156435634dfe75e7647a99fee9fa8"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "roughness"
+  file = "dry_ground_01_rough_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dry_ground_01/dry_ground_01_rough_2k.jpg"
+  bytes = 1456821
+  sha256 = "a63000ba9e78a8ad5ddd1ea128ed20d91e68dba841c486af7292b8e7724c685a"
+  width = 2048
+  height = 2048
+
+[[asset]]
+name = "forest_leaves_03"
+source = "Poly Haven"
+page = "https://polyhaven.com/a/forest_leaves_03"
+licence = "CC0-1.0"
+licence_url = "https://polyhaven.com/license"
+fetched = "2026-11-28"
+size_m = 2.3
+processing = "none"
+  [[asset.file]]
+  map = "colour"
+  file = "forest_leaves_03_diff_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_leaves_03/forest_leaves_03_diff_2k.jpg"
+  bytes = 3404048
+  sha256 = "638aa3006c508566fae0b78bb0f87ab8a3e7c89dd37d7a25966a4b8dd288c651"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "height"
+  file = "forest_leaves_03_disp_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_leaves_03/forest_leaves_03_disp_2k.jpg"
+  bytes = 1143011
+  sha256 = "d7f31bed2fe02314f70c935645ca9c646d70cd06f01b80f01b394216e2bdcceb"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "normal_gl"
+  file = "forest_leaves_03_nor_gl_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_leaves_03/forest_leaves_03_nor_gl_2k.jpg"
+  bytes = 5277984
+  sha256 = "d2d3194cacf1b7cc424304626bbf7d05d556633dae92cfeadd73c1f6b8c3d73f"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "roughness"
+  file = "forest_leaves_03_rough_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_leaves_03/forest_leaves_03_rough_2k.jpg"
+  bytes = 2738845
+  sha256 = "838d652a3563d6a26a9318af7d17e4dd7eea61e9735343ee25d865118d6d2d65"
+  width = 2048
+  height = 2048
+
+[[asset]]
+name = "grass_ground"
+source = "Poly Haven"
+page = "https://polyhaven.com/a/grass_ground"
+licence = "CC0-1.0"
+licence_url = "https://polyhaven.com/license"
+fetched = "2026-11-28"
+size_m = 2.51
+processing = "none"
+  [[asset.file]]
+  map = "colour"
+  file = "grass_ground_diff_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grass_ground/grass_ground_diff_2k.jpg"
+  bytes = 3787330
+  sha256 = "4272bddc71a7fa659d1deeb13a9df8c42e68a5ac8cde7523187e4a081e028258"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "height"
+  file = "grass_ground_disp_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grass_ground/grass_ground_disp_2k.jpg"
+  bytes = 2667246
+  sha256 = "7871dd774df740647f16341196f60b6680c69f8073046ae9129f4a319685f2db"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "normal_gl"
+  file = "grass_ground_nor_gl_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grass_ground/grass_ground_nor_gl_2k.jpg"
+  bytes = 5968024
+  sha256 = "effa95c06af273c974476d9a74a234668a1c9292f60fffb4fa40348d638ee7f3"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "roughness"
+  file = "grass_ground_rough_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grass_ground/grass_ground_rough_2k.jpg"
+  bytes = 1525000
+  sha256 = "afaed95537e894b8054db38c81712a6d9504b05b560274526621d91d5a95fbe7"
+  width = 2048
+  height = 2048
+
+[[asset]]
+name = "gray_rocks"
+source = "Poly Haven"
+page = "https://polyhaven.com/a/gray_rocks"
+licence = "CC0-1.0"
+licence_url = "https://polyhaven.com/license"
+fetched = "2026-11-28"
+size_m = 1.8
+processing = "none"
+  [[asset.file]]
+  map = "colour"
+  file = "gray_rocks_diff_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/gray_rocks/gray_rocks_diff_2k.jpg"
+  bytes = 4036501
+  sha256 = "01de284f33b6c075386aea11f053df4f64cd4a42cb39e6d14d6adcc22d021ffa"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "height"
+  file = "gray_rocks_disp_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/gray_rocks/gray_rocks_disp_2k.jpg"
+  bytes = 1184565
+  sha256 = "280331078f0aa01b63d95d052b96e46b1937ba1dcc40f3ffd982a9162f6882af"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "normal_gl"
+  file = "gray_rocks_nor_gl_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/gray_rocks/gray_rocks_nor_gl_2k.jpg"
+  bytes = 5056876
+  sha256 = "750c5a74138c33314643e32ade98f429b10ee323eef89091b7796e1aed70a3bd"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "roughness"
+  file = "gray_rocks_rough_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/gray_rocks/gray_rocks_rough_2k.jpg"
+  bytes = 2416777
+  sha256 = "1cb52bb9a53d3d3855014fe8b36c5bfc30a0282374c0a86025bdaac9325fc60c"
+  width = 2048
+  height = 2048
+
+[[asset]]
+name = "lichen_rock"
+source = "Poly Haven"
+page = "https://polyhaven.com/a/lichen_rock"
+licence = "CC0-1.0"
+licence_url = "https://polyhaven.com/license"
+fetched = "2026-11-28"
+size_m = 2.0
+processing = "none"
+  [[asset.file]]
+  map = "colour"
+  file = "lichen_rock_diff_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/lichen_rock/lichen_rock_diff_2k.jpg"
+  bytes = 4010129
+  sha256 = "f2ec7a10c6cb929653278e00dcfb0e7e07aea178136a37eac7478d2b9cdd5e96"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "height"
+  file = "lichen_rock_disp_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/lichen_rock/lichen_rock_disp_2k.jpg"
+  bytes = 961417
+  sha256 = "f1e7b11ae7f95250b62fb39006b5ae7f5e46db800bfa4a6cccc3f9d320132443"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "normal_gl"
+  file = "lichen_rock_nor_gl_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/lichen_rock/lichen_rock_nor_gl_2k.jpg"
+  bytes = 4844348
+  sha256 = "89b28336282a07492080a20725d18c7649ae69b1d8e10187ffe143c804bd6d2c"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "roughness"
+  file = "lichen_rock_rough_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/lichen_rock/lichen_rock_rough_2k.jpg"
+  bytes = 2108970
+  sha256 = "ad8a3ffad3cc15e8781958179db56dbcc9c82b50021076a0068c9e62d494a4c2"
+  width = 2048
+  height = 2048
+
+[[asset]]
+name = "mud_forest"
+source = "Poly Haven"
+page = "https://polyhaven.com/a/mud_forest"
+licence = "CC0-1.0"
+licence_url = "https://polyhaven.com/license"
+fetched = "2026-11-28"
+size_m = 2.35
+processing = "none"
+  [[asset.file]]
+  map = "colour"
+  file = "mud_forest_diff_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mud_forest/mud_forest_diff_2k.jpg"
+  bytes = 3683329
+  sha256 = "6726cf9ad9b1be9bf284c629dd95d732527b18fc92be06ae9093a96a68f77628"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "height"
+  file = "mud_forest_disp_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mud_forest/mud_forest_disp_2k.jpg"
+  bytes = 1623075
+  sha256 = "8f53b64ec43678c7a281529c24c91b53547d9a954c5a2d23919bc10a1da418fe"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "normal_gl"
+  file = "mud_forest_nor_gl_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mud_forest/mud_forest_nor_gl_2k.jpg"
+  bytes = 5909919
+  sha256 = "8d0ad08c4d0df9aabd2fc42ef34e0d34010d9a63eb472eed214be6fad5bc2d4e"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "roughness"
+  file = "mud_forest_rough_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mud_forest/mud_forest_rough_2k.jpg"
+  bytes = 1106194
+  sha256 = "53245bf1e48255c38bb84ad033fb1b33da317d8507c513afd3f7f4dddcfbedaf"
+  width = 2048
+  height = 2048
+
+[[asset]]
+name = "rock_08"
+source = "Poly Haven"
+page = "https://polyhaven.com/a/rock_08"
+licence = "CC0-1.0"
+licence_url = "https://polyhaven.com/license"
+fetched = "2026-11-28"
+size_m = 1.5
+processing = "none"
+  [[asset.file]]
+  map = "colour"
+  file = "rock_08_diff_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_08/rock_08_diff_2k.jpg"
+  bytes = 2633011
+  sha256 = "1d55cc7c6357ad30b9486c38f280c6da095a0a07246b2659403a3a36006db521"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "height"
+  file = "rock_08_disp_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_08/rock_08_disp_2k.jpg"
+  bytes = 531552
+  sha256 = "d4d42a7932ebee4cf450fce48825e6a52dd7873cbf1ba0512d7e5100275d8584"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "normal_gl"
+  file = "rock_08_nor_gl_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_08/rock_08_nor_gl_2k.jpg"
+  bytes = 3406692
+  sha256 = "5577d9766de427110c43b4d50be021389599421fd3f0249b1ee07e40bf27738e"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "roughness"
+  file = "rock_08_rough_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_08/rock_08_rough_2k.jpg"
+  bytes = 1242781
+  sha256 = "7605d6f529bed165c52486d221f2778632e34012f9cb06645377e374cad0b647"
+  width = 2048
+  height = 2048
+
+[licence]
+file = "LICENSE-CC0-1.0.txt"
+url = "https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt"
+sha256 = "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+
+[[substitution]]
+id = 2
+planned = "forest_leaves_02"
+used = "forest_leaves_03"
+reason = "large dark moss patches repeat as a visible grid at a 3 m repeat; forest_leaves_03 is even dark leaf litter"
+
+[[substitution]]
+id = 3
+planned = "brown_mud_leaves_01"
+used = "mud_forest"
+reason = "bright green clover on red soil reads as a garden bed and repeats visibly; mud_forest is dark wet woodland soil with litter"
+
+[[substitution]]
+id = 7
+planned = "aerial_grass_rock"
+used = "coast_land_rocks_01"
+reason = "bright yellow-green moss, garish beside its neighbours; coast_land_rocks_01 is brown low scrub with green flecks, nearer heath"
+
+[[substitution]]
+id = 8
+planned = "rocky_terrain_02"
+used = "coast_sand_rocks_02"
+reason = "a 90 m aerial scan: 4.4 cm texels at 2K, a green blur at walking height; coast_sand_rocks_02 is grass with rock outcrops over 15 m"
+
+[[substitution]]
+id = 11
+planned = "rock_face"
+used = "Rock030"
+reason = "rock_face is red-brown with vertical streaks, not grey (second choice lichen_rock is red-brown too); no plain grey rock among the Poly Haven scans viewed, so ambientCG"
+
+[[substitution]]
+id = 12
+planned = "snow_02"
+used = "Snow006"
+reason = "dark twig and track marks repeat visibly; Snow006 (3.1 second choice) is clean snow"
+
+[[substitution]]
+id = 16
+planned = "rock_face_03"
+used = "lichen_rock"
+reason = "one long crack repeats visibly every 8 m and the second choice dry_riverbed_rock is horizontally banded; lichen_rock is dark brown rock with grey lichen"

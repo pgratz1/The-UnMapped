@@ -5,3 +5,8 @@
 
 # Vendored code is kept byte-for-byte as downloaded (see extern/README.md).
 extern/** -text
+
+# V3D-07 4.4: texture files kept byte for byte; manifest and licence LF.
+game/assets/** -text
+game/assets/**/*.toml text eol=lf
+game/assets/**/*.txt text eol=lf
