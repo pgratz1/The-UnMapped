@@ -300,7 +300,8 @@ def sen(i):
     return ("sen", None, 0, i)
 
 
-ARTIFACT_RE = re.compile(r"ar(\d+) (.*?)(?=(?: e\d+)?(?:, |; | and \d+ more|$))|(?<= )e(\d+)(?!\d)")
+# P5-11a 8.5: a collapsed repeat `ar<id> <name> x<n> e<first> to e<last>` ends the name before ` x<n>`
+ARTIFACT_RE = re.compile(r"ar(\d+) (.*?)(?=(?: x\d+)?(?: e\d+)?(?: to e\d+)?(?:, |; | and \d+ more|$))|(?<= )e(\d+)(?!\d)")
 
 
 def artifacts_line_segments(t_):
@@ -613,7 +614,7 @@ class Browser:
             for t_ in prr.p508().realm_lines(w.t, cid) + prr.deep_line(w, cid):
                 o.append(tagged_line(t_))
             if prr.V12:   # P5-11 10 item 3: after the deep line
-                ln = prr.p511().realm_line(prr.artifact_rows(w), cid)
+                ln = (prr.p511a() if prr.V13 else prr.p511()).realm_line(prr.artifact_rows(w), cid)
                 if ln is not None:
                     o.append(artifacts_line_segments(ln))
         if prr.V8 and (level == "full" or len(w.t["civilization"]) <= prr.SUMMARY_LINES_CIVS):

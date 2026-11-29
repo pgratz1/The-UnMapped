@@ -94,8 +94,8 @@ void check_corruptions(const std::vector<Corruption>& cases) {
 TEST_SUITE("history-report") {
 
 TEST_CASE("P3-07 r21 26.1: H12 is v3 at both levels") {
-    CHECK(hrtest::lines_of(text(HistoryLevel::summary)).front() == "# worldgen history v12");   // P5-02 12.1; P5-03a 9.1
-    CHECK(hrtest::lines_of(text(HistoryLevel::full)).front() == "# worldgen history v12");
+    CHECK(hrtest::lines_of(text(HistoryLevel::summary)).front() == "# worldgen history v13");   // P5-02 12.1; P5-03a 9.1
+    CHECK(hrtest::lines_of(text(HistoryLevel::full)).front() == "# worldgen history v13");
 }
 
 TEST_CASE("P3-07 r21 26.2, 26.8 item 2: renamed regions, a region renamed twice and one once") {
@@ -196,7 +196,7 @@ TEST_CASE("P3-07 r21 26.5 item 2: the four [stats] keys at full, 17 summary keys
     std::vector<std::string> tail;
     // P5-02 12.6 (v4): the seventeen keys of 12.6 follow; the four of r21 26.5 come right before them; P5-03 17.4
     // (v5): eighteen more after those; P5-03a 9.6 (v6): two more; P5-04 10.5 (v7): thirty more
-    for (std::size_t i = full.size() - 4 - 17 - 18 - 2 - 30 - 26 - 19 - 14 - 25 - 37; i < full.size() - 17 - 18 - 2 - 30 - 26 - 19 - 14 - 25 - 37; ++i) {   // P5-08 10: 25 more
+    for (std::size_t i = full.size() - 4 - 17 - 18 - 2 - 30 - 26 - 19 - 14 - 25 - 37 - 11; i < full.size() - 17 - 18 - 2 - 30 - 26 - 19 - 14 - 25 - 37 - 11; ++i) {   // P5-08 10: 25 more
         tail.push_back(full[i].first);
     }
     CHECK(tail == std::vector<std::string>{"region_names", "regions_renamed", "refuges", "refuges_hidden"});
@@ -308,10 +308,10 @@ TEST_CASE("P3-07 r22 26.4, 26.2: a claim note names a region renamed after the d
         CHECK(contains_line(present, "  rg3: The Grey Downs since 1800, e1022; formerly Bel Downs"));
     }
     CHECK(contains_line(block(full, "[present]"), "  rg3 The Grey Downs: The Kingdom of Bel (c2) since 801"));
-    // P5-11 (format v12, generator 0.31.0): the reference text at v12 with the r2 to r4 stats (p3_report_reference.py fixture h12-v3 + the same SQL, report --level); before them e9e6b44d... and c28711c0...; at v11 9fa45060... and 9027001d...; (at v10 abe5b762... and 9771b636...; at v9 1fc91d5d... and d4036290...; at v8 e8a6ca2c... and 34134964...; at v7 2d9cc570... and fa1716d1...) (p3_report_reference.py
+    // P5-11a (format v13, generator 0.32.0): the reference text at v13 (p3_report_reference.py --version 0.32.0); at v12 (0.31.0) 113674f2... and 2ecb5cf6...; the reference text at v12 with the r2 to r4 stats (p3_report_reference.py fixture h12-v3 + the same SQL, report --level); before them e9e6b44d... and c28711c0...; at v11 9fa45060... and 9027001d...; (at v10 abe5b762... and 9771b636...; at v9 1fc91d5d... and d4036290...; at v8 e8a6ca2c... and 34134964...; at v7 2d9cc570... and fa1716d1...) (p3_report_reference.py
     // fixture h12-v3, these statements, report; at v6 ad99363d... and 6f841276...)
-    CHECK(hrtest::sha_hex(summary) == "113674f2008db3d09540a1c6cc59edc648a09465700fcade74af47e317c954b5");
-    CHECK(hrtest::sha_hex(full) == "2ecb5cf603c04e199e87253dceb0497a2d4adbfe06a192184bdb9dbf8481530f");
+    CHECK(hrtest::sha_hex(summary) == "b6c70648357eb4a45d524cce27d08239e3c2e20363ef2a812e67aabe095d795b");
+    CHECK(hrtest::sha_hex(full) == "e4acb5e33e5bb1c3d969da24435b650d167f3a9eba091061f35db93813adc1a4");
 }
 
 }  // TEST_SUITE

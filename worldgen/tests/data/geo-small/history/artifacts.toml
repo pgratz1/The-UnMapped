@@ -46,7 +46,7 @@ corrupt_sack_permille = 1000
 # P5-11a 9 (generator 0.32.0): a tempted ruler, general or hero may see the
 # corruption and cast the artifact out (5.2); a warlike-corrupted ruler's side
 # sacks more often (4, C3).
-cast_out_permille = { ruler = 200, general = 200, hero = 200 }
+cast_out_permille = { ruler = 150, general = 170, hero = 400 }
 cast_temper_permille = { steady = 50, warlike = -150, peaceable = 100, grasping = -150, just = 250 }
 cast_reign_permille = 150
 cast_reign_long_permille = 500
@@ -54,7 +54,7 @@ cast_skill_permille = 200
 cast_skill_min = 800
 cast_slayer_permille = 200
 cast_max_permille = 600
-corrupt_ruler_sack_permille = 300
+corrupt_ruler_sack_permille = 1000
 # P5-11a L-11: the Butcher gives no quarter: a battle won under a corrupted
 # general raises the defeated side's dead by this share (0: off).
 corrupt_battle_permille = 250

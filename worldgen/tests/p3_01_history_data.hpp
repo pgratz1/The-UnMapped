@@ -633,7 +633,7 @@ events = [
   { kind = "tower_taken_up", salience = 20, template = "{@causes:figure_died=the death of its last master|After |, }{figure} of {civilization} became master of {site}." },
   { kind = "tower_abandoned", salience = 25, template = "{@causes:figure_died=the death of its last master|After |, }{site} of {civilization} stood empty." },
   # P5-11 8.2 (generator 0.31.0): kinds 111 to 116.
-  { kind = "artifact_made", salience = 45, template = "{@causes:war_declared=the coming of war,sacked=the sack of a city,civ_conquered=a realm conquered,succession_disputed=a throne disputed,hero_rose=a hunt begun,settlement_overrun=a town overrun,deep_woken=a horror woken in the deep,divine_champion=a champion raised,cult_founded=a cult founded,divine_bless=a dark blessing,cult_adopted=a faith taken,divine_curse=a curse laid,divine_mark=a profane mark|In answer to |, }{maker:all}{god:titled}{maker_kind?| forged| forged| wrought| bestowed} {artifact}, {artifact:kind},{maker_kind?| for| for| for| upon} {civilization}{maker_kind?|| at the forges of ||}{maker_realm:all}." },
+  { kind = "artifact_made", salience = 45, template = "{@causes:war_declared=the coming of war,sacked=the sack of a city,civ_conquered=a realm conquered,succession_disputed=a throne disputed,hero_rose=a hunt begun,settlement_overrun=a town overrun,deep_woken=a horror woken in the deep,divine_champion=a champion raised,cult_founded=a cult founded|In answer to |, }{maker:all}{god:titled}{maker_kind?| forged| forged| wrought|}{gift?|| bestowed| offered} {artifact}, {artifact:kind},{maker_kind?| for| for| for|}{gift?|| upon| to} {civilization}{maker_kind?|| at the forges of ||}{maker_realm:all}{@causes:divine_curse=in its affliction,divine_mark=under the mark it had set,divine_bless=as the price of its favour,cult_adopted=to bind it to the new faith| |}." },
   { kind = "artifact_taken", salience = 40, template = "{@causes:fell_in_battle=the fall of its bearer,sacked=the sack of a city,settlement_captured=the taking of a city,civ_conquered=the fall of a realm,civ_ended=the end of a realm|After |, }{taker} took {artifact}, {artifact:kind}, from {from}." },
   { kind = "artifact_lost", salience = 35, template = "{@causes:fell_in_battle=the fall of its bearer,sacked=the sack of a city,civ_ended=the end of a realm|After |, }{artifact}, {artifact:kind}, was lost to {civilization} in {@region}." },
   { kind = "artifact_hoarded", salience = 50, template = "{@causes:hero_slain=the death of its bearer,monster_raid=a raid,hold_lost=the fall of a hold|After |, }{monster} carried {artifact}, {artifact:kind}, off from {civilization} to its hoard." },
@@ -642,6 +642,8 @@ events = [
   # P5-11 r2 8.4: kind 117.
   { kind = "artifact_corrupted", salience = 50, template = "{artifact}, {artifact:kind} of {god:titled}, turned the heart of {civilization}{civilization:under}{temper?| to war|| to greed}." },
   { kind = "bearer_corrupted", salience = 50, template = "{artifact}, {artifact:kind} of {god:titled}, turned the heart of {figure} of {civilization}{role?|||, who would put cities to the sword|, who forsook the realm for the wilds}." },
+  # P5-11a 10.2: kind 119.
+  { kind = "artifact_cast_out", salience = 50, template = "{@causes:artifact_corrupted=a ruler turned by it,bearer_corrupted=a bearer turned by it|Mindful of |, }{figure} of {civilization} saw {artifact}, {artifact:kind} of {god:titled}, for what it was and cast it out into the wilds of {@region}." },
 ]
 )";
 
@@ -1344,17 +1346,20 @@ blight_ppm = 500
 blight_toll_permille = 80
 regnal_max = 9
 epithets = [
+  { role = "ruler", deed = "corrupted", min = 1, substantial = 1, text = "the Dark" },
+  { role = "ruler", deed = "cast_out", min = 1, substantial = 1, text = "the Wise" },
   { role = "ruler", deed = "conquests", min = 1, substantial = 2, text = "the Conqueror" },
   { role = "ruler", deed = "betrayals", min = 1, substantial = 1, text = "the Faithless" },
-  { role = "ruler", deed = "corrupted", min = 1, substantial = 0, text = "the Dark" },
   { role = "ruler", deed = "realm_fell", min = 1, substantial = 0, text = "the Last" },
   { role = "ruler", deed = "wars_won", min = 2, substantial = 4, text = "the Victorious" },
   { role = "ruler", deed = "reign_permille", min = 1400, substantial = 1480, text = "the Old" },
   { role = "ruler", deed = "founded_years", min = 1, substantial = 3000, text = "the Founder" },
-  { role = "general", deed = "corrupted", min = 1, substantial = 0, text = "the Butcher" },
+  { role = "general", deed = "corrupted", min = 1, substantial = 1, text = "the Butcher" },
+  { role = "general", deed = "cast_out", min = 1, substantial = 1, text = "the Unbowed" },
   { role = "general", deed = "battles_unbeaten", min = 3, substantial = 6, text = "the Unbeaten" },
   { role = "general", deed = "battles_won", min = 5, substantial = 10, text = "the Hammer" },
-  { role = "hero", deed = "corrupted", min = 1, substantial = 0, text = "the Forsworn" },
+  { role = "hero", deed = "corrupted", min = 1, substantial = 1, text = "the Forsworn" },
+  { role = "hero", deed = "cast_out", min = 1, substantial = 1, text = "the Steadfast" },
   { role = "hero", deed = "slew_might", min = 1, substantial = 1200, text = "{slayer}" },
   { role = "claimant", deed = "exiled", min = 1, substantial = 0, text = "the Exile" },
   { role = "caster", deed = "blights", min = 1, substantial = 1, text = "the Accursed" },
@@ -1935,6 +1940,21 @@ corrupt_warlike_permille = 500
 corrupt_bearer_years = 10
 corrupt_bearer_permille = 450
 corrupt_sack_permille = 1000
+# P5-11a 9 (generator 0.32.0): a tempted ruler, general or hero may see the
+# corruption and cast the artifact out (5.2); a warlike-corrupted ruler's side
+# sacks more often (4, C3).
+cast_out_permille = { ruler = 150, general = 170, hero = 400 }
+cast_temper_permille = { steady = 50, warlike = -150, peaceable = 100, grasping = -150, just = 250 }
+cast_reign_permille = 150
+cast_reign_long_permille = 500
+cast_skill_permille = 200
+cast_skill_min = 800
+cast_slayer_permille = 200
+cast_max_permille = 600
+corrupt_ruler_sack_permille = 1000
+# P5-11a L-11: the Butcher gives no quarter: a battle won under a corrupted
+# general raises the defeated side's dead by this share (0: off).
+corrupt_battle_permille = 250
 )";
 inline constexpr std::string_view ARTIFACT_AXE_TOML = R"(# P5-11 4.1 (generator 0.31.0): a kind of artifact.
 [artifact.axe]

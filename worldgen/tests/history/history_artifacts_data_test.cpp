@@ -87,7 +87,12 @@ std::string artifacts_file(const std::string& occasion) {
            "burial_permille = 300\nbattle_take_permille = 500\nsack_take_permille = 700\ncapture_take_permille = 500\n"
            "raid_take_permille = 30\nhoard_hunt_permille = 50\ncorrupt_years = 25\ncorrupt_permille = 150\n"
            "corrupt_camp_permille = { good = 1000, neutral = 1000, evil = 600 }\ncorrupt_warlike_permille = 500\n"
-           "corrupt_bearer_years = 10\ncorrupt_bearer_permille = 300\ncorrupt_sack_permille = 500\n";   // (r2, r3)
+           "corrupt_bearer_years = 10\ncorrupt_bearer_permille = 300\ncorrupt_sack_permille = 500\n"   // (r2, r3)
+           "cast_out_permille = { ruler = 150, general = 170, hero = 400 }\n"   // P5-11a 9 (0.32.0)
+           "cast_temper_permille = { steady = 50, warlike = -150, peaceable = 100, grasping = -150, just = 250 }\n"
+           "cast_reign_permille = 150\ncast_reign_long_permille = 500\ncast_skill_permille = 200\ncast_skill_min = 800\n"
+           "cast_slayer_permille = 200\ncast_max_permille = 600\ncorrupt_ruler_sack_permille = 1000\n"
+           "corrupt_battle_permille = 250\n";
 }
 std::string occasion(const std::string& kind, const std::string& role, const std::string& bearer,
                      const std::string& classes = "{ arms = 1, armour = 0, regalia = 0, relic = 0, staff = 0 }",
@@ -345,9 +350,9 @@ TEST_CASE("P5-11 4.5, 8.2: the deeds, the act cause words and the report entries
     CHECK(rep["artifact_buried"].second ==
           "{artifact}, {artifact:kind}, was laid in the grave of {figure} of {civilization}.");
     CHECK(history_test::contains(rep["artifact_made"].second,
-                                 "{maker:all}{god:titled}{maker_kind?| forged| forged| wrought| bestowed} {artifact}, "
-                                 "{artifact:kind},{maker_kind?| for| for| for| upon} {civilization}{maker_kind?|| at the "
-                                 "forges of ||}{maker_realm:all}."));
+                                 "{maker:all}{god:titled}{maker_kind?| forged| forged| wrought|}{gift?|| bestowed| "
+                                 "offered} {artifact}, {artifact:kind},{maker_kind?| for| for| for|}{gift?|| upon| to} "
+                                 "{civilization}{maker_kind?|| at the forges of ||}{maker_realm:all}"));   // P5-11a 6.3 (0.32.0): the gift value
     CHECK(history_test::contains(rep["artifact_recovered"].second,
                                  "{civilization} recovered {artifact}, {artifact:kind}{how?|, from the hoard of |, from }"
                                  "{monster:all}{from:all}."));

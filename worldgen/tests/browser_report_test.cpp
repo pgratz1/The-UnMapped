@@ -75,6 +75,8 @@ bool link_names_target(const wh::LoadedHistory& h, std::int64_t event, std::stri
     if (*type == wh::EntityType::region) {
         return same(h.view.region_name_at_event(l.id, event)) || same(h.view.region_name_at_event(l.id, event - 1));
     }
+    // P5-11a 6.2: a figure is named without its epithet at an event before its epithet_event
+    if (*type == wh::EntityType::figure && same(h.view.figure_name_at_event(l.id, event))) return true;
     if (*type == wh::EntityType::monster && same(h.view.monster_noun(l.id))) return true;
     // P5-11 7.6: an artifact link is its name or its kind phrase ("a sword")
     if (*type == wh::EntityType::artifact && same(h.view.artifact_kind_text(l.id))) return true;

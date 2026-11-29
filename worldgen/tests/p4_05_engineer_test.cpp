@@ -109,6 +109,14 @@ TEST_CASE("P4-05 engineer: render_event_linked") {
                 CHECK((same(now) || same(before)));
                 continue;
             }
+            if (type == wh::EntityType::figure) {
+                // P5-11a 6.2: a figure is named without its epithet at an event before its epithet_event.
+                const std::string* shown = h.view.figure_name_at_event(l.id, e.row.id);
+                name = h.view.name(type, l.id);
+                CHECK(((shown != nullptr && s == *shown) ||
+                       (name != nullptr && (s == *name || (name->rfind("The ", 0) == 0 && s == "the " + name->substr(4))))));
+                continue;
+            }
             if (type == wh::EntityType::monster) {
                 const std::string* noun = h.view.monster_noun(l.id);
                 name = h.view.name(type, l.id);

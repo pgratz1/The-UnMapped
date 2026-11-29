@@ -339,8 +339,8 @@ TEST_CASE("P5-04 4: the 0.26.0 listing hashes to the reference's game/data value
     const Load l = load(p504data::files_026());
     REQUIRE_MESSAGE(l.ok(), dump(l));
     CHECK(worldgen::data::content_hash_hex(*l.content) ==
-          "fc8dd8976973cb88e365eebbc53e0a07899b480ab03f27e3ceba84dad7227a54");   // p3-01-data.txt game/data at 0.31.0 (p3_data_reference.py golden --version 0.31.0)
-    CHECK(std::string(worldgen::GENERATOR_VERSION) == "0.31.0");   // P5-06
+          "f2d96b535e9c82512aa211b0c7db49adb93e8006d0f50ae29bdef3aba89243a6");   // p3-01-data.txt game/data at 0.31.0 (p3_data_reference.py golden --version 0.31.0)
+    CHECK(std::string(worldgen::GENERATOR_VERSION) == "0.32.0");   // P5-06
     CHECK(worldgen::db::SCHEMA_VERSION == 15);
 }
 

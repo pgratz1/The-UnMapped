@@ -52,10 +52,10 @@ std::string chronicle_line(const std::string& report, std::int64_t id) {
 
 TEST_SUITE("history") {
 
-TEST_CASE("P5-02 12.1, P5-03 17.1, P5-03a 9.1: the header is `# worldgen history v12` at both levels; the text equals the reference's") {
+TEST_CASE("P5-02 12.1, P5-03 17.1, P5-03a 9.1: the header is `# worldgen history v13` at both levels; the text equals the reference's") {
     for (const HistoryLevel level : {HistoryLevel::summary, HistoryLevel::full}) {
         const std::string t = text(level);
-        CHECK(hrtest::lines_of(t).front() == "# worldgen history v12");
+        CHECK(hrtest::lines_of(t).front() == "# worldgen history v13");
         const std::string name = level == HistoryLevel::full ? "full" : "summary";
         CHECK(worldgen::to_hex(worldgen::sha256(t)) == hrtest::golden_case("h13-v4").report.at(name));
     }
@@ -134,22 +134,22 @@ TEST_CASE("P5-02 12.6: the [stats] keys appended at the end, full only; the summ
         {"outposts", 2},        {"outposts_open", 1},        {"beasts_bold", 1},       {"settlements_left", 3},
         {"regions_shunned", 1}};
     // P5-03 17.4 (v5): eighteen keys appended after these; P5-03a 9.6 (v6): two more after those
-    const std::ptrdiff_t p503 = 18 + 2 + 30 + 26 + 19 + 14 + 25 + 37;   // P5-11 10 item 6: 24 more (artifacts_made ... battles_under_acts); r2 to r4 items 8 to 10: 13 more (artifacts_evil ... rulers_corrupted_by_faith)
+    const std::ptrdiff_t p503 = 18 + 2 + 30 + 26 + 19 + 14 + 25 + 37 + 11;   // P5-11 10 item 6: 24 more (artifacts_made ... battles_under_acts); r2 to r4 items 8 to 10: 13 more (artifacts_evil ... rulers_corrupted_by_faith)
     //   // P5-08 10: 25 more (divine_acts ... deep_stirred)   // P5-07 10 (v10): 14 more after those; P5-04 10.5 (v7): thirty more after those; P5-06 10.5 (v8): 26 more; P5-04a 12.6 (v9): 19 more
-    REQUIRE(st.size() >= want.size() + 171U);
+    REQUIRE(st.size() >= want.size() + 182U);
     CHECK(std::vector<std::pair<std::string, std::int64_t>>(st.end() - p503 - static_cast<std::ptrdiff_t>(want.size()),
                                                             st.end() - p503) == want);
-    CHECK(st[st.size() - 171U].first == "race_relations");   // P5-04 10.5: 30 keys after P5-03's and P5-03a's
-    CHECK(st[st.size() - 154U].first == "ruins_oldest_year");
-    CHECK(st[st.size() - 153U].first == "peoples_met_by_word");
-    CHECK(st[st.size() - 152U].first == "dispositions_warmed");
-    CHECK(st[st.size() - 121U].first == "figures");   // P5-06 10.5: the 26 keys of v8 close [stats]
-    CHECK(st[st.size() - 122U].first == "arms_buyers_at_end");
-    CHECK(st[st.size() - 96U].first == "summary_major_calamities");   // P5-04a 12.6: 19 keys follow
-    CHECK(st[st.size() - 63U].first == "wakings_aided");   // P5-08 10: 25 keys follow
-    CHECK(st[st.size() - 38U].first == "deep_stirred");   // P5-08 10: 25 keys; P5-11 10 item 6: 24 keys close [stats]
-    CHECK(st[st.size() - 14U].first == "battles_under_acts");
-    CHECK(st.back().first == "rulers_corrupted_by_faith");
+    CHECK(st[st.size() - 182U].first == "race_relations");   // P5-04 10.5: 30 keys after P5-03's and P5-03a's
+    CHECK(st[st.size() - 165U].first == "ruins_oldest_year");
+    CHECK(st[st.size() - 164U].first == "peoples_met_by_word");
+    CHECK(st[st.size() - 163U].first == "dispositions_warmed");
+    CHECK(st[st.size() - 132U].first == "figures");   // P5-06 10.5: the 26 keys of v8 close [stats]
+    CHECK(st[st.size() - 133U].first == "arms_buyers_at_end");
+    CHECK(st[st.size() - 107U].first == "summary_major_calamities");   // P5-04a 12.6: 19 keys follow
+    CHECK(st[st.size() - 74U].first == "wakings_aided");   // P5-08 10: 25 keys follow
+    CHECK(st[st.size() - 49U].first == "deep_stirred");   // P5-08 10: 25 keys; P5-11 10 item 6: 24 keys close [stats]
+    CHECK(st[st.size() - 25U].first == "battles_under_acts");
+    CHECK(st.back().first == "battles_by_butchers");
     const auto m = hrtest::stats_of(text(HistoryLevel::full));
     CHECK(m.at("events_monster_appeared") == 2);
     CHECK(m.at("events_outpost_abandoned") == 1);
