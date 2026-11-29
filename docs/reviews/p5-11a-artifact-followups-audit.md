@@ -23,7 +23,7 @@ I built `worldgen-cli` with `linux-gcc-release` and `linux-clang-release` from 3
 | 19 | `49100156aa1dda01061e4c221627d38b9fed2e022de09ab67fcd864c36322676` | 2 sacks citing a ruler's corruption (C3) |
 | 13 | `55d7a72d931d542154337874526708341577457d90619fc164b6ef3e4d394269` | 5 battles by butchers (L-11), 2 corruptions cited |
 
-So stream 130, both outcomes of the sight test for rulers and generals, `wild_place`, the unnamed-reign naming path or the named one, the C3 term, the L-11 term and the v13 report code run on both compilers. `world-hashes.sh` was not run (validation does it in parallel).
+So stream 130, casting-outs by rulers and generals with `wild_place`, the C3 term, the L-11 term and the v13 report code run on both compilers. `world-hashes.sh` was not run (validation does it in parallel).
 
 ## Lint
 
