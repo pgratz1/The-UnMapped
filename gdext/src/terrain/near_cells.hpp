@@ -39,6 +39,10 @@ struct NearParams {
     int max_attach_cells = 4;
     int max_drop_cells = 16;
     std::uint64_t max_attach_instances = 16384;
+    // V3D-08 5.1: the cell side and the distance within which a wanted cell
+    // not yet filled counts as late; the vegetation's values by default.
+    double cell_m = NEAR_CELL_M;
+    double visible_max = NEAR_VISIBLE_MAX;
 };
 
 // The box of a near cell in metres: every instance of its 256 terrain cells
@@ -62,7 +66,8 @@ struct NearGrid {
 // `below` is 4 m with boulders.
 inline constexpr double NEAR_BOX_BELOW_BOULDERS = 4.0;
 [[nodiscard]] NearGrid build_near_grid(const Layout& layout, std::span<const float> heights,
-                                       const GroundField* field = nullptr, double below = NEAR_BOX_BELOW);
+                                       const GroundField* field = nullptr, double below = NEAR_BOX_BELOW,
+                                       double above = NEAR_BOX_ABOVE);
 
 struct NearViewer {
     double x = 0.0;

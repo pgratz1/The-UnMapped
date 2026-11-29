@@ -32,6 +32,7 @@
 #include <godot_cpp/classes/time.hpp>
 #include <godot_cpp/classes/viewport.hpp>
 #include <godot_cpp/classes/viewport_texture.hpp>
+#include <godot_cpp/classes/window.hpp>
 #include <godot_cpp/classes/worker_thread_pool.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/classes/mesh.hpp>
@@ -196,6 +197,7 @@ void TerrainPreview::_exit_tree() {
     // V3D-03 7.1: every worker task is finished before the scene exits.
     check_run_.reset();
     exiting_ = true;
+    cover_close();
     near_close();
 }
 
@@ -206,6 +208,15 @@ void TerrainPreview::_ready() {
         return;
     }
     camera_ = find_part<godot::Camera3D>(this, "Camera");
+    {
+        // Once per process (the server's list is for the editor only).
+        static bool camera_global_added = false;
+        if (!camera_global_added) {
+            godot::RenderingServer::get_singleton()->global_shader_parameter_add(CAMERA_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_VEC3,
+                                                                                godot::Vector3());
+            camera_global_added = true;
+        }
+    }
     sea_ = find_part<godot::MeshInstance3D>(this, "Sea");
     hud_ = find_part<godot::Label>(this, "Hud");
     status_ = find_part<godot::Label>(this, "Status");
@@ -328,6 +339,20 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             i += 2;
         } else if (arg == "--screenshot" && has_one) {
             screenshot_path_ = args[++i];
+        } else if (arg == "--shot-sequence") {
+            // Second tuning round: <n> screenshots <step> m apart along the
+            // heading, at the same altitude (to look for a LOD front in
+            // motion); files <screenshot>-<k>.png.
+            const godot::String a1 = i + 1 < args.size() ? args[i + 1] : godot::String();
+            const godot::String a2 = i + 2 < args.size() ? args[i + 2] : godot::String();
+            const int64_t n = a1.is_valid_int() ? a1.to_int() : -1;
+            if (n >= 2 && n <= 64 && a2.is_valid_float() && a2.to_float() > 0.0) {
+                shot_count_ = static_cast<int>(n);
+                shot_step_ = static_cast<float>(a2.to_float());
+                i += 2;
+            } else {
+                refuse("--shot-sequence " + a1 + " " + a2 + ": a count from 2 to 64 and a positive step in metres");
+            }
         } else if (arg == "--bench") {
             bench_ = true;
         } else if (arg == "--check" && has_one) {
@@ -459,6 +484,72 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse("--look-v3d06 " + text + godot::String(terrain::LOOK_V3D06_REFUSAL));
             }
+        } else if (arg == "--models") {
+            // V3D-08 9.1.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (text == "real" || text == "placeholder") {
+                models_opt_real_ = text == "real";
+            } else {
+                refuse("--models " + text + ": real or placeholder");
+            }
+        } else if (arg == "--ground-cover") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (text == "on" || text == "off") {
+                ground_cover_opt_ = text == "on";
+            } else {
+                refuse("--ground-cover " + text + ": on or off");
+            }
+        } else if (arg == "--veg-shadows") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (text == "on" || text == "off") {
+                veg_shadows_ = text == "on";
+            } else {
+                refuse("--veg-shadows " + text + ": on or off");
+            }
+        } else if (arg == "--fog") {
+            // V3D-08 second tuning round: the distance fog.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (text == "on" || text == "off") {
+                fog_on_ = text == "on";
+            } else {
+                refuse("--fog " + text + ": on or off");
+            }
+        } else if (arg == "--cover-radius") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            const int64_t v = text.is_valid_int() ? text.to_int() : -1;
+            if (v >= 64 && v <= 256 && v % 32 == 0) {
+                cover_radius_ = static_cast<double>(v);
+            } else {
+                refuse("--cover-radius " + text + ": a multiple of 32 from 64 to 256");
+            }
+        } else if (arg == "--cover-density") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            const int64_t v = text.is_valid_int() ? text.to_int() : -1;
+            if (v >= 0 && v <= 2000) {
+                cover_density_ = static_cast<int>(v);
+            } else {
+                refuse("--cover-density " + text + ": a whole number from 0 to 2000");
+            }
+        } else if (arg == "--look-v3d07") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            const std::optional<terrain::Look8> v = terrain::parse_look_v3d07(to_utf8(text));
+            if (v) {
+                look8_ = *v;
+            } else {
+                refuse("--look-v3d07 " + text + godot::String(terrain::LOOK_V3D07_REFUSAL));
+            }
+        } else if (arg == "--model-root" && has_one) {
+            model_root_ = args[++i];
+            if (!model_root_.ends_with("/")) {
+                model_root_ += "/";
+            }
+        } else if (arg == "--gpu-view" && has_one) {
+            // V3D-08 9.3: settle at the view as --screenshot does, then 300
+            // frames of GPU time, triangles and draw calls; then quit.
+            gpu_label_ = args[++i];
+            screenshot_path_ = "user://gpu-view-unused.png";
+        } else if (arg == "--prep-models") {
+            refuse("--prep-models: the prep is a Blender run by hand (gdext/tools/vegetation_prep/, README)");
         } else if (arg == "--texture-root" && has_one) {
             texture_root_ = args[++i];
             if (!texture_root_.ends_with("/")) {
@@ -469,6 +560,11 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
         }
     }
     scripted_ = !screenshot_path_.is_empty() || bench_ || !check_dir_.is_empty();
+    // V3D-08 9.1: --look-v3d06 all and --look-v3d03 all give V3D-07's models, cover and shadows too.
+    if ((!look7_.light && !look7_.shadows && !look7_.ao && !look7_.macro && !look7_.projection) ||
+        (!look_.rock && !look_.light && !look_.snow && !look_.shrubs && !look_.sea)) {
+        look8_ = terrain::Look8{false, false, false, false, false};
+    }
     if (opt_above_ && opt_alt_) {
         refuse("--above cannot be combined with --alt");
     }
@@ -503,6 +599,7 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
 
 void TerrainPreview::clear_world() {
     // Every worker task finishes before the inputs it reads are freed.
+    cover_close();
     near_close();
     markers_close();
     if (terrain_ != nullptr) {
@@ -690,6 +787,19 @@ bool TerrainPreview::open_world(const godot::String& path) {
     t0 = now_usec();
     scene_.vegetation = have_biome && !no_trees_;
     scene_.tiers = scene_.vegetation && !veg_whole_map_;
+    // V3D-08 7.4: the models (once per process) when real models or cover
+    // are wanted; real models only in tiers with Terrain3D.
+    scene_.models_real = false;
+    {
+        const bool t3d = !no_terrain3d_ && godot::ClassDBSingleton::get_singleton()->class_exists("Terrain3D");
+        const bool want_models = scene_.tiers && models_opt_real_ && look8_.models;
+        const bool want_cover = scene_.tiers && ground_cover_opt_ && look8_.cover && veg_radius_ > 0.0;
+        if (t3d && (want_models || want_cover)) {
+            build_real_models();
+        }
+        scene_.models_real = want_models && t3d && models_.ok && models_.mask != 0;
+        compute_open_tints();
+    }
     veg_inputs_ = terrain::VegetationInputs{};
     veg_inputs_.layout = &*scene_.layout;
     veg_inputs_.heights = scene_.heights;
@@ -759,6 +869,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
     markers_open();  // V3D-05 10: after the vegetation, before place_start
     place_start();
     near_open();
+    cover_open();  // V3D-08 5
 
     if (opt_at_) {
         const auto [x, y] = *opt_at_;
@@ -869,6 +980,33 @@ bool TerrainPreview::open_world(const godot::String& path) {
     }
     if (const std::string items = terrain::restored_items_v3d06(look7()); !items.empty()) {
         status_lines_.push_back(to_godot("look: V3D-06 for " + items));
+    }
+    // V3D-08 9.2.
+    if (scene_.tiers) {
+        if (scene_.models_real) {
+            const int placeholder = terrain::SPECIES_SLOTS - models_.species;
+            status_lines_.push_back("models: real, " + godot::String::num_int64(models_.species) + " species (" +
+                                    godot::String::num_int64(placeholder) + " slots drawn by others of their kind), " +
+                                    godot::String::num_int64(static_cast<int64_t>((models_.file_bytes + 500000) / 1000000)) +
+                                    " MB of files; built in " + ms(models_.total_usec) + " ms");
+        } else if (models_opt_real_ && look8_.models && models_.tried && !models_.ok) {
+            status_lines_.push_back("models: real assets missing or damaged (" + to_godot(models_.problem) + "): placeholders used");
+        } else {
+            status_lines_.push_back("models: placeholder (as V3D-07)");
+        }
+        if (cover_ != nullptr) {
+            const double f = cover_radius_ * static_cast<double>(terrain::COVER_FULL) / terrain::COVER_RADIUS_DEFAULT;
+            const double e = cover_radius_ * static_cast<double>(terrain::COVER_END) / terrain::COVER_RADIUS_DEFAULT;
+            status_lines_.push_back("ground cover: within " + godot::String::num_int64(static_cast<int64_t>(cover_radius_)) +
+                                    " m in cells of 32 m, full to " + godot::String::num_int64(static_cast<int64_t>(f)) + " m, gone by " +
+                                    godot::String::num_int64(static_cast<int64_t>(e)) + " m, density " +
+                                    godot::String::num_int64(cover_density_) + " per mille");
+        } else {
+            status_lines_.push_back("ground cover: off");
+        }
+    }
+    if (const std::string items = terrain::restored_items_v3d07(look8_); !items.empty()) {
+        status_lines_.push_back(to_godot("look: V3D-07 for " + items));
     }
     {
         const terrain::Look7 l = look7();
@@ -990,7 +1128,48 @@ bool TerrainPreview::make_terrain() {
                 assets_object->call("set_texture_asset", 0, asset);
             }
         }
-        if (scene_.vegetation) {
+        if (scene_.vegetation && scene_.models_real) {
+            // V3D-08 6.3: one mesh asset per far slot (ids of FAR_SLOTS),
+            // its four LODs and ranges; a slot without a model takes its
+            // kind's placeholder scene. Shadows on LOD 0 to 2 (W49).
+            for (std::size_t id = 0; id < terrain::FAR_SLOTS.size(); ++id) {
+                const int slot = terrain::FAR_SLOTS[id];
+                const terrain::SpeciesInfo& sp = terrain::SPECIES[static_cast<std::size_t>(slot)];
+                const godot::Variant asset = classes->instantiate("Terrain3DMeshAsset");
+                godot::Object* a = asset;
+                if (a == nullptr) {
+                    continue;
+                }
+                const bool real = models_.slot_scenes[static_cast<std::size_t>(slot)].is_valid();
+                a->set("scene_file", real ? models_.slot_scenes[static_cast<std::size_t>(slot)]
+                                          : mesh_scenes_[static_cast<std::size_t>(sp.kind)]);
+                a->set("name", godot::String(sp.name) + " " + godot::String::num_int64(slot));
+                a->set("enabled", trees_visible_);
+                a->set("height_offset", 0.0f);
+                a->set("visibility_layers", 1);
+                if (real) {
+                    // Two LODs (terrain_preview_models.cpp): LOD 1 to 150 m, the impostor to 6,000 (3,000).
+                    a->set("lod0_range", sp.near[1].end);
+                    a->set("lod1_range", sp.far_last_end);
+                    a->set("cast_shadows", veg_shadows_on() ? 1 : 0);
+                    if (veg_shadows_on()) {
+                        a->set("last_shadow_lod", 0);
+                    }
+                } else {
+                    const terrain::VegetationKindInfo& info = terrain::VEGETATION_KINDS_INFO[static_cast<std::size_t>(sp.kind)];
+                    a->set("cast_shadows", 0);
+                    a->set("lod0_range", info.lod0_range);
+                    if (info.lods > 1) {
+                        a->set("lod1_range", info.lod1_range);
+                    }
+                }
+                // Second tuning round: with real models the LOD ranges overlap
+                // by Terrain3D's largest margin and each instance's shader
+                // picks its LOD (lod_fade_glsl); placeholders switch hard.
+                a->set("fade_margin", real ? FAR_LOD_MARGIN : 0.0f);
+                assets_object->call("set_mesh_asset", static_cast<int64_t>(id), asset);
+            }
+        } else if (scene_.vegetation) {
             // Mesh assets 0 to 4 (V3D-02 6.1): scene_file first, since
             // set_scene_file resets name, height offset, density and LOD
             // ranges.
@@ -1052,7 +1231,11 @@ bool TerrainPreview::make_terrain() {
     timings_.import = import_end_usec_ - t0;
     if (scene_.detail_spacing != 0 && check_dir_.is_empty()) {
         // V3D-06 13.1 step 5: the images are not needed after the import (the
-        // check keeps them to compare).
+        // check keeps them to compare). V3D-08 4.2: the ground cover reads
+        // the fine control, so its bytes are kept (shared, never written).
+        if (ground_cover_opt_ && look8_.cover && control_image_.is_valid()) {
+            cover_control_ = control_image_->get_data();
+        }
         height_image_.unref();
         control_image_.unref();
         colour_image_.unref();
@@ -1086,8 +1269,24 @@ void TerrainPreview::add_vegetation() {
     const int cells_per_axis = layout.region_count * cells_per_region;
     const float lo = layout.origin;
     std::vector<bool> used(static_cast<std::size_t>(cells_per_axis) * static_cast<std::size_t>(cells_per_axis), false);
-    for (int kind = 0; kind < terrain::VEGETATION_KINDS; ++kind) {
-        const auto& list = scene_.placement.kinds[static_cast<std::size_t>(kind)];
+    // V3D-08 6.3: with real models each far instance's mesh id is its
+    // slot's far id; the lists keep placement order.
+    std::vector<std::vector<terrain::Instance>> by_id;
+    if (scene_.models_real) {
+        by_id.resize(terrain::FAR_SLOTS.size());
+        for (int kind = 0; kind < terrain::VEGETATION_KINDS; ++kind) {
+            for (const terrain::Instance& in : scene_.placement.kinds[static_cast<std::size_t>(kind)]) {
+                const int d = terrain::species_draw_at(kind, in, models_.mask);
+                const int id = terrain::far_id_of_slot(d >= 0 ? d : terrain::species_of(kind, in.ground, in.hash));
+                if (id >= 0) {
+                    by_id[static_cast<std::size_t>(id)].push_back(in);
+                }
+            }
+        }
+    }
+    const int ids = scene_.models_real ? static_cast<int>(terrain::FAR_SLOTS.size()) : terrain::VEGETATION_KINDS;
+    for (int kind = 0; kind < ids; ++kind) {
+        const auto& list = scene_.models_real ? by_id[static_cast<std::size_t>(kind)] : scene_.placement.kinds[static_cast<std::size_t>(kind)];
         if (list.empty()) {
             continue;
         }
@@ -1182,6 +1381,63 @@ void TerrainPreview::place_sea() {
             }
         }
     }
+    apply_fog();
+}
+
+void TerrainPreview::apply_fog() {
+    auto* env_node = godot::Object::cast_to<godot::WorldEnvironment>(get_node_or_null("WorldEnvironment"));
+    if (env_node == nullptr) {
+        return;
+    }
+    const godot::Ref<godot::Environment> env = env_node->get_environment();
+    if (!env.is_valid()) {
+        return;
+    }
+    const godot::Color sea = rgb_colour(scene_.sea_rgb);
+    godot::Color ground = sea;
+    if (fog_on()) {
+        // Depth fog in the sky's horizon colour; the sea far out and the
+        // sky below the horizon take the same mix, so no edge shows.
+        const godot::Color horizon(terrain::SKY_HORIZON_RGB[0], terrain::SKY_HORIZON_RGB[1], terrain::SKY_HORIZON_RGB[2]);
+        env->set_fog_enabled(true);
+        env->set_fog_mode(godot::Environment::FOG_MODE_DEPTH);
+        env->set_fog_light_color(horizon);
+        env->set_fog_light_energy(1.0f);
+        env->set_fog_density(terrain::FOG8_DENSITY);
+        env->set_fog_sky_affect(0.0f);
+        env->set_fog_depth_begin(terrain::FOG8_BEGIN);
+        env->set_fog_depth_end(terrain::FOG8_END);
+        env->set_fog_depth_curve(terrain::FOG8_CURVE);
+        ground = sea.lerp(horizon, terrain::FOG8_DENSITY);
+    } else {
+        env->set_fog_light_color(sea);
+        env->set_fog_density(1.0f);
+        env->set_fog_depth_begin(FOG_BEGIN);
+        env->set_fog_depth_end(FOG_END);
+        env->set_fog_depth_curve(1.0f);
+    }
+    if (env->get_sky().is_valid()) {
+        const godot::Ref<godot::ProceduralSkyMaterial> sky = env->get_sky()->get_material();
+        if (sky.is_valid()) {
+            sky->set_ground_bottom_color(ground);
+            sky->set_ground_horizon_color(ground);
+        }
+    }
+    env->set_adjustment_enabled(grade_on());
+    if (grade_on()) {
+        env->set_adjustment_saturation(terrain::GRADE_SATURATION);
+        env->set_adjustment_contrast(terrain::GRADE_CONTRAST);
+        env->set_adjustment_brightness(terrain::GRADE_BRIGHTNESS);
+    }
+}
+
+bool TerrainPreview::toggle_fog() {
+    if (!look8_.fog) {
+        return false;
+    }
+    fog_on_ = !fog_on_;
+    apply_fog();
+    return fog_on_;
 }
 
 void TerrainPreview::apply_light() {
@@ -1359,6 +1615,15 @@ void TerrainPreview::apply_camera() {
     const terrain::Rotation r = terrain::camera_rotation(fly_);
     camera_->set_position(godot::Vector3(fly_.x, fly_.y, fly_.z));
     camera_->set_rotation(godot::Vector3(r.x, r.y, r.z));
+    publish_camera();
+}
+
+void TerrainPreview::publish_camera() {
+    // Second tuning round: the models' LOD dither measures from the main
+    // camera in every pass, shadows included.
+    if (camera_ != nullptr && camera_->is_inside_tree()) {
+        godot::RenderingServer::get_singleton()->global_shader_parameter_set(CAMERA_GLOBAL, camera_->get_global_position());
+    }
 }
 
 void TerrainPreview::show_status() {
@@ -1393,8 +1658,12 @@ void TerrainPreview::update_hud() {
         return;
     }
     const int fps = static_cast<int>(std::lround(godot::Engine::get_singleton()->get_frames_per_second()));
-    hud_->set_text(to_godot(hud_at(fly_.x, fly_.y, fly_.z, fps)) + "\n" + to_godot(vegetation_hud_line()) + "\n" +
-                   to_godot(markers_hud_text()) + "\n" + terrain::HUD_KEYS + terrain::MARKER_KEYS);
+    godot::String text = to_godot(hud_at(fly_.x, fly_.y, fly_.z, fps)) + "\n" + to_godot(vegetation_hud_line()) + "\n" +
+                         to_godot(markers_hud_text()) + "\n" + terrain::HUD_KEYS + terrain::MARKER_KEYS + "\n" + terrain::HUD_MOUSE;
+    if (!pick_line_.empty()) {
+        text += "\n" + to_godot(pick_line_);
+    }
+    hud_->set_text(text);
 }
 
 void TerrainPreview::after_load() {
@@ -1486,6 +1755,9 @@ void TerrainPreview::bench_first_frame() {
     }
     if (const std::string line = rock_bench_line(); !line.empty() && scene_.real_textures) {
         godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: ", to_godot(line));
+    }
+    if (const std::string line = models_bench_line(); !line.empty()) {
+        godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: ", to_godot(line));  // V3D-08 9.3
     }
     // V3D-02 12: the view at the centre cell, 150 m above the ground,
     // heading 0, pitch -10, vsync off: 60 warm-up frames, then 300. V3D-03
@@ -1677,6 +1949,7 @@ void TerrainPreview::_process(double delta) {
     if (!scene_.layout) {
         return;
     }
+    publish_camera();
     const auto dt = static_cast<float>(delta);
     const float bound = 16.0f * static_cast<float>(scene_.layout->n);
     const auto ground = [this](float X, float Z) {
@@ -1721,13 +1994,26 @@ void TerrainPreview::_process(double delta) {
     }
     terrain::FlyInput in;
     const bool dialog_open = open_dialog_ != nullptr && open_dialog_->is_visible();
+    // Mouse look follows the window's focus (Paul, 2026-11-29).
+    const bool focused = get_window() != nullptr && get_window()->has_focus() && !dialog_open;
+    if (focused != focused_) {
+        focused_ = focused;
+        set_mouse(terrain::mouse_next(mouse_, focused ? terrain::MouseEvent::focus_in : terrain::MouseEvent::focus_out, interactive()));
+    }
     if (!dialog_open) {
         godot::Input* input = godot::Input::get_singleton();
+        auto held = [input](godot::Key k) { return input->is_physical_key_pressed(k); };
+        terrain::FlyKeys keys;
+        keys.w = held(godot::KEY_W);
+        keys.a = held(godot::KEY_A);
+        keys.s = held(godot::KEY_S);
+        keys.d = held(godot::KEY_D);
+        keys.e = held(godot::KEY_E);
+        keys.q = held(godot::KEY_Q);
+        keys.ctrl = input->is_key_pressed(godot::KEY_CTRL);
+        keys.shift = input->is_key_pressed(godot::KEY_SHIFT);
+        in = terrain::fly_input(keys);
         auto key = [input](godot::Key k) { return input->is_physical_key_pressed(k) ? 1 : 0; };
-        in.forward = key(godot::KEY_W) - key(godot::KEY_S);
-        in.right = key(godot::KEY_D) - key(godot::KEY_A);
-        in.up = key(godot::KEY_E) - key(godot::KEY_Q);
-        in.boost = input->is_key_pressed(godot::KEY_SHIFT);
         in.yaw_deg = static_cast<float>(key(godot::KEY_RIGHT) - key(godot::KEY_LEFT)) * ARROW_YAW_DEG_PER_S * dt;
         in.pitch_deg = static_cast<float>(key(godot::KEY_UP) - key(godot::KEY_DOWN)) * ARROW_PITCH_DEG_PER_S * dt;
     }
@@ -1747,11 +2033,20 @@ void TerrainPreview::_unhandled_input(const godot::Ref<godot::InputEvent>& event
     if (event.is_null()) {
         return;
     }
-    godot::Input* input = godot::Input::get_singleton();
     if (const auto* button = godot::Object::cast_to<godot::InputEventMouseButton>(event.ptr())) {
         if (button->get_button_index() == godot::MOUSE_BUTTON_RIGHT) {
-            mouse_look_ = button->is_pressed();
-            input->set_mouse_mode(mouse_look_ ? godot::Input::MOUSE_MODE_CAPTURED : godot::Input::MOUSE_MODE_VISIBLE);
+            // Held: the cursor is free for pointing.
+            set_mouse(terrain::mouse_next(mouse_, button->is_pressed() ? terrain::MouseEvent::right_down : terrain::MouseEvent::right_up,
+                                          interactive()));
+            get_viewport()->set_input_as_handled();
+        } else if (button->is_pressed() && button->get_button_index() == godot::MOUSE_BUTTON_LEFT) {
+            // A click in the view (UI controls take theirs first): a pick
+            // while pointing, else it captures the cursor.
+            if (terrain::click_picks(mouse_)) {
+                pick_at_screen(button->get_position());
+            } else {
+                set_mouse(terrain::mouse_next(mouse_, terrain::MouseEvent::left_click, interactive()));
+            }
             get_viewport()->set_input_as_handled();
         } else if (button->is_pressed() && button->get_button_index() == godot::MOUSE_BUTTON_WHEEL_UP) {
             terrain::speed_step(fly_, 1);
@@ -1763,7 +2058,7 @@ void TerrainPreview::_unhandled_input(const godot::Ref<godot::InputEvent>& event
         return;
     }
     if (const auto* motion = godot::Object::cast_to<godot::InputEventMouseMotion>(event.ptr())) {
-        if (mouse_look_) {
+        if (mouse_.captured) {
             const godot::Vector2 rel = motion->get_relative();
             pending_yaw_ += rel.x * MOUSE_DEG_PER_PIXEL;
             pending_pitch_ -= rel.y * MOUSE_DEG_PER_PIXEL;
@@ -1808,6 +2103,15 @@ void TerrainPreview::_unhandled_input(const godot::Ref<godot::InputEvent>& event
             case godot::KEY_L:
                 toggle_light();  // V3D-07 9.2
                 break;
+            case godot::KEY_V:
+                toggle_models();  // V3D-08 9.1
+                break;
+            case godot::KEY_C:
+                toggle_cover();
+                break;
+            case godot::KEY_F:
+                toggle_fog();  // V3D-08 second tuning round
+                break;
             case godot::KEY_M:
                 toggle_markers();  // V3D-05 8.2
                 break;
@@ -1820,8 +2124,7 @@ void TerrainPreview::_unhandled_input(const godot::Ref<godot::InputEvent>& event
                 }
                 break;
             case godot::KEY_ESCAPE:
-                mouse_look_ = false;
-                input->set_mouse_mode(godot::Input::MOUSE_MODE_VISIBLE);
+                set_mouse(terrain::mouse_next(mouse_, terrain::MouseEvent::escape, interactive()));
                 break;
             default:
                 return;
@@ -1900,14 +2203,74 @@ void TerrainPreview::on_file_selected(const godot::String& path) {
 }
 
 void TerrainPreview::take_screenshot() {
+    if (!gpu_label_.is_empty()) {
+        godot::RenderingServer* rs = godot::RenderingServer::get_singleton();
+        rs->viewport_set_measure_render_time(get_viewport()->get_viewport_rid(), true);
+        gpu_frames_ = 0;
+        gpu_ms_.clear();
+        rs->connect("frame_post_draw", callable_mp(this, &TerrainPreview::gpu_view_frame));
+        return;
+    }
     const godot::Ref<godot::Image> image = get_viewport()->get_texture()->get_image();
-    const bool saved = image.is_valid() && image->save_png(screenshot_path_) == godot::OK;
+    godot::String path = screenshot_path_;
+    if (shot_count_ > 0) {
+        path = path.get_basename() + "-" + godot::String::num_int64(shot_index_) + ".png";
+    }
+    const bool saved = image.is_valid() && image->save_png(path) == godot::OK;
     if (saved) {
-        godot::UtilityFunctions::print("TerrainPreview: screenshot saved to ", screenshot_path_);
+        godot::UtilityFunctions::print("TerrainPreview: screenshot saved to ", path);
     } else {
-        godot::UtilityFunctions::printerr("TerrainPreview: cannot save a screenshot to ", screenshot_path_);
+        godot::UtilityFunctions::printerr("TerrainPreview: cannot save a screenshot to ", path);
+    }
+    if (saved && shot_count_ > 0 && ++shot_index_ < shot_count_) {
+        // The same height above the ground at each step.
+        const float above = fly_.y - terrain::ground_top(scene_.field, fly_.x, fly_.z);
+        const float h = fly_.heading_deg * 0.0174532925f;
+        fly_.x += std::sin(h) * shot_step_;
+        fly_.z -= std::cos(h) * shot_step_;
+        fly_.y = terrain::ground_top(scene_.field, fly_.x, fly_.z) + above;
+        apply_camera();
+        get_tree()->create_timer(1.0)->connect("timeout", callable_mp(this, &TerrainPreview::take_screenshot));
+        return;
     }
     get_tree()->quit(saved ? 0 : 1);
+}
+
+void TerrainPreview::gpu_view_frame() {
+    godot::RenderingServer* rs = godot::RenderingServer::get_singleton();
+    ++gpu_frames_;
+    if (gpu_frames_ <= 30) {
+        return;
+    }
+    gpu_ms_.push_back(rs->viewport_get_measured_render_time_gpu(get_viewport()->get_viewport_rid()));
+    gpu_tris_ = std::max<std::uint64_t>(gpu_tris_, rs->get_rendering_info(godot::RenderingServer::RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME));
+    gpu_calls_ = std::max<std::uint64_t>(gpu_calls_, rs->get_rendering_info(godot::RenderingServer::RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME));
+    if (gpu_ms_.size() < 300) {
+        return;
+    }
+    rs->disconnect("frame_post_draw", callable_mp(this, &TerrainPreview::gpu_view_frame));
+    double sum = 0.0;
+    double mx = 0.0;
+    for (const double v : gpu_ms_) {
+        sum += v;
+        mx = std::max(mx, v);
+    }
+    const godot::Vector2i size = get_viewport()->get_visible_rect().size;
+    std::uint64_t drawn = 0;
+    if (cover_) {
+        const double end = cover_radius_ * static_cast<double>(terrain::COVER_END) / terrain::COVER_RADIUS_DEFAULT + 16.0;
+        for (const int q : cover_->active()) {
+            if (cover_->state(q) == terrain::NearState::filled && cover_->distance(q) <= end) {
+                drawn += cover_->instances(q);
+            }
+        }
+    }
+    godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: view gpu: ", gpu_label_, " ", size.x, "x", size.y, ": gpu mean ",
+                                   to_godot(terrain::one_decimal(sum / static_cast<double>(gpu_ms_.size()) * 100.0 / 100.0)),
+                                   " ms, max ", to_godot(terrain::one_decimal(mx)), " ms, triangles ", static_cast<int64_t>(gpu_tris_),
+                                   ", draw calls ", static_cast<int64_t>(gpu_calls_), ", cover drawn ", static_cast<int64_t>(drawn),
+                                   " (300 frames)");
+    get_tree()->quit(0);
 }
 
 void TerrainPreview::run_check_deferred() {

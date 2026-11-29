@@ -1,0 +1,395 @@
+// The ground cover tier of the preview (spec V3D-08 5): cover cells of
+// 32 m around the camera, filled by worker tasks with cover_candidates and
+// cover_buffer (plain C++, no Godot call), drawn per cell and kind by two
+// MultiMeshInstance3D (LOD 0 within 24 m, LOD 1 beyond) under the node
+// GroundCover, with a shader that shrinks each instance to nothing over
+// its own place in the ring from COVER_FULL to COVER_END (5.3).
+//
+// Threads: as the near tier (terrain_preview_near.cpp). A task reads only
+// its CoverSlot, the CoverInputs (which point into TerrainScene's buffers)
+// and the tints; it writes only its slot. cover_close() waits for every
+// task before the scene's buffers change or the scene exits.
+
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cstring>
+#include <string>
+#include <utility>
+
+#include <godot_cpp/classes/geometry_instance3d.hpp>
+#include <godot_cpp/classes/multi_mesh.hpp>
+#include <godot_cpp/classes/multi_mesh_instance3d.hpp>
+#include <godot_cpp/classes/shader.hpp>
+#include <godot_cpp/classes/shader_material.hpp>
+#include <godot_cpp/classes/time.hpp>
+#include <godot_cpp/classes/worker_thread_pool.hpp>
+#include <godot_cpp/variant/aabb.hpp>
+#include <godot_cpp/variant/packed_float32_array.hpp>
+#include <godot_cpp/variant/utility_functions.hpp>
+
+#include "terrain/species.hpp"
+#include "terrain/terrain_preview.hpp"
+
+namespace unmapped {
+
+namespace {
+
+std::uint64_t now_usec() { return godot::Time::get_singleton()->get_ticks_usec(); }
+
+// 5.3. The instance origin is MODEL_MATRIX[3] (the multimesh's own node is
+// at the origin); a shrunk instance is degenerate and draws no fragment.
+// As tuned (V3D-08 tuning round): the normal is the authored one on both
+// faces (a cull-disabled back face is otherwise lit from below) bent
+// towards straight up, all the way for grass, ferns and litter, so tufts
+// take the ground's light and show no dark faces; grass darkens towards its
+// base (base_dark at the root, full colour from 70 % of the height up), so
+// it blends into the ground; each instance stretches its height by up to
+// +-stretch and leans by up to `lean` of its height, from two hashes of its
+// custom data, and its colour carries a small yellow-green jitter.
+constexpr const char* COVER_SHADER_HEAD = R"(shader_type spatial;
+render_mode cull_disabled, depth_draw_opaque;
+)";
+constexpr const char* COVER_SHADER = R"(uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform float cover_full = 48.0;
+uniform float cover_end = 80.0;
+uniform float cover_height = 0.6;
+uniform float up_bend = 1.0;
+uniform float base_dark = 1.0;
+uniform float lean = 0.0;
+uniform float stretch = 0.0;
+varying vec3 tint;
+varying float hfrac;
+void vertex() {
+	vec3 o = MODEL_MATRIX[3].xyz;
+	float d = distance(o, CAMERA_POSITION_WORLD);
+	float keep = clamp((cover_end - d) / (cover_end - cover_full), 0.0, 1.0);
+	float s = clamp((keep - INSTANCE_CUSTOM.x) * 8.0, 0.0, 1.0);
+	float h2 = fract(INSTANCE_CUSTOM.x * 7.31 + INSTANCE_CUSTOM.y * 3.17);
+	float h3 = fract(INSTANCE_CUSTOM.y * 13.7 + INSTANCE_CUSTOM.x * 5.3);
+	hfrac = clamp(VERTEX.y / cover_height, 0.0, 1.0);
+	VERTEX.y *= 1.0 + stretch * (2.0 * h2 - 1.0);
+	float a = 6.2831853 * h3;
+	VERTEX.xz += vec2(cos(a), sin(a)) * (lean * h2 * VERTEX.y);
+	VERTEX *= s;
+	float j = h3 - 0.5;
+	tint = COLOR.rgb * vec3(1.0 + 0.14 * j, 1.0, 1.0 - 0.14 * j);
+	LOD_VERTEX
+}
+void fragment() {
+	LOD_FRAGMENT
+	vec4 a = texture(albedo_tex, UV);
+	ALBEDO = a.rgb * tint * mix(base_dark, 1.0, smoothstep(0.0, 0.7, hfrac));
+	ALPHA = a.a;
+	ALPHA_SCISSOR_THRESHOLD = 0.5;
+	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
+	NORMAL = normalize(mix(n, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, up_bend));
+	ROUGHNESS = 0.92;
+	SPECULAR = 0.2;
+}
+)";
+
+// Per kind: up_bend, base_dark, lean, stretch (c0 grass, c1 dry grass, c2
+// fern, c3 litter, c4 twigs, c5 stones).
+constexpr std::array<std::array<float, 4>, terrain::COVER_KIND_COUNT> COVER_LOOK = {{
+    {1.0f, 0.75f, 0.35f, 0.35f},
+    {1.0f, 0.75f, 0.35f, 0.35f},
+    {1.0f, 0.7f, 0.1f, 0.25f},
+    {1.0f, 1.0f, 0.0f, 0.0f},
+    {0.3f, 1.0f, 0.0f, 0.0f},
+    {0.0f, 1.0f, 0.0f, 0.0f},
+}};
+
+void compute_cover(CoverSlot& s) {
+    const auto t0 = std::chrono::steady_clock::now();
+    const int i = s.cell % s.m;
+    const int j = s.cell / s.m;
+    const auto list = terrain::cover_candidates(*s.inputs, i, j);
+    for (std::size_t k = 0; k < list.size(); ++k) {
+        s.counts[k] = static_cast<std::uint32_t>(list[k].size());
+        s.buffers[k] = terrain::cover_buffer(list[k], (*s.tints)[k]);
+    }
+    const auto t1 = std::chrono::steady_clock::now();
+    s.usec = static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0).count());
+}
+
+}  // namespace
+
+void TerrainPreview::cover_open() {
+    ++cover_generation_;
+    const bool want = ground_cover_opt_ && look8_.cover && scene_.tiers && scene_.layout && terrain_ != nullptr &&
+                      !scene_.ground.type.empty() && models_.ok;
+    if (!want) {
+        return;
+    }
+    bool any = false;
+    for (int c = 0; c < terrain::COVER_KIND_COUNT; ++c) {
+        any = any || !models_.cover_lods[static_cast<std::size_t>(c)].empty();
+    }
+    if (!any) {
+        return;
+    }
+    cover_root_ = memnew(godot::Node3D);
+    cover_root_->set_name("GroundCover");
+    cover_root_->set_visible(cover_visible_);
+    add_child(cover_root_);
+    cover_inputs_ = terrain::CoverInputs{};
+    cover_inputs_.layout = &*scene_.layout;
+    cover_inputs_.elevation = scene_.elevation;
+    cover_inputs_.water = scene_.water;
+    cover_inputs_.cells = &scene_.ground;
+    cover_inputs_.field = &scene_.field;
+    cover_inputs_.control = scene_.control;
+    if (scene_.detail_spacing != 0 && (control_image_.is_valid() || !cover_control_.is_empty())) {
+        if (control_image_.is_valid()) {
+            cover_control_ = control_image_->get_data();
+        }
+        const auto v = static_cast<std::size_t>(scene_.field.layout.n);
+        if (static_cast<std::size_t>(cover_control_.size()) == v * v * sizeof(std::uint32_t)) {
+            cover_inputs_.control = std::span<const std::uint32_t>(reinterpret_cast<const std::uint32_t*>(cover_control_.ptr()), v * v);
+        }
+    }
+    cover_inputs_.plan = scene_.plan.get();
+    cover_inputs_.seed = scene_.seed;
+    cover_inputs_.density_pm = cover_density_;
+    const float full = static_cast<float>(cover_radius_ * static_cast<double>(terrain::COVER_FULL) / terrain::COVER_RADIUS_DEFAULT);
+    const float end = static_cast<float>(cover_radius_ * static_cast<double>(terrain::COVER_END) / terrain::COVER_RADIUS_DEFAULT);
+    godot::Ref<godot::Shader> shader;
+    shader.instantiate();
+    // Second tuning round: the models' LOD dither block is part of the
+    // shader (unmapped_camera), but cover switches LOD 0 to 1 at 24 m by
+    // node as before (below LOD_DITHER_MIN; its instances scale in and out).
+    std::string code = std::string(COVER_SHADER_HEAD) + lod_fade_glsl(Part::declarations) + COVER_SHADER;
+    code.replace(code.find("LOD_VERTEX"), 10, lod_fade_glsl(Part::vertex));
+    code.replace(code.find("LOD_FRAGMENT"), 12, lod_fade_glsl(Part::fragment));
+    shader->set_code(godot::String::utf8(code.c_str(), static_cast<int64_t>(code.size())));
+    for (int c = 0; c < terrain::COVER_KIND_COUNT; ++c) {
+        godot::Ref<godot::ShaderMaterial> m;
+        m.instantiate();
+        m->set_shader(shader);
+        m->set_shader_parameter("albedo_tex", models_.cover_albedo[static_cast<std::size_t>(c)]);
+        m->set_shader_parameter("cover_full", full);
+        m->set_shader_parameter("cover_end", end);
+        const auto& look = COVER_LOOK[static_cast<std::size_t>(c)];
+        m->set_shader_parameter("cover_height", terrain::COVER_TARGET_M[static_cast<std::size_t>(c)]);
+        m->set_shader_parameter("up_bend", look[0]);
+        m->set_shader_parameter("base_dark", look[1]);
+        m->set_shader_parameter("lean", look[2]);
+        m->set_shader_parameter("stretch", look[3]);
+        cover_materials_[static_cast<std::size_t>(c)] = m;
+    }
+    cover_held_ = {};
+    cover_ = std::make_unique<terrain::NearCells>(terrain::build_cover_grid(*scene_.layout, scene_.field),
+                                                  terrain::cover_params(cover_radius_));
+}
+
+void TerrainPreview::cover_close() {
+    godot::WorkerThreadPool* pool = godot::WorkerThreadPool::get_singleton();
+    for (CoverSlot& slot : cover_slots_) {
+        if (slot.busy) {
+            pool->wait_for_task_completion(slot.task);
+            slot = CoverSlot{};
+        }
+    }
+    cover_results_.clear();
+    cover_nodes_.clear();
+    cover_inputs_ = terrain::CoverInputs{};
+    cover_control_ = godot::PackedByteArray();
+    if (cover_root_ != nullptr) {
+        if (!exiting_ && cover_root_->get_parent() == this) {
+            remove_child(cover_root_);
+            cover_root_->queue_free();
+        }
+        cover_root_ = nullptr;
+    }
+    cover_.reset();
+}
+
+void TerrainPreview::compute_cover_slot(int slot) { compute_cover(cover_slots_[static_cast<std::size_t>(slot)]); }
+
+void TerrainPreview::finish_cover_slot(CoverSlot& slot) {
+    const int q = slot.cell;
+    if (slot.generation == cover_generation_ && cover_ != nullptr) {
+        CoverResult result;
+        std::uint64_t n = 0;
+        for (std::size_t k = 0; k < result.buffers.size(); ++k) {
+            result.buffers[k] = std::move(slot.buffers[k]);
+            result.counts[k] = slot.counts[k];
+            n += slot.counts[k];
+        }
+        cover_results_[q] = std::move(result);
+        cover_->computed(q, n);
+        cover_usec_sum_ += slot.usec;
+        cover_usec_max_ = std::max(cover_usec_max_, slot.usec);
+        ++cover_cells_done_;
+    }
+    slot = CoverSlot{};
+}
+
+void TerrainPreview::cover_frame() {
+    if (!cover_) {
+        return;
+    }
+    godot::WorkerThreadPool* pool = godot::WorkerThreadPool::get_singleton();
+    for (CoverSlot& slot : cover_slots_) {
+        if (slot.busy && pool->is_task_completed(slot.task)) {
+            pool->wait_for_task_completion(slot.task);
+            finish_cover_slot(slot);
+        }
+    }
+    terrain::NearViewer viewer;
+    viewer.x = static_cast<double>(fly_.x);
+    viewer.y = static_cast<double>(fly_.y);
+    viewer.z = static_cast<double>(fly_.z);
+    viewer.heading_deg = static_cast<double>(fly_.heading_deg);
+    cover_->update(viewer);
+    for (const int q : cover_->take_released()) {
+        cover_results_.erase(q);
+    }
+    for (const int q : cover_->take_drops()) {
+        cover_free_nodes(q);
+    }
+    const std::uint64_t t0 = now_usec();
+    bool attached = false;
+    for (const int q : cover_->take_attach()) {
+        const auto it = cover_results_.find(q);
+        if (it != cover_results_.end()) {
+            cover_attach(q, it->second);
+            cover_results_.erase(it);
+            attached = true;
+        }
+    }
+    if (attached) {
+        cover_attach_max_ = std::max(cover_attach_max_, now_usec() - t0);
+    }
+    for (const int q : cover_->start_computing()) {
+        CoverSlot fill;
+        fill.busy = true;
+        fill.cell = q;
+        fill.generation = cover_generation_;
+        fill.inputs = &cover_inputs_;
+        fill.tints = &cover_tints_;
+        fill.m = cover_->grid().m;
+        if (veg_threads_ == 0) {
+            compute_cover(fill);
+            finish_cover_slot(fill);
+            continue;
+        }
+        std::size_t index = 0;
+        while (index < cover_slots_.size() && cover_slots_[index].busy) {
+            ++index;
+        }
+        if (index == cover_slots_.size()) {
+            continue;
+        }
+        cover_slots_[index] = std::move(fill);
+        cover_slots_[index].task = pool->add_task(
+            callable_mp(this, &TerrainPreview::compute_cover_slot).bind(static_cast<int>(index)), false, "ground cover");
+    }
+}
+
+void TerrainPreview::cover_attach(int q, CoverResult& result) {
+    const terrain::NearBox& box = cover_->grid().boxes[static_cast<std::size_t>(q)];
+    const godot::AABB aabb(godot::Vector3(static_cast<float>(box.x0), static_cast<float>(box.bot), static_cast<float>(box.z0)),
+                           godot::Vector3(static_cast<float>(box.x1 - box.x0), static_cast<float>(box.top - box.bot),
+                                          static_cast<float>(box.z1 - box.z0)));
+    const float end = static_cast<float>(cover_radius_ * static_cast<double>(terrain::COVER_END) / terrain::COVER_RADIUS_DEFAULT) + 16.0f;
+    const float lod1 = static_cast<float>(cover_radius_ * static_cast<double>(terrain::COVER_LOD1_FROM) / terrain::COVER_RADIUS_DEFAULT);
+    std::vector<godot::MultiMeshInstance3D*>& nodes = cover_nodes_[q];
+    for (int kind = 0; kind < terrain::COVER_KIND_COUNT; ++kind) {
+        const auto k = static_cast<std::size_t>(kind);
+        const std::uint32_t n = result.counts[k];
+        if (n == 0 || models_.cover_lods[k].empty()) {
+            continue;
+        }
+        cover_held_[k] += n;
+        godot::PackedFloat32Array buffer;
+        buffer.resize(static_cast<int64_t>(result.buffers[k].size()));
+        std::memcpy(buffer.ptrw(), result.buffers[k].data(), result.buffers[k].size() * sizeof(float));
+        for (int lod = 0; lod < 2; ++lod) {
+            const auto& lods = models_.cover_lods[k];
+            godot::Ref<godot::MultiMesh> mm;
+            mm.instantiate();
+            mm->set_transform_format(godot::MultiMesh::TRANSFORM_3D);
+            mm->set_use_colors(true);
+            mm->set_use_custom_data(true);
+            mm->set_mesh(lods[std::min<std::size_t>(static_cast<std::size_t>(lod), lods.size() - 1)]);
+            mm->set_instance_count(static_cast<int32_t>(n));
+            mm->set_buffer(buffer);
+            mm->set_custom_aabb(aabb);
+            godot::MultiMeshInstance3D* node = memnew(godot::MultiMeshInstance3D);
+            node->set_name("c" + godot::String::num_int64(q) + "k" + godot::String::num_int64(kind) + "l" + godot::String::num_int64(lod));
+            node->set_multimesh(mm);
+            node->set_material_override(cover_materials_[k]);
+            node->set_cast_shadows_setting(godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
+            node->set_custom_aabb(aabb);
+            node->set_visibility_range_begin(lod == 0 ? 0.0f : lod1);
+            node->set_visibility_range_end(lod == 0 ? lod1 : end);
+            node->set_visibility_range_fade_mode(godot::GeometryInstance3D::VISIBILITY_RANGE_FADE_DISABLED);
+            node->set_layer_mask(1);
+            cover_root_->add_child(node);
+            nodes.push_back(node);
+        }
+    }
+}
+
+void TerrainPreview::cover_free_nodes(int q) {
+    const auto it = cover_nodes_.find(q);
+    if (it == cover_nodes_.end()) {
+        return;
+    }
+    for (godot::MultiMeshInstance3D* node : it->second) {
+        const godot::Ref<godot::MultiMesh> mm = node->get_multimesh();
+        if (mm.is_valid()) {
+            const std::string name = std::string(godot::String(node->get_name()).utf8().get_data());
+            const auto kpos = name.find('k');
+            const auto lpos = name.find('l');
+            if (kpos != std::string::npos && lpos != std::string::npos && name.substr(lpos + 1) == "0") {
+                const int kind = std::stoi(name.substr(kpos + 1, lpos - kpos - 1));
+                if (kind >= 0 && kind < terrain::COVER_KIND_COUNT) {
+                    const auto n = static_cast<std::uint64_t>(mm->get_instance_count());
+                    cover_held_[static_cast<std::size_t>(kind)] -= std::min(cover_held_[static_cast<std::size_t>(kind)], n);
+                }
+            }
+        }
+        cover_root_->remove_child(node);
+        node->queue_free();
+    }
+    cover_nodes_.erase(it);
+}
+
+bool TerrainPreview::toggle_cover() {
+    if (cover_root_ == nullptr) {
+        return false;
+    }
+    cover_visible_ = !cover_visible_;
+    cover_root_->set_visible(cover_visible_);
+    return true;
+}
+
+std::string TerrainPreview::cover_bench_line() const {
+    if (!cover_) {
+        return {};
+    }
+    const terrain::NearCounts k = cover_->counts();
+    std::uint64_t held = 0;
+    std::string per;
+    for (std::size_t c = 0; c < cover_held_.size(); ++c) {
+        held += cover_held_[c];
+        per += (c == 0 ? "" : ", ") + std::to_string(cover_held_[c]);
+    }
+    // Drawn: instances in filled cells within the drawing range.
+    std::uint64_t drawn = 0;
+    const double end = cover_radius_ * static_cast<double>(terrain::COVER_END) / terrain::COVER_RADIUS_DEFAULT + 16.0;
+    for (const int q : cover_->active()) {
+        if (cover_->state(q) == terrain::NearState::filled && cover_->distance(q) <= end) {
+            drawn += cover_->instances(q);
+        }
+    }
+    const std::uint64_t mean = cover_cells_done_ > 0 ? cover_usec_sum_ / cover_cells_done_ : 0;
+    return "cover: cells " + std::to_string(k.filled) + ", instances held " + std::to_string(held) + ", drawn " + std::to_string(drawn) +
+           ", per kind " + per + "; compute mean " + std::to_string(mean) + " us, max " + std::to_string(cover_usec_max_) +
+           " us; attach max " + std::to_string(cover_attach_max_) + " us; late " + std::to_string(k.late);
+}
+
+}  // namespace unmapped

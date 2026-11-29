@@ -81,6 +81,51 @@ std::optional<Look7> parse_look_v3d06(std::string_view list) {
     }
 }
 
+std::optional<Look8> parse_look_v3d07(std::string_view list) {
+    if (list == "all") {
+        return Look8{false, false, false, false, false};
+    }
+    Look8 look;
+    std::size_t start = 0;
+    while (true) {
+        const std::size_t comma = list.find(',', start);
+        const std::string_view item = list.substr(start, comma == std::string_view::npos ? std::string_view::npos : comma - start);
+        if (item == "models") {
+            look.models = false;
+        } else if (item == "cover") {
+            look.cover = false;
+        } else if (item == "veg-shadows") {
+            look.veg_shadows = false;
+        } else if (item == "fog") {
+            look.fog = false;
+        } else if (item == "grade") {
+            look.grade = false;
+        } else {
+            return std::nullopt;
+        }
+        if (comma == std::string_view::npos) {
+            return look;
+        }
+        start = comma + 1;
+    }
+}
+
+std::string restored_items_v3d07(const Look8& look) {
+    std::string out;
+    auto add = [&out](bool restored, const char* name) {
+        if (restored) {
+            out += out.empty() ? "" : ", ";
+            out += name;
+        }
+    };
+    add(!look.models, "models");
+    add(!look.cover, "cover");
+    add(!look.veg_shadows, "veg-shadows");
+    add(!look.fog, "fog");
+    add(!look.grade, "grade");
+    return out;
+}
+
 std::string restored_items_v3d06(const Look7& look) {
     std::string out;
     auto add = [&out](bool restored, const char* name) {

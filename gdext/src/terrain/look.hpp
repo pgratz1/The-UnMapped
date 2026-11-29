@@ -75,6 +75,41 @@ struct Look7 {
 [[nodiscard]] std::string restored_items_v3d06(const Look7& look);
 inline constexpr const char* LOOK_V3D06_REFUSAL = ": all, or a comma list of light, shadows, ao, macro, projection";
 
+// --- V3D-08 9.1: real models, ground cover and vegetation shadows -----------------------
+
+// true = the V3D-08 item; false = V3D-07's (--look-v3d07).
+struct Look8 {
+    bool models = true;
+    bool cover = true;
+    bool veg_shadows = true;
+    bool fog = true;    // second tuning round: the distance fog
+    bool grade = true;  // second tuning round: the muted colour grade
+};
+
+// V3D-08 second tuning round (Paul, 2026-11-29). The distance fog: depth fog
+// in the sky's horizon colour from FOG8_BEGIN to FOG8_END, at most
+// FOG8_DENSITY of the picture, with curve FOG8_CURVE (slow near, faster far).
+inline constexpr float FOG8_BEGIN = 400.0f;
+inline constexpr float FOG8_END = 16000.0f;
+inline constexpr float FOG8_DENSITY = 0.75f;
+inline constexpr float FOG8_CURVE = 1.1f;
+// The sky's horizon colour (Godot's ProceduralSkyMaterial default, the
+// preview's sky), the fog's colour.
+inline constexpr std::array<float, 3> SKY_HORIZON_RGB = {0.6463f, 0.6558f, 0.6708f};
+// The colour grade: the Environment's adjustment, one place for the whole
+// picture (ground, grass, foliage, sea and sky): saturation and contrast.
+inline constexpr float GRADE_SATURATION = 0.62f;
+inline constexpr float GRADE_CONTRAST = 1.04f;
+inline constexpr float GRADE_BRIGHTNESS = 0.98f;
+
+// `all`, or a comma list of models, cover, veg-shadows, fog, grade (repeats allowed):
+// those items false. Anything else: std::nullopt.
+[[nodiscard]] std::optional<Look8> parse_look_v3d07(std::string_view list);
+// The items drawn as in V3D-07, in the order models, cover, veg-shadows,
+// joined by ", "; empty when none is.
+[[nodiscard]] std::string restored_items_v3d07(const Look8& look);
+inline constexpr const char* LOOK_V3D07_REFUSAL = ": all, or a comma list of models, cover, veg-shadows, fog, grade";
+
 // Spec 30 and 1.05; 39 and 0.83 in the tuning round of 2026-11-28 (Paul: at
 // 30 the foothills lie in the ranges' cast shadow). Energy keeps flat ground
 // at 0.525 of direct light (0.83 sin 39 = 0.522), as at 30 degrees.

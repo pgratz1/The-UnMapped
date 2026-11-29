@@ -391,8 +391,12 @@ void run_texture_checks(TerrainPreview& preview, const TerrainCheckOptions& opti
             const int64_t cast = preview.terrain_node()->get("cast_shadows");
             int bad = 0;
             int total = 0;
-            cast_off_below(preview.near_root(), bad, total);
-            cast_off_below(preview.boulders_root(), bad, total);
+            // V3D-08 6.4: with real models the vegetation casts (T67 checks it).
+            const bool veg_cast = preview.models_real();
+            if (!veg_cast) {
+                cast_off_below(preview.near_root(), bad, total);
+                cast_off_below(preview.boulders_root(), bad, total);
+            }
             cast_off_below(preview.markers_root(), bad, total);
             if (preview.sea() != nullptr) {
                 ++total;
@@ -401,7 +405,7 @@ void run_texture_checks(TerrainPreview& preview, const TerrainCheckOptions& opti
             int mesh_bad = 0;
             if (assets != nullptr) {
                 const int64_t mc = assets->call("get_mesh_count");
-                for (int64_t id = 0; id < mc && scene.vegetation; ++id) {
+                for (int64_t id = 0; id < mc && scene.vegetation && !veg_cast; ++id) {
                     godot::Object* ma = assets->call("get_mesh_asset", id);
                     mesh_bad += ma != nullptr && static_cast<int64_t>(ma->get("cast_shadows")) == 0 ? 0 : 1;
                 }

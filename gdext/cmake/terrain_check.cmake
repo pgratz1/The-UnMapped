@@ -83,22 +83,61 @@ function(run_step name)
 endfunction()
 
 # --- 1, 2. Worlds ---------------------------------------------------------------
-run_step("generate seed 49, 512, every stage" "${WORLDGEN_CLI}" generate --seed 49 --map-size 512
-    --data "${DATA_DIR}" --out "${WORK_DIR}/w512/world.db")
+# The four worlds are generated at the same time (V3D-08 tuning round: about
+# 12 s less in a debug build). execute_process starts its COMMANDs together
+# as one pipeline; each is a small cmake -P script that runs one generate
+# with its output captured into <world>/generate.log and prints nothing, so
+# no stage of the pipe writes into a closed pipe (SIGPIPE).
+file(WRITE "${WORK_DIR}/generate_one.cmake" [=[
+string(REPLACE "|" ";" _args "${GEN_ARGS}")
+execute_process(COMMAND "${WORLDGEN_CLI}" ${_args} RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 120)
+file(WRITE "${GEN_LOG}" "exit ${_rc}\n${_out}\n[stderr]\n${_err}\n")
+if(NOT _rc EQUAL 0)
+    message(FATAL_ERROR "generate failed (exit ${_rc}), see ${GEN_LOG}")
+endif()
+]=])
+function(gen_command out world)
+    string(JOIN "|" _a ${ARGN})
+    set(${out} COMMAND "${CMAKE_COMMAND}" "-DWORLDGEN_CLI=${WORLDGEN_CLI}" "-DGEN_ARGS=${_a}"
+        "-DGEN_LOG=${WORK_DIR}/${world}/generate.log" -P "${WORK_DIR}/generate_one.cmake" PARENT_SCOPE)
+endfunction()
+gen_command(_c1 w512 generate --seed 49 --map-size 512 --data "${DATA_DIR}" --out "${WORK_DIR}/w512/world.db")
+gen_command(_c2 w1024 generate --seed 1 --map-size 1024 --until regions --data "${DATA_DIR}" --out "${WORK_DIR}/w1024/world.db")
+gen_command(_c3 elev generate --seed 49 --map-size 512 --until elevation --data "${DATA_DIR}" --out "${WORK_DIR}/elev/world.db")
+gen_command(_c4 pattern generate --seed 42 --test-pattern --out "${WORK_DIR}/pattern/world.db")
+string(TIMESTAMP _g0 "%s" UTC)
+execute_process(${_c1} ${_c2} ${_c3} ${_c4}
+    RESULTS_VARIABLE _gen_rc OUTPUT_VARIABLE _gen_out ERROR_VARIABLE _gen_err TIMEOUT 150)
+string(TIMESTAMP _g1 "%s" UTC)
+math(EXPR _gsecs "${_g1} - ${_g0}")
+message("---- generate seed 49 512 every stage, seed 1 1024 until regions, seed 49 512 until elevation, test pattern: exit ${_gen_rc} (${_gsecs} s)")
+foreach(_w w512 w1024 elev pattern)
+    if(EXISTS "${WORK_DIR}/${_w}/generate.log")
+        file(READ "${WORK_DIR}/${_w}/generate.log" _log)
+        message("[${_w}] ${_log}")
+    endif()
+endforeach()
+if(_gen_err)
+    message("[stderr]\n${_gen_err}")
+endif()
+foreach(_rc IN LISTS _gen_rc)
+    if(NOT _rc EQUAL 0)
+        message(FATAL_ERROR "terrain check: generating the worlds failed (exit codes ${_gen_rc})")
+    endif()
+endforeach()
+foreach(_w w512 w1024 elev pattern)
+    if(NOT EXISTS "${WORK_DIR}/${_w}/world.db")
+        message(FATAL_ERROR "terrain check: ${_w}/world.db was not written")
+    endif()
+endforeach()
 run_step("render biome, 512" "${WORLDGEN_CLI}" render --db "${WORK_DIR}/w512/world.db" --layer biome
     --out "${WORK_DIR}/w512/biome.png")
 run_step("render map, 512" "${WORLDGEN_CLI}" render --db "${WORK_DIR}/w512/world.db" --composite map
     --out "${WORK_DIR}/w512/map.png")
-run_step("generate seed 1, 1024, until regions" "${WORLDGEN_CLI}" generate --seed 1 --map-size 1024
-    --until regions --data "${DATA_DIR}" --out "${WORK_DIR}/w1024/world.db")
 run_step("render biome, 1024" "${WORLDGEN_CLI}" render --db "${WORK_DIR}/w1024/world.db" --layer biome
     --out "${WORK_DIR}/w1024/biome.png")
 run_step("render map, 1024" "${WORLDGEN_CLI}" render --db "${WORK_DIR}/w1024/world.db" --composite map
     --out "${WORK_DIR}/w1024/map.png")
-run_step("generate seed 49, 512, until elevation" "${WORLDGEN_CLI}" generate --seed 49 --map-size 512
-    --until elevation --data "${DATA_DIR}" --out "${WORK_DIR}/elev/world.db")
-run_step("generate test pattern" "${WORLDGEN_CLI}" generate --seed 42 --test-pattern
-    --out "${WORK_DIR}/pattern/world.db")
 
 # --- 3. Import ----------------------------------------------------------------------
 run_step("editor import" "${GODOT}" --headless --path "${PROJECT_DIR}" --import)
@@ -222,7 +261,7 @@ terrain_refusal("--ground-detail 16" "--ground-detail 16: off, 8, 4 or 2" --grou
 terrain_refusal("--detail-threads 17" "--detail-threads 17: a whole number from 0 to 16" --detail-threads 17)
 if(TERRAIN3D)
     run_step("bench, 512 world, ground detail" "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn
-        -- "${WORK_DIR}/w512/world.db" --bench)
+        -- "${WORK_DIR}/w512/world.db" --bench --look-v3d07 all)
     foreach(_line "UNMAPPED-TERRAIN-BENCH: ground detail: 4 m, 2048^2 vertices" "UNMAPPED-TERRAIN-BENCH: ground detail stats: "
                   "UNMAPPED-TERRAIN-BENCH: textures: real 15 at 2048 BC3; files " "UNMAPPED-TERRAIN-BENCH: rock patches: 11 ")
         string(FIND "${STEP_OUTPUT}" "${_line}" _at)
@@ -234,7 +273,7 @@ if(TERRAIN3D)
 endif()
 
 # --- 9. Real textures and light (V3D-07 12.2, T54 to T62) ----------------------------------
-detail_check("512 world, V3D-07 default (a)" w512 ${_expect})
+detail_check("512 world, V3D-07 default (a)" w512 ${_expect} --look-v3d07 all)
 if(STEP_ERROR MATCHES "Texture ID [0-9]+ (albedo|normal)")
     message(FATAL_ERROR "terrain check: T54 Terrain3D reported a texture error:\n${STEP_ERROR}")
 endif()
@@ -246,10 +285,50 @@ detail_check("512 world, --texture-size 1024 --texture-compress none --look-v3d0
 file(MAKE_DIRECTORY "${WORK_DIR}/empty")
 file(COPY_FILE "${PROJECT_DIR}/assets/terrain/manifest.toml" "${WORK_DIR}/empty/manifest.toml")
 detail_check("512 world, --texture-root with the manifest alone --no-trees (d)" w512 ${_expect}
-    --texture-root "${WORK_DIR}/empty" --no-trees)
+    --texture-root "${WORK_DIR}/empty" --no-trees --look-v3d07 all)
 terrain_refusal("--textures x" "--textures x: real or generated" --textures x)
 terrain_refusal("--texture-size 512" "--texture-size 512: 2048 or 1024" --texture-size 512)
 terrain_refusal("--texture-compress dxt" "--texture-compress dxt: bc3, bc7 or none" --texture-compress dxt)
 terrain_refusal("--look-v3d06 trees" "--look-v3d06 trees: all, or a comma list of light, shadows, ao, macro, projection"
     --look-v3d06 trees)
+
+# --- 10. Real models and ground cover (V3D-08 12.2, as built: T63 to T75) -----------------
+# Every run above shows V3D-07's preview (--look-v3d07 all, or --look-v3d06
+# all, which implies it). a: the default; b: cover with placeholder models on
+# the main thread (T70: the same cover placement as a); c: --model-root with
+# the manifest alone (T75: placeholders, the fallback line).
+if(TERRAIN3D)
+    detail_check("512 world, V3D-08 default at the forest, 2 m up (a)" w512 ${_expect} --at-forest --above 2)
+    if(STEP_ERROR MATCHES "SHADER ERROR|glTF|Failed loading")
+        message(FATAL_ERROR "terrain check: T63/T72 an import or shader error:\n${STEP_ERROR}")
+    endif()
+    set(_cover_a "")
+    if(STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: cover hash ([0-9a-f]+)")
+        set(_cover_a "${CMAKE_MATCH_1}")
+    endif()
+    # b and c with generated textures (tuning round, to keep the check under
+    # 240 s in debug): T54 to T62 are run a's and the earlier runs' part, and
+    # neither T70's placement nor T75's fallback reads the textures (b keeps
+    # its markers: without them the pads, and so the cover, differ).
+    detail_check("512 world, --models placeholder --veg-threads 0 (b)" w512 ${_expect} --at-forest --above 2 --models placeholder --veg-threads 0
+        --textures generated)
+    if(NOT STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: cover hash ${_cover_a}" OR _cover_a STREQUAL "")
+        message(FATAL_ERROR "terrain check: T70 the cover placement of run b differs from run a")
+    endif()
+    message("---- T70 cover placement of a and b equal: ${_cover_a}")
+    file(MAKE_DIRECTORY "${WORK_DIR}/emptyveg")
+    file(COPY_FILE "${PROJECT_DIR}/assets/vegetation/manifest.toml" "${WORK_DIR}/emptyveg/manifest.toml")
+    detail_check("512 world, --model-root with the manifest alone --no-markers (c)" w512 ${_expect}
+        --model-root "${WORK_DIR}/emptyveg" --no-markers --textures generated)
+    if(NOT STEP_OUTPUT MATCHES "real models not used" AND NOT STEP_ERROR MATCHES "real models not used")
+        message(FATAL_ERROR "terrain check: T75 no fallback reported for run c")
+    endif()
+    message("---- T75 run c fell back to placeholders")
+endif()
+terrain_refusal("--models x" "--models x: real or placeholder" --models x)
+terrain_refusal("--ground-cover x" "--ground-cover x: on or off" --ground-cover x)
+terrain_refusal("--cover-radius 100" "--cover-radius 100: a multiple of 32 from 64 to 256" --cover-radius 100)
+terrain_refusal("--cover-density 3000" "--cover-density 3000: a whole number from 0 to 2000" --cover-density 3000)
+terrain_refusal("--veg-shadows x" "--veg-shadows x: on or off" --veg-shadows x)
+terrain_refusal("--look-v3d07 trees" "--look-v3d07 trees: all, or a comma list of models, cover, veg-shadows" --look-v3d07 trees)
 message("terrain check: all runs passed")

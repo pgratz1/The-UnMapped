@@ -30,6 +30,7 @@
 #include <godot_cpp/variant/utility_functions.hpp>
 
 #include "terrain/placeholder_meshes.hpp"
+#include "terrain/species.hpp"
 #include "terrain/terrain_preview.hpp"
 
 namespace unmapped {
@@ -58,18 +59,55 @@ void compute_slot(NearSlot& s) {
     const int i = s.cell % s.m;
     const int j = s.cell / s.m;
     const auto instances = terrain::near_instances(*s.inputs, i, j, s.threshold);
-    for (std::size_t k = 0; k < instances.size(); ++k) {
-        s.counts[k] = static_cast<std::uint32_t>(instances[k].size());
-        s.buffers[k] = terrain::instance_buffer(instances[k], s.tint_mode);
+    if (!s.real) {
+        // V3D-07's sets: one per kind, 16 + kind.
+        for (std::size_t k = 0; k < instances.size(); ++k) {
+            const std::size_t set = terrain::PLACEHOLDER_SET + k;
+            s.counts[set] = static_cast<std::uint32_t>(instances[k].size());
+            s.buffers[set] = terrain::instance_buffer(instances[k], s.tint_mode);
+        }
+    } else {
+        // V3D-08 6.2: each instance to its species slot, placement order kept within a set.
+        std::array<std::vector<terrain::Instance>, terrain::DRAW_SETS> split;
+        for (std::size_t k = 0; k < instances.size(); ++k) {
+            for (const terrain::Instance& in : instances[k]) {
+                const int d = terrain::species_draw_at(static_cast<int>(k), in, s.mask);
+                split[static_cast<std::size_t>(d >= 0 ? d : terrain::PLACEHOLDER_SET + (-1 - d))].push_back(in);
+            }
+        }
+        for (std::size_t set = 0; set < split.size(); ++set) {
+            s.counts[set] = static_cast<std::uint32_t>(split[set].size());
+            if (!split[set].empty()) {
+                s.buffers[set] = terrain::instance_buffer(split[set], s.tint_mode);
+            }
+        }
     }
     const auto t1 = std::chrono::steady_clock::now();
     s.usec = static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0).count());
     if (s.boulders != nullptr) {
         // V3D-06 11: the cell's boulders on the same task.
         const auto boulders = terrain::near_boulders(*s.boulders, i, j);
-        for (std::size_t k = 0; k < boulders.size(); ++k) {
-            s.boulder_counts[k] = static_cast<std::uint32_t>(boulders[k].size());
-            s.boulder_buffers[k] = terrain::boulder_buffer(boulders[k]);
+        if (!s.real) {
+            for (std::size_t k = 0; k < boulders.size(); ++k) {
+                s.boulder_counts[k] = static_cast<std::uint32_t>(boulders[k].size());
+                s.boulder_buffers[k] = terrain::boulder_buffer(boulders[k]);
+            }
+        } else {
+            std::array<std::vector<terrain::Boulder>, terrain::BOULDER_SETS> split;
+            for (std::size_t k = 0; k < boulders.size(); ++k) {
+                for (const terrain::Boulder& b : boulders[k]) {
+                    const int d = terrain::species_draw(terrain::ROCK_KIND, b.ground, b.hash, s.mask);
+                    split[d >= 0 ? static_cast<std::size_t>(3 + d - 10) : k].push_back(b);
+                }
+            }
+            for (std::size_t k = 0; k < split.size(); ++k) {
+                s.boulder_counts[k] = static_cast<std::uint32_t>(split[k].size());
+                if (split[k].empty()) {
+                    continue;
+                }
+                s.boulder_buffers[k] = k < 3 || s.rock_tints == nullptr ? terrain::boulder_buffer(split[k])
+                                                                        : terrain::boulder_buffer_tinted(split[k], *s.rock_tints);
+            }
         }
         const auto t2 = std::chrono::steady_clock::now();
         s.boulder_usec = static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count());
@@ -82,6 +120,7 @@ struct Range {
     float end;
     float margin;
     bool fade;
+    bool dither = false;  // real models: begin and end are the nominal switch of the shader's dither
 };
 
 Range near_range(int kind, int lod) {
@@ -126,7 +165,8 @@ void TerrainPreview::near_open() {
     params.max_in_flight = veg_threads_ > 0 ? veg_threads_ : 2;
     near_ = std::make_unique<terrain::NearCells>(
         terrain::build_near_grid(*scene_.layout, scene_.heights, &scene_.field,
-                                 boulders_on_ ? terrain::NEAR_BOX_BELOW_BOULDERS : terrain::NEAR_BOX_BELOW),
+                                 boulders_on_ ? terrain::NEAR_BOX_BELOW_BOULDERS : terrain::NEAR_BOX_BELOW,
+                                 scene_.models_real ? terrain::species_box_top() : terrain::NEAR_BOX_ABOVE),
         params);
 }
 
@@ -205,6 +245,7 @@ void TerrainPreview::near_frame() {
     near_stats_.attach_usec = 0;
     near_stats_.in_flight = 0;
     if (!near_) {
+        cover_frame();  // V3D-08 5.1
         return;
     }
     godot::WorkerThreadPool* pool = godot::WorkerThreadPool::get_singleton();
@@ -256,6 +297,9 @@ void TerrainPreview::near_frame() {
         fill.m = near_->grid().m;
         fill.tint_mode = tier_colours_ ? 1 : 0;
         fill.boulders = boulders_on_ ? &boulder_inputs_ : nullptr;
+        fill.real = scene_.models_real;
+        fill.mask = models_.mask;
+        fill.rock_tints = &rock_tints_;
         if (veg_threads_ == 0) {
             // --veg-threads 0: on the main thread, at most 2 cells a frame.
             compute_slot(fill);
@@ -275,6 +319,7 @@ void TerrainPreview::near_frame() {
             callable_mp(this, &TerrainPreview::compute_near_slot).bind(static_cast<int>(index)), false, "near vegetation");
     }
     near_stats_.in_flight = near_->counts().computing;
+    cover_frame();  // V3D-08 5.1: after the vegetation
     if (forest_recording_) {
         forest_filled_ += near_stats_.attached.size();
         forest_dropped_ += near_stats_.dropped.size();
@@ -290,78 +335,148 @@ void TerrainPreview::near_attach(int q, NearResult& result) {
                            godot::Vector3(static_cast<float>(box.x1 - box.x0), static_cast<float>(box.top - box.bot),
                                           static_cast<float>(box.z1 - box.z0)));
     std::vector<godot::MultiMeshInstance3D*>& nodes = near_nodes_[q];
-    for (int kind = 0; kind < terrain::VEGETATION_KINDS; ++kind) {
-        const auto k = static_cast<std::size_t>(kind);
+    const bool shadows = veg_shadows_on();
+    auto add_node_box = [&](godot::Node3D* parent, std::vector<godot::MultiMeshInstance3D*>& list, const godot::String& name,
+                            const godot::Ref<godot::ArrayMesh>& mesh, const godot::PackedFloat32Array& buffer, std::uint32_t n, Range r,
+                            bool cast, const godot::AABB& bbox) {
+        if (r.dither) {
+            // Second tuning round: the instances switch in their shader;
+            // the node is drawn wherever any of them may still be (its
+            // ranges widened by the spread, the dither band and half its
+            // box's diagonal).
+            const std::array<float, 2> nr = terrain::lod_node_range(r.begin, r.end, 0.5f * bbox.size.length());
+            r = Range{nr[0], nr[1], 0.0f, false, true};
+        }
+        godot::Ref<godot::MultiMesh> mm;
+        mm.instantiate();
+        mm->set_transform_format(godot::MultiMesh::TRANSFORM_3D);
+        mm->set_use_colors(true);
+        mm->set_mesh(mesh);
+        mm->set_instance_count(static_cast<int32_t>(n));
+        mm->set_buffer(buffer);
+        mm->set_custom_aabb(bbox);
+        godot::MultiMeshInstance3D* node = memnew(godot::MultiMeshInstance3D);
+        node->set_name(name);
+        node->set_multimesh(mm);
+        node->set_cast_shadows_setting(cast ? godot::GeometryInstance3D::SHADOW_CASTING_SETTING_ON
+                                            : godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
+        node->set_custom_aabb(bbox);
+        node->set_visibility_range_begin(r.begin);
+        node->set_visibility_range_end(r.end);
+        node->set_visibility_range_end_margin(r.margin);
+        node->set_visibility_range_fade_mode(r.fade ? godot::GeometryInstance3D::VISIBILITY_RANGE_FADE_SELF
+                                                    : godot::GeometryInstance3D::VISIBILITY_RANGE_FADE_DISABLED);
+        node->set_layer_mask(1);
+        parent->add_child(node);
+        list.push_back(node);
+    };
+    auto add_node = [&](godot::Node3D* parent, std::vector<godot::MultiMeshInstance3D*>& list, const godot::String& name,
+                        const godot::Ref<godot::ArrayMesh>& mesh, const godot::PackedFloat32Array& buffer, std::uint32_t n, Range r,
+                        bool cast) { add_node_box(parent, list, name, mesh, buffer, n, r, cast, aabb); };
+    // V3D-08 as built: LOD 0 and 1 (to 30 to 150 m) are drawn per 64 m tile
+    // of the cell, so a node's visibility range (measured to its box) picks
+    // the LOD of the trees near the camera, not of the whole 256 m cell.
+    auto add_tiled = [&](godot::Node3D* parent, std::vector<godot::MultiMeshInstance3D*>& list, const godot::String& name,
+                         const godot::Ref<godot::ArrayMesh>& mesh, const std::vector<float>& data, Range r, bool cast) {
+        constexpr int T = 4;
+        const double side = (box.x1 - box.x0) / T;
+        std::array<std::vector<float>, T * T> tiles;
+        for (std::size_t i = 0; i + 16 <= data.size(); i += 16) {
+            const int tx = std::clamp(static_cast<int>((static_cast<double>(data[i + 3]) - box.x0) / side), 0, T - 1);
+            const int tz = std::clamp(static_cast<int>((static_cast<double>(data[i + 11]) - box.z0) / side), 0, T - 1);
+            auto& t = tiles[static_cast<std::size_t>(tz * T + tx)];
+            t.insert(t.end(), data.begin() + static_cast<std::ptrdiff_t>(i), data.begin() + static_cast<std::ptrdiff_t>(i + 16));
+        }
+        for (int k = 0; k < T * T; ++k) {
+            const auto& t = tiles[static_cast<std::size_t>(k)];
+            if (t.empty()) {
+                continue;
+            }
+            godot::PackedFloat32Array b;
+            b.resize(static_cast<int64_t>(t.size()));
+            std::memcpy(b.ptrw(), t.data(), t.size() * sizeof(float));
+            const godot::AABB tb(godot::Vector3(static_cast<float>(box.x0 + side * (k % T)), static_cast<float>(box.bot),
+                                                static_cast<float>(box.z0 + side * (k / T))),
+                                 godot::Vector3(static_cast<float>(side), static_cast<float>(box.top - box.bot), static_cast<float>(side)));
+            add_node_box(parent, list, name + godot::String("t") + godot::String::num_int64(k), mesh, b, static_cast<std::uint32_t>(t.size() / 16), r, cast,
+                         tb);
+        }
+    };
+    auto to_buffer = [](const std::vector<float>& v) {
+        godot::PackedFloat32Array buffer;
+        buffer.resize(static_cast<int64_t>(v.size()));
+        std::memcpy(buffer.ptrw(), v.data(), v.size() * sizeof(float));
+        return buffer;
+    };
+    for (int set = 0; set < terrain::DRAW_SETS; ++set) {
+        const auto k = static_cast<std::size_t>(set);
         const std::uint32_t n = result.counts[k];
         if (n == 0) {
             continue;
         }
-        godot::PackedFloat32Array buffer;
-        buffer.resize(static_cast<int64_t>(result.buffers[k].size()));
-        std::memcpy(buffer.ptrw(), result.buffers[k].data(), result.buffers[k].size() * sizeof(float));
-        for (int lod = 0; lod < terrain::lod_count(kind); ++lod) {
-            godot::Ref<godot::MultiMesh> mm;
-            mm.instantiate();
-            mm->set_transform_format(godot::MultiMesh::TRANSFORM_3D);
-            mm->set_use_colors(true);
-            mm->set_mesh(veg_meshes_[k][static_cast<std::size_t>(lod)]);
-            mm->set_instance_count(static_cast<int32_t>(n));
-            mm->set_buffer(buffer);
-            mm->set_custom_aabb(aabb);
-            godot::MultiMeshInstance3D* node = memnew(godot::MultiMeshInstance3D);
-            node->set_name("n" + godot::String::num_int64(q) + "k" + godot::String::num_int64(kind) + "l" +
-                           godot::String::num_int64(lod));
-            node->set_multimesh(mm);
-            node->set_cast_shadows_setting(godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
-            node->set_custom_aabb(aabb);
-            const Range r = near_range(kind, lod);
-            node->set_visibility_range_begin(r.begin);
-            node->set_visibility_range_end(r.end);
-            node->set_visibility_range_end_margin(r.margin);
-            node->set_visibility_range_fade_mode(r.fade ? godot::GeometryInstance3D::VISIBILITY_RANGE_FADE_SELF
-                                                        : godot::GeometryInstance3D::VISIBILITY_RANGE_FADE_DISABLED);
-            node->set_layer_mask(1);
-            near_root_->add_child(node);
-            nodes.push_back(node);
+        const godot::PackedFloat32Array buffer = to_buffer(result.buffers[k]);
+        if (set >= terrain::PLACEHOLDER_SET) {
+            // V3D-07's nodes n<q>k<kind>l<lod>.
+            const int kind = set - terrain::PLACEHOLDER_SET;
+            for (int lod = 0; lod < terrain::lod_count(kind); ++lod) {
+                add_node(near_root_, nodes,
+                         "n" + godot::String::num_int64(q) + "k" + godot::String::num_int64(kind) + "l" + godot::String::num_int64(lod),
+                         veg_meshes_[static_cast<std::size_t>(kind)][static_cast<std::size_t>(lod)], buffer, n, near_range(kind, lod), false);
+            }
+            continue;
+        }
+        // V3D-08 6.3: n<q>s<slot>l<lod>, the species' ranges; the last LOD
+        // of trees and snags fades out beyond 1,200 m as V3D-03 4.1.
+        const terrain::SpeciesInfo& sp = terrain::SPECIES[k];
+        const auto& lods = models_.slot_lods[k];
+        for (int lod = 0; lod < static_cast<int>(lods.size()); ++lod) {
+            const bool cast = shadows && ((sp.kind == 0 || sp.kind == 1 || sp.kind == 4) ? lod <= 2 : lod == 0);
+            const godot::String name =
+                "n" + godot::String::num_int64(q) + "s" + godot::String::num_int64(set) + "l" + godot::String::num_int64(lod);
+            const std::array<float, 2> sw = terrain::lod_switch(set, lod);
+            const Range r{sw[0], sw[1], 0.0f, false, true};
+            if (lod <= 1) {
+                add_tiled(near_root_, nodes, name, lods[static_cast<std::size_t>(lod)], result.buffers[k], r, cast);
+            } else {
+                add_node(near_root_, nodes, name, lods[static_cast<std::size_t>(lod)], buffer, n, r, cast);
+            }
         }
     }
     if (boulders_root_ == nullptr) {
         return;
     }
-    // V3D-06 11: per shape with boulders and LOD, b<q>s<shape>l<lod>.
+    // V3D-06 11: per shape with boulders and LOD, b<q>s<shape>l<lod>;
+    // V3D-08: real rocks b<q>r<slot>l<lod>.
     std::vector<godot::MultiMeshInstance3D*>& rocks = boulder_nodes_[q];
-    for (int shape = 0; shape < terrain::BOULDER_SHAPES; ++shape) {
-        const auto k = static_cast<std::size_t>(shape);
+    for (int set = 0; set < terrain::BOULDER_SETS; ++set) {
+        const auto k = static_cast<std::size_t>(set);
         const std::uint32_t n = result.boulder_counts[k];
         if (n == 0) {
             continue;
         }
-        godot::PackedFloat32Array buffer;
-        buffer.resize(static_cast<int64_t>(result.boulder_buffers[k].size()));
-        std::memcpy(buffer.ptrw(), result.boulder_buffers[k].data(), result.boulder_buffers[k].size() * sizeof(float));
-        for (int lod = 0; lod < 2; ++lod) {
-            godot::Ref<godot::MultiMesh> mm;
-            mm.instantiate();
-            mm->set_transform_format(godot::MultiMesh::TRANSFORM_3D);
-            mm->set_use_colors(true);
-            mm->set_mesh(boulder_meshes_[k][static_cast<std::size_t>(lod)]);
-            mm->set_instance_count(static_cast<int32_t>(n));
-            mm->set_buffer(buffer);
-            mm->set_custom_aabb(aabb);
-            godot::MultiMeshInstance3D* node = memnew(godot::MultiMeshInstance3D);
-            node->set_name("b" + godot::String::num_int64(q) + "s" + godot::String::num_int64(shape) + "l" +
-                           godot::String::num_int64(lod));
-            node->set_multimesh(mm);
-            node->set_cast_shadows_setting(godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
-            node->set_custom_aabb(aabb);
-            node->set_visibility_range_begin(lod == 0 ? 0.0f : terrain::BOULDER_LOD0_END);
-            node->set_visibility_range_end(lod == 0 ? terrain::BOULDER_LOD0_END : terrain::BOULDER_LOD1_END);
-            node->set_visibility_range_end_margin(lod == 0 ? 0.0f : terrain::BOULDER_FADE);
-            node->set_visibility_range_fade_mode(lod == 0 ? godot::GeometryInstance3D::VISIBILITY_RANGE_FADE_DISABLED
-                                                          : godot::GeometryInstance3D::VISIBILITY_RANGE_FADE_SELF);
-            node->set_layer_mask(1);
-            boulders_root_->add_child(node);
-            rocks.push_back(node);
+        const godot::PackedFloat32Array buffer = to_buffer(result.boulder_buffers[k]);
+        if (set < terrain::BOULDER_SHAPES) {
+            for (int lod = 0; lod < 2; ++lod) {
+                const Range r = lod == 0 ? Range{0.0f, terrain::BOULDER_LOD0_END, 0.0f, false}
+                                         : Range{terrain::BOULDER_LOD0_END, terrain::BOULDER_LOD1_END, terrain::BOULDER_FADE, true};
+                add_node(boulders_root_, rocks,
+                         "b" + godot::String::num_int64(q) + "s" + godot::String::num_int64(set) + "l" + godot::String::num_int64(lod),
+                         boulder_meshes_[k][static_cast<std::size_t>(lod)], buffer, n, r, false);
+            }
+            continue;
+        }
+        const int slot = 10 + set - 3;
+        const auto& lods = models_.slot_lods[static_cast<std::size_t>(slot)];
+        for (int lod = 0; lod < static_cast<int>(lods.size()); ++lod) {
+            const godot::String name =
+                "b" + godot::String::num_int64(q) + "r" + godot::String::num_int64(slot) + "l" + godot::String::num_int64(lod);
+            const std::array<float, 2> sw = terrain::lod_switch(slot, lod);
+            const Range r{sw[0], sw[1], 0.0f, false, true};
+            if (lod <= 1) {
+                add_tiled(boulders_root_, rocks, name, lods[static_cast<std::size_t>(lod)], result.boulder_buffers[k], r, shadows && lod == 0);
+            } else {
+                add_node(boulders_root_, rocks, name, lods[static_cast<std::size_t>(lod)], buffer, n, r, false);
+            }
         }
     }
 }
@@ -432,6 +547,9 @@ void TerrainPreview::print_tiers_line() {
                                    num(static_cast<std::uint64_t>(veg_radius_)), " m, ", settled, ", near cells ",
                                    num(k.filled), ", near instances ", num(k.instances), ", memory static ",
                                    to_godot(terrain::one_decimal(static_mb())), " MB");
+    if (const std::string line = cover_bench_line(); !line.empty()) {
+        godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: ", to_godot(line));  // V3D-08 9.3
+    }
     if (boulders_on_) {
         // V3D-06 13.3.
         const std::uint64_t mean = boulder_cells_ > 0 ? boulder_usec_sum_ / boulder_cells_ : 0;

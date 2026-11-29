@@ -1,0 +1,1808 @@
+# V3D-08 vegetation and rock models: provenance and budget (spec 7.2). Written by
+# gdext/tools/vegetation_prep/make_manifest.py; the bytes and SHA-256 of every file are the record.
+version = 1
+budget_bytes = 160000000
+licence_file = "LICENSE-CC0-1.0.txt"
+licence_sha256 = "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+
+[[asset]]
+name = "boulder_01"
+slot = 10
+kind = "rock"
+source = "Poly Haven"
+page = "https://polyhaven.com/a/boulder_01"
+licence = "CC0-1.0"
+fetched = "2026-11-28"
+height_m = 1.3731
+tris = [4000, 800, 120]
+prep_version = 1
+crown_rgb = [0.20000, 0.30000, 0.15000]
+bark_rgb = [0.17568, 0.11693, 0.07566]
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/boulder_01/boulder_01_1k.gltf"
+bytes = 2773
+sha256 = "51487934db898b4c24072780a451e34eca5c02e3ada24a62bbc600bbc4019e92"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/boulder_01/boulder_01_arm_1k.jpg"
+bytes = 659386
+sha256 = "c57187c5746b6be913fa53846cb44ff78743e7ca5000f131c9627b99563c2b87"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/boulder_01/boulder_01_diff_1k.jpg"
+bytes = 987467
+sha256 = "c38f0e918f6dc16b8d386ba3cdd89805c78320c119a1ceec85856f82b09a65b8"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/boulder_01/boulder_01.bin"
+bytes = 2938808
+sha256 = "7f5b06503d62bd95bfe9c6b8a354a5cc8ff04a4d271a8cf87a3e3125db4232d7"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/boulder_01/boulder_01_nor_gl_1k.jpg"
+bytes = 1183552
+sha256 = "0810cf6e89d89bb6eb065b4d2e2855288f5dcbd2c15c6e40ab90d462021b50aa"
+[[asset.file]]
+role = "model"
+file = "boulder_01.glb"
+bytes = 243348
+sha256 = "fb93c392974089f4b3b1d5db2a38f6f71d3f8cf58e5e401af5e4c14b2787c43f"
+[[asset.file]]
+role = "rock_colour"
+file = "boulder_01_rock_colour_1k.jpg"
+bytes = 389367
+sha256 = "70ea014ada9e1f190d6529370895bab98861d19d9b1e5b97b04425384d034dee"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "rock_normal_gl"
+file = "boulder_01_rock_normal_gl_1k.jpg"
+bytes = 466750
+sha256 = "3717555ddb00949650dade9691b4b7d061914faef15074ece979736b110e7666"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "rock_rough"
+file = "boulder_01_rock_rough_1k.png"
+bytes = 506663
+sha256 = "f5d91179004e9bb2ab772838b5d5cff792c6544be11181c311b23b084f074ba0"
+width = 1024
+height = 1024
+
+[[asset]]
+name = "dead_tree_trunk"
+slot = 8
+kind = "snag"
+source = "Poly Haven"
+page = "https://polyhaven.com/a/dead_tree_trunk"
+licence = "CC0-1.0"
+fetched = "2026-11-28"
+height_m = 3.0471
+tris = [8000, 1500, 6, 6]
+prep_version = 1
+crown_rgb = [0.20000, 0.30000, 0.15000]
+bark_rgb = [0.04610, 0.03325, 0.01664]
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/dead_tree_trunk/dead_tree_trunk_1k.gltf"
+bytes = 2812
+sha256 = "8baaf1ff66ba1f79acdceed0dc3797a882990a3abb10b18abe56762f34c26e39"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/dead_tree_trunk/dead_tree_trunk_arm_1k.jpg"
+bytes = 724384
+sha256 = "0e0f7d64ac4ee3a7e7861a48f4bbd1ec2c026facd8f48b756f6b5d4557af3fd3"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/dead_tree_trunk/dead_tree_trunk_nor_gl_1k.jpg"
+bytes = 1053075
+sha256 = "b7c393204c93f0c67535ff3b5d723b26598f9dbb2b5110b74249ab88189f026f"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/dead_tree_trunk/dead_tree_trunk_diff_1k.jpg"
+bytes = 713480
+sha256 = "bc31d7d23db90d90cfb568c583914eeec11b29716b79096818b706a9e3e0216c"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/dead_tree_trunk/dead_tree_trunk.bin"
+bytes = 2293788
+sha256 = "c1ac6b3195246e8647a28eee2fbfdd4712a045c7cf2dcb4f5abcc2d40a446ca6"
+[[asset.file]]
+role = "model"
+file = "dead_tree_trunk.glb"
+bytes = 339900
+sha256 = "a124092ab0480e58752304f2c89416012b020ea51defcb008446aaa84040d54f"
+[[asset.file]]
+role = "bark_colour"
+file = "dead_tree_trunk_bark_colour_1k.jpg"
+bytes = 261553
+sha256 = "752040fc6cf951bf04f72dccec9b8fd7100c6561ba64d7c58e90effdf640a265"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "bark_normal_gl"
+file = "dead_tree_trunk_bark_normal_gl_1k.jpg"
+bytes = 396314
+sha256 = "28b36077a5a417c5247ef390e8783b09e0bfb67df79c62ce23a180310631ee5b"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "bark_rough"
+file = "dead_tree_trunk_bark_rough_1k.png"
+bytes = 557222
+sha256 = "6ebf2ce9303744f8e535cfdabbdd0ff8f702b45317d1420b158a91adb9125356"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "impostor_colour"
+file = "dead_tree_trunk_impostor_colour_1k.jpg"
+bytes = 34806
+sha256 = "dc870a8b11339ad5767917edf0266b4e18fd6f14732877aa904f818bf5240a9c"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "impostor_opacity"
+file = "dead_tree_trunk_impostor_opacity_1k.png"
+bytes = 8505
+sha256 = "7d65a988054939fdee2d30b06e68cc455ecec806e50e788dd2c478a4920e1822"
+width = 1024
+height = 1024
+
+[[asset]]
+name = "dead_tree_trunk_02"
+slot = 9
+kind = "snag"
+source = "Poly Haven"
+page = "https://polyhaven.com/a/dead_tree_trunk_02"
+licence = "CC0-1.0"
+fetched = "2026-11-28"
+height_m = 4.0573
+tris = [8000, 1500, 6, 6]
+prep_version = 1
+crown_rgb = [0.20000, 0.30000, 0.15000]
+bark_rgb = [0.14775, 0.09458, 0.04953]
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/dead_tree_trunk_02/dead_tree_trunk_02_1k.gltf"
+bytes = 2849
+sha256 = "b486ab1f0c7f4972e0eec97b19de53b26a34d09f07da5f9c2a70f8621f9e574c"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/dead_tree_trunk_02/dead_tree_trunk_02_diff_1k.jpg"
+bytes = 932059
+sha256 = "fac23e81ab5639dcde93db605e5dd94c65e0aa2b1fb4a303f37de9afbb9af5b4"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/dead_tree_trunk_02/dead_tree_trunk_02_arm_1k.jpg"
+bytes = 805609
+sha256 = "ea15561ce36572ebd0db3c997f70d68a76d4bcbfef7efb4f91c8fd3b5f766e62"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/dead_tree_trunk_02/dead_tree_trunk_02_nor_gl_1k.jpg"
+bytes = 1192056
+sha256 = "9b26c29b89afced0ddb91dbe6f917e59038bed5ba6076dfceb8d1b4b00ca04f7"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/dead_tree_trunk_02/dead_tree_trunk_02.bin"
+bytes = 1974352
+sha256 = "2b1b7ca07d98396ddc1987e367dcff9734df16b62e997c14837512d134687ded"
+[[asset.file]]
+role = "model"
+file = "dead_tree_trunk_02.glb"
+bytes = 409928
+sha256 = "4d608343aafd2cfc396148676bf1b278d2414904bb8ebbbb8e8dfefcc4724542"
+[[asset.file]]
+role = "bark_colour"
+file = "dead_tree_trunk_02_bark_colour_1k.jpg"
+bytes = 373962
+sha256 = "0ac5c36ba48b9c31d3aae9282321f4475b9e5762da5a4948972af911bd0ca728"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "bark_normal_gl"
+file = "dead_tree_trunk_02_bark_normal_gl_1k.jpg"
+bytes = 471255
+sha256 = "e5a88e0fc38e2fb21d72381a98e80925be6e9d00eda611fd2cdb3c1532e8920a"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "bark_rough"
+file = "dead_tree_trunk_02_bark_rough_1k.png"
+bytes = 567119
+sha256 = "bfa06788012bfe25bec4000780a4568de6e6cd94cb121941b7b8110239267d2a"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "impostor_colour"
+file = "dead_tree_trunk_02_impostor_colour_1k.jpg"
+bytes = 40705
+sha256 = "ab66ae367fed6fff27154bbc783d305f8711c73e34acf098fc2d947cb630bb2c"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "impostor_opacity"
+file = "dead_tree_trunk_02_impostor_opacity_1k.png"
+bytes = 10804
+sha256 = "899457d7ab4bedcd9f220cd02bd3c536ba53df7129b214ac2edefa6122d301fe"
+width = 1024
+height = 1024
+
+[[asset]]
+name = "dry_branches_medium_01"
+cover = "c4"
+kind = "twigs"
+source = "Poly Haven"
+page = "https://polyhaven.com/a/dry_branches_medium_01"
+licence = "CC0-1.0"
+fetched = "2026-11-28"
+height_m = 1.2872
+tris = [117, 23]
+prep_version = 1
+crown_rgb = [0.20000, 0.30000, 0.15000]
+bark_rgb = [0.08488, 0.06931, 0.05506]
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/dry_branches_medium_01/dry_branches_medium_01_1k.gltf"
+bytes = 5844
+sha256 = "23f328ded9be1e151ccd7994b303c70221551544c4857a71474c1c01a14b8a22"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/dry_branches_medium_01/dry_branches_medium_01_arm_1k.jpg"
+bytes = 831180
+sha256 = "6d1ba6f4763d2815301a15bf62eaf68c345cecafb107e2681d12f26fbc657f5a"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/dry_branches_medium_01/dry_branches_medium_01_diff_1k.jpg"
+bytes = 778799
+sha256 = "1fbaf810a9ca29d2faf0a179834e8dce10cf4854bafe13f63af111030b3ec660"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/dry_branches_medium_01/dry_branches_medium_01_nor_gl_1k.jpg"
+bytes = 1170647
+sha256 = "62f5205bfec599000bb7a430e003bbada939bc8d7976a7d3ab7709fd5893413c"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/dry_branches_medium_01/dry_branches_medium_01.bin"
+bytes = 465172
+sha256 = "969da1e8cbb2d8201e7fa0fc0dac5b19ef354b32c3d8c62dd9faa7cb3833d8ca"
+[[asset.file]]
+role = "model"
+file = "dry_branches_medium_01.glb"
+bytes = 14088
+sha256 = "3bdb2d3a97f26a9e7c0db4f020479abd497d606a1830f76fd1a77f3a76e5ad2f"
+[[asset.file]]
+role = "rock_colour"
+file = "dry_branches_medium_01_rock_colour_512.jpg"
+bytes = 85738
+sha256 = "90a288d50de4e9d035c364db7581af01806f90f668df48cd38d02293292a570c"
+width = 512
+height = 512
+[[asset.file]]
+role = "rock_normal_gl"
+file = "dry_branches_medium_01_rock_normal_gl_512.jpg"
+bytes = 122109
+sha256 = "c75f4e2f0bee2bb8d60d9013cd05408cc2475cf89acce436965394b1a15dc4bb"
+width = 512
+height = 512
+[[asset.file]]
+role = "rock_rough"
+file = "dry_branches_medium_01_rock_rough_512.png"
+bytes = 159689
+sha256 = "d9d42cac34e8c35267e018c13011a4004e058aa7153b19e66de043f33c13ec8c"
+width = 512
+height = 512
+
+[[asset]]
+name = "fern_02"
+cover = "c2"
+kind = "fern"
+source = "Poly Haven"
+page = "https://polyhaven.com/a/fern_02"
+licence = "CC0-1.0"
+fetched = "2026-11-28"
+height_m = 1.0095
+tris = [72, 18]
+prep_version = 1
+crown_rgb = [0.07722, 0.11400, 0.02124]
+bark_rgb = [0.07722, 0.11400, 0.02124]
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fern_02/fern_02_1k.gltf"
+bytes = 6899
+sha256 = "33974295ee19670af4877705fc7d91f33f42d6302f0d44a625e072271223031f"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_arm_1k.jpg"
+bytes = 280359
+sha256 = "ebfb5d76ce9cbdaec20bcd22dce9b755f0b1b8650ef29ca13555e3e6961025d7"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_diff_1k.jpg"
+bytes = 315705
+sha256 = "a828a6e7b4c01c826911e2eac4b3afc7457dab7b3b392a31c681ed88b7d50029"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_nor_gl_1k.jpg"
+bytes = 367222
+sha256 = "45bce132c6e96a0864bc89ab5da51361ab3f4afa83a6669ae499ab5ca811f621"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/fern_02/fern_02.bin"
+bytes = 176176
+sha256 = "fe1abb762bcbbc7ad9e86925c8080437a62add257d9280e9142fdc85c226e64c"
+[[asset.file]]
+role = "model"
+file = "fern_02.glb"
+bytes = 8964
+sha256 = "197811d53bc552411b26bfc820b5edf5680e73aa9b65f189236ee840a31ebe49"
+[[asset.file]]
+role = "leaf_colour"
+file = "fern_02_leaf_colour_512.jpg"
+bytes = 38196
+sha256 = "47322b001badb9ff19b048ca5f14454cad236b8af7c0c13e1e448fd4d08a2d6d"
+width = 512
+height = 512
+[[asset.file]]
+role = "leaf_opacity"
+file = "fern_02_leaf_opacity_512.png"
+bytes = 10995
+sha256 = "51f0071c42e306d26039a701c90c726705e6f6bd84b49d6189a724028c5194b5"
+width = 512
+height = 512
+
+[[asset]]
+name = "grass_medium_01"
+cover = "c0"
+kind = "grass tuft"
+source = "Poly Haven"
+page = "https://polyhaven.com/a/grass_medium_01"
+licence = "CC0-1.0"
+fetched = "2026-11-28"
+height_m = 0.3290
+tris = [10, 4]
+prep_version = 1
+crown_rgb = [0.07640, 0.08398, 0.02295]
+bark_rgb = [0.07640, 0.08398, 0.02295]
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_01/grass_medium_01_1k.gltf"
+bytes = 27110
+sha256 = "3e5e2a314c94e16de54fd7c28e41709731fbd2b1613ab539f1544f622ddb6a85"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_01/grass_medium_01_nor_gl_1k.jpg"
+bytes = 956166
+sha256 = "cae298d3d1d7ff7c7e210ad8ac772b96706e356f9315a6b04fde373ce01ccf1e"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_01/grass_medium_01_diff_1k.jpg"
+bytes = 395673
+sha256 = "71495bd6a11fddcab0aaff38246fea1a7b802a705483f1c7cbca53955daa8050"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_01/grass_medium_01_arm_1k.jpg"
+bytes = 679518
+sha256 = "9a3a30f72bc02f4398967c5b08f2d20cce30bd423a2613b42a727034296fa3ae"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/grass_medium_01/grass_medium_01.bin"
+bytes = 1006632
+sha256 = "f4587cabdb96a2e96d8be644923dc954a248edfaaa717a0ff224cacb898bee1f"
+[[asset.file]]
+role = "model"
+file = "grass_medium_01.glb"
+bytes = 4096
+sha256 = "4e411519db52b3d59e2436819ed69b6259ed84ea997e6ddd6af5e4c54d2c8a3d"
+[[asset.file]]
+role = "leaf_colour"
+file = "grass_medium_01_leaf_colour_1024.jpg"
+bytes = 106990
+sha256 = "f1ee90a4d6335c2962f6a3e4eb64184aa921a3df1a48d7f4086c505d946f8709"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "leaf_opacity"
+file = "grass_medium_01_leaf_opacity_1024.png"
+bytes = 43491
+sha256 = "8ba9b60dd12c1fb72707692e8179421fa4c2fd2abd7f806934a4efb8df7577b6"
+width = 1024
+height = 1024
+
+[[asset]]
+name = "grass_medium_02"
+cover = "c1"
+kind = "dry grass"
+source = "Poly Haven"
+page = "https://polyhaven.com/a/grass_medium_02"
+licence = "CC0-1.0"
+fetched = "2026-11-28"
+height_m = 0.4113
+tris = [10, 4]
+prep_version = 1
+crown_rgb = [0.22741, 0.20079, 0.10149]
+bark_rgb = [0.22741, 0.20079, 0.10149]
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_02/grass_medium_02_1k.gltf"
+bytes = 8864
+sha256 = "7037f8d2dfc6aeec0bf72f4eeb96cfa3f6b3a5e6c6f0bc5de537c055b2fd5d04"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_02/grass_medium_02_nor_gl_1k.jpg"
+bytes = 118146
+sha256 = "0b464550366ed72a6cad9c357e19ac4c83fc9adc87272771479138129853b300"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_02/grass_medium_02_diff_1k.jpg"
+bytes = 161235
+sha256 = "91ae99005b449011aceb207a68a937258fd9bfd66ff367d344c50398b1df389c"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_02/grass_medium_02_arm_1k.jpg"
+bytes = 241181
+sha256 = "f0d57bfd95bff7710526b49d47cf2326ee3796e425639d53b983d1472480b57d"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/grass_medium_02/grass_medium_02.bin"
+bytes = 272048
+sha256 = "aa8493bc1544a89e08bf440c7ba361042bfe6ea48b1fefc7e4af2dfff42fdf4a"
+[[asset.file]]
+role = "model"
+file = "grass_medium_02.glb"
+bytes = 4192
+sha256 = "456225ee6dfc637769288d52e1bb04855e48a55d346a537f4d94a5ae9267082f"
+[[asset.file]]
+role = "leaf_colour"
+file = "grass_medium_02_leaf_colour_1024.jpg"
+bytes = 151973
+sha256 = "88cbe716b08d9391b5a5678e9db1adb4d3953bc74a17992088005e4ea38ddd5c"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "leaf_opacity"
+file = "grass_medium_02_leaf_opacity_1024.png"
+bytes = 47924
+sha256 = "cadb88547defcbdd503b63d38d6498b380c986ffe930a7be7cae6a18324489eb"
+width = 1024
+height = 1024
+
+[[asset]]
+name = "leafset009"
+cover = "c3"
+kind = "leaf litter"
+source = "ambientCG"
+page = "https://ambientcg.com/view?id=LeafSet009"
+licence = "CC0-1.0"
+fetched = "2026-11-28"
+height_m = 1.0000
+tris = [6, 2]
+prep_version = 1
+crown_rgb = [0.22821, 0.30618, 0.01946]
+bark_rgb = [0.22821, 0.30618, 0.01946]
+[[asset.source_file]]
+url = "https://ambientcg.com/get?file=LeafSet009_1K-PNG.zip"
+bytes = 13780819
+sha256 = "49aea0a7cb08e54b8a72a14d7a62832c11247d14cac8c89828266ca6136e0147"
+[[asset.file]]
+role = "model"
+file = "leafset009.glb"
+bytes = 3008
+sha256 = "d53856dd59884f543006a750ef0d8afdd3ae992601f5f0f5a88c469e61787da4"
+[[asset.file]]
+role = "leaf_colour"
+file = "leafset009_leaf_colour_512.jpg"
+bytes = 42182
+sha256 = "88862509008ea5f6789f84e8fa1b5cfe22048476037ab938995eaf75b0f8ce2b"
+width = 512
+height = 512
+[[asset.file]]
+role = "leaf_opacity"
+file = "leafset009_leaf_opacity_512.png"
+bytes = 25123
+sha256 = "4609167f005017f4b57762a8f0f122f7d09d6da99477f877e3050230512db27c"
+width = 512
+height = 512
+
+[[asset]]
+name = "namaqualand_boulder_02"
+slot = 12
+kind = "rock"
+source = "Poly Haven"
+page = "https://polyhaven.com/a/namaqualand_boulder_02"
+licence = "CC0-1.0"
+fetched = "2026-11-28"
+height_m = 1.5460
+tris = [4000, 799, 120]
+prep_version = 1
+crown_rgb = [0.20000, 0.30000, 0.15000]
+bark_rgb = [0.15500, 0.09079, 0.04886]
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/namaqualand_boulder_02/namaqualand_boulder_02_1k.gltf"
+bytes = 2818
+sha256 = "3c41b5946cd5b208673ec481a3969047665688b2fab1de99b57a7b4eedde099b"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/namaqualand_boulder_02/namaqualand_boulder_02.bin"
+bytes = 2297768
+sha256 = "0f6daa7ec9b1a92207c0b09b737ff1eec904aebc1c1eada778afa6e5eacd55c0"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/namaqualand_boulder_02/namaqualand_boulder_02_nor_gl_1k.jpg"
+bytes = 1031460
+sha256 = "2407a9915ea0cf42b164d42f548618145da892b948327fff67bef6123790a5d7"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/namaqualand_boulder_02/namaqualand_boulder_02_arm_1k.jpg"
+bytes = 796910
+sha256 = "e67643f5de3e2bfdd07fae1137eff0b9d86745a8c60ccac7e64b62e85ae9cee0"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/namaqualand_boulder_02/namaqualand_boulder_02_diff_1k.jpg"
+bytes = 1010348
+sha256 = "e567620fa04906e023e3d3b49860dd32db39b368d72ecfc10ad005945fd4034d"
+[[asset.file]]
+role = "model"
+file = "namaqualand_boulder_02.glb"
+bytes = 232064
+sha256 = "ed7bc43c140a0fba65795fccaa1d576a49db548ab37e5f8f82ff9727d0bbf2c4"
+[[asset.file]]
+role = "rock_colour"
+file = "namaqualand_boulder_02_rock_colour_1k.jpg"
+bytes = 421866
+sha256 = "ce9c26c99b963da0fea691ed1bde8afce18a8524cb653bbe03318ca0873d331b"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "rock_normal_gl"
+file = "namaqualand_boulder_02_rock_normal_gl_1k.jpg"
+bytes = 370315
+sha256 = "306a269a72bf23e858bee4000979a4630166bd84465dc2f21be4fd07147f1ff9"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "rock_rough"
+file = "namaqualand_boulder_02_rock_rough_1k.png"
+bytes = 587938
+sha256 = "8f3bcab59f5adaffc487327eb8ed76960990a321eafdde74122900331f04f894"
+width = 1024
+height = 1024
+
+[[asset]]
+name = "rock_moss_set_01"
+slot = 11
+kind = "rock"
+source = "Poly Haven"
+page = "https://polyhaven.com/a/rock_moss_set_01"
+licence = "CC0-1.0"
+fetched = "2026-11-28"
+height_m = 2.3934
+tris = [4000, 798, 120]
+prep_version = 1
+crown_rgb = [0.20000, 0.30000, 0.15000]
+bark_rgb = [0.07976, 0.05182, 0.02365]
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/rock_moss_set_01/rock_moss_set_01_1k.gltf"
+bytes = 9987
+sha256 = "c36675aca9c6b2be7785c2534cf413b03ec82a5a2a5407a2b1c0cdb0346c9727"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rock_moss_set_01/rock_moss_set_01_nor_gl_1k.jpg"
+bytes = 209975
+sha256 = "eb4aad3f207f1dc5b624d74ae240372171626a66912bd71adf7bd3e518181d6e"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/rock_moss_set_01/rock_moss_set_01.bin"
+bytes = 1466380
+sha256 = "de8360e6175879aaf02c171911069cf5f1852547f9ca7f10e440085dbcc3315e"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rock_moss_set_01/rock_moss_set_01_rough_1k.jpg"
+bytes = 82624
+sha256 = "4d6ec46623abd8e2cdb855f59c7ce31873ad61b36b60e4de579e9e776a497c6b"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rock_moss_set_01/rock_moss_set_01_diff_1k.jpg"
+bytes = 168099
+sha256 = "40cea65d8aa4ee73a93b04af19963834d061eee9779c3fc2c1cba76eef812ccc"
+[[asset.file]]
+role = "model"
+file = "rock_moss_set_01.glb"
+bytes = 199460
+sha256 = "81b08d0850902fe139f0088985bff0b7cbe5dda58608a8a9d82d7839694900e1"
+[[asset.file]]
+role = "rock_colour"
+file = "rock_moss_set_01_rock_colour_1k.jpg"
+bytes = 202619
+sha256 = "1223a68cf5da6ab085d6f76294625d2307e90566718b9f2f387eb4a097bc8bea"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "rock_normal_gl"
+file = "rock_moss_set_01_rock_normal_gl_1k.jpg"
+bytes = 240783
+sha256 = "21b7e1f07485729ceaee33c27e6062d5fc68807f02252eb76cab3295290d195f"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "rock_rough"
+file = "rock_moss_set_01_rock_rough_1k.png"
+bytes = 277569
+sha256 = "5d3551d0edd8e692910a16626cb0a8ad09c6e8c81eb99ddbc2127a68cebec8b0"
+width = 1024
+height = 1024
+
+[[asset]]
+name = "stone_01"
+cover = "c5"
+kind = "stones"
+source = "Poly Haven"
+page = "https://polyhaven.com/a/stone_01"
+licence = "CC0-1.0"
+fetched = "2026-11-28"
+height_m = 0.1444
+tris = [80, 16]
+prep_version = 1
+crown_rgb = [0.20000, 0.30000, 0.15000]
+bark_rgb = [0.22553, 0.11924, 0.07263]
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/stone_01/stone_01_1k.gltf"
+bytes = 2750
+sha256 = "e06d59972ef910acde1cc64f9450ddb9c12dcd052031bc9982a7c46e108f6111"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/stone_01/stone_01_arm_1k.jpg"
+bytes = 846334
+sha256 = "1cb342823b2883e9885bf7bfe0ed12cd897d2f99a49d3c25b5e2c8f30f38263e"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/stone_01/stone_01.bin"
+bytes = 1213536
+sha256 = "ad037d15be3619be6aa3ddb144d450aea43b5efb66b670ba756272bf839418e3"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/stone_01/stone_01_diff_1k.jpg"
+bytes = 649135
+sha256 = "c3171a6108bf1b3656b4a3576b329065d7acf6e337506a9e1a15511300c8fc88"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/stone_01/stone_01_nor_gl_1k.jpg"
+bytes = 1012665
+sha256 = "4d08a934f846913e96152260c824f7d5e642350ede76569ce82d6dc50c45f535"
+[[asset.file]]
+role = "model"
+file = "stone_01.glb"
+bytes = 11288
+sha256 = "518d977edba1ab3242e354130fcbffa111c871ba688129bde435b1df63310c29"
+[[asset.file]]
+role = "rock_colour"
+file = "stone_01_rock_colour_1k.jpg"
+bytes = 226857
+sha256 = "921101b8e173d792356426e31a624cee4d9df17317ada6f7d46e7c8c4cc88d0e"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "rock_normal_gl"
+file = "stone_01_rock_normal_gl_1k.jpg"
+bytes = 385705
+sha256 = "2d95cadc70828db8b7cbe3ed6d82343822c4756548cf27485d5d4067a7e1ca7f"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "rock_rough"
+file = "stone_01_rock_rough_1k.png"
+bytes = 623411
+sha256 = "ec89fe30398fbe3690f054eaa9b3c588a7a6168acd494e874c9f967ba3d6eebd"
+width = 1024
+height = 1024
+
+[[asset]]
+name = "wl_aspen"
+slot = 1
+kind = "broadleaf"
+source = "WOODLAND - Flora Overhaul (Nexus 48926)"
+page = "https://www.nexusmods.com/skyrimspecialedition/mods/48926"
+licence = "author-statement"
+fetched = "2026-11-28"
+height_m = 19.5374
+tris = [1134, 1134, 6, 6]
+prep_version = 1
+crown_rgb = [0.08324, 0.12696, 0.04299]
+bark_rgb = [0.05611, 0.03768, 0.02474]
+set = "Aspen"
+statement = "Completely open permissions here, folks! Feel free to use any of the tree/shrub models in any project you like. Those models are: Spruces, Small spruces, Pine shrubs, Small pines, Aspen, Juniper, Snowberry"
+statement_date = "2026-11-28"
+statement_note = "The author's statement on the Nexus permissions panel, not a formal licence. Paul keeps a dated screenshot. It covers the models only: no texture of the mod is used (Paul, 2026-11-29). Foliage atlases are rendered from CC0 Poly Haven trees to the cards' UVs, bark is CC0 (texture_source rows)."
+textures = "cc0"
+[[asset.source_file]]
+url = "nexus:48926/WOODLAND - Trees and Bushes-48926-2-0-1630252799.zip!Data/meshes/landscape/trees/treeaspen01.nif"
+bytes = 132202
+sha256 = "52bb88c8a191352eb4fd1be312000cbd41c18553173f8568270947a61455d553"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_willow/bark_willow_diff_1k.jpg"
+bytes = 779438
+sha256 = "c7de3072c2320934a3d9f5bc6c9cb58819952c0b3bd04f4e71b24cf89dbb6ad6"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_willow/bark_willow_nor_gl_1k.jpg"
+bytes = 1438304
+sha256 = "9d5a771315a85c2d890526af9826843e7967ed3330da49bef7e86c3e5a6c0b6a"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_willow/bark_willow_rough_1k.jpg"
+bytes = 372597
+sha256 = "4de7f44cbd2c787555a8504ca35fe2f036a33e4d180d0ee9b17d3c20380ac965"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/tree_small_02/tree_small_02_1k.gltf"
+bytes = 9075
+sha256 = "3062a709614c05b80fdc1e56583998bc3cb1027b0d52f956c8ecfb882ff8ca6d"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tree_small_02/tree_small_02_branch_nor_gl_1k.jpg"
+bytes = 581596
+sha256 = "a2efae9e7fede259601188cd5cb7e561fc502bd87e04d862a9532b2d8e647a62"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tree_small_02/tree_small_02_branch_diff_1k.jpg"
+bytes = 449977
+sha256 = "a71b768e330c0c6cca097e30314f6b4e842ef724a1370f6aab14b4434eec64cb"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tree_small_02/tree_small_02_branch_arm_1k.jpg"
+bytes = 375732
+sha256 = "8968b46d76c67da09ebbf4eed04b8123c9e0ddf5b55d123968b35b32aa76d27a"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tree_small_02/tree_small_02_leaves_nor_gl_1k.jpg"
+bytes = 681604
+sha256 = "8c72e04fb23e16ae1df79c01385a638473d1dd4dede3d51e83d70153c129f09b"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tree_small_02/tree_small_02_leaves_diff_1k.jpg"
+bytes = 340003
+sha256 = "261e7d7a5ac7d2e16ea8823ff8510be8f3f615999724232994039ad2885e5c36"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tree_small_02/tree_small_02_leaves_arm_1k.jpg"
+bytes = 633698
+sha256 = "71f81374daf5a8f3e6eb2c694264a1769fdb0bea508178e4105618eecea83c3e"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tree_small_02/tree_small_02_nor_gl_1k.jpg"
+bytes = 1228646
+sha256 = "9c83be074c950ea1b94c732c0c0291b53b9ba357f932d378bafe3ca3b4418871"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tree_small_02/tree_small_02_diff_1k.jpg"
+bytes = 863246
+sha256 = "4e0093f407b3a1120a36de49a48ebe5a465a9a9b77e361c7a3e66866e115e404"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tree_small_02/tree_small_02_arm_1k.jpg"
+bytes = 708242
+sha256 = "891c5a1bb124292984b01558e9f2b0302d27d2fa3ccf9dfc6c34f9ea4ca24e6c"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/tree_small_02/tree_small_02.bin"
+bytes = 95102324
+sha256 = "8da6c3c389ad8748286d1b7488cd827f75ebdad9d8f59ef7dfb0916df5edc634"
+[[asset.texture_source]]
+role = "bark_colour"
+asset = "bark_willow"
+page = "https://polyhaven.com/a/bark_willow"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "bark_normal_gl"
+asset = "bark_willow"
+page = "https://polyhaven.com/a/bark_willow"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "bark_rough"
+asset = "bark_willow"
+page = "https://polyhaven.com/a/bark_willow"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "leaf_colour"
+asset = "tree_small_02"
+page = "https://polyhaven.com/a/tree_small_02"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "leaf_opacity"
+asset = "tree_small_02"
+page = "https://polyhaven.com/a/tree_small_02"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "leaf_normal_gl"
+asset = "tree_small_02"
+page = "https://polyhaven.com/a/tree_small_02"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "impostor_colour"
+asset = "tree_small_02"
+page = "https://polyhaven.com/a/tree_small_02"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "impostor_opacity"
+asset = "tree_small_02"
+page = "https://polyhaven.com/a/tree_small_02"
+licence = "CC0-1.0"
+[[asset.file]]
+role = "model"
+file = "wl_aspen.glb"
+bytes = 340012
+sha256 = "fe8793ccb9fe6ad448256028c1586f59454f3cdb9c767845ff0cce677224f3f1"
+[[asset.file]]
+role = "leaf_colour"
+file = "wl_aspen_leaf_colour_2k.jpg"
+bytes = 527223
+sha256 = "b15ee82c6ddc63eb57471ef413ba9dd74b4c2fb3466af7fc7fb6e99500494e2e"
+width = 2048
+height = 2048
+[[asset.file]]
+role = "leaf_opacity"
+file = "wl_aspen_leaf_opacity_2k.png"
+bytes = 1182115
+sha256 = "552be74eb830d3df3d2aee1dc19b691cb9d9e60c01dd3da9af6cee21a5afe38f"
+width = 2048
+height = 2048
+[[asset.file]]
+role = "leaf_normal_gl"
+file = "wl_aspen_leaf_normal_gl_1k.jpg"
+bytes = 171942
+sha256 = "43b963de56d677364d8f0fe4d01bc410a7c0f7b5fb907f04710b68f0361b2d4f"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "bark_colour"
+file = "wl_aspen_bark_colour_1k.jpg"
+bytes = 298155
+sha256 = "3c9562bf3dfd488b62f95916fda3bf10ee82e9cbca77005ae51ed07d9a074369"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "bark_normal_gl"
+file = "wl_aspen_bark_normal_gl_1k.jpg"
+bytes = 626753
+sha256 = "a483442add661521f517950450c3549aeb7cf0796766aeee9de9b80a6472a11d"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "bark_rough"
+file = "wl_aspen_bark_rough_1k.png"
+bytes = 425293
+sha256 = "a282e2320209a185fce7c0007a56d60bda86ad18f88fe8689238b168e60079a9"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "impostor_colour"
+file = "wl_aspen_impostor_colour_1k.jpg"
+bytes = 87042
+sha256 = "78cd8805174d61130d3f3f319c640f9f5a174ab35a4ac70f832fa4df53931215"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "impostor_opacity"
+file = "wl_aspen_impostor_opacity_1k.png"
+bytes = 171877
+sha256 = "e0323e1a490b049142e153f2dd3f20b618626b070925e2d83e80556899f6482d"
+width = 1024
+height = 1024
+
+[[asset]]
+name = "wl_juniper"
+slot = 6
+kind = "shrub"
+source = "WOODLAND - Flora Overhaul (Nexus 48926)"
+page = "https://www.nexusmods.com/skyrimspecialedition/mods/48926"
+licence = "author-statement"
+fetched = "2026-11-28"
+height_m = 3.8513
+tris = [776, 776, 6]
+prep_version = 1
+crown_rgb = [0.03750, 0.04075, 0.02305]
+bark_rgb = [0.13817, 0.08865, 0.05375]
+set = "Juniper"
+statement = "Completely open permissions here, folks! Feel free to use any of the tree/shrub models in any project you like. Those models are: Spruces, Small spruces, Pine shrubs, Small pines, Aspen, Juniper, Snowberry"
+statement_date = "2026-11-28"
+statement_note = "The author's statement on the Nexus permissions panel, not a formal licence. Paul keeps a dated screenshot. It covers the models only: no texture of the mod is used (Paul, 2026-11-29). Foliage atlases are rendered from CC0 Poly Haven trees to the cards' UVs, bark is CC0 (texture_source rows)."
+textures = "cc0"
+[[asset.source_file]]
+url = "nexus:48926/WOODLAND - Trees and Bushes-48926-2-0-1630252799.zip!Data/meshes/plants/florajuniper01.nif"
+bytes = 24282
+sha256 = "a086df52af8b06c1a14176ef5a2fa1eed4f3fd2c75e91ab44919577ae18462e8"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_diff_1k.jpg"
+bytes = 837641
+sha256 = "89ddfbff0388d30caff902ba600cdf75eb1e651ca71ece6594b5a9b27abb47ab"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_nor_gl_1k.jpg"
+bytes = 1178440
+sha256 = "666e5f175a010f12577687dd8029125bff99110e6a97958afb295b34266437db"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_rough_1k.jpg"
+bytes = 506697
+sha256 = "04f466447098d0b6d3d4abdc69ce5766d5da67eedfa076e4a3f22fe6996a60a8"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/pine_tree_01/pine_tree_01_1k.gltf"
+bytes = 30596
+sha256 = "c81e8eebbda722313f07bed37b8b9156ce520f7fa95488d83a694d02fffdb469"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_bark_nor_gl_1k.jpg"
+bytes = 1016849
+sha256 = "05c46455531781b6cf18cae0648cf627f60ee942adaa8bcbfd1592fc2506a9e0"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_bark_diff_1k.jpg"
+bytes = 725265
+sha256 = "5c76836b01c3536fa0e24207b67bf4f3315b53ebe2b4ecc6f08dfcf3f8d74929"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_bark_arm_1k.jpg"
+bytes = 801278
+sha256 = "336a4680cd571b6076b67afee2310b290b8900d9d126eb39ec1ae92e95be2ea9"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_trunk_a_nor_gl_1k.jpg"
+bytes = 997355
+sha256 = "9d46c05be22de0dcc4af7e3703fde4c7397644b9faeff4914c0469a6bde99caf"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_trunk_a_diff_1k.jpg"
+bytes = 789806
+sha256 = "cfb646cbc4b6cb2db410eb4342174ebe7812a4ae03520491e788722cf1867286"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_trunk_a_arm_1k.jpg"
+bytes = 788967
+sha256 = "7286e74c42b32c2df6cf04c3050b81b2ff636dff1d4389aecfff80bb8d5904da"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_twig_nor_gl_1k.jpg"
+bytes = 797935
+sha256 = "2a02a482a18d20255c800845902d5e0061d2a2d14107d7c4ed0b789414153141"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_twig_diff_1k.jpg"
+bytes = 510932
+sha256 = "e649f0f9bc74d1af5f1a45eaf2fe7a29adaaddfab251f746b983da301e4b80e1"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_twig_arm_1k.jpg"
+bytes = 474787
+sha256 = "47facef9985e8c073184a64d15ea14bd2dc3b3debfb93f3671b6d5ad0dbc163d"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_trunk_b_nor_gl_1k.jpg"
+bytes = 915273
+sha256 = "5e498ee6fee29437196085620c978346ba6731edad8bfc2a2642868f8bf64efe"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_trunk_b_diff_1k.jpg"
+bytes = 687662
+sha256 = "9d39263a9243a4b6cd669de5e3a504eae32d52f5ab48e471cad5f7e52e052508"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_trunk_b_arm_1k.jpg"
+bytes = 732269
+sha256 = "8141cd57969269604351e366400354e47e7f25294881387e1ea307b48c37b033"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/pine_tree_01/pine_tree_01.bin"
+bytes = 948849556
+sha256 = "9955ac7e2f8fe28dc6da8e4d478593ad830f8a23d44e39a2187ef7dffac2646b"
+[[asset.texture_source]]
+role = "bark_colour"
+asset = "pine_bark"
+page = "https://polyhaven.com/a/pine_bark"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "bark_normal_gl"
+asset = "pine_bark"
+page = "https://polyhaven.com/a/pine_bark"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "bark_rough"
+asset = "pine_bark"
+page = "https://polyhaven.com/a/pine_bark"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "leaf_colour"
+asset = "pine_tree_01"
+page = "https://polyhaven.com/a/pine_tree_01"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "leaf_opacity"
+asset = "pine_tree_01"
+page = "https://polyhaven.com/a/pine_tree_01"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "leaf_normal_gl"
+asset = "pine_tree_01"
+page = "https://polyhaven.com/a/pine_tree_01"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "impostor_colour"
+asset = "pine_tree_01"
+page = "https://polyhaven.com/a/pine_tree_01"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "impostor_opacity"
+asset = "pine_tree_01"
+page = "https://polyhaven.com/a/pine_tree_01"
+licence = "CC0-1.0"
+[[asset.file]]
+role = "model"
+file = "wl_juniper.glb"
+bytes = 233264
+sha256 = "f8723611d656b54dcc968c4c2e8f9e9b0034e74653898709a8f7ea75ed344a0e"
+[[asset.file]]
+role = "leaf_colour"
+file = "wl_juniper_leaf_colour_1k.jpg"
+bytes = 107515
+sha256 = "5e87bcc6fc45ac2d59b9ff5a14f0fe676ee240447dea3098627075dc76a624a8"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "leaf_opacity"
+file = "wl_juniper_leaf_opacity_1k.png"
+bytes = 176704
+sha256 = "cff3e603928066023532135d2503b21cfe34de02d849402dff53f785cb33c60c"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "leaf_normal_gl"
+file = "wl_juniper_leaf_normal_gl_1k.jpg"
+bytes = 192506
+sha256 = "6a428377cc495b560cd4c8eb2ae7ebf96ecf6078b108dc6142f75c3e61699abc"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "bark_colour"
+file = "wl_juniper_bark_colour_512.jpg"
+bytes = 80121
+sha256 = "1dc5634da379ff0edbfcc01c493b39d83d929cc3f4ef115948e8bcb24b183cc4"
+width = 512
+height = 512
+[[asset.file]]
+role = "bark_normal_gl"
+file = "wl_juniper_bark_normal_gl_512.jpg"
+bytes = 116411
+sha256 = "4559b626a0707fba5fd979268c939658a9e15ab773f73869a2230487fbe7d3e1"
+width = 512
+height = 512
+[[asset.file]]
+role = "bark_rough"
+file = "wl_juniper_bark_rough_512.png"
+bytes = 135323
+sha256 = "4980252f502af592ce67224bc844b6c0e2060b238a438d003c0112bd93b270ff"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_colour"
+file = "wl_juniper_impostor_colour_1k.jpg"
+bytes = 25167
+sha256 = "4bc7808bf9f42122f8b6c32408cfacfed547c6cffa2820d5db13bc624f2f8eda"
+width = 1024
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "wl_juniper_impostor_opacity_1k.png"
+bytes = 26043
+sha256 = "47f6110f4f66b1d741a2cf424b374a37f691d347675df1a39e8c8c1cc0ed5b8e"
+width = 1024
+height = 512
+
+[[asset]]
+name = "wl_pine_shrub"
+slot = 14
+kind = "shrub"
+source = "WOODLAND - Flora Overhaul (Nexus 48926)"
+page = "https://www.nexusmods.com/skyrimspecialedition/mods/48926"
+licence = "author-statement"
+fetched = "2026-11-28"
+height_m = 4.2787
+tris = [656, 656, 6]
+prep_version = 1
+crown_rgb = [0.05684, 0.05423, 0.02770]
+bark_rgb = [0.13817, 0.08865, 0.05375]
+set = "Pine shrubs"
+statement = "Completely open permissions here, folks! Feel free to use any of the tree/shrub models in any project you like. Those models are: Spruces, Small spruces, Pine shrubs, Small pines, Aspen, Juniper, Snowberry"
+statement_date = "2026-11-28"
+statement_note = "The author's statement on the Nexus permissions panel, not a formal licence. Paul keeps a dated screenshot. It covers the models only: no texture of the mod is used (Paul, 2026-11-29). Foliage atlases are rendered from CC0 Poly Haven trees to the cards' UVs, bark is CC0 (texture_source rows)."
+textures = "cc0"
+[[asset.source_file]]
+url = "nexus:48926/WOODLAND - Trees and Bushes-48926-2-0-1630252799.zip!Data/meshes/landscape/plants/pineshrub01.nif"
+bytes = 44079
+sha256 = "67000d57a9853f15f777cfa75f8263ea69fcb825cdbc2663e288d7391a598578"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_diff_1k.jpg"
+bytes = 837641
+sha256 = "89ddfbff0388d30caff902ba600cdf75eb1e651ca71ece6594b5a9b27abb47ab"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_nor_gl_1k.jpg"
+bytes = 1178440
+sha256 = "666e5f175a010f12577687dd8029125bff99110e6a97958afb295b34266437db"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_rough_1k.jpg"
+bytes = 506697
+sha256 = "04f466447098d0b6d3d4abdc69ce5766d5da67eedfa076e4a3f22fe6996a60a8"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/pine_tree_01/pine_tree_01_1k.gltf"
+bytes = 30596
+sha256 = "c81e8eebbda722313f07bed37b8b9156ce520f7fa95488d83a694d02fffdb469"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_bark_nor_gl_1k.jpg"
+bytes = 1016849
+sha256 = "05c46455531781b6cf18cae0648cf627f60ee942adaa8bcbfd1592fc2506a9e0"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_bark_diff_1k.jpg"
+bytes = 725265
+sha256 = "5c76836b01c3536fa0e24207b67bf4f3315b53ebe2b4ecc6f08dfcf3f8d74929"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_bark_arm_1k.jpg"
+bytes = 801278
+sha256 = "336a4680cd571b6076b67afee2310b290b8900d9d126eb39ec1ae92e95be2ea9"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_trunk_a_nor_gl_1k.jpg"
+bytes = 997355
+sha256 = "9d46c05be22de0dcc4af7e3703fde4c7397644b9faeff4914c0469a6bde99caf"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_trunk_a_diff_1k.jpg"
+bytes = 789806
+sha256 = "cfb646cbc4b6cb2db410eb4342174ebe7812a4ae03520491e788722cf1867286"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_trunk_a_arm_1k.jpg"
+bytes = 788967
+sha256 = "7286e74c42b32c2df6cf04c3050b81b2ff636dff1d4389aecfff80bb8d5904da"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_twig_nor_gl_1k.jpg"
+bytes = 797935
+sha256 = "2a02a482a18d20255c800845902d5e0061d2a2d14107d7c4ed0b789414153141"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_twig_diff_1k.jpg"
+bytes = 510932
+sha256 = "e649f0f9bc74d1af5f1a45eaf2fe7a29adaaddfab251f746b983da301e4b80e1"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_twig_arm_1k.jpg"
+bytes = 474787
+sha256 = "47facef9985e8c073184a64d15ea14bd2dc3b3debfb93f3671b6d5ad0dbc163d"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_trunk_b_nor_gl_1k.jpg"
+bytes = 915273
+sha256 = "5e498ee6fee29437196085620c978346ba6731edad8bfc2a2642868f8bf64efe"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_trunk_b_diff_1k.jpg"
+bytes = 687662
+sha256 = "9d39263a9243a4b6cd669de5e3a504eae32d52f5ab48e471cad5f7e52e052508"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_trunk_b_arm_1k.jpg"
+bytes = 732269
+sha256 = "8141cd57969269604351e366400354e47e7f25294881387e1ea307b48c37b033"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/pine_tree_01/pine_tree_01.bin"
+bytes = 948849556
+sha256 = "9955ac7e2f8fe28dc6da8e4d478593ad830f8a23d44e39a2187ef7dffac2646b"
+[[asset.texture_source]]
+role = "bark_colour"
+asset = "pine_bark"
+page = "https://polyhaven.com/a/pine_bark"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "bark_normal_gl"
+asset = "pine_bark"
+page = "https://polyhaven.com/a/pine_bark"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "bark_rough"
+asset = "pine_bark"
+page = "https://polyhaven.com/a/pine_bark"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "leaf_colour"
+asset = "pine_tree_01"
+page = "https://polyhaven.com/a/pine_tree_01"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "leaf_opacity"
+asset = "pine_tree_01"
+page = "https://polyhaven.com/a/pine_tree_01"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "leaf_normal_gl"
+asset = "pine_tree_01"
+page = "https://polyhaven.com/a/pine_tree_01"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "impostor_colour"
+asset = "pine_tree_01"
+page = "https://polyhaven.com/a/pine_tree_01"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "impostor_opacity"
+asset = "pine_tree_01"
+page = "https://polyhaven.com/a/pine_tree_01"
+licence = "CC0-1.0"
+[[asset.file]]
+role = "model"
+file = "wl_pine_shrub.glb"
+bytes = 198452
+sha256 = "561f4ccd6cc223f44eb79c40df927507ac2254498bebe08cf9db49ae0b15527d"
+[[asset.file]]
+role = "leaf_colour"
+file = "wl_pine_shrub_leaf_colour_1k.jpg"
+bytes = 41397
+sha256 = "5af524ecddbfcf71e240fe03f64693e4f55059f098c29cedf2ca1e06fba89f01"
+width = 1024
+height = 512
+[[asset.file]]
+role = "leaf_opacity"
+file = "wl_pine_shrub_leaf_opacity_1k.png"
+bytes = 94426
+sha256 = "5e26c0427a9eb7436f0ad3df5c47d5850aaaaf681be7ec822d335c6936d72387"
+width = 1024
+height = 512
+[[asset.file]]
+role = "leaf_normal_gl"
+file = "wl_pine_shrub_leaf_normal_gl_1k.jpg"
+bytes = 62724
+sha256 = "ec443a171e97aa892c179ba7932b1e739a9853d070f38e1141d1ca6dbe383887"
+width = 1024
+height = 512
+[[asset.file]]
+role = "bark_colour"
+file = "wl_pine_shrub_bark_colour_512.jpg"
+bytes = 80121
+sha256 = "1dc5634da379ff0edbfcc01c493b39d83d929cc3f4ef115948e8bcb24b183cc4"
+width = 512
+height = 512
+[[asset.file]]
+role = "bark_normal_gl"
+file = "wl_pine_shrub_bark_normal_gl_512.jpg"
+bytes = 116411
+sha256 = "4559b626a0707fba5fd979268c939658a9e15ab773f73869a2230487fbe7d3e1"
+width = 512
+height = 512
+[[asset.file]]
+role = "bark_rough"
+file = "wl_pine_shrub_bark_rough_512.png"
+bytes = 135323
+sha256 = "4980252f502af592ce67224bc844b6c0e2060b238a438d003c0112bd93b270ff"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_colour"
+file = "wl_pine_shrub_impostor_colour_1k.jpg"
+bytes = 41736
+sha256 = "6b7261db274e49b1d562ceb2c1344c0ac78aa9af770e89afec6355e052d967a9"
+width = 1024
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "wl_pine_shrub_impostor_opacity_1k.png"
+bytes = 65033
+sha256 = "a1a95dfdf091c89c1349d080eb03742bf6557e50ad2cfec717c6e541109ed2e1"
+width = 1024
+height = 512
+
+[[asset]]
+name = "wl_small_pine"
+slot = 13
+kind = "conifer"
+source = "WOODLAND - Flora Overhaul (Nexus 48926)"
+page = "https://www.nexusmods.com/skyrimspecialedition/mods/48926"
+licence = "author-statement"
+fetched = "2026-11-28"
+height_m = 15.3717
+tris = [786, 786, 6, 6]
+prep_version = 1
+crown_rgb = [0.05715, 0.05466, 0.02780]
+bark_rgb = [0.13859, 0.08912, 0.05414]
+set = "Small pines"
+statement = "Completely open permissions here, folks! Feel free to use any of the tree/shrub models in any project you like. Those models are: Spruces, Small spruces, Pine shrubs, Small pines, Aspen, Juniper, Snowberry"
+statement_date = "2026-11-28"
+statement_note = "The author's statement on the Nexus permissions panel, not a formal licence. Paul keeps a dated screenshot. It covers the models only: no texture of the mod is used (Paul, 2026-11-29). Foliage atlases are rendered from CC0 Poly Haven trees to the cards' UVs, bark is CC0 (texture_source rows)."
+textures = "cc0"
+[[asset.source_file]]
+url = "nexus:48926/WOODLAND - Trees and Bushes-48926-2-0-1630252799.zip!Data/meshes/dlc01/landscape/trees/dlc1treepineshortheavysnow.nif"
+bytes = 69111
+sha256 = "5fbe8a57c64935de9c2a6099e5449c087caa55f45b60a7167b9542cefe0f43e9"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_diff_1k.jpg"
+bytes = 837641
+sha256 = "89ddfbff0388d30caff902ba600cdf75eb1e651ca71ece6594b5a9b27abb47ab"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_nor_gl_1k.jpg"
+bytes = 1178440
+sha256 = "666e5f175a010f12577687dd8029125bff99110e6a97958afb295b34266437db"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_rough_1k.jpg"
+bytes = 506697
+sha256 = "04f466447098d0b6d3d4abdc69ce5766d5da67eedfa076e4a3f22fe6996a60a8"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/pine_tree_01/pine_tree_01_1k.gltf"
+bytes = 30596
+sha256 = "c81e8eebbda722313f07bed37b8b9156ce520f7fa95488d83a694d02fffdb469"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_bark_nor_gl_1k.jpg"
+bytes = 1016849
+sha256 = "05c46455531781b6cf18cae0648cf627f60ee942adaa8bcbfd1592fc2506a9e0"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_bark_diff_1k.jpg"
+bytes = 725265
+sha256 = "5c76836b01c3536fa0e24207b67bf4f3315b53ebe2b4ecc6f08dfcf3f8d74929"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_bark_arm_1k.jpg"
+bytes = 801278
+sha256 = "336a4680cd571b6076b67afee2310b290b8900d9d126eb39ec1ae92e95be2ea9"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_trunk_a_nor_gl_1k.jpg"
+bytes = 997355
+sha256 = "9d46c05be22de0dcc4af7e3703fde4c7397644b9faeff4914c0469a6bde99caf"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_trunk_a_diff_1k.jpg"
+bytes = 789806
+sha256 = "cfb646cbc4b6cb2db410eb4342174ebe7812a4ae03520491e788722cf1867286"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_trunk_a_arm_1k.jpg"
+bytes = 788967
+sha256 = "7286e74c42b32c2df6cf04c3050b81b2ff636dff1d4389aecfff80bb8d5904da"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_twig_nor_gl_1k.jpg"
+bytes = 797935
+sha256 = "2a02a482a18d20255c800845902d5e0061d2a2d14107d7c4ed0b789414153141"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_twig_diff_1k.jpg"
+bytes = 510932
+sha256 = "e649f0f9bc74d1af5f1a45eaf2fe7a29adaaddfab251f746b983da301e4b80e1"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_twig_arm_1k.jpg"
+bytes = 474787
+sha256 = "47facef9985e8c073184a64d15ea14bd2dc3b3debfb93f3671b6d5ad0dbc163d"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_trunk_b_nor_gl_1k.jpg"
+bytes = 915273
+sha256 = "5e498ee6fee29437196085620c978346ba6731edad8bfc2a2642868f8bf64efe"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_trunk_b_diff_1k.jpg"
+bytes = 687662
+sha256 = "9d39263a9243a4b6cd669de5e3a504eae32d52f5ab48e471cad5f7e52e052508"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pine_tree_01/pine_tree_01_trunk_b_arm_1k.jpg"
+bytes = 732269
+sha256 = "8141cd57969269604351e366400354e47e7f25294881387e1ea307b48c37b033"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/pine_tree_01/pine_tree_01.bin"
+bytes = 948849556
+sha256 = "9955ac7e2f8fe28dc6da8e4d478593ad830f8a23d44e39a2187ef7dffac2646b"
+[[asset.texture_source]]
+role = "bark_colour"
+asset = "pine_bark"
+page = "https://polyhaven.com/a/pine_bark"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "bark_normal_gl"
+asset = "pine_bark"
+page = "https://polyhaven.com/a/pine_bark"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "bark_rough"
+asset = "pine_bark"
+page = "https://polyhaven.com/a/pine_bark"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "leaf_colour"
+asset = "pine_tree_01"
+page = "https://polyhaven.com/a/pine_tree_01"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "leaf_opacity"
+asset = "pine_tree_01"
+page = "https://polyhaven.com/a/pine_tree_01"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "leaf_normal_gl"
+asset = "pine_tree_01"
+page = "https://polyhaven.com/a/pine_tree_01"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "impostor_colour"
+asset = "pine_tree_01"
+page = "https://polyhaven.com/a/pine_tree_01"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "impostor_opacity"
+asset = "pine_tree_01"
+page = "https://polyhaven.com/a/pine_tree_01"
+licence = "CC0-1.0"
+[[asset.file]]
+role = "model"
+file = "wl_small_pine.glb"
+bytes = 237972
+sha256 = "044218e8b9801893f726531a7a0648731d466c9d5db21de477cb7b802790a320"
+[[asset.file]]
+role = "leaf_colour"
+file = "wl_small_pine_leaf_colour_1k.jpg"
+bytes = 35543
+sha256 = "3794ef0a466f6db083f8d1fed5c23a6c684eb2a50693415d78294f2f39400b84"
+width = 1024
+height = 512
+[[asset.file]]
+role = "leaf_opacity"
+file = "wl_small_pine_leaf_opacity_1k.png"
+bytes = 75281
+sha256 = "43b0b4c4d492b079b143107f919f8e16a34c3491c7e7236cb908c1f44da3bbac"
+width = 1024
+height = 512
+[[asset.file]]
+role = "leaf_normal_gl"
+file = "wl_small_pine_leaf_normal_gl_1k.jpg"
+bytes = 53881
+sha256 = "60d97d0a9874909529ef51dc97de19d8051d12be830e0f4de91bc146d55e2646"
+width = 1024
+height = 512
+[[asset.file]]
+role = "bark_colour"
+file = "wl_small_pine_bark_colour_1k.jpg"
+bytes = 302815
+sha256 = "952a4fc9ee03ae8f03792ee8d2e65f554364d36a7232566d729fc4c00f0a4911"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "bark_normal_gl"
+file = "wl_small_pine_bark_normal_gl_1k.jpg"
+bytes = 458905
+sha256 = "7a7f40bd148ebd8304cb12a611f62b314ac488d49e3ca1ca5e321bf70f8e922c"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "bark_rough"
+file = "wl_small_pine_bark_rough_1k.png"
+bytes = 552112
+sha256 = "8b8bf3daf7096237765bdd8236c01a005617774b7e80f10bdb6651443d9e6859"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "impostor_colour"
+file = "wl_small_pine_impostor_colour_1k.jpg"
+bytes = 86488
+sha256 = "ec733030894ce7a7f6ba14451479aaa4e47287d4a0af81ec3a99436f05ce7769"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "impostor_opacity"
+file = "wl_small_pine_impostor_opacity_1k.png"
+bytes = 120138
+sha256 = "c5fef65b069722b3406ea89349d6dd2cf97dcfd360bdd6f75f3969ce5981682e"
+width = 1024
+height = 1024
+
+[[asset]]
+name = "wl_small_spruce"
+slot = 4
+kind = "conifer"
+source = "WOODLAND - Flora Overhaul (Nexus 48926)"
+page = "https://www.nexusmods.com/skyrimspecialedition/mods/48926"
+licence = "author-statement"
+fetched = "2026-11-28"
+height_m = 8.3818
+tris = [918, 918, 6, 6]
+prep_version = 1
+crown_rgb = [0.09083, 0.11804, 0.03771]
+bark_rgb = [0.13859, 0.08912, 0.05414]
+set = "Small spruces"
+statement = "Completely open permissions here, folks! Feel free to use any of the tree/shrub models in any project you like. Those models are: Spruces, Small spruces, Pine shrubs, Small pines, Aspen, Juniper, Snowberry"
+statement_date = "2026-11-28"
+statement_note = "The author's statement on the Nexus permissions panel, not a formal licence. Paul keeps a dated screenshot. It covers the models only: no texture of the mod is used (Paul, 2026-11-29). Foliage atlases are rendered from CC0 Poly Haven trees to the cards' UVs, bark is CC0 (texture_source rows)."
+textures = "cc0"
+[[asset.source_file]]
+url = "nexus:48926/WOODLAND - Trees and Bushes-48926-2-0-1630252799.zip!Data/meshes/landscape/trees/treepineforest03.nif"
+bytes = 80387
+sha256 = "7da19cfd84dc851185d907231344e506ff0258fd34277596c18383b7554c4209"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_diff_1k.jpg"
+bytes = 837641
+sha256 = "89ddfbff0388d30caff902ba600cdf75eb1e651ca71ece6594b5a9b27abb47ab"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_nor_gl_1k.jpg"
+bytes = 1178440
+sha256 = "666e5f175a010f12577687dd8029125bff99110e6a97958afb295b34266437db"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_rough_1k.jpg"
+bytes = 506697
+sha256 = "04f466447098d0b6d3d4abdc69ce5766d5da67eedfa076e4a3f22fe6996a60a8"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fir_sapling/fir_sapling_1k.gltf"
+bytes = 10979
+sha256 = "a9466ca9d8c5b9b2eeeeafd3ce426f8912dcbd98a7281bad8c734833eb35b186"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_sapling/fir_sapling_twigs_nor_gl_1k.jpg"
+bytes = 474717
+sha256 = "34928b2a9d1f722d2f64a7da468c790ecaca9b89c00ac0878a9e0bad26748368"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_sapling/fir_sapling_branches_diff_1k.jpg"
+bytes = 776633
+sha256 = "46d216526b6203dbd5dc3cfce5e49d7a4cc1770da2420faab45adf33671c7de4"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_sapling/fir_sapling_twigs_diff_1k.jpg"
+bytes = 252678
+sha256 = "a9900fafad850deeb5f79b928fd7590bca9e8ec8734d2368d4c64bba8b0c5b22"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_sapling/fir_sapling_branches_nor_gl_1k.jpg"
+bytes = 1137599
+sha256 = "dbe474f6cd593d51a19fb92a627ad900b9ab47dabd1bf60117a2cf9d110f79ea"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_sapling/fir_sapling_twigs_arm_1k.jpg"
+bytes = 300249
+sha256 = "d1ec27a55bb67bfe5fa2c8a41a545dc71769934b142db56ad7c703d4146e1770"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_sapling/fir_sapling_branches_arm_1k.jpg"
+bytes = 793567
+sha256 = "44c32b056b78c1046aeeb44c973a1d1352ea12d0d7ef2425527555f1256a0964"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/fir_sapling/fir_sapling.bin"
+bytes = 21677180
+sha256 = "efdebfae6ee4b3ea20c7a85eb9f798ff4953259a3616bcff0b7e580b00f34f40"
+[[asset.texture_source]]
+role = "bark_colour"
+asset = "pine_bark"
+page = "https://polyhaven.com/a/pine_bark"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "bark_normal_gl"
+asset = "pine_bark"
+page = "https://polyhaven.com/a/pine_bark"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "bark_rough"
+asset = "pine_bark"
+page = "https://polyhaven.com/a/pine_bark"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "leaf_colour"
+asset = "fir_sapling"
+page = "https://polyhaven.com/a/fir_sapling"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "leaf_opacity"
+asset = "fir_sapling"
+page = "https://polyhaven.com/a/fir_sapling"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "leaf_normal_gl"
+asset = "fir_sapling"
+page = "https://polyhaven.com/a/fir_sapling"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "impostor_colour"
+asset = "fir_sapling"
+page = "https://polyhaven.com/a/fir_sapling"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "impostor_opacity"
+asset = "fir_sapling"
+page = "https://polyhaven.com/a/fir_sapling"
+licence = "CC0-1.0"
+[[asset.file]]
+role = "model"
+file = "wl_small_spruce.glb"
+bytes = 276980
+sha256 = "2d070401dc66b501a7cae1a2f8f6cb1f88f0294e198adb3ca03c3df933c1ffbe"
+[[asset.file]]
+role = "leaf_colour"
+file = "wl_small_spruce_leaf_colour_1k.jpg"
+bytes = 34453
+sha256 = "a5c05cdecf0650d08e70ad245423fad1d67b2f63f7dbe5835bac7759c0557aa8"
+width = 1024
+height = 512
+[[asset.file]]
+role = "leaf_opacity"
+file = "wl_small_spruce_leaf_opacity_1k.png"
+bytes = 74404
+sha256 = "ce875d41f6517f08b9b240061f4c6a1603169250a3cffbfea9d4f91f436050ba"
+width = 1024
+height = 512
+[[asset.file]]
+role = "leaf_normal_gl"
+file = "wl_small_spruce_leaf_normal_gl_1k.jpg"
+bytes = 46332
+sha256 = "ecc0375b36ba93d0e76827c8cbb13431982bc8974c2306ddcfa13c951279b259"
+width = 1024
+height = 512
+[[asset.file]]
+role = "bark_colour"
+file = "wl_small_spruce_bark_colour_1k.jpg"
+bytes = 302815
+sha256 = "952a4fc9ee03ae8f03792ee8d2e65f554364d36a7232566d729fc4c00f0a4911"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "bark_normal_gl"
+file = "wl_small_spruce_bark_normal_gl_1k.jpg"
+bytes = 458905
+sha256 = "7a7f40bd148ebd8304cb12a611f62b314ac488d49e3ca1ca5e321bf70f8e922c"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "bark_rough"
+file = "wl_small_spruce_bark_rough_1k.png"
+bytes = 552112
+sha256 = "8b8bf3daf7096237765bdd8236c01a005617774b7e80f10bdb6651443d9e6859"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "impostor_colour"
+file = "wl_small_spruce_impostor_colour_1k.jpg"
+bytes = 121776
+sha256 = "ed6c58ea9188b7027af94bbde6cc998403a9caa2a9657bc669fa4dc0c2300aaa"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "impostor_opacity"
+file = "wl_small_spruce_impostor_opacity_1k.png"
+bytes = 218670
+sha256 = "55071c4d6bb4b30a9bd135bae9aea6ac0b3883e2a1ba92997c81f16f7118327f"
+width = 1024
+height = 1024
+
+[[asset]]
+name = "wl_spruce"
+slot = 2
+kind = "conifer"
+source = "WOODLAND - Flora Overhaul (Nexus 48926)"
+page = "https://www.nexusmods.com/skyrimspecialedition/mods/48926"
+licence = "author-statement"
+fetched = "2026-11-28"
+height_m = 34.6859
+tris = [698, 698, 6, 6]
+prep_version = 1
+crown_rgb = [0.09720, 0.12675, 0.04026]
+bark_rgb = [0.13859, 0.08912, 0.05414]
+set = "Spruces"
+statement = "Completely open permissions here, folks! Feel free to use any of the tree/shrub models in any project you like. Those models are: Spruces, Small spruces, Pine shrubs, Small pines, Aspen, Juniper, Snowberry"
+statement_date = "2026-11-28"
+statement_note = "The author's statement on the Nexus permissions panel, not a formal licence. Paul keeps a dated screenshot. It covers the models only: no texture of the mod is used (Paul, 2026-11-29). Foliage atlases are rendered from CC0 Poly Haven trees to the cards' UVs, bark is CC0 (texture_source rows)."
+textures = "cc0"
+[[asset.source_file]]
+url = "nexus:48926/WOODLAND - Trees and Bushes-48926-2-0-1630252799.zip!Data/meshes/landscape/trees/treepineforest01.nif"
+bytes = 62676
+sha256 = "42ae848931de88696163904ba4f19b1605dfa65275f5e64dbffddacf899e382b"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_diff_1k.jpg"
+bytes = 837641
+sha256 = "89ddfbff0388d30caff902ba600cdf75eb1e651ca71ece6594b5a9b27abb47ab"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_nor_gl_1k.jpg"
+bytes = 1178440
+sha256 = "666e5f175a010f12577687dd8029125bff99110e6a97958afb295b34266437db"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_rough_1k.jpg"
+bytes = 506697
+sha256 = "04f466447098d0b6d3d4abdc69ce5766d5da67eedfa076e4a3f22fe6996a60a8"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fir_sapling/fir_sapling_1k.gltf"
+bytes = 10979
+sha256 = "a9466ca9d8c5b9b2eeeeafd3ce426f8912dcbd98a7281bad8c734833eb35b186"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_sapling/fir_sapling_twigs_nor_gl_1k.jpg"
+bytes = 474717
+sha256 = "34928b2a9d1f722d2f64a7da468c790ecaca9b89c00ac0878a9e0bad26748368"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_sapling/fir_sapling_branches_diff_1k.jpg"
+bytes = 776633
+sha256 = "46d216526b6203dbd5dc3cfce5e49d7a4cc1770da2420faab45adf33671c7de4"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_sapling/fir_sapling_twigs_diff_1k.jpg"
+bytes = 252678
+sha256 = "a9900fafad850deeb5f79b928fd7590bca9e8ec8734d2368d4c64bba8b0c5b22"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_sapling/fir_sapling_branches_nor_gl_1k.jpg"
+bytes = 1137599
+sha256 = "dbe474f6cd593d51a19fb92a627ad900b9ab47dabd1bf60117a2cf9d110f79ea"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_sapling/fir_sapling_twigs_arm_1k.jpg"
+bytes = 300249
+sha256 = "d1ec27a55bb67bfe5fa2c8a41a545dc71769934b142db56ad7c703d4146e1770"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_sapling/fir_sapling_branches_arm_1k.jpg"
+bytes = 793567
+sha256 = "44c32b056b78c1046aeeb44c973a1d1352ea12d0d7ef2425527555f1256a0964"
+[[asset.source_file]]
+url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/fir_sapling/fir_sapling.bin"
+bytes = 21677180
+sha256 = "efdebfae6ee4b3ea20c7a85eb9f798ff4953259a3616bcff0b7e580b00f34f40"
+[[asset.texture_source]]
+role = "bark_colour"
+asset = "pine_bark"
+page = "https://polyhaven.com/a/pine_bark"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "bark_normal_gl"
+asset = "pine_bark"
+page = "https://polyhaven.com/a/pine_bark"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "bark_rough"
+asset = "pine_bark"
+page = "https://polyhaven.com/a/pine_bark"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "leaf_colour"
+asset = "fir_sapling"
+page = "https://polyhaven.com/a/fir_sapling"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "leaf_opacity"
+asset = "fir_sapling"
+page = "https://polyhaven.com/a/fir_sapling"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "leaf_normal_gl"
+asset = "fir_sapling"
+page = "https://polyhaven.com/a/fir_sapling"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "impostor_colour"
+asset = "fir_sapling"
+page = "https://polyhaven.com/a/fir_sapling"
+licence = "CC0-1.0"
+[[asset.texture_source]]
+role = "impostor_opacity"
+asset = "fir_sapling"
+page = "https://polyhaven.com/a/fir_sapling"
+licence = "CC0-1.0"
+[[asset.file]]
+role = "model"
+file = "wl_spruce.glb"
+bytes = 211512
+sha256 = "0090182ef47de9797c45ee7027c0676f43274b4aeaf7a4d332f328ba89de506e"
+[[asset.file]]
+role = "leaf_colour"
+file = "wl_spruce_leaf_colour_2k.jpg"
+bytes = 128199
+sha256 = "d76b97d4987c88fea96fded9e7930ec4116dd32044cf7c7d418b9b756a3b9d24"
+width = 2048
+height = 1024
+[[asset.file]]
+role = "leaf_opacity"
+file = "wl_spruce_leaf_opacity_2k.png"
+bytes = 255358
+sha256 = "9b219e94bcd01b978c4516428972261b988b96e23d59a42a1f1c1573bf473e81"
+width = 2048
+height = 1024
+[[asset.file]]
+role = "leaf_normal_gl"
+file = "wl_spruce_leaf_normal_gl_1k.jpg"
+bytes = 47751
+sha256 = "4e6ab301325298d518732e5f8c987f028be79086ab724e96d2b5574d700f1d1e"
+width = 1024
+height = 512
+[[asset.file]]
+role = "bark_colour"
+file = "wl_spruce_bark_colour_1k.jpg"
+bytes = 302815
+sha256 = "952a4fc9ee03ae8f03792ee8d2e65f554364d36a7232566d729fc4c00f0a4911"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "bark_normal_gl"
+file = "wl_spruce_bark_normal_gl_1k.jpg"
+bytes = 458905
+sha256 = "7a7f40bd148ebd8304cb12a611f62b314ac488d49e3ca1ca5e321bf70f8e922c"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "bark_rough"
+file = "wl_spruce_bark_rough_1k.png"
+bytes = 552112
+sha256 = "8b8bf3daf7096237765bdd8236c01a005617774b7e80f10bdb6651443d9e6859"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "impostor_colour"
+file = "wl_spruce_impostor_colour_1k.jpg"
+bytes = 97674
+sha256 = "585bb003583c0f5a1e49d49bc322b064ede0e852145599de3839c2494a904ebc"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "impostor_opacity"
+file = "wl_spruce_impostor_opacity_1k.png"
+bytes = 166158
+sha256 = "f96e46a57ce10fb20ed30592464d784242a627802c94ca7689f244cd0da45728"
+width = 1024
+height = 1024
+
+[[substitution]]
+slot = "0"
+planned = "tree_small_02"
+used = "none (slot 1, the aspen, draws the broadleaf kind)"
+reason = "Poly Haven's broadleaf scans model every leaf as geometry (2.1 M triangles); thinned or decimated to 24,000 triangles the crown falls apart (looked at: the prep's impostor is an empty trunk). No lighter Poly Haven broadleaf exists. Paul's decision on Q-V3D-08-3."
+
+[[substitution]]
+slot = "3"
+planned = "pine_tree_01"
+used = "none (slots 2, 4 and 13 draw the conifer kind)"
+reason = "17 M triangles of modelled needles; fir_tree_01 (7.9 M) and the saplings (2.3 M, 9.8 M) are the same kind of scan: none meets 24,000 with its outline."
+
+[[substitution]]
+slot = "5"
+planned = "shrub_01"
+used = "none (slots 6 and 14 draw the shrub kind)"
+reason = "shrub_01 is a 0.4 m flowering ground cover and shrub_02 a 1.7 m tall, 6 m wide sprawl: neither reads as a 1.6 m shrub."
+
+[[substitution]]
+slot = "7"
+planned = "shrub_sorrel_01"
+used = "none (slots 6 and 14 draw the shrub kind)"
+reason = "sorrel (6 cm) and nettle_plant (22 cm) are herbs; scaled to 0.8 m they read as giant leaves."
+
+[[substitution]]
+slot = "8"
+planned = "dead_tree_trunk (a standing snag)"
+used = "dead_tree_trunk, a fallen trunk, scaled by its length to 7 m"
+reason = "Poly Haven has no standing dead tree; its dead trunks lie on the ground."
+
+[[substitution]]
+slot = "9"
+planned = "dead_tree_trunk_02"
+used = "dead_tree_trunk_02, a fallen trunk, scaled by its length to 5 m"
+reason = "as slot 8; tree_stump_01 (0.6 m tall, 1.9 m wide) would be a 5 m wide stump."
+
+[[substitution]]
+slot = "15"
+planned = "wl_snowberry (WOODLAND Snowberry)"
+used = "none (slot 6, the juniper, draws the shrub kind on forest floor)"
+reason = "the snowberry's atlas is dark stems and red berries with few leaves: every bush drew as a dark purple-black blob at walking height (V3D-08 tuning round)."
+
+[[substitution]]
+slot = "14"
+planned = "Pine shrubs: pineshrub02"
+used = "Pine shrubs: pineshrub01"
+reason = "pineshrub02 is a tall pine with two saplings; pineshrub01 is one young pine, read as a dwarf pine at 1.2 m."
+
+[[substitution]]
+slot = "c0"
+planned = "grass_medium_01, clump large_a baked from four sides onto crossed cards"
+used = "grass_medium_01, clumps mid_a, large_b, mid_b and tall_a each baked once from the side into a 2 x 2 atlas, one card per clump"
+reason = "the four-side average of a 15 cm clump scaled to 0.75 m read as a carpet of stiff pyramids (V3D-08 tuning round)."
+
+[[substitution]]
+slot = "c1"
+planned = "grass_medium_02 baked from four sides"
+used = "grass_medium_02, clumps e, d, c and b each baked once from the side, one card per clump"
+reason = "as c0."
+
+[[substitution]]
+slot = "c2"
+planned = "fern_02 as frond cards"
+used = "fern_02, clump b, baked from above onto a grid that rises from the centre and droops at the edge"
+reason = "seen from the side the fern bakes to a blob; on flat cards it read as a sticker (V3D-08 tuning round)."

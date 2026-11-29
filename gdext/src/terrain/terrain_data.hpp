@@ -131,7 +131,10 @@ struct HudWorld {
 
 // The key line under it.
 inline constexpr const char* HUD_KEYS =
-    "WASD move, E/Q up/down, right mouse look, wheel speed, Shift fast, R start, T trees, G ground, J detail, H hide, K textures, L light";
+    "WASD move, E/Q up/down, Ctrl fast, wheel speed, R start, T trees, G ground, J detail, H hide, K textures, L light, V models, C cover, F fog";
+// The mouse line under it (Paul, 2026-11-29).
+inline constexpr const char* HUD_MOUSE =
+    "mouse looks (Esc frees the cursor, a click in the view captures it); hold the right button and left-click to show what is under the pointer";
 
 // One decimal, without a negative zero ("12.5", "-0.1", "0.0").
 [[nodiscard]] std::string one_decimal(double value);

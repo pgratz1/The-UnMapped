@@ -1,0 +1,348 @@
+// Spec V3D-08 12.1: U81 to U86 and U90, ground cover (cover.hpp).
+
+#include <doctest/doctest.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <cstdlib>
+#include <string>
+#include <vector>
+
+#include "terrain/cover.hpp"
+#include "terrain/detail.hpp"
+#include "terrain/vegetation.hpp"
+
+using namespace unmapped::terrain;
+
+namespace {
+
+constexpr int N = 512;
+
+std::size_t at(int x, int y) { return static_cast<std::size_t>(y) * N + static_cast<std::size_t>(x); }
+
+struct Fixture {
+    Layout layout;
+    std::vector<std::int16_t> e;
+    std::vector<std::uint16_t> depth;
+    std::vector<std::uint8_t> water;
+    GroundCells cells;
+    std::vector<std::uint32_t> control;
+    std::vector<std::uint8_t> colour;
+    DetailPlan plan;
+    GroundField field;
+    CoverInputs in;
+    std::vector<std::uint32_t> fine_control;
+
+    explicit Fixture(std::uint64_t seed) {
+        std::string problem;
+        layout = *layout_for(N, N, problem);
+        const std::size_t t = static_cast<std::size_t>(N) * N;
+        e.assign(t, 500);
+        depth.assign(t, 0);
+        water.assign(t, 0);
+        cells.type.assign(t, 1);
+        cells.painted.assign(t, 0);
+        cells.rock.assign(t, 0);
+        cells.snow.assign(t, 0);
+        cells.rock_variant.assign(t, 11);
+        cells.snow_line.assign(t, 0);
+        for (int y = 0; y < N; ++y) {
+            for (int x = 0; x < N; ++x) {
+                const int d = std::abs(x - 384);
+                cells.type[at(x, y)] = static_cast<std::uint8_t>(1 + (x / 32) % 10);
+                if (d < 60) {
+                    e[at(x, y)] = static_cast<std::int16_t>(500 + (60 - d) * 190);
+                    cells.type[at(x, y)] = d < 24 ? 9 : 7;
+                    cells.rock[at(x, y)] = d < 24 ? 255 : 0;
+                }
+                if (y < 20) {
+                    water[at(x, y)] = 3;
+                    e[at(x, y)] = -100;
+                    cells.type[at(x, y)] = 14;
+                }
+                if (x == 100) {
+                    cells.painted[at(x, y)] = 4;
+                }
+            }
+        }
+        control = build_control(layout, cells);
+        colour.assign(4 * t, 128);
+        plan = make_detail_plan(layout, 4, seed, e, depth, cells, water, std::vector<PadPlace>{{200, 300, 64}}, control, colour,
+                                true, Look{});
+        const DetailBuffers b = build_detail_buffers(plan, 4, true);
+        field.layout = fine_layout(layout, 4);
+        field.heights = b.heights;
+        field.f = 4;
+        fine_control = b.control;
+        in.layout = &layout;
+        in.elevation = e;
+        in.water = water;
+        in.cells = &cells;
+        in.field = &field;
+        in.control = fine_control;
+        in.plan = &plan;
+        in.seed = seed;
+    }
+};
+
+// The test's own copy of 4.3 for one tile.
+std::array<std::vector<CoverInstance>, COVER_KIND_COUNT> own_tile(const CoverInputs& in, int u, int v) {
+    std::array<std::vector<CoverInstance>, COVER_KIND_COUNT> out;
+    const float lo = -8.0f * N;
+    const float Xc = 2.0f * static_cast<float>(u) + 1.0f + lo;
+    const float Zc = 2.0f * static_cast<float>(v) + 1.0f + lo;
+    const CoverGround g = cover_ground_at(in, Xc, Zc);
+    const std::uint64_t gkey = mix64(in.seed ^ 0x7633642D67636F76ull);
+    const std::uint64_t ht = mix64(gkey ^ ((static_cast<std::uint64_t>(u) << 32) | static_cast<std::uint64_t>(v)));
+    // Second tuning round: the grasses' seeded patches (own copy of the maps).
+    const int patch = cover_patch(in.seed, Xc, Zc);
+    int pd = 0;
+    if (patch >= 650) {
+        pd = 1300 + (patch - 650) * 1300 / 350;
+    } else if (patch >= 350) {
+        pd = 600 + (patch - 350) * 700 / 300;
+    } else if (patch >= 150) {
+        pd = (patch - 150) * 600 / 200;
+    }
+    const int ph = 600 + patch * 1000 / 1000;
+    for (std::uint64_t j = 0; j < 6; ++j) {
+        std::uint32_t ej = cover_expected(g, static_cast<int>(j), in.density_pm);
+        if (j <= 1) {
+            ej = static_cast<std::uint32_t>(static_cast<std::uint64_t>(ej) * static_cast<std::uint64_t>(pd) / 1000u);
+        }
+        const std::uint64_t hc = mix64(ht + 64 * j);
+        const std::uint32_t count = (ej >> 8) + ((hc & 0xFF) < (ej & 0xFF) ? 1u : 0u);
+        for (std::uint64_t k = 0; k < count; ++k) {
+            const std::uint64_t h = mix64(ht + 64 * j + 1 + k);
+            const float jx = static_cast<float>(2 * (mix64(h ^ 0x6A09E667F3BCC909ull) >> 57) + 1) / 128.0f - 1.0f;
+            const float jz = static_cast<float>(2 * (mix64(h ^ 0xBB67AE8584CAA73Bull) >> 57) + 1) / 128.0f - 1.0f;
+            CoverInstance c;
+            c.x = Xc + jx;
+            c.z = Zc + jz;
+            if (c.x < lo || c.x > 8.0f * N - 16.0f || c.z < lo || c.z > 8.0f * N - 16.0f) {
+                continue;
+            }
+            c.yaw1024 = static_cast<std::uint16_t>((h >> 20) & 0x3FF);
+            const auto sz = COVER_SIZE[j];
+            c.scale_pm = static_cast<std::uint16_t>(static_cast<std::uint64_t>(sz.min_pm) +
+                                                    (static_cast<std::uint64_t>(sz.max_pm - sz.min_pm) * ((h >> 30) & 0x3FF) + 511) / 1023);
+            if (j <= 1) {
+                c.scale_pm = static_cast<std::uint16_t>(static_cast<std::uint32_t>(c.scale_pm) * static_cast<std::uint32_t>(ph) / 1000u);
+            }
+            c.tint = static_cast<std::uint8_t>((h >> 40) & 0xFF);
+            c.fade = static_cast<std::uint8_t>((h >> 48) & 0xFF);
+            c.ground = g.base;
+            c.y = ground_height(*in.field, c.x, c.z) - 0.05f;
+            out[j].push_back(c);
+        }
+    }
+    return out;
+}
+
+bool same(const CoverInstance& a, const CoverInstance& b) {
+    return a.x == b.x && a.y == b.y && a.z == b.z && a.yaw1024 == b.yaw1024 && a.scale_pm == b.scale_pm && a.tint == b.tint &&
+           a.fade == b.fade && a.ground == b.ground;
+}
+
+}  // namespace
+
+TEST_CASE("U81 cover_expected") {
+    CoverGround g;
+    g.base = 1;
+    g.land = true;
+    CHECK(cover_expected(g, 0, 1000) == 2560);  // second tuning round (1536 before)
+    CHECK(cover_expected(g, 5, 1000) == 26);
+    CHECK(cover_expected(g, 0, 500) == 1280);
+    g.slope_cm = 47;  // 25 degrees
+    CHECK(cover_expected(g, 0, 1000) == 2560);
+    g.slope_cm = 84;  // 40 degrees
+    CHECK(cover_expected(g, 0, 1000) == 0);
+    g.slope_cm = 0;
+    g.overlay = 12;
+    g.blend = 128;
+    CHECK(cover_expected(g, 0, 1000) == 0);
+    g.blend = 127;
+    CHECK(cover_expected(g, 0, 1000) == 2560u * ((255 - 127) * 1000 / 255) / 1000);
+    g.overlay = 11;
+    g.blend = 255;
+    CHECK(cover_expected(g, 0, 1000) == 0);
+    CHECK(cover_expected(g, 5, 1000) == 26);  // stones excepted on rock
+    g.overlay = 0;
+    g.blend = 0;
+    g.R = 1000;
+    CHECK(cover_expected(g, 0, 1000) == 1280);
+    CHECK(cover_expected(g, 5, 1000) == 78);
+    g.R = 0;
+    g.calm = 1000;
+    CHECK(cover_expected(g, 0, 1000) == 0);
+    g.calm = 0;
+    g.painted = 1;
+    CHECK(cover_expected(g, 0, 1000) == 0);
+    g.painted = 0;
+    g.water = 1;
+    CHECK(cover_expected(g, 0, 1000) == 0);
+    g.water = 0;
+    g.land = false;
+    CHECK(cover_expected(g, 0, 1000) == 0);
+    g.land = true;
+    for (int id : {0, 11, 12, 13, 14, 15, 16}) {
+        g.base = static_cast<std::uint8_t>(id);
+        for (int k = 0; k < COVER_KIND_COUNT; ++k) {
+            CHECK(cover_expected(g, k, 1000) == 0);
+        }
+    }
+}
+
+TEST_CASE("U82 U84 cover_candidates against the test's own copy, and by rectangle") {
+    for (const std::uint64_t seed : {std::uint64_t{0}, std::uint64_t{42}}) {
+        const Fixture f(seed);
+        // 64 tiles: cell (40, 70)'s first four rows of 16.
+        const auto got = cover_candidates(f.in, 40, 70);
+        std::array<std::vector<CoverInstance>, COVER_KIND_COUNT> want;
+        for (int v = 70 * 16; v < 70 * 16 + 16; ++v) {
+            for (int u = 40 * 16; u < 40 * 16 + 16; ++u) {
+                const auto t = own_tile(f.in, u, v);
+                for (std::size_t k = 0; k < t.size(); ++k) {
+                    want[k].insert(want[k].end(), t[k].begin(), t[k].end());
+                }
+            }
+        }
+        std::size_t total = 0;
+        for (std::size_t k = 0; k < want.size(); ++k) {
+            REQUIRE(got[k].size() == want[k].size());
+            total += got[k].size();
+            for (std::size_t i = 0; i < want[k].size(); ++i) {
+                CHECK(same(got[k][i], want[k][i]));
+                // U84: inside its tile.
+                const float tx = std::floor((got[k][i].x + 8.0f * N) / 2.0f);
+                CHECK(std::fabs(got[k][i].x - (2.0f * tx + 1.0f - 8.0f * N)) <= 0.9921875f);
+            }
+        }
+        CHECK(total > 0);
+    }
+}
+
+TEST_CASE("U95 grass patches: range, determinism, bursts") {
+    // Second tuning round: thick stands, ordinary sward and bare spots all
+    // occur, keyed by the seed, smooth over a tile.
+    int bare = 0;
+    int thick = 0;
+    int ordinary = 0;
+    const int n = 200;
+    for (int j = 0; j < n; ++j) {
+        for (int i = 0; i < n; ++i) {
+            const float X = 3.0f * static_cast<float>(i);
+            const float Z = 3.0f * static_cast<float>(j);
+            const int p = cover_patch(42, X, Z);
+            REQUIRE(p >= 0);
+            REQUIRE(p <= 1000);
+            CHECK(p == cover_patch(42, X, Z));
+            const int d = cover_patch_density(p);
+            bare += d == 0 ? 1 : 0;
+            thick += d >= 1800 ? 1 : 0;
+            ordinary += d >= 600 && d <= 1300 ? 1 : 0;
+            CHECK(std::abs(cover_patch(42, X + 0.5f, Z) - p) <= 200);
+        }
+    }
+    CHECK(bare > n * n / 50);
+    CHECK(thick > n * n / 50);
+    CHECK(ordinary > n * n / 5);
+    CHECK(cover_patch(1, 100.0f, 100.0f) != cover_patch(2, 100.0f, 100.0f));
+    CHECK(cover_patch_density(0) == 0);
+    CHECK(cover_patch_density(1000) == 2600);
+    CHECK(cover_patch_height(0) == 600);
+    CHECK(cover_patch_height(1000) == 1600);
+}
+
+TEST_CASE("U83 exclusions on the test world") {
+    const Fixture f(42);
+    for (int j = 0; j < N / 2; j += 7) {
+        for (int i = 0; i < N / 2; i += 5) {
+            const auto got = cover_candidates(f.in, i, j);
+            for (std::size_t k = 0; k < got.size(); ++k) {
+                for (const CoverInstance& c : got[k]) {
+                    const float u = std::floor((c.x + 8.0f * N) / 2.0f);
+                    const float v = std::floor((c.z + 8.0f * N) / 2.0f);
+                    const CoverGround g = cover_ground_at(f.in, 2.0 * static_cast<double>(u) + 1.0 - 8.0 * N, 2.0 * static_cast<double>(v) + 1.0 - 8.0 * N);
+                    CHECK(g.water == 0);
+                    CHECK(g.painted == 0);
+                    CHECK(g.land);
+                    CHECK(g.calm < 1000);
+                    CHECK(g.slope_cm < 84);
+                    if (k != 5) {
+                        const bool rs = g.overlay == 11 || g.overlay == 12 || g.overlay == 15 || g.overlay == 16;
+                        CHECK(!(rs && g.blend >= 128));
+                    }
+                }
+            }
+        }
+    }
+}
+
+TEST_CASE("U85 cover_buffer") {
+    CoverTints tints{};
+    for (auto& t : tints) {
+        t = {0.5f, 0.6f, 0.7f};
+    }
+    std::vector<CoverInstance> in(3);
+    in[0].x = 1.0f;
+    in[0].y = 2.0f;
+    in[0].z = 3.0f;
+    in[0].scale_pm = 1000;
+    in[0].fade = 255;
+    in[0].tint = 0;
+    in[0].ground = 1;
+    in[1].yaw1024 = 256;
+    in[1].scale_pm = 500;
+    in[1].tint = 255;
+    in[2].scale_pm = 2000;
+    const std::vector<float> b = cover_buffer(in, tints);
+    REQUIRE(b.size() == 60);
+    CHECK(b[0] == doctest::Approx(1.0));
+    CHECK(b[3] == 1.0f);
+    CHECK(b[7] == 2.0f);
+    CHECK(b[11] == 3.0f);
+    CHECK(b[12] == doctest::Approx(0.40));
+    CHECK(b[16] == doctest::Approx(1.0));
+    CHECK(b[20 + 2] == doctest::Approx(0.5).epsilon(1e-5));  // s sin(90) = 0.5
+    CHECK(b[20 + 12] == doctest::Approx(0.60));
+    CHECK(b[20 + 17] == doctest::Approx(1.0));
+    CHECK(b[40 + 5] == doctest::Approx(2.0));
+}
+
+TEST_CASE("U86 cover NearCells with CoverParams") {
+    const Fixture f(42);
+    NearCells cells(build_cover_grid(f.layout, f.field), cover_params(128.0));
+    NearViewer v;
+    v.x = 0.0;
+    v.z = 0.0;
+    v.y = static_cast<double>(ground_height(f.field, 0.0f, 0.0f)) + 2.0;
+    cells.update(v);
+    const auto first = cells.start_computing();
+    CHECK(first.size() == 4);
+    // Wanted at ground level: within 128 m (plus hysteresis) only.
+    for (const int q : cells.active()) {
+        CHECK(cells.distance(q) <= 160.0);
+    }
+    // 300 m up: none wanted (after a teleport nothing new queues).
+    NearCells high(build_cover_grid(f.layout, f.field), cover_params(128.0));
+    v.y += 300.0;
+    high.update(v);
+    CHECK(high.start_computing().empty());
+}
+
+TEST_CASE("U90 cover_keep") {
+    for (float cut : {0.0f, 0.3f, 0.99f}) {
+        CHECK(cover_keep(10.0f, cut) == doctest::Approx(cut < 0.875f ? 1.0f : 8.0f * (1.0f - cut)));
+        CHECK(cover_keep(80.0f, cut) == 0.0f);
+        CHECK(cover_keep(100.0f, cut) == 0.0f);
+        float prev = 2.0f;
+        for (float d = 0.0f; d <= 90.0f; d += 0.5f) {
+            const float k = cover_keep(d, cut);
+            CHECK(k <= prev);
+            prev = k;
+        }
+    }
+    CHECK(cover_keep(48.0f, 0.5f) == 1.0f);
+}

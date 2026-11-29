@@ -72,6 +72,9 @@ struct Boulder {
     float tilt_z = 0.0f;
     std::uint8_t tint = 0;
     std::uint8_t rock_id = 11;
+    // V3D-08 6.2: the boulder's hash and its cell's ground type (the species choice).
+    std::uint8_t ground = 0;
+    std::uint64_t hash = 0;
 };
 
 // 11's boulders of terrain cells x0 <= x < x1, y0 <= y < y1 (clamped), in
@@ -87,5 +90,9 @@ struct Boulder {
 [[nodiscard]] std::array<float, 3> boulder_colour(const Boulder& b) noexcept;
 // V3D-03 7.2's buffer layout, 16 floats per boulder.
 [[nodiscard]] std::vector<float> boulder_buffer(std::span<const Boulder> boulders);
+// V3D-08 6.4: the same transforms with the colour the rock patch's tint
+// (linear, by rock id 0 to 16) times the boulder's own brightness.
+[[nodiscard]] std::vector<float> boulder_buffer_tinted(std::span<const Boulder> boulders,
+                                                       const std::array<std::array<float, 3>, 17>& tints);
 
 }  // namespace unmapped::terrain

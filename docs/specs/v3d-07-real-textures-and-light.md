@@ -1,6 +1,6 @@
 # V3D-07 Real ground textures and a lighting pass
 
-Status: **r1, 2026-11-28, approved by Paul on 2026-11-28** with the recommendations of Q-V3D-07-1 to 4 accepted. Seventh stage of the 3D terrain viewer track (`docs/handoff-3d-terrain-viewer.md`), on top of V3D-01 r3, V3D-02 r2, V3D-03 r2, V3D-04 r2, V3D-05 r2 and V3D-06 r2 as built ("V3D-0n m" refers to their sections). It answers Paul's review of 2026-11-28: the generated textures are "distractingly generic" and the rock banding "pretty artificial" (settles Q-V3D-04-6); time to use open-source textures. And it answers V3D-06's "Open after r2" item 1: the ground's relief is there but does not read, because one even colour under high, soft light gives the eye nothing to read slope from. Sources are decided by Paul: **CC0 only, Poly Haven first, ambientCG second**, nothing from the Skyrim mods; ordinary files in the repository (no Git LFS for now) within a size budget. The candidates come from `docs/reviews/v3d-art-sources.md` (research of 2026-11-28; nobody has looked at them yet).
+Status: **r2, 2026-11-28, as built and tuned; CI green on Linux and Windows (run 46218002377); Paul's judgement of the tuned build is pending.** r1 was approved by Paul on 2026-11-28 with the recommendations of Q-V3D-07-1 to 4 accepted. Paul flew the first build the same day: the textures are much better close up, but the repetition is obvious from a distance, and the mountains are worst (they repeat, or read as one constant colour). The tuning round answered with our own colour map (`macro_rgb`, 7.3), the sun at 39° and energy 0.83 (9.1), and new tint limits and per-type targets (6). "As built" notes below state what exists; where a figure was not recorded, the text says "not measured". The record is `gdext/README.md`, "Real textures and light". Seventh stage of the 3D terrain viewer track (`docs/handoff-3d-terrain-viewer.md`), on top of V3D-01 r3, V3D-02 r2, V3D-03 r2, V3D-04 r2, V3D-05 r2 and V3D-06 r2 as built ("V3D-0n m" refers to their sections). It answers Paul's review of 2026-11-28: the generated textures are "distractingly generic" and the rock banding "pretty artificial" (settles Q-V3D-04-6); time to use open-source textures. And it answers V3D-06's "Open after r2" item 1: the ground's relief is there but does not read, because one even colour under high, soft light gives the eye nothing to read slope from. Sources are decided by Paul: **CC0 only, Poly Haven first, ambientCG second**, nothing from the Skyrim mods; ordinary files in the repository (no Git LFS for now) within a size budget. The candidates come from `docs/reviews/v3d-art-sources.md` (research of 2026-11-28; nobody has looked at them yet).
 
 **No world change.** The stage reads `world.db` and writes nothing to it or to the source tree at run time. `GENERATOR_VERSION`, the schema, every golden file, `world-hashes.sh` and its cases are unchanged; nothing under `worldgen/`, `tools/worldgen-cli/`, `game/data/` or `extern/` changes (Terrain3D is not edited). Added to the repository: the texture files and their manifest under `game/assets/terrain/`, two `.gitattributes` lines. Placement, densities, tiers, the far budget, the height field, pads and markers are V3D-06's bit for bit. Owner: viewer engineer.
 
@@ -23,6 +23,8 @@ Each ground type gets a real, scanned CC0 texture set (colour, height, OpenGL no
 | assets | new `game/assets/terrain/` | 15 texture folders, `manifest.toml`, `LICENSE-CC0-1.0.txt`, `.gdignore` (4) |
 | repository | `.gitattributes` | 4.4 |
 | docs | `gdext/README.md`, "Terrain preview"; `game/README.md` | options, keys, checks, bench, screenshots; the assets folder and why it is not imported |
+
+As built: `texture_set` holds `macro_rgb` (7.3) in place of `macro_byte`; the scene's entry point is `TerrainPreview::build_real_textures` in `terrain_preview_textures.cpp`; U78 is in `texture_set_test.cpp`, not `look_test.cpp`.
 
 `texture_set.cpp` joins `unmapped_terrain_core`, which then also links `unmapped::tomlplusplus` (vendored; worldgen's SHA-256 comes through `worldgen::worldgen`). `texture_set_test.cpp` joins `gdext-terrain-tests` with the compile definition `UNMAPPED_SOURCE_DIR` (it reads `game/assets/terrain/`, writes nothing). One commit for code; the asset files may come in a commit of their own before it.
 
@@ -52,6 +54,28 @@ The 17 ground ids of V3D-02 3.1 and V3D-04 4.1 stay (the control map encodes the
 | 15 | pale rock | PH `rock_08` | PH `rocks_ground_05` | 8 | 0.15, 0.5 | paler than 11 |
 | 16 | brown rock | PH `rock_face_03` | PH `dry_riverbed_rock` | 8 | 0.15, 0.5 | browner than 11 |
 
+**As built.** Every candidate was viewed first. Seven slots were substituted; the manifest's `[[substitution]]` rows give each reason.
+
+| Id | Type | Used (source) | Planned | Reason (short) |
+| --- | --- | --- | --- | --- |
+| 1 | grassland | `Grass004` (aCG) | as planned | uv 1.5 m |
+| 2 | forest floor | `forest_leaves_03` (PH) | `forest_leaves_02` | its dark moss patches repeat as a grid |
+| 3 | carr | `mud_forest` (PH) | `brown_mud_leaves_01` | green clover on red soil reads as a garden bed |
+| 4 | marsh | `brown_mud_03` (PH) | as planned | |
+| 5 | fen | `brown_mud_02` (PH) | as planned | |
+| 6 | steppe | `grass_ground` (PH) | as planned | |
+| 7 | heath | `coast_land_rocks_01` (PH) | `aerial_grass_rock` | bright yellow moss; uv 20 m |
+| 8 | moor | `coast_sand_rocks_02` (PH) | `rocky_terrain_02` | a 90 m aerial scan, 4.4 cm texels; uv 15 m |
+| 9 | scree | `gray_rocks` (PH) | as planned | |
+| 10 | waste | `dry_ground_01` (PH) | as planned | |
+| 11 | rock | `Rock030` (aCG) | `rock_face` | `rock_face` is red-brown, not grey; no plain grey rock among the PH scans viewed |
+| 12 | snow | `Snow006` (aCG) | `snow_02` | dark twig marks repeat |
+| 14 | shore | `coast_sand_01` (PH) | as planned | uv 15 m |
+| 15 | pale rock | `rock_08` (PH) | as planned | |
+| 16 | brown rock | `rock_face` (PH) | `rock_face_03` | a repeating crack; `dry_riverbed_rock` is banded; `lichen_rock`, tried, read as camouflage once brightened |
+
+The uv sizes follow the rule below from the manifest's `size_m`; the README records grassland 1.5 m, heath 20 m, moor 15 m and shore 15 m, and `TEXTURE_SLOTS` holds the rest.
+
 **The engineer views every candidate first** (the source's preview at 2 m and from afar). A choice must read as its ground at 2 m, carry no single feature (a log, a puddle, a stone) that would repeat visibly at its uv size, and, for 15 and 16, differ in tone from 11. The engineer may substitute any asset from the same two sources under the same licence and records it in the manifest (`[[substitution]]`: id, planned, used, reason). The uv size is the source's stated real-world width (Poly Haven's `dimensions`, ambientCG's physical size) rounded to 0.5 m; where none is stated, the table's default. Rock (8 m) is drawn larger than its scan where the scan is under 4 m wide, since cliffs are seen from far.
 
 ### 3.2 Resolution and size
@@ -66,6 +90,8 @@ The 17 ground ids of V3D-02 3.1 and V3D-04 4.1 stay (the control map encodes the
 
 Budget for `game/assets/terrain/`: **200 MB** (the lead's proposal); every file under 50 MiB (Git's warning; GitHub refuses 100 MiB): the largest is about 5 MB. If the fetched set exceeds 200 MB: drop the AO maps (Terrain3D works without, 5.3), then the height maps at 1K (resampled at load), then report. Why 2K: at 2 m eye height the ground 2 to 4 m ahead covers about 1.7 mm a screen pixel at 1600 × 900; a 3 m repeat at 2K gives 1.5 mm a texel, at 1K 2.9 mm (blurred at the feet, worse in VR). JPEG normal maps carry slight block noise; it is accepted at this budget (2K PNG would be 2 to 3 times over).
 
+**As built:** with the AO maps the set was 226 MB, so the AO maps are left out (the first fallback above). The committed set is **184.1 MB**; the largest file is 10.0 MB (estimate: about 5 MB).
+
 ### 3.3 Maps kept
 
 | Map | Source file (PH / aCG) | Used for |
@@ -76,7 +102,7 @@ Budget for `game/assets/terrain/`: **200 MB** (the lead's proposal); every file 
 | roughness | `<id>_rough_2k.jpg` / `_Roughness.jpg` | normal alpha (`main.glsl:339`) |
 | AO | `<id>_ao_2k.jpg` / `_AmbientOcclusion.jpg` (if present) | folded into the normal's length (5.3): Terrain3D reads AO as `length(nrm.xyz)·2 − 1` (`main.glsl:342-343`), weighted by the asset's `ao_strength` (default 0.5) |
 
-Poly Haven file URL: `https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/<id>/<id>_<map>_2k.jpg`, to be confirmed per asset through `https://api.polyhaven.com/files/<id>` (the supported way to get URLs). ambientCG: `https://ambientcg.com/get?file=<id>_2K-JPG.zip`; the zip is not committed, its members are. Metalness and the packed `arm` maps are not used.
+Poly Haven file URL: `https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/<id>/<id>_<map>_2k.jpg`, to be confirmed per asset through `https://api.polyhaven.com/files/<id>` (the supported way to get URLs). ambientCG: `https://ambientcg.com/get?file=<id>_2K-JPG.zip`; the zip is not committed, its members are. Metalness and the packed `arm` maps are not used. **As built, no AO map is committed** (3.2); the packing reads AO as 255 everywhere.
 
 ## 4. Files, records and the build
 
@@ -200,6 +226,8 @@ So the shader's length·2 − 1 recovers ao/255 within 1/127 at every level, and
 
 Default `bc3`. BC3's RGB is 5:6:5 endpoints, which may band on smooth normals (snow); `bc7` is the comparison mode, and the engineer makes it the default if the bench shows it within 1.5 s more at 2K (one constant, recorded in the README).
 
+**As built: BC3 stays the default** (Paul confirmed after his flight). BC7 compresses in 5.5 s against 0.24 to 0.64 s for BC3, over the 1.5 s margin, and its error on the noisy normals is no smaller. Measured load at 2048 (seed 42, Xvfb, RTX 4090 Laptop): read 25 ms, decode 1.9 s on the main thread (about 32 ms a file), pack 0.38 s on 8 threads, compress 0.24 to 0.64 s; 2.5 to 3.0 s in all. `--texture-size 1024` is slower, 5.2 s, because Lanczos resizing of 60 maps takes 5.0 s. The cache fallback of 5.2 was not needed.
+
 ## 6. Colour agreement with the 2D map
 
 Today each type's texture is tinted so its average is the biome's catalogue colour (V3D-02 3.3). Real ground under the map's colours would be purple moor and teal carr, which is the "generic" look Paul objects to; natural colours alone lose the map's light and dark pattern. **Choice (Q-V3D-07-2): the 2D map's brightness per biome, the texture's own hue, a quarter of the way towards the map's hue.** Per real asset, in linear RGB (float, rendering only, never hashed):
@@ -212,6 +240,18 @@ rho = clamp(Y(c) / Y(m), 0.5, 2.0)                             (TINT_RHO_MIN, TI
 t   = (1 - k) * m * rho + k * c                                 k = TINT_K = 0.25
 albedo_color = srgb_encode(t / m / macro) per channel, alpha 1  macro = lin(MACRO_MID / 255) on ids 0 to 10, 14; 1 elsewhere (7.3)
 ```
+
+**As built (r2).** The scans are 2 to 5 times darker than the map's colours (rho: grassland 2.6, scree 2.9, carr 2.9, steppe 5.3). At `TINT_RHO_MAX` 2.0 eleven of fifteen types were clamped. The first build used 3.0; the tuning round set **6.0**, so no type is clamped high. The tuning round also made k, c and a gain per id:
+
+```
+k   = TINT_K_BY_ID[id]       grassland 0.30, forest 0.55, carr 0.40, marsh 0.50, fen 0.45, steppe 0.45, others 0.25
+c   = TINT_TARGET_BY_ID[id]  marsh 86A060 (reed green), fen 868456 (sedge olive), each scaled to its map colour's
+                             luminance; other ids the map colour as above
+t   = ((1 - k) * m * rho + k * c) * TINT_GAIN_BY_ID[id]   carr 1.08, heath 1.25, moor 1.20, scree 1.08, others 1.0
+albedo_color = srgb_encode(t / m / macro)   macro = lin(MACRO_MID / 255) on ground ids, lin(ROCK_MID / 255) on scree and rock (7.3)
+```
+
+`TINT_RHO_MIN` stays 0.5. So Y(t) = Y(c) holds only where the gain is 1.
 
 Unclamped, Y(t) = Y(c): a type seen from afar (its mipmaps averaged) has the map's luminance; its hue is three quarters its own. Ids 0 and 13 keep V3D-02 3.3's tint. A far view therefore shows the 2D map's pattern of light and dark ground with natural greens, browns and greys; heath and moor read as brown-olive upland with a slight lean to the map's red and purple, carr as dark wet woodland with a slight blue. `--flat-colours` is unchanged (V3D-01's one white texture and the biome colours in the colour map; no texture is read).
 
@@ -244,6 +284,21 @@ rgb' = (rgb * mb + 127) / 255  per channel; alpha unchanged
 
 (`noise_octave`, `patch_key` of V3D-06 6 and 5; keys 7 and 8 are unused there.) In linear terms the ground varies from 0.84 to 1.0 over 128 to 512 m, which breaks the uniform tone from the air; `albedo_color` divides by lin(245/255) = 0.913 so the mean is kept (6). River, lake and sea vertices are untouched (V3D-02 5.1's colours, T3). `--look-v3d06 macro` or `--textures generated` gives V3D-06's colour map.
 
+**As built (r2): `macro_rgb` replaces `macro_byte`.** The rule above was the first build. After Paul's flight (repeats show from afar; mountains one flat colour) the tuning round made the macro an RGB multiplier with two parts, mixed by a rock weight. It is integer and keyed (keys 9 to 20 of `patch_key`), as before. No Terrain3D material feature is turned on: dual scaling covers one id only, and macro variation is Terrain3D's own noise, weakest on steep faces.
+
+| Part | Rule | Constant |
+| --- | --- | --- |
+| applies to | every land, rock and shore vertex whose base is not snow or water | |
+| ground brightness | octaves of 2,048, 512 and 128 m | `MACRO_GROUND_SPAN` 40 |
+| ground, against the repeat grid | an octave of 24 m | `MACRO_SHORT_SPAN` 14 |
+| ground hue | a warm or cool lean over 1 km | `MACRO_HUE` 18 |
+| rock | masses (768 and 128 m), a 28 m grain, strata that follow the height (36 m and 11 m of height, tilted by up to 40 m over 1.5 km), lighter talus below 48°, darker steep faces | `ROCK_SPAN` 110, `ROCK_SLOPE_KNEE` 1100 per mille |
+| rock hue | a rust or grey lean over 768 m | `ROCK_HUE` 40 |
+| rock weight | the vertex's rock share (`rock_share`); raised on scree to 200; on heath, moor and waste raised by slope from 6° to 31° | `UPLAND_SLOPE_LO` 100, `UPLAND_SLOPE_HI` 600 |
+| means divided out by the tints (6) | ground ids, scree and rock | `MACRO_MID` 228, `ROCK_MID` 189 |
+
+The coarse map (`--ground-detail off`) takes the same rule at 16 m, with the slope from the elevation. The exact formulas are those of `macro_rgb` in `texture_set.cpp` and the check's own copy; this table names the parts and constants. Cost: the fine ground build takes about 740 ms instead of 550 ms on 8 threads. Frame cost and video memory are unchanged.
+
 ## 8. Rock and snow
 
 The altitude bands go (Q-V3D-04-6). With real textures the three rock ids 11, 15 and 16 stay and are chosen by a large seeded patch field, so a range shows one rock over kilometres and changes gradually, never in contour stripes:
@@ -253,7 +308,7 @@ zr = fdiv(700 * noise_octave(patch_key(seed, 5), 2048, X_m, Z_m) + 300 * noise_o
 rock_patch = zr < -ROCK_PATCH_T ? 15 : zr > ROCK_PATCH_T ? 16 : 11        ROCK_PATCH_T 6000
 ```
 
-At coarse cells X_m = 16x, Z_m = 16y (`GroundCells::rock_variant`, so V3D-04 4.4's control and the boulders' colours follow it); at fine vertices X_m = xf·s (V3D-06 9's rock overlay). `ROCK_PATCH_T` is tuned once so that 11 covers 45 to 55 % of a 16 km square on seeds 42 and 7 (U75). `--textures generated` keeps V3D-04 4.2's bands; `--look-v3d03 rock` gives 11 everywhere in either mode.
+At coarse cells X_m = 16x, Z_m = 16y (`GroundCells::rock_variant`, so V3D-04 4.4's control and the boulders' colours follow it); at fine vertices X_m = xf·s (V3D-06 9's rock overlay). `ROCK_PATCH_T` is tuned once so that 11 covers 45 to 55 % of a 16 km square on seeds 42 and 7 (U75). **As built: `ROCK_PATCH_T` 8000.** At 6000, id 11 covered 35 to 41 %; at 8000, 48 % (seed 42) and 53 % (seed 7). Rock-overlaid vertices on seed 42: 11 56 %, 15 16 %, 16 29 % at 1024; 51, 22 and 27 % at 2048. Since r2 the rock's look within a patch is also varied by `macro_rgb` (7.3). `--textures generated` keeps V3D-04 4.2's bands; `--look-v3d03 rock` gives 11 everywhere in either mode.
 
 Snow: the real snow texture on id 12; the snow line (V3D-04 4.3), its hold and V3D-06 9's fine hold are unchanged. Where snow and rock blend, Terrain3D's height blending lets the rock's higher texels (its height map) show through the snow's smoother ones, so the snow edge follows the rock's relief instead of a straight blend.
 
@@ -271,6 +326,14 @@ Snow: the real snow texture on id 12; the snow line (V3D-04 4.3), its hold and V
 | macro (`macro`) | none | 7.3 | |
 | projection (`projection`) | off | on (7.2) | |
 
+**As built (r2):**
+
+- **Sun: elevation 39°, energy 0.83** (r1: 30° and 1.05; Paul asked to raise the sun). Flat ground keeps 0.52 of direct light. Reason: at 30° the foot of the mountains at (568, 392) lay in the range's cast shadow, so at 20 m it was evenly shaded; at 39° it is lit.
+- Shadows, SSAO, projection: as the table. The sea plane casts no shadow (it is drawn over shore terrain below 0 m).
+- Texture AO: none, since no AO map is committed (3.2).
+- `normal_depth` stays 1.0 (the V16 tune to 1.5 was not made; the tuning round worked on light and colour instead).
+- Macro: `macro_rgb` of 7.3, not the r1 rule.
+
 **Considered and not built:** fog or aerial perspective (the depth fog of V3D-02 7 has the sea's colour so the sea reaches the horizon, V3D-04 6; Godot has one fog mode at a time, so haze nearer than 200 km would tint distant land dark sea-blue or break H1; left to the water stage); tone mapping other than linear (Filmic, ACES and AgX change every colour against the 2D map and V3D-04's calibrated L checks); SSIL; shadows from vegetation (cost with up to 2 million instances, and placeholder shapes).
 
 ### 9.2 Switches
@@ -286,6 +349,8 @@ Snow: the real snow texture on id 12; the snow line (V3D-04 4.3), its hold and V
 | SSAO, half size | 0.3 to 0.6 ms | 2 to 4 ms (per view, about 6 times the pixels): likely off in VR | `ao`, L |
 | real textures | same lookups as generated (Terrain3D samples per id either way); BC3 halves bandwidth against RGBA8 | | `--textures`, K |
 | projection | a few ALU per steep pixel | small | `projection` |
+
+**Measured** (1024 bench view, Xvfb, copy-bound, so differences are indicative): base 26.1 ms, +light 26.7, +shadows 28.7, +ao 30.1, all 30.8. VR costs: not measured.
 
 ## 10. Options, keys, status, bench
 
@@ -303,7 +368,7 @@ Refusals (exit 1): `--textures <v>: real or generated`, `--texture-size <v>: 204
 
 ### 10.2 Status lines
 
-`textures: real, <n> assets at <S> (<format>), <MB> MB of files; built in <ms> ms`; `textures: generated (as V3D-06)`; the fallback line of 5.4; `look: V3D-06 for <items>` in the order light, shadows, ao, macro, projection (no line when none); `light: sun 210/30, shadows to 1500 m in 4 splits, SSAO` (or the V3D-06 form).
+`textures: real, <n> assets at <S> (<format>), <MB> MB of files; built in <ms> ms`; `textures: generated (as V3D-06)`; the fallback line of 5.4; `look: V3D-06 for <items>` in the order light, shadows, ao, macro, projection (no line when none); `light: sun 210/39, shadows to 1500 m in 4 splits, SSAO` (r1: `210/30`; or the V3D-06 form). The real-texture line reads, as built, `textures: real, 15 assets at 2048 (bc3), 184 MB of files; built in <ms> ms`.
 
 ### 10.3 Bench (measurements only, no bounds)
 
@@ -312,6 +377,8 @@ UNMAPPED-TERRAIN-BENCH: textures: real <n> at <S> <format>; files <MB> MB read <
 UNMAPPED-TERRAIN-BENCH: rock patches: 11 <p>%, 15 <p>%, 16 <p>% of rock-overlaid vertices
 UNMAPPED-TERRAIN-BENCH: view effects: base <ms>, +light <ms>, +shadows <ms>, +ao <ms>, all <ms> (300 frames each, mean; max <ms>)
 ```
+
+As built, the textures line also gives the total and the resident peak.
 
 Headless: the first two. The README records 1024 and 2048 at S = 2048 and 1024, each compression, against `--textures generated`: load times, static memory, resident peak and video memory (sampled with `nvidia-smi --query-gpu=memory.used`, as V3D-06's table, since the renderer reports 0 on this driver), and the view-effects line.
 
@@ -327,7 +394,8 @@ Headless: the first two. The README records 1024 and 2048 at S = 2048 and 1024, 
 | `std::array<float, 3> tint_colour(mean_lin, biome_rgb, bool macro)` | 6 (float, rendering only) |
 | `std::uint8_t macro_byte(seed, X_m, Z_m)`; `std::uint8_t rock_patch(seed, X_m, Z_m)` | 7.3, 8 |
 | `struct Look7 { bool light = true, shadows = true, ao = true, macro = true, projection = true; }`; `parse_look_v3d06`, `restored_items_v3d06` | 9.2 |
-| `SUN7_ELEVATION_DEG` 30, `SUN7_ENERGY` 1.05, `SHADOW_MAX_DISTANCE` 1500, `SHADOW_SPLITS` {0.1, 0.2, 0.5}, `SHADOW_NORMAL_BIAS` 2.0, `SSAO_RADIUS` 3.0, `SSAO_INTENSITY` 1.5, `SSAO_POWER` 1.5, `TINT_K` 0.25, `TINT_RHO_MIN` 0.5, `TINT_RHO_MAX` 2.0, `MACRO_SPAN` 20, `MACRO_MID` 245, `ROCK_PATCH_T` 6000 | 6 to 9 |
+| `SUN7_ELEVATION_DEG` **39** (r1 30), `SUN7_ENERGY` **0.83** (r1 1.05), `SHADOW_MAX_DISTANCE` 1500, `SHADOW_SPLITS` {0.1, 0.2, 0.5}, `SHADOW_NORMAL_BIAS` 2.0, `SSAO_RADIUS` 3.0, `SSAO_INTENSITY` 1.5, `SSAO_POWER` 1.5, `TINT_K` 0.25 (the default of `TINT_K_BY_ID`), `TINT_RHO_MIN` 0.5, `TINT_RHO_MAX` **6.0** (r1 2.0), `TINT_K_BY_ID`, `TINT_TARGET_BY_ID`, `TINT_GAIN_BY_ID`, `MACRO_GROUND_SPAN` 40, `MACRO_SHORT_SPAN` 14, `MACRO_HUE` 18, `ROCK_SPAN` 110, `ROCK_HUE` 40, `ROCK_SLOPE_KNEE` 1100, `UPLAND_SLOPE_LO` 100, `UPLAND_SLOPE_HI` 600, `MACRO_MID` **228** (r1 245), `ROCK_MID` 189, `ROCK_PATCH_T` **8000** (r1 6000); `MACRO_SPAN` is gone | 6 to 9 (as built) |
+| as built: `macro_rgb(...)` in place of `std::uint8_t macro_byte(seed, X_m, Z_m)` | 7.3 as built |
 
 ## 12. Tests
 
@@ -341,7 +409,7 @@ Headless: the first two. The README records 1024 and 2048 at S = 2048 and 1024, 
 | U73 | `pack_normal`: (128, 128, 255) with AO 255 stays (128, 128, 255) ± 1 at every level; AO 0 gives length 0.5 ± 1/127 by the shader's unpack; four different unit normals renormalised at level 1 (length within 1/127 of q/255); roughness in alpha; the test's own copy of 5.3 on a 64 × 64 random image, byte for byte |
 | U74 | `upscale_tile`: factor 1 identity; ×8 of V3D-02's 256 tile continuous across the wrap; equal to the test's own copy |
 | U75 | `rock_patch`: own copy at 64 points for seeds 0 and 42; ids only 11, 15, 16; shares over a 16 km square (11: 45 to 55 %) |
-| U76 | `macro_byte`: own copy; range [236, 255]; mean over a 16 km square 245 ± 2 |
+| U76 | `macro_byte`: own copy; range [236, 255]; mean over a 16 km square 245 ± 2. **As built:** `macro_rgb` against its own copy; it measures both means, `MACRO_MID` 228 on ground and `ROCK_MID` 189 on rock |
 | U77 | `tint_colour`: Y(t) = Y(c) within 1e-4 unclamped; k = 0.25 hue; clamp at 0.5 and 2.0; macro divisor |
 | U78 | options: `--textures`, `--texture-size`, `--texture-compress`, `--look-v3d06` (`all`, `light`, `ao,shadows`, repeats; refused empty, `Light`, `trees`, `ao,`); `Look7{}` all true; the constants of 11 |
 | U79 | `TEXTURE_SLOTS`: 17 by id; 0 and 13 generated, the others real; uv > 0; detiling in [0, 1]; `parse_manifest` refuses a missing `sha256`, an unknown map and a duplicate asset |
@@ -361,6 +429,15 @@ Every existing run gains `--textures generated --look-v3d06 all` and passes unch
 | T60 | keys K (reopen, one Terrain3D node, camera kept, arrays not rebuilt the second time) and L (values toggled, no reopen) |
 | T61 | status, HUD and bench lines of 10; the refusals |
 | T62 | run `d`: generated textures and the fallback status line naming the first missing file |
+
+**As built:**
+
+- Runs `b` and `c` are one run: `--texture-size 1024 --texture-compress none --look-v3d06 all --no-trees`. It compares real textures byte for byte in V3D-06's light, colour map and material.
+- T55's bound for compressed textures (mean ≤ 4, max ≤ 64) cannot hold for BC3 or BC7 on the noisy grass and rock normals (measured up to 25 mean and 119 max on normals, 6 mean on the grass colour). Built: albedo mean ≤ 8, normal mean ≤ 32, max ≤ 128 (a layout or channel error gives about 100 mean). `none` is compared byte for byte at every level.
+- T57 and T58 at fine vertices use T43's own rule (the check's copies of 7.3 as built and 8). The boulders are checked to read the patched cells.
+- V3D-06's ground-detail bench runs with real textures and also checks the texture and rock lines.
+- T62's fallback names `Grass004/Grass004_2K-JPG_Color.jpg missing`.
+- **Check time, missed:** 77 s in `linux-gcc-release` (56 s before; hoped about 75 s with 15 s more, so about 21 s more against the hoped-for 10 to 15), 75 s in `linux-clang-release`, 203 s in `linux-gcc-debug` (147 s before; estimate about 180 s). Within the 300 s timeout. Paul accepted the longer check after his flight.
 
 ### 12.3 Screenshots (the engineer judges from these)
 
@@ -398,6 +475,22 @@ Spots are those Paul flew (V3D-06 15.3); the README records no heading for them,
 | V23 | far view and horizon: `far-after` reads as the same land as `far-before`; `horizon-after` meets V3D-04 H1 |
 | V24 | bench: load and memory recorded (10.3); the view-effects line at 1024 and 2048, each effect's cost noted against 9.3 (indicative under Xvfb) |
 
+**Measured.** First build (r1 values): `$OUT/v3d07/`. Tuned build (r2 values): `$OUT/v3d07b/`, with head 5d05be4 as `*-before`, the round as `*-r4`, and `top-final`, `far-final`. Seed 42 at 1024, heading 300.
+
+| Id | First build | Tuned build | Result |
+| --- | --- | --- | --- |
+| V16 | σ9 ratio at the foothill 1.17 (before 1.27): the view lay in the range's cast shadow | 1.45 | **missed** (wants ≥ 1.5 and ≥ 1.3 × before) |
+| V17 | C5 rough/calm 1.23 (before 0.93) | 0.89 (grass blocks only 1.05 -> 0.85; 1.07 with `--look-v3d06 macro`, so the sun is neutral and the macro's brightness patches lower the figure; the calm view also gains contrast from the brightened steppe) | **missed** (wants ≥ 1.5) |
+| V18 | failed at the foothill (cast shadow) | not measured | missed in the first build |
+| V19 | SSAO darkens by 0.5 % | not measured | **missed** in the first build (wants 1 to 8 %) |
+| V20 | top mean luma 59.7 against 59.9 | 59.8 against 59.8 | mean held; darkest decile and saturated share not measured |
+| V21 | grassland −5 %, forest −3 %, alpine −8 %, heath −21 %, moor −14 % | grassland −5 %, forest −7 %, carr −10 %, heath −4 %, moor −6 %, fen −4 %, marsh −4 %, steppe −3 %, **alpine −13 %** (snow and scree mixed) | **alpine missed**; the others within ±10 %; hues natural (forests brown-green, steppe grey-brown) |
+| V22 | each type reads as its ground at 2 m; no grid of repeats seen at 20 m or 300 m; rock in kilometre patches, no stripes; no projection seams seen | answered by `macro_rgb`; judged by eye in the round | **missed by Paul's flight** of the first build (repetition obvious from a distance; mountains one colour); tuned build awaits his judgement |
+| V23 | not measured | not measured | |
+| V24 | recorded (5.4, 9.3) | frame cost and video memory unchanged | met |
+
+Memory: resident peak during the build 1.9 to 2.3 GB; static memory after it unchanged (773 against 771 MB at 1024; 1,307 MB against 1,126 at 2048). `none` holds 761 MB of layers, BC3 190 MB. GPU memory at 1024 peaks at 1,397 MiB against 714 MiB with `--textures generated --look-v3d06 all` (the layers, Terrain3D's arrays and the shadow atlas).
+
 ### 12.4 By hand on a GPU (Paul)
 
 | Id | Look for |
@@ -406,6 +499,8 @@ Spots are those Paul flew (V3D-06 15.3); the README records no heading for them,
 | G34 | from 300 m the rough patches and foothills read as rough; terraces of towns visible |
 | G35 | flying at 200 m/s: shadows do not crawl or pop at the split edges (150, 300, 750 m) or at 1.5 km |
 | G36 | 60 frames per second held at the display with everything on; K and L work |
+
+Paul's flight of the first build: G33 met close up ("much better"); G34 missed (repeats from afar, mountains one colour); G35 and G36 not reported. The tuned build is not yet flown.
 
 ## 13. Invariants
 
@@ -435,6 +530,8 @@ Packing, upscaling, macro bytes and rock patches are integer arithmetic (`isqrt6
 | W46 | every chosen asset has 2K JPEG colour, `nor_gl`, roughness and displacement files (AO where listed); every ambientCG zip holds `NormalGL` | another asset of 3.1's rule; a DirectX normal is not converted in this stage |
 | W47 | the set fits 200 MB | 3.2's fallback order |
 
+**Results:** W38 to W42 hold (decode about 32 ms a 2K file, 1.9 s for 60; S3TC compression works headless in 0.24 s; Terrain3D accepts compressed mipmapped `ImageTexture`s with no error; headless `get_image` returns the images). W43: no seam seen on the cliff views. W44: no acne seen. W45: not measured. W46: holds (every Poly Haven set has `nor_gl`, every ambientCG zip `NormalGL`). W47: holds only without the AO maps (226 MB with them).
+
 ## 16. Questions for Paul (interim readings in force until he decides)
 
 | Id | Question | Recommendation (interim) |
@@ -444,8 +541,22 @@ Packing, upscaling, macro bytes and rock patches are integer arithmetic (`isqrt6
 | Q-V3D-07-3 | Shadows: terrain shadows to 1.5 km in 4 splits (0.3 to 0.8 ms here, 1 to 2 ms in VR), vegetation casting none; or no shadows | on, terrain only |
 | Q-V3D-07-4 | Sun elevation: 30° (relief reads; mountains throw longer shadows), 35°, or keep 45°; azimuth 210° kept | 30° |
 
+All four were decided by Paul on 2026-11-28 as recommended. After his flight he changed Q-V3D-07-4 (raise the sun: built at 39°), kept BC3 and accepted the longer check.
+
 No `proposals.md` entry: nothing here touches the design or the world file; the sources and the repository rule are Paul's decisions of 2026-11-28.
+
+## 17. Open after this stage
+
+1. Paul's judgement of the tuned build (repetition from afar, mountain colour, the 39° sun).
+2. Relief contrast: V16 (1.45 against 1.5) and V17 (0.89 against 1.5) are missed. Levers not yet tried: `normal_depth` 1.5, shadows to 2,000 m.
+3. Alpine brightness from 22 km: −13 % against ±10 % (V21).
+4. SSAO is nearly invisible (0.5 % against 1 to 8 %, V19); its values were not retuned.
+5. V18, V20's decile and saturation, V23 and W45: not measured.
+6. AO maps are not in the set; adding them needs room in the 200 MB budget.
+7. Exporting the game needs its own import decision for `game/assets/` (4.4).
+8. Water shading, carved rivers and fog stay for later stages.
 
 ## Revision notes
 
 - r1 (2026-11-28): first draft for Paul's approval.
+- r2 (2026-11-28): as built and tuned. The set with seven substitutions and no AO maps (184.1 MB); BC3 kept; `TINT_RHO_MAX` 6.0 with per-id k, targets and gains; `ROCK_PATCH_T` 8000; `macro_rgb` in place of `macro_byte` with its constants; sun 39° at 0.83; the check's merged run and T55's bounds; measured figures, with V16, V17, V19, V21 (alpine) and the check time marked missed; results of W38 to W47; "Open after this stage".

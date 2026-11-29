@@ -26,6 +26,9 @@ add_library(unmapped_terrain_core STATIC
     src/terrain/detail.cpp
     src/terrain/boulders.cpp
     src/terrain/texture_set.cpp
+    src/terrain/species.cpp
+    src/terrain/cover.cpp
+    src/terrain/pick.cpp
 )
 target_include_directories(unmapped_terrain_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(unmapped_terrain_core PUBLIC worldgen::worldgen PRIVATE unmapped::tomlplusplus)
@@ -45,6 +48,10 @@ add_library(unmapped_gdext SHARED
     src/terrain/terrain_check_detail.cpp
     src/terrain/terrain_preview_textures.cpp
     src/terrain/terrain_check_textures.cpp
+    src/terrain/terrain_preview_models.cpp
+    src/terrain/terrain_preview_cover.cpp
+    src/terrain/terrain_preview_pick.cpp
+    src/terrain/terrain_check_models.cpp
     src/world_file.cpp
     src/world_layer.cpp
     src/viewer/history_state.cpp
@@ -219,6 +226,9 @@ if(UNMAPPED_BUILD_TESTS)
         tests/detail_test.cpp
         tests/boulders_test.cpp
         tests/texture_set_test.cpp
+        tests/cover_test.cpp
+        tests/species_test.cpp
+        tests/pick_test.cpp
     )
     target_link_libraries(gdext-terrain-tests PRIVATE unmapped_terrain_core worldgen::worldgen unmapped::doctest)
     # U70, U71 read game/assets/terrain/ (spec V3D-07 12.1); nothing is written there.
