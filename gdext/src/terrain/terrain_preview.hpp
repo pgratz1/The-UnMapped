@@ -56,11 +56,27 @@
 //   --ground-detail <v>     V3D-06: off, 8, 4 or 2 (default 4) m vertex spacing
 //   --no-boulders           no boulders
 //   --detail-threads <n>    0 to 16 (default 8) tasks building the field
+//   --textures <v>          V3D-07: real (default) or generated (V3D-06's)
+//   --texture-size <S>      2048 (default) or 1024
+//   --texture-compress <c>  bc3 (default), bc7 or none
+//   --look-v3d06 <list>     the named V3D-07 items (light, shadows, ao, macro,
+//                           projection, or all) drawn as in V3D-06
+//   --texture-root <dir>    read the texture files from <dir> (absolute)
+//   --models <v>            V3D-08: real (default) or placeholder (V3D-07's)
+//   --ground-cover <v>      on (default) or off
+//   --cover-radius <m>      64 to 256, a multiple of 32 (default 128)
+//   --cover-density <pm>    0 to 2000 (default 1000)
+//   --veg-shadows <v>       on (default) or off
+//   --look-v3d07 <list>     the named V3D-08 items (models, cover,
+//                           veg-shadows, or all) drawn as in V3D-07
+//   --model-root <dir>      read the model files from <dir> (absolute)
 //
 // Keys of V3D-02 10.2: T vegetation on or off, G ground textured or flat.
 // V3D-05 8.2: M markers on or off, N and Shift+N the next and previous
 // settlement of the jump order (terrain_preview_markers.cpp). V3D-06: J
-// ground detail on or off (reopens the world as G does).
+// ground detail on or off (reopens the world as G does). V3D-07: K textures
+// real or generated (reopens), L the lighting pass on or off (no reopen).
+// V3D-08: V models real or placeholder (reopens), C ground cover on or off.
 //
 // Vegetation in tiers (spec V3D-03): the far tier (trees and snags thinned
 // to the budget) goes to Terrain3D's instancer once at load; the near tier
@@ -74,6 +90,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -86,6 +103,8 @@
 #include <godot_cpp/classes/input_event.hpp>
 #include <godot_cpp/classes/label.hpp>
 #include <godot_cpp/classes/label3d.hpp>
+#include <godot_cpp/classes/material.hpp>
+#include <godot_cpp/classes/texture2d.hpp>
 #include <godot_cpp/classes/standard_material3d.hpp>
 #include <godot_cpp/classes/mesh_instance3d.hpp>
 #include <godot_cpp/classes/multi_mesh_instance3d.hpp>
@@ -97,14 +116,19 @@
 #include <godot_cpp/variant/string.hpp>
 
 #include "terrain/boulders.hpp"
+#include "terrain/corruption.hpp"
+#include "terrain/cover.hpp"
+#include "terrain/species.hpp"
 #include "terrain/detail.hpp"
 #include "terrain/fly_state.hpp"
 #include "terrain/ground.hpp"
 #include "terrain/look.hpp"
 #include "terrain/markers3d.hpp"
 #include "terrain/near_cells.hpp"
+#include "terrain/pick.hpp"
 #include "terrain/terrain_check.hpp"
 #include "terrain/terrain_data.hpp"
+#include "terrain/texture_set.hpp"
 #include "terrain/vegetation.hpp"
 #include "world_file.hpp"
 
@@ -148,6 +172,83 @@ struct TerrainScene {
     std::unique_ptr<terrain::DetailPlan> plan;
     int detail_threads = 0;   // as run
     std::uint64_t far_instancer_cells = 0;  // instancer cells holding far instances
+    // V3D-07: the real textures drawn (textured, --textures real and the set loaded).
+    bool real_textures = false;
+    // V3D-08: the real models drawn (tiers, --models real, the set loaded).
+    bool models_real = false;
+    // V3D-09: species by place, variants, far classes and the tile cap
+    // (models_real, --look-v3d08 neither species nor far, the set usable).
+    bool v9 = false;
+    std::vector<std::uint16_t> coast;        // 5.1's coast distance (cells), with v9
+    terrain::TileCapTable caps;              // 8.2 D3, with v9
+    std::uint64_t caps_usec = 0;
+    // 7: the corruption sources at the shown year and the grid (empty: none).
+    bool corruption = false;                 // the grid is in use (on, a history, sources)
+    terrain::CorruptionLoad corruption_load;
+    terrain::CorruptionGrid corruption_grid;
+    std::uint64_t grid_usec = 0;
+};
+
+// V3D-09: the far classes of 8.1 and, as built, a fifth for the near tier's
+// shrub impostors.
+inline constexpr int IMPOSTOR_CLASSES = 5;
+inline constexpr int IMPOSTOR_ATLAS_COLS = 8;
+inline constexpr int IMPOSTOR_ATLAS_ROWS = 4;
+inline constexpr int IMPOSTOR_CELL_PX = 512;
+// V3D-09: one (slot, variant) as loaded.
+struct VariantModel {
+    int slot = -1;
+    int variant = 0;
+    std::size_t asset = 0;                               // index into the manifest's assets
+    std::vector<godot::Ref<godot::ArrayMesh>> lods;      // with their switches (LOD 0 and 1 drawn near; all for variant 0)
+    int cls = -1;                                        // impostor class
+    int cell = -1;                                       // cell in its class's atlas
+    std::array<float, 3> tint = {1.0f, 1.0f, 1.0f};      // the manifest's bark tint (instance colour)
+    std::array<float, 4> dims = {};                      // impostor: side half width, height, top card height, top half size
+    std::array<float, 3> impostor_tint = {1.0f, 1.0f, 1.0f};
+};
+struct ImpostorClass {
+    int cells = 0;
+    godot::Ref<godot::ArrayMesh> near_mesh;   // the unit 3-card mesh, the near switch
+    godot::Ref<godot::ArrayMesh> far_mesh;    // the same, the far switch (Terrain3D)
+    godot::Ref<godot::ArrayMesh> shadow_mesh; // the same, LOD 1's range: the shadow of trees past LOD 0 (shadows only)
+    godot::Ref<godot::PackedScene> scene;     // Terrain3D's scene (classes 0 to 3)
+    std::array<float, 2> near_switch = {};    // lod_in, lod_out of the near tier
+    float far_end = 0.0f;                     // Terrain3D's range end
+};
+
+// V3D-07 5.4: the real texture set as built, once per process.
+struct RealTextureSet {
+    bool tried = false;
+    bool ok = false;
+    std::string problem;  // the first problem when not ok
+    int size = 0;
+    terrain::TextureCompress compress = terrain::TextureCompress::bc3;
+    std::vector<godot::Ref<godot::ImageTexture>> albedo;  // by id
+    std::vector<godot::Ref<godot::ImageTexture>> normal;
+    std::vector<std::array<double, 3>> mean_lin;          // m of 6 per id (ids 0, 13: unused)
+    // The images as built, before upload (W42; kept only for the check).
+    std::vector<godot::Ref<godot::Image>> albedo_images;
+    std::vector<godot::Ref<godot::Image>> normal_images;
+    // The packed RGBA8 images before compression (the check only).
+    std::vector<godot::Ref<godot::Image>> albedo_raw;
+    std::vector<godot::Ref<godot::Image>> normal_raw;
+    // The decoded maps per id (colour, height, normal, roughness, AO), kept
+    // for the check with --texture-compress none only (T55).
+    std::vector<std::array<std::vector<std::uint8_t>, 5>> decoded;
+    int assets = 0;
+    std::uint64_t file_bytes = 0;
+    std::uint64_t read_usec = 0;
+    std::uint64_t decode_usec = 0;
+    int resized = 0;
+    std::uint64_t pack_usec = 0;
+    int threads = 0;
+    std::uint64_t compress_usec = 0;
+    std::uint64_t assets_usec = 0;
+    std::uint64_t video_bytes = 0;
+    std::uint64_t total_usec = 0;
+    std::uint64_t resident_peak = 0;
+    std::vector<int> clamped;  // ids whose tint rho was clamped (6)
 };
 
 // Times of the last open, in microseconds (10).
@@ -189,23 +290,128 @@ struct NearSlot {
     const terrain::VegetationInputs* inputs = nullptr;
     int m = 0;
     std::uint8_t tint_mode = 0;
-    std::array<std::vector<float>, terrain::VEGETATION_KINDS> buffers;
-    std::array<std::uint32_t, terrain::VEGETATION_KINDS> counts{};
+    // V3D-09: species_pick_capped into (slot, variant) sets and the class
+    // impostors (the near tier draws model LOD 0 and 1 of far instances too).
+    bool v9 = false;
+    const terrain::SpeciesWorld* world = nullptr;
+    const terrain::TileCapTable* caps = nullptr;
+    const struct RealModelSet* models = nullptr;
+    std::vector<std::pair<int, std::vector<float>>> v9_sets;  // (variant model, buffer)
+    std::array<std::vector<float>, 5> imp;                     // per impostor class
+    std::array<std::vector<float>, 4> shadow;                  // per far class: every tree's shadow card
+    // V3D-08 6.2: with real models the instances go to their species slot
+    // (sets 0 to 15) or, without a mesh for the slot, to their kind's
+    // placeholder (set 16 + kind); with placeholders to 16 + kind.
+    bool real = false;
+    std::uint32_t mask = 0;
+    const std::array<std::array<float, 3>, 17>* rock_tints = nullptr;
+    std::array<std::vector<float>, terrain::DRAW_SETS> buffers;
+    std::array<std::uint32_t, terrain::DRAW_SETS> counts{};
     std::uint64_t usec = 0;
-    // V3D-06 11: the cell's boulders per shape and their placement inputs.
+    // V3D-06 11: the cell's boulders per shape and their placement inputs;
+    // V3D-08: sets 3 to 5 are the rock slots 10 to 12.
     const terrain::BoulderInputs* boulders = nullptr;
-    std::array<std::vector<float>, terrain::BOULDER_SHAPES> boulder_buffers;
-    std::array<std::uint32_t, terrain::BOULDER_SHAPES> boulder_counts{};
+    std::array<std::vector<float>, terrain::BOULDER_SETS> boulder_buffers;
+    std::array<std::uint32_t, terrain::BOULDER_SETS> boulder_counts{};
     std::uint64_t boulder_usec = 0;
 };
 
 // A computed cell's result, held until it is attached or released.
 struct NearResult {
-    std::array<std::vector<float>, terrain::VEGETATION_KINDS> buffers;
-    std::array<std::uint32_t, terrain::VEGETATION_KINDS> counts{};
-    std::array<std::vector<float>, terrain::BOULDER_SHAPES> boulder_buffers;
-    std::array<std::uint32_t, terrain::BOULDER_SHAPES> boulder_counts{};
+    std::vector<std::pair<int, std::vector<float>>> v9_sets;  // V3D-09
+    std::array<std::vector<float>, 5> imp;
+    std::array<std::vector<float>, 4> shadow;
+    std::array<std::vector<float>, terrain::DRAW_SETS> buffers;
+    std::array<std::uint32_t, terrain::DRAW_SETS> counts{};
+    std::array<std::vector<float>, terrain::BOULDER_SETS> boulder_buffers;
+    std::array<std::uint32_t, terrain::BOULDER_SETS> boulder_counts{};
 };
+
+// V3D-08 5.1: one cover task's slot, as NearSlot.
+struct CoverSlot {
+    bool busy = false;
+    std::int64_t task = -1;
+    int cell = -1;
+    std::uint64_t generation = 0;
+    const terrain::CoverInputs* inputs = nullptr;
+    const std::array<terrain::CoverTints, terrain::COVER_KIND_COUNT_V9>* tints = nullptr;
+    int m = 0;
+    bool v9 = false;                // V3D-09 3.4: kinds c6, c7 and corruption
+    terrain::CoverV9 cover9;
+    std::array<std::vector<float>, terrain::COVER_KIND_COUNT_V9> buffers;
+    std::array<std::uint32_t, terrain::COVER_KIND_COUNT_V9> counts{};
+    std::uint64_t usec = 0;
+};
+
+struct CoverResult {
+    std::array<std::vector<float>, terrain::COVER_KIND_COUNT_V9> buffers;
+    std::array<std::uint32_t, terrain::COVER_KIND_COUNT_V9> counts{};
+};
+
+// V3D-08 7.4: the real models as built, once per process.
+// The leaf (false) and impostor (true) shader of the real models
+// (terrain_preview_models.cpp).
+[[nodiscard]] std::string foliage_shader_code(bool impostor);
+// The per-instance LOD dither (second tuning round): its declarations, its
+// vertex part and its fragment part, used by both model shaders.
+enum class Part { declarations, vertex, fragment };
+[[nodiscard]] std::string lod_fade_glsl(Part part);
+// Bark, rocks and hulls with the LOD dither. two_sided (V3D-09, the dead
+// trees' mirrored instances): no culling, the normal turned to the viewer.
+[[nodiscard]] std::string model_shader_code(bool two_sided = false);
+// V3D-09 8.1: the impostor of a class: one unit 3-card mesh, the instance's
+// atlas cell in COLOR.a (cell / 31), cell sizes and tints in uniform arrays.
+[[nodiscard]] std::string impostor_class_shader_code();
+// The global shader parameter holding the main camera's position.
+inline constexpr const char* CAMERA_GLOBAL = "unmapped_camera";
+
+struct RealModelSet {
+    bool tried = false;
+    bool ok = false;
+    std::string problem;
+    terrain::ModelManifest manifest;
+    std::uint32_t mask = 0;  // slots with a mesh
+    int species = 0;
+    std::array<std::vector<godot::Ref<godot::ArrayMesh>>, terrain::SPECIES_SLOTS> slot_lods;
+    std::array<godot::Ref<godot::PackedScene>, terrain::SPECIES_SLOTS> slot_scenes;  // the far tier's
+    // The far tier's two meshes per slot (copies whose materials carry the
+    // far tier's switch: LOD 1 to 150 m, then the impostor).
+    std::array<std::array<godot::Ref<godot::ArrayMesh>, 2>, terrain::SPECIES_SLOTS> far_meshes;
+    std::array<std::array<double, 3>, terrain::SPECIES_SLOTS> rock_mean{};          // rock colour means (linear)
+    std::array<std::vector<godot::Ref<godot::ArrayMesh>>, terrain::COVER_KIND_COUNT_V9> cover_lods;
+    std::array<godot::Ref<godot::Texture2D>, terrain::COVER_KIND_COUNT_V9> cover_albedo;
+    std::array<godot::Ref<godot::Texture2D>, terrain::COVER_KIND_COUNT_V9> cover_normal;
+    std::array<std::array<double, 3>, terrain::COVER_KIND_COUNT_V9> cover_mean{};      // linear, alpha-weighted
+    std::array<double, 8> c6_cell_luma{};  // V3D-09 tune 2: linear luminance of c6's atlas cells (4 x 2)
+    // V3D-09: every (slot, variant), the stand draw's table, the classes.
+    std::vector<VariantModel> variants;
+    terrain::VariantTable vtable;
+    std::array<std::array<std::int16_t, terrain::MAX_VARIANTS>, terrain::SPECIES_SLOTS> variant_index{};
+    std::array<ImpostorClass, IMPOSTOR_CLASSES> classes;
+    int packs = 0;
+    std::string v9_problem;  // why the V3D-09 set cannot be drawn (empty: it can)
+    [[nodiscard]] const VariantModel* variant(int slot, int v) const noexcept {
+        if (slot < 0 || slot >= terrain::SPECIES_SLOTS || v < 0 || v >= terrain::MAX_VARIANTS) {
+            return nullptr;
+        }
+        const int i = variant_index[static_cast<std::size_t>(slot)][static_cast<std::size_t>(v)];
+        return i >= 0 ? &variants[static_cast<std::size_t>(i)] : nullptr;
+    }
+    std::uint64_t file_bytes = 0;
+    std::uint64_t read_usec = 0;
+    std::uint64_t gltf_usec = 0;
+    std::uint64_t images_usec = 0;
+    std::uint64_t pack_usec = 0;
+    std::uint64_t compress_usec = 0;
+    std::uint64_t assets_usec = 0;
+    std::uint64_t total_usec = 0;
+    std::uint64_t video_bytes = 0;
+    std::array<std::uint64_t, terrain::MAX_MODEL_LODS> tris_per_lod{};
+};
+
+// V3D-07 5.4 step 2: one texture file decoded to S x S bytes of 1 or 3
+// channels (Godot's decoder, Lanczos resize where the size differs).
+bool decode_texture_map(const godot::String& path, int S, int channels, std::vector<std::uint8_t>& out);
 
 class TerrainPreview : public godot::Node3D {
     GDCLASS(TerrainPreview, godot::Node3D)
@@ -230,6 +436,8 @@ public:
     [[nodiscard]] godot::Ref<godot::Image> height_image() const { return height_image_; }
     [[nodiscard]] godot::Ref<godot::Image> control_image() const { return control_image_; }
     [[nodiscard]] godot::Ref<godot::Image> colour_image() const { return colour_image_; }
+    // V3D-09: the colour map Terrain3D imported (with corruption, else colour_image).
+    [[nodiscard]] godot::Ref<godot::Image> imported_colour_image() const { return colour_corrupted_.is_valid() ? colour_corrupted_ : colour_image_; }
     // The Terrain3D node, or null.
     [[nodiscard]] godot::Node3D* terrain_node() const noexcept { return terrain_; }
     [[nodiscard]] godot::Camera3D* camera() const noexcept { return camera_; }
@@ -319,6 +527,84 @@ public:
     // Key J: ground detail on or off, reopening the world as key G does.
     bool toggle_detail();
 
+    // V3D-07.
+    [[nodiscard]] bool textures_real_option() const noexcept { return textures_real_; }
+    [[nodiscard]] int texture_size_option() const noexcept { return texture_size_; }
+    [[nodiscard]] terrain::TextureCompress texture_compress_option() const noexcept { return texture_compress_; }
+    [[nodiscard]] const godot::String& texture_root() const noexcept { return texture_root_; }
+    [[nodiscard]] const terrain::Look7& look7_option() const noexcept { return look7_; }
+    // The V3D-07 items in force: --look-v3d03 light turns off light, shadows
+    // and ao; generated textures turn off macro and projection.
+    [[nodiscard]] terrain::Look7 look7() const noexcept;
+    [[nodiscard]] const RealTextureSet& real_textures() const noexcept { return real_; }
+    [[nodiscard]] int real_texture_builds() const noexcept { return real_builds_; }
+    // The bench's texture and rock lines (10.3, without the prefix).
+    [[nodiscard]] std::string textures_bench_line() const;
+    [[nodiscard]] std::string rock_bench_line() const;
+    // Key K: textures real or generated, reopening the world; false when it
+    // does not apply (no biome layer, --flat-colours).
+    bool toggle_textures();
+    // Key L: light, shadows and ao together between V3D-07's and V3D-06's.
+    bool toggle_light();
+
+    // V3D-08 (terrain_preview_models.cpp, terrain_preview_cover.cpp).
+    [[nodiscard]] const terrain::Look8& look8_option() const noexcept { return look8_; }
+    // The items in force: --models placeholder and --ground-cover off and
+    // --veg-shadows off turn their item off too.
+    [[nodiscard]] bool models_real() const noexcept { return scene_.models_real; }
+    [[nodiscard]] bool cover_on() const noexcept { return cover_ != nullptr; }
+    [[nodiscard]] bool veg_shadows_on() const noexcept { return look8_.veg_shadows && veg_shadows_; }
+    [[nodiscard]] const RealModelSet& real_models() const noexcept { return models_; }
+    [[nodiscard]] int real_model_builds() const noexcept { return model_builds_; }
+    [[nodiscard]] double cover_radius() const noexcept { return cover_radius_; }
+    [[nodiscard]] int cover_density() const noexcept { return cover_density_; }
+    [[nodiscard]] const terrain::NearCells* cover_cells() const noexcept { return cover_.get(); }
+    [[nodiscard]] godot::Node3D* cover_root() const noexcept { return cover_root_; }
+    [[nodiscard]] const terrain::CoverInputs& cover_inputs() const noexcept { return cover_inputs_; }
+    [[nodiscard]] bool cover_v9() const noexcept { return cover_v9_; }
+    [[nodiscard]] const terrain::CoverV9& cover9() const noexcept { return cover9_; }
+    [[nodiscard]] const std::array<terrain::CoverTints, terrain::COVER_KIND_COUNT_V9>& cover_tints() const noexcept { return cover_tints_; }
+    [[nodiscard]] const std::array<std::array<float, 3>, 17>& rock_tints() const noexcept { return rock_tints_; }
+    [[nodiscard]] const godot::String& model_root() const noexcept { return model_root_; }
+    // The bench's model and cover lines (9.3, without the prefix).
+    [[nodiscard]] std::string models_bench_line() const;
+    [[nodiscard]] std::string cover_bench_line() const;
+    // Key V: models real or placeholder, reopening the world. Key C: the
+    // ground cover's node shown or hidden (bookkeeping runs on).
+    bool toggle_models();
+    bool toggle_cover();
+    // V3D-08 second tuning round: key F, the distance fog (the option
+    // --fog on|off; --look-v3d07 fog or all: none). Returns whether it is on.
+    bool toggle_fog();
+    // V3D-09 (terrain_preview_species.cpp, terrain_preview_corruption.cpp).
+    [[nodiscard]] const terrain::Look9& look9() const noexcept { return look9_; }
+    [[nodiscard]] bool v9_on() const noexcept { return scene_.v9; }
+    [[nodiscard]] bool corruption_option() const noexcept { return corruption_opt_; }
+    [[nodiscard]] const terrain::SpeciesWorld& species_world() const noexcept { return species_world_; }
+    [[nodiscard]] std::uint32_t species_mask() const noexcept;  // the slots drawn (V3D-08's 16 in the old look)
+    [[nodiscard]] std::string species_status_line() const;
+    [[nodiscard]] std::string corruption_status() const;
+    [[nodiscard]] std::string species_bench_line() const;
+    // The pick of a candidate as both tiers draw it (v9).
+    [[nodiscard]] terrain::SpeciesPick v9_pick(const terrain::Candidate& c) const;
+    // Key X: corruption on or off, reopening the world (as keys G and V).
+    bool toggle_corruption();
+    // Controls (Paul, 2026-11-29; terrain_preview_pick.cpp). Interactive:
+    // not a screenshot, bench or check run, with a display.
+    [[nodiscard]] bool interactive() const;
+    [[nodiscard]] terrain::MouseState mouse_state() const noexcept { return mouse_; }
+    // What a ray meets first: markers (1), tree, shrub, snag and rock
+    // models (2), the ground (4), as one HUD line starting "pick: ".
+    static constexpr unsigned PICK_MARKERS = 1;
+    static constexpr unsigned PICK_MODELS = 2;
+    static constexpr unsigned PICK_GROUND = 4;
+    [[nodiscard]] std::string pick_text(const terrain::PickRay& ray, unsigned what = 7) const;
+    // The ray of a screen point (the camera's), picked into the HUD.
+    void pick_at_screen(const godot::Vector2& position);
+    [[nodiscard]] const std::string& pick_line() const noexcept { return pick_line_; }
+    [[nodiscard]] bool fog_on() const noexcept { return look8_.fog && fog_on_; }
+    [[nodiscard]] bool grade_on() const noexcept { return look8_.grade; }
+
     // Key T: vegetation on or off (enabled on every mesh asset). Key G:
     // reopen the world with the other ground, keeping the camera. Both do
     // nothing when they do not apply (V3D-02 10.2); they return whether
@@ -349,6 +635,11 @@ private:
     void clear_world();
     void read_optional_layer(const char* name, const char* type, std::vector<godot::String>& notes);
     void build_ground_assets();
+    // V3D-07 (terrain_preview_textures.cpp).
+    bool build_real_textures();
+    void set_real_texture_assets(godot::Object* assets_object);
+    void apply_material_features();
+    void count_rock_overlays(std::span<const std::uint32_t> control);
     bool make_terrain();
     void add_vegetation();
     void place_sea();
@@ -373,6 +664,7 @@ private:
     void on_open_pressed();
     void on_file_selected(const godot::String& path);
     void take_screenshot();
+    void gpu_view_frame();  // V3D-08 9.3
     void run_check_deferred();
     void bench_first_frame();
     void bench_view_frame();
@@ -380,11 +672,35 @@ private:
     void start_flight();
     void on_first_drawn_frame();
     void finish_bench();
+    void start_effect();
+    void bench_effect_frame();
 
     // Near tier (terrain_preview_near.cpp).
     void near_open();
     void near_close();
     void near_frame();
+    // V3D-08.
+    bool build_real_models();
+    // V3D-09.
+    void build_impostor_classes(const std::vector<std::array<godot::Ref<godot::Image>, 2>>& impostors);
+    void species_open();
+    void corruption_open();
+    void corruption_colours();
+    void add_vegetation_v9(godot::Object* instancer);
+    terrain::Look9 look9_;
+    bool corruption_opt_ = true;
+    bool hud_off_ = false;  // --hud off
+    std::optional<terrain::PlaceClass> at_wood_;
+    bool at_corruption_ = false;
+    terrain::SpeciesWorld species_world_;
+    void cover_open();
+    void cover_close();
+    void cover_frame();
+    void cover_attach(int q, CoverResult& result);
+    void cover_free_nodes(int q);
+    void compute_cover_slot(int slot);
+    void finish_cover_slot(CoverSlot& slot);
+    void compute_open_tints();
     void near_attach(int q, NearResult& result);
     void near_free_nodes(int q);
     void compute_near_slot(int slot);
@@ -409,6 +725,7 @@ private:
     godot::Ref<godot::Image> height_image_;
     godot::Ref<godot::Image> control_image_;
     godot::Ref<godot::Image> colour_image_;
+    godot::Ref<godot::Image> colour_corrupted_;  // V3D-09: the colour map as imported with corruption
     // Built once per process (they do not depend on the world).
     std::vector<godot::Ref<godot::ImageTexture>> albedo_textures_;
     std::vector<godot::Ref<godot::ImageTexture>> normal_textures_;
@@ -422,7 +739,10 @@ private:
     terrain::FlyState start_;
     float pending_yaw_ = 0.0f;
     float pending_pitch_ = 0.0f;
-    bool mouse_look_ = false;
+    terrain::MouseState mouse_;  // Paul, 2026-11-29: mouse look by default
+    bool focused_ = false;
+    std::string pick_line_;      // the last pick, shown in the HUD until the next
+    void set_mouse(terrain::MouseState state);
     bool boost_ = false;
 
     // Options.
@@ -433,6 +753,9 @@ private:
     std::optional<float> opt_pitch_;
     std::optional<int> opt_speed_index_;
     godot::String screenshot_path_;
+    int shot_count_ = 0;  // --shot-sequence
+    int shot_index_ = 0;
+    float shot_step_ = 0.0f;
     bool bench_ = false;
     godot::String check_dir_;
     godot::String expect_terrain3d_;
@@ -450,6 +773,61 @@ private:
     bool at_forest_ = false;
     bool at_peak_ = false;
     terrain::Look look_;
+    // V3D-07.
+    bool textures_real_ = true;
+    int texture_size_ = terrain::DEFAULT_TEXTURE_SIZE;
+    terrain::TextureCompress texture_compress_ = terrain::DEFAULT_TEXTURE_COMPRESS;
+    godot::String texture_root_;
+    terrain::Look7 look7_;
+    RealTextureSet real_;
+    int real_builds_ = 0;
+    // V3D-08.
+    bool models_opt_real_ = true;
+    bool ground_cover_opt_ = true;
+    bool veg_shadows_ = true;
+    bool fog_on_ = true;
+    void apply_fog();
+    void publish_camera();
+    // Terrain3D's largest fade margin: the far tier's two LOD ranges overlap
+    // by it, and each instance's shader picks its LOD (second tuning round).
+    static constexpr float FAR_LOD_MARGIN = 64.0f;
+    double cover_radius_ = terrain::COVER_RADIUS_DEFAULT;
+    int cover_density_ = 1000;
+    terrain::Look8 look8_;
+    godot::String model_root_;
+    RealModelSet models_;
+    int model_builds_ = 0;
+    godot::String gpu_label_;  // --gpu-view: the view gpu line instead of a screenshot
+    int gpu_frames_ = 0;
+    std::vector<double> gpu_ms_;
+    std::uint64_t gpu_tris_ = 0;
+    std::uint64_t gpu_calls_ = 0;
+    std::array<std::array<float, 3>, 17> rock_tints_{};
+    std::unique_ptr<terrain::NearCells> cover_;
+    godot::Node3D* cover_root_ = nullptr;
+    bool cover_visible_ = true;
+    terrain::CoverInputs cover_inputs_;
+    bool cover_v9_ = false;      // V3D-09 3.4: kinds c6, c7, atlas cells, corruption
+    terrain::CoverV9 cover9_;
+    godot::PackedByteArray cover_control_;  // the fine control, shared with control_image_ (copy on write, never written)
+    std::array<terrain::CoverTints, terrain::COVER_KIND_COUNT_V9> cover_tints_{};
+    std::array<float, 8> c6_cell_gain_{1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
+    std::array<godot::Ref<godot::Material>, terrain::COVER_KIND_COUNT_V9> cover_materials_;
+    std::array<CoverSlot, 8> cover_slots_;
+    std::uint64_t cover_generation_ = 0;
+    std::map<int, CoverResult> cover_results_;
+    std::map<int, std::vector<godot::MultiMeshInstance3D*>> cover_nodes_;
+    std::uint64_t cover_usec_sum_ = 0;
+    std::uint64_t cover_usec_max_ = 0;
+    std::uint64_t cover_cells_done_ = 0;
+    std::uint64_t cover_attach_max_ = 0;
+    std::array<std::uint64_t, terrain::COVER_KIND_COUNT_V9> cover_held_{};
+    std::array<std::uint64_t, 3> rock_counts_{};  // overlays 11, 15, 16 (bench)
+    terrain::Look7 effects_saved_;
+    int effect_index_ = 0;
+    int effect_frames_ = 0;
+    std::vector<std::uint64_t> effect_means_;
+    std::vector<std::uint64_t> effect_maxes_;
     bool trees_visible_ = true;
     godot::String current_path_;
     bool refused_ = false;

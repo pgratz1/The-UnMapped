@@ -1773,3 +1773,23 @@ Status: decided. Q-P5-11a-4: "I agree with your suggestion on merging P5-11a". P
 ### P5-11a: Paul's answers on casting out, the gift wording and the epithets (2026-11-29)
 
 Status: decided by Paul in `docs/questions-for-paul.md`. Q-P5-11a-1, how often a figure sees the corruption and casts the artifact out (about one in four): "Sounds good". Q-P5-11a-2, the wording of an evil god's gift: "Sounds good". Q-P5-11a-3, the epithets `the Wise`, `the Unbowed` and `the Steadfast`, and a corruption epithet ahead of `the Conqueror`: "Great". All three stand as built in P5-11a.
+### 3D terrain: V3D-08 real models, what CC0 sources cannot give (2026-11-28)
+
+Status: for Paul's decision; recorded by the 3D viewer session (stage V3D-08, `gdext/README.md` "Real models and ground cover"). Poly Haven's trees are scans with every leaf or needle modelled (2 to 17 M triangles) and cannot be brought to a game budget with their outline, and its "shrubs" are 6 to 40 cm herbs; it has no standing dead tree. As built, the preview's trees and shrubs all come from WOODLAND's seven sets, slots without a model are drawn by their kind's other species (so the aspen stands for every broadleaf, Q-V3D-08-3), and snags are Poly Haven's fallen trunks. Decisions wanted: (1) broadleaf trees: keep the aspen everywhere, or find or make a lowland broadleaf (a modelled tree with leaf cards is the kind of asset needed; the WOODLAND mod's other trees are excluded by the author's statement); (2) the WOODLAND foliage textures are the files the mod ships under Skyrim's own texture names (a replacer's naming): the reading taken is that they are the author's work, the bark is CC0; (3) a written confirmation from the author before any public release (spec 16) now covers every tree and shrub in the preview.
+
+### 3D terrain V3D-09: readers wanted for corrupted woods, and engine friction (2026-11-29)
+
+Status: notes for the lead session; recorded by the 3D viewer session (stage V3D-09, spec section 12, `gdext/README.md` "Vegetation variety and corrupted woods"). None blocks the stage.
+
+Readers wanted for corrupted woods (spec 7.2): (a) the renaming rule of a `region_name` row, so that a `ravage` rename (a region named after a horror) can mark its region; the row holds only its event, and recovering the rule would copy the renaming code; (b) the land a blight touched (cells, or at least a radius), now stood in by a fixed radius of 400 m full and 2,000 m to nothing around its place; (c) optionally a per-cell or per-region record of ravaged land by year, should the history later model land damage itself. Also: the design's scatter sets in each biome's TOML (Q-V3D-02-6) should in time take over the preview's C++ constants `COMMUNITY` (species by place) and the corruption effects of spec 7.4.
+
+Engine friction met in V3D-08 and V3D-09 (Godot 4.7.2, Terrain3D 1.1.0, everything in C++), for the design's view of what pure C++ costs:
+- Terrain3D's instancer LOD ranges overlap only through a fade margin, capped at 64 m; a longer crossfade between the near tier's models and the far tier has to be built outside it (the preview's own 64 m tiles and dither band).
+- Godot's visibility range (and its fade) is per node, not per instance of a MultiMesh, so each LOD band needs its own node per tile; this is what multiplies draw calls.
+- Shaders in the shadow pass cannot see the main camera (CAMERA_POSITION_WORLD is the light's there), so a distance fade that must agree between the picture and its shadows reads the camera from a global shader parameter set each frame.
+- `StandardMaterial3D` clamps its albedo colour to 1, so a tint that lifts a dark texture needs a ShaderMaterial.
+- With culling off, back faces keep the front normal (lit from the wrong side); two-sided bark and cards turn the normal to the viewer in the shader.
+
+### V3D-09: juniper removed from the shrub communities (2026-11-29)
+
+Status: as built, recorded in spec V3D-09 r2 (5.2) and `gdext/README.md` ("Vegetation variety", Tune 2 item 5). Spec r1's `COMMUNITY` shrub rows (slots 5 bush, 23 lilac, 6 juniper, 14 dwarf pine) gave the WOODLAND juniper a share in classes A, C, M and H. As built that share goes to the dwarf pine: A 0/0/300/700 -> 0/0/0/1000, C 500/0/500/0 -> 500/0/0/500, M 400/0/300/300 -> 400/0/0/600, H 100/0/700/200 -> 100/0/0/900; W and L unchanged. Why: on Paul's flight a young tree a few metres off drew as a flat card. It was the juniper at LOD 0, whose leaf atlas is one nearly opaque blob on a few large cards. Slot 6 stays in the manifest for `--look-v3d08 species`. A juniper or other low conifer shrub needs a new source; none is chosen. Nothing touches the design or a world file.

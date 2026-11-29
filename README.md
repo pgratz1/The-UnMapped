@@ -54,7 +54,7 @@ What exists today:
 - **History.** Six races awaken in turn and found civilizations that grow, split, claim land and fight wars. Monsters, alliances and trade, named rulers, generals, heroes and casters, fifteen gods with cults, and named artifacts are all part of the record. A default world has about 1,000 events.
 - **A history report** (`worldgen-cli report --history`) that reads the history as text.
 - **A 2D viewer** in Godot: layers, territory by year, markers, a browser of civilizations and events, and a history movie.
-- **A 3D terrain preview** on Terrain3D: a world flown over, with biome ground, vegetation and markers.
+- **A 3D terrain preview** on Terrain3D: a world flown over, with scanned ground textures, tree species by place, ground cover, woods corrupted by the history, and markers.
 - **Identical worlds** on Linux and Windows with GCC, Clang and MSVC, checked in CI.
 
 Now: follow-ups to artifacts (P5-11a), then Paul's review of P5. Next: a factions stage (guilds founded in history), then P6 Derivation and polish.
@@ -71,7 +71,7 @@ The work is the world generator prototype: seven phases, P0 to P6, that deliver 
 | **P3 History core** | Races, ages, civilizations, settlements, wars, event log, history report | Done 2026-11-22, approved by Paul |
 | **P4 Viewer v1** | Timeline, territory by year, markers, browser, history movie | Done 2026-11-24, approved by Paul |
 | **P5 History depth** | Monsters, race relations, alliances, figures, depths, gods and cults, artifacts | All stages merged 2026-11-29; Paul's review next |
-| **3D terrain track** | A world flown over in 3D on Terrain3D | In progress since 2026-11-27; V3D-01 to V3D-06 merged |
+| **3D terrain track** | A world flown over in 3D on Terrain3D | In progress since 2026-11-27; V3D-01 to V3D-09 merged, V3D-10 performance in build |
 | **P6 Derivation and polish** | Sites, dungeons, quest hooks and spellbooks derived from history; settings on the command line | Not started |
 
 Game milestones: 0 Geography generator (met 2026-11-19); 1 History generator (in progress); 2 Walkable terrain; 3 VR parity; 4 Biomes and wilderness; 5 Settlements; 6 Dungeons; 7 Core play; 8 History in play; 9 Voice dialogue; 10 Spell research (2 to 10 not started). The full milestone text is in the changelog.

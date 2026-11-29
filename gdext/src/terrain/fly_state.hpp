@@ -11,7 +11,7 @@ namespace unmapped::terrain {
 
 inline constexpr std::array<float, 8> SPEEDS = {10.0f, 20.0f, 50.0f, 100.0f, 200.0f, 500.0f, 1000.0f, 2000.0f};
 inline constexpr int DEFAULT_SPEED_INDEX = 4;  // 200 m/s
-inline constexpr float BOOST = 4.0f;            // Shift held
+inline constexpr float BOOST = 4.0f;            // Ctrl held (Shift until 2026-11-29)
 inline constexpr float MAX_ALTITUDE = 30000.0f; // metres
 inline constexpr float GROUND_MARGIN = 2.0f;    // metres above ground_clamp
 
@@ -32,6 +32,21 @@ struct FlyInput {
     float yaw_deg = 0.0f;    // deltas
     float pitch_deg = 0.0f;
 };
+
+// The keys held (Paul, 2026-11-29: Ctrl is fast flight; Shift no longer
+// speeds up, it stays the modifier of Shift+N).
+struct FlyKeys {
+    bool w = false;
+    bool a = false;
+    bool s = false;
+    bool d = false;
+    bool e = false;
+    bool q = false;
+    bool ctrl = false;
+    bool shift = false;
+};
+// Movement and boost of the keys (yaw and pitch are the caller's).
+[[nodiscard]] FlyInput fly_input(const FlyKeys& keys);
 
 // The speed in m/s of the state with or without boost.
 [[nodiscard]] float speed_of(const FlyState& state, bool boost);

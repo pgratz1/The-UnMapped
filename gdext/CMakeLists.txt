@@ -25,9 +25,15 @@ add_library(unmapped_terrain_core STATIC
     src/terrain/markers3d.cpp
     src/terrain/detail.cpp
     src/terrain/boulders.cpp
+    src/terrain/texture_set.cpp
+    src/terrain/species.cpp
+    src/terrain/cover.cpp
+    src/terrain/pick.cpp
+    src/terrain/corruption.cpp
+    src/terrain/credits.cpp
 )
 target_include_directories(unmapped_terrain_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(unmapped_terrain_core PUBLIC worldgen::worldgen)
+target_link_libraries(unmapped_terrain_core PUBLIC worldgen::worldgen PRIVATE unmapped::tomlplusplus)
 target_compile_features(unmapped_terrain_core PUBLIC cxx_std_20)
 set_target_properties(unmapped_terrain_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 unmapped_project_target(unmapped_terrain_core)
@@ -42,6 +48,15 @@ add_library(unmapped_gdext SHARED
     src/terrain/terrain_preview_markers.cpp
     src/terrain/terrain_check_markers.cpp
     src/terrain/terrain_check_detail.cpp
+    src/terrain/terrain_preview_textures.cpp
+    src/terrain/terrain_check_textures.cpp
+    src/terrain/terrain_preview_models.cpp
+    src/terrain/terrain_preview_species.cpp
+    src/terrain/terrain_preview_corruption.cpp
+    src/terrain/terrain_preview_cover.cpp
+    src/terrain/terrain_preview_pick.cpp
+    src/terrain/terrain_check_models.cpp
+    src/terrain/terrain_check_species.cpp
     src/world_file.cpp
     src/world_layer.cpp
     src/viewer/history_state.cpp
@@ -215,8 +230,17 @@ if(UNMAPPED_BUILD_TESTS)
         tests/markers3d_test.cpp
         tests/detail_test.cpp
         tests/boulders_test.cpp
+        tests/texture_set_test.cpp
+        tests/cover_test.cpp
+        tests/species_test.cpp
+        tests/pick_test.cpp
+        tests/species_v9_test.cpp
+        tests/corruption_test.cpp
+        tests/credits_test.cpp
     )
     target_link_libraries(gdext-terrain-tests PRIVATE unmapped_terrain_core worldgen::worldgen unmapped::doctest)
+    # U70, U71 read game/assets/terrain/ (spec V3D-07 12.1); nothing is written there.
+    target_compile_definitions(gdext-terrain-tests PRIVATE "UNMAPPED_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"")
     unmapped_project_target(gdext-terrain-tests)
     add_test(NAME gdext-terrain-tests COMMAND gdext-terrain-tests)
     set_tests_properties(gdext-terrain-tests PROPERTIES TIMEOUT 300)

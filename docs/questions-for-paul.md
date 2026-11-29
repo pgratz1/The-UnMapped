@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 0, decided 255, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 1, decided 282, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -18,7 +18,9 @@ None.
 
 ### Not blocking
 
-None.
+| # | Question | Recommendation / what the build does now | Source | Answer |
+| --- | --- | --- | --- | --- |
+| Q-V3D-08-11 | Written confirmation from the WOODLAND author that the permission for the model shapes covers this use (three vegetation sets keep WOODLAND geometry; no WOODLAND texture is used). | Not needed for the merge; wanted before a public release. The sets can be replaced if it does not come. | `docs/specs/v3d-08-ground-cover-and-models.md` 20, `v3d-09-vegetation-variety.md` 17 | open until a public release |
 
 (2026-11-29: Paul answered Q-P5-11a-1 to -4 and closed Q-V3D-04-6; the rows are in section 2.)
 
@@ -68,6 +70,10 @@ Asked and answered in the laptop session; each spec records the question, the op
 | Q-V3D-05-1 to 8 | Markers for settlements, ruins and sites in 3D: models, beacons, labels, the tour, the jump view. | Built on the recommendations while Paul was away. | `docs/specs/v3d-05-markers.md` 16, "Paul's review" | Decided 2026-11-28: accepted as a map-mode view. Q-V3D-05-1 and -5 reversed by Paul (trees cleared in and thinned around towns; nothing stands in water) and deferred to P6's site plans; Q-V3D-05-6 decided as "lighten the mine beacon", built in V3D-06. |
 | Q-V3D-06-1 to 5 | Rugged ground at walking height: vertex spacing, the amount of detail, boulders, level pads under places, where rock shows. | As recommended, except Q-V3D-06-4. | `docs/specs/v3d-06-rugged-ground.md` 19 | Decided 2026-11-28: 4 m at every map size; detail as recommended, then retuned twice on Paul's flights; boulders and rugged ground; pads under every place that ever stood (against the recommendation); rock from the detailed slope. Accepted after his second flight: "that looks good". |
 | Q-V3D-04-6 | The banding of the rock on steep mountain faces in the 3D preview. | Left as built until the textures stage replaces the placeholder rock. | `docs/specs/v3d-04-look-pass.md`, "Paul's review" | Decided 2026-11-29: "The rock banding has already been addressed in the V3D revisions on my laptop". Closed; the fix arrives on `main` when the later `v3d/*` stages are merged. |
+| Q-V3D-07-1 to 4 | Real ground textures and the lighting pass: sources, the texture set, tinting to the 2D map, the light. | As recommended. | `docs/specs/v3d-07-real-textures-and-light.md` 16 | Decided 2026-11-28: recommendations accepted; CC0 only, Poly Haven first and ambientCG second; tuned after Paul's flight. |
+| Q-V3D-08-1 to 10 | Ground cover and real models: cover kinds, model sources, levels of detail, budgets, the WOODLAND source. | As recommended (1 to 6); 7 to 10 after the build. | `docs/specs/v3d-08-ground-cover-and-models.md` 19 and 20 | Decided 2026-11-28 and 2026-11-29: recommendations accepted; no WOODLAND texture is used, its model shapes may stay for now (Q-V3D-08-9). |
+| Q-V3D-09-1 to 6 | Vegetation variety and corrupted woods: which history counts as evil, gaps to fill, WOODLAND shapes, the asset budget, meadow flowers, lilac; and the licence policy. | As recommended. | `docs/specs/v3d-09-vegetation-variety.md` 17 | Decided 2026-11-29: recommendations accepted, except lilac at 5% of lowland shrubs; licences CC0, CC BY and CC BY-SA, recorded per asset; no non-commercial, no-derivatives, AI-generated or commercial-game-derived assets. |
+| Q-V3D-10-1 to 7 | The performance stage of the 3D track. | See the spec. | `docs/specs/v3d-10-*.md` (branch `v3d/10-spec`, not yet merged) | Decided 2026-11-29 in the second session; the spec records Paul's answers. |
 
 ### Answered by Paul on 2026-11-25 (in this file)
 
