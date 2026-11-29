@@ -5802,6 +5802,280 @@ sha256 = "1690643bfb6d68272901ba143141aae754be6b0dfbb845b8e12353402ea20e10"
 width = 512
 height = 512
 
+[[asset]]
+name = "sc_bracken"
+cover = "c8"
+cells = 2
+kind = "bracken"
+source = "Sketchfab, ffishAsia-and-floraZia"
+page = "https://sketchfab.com/3d-models/none-26eb5b81f4934cba9fd6011e3203ec57"
+licence = "CC0-1.0"
+fetched = "2026-11-29"
+height_m = 0.4912
+tris = [24, 12]
+prep_version = 2
+crown_rgb = [0.18778, 0.16029, 0.02067]
+bark_rgb = [0.18778, 0.16029, 0.02067]
+title = "Autumn fern (Dryopteris erythrosora)"
+author = "ffishAsia-and-floraZia"
+author_url = "https://sketchfab.com/ffishAsia-and-floraZia"
+attribution = "\"Autumn fern (Dryopteris erythrosora)\" (https://sketchfab.com/3d-models/none-26eb5b81f4934cba9fd6011e3203ec57) by ffishAsia-and-floraZia, CC0 1.0"
+changes = "The scan's two fronds rendered square-on with Cycles (diffuse colour and coverage) into a 2-cell atlas, levelled in brightness; drawn on three bent strips shaped as bracken (an upright stipe, a near-level blade). The scan's geometry is not used."
+licence_source = "Sketchfab API record of the model, read by the lead on 2026-11-29: license \"CC0 Public Domain\", author ffishAsia-and-floraZia; the download's files state no licence (glTF asset.copyright \"ffish.asia | floraZia.com\")"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:cc0-autumn-fern-dryopteris-erythrosora.zip!source/QS1507-W24_combine_SCALED.gltf"
+bytes = 50585205
+sha256 = "61bc9a78a1725a64b330a8f1f53d11c1366a346d033f878f391844895025eb54"
+[[asset.source_file]]
+url = "archive:cc0-autumn-fern-dryopteris-erythrosora.zip!textures/QS1507-W24-1-2_1.jpeg"
+bytes = 59107788
+sha256 = "9baa0308b9a8dc8e25cccf9873767c3d28d78d23888d5f431a6e061d6996f6d8"
+[[asset.source_file]]
+url = "archive:cc0-autumn-fern-dryopteris-erythrosora.zip!textures/QS1507-W24-2-1_2.jpeg"
+bytes = 36185255
+sha256 = "fb5d369c54a5eee7b44c1daff485ba7a4af3e265c08e896fe0ea3b81f0e07c1b"
+[[asset.file]]
+role = "model"
+file = "sc_bracken.glb"
+bytes = 6192
+sha256 = "265e0d294fd80ae8ae3bb1e6e56919ab5f469cc1ba37fbffc6d24188e85874ae"
+[[asset.file]]
+role = "leaf_colour"
+file = "sc_bracken_leaf_colour_1024.jpg"
+bytes = 83232
+sha256 = "e7a7e9a0fc527234e7244359302ebf4cff5aee548b28cc191743f861821b8c72"
+width = 1024
+height = 512
+[[asset.file]]
+role = "leaf_opacity"
+file = "sc_bracken_leaf_opacity_1024.png"
+bytes = 39200
+sha256 = "d74068a90be6cadbf2db11d31b79e985e94c4edb687580bd14a9c8bac903a0b0"
+width = 1024
+height = 512
+
+[[asset]]
+name = "sc_ferns"
+cover = "c9"
+cells = 3
+kind = "ferns"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/fern-grass-02-93d1f6a261e24b8394d0ea41cf985ef9"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 0.4759
+tris = [36, 8]
+prep_version = 2
+crown_rgb = [0.12698, 0.16979, 0.01889]
+bark_rgb = [0.12698, 0.16979, 0.01889]
+title = "fern grass 02"
+author = "Digital screen official"
+author_url = "https://sketchfab.com/ck212575"
+attribution = "This work is based on \"fern grass 02\" (https://sketchfab.com/3d-models/fern-grass-02-93d1f6a261e24b8394d0ea41cf985ef9) by Digital screen official (https://sketchfab.com/ck212575) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "The model's frond texture only, turned and levelled in brightness, in a 3-cell atlas with two CC0 fronds rendered square-on with Cycles from \"Holly fern (Cyrtomium sp.)\" (https://sketchfab.com/3d-models/none-b96f9bfdad9445919b0a90b012a26f31) by ffishAsia-and-floraZia, CC0 1.0 and \"Autumn fern (Dryopteris erythrosora)\" (https://sketchfab.com/3d-models/none-26eb5b81f4934cba9fd6011e3203ec57) by ffishAsia-and-floraZia, CC0 1.0; drawn on six arching strips. The model's geometry is not used."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 c9a0db411b47d83eaca7004bb12489d42cede7ede66ea23cc623201efe436785"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:fern_grass_02.zip!license.txt"
+bytes = 702
+sha256 = "c9a0db411b47d83eaca7004bb12489d42cede7ede66ea23cc623201efe436785"
+[[asset.source_file]]
+url = "archive:fern_grass_02.zip!textures/Material_baseColor.png"
+bytes = 173416
+sha256 = "8381dc68fe0f9eac2301df313cfd78e443b154216459d0f46df1c7ab56c90f7c"
+[[asset.source_file]]
+url = "archive:cc0-holly-fern-cyrtomium-sp.zip!source/QS1330-W06-files1-1.gltf"
+bytes = 17709868
+sha256 = "e7940d0698ad21cf9505cfe9cdac6505e33ba3fa106d4d45fbbbf3aa1252522d"
+[[asset.source_file]]
+url = "archive:cc0-holly-fern-cyrtomium-sp.zip!textures/QS1330-W06-files1-1_1.jpeg"
+bytes = 26640872
+sha256 = "48904718e384f87739651ed02ade30bc6b9bea2012c90627677b4c662357cccc"
+[[asset.source_file]]
+url = "archive:cc0-autumn-fern-dryopteris-erythrosora.zip!source/QS1507-W24_combine_SCALED.gltf"
+bytes = 50585205
+sha256 = "61bc9a78a1725a64b330a8f1f53d11c1366a346d033f878f391844895025eb54"
+[[asset.source_file]]
+url = "archive:cc0-autumn-fern-dryopteris-erythrosora.zip!textures/QS1507-W24-1-2_1.jpeg"
+bytes = 59107788
+sha256 = "9baa0308b9a8dc8e25cccf9873767c3d28d78d23888d5f431a6e061d6996f6d8"
+[[asset.source_file]]
+url = "archive:cc0-autumn-fern-dryopteris-erythrosora.zip!textures/QS1507-W24-2-1_2.jpeg"
+bytes = 36185255
+sha256 = "fb5d369c54a5eee7b44c1daff485ba7a4af3e265c08e896fe0ea3b81f0e07c1b"
+[[asset.file]]
+role = "model"
+file = "sc_ferns.glb"
+bytes = 7248
+sha256 = "4d1da7d7242ccd2bdca35ecd2d8b4bff412b20246d2cd6757cebe86e361d0672"
+[[asset.file]]
+role = "leaf_colour"
+file = "sc_ferns_leaf_colour_1024.jpg"
+bytes = 120647
+sha256 = "f5612e5bac58c1ca3686f648f16f90ac65e3a77f26df6aad8764ee5906fa80c5"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "leaf_opacity"
+file = "sc_ferns_leaf_opacity_1024.png"
+bytes = 60058
+sha256 = "1904e9bd72f62d665d86c18ee67febd0eb126f6d94942e8f4c4f714d44cfb903"
+width = 1024
+height = 1024
+
+[[asset]]
+name = "sc_reeds"
+cover = "c10"
+cells = 4
+kind = "reeds"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/reed-plants-pack-bc77ea5218e44f2dbc23b2a4aef0c898"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 1.1104
+tris = [8, 4]
+prep_version = 2
+crown_rgb = [0.26232, 0.21955, 0.08213]
+bark_rgb = [0.26232, 0.21955, 0.08213]
+title = "Reed Plants Pack"
+author = "Nicholas-3D"
+author_url = "https://sketchfab.com/Nicholas01"
+attribution = "This work is based on \"Reed Plants Pack\" (https://sketchfab.com/3d-models/reed-plants-pack-bc77ea5218e44f2dbc23b2a4aef0c898) by Nicholas-3D (https://sketchfab.com/Nicholas01) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Stands composed of copies of the pack's five reeds (scaled, turned, leant) rendered from the side with Cycles into one cell of a 4-cell atlas whose cells also hold stands of the CC0 scans \"Common reed (Phragmites australis)\" (https://sketchfab.com/3d-models/none-91f546fb238149ff9e99a8594a3a2b58) by ffishAsia-and-floraZia, CC0 1.0, \"Japanese reed (Phragmites japonicus)\" (https://sketchfab.com/3d-models/none-365c33ce6b5a4a68898b97c69cfe0b2f) by ffishAsia-and-floraZia, CC0 1.0 and \"Chinese silver grass (Miscanthus sinensis)\" (https://sketchfab.com/3d-models/none-99f88f1b9a6b4313bc2380addee29791) by ffishAsia-and-floraZia, CC0 1.0 (its leaf); drawn on four vertical cards. The model's geometry is not used."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 2e618f03bf2516fdb2538c9749dd09da6a5004d29ce837de4e9046ce58efa373"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:reed_plants_pack.zip!license.txt"
+bytes = 694
+sha256 = "2e618f03bf2516fdb2538c9749dd09da6a5004d29ce837de4e9046ce58efa373"
+[[asset.source_file]]
+url = "archive:reed_plants_pack.zip!scene.gltf"
+bytes = 29480
+sha256 = "817ec6f8138464bbded6e10807f8cc1e8f60d215580b709b0ee70b55159ab721"
+[[asset.source_file]]
+url = "archive:reed_plants_pack.zip!scene.bin"
+bytes = 107788
+sha256 = "bb9715808060e6b1f39077b9ea167d74c20fa46b5b483943b57f2a3b1948ebaf"
+[[asset.source_file]]
+url = "archive:reed_plants_pack.zip!textures/Plant_Bark_baseColor.png"
+bytes = 15553889
+sha256 = "4ffed5c754ac3614f6e8f0584beafeb4da1e54bb4c5156533a4c5dfbcbae7be2"
+[[asset.source_file]]
+url = "archive:reed_plants_pack.zip!textures/Reed_Leaves_baseColor.png"
+bytes = 19750665
+sha256 = "d001514d5c05d21344966c9b3ed9e5d0d2004b640b3aad6f1157f4650af40f75"
+[[asset.source_file]]
+url = "archive:cc0-common-reed-phragmites-australis.zip!source/QS1594-W25-1-1.gltf"
+bytes = 15858120
+sha256 = "81498ecef95dd8f661e98da8c132262a5c36e8d696edc64204af41cb3ff8bebc"
+[[asset.source_file]]
+url = "archive:cc0-common-reed-phragmites-australis.zip!textures/QS1594-W25-1-1_1.jpeg"
+bytes = 30921249
+sha256 = "2f14119eb5ab47f306de9f9b4ba67f00172a0eb28957ea00d36c6fbe4c70bc96"
+[[asset.source_file]]
+url = "archive:cc0-japanese-reed-phragmites-japonicus.zip!source/QS1599-W02-1-2.gltf"
+bytes = 27562221
+sha256 = "cb22a56d9cb5b4540dddb4ac2d9dcea6feca015dcd402f644b8958665689ea25"
+[[asset.source_file]]
+url = "archive:cc0-japanese-reed-phragmites-japonicus.zip!textures/QS1599-W02-1-2_1.jpeg"
+bytes = 57039625
+sha256 = "fcf173dd35e13173e33aa0640d37e5f081630a5c866e02784e1942206005672b"
+[[asset.source_file]]
+url = "archive:cc0-chinese-silver-grass-m-sinensis.zip!source/QS1492-W03_combine_SCALED.gltf"
+bytes = 21934216
+sha256 = "c6a68de950cc7514f23cb27100cb3d42a858eee10c445c433836bbb85fcd7413"
+[[asset.source_file]]
+url = "archive:cc0-chinese-silver-grass-m-sinensis.zip!textures/leaf_1.jpeg"
+bytes = 3489037
+sha256 = "7040dc130015b410e04c386aee2f169c36b383608e602f34071a340c749d6e25"
+[[asset.source_file]]
+url = "archive:cc0-chinese-silver-grass-m-sinensis.zip!textures/flower1_2.jpeg"
+bytes = 14481353
+sha256 = "56e12cbf9ca0d9d05ec53df50f7c7b7d7c5895637fc93aa2f281202a5f2b4001"
+[[asset.source_file]]
+url = "archive:cc0-chinese-silver-grass-m-sinensis.zip!textures/flower2_3.jpeg"
+bytes = 23618235
+sha256 = "a11500e9cbd6a197bbea3fc94fab8a3ab2b3c4a52966a7e79123c3c04774eea0"
+[[asset.file]]
+role = "model"
+file = "sc_reeds.glb"
+bytes = 3888
+sha256 = "92bcab1e6e57fd576853aa4565a8b4aa36e2b097a2fdc5011aa1fb04c3836edd"
+[[asset.file]]
+role = "leaf_colour"
+file = "sc_reeds_leaf_colour_1024.jpg"
+bytes = 238383
+sha256 = "f6368bdcd2ed4a45f0ef6b74d995da447988a7da6b47d1e74537368103b9cdfa"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "leaf_opacity"
+file = "sc_reeds_leaf_opacity_1024.png"
+bytes = 100883
+sha256 = "a570f586d60d86d8ae5c0dbce7e5bb8956a84320a93179043c7b3952a74b6d35"
+width = 1024
+height = 1024
+
+[[asset]]
+name = "sc_silvergrass"
+cover = "c11"
+cells = 2
+kind = "silver grass"
+source = "Sketchfab, ffishAsia-and-floraZia"
+page = "https://sketchfab.com/3d-models/none-99f88f1b9a6b4313bc2380addee29791"
+licence = "CC0-1.0"
+fetched = "2026-11-29"
+height_m = 0.9291
+tris = [6, 4]
+prep_version = 2
+crown_rgb = [0.25524, 0.21767, 0.07542]
+bark_rgb = [0.25524, 0.21767, 0.07542]
+title = "Chinese silver grass (Miscanthus sinensis)"
+author = "ffishAsia-and-floraZia"
+author_url = "https://sketchfab.com/ffishAsia-and-floraZia"
+attribution = "\"Chinese silver grass (Miscanthus sinensis)\" (https://sketchfab.com/3d-models/none-99f88f1b9a6b4313bc2380addee29791) by ffishAsia-and-floraZia, CC0 1.0"
+changes = "Tufts composed of copies of the scan's leaf and two flowering stems (scaled, turned, leant) rendered from the side with Cycles into a 2-cell atlas; drawn on three crossed cards. The scan's geometry is not used."
+licence_source = "Sketchfab API record of the model, read by the lead on 2026-11-29: license \"CC0 Public Domain\", author ffishAsia-and-floraZia; the download's files state no licence (glTF asset.copyright \"ffish.asia | floraZia.com\")"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:cc0-chinese-silver-grass-m-sinensis.zip!source/QS1492-W03_combine_SCALED.gltf"
+bytes = 21934216
+sha256 = "c6a68de950cc7514f23cb27100cb3d42a858eee10c445c433836bbb85fcd7413"
+[[asset.source_file]]
+url = "archive:cc0-chinese-silver-grass-m-sinensis.zip!textures/leaf_1.jpeg"
+bytes = 3489037
+sha256 = "7040dc130015b410e04c386aee2f169c36b383608e602f34071a340c749d6e25"
+[[asset.source_file]]
+url = "archive:cc0-chinese-silver-grass-m-sinensis.zip!textures/flower1_2.jpeg"
+bytes = 14481353
+sha256 = "56e12cbf9ca0d9d05ec53df50f7c7b7d7c5895637fc93aa2f281202a5f2b4001"
+[[asset.source_file]]
+url = "archive:cc0-chinese-silver-grass-m-sinensis.zip!textures/flower2_3.jpeg"
+bytes = 23618235
+sha256 = "a11500e9cbd6a197bbea3fc94fab8a3ab2b3c4a52966a7e79123c3c04774eea0"
+[[asset.file]]
+role = "model"
+file = "sc_silvergrass.glb"
+bytes = 3680
+sha256 = "c03679bb00191d2aab3bd24e0ca88e5a7dc84f2132fe23d0f1455f1625e36ba3"
+[[asset.file]]
+role = "leaf_colour"
+file = "sc_silvergrass_leaf_colour_1024.jpg"
+bytes = 71403
+sha256 = "98fdd122b0c1ea0ce5eff28a8a1a361702890c6a9e5678baa7637a54dab793e6"
+width = 1024
+height = 512
+[[asset.file]]
+role = "leaf_opacity"
+file = "sc_silvergrass_leaf_opacity_1024.png"
+bytes = 31407
+sha256 = "e8e1f5e70a0fe9035ff5d454da497ad193a349eba709c1028ca459db0636f69a"
+width = 1024
+height = 512
+
 [[substitution]]
 slot = "1"
 planned = "wl_aspen (WOODLAND Aspen, V3D-08)"
@@ -5877,14 +6151,14 @@ reason = "the collection holds three stumps."
 [[substitution]]
 slot = "c2"
 planned = "cell 1 bracken, baked from the CC0 scan Bracken (Sketchfab, ffishAsia-and-floraZia)"
-used = "fern_02 only (cells = 1), as V3D-08"
-reason = "Sketchfab downloads need a login, so the CC0 scan could not be fetched by the prep; no other CC0 bracken source was found."
+used = "fern_02 only (cells = 1), as V3D-08; bracken is the cover kind c8 (sc_bracken) since the fern pass"
+reason = "Sketchfab downloads need a login, so the CC0 scan could not be fetched by the prep. Paul downloaded it later: it holds three young crosiers, not an open frond, so sc_bracken is drawn from the CC0 autumn fern scan."
 
 [[substitution]]
 slot = "reed"
 planned = "the V3D-02 reed clump (kind 3) as cards from the CC0 scan of common reed (Sketchfab, same account)"
-used = "the V3D-02 placeholder reeds, as V3D-08"
-reason = "as c2: the scan needs a Sketchfab login to download."
+used = "the V3D-02 placeholder reeds, as V3D-08; reed beds are the cover kind c10 (sc_reeds) since the fern pass"
+reason = "as c2: the scan needs a Sketchfab login to download. The fern pass draws reeds as ground cover near water instead."
 
 [[substitution]]
 slot = "c7"
