@@ -303,3 +303,141 @@ new tables) still failed there; they pass on `linux-gcc-release` after the fix, 
 - The witness paths (`warren woken and sealed`, `aid`) are covered only by the `depths-small` fixtures now (no shipped world of 0 to 309
   at 512 and 0 to 119 at 1024 shows them).
 - `hist-*`-type world hashes of `world-hashes.sh` (sixteen cases) for validation.
+
+## Part 3: corruption in the reference (r2 to r4, L-28), the three disagreements (test writer, Opus, 2026-11-28, `p5/11-int`)
+
+No file under `worldgen/src`, `worldgen/include`, `tools/worldgen-cli` or `game/data` changed. Engine at 521982d (generator
+0.31.0, schema 15, 129 streams, kinds to 118).
+
+### Result
+
+- **Sweep** (`linux-gcc-release`, `game/data`, the part-1 set regenerated: default 1024 seeds 0 to 23, `meddling` and `distant`
+  seeds 0 to 2, `--monster-pressure high`, `--civs-per-race 4` and `turbulent` seeds 0 and 1, seed 0 at 512; plus default seeds 24
+  to 39): per world one process replays the history and compares every chronology and history table, then the P3 to P5-08
+  invariants (`check_invariants`, `hard_bounds`), `p5_11_artifacts_reference.run_problems` on the replay and `violations` on the
+  stored rows (13 items 1 to 20 and 9's reader checks). Round 1: 37 of 37 equal table for table (the corruption rules were right
+  at the first replay); 5 worlds failed invariants of the test side (below). Round 2: 37 of 37 equal, 3 left with P3-06 invariant
+  3. Round 3 (final, 53 worlds, every reference change in): **53 of 53 equal table for table and pass every invariant**
+  (0 failures). Rounds used: 3 of the sweep, 3 of the report comparison.
+- **Report v12** (`p3_report_reference.py compare` against `worldgen-cli report --history`, both levels): equal on every world
+  but for engine defect E2 (24 of 37 worlds, the first differing line each time a corruption deed); with `P511_E2=1` (the
+  reference prints E2's form) equal on all 37 (round 2) and all 53 (round 3).
+- The reference's own `fixtures` (artifacts-small on the stress geographies, the fixture files, I0): 68 checks, every required
+  path shown (117 and 118 among them), 1 problem, which is engine defect E3 mirrored (below).
+- **The three golden disagreements of part 2** are one spec gap (P-R31 below); with it the engine's worlds of `artifacts-small`
+  seeds 0 to 9, `depths-small` seed 8 and `pantheon-small` seed 7 at 512 equal the reference's replay table for table.
+
+### Reference changes (from the spec; readings where it is open)
+
+- `p5_11_artifacts_reference.py`: streams 128, 129; kinds 117, 118; `Artifacts.step(which)` ends with the corruption pass (6.1):
+  lifting in every step, then in T3 and Q4 the rulers' draws (6.11 kept, 6.13 by faith with the `(artifact, civ)` exposure map
+  and keys `1,000,000 + j`) and the bearers' draws (6.12); `bearer_corruption` (7.8); M15 on `hero_rose`; L-28's evil-first M1;
+  the occasion filter `god_camp` (4.4a); `ARTIFACTS_SMALL` gains 4.6's r2 and r3 values; the reader checks of 117 (with r4's
+  faith allowance) and 118 (`corrupt_reader_problems`); 13 items 10, 11, 13 to 19 on rows (`corrupt_violations`; 12, 17, 20 are
+  the replay's table equality); the 13 stats of 10 items 8 to 10; the report parts of 10 items 8 and 9 (count line, `; evil[,
+  corrupted <n>]`, the full `corrupted:` line, the realm part `corrupted by`, the figure deeds); pure helpers `periods_due`,
+  `corrupt_chance`, `corrupt_temper`, `faith_key`, `faith_origin` with units; `units` 203 checks, 0 failures.
+- `p5_06_figures_reference.py`: `reign_brief`, `corrupt_reign` (names an unnamed reign by the deed), `lift_corruption`, the
+  effective temper `tau` in `temper`, strain, allied strain and spoils, the deed `corrupted` (rulers by reign, generals and heroes
+  by 118) for `the Dark`, `the Butcher`, `the Forsworn` (the entries are data), `corrupt_bearer` (outlaw: status 2, place the
+  event's region, no host, `hero[c]` 0, so no hunts and a new hero may rise), F28's allowance in the reader; reading P-R31.
+- `p3_conflict_reference.py`: a declaration cites `reign_brief(a).corrupt_event`; a siege fall taken under a corrupted general
+  (`general_of(w, x)`, `bearer_corruption`) adds `corrupt_sack_permille` inside the `min` and the `sacked` cites the 118; P3-06
+  invariant 3 admits that cause (test-side error 2 below).
+- `p3_data_reference.py`: the seven fields of 4.3 (the record `corrupt_camp_permille`), the optional occasion field `god_camp`
+  (absent = `any`, filled at load as the engine's default value), code defaults. `p3_engine_reference.py`: catalogue rows 117,
+  118. `p3_peoples_reference.py`: 118 kinds. `p4_browser_reference.py`: 117 and 118 in group 10. `p5_08_pantheon_reference.py`:
+  129 streams. `p3_report_reference.py`: the figure deeds. `p5_11_h21_fixture.py`: corruption features, `part-deed` lines.
+
+Readings (the reference's `READINGS`): A-R22 (faith exposure: open temple, the temple's opening cult, `since` the `cult_adopted`'s
+year, map entries erased at every lifting), A-R23 (Q4: a reign begun after Y waits; the engineer's Part M reading 9, which L-28's
+note keeps), A-R24 (the pass order as built: alive = not ended, c ascending then artifacts ascending, a Q4 without budget stops
+c for rulers and the artifact for bearers; 117's place `seat(c)`, 118's region), A-R25 (`corrupt_bearer` needs status 1).
+
+### Disagreements by class
+
+| Class | Count | What |
+| --- | --- | --- |
+| Reference or test error (fixed on the test side) | 3 | (1) `MOVE_STATES` and the C++ `move_states_ok` lacked M15 (`hero_rose`: kept to borne); (2) P3-06 invariant 3 ("a fall is caused by its siege alone") rejected the 118 cause of 7.8 (`KIND_ID` lacked 118); (3) the reference's `catalogue_kinds` and browser counts were 116 |
+| Spec silent; the engine's behaviour taken | 1 | **P-R31** (P5-08 7.5, P5-06 6.6): a champion commanding a war who is slain by a monster (`hero_slain`) stands down as at a fall: its side's post is vacant and the next T3's vacancies pass appoints (draw `hist.figures.appoint`). The spec opens a vacancy only after a fall in battle (G3: none after a death of age) and says a champion "falls in battle or to a monster"; `figures.cpp` 686-705 marks the post vacant. This is the root cause of all three part-2 disagreements: `artifacts-small-8-512` e3132 (5901: champion f345 of c12, general in war e3117, slain e3124 in 5899, f368 appointed), and the same shape in `depths-small-8-512` and `pantheon-small-7-512`. Lead: confirm or rule otherwise (a one-line change either way) |
+| Reading confirmed by the lead | 1 | P-R30 (part 2) recorded as confirmed in `p5_06_figures_reference.py` |
+| Engine defect (not fixed) | 2 | E2 and E3, below |
+| Spec and data defect (not code) | 1 | T1, below |
+
+### Engine defect E2 (spec 10 items 8 and 9; report text)
+
+`worldgen/src/inspect/history_report.cpp` 327 and 337 push `Segment{SegmentKind::entity, std::string(), 10, x.artifact}` (empty
+text) after `corrupted to <temper> by ` and `corrupted by `, so the `[figures]` deed prints `ar<id>` alone; 10 items 8 and 9 give
+`ar<id> <name>`. Witness: d12 full report, f44 `Aerthon the Dark ... corrupted to grasping by ar10;` (the spec: `... by ar10
+Rieve`); every world with an event 117 or 118 (24 of 37), and H21 (220 deeds). The new case `P5-11 10 items 8, 9 (r2, r3): H21's
+[figures] deeds ...` (`history_artifacts_report_test.cpp`, entry `-artifacts`) fails until it is fixed; the reference prints the
+spec's form (`P511_E2=1` mirrors the engine). The fix is one segment text (as `entity_segment` gives the other deeds), or a spec
+restatement by the lead.
+
+### Engine defect E3 (6.13, 9 117 by faith; a world the readers refuse)
+
+The faith exposure reads the temple's openness live (`artifacts_corrupt.cpp` 69, `open_site_of_kind`, `artifacts.cpp` 296-301),
+but the pantheon ends a temple lost with its settlement (captured or ruined) only in its next T4 or Q4, with the loss event's year
+(P5-08 reading P-R13; the reference's `end_site(..., year=...)`). A loss in T6 of year Y - 1 therefore leaves the temple open for
+the artifacts' T3 pass of year Y, which may write an event 117 by faith (year Y) citing a temple whose `ended_year` is Y - 1; 9's
+third check of 117 by faith ("a holding of state 6 at site s, open at the event's year") then fails in both readers, so the
+world's report cannot be written. Witness: the reference's replay (which equals the engine on every world compared) of fixture
+`artifacts-deep` seed 6 (conflict stress geography 6): e838 (1936) `artifact_corrupted` ar65 c8, temple si36 lost by e813 (1935,
+ending 4), message `corrupt table 'event': row 838: artifact_corrupted: ar65 not kept by c8 in 1936`. No engine world of the 53
+nor of the C++ `artifacts-small` worlds shows it (none could be built on that geography by the engine). The reference mirrors
+the engine and labels such a case `E3` (`is_e3`; `fixtures` and `golden` print it as a note). Fix candidates: the exposure also
+requires the temple's settlement standing and held by its founder or a realm of the cult (P5-08's ending test), or the pantheon
+ends lost temples in the step of the loss.
+
+### Spec and data defect T1 (8.4)
+
+The template `{temper?|| to war|| to greed}` (spec 8.4 and `game/data/history/report.toml` 124) puts its words at values 2 and 4:
+for temper 1 and 3 (the only values written) it renders nothing, against 8.4's samples (`... under Aldric II to greed.`). Engine
+and reference render it alike (d12 e702: `... turned the heart of the Realm of Cielathae under Aerthon the Dark.`). The intended
+template is `{temper?| to war|| to greed}` (a data change, which changes report text, not world bytes). `units` prints a note.
+
+### Witness seeds (1024 default unless named; `game/data`; `out/p511-int3/worlds`)
+
+| Feature | Witness (count of worlds or events in the 53) |
+| --- | --- |
+| a dark gift from each evil row | `divine_bless` d4 ar9 (e519); `cult_adopted` d2 ar7 (e535); `divine_curse` d1 ar13 (e1048); `divine_mark` d2 ar6 (e521) |
+| a ruler corrupted by a kept artifact | d2 e1036 (ar6, c3); 101 events 117 |
+| a ruler corrupted through the faith | **none** in the 53 shipped worlds; `artifacts-small` at 512 without 4.6's r2 and r3 edits (shipped corruption values), seed 2 e672, e810 (and seeds 0, 3, 4, 6, 7, 9; each equal to the reference's replay); the reference's stress runs 2, 6, 14 |
+| a lift (the artifact left the realm while its ruler reigned) | d8 e1249 (ar8, c10): holding closed 5994 by e1256 (`general_appointed`, M1) |
+| a war citing a corruption | d8 e1255 cites e1249; 10 wars |
+| a general corrupted, a sack citing him | d2 e696 (f47); d22 e815 (f60), `sacked` e915 |
+| a hero outlawed and his replacement | d16 e1304 (f109, died later in the wilds); replacement: c1 e2462 (f202), `hero_rose` e2579 (f212) (the only one) |
+| an M15 take-up | d16 ar15 to f109 by `hero_rose` e1258; 14 |
+| an M1 take-up of the evil arm over an older one | d9 ar5 to f35 by e522 over ar4; 44 |
+
+### H21 and the C++ tests
+
+- H21 (`h21-v12.toml`, 3,509 events; `h21-v12.expected.txt`, 1,197 lines) is again the replay of fixture `artifacts-h21` (seed 17,
+  span 6000, turbulent), now with 4.6's r2 and r3 values: 204 rulers corrupted, 18 wars by corrupted rulers, 12 generals and 4
+  heroes corrupted, 3 sacks by a corrupted general, 5 M15 take-ups, 25 dark gifts, 98 evil artifacts. It lacks M12 (as before),
+  **M13** (part 1's H21 had it) and a corruption by faith (spec 16 item 23; the stress runs 2, 6 and 14 show one but fewer other
+  features). The expected file's corruption deeds are `part-deed` lines with a case of their own (E2).
+- `history_artifacts_reader_test.cpp`: the four checks of 117 and four of 118 on an `artifacts-small` world, messages compared
+  whole (9 gives them), F28's allowance and unchanged message, and I2 (two worlds with `corrupt_bearer_permille` 0: no 118, no
+  M15, no sack citing a 118, no outlaw). `history_artifacts_unit_test.cpp`: the period scheme (periods, one pick for chance and
+  temper at the boundaries, the camp factor, the faith key and origin). `history_artifacts_data_test.cpp`: the 22 fields of 4.3,
+  the camp record, the 16 shipped occasions (rows 13 to 16 `god_camp` evil, the others any) and the `god_camp` check.
+  `p5_11_checks.hpp`: M15, the 13 stats, `corrupt_violations` (13 items 10, 11, 13 to 17 on rows). `p5_11_api.hpp`: 129 streams,
+  118 kinds, the listings, `artifacts_small` with 4.6's r2 and r3 values.
+- Wall times (`linux-gcc-release`, with a sweep on the machine): `-artifacts` 0.9 s (fails only on E2), `-artifacts-reader`
+  50.6 s, `-artifacts-property-a` and `-b` pass (b 109 s, as in part 2); `-artifacts-golden` fails on the stale golden (next pass).
+
+### For the following mechanical pass (a cheaper agent; not done here)
+
+1. Re-record every reference-made golden with the current references (inputs: `out/p511-int2/golden-in` holds geography-only worlds
+   and is still valid; `report-src` and `report-inputs` must be rebuilt from the current engine): `p5-11-artifacts.txt` (now 37 stat
+   lines a case, `artifacts-small` with 4.6's r2 and r3 values), `p3-07-report.txt` (H21 changed), `p3-01-data.txt` (the data roots'
+   content hashes changed with `artifacts.toml`, `figures.toml`, `report.toml`), the timeline, markers, browser, P5-04, P5-06, P5-07,
+   P5-08 and conflict-chain goldens, as part 2 listed. The C++ goldens of 512 fixture worlds then agree (P-R31).
+2. Stale constants in older tests: 129 streams (stream-offset checks of `stages_regions_names_test` move by 2), 118 event kinds
+   (catalogue counts, test kind 119), group 10 holds 117 and 118, the `[stats]` tail gains 13 keys, `history.figures` epithets gain
+   three entries (P5-06 data tests), `history.artifacts` gains seven fields and four occasions; the embedded copies of
+   `game/data` files in `worldgen/tests/p3_01_history_data.hpp` (`REPORT_TOML`, `FIGURES_TOML`, `ARTIFACTS_TOML`, ...) must be
+   replaced from the branch's files by script, as part 2 did.
+3. The full fast and slow suites on `linux-gcc-release`, `linux-clang-release` and `linux-gcc-debug`; E2's case stays failing until
+   the lead decides; T1 is a data change for the lead.
