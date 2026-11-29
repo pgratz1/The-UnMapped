@@ -1112,7 +1112,7 @@ TEST_CASE("U118 (as built) dead trees of the living species and their variation"
     CHECK(natural > 0);
     CHECK(own == natural);
     CHECK(weak_dead > 0);
-    CHECK(std::abs(weak_own * 1000 / weak_dead - 700) <= 25);
+    CHECK(std::abs(weak_own * 1000 / weak_dead - 900) <= 25);  // tuning round: 900 own, 100 stumps (was 700)
     CHECK(strong_bad == 0);
     // Variation: other slots are instance_buffer's floats; dead trees, stumps
     // and snags vary within the bounds, half of them mirrored.

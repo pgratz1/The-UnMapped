@@ -26,7 +26,7 @@ std::uint32_t corruption_draw(std::uint64_t h, int e) noexcept {
     return static_cast<std::uint32_t>((static_cast<std::uint64_t>(low) * 1000u) >> 32);
 }
 
-int corruption_dead_share(int c) noexcept { return c < 100 ? 0 : std::min(950, (c - 100) * 950 / 700); }
+int corruption_dead_share(int c) noexcept { return c < 100 ? 0 : std::min(950, (c - 100) * 950 / 420); }
 int corruption_shrub_keep(int c) noexcept { return 1000 - c * 7 / 10; }
 int corruption_dry_share(int c) noexcept { return std::min(1000, c * 3 / 2); }
 int corruption_bare_raise(int c) noexcept { return c / 4; }
@@ -409,6 +409,36 @@ std::optional<std::array<int, 2>> corruption_peak(const CorruptionGrid& g) {
         return std::nullopt;
     }
     return std::array<int, 2>{static_cast<int>(st.largest_cell % g.n), static_cast<int>(st.largest_cell / g.n)};
+}
+
+std::optional<WoodedSource> corruption_wooded_source(const VegetationInputs& in, std::span<const CorruptionSource> sources) {
+    if (in.layout == nullptr) {
+        return std::nullopt;
+    }
+    const Layout& layout = *in.layout;
+    std::optional<WoodedSource> best;
+    for (std::size_t i = 0; i < sources.size(); ++i) {
+        const CorruptionSource& s = sources[i];
+        if (s.row == 10 || s.s < AT_CORRUPTION_MIN_S || s.r0 <= 0) {
+            continue;
+        }
+        const Vec2 at = cell_to_world(layout, s.x, s.y);
+        const int reach = s.r0 / 16 + 2;
+        const double r2 = static_cast<double>(s.r0) * static_cast<double>(s.r0);
+        int trees = 0;
+        for (const Candidate& c : place_candidates(in, s.x - reach, s.y - reach, s.x + reach + 1, s.y + reach + 1)) {
+            if (c.kind > 1) {
+                continue;
+            }
+            const double dx = static_cast<double>(c.instance.x) - static_cast<double>(at.x);
+            const double dz = static_cast<double>(c.instance.z) - static_cast<double>(at.z);
+            trees += dx * dx + dz * dz <= r2 ? 1 : 0;
+        }
+        if (trees > 0 && (!best || trees > best->trees)) {
+            best = WoodedSource{i, trees};
+        }
+    }
+    return best;
 }
 
 std::string corruption_fraction(int c) {

@@ -1646,3 +1646,16 @@ Status: for the design conversation; recorded by the 3D viewer session. Paul fle
 ### 3D terrain: V3D-08 real models, what CC0 sources cannot give (2026-11-28)
 
 Status: for Paul's decision; recorded by the 3D viewer session (stage V3D-08, `gdext/README.md` "Real models and ground cover"). Poly Haven's trees are scans with every leaf or needle modelled (2 to 17 M triangles) and cannot be brought to a game budget with their outline, and its "shrubs" are 6 to 40 cm herbs; it has no standing dead tree. As built, the preview's trees and shrubs all come from WOODLAND's seven sets, slots without a model are drawn by their kind's other species (so the aspen stands for every broadleaf, Q-V3D-08-3), and snags are Poly Haven's fallen trunks. Decisions wanted: (1) broadleaf trees: keep the aspen everywhere, or find or make a lowland broadleaf (a modelled tree with leaf cards is the kind of asset needed; the WOODLAND mod's other trees are excluded by the author's statement); (2) the WOODLAND foliage textures are the files the mod ships under Skyrim's own texture names (a replacer's naming): the reading taken is that they are the author's work, the bark is CC0; (3) a written confirmation from the author before any public release (spec 16) now covers every tree and shrub in the preview.
+
+### 3D terrain V3D-09: readers wanted for corrupted woods, and engine friction (2026-11-29)
+
+Status: notes for the lead session; recorded by the 3D viewer session (stage V3D-09, spec section 12, `gdext/README.md` "Vegetation variety and corrupted woods"). None blocks the stage.
+
+Readers wanted for corrupted woods (spec 7.2): (a) the renaming rule of a `region_name` row, so that a `ravage` rename (a region named after a horror) can mark its region; the row holds only its event, and recovering the rule would copy the renaming code; (b) the land a blight touched (cells, or at least a radius), now stood in by a fixed radius of 400 m full and 2,000 m to nothing around its place; (c) optionally a per-cell or per-region record of ravaged land by year, should the history later model land damage itself. Also: the design's scatter sets in each biome's TOML (Q-V3D-02-6) should in time take over the preview's C++ constants `COMMUNITY` (species by place) and the corruption effects of spec 7.4.
+
+Engine friction met in V3D-08 and V3D-09 (Godot 4.7.2, Terrain3D 1.1.0, everything in C++), for the design's view of what pure C++ costs:
+- Terrain3D's instancer LOD ranges overlap only through a fade margin, capped at 64 m; a longer crossfade between the near tier's models and the far tier has to be built outside it (the preview's own 64 m tiles and dither band).
+- Godot's visibility range (and its fade) is per node, not per instance of a MultiMesh, so each LOD band needs its own node per tile; this is what multiplies draw calls.
+- Shaders in the shadow pass cannot see the main camera (CAMERA_POSITION_WORLD is the light's there), so a distance fade that must agree between the picture and its shadows reads the camera from a global shader parameter set each frame.
+- `StandardMaterial3D` clamps its albedo colour to 1, so a tint that lifts a dark texture needs a ShaderMaterial.
+- With culling off, back faces keep the front normal (lit from the wrong side); two-sided bark and cards turn the normal to the viewer in the shader.

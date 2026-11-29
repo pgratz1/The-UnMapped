@@ -118,6 +118,11 @@ inline constexpr float SUN7_ENERGY = 0.83f;
 inline constexpr float SHADOW_MAX_DISTANCE = 1500.0f;
 inline constexpr std::array<float, 3> SHADOW_SPLITS = {0.1f, 0.2f, 0.5f};
 inline constexpr float SHADOW_NORMAL_BIAS = 2.0f;
+// V3D-09 tuning round: the sun's shadow opacity with V3D-09's woods (1.0,
+// Godot's default, with --look-v3d08 species): the floor under a closed
+// canopy was near black; 0.85 lifts every cast shadow by 15 % of the direct
+// light and leaves lit ground unchanged.
+inline constexpr float SHADOW_OPACITY9 = 0.85f;
 inline constexpr float SSAO_RADIUS = 3.0f;
 inline constexpr float SSAO_INTENSITY = 1.5f;
 inline constexpr float SSAO_POWER = 1.5f;

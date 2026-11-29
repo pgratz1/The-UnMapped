@@ -397,7 +397,9 @@ void run_v9_checks(TerrainPreview& preview, TerrainChecker& c) {
                 dead += sk == terrain::DEAD_KIND ? 1u : 0u;  // standing dead trees (A8, A9); stumps apart
                 const std::array<int, 2> cell = terrain::instance_cell(*in.layout, cand.instance);
                 const int cc = scene.corruption_grid.c[static_cast<std::size_t>(cell[1]) * static_cast<std::size_t>(n) + static_cast<std::size_t>(cell[0])];
-                e += static_cast<double>(terrain::corruption_dead_share(terrain::corruption_c_eff(cc, cand.instance.stand))) / 1000.0;
+                // Standing dead only: 7.4 row 2 turns 10 % of the killed trees
+                // into stumps (as tuned, at every c).
+                e += 0.9 * static_cast<double>(terrain::corruption_dead_share(terrain::corruption_c_eff(cc, cand.instance.stand))) / 1000.0;
             }
             expect = trees > 0 ? e / static_cast<double>(trees) : 0.0;
             return trees > 0 ? static_cast<double>(dead) / static_cast<double>(trees) : 0.0;

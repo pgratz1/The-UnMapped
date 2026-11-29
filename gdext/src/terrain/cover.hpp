@@ -147,7 +147,7 @@ inline constexpr std::array<const char*, COVER_KIND_COUNT_V9> COVER_KIND_NAMES_V
 // the meadow factor; c7 154 where cover_patch >= 650, else 0).
 extern const std::array<std::array<std::uint32_t, COVER_KIND_COUNT_V9>, GROUND_TYPE_COUNT> COVER_DENSITY_V9;
 extern const std::array<CoverSize, COVER_KIND_COUNT_V9> COVER_SIZE_V9;
-inline constexpr std::array<float, COVER_KIND_COUNT_V9> COVER_TARGET_M_V9 = {0.8f, 0.7f, 0.8f, 0.6f, 0.8f, 0.25f, 0.35f, 1.1f};
+inline constexpr std::array<float, COVER_KIND_COUNT_V9> COVER_TARGET_M_V9 = {0.8f, 0.7f, 0.8f, 0.6f, 0.8f, 0.25f, 0.65f, 1.1f};
 inline constexpr int COVER_TALL_PATCH = 650;
 // 3.4: the meadow factor m (per mille) of a cover_patch value: 0 below 300,
 // rising linearly to 2,000 at 500, falling to 0 at 700.

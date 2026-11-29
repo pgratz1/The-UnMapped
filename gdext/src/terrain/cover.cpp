@@ -143,15 +143,15 @@ const std::array<std::array<std::uint32_t, COVER_KIND_COUNT_V9>, GROUND_TYPE_COU
             t[g][k] = COVER_DENSITY[g][k];
         }
     }
-    t[1][6] = 205;  // times the meadow factor
+    t[1][6] = 600;  // times the meadow factor (spec 205; tuning round)
     t[1][7] = 154;  // where the patch value >= 650
-    t[2][6] = 51;
+    t[2][6] = 77;
     t[3][6] = 26;
     t[3][7] = 102;
     t[4][7] = 410;
     t[5][7] = 410;
     t[6][6] = 26;
-    t[8][6] = 51;
+    t[8][6] = 77;
     return t;
 }();
 

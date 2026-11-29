@@ -257,8 +257,9 @@ TEST_CASE("U111 (spec U108) c_eff: 0 stays 0, range and clamp") {
 TEST_CASE("U112 (spec U109) effects: each share of 7.4 over 10^5 instances") {
     CHECK(corruption_dead_share(0) == 0);
     CHECK(corruption_dead_share(100) == 0);
-    CHECK(corruption_dead_share(300) == 271);
-    CHECK(corruption_dead_share(600) == 678);
+    CHECK(corruption_dead_share(300) == 452);
+    CHECK(corruption_dead_share(600) == 950);
+    CHECK(corruption_dead_share(500) == 904);
     CHECK(corruption_dead_share(1000) == 950);
     CHECK(corruption_shrub_keep(300) == 790);
     CHECK(corruption_shrub_keep(1000) == 300);
@@ -318,8 +319,8 @@ TEST_CASE("U112 (spec U109) effects: each share of 7.4 over 10^5 instances") {
         if (dead > 2000) {
             const double total = dead;
             if (cv < 500) {
-                CHECK(std::abs(model[20] / total - 0.7) <= 0.02);
-                CHECK(std::abs(model[22] / total - 0.3) <= 0.02);
+                CHECK(std::abs(model[20] / total - 0.9) <= 0.02);  // tuning round (spec 0.7, 0.3)
+                CHECK(std::abs(model[22] / total - 0.1) <= 0.02);
             } else {
                 CHECK(std::abs(model[20] / total - 0.45) <= 0.02);
                 CHECK(std::abs(model[21] / total - 0.45) <= 0.02);

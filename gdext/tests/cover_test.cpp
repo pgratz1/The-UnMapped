@@ -350,8 +350,9 @@ TEST_CASE("U90 cover_keep") {
 }
 
 TEST_CASE("U113 (spec U110) cover c6 and c7, atlas cells, corruption swaps; c0 to c5 as V3D-08") {
-    // 3.4's table, own copy: (ground, c6, c7).
-    const std::array<std::array<int, 3>, 6> want = {{{1, 205, 154}, {2, 51, 0}, {3, 26, 102}, {4, 0, 410}, {5, 0, 410}, {8, 51, 0}}};
+    // 3.4's table, own copy: (ground, c6, c7); c6 on types 1, 2 and 8 raised
+    // in the tuning round (205, 51, 51 in the spec).
+    const std::array<std::array<int, 3>, 6> want = {{{1, 600, 154}, {2, 77, 0}, {3, 26, 102}, {4, 0, 410}, {5, 0, 410}, {8, 77, 0}}};
     for (const auto& r : want) {
         CHECK(COVER_DENSITY_V9[static_cast<std::size_t>(r[0])][6] == static_cast<std::uint32_t>(r[1]));
         CHECK(COVER_DENSITY_V9[static_cast<std::size_t>(r[0])][7] == static_cast<std::uint32_t>(r[2]));

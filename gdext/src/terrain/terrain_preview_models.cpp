@@ -774,7 +774,13 @@ bool TerrainPreview::build_real_models() {
         if (a.file(terrain::ModelRole::impostor_colour) != nullptr && a.file(terrain::ModelRole::impostor_opacity) != nullptr) {
             const std::uint64_t ta = now_usec();
             const std::array<double, 3> mean = m.leaf_mean;
-            impostor_tint = terrain::model_tint(mean, m.leafy ? leaf_map : bark_map, m.leafy ? TINT_K_FOLIAGE : TINT_K);
+            // A standing dead tree's impostor is bark only: it takes the near
+            // model's bark tint (its materials' asset's bark colour), not
+            // the leaves' (the derived dead trees share a leafy pack) nor
+            // the crown colour pulled to the map's dark trunk colour, which
+            // drew far dead trees near black (V3D-09 tuning round).
+            impostor_tint = kind == terrain::DEAD_KIND ? terrain::model_tint(manifest->assets[owner].bark_rgb, bark_map, TINT_K)
+                                                       : terrain::model_tint(mean, m.leafy ? leaf_map : bark_map, m.leafy ? TINT_K_FOLIAGE : TINT_K);
             for (std::size_t k = 0; k < 3; ++k) {
                 impostor_tint[k] *= static_cast<float>(a.tint[k]);
             }
@@ -1008,9 +1014,11 @@ void TerrainPreview::compute_open_tints() {
         const double lift = (c == 0 || c == 1 || c == 2 || c == 7) ? 1.15 : 1.0;  // as built (spec 1.10)
         if (c == 6) {
             // V3D-09 c6: flowers keep their own colours (a ground tint would
-            // turn them grass-green), a little darker in the grade.
+            // turn them grass-green), lifted so that the grade's muted
+            // saturation leaves them visible at 10 to 30 m (tuning round; 0.9
+            // before).
             for (int id = 0; id < terrain::GROUND_TYPE_COUNT; ++id) {
-                cover_tints_[6][static_cast<std::size_t>(id)] = {0.9f, 0.9f, 0.9f};
+                cover_tints_[6][static_cast<std::size_t>(id)] = {1.25f, 1.2f, 1.2f};
             }
             continue;
         }

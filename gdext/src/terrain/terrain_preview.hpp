@@ -688,6 +688,7 @@ private:
     void add_vegetation_v9(godot::Object* instancer);
     terrain::Look9 look9_;
     bool corruption_opt_ = true;
+    bool hud_off_ = false;  // --hud off
     std::optional<terrain::PlaceClass> at_wood_;
     bool at_corruption_ = false;
     terrain::SpeciesWorld species_world_;

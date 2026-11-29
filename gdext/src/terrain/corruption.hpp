@@ -27,6 +27,7 @@
 #include "terrain/markers3d.hpp"
 #include "terrain/species.hpp"
 #include "terrain/terrain_data.hpp"
+#include "terrain/vegetation.hpp"
 #include "worldgen/db/reader.hpp"
 #include "worldgen/history/timeline.hpp"
 #include "worldgen/inspect/markers.hpp"
@@ -49,7 +50,8 @@ inline constexpr std::uint64_t CORRUPT_KEY = 0x636F727275707421ull;  // "corrupt
 // (the low 32 bits of the mix, as the spec writes it); a yes/no effect is
 // true when r is below its share.
 [[nodiscard]] std::uint32_t corruption_draw(std::uint64_t h, int e) noexcept;
-// Row 1: 0 below 100, else min(950, (c - 100) * 950 / 700).
+// Row 1: 0 below 100, else min(950, (c - 100) * 950 / 420) (spec 7.4: / 700;
+// V3D-09 tuning round, so that a 0.5 source kills 60 % at its core, A8).
 [[nodiscard]] int corruption_dead_share(int c) noexcept;
 // Row 3: 1000 - c * 7 / 10.
 [[nodiscard]] int corruption_shrub_keep(int c) noexcept;
@@ -179,6 +181,20 @@ struct CorruptionStats {
 // --at-corruption: the cell of largest c (ties the lowest index), nullopt
 // when all 0.
 [[nodiscard]] std::optional<std::array<int, 2>> corruption_peak(const CorruptionGrid& grid);
+// --at-corruption (V3D-09 tuning round): the strongest point source sits
+// often on bare rock (seed 42 at 1024: a lair on an alpine peak), where no
+// tree shows what corruption does. So the start is the point source (rows 1
+// to 9) with s >= AT_CORRUPTION_MIN_S whose disc of radius r0 holds the most
+// tree candidates (V3D-02 kinds 0 and 1; ties the earlier source in 7.3's
+// order); nullopt when no such source has a tree (the caller falls back to
+// corruption_peak).
+inline constexpr int AT_CORRUPTION_MIN_S = 300;
+struct WoodedSource {
+    std::size_t index = 0;  // into the sources
+    int trees = 0;          // tree candidates within r0
+};
+[[nodiscard]] std::optional<WoodedSource> corruption_wooded_source(const VegetationInputs& in,
+                                                                   std::span<const CorruptionSource> sources);
 // "0.62": c per mille as a fraction, two decimals (truncated).
 [[nodiscard]] std::string corruption_fraction(int c);
 // 9: "corruption: <k> sources at year <Y>, <a> km2 above 0.3, largest <c>

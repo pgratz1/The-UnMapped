@@ -547,6 +547,16 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse("--look-v3d08 " + text + godot::String(terrain::LOOK_V3D08_REFUSAL));
             }
+        } else if (arg == "--hud") {
+            // V3D-09 tuning round: --hud off hides the HUD, the status
+            // lines, the open button and the markers, for clean screenshots.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (text == "off" || text == "on") {
+                hud_off_ = text == "off";
+                markers_on_ = markers_on_ && !hud_off_;
+            } else {
+                refuse("--hud " + text + ": on or off");
+            }
         } else if (arg == "--corruption") {
             const godot::String text = has_one ? args[++i] : godot::String();
             const std::optional<bool> v = terrain::parse_corruption(to_utf8(text));
@@ -1538,6 +1548,7 @@ void TerrainPreview::apply_light() {
             sun_->set_param(godot::Light3D::PARAM_SHADOW_SPLIT_3_OFFSET, terrain::SHADOW_SPLITS[2]);
             sun_->set_blend_splits(true);
             sun_->set_param(godot::Light3D::PARAM_SHADOW_NORMAL_BIAS, terrain::SHADOW_NORMAL_BIAS);
+            sun_->set_param(godot::Light3D::PARAM_SHADOW_OPACITY, look9_.species ? terrain::SHADOW_OPACITY9 : 1.0f);
         }
     }
     if (sea_ != nullptr) {
@@ -1676,14 +1687,45 @@ void TerrainPreview::place_start() {
                                        site ? godot::String("cell ") + godot::String::num_int64((*site)[0]) + " " + godot::String::num_int64((*site)[1])
                                             : godot::String("no such wood, the default start"));
     } else if (at_corruption_) {
-        const std::optional<std::array<int, 2>> peak = scene_.corruption ? terrain::corruption_peak(scene_.corruption_grid) : std::nullopt;
+        // V3D-09 tuning round: the most wooded point source of some strength
+        // (corruption_wooded_source), else the cell of largest c.
+        std::optional<std::array<int, 2>> peak;
+        godot::String how;
+        const std::optional<terrain::WoodedSource> wooded =
+            scene_.corruption && scene_.vegetation ? terrain::corruption_wooded_source(veg_inputs_, scene_.corruption_load.sources) : std::nullopt;
+        if (wooded) {
+            const terrain::CorruptionSource& s = scene_.corruption_load.sources[wooded->index];
+            peak = std::array<int, 2>{s.x, s.y};
+            // The dead share within r0 as drawn (A8).
+            const terrain::Vec2 at = terrain::cell_to_world(layout, s.x, s.y);
+            const int reach = s.r0 / 16 + 2;
+            const double r2 = static_cast<double>(s.r0) * static_cast<double>(s.r0);
+            std::uint64_t trees = 0;
+            std::uint64_t dead = 0;
+            for (const terrain::Candidate& cand : terrain::place_candidates(veg_inputs_, s.x - reach, s.y - reach, s.x + reach + 1, s.y + reach + 1)) {
+                const double dx = static_cast<double>(cand.instance.x) - static_cast<double>(at.x);
+                const double dz = static_cast<double>(cand.instance.z) - static_cast<double>(at.z);
+                if (cand.kind > 1 || dx * dx + dz * dz > r2) {
+                    continue;
+                }
+                const terrain::SpeciesPick pk = v9_pick(cand);
+                ++trees;
+                dead += pk.slot >= 0 && terrain::SPECIES[static_cast<std::size_t>(pk.slot)].kind == terrain::DEAD_KIND ? 1u : 0u;
+            }
+            how = godot::String(", most wooded source: ") + godot::String::utf8(s.text.c_str()) + " (s " + godot::String::num_int64(s.s) +
+                  "), " + godot::String::num_int64(static_cast<std::int64_t>(trees)) + " trees within r0 " + godot::String::num_int64(s.r0) +
+                  " m, dead " + godot::String::num_int64(static_cast<std::int64_t>(trees > 0 ? dead * 1000u / trees : 0u)) + " per mille";
+        } else if (scene_.corruption) {
+            peak = terrain::corruption_peak(scene_.corruption_grid);
+            how = ", the cell of largest c";
+        }
         if (peak) {
             cx = (*peak)[0];
             cy = (*peak)[1];
             v9_above = 40.0f;
         }
         godot::UtilityFunctions::print("TerrainPreview: --at-corruption: ",
-                                       peak ? godot::String("cell ") + godot::String::num_int64((*peak)[0]) + " " + godot::String::num_int64((*peak)[1])
+                                       peak ? godot::String("cell ") + godot::String::num_int64((*peak)[0]) + " " + godot::String::num_int64((*peak)[1]) + how
                                             : godot::String("no corruption, the default start"));
     }
     const terrain::Vec2 w = terrain::cell_to_world(layout, cx, cy);
@@ -1770,6 +1812,11 @@ void TerrainPreview::update_hud() {
 
 void TerrainPreview::after_load() {
     update_hud();
+    if (hud_off_) {
+        hud_->set_visible(false);
+        status_->set_visible(false);
+        open_button_->set_visible(false);
+    }
     if (!screenshot_path_.is_empty() && !refused_) {
         // V3D-03 9.1: after the first drawn frame after the terrain is added
         // (the instancer builds its multimeshes in that frame), then once

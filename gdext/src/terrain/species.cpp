@@ -1678,10 +1678,12 @@ int dead_model(int c, std::uint64_t h, std::uint32_t mask, int living) {
     std::array<std::pair<int, int>, 3> w{};
     std::size_t n = 0;
     if (c < 500) {
-        // As built: the dead tree of the living species, else 7.4's slot 20.
+        // As built: the dead tree of the living species, else 7.4's slot 20;
+        // stumps 100 per mille, as above 500 (spec 300: the tuning round,
+        // so that a killed wood keeps its standing dead trees, A8).
         const int own = dead_slot_of(living);
-        w[n++] = {own >= 0 && has_mesh(mask, own) ? own : 20, 700};
-        w[n++] = {22, 300};
+        w[n++] = {own >= 0 && has_mesh(mask, own) ? own : 20, 900};
+        w[n++] = {22, 100};
     } else {
         w[n++] = {20, 450};
         w[n++] = {21, 450};
