@@ -532,6 +532,12 @@ bool TerrainPreview::build_real_models() {
         const Files& fb = files[ai];
         auto B = [&fb](terrain::ModelRole r) -> const godot::PackedByteArray& { return fb.bytes[static_cast<std::size_t>(r)]; };
         const bool is_cover = a.cover >= 0;
+        // V3D-09 (until the scene stage wires manifest version 2): the cover
+        // kinds of V3D-08 only, and one asset (the first variant) per slot.
+        if ((is_cover && a.cover >= terrain::COVER_KIND_COUNT) ||
+            (!is_cover && (models_.mask & (1u << static_cast<unsigned>(a.slot))) != 0)) {
+            continue;
+        }
         const int kind = is_cover ? -1 : terrain::SPECIES[static_cast<std::size_t>(a.slot)].kind;
         const std::uint32_t leaf_map = kind == 0 ? MAP_CROWN : kind == 1 ? MAP_NEEDLES : MAP_SHRUB;
         const std::uint32_t bark_map = kind == 4 ? MAP_SNAG : MAP_TRUNK;

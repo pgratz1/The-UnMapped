@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <limits>
 
+#include "terrain/corruption.hpp"
 #include "terrain/detail.hpp"
 #include "terrain/vegetation.hpp"
 
@@ -102,15 +103,15 @@ CoverGround cover_ground_at(const CoverInputs& in, double X, double Z) {
     return g;
 }
 
-std::uint32_t cover_expected(const CoverGround& g, int kind, int density_pm) {
-    if (kind < 0 || kind >= COVER_KIND_COUNT || g.base < 1 || g.base > 10 || g.painted > 0 || g.water != 0 || !g.land) {
-        return 0;
-    }
+namespace {
+
+// 4.2's modifiers on a base density (kind 5, stones, gains with R).
+std::uint32_t expected_from(const CoverGround& g, int kind, std::uint32_t base_q8, int density_pm) {
     const bool rock_or_snow = g.overlay == 11 || g.overlay == 12 || g.overlay == 15 || g.overlay == 16;
     if (rock_or_snow && g.blend >= 128 && kind != 5) {
         return 0;
     }
-    const auto base = static_cast<std::int64_t>(COVER_DENSITY[g.base][static_cast<std::size_t>(kind)]);
+    const auto base = static_cast<std::int64_t>(base_q8);
     const std::int64_t fs = std::clamp<std::int64_t>(1000 - (static_cast<std::int64_t>(g.slope_cm) - 47) * 1000 / 37, 0, 1000);
     const std::int64_t fo = g.overlay == 12 ? (255 - static_cast<std::int64_t>(g.blend)) * 1000 / 255 : 1000;
     const std::int64_t fr = kind == 5 ? 1000 + 2 * static_cast<std::int64_t>(g.R) : 1000 - static_cast<std::int64_t>(g.R) / 2;
@@ -121,6 +122,79 @@ std::uint32_t cover_expected(const CoverGround& g, int kind, int density_pm) {
     e = e * std::max<std::int64_t>(0, fp) / 1000;
     e = e * std::clamp(density_pm, 0, 2000) / 1000;
     return static_cast<std::uint32_t>(std::max<std::int64_t>(0, e));
+}
+
+bool cover_ground_ok(const CoverGround& g) { return g.base >= 1 && g.base <= 10 && g.painted == 0 && g.water == 0 && g.land; }
+
+}  // namespace
+
+std::uint32_t cover_expected(const CoverGround& g, int kind, int density_pm) {
+    if (kind < 0 || kind >= COVER_KIND_COUNT || !cover_ground_ok(g)) {
+        return 0;
+    }
+    return expected_from(g, kind, COVER_DENSITY[g.base][static_cast<std::size_t>(kind)], density_pm);
+}
+
+// V3D-09 3.4: c0 to c5 as COVER_DENSITY, then c6 and c7.
+const std::array<std::array<std::uint32_t, COVER_KIND_COUNT_V9>, GROUND_TYPE_COUNT> COVER_DENSITY_V9 = [] {
+    std::array<std::array<std::uint32_t, COVER_KIND_COUNT_V9>, GROUND_TYPE_COUNT> t{};
+    for (std::size_t g = 0; g < t.size(); ++g) {
+        for (std::size_t k = 0; k < static_cast<std::size_t>(COVER_KIND_COUNT); ++k) {
+            t[g][k] = COVER_DENSITY[g][k];
+        }
+    }
+    t[1][6] = 205;  // times the meadow factor
+    t[1][7] = 154;  // where the patch value >= 650
+    t[2][6] = 51;
+    t[3][6] = 26;
+    t[3][7] = 102;
+    t[4][7] = 410;
+    t[5][7] = 410;
+    t[6][6] = 26;
+    t[8][6] = 51;
+    return t;
+}();
+
+const std::array<CoverSize, COVER_KIND_COUNT_V9> COVER_SIZE_V9 = {
+    {{600, 1400}, {600, 1400}, {700, 1300}, {800, 1200}, {800, 1200}, {400, 1600}, {700, 1300}, {700, 1300}}};
+
+int meadow_factor(int p) noexcept {
+    if (p < 300 || p >= 700) {
+        return 0;
+    }
+    if (p <= 500) {
+        return (p - 300) * 2000 / 200;
+    }
+    return (700 - p) * 2000 / 200;
+}
+
+std::uint32_t cover_expected_v9(const CoverGround& g, int kind, int density_pm) {
+    if (kind < 0 || kind >= COVER_KIND_COUNT_V9 || !cover_ground_ok(g)) {
+        return 0;
+    }
+    return expected_from(g, kind, COVER_DENSITY_V9[g.base][static_cast<std::size_t>(kind)], density_pm);
+}
+
+std::vector<int> cover_cells_allowed(int kind, int ground, int cells) {
+    std::vector<int> allowed;
+    if (kind == 6) {
+        switch (ground) {
+            case 1: allowed = {0, 1, 2, 3, 4, 5, 6}; break;
+            case 2: allowed = {4, 6}; break;
+            case 3: allowed = {6}; break;
+            case 6: allowed = {3, 4, 5}; break;
+            case 8: allowed = {1, 2, 4}; break;
+            default: break;
+        }
+    } else if (kind == 2) {
+        switch (ground) {
+            case 2: allowed = {0, 1}; break;
+            case 8: allowed = {1}; break;
+            default: allowed = {0}; break;
+        }
+    }
+    std::erase_if(allowed, [cells](int c) { return c >= cells; });
+    return allowed;
 }
 
 std::uint64_t cover_tile_hash(std::uint64_t seed, int u, int v) noexcept {
@@ -272,7 +346,7 @@ std::vector<float> cover_buffer(std::span<const CoverInstance> instances, const 
         p[15] = 1.0f;
         p[16] = static_cast<float>(in.fade) / 255.0f;
         p[17] = static_cast<float>(in.tint) / 255.0f;
-        p[18] = 0.0f;
+        p[18] = static_cast<float>(in.cell) / 8.0f;
         p[19] = 0.0f;
         p += 20;
     }
@@ -282,6 +356,100 @@ std::vector<float> cover_buffer(std::span<const CoverInstance> instances, const 
 float cover_keep(float d, float cut, float full, float end) noexcept {
     const float keep = std::clamp((end - d) / (end - full), 0.0f, 1.0f);
     return std::clamp((keep - cut) * 8.0f, 0.0f, 1.0f);
+}
+
+
+std::array<std::vector<CoverInstance>, COVER_KIND_COUNT_V9> cover_candidates_v9(const CoverInputs& in, int i, int j, const CoverV9& v9) {
+    std::array<std::vector<CoverInstance>, COVER_KIND_COUNT_V9> out;
+    const int N = in.layout->n;
+    const int tiles = 8 * N;
+    const int u0 = std::clamp(COVER_CELL_TILES * i, 0, tiles);
+    const int u1 = std::clamp(COVER_CELL_TILES * i + COVER_CELL_TILES, 0, tiles);
+    const int v0 = std::clamp(COVER_CELL_TILES * j, 0, tiles);
+    const int v1 = std::clamp(COVER_CELL_TILES * j + COVER_CELL_TILES, 0, tiles);
+    const float lo = -8.0f * static_cast<float>(N);
+    const float hi = 8.0f * static_cast<float>(N) - 16.0f;
+    const Layout& L = *in.layout;
+    for (int v = v0; v < v1; ++v) {
+        for (int u = u0; u < u1; ++u) {
+            const float Xc = 2.0f * static_cast<float>(u) + 1.0f + lo;
+            const float Zc = 2.0f * static_cast<float>(v) + 1.0f + lo;
+            const CoverGround g = cover_ground_at(in, static_cast<double>(Xc), static_cast<double>(Zc));
+            std::array<std::uint32_t, COVER_KIND_COUNT_V9> e{};
+            bool any = false;
+            for (int k = 0; k < COVER_KIND_COUNT_V9; ++k) {
+                e[static_cast<std::size_t>(k)] = cover_expected_v9(g, k, in.density_pm);
+                any = any || e[static_cast<std::size_t>(k)] != 0;
+            }
+            if (!any) {
+                continue;
+            }
+            const std::uint64_t ht = cover_tile_hash(in.seed, u, v);
+            const int patch = cover_patch(in.seed, Xc, Zc);
+            // 7.4 at the tile's coarse cell (as cover_ground_at finds it).
+            int c = 0;
+            if (!v9.corruption.empty()) {
+                const int cx = std::clamp(static_cast<int>(std::floor((static_cast<double>(Xc) - static_cast<double>(L.origin)) / 16.0 + 0.5)), 0, N - 1);
+                const int cy = std::clamp(static_cast<int>(std::floor((static_cast<double>(Zc) - static_cast<double>(L.origin)) / 16.0 + 0.5)), 0, N - 1);
+                const std::size_t ci = static_cast<std::size_t>(cy) * static_cast<std::size_t>(N) + static_cast<std::size_t>(cx);
+                c = ci < v9.corruption.size() ? v9.corruption[ci] : 0;
+            }
+            for (std::uint64_t k = 0; k < static_cast<std::uint64_t>(COVER_KIND_COUNT_V9); ++k) {
+                std::uint32_t ek = e[k];
+                if (k <= 1) {
+                    const int pd = c > 0 && patch < 150 + corruption_bare_raise(c) ? 0 : cover_patch_density(patch);
+                    ek = static_cast<std::uint32_t>(static_cast<std::uint64_t>(ek) * static_cast<std::uint64_t>(pd) / 1000u);
+                } else if (k == 6 && g.base == 1) {
+                    ek = static_cast<std::uint32_t>(static_cast<std::uint64_t>(ek) * static_cast<std::uint64_t>(meadow_factor(patch)) / 1000u);
+                } else if (k == 7 && g.base == 1 && patch < COVER_TALL_PATCH) {
+                    ek = 0;
+                }
+                if (ek == 0) {
+                    continue;
+                }
+                const std::uint64_t hc = mix64(ht + 64 * k);
+                const std::uint32_t count = (ek >> 8) + ((hc & 0xFF) < (ek & 0xFF) ? 1u : 0u);
+                const CoverSize sz = COVER_SIZE_V9[k];
+                std::vector<int> allowed;
+                if (k == 2 || k == 6) {
+                    allowed = cover_cells_allowed(static_cast<int>(k), g.base, v9.cells[k]);
+                }
+                for (std::uint64_t m = 0; m < count; ++m) {
+                    const std::uint64_t h = mix64(ht + 64 * k + 1 + m);
+                    const float X = Xc + cover_jitter(mix64(h ^ JITTER_KEY_X));
+                    const float Z = Zc + cover_jitter(mix64(h ^ JITTER_KEY_Z));
+                    if (X < lo || X > hi || Z < lo || Z > hi) {
+                        continue;
+                    }
+                    CoverInstance ci;
+                    ci.x = X;
+                    ci.z = Z;
+                    ci.yaw1024 = static_cast<std::uint16_t>((h >> 20) & 0x3FF);
+                    const auto range = static_cast<std::uint64_t>(sz.max_pm - sz.min_pm);
+                    ci.scale_pm = static_cast<std::uint16_t>(static_cast<std::uint64_t>(sz.min_pm) + (range * ((h >> 30) & 0x3FF) + 511) / 1023);
+                    if (k <= 1) {
+                        ci.scale_pm = static_cast<std::uint16_t>(static_cast<std::uint32_t>(ci.scale_pm) * static_cast<std::uint32_t>(cover_patch_height(patch)) / 1000u);
+                    }
+                    ci.tint = static_cast<std::uint8_t>((h >> 40) & 0xFF);
+                    ci.fade = static_cast<std::uint8_t>((h >> 48) & 0xFF);
+                    ci.ground = g.base;
+                    if (!allowed.empty()) {
+                        ci.cell = static_cast<std::uint8_t>(allowed[static_cast<std::size_t>((h >> 56) % allowed.size())]);
+                    }
+                    ci.y = ground_height(*in.field, X, Z) - 0.05f;
+                    std::size_t kind = k;
+                    if (c > 0 && k == 0 && corruption_draw(h, CORRUPT_DRY) < static_cast<std::uint32_t>(corruption_dry_share(c))) {
+                        kind = 1;  // dry grass, at the same place and size
+                    }
+                    if (c > 0 && k == 6 && corruption_draw(h, CORRUPT_FLOWER) >= static_cast<std::uint32_t>(corruption_flower_keep(c))) {
+                        continue;  // flowers gone
+                    }
+                    out[kind].push_back(ci);
+                }
+            }
+        }
+    }
+    return out;
 }
 
 NearGrid build_cover_grid(const Layout& coarse, const GroundField& field) {

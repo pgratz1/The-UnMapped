@@ -226,7 +226,7 @@ TEST_CASE("U91 options: parse_look_v3d07") {
 }
 
 TEST_CASE("U92 the species table") {
-    REQUIRE(SPECIES.size() == 16);
+    REQUIRE(SPECIES.size() == 24);  // V3D-09 3.1
     for (std::size_t i = 0; i < SPECIES.size(); ++i) {
         const SpeciesInfo& s = SPECIES[i];
         CHECK(s.slot == static_cast<int>(i));
@@ -243,8 +243,9 @@ TEST_CASE("U92 the species table") {
             CHECK(s.far_last_end == 3000.0f);
         }
     }
-    const int kinds[16] = {0, 0, 1, 1, 1, 2, 2, 2, 4, 4, ROCK_KIND, ROCK_KIND, ROCK_KIND, 1, 2, 2};
-    for (std::size_t i = 0; i < 16; ++i) {
+    const int kinds[24] = {0, 0, 1, 1, 1, 2, 2, 2, 4, 4, ROCK_KIND, ROCK_KIND, ROCK_KIND, 1, 2, 2,
+                           0, 0, 1, DEAD_KIND, DEAD_KIND, DEAD_KIND, STUMP_KIND, 2};
+    for (std::size_t i = 0; i < 24; ++i) {
         CHECK(SPECIES[i].kind == kinds[i]);
     }
 }

@@ -984,7 +984,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
     // V3D-08 9.2.
     if (scene_.tiers) {
         if (scene_.models_real) {
-            const int placeholder = terrain::SPECIES_SLOTS - models_.species;
+            const int placeholder = terrain::V3D08_SPECIES_SLOTS - models_.species;
             status_lines_.push_back("models: real, " + godot::String::num_int64(models_.species) + " species (" +
                                     godot::String::num_int64(placeholder) + " slots drawn by others of their kind), " +
                                     godot::String::num_int64(static_cast<int64_t>((models_.file_bytes + 500000) / 1000000)) +

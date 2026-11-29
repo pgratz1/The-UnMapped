@@ -3,9 +3,11 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -345,4 +347,118 @@ TEST_CASE("U90 cover_keep") {
         }
     }
     CHECK(cover_keep(48.0f, 0.5f) == 1.0f);
+}
+
+TEST_CASE("U113 (spec U110) cover c6 and c7, atlas cells, corruption swaps; c0 to c5 as V3D-08") {
+    // 3.4's table, own copy: (ground, c6, c7).
+    const std::array<std::array<int, 3>, 6> want = {{{1, 205, 154}, {2, 51, 0}, {3, 26, 102}, {4, 0, 410}, {5, 0, 410}, {8, 51, 0}}};
+    for (const auto& r : want) {
+        CHECK(COVER_DENSITY_V9[static_cast<std::size_t>(r[0])][6] == static_cast<std::uint32_t>(r[1]));
+        CHECK(COVER_DENSITY_V9[static_cast<std::size_t>(r[0])][7] == static_cast<std::uint32_t>(r[2]));
+    }
+    CHECK(COVER_DENSITY_V9[6][6] == 26);
+    CHECK(COVER_DENSITY_V9[6][7] == 0);
+    for (const int g : {0, 7, 9, 10, 11, 12, 14}) {
+        CHECK(COVER_DENSITY_V9[static_cast<std::size_t>(g)][6] == 0);
+        CHECK(COVER_DENSITY_V9[static_cast<std::size_t>(g)][7] == 0);
+    }
+    for (std::size_t g = 0; g < COVER_DENSITY.size(); ++g) {
+        for (std::size_t k = 0; k < 6; ++k) {
+            CHECK(COVER_DENSITY_V9[g][k] == COVER_DENSITY[g][k]);
+        }
+    }
+    CHECK(meadow_factor(0) == 0);
+    CHECK(meadow_factor(299) == 0);
+    CHECK(meadow_factor(300) == 0);
+    CHECK(meadow_factor(400) == 1000);
+    CHECK(meadow_factor(500) == 2000);
+    CHECK(meadow_factor(600) == 1000);
+    CHECK(meadow_factor(700) == 0);
+    CHECK(meadow_factor(1000) == 0);
+    CHECK(cover_cells_allowed(6, 1, 7) == std::vector<int>{0, 1, 2, 3, 4, 5, 6});
+    CHECK(cover_cells_allowed(6, 2, 7) == std::vector<int>{4, 6});
+    CHECK(cover_cells_allowed(6, 3, 7) == std::vector<int>{6});
+    CHECK(cover_cells_allowed(6, 6, 7) == std::vector<int>{3, 4, 5});
+    CHECK(cover_cells_allowed(6, 8, 7) == std::vector<int>{1, 2, 4});
+    CHECK(cover_cells_allowed(6, 6, 4) == std::vector<int>{3});
+    CHECK(cover_cells_allowed(2, 2, 2) == std::vector<int>{0, 1});
+    CHECK(cover_cells_allowed(2, 2, 1) == std::vector<int>{0});
+    CHECK(cover_cells_allowed(2, 3, 2) == std::vector<int>{0});
+    CHECK(cover_cells_allowed(2, 8, 2) == std::vector<int>{1});
+    CHECK(cover_cells_allowed(2, 8, 1).empty());
+    CHECK(cover_cells_allowed(2, 1, 2) == std::vector<int>{0});
+
+    const Fixture f(23);
+    CoverV9 v9;
+    v9.cells[2] = 2;
+    v9.cells[6] = 7;
+    int c6 = 0;
+    int c7 = 0;
+    for (int j = 0; j < 32; j += 3) {
+        for (int i = 0; i < 32; i += 2) {
+            const auto old = cover_candidates(f.in, i, j);
+            const auto now = cover_candidates_v9(f.in, i, j, v9);
+            for (std::size_t k = 0; k < 6; ++k) {
+                REQUIRE(old[k].size() == now[k].size());
+                for (std::size_t m = 0; m < old[k].size(); ++m) {
+                    CHECK(same(old[k][m], now[k][m]));
+                    if (k != 2) {
+                        CHECK(now[k][m].cell == 0);
+                    }
+                }
+            }
+            for (const CoverInstance& c : now[2]) {
+                const auto allowed = cover_cells_allowed(2, c.ground, 2);
+                CHECK((allowed.empty() ? c.cell == 0 : std::find(allowed.begin(), allowed.end(), c.cell) != allowed.end()));
+            }
+            for (const CoverInstance& c : now[6]) {
+                const auto allowed = cover_cells_allowed(6, c.ground, 7);
+                CHECK(std::find(allowed.begin(), allowed.end(), c.cell) != allowed.end());
+                ++c6;
+            }
+            for (const CoverInstance& c : now[7]) {
+                ++c7;
+                CHECK((c.ground == 1 || c.ground == 3 || c.ground == 4 || c.ground == 5));
+                if (c.ground == 1) {
+                    const float lo = -8.0f * N;
+                    const int u = static_cast<int>(std::floor((c.x - lo) / 2.0f));
+                    const int v = static_cast<int>(std::floor((c.z - lo) / 2.0f));
+                    CHECK(cover_patch(f.in.seed, 2.0f * static_cast<float>(u) + 1.0f + lo, 2.0f * static_cast<float>(v) + 1.0f + lo) >= 650);
+                }
+            }
+        }
+    }
+    CHECK(c6 > 0);
+    CHECK(c7 > 0);
+    // Corruption: c0 drawn as c1 with the dry share, flowers gone, bare spots grow; positions kept.
+    const std::vector<std::uint16_t> grid(static_cast<std::size_t>(N) * N, 600);
+    CoverV9 bad = v9;
+    bad.corruption = grid;
+    std::size_t c0_before = 0;
+    std::size_t c0_after = 0;
+    std::size_t grass_before = 0;
+    std::size_t grass_after = 0;
+    for (int i = 0; i < 16; ++i) {
+        const auto clean = cover_candidates_v9(f.in, i, 20, v9);
+        const auto sick = cover_candidates_v9(f.in, i, 20, bad);
+        c0_before += clean[0].size();
+        c0_after += sick[0].size();
+        grass_before += clean[0].size() + clean[1].size();
+        grass_after += sick[0].size() + sick[1].size();
+        CHECK(sick[6].empty());
+        for (std::size_t k = 2; k < 6; ++k) {
+            CHECK(sick[k].size() == clean[k].size());
+        }
+        CHECK(sick[7].size() == clean[7].size());
+    }
+    REQUIRE(c0_before > 1000);
+    CHECK(static_cast<double>(c0_after) <= 0.2 * static_cast<double>(c0_before));  // dry share 900 and more bare ground
+    CHECK(grass_after <= grass_before);
+    CHECK(grass_after > grass_before / 2);
+    // The atlas cell reaches the buffer's custom z.
+    CoverInstance one;
+    one.cell = 3;
+    CoverTints tints{};
+    const std::vector<float> b = cover_buffer(std::span<const CoverInstance>(&one, 1), tints);
+    CHECK(b[18] == doctest::Approx(3.0 / 8.0));
 }

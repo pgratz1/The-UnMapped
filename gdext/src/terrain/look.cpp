@@ -186,4 +186,73 @@ PeakView peak_view(const Layout& layout, std::span<const std::int16_t> elevation
     return view;
 }
 
+
+std::optional<Look9> parse_look_v3d08(std::string_view list) {
+    if (list == "all") {
+        return Look9{false, false, false, false};
+    }
+    Look9 look;
+    std::size_t start = 0;
+    while (true) {
+        const std::size_t comma = list.find(',', start);
+        const std::string_view item = list.substr(start, comma == std::string_view::npos ? std::string_view::npos : comma - start);
+        if (item == "species") {
+            look.species = false;
+        } else if (item == "cover") {
+            look.cover = false;
+        } else if (item == "corruption") {
+            look.corruption = false;
+        } else if (item == "far") {
+            look.far = false;
+        } else {
+            return std::nullopt;
+        }
+        if (comma == std::string_view::npos) {
+            return look;
+        }
+        start = comma + 1;
+    }
+}
+
+std::string restored_items_v3d08(const Look9& look) {
+    std::string out;
+    const auto add = [&out](bool restored, const char* name) {
+        if (restored) {
+            out += out.empty() ? "" : ", ";
+            out += name;
+        }
+    };
+    add(!look.species, "species");
+    add(!look.cover, "cover");
+    add(!look.corruption, "corruption");
+    add(!look.far, "far");
+    return out;
+}
+
+Look9 look9_after(const Look9& look9, const Look8& look8) noexcept {
+    const bool v3d07_all = !look8.models && !look8.cover && !look8.veg_shadows && !look8.fog && !look8.grade;
+    return v3d07_all ? Look9{false, false, false, false} : look9;
+}
+
+std::optional<bool> parse_corruption(std::string_view v) {
+    if (v == "on") {
+        return true;
+    }
+    if (v == "off") {
+        return false;
+    }
+    return std::nullopt;
+}
+
+std::string start_options_refusal(bool at, bool at_forest, bool at_marker, bool at_wood, bool at_corruption) {
+    if (at_wood && at_corruption) {
+        return "--at-wood cannot be combined with --at-corruption";
+    }
+    const char* which = at_wood ? "--at-wood" : at_corruption ? "--at-corruption" : nullptr;
+    if (which != nullptr && (at || at_forest || at_marker)) {
+        return std::string(which) + " cannot be combined with --at, --at-forest or --at-marker";
+    }
+    return {};
+}
+
 }  // namespace unmapped::terrain

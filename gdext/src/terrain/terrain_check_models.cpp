@@ -225,7 +225,14 @@ private:
             const RealModelSet& models = preview.real_models();
             int bad = 0;
             int species = 0;
+            std::uint32_t seen = 0;
             for (const terrain::ModelAsset& a : models.manifest.assets) {
+                // V3D-09 (until the scene stage): as loaded, V3D-08's cover
+                // kinds and the first asset of each slot.
+                if (a.cover >= terrain::COVER_KIND_COUNT || (a.slot >= 0 && (seen & (1u << static_cast<unsigned>(a.slot))) != 0)) {
+                    continue;
+                }
+                seen |= a.slot >= 0 ? 1u << static_cast<unsigned>(a.slot) : 0u;
                 const auto& lods = a.slot >= 0 ? models.slot_lods[static_cast<std::size_t>(a.slot)]
                                                : models.cover_lods[static_cast<std::size_t>(a.cover)];
                 species += a.slot >= 0 ? 1 : 0;

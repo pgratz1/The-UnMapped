@@ -146,4 +146,30 @@ inline constexpr int PEAK_VIEW_ROWS = 125;
 
 [[nodiscard]] PeakView peak_view(const Layout& layout, std::span<const std::int16_t> elevation, const GroundCells& cells);
 
+
+// --- V3D-09 9: --look-v3d08, --corruption, the start options --------------------------
+
+// true = the V3D-09 item; false = V3D-08's (--look-v3d08).
+struct Look9 {
+    bool species = true;     // V3D-08's slots and species_draw_at
+    bool cover = true;       // c0 to c5 only
+    bool corruption = true;  // no corruption at all
+    bool far = true;         // the eight far ids of V3D-08
+};
+// `all`, or a comma list of species, cover, corruption, far (repeats
+// allowed): those items false. Anything else: std::nullopt.
+[[nodiscard]] std::optional<Look9> parse_look_v3d08(std::string_view list);
+// The items drawn as in V3D-08, in the order species, cover, corruption,
+// far, joined by ", "; empty when none is.
+[[nodiscard]] std::string restored_items_v3d08(const Look9& look);
+inline constexpr const char* LOOK_V3D08_REFUSAL = ": all, or a comma list of species, cover, corruption, far";
+// 9: --look-v3d07 all implies --look-v3d08 all (the look after both options).
+[[nodiscard]] Look9 look9_after(const Look9& look9, const Look8& look8) noexcept;
+// --corruption on|off.
+[[nodiscard]] std::optional<bool> parse_corruption(std::string_view v);
+inline constexpr const char* CORRUPTION_REFUSAL = ": on or off";  // "--corruption <v>" + this
+// 9: the refusal of a combination of start options, or empty: --at-wood and
+// --at-corruption with each other or with --at, --at-forest, --at-marker.
+[[nodiscard]] std::string start_options_refusal(bool at, bool at_forest, bool at_marker, bool at_wood, bool at_corruption);
+
 }  // namespace unmapped::terrain

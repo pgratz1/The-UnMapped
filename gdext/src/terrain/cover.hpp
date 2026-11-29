@@ -111,6 +111,7 @@ struct CoverInstance {
     std::uint8_t tint = 0;
     std::uint8_t fade = 0;
     std::uint8_t ground = 0;  // the tile's base id
+    std::uint8_t cell = 0;    // V3D-09 3.4: the atlas cell (0 for every V3D-08 kind)
 };
 
 // 4.3 for cover cell (i, j) (tiles 16 i to 16 i + 15 by 16 j to 16 j + 15),
@@ -122,7 +123,8 @@ struct CoverInstance {
 
 // 5.2: 20 floats per instance: the 3 x 4 transform rows, the colour (the
 // ground's tint for this kind times 0.9 + 0.2 tint/255) and the custom
-// data (fade / 255, tint / 255, 0, 0). tints: linear RGB per ground id.
+// data (fade / 255, tint / 255, cell / 8, 0; V3D-09 3.4: the atlas cell in
+// z, 0 for V3D-08's instances). tints: linear RGB per ground id.
 using CoverTints = std::array<std::array<float, 3>, GROUND_TYPE_COUNT>;
 [[nodiscard]] std::vector<float> cover_buffer(std::span<const CoverInstance> instances, const CoverTints& tints);
 
@@ -134,5 +136,40 @@ using CoverTints = std::array<std::array<float, 3>, GROUND_TYPE_COUNT>;
 // field's lowest and highest vertex over the cell (and its border) - 1 m
 // and + 2 m.
 [[nodiscard]] NearGrid build_cover_grid(const Layout& coarse, const GroundField& field);
+
+
+// --- V3D-09 3.4 and 7.4: kinds c6 and c7, atlas cells, corruption ------------------
+
+inline constexpr int COVER_KIND_COUNT_V9 = 8;  // c6 meadow herbs and flowers, c7 tall grass
+inline constexpr std::array<const char*, COVER_KIND_COUNT_V9> COVER_KIND_NAMES_V9 = {
+    "grass tuft", "dry grass", "fern", "leaf litter", "twigs", "stones", "meadow herbs", "tall grass"};
+// 4.1's table with the columns c6 and c7 of 3.4 (grassland's c6 205 before
+// the meadow factor; c7 154 where cover_patch >= 650, else 0).
+extern const std::array<std::array<std::uint32_t, COVER_KIND_COUNT_V9>, GROUND_TYPE_COUNT> COVER_DENSITY_V9;
+extern const std::array<CoverSize, COVER_KIND_COUNT_V9> COVER_SIZE_V9;
+inline constexpr std::array<float, COVER_KIND_COUNT_V9> COVER_TARGET_M_V9 = {0.8f, 0.7f, 0.8f, 0.6f, 0.8f, 0.25f, 0.35f, 1.1f};
+inline constexpr int COVER_TALL_PATCH = 650;
+// 3.4: the meadow factor m (per mille) of a cover_patch value: 0 below 300,
+// rising linearly to 2,000 at 500, falling to 0 at 700.
+[[nodiscard]] int meadow_factor(int patch) noexcept;
+// 4.2 on COVER_DENSITY_V9 (kinds 0 to 7); for kinds 0 to 5 equal to cover_expected.
+[[nodiscard]] std::uint32_t cover_expected_v9(const CoverGround& g, int kind, int density_pm);
+// 3.4: the atlas cells allowed for kind (2 or 6) on ground `ground`, among
+// the first `cells` of the asset's atlas (empty: cell 0).
+[[nodiscard]] std::vector<int> cover_cells_allowed(int kind, int ground, int cells);
+
+struct CoverV9 {
+    // The atlas cells of each kind's asset (the manifest's `cells`).
+    std::array<int, COVER_KIND_COUNT_V9> cells = {1, 1, 1, 1, 1, 1, 1, 1};
+    // 7.3's grid (n * n coarse cells, per mille); empty: no corruption.
+    std::span<const std::uint16_t> corruption;
+};
+// 4.3 with kinds 0 to 7 (the loop j = 0..7, so c0 to c5 are V3D-08's draws),
+// the atlas cell of 3.4 (cell = allowed[(h >> 56) mod n]) and the
+// corruption swaps of 7.4 at the tile's coarse cell: the bare threshold of
+// c0 and c1 raised by c / 4, c0 drawn as c1 with the dry share, c6 dropped
+// with 1 - its keep share. With no corruption c0 to c5 equal cover_candidates.
+[[nodiscard]] std::array<std::vector<CoverInstance>, COVER_KIND_COUNT_V9> cover_candidates_v9(const CoverInputs& in, int i, int j,
+                                                                                             const CoverV9& v9);
 
 }  // namespace unmapped::terrain
