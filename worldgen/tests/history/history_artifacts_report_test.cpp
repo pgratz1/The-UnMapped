@@ -6,7 +6,9 @@
 // `, hoard`); the timeline reads of 11.1 on H21 against the same reads from its rows; the browser group `artifacts`
 // (10), ALL_GROUPS, the entity tag `ar`, artifact_state_word, MarkerOptions::artifacts and glyph 24. Every case starts
 // with P511_REQUIRE_INTEGRATED(): the C++ fixture builder (history_report_fixture.hpp) learns the schema 15 tables at
-// integration (item 4 of the notes).
+// integration (item 4 of the notes). (r2 to r4, integration part 3) H21 holds corrupted rulers, generals and heroes,
+// dark gifts, M15 take-ups and sacks citing a corrupted general; its `part-deed` lines (10 items 8, 9) have a case of
+// their own.
 
 #include <doctest/doctest.h>
 
@@ -83,6 +85,7 @@ TEST_CASE("P5-11 10, 8.2: the reference's expected lines of H21 at both levels")
             CHECK(all.find(want.substr(9)) != std::string::npos);   // a chronicle line holds the sentence
             continue;
         }
+        if (level == "part-deed") continue;   // the next case
         if (level == "part-full") {
             const std::size_t tab = want.find('\t');
             REQUIRE(tab != std::string::npos);
@@ -101,6 +104,32 @@ TEST_CASE("P5-11 10, 8.2: the reference's expected lines of H21 at both levels")
     const std::size_t cults = all.find("[cults]"), arts = all.find("[artifacts]");
     CHECK(arts != std::string::npos);
     CHECK((cults != std::string::npos && cults < arts));
+}
+
+TEST_CASE("P5-11 10 items 8, 9 (r2, r3): H21's [figures] deeds `corrupted to <temper> by ar<id> <name>`, `corrupted by "
+          "ar<id> <name>`") {
+    // Integration part 3, engine defect E2: the engine prints `ar<id>` without the name that 10 items 8 and 9 give;
+    // this case fails until it is fixed (docs/reviews/p5-11-integration-notes.md, part 3).
+    P511_REQUIRE_INTEGRATED();
+    REQUIRE(present());
+    const std::vector<std::string> full = lines(HistoryLevel::full);
+    std::size_t k = 0, missing = 0;
+    for (const auto& [level, want] : expected()) {
+        if (level != "part-deed") continue;
+        ++k;
+        const std::size_t tab = want.find('\t');
+        REQUIRE(tab != std::string::npos);
+        const std::string needle = want.substr(0, tab), frag = want.substr(tab + 1U);
+        const bool found = std::any_of(full.begin(), full.end(), [&](const std::string& l) {
+            return l.find(needle) != std::string::npos && l.find(frag) != std::string::npos;
+        });
+        if (!found && missing++ < 3) {
+            CAPTURE(want);
+            CHECK(found);
+        }
+    }
+    CHECK(k > 0U);
+    CHECK(missing == 0U);
 }
 
 TEST_CASE("P5-11 11.1: the timeline reads on H21 against the rows") {

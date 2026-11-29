@@ -85,12 +85,15 @@ std::string artifacts_file(const std::string& occasion) {
            "]\nforge_chance_permille = 2000\nrealm_rest_years = 50\nworld_max = 40\ndeep_metal_depth = 3\n"
            "deep_metal_permille = 30\nforce_max_permille = 150\nhunt_max_permille = 200\nclaim_max_permille = 1000\n"
            "burial_permille = 300\nbattle_take_permille = 500\nsack_take_permille = 700\ncapture_take_permille = 500\n"
-           "raid_take_permille = 30\nhoard_hunt_permille = 50\n";
+           "raid_take_permille = 30\nhoard_hunt_permille = 50\ncorrupt_years = 25\ncorrupt_permille = 150\n"
+           "corrupt_camp_permille = { good = 1000, neutral = 1000, evil = 600 }\ncorrupt_warlike_permille = 500\n"
+           "corrupt_bearer_years = 10\ncorrupt_bearer_permille = 300\ncorrupt_sack_permille = 500\n";   // (r2, r3)
 }
 std::string occasion(const std::string& kind, const std::string& role, const std::string& bearer,
-                     const std::string& classes = "{ arms = 1, armour = 0, regalia = 0, relic = 0, staff = 0 }") {
+                     const std::string& classes = "{ arms = 1, armour = 0, regalia = 0, relic = 0, staff = 0 }",
+                     const std::string& god_camp = "") {
     return "{ kind = \"" + kind + "\", role = \"" + role + "\", chance_permille = 100, bearer = \"" + bearer +
-           "\", classes = " + classes + " }";
+           "\", classes = " + classes + (god_camp.empty() ? std::string() : ", god_camp = \"" + god_camp + "\"") + " }";
 }
 
 const wd::Definition& history_def(const std::string& id) {
@@ -182,22 +185,35 @@ TEST_CASE("P5-11 4.2: artifact_forms of every culture") {
     }
 }
 
-TEST_CASE("P5-11 4.3, 4.4: history.artifacts: the fields in order, bounds and the twelve shipped occasions") {
+TEST_CASE("P5-11 4.3, 4.4, 4.4a: history.artifacts: the fields in order, bounds and the sixteen shipped occasions") {
     P511_REQUIRE_INTEGRATED();
     const wd::Record& r = history_def("artifacts").record;
-    static const char* const names[15] = {"occasions", "forge_chance_permille", "realm_rest_years", "world_max",
+    // 4.3 in order: r1's fifteen, then (r2) corrupt_years, corrupt_permille, corrupt_camp_permille (a record),
+    // corrupt_warlike_permille and (r3) corrupt_bearer_years, corrupt_bearer_permille, corrupt_sack_permille
+    static const char* const names[22] = {"occasions", "forge_chance_permille", "realm_rest_years", "world_max",
                                           "deep_metal_depth", "deep_metal_permille", "force_max_permille",
                                           "hunt_max_permille", "claim_max_permille", "burial_permille",
                                           "battle_take_permille", "sack_take_permille", "capture_take_permille",
-                                          "raid_take_permille", "hoard_hunt_permille"};
-    static const std::int64_t hi[15] = {0, 4000, 10000, 1000, 3, 500, 1000, 2000, 4000, 1000, 1000, 1000, 1000, 1000, 1000};
-    REQUIRE(r.size() == 15U);
-    for (std::size_t i = 0; i < 15U; ++i) {
+                                          "raid_take_permille", "hoard_hunt_permille", "corrupt_years",
+                                          "corrupt_permille", "corrupt_camp_permille", "corrupt_warlike_permille",
+                                          "corrupt_bearer_years", "corrupt_bearer_permille", "corrupt_sack_permille"};
+    static const std::int64_t lo[22] = {0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0};
+    static const std::int64_t hi[22] = {0,    4000, 10000, 1000, 3,    500,  1000,  2000, 4000, 1000, 1000,
+                                        1000, 1000, 1000,  1000, 10000, 1000, 0,     1000, 10000, 1000, 1000};
+    REQUIRE(r.size() == 22U);
+    for (std::size_t i = 0; i < 22U; ++i) {
         CAPTURE(names[i]);
         CHECK(r.name_at(i) == names[i]);
-        if (i == 0U) continue;
+        if (i == 0U || i == 17U) continue;
         const std::int64_t v = r.value_at(i).as_int();
-        CHECK((v >= (i == 4U ? 1 : 0) && v <= hi[i]));
+        CHECK((v >= lo[i] && v <= hi[i]));
+    }
+    const wd::Record& camp = r.get_record("corrupt_camp_permille");
+    REQUIRE(camp.size() == 3U);
+    for (std::size_t i = 0; i < 3U; ++i) {
+        static const char* const k[3] = {"good", "neutral", "evil"};
+        CHECK(camp.name_at(i) == k[i]);
+        CHECK((0 <= camp.value_at(i).as_int() && camp.value_at(i).as_int() <= 1000));
     }
     struct O {
         const char *kind, *role, *bearer;
@@ -216,7 +232,13 @@ TEST_CASE("P5-11 4.3, 4.4: history.artifacts: the fields in order, bounds and th
                                {"tower_founded", "civilization", "realm"},
                                {"book_written", "civilization", "realm"}};
     const auto& occ = r.get_array("occasions");
-    REQUIRE(occ.size() == 12U);
+    // (r4) 4.4a: rows 13 and 14 (divine_bless, cult_adopted) and the two of the calibration (divine_curse,
+    // divine_mark), each with god_camp evil; every earlier row any (absent)
+    REQUIRE(occ.size() == 16U);
+    const auto camp_of = [](const wd::Record& o) {
+        const wd::Value* v = o.find("god_camp");
+        return v == nullptr ? std::string("any") : v->as_string();
+    };
     for (std::size_t i = 0; i < 12U; ++i) {
         const wd::Record& o = occ[i].as_record();
         CAPTURE(i);
@@ -224,6 +246,20 @@ TEST_CASE("P5-11 4.3, 4.4: history.artifacts: the fields in order, bounds and th
         CHECK(o.get_string("role") == want[i].role);
         CHECK(o.get_string("bearer") == want[i].bearer);
         CHECK((0 <= o.get_int("chance_permille") && o.get_int("chance_permille") <= 1000));
+        CHECK(camp_of(o) == "any");
+    }
+    static const O gifts[4] = {{"divine_bless", "civilization", "realm"},
+                               {"cult_adopted", "civilization", "site"},
+                               {"divine_curse", "civilization", "realm"},
+                               {"divine_mark", "civilization", "realm"}};
+    for (std::size_t i = 12; i < 16U; ++i) {
+        const wd::Record& o = occ[i].as_record();
+        CAPTURE(i);
+        CHECK(o.get_string("kind") == gifts[i - 12U].kind);
+        CHECK(o.get_string("role") == gifts[i - 12U].role);
+        CHECK(o.get_string("bearer") == gifts[i - 12U].bearer);
+        CHECK(camp_of(o) == "evil");
+        CHECK(o.get_record("classes").get_int("staff") == 0);
     }
 }
 
@@ -241,6 +277,17 @@ TEST_CASE("P5-11 4.3, 4.4: history.artifacts: absence and the occasion checks") 
     refused(f, artifacts_file(occasion("sacked", "defender", "realm",
                                        "{ arms = 0, armour = 0, regalia = 0, relic = 0, staff = 0 }")),
             {"occasions[0]"});
+    // (r4) 4.4a artifacts_occasion_god_camp
+    refused(f, artifacts_file(occasion("sacked", "defender", "realm",
+                                       "{ arms = 1, armour = 0, regalia = 0, relic = 0, staff = 0 }", "evil")),
+            {"occasions[0]: god_camp evil needs a god role in sacked"});
+    refused(f, artifacts_file(occasion("divine_bless", "civilization", "realm",
+                                       "{ arms = 1, armour = 0, regalia = 0, relic = 0, staff = 0 }", "wicked")),
+            {"god_camp"});
+    const Load gc = load_edited(f, artifacts_file(occasion("divine_bless", "civilization", "realm",
+                                                           "{ arms = 1, armour = 0, regalia = 0, relic = 0, staff = 0 }",
+                                                           "evil")));
+    CHECK_MESSAGE(gc.ok(), history_test::dump(gc));
     const Load ok = load_edited(f, artifacts_file(occasion("hero_rose", "civilization", "figure")));
     CHECK_MESSAGE(ok.ok(), history_test::dump(ok));
     const Load none = load_edited(f, artifacts_file(""));   // 4.3: occasions may be empty (the zero tuning)

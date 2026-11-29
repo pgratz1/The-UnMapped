@@ -93,6 +93,26 @@ inline std::pair<std::int64_t, std::int64_t> hunt_values(std::int64_t hunt, std:
     return {p, S};
 }
 
+// (r2 to r4) 6.11 to 6.13: the periods (j, t_j = origin + j T) after the `done` ones with t_j <= Y.
+inline std::vector<std::pair<std::int64_t, std::int64_t>> periods_due(std::int64_t origin, std::int64_t T,
+                                                                      std::int64_t done, std::int64_t Y) {
+    std::vector<std::pair<std::int64_t, std::int64_t>> out;
+    for (std::int64_t j = done + 1; origin + j * T <= Y; ++j) out.emplace_back(j, origin + j * T);
+    return out;
+}
+// 6.11: p = corrupt_permille x corrupt_camp_permille[camp] div 1000.
+inline std::int64_t corrupt_chance(std::int64_t permille, std::int64_t camp_factor) { return permille * camp_factor / 1000; }
+// 6.11: one pick u gives both: 0 none (u >= p), 1 warlike when u < p x warlike div 1000, else 3 grasping.
+inline std::int64_t corrupt_temper(std::int64_t u, std::int64_t p, std::int64_t warlike) {
+    if (u >= p) return 0;
+    return u < p * warlike / 1000 ? 1 : 3;
+}
+// 6.13: the enshrined exposures' third key word and origin.
+inline std::int64_t faith_key(std::int64_t j) { return 1000000 + j; }
+inline std::int64_t faith_origin(std::int64_t holding_from, std::int64_t faith_since) {
+    return std::max(holding_from, faith_since);
+}
+
 }  // namespace p511_f
 
 namespace p511_check {
@@ -163,6 +183,7 @@ inline World world_of_file(const db::WorldReader& r) {
 struct Tuning {
     std::set<std::pair<std::string, std::string>> occasions;
     std::int64_t rest = 50, world_max = 40, deep_depth = 3, claim_max = 1000, cult_return = 0;
+    std::int64_t corrupt_years = 25, corrupt_bearer_years = 10;   // (r2, r3) 4.3
 };
 inline Tuning tuning_of(const wd::ContentSet& c) {
     Tuning t;
@@ -171,6 +192,8 @@ inline Tuning tuning_of(const wd::ContentSet& c) {
     t.deep_depth = p511api::tuning_or(c, "artifacts", "deep_metal_depth", t.deep_depth);
     t.claim_max = p511api::tuning_or(c, "artifacts", "claim_max_permille", t.claim_max);
     t.cult_return = p511api::tuning_or(c, "pantheon", "cult_return_years", 0);
+    t.corrupt_years = p511api::tuning_or(c, "artifacts", "corrupt_years", t.corrupt_years);
+    t.corrupt_bearer_years = p511api::tuning_or(c, "artifacts", "corrupt_bearer_years", t.corrupt_bearer_years);
     if (const wd::Definition* d = c.find("history", "artifacts"); d != nullptr) {
         if (const wd::Value* o = d->record.find("occasions"); o != nullptr) {
             for (const wd::Value& x : o->as_array()) {
@@ -196,20 +219,20 @@ inline bool is_one_of(const std::string& k, std::initializer_list<const char*> x
     }
     return false;
 }
-// 6.7: the rows M1 to M14 and the quiet-move rows M1, M2, M6, M14.
+// 6.7: the rows M1 to M14 and (r3) M15, and the quiet-move rows M1, M2, M6, M14, M15.
 inline bool is_move_key(const std::string& k) {
     return is_one_of(k, {"general_appointed", "figure_died", "fell_in_battle", "hero_slain", "monster_slain_by_hero",
                          "monster_slain", "monster_died", "monster_raid", "hold_lost", "sacked", "settlement_captured",
-                         "civ_conquered", "civ_ended", "peace", "war_won", "cult_suppressed"});
+                         "civ_conquered", "civ_ended", "peace", "war_won", "cult_suppressed", "hero_rose"});
 }
 inline bool is_quiet_move_key(const std::string& k) {
-    return is_one_of(k, {"general_appointed", "figure_died", "monster_died", "cult_suppressed"});
+    return is_one_of(k, {"general_appointed", "figure_died", "monster_died", "cult_suppressed", "hero_rose"});
 }
 // 13 item 5: the (before, after) states each trigger may move between.
 inline bool move_states_ok(const std::string& k, std::int64_t a, std::int64_t b) {
     using namespace p511api;
     const auto is = [&](std::int64_t x, std::int64_t y) { return a == x && b == y; };
-    if (k == "general_appointed") return is(KEPT, BORNE);
+    if (k == "general_appointed" || k == "hero_rose") return is(KEPT, BORNE);   // M1, (r3) M15
     if (k == "figure_died") return is(BORNE, ENSHRINED) || is(BORNE, BURIED) || is(BORNE, KEPT);
     if (k == "fell_in_battle") return is(BORNE, KEPT) || is(BORNE, LOST);
     if (k == "hero_slain") return is(BORNE, HOARDED);
@@ -260,8 +283,138 @@ inline std::int64_t max_depth(const World& w, const std::vector<std::int64_t>& m
     return d;
 }
 
+// (r2 to r4) 6.11: an artifact given by a god of camp 2.
+inline bool is_evil(const World& w, std::int64_t a) {
+    const auto it = w.art.find(a);
+    if (it == w.art.end() || I(*it->second, 6) == 0) return false;
+    const auto g = w.base.god.find(I(*it->second, 6));
+    return g != w.base.god.end() && I(*g->second, 2) == 2;
+}
+inline bool open_at(const Row& r, std::size_t col, std::int64_t y) {
+    return null_at(r, col) || I(r, col) == -1 || I(r, col) >= y;
+}
+// The holding of a by which event 117 e of c in year y exposes c: the last kept by c in force at y, else an enshrined
+// one in force at y at a temple whose origin event names c's faith (a faith_of row of that faction in force at y) and
+// a's god (9, r4); nullptr none. *faith gets the faith's cult_adopted (0 for a kept exposure).
+inline const Row* exposing_holding(const World& w, std::int64_t a, std::int64_t c, std::int64_t y, std::int64_t* faith) {
+    using namespace p511api;
+    *faith = 0;
+    const auto it = w.hold.find(a);
+    if (it == w.hold.end()) return nullptr;
+    const Row* kept = nullptr;
+    for (const Row* h : it->second) {
+        if (I(*h, 4) == KEPT && I(*h, 6) == c && I(*h, 2) <= y && open_at(*h, 3, y)) kept = h;
+    }
+    if (kept != nullptr) return kept;
+    for (auto r = it->second.rbegin(); r != it->second.rend(); ++r) {
+        const Row& h = **r;
+        if (I(h, 4) != ENSHRINED || I(h, 2) > y || !open_at(h, 3, y)) continue;
+        const auto s = w.base.site.find(I(h, 6));
+        if (s == w.base.site.end() || !open_at(*s->second, 11, y)) continue;
+        const std::int64_t k = w.one(I(*s->second, 10), "faction");
+        if (k == 0 || w.one(I(*s->second, 10), "god") != I(*w.art.at(a), 6)) continue;
+        for (const Row& q : w.base.rows("relation")) {
+            if (S(q, 4) == "faith_of" && I(q, 1) == k && I(q, 3) == c && I(q, 5) <= y && open_at(q, 6, y)) {
+                *faith = I(q, 7);
+                return &h;
+            }
+        }
+    }
+    return nullptr;
+}
+
+// (r2 to r4) 13 items 10, 11 (the declarations), 13, 14, 16, 17 on rows; 12, 17's and 20's replays are the
+// reference's (its event table equals the engine's).
+inline std::vector<std::string> corrupt_violations(const World& w, const Tuning& t) {
+    using namespace p511api;
+    std::vector<std::string> out;
+    std::set<std::int64_t> e117;
+    std::map<std::int64_t, std::int64_t> ruler_of_117;   // event 117 -> ruler figure (ruled row open at it)
+    for (const std::int64_t e : w.of("artifact_corrupted")) {
+        e117.insert(e);
+        const std::int64_t a = w.one(e, "artifact"), c = w.one(e, "civilization"), y = w.year(e);
+        std::int64_t faith = 0;
+        const Row* h = exposing_holding(w, a, c, y, &faith);
+        if (h == nullptr) {
+            out.push_back("10: e" + n(e) + ": ar" + n(a) + " exposes no ruler of c" + n(c));
+            continue;
+        }
+        std::int64_t origin = I(*h, 2);
+        if (faith != 0) origin = std::max(origin, w.year(faith));
+        if (y < origin + t.corrupt_years) out.push_back("10: e" + n(e) + " before its first period");
+        if (!is_evil(w, a) || w.one(e, "god") != I(*w.art.at(a), 6)) out.push_back("10: e" + n(e) + " not of an evil god");
+        const std::int64_t tv = w.val(e, "temper");
+        if (tv != 1 && tv != 3) out.push_back("10: e" + n(e) + " temper " + n(tv));
+        for (const Row& q : w.base.rows("relation")) {
+            if (S(q, 4) == "ruled" && I(q, 3) == c && I(q, 7) <= e && (I(q, 8) == 0 || I(q, 8) > e)) {
+                ruler_of_117[e] = I(q, 1);
+            }
+        }
+    }
+    // 11: a declaration cites only a corruption of its attacker
+    for (const std::int64_t e : w.of("war_declared")) {
+        for (const std::int64_t x : w.causes(e)) {
+            if (e117.count(x) != 0U && (w.one(x, "civilization") != w.one(e, "attacker") || w.year(x) >= w.year(e))) {
+                out.push_back("11: war_declared e" + n(e) + " cites e" + n(x) + " of another realm or not before it");
+            }
+        }
+    }
+    std::map<std::int64_t, std::int64_t> e118_of;   // figure -> count
+    for (const std::int64_t e : w.of("bearer_corrupted")) {
+        const std::int64_t a = w.one(e, "artifact"), f = w.one(e, "figure"), y = w.year(e);
+        e118_of[f] += 1;
+        const auto fr = w.base.figure.find(f);
+        if (fr == w.base.figure.end() || (I(*fr->second, 3) != 3 && I(*fr->second, 3) != 4) ||
+            w.val(e, "role") != I(*fr->second, 3)) {
+            out.push_back("14: e" + n(e) + " names f" + n(f) + " who is no general or hero of its role");
+            continue;
+        }
+        const Row* h = nullptr;
+        for (const Row* x : w.hold.at(a)) {
+            if (I(*x, 4) == BORNE && I(*x, 6) == f && I(*x, 2) <= y && open_at(*x, 3, y)) h = x;
+        }
+        if (h == nullptr) {
+            out.push_back("14: e" + n(e) + ": ar" + n(a) + " not borne by f" + n(f));
+        } else if (y < I(*h, 2) + t.corrupt_bearer_years) {
+            out.push_back("14: e" + n(e) + " before its first period");
+        }
+        if (!is_evil(w, a)) out.push_back("14: e" + n(e) + " not of an evil artifact");
+        if (I(*fr->second, 3) == 4) {   // 15: the outlaw
+            const std::int64_t st = I(*fr->second, 14);
+            const bool died_outlaw = st == 3 && w.key(I(*fr->second, 11)) == "figure_died" && w.val(I(*fr->second, 11), "how") == 2;
+            if (st != 2 && !died_outlaw) out.push_back("15: outlaw f" + n(f) + " with status " + n(st));
+        }
+    }
+    for (const auto& [f, k] : e118_of) {
+        if (k > 1) out.push_back("14: f" + n(f) + " corrupted " + n(k) + " times");
+    }
+    // 13, 17: the epithets
+    std::set<std::int64_t> dark;
+    for (const auto& [e, f] : ruler_of_117) dark.insert(f);
+    for (const auto& [f, r] : w.base.figure) {
+        const std::string ep = S(*r, 2);
+        if (ep == "the Dark" && I(*r, 3) == 1 && dark.count(f) == 0U) out.push_back("13: f" + n(f) + " the Dark");
+        if ((ep == "the Butcher" || ep == "the Forsworn") && e118_of.count(f) == 0U) {
+            out.push_back("17: f" + n(f) + " " + ep + " without an event 118");
+        }
+    }
+    // 16: a holding opened by a hero_rose is M15's
+    for (const auto& [aid, hs] : w.hold) {
+        for (std::size_t k = 1; k < hs.size(); ++k) {
+            const Row& h = *hs[k];
+            const Row& prev = *hs[k - 1U];
+            if (w.key(I(h, 12)) != "hero_rose") continue;
+            const std::int64_t x = I(h, 12);
+            const bool ok = is_evil(w, aid) && (w.cls(aid) == ARMS || w.cls(aid) == ARMOUR) && I(h, 4) == BORNE &&
+                            I(h, 6) == w.one(x, "figure") && I(prev, 4) == KEPT && I(prev, 6) == w.one(x, "civilization");
+            if (!ok) out.push_back("16: ar" + n(aid) + " holding " + n(I(h, 1)) + " by hero_rose is no M15");
+        }
+    }
+    return out;
+}
+
 // 13 items 1 to 6, 7 (the declaration's cause) and 8 on rows, and the holding checks of 9; the win chances of item 7
-// are the reference's replay; item 9 is the earlier checks'.
+// are the reference's replay; item 9 is the earlier checks'; (r2 to r4) corrupt_violations.
 inline std::vector<std::string> violations(const World& w, const Tuning& t) {
     using namespace p511api;
     std::vector<std::string> out;
@@ -492,6 +645,8 @@ inline std::vector<std::string> violations(const World& w, const Tuning& t) {
             }
         }
     }
+    const std::vector<std::string> more = corrupt_violations(w, t);
+    out.insert(out.end(), more.begin(), more.end());
     return out;
 }
 
@@ -581,6 +736,54 @@ inline std::vector<std::pair<std::string, std::int64_t>> stats(const World& w) {
           {"wars_citing_artifacts", wars},
           {"battles_with_artifacts", with_arts},
           {"battles_under_acts", under_acts}};
+    // (r2) 10 item 8, (r3) item 9, (r4) item 10
+    const std::vector<std::int64_t> e117 = w.of("artifact_corrupted"), e118 = w.of("bearer_corrupted");
+    const std::set<std::int64_t> s117(e117.begin(), e117.end()), s118(e118.begin(), e118.end());
+    const auto cites = [&](std::int64_t e, const std::set<std::int64_t>& xs) {
+        for (const std::int64_t x : w.causes(e)) {
+            if (xs.count(x) != 0U) return true;
+        }
+        return false;
+    };
+    std::int64_t evil = 0, gifts = 0, relics = 0, warlike = 0, generals = 0, heroes = 0, m15 = 0, wars_c = 0, sacks_c = 0,
+                 by_faith = 0;
+    std::set<std::int64_t> corrupting;
+    for (const auto& [aid, ap] : w.art) {
+        evil += is_evil(w, aid) ? 1 : 0;
+        gifts += w.key(I(*ap, 11)) == "divine_bless" ? 1 : 0;
+        relics += w.key(I(*ap, 11)) == "cult_adopted" ? 1 : 0;
+        for (const Row* h : w.hold.at(aid)) m15 += (I(*h, 4) == BORNE && w.key(I(*h, 12)) == "hero_rose") ? 1 : 0;
+    }
+    for (const std::int64_t e : e117) {
+        corrupting.insert(w.one(e, "artifact"));
+        warlike += w.val(e, "temper") == 1 ? 1 : 0;
+        for (const std::int64_t x : w.causes(e)) {
+            if (w.key(x) == "cult_adopted") {
+                ++by_faith;
+                break;
+            }
+        }
+    }
+    for (const std::int64_t e : e118) {
+        generals += w.val(e, "role") == 3 ? 1 : 0;
+        heroes += w.val(e, "role") == 4 ? 1 : 0;
+    }
+    for (const std::int64_t e : w.of("war_declared")) wars_c += cites(e, s117) ? 1 : 0;
+    for (const std::int64_t e : w.of("sacked")) sacks_c += cites(e, s118) ? 1 : 0;
+    const auto sz = [](const std::vector<std::int64_t>& v) { return static_cast<std::int64_t>(v.size()); };
+    st.insert(st.end(), {{"artifacts_evil", evil},
+                         {"rulers_corrupted", sz(e117)},
+                         {"artifacts_corrupting", static_cast<std::int64_t>(corrupting.size())},
+                         {"wars_by_corrupted", wars_c},
+                         {"corrupted_warlike", warlike},
+                         {"bearers_corrupted", sz(e118)},
+                         {"generals_corrupted", generals},
+                         {"heroes_outlawed", heroes},
+                         {"sacks_by_corrupted", sacks_c},
+                         {"evil_taken_up_by_heroes", m15},
+                         {"artifacts_dark_gifts", gifts},
+                         {"artifacts_faith_relics", relics},
+                         {"rulers_corrupted_by_faith", by_faith}});
     return st;
 }
 inline std::int64_t stat(const World& w, const std::string& key) {

@@ -47,12 +47,12 @@ using p503api::V;
 
 inline constexpr const char* GENERATOR_SPEC = "0.31.0";                     // header
 inline constexpr std::int64_t SCHEMA_SPEC = 15;                             // 9
-inline constexpr std::int64_t STREAMS_SPEC = 127;                           // 3: seven after hist.deep.warren_stir
-inline constexpr std::int64_t KINDS_SPEC = 116;                             // 8.1: 111 to 116
+inline constexpr std::int64_t STREAMS_SPEC = 129;                           // 3: seven after hist.deep.warren_stir, (r2) 128, (r3) 129
+inline constexpr std::int64_t KINDS_SPEC = 118;                             // 8.1: 111 to 116, (r2) 117, (r3) 118
 inline constexpr std::int64_t TABLES_SPEC = 40;                             // 9
 inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v12";  // 10 item 1
 inline constexpr std::int64_t K_MADE = 111, K_TAKEN = 112, K_LOST = 113, K_HOARDED = 114, K_RECOVERED = 115,
-                              K_BURIED = 116;
+                              K_BURIED = 116, K_CORRUPTED = 117, K_BEARER_CORRUPTED = 118;
 inline constexpr std::int64_t ARMS = 1, ARMOUR = 2, REGALIA = 3, RELIC = 4, STAFF = 5;   // artifact_kind.class
 inline constexpr std::int64_t KEPT = 1, BORNE = 2, HOARDED = 3, LOST = 4, BURIED = 5, ENSHRINED = 6;   // 6.2 state
 inline constexpr std::int64_t SMITH_MADE = 1, COMMISSION = 2, CASTER_MADE = 3, GOD_GIVEN = 4;   // artifact.maker_kind
@@ -70,18 +70,20 @@ inline constexpr bool INTEGRATED = true;
 inline constexpr bool INTEGRATED = false;
 #endif
 
-// 3: the seven streams, in this order, after hist.deep.warren_stir (the 120th).
+// 3: the seven streams, in this order, after hist.deep.warren_stir (the 120th); (r2) stream 128 and (r3) 129.
 inline const std::vector<std::string>& streams() {
     static const std::vector<std::string> v = {"hist.artifacts.make", "hist.artifacts.class", "hist.artifacts.kind",
                                                "hist.artifacts.take", "hist.artifacts.bury",  "hist.artifacts.raid",
-                                               "hist.names.artifact"};
+                                               "hist.names.artifact", "hist.artifacts.corrupt",
+                                               "hist.artifacts.corrupt_bearer"};
     return v;
 }
-// 8.1: the kinds by id.
+// 8.1, (r2) 8.4, (r3) 8.5: the kinds by id.
 inline const std::vector<std::pair<std::int64_t, std::string>>& new_kinds() {
     static const std::vector<std::pair<std::int64_t, std::string>> v = {
-        {111, "artifact_made"},  {112, "artifact_taken"},     {113, "artifact_lost"},
-        {114, "artifact_hoarded"}, {115, "artifact_recovered"}, {116, "artifact_buried"}};
+        {111, "artifact_made"},    {112, "artifact_taken"},     {113, "artifact_lost"},
+        {114, "artifact_hoarded"}, {115, "artifact_recovered"}, {116, "artifact_buried"},
+        {117, "artifact_corrupted"}, {118, "bearer_corrupted"}};
     return v;
 }
 // 10 item 6, in this order (cult_returns_barred dropped by the lead, 2026-11-28; reading A-R14 of the reference).
@@ -92,7 +94,12 @@ inline const std::vector<std::string>& stats_keys() {
         "artifacts_regalia",   "artifacts_relic",        "artifacts_staff",        "artifacts_taken",
         "artifacts_lost",      "artifacts_hoarded",      "artifacts_recovered",    "artifacts_buried",
         "artifact_holdings",   "artifacts_changed_hands", "artifacts_lost_at_end", "artifacts_held_by_others",
-        "smiths",              "wars_citing_artifacts",  "battles_with_artifacts", "battles_under_acts"};
+        "smiths",              "wars_citing_artifacts",  "battles_with_artifacts", "battles_under_acts",
+        // (r2) 10 item 8, (r3) item 9, (r4) item 10
+        "artifacts_evil",      "rulers_corrupted",       "artifacts_corrupting",   "wars_by_corrupted",
+        "corrupted_warlike",   "bearers_corrupted",      "generals_corrupted",     "heroes_outlawed",
+        "sacks_by_corrupted",  "evil_taken_up_by_heroes", "artifacts_dark_gifts",  "artifacts_faith_relics",
+        "rulers_corrupted_by_faith"};
     return v;
 }
 
@@ -134,12 +141,15 @@ inline wd::ContentSet with_artifacts(const wd::ContentSet& base, const std::map<
 }
 
 // 4.6 artifacts-small: P5-08's pantheon-small plus every shipped occasion at 1000, realm_rest_years 0, world_max 500,
-// burial_permille 500, battle_take_permille 500, raid_take_permille 500.
+// burial_permille 500, battle_take_permille 500, raid_take_permille 500; (r2) corrupt_years 5, corrupt_permille 1000,
+// corrupt_warlike_permille 500; (r3) corrupt_bearer_years 2, corrupt_bearer_permille 1000, corrupt_sack_permille 1000.
 inline const wd::ContentSet& artifacts_small() {
     static const wd::ContentSet c = with_artifacts(
         p508api::pantheon_small(),
         {{"realm_rest_years", V(0)}, {"world_max", V(500)}, {"burial_permille", V(500)},
-         {"battle_take_permille", V(500)}, {"raid_take_permille", V(500)}},
+         {"battle_take_permille", V(500)}, {"raid_take_permille", V(500)}, {"corrupt_years", V(5)},
+         {"corrupt_permille", V(1000)}, {"corrupt_warlike_permille", V(500)}, {"corrupt_bearer_years", V(2)},
+         {"corrupt_bearer_permille", V(1000)}, {"corrupt_sack_permille", V(1000)}},
         1000);
     return c;
 }

@@ -3,13 +3,15 @@
 // the making chance and its forge factor (6.3), the class weights with relic and staff zeroed (6.3), the forge of 6.4
 // (own mine, partner by depth then id, none), the eligibility of 6.3 (ended, hidden, rest, world cap, Q4 budget), the
 // ArtifactView sums with the deep bonus and the caps (7.1), the win chance, strain and hunt factors of 7.2; the spec's
-// listing of 3 and 8.1 as the adapter holds it. These cases run before integration.
+// listing of 3 and 8.1 as the adapter holds it; (r2 to r4) the period scheme of 6.11 to 6.13. These cases run before
+// integration.
 
 #include <doctest/doctest.h>
 
 #include <cstdint>
 #include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "p5_11_checks.hpp"
@@ -104,16 +106,42 @@ TEST_CASE("P5-11 7.2: the win chance, the strain factor and the hunt") {
     CHECK(p511_f::hunt_values(20, 200, 5, 1, 1000, 1000, 0, 0, 0, 0) == std::pair<std::int64_t, std::int64_t>{20, 1000});
 }
 
+TEST_CASE("P5-11 6.11 to 6.13 (r2 to r4): the period scheme, one pick for chance and temper, the faith keys") {
+    using P = std::vector<std::pair<std::int64_t, std::int64_t>>;
+    CHECK(p511_f::periods_due(100, 25, 0, 124).empty());   // none before f + T
+    CHECK(p511_f::periods_due(100, 25, 0, 125) == P{{1, 125}});
+    CHECK(p511_f::periods_due(100, 25, 0, 175) == P{{1, 125}, {2, 150}, {3, 175}});
+    CHECK(p511_f::periods_due(100, 25, 2, 199) == P{{3, 175}});   // evaluated periods are not drawn again
+    CHECK(p511_f::periods_due(100, 25, 0, 160) == P{{1, 125}, {2, 150}});   // a later pass, the same t_j
+    CHECK(p511_f::periods_due(5890, 2, 0, 5895) == P{{1, 5892}, {2, 5894}});   // the bearers' period (artifacts-small)
+    CHECK(p511_f::corrupt_chance(150, 600) == 90);
+    CHECK(p511_f::corrupt_chance(80, 600) == 48);   // shipped: corrupt_permille 80, evil 600
+    CHECK(p511_f::corrupt_chance(150, 1000) == 150);
+    CHECK(p511_f::corrupt_temper(74, 150, 500) == 1);    // u = p w div 1000 - 1: warlike
+    CHECK(p511_f::corrupt_temper(75, 150, 500) == 3);    // u = p w div 1000: grasping
+    CHECK(p511_f::corrupt_temper(149, 150, 500) == 3);
+    CHECK(p511_f::corrupt_temper(150, 150, 500) == 0);   // u = p: none
+    CHECK(p511_f::corrupt_temper(0, 150, 0) == 3);
+    CHECK(p511_f::corrupt_temper(149, 150, 1000) == 1);
+    CHECK(p511_f::corrupt_temper(0, 0, 500) == 0);       // p 0 (I1): never
+    CHECK(p511_f::faith_key(1) == 1000001);
+    CHECK(p511_f::faith_key(10000) == 1010000);   // j <= 10,000: disjoint from the kept keys
+    CHECK(p511_f::faith_origin(300, 250) == 300);
+    CHECK(p511_f::faith_origin(300, 420) == 420);
+}
+
 TEST_CASE("P5-11 3, 8.1, 10 item 6: the spec's listing in the adapter") {
-    CHECK(p511api::streams().size() == 7U);
+    CHECK(p511api::streams().size() == 9U);
     CHECK(p511api::streams().front() == "hist.artifacts.make");
-    CHECK(p511api::streams().back() == "hist.names.artifact");
-    CHECK(p511api::new_kinds().size() == 6U);
+    CHECK(p511api::streams()[6] == "hist.names.artifact");
+    CHECK(p511api::streams().back() == "hist.artifacts.corrupt_bearer");
+    CHECK(p511api::new_kinds().size() == 8U);
     for (std::size_t i = 0; i < p511api::new_kinds().size(); ++i) {
         CHECK(p511api::new_kinds()[i].first == 111 + static_cast<std::int64_t>(i));
     }
-    CHECK(p511api::stats_keys().size() == 24U);
-    CHECK(p511api::stats_keys().back() == "battles_under_acts");
+    CHECK(p511api::stats_keys().size() == 37U);
+    CHECK(p511api::stats_keys()[23] == "battles_under_acts");
+    CHECK(p511api::stats_keys().back() == "rulers_corrupted_by_faith");
     CHECK(p511_check::is_quiet_move_key("figure_died"));
     CHECK_FALSE(p511_check::is_quiet_move_key("sacked"));
     CHECK(p511_check::move_states_ok("hero_slain", p511api::BORNE, p511api::HOARDED));
