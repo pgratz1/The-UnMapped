@@ -1957,9 +1957,22 @@ private:
         std::vector<Id> corrupt_all;  // the events 117 and 118, ascending
         std::merge(turned.begin(), turned.end(), bearers.begin(), bearers.end(), std::back_inserter(corrupt_all));
         std::vector<std::uint8_t> cited(corrupt_all.size(), 0);
-        std::int64_t sacks_rulers = 0, spoils_corrupted = 0, betrayals_corrupted = 0;
+        std::int64_t sacks_rulers = 0, spoils_corrupted = 0, betrayals_corrupted = 0, battles_butchers = 0;
         for (const HistoryView::Event& e : events_) {
             const Id k = e.row.kind;
+            // P5-11a L-11: a battle cites its winning general's corruption.
+            if (kinds_.battle_kind(k)) {
+                bool butcher = false;
+                for (const Id c : e.causes) {
+                    const auto it = std::lower_bound(corrupt_all.begin(), corrupt_all.end(), c);
+                    if (it != corrupt_all.end() && *it == c) {
+                        cited[static_cast<std::size_t>(it - corrupt_all.begin())] = 1;
+                    }
+                    butcher = butcher || std::binary_search(bearers.begin(), bearers.end(), c);
+                }
+                battles_butchers += butcher ? 1 : 0;
+                continue;
+            }
             const bool citing = k == kinds_.war_declared || k == sacked_kind || k == withheld_kind ||
                                 k == shared_kind || k == betrayed_kind;
             if (!citing) {
@@ -1991,6 +2004,7 @@ private:
         put("sacks_by_corrupted_rulers", sacks_rulers);
         put("spoils_by_corrupted", spoils_corrupted);
         put("betrayals_by_corrupted", betrayals_corrupted);
+        put("battles_by_butchers", battles_butchers);
     }
 
     // P5-08 10 item 8: appended at the end, in this order (full only).

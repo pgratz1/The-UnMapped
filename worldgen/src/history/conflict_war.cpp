@@ -172,6 +172,21 @@ ConflictSubsystem::Fought ConflictSubsystem::battle(StepContext& ctx, std::size_
         dead_loser = floor_div(checked_mul(dead_loser, v_loser), 1000);
         dead_winner = floor_div(checked_mul(dead_winner, v_winner), 1000);
     }
+    // P5-11a L-11: the Butcher gives no quarter. A battle won under a general
+    // with a bearer_corrupted raises the defeated side's dead by
+    // corrupt_battle_permille of the dead above, never above its force, and
+    // cites the corruption. No draw.
+    std::int64_t butcher = 0;
+    if (artifacts_ != nullptr && artifacts_->corrupt_battle_permille() > 0) {
+        if (const std::int64_t gw = (x_wins ? gx : gy).figure; gw != 0) {
+            butcher = artifacts_->corrupted_event(gw);
+        }
+        if (butcher != 0) {
+            const std::int64_t extra =
+                floor_div(checked_mul(dead_loser, artifacts_->corrupt_battle_permille()), 1000);
+            dead_loser = std::min(checked_add(dead_loser, extra), std::max<std::int64_t>(dead_loser, f_loser));
+        }
+    }
     const std::vector<Member>& allies_w = x_wins ? allies_x : allies_y;
     const std::vector<Member>& allies_l = x_wins ? allies_y : allies_x;
     EventSpec e = point_event(
@@ -223,6 +238,9 @@ ConflictSubsystem::Fought ConflictSubsystem::battle(StepContext& ctx, std::size_
         if (const std::int64_t act = divine_->force_act(loser, ctx.year(), false); act != 0) {
             e.causes.push_back(act);
         }
+    }
+    if (butcher != 0) {
+        e.causes.push_back(butcher);  // P5-11a L-11
     }
     if (e.causes.size() != plain_causes) {
         std::stable_sort(e.causes.begin(), e.causes.end());

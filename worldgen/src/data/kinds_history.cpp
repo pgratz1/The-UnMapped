@@ -2362,6 +2362,8 @@ Schema history_artifacts_schema() {
         i("cast_slayer_permille", 0, 1000),
         i("cast_max_permille", 0, 1000),
         i("corrupt_ruler_sack_permille", 0, 1000),
+        // P5-11a L-11: the rise of the dead in a battle won under a corrupted general.
+        i("corrupt_battle_permille", 0, 1000),
     };
     std::vector<Check> checks{
         Check{"artifacts_occasion_kind", [](const Record& r) { return check_occasions(r, OccasionCheck::kind); }},

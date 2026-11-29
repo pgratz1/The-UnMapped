@@ -71,6 +71,15 @@ public:
     // P5-11a 12.3: corrupt_ruler_sack_permille, the sack term of a side
     // whose ruler has a warlike corruption in force (C3).
     [[nodiscard]] virtual std::int64_t corrupt_ruler_sack_permille() const { return 0; }
+    // P5-11a L-11: the figure's bearer_corrupted (any, borne now or not),
+    // else 0.
+    [[nodiscard]] virtual std::int64_t corrupted_event(std::int64_t figure) const {
+        (void)figure;
+        return 0;
+    }
+    // P5-11a L-11: corrupt_battle_permille, the rise of the defeated side's
+    // dead in a battle won under a corrupted general (0: rule off).
+    [[nodiscard]] virtual std::int64_t corrupt_battle_permille() const { return 0; }
 };
 
 // The bound of 5 (H2).
@@ -129,6 +138,8 @@ struct ArtifactsTuning {
     std::int64_t cast_reign_permille = 0, cast_reign_long_permille = 0;
     std::int64_t cast_skill_permille = 0, cast_skill_min = 0, cast_slayer_permille = 0;
     std::int64_t cast_max_permille = 0, corrupt_ruler_sack_permille = 0;
+    // P5-11a L-11: the Butcher gives no quarter (0: off).
+    std::int64_t corrupt_battle_permille = 0;
 
     friend bool operator==(const ArtifactsTuning&, const ArtifactsTuning&) = default;
 };
@@ -189,6 +200,8 @@ public:
     [[nodiscard]] std::int64_t corrupt_ruler_sack_permille() const override {
         return tuning_.corrupt_ruler_sack_permille;
     }
+    [[nodiscard]] std::int64_t corrupted_event(std::int64_t figure) const override;
+    [[nodiscard]] std::int64_t corrupt_battle_permille() const override { return tuning_.corrupt_battle_permille; }
 
     // The rows of tables artifact_kind, artifact and artifact_holding (9).
     [[nodiscard]] std::vector<db::ArtifactKindRow> artifact_kind_rows() const;

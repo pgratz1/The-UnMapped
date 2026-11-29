@@ -479,4 +479,11 @@ std::int64_t ArtifactsSubsystem::bearer_corruption(std::int64_t f) const {
     return h.state == BORNE && h.holder == f ? it->second.first : 0;
 }
 
+// P5-11a L-11: the figure's bearer_corrupted, whether or not it still
+// bears the artifact; 0 when it has none.
+std::int64_t ArtifactsSubsystem::corrupted_event(std::int64_t f) const {
+    const auto it = bearer_corrupt_.find(f);
+    return it == bearer_corrupt_.end() ? 0 : it->second.first;
+}
+
 }  // namespace worldgen::history

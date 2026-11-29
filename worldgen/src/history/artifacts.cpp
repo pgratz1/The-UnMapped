@@ -131,6 +131,7 @@ ArtifactsTuning artifacts_tuning_from(const data::ContentSet& content) {
     t.cast_slayer_permille = r.get_int("cast_slayer_permille");
     t.cast_max_permille = r.get_int("cast_max_permille");
     t.corrupt_ruler_sack_permille = r.get_int("corrupt_ruler_sack_permille");
+    t.corrupt_battle_permille = r.get_int("corrupt_battle_permille");  // P5-11a L-11
     return t;
 }
 

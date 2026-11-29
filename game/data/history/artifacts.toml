@@ -55,3 +55,6 @@ cast_skill_min = 800
 cast_slayer_permille = 200
 cast_max_permille = 600
 corrupt_ruler_sack_permille = 1000
+# P5-11a L-11: the Butcher gives no quarter: a battle won under a corrupted
+# general raises the defeated side's dead by this share (0: off).
+corrupt_battle_permille = 250

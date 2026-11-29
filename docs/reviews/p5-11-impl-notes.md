@@ -451,3 +451,32 @@ Readings where the spec is silent (numbered for the lead):
 For the determinism auditor: stream 130 is drawn only inside a successful corruption draw (`artifacts_corrupt.cpp`), keyed (t, a, c, n) or (t, a, f, 0) through the direct keyed `draw` at the period year; `cast_tested_` is a `std::set` of id tuples; the new place is `height_cell` (const, no draw) or the seed cell, with two ordered scans by id. `FiguresSubsystem::cast_out` copies the reigning figure id before `name_reign` appends. The report changes are text only and use ordered vectors.
 
 Witnesses (1024, `game/data`, `linux-gcc-release`, seeds 0 to 39 all generate and give both report levels; seeds 0 to 7 byte-identical with `linux-clang-debug` in `hash`, summary and full): a kind 119 in 11 of 40 worlds (2, 6, 12, 16, 17, 22, 28, 29, 34, 37, 39; seed 34 has six); by a ruler seeds 6, 28 (e883 `Mothann the Wise`); by a general seeds 2, 28 (e696, citing the ruler's corruption); by a hero seed 16 (and 28 e1304 `Throun the Steadfast`); a sack citing a ruler's corruption seed 28 (`sacks_by_corrupted_rulers` 2, the only one of 40 at the starting values); grouped taking lines seeds 10 (e392, e393) and 12 (e1593 to e1596, `and 2 more`); a collapsed realm line seed 28 (`ar19 Krob x3 e889 to e1000`), also 4, 14, 17, 19, 21, 22, 23, 27, 34; the epithet rule seed 28 (`Elaellfa` in e669 to e684, `Elaellfa the Unbowed` from e696). Calibration note for part D: C3 is visible in 1 world of 40 (CI2 asks for 5 of 100 per sample).
+
+## P5-11a L-11
+
+The rule as built (generator stays 0.32.0, schema and streams unchanged, no new draw):
+
+- New field `corrupt_battle_permille` of `history.artifacts` (0 to 1000; 250 in `game/data` and in the fixture roots `worldgen/tests/data/geo` and `geo-small`). Read through `ArtifactView::corrupt_battle_permille()`; the figure's event through the new `ArtifactView::corrupted_event(figure)` (`ArtifactsSubsystem`: its `bearer_corrupted`, whether or not it still bears the artifact).
+- In `ConflictSubsystem::battle` (`conflict_war.cpp`), after the toll spread: when the field is above 0 and the winning principal's general has a `bearer_corrupted`, `dead_loser += floor(dead_loser * pm / 1000)`, then `min(that, max(dead_loser, f_loser))` (never above the defeated force, and never below the dead without the rule). The split over the loser's allies takes the raised total as before. The event cites the `bearer_corrupted`; the causes are sorted and made unique by the existing block. With 0 the code path is unchanged.
+- `digest.cpp`: every battle kind (`battle_kind`) marks the corruptions it cites for `corruptions_cited`; new stat `battles_by_butchers` (battles citing a `bearer_corrupted`; the report gains this one line).
+
+Readings: "the dead computed without it" is the loser's dead after the keyed toll spread; "has a `bearer_corrupted`" includes a general who no longer bears the artifact (unlike the sack term, which needs it borne); only the winner's principal general counts (allies have no generals); the event's year is never after the battle, since corruption is written when it happens.
+
+Checks: both lint commands clean; `linux-gcc-release` and `linux-clang-debug` build with no warning; seeds 0 to 3 at 512 and seed 13 at 1024 (5 battles by butchers) identical between GCC and Clang (hash detail and both history reports); with the field at 0, seed 5 at 1024 differs from the commit before only in table `meta` (the data content hash) and the file hash, and its full report only by the line `battles_by_butchers = 0`.
+
+Measured at 1024, default settings:
+
+| | A (0-99) | B (100-199) | pooled |
+| --- | --- | --- | --- |
+| CI1 cited / (117+118) | 34/151 = 22.5% | 21/193 = 10.9% | 55/344 = 16.0% |
+| battles citing a corruption | 50 | 27 | 77 |
+| T16 per thousand | 2.60 | 1.23 | 1.90 |
+| wars median | 26 | 25 | 25.5 |
+| standing settlements median | 84.5 | 86 | 86 |
+| population median | 218,960 | 208,324 | 212,410 |
+| CO1 share cast out | 24.5% | 21.5% | 22.9% |
+| CB1 worlds with a corrupted bearer | 26 | 38 | 64 |
+| worlds with a corrupted ruler | 46 | 48 | 94 |
+| corrupted bearers who later win a led battle | 20 of 55 | 11 of 71 | 31 of 126 |
+
+CI1 stays below 30% on both samples (from 16.6% and 7.8%): only about a quarter of corrupted bearers win a battle afterwards, and 117 (rulers, about 60% of the denominator) are untouched by this rule. The second pass asked for at an unchanged value would repeat these numbers byte for byte, so the share of corrupted generals who win afterwards is given from this pass (last row).
