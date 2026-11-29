@@ -816,6 +816,54 @@ TEST_CASE("U107 (spec U104) the tile cap: 8 tree and 4 shrub sets, the remap and
     }
 }
 
+TEST_CASE("U107a (V3D-10, V3D-09 leftover) the tile cap never sends a living tree to a dead set") {
+    // Seven dead sets and one oak set fill the 8 tree sets; a spruce set
+    // (no kept conifer) goes to the oak, the most numerous kept living set,
+    // although every dead set holds more instances.
+    auto add = [](std::vector<SpeciesPick>& t, int slot, int variant, int n) {
+        for (int i = 0; i < n; ++i) {
+            SpeciesPick p;
+            p.slot = slot;
+            p.variant = variant;
+            t.push_back(p);
+        }
+    };
+    const std::array<int, 8> dead = {19, 20, 21, 24, 25, 26, 27, 28};
+    std::vector<SpeciesPick> tile;
+    for (std::size_t k = 0; k < 7; ++k) {
+        add(tile, dead[k], 0, 20);
+    }
+    add(tile, 0, 0, 10);  // oak, kept (8th)
+    add(tile, 2, 0, 3);   // spruce, dropped
+    REQUIRE(cap_group(2) == 1);
+    REQUIRE(cap_group(19) == 2);
+    TileCapStats st = tile_cap(tile);
+    CHECK(st.remapped == 3);
+    std::map<std::pair<int, int>, int> after;
+    for (const SpeciesPick& p : tile) {
+        ++after[{p.slot, p.variant}];
+    }
+    CHECK(after[{0, 0}] == 13);
+    CHECK(after[{2, 0}] == 0);
+    for (std::size_t k = 0; k < 7; ++k) {
+        CHECK(after[{dead[k], 0}] == 20);
+    }
+    // Eight dead sets and no kept living set: the spruce stays, over the cap.
+    std::vector<SpeciesPick> all_dead;
+    for (const int slot : dead) {
+        add(all_dead, slot, 0, 20);
+    }
+    add(all_dead, 2, 0, 3);
+    st = tile_cap(all_dead);
+    CHECK(st.remapped == 0);
+    int spruce = 0;
+    for (const SpeciesPick& p : all_dead) {
+        spruce += p.slot == 2 ? 1 : 0;
+        CHECK(cap_group(p.slot) >= 1);
+    }
+    CHECK(spruce == 3);
+}
+
 TEST_CASE("U108 (spec U105) placement untouched with species and corruption on") {
     const VegFixture f(5);
     const std::vector<Candidate> before = place_candidates(f.in, 0, 0, f.N, f.N);
