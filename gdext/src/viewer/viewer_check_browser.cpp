@@ -1204,13 +1204,14 @@ void check_browser(ViewerScreen& screen, const ViewerCheckOptions& options, cons
             got_groups.push_back(to_utf8(groups[i]));
         }
         godot::OptionButton* menu = screen.event_group();
-        // P5-06 11.3: alliances (7) before figures; P5-08 11.1: ten groups,
-        // gods the last.
+        // P5-06 11.3: alliances (7) before figures; P5-08 11.1: gods after
+        // figures; P5-11 11.1: eleven groups, artifacts the last.
         const int32_t last = 8;
-        const bool listed = got_groups == want_groups && got_groups.size() == 10 && got_groups[7] == "alliances" &&
-                            got_groups[8] == "figures" && got_groups.back() == "gods" &&
+        const bool listed = got_groups == want_groups && got_groups.size() == 11 && got_groups[7] == "alliances" &&
+                            got_groups[8] == "figures" && got_groups[9] == "gods" && got_groups.back() == "artifacts" &&
                             menu->get_item_count() == groups.size() + 1 && menu->get_item_text(last) == "alliances" &&
-                            menu->get_item_text(9) == "figures" && menu->get_item_text(10) == "gods";
+                            menu->get_item_text(9) == "figures" && menu->get_item_text(10) == "gods" &&
+                            menu->get_item_text(11) == "artifacts";
         menu->select(last);
         menu->emit_signal("item_selected", last);  // as a pick in the menu
         std::vector<int64_t> want;
@@ -1232,7 +1233,7 @@ void check_browser(ViewerScreen& screen, const ViewerCheckOptions& options, cons
         const bool rows = screen.event_list()->get_item_count() == static_cast<int64_t>(want.size());
         expect(listed && d.empty() && rows && !want.empty() && war_kinds.empty() && settlement_kinds.empty(),
                "B13 the group menu lists " + num(static_cast<int64_t>(got_groups.size())) +
-                   " groups, alliances before figures, gods last; picking alliances lists the " + num(static_cast<int64_t>(want.size())) +
+                   " groups, alliances before figures, then gods, artifacts last; picking alliances lists the " + num(static_cast<int64_t>(want.size())) +
                    " chronicle lines of its kinds" + to_godot(d.empty() ? "" : ": " + d) +
                    (war_kinds.empty() && settlement_kinds.empty()
                         ? godot::String()
@@ -1308,8 +1309,9 @@ void check_browser(ViewerScreen& screen, const ViewerCheckOptions& options, cons
                 problem = problem.empty() ? "row " + std::to_string(rows) + " '" + to_utf8(row->get_text(0)) + "'" : problem;
             }
         }
-        const bool tabs = screen.entity_tabs()->get_tab_count() == 3 && screen.entity_tabs()->get_tab_title(1) == "Figures" &&
-                          screen.entity_tabs()->get_tab_title(2) == "Gods";  // P5-08 11.2
+        const bool tabs = screen.entity_tabs()->get_tab_count() == 4 && screen.entity_tabs()->get_tab_title(1) == "Figures" &&
+                          screen.entity_tabs()->get_tab_title(2) == "Gods" &&  // P5-08 11.2
+                          screen.entity_tabs()->get_tab_title(3) == "Artifacts";  // P5-11 11.2
         expect(problem.empty() && rows == static_cast<int64_t>(figures.size()) && rows > 0 && tabs,
                "B14 the Figures tab lists the " + num(rows) + " figures of the index (" +
                    num(static_cast<int64_t>(figures.size())) + "), ascending id, by display name" +

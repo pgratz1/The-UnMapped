@@ -8,7 +8,7 @@
 # 1. Test pattern: worldgen-cli generate --seed 42 --test-pattern into
 #    WORK_DIR/pattern/, and render each layer to <layer>.png with the default
 #    palette (auto) and scale (1).
-# 2. Real world: worldgen-cli generate --seed 45 --map-size 512 into
+# 2. Real world: worldgen-cli generate --seed 51 --map-size 512 into
 #    WORK_DIR/real/; its layers are listed from `worldgen-cli report`
 #    ([layers]), the layers biome, elevation, rainfall and region must be
 #    among them,
@@ -43,10 +43,16 @@
 #    seed >= 42 at 512 (at 0.29.0) with a mine delved to depth 3, a sealed
 #    mine and a delved goblin warren; the viewer gets --expect-history
 #    library --expect-depths (checks M13 and M14 only).
-# 4d. Pantheon world (P5-08 11.2): --seed 44 --map-size 512, the smallest
+# 4d. Pantheon world (P5-08 11.2): --seed 50 (44 until 0.30.0) --map-size 512, the smallest
 #    seed >= 42 at 512 (at 0.30.0) with a shrine, a temple, a hidden sanctum
 #    and a temple abandoned or suppressed, run with --expect-history library
 #    --expect-pantheon (checks M16 to M18 and B16 only).
+#    At 0.31.0 seed 44 has no sanctum; seed 50 is the smallest seed >= 42 at
+#    512 with all four and a realm with a faith (48 has none).
+# The real world also serves as the artifacts world (P5-11 11.2): at 0.31.0
+# seed 51 has artifacts kept, borne, buried and enshrined at E; the script
+# asserts a kept, a borne and a placed one in [artifacts], and the viewer
+# gets --expect-artifacts (checks M19 to M21 and B17).
 # Fails unless every step exits 0 and each step 4 prints UNMAPPED-CHECK: PASS.
 
 cmake_minimum_required(VERSION 3.25)
@@ -141,11 +147,14 @@ endfunction()
 # feature the checks below need (an ended civilization, a pass, a mine, towers).
 # No seed from 42 to 69 at 512 with those has an ended tower. At 0.30.0
 # seed 49 has no region_ceded event; seed 45 is the smallest seed >= 42
-# with every feature (P5-08).
-set(_real_seed 45)
+# with every feature (P5-08). At 0.31.0 (P5-11) every region of the seed
+# 45 world is held at E (no free cell for H6); seed 51 is the smallest seed
+# >= 42 at 512 with every feature, a free region, a pass and a kept, a borne
+# and a placed artifact (50 has no pass).
+set(_real_seed 51)
 set(_library_seed 61)
 set(_depths_seed 45)
-set(_pantheon_seed 44)
+set(_pantheon_seed 50)
 set(_real_dir "${WORK_DIR}/real")
 set(_real_world "${_real_dir}/world.db")
 run_step("generate seed ${_real_seed}, map size 512" "${WORLDGEN_CLI}" generate --seed ${_real_seed} --map-size 512 --data "${DATA_DIR}"
@@ -161,6 +170,15 @@ run_step("report --history" "${WORLDGEN_CLI}" report --db "${_real_world}" --his
 set(_history_summary "${_real_dir}/history-summary.txt")
 run_step("report --history --level summary" "${WORLDGEN_CLI}" report --db "${_real_world}" --history --level summary
     --out "${_history_summary}" QUIET)
+# P5-11 11.2: the artifacts the checks M19 to M21 and B17 need.
+foreach(_what "kept by" "borne by" "(in the hoard of|lost in|buried with|at si[0-9]+)")
+    file(STRINGS "${_history_report}" _artifact_lines REGEX "^  ar[0-9]+ .*; ${_what} ")
+    if(NOT _artifact_lines)
+        message(FATAL_ERROR "headless check: the seed ${_real_seed} world has no artifact '${_what}' at E in "
+            "[artifacts]; choose a world with a kept, a borne and a placed artifact (P5-11 11.2) and record it "
+            "here and in gdext/README.md")
+    endif()
+endforeach()
 file(READ "${_history_report}" _history_text)
 string(REPLACE ";" "\\;" _history_text "${_history_text}")
 string(REPLACE "\n" ";" _history_lines "${_history_text}")
@@ -348,7 +366,8 @@ viewer_check("geography-only world" "${_geo_world}" "${_geo_dir}" ${_geo_count} 
 viewer_check("512 world" "${_real_world}" "${_real_dir}" ${_real_count} ${_real_composite_count}
     --expect-history loaded --expect-end-year ${_end_year} --expect-years ${_years_arg}
     --history-report "${_history_report}" --history-summary "${_history_summary}"
-    --expect-marker-years ${_marker_years_arg} --expect-passes ${_passes} --expect-mines ${_mines_opened})
+    --expect-marker-years ${_marker_years_arg} --expect-passes ${_passes} --expect-mines ${_mines_opened}
+    --expect-artifacts)
 viewer_check("library world" "${_library_world}" "${_library_dir}" -1 -1 --expect-history library
     --expect-library ${_library_site})
 viewer_check("depths world" "${_depths_world}" "${_depths_dir}" -1 -1 --expect-history library --expect-depths)

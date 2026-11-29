@@ -103,6 +103,18 @@ void ViewerScreen::wire_browser() {
     for (int32_t c = 0; c < 4; ++c) {
         god_list_->set_column_clip_content(c, true);
     }
+    // P5-11 11.2: the Artifacts tab.
+    artifact_list_->set_column_title(0, "Artifact");
+    artifact_list_->set_column_title(1, "Kind");
+    artifact_list_->set_column_title(2, "State");
+    artifact_list_->set_column_title(3, "Made");
+    artifact_list_->set_column_expand_ratio(0, 3);
+    artifact_list_->set_column_expand_ratio(1, 2);
+    artifact_list_->set_column_expand_ratio(2, 1);
+    artifact_list_->set_column_expand_ratio(3, 1);
+    for (int32_t c = 0; c < 4; ++c) {
+        artifact_list_->set_column_clip_content(c, true);
+    }
     for (std::size_t i = 0; i < 3; ++i) {
         event_scope_->add_item(SCOPE_LABELS[i], static_cast<int32_t>(i));
     }
@@ -118,6 +130,7 @@ void ViewerScreen::wire_browser() {
     civ_list_->connect("item_selected", callable_mp(this, &ViewerScreen::on_civ_list_selected));
     figure_list_->connect("item_selected", callable_mp(this, &ViewerScreen::on_figure_list_selected));
     god_list_->connect("item_selected", callable_mp(this, &ViewerScreen::on_god_list_selected));
+    artifact_list_->connect("item_selected", callable_mp(this, &ViewerScreen::on_artifact_list_selected));
     entity_tabs_->connect("tab_changed", callable_mp(this, &ViewerScreen::on_entity_tab_changed));
     event_list_->connect("item_selected", callable_mp(this, &ViewerScreen::on_event_row_selected));
     event_scope_->connect("item_selected", callable_mp(this, &ViewerScreen::on_scope_selected));
@@ -208,6 +221,20 @@ void ViewerScreen::browser_world_opened() {
         row->set_text(3, cult ? years_text(g["founded_year"], g["ended_year"]) : godot::String());
         row->set_metadata(0, g["target"]);
     }
+    // P5-11 11.2: the artifact list, ascending id; metadata the id. The
+    // State column follows the year (update_artifact_states).
+    artifact_list_->clear();
+    const godot::Array artifacts = model_->get_artifact_list();
+    godot::TreeItem* artifact_root = artifacts.is_empty() ? nullptr : artifact_list_->create_item();
+    for (int64_t i = 0; i < artifacts.size(); ++i) {
+        const godot::Dictionary a = artifacts[i];
+        godot::TreeItem* row = artifact_list_->create_item(artifact_root);
+        row->set_text(0, a["name"]);
+        row->set_text(1, a["kind"]);
+        row->set_text(3, godot::String::num_int64(a["made_year"]));
+        row->set_metadata(0, a["id"]);
+    }
+    update_artifact_states();
     entity_tabs_->set_current_tab(0);
     show_entity_list();
     // 6.1: a world with history opens on Browser; without, on Legend with
@@ -222,6 +249,7 @@ void ViewerScreen::browser_world_closed() {
     civ_list_->clear();
     figure_list_->clear();
     god_list_->clear();
+    artifact_list_->clear();
     swatches_.clear();
     search_results_->clear();
     search_rows_.clear();
@@ -283,11 +311,15 @@ void ViewerScreen::update_browser_controls() {
     } else if ((entity_type == 2 || entity_type == 7) && entity_tabs_->get_current_tab() != 2) {
         entity_tabs_->set_current_tab(2);  // P5-08 11.2
         show_entity_list();
+    } else if (entity_type == 10 && entity_tabs_->get_current_tab() != 3) {
+        entity_tabs_->set_current_tab(3);  // P5-11 11.2
+        show_entity_list();
     } else if (entity_type == 3 && entity_tabs_->get_current_tab() != 0) {
         entity_tabs_->set_current_tab(0);
         show_entity_list();
     }
-    for (const auto& [list, type] : {std::pair<godot::Tree*, int64_t>{civ_list_, 3}, std::pair<godot::Tree*, int64_t>{figure_list_, 6}}) {
+    for (const auto& [list, type] : {std::pair<godot::Tree*, int64_t>{civ_list_, 3}, std::pair<godot::Tree*, int64_t>{figure_list_, 6},
+                                     std::pair<godot::Tree*, int64_t>{artifact_list_, 10}}) {
         const int64_t id = entity_type == type ? entity_id : 0;
         godot::TreeItem* root = list->get_root();
         godot::TreeItem* selected = list->get_selected();
@@ -564,6 +596,16 @@ void ViewerScreen::show_browser_detail() {
         browser_detail_->add_text(godot::String::num_int64(event_ids_.size()) + " events in the list above.");
         return;
     }
+    if (int64_t(sel["entity_type"]) == 10 && int64_t(sel["entity_id"]) != 0) {
+        // P5-11 11.2 item 3: the artifact's [artifacts] and held: lines.
+        const godot::Array block = model_->get_artifact_block(sel["entity_id"]);
+        for (int64_t i = 0; i < block.size(); ++i) {
+            add_linked_text(block[i]);
+            browser_detail_->newline();
+        }
+        browser_detail_->add_text(godot::String::num_int64(event_ids_.size()) + " events in the list above.");
+        return;
+    }
     if (int64_t(sel["entity_type"]) == 6 && int64_t(sel["entity_id"]) != 0) {
         // P5-06 11.3: the figure's block.
         const godot::Array block = model_->get_figure_block(sel["entity_id"]);
@@ -582,8 +624,8 @@ void ViewerScreen::show_browser_detail() {
         return;
     }
     browser_detail_->add_text(
-        "Choose a civilization, a figure, a god or cult, an event or a place on the map. A civilization, a figure, "
-        "a god or a cult turns "
+        "Choose a civilization, a figure, a god or cult, an artifact, an event or a place on the map. A civilization, "
+        "a figure, a god, a cult or an artifact turns "
         "on Follow: the event steps (Page Up, Page Down) then walk its events.");
 }
 
@@ -608,6 +650,8 @@ void ViewerScreen::on_cell_clicked(int64_t x, int64_t y, int64_t marker) {
             if (smallest != 0) {
                 model_->select_event(smallest);
             }
+        } else if (type == "artifact") {
+            model_->select_artifact(m["id"]);  // P5-11 11.2
         }
         return;
     }
@@ -650,6 +694,33 @@ void ViewerScreen::on_god_list_selected() {
     }
 }
 
+void ViewerScreen::on_artifact_list_selected() {
+    if (updating_browser_) {
+        return;
+    }
+    godot::TreeItem* row = artifact_list_->get_selected();
+    if (row != nullptr) {
+        model_->select_artifact(row->get_metadata(0));
+    }
+}
+
+void ViewerScreen::update_artifact_states() {
+    godot::TreeItem* root = artifact_list_ != nullptr ? artifact_list_->get_root() : nullptr;
+    if (root == nullptr) {
+        return;
+    }
+    const godot::Array artifacts = model_->get_artifact_list();
+    int64_t i = 0;
+    for (godot::TreeItem* row = root->get_first_child(); row != nullptr && i < artifacts.size();
+         row = row->get_next(), ++i) {
+        const godot::Dictionary a = artifacts[i];
+        const godot::String state = a["state"];
+        row->set_text(2, state.is_empty() ? godot::String("not yet made") : state);
+        row->set_tooltip_text(0, godot::String(a["text"]).is_empty() ? godot::String(a["name"])
+                                                                     : godot::String(a["text"]));
+    }
+}
+
 void ViewerScreen::on_entity_tab_changed(int64_t /*tab*/) {
     show_entity_list();
 }
@@ -661,6 +732,7 @@ void ViewerScreen::show_entity_list() {
     civ_list_->set_visible(!searching && tab == 0);
     figure_list_->set_visible(!searching && tab == 1);
     god_list_->set_visible(!searching && tab == 2);  // P5-08 11.2
+    artifact_list_->set_visible(!searching && tab == 3);  // P5-11 11.2
 }
 
 void ViewerScreen::on_event_row_selected(int64_t index) {

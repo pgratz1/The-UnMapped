@@ -158,7 +158,12 @@ private:
     };
     [[nodiscard]] bool marker_drawn(const Marker& marker) const;
     // Drawn after (above) every other entry and hit first: the towers.
-    [[nodiscard]] static bool on_top(const Marker& marker) { return marker.glyph == "tower"; }
+    // The draw layer of an entry: 0 most; 1 (P5-11 11.1) the artifacts,
+    // above them; 2 the towers, above everything (P5-04a: a tower is drawn
+    // and hit first, so a library beside its town stays reachable).
+    [[nodiscard]] static int on_top(const Marker& marker) {
+        return marker.glyph == "tower" ? 2 : marker.glyph == "artifact" ? 1 : 0;
+    }
     [[nodiscard]] godot::Vector2i marker_centre(const Marker& marker) const;
     godot::Ref<godot::ImageTexture> glyph_texture(const Marker& marker, int32_t g);
     void update_marker_hover();

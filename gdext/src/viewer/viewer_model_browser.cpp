@@ -76,6 +76,7 @@ const char* match_kind_word(std::int64_t type) {
         case BROWSER_FIGURE: return "figure";
         case BROWSER_GOD: return "god";    // P5-08 11.1
         case BROWSER_CULT: return "cult";
+        case BROWSER_ARTIFACT: return "artifact";  // P5-11 11.1
         default: break;
     }
     return "";
@@ -382,6 +383,45 @@ godot::Array ViewerModel::get_cult_block(int64_t cult) const {
     return out;
 }
 
+godot::Array ViewerModel::get_artifact_list() const {
+    godot::Array out;
+    if (!get_browser_available()) {
+        return out;
+    }
+    const worldgen::history::LoadedHistory& loaded = history_.history();
+    const int64_t year = history_.year();
+    for (const auto& a : loaded.view.artifact_rows()) {
+        godot::Dictionary row;
+        row["target"] = to_godot(browser_target(BROWSER_ARTIFACT, a.id));
+        row["id"] = a.id;
+        row["name"] = to_godot(history_.artifact_name(a.id));
+        const std::string* kind = loaded.view.artifact_kind_text(a.id);
+        row["kind"] = kind != nullptr ? to_godot(*kind) : godot::String();
+        row["made_year"] = a.made_year;
+        const auto place = loaded.timeline.artifact_at(a.id, year);
+        row["state"] = to_godot(worldgen::inspect::artifact_state_word(place.state));
+        row["text"] = to_godot(history_.artifact_text(a.id));
+        out.push_back(row);
+    }
+    return out;
+}
+
+godot::Array ViewerModel::get_artifact_block(int64_t artifact) const {
+    godot::Array out;
+    if (!get_browser_available() || row_by_id(history_.history().view.artifact_rows(), artifact) == nullptr) {
+        return out;
+    }
+    try {
+        for (const auto& line : browser_.index().artifact_block(history_.history(), artifact)) {
+            out.push_back(linked_dictionary(line));
+        }
+    } catch (const std::exception& e) {
+        godot::UtilityFunctions::push_error(godot::String("ViewerModel.get_artifact_block: ") + e.what());
+        return {};
+    }
+    return out;
+}
+
 godot::PackedInt64Array ViewerModel::get_event_ids() const {
     return get_browser_available() ? packed(browser_.ids()) : godot::PackedInt64Array();
 }
@@ -608,6 +648,14 @@ bool ViewerModel::select_cult(int64_t cult) {
     return select_entity(BROWSER_CULT, cult);
 }
 
+bool ViewerModel::select_artifact(int64_t artifact) {
+    if (!get_browser_available() ||
+        (artifact != 0 && row_by_id(history_.history().view.artifact_rows(), artifact) == nullptr)) {
+        return false;
+    }
+    return select_entity(BROWSER_ARTIFACT, artifact);
+}
+
 bool ViewerModel::select_event(int64_t event) {
     const worldgen::inspect::EventEntry* e = get_browser_available() ? browser_.event(event) : nullptr;
     if (e == nullptr) {
@@ -657,8 +705,8 @@ bool ViewerModel::follow_link(const godot::String& target) {
     if (!get_browser_available() || !parse_browser_target(to_utf8(target), prefix, id)) {
         return false;
     }
-    // 5.2: c, s, rg, e, (P5-06 11.3) f and (P5-08 11.1) g, fa and si (a
-    // site's place); ra and m are not followed.
+    // 5.2: c, s, rg, e, (P5-06 11.3) f, (P5-08 11.1) g, fa and si (a
+    // site's place) and (P5-11 11.1) ar; ra and m are not followed.
     if (prefix == "c") {
         return id != 0 && select_civilization(id);
     }
@@ -670,6 +718,9 @@ bool ViewerModel::follow_link(const godot::String& target) {
     }
     if (prefix == "fa") {
         return id != 0 && select_cult(id);
+    }
+    if (prefix == "ar") {  // P5-11 11.1
+        return id != 0 && select_artifact(id);
     }
     if (prefix == "si") {
         // A site selects its place: its settlement, else its region.
@@ -699,7 +750,7 @@ bool ViewerModel::can_follow_link(const godot::String& target) const {
     std::int64_t id = 0;
     return get_browser_available() && parse_browser_target(to_utf8(target), prefix, id) &&
            (prefix == "c" || prefix == "s" || prefix == "rg" || prefix == "e" || prefix == "f" || prefix == "g" ||
-            prefix == "fa" || prefix == "si");
+            prefix == "fa" || prefix == "si" || prefix == "ar");
 }
 
 bool ViewerModel::browser_back() {
@@ -895,6 +946,9 @@ void ViewerModel::bind_browser_methods() {
     ClassDB::bind_method(D_METHOD("get_god_list"), &ViewerModel::get_god_list);
     ClassDB::bind_method(D_METHOD("get_god_block", "god"), &ViewerModel::get_god_block);
     ClassDB::bind_method(D_METHOD("get_cult_block", "cult"), &ViewerModel::get_cult_block);
+    ClassDB::bind_method(D_METHOD("select_artifact", "artifact"), &ViewerModel::select_artifact);
+    ClassDB::bind_method(D_METHOD("get_artifact_list"), &ViewerModel::get_artifact_list);
+    ClassDB::bind_method(D_METHOD("get_artifact_block", "artifact"), &ViewerModel::get_artifact_block);
     ClassDB::bind_method(D_METHOD("select_event", "event"), &ViewerModel::select_event);
     ClassDB::bind_method(D_METHOD("select_place", "type", "id"), &ViewerModel::select_place);
     ClassDB::bind_method(D_METHOD("clear_selection"), &ViewerModel::clear_selection);

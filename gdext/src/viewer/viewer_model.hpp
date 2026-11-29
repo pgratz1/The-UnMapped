@@ -180,14 +180,16 @@ public:
     // "faded" (old ruins, P5-06 25.1 (e)), "events", "passes", "sites"
     // (MarkerOptions::sites: mines and towers, P5-04 11.3, P5-06 11.4; "mines"
     // is accepted as its former name), and (P5-08 11.1) "shrines" and
-    // "temples" (temples and hidden sanctums), drawn only with "sites" on;
-    // false for any other name or when not available.
+    // "temples" (temples and hidden sanctums), drawn only with "sites" on,
+    // and (P5-11 11.2) "artifacts" (the artifacts in states 3 to 6 at their
+    // place); false for any other name or when not available.
     [[nodiscard]] bool get_marker_option(const godot::String& name) const;
     bool set_marker_option(const godot::String& name, bool on);
     // Array of Dictionary in draw order (P4-04 6.1): {type, id, x, y, glyph,
     // fill, capital, small, events (places only), offset_x and offset_y
-    // (sites only: the glyph's offset in glyph cells)}. Empty when disabled or not
-    // available.
+    // (sites and artifacts: the glyph's offset in glyph cells), state
+    // (artifacts, P5-11: 3 to 6)}. Empty when disabled or not available.
+    // Type "artifact" entries (P5-11 11.1) come last.
     [[nodiscard]] godot::Array get_markers() const;
     // {radius, cells (PackedByteArray of P4-04 5)}; empty for an unknown name.
     [[nodiscard]] godot::Dictionary get_marker_glyph(const godot::String& name);
@@ -230,6 +232,15 @@ public:
     // for an id the world lacks.
     [[nodiscard]] godot::Array get_god_block(int64_t god) const;
     [[nodiscard]] godot::Array get_cult_block(int64_t cult) const;
+    // P5-11 11.2 item 3: Array of {target ("ar<id>"), id, name, kind (the
+    // kind form, "a sword of deep iron"), made_year, state (its state word
+    // at the shown year; empty before its making), text (HistoryState::
+    // artifact_text at the shown year)}, ascending id. The state and text
+    // follow the year.
+    [[nodiscard]] godot::Array get_artifact_list() const;
+    // artifact_block's lines ([artifacts] line and held: line), as
+    // get_civilization_block; empty for an id the world lacks.
+    [[nodiscard]] godot::Array get_artifact_block(int64_t artifact) const;
     [[nodiscard]] godot::PackedInt64Array get_event_ids() const;
     [[nodiscard]] godot::PackedStringArray get_event_rows() const;
     // Dictionary of 5.2; empty for an unknown id.
@@ -254,6 +265,9 @@ public:
     // BrowserState filters the selection by participant).
     bool select_god(int64_t god);
     bool select_cult(int64_t cult);
+    // P5-11 11.2 item 3: an artifact (entity type 10), as select_god: the
+    // list of scope Selected holds the events with it as a participant.
+    bool select_artifact(int64_t artifact);
     // event = e and Y its year; pushes the path.
     bool select_event(int64_t event);
     // type 4 (settlement) or 5 (region); scope place, event cleared; pushes

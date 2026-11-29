@@ -800,6 +800,7 @@ const char* marker_type_word(MarkerType type) {
         case MarkerType::standing: return "standing";
         case MarkerType::site: return "site";
         case MarkerType::figure: return "figure";
+        case MarkerType::artifact: return "artifact";  // P5-11 11.1
     }
     return "";
 }
@@ -889,6 +890,8 @@ bool option_ref(worldgen::inspect::MarkerOptions& options, const godot::String& 
         out = &options.shrines;
     } else if (name == "temples") {  // temples and sanctums
         out = &options.temples;
+    } else if (name == "artifacts") {  // P5-11 11.2 item 1
+        out = &options.artifacts;
     } else {
         return false;
     }
@@ -1002,6 +1005,10 @@ void ViewerModel::rebuild_marker_order() {
             marker_order_.push_back(MarkerRef{type, i});
         }
     }
+    // (7) P5-11 11.1: the artifacts, above everything else.
+    for (std::size_t i = 0; i < m.artifacts.size(); ++i) {
+        marker_order_.push_back(MarkerRef{MarkerType::artifact, i});
+    }
     markers_array_ = godot::Array();
     for (const MarkerRef& ref : marker_order_) {
         markers_array_.push_back(marker_dictionary(ref));
@@ -1037,6 +1044,22 @@ godot::Dictionary ViewerModel::marker_dictionary(const MarkerRef& ref) const {
         // P5-06 11.4: a mine one glyph to the upper right of its cell, a
         // library to the upper left of its settlement, a wild tower on it.
         const std::array<std::int64_t, 2> offset = worldgen::inspect::site_glyph_offset(site);
+        out["offset_x"] = offset[0];
+        out["offset_y"] = offset[1];
+        return out;
+    }
+    if (ref.type == MarkerType::artifact) {  // P5-11 11.1
+        const auto& a = m.artifacts[ref.index];
+        out["id"] = a.artifact;
+        out["x"] = a.x;
+        out["y"] = a.y;
+        out["glyph"] = "artifact";
+        out["fill"] = rgb_of(worldgen::inspect::MARKER_ARTIFACT);
+        out["capital"] = false;
+        out["small"] = false;  // rare, and shown at every zoom
+        out["state"] = a.state;
+        // One glyph cell above its cell when the place has a settlement.
+        const std::array<std::int64_t, 2> offset = worldgen::inspect::artifact_glyph_offset(a);
         out["offset_x"] = offset[0];
         out["offset_y"] = offset[1];
         return out;
@@ -1138,6 +1161,8 @@ godot::String ViewerModel::describe_marker(int64_t index) const {
                (col_dm < 0 ? "-" : "") + std::to_string(magnitude / 10) + "." + std::to_string(magnitude % 10) + " m";
     } else if (ref.type == MarkerType::site) {
         text = site_marker_text(history_, m.sites[ref.index]);
+    } else if (ref.type == MarkerType::artifact) {
+        text = history_.artifact_text(m.artifacts[ref.index].artifact);  // P5-11 11.2 item 2
     } else if (ref.type == MarkerType::place) {
         const auto& p = m.places[ref.index];
         text = "In " + std::to_string(history_.year()) + ":";
@@ -1223,6 +1248,9 @@ godot::Array ViewerModel::get_marker_legend() const {
             row("temple", "temple", rgb_of(worldgen::inspect::MARKER_TEMPLE));
             row("hidden sanctum", "sanctum", rgb_of(worldgen::inspect::MARKER_SANCTUM));
         }
+    }
+    if (options.artifacts) {  // P5-11 11.2 item 1
+        row("artifact", "artifact", rgb_of(worldgen::inspect::MARKER_ARTIFACT));
     }
     return out;
 }

@@ -417,3 +417,12 @@ Defects of `docs/reviews/p5-11-integration-notes.md` Part 3, fixed as the lead r
   four-word choice renders w1 for 1 and w3 otherwise. `game/data/history/report.toml` (and `worldgen/tests/data/geo`,
   `geo-small`, byte for byte) now read `{temper?| to war|| to greed}`; the spec's 8.4 template is changed to match.
 - **P-R31** (confirmed by the lead, no code): written into the spec's revision notes as an as-built reading.
+
+## Viewer (viewer engineer, 2026-11-28, `p5/11-viewer`)
+
+Spec 11.2, under `gdext/` and `game/viewer/` only; `worldgen/` untouched (no library defect found).
+
+- **Markers.** Box `Artifacts` (`%MarkArtifacts`, option `artifacts`, independent of Sites), key row `artifact`, entries of type `artifact` from `YearMarkers::artifacts` (glyph 24 with its halo, `MARKER_ARTIFACT`, `artifact_glyph_offset`, never small), last in `get_markers()`. Draw layers in `LayerMapView`: everything, then artifacts, then towers, so towers stay drawn and hit first (P5-04a's rule, which M11 checks); worldgen's `draw_markers` puts artifacts above towers, a difference only where the two overlap. A click on an artifact entry selects it in the browser.
+- **Hover.** `<name>, <kind form> (<state word>[ by <holder>]), since <year>`. Reading: an artifact buried with its bearer reads ` with <figure>`, since "buried by" would name the dead as the one who buried it; lost and enshrined name no holder. The territory hover's `, artifacts: <n>` counts kept artifacts only (`artifacts_held(3, realm, Y)`) and goes before `, faith:`, so P5-08's M18 (the hover ends with the faith) still holds.
+- **Browser.** Group `artifacts` (eleventh); a fourth entity tab **Artifacts** (name, kind form, state at the shown year, year made; the state follows the year); `select_artifact`, `ar` links followed; `EventFilter` has no artifact field, so the Selected list holds the events naming the artifact as a participant (as for gods and cults).
+- **Checks** M19 to M21 and B17 (`--expect-artifacts`, on the real world). Check worlds at 0.31.0: real world seed **51** (seed 45 has no free region at E, so H6 failed; 50 has no pass), pantheon world seed **50** (44 has no sanctum, 48 no realm with a faith), library 61 and depths 45 unchanged. Two existing checks corrected for the new worlds: M14 reads a settlement's depth part before its P5-08 `; <temple>` text, and M16 accepts that an artifact enshrined at a sanctum is hit above it. The 3D preview draws no artifacts.
