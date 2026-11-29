@@ -82,7 +82,7 @@ One stage per branch, merged when green. Each phase ends with a review by Paul b
 
 `docs/questions-for-paul.md` is the one tally of every question put to Paul (open, decided, settled by phase approval), wherever it was first asked. The lead adds a stage's new questions and moves answered rows to its decided section at each merge, and records each decision in `proposals.md`; a spec or review that puts a question to Paul must also get a row there.
 
-`README.md` carries the public status and the phase timeline. The lead updates its Status and Timeline sections whenever a stage merges to `main`, a phase starts or ends, or work in flight changes, in the same push.
+`README.md` is for a newcomer: the idea, a short status, a one-line-per-phase timeline, a cut sample and how to build (Paul, 2026-11-29: keep it short). `CHANGELOG.md` holds the record of every merged stage, newest first, headed by the generator version (or by the date and stage name when no world byte changed); `docs/sample-world.md` holds the full sample world (report, hash, history excerpt). Whenever a stage merges to `main` the lead adds a changelog entry and, in the same push, updates the README's status lines and timeline cell only as far as they changed, and regenerates the sample in both files when world bytes changed. A phase starting or ending, or a change of the work in flight, updates the README's status.
 
 ## Build and test
 
