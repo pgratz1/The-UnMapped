@@ -412,6 +412,83 @@ std::optional<std::string> one_bearer_problem(const ArtifactTables& t, const Log
     return std::nullopt;
 }
 
+// P5-11a 11: the checks of kind 119 (artifact_cast_out), in their order,
+// after those of 118. The artifact exists (the participant check).
+std::optional<std::string> one_cast_out_problem(const ArtifactTables& t, const Log& log, const db::EventRow& e) {
+    const std::string at = "corrupt table 'event': row " + text(e.id) + ": ";
+    const std::int64_t role = log.value(e.id, "role");
+    const std::int64_t f = log.role(e.id, "figure");
+    const std::int64_t c = log.role(e.id, "civilization");
+    const db::FigureRow* fig = dense_has(t.figures, f) ? &t.figures[static_cast<std::size_t>(f - 1)] : nullptr;
+    if ((role != 1 && role != 3 && role != 4) || fig == nullptr || fig->role != role) {
+        return at + "artifact_cast_out role " + text(role) + " is not the figure's";
+    }
+    const std::int64_t a = log.role(e.id, "artifact");
+    if (!dense_has(t.artifacts, a)) {
+        return at + "artifact_cast_out: ar" + text(a) + " is not of an evil god";
+    }
+    const db::ArtifactRow& art = t.artifacts[static_cast<std::size_t>(a - 1)];
+    const std::int64_t g = log.role(e.id, "god");
+    const auto god = std::find_if(t.gods.begin(), t.gods.end(), [g](const db::GodRow& x) { return x.id == g; });
+    if (g == 0 || g != art.god || god == t.gods.end() || god->camp != 2) {
+        return at + "artifact_cast_out: ar" + text(a) + " is not of an evil god";
+    }
+    const auto lo = std::lower_bound(t.holdings.begin(), t.holdings.end(), a,
+                                     [](const db::ArtifactHoldingRow& h, std::int64_t x) { return h.artifact < x; });
+    const db::ArtifactHoldingRow* closed = nullptr;
+    const db::ArtifactHoldingRow* opened = nullptr;
+    for (auto it = lo; it != t.holdings.end() && it->artifact == a; ++it) {
+        closed = it->until_event == e.id ? &*it : closed;
+        opened = it->event == e.id ? &*it : opened;
+    }
+    const bool held = closed != nullptr && (role == 1 ? (closed->state == 1 && closed->holder == c)
+                                                      : (closed->state == 2 && closed->holder == f));
+    if (!held) {
+        return at + "artifact_cast_out: ar" + text(a) + " not held by c" + text(c) + " or f" + text(f) + " before e" +
+               text(e.id);
+    }
+    const auto on_cell = [&](const auto& rows, std::int64_t id, const db::ArtifactHoldingRow& h) {
+        return id == 0 || (dense_has(rows, id) && rows[static_cast<std::size_t>(id - 1)].x == h.x &&
+                           rows[static_cast<std::size_t>(id - 1)].y == h.y);
+    };
+    const bool placed = opened != nullptr && opened->state == 4 && opened->holder_type == 5 &&
+                        opened->holder == e.region && opened->region == e.region && opened->x >= 0 && opened->y >= 0 &&
+                        (t.map_size == 0 || (opened->x < t.map_size && opened->y < t.map_size)) &&
+                        on_cell(t.settlements, opened->settlement, *opened) && on_cell(t.sites, opened->site, *opened);
+    if (!placed) {
+        return at + "artifact_cast_out: ar" + text(a) + " not lost by e" + text(e.id) + " at a definite place";
+    }
+    bool of_c = false;
+    if (role == 1) {
+        constexpr auto fig_type = static_cast<std::int64_t>(EntityType::figure);
+        constexpr auto civ_type = static_cast<std::int64_t>(EntityType::civilization);
+        of_c = std::any_of(t.relations.begin(), t.relations.end(), [&](const db::RelationRow& r) {
+            return r.kind == "ruled" && r.a_type == fig_type && r.a_id == f && r.b_type == civ_type && r.b_id == c &&
+                   r.since <= e.year && (!r.until || *r.until >= e.year);
+        });
+    } else {
+        of_c = fig->civ == c && fig->born <= e.year && (!fig->died || *fig->died >= e.year);
+    }
+    if (!of_c) {
+        return at + "artifact_cast_out: f" + text(f) + " not of c" + text(c) + " at e" + text(e.id);
+    }
+    std::int64_t last = 0;  // the artifact's largest-id event 117 or 118 below e
+    for (const db::EventRow& x : t.events) {
+        if (x.id >= e.id) {
+            break;
+        }
+        const std::string_view k = log.key(x.id);
+        if ((k == "artifact_corrupted" || k == "bearer_corrupted") && log.role(x.id, "artifact") == a) {
+            last = x.id;
+        }
+    }
+    if (!log.caused_by(e.id, closed->event) || !log.caused_by(e.id, art.made_event) ||
+        (last != 0 && !log.caused_by(e.id, last))) {
+        return at + "artifact_cast_out: ar" + text(a) + " does not cite its holding, making and last corruption";
+    }
+    return std::nullopt;
+}
+
 std::optional<std::string> corrupted_problem(const ArtifactTables& t, const Log& log) {
     for (const db::EventRow& e : t.events) {
         if (log.key(e.id) != "artifact_corrupted") {
@@ -427,6 +504,14 @@ std::optional<std::string> corrupted_problem(const ArtifactTables& t, const Log&
             continue;
         }
         if (std::optional<std::string> why = one_bearer_problem(t, log, e, named)) {
+            return why;
+        }
+    }
+    for (const db::EventRow& e : t.events) {
+        if (log.key(e.id) != "artifact_cast_out") {
+            continue;
+        }
+        if (std::optional<std::string> why = one_cast_out_problem(t, log, e)) {
             return why;
         }
     }
@@ -454,6 +539,9 @@ std::optional<std::string> event_problem(const ArtifactTables& t, const Log& log
             hi = 4;
         } else if (name == "deep") {
             hi = 1;
+        } else if (name == "gift") {  // P5-11a 6.3
+            lo = 1;
+            hi = 3;
         } else if (name == "how") {
             lo = 1;
             hi = k->key == "artifact_taken" ? 4 : k->key == "artifact_hoarded" ? 3 : 2;
@@ -474,6 +562,21 @@ std::optional<std::string> event_problem(const ArtifactTables& t, const Log& log
                         (log.count(e.id, "god") == 1) == (mk == 4) && (log.count(e.id, "maker_realm") == 1) == (mk == 2);
         if (!ok) {
             return "corrupt table 'event': row " + text(e.id) + ": artifact_made roles and maker_kind disagree";
+        }
+    }
+    // P5-11a 6.3: gift 1 (maker_kind 1 to 3), 2 (a god not of camp 2), 3 (an evil god).
+    for (const db::EventRow& e : t.events) {
+        if (log.key(e.id) != "artifact_made") {
+            continue;
+        }
+        const std::int64_t mk = log.value(e.id, "maker_kind");
+        const std::int64_t g = log.role(e.id, "god");
+        const auto god = std::find_if(t.gods.begin(), t.gods.end(), [g](const db::GodRow& x) { return x.id == g; });
+        const bool evil = god != t.gods.end() && god->camp == 2;
+        const std::int64_t want = mk == 4 ? (evil ? 3 : 2) : 1;
+        if (log.value(e.id, "gift") != want) {
+            return "corrupt table 'event': row " + text(e.id) + ": artifact_made gift " +
+                   text(log.value(e.id, "gift")) + " does not match maker_kind and the god's camp";
         }
     }
     for (const db::EventParticipantRow& p : t.participants) {

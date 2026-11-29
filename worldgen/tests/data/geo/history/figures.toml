@@ -39,17 +39,20 @@ blight_ppm = 500
 blight_toll_permille = 80
 regnal_max = 9
 epithets = [
+  { role = "ruler", deed = "corrupted", min = 1, substantial = 1, text = "the Dark" },
+  { role = "ruler", deed = "cast_out", min = 1, substantial = 1, text = "the Wise" },
   { role = "ruler", deed = "conquests", min = 1, substantial = 2, text = "the Conqueror" },
   { role = "ruler", deed = "betrayals", min = 1, substantial = 1, text = "the Faithless" },
-  { role = "ruler", deed = "corrupted", min = 1, substantial = 0, text = "the Dark" },
   { role = "ruler", deed = "realm_fell", min = 1, substantial = 0, text = "the Last" },
   { role = "ruler", deed = "wars_won", min = 2, substantial = 4, text = "the Victorious" },
   { role = "ruler", deed = "reign_permille", min = 1400, substantial = 1480, text = "the Old" },
   { role = "ruler", deed = "founded_years", min = 1, substantial = 3000, text = "the Founder" },
-  { role = "general", deed = "corrupted", min = 1, substantial = 0, text = "the Butcher" },
+  { role = "general", deed = "corrupted", min = 1, substantial = 1, text = "the Butcher" },
+  { role = "general", deed = "cast_out", min = 1, substantial = 1, text = "the Unbowed" },
   { role = "general", deed = "battles_unbeaten", min = 3, substantial = 6, text = "the Unbeaten" },
   { role = "general", deed = "battles_won", min = 5, substantial = 10, text = "the Hammer" },
-  { role = "hero", deed = "corrupted", min = 1, substantial = 0, text = "the Forsworn" },
+  { role = "hero", deed = "corrupted", min = 1, substantial = 1, text = "the Forsworn" },
+  { role = "hero", deed = "cast_out", min = 1, substantial = 1, text = "the Steadfast" },
   { role = "hero", deed = "slew_might", min = 1, substantial = 1200, text = "{slayer}" },
   { role = "claimant", deed = "exiled", min = 1, substantial = 0, text = "the Exile" },
   { role = "caster", deed = "blights", min = 1, substantial = 1, text = "the Accursed" },

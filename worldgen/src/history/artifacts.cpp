@@ -36,10 +36,10 @@ namespace {
 
 constexpr std::array<Step, 4> STEPS = {Step::t3, Step::t4, Step::t6, Step::q4};
 
-constexpr std::array<std::string_view, 8> STREAM_NAMES = {
+constexpr std::array<std::string_view, 9> STREAM_NAMES = {
     streams::hist_artifacts_make, streams::hist_artifacts_class,   streams::hist_artifacts_kind,
     streams::hist_artifacts_take, streams::hist_artifacts_bury,    streams::hist_artifacts_raid,
-    streams::hist_artifacts_corrupt, streams::hist_artifacts_corrupt_bearer,
+    streams::hist_artifacts_corrupt, streams::hist_artifacts_corrupt_bearer, streams::hist_artifacts_cast_out,
 };
 
 constexpr std::array<std::string_view, ARTIFACT_CLASS_COUNT> CLASS_KEYS = {"arms", "armour", "regalia", "relic",
@@ -118,6 +118,19 @@ ArtifactsTuning artifacts_tuning_from(const data::ContentSet& content) {
     t.corrupt_bearer_years = r.get_int("corrupt_bearer_years");
     t.corrupt_bearer_permille = r.get_int("corrupt_bearer_permille");
     t.corrupt_sack_permille = r.get_int("corrupt_sack_permille");
+    // P5-11a 9.
+    const data::Record& co = r.get_record("cast_out_permille");
+    t.cast_out_permille = {co.get_int("ruler"), co.get_int("general"), co.get_int("hero")};
+    const data::Record& ct = r.get_record("cast_temper_permille");
+    t.cast_temper_permille = {ct.get_int("steady"), ct.get_int("warlike"), ct.get_int("peaceable"),
+                              ct.get_int("grasping"), ct.get_int("just")};
+    t.cast_reign_permille = r.get_int("cast_reign_permille");
+    t.cast_reign_long_permille = r.get_int("cast_reign_long_permille");
+    t.cast_skill_permille = r.get_int("cast_skill_permille");
+    t.cast_skill_min = r.get_int("cast_skill_min");
+    t.cast_slayer_permille = r.get_int("cast_slayer_permille");
+    t.cast_max_permille = r.get_int("cast_max_permille");
+    t.corrupt_ruler_sack_permille = r.get_int("corrupt_ruler_sack_permille");
     return t;
 }
 
@@ -414,6 +427,11 @@ bool ArtifactsSubsystem::try_make(StepContext& ctx, std::int64_t e, const Artifa
         return false;
     }
     const auto cls = static_cast<std::int64_t>(weighted(ctx.draw(keys_[CLASS], word(e), word(c), 0), w)) + 1;
+    // P5-11a 7 (audit A2): the smith case without figures ends before the
+    // kind draw on stream 123.
+    if (cls != STAFF && god == 0 && figures_ == nullptr) {
+        return false;
+    }
     const auto id = static_cast<std::int64_t>(artifacts_.size()) + 1;
     if (id > MAX_ARTIFACTS) {
         fail("history: bound: artifacts exceed 100000");
@@ -452,9 +470,6 @@ bool ArtifactsSubsystem::try_make(StepContext& ctx, std::int64_t e, const Artifa
         a.maker_civ = c;
         a.maker_site = tower;
     } else {
-        if (figures_ == nullptr) {
-            return false;  // no smith can be raised (a test seam)
-        }
         smith_realm = forge_civ != 0 ? forge_civ : c;
         a.maker_kind = forge_civ != 0 && forge_civ != c ? 2 : 1;
         a.maker = figures_->next_figure_id();
@@ -496,7 +511,9 @@ bool ArtifactsSubsystem::try_make(StepContext& ctx, std::int64_t e, const Artifa
     if (a.maker_site != 0) {
         spec.participants.push_back(Participant{"site", EntityType::site, a.maker_site});
     }
-    spec.values = {a.maker_kind, a.deep};
+    // P5-11a 6.3: gift 1 (a smith or caster), 2 (a god not of camp 2), 3 (an evil god).
+    const std::int64_t gift = a.maker_kind <= 3 ? 1 : (god_camp(a.god) == 2 ? 3 : 2);
+    spec.values = {a.maker_kind, a.deep, gift};
     spec.causes = {e};
     if (a.deep == 1 && deepened != 0 && deepened != e) {
         spec.causes.push_back(deepened);

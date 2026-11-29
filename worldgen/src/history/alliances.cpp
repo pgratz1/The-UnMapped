@@ -741,6 +741,12 @@ void AlliancesSubsystem::betrayal(StepContext& ctx, const Declaration& w) {
     e.participants = {civ_role("betrayer", w.attacker), civ_role("betrayed", w.defender)};
     e.values = {motive, ctx.year() - it->second.formed_year};
     e.causes = sorted_unique({w.event, it->second.renew_event});
+    if (motive == 0) {  // P5-11a 4 (C6): a grasping corruption the drawn temper would not give
+        const FigureView::ReignBrief rb = figures_->reign_brief(w.attacker);
+        if (rb.corrupt_event != 0 && rb.corrupt_temper == 3 && rb.temper != 3) {
+            e.causes = sorted_unique({w.event, it->second.renew_event, rb.corrupt_event});
+        }
+    }
     const std::int64_t ev = ctx.append(e);
     close_alliance(ctx, p, ev);
     betrayed_.insert(p);
@@ -1371,6 +1377,14 @@ void AlliancesSubsystem::spoils(StepContext& ctx, Joined& j) {
         e.values.push_back(grievance);
     }
     e.causes = sorted_unique({s.end_event, j.event});
+    // P5-11a 4 (C4, C5): a corruption in force that moved the grant toward the outcome.
+    if (figures_ != nullptr) {
+        const FigureView::ReignBrief rb = figures_->reign_brief(s.winner);
+        const std::int64_t sway = figures_->spoils_permille(s.winner) - figures_->spoils_permille_drawn(s.winner);
+        if (rb.corrupt_event != 0 && (granted ? sway > 0 : sway < 0)) {
+            e.causes = sorted_unique({s.end_event, j.event, rb.corrupt_event});
+        }
+    }
     const std::int64_t ev = ctx.append(e);
     spoils_given_[j.war] = checked_add(given, share);
     ++stats_.owed;

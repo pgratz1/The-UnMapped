@@ -19,8 +19,10 @@
 #include <cstdint>
 #include <map>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -66,6 +68,9 @@ public:
     // r3 7.8: corrupt_sack_permille, the sack term of a corrupted general
     // (read only when bearer_corruption is not 0).
     [[nodiscard]] virtual std::int64_t corrupt_sack_permille() const { return 0; }
+    // P5-11a 12.3: corrupt_ruler_sack_permille, the sack term of a side
+    // whose ruler has a warlike corruption in force (C3).
+    [[nodiscard]] virtual std::int64_t corrupt_ruler_sack_permille() const { return 0; }
 };
 
 // The bound of 5 (H2).
@@ -116,6 +121,14 @@ struct ArtifactsTuning {
     // r3 4.3 (6.12): the bearer's period and chance, and the sack term of a
     // corrupted general (7.8).
     std::int64_t corrupt_bearer_years = 10, corrupt_bearer_permille = 300, corrupt_sack_permille = 500;
+    // P5-11a 9 (5.2, 4): the sight test (by role ruler, general, hero; by
+    // drawn temper), its bonuses and cap (0: no test), and C3's sack term.
+    // The code defaults turn both off.
+    std::array<std::int64_t, 3> cast_out_permille{0, 0, 0};
+    std::array<std::int64_t, 5> cast_temper_permille{0, 0, 0, 0, 0};
+    std::int64_t cast_reign_permille = 0, cast_reign_long_permille = 0;
+    std::int64_t cast_skill_permille = 0, cast_skill_min = 0, cast_slayer_permille = 0;
+    std::int64_t cast_max_permille = 0, corrupt_ruler_sack_permille = 0;
 
     friend bool operator==(const ArtifactsTuning&, const ArtifactsTuning&) = default;
 };
@@ -138,6 +151,8 @@ struct ArtifactsStats {
     // r4 6.13: events 117 by faith, faith periods evaluated.
     std::int64_t generals_corrupted = 0, heroes_outlawed = 0, bearer_periods = 0, taken_up_by_heroes = 0;
     std::int64_t corrupted_by_faith = 0, faith_periods = 0;
+    // P5-11a 5: sight tests made, events 119 by role (ruler, general, hero).
+    std::int64_t cast_tests = 0, cast_by_rulers = 0, cast_by_generals = 0, cast_by_heroes = 0;
 };
 
 class ArtifactsSubsystem final : public Subsystem, public ArtifactView {
@@ -171,6 +186,9 @@ public:
     [[nodiscard]] std::int64_t hoard_motive_permille(std::int64_t monster, std::int64_t civ) const override;
     [[nodiscard]] std::int64_t bearer_corruption(std::int64_t figure) const override;
     [[nodiscard]] std::int64_t corrupt_sack_permille() const override { return tuning_.corrupt_sack_permille; }
+    [[nodiscard]] std::int64_t corrupt_ruler_sack_permille() const override {
+        return tuning_.corrupt_ruler_sack_permille;
+    }
 
     // The rows of tables artifact_kind, artifact and artifact_holding (9).
     [[nodiscard]] std::vector<db::ArtifactKindRow> artifact_kind_rows() const;
@@ -199,6 +217,8 @@ private:
         std::string name;
         std::int64_t kind = 0, civ = 0, maker_kind = 1, maker = 0, god = 0, maker_civ = 0, maker_site = 0;
         std::int64_t made_year = 0, made_event = 0, occasion_event = 0, deep = 0;
+        // P5-11a 5.4: its latest event 117 or 118 (0 none), a cause of a 119.
+        std::int64_t last_corruption = 0;
         std::vector<Holding> holdings;  // seq order; the last is open
     };
     struct CultureData {
@@ -309,6 +329,14 @@ private:
     void corrupt_bearer(StepContext& context, std::int64_t figure, std::int64_t civ, std::int64_t artifact,
                         std::int64_t role);
     [[nodiscard]] std::int64_t civ_camp(const StepContext& context, std::int64_t civ) const;
+    // P5-11a 5.2, 5.5: the sight chance q of c's ruler at period year t, of
+    // a bearer; the casting-out of a by the tempted figure (role 1 ruler of
+    // c, else the bearer f of c); 5.3's place.
+    [[nodiscard]] std::int64_t ruler_sight(std::int64_t civ, std::int64_t year) const;
+    [[nodiscard]] std::int64_t bearer_sight(std::int64_t figure) const;
+    void cast_out_of(StepContext& context, std::int64_t civ, std::int64_t artifact, std::int64_t role,
+                     std::int64_t figure);
+    [[nodiscard]] Place wild_place(const StepContext& context, std::int64_t region) const;
 
     PeoplesSubsystem& peoples_;
     FiguresSubsystem* figures_ = nullptr;
@@ -318,7 +346,7 @@ private:
     ArtifactsTuning tuning_;
     std::vector<ArtifactKindDef> kinds_;  // index kind id - 1
     bool prepared_ = false;
-    std::array<std::uint64_t, 8> keys_{};
+    std::array<std::uint64_t, 9> keys_{};
     std::vector<std::pair<std::int64_t, std::int64_t>> god_camps_;   // r2 6.11: (god id, camp), ascending
     std::vector<std::pair<std::int64_t, std::int64_t>> race_camps_;  // (race id, camp), ascending
     std::vector<CultureData> cultures_;  // ascending culture id
@@ -337,6 +365,9 @@ private:
     std::map<std::pair<std::int64_t, std::int64_t>, std::pair<std::int64_t, std::int64_t>> exposures_;
     // r3 5: per corrupted figure, its bearer_corrupted and the artifact.
     std::map<std::int64_t, std::pair<std::int64_t, std::int64_t>> bearer_corrupt_;
+    // P5-11a 5.5: the sight tests made, (family 0 ruler or 1 bearer,
+    // artifact, civ or figure, reign number or 0).
+    std::set<std::tuple<std::int64_t, std::int64_t, std::int64_t, std::int64_t>> cast_tested_;
     std::int64_t cursor_ = 1;
     ArtifactsStats stats_;
 };

@@ -62,8 +62,10 @@ namespace worldgen {
 // (the pantheon, divine interventions and cults, kinds 100 to 110, schema 14
 // with the god columns and table faction); 0.30.0 until P5-11 (artifacts,
 // smiths, kinds 111 to 116, schema 15 with tables artifact_kind, artifact and
-// artifact_holding); now 0.31.0.
-inline constexpr std::string_view GENERATOR_VERSION = "0.31.0";
+// artifact_holding); 0.31.0 until P5-11a (artifact follow-ups: casting
+// out, kind 119, corruption citations, epithets shown from their deed,
+// the dark gift's wording); now 0.32.0.
+inline constexpr std::string_view GENERATOR_VERSION = "0.32.0";
 
 // Returns GENERATOR_VERSION (P0-02 5.5). A world is only guaranteed
 // reproducible under the same generator version (design doc section 4).

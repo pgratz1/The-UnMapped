@@ -219,6 +219,13 @@ public:
     [[nodiscard]] std::span<const db::FigureRow> figure_rows() const noexcept { return figure_rows_; }
     [[nodiscard]] std::span<const db::BookRow> book_rows() const noexcept { return book_rows_; }
     [[nodiscard]] std::int64_t ruler_at_event(std::int64_t civ, std::int64_t event) const noexcept;
+    // P5-11a 6.2: the earning event of a figure's epithet (0 none: no
+    // epithet, or none earned by a corruption or a casting-out): its
+    // smallest event 118 naming it or 117 whose recorded ruler it is, else
+    // its smallest event 119. The display name of figure f inside the
+    // sentence of event e: without the epithet when e is before that event.
+    [[nodiscard]] std::int64_t epithet_event(std::int64_t figure) const noexcept;
+    [[nodiscard]] const std::string* figure_name_at_event(std::int64_t figure, std::int64_t event) const noexcept;
     [[nodiscard]] const std::string* book_title_of_event(std::int64_t event) const noexcept;
 
     // P5-08 9 (schema 14): the god rows and faction rows as read; a god's
@@ -235,6 +242,9 @@ public:
     [[nodiscard]] const std::string* artifact_kind_text(std::int64_t artifact) const noexcept;
 
 private:
+    // P5-11a 6.2: sets epithet_event_ (at load, after the reigns).
+    void epithet_events(std::span<const db::EventRow> events, std::span<const db::EventParticipantRow> participants);
+
     struct MonsterNames {
         std::string name;
         std::int64_t kind = 0;
@@ -275,6 +285,10 @@ private:
     std::vector<db::FigureRow> figure_rows_;
     std::vector<db::BookRow> book_rows_;
     std::vector<std::pair<std::int64_t, std::string>> figures_;
+    // P5-11a 6.2: per figure (parallel to figures_), the name without its
+    // epithet and the epithet's earning event.
+    std::vector<std::string> figure_plain_;
+    std::vector<std::int64_t> epithet_event_;
     struct Reign {
         std::int64_t civ = 0, since = 0, until = 0, figure = 0;
     };

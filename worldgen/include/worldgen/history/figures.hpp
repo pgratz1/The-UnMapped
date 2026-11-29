@@ -48,7 +48,7 @@ inline constexpr std::size_t TEMPERS = 5;
 // One entry of history.figures.epithets (4.4, 6.10).
 struct EpithetRule {
     std::int64_t role = 1;   // 1 ruler ... 5 caster
-    std::int64_t deed = 0;   // index into the deed enum of 6.10 (0 founded_years ... 11 blights, 12 corrupted)
+    std::int64_t deed = 0;   // index into the deed enum of 6.10 (0 founded_years ... 12 corrupted, 13 cast_out)
     std::int64_t min = 1;
     std::int64_t substantial = 0;
     std::string text;        // an epithet or {slayer}
@@ -169,6 +169,16 @@ public:
     // unless the figure lives (status 1), has role 3 or 4 and was not
     // corrupted before.
     void corrupt_bearer(StepContext& context, std::int64_t figure, std::int64_t event);
+    // P5-11a 5.4 (for ArtifactsSubsystem only): `figure` cast an evil
+    // artifact out with its artifact_cast_out `event` (the deed cast_out).
+    // For a ruler of civ, an unnamed reign is named by the deed with record
+    // `event` (fatal unless the new figure has id `figure`, or civ has no
+    // reign, has ended or has a corruption in force); for a general or hero,
+    // fatal unless it lives, has role 3 or 4 and is not corrupted.
+    void cast_out(StepContext& context, std::int64_t figure, std::int64_t civ, std::int64_t event);
+    // P5-11a 12.1.
+    [[nodiscard]] std::int64_t reign_permille(std::int64_t civ, std::int64_t year) const override;
+    [[nodiscard]] std::int64_t spoils_permille_drawn(std::int64_t civ) const override;
 
     // The rows of tables figure and book (9.1, 9.3), ascending id.
     [[nodiscard]] std::vector<db::FigureRow> figure_rows() const;
@@ -183,6 +193,7 @@ private:
     struct Tally {
         std::int64_t wars_declared = 0, wars_won = 0, conquests = 0, betrayals = 0;
         std::int64_t corrupted = 0;  // P5-11 r2 7.7: was_corrupted (0 or 1), the deed `corrupted`
+        std::int64_t cast_out = 0;   // P5-11a 5.4: the deed `cast_out` of a ruler (0 or 1)
     };
     struct Figure {
         std::int64_t id = 0;
@@ -199,6 +210,7 @@ private:
         std::int64_t books = 0, blights = 0;
         bool exiled = false, realm_fell = false, regnal_fallback = false;
         bool bearer_corrupted = false;  // P5-11 r3 4.3: the deed `corrupted` of a general or hero
+        bool bearer_cast_out = false;   // P5-11a 5.4: the deed `cast_out` of a general or hero
         // Places and offices.
         std::int64_t host = 0;           // an exile's host (0 the wilds)
         std::int64_t host_region = 0;    // the host's capital region at the exile

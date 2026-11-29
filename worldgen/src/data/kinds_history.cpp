@@ -1697,7 +1697,7 @@ Schema history_figures_schema() {
         Field::required("role", Type::enumeration({"ruler", "claimant", "general", "hero", "caster"})),
         Field::required("deed", Type::enumeration({"founded_years", "wars_won", "conquests", "betrayals", "realm_fell",
                                                    "reign_permille", "battles_won", "battles_unbeaten", "slew_might",
-                                                   "exiled", "books", "blights", "corrupted"})),
+                                                   "exiled", "books", "blights", "corrupted", "cast_out"})),
         i("min", 1, 100000),
         i("substantial", 0, 100000),
         Field::required("text", Type::string(24, epithet_text_grammar())),
@@ -1766,6 +1766,33 @@ Schema history_figures_schema() {
                       const Record& e = list[k].as_record();
                       if (e.get_string("text") == "{slayer}" && e.get_string("deed") != "slew_might") {
                           return "epithets[" + uint_text(k) + "]: {slayer} needs the deed slew_might";
+                      }
+                  }
+                  return std::nullopt;
+              }},
+        // P5-11a 6.1: in each role the corrupted entry, then the cast_out
+        // entry, lead with min 1 and substantial 1.
+        Check{"figures_epithet_deed_first",
+              [](const Record& r) -> std::optional<std::string> {
+                  const std::vector<Value>& list = r.get_array("epithets");
+                  for (std::size_t k = 0; k < list.size(); ++k) {
+                      const Record& e = list[k].as_record();
+                      const std::string& deed = e.get_string("deed");
+                      if (deed != "corrupted" && deed != "cast_out") {
+                          continue;
+                      }
+                      bool ok = e.get_int("min") == 1 && e.get_int("substantial") == 1;
+                      for (std::size_t j = 0; ok && j < k; ++j) {
+                          const Record& b = list[j].as_record();
+                          if (b.get_string("role") != e.get_string("role")) {
+                              continue;
+                          }
+                          const std::string& bd = b.get_string("deed");
+                          ok = deed == "corrupted" ? bd == "corrupted" : (bd == "corrupted" || bd == "cast_out");
+                      }
+                      if (!ok) {
+                          return "epithets[" + uint_text(k) + "]: deed " + deed +
+                                 " must lead its role with min 1 and substantial 1";
                       }
                   }
                   return std::nullopt;
@@ -2323,6 +2350,18 @@ Schema history_artifacts_schema() {
         i("corrupt_bearer_years", 1, 10000),
         i("corrupt_bearer_permille", 0, 1000),
         i("corrupt_sack_permille", 0, 1000),
+        // P5-11a 9 (generator 0.32.0): casting out (5.2) and C3's sack term (4).
+        Field::required("cast_out_permille",
+                        Type::record(Schema(std::vector<Field>{i("ruler", 0, 1000), i("general", 0, 1000),
+                                                               i("hero", 0, 1000)}))),
+        Field::required("cast_temper_permille", Type::record(temper_schema(-1000, 1000))),
+        i("cast_reign_permille", 0, 1000),
+        i("cast_reign_long_permille", 0, 10000),
+        i("cast_skill_permille", 0, 1000),
+        i("cast_skill_min", 0, 10000),
+        i("cast_slayer_permille", 0, 1000),
+        i("cast_max_permille", 0, 1000),
+        i("corrupt_ruler_sack_permille", 0, 1000),
     };
     std::vector<Check> checks{
         Check{"artifacts_occasion_kind", [](const Record& r) { return check_occasions(r, OccasionCheck::kind); }},

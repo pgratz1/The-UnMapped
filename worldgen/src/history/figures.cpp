@@ -65,9 +65,9 @@ constexpr std::array<std::string_view, 15> STREAM_NAMES = {
 };
 
 constexpr std::array<std::string_view, TEMPERS> TEMPER_KEYS = {"steady", "warlike", "peaceable", "grasping", "just"};
-constexpr std::array<std::string_view, 13> DEED_KEYS = {
+constexpr std::array<std::string_view, 14> DEED_KEYS = {
     "founded_years", "wars_won",         "conquests",  "betrayals", "realm_fell", "reign_permille", "battles_won",
-    "battles_unbeaten", "slew_might", "exiled",    "books",     "blights",    "corrupted"};
+    "battles_unbeaten", "slew_might", "exiled",    "books",     "blights",    "corrupted", "cast_out"};
 constexpr std::array<std::string_view, 5> ROLE_KEYS = {"ruler", "claimant", "general", "hero", "caster"};
 constexpr std::string_view ROOT_SLOT = "{root}";
 constexpr std::string_view SLAYER = "{slayer}";
@@ -359,8 +359,55 @@ FigureView::ReignBrief FiguresSubsystem::reign_brief(std::int64_t civ) const {
     if (l == nullptr) {
         return {};
     }
-    return ReignBrief{l->reign.number, l->reign.start, l->reign.figure, l->reign.corrupt_event,
-                      l->reign.corrupt_artifact};
+    return ReignBrief{l->reign.number,         l->reign.start,          l->reign.figure, l->reign.corrupt_event,
+                      l->reign.corrupt_artifact, l->reign.temper, l->reign.corrupt_temper};
+}
+
+std::int64_t FiguresSubsystem::reign_permille(std::int64_t civ, std::int64_t year) const {
+    const Line* l = line_if(civ);
+    if (l == nullptr || l->reign.number == 0) {
+        return 0;
+    }
+    return floor_div(checked_mul(std::max<std::int64_t>(0, year - l->reign.start), 1000),
+                     std::max<std::int64_t>(1, race(l->race).generation));
+}
+
+std::int64_t FiguresSubsystem::spoils_permille_drawn(std::int64_t civ) const {
+    const Line* l = line_if(civ);
+    return l == nullptr ? 0 : tuning_.temper_spoils_permille[static_cast<std::size_t>(l->reign.temper)];
+}
+
+void FiguresSubsystem::cast_out(StepContext& ctx, std::int64_t f, std::int64_t c, std::int64_t event) {
+    const std::string refusal = "history: figures: cast_out: figure " + int_text(f) + " of civilization " +
+                                int_text(c) + " cannot cast out by event " + int_text(event);
+    if (figure_exists(f) && figure(f).role != RULER) {
+        const Figure& x = figure(f);
+        if ((x.status != ALIVE && x.status != IN_EXILE) || (x.role != GENERAL && x.role != HERO_ROLE) ||
+            x.bearer_corrupted) {
+            fail(refusal);
+        }
+        figure(f).bearer_cast_out = true;
+        return;
+    }
+    const Line* l = line_if(c);
+    if (l == nullptr || l->reign.number == 0 || ctx.state().civ(c).ended_year || l->reign.corrupt_event != 0) {
+        fail(refusal);
+    }
+    const std::int64_t reigning = l->reign.figure;  // copied before name_reign appends a figure
+    // 6.4 rule 3 (with artifact_cast_out): an unnamed reign is named by the deed.
+    if (reigning == 0) {
+        if (!tuning_.name_rulers || f != next_figure_id()) {
+            fail(refusal);
+        }
+        const std::int64_t id = name_reign(ctx, c, event);
+        if (id != f) {
+            fail(refusal);
+        }
+        ctx.state().open_relation(figure_civ_key(id, c, "ruled"), event);
+    } else if (reigning != f) {
+        fail(refusal);
+    }
+    tally_of(c).cast_out = 1;
 }
 
 void FiguresSubsystem::corrupt_reign(StepContext& ctx, std::int64_t c, std::int64_t artifact, std::int64_t temper,
@@ -521,7 +568,13 @@ FigureView::Brief FiguresSubsystem::brief(std::int64_t f) const {
         return {};
     }
     const Figure& x = figure(f);
-    return Brief{x.role, x.civ, x.status == ALIVE || x.status == IN_EXILE, x.death_region, x.death_settlement};
+    return Brief{x.role,
+                 x.civ,
+                 x.status == ALIVE || x.status == IN_EXILE,
+                 x.death_region,
+                 x.death_settlement,
+                 x.role == GENERAL ? x.skill : 0,
+                 x.slew_might};
 }
 
 std::int64_t FiguresSubsystem::caster_site(std::int64_t f) const {
@@ -1915,6 +1968,12 @@ std::int64_t FiguresSubsystem::deed_value(const StepContext& ctx, const Figure& 
                 return f.tally.corrupted;
             }
             return (f.role == GENERAL || f.role == HERO_ROLE) && f.bearer_corrupted ? 1 : 0;
+        }
+        case 13: {  // P5-11a 5.4: cast_out
+            if (f.role == RULER) {
+                return f.tally.cast_out;
+            }
+            return (f.role == GENERAL || f.role == HERO_ROLE) && f.bearer_cast_out ? 1 : 0;
         }
         default: return 0;
     }

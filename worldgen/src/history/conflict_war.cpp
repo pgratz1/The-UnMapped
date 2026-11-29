@@ -526,6 +526,16 @@ void ConflictSubsystem::fall(StepContext& ctx, std::size_t i, std::int64_t x, st
     if (butcher != 0) {
         sack_sum = checked_add(sack_sum, artifacts_->corrupt_sack_permille());
     }
+    // P5-11a 4 (C3): a taker whose ruler has a warlike corruption in force
+    // sacks more often, and the sack cites the corruption.
+    std::int64_t dark_ruler = 0;
+    if (figures_ != nullptr && artifacts_ != nullptr && artifacts_->corrupt_ruler_sack_permille() > 0) {
+        const FigureView::ReignBrief rb = figures_->reign_brief(x);
+        if (rb.corrupt_event != 0 && rb.corrupt_temper == 1) {
+            dark_ruler = rb.corrupt_event;
+            sack_sum = checked_add(sack_sum, artifacts_->corrupt_ruler_sack_permille());
+        }
+    }
     const std::int64_t sack_pm = std::min<std::int64_t>(1000, sack_sum);
     const bool sack = chance_pm(ctx.draw(keys_[SACK], word(w), word(t), 0), sack_pm);
     std::int64_t ev = 0;
@@ -543,8 +553,12 @@ void ConflictSubsystem::fall(StepContext& ctx, std::size_t i, std::int64_t x, st
         e.causes = {siege_event};
         if (butcher != 0 && butcher != siege_event) {
             e.causes.push_back(butcher);
-            std::stable_sort(e.causes.begin(), e.causes.end());
         }
+        if (dark_ruler != 0) {
+            e.causes.push_back(dark_ruler);
+        }
+        std::stable_sort(e.causes.begin(), e.causes.end());
+        e.causes.erase(std::unique(e.causes.begin(), e.causes.end()), e.causes.end());
         if (capital) {
             e.salience = tuning_.capital_sacked_salience;
         }

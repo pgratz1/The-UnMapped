@@ -403,7 +403,7 @@ EventCatalogue build_compiled() {
                               {art(), civ(2, "civilization"), fig(3, "maker", 0, 1),
                                role(4, "god", EntityType::god, 0, 1), civ(5, "maker_realm", 0, 1),
                                site_role(6, "site", 0, 1)},
-                              {"maker_kind", "deep"}, 0, {}});
+                              {"maker_kind", "deep", "gift"}, 0, {}});  // P5-11a 6.3: gift
     c.kinds.push_back(KindDef{112, "artifact_taken", true, 1, 2,
                               {art(), civ(2, "taker"), civ(3, "from"), fig(4, "figure", 0, 1)}, {"how"}, 0, {}});
     c.kinds.push_back(KindDef{113, "artifact_lost", true, 1, 2,
@@ -423,6 +423,11 @@ EventCatalogue build_compiled() {
     // P5-11 r3 8.5: kind 118, a general or hero turned by the evil artifact it bears.
     c.kinds.push_back(KindDef{118, "bearer_corrupted", true, 1, 0,
                               {art(), fig(2, "figure"), civ(3, "civilization"), role(4, "god", EntityType::god, 1, 1)},
+                              {"role"}, 0, {}});
+    // P5-11a 10.1 (generator 0.32.0): kind 119, an evil artifact cast out by
+    // the ruler, general or hero it tempted.
+    c.kinds.push_back(KindDef{119, "artifact_cast_out", true, 1, 0,
+                              {art(), civ(2, "civilization"), role(3, "god", EntityType::god, 1, 1), fig(4, "figure")},
                               {"role"}, 0, {}});
     return c;
 }
@@ -1170,7 +1175,11 @@ db::Result<HistoryView> HistoryView::load(const db::WorldReader& world) {
         v.book_rows_ = read(db::read_book_rows(world), db::BOOK_TABLE);
         for (const db::FigureRow& r : v.figure_rows_) {
             v.figures_.emplace_back(r.id, figure_display_name(r));
+            db::FigureRow plain = r;
+            plain.epithet.clear();
+            v.figure_plain_.push_back(figure_display_name(plain));
         }
+        v.epithet_event_.assign(v.figure_rows_.size(), 0);
         for (const db::BookRow& r : v.book_rows_) {
             v.book_titles_.emplace_back(r.event, r.title);
         }
@@ -1493,6 +1502,7 @@ db::Result<HistoryView> HistoryView::load(const db::WorldReader& world) {
             std::stable_sort(v.reigns_.begin(), v.reigns_.end(), [](const Reign& a, const Reign& b) {
                 return std::tie(a.civ, a.since) < std::tie(b.civ, b.since);
             });
+            v.epithet_events(event_rows, participants);
         }
         v.region_name_range_.assign(v.regions_.size(), {0, 0});
         for (std::size_t i = 0; i < v.region_names_.size(); ++i) {
@@ -1560,6 +1570,60 @@ const std::string* HistoryView::god_title(std::int64_t id) const noexcept {
 
 const std::string* HistoryView::artifact_kind_text(std::int64_t artifact) const noexcept {
     return find_by_id(artifact_kind_texts_, artifact);
+}
+
+// P5-11a 6.2: the earning events, from the participants in (event, seq)
+// order (so the first found is the smallest).
+void HistoryView::epithet_events(std::span<const db::EventRow> events,
+                                 std::span<const db::EventParticipantRow> participants) {
+    const KindDef* k117 = catalogue_.find("artifact_corrupted");
+    const KindDef* k118 = catalogue_.find("bearer_corrupted");
+    const KindDef* k119 = catalogue_.find("artifact_cast_out");
+    if (k117 == nullptr || k118 == nullptr || k119 == nullptr) {
+        return;
+    }
+    const std::int64_t civ117 = k117->find_role("civilization")->seq;
+    const std::int64_t fig118 = k118->find_role("figure")->seq;
+    const std::int64_t fig119 = k119->find_role("figure")->seq;
+    const std::size_t n = figure_rows_.size();
+    std::vector<std::int64_t> corrupt(n, 0), cast(n, 0);
+    const auto note = [n](std::vector<std::int64_t>& at, std::int64_t f, std::int64_t e) {
+        if (f >= 1 && static_cast<std::uint64_t>(f) <= n && at[static_cast<std::size_t>(f - 1)] == 0) {
+            at[static_cast<std::size_t>(f - 1)] = e;
+        }
+    };
+    for (const db::EventParticipantRow& p : participants) {
+        if (p.event < 1 || static_cast<std::uint64_t>(p.event) > events.size()) {
+            continue;
+        }
+        const std::int64_t kind = events[static_cast<std::size_t>(p.event - 1)].kind;
+        if (kind == k117->id && p.role == civ117) {
+            note(corrupt, ruler_at_event(p.entity_id, p.event), p.event);
+        } else if (kind == k118->id && p.role == fig118) {
+            note(corrupt, p.entity_id, p.event);
+        } else if (kind == k119->id && p.role == fig119) {
+            note(cast, p.entity_id, p.event);
+        }
+    }
+    for (std::size_t i = 0; i < n && i < epithet_event_.size(); ++i) {
+        if (!figure_rows_[i].epithet.empty()) {
+            epithet_event_[i] = corrupt[i] != 0 ? corrupt[i] : cast[i];
+        }
+    }
+}
+
+std::int64_t HistoryView::epithet_event(std::int64_t figure) const noexcept {
+    return figure >= 1 && static_cast<std::uint64_t>(figure) <= epithet_event_.size()
+               ? epithet_event_[static_cast<std::size_t>(figure - 1)]
+               : 0;
+}
+
+const std::string* HistoryView::figure_name_at_event(std::int64_t figure, std::int64_t event) const noexcept {
+    const std::int64_t earned = epithet_event(figure);
+    if (earned != 0 && event < earned && static_cast<std::uint64_t>(figure) <= figure_plain_.size()) {
+        return &figure_plain_[static_cast<std::size_t>(figure - 1)];
+    }
+    return name(EntityType::figure, figure);
 }
 
 std::int64_t HistoryView::ruler_at_event(std::int64_t civ, std::int64_t event) const noexcept {
@@ -3502,8 +3566,9 @@ LinkedText render_event_linked(const HistoryView& view, std::int64_t event_id) {
         } else if (form == Form::adjective) {
             s = view.race_adjective(p.entity_id);
         } else {
-            s = type == EntityType::region ? view.region_name_at_event(p.entity_id, event_id)  // r21 23.1
-                                           : view.name(type, p.entity_id);
+            s = type == EntityType::region   ? view.region_name_at_event(p.entity_id, event_id)  // r21 23.1
+                : type == EntityType::figure ? view.figure_name_at_event(p.entity_id, event_id)  // P5-11a 6.2
+                                             : view.name(type, p.entity_id);
         }
         if (s == nullptr) {
             fail(at + "no name for " + std::string(entity_type_key(type)) + " " + int_text(p.entity_id));
@@ -3632,7 +3697,7 @@ LinkedText render_event_linked(const HistoryView& view, std::int64_t event_id) {
                     const std::int64_t f =
                         ps.empty() ? 0 : view.ruler_at_event(ps.front()->entity_id, event_id);
                     if (f != 0) {
-                        const std::string* n = view.name(EntityType::figure, f);
+                        const std::string* n = view.figure_name_at_event(f, event_id);  // P5-11a 6.2
                         if (n == nullptr) {
                             fail(at + "no name for figure " + int_text(f));
                         }

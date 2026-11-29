@@ -4,6 +4,7 @@
 #include "worldgen/history/digest.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <array>
 #include <compare>
 #include <cstddef>
@@ -1915,6 +1916,81 @@ private:
         put("artifacts_dark_gifts", gifts);
         put("artifacts_faith_relics", relics);
         put("rulers_corrupted_by_faith", by_faith);
+        // P5-11a 8.7: casting out and the citations of a corruption.
+        const Id cast_kind = kind_id("artifact_cast_out");
+        const Id withheld_kind = kind_id("spoils_withheld");
+        const Id shared_kind = kind_id("spoils_shared");
+        const Id betrayed_kind = kind_id("alliance_betrayed");
+        std::int64_t cast = 0, cast_rulers = 0, cast_generals = 0, cast_heroes = 0, cast_after = 0;
+        std::vector<std::int64_t> chain(arts.size(), 0);           // events 117 and 118 per artifact
+        std::vector<Id> first_corruption(arts.size(), 0);           // the smallest such event per artifact
+        for (const HistoryView::Event& e : events_) {
+            if (e.row.kind != corrupted_kind && e.row.kind != bearer_kind) {
+                continue;
+            }
+            const Id a = role_entity(e, "artifact");
+            if (a >= 1 && static_cast<std::size_t>(a) <= chain.size()) {
+                const auto ai = static_cast<std::size_t>(a - 1);
+                chain[ai] += 1;
+                first_corruption[ai] = first_corruption[ai] == 0 ? e.row.id : first_corruption[ai];
+            }
+        }
+        for (const HistoryView::Event& e : events_) {
+            if (e.row.kind != cast_kind) {
+                continue;
+            }
+            ++cast;
+            const std::int64_t role = value_of(e, "role");
+            cast_rulers += role == 1 ? 1 : 0;
+            cast_generals += role == 3 ? 1 : 0;
+            cast_heroes += role == 4 ? 1 : 0;
+            const Id a = role_entity(e, "artifact");
+            if (a >= 1 && static_cast<std::size_t>(a) <= chain.size()) {
+                const Id f = first_corruption[static_cast<std::size_t>(a - 1)];
+                cast_after += f != 0 && f < e.row.id ? 1 : 0;
+            }
+        }
+        std::int64_t chain_max = 0;
+        for (const std::int64_t n : chain) {
+            chain_max = std::max(chain_max, n);
+        }
+        std::vector<Id> corrupt_all;  // the events 117 and 118, ascending
+        std::merge(turned.begin(), turned.end(), bearers.begin(), bearers.end(), std::back_inserter(corrupt_all));
+        std::vector<std::uint8_t> cited(corrupt_all.size(), 0);
+        std::int64_t sacks_rulers = 0, spoils_corrupted = 0, betrayals_corrupted = 0;
+        for (const HistoryView::Event& e : events_) {
+            const Id k = e.row.kind;
+            const bool citing = k == kinds_.war_declared || k == sacked_kind || k == withheld_kind ||
+                                k == shared_kind || k == betrayed_kind;
+            if (!citing) {
+                continue;
+            }
+            bool ruler = false;
+            for (const Id c : e.causes) {
+                const auto it = std::lower_bound(corrupt_all.begin(), corrupt_all.end(), c);
+                if (it != corrupt_all.end() && *it == c) {
+                    cited[static_cast<std::size_t>(it - corrupt_all.begin())] = 1;
+                }
+                ruler = ruler || std::binary_search(turned.begin(), turned.end(), c);
+            }
+            sacks_rulers += k == sacked_kind && ruler ? 1 : 0;
+            spoils_corrupted += (k == withheld_kind || k == shared_kind) && ruler ? 1 : 0;
+            betrayals_corrupted += k == betrayed_kind && ruler ? 1 : 0;
+        }
+        std::int64_t n_cited = 0;
+        for (const std::uint8_t c : cited) {
+            n_cited += c;
+        }
+        put("artifacts_cast_out", cast);
+        put("cast_out_by_rulers", cast_rulers);
+        put("cast_out_by_generals", cast_generals);
+        put("cast_out_by_heroes", cast_heroes);
+        put("cast_out_after_corruption", cast_after);
+        put("corruption_chain_max", chain_max);
+        put("corruptions_cited", n_cited);
+        put("sacks_by_corrupted_rulers", sacks_rulers);
+        put("spoils_by_corrupted", spoils_corrupted);
+        put("betrayals_by_corrupted", betrayals_corrupted);
     }
 
     // P5-08 10 item 8: appended at the end, in this order (full only).

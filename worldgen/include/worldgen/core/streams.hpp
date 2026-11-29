@@ -203,8 +203,10 @@ inline constexpr std::string_view hist_names_artifact = "hist.names.artifact";
 inline constexpr std::string_view hist_artifacts_corrupt = "hist.artifacts.corrupt";
 // P5-11 r3 3 (stream 129): corruption of a bearer (6.12).
 inline constexpr std::string_view hist_artifacts_corrupt_bearer = "hist.artifacts.corrupt_bearer";
+// P5-11a 2 (stream 130): the sight test of a tempted ruler, general or hero (5.2).
+inline constexpr std::string_view hist_artifacts_cast_out = "hist.artifacts.cast_out";
 // Every registered name, in registration order.
-inline constexpr std::array<std::string_view, 129> all_stream_names = {
+inline constexpr std::array<std::string_view, 130> all_stream_names = {
     test_hash,
     test_noise,
     test_wide,
@@ -334,6 +336,7 @@ inline constexpr std::array<std::string_view, 129> all_stream_names = {
     hist_names_artifact,
     hist_artifacts_corrupt,
     hist_artifacts_corrupt_bearer,
+    hist_artifacts_cast_out,
 };
 
 }  // namespace worldgen::streams

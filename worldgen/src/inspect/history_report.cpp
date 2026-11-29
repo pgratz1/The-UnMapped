@@ -2,7 +2,8 @@
 // with amendments 21 to 26; P5-02 12, generator 0.23.0; P5-03 17; P5-03a 9,
 // generator 0.25.0; P5-04 10, generator 0.26.0; P5-06 10, generator 0.27.0;
 // P5-04a 12 and 21.5, generator 0.28.0; P5-07 10, generator 0.29.0; P5-08 10,
-// generator 0.30.0; P5-11 10, generator 0.31.0: format v12).
+// generator 0.30.0; P5-11 10, generator 0.31.0: format v12; P5-11a 8,
+// generator 0.32.0: format v13).
 
 #include "worldgen/inspect/history_report.hpp"
 
@@ -259,6 +260,44 @@ std::vector<Corruption> corruptions(const HistoryView& v) {
     return out;
 }
 
+// P5-11a 8: an event 119 (artifact_cast_out), read by the catalogue's roles
+// and values.
+struct CastOut {
+    Id event = 0, year = 0, artifact = 0, civ = 0, figure = 0, role = 0, region = 0;
+};
+
+// Every event 119, ascending id.
+std::vector<CastOut> cast_outs(const HistoryView& v) {
+    std::vector<CastOut> out;
+    const history::KindDef* k = v.catalogue().find("artifact_cast_out");
+    if (k == nullptr) {
+        return out;
+    }
+    const history::RoleDef* ra = k->find_role("artifact");
+    const history::RoleDef* rc = k->find_role("civilization");
+    const history::RoleDef* rf = k->find_role("figure");
+    const std::int64_t vs = k->value_seq("role");
+    for (const HistoryView::Event& e : v.events()) {
+        if (e.row.kind != k->id) {
+            continue;
+        }
+        CastOut c;
+        c.event = e.row.id;
+        c.year = e.row.year;
+        c.region = e.row.region;
+        for (const db::EventParticipantRow& p : e.participants) {
+            c.artifact = ra != nullptr && p.role == ra->seq ? p.entity_id : c.artifact;
+            c.civ = rc != nullptr && p.role == rc->seq ? p.entity_id : c.civ;
+            c.figure = rf != nullptr && p.role == rf->seq ? p.entity_id : c.figure;
+        }
+        if (vs >= 1 && static_cast<std::size_t>(vs) <= e.values.size()) {
+            c.role = e.values[static_cast<std::size_t>(vs - 1)];
+        }
+        out.push_back(c);
+    }
+    return out;
+}
+
 // 6.11: an artifact is evil when its god is of camp 2.
 bool evil_artifact(const history::HistoryTables& t, const db::ArtifactRow& a) {
     if (a.god == 0) {
@@ -285,10 +324,22 @@ BlockLine figure_line(const HistoryView& v, const history::HistoryTables& t, con
     l[1] = txt(l[1].text);
     l.push_back(adjective != nullptr ? txt(*adjective) : lit("?"));
     l.push_back(lit(", " + num(f.born) + "-" + (f.died ? num(*f.died) : std::string("E"))));
+    const std::vector<Corruption> turned = corruptions(v);
+    // P5-11a 8.6: the events 117 of its reign (it is the recorded ruler of
+    // the ruled row open at the event), ascending.
+    std::vector<const Corruption*> reign_turns;
     if (f.role == 1) {
-        l.push_back(lit(", reigned " + num(f.office_from) + "-" + reign_end(t, f.id) + " (" +
-                        (reign_number ? "reign " + num(f.reign_no) + ", " : std::string()) +
-                        std::string(history::figure_temper_word(f.temper)) + ")"));
+        for (const Corruption& x : turned) {
+            if (x.figure == 0 && x.civ == f.civ && v.ruler_at_event(x.civ, x.event) == f.id) {
+                reign_turns.push_back(&x);
+            }
+        }
+        std::string tag = " (" + (reign_number ? "reign " + num(f.reign_no) + ", " : std::string()) +
+                          std::string(history::figure_temper_word(f.temper));
+        for (const Corruption* x : reign_turns) {
+            tag += ", " + std::string(history::figure_temper_word(x->temper)) + " from " + num(x->year);
+        }
+        l.push_back(lit(", reigned " + num(f.office_from) + "-" + reign_end(t, f.id) + tag + ")"));
     }
     bool first = true;
     const auto deed = [&]() {
@@ -326,23 +377,28 @@ BlockLine figure_line(const HistoryView& v, const history::HistoryTables& t, con
     }
     // r2 10 item 8: the corruptions of its reign (it is the recorded ruler of
     // the ruled row open at the event).
-    if (f.role == 1) {
-        for (const Corruption& x : corruptions(v)) {
-            if (x.figure == 0 && x.civ == f.civ && v.ruler_at_event(x.civ, x.event) == f.id) {
-                deed();
-                l.push_back(lit("corrupted to " + std::string(history::figure_temper_word(x.temper)) + " by "));
-                l.push_back(artifact_ref(v, t, x.artifact));  // integration E2: ar<id> <name>
-            }
-        }
+    // P5-11a 8.6: "corrupted by", the temper being in the reign tag.
+    for (const Corruption* x : reign_turns) {
+        deed();
+        l.push_back(lit("corrupted by "));
+        l.push_back(artifact_ref(v, t, x->artifact));  // integration E2: ar<id> <name>
     }
     // r3 10 item 9: a general's or hero's corruption.
     if (f.role == 3 || f.role == 4) {
-        for (const Corruption& x : corruptions(v)) {
+        for (const Corruption& x : turned) {
             if (x.figure == f.id) {
                 deed();
                 l.push_back(lit("corrupted by "));
                 l.push_back(artifact_ref(v, t, x.artifact));  // integration E2: ar<id> <name>
             }
+        }
+    }
+    // P5-11a 8.6: every role, an event 119 naming the figure.
+    for (const CastOut& x : cast_outs(v)) {
+        if (x.figure == f.id) {
+            deed();
+            l.push_back(lit("cast out "));
+            l.push_back(artifact_ref(v, t, x.artifact));
         }
     }
     // P5-11 10 item 4 (full): every artifact it bore, and a smith's making.
@@ -806,10 +862,17 @@ BlockLine artifact_line(const HistoryView& v, const history::HistoryTables& t, c
         return l;
     }
     switch (h->state) {
-        case 1:
+        case 1: {
             l.push_back(lit("; kept by "));
             l.push_back(named(v, 3, h->holder));
+            // P5-11a 8.4: the seat, the holder's capital at E.
+            const db::CivilizationRow* holder = find_civilization(t, h->holder);
+            if (holder != nullptr && holder->capital != 0) {
+                l.push_back(lit(" at "));
+                l.push_back(named(v, 4, holder->capital));
+            }
             break;
+        }
         case 2:
             l.push_back(lit("; borne by "));
             l.push_back(named(v, 6, h->holder));
@@ -820,10 +883,26 @@ BlockLine artifact_line(const HistoryView& v, const history::HistoryTables& t, c
             l.push_back(lit("; in the hoard of "));
             l.push_back(named(v, 8, h->holder));
             break;
-        case 4:
-            l.push_back(lit(h->holder_type == 4 ? "; lost in the ruin of " : "; lost in "));
+        case 4: {
+            // P5-11a 8.4: a holding opened by an event 119 names who cast it out.
+            bool by = false;
+            for (const CastOut& x : cast_outs(v)) {
+                if (x.event == h->event) {
+                    by = true;
+                    l.push_back(lit("; cast out by "));
+                    l.push_back(named(v, 6, x.figure));
+                    l.push_back(lit(" of "));
+                    l.push_back(named(v, 3, x.civ));
+                    l.push_back(lit(" into "));
+                    break;
+                }
+            }
+            if (!by) {
+                l.push_back(lit(h->holder_type == 4 ? "; lost in the ruin of " : "; lost in "));
+            }
             l.push_back(holder_ref(v, t, h->holder_type, h->holder));
             break;
+        }
         case 5:
             l.push_back(lit("; buried with "));
             l.push_back(named(v, 6, h->holder));
@@ -853,12 +932,37 @@ BlockLine artifact_line(const HistoryView& v, const history::HistoryTables& t, c
 BlockLine corrupted_line(const HistoryView& v, Id a) {
     BlockLine l{lit("corrupted: ")};
     bool first = true;
+    // P5-11a 8.4: with its event 119, in event id order.
+    std::vector<Corruption> items;
     for (const Corruption& x : corruptions(v)) {
-        if (x.artifact != a) {
+        if (x.artifact == a) {
+            items.push_back(x);
+        }
+    }
+    std::vector<CastOut> casts;
+    for (const CastOut& x : cast_outs(v)) {
+        if (x.artifact == a) {
+            casts.push_back(x);
+        }
+    }
+    std::size_t ci = 0;
+    std::size_t xi = 0;
+    while (ci < items.size() || xi < casts.size()) {
+        const bool cast = xi < casts.size() && (ci >= items.size() || casts[xi].event < items[ci].event);
+        const Id year = cast ? casts[xi].year : items[ci].year;
+        l.push_back(lit(std::string(first ? "" : "; ") + num(year) + " "));
+        first = false;
+        if (cast) {  // "<year> cast out by f<id> <name> of c<id> <name> e<id>"
+            l.push_back(lit("cast out by "));
+            l.push_back(named(v, 6, casts[xi].figure));
+            l.push_back(lit(" of "));
+            l.push_back(named(v, 3, casts[xi].civ));
+            l.push_back(lit(" "));
+            l.push_back(event_ref(casts[xi].event));
+            ++xi;
             continue;
         }
-        l.push_back(lit(std::string(first ? "" : "; ") + num(x.year) + " "));
-        first = false;
+        const Corruption& x = items[ci++];
         if (x.figure != 0) {  // r3: "<year> f<id> <name> of c<id> <name> e<id>"
             l.push_back(named(v, 6, x.figure));
             l.push_back(lit(" of "));
@@ -893,10 +997,29 @@ BlockLine realm_artifacts_line(const HistoryView& v, const history::HistoryTable
     struct Item {
         Id artifact = 0, event = 0;
     };
-    std::array<std::vector<Item>, 4> parts;
-    for (const Corruption& x : corruptions(v)) {  // r2 10 item 8: corrupted by
+    std::array<std::vector<Item>, 5> parts;
+    // r2 10 item 8: corrupted by; P5-11a 8.5: grouped by artifact in the
+    // order of each artifact's first event (Item.event its first, last and count).
+    struct Chain {
+        Id artifact = 0, first = 0, last = 0;
+        std::int64_t count = 0;
+    };
+    std::vector<Chain> chains;
+    for (const Corruption& x : corruptions(v)) {
+        if (x.civ != c.id) {
+            continue;
+        }
+        const auto it = std::find_if(chains.begin(), chains.end(), [&](const Chain& k) { return k.artifact == x.artifact; });
+        if (it == chains.end()) {
+            chains.push_back(Chain{x.artifact, x.event, x.event, 1});
+        } else {
+            it->last = x.event;
+            it->count += 1;
+        }
+    }
+    for (const CastOut& x : cast_outs(v)) {  // P5-11a 8.5: cast out
         if (x.civ == c.id) {
-            parts[3].push_back(Item{x.artifact, x.event});
+            parts[4].push_back(Item{x.artifact, x.event});
         }
     }
     for (const db::ArtifactRow& a : t.artifacts) {
@@ -926,9 +1049,30 @@ BlockLine realm_artifacts_line(const HistoryView& v, const history::HistoryTable
     }
     BlockLine l{lit("  artifacts: ")};
     bool first = true;
-    static constexpr std::array<std::string_view, 4> HEADS = {"made for it ", "holds ", "taken from it ",
-                                                              "corrupted by "};
+    static constexpr std::array<std::string_view, 5> HEADS = {"made for it ", "holds ", "taken from it ",
+                                                              "corrupted by ", "cast out "};
     for (std::size_t i = 0; i < parts.size(); ++i) {
+        if (i == 3 && !chains.empty()) {
+            l.push_back(lit(std::string(first ? "" : "; ") + std::string(HEADS[i])));
+            first = false;
+            for (std::size_t k = 0; k < chains.size() && k < REALM_PART_MAX; ++k) {
+                l.push_back(lit(k > 0 ? ", " : ""));
+                l.push_back(named(v, 10, chains[k].artifact));
+                if (chains[k].count == 1) {
+                    l.push_back(lit(" "));
+                    l.push_back(event_ref(chains[k].first));
+                } else {
+                    l.push_back(lit(" x" + num(chains[k].count) + " "));
+                    l.push_back(event_ref(chains[k].first));
+                    l.push_back(lit(" to "));
+                    l.push_back(event_ref(chains[k].last));
+                }
+            }
+            if (chains.size() > REALM_PART_MAX) {
+                l.push_back(lit(" and " + num(static_cast<std::int64_t>(chains.size() - REALM_PART_MAX)) + " more"));
+            }
+            continue;
+        }
         if (parts[i].empty()) {
             continue;
         }
@@ -1185,7 +1329,7 @@ public:
         : v_(view), t_(t), d_(d), level_(level), with_chronicle_(with_chronicle) {}
 
     std::string build() {
-        line(std::string(HISTORY_REPORT_HEADER_V12));  // P5-11 10 item 1
+        line(std::string(HISTORY_REPORT_HEADER_V13));  // P5-11a 8.1
         line(std::string("level = ") + (level_ == HistoryLevel::full ? "full" : "summary"));
         // r17 24.4: the chronicle before the civilization blocks; [phases]
         // at full only.
@@ -1402,9 +1546,13 @@ private:
     struct Grouped {
         std::string key;   // the sentence with the settlement's text as MARK; empty: not groupable
         std::string name;  // the settlement's text
+        bool artifact = false;  // P5-11a 8.3: names joined as "A, B and <n> more"
     };
     [[nodiscard]] Grouped grouped(const HistoryView::Event& e) const {
         const std::string& k = kind_of(e).key;
+        if (k == "artifact_taken" || k == "artifact_hoarded" || k == "artifact_recovered") {
+            return grouped_artifact(e);
+        }
         if (k != "settlement_mixed" && k != "standing_changed") {
             return {};
         }
@@ -1417,6 +1565,32 @@ private:
                 g.key = t.text.substr(0, l.start) + MARK + t.text.substr(l.start + l.length);
                 return g;
             }
+        }
+        return {};
+    }
+
+    // P5-11a 8.3: the artifact span is the artifact's linked name, ", ", its
+    // kind form, and the "," that follows when the next character is ",".
+    [[nodiscard]] Grouped grouped_artifact(const HistoryView::Event& e) const {
+        const Id a = role_of(e, "artifact");
+        const history::LinkedText t = history::render_event_linked(v_, e.row.id);
+        for (const history::TextLink& l : t.links) {
+            if (l.type != static_cast<std::int64_t>(EntityType::artifact) || l.id != a) {
+                continue;
+            }
+            std::size_t end = l.start + l.length;
+            const std::string* form = v_.artifact_kind_text(a);
+            if (form != nullptr && t.text.compare(end, 2 + form->size(), ", " + *form) == 0) {
+                end += 2 + form->size();
+                if (end < t.text.size() && t.text[end] == ',') {
+                    end += 1;
+                }
+            }
+            Grouped g;
+            g.name = t.text.substr(l.start, l.length);
+            g.key = t.text.substr(0, l.start) + MARK + t.text.substr(end);
+            g.artifact = true;
+            return g;
         }
         return {};
     }
@@ -1448,9 +1622,13 @@ private:
                 ids += (x > i ? ", e" : "e") + num(listed[x]->row.id);
             }
             std::string joined;
-            for (std::size_t x = 0; x < names.size(); ++x) {
-                joined += x == 0 ? "" : (x + 1 == names.size() ? " and " : ", ");
-                joined += names[x];
+            if (g.artifact && names.size() >= 4) {  // P5-11a 8.3: the first two, then a count
+                joined = names[0] + ", " + names[1] + " and " + num(static_cast<std::int64_t>(names.size() - 2)) + " more";
+            } else {
+                for (std::size_t x = 0; x < names.size(); ++x) {
+                    joined += x == 0 ? "" : (x + 1 == names.size() ? " and " : ", ");
+                    joined += names[x];
+                }
             }
             const std::size_t at = g.key.find(MARK);
             const std::string text = g.key.substr(0, at) + joined + g.key.substr(at + 1);
@@ -2671,6 +2849,7 @@ private:
         }
         std::int64_t rulers_turned = 0;
         std::int64_t bearers_turned = 0;
+        const auto cast_count = static_cast<std::int64_t>(cast_outs(v_).size());
         for (const Corruption& x : corruptions(v_)) {  // r3 10 item 9
             rulers_turned += x.figure == 0 ? 1 : 0;
             bearers_turned += x.figure != 0 ? 1 : 0;
@@ -2681,7 +2860,7 @@ private:
              num(by_maker[1] + by_maker[2]) + " (for other realms " + num(by_maker[2]) + "), casters " +
              num(by_maker[3]) + ", gods " + num(by_maker[4]) + "; of deep iron " + num(deep) + "; changed hands " +
              num(changed) + "; evil " + num(evil) + ", rulers corrupted " + num(rulers_turned) +
-             ", bearers corrupted " + num(bearers_turned));
+             ", bearers corrupted " + num(bearers_turned) + ", cast out " + num(cast_count));
         std::vector<const db::ArtifactRow*> shown;
         for (const db::ArtifactRow& a : t_.artifacts) {
             shown.push_back(&a);
@@ -2689,7 +2868,40 @@ private:
         const bool full = level_ == HistoryLevel::full;
         std::int64_t more = 0;
         if (!full) {
-            std::stable_sort(shown.begin(), shown.end(), [this](const db::ArtifactRow* a, const db::ArtifactRow* b) {
+            // P5-11a 8.4: by rank (0 evil, by its events 117 to 119
+            // descending; 1 hoarded, 2 buried, 3 lost, 4 enshrined, 5 borne,
+            // 6 kept), then holdings descending, id ascending.
+            std::vector<std::int64_t> turns(t_.artifacts.size() + 1, 0);
+            for (const Corruption& x : corruptions(v_)) {
+                if (x.artifact >= 1 && static_cast<std::size_t>(x.artifact) < turns.size()) {
+                    turns[static_cast<std::size_t>(x.artifact)] += 1;
+                }
+            }
+            for (const CastOut& x : cast_outs(v_)) {
+                if (x.artifact >= 1 && static_cast<std::size_t>(x.artifact) < turns.size()) {
+                    turns[static_cast<std::size_t>(x.artifact)] += 1;
+                }
+            }
+            static constexpr std::array<std::int64_t, 7> RANK_OF_STATE = {7, 6, 5, 1, 3, 2, 4};
+            const auto rank = [this](const db::ArtifactRow& a) -> std::int64_t {
+                if (evil_artifact(t_, a)) {
+                    return 0;
+                }
+                return a.status >= 1 && a.status <= 6 ? RANK_OF_STATE[static_cast<std::size_t>(a.status)] : 7;
+            };
+            std::stable_sort(shown.begin(), shown.end(), [&](const db::ArtifactRow* a, const db::ArtifactRow* b) {
+                const std::int64_t ra = rank(*a);
+                const std::int64_t rb = rank(*b);
+                if (ra != rb) {
+                    return ra < rb;
+                }
+                if (ra == 0) {
+                    const std::int64_t ta = turns[static_cast<std::size_t>(a->id)];
+                    const std::int64_t tb = turns[static_cast<std::size_t>(b->id)];
+                    if (ta != tb) {
+                        return ta > tb;
+                    }
+                }
                 const std::size_t na = holdings_of(t_, a->id).size();
                 const std::size_t nb = holdings_of(t_, b->id).size();
                 return na != nb ? na > nb : a->id < b->id;

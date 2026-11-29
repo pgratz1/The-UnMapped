@@ -68,6 +68,9 @@ public:
         std::int64_t role = 0, civ = 0;
         bool alive = false;
         std::int64_t death_region = 0, death_settlement = 0;
+        // P5-11a 12.1: a general's skill (else 0) and the might slain so far
+        // (the deed slew_might).
+        std::int64_t skill = 0, slew_might = 0;
     };
     [[nodiscard]] virtual Brief brief(std::int64_t figure) const {
         (void)figure;
@@ -80,12 +83,27 @@ public:
     // P5-11 r2 7.7: civ's current reign (number 0: no reign) and the
     // corruption in force on it (corrupt_* 0: none). A default for views
     // that keep no reigns.
+    // P5-11a 12.1: the drawn temper (-1 with no reign) and the corrupted
+    // one while a corruption is in force (else -1).
     struct ReignBrief {
         std::int64_t number = 0, start = 0, figure = 0, corrupt_event = 0, corrupt_artifact = 0;
+        std::int64_t temper = -1, corrupt_temper = -1;
     };
     [[nodiscard]] virtual ReignBrief reign_brief(std::int64_t civ) const {
         (void)civ;
         return {};
+    }
+    // P5-11a 12.1: max(0, year - the reign's start) x 1000 div the
+    // generation of civ's race (0 with no reign); the spoils term of the
+    // reign's drawn temper (0 with no reign).
+    [[nodiscard]] virtual std::int64_t reign_permille(std::int64_t civ, std::int64_t year) const {
+        (void)civ;
+        (void)year;
+        return 0;
+    }
+    [[nodiscard]] virtual std::int64_t spoils_permille_drawn(std::int64_t civ) const {
+        (void)civ;
+        return 0;
     }
 };
 
