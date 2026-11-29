@@ -97,7 +97,7 @@ void fragment() {
 
 // Per kind: up_bend, base_dark, lean, stretch (c0 grass, c1 dry grass, c2
 // fern, c3 litter, c4 twigs, c5 stones; V3D-09 c6 meadow herbs, c7 tall
-// grass).
+// grass; the fern pass c8 bracken, c9 ferns, c10 reeds, c11 silver grass).
 constexpr std::array<std::array<float, 4>, terrain::COVER_KIND_COUNT_V9> COVER_LOOK = {{
     {1.0f, 0.75f, 0.35f, 0.35f},
     {1.0f, 0.75f, 0.35f, 0.35f},
@@ -107,6 +107,10 @@ constexpr std::array<std::array<float, 4>, terrain::COVER_KIND_COUNT_V9> COVER_L
     {0.0f, 1.0f, 0.0f, 0.0f},
     {0.8f, 0.85f, 0.15f, 0.25f},
     {1.0f, 0.75f, 0.35f, 0.3f},
+    {1.0f, 0.8f, 0.05f, 0.15f},
+    {1.0f, 0.8f, 0.05f, 0.15f},
+    {0.8f, 0.8f, 0.12f, 0.15f},
+    {0.9f, 0.75f, 0.15f, 0.2f},
 }};
 
 void compute_cover(CoverSlot& s) {
@@ -166,6 +170,7 @@ void TerrainPreview::cover_open() {
     cover_inputs_.layout = &*scene_.layout;
     cover_inputs_.elevation = scene_.elevation;
     cover_inputs_.water = scene_.water;
+    cover_inputs_.water_depth = scene_.water_depth;
     cover_inputs_.cells = &scene_.ground;
     cover_inputs_.field = &scene_.field;
     cover_inputs_.control = scene_.control;
@@ -201,9 +206,12 @@ void TerrainPreview::cover_open() {
         m->set_shader_parameter("cover_end", end);
         const auto& look = COVER_LOOK[static_cast<std::size_t>(c)];
         m->set_shader_parameter("cover_height", terrain::COVER_TARGET_M_V9[static_cast<std::size_t>(c)]);
-        if (cover9_.cells[static_cast<std::size_t>(c)] > 1) {
-            // c6's cards cover atlas cell 0 (4 x 2 cells of 512).
-            m->set_shader_parameter("atlas_grid", godot::Vector2(4.0f, 2.0f));
+        if (const int cells = cover9_.cells[static_cast<std::size_t>(c)]; cells > 1) {
+            // The cards cover atlas cell 0: c6 4 x 2 cells of 512; the fern
+            // pass's atlases (prep_scan_cover.py) 2 x 1 for two cells, 2 x 2
+            // for three or four.
+            const godot::Vector2 grid = c == 6 ? godot::Vector2(4.0f, 2.0f) : cells <= 2 ? godot::Vector2(2.0f, 1.0f) : cells <= 4 ? godot::Vector2(2.0f, 2.0f) : godot::Vector2(4.0f, 2.0f);
+            m->set_shader_parameter("atlas_grid", grid);
         }
         godot::PackedFloat32Array gains;
         gains.resize(8);

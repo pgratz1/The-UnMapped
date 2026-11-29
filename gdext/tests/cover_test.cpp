@@ -467,3 +467,216 @@ TEST_CASE("U113 (spec U110) cover c6 and c7, atlas cells, corruption swaps; c0 t
     const std::vector<float> b = cover_buffer(std::span<const CoverInstance>(&one, 1), tints);
     CHECK(b[18] == doctest::Approx(3.0 / 8.0));
 }
+
+// --- The fern pass: c8 bracken, c9 ferns, c10 reeds, c11 silver grass -------------------
+
+namespace {
+
+// Fixture 23 with a lake (water 2, depth 1 m) at coarse x 10..14, y 200..260
+// on grassland, and a river (water 1) at x 40, y 200..260 on forest floor.
+void add_fresh_water(Fixture& f) {
+    for (int y = 200; y <= 260; ++y) {
+        for (int x = 10; x <= 14; ++x) {
+            f.water[at(x, y)] = 2;
+            f.depth[at(x, y)] = 10;
+        }
+        f.water[at(40, y)] = 1;
+    }
+    f.in.water_depth = f.depth;
+}
+
+int tile_of(float v) { return static_cast<int>(std::floor((v + 8.0f * N) / 2.0f)); }
+float centre_of(int t) { return 2.0f * static_cast<float>(t) + 1.0f - 8.0f * N; }
+
+}  // namespace
+
+TEST_CASE("U119 c8 to c11: densities, patch factors, altitude, wet and reed edge rules") {
+    // Own copy of the base table (ground, c8, c9, c10, c11).
+    const std::array<std::array<int, 5>, 11> want = {{{0, 0, 0, 0, 0},
+                                                      {1, 26, 0, 0, 13},
+                                                      {2, 154, 38, 0, 0},
+                                                      {3, 38, 102, 77, 0},
+                                                      {4, 0, 0, 512, 0},
+                                                      {5, 0, 0, 307, 0},
+                                                      {6, 0, 0, 0, 13},
+                                                      {7, 154, 0, 0, 20},
+                                                      {8, 77, 0, 0, 8},
+                                                      {9, 0, 0, 0, 0},
+                                                      {10, 0, 0, 0, 0}}};
+    for (const auto& r : want) {
+        for (std::size_t k = 0; k < 4; ++k) {
+            CHECK(COVER_DENSITY_V9[static_cast<std::size_t>(r[0])][8 + k] == static_cast<std::uint32_t>(r[1 + k]));
+        }
+    }
+    for (std::size_t g = 11; g < COVER_DENSITY_V9.size(); ++g) {
+        for (std::size_t k = 8; k < 12; ++k) {
+            CHECK(COVER_DENSITY_V9[g][k] == 0);
+        }
+    }
+    CHECK(std::string(COVER_KIND_NAMES_V9[10]) == "reeds");
+    CHECK(bracken_patch_factor(449) == 0);
+    CHECK(bracken_patch_factor(600) == 1000);
+    CHECK(bracken_patch_factor(750) == 2000);
+    CHECK(bracken_patch_factor(1000) == 2500);
+    CHECK(fern_patch_factor(400) == 0);
+    CHECK(fern_patch_factor(600) == 1000);
+    CHECK(fern_patch_factor(900) == 2000);
+    CHECK(reed_patch_factor(249) == 0);
+    CHECK(reed_patch_factor(450) == 1000);
+    CHECK(reed_patch_factor(1000) == 1600);
+    CHECK(silver_patch_factor(350) == 0);
+    CHECK(silver_patch_factor(900) == 3000);
+    CHECK(bracken_altitude_factor(0) == 1000);
+    CHECK(bracken_altitude_factor(4000) == 1000);
+    CHECK(bracken_altitude_factor(6500) == 500);
+    CHECK(bracken_altitude_factor(9000) == 0);
+    CHECK(fern_wet_factor(0) == 1000);
+    CHECK(fern_wet_factor(1) == 4000);
+    CHECK(fern_wet_factor(2) == 3001);
+    CHECK(fern_wet_factor(3) == 1999);
+    CHECK(fern_wet_factor(4) == 1000);
+    CoverGround g;
+    g.base = 1;
+    CHECK(reed_edge_q8(g, 1, 0.0f) == 768);
+    CHECK(reed_edge_q8(g, 2, 0.0f) == 422);
+    CHECK(reed_edge_q8(g, 3, 0.0f) == 153);
+    CHECK(reed_edge_q8(g, 0, 0.0f) == 0);
+    CHECK(reed_edge_q8(g, 1, 1.0f) == 384);
+    CHECK(reed_edge_q8(g, 1, 1.5f) == 0);
+    CHECK(reed_edge_q8(g, 1, -0.7f) == 0);
+    g.slope_cm = 25;
+    CHECK(reed_edge_q8(g, 1, 0.0f) == 384);
+    g.slope_cm = 0;
+    g.base = 2;
+    CHECK(reed_edge_q8(g, 1, 0.0f) == 192);
+    g.base = 9;
+    CHECK(reed_edge_q8(g, 1, 0.0f) == 0);
+    CHECK(cover_cells_allowed(10, 1, 4) == std::vector<int>{0, 1, 2, 3});
+    CHECK(cover_cells_allowed(8, 7, 2) == std::vector<int>{0, 1});
+    // The keyed patches are deterministic, in range and differ by key.
+    int differ = 0;
+    for (int k = 0; k < 200; ++k) {
+        const float X = 13.7f * static_cast<float>(k);
+        const int a = cover_patch_keyed(42, BRACKEN_PATCH_KEY, BRACKEN_PATCH_M, X, -X);
+        CHECK(a == cover_patch_keyed(42, BRACKEN_PATCH_KEY, BRACKEN_PATCH_M, X, -X));
+        CHECK((a >= 0 && a <= 1000));
+        differ += a != cover_patch_keyed(42, REED_PATCH_KEY, BRACKEN_PATCH_M, X, -X) ? 1 : 0;
+    }
+    CHECK(differ > 150);
+}
+
+TEST_CASE("U120 fresh_water_near: rings, lake level, the sea ignored") {
+    Fixture f(23);
+    add_fresh_water(f);
+    const auto X = [&](int cx) { return static_cast<double>(f.layout.origin) + 16.0 * cx; };
+    FreshWater w = fresh_water_near(f.in, X(16), X(230));
+    CHECK(w.ring == 2);
+    CHECK(w.level == doctest::Approx(51.0));
+    w = fresh_water_near(f.in, X(15), X(230));
+    CHECK(w.ring == 1);
+    w = fresh_water_near(f.in, X(18), X(230));
+    CHECK(w.ring == 0);
+    w = fresh_water_near(f.in, X(42), X(230));
+    CHECK(w.ring == 2);
+    CHECK(w.level == doctest::Approx(50.0));
+    // Beside the sea (y < 20) only: none.
+    CHECK(fresh_water_near(f.in, X(300), X(21)).ring == 0);
+    CHECK(fresh_water_near(f.in, X(300), X(21), 6).ring == 0);
+}
+
+TEST_CASE("U121 c8 to c11 placement: grounds, reeds only on wet ground or near fresh water, deterministic") {
+    Fixture f(23);
+    add_fresh_water(f);
+    CoverV9 v9;
+    v9.cells = {1, 1, 1, 1, 1, 1, 7, 1, 2, 3, 4, 2};
+    std::array<std::size_t, 4> n{};
+    std::size_t edge_reeds = 0;
+    for (int j = 96; j < 134; j += 1) {
+        for (int i = 0; i < 26; ++i) {
+            const auto a = cover_candidates_v9(f.in, i, j, v9);
+            if (i % 5 == 0 && j % 7 == 0) {
+                const auto b = cover_candidates_v9(f.in, i, j, v9);
+                for (std::size_t k = 8; k < 12; ++k) {
+                    REQUIRE(a[k].size() == b[k].size());
+                    for (std::size_t m = 0; m < a[k].size(); ++m) {
+                        CHECK(same(a[k][m], b[k][m]));
+                    }
+                }
+            }
+            for (std::size_t k = 8; k < 12; ++k) {
+                n[k - 8] += a[k].size();
+                for (const CoverInstance& c : a[k]) {
+                    CHECK(c.cell < v9.cells[k]);
+                    CHECK(c.brown == 0);
+                    const int g = c.ground;
+                    if (k == 8) {
+                        CHECK((g == 1 || g == 2 || g == 3 || g == 7 || g == 8));
+                    } else if (k == 9) {
+                        CHECK((g == 2 || g == 3));
+                    } else if (k == 11) {
+                        CHECK((g == 1 || g == 6 || g == 7 || g == 8));
+                    } else {
+                        const float Xc = centre_of(tile_of(c.x));
+                        const float Zc = centre_of(tile_of(c.z));
+                        const FreshWater w = fresh_water_near(f.in, Xc, Zc);
+                        CHECK((g == 3 || g == 4 || g == 5 || (w.ring > 0 && g <= 8)));
+                        edge_reeds += (w.ring > 0 && g != 3 && g != 4 && g != 5) ? 1u : 0u;
+                    }
+                }
+            }
+        }
+    }
+    INFO(n[0], " ", n[1], " ", n[2], " ", n[3], " edge ", edge_reeds);
+    CHECK(n[0] > 0);
+    CHECK(n[1] > 0);
+    CHECK(n[2] > 0);
+    CHECK(n[3] > 0);
+    CHECK(edge_reeds > 0);
+    // Along the sea (coarse y 20 to 23) reeds only on wet ground types.
+    for (int i = 0; i < 256; i += 3) {
+        const auto a = cover_candidates_v9(f.in, i, 10, v9);
+        for (const CoverInstance& c : a[10]) {
+            CHECK((c.ground == 3 || c.ground == 4 || c.ground == 5));
+        }
+    }
+}
+
+TEST_CASE("U122 c8 to c11 under corruption: thinned, browned, bare patches; the buffer browns") {
+    Fixture f(23);
+    add_fresh_water(f);
+    CoverV9 v9;
+    v9.cells = {1, 1, 1, 1, 1, 1, 7, 1, 2, 3, 4, 2};
+    const std::vector<std::uint16_t> grid(static_cast<std::size_t>(N) * N, 600);
+    CoverV9 bad = v9;
+    bad.corruption = grid;
+    std::size_t before = 0;
+    std::size_t after = 0;
+    for (int j = 96; j < 134; j += 2) {
+        for (int i = 0; i < 26; ++i) {
+            const auto clean = cover_candidates_v9(f.in, i, j, v9);
+            const auto sick = cover_candidates_v9(f.in, i, j, bad);
+            for (std::size_t k = 8; k < 12; ++k) {
+                before += clean[k].size();
+                after += sick[k].size();
+                CHECK(sick[k].size() <= clean[k].size());
+                for (const CoverInstance& c : sick[k]) {
+                    CHECK(c.brown == 229);  // the dry share at c 600, 900, x 255 / 1000
+                }
+            }
+        }
+    }
+    REQUIRE(before > 200);
+    CHECK(static_cast<double>(after) <= 0.5 * static_cast<double>(before));
+    CoverInstance one;
+    one.brown = 255;
+    CoverTints tints{};
+    for (auto& t : tints) {
+        t = {0.2f, 0.6f, 0.2f};
+    }
+    const std::vector<float> b = cover_buffer(std::span<const CoverInstance>(&one, 1), tints);
+    one.brown = 0;
+    const std::vector<float> g = cover_buffer(std::span<const CoverInstance>(&one, 1), tints);
+    CHECK(b[12] > g[12]);
+    CHECK(b[13] < g[13]);
+    CHECK(b[12] > b[14]);
+}

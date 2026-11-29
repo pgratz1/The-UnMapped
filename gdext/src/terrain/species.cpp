@@ -705,13 +705,19 @@ std::optional<ModelManifest> parse_model_manifest(std::string_view text, std::st
             }
             a.slot = static_cast<int>(slot);
             a.prep_version = static_cast<int>(prep);
-            const char max_cover = v2 ? '7' : '5';
+            const int max_cover = v2 ? COVER_KINDS - 1 : 5;
             if (!cover.empty()) {
-                if (cover.size() != 2 || cover[0] != 'c' || cover[1] < '0' || cover[1] > max_cover) {
-                    r.fail(where + (v2 ? ": cover must be c0 to c7" : ": cover must be c0 to c5"));
+                int k = -1;
+                if (cover.size() == 2 && cover[0] == 'c' && cover[1] >= '0' && cover[1] <= '9') {
+                    k = cover[1] - '0';
+                } else if (cover.size() == 3 && cover[0] == 'c' && cover[1] == '1' && cover[2] >= '0' && cover[2] <= '9') {
+                    k = 10 + (cover[2] - '0');
+                }
+                if (k < 0 || k > max_cover) {
+                    r.fail(where + (v2 ? ": cover must be c0 to c11" : ": cover must be c0 to c5"));
                     return std::nullopt;
                 }
-                a.cover = cover[1] - '0';
+                a.cover = k;
             }
             const int max_slot = v2 ? SPECIES_SLOTS : V3D08_SPECIES_SLOTS;
             if ((a.slot < 0) == (a.cover < 0) || a.slot >= max_slot) {
@@ -862,9 +868,10 @@ int slot_tri_budget(int slot, int lod) noexcept {
 
 int cover_tri_budget(int cover, int lod) noexcept {
     // 5.4: c0 and c1 48 and 12, c2 96 and 24, c3 8 and 4, c4 120 and 24, c5 80 and 16;
-    // V3D-09 3.4: c6 10 and 4, c7 74 and 28.
+    // V3D-09 3.4: c6 10 and 4, c7 74 and 28; the fern pass: c8 bracken 24
+    // and 12, c9 ferns 36 and 12, c10 reeds 8 and 4, c11 silver grass 6 and 4.
     static constexpr std::array<std::array<int, 2>, COVER_KINDS> B = {
-        {{48, 12}, {48, 12}, {96, 24}, {8, 4}, {120, 24}, {80, 16}, {10, 4}, {74, 28}}};
+        {{48, 12}, {48, 12}, {96, 24}, {8, 4}, {120, 24}, {80, 16}, {10, 4}, {74, 28}, {24, 12}, {36, 12}, {8, 4}, {6, 4}}};
     if (cover < 0 || cover >= COVER_KINDS || lod < 0 || lod > 1) {
         return 0;
     }
@@ -1016,7 +1023,7 @@ std::string v2_variant_problem(const ModelManifest& m) {
             if (!a.variant.empty() || a.weight != 0 || !a.materials.empty() || !a.group.empty()) {
                 return w + "variant, weight, materials and group are for slot assets";
             }
-            const int max_cells = a.cover == 2 ? 2 : a.cover == 6 ? 8 : 1;
+            const int max_cells = a.cover == 2 ? 2 : a.cover == 6 ? 8 : a.cover >= 8 ? 4 : 1;
             if (a.cells > max_cells) {
                 return w + "cells must be 1 to " + std::to_string(max_cells) + " for c" + std::to_string(a.cover);
             }

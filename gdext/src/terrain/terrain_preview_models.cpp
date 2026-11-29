@@ -70,6 +70,10 @@ constexpr std::uint32_t MAP_SNAG = 0x4E453C;
 constexpr double TINT_K = 0.25;  // 6.4
 // V3D-09 tune 2: c6 cell gains (compute_open_tints) and far dead impostors.
 constexpr double C6_CELL_LUMA_SHARE = 0.9;
+// The fern pass's cover tints (c8 to c11): one fern green (linear; sRGB
+// 88, 110, 48) for bracken and ferns, and a brightness lift per kind.
+constexpr std::array<double, 3> FERN_GREEN_LIN = {0.0976, 0.1559, 0.0296};
+constexpr std::array<double, 4> SCAN_COVER_LIFT = {1.1, 1.1, 1.0, 1.05};
 constexpr double C6_CELL_GAIN_MAX = 3.0;
 // Far dead trees: weathered grey wood instead of the dark trunk colour, so a
 // blighted wood reads grey from the air (Paul, tune 2).
@@ -1060,6 +1064,24 @@ void TerrainPreview::compute_open_tints() {
             for (std::size_t k = 0; k < 8; ++k) {
                 const double l = models_.c6_cell_luma[k] * 1.2;
                 c6_cell_gain_[k] = l > 0.0 ? static_cast<float>(std::clamp(target / l, 1.0, C6_CELL_GAIN_MAX)) : 1.0f;
+            }
+            continue;
+        }
+        if (c >= 8) {
+            // The fern pass (c8 to c11): the scans keep most of their own
+            // colour. Bracken and ferns are pulled to one fern green (their
+            // atlases mix a red-brown autumn frond with green ones), reeds and
+            // silver grass keep their hue; all move a third of the way to the
+            // ground's luminance, so they sit in the ground's light.
+            const std::array<double, 3> own = (c == 8 || c == 9) ? FERN_GREEN_LIN : mean;
+            auto lum = [](const std::array<double, 3>& v) { return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+            for (int id = 0; id < terrain::GROUND_TYPE_COUNT; ++id) {
+                const std::array<double, 3> g = ground_lin(id);
+                const double gain = std::pow(std::max(lum(g), 1e-4) / std::max(lum(own), 1e-4), 1.0 / 3.0) * SCAN_COVER_LIFT[static_cast<std::size_t>(c - 8)];
+                for (std::size_t k = 0; k < 3; ++k) {
+                    cover_tints_[static_cast<std::size_t>(c)][static_cast<std::size_t>(id)][k] =
+                        static_cast<float>(std::clamp(own[k] / std::max(mean[k], 1e-4) * gain, 0.1, 6.0));
+                }
             }
             continue;
         }

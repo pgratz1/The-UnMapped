@@ -2425,6 +2425,14 @@ void TerrainPreview::gpu_view_frame() {
                                    " ms, max ", to_godot(terrain::one_decimal(mx)), " ms, triangles ", static_cast<int64_t>(gpu_tris_),
                                    ", draw calls ", static_cast<int64_t>(gpu_calls_), ", cover drawn ", static_cast<int64_t>(drawn),
                                    " (300 frames)");
+    if (cover_) {
+        // The fern pass: cover instances held per kind (c0 to c11).
+        std::string per;
+        for (std::size_t k = 0; k < cover_held_.size(); ++k) {
+            per += (k == 0 ? "" : ", ") + std::to_string(cover_held_[k]);
+        }
+        godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: view cover: ", gpu_label_, ": held per kind ", to_godot(per));
+    }
     get_tree()->quit(0);
 }
 

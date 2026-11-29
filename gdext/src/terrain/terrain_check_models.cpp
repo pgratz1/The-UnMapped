@@ -334,6 +334,9 @@ private:
             std::uint64_t bad = 0;
             std::uint64_t instances = 0;
             worldgen::Sha256 hash;
+            // T98 (the fern pass): c8 to c11 per kind and their ground rules.
+            std::array<std::uint64_t, 4> scan{};
+            std::uint64_t scan_bad = 0;
             for (const int q : cover.active()) {
                 if (cover.state(q) != terrain::NearState::filled) {
                     continue;
@@ -348,6 +351,27 @@ private:
                 } else {
                     for (std::size_t k = 0; k < old.size(); ++k) {
                         list[k] = old[k];
+                    }
+                }
+                for (std::size_t k = 8; k < static_cast<std::size_t>(terrain::COVER_KIND_COUNT_V9); ++k) {
+                    for (const terrain::CoverInstance& ci : list[k]) {
+                        ++scan[k - 8];
+                        const int g = ci.ground;
+                        bool ok = ci.cell < static_cast<std::uint8_t>(std::max(1, preview.cover9().cells[k]));
+                        if (k == 8) {
+                            ok = ok && (g == 1 || g == 2 || g == 3 || g == 7 || g == 8);
+                        } else if (k == 9) {
+                            ok = ok && (g == 2 || g == 3);
+                        } else if (k == 11) {
+                            ok = ok && (g == 1 || g == 6 || g == 7 || g == 8);
+                        } else {
+                            const float lo = -8.0f * static_cast<float>(preview.cover_inputs().layout->n);
+                            const float Xc = 2.0f * std::floor((ci.x - lo) / 2.0f) + 1.0f + lo;
+                            const float Zc = 2.0f * std::floor((ci.z - lo) / 2.0f) + 1.0f + lo;
+                            const terrain::FreshWater w = terrain::fresh_water_near(preview.cover_inputs(), Xc, Zc);
+                            ok = ok && (g == 3 || g == 4 || g == 5 || (w.ring > 0 && g <= 8));
+                        }
+                        scan_bad += ok ? 0u : 1u;
                     }
                 }
                 for (int k = 0; k < terrain::COVER_KIND_COUNT_V9; ++k) {
@@ -380,6 +404,16 @@ private:
                                                                  ": buffers, custom data and shadows as the check's own 4.3 (" +
                                                                  num(bad) + " differ)");
             TerrainChecker::info("cover hash " + godot::String(worldgen::to_hex(hash.final()).c_str()));
+            if (preview.cover_v9()) {
+                std::uint64_t assets = 0;
+                for (std::size_t k = 8; k < static_cast<std::size_t>(terrain::COVER_KIND_COUNT_V9); ++k) {
+                    assets += preview.real_models().cover_lods[k].empty() ? 0u : 1u;
+                }
+                c_.check(assets == 4 && scan[0] > 0 && scan_bad == 0,
+                         "T98 fern pass: " + num(assets) + " of 4 scan cover assets; bracken " + num(scan[0]) + ", ferns " + num(scan[1]) +
+                             ", reeds " + num(scan[2]) + ", silver grass " + num(scan[3]) + " in the filled cells; " + num(scan_bad) +
+                             " break their ground or water rule");
+            }
         }
     }
 

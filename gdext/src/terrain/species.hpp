@@ -171,7 +171,7 @@ inline constexpr const char* WOODLAND_PAGE = "https://www.nexusmods.com/skyrimsp
 inline constexpr const char* MODEL_ROOT = "res://assets/vegetation/";
 inline constexpr const char* MODEL_MANIFEST_FILE = "manifest.toml";
 inline constexpr std::uint64_t MODEL_BUDGET_BYTES = 160ull * 1000ull * 1000ull;  // Q-V3D-08-1 (a)
-inline constexpr int COVER_KINDS = 8;  // V3D-09 3.4: c0 to c7 (V3D-08: c0 to c5)
+inline constexpr int COVER_KINDS = 12;  // V3D-09 3.4: c0 to c7 (V3D-08: c0 to c5); the fern pass c8 to c11
 
 // The roles of an asset's files (7.2).
 enum class ModelRole : std::uint8_t {
@@ -217,7 +217,7 @@ struct TextureSource {
 struct ModelAsset {
     std::string name;
     int slot = -1;           // or
-    int cover = -1;          // c0 to c7
+    int cover = -1;          // c0 to c11
     std::string kind;
     std::string source;
     std::string page;

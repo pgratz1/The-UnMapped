@@ -1143,3 +1143,37 @@ TEST_CASE("U118 (as built) dead trees of the living species and their variation"
     }
     CHECK(std::abs(mirrored - N / 2) <= N / 20);
 }
+
+TEST_CASE("U123 the fern pass's manifest rows: covers c8 to c11, cells, budgets, c12 refused") {
+    const std::string text = read_text(assets_root() / MODEL_MANIFEST_FILE);
+    std::string error;
+    const auto m = parse_model_manifest(text, &error);
+    REQUIRE_MESSAGE(m.has_value(), error);
+    const std::array<std::pair<const char*, int>, 4> rows = {{{"sc_bracken", 8}, {"sc_ferns", 9}, {"sc_reeds", 10}, {"sc_silvergrass", 11}}};
+    for (const auto& [name, cover] : rows) {
+        const ModelAsset* a = m->find(name);
+        REQUIRE(a != nullptr);
+        CHECK(a->cover == cover);
+        CHECK(m->cover_asset(cover) == a);
+        CHECK((a->cells >= 2 && a->cells <= 4));
+        CHECK(a->ai_generated == std::optional<bool>(false));
+        CHECK(!a->licence_source.empty());
+        REQUIRE(a->tris.size() == 2);
+        CHECK(a->tris[0] <= cover_tri_budget(cover, 0));
+        CHECK(a->tris[1] <= cover_tri_budget(cover, 1));
+    }
+    CHECK(m->find("sc_ferns")->licence == "CC-BY-4.0");
+    CHECK(m->find("sc_reeds")->licence == "CC-BY-4.0");
+    CHECK(m->find("sc_bracken")->licence == "CC0-1.0");
+    CHECK(cover_tri_budget(8, 0) == 24);
+    CHECK(cover_tri_budget(9, 0) == 36);
+    CHECK(cover_tri_budget(10, 1) == 4);
+    CHECK(cover_tri_budget(11, 0) == 6);
+    CHECK(cover_tri_budget(12, 0) == 0);
+    std::string bad = text;
+    const auto at = bad.find("cover = \"c11\"");
+    REQUIRE(at != std::string::npos);
+    bad.replace(at, 13, "cover = \"c12\"");
+    CHECK(!parse_model_manifest(bad, &error).has_value());
+    CHECK(error.find("c0 to c11") != std::string::npos);
+}

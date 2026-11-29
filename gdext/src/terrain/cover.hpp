@@ -93,6 +93,7 @@ struct CoverInputs {
     const DetailPlan* plan = nullptr;            // factors and pads; null with --ground-detail off
     std::uint64_t seed = 0;
     int density_pm = 1000;                       // --cover-density
+    std::span<const std::uint16_t> water_depth;  // coarse, empty when absent (c10's water level)
 };
 
 // 4.2 at (X, Z): base, overlay and blend from the control at the nearest
@@ -113,6 +114,7 @@ struct CoverInstance {
     std::uint8_t ground = 0;  // the tile's base id
     std::uint8_t cell = 0;    // V3D-09 3.4: the atlas cell (0 for every V3D-08 kind)
     std::uint8_t blight = 0;  // tune 2: the tile's corruption c / 4 (row 7's colour factor in cover_buffer)
+    std::uint8_t brown = 0;   // c8 to c11: the dry share x 255 / 1000 (towards brown in cover_buffer)
 };
 
 // 4.3 for cover cell (i, j) (tiles 16 i to 16 i + 15 by 16 j to 16 j + 15),
@@ -141,14 +143,21 @@ using CoverTints = std::array<std::array<float, 3>, GROUND_TYPE_COUNT>;
 
 // --- V3D-09 3.4 and 7.4: kinds c6 and c7, atlas cells, corruption ------------------
 
-inline constexpr int COVER_KIND_COUNT_V9 = 8;  // c6 meadow herbs and flowers, c7 tall grass
+// V3D-09 3.4 (c6, c7) and the scan kinds of V3D-09's fern pass (c8 to c11,
+// Paul 2026-11-29; README "Ferns, reeds and silver grass").
+inline constexpr int COVER_KIND_COUNT_V9 = 12;  // c6 meadow herbs, c7 tall grass, c8 bracken, c9 ferns, c10 reeds, c11 silver grass
 inline constexpr std::array<const char*, COVER_KIND_COUNT_V9> COVER_KIND_NAMES_V9 = {
-    "grass tuft", "dry grass", "fern", "leaf litter", "twigs", "stones", "meadow herbs", "tall grass"};
+    "grass tuft", "dry grass", "fern", "leaf litter", "twigs", "stones", "meadow herbs", "tall grass",
+    "bracken", "ferns", "reeds", "silver grass"};
 // 4.1's table with the columns c6 and c7 of 3.4 (grassland's c6 205 before
-// the meadow factor; c7 154 where cover_patch >= 650, else 0).
+// the meadow factor; c7 154 where cover_patch >= 650, else 0) and the base
+// densities of c8 to c11 before their own factors (cover_candidates_v9).
 extern const std::array<std::array<std::uint32_t, COVER_KIND_COUNT_V9>, GROUND_TYPE_COUNT> COVER_DENSITY_V9;
 extern const std::array<CoverSize, COVER_KIND_COUNT_V9> COVER_SIZE_V9;
-inline constexpr std::array<float, COVER_KIND_COUNT_V9> COVER_TARGET_M_V9 = {0.8f, 0.7f, 0.8f, 0.6f, 0.8f, 0.25f, 0.65f, 1.1f};
+// c8 to c11 are scaled by their height (the manifest's height_m is the
+// mesh's height for them, not its largest extent).
+inline constexpr std::array<float, COVER_KIND_COUNT_V9> COVER_TARGET_M_V9 = {0.8f, 0.7f, 0.8f, 0.6f, 0.8f, 0.25f, 0.65f, 1.1f,
+                                                                             0.75f, 0.4f, 2.0f, 1.5f};
 inline constexpr int COVER_TALL_PATCH = 650;
 // 3.4: the meadow factor m (per mille) of a cover_patch value: 0 below 300,
 // rising linearly to 2,000 at 500, falling to 0 at 700.
@@ -156,16 +165,66 @@ inline constexpr int COVER_TALL_PATCH = 650;
 // 4.2 on COVER_DENSITY_V9 (kinds 0 to 7); for kinds 0 to 5 equal to cover_expected.
 [[nodiscard]] std::uint32_t cover_expected_v9(const CoverGround& g, int kind, int density_pm);
 // 3.4: the atlas cells allowed for kind (2 or 6) on ground `ground`, among
-// the first `cells` of the asset's atlas (empty: cell 0).
+// the first `cells` of the asset's atlas (empty: cell 0); c8 to c11 every
+// cell on every ground.
 [[nodiscard]] std::vector<int> cover_cells_allowed(int kind, int ground, int cells);
+
+// --- c8 to c11: bracken, ferns, reeds, silver grass ---------------------------------
+
+// Seeded patch fields of their own (as cover_patch, other keys and lattices),
+// in [0, 1000].
+inline constexpr std::uint64_t BRACKEN_PATCH_KEY = 0x7633642D6272616Bull;  // "v3d-brak"
+inline constexpr std::uint64_t FERN_PATCH_KEY = 0x7633642D6665726Eull;     // "v3d-fern"
+inline constexpr std::uint64_t REED_PATCH_KEY = 0x7633642D72656564ull;     // "v3d-reed"
+inline constexpr std::uint64_t SILVER_PATCH_KEY = 0x7633642D73696C76ull;   // "v3d-silv"
+inline constexpr float BRACKEN_PATCH_M = 30.0f;
+inline constexpr float FERN_PATCH_M = 9.0f;
+inline constexpr float REED_PATCH_M = 14.0f;
+inline constexpr float SILVER_PATCH_M = 40.0f;
+[[nodiscard]] int cover_patch_keyed(std::uint64_t seed, std::uint64_t key, float lattice_m, float X, float Z) noexcept;
+// Count factors (per mille) of those patch values: bracken 0 below 450, 2000
+// at 750, 2500 at 1000 (dense stands with gaps); ferns 0 below 400, 2000
+// from 800; reeds 0 below 250, 1000 at 450, 1600 from 800 (belts with
+// gaps); silver grass 0 below 350, 3000 from 900 (loose groups).
+[[nodiscard]] int bracken_patch_factor(int patch) noexcept;
+[[nodiscard]] int fern_patch_factor(int patch) noexcept;
+[[nodiscard]] int reed_patch_factor(int patch) noexcept;
+[[nodiscard]] int silver_patch_factor(int patch) noexcept;
+// Bracken grows under broadleaf and mixed woods: 1000 up to 400 m, falling
+// to 0 at 900 m (where the conifers take over, species_draw_at).
+[[nodiscard]] int bracken_altitude_factor(int elevation_dm) noexcept;
+
+// The nearest fresh water (river 1 or lake 2; never the sea, 3) within
+// `reach` coarse cells (Chebyshev) of the point's coarse cell, ring by ring,
+// each ring scanned row by row: ring 0 when none, and that cell's water
+// level in metres (a lake's surface e + depth, a river cell's e).
+struct FreshWater {
+    int ring = 0;
+    float level = 0.0f;
+};
+inline constexpr int REED_REACH = 3;
+[[nodiscard]] FreshWater fresh_water_near(const CoverInputs& in, double X, double Z, int reach = REED_REACH);
+// Ferns like wet ground: 1000 with no water near, else 1000 + 3000 x (1000,
+// 667, 333)[ring - 1] / 1000.
+[[nodiscard]] int fern_wet_factor(int ring) noexcept;
+// Reeds at a water's edge (Q8 per tile, before the patch and 4.2's
+// modifiers): 768 x (1000, 550, 200)[ring - 1] / 1000, times the height
+// factor (0 below 0.6 m under the level, 1000 up to 0.5 m above it, 0 at
+// 1.5 m), the flat factor (1000 up to a slope of 15 cm per m, 0 at 35) and
+// a quarter on forest floor (reeds want light).
+// Only on land types 1 to 8; 0 without fresh water near.
+[[nodiscard]] std::uint32_t reed_edge_q8(const CoverGround& g, int ring, float dh_m) noexcept;
+// Corruption (7.4 rows 4 and 5 for c8 to c11): thinned with the share
+// dry * 7 / 10 (draw CORRUPT_THIN) and browned by the dry share.
+inline constexpr int CORRUPT_THIN = 8;
 
 struct CoverV9 {
     // The atlas cells of each kind's asset (the manifest's `cells`).
-    std::array<int, COVER_KIND_COUNT_V9> cells = {1, 1, 1, 1, 1, 1, 1, 1};
+    std::array<int, COVER_KIND_COUNT_V9> cells = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
     // 7.3's grid (n * n coarse cells, per mille); empty: no corruption.
     std::span<const std::uint16_t> corruption;
 };
-// 4.3 with kinds 0 to 7 (the loop j = 0..7, so c0 to c5 are V3D-08's draws),
+// 4.3 with kinds 0 to 11 (the loop j = 0..11, so c0 to c5 are V3D-08's draws),
 // the atlas cell of 3.4 (cell = allowed[(h >> 56) mod n]) and the
 // corruption swaps of 7.4 at the tile's coarse cell: the bare threshold of
 // c0 and c1 raised by c / 4, c0 drawn as c1 with the dry share, c6 dropped

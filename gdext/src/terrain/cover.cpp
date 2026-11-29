@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <initializer_list>
 #include <limits>
 
 #include "terrain/corruption.hpp"
@@ -152,11 +153,32 @@ const std::array<std::array<std::uint32_t, COVER_KIND_COUNT_V9>, GROUND_TYPE_COU
     t[5][7] = 410;
     t[6][6] = 26;
     t[8][6] = 77;
+    // c8 bracken (times the altitude and bracken patch factors): forest
+    // floor, heath and moor edges, a little into grassland and carr.
+    t[1][8] = 26;
+    t[2][8] = 154;
+    t[3][8] = 38;
+    t[7][8] = 154;
+    t[8][8] = 77;
+    // c9 ferns (times the wet and fern patch factors): shaded wet woods.
+    t[2][9] = 38;
+    t[3][9] = 102;
+    // c10 reeds: wet ground alone; any land type 1 to 8 at a water's edge
+    // (reed_edge_q8, the larger of the two). Times the reed patch factor.
+    t[3][10] = 77;
+    t[4][10] = 512;
+    t[5][10] = 307;
+    // c11 silver grass (times the silver patch factor): sparse tufts.
+    t[1][11] = 13;
+    t[6][11] = 13;
+    t[7][11] = 20;
+    t[8][11] = 8;
     return t;
 }();
 
 const std::array<CoverSize, COVER_KIND_COUNT_V9> COVER_SIZE_V9 = {
-    {{600, 1400}, {600, 1400}, {700, 1300}, {800, 1200}, {800, 1200}, {400, 1600}, {700, 1300}, {700, 1300}}};
+    {{600, 1400}, {600, 1400}, {700, 1300}, {800, 1200}, {800, 1200}, {400, 1600}, {700, 1300}, {700, 1300},
+     {670, 1330}, {750, 1250}, {750, 1250}, {800, 1200}}};
 
 int meadow_factor(int p) noexcept {
     if (p < 300 || p >= 700) {
@@ -185,6 +207,10 @@ std::vector<int> cover_cells_allowed(int kind, int ground, int cells) {
             case 6: allowed = {3, 4, 5}; break;
             case 8: allowed = {1, 2, 4}; break;
             default: break;
+        }
+    } else if (kind >= 8 && kind < COVER_KIND_COUNT_V9) {
+        for (int c = 0; c < cells; ++c) {
+            allowed.push_back(c);
         }
     } else if (kind == 2) {
         switch (ground) {
@@ -250,6 +276,88 @@ int cover_patch_density(int p) noexcept {
 }
 
 int cover_patch_height(int p) noexcept { return 600 + std::clamp(p, 0, 1000) * 1000 / 1000; }
+
+int cover_patch_keyed(std::uint64_t seed, std::uint64_t key, float lattice_m, float X, float Z) noexcept {
+    const std::uint64_t k = mix64(seed ^ key);
+    const float v = 0.7f * value_noise(k, X / lattice_m, Z / lattice_m) +
+                    0.3f * value_noise(mix64(k), 3.0f * X / lattice_m, 3.0f * Z / lattice_m);
+    const float s = std::clamp(0.5f + (v - 0.5f) * 2.4f, 0.0f, 1.0f);
+    return static_cast<int>(std::lround(s * 1000.0f));
+}
+
+namespace {
+
+// Piecewise linear through (x, y) points, flat outside.
+int ramp(int p, std::initializer_list<std::array<int, 2>> pts) noexcept {
+    const std::array<int, 2>* prev = nullptr;
+    for (const auto& q : pts) {
+        if (p < q[0]) {
+            if (prev == nullptr) {
+                return q[1];
+            }
+            return (*prev)[1] + (p - (*prev)[0]) * (q[1] - (*prev)[1]) / (q[0] - (*prev)[0]);
+        }
+        prev = &q;
+    }
+    return prev != nullptr ? (*prev)[1] : 0;
+}
+
+}  // namespace
+
+int bracken_patch_factor(int p) noexcept { return ramp(std::clamp(p, 0, 1000), {{450, 0}, {750, 2000}, {1000, 2500}}); }
+int fern_patch_factor(int p) noexcept { return ramp(std::clamp(p, 0, 1000), {{400, 0}, {800, 2000}}); }
+int reed_patch_factor(int p) noexcept { return ramp(std::clamp(p, 0, 1000), {{250, 0}, {450, 1000}, {800, 1600}}); }
+int silver_patch_factor(int p) noexcept { return ramp(std::clamp(p, 0, 1000), {{350, 0}, {900, 3000}}); }
+int bracken_altitude_factor(int e) noexcept { return ramp(e, {{4000, 1000}, {9000, 0}}); }
+
+FreshWater fresh_water_near(const CoverInputs& in, double X, double Z, int reach) {
+    FreshWater w;
+    if (in.water.empty()) {
+        return w;
+    }
+    const Layout& L = *in.layout;
+    const int n = L.n;
+    const int cx = std::clamp(static_cast<int>(std::floor((X - static_cast<double>(L.origin)) / 16.0 + 0.5)), 0, n - 1);
+    const int cy = std::clamp(static_cast<int>(std::floor((Z - static_cast<double>(L.origin)) / 16.0 + 0.5)), 0, n - 1);
+    for (int r = 1; r <= reach; ++r) {
+        for (int y = cy - r; y <= cy + r; ++y) {
+            for (int x = cx - r; x <= cx + r; ++x) {
+                if ((std::abs(x - cx) != r && std::abs(y - cy) != r) || x < 0 || y < 0 || x >= n || y >= n) {
+                    continue;
+                }
+                const std::size_t c = at(n, x, y);
+                const std::uint8_t t = in.water[c];
+                if (t != 1 && t != 2) {
+                    continue;
+                }
+                const std::int32_t e = in.elevation[c];
+                const std::int32_t d = (t == 2 && !in.water_depth.empty()) ? static_cast<std::int32_t>(in.water_depth[c]) : 0;
+                w.ring = r;
+                w.level = static_cast<float>(e + d) / 10.0f;
+                return w;
+            }
+        }
+    }
+    return w;
+}
+
+int fern_wet_factor(int ring) noexcept {
+    static constexpr std::array<int, 3> W = {1000, 667, 333};
+    return ring >= 1 && ring <= 3 ? 1000 + 3000 * W[static_cast<std::size_t>(ring - 1)] / 1000 : 1000;
+}
+
+std::uint32_t reed_edge_q8(const CoverGround& g, int ring, float dh) noexcept {
+    static constexpr std::array<std::int64_t, 3> R = {1000, 550, 200};
+    if (ring < 1 || ring > 3 || g.base < 1 || g.base > 8) {
+        return 0;
+    }
+    const auto dcm = static_cast<int>(std::lround(static_cast<double>(dh) * 100.0));
+    const std::int64_t fh = dcm < -60 ? 0 : ramp(dcm, {{50, 1000}, {150, 0}});
+    const std::int64_t ff = ramp(g.slope_cm, {{15, 1000}, {35, 0}});
+    // Under trees (forest floor) a bank keeps a quarter: reeds want light.
+    const std::int64_t fg = g.base == 2 ? 250 : 1000;
+    return static_cast<std::uint32_t>(768 * R[static_cast<std::size_t>(ring - 1)] / 1000 * fh / 1000 * ff / 1000 * fg / 1000);
+}
 
 float cover_jitter(std::uint64_t draw) noexcept { return static_cast<float>(2 * (draw >> 57) + 1) / 128.0f - 1.0f; }
 
@@ -342,9 +450,20 @@ std::vector<float> cover_buffer(std::span<const CoverInstance> instances, const 
         p[9] = 0.0f;
         p[10] = s * c;
         p[11] = in.z;
-        p[12] = rgb[0] * t * static_cast<float>(bf[0]) / 1000.0f;
-        p[13] = rgb[1] * t * static_cast<float>(bf[1]) / 1000.0f;
-        p[14] = rgb[2] * t * static_cast<float>(bf[2]) / 1000.0f;
+        std::array<float, 3> col = {rgb[0] * t * static_cast<float>(bf[0]) / 1000.0f, rgb[1] * t * static_cast<float>(bf[1]) / 1000.0f,
+                                    rgb[2] * t * static_cast<float>(bf[2]) / 1000.0f};
+        if (in.brown > 0) {
+            // c8 to c11 under corruption: towards a dead-bracken brown of the same luminance.
+            const float lum = 0.2126f * col[0] + 0.7152f * col[1] + 0.0722f * col[2];
+            const std::array<float, 3> brown = {1.35f * lum, 1.0f * lum, 0.55f * lum};
+            const float w = 0.85f * static_cast<float>(in.brown) / 255.0f;
+            for (std::size_t q = 0; q < 3; ++q) {
+                col[q] += (brown[q] - col[q]) * w;
+            }
+        }
+        p[12] = col[0];
+        p[13] = col[1];
+        p[14] = col[2];
         p[15] = 1.0f;
         p[16] = static_cast<float>(in.fade) / 255.0f;
         p[17] = static_cast<float>(in.tint) / 255.0f;
@@ -381,6 +500,33 @@ std::array<std::vector<CoverInstance>, COVER_KIND_COUNT_V9> cover_candidates_v9(
             bool any = false;
             for (int k = 0; k < COVER_KIND_COUNT_V9; ++k) {
                 e[static_cast<std::size_t>(k)] = cover_expected_v9(g, k, in.density_pm);
+            }
+            if (cover_ground_ok(g)) {
+                // c8 to c11: their own factors (cover.hpp).
+                const std::size_t cc = at(N, std::clamp(static_cast<int>(std::floor((static_cast<double>(Xc) - static_cast<double>(L.origin)) / 16.0 + 0.5)), 0, N - 1),
+                                          std::clamp(static_cast<int>(std::floor((static_cast<double>(Zc) - static_cast<double>(L.origin)) / 16.0 + 0.5)), 0, N - 1));
+                const FreshWater fw = fresh_water_near(in, static_cast<double>(Xc), static_cast<double>(Zc));
+                auto scale = [](std::uint32_t q, int pm) {
+                    return static_cast<std::uint32_t>(static_cast<std::uint64_t>(q) * static_cast<std::uint64_t>(std::max(0, pm)) / 1000u);
+                };
+                if (e[8] != 0) {
+                    e[8] = scale(scale(e[8], bracken_altitude_factor(in.elevation[cc])),
+                                 bracken_patch_factor(cover_patch_keyed(in.seed, BRACKEN_PATCH_KEY, BRACKEN_PATCH_M, Xc, Zc)));
+                }
+                if (e[9] != 0) {
+                    e[9] = scale(scale(e[9], fern_wet_factor(fw.ring)),
+                                 fern_patch_factor(cover_patch_keyed(in.seed, FERN_PATCH_KEY, FERN_PATCH_M, Xc, Zc)));
+                }
+                const std::uint32_t edge = fw.ring > 0 ? reed_edge_q8(g, fw.ring, ground_height(*in.field, Xc, Zc) - fw.level) : 0u;
+                const std::uint32_t reed = std::max(COVER_DENSITY_V9[g.base][10], edge);
+                e[10] = reed == 0 ? 0u
+                                  : scale(expected_from(g, 10, reed, in.density_pm),
+                                          reed_patch_factor(cover_patch_keyed(in.seed, REED_PATCH_KEY, REED_PATCH_M, Xc, Zc)));
+                if (e[11] != 0) {
+                    e[11] = scale(e[11], silver_patch_factor(cover_patch_keyed(in.seed, SILVER_PATCH_KEY, SILVER_PATCH_M, Xc, Zc)));
+                }
+            }
+            for (int k = 0; k < COVER_KIND_COUNT_V9; ++k) {
                 any = any || e[static_cast<std::size_t>(k)] != 0;
             }
             if (!any) {
@@ -401,7 +547,7 @@ std::array<std::vector<CoverInstance>, COVER_KIND_COUNT_V9> cover_candidates_v9(
                 if (k <= 1) {
                     const int pd = c > 0 && patch < 150 + corruption_bare_raise(c) ? 0 : cover_patch_density(patch);
                     ek = static_cast<std::uint32_t>(static_cast<std::uint64_t>(ek) * static_cast<std::uint64_t>(pd) / 1000u);
-                } else if ((k == 2 || k == 3) && c > 0 && patch < 150 + corruption_bare_raise(c)) {
+                } else if ((k == 2 || k == 3 || k >= 8) && c > 0 && patch < 150 + corruption_bare_raise(c)) {
                     // Tune 2: the blight's bare patches take the forest floor's
                     // ferns and litter too.
                     ek = 0;
@@ -417,7 +563,7 @@ std::array<std::vector<CoverInstance>, COVER_KIND_COUNT_V9> cover_candidates_v9(
                 const std::uint32_t count = (ek >> 8) + ((hc & 0xFF) < (ek & 0xFF) ? 1u : 0u);
                 const CoverSize sz = COVER_SIZE_V9[k];
                 std::vector<int> allowed;
-                if (k == 2 || k == 6) {
+                if (k == 2 || k == 6 || k >= 8) {
                     allowed = cover_cells_allowed(static_cast<int>(k), g.base, v9.cells[k]);
                 }
                 for (std::uint64_t m = 0; m < count; ++m) {
@@ -450,6 +596,14 @@ std::array<std::vector<CoverInstance>, COVER_KIND_COUNT_V9> cover_candidates_v9(
                     }
                     if (c > 0 && k == 6 && corruption_draw(h, CORRUPT_FLOWER) >= static_cast<std::uint32_t>(corruption_flower_keep(c))) {
                         continue;  // flowers gone
+                    }
+                    if (c > 0 && k >= 8) {
+                        // Ferns, reeds and tall grasses thin out and brown.
+                        const int dry = corruption_dry_share(c);
+                        if (corruption_draw(h, CORRUPT_THIN) < static_cast<std::uint32_t>(dry * 7 / 10)) {
+                            continue;
+                        }
+                        ci.brown = static_cast<std::uint8_t>(dry * 255 / 1000);
                     }
                     out[kind].push_back(ci);
                 }
