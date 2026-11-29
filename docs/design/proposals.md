@@ -1765,3 +1765,7 @@ Status: decided by Paul after reading `docs/reviews/p5-11-artifacts-world-critic
 ### Artifacts follow-ups: three more answers from Paul (2026-11-29)
 
 Status: decided by Paul. (1) The review of phase P5 waits for the P5-11a follow-ups ("We can wait for the 11a followups"). (2) Casting out as the lead read it (one test per figure and artifact, the relic lost at a named place, an event in the chronicle) "is fine but the artifact should be findable by the PC later (maybe a quest hook?)": the cast-out artifact keeps a place in the world file that P6's sites and quest hooks can use. (3) "Forsworn as a quest hook is also great": a Forsworn hero's later story stays out of history and goes to P6's quest hooks; and "lets make the wording make sense for the gift": the wording of an evil god's gift (critic's F4) joins P5-11a. Paul also looked through the seed 42 world: "I think the artifacts are used well"; and the `Old ruins` box stays off by default.
+
+### A corrupted ruler's dark deed: a stage of its own after P5-11a (Paul, 2026-11-29)
+
+Status: decided. Q-P5-11a-4: "I agree with your suggestion on merging P5-11a". P5-11a merges as built, with corruptions cited at about 16% pooled; whether and how a corrupted ruler always commits an act a reader can follow (turning on a neighbour, an ally or their own general at the corruption itself) is specified and calibrated as a small stage of its own after it.
