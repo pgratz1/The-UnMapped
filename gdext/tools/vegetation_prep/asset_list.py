@@ -145,14 +145,14 @@ for v in json.load(open(os.path.join(JOBS, "variants.json"))):
     d = {k: v[k] for k in ("name", "kind") if k in v}
     if "slot" in v:
         d.update(slot=v["slot"], variant=v["variant"], weight=v["weight"])
-        for k in ("materials", "group"):
+        for k in ("materials", "group", "tint"):
             if k in v:
                 d[k] = v[k]
     else:
         d["cover"] = v["cover"]
         if v.get("cells"):
             d["cells"] = v["cells"]
-    d.update(source="Sketchfab", licence="CC-BY-4.0", fetched=FETCHED, changes=CHANGES, modified=True)
+    d.update(source="Sketchfab", licence="CC-BY-4.0", fetched=FETCHED, changes=v.get("changes", CHANGES), modified=True)
     if len(infos) == 1:
         i = infos[0]
         d.update(page=i["page"], title=i["title"], author=i["author"], author_url=i["author_url"],

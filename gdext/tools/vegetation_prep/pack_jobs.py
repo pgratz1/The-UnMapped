@@ -43,9 +43,10 @@ def job(name, pack, kind, tris, mats, maps, variants, slot, **extra):
         row["slot" if isinstance(slot, int) else "cover"] = slot
         if not own_maps and owner and owner != aname:
             row["materials"] = owner
-        if "group" in ex:
-            row["group"] = ex.pop("group")
-            v.pop("group", None)
+        for k in ("group", "tint", "changes"):
+            if k in ex:
+                row[k] = ex[k]
+                v.pop(k, None)
         VARIANTS.append(row)
     j = {"pack": name, "gltf": os.path.join(PACKS, pack, "scene.gltf"), "kind": kind, "tris": tris, "mats": mats,
          "maps": maps, "variants": vs}
@@ -154,6 +155,59 @@ job("tj_stump", P, "stump", STUMP, None, {},
     [("tj_stump_%d" % (k - 4), "stump %d" % (k - 4), w, ["Object_%d" % (k - 3)], None,
       {"maps": stump_maps(k), "mats": {"bark": ["Material.%03d" % k]}, "lod1_tris": 600})
      for k, w in ((5, 340), (6, 330), (7, 330))], 22, bark_max=[1024, 1024])
+
+# Slots 24 to 28, dead oak, maple, birch, pine and fir (Paul, 2026-11-29: "start from the models we have
+# and make some procedural changes to generate more variety"): two dead trees per living LOLIPOP species,
+# each from another source variant than the other. The job gathers the bark alone (the foliage cards are
+# removed), prep_pack.py's derive_dead drops a seeded share of the small branches and twigs and, for the
+# second variant, breaks the top; the bark is greyed and darkened by the manifest's tint. Derivatives of
+# CC BY 4.0 models: the manifest's "changes" says so. Bark maps at 1024 x 1024.
+DERIVED = ("Derived dead tree: foliage cards removed, a seeded share of small branches and twigs pruned{top}; "
+           "bark greyed by a tint at run time; converted to glb; LODs reduced; impostors rebaked; bark maps "
+           "resized and re-encoded.")
+
+
+def dead_job(name, pack, slot, bark_mat, bark_maps, variants):
+    vs = []
+    for k, (src0, src1, cut, tint) in enumerate(variants):
+        derive = {"prune": 0.45, "small": 0.12, "seed": 9 + k}
+        if cut:
+            derive["break_top"] = cut
+        top = ", top broken at %d %% of the height" % round(cut * 100) if cut else ""
+        vs.append(("%s_%d" % (name, k + 1), "dead %d" % (k + 1), 500, [src0], [src1] if src1 else None,
+                   {"derive": derive, "drop_below_ground": False, "tint": tint, "changes": DERIVED.format(top=top)}))
+    job(name, pack, "dead", DEAD, {"bark": [bark_mat]}, {"bark": bark_maps}, vs, slot, bark_max=[1024, 1024])
+
+
+def lp_bark(pack, mat, rough=1):
+    m = {"colour": tex(pack, mat + "_baseColor.png"), "normal": tex(pack, mat + "_normal.png")}
+    if rough is not None:
+        m.update(rough=tex(pack, mat + "_metallicRoughness.png"), rough_channel=rough)
+    return m
+
+
+GREY = [0.78, 0.78, 0.80]
+DARK = [0.62, 0.61, 0.62]
+P = "oak_trees_pack_17var_lods_seasons_gameready"
+dead_job("lp_dead_oak", P, 24, "Bark_Mat", lp_bark(P, "Bark_Mat"),
+         [("Large_oak_tree_004_LOD0_", "Large_oak_tree_004_LOD2_", None, GREY),
+          ("Big_oak_tree__001_LOD0_", "Big_oak_tree__001_LOD1_", 0.68, DARK)])
+P = "maple_trees_pack_lowpoly_game_ready_lods"
+dead_job("lp_dead_maple", P, 25, "Bark_Mat", lp_bark(P, "Bark_Mat"),
+         [("Acer_large_3_LOD0_", "Acer_large_3_LOD1_", None, GREY),
+          ("Acer_medium_1_LOD0_", "Acer_medium_1_LOD1_", 0.7, DARK)])
+P = "five_birch_trees_pack_lowpoly_lods"
+dead_job("lp_dead_birch", P, 26, "Birch_bark", lp_bark(P, "Birch_bark", None),
+         [("Birch_2_Birch_", "Birch_2_LOD2_", None, [0.86, 0.85, 0.86]),
+          ("Birch_4_Birch_", "Birch_4_LOD2_", 0.62, [0.72, 0.71, 0.72])])
+P = "pine_trees_pack_lowpoly_game_ready_lods"
+dead_job("lp_dead_pine", P, 27, "Bark_Mat", lp_bark(P, "Bark_Mat"),
+         [("Pine_big_1_LOD0_", "Pine_big_1_LOD1_", None, GREY),
+          ("Pine_medium_1_LOD0_", "Pine_medium_1_LOD1_", 0.6, DARK)])
+P = "realistic_fir_trees_pack_lods_gameready"
+dead_job("lp_dead_fir", P, 28, "Bark_Mat", lp_bark(P, "Bark_Mat", 0),
+         [("Christmas tree_3_LOD0_", "Christmas tree_3_LOD2_", None, GREY),
+          ("Christmas tree_6_LOD0_", "Christmas tree_6_LOD1_", 0.62, DARK)])
 
 # Slot 5, broadleaf bush (hazel and hawthorn stand-in): two big, two medium, two small.
 P = "bush_models_pack_gameready_lods"

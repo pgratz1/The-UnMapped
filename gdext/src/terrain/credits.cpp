@@ -6,7 +6,9 @@
 #include <iterator>
 #include <map>
 #include <set>
+#include <string>
 #include <system_error>
+#include <tuple>
 #include <utility>
 
 #include <toml.hpp>
@@ -74,12 +76,12 @@ std::string credits_text(std::span<const CreditAsset> assets) {
         std::set<std::string> names;
         const CreditAsset* first = nullptr;
     };
-    std::map<std::pair<std::string, std::string>, ByEntry> by;
+    std::map<std::tuple<std::string, std::string, std::string>, ByEntry> by;  // (title, author, changes)
     std::map<std::pair<std::string, std::string>, std::set<std::string>> statement;
     std::map<std::string, std::set<std::string>> cc0;
     for (const CreditAsset& a : assets) {
         if (a.licence == "CC-BY-3.0" || a.licence == "CC-BY-4.0" || a.licence == "CC-BY-SA-3.0" || a.licence == "CC-BY-SA-4.0") {
-            ByEntry& e = by[{a.title, a.author}];
+            ByEntry& e = by[{a.title, a.author, a.changes}];
             e.names.insert(a.name);
             if (e.first == nullptr || a.name < e.first->name) {
                 e.first = &a;

@@ -74,6 +74,12 @@ const std::array<SpeciesInfo, SPECIES_SLOTS> SPECIES = {{
     {21, DEAD_KIND, "dead fantasy oak", "yag_dead_oak", "", false, 14.0f, 4, TREE_NEAR, 6000.0f, DEAD_TRIS},
     {22, STUMP_KIND, "stump", "tcj_stump", "", false, 0.8f, 4, SNAG_NEAR, 3000.0f, STUMP_TRIS},
     {23, 2, "lilac", "lp_lilac", "", false, 3.0f, 3, SHRUB_NEAR, 0.0f, SHRUB_TRIS},
+    // As built (Paul, 2026-11-29): dead trees made from the living LOLIPOP trees.
+    {24, DEAD_KIND, "dead oak", "lp_dead_oak", "", false, 20.0f, 4, TREE_NEAR, 6000.0f, DEAD_TRIS},
+    {25, DEAD_KIND, "dead maple", "lp_dead_maple", "", false, 18.0f, 4, TREE_NEAR, 6000.0f, DEAD_TRIS},
+    {26, DEAD_KIND, "dead birch", "lp_dead_birch", "", false, 17.0f, 4, TREE_NEAR, 6000.0f, DEAD_TRIS},
+    {27, DEAD_KIND, "dead pine", "lp_dead_pine", "", false, 18.0f, 4, TREE_NEAR, 6000.0f, DEAD_TRIS},
+    {28, DEAD_KIND, "dead fir", "lp_dead_fir", "", false, 22.0f, 4, TREE_NEAR, 6000.0f, DEAD_TRIS},
 }};
 
 int far_id_of_slot(int slot) noexcept {
@@ -680,7 +686,7 @@ std::optional<ModelManifest> parse_model_manifest(std::string_view text, std::st
                                       "prep_version", "crown_rgb", "bark_rgb", "set", "statement", "statement_date",
                                       "statement_note", "textures", "source_file", "file", "texture_source", "variant", "weight",
                                       "materials", "group", "cells", "title", "author", "author_url", "attribution", "changes",
-                                      "licence_source", "modified", "ai_generated"},
+                                      "licence_source", "modified", "ai_generated", "tint"},
                                  where)
                    : r.keys_only(*t, {"name", "slot", "cover", "kind", "source", "page", "licence", "fetched", "height_m", "tris",
                                       "prep_version", "crown_rgb", "bark_rgb", "set", "statement", "statement_date",
@@ -729,6 +735,9 @@ std::optional<ModelManifest> parse_model_manifest(std::string_view text, std::st
                 }
                 a.weight = static_cast<int>(weight);
                 a.cells = static_cast<int>(cells);
+                if (t->get("tint") != nullptr && !r.rgb(*t, "tint", a.tint, where)) {
+                    return std::nullopt;
+                }
                 if (const auto* flag = t->get("modified")) {
                     const auto b = flag->value<bool>();
                     if (!b) {
@@ -1665,11 +1674,13 @@ int pick_variant(const SpeciesContext& ctx, const Instance& in, int slot) {
 
 // The per-mille draw of 7.4's corruption choice "dead model" among the
 // rows' slots with a mesh (renormalised); -1 when none has one.
-int dead_model(int c, std::uint64_t h, std::uint32_t mask) {
+int dead_model(int c, std::uint64_t h, std::uint32_t mask, int living) {
     std::array<std::pair<int, int>, 3> w{};
     std::size_t n = 0;
     if (c < 500) {
-        w[n++] = {20, 700};
+        // As built: the dead tree of the living species, else 7.4's slot 20.
+        const int own = dead_slot_of(living);
+        w[n++] = {own >= 0 && has_mesh(mask, own) ? own : 20, 700};
         w[n++] = {22, 300};
     } else {
         w[n++] = {20, 450};
@@ -1762,6 +1773,11 @@ SpeciesPick species_draw_v9(int kind, const Instance& in, PlaceClass cls, std::i
         } else if (d < static_cast<std::uint64_t>(NATURAL_DEAD_PM + NATURAL_STUMP_PM)) {
             dead = SLOT_STUMP;
         }
+        if (dead == SLOT_NATURAL_DEAD) {
+            // As built: the dead tree of the living species where it has a mesh.
+            const int own = dead_slot_of(p.slot);
+            dead = own >= 0 && has_mesh(ctx.mask, own) ? own : dead;
+        }
         if (dead >= 0 && has_mesh(ctx.mask, dead)) {
             p.slot = dead;
             p.variant = pick_variant(ctx, in, dead);
@@ -1771,7 +1787,7 @@ SpeciesPick species_draw_v9(int kind, const Instance& in, PlaceClass cls, std::i
     }
     // 7.4 rows 1 and 2.
     if (c_eff > 0 && corruption_draw(in.hash, CORRUPT_DEAD) < static_cast<std::uint32_t>(corruption_dead_share(c_eff))) {
-        const int dead = dead_model(c_eff, in.hash, ctx.mask);
+        const int dead = dead_model(c_eff, in.hash, ctx.mask, p.slot);
         if (dead >= 0) {
             p.slot = dead;
             p.variant = pick_variant(ctx, in, dead);
@@ -1779,6 +1795,99 @@ SpeciesPick species_draw_v9(int kind, const Instance& in, PlaceClass cls, std::i
         }
     }
     return p;
+}
+
+int dead_slot_of(int living) noexcept {
+    switch (living) {
+        case 0:
+            return 24;
+        case 16:
+            return 25;
+        case 17:
+            return 26;
+        case 3:
+            return 27;
+        case 18:
+            return 28;
+        default:
+            return -1;
+    }
+}
+
+bool varied_slot(int slot) noexcept {
+    if (slot < 0 || slot >= SPECIES_SLOTS) {
+        return false;
+    }
+    const int k = SPECIES[static_cast<std::size_t>(slot)].kind;
+    return k == DEAD_KIND || k == STUMP_KIND || k == 4;
+}
+
+void instance_floats(const Instance& in, int slot, std::uint8_t tint_mode, float alpha, float* p) noexcept {
+    const float s = static_cast<float>(in.scale_pm) / 1000.0f;
+    float yaw = static_cast<float>(in.yaw1024) * (6.28318530717958647692f / 1024.0f);
+    const float v = static_cast<float>(200 + static_cast<int>(in.tint) * 55 / 255) / 255.0f;
+    std::array<float, 3> rgb = {v, tint_mode == 1 ? 0.45f * v : v, tint_mode == 1 ? 0.45f * v : v};
+    // Basis = lean x yaw x diag(sx, sy, sz) x s (rows).
+    float sx = s;
+    float sy = s;
+    float sz = s;
+    float lean = 0.0f;
+    float dir = 0.0f;
+    if (varied_slot(slot)) {
+        const std::uint64_t k = mix64(in.hash ^ DEAD_VARIATION_KEY);
+        const auto field = [k](int shift, int bits) { return static_cast<int>((k >> shift) & ((1ull << bits) - 1)); };
+        const auto span = [](int x10, int pm) { return 1.0f + static_cast<float>((x10 - 512) * 2 * pm) / (1023.0f * 1000.0f); };
+        yaw += static_cast<float>(field(0, 10)) * (6.28318530717958647692f / 1024.0f);
+        sx *= span(field(10, 10), DEAD_SCALE_PM);
+        sy *= span(field(20, 10), DEAD_SCALE_PM);
+        sz *= span(field(30, 10), DEAD_SCALE_PM);
+        lean = static_cast<float>(field(40, 8)) / 255.0f * DEAD_LEAN_DEG * (3.14159265358979f / 180.0f);
+        dir = static_cast<float>(field(48, 8)) / 256.0f * 6.28318530717958647692f;
+        if (field(56, 1) != 0) {
+            sx = -sx;  // mirrored
+        }
+        for (std::size_t c = 0; c < 3; ++c) {
+            rgb[c] *= span(field(57 + static_cast<int>(c) * 2, 2) * 341, DEAD_TINT_PM);
+        }
+    }
+    // Yaw about +Y (rows as instance_buffer), then the scale per column.
+    const float c = std::cos(yaw);
+    const float sn = std::sin(yaw);
+    std::array<std::array<float, 3>, 3> m = {{{c * sx, 0.0f, sn * sz}, {0.0f, sy, 0.0f}, {-sn * sx, 0.0f, c * sz}}};
+    if (lean > 0.0f) {
+        // Rotation by `lean` about the horizontal axis (cos dir, 0, sin dir) (Rodrigues).
+        const float ax = std::cos(dir);
+        const float az = std::sin(dir);
+        const float cl = std::cos(lean);
+        const float sl = std::sin(lean);
+        const float t = 1.0f - cl;
+        const std::array<std::array<float, 3>, 3> r = {{{t * ax * ax + cl, -sl * az, t * ax * az},
+                                                         {sl * az, cl, -sl * ax},
+                                                         {t * ax * az, sl * ax, t * az * az + cl}}};
+        std::array<std::array<float, 3>, 3> o{};
+        for (std::size_t i = 0; i < 3; ++i) {
+            for (std::size_t j = 0; j < 3; ++j) {
+                o[i][j] = r[i][0] * m[0][j] + r[i][1] * m[1][j] + r[i][2] * m[2][j];
+            }
+        }
+        m = o;
+    }
+    p[0] = m[0][0];
+    p[1] = m[0][1];
+    p[2] = m[0][2];
+    p[3] = in.x;
+    p[4] = m[1][0];
+    p[5] = m[1][1];
+    p[6] = m[1][2];
+    p[7] = in.y;
+    p[8] = m[2][0];
+    p[9] = m[2][1];
+    p[10] = m[2][2];
+    p[11] = in.z;
+    p[12] = rgb[0];
+    p[13] = rgb[1];
+    p[14] = rgb[2];
+    p[15] = alpha;
 }
 
 int cap_group(int slot) noexcept {

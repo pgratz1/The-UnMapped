@@ -1065,3 +1065,81 @@ TEST_CASE("U117 (spec U114) variety over seed 42 at 1024: A1 to A4") {
     CHECK(differ * 100 >= pairs * 35);
 }
 }
+
+// As built (Paul, 2026-11-29): dead trees of the living species (slots 24
+// to 28) and the per-instance variation of dead trees, stumps and snags.
+TEST_CASE("U118 (as built) dead trees of the living species and their variation") {
+    CHECK(dead_slot_of(0) == 24);
+    CHECK(dead_slot_of(16) == 25);
+    CHECK(dead_slot_of(17) == 26);
+    CHECK(dead_slot_of(3) == 27);
+    CHECK(dead_slot_of(18) == 28);
+    CHECK(dead_slot_of(13) == -1);
+    CHECK(dead_slot_of(19) == -1);
+    SpeciesContext ctx;
+    ctx.seed = 3;
+    ctx.mask = 0;
+    for (int s = 0; s < SPECIES_SLOTS; ++s) {
+        ctx.mask |= 1u << static_cast<unsigned>(s);
+    }
+    // Natural dead: the living slot's own dead tree; corruption below 500
+    // likewise (700 of 1000 of the dead), above 500 7.4's gnarled slots.
+    int own = 0;
+    int natural = 0;
+    int weak_own = 0;
+    int weak_dead = 0;
+    int strong_bad = 0;
+    for (std::uint64_t i = 0; i < 60000; ++i) {
+        const Instance in = inst(i, static_cast<std::uint32_t>(i / 64));
+        SpeciesContext living = ctx;
+        living.mask &= ~((1u << 19) | (1u << 20) | (1u << 21) | (1u << 22) | (0x1Fu << 24));
+        const SpeciesPick alive = species_draw_v9(static_cast<int>(i & 1u), in, PlaceClass::L, 1, living);
+        const SpeciesPick p = species_draw_v9(static_cast<int>(i & 1u), in, PlaceClass::L, 1, ctx);
+        if (p.natural_dead && p.slot != SLOT_STUMP) {
+            ++natural;
+            own += p.slot == (dead_slot_of(alive.slot) >= 0 ? dead_slot_of(alive.slot) : 19) ? 1 : 0;
+        }
+        const SpeciesPick w = species_draw_v9(static_cast<int>(i & 1u), in, PlaceClass::L, 1, ctx, 400);
+        if (w.corrupted) {
+            ++weak_dead;
+            weak_own += w.slot == (dead_slot_of(alive.slot) >= 0 ? dead_slot_of(alive.slot) : 20) ? 1 : 0;
+        }
+        const SpeciesPick st = species_draw_v9(static_cast<int>(i & 1u), in, PlaceClass::L, 1, ctx, 900);
+        if (st.corrupted) {
+            strong_bad += st.slot == 20 || st.slot == 21 || st.slot == 22 ? 0 : 1;
+        }
+    }
+    CHECK(natural > 0);
+    CHECK(own == natural);
+    CHECK(weak_dead > 0);
+    CHECK(std::abs(weak_own * 1000 / weak_dead - 700) <= 25);
+    CHECK(strong_bad == 0);
+    // Variation: other slots are instance_buffer's floats; dead trees, stumps
+    // and snags vary within the bounds, half of them mirrored.
+    int mirrored = 0;
+    const int N = 20000;
+    for (int i = 0; i < N; ++i) {
+        Instance in = inst(static_cast<std::uint64_t>(i) * 7919u, 5);
+        in.x = static_cast<float>(i);
+        in.scale_pm = 1000;
+        float f[16];
+        instance_floats(in, 0, 0, 1.0f, f);
+        const std::vector<float> want = instance_buffer(std::span<const Instance>(&in, 1), 0);
+        CHECK(std::equal(want.begin(), want.end(), f));
+        instance_floats(in, 24 + i % 5, 0, 0.5f, f);
+        const double det = static_cast<double>(f[0] * (f[5] * f[10] - f[6] * f[9]) - f[1] * (f[4] * f[10] - f[6] * f[8]) + f[2] * (f[4] * f[9] - f[5] * f[8]));
+        mirrored += det < 0.0 ? 1 : 0;
+        CHECK(std::abs(det) >= 0.85 * 0.85 * 0.85 - 1e-3);
+        CHECK(std::abs(det) <= 1.15 * 1.15 * 1.15 + 1e-3);
+        // The up column's tilt (y row of the basis's y column against its length).
+        const double up = static_cast<double>(std::sqrt(f[1] * f[1] + f[5] * f[5] + f[9] * f[9]));
+        CHECK(std::acos(std::clamp(static_cast<double>(f[5]) / up, -1.0, 1.0)) <= (static_cast<double>(DEAD_LEAN_DEG) + 0.01) * 3.14159265 / 180.0);
+        const float v = static_cast<float>(200 + static_cast<int>(in.tint) * 55 / 255) / 255.0f;
+        for (int c = 12; c < 15; ++c) {
+            CHECK(std::abs(f[c] / v - 1.0f) <= 0.1001f);
+        }
+        CHECK(f[15] == 0.5f);
+        CHECK(f[3] == in.x);
+    }
+    CHECK(std::abs(mirrored - N / 2) <= N / 20);
+}

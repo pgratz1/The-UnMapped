@@ -39,7 +39,8 @@ struct CreditAsset {
 // 6.4: the header line, then for each section with entries a blank line,
 // its title, a rule of '-' as long as the title, and its entries:
 //  - "Attribution required" (CC-BY-3.0, CC-BY-4.0, CC-BY-SA-3.0, CC-BY-SA-4.0): one entry per
-//    distinct (title, author), ascending by title then author (bytes),
+//    distinct (title, author, changes) (as built: spec 6.4 says (title, author); the dead trees
+//    derived from a living pack carry their own changes), ascending by title, author, changes (bytes),
 //    "<attribution> Modified: <changes>" and "  Used as: <names>", the
 //    attribution and changes of the entry's first asset by name, a blank
 //    line between entries;

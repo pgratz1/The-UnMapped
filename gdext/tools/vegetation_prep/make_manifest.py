@@ -89,6 +89,8 @@ def main():
             for k in ("materials", "group"):
                 if k in a:
                     out.append(k + " = " + q(a[k]))
+            if "tint" in a:  # V3D-09: a dead derivative's bark tint (linear, per channel)
+                out.append("tint = [%.3f, %.3f, %.3f]" % tuple(a["tint"]))
         else:
             out.append("cover = " + q(a["cover"]))
             if "cells" in a:

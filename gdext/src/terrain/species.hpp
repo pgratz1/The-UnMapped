@@ -28,8 +28,11 @@ namespace unmapped::terrain {
 
 // --- 6.1 Species -------------------------------------------------------------------------
 
-// V3D-09 3.1: 24 slots (V3D-08 had 16; slots 16 to 23 are new).
-inline constexpr int SPECIES_SLOTS = 24;
+// V3D-09 3.1: 24 slots (V3D-08 had 16; slots 16 to 23 are new), and as
+// built slots 24 to 28, the dead oak, maple, birch, pine and fir made from
+// the living LOLIPOP trees (Paul, 2026-11-29: more dead-tree variety).
+inline constexpr int SPECIES_SLOTS = 29;
+inline constexpr int V3D09_SPECIES_SLOTS = 24;
 inline constexpr int V3D08_SPECIES_SLOTS = 16;
 // The kind of a slot: V3D-02's mesh ids 0 broadleaf, 1 conifer, 2 shrub,
 // 4 snag, ROCK_KIND for V3D-06's boulders, and (V3D-09) DEAD_KIND for
@@ -249,6 +252,8 @@ struct ModelAsset {
     std::string licence_source;
     std::optional<bool> modified;
     std::optional<bool> ai_generated;
+    // As built (dead derivatives): a linear per-channel bark tint, 1 by default.
+    std::array<double, 3> tint = {1.0, 1.0, 1.0};
     [[nodiscard]] const ModelFile* file(ModelRole role) const noexcept;
     [[nodiscard]] bool is_woodland() const noexcept { return licence == "author-statement"; }
     [[nodiscard]] bool is_by() const noexcept { return licence.starts_with("CC-BY-"); }
@@ -409,6 +414,28 @@ inline constexpr int NATURAL_DEAD_PM = 20;
 inline constexpr int NATURAL_STUMP_PM = 10;
 inline constexpr int SLOT_NATURAL_DEAD = 19;
 inline constexpr int SLOT_STUMP = 22;
+// As built (Paul, 2026-11-29): the dead slot made from a living slot (0 oak
+// 24, 16 maple 25, 17 birch 26, 3 pine 27, 18 fir 28), -1 for the others. A
+// natural dead tree and a tree killed by weak corruption (c < 500) take the
+// dead slot of the living tree drawn there when it has a mesh, else slot 19
+// (natural) or 20 (corruption); strong corruption keeps 7.4's gnarled
+// Quadra3D and Yag1z trees.
+[[nodiscard]] int dead_slot_of(int living) noexcept;
+
+// As built (Paul, 2026-11-29): per-instance keyed variation of dead trees
+// (DEAD_KIND), stumps and snags: an extra yaw, a lean of at most
+// DEAD_LEAN_DEG towards a keyed direction, a scale per axis within
+// +-DEAD_SCALE_PM per mille, a mirror (x negated) for half of them, and a
+// bark tint jitter within +-DEAD_TINT_PM per mille per channel. Other slots:
+// V3D-02's transform and grey, as instance_buffer.
+inline constexpr std::uint64_t DEAD_VARIATION_KEY = 0x6465616476617221ull;  // "deadvar!"
+inline constexpr float DEAD_LEAN_DEG = 4.0f;
+inline constexpr int DEAD_SCALE_PM = 150;
+inline constexpr int DEAD_TINT_PM = 100;
+[[nodiscard]] bool varied_slot(int slot) noexcept;
+// 16 floats (the 3 x 4 rows, then RGBA with A = alpha) for an instance drawn
+// as `slot`; tint_mode as instance_buffer.
+void instance_floats(const Instance& in, int slot, std::uint8_t tint_mode, float alpha, float* out16) noexcept;
 
 // One weighted draw of 5.3: the first entry whose running sum exceeds
 // (r x total) >> 32, entries in the given order; -1 when the total is 0.

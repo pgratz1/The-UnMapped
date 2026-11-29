@@ -46,7 +46,7 @@ def credits_text(assets):
     for a in assets:
         lic = a["licence"]
         if lic in BY:
-            e = by.setdefault((a["title"], a["author"]), {"names": set(), "first": None})
+            e = by.setdefault((a["title"], a["author"], a["changes"]), {"names": set(), "first": None})
             e["names"].add(a["name"])
             if e["first"] is None or key(a["name"]) < key(e["first"]["name"]):
                 e["first"] = a
@@ -61,7 +61,7 @@ def credits_text(assets):
     out = HEADER + "\n"
     if by:
         entries = []
-        for k in sorted(by, key=lambda t: (key(t[0]), key(t[1]))):
+        for k in sorted(by, key=lambda t: (key(t[0]), key(t[1]), key(t[2]))):
             e = by[k]
             entries.append(e["first"]["attribution"] + " Modified: " + e["first"]["changes"] + "\n"
                            + "  Used as: " + join(e["names"]) + "\n")

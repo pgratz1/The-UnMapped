@@ -451,6 +451,61 @@ def impostor_mesh(fw, fh, width, H, w_px, h_px, mat):
     return ob
 
 
+# ---------------------------------------------------------------- dead derivatives
+def loose_parts(bm):
+    seen, parts = set(), []
+    for f in bm.faces:
+        if f.index in seen:
+            continue
+        stack, part = [f], []
+        seen.add(f.index)
+        while stack:
+            g = stack.pop()
+            part.append(g)
+            for e in g.edges:
+                for h in e.link_faces:
+                    if h.index not in seen:
+                        seen.add(h.index)
+                        stack.append(h)
+        parts.append(part)
+    return parts
+
+
+def derive_dead(l0, l1, d, name):
+    """V3D-09 (Paul, 2026-11-29: more dead-tree variety from the models we have): a dead tree made from a
+    living one. The job gathers the bark only, so the foliage cards are gone; here a seeded share
+    (`prune`) of the small loose bark parts (twigs and small branches: under `small` of the largest
+    part's area) is dropped, and with `break_top` every face whose centre lies above that fraction of
+    the tree's height is cut away (a broken crown). The same cut height (in metres) holds for both LODs;
+    each LOD prunes its own parts with a generator seeded from the variant's name and `seed`."""
+    for parts in (l0, l1):
+        parts.pop("leaf", None)
+    assert "bark" in l0 and "bark" in l1, name + ": no bark to derive a dead tree from"
+    H = max(v.co.z for v in l0["bark"].data.vertices)
+    cut = d.get("break_top")
+    for li, parts in enumerate((l0, l1)):
+        rng = random.Random("%s:%d:%d" % (name, d.get("seed", 1), li))
+        o = parts["bark"]
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bm.faces.ensure_lookup_table()
+        ps = loose_parts(bm)
+        areas = [sum(f.calc_area() for f in p) for p in ps]
+        big = max(areas)
+        drop = []
+        for p, a in zip(ps, areas):
+            if a < d.get("small", 0.12) * big and rng.random() < d.get("prune", 0.4):
+                drop += p
+        if cut:
+            zc = cut * H
+            keep_ids = {id(f) for f in drop}
+            drop += [f for f in bm.faces if id(f) not in keep_ids and f.calc_center_median().z > zc]
+        bmesh.ops.delete(bm, geom=list({id(f): f for f in drop}.values()), context="FACES")
+        bm.to_mesh(o.data)
+        bm.free()
+        print("DERIVE", name, "lod", li, "parts", len(ps), "faces left", len(o.data.polygons), flush=True)
+
+
 # ---------------------------------------------------------------- variants
 def material_set(maps):
     return {"bark": bake_material("bark", maps.get("bark", {}).get("colour"), False),
@@ -483,6 +538,8 @@ for var in JOB["variants"]:
     for parts, off in ((l0, off0), (l1, off1)):
         for o in parts.values():
             o.data.transform(Matrix.Translation(off))
+    if "derive" in var:
+        derive_dead(l0, l1, var["derive"], name)
     if var.get("drop_below_ground", KIND == "dead"):
         for parts in (l0, l1):  # roots that hang below the ground are cut at z = -0.3 m
             for o in parts.values():

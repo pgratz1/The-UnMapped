@@ -1381,6 +1381,781 @@ width = 512
 height = 512
 
 [[asset]]
+name = "lp_dead_birch_1"
+slot = 26
+variant = "dead 1"
+weight = 500
+tint = [0.860, 0.850, 0.860]
+kind = "dead"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/five-birch-trees-pack-lowpoly-lods-08fe5117138e4fdaa7ca440ef1201e07"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 9.9286
+tris = [2817, 1499, 6, 6]
+prep_version = 2
+crown_rgb = [0.20000, 0.30000, 0.15000]
+bark_rgb = [0.55247, 0.51871, 0.41809]
+title = "Five Birch trees pack (lowpoly, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Five Birch trees pack (lowpoly, LODs)\" (https://sketchfab.com/3d-models/five-birch-trees-pack-lowpoly-lods-08fe5117138e4fdaa7ca440ef1201e07) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Derived dead tree: foliage cards removed, a seeded share of small branches and twigs pruned; bark greyed by a tint at run time; converted to glb; LODs reduced; impostors rebaked; bark maps resized and re-encoded."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 79af0ad2f285d9e3f2ed09abe674d517a1abc02b2dd9bb6c1a20a7e9643d0726"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!license.txt"
+bytes = 768
+sha256 = "79af0ad2f285d9e3f2ed09abe674d517a1abc02b2dd9bb6c1a20a7e9643d0726"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!scene.bin"
+bytes = 6484784
+sha256 = "dc334ea3026bf7fc6e78b47e068a313856e1f91ab2881299f27d8f7b659db873"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!scene.gltf"
+bytes = 73137
+sha256 = "3df3839e403ae09cb54fad2a094f0c120596b3c2ab0e928a112d9db976d6cec6"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!textures/Birch_bark_baseColor.png"
+bytes = 15129470
+sha256 = "37a68c86c5f0e29a2cef29e322b32b69212654adf397dcbccc17639439551904"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!textures/Birch_bark_normal.png"
+bytes = 32133891
+sha256 = "65b6ee6d205265f750259f7efde4004a02c78db943f29db629197270bda116a4"
+[[asset.file]]
+role = "model"
+file = "lp_dead_birch_1.glb"
+bytes = 184420
+sha256 = "e0b02b591ecd39e163728f3b7102085e99b34eebd10d7c9726e6e2902f40bce8"
+[[asset.file]]
+role = "bark_colour"
+file = "lp_dead_birch_1_bark_colour_1k.jpg"
+bytes = 153235
+sha256 = "85a8740f7d3b824ca2a1f5b057de75915c638403ad91b84442b12938694e1fab"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "bark_normal_gl"
+file = "lp_dead_birch_1_bark_normal_gl_1k.jpg"
+bytes = 265247
+sha256 = "b00258912dd35cd1261011f05e448246446853f97a516cfca3bb049a5b3f77bf"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_dead_birch_1_impostor_colour_512.jpg"
+bytes = 37050
+sha256 = "458a307abdc3252a735b3a30e00bcca66f27fe6eed738537af7099234014c0d9"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_dead_birch_1_impostor_opacity_512.png"
+bytes = 28767
+sha256 = "1e45c73ff82e7779adbe086b01a74a04f1a0335e8d4bb0aa6906028a0a451e52"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_dead_birch_2"
+slot = 26
+variant = "dead 2"
+weight = 500
+materials = "lp_dead_birch_1"
+tint = [0.720, 0.710, 0.720]
+kind = "dead"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/five-birch-trees-pack-lowpoly-lods-08fe5117138e4fdaa7ca440ef1201e07"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 7.2579
+tris = [5319, 1499, 6, 6]
+prep_version = 2
+crown_rgb = [0.20000, 0.30000, 0.15000]
+bark_rgb = [0.55247, 0.51871, 0.41809]
+title = "Five Birch trees pack (lowpoly, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Five Birch trees pack (lowpoly, LODs)\" (https://sketchfab.com/3d-models/five-birch-trees-pack-lowpoly-lods-08fe5117138e4fdaa7ca440ef1201e07) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Derived dead tree: foliage cards removed, a seeded share of small branches and twigs pruned, top broken at 62 % of the height; bark greyed by a tint at run time; converted to glb; LODs reduced; impostors rebaked; bark maps resized and re-encoded."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 79af0ad2f285d9e3f2ed09abe674d517a1abc02b2dd9bb6c1a20a7e9643d0726"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!license.txt"
+bytes = 768
+sha256 = "79af0ad2f285d9e3f2ed09abe674d517a1abc02b2dd9bb6c1a20a7e9643d0726"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!scene.bin"
+bytes = 6484784
+sha256 = "dc334ea3026bf7fc6e78b47e068a313856e1f91ab2881299f27d8f7b659db873"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!scene.gltf"
+bytes = 73137
+sha256 = "3df3839e403ae09cb54fad2a094f0c120596b3c2ab0e928a112d9db976d6cec6"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!textures/Birch_bark_baseColor.png"
+bytes = 15129470
+sha256 = "37a68c86c5f0e29a2cef29e322b32b69212654adf397dcbccc17639439551904"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!textures/Birch_bark_normal.png"
+bytes = 32133891
+sha256 = "65b6ee6d205265f750259f7efde4004a02c78db943f29db629197270bda116a4"
+[[asset.file]]
+role = "model"
+file = "lp_dead_birch_2.glb"
+bytes = 304116
+sha256 = "1e29fe12fee5e485ea77007ee0da74a0ec17b0de7de3b7f6195b1cf36ec50fac"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_dead_birch_2_impostor_colour_512.jpg"
+bytes = 26670
+sha256 = "6d0ab51f867aa6bd427f16de4607494230d472b2d2328a65b69bc8155090e329"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_dead_birch_2_impostor_opacity_512.png"
+bytes = 23361
+sha256 = "07e4ec657708aadc6c68b12914bc297acce814d6fe4ea5c69f583eccc788f633"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_dead_fir_1"
+slot = 28
+variant = "dead 1"
+weight = 500
+tint = [0.780, 0.780, 0.800]
+kind = "dead"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-f58e8b6d733e4b0586e5b7db847b89e7"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 6.6736
+tris = [4037, 552, 6, 6]
+prep_version = 2
+crown_rgb = [0.20000, 0.30000, 0.15000]
+bark_rgb = [0.05015, 0.02857, 0.00900]
+title = "Realistic fir trees pack (LODS, gameready)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Realistic fir trees pack (LODS, gameready)\" (https://sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-f58e8b6d733e4b0586e5b7db847b89e7) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Derived dead tree: foliage cards removed, a seeded share of small branches and twigs pruned; bark greyed by a tint at run time; converted to glb; LODs reduced; impostors rebaked; bark maps resized and re-encoded."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 623dfa368b767c7bee28c60b07e760dfd2350b33a4011b914f4a486a1fcf548b"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!license.txt"
+bytes = 788
+sha256 = "623dfa368b767c7bee28c60b07e760dfd2350b33a4011b914f4a486a1fcf548b"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!scene.bin"
+bytes = 6252984
+sha256 = "60decafe595e4ad3d7a734748b4717abea16e5cc8effe9eba0e0e78c2f2bff00"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!scene.gltf"
+bytes = 153700
+sha256 = "4d465977b873fa9e774e1dec825920d928a49b69efc40069e04a3dcb220ad299"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!textures/Bark_Mat_baseColor.png"
+bytes = 2782114
+sha256 = "76a7f64ebd0d0b8ee5e3bcf0fa07fa0b95043edc5de0eb1d0e196ee8dcc2aa94"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 1106
+sha256 = "6951149935b24af7a03e59c4f9c1ccb6d1a5e9f3cf2ea14299f98267709007e9"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!textures/Bark_Mat_normal.png"
+bytes = 5266940
+sha256 = "144ef17f6f73c6706ea32f4256e7398b8e3a00dd7415d444374327015d5603e0"
+[[asset.file]]
+role = "model"
+file = "lp_dead_fir_1.glb"
+bytes = 208376
+sha256 = "582d4f7c6227a551cbaeabd4ea558306357735f0612cbcf86cfe471d96c78249"
+[[asset.file]]
+role = "bark_colour"
+file = "lp_dead_fir_1_bark_colour_1k.jpg"
+bytes = 117179
+sha256 = "b42d54158f83c6ab3305d64720e6b323bfc2b628cc8c3eeaad1bcd55817751a4"
+width = 512
+height = 1024
+[[asset.file]]
+role = "bark_normal_gl"
+file = "lp_dead_fir_1_bark_normal_gl_1k.jpg"
+bytes = 337948
+sha256 = "37c83ebfd01832092022205bf0d5bea31e297c0af452c053541864f95270c83c"
+width = 512
+height = 1024
+[[asset.file]]
+role = "bark_rough"
+file = "lp_dead_fir_1_bark_rough_1k.png"
+bytes = 2564
+sha256 = "01fb3ca7445a8785d6dafc98f172f50dc6c69ab008ad6e2cda6ea9f25a085704"
+width = 512
+height = 1024
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_dead_fir_1_impostor_colour_512.jpg"
+bytes = 33953
+sha256 = "6178e56dac60364810156fbec98e216ea3e792385594ada42f63e04a019aabbc"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_dead_fir_1_impostor_opacity_512.png"
+bytes = 53718
+sha256 = "17377bedf5c51241a34578f804c72a08e0bd16e4c0a26f792df491efe2835abf"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_dead_fir_2"
+slot = 28
+variant = "dead 2"
+weight = 500
+materials = "lp_dead_fir_1"
+tint = [0.620, 0.610, 0.620]
+kind = "dead"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-f58e8b6d733e4b0586e5b7db847b89e7"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 5.0305
+tris = [3263, 789, 6, 6]
+prep_version = 2
+crown_rgb = [0.20000, 0.30000, 0.15000]
+bark_rgb = [0.05015, 0.02857, 0.00900]
+title = "Realistic fir trees pack (LODS, gameready)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Realistic fir trees pack (LODS, gameready)\" (https://sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-f58e8b6d733e4b0586e5b7db847b89e7) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Derived dead tree: foliage cards removed, a seeded share of small branches and twigs pruned, top broken at 62 % of the height; bark greyed by a tint at run time; converted to glb; LODs reduced; impostors rebaked; bark maps resized and re-encoded."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 623dfa368b767c7bee28c60b07e760dfd2350b33a4011b914f4a486a1fcf548b"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!license.txt"
+bytes = 788
+sha256 = "623dfa368b767c7bee28c60b07e760dfd2350b33a4011b914f4a486a1fcf548b"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!scene.bin"
+bytes = 6252984
+sha256 = "60decafe595e4ad3d7a734748b4717abea16e5cc8effe9eba0e0e78c2f2bff00"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!scene.gltf"
+bytes = 153700
+sha256 = "4d465977b873fa9e774e1dec825920d928a49b69efc40069e04a3dcb220ad299"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!textures/Bark_Mat_baseColor.png"
+bytes = 2782114
+sha256 = "76a7f64ebd0d0b8ee5e3bcf0fa07fa0b95043edc5de0eb1d0e196ee8dcc2aa94"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 1106
+sha256 = "6951149935b24af7a03e59c4f9c1ccb6d1a5e9f3cf2ea14299f98267709007e9"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!textures/Bark_Mat_normal.png"
+bytes = 5266940
+sha256 = "144ef17f6f73c6706ea32f4256e7398b8e3a00dd7415d444374327015d5603e0"
+[[asset.file]]
+role = "model"
+file = "lp_dead_fir_2.glb"
+bytes = 185104
+sha256 = "fcc878fe0fa7d0fe6f3ed484566955f3e8de1922a8f14003cf7c138710367f5c"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_dead_fir_2_impostor_colour_512.jpg"
+bytes = 29277
+sha256 = "43a8d8de4c708688dfbea62e65ea9161e3f08d07b96dc291b698a3ac588a0de4"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_dead_fir_2_impostor_opacity_512.png"
+bytes = 35335
+sha256 = "9daa461f93701a8ae8dab7fbd218440500374cb143d610edc2199c39c9f85dc2"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_dead_maple_1"
+slot = 25
+variant = "dead 1"
+weight = 500
+tint = [0.780, 0.780, 0.800]
+kind = "dead"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/maple-trees-pack-lowpoly-game-ready-lods-b5d2833c258f4054a01ee2b4ef85adf0"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 16.6462
+tris = [2951, 1499, 6, 6]
+prep_version = 2
+crown_rgb = [0.20000, 0.30000, 0.15000]
+bark_rgb = [0.10582, 0.07813, 0.04564]
+title = "Maple trees pack (lowpoly, game ready, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Maple trees pack (lowpoly, game ready, LODs)\" (https://sketchfab.com/3d-models/maple-trees-pack-lowpoly-game-ready-lods-b5d2833c258f4054a01ee2b4ef85adf0) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Derived dead tree: foliage cards removed, a seeded share of small branches and twigs pruned; bark greyed by a tint at run time; converted to glb; LODs reduced; impostors rebaked; bark maps resized and re-encoded."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 e049d4804d343476450d576f1b8c6b7da26fdd0d7cddee4972f9888a26f44cf0"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!license.txt"
+bytes = 794
+sha256 = "e049d4804d343476450d576f1b8c6b7da26fdd0d7cddee4972f9888a26f44cf0"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!scene.bin"
+bytes = 10147424
+sha256 = "115cdff20126ed6060115ad7be167c9d7b723b69300c63cfa6dc6ca9b4bd2dfe"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!scene.gltf"
+bytes = 236817
+sha256 = "81628f2d9fa4cd567e74ddfedfe51a47fc330822d3babd9a36f28794fa9de070"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_baseColor.png"
+bytes = 9183590
+sha256 = "f3547247a8a7d84a97929b46ff11e7b1d75d9cdbd747be8c399094aaa6f18032"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 5267387
+sha256 = "7e2ea409d9e61a7b066a37556488d2c69d9bd6204aea9f9b2723902633ed1bce"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_normal.png"
+bytes = 10305694
+sha256 = "d9face10f9e161034f03ef81b4a1badb224188c71b49a0a6125aaa17d1c17db7"
+[[asset.file]]
+role = "model"
+file = "lp_dead_maple_1.glb"
+bytes = 256836
+sha256 = "f46514c4e8e820d18f4a8b67616c418ce967fa4f68be8aa082b96da054466f88"
+[[asset.file]]
+role = "bark_colour"
+file = "lp_dead_maple_1_bark_colour_1k.jpg"
+bytes = 391262
+sha256 = "0227b6706c036e648f1b1c93eadbd20283d8b225e4fe045b4ec7a8e721eca197"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "bark_normal_gl"
+file = "lp_dead_maple_1_bark_normal_gl_1k.jpg"
+bytes = 659021
+sha256 = "d3fa1b57dcc4e5633d6ad4a3f53c9461b2047c312e0fb6d45c21e72cd2f08ff9"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "bark_rough"
+file = "lp_dead_maple_1_bark_rough_1k.png"
+bytes = 634391
+sha256 = "64290929395b0d5d987578dfb3bb697100663995a261db840e8b559391270e2f"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_dead_maple_1_impostor_colour_512.jpg"
+bytes = 30520
+sha256 = "e63f1b60b479b5a7e0d581743bf1692436a52836420e1c38a1348b11e25d7692"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_dead_maple_1_impostor_opacity_512.png"
+bytes = 31081
+sha256 = "ea10dc0200f5cb31918a0ea0eee9c3a3f5d1c9701eb9864a1af9ffe9fc641f12"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_dead_maple_2"
+slot = 25
+variant = "dead 2"
+weight = 500
+materials = "lp_dead_maple_1"
+tint = [0.620, 0.610, 0.620]
+kind = "dead"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/maple-trees-pack-lowpoly-game-ready-lods-b5d2833c258f4054a01ee2b4ef85adf0"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 8.7029
+tris = [4063, 1472, 6, 6]
+prep_version = 2
+crown_rgb = [0.20000, 0.30000, 0.15000]
+bark_rgb = [0.10582, 0.07813, 0.04564]
+title = "Maple trees pack (lowpoly, game ready, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Maple trees pack (lowpoly, game ready, LODs)\" (https://sketchfab.com/3d-models/maple-trees-pack-lowpoly-game-ready-lods-b5d2833c258f4054a01ee2b4ef85adf0) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Derived dead tree: foliage cards removed, a seeded share of small branches and twigs pruned, top broken at 70 % of the height; bark greyed by a tint at run time; converted to glb; LODs reduced; impostors rebaked; bark maps resized and re-encoded."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 e049d4804d343476450d576f1b8c6b7da26fdd0d7cddee4972f9888a26f44cf0"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!license.txt"
+bytes = 794
+sha256 = "e049d4804d343476450d576f1b8c6b7da26fdd0d7cddee4972f9888a26f44cf0"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!scene.bin"
+bytes = 10147424
+sha256 = "115cdff20126ed6060115ad7be167c9d7b723b69300c63cfa6dc6ca9b4bd2dfe"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!scene.gltf"
+bytes = 236817
+sha256 = "81628f2d9fa4cd567e74ddfedfe51a47fc330822d3babd9a36f28794fa9de070"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_baseColor.png"
+bytes = 9183590
+sha256 = "f3547247a8a7d84a97929b46ff11e7b1d75d9cdbd747be8c399094aaa6f18032"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 5267387
+sha256 = "7e2ea409d9e61a7b066a37556488d2c69d9bd6204aea9f9b2723902633ed1bce"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_normal.png"
+bytes = 10305694
+sha256 = "d9face10f9e161034f03ef81b4a1badb224188c71b49a0a6125aaa17d1c17db7"
+[[asset.file]]
+role = "model"
+file = "lp_dead_maple_2.glb"
+bytes = 309440
+sha256 = "c4c76d5775e4a8dd7f3f0919e6b30a9889988451909dc615a9c64f67cac74250"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_dead_maple_2_impostor_colour_512.jpg"
+bytes = 26734
+sha256 = "1360aa0f0749b235186193fd330983e1bd2fe42c0c6e0d388f1c09c396c5b12f"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_dead_maple_2_impostor_opacity_512.png"
+bytes = 22345
+sha256 = "43366b15e9b61f379ed78f5b58e4dd36e403d147b2c2b97ce3dfad736716b8e1"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_dead_oak_1"
+slot = 24
+variant = "dead 1"
+weight = 500
+tint = [0.780, 0.780, 0.800]
+kind = "dead"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/oak-trees-pack-17var-lods-seasons-gameready-a5e4e64f9f1d4089bdcc6170a9333393"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 22.8492
+tris = [4863, 534, 6, 6]
+prep_version = 2
+crown_rgb = [0.20000, 0.30000, 0.15000]
+bark_rgb = [0.07595, 0.07435, 0.06033]
+title = "Oak trees pack (17var, LODs, seasons, gameready)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Oak trees pack (17var, LODs, seasons, gameready)\" (https://sketchfab.com/3d-models/oak-trees-pack-17var-lods-seasons-gameready-a5e4e64f9f1d4089bdcc6170a9333393) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Derived dead tree: foliage cards removed, a seeded share of small branches and twigs pruned; bark greyed by a tint at run time; converted to glb; LODs reduced; impostors rebaked; bark maps resized and re-encoded."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 2bc7deb7c882c83e12a0c03847bda0c9738c80633520cd00281f653f09c8f1c5"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!license.txt"
+bytes = 808
+sha256 = "2bc7deb7c882c83e12a0c03847bda0c9738c80633520cd00281f653f09c8f1c5"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!scene.bin"
+bytes = 24511320
+sha256 = "181199fc42ffb0601897b4648c6e08f4d216ca188ba525990d6f62ff5f23be79"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!scene.gltf"
+bytes = 316388
+sha256 = "ca48cab3de9217150aedf236ae481c6cd3c9d29456e93b685ff223dff8c4da9d"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Bark_Mat_baseColor.png"
+bytes = 4709582
+sha256 = "2ac9c66e1823febd51e436c77995526591136e69e0dc9fc92f76f02c7774ad43"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 2889000
+sha256 = "cdd6d2d8f3ba64d4f511acbf56acfb598bde2bbe10ba423602ce5e5195c3ecaf"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Bark_Mat_normal.png"
+bytes = 4992672
+sha256 = "b7e3d313c38f520c8bfc24cb71dbb121fc179ef1f3999ab1f7cc416f061da3c3"
+[[asset.file]]
+role = "model"
+file = "lp_dead_oak_1.glb"
+bytes = 211968
+sha256 = "db340d0619bd355809ac492d341423139a60b548e87d8623146dbccbe8377cc6"
+[[asset.file]]
+role = "bark_colour"
+file = "lp_dead_oak_1_bark_colour_1k.jpg"
+bytes = 196485
+sha256 = "2eb4b9b8a08cdb7f424a49a1027e654f7c9ac035eb1a3bde440b4370c57800fd"
+width = 512
+height = 1024
+[[asset.file]]
+role = "bark_normal_gl"
+file = "lp_dead_oak_1_bark_normal_gl_1k.jpg"
+bytes = 268943
+sha256 = "f9c9cf030660458b8f1d6247426e503aeb5769e665969e04c2b39fc34b00e5cd"
+width = 512
+height = 1024
+[[asset.file]]
+role = "bark_rough"
+file = "lp_dead_oak_1_bark_rough_1k.png"
+bytes = 291865
+sha256 = "bc55693c3993bb041831faebdadb4a390111f07ce737fc03ac25138e3bb67f02"
+width = 512
+height = 1024
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_dead_oak_1_impostor_colour_512.jpg"
+bytes = 27218
+sha256 = "7f05b580f93a1df20efb06ab7ab511c0ff518c37fc01f6198d0d434b62155ec7"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_dead_oak_1_impostor_opacity_512.png"
+bytes = 31748
+sha256 = "02bfc38c5cbad1de6f73aea5d496e35584320bb0300a1c834843b8ec34fe8f1a"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_dead_oak_2"
+slot = 24
+variant = "dead 2"
+weight = 500
+materials = "lp_dead_oak_1"
+tint = [0.620, 0.610, 0.620]
+kind = "dead"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/oak-trees-pack-17var-lods-seasons-gameready-a5e4e64f9f1d4089bdcc6170a9333393"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 13.5057
+tris = [2159, 753, 6, 6]
+prep_version = 2
+crown_rgb = [0.20000, 0.30000, 0.15000]
+bark_rgb = [0.07595, 0.07435, 0.06033]
+title = "Oak trees pack (17var, LODs, seasons, gameready)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Oak trees pack (17var, LODs, seasons, gameready)\" (https://sketchfab.com/3d-models/oak-trees-pack-17var-lods-seasons-gameready-a5e4e64f9f1d4089bdcc6170a9333393) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Derived dead tree: foliage cards removed, a seeded share of small branches and twigs pruned, top broken at 68 % of the height; bark greyed by a tint at run time; converted to glb; LODs reduced; impostors rebaked; bark maps resized and re-encoded."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 2bc7deb7c882c83e12a0c03847bda0c9738c80633520cd00281f653f09c8f1c5"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!license.txt"
+bytes = 808
+sha256 = "2bc7deb7c882c83e12a0c03847bda0c9738c80633520cd00281f653f09c8f1c5"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!scene.bin"
+bytes = 24511320
+sha256 = "181199fc42ffb0601897b4648c6e08f4d216ca188ba525990d6f62ff5f23be79"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!scene.gltf"
+bytes = 316388
+sha256 = "ca48cab3de9217150aedf236ae481c6cd3c9d29456e93b685ff223dff8c4da9d"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Bark_Mat_baseColor.png"
+bytes = 4709582
+sha256 = "2ac9c66e1823febd51e436c77995526591136e69e0dc9fc92f76f02c7774ad43"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 2889000
+sha256 = "cdd6d2d8f3ba64d4f511acbf56acfb598bde2bbe10ba423602ce5e5195c3ecaf"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Bark_Mat_normal.png"
+bytes = 4992672
+sha256 = "b7e3d313c38f520c8bfc24cb71dbb121fc179ef1f3999ab1f7cc416f061da3c3"
+[[asset.file]]
+role = "model"
+file = "lp_dead_oak_2.glb"
+bytes = 120992
+sha256 = "b3e7f8aca02bb292047d5a3572d9114ec234945f1f3e6ee48d56caa9b339605a"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_dead_oak_2_impostor_colour_512.jpg"
+bytes = 23044
+sha256 = "d7e185a9d8a7c613bbe47197d568571e696521172a7d6cb3cbc8d10c3bbb1e18"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_dead_oak_2_impostor_opacity_512.png"
+bytes = 20407
+sha256 = "9fd609fec546963977f2070e8bee2dc933107377256a3e76b209bf81651dcf83"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_dead_pine_1"
+slot = 27
+variant = "dead 1"
+weight = 500
+tint = [0.780, 0.780, 0.800]
+kind = "dead"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-e1e9c07b8e2e445c943fec660beefba2"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 15.6221
+tris = [1131, 637, 6, 6]
+prep_version = 2
+crown_rgb = [0.20000, 0.30000, 0.15000]
+bark_rgb = [0.22548, 0.13644, 0.07152]
+title = "Pine trees pack (lowpoly, game ready, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Pine trees pack (lowpoly, game ready, LODs)\" (https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-e1e9c07b8e2e445c943fec660beefba2) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Derived dead tree: foliage cards removed, a seeded share of small branches and twigs pruned; bark greyed by a tint at run time; converted to glb; LODs reduced; impostors rebaked; bark maps resized and re-encoded."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 edb3a5879b2c2ad4c6d211337cb6ee85bbf5cd817ece003b94c33f9998081e52"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!license.txt"
+bytes = 790
+sha256 = "edb3a5879b2c2ad4c6d211337cb6ee85bbf5cd817ece003b94c33f9998081e52"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!scene.bin"
+bytes = 8418012
+sha256 = "6e8682afacb4b72f90cdbc0d544437bdede150ebc274d6da879816686357b026"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!scene.gltf"
+bytes = 266172
+sha256 = "fc09d5cf28646b9e28efe8d80665ffac41752324f6374008bf3ad8f609fcbb42"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_baseColor.png"
+bytes = 3631687
+sha256 = "881345052e358afe26ed5076bd0d0b9210cf2f847705cc344aca7b5eb183cb7a"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 2630350
+sha256 = "5ef8df62ce1de20d17f6ac6b7890a8b392718574f766f6fee8a70afabfaf2518"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_normal.png"
+bytes = 4922228
+sha256 = "f0f09705333a5b9b28c320b60ff41335e2a6100d9565a585b000f069ad75d456"
+[[asset.file]]
+role = "model"
+file = "lp_dead_pine_1.glb"
+bytes = 90652
+sha256 = "3f77131750c28779be74e31d176b6e554f326b96ffcddd07de9318400343987a"
+[[asset.file]]
+role = "bark_colour"
+file = "lp_dead_pine_1_bark_colour_1k.jpg"
+bytes = 124951
+sha256 = "c9c04d4463cdc0c59fd54ce17b4031409e198a64c3d538a81f2c26267cc286da"
+width = 512
+height = 1024
+[[asset.file]]
+role = "bark_normal_gl"
+file = "lp_dead_pine_1_bark_normal_gl_1k.jpg"
+bytes = 251988
+sha256 = "ca1bfbaf08510bf27a33aead29c8a80ee6939d733eb46092a279904d0681a150"
+width = 512
+height = 1024
+[[asset.file]]
+role = "bark_rough"
+file = "lp_dead_pine_1_bark_rough_1k.png"
+bytes = 169057
+sha256 = "9b3d9ebb962fcc9e613246900b0b714830dd235990bd11e8051187d852ccf5c0"
+width = 512
+height = 1024
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_dead_pine_1_impostor_colour_512.jpg"
+bytes = 27136
+sha256 = "17013ddac0b2e9fb6ae2df04b63b6c48e93c1bb0e18b469bd4a79093ee6c01a0"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_dead_pine_1_impostor_opacity_512.png"
+bytes = 17081
+sha256 = "7aa667e4a9d193d6580fc321140b1ee651f9f0b214dac0660e92d6d391fa9f7b"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_dead_pine_2"
+slot = 27
+variant = "dead 2"
+weight = 500
+materials = "lp_dead_pine_1"
+tint = [0.620, 0.610, 0.620]
+kind = "dead"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-e1e9c07b8e2e445c943fec660beefba2"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 7.4910
+tris = [935, 581, 6, 6]
+prep_version = 2
+crown_rgb = [0.20000, 0.30000, 0.15000]
+bark_rgb = [0.22548, 0.13644, 0.07152]
+title = "Pine trees pack (lowpoly, game ready, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Pine trees pack (lowpoly, game ready, LODs)\" (https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-e1e9c07b8e2e445c943fec660beefba2) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Derived dead tree: foliage cards removed, a seeded share of small branches and twigs pruned, top broken at 60 % of the height; bark greyed by a tint at run time; converted to glb; LODs reduced; impostors rebaked; bark maps resized and re-encoded."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 edb3a5879b2c2ad4c6d211337cb6ee85bbf5cd817ece003b94c33f9998081e52"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!license.txt"
+bytes = 790
+sha256 = "edb3a5879b2c2ad4c6d211337cb6ee85bbf5cd817ece003b94c33f9998081e52"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!scene.bin"
+bytes = 8418012
+sha256 = "6e8682afacb4b72f90cdbc0d544437bdede150ebc274d6da879816686357b026"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!scene.gltf"
+bytes = 266172
+sha256 = "fc09d5cf28646b9e28efe8d80665ffac41752324f6374008bf3ad8f609fcbb42"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_baseColor.png"
+bytes = 3631687
+sha256 = "881345052e358afe26ed5076bd0d0b9210cf2f847705cc344aca7b5eb183cb7a"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 2630350
+sha256 = "5ef8df62ce1de20d17f6ac6b7890a8b392718574f766f6fee8a70afabfaf2518"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_normal.png"
+bytes = 4922228
+sha256 = "f0f09705333a5b9b28c320b60ff41335e2a6100d9565a585b000f069ad75d456"
+[[asset.file]]
+role = "model"
+file = "lp_dead_pine_2.glb"
+bytes = 75004
+sha256 = "f39b7f9806e3f8b450da3ee092938e946ded55ce6c44e788370358a874695910"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_dead_pine_2_impostor_colour_512.jpg"
+bytes = 21333
+sha256 = "fb9999d6dc6360012bd902d84423e643d9506975f5dcb657f30f52b4c008e335"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_dead_pine_2_impostor_opacity_512.png"
+bytes = 11488
+sha256 = "d41491f7484bc1595fa7314bf9356a4a4e0a116fb77e449df3522ca1e3bfb616"
+width = 512
+height = 512
+
+[[asset]]
 name = "lp_fir_1"
 slot = 18
 variant = "fir 1"
