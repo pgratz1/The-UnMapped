@@ -319,8 +319,8 @@ void TerrainPreview::set_real_texture_assets(godot::Object* assets_object) {
             c = terrain::albedo_colour(type, mean, records);  // V3D-02 3.3's tint
         } else {
             const std::uint32_t rgb = terrain::ground_type_colour(type, records);
-            c = terrain::tint_colour(real_.mean_lin[k], rgb, macro && terrain::macro_base(static_cast<std::uint32_t>(id)));
-            if (terrain::tint_clamped(real_.mean_lin[k], rgb)) {
+            c = terrain::tint_colour(real_.mean_lin[k], rgb, id, macro);
+            if (terrain::tint_clamped(real_.mean_lin[k], rgb, id)) {
                 real_.clamped.push_back(id);
             }
         }

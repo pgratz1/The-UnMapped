@@ -274,7 +274,9 @@ void run_texture_checks(TerrainPreview& preview, const TerrainCheckOptions& opti
                                 std::abs(aos - 0.5) <= 1e-6 && std::abs(rough) <= 1e-6
                             ? 0
                             : 1;
-            const std::uint32_t rgb = terrain::ground_type_colour(static_cast<terrain::GroundType>(ts.id), records);
+            const std::uint32_t map_rgb = terrain::ground_type_colour(static_cast<terrain::GroundType>(ts.id), records);
+            const std::uint32_t target = terrain::TINT_TARGET_BY_ID[static_cast<std::size_t>(ts.id)];
+            const std::uint32_t rgb = ts.asset != nullptr && target != 0 ? target : map_rgb;
             const double cl[3] = {own_lin(static_cast<double>((rgb >> 16) & 0xFF) / 255.0), own_lin(static_cast<double>((rgb >> 8) & 0xFF) / 255.0),
                                   own_lin(static_cast<double>(rgb & 0xFF) / 255.0)};
             double want[3] = {0.0, 0.0, 0.0};
@@ -313,10 +315,16 @@ void run_texture_checks(TerrainPreview& preview, const TerrainCheckOptions& opti
                 }
                 const double ym = 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2];
                 const double yc = 0.2126 * cl[0] + 0.7152 * cl[1] + 0.0722 * cl[2];
-                const double rho = std::clamp(yc / ym, 0.5, static_cast<double>(terrain::TINT_RHO_MAX));
-                const double mac = l7.macro && terrain::macro_base(static_cast<std::uint32_t>(ts.id)) ? own_lin(245.0 / 255.0) : 1.0;
+                // The tuning round's per id k, gain and target (cl is the target's colour).
+                const auto id = static_cast<std::size_t>(ts.id);
+                const double kk = static_cast<double>(terrain::TINT_K_BY_ID[id]);
+                const double gain = static_cast<double>(terrain::TINT_GAIN_BY_ID[id]);
+                const double rho = std::clamp(gain * yc / ym, 0.5, static_cast<double>(terrain::TINT_RHO_MAX));
+                const bool rock_id = ts.id == 9 || ts.id == 11 || ts.id == 15 || ts.id == 16;
+                const double mac = !l7.macro || ts.id == 12 || ts.id == 13 ? 1.0
+                                   : own_lin((rock_id ? terrain::ROCK_MID : terrain::MACRO_MID) / 255.0);
                 for (int ch = 0; ch < 3; ++ch) {
-                    want[ch] = own_srgb((0.75 * m[ch] * rho + 0.25 * cl[ch]) / m[ch] / mac);
+                    want[ch] = own_srgb(((1.0 - kk) * m[ch] * rho + kk * gain * cl[ch]) / m[ch] / mac);
                 }
             } else {
                 continue;
@@ -358,16 +366,16 @@ void run_texture_checks(TerrainPreview& preview, const TerrainCheckOptions& opti
         const bool v4 = preview.look().light;
         const double DEG = 3.14159265358979323846 / 180.0;
         const double A = (v4 ? 210.0 : 315.0) * DEG;
-        const double e = (!v4 ? 40.0 : l7.light ? 30.0 : 45.0) * DEG;
+        const double e = (!v4 ? 40.0 : l7.light ? 39.0 : 45.0) * DEG;
         const godot::Vector3 want(static_cast<float>(-std::cos(e) * std::sin(A)), static_cast<float>(-std::sin(e)),
                                   static_cast<float>(std::cos(e) * std::cos(A)));
-        const double want_energy = !v4 ? 1.0 : l7.light ? 1.05 : 0.75;
+        const double want_energy = !v4 ? 1.0 : l7.light ? 0.83 : 0.75;
         const godot::DirectionalLight3D* sun = preview.sun();
         const godot::Vector3 got = sun != nullptr ? -sun->get_global_transform().basis.get_column(2) : godot::Vector3();
         const double energy = sun != nullptr ? static_cast<double>(sun->get_param(godot::Light3D::PARAM_ENERGY)) : -1.0;
         c.check(sun != nullptr && got.distance_to(want) < 1e-5f && std::abs(energy - want_energy) < 1e-6,
                 godot::String("T59 Sun -Z ") + godot::String(godot::Variant(got)) + ", energy " + godot::String::num(energy) +
-                    (l7.light ? " (V3D-07: 210/30, 1.05)" : " (V3D-06 or V3D-03)"));
+                    (l7.light ? " (V3D-07: 210/39, 0.83)" : " (V3D-06 or V3D-03)"));
         bool shadow_ok = sun != nullptr && sun->has_shadow() == l7.shadows;
         if (shadow_ok && l7.shadows) {
             shadow_ok = sun->get_shadow_mode() == godot::DirectionalLight3D::SHADOW_PARALLEL_4_SPLITS &&
@@ -433,7 +441,7 @@ void run_texture_checks(TerrainPreview& preview, const TerrainCheckOptions& opti
         }
         const std::string items = terrain::restored_items_v3d06(l7);
         ok = ok && (items.empty() ? !status.contains("look: V3D-06 for") : status.contains(godot::String::utf8(("look: V3D-06 for " + items).c_str())));
-        godot::String light = !preview.look().light ? "light: sun 315/40" : l7.light ? "light: sun 210/30" : "light: sun 210/45";
+        godot::String light = !preview.look().light ? "light: sun 315/40" : l7.light ? "light: sun 210/39" : "light: sun 210/45";
         if (l7.shadows) {
             light += ", shadows to 1500 m in 4 splits";
         }

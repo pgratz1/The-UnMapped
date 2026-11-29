@@ -926,9 +926,15 @@ void build_detail_band(const DetailPlan& p, int y0, int y1, std::span<float> hei
             if (!colour.empty()) {
                 auto rgba = colour_at(p, c);
                 if (p.macro && !control.empty() && macro_base(control[k] >> 27)) {
-                    const std::uint8_t mb = macro_byte(p.seed, static_cast<std::int64_t>(x) * p.s, static_cast<std::int64_t>(y) * p.s);
+                    MacroPoint mp;
+                    mp.xm = static_cast<std::int64_t>(x) * p.s;
+                    mp.zm = static_cast<std::int64_t>(y) * p.s;
+                    mp.h_mm = H(x, y);
+                    mp.slope_pm = slope_pm(H(x - 1, y), H(x + 1, y), H(x, y - 1), H(x, y + 1), p.s);
+                    mp.control = control[k];
+                    const auto mb = macro_rgb(p.seed, mp);
                     for (std::size_t ch = 0; ch < 3; ++ch) {
-                        rgba[ch] = macro_scale(rgba[ch], mb);
+                        rgba[ch] = macro_scale(rgba[ch], mb[ch]);
                     }
                 }
                 for (std::size_t ch = 0; ch < 4; ++ch) {

@@ -75,8 +75,11 @@ struct Look7 {
 [[nodiscard]] std::string restored_items_v3d06(const Look7& look);
 inline constexpr const char* LOOK_V3D06_REFUSAL = ": all, or a comma list of light, shadows, ao, macro, projection";
 
-inline constexpr float SUN7_ELEVATION_DEG = 30.0f;
-inline constexpr float SUN7_ENERGY = 1.05f;
+// Spec 30 and 1.05; 39 and 0.83 in the tuning round of 2026-11-28 (Paul: at
+// 30 the foothills lie in the ranges' cast shadow). Energy keeps flat ground
+// at 0.525 of direct light (0.83 sin 39 = 0.522), as at 30 degrees.
+inline constexpr float SUN7_ELEVATION_DEG = 39.0f;
+inline constexpr float SUN7_ENERGY = 0.83f;
 inline constexpr float SHADOW_MAX_DISTANCE = 1500.0f;
 inline constexpr std::array<float, 3> SHADOW_SPLITS = {0.1f, 0.2f, 0.5f};
 inline constexpr float SHADOW_NORMAL_BIAS = 2.0f;

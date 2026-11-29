@@ -12,6 +12,7 @@
 #include <fstream>
 #include <iterator>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -143,12 +144,23 @@ std::uint8_t own_rock(std::uint64_t seed, std::int64_t x, std::int64_t z) {
     return v < -ROCK_PATCH_T ? 15 : v > ROCK_PATCH_T ? 16 : 11;
 }
 
-std::uint8_t own_macro(std::uint64_t seed, std::int64_t x, std::int64_t z) {
-    const std::int64_t v = own_fdiv(600 * static_cast<std::int64_t>(noise_octave(patch_key(seed, 7), 512, x, z)) +
-                                        400 * static_cast<std::int64_t>(noise_octave(patch_key(seed, 8), 128, x, z)),
-                                    1000);
-    return static_cast<std::uint8_t>(255 - ((20 * (32767 - v)) >> 16));
+// The tuning round's ground part of the macro colour (rock share 0), the
+// test's own copy.
+std::array<int, 3> own_ground_macro(std::uint64_t seed, std::int64_t x, std::int64_t z) {
+    auto N = [seed](int k, std::int32_t lambda, std::int64_t a, std::int64_t b) {
+        return static_cast<std::int64_t>(noise_octave(patch_key(seed, k), lambda, a, b));
+    };
+    auto drop = [](std::int64_t span, std::int64_t v) { return (span * (32767 - std::clamp<std::int64_t>(v, -32767, 32767))) >> 16; };
+    const std::int64_t zl = own_fdiv(900 * N(9, 2048, x, z) + 600 * N(10, 512, x, z) + 400 * N(11, 128, x, z), 1000);
+    const std::int64_t g = 255 - drop(MACRO_GROUND_SPAN, zl) - drop(MACRO_SHORT_SPAN, own_fdiv(1600 * N(12, 24, x, z), 1000));
+    const std::int64_t h = N(13, 1024, x, z);
+    const std::int64_t r = h < 0 ? g - ((MACRO_HUE * -h) >> 15) : g;
+    const std::int64_t b = h > 0 ? g - ((MACRO_HUE * h) >> 15) : g;
+    return {static_cast<int>(r), static_cast<int>(g), static_cast<int>(b)};
 }
+
+// A control word: base, overlay, blend.
+std::uint32_t ctl(std::uint32_t base, std::uint32_t overlay, std::uint32_t blend) { return (base << 27) | (overlay << 22) | (blend << 14); }
 
 double lin(double u) { return u <= 0.04045 ? u / 12.92 : std::pow((u + 0.055) / 1.055, 2.4); }
 double Y(const std::array<double, 3>& v) { return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; }
@@ -397,64 +409,135 @@ TEST_CASE("U75 rock_patch") {
     }
 }
 
-TEST_CASE("U76 macro_byte") {
+TEST_CASE("U76 macro colour") {
+    // Ground vertices (no rock): the test's own copy at 64 points.
     for (int k = 0; k < 64; ++k) {
         const std::int64_t x = 331 * k + 7;
         const std::int64_t z = 613 * k + 2;
-        CHECK(macro_byte(42, x, z) == own_macro(42, x, z));
+        MacroPoint p;
+        p.xm = x;
+        p.zm = z;
+        p.h_mm = 250000;
+        p.slope_pm = 300;
+        p.control = ctl(1, 0, 0);
+        const auto m = macro_rgb(42, p);
+        const auto o = own_ground_macro(42, x, z);
+        CHECK(int{m[0]} == o[0]);
+        CHECK(int{m[1]} == o[1]);
+        CHECK(int{m[2]} == o[2]);
     }
-    double sum = 0.0;
+    // Snow and water bases are untouched.
+    MacroPoint sp;
+    sp.control = ctl(12, 11, 128);
+    CHECK(macro_rgb(42, sp) == std::array<std::uint8_t, 3>{255, 255, 255});
+    sp.control = ctl(13, 0, 0);
+    CHECK(macro_rgb(42, sp) == std::array<std::uint8_t, 3>{255, 255, 255});
+    // Rock share.
+    CHECK(rock_share(ctl(1, 0, 0)) == 0);
+    CHECK(rock_share(ctl(1, 11, 200)) == 200);
+    CHECK(rock_share(ctl(11, 1, 55)) == 200);
+    CHECK(rock_share(ctl(15, 16, 90)) == 255);
+    CHECK(slope_pm(0, 8000, 0, 0, 4) == 1000);
+    CHECK(macro_rock_weight(ctl(1, 0, 0), 2000) == 0);
+    CHECK(macro_rock_weight(ctl(9, 0, 0), 0) == UPLAND_SCREE);
+    CHECK(macro_rock_weight(ctl(7, 0, 0), UPLAND_SLOPE_LO) == 0);
+    CHECK(macro_rock_weight(ctl(7, 0, 0), UPLAND_SLOPE_HI) == 255);
+    CHECK(macro_rock_weight(ctl(8, 11, 30), 0) == 30);
+    // Ranges and means over a 16 km square: the ground's green channel mean is
+    // MACRO_MID, the rock's (on mixed heights and slopes of rock faces)
+    // ROCK_MID, each +-3.
+    double gsum = 0.0;
+    double rsum = 0.0;
     int n = 0;
-    int lo = 255;
-    int hi = 0;
+    int glo = 255;
+    int rlo = 255;
+    int rhi = 0;
     for (std::int64_t z = 0; z < 16000; z += 32) {
         for (std::int64_t x = 0; x < 16000; x += 32) {
-            const int v = macro_byte(42, x, z);
-            lo = std::min(lo, v);
-            hi = std::max(hi, v);
-            sum += v;
+            MacroPoint p;
+            p.xm = x;
+            p.zm = z;
+            p.h_mm = 1000 * ((x * 7 + z * 3) % 2400);
+            p.slope_pm = 600 + (x * 13 + z * 5) % 2000;  // rock faces: 31 to 69 degrees
+            p.control = ctl(1, 0, 0);
+            const int g = macro_rgb(42, p)[1];
+            p.control = ctl(11, 11, 0);
+            const int r = macro_rgb(42, p)[1];
+            glo = std::min(glo, g);
+            rlo = std::min(rlo, r);
+            rhi = std::max(rhi, r);
+            gsum += g;
+            rsum += r;
             ++n;
         }
     }
-    CHECK(lo >= 236);
-    CHECK(hi <= 255);
-    CHECK(std::abs(sum / n - 245.0) <= 2.0);
+    CHECK(glo >= 255 - MACRO_GROUND_SPAN - MACRO_SHORT_SPAN);
+    CHECK(rlo >= 255 - ROCK_SPAN - ROCK_HUE);
+    CHECK(rhi - rlo >= ROCK_SPAN / 2);
+    MESSAGE("ground mean " << gsum / n << ", rock mean " << rsum / n);
+    CHECK(std::abs(gsum / n - MACRO_MID) <= 3.0);
+    CHECK(std::abs(rsum / n - ROCK_MID) <= 3.0);
+    // Strata: on one rock face the colour changes with the height alone.
+    MacroPoint a;
+    a.xm = 5000;
+    a.zm = 5000;
+    a.slope_pm = 1500;
+    a.control = ctl(11, 11, 0);
+    std::set<int> shades;
+    for (std::int64_t h = 0; h < 200; h += 4) {
+        a.h_mm = 1000000 + 1000 * h;
+        shades.insert(macro_rgb(42, a)[1]);
+    }
+    CHECK(shades.size() >= 8);
     CHECK(macro_scale(255, 236) == 236);
     CHECK(macro_scale(100, 255) == 100);
+    CHECK(macro_mean_lin(1) == lin_byte(static_cast<std::uint8_t>(MACRO_MID)));
+    CHECK(macro_mean_lin(11) == lin_byte(static_cast<std::uint8_t>(ROCK_MID)));
+    CHECK(macro_mean_lin(12) == 1.0);
+    CHECK(macro_mean_lin(9) == lin_byte(static_cast<std::uint8_t>(ROCK_MID)));
 }
 
 TEST_CASE("U77 tint_colour") {
     const std::uint32_t c_rgb = 0x96AA5A;
     const std::array<double, 3> c = {lin(0x96 / 255.0), lin(0xAA / 255.0), lin(0x5A / 255.0)};
-    // Unclamped: the map's rho is about 2.6, so scale m into range first.
+    // Id 1 (grassland: k 0.30, gain 1, the map's colour). Unclamped.
+    const double k1 = static_cast<double>(TINT_K_BY_ID[1]);
     const std::array<double, 3> m2 = {0.20, 0.24, 0.10};
-    REQUIRE_FALSE(tint_clamped(m2, c_rgb));
-    const auto f = tint_colour(m2, c_rgb, false);
+    REQUIRE_FALSE(tint_clamped(m2, c_rgb, 1));
+    const auto f = tint_colour(m2, c_rgb, 1, false);
     const std::array<double, 3> t = {static_cast<double>(f[0]) * m2[0], static_cast<double>(f[1]) * m2[1],
                                      static_cast<double>(f[2]) * m2[2]};
     CHECK(std::abs(Y(t) - Y(c)) <= 1e-4);
     const double rho = Y(c) / Y(m2);
     for (std::size_t ch = 0; ch < 3; ++ch) {
-        CHECK(std::abs(t[ch] - (0.75 * m2[ch] * rho + 0.25 * c[ch])) <= 1e-5);
+        CHECK(std::abs(t[ch] - ((1.0 - k1) * m2[ch] * rho + k1 * c[ch])) <= 1e-5);
     }
     // Clamped at TINT_RHO_MAX.
-    const std::array<double, 3> dark = {0.02, 0.025, 0.01};
-    REQUIRE(tint_clamped(dark, c_rgb));
-    const auto g = tint_colour(dark, c_rgb, false);
+    const std::array<double, 3> dark = {0.002, 0.0025, 0.001};
+    REQUIRE(tint_clamped(dark, c_rgb, 1));
+    const auto g = tint_colour(dark, c_rgb, 1, false);
     for (std::size_t ch = 0; ch < 3; ++ch) {
         CHECK(std::abs(static_cast<double>(g[ch]) * dark[ch] -
-                       (0.75 * dark[ch] * static_cast<double>(TINT_RHO_MAX) + 0.25 * c[ch])) <= 1e-5);
+                       ((1.0 - k1) * dark[ch] * static_cast<double>(TINT_RHO_MAX) + k1 * c[ch])) <= 1e-6);
     }
-    // Clamped at 0.5.
+    // Clamped at 0.5 (id 10: k 0.25, gain 1).
     const std::array<double, 3> bright = {0.9, 0.9, 0.9};
-    REQUIRE(tint_clamped(bright, 0x202020));
-    const auto b = tint_colour(bright, 0x202020, false);
+    REQUIRE(tint_clamped(bright, 0x202020, 10));
+    const auto b = tint_colour(bright, 0x202020, 10, false);
     CHECK(std::abs(static_cast<double>(b[0]) * 0.9 - (0.75 * 0.9 * 0.5 + 0.25 * lin(0x20 / 255.0))) <= 1e-5);
     // The macro divisor.
-    const auto h = tint_colour(m2, c_rgb, true);
+    const auto h = tint_colour(m2, c_rgb, 1, true);
     for (std::size_t ch = 0; ch < 3; ++ch) {
-        CHECK(std::abs(static_cast<double>(h[ch]) * lin(245.0 / 255.0) - static_cast<double>(f[ch])) <= 1e-5);
+        CHECK(std::abs(static_cast<double>(h[ch]) * lin(MACRO_MID / 255.0) - static_cast<double>(f[ch])) <= 1e-5);
     }
+    // Marsh (4): its target in place of the map's colour; heath (7): Y(t) = gain Y(c).
+    CHECK(tint_target(4, 0x6AA396) == TINT_TARGET_BY_ID[4]);
+    CHECK(tint_target(7, 0x94664A) == 0x94664Au);
+    const auto hm = tint_colour(m2, 0x94664A, 7, false);
+    const std::array<double, 3> ht = {static_cast<double>(hm[0]) * m2[0], static_cast<double>(hm[1]) * m2[1],
+                                      static_cast<double>(hm[2]) * m2[2]};
+    const std::array<double, 3> hc = {lin(0x94 / 255.0), lin(0x66 / 255.0), lin(0x4A / 255.0)};
+    CHECK(std::abs(Y(ht) - static_cast<double>(TINT_GAIN_BY_ID[7]) * Y(hc)) <= 1e-4);
 }
 
 TEST_CASE("U78 options and constants") {
@@ -486,8 +569,8 @@ TEST_CASE("U78 options and constants") {
         CHECK_FALSE(parse_look_v3d06(bad).has_value());
     }
     CHECK(restored_items_v3d06(none) == "");
-    CHECK(SUN7_ELEVATION_DEG == 30.0f);
-    CHECK(SUN7_ENERGY == 1.05f);
+    CHECK(SUN7_ELEVATION_DEG == 39.0f);
+    CHECK(SUN7_ENERGY == 0.83f);
     CHECK(SHADOW_MAX_DISTANCE == 1500.0f);
     CHECK(SHADOW_SPLITS == std::array<float, 3>{0.1f, 0.2f, 0.5f});
     CHECK(SHADOW_NORMAL_BIAS == 2.0f);
@@ -496,9 +579,13 @@ TEST_CASE("U78 options and constants") {
     CHECK(SSAO_POWER == 1.5f);
     CHECK(TINT_K == 0.25f);
     CHECK(TINT_RHO_MIN == 0.5f);
-    CHECK(TINT_RHO_MAX == 3.0f);
-    CHECK(MACRO_SPAN == 20);
-    CHECK(MACRO_MID == 245);
+    CHECK(TINT_RHO_MAX == 6.0f);
+    for (std::size_t id = 0; id < TINT_K_BY_ID.size(); ++id) {
+        CHECK(TINT_K_BY_ID[id] >= 0.0f);
+        CHECK(TINT_K_BY_ID[id] <= 1.0f);
+        CHECK(TINT_GAIN_BY_ID[id] >= 1.0f);
+        CHECK(TINT_GAIN_BY_ID[id] <= 1.5f);
+    }
 }
 
 TEST_CASE("U79 slots and manifest refusals") {

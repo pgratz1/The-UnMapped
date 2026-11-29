@@ -872,7 +872,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
     }
     {
         const terrain::Look7 l = look7();
-        godot::String line = !look_.light ? "light: sun 315/40" : l.light ? "light: sun 210/30" : "light: sun 210/45";
+        godot::String line = !look_.light ? "light: sun 315/40" : l.light ? "light: sun 210/39" : "light: sun 210/45";
         if (l.shadows) {
             line += ", shadows to 1500 m in 4 splits";
         }
@@ -1985,7 +1985,7 @@ void TerrainPreview::build_detail() {
         scene_.field = terrain::coarse_field(layout, scene_.heights);
         scene_.detail_threads = 0;
         if (scene_.plan->macro) {
-            terrain::apply_macro_coarse(layout, scene_.control, scene_.colours, scene_.seed);
+            terrain::apply_macro_coarse(layout, scene_.control, scene_.elevation, scene_.colours, scene_.seed);
         }
         if (bench_) {
             count_rock_overlays(scene_.control);

@@ -657,10 +657,12 @@ std::array<double, 3> lin_rgb(std::uint32_t rgb) {
             lin_byte(static_cast<std::uint8_t>(rgb & 0xFF))};
 }
 
-double rho_raw(const std::array<double, 3>& m, std::uint32_t biome_rgb) {
+double rho_raw(const std::array<double, 3>& m, std::uint32_t target_rgb, double gain) {
     const double ym = luma(m);
-    return ym > 0.0 ? luma(lin_rgb(biome_rgb)) / ym : static_cast<double>(TINT_RHO_MAX);
+    return ym > 0.0 ? gain * luma(lin_rgb(target_rgb)) / ym : static_cast<double>(TINT_RHO_MAX);
 }
+
+std::size_t id_index(int id) { return static_cast<std::size_t>(std::clamp(id, 0, GROUND_TYPE_COUNT - 1)); }
 
 }  // namespace
 
@@ -679,32 +681,144 @@ std::array<double, 3> mean_linear(std::span<const std::uint8_t> rgb) {
     return {sum[0] / d, sum[1] / d, sum[2] / d};
 }
 
-std::array<float, 3> tint_colour(const std::array<double, 3>& m, std::uint32_t biome_rgb, bool macro) {
-    const std::array<double, 3> c = lin_rgb(biome_rgb);
-    const double rho = std::clamp(rho_raw(m, biome_rgb), static_cast<double>(TINT_RHO_MIN), static_cast<double>(TINT_RHO_MAX));
-    const double k = static_cast<double>(TINT_K);
-    const double mac = macro ? lin_byte(static_cast<std::uint8_t>(MACRO_MID)) : 1.0;
+std::uint32_t tint_target(int id, std::uint32_t biome_rgb) noexcept {
+    const std::uint32_t t = TINT_TARGET_BY_ID[id_index(id)];
+    return t != 0 ? t : biome_rgb;
+}
+
+std::array<float, 3> tint_colour(const std::array<double, 3>& m, std::uint32_t biome_rgb, int id, bool macro) {
+    const std::size_t i = id_index(id);
+    const std::uint32_t target = tint_target(id, biome_rgb);
+    const double gain = static_cast<double>(TINT_GAIN_BY_ID[i]);
+    const std::array<double, 3> c = lin_rgb(target);
+    const double rho = std::clamp(rho_raw(m, target, gain), static_cast<double>(TINT_RHO_MIN), static_cast<double>(TINT_RHO_MAX));
+    const double k = static_cast<double>(TINT_K_BY_ID[i]);
+    const double mac = macro ? macro_mean_lin(id) : 1.0;
     std::array<float, 3> out{};
     for (std::size_t ch = 0; ch < 3; ++ch) {
         const double mm = std::max(m[ch], 1e-6);
-        const double t = (1.0 - k) * mm * rho + k * c[ch];
+        const double t = (1.0 - k) * mm * rho + k * gain * c[ch];
         out[ch] = static_cast<float>(t / mm / mac);
     }
     return out;
 }
 
-bool tint_clamped(const std::array<double, 3>& m, std::uint32_t biome_rgb) {
-    const double rho = rho_raw(m, biome_rgb);
+bool tint_clamped(const std::array<double, 3>& m, std::uint32_t biome_rgb, int id) {
+    const double rho = rho_raw(m, tint_target(id, biome_rgb), static_cast<double>(TINT_GAIN_BY_ID[id_index(id)]));
     return rho < static_cast<double>(TINT_RHO_MIN) || rho > static_cast<double>(TINT_RHO_MAX);
 }
 
 // --- Macro and rock patches ------------------------------------------------------------------
 
-std::uint8_t macro_byte(std::uint64_t seed, std::int64_t xm, std::int64_t zm) noexcept {
-    const std::int64_t z = fdiv(600 * static_cast<std::int64_t>(noise_octave(patch_key(seed, 7), 512, xm, zm)) +
-                                    400 * static_cast<std::int64_t>(noise_octave(patch_key(seed, 8), 128, xm, zm)),
-                                1000);
-    return static_cast<std::uint8_t>(255 - ((MACRO_SPAN * (32767 - z)) >> 16));
+namespace {
+
+// patch_key indices of the macro colour (V3D-06 uses 1 to 4, rock patches 5
+// and 6; 7 and 8 were the first macro byte's).
+enum MacroKey : int {
+    K_GROUND_LARGE = 9,
+    K_GROUND_MID = 10,
+    K_GROUND_SMALL = 11,
+    K_GROUND_SHORT = 12,
+    K_GROUND_HUE = 13,
+    K_ROCK_MASS = 14,
+    K_ROCK_MASS_SMALL = 15,
+    K_STRATA = 16,
+    K_STRATA_FINE = 17,
+    K_STRATA_TILT = 18,
+    K_ROCK_HUE = 19,
+    K_ROCK_SHORT = 20,
+};
+
+std::int64_t noise(std::uint64_t seed, int k, std::int32_t lambda, std::int64_t xm, std::int64_t zm) noexcept {
+    return noise_octave(patch_key(seed, k), lambda, xm, zm);
+}
+
+// 0 at z = 32767, span at z = -32767.
+std::int64_t span_drop(std::int64_t span, std::int64_t z) noexcept {
+    return (span * (32767 - std::clamp<std::int64_t>(z, -32767, 32767))) >> 16;
+}
+
+std::int64_t lean(std::int64_t span, std::int64_t z, int shift) noexcept {
+    return z > 0 ? (span * z) >> shift : 0;
+}
+
+std::uint8_t byte_of(std::int64_t v) noexcept { return static_cast<std::uint8_t>(std::clamp<std::int64_t>(v, 0, 255)); }
+
+}  // namespace
+
+std::uint32_t rock_share(std::uint32_t control) noexcept {
+    const std::uint32_t base = control >> 27;
+    const std::uint32_t overlay = (control >> 22) & 0x1Fu;
+    const std::uint32_t blend = (control >> 14) & 0xFFu;
+    auto rock = [](std::uint32_t id) { return id == 11 || id == 15 || id == 16; };
+    if (rock(base)) {
+        return rock(overlay) ? 255u : 255u - blend;
+    }
+    return rock(overlay) ? blend : 0u;
+}
+
+std::uint32_t macro_rock_weight(std::uint32_t control, std::int64_t slope) noexcept {
+    const std::uint32_t base = control >> 27;
+    std::int64_t up = 0;
+    if (base == 9) {
+        up = UPLAND_SCREE;
+    } else if (base == 7 || base == 8 || base == 10) {
+        up = std::clamp<std::int64_t>((slope - UPLAND_SLOPE_LO) * 255 / (UPLAND_SLOPE_HI - UPLAND_SLOPE_LO), 0, 255);
+    }
+    return std::max(rock_share(control), static_cast<std::uint32_t>(up));
+}
+
+std::int64_t slope_pm(std::int64_t hl, std::int64_t hr, std::int64_t hu, std::int64_t hd, int s) noexcept {
+    const std::int64_t dx = hr - hl;
+    const std::int64_t dz = hd - hu;
+    return isqrt64(dx * dx + dz * dz) / (2 * static_cast<std::int64_t>(std::max(1, s)));
+}
+
+std::array<std::uint8_t, 3> macro_rgb(std::uint64_t seed, const MacroPoint& p) noexcept {
+    if (!macro_base(p.control >> 27)) {
+        return {255, 255, 255};
+    }
+    const std::int64_t x = p.xm;
+    const std::int64_t z = p.zm;
+    // Ground.
+    const std::int64_t zl = fdiv(900 * noise(seed, K_GROUND_LARGE, 2048, x, z) + 600 * noise(seed, K_GROUND_MID, 512, x, z) +
+                                     400 * noise(seed, K_GROUND_SMALL, 128, x, z),
+                                 1000);
+    const std::int64_t g = 255 - span_drop(MACRO_GROUND_SPAN, zl) - span_drop(MACRO_SHORT_SPAN, fdiv(1600 * noise(seed, K_GROUND_SHORT, 24, x, z), 1000));
+    const std::int64_t gh = noise(seed, K_GROUND_HUE, 1024, x, z);
+    const std::int64_t ground[3] = {g - lean(MACRO_HUE, -gh, 15), g, g - lean(MACRO_HUE, gh, 15)};
+    const std::int64_t w = macro_rock_weight(p.control, p.slope_pm);
+    if (w == 0) {
+        return {byte_of(ground[0]), byte_of(ground[1]), byte_of(ground[2])};
+    }
+    // Rock.
+    const std::int64_t mass =
+        fdiv(1000 * noise(seed, K_ROCK_MASS, 768, x, z) + 700 * noise(seed, K_ROCK_MASS_SMALL, 128, x, z), 1000);
+    const std::int64_t grain = noise(seed, K_ROCK_SHORT, 28, x, z);
+    const std::int64_t hq = 100000 + fdiv(p.h_mm, 1000) + fdiv(ROCK_STRATA_TILT_M * noise(seed, K_STRATA_TILT, 1536, x, z), 32767);
+    const std::int64_t along = fdiv(x + z, 8);
+    const std::int64_t strata = fdiv(900 * noise(seed, K_STRATA, ROCK_STRATA_M, hq, along) +
+                                         500 * noise(seed, K_STRATA_FINE, ROCK_STRATA_FINE_M, hq, 2 * along),
+                                     1000);
+    const std::int64_t slope = std::clamp<std::int64_t>(ROCK_SLOPE_KNEE - p.slope_pm, -1000, 600);
+    const std::int64_t t = fdiv(600 * mass + 700 * strata + 400 * grain, 1000) + 10 * slope;
+    const std::int64_t r = 255 - span_drop(ROCK_SPAN, t);
+    const std::int64_t rh = noise(seed, K_ROCK_HUE, 768, x, z);
+    const std::int64_t rock[3] = {r - lean(ROCK_HUE, -rh, 15), r - lean(ROCK_HUE, rh, 16), r - lean(ROCK_HUE, rh, 15)};
+    std::array<std::uint8_t, 3> out{};
+    for (std::size_t ch = 0; ch < 3; ++ch) {
+        out[ch] = byte_of(fdiv(std::clamp<std::int64_t>(ground[ch], 0, 255) * (255 - w) +
+                                   std::clamp<std::int64_t>(rock[ch], 0, 255) * w + 127,
+                               255));
+    }
+    return out;
+}
+
+double macro_mean_lin(int id) noexcept {
+    if (id == 9 || id == 11 || id == 15 || id == 16) {
+        return lin_byte(static_cast<std::uint8_t>(ROCK_MID));
+    }
+    return macro_base(static_cast<std::uint32_t>(id)) ? lin_byte(static_cast<std::uint8_t>(MACRO_MID)) : 1.0;
 }
 
 std::uint8_t rock_patch(std::uint64_t seed, std::int64_t xm, std::int64_t zm) noexcept {
@@ -733,22 +847,33 @@ void apply_rock_patches(const Layout& layout, GroundCells& cells, std::uint64_t 
     }
 }
 
-void apply_macro_coarse(const Layout& layout, std::span<const std::uint32_t> control, std::span<std::uint8_t> colours,
-                        std::uint64_t seed) {
+void apply_macro_coarse(const Layout& layout, std::span<const std::uint32_t> control, std::span<const std::int16_t> elevation,
+                        std::span<std::uint8_t> colours, std::uint64_t seed) {
     const int n = layout.n;
     const std::size_t total = static_cast<std::size_t>(n) * static_cast<std::size_t>(n);
-    if (control.size() != total || colours.size() != 4 * total) {
+    if (control.size() != total || colours.size() != 4 * total || elevation.size() != total) {
         return;
     }
+    auto h = [&](int x, int y) -> std::int64_t {
+        x = std::clamp(x, 0, n - 1);
+        y = std::clamp(y, 0, n - 1);
+        return 100 * static_cast<std::int64_t>(elevation[static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x)]);
+    };
     for (int y = 0; y < n; ++y) {
         for (int x = 0; x < n; ++x) {
             const std::size_t k = static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x);
             if (!macro_base(control[k] >> 27)) {
                 continue;
             }
-            const std::uint8_t mb = macro_byte(seed, 16 * static_cast<std::int64_t>(x), 16 * static_cast<std::int64_t>(y));
+            MacroPoint p;
+            p.xm = 16 * static_cast<std::int64_t>(x);
+            p.zm = 16 * static_cast<std::int64_t>(y);
+            p.h_mm = h(x, y);
+            p.slope_pm = slope_pm(h(x - 1, y), h(x + 1, y), h(x, y - 1), h(x, y + 1), 16);
+            p.control = control[k];
+            const auto m = macro_rgb(seed, p);
             for (std::size_t ch = 0; ch < 3; ++ch) {
-                colours[4 * k + ch] = macro_scale(colours[4 * k + ch], mb);
+                colours[4 * k + ch] = macro_scale(colours[4 * k + ch], m[ch]);
             }
         }
     }
