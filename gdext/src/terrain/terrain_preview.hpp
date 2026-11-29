@@ -211,6 +211,7 @@ struct ImpostorClass {
     int cells = 0;
     godot::Ref<godot::ArrayMesh> near_mesh;   // the unit 3-card mesh, the near switch
     godot::Ref<godot::ArrayMesh> far_mesh;    // the same, the far switch (Terrain3D)
+    godot::Ref<godot::ArrayMesh> shadow_mesh; // the same, LOD 1's range: the shadow of trees past LOD 0 (shadows only)
     godot::Ref<godot::PackedScene> scene;     // Terrain3D's scene (classes 0 to 3)
     std::array<float, 2> near_switch = {};    // lod_in, lod_out of the near tier
     float far_end = 0.0f;                     // Terrain3D's range end
@@ -297,6 +298,7 @@ struct NearSlot {
     const struct RealModelSet* models = nullptr;
     std::vector<std::pair<int, std::vector<float>>> v9_sets;  // (variant model, buffer)
     std::array<std::vector<float>, 5> imp;                     // per impostor class
+    std::array<std::vector<float>, 4> shadow;                  // per far class: every tree's shadow card
     // V3D-08 6.2: with real models the instances go to their species slot
     // (sets 0 to 15) or, without a mesh for the slot, to their kind's
     // placeholder (set 16 + kind); with placeholders to 16 + kind.
@@ -318,6 +320,7 @@ struct NearSlot {
 struct NearResult {
     std::vector<std::pair<int, std::vector<float>>> v9_sets;  // V3D-09
     std::array<std::vector<float>, 5> imp;
+    std::array<std::vector<float>, 4> shadow;
     std::array<std::vector<float>, terrain::DRAW_SETS> buffers;
     std::array<std::uint32_t, terrain::DRAW_SETS> counts{};
     std::array<std::vector<float>, terrain::BOULDER_SETS> boulder_buffers;

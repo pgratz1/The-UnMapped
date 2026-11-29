@@ -97,10 +97,16 @@ void compute_slot_v9(NearSlot& s, int i, int j) {
         }
         auto& buf = s.v9_sets[static_cast<std::size_t>(k)].second;
         buf.insert(buf.end(), f, f + 16);
-        if (!far && vm->cls >= 0 && vm->cell >= 0) {
+        if (vm->cls >= 0 && vm->cell >= 0) {
             f[15] = static_cast<float>(vm->cell) / 31.0f;
-            auto& imp = s.imp[static_cast<std::size_t>(vm->cls)];
-            imp.insert(imp.end(), f, f + 16);
+            if (!far) {
+                auto& imp = s.imp[static_cast<std::size_t>(vm->cls)];
+                imp.insert(imp.end(), f, f + 16);
+            }
+            if (vm->cls < 4) {
+                auto& sh = s.shadow[static_cast<std::size_t>(vm->cls)];
+                sh.insert(sh.end(), f, f + 16);
+            }
         }
     }
     for (std::size_t k = 0; k < placeholder.size(); ++k) {
@@ -284,6 +290,7 @@ void TerrainPreview::finish_slot(NearSlot& slot) {
         }
         result.v9_sets = std::move(slot.v9_sets);
         result.imp = std::move(slot.imp);
+        result.shadow = std::move(slot.shadow);
         for (std::size_t k = 0; k < result.buffers.size(); ++k) {
             result.buffers[k] = std::move(slot.buffers[k]);
             result.counts[k] = slot.counts[k];
@@ -488,14 +495,15 @@ void TerrainPreview::near_attach(int q, NearResult& result) {
     // n<q>s<slot>v<variant>l<lod>t<k>; per class the impostors, n<q>i<class>.
     for (const auto& [index, data] : result.v9_sets) {
         const VariantModel& vm = models_.variants[static_cast<std::size_t>(index)];
-        const terrain::SpeciesInfo& sp = terrain::SPECIES[static_cast<std::size_t>(vm.slot)];
-        const bool tree = sp.kind != 2;
+        // As built (gate 2): trees cast from LOD 0 only; past it their shadow
+        // is the class impostor's (n<q>h<class>, shadows only), since the
+        // LOLIPOP LOD 1 (up to 6,000 triangles) cast 25 M triangles a frame.
         for (int lod = 0; lod < 2 && lod < static_cast<int>(vm.lods.size()); ++lod) {
             const std::array<float, 2> sw = terrain::lod_switch(vm.slot, lod);
             const Range r{sw[0], sw[1], 0.0f, false, true};
             const godot::String name = "n" + godot::String::num_int64(q) + "s" + godot::String::num_int64(vm.slot) + "v" +
                                        godot::String::num_int64(vm.variant) + "l" + godot::String::num_int64(lod);
-            add_tiled(near_root_, nodes, name, vm.lods[static_cast<std::size_t>(lod)], data, r, shadows && (tree || lod == 0));
+            add_tiled(near_root_, nodes, name, vm.lods[static_cast<std::size_t>(lod)], data, r, shadows && lod == 0);
         }
     }
     for (int c = 0; c < IMPOSTOR_CLASSES; ++c) {
@@ -507,6 +515,17 @@ void TerrainPreview::near_attach(int q, NearResult& result) {
         const Range r{ic.near_switch[0], ic.near_switch[1], 0.0f, false, true};
         add_node(near_root_, nodes, "n" + godot::String::num_int64(q) + "i" + godot::String::num_int64(c), ic.near_mesh, to_buffer(data),
                  static_cast<std::uint32_t>(data.size() / 16), r, shadows && c < 4);
+    }
+    for (int c = 0; c < 4 && shadows; ++c) {
+        const auto& data = result.shadow[static_cast<std::size_t>(c)];
+        const ImpostorClass& ic = models_.classes[static_cast<std::size_t>(c)];
+        if (data.empty() || ic.shadow_mesh.is_null()) {
+            continue;
+        }
+        const std::array<float, 2> sw = terrain::lod_switch(c == 0 ? 0 : c == 1 ? 3 : c == 2 ? 19 : 8, 1);
+        add_node(near_root_, nodes, "n" + godot::String::num_int64(q) + "h" + godot::String::num_int64(c), ic.shadow_mesh, to_buffer(data),
+                 static_cast<std::uint32_t>(data.size() / 16), Range{sw[0], sw[1], 0.0f, false, true}, true);
+        nodes.back()->set_cast_shadows_setting(godot::GeometryInstance3D::SHADOW_CASTING_SETTING_SHADOWS_ONLY);
     }
     for (int set = 0; set < terrain::DRAW_SETS; ++set) {
         const auto k = static_cast<std::size_t>(set);

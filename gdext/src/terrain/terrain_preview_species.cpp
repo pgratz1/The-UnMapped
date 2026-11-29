@@ -256,6 +256,8 @@ void TerrainPreview::build_impostor_classes(const std::vector<std::array<godot::
         ic.near_switch = {terrain::lod_switch(rep, 2)[0], terrain::lod_switch(rep, sp.lods - 1)[1]};
         ic.near_mesh = make(ic.near_switch[0], ic.near_switch[1]);
         if (c < terrain::FAR_CLASSES) {
+            const std::array<float, 2> l1 = terrain::lod_dither_switch(rep, 1);
+            ic.shadow_mesh = make(terrain::lod_switch(rep, 1)[0], l1[1]);
             ic.far_end = sp.far_last_end;
             ic.far_mesh = make(sp.near[1].end, 0.0f);
             godot::Node3D* sroot = memnew(godot::Node3D);

@@ -18,6 +18,7 @@
 #include <utility>
 #include <vector>
 
+#include <godot_cpp/classes/geometry_instance3d.hpp>
 #include <godot_cpp/classes/image.hpp>
 #include <godot_cpp/classes/mesh.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
@@ -160,6 +161,7 @@ void check_v9_near(TerrainPreview& preview, TerrainChecker& c, const char* label
             in, std::clamp(16 * i, 0, n), std::clamp(16 * j, 0, n), std::clamp(16 * i + 16, 0, n), std::clamp(16 * j + 16, 0, n));
         std::map<int, std::vector<float>> want;  // variant model -> buffer
         std::array<std::vector<float>, IMPOSTOR_CLASSES> imp;
+        std::array<std::vector<float>, 4> shadow;
         float f[16];
         for (const terrain::Candidate& cand : cands) {
             if (cand.kind == 3) {
@@ -183,9 +185,14 @@ void check_v9_near(TerrainPreview& preview, TerrainChecker& c, const char* label
             }
             auto& b = want[static_cast<int>(vm - models.variants.data())];
             b.insert(b.end(), f, f + 16);
-            if (!terrain::is_far(cand, preview.scene().far_threshold) && vm->cls >= 0) {
+            if (vm->cls >= 0) {
                 f[15] = static_cast<float>(vm->cell) / 31.0f;
-                imp[static_cast<std::size_t>(vm->cls)].insert(imp[static_cast<std::size_t>(vm->cls)].end(), f, f + 16);
+                if (!terrain::is_far(cand, preview.scene().far_threshold)) {
+                    imp[static_cast<std::size_t>(vm->cls)].insert(imp[static_cast<std::size_t>(vm->cls)].end(), f, f + 16);
+                }
+                if (vm->cls < 4) {
+                    shadow[static_cast<std::size_t>(vm->cls)].insert(shadow[static_cast<std::size_t>(vm->cls)].end(), f, f + 16);
+                }
             }
         }
         for (const auto& [index, data] : want) {
@@ -226,6 +233,17 @@ void check_v9_near(TerrainPreview& preview, TerrainChecker& c, const char* label
             ++nodes;
             bad += node_floats(node) == w ? 0u : 1u;
         }
+        // As built: the shadow cards of every tree past LOD 0 (shadows only).
+        for (int k = 0; k < 4; ++k) {
+            godot::MultiMeshInstance3D* node = node_named(preview.near_root(), "n" + num(static_cast<std::uint64_t>(q)) + "h" + num(static_cast<std::uint64_t>(k)));
+            const auto& w = shadow[static_cast<std::size_t>(k)];
+            if (w.empty() || !preview.veg_shadows_on()) {
+                bad += node != nullptr ? 1u : 0u;
+                continue;
+            }
+            ++nodes;
+            bad += node_floats(node) == w && node->get_cast_shadows_setting() == godot::GeometryInstance3D::SHADOW_CASTING_SETTING_SHADOWS_ONLY ? 0u : 1u;
+        }
     }
     std::uint32_t most_trees = 0;
     std::uint32_t most_shrubs = 0;
@@ -242,7 +260,7 @@ void check_v9_near(TerrainPreview& preview, TerrainChecker& c, const char* label
         over_cap += trees > terrain::TILE_TREE_SETS || shrubs > terrain::TILE_SHRUB_SETS ? 1u : 0u;
     }
     c.check(cells > 0 && bad == 0, godot::String(label) + " near cells " + num(cells) + ", nodes " + num(nodes) +
-                                       ": (slot, variant) tiles and class impostors equal the check's own picks (" + num(bad) + " differ)");
+                                       ": (slot, variant) tiles, class impostors and shadow cards equal the check's own picks (" + num(bad) + " differ)");
     c.check(over_cap == 0, godot::String(label) + " sets per 64 m tile at most " + num(terrain::TILE_TREE_SETS) + " living trees and " +
                                num(terrain::TILE_SHRUB_SETS) + " shrubs (most " + num(most_trees) + " and " + num(most_shrubs) + ")");
 }
