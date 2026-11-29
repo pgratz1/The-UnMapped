@@ -121,6 +121,7 @@ V8 = True   # P5-06 10, 25.1 (d), 25.2 (format v8, generator 0.27.0, schema 12);
 V9 = False  # P5-04a 12, 21.5 (format v9, generator 0.28.0, schema 12); V9 implies V8's rules (use_version("0.28.0"))
 V10 = False  # P5-07 10 (format v10, generator 0.29.0, schema 13); V10 implies V9's rules (use_version("0.29.0"))
 V11 = False  # P5-08 10, 12.1 (format v11, generator 0.30.0, schema 14); V11 implies V10's rules (use_version("0.30.0"))
+V13 = False  # P5-11a 8 (format v13, generator 0.32.0); V13 implies V12
 V12 = False  # P5-11 10, 8.2, 8.3 (format v12, generator 0.31.0, schema 15); V12 implies V11's rules
 SUMMARY_MILESTONE_SALIENCE = 40   # P5-04a 12.2 (digest.hpp)
 SUMMARY_MILESTONES_V9 = 3         # P5-04a 12.2: the three with the largest salience
@@ -257,13 +258,13 @@ assert (pcr.SUMMARY_MIN_SALIENCE, pcr.SUMMARY_AGE_FLOOR, pcr.SUMMARY_BUDGET) == 
 
 def use_version(v):
     """v2 at "0.21.0" (default), v1 at "0.20.0"; the conflict, peoples, engine, names and data references follow."""
-    global GENERATOR_VERSION, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, DEFAULT_INPUTS, SUMMARY_STATS
+    global GENERATOR_VERSION, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, DEFAULT_INPUTS, SUMMARY_STATS
     if v not in ("0.20.0", "0.21.0", "0.22.0", "0.23.0", "0.24.0", "0.25.0", "0.26.0", "0.27.0", "0.28.0", "0.29.0",
-                 "0.30.0", "0.31.0"):
+                 "0.30.0", "0.31.0", "0.32.0"):
         raise ValueError(v)
     pcr.use_version(v)
     GENERATOR_VERSION = v
-    later = ("0.30.0", "0.31.0")
+    later = ("0.30.0", "0.31.0", "0.32.0")
     V2 = v in ("0.21.0", "0.22.0", "0.23.0", "0.24.0", "0.25.0", "0.26.0", "0.27.0", "0.28.0", "0.29.0") + later
     V3 = v in ("0.22.0", "0.23.0", "0.24.0", "0.25.0", "0.26.0", "0.27.0", "0.28.0", "0.29.0") + later
     V4 = v in ("0.23.0", "0.24.0", "0.25.0", "0.26.0", "0.27.0", "0.28.0", "0.29.0") + later
@@ -273,8 +274,9 @@ def use_version(v):
     V8 = v in ("0.27.0", "0.28.0", "0.29.0") + later
     V9 = v in ("0.28.0", "0.29.0") + later
     V10 = v in ("0.29.0",) + later
-    V11 = v in ("0.30.0", "0.31.0")
-    V12 = v == "0.31.0"
+    V11 = v in ("0.30.0", "0.31.0", "0.32.0")
+    V12 = v in ("0.31.0", "0.32.0")
+    V13 = v == "0.32.0"
     p504.V10 = V10
     DEFAULT_INPUTS = DEFAULT_INPUTS_031 if V12 else DEFAULT_INPUTS_030 if V11 else DEFAULT_INPUTS_029 if V10 else DEFAULT_INPUTS_028 if V9 else DEFAULT_INPUTS_027 if V8 else DEFAULT_INPUTS_026 if V7 else DEFAULT_INPUTS_025 if V6 else DEFAULT_INPUTS_024 if V5 else DEFAULT_INPUTS_023 if V4 else DEFAULT_INPUTS_022 if V3 else DEFAULT_INPUTS_021 if V2 else \
         INPUTS_020
@@ -1152,7 +1154,9 @@ def figure_line(w, f, level="full"):
                                            r[4] if r is not None else "?", x[7], str(x[10]) if x[10] is not None
                                            else "E")
     if x[3] == 1:
-        if V9 and level == "summary":
+        if V13:   # P5-11a 8.6: the reign tag with the corrupted tempers
+            line += ", reigned %d-%s %s" % (x[8], reign_end(w, f), p511a().reign_tag(artifact_rows(w), f, level))
+        elif V9 and level == "summary":
             line += ", reigned %d-%s (%s)" % (x[8], reign_end(w, f), TEMPER_WORD.get(x[17], "?"))
         else:
             line += ", reigned %d-%s (reign %d, %s)" % (x[8], reign_end(w, f), x[15], TEMPER_WORD.get(x[17], "?"))
@@ -1172,8 +1176,8 @@ def figure_line(w, f, level="full"):
     if g.blight:
         deeds.append("a blight")
     if V12:   # P5-11 10 items 8 and 9 (r2, r3): the corruption deeds, after the blight (engineer's reading 6)
-        if not hasattr(w, "_p511_cor"):
-            w._p511_cor = p511().figure_corrupt_deeds(artifact_rows(w))
+        if not hasattr(w, "_p511_cor"):   # P5-11a 8.6: `corrupted by ...` and `cast out ...` (reading B-R5)
+            w._p511_cor = (p511a().figure_deeds if V13 else p511().figure_corrupt_deeds)(artifact_rows(w))
         deeds += w._p511_cor.get(f, [])
     if deeds:
         line += "; " + ", ".join(deeds)
@@ -1444,7 +1448,7 @@ def report(w, level):
 def outside_lines(w, d, level):
     """The report's lines before [chronicle] and from [civilizations] on (12.9's O at level summary)."""
     t = w.t
-    o = ["# worldgen history v12" if V12 else "# worldgen history v11" if V11 else "# worldgen history v10" if V10 else "# worldgen history v9" if V9 else "# worldgen history v8" if V8 else "# worldgen history v7" if V7 else "# worldgen history v6" if V6 else "# worldgen history v5" if V5 else "# worldgen history v4" if V4 else "# worldgen history v3" if V3 else
+    o = ["# worldgen history v13" if V13 else "# worldgen history v12" if V12 else "# worldgen history v11" if V11 else "# worldgen history v10" if V10 else "# worldgen history v9" if V9 else "# worldgen history v8" if V8 else "# worldgen history v7" if V7 else "# worldgen history v6" if V6 else "# worldgen history v5" if V5 else "# worldgen history v4" if V4 else "# worldgen history v3" if V3 else
          "# worldgen history v2" if V2 else "# worldgen history v1", "level = %s" % level]
     m = w.meta
     o.append("[settings]")
@@ -1497,7 +1501,7 @@ def outside_lines(w, d, level):
         post += ["[pantheon]"] + p508().pantheon_block(w.t, level)
         post += ["[cults]"] + p508().cults_block(w.t, level)
     if V12:   # P5-11 10 item 2: [artifacts] after [cults]
-        post += ["[artifacts]"] + p511().artifacts_block(artifact_rows(w), level)
+        post += ["[artifacts]"] + (p511a() if V13 else p511()).artifacts_block(artifact_rows(w), level)
     post.append("[stats]")
     post += ["%s = %s" % kv for kv in stats(w, d) if not (V2 and level == "summary" and kv[0] not in SUMMARY_STATS)]
     return o, post
@@ -1553,6 +1557,8 @@ def group_key(w, e):
     """P5-04a 12.4: (year, the sentence with the settlement's text replaced by a marker, the settlement's text) of an
     event of a group kind, or None. The settlement's text is the span of the linked render's settlement link (the
     engineer's reading 4)."""
+    if V13 and w.kind_key[e[3]] in GROUP_KINDS_V13 and e[1] == e[2]:
+        return artifact_group_key(w, e)
     if w.kind_key[e[3]] not in GROUP_KINDS or e[1] != e[2]:
         return None
     links = []
@@ -1560,6 +1566,29 @@ def group_key(w, e):
     for st, ln, typ, _i in links:
         if typ == SETTLEMENT:
             return (e[1], text[:st] + "\x00" + text[st + ln:], text[st:st + ln])
+    return None
+
+
+GROUP_KINDS_V13 = ("artifact_taken", "artifact_hoarded", "artifact_recovered")   # P5-11a 8.3 (L-7)
+
+
+def artifact_group_key(w, e):
+    """P5-11a 8.3: the artifact span (the linked name, `, `, its kind form, then the `,` that follows when the next
+    character is `,`) replaced by a marker; the name is joined without its kind form (reading B-R8)."""
+    links = []
+    text = pe.render(w.view, e[0], links)
+    for st, ln, typ, _i in links:
+        if typ == 10:
+            name = text[st:st + ln]
+            a = w.artifact[_i]
+            k = {x[0]: x for x in w.t.get("artifact_kind", [])}[a[2]]
+            span = name + ", " + pe.artifact_kind_form(k[3], a[12])
+            if not text.startswith(span, st):
+                return None
+            end = st + len(span)
+            if text[end:end + 1] == ",":
+                end += 1
+            return (e[1], text[:st] + "\x00" + text[end:], name)
     return None
 
 
@@ -1589,8 +1618,9 @@ def group_lines(w, listed):
             continue
         grp = listed[i:j]
         names = [group_key(w, x)[2] for x in grp]
+        joined = p511a().join_names(names) if V13 and w.kind_key[e[3]] in GROUP_KINDS_V13 else join_and(names)
         out.append("%d %s %s/%d: %s" % (e[1], ", ".join("e%d" % x[0] for x in grp), w.kind_key[e[3]], e[7],
-                                        k[1].replace("\x00", join_and(names))))
+                                        k[1].replace("\x00", joined)))
         i = j
     return out
 
@@ -1720,7 +1750,7 @@ def civ_block(w, d, c, level):
         o += p508().realm_lines(w.t, cid)
         o += deep_line(w, cid)
         if V12:   # P5-11 10 item 3: after the deep line, under the same rule
-            ln = p511().realm_line(artifact_rows(w), cid)
+            ln = (p511a() if V13 else p511()).realm_line(artifact_rows(w), cid)   # P5-11a 8.5
             o += [ln] if ln is not None else []
     if V8 and (level == "full" or len(w.t["civilization"]) <= SUMMARY_LINES_CIVS):   # P5-06 10.3, after the allies
         o += rulers_lines(w, c, level)
@@ -1734,6 +1764,11 @@ def p508():
 
 def p511():
     import p5_11_artifacts_reference as m
+    return m
+
+
+def p511a():
+    import p5_11a_followups_reference as m
     return m
 
 
@@ -2521,6 +2556,8 @@ def stats(w, d):
         o += [kv for kv in p508().stats_of_tables(w.t, 0, deep_stirred_of(w)) if kv[0] != "renewals_capped"]
     if V12:   # P5-11 10 item 6, appended (full only)
         o += p511().stats_of_tables(artifact_rows(w))
+    if V13:   # P5-11a 8.7, appended after P5-11 r4's three (full only)
+        o += p511a().stats_of_tables(artifact_rows(w))
     return o
 
 
@@ -2569,10 +2606,11 @@ FIXTURE_NAMES_V9 = FIXTURE_NAMES_V8 + ("h18-v9",)   # P5-04a 16 item 12 (the spe
 FIXTURE_NAMES_V10 = FIXTURE_NAMES_V9 + ("h19-v10",)   # P5-07 16 item 11 (the spec's "H18"; reading D-R1)
 FIXTURE_NAMES_V11 = FIXTURE_NAMES_V10 + ("h20-v11",)   # P5-08 16 item 11
 FIXTURE_NAMES_V12 = FIXTURE_NAMES_V11 + ("h21-v12",)   # P5-11 16 item 10
+FIXTURE_NAMES_V13 = FIXTURE_NAMES_V12 + ("h22-v13",)   # P5-11a 16 item 7
 
 
 def fixture_names():
-    return FIXTURE_NAMES_V12 if V12 else FIXTURE_NAMES_V11 if V11 else FIXTURE_NAMES_V10 if V10 else FIXTURE_NAMES_V9 if V9 else FIXTURE_NAMES_V8 if V8 else FIXTURE_NAMES_V7 if V7 else FIXTURE_NAMES_V6 if V6 else FIXTURE_NAMES_V5 if V5 else FIXTURE_NAMES_V4 if V4 else FIXTURE_NAMES_V3 if V3 else FIXTURE_NAMES_V2 if V2 else FIXTURE_NAMES
+    return FIXTURE_NAMES_V13 if V13 else FIXTURE_NAMES_V12 if V12 else FIXTURE_NAMES_V11 if V11 else FIXTURE_NAMES_V10 if V10 else FIXTURE_NAMES_V9 if V9 else FIXTURE_NAMES_V8 if V8 else FIXTURE_NAMES_V7 if V7 else FIXTURE_NAMES_V6 if V6 else FIXTURE_NAMES_V5 if V5 else FIXTURE_NAMES_V4 if V4 else FIXTURE_NAMES_V3 if V3 else FIXTURE_NAMES_V2 if V2 else FIXTURE_NAMES
 NULLABLE = {"race": 10, "civilization": 8, "settlement": 12, "region_control": 2, "relation": 6}
 PK_LEN = {"biome": 1, "region": 1, "race": 1, "culture": 1, "god": 1, "age": 1, "phase": 1, "civilization": 1,
           "settlement": 1, "settlement_census": 2, "region_control": 2, "relation": 6}

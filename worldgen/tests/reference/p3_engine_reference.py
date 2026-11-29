@@ -480,6 +480,12 @@ KINDS_031 = (
              ("role",)),
 )
 COMPILED_031 = COMPILED_030 + KINDS_031
+# P5-11a 6.3 (generator 0.32.0): kind 111 gains the value gift (appended after deep); 10.1: kind 119 appended (a
+# catalogue row; schema 15 stands).
+KINDS_032 = tuple(dict(k, values=list(k["values"]) + ["gift"]) if k["id"] == 111 else k for k in KINDS_031) + (
+    kind_def(119, "artifact_cast_out", 1, 1, 0, (_R1("artifact"), _C1("civilization"), _G1("god"), _F1("figure")),
+             ("role",)),)
+COMPILED_032 = COMPILED_030 + KINDS_032
 
 # P3-04 r10 (generator 0.17.0, P3-08), each switchable so that the 0.16.0
 # goldens can still be reproduced (use_version("0.16.0")):
@@ -555,12 +561,14 @@ RENDER_R30 = False
 #                   artifact role ("a"/"an" + noun, " of deep iron" when deep), the forms `all` and `titled` of an
 #                   empty role render nothing; schema 15 (9).
 RENDER_R31 = False
+# P5-11a (generator 0.32.0): RENDER_R32 6.2, a figure named by an event before its epithet_event shows no epithet.
+RENDER_R32 = False
 NUMBER_WORDS = ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
 ENGINE_VERSION = None
 
 
 VERSIONS = ("0.16.0", "0.17.0", "0.18.0", "0.19.0", "0.20.0", "0.21.0", "0.22.0", "0.23.0", "0.24.0", "0.25.0",
-            "0.26.0", "0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0")
+            "0.26.0", "0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0")
 
 
 def at_least(v):
@@ -576,7 +584,7 @@ def use_version(v):
     names). Clears the cached data roots."""
     global COMPILED, RENDER_R10, QUIET_ERA_R10, RENDER_R12, QUIET_R12, QUIET_R15, GENERATOR_VERSION, ENGINE_VERSION
     global RENDER_R17, RENDER_R19, FLARE_R19, RENDER_R21, RENDER_R23, RENDER_R24, RENDER_R25, SCHEMA_VERSION
-    global RENDER_R26, RENDER_R27, RENDER_R28, RENDER_R29, RENDER_R30, RENDER_R31
+    global RENDER_R26, RENDER_R27, RENDER_R28, RENDER_R29, RENDER_R30, RENDER_R31, RENDER_R32
     if v not in VERSIONS:
         raise ValueError(v)
     new = v != "0.16.0"
@@ -584,7 +592,7 @@ def use_version(v):
                 "0.20.0": COMPILED_020, "0.21.0": COMPILED_021, "0.22.0": COMPILED_022, "0.23.0": COMPILED_023,
                 "0.24.0": COMPILED_024, "0.25.0": COMPILED_025, "0.26.0": COMPILED_026,
                 "0.27.0": COMPILED_027, "0.28.0": COMPILED_028, "0.29.0": COMPILED_029,
-                "0.30.0": COMPILED_030, "0.31.0": COMPILED_031}[v]
+                "0.30.0": COMPILED_030, "0.31.0": COMPILED_031, "0.32.0": COMPILED_032}[v]
     RENDER_R10 = QUIET_ERA_R10 = new
     i = VERSIONS.index(v)
     RENDER_R12 = QUIET_R12 = QUIET_R15 = i >= VERSIONS.index("0.19.0")
@@ -600,6 +608,7 @@ def use_version(v):
     RENDER_R29 = i >= VERSIONS.index("0.29.0")
     RENDER_R30 = i >= VERSIONS.index("0.30.0")
     RENDER_R31 = i >= VERSIONS.index("0.31.0")
+    RENDER_R32 = i >= VERSIONS.index("0.32.0")
     global TABLES, COLUMNS
     TABLES = (TABLES_024 if RENDER_R24 else TABLES_023 if RENDER_R23 else TABLES_022 if RENDER_R21
               else TABLES_021)
@@ -944,6 +953,14 @@ def render(view, eid, links=None):
     p3_report_reference reads them). The text is the same either way."""
     if eid not in view["events"]:
         fatal("render_event: event %d: no such event" % eid)
+    if RENDER_R32 and view.get("epithet_event"):   # P5-11a 6.2: no epithet before the earning event
+        ep, plain, base_name = view["epithet_event"], view["plain6"], view["name"]
+
+        def name_at(t, x, form, _e=eid):
+            if t == 6 and form == "name" and ep.get(x, 0) > _e:
+                return plain[x]
+            return base_name(t, x, form)
+        view = dict(view, name=name_at)
     ev = view["events"][eid]
     kind = view["catalogue"][ev["kind"]]
     templ = kind["templ"]
@@ -2189,7 +2206,41 @@ def view_from_rows(res, regions, races, gods):
         view["ruler_at"] = ruler_at_fn(res.get("relation", []))
         titles = {b[5]: b[1] for b in res.get("book", [])}
         view["book_title"] = lambda e: titles[e]
+        if RENDER_R32:   # P5-11a 6.2: HistoryView::epithet_event and the names without the epithet
+            view["epithet_event"] = epithet_events_of(res, cat, view["ruler_at"])
+            view["plain6"] = {f[0]: figure_display_name(f[1], f[16], "") for f in res["figure"]}
     return view
+
+
+def epithet_events_of(res, cat, ruler_at):
+    """P5-11a 6.2: for a figure with a stored epithet, the smallest id among its corruption events (118 naming it,
+    117 whose recorded ruler at the event it is), else among the 119 naming it; figures without one are absent."""
+    kid = {k["key"]: i for i, k in cat.items()}
+    k117, k118, k119 = kid.get("artifact_corrupted"), kid.get("bearer_corrupted"), kid.get("artifact_cast_out")
+    seqs = {i: {r["role"]: r["seq"] for r in k["roles"]} for i, k in cat.items()}
+    ev_kind = {e[0]: e[3] for e in res["event"]}
+    who = {}
+    for p in res["event_participant"]:
+        who.setdefault(p[0], {})[p[2]] = p[4]
+    cor, cast = {}, {}
+    for e in sorted(ev_kind):
+        k = ev_kind[e]
+        if k == k118:
+            f = who.get(e, {}).get(seqs[k]["figure"])
+            cor.setdefault(f, e)
+        elif k == k117:
+            f = ruler_at(who.get(e, {}).get(seqs[k]["civilization"]), e)
+            if f:
+                cor.setdefault(f, e)
+        elif k == k119:
+            cast.setdefault(who.get(e, {}).get(seqs[k]["figure"]), e)
+    out = {}
+    for f in res["figure"]:
+        if f[2]:
+            x = cor.get(f[0]) or cast.get(f[0])
+            if x:
+                out[f[0]] = x
+    return out
 
 
 def artifact_kind_form(noun, deep):

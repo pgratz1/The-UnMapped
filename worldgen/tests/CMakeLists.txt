@@ -555,6 +555,21 @@ target_sources(worldgen-tests PRIVATE
     history/history_artifacts_report_test.cpp
     history/history_artifacts_golden_test.cpp
 )
+# Artifact follow-ups (spec P5-11a r1, generator 0.32.0, schema 15, report v13): the spec's arithmetic by hand
+# (history_artifacts_p511a_unit_test.cpp's formula cases run before integration) and the data of 9 and 6.1 on game/data;
+# the invariants of 13 on artifacts-small-a (P5-11 4.6 with 9's three edits) and shipped worlds, the place reads,
+# determinism, I3, I4, resume and the golden file golden/p5-11a-followups.txt; the reader checks of 11 and the gift on
+# corrupt copies; report v13 on fixture H22 (h22-v13.toml, written by reference/p5_11a_h22_fixture.py). Names and the
+# switch are in history/p5_11a_api.hpp (UNMAPPED_P511A_API at integration, and generator 0.32.0: until then the cases
+# that need 0.32.0 return at their start). Slow cases in the suite "artifacts-p511a-slow" (run by slow-artifacts). The
+# reference is reference/p5_11a_followups_reference.py.
+target_sources(worldgen-tests PRIVATE
+    history/history_artifacts_p511a_unit_test.cpp
+    history/history_artifacts_p511a_reader_test.cpp
+    history/history_artifacts_p511a_report_test.cpp
+    history/history_artifacts_p511a_property_a_test.cpp
+    history/history_artifacts_p511a_property_b_test.cpp
+)
 # Conflict balance (spec P3-09, generator 0.18.0; P3-06 r9 20, P3-05 r8 21,
 # P3-01 r9 3.2, P3-07 r8 21): the 0.18.0 data and kinds 32 and 33, the [stats]
 # keys of P3-07 r8 21.5 and the weariness check on hand-made logs, the seams
@@ -726,6 +741,9 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD artifacts 40 "*history_artifacts_data_test.cpp,*history_artifacts_report_test.cpp,*history_artifacts_unit_test.cpp"
     SHARD artifacts-reader 40 "*history_artifacts_reader_test.cpp"
     SHARD artifacts-golden 40 "*history_artifacts_golden_test.cpp"
+    SHARD artifacts-p511a 40 "*history_artifacts_p511a_unit_test.cpp,*history_artifacts_p511a_report_test.cpp"
+    SHARD artifacts-p511a-property-a 80 "*history_artifacts_p511a_property_a_test.cpp,*history_artifacts_p511a_reader_test.cpp"
+    SHARD artifacts-p511a-property-b 80 "*history_artifacts_p511a_property_b_test.cpp"
     REST other 13
     # The *-slow suites (label slow; ctest --preset <p>-slow). Costs: seconds
     # per file group under linux-gcc-release, measured 2026-11-21 at 0.18.0

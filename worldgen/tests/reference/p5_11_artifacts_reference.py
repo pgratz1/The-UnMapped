@@ -197,6 +197,16 @@ def _p508():
     return p508
 
 
+def _p511a_on():
+    """P5-11a (generator 0.32.0, conflict flag p511a): the follow-ups of p5_11a_followups_reference.py."""
+    return _pcr().FLAGS.get("p511a", False)
+
+
+def _p511a():
+    import p5_11a_followups_reference as p511a
+    return p511a
+
+
 # ---------------------------------------------------------------------------
 # Formulas (6.3 to 6.5, 7.1, 7.6), each as the spec writes it (pure; the units check them by hand)
 # ---------------------------------------------------------------------------
@@ -379,6 +389,12 @@ class Artifacts:
         self.god_camp = {g[0]: g[2] for g in inp.gods}
         self.bearer_corrupt = {}
         self.exposures = {}
+        # P5-11a 5.5: the tested set (family 0 ruler or 1 bearer, a, c or f, n or 0) and each artifact's latest event
+        # 117 or 118 (5.4's third cause); stream 130
+        self.cast_tested = set()
+        self.last_corrupt = {}
+        if _p511a_on():
+            w.keys["hist.artifacts.cast_out"] = cr.stream_key(inp.seed, "hist.artifacts.cast_out")
 
     # --- helpers
     def D(self, s, a, b, k):
@@ -617,6 +633,8 @@ class Artifacts:
                 u = _p506().pick(pnr.draw(w.keys["hist.artifacts.corrupt_bearer"], tj, a["id"], f, j), 1000)
                 h["periods"] = j
                 if u < self.t["corrupt_bearer_permille"]:
+                    if _p511a_on() and _p511a().bearer_test(self, a, f, B, tj):
+                        break   # P5-11a 5.5: cast out; next artifact
                     r = self.w.stl(self.seat[c])["region"] if self.civ_alive(c) and self.seat.get(c, 0) else \
                         w.civ(c)["home_region"]
                     e = w.append("bearer_corrupted", region=r,
@@ -624,6 +642,7 @@ class Artifacts:
                                                ("civilization", CIV, c), ("god", GOD, a["god"])),
                                  values=(B["role"],), causes=tuple(sorted({h["event"], a["made_event"]})))
                     self.bearer_corrupt[f] = (e, a["id"])
+                    self.last_corrupt[a["id"]] = e
                     fv.corrupt_bearer(f, e)
                     self.log.append((Y, "bearer corrupted", a["id"], f, c, e, j))
                     break
@@ -650,6 +669,8 @@ class Artifacts:
                                       faith_key(j) if faith_event else j), 1000)
             ent["periods"] = j
             tau = corrupt_temper(u, p, t["corrupt_warlike_permille"])
+            if tau and not faith_event and _p511a_on() and _p511a().ruler_test(self, c, a, tj):
+                return True   # P5-11a 5.5: cast out; a's periods stop, c's next exposure follows
             if tau:
                 r, st = self.corrupt_place(c)
                 causes = {h["event"], a["made_event"]} | ({faith_event} if faith_event else set())
@@ -657,6 +678,7 @@ class Artifacts:
                              participants=(("artifact", ARTIFACT, a["id"]), ("civilization", CIV, c),
                                            ("god", GOD, a["god"])), values=(tau,), causes=tuple(sorted(causes)))
                 fv.corrupt_reign(c, a["id"], tau, e)
+                self.last_corrupt[a["id"]] = e
                 self.log.append((Y, "corrupted", a["id"], c, tau, e, j, bool(faith_event)))
             j += 1
         return True
@@ -1013,8 +1035,11 @@ class Artifacts:
             dl = w.monsters.deep.last_delve.get(msite, 0) if getattr(w.monsters, "deep", None) else 0
             if dl:
                 causes.add(dl)
+        vals = (mk, deep)
+        if _p511a_on():   # P5-11a 6.3: the value gift (1 a maker, 2 a god not evil, 3 an evil god)
+            vals += (_p511a().gift_of(mk, self.god_camp.get(god, -1)),)
         x = w.append("artifact_made", region=region, settlement=settlement, participants=tuple(parts),
-                     values=(mk, deep), causes=tuple(sorted(causes)))
+                     values=vals, causes=tuple(sorted(causes)))
         if mk in (SMITH_MADE, COMMISSION):
             w.figures.raise_maker(maker, mciv, x)
         a = dict(id=a_id, name=name, kind=kd["id"], civ=c, maker_kind=mk, maker=maker, god=god, maker_civ=mciv,
@@ -1291,6 +1316,8 @@ def violations(res, tuning):
             if h[1] == 1:
                 if x != me:
                     out.append(pre + "5: holding 1 opened by e%d" % x)
+            elif xk == "artifact_cast_out":
+                pass   # P5-11a 5.5: the casting-out's holding is checked by p5_11a_followups_reference (11 item 4)
             else:
                 if xk in KIND_ID and xk != "artifact_made":
                     if r.one(x, "artifact") != aid:

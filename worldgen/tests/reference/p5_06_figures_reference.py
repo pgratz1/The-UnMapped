@@ -533,9 +533,43 @@ class Figures:
         """7.7 FigureView::reign_brief(c): number 0 with no reign; corrupt_* 0 when not corrupted now."""
         L = self.lines.get(c)
         if L is None:
-            return dict(number=0, start=0, figure=0, corrupt_event=0, corrupt_artifact=0)
+            return dict(number=0, start=0, figure=0, corrupt_event=0, corrupt_artifact=0, temper=-1,
+                        corrupt_temper=-1)
         return dict(number=L["n"], start=L["s"], figure=L["f"], corrupt_event=L.get("cev", 0),
-                    corrupt_artifact=L.get("car", 0))
+                    corrupt_artifact=L.get("car", 0), temper=L["temper"],   # P5-11a 12.1: temper, corrupt_temper
+                    corrupt_temper=L["ct"] if L.get("cev", 0) else -1)
+
+    # --- P5-11a 12.1, 12.2: the reads of the sight test and the seam cast_out
+    def reign_permille(self, c, year):
+        """12.1: max(0, year - reign start) x 1000 div the generation of c's race; 0 with no reign."""
+        L = self.lines.get(c)
+        if L is None:
+            return 0
+        return max(0, year - L["s"]) * 1000 // self.gen(self.civ(c)["race"])
+
+    def spoils_permille_drawn(self, c):
+        """12.1: temper_spoils_permille at the drawn temper; 0 with no reign."""
+        L = self.lines.get(c)
+        return 0 if L is None else self._rec("temper_spoils_permille")[L["temper"]]
+
+    def cast_out(self, fid, c, event):
+        """P5-11a 5.4: a ruler's reign named by the deed (record event the 119; fatal when c has no reign, is ended or
+        has a corruption in force, or when the figure named is not fid); a general's or hero's deed (fatal unless it
+        lives, has role 3 or 4 and is not corrupted). Sets the deed cast_out."""
+        if not self.figure_exists(fid) or self.fig(fid)["role"] == RULER:
+            L = self.lines.get(c)
+            if L is None or self.civ(c)["ended_year"] is not None or L.get("cev", 0):
+                _pcr().fatal("history: figures: cast_out: civilization %d" % c)
+            if not L["f"]:
+                self.name_by_deed(c, event)
+            if L["f"] != fid:
+                _pcr().fatal("history: figures: cast_out: the ruler named is not figure %d" % fid)
+        else:
+            f = self.fig(fid)
+            if f["status"] != ALIVE or f["role"] not in (GENERAL, HERO) or f.get("corrupted"):
+                _pcr().fatal("history: figures: cast_out: figure %d" % fid)
+        self.fig(fid)["cast_out"] = 1
+        self.log.append((self.w.year, "cast out", c, fid, event))
 
     def corrupt_reign(self, c, artifact, temper, event):
         """7.7: names an unnamed reign by the deed (record event the 117), then sets the override."""
@@ -665,10 +699,12 @@ class Figures:
     def brief(self, fid):
         """P5-11 7.3: FigureView::brief (role, civ, alive, death_region, death_settlement); all 0 for no figure."""
         if not self.figure_exists(fid):
-            return dict(role=0, civ=0, alive=False, death_region=0, death_settlement=0)
+            return dict(role=0, civ=0, alive=False, death_region=0, death_settlement=0, skill=0, slew_might=0)
         f = self.fig(fid)
         return dict(role=f["role"], civ=f["civ"], alive=self.alive(fid), death_region=f["death_region"],
-                    death_settlement=f["death_settlement"])
+                    death_settlement=f["death_settlement"],
+                    skill=f["skill"] if f["role"] == GENERAL else 0,   # P5-11a 12.1: skill and slew_might
+                    slew_might=max([mt for _k, mt in f["slain"]] or [0]))
 
     def caster_site(self, fid):
         """P5-11 7.3: the open kind 4 site whose master is the caster, or whose last master it was when it has died
@@ -1596,6 +1632,7 @@ class Figures:
         v["books"], v["blights"] = f["books"], f["blights"]
         if f["role"] in (RULER, GENERAL, HERO):   # P5-11 4.3 (r2, r3): the deed corrupted
             v["corrupted"] = 1 if f.get("corrupted") else 0
+            v["cast_out"] = 1 if f.get("cast_out") else 0   # P5-11a 5.4: the deed cast_out
         return v
 
     def slayer_text(self, f):

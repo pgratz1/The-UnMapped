@@ -1,0 +1,48 @@
+# P5-11a r1 (docs/specs/p5-11a-artifact-followups.md): the data additions of 6.1, 6.3, 9 and 10.2 to definitions that
+# exist at 0.31.0, as the spec lists them (fixture: read by p3_data_reference.py's 0.32.0 loader only while a data root
+# lacks the item; each item is applied only when the root does not have it yet). Not a data kind.
+
+# 9: appended to history.artifacts after corrupt_sack_permille, in this order (the starts of the table).
+[artifacts]
+cast_out_permille = { ruler = 200, general = 200, hero = 200 }
+cast_temper_permille = { steady = 50, warlike = -150, peaceable = 100, grasping = -150, just = 250 }
+cast_reign_permille = 150
+cast_reign_long_permille = 500
+cast_skill_permille = 200
+cast_skill_min = 800
+cast_slayer_permille = 200
+cast_max_permille = 600
+corrupt_ruler_sack_permille = 300
+
+# 9: the code defaults (a tuning built in code; cast_max_permille 0 turns casting out off, I3).
+[artifacts_code_defaults]
+cast_out_permille = { ruler = 0, general = 0, hero = 0 }
+cast_temper_permille = { steady = 0, warlike = 0, peaceable = 0, grasping = 0, just = 0 }
+cast_reign_permille = 0
+cast_reign_long_permille = 0
+cast_skill_permille = 0
+cast_skill_min = 0
+cast_slayer_permille = 0
+cast_max_permille = 0
+corrupt_ruler_sack_permille = 0
+
+# 6.1: in each role the corrupted entry first and the cast_out entry second, each min 1 and substantial 1; the other
+# entries keep their order and values (the loader moves the root's corrupted entries and inserts these).
+[epithets]
+cast_out = [
+  { role = "ruler", deed = "cast_out", min = 1, substantial = 1, text = "the Wise" },
+  { role = "general", deed = "cast_out", min = 1, substantial = 1, text = "the Unbowed" },
+  { role = "hero", deed = "cast_out", min = 1, substantial = 1, text = "the Steadfast" },
+]
+
+# 6.3: the artifact_made template (replaces P5-11 8.2's row; the four evil occasions in the trailing map) and 10.2:
+# the entry of kind 119, appended after bearer_corrupted.
+[[report]]
+kind = "artifact_made"
+salience = 45
+template = "{@causes:war_declared=the coming of war,sacked=the sack of a city,civ_conquered=a realm conquered,succession_disputed=a throne disputed,hero_rose=a hunt begun,settlement_overrun=a town overrun,deep_woken=a horror woken in the deep,divine_champion=a champion raised,cult_founded=a cult founded,tower_founded=a tower raised,book_written=a book written|In answer to |, }{maker:all}{god:titled}{maker_kind?| forged| forged| wrought|}{gift?|| bestowed| offered} {artifact}, {artifact:kind},{maker_kind?| for| for| for|}{gift?|| upon| to} {civilization}{maker_kind?|| at the forges of ||}{maker_realm:all}{@causes:divine_curse=in its affliction,divine_mark=under the mark it had set,divine_bless=as the price of its favour,cult_adopted=to bind it to the new faith| |}."
+
+[[report]]
+kind = "artifact_cast_out"
+salience = 50
+template = "{@causes:artifact_corrupted=a ruler turned by it,bearer_corrupted=a bearer turned by it|Mindful of |, }{figure} of {civilization} saw {artifact}, {artifact:kind} of {god:titled}, for what it was and cast it out into the wilds of {@region}."

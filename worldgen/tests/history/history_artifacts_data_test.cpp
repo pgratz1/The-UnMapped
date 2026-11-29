@@ -200,7 +200,7 @@ TEST_CASE("P5-11 4.3, 4.4, 4.4a: history.artifacts: the fields in order, bounds 
     static const std::int64_t lo[22] = {0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0};
     static const std::int64_t hi[22] = {0,    4000, 10000, 1000, 3,    500,  1000,  2000, 4000, 1000, 1000,
                                         1000, 1000, 1000,  1000, 10000, 1000, 0,     1000, 10000, 1000, 1000};
-    REQUIRE(r.size() == 22U);
+    REQUIRE(r.size() >= 22U);   // P5-11a 9 (0.32.0) appends nine fields after these (history_artifacts_p511a_unit_test.cpp)
     for (std::size_t i = 0; i < 22U; ++i) {
         CAPTURE(names[i]);
         CHECK(r.name_at(i) == names[i]);
