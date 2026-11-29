@@ -474,6 +474,10 @@ KINDS_031 = (
     kind_def(115, "artifact_recovered", 1, 1, 0, (_R1("artifact"), _C1("civilization"), ("figure", FIGURE, 0, 1),
                                                   ("monster", MONSTER, 0, 1), ("from", CIV, 0, 1)), ("how",)),
     kind_def(116, "artifact_buried", 1, 1, 2, (_R1("artifact"), _F1("figure"), _C1("civilization")), ()),
+    # (r2) 8.4 kind 117 and (r3) 8.5 kind 118: catalogue rows, no DDL change (schema 15 stands)
+    kind_def(117, "artifact_corrupted", 1, 1, 2, (_R1("artifact"), _C1("civilization"), _G1("god")), ("temper",)),
+    kind_def(118, "bearer_corrupted", 1, 1, 0, (_R1("artifact"), _F1("figure"), _C1("civilization"), _G1("god")),
+             ("role",)),
 )
 COMPILED_031 = COMPILED_030 + KINDS_031
 

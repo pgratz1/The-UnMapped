@@ -1171,6 +1171,10 @@ def figure_line(w, f, level="full"):
         deeds.append(pl(g.books, "book"))
     if g.blight:
         deeds.append("a blight")
+    if V12:   # P5-11 10 items 8 and 9 (r2, r3): the corruption deeds, after the blight (engineer's reading 6)
+        if not hasattr(w, "_p511_cor"):
+            w._p511_cor = p511().figure_corrupt_deeds(artifact_rows(w))
+        deeds += w._p511_cor.get(f, [])
     if deeds:
         line += "; " + ", ".join(deeds)
     if V12 and level == "full":   # P5-11 10 item 4: every artifact it bore, a smith's making (before the status)

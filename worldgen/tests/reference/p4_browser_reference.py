@@ -173,7 +173,8 @@ GROUP_KEYS_030.update({8: GROUP_KEYS_029[8] + ("tower_taken_up", "tower_abandone
 # P5-11 11.1 (generator 0.31.0): kinds 111 to 116 in the eleventh group `artifacts` = 10; ALL_GROUPS 0x7FF
 GROUP_KEYS_031 = dict(GROUP_KEYS_030)
 GROUP_KEYS_031.update({10: ("artifact_made", "artifact_taken", "artifact_lost", "artifact_hoarded",
-                            "artifact_recovered", "artifact_buried")})
+                            "artifact_recovered", "artifact_buried", "artifact_corrupted",
+                            "bearer_corrupted")})   # (r2) 117, (r3) 118
 GROUP_VERSION = "0.27.0"
 
 
@@ -186,7 +187,7 @@ def use_groups(v):
                        "figures", "gods", "artifacts")
         GROUP_OF = {k: g for g, ks in GROUP_KEYS.items() for k in ks}
         ALL_GROUPS = 0x7FF
-        assert sum(len(x) for x in GROUP_KEYS.values()) == 116 and len(GROUP_OF) == 116
+        assert sum(len(x) for x in GROUP_KEYS.values()) == 118 and len(GROUP_OF) == 118
         return
     if v == "0.30.0":
         GROUP_KEYS = GROUP_KEYS_030

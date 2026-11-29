@@ -554,7 +554,8 @@ KEY_OF.update({k["id"]: k["key"] for k in pe.KINDS_027})
 KIND_ID.update({k["key"]: k["id"] for k in pe.KINDS_029})
 KEY_OF.update({k["id"]: k["key"] for k in pe.KINDS_029})
 KEY_OF.update({k["id"]: k["key"] for k in pe.KINDS_030})   # P5-08: kinds 100 to 110
-KEY_OF.update({k["id"]: k["key"] for k in pe.KINDS_031})   # P5-11: kinds 111 to 116
+KEY_OF.update({k["id"]: k["key"] for k in pe.KINDS_031})   # P5-11: kinds 111 to 118
+KIND_ID.update({k["key"]: k["id"] for k in pe.KINDS_031 if k["id"] == 118})   # P5-11 7.8: invariant 3's extra cause
 K = KIND_ID
 # r19 23.2 / P3-07 r14 23 item 1: wherever a rule, invariant, statistic or report reads a claim, kinds 20 and 39
 # are read alike; a cession of invariants (13), (17), the units and the companions is kind 29 or 40. Kinds 39 and
@@ -921,7 +922,7 @@ class World(pp.World):
         if self.figures is not None:
             self.figures.t3()                # T3: figures (P5-06 6.1: the only subsystem of T3)
         if self.artifacts is not None:
-            self.artifacts.step()            # T3: artifacts (P5-11 6.1: last)
+            self.artifacts.step("T3")        # T3: artifacts (P5-11 6.1: last)
         self.t4()                            # T4
         if self.monsters is not None:
             self.monsters.t4()               # T4: monsters (same step, after peoples)
@@ -932,7 +933,7 @@ class World(pp.World):
         if self.pantheon is not None:
             self.pantheon.t4()               # T4: pantheon (P5-08 6.12 item 3: last)
         if self.artifacts is not None:
-            self.artifacts.step()            # T4: artifacts (P5-11 6.1: last)
+            self.artifacts.step("T4")        # T4: artifacts (P5-11 6.1: last)
         self.begin()                         # T5
         if self.pantheon is not None:
             self.pantheon.t5()               # T5: the interventions (P5-08 6.3, 7.6)
@@ -952,7 +953,7 @@ class World(pp.World):
         if self.pantheon is not None:
             self.pantheon.t6()               # T6: pantheon, the finish (P5-08 6.10, integration E3)
         if self.artifacts is not None:
-            self.artifacts.step()            # T6: artifacts (P5-11 6.1: last)
+            self.artifacts.step("T6")        # T6: artifacts (P5-11 6.1: last)
         self.begin()                         # T7
         self.bookkeeping(year, phase_end)
         self.check_state()
@@ -987,7 +988,7 @@ class World(pp.World):
         if self.pantheon is not None:
             self.pantheon.q4()              # Q4: pantheon (after figures)
         if self.artifacts is not None:
-            self.artifacts.step()           # Q4: artifacts (P5-11 6.1: last)
+            self.artifacts.step("Q4")       # Q4: artifacts (P5-11 6.1: last)
 
     def quiet_b(self, eng_run, start, length, phase_end, row_start):
         last = start + length - 1
@@ -1845,6 +1846,10 @@ class World(pp.World):
             causes.add(lp[1])
         if self.artifacts is not None and self.artifacts.claim_permille(a, b) > 0:
             causes.add(self.artifacts.claim_event(a, b))   # P5-11 7.2: the declaration cites the claim's event
+        if self.artifacts is not None and self.figures is not None:
+            ce_a = self.figures.reign_brief(a)["corrupt_event"]
+            if ce_a:
+                causes.add(ce_a)   # P5-11 7.7 (r2): the declaration cites the attacker's corruption in force
         e = self.append("war_declared", region=goal, participants=(("attacker", CIV, a), ("defender", CIV, b)),
                         causes=tuple(sorted(causes)))
         pk = sym_key(a, b, "peace")
@@ -2105,7 +2110,12 @@ class World(pp.World):
     def fall(self, war, t_s, x, y, r, siege_e):
         t = self.ct
         war.setdefault("taken_pop", {war["a"]: 0, war["b"]: 0})[x] += t_s["population"]   # r10 20.15: P before toll
-        sack_p = min(1000, t["sack_base"] + self.hostility(x, y) * t["sack_hostility"] // 1000)
+        e_g = 0
+        if self.artifacts is not None and self.figures is not None:   # P5-11 7.8 (r3): a corrupted general
+            g = self.figures.general_of(war["w"], x)[0]
+            e_g = self.artifacts.bearer_corruption(g) if g else 0
+        sack_p = min(1000, t["sack_base"] + self.hostility(x, y) * t["sack_hostility"] // 1000 +
+                     (self.artifacts.t["corrupt_sack_permille"] if e_g else 0))
         capital = self.civ(y)["capital"] == t_s["id"]
         if chance_pm(self.draw("hist.conflict.sack", war["w"], t_s["id"], 0), sack_p):
             if "plunder" in war:               # P5-04 7.15: the population at the fall, before its toll
@@ -2114,7 +2124,7 @@ class World(pp.World):
             t_s["population"] -= dead
             e = self.append("sacked", region=r, settlement=t_s["id"],
                             participants=(("attacker", CIV, x), ("defender", CIV, y)),
-                            values=(dead, t_s["population"]), causes=(siege_e,),
+                            values=(dead, t_s["population"]), causes=tuple(sorted({siege_e} | ({e_g} if e_g else set()))),
                             salience=(t["capital_sacked_salience"] if capital else None))
             if not self.standing(t_s) or t_s["owner_civ"] == 0:
                 fatal("history: conflict: ruin of settlement %d, which is not standing" % t_s["id"])
@@ -3753,6 +3763,9 @@ def check_invariants(c, res, inp, w, label, last_refuge=True, threshold=None):
             continue
         lab = "%s inv 3 e%d" % (label, e[0])
         cs = causes.get(e[0], [])
+        if FLAGS["artifacts"] and e[3] == K["sacked"] and "bearer_corrupted" in K:
+            # P5-11 7.8 (r3): a sack decided under a corrupted general also cites his bearer_corrupted
+            cs = [x for x in cs if kind[x] != K["bearer_corrupted"]]
         ok = len(cs) == 1 and kind[cs[0]] == K["siege"]
         if ok:
             sg = ev[cs[0]]

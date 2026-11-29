@@ -14,7 +14,8 @@ The expected file holds, one per line, `<level> <line>` for lines the v12 report
 [artifacts] block at both levels, every realm's `artifacts:` line at full, the [stats] lines of 10 item 6 that rows
 give, and `sentence <text>` for the first event of every kind 111 to 116), and `part-full <needle>\\t<fragment>` for a
 full-level line that must contain both (the [figures] lines' `; bore ...` and `; made ...`, the [monsters] lines'
-`, hoard ...`), all from the reference's rows. Written by the test writer from the spec; never from C++ output.
+`, hoard ...`), and `part-deed <needle>\t<fragment>` likewise for the corruption deeds of 10 items 8 and 9 (checked by
+a case of their own), all from the reference's rows. Written by the test writer from the spec; never from C++ output.
 """
 import os
 import sys
@@ -29,11 +30,14 @@ import p5_11_artifacts_reference as p511  # noqa: E402
 OUT = os.path.join(pe.REPO, "worldgen", "tests", "data", "history-report", "h21-v12.toml")
 EXPECTED = os.path.join(pe.REPO, "worldgen", "tests", "data", "history-report", "h21-v12.expected.txt")
 FEATURES = ("maker 1", "maker 2", "maker 3", "maker 4", "deep", "claim cited", "M1", "M2", "M3", "M4", "M5", "M6",
-            "M7", "M8", "M9", "M10", "M11", "M12", "M13", "M14")
+            "M7", "M8", "M9", "M10", "M11", "M12", "M13", "M14",
+            # (r2 to r4, integration part 3) 16 items 17, 20, 23
+            "ruler corrupted", "war by corrupted", "general corrupted", "sack by corrupted", "hero corrupted", "M15",
+            "dark gift", "faith corrupted")
 MOVE_ROW = {"general_appointed": "M1", "figure_died": "M2", "fell_in_battle": "M3", "hero_slain": "M4",
             "monster_slain_by_hero": "M5", "monster_slain": "M5", "monster_died": "M6", "monster_raid": "M7",
             "hold_lost": "M8", "sacked": "M9", "settlement_captured": "M10", "civ_conquered": "M11", "civ_ended": "M12",
-            "peace": "M13", "war_won": "M13", "cult_suppressed": "M14"}
+            "peace": "M13", "war_won": "M13", "cult_suppressed": "M14", "hero_rose": "M15"}
 
 
 def features(res):
@@ -43,6 +47,13 @@ def features(res):
             seen.add(p)
         if p.startswith("move "):
             seen.add(MOVE_ROW.get(p.split()[1], "?"))
+    st = dict(p511.stats_of_tables(res))
+    for f, k in (("ruler corrupted", "rulers_corrupted"), ("war by corrupted", "wars_by_corrupted"),
+                 ("general corrupted", "generals_corrupted"), ("sack by corrupted", "sacks_by_corrupted"),
+                 ("hero corrupted", "heroes_outlawed"), ("dark gift", "artifacts_dark_gifts"),
+                 ("faith corrupted", "rulers_corrupted_by_faith")):
+        if st[k]:
+            seen.add(f)
     return {f for f in FEATURES if f in seen}
 
 
@@ -95,6 +106,9 @@ def expected(res, inp):
         lines.append("part-full f%d %s\t%s" % (f, r.fig_name(f), frag))
     for m, frag in sorted(p511.monster_fragments(res).items()):
         lines.append("part-full m%d %s\t%s" % (m, r.mon[m][1], frag))
+    for f, deeds in sorted(p511.figure_corrupt_deeds(res).items()):   # (r2, r3) 10 items 8, 9
+        for d in deeds:
+            lines.append("part-deed f%d %s\t%s" % (f, r.fig_name(f), d))
     for k, v in p511.stats_of_tables(res):
         if k not in p511.REPLAY_STATS:
             lines.append("full %s = %d" % (k, v))

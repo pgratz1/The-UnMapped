@@ -65,7 +65,7 @@ STREAMS = ("hist.pantheon.act", "hist.pantheon.kind", "hist.pantheon.flare", "hi
            "hist.pantheon.site_name", "hist.pantheon.cult_found", "hist.pantheon.cult_name",
            "hist.pantheon.cult_spread", "hist.pantheon.adopt", "hist.pantheon.suppress", "hist.pantheon.hide")
 DEEP_STREAMS = ("hist.deep.stir", "hist.deep.warren_stir")
-STREAM_COUNT = 127
+STREAM_COUNT = 129
 KINDS = {100: "divine_bless", 101: "divine_curse", 102: "divine_champion", 103: "divine_monster", 104: "divine_mark",
          105: "cult_founded", 106: "cult_spread", 107: "cult_adopted", 108: "cult_suppressed",
          109: "tower_taken_up", 110: "tower_abandoned"}
@@ -2090,7 +2090,7 @@ def check_units(c):
         c.eq("12.3 warren telling (t + 4 d) mod 9", [p507.telling_warren_delved(5, d + 1) for d in (1, 2, 3)], [0, 4, 8])
     c.eq("11.1 shrine_word", (SHRINE_WORD[False], SHRINE_WORD[True]), ("holy to", "cursed by"))
     c.eq("11.1 group gods 9, ALL_GROUPS 0x3FF", (GROUP_GODS, ALL_GROUPS), (9, 1023))
-    c.eq("3 streams: 107 + 13, then 7 more (P5-11 3)", 107 + len(STREAMS) + len(DEEP_STREAMS) + 7, STREAM_COUNT)
+    c.eq("3 streams: 107 + 13, then 7 more (P5-11 3) and 2 (r2, r3)", 107 + len(STREAMS) + len(DEEP_STREAMS) + 9, STREAM_COUNT)
 
 
 def check_data(c):

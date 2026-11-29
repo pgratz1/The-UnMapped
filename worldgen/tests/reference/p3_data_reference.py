@@ -4052,15 +4052,28 @@ ARTIFACT_CLASSES_031 = ("arms", "armour", "regalia", "relic", "staff")   # 4.1: 
 ARTIFACT_031 = (("class", STR), ("title", STR), ("noun", STR), ("weight", INT), ("battle_permille", INT),
                 ("hunt_permille", INT), ("claim_permille", INT))
 OCCASION_031 = REC((("kind", STR), ("role", STR), ("chance_permille", INT), ("bearer", STR),
-                    ("classes", REC(tuple((c, INT) for c in ARTIFACT_CLASSES_031)))))
+                    ("classes", REC(tuple((c, INT) for c in ARTIFACT_CLASSES_031))),
+                    ("god_camp", STR)))   # r4 4.4a: god_camp optional, absent = any (filled by load_root)
+GOD_CAMPS_031 = ("any", "good", "neutral", "evil")
 # 4.3 in order: (name, low, high, start); the starts are the code defaults but for occasions (empty)
 ARTIFACTS_FIELDS_031 = (("forge_chance_permille", 0, 4000), ("realm_rest_years", 0, 10000), ("world_max", 0, 1000),
                         ("deep_metal_depth", 1, 3), ("deep_metal_permille", 0, 500), ("force_max_permille", 0, 1000),
                         ("hunt_max_permille", 0, 2000), ("claim_max_permille", 0, 4000), ("burial_permille", 0, 1000),
                         ("battle_take_permille", 0, 1000), ("sack_take_permille", 0, 1000),
                         ("capture_take_permille", 0, 1000), ("raid_take_permille", 0, 1000),
-                        ("hoard_hunt_permille", 0, 1000))
-ARTIFACTS_SCHEMA_031 = (("occasions", ARR(OCCASION_031)),) + tuple((n, INT) for n, _lo, _hi in ARTIFACTS_FIELDS_031)
+                        ("hoard_hunt_permille", 0, 1000),
+                        # r2 4.3 (corrupt_camp_permille, a record, sits between corrupt_permille and
+                        # corrupt_warlike_permille: ARTIFACTS_SCHEMA_031) and r3 4.3
+                        ("corrupt_years", 1, 10000), ("corrupt_permille", 0, 1000),
+                        ("corrupt_warlike_permille", 0, 1000), ("corrupt_bearer_years", 1, 10000),
+                        ("corrupt_bearer_permille", 0, 1000), ("corrupt_sack_permille", 0, 1000))
+ARTIFACTS_CAMP_RECORD_031 = REC((("good", INT), ("neutral", INT), ("evil", INT)))
+ARTIFACTS_SCHEMA_031 = (("occasions", ARR(OCCASION_031)),) + tuple(
+    (n, INT) for n, _lo, _hi in ARTIFACTS_FIELDS_031 if n != "corrupt_warlike_permille" and
+    not n.startswith("corrupt_bearer") and n != "corrupt_sack_permille") + (
+    ("corrupt_camp_permille", ARTIFACTS_CAMP_RECORD_031), ("corrupt_warlike_permille", INT),
+    ("corrupt_bearer_years", INT), ("corrupt_bearer_permille", INT), ("corrupt_sack_permille", INT))
+ARTIFACTS_FIELD_ORDER_031 = tuple(n for n, _t in ARTIFACTS_SCHEMA_031)
 FIGURES_FIELDS_031 = (("smith_age_permille", 0, 1000), ("smith_age_span_permille", 0, 1000))
 PANTHEON_FIELDS_031 = (("cult_return_years", 0, 10000),)
 FALLBACK_031_USED = set()
@@ -4076,9 +4089,18 @@ def artifacts_spec_history():
         return tomllib.load(f)["history"]["artifacts"]
 
 
+CORRUPT_STARTS_031 = dict(corrupt_years=25, corrupt_permille=150,
+                         corrupt_camp_permille=dict(good=1000, neutral=1000, evil=600), corrupt_warlike_permille=500,
+                         corrupt_bearer_years=10, corrupt_bearer_permille=300, corrupt_sack_permille=500)   # r2, r3 4.3
+
+
 def artifacts_code_defaults_031(starts):
-    """4.3: a tuning built in code: occasions empty, the others their starts (inert)."""
-    return dict(starts, occasions=[])
+    """4.3: a tuning built in code: occasions empty, the others their starts (inert); the r2 and r3 starts where the
+    r1 listing lacks them."""
+    d = dict(starts, occasions=[])
+    for k, v in CORRUPT_STARTS_031.items():
+        d.setdefault(k, copy.deepcopy(v))
+    return {k: d[k] for k in ARTIFACTS_FIELD_ORDER_031}
 
 
 def history_031(defs):
@@ -4722,6 +4744,12 @@ def load_root(root, kinds=None, from_spec=False):
             FALLBACK_030_USED.add(os.path.join(root, "cultures"))
         if DATA_VERSION == "0.31.0" and kind == "history" and history_031(defs):
             FALLBACK_031_USED.add(os.path.join(root, "history"))
+        if DATA_VERSION == "0.31.0" and kind == "history" and "artifacts" in defs:
+            # r4 4.4a: an occasion's god_camp is optional, absent = any (the loader's default value)
+            a = defs["artifacts"]
+            if isinstance(a, dict) and isinstance(a.get("occasions"), list):
+                defs["artifacts"] = dict(a, occasions=[dict(o, god_camp=o.get("god_camp", "any"))
+                                                       if isinstance(o, dict) else o for o in a["occasions"]])
         if DATA_VERSION == "0.31.0" and kind == "culture" and culture_031(defs):
             FALLBACK_031_USED.add(os.path.join(root, "cultures"))
         if DATA_VERSION == "0.31.0" and kind == "god" and god_031(defs):

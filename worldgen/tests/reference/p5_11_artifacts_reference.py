@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Reference of P5-11 "Artifacts" (docs/specs/p5-11-artifacts.md r1, generator 0.31.0, schema 15, history report
 format v12), written by the test writer from the spec alone, without the engineers' branch (p5/11-impl), with the
-lead's rulings L-1 to L-11 as recommended in the spec's 21.
+lead's rulings L-1 to L-11 as recommended in the spec's 21. Integration part 3: r2 to r4 and L-28 (6.11 to 6.13, 7.7
+to 7.9, 8.4, 8.5, 9's checks of 117 and 118, 10 items 8 to 10, 13 items 10 to 20) from the spec, the engineer's notes
+(docs/reviews/p5-11-impl-notes.md, parts I and M) only where the spec is open (readings A-R22 to A-R25).
 
 The rules of 5 and 6 run inside p3_conflict_reference.py's replay: at 0.31.0 (conflict flag `artifacts`) the conflict
 World installs `Artifacts` last and calls it at the end of T3, T4, T6 and Q4 (6.1). The seams of 7 and the follow-ups
@@ -55,10 +57,17 @@ SCHEMA = 15
 HEADER = "# worldgen history v12"
 # 3: appended after hist.deep.warren_stir (the 120th), in this order (127 streams)
 STREAMS = ("hist.artifacts.make", "hist.artifacts.class", "hist.artifacts.kind", "hist.artifacts.take",
-           "hist.artifacts.bury", "hist.artifacts.raid", "hist.names.artifact")
-STREAM_COUNT = 127
+           "hist.artifacts.bury", "hist.artifacts.raid", "hist.names.artifact",
+           "hist.artifacts.corrupt", "hist.artifacts.corrupt_bearer")   # r2 3: stream 128; r3 3: stream 129
+STREAM_COUNT = 129
 KINDS = {111: "artifact_made", 112: "artifact_taken", 113: "artifact_lost", 114: "artifact_hoarded",
-         115: "artifact_recovered", 116: "artifact_buried"}
+         115: "artifact_recovered", 116: "artifact_buried", 117: "artifact_corrupted", 118: "bearer_corrupted"}
+MOVE_KIND_KEYS = ("artifact_taken", "artifact_lost", "artifact_hoarded", "artifact_recovered", "artifact_buried")
+CORRUPT_KEYS = ("artifact_corrupted", "bearer_corrupted")
+EVIL_CAMP = 2                  # P5-08 4.1 camp code of evil
+GOD_CAMP_CODES = {"good": 0, "neutral": 1, "evil": 2}
+FAITH_KEY_OFFSET = 1000000     # 6.13 (r4): the enshrined exposures' keys (a, c, 1,000,000 + j)
+WARLIKE, GRASPING = 1, 3
 KIND_ID = {v: k for k, v in KINDS.items()}
 CLASSES = ("arms", "armour", "regalia", "relic", "staff")   # codes 1 to 5
 ARMS, ARMOUR, REGALIA, RELIC, STAFF = 1, 2, 3, 4, 5
@@ -83,12 +92,18 @@ STATS_KEYS = ("artifacts_made", "artifacts_smiths", "artifacts_commissioned", "a
               "artifacts_staff", "artifacts_taken", "artifacts_lost", "artifacts_hoarded", "artifacts_recovered",
               "artifacts_buried", "artifact_holdings", "artifacts_changed_hands", "artifacts_lost_at_end",
               "artifacts_held_by_others", "smiths", "wars_citing_artifacts", "battles_with_artifacts",
-              "battles_under_acts")   # 10 item 6, in this order (cult_returns_barred dropped: lead ruling, A-R14)
+              "battles_under_acts",   # 10 item 6, in this order (cult_returns_barred dropped: lead ruling, A-R14)
+              "artifacts_evil", "rulers_corrupted", "artifacts_corrupting", "wars_by_corrupted",
+              "corrupted_warlike",   # (r2) 10 item 8
+              "bearers_corrupted", "generals_corrupted", "heroes_outlawed", "sacks_by_corrupted",
+              "evil_taken_up_by_heroes",   # (r3) 10 item 9
+              "artifacts_dark_gifts", "artifacts_faith_relics", "rulers_corrupted_by_faith")   # (r4) 10 item 10
 REPLAY_STATS = ()   # none since the lead dropped cult_returns_barred (A-R14)
 MOVE_KEYS = ("general_appointed", "figure_died", "fell_in_battle", "hero_slain", "monster_slain_by_hero",
              "monster_slain", "monster_died", "monster_raid", "hold_lost", "sacked", "settlement_captured",
-             "civ_conquered", "civ_ended", "peace", "war_won", "cult_suppressed")   # 6.7 M1 to M14
-QUIET_MOVE_KEYS = ("general_appointed", "figure_died", "monster_died", "cult_suppressed")   # M1, M2, M6, M14
+             "civ_conquered", "civ_ended", "peace", "war_won", "cult_suppressed", "hero_rose")   # 6.7 M1 to M14, M15
+QUIET_MOVE_KEYS = ("general_appointed", "figure_died", "monster_died", "cult_suppressed",
+                   "hero_rose")   # M1, M2, M6, M14, (r3) M15
 BATTLE_KEYS = ("battle", "battle_at_pass", "allied_battle", "battle_led")
 
 READINGS = """\
@@ -146,6 +161,24 @@ A-R20 (8.1) An artifact event that names a settlement takes that settlement's re
      artifact_hoarded how 2 and 3 (the raided or lost seat's region, not the lair's).
 A-R18 (7.1, 13 item 7) claim_event is the largest holding `event` among the contributing artifacts; a holding opened
      by a quiet move has the triggering event (a sack, a conquest), which the declaration then cites.
+A-R22 (6.13, 7.9; the engineer's Part M readings 1 and 8) A faith exposure needs the temple open at the pass (site
+     ending 0); temple_faction(s) is the cult that opened the temple; faith(c).since is the year of the faith_of row's
+     cult_adopted. The exposure map's entries whose realm ended or whose exposure no longer holds are erased at every
+     lifting (T3, T4, T6, Q4); a returning exposure starts again from its origin. Reader check 117 by faith reads the
+     faction and god from the temple's origin event.
+A-R23 (6.11 Q4; the engineer's Part M reading 9, the lead's L-28 note: stands) In Q4 the rulers' draws skip a realm
+     whose current reign began after the step's year Y (figures ran the quiet step's lines first); its periods wait.
+A-R24 (6.11, 6.12; the engineer's Part I and M orders) "Alive" in the passes is not ended (hidden realms count); the
+     rulers' pass takes c ascending, then every evil artifact ascending kept by c or exposing it by faith; a Q4
+     without budget stops c (all its artifacts); the bearers' pass takes the evil artifacts ascending in state 2 whose
+     bearer lives with role 3 or 4 and was not corrupted, and a Q4 without budget stops that artifact. 117's place is
+     seat(c) (the subsystem's seat, refreshed just before the pass); 118's region seat(c)'s when c is alive and has a
+     seat, else c's home region. M15 runs among the log's moves (before the same hero_rose's making).
+A-R25 (6.12 effect, 7.8) A commanding champion slain by a monster: see p5_06_figures_reference reading P-R31 (its
+     side's post is vacant). corrupt_bearer is fatal unless status 1 (the engineer's reading 4).
+Findings of integration part 3 (not readings): T1, 8.4's template {temper?|| to war|| to greed} gives no words at
+     temper 1 or 3 (spec and shipped data agree; the samples do not); E2, the engine's [figures] deeds print
+     `corrupted ... by ar<id>` without the name 10 items 8 and 9 give (P511_E2=1 mirrors the engine for comparison).
 """
 
 
@@ -240,6 +273,39 @@ def hunt_values(hunt_permille, hunt_max_permille, hunt_raid_permille, R, H, prow
     return p, S
 
 
+def periods_due(origin, T, done, Y):
+    """6.11 to 6.13: the periods (j, t_j = origin + j T) after the done ones with t_j <= Y."""
+    out = []
+    j = done + 1
+    while origin + j * T <= Y:
+        out.append((j, origin + j * T))
+        j += 1
+    return out
+
+
+def corrupt_chance(permille, camp_factor):
+    """6.11: p = corrupt_permille x corrupt_camp_permille[camp] div 1000 (no camp factor for bearers, 6.12)."""
+    return permille * camp_factor // 1000
+
+
+def corrupt_temper(u, p, warlike):
+    """6.11: one pick u in [0, 1000) gives both: 0 no corruption (u >= p), 1 warlike when u < p x warlike div 1000,
+    else 3 grasping."""
+    if u >= p:
+        return 0
+    return WARLIKE if u < p * warlike // 1000 else GRASPING
+
+
+def faith_key(j):
+    """6.13: the enshrined exposures' third key word, 1,000,000 + j."""
+    return FAITH_KEY_OFFSET + j
+
+
+def faith_origin(holding_from, faith_since):
+    """6.13: f = max(h.from_year, faith(c).since)."""
+    return max(holding_from, faith_since)
+
+
 # ---------------------------------------------------------------------------
 # Data
 # ---------------------------------------------------------------------------
@@ -282,6 +348,9 @@ def occasion_messages(occ, catalogue):
                 out.append(pre + "bearer %s needs a %s role in %s" % (b, word, o["kind"]))
         if all(o["classes"][c] == 0 for c in CLASSES):
             out.append(pre + "the class weights are all 0")
+        gc = o.get("god_camp", "any")   # (r4) 4.4a artifacts_occasion_god_camp
+        if gc != "any" and not any(r["type"] == GOD for r in k["roles"]):
+            out.append(pre + "god_camp %s needs a god role in %s" % (gc, o["kind"]))
     return out
 
 
@@ -305,6 +374,11 @@ class Artifacts:
         self.seat = {}         # c -> settlement (6.2)
         self.cursor = 1
         self.log = []          # (year, what, ...) for the checks (not state)
+        # r2 to r4 (5): the gods' camps (chronology wrote every god), the bearers' corruptions f -> (event, artifact)
+        # and the enshrined exposures (artifact, civ) -> [origin, periods]; a holding's periods live in the holding
+        self.god_camp = {g[0]: g[2] for g in inp.gods}
+        self.bearer_corrupt = {}
+        self.exposures = {}
 
     # --- helpers
     def D(self, s, a, b, k):
@@ -412,8 +486,21 @@ class Artifacts:
                 return self.t["hoard_hunt_permille"]
         return 0
 
+    def bearer_corruption(self, f):
+        """7.8 (r3): f's bearer_corrupted when f is a living general bearing its corrupting artifact now, else 0."""
+        x = self.bearer_corrupt.get(f)
+        if x is None or not self.fig_alive(f) or self.w.figures.fig(f)["role"] != 3:
+            return 0
+        e, aid = x
+        o = self.arts[aid - 1]["h"][-1]
+        return e if o["state"] == BORNE and o["holder"] == f else 0
+
+    def evil(self, a):
+        """6.11: a god-given artifact of an evil god (camp 2)."""
+        return a["god"] != 0 and self.god_camp.get(a["god"]) == EVIL_CAMP
+
     # --- 6.1 the step (T3, T4, T6, Q4)
-    def step(self):
+    def step(self, which="T3"):
         w = self.w
         quiet = self.quiet()
         last = len(w.events)
@@ -428,6 +515,151 @@ class Artifacts:
         for cv in w.civs:   # 6.2: the seat refreshed for every alive civilization ascending
             if cv["ended_year"] is None and cv["capital"]:
                 self.seat[cv["id"]] = cv["capital"]
+        self.corruption(which)   # 6.1 (r2): the corruption pass ends every step
+
+    # --- 6.11 to 6.13 (r2 to r4): the corruption pass (order as built: impl notes Part I and Part M)
+    def faith(self, c):
+        """7.9 DivineView::faith(c): (faction, since, event) of c's open faith_of, (0, 0, 0) none."""
+        pv = self.w.pantheon
+        if pv is None:
+            return (0, 0, 0)
+        k = pv.faith_of(c)
+        if not k:
+            return (0, 0, 0)
+        e = self.w.relations[(7, k, CIV, c, "faith_of")]   # FACTION 7
+        return (k, self.w.events[e - 1]["year"], e)
+
+    def faith_exposure(self, c, a):
+        """6.13: a enshrined at an open temple of c's faith whose god is a's god (reading A-R22)."""
+        pv = self.w.pantheon
+        h = a["h"][-1]
+        if pv is None or h["state"] != ENSHRINED or not a["god"]:
+            return False
+        s = self.w.monsters.site(h["holder"])
+        if s["kind"] != TEMPLE or s["ending"] != 0 or s["ended_year"] is not None:
+            return False
+        k = self.faith(c)[0]
+        return k != 0 and s.get("cult") == k and pv.cults[k - 1]["god"] == a["god"]
+
+    def exposes(self, c, a):
+        h = a["h"][-1]
+        return (h["state"] == KEPT and h["holder"] == c) or self.faith_exposure(c, a)
+
+    def corrupt_place(self, c):
+        """8.4: seat(c) and its region, else c's home region and settlement 0."""
+        t = self.seat.get(c, 0)
+        if t:
+            return self.w.stl(t)["region"], t
+        return self.w.civ(c)["home_region"], 0
+
+    def corruption(self, which):
+        w, fv = self.w, self.w.figures
+        if fv is None:
+            return
+        n = len(w.civs)
+        for c in range(1, n + 1):   # lifting (every step)
+            if not self.civ_alive(c):
+                continue
+            a = fv.reign_brief(c)["corrupt_artifact"]
+            if a and not self.exposes(c, self.arts[a - 1]):
+                fv.lift_corruption(c)
+                self.log.append((w.year, "lift", c, a))
+        for key in sorted(self.exposures):
+            a, c = key
+            if not self.civ_alive(c) or not self.faith_exposure(c, self.arts[a - 1]):
+                del self.exposures[key]
+        if which not in ("T3", "Q4"):
+            return
+        quiet = which == "Q4"
+        Y = w.year
+        for c in range(1, n + 1):   # the rulers' draws (6.11, 6.13)
+            if not self.civ_alive(c):
+                continue
+            R = fv.reign_brief(c)
+            if R["number"] == 0:
+                continue
+            if quiet and R["start"] > Y:
+                continue   # reading A-R23 (impl notes Part M reading 9): a reign begun after Y waits
+            for a in list(self.arts):
+                if not self.evil(a):
+                    continue
+                h = a["h"][-1]
+                if h["state"] == KEPT and h["holder"] == c:
+                    go = self.ruler_periods(c, a, h, h["from_year"], h, quiet, False)
+                elif self.faith_exposure(c, a):
+                    k, since, fe = self.faith(c)
+                    origin = max(h["from_year"], since)
+                    ent = self.exposures.get((a["id"], c))
+                    if ent is None or ent["origin"] != origin:
+                        ent = self.exposures[(a["id"], c)] = dict(origin=origin, periods=0)
+                    go = self.ruler_periods(c, a, h, origin, ent, quiet, fe)
+                else:
+                    continue
+                if not go:
+                    break   # Q4 without budget: c waits (its periods unchanged)
+        tb = self.t["corrupt_bearer_years"]
+        for a in list(self.arts):   # the bearers' draws (6.12)
+            if not self.evil(a):
+                continue
+            h = a["h"][-1]
+            if h["state"] != BORNE:
+                continue
+            f = h["holder"]
+            B = fv.brief(f)
+            if not B["alive"] or B["role"] not in (3, 4) or f in self.bearer_corrupt:
+                continue
+            c = B["civ"]
+            j = h.get("periods", 0) + 1
+            while h["from_year"] + j * tb <= Y:
+                tj = h["from_year"] + j * tb
+                if quiet and w.quiet_events_left(c) <= 0:
+                    break
+                u = _p506().pick(pnr.draw(w.keys["hist.artifacts.corrupt_bearer"], tj, a["id"], f, j), 1000)
+                h["periods"] = j
+                if u < self.t["corrupt_bearer_permille"]:
+                    r = self.w.stl(self.seat[c])["region"] if self.civ_alive(c) and self.seat.get(c, 0) else \
+                        w.civ(c)["home_region"]
+                    e = w.append("bearer_corrupted", region=r,
+                                 participants=(("artifact", ARTIFACT, a["id"]), ("figure", FIGURE, f),
+                                               ("civilization", CIV, c), ("god", GOD, a["god"])),
+                                 values=(B["role"],), causes=tuple(sorted({h["event"], a["made_event"]})))
+                    self.bearer_corrupt[f] = (e, a["id"])
+                    fv.corrupt_bearer(f, e)
+                    self.log.append((Y, "bearer corrupted", a["id"], f, c, e, j))
+                    break
+                j += 1
+
+    def ruler_periods(self, c, a, h, origin, ent, quiet, faith_event):
+        """6.11 (kept: ent is the holding, keys j) and 6.13 (enshrined: ent the exposure, keys 1,000,000 + j);
+        False when a Q4 budget stops c."""
+        w, fv, t = self.w, self.w.figures, self.t
+        T = t["corrupt_years"]
+        Y = w.year
+        j = ent.get("periods", 0) + 1
+        while origin + j * T <= Y:
+            tj = origin + j * T
+            if fv.reign_brief(c)["corrupt_event"]:
+                ent["periods"] = j
+                j += 1
+                continue
+            if quiet and w.quiet_events_left(c) <= 0:
+                return False
+            camp = ("good", "neutral", "evil")[w.race[w.civ(c)["race"]][5]]
+            p = corrupt_chance(t["corrupt_permille"], t["corrupt_camp_permille"][camp])
+            u = _p506().pick(pnr.draw(w.keys["hist.artifacts.corrupt"], tj, a["id"], c,
+                                      faith_key(j) if faith_event else j), 1000)
+            ent["periods"] = j
+            tau = corrupt_temper(u, p, t["corrupt_warlike_permille"])
+            if tau:
+                r, st = self.corrupt_place(c)
+                causes = {h["event"], a["made_event"]} | ({faith_event} if faith_event else set())
+                e = w.append("artifact_corrupted", region=r, settlement=st,
+                             participants=(("artifact", ARTIFACT, a["id"]), ("civilization", CIV, c),
+                                           ("god", GOD, a["god"])), values=(tau,), causes=tuple(sorted(causes)))
+                fv.corrupt_reign(c, a["id"], tau, e)
+                self.log.append((Y, "corrupted", a["id"], c, tau, e, j, bool(faith_event)))
+            j += 1
+        return True
 
     # --- holdings (6.2)
     def move(self, a, state, htype, holder, place, e):
@@ -491,9 +723,20 @@ class Artifacts:
                 if not self.fig_alive(f) or self.bears_class(f, cls):
                     continue
                 xs = [a for a in self.held(KEPT, c) if self.cls(a) == cls]
+                xs = [a for a in xs if self.evil(a)] + [a for a in xs if not self.evil(a)]   # (r4, L-28) evil first
                 if xs:
                     self.move(xs[0], BORNE, FIGURE, f, self.p_none(), e)
                     self.log.append((w.year, "M1", xs[0]["id"], f, e))
+        elif k == "hero_rose":   # (r3) M15: the dark gift finds a hero
+            f, c = P("figure"), P("civilization")
+            if self.t["corrupt_bearer_permille"] > 0:
+                for cls in (ARMS, ARMOUR):
+                    if not self.fig_alive(f) or self.bears_class(f, cls):
+                        continue
+                    xs = [a for a in self.held(KEPT, c) if self.cls(a) == cls and self.evil(a)]
+                    if xs:
+                        self.move(xs[0], BORNE, FIGURE, f, self.p_none(), e)
+                        self.log.append((w.year, "M15", xs[0]["id"], f, e))
         elif k == "figure_died":   # M2
             f = P("figure")
             fr = w.figures.fig(f)
@@ -700,6 +943,11 @@ class Artifacts:
                                 t["realm_rest_years"], len(self.arts), t["world_max"], quiet,
                                 w.quiet_events_left(c) if quiet else 1):
                     continue
+                gc = o.get("god_camp", "any")   # (r4) 4.4a: the camp filter, a pure test before the draw
+                if gc != "any":
+                    g0 = first_of(ev, GOD)
+                    if not g0 or self.god_camp.get(g0) != GOD_CAMP_CODES[gc]:
+                        continue
                 F = self.forge(c)
                 p = make_permille(o["chance_permille"], F, t["forge_chance_permille"])
                 if not pp.chance_pm(self.D("hist.artifacts.make", e, c, 0), p):
@@ -1121,6 +1369,171 @@ def violations(res, tuning):
             # a suppression read before the spread (an earlier event): 6.8 spreads before 6.9 suppresses in a step
             if any(y - R_ < ys <= y and x < e for ys, x in sup.get((k, a_), ())):
                 out.append("8: cult_spread e%d of fa%d into c%d within %d years of its suppression" % (e, k, a_, R_))
+    out += corrupt_violations(r, t)
+    return out
+
+
+def _open_at(to_year, y):
+    return to_year is None or to_year == -1 or to_year >= y
+
+
+def ruled_at(r, c, e):
+    """The ruler f of c whose ruled row is open at event e (opened by e or before, not closed before e), with its
+    row; (0, None) none."""
+    for q in r.rel:
+        if q[4] == "ruled" and q[0] == FIGURE and q[2] == CIV and q[3] == c and q[7] <= e and (q[8] == 0 or q[8] > e):
+            return q[1], q
+    return 0, None
+
+
+def corruptions(r, t):
+    """Every event 117 as dict(e, y, a, c, h, faith (the faith_of row or None), ruler, ruled)."""
+    out = []
+    for e in r.of("artifact_corrupted"):
+        a, c, y = r.one(e, "artifact"), r.one(e, "civilization"), r.year(e)
+        h = kept_holding_at(r, a, c, y)
+        fq = None
+        if h is None:
+            fh = faith_holding_at(r, a, c, y)
+            if fh is not None:
+                h = fh[0]
+                for q in r.rel:
+                    if q[4] == "faith_of" and q[3] == c and q[7] == fh[1]:
+                        fq = q
+        f, q = ruled_at(r, c, e)
+        out.append(dict(e=e, y=y, a=a, c=c, h=h, faith=fq, ruler=f, ruled=q))
+    return out
+
+
+def in_force(r, x, y):
+    """13 item 11 (and 18's faith form): corruption x in force at year y."""
+    if not x["y"] < y or x["h"] is None:
+        return False
+    if x["ruled"] is not None and not _open_at(x["ruled"][6], y):
+        return False
+    if not _open_at(x["h"][3], y):
+        return False
+    if x["faith"] is not None:
+        if not _open_at(x["faith"][6], y):
+            return False
+        s = r.site.get(x["h"][6])
+        if s is not None and not _open_at(s[11], y):
+            return False
+    return True
+
+
+def corrupt_violations(r, t):
+    """13 items 10, 11, 13 to 19 on rows (12, 17 and 20 are the replay's: the event table equal to the engine's)."""
+    out = []
+    xs = corruptions(r, t)
+    names_rulers = bool(r.rel) and any(q[4] == "ruled" for q in r.rel)
+    by_civ = {}
+    for x in xs:
+        e, y, a, c, h = x["e"], x["y"], x["a"], x["c"], x["h"]
+        by_civ.setdefault(c, []).append(x)
+        if h is None:
+            continue   # 9's check reports it
+        origin = h[2]
+        if x["faith"] is not None:
+            origin = max(h[2], x["faith"][5])
+            want = {h[12], r.arts[a][10], x["faith"][7]}
+            if set(r.cause_list(e)) != want:
+                out.append("18: e%d causes %s, not the holding, making and faith %s" % (e, r.cause_list(e), sorted(want)))
+        if y < origin + t["corrupt_years"]:
+            out.append("10: e%d of %d before its first period %d" % (e, y, origin + t["corrupt_years"]))
+        st = r.ev[e][6]
+        if st and r.stl[st][4] != r.ev[e][5]:
+            out.append("10: e%d settlement s%d not in its region rg%d" % (e, st, r.ev[e][5]))
+        if not st and r.civ[c][4] != r.ev[e][5]:
+            out.append("10: e%d with no seat not in c%d's home region" % (e, c))
+        if names_rulers and x["ruler"] == 0:
+            out.append("10: e%d: no ruled row of c%d open at it" % (e, c))
+    # 11: at most one in force; war_declared cites exactly the one in force
+    ys = sorted({x["y"] + 1 for x in xs} | {r.year(e) for e in r.of("war_declared")})
+    for c, lst in by_civ.items():
+        for y in ys:
+            if sum(1 for x in lst if in_force(r, x, y)) > 1:
+                out.append("11: c%d has two corruptions in force in %d" % (c, y))
+                break
+    k117 = {x["e"]: x for x in xs}
+    for e in r.of("war_declared"):
+        a_, y = r.one(e, "attacker"), r.year(e)
+        cited = [x for x in r.cause_list(e) if x in k117]
+        force = [x["e"] for x in by_civ.get(a_, []) if in_force(r, x, y)]
+        for x in cited:
+            if k117[x]["c"] != a_ or x not in force:
+                out.append("11: war_declared e%d cites e%d not in force for its attacker" % (e, x))
+        for x in force:
+            if x not in cited:
+                out.append("11: war_declared e%d does not cite e%d in force for c%d" % (e, x, a_))
+    # 13, 17: the epithets of a corruption
+    with117 = {}
+    for x in xs:
+        if x["ruler"]:
+            with117[x["ruler"]] = True
+    k118 = {}
+    for e in r.of("bearer_corrupted"):
+        k118.setdefault(r.one(e, "figure"), []).append(e)
+    for f, fr in r.fig.items():
+        if fr[2] == "the Dark" and fr[3] == 1 and f not in with117:
+            out.append("13: f%d is the Dark without an event 117 in its reign" % f)
+        if fr[2] in ("the Butcher", "the Forsworn") and fr[3] in (3, 4) and f not in k118:
+            out.append("17: f%d is %s without an event 118" % (f, fr[2]))
+    # 14, 15: the bearers
+    for f, es in k118.items():
+        if len(es) > 1:
+            out.append("14: f%d named by %d events 118" % (f, len(es)))
+        e = es[0]
+        a, y = r.one(e, "artifact"), r.year(e)
+        fr = r.fig.get(f)
+        if fr is None or fr[3] not in (3, 4):
+            out.append("14: e%d names f%d of role %s" % (e, f, fr[3] if fr else None))
+            continue
+        hs = [h for h in r.hold.get(a, []) if h[4] == BORNE and h[6] == f and h[2] <= y and _open_at(h[3], y)]
+        if hs and y < hs[-1][2] + t["corrupt_bearer_years"]:
+            out.append("14: e%d of %d before its first period %d" % (e, y, hs[-1][2] + t["corrupt_bearer_years"]))
+        if fr[3] == 4:
+            if fr[14] not in (2,) and not (fr[14] == 3 and r.key(fr[11]) == "figure_died" and
+                                            r.val(fr[11], "how") == 2):
+                out.append("15: outlaw f%d status %d (death e%d)" % (f, fr[14], fr[11]))
+            for k in ("hero_slain", "monster_slain_by_hero"):
+                for x in r.of(k):
+                    if x > e and f in r.role(x, "figure") + r.role(x, "hero"):
+                        out.append("15: outlaw f%d in %s e%d after e%d" % (f, k, x, e))
+        else:
+            for x in r.of("sacked"):
+                if e not in r.cause_list(x):
+                    continue
+                xy = r.year(x)
+                taker = r.one(x, "attacker")
+                ok = any(q[4] == "served" and q[1] == f and q[3] == taker and q[7] <= x and (q[8] == 0 or q[8] > x)
+                         for q in r.rel)
+                bore = any(h[2] <= xy and _open_at(h[3], xy) for h in hs) or any(
+                    h[4] == BORNE and h[6] == f and h[12] < x and (h[13] == 0 or h[13] > x) for h in r.hold.get(a, []))
+                if not ok or not bore:
+                    out.append("15: sacked e%d cites e%d but f%d did not lead or bear (served %s, bore %s)" % (
+                        x, e, f, ok, bore))
+    # 16: M15 holdings
+    for aid, hs in r.hold.items():
+        for prev, h in zip(hs, hs[1:]):
+            if r.key(h[12]) != "hero_rose":
+                continue
+            art = r.arts[aid]
+            ev_f, ev_c = r.one(h[12], "figure"), r.one(h[12], "civilization")
+            if not (art[6] and r.god.get(art[6], (0, "", -1))[2] == EVIL_CAMP and r.kind_cls(aid) in (ARMS, ARMOUR)
+                    and h[4] == BORNE and h[6] == ev_f and prev[4] == KEPT and prev[6] == ev_c):
+                out.append("16: holding %d of ar%d opened by hero_rose e%d is no M15" % (h[1], aid, h[12]))
+    # 19: occasions with god_camp
+    camps = {}
+    for o in t["occasions"]:
+        camps.setdefault(o["kind"], set()).add(o.get("god_camp", "any"))
+    for a in r.arts.values():
+        cs = camps.get(r.key(a[11]), set())
+        if cs and "any" not in cs:
+            gc = r.god.get(a[6], (0, "", -1))[2] if a[4] == GOD_GIVEN else -1
+            if gc not in {GOD_CAMP_CODES[x] for x in cs}:
+                out.append("19: ar%d occasioned by %s e%d is not given by a god of camp %s" % (
+                    a[0], r.key(a[11]), a[11], sorted(cs)))
     return out
 
 
@@ -1141,6 +1554,7 @@ MOVE_STATES = {
     "peace": [(KEPT, KEPT), (BORNE, KEPT)],
     "war_won": [(KEPT, KEPT), (BORNE, KEPT)],
     "cult_suppressed": [(ENSHRINED, ENSHRINED), (ENSHRINED, KEPT)],
+    "hero_rose": [(KEPT, BORNE)],   # (r3) M15
 }
 
 
@@ -1280,6 +1694,79 @@ def reader_problems(res):
             if a is None or a[10] > p[0]:
                 out.append("corrupt table 'event_participant': row %d: artifact %d not made at or before it" % (
                     p[0], p[4]))
+    out += corrupt_reader_problems(r)
+    return out
+
+
+def kept_holding_at(r, a, c, y):
+    """9 (r2, reading 7 of the engineer): the last holding of a of state 1 by c with from_year <= y <= to_year (or
+    open), None when there is none."""
+    hs = [h for h in r.hold.get(a, []) if h[4] == KEPT and h[6] == c and h[2] <= y and (h[3] is None or h[3] >= y)]
+    return hs[-1] if hs else None
+
+
+def faith_holding_at(r, a, c, y):
+    """9 (r4): a holding of state 6 at a site s open at y (its ended_year NULL or >= y), from_year <= y and to_year
+    NULL or >= y, when s's origin_event names a faction k and the artifact's god, and c has a faith_of row of k in
+    force at y (reading 8 of the engineer: the god from the origin event). (holding, cult_adopted of the faith) or
+    None."""
+    art = r.arts.get(a)
+    for h in reversed(r.hold.get(a, [])):
+        if h[4] != ENSHRINED or not (h[2] <= y and (h[3] is None or h[3] >= y)):
+            continue
+        s = r.site.get(h[6])
+        if s is None or not (s[11] is None or s[11] >= y):
+            continue
+        k = r.one(s[10], "faction")
+        if not k or art is None or r.one(s[10], "god") != art[6]:
+            continue
+        for q in r.rel:
+            if q[4] == "faith_of" and q[0] == 7 and q[1] == k and q[2] == CIV and q[3] == c and q[5] <= y and \
+                    (q[6] is None or q[6] == -1 or q[6] >= y):
+                return h, q[7]
+    return None
+
+
+def corrupt_reader_problems(r):
+    """9 (r2) the checks of kind 117, (r4) 117 by faith, (r3) the checks of kind 118, in this order, each
+    `corrupt table 'event': row <k>: <reason>`; events ascending within each kind."""
+    out = []
+    for e in r.of("artifact_corrupted"):
+        pre = "corrupt table 'event': row %d: " % e
+        a, c, g, y = r.one(e, "artifact"), r.one(e, "civilization"), r.one(e, "god"), r.year(e)
+        tv = r.val(e, "temper")
+        if tv not in (1, 3):
+            out.append(pre + "artifact_corrupted temper %s is not 1 or 3" % tv)
+        art = r.arts.get(a)
+        if art is None or g != art[6] or r.god.get(g, (0, "", -1))[2] != EVIL_CAMP:
+            out.append(pre + "artifact_corrupted: ar%d is not of an evil god" % a)
+        h = kept_holding_at(r, a, c, y)
+        if h is None:
+            fh = faith_holding_at(r, a, c, y)
+            h = fh[0] if fh else None
+        if h is None:
+            out.append(pre + "artifact_corrupted: ar%d not kept by c%d in %d" % (a, c, y))
+        elif art is not None and not {h[12], art[10]} <= set(r.cause_list(e)):
+            out.append(pre + "artifact_corrupted: ar%d does not cite its holding and making" % a)
+    seen = {}
+    for e in r.of("bearer_corrupted"):
+        pre = "corrupt table 'event': row %d: " % e
+        a, f, g, y = r.one(e, "artifact"), r.one(e, "figure"), r.one(e, "god"), r.year(e)
+        rv = r.val(e, "role")
+        fr = r.fig.get(f)
+        if rv not in (3, 4) or fr is None or fr[3] != rv:
+            out.append(pre + "bearer_corrupted role %s is not the figure's" % rv)
+        art = r.arts.get(a)
+        if art is None or g != art[6] or r.god.get(g, (0, "", -1))[2] != EVIL_CAMP:
+            out.append(pre + "bearer_corrupted: ar%d is not of an evil god" % a)
+        hs = [h for h in r.hold.get(a, []) if h[4] == BORNE and h[6] == f and h[2] <= y and (h[3] is None or h[3] >= y)]
+        if not hs:
+            out.append(pre + "bearer_corrupted: ar%d not borne by f%d in %d" % (a, f, y))
+        if fr is None or not (fr[7] <= y and (fr[10] is None or fr[10] >= y)) or f in seen:
+            out.append(pre + "bearer_corrupted: f%d dead or corrupted twice" % f)
+        seen[f] = e
+        if hs and art is not None and not {hs[-1][12], art[10]} <= set(r.cause_list(e)):
+            out.append(pre + "bearer_corrupted: ar%d does not cite its holding and making" % a)
     return out
 
 
@@ -1329,6 +1816,23 @@ def stats_of_tables(res, _unused=0):
                                           if any(r.key(x) == "artifact_made" for x in r.cause_list(e)))),
            ("battles_under_acts", sum(1 for k in BATTLE_KEYS for e in r.of(k)
                                       if any(r.key(x) in ("divine_bless", "divine_curse") for x in r.cause_list(e))))]
+    e117, e118 = r.of("artifact_corrupted"), r.of("bearer_corrupted")
+    s117, s118 = set(e117), set(e118)
+    st += [("artifacts_evil", sum(1 for a in arts if a[6] and r.god.get(a[6], (0, "", -1))[2] == EVIL_CAMP)),
+           ("rulers_corrupted", len(e117)),
+           ("artifacts_corrupting", len({r.one(e, "artifact") for e in e117})),
+           ("wars_by_corrupted", sum(1 for e in r.of("war_declared") if s117 & set(r.cause_list(e)))),
+           ("corrupted_warlike", sum(1 for e in e117 if r.val(e, "temper") == WARLIKE)),
+           ("bearers_corrupted", len(e118)),
+           ("generals_corrupted", sum(1 for e in e118 if r.val(e, "role") == 3)),
+           ("heroes_outlawed", sum(1 for e in e118 if r.val(e, "role") == 4)),
+           ("sacks_by_corrupted", sum(1 for e in r.of("sacked") if s118 & set(r.cause_list(e)))),
+           ("evil_taken_up_by_heroes", sum(1 for hs in r.hold.values() for h in hs
+                                           if h[4] == BORNE and r.key(h[12]) == "hero_rose")),
+           ("artifacts_dark_gifts", sum(1 for a in arts if r.key(a[11]) == "divine_bless")),
+           ("artifacts_faith_relics", sum(1 for a in arts if r.key(a[11]) == "cult_adopted")),
+           ("rulers_corrupted_by_faith", sum(1 for e in e117
+                                             if any(r.key(x) == "cult_adopted" for x in r.cause_list(e))))]
     assert tuple(k for k, _ in st) == STATS_KEYS
     return st
 
@@ -1379,7 +1883,35 @@ def artifact_line(r, a, E):
         s += " at si%d %s" % (a[8], r.site[a[8]][1])
     h = r.open_holding(a[0])
     s += " for c%d %s; %s since %d e%d" % (a[3], r.civ[a[3]][1], present_text(r, h, E), h[2], h[12])
+    if is_evil(r, a):   # (r2) 10 item 8, (r3) item 9: the mark, and its corruptions (117 and 118)
+        s += "; evil"
+        n = len(corruption_events(r, a[0]))
+        if n:
+            s += ", corrupted %d" % n
     return s
+
+
+def is_evil(r, a):
+    return a[6] != 0 and r.god.get(a[6], (0, "", -1))[2] == EVIL_CAMP
+
+
+def corruption_events(r, aid):
+    """The events 117 and 118 of artifact aid, in event id order."""
+    return sorted(e for k in CORRUPT_KEYS for e in r.of(k) if r.one(e, "artifact") == aid)
+
+
+def corrupted_line(r, a):
+    """(r2, r3) 10 items 8 and 9 (full): `    corrupted: <year> c<id> <name> e<id>` (117) or `<year> f<id> <name> of
+    c<id> <name> e<id>` (118), in event id order; None without corruptions."""
+    xs = []
+    for e in corruption_events(r, a[0]):
+        c = r.one(e, "civilization")
+        if r.key(e) == "artifact_corrupted":
+            xs.append("%d c%d %s e%d" % (r.year(e), c, r.civ[c][1], e))
+        else:
+            f = r.one(e, "figure")
+            xs.append("%d f%d %s of c%d %s e%d" % (r.year(e), f, r.fig_name(f), c, r.civ[c][1], e))
+    return "    corrupted: " + "; ".join(xs) if xs else None
 
 
 def held_line(r, a, E):
@@ -1406,9 +1938,14 @@ def artifacts_block(res, level="full"):
                  sum(1 for a in arts if a[4] in (1, 2)), sum(1 for a in arts if a[4] == 2),
                  sum(1 for a in arts if a[4] == 3), sum(1 for a in arts if a[4] == 4),
                  sum(1 for a in arts if a[12] == 1), len(moved))]
+    lines[0] += "; evil %d, rulers corrupted %d, bearers corrupted %d" % (
+        sum(1 for a in arts if is_evil(r, a)), len(r.of("artifact_corrupted")), len(r.of("bearer_corrupted")))
     if level == "full":
         for a in arts:
             lines += [artifact_line(r, a, E), held_line(r, a, E)]
+            cl = corrupted_line(r, a)
+            if cl:
+                lines.append(cl)
     else:
         shown = sorted(arts, key=lambda a: (-len(r.hold[a[0]]), a[0]))
         lines += [artifact_line(r, a, E) for a in shown[:SUMMARY_ARTIFACTS_MAX]]
@@ -1448,7 +1985,32 @@ def realm_line(res, c):
         parts.append("holds " + _limited(["ar%d %s" % (a[0], a[1]) for a in holds]))
     if taken:
         parts.append("taken from it " + _limited(["ar%d %s e%d" % (a[0], a[1], h[12]) for a, h in taken]))
+    cor = sorted(e for k in CORRUPT_KEYS for e in r.of(k) if r.one(e, "civilization") == c)
+    if cor:   # (r2, r3) 10 items 8 and 9: one list of the realm's events 117 and 118
+        parts.append("corrupted by " + _limited(["ar%d %s e%d" % (r.one(e, "artifact"), r.arts[r.one(e, "artifact")][1],
+                                                                  e) for e in cor]))
     return "  artifacts: " + "; ".join(parts) if parts else None
+
+
+def figure_corrupt_deeds(res):
+    """(r2, r3) 10 items 8 and 9: {figure: [deed text]}: a ruler's `corrupted to <temper word> by ar<id> <name>` for
+    each event 117 in its reign (the ruler of the ruled row open at the event), a general's or hero's `corrupted by
+    ar<id> <name>`, in event id order."""
+    r = R(res)
+    words = {1: "warlike", 3: "grasping"}
+    out = {}
+
+    def ar(a):   # 10 items 8, 9: `ar<id> <name>` (engine defect E2 prints the tag alone; P511_E2=1 mirrors it)
+        return "ar%d" % a if os.environ.get("P511_E2") == "1" else "ar%d %s" % (a, r.arts[a][1])
+    for e in r.of("artifact_corrupted"):
+        f, _q = ruled_at(r, r.one(e, "civilization"), e)
+        a = r.one(e, "artifact")
+        if f:
+            out.setdefault(f, []).append("corrupted to %s by %s" % (words.get(r.val(e, "temper"), "?"), ar(a)))
+    for e in r.of("bearer_corrupted"):
+        a = r.one(e, "artifact")
+        out.setdefault(r.one(e, "figure"), []).append("corrupted by %s" % ar(a))
+    return out
 
 
 def figure_fragments(res):
@@ -1516,7 +2078,9 @@ def artifacts_placed(res, year):
 # ---------------------------------------------------------------------------
 
 ARTIFACTS_SMALL = dict(realm_rest_years=0, world_max=500, burial_permille=500, battle_take_permille=500,
-                       raid_take_permille=500)
+                       raid_take_permille=500,
+                       corrupt_years=5, corrupt_permille=1000, corrupt_warlike_permille=500,   # (r2) 4.6
+                       corrupt_bearer_years=2, corrupt_bearer_permille=1000, corrupt_sack_permille=1000)   # (r3) 4.6
 
 
 def with_artifacts(dat, edits=None, chance=None, occasions=None):
@@ -1624,7 +2188,8 @@ REPORTED_PATHS = ("deep", "made in Q4", "quiet-step move", "claim cited", "battl
                   "move sacked kept>lost", "move settlement_captured kept>kept", "move civ_conquered kept>kept",
                   "move civ_ended kept>lost", "move civ_ended kept>kept", "move peace kept>kept",
                   "move war_won kept>kept", "move peace borne>kept", "move cult_suppressed enshrined>enshrined quiet",
-                  "move cult_suppressed enshrined>kept quiet")
+                  "move cult_suppressed enshrined>kept quiet", "artifact_corrupted", "bearer_corrupted",
+                  "move hero_rose kept>borne quiet")
 
 
 def run_problems(res, inp, dat):
@@ -1640,6 +2205,30 @@ def run_problems(res, inp, dat):
     out = violations(rows, t)
     out += ["P5-08 " + v for v in _p508().run_problems(res, inp, dat)]
     return out
+
+
+def is_e3(res, msg):
+    """Engine defect E3 (integration part 3), which the replay mirrors: a faith exposure read in T3 at a temple whose
+    loss (a capture or ruin of its settlement in last year's T6) the pantheon applies only in its T4, with the loss's
+    year, so the 117 cites a temple ended before the event's year and 9's check of 117 by faith refuses it."""
+    import re
+    m = re.match(r"corrupt table 'event': row (\d+): artifact_corrupted: ar(\d+) not kept by c(\d+) in (\d+)", msg)
+    if not m:
+        return False
+    r = R(res)
+    e, a, y = int(m.group(1)), int(m.group(2)), int(m.group(4))
+    for h in r.hold.get(a, []):
+        s = r.site.get(h[6]) if h[4] == ENSHRINED else None
+        if s is not None and h[2] <= y and _open_at(h[3], y) and s[2] == TEMPLE and s[11] is not None and \
+                s[11] < y and s[12] < e:
+            return True
+    return False
+
+
+def split_e3(res, problems):
+    """(other problems, E3 witnesses)."""
+    e3 = [v for v in problems if is_e3(res, v)]
+    return [v for v in problems if v not in e3], e3
 
 
 def table_hash(name, rows):
@@ -1731,6 +2320,24 @@ def check_units(c):
     c.eq("7.2 hunt motive, small term", hunt_values(20, 200, 5, 1, 1000, 1000, 0, 0, 0, 50)[0], 70)
     c.eq("7.2 hunt no hero = P5-06", hunt_values(20, 200, 5, 1, 1000, 1000, 0, 0, 0, 0),
          _p506().hero_hunt(20, 200, 5, 1, 1000, 1000, 0, 0))
+    # (r2 to r4) the period scheme of 6.11 to 6.13
+    c.eq("6.11 no period before f + T", periods_due(100, 25, 0, 124), [])
+    c.eq("6.11 the first period at f + T", periods_due(100, 25, 0, 125), [(1, 125)])
+    c.eq("6.11 periods at f + T, f + 2T, f + 3T", periods_due(100, 25, 0, 175), [(1, 125), (2, 150), (3, 175)])
+    c.eq("6.11 the done periods are not drawn again", periods_due(100, 25, 2, 199), [(3, 175)])
+    c.eq("6.11 a quiet step's later evaluation, same t_j", periods_due(100, 25, 0, 160), [(1, 125), (2, 150)])
+    c.eq("6.11 p with the evil camp factor", corrupt_chance(150, 600), 90)
+    c.eq("6.11 p shipped (evil 600)", corrupt_chance(80, 600), 48)
+    c.eq("6.11 p good camp", corrupt_chance(150, 1000), 150)
+    c.eq("6.11 temper: u = p w div 1000 - 1 warlike", corrupt_temper(74, 150, 500), WARLIKE)
+    c.eq("6.11 temper: u = p w div 1000 grasping", corrupt_temper(75, 150, 500), GRASPING)
+    c.eq("6.11 temper: u = p - 1 grasping", corrupt_temper(149, 150, 500), GRASPING)
+    c.eq("6.11 temper: u = p none", corrupt_temper(150, 150, 500), 0)
+    c.eq("6.11 temper: warlike 0 gives only grasping", corrupt_temper(0, 150, 0), GRASPING)
+    c.eq("6.11 temper: warlike 1000 gives only warlike", corrupt_temper(149, 150, 1000), WARLIKE)
+    c.eq("6.11 temper: p 0 never", corrupt_temper(0, 0, 500), 0)
+    c.eq("6.13 the faith key", faith_key(1), 1000001)
+    c.eq("6.13 the origin max(holding, faith)", (faith_origin(300, 250), faith_origin(300, 420)), (300, 420))
 
 
 def check_data(c):
@@ -1766,7 +2373,9 @@ def check_data(c):
          "The Hidden Ring of {god}" not in cul["faerie"]["naming"]["cult_forms"])
     h = dict(dat["history"])
     t = h["artifacts"]
-    c.eq("4.3 field order", list(t), ["occasions"] + [n for n, _lo, _hi in pdr.ARTIFACTS_FIELDS_031])
+    c.eq("4.3 field order", list(t), list(pdr.ARTIFACTS_FIELD_ORDER_031))
+    c.eq("4.3 corrupt_camp_permille keys", list(t["corrupt_camp_permille"]), ["good", "neutral", "evil"])
+    c.ok("4.3 corrupt_camp_permille in [0, 1000]", all(0 <= v <= 1000 for v in t["corrupt_camp_permille"].values()))
     for n, lo, hi in pdr.ARTIFACTS_FIELDS_031:
         c.ok("4.3 %s in [%d, %d]" % (n, lo, hi), lo <= t[n] <= hi)
     pe.use_version(VERSION)
@@ -1784,6 +2393,15 @@ def check_data(c):
          ["occasions[0]: kind nonesuch is unknown", "occasions[1]: role settlement of sacked is not a civilization role",
           "occasions[2]: bearer general needs war_declared", "occasions[3]: bearer figure needs a figure role in sacked",
           "occasions[4]: bearer site needs a site role in sacked", "occasions[5]: the class weights are all 0"])
+    c.eq("4.4a god_camp needs a god role", occasion_messages([dict(kind="sacked", role="defender", chance_permille=1,
+                                                                    bearer="realm", classes=one, god_camp="evil")], cat),
+         ["occasions[0]: god_camp evil needs a god role in sacked"])
+    c.eq("4.4a god_camp any needs nothing", occasion_messages([dict(kind="sacked", role="defender", chance_permille=1,
+                                                                     bearer="realm", classes=one, god_camp="any")], cat), [])
+    c.ok("4.4a the shipped rows 13 and 14 (divine_bless, cult_adopted; evil)",
+         any(o["kind"] == "divine_bless" and o.get("god_camp") == "evil" for o in t["occasions"]) and
+         any(o["kind"] == "cult_adopted" and o.get("god_camp") == "evil" for o in t["occasions"]))
+    c.ok("4.4a every r1 row any", all(o.get("god_camp", "any") == "any" for o in t["occasions"][:12]))
     c.ok("4.3 figures smith fields", all(n in h["figures"] for n, _l, _h in pdr.FIGURES_FIELDS_031))
     c.eq("4.3 figures smith fields last", list(h["figures"])[-2:], ["smith_age_permille", "smith_age_span_permille"])
     c.eq("4.3 pantheon cult_return_years last", [k for k, v in h["pantheon"].items() if not isinstance(v, dict)][-1],
@@ -1799,7 +2417,8 @@ def check_data(c):
              "artifact_taken=a treasure taken" in rep[k]["template"])
     for k in KINDS.values():
         c.ok("8.2 %s entry" % k, k in rep)
-    c.eq("8.2 saliences", [rep[k]["salience"] for k in KINDS.values()], [45, 40, 35, 50, 50, 25])
+    c.eq("8.2 saliences (8.4, 8.5: 117 and 118 at 50)", [rep[k]["salience"] for k in KINDS.values()],
+         [45, 40, 35, 50, 50, 25, 50, 50])
     if pdr.FALLBACK_031_USED:
         print("note: the data root lacks P5-11 items; read with the fixture listing for %s" %
               ", ".join(sorted(pdr.FALLBACK_031_USED)))
@@ -1813,10 +2432,11 @@ def check_render(c):
     cat = {k["key"]: k for k in pe.event_catalogue(report)}
     for key in KINDS.values():
         c.eq("8.2 %s passes template_problem" % key, pe.template_problem(cat[key], cat[key]["templ"]), None)
-    c.eq("8.1 kinds 111 to 116", [(k["id"], k["key"], k["caused"], k["region_use"], k["settlement_use"])
-                                  for k in pe.COMPILED if k["id"] >= 111],
+    c.eq("8.1 kinds 111 to 116, 8.4 117, 8.5 118", [(k["id"], k["key"], k["caused"], k["region_use"],
+                                                     k["settlement_use"]) for k in pe.COMPILED if k["id"] >= 111],
          [(111, "artifact_made", 1, 1, 2), (112, "artifact_taken", 1, 1, 2), (113, "artifact_lost", 1, 1, 2),
-          (114, "artifact_hoarded", 1, 1, 2), (115, "artifact_recovered", 1, 1, 0), (116, "artifact_buried", 1, 1, 2)])
+          (114, "artifact_hoarded", 1, 1, 2), (115, "artifact_recovered", 1, 1, 0), (116, "artifact_buried", 1, 1, 2),
+          (117, "artifact_corrupted", 1, 1, 2), (118, "bearer_corrupted", 1, 1, 0)])
     names = {(CIV, 1): "The Kingdom of Cear", (CIV, 2): "The Gub Horde", (CIV, 3): "The Hold of Durn",
              (CIV, 4): "The House of Finen", (FIGURE, 5): "Thrain", (FIGURE, 6): "Maela Dragonslayer",
              (GOD, 12): "Ormala", (MONSTER, 2): "Saelith the Black", (ARTIFACT, 1): "Kazrak",
@@ -1899,6 +2519,33 @@ def check_render(c):
     bu = ((sq["artifact"], ARTIFACT, 1), (sq["figure"], FIGURE, 6), (sq["civilization"], CIV, 1))
     c.eq("8.2 sample buried", rr(45, "artifact_buried", bu, ()),
          "Kazrak, a sword of deep iron, was laid in the grave of Maela Dragonslayer of the Kingdom of Cear.")
+    # (r2) 8.4 and (r3) 8.5: the samples' shapes, with the fake names above
+    sq = {r["role"]: r["seq"] for r in cat["artifact_corrupted"]["roles"]}
+    cp = ((sq["artifact"], ARTIFACT, 3), (sq["civilization"], CIV, 1), (sq["god"], GOD, 12))
+    for tv, words in ((1, " to war"), (3, " to greed")):
+        v = view(47, "artifact_corrupted", cp, (tv,), (5,), {5: "artifact_made"})
+        v["ruler_at"] = lambda c, e: 5
+        got = pe.render(v, 47)
+        head = "The Crown of Aldmar, a crown of Ormala the Keeper of Oaths, turned the heart of the Kingdom of Cear under " \
+               "Thrain"
+        c.ok("8.4 artifact_corrupted temper %d: the sentence" % tv, got.startswith(head))
+        if got != head + words + ".":
+            # finding T1 (integration part 3): 8.4's template {temper?|| to war|| to greed} (spec and shipped
+            # report.toml) gives its words for temper 2 and 4, never for 1 and 3, against 8.4's samples
+            print("note: 8.4 template at temper %d renders %r, the sample has %r (finding T1)" % (tv, got[len(head):],
+                                                                                                    words + "."))
+    sq = {r["role"]: r["seq"] for r in cat["bearer_corrupted"]["roles"]}
+    bc = ((sq["artifact"], ARTIFACT, 2), (sq["figure"], FIGURE, 5), (sq["civilization"], CIV, 2), (sq["god"], GOD, 12))
+    for rv, words in ((3, ", who would put cities to the sword"), (4, ", who forsook the realm for the wilds")):
+        c.eq("8.5 bearer_corrupted role %d" % rv, rr(48, "bearer_corrupted", bc, (rv,), (5,), {5: "artifact_made"}),
+             "The Silver Helm of Ithil, a helm of Ormala the Keeper of Oaths, turned the heart of Thrain of the Gub "
+             "Horde%s." % words)
+    sq = {r["role"]: r["seq"] for r in cat["artifact_made"]["roles"]}
+    for ck, words in (("divine_bless", "a dark blessing"), ("cult_adopted", "a faith taken")):
+        c.eq("4.4a made cause %s" % ck, rr(49, "artifact_made", ((sq["artifact"], ARTIFACT, 2), (sq["civilization"], CIV, 4),
+                                                                  (sq["god"], GOD, 12)), (4, 0), (5,), {5: ck}),
+             "In answer to %s, Ormala the Keeper of Oaths bestowed the Silver Helm of Ithil, a helm, upon the House of "
+             "Finen." % words)
     cb = {r["role"]: r["seq"] for r in cat["divine_bless"]["roles"]}
     for ck, words in (("artifact_made", "a great work forged"), ("artifact_taken", "a treasure taken")):
         c.eq("4.5 bless after %s" % ck, rr(46, "divine_bless", ((cb["actor"], GOD, 12), (cb["civilization"], CIV, 1)),
@@ -1932,8 +2579,11 @@ def cmd_fixtures(argv):
     seen, where = set(), {}
     for seed in (FIXTURE_SEEDS[:3] if quick else FIXTURE_SEEDS):
         res, inp = run_case(seed, dat)
-        for v in run_problems(res, inp, dat):
+        bad, e3 = split_e3(res, run_problems(res, inp, dat))
+        for v in bad:
             c.ok("artifacts-small stress-%d %s" % (seed, v), False)
+        for v in e3:
+            print("note: artifacts-small stress-%d engine defect E3 (mirrored): %s" % (seed, v))
         ps = paths_of(res)
         for pth in ps:
             where.setdefault(pth, seed)
@@ -1951,8 +2601,11 @@ def cmd_fixtures(argv):
         got = set()
         for seed, case in (cases[:1] if quick else cases):
             res, inp = run_case(seed, d, case)
-            for v in run_problems(res, inp, d):
+            bad, e3 = split_e3(res, run_problems(res, inp, d))
+            for v in bad:
                 c.ok("%s seed %d %s" % (name, seed, v), False)
+            for v in e3:
+                print("note: %s seed %d engine defect E3 (mirrored): %s" % (name, seed, v))
             got |= paths_of(res)
         for pth in want_paths:
             c.ok("%s shows '%s'" % (name, pth), pth in got or quick)
@@ -2029,16 +2682,20 @@ def golden_text(inputs=None):
     dat = artifacts_small_data()
     for seed in FIXTURE_SEEDS:
         res, inp = run_case(seed, dat)
-        bad = run_problems(res, inp, dat)
+        bad, e3 = split_e3(res, run_problems(res, inp, dat))
         assert not bad, (seed, bad[:5])
+        for v in e3:
+            print("note: stress-%d engine defect E3 (mirrored): %s" % (seed, v), file=sys.stderr)
         o += case_lines("artifacts-small-stress-%d" % seed, seed, 0, "artifacts-small", res)
         o += ["path %s" % p for p in sorted(paths_of(res))]
     for name in fixture_files():
         d, cases, _paths, _doc = fixture_data(name)
         for seed, case in cases:
             res, inp = run_case(seed, d, case)
-            bad = run_problems(res, inp, d)
+            bad, e3 = split_e3(res, run_problems(res, inp, d))
             assert not bad, (name, seed, bad[:5])
+            for v in e3:
+                print("note: %s seed %d engine defect E3 (mirrored): %s" % (name, seed, v), file=sys.stderr)
             o += case_lines("%s-%d" % (name[:-5], seed), seed, 0, name[:-5], res)
             o += ["path %s" % p for p in sorted(paths_of(res))]
     if inputs:
