@@ -12,6 +12,11 @@ the centre and droops at the edge, as fronds do. With `clumps` (the grasses, V3D
 the four-yaw average of a low clump scaled up read as a carpet of stiff pyramids) each named clump
 is rendered once from the side, crisp, into its own tile of a 2 x 2 atlas at one common scale, and
 LOD 0 is one card per clump at its own size, yaw, offset and lean (LOD 1 the first two crossed).
+With `clump_list` (V3D-09 3.4, cover c6) each clump comes from its own file and node-name prefix and is
+rendered once, from the side or from `elev_deg` above (the clovers lie flat), into cell k of a
+`grid` (4 x 2: column k mod 4, row k / 4 from the top) at one common scale, its base on the cell's
+bottom edge; the mesh is `cell_cards` crossed full-cell cards (LOD 0 and LOD 1) whose UVs address
+cell 0 (u 0 to 1/4, glTF v 0 to 1/2); the viewer adds the cell's offset per instance.
 Output as prep_model.py: <name>.glb (lod0, lod1; material leaf),
 <name>_leaf_colour_<res>.jpg, <name>_leaf_opacity_<res>.png and prep.json.
 """
@@ -48,9 +53,93 @@ def emit(role, arr, jpg):
 
 
 CLUMPS = JOB.get("clumps")
+CLIST = JOB.get("clump_list")
 TILES = []  # (u0, v0, u1, v1, width, height) per clump: UV rectangle and size in metres
 
-if CLUMPS:
+if CLIST:
+    gx, gy = JOB.get("grid", [4, 2])
+    tile = JOB.get("tile_px", 512)
+    groups, loaded = [], {}
+    for c in CLIST:
+        if c["file"] not in loaded:
+            before = set(bpy.data.objects)
+            bpy.ops.import_scene.gltf(filepath=c["file"])
+            loaded[c["file"]] = [o for o in bpy.data.objects if o not in before and o.type == "MESH"]
+        g = [o for o in loaded[c["file"]] if o.name.startswith(c["prefix"])]
+        assert g, "no clump " + c["prefix"]
+        pts = [o.matrix_world @ Vector(q) for o in g for q in o.bound_box]
+        groups.append((g, pts, math.radians(c.get("elev_deg", 0.0))))
+    allobjs = [o for v in loaded.values() for o in v]
+    F = max(max(max(p[i] for p in pts) - min(p[i] for p in pts) for i in range(3)) for _, pts, _ in groups) * 1.04
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = JOB.get("samples", 32)
+    scene.cycles.use_denoising = False
+    scene.cycles.max_bounces = 0
+    scene.cycles.filter_width = 0.8
+    scene.render.film_transparent = True
+    scene.render.resolution_x = scene.render.resolution_y = tile
+    scene.render.resolution_percentage = 100
+    scene.view_layers[0].use_pass_diffuse_color = True
+    scene.world = bpy.data.worlds.new("w")
+    scene.render.image_settings.file_format = "OPEN_EXR_MULTILAYER"
+    cam_data = bpy.data.cameras.new("cam")
+    cam_data.type = "ORTHO"
+    cam_data.ortho_scale = F
+    cam_data.clip_start, cam_data.clip_end = 900.0, 1100.0
+    cam = bpy.data.objects.new("cam", cam_data)
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+    atlas_c = np.zeros((gy * tile, gx * tile, 3))
+    atlas_a = np.zeros((gy * tile, gx * tile))
+    for k, (g, pts, e) in enumerate(groups):
+        for o in allobjs:
+            o.hide_render = o not in g
+        lo = Vector([min(p[i] for p in pts) for i in range(3)])
+        hi = Vector([max(p[i] for p in pts) for i in range(3)])
+        c = (lo + hi) / 2
+        d = Vector((0.0, math.cos(e), -math.sin(e)))
+        up = Vector((0.0, math.sin(e), math.cos(e)))
+        low = min((p - c).dot(up) for p in pts)
+        target = c + up * (low + F / 2)
+        cam.location = target - d * 1000.0
+        cam.rotation_euler = (math.pi / 2 - e, 0, 0)
+        tmp = os.path.join(OUT, "_bake.exr")
+        scene.render.filepath = tmp
+        bpy.ops.render.render(write_still=True)
+        img = oiio.ImageBuf(tmp)
+        names = img.spec().channelnames
+        p_ = np.asarray(img.get_pixels(oiio.FLOAT)).reshape(tile, tile, -1)
+        a = p_[..., names.index("ViewLayer.Combined.A")]
+        dc = np.stack([p_[..., names.index("ViewLayer.DiffCol." + ch)] for ch in "RGB"], -1)
+        os.remove(tmp)
+        r, cc = k // gx, k % gx
+        atlas_c[r * tile:(r + 1) * tile, cc * tile:(cc + 1) * tile] = dc
+        atlas_a[r * tile:(r + 1) * tile, cc * tile:(cc + 1) * tile] = a
+    bpy.data.objects.remove(cam, do_unlink=True)
+    col = np.where(atlas_a[..., None] > 1e-6, atlas_c / np.maximum(atlas_a[..., None], 1e-6), 0)
+    filled = atlas_a > 1e-3
+    for _ in range(32):
+        if filled.all():
+            break
+        sh = [np.roll(col, s_, axis=ax) for ax in (0, 1) for s_ in (1, -1)]
+        fs = [np.roll(filled, s_, axis=ax) for ax in (0, 1) for s_ in (1, -1)]
+        num = sum(x * f[..., None] for x, f in zip(sh, fs))
+        den = sum(f.astype(float) for f in fs)
+        new = (~filled) & (den > 0)
+        col[new] = num[new] / den[new][:, None]
+        filled = filled | new
+    lin = np.clip(col, 0, 1)
+    srgb = np.where(lin <= 0.0031308, lin * 12.92, 1.055 * np.power(lin, 1 / 2.4) - 0.055)
+    op = np.clip(atlas_a * JOB.get("opacity_gain", 1.0), 0, 1)
+    emit("leaf_colour", srgb.astype(np.float32), True)
+    emit("leaf_opacity", op.astype(np.float32), False)
+    cover = op > 0.5
+    crown = [float(x) for x in (lin[cover].mean(axis=0) if cover.any() else [0.2, 0.3, 0.1])]
+    fw = fh = F
+    flat = False
+    CELL_UV = (0.0, 1.0 - 1.0 / gy, 1.0 / gx, 1.0)
+elif CLUMPS:
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=JOB["file"])
     objs = [o for o in bpy.data.objects if o not in before and o.type == "MESH"]
@@ -352,7 +441,26 @@ def cards(name, n):
     return ob
 
 
-if CLUMPS:
+def cell_cards(name, n):
+    # n crossed vertical cards, each the whole cell (F x F), base at 0, normals straight up.
+    verts, faces, uvs, nrm = [], [], [], []
+    u0, v0, u1, v1 = CELL_UV
+    for i in range(n):
+        ang = i * math.pi / n
+        ca, sa = math.cos(ang), math.sin(ang)
+        b = len(verts)
+        for (s_, z), uv in zip([(-fw / 2, 0), (fw / 2, 0), (fw / 2, fh), (-fw / 2, fh)], [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]):
+            verts.append((s_ * ca, s_ * sa, z))
+            uvs.append(uv)
+            nrm.append((0, 0, 1))
+        faces += [(b, b + 1, b + 2), (b, b + 2, b + 3)]
+    return mesh_object(name, verts, faces, uvs, nrm)
+
+
+if CLIST:
+    l0 = cell_cards("lod0", JOB.get("cell_cards", [3, 2])[0])
+    l1 = cell_cards("lod1", JOB.get("cell_cards", [3, 2])[1])
+elif CLUMPS:
     l0 = clump_cards("lod0", JOB.get("cards", 4))
     l1 = clump_cards("lod1", 2)
 elif JOB.get("arch"):

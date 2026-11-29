@@ -1,13 +1,21 @@
-# V3D-08 vegetation and rock models: provenance and budget (spec 7.2). Written by
+# Vegetation and rock models: provenance and budget (spec V3D-08 7.2, V3D-09 6.1). Written by
 # gdext/tools/vegetation_prep/make_manifest.py; the bytes and SHA-256 of every file are the record.
-version = 1
+version = 2
 budget_bytes = 160000000
-licence_file = "LICENSE-CC0-1.0.txt"
-licence_sha256 = "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+[[licence]]
+id = "CC0-1.0"
+file = "LICENSE-CC0-1.0.txt"
+sha256 = "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+[[licence]]
+id = "CC-BY-4.0"
+file = "LICENSE-CC-BY-4.0.txt"
+sha256 = "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
 
 [[asset]]
 name = "boulder_01"
 slot = 10
+variant = "boulder"
+weight = 1000
 kind = "rock"
 source = "Poly Haven"
 page = "https://polyhaven.com/a/boulder_01"
@@ -18,6 +26,7 @@ tris = [4000, 800, 120]
 prep_version = 1
 crown_rgb = [0.20000, 0.30000, 0.15000]
 bark_rgb = [0.17568, 0.11693, 0.07566]
+ai_generated = false
 [[asset.source_file]]
 url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/boulder_01/boulder_01_1k.gltf"
 bytes = 2773
@@ -68,6 +77,8 @@ height = 1024
 [[asset]]
 name = "dead_tree_trunk"
 slot = 8
+variant = "fallen trunk"
+weight = 1000
 kind = "snag"
 source = "Poly Haven"
 page = "https://polyhaven.com/a/dead_tree_trunk"
@@ -78,6 +89,7 @@ tris = [8000, 1500, 6, 6]
 prep_version = 1
 crown_rgb = [0.20000, 0.30000, 0.15000]
 bark_rgb = [0.04610, 0.03325, 0.01664]
+ai_generated = false
 [[asset.source_file]]
 url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/dead_tree_trunk/dead_tree_trunk_1k.gltf"
 bytes = 2812
@@ -142,6 +154,8 @@ height = 1024
 [[asset]]
 name = "dead_tree_trunk_02"
 slot = 9
+variant = "fallen trunk"
+weight = 1000
 kind = "snag"
 source = "Poly Haven"
 page = "https://polyhaven.com/a/dead_tree_trunk_02"
@@ -152,6 +166,7 @@ tris = [8000, 1500, 6, 6]
 prep_version = 1
 crown_rgb = [0.20000, 0.30000, 0.15000]
 bark_rgb = [0.14775, 0.09458, 0.04953]
+ai_generated = false
 [[asset.source_file]]
 url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/dead_tree_trunk_02/dead_tree_trunk_02_1k.gltf"
 bytes = 2849
@@ -226,6 +241,7 @@ tris = [117, 23]
 prep_version = 1
 crown_rgb = [0.20000, 0.30000, 0.15000]
 bark_rgb = [0.08488, 0.06931, 0.05506]
+ai_generated = false
 [[asset.source_file]]
 url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/dry_branches_medium_01/dry_branches_medium_01_1k.gltf"
 bytes = 5844
@@ -286,6 +302,7 @@ tris = [72, 18]
 prep_version = 1
 crown_rgb = [0.07722, 0.11400, 0.02124]
 bark_rgb = [0.07722, 0.11400, 0.02124]
+ai_generated = false
 [[asset.source_file]]
 url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fern_02/fern_02_1k.gltf"
 bytes = 6899
@@ -339,6 +356,7 @@ tris = [10, 4]
 prep_version = 1
 crown_rgb = [0.07640, 0.08398, 0.02295]
 bark_rgb = [0.07640, 0.08398, 0.02295]
+ai_generated = false
 [[asset.source_file]]
 url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_01/grass_medium_01_1k.gltf"
 bytes = 27110
@@ -392,6 +410,7 @@ tris = [10, 4]
 prep_version = 1
 crown_rgb = [0.22741, 0.20079, 0.10149]
 bark_rgb = [0.22741, 0.20079, 0.10149]
+ai_generated = false
 [[asset.source_file]]
 url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/grass_medium_02/grass_medium_02_1k.gltf"
 bytes = 8864
@@ -445,6 +464,7 @@ tris = [6, 2]
 prep_version = 1
 crown_rgb = [0.22821, 0.30618, 0.01946]
 bark_rgb = [0.22821, 0.30618, 0.01946]
+ai_generated = false
 [[asset.source_file]]
 url = "https://ambientcg.com/get?file=LeafSet009_1K-PNG.zip"
 bytes = 13780819
@@ -470,8 +490,3088 @@ width = 512
 height = 512
 
 [[asset]]
+name = "lp_birch_1"
+slot = 17
+variant = "birch 1"
+weight = 200
+kind = "tree"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/five-birch-trees-pack-lowpoly-lods-08fe5117138e4fdaa7ca440ef1201e07"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 9.9571
+tris = [9463, 3440, 6, 6]
+prep_version = 2
+crown_rgb = [0.23216, 0.23603, 0.15633]
+bark_rgb = [0.55247, 0.51871, 0.41809]
+title = "Five Birch trees pack (lowpoly, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Five Birch trees pack (lowpoly, LODs)\" (https://sketchfab.com/3d-models/five-birch-trees-pack-lowpoly-lods-08fe5117138e4fdaa7ca440ef1201e07) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 79af0ad2f285d9e3f2ed09abe674d517a1abc02b2dd9bb6c1a20a7e9643d0726"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!license.txt"
+bytes = 768
+sha256 = "79af0ad2f285d9e3f2ed09abe674d517a1abc02b2dd9bb6c1a20a7e9643d0726"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!scene.bin"
+bytes = 6484784
+sha256 = "dc334ea3026bf7fc6e78b47e068a313856e1f91ab2881299f27d8f7b659db873"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!scene.gltf"
+bytes = 73137
+sha256 = "3df3839e403ae09cb54fad2a094f0c120596b3c2ab0e928a112d9db976d6cec6"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!textures/Birch_Atlas_baseColor.png"
+bytes = 16837361
+sha256 = "bfd978bd79e0a3da2cdde707366619ced2ea397627e781e79c71e3d6971f8ca4"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!textures/Birch_Atlas_normal.png"
+bytes = 20306037
+sha256 = "f58be43a17449ee67f64784e2416d5bc8d1efe3c8aad53f32e4b6c4ba81f6945"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!textures/Birch_bark_baseColor.png"
+bytes = 15129470
+sha256 = "37a68c86c5f0e29a2cef29e322b32b69212654adf397dcbccc17639439551904"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!textures/Birch_bark_normal.png"
+bytes = 32133891
+sha256 = "65b6ee6d205265f750259f7efde4004a02c78db943f29db629197270bda116a4"
+[[asset.file]]
+role = "model"
+file = "lp_birch_1.glb"
+bytes = 592036
+sha256 = "6d97420cfa4fac7e1b12ab4feacfd0f74a28b33585b5cfed50a48f1d5df4960f"
+[[asset.file]]
+role = "bark_colour"
+file = "lp_birch_1_bark_colour_1k.jpg"
+bytes = 153235
+sha256 = "85a8740f7d3b824ca2a1f5b057de75915c638403ad91b84442b12938694e1fab"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "bark_normal_gl"
+file = "lp_birch_1_bark_normal_gl_1k.jpg"
+bytes = 265247
+sha256 = "b00258912dd35cd1261011f05e448246446853f97a516cfca3bb049a5b3f77bf"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "leaf_colour"
+file = "lp_birch_1_leaf_colour_2k.jpg"
+bytes = 801130
+sha256 = "b4a0e2eae0ee8e0b03866485c7571ca4669cdb7c0a74026105624f3f127a4884"
+width = 2048
+height = 2048
+[[asset.file]]
+role = "leaf_opacity"
+file = "lp_birch_1_leaf_opacity_2k.png"
+bytes = 310337
+sha256 = "bd13b0ec8701fce47b2dd8f9359785d7924e31b08035f2faf3023dfec7e9c2b1"
+width = 2048
+height = 2048
+[[asset.file]]
+role = "leaf_normal_gl"
+file = "lp_birch_1_leaf_normal_gl_2k.jpg"
+bytes = 1133363
+sha256 = "fe6f4bafa6361161d5fbeef63b1f49a95c05c9366f91e07841c9cdc044662df2"
+width = 2048
+height = 2048
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_birch_1_impostor_colour_512.jpg"
+bytes = 37729
+sha256 = "689be590ef8f6132fe5e2bf9ee19fa4fdbad65a141552eb7b17207cc234ab88a"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_birch_1_impostor_opacity_512.png"
+bytes = 73643
+sha256 = "f25dbcb2c80183b813373177b3d0753ea89f5e7e92e69e83d0cb404f93f088e1"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_birch_2"
+slot = 17
+variant = "birch 2"
+weight = 200
+materials = "lp_birch_1"
+kind = "tree"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/five-birch-trees-pack-lowpoly-lods-08fe5117138e4fdaa7ca440ef1201e07"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 9.9286
+tris = [7641, 2819, 6, 6]
+prep_version = 2
+crown_rgb = [0.23216, 0.23603, 0.15633]
+bark_rgb = [0.55247, 0.51871, 0.41809]
+title = "Five Birch trees pack (lowpoly, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Five Birch trees pack (lowpoly, LODs)\" (https://sketchfab.com/3d-models/five-birch-trees-pack-lowpoly-lods-08fe5117138e4fdaa7ca440ef1201e07) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 79af0ad2f285d9e3f2ed09abe674d517a1abc02b2dd9bb6c1a20a7e9643d0726"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!license.txt"
+bytes = 768
+sha256 = "79af0ad2f285d9e3f2ed09abe674d517a1abc02b2dd9bb6c1a20a7e9643d0726"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!scene.bin"
+bytes = 6484784
+sha256 = "dc334ea3026bf7fc6e78b47e068a313856e1f91ab2881299f27d8f7b659db873"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!scene.gltf"
+bytes = 73137
+sha256 = "3df3839e403ae09cb54fad2a094f0c120596b3c2ab0e928a112d9db976d6cec6"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!textures/Birch_Atlas_baseColor.png"
+bytes = 16837361
+sha256 = "bfd978bd79e0a3da2cdde707366619ced2ea397627e781e79c71e3d6971f8ca4"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!textures/Birch_Atlas_normal.png"
+bytes = 20306037
+sha256 = "f58be43a17449ee67f64784e2416d5bc8d1efe3c8aad53f32e4b6c4ba81f6945"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!textures/Birch_bark_baseColor.png"
+bytes = 15129470
+sha256 = "37a68c86c5f0e29a2cef29e322b32b69212654adf397dcbccc17639439551904"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!textures/Birch_bark_normal.png"
+bytes = 32133891
+sha256 = "65b6ee6d205265f750259f7efde4004a02c78db943f29db629197270bda116a4"
+[[asset.file]]
+role = "model"
+file = "lp_birch_2.glb"
+bytes = 476764
+sha256 = "3f439880eea4459e845266a6c9664767a8f4f2771f501e56dddea60b26aa96a3"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_birch_2_impostor_colour_512.jpg"
+bytes = 37232
+sha256 = "cce13928d97c85d3fa88c5e21f19cb495b9d2b09b8f87017e252074ddd466240"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_birch_2_impostor_opacity_512.png"
+bytes = 67024
+sha256 = "15016fd0ee87e7dbf6550cd18a7cd4bfdcce8b6a46942e0239de4afccad3377e"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_birch_3"
+slot = 17
+variant = "birch 3"
+weight = 200
+materials = "lp_birch_1"
+kind = "tree"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/five-birch-trees-pack-lowpoly-lods-08fe5117138e4fdaa7ca440ef1201e07"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 10.2932
+tris = [14591, 6000, 6, 6]
+prep_version = 2
+crown_rgb = [0.23216, 0.23603, 0.15633]
+bark_rgb = [0.55247, 0.51871, 0.41809]
+title = "Five Birch trees pack (lowpoly, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Five Birch trees pack (lowpoly, LODs)\" (https://sketchfab.com/3d-models/five-birch-trees-pack-lowpoly-lods-08fe5117138e4fdaa7ca440ef1201e07) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 79af0ad2f285d9e3f2ed09abe674d517a1abc02b2dd9bb6c1a20a7e9643d0726"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!license.txt"
+bytes = 768
+sha256 = "79af0ad2f285d9e3f2ed09abe674d517a1abc02b2dd9bb6c1a20a7e9643d0726"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!scene.bin"
+bytes = 6484784
+sha256 = "dc334ea3026bf7fc6e78b47e068a313856e1f91ab2881299f27d8f7b659db873"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!scene.gltf"
+bytes = 73137
+sha256 = "3df3839e403ae09cb54fad2a094f0c120596b3c2ab0e928a112d9db976d6cec6"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!textures/Birch_Atlas_baseColor.png"
+bytes = 16837361
+sha256 = "bfd978bd79e0a3da2cdde707366619ced2ea397627e781e79c71e3d6971f8ca4"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!textures/Birch_Atlas_normal.png"
+bytes = 20306037
+sha256 = "f58be43a17449ee67f64784e2416d5bc8d1efe3c8aad53f32e4b6c4ba81f6945"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!textures/Birch_bark_baseColor.png"
+bytes = 15129470
+sha256 = "37a68c86c5f0e29a2cef29e322b32b69212654adf397dcbccc17639439551904"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!textures/Birch_bark_normal.png"
+bytes = 32133891
+sha256 = "65b6ee6d205265f750259f7efde4004a02c78db943f29db629197270bda116a4"
+[[asset.file]]
+role = "model"
+file = "lp_birch_3.glb"
+bytes = 925188
+sha256 = "c0ad8f16724e49f631a4ac49833032ae023a0bec48120ae511b551120c929fb7"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_birch_3_impostor_colour_512.jpg"
+bytes = 39265
+sha256 = "29510244f07f465d1e8d352c28040aa05713fe1db3bb57e42c4711fd57013471"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_birch_3_impostor_opacity_512.png"
+bytes = 72168
+sha256 = "3772478faf1062a8a2f37e817e58dacb4ce5a3e6a54013dba4a3a4bec08167ff"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_birch_4"
+slot = 17
+variant = "birch 4"
+weight = 200
+materials = "lp_birch_1"
+kind = "tree"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/five-birch-trees-pack-lowpoly-lods-08fe5117138e4fdaa7ca440ef1201e07"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 11.9510
+tris = [20465, 5999, 6, 6]
+prep_version = 2
+crown_rgb = [0.23216, 0.23603, 0.15633]
+bark_rgb = [0.55247, 0.51871, 0.41809]
+title = "Five Birch trees pack (lowpoly, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Five Birch trees pack (lowpoly, LODs)\" (https://sketchfab.com/3d-models/five-birch-trees-pack-lowpoly-lods-08fe5117138e4fdaa7ca440ef1201e07) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 79af0ad2f285d9e3f2ed09abe674d517a1abc02b2dd9bb6c1a20a7e9643d0726"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!license.txt"
+bytes = 768
+sha256 = "79af0ad2f285d9e3f2ed09abe674d517a1abc02b2dd9bb6c1a20a7e9643d0726"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!scene.bin"
+bytes = 6484784
+sha256 = "dc334ea3026bf7fc6e78b47e068a313856e1f91ab2881299f27d8f7b659db873"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!scene.gltf"
+bytes = 73137
+sha256 = "3df3839e403ae09cb54fad2a094f0c120596b3c2ab0e928a112d9db976d6cec6"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!textures/Birch_Atlas_baseColor.png"
+bytes = 16837361
+sha256 = "bfd978bd79e0a3da2cdde707366619ced2ea397627e781e79c71e3d6971f8ca4"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!textures/Birch_Atlas_normal.png"
+bytes = 20306037
+sha256 = "f58be43a17449ee67f64784e2416d5bc8d1efe3c8aad53f32e4b6c4ba81f6945"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!textures/Birch_bark_baseColor.png"
+bytes = 15129470
+sha256 = "37a68c86c5f0e29a2cef29e322b32b69212654adf397dcbccc17639439551904"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!textures/Birch_bark_normal.png"
+bytes = 32133891
+sha256 = "65b6ee6d205265f750259f7efde4004a02c78db943f29db629197270bda116a4"
+[[asset.file]]
+role = "model"
+file = "lp_birch_4.glb"
+bytes = 1201640
+sha256 = "85de598162f1623d04b411c89014d4f7644219b871b35cb302e988258f32da5d"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_birch_4_impostor_colour_512.jpg"
+bytes = 30937
+sha256 = "805483e9d09dc53fa18b4e5625d3e7b2b2c6a71f91f2086abd6caf224db6a207"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_birch_4_impostor_opacity_512.png"
+bytes = 49870
+sha256 = "37860891c8473b2644dd57f20257d92018ebc20bb7c9a0fd1cf5a1060e43672e"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_birch_5"
+slot = 17
+variant = "birch 5"
+weight = 200
+materials = "lp_birch_1"
+kind = "tree"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/five-birch-trees-pack-lowpoly-lods-08fe5117138e4fdaa7ca440ef1201e07"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 10.2305
+tris = [14120, 5756, 6, 6]
+prep_version = 2
+crown_rgb = [0.23216, 0.23603, 0.15633]
+bark_rgb = [0.55247, 0.51871, 0.41809]
+title = "Five Birch trees pack (lowpoly, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Five Birch trees pack (lowpoly, LODs)\" (https://sketchfab.com/3d-models/five-birch-trees-pack-lowpoly-lods-08fe5117138e4fdaa7ca440ef1201e07) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 79af0ad2f285d9e3f2ed09abe674d517a1abc02b2dd9bb6c1a20a7e9643d0726"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!license.txt"
+bytes = 768
+sha256 = "79af0ad2f285d9e3f2ed09abe674d517a1abc02b2dd9bb6c1a20a7e9643d0726"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!scene.bin"
+bytes = 6484784
+sha256 = "dc334ea3026bf7fc6e78b47e068a313856e1f91ab2881299f27d8f7b659db873"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!scene.gltf"
+bytes = 73137
+sha256 = "3df3839e403ae09cb54fad2a094f0c120596b3c2ab0e928a112d9db976d6cec6"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!textures/Birch_Atlas_baseColor.png"
+bytes = 16837361
+sha256 = "bfd978bd79e0a3da2cdde707366619ced2ea397627e781e79c71e3d6971f8ca4"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!textures/Birch_Atlas_normal.png"
+bytes = 20306037
+sha256 = "f58be43a17449ee67f64784e2416d5bc8d1efe3c8aad53f32e4b6c4ba81f6945"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!textures/Birch_bark_baseColor.png"
+bytes = 15129470
+sha256 = "37a68c86c5f0e29a2cef29e322b32b69212654adf397dcbccc17639439551904"
+[[asset.source_file]]
+url = "archive:five_birch_trees_pack_lowpoly_lods.zip!textures/Birch_bark_normal.png"
+bytes = 32133891
+sha256 = "65b6ee6d205265f750259f7efde4004a02c78db943f29db629197270bda116a4"
+[[asset.file]]
+role = "model"
+file = "lp_birch_5.glb"
+bytes = 910596
+sha256 = "ada0f7cc171dbf7289e222b1ad4759820aa332c3d6c6c9951cb6f3b9c3d9c87a"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_birch_5_impostor_colour_512.jpg"
+bytes = 30495
+sha256 = "55ae87c7a38a17cd0ef36036d7c1ff34f44e26d873023141cc138054a0203b00"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_birch_5_impostor_opacity_512.png"
+bytes = 42659
+sha256 = "919be8e4bb680f511f343fa30ec7d34c216a538c92258c4128a90096dcfbea6d"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_bush_large_1"
+slot = 5
+variant = "large 1"
+weight = 250
+kind = "shrub"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/bush-models-pack-gameready-lods-f2d9ffd3e6a94cf0b9464ccd66a4c2f8"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 1.6620
+tris = [1972, 796, 6]
+prep_version = 2
+crown_rgb = [0.06737, 0.10563, 0.02130]
+bark_rgb = [0.17891, 0.13195, 0.08440]
+title = "Bush models pack (gameready, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Bush models pack (gameready, LODs)\" (https://sketchfab.com/3d-models/bush-models-pack-gameready-lods-f2d9ffd3e6a94cf0b9464ccd66a4c2f8) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 0188a98aad654036ef0481482d9f88a220d4d70491ca821b21439646dd8ab60e"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!license.txt"
+bytes = 756
+sha256 = "0188a98aad654036ef0481482d9f88a220d4d70491ca821b21439646dd8ab60e"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!scene.bin"
+bytes = 1417116
+sha256 = "af751afc336b439df9c7f5603fbccc782231f43076d1aae609ff3c7589fb7c0c"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!scene.gltf"
+bytes = 234649
+sha256 = "16a838032e396316c83e71a6276dbc2afb0a84f955243d95600feb1e34614db8"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Bark_material_baseColor.png"
+bytes = 279318
+sha256 = "631b67cc082287bd6ccaa5187abbea8e938481170192d80aa48ebc40c125d11c"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Bark_material_metallicRoughness.png"
+bytes = 75166
+sha256 = "eaa3eea8f426f963929d39b1ff09d7ef541536426d24a4c8295dd9feea02f13b"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Bark_material_normal.png"
+bytes = 245422
+sha256 = "659e9ec98c9f58ace195b9716ea5f5ac9a71f0dff079c7b407db4ee68f681679"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Brunch_material_baseColor.png"
+bytes = 674788
+sha256 = "20a32007229456a0021635f5af8a2867276a606464b55a4bfecffd8107b664e9"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Brunch_material_normal.png"
+bytes = 672717
+sha256 = "8f73dc3c81daa5d9c3e533b8df532aa8deec6e8cdc0e9f381541384b64e046cb"
+[[asset.file]]
+role = "model"
+file = "lp_bush_large_1.glb"
+bytes = 161544
+sha256 = "15834c680849c99ed4da5c36ce5b0147c0e1cab3b94739e1b90bb5ed8a9df5f6"
+[[asset.file]]
+role = "bark_colour"
+file = "lp_bush_large_1_bark_colour_1k.jpg"
+bytes = 54382
+sha256 = "6bb6c80cb6f32e165edd2e0ec0ba14d368932691261010772e8625a00e31e901"
+width = 128
+height = 1024
+[[asset.file]]
+role = "bark_normal_gl"
+file = "lp_bush_large_1_bark_normal_gl_1k.jpg"
+bytes = 41799
+sha256 = "0e68e484c83b482b0a20c369318fa9f937376cea824e0a310fa4cd13808d016c"
+width = 128
+height = 1024
+[[asset.file]]
+role = "bark_rough"
+file = "lp_bush_large_1_bark_rough_1k.png"
+bytes = 69397
+sha256 = "32c6633e2c56d0316fef456398a8877b3e25441dc57448b6cf8adb475a8983b6"
+width = 128
+height = 1024
+[[asset.file]]
+role = "leaf_colour"
+file = "lp_bush_large_1_leaf_colour_1k.jpg"
+bytes = 151236
+sha256 = "7b6427a4fc55116d9719558fd61d6f3d3b9aa2acff49b8bcc55892086de4261e"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "leaf_opacity"
+file = "lp_bush_large_1_leaf_opacity_1k.png"
+bytes = 64493
+sha256 = "5083d68ab72e54e678e5882da515df5f1236dfd7916654914697fde1b66502b8"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "leaf_normal_gl"
+file = "lp_bush_large_1_leaf_normal_gl_1k.jpg"
+bytes = 225763
+sha256 = "1f9efea2c0158d574833a3ea84dbe8b78d7f7cff8cb39336e9c123575f4e51df"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_bush_large_1_impostor_colour_512.jpg"
+bytes = 22945
+sha256 = "41ff163007a1d89053a9605e5a3acf8fb046c1d824ac1f7e83b253e5c3437f77"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_bush_large_1_impostor_opacity_512.png"
+bytes = 44408
+sha256 = "d3042ff1aef97499c7437171555421822d2a282e30f50d0564849b37639107c8"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_bush_large_2"
+slot = 5
+variant = "large 2"
+weight = 250
+materials = "lp_bush_large_1"
+kind = "shrub"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/bush-models-pack-gameready-lods-f2d9ffd3e6a94cf0b9464ccd66a4c2f8"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 1.4169
+tris = [2070, 799, 6]
+prep_version = 2
+crown_rgb = [0.06737, 0.10563, 0.02130]
+bark_rgb = [0.17891, 0.13195, 0.08440]
+title = "Bush models pack (gameready, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Bush models pack (gameready, LODs)\" (https://sketchfab.com/3d-models/bush-models-pack-gameready-lods-f2d9ffd3e6a94cf0b9464ccd66a4c2f8) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 0188a98aad654036ef0481482d9f88a220d4d70491ca821b21439646dd8ab60e"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!license.txt"
+bytes = 756
+sha256 = "0188a98aad654036ef0481482d9f88a220d4d70491ca821b21439646dd8ab60e"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!scene.bin"
+bytes = 1417116
+sha256 = "af751afc336b439df9c7f5603fbccc782231f43076d1aae609ff3c7589fb7c0c"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!scene.gltf"
+bytes = 234649
+sha256 = "16a838032e396316c83e71a6276dbc2afb0a84f955243d95600feb1e34614db8"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Bark_material_baseColor.png"
+bytes = 279318
+sha256 = "631b67cc082287bd6ccaa5187abbea8e938481170192d80aa48ebc40c125d11c"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Bark_material_metallicRoughness.png"
+bytes = 75166
+sha256 = "eaa3eea8f426f963929d39b1ff09d7ef541536426d24a4c8295dd9feea02f13b"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Bark_material_normal.png"
+bytes = 245422
+sha256 = "659e9ec98c9f58ace195b9716ea5f5ac9a71f0dff079c7b407db4ee68f681679"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Brunch_material_baseColor.png"
+bytes = 674788
+sha256 = "20a32007229456a0021635f5af8a2867276a606464b55a4bfecffd8107b664e9"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Brunch_material_normal.png"
+bytes = 672717
+sha256 = "8f73dc3c81daa5d9c3e533b8df532aa8deec6e8cdc0e9f381541384b64e046cb"
+[[asset.file]]
+role = "model"
+file = "lp_bush_large_2.glb"
+bytes = 167492
+sha256 = "73002c93f9059a74c5bca46dc993ee3346d56adb0df804cebaf026e81c7803de"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_bush_large_2_impostor_colour_512.jpg"
+bytes = 22842
+sha256 = "d9ae12299f0bdc616d54699bac7360a517f3436e4dd36cf1a83bdc3f56e7bffc"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_bush_large_2_impostor_opacity_512.png"
+bytes = 45781
+sha256 = "d0f2ee98d5d2434791eb242e57647d4b2fd9bb04fe86cca60fe787ee40ca8824"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_bush_medium_1"
+slot = 5
+variant = "medium 1"
+weight = 175
+materials = "lp_bush_large_1"
+kind = "shrub"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/bush-models-pack-gameready-lods-f2d9ffd3e6a94cf0b9464ccd66a4c2f8"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 1.0283
+tris = [512, 262, 6]
+prep_version = 2
+crown_rgb = [0.06737, 0.10563, 0.02130]
+bark_rgb = [0.17891, 0.13195, 0.08440]
+title = "Bush models pack (gameready, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Bush models pack (gameready, LODs)\" (https://sketchfab.com/3d-models/bush-models-pack-gameready-lods-f2d9ffd3e6a94cf0b9464ccd66a4c2f8) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 0188a98aad654036ef0481482d9f88a220d4d70491ca821b21439646dd8ab60e"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!license.txt"
+bytes = 756
+sha256 = "0188a98aad654036ef0481482d9f88a220d4d70491ca821b21439646dd8ab60e"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!scene.bin"
+bytes = 1417116
+sha256 = "af751afc336b439df9c7f5603fbccc782231f43076d1aae609ff3c7589fb7c0c"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!scene.gltf"
+bytes = 234649
+sha256 = "16a838032e396316c83e71a6276dbc2afb0a84f955243d95600feb1e34614db8"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Bark_material_baseColor.png"
+bytes = 279318
+sha256 = "631b67cc082287bd6ccaa5187abbea8e938481170192d80aa48ebc40c125d11c"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Bark_material_metallicRoughness.png"
+bytes = 75166
+sha256 = "eaa3eea8f426f963929d39b1ff09d7ef541536426d24a4c8295dd9feea02f13b"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Bark_material_normal.png"
+bytes = 245422
+sha256 = "659e9ec98c9f58ace195b9716ea5f5ac9a71f0dff079c7b407db4ee68f681679"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Brunch_material_baseColor.png"
+bytes = 674788
+sha256 = "20a32007229456a0021635f5af8a2867276a606464b55a4bfecffd8107b664e9"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Brunch_material_normal.png"
+bytes = 672717
+sha256 = "8f73dc3c81daa5d9c3e533b8df532aa8deec6e8cdc0e9f381541384b64e046cb"
+[[asset.file]]
+role = "model"
+file = "lp_bush_medium_1.glb"
+bytes = 51984
+sha256 = "d0382ea5ba08f8c0e615ff97350641440a76b47297de270bba5e3e9778eaa9b3"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_bush_medium_1_impostor_colour_512.jpg"
+bytes = 30869
+sha256 = "aefccbcf5bb959a87b0aa9cafdb7c39cd70307d0c96280e1af699471853f95c0"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_bush_medium_1_impostor_opacity_512.png"
+bytes = 70380
+sha256 = "ca5ca17e81b4f532f05c1c63b4f873c6f7248d1badbbe8e16a378e3f910c1e1e"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_bush_medium_2"
+slot = 5
+variant = "medium 2"
+weight = 175
+materials = "lp_bush_large_1"
+kind = "shrub"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/bush-models-pack-gameready-lods-f2d9ffd3e6a94cf0b9464ccd66a4c2f8"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 0.9728
+tris = [836, 433, 6]
+prep_version = 2
+crown_rgb = [0.06737, 0.10563, 0.02130]
+bark_rgb = [0.17891, 0.13195, 0.08440]
+title = "Bush models pack (gameready, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Bush models pack (gameready, LODs)\" (https://sketchfab.com/3d-models/bush-models-pack-gameready-lods-f2d9ffd3e6a94cf0b9464ccd66a4c2f8) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 0188a98aad654036ef0481482d9f88a220d4d70491ca821b21439646dd8ab60e"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!license.txt"
+bytes = 756
+sha256 = "0188a98aad654036ef0481482d9f88a220d4d70491ca821b21439646dd8ab60e"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!scene.bin"
+bytes = 1417116
+sha256 = "af751afc336b439df9c7f5603fbccc782231f43076d1aae609ff3c7589fb7c0c"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!scene.gltf"
+bytes = 234649
+sha256 = "16a838032e396316c83e71a6276dbc2afb0a84f955243d95600feb1e34614db8"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Bark_material_baseColor.png"
+bytes = 279318
+sha256 = "631b67cc082287bd6ccaa5187abbea8e938481170192d80aa48ebc40c125d11c"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Bark_material_metallicRoughness.png"
+bytes = 75166
+sha256 = "eaa3eea8f426f963929d39b1ff09d7ef541536426d24a4c8295dd9feea02f13b"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Bark_material_normal.png"
+bytes = 245422
+sha256 = "659e9ec98c9f58ace195b9716ea5f5ac9a71f0dff079c7b407db4ee68f681679"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Brunch_material_baseColor.png"
+bytes = 674788
+sha256 = "20a32007229456a0021635f5af8a2867276a606464b55a4bfecffd8107b664e9"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Brunch_material_normal.png"
+bytes = 672717
+sha256 = "8f73dc3c81daa5d9c3e533b8df532aa8deec6e8cdc0e9f381541384b64e046cb"
+[[asset.file]]
+role = "model"
+file = "lp_bush_medium_2.glb"
+bytes = 79832
+sha256 = "5feb432a14b070f003994beea669db767f9706e0f5572f603e17dee372e2f515"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_bush_medium_2_impostor_colour_512.jpg"
+bytes = 23852
+sha256 = "c1d7a210ff2f34c1392d9a1f49eccf4180e6f9f3b95cb97b61c00b5ba9c0f515"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_bush_medium_2_impostor_opacity_512.png"
+bytes = 48362
+sha256 = "3a6fb20d57b48faef80b18c4e7d7aa0a66dd2dcecbdbc328204459ab42e0e519"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_bush_small_1"
+slot = 5
+variant = "small 1"
+weight = 75
+materials = "lp_bush_large_1"
+kind = "shrub"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/bush-models-pack-gameready-lods-f2d9ffd3e6a94cf0b9464ccd66a4c2f8"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 0.5809
+tris = [237, 132, 6]
+prep_version = 2
+crown_rgb = [0.06737, 0.10563, 0.02130]
+bark_rgb = [0.17891, 0.13195, 0.08440]
+title = "Bush models pack (gameready, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Bush models pack (gameready, LODs)\" (https://sketchfab.com/3d-models/bush-models-pack-gameready-lods-f2d9ffd3e6a94cf0b9464ccd66a4c2f8) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 0188a98aad654036ef0481482d9f88a220d4d70491ca821b21439646dd8ab60e"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!license.txt"
+bytes = 756
+sha256 = "0188a98aad654036ef0481482d9f88a220d4d70491ca821b21439646dd8ab60e"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!scene.bin"
+bytes = 1417116
+sha256 = "af751afc336b439df9c7f5603fbccc782231f43076d1aae609ff3c7589fb7c0c"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!scene.gltf"
+bytes = 234649
+sha256 = "16a838032e396316c83e71a6276dbc2afb0a84f955243d95600feb1e34614db8"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Bark_material_baseColor.png"
+bytes = 279318
+sha256 = "631b67cc082287bd6ccaa5187abbea8e938481170192d80aa48ebc40c125d11c"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Bark_material_metallicRoughness.png"
+bytes = 75166
+sha256 = "eaa3eea8f426f963929d39b1ff09d7ef541536426d24a4c8295dd9feea02f13b"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Bark_material_normal.png"
+bytes = 245422
+sha256 = "659e9ec98c9f58ace195b9716ea5f5ac9a71f0dff079c7b407db4ee68f681679"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Brunch_material_baseColor.png"
+bytes = 674788
+sha256 = "20a32007229456a0021635f5af8a2867276a606464b55a4bfecffd8107b664e9"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Brunch_material_normal.png"
+bytes = 672717
+sha256 = "8f73dc3c81daa5d9c3e533b8df532aa8deec6e8cdc0e9f381541384b64e046cb"
+[[asset.file]]
+role = "model"
+file = "lp_bush_small_1.glb"
+bytes = 23780
+sha256 = "26f48832fdeb0a2a031e4a509984a462ca0b634018aac467e36d80b37146d516"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_bush_small_1_impostor_colour_512.jpg"
+bytes = 23051
+sha256 = "d83dbad56c085037a404ea8a0c32b9db7cb30ef1de272a7e30aa1360d124f60b"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_bush_small_1_impostor_opacity_512.png"
+bytes = 36719
+sha256 = "c31f35382405c968958d7dbe3245890edac43521c5e45e9c421c7f233cce9748"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_bush_small_2"
+slot = 5
+variant = "small 2"
+weight = 75
+materials = "lp_bush_large_1"
+kind = "shrub"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/bush-models-pack-gameready-lods-f2d9ffd3e6a94cf0b9464ccd66a4c2f8"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 0.5468
+tris = [264, 134, 6]
+prep_version = 2
+crown_rgb = [0.06737, 0.10563, 0.02130]
+bark_rgb = [0.17891, 0.13195, 0.08440]
+title = "Bush models pack (gameready, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Bush models pack (gameready, LODs)\" (https://sketchfab.com/3d-models/bush-models-pack-gameready-lods-f2d9ffd3e6a94cf0b9464ccd66a4c2f8) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 0188a98aad654036ef0481482d9f88a220d4d70491ca821b21439646dd8ab60e"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!license.txt"
+bytes = 756
+sha256 = "0188a98aad654036ef0481482d9f88a220d4d70491ca821b21439646dd8ab60e"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!scene.bin"
+bytes = 1417116
+sha256 = "af751afc336b439df9c7f5603fbccc782231f43076d1aae609ff3c7589fb7c0c"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!scene.gltf"
+bytes = 234649
+sha256 = "16a838032e396316c83e71a6276dbc2afb0a84f955243d95600feb1e34614db8"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Bark_material_baseColor.png"
+bytes = 279318
+sha256 = "631b67cc082287bd6ccaa5187abbea8e938481170192d80aa48ebc40c125d11c"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Bark_material_metallicRoughness.png"
+bytes = 75166
+sha256 = "eaa3eea8f426f963929d39b1ff09d7ef541536426d24a4c8295dd9feea02f13b"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Bark_material_normal.png"
+bytes = 245422
+sha256 = "659e9ec98c9f58ace195b9716ea5f5ac9a71f0dff079c7b407db4ee68f681679"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Brunch_material_baseColor.png"
+bytes = 674788
+sha256 = "20a32007229456a0021635f5af8a2867276a606464b55a4bfecffd8107b664e9"
+[[asset.source_file]]
+url = "archive:bush_models_pack_gameready_lods.zip!textures/Brunch_material_normal.png"
+bytes = 672717
+sha256 = "8f73dc3c81daa5d9c3e533b8df532aa8deec6e8cdc0e9f381541384b64e046cb"
+[[asset.file]]
+role = "model"
+file = "lp_bush_small_2.glb"
+bytes = 25776
+sha256 = "f118a39f9449da93bc4fee7895902200f647956582de52b93b3adb3f3c519b00"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_bush_small_2_impostor_colour_512.jpg"
+bytes = 23352
+sha256 = "979b47c5b7e0c65be02a10507054d1562a352dd8337ca2cc4b0fd82a4e14af86"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_bush_small_2_impostor_opacity_512.png"
+bytes = 39476
+sha256 = "54ec8c1e42fb5424551d0cf4836e37f4f5e92388efe52d7ddce1050b7f6bce79"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_fir_1"
+slot = 18
+variant = "fir 1"
+weight = 300
+kind = "tree"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-f58e8b6d733e4b0586e5b7db847b89e7"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 9.2930
+tris = [12969, 3268, 6, 6]
+prep_version = 2
+crown_rgb = [0.04822, 0.08764, 0.02404]
+bark_rgb = [0.05027, 0.02860, 0.00904]
+title = "Realistic fir trees pack (LODS, gameready)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Realistic fir trees pack (LODS, gameready)\" (https://sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-f58e8b6d733e4b0586e5b7db847b89e7) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 623dfa368b767c7bee28c60b07e760dfd2350b33a4011b914f4a486a1fcf548b"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!license.txt"
+bytes = 788
+sha256 = "623dfa368b767c7bee28c60b07e760dfd2350b33a4011b914f4a486a1fcf548b"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!scene.bin"
+bytes = 6252984
+sha256 = "60decafe595e4ad3d7a734748b4717abea16e5cc8effe9eba0e0e78c2f2bff00"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!scene.gltf"
+bytes = 153700
+sha256 = "4d465977b873fa9e774e1dec825920d928a49b69efc40069e04a3dcb220ad299"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!textures/Bark_Mat_baseColor.png"
+bytes = 2782114
+sha256 = "76a7f64ebd0d0b8ee5e3bcf0fa07fa0b95043edc5de0eb1d0e196ee8dcc2aa94"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 1106
+sha256 = "6951149935b24af7a03e59c4f9c1ccb6d1a5e9f3cf2ea14299f98267709007e9"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!textures/Bark_Mat_normal.png"
+bytes = 5266940
+sha256 = "144ef17f6f73c6706ea32f4256e7398b8e3a00dd7415d444374327015d5603e0"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!textures/Brunches_Mat_baseColor.png"
+bytes = 15730306
+sha256 = "dbe73829052c10265fa1cb8ab541e5c7d6d7328f862b5b146bb8517f37480490"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!textures/Brunches_Mat_normal.png"
+bytes = 14260102
+sha256 = "df56050034754ae979e0e37bd910e867d47c1266ef2c001488edd0630694843c"
+[[asset.file]]
+role = "model"
+file = "lp_fir_1.glb"
+bytes = 813768
+sha256 = "e98be02e4b6e3d8749c3c615c439e0131bcf184ca8ea7698d5bbbfdf29b27ef1"
+[[asset.file]]
+role = "bark_colour"
+file = "lp_fir_1_bark_colour_2k.jpg"
+bytes = 382675
+sha256 = "35b0befd441382f4c3c50dab8b9e7478ff0fb935e295cb1c6b266aed6eef69de"
+width = 1024
+height = 2048
+[[asset.file]]
+role = "bark_normal_gl"
+file = "lp_fir_1_bark_normal_gl_2k.jpg"
+bytes = 1272130
+sha256 = "b7f6d97837b7505571c11fd4874f69b3f49172f71a0b5e88b0f330f331ee884a"
+width = 1024
+height = 2048
+[[asset.file]]
+role = "bark_rough"
+file = "lp_fir_1_bark_rough_2k.png"
+bytes = 6276
+sha256 = "a9e27a783a829109f006f48e01af410415cc07f838b012b7af1144420000a93c"
+width = 1024
+height = 2048
+[[asset.file]]
+role = "leaf_colour"
+file = "lp_fir_1_leaf_colour_2k.jpg"
+bytes = 760312
+sha256 = "97c2337e88bef6d1f5862ca3e066877cb130751cbd108f56b67cb45de7cf1f1c"
+width = 2048
+height = 2048
+[[asset.file]]
+role = "leaf_opacity"
+file = "lp_fir_1_leaf_opacity_2k.png"
+bytes = 865618
+sha256 = "5b100963462f554dc1ad95ed5e9d8f3db47607566092b409e1666de2f1b3cf8b"
+width = 2048
+height = 2048
+[[asset.file]]
+role = "leaf_normal_gl"
+file = "lp_fir_1_leaf_normal_gl_2k.jpg"
+bytes = 1692090
+sha256 = "4b6bdceb41d4df47d0f59b45a1c10da4215ad1974f61ef5545fffecedf2a80d5"
+width = 2048
+height = 2048
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_fir_1_impostor_colour_512.jpg"
+bytes = 44338
+sha256 = "dd91f30e715aac664aff8a9b960dc27d0a4bda3eb05fd8bd351bd75771ca2519"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_fir_1_impostor_opacity_512.png"
+bytes = 73017
+sha256 = "be0cfe843b38f2f7e22c233567ad2a356142ac389d5c431dae556cb0ba276cb0"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_fir_2"
+slot = 18
+variant = "fir 2"
+weight = 250
+materials = "lp_fir_1"
+kind = "tree"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-f58e8b6d733e4b0586e5b7db847b89e7"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 8.0260
+tris = [11786, 3014, 6, 6]
+prep_version = 2
+crown_rgb = [0.04822, 0.08764, 0.02404]
+bark_rgb = [0.05027, 0.02860, 0.00904]
+title = "Realistic fir trees pack (LODS, gameready)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Realistic fir trees pack (LODS, gameready)\" (https://sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-f58e8b6d733e4b0586e5b7db847b89e7) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 623dfa368b767c7bee28c60b07e760dfd2350b33a4011b914f4a486a1fcf548b"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!license.txt"
+bytes = 788
+sha256 = "623dfa368b767c7bee28c60b07e760dfd2350b33a4011b914f4a486a1fcf548b"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!scene.bin"
+bytes = 6252984
+sha256 = "60decafe595e4ad3d7a734748b4717abea16e5cc8effe9eba0e0e78c2f2bff00"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!scene.gltf"
+bytes = 153700
+sha256 = "4d465977b873fa9e774e1dec825920d928a49b69efc40069e04a3dcb220ad299"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!textures/Bark_Mat_baseColor.png"
+bytes = 2782114
+sha256 = "76a7f64ebd0d0b8ee5e3bcf0fa07fa0b95043edc5de0eb1d0e196ee8dcc2aa94"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 1106
+sha256 = "6951149935b24af7a03e59c4f9c1ccb6d1a5e9f3cf2ea14299f98267709007e9"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!textures/Bark_Mat_normal.png"
+bytes = 5266940
+sha256 = "144ef17f6f73c6706ea32f4256e7398b8e3a00dd7415d444374327015d5603e0"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!textures/Brunches_Mat_baseColor.png"
+bytes = 15730306
+sha256 = "dbe73829052c10265fa1cb8ab541e5c7d6d7328f862b5b146bb8517f37480490"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!textures/Brunches_Mat_normal.png"
+bytes = 14260102
+sha256 = "df56050034754ae979e0e37bd910e867d47c1266ef2c001488edd0630694843c"
+[[asset.file]]
+role = "model"
+file = "lp_fir_2.glb"
+bytes = 741844
+sha256 = "2199c75f62abd868f6c35f4cf21c31ee720acefcb3c742c6bd0f1a1f562446cf"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_fir_2_impostor_colour_512.jpg"
+bytes = 41222
+sha256 = "fc7f2df335c0888d7eb11d82001133b9a64306c03ae5f2d27f7b547d26e28d70"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_fir_2_impostor_opacity_512.png"
+bytes = 69799
+sha256 = "d77fa9742104d3315f0d210022df34e4ee84ce8b709d8647f992984196ea2675"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_fir_3"
+slot = 18
+variant = "fir 3"
+weight = 250
+materials = "lp_fir_1"
+kind = "tree"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-f58e8b6d733e4b0586e5b7db847b89e7"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 6.5917
+tris = [11581, 5266, 6, 6]
+prep_version = 2
+crown_rgb = [0.04822, 0.08764, 0.02404]
+bark_rgb = [0.05027, 0.02860, 0.00904]
+title = "Realistic fir trees pack (LODS, gameready)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Realistic fir trees pack (LODS, gameready)\" (https://sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-f58e8b6d733e4b0586e5b7db847b89e7) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 623dfa368b767c7bee28c60b07e760dfd2350b33a4011b914f4a486a1fcf548b"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!license.txt"
+bytes = 788
+sha256 = "623dfa368b767c7bee28c60b07e760dfd2350b33a4011b914f4a486a1fcf548b"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!scene.bin"
+bytes = 6252984
+sha256 = "60decafe595e4ad3d7a734748b4717abea16e5cc8effe9eba0e0e78c2f2bff00"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!scene.gltf"
+bytes = 153700
+sha256 = "4d465977b873fa9e774e1dec825920d928a49b69efc40069e04a3dcb220ad299"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!textures/Bark_Mat_baseColor.png"
+bytes = 2782114
+sha256 = "76a7f64ebd0d0b8ee5e3bcf0fa07fa0b95043edc5de0eb1d0e196ee8dcc2aa94"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 1106
+sha256 = "6951149935b24af7a03e59c4f9c1ccb6d1a5e9f3cf2ea14299f98267709007e9"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!textures/Bark_Mat_normal.png"
+bytes = 5266940
+sha256 = "144ef17f6f73c6706ea32f4256e7398b8e3a00dd7415d444374327015d5603e0"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!textures/Brunches_Mat_baseColor.png"
+bytes = 15730306
+sha256 = "dbe73829052c10265fa1cb8ab541e5c7d6d7328f862b5b146bb8517f37480490"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!textures/Brunches_Mat_normal.png"
+bytes = 14260102
+sha256 = "df56050034754ae979e0e37bd910e867d47c1266ef2c001488edd0630694843c"
+[[asset.file]]
+role = "model"
+file = "lp_fir_3.glb"
+bytes = 842892
+sha256 = "a601db05ffa517d4a74cae6ab3540f8d01c1548bf7f8180c8147d18fd7a55137"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_fir_3_impostor_colour_512.jpg"
+bytes = 34364
+sha256 = "27e548bddd5f7b11c4d011a9f936eeaba0527cda957f2c6c0c3c10f7822ae7f3"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_fir_3_impostor_opacity_512.png"
+bytes = 50809
+sha256 = "e94546f10e54a6233c3aa09c9ef74b338dd037c02b85e6f0b77b514777b83a09"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_fir_4"
+slot = 18
+variant = "fir 4"
+weight = 200
+materials = "lp_fir_1"
+kind = "tree"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-f58e8b6d733e4b0586e5b7db847b89e7"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 4.4188
+tris = [7844, 3856, 6, 6]
+prep_version = 2
+crown_rgb = [0.04822, 0.08764, 0.02404]
+bark_rgb = [0.05027, 0.02860, 0.00904]
+title = "Realistic fir trees pack (LODS, gameready)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Realistic fir trees pack (LODS, gameready)\" (https://sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-f58e8b6d733e4b0586e5b7db847b89e7) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 623dfa368b767c7bee28c60b07e760dfd2350b33a4011b914f4a486a1fcf548b"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!license.txt"
+bytes = 788
+sha256 = "623dfa368b767c7bee28c60b07e760dfd2350b33a4011b914f4a486a1fcf548b"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!scene.bin"
+bytes = 6252984
+sha256 = "60decafe595e4ad3d7a734748b4717abea16e5cc8effe9eba0e0e78c2f2bff00"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!scene.gltf"
+bytes = 153700
+sha256 = "4d465977b873fa9e774e1dec825920d928a49b69efc40069e04a3dcb220ad299"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!textures/Bark_Mat_baseColor.png"
+bytes = 2782114
+sha256 = "76a7f64ebd0d0b8ee5e3bcf0fa07fa0b95043edc5de0eb1d0e196ee8dcc2aa94"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 1106
+sha256 = "6951149935b24af7a03e59c4f9c1ccb6d1a5e9f3cf2ea14299f98267709007e9"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!textures/Bark_Mat_normal.png"
+bytes = 5266940
+sha256 = "144ef17f6f73c6706ea32f4256e7398b8e3a00dd7415d444374327015d5603e0"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!textures/Brunches_Mat_baseColor.png"
+bytes = 15730306
+sha256 = "dbe73829052c10265fa1cb8ab541e5c7d6d7328f862b5b146bb8517f37480490"
+[[asset.source_file]]
+url = "archive:realistic_fir_trees_pack_lods_gameready.zip!textures/Brunches_Mat_normal.png"
+bytes = 14260102
+sha256 = "df56050034754ae979e0e37bd910e867d47c1266ef2c001488edd0630694843c"
+[[asset.file]]
+role = "model"
+file = "lp_fir_4.glb"
+bytes = 604020
+sha256 = "0eb5be27440b9eb1e54897610db0cf70e20c645fc6d070fabd73e96b34201a20"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_fir_4_impostor_colour_512.jpg"
+bytes = 39281
+sha256 = "28c4d638773b71ea27dc61f1a898cf982eebe6212a5f67bb6cd31c1dee9007da"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_fir_4_impostor_opacity_512.png"
+bytes = 61612
+sha256 = "8582cdf8b52c39036c2283dbdc0e526aaf8f587b5c10c52446b8a2514c1e0a97"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_lilac_1"
+slot = 23
+variant = "bush 1"
+weight = 350
+kind = "shrub"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/lilac-bush-pack-12-vars-lods-game-ready-10312697ec994fc99355cb94f1963a2e"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 5.0591
+tris = [3182, 800, 6]
+prep_version = 2
+crown_rgb = [0.18155, 0.20976, 0.08031]
+bark_rgb = [0.06786, 0.04100, 0.01605]
+title = "Lilac bush pack (12 vars, LODs, game ready)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Lilac bush pack (12 vars, LODs, game ready)\" (https://sketchfab.com/3d-models/lilac-bush-pack-12-vars-lods-game-ready-10312697ec994fc99355cb94f1963a2e) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 ff24d1cb759f7e569df7ddebcdabd4b7117a942f0aed02af157e37ece191913f"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:lilac_bush_pack_12_vars_lods_game_ready.zip!license.txt"
+bytes = 790
+sha256 = "ff24d1cb759f7e569df7ddebcdabd4b7117a942f0aed02af157e37ece191913f"
+[[asset.source_file]]
+url = "archive:lilac_bush_pack_12_vars_lods_game_ready.zip!scene.bin"
+bytes = 4385000
+sha256 = "64cce71d7e062e16ffb7c922001afcacd422c4979d0a552db4de3022ed1ab3fb"
+[[asset.source_file]]
+url = "archive:lilac_bush_pack_12_vars_lods_game_ready.zip!scene.gltf"
+bytes = 230665
+sha256 = "5fcb9ca9b6f3c78e887a10a4f9558f85cd15557d33acc886f5759370d57feaf3"
+[[asset.source_file]]
+url = "archive:lilac_bush_pack_12_vars_lods_game_ready.zip!textures/Bark_mat_baseColor.png"
+bytes = 690913
+sha256 = "148bc0f14e26a0ba90b049d023323ee1cf8b4d3a18caf8f73cd5cf371091ce93"
+[[asset.source_file]]
+url = "archive:lilac_bush_pack_12_vars_lods_game_ready.zip!textures/Bark_mat_metallicRoughness.png"
+bytes = 519120
+sha256 = "73c679afa761a963872c1f8bbefa2a68832af94a38a0c9ab1995366848d6b40d"
+[[asset.source_file]]
+url = "archive:lilac_bush_pack_12_vars_lods_game_ready.zip!textures/Bark_mat_normal.png"
+bytes = 980181
+sha256 = "67bf87c7d66f7fc906f65affbfc2c6a73daf2b2410a62d4ff3a7a665108b0c61"
+[[asset.source_file]]
+url = "archive:lilac_bush_pack_12_vars_lods_game_ready.zip!textures/Brunches_mat_baseColor.png"
+bytes = 1946083
+sha256 = "ea719bb3730bfec0f463e5cfae24799c222118f92e58ef189566adbbb3f15193"
+[[asset.source_file]]
+url = "archive:lilac_bush_pack_12_vars_lods_game_ready.zip!textures/Brunches_mat_normal.png"
+bytes = 1804656
+sha256 = "830a3cf60ac9f9c271698ffd2b7fb3d7f8363009d0e60bb4eed0c36b84fd206f"
+[[asset.file]]
+role = "model"
+file = "lp_lilac_1.glb"
+bytes = 281160
+sha256 = "b760a9209c900b03c68f510855360a662409f11115d5296ac36d0123b31afe28"
+[[asset.file]]
+role = "bark_colour"
+file = "lp_lilac_1_bark_colour_2k.jpg"
+bytes = 79106
+sha256 = "acf35fdd1a0d124ce7a239d53953a21d03f417e354b63bcfedd4a84b1801f364"
+width = 256
+height = 2048
+[[asset.file]]
+role = "bark_normal_gl"
+file = "lp_lilac_1_bark_normal_gl_2k.jpg"
+bytes = 147930
+sha256 = "dc538ec8833ea16d5a226b01ba646d192823f8f69d2d64e8ce5664af69333500"
+width = 256
+height = 2048
+[[asset.file]]
+role = "bark_rough"
+file = "lp_lilac_1_bark_rough_2k.png"
+bytes = 252114
+sha256 = "74b2c0716d503ebba4736e3d121dd1e84a8def83ae30c19bedb036e572644df6"
+width = 256
+height = 2048
+[[asset.file]]
+role = "leaf_colour"
+file = "lp_lilac_1_leaf_colour_2k.jpg"
+bytes = 454134
+sha256 = "381a3db82b0e7285dd612edf83ffaec340f779ffb0e1850f553af339bbbc3b4e"
+width = 2048
+height = 2048
+[[asset.file]]
+role = "leaf_opacity"
+file = "lp_lilac_1_leaf_opacity_2k.png"
+bytes = 153606
+sha256 = "589c7825d3c3f5132f907213f5267fc89feca062d207e6777592d56f1dbf61fb"
+width = 2048
+height = 2048
+[[asset.file]]
+role = "leaf_normal_gl"
+file = "lp_lilac_1_leaf_normal_gl_2k.jpg"
+bytes = 848598
+sha256 = "b066b7d2c939f632b49e0305ec4ff9233b92402f8d79f36d57296d276b490434"
+width = 2048
+height = 2048
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_lilac_1_impostor_colour_512.jpg"
+bytes = 44059
+sha256 = "d73832bff896e681035b28f75bfe296dd6599996e95b69f57c93039e16654b25"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_lilac_1_impostor_opacity_512.png"
+bytes = 64079
+sha256 = "bf9c9032c2e80f3e77d38ade9a0c6f210f294981215ceb15924a33132bff4636"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_lilac_2"
+slot = 23
+variant = "bush 2"
+weight = 350
+materials = "lp_lilac_1"
+kind = "shrub"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/lilac-bush-pack-12-vars-lods-game-ready-10312697ec994fc99355cb94f1963a2e"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 3.8665
+tris = [2293, 800, 6]
+prep_version = 2
+crown_rgb = [0.18155, 0.20976, 0.08031]
+bark_rgb = [0.06786, 0.04100, 0.01605]
+title = "Lilac bush pack (12 vars, LODs, game ready)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Lilac bush pack (12 vars, LODs, game ready)\" (https://sketchfab.com/3d-models/lilac-bush-pack-12-vars-lods-game-ready-10312697ec994fc99355cb94f1963a2e) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 ff24d1cb759f7e569df7ddebcdabd4b7117a942f0aed02af157e37ece191913f"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:lilac_bush_pack_12_vars_lods_game_ready.zip!license.txt"
+bytes = 790
+sha256 = "ff24d1cb759f7e569df7ddebcdabd4b7117a942f0aed02af157e37ece191913f"
+[[asset.source_file]]
+url = "archive:lilac_bush_pack_12_vars_lods_game_ready.zip!scene.bin"
+bytes = 4385000
+sha256 = "64cce71d7e062e16ffb7c922001afcacd422c4979d0a552db4de3022ed1ab3fb"
+[[asset.source_file]]
+url = "archive:lilac_bush_pack_12_vars_lods_game_ready.zip!scene.gltf"
+bytes = 230665
+sha256 = "5fcb9ca9b6f3c78e887a10a4f9558f85cd15557d33acc886f5759370d57feaf3"
+[[asset.source_file]]
+url = "archive:lilac_bush_pack_12_vars_lods_game_ready.zip!textures/Bark_mat_baseColor.png"
+bytes = 690913
+sha256 = "148bc0f14e26a0ba90b049d023323ee1cf8b4d3a18caf8f73cd5cf371091ce93"
+[[asset.source_file]]
+url = "archive:lilac_bush_pack_12_vars_lods_game_ready.zip!textures/Bark_mat_metallicRoughness.png"
+bytes = 519120
+sha256 = "73c679afa761a963872c1f8bbefa2a68832af94a38a0c9ab1995366848d6b40d"
+[[asset.source_file]]
+url = "archive:lilac_bush_pack_12_vars_lods_game_ready.zip!textures/Bark_mat_normal.png"
+bytes = 980181
+sha256 = "67bf87c7d66f7fc906f65affbfc2c6a73daf2b2410a62d4ff3a7a665108b0c61"
+[[asset.source_file]]
+url = "archive:lilac_bush_pack_12_vars_lods_game_ready.zip!textures/Brunches_mat_baseColor.png"
+bytes = 1946083
+sha256 = "ea719bb3730bfec0f463e5cfae24799c222118f92e58ef189566adbbb3f15193"
+[[asset.source_file]]
+url = "archive:lilac_bush_pack_12_vars_lods_game_ready.zip!textures/Brunches_mat_normal.png"
+bytes = 1804656
+sha256 = "830a3cf60ac9f9c271698ffd2b7fb3d7f8363009d0e60bb4eed0c36b84fd206f"
+[[asset.file]]
+role = "model"
+file = "lp_lilac_2.glb"
+bytes = 229032
+sha256 = "7c59c70ad632c2724dde6484b9a9137fe2e9a5c354e80f98f6b4215b6ddb3e37"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_lilac_2_impostor_colour_512.jpg"
+bytes = 39879
+sha256 = "6de7a5c605c5ae6a76dc6a8264c144be67584b0f811d006be9738f41d0e2e8e2"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_lilac_2_impostor_opacity_512.png"
+bytes = 57133
+sha256 = "6a61041eb87a5384f35f157c97626c6f872c71d506d4e66a35da1e34eb65522f"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_lilac_3"
+slot = 23
+variant = "small bush"
+weight = 300
+materials = "lp_lilac_1"
+kind = "shrub"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/lilac-bush-pack-12-vars-lods-game-ready-10312697ec994fc99355cb94f1963a2e"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 4.2264
+tris = [3017, 701, 6]
+prep_version = 2
+crown_rgb = [0.18155, 0.20976, 0.08031]
+bark_rgb = [0.06786, 0.04100, 0.01605]
+title = "Lilac bush pack (12 vars, LODs, game ready)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Lilac bush pack (12 vars, LODs, game ready)\" (https://sketchfab.com/3d-models/lilac-bush-pack-12-vars-lods-game-ready-10312697ec994fc99355cb94f1963a2e) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 ff24d1cb759f7e569df7ddebcdabd4b7117a942f0aed02af157e37ece191913f"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:lilac_bush_pack_12_vars_lods_game_ready.zip!license.txt"
+bytes = 790
+sha256 = "ff24d1cb759f7e569df7ddebcdabd4b7117a942f0aed02af157e37ece191913f"
+[[asset.source_file]]
+url = "archive:lilac_bush_pack_12_vars_lods_game_ready.zip!scene.bin"
+bytes = 4385000
+sha256 = "64cce71d7e062e16ffb7c922001afcacd422c4979d0a552db4de3022ed1ab3fb"
+[[asset.source_file]]
+url = "archive:lilac_bush_pack_12_vars_lods_game_ready.zip!scene.gltf"
+bytes = 230665
+sha256 = "5fcb9ca9b6f3c78e887a10a4f9558f85cd15557d33acc886f5759370d57feaf3"
+[[asset.source_file]]
+url = "archive:lilac_bush_pack_12_vars_lods_game_ready.zip!textures/Bark_mat_baseColor.png"
+bytes = 690913
+sha256 = "148bc0f14e26a0ba90b049d023323ee1cf8b4d3a18caf8f73cd5cf371091ce93"
+[[asset.source_file]]
+url = "archive:lilac_bush_pack_12_vars_lods_game_ready.zip!textures/Bark_mat_metallicRoughness.png"
+bytes = 519120
+sha256 = "73c679afa761a963872c1f8bbefa2a68832af94a38a0c9ab1995366848d6b40d"
+[[asset.source_file]]
+url = "archive:lilac_bush_pack_12_vars_lods_game_ready.zip!textures/Bark_mat_normal.png"
+bytes = 980181
+sha256 = "67bf87c7d66f7fc906f65affbfc2c6a73daf2b2410a62d4ff3a7a665108b0c61"
+[[asset.source_file]]
+url = "archive:lilac_bush_pack_12_vars_lods_game_ready.zip!textures/Brunches_mat_baseColor.png"
+bytes = 1946083
+sha256 = "ea719bb3730bfec0f463e5cfae24799c222118f92e58ef189566adbbb3f15193"
+[[asset.source_file]]
+url = "archive:lilac_bush_pack_12_vars_lods_game_ready.zip!textures/Brunches_mat_normal.png"
+bytes = 1804656
+sha256 = "830a3cf60ac9f9c271698ffd2b7fb3d7f8363009d0e60bb4eed0c36b84fd206f"
+[[asset.file]]
+role = "model"
+file = "lp_lilac_3.glb"
+bytes = 241712
+sha256 = "a864a825d7c4ebc10ef5ae12fb877feea21aef6dcd05cdf10c516b13b64ef697"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_lilac_3_impostor_colour_512.jpg"
+bytes = 44769
+sha256 = "583fc535fabb9a5f1a4b9c77130997a4b09cdebf306f6e37f051694c58fbff11"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_lilac_3_impostor_opacity_512.png"
+bytes = 63248
+sha256 = "527a3b391cc88dca07f92870f3b798fbd9e233e69b71611ffac4357ec29761fd"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_maple_large_1"
+slot = 16
+variant = "large 1"
+weight = 250
+kind = "tree"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/maple-trees-pack-lowpoly-game-ready-lods-b5d2833c258f4054a01ee2b4ef85adf0"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 20.7841
+tris = [22490, 4580, 6, 6]
+prep_version = 2
+crown_rgb = [0.04922, 0.06419, 0.00293]
+bark_rgb = [0.10582, 0.07813, 0.04564]
+title = "Maple trees pack (lowpoly, game ready, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Maple trees pack (lowpoly, game ready, LODs)\" (https://sketchfab.com/3d-models/maple-trees-pack-lowpoly-game-ready-lods-b5d2833c258f4054a01ee2b4ef85adf0) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 e049d4804d343476450d576f1b8c6b7da26fdd0d7cddee4972f9888a26f44cf0"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!license.txt"
+bytes = 794
+sha256 = "e049d4804d343476450d576f1b8c6b7da26fdd0d7cddee4972f9888a26f44cf0"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!scene.bin"
+bytes = 10147424
+sha256 = "115cdff20126ed6060115ad7be167c9d7b723b69300c63cfa6dc6ca9b4bd2dfe"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!scene.gltf"
+bytes = 236817
+sha256 = "81628f2d9fa4cd567e74ddfedfe51a47fc330822d3babd9a36f28794fa9de070"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_baseColor.png"
+bytes = 9183590
+sha256 = "f3547247a8a7d84a97929b46ff11e7b1d75d9cdbd747be8c399094aaa6f18032"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 5267387
+sha256 = "7e2ea409d9e61a7b066a37556488d2c69d9bd6204aea9f9b2723902633ed1bce"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_normal.png"
+bytes = 10305694
+sha256 = "d9face10f9e161034f03ef81b4a1badb224188c71b49a0a6125aaa17d1c17db7"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Cluster_Mat_baseColor.png"
+bytes = 1665321
+sha256 = "ebaaeebe9fd4ab838527dc9987b36573fc62761482273398e5504024533a8934"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Cluster_Mat_normal.png"
+bytes = 2491825
+sha256 = "c4aa2ab7eea80056d67cf899dabdb4a4f535a796c6454295e8f9f3f1f7289e45"
+[[asset.file]]
+role = "model"
+file = "lp_maple_large_1.glb"
+bytes = 1788004
+sha256 = "f08574cb26a52d5784bf36c6c8b18fa616d669614246ec1918832946a786f263"
+[[asset.file]]
+role = "bark_colour"
+file = "lp_maple_large_1_bark_colour_1k.jpg"
+bytes = 391262
+sha256 = "0227b6706c036e648f1b1c93eadbd20283d8b225e4fe045b4ec7a8e721eca197"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "bark_normal_gl"
+file = "lp_maple_large_1_bark_normal_gl_1k.jpg"
+bytes = 659021
+sha256 = "d3fa1b57dcc4e5633d6ad4a3f53c9461b2047c312e0fb6d45c21e72cd2f08ff9"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "bark_rough"
+file = "lp_maple_large_1_bark_rough_1k.png"
+bytes = 634391
+sha256 = "64290929395b0d5d987578dfb3bb697100663995a261db840e8b559391270e2f"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "leaf_colour"
+file = "lp_maple_large_1_leaf_colour_2k.jpg"
+bytes = 379471
+sha256 = "28aaf59858f0d6c2aafab43bb38f12c1729b71e21261492e31941eaca94f2de1"
+width = 2048
+height = 2048
+[[asset.file]]
+role = "leaf_opacity"
+file = "lp_maple_large_1_leaf_opacity_2k.png"
+bytes = 157321
+sha256 = "c1486c7c121848afc0962eecc76cad21c5316564cb7215747ee0de649c20dd24"
+width = 2048
+height = 2048
+[[asset.file]]
+role = "leaf_normal_gl"
+file = "lp_maple_large_1_leaf_normal_gl_2k.jpg"
+bytes = 901230
+sha256 = "3a71e10ff3bc97b314219a93190478d16d8156a9fc09927f496eb2b6bd32b90f"
+width = 2048
+height = 2048
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_maple_large_1_impostor_colour_512.jpg"
+bytes = 24859
+sha256 = "9c372e85112f5b4ec52ee23664f6603145873a0998fa51ea9bacf0eeea35daab"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_maple_large_1_impostor_opacity_512.png"
+bytes = 61247
+sha256 = "3290d59fb91ddc57a2431e31769101747dbd78211b5541f7011e7e79241042d4"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_maple_large_2"
+slot = 16
+variant = "large 2"
+weight = 250
+materials = "lp_maple_large_1"
+kind = "tree"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/maple-trees-pack-lowpoly-game-ready-lods-b5d2833c258f4054a01ee2b4ef85adf0"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 18.4375
+tris = [12987, 5541, 6, 6]
+prep_version = 2
+crown_rgb = [0.04922, 0.06419, 0.00293]
+bark_rgb = [0.10582, 0.07813, 0.04564]
+title = "Maple trees pack (lowpoly, game ready, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Maple trees pack (lowpoly, game ready, LODs)\" (https://sketchfab.com/3d-models/maple-trees-pack-lowpoly-game-ready-lods-b5d2833c258f4054a01ee2b4ef85adf0) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 e049d4804d343476450d576f1b8c6b7da26fdd0d7cddee4972f9888a26f44cf0"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!license.txt"
+bytes = 794
+sha256 = "e049d4804d343476450d576f1b8c6b7da26fdd0d7cddee4972f9888a26f44cf0"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!scene.bin"
+bytes = 10147424
+sha256 = "115cdff20126ed6060115ad7be167c9d7b723b69300c63cfa6dc6ca9b4bd2dfe"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!scene.gltf"
+bytes = 236817
+sha256 = "81628f2d9fa4cd567e74ddfedfe51a47fc330822d3babd9a36f28794fa9de070"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_baseColor.png"
+bytes = 9183590
+sha256 = "f3547247a8a7d84a97929b46ff11e7b1d75d9cdbd747be8c399094aaa6f18032"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 5267387
+sha256 = "7e2ea409d9e61a7b066a37556488d2c69d9bd6204aea9f9b2723902633ed1bce"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_normal.png"
+bytes = 10305694
+sha256 = "d9face10f9e161034f03ef81b4a1badb224188c71b49a0a6125aaa17d1c17db7"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Cluster_Mat_baseColor.png"
+bytes = 1665321
+sha256 = "ebaaeebe9fd4ab838527dc9987b36573fc62761482273398e5504024533a8934"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Cluster_Mat_normal.png"
+bytes = 2491825
+sha256 = "c4aa2ab7eea80056d67cf899dabdb4a4f535a796c6454295e8f9f3f1f7289e45"
+[[asset.file]]
+role = "model"
+file = "lp_maple_large_2.glb"
+bytes = 1235256
+sha256 = "aab0dad0019883ee44f2ce4375f024a440576822244b23c9a7262d3558ed0cd9"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_maple_large_2_impostor_colour_512.jpg"
+bytes = 24439
+sha256 = "b5a6fc9ac882aa4bbdb4177d79c2108caaf6992082b1d88cb249416b95d1df25"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_maple_large_2_impostor_opacity_512.png"
+bytes = 59772
+sha256 = "7f61204ea5375bd439c64f0373f231436932c608ae6a1478e2050cb6c06addaf"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_maple_medium_1"
+slot = 16
+variant = "medium 1"
+weight = 200
+materials = "lp_maple_large_1"
+kind = "tree"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/maple-trees-pack-lowpoly-game-ready-lods-b5d2833c258f4054a01ee2b4ef85adf0"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 12.6150
+tris = [14577, 5469, 6, 6]
+prep_version = 2
+crown_rgb = [0.04922, 0.06419, 0.00293]
+bark_rgb = [0.10582, 0.07813, 0.04564]
+title = "Maple trees pack (lowpoly, game ready, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Maple trees pack (lowpoly, game ready, LODs)\" (https://sketchfab.com/3d-models/maple-trees-pack-lowpoly-game-ready-lods-b5d2833c258f4054a01ee2b4ef85adf0) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 e049d4804d343476450d576f1b8c6b7da26fdd0d7cddee4972f9888a26f44cf0"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!license.txt"
+bytes = 794
+sha256 = "e049d4804d343476450d576f1b8c6b7da26fdd0d7cddee4972f9888a26f44cf0"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!scene.bin"
+bytes = 10147424
+sha256 = "115cdff20126ed6060115ad7be167c9d7b723b69300c63cfa6dc6ca9b4bd2dfe"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!scene.gltf"
+bytes = 236817
+sha256 = "81628f2d9fa4cd567e74ddfedfe51a47fc330822d3babd9a36f28794fa9de070"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_baseColor.png"
+bytes = 9183590
+sha256 = "f3547247a8a7d84a97929b46ff11e7b1d75d9cdbd747be8c399094aaa6f18032"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 5267387
+sha256 = "7e2ea409d9e61a7b066a37556488d2c69d9bd6204aea9f9b2723902633ed1bce"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_normal.png"
+bytes = 10305694
+sha256 = "d9face10f9e161034f03ef81b4a1badb224188c71b49a0a6125aaa17d1c17db7"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Cluster_Mat_baseColor.png"
+bytes = 1665321
+sha256 = "ebaaeebe9fd4ab838527dc9987b36573fc62761482273398e5504024533a8934"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Cluster_Mat_normal.png"
+bytes = 2491825
+sha256 = "c4aa2ab7eea80056d67cf899dabdb4a4f535a796c6454295e8f9f3f1f7289e45"
+[[asset.file]]
+role = "model"
+file = "lp_maple_medium_1.glb"
+bytes = 1265356
+sha256 = "b52f62a4c3839f7c6eb695b42c5b536dfb4bf6f6be5b83ff03baa985174555e1"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_maple_medium_1_impostor_colour_512.jpg"
+bytes = 24157
+sha256 = "439c5ebfc1b54a6773dc2ca5212143b697c7ff9a1890c9b97e90af13af03198c"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_maple_medium_1_impostor_opacity_512.png"
+bytes = 55026
+sha256 = "7b9ee74cd3c1614cac1e424aaef73aa0edc71183ed259c6d7b6a1f549734c6d8"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_maple_medium_2"
+slot = 16
+variant = "medium 2"
+weight = 200
+materials = "lp_maple_large_1"
+kind = "tree"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/maple-trees-pack-lowpoly-game-ready-lods-b5d2833c258f4054a01ee2b4ef85adf0"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 13.5030
+tris = [7903, 3755, 6, 6]
+prep_version = 2
+crown_rgb = [0.04922, 0.06419, 0.00293]
+bark_rgb = [0.10582, 0.07813, 0.04564]
+title = "Maple trees pack (lowpoly, game ready, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Maple trees pack (lowpoly, game ready, LODs)\" (https://sketchfab.com/3d-models/maple-trees-pack-lowpoly-game-ready-lods-b5d2833c258f4054a01ee2b4ef85adf0) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 e049d4804d343476450d576f1b8c6b7da26fdd0d7cddee4972f9888a26f44cf0"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!license.txt"
+bytes = 794
+sha256 = "e049d4804d343476450d576f1b8c6b7da26fdd0d7cddee4972f9888a26f44cf0"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!scene.bin"
+bytes = 10147424
+sha256 = "115cdff20126ed6060115ad7be167c9d7b723b69300c63cfa6dc6ca9b4bd2dfe"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!scene.gltf"
+bytes = 236817
+sha256 = "81628f2d9fa4cd567e74ddfedfe51a47fc330822d3babd9a36f28794fa9de070"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_baseColor.png"
+bytes = 9183590
+sha256 = "f3547247a8a7d84a97929b46ff11e7b1d75d9cdbd747be8c399094aaa6f18032"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 5267387
+sha256 = "7e2ea409d9e61a7b066a37556488d2c69d9bd6204aea9f9b2723902633ed1bce"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_normal.png"
+bytes = 10305694
+sha256 = "d9face10f9e161034f03ef81b4a1badb224188c71b49a0a6125aaa17d1c17db7"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Cluster_Mat_baseColor.png"
+bytes = 1665321
+sha256 = "ebaaeebe9fd4ab838527dc9987b36573fc62761482273398e5504024533a8934"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Cluster_Mat_normal.png"
+bytes = 2491825
+sha256 = "c4aa2ab7eea80056d67cf899dabdb4a4f535a796c6454295e8f9f3f1f7289e45"
+[[asset.file]]
+role = "model"
+file = "lp_maple_medium_2.glb"
+bytes = 892064
+sha256 = "a376f34e5483040e2f05fa0ecf2508828130ca8c8ad013ccc270eac4506d9735"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_maple_medium_2_impostor_colour_512.jpg"
+bytes = 22142
+sha256 = "ed0e4eed93df807860ef46bfe0ffdecc25a5888d416889839c7e6e327d48da8f"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_maple_medium_2_impostor_opacity_512.png"
+bytes = 48356
+sha256 = "42891c639fe35e3db0a2f20df7c661404c34edbbb68f7efcc3634e5f5ec9b858"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_maple_small"
+slot = 16
+variant = "small"
+weight = 100
+materials = "lp_maple_large_1"
+kind = "tree"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/maple-trees-pack-lowpoly-game-ready-lods-b5d2833c258f4054a01ee2b4ef85adf0"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 6.3865
+tris = [3442, 1233, 6, 6]
+prep_version = 2
+crown_rgb = [0.04922, 0.06419, 0.00293]
+bark_rgb = [0.10582, 0.07813, 0.04564]
+title = "Maple trees pack (lowpoly, game ready, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Maple trees pack (lowpoly, game ready, LODs)\" (https://sketchfab.com/3d-models/maple-trees-pack-lowpoly-game-ready-lods-b5d2833c258f4054a01ee2b4ef85adf0) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 e049d4804d343476450d576f1b8c6b7da26fdd0d7cddee4972f9888a26f44cf0"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!license.txt"
+bytes = 794
+sha256 = "e049d4804d343476450d576f1b8c6b7da26fdd0d7cddee4972f9888a26f44cf0"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!scene.bin"
+bytes = 10147424
+sha256 = "115cdff20126ed6060115ad7be167c9d7b723b69300c63cfa6dc6ca9b4bd2dfe"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!scene.gltf"
+bytes = 236817
+sha256 = "81628f2d9fa4cd567e74ddfedfe51a47fc330822d3babd9a36f28794fa9de070"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_baseColor.png"
+bytes = 9183590
+sha256 = "f3547247a8a7d84a97929b46ff11e7b1d75d9cdbd747be8c399094aaa6f18032"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 5267387
+sha256 = "7e2ea409d9e61a7b066a37556488d2c69d9bd6204aea9f9b2723902633ed1bce"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_normal.png"
+bytes = 10305694
+sha256 = "d9face10f9e161034f03ef81b4a1badb224188c71b49a0a6125aaa17d1c17db7"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Cluster_Mat_baseColor.png"
+bytes = 1665321
+sha256 = "ebaaeebe9fd4ab838527dc9987b36573fc62761482273398e5504024533a8934"
+[[asset.source_file]]
+url = "archive:maple_trees_pack_lowpoly_game_ready_lods.zip!textures/Cluster_Mat_normal.png"
+bytes = 2491825
+sha256 = "c4aa2ab7eea80056d67cf899dabdb4a4f535a796c6454295e8f9f3f1f7289e45"
+[[asset.file]]
+role = "model"
+file = "lp_maple_small.glb"
+bytes = 296412
+sha256 = "da5de378c66a2096fbfd9c24c353b68db58cf245b519806aba8719d8a5af3390"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_maple_small_impostor_colour_512.jpg"
+bytes = 24752
+sha256 = "87b96633c9475e5de306b29122aaf00caef814c740c9a14244511c53c1d28474"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_maple_small_impostor_opacity_512.png"
+bytes = 53579
+sha256 = "a76889d01c9e1642e78bde117aa3e90c31b3b28d9c9c00b27105962f59259da7"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_meadow_herbs"
+cover = "c6"
+cells = 7
+kind = "meadow herbs"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/daisy-models-pack-realistic-optimized-0748471f99f2416a8b66b522c293720f"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 0.8341
+tris = [6, 4]
+prep_version = 2
+crown_rgb = [0.11253, 0.18294, 0.05509]
+bark_rgb = [0.11253, 0.18294, 0.05509]
+title = "Daisy models pack (realistic, optimized); Clover (game ready, lowpoly); Undergrowth pack (lowpoly, game-ready); Broadleaf plants pack (gameready, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Daisy models pack (realistic, optimized)\" (https://sketchfab.com/3d-models/daisy-models-pack-realistic-optimized-0748471f99f2416a8b66b522c293720f) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) This work is based on \"Clover (game ready, lowpoly)\" (https://sketchfab.com/3d-models/clover-game-ready-lowpoly-4f637654bdea448caa3e9503caca338d) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) This work is based on \"Undergrowth pack (lowpoly, game-ready)\" (https://sketchfab.com/3d-models/undergrowth-pack-lowpoly-game-ready-c98b4c1a15aa447a97cb76df127c1c78) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) This work is based on \"Broadleaf plants pack (gameready, LODs)\" (https://sketchfab.com/3d-models/broadleaf-plants-pack-gameready-lods-67ec484b217647a8b7ba2994fbe2283c) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "One plant of each pack baked from the side (the clovers from 35 degrees above) into one 2048 x 1024 atlas on crossed cards; re-encoded."
+modified = true
+licence_source = "license.txt in each Sketchfab glTF download, sha256 41f0bec313af27928cb2e3df7404f3c60884c6560192d480caaf6e7a90221662, a590f31ed71b98ef0302e229c71f294d741ea7b8b6600f716e751d1165baad88, 749154eace643ddf075060ffc118bf1d766e29c07a9033379f444316200837f7, ad9254d28fb016e4dd8061f1501de62ead7ddfabab79062664fe9200abb8a9a1"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:daisy_models_pack_realistic_optimized.zip!license.txt"
+bytes = 780
+sha256 = "41f0bec313af27928cb2e3df7404f3c60884c6560192d480caaf6e7a90221662"
+[[asset.source_file]]
+url = "archive:daisy_models_pack_realistic_optimized.zip!scene.bin"
+bytes = 1870712
+sha256 = "9dcaa2c4658ea272d2d26fe93c45fdc6f67daecd6b8171216aaf517e349e7789"
+[[asset.source_file]]
+url = "archive:daisy_models_pack_realistic_optimized.zip!scene.gltf"
+bytes = 91721
+sha256 = "be635f460b5ee508ca62231f1486340e92d54387b92dedcd468d6a1741d94a81"
+[[asset.source_file]]
+url = "archive:clover_game_ready_lowpoly.zip!license.txt"
+bytes = 732
+sha256 = "a590f31ed71b98ef0302e229c71f294d741ea7b8b6600f716e751d1165baad88"
+[[asset.source_file]]
+url = "archive:clover_game_ready_lowpoly.zip!scene.bin"
+bytes = 138732
+sha256 = "aff7635ff333c2f4d9e9f349a672ff784e32cd7533486beb18d7b0fe1d3438b0"
+[[asset.source_file]]
+url = "archive:clover_game_ready_lowpoly.zip!scene.gltf"
+bytes = 39007
+sha256 = "628d4075a6c6d0903742c49de850e0f807eac2fa5e2572e0992f961703c588c2"
+[[asset.source_file]]
+url = "archive:undergrowth_pack_lowpoly_game-ready.zip!license.txt"
+bytes = 772
+sha256 = "749154eace643ddf075060ffc118bf1d766e29c07a9033379f444316200837f7"
+[[asset.source_file]]
+url = "archive:undergrowth_pack_lowpoly_game-ready.zip!scene.bin"
+bytes = 86104
+sha256 = "80fb969f2a87c41fa563fe67a8d9e53042a97ef77d886521a7289d89b6071082"
+[[asset.source_file]]
+url = "archive:undergrowth_pack_lowpoly_game-ready.zip!scene.gltf"
+bytes = 48875
+sha256 = "711b50fc9ba20a01941b1522fff2a96c5576088aa3d48735cf761b5f7623a40c"
+[[asset.source_file]]
+url = "archive:broadleaf_plants_pack_gameready_lods.zip!license.txt"
+bytes = 776
+sha256 = "ad9254d28fb016e4dd8061f1501de62ead7ddfabab79062664fe9200abb8a9a1"
+[[asset.source_file]]
+url = "archive:broadleaf_plants_pack_gameready_lods.zip!scene.bin"
+bytes = 165072
+sha256 = "b0ac82cfad1cde504c2d05d67d51bda84ba330b27124405b55ce1c1a16f8356b"
+[[asset.source_file]]
+url = "archive:broadleaf_plants_pack_gameready_lods.zip!scene.gltf"
+bytes = 60445
+sha256 = "2c7c96c7e4b25f732b6fd5d6b29c5b3c7e44c9d2253e93bdea240d8b034aefdb"
+[[asset.file]]
+role = "model"
+file = "lp_meadow_herbs.glb"
+bytes = 3380
+sha256 = "0ab795f2e21ed8605c46cad14f652dcf5136c866026b0ddecd78ce59dacdd414"
+[[asset.file]]
+role = "leaf_colour"
+file = "lp_meadow_herbs_leaf_colour_2048.jpg"
+bytes = 182018
+sha256 = "eb9edb69dc505ba4c933bd463ece5e542f79dfa96267943aa61f69944f42b1cd"
+width = 2048
+height = 1024
+[[asset.file]]
+role = "leaf_opacity"
+file = "lp_meadow_herbs_leaf_opacity_2048.png"
+bytes = 78353
+sha256 = "eb539b7049cecff0f757effede1a570ec5c28677435199520334d6cd95c6affc"
+width = 2048
+height = 1024
+
+[[asset]]
+name = "lp_oak_big_1"
+slot = 0
+variant = "big 1"
+weight = 200
+materials = "lp_oak_large_1"
+kind = "tree"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/oak-trees-pack-17var-lods-seasons-gameready-a5e4e64f9f1d4089bdcc6170a9333393"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 19.6245
+tris = [11016, 4859, 6, 6]
+prep_version = 2
+crown_rgb = [0.06038, 0.09509, 0.03115]
+bark_rgb = [0.07852, 0.07704, 0.06274]
+title = "Oak trees pack (17var, LODs, seasons, gameready)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Oak trees pack (17var, LODs, seasons, gameready)\" (https://sketchfab.com/3d-models/oak-trees-pack-17var-lods-seasons-gameready-a5e4e64f9f1d4089bdcc6170a9333393) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 2bc7deb7c882c83e12a0c03847bda0c9738c80633520cd00281f653f09c8f1c5"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!license.txt"
+bytes = 808
+sha256 = "2bc7deb7c882c83e12a0c03847bda0c9738c80633520cd00281f653f09c8f1c5"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!scene.bin"
+bytes = 24511320
+sha256 = "181199fc42ffb0601897b4648c6e08f4d216ca188ba525990d6f62ff5f23be79"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!scene.gltf"
+bytes = 316388
+sha256 = "ca48cab3de9217150aedf236ae481c6cd3c9d29456e93b685ff223dff8c4da9d"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Bark_Mat_baseColor.png"
+bytes = 4709582
+sha256 = "2ac9c66e1823febd51e436c77995526591136e69e0dc9fc92f76f02c7774ad43"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 2889000
+sha256 = "cdd6d2d8f3ba64d4f511acbf56acfb598bde2bbe10ba423602ce5e5195c3ecaf"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Bark_Mat_normal.png"
+bytes = 4992672
+sha256 = "b7e3d313c38f520c8bfc24cb71dbb121fc179ef1f3999ab1f7cc416f061da3c3"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Cluster_Mat_baseColor.png"
+bytes = 9067872
+sha256 = "9e149084f77eb615edf2109de169c6e9f05effc1325dd3fb4ae25a11dcb64638"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Cluster_Mat_normal.png"
+bytes = 8498685
+sha256 = "edcd8d260db1878310585e633823347de6553bf64c77b3ab8938e9d8b59d25cb"
+[[asset.file]]
+role = "model"
+file = "lp_oak_big_1.glb"
+bytes = 848856
+sha256 = "a27af800db444174d37f6c1388a42e42145b3d6ac505b790463c3ed3cf823b2c"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_oak_big_1_impostor_colour_512.jpg"
+bytes = 22588
+sha256 = "8d66731a4bc853efcddd37c9c667cd2368131af51446e56e4f7c709f6d5e646a"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_oak_big_1_impostor_opacity_512.png"
+bytes = 53846
+sha256 = "862d7312c19d420de3fa38f2a1b074f532b25b07fca6cfd14f9b202de37494ef"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_oak_big_2"
+slot = 0
+variant = "big 2"
+weight = 200
+materials = "lp_oak_large_1"
+kind = "tree"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/oak-trees-pack-17var-lods-seasons-gameready-a5e4e64f9f1d4089bdcc6170a9333393"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 19.2414
+tris = [11352, 5147, 6, 6]
+prep_version = 2
+crown_rgb = [0.06038, 0.09509, 0.03115]
+bark_rgb = [0.07852, 0.07704, 0.06274]
+title = "Oak trees pack (17var, LODs, seasons, gameready)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Oak trees pack (17var, LODs, seasons, gameready)\" (https://sketchfab.com/3d-models/oak-trees-pack-17var-lods-seasons-gameready-a5e4e64f9f1d4089bdcc6170a9333393) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 2bc7deb7c882c83e12a0c03847bda0c9738c80633520cd00281f653f09c8f1c5"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!license.txt"
+bytes = 808
+sha256 = "2bc7deb7c882c83e12a0c03847bda0c9738c80633520cd00281f653f09c8f1c5"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!scene.bin"
+bytes = 24511320
+sha256 = "181199fc42ffb0601897b4648c6e08f4d216ca188ba525990d6f62ff5f23be79"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!scene.gltf"
+bytes = 316388
+sha256 = "ca48cab3de9217150aedf236ae481c6cd3c9d29456e93b685ff223dff8c4da9d"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Bark_Mat_baseColor.png"
+bytes = 4709582
+sha256 = "2ac9c66e1823febd51e436c77995526591136e69e0dc9fc92f76f02c7774ad43"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 2889000
+sha256 = "cdd6d2d8f3ba64d4f511acbf56acfb598bde2bbe10ba423602ce5e5195c3ecaf"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Bark_Mat_normal.png"
+bytes = 4992672
+sha256 = "b7e3d313c38f520c8bfc24cb71dbb121fc179ef1f3999ab1f7cc416f061da3c3"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Cluster_Mat_baseColor.png"
+bytes = 9067872
+sha256 = "9e149084f77eb615edf2109de169c6e9f05effc1325dd3fb4ae25a11dcb64638"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Cluster_Mat_normal.png"
+bytes = 8498685
+sha256 = "edcd8d260db1878310585e633823347de6553bf64c77b3ab8938e9d8b59d25cb"
+[[asset.file]]
+role = "model"
+file = "lp_oak_big_2.glb"
+bytes = 883420
+sha256 = "8d14543e752e32a29ddb44a749e498db3055851e8b7e1ca1acbe10d3a7ddb14d"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_oak_big_2_impostor_colour_512.jpg"
+bytes = 20317
+sha256 = "34a234e7b69c399fc830d8fbac64614d8c799cbf6529d736ad10b4e172ab0781"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_oak_big_2_impostor_opacity_512.png"
+bytes = 44757
+sha256 = "44b851e0abba72193975b590109de3d99403d6216d1fc6997861e01677e5eb70"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_oak_large_1"
+slot = 0
+variant = "large 1"
+weight = 220
+kind = "tree"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/oak-trees-pack-17var-lods-seasons-gameready-a5e4e64f9f1d4089bdcc6170a9333393"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 26.9902
+tris = [21945, 5999, 6, 6]
+prep_version = 2
+crown_rgb = [0.06038, 0.09509, 0.03115]
+bark_rgb = [0.07852, 0.07704, 0.06274]
+title = "Oak trees pack (17var, LODs, seasons, gameready)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Oak trees pack (17var, LODs, seasons, gameready)\" (https://sketchfab.com/3d-models/oak-trees-pack-17var-lods-seasons-gameready-a5e4e64f9f1d4089bdcc6170a9333393) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 2bc7deb7c882c83e12a0c03847bda0c9738c80633520cd00281f653f09c8f1c5"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!license.txt"
+bytes = 808
+sha256 = "2bc7deb7c882c83e12a0c03847bda0c9738c80633520cd00281f653f09c8f1c5"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!scene.bin"
+bytes = 24511320
+sha256 = "181199fc42ffb0601897b4648c6e08f4d216ca188ba525990d6f62ff5f23be79"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!scene.gltf"
+bytes = 316388
+sha256 = "ca48cab3de9217150aedf236ae481c6cd3c9d29456e93b685ff223dff8c4da9d"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Bark_Mat_baseColor.png"
+bytes = 4709582
+sha256 = "2ac9c66e1823febd51e436c77995526591136e69e0dc9fc92f76f02c7774ad43"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 2889000
+sha256 = "cdd6d2d8f3ba64d4f511acbf56acfb598bde2bbe10ba423602ce5e5195c3ecaf"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Bark_Mat_normal.png"
+bytes = 4992672
+sha256 = "b7e3d313c38f520c8bfc24cb71dbb121fc179ef1f3999ab1f7cc416f061da3c3"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Cluster_Mat_baseColor.png"
+bytes = 9067872
+sha256 = "9e149084f77eb615edf2109de169c6e9f05effc1325dd3fb4ae25a11dcb64638"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Cluster_Mat_normal.png"
+bytes = 8498685
+sha256 = "edcd8d260db1878310585e633823347de6553bf64c77b3ab8938e9d8b59d25cb"
+[[asset.file]]
+role = "model"
+file = "lp_oak_large_1.glb"
+bytes = 1518280
+sha256 = "86bd19aa7841effb3cbfbca67a34804425c24dfd9dfeb3b21560a501aece0a82"
+[[asset.file]]
+role = "bark_colour"
+file = "lp_oak_large_1_bark_colour_2k.jpg"
+bytes = 830933
+sha256 = "7ef2c876bc5720e9a6a245f2998dfaedd500ea8f5322f42e9bdc2a4e7feb782e"
+width = 1024
+height = 2048
+[[asset.file]]
+role = "bark_normal_gl"
+file = "lp_oak_large_1_bark_normal_gl_2k.jpg"
+bytes = 1043888
+sha256 = "8f36dca34233b9e57c8d7a9c642398128762e90f5b9de38fa6a9a0d9806e2bf0"
+width = 1024
+height = 2048
+[[asset.file]]
+role = "bark_rough"
+file = "lp_oak_large_1_bark_rough_2k.png"
+bytes = 881894
+sha256 = "8a6ca80e6cc44fb01bd62306370cf516130aa1a1abc306c15dc4c17bc1d654ed"
+width = 1024
+height = 2048
+[[asset.file]]
+role = "leaf_colour"
+file = "lp_oak_large_1_leaf_colour_2k.jpg"
+bytes = 551098
+sha256 = "cbfea37ad9e0aeb419c88d67a992c2f3b23d69177f2b6d0e41c16c3ae9213beb"
+width = 2048
+height = 2048
+[[asset.file]]
+role = "leaf_opacity"
+file = "lp_oak_large_1_leaf_opacity_2k.png"
+bytes = 522290
+sha256 = "dbd3950d15641144c2f4e2a06754c475c4d0ad370b57ed856b23ff5e994f175c"
+width = 2048
+height = 2048
+[[asset.file]]
+role = "leaf_normal_gl"
+file = "lp_oak_large_1_leaf_normal_gl_2k.jpg"
+bytes = 895496
+sha256 = "c41d340f497e912d81788836cb38010382b3df95c5132fc1c6f34a9a57ac17b6"
+width = 2048
+height = 2048
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_oak_large_1_impostor_colour_512.jpg"
+bytes = 23335
+sha256 = "ba2039c024686a73e5b99fc963df7a7e45781d8929d6e46436abdad79f4b5e15"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_oak_large_1_impostor_opacity_512.png"
+bytes = 56997
+sha256 = "fe7af87e7c5e34b8e37aceab6ed3a59dd12b95488799bbe9eac9dabea33aebbb"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_oak_large_2"
+slot = 0
+variant = "large 2"
+weight = 220
+materials = "lp_oak_large_1"
+kind = "tree"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/oak-trees-pack-17var-lods-seasons-gameready-a5e4e64f9f1d4089bdcc6170a9333393"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 24.8870
+tris = [18790, 4965, 6, 6]
+prep_version = 2
+crown_rgb = [0.06038, 0.09509, 0.03115]
+bark_rgb = [0.07852, 0.07704, 0.06274]
+title = "Oak trees pack (17var, LODs, seasons, gameready)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Oak trees pack (17var, LODs, seasons, gameready)\" (https://sketchfab.com/3d-models/oak-trees-pack-17var-lods-seasons-gameready-a5e4e64f9f1d4089bdcc6170a9333393) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 2bc7deb7c882c83e12a0c03847bda0c9738c80633520cd00281f653f09c8f1c5"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!license.txt"
+bytes = 808
+sha256 = "2bc7deb7c882c83e12a0c03847bda0c9738c80633520cd00281f653f09c8f1c5"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!scene.bin"
+bytes = 24511320
+sha256 = "181199fc42ffb0601897b4648c6e08f4d216ca188ba525990d6f62ff5f23be79"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!scene.gltf"
+bytes = 316388
+sha256 = "ca48cab3de9217150aedf236ae481c6cd3c9d29456e93b685ff223dff8c4da9d"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Bark_Mat_baseColor.png"
+bytes = 4709582
+sha256 = "2ac9c66e1823febd51e436c77995526591136e69e0dc9fc92f76f02c7774ad43"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 2889000
+sha256 = "cdd6d2d8f3ba64d4f511acbf56acfb598bde2bbe10ba423602ce5e5195c3ecaf"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Bark_Mat_normal.png"
+bytes = 4992672
+sha256 = "b7e3d313c38f520c8bfc24cb71dbb121fc179ef1f3999ab1f7cc416f061da3c3"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Cluster_Mat_baseColor.png"
+bytes = 9067872
+sha256 = "9e149084f77eb615edf2109de169c6e9f05effc1325dd3fb4ae25a11dcb64638"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Cluster_Mat_normal.png"
+bytes = 8498685
+sha256 = "edcd8d260db1878310585e633823347de6553bf64c77b3ab8938e9d8b59d25cb"
+[[asset.file]]
+role = "model"
+file = "lp_oak_large_2.glb"
+bytes = 1286204
+sha256 = "2e05f10151ef4192b30bb9e468364b86c6a7f43dc8d90e04c1e87d14e2f7d16b"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_oak_large_2_impostor_colour_512.jpg"
+bytes = 17891
+sha256 = "904e2634574b37d615d8dd2493595816448c25030dadf912700e1b2ed9949e8a"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_oak_large_2_impostor_opacity_512.png"
+bytes = 36380
+sha256 = "24165fbce92eea953088d29d6ad4d1a5cde2d96f1f9a91550b9e11e6bf42f3e5"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_oak_medium"
+slot = 0
+variant = "medium"
+weight = 110
+materials = "lp_oak_large_1"
+kind = "tree"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/oak-trees-pack-17var-lods-seasons-gameready-a5e4e64f9f1d4089bdcc6170a9333393"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 12.6867
+tris = [6513, 2612, 6, 6]
+prep_version = 2
+crown_rgb = [0.06038, 0.09509, 0.03115]
+bark_rgb = [0.07852, 0.07704, 0.06274]
+title = "Oak trees pack (17var, LODs, seasons, gameready)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Oak trees pack (17var, LODs, seasons, gameready)\" (https://sketchfab.com/3d-models/oak-trees-pack-17var-lods-seasons-gameready-a5e4e64f9f1d4089bdcc6170a9333393) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 2bc7deb7c882c83e12a0c03847bda0c9738c80633520cd00281f653f09c8f1c5"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!license.txt"
+bytes = 808
+sha256 = "2bc7deb7c882c83e12a0c03847bda0c9738c80633520cd00281f653f09c8f1c5"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!scene.bin"
+bytes = 24511320
+sha256 = "181199fc42ffb0601897b4648c6e08f4d216ca188ba525990d6f62ff5f23be79"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!scene.gltf"
+bytes = 316388
+sha256 = "ca48cab3de9217150aedf236ae481c6cd3c9d29456e93b685ff223dff8c4da9d"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Bark_Mat_baseColor.png"
+bytes = 4709582
+sha256 = "2ac9c66e1823febd51e436c77995526591136e69e0dc9fc92f76f02c7774ad43"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 2889000
+sha256 = "cdd6d2d8f3ba64d4f511acbf56acfb598bde2bbe10ba423602ce5e5195c3ecaf"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Bark_Mat_normal.png"
+bytes = 4992672
+sha256 = "b7e3d313c38f520c8bfc24cb71dbb121fc179ef1f3999ab1f7cc416f061da3c3"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Cluster_Mat_baseColor.png"
+bytes = 9067872
+sha256 = "9e149084f77eb615edf2109de169c6e9f05effc1325dd3fb4ae25a11dcb64638"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Cluster_Mat_normal.png"
+bytes = 8498685
+sha256 = "edcd8d260db1878310585e633823347de6553bf64c77b3ab8938e9d8b59d25cb"
+[[asset.file]]
+role = "model"
+file = "lp_oak_medium.glb"
+bytes = 489176
+sha256 = "a554cc0b2e052ba5d1d5b7ace5014f363f09716f160507720af9220013a491e5"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_oak_medium_impostor_colour_512.jpg"
+bytes = 24672
+sha256 = "fb3a955002da3d94e0744606923b11cea0e2ab2fdcb56063566435f102dbb53f"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_oak_medium_impostor_opacity_512.png"
+bytes = 55338
+sha256 = "c6968cc7e7ad2c8d75c052653dbef013ab57127fdb5fa9d96b7e0d48d9422610"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_oak_small"
+slot = 0
+variant = "small"
+weight = 50
+materials = "lp_oak_large_1"
+kind = "tree"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/oak-trees-pack-17var-lods-seasons-gameready-a5e4e64f9f1d4089bdcc6170a9333393"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 5.6630
+tris = [1217, 763, 6, 6]
+prep_version = 2
+crown_rgb = [0.06038, 0.09509, 0.03115]
+bark_rgb = [0.07852, 0.07704, 0.06274]
+title = "Oak trees pack (17var, LODs, seasons, gameready)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Oak trees pack (17var, LODs, seasons, gameready)\" (https://sketchfab.com/3d-models/oak-trees-pack-17var-lods-seasons-gameready-a5e4e64f9f1d4089bdcc6170a9333393) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 2bc7deb7c882c83e12a0c03847bda0c9738c80633520cd00281f653f09c8f1c5"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!license.txt"
+bytes = 808
+sha256 = "2bc7deb7c882c83e12a0c03847bda0c9738c80633520cd00281f653f09c8f1c5"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!scene.bin"
+bytes = 24511320
+sha256 = "181199fc42ffb0601897b4648c6e08f4d216ca188ba525990d6f62ff5f23be79"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!scene.gltf"
+bytes = 316388
+sha256 = "ca48cab3de9217150aedf236ae481c6cd3c9d29456e93b685ff223dff8c4da9d"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Bark_Mat_baseColor.png"
+bytes = 4709582
+sha256 = "2ac9c66e1823febd51e436c77995526591136e69e0dc9fc92f76f02c7774ad43"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 2889000
+sha256 = "cdd6d2d8f3ba64d4f511acbf56acfb598bde2bbe10ba423602ce5e5195c3ecaf"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Bark_Mat_normal.png"
+bytes = 4992672
+sha256 = "b7e3d313c38f520c8bfc24cb71dbb121fc179ef1f3999ab1f7cc416f061da3c3"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Cluster_Mat_baseColor.png"
+bytes = 9067872
+sha256 = "9e149084f77eb615edf2109de169c6e9f05effc1325dd3fb4ae25a11dcb64638"
+[[asset.source_file]]
+url = "archive:oak_trees_pack_17var_lods_seasons_gameready.zip!textures/Cluster_Mat_normal.png"
+bytes = 8498685
+sha256 = "edcd8d260db1878310585e633823347de6553bf64c77b3ab8938e9d8b59d25cb"
+[[asset.file]]
+role = "model"
+file = "lp_oak_small.glb"
+bytes = 117052
+sha256 = "a0711786df4f5b32dcfa5a3ac59d8fc30e2d1e4ac3ee3cb8d4f7c65654fafe9c"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_oak_small_impostor_colour_512.jpg"
+bytes = 28303
+sha256 = "654f30de7d2d14632c0b5bc9eaacb1ce3e2b4a5427b5493d67be60f4ce6ff2bc"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_oak_small_impostor_opacity_512.png"
+bytes = 60899
+sha256 = "2817de108a345f9f0fa4462978126ab84f1d45d8b36c622546ba5b86b1c64025"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_pine_big_1"
+slot = 3
+variant = "big 1"
+weight = 200
+materials = "lp_pine_large"
+kind = "tree"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-e1e9c07b8e2e445c943fec660beefba2"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 16.8874
+tris = [4502, 2626, 6, 6]
+prep_version = 2
+crown_rgb = [0.14061, 0.17418, 0.04896]
+bark_rgb = [0.22584, 0.13693, 0.07189]
+title = "Pine trees pack (lowpoly, game ready, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Pine trees pack (lowpoly, game ready, LODs)\" (https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-e1e9c07b8e2e445c943fec660beefba2) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 edb3a5879b2c2ad4c6d211337cb6ee85bbf5cd817ece003b94c33f9998081e52"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!license.txt"
+bytes = 790
+sha256 = "edb3a5879b2c2ad4c6d211337cb6ee85bbf5cd817ece003b94c33f9998081e52"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!scene.bin"
+bytes = 8418012
+sha256 = "6e8682afacb4b72f90cdbc0d544437bdede150ebc274d6da879816686357b026"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!scene.gltf"
+bytes = 266172
+sha256 = "fc09d5cf28646b9e28efe8d80665ffac41752324f6374008bf3ad8f609fcbb42"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_baseColor.png"
+bytes = 3631687
+sha256 = "881345052e358afe26ed5076bd0d0b9210cf2f847705cc344aca7b5eb183cb7a"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 2630350
+sha256 = "5ef8df62ce1de20d17f6ac6b7890a8b392718574f766f6fee8a70afabfaf2518"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_normal.png"
+bytes = 4922228
+sha256 = "f0f09705333a5b9b28c320b60ff41335e2a6100d9565a585b000f069ad75d456"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Clusters_Mat_baseColor.png"
+bytes = 3637808
+sha256 = "1dc736908778ed52bcff58a34624ff985b7da1eabdd1ac9f18270fdb2668e6d4"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Clusters_Mat_normal.png"
+bytes = 3566249
+sha256 = "c5181e518ee312442e07b0f142ac06b637e1224b740f6e45ad27e9e3ed6e59b3"
+[[asset.file]]
+role = "model"
+file = "lp_pine_big_1.glb"
+bytes = 472272
+sha256 = "e07671ef81a6124ba602044ef993718661083a1126a5c82f0eb1feb1931b1b74"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_pine_big_1_impostor_colour_512.jpg"
+bytes = 51908
+sha256 = "5440be36d812cfe7ae5ada8f9f5ac24eecac576fb46b4b000f906ef52b5e0b65"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_pine_big_1_impostor_opacity_512.png"
+bytes = 81857
+sha256 = "6d4950552c1e0f28fe346b231f929bcb76b96905db694fd238a224957e4f377b"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_pine_big_2"
+slot = 3
+variant = "big 2"
+weight = 200
+materials = "lp_pine_large"
+kind = "tree"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-e1e9c07b8e2e445c943fec660beefba2"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 19.5679
+tris = [5485, 3148, 6, 6]
+prep_version = 2
+crown_rgb = [0.14061, 0.17418, 0.04896]
+bark_rgb = [0.22584, 0.13693, 0.07189]
+title = "Pine trees pack (lowpoly, game ready, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Pine trees pack (lowpoly, game ready, LODs)\" (https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-e1e9c07b8e2e445c943fec660beefba2) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 edb3a5879b2c2ad4c6d211337cb6ee85bbf5cd817ece003b94c33f9998081e52"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!license.txt"
+bytes = 790
+sha256 = "edb3a5879b2c2ad4c6d211337cb6ee85bbf5cd817ece003b94c33f9998081e52"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!scene.bin"
+bytes = 8418012
+sha256 = "6e8682afacb4b72f90cdbc0d544437bdede150ebc274d6da879816686357b026"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!scene.gltf"
+bytes = 266172
+sha256 = "fc09d5cf28646b9e28efe8d80665ffac41752324f6374008bf3ad8f609fcbb42"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_baseColor.png"
+bytes = 3631687
+sha256 = "881345052e358afe26ed5076bd0d0b9210cf2f847705cc344aca7b5eb183cb7a"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 2630350
+sha256 = "5ef8df62ce1de20d17f6ac6b7890a8b392718574f766f6fee8a70afabfaf2518"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_normal.png"
+bytes = 4922228
+sha256 = "f0f09705333a5b9b28c320b60ff41335e2a6100d9565a585b000f069ad75d456"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Clusters_Mat_baseColor.png"
+bytes = 3637808
+sha256 = "1dc736908778ed52bcff58a34624ff985b7da1eabdd1ac9f18270fdb2668e6d4"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Clusters_Mat_normal.png"
+bytes = 3566249
+sha256 = "c5181e518ee312442e07b0f142ac06b637e1224b740f6e45ad27e9e3ed6e59b3"
+[[asset.file]]
+role = "model"
+file = "lp_pine_big_2.glb"
+bytes = 566936
+sha256 = "ba39fcc5eeb451a71c5d625e78ddc308c4af10bea09defd015aba451eec117ea"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_pine_big_2_impostor_colour_512.jpg"
+bytes = 43387
+sha256 = "beb535927066e6a8b35de20b716df00058b67946494dc2777fc84c07ca2a0598"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_pine_big_2_impostor_opacity_512.png"
+bytes = 68978
+sha256 = "e4a1ed813774c8e1b918fd3f4c5d9cd3d5a8e69e0816ead13179067e60acf978"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_pine_large"
+slot = 3
+variant = "large"
+weight = 200
+kind = "tree"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-e1e9c07b8e2e445c943fec660beefba2"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 31.8138
+tris = [11844, 3176, 6, 6]
+prep_version = 2
+crown_rgb = [0.14061, 0.17418, 0.04896]
+bark_rgb = [0.22584, 0.13693, 0.07189]
+title = "Pine trees pack (lowpoly, game ready, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Pine trees pack (lowpoly, game ready, LODs)\" (https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-e1e9c07b8e2e445c943fec660beefba2) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 edb3a5879b2c2ad4c6d211337cb6ee85bbf5cd817ece003b94c33f9998081e52"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!license.txt"
+bytes = 790
+sha256 = "edb3a5879b2c2ad4c6d211337cb6ee85bbf5cd817ece003b94c33f9998081e52"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!scene.bin"
+bytes = 8418012
+sha256 = "6e8682afacb4b72f90cdbc0d544437bdede150ebc274d6da879816686357b026"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!scene.gltf"
+bytes = 266172
+sha256 = "fc09d5cf28646b9e28efe8d80665ffac41752324f6374008bf3ad8f609fcbb42"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_baseColor.png"
+bytes = 3631687
+sha256 = "881345052e358afe26ed5076bd0d0b9210cf2f847705cc344aca7b5eb183cb7a"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 2630350
+sha256 = "5ef8df62ce1de20d17f6ac6b7890a8b392718574f766f6fee8a70afabfaf2518"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_normal.png"
+bytes = 4922228
+sha256 = "f0f09705333a5b9b28c320b60ff41335e2a6100d9565a585b000f069ad75d456"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Clusters_Mat_baseColor.png"
+bytes = 3637808
+sha256 = "1dc736908778ed52bcff58a34624ff985b7da1eabdd1ac9f18270fdb2668e6d4"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Clusters_Mat_normal.png"
+bytes = 3566249
+sha256 = "c5181e518ee312442e07b0f142ac06b637e1224b740f6e45ad27e9e3ed6e59b3"
+[[asset.file]]
+role = "model"
+file = "lp_pine_large.glb"
+bytes = 1006940
+sha256 = "3d5fbd42d7a0b0b2cf19acd98ab558687ddea47542714f1cb0bfc48fe4f576af"
+[[asset.file]]
+role = "bark_colour"
+file = "lp_pine_large_bark_colour_2k.jpg"
+bytes = 489732
+sha256 = "2bf6389b64a9eb19dffbfd94e17cab1e813e881656548da132a1de2fd6e671ea"
+width = 1024
+height = 2048
+[[asset.file]]
+role = "bark_normal_gl"
+file = "lp_pine_large_bark_normal_gl_2k.jpg"
+bytes = 977617
+sha256 = "dc054f2fadba91a0271012b4532b93b516ca08bb49272257093da38e2358cbe4"
+width = 1024
+height = 2048
+[[asset.file]]
+role = "bark_rough"
+file = "lp_pine_large_bark_rough_2k.png"
+bytes = 518543
+sha256 = "12ff2126f5c6d7bcec2c5a1b31618e01814f991f690bcbfe245fd83345d65867"
+width = 1024
+height = 2048
+[[asset.file]]
+role = "leaf_colour"
+file = "lp_pine_large_leaf_colour_2k.jpg"
+bytes = 879784
+sha256 = "36766b6d5b09e03b7fa20a65817b46ea72e6bf27eb4bb016c22cd95d1c8d82d7"
+width = 2048
+height = 2048
+[[asset.file]]
+role = "leaf_opacity"
+file = "lp_pine_large_leaf_opacity_2k.png"
+bytes = 454814
+sha256 = "869f5b25080d3ffffbd3df5086de1650333488c5ba59c3864541540b73abdade"
+width = 2048
+height = 2048
+[[asset.file]]
+role = "leaf_normal_gl"
+file = "lp_pine_large_leaf_normal_gl_2k.jpg"
+bytes = 1515386
+sha256 = "dde415ea796fbdd99bb79ed8b14527820116d9cbb30651a50580646a1f1eca17"
+width = 2048
+height = 2048
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_pine_large_impostor_colour_512.jpg"
+bytes = 38932
+sha256 = "e66a511ee5be6a1e5914573f2e66466ae4fc2e3331ee742382f661f87dabea3f"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_pine_large_impostor_opacity_512.png"
+bytes = 57874
+sha256 = "69ccb941cd6fccf5a06d9ad195f248e81b5dd0345952ebdf3d283b9b237b8db9"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_pine_medium_1"
+slot = 3
+variant = "medium 1"
+weight = 150
+materials = "lp_pine_large"
+kind = "tree"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-e1e9c07b8e2e445c943fec660beefba2"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 13.9248
+tris = [4425, 2355, 6, 6]
+prep_version = 2
+crown_rgb = [0.14061, 0.17418, 0.04896]
+bark_rgb = [0.22584, 0.13693, 0.07189]
+title = "Pine trees pack (lowpoly, game ready, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Pine trees pack (lowpoly, game ready, LODs)\" (https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-e1e9c07b8e2e445c943fec660beefba2) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 edb3a5879b2c2ad4c6d211337cb6ee85bbf5cd817ece003b94c33f9998081e52"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!license.txt"
+bytes = 790
+sha256 = "edb3a5879b2c2ad4c6d211337cb6ee85bbf5cd817ece003b94c33f9998081e52"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!scene.bin"
+bytes = 8418012
+sha256 = "6e8682afacb4b72f90cdbc0d544437bdede150ebc274d6da879816686357b026"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!scene.gltf"
+bytes = 266172
+sha256 = "fc09d5cf28646b9e28efe8d80665ffac41752324f6374008bf3ad8f609fcbb42"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_baseColor.png"
+bytes = 3631687
+sha256 = "881345052e358afe26ed5076bd0d0b9210cf2f847705cc344aca7b5eb183cb7a"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 2630350
+sha256 = "5ef8df62ce1de20d17f6ac6b7890a8b392718574f766f6fee8a70afabfaf2518"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_normal.png"
+bytes = 4922228
+sha256 = "f0f09705333a5b9b28c320b60ff41335e2a6100d9565a585b000f069ad75d456"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Clusters_Mat_baseColor.png"
+bytes = 3637808
+sha256 = "1dc736908778ed52bcff58a34624ff985b7da1eabdd1ac9f18270fdb2668e6d4"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Clusters_Mat_normal.png"
+bytes = 3566249
+sha256 = "c5181e518ee312442e07b0f142ac06b637e1224b740f6e45ad27e9e3ed6e59b3"
+[[asset.file]]
+role = "model"
+file = "lp_pine_medium_1.glb"
+bytes = 445380
+sha256 = "18ebaafa36843576843446bc4824f81a95711f22b7bd8f0790ca01c846ad3ce7"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_pine_medium_1_impostor_colour_512.jpg"
+bytes = 40306
+sha256 = "8ec9713180ec6b99120ee2b50e947707b5197cf6c103d6d21530ac6c4bf51d11"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_pine_medium_1_impostor_opacity_512.png"
+bytes = 59624
+sha256 = "d9d99894c463c5634e5b6e91671f1165c38ae237519e60323369ac1f1f3e221a"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_pine_medium_2"
+slot = 3
+variant = "medium 2"
+weight = 150
+materials = "lp_pine_large"
+kind = "tree"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-e1e9c07b8e2e445c943fec660beefba2"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 12.8322
+tris = [3967, 2232, 6, 6]
+prep_version = 2
+crown_rgb = [0.14061, 0.17418, 0.04896]
+bark_rgb = [0.22584, 0.13693, 0.07189]
+title = "Pine trees pack (lowpoly, game ready, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Pine trees pack (lowpoly, game ready, LODs)\" (https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-e1e9c07b8e2e445c943fec660beefba2) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 edb3a5879b2c2ad4c6d211337cb6ee85bbf5cd817ece003b94c33f9998081e52"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!license.txt"
+bytes = 790
+sha256 = "edb3a5879b2c2ad4c6d211337cb6ee85bbf5cd817ece003b94c33f9998081e52"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!scene.bin"
+bytes = 8418012
+sha256 = "6e8682afacb4b72f90cdbc0d544437bdede150ebc274d6da879816686357b026"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!scene.gltf"
+bytes = 266172
+sha256 = "fc09d5cf28646b9e28efe8d80665ffac41752324f6374008bf3ad8f609fcbb42"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_baseColor.png"
+bytes = 3631687
+sha256 = "881345052e358afe26ed5076bd0d0b9210cf2f847705cc344aca7b5eb183cb7a"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 2630350
+sha256 = "5ef8df62ce1de20d17f6ac6b7890a8b392718574f766f6fee8a70afabfaf2518"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_normal.png"
+bytes = 4922228
+sha256 = "f0f09705333a5b9b28c320b60ff41335e2a6100d9565a585b000f069ad75d456"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Clusters_Mat_baseColor.png"
+bytes = 3637808
+sha256 = "1dc736908778ed52bcff58a34624ff985b7da1eabdd1ac9f18270fdb2668e6d4"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Clusters_Mat_normal.png"
+bytes = 3566249
+sha256 = "c5181e518ee312442e07b0f142ac06b637e1224b740f6e45ad27e9e3ed6e59b3"
+[[asset.file]]
+role = "model"
+file = "lp_pine_medium_2.glb"
+bytes = 398880
+sha256 = "fc2dbee8497090a25eaf9d86ae082d88b17f9b3f09c63c7e9980172431e4a524"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_pine_medium_2_impostor_colour_512.jpg"
+bytes = 47394
+sha256 = "1c0e4f7d98b6f0022b79c956fa96cbadffa8172def46a7fbcd5e8e45d43e4f6c"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_pine_medium_2_impostor_opacity_512.png"
+bytes = 75140
+sha256 = "46798b6f4c6b1f7a00737d55cae4af3b4ce55f2ee47e91fc3737070d5b8f7aa3"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_pine_small"
+slot = 3
+variant = "small"
+weight = 100
+materials = "lp_pine_large"
+kind = "tree"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-e1e9c07b8e2e445c943fec660beefba2"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 4.3528
+tris = [2136, 1485, 6, 6]
+prep_version = 2
+crown_rgb = [0.14061, 0.17418, 0.04896]
+bark_rgb = [0.22584, 0.13693, 0.07189]
+title = "Pine trees pack (lowpoly, game ready, LODs)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Pine trees pack (lowpoly, game ready, LODs)\" (https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-e1e9c07b8e2e445c943fec660beefba2) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 edb3a5879b2c2ad4c6d211337cb6ee85bbf5cd817ece003b94c33f9998081e52"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!license.txt"
+bytes = 790
+sha256 = "edb3a5879b2c2ad4c6d211337cb6ee85bbf5cd817ece003b94c33f9998081e52"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!scene.bin"
+bytes = 8418012
+sha256 = "6e8682afacb4b72f90cdbc0d544437bdede150ebc274d6da879816686357b026"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!scene.gltf"
+bytes = 266172
+sha256 = "fc09d5cf28646b9e28efe8d80665ffac41752324f6374008bf3ad8f609fcbb42"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_baseColor.png"
+bytes = 3631687
+sha256 = "881345052e358afe26ed5076bd0d0b9210cf2f847705cc344aca7b5eb183cb7a"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_metallicRoughness.png"
+bytes = 2630350
+sha256 = "5ef8df62ce1de20d17f6ac6b7890a8b392718574f766f6fee8a70afabfaf2518"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Bark_Mat_normal.png"
+bytes = 4922228
+sha256 = "f0f09705333a5b9b28c320b60ff41335e2a6100d9565a585b000f069ad75d456"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Clusters_Mat_baseColor.png"
+bytes = 3637808
+sha256 = "1dc736908778ed52bcff58a34624ff985b7da1eabdd1ac9f18270fdb2668e6d4"
+[[asset.source_file]]
+url = "archive:pine_trees_pack_lowpoly_game_ready_lods.zip!textures/Clusters_Mat_normal.png"
+bytes = 3566249
+sha256 = "c5181e518ee312442e07b0f142ac06b637e1224b740f6e45ad27e9e3ed6e59b3"
+[[asset.file]]
+role = "model"
+file = "lp_pine_small.glb"
+bytes = 272184
+sha256 = "c9bebce45bed2c574516c4f01ee3f27b61d0df4a93b12e7b9694450fab6e5bd1"
+[[asset.file]]
+role = "impostor_colour"
+file = "lp_pine_small_impostor_colour_512.jpg"
+bytes = 34821
+sha256 = "c2b2fba03d1633b1fc2089bbe37712cc8c7f703342a28db8db1e9c344b2778a9"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "lp_pine_small_impostor_opacity_512.png"
+bytes = 45334
+sha256 = "7de76ef6d7fc1ad98fe165adf23cfd47f8374cc91562cfb4f523e586500fd469"
+width = 512
+height = 512
+
+[[asset]]
+name = "lp_tall_grass"
+cover = "c7"
+kind = "grass"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/grass-pack-lowpoly-game-ready-422f42f618d342c6958b02613dc57403"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 0.9960
+tris = [74, 21]
+prep_version = 2
+crown_rgb = [0.15761, 0.18665, 0.02899]
+bark_rgb = [0.30000, 0.25000, 0.20000]
+title = "Grass pack (lowpoly, game-ready)"
+author = "LOLIPOP"
+author_url = "https://sketchfab.com/lolipop_1707"
+attribution = "This work is based on \"Grass pack (lowpoly, game-ready)\" (https://sketchfab.com/3d-models/grass-pack-lowpoly-game-ready-422f42f618d342c6958b02613dc57403) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 6bfbc67cf495ad6d324df9256675343561092b87520b8c37b5620521441b3fc9"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:grass_pack_lowpoly_game-ready.zip!license.txt"
+bytes = 748
+sha256 = "6bfbc67cf495ad6d324df9256675343561092b87520b8c37b5620521441b3fc9"
+[[asset.source_file]]
+url = "archive:grass_pack_lowpoly_game-ready.zip!scene.bin"
+bytes = 44772
+sha256 = "13684814e25dc9cf086c371f7cd8912b14e904089ea3195972ba993bbeadede4"
+[[asset.source_file]]
+url = "archive:grass_pack_lowpoly_game-ready.zip!scene.gltf"
+bytes = 48821
+sha256 = "d862ac8e5cead51dc5155375903482a231c2afd1c6df65f28433bb014e04eac6"
+[[asset.source_file]]
+url = "archive:grass_pack_lowpoly_game-ready.zip!textures/Tall_grass_Mat_baseColor.png"
+bytes = 1222592
+sha256 = "518b9973a47534a896d1a5d41f8cb2363dd5a80a013946d5cf3703134d684405"
+[[asset.source_file]]
+url = "archive:grass_pack_lowpoly_game-ready.zip!textures/Tall_grass_Mat_normal.png"
+bytes = 1390883
+sha256 = "853befe53647d63a04d7e799716f50d8476ed8d634eaed9b573f4a2670815911"
+[[asset.file]]
+role = "model"
+file = "lp_tall_grass.glb"
+bytes = 8440
+sha256 = "a9a947f04f781e7f45267d736359d8afd686029da8be7f422b1e4cef31bbfa68"
+[[asset.file]]
+role = "leaf_colour"
+file = "lp_tall_grass_leaf_colour_1k.jpg"
+bytes = 134782
+sha256 = "525086f7bc75955a4cb05f6629af8ab9dd5a73897034cb1cce1ca59933d6854c"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "leaf_opacity"
+file = "lp_tall_grass_leaf_opacity_1k.png"
+bytes = 177549
+sha256 = "84a0d8a9ac05d617fcc9b7584e5359a4b13c857d72fbbfebfe8b6e51a3661f59"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "leaf_normal_gl"
+file = "lp_tall_grass_leaf_normal_gl_1k.jpg"
+bytes = 260958
+sha256 = "c13ad6f6b77c149a5191e76bb373631b2108b819047574a62dc0651e236d8429"
+width = 1024
+height = 1024
+
+[[asset]]
 name = "namaqualand_boulder_02"
 slot = 12
+variant = "arid boulder"
+weight = 1000
 kind = "rock"
 source = "Poly Haven"
 page = "https://polyhaven.com/a/namaqualand_boulder_02"
@@ -482,6 +3582,7 @@ tris = [4000, 799, 120]
 prep_version = 1
 crown_rgb = [0.20000, 0.30000, 0.15000]
 bark_rgb = [0.15500, 0.09079, 0.04886]
+ai_generated = false
 [[asset.source_file]]
 url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/namaqualand_boulder_02/namaqualand_boulder_02_1k.gltf"
 bytes = 2818
@@ -530,8 +3631,326 @@ width = 1024
 height = 1024
 
 [[asset]]
+name = "qd_dead_blighted_1"
+slot = 20
+variant = "gnarled crown"
+weight = 500
+group = "blighted"
+kind = "dead"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/dead-trees-demo-9bdd36641ef541adb51f0d01ddb07b2c"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 1.2827
+tris = [8000, 1500, 6, 6]
+prep_version = 2
+crown_rgb = [0.20000, 0.30000, 0.15000]
+bark_rgb = [0.20365, 0.19688, 0.16998]
+title = "Dead Trees Demo"
+author = "Quadra3D"
+author_url = "https://sketchfab.com/Quadra3D"
+attribution = "This work is based on \"Dead Trees Demo\" (https://sketchfab.com/3d-models/dead-trees-demo-9bdd36641ef541adb51f0d01ddb07b2c) by Quadra3D (https://sketchfab.com/Quadra3D) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 0e758e285b083c6cc2e8d41efef4dc1e8561f879e6bf7c5b45ce01b7219e9128"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:dead_trees_demo.zip!license.txt"
+bytes = 680
+sha256 = "0e758e285b083c6cc2e8d41efef4dc1e8561f879e6bf7c5b45ce01b7219e9128"
+[[asset.source_file]]
+url = "archive:dead_trees_demo.zip!scene.bin"
+bytes = 13502784
+sha256 = "2da5e1598ba2fda4d9ad10d5a784011f7d2c7716bb075003d172c17b3cb8064d"
+[[asset.source_file]]
+url = "archive:dead_trees_demo.zip!scene.gltf"
+bytes = 17645
+sha256 = "0aa0c82216c1e8ff0721eb3a1a4674800a51e27eb4cb4985a2a8801e476f811e"
+[[asset.source_file]]
+url = "archive:dead_trees_demo.zip!textures/DT_Material_1_baseColor.png"
+bytes = 2426032
+sha256 = "3280d195bd5071ab756ab713f9e9d90fffe0a9465b2f4ce0221f8928340877c5"
+[[asset.source_file]]
+url = "archive:dead_trees_demo.zip!textures/DT_Material_1_metallicRoughness.png"
+bytes = 678962
+sha256 = "78f36f7bb4aa8099521d413255f2aed5baa323b4c69015db954621d0909d6d42"
+[[asset.source_file]]
+url = "archive:dead_trees_demo.zip!textures/DT_Material_1_normal.png"
+bytes = 2420432
+sha256 = "af30f75a96b2885f1ab863232b1132e29d746bc125c1495f86c6e00b42fdd573"
+[[asset.file]]
+role = "model"
+file = "qd_dead_blighted_1.glb"
+bytes = 630796
+sha256 = "a8249e75092ebef8e654e32988fd27307c09e506d5203b5785364f74eac6343a"
+[[asset.file]]
+role = "bark_colour"
+file = "qd_dead_blighted_1_bark_colour_2k.jpg"
+bytes = 457949
+sha256 = "ca3c1bfc4b6bcf80a5dc65c471b74236b52a62dcab083b2bca8dc4993499e978"
+width = 512
+height = 2048
+[[asset.file]]
+role = "bark_normal_gl"
+file = "qd_dead_blighted_1_bark_normal_gl_2k.jpg"
+bytes = 499457
+sha256 = "9d6dea39bc4baeb859623e10a1308404437237b15b26acd1fad01a9bb5790784"
+width = 512
+height = 2048
+[[asset.file]]
+role = "bark_rough"
+file = "qd_dead_blighted_1_bark_rough_2k.png"
+bytes = 720901
+sha256 = "68b15f28131f056dc8acb20ab1c7e839fc0f65ff276644bf6952baafea481264"
+width = 512
+height = 2048
+[[asset.file]]
+role = "impostor_colour"
+file = "qd_dead_blighted_1_impostor_colour_512.jpg"
+bytes = 31283
+sha256 = "8d5d33f34bf233c2c5e5c87b37a0d4698f41691490edd26a90b99658f8a463bd"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "qd_dead_blighted_1_impostor_opacity_512.png"
+bytes = 31305
+sha256 = "887a626fe771f82609dfedb94775fc1b9b9eac001287ce0060b53301409607fa"
+width = 512
+height = 512
+
+[[asset]]
+name = "qd_dead_blighted_2"
+slot = 20
+variant = "bent arch"
+weight = 500
+materials = "qd_dead_blighted_1"
+group = "blighted"
+kind = "dead"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/dead-trees-demo-9bdd36641ef541adb51f0d01ddb07b2c"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 1.6258
+tris = [8000, 1482, 6, 6]
+prep_version = 2
+crown_rgb = [0.20000, 0.30000, 0.15000]
+bark_rgb = [0.20365, 0.19688, 0.16998]
+title = "Dead Trees Demo"
+author = "Quadra3D"
+author_url = "https://sketchfab.com/Quadra3D"
+attribution = "This work is based on \"Dead Trees Demo\" (https://sketchfab.com/3d-models/dead-trees-demo-9bdd36641ef541adb51f0d01ddb07b2c) by Quadra3D (https://sketchfab.com/Quadra3D) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 0e758e285b083c6cc2e8d41efef4dc1e8561f879e6bf7c5b45ce01b7219e9128"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:dead_trees_demo.zip!license.txt"
+bytes = 680
+sha256 = "0e758e285b083c6cc2e8d41efef4dc1e8561f879e6bf7c5b45ce01b7219e9128"
+[[asset.source_file]]
+url = "archive:dead_trees_demo.zip!scene.bin"
+bytes = 13502784
+sha256 = "2da5e1598ba2fda4d9ad10d5a784011f7d2c7716bb075003d172c17b3cb8064d"
+[[asset.source_file]]
+url = "archive:dead_trees_demo.zip!scene.gltf"
+bytes = 17645
+sha256 = "0aa0c82216c1e8ff0721eb3a1a4674800a51e27eb4cb4985a2a8801e476f811e"
+[[asset.source_file]]
+url = "archive:dead_trees_demo.zip!textures/DT_Material_1_baseColor.png"
+bytes = 2426032
+sha256 = "3280d195bd5071ab756ab713f9e9d90fffe0a9465b2f4ce0221f8928340877c5"
+[[asset.source_file]]
+url = "archive:dead_trees_demo.zip!textures/DT_Material_1_metallicRoughness.png"
+bytes = 678962
+sha256 = "78f36f7bb4aa8099521d413255f2aed5baa323b4c69015db954621d0909d6d42"
+[[asset.source_file]]
+url = "archive:dead_trees_demo.zip!textures/DT_Material_1_normal.png"
+bytes = 2420432
+sha256 = "af30f75a96b2885f1ab863232b1132e29d746bc125c1495f86c6e00b42fdd573"
+[[asset.file]]
+role = "model"
+file = "qd_dead_blighted_2.glb"
+bytes = 647400
+sha256 = "77b0baa64efbfff3863daba19f5d91e9e6c4b5768dab03fce21ace426e1fcef1"
+[[asset.file]]
+role = "impostor_colour"
+file = "qd_dead_blighted_2_impostor_colour_512.jpg"
+bytes = 23890
+sha256 = "c20f00f3d8e936e7a93d7733638236fbe5036bc37eb84ce039f4281c7cf05e1e"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "qd_dead_blighted_2_impostor_opacity_512.png"
+bytes = 25117
+sha256 = "5ec7f1ccbe98680d69ce68b891c1e09b66c29152d844a214bbc1b522411b0191"
+width = 512
+height = 512
+
+[[asset]]
+name = "qd_dead_natural_1"
+slot = 19
+variant = "twin stem"
+weight = 500
+group = "natural"
+kind = "dead"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/dead-trees-demo-9bdd36641ef541adb51f0d01ddb07b2c"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 2.5215
+tris = [8000, 1492, 6, 6]
+prep_version = 2
+crown_rgb = [0.20000, 0.30000, 0.15000]
+bark_rgb = [0.20365, 0.19688, 0.16998]
+title = "Dead Trees Demo"
+author = "Quadra3D"
+author_url = "https://sketchfab.com/Quadra3D"
+attribution = "This work is based on \"Dead Trees Demo\" (https://sketchfab.com/3d-models/dead-trees-demo-9bdd36641ef541adb51f0d01ddb07b2c) by Quadra3D (https://sketchfab.com/Quadra3D) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 0e758e285b083c6cc2e8d41efef4dc1e8561f879e6bf7c5b45ce01b7219e9128"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:dead_trees_demo.zip!license.txt"
+bytes = 680
+sha256 = "0e758e285b083c6cc2e8d41efef4dc1e8561f879e6bf7c5b45ce01b7219e9128"
+[[asset.source_file]]
+url = "archive:dead_trees_demo.zip!scene.bin"
+bytes = 13502784
+sha256 = "2da5e1598ba2fda4d9ad10d5a784011f7d2c7716bb075003d172c17b3cb8064d"
+[[asset.source_file]]
+url = "archive:dead_trees_demo.zip!scene.gltf"
+bytes = 17645
+sha256 = "0aa0c82216c1e8ff0721eb3a1a4674800a51e27eb4cb4985a2a8801e476f811e"
+[[asset.source_file]]
+url = "archive:dead_trees_demo.zip!textures/DT_Material_1_baseColor.png"
+bytes = 2426032
+sha256 = "3280d195bd5071ab756ab713f9e9d90fffe0a9465b2f4ce0221f8928340877c5"
+[[asset.source_file]]
+url = "archive:dead_trees_demo.zip!textures/DT_Material_1_metallicRoughness.png"
+bytes = 678962
+sha256 = "78f36f7bb4aa8099521d413255f2aed5baa323b4c69015db954621d0909d6d42"
+[[asset.source_file]]
+url = "archive:dead_trees_demo.zip!textures/DT_Material_1_normal.png"
+bytes = 2420432
+sha256 = "af30f75a96b2885f1ab863232b1132e29d746bc125c1495f86c6e00b42fdd573"
+[[asset.file]]
+role = "model"
+file = "qd_dead_natural_1.glb"
+bytes = 602528
+sha256 = "d3c320e22cbef08980fad18e13c9642f0f7a1281bd144824840cdeeaa6594937"
+[[asset.file]]
+role = "bark_colour"
+file = "qd_dead_natural_1_bark_colour_2k.jpg"
+bytes = 457949
+sha256 = "ca3c1bfc4b6bcf80a5dc65c471b74236b52a62dcab083b2bca8dc4993499e978"
+width = 512
+height = 2048
+[[asset.file]]
+role = "bark_normal_gl"
+file = "qd_dead_natural_1_bark_normal_gl_2k.jpg"
+bytes = 499457
+sha256 = "9d6dea39bc4baeb859623e10a1308404437237b15b26acd1fad01a9bb5790784"
+width = 512
+height = 2048
+[[asset.file]]
+role = "bark_rough"
+file = "qd_dead_natural_1_bark_rough_2k.png"
+bytes = 720901
+sha256 = "68b15f28131f056dc8acb20ab1c7e839fc0f65ff276644bf6952baafea481264"
+width = 512
+height = 2048
+[[asset.file]]
+role = "impostor_colour"
+file = "qd_dead_natural_1_impostor_colour_512.jpg"
+bytes = 44843
+sha256 = "355011700631f895f4bf5e7e8ed9f5c103dc75a49b978bf26331f249bffd9ecb"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "qd_dead_natural_1_impostor_opacity_512.png"
+bytes = 47578
+sha256 = "6e4fb0713ff2b0e5f60aa046139b67311568d9aff6a0d50244dbf54401d65a75"
+width = 512
+height = 512
+
+[[asset]]
+name = "qd_dead_natural_2"
+slot = 19
+variant = "twisted stem"
+weight = 500
+materials = "qd_dead_natural_1"
+group = "natural"
+kind = "dead"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/dead-trees-demo-9bdd36641ef541adb51f0d01ddb07b2c"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 1.7917
+tris = [8000, 1465, 6, 6]
+prep_version = 2
+crown_rgb = [0.20000, 0.30000, 0.15000]
+bark_rgb = [0.20365, 0.19688, 0.16998]
+title = "Dead Trees Demo"
+author = "Quadra3D"
+author_url = "https://sketchfab.com/Quadra3D"
+attribution = "This work is based on \"Dead Trees Demo\" (https://sketchfab.com/3d-models/dead-trees-demo-9bdd36641ef541adb51f0d01ddb07b2c) by Quadra3D (https://sketchfab.com/Quadra3D) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 0e758e285b083c6cc2e8d41efef4dc1e8561f879e6bf7c5b45ce01b7219e9128"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:dead_trees_demo.zip!license.txt"
+bytes = 680
+sha256 = "0e758e285b083c6cc2e8d41efef4dc1e8561f879e6bf7c5b45ce01b7219e9128"
+[[asset.source_file]]
+url = "archive:dead_trees_demo.zip!scene.bin"
+bytes = 13502784
+sha256 = "2da5e1598ba2fda4d9ad10d5a784011f7d2c7716bb075003d172c17b3cb8064d"
+[[asset.source_file]]
+url = "archive:dead_trees_demo.zip!scene.gltf"
+bytes = 17645
+sha256 = "0aa0c82216c1e8ff0721eb3a1a4674800a51e27eb4cb4985a2a8801e476f811e"
+[[asset.source_file]]
+url = "archive:dead_trees_demo.zip!textures/DT_Material_1_baseColor.png"
+bytes = 2426032
+sha256 = "3280d195bd5071ab756ab713f9e9d90fffe0a9465b2f4ce0221f8928340877c5"
+[[asset.source_file]]
+url = "archive:dead_trees_demo.zip!textures/DT_Material_1_metallicRoughness.png"
+bytes = 678962
+sha256 = "78f36f7bb4aa8099521d413255f2aed5baa323b4c69015db954621d0909d6d42"
+[[asset.source_file]]
+url = "archive:dead_trees_demo.zip!textures/DT_Material_1_normal.png"
+bytes = 2420432
+sha256 = "af30f75a96b2885f1ab863232b1132e29d746bc125c1495f86c6e00b42fdd573"
+[[asset.file]]
+role = "model"
+file = "qd_dead_natural_2.glb"
+bytes = 589484
+sha256 = "526da279c6325214c7d3e70f259ba82c743de49cc50c20ec18cd91e85d61f5c5"
+[[asset.file]]
+role = "impostor_colour"
+file = "qd_dead_natural_2_impostor_colour_512.jpg"
+bytes = 32930
+sha256 = "fe5b5accf4cbadb4f208ca01071beb5574da981f30eb3e3135be10407515b998"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "qd_dead_natural_2_impostor_opacity_512.png"
+bytes = 32472
+sha256 = "6e3875b6699eea2bef1eba26c81cc90d182d64d8207ef9348f25653adb7a4adf"
+width = 512
+height = 512
+
+[[asset]]
 name = "rock_moss_set_01"
 slot = 11
+variant = "mossy rock"
+weight = 1000
 kind = "rock"
 source = "Poly Haven"
 page = "https://polyhaven.com/a/rock_moss_set_01"
@@ -542,6 +3961,7 @@ tris = [4000, 798, 120]
 prep_version = 1
 crown_rgb = [0.20000, 0.30000, 0.15000]
 bark_rgb = [0.07976, 0.05182, 0.02365]
+ai_generated = false
 [[asset.source_file]]
 url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/rock_moss_set_01/rock_moss_set_01_1k.gltf"
 bytes = 9987
@@ -602,6 +4022,7 @@ tris = [80, 16]
 prep_version = 1
 crown_rgb = [0.20000, 0.30000, 0.15000]
 bark_rgb = [0.22553, 0.11924, 0.07263]
+ai_generated = false
 [[asset.source_file]]
 url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/stone_01/stone_01_1k.gltf"
 bytes = 2750
@@ -650,188 +4071,241 @@ width = 1024
 height = 1024
 
 [[asset]]
-name = "wl_aspen"
-slot = 1
-kind = "broadleaf"
-source = "WOODLAND - Flora Overhaul (Nexus 48926)"
-page = "https://www.nexusmods.com/skyrimspecialedition/mods/48926"
-licence = "author-statement"
-fetched = "2026-11-28"
-height_m = 19.5374
-tris = [1134, 1134, 6, 6]
-prep_version = 1
-crown_rgb = [0.08324, 0.12696, 0.04299]
-bark_rgb = [0.05611, 0.03768, 0.02474]
-set = "Aspen"
-statement = "Completely open permissions here, folks! Feel free to use any of the tree/shrub models in any project you like. Those models are: Spruces, Small spruces, Pine shrubs, Small pines, Aspen, Juniper, Snowberry"
-statement_date = "2026-11-28"
-statement_note = "The author's statement on the Nexus permissions panel, not a formal licence. Paul keeps a dated screenshot. It covers the models only: no texture of the mod is used (Paul, 2026-11-29). Foliage atlases are rendered from CC0 Poly Haven trees to the cards' UVs, bark is CC0 (texture_source rows)."
-textures = "cc0"
+name = "tj_stump_1"
+slot = 22
+variant = "stump 1"
+weight = 340
+kind = "stump"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/scanned-stump-collection-56d6e23ecef141ba9e48b0d4a8dd3eea"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 0.9420
+tris = [962, 600, 6, 6]
+prep_version = 2
+crown_rgb = [0.20000, 0.30000, 0.15000]
+bark_rgb = [0.05477, 0.05022, 0.04559]
+title = "Scanned Stump Collection"
+author = "That's Cool Jack"
+author_url = "https://sketchfab.com/thats_cool_jack"
+attribution = "This work is based on \"Scanned Stump Collection\" (https://sketchfab.com/3d-models/scanned-stump-collection-56d6e23ecef141ba9e48b0d4a8dd3eea) by That's Cool Jack (https://sketchfab.com/thats_cool_jack) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 17f05cd59bfc8ae8bb4bfc60547daa897660751c030853a0efc39e73157562db"
+ai_generated = false
 [[asset.source_file]]
-url = "nexus:48926/WOODLAND - Trees and Bushes-48926-2-0-1630252799.zip!Data/meshes/landscape/trees/treeaspen01.nif"
-bytes = 132202
-sha256 = "52bb88c8a191352eb4fd1be312000cbd41c18553173f8568270947a61455d553"
+url = "archive:scanned_stump_collection.zip!license.txt"
+bytes = 746
+sha256 = "17f05cd59bfc8ae8bb4bfc60547daa897660751c030853a0efc39e73157562db"
 [[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_willow/bark_willow_diff_1k.jpg"
-bytes = 779438
-sha256 = "c7de3072c2320934a3d9f5bc6c9cb58819952c0b3bd04f4e71b24cf89dbb6ad6"
+url = "archive:scanned_stump_collection.zip!scene.bin"
+bytes = 271848
+sha256 = "adcfeaa58a73c8918ab6a1d31ad8c5f1b5ae17c69746556e8643101b69d34d96"
 [[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_willow/bark_willow_nor_gl_1k.jpg"
-bytes = 1438304
-sha256 = "9d5a771315a85c2d890526af9826843e7967ed3330da49bef7e86c3e5a6c0b6a"
+url = "archive:scanned_stump_collection.zip!scene.gltf"
+bytes = 9066
+sha256 = "d71a3b31e6e39e1a1a2416a5a8a85da69dc2ba3f1d6f9b8da005dd3986c705d3"
 [[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_willow/bark_willow_rough_1k.jpg"
-bytes = 372597
-sha256 = "4de7f44cbd2c787555a8504ca35fe2f036a33e4d180d0ee9b17d3c20380ac965"
+url = "archive:scanned_stump_collection.zip!textures/Material.005_baseColor.jpeg"
+bytes = 4874808
+sha256 = "1e38c9c4f7f48533579e782773cf2be53b79c616641998ab7ef66bdfb9388cb3"
 [[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/tree_small_02/tree_small_02_1k.gltf"
-bytes = 9075
-sha256 = "3062a709614c05b80fdc1e56583998bc3cb1027b0d52f956c8ecfb882ff8ca6d"
-[[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tree_small_02/tree_small_02_branch_nor_gl_1k.jpg"
-bytes = 581596
-sha256 = "a2efae9e7fede259601188cd5cb7e561fc502bd87e04d862a9532b2d8e647a62"
-[[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tree_small_02/tree_small_02_branch_diff_1k.jpg"
-bytes = 449977
-sha256 = "a71b768e330c0c6cca097e30314f6b4e842ef724a1370f6aab14b4434eec64cb"
-[[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tree_small_02/tree_small_02_branch_arm_1k.jpg"
-bytes = 375732
-sha256 = "8968b46d76c67da09ebbf4eed04b8123c9e0ddf5b55d123968b35b32aa76d27a"
-[[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tree_small_02/tree_small_02_leaves_nor_gl_1k.jpg"
-bytes = 681604
-sha256 = "8c72e04fb23e16ae1df79c01385a638473d1dd4dede3d51e83d70153c129f09b"
-[[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tree_small_02/tree_small_02_leaves_diff_1k.jpg"
-bytes = 340003
-sha256 = "261e7d7a5ac7d2e16ea8823ff8510be8f3f615999724232994039ad2885e5c36"
-[[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tree_small_02/tree_small_02_leaves_arm_1k.jpg"
-bytes = 633698
-sha256 = "71f81374daf5a8f3e6eb2c694264a1769fdb0bea508178e4105618eecea83c3e"
-[[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tree_small_02/tree_small_02_nor_gl_1k.jpg"
-bytes = 1228646
-sha256 = "9c83be074c950ea1b94c732c0c0291b53b9ba357f932d378bafe3ca3b4418871"
-[[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tree_small_02/tree_small_02_diff_1k.jpg"
-bytes = 863246
-sha256 = "4e0093f407b3a1120a36de49a48ebe5a465a9a9b77e361c7a3e66866e115e404"
-[[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tree_small_02/tree_small_02_arm_1k.jpg"
-bytes = 708242
-sha256 = "891c5a1bb124292984b01558e9f2b0302d27d2fa3ccf9dfc6c34f9ea4ca24e6c"
-[[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/tree_small_02/tree_small_02.bin"
-bytes = 95102324
-sha256 = "8da6c3c389ad8748286d1b7488cd827f75ebdad9d8f59ef7dfb0916df5edc634"
-[[asset.texture_source]]
-role = "bark_colour"
-asset = "bark_willow"
-page = "https://polyhaven.com/a/bark_willow"
-licence = "CC0-1.0"
-[[asset.texture_source]]
-role = "bark_normal_gl"
-asset = "bark_willow"
-page = "https://polyhaven.com/a/bark_willow"
-licence = "CC0-1.0"
-[[asset.texture_source]]
-role = "bark_rough"
-asset = "bark_willow"
-page = "https://polyhaven.com/a/bark_willow"
-licence = "CC0-1.0"
-[[asset.texture_source]]
-role = "leaf_colour"
-asset = "tree_small_02"
-page = "https://polyhaven.com/a/tree_small_02"
-licence = "CC0-1.0"
-[[asset.texture_source]]
-role = "leaf_opacity"
-asset = "tree_small_02"
-page = "https://polyhaven.com/a/tree_small_02"
-licence = "CC0-1.0"
-[[asset.texture_source]]
-role = "leaf_normal_gl"
-asset = "tree_small_02"
-page = "https://polyhaven.com/a/tree_small_02"
-licence = "CC0-1.0"
-[[asset.texture_source]]
-role = "impostor_colour"
-asset = "tree_small_02"
-page = "https://polyhaven.com/a/tree_small_02"
-licence = "CC0-1.0"
-[[asset.texture_source]]
-role = "impostor_opacity"
-asset = "tree_small_02"
-page = "https://polyhaven.com/a/tree_small_02"
-licence = "CC0-1.0"
+url = "archive:scanned_stump_collection.zip!textures/Material.005_normal.jpeg"
+bytes = 4278130
+sha256 = "39bfb4d2cf7ae0303355084e2973027aaeeef0a03d54eeccfdc71a8a0ed3e616"
 [[asset.file]]
 role = "model"
-file = "wl_aspen.glb"
-bytes = 340012
-sha256 = "fe8793ccb9fe6ad448256028c1586f59454f3cdb9c767845ff0cce677224f3f1"
-[[asset.file]]
-role = "leaf_colour"
-file = "wl_aspen_leaf_colour_2k.jpg"
-bytes = 527223
-sha256 = "b15ee82c6ddc63eb57471ef413ba9dd74b4c2fb3466af7fc7fb6e99500494e2e"
-width = 2048
-height = 2048
-[[asset.file]]
-role = "leaf_opacity"
-file = "wl_aspen_leaf_opacity_2k.png"
-bytes = 1182115
-sha256 = "552be74eb830d3df3d2aee1dc19b691cb9d9e60c01dd3da9af6cee21a5afe38f"
-width = 2048
-height = 2048
-[[asset.file]]
-role = "leaf_normal_gl"
-file = "wl_aspen_leaf_normal_gl_1k.jpg"
-bytes = 171942
-sha256 = "43b963de56d677364d8f0fe4d01bc410a7c0f7b5fb907f04710b68f0361b2d4f"
-width = 1024
-height = 1024
+file = "tj_stump_1.glb"
+bytes = 115208
+sha256 = "da501a33d627e280abacba1a3396d736916479e084417dbc5b4aa6e9bb23cad7"
 [[asset.file]]
 role = "bark_colour"
-file = "wl_aspen_bark_colour_1k.jpg"
-bytes = 298155
-sha256 = "3c9562bf3dfd488b62f95916fda3bf10ee82e9cbca77005ae51ed07d9a074369"
+file = "tj_stump_1_bark_colour_1k.jpg"
+bytes = 218620
+sha256 = "6d8eb8465b72aa816e301b3d220a3b3bae6478196948b7548ccc0dc576d1f6d6"
 width = 1024
 height = 1024
 [[asset.file]]
 role = "bark_normal_gl"
-file = "wl_aspen_bark_normal_gl_1k.jpg"
-bytes = 626753
-sha256 = "a483442add661521f517950450c3549aeb7cf0796766aeee9de9b80a6472a11d"
-width = 1024
-height = 1024
-[[asset.file]]
-role = "bark_rough"
-file = "wl_aspen_bark_rough_1k.png"
-bytes = 425293
-sha256 = "a282e2320209a185fce7c0007a56d60bda86ad18f88fe8689238b168e60079a9"
+file = "tj_stump_1_bark_normal_gl_1k.jpg"
+bytes = 203094
+sha256 = "1bbde11cf6ae27ec85757fddf0272641a7d0f3ef835e07415e0ce42f5815c86d"
 width = 1024
 height = 1024
 [[asset.file]]
 role = "impostor_colour"
-file = "wl_aspen_impostor_colour_1k.jpg"
-bytes = 87042
-sha256 = "78cd8805174d61130d3f3f319c640f9f5a174ab35a4ac70f832fa4df53931215"
+file = "tj_stump_1_impostor_colour_512.jpg"
+bytes = 24337
+sha256 = "ac96bc10a8696ffac82f7c6ebe917fdae422d5fa0d300615783627cbda755bad"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "tj_stump_1_impostor_opacity_512.png"
+bytes = 9009
+sha256 = "25c0f58d1bde59bc65e2c34c4358bbef47c50a88f022a11f7e22e4e95f3424ff"
+width = 512
+height = 512
+
+[[asset]]
+name = "tj_stump_2"
+slot = 22
+variant = "stump 2"
+weight = 330
+kind = "stump"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/scanned-stump-collection-56d6e23ecef141ba9e48b0d4a8dd3eea"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 1.0573
+tris = [1499, 599, 6, 6]
+prep_version = 2
+crown_rgb = [0.20000, 0.30000, 0.15000]
+bark_rgb = [0.09803, 0.08854, 0.09040]
+title = "Scanned Stump Collection"
+author = "That's Cool Jack"
+author_url = "https://sketchfab.com/thats_cool_jack"
+attribution = "This work is based on \"Scanned Stump Collection\" (https://sketchfab.com/3d-models/scanned-stump-collection-56d6e23ecef141ba9e48b0d4a8dd3eea) by That's Cool Jack (https://sketchfab.com/thats_cool_jack) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 17f05cd59bfc8ae8bb4bfc60547daa897660751c030853a0efc39e73157562db"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:scanned_stump_collection.zip!license.txt"
+bytes = 746
+sha256 = "17f05cd59bfc8ae8bb4bfc60547daa897660751c030853a0efc39e73157562db"
+[[asset.source_file]]
+url = "archive:scanned_stump_collection.zip!scene.bin"
+bytes = 271848
+sha256 = "adcfeaa58a73c8918ab6a1d31ad8c5f1b5ae17c69746556e8643101b69d34d96"
+[[asset.source_file]]
+url = "archive:scanned_stump_collection.zip!scene.gltf"
+bytes = 9066
+sha256 = "d71a3b31e6e39e1a1a2416a5a8a85da69dc2ba3f1d6f9b8da005dd3986c705d3"
+[[asset.source_file]]
+url = "archive:scanned_stump_collection.zip!textures/Material.006_baseColor.jpeg"
+bytes = 5057141
+sha256 = "f6be7a2faaf696c8495f6ab0c1465cd1bc39b36bdc8231dfe9c919e5d287ed86"
+[[asset.source_file]]
+url = "archive:scanned_stump_collection.zip!textures/Material.006_normal.jpeg"
+bytes = 4303258
+sha256 = "acb482a8f7177b98f0f66d7449f24e86f66149339e03550b4327273149613b05"
+[[asset.file]]
+role = "model"
+file = "tj_stump_2.glb"
+bytes = 130820
+sha256 = "5a6ccd768c6371185d68f8c175d2dd4dfa987d3b6432e21dc95a1c761729d7d0"
+[[asset.file]]
+role = "bark_colour"
+file = "tj_stump_2_bark_colour_1k.jpg"
+bytes = 229474
+sha256 = "98cc3c1600187922448a0fe44d94b011f58e66afc0cfe5e8403d79ee541df2a3"
 width = 1024
 height = 1024
 [[asset.file]]
-role = "impostor_opacity"
-file = "wl_aspen_impostor_opacity_1k.png"
-bytes = 171877
-sha256 = "e0323e1a490b049142e153f2dd3f20b618626b070925e2d83e80556899f6482d"
+role = "bark_normal_gl"
+file = "tj_stump_2_bark_normal_gl_1k.jpg"
+bytes = 201160
+sha256 = "8d426a12c241fcc4d902df3b2b062486f64d1542cd30736314ff8c85caffd878"
 width = 1024
 height = 1024
+[[asset.file]]
+role = "impostor_colour"
+file = "tj_stump_2_impostor_colour_512.jpg"
+bytes = 22736
+sha256 = "d796804a3c3151b41653cbc00892540bc1af2030f15e87a87475f46a3de0168e"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "tj_stump_2_impostor_opacity_512.png"
+bytes = 8708
+sha256 = "5508e002f61d6d75b9eb9cee6a611d030d6e2996b9d048563e031dd2925e05a8"
+width = 512
+height = 512
+
+[[asset]]
+name = "tj_stump_3"
+slot = 22
+variant = "stump 3"
+weight = 330
+kind = "stump"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/scanned-stump-collection-56d6e23ecef141ba9e48b0d4a8dd3eea"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 1.0659
+tris = [1319, 599, 6, 6]
+prep_version = 2
+crown_rgb = [0.20000, 0.30000, 0.15000]
+bark_rgb = [0.04079, 0.03993, 0.05253]
+title = "Scanned Stump Collection"
+author = "That's Cool Jack"
+author_url = "https://sketchfab.com/thats_cool_jack"
+attribution = "This work is based on \"Scanned Stump Collection\" (https://sketchfab.com/3d-models/scanned-stump-collection-56d6e23ecef141ba9e48b0d4a8dd3eea) by That's Cool Jack (https://sketchfab.com/thats_cool_jack) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 17f05cd59bfc8ae8bb4bfc60547daa897660751c030853a0efc39e73157562db"
+ai_generated = false
+[[asset.source_file]]
+url = "archive:scanned_stump_collection.zip!license.txt"
+bytes = 746
+sha256 = "17f05cd59bfc8ae8bb4bfc60547daa897660751c030853a0efc39e73157562db"
+[[asset.source_file]]
+url = "archive:scanned_stump_collection.zip!scene.bin"
+bytes = 271848
+sha256 = "adcfeaa58a73c8918ab6a1d31ad8c5f1b5ae17c69746556e8643101b69d34d96"
+[[asset.source_file]]
+url = "archive:scanned_stump_collection.zip!scene.gltf"
+bytes = 9066
+sha256 = "d71a3b31e6e39e1a1a2416a5a8a85da69dc2ba3f1d6f9b8da005dd3986c705d3"
+[[asset.source_file]]
+url = "archive:scanned_stump_collection.zip!textures/Material.007_baseColor.jpeg"
+bytes = 4785489
+sha256 = "bb70f61b4ba0757a8ea03fc27f5e5f653a325c25295282ee940f73904f5e6f0c"
+[[asset.source_file]]
+url = "archive:scanned_stump_collection.zip!textures/Material.007_normal.jpeg"
+bytes = 3938119
+sha256 = "51b04c486b7a214399d3f2618af8c50db8eefb9adc2c657f714a98e125d81211"
+[[asset.file]]
+role = "model"
+file = "tj_stump_3.glb"
+bytes = 152000
+sha256 = "b09c9fbe2147c2d0fe612551a31b06414e367e1a913c02959386f7a18367d1a9"
+[[asset.file]]
+role = "bark_colour"
+file = "tj_stump_3_bark_colour_1k.jpg"
+bytes = 218210
+sha256 = "89610428740e8c86e6946e9fa9f7de9ce1e854e59233b90ec78cdf2e27246ed1"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "bark_normal_gl"
+file = "tj_stump_3_bark_normal_gl_1k.jpg"
+bytes = 192306
+sha256 = "d827fa632fd27dcaa34c06394226de4b2694d2081e2350162d7d10a30e442c5e"
+width = 1024
+height = 1024
+[[asset.file]]
+role = "impostor_colour"
+file = "tj_stump_3_impostor_colour_512.jpg"
+bytes = 24687
+sha256 = "959a752909b19dd66f74d17830b23d33ceed8537d8225979aa17fe44cc15442f"
+width = 512
+height = 512
+[[asset.file]]
+role = "impostor_opacity"
+file = "tj_stump_3_impostor_opacity_512.png"
+bytes = 9235
+sha256 = "0928c73570b3e681d911e82e3947f99da0fb5ec6004d251338ad949fef8d70a2"
+width = 512
+height = 512
 
 [[asset]]
 name = "wl_juniper"
 slot = 6
+variant = "juniper"
+weight = 1000
 kind = "shrub"
 source = "WOODLAND - Flora Overhaul (Nexus 48926)"
 page = "https://www.nexusmods.com/skyrimspecialedition/mods/48926"
@@ -847,6 +4321,7 @@ statement = "Completely open permissions here, folks! Feel free to use any of th
 statement_date = "2026-11-28"
 statement_note = "The author's statement on the Nexus permissions panel, not a formal licence. Paul keeps a dated screenshot. It covers the models only: no texture of the mod is used (Paul, 2026-11-29). Foliage atlases are rendered from CC0 Poly Haven trees to the cards' UVs, bark is CC0 (texture_source rows)."
 textures = "cc0"
+ai_generated = false
 [[asset.source_file]]
 url = "nexus:48926/WOODLAND - Trees and Bushes-48926-2-0-1630252799.zip!Data/meshes/plants/florajuniper01.nif"
 bytes = 24282
@@ -1024,6 +4499,8 @@ height = 512
 [[asset]]
 name = "wl_pine_shrub"
 slot = 14
+variant = "dwarf pine"
+weight = 1000
 kind = "shrub"
 source = "WOODLAND - Flora Overhaul (Nexus 48926)"
 page = "https://www.nexusmods.com/skyrimspecialedition/mods/48926"
@@ -1039,6 +4516,7 @@ statement = "Completely open permissions here, folks! Feel free to use any of th
 statement_date = "2026-11-28"
 statement_note = "The author's statement on the Nexus permissions panel, not a formal licence. Paul keeps a dated screenshot. It covers the models only: no texture of the mod is used (Paul, 2026-11-29). Foliage atlases are rendered from CC0 Poly Haven trees to the cards' UVs, bark is CC0 (texture_source rows)."
 textures = "cc0"
+ai_generated = false
 [[asset.source_file]]
 url = "nexus:48926/WOODLAND - Trees and Bushes-48926-2-0-1630252799.zip!Data/meshes/landscape/plants/pineshrub01.nif"
 bytes = 44079
@@ -1216,6 +4694,8 @@ height = 512
 [[asset]]
 name = "wl_small_pine"
 slot = 13
+variant = "small pine"
+weight = 1000
 kind = "conifer"
 source = "WOODLAND - Flora Overhaul (Nexus 48926)"
 page = "https://www.nexusmods.com/skyrimspecialedition/mods/48926"
@@ -1231,6 +4711,7 @@ statement = "Completely open permissions here, folks! Feel free to use any of th
 statement_date = "2026-11-28"
 statement_note = "The author's statement on the Nexus permissions panel, not a formal licence. Paul keeps a dated screenshot. It covers the models only: no texture of the mod is used (Paul, 2026-11-29). Foliage atlases are rendered from CC0 Poly Haven trees to the cards' UVs, bark is CC0 (texture_source rows)."
 textures = "cc0"
+ai_generated = false
 [[asset.source_file]]
 url = "nexus:48926/WOODLAND - Trees and Bushes-48926-2-0-1630252799.zip!Data/meshes/dlc01/landscape/trees/dlc1treepineshortheavysnow.nif"
 bytes = 69111
@@ -1406,388 +4887,235 @@ width = 1024
 height = 1024
 
 [[asset]]
-name = "wl_small_spruce"
-slot = 4
-kind = "conifer"
-source = "WOODLAND - Flora Overhaul (Nexus 48926)"
-page = "https://www.nexusmods.com/skyrimspecialedition/mods/48926"
-licence = "author-statement"
-fetched = "2026-11-28"
-height_m = 8.3818
-tris = [918, 918, 6, 6]
-prep_version = 1
-crown_rgb = [0.09083, 0.11804, 0.03771]
-bark_rgb = [0.13859, 0.08912, 0.05414]
-set = "Small spruces"
-statement = "Completely open permissions here, folks! Feel free to use any of the tree/shrub models in any project you like. Those models are: Spruces, Small spruces, Pine shrubs, Small pines, Aspen, Juniper, Snowberry"
-statement_date = "2026-11-28"
-statement_note = "The author's statement on the Nexus permissions panel, not a formal licence. Paul keeps a dated screenshot. It covers the models only: no texture of the mod is used (Paul, 2026-11-29). Foliage atlases are rendered from CC0 Poly Haven trees to the cards' UVs, bark is CC0 (texture_source rows)."
-textures = "cc0"
+name = "yg_dead_oak_1"
+slot = 21
+variant = "gnarled 1"
+weight = 500
+kind = "dead"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/3-english-oak-set-quercus-robur-updated-750fac732a8c453e9dd748f1396275fa"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 16.1968
+tris = [7193, 1500, 6, 6]
+prep_version = 2
+crown_rgb = [0.20000, 0.30000, 0.15000]
+bark_rgb = [0.06295, 0.05951, 0.03726]
+title = "3 English Oak Set (Quercus Robur) *Updated"
+author = "yag1z"
+author_url = "https://sketchfab.com/yag1z"
+attribution = "This work is based on \"3 English Oak Set (Quercus Robur) *Updated\" (https://sketchfab.com/3d-models/3-english-oak-set-quercus-robur-updated-750fac732a8c453e9dd748f1396275fa) by yag1z (https://sketchfab.com/yag1z) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 abce8c91accf7da772c5e78a035c234c517b814c8d1d3c5745d7bf97a965898f"
+ai_generated = false
 [[asset.source_file]]
-url = "nexus:48926/WOODLAND - Trees and Bushes-48926-2-0-1630252799.zip!Data/meshes/landscape/trees/treepineforest03.nif"
-bytes = 80387
-sha256 = "7da19cfd84dc851185d907231344e506ff0258fd34277596c18383b7554c4209"
+url = "archive:3_english_oak_set_quercus_robur_updated.zip!license.txt"
+bytes = 770
+sha256 = "abce8c91accf7da772c5e78a035c234c517b814c8d1d3c5745d7bf97a965898f"
 [[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_diff_1k.jpg"
-bytes = 837641
-sha256 = "89ddfbff0388d30caff902ba600cdf75eb1e651ca71ece6594b5a9b27abb47ab"
+url = "archive:3_english_oak_set_quercus_robur_updated.zip!scene.bin"
+bytes = 1315172
+sha256 = "be706db233a5af3d7775f472556200280be3f1dbc29ef5a083e1b1235728f271"
 [[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_nor_gl_1k.jpg"
-bytes = 1178440
-sha256 = "666e5f175a010f12577687dd8029125bff99110e6a97958afb295b34266437db"
+url = "archive:3_english_oak_set_quercus_robur_updated.zip!scene.gltf"
+bytes = 12309
+sha256 = "635bca8eabaa4ea096220c86f5bfd7b7cf31779ba810b09bbddeb9cdd4032c0e"
 [[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_rough_1k.jpg"
-bytes = 506697
-sha256 = "04f466447098d0b6d3d4abdc69ce5766d5da67eedfa076e4a3f22fe6996a60a8"
+url = "archive:3_english_oak_set_quercus_robur_updated.zip!textures/bare_trunk_baseColor.png"
+bytes = 8986072
+sha256 = "dae96c30d0f8acb9f4a6b46bde83dba313afa7c0394417fad08c23128f09cdea"
 [[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fir_sapling/fir_sapling_1k.gltf"
-bytes = 10979
-sha256 = "a9466ca9d8c5b9b2eeeeafd3ce426f8912dcbd98a7281bad8c734833eb35b186"
-[[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_sapling/fir_sapling_twigs_nor_gl_1k.jpg"
-bytes = 474717
-sha256 = "34928b2a9d1f722d2f64a7da468c790ecaca9b89c00ac0878a9e0bad26748368"
-[[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_sapling/fir_sapling_branches_diff_1k.jpg"
-bytes = 776633
-sha256 = "46d216526b6203dbd5dc3cfce5e49d7a4cc1770da2420faab45adf33671c7de4"
-[[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_sapling/fir_sapling_twigs_diff_1k.jpg"
-bytes = 252678
-sha256 = "a9900fafad850deeb5f79b928fd7590bca9e8ec8734d2368d4c64bba8b0c5b22"
-[[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_sapling/fir_sapling_branches_nor_gl_1k.jpg"
-bytes = 1137599
-sha256 = "dbe474f6cd593d51a19fb92a627ad900b9ab47dabd1bf60117a2cf9d110f79ea"
-[[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_sapling/fir_sapling_twigs_arm_1k.jpg"
-bytes = 300249
-sha256 = "d1ec27a55bb67bfe5fa2c8a41a545dc71769934b142db56ad7c703d4146e1770"
-[[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_sapling/fir_sapling_branches_arm_1k.jpg"
-bytes = 793567
-sha256 = "44c32b056b78c1046aeeb44c973a1d1352ea12d0d7ef2425527555f1256a0964"
-[[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/fir_sapling/fir_sapling.bin"
-bytes = 21677180
-sha256 = "efdebfae6ee4b3ea20c7a85eb9f798ff4953259a3616bcff0b7e580b00f34f40"
-[[asset.texture_source]]
-role = "bark_colour"
-asset = "pine_bark"
-page = "https://polyhaven.com/a/pine_bark"
-licence = "CC0-1.0"
-[[asset.texture_source]]
-role = "bark_normal_gl"
-asset = "pine_bark"
-page = "https://polyhaven.com/a/pine_bark"
-licence = "CC0-1.0"
-[[asset.texture_source]]
-role = "bark_rough"
-asset = "pine_bark"
-page = "https://polyhaven.com/a/pine_bark"
-licence = "CC0-1.0"
-[[asset.texture_source]]
-role = "leaf_colour"
-asset = "fir_sapling"
-page = "https://polyhaven.com/a/fir_sapling"
-licence = "CC0-1.0"
-[[asset.texture_source]]
-role = "leaf_opacity"
-asset = "fir_sapling"
-page = "https://polyhaven.com/a/fir_sapling"
-licence = "CC0-1.0"
-[[asset.texture_source]]
-role = "leaf_normal_gl"
-asset = "fir_sapling"
-page = "https://polyhaven.com/a/fir_sapling"
-licence = "CC0-1.0"
-[[asset.texture_source]]
-role = "impostor_colour"
-asset = "fir_sapling"
-page = "https://polyhaven.com/a/fir_sapling"
-licence = "CC0-1.0"
-[[asset.texture_source]]
-role = "impostor_opacity"
-asset = "fir_sapling"
-page = "https://polyhaven.com/a/fir_sapling"
-licence = "CC0-1.0"
+url = "archive:3_english_oak_set_quercus_robur_updated.zip!textures/trunk_normal.png"
+bytes = 2821060
+sha256 = "4b87e1c7c1df107c30712314434789cecdc78a0e17ac22a1148c3a281bfb2aed"
 [[asset.file]]
 role = "model"
-file = "wl_small_spruce.glb"
-bytes = 276980
-sha256 = "2d070401dc66b501a7cae1a2f8f6cb1f88f0294e198adb3ca03c3df933c1ffbe"
-[[asset.file]]
-role = "leaf_colour"
-file = "wl_small_spruce_leaf_colour_1k.jpg"
-bytes = 34453
-sha256 = "a5c05cdecf0650d08e70ad245423fad1d67b2f63f7dbe5835bac7759c0557aa8"
-width = 1024
-height = 512
-[[asset.file]]
-role = "leaf_opacity"
-file = "wl_small_spruce_leaf_opacity_1k.png"
-bytes = 74404
-sha256 = "ce875d41f6517f08b9b240061f4c6a1603169250a3cffbfea9d4f91f436050ba"
-width = 1024
-height = 512
-[[asset.file]]
-role = "leaf_normal_gl"
-file = "wl_small_spruce_leaf_normal_gl_1k.jpg"
-bytes = 46332
-sha256 = "ecc0375b36ba93d0e76827c8cbb13431982bc8974c2306ddcfa13c951279b259"
-width = 1024
-height = 512
+file = "yg_dead_oak_1.glb"
+bytes = 430152
+sha256 = "675f30759f9548a7dc05d74f875daa733e92277d2b050b9fa632db1d90411db3"
 [[asset.file]]
 role = "bark_colour"
-file = "wl_small_spruce_bark_colour_1k.jpg"
-bytes = 302815
-sha256 = "952a4fc9ee03ae8f03792ee8d2e65f554364d36a7232566d729fc4c00f0a4911"
+file = "yg_dead_oak_1_bark_colour_1k.jpg"
+bytes = 465323
+sha256 = "b2f6187f936150060185cbe726e8aae5deac9d715755a5c1cc7f5c84d4af3f27"
 width = 1024
 height = 1024
 [[asset.file]]
 role = "bark_normal_gl"
-file = "wl_small_spruce_bark_normal_gl_1k.jpg"
-bytes = 458905
-sha256 = "7a7f40bd148ebd8304cb12a611f62b314ac488d49e3ca1ca5e321bf70f8e922c"
-width = 1024
-height = 1024
-[[asset.file]]
-role = "bark_rough"
-file = "wl_small_spruce_bark_rough_1k.png"
-bytes = 552112
-sha256 = "8b8bf3daf7096237765bdd8236c01a005617774b7e80f10bdb6651443d9e6859"
+file = "yg_dead_oak_1_bark_normal_gl_1k.jpg"
+bytes = 157257
+sha256 = "2ce936e42902d41d09cc3c099465ac8dfc6d23684ba2e5d769fd279a74ce53d1"
 width = 1024
 height = 1024
 [[asset.file]]
 role = "impostor_colour"
-file = "wl_small_spruce_impostor_colour_1k.jpg"
-bytes = 121776
-sha256 = "ed6c58ea9188b7027af94bbde6cc998403a9caa2a9657bc669fa4dc0c2300aaa"
-width = 1024
-height = 1024
+file = "yg_dead_oak_1_impostor_colour_512.jpg"
+bytes = 37389
+sha256 = "f9991ce641f53fc607f85188f68cee691a697ae2906f11636da319e5ec49a210"
+width = 512
+height = 512
 [[asset.file]]
 role = "impostor_opacity"
-file = "wl_small_spruce_impostor_opacity_1k.png"
-bytes = 218670
-sha256 = "55071c4d6bb4b30a9bd135bae9aea6ac0b3883e2a1ba92997c81f16f7118327f"
-width = 1024
-height = 1024
+file = "yg_dead_oak_1_impostor_opacity_512.png"
+bytes = 30696
+sha256 = "23eb6c9aa40e80b3e8c0b2dd25a75a33b4644ded7ed32e3389571c3a690c516c"
+width = 512
+height = 512
 
 [[asset]]
-name = "wl_spruce"
-slot = 2
-kind = "conifer"
-source = "WOODLAND - Flora Overhaul (Nexus 48926)"
-page = "https://www.nexusmods.com/skyrimspecialedition/mods/48926"
-licence = "author-statement"
-fetched = "2026-11-28"
-height_m = 34.6859
-tris = [698, 698, 6, 6]
-prep_version = 1
-crown_rgb = [0.09720, 0.12675, 0.04026]
-bark_rgb = [0.13859, 0.08912, 0.05414]
-set = "Spruces"
-statement = "Completely open permissions here, folks! Feel free to use any of the tree/shrub models in any project you like. Those models are: Spruces, Small spruces, Pine shrubs, Small pines, Aspen, Juniper, Snowberry"
-statement_date = "2026-11-28"
-statement_note = "The author's statement on the Nexus permissions panel, not a formal licence. Paul keeps a dated screenshot. It covers the models only: no texture of the mod is used (Paul, 2026-11-29). Foliage atlases are rendered from CC0 Poly Haven trees to the cards' UVs, bark is CC0 (texture_source rows)."
-textures = "cc0"
+name = "yg_dead_oak_2"
+slot = 21
+variant = "gnarled 2"
+weight = 500
+materials = "yg_dead_oak_1"
+kind = "dead"
+source = "Sketchfab"
+page = "https://sketchfab.com/3d-models/3-english-oak-set-quercus-robur-updated-750fac732a8c453e9dd748f1396275fa"
+licence = "CC-BY-4.0"
+fetched = "2026-11-29"
+height_m = 13.3981
+tris = [5285, 1499, 6, 6]
+prep_version = 2
+crown_rgb = [0.20000, 0.30000, 0.15000]
+bark_rgb = [0.06295, 0.05951, 0.03726]
+title = "3 English Oak Set (Quercus Robur) *Updated"
+author = "yag1z"
+author_url = "https://sketchfab.com/yag1z"
+attribution = "This work is based on \"3 English Oak Set (Quercus Robur) *Updated\" (https://sketchfab.com/3d-models/3-english-oak-set-quercus-robur-updated-750fac732a8c453e9dd748f1396275fa) by yag1z (https://sketchfab.com/yag1z) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+changes = "Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only."
+modified = true
+licence_source = "license.txt in the Sketchfab glTF download, sha256 abce8c91accf7da772c5e78a035c234c517b814c8d1d3c5745d7bf97a965898f"
+ai_generated = false
 [[asset.source_file]]
-url = "nexus:48926/WOODLAND - Trees and Bushes-48926-2-0-1630252799.zip!Data/meshes/landscape/trees/treepineforest01.nif"
-bytes = 62676
-sha256 = "42ae848931de88696163904ba4f19b1605dfa65275f5e64dbffddacf899e382b"
+url = "archive:3_english_oak_set_quercus_robur_updated.zip!license.txt"
+bytes = 770
+sha256 = "abce8c91accf7da772c5e78a035c234c517b814c8d1d3c5745d7bf97a965898f"
 [[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_diff_1k.jpg"
-bytes = 837641
-sha256 = "89ddfbff0388d30caff902ba600cdf75eb1e651ca71ece6594b5a9b27abb47ab"
+url = "archive:3_english_oak_set_quercus_robur_updated.zip!scene.bin"
+bytes = 1315172
+sha256 = "be706db233a5af3d7775f472556200280be3f1dbc29ef5a083e1b1235728f271"
 [[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_nor_gl_1k.jpg"
-bytes = 1178440
-sha256 = "666e5f175a010f12577687dd8029125bff99110e6a97958afb295b34266437db"
+url = "archive:3_english_oak_set_quercus_robur_updated.zip!scene.gltf"
+bytes = 12309
+sha256 = "635bca8eabaa4ea096220c86f5bfd7b7cf31779ba810b09bbddeb9cdd4032c0e"
 [[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/pine_bark/pine_bark_rough_1k.jpg"
-bytes = 506697
-sha256 = "04f466447098d0b6d3d4abdc69ce5766d5da67eedfa076e4a3f22fe6996a60a8"
+url = "archive:3_english_oak_set_quercus_robur_updated.zip!textures/bare_trunk_baseColor.png"
+bytes = 8986072
+sha256 = "dae96c30d0f8acb9f4a6b46bde83dba313afa7c0394417fad08c23128f09cdea"
 [[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fir_sapling/fir_sapling_1k.gltf"
-bytes = 10979
-sha256 = "a9466ca9d8c5b9b2eeeeafd3ce426f8912dcbd98a7281bad8c734833eb35b186"
-[[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_sapling/fir_sapling_twigs_nor_gl_1k.jpg"
-bytes = 474717
-sha256 = "34928b2a9d1f722d2f64a7da468c790ecaca9b89c00ac0878a9e0bad26748368"
-[[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_sapling/fir_sapling_branches_diff_1k.jpg"
-bytes = 776633
-sha256 = "46d216526b6203dbd5dc3cfce5e49d7a4cc1770da2420faab45adf33671c7de4"
-[[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_sapling/fir_sapling_twigs_diff_1k.jpg"
-bytes = 252678
-sha256 = "a9900fafad850deeb5f79b928fd7590bca9e8ec8734d2368d4c64bba8b0c5b22"
-[[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_sapling/fir_sapling_branches_nor_gl_1k.jpg"
-bytes = 1137599
-sha256 = "dbe474f6cd593d51a19fb92a627ad900b9ab47dabd1bf60117a2cf9d110f79ea"
-[[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_sapling/fir_sapling_twigs_arm_1k.jpg"
-bytes = 300249
-sha256 = "d1ec27a55bb67bfe5fa2c8a41a545dc71769934b142db56ad7c703d4146e1770"
-[[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fir_sapling/fir_sapling_branches_arm_1k.jpg"
-bytes = 793567
-sha256 = "44c32b056b78c1046aeeb44c973a1d1352ea12d0d7ef2425527555f1256a0964"
-[[asset.source_file]]
-url = "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/fir_sapling/fir_sapling.bin"
-bytes = 21677180
-sha256 = "efdebfae6ee4b3ea20c7a85eb9f798ff4953259a3616bcff0b7e580b00f34f40"
-[[asset.texture_source]]
-role = "bark_colour"
-asset = "pine_bark"
-page = "https://polyhaven.com/a/pine_bark"
-licence = "CC0-1.0"
-[[asset.texture_source]]
-role = "bark_normal_gl"
-asset = "pine_bark"
-page = "https://polyhaven.com/a/pine_bark"
-licence = "CC0-1.0"
-[[asset.texture_source]]
-role = "bark_rough"
-asset = "pine_bark"
-page = "https://polyhaven.com/a/pine_bark"
-licence = "CC0-1.0"
-[[asset.texture_source]]
-role = "leaf_colour"
-asset = "fir_sapling"
-page = "https://polyhaven.com/a/fir_sapling"
-licence = "CC0-1.0"
-[[asset.texture_source]]
-role = "leaf_opacity"
-asset = "fir_sapling"
-page = "https://polyhaven.com/a/fir_sapling"
-licence = "CC0-1.0"
-[[asset.texture_source]]
-role = "leaf_normal_gl"
-asset = "fir_sapling"
-page = "https://polyhaven.com/a/fir_sapling"
-licence = "CC0-1.0"
-[[asset.texture_source]]
-role = "impostor_colour"
-asset = "fir_sapling"
-page = "https://polyhaven.com/a/fir_sapling"
-licence = "CC0-1.0"
-[[asset.texture_source]]
-role = "impostor_opacity"
-asset = "fir_sapling"
-page = "https://polyhaven.com/a/fir_sapling"
-licence = "CC0-1.0"
+url = "archive:3_english_oak_set_quercus_robur_updated.zip!textures/trunk_normal.png"
+bytes = 2821060
+sha256 = "4b87e1c7c1df107c30712314434789cecdc78a0e17ac22a1148c3a281bfb2aed"
 [[asset.file]]
 role = "model"
-file = "wl_spruce.glb"
-bytes = 211512
-sha256 = "0090182ef47de9797c45ee7027c0676f43274b4aeaf7a4d332f328ba89de506e"
-[[asset.file]]
-role = "leaf_colour"
-file = "wl_spruce_leaf_colour_2k.jpg"
-bytes = 128199
-sha256 = "d76b97d4987c88fea96fded9e7930ec4116dd32044cf7c7d418b9b756a3b9d24"
-width = 2048
-height = 1024
-[[asset.file]]
-role = "leaf_opacity"
-file = "wl_spruce_leaf_opacity_2k.png"
-bytes = 255358
-sha256 = "9b219e94bcd01b978c4516428972261b988b96e23d59a42a1f1c1573bf473e81"
-width = 2048
-height = 1024
-[[asset.file]]
-role = "leaf_normal_gl"
-file = "wl_spruce_leaf_normal_gl_1k.jpg"
-bytes = 47751
-sha256 = "4e6ab301325298d518732e5f8c987f028be79086ab724e96d2b5574d700f1d1e"
-width = 1024
-height = 512
-[[asset.file]]
-role = "bark_colour"
-file = "wl_spruce_bark_colour_1k.jpg"
-bytes = 302815
-sha256 = "952a4fc9ee03ae8f03792ee8d2e65f554364d36a7232566d729fc4c00f0a4911"
-width = 1024
-height = 1024
-[[asset.file]]
-role = "bark_normal_gl"
-file = "wl_spruce_bark_normal_gl_1k.jpg"
-bytes = 458905
-sha256 = "7a7f40bd148ebd8304cb12a611f62b314ac488d49e3ca1ca5e321bf70f8e922c"
-width = 1024
-height = 1024
-[[asset.file]]
-role = "bark_rough"
-file = "wl_spruce_bark_rough_1k.png"
-bytes = 552112
-sha256 = "8b8bf3daf7096237765bdd8236c01a005617774b7e80f10bdb6651443d9e6859"
-width = 1024
-height = 1024
+file = "yg_dead_oak_2.glb"
+bytes = 240440
+sha256 = "21c9221f82c39fee407fcc51da1db723f94cea0de7115f0ea4e7ab32554b51f8"
 [[asset.file]]
 role = "impostor_colour"
-file = "wl_spruce_impostor_colour_1k.jpg"
-bytes = 97674
-sha256 = "585bb003583c0f5a1e49d49bc322b064ede0e852145599de3839c2494a904ebc"
-width = 1024
-height = 1024
+file = "yg_dead_oak_2_impostor_colour_512.jpg"
+bytes = 23629
+sha256 = "47d0f52c16f5e546aa8cad791369c7be4e5ba844e0f1ffa50938c0f673bb1fdd"
+width = 512
+height = 512
 [[asset.file]]
 role = "impostor_opacity"
-file = "wl_spruce_impostor_opacity_1k.png"
-bytes = 166158
-sha256 = "f96e46a57ce10fb20ed30592464d784242a627802c94ca7689f244cd0da45728"
-width = 1024
-height = 1024
+file = "yg_dead_oak_2_impostor_opacity_512.png"
+bytes = 16519
+sha256 = "1690643bfb6d68272901ba143141aae754be6b0dfbb845b8e12353402ea20e10"
+width = 512
+height = 512
 
 [[substitution]]
-slot = "0"
-planned = "tree_small_02"
-used = "none (slot 1, the aspen, draws the broadleaf kind)"
-reason = "Poly Haven's broadleaf scans model every leaf as geometry (2.1 M triangles); thinned or decimated to 24,000 triangles the crown falls apart (looked at: the prep's impostor is an empty trunk). No lighter Poly Haven broadleaf exists. Paul's decision on Q-V3D-08-3."
+slot = "1"
+planned = "wl_aspen (WOODLAND Aspen, V3D-08)"
+used = "none (slots 0, 16 and 17 draw the broadleaf kind)"
+reason = "retired by Q-V3D-09-3 (a) once the LOLIPOP oak, maple and birch were in."
 
 [[substitution]]
-slot = "3"
-planned = "pine_tree_01"
-used = "none (slots 2, 4 and 13 draw the conifer kind)"
-reason = "17 M triangles of modelled needles; fir_tree_01 (7.9 M) and the saplings (2.3 M, 9.8 M) are the same kind of scan: none meets 24,000 with its outline."
+slot = "2"
+planned = "wl_spruce (WOODLAND Spruces, V3D-08)"
+used = "none (slots 3, 18 and 13 draw the conifer kind)"
+reason = "retired by Q-V3D-09-3 (a) once the LOLIPOP fir and pine were in."
 
 [[substitution]]
-slot = "5"
-planned = "shrub_01"
-used = "none (slots 6 and 14 draw the shrub kind)"
-reason = "shrub_01 is a 0.4 m flowering ground cover and shrub_02 a 1.7 m tall, 6 m wide sprawl: neither reads as a 1.6 m shrub."
+slot = "4"
+planned = "wl_small_spruce (WOODLAND Small spruces, V3D-08)"
+used = "none (the fir's and pine's smaller variants)"
+reason = "retired by Q-V3D-09-3 (a)."
 
 [[substitution]]
 slot = "7"
 planned = "shrub_sorrel_01"
-used = "none (slots 6 and 14 draw the shrub kind)"
+used = "none (slots 5, 23, 6 and 14 draw the shrub kind)"
 reason = "sorrel (6 cm) and nettle_plant (22 cm) are herbs; scaled to 0.8 m they read as giant leaves."
 
 [[substitution]]
 slot = "8"
 planned = "dead_tree_trunk (a standing snag)"
 used = "dead_tree_trunk, a fallen trunk, scaled by its length to 7 m"
-reason = "Poly Haven has no standing dead tree; its dead trunks lie on the ground."
+reason = "Poly Haven has no standing dead tree; its dead trunks lie on the ground (standing dead trees are slots 19 to 21)."
 
 [[substitution]]
 slot = "9"
 planned = "dead_tree_trunk_02"
 used = "dead_tree_trunk_02, a fallen trunk, scaled by its length to 5 m"
-reason = "as slot 8; tree_stump_01 (0.6 m tall, 1.9 m wide) would be a 5 m wide stump."
-
-[[substitution]]
-slot = "15"
-planned = "wl_snowberry (WOODLAND Snowberry)"
-used = "none (slot 6, the juniper, draws the shrub kind on forest floor)"
-reason = "the snowberry's atlas is dark stems and red berries with few leaves: every bush drew as a dark purple-black blob at walking height (V3D-08 tuning round)."
+reason = "as slot 8."
 
 [[substitution]]
 slot = "14"
 planned = "Pine shrubs: pineshrub02"
 used = "Pine shrubs: pineshrub01"
 reason = "pineshrub02 is a tall pine with two saplings; pineshrub01 is one young pine, read as a dwarf pine at 1.2 m."
+
+[[substitution]]
+slot = "15"
+planned = "wl_snowberry (WOODLAND Snowberry)"
+used = "none"
+reason = "the snowberry's atlas is dark stems and red berries with few leaves: every bush drew as a dark purple-black blob at walking height (V3D-08 tuning round)."
+
+[[substitution]]
+slot = "19"
+planned = "Quadra3D Dead Trees Demo, the straight grey subset of 40 trees, 4 variants"
+used = "qd_dead_natural_1 and _2 (Object_10, Object_19)"
+reason = "the download holds 4 trees, not 40 (232,924 triangles in all); none is straight: the two upright ones are slot 19, the two twisted ones slot 20."
+
+[[substitution]]
+slot = "20"
+planned = "Quadra3D Dead Trees Demo, the twisted subset, 4 variants"
+used = "qd_dead_blighted_1 and _2 (Object_13, Object_16)"
+reason = "as slot 19."
+
+[[substitution]]
+slot = "21"
+planned = "Yag1z 3 English Oak Set, 3 variants"
+used = "yg_dead_oak_1 and _2 (the bare trunks Object_4 and Object_5)"
+reason = "the third tree is Object_4's trunk again with a crown of bare twig cards whose near-black atlas baked to a black blob; the autumn leaf cards are not dead wood."
+
+[[substitution]]
+slot = "22"
+planned = "Scanned Stump Collection, 4 variants"
+used = "tj_stump_1 to _3"
+reason = "the collection holds three stumps."
+
+[[substitution]]
+slot = "c2"
+planned = "cell 1 bracken, baked from the CC0 scan Bracken (Sketchfab, ffishAsia-and-floraZia)"
+used = "fern_02 only (cells = 1), as V3D-08"
+reason = "Sketchfab downloads need a login, so the CC0 scan could not be fetched by the prep; no other CC0 bracken source was found."
+
+[[substitution]]
+slot = "reed"
+planned = "the V3D-02 reed clump (kind 3) as cards from the CC0 scan of common reed (Sketchfab, same account)"
+used = "the V3D-02 placeholder reeds, as V3D-08"
+reason = "as c2: the scan needs a Sketchfab login to download."
+
+[[substitution]]
+slot = "c7"
+planned = "the LP Grass pack's 6 tall models merged into one clump per LOD"
+used = "lp_tall_grass: the model \"Grass tall high\" (74 triangles), its cards thinned to 21 for LOD 1"
+reason = "the six merged are 261 triangles, over spec 3.4's 74; the five others are variations of the same cards."
 
 [[substitution]]
 slot = "c0"
