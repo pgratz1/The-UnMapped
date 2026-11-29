@@ -218,16 +218,20 @@ int run_terrain_check(TerrainPreview& preview, const TerrainCheckOptions& option
             run_texture_key_checks(preview, options, c);
         }
         run_marker_checks(preview, options, c);
+        if (!preview.model_root().is_empty() && !models_run(preview)) {
+            run_corruption_key_check(preview, c);  // V3D-09 T92 in run c
+        }
         if (models_run(preview) && path != nullptr) {
             *path = start_model_check(preview, options, c);  // V3D-08
             return -1;
         }
         // The near path (T17 to T24, T47 over frames) in the default detail
         // run and with --ground-detail off and boulders only, so that the
-        // debug check stays inside its time.
+        // debug check stays inside its time (V3D-09 trim: not in the runs with
+        // real textures or another model root; the path reads neither).
         const bool with_path = preview.ground_detail_option() == 0 ||
                                (preview.ground_detail_option() == 4 && preview.detail_threads_option() != 0 &&
-                                !preview.no_markers_option());
+                                !preview.no_markers_option() && preview.model_root().is_empty() && !preview.textures_real_option());
         if (path != nullptr && with_path) {
             *path = start_near_check(preview, options, c);
             if (*path) {

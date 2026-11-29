@@ -955,7 +955,11 @@ bool TerrainPreview::build_real_models() {
     models_.vtable = terrain::variant_table(*manifest);
     {
         const std::uint64_t ta = now_usec();
-        build_impostor_classes(impostor_images);
+        if (look9_.species && look9_.far) {
+            build_impostor_classes(impostor_images);  // V3D-09 8.1 (not for --look-v3d08 species or far)
+        } else {
+            models_.v9_problem = "--look-v3d08";
+        }
         models_.assets_usec += now_usec() - ta;
     }
     models_.ok = true;

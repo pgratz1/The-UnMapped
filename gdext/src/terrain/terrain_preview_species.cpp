@@ -24,6 +24,7 @@
 #include <godot_cpp/classes/shader.hpp>
 #include <godot_cpp/classes/shader_material.hpp>
 #include <godot_cpp/classes/time.hpp>
+#include <godot_cpp/classes/worker_thread_pool.hpp>
 #include <godot_cpp/variant/packed_color_array.hpp>
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/packed_vector3_array.hpp>
@@ -50,6 +51,22 @@ float srgb_encode(float c) {
 // A slot whose ranges stand for its class (near: the impostor's LODs).
 constexpr std::array<int, IMPOSTOR_CLASSES> CLASS_SLOT = {0, 3, 19, 8, 5};
 
+// One class atlas packed on a worker (plain C++, no Godot call).
+struct PackJob {
+    std::array<std::vector<std::uint8_t>, IMPOSTOR_CLASSES> rgb;
+    std::array<std::vector<std::uint8_t>, IMPOSTOR_CLASSES> op;
+    std::array<std::vector<std::uint8_t>, IMPOSTOR_CLASSES> packed;
+    int w = 0;
+    int h = 0;
+};
+
+void pack_task(void* user, uint32_t index) {
+    auto* job = static_cast<PackJob*>(user);
+    if (!job->rgb[index].empty()) {
+        job->packed[index] = terrain::pack_foliage(job->rgb[index], job->op[index], job->w, job->h);
+    }
+}
+
 }  // namespace
 
 void TerrainPreview::build_impostor_classes(const std::vector<std::array<godot::Ref<godot::Image>, 2>>& impostors) {
@@ -60,10 +77,17 @@ void TerrainPreview::build_impostor_classes(const std::vector<std::array<godot::
     constexpr int W = IMPOSTOR_ATLAS_COLS * IMPOSTOR_CELL_PX;
     constexpr int H = IMPOSTOR_ATLAS_ROWS * IMPOSTOR_CELL_PX;
     constexpr int CELLS = IMPOSTOR_ATLAS_COLS * IMPOSTOR_ATLAS_ROWS;
+    PackJob job;
+    job.w = W;
+    job.h = H;
+    std::array<std::vector<VariantModel*>, IMPOSTOR_CLASSES> all_members;
+    std::array<godot::PackedVector4Array, IMPOSTOR_CLASSES> all_dims;
+    std::array<godot::PackedVector3Array, IMPOSTOR_CLASSES> all_tints;
+    std::array<std::array<float, 4>, IMPOSTOR_CLASSES> all_maxd{};
     for (int c = 0; c < IMPOSTOR_CLASSES; ++c) {
         ImpostorClass& ic = models_.classes[static_cast<std::size_t>(c)];
         ic = ImpostorClass{};
-        std::vector<VariantModel*> members;
+        std::vector<VariantModel*>& members = all_members[static_cast<std::size_t>(c)];
         for (VariantModel& vm : models_.variants) {
             if (vm.cls == c) {
                 members.push_back(&vm);
@@ -77,11 +101,13 @@ void TerrainPreview::build_impostor_classes(const std::vector<std::array<godot::
                                  std::to_string(CELLS) + " cells";
             return;
         }
-        std::vector<std::uint8_t> rgb(static_cast<std::size_t>(W) * H * 3, 0);
-        std::vector<std::uint8_t> op(static_cast<std::size_t>(W) * H, 0);
-        std::array<float, 4> maxd{};
-        godot::PackedVector4Array dims;
-        godot::PackedVector3Array tints;
+        std::vector<std::uint8_t>& rgb = job.rgb[static_cast<std::size_t>(c)];
+        std::vector<std::uint8_t>& op = job.op[static_cast<std::size_t>(c)];
+        rgb.assign(static_cast<std::size_t>(W) * H * 3, 0);
+        op.assign(static_cast<std::size_t>(W) * H, 0);
+        std::array<float, 4>& maxd = all_maxd[static_cast<std::size_t>(c)];
+        godot::PackedVector4Array& dims = all_dims[static_cast<std::size_t>(c)];
+        godot::PackedVector3Array& tints = all_tints[static_cast<std::size_t>(c)];
         dims.resize(CELLS);
         tints.resize(CELLS);
         for (std::size_t k = 0; k < members.size(); ++k) {
@@ -107,6 +133,24 @@ void TerrainPreview::build_impostor_classes(const std::vector<std::array<godot::
                 maxd[d] = std::max(maxd[d], vm.dims[d]);
             }
         }
+    }
+    // The five atlases packed at once (coverage-kept mipmaps of 8 M texels each).
+    {
+        godot::WorkerThreadPool* pool = godot::WorkerThreadPool::get_singleton();
+        const int64_t id = pool->add_native_group_task(&pack_task, &job, IMPOSTOR_CLASSES, IMPOSTOR_CLASSES, true, "impostor atlases");
+        pool->wait_for_group_task_completion(id);
+    }
+    for (int c = 0; c < IMPOSTOR_CLASSES; ++c) {
+        ImpostorClass& ic = models_.classes[static_cast<std::size_t>(c)];
+        const std::vector<VariantModel*>& members = all_members[static_cast<std::size_t>(c)];
+        if (members.empty()) {
+            continue;
+        }
+        const std::vector<std::uint8_t>& rgb = job.rgb[static_cast<std::size_t>(c)];
+        const std::vector<std::uint8_t>& op = job.op[static_cast<std::size_t>(c)];
+        const std::array<float, 4>& maxd = all_maxd[static_cast<std::size_t>(c)];
+        const godot::PackedVector4Array& dims = all_dims[static_cast<std::size_t>(c)];
+        const godot::PackedVector3Array& tints = all_tints[static_cast<std::size_t>(c)];
         // The class's alpha-weighted mean colour (backlight).
         std::array<double, 3> mean{};
         double n = 0.0;
@@ -121,7 +165,7 @@ void TerrainPreview::build_impostor_classes(const std::vector<std::array<godot::
         for (double& m : mean) {
             m = n > 0.0 ? m / n : 0.1;
         }
-        const std::vector<std::uint8_t> packed = terrain::pack_foliage(rgb, op, W, H);
+        const std::vector<std::uint8_t>& packed = job.packed[static_cast<std::size_t>(c)];
         if (packed.empty()) {
             models_.v9_problem = "impostor class " + std::to_string(c) + ": the atlas does not pack";
             return;

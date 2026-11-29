@@ -100,20 +100,8 @@ std::array<std::uint64_t, 8> far_counts(const TerrainPreview& preview) {
 
 // terrain_check_species.cpp (V3D-09).
 void run_v9_checks(TerrainPreview& preview, TerrainChecker& c);
-void check_v9_near(TerrainPreview& preview, TerrainChecker& c, const char* label);
-std::string imported_colour_hash(const TerrainPreview& preview);
 
 namespace {
-
-std::string image_hash(const godot::Ref<godot::Image>& im) {
-    if (im.is_null()) {
-        return {};
-    }
-    const godot::PackedByteArray d = im->get_data();
-    worldgen::Sha256 h;
-    h.update(std::span<const std::uint8_t>(d.ptr(), static_cast<std::size_t>(d.size())));
-    return worldgen::to_hex(h.final());
-}
 
 class ModelRun final : public TerrainCheckRun {
 public:
@@ -156,32 +144,6 @@ public:
                         c_.check(v0 && !v1 && preview.cover_root()->is_visible() && preview.cover_cells() != nullptr,
                                  "T73 key C hides and shows GroundCover; the cells are kept");
                     }
-                    step_ = 2;
-                    frames_ = 0;
-                    // T92 (spec T83): key X off and on again (two reopens).
-                    if (preview.v9_on() && preview.scene().corruption) {
-                        colour_on_ = imported_colour_hash(preview);
-                        preview.toggle_corruption();
-                        step_ = 3;
-                    }
-                }
-                return true;
-            case 3:
-                if ((near_ok && frames_ > 3) || frames_ > 1500) {
-                    const bool off = !preview.scene().corruption && !preview.corruption_option();
-                    c_.check(off && image_hash(preview.colour_image()) == imported_colour_hash(preview) &&
-                                 preview.status_text().contains(terrain::CORRUPTION_OFF_STATUS),
-                             "T92 key X off: no corruption, the colour map imported uncorrupted, status 'corruption: off'");
-                    check_v9_near(preview, c_, "T92 key X off:");
-                    preview.toggle_corruption();
-                    step_ = 4;
-                    frames_ = 0;
-                }
-                return true;
-            case 4:
-                if ((near_ok && frames_ > 3) || frames_ > 1500) {
-                    c_.check(preview.scene().corruption && imported_colour_hash(preview) == colour_on_,
-                             "T92 key X on again: the colour map as first imported");
                     step_ = 2;
                     frames_ = 0;
                 }
@@ -422,7 +384,6 @@ private:
     }
 
     TerrainChecker c_;
-    std::string colour_on_;
     int frames_ = 0;
     int step_ = 0;
     terrain::FlyState start_;

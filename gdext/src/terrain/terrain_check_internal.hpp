@@ -56,6 +56,8 @@ void run_texture_key_checks(TerrainPreview& preview, const TerrainCheckOptions& 
 bool models_run(const TerrainPreview& preview);
 std::unique_ptr<TerrainCheckRun> start_model_check(TerrainPreview& preview, const TerrainCheckOptions& options,
                                                    TerrainChecker& c);
+// V3D-09 T92 (terrain_check_species.cpp): key X, one synchronous reopen.
+void run_corruption_key_check(TerrainPreview& preview, TerrainChecker& c);
 // A run that checks the markers alone (--year or --at-marker): the checks of
 // V3D-01 to V3D-04 are left to the other runs.
 bool markers_only_run(const TerrainPreview& preview);

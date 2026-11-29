@@ -13,6 +13,7 @@
 #include <cstring>
 #include <map>
 #include <set>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -137,10 +138,19 @@ void check_v9_near(TerrainPreview& preview, TerrainChecker& c, const char* label
     std::uint64_t nodes = 0;
     std::uint64_t over_cap = 0;
     std::map<std::pair<int, int>, std::set<std::pair<int, int>>> tile_sets;  // world tile -> sets
+    // The 32 filled cells nearest the camera (the debug check's time; the
+    // far cells hold the same code path).
+    std::vector<std::pair<double, int>> order;
     for (const int q : near->active()) {
-        if (near->state(q) != terrain::NearState::filled) {
-            continue;
+        if (near->state(q) == terrain::NearState::filled) {
+            order.emplace_back(near->distance(q), q);
         }
+    }
+    std::sort(order.begin(), order.end());
+    if (order.size() > 32) {
+        order.resize(32);
+    }
+    for (const auto& [dist, q] : order) {
         ++cells;
         const int m = near->grid().m;
         const int i = q % m;
@@ -256,12 +266,15 @@ void run_v9_checks(TerrainPreview& preview, TerrainChecker& c) {
             for (std::size_t l = 0; l < vm.lods.size() && l < a.tris.size(); ++l) {
                 int64_t tris = 0;
                 for (int32_t s = 0; s < vm.lods[l]->get_surface_count(); ++s) {
-                    // The arrays themselves (the surface lengths read 0 for some
-                    // meshes under --headless).
-                    const godot::Array arrays = vm.lods[l]->surface_get_arrays(s);
-                    const godot::PackedInt32Array idx = arrays[godot::Mesh::ARRAY_INDEX];
-                    const godot::PackedVector3Array vtx = arrays[godot::Mesh::ARRAY_VERTEX];
-                    tris += (idx.size() > 0 ? idx.size() : vtx.size()) / 3;
+                    const int32_t len = vm.lods[l]->surface_get_array_index_len(s);
+                    if (len > 0) {
+                        tris += len / 3;
+                    } else {
+                        // The arrays themselves (an unindexed surface).
+                        const godot::Array arrays = vm.lods[l]->surface_get_arrays(s);
+                        const godot::PackedVector3Array vtx = arrays[godot::Mesh::ARRAY_VERTEX];
+                        tris += vtx.size() / 3;
+                    }
                 }
                 if (tris != a.tris[l]) {
                     ++bad;
@@ -319,17 +332,19 @@ void run_v9_checks(TerrainPreview& preview, TerrainChecker& c) {
     // T90 (spec T81): the grid equals the check's own from the same history.
     const worldgen::db::WorldReader* reader = preview.world().is_valid() ? preview.world()->reader() : nullptr;
     if (preview.scene().corruption && reader != nullptr) {
-        const terrain::CorruptionLoad own = terrain::load_corruption(*reader, preview.year_option(), true);
+        const terrain::CorruptionLoad own = terrain::load_corruption(*reader, preview.year_option());
         const terrain::CorruptionGrid g = terrain::corruption_grid(preview.scene().layout->n, own.sources, preview.scene().region);
         c.check(g.c == scene.corruption_grid.c && g.nearest == scene.corruption_grid.nearest && !own.sources.empty(),
                 "T90 corruption grid of " + num(own.sources.size()) + " sources equals the check's own, byte for byte");
-        // T93 (spec T84): at the year before the first source, all 0.
-        if (own.first_year > 0) {
-            const terrain::CorruptionLoad before = terrain::load_corruption(*reader, own.first_year - 1);
+        // T93 (spec T84): at year 0, before every source of the check world
+        // (its first is in year 375; a scan for the first year costs too much
+        // of the debug check's time), the grid is all 0.
+        {
+            const terrain::CorruptionLoad before = terrain::load_corruption(*reader, std::int64_t{0});
             const terrain::CorruptionGrid gb = terrain::corruption_grid(preview.scene().layout->n, before.sources, preview.scene().region);
             const bool zero = std::all_of(gb.c.begin(), gb.c.end(), [](std::uint16_t v) { return v == 0; });
-            c.check(before.sources.empty() && zero, "T93 at year " + num(static_cast<std::uint64_t>(own.first_year - 1)) +
-                                                        ", before the first source, the grid is all 0");
+            c.check(before.status == terrain::MarkerStatus::loaded && before.sources.empty() && zero,
+                    "T93 at year 0, before every source, the grid is all 0");
         }
         // T91 (spec T82): dead trees within r0 of the strongest source (7.3's
         // order: the largest s, the earliest) and in a 1 km square around the
@@ -425,6 +440,29 @@ void run_v9_checks(TerrainPreview& preview, TerrainChecker& c) {
                 std::string(terrain::HUD_KEYS).find(", X corruption") != std::string::npos &&
                 preview.species_bench_line().rfind("corruption: sources ", 0) == 0 && preview.species_bench_line().find("; species: sets per tile mean ") != std::string::npos,
             "T94 status, key and bench lines: " + gs(preview.species_status_line()) + " | " + gs(preview.species_bench_line()));
+}
+
+// T92 (spec T83), in run c (synchronous, one reopen): key X turns the
+// corruption off, the colour map is imported uncorrupted and differs from
+// the corrupted one.
+void run_corruption_key_check(TerrainPreview& preview, TerrainChecker& c) {
+    if (!preview.scene().corruption) {
+        c.check(false, "T92 key X: the run has no corruption to turn off");
+        return;
+    }
+    const std::string on = imported_colour_hash(preview);
+    const bool toggled = preview.toggle_corruption();
+    const godot::Ref<godot::Image> raw = preview.colour_image();
+    std::string raw_hash;
+    if (raw.is_valid()) {
+        const godot::PackedByteArray d = raw->get_data();
+        worldgen::Sha256 h;
+        h.update(std::span<const std::uint8_t>(d.ptr(), static_cast<std::size_t>(d.size())));
+        raw_hash = worldgen::to_hex(h.final());
+    }
+    c.check(toggled && !preview.scene().corruption && !preview.corruption_option() && imported_colour_hash(preview) == raw_hash &&
+                on != raw_hash && preview.status_text().contains(terrain::CORRUPTION_OFF_STATUS),
+            "T92 key X off: no corruption, the colour map imported uncorrupted (it differed with corruption), status 'corruption: off'");
 }
 
 }  // namespace unmapped

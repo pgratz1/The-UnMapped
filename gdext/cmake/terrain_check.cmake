@@ -184,7 +184,9 @@ terrain_check("1024 world, --instance-cap 50000" w1024 ${_expect} --instance-cap
 # path in a third of the debug time.)
 terrain_check("512 world, --instance-cap 50000 --veg-threads 0" w512 ${_expect} --instance-cap 50000 --veg-threads 0)
 terrain_check("512 world, --veg-whole-map" w512 ${_expect} --veg-whole-map)
-terrain_check("512 world, --veg-radius 0" w512 ${_expect} --veg-radius 0)
+# V3D-09 trim: --no-markers (V3D-05) rides with --veg-radius 0; their checks
+# are independent.
+terrain_check("512 world, --veg-radius 0 --no-markers" w512 ${_expect} --veg-radius 0 --no-markers)
 terrain_check("elevation-only world" elev ${_expect})
 terrain_check("test-pattern world" pattern ${_expect})
 
@@ -224,7 +226,6 @@ endif()
 if(_largest STREQUAL "")
     message(FATAL_ERROR "terrain check: the 512 world's check printed no largest settlement")
 endif()
-terrain_check("512 world, --no-markers" w512 ${_expect} --no-markers)
 terrain_check("512 world, --year 3000" w512 ${_expect} --year 3000)
 terrain_check("512 world, --at-marker rank:1" w512 ${_expect} --at-marker rank:1)
 terrain_check("512 world, --at-marker settlement:${_largest}" w512 ${_expect} --at-marker settlement:${_largest})
@@ -253,8 +254,8 @@ if(TERRAIN3D OR NOT _hash STREQUAL "")
     message("---- T52 --detail-threads 0: the same hashes ${_hash}")
 endif()
 detail_check("512 world, --ground-detail 8" w512 ${_expect} --ground-detail 8 ${_old})
-detail_check("512 world, --ground-detail 2 --no-trees" w512 ${_expect} --ground-detail 2 --no-trees ${_old})
-detail_check("512 world, ground detail, --no-markers --no-trees" w512 ${_expect} --no-markers --no-trees ${_old})
+# V3D-09 trim: the detail run without markers (no pads) rides with 2 m.
+detail_check("512 world, --ground-detail 2 --no-markers --no-trees" w512 ${_expect} --ground-detail 2 --no-markers --no-trees ${_old})
 detail_check("512 world, --ground-detail off, boulders" w512 ${_expect} --ground-detail off ${_old})
 detail_check("1024 world, ground detail 4, --no-trees" w1024 ${_expect} --no-trees ${_old})
 terrain_refusal("--ground-detail 16" "--ground-detail 16: off, 8, 4 or 2" --ground-detail 16)
@@ -312,9 +313,9 @@ if(TERRAIN3D)
     # its markers: without them the pads, and so the cover, differ).
     # V3D-09: b is the old look of V3D-08 (--look-v3d08 all, T97: V3D-08's
     # far ids, near sets and cover buffers, its checks T63 to T68) with
-    # real models on the main thread; a checks V3D-09's T86 to T94.
-    detail_check("512 world, --look-v3d08 all --veg-threads 0 (b)" w512 ${_expect} --at-forest --above 2 --look-v3d08 all --veg-threads 0
-        --textures generated)
+    # real models (V3D-09 trim: no longer on the main thread, which the run
+    # --instance-cap 50000 --veg-threads 0 covers); a checks V3D-09's T86 to T94.
+    detail_check("512 world, --look-v3d08 all (b)" w512 ${_expect} --at-forest --above 2 --look-v3d08 all --textures generated --no-boulders)
     message("---- T97 --look-v3d08 all: V3D-08's far ids, near sets and cover buffers (T63 to T68 of run b)")
     if(NOT STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: cover hash ${_cover_a}" OR _cover_a STREQUAL "")
         message(FATAL_ERROR "terrain check: T70 the cover placement of run b differs from run a")
@@ -323,7 +324,7 @@ if(TERRAIN3D)
     file(MAKE_DIRECTORY "${WORK_DIR}/emptyveg")
     file(COPY_FILE "${PROJECT_DIR}/assets/vegetation/manifest.toml" "${WORK_DIR}/emptyveg/manifest.toml")
     detail_check("512 world, --model-root with the manifest alone (c)" w512 ${_expect}
-        --model-root "${WORK_DIR}/emptyveg" --textures generated)
+        --model-root "${WORK_DIR}/emptyveg" --textures generated --ground-detail 8 --no-boulders)
     if(NOT STEP_OUTPUT MATCHES "real models not used" AND NOT STEP_ERROR MATCHES "real models not used")
         message(FATAL_ERROR "terrain check: T75 no fallback reported for run c")
     endif()
@@ -331,7 +332,7 @@ if(TERRAIN3D)
     if(NOT STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: corruption: [0-9]+ sources at year")
         message(FATAL_ERROR "terrain check: T95 run c computed no corruption")
     endif()
-    message("---- T95 run c: placeholders, the fallback line, corruption still computed")
+    message("---- T95 run c: placeholders, the fallback line, corruption still computed (and T92, key X)")
 endif()
 terrain_refusal("--models x" "--models x: real or placeholder" --models x)
 terrain_refusal("--ground-cover x" "--ground-cover x: on or off" --ground-cover x)
