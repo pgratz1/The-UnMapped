@@ -506,48 +506,6 @@ processing = "none"
   height = 2048
 
 [[asset]]
-name = "lichen_rock"
-source = "Poly Haven"
-page = "https://polyhaven.com/a/lichen_rock"
-licence = "CC0-1.0"
-licence_url = "https://polyhaven.com/license"
-fetched = "2026-11-28"
-size_m = 2.0
-processing = "none"
-  [[asset.file]]
-  map = "colour"
-  file = "lichen_rock_diff_2k.jpg"
-  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/lichen_rock/lichen_rock_diff_2k.jpg"
-  bytes = 4010129
-  sha256 = "f2ec7a10c6cb929653278e00dcfb0e7e07aea178136a37eac7478d2b9cdd5e96"
-  width = 2048
-  height = 2048
-  [[asset.file]]
-  map = "height"
-  file = "lichen_rock_disp_2k.jpg"
-  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/lichen_rock/lichen_rock_disp_2k.jpg"
-  bytes = 961417
-  sha256 = "f1e7b11ae7f95250b62fb39006b5ae7f5e46db800bfa4a6cccc3f9d320132443"
-  width = 2048
-  height = 2048
-  [[asset.file]]
-  map = "normal_gl"
-  file = "lichen_rock_nor_gl_2k.jpg"
-  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/lichen_rock/lichen_rock_nor_gl_2k.jpg"
-  bytes = 4844348
-  sha256 = "89b28336282a07492080a20725d18c7649ae69b1d8e10187ffe143c804bd6d2c"
-  width = 2048
-  height = 2048
-  [[asset.file]]
-  map = "roughness"
-  file = "lichen_rock_rough_2k.jpg"
-  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/lichen_rock/lichen_rock_rough_2k.jpg"
-  bytes = 2108970
-  sha256 = "ad8a3ffad3cc15e8781958179db56dbcc9c82b50021076a0068c9e62d494a4c2"
-  width = 2048
-  height = 2048
-
-[[asset]]
 name = "mud_forest"
 source = "Poly Haven"
 page = "https://polyhaven.com/a/mud_forest"
@@ -631,6 +589,48 @@ processing = "none"
   width = 2048
   height = 2048
 
+[[asset]]
+name = "rock_face"
+source = "Poly Haven"
+page = "https://polyhaven.com/a/rock_face"
+licence = "CC0-1.0"
+licence_url = "https://polyhaven.com/license"
+fetched = "2026-11-28"
+size_m = 2.38
+processing = "none"
+  [[asset.file]]
+  map = "colour"
+  file = "rock_face_diff_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_face/rock_face_diff_2k.jpg"
+  bytes = 2971109
+  sha256 = "b989c832327538a9e546cca359417acb9a657d041f300407e8398daaf743f5bc"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "height"
+  file = "rock_face_disp_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_face/rock_face_disp_2k.jpg"
+  bytes = 879369
+  sha256 = "2b057d933924f800f0aa008b9d5a0011dbf2a91d7819fc412db12e02c6553814"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "normal_gl"
+  file = "rock_face_nor_gl_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_face/rock_face_nor_gl_2k.jpg"
+  bytes = 4158538
+  sha256 = "352b87db2502d54487b0ed8abdfb621fae2abf7d360a281b419f567346178cf0"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "roughness"
+  file = "rock_face_rough_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_face/rock_face_rough_2k.jpg"
+  bytes = 980027
+  sha256 = "91517cdc191bf60fdb135929e12041e2ad50dd7343b33f25dae75d87ba61b226"
+  width = 2048
+  height = 2048
+
 [licence]
 file = "LICENSE-CC0-1.0.txt"
 url = "https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt"
@@ -664,7 +664,7 @@ reason = "a 90 m aerial scan: 4.4 cm texels at 2K, a green blur at walking heigh
 id = 11
 planned = "rock_face"
 used = "Rock030"
-reason = "rock_face is red-brown with vertical streaks, not grey (second choice lichen_rock is red-brown too); no plain grey rock among the Poly Haven scans viewed, so ambientCG"
+reason = "rock_face is red-brown, not grey (it serves id 16; second choice lichen_rock is red-brown too); no plain grey rock among the Poly Haven scans viewed, so ambientCG"
 
 [[substitution]]
 id = 12
@@ -675,5 +675,5 @@ reason = "dark twig and track marks repeat visibly; Snow006 (3.1 second choice) 
 [[substitution]]
 id = 16
 planned = "rock_face_03"
-used = "lichen_rock"
-reason = "one long crack repeats visibly every 8 m and the second choice dry_riverbed_rock is horizontally banded; lichen_rock is dark brown rock with grey lichen"
+used = "rock_face"
+reason = "one long crack repeats visibly every 8 m and the second choice dry_riverbed_rock is horizontally banded; lichen_rock (tried) showed large pale lichen blotches, garish once brightened to the map; rock_face (3.1 first choice for id 11, which is brown not grey) is plain brown rock with fine vertical weathering"
