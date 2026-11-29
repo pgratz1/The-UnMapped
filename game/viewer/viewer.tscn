@@ -108,6 +108,14 @@ button_pressed = true
 tooltip_text = "Temples of the cults and their hidden sanctums (with Sites on)"
 text = "Temples"
 
+[node name="MarkArtifacts" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+button_pressed = true
+tooltip_text = "Artifacts in a hoard, lost, buried or enshrined, at their place (kept and borne ones are in the browser)"
+text = "Artifacts"
+
 [node name="MarkerLegend" type="ItemList" parent="Split/Sidebar"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -352,10 +360,11 @@ unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 current_tab = 0
-tab_count = 3
+tab_count = 4
 tab_0/title = "Civilizations"
 tab_1/title = "Figures"
 tab_2/title = "Gods"
+tab_3/title = "Artifacts"
 
 [node name="CivList" type="Tree" parent="Split/RightPane/Browser"]
 unique_name_in_owner = true
@@ -379,6 +388,17 @@ hide_root = true
 select_mode = 1
 
 [node name="GodList" type="Tree" parent="Split/RightPane/Browser"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.3
+columns = 4
+column_titles_visible = true
+hide_root = true
+select_mode = 1
+
+[node name="ArtifactList" type="Tree" parent="Split/RightPane/Browser"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2

@@ -163,8 +163,8 @@ public:
     void set_markers_enabled(bool on) noexcept { markers_enabled_ = on; }
     void set_marker_options(const worldgen::inspect::MarkerOptions& options) noexcept { marker_options_ = options; }
     // Recomputes the marker set of Y (empty when disabled or unavailable)
-    // into a scratch set; when it differs from the current one (the three
-    // lists; the year alone is no difference), swaps it in and returns true.
+    // into a scratch set; when it differs from the current one (the lists,
+    // P5-11 with the artifacts; the year alone is no difference), swaps it in and returns true.
     // The time it took is kept for --bench.
     bool update_markers();
     // The current set: the markers of Y, empty when disabled or unavailable.
@@ -201,6 +201,20 @@ public:
     [[nodiscard]] std::string settlement_faith_text(std::int64_t settlement) const;
     // The name of cult (faction) `id`, "cult <id>" when the world lacks it.
     [[nodiscard]] std::string cult_name(std::int64_t id) const;
+
+    // --- Artifacts (spec P5-11 11.2) -----------------------------------------
+    // The hover text of artifact `id` at Y (11.2 item 2): "<name>, <kind
+    // form> (<state word>[ by <holder name>]), since <year>": " by <monster
+    // name>" for a hoard (state 3), " by <realm name>" and " by <figure
+    // display name>" for the kept and borne states (shown only in the
+    // browser's list), and, a reading, " with <figure display name>" for an
+    // artifact buried with its bearer (state 5: "buried by" would name the
+    // dead as the one who buried it); lost and enshrined name no holder (the
+    // place is the map's). Empty before its making or for an id the world
+    // lacks.
+    [[nodiscard]] std::string artifact_text(std::int64_t id) const;
+    // The name of artifact `id`, "artifact <id>" when the world lacks it.
+    [[nodiscard]] std::string artifact_name(std::int64_t id) const;
 
 private:
     HistoryStatus status_ = HistoryStatus::none;

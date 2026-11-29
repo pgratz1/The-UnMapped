@@ -60,6 +60,8 @@ std::string marker_glyph_name(worldgen::inspect::GlyphKey key) {
             return key.declining || key.capital ? std::string() : std::string("temple");
         case worldgen::inspect::GLYPH_SANCTUM:
             return key.declining || key.capital ? std::string() : std::string("sanctum");
+        case worldgen::inspect::GLYPH_ARTIFACT:  // P5-11 11.1
+            return key.declining || key.capital ? std::string() : std::string("artifact");
         default: break;
     }
     const std::string_view word = worldgen::history::settlement_kind_word(key.base);
@@ -86,7 +88,8 @@ std::string figure_display_name(const worldgen::history::LoadedHistory& history,
 std::optional<worldgen::inspect::GlyphKey> marker_glyph_key(std::string_view name) {
     for (const std::uint8_t base : {GLYPH_RUIN, GLYPH_FADED, GLYPH_PASS, GLYPH_RING, worldgen::inspect::GLYPH_MINE,
                                     worldgen::inspect::GLYPH_TOWER, worldgen::inspect::GLYPH_SHRINE,
-                                    worldgen::inspect::GLYPH_TEMPLE, worldgen::inspect::GLYPH_SANCTUM}) {
+                                    worldgen::inspect::GLYPH_TEMPLE, worldgen::inspect::GLYPH_SANCTUM,
+                                    worldgen::inspect::GLYPH_ARTIFACT}) {
         if (name == marker_glyph_name(worldgen::inspect::GlyphKey{base, false, false})) {
             return worldgen::inspect::GlyphKey{base, false, false};
         }
@@ -328,12 +331,45 @@ std::string HistoryState::settlement_faith_text(std::int64_t settlement) const {
     return text;
 }
 
+std::string HistoryState::artifact_name(std::int64_t id) const {
+    const std::string* name = loaded() ? history_->view.name(worldgen::history::EntityType::artifact, id) : nullptr;
+    return name != nullptr && !name->empty() ? *name : "artifact " + std::to_string(id);
+}
+
+std::string HistoryState::artifact_text(std::int64_t id) const {
+    using worldgen::history::EntityType;
+    if (!loaded() || id < 1 || static_cast<std::uint64_t>(id) > history_->timeline.artifact_count()) {
+        return {};
+    }
+    const worldgen::history::ArtifactPlace p = history_->timeline.artifact_at(id, year_);
+    if (p.state == 0) {
+        return {};
+    }
+    const worldgen::history::HistoryView& view = history_->view;
+    const std::string* kind = view.artifact_kind_text(id);
+    std::string text = artifact_name(id) + ", " + (kind != nullptr ? *kind : std::string("an artifact")) + " (" +
+                       std::string(worldgen::inspect::artifact_state_word(p.state));
+    const auto named = [&view](EntityType type, std::int64_t holder, const char* word) {
+        const std::string* name = view.name(type, holder);
+        return name != nullptr && !name->empty() ? *name : std::string(word) + " " + std::to_string(holder);
+    };
+    switch (p.state) {
+        case 1: text += " by " + named(EntityType::civilization, p.holder, "civilization"); break;
+        case 2: text += " by " + figure_display_name(*history_, p.holder); break;
+        case 3: text += " by " + named(EntityType::monster, p.holder, "monster"); break;
+        case 5: text += " with " + figure_display_name(*history_, p.holder); break;
+        default: break;
+    }
+    return text + "), since " + std::to_string(p.since);
+}
+
 namespace {
 
 // The marker sets of two years are the same when their lists are (the
 // year itself is no difference, P4-04 8.1).
 bool same_markers(const worldgen::inspect::YearMarkers& a, const worldgen::inspect::YearMarkers& b) {
-    return a.sites == b.sites && a.settlements == b.settlements && a.places == b.places && a.passes == b.passes;
+    return a.sites == b.sites && a.settlements == b.settlements && a.places == b.places && a.passes == b.passes &&
+           a.artifacts == b.artifacts;
 }
 
 }  // namespace
@@ -348,6 +384,7 @@ bool HistoryState::update_markers() {
         markers_scratch_.settlements.clear();
         markers_scratch_.places.clear();
         markers_scratch_.passes.clear();
+        markers_scratch_.artifacts.clear();
     }
     const bool changed = !same_markers(markers_scratch_, markers_current_);
     if (changed) {
@@ -442,6 +479,12 @@ std::string HistoryState::holding_text(std::int64_t region) const {
         // P5-06 12: the realm's recorded ruler at Y.
         const std::int64_t ruler = history_->timeline.ruler_at(h->civ, year_);
         text += ruler != 0 ? ", ruled by " + figure_display_name(*history_, ruler) : std::string(", ruler unrecorded");
+        // P5-11 11.2 item 2: the artifacts the realm keeps at Y (before the faith,
+        // which P5-08 M18 reads as the hover's end).
+        const std::size_t kept = history_->timeline.artifacts_held(3, h->civ, year_).size();
+        if (kept != 0) {
+            text += ", artifacts: " + std::to_string(kept);
+        }
         // P5-08 11.2 item 2: the realm's faith at Y.
         const std::int64_t faith = history_->timeline.faith_at(h->civ, year_);
         if (faith != 0) {

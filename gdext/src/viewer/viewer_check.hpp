@@ -69,6 +69,10 @@ struct ViewerCheckOptions {
     // a sanctum, an ended temple at a standing settlement, a realm with a
     // faith and a cult (checks M16 to M18 and B16).
     bool expect_pantheon = false;
+    // P5-11 11.2: --expect-artifacts: the world must have a kept, a borne
+    // and a placed artifact at E, a realm keeping one and a realm block
+    // linking one (checks M19 to M21 and B17).
+    bool expect_artifacts = false;
     bool wired = false;
 };
 

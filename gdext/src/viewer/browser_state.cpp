@@ -153,7 +153,8 @@ bool BrowserState::event_filter(std::int64_t year, worldgen::inspect::EventFilte
                 out.civilization = selection.entity_id;
             } else if (selection.entity_type == BROWSER_FIGURE) {
                 out.figure = selection.entity_id;
-            } else if (selection.entity_type != BROWSER_GOD && selection.entity_type != BROWSER_CULT) {
+            } else if (selection.entity_type != BROWSER_GOD && selection.entity_type != BROWSER_CULT &&
+                       selection.entity_type != BROWSER_ARTIFACT) {
                 return false;
             }
             break;
@@ -190,9 +191,11 @@ bool BrowserState::refresh_list(const worldgen::history::LoadedHistory& history,
     if (event_filter(year, f)) {
         index_->select(history, f, scratch_);
         if (filter.scope == BrowserScope::entity &&
-            (selection.entity_type == BROWSER_GOD || selection.entity_type == BROWSER_CULT)) {
-            // P5-08: worldgen's EventFilter has no god or faction field; keep
-            // the events that name the selected god or cult as a participant.
+            (selection.entity_type == BROWSER_GOD || selection.entity_type == BROWSER_CULT ||
+             selection.entity_type == BROWSER_ARTIFACT)) {
+            // P5-08: worldgen's EventFilter has no god or faction field (nor,
+            // P5-11, an artifact field); keep the events that name the
+            // selected god, cult or artifact as a participant.
             const std::int64_t type = selection.entity_type;
             const std::int64_t id = selection.entity_id;
             std::erase_if(scratch_, [&history, type, id](std::int64_t e) {

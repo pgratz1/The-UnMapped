@@ -26,6 +26,11 @@
 #include <godot_cpp/classes/check_button.hpp>
 #include <godot_cpp/classes/item_list.hpp>
 #include <godot_cpp/classes/label.hpp>
+#include <godot_cpp/classes/line_edit.hpp>
+#include <godot_cpp/classes/option_button.hpp>
+#include <godot_cpp/classes/rich_text_label.hpp>
+#include <godot_cpp/classes/tab_bar.hpp>
+#include <godot_cpp/classes/tree.hpp>
 #include <godot_cpp/classes/spin_box.hpp>
 #include <godot_cpp/classes/texture2d.hpp>
 #include <godot_cpp/classes/time.hpp>
@@ -700,8 +705,12 @@ void check_with_history(Checker& check, ViewerScreen& screen, const ViewerCheckO
                         }
                     }
                 }
+                // P5-11 11.2 item 2: the artifacts it keeps, before the faith.
+                const auto kept = history.timeline.artifacts_held(3, civ, model->get_year()).size();
+                const godot::String artifacts =
+                    kept != 0 ? ", artifacts: " + num(static_cast<int64_t>(kept)) : godot::String();
                 return "   |   held by " + (c != nullptr ? to_godot(c->name) : godot::String("?")) + " since " +
-                       num(since) + ruled + faith;
+                       num(since) + ruled + artifacts + faith;
             }
             return since > 0 ? "   |   free since " + num(since) : godot::String("   |   free");
         };
@@ -896,7 +905,8 @@ void count_markers_changed() {
 }
 
 // The labels of the key list of 8.6 for the given options.
-std::vector<std::string> expected_marker_legend(bool faded, bool events, bool passes, bool mines = true) {
+std::vector<std::string> expected_marker_legend(bool faded, bool events, bool passes, bool mines = true,
+                                                bool artifacts = true) {
     std::vector<std::string> rows = {"hamlet", "village", "town", "city", "fortress", "capital", "declining", "ruin"};
     if (faded) {
         rows.emplace_back("old ruin");  // P5-06 25.1 (e)
@@ -915,6 +925,9 @@ std::vector<std::string> expected_marker_legend(bool faded, bool events, bool pa
         for (const char* label : {"shrine", "temple", "hidden sanctum"}) {  // P5-08 11.2
             rows.emplace_back(label);
         }
+    }
+    if (artifacts) {
+        rows.emplace_back("artifact");  // P5-11 11.2 item 1
     }
     return rows;
 }
@@ -949,7 +962,8 @@ const worldgen::inspect::SettlementMarker* model_settlement(const ViewerModel& m
 }
 
 bool same_marker_lists(const worldgen::inspect::YearMarkers& a, const worldgen::inspect::YearMarkers& b) {
-    return a.sites == b.sites && a.settlements == b.settlements && a.places == b.places && a.passes == b.passes;
+    return a.sites == b.sites && a.settlements == b.settlements && a.places == b.places && a.passes == b.passes &&
+           a.artifacts == b.artifacts;  // P5-11 11.1
 }
 
 // P5-06 25.1 (e): an old ruin (status 3, OLD_RUIN_YEARS or more) is faded.
@@ -1013,6 +1027,9 @@ std::vector<std::string> expected_marker_rows(const ViewerModel& model) {
             row(to_utf8(type_word(s)), s.settlement, s.x, s.y, marker_glyph_name(worldgen::inspect::glyph_of(s)), fill,
                 s.capital, small);
         }
+    }
+    for (const auto& a : m.artifacts) {  // P5-11 11.1: last, above every other entry
+        row("artifact", a.artifact, a.x, a.y, "artifact", rgb(worldgen::inspect::MARKER_ARTIFACT), false, false);
     }
     return rows;
 }
@@ -1742,7 +1759,10 @@ void check_depths(Checker& check, ViewerScreen& screen, const ViewerCheckOptions
         return "(no entry)";
     };
     // The text must end in the suffix and hold no other depth or seal part.
-    const auto fits = [](const std::string& text, const std::string& suffix, const char* lead) {
+    const auto fits = [](const std::string& full, const std::string& suffix, const char* lead) {
+        // P5-08: a settlement's hover may go on with "; <shrine or temple>"
+        // after the depth part; the depth part ends before it.
+        const std::string text = full.substr(0, full.find("; "));
         if (text.size() < suffix.size() || text.compare(text.size() - suffix.size(), suffix.size(), suffix) != 0) {
             return false;
         }
@@ -2039,9 +2059,15 @@ void check_pantheon_markers(Checker& check, ViewerScreen& screen, const ViewerCh
             const godot::Vector2i at = view->get_marker_screen_position(i);
             if (at.x >= 0) {
                 send_motion(screen, godot::Vector2(static_cast<float>(at.x), static_cast<float>(at.y)));
-                const bool hovered = view->get_hovered_marker() == i && to_utf8(screen.cell_label()->get_text()) == want;
+                const int64_t got = view->get_hovered_marker();
+                const bool hovered = got == i && to_utf8(screen.cell_label()->get_text()) == want;
+                // P5-11 11.1: an artifact enshrined at the site is drawn,
+                // and hit, above it.
+                const bool under_artifact =
+                    got >= 0 && got < model->get_markers().size() &&
+                    godot::String(godot::Dictionary(model->get_markers()[got])["type"]) == "artifact";
                 screen.hover_cell(-1, -1);
-                if (!hovered) {
+                if (!hovered && !under_artifact) {
                     wrong = "in " + std::to_string(y) + " the mouse over it shows '" +
                             to_utf8(screen.cell_label()->get_text()) + "'";
                     break;
@@ -2387,6 +2413,518 @@ void check_pantheon(Checker& check, ViewerScreen& screen, const ViewerCheckOptio
     const int64_t year = model->get_year();
     check_pantheon_markers(check, screen, options, lib);
     check_pantheon_browser(check, screen, options, lib);
+    model->set_year(year);
+}
+
+// --- Artifacts (P5-11 11.2): M19 to M21 and B17 -----------------------------
+
+// The check's own holding of artifact a at Y from the table rows: the one
+// with the largest seq whose from_year <= Y; nullptr before its making.
+const worldgen::db::ArtifactHoldingRow* holding_at(const worldgen::history::LoadedHistory& h, int64_t artifact,
+                                                   int64_t year) {
+    const worldgen::db::ArtifactHoldingRow* out = nullptr;
+    for (const auto& row : h.tables.artifact_holdings) {
+        if (row.artifact == artifact && row.from_year <= year && (out == nullptr || row.seq > out->seq)) {
+            out = &row;
+        }
+    }
+    return out;
+}
+
+// The check's own hover text of 11.2 item 2 for artifact a at Y, from the
+// table rows: "<name>, <a|an> <noun>[ of deep iron] (<state word>[ by|with
+// <holder>]), since <year>".
+std::string expected_artifact_text(const worldgen::history::LoadedHistory& h, int64_t artifact, int64_t year) {
+    const worldgen::db::ArtifactHoldingRow* held = holding_at(h, artifact, year);
+    const worldgen::db::ArtifactRow* row = nullptr;
+    for (const auto& a : h.tables.artifacts) {
+        row = a.id == artifact ? &a : row;
+    }
+    if (held == nullptr || row == nullptr) {
+        return {};
+    }
+    std::string noun = "?";
+    for (const auto& k : h.tables.artifact_kinds) {
+        noun = k.id == row->kind ? k.noun : noun;
+    }
+    const bool vowel = !noun.empty() && std::string("aeiou").find(noun.front()) != std::string::npos;
+    std::string text = row->name + ", " + (vowel ? "an " : "a ") + noun + (row->deep == 1 ? " of deep iron" : "");
+    const char* words[] = {"", "kept", "borne", "hoarded", "lost", "buried", "enshrined"};
+    text += std::string(" (") + (held->state >= 1 && held->state <= 6 ? words[held->state] : "?");
+    std::string holder;
+    if (held->state == 1) {
+        for (const auto& c : h.tables.civilizations) {
+            holder = c.id == held->holder ? c.name : holder;
+        }
+    } else if (held->state == 2 || held->state == 5) {
+        for (const auto& f : h.tables.figures) {
+            holder = f.id == held->holder ? worldgen::history::figure_display_name(f) : holder;
+        }
+    } else if (held->state == 3) {
+        for (const auto& m : h.tables.monsters) {
+            holder = m.id == held->holder ? m.name : holder;
+        }
+    }
+    if (held->state == 1 || held->state == 2 || held->state == 3) {
+        text += " by " + holder;
+    } else if (held->state == 5) {
+        text += " with " + holder;
+    }
+    return text + "), since " + std::to_string(held->from_year);
+}
+
+// The model's artifact entries (ids, in list order) at the current year.
+std::vector<int64_t> artifact_entries(const godot::Ref<ViewerModel>& model) {
+    std::vector<int64_t> out;
+    const godot::Array markers = model->get_markers();
+    for (int64_t i = 0; i < markers.size(); ++i) {
+        const godot::Dictionary m = markers[i];
+        if (godot::String(m["type"]) == "artifact") {
+            out.push_back(m["id"]);
+        }
+    }
+    return out;
+}
+
+// M19: the artifact entries at a few years are exactly the check's own
+// artifacts_placed; a placed artifact whose holding opened after a kept or
+// borne one (or its making): no entry the year before, at its holding's
+// year and at E an entry with glyph, fill, offset, place and the hover text
+// (model and mouse); a kept and a borne artifact at E have no entry. M20 the
+// Artifacts box. M21 a realm's kept artifacts in the territory hover.
+void check_artifact_markers(Checker& check, ViewerScreen& screen, const ViewerCheckOptions& options,
+                            const LibraryWorld& lib) {
+    godot::Ref<ViewerModel> model = screen.get_model();
+    const auto& h = *lib.history;
+    const int64_t end = model->get_end_year();
+    LayerMapView* view = screen.map_view();
+    // The pick: the first artifact whose open holding is placed (3 to 6) and
+    // whose holding before it is kept or borne (or none), from_year > 0;
+    // else the first artifact placed at E.
+    const worldgen::db::ArtifactHoldingRow* pick = nullptr;
+    for (const auto& row : h.tables.artifact_holdings) {
+        if (row.to_year || row.state < 3 || row.from_year < 1) {
+            continue;
+        }
+        const worldgen::db::ArtifactHoldingRow* before = holding_at(h, row.artifact, row.from_year - 1);
+        const bool clean = before == nullptr || before->state <= 2;
+        if (pick == nullptr || (clean && !(holding_at(h, pick->artifact, pick->from_year - 1) == nullptr ||
+                                           holding_at(h, pick->artifact, pick->from_year - 1)->state <= 2))) {
+            pick = &row;
+        }
+    }
+    const auto kept_or_borne = [&h, end](int64_t state) -> int64_t {
+        for (const auto& row : h.tables.artifact_holdings) {
+            if (!row.to_year && row.state == state && row.from_year <= end) {
+                return row.artifact;
+            }
+        }
+        return 0;
+    };
+    const int64_t kept = kept_or_borne(1);
+    const int64_t borne = kept_or_borne(2);
+    if (options.expect_artifacts && (pick == nullptr || kept == 0 || borne == 0)) {
+        check.expect(false, "M19 the world has a kept, a borne and a placed artifact at E (--expect-artifacts): kept " +
+                                num(kept) + ", borne " + num(borne) + ", placed " +
+                                num(pick != nullptr ? pick->artifact : 0));
+    }
+    // The entry sets against the check's own timeline.
+    {
+        std::string wrong;
+        std::vector<int64_t> years = {0, end / 2, end};
+        if (pick != nullptr) {
+            years.push_back(pick->from_year - 1);
+            years.push_back(pick->from_year);
+        }
+        for (const int64_t y : years) {
+            model->set_year(y);
+            const std::vector<int64_t> want = h.timeline.artifacts_placed(y);
+            if (artifact_entries(model) != want && wrong.empty()) {
+                wrong = "in " + std::to_string(y) + " the entries differ from artifacts_placed (" +
+                        std::to_string(want.size()) + " expected)";
+            }
+        }
+        model->set_year(end);
+        const std::vector<int64_t> at_end = artifact_entries(model);
+        for (const int64_t a : {kept, borne}) {
+            if (a != 0 && std::find(at_end.begin(), at_end.end(), a) != at_end.end() && wrong.empty()) {
+                wrong = "kept or borne ar" + std::to_string(a) + " has an entry at E";
+            }
+        }
+        // The artifacts are the last entries (drawn above every other).
+        const godot::Array markers = model->get_markers();
+        const auto n = static_cast<int64_t>(at_end.size());
+        for (int64_t i = markers.size() - n; i < markers.size() && wrong.empty(); ++i) {
+            if (godot::String(godot::Dictionary(markers[i])["type"]) != "artifact") {
+                wrong = "the artifact entries are not the last";
+            }
+        }
+        check.expect(wrong.empty(), "M19 the artifact entries at " + num(static_cast<int64_t>(years.size())) +
+                                        " years are the check's own artifacts_placed, last in the list; kept ar" +
+                                        num(kept) + " and borne ar" + num(borne) + " have none at E" +
+                                        (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
+    }
+    if (pick == nullptr) {
+        godot::UtilityFunctions::print("UNMAPPED-CHECK: info: M19 no artifact placed at E in this world");
+    } else {
+        const int64_t a = pick->artifact;
+        std::string wrong;
+        model->set_year(pick->from_year - 1);
+        const worldgen::db::ArtifactHoldingRow* before = holding_at(h, a, pick->from_year - 1);
+        if ((before == nullptr || before->state <= 2) && marker_entry(model, "artifact", a) >= 0) {
+            wrong = "an entry in " + std::to_string(pick->from_year - 1);
+        }
+        for (const int64_t y : {pick->from_year, end}) {
+            if (!wrong.empty()) {
+                break;
+            }
+            model->set_year(y);
+            const int64_t i = marker_entry(model, "artifact", a);
+            if (i < 0) {
+                wrong = "no entry in " + std::to_string(y);
+                break;
+            }
+            const auto place = h.timeline.artifact_at(a, y);
+            const godot::Dictionary m = model->get_markers()[i];
+            const int64_t oy = place.settlement != 0 ? -7 : 0;
+            if (godot::String(m["glyph"]) != "artifact" || int64_t(m["fill"]) != 0x46C8DC || int64_t(m["x"]) != place.x ||
+                int64_t(m["y"]) != place.y || int64_t(m["offset_x"]) != 0 || int64_t(m["offset_y"]) != oy ||
+                int64_t(m["state"]) != pick->state || bool(m["small"])) {
+                wrong = "entry " + to_utf8(godot::Variant(m).stringify());
+                break;
+            }
+            const std::string want = expected_artifact_text(h, a, y);
+            if (to_utf8(model->describe_marker(i)) != want || want.empty()) {
+                wrong = "in " + std::to_string(y) + " hover '" + to_utf8(model->describe_marker(i)) + "', expected '" +
+                        want + "'";
+                break;
+            }
+            const godot::Vector2i at = view->get_marker_screen_position(i);
+            if (at.x >= 0) {
+                send_motion(screen, godot::Vector2(static_cast<float>(at.x), static_cast<float>(at.y)));
+                const bool hovered = view->get_hovered_marker() == i && to_utf8(screen.cell_label()->get_text()) == want;
+                screen.hover_cell(-1, -1);
+                if (!hovered) {
+                    wrong = "in " + std::to_string(y) + " the mouse over it shows '" +
+                            to_utf8(screen.cell_label()->get_text()) + "'";
+                    break;
+                }
+            }
+        }
+        check.expect(wrong.empty(), "M19 ar" + num(a) + " (state " + num(pick->state) + " from " +
+                                        num(pick->from_year) + ") has no entry the year before, and in " +
+                                        num(pick->from_year) + " and " + num(end) +
+                                        " an entry with glyph artifact, its fill, place and offset, hover '" +
+                                        to_godot(expected_artifact_text(h, a, end)) + "'" +
+                                        (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
+    }
+    // M20: the Artifacts box, at E.
+    {
+        model->set_year(end);
+        const int64_t total = model->get_markers().size();
+        const auto n = static_cast<int64_t>(artifact_entries(model).size());
+        const auto has_row = [&model]() {
+            const auto labels = legend_labels(model->get_marker_legend());
+            return std::find(labels.begin(), labels.end(), std::string("artifact")) != labels.end();
+        };
+        const bool row_on = has_row();
+        screen.mark_artifacts()->set_pressed(false);
+        const bool off = !model->get_marker_option("artifacts") && artifact_entries(model).empty() &&
+                         model->get_markers().size() == total - n && !has_row();
+        screen.mark_artifacts()->set_pressed(true);
+        const bool back = model->get_marker_option("artifacts") && model->get_markers().size() == total && has_row();
+        check.expect(row_on && off && back && !screen.mark_artifacts()->is_disabled(),
+                     "M20 in " + num(end) + " the Artifacts box removes the " + num(n) +
+                         " artifact entries and the key row 'artifact', and brings them back");
+    }
+    // M21: a realm's kept artifacts in the territory hover, at E - 1.
+    {
+        const int64_t y = end > 0 ? end - 1 : 0;
+        model->set_year(y);
+        int64_t civ = 0;
+        int64_t region = 0;
+        for (const auto& c : h.tables.civilizations) {
+            if (civ != 0 || h.timeline.artifacts_held(3, c.id, y).empty()) {
+                continue;
+            }
+            for (const auto& r : lib.regions) {
+                const auto holding = model->history_state().holding(r.id);
+                if (region == 0 && holding && holding->civ == c.id) {
+                    region = r.id;
+                    civ = c.id;
+                }
+            }
+        }
+        if (civ == 0) {
+            check.expect(!options.expect_artifacts, "M21 a realm keeping an artifact and holding a region at " + num(y) +
+                                                        (options.expect_artifacts ? ": none (--expect-artifacts)" : ": none"));
+        } else {
+            int64_t n = 0;
+            for (const auto& row : h.tables.artifacts) {
+                const auto* held = holding_at(h, row.id, y);
+                n += held != nullptr && held->state == 1 && held->holder == civ ? 1 : 0;
+            }
+            const std::string text = model->history_state().holding_text(region);
+            const std::string part = ", artifacts: " + std::to_string(n);
+            check.expect(text.find(part) != std::string::npos,
+                         "M21 region " + num(region) + " of c" + num(civ) + " in " + num(y) + ": the hover has '" +
+                             to_godot(part) + "': '" + to_godot(text) + "'");
+        }
+    }
+    model->set_year(end);
+}
+
+// B17: the group artifacts, the Artifacts tab, an artifact selected from a
+// realm's artifacts: line and from an event's sentence, its block with
+// links, the events naming it, search and a click on a row.
+void check_artifact_browser(Checker& check, ViewerScreen& screen, const ViewerCheckOptions& options,
+                            const LibraryWorld& lib) {
+    godot::Ref<ViewerModel> model = screen.get_model();
+    if (!model->get_browser_available()) {
+        check.expect(false, "B17 the browser is available");
+        return;
+    }
+    const auto& h = *lib.history;
+    const auto& v = h.view;
+    const auto ids_of = [&model]() {
+        std::vector<int64_t> out;
+        const godot::PackedInt64Array ids = model->get_event_ids();
+        for (int64_t i = 0; i < ids.size(); ++i) {
+            out.push_back(ids[i]);
+        }
+        return out;
+    };
+    model->clear_selection();
+    model->set_browser_level("full");
+    model->set_browser_years(-1, -1);
+    model->set_browser_this_year(false);
+    // The group artifacts: kinds 111 to 118 by key (spec 8.1, 11.1).
+    {
+        std::set<int64_t> kinds;
+        for (const char* key : {"artifact_made", "artifact_taken", "artifact_lost", "artifact_hoarded",
+                                "artifact_recovered", "artifact_buried", "artifact_corrupted", "bearer_corrupted"}) {
+            if (const auto* k = v.catalogue().find(key)) {
+                kinds.insert(k->id);
+            }
+        }
+        std::vector<int64_t> want;
+        for (const auto& e : v.events()) {
+            if (kinds.count(e.row.kind) != 0) {
+                want.push_back(e.row.id);
+            }
+        }
+        godot::OptionButton* menu = screen.event_group();
+        const int32_t last = menu->get_item_count() - 1;
+        const bool offered = last >= 0 && menu->get_item_text(last) == "artifacts";
+        menu->select(last);
+        menu->emit_signal("item_selected", last);  // as a pick in the menu
+        const std::vector<int64_t> got = ids_of();
+        check.expect(offered && kinds.size() == 8 && got == want && !want.empty() &&
+                         godot::String(model->get_selection()["group"]) == "artifacts",
+                     "B17 the group 'artifacts' is the menu's last and lists the " +
+                         num(static_cast<int64_t>(want.size())) + " events of kinds 111 to 118 at full (got " +
+                         num(static_cast<int64_t>(got.size())) + ")");
+        menu->select(0);
+        menu->emit_signal("item_selected", 0);
+    }
+    // The Artifacts tab: every artifact, its state at the shown year.
+    {
+        const int64_t y = model->get_year();
+        std::string wrong;
+        godot::TreeItem* root = screen.artifact_list()->get_root();
+        int64_t i = 0;
+        const char* words[] = {"not yet made", "kept", "borne", "hoarded", "lost", "buried", "enshrined"};
+        for (godot::TreeItem* row = root != nullptr ? root->get_first_child() : nullptr; row != nullptr;
+             row = row->get_next(), ++i) {
+            if (static_cast<std::size_t>(i) >= h.tables.artifacts.size()) {
+                break;
+            }
+            const auto& a = h.tables.artifacts[static_cast<std::size_t>(i)];
+            const auto* held = holding_at(h, a.id, y);
+            const char* state = words[held != nullptr && held->state >= 1 && held->state <= 6 ? held->state : 0];
+            if ((int64_t(row->get_metadata(0)) != a.id || to_utf8(row->get_text(0)) != a.name ||
+                 to_utf8(row->get_text(2)) != state) &&
+                wrong.empty()) {
+                wrong = "row " + std::to_string(i) + " '" + to_utf8(row->get_text(0)) + "' state '" +
+                        to_utf8(row->get_text(2)) + "', expected ar" + std::to_string(a.id) + " '" + a.name + "' " + state;
+            }
+        }
+        const bool tabs = screen.entity_tabs()->get_tab_count() == 4 && screen.entity_tabs()->get_tab_title(3) == "Artifacts";
+        check.expect(wrong.empty() && i == static_cast<int64_t>(h.tables.artifacts.size()) && tabs &&
+                         (i > 0 || !options.expect_artifacts),
+                     "B17 the Artifacts tab (fourth) lists the " + num(static_cast<int64_t>(h.tables.artifacts.size())) +
+                         " artifacts in id order with their state in " + num(y) +
+                         (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
+    }
+    if (h.tables.artifacts.empty()) {
+        check.expect(!options.expect_artifacts, "B17 an artifact to select: none");
+        model->clear_selection();
+        model->set_browser_level("summary");
+        return;
+    }
+    const auto events_naming = [&v](int64_t id) {
+        std::vector<int64_t> out;
+        for (const auto& e : v.events()) {
+            for (const auto& p : e.participants) {
+                if (p.entity_type == 10 && p.entity_id == id) {
+                    out.push_back(e.row.id);
+                    break;
+                }
+            }
+        }
+        return out;
+    };
+    // A realm's artifacts: line and its first ar link.
+    int64_t civ = 0;
+    int64_t artifact = 0;
+    for (const auto& c : h.tables.civilizations) {
+        if (artifact != 0) {
+            break;
+        }
+        const godot::Array block = model->get_civilization_block(c.id);
+        for (int64_t i = 0; i < block.size() && artifact == 0; ++i) {
+            const godot::Dictionary line = block[i];
+            if (!godot::String(line["text"]).strip_edges().begins_with("artifacts:")) {
+                continue;
+            }
+            const godot::Array links = line["links"];
+            for (int64_t j = 0; j < links.size() && artifact == 0; ++j) {
+                const godot::String target = godot::Dictionary(links[j])["target"];
+                if (target.begins_with("ar")) {
+                    artifact = target.substr(2).to_int();
+                    civ = c.id;
+                }
+            }
+        }
+    }
+    if (artifact == 0) {
+        check.expect(!options.expect_artifacts, "B17 a realm block with an 'artifacts:' line linking an artifact: none");
+    } else {
+        model->select_civilization(civ);
+        const bool followed = model->follow_link("ar" + num(artifact));
+        const godot::Dictionary sel = model->get_selection();
+        const godot::Array block = model->get_artifact_block(artifact);
+        bool followable = true;
+        int64_t link_count = 0;
+        for (int64_t i = 0; i < block.size(); ++i) {
+            const godot::Array links = godot::Dictionary(block[i])["links"];
+            for (int64_t j = 0; j < links.size(); ++j) {
+                const godot::String target = godot::Dictionary(links[j])["target"];
+                ++link_count;
+                const bool plain = target.begins_with("ra") || target.begins_with("m");
+                followable = followable && (plain || model->can_follow_link(target));
+            }
+        }
+        std::string name;
+        for (const auto& a : h.tables.artifacts) {
+            name = a.id == artifact ? a.name : name;
+        }
+        const std::string detail = to_utf8(screen.browser_detail()->get_parsed_text());
+        const std::string first = block.is_empty() ? std::string() : to_utf8(godot::Dictionary(block[0])["text"]);
+        const bool held_line = block.size() >= 2 &&
+                               godot::String(godot::Dictionary(block[1])["text"]).strip_edges().begins_with("held:");
+        const std::vector<int64_t> want = events_naming(artifact);
+        const bool ok = followed && int64_t(sel["entity_type"]) == 10 && int64_t(sel["entity_id"]) == artifact &&
+                        godot::String(sel["scope"]) == "entity" && !first.empty() &&
+                        first.find(name) != std::string::npos && held_line && link_count > 0 && followable &&
+                        detail.find(first) != std::string::npos && screen.entity_tabs()->get_current_tab() == 3 &&
+                        screen.artifact_list()->is_visible() && ids_of() == want && !want.empty();
+        check.expect(ok, "B17 realm c" + num(civ) + "'s 'artifacts:' link ar" + num(artifact) + " (" + to_godot(name) +
+                             ") selects it: its [artifacts] and held: lines with " + num(link_count) +
+                             " followable links shown, the Artifacts tab forward, the " +
+                             num(static_cast<int64_t>(want.size())) + " events naming it listed (got " +
+                             num(model->get_event_ids().size()) + ")");
+    }
+    // An event whose sentence links an artifact: the link selects it.
+    {
+        int64_t event = 0;
+        godot::String target;
+        for (const auto& e : v.events()) {
+            if (event != 0) {
+                break;
+            }
+            const bool names = std::any_of(e.participants.begin(), e.participants.end(),
+                                           [](const auto& p) { return p.entity_type == 10; });
+            if (!names) {
+                continue;
+            }
+            const godot::Dictionary d = model->get_event_detail(e.row.id);
+            const godot::Array links = godot::Dictionary(d.get("sentence", godot::Dictionary())).get("links", godot::Array());
+            for (int64_t j = 0; j < links.size() && event == 0; ++j) {
+                const godot::String t = godot::Dictionary(links[j])["target"];
+                if (t.begins_with("ar")) {
+                    event = e.row.id;
+                    target = t;
+                }
+            }
+        }
+        model->clear_selection();
+        const bool selected = event != 0 && model->select_event(event);
+        const bool followed = selected && model->follow_link(target);
+        const godot::Dictionary sel = model->get_selection();
+        check.expect(followed && int64_t(sel["entity_type"]) == 10 &&
+                         "ar" + num(int64_t(sel["entity_id"])) == target,
+                     "B17 the sentence of e" + num(event) + " links " + target + " and following it selects the artifact");
+    }
+    // Search by name and a click on the first row of the list.
+    {
+        const auto& a = h.tables.artifacts.front();
+        model->clear_selection();
+        const godot::String query = to_godot(a.name);
+        screen.browser_search()->set_text(query);
+        screen.browser_search()->emit_signal("text_changed", query);
+        const godot::Array found = model->search_names(query);
+        int64_t at = -1;
+        for (int64_t i = 0; i < found.size() && at < 0; ++i) {
+            const godot::Dictionary r = found[i];
+            at = godot::String(r["target"]) == "ar" + num(a.id) && godot::String(r["kind"]) == "artifact" ? i : -1;
+        }
+        std::string problem;
+        if (at < 0) {
+            problem = "'" + a.name + "' does not list ar" + std::to_string(a.id) + " of kind artifact";
+        } else {
+            screen.search_results()->emit_signal("item_selected", at);
+            const godot::Dictionary s = model->get_selection();
+            if (int64_t(s["entity_type"]) != 10 || int64_t(s["entity_id"]) != a.id) {
+                problem = "selecting the result does not select it";
+            }
+        }
+        screen.browser_search()->set_text("");
+        screen.browser_search()->emit_signal("text_changed", godot::String());
+        model->clear_selection();
+        screen.entity_tabs()->set_current_tab(3);
+        screen.entity_tabs()->emit_signal("tab_changed", 3);
+        godot::TreeItem* root = screen.artifact_list()->get_root();
+        godot::TreeItem* first = root != nullptr ? root->get_first_child() : nullptr;
+        if (first != nullptr) {
+            first->select(0);
+            screen.artifact_list()->emit_signal("item_selected");  // as a click on the row
+            const godot::Dictionary s = model->get_selection();
+            if ((int64_t(s["entity_type"]) != 10 || int64_t(s["entity_id"]) != a.id) && problem.empty()) {
+                problem = "a click on the first row does not select ar" + std::to_string(a.id);
+            }
+        }
+        check.expect(problem.empty() && screen.artifact_list()->is_visible(),
+                     "B17 searching an artifact's name lists it (kind artifact) and selecting the result selects "
+                     "it; a click on a row of the Artifacts tab selects that artifact" +
+                         (problem.empty() ? godot::String() : ": " + to_godot(problem)));
+    }
+    model->clear_selection();
+    screen.entity_tabs()->set_current_tab(0);
+    screen.entity_tabs()->emit_signal("tab_changed", 0);
+    model->set_browser_level("summary");
+}
+
+void check_artifacts(Checker& check, ViewerScreen& screen, const ViewerCheckOptions& options) {
+    godot::Ref<ViewerModel> model = screen.get_model();
+    const LibraryWorld lib = open_library_world(model->get_world_path());
+    if (!lib.problem.empty()) {
+        check.expect(false, "M19 the check reads the world: " + to_godot(lib.problem));
+        return;
+    }
+    const int64_t year = model->get_year();
+    check_artifact_markers(check, screen, options, lib);
+    check_artifact_browser(check, screen, options, lib);
     model->set_year(year);
 }
 
@@ -3265,6 +3803,9 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
     }
     if ((options.expect_pantheon || options.expect_history == "loaded") && model->has_history()) {
         check_pantheon(check, screen, options);  // P5-08 11.2: M16 to M18, B16
+    }
+    if ((options.expect_artifacts || options.expect_history == "loaded") && model->has_history()) {
+        check_artifacts(check, screen, options);  // P5-11 11.2: M19 to M21, B17
     }
 
     // The reader's distinct errors reach Godot as code and message.
