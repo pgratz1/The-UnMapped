@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 4, decided 250, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 5, decided 250, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -26,6 +26,7 @@ From the 3D terrain track (merged 2026-11-28):
 | Q-P5-11a-1 | How strong is "moderate"? When an evil artifact would corrupt a ruler, general or hero, how often does that figure see the corruption and cast the artifact out? | Recommended: about 28% (one in four; the spec allows 20% to 40%), which gives lines of one to five corrupted figures with an occasional longer one. The build starts there; it is data. | `docs/specs/p5-11a-artifact-followups.md` 22 (branch `p5/11a-spec`) | |
 | Q-P5-11a-2 | The wording of an evil god's gift: "offered ... to <realm> in its affliction", "as the price of its favour", "under the mark it had set", "to bind it to the new faith". | Recommended: these phrases. They are data and can be reworded without a rule change. | `docs/specs/p5-11a-artifact-followups.md` 22 (branch `p5/11a-spec`) | |
 | Q-P5-11a-3 | Names for those who resist a dark relic: `the Wise` (ruler), `the Unbowed` (general), `the Steadfast` (hero); and every corrupted figure carries `the Dark`, `the Butcher` or `the Forsworn` even when it was also a conqueror. | Recommended: these names, with the corruption epithet ahead of `the Conqueror`. | `docs/specs/p5-11a-artifact-followups.md` 22 (branch `p5/11a-spec`) | |
+| Q-P5-11a-4 | Should a corrupted ruler always commit some act a reader can follow (a "dark deed" at the corruption itself, such as turning on a neighbour, an ally or their own general)? With the Butcher rule built, 16% of corruptions are cited by a later event (22.5% and 10.9% on the two samples); corrupted rulers, about 60% of corruptions, seldom declare a war in what is left of their reign. | Recommended: merge P5-11a as it is, and decide the dark deed as a small stage of its own, since it adds wars or betrayals and needs its own calibration. | `docs/design/proposals.md`, "P5-11a: the Butcher rule measured" (branch `p5/11a-int`) | |
 
 (2026-11-28: Paul answered the seven questions of P5-11 artifacts; the rows are in section 2.)
 
