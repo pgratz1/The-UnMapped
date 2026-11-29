@@ -418,10 +418,15 @@ def _held_reference(code: str, m: re.Match) -> bool:
 # figure(id), grown by new_figure( and every function of the file that calls
 # it) and lines_ (Line& through line(civ), which itself resizes lines_ when
 # civ is past its end, so any later line( call may move a held Line&).
+# The P5-11 artifacts audit added ArtifactsSubsystem's artifacts_ (Artifact&
+# through artifact(id), grown by try_make) and each artifact's holdings
+# (Holding& through open_holding(id) or holdings.back(), grown by open( and
+# move( and so by every move of 6.7): a Holding& held across a move dangles
+# when the holdings vector reallocates.
 _MEMBER_VECTORS = {"Monster": "monsters_", "Site": "sites_", "Place": "places_", "Figure": "figures_",
-                   "Line": "lines_"}
+                   "Line": "lines_", "Artifact": "artifacts_", "Holding": "holdings"}
 _MEMBER_ACCESSORS = {"monster": "monsters_", "site": "sites_", "place": "places_", "figure": "figures_",
-                     "line": "lines_"}
+                     "line": "lines_", "artifact": "artifacts_", "open_holding": "holdings"}
 _MEMBER_GROW = r"\s*(?:\.|->)\s*(?:push_back|emplace_back|emplace|insert|resize|assign|clear|erase|reserve)\s*\("
 _member_proxy_cache: dict = {}
 
@@ -887,11 +892,13 @@ RULES: tuple = (
     # vectors a subsystem owns (MonstersSubsystem::monsters_ and sites_).
     Rule(
         "history-member-held-reference",
-        "a local Monster& / Site& / Place& / Figure& / Line& (or pointer), or an auto& / auto* whose initializer "
-        "is a call of monster(, site(, place(, figure( or line( (nothing after it), that is used after a later "
-        "call that grows the vector it points into (monsters_, sites_, places_, figures_ or lines_ .push_back(, "
+        "a local Monster& / Site& / Place& / Figure& / Line& / Artifact& / Holding& (or pointer), or an auto& / "
+        "auto* whose initializer is a call of monster(, site(, place(, figure(, line(, artifact( or open_holding( "
+        "(nothing after it), that is used after a later call that grows the vector it points into (monsters_, "
+        "sites_, places_, figures_, lines_, artifacts_ or holdings .push_back(, "
         ".emplace_back(, .insert(, .resize(, ..., or a function of the same file that does so) in the same block",
-        "a reference or pointer into a subsystem's monster, site, place, figure or line vector is used after the "
+        "a reference or pointer into a subsystem's monster, site, place, figure, line, artifact or holding vector "
+        "is used after the "
         "vector grows: the "
         "append may reallocate it, and whether it does depends on the standard library's growth factor, so the "
         "use reads freed memory on one platform and not on another; re-fetch by id after the append, or copy "
