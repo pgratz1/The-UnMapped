@@ -1659,3 +1659,7 @@ Engine friction met in V3D-08 and V3D-09 (Godot 4.7.2, Terrain3D 1.1.0, everythi
 - Shaders in the shadow pass cannot see the main camera (CAMERA_POSITION_WORLD is the light's there), so a distance fade that must agree between the picture and its shadows reads the camera from a global shader parameter set each frame.
 - `StandardMaterial3D` clamps its albedo colour to 1, so a tint that lifts a dark texture needs a ShaderMaterial.
 - With culling off, back faces keep the front normal (lit from the wrong side); two-sided bark and cards turn the normal to the viewer in the shader.
+
+### V3D-09: juniper removed from the shrub communities (2026-11-29)
+
+Status: as built, recorded in spec V3D-09 r2 (5.2) and `gdext/README.md` ("Vegetation variety", Tune 2 item 5). Spec r1's `COMMUNITY` shrub rows (slots 5 bush, 23 lilac, 6 juniper, 14 dwarf pine) gave the WOODLAND juniper a share in classes A, C, M and H. As built that share goes to the dwarf pine: A 0/0/300/700 -> 0/0/0/1000, C 500/0/500/0 -> 500/0/0/500, M 400/0/300/300 -> 400/0/0/600, H 100/0/700/200 -> 100/0/0/900; W and L unchanged. Why: on Paul's flight a young tree a few metres off drew as a flat card. It was the juniper at LOD 0, whose leaf atlas is one nearly opaque blob on a few large cards. Slot 6 stays in the manifest for `--look-v3d08 species`. A juniper or other low conifer shrub needs a new source; none is chosen. Nothing touches the design or a world file.

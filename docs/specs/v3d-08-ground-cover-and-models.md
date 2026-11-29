@@ -1,6 +1,6 @@
 # V3D-08 Ground cover and real models
 
-Status: **r3, 2026-11-28, as built and tuned once; not yet flown by Paul; not pushed, pending Paul's word on the WOODLAND foliage textures (Q-V3D-08-9).** "As built" notes below state what exists; where a figure was not recorded, the text says "not measured". The record is `gdext/README.md`, "Real models and ground cover", the manifest `game/assets/vegetation/manifest.toml` and the V3D-08 entry of `docs/design/proposals.md`. r2 was **approved by Paul on 2026-11-28 with the recommendations of Q-V3D-08-1 to 6 accepted**; on Q-V3D-08-6 Paul read the mod's description on 2026-11-28 and reports that the textures appear to be free to use as well, so the engineer may keep the author's bark and foliage textures (manifest `textures = "author"`, with Paul's reading and date recorded) and falls back to CC0 maps for any texture whose files or names point to Skyrim or another author (r2: WOODLAND becomes a named source for seven model sets, 7.6). Eighth stage of the 3D terrain viewer track (`docs/handoff-3d-terrain-viewer.md`), on top of V3D-01 r3 to V3D-06 r2 and V3D-07 r1 as built ("V3D-0n m" refers to their sections; "README" is `gdext/README.md`, "Terrain preview"). It answers Paul's judgement of V3D-07: close up the ground looks much better, but bare textures repeat from a distance, nothing breaks up the surface, and the generated trees, shrubs, snags and boulders look cartoonish against photo ground. Sources: **CC0 from Poly Haven first and ambientCG second** (V3D-07, Paul 2026-11-28), and, for exactly seven tree and shrub model sets, **WOODLAND - Flora Overhaul** under its author's open-permissions statement, which Paul read on 2026-11-28 (7.6). Quaternius and Kenney are CC0 but low-poly, which is the look to leave. Nothing else comes from WOODLAND, and nothing comes from any other Skyrim mod.
+Status: **r4, 2026-11-29, as built and tuned twice.** Paul flew the first tuned build on 2026-11-29; the second tuning round answers that flight. Q-V3D-08-9 is closed by his ruling of 2026-11-29: no WOODLAND texture is used (20). Sections marked **(r4)** describe the second round; V3D-09 later replaced most WOODLAND trees and met the draw-call budget at the 1024 forest view (its spec, 8.3). r3's text follows. "As built" notes below state what exists; where a figure was not recorded, the text says "not measured". The record is `gdext/README.md`, "Real models and ground cover", the manifest `game/assets/vegetation/manifest.toml` and the V3D-08 entry of `docs/design/proposals.md`. r2 was **approved by Paul on 2026-11-28 with the recommendations of Q-V3D-08-1 to 6 accepted**; on Q-V3D-08-6 Paul read the mod's description on 2026-11-28 and reports that the textures appear to be free to use as well, so the engineer may keep the author's bark and foliage textures (manifest `textures = "author"`, with Paul's reading and date recorded) and falls back to CC0 maps for any texture whose files or names point to Skyrim or another author (r2: WOODLAND becomes a named source for seven model sets, 7.6). Eighth stage of the 3D terrain viewer track (`docs/handoff-3d-terrain-viewer.md`), on top of V3D-01 r3 to V3D-06 r2 and V3D-07 r1 as built ("V3D-0n m" refers to their sections; "README" is `gdext/README.md`, "Terrain preview"). It answers Paul's judgement of V3D-07: close up the ground looks much better, but bare textures repeat from a distance, nothing breaks up the surface, and the generated trees, shrubs, snags and boulders look cartoonish against photo ground. Sources: **CC0 from Poly Haven first and ambientCG second** (V3D-07, Paul 2026-11-28), and, for exactly seven tree and shrub model sets, **WOODLAND - Flora Overhaul** under its author's open-permissions statement, which Paul read on 2026-11-28 (7.6). Quaternius and Kenney are CC0 but low-poly, which is the look to leave. Nothing else comes from WOODLAND, and nothing comes from any other Skyrim mod.
 
 **No world change.** The stage reads `world.db` and writes nothing to it or to the source tree at run time. `GENERATOR_VERSION`, the schema, every golden file and `world-hashes.sh` are unchanged; nothing under `worldgen/`, `tools/worldgen-cli/` or `game/data/` changes; Terrain3D is not edited. Added: model and cover files with their manifest under `game/assets/vegetation/`. Every position, yaw, scale, tint and count of trees, shrubs, reeds, snags and boulders is V3D-07's bit for bit; this stage changes what is drawn at each instance and adds a new, keyed ground-cover tier. Owner: viewer engineer.
 
@@ -67,6 +67,17 @@ Expected count per 2 m tile (4 m²) in Q8 (256 = one per tile = 0.25 per m²), p
 | 0, 11 to 16 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 **As built:** grassland's c0 is **1536** (1.5 per m²), lowered from 2560 in the tuning round; the other values are as the table.
+
+**(r4) Second tuning round: grass taller, denser and in patches.** Grassland's c0 is back to **2560**. `COVER_TARGET_M` is 0.8 m for grass (c0) and 0.7 m for dry grass (c1); the full row is 0.8, 0.7, 0.8, 0.6, 0.8, 0.25 m for c0 to c5. A seeded patch field `cover_patch` acts on c0 and c1: value noise on lattices of 18 m and 6 m, weights 0.7 and 0.3, stretched × 2.4 about its middle. Its value p (0 to 1000) gives:
+
+| p | count factor (per mille) |
+| --- | --- |
+| below 150 | 0 (bare) |
+| 150 to 350 | rising to 600 (thin) |
+| 350 to 650 | 600 to 1,300 (sward) |
+| 650 to 1,000 | up to 2,600 (thick stands) |
+
+The size factor runs from 600 to 1,600 per mille with p. Tested by U95.
 
 `COVER_DENSITY` in `cover.cpp`; tuned once against A1 and A8 (15), then reported. Marsh and fen use the grass tuft as a sedge stand-in (no sedge scan). Each kind has a size range (per mille of the model's own size, 10 bits as V3D-02 6.4): c0, c1 600 to 1,400; c2 700 to 1,300; c3, c4 800 to 1,200; c5 400 to 1,600.
 
@@ -208,6 +219,20 @@ WL = WOODLAND (7.6). A WL slot's "fallback" column is the Poly Haven species use
 
 Every change has a `[[substitution]]` row in the manifest. The Poly Haven fallbacks of the WOODLAND slots are not committed (they fail 7.1 as above). `SPECIES` keeps 16 slots.
 
+**(r4)** The WOODLAND slots keep the mod's model geometry only. Their foliage atlases are rendered from CC0 Poly Haven trees into the atlas regions the cards' UVs already use (7.6): spruce and young spruce from `fir_sapling`, small pine, dwarf pine and juniper from `pine_tree_01`, aspen from `tree_small_02`. Bark is CC0 (`pine_bark`, `bark_willow`); the juniper takes `pine_bark`. The glb files are unchanged.
+
+**(r4) Species by place** (`species_draw_at`, U96). Each tree or shrub instance carries its cell's place (elevation, north-facing gradient, steepness, fresh water within three cells, poor timber) and the hash of its stand: the nearest seeded site of a jittered 288 m grid. Trees draw from every tree slot with a mesh, across kinds (a broadleaf instance may be a spruce):
+
+| Term | Value (per mille of the conifer share) |
+| --- | --- |
+| start | 300 for a broadleaf instance, 700 for a conifer instance |
+| altitude | + 450 from 200 m to 800 m |
+| north slope | + 250 |
+| fresh water near | − 500 (aspen along rivers) |
+| clamp | 30 to 970 |
+
+Within the conifers the ground's weights of 6.2 apply, the small pine × (1 + 4 max(poor, steep)). Shrubs: juniper × (1 + 3 max(poor, steep)), dwarf pine × (1 + 2 altitude + 2 steep). The stand draws one dominant slot with these weights and multiplies it by `STAND_DOMINANCE` 8, so one species holds most of a stand. Positions, counts, scales and tints are unchanged. Only the slot changes, so the far tier's mesh ids and the near sets change.
+
 Height targets: the model is scaled once at load so its bounding height (rocks: the mean of its three extents) equals the target; V3D-02's per-instance scale (or V3D-06's boulder diameter) then multiplies it. So a tree's size distribution is V3D-02's. The near cell's box top becomes max over the species used of target × max scale + 2 m (spruce, slot 2: 18 × 1.40 + 2 = 27.2 m; V3D-03 6.1 had 22 m).
 
 ### 6.2 Species choice (normative)
@@ -252,6 +277,18 @@ LOD 0 to 2 keep the source's bark and leaf materials; leaves are alpha-tested ca
 - **Far tier: two LODs.** LOD 1 to 150 m, then the impostor to 6,000 m (snags 3,000 m); shadows from LOD 0 (the README's words). With four LODs per far id, Terrain3D creates more multimeshes than the renderer allocates on a 2048 map (thousands of "Null MM" errors and an empty forest). W48 holds for two LODs.
 - The near ranges of LOD 0 and 1 are those of the table (not restated by the README).
 
+**(r4) Per-instance LOD switch with a dither crossfade.** Every model LOD switch of 60 m or more is per instance (`lod_fade_glsl` in the shaders, the same formula in plain C++ `lod_fade` for U97):
+
+```
+h       = a hash of the instance origin, in [0, 1)
+switch  = nominal distance × (1 + 0.4 × (h − 0.5))
+band    = ± 6 % of switch, crossed with screen-space interleaved gradient noise
+          (the two LODs keep complementary pixels)
+d       = distance to the main camera, the global shader parameter unmapped_camera set every frame
+```
+
+Shadows read the same camera, so they pick the same LOD. Bark and rocks moved from `StandardMaterial3D` to a model shader with the same block. Each LOD mesh is a copy whose materials carry its switch (`lod_dither_switch`). Near nodes' visibility ranges are widened by the spread, the band and half their box's diagonal (`lod_node_range`). Terrain3D's far tier gets a fade margin of 64 m (its largest), so its two ranges overlap and the shaders choose. The last LOD of trees and snags ends at 1,250 m, and of rocks at 650 m, the same way (V3D-03's per-node fade is no longer used there). Switches under 60 m stay hard per node: LOD 0 to 1 at 30 to 40 m (where WOODLAND's two LODs are one mesh) and cover's 24 m. A band there drew the 4,000-triangle rock LOD 0 over two to three times the area. Shrubs take the impostor from **80 m** (was 120).
+
 **Far tier.** Terrain3D mesh ids become one per species slot of a far kind (slots 0 to 4, 13, 8, 9: eight ids; ids for shrub and reed stay with no instances). Each Terrain3D mesh asset gets the slot's four LODs and ranges (W48). The partition (V3D-03 4.2), T, S_far and every far instance's transform are unchanged; only the mesh id of an instance is now its slot. **Near tier.** Per filled cell, per slot with instances, per LOD, one multimesh (V3D-03 7.2 otherwise unchanged).
 
 ### 6.4 Materials and shadows
@@ -268,6 +305,11 @@ Shadows (Q-V3D-08-4): tree and snag LOD 0 to 2, shrub LOD 0 and rock LOD 0 to 1 
 - Each tree instance gets a small hue and value jitter from a hash of its origin, the same at every LOD.
 - Rocks cast from LOD 0 only (the table above: 0 and 1).
 - From 2.5 km the forest reads dark green: a forest window's mean (60, 78, 55) against V3D-07's placeholders (59, 78, 59).
+
+**(r4) Colour grade and fog.**
+
+- Lower saturation in one place: the `Environment`'s adjustment, `GRADE_SATURATION` 0.62, contrast 1.04, brightness 0.98. It mutes ground, grass, foliage, sea and sky alike. The tint targets are unchanged.
+- Distance fog, on by default: depth fog in the sky's horizon colour from 400 m to 16 km, at most 75 %, curve 1.1. The sea and the sky below the horizon take the same mix. `--fog on|off` and key F (9.1).
 
 ## 7. Files, prep and loading
 
@@ -335,7 +377,7 @@ The source textures are fetched at 1K. `git status` is clean after a prep run (t
 
 WOODLAND slots cost the same whether they keep the author's textures or are retextured with CC0 maps (7.6); a CC0 map shared by several slots is stored once. Room for 2 more species within 160 MB. Poly Haven fallbacks of WOODLAND slots are committed only when used. At 100 MB: leaves at 1K (trees 7 MB each), rocks at 1K, one shrub fewer: blurrier crowns under 10 m. Every file stays under 50 MiB; the largest is expected near 4 MB. If the set exceeds the budget: leaf normals to 1K, then rocks to 1K, then report.
 
-**As built: 21.5 MB** of the 160 MB budget (`budget_bytes` 160000000), the largest file 3 MB: 6 WOODLAND assets, 2 snags, 3 rocks and 6 cover kinds, 17 in all, textures at 1K. The budget's estimate assumed Poly Haven trees with 2K leaves; WOODLAND's models are light and none of those trees is used.
+**As built: 21.5 MB** of the 160 MB budget (`budget_bytes` 160000000), the largest file 3 MB: 6 WOODLAND assets, 2 snags, 3 rocks and 6 cover kinds, 17 in all, textures at 1K. The budget's estimate assumed Poly Haven trees with 2K leaves; WOODLAND's models are light and none of those trees is used. **(r4)** After the CC0 foliage atlases: **21.7 MB**.
 
 ### 7.6 WOODLAND (seven model sets, by the author's statement)
 
@@ -378,6 +420,17 @@ textures = "author"                    # or "cc0": see below; "cc0" names each C
 - **Textures:** the bark is CC0 (`pine_bark`, `bark_willow` from Poly Haven). The foliage atlases are the files the mod ships (`textures = "author"`, Paul's reading of 2026-11-28); the juniper uses the mod's texture for its whole model. These atlases carry **Skyrim's own texture file names** (a replacer's naming). The reading taken is that they are the author's work; the push waits for Paul's confirmation (Q-V3D-08-9).
 - Each WOODLAND asset carries the fields above; U80 refuses any NIF, DDS or other mod file under the root.
 
+**(r4) No WOODLAND texture** (Paul, 2026-11-29: the author's statement covers the models only, and the mod's page does not say its textures are free). None of the mod's textures, and nothing baked from them, stays. The rule above (`textures = "author"`) is withdrawn. Every WOODLAND asset is now `textures = "cc0"`, with a `texture_source` row for every map. Two new prep scripts:
+
+| Script | Does |
+| --- | --- |
+| `render_tiles.py` (Blender) | renders crops of a CC0 Poly Haven tree with Cycles' diffuse colour, coverage and normal passes. Each crop is an orthographic view cut to a slab by the camera's clip range: a branch from above with its stem at the tile's left edge, or a layer of the crown from the side. A contact sheet to choose from |
+| `woodland_atlas.py` (Blender's Python, for numpy and OpenImageIO) | reads only the leaf cards' positions and UVs from the NIF (`nif_reader.py`; no texture is opened); merges the cards' UV boxes into the atlas regions they use; finds for each region the UV direction towards the trunk; fills each region with one or two sprays turned so their stem meets that edge (`spray`: spruce, young spruce, small pine, dwarf pine) or with a mosaic of rounded clusters to a coverage (`cluster`: aspen 0.36 with tiles 0.12 to 0.24 of the region, so its single-triangle cards break up; juniper 0.85, hue +12 degrees, saturation 0.8, value 0.85). The cut edges of each tile are faded |
+
+Then `prep_model.py` runs on the new maps (impostors rebaked) and `make_manifest.py` writes the manifest. The NIF is the only WOODLAND source file. The tree sources are `fir_sapling` (fetched for this round), `pine_tree_01` and `tree_small_02`, all CC0 on their pages. U80 now refuses `textures = "author"`, a WOODLAND source file that is not a NIF, and a map without a `texture_source` row.
+
+The model geometry still rests on the author's open-permissions statement, which is not a formal licence. A written confirmation from the author is still wanted before any public release (16, Q-V3D-08-11). After V3D-09 only three WOODLAND sets remain in use: Juniper, Pine shrubs and Small pines (V3D-09 spec 3.1).
+
 ## 8. Performance budgets and how they are measured
 
 ### 8.1 Budgets (flat screen, RTX 4090 Laptop, 1600 × 900, everything on)
@@ -417,6 +470,24 @@ Before the tuning round: 10.0 ms, 4.01 M, 3,322 calls (1024 forest); 7.4 ms, 2.3
 | load ≤ +3.0 s | met: models build in 0.66 to 0.72 s |
 | cover cell on a worker, main-thread attach | not measured (the bench line exists) |
 
+**(r4) Measured after the second tuning round** (same machine and method):
+
+| View | V3D-08 (second round) |
+| --- | --- |
+| 1024 forest, 2 m | 6.0 ms, 10.6 M triangles, 3,755 draw calls, cover 36,893 |
+| 1024 rough, 2 m | 5.3 ms, 7.7 M, 3,228, cover 60,154 |
+| 2048 forest, 2 m | 7.0 ms, 10.9 M, 5,643, cover 34,366 |
+
+| Budget | Result (r4) |
+| --- | --- |
+| GPU time ≤ 8.0 ms | met at these views (indicative, as above) |
+| triangles ≤ 8 M | **missed** at the forest views (10.6 M, 10.9 M). The dither band draws the far tier's model LOD out to 214 m instead of 150 m (twice the area), and those trees also cast into the shadow splits. A fade margin of 40 m would cut it at the cost of a narrower band |
+| draw calls ≤ 3,000 | **missed** at every view (3,228 to 5,643). Not worked on in this round (Paul: no round for it) |
+| cover drawn ≤ 80,000 | met (at most 60,154) |
+| the other rows | not measured, as r3 |
+
+Both misses were taken up by V3D-09: at its gate 2 the 1024 forest view drew 7.9 M triangles and 2,960 draw calls (the shadow of each tree past LOD 0 is its class impostor card); the 2048 forest view stayed above 3,000 calls (3,913) but under V3D-08's 5,643, which is V3D-09's budget (its spec, 8.3).
+
 Expected triangles at the forest view (150 trees per ha, a third in the frustum): LOD 0 within 40 m about 25 trees × 24k = 0.6 M; LOD 1 to 150 m about 330 × 6k = 2.0 M; LOD 2 to 600 m about 5,300 × 400 = 2.1 M; impostors beyond about 300,000 × 4 = 1.2 M; cover 51,000 × 30 = 1.5 M: about 7.4 M. If the bench shows more, the first lever is LOD 1's distance (40 to 150 → 30 to 100 m), then LOD 0 to 16,000 tris.
 
 ### 8.2 Alpha-tested foliage and overdraw
@@ -443,6 +514,25 @@ Refusals (exit 1): `--models <v>: real or placeholder`, `--ground-cover <v>: on 
 **As built:** `--prep-models` is refused with a pointer to the prep scripts (7.3). New: `--gpu-view <label>` settles at the view as `--screenshot` does, then measures 300 frames of GPU time, triangles and draw calls and prints 9.3's view line. Whole-map placement (`--veg-whole-map`) keeps placeholders. Keys V and C were free (W54 holds).
 
 Keys: **V** models real or placeholder by reopening (as K; camera and look kept; the first switch to real loads, later ones reuse); **C** ground cover on or off (`GroundCover.visible`; bookkeeping keeps running, as key T). If either letter is taken in `HUD_KEYS`, the engineer takes the next free letter and records it. `HUD_KEYS` gains `, V models, C cover`.
+
+**(r4) Added in the second tuning round:**
+
+| Option or key | Meaning |
+| --- | --- |
+| `--fog on\|off`, key **F** | distance fog (6.4), default on. Refusal `--fog <v>: on or off` |
+| `--look-v3d07 <list>` | items now `models`, `cover`, `veg-shadows`, `fog`, `grade`; `all` restores all five, so `--look-v3d07 all` keeps the V3D-07 picture. Refusal `--look-v3d07 <v>: all, or a comma list of models, cover, veg-shadows, fog, grade` |
+| `--shot-sequence <n> <step>` | n screenshots step metres apart along the heading at the same height above the ground (files `<screenshot>-<k>.png`). Refusal: `a count from 2 to 64 and a positive step in metres` |
+
+### 9.4 Controls (r4; Paul, 2026-11-29)
+
+- **Mouse look is the default.** While the window has focus the cursor is captured and moving the mouse turns the view, no button held. **Escape** frees the cursor (the window can be left, "Open world..." and the other controls work). A click in the view captures it again, and so does the window regaining focus. Screenshot, bench and check runs never capture the mouse (`TerrainPreview::interactive()`).
+- **Ctrl** held is fast flight (× 4). **Shift** no longer speeds up. **Shift+N** stays the previous settlement.
+- **Right mouse held, then a left click** identifies what is under the pointer. The cursor is freed while the right button is held; releasing it captures the cursor again. The result is the last HUD line and stays until the next pick. The ray meets, nearest first:
+  1. a marker: an upright cylinder of 10 m around its anchor; the nearest-marker text (name, kind, realm, status, population, founding or ruin);
+  2. a tree, shrub, snag or rock: upright cylinders from the deterministic placement (the far tier along the ray's path, and the near tier's instances and boulders of the 3 × 3 near cells around the ground hit; no physics bodies). The line gives kind, species and slot, asset and source, and the LOD by nominal distance (far tier model or impostor, or near LOD k);
+  3. else the ground, from the height data: cell, ground type, biome, region, height, slope, roughness patch value and whether it is on a pad.
+  Ground cover is not picked.
+- Code: `pick.hpp` / `pick.cpp` (plain C++: `pick_ground`, `ray_cylinder`, `pick_first`, `MouseState`, `mouse_start`, `mouse_next`, `click_picks`; `fly_state`'s `FlyKeys` and `fly_input`) and `terrain_preview_pick.cpp` (`pick_text`, `pick_at_screen`, `set_mouse`). The key line is `HUD_KEYS`, the mouse line `HUD_MOUSE`.
 
 ### 9.2 Status lines
 
@@ -503,6 +593,19 @@ Two views of about 2016 × 2240 at 11.1 ms. Godot renders both views in one pass
 
 As built, `gdext-terrain-tests` has 106 cases.
 
+**(r4)** Added in the second tuning round, and with the controls:
+
+| Id | Test |
+| --- | --- |
+| U95 | `cover_patch` and its count and size factors (4.1 r4) |
+| U96 | `species_draw_at`: species by place and stand (6.1 r4) |
+| U97 | `lod_fade`: the per-instance switch and band (6.3 r4) |
+| U98 | picking: ground hit, cylinders, first hit (9.4) |
+| U99 | the mouse states (9.4) |
+| U100 | Ctrl fast, Shift not (9.4) |
+
+U80 and U81 to U84 were updated (U80: the CC0 texture rules of 7.6 r4). After the second round `gdext-terrain-tests` had 109 cases; the count with U98 to U100 is not recorded.
+
 ### 12.2 Terrain check (`gdext-terrain-check`; additions)
 
 Every existing run gains `--look-v3d07 all` and passes unchanged (T1 to T62). New runs on `w512` (seed 49): `a` the default; `b` `--ground-cover on --models placeholder --veg-threads 0`; `c` `--model-root <scratch>/empty` (manifest copy only); a headless bench; the refusals.
@@ -525,6 +628,18 @@ Every existing run gains `--look-v3d07 all` and passes unchanged (T1 to T62). Ne
 | T76 | `--look-v3d07 all`: no `GroundCover`, V3D-07's mesh assets, ranges and far ids (T12, T13, T17 unchanged) |
 
 **As built:** every earlier run gains `--look-v3d07 all` (or has `--look-v3d06 all`, which implies it). Three V3D-08 runs on w512 at the forest, 2 m up: `a` (default: T63 to T65, T67, T68, T71 to T74; T59's casters count only markers and sea when the models cast), `b` (`--models placeholder --veg-threads 0`, with `--textures generated`: T70, the cover placement hash equal to a's) and `c` (`--model-root` with the manifest alone, with `--textures generated`: T75, placeholders and no cover); the refusals. **Not built: T66, T69, and T76's mesh comparison** (T76 is covered by every earlier run passing unchanged). Check time: 88 s on `linux-gcc-release`, 228 s on `linux-gcc-debug` (265 s before the tuning round, which now generates the four worlds at once, each `generate` in a `cmake -P` helper writing its world's `generate.log`). The next stage that adds a run trims first. `gdext-headless-check` is unchanged.
+
+**(r4)** T65 also compares each near node's range with `lod_node_range`; T67 checks the model shader and every LOD's switch. Run `a` adds the control checks:
+
+| Id | Check |
+| --- | --- |
+| T81 | the mouse is captured by default when interactive, never in a check run |
+| T82 | Ctrl boosts, Shift does not; the key line |
+| T83 | a ray down onto the first marker gives its text |
+| T84 | the ground at cell (N/2, N/2 + 3) |
+| T85 | a lone far-tier tree from above gives its kind, species, slot and asset |
+
+Check time after the second round: 95 s on `linux-gcc-release`, 252 to 254 s on `linux-gcc-debug` run alone (an interactive preview was open on the machine; not trimmed further). V3D-09 trimmed it back to 242 s and then 225 s. `gdext-headless-check` is unchanged.
 
 Expected cost: about 15 s more in `linux-gcc-release` (model load about 2 s per run, the cover path), about 35 s in `linux-gcc-debug` (to about 240 s of the 300 s timeout). If debug passes 260 s, run `b` drops `--models`' load with `--models placeholder` already given and run `c` gains `--no-trees`.
 
@@ -552,6 +667,8 @@ X $W --bench; X $W $OLD --bench; X $OUT/seed42-2048.db --bench; X $W --bench --r
 
 As built, the tuning round's screenshots are `$OUT/v3d08b/<view>-final.png`: `calm-2`, `forest-2`, `forest-120`, `rough-2`, `rough-300`, `far`, and `calm-2-v3d07` with `--look-v3d07 all`. GPU figures come from `--gpu-view` (9.1).
 
+**(r4)** The second round's screenshots are `$OUT/v3d08c/shots/<view>-r<n>.png`; the last round of each view is the one to look at: `forest-2-r5`, `forest-120-r5`, `calm-2-r5`, `calm-2-v3d07-r4`, `rough-2-r5`, `foot-20-r4`, `far-r4` with `far-nofog-r5`, and the flight `flight-r5-0` to `-7` (8 frames 25 m apart, 20 m above the forest at `--at-forest`, `--shot-sequence`) with the contact sheet `flight-r5-sheet.png`. No LOD front shows in the flight.
+
 ## 13. By hand on a GPU (Paul)
 
 | Id | Look for |
@@ -569,7 +686,7 @@ As built, the tuning round's screenshots are `$OUT/v3d08b/<view>-final.png`: `ca
 3. Every tree, shrub, reed, snag and boulder has V3D-07's position, yaw, scale factor, tint and tier; the far tier's T, S_far and count are unchanged; species only choose the mesh.
 4. Cover instances are a pure function of (world, seed, ground options, `--cover-density`, cell), the same for every camera path, run, thread count and platform; none stands on water, a painted river, a pad's calm core, ground at or above 40°, or rock or snow blend ≥ 128 (stones excepted on rock).
 5. Each committed file's bytes and SHA-256 are those in the manifest; each source file's URL and SHA-256 are recorded.
-6. Nothing from WOODLAND is committed but converted glb files of its seven named sets and, when the credits allow it, the author's textures; no NIF, DDS or Skyrim-derived file is ever in the repository. As built: six sets (no snowberry), CC0 bark, the mod's foliage atlases (under Skyrim file names; Q-V3D-08-9).
+6. Nothing from WOODLAND is committed but converted glb files of its seven named sets and, when the credits allow it, the author's textures; no NIF, DDS or Skyrim-derived file is ever in the repository. As built (r4): six sets (no snowberry), geometry only; bark and foliage atlases are CC0 (7.6 r4). No texture of the mod, or anything baked from one, is committed.
 
 ## 15. Acceptance criteria
 
@@ -606,6 +723,15 @@ Luma, the ground region (rows 450 to 749), the HUD exclusion, σ9 and C5 are V3D
 | A10 | met: U80 passes; 21.5 MB of 160 MB; sources as 7.6 (author-statement for six WOODLAND sets) |
 | A11 | **partly missed**: T66, T69 and T76's mesh comparison not built; U80 to U94 and the built checks pass on Linux; Windows CI not yet run (not pushed); `git status` clean after the check and after a prep run |
 | A12 | pending: not yet flown by Paul |
+
+**(r4) Re-measured after the second round** (cover on against `--ground-cover off`, the `-r5` shots):
+
+| Id | Result (r4) |
+| --- | --- |
+| A1 | **partly missed**: 55 % on grassland (`calm-2`, met); 6 % in the rough patch (rough ground halves the grass, and the view falls on a thin patch); 17 % on forest floor |
+| A3 | **missed** on grassland and forest floor: largest band step 5.1 (grassland), 2.0 (rough), 3.8 (forest floor) against 3. The patches make the change from band to band uneven by design |
+| A7 | triangles and draw calls **missed** at this stage (8.1 r4); met at the 1024 forest view in V3D-09 |
+| A12 | Paul flew the first tuned build (2026-11-29); the second round answers it. His flight of the second round is not recorded here (V3D-09 followed) |
 
 ## 16. Risks
 
@@ -668,6 +794,16 @@ No `proposals.md` entry: nothing touches the design or the world file. The speci
 | Q-V3D-08-10 | Draw calls: 3,300 at 1024 and 4,850 at 2048 against the budget of 3,000. Raise the budget, or spend a stage on merging (fewer far species, or bigger near tiles) | budget missed and reported; no merge yet |
 | Q-V3D-08-11 | A written confirmation from the WOODLAND author before any public release (16) now covers every tree and shrub in the preview | needed before any release; without it every WOODLAND slot falls back (there is no Poly Haven fallback that passes 7.1, so the kinds would go back to placeholders) |
 
+**(r4) Answers and later state (2026-11-29):**
+
+| Id | State |
+| --- | --- |
+| Q-V3D-08-7 | superseded by V3D-09: LOLIPOP oak, maple and birch (CC BY 4.0) draw the broadleaf kind; the aspen is retired (V3D-09 Q-V3D-09-3) |
+| Q-V3D-08-8 | fallen trunks stay as snags; V3D-09 adds standing dead trees and stumps (slots 19 to 22, 24 to 28) |
+| Q-V3D-08-9 | **decided by Paul**: no WOODLAND texture; the foliage is rendered from CC0 Poly Haven trees (7.6 r4) |
+| Q-V3D-08-10 | not decided as a budget change; the 1024 forest view met 3,000 in V3D-09 (2,960 at its gate 2) |
+| Q-V3D-08-11 | still open: written confirmation wanted before a public release; it now covers the three WOODLAND sets V3D-09 keeps |
+
 ## 21. Open after this stage
 
 1. Paul's flight of the tuned build (G37 to G41) and his answers to 20.
@@ -678,8 +814,11 @@ No `proposals.md` entry: nothing touches the design or the world file. The speci
 6. W49, W53 and W55 not recorded.
 7. Wind, seasons, reeds and VR stay for later stages.
 
+**(r4) State after the second round:** item 2 is re-measured (A1 met on grassland only; A3 still missed, 15 r4). Item 3: GPU time met at the three views; triangles (10.6 M and 10.9 M) and draw calls (3,228 to 5,643) missed, taken up by V3D-09. Item 5: V3D-09 fills slots 0, 3 and 5 with LOLIPOP assets; slot 7 stays empty. Reeds became a ground-cover kind in V3D-09's fern pass. Q-V3D-08-11 is open (20).
+
 ## Revision notes
 
 - r1 (2026-11-28): first draft for Paul.
 - r2 (2026-11-28): WOODLAND is a named source for its seven model sets, by the author's statement that Paul read on 2026-11-28 (7.6: quoted text, manifest fields, texture rule, conversion with Blender and PyNifly outside the build, nothing from Skyrim committed, Poly Haven fallbacks). 6.1 reworked to 16 slots (spruce, small spruce, small pine, aspen, juniper, dwarf pine and snowberry from WOODLAND), with new weights, far ids (eight), box top 27.2 m and the budget estimate (22 assets, about 135 MB; 160 MB kept). A written confirmation from the author is needed before any public release (16). Q-V3D-08-6 is now the texture question. W55 and W56 added.
 - r3 (2026-11-28): as built and tuned once. No Poly Haven trees or shrubs (too heavy, or herbs); the aspen stands for every broadleaf, turned summer green; snowberry dropped; snags are fallen trunks; the plain-Python NIF reader instead of PyNifly; prep by Blender scripts; impostor as LOD 2 with a top card; two far LODs; near LOD 0 and 1 per 64 m tile; clump-card grass and the cover shader's tuning; `species_draw`, the foliage shader and `TINT_K_FOLIAGE`; `--gpu-view`; the asset set (21.5 MB); measured budgets and criteria, with GPU time, draw calls, A1, A3 and the unbuilt checks marked missed; results of W47 to W56; "Questions for Paul after the build" and "Open after this stage".
+- r4 (2026-11-29): as built and tuned twice, after Paul's flight. No WOODLAND texture: foliage atlases rendered from CC0 Poly Haven trees fitted to the WOODLAND card UVs, geometry only (7.6, Q-V3D-08-9 decided). Grass taller (0.8 m, dry 0.7 m) and denser (2,560) with the seeded patch field (4.1). Species by place and stand (6.1). Lower saturation and distance fog with `--fog` and key F (6.4). Per-instance hashed LOD switch with a dither crossfade, last LOD to 1,250 m, shrub impostor from 80 m (6.3). Options `--fog`, `--shot-sequence`, `--look-v3d07` items `fog` and `grade` (9.1). Controls: mouse look by default, Escape, Ctrl fast, Shift+N, right-held left-click picking (9.4). Tests U95 to U100 and T81 to T85 (12). Measured figures with triangles and draw calls missed at this stage (8.1, 15). Answers to 20.
