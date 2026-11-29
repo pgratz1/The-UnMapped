@@ -310,20 +310,28 @@ if(TERRAIN3D)
     # 240 s in debug): T54 to T62 are run a's and the earlier runs' part, and
     # neither T70's placement nor T75's fallback reads the textures (b keeps
     # its markers: without them the pads, and so the cover, differ).
-    detail_check("512 world, --models placeholder --veg-threads 0 (b)" w512 ${_expect} --at-forest --above 2 --models placeholder --veg-threads 0
+    # V3D-09: b is the old look of V3D-08 (--look-v3d08 all, T97: V3D-08's
+    # far ids, near sets and cover buffers, its checks T63 to T68) with
+    # real models on the main thread; a checks V3D-09's T86 to T94.
+    detail_check("512 world, --look-v3d08 all --veg-threads 0 (b)" w512 ${_expect} --at-forest --above 2 --look-v3d08 all --veg-threads 0
         --textures generated)
+    message("---- T97 --look-v3d08 all: V3D-08's far ids, near sets and cover buffers (T63 to T68 of run b)")
     if(NOT STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: cover hash ${_cover_a}" OR _cover_a STREQUAL "")
         message(FATAL_ERROR "terrain check: T70 the cover placement of run b differs from run a")
     endif()
     message("---- T70 cover placement of a and b equal: ${_cover_a}")
     file(MAKE_DIRECTORY "${WORK_DIR}/emptyveg")
     file(COPY_FILE "${PROJECT_DIR}/assets/vegetation/manifest.toml" "${WORK_DIR}/emptyveg/manifest.toml")
-    detail_check("512 world, --model-root with the manifest alone --no-markers (c)" w512 ${_expect}
-        --model-root "${WORK_DIR}/emptyveg" --no-markers --textures generated)
+    detail_check("512 world, --model-root with the manifest alone (c)" w512 ${_expect}
+        --model-root "${WORK_DIR}/emptyveg" --textures generated)
     if(NOT STEP_OUTPUT MATCHES "real models not used" AND NOT STEP_ERROR MATCHES "real models not used")
         message(FATAL_ERROR "terrain check: T75 no fallback reported for run c")
     endif()
     message("---- T75 run c fell back to placeholders")
+    if(NOT STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: corruption: [0-9]+ sources at year")
+        message(FATAL_ERROR "terrain check: T95 run c computed no corruption")
+    endif()
+    message("---- T95 run c: placeholders, the fallback line, corruption still computed")
 endif()
 terrain_refusal("--models x" "--models x: real or placeholder" --models x)
 terrain_refusal("--ground-cover x" "--ground-cover x: on or off" --ground-cover x)
@@ -331,4 +339,10 @@ terrain_refusal("--cover-radius 100" "--cover-radius 100: a multiple of 32 from 
 terrain_refusal("--cover-density 3000" "--cover-density 3000: a whole number from 0 to 2000" --cover-density 3000)
 terrain_refusal("--veg-shadows x" "--veg-shadows x: on or off" --veg-shadows x)
 terrain_refusal("--look-v3d07 trees" "--look-v3d07 trees: all, or a comma list of models, cover, veg-shadows" --look-v3d07 trees)
+# V3D-09 9 (T96, spec T87).
+terrain_refusal("--corruption x" "--corruption x: on or off" --corruption x)
+terrain_refusal("--look-v3d08 trees" "--look-v3d08 trees: all, or a comma list of species, cover, corruption, far" --look-v3d08 trees)
+terrain_refusal("--at-wood Q" "--at-wood Q: one of W, A, C, M, H, L, X" --at-wood Q)
+terrain_refusal("--at-wood L --at-corruption" "--at-wood cannot be combined with --at-corruption" --at-wood L --at-corruption)
+terrain_refusal("--at-corruption --at" "--at-corruption cannot be combined with --at, --at-forest or --at-marker" --at-corruption --at 10 10)
 message("terrain check: all runs passed")

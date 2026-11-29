@@ -538,6 +538,31 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse("--look-v3d07 " + text + godot::String(terrain::LOOK_V3D07_REFUSAL));
             }
+        } else if (arg == "--look-v3d08") {
+            // V3D-09 9.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            const std::optional<terrain::Look9> v = terrain::parse_look_v3d08(to_utf8(text));
+            if (v) {
+                look9_ = *v;
+            } else {
+                refuse("--look-v3d08 " + text + godot::String(terrain::LOOK_V3D08_REFUSAL));
+            }
+        } else if (arg == "--corruption") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            const std::optional<bool> v = terrain::parse_corruption(to_utf8(text));
+            if (v) {
+                corruption_opt_ = *v;
+            } else {
+                refuse("--corruption " + text + godot::String(terrain::CORRUPTION_REFUSAL));
+            }
+        } else if (arg == "--at-wood") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            at_wood_ = terrain::parse_at_wood(to_utf8(text));
+            if (!at_wood_) {
+                refuse("--at-wood " + text + godot::String(terrain::AT_WOOD_REFUSAL));
+            }
+        } else if (arg == "--at-corruption") {
+            at_corruption_ = true;
         } else if (arg == "--model-root" && has_one) {
             model_root_ = args[++i];
             if (!model_root_.ends_with("/")) {
@@ -564,6 +589,12 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
     if ((!look7_.light && !look7_.shadows && !look7_.ao && !look7_.macro && !look7_.projection) ||
         (!look_.rock && !look_.light && !look_.snow && !look_.shrubs && !look_.sea)) {
         look8_ = terrain::Look8{false, false, false, false, false};
+    }
+    look9_ = terrain::look9_after(look9_, look8_);  // V3D-09 9: --look-v3d07 all implies --look-v3d08 all
+    if (const std::string r = terrain::start_options_refusal(opt_at_.has_value(), at_forest_, !at_marker_.is_empty(), at_wood_.has_value(),
+                                                             at_corruption_);
+        !r.empty()) {
+        refuse(to_godot(r));
     }
     if (opt_above_ && opt_alt_) {
         refuse("--above cannot be combined with --alt");
@@ -611,6 +642,7 @@ void TerrainPreview::clear_world() {
     height_image_.unref();
     control_image_.unref();
     colour_image_.unref();
+    colour_corrupted_.unref();
     world_.unref();
     timings_ = TerrainTimings{};
 }
@@ -783,6 +815,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
     }
     timings_.control = now_usec() - t0;
     markers_load();  // V3D-06 13.1 step 2: the records and the pads' places
+    corruption_open();  // V3D-09 7.2, 7.3: the sources at the shown year and the grid
     build_detail();  // steps 3 and 4: the factor fields, the field, control and colour
     t0 = now_usec();
     scene_.vegetation = have_biome && !no_trees_;
@@ -798,6 +831,12 @@ bool TerrainPreview::open_world(const godot::String& path) {
             build_real_models();
         }
         scene_.models_real = want_models && t3d && models_.ok && models_.mask != 0;
+        // V3D-09: the new species, variants and far classes unless
+        // --look-v3d08 species or far (as built, far implies species).
+        scene_.v9 = scene_.models_real && look9_.species && look9_.far && models_.v9_problem.empty();
+        if (scene_.models_real && look9_.species && look9_.far && !models_.v9_problem.empty()) {
+            godot::UtilityFunctions::printerr("TerrainPreview: V3D-09 species not used: ", to_godot(models_.v9_problem));
+        }
         compute_open_tints();
     }
     veg_inputs_ = terrain::VegetationInputs{};
@@ -819,6 +858,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
         scene_.placement = terrain::place_vegetation(layout, scene_.heights, scene_.elevation, scene_.timber, scene_.water,
                                                      scene_.ground, scene_.seed, instance_cap_, &scene_.field);
     }
+    species_open();  // V3D-09 5, 8.2: the coast distance and the tile caps
     scene_.forest_column = have_biome ? terrain::forest_column(layout, scene_.ground) : n / 2;
     scene_.forest = terrain::forest_start_cell(layout, scene_.ground, scene_.forest_column);
     scene_.peak = terrain::peak_view(layout, scene_.elevation, scene_.ground);
@@ -855,6 +895,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
     boulder_inputs_.seed = scene_.seed;
     boulder_inputs_.rock_look = look_.rock;
 
+    corruption_colours();  // V3D-09 7.4 row 7
     const bool have_class = godot::ClassDBSingleton::get_singleton()->class_exists("Terrain3D");
     if (have_class && !no_terrain3d_) {
         if (!make_terrain()) {
@@ -984,11 +1025,14 @@ bool TerrainPreview::open_world(const godot::String& path) {
     // V3D-08 9.2.
     if (scene_.tiers) {
         if (scene_.models_real) {
-            const int placeholder = terrain::V3D08_SPECIES_SLOTS - models_.species;
+            const int placeholder = std::max(0, terrain::SPECIES_SLOTS - models_.species);
             status_lines_.push_back("models: real, " + godot::String::num_int64(models_.species) + " species (" +
                                     godot::String::num_int64(placeholder) + " slots drawn by others of their kind), " +
                                     godot::String::num_int64(static_cast<int64_t>((models_.file_bytes + 500000) / 1000000)) +
                                     " MB of files; built in " + ms(models_.total_usec) + " ms");
+            if (scene_.v9) {
+                status_lines_.push_back(to_godot(species_status_line()));  // V3D-09 9
+            }
         } else if (models_opt_real_ && look8_.models && models_.tried && !models_.ok) {
             status_lines_.push_back("models: real assets missing or damaged (" + to_godot(models_.problem) + "): placeholders used");
         } else {
@@ -1007,6 +1051,12 @@ bool TerrainPreview::open_world(const godot::String& path) {
     }
     if (const std::string items = terrain::restored_items_v3d07(look8_); !items.empty()) {
         status_lines_.push_back(to_godot("look: V3D-07 for " + items));
+    }
+    if (scene_.tiers) {
+        status_lines_.push_back(to_godot(corruption_status()));  // V3D-09 9
+    }
+    if (const std::string items = terrain::restored_items_v3d08(look9_); !items.empty()) {
+        status_lines_.push_back(to_godot("look: V3D-08 for " + items));
     }
     {
         const terrain::Look7 l = look7();
@@ -1128,7 +1178,27 @@ bool TerrainPreview::make_terrain() {
                 assets_object->call("set_texture_asset", 0, asset);
             }
         }
-        if (scene_.vegetation && scene_.models_real) {
+        if (scene_.vegetation && scene_.v9) {
+            // V3D-09 8.1: four far ids, one per class: the class's impostor
+            // alone (the model LODs are the near tier's), to its range end.
+            for (int c = 0; c < terrain::FAR_CLASSES; ++c) {
+                const ImpostorClass& ic = models_.classes[static_cast<std::size_t>(c)];
+                const godot::Variant asset = classes->instantiate("Terrain3DMeshAsset");
+                godot::Object* a = asset;
+                if (a == nullptr) {
+                    continue;
+                }
+                a->set("scene_file", ic.scene.is_valid() ? ic.scene : mesh_scenes_[static_cast<std::size_t>(c == 1 ? 1 : c == 0 ? 0 : 4)]);
+                a->set("name", godot::String("far class ") + godot::String::num_int64(c));
+                a->set("enabled", trees_visible_);
+                a->set("height_offset", 0.0f);
+                a->set("visibility_layers", 1);
+                a->set("cast_shadows", 0);
+                a->set("lod0_range", ic.far_end > 0.0f ? ic.far_end : 6000.0f);
+                a->set("fade_margin", 0.0f);
+                assets_object->call("set_mesh_asset", static_cast<int64_t>(c), asset);
+            }
+        } else if (scene_.vegetation && scene_.models_real) {
             // V3D-08 6.3: one mesh asset per far slot (ids of FAR_SLOTS),
             // its four LODs and ranges; a slot without a model takes its
             // kind's placeholder scene. Shadows on LOD 0 to 2 (W49).
@@ -1223,7 +1293,7 @@ bool TerrainPreview::make_terrain() {
     godot::TypedArray<godot::Image> images;
     images.push_back(height_image_);
     images.push_back(control_image_);
-    images.push_back(colour_image_);
+    images.push_back(colour_corrupted_.is_valid() ? colour_corrupted_ : colour_image_);  // V3D-09 7.4 row 7
     const float origin = scene_.layout->origin;
     const std::uint64_t t0 = now_usec();
     data->call("import_images", images, godot::Vector3(origin, 0.0f, origin), 0.0f, 1.0f);  // V3, V4
@@ -1239,6 +1309,7 @@ bool TerrainPreview::make_terrain() {
         height_image_.unref();
         control_image_.unref();
         colour_image_.unref();
+        colour_corrupted_.unref();
     }
     add_vegetation();
     import_end_usec_ = now_usec();  // the first frame starts after the transfer (V3D-02 12)
@@ -1262,6 +1333,12 @@ void TerrainPreview::add_vegetation() {
         return;
     }
     const std::uint64_t t0 = now_usec();
+    if (scene_.v9) {
+        add_vegetation_v9(instancer);  // V3D-09 8.1
+        instancer->call("update_mmis", -1, godot::Vector2i(0, 0), true);
+        timings_.transfer = now_usec() - t0;
+        return;
+    }
     // V3D-06 10: the instancer cells of the fine layout (32 vertices, 32 s m).
     const terrain::Layout& layout = scene_.field.layout;
     const float region_m = static_cast<float>(layout.region_size) * layout.spacing;
@@ -1276,7 +1353,7 @@ void TerrainPreview::add_vegetation() {
         by_id.resize(terrain::FAR_SLOTS.size());
         for (int kind = 0; kind < terrain::VEGETATION_KINDS; ++kind) {
             for (const terrain::Instance& in : scene_.placement.kinds[static_cast<std::size_t>(kind)]) {
-                const int d = terrain::species_draw_at(kind, in, models_.mask);
+                const int d = terrain::species_draw_at(kind, in, species_mask());
                 const int id = terrain::far_id_of_slot(d >= 0 ? d : terrain::species_of(kind, in.ground, in.hash));
                 if (id >= 0) {
                     by_id[static_cast<std::size_t>(id)].push_back(in);
@@ -1586,6 +1663,29 @@ void TerrainPreview::place_start() {
         cx = scene_.peak.cam_x;  // V3D-04 9.1
         cy = scene_.peak.cam_y;
     }
+    // V3D-09 9: --at-wood 2 m and --at-corruption 40 m above their cell.
+    std::optional<float> v9_above;
+    if (at_wood_ && scene_.vegetation) {
+        const std::optional<std::array<int, 2>> site = terrain::at_wood_site(veg_inputs_, scene_.coast.empty() ? std::span<const std::uint16_t>() : std::span<const std::uint16_t>(scene_.coast), *at_wood_);
+        if (site) {
+            cx = (*site)[0];
+            cy = (*site)[1];
+            v9_above = 2.0f;
+        }
+        godot::UtilityFunctions::print("TerrainPreview: --at-wood ", godot::String::chr(terrain::place_class_letter(*at_wood_)), ": ",
+                                       site ? godot::String("cell ") + godot::String::num_int64((*site)[0]) + " " + godot::String::num_int64((*site)[1])
+                                            : godot::String("no such wood, the default start"));
+    } else if (at_corruption_) {
+        const std::optional<std::array<int, 2>> peak = scene_.corruption ? terrain::corruption_peak(scene_.corruption_grid) : std::nullopt;
+        if (peak) {
+            cx = (*peak)[0];
+            cy = (*peak)[1];
+            v9_above = 40.0f;
+        }
+        godot::UtilityFunctions::print("TerrainPreview: --at-corruption: ",
+                                       peak ? godot::String("cell ") + godot::String::num_int64((*peak)[0]) + " " + godot::String::num_int64((*peak)[1])
+                                            : godot::String("no corruption, the default start"));
+    }
     const terrain::Vec2 w = terrain::cell_to_world(layout, cx, cy);
     start_ = terrain::FlyState{};
     start_.x = w.x;
@@ -1593,6 +1693,8 @@ void TerrainPreview::place_start() {
     start_.y = opt_alt_.value_or(scene_.h_max + 300.0f);
     if (opt_above_) {
         start_.y = terrain::ground_top(scene_.field, w.x, w.z) + *opt_above_;
+    } else if (v9_above && !opt_alt_) {
+        start_.y = terrain::ground_top(scene_.field, w.x, w.z) + *v9_above;
     } else if (at_forest_ && !opt_alt_) {
         start_.y = terrain::forest_start_altitude(terrain::ground_top(scene_.field, w.x, w.z));
     } else if (at_peak_ && !opt_alt_) {
@@ -2105,6 +2207,12 @@ void TerrainPreview::_unhandled_input(const godot::Ref<godot::InputEvent>& event
                 break;
             case godot::KEY_V:
                 toggle_models();  // V3D-08 9.1
+                break;
+            case godot::KEY_X:
+                if (!toggle_corruption()) {
+                    status_lines_.push_back("key X: corruption does not apply (--look-v3d08 corruption, or no world)");
+                    show_status();
+                }
                 break;
             case godot::KEY_C:
                 toggle_cover();

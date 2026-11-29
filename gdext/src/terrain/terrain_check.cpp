@@ -202,6 +202,11 @@ int run_terrain_check(TerrainPreview& preview, const TerrainCheckOptions& option
         return c.all ? 0 : 1;
     }
 
+    {
+        // V3D-09 (T95): the corruption status of every run.
+        const std::string cs = preview.corruption_status();
+        TerrainChecker::info(godot::String::utf8(cs.c_str(), static_cast<int64_t>(cs.size())));
+    }
     if (detail_run(preview)) {
         // V3D-06 15.2: T41 to T53, the markers on the field (T46: T31 to T34)
         // and the near path (T45, T47 over frames).

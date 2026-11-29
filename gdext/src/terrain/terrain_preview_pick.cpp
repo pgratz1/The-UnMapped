@@ -49,6 +49,13 @@ struct Item {
     int slot = -1;      // species slot, -1 placeholder
     bool far = false;   // from Terrain3D's far tier
     std::size_t marker = SIZE_MAX;
+    // V3D-09: the pick as both tiers draw it.
+    int variant = 0;
+    bool corrupted = false;
+    bool natural = false;
+    float X = 0.0f;
+    float Z = 0.0f;
+    std::uint32_t stand = 0;
 };
 
 }  // namespace
@@ -103,7 +110,19 @@ std::string TerrainPreview::pick_text(const terrain::PickRay& ray, unsigned what
     }
     if ((what & PICK_MODELS) != 0 && scene_.vegetation && trees_visible_) {
         auto add = [&](const terrain::Instance& in, int kind, bool far) {
-            const int d = scene_.models_real ? terrain::species_draw_at(kind, in, models_.mask) : -1;
+            terrain::SpeciesPick pk;
+            if (scene_.v9 && kind != 3) {
+                terrain::Candidate cand;
+                cand.instance = in;
+                cand.kind = static_cast<std::uint8_t>(kind);
+                pk = v9_pick(cand);
+                if (!pk.drawn) {
+                    return;
+                }
+            } else {
+                pk.slot = scene_.models_real ? terrain::species_draw_at(kind, in, species_mask()) : -1;
+            }
+            const int d = pk.slot;
             const float scale = static_cast<float>(in.scale_pm) / 1000.0f;
             double h = 1.0;
             double r = 0.5;
@@ -123,6 +142,12 @@ std::string TerrainPreview::pick_text(const terrain::PickRay& ray, unsigned what
             it.kind = kind;
             it.slot = d;
             it.far = far;
+            it.variant = pk.variant;
+            it.corrupted = pk.corrupted;
+            it.natural = pk.natural_dead;
+            it.X = in.x;
+            it.Z = in.z;
+            it.stand = in.stand;
             items.push_back(it);
         };
         // A cheap first cut: only instances near the ray's horizontal path.
@@ -170,7 +195,7 @@ std::string TerrainPreview::pick_text(const terrain::PickRay& ray, unsigned what
                                 cyl.push_back({double(b.x), double(b.z), double(b.y) - 0.5 * double(b.d), double(b.y) + 0.6 * double(b.d), 0.5 * double(b.d)});
                                 Item it;
                                 it.kind = terrain::ROCK_KIND;
-                                it.slot = scene_.models_real ? terrain::species_draw(terrain::ROCK_KIND, b.ground, b.hash, models_.mask) : -1;
+                                it.slot = scene_.models_real ? terrain::species_draw(terrain::ROCK_KIND, b.ground, b.hash, species_mask()) : -1;
                                 items.push_back(it);
                             }
                         }
@@ -194,7 +219,41 @@ std::string TerrainPreview::pick_text(const terrain::PickRay& ray, unsigned what
         } else {
             text += terrain::VEGETATION_KINDS_INFO[static_cast<std::size_t>(it.kind)].name;
         }
-        if (it.slot >= 0) {
+        if (it.slot >= 0 && scene_.v9 && it.kind != terrain::ROCK_KIND) {
+            // V3D-09 9: species, variant, asset, author, licence, corruption.
+            const terrain::SpeciesInfo& sp = terrain::SPECIES[static_cast<std::size_t>(it.slot)];
+            terrain::ModelInfo info;
+            info.slot = it.slot;
+            info.variant = it.variant;
+            const VariantModel* vm = models_.variant(it.slot, it.variant);
+            info.asset = vm != nullptr ? &models_.manifest.assets[vm->asset] : nullptr;
+            info.X = it.X;
+            info.Z = it.Z;
+            info.corrupted = it.corrupted;
+            if (scene_.corruption) {
+                terrain::Instance probe;
+                probe.x = it.X;
+                probe.z = it.Z;
+                const std::array<int, 2> cell = terrain::instance_cell(layout, probe);
+                const std::size_t ci = static_cast<std::size_t>(cell[1]) * static_cast<std::size_t>(n) + static_cast<std::size_t>(cell[0]);
+                info.c_eff = terrain::corruption_c_eff(scene_.corruption_grid.c[ci], it.stand);
+                const std::int32_t src = scene_.corruption_grid.nearest[ci];
+                info.source = src >= 0 ? &scene_.corruption_load.sources[static_cast<std::size_t>(src)] : nullptr;
+            }
+            text += ", " + terrain::model_info_text(info, layout) + "; slot " + std::to_string(it.slot);
+            if (it.far) {
+                text += dist < static_cast<double>(sp.near[1].end) ? ", model (near tier)" : ", far tier: impostor";
+            } else {
+                int lod = sp.lods - 1;
+                for (int l = 0; l < sp.lods; ++l) {
+                    if (dist < static_cast<double>(terrain::lod_switch(it.slot, l)[1])) {
+                        lod = l;
+                        break;
+                    }
+                }
+                text += ", near tier: LOD " + std::to_string(lod);
+            }
+        } else if (it.slot >= 0) {
             const terrain::SpeciesInfo& sp = terrain::SPECIES[static_cast<std::size_t>(it.slot)];
             text += ", " + std::string(sp.name) + " (slot " + std::to_string(it.slot) + ")";
             if (const terrain::ModelAsset* a = models_.manifest.slot_asset(it.slot); a != nullptr) {

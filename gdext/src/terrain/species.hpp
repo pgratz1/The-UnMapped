@@ -488,7 +488,8 @@ inline constexpr int TILE_SHRUB_SETS = 4;
 // 3 beyond the 4 most numerous, are remapped in place (ranked by count
 // descending, ties by slot then variant ascending): to the kept set of the
 // same slot with the most instances, else the kept set of the same group
-// with the most instances, else left as they are. Picks not drawn and of
+// with the most instances, else (as built, living trees only) the most
+// numerous kept tree set, else left as they are (dead sets). Picks not drawn and of
 // no group are not counted. Returns the number of picks remapped.
 struct TileCapStats {
     std::uint32_t remapped = 0;

@@ -14,6 +14,9 @@
 #include <array>
 #include <cmath>
 #include <cstring>
+#include <map>
+#include <set>
+#include <tuple>
 #include <string>
 #include <utility>
 #include <vector>
@@ -177,12 +180,13 @@ void fragment() {
     return code;
 }
 
-std::string model_shader_code() {
+std::string model_shader_code(bool two_sided) {
     // Bark, rocks and the plain hulls (as StandardMaterial3D before the
     // second tuning round: albedo map times the sRGB albedo colour times the
     // instance colour, normal map, roughness from the red channel), with the
-    // per-instance LOD dither.
-    std::string code = "shader_type spatial;\nrender_mode cull_back;\n";
+    // per-instance LOD dither. two_sided: drawn without culling (mirrored
+    // instances), the normal turned towards the viewer.
+    std::string code = two_sided ? "shader_type spatial;\nrender_mode cull_disabled;\n" : "shader_type spatial;\nrender_mode cull_back;\n";
     code += lod_fade_glsl(Part::declarations);
     code += R"(uniform vec4 albedo_colour : source_color = vec4(1.0);
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic;
@@ -204,10 +208,71 @@ void fragment() {
 		c *= texture(albedo_tex, UV).rgb;
 	}
 	ALBEDO = c;
-	if (use_normal_map) {
+TWO_SIDED	if (use_normal_map) {
 		NORMAL_MAP = texture(normal_tex, UV).rgb;
 	}
 	ROUGHNESS = use_rough ? texture(rough_tex, UV).r : roughness;
+}
+)";
+    code.replace(code.find("TWO_SIDED"), 9, two_sided ? "\tif (dot(NORMAL, VIEW) < 0.0) {\n\t\tNORMAL = -NORMAL;\n\t}\n" : "");
+    return code;
+}
+
+std::string impostor_class_shader_code() {
+    // V3D-09 8.1: one unit 3-card mesh per class; the instance colour's alpha
+    // holds its atlas cell (cell / 31), which sizes the cards (cell_dims: the
+    // side cards' half width and height, the top card's height and half
+    // size), moves the UV into the cell of the 8 x 4 atlas and picks the
+    // cell's tint. Otherwise as the impostor of foliage_shader_code(true).
+    std::string code = "shader_type spatial;\nrender_mode cull_disabled, depth_draw_opaque, shadows_disabled;\n";
+    code += lod_fade_glsl(Part::declarations);
+    code += R"(uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic;
+uniform vec4 cell_dims[32];
+uniform vec3 cell_tint[32];
+uniform vec4 cell_top[32];
+uniform vec4 ref_top = vec4(0.5, 0.0, 0.5, 0.5);
+uniform vec3 backlight_colour : source_color = vec3(0.0);
+uniform float up_bend = 0.85;
+uniform float jitter = 0.10;
+varying vec3 vary;
+varying vec3 ctint;
+void vertex() {
+	int cell = clamp(int(COLOR.a * 31.0 + 0.5), 0, 31);
+	vec4 d = cell_dims[cell];
+	if (NORMAL.y > 0.9) {
+		VERTEX = vec3(VERTEX.x * d.w, d.z, VERTEX.z * d.w);
+		vec4 t = cell_top[cell];
+		UV = t.xy + (UV - ref_top.xy) / ref_top.zw * t.zw;
+	} else {
+		VERTEX = vec3(VERTEX.x * d.x, VERTEX.y * d.y, VERTEX.z * d.x);
+	}
+	UV = (vec2(float(cell % 8), float(cell / 8)) + UV) * vec2(0.125, 0.25);
+	ctint = cell_tint[cell];
+	vec3 o = MODEL_MATRIX[3].xyz;
+	uint hx = uint(int(floor(o.x * 2.0)) + 262144) * 2654435761u;
+	hx ^= uint(int(floor(o.z * 2.0)) + 262144) * 2246822519u;
+	hx ^= hx >> 15u;
+	hx *= 739982445u;
+	hx ^= hx >> 12u;
+	float h1 = float(hx & 65535u) / 65535.0 - 0.5;
+	float h2 = float(hx >> 16u) / 65535.0 - 0.5;
+	vary = vec3(1.0 + jitter * h1 + 0.5 * jitter * h2, 1.0 + 0.5 * jitter * h2, 1.0 - jitter * h1 + 0.5 * jitter * h2);
+)";
+    code += lod_fade_glsl(Part::vertex);
+    code += R"(}
+void fragment() {
+)";
+    code += lod_fade_glsl(Part::fragment);
+    code += R"(	vec4 a = texture(albedo_tex, UV);
+	ALBEDO = a.rgb * ctint * COLOR.rgb * vary;
+	ALPHA = a.a;
+	ALPHA_SCISSOR_THRESHOLD = 0.5;
+	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
+	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+	NORMAL = normalize(mix(n, up, up_bend));
+	ROUGHNESS = 0.9;
+	SPECULAR = 0.3;
+	BACKLIGHT = backlight_colour;
 }
 )";
     return code;
@@ -527,53 +592,63 @@ bool TerrainPreview::build_real_models() {
         return m;
     };
 
-    for (std::size_t ai = 0; ai < manifest->assets.size(); ++ai) {
+    // V3D-09 3.2: each slot's variants are scaled alike, so that the largest
+    // meets the slot's target and the others keep their size relative to it.
+    std::array<double, terrain::SPECIES_SLOTS> slot_height{};
+    for (const terrain::ModelAsset& a : manifest->assets) {
+        if (a.slot >= 0) {
+            slot_height[static_cast<std::size_t>(a.slot)] = std::max(slot_height[static_cast<std::size_t>(a.slot)], a.height_m);
+        }
+    }
+    // Materials per asset that owns its maps (D1: the variants of a pack name
+    // the owner with `materials` and share its materials).
+    struct MatSet {
+        bool built = false;
+        godot::Ref<godot::Material> bark, bark2, leaf, hull_leaf, hull_bark, rock;
+        std::array<double, 3> leaf_mean{};
+        bool leafy = false;
+    };
+    std::vector<MatSet> mats(manifest->assets.size());
+    godot::Ref<godot::Shader> model_shader2;
+    model_shader2.instantiate();
+    model_shader2->set_code(to_godot(model_shader_code(true)));
+    auto build_mats = [&](std::size_t ai) -> bool {
         const terrain::ModelAsset& a = manifest->assets[ai];
         const Files& fb = files[ai];
         auto B = [&fb](terrain::ModelRole r) -> const godot::PackedByteArray& { return fb.bytes[static_cast<std::size_t>(r)]; };
         const bool is_cover = a.cover >= 0;
-        // V3D-09 (until the scene stage wires manifest version 2): the cover
-        // kinds of V3D-08 only, and one asset (the first variant) per slot.
-        if ((is_cover && a.cover >= terrain::COVER_KIND_COUNT) ||
-            (!is_cover && (models_.mask & (1u << static_cast<unsigned>(a.slot))) != 0)) {
-            continue;
-        }
         const int kind = is_cover ? -1 : terrain::SPECIES[static_cast<std::size_t>(a.slot)].kind;
         const std::uint32_t leaf_map = kind == 0 ? MAP_CROWN : kind == 1 ? MAP_NEEDLES : MAP_SHRUB;
         const std::uint32_t bark_map = kind == 4 ? MAP_SNAG : MAP_TRUNK;
-        // Materials by name.
-        std::uint64_t ta = now_usec();
-        godot::Ref<godot::Material> bark;
-        godot::Ref<godot::Material> leaf;
-        godot::Ref<godot::Material> hull_leaf;
-        godot::Ref<godot::Material> hull_bark;
-        godot::Ref<godot::Material> impostor;
-        godot::Ref<godot::Material> rock;
-        std::array<double, 3> leaf_mean = a.crown_rgb;
-        // Broadleaf foliage in summer green (the aspen's atlas is autumn gold).
-        const bool summer = kind == 0;
+        MatSet& m = mats[ai];
+        m.built = true;
+        m.leaf_mean = a.crown_rgb;
+        // Broadleaf foliage in summer green (the WOODLAND aspen's atlas was
+        // autumn gold); LOLIPOP's atlases are summer already.
+        const bool summer = kind == 0 && a.is_woodland();
         if (a.file(terrain::ModelRole::leaf_colour) != nullptr && a.file(terrain::ModelRole::leaf_opacity) != nullptr) {
             const godot::Ref<godot::Texture2D> lt =
                 foliage_tex(B(terrain::ModelRole::leaf_colour), file_of(a, terrain::ModelRole::leaf_colour), B(terrain::ModelRole::leaf_opacity),
-                            file_of(a, terrain::ModelRole::leaf_opacity), &leaf_mean, summer);
+                            file_of(a, terrain::ModelRole::leaf_opacity), &m.leaf_mean, summer);
             const godot::Ref<godot::Texture2D> ln = a.file(terrain::ModelRole::leaf_normal_gl) != nullptr
                                                          ? normal_tex(B(terrain::ModelRole::leaf_normal_gl), file_of(a, terrain::ModelRole::leaf_normal_gl))
                                                          : godot::Ref<godot::Texture2D>();
             if (lt.is_null()) {
                 return fail(a.name + ": leaf maps do not decode");
             }
-            const std::array<float, 3> tint = is_cover ? std::array<float, 3>{1.0f, 1.0f, 1.0f} : terrain::model_tint(leaf_mean, leaf_map, TINT_K_FOLIAGE);
+            m.leafy = true;
+            const std::array<float, 3> tint = is_cover ? std::array<float, 3>{1.0f, 1.0f, 1.0f} : terrain::model_tint(m.leaf_mean, leaf_map, TINT_K_FOLIAGE);
             if (is_cover) {
                 godot::Ref<godot::StandardMaterial3D> lm = material(lt, ln, {}, tint, true);
-                leaf = lm;
+                m.leaf = lm;
             } else {
-                leaf = foliage(lt, ln, tint, leaf_mean, false);
+                m.leaf = foliage(lt, ln, tint, m.leaf_mean, false);
             }
-            hull_leaf = plain(leaf_mean, tint);
+            m.hull_leaf = plain(m.leaf_mean, tint);
             if (is_cover) {
                 models_.cover_albedo[static_cast<std::size_t>(a.cover)] = lt;
                 models_.cover_normal[static_cast<std::size_t>(a.cover)] = ln;
-                models_.cover_mean[static_cast<std::size_t>(a.cover)] = leaf_mean;
+                models_.cover_mean[static_cast<std::size_t>(a.cover)] = m.leaf_mean;
             }
         }
         if (a.file(terrain::ModelRole::bark_colour) != nullptr) {
@@ -588,8 +663,15 @@ bool TerrainPreview::build_real_models() {
                                                          ? grey_tex(B(terrain::ModelRole::bark_rough), file_of(a, terrain::ModelRole::bark_rough))
                                                          : godot::Ref<godot::Texture2D>();
             const std::array<float, 3> tint = is_cover ? std::array<float, 3>{1.0f, 1.0f, 1.0f} : terrain::model_tint(a.bark_rgb, bark_map, TINT_K);
-            bark = is_cover ? godot::Ref<godot::Material>(material(bt, bn, br, tint, false)) : godot::Ref<godot::Material>(opaque(bt, bn, br, tint));
-            hull_bark = plain(a.bark_rgb, tint);
+            m.bark = is_cover ? godot::Ref<godot::Material>(material(bt, bn, br, tint, false)) : godot::Ref<godot::Material>(opaque(bt, bn, br, tint));
+            if (!is_cover && terrain::varied_slot(a.slot)) {
+                // V3D-09 as built: dead trees, stumps and snags are mirrored for
+                // half their instances: two-sided bark.
+                godot::Ref<godot::ShaderMaterial> two = m.bark->duplicate();
+                two->set_shader(model_shader2);
+                m.bark = two;
+            }
+            m.hull_bark = plain(a.bark_rgb, tint);
             if (is_cover) {
                 models_.cover_albedo[static_cast<std::size_t>(a.cover)] = bt;
                 models_.cover_normal[static_cast<std::size_t>(a.cover)] = bn;
@@ -608,8 +690,8 @@ bool TerrainPreview::build_real_models() {
                                                          ? grey_tex(B(terrain::ModelRole::rock_rough), file_of(a, terrain::ModelRole::rock_rough))
                                                          : godot::Ref<godot::Texture2D>();
             // The instance colour carries the patch tint (6.4), so the material stays white.
-            rock = is_cover ? godot::Ref<godot::Material>(material(rt, rn, rr, {1.0f, 1.0f, 1.0f}, false))
-                            : godot::Ref<godot::Material>(opaque(rt, rn, rr, {1.0f, 1.0f, 1.0f}));
+            m.rock = is_cover ? godot::Ref<godot::Material>(material(rt, rn, rr, {1.0f, 1.0f, 1.0f}, false))
+                              : godot::Ref<godot::Material>(opaque(rt, rn, rr, {1.0f, 1.0f, 1.0f}));
             if (is_cover) {
                 models_.cover_albedo[static_cast<std::size_t>(a.cover)] = rt;
                 models_.cover_normal[static_cast<std::size_t>(a.cover)] = rn;
@@ -618,23 +700,113 @@ bool TerrainPreview::build_real_models() {
                 models_.rock_mean[static_cast<std::size_t>(a.slot)] = a.bark_rgb;
             }
         }
+        if (m.hull_bark.is_null()) {
+            m.hull_bark = plain(a.bark_rgb, {1.0f, 1.0f, 1.0f});  // a rock's far hull
+        }
+        return true;
+    };
+    for (std::size_t ai = 0; ai < manifest->assets.size(); ++ai) {
+        if (manifest->assets[ai].materials.empty()) {
+            const std::uint64_t ta = now_usec();
+            if (!build_mats(ai)) {
+                return false;
+            }
+            models_.assets_usec += now_usec() - ta;
+        }
+    }
+    // Second tuning round: each LOD's mesh is a copy whose materials carry
+    // its own switch distances; V3D-09: copies shared by every variant of a
+    // pack (one material per pack and switch, D1).
+    std::map<std::tuple<std::uint64_t, float, float>, godot::Ref<godot::ShaderMaterial>> switched;
+    auto with_switch = [&switched](const godot::Ref<godot::ArrayMesh>& src, float in_m, float out_m) {
+        godot::Ref<godot::ArrayMesh> m = src->duplicate();
+        for (int32_t si = 0; si < m->get_surface_count(); ++si) {
+            const godot::Ref<godot::ShaderMaterial> mat = m->surface_get_material(si);
+            if (mat.is_null()) {
+                continue;
+            }
+            const auto key = std::make_tuple(static_cast<std::uint64_t>(mat->get_instance_id()), in_m, out_m);
+            auto it = switched.find(key);
+            if (it == switched.end()) {
+                godot::Ref<godot::ShaderMaterial> c = mat->duplicate();
+                c->set_shader_parameter("lod_in", in_m);
+                c->set_shader_parameter("lod_out", out_m);
+                it = switched.emplace(key, c).first;
+            }
+            m->surface_set_material(si, it->second);
+        }
+        return m;
+    };
+    models_.variant_index = {};
+    for (auto& row : models_.variant_index) {
+        row.fill(-1);
+    }
+    std::vector<std::array<godot::Ref<godot::Image>, 2>> impostor_images(manifest->assets.size());
+    std::set<std::string> packs;
+    for (std::size_t ai = 0; ai < manifest->assets.size(); ++ai) {
+        const terrain::ModelAsset& a = manifest->assets[ai];
+        const Files& fb = files[ai];
+        auto B = [&fb](terrain::ModelRole r) -> const godot::PackedByteArray& { return fb.bytes[static_cast<std::size_t>(r)]; };
+        const bool is_cover = a.cover >= 0;
+        if (!is_cover && a.slot >= terrain::SPECIES_SLOTS) {
+            continue;
+        }
+        std::size_t owner = ai;
+        if (!a.materials.empty()) {
+            const terrain::ModelAsset* o = manifest->find(a.materials);
+            owner = o != nullptr ? static_cast<std::size_t>(o - manifest->assets.data()) : ai;
+            if (!mats[owner].built) {
+                return fail(a.name + ": its materials' asset " + a.materials + " has no maps");
+            }
+        }
+        const MatSet& m = mats[owner];
+        const bool first_of_slot = !is_cover && (models_.mask & (1u << static_cast<unsigned>(a.slot))) == 0;
+        const int kind = is_cover ? -1 : terrain::SPECIES[static_cast<std::size_t>(a.slot)].kind;
+        const std::uint32_t leaf_map = kind == 0 ? MAP_CROWN : kind == 1 ? MAP_NEEDLES : MAP_SHRUB;
+        const std::uint32_t bark_map = kind == 4 ? MAP_SNAG : MAP_TRUNK;
+        if (!is_cover) {
+            packs.insert(a.is_woodland() ? a.set : a.title.empty() ? a.source + ":" + a.name : a.title);
+        }
+        // The impostor: its maps decoded for the class atlas (V3D-09 8.1);
+        // V3D-08's own material for the first variant of a slot only.
+        godot::Ref<godot::Material> impostor;
+        std::array<float, 3> impostor_tint{1.0f, 1.0f, 1.0f};
         if (a.file(terrain::ModelRole::impostor_colour) != nullptr && a.file(terrain::ModelRole::impostor_opacity) != nullptr) {
-            const godot::Ref<godot::Texture2D> it =
-                foliage_tex(B(terrain::ModelRole::impostor_colour), file_of(a, terrain::ModelRole::impostor_colour),
-                            B(terrain::ModelRole::impostor_opacity), file_of(a, terrain::ModelRole::impostor_opacity), nullptr, summer);
-            if (it.is_null()) {
+            const std::uint64_t ta = now_usec();
+            const std::array<double, 3> mean = m.leaf_mean;
+            impostor_tint = terrain::model_tint(mean, m.leafy ? leaf_map : bark_map, m.leafy ? TINT_K_FOLIAGE : TINT_K);
+            for (std::size_t k = 0; k < 3; ++k) {
+                impostor_tint[k] *= static_cast<float>(a.tint[k]);
+            }
+            godot::Ref<godot::Image> ic = decode_image(B(terrain::ModelRole::impostor_colour), file_of(a, terrain::ModelRole::impostor_colour));
+            godot::Ref<godot::Image> io = decode_image(B(terrain::ModelRole::impostor_opacity), file_of(a, terrain::ModelRole::impostor_opacity));
+            if (ic.is_null() || io.is_null()) {
                 return fail(a.name + ": impostor maps do not decode");
             }
-            const bool leafy = a.file(terrain::ModelRole::leaf_colour) != nullptr;
-            const std::array<float, 3> tint = terrain::model_tint(leaf_mean, leafy ? leaf_map : bark_map, leafy ? TINT_K_FOLIAGE : TINT_K);
-            impostor = foliage(it, {}, tint, leaf_mean, true);
+            ic->convert(godot::Image::FORMAT_RGB8);
+            io->convert(godot::Image::FORMAT_L8);
+            // V3D-08's snags were baked at 1024 x 1024 in the same proportions:
+            // every impostor becomes one 512 x 512 atlas cell.
+            for (godot::Ref<godot::Image>* im : {&ic, &io}) {
+                if ((*im)->get_width() != IMPOSTOR_CELL_PX || (*im)->get_height() != IMPOSTOR_CELL_PX) {
+                    (*im)->resize(IMPOSTOR_CELL_PX, IMPOSTOR_CELL_PX, godot::Image::INTERPOLATE_LANCZOS);
+                }
+            }
+            impostor_images[ai] = {ic, io};
+            if (first_of_slot) {
+                const godot::Ref<godot::Texture2D> it =
+                    foliage_tex(B(terrain::ModelRole::impostor_colour), file_of(a, terrain::ModelRole::impostor_colour),
+                                B(terrain::ModelRole::impostor_opacity), file_of(a, terrain::ModelRole::impostor_opacity), nullptr,
+                                kind == 0 && a.is_woodland());
+                if (it.is_null()) {
+                    return fail(a.name + ": impostor maps do not decode");
+                }
+                impostor = foliage(it, {}, impostor_tint, m.leaf_mean, true);
+            }
+            models_.assets_usec += now_usec() - ta;
         }
-        if (hull_bark.is_null()) {
-            hull_bark = plain(a.bark_rgb, {1.0f, 1.0f, 1.0f});  // a rock's far hull
-        }
-        models_.assets_usec += now_usec() - ta;
 
-        // The meshes, scaled once so the model's size is its target (6.1).
+        // The meshes, scaled once so the slot's largest variant is its target (6.1, V3D-09 3.2).
         const std::uint64_t tg = now_usec();
         const int lods = is_cover ? 2 : terrain::SPECIES[static_cast<std::size_t>(a.slot)].lods;
         std::vector<godot::Ref<godot::ImporterMesh>> imeshes;
@@ -642,9 +814,11 @@ bool TerrainPreview::build_real_models() {
         if (!read_glb(B(terrain::ModelRole::model), lods, imeshes, problem)) {
             return fail(a.name + ": " + problem);
         }
-        const float target = is_cover ? terrain::COVER_TARGET_M[static_cast<std::size_t>(a.cover)] : terrain::SPECIES[static_cast<std::size_t>(a.slot)].height_m;
-        const float k = target / static_cast<float>(a.height_m);
+        const float target = is_cover ? terrain::COVER_TARGET_M_V9[static_cast<std::size_t>(a.cover)] : terrain::SPECIES[static_cast<std::size_t>(a.slot)].height_m;
+        const double ref = is_cover ? a.height_m : slot_height[static_cast<std::size_t>(a.slot)];
+        const float k = target / static_cast<float>(ref);
         std::vector<godot::Ref<godot::ArrayMesh>> out;
+        std::array<float, 4> dims{};
         for (int l = 0; l < lods; ++l) {
             const godot::Ref<godot::ImporterMesh>& im = imeshes[static_cast<std::size_t>(l)];
             godot::Ref<godot::ArrayMesh> mesh;
@@ -667,16 +841,43 @@ bool TerrainPreview::build_real_models() {
                 if (name.is_empty()) {
                     name = im->get_surface_name(s);
                 }
-                godot::Ref<godot::Material> mat = name.begins_with("hull_leaf") ? hull_leaf
-                                                  : name.begins_with("hull_bark") ? hull_bark
-                                                  : name.begins_with("impostor")  ? impostor
-                                                  : name.begins_with("leaf")      ? leaf
-                                                  : name.begins_with("rock")      ? rock
-                                                                                  : bark;
-                if (mat.is_null()) {
-                    mat = rock.is_valid() ? rock : bark.is_valid() ? bark : leaf;
+                const bool is_impostor = name.begins_with("impostor");
+                if (is_impostor && l + 1 == lods && !is_cover) {
+                    // V3D-09 8.1: the cards' sizes (side half width and height,
+                    // top card height and half size) for the class atlas.
+                    const godot::PackedVector3Array nv = arrays[godot::Mesh::ARRAY_NORMAL];
+                    for (int64_t i = 0; i < v.size() && i < nv.size(); ++i) {
+                        const godot::Vector3 p = v[i];
+                        if (nv[i].y > 0.9f) {
+                            dims[2] = p.y;
+                            dims[3] = std::max({dims[3], std::abs(p.x), std::abs(p.z)});
+                        } else {
+                            dims[0] = std::max({dims[0], std::abs(p.x), std::abs(p.z)});
+                            dims[1] = std::max(dims[1], p.y);
+                        }
+                    }
                 }
+                godot::Ref<godot::Material> mat = name.begins_with("hull_leaf") ? m.hull_leaf
+                                                  : name.begins_with("hull_bark") ? m.hull_bark
+                                                  : is_impostor                   ? impostor
+                                                  : name.begins_with("leaf")      ? m.leaf
+                                                  : name.begins_with("rock")      ? m.rock
+                                                                                  : m.bark;
+                if (mat.is_null()) {
+                    mat = m.rock.is_valid() ? m.rock : m.bark.is_valid() ? m.bark : m.leaf;
+                }
+                // Custom channels, bones and weights are not used (LOLIPOP's
+                // maple glTF carries a custom channel the importer hands over
+                // without its format, which add_surface_from_arrays refuses).
+                for (const int64_t ch : {int64_t(godot::Mesh::ARRAY_CUSTOM0), int64_t(godot::Mesh::ARRAY_CUSTOM1), int64_t(godot::Mesh::ARRAY_CUSTOM2),
+                                         int64_t(godot::Mesh::ARRAY_CUSTOM3), int64_t(godot::Mesh::ARRAY_BONES), int64_t(godot::Mesh::ARRAY_WEIGHTS)}) {
+                    arrays[ch] = godot::Variant();
+                }
+                const int32_t before = mesh->get_surface_count();
                 mesh->add_surface_from_arrays(godot::Mesh::PRIMITIVE_TRIANGLES, arrays);
+                if (mesh->get_surface_count() != before + 1) {
+                    return fail(a.name + ": LOD " + std::to_string(l) + " surface " + std::to_string(s) + " has an array format Godot refuses");
+                }
                 mesh->surface_set_material(mesh->get_surface_count() - 1, mat);
             }
             if (l < terrain::MAX_MODEL_LODS) {
@@ -695,38 +896,43 @@ bool TerrainPreview::build_real_models() {
         }
         const auto slot = static_cast<std::size_t>(a.slot);
         const terrain::SpeciesInfo& sp = terrain::SPECIES[slot];
-        // Second tuning round: each LOD's mesh is a copy whose materials
-        // carry its own switch distances (the near tier's ranges of 6.3; the
-        // last LOD of trees and snags ends at the middle of V3D-03's fade).
-        auto with_switch = [](const godot::Ref<godot::ArrayMesh>& src, float in_m, float out_m) {
-            godot::Ref<godot::ArrayMesh> m = src->duplicate();
-            for (int32_t si = 0; si < m->get_surface_count(); ++si) {
-                const godot::Ref<godot::ShaderMaterial> mat = m->surface_get_material(si);
-                if (mat.is_null()) {
-                    continue;
-                }
-                godot::Ref<godot::ShaderMaterial> c = mat->duplicate();
-                c->set_shader_parameter("lod_in", in_m);
-                c->set_shader_parameter("lod_out", out_m);
-                m->surface_set_material(si, c);
-            }
-            return m;
-        };
         const std::vector<godot::Ref<godot::ArrayMesh>> base = out;
         for (std::size_t l = 0; l < out.size(); ++l) {
             const std::array<float, 2> sw = terrain::lod_dither_switch(a.slot, static_cast<int>(l));
             out[l] = with_switch(base[l], sw[0], sw[1]);
         }
-        // The far tier's scene (W48): MeshLOD0 .. MeshLOD3 under a Node3D.
+        // V3D-09: the variant.
+        int v = 0;
+        while (v < terrain::MAX_VARIANTS && models_.variant_index[slot][static_cast<std::size_t>(v)] >= 0) {
+            ++v;
+        }
+        if (v < terrain::MAX_VARIANTS) {
+            VariantModel vm;
+            vm.slot = a.slot;
+            vm.variant = v;
+            vm.asset = ai;
+            vm.lods = out;
+            const int fc = terrain::far_class_of_slot(a.slot);
+            vm.cls = fc >= 0 ? fc : sp.kind == 2 ? 4 : -1;
+            vm.dims = dims;
+            for (std::size_t c = 0; c < 3; ++c) {
+                vm.tint[c] = static_cast<float>(a.tint[c]);
+            }
+            vm.impostor_tint = impostor_tint;
+            if (vm.cls >= 0 && (dims[0] <= 0.0f || dims[1] <= 0.0f)) {
+                return fail(a.name + ": no impostor cards in its last LOD");
+            }
+            models_.variant_index[slot][static_cast<std::size_t>(v)] = static_cast<std::int16_t>(models_.variants.size());
+            models_.variants.push_back(std::move(vm));
+        }
+        if (!first_of_slot) {
+            continue;
+        }
+        // The far tier's scene of V3D-08 (W48; --look-v3d08 far): MeshLOD0
+        // and MeshLOD1 under a Node3D, LOD 1 to 150 m, then the impostor.
         if (sp.far_last_end > 0.0f) {
             godot::Node3D* sroot = memnew(godot::Node3D);
             sroot->set_name(to_godot(a.name));
-            // As built: two LODs in Terrain3D (LOD 1 to 150 m, then the
-            // impostor), since four per far id make Terrain3D create more
-            // multimeshes than the renderer allocates on a 2048 map ("Null
-            // MM"); LOD 0 equals LOD 1 for WOODLAND's trees anyway. Second
-            // tuning round: their own copies switch at 150 m per instance
-            // (Terrain3D's fade margin makes the two ranges overlap).
             models_.far_meshes[slot] = {with_switch(base[1], 0.0f, sp.near[1].end), with_switch(base.back(), sp.near[1].end, 0.0f)};
             for (std::size_t l = 0; l < 2; ++l) {
                 godot::MeshInstance3D* mi = memnew(godot::MeshInstance3D);
@@ -741,9 +947,16 @@ bool TerrainPreview::build_real_models() {
             memdelete(sroot);
             models_.slot_scenes[slot] = scene;
         }
-        models_.slot_lods[slot] = std::move(out);
+        models_.slot_lods[slot] = out;
         models_.mask |= 1u << static_cast<unsigned>(a.slot);
         ++models_.species;
+    }
+    models_.packs = static_cast<int>(packs.size());
+    models_.vtable = terrain::variant_table(*manifest);
+    {
+        const std::uint64_t ta = now_usec();
+        build_impostor_classes(impostor_images);
+        models_.assets_usec += now_usec() - ta;
     }
     models_.ok = true;
     models_.total_usec = now_usec() - t_start;
@@ -786,9 +999,17 @@ void TerrainPreview::compute_open_tints() {
             rock_tints_[static_cast<std::size_t>(id)][k] = static_cast<float>(std::clamp(g[k] / std::max(m, 1e-4), 0.25, 4.0));
         }
     }
-    for (int c = 0; c < terrain::COVER_KIND_COUNT; ++c) {
+    for (int c = 0; c < terrain::COVER_KIND_COUNT_V9; ++c) {
         const std::array<double, 3> mean = models_.cover_mean[static_cast<std::size_t>(c)];
-        const double lift = (c == 0 || c == 1 || c == 2) ? 1.15 : 1.0;  // as built (spec 1.10)
+        const double lift = (c == 0 || c == 1 || c == 2 || c == 7) ? 1.15 : 1.0;  // as built (spec 1.10)
+        if (c == 6) {
+            // V3D-09 c6: flowers keep their own colours (a ground tint would
+            // turn them grass-green), a little darker in the grade.
+            for (int id = 0; id < terrain::GROUND_TYPE_COUNT; ++id) {
+                cover_tints_[6][static_cast<std::size_t>(id)] = {0.9f, 0.9f, 0.9f};
+            }
+            continue;
+        }
         for (int id = 0; id < terrain::GROUND_TYPE_COUNT; ++id) {
             const std::array<double, 3> g = ground_lin(id);
             for (std::size_t k = 0; k < 3; ++k) {

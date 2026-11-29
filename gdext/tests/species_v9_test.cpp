@@ -731,7 +731,7 @@ TEST_CASE("U107 (spec U104) the tile cap: 8 tree and 4 shrub sets, the remap and
     add(3, 0, 11);  // ties too: (3, 0) before (3, 1) by variant, so (3, 1) is the ninth and dropped
     add(0, 2, 5);   // dropped: to the kept set of its slot with most, (0, 0)
     add(18, 0, 4);  // dropped: no kept fir, the conifer group's most numerous kept set (2, 0)
-    add(19, 0, 3);  // dropped: no kept dead set, left as it is
+    add(19, 0, 3);  // dropped: no kept dead set, left as it is (dead trees stay dead)
     // Five shrub sets: four kept.
     add(5, 0, 5);
     add(5, 1, 4);

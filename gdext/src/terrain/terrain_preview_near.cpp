@@ -53,13 +53,78 @@ double static_mb() {
 
 constexpr std::uint64_t SETTLE_TIMEOUT_USEC = 30000000;  // 30 s (9.1, 12)
 
+// V3D-09: every candidate of the cell by species_pick_capped. Model LOD 0
+// and 1 of every tree, snag and shrub (the far tier's too: it draws only the
+// class impostors), per (slot, variant); the impostors of the cell's own
+// (not far) instances per class; reeds and slots without a mesh as V3D-07.
+void compute_slot_v9(NearSlot& s, int i, int j) {
+    const int n = s.inputs->layout->n;
+    const std::vector<terrain::Candidate> cands =
+        terrain::place_candidates(*s.inputs, std::clamp(16 * i, 0, n), std::clamp(16 * j, 0, n), std::clamp(16 * i + 16, 0, n),
+                                  std::clamp(16 * j + 16, 0, n));
+    std::vector<int> slot_of;  // variant model -> index into v9_sets
+    slot_of.assign(s.models->variants.size(), -1);
+    std::array<std::vector<terrain::Instance>, terrain::VEGETATION_KINDS> placeholder;
+    float f[16];
+    for (const terrain::Candidate& c : cands) {
+        const bool far = terrain::is_far(c, s.threshold);
+        if (c.kind == 3) {
+            if (!far) {
+                placeholder[3].push_back(c.instance);
+            }
+            continue;
+        }
+        const terrain::SpeciesPick p = terrain::species_pick_capped(*s.world, *s.caps, c);
+        if (!p.drawn) {
+            continue;
+        }
+        const VariantModel* vm = s.models->variant(p.slot, p.variant);
+        if (vm == nullptr) {
+            if (!far) {
+                placeholder[c.kind].push_back(c.instance);
+            }
+            continue;
+        }
+        const int index = static_cast<int>(vm - s.models->variants.data());
+        int& k = slot_of[static_cast<std::size_t>(index)];
+        if (k < 0) {
+            k = static_cast<int>(s.v9_sets.size());
+            s.v9_sets.emplace_back(index, std::vector<float>());
+        }
+        terrain::instance_floats(c.instance, p.slot, s.tint_mode, 1.0f, f);
+        for (std::size_t ch = 0; ch < 3; ++ch) {
+            f[12 + ch] *= vm->tint[ch];
+        }
+        auto& buf = s.v9_sets[static_cast<std::size_t>(k)].second;
+        buf.insert(buf.end(), f, f + 16);
+        if (!far && vm->cls >= 0 && vm->cell >= 0) {
+            f[15] = static_cast<float>(vm->cell) / 31.0f;
+            auto& imp = s.imp[static_cast<std::size_t>(vm->cls)];
+            imp.insert(imp.end(), f, f + 16);
+        }
+    }
+    for (std::size_t k = 0; k < placeholder.size(); ++k) {
+        const std::size_t set = terrain::PLACEHOLDER_SET + k;
+        s.counts[set] = static_cast<std::uint32_t>(placeholder[k].size());
+        if (!placeholder[k].empty()) {
+            s.buffers[set] = terrain::instance_buffer(placeholder[k], s.tint_mode);
+        }
+    }
+}
+
 // The work of one task: plain C++ on the slot and the shared inputs.
 void compute_slot(NearSlot& s) {
     const auto t0 = std::chrono::steady_clock::now();
     const int i = s.cell % s.m;
     const int j = s.cell / s.m;
-    const auto instances = terrain::near_instances(*s.inputs, i, j, s.threshold);
-    if (!s.real) {
+    if (s.v9) {
+        compute_slot_v9(s, i, j);
+    }
+    const auto instances = s.v9 ? std::array<std::vector<terrain::Instance>, terrain::VEGETATION_KINDS>{}
+                                : terrain::near_instances(*s.inputs, i, j, s.threshold);
+    if (s.v9) {
+        // done above
+    } else if (!s.real) {
         // V3D-07's sets: one per kind, 16 + kind.
         for (std::size_t k = 0; k < instances.size(); ++k) {
             const std::size_t set = terrain::PLACEHOLDER_SET + k;
@@ -166,7 +231,9 @@ void TerrainPreview::near_open() {
     near_ = std::make_unique<terrain::NearCells>(
         terrain::build_near_grid(*scene_.layout, scene_.heights, &scene_.field,
                                  boulders_on_ ? terrain::NEAR_BOX_BELOW_BOULDERS : terrain::NEAR_BOX_BELOW,
-                                 scene_.models_real ? terrain::species_box_top() : terrain::NEAR_BOX_ABOVE),
+                                 scene_.v9            ? terrain::species_box_top_v9()
+                                 : scene_.models_real ? terrain::species_box_top()
+                                                      : terrain::NEAR_BOX_ABOVE),
         params);
 }
 
@@ -212,6 +279,11 @@ void TerrainPreview::finish_slot(NearSlot& slot) {
     if (current) {
         NearResult result;
         std::uint64_t n = 0;
+        for (const auto& set : slot.v9_sets) {
+            n += set.second.size() / 16;
+        }
+        result.v9_sets = std::move(slot.v9_sets);
+        result.imp = std::move(slot.imp);
         for (std::size_t k = 0; k < result.buffers.size(); ++k) {
             result.buffers[k] = std::move(slot.buffers[k]);
             result.counts[k] = slot.counts[k];
@@ -298,7 +370,11 @@ void TerrainPreview::near_frame() {
         fill.tint_mode = tier_colours_ ? 1 : 0;
         fill.boulders = boulders_on_ ? &boulder_inputs_ : nullptr;
         fill.real = scene_.models_real;
-        fill.mask = models_.mask;
+        fill.mask = species_mask();
+        fill.v9 = scene_.v9;
+        fill.world = &species_world_;
+        fill.caps = &scene_.caps;
+        fill.models = &models_;
         fill.rock_tints = &rock_tints_;
         if (veg_threads_ == 0) {
             // --veg-threads 0: on the main thread, at most 2 cells a frame.
@@ -408,6 +484,30 @@ void TerrainPreview::near_attach(int q, NearResult& result) {
         std::memcpy(buffer.ptrw(), v.data(), v.size() * sizeof(float));
         return buffer;
     };
+    // V3D-09: per (slot, variant) LOD 0 and 1 in 64 m tiles,
+    // n<q>s<slot>v<variant>l<lod>t<k>; per class the impostors, n<q>i<class>.
+    for (const auto& [index, data] : result.v9_sets) {
+        const VariantModel& vm = models_.variants[static_cast<std::size_t>(index)];
+        const terrain::SpeciesInfo& sp = terrain::SPECIES[static_cast<std::size_t>(vm.slot)];
+        const bool tree = sp.kind != 2;
+        for (int lod = 0; lod < 2 && lod < static_cast<int>(vm.lods.size()); ++lod) {
+            const std::array<float, 2> sw = terrain::lod_switch(vm.slot, lod);
+            const Range r{sw[0], sw[1], 0.0f, false, true};
+            const godot::String name = "n" + godot::String::num_int64(q) + "s" + godot::String::num_int64(vm.slot) + "v" +
+                                       godot::String::num_int64(vm.variant) + "l" + godot::String::num_int64(lod);
+            add_tiled(near_root_, nodes, name, vm.lods[static_cast<std::size_t>(lod)], data, r, shadows && (tree || lod == 0));
+        }
+    }
+    for (int c = 0; c < IMPOSTOR_CLASSES; ++c) {
+        const auto& data = result.imp[static_cast<std::size_t>(c)];
+        const ImpostorClass& ic = models_.classes[static_cast<std::size_t>(c)];
+        if (data.empty() || ic.near_mesh.is_null()) {
+            continue;
+        }
+        const Range r{ic.near_switch[0], ic.near_switch[1], 0.0f, false, true};
+        add_node(near_root_, nodes, "n" + godot::String::num_int64(q) + "i" + godot::String::num_int64(c), ic.near_mesh, to_buffer(data),
+                 static_cast<std::uint32_t>(data.size() / 16), r, shadows && c < 4);
+    }
     for (int set = 0; set < terrain::DRAW_SETS; ++set) {
         const auto k = static_cast<std::size_t>(set);
         const std::uint32_t n = result.counts[k];
@@ -547,6 +647,9 @@ void TerrainPreview::print_tiers_line() {
                                    num(static_cast<std::uint64_t>(veg_radius_)), " m, ", settled, ", near cells ",
                                    num(k.filled), ", near instances ", num(k.instances), ", memory static ",
                                    to_godot(terrain::one_decimal(static_mb())), " MB");
+    if (scene_.models_real) {
+        godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: ", to_godot(species_bench_line()));  // V3D-09 9
+    }
     if (const std::string line = cover_bench_line(); !line.empty()) {
         godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: ", to_godot(line));  // V3D-08 9.3
     }

@@ -12,11 +12,13 @@
 #include <cstring>
 #include <map>
 #include <memory>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include <godot_cpp/classes/base_material3d.hpp>
+#include <godot_cpp/classes/image.hpp>
 #include <godot_cpp/classes/multi_mesh.hpp>
 #include <godot_cpp/classes/multi_mesh_instance3d.hpp>
 #include <godot_cpp/classes/shader.hpp>
@@ -94,6 +96,25 @@ std::array<std::uint64_t, 8> far_counts(const TerrainPreview& preview) {
     return totals;
 }
 
+}  // namespace
+
+// terrain_check_species.cpp (V3D-09).
+void run_v9_checks(TerrainPreview& preview, TerrainChecker& c);
+void check_v9_near(TerrainPreview& preview, TerrainChecker& c, const char* label);
+std::string imported_colour_hash(const TerrainPreview& preview);
+
+namespace {
+
+std::string image_hash(const godot::Ref<godot::Image>& im) {
+    if (im.is_null()) {
+        return {};
+    }
+    const godot::PackedByteArray d = im->get_data();
+    worldgen::Sha256 h;
+    h.update(std::span<const std::uint8_t>(d.ptr(), static_cast<std::size_t>(d.size())));
+    return worldgen::to_hex(h.final());
+}
+
 class ModelRun final : public TerrainCheckRun {
 public:
     explicit ModelRun(TerrainChecker checker) : c_(checker) {}
@@ -136,8 +157,40 @@ public:
                                  "T73 key C hides and shows GroundCover; the cells are kept");
                     }
                     step_ = 2;
+                    frames_ = 0;
+                    // T92 (spec T83): key X off and on again (two reopens).
+                    if (preview.v9_on() && preview.scene().corruption) {
+                        colour_on_ = imported_colour_hash(preview);
+                        preview.toggle_corruption();
+                        step_ = 3;
+                    }
                 }
                 return true;
+            case 3:
+                if ((near_ok && frames_ > 3) || frames_ > 1500) {
+                    const bool off = !preview.scene().corruption && !preview.corruption_option();
+                    c_.check(off && image_hash(preview.colour_image()) == imported_colour_hash(preview) &&
+                                 preview.status_text().contains(terrain::CORRUPTION_OFF_STATUS),
+                             "T92 key X off: no corruption, the colour map imported uncorrupted, status 'corruption: off'");
+                    check_v9_near(preview, c_, "T92 key X off:");
+                    preview.toggle_corruption();
+                    step_ = 4;
+                    frames_ = 0;
+                }
+                return true;
+            case 4:
+                if ((near_ok && frames_ > 3) || frames_ > 1500) {
+                    c_.check(preview.scene().corruption && imported_colour_hash(preview) == colour_on_,
+                             "T92 key X on again: the colour map as first imported");
+                    step_ = 2;
+                    frames_ = 0;
+                }
+                return true;
+            case 2:
+                if (frames_ < 1) {
+                    return true;
+                }
+                [[fallthrough]];
             default:
                 godot::UtilityFunctions::print(c_.all ? "UNMAPPED-TERRAIN-CHECK: PASS" : "UNMAPPED-TERRAIN-CHECK: FAIL");
                 return false;
@@ -148,8 +201,12 @@ public:
 
 private:
     void compare(TerrainPreview& preview) {
-        // T65: every filled near cell's sets against the check's own split.
-        if (preview.models_real() && preview.near_cells() != nullptr) {
+        if (preview.v9_on()) {
+            run_v9_checks(preview, c_);  // V3D-09: T86 to T88, T90, T91, T93, T94
+        }
+        // T65: every filled near cell's sets against the check's own split
+        // (V3D-09: T97 with --look-v3d08 all).
+        if (preview.models_real() && !preview.v9_on() && preview.near_cells() != nullptr) {
             const terrain::NearCells& near = *preview.near_cells();
             const RealModelSet& models = preview.real_models();
             std::uint64_t cells = 0;
@@ -166,7 +223,7 @@ private:
                 std::array<std::vector<terrain::Instance>, terrain::DRAW_SETS> split;
                 for (std::size_t k = 0; k < inst.size(); ++k) {
                     for (const terrain::Instance& in : inst[k]) {
-                        const int d = terrain::species_draw_at(static_cast<int>(k), in, models.mask);
+                        const int d = terrain::species_draw_at(static_cast<int>(k), in, preview.species_mask());
                         split[static_cast<std::size_t>(d >= 0 ? d : terrain::PLACEHOLDER_SET + (-1 - d))].push_back(in);
                     }
                 }
@@ -221,15 +278,14 @@ private:
             c_.check(bad_shadow == 0, "T67 cast_shadow per LOD as 6.4 (" + num(bad_shadow) + " differ)");
         }
         // T63: the models as loaded against the manifest.
-        if (preview.models_real()) {
+        if (preview.models_real() && !preview.v9_on()) {
             const RealModelSet& models = preview.real_models();
             int bad = 0;
             int species = 0;
             std::uint32_t seen = 0;
             for (const terrain::ModelAsset& a : models.manifest.assets) {
-                // V3D-09 (until the scene stage): as loaded, V3D-08's cover
-                // kinds and the first asset of each slot.
-                if (a.cover >= terrain::COVER_KIND_COUNT || (a.slot >= 0 && (seen & (1u << static_cast<unsigned>(a.slot))) != 0)) {
+                // V3D-09: the first asset of each slot is its V3D-08 set.
+                if (a.slot >= 0 && (seen & (1u << static_cast<unsigned>(a.slot))) != 0) {
                     continue;
                 }
                 seen |= a.slot >= 0 ? 1u << static_cast<unsigned>(a.slot) : 0u;
@@ -248,9 +304,7 @@ private:
                 }
             }
             c_.check(bad == 0 && species == models.species, "T63 " + num(static_cast<std::uint64_t>(species)) +
-                                                                " species and " +
-                                                                num(models.manifest.assets.size() - static_cast<std::size_t>(species)) +
-                                                                " cover kinds loaded; triangles per LOD equal the manifest");
+                                                                " species loaded; triangles per LOD equal the manifest");
             // T67: leaf materials; second tuning round: bark and rocks in the
             // model shader, and every LOD's materials carry its switch.
             int leaf_bad = 0;
@@ -260,6 +314,7 @@ private:
             const godot::String leaf_code(foliage_shader_code(false).c_str());
             const godot::String impostor_code(foliage_shader_code(true).c_str());
             const godot::String model_code(model_shader_code().c_str());
+            const godot::String model_code2(model_shader_code(true).c_str());
             for (std::size_t slot = 0; slot < models.slot_lods.size(); ++slot) {
                 const auto& lods = models.slot_lods[slot];
                 for (std::size_t l = 0; l < lods.size(); ++l) {
@@ -272,9 +327,9 @@ private:
                             continue;
                         }
                         const godot::String code = mat->get_shader()->get_code();
-                        if (code == model_code) {
+                        if (code == model_code || code == model_code2) {
                             ++opaque;
-                            leaf_bad += code.contains("cull_back") ? 0 : 1;
+                            leaf_bad += code.contains("cull_back") || code == model_code2 ? 0 : 1;
                         } else {
                             ++leaves;
                             const bool ok = (code == leaf_code || code == impostor_code) && code.contains("ALPHA_SCISSOR_THRESHOLD = 0.5;") &&
@@ -296,7 +351,7 @@ private:
             const terrain::Placement& p = preview.scene().placement;
             for (int kind = 0; kind < terrain::VEGETATION_KINDS; ++kind) {
                 for (const terrain::Instance& in : p.kinds[static_cast<std::size_t>(kind)]) {
-                    const int d = terrain::species_draw_at(kind, in, models.mask);
+                    const int d = terrain::species_draw_at(kind, in, preview.species_mask());
                     const int id = terrain::far_id_of_slot(d >= 0 ? d : terrain::species_of(kind, in.ground, in.hash));
                     if (id >= 0) {
                         ++want[static_cast<std::size_t>(id)];
@@ -323,8 +378,17 @@ private:
                 }
                 ++cells;
                 const int m = cover.grid().m;
-                const auto list = terrain::cover_candidates(preview.cover_inputs(), q % m, q / m);
-                for (int k = 0; k < terrain::COVER_KIND_COUNT; ++k) {
+                const auto old = terrain::cover_candidates(preview.cover_inputs(), q % m, q / m);
+                // V3D-09 (T89): kinds c6, c7, atlas cells and corruption.
+                std::array<std::vector<terrain::CoverInstance>, terrain::COVER_KIND_COUNT_V9> list;
+                if (preview.cover_v9()) {
+                    list = terrain::cover_candidates_v9(preview.cover_inputs(), q % m, q / m, preview.cover9());
+                } else {
+                    for (std::size_t k = 0; k < old.size(); ++k) {
+                        list[k] = old[k];
+                    }
+                }
+                for (int k = 0; k < terrain::COVER_KIND_COUNT_V9; ++k) {
                     const auto& l = list[static_cast<std::size_t>(k)];
                     const godot::String name = godot::String("c") + num(static_cast<std::uint64_t>(q)) + "k" + num(static_cast<std::uint64_t>(k)) + "l0";
                     godot::MultiMeshInstance3D* node = node_named(preview.cover_root(), name);
@@ -338,8 +402,11 @@ private:
                     if (node != nullptr) {
                         bad += node->get_cast_shadows_setting() == godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF ? 0u : 1u;
                     }
-                    // T70: the placement alone (no tints), in cell order.
-                    for (const terrain::CoverInstance& ci : l) {
+                    // T70: V3D-08's placement alone (no tints), in cell order.
+                    if (k >= terrain::COVER_KIND_COUNT) {
+                        continue;
+                    }
+                    for (const terrain::CoverInstance& ci : old[static_cast<std::size_t>(k)]) {
                         hash.update(std::span<const std::uint8_t>(reinterpret_cast<const std::uint8_t*>(&ci.x), 3 * sizeof(float)));
                         const std::uint8_t b[5] = {static_cast<std::uint8_t>(ci.yaw1024 & 0xFF), static_cast<std::uint8_t>(ci.scale_pm & 0xFF),
                                                    ci.tint, ci.fade, ci.ground};
@@ -347,7 +414,7 @@ private:
                     }
                 }
             }
-            c_.check(cells > 0 && instances > 0 && bad == 0, "T68 cover cells " + num(cells) + ", instances " + num(instances) +
+            c_.check(cells > 0 && instances > 0 && bad == 0, godot::String(preview.cover_v9() ? "T68 T89" : "T68") + " cover cells " + num(cells) + ", instances " + num(instances) +
                                                                  ": buffers, custom data and shadows as the check's own 4.3 (" +
                                                                  num(bad) + " differ)");
             TerrainChecker::info("cover hash " + godot::String(worldgen::to_hex(hash.final()).c_str()));
@@ -355,6 +422,7 @@ private:
     }
 
     TerrainChecker c_;
+    std::string colour_on_;
     int frames_ = 0;
     int step_ = 0;
     terrain::FlyState start_;
@@ -447,15 +515,25 @@ std::unique_ptr<TerrainCheckRun> start_model_check(TerrainPreview& preview, cons
                 terrain::PickRay above;
                 above.origin = {double(in.x), double(in.y) + 200.0, double(in.z)};
                 const std::string t = preview.pick_text(above, TerrainPreview::PICK_MODELS | TerrainPreview::PICK_GROUND);
-                const int d = preview.models_real() ? terrain::species_draw_at(kind, in, preview.real_models().mask) : -1;
                 std::string expect = std::string("pick: ") + terrain::VEGETATION_KINDS_INFO[static_cast<std::size_t>(kind)].name;
-                if (d >= 0) {
+                terrain::Candidate cand;
+                cand.instance = in;
+                cand.kind = static_cast<std::uint8_t>(kind);
+                const terrain::SpeciesPick pk = preview.v9_on() ? preview.v9_pick(cand) : terrain::SpeciesPick{};
+                const VariantModel* vm = preview.v9_on() ? preview.real_models().variant(pk.slot, pk.variant) : nullptr;
+                const int d = preview.v9_on() ? -1 : preview.models_real() ? terrain::species_draw_at(kind, in, preview.species_mask()) : -1;
+                if (vm != nullptr) {
+                    // V3D-09 9: species (variant), asset, then the licence form.
+                    const terrain::ModelAsset& a = preview.real_models().manifest.assets[vm->asset];
+                    expect += ", " + std::string(terrain::SPECIES[static_cast<std::size_t>(pk.slot)].name) + " (" + a.variant + "), asset " + a.name + "; ";
+                } else if (d >= 0) {
                     expect += ", " + std::string(terrain::SPECIES[static_cast<std::size_t>(d)].name) + " (slot " + std::to_string(d) + ")";
                     if (const terrain::ModelAsset* a = preview.real_models().manifest.slot_asset(d); a != nullptr) {
                         expect += ", asset " + a->name;
                     }
                 }
-                c.check(t.rfind(expect, 0) == 0, godot::String("T85 pick of a tree: ") + t.c_str());
+                c.check(t.rfind(expect, 0) == 0 && (!preview.v9_on() || t.find("; corruption ") != std::string::npos),
+                        godot::String(preview.v9_on() ? "T85 T94 pick of a tree: " : "T85 pick of a tree: ") + t.c_str());
             }
         }
         c.check(found, "T85 a lone tree to pick was found");

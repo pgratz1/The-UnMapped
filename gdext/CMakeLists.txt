@@ -51,9 +51,12 @@ add_library(unmapped_gdext SHARED
     src/terrain/terrain_preview_textures.cpp
     src/terrain/terrain_check_textures.cpp
     src/terrain/terrain_preview_models.cpp
+    src/terrain/terrain_preview_species.cpp
+    src/terrain/terrain_preview_corruption.cpp
     src/terrain/terrain_preview_cover.cpp
     src/terrain/terrain_preview_pick.cpp
     src/terrain/terrain_check_models.cpp
+    src/terrain/terrain_check_species.cpp
     src/world_file.cpp
     src/world_layer.cpp
     src/viewer/history_state.cpp

@@ -58,8 +58,10 @@ uniform float up_bend = 1.0;
 uniform float base_dark = 1.0;
 uniform float lean = 0.0;
 uniform float stretch = 0.0;
+uniform vec2 atlas_grid = vec2(1.0, 1.0);
 varying vec3 tint;
 varying float hfrac;
+varying flat vec2 atlas_offset;
 void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz;
 	float d = distance(o, CAMERA_POSITION_WORLD);
@@ -74,11 +76,13 @@ void vertex() {
 	VERTEX *= s;
 	float j = h3 - 0.5;
 	tint = COLOR.rgb * vec3(1.0 + 0.14 * j, 1.0, 1.0 - 0.14 * j);
+	float cell = floor(INSTANCE_CUSTOM.z * 8.0 + 0.5);
+	atlas_offset = vec2(mod(cell, atlas_grid.x) / atlas_grid.x, floor(cell / atlas_grid.x) / atlas_grid.y);
 	LOD_VERTEX
 }
 void fragment() {
 	LOD_FRAGMENT
-	vec4 a = texture(albedo_tex, UV);
+	vec4 a = texture(albedo_tex, UV + atlas_offset);
 	ALBEDO = a.rgb * tint * mix(base_dark, 1.0, smoothstep(0.0, 0.7, hfrac));
 	ALPHA = a.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
@@ -90,24 +94,36 @@ void fragment() {
 )";
 
 // Per kind: up_bend, base_dark, lean, stretch (c0 grass, c1 dry grass, c2
-// fern, c3 litter, c4 twigs, c5 stones).
-constexpr std::array<std::array<float, 4>, terrain::COVER_KIND_COUNT> COVER_LOOK = {{
+// fern, c3 litter, c4 twigs, c5 stones; V3D-09 c6 meadow herbs, c7 tall
+// grass).
+constexpr std::array<std::array<float, 4>, terrain::COVER_KIND_COUNT_V9> COVER_LOOK = {{
     {1.0f, 0.75f, 0.35f, 0.35f},
     {1.0f, 0.75f, 0.35f, 0.35f},
     {1.0f, 0.7f, 0.1f, 0.25f},
     {1.0f, 1.0f, 0.0f, 0.0f},
     {0.3f, 1.0f, 0.0f, 0.0f},
     {0.0f, 1.0f, 0.0f, 0.0f},
+    {0.8f, 0.85f, 0.15f, 0.25f},
+    {1.0f, 0.75f, 0.35f, 0.3f},
 }};
 
 void compute_cover(CoverSlot& s) {
     const auto t0 = std::chrono::steady_clock::now();
     const int i = s.cell % s.m;
     const int j = s.cell / s.m;
-    const auto list = terrain::cover_candidates(*s.inputs, i, j);
-    for (std::size_t k = 0; k < list.size(); ++k) {
-        s.counts[k] = static_cast<std::uint32_t>(list[k].size());
-        s.buffers[k] = terrain::cover_buffer(list[k], (*s.tints)[k]);
+    if (s.v9) {
+        // V3D-09 3.4 and 7.4: kinds c0 to c7 with atlas cells and corruption.
+        const auto list = terrain::cover_candidates_v9(*s.inputs, i, j, s.cover9);
+        for (std::size_t k = 0; k < list.size(); ++k) {
+            s.counts[k] = static_cast<std::uint32_t>(list[k].size());
+            s.buffers[k] = terrain::cover_buffer(list[k], (*s.tints)[k]);
+        }
+    } else {
+        const auto list = terrain::cover_candidates(*s.inputs, i, j);
+        for (std::size_t k = 0; k < list.size(); ++k) {
+            s.counts[k] = static_cast<std::uint32_t>(list[k].size());
+            s.buffers[k] = terrain::cover_buffer(list[k], (*s.tints)[k]);
+        }
     }
     const auto t1 = std::chrono::steady_clock::now();
     s.usec = static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0).count());
@@ -125,6 +141,17 @@ void TerrainPreview::cover_open() {
     bool any = false;
     for (int c = 0; c < terrain::COVER_KIND_COUNT; ++c) {
         any = any || !models_.cover_lods[static_cast<std::size_t>(c)].empty();
+    }
+    // V3D-09 3.4: c6 and c7, the atlas cells, the corruption grid.
+    cover_v9_ = look9_.cover;
+    cover9_ = terrain::CoverV9{};
+    for (int c = 0; c < terrain::COVER_KIND_COUNT_V9; ++c) {
+        if (const terrain::ModelAsset* a = models_.manifest.cover_asset(c); a != nullptr) {
+            cover9_.cells[static_cast<std::size_t>(c)] = a->cells;
+        }
+    }
+    if (scene_.corruption) {
+        cover9_.corruption = scene_.corruption_grid.c;
     }
     if (!any) {
         return;
@@ -163,7 +190,7 @@ void TerrainPreview::cover_open() {
     code.replace(code.find("LOD_VERTEX"), 10, lod_fade_glsl(Part::vertex));
     code.replace(code.find("LOD_FRAGMENT"), 12, lod_fade_glsl(Part::fragment));
     shader->set_code(godot::String::utf8(code.c_str(), static_cast<int64_t>(code.size())));
-    for (int c = 0; c < terrain::COVER_KIND_COUNT; ++c) {
+    for (int c = 0; c < (cover_v9_ ? terrain::COVER_KIND_COUNT_V9 : terrain::COVER_KIND_COUNT); ++c) {
         godot::Ref<godot::ShaderMaterial> m;
         m.instantiate();
         m->set_shader(shader);
@@ -171,7 +198,11 @@ void TerrainPreview::cover_open() {
         m->set_shader_parameter("cover_full", full);
         m->set_shader_parameter("cover_end", end);
         const auto& look = COVER_LOOK[static_cast<std::size_t>(c)];
-        m->set_shader_parameter("cover_height", terrain::COVER_TARGET_M[static_cast<std::size_t>(c)]);
+        m->set_shader_parameter("cover_height", terrain::COVER_TARGET_M_V9[static_cast<std::size_t>(c)]);
+        if (cover9_.cells[static_cast<std::size_t>(c)] > 1) {
+            // c6's cards cover atlas cell 0 (4 x 2 cells of 512).
+            m->set_shader_parameter("atlas_grid", godot::Vector2(4.0f, 2.0f));
+        }
         m->set_shader_parameter("up_bend", look[0]);
         m->set_shader_parameter("base_dark", look[1]);
         m->set_shader_parameter("lean", look[2]);
@@ -270,6 +301,8 @@ void TerrainPreview::cover_frame() {
         fill.inputs = &cover_inputs_;
         fill.tints = &cover_tints_;
         fill.m = cover_->grid().m;
+        fill.v9 = cover_v9_;
+        fill.cover9 = cover9_;
         if (veg_threads_ == 0) {
             compute_cover(fill);
             finish_cover_slot(fill);
@@ -296,7 +329,7 @@ void TerrainPreview::cover_attach(int q, CoverResult& result) {
     const float end = static_cast<float>(cover_radius_ * static_cast<double>(terrain::COVER_END) / terrain::COVER_RADIUS_DEFAULT) + 16.0f;
     const float lod1 = static_cast<float>(cover_radius_ * static_cast<double>(terrain::COVER_LOD1_FROM) / terrain::COVER_RADIUS_DEFAULT);
     std::vector<godot::MultiMeshInstance3D*>& nodes = cover_nodes_[q];
-    for (int kind = 0; kind < terrain::COVER_KIND_COUNT; ++kind) {
+    for (int kind = 0; kind < terrain::COVER_KIND_COUNT_V9; ++kind) {
         const auto k = static_cast<std::size_t>(kind);
         const std::uint32_t n = result.counts[k];
         if (n == 0 || models_.cover_lods[k].empty()) {
@@ -346,7 +379,7 @@ void TerrainPreview::cover_free_nodes(int q) {
             const auto lpos = name.find('l');
             if (kpos != std::string::npos && lpos != std::string::npos && name.substr(lpos + 1) == "0") {
                 const int kind = std::stoi(name.substr(kpos + 1, lpos - kpos - 1));
-                if (kind >= 0 && kind < terrain::COVER_KIND_COUNT) {
+                if (kind >= 0 && kind < terrain::COVER_KIND_COUNT_V9) {
                     const auto n = static_cast<std::uint64_t>(mm->get_instance_count());
                     cover_held_[static_cast<std::size_t>(kind)] -= std::min(cover_held_[static_cast<std::size_t>(kind)], n);
                 }

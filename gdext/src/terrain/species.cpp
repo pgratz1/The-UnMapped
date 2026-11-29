@@ -1974,6 +1974,13 @@ TileCapStats tile_cap(std::span<SpeciesPick> tile) {
         if (to == sets.end()) {
             to = std::find_if(sets.begin(), sets.end(), [g](const SetCount& s) { return s.kept && s.group == g; });
         }
+        if (to == sets.end() && g <= 1) {
+            // As built: a living tree set whose group has no kept set takes
+            // the most numerous kept tree set (D3 leaves the case open). A
+            // dead set stays dead, over the cap, so corrupted woods keep
+            // their dead trees.
+            to = std::find_if(sets.begin(), sets.end(), [](const SetCount& s) { return s.kept && s.group <= 2; });
+        }
         if (to == sets.end()) {
             continue;
         }
