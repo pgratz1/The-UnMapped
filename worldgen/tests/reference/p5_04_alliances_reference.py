@@ -1909,8 +1909,9 @@ class Alliances:
             motive = betrayal_motive(fv.temper(a) if fv is not None else -1, self.d(a, b), w.force(a), w.force(b),
                                      t["betray_cooled_disposition"], t["betray_weak_permille"])
             vals = (motive, w.year - self.alliances[k]["year"])
+        c6 = __import__("p5_11a_followups_reference").betrayal_cause(self.w, a, vals) if _pcr().FLAGS["p511a"] else 0
         e = self.w.append("alliance_betrayed", participants=(("betrayer", CIV, a), ("betrayed", CIV, b)),
-                          values=vals, causes=tuple(sorted({wd, self.term_event(k)})))
+                          values=vals, causes=tuple(sorted({wd, self.term_event(k)} | ({c6} if c6 else set()))))
         self.close_alliance(k, e)
         self.betrayed.add(k)
         self.credit(a, b, -self.t["betray_memory"], e)
@@ -2469,9 +2470,10 @@ class Alliances:
             vals = (share,) if granted else (share, grievance)
         else:
             vals = (share,)
+        c45 = __import__("p5_11a_followups_reference").spoils_cause(w, W, granted) if _pcr().FLAGS["p511a"] else 0
         e = w.append("spoils_shared" if granted else "spoils_withheld", region=sp["goal_region"],
                      participants=(("principal", CIV, W), ("ally", CIV, z), ("enemy", CIV, sp["loser"])),
-                     values=vals, causes=tuple(sorted({sp["end_event"], r["join"]})))
+                     values=vals, causes=tuple(sorted({sp["end_event"], r["join"]} | ({c45} if c45 else set()))))
         if self.r28:
             if granted:
                 self.credit(W, z, t["share_memory"], e)

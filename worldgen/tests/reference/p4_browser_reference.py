@@ -175,12 +175,23 @@ GROUP_KEYS_031 = dict(GROUP_KEYS_030)
 GROUP_KEYS_031.update({10: ("artifact_made", "artifact_taken", "artifact_lost", "artifact_hoarded",
                             "artifact_recovered", "artifact_buried", "artifact_corrupted",
                             "bearer_corrupted")})   # (r2) 117, (r3) 118
+# P5-11a 10.1 (generator 0.32.0): kind 119 in the group `artifacts`; ALL_GROUPS unchanged
+GROUP_KEYS_032 = dict(GROUP_KEYS_031)
+GROUP_KEYS_032[10] = GROUP_KEYS_031[10] + ("artifact_cast_out",)
 GROUP_VERSION = "0.27.0"
 
 
 def use_groups(v):
     global GROUP_KEYS, GROUP_OF, ALL_GROUPS, GROUP_VERSION, GROUP_WORDS
     GROUP_VERSION = v
+    if v == "0.32.0":
+        GROUP_KEYS = GROUP_KEYS_032
+        GROUP_WORDS = ("realms", "settlements", "war", "calamity", "other", "monsters", "peoples", "alliances",
+                       "figures", "gods", "artifacts")
+        GROUP_OF = {k: g for g, ks in GROUP_KEYS.items() for k in ks}
+        ALL_GROUPS = 0x7FF
+        assert sum(len(x) for x in GROUP_KEYS.values()) == 119 and len(GROUP_OF) == 119
+        return
     if v == "0.31.0":
         GROUP_KEYS = GROUP_KEYS_031
         GROUP_WORDS = ("realms", "settlements", "war", "calamity", "other", "monsters", "peoples", "alliances",
@@ -1323,8 +1334,12 @@ def main(argv):
             prr.use_version("0.31.0")
             use_groups("0.31.0")
             GENERATOR_VERSION = "0.31.0"
+        elif v == "0.32.0":   # P5-11a 10.1: kind 119 in the group `artifacts`, report v13
+            prr.use_version("0.32.0")
+            use_groups("0.32.0")
+            GENERATOR_VERSION = "0.32.0"
         elif v not in ("0.27.0", "0.28.0"):
-            raise SystemExit("--version: 0.23.0 to 0.31.0")
+            raise SystemExit("--version: 0.23.0 to 0.32.0")
     cmd, rest = argv[0], argv[1:]
     if cmd == "dump":
         if rest[1] == "groups":

@@ -485,6 +485,9 @@ inline std::vector<std::string> violations(const World& w, const Tuning& t) {
             const Row& prev = *hs[k - 1U];
             const std::int64_t x = I(h, 12);
             const std::string xk = w.key(x);
+            // P5-11a 5.5 (0.32.0): a casting-out (kind 119, written by the corruption pass) is checked by
+            // p5_11a_checks.hpp (11 item 4); no move row of 6.7 opens it
+            if (xk == "artifact_cast_out") continue;
             std::string trig_k = xk;
             std::int64_t trig = x;
             if (is_artifact_key(xk) && xk != "artifact_made") {

@@ -4207,6 +4207,86 @@ KINDS_031["history"] = ("history", dict(
     _H030, artifacts=ARTIFACTS_SCHEMA_031, figures=_H030["figures"] + tuple((n, INT) for n, _l, _h in FIGURES_FIELDS_031),
     pantheon=_H030["pantheon"] + tuple((n, INT) for n, _l, _h in PANTHEON_FIELDS_031)))
 
+# ---------------------------------------------------------------------------
+# P5-11a (generator 0.32.0, docs/specs/p5-11a-artifact-followups.md r1): the nine history.artifacts fields of 9, the
+# epithets of 6.1 (the corrupted entry first and the cast_out entry second in each role, min 1, substantial 1), the
+# artifact_made template of 6.3 and the entry of kind 119 (10.2). The engineer writes game/data and both fixture
+# roots; until then a 0.31.0 root is read at 0.32.0 with the test writer's listing (worldgen/tests/data/artifacts/
+# spec-p511a/additions.toml) filled in where the root lacks an item (FALLBACK_032_USED).
+# ---------------------------------------------------------------------------
+P511A_SPEC_FILE = os.path.join(REPO, "worldgen", "tests", "data", "artifacts", "spec-p511a", "additions.toml")
+CAST_ROLES_032 = ("ruler", "general", "hero")
+CAST_TEMPERS_032 = ("steady", "warlike", "peaceable", "grasping", "just")   # temper codes 0 to 4
+# 9 in order: (name, low, high); the two records are checked per key
+ARTIFACTS_FIELDS_032 = (("cast_reign_permille", 0, 1000), ("cast_reign_long_permille", 0, 10000),
+                        ("cast_skill_permille", 0, 1000), ("cast_skill_min", 0, 10000),
+                        ("cast_slayer_permille", 0, 1000), ("cast_max_permille", 0, 1000),
+                        ("corrupt_ruler_sack_permille", 0, 1000))
+ARTIFACTS_SCHEMA_032 = ARTIFACTS_SCHEMA_031 + (
+    ("cast_out_permille", REC(tuple((r, INT) for r in CAST_ROLES_032))),
+    ("cast_temper_permille", REC(tuple((t, INT) for t in CAST_TEMPERS_032)))) + tuple(
+    (n, INT) for n, _lo, _hi in ARTIFACTS_FIELDS_032)
+ARTIFACTS_FIELD_ORDER_032 = tuple(n for n, _t in ARTIFACTS_SCHEMA_032)
+FALLBACK_032_USED = set()
+
+
+def p511a_spec_additions():
+    with open(P511A_SPEC_FILE, "rb") as f:
+        return tomllib.load(f)
+
+
+def epithets_032(entries, cast_out):
+    """6.1: in each role the corrupted entry first and the cast_out entry (from the listing) second, each min 1 and
+    substantial 1; every other entry keeps its order. A list that already has a cast_out deed is left as it is."""
+    if any(e["deed"] == "cast_out" for e in entries):
+        return entries
+    out = []
+    roles = []
+    for e in entries:
+        if e["role"] not in roles:
+            roles.append(e["role"])
+    for r in roles:
+        lead = [dict(e, min=1, substantial=1) for e in entries if e["role"] == r and e["deed"] == "corrupted"]
+        lead += [dict(e) for e in cast_out if e["role"] == r]
+        out += lead + [e for e in entries if e["role"] == r and e["deed"] != "corrupted"]
+    return out
+
+
+def history_032(defs):
+    """The 0.32.0 additions on a 0.31.0 history definition set (fills only what is absent; returns True if any)."""
+    used = False
+    add = None
+    a = defs.get("artifacts")
+    if a is not None and "cast_max_permille" not in a:
+        add = add or p511a_spec_additions()
+        defs["artifacts"] = dict(a, **{k: copy.deepcopy(v) for k, v in add["artifacts"].items()})
+        used = True
+    f = defs.get("figures")
+    if f is not None and not any(e["deed"] == "cast_out" for e in f.get("epithets", [])):
+        add = add or p511a_spec_additions()
+        defs["figures"] = dict(f, epithets=epithets_032(f["epithets"], add["epithets"]["cast_out"]))
+        used = True
+    rp = defs.get("report")
+    if rp is not None and not any(e["kind"] == "artifact_cast_out" for e in rp["events"]):
+        add = add or p511a_spec_additions()
+        new = {x["kind"]: dict(kind=x["kind"], salience=x["salience"], template=x["template"]) for x in add["report"]}
+        evs = [new.pop(e["kind"]) if e["kind"] in new else dict(e) for e in rp["events"]]
+        evs += [new[k] for k in ("artifact_cast_out",) if k in new]
+        defs["report"] = dict(rp, events=evs)
+        used = True
+    return used
+
+
+def artifacts_code_defaults_032(starts):
+    """9: a tuning built in code: the 0.31.0 code defaults and the nine fields' code defaults (0)."""
+    d = artifacts_code_defaults_031(starts)
+    d.update(copy.deepcopy(p511a_spec_additions()["artifacts_code_defaults"]))
+    return {k: d[k] for k in ARTIFACTS_FIELD_ORDER_032}
+
+
+KINDS_032 = dict(KINDS_031)
+KINDS_032["history"] = ("history", dict(KINDS_031["history"][1], artifacts=ARTIFACTS_SCHEMA_032))
+
 def book_title_ok(s):
     """4.2 grammar book_title: ASCII letters, single spaces, ' and -, starting with an upper-case letter; at most
     48 bytes (string(48, book_title))."""
@@ -4370,7 +4450,7 @@ def pre_027(path, kind):
 # reproduce the older worlds and goldens.
 DATA_VERSION = None
 VERSIONS = ("0.16.0", "0.17.0", "0.18.0", "0.19.0", "0.20.0", "0.21.0", "0.22.0", "0.23.0", "0.24.0", "0.25.0",
-            "0.26.0", "0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0")
+            "0.26.0", "0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0")
 
 
 def at_least(v):
@@ -4380,8 +4460,10 @@ def at_least(v):
 
 def use_version(v):
     global DATA_VERSION, KINDS, SPEC_FILES, NEW_KINDS
-    NEW_KINDS = ("beast", "culture", "history", "monster", "race") if v in ("0.23.0", "0.24.0", "0.25.0", "0.26.0", "0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0") else ("culture", "history", "race")
-    if v == "0.31.0":   # P5-11: the 0.30.0 files with the fixture listing of 4 and 8.2 filled in (load_root, history_031)
+    NEW_KINDS = ("beast", "culture", "history", "monster", "race") if v in ("0.23.0", "0.24.0", "0.25.0", "0.26.0", "0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0") else ("culture", "history", "race")
+    if v == "0.32.0":   # P5-11a: the 0.31.0 files with the listing of 6.1, 6.3, 9, 10.2 filled in (history_032)
+        KINDS, SPEC_FILES = KINDS_032, SPEC_FILES_027
+    elif v == "0.31.0":   # P5-11: the 0.30.0 files with the fixture listing of 4 and 8.2 filled in (load_root, history_031)
         KINDS, SPEC_FILES = KINDS_031, SPEC_FILES_027
     elif v == "0.30.0":   # P5-08: the 0.29.0 files with the listings of 4 and 8.2 filled in (load_root, history_030)
         KINDS, SPEC_FILES = KINDS_030, SPEC_FILES_027
@@ -4543,7 +4625,7 @@ def same_version(kind, a, b):
     """Whether two data versions have the same files of a kind (cultures did not change at 0.18.0)."""
     # P5-07 adds to the history and monster files only; a 0.28.0 directory is read at 0.29.0 with the listings filled in
     # (load_root), so 0.29.0 and 0.28.0 count as the same files of every kind
-    a, b = ("0.28.0" if x in ("0.29.0", "0.30.0", "0.31.0") else x for x in (a, b))   # P5-08, P5-11 likewise
+    a, b = ("0.28.0" if x in ("0.29.0", "0.30.0", "0.31.0", "0.32.0") else x for x in (a, b))   # P5-08, P5-11 likewise
     if kind in ("race", "culture", "beast", "monster"):   # P5-04a changes the history files (and dragon's values)
         a, b = ("0.27.0" if x == "0.28.0" else x for x in (a, b))
     if kind == "culture":   # cultures did not change at 0.18.0 and 0.19.0 (0.20.0: the faerie lists)
@@ -4697,12 +4779,12 @@ def load_root(root, kinds=None, from_spec=False):
     content = {}
     for kind in kinds:
         files = read_kind_files(root, kind, from_spec)
-        if files is None and kind == "artifact" and DATA_VERSION == "0.31.0":
+        if files is None and kind == "artifact" and DATA_VERSION in ("0.31.0", "0.32.0"):
             # P5-11 4.1: a root without game/data/artifacts is read with the test writer's fixture files of the spec's
             # listing (FALLBACK_031_USED); a root with the directory is read as it is (also an empty one)
             FALLBACK_031_USED.add(os.path.join(root, "artifacts"))
             files = read_dir_files(os.path.join(ARTIFACTS_SPEC_DIR, "artifacts"), "artifacts")
-        if files is None and kind == "god" and DATA_VERSION in ("0.30.0", "0.31.0"):
+        if files is None and kind == "god" and DATA_VERSION in ("0.30.0", "0.31.0", "0.32.0"):
             # P5-08 4.1: the nine shipped gods (the engineer writes game/data/gods and both fixture roots); a root
             # without the directory is read with the spec's listing (FALLBACK_030_USED)
             FALLBACK_030_USED.add(os.path.join(root, "gods"))
@@ -4729,32 +4811,34 @@ def load_root(root, kinds=None, from_spec=False):
         if DATA_VERSION == "0.16.0" and kind == "worldgen" and "regions" in defs:
             # 0.17.0 regions.toml on disk: the two r3 records are not 0.16.0 fields.
             defs["regions"] = {k: v for k, v in defs["regions"].items() if k not in REGIONS_017_VALUES}
-        if DATA_VERSION in ("0.28.0", "0.29.0", "0.30.0", "0.31.0") and kind == "history":
+        if DATA_VERSION in ("0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0") and kind == "history":
             # P5-04a: a root without the 0.28.0 fields (the 0.27.0 data on disk before integration) is read with the
             # shipped values of 14 filled in; recorded in FALLBACK_028_USED (the C++ loader refuses such a root)
             for did, new in NEW_FIELDS_028.items():
                 if did in defs and any(n not in defs[did] for n, _, _, _ in new):
                     FALLBACK_028_USED.add(os.path.join(root, "history", did))
                     defs[did] = dict(defs[did], **{n: v for n, _, _, v in new if n not in defs[did]})
-        if DATA_VERSION in ("0.29.0", "0.30.0", "0.31.0") and kind == "history" and history_029(defs):
+        if DATA_VERSION in ("0.29.0", "0.30.0", "0.31.0", "0.32.0") and kind == "history" and history_029(defs):
             FALLBACK_029_USED.add(os.path.join(root, "history"))
-        if DATA_VERSION in ("0.30.0", "0.31.0") and kind == "history" and history_030(defs):
+        if DATA_VERSION in ("0.30.0", "0.31.0", "0.32.0") and kind == "history" and history_030(defs):
             FALLBACK_030_USED.add(os.path.join(root, "history"))
-        if DATA_VERSION in ("0.30.0", "0.31.0") and kind == "culture" and culture_030(defs):
+        if DATA_VERSION in ("0.30.0", "0.31.0", "0.32.0") and kind == "culture" and culture_030(defs):
             FALLBACK_030_USED.add(os.path.join(root, "cultures"))
-        if DATA_VERSION == "0.31.0" and kind == "history" and history_031(defs):
+        if DATA_VERSION in ("0.31.0", "0.32.0") and kind == "history" and history_031(defs):
             FALLBACK_031_USED.add(os.path.join(root, "history"))
-        if DATA_VERSION == "0.31.0" and kind == "history" and "artifacts" in defs:
+        if DATA_VERSION == "0.32.0" and kind == "history" and history_032(defs):
+            FALLBACK_032_USED.add(os.path.join(root, "history"))
+        if DATA_VERSION in ("0.31.0", "0.32.0") and kind == "history" and "artifacts" in defs:
             # r4 4.4a: an occasion's god_camp is optional, absent = any (the loader's default value)
             a = defs["artifacts"]
             if isinstance(a, dict) and isinstance(a.get("occasions"), list):
                 defs["artifacts"] = dict(a, occasions=[dict(o, god_camp=o.get("god_camp", "any"))
                                                        if isinstance(o, dict) else o for o in a["occasions"]])
-        if DATA_VERSION == "0.31.0" and kind == "culture" and culture_031(defs):
+        if DATA_VERSION in ("0.31.0", "0.32.0") and kind == "culture" and culture_031(defs):
             FALLBACK_031_USED.add(os.path.join(root, "cultures"))
-        if DATA_VERSION == "0.31.0" and kind == "god" and god_031(defs):
+        if DATA_VERSION in ("0.31.0", "0.32.0") and kind == "god" and god_031(defs):
             FALLBACK_031_USED.add(os.path.join(root, "gods"))
-        if DATA_VERSION in ("0.29.0", "0.30.0", "0.31.0") and kind == "race":
+        if DATA_VERSION in ("0.29.0", "0.30.0", "0.31.0", "0.32.0") and kind == "race":
             # r2 4.5: delving_permille is optional (absent counts 0). The shipped root before the engineer's data
             # (no deep_years in its monsters.toml) is read with 4.5's shipped values; the fixture roots leave it out (0)
             shipped = os.path.normpath(os.path.abspath(root)).endswith(os.path.join("game", "data")) and \
@@ -4765,7 +4849,7 @@ def load_root(root, kinds=None, from_spec=False):
                     if shipped and v:
                         FALLBACK_029_USED.add(os.path.join(root, "races", did))
                     defs[did] = dict(defs[did], delving_permille=v)
-        if DATA_VERSION in ("0.29.0", "0.30.0", "0.31.0") and kind == "monster" and not any(k in defs for k in DEEP_IDS_029) and defs:
+        if DATA_VERSION in ("0.29.0", "0.30.0", "0.31.0", "0.32.0") and kind == "monster" and not any(k in defs for k in DEEP_IDS_029) and defs:
             FALLBACK_029_USED.add(os.path.join(root, "monsters"))
             for k in DEEP_IDS_029:
                 defs[k] = copy.deepcopy(DEEP_KINDS_029[k])

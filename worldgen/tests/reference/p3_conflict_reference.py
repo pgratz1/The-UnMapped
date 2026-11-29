@@ -180,6 +180,8 @@ FLAGS = dict(
                         # ArtifactView read by conflict (the win factor, the strain factor, the declaration's cause, the
                         # battle_led cause) and the monsters (hunts), schema 15
     p511=False,         # P5-11 12.1 (battles cite the acts in force) and 12.2 (a cult does not spread straight back)
+    # P5-11a (generator 0.32.0)
+    p511a=False,        # P5-11a 4 (C3 to C6), 5 (casting out), 6 (epithets, gift): p5_11a_followups_reference.py
     # 22.3's one definition of lying low is lie_low's (pp.World.lying_low); no flag of its own
 )
 FLAGS_017 = ("loss",)
@@ -197,8 +199,9 @@ FLAGS_028 = ("p504a",)               # P5-04a (generator 0.28.0)
 FLAGS_029 = ("deep", "a1_units")    # P5-07 (generator 0.29.0)
 FLAGS_030 = ("pantheon", "p508")    # P5-08 (generator 0.30.0)
 FLAGS_031 = ("artifacts", "p511")   # P5-11 (generator 0.31.0)
+FLAGS_032 = ("p511a",)              # P5-11a (generator 0.32.0)
 VERSIONS = ("0.16.0", "0.17.0", "0.18.0", "0.19.0", "0.20.0", "0.21.0", "0.22.0", "0.23.0", "0.24.0", "0.25.0",
-            "0.26.0", "0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0")
+            "0.26.0", "0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0")
 VERSION_EXPLICIT = False   # P5-07 12 item 3: --version given; check-world otherwise reads the world's version
 
 
@@ -212,6 +215,8 @@ def overrun_kinds():
 def flag_on(v, k):
     """Whether rule flag k is on at generator v."""
     i = VERSIONS.index(v)
+    if k in FLAGS_032:
+        return i >= 16
     if k in FLAGS_031:
         return i >= 15
     if k in FLAGS_030:
@@ -2114,8 +2119,13 @@ class World(pp.World):
         if self.artifacts is not None and self.figures is not None:   # P5-11 7.8 (r3): a corrupted general
             g = self.figures.general_of(war["w"], x)[0]
             e_g = self.artifacts.bearer_corruption(g) if g else 0
+        e_r = 0   # P5-11a 4 C3 (0.32.0): the taker's warlike corruption in force adds corrupt_ruler_sack_permille
+        if FLAGS["p511a"] and self.artifacts is not None and self.figures is not None:
+            e_r, ruler_term = __import__("p5_11a_followups_reference").sack_term(self, x)
+        else:
+            ruler_term = 0
         sack_p = min(1000, t["sack_base"] + self.hostility(x, y) * t["sack_hostility"] // 1000 +
-                     (self.artifacts.t["corrupt_sack_permille"] if e_g else 0))
+                     (self.artifacts.t["corrupt_sack_permille"] if e_g else 0) + ruler_term)
         capital = self.civ(y)["capital"] == t_s["id"]
         if chance_pm(self.draw("hist.conflict.sack", war["w"], t_s["id"], 0), sack_p):
             if "plunder" in war:               # P5-04 7.15: the population at the fall, before its toll
@@ -2124,7 +2134,8 @@ class World(pp.World):
             t_s["population"] -= dead
             e = self.append("sacked", region=r, settlement=t_s["id"],
                             participants=(("attacker", CIV, x), ("defender", CIV, y)),
-                            values=(dead, t_s["population"]), causes=tuple(sorted({siege_e} | ({e_g} if e_g else set()))),
+                            values=(dead, t_s["population"]),
+                            causes=tuple(sorted({siege_e} | ({e_g} if e_g else set()) | ({e_r} if e_r else set()))),
                             salience=(t["capital_sacked_salience"] if capital else None))
             if not self.standing(t_s) or t_s["owner_civ"] == 0:
                 fatal("history: conflict: ruin of settlement %d, which is not standing" % t_s["id"])
@@ -3765,7 +3776,8 @@ def check_invariants(c, res, inp, w, label, last_refuge=True, threshold=None):
         cs = causes.get(e[0], [])
         if FLAGS["artifacts"] and e[3] == K["sacked"] and "bearer_corrupted" in K:
             # P5-11 7.8 (r3): a sack decided under a corrupted general also cites his bearer_corrupted
-            cs = [x for x in cs if kind[x] != K["bearer_corrupted"]]
+            cs = [x for x in cs if kind[x] != K["bearer_corrupted"] and
+                  not (FLAGS["p511a"] and kind[x] == K.get("artifact_corrupted"))]   # P5-11a 4 C3
         ok = len(cs) == 1 and kind[cs[0]] == K["siege"]
         if ok:
             sg = ev[cs[0]]
