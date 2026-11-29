@@ -569,6 +569,7 @@ target_sources(worldgen-tests PRIVATE
     history/history_artifacts_p511a_report_test.cpp
     history/history_artifacts_p511a_property_a_test.cpp
     history/history_artifacts_p511a_property_b_test.cpp
+    history/history_artifacts_p511a_property_c_test.cpp
 )
 # Conflict balance (spec P3-09, generator 0.18.0; P3-06 r9 20, P3-05 r8 21,
 # P3-01 r9 3.2, P3-07 r8 21): the 0.18.0 data and kinds 32 and 33, the [stats]
@@ -744,6 +745,7 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD artifacts-p511a 40 "*history_artifacts_p511a_unit_test.cpp,*history_artifacts_p511a_report_test.cpp"
     SHARD artifacts-p511a-property-a 80 "*history_artifacts_p511a_property_a_test.cpp,*history_artifacts_p511a_reader_test.cpp"
     SHARD artifacts-p511a-property-b 80 "*history_artifacts_p511a_property_b_test.cpp"
+    SHARD artifacts-p511a-property-c 80 "*history_artifacts_p511a_property_c_test.cpp"
     REST other 13
     # The *-slow suites (label slow; ctest --preset <p>-slow). Costs: seconds
     # per file group under linux-gcc-release, measured 2026-11-21 at 0.18.0

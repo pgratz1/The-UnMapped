@@ -112,3 +112,120 @@ corruption (2). CO2's "length ≥ 5" can be met by faith chains alone, so the cr
    - the copies of `game/data` embedded in `worldgen/tests/p3_01_history_data.hpp`, to be replaced by script.
 3. The full fast and slow suites; the world-hash files (validation).
 4. Spec as-built text: 6.3 should drop the `tower_founded` and `book_written` words (P11a-R2), 8.6 should state the deed order (P11a-R3), 13 item 5 should exempt a refuge's sack (P11a-R4), and L-11 should be written in (P11a-R1).
+
+
+## Part 2: the mechanical pass at generator 0.32.0 (test writer, Sonnet, 2026-11-29, `p5/11a-int`)
+
+No file under `worldgen/src`, `worldgen/include`, `tools/worldgen-cli/src` or `game/data` changed; no engine change. Nothing stopped on:
+every golden was re-recorded by its reference and every C++ test that read one passes. Output under `~/.cache/the-unmapped/out/p511a-int2/`.
+
+### Inputs
+
+`report-src`: the 13 engine worlds (the `world-hashes.sh` command lines; `civs4-seed-{0,3,7,12}` = `--seed S --civs-per-race 4`,
+`sample-42-1024`, `seed-0-1024`) generated with the 0.32.0 build; `report-inputs` from `p3_report_reference.py --version 0.32.0
+build-inputs` (four processes). `golden-in`: the `p511-int2` geography links, plus `artifacts-a-<seed>-512.db` (links to
+`artifacts-<seed>-512.db`; the history of both is replayed by the reference, only the geography is read). `--inputs` of the older
+goldens: `p5-02-tests/inputs` as before.
+
+### Goldens re-recorded (reference commands only)
+
+`p3_data_reference.py golden`, `p3_engine_reference.py golden`, `p3_peoples_reference.py golden`, `p3_conflict_reference.py golden`,
+`p5_12_renaming_reference.py golden`, `p5_02_monsters_reference.py golden`, `p5_03_relations_reference.py golden` (each `--version
+0.32.0 --inputs <p5-02-tests inputs>`); `p3_report_reference.py --version 0.32.0 golden`, `p4_timeline_reference.py golden`,
+`p5_04_alliances_reference.py golden`, `p5_06_figures_reference.py golden` (`--inputs report-inputs`); `p4_markers_reference.py` and
+`p4_browser_reference.py` (`--version 0.32.0 golden --inputs report-inputs`); `p5_11a_followups_reference.py golden` (new file
+`p5-11a-followups.txt`) and `golden-p511` (re-records `p5-11-artifacts.txt`), `p5_08_pantheon_reference.py golden`,
+`p5_07_depths_reference.py golden` (`--inputs golden-in`). `p3-03-chronology.txt` came out unchanged. `p0`, `p1`, `p3-worlds.txt` and the
+P1 stage goldens are untouched. `p3-01-data.txt` was recorded twice: the first time `worldgen/tests/data/geo` and `geo-small` still held
+the old `history/artifacts.toml` (the calibration did not mirror it), so the golden said geo differed from `game/data`; after copying
+`game/data/history/artifacts.toml` into both test roots the golden holds `game/data` = `geo` = `f2d96b53...`, `geo-small` `adad8d69...`.
+
+Reference edits (version strings and one stale call, all mechanical; no rule changed): `VERSION` 0.32.0 in `p5_07_depths_reference.py` and
+`p5_08_pantheon_reference.py`; `0.32.0` in the version lists of `p4_markers_reference.py` (treated like 0.31.0: no marker change) and
+`p3_chronology_reference.py`; default `use_version("0.32.0")` in `p3_report_reference.py`; kind 119 in the `COMPILED` assertion of
+`p3_peoples_reference.py`; `p4_browser_reference.py`: the realm `artifacts:` line calls `p511a().realm_line` at V13 as
+`p3_report_reference.py` already does (it still called P5-11's, so the `cast out` part was missing), and `ARTIFACT_RE` ends an
+artifact name before a collapsed repeat ` x<n> e<first> to e<last>` (8.5; before the fix the name swallowed `x2 e288 to` and the `e288` link
+was lost). With both, the reference's browser dumps of H21 equal the C++ ones at both block levels.
+
+### H21
+
+`h21-v12.toml` and `.expected.txt` were regenerated with `p5_11_h21_fixture.py` under the 0.32.0 rules (a wrapper in
+`p511a-int2/h21gen.py`: `p511.VERSION = "0.32.0"` as `golden-p511` does, and the expected lines for the artifacts block, the realm line
+and the deeds taken from `p5_11a_followups_reference`'s v13 forms): same candidate (artifacts-h21 seed 17, 2,758 events); the old file
+failed to load (`artifact_made gift -1`). One `sentence` line was dropped from the expected file because the kind-114 same-day group line of
+v13 (8.3) no longer holds that single event's sentence (`... recovered Aemoll, a spear, from the hoard of ...`); the file keeps its name
+`h21-v12`. The v13 text of H21 from `worldgen-cli report` equals `p3_report_reference.py --version 0.32.0 report` byte for byte at both levels.
+
+### Stale constants (C++ tests)
+
+Version strings 0.31.0 to 0.32.0 and `# worldgen history v12` to `v13` in 26 files (including `p0_04_reference.hpp`, `db_writer_reader_test`,
+`inspect_report_test`, `p5_06_figures_api.hpp`, `p5_08_api.hpp`); 130 streams (`names.size()` in five files; the tail offsets of
+`stages_regions_names_test` by one; `history_conflict_data_test` 33 to 34 and 32 to 33); event kinds 119 (`119U` in 14 places, `KINDS_SPEC` of
+`p5_04a_api.hpp`; the browser group table gains `artifact_cast_out`); the engine tests' test kind is 120 (`history_engine_state_test`
+three places, `history_engine_catalogue_test` "missing kind", `cli_history_test` "not an event kind"); the `[stats]` tail 11 more keys
+(`history_report_v3_test` and `v4_test` offsets; the last key is `battles_by_butchers`); the embedded data copies of
+`p3_01_history_data.hpp` (`ARTIFACTS_TOML`, `FIGURES_TOML`, `REPORT_TOML`, replaced by script from `game/data`); the shipped data root hash
+`f2d96b53...` (`history_alliances_data_test`); the v3 claim-note report hashes `b6c70648...` (summary) and `e4acb5e3...` (full), from the
+reference's report of `h12-v3` plus the test's SQL; the ten new `cast_*`/`corrupt_*` fields in `history_artifacts_data_test`'s own
+`history.artifacts` file and its `artifact_made` template check (the `{gift?...}` form); `history_monsters_golden_test` (the 0.32.0 monsters
+golden has no `zhakul` in `kinds_seen`; the test followed the golden); `p4_05_engineer_test` and `browser_report_test` accept a figure's
+name without its epithet before its `epithet_event` (`figure_name_at_event`).
+
+### Left for validation (untouched; the only failures)
+
+`worldgen-tests-other` (`db_determinism_test` 5 checks: `golden: empty-world hashes ...`; `stages_pipeline_test` lines 496 and 509) and
+`worldgen-cli-tests-other` (`cli_golden_test` 16, `cli_p1_generate_test` 17: the empty-world and test-pattern hashes against `p0-worlds.txt`
+and constants). The sixteen `world-hashes.sh expect` cases are for validation as well.
+
+### Results
+
+| Suite | Result |
+| --- | --- |
+| `linux-gcc-release` fast | 68 of 70 (the two `-other` entries above); then after the split 3 more entries rerun, pass |
+| `linux-clang-release` fast | 68 of 70 (same two); built before the split of `-p511a-property-b`; the split files were built on gcc-release and gcc-debug only |
+| `linux-gcc-debug` fast | 68 of 70 (same two) |
+| `linux-gcc-release` slow (`-L slow -j 4`) | 24 of 24 pass; longest `-slow-relations` 999 s, `-slow-pantheon` 825 s, `-slow-alliances` 766 s, `-slow-depths` 722 s, `-slow-figures` 710 s, `-slow-artifacts` 698 s |
+| lint | `--self-test` and the scan clean (200 C++ files, 0 findings) |
+
+Rounds: fast gcc-release 4 (the first run included the slow entries by mistake and was stopped), clang-release 1, gcc-debug 1, slow 1.
+
+### Entries above 300 s on `linux-gcc-debug` (`-j 4`, seconds)
+
+| Entry | s |
+| --- | --- |
+| `worldgen-tests-artifacts-property-b` | 491.36 |
+| `worldgen-tests-figures-property` | 463.03 |
+| `worldgen-tests-relations-p504a` | 414.84 |
+| `worldgen-tests-alliances-p504a-b` | 410.08 |
+| `worldgen-tests-figures-p504a` | 392.79 |
+| `worldgen-tests-pantheon-property-c` | 387.55 |
+| `worldgen-tests-other` | 378.17 |
+| `worldgen-tests-depths-property-b` | 371.65 |
+| `worldgen-tests-pantheon-property-b` | 366.89 |
+| `worldgen-tests-depths-property-a` | 362.55 |
+| `worldgen-tests-alliances-property` | 350.50 |
+| `worldgen-tests-relations-golden` | 335.61 |
+| `worldgen-tests-depths-property-d` | 333.91 |
+| `worldgen-tests-depths-property-c` | 329.72 |
+| `worldgen-tests-pantheon` | 315.99 |
+| `worldgen-tests-artifacts-p511a-property-a` | 315.19 |
+| `worldgen-tests-artifacts-golden` | 314.99 |
+| `worldgen-tests-artifacts-property-a` | 307.68 |
+| `worldgen-tests-depths-golden` | 304.78 |
+| `worldgen-tests-pantheon-property-a` | 303.68 |
+| `worldgen-tests-artifacts-p511a-property-b` (after the split, rerun alone) | 426.19 |
+| `worldgen-tests-artifacts-p511a-property-c` (new, rerun alone) | 521.17 |
+
+`-figures-property` (463 s) and `-figures-p504a` (393 s) are below 600 s: not split. `-artifacts-p511a-property-b` took 897 s (its six cases:
+shipped 0 to 9 346 s, determinism 85, I3 132, I4 97, resume 62, golden 260 s in a profiling run), so it was split: the helpers moved to
+`worldgen/tests/history/p5_11a_property_common.hpp`; `history_artifacts_p511a_property_b_test.cpp` keeps the shipped-seeds, determinism and
+resume cases and the slow suite; the new `history_artifacts_p511a_property_c_test.cpp` has I3, I4 and the golden case; new
+`SHARD artifacts-p511a-property-c` in `worldgen/tests/CMakeLists.txt`. Both partition entries pass. At 4 to 5 times these times the Windows
+debug job stays under 3,600 s (b 426 s, c 521 s) for those two; `-artifacts-property-b` (491 s) and `-figures-property` (463 s) are the next
+largest. `CLAUDE.md`'s list of CTest entries does not yet name `-artifacts-p511a-property-c` (the lead's file).
+
+### Open
+
+The spec's as-built text (Part 1's list item 4); the browser reference's regex fix above is a test-side fix of a stale segmentation, to be
+confirmed with the P5-11a tests notes; the clang-release run predates the split.
