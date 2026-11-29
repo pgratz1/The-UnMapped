@@ -4738,7 +4738,7 @@ caused = 1
 region_use = 1
 settlement_use = 2
 salience = 50
-template = "{artifact}, {artifact:kind} of {god:titled}, turned the heart of {civilization}{civilization:under}{temper?|| to war|| to greed}."
+template = "{artifact}, {artifact:kind} of {god:titled}, turned the heart of {civilization}{civilization:under}{temper?| to war|| to greed}."
 roles = [["artifact", 10, 1, 1], ["civilization", 3, 1, 1], ["god", 2, 1, 1]]
 values = ["temper"]
 

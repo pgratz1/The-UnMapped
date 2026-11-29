@@ -2126,7 +2126,10 @@ def invariant_violations(w, tuning, cultures_regnal=None, quiet_events_max=None)
     heroes = {}
     for f in w.fig.values():
         if f["role"] == HERO:
-            heroes.setdefault(f["civ"], []).append((f["start_event"], f["death_event"] or (1 << 60), f["id"]))
+            end = f["death_event"] or (1 << 60)
+            if "bearer_corrupted" in getattr(w, "kid", {}):   # P5-11 6.12 (r3): an outlaw is no hero of its realm
+                end = min([end] + [e for e in w.of("bearer_corrupted") if w.one(e, "figure") == f["id"]])
+            heroes.setdefault(f["civ"], []).append((f["start_event"], end, f["id"]))
     for c, hs in heroes.items():
         hs.sort()
         for i in range(1, len(hs)):

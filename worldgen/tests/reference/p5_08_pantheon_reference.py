@@ -1230,17 +1230,28 @@ class Pantheon:
         for s in sorted(self.sites(), key=lambda s: s["id"]):
             if s["kind"] != TEMPLE or s["ending"] != 0:
                 continue
-            st = w.stl(s["settlement"])
-            k = s["cult"]
-            if not w.standing(st):
-                ev = st["ruin_event"]
-            elif st["owner_civ"] != s["founder"] and not self.open_rel("cult_in", k, st["owner_civ"]):
-                ev = st["owner_event"]
-            else:
-                continue
+            ev = self.temple_loss_event(s)
             if not ev or ev < s["origin_event"]:
                 continue   # reading P-R13: it waits
             w.monsters.end_site(s["id"], ev, END_LOST, year=w.events[ev - 1]["year"])
+
+    def temple_loss_event(self, s):
+        """P5-11 6.13 (as built): the event that loses temple s: its settlement's ruin event when it does not stand, its
+        owner event when the owner is neither the founding realm nor a realm in the cult, else 0."""
+        w = self.w
+        st = w.stl(s["settlement"])
+        if not w.standing(st):
+            return st["ruin_event"]
+        if st["owner_civ"] != s["founder"] and not self.open_rel("cult_in", s["cult"], st["owner_civ"]):
+            return st["owner_event"]
+        return 0
+
+    def temple_lasts(self, s):
+        """DivineView::temple_lasts: the temple is open and the closing pass would not end it now."""
+        if s["kind"] != TEMPLE or s["ending"] != 0 or s["ended_year"] is not None:
+            return False
+        ev = self.temple_loss_event(s)
+        return not ev or ev < s["origin_event"]
 
     # --- rows (9)
     def faction_rows(self):

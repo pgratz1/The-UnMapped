@@ -633,12 +633,15 @@ events = [
   { kind = "tower_taken_up", salience = 20, template = "{@causes:figure_died=the death of its last master|After |, }{figure} of {civilization} became master of {site}." },
   { kind = "tower_abandoned", salience = 25, template = "{@causes:figure_died=the death of its last master|After |, }{site} of {civilization} stood empty." },
   # P5-11 8.2 (generator 0.31.0): kinds 111 to 116.
-  { kind = "artifact_made", salience = 45, template = "{@causes:war_declared=the coming of war,sacked=the sack of a city,civ_conquered=a realm conquered,succession_disputed=a throne disputed,hero_rose=a hunt begun,settlement_overrun=a town overrun,deep_woken=a horror woken in the deep,divine_champion=a champion raised,cult_founded=a cult founded|In answer to |, }{maker:all}{god:titled}{maker_kind?| forged| forged| wrought| bestowed} {artifact}, {artifact:kind},{maker_kind?| for| for| for| upon} {civilization}{maker_kind?|| at the forges of ||}{maker_realm:all}." },
+  { kind = "artifact_made", salience = 45, template = "{@causes:war_declared=the coming of war,sacked=the sack of a city,civ_conquered=a realm conquered,succession_disputed=a throne disputed,hero_rose=a hunt begun,settlement_overrun=a town overrun,deep_woken=a horror woken in the deep,divine_champion=a champion raised,cult_founded=a cult founded,divine_bless=a dark blessing,cult_adopted=a faith taken,divine_curse=a curse laid,divine_mark=a profane mark|In answer to |, }{maker:all}{god:titled}{maker_kind?| forged| forged| wrought| bestowed} {artifact}, {artifact:kind},{maker_kind?| for| for| for| upon} {civilization}{maker_kind?|| at the forges of ||}{maker_realm:all}." },
   { kind = "artifact_taken", salience = 40, template = "{@causes:fell_in_battle=the fall of its bearer,sacked=the sack of a city,settlement_captured=the taking of a city,civ_conquered=the fall of a realm,civ_ended=the end of a realm|After |, }{taker} took {artifact}, {artifact:kind}, from {from}." },
   { kind = "artifact_lost", salience = 35, template = "{@causes:fell_in_battle=the fall of its bearer,sacked=the sack of a city,civ_ended=the end of a realm|After |, }{artifact}, {artifact:kind}, was lost to {civilization} in {@region}." },
   { kind = "artifact_hoarded", salience = 50, template = "{@causes:hero_slain=the death of its bearer,monster_raid=a raid,hold_lost=the fall of a hold|After |, }{monster} carried {artifact}, {artifact:kind}, off from {civilization} to its hoard." },
   { kind = "artifact_recovered", salience = 50, template = "{@causes:monster_slain_by_hero=the slaying of its keeper,monster_slain=the slaying of its keeper,peace=a war won,war_won=a war won|After |, }{civilization} recovered {artifact}, {artifact:kind}{how?|, from the hoard of |, from }{monster:all}{from:all}." },
   { kind = "artifact_buried", salience = 25, template = "{artifact}, {artifact:kind}, was laid in the grave of {figure} of {civilization}." },
+  # P5-11 r2 8.4: kind 117.
+  { kind = "artifact_corrupted", salience = 50, template = "{artifact}, {artifact:kind} of {god:titled}, turned the heart of {civilization}{civilization:under}{temper?| to war|| to greed}." },
+  { kind = "bearer_corrupted", salience = 50, template = "{artifact}, {artifact:kind} of {god:titled}, turned the heart of {figure} of {civilization}{role?|||, who would put cities to the sword|, who forsook the realm for the wilds}." },
 ]
 )";
 
@@ -1343,12 +1346,15 @@ regnal_max = 9
 epithets = [
   { role = "ruler", deed = "conquests", min = 1, substantial = 2, text = "the Conqueror" },
   { role = "ruler", deed = "betrayals", min = 1, substantial = 1, text = "the Faithless" },
+  { role = "ruler", deed = "corrupted", min = 1, substantial = 0, text = "the Dark" },
   { role = "ruler", deed = "realm_fell", min = 1, substantial = 0, text = "the Last" },
   { role = "ruler", deed = "wars_won", min = 2, substantial = 4, text = "the Victorious" },
   { role = "ruler", deed = "reign_permille", min = 1400, substantial = 1480, text = "the Old" },
   { role = "ruler", deed = "founded_years", min = 1, substantial = 3000, text = "the Founder" },
+  { role = "general", deed = "corrupted", min = 1, substantial = 0, text = "the Butcher" },
   { role = "general", deed = "battles_unbeaten", min = 3, substantial = 6, text = "the Unbeaten" },
   { role = "general", deed = "battles_won", min = 5, substantial = 10, text = "the Hammer" },
+  { role = "hero", deed = "corrupted", min = 1, substantial = 0, text = "the Forsworn" },
   { role = "hero", deed = "slew_might", min = 1, substantial = 1200, text = "{slayer}" },
   { role = "claimant", deed = "exiled", min = 1, substantial = 0, text = "the Exile" },
   { role = "caster", deed = "blights", min = 1, substantial = 1, text = "the Accursed" },
@@ -1901,6 +1907,10 @@ occasions = [
     { kind = "cult_founded", role = "civilization", chance_permille = 130, bearer = "site", classes = { arms = 0, armour = 0, regalia = 0, relic = 1000, staff = 1000 } },
     { kind = "tower_founded", role = "civilization", chance_permille = 120, bearer = "realm", classes = { arms = 0, armour = 0, regalia = 0, relic = 0, staff = 1000 } },
     { kind = "book_written", role = "civilization", chance_permille = 40, bearer = "realm", classes = { arms = 0, armour = 0, regalia = 0, relic = 0, staff = 1000 } },
+    { kind = "divine_bless", role = "civilization", chance_permille = 1000, bearer = "realm", classes = { arms = 550, armour = 400, regalia = 50, relic = 0, staff = 0 }, god_camp = "evil" },
+    { kind = "cult_adopted", role = "civilization", chance_permille = 1000, bearer = "site", classes = { arms = 0, armour = 0, regalia = 0, relic = 1000, staff = 0 }, god_camp = "evil" },
+    { kind = "divine_curse", role = "civilization", chance_permille = 1000, bearer = "realm", classes = { arms = 600, armour = 350, regalia = 50, relic = 0, staff = 0 }, god_camp = "evil" },
+    { kind = "divine_mark", role = "civilization", chance_permille = 1000, bearer = "realm", classes = { arms = 550, armour = 400, regalia = 50, relic = 0, staff = 0 }, god_camp = "evil" },
 ]
 forge_chance_permille = 2000
 realm_rest_years = 30
@@ -1916,6 +1926,15 @@ sack_take_permille = 1000
 capture_take_permille = 1000
 raid_take_permille = 800
 hoard_hunt_permille = 50
+# P5-11 r2 4.3 (6.11): an evil god's artifact kept by a realm may turn its ruler.
+corrupt_years = 55
+corrupt_permille = 80
+corrupt_camp_permille = { good = 1000, neutral = 1000, evil = 600 }
+corrupt_warlike_permille = 500
+# P5-11 r3 4.3 (6.12): an evil god's arms borne by a general or hero may turn the bearer.
+corrupt_bearer_years = 10
+corrupt_bearer_permille = 450
+corrupt_sack_permille = 1000
 )";
 inline constexpr std::string_view ARTIFACT_AXE_TOML = R"(# P5-11 4.1 (generator 0.31.0): a kind of artifact.
 [artifact.axe]

@@ -726,8 +726,13 @@ inline void check_invariants_06(const Tables& t, const eng::HistoryInputs& in, s
         }
         // 3 falls
         if (k == k_sacked || k == k_settlement_captured) {
-            REQUIRE(x.causes.at(id).size() == 1U);
-            const std::int64_t s = x.causes.at(id)[0];
+            // P5-11 7.8 (r3): a fall taken under a corrupted general also cites the bearer_corrupted (kind 118)
+            std::vector<std::int64_t> falls;
+            for (const std::int64_t c : x.causes.at(id)) {
+                if (x.kind(c) != 118) falls.push_back(c);
+            }
+            REQUIRE(falls.size() == 1U);
+            const std::int64_t s = falls[0];
             CHECK(x.kind(s) == k_siege);
             CHECK(at(*x.ev.at(s), 6) == at(e, 6));
             CHECK(x.year(s) == at(e, 1));

@@ -1196,5 +1196,5 @@ full sentence After the sack of a city, the Black Hauberk of Gatch, a hauberk, w
 full sentence After a raid, the Screamers of Geekrizz carried Iernienn, an orb, off from the Realm of Thisiene to its hoard.
 full sentence After the slaying of its keeper, the Realm of Thisiene recovered Ithavar, a shield, from the hoard of Ugaakthok.
 full sentence Raeno, a hauberk, was laid in the grave of Nathimi of the Realm of Thisiene.
-full sentence The Silver Hauberk of Sasro, a hauberk of Neebgeezz the Maker of Goblins, turned the heart of the Realm of Thisiene under Voceco the Dark.
+full sentence The Silver Hauberk of Sasro, a hauberk of Neebgeezz the Maker of Goblins, turned the heart of the Realm of Thisiene under Voceco the Dark to greed.
 full sentence Gneez, a sword of Krukskatch the Burner of Halls, turned the heart of Gork the Butcher of the Boz-Nik Horde, who would put cities to the sword.

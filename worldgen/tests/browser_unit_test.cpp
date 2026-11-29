@@ -196,10 +196,10 @@ TEST_CASE("P4-05 10.2 item 2: event_group for every key of 4.4, every compiled k
          {"divine_bless", "divine_curse", "divine_champion", "divine_monster", "divine_mark", "cult_founded",
           "cult_spread", "cult_adopted", "cult_suppressed"}},
         {EventGroup::figures, {"tower_taken_up", "tower_abandoned"}},
-        // P5-11 11.1: kinds 111 to 116 in the eleventh group artifacts (code 10)
+        // P5-11 11.1: kinds 111 to 118 in the eleventh group artifacts (code 10)
         {EventGroup::artifacts,
          {"artifact_made", "artifact_taken", "artifact_lost", "artifact_hoarded", "artifact_recovered",
-          "artifact_buried"}},
+          "artifact_buried", "artifact_corrupted", "bearer_corrupted"}},
     };
     std::size_t n = 0;
     for (const auto& [g, keys] : table) {
@@ -209,10 +209,10 @@ TEST_CASE("P4-05 10.2 item 2: event_group for every key of 4.4, every compiled k
             ++n;
         }
     }
-    CHECK(n == 116U);   // P5-04 8.1; P5-06 11.3: fourteen more; P5-07 8.1: seven more; P5-08 11.1: eleven more
+    CHECK(n == 118U);   // P5-04 8.1; P5-06 11.3: fourteen more; P5-07 8.1: seven more; P5-08 11.1: eleven more
     // every compiled kind has a row: none falls to other (10.2 item 2), P5-02's kinds 44 to 55 in monsters
     const auto& kinds = worldgen::history::compiled_event_catalogue().kinds;
-    REQUIRE(kinds.size() == 116U);
+    REQUIRE(kinds.size() == 118U);
     for (const auto& k : kinds) {
         CAPTURE(k.key);
         CHECK(brapi::event_group(k.key) != EventGroup::other);

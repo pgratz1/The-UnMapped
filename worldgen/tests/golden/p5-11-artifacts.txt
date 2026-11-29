@@ -6,43 +6,57 @@
 # with --inputs.
 case artifacts-small-stress-0 0 0 artifacts-small
 table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
-table artifact e5db57c4093ad211369762e8e3a6bac661711620d731578dfbabea423b79fe5a
-table artifact_holding eeb5b3ce9611482f514e06e94bff6a65d7946ebd9d6493580aa0592f7b70d3c0
-table figure aec320dccdd331f5887cefe1ab72feec6fc9b0117363e037f5e56b418aba3894
-table event a7963babc2ec011dc88c4ff0b1999c724595331cefbb4284aa241201d8695d71
-table event_cause 2a792bd31b503ee6ca4a94f3d8bd5708f8abb59b4a5419b4fe411aac237e566f
-stat artifacts_made 51
-stat artifacts_smiths 28
+table artifact 00a827ce20f0c2f9503b7ce84bba085271cb308291a912ae7b012624a66ca35d
+table artifact_holding d16a0fa020cec2b667f461507aecce056aa41a4cda98a5275e42c8c47ae49efd
+table figure 9ae65d0ae2e07e00dfa0ee4888d1b4635bc9fc2a9ec831259111afad6f6c6c2b
+table event f736f1f2bc300325149e4d898e33084b094d9ac681bed2b9ddc7379c19b551b3
+table event_cause 4d1dacdd88d9489f06f73de7b1bb617897c494e83f4504c54ea556fe2388875e
+stat artifacts_made 70
+stat artifacts_smiths 22
 stat artifacts_commissioned 0
-stat artifacts_casters 1
-stat artifacts_gods 22
+stat artifacts_casters 2
+stat artifacts_gods 46
 stat artifacts_deep 0
-stat artifacts_arms 21
-stat artifacts_armour 12
+stat artifacts_arms 32
+stat artifacts_armour 16
 stat artifacts_regalia 7
-stat artifacts_relic 10
-stat artifacts_staff 1
-stat artifacts_taken 13
-stat artifacts_lost 1
-stat artifacts_hoarded 12
-stat artifacts_recovered 4
-stat artifacts_buried 5
-stat artifact_holdings 103
-stat artifacts_changed_hands 18
-stat artifacts_lost_at_end 22
-stat artifacts_held_by_others 5
-stat smiths 28
+stat artifacts_relic 13
+stat artifacts_staff 2
+stat artifacts_taken 7
+stat artifacts_lost 0
+stat artifacts_hoarded 13
+stat artifacts_recovered 1
+stat artifacts_buried 7
+stat artifact_holdings 120
+stat artifacts_changed_hands 17
+stat artifacts_lost_at_end 29
+stat artifacts_held_by_others 4
+stat smiths 22
 stat wars_citing_artifacts 0
-stat battles_with_artifacts 21
-stat battles_under_acts 18
+stat battles_with_artifacts 15
+stat battles_under_acts 7
+stat artifacts_evil 34
+stat rulers_corrupted 36
+stat artifacts_corrupting 12
+stat wars_by_corrupted 1
+stat corrupted_warlike 16
+stat bearers_corrupted 4
+stat generals_corrupted 1
+stat heroes_outlawed 3
+stat sacks_by_corrupted 0
+stat evil_taken_up_by_heroes 5
+stat artifacts_dark_gifts 9
+stat artifacts_faith_relics 1
+stat rulers_corrupted_by_faith 12
 path artifact_buried
+path artifact_corrupted
 path artifact_hoarded
-path artifact_lost
 path artifact_made
 path artifact_recovered
 path artifact_taken
 path battle cites act
 path battle cites artifact
+path bearer_corrupted
 path class armour
 path class arms
 path class regalia
@@ -51,28 +65,31 @@ path class staff
 path first borne
 path first enshrined
 path first kept
+path made in Q4
 path maker 1
 path maker 3
 path maker 4
 path move cult_suppressed enshrined>enshrined quiet
-path move fell_in_battle borne>kept
-path move fell_in_battle borne>lost
+path move cult_suppressed enshrined>kept quiet
 path move figure_died borne>buried
 path move figure_died borne>buried quiet
 path move figure_died borne>enshrined quiet
 path move figure_died borne>kept quiet
 path move general_appointed kept>borne quiet
+path move hero_rose kept>borne quiet
 path move hero_slain borne>hoarded
 path move monster_raid kept>hoarded
 path move monster_slain hoarded>kept
-path move monster_slain_by_hero hoarded>borne
-path move monster_slain_by_hero hoarded>kept
-path move peace kept>kept
 path move sacked kept>kept
 path move settlement_captured kept>kept
+path occasion book_written
 path occasion civ_conquered
+path occasion cult_adopted
 path occasion cult_founded
+path occasion divine_bless
 path occasion divine_champion
+path occasion divine_curse
+path occasion divine_mark
 path occasion hero_rose
 path occasion sacked
 path occasion settlement_overrun
@@ -81,36 +98,50 @@ path occasion tower_founded
 path occasion war_declared
 case artifacts-small-stress-1 1 0 artifacts-small
 table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
-table artifact 85df85f53d0652cf88861a346dbdff9e805b2abcc3dc2764e7374ba3ac05420e
-table artifact_holding c6280ba4d47a89091cf09320b8730f7776daabc6e0898903c23b15b6743087cf
-table figure 2c95b06a55a49998872c902397371a3381dfecb411478b9e78a52633f996f1fd
-table event b393fd8e08e99f848b3fadd05249bce5bd36c7adae9e79925c7283453d69616f
-table event_cause 713118fed0f65dac0500e5f5c0ed6f8a83e1ecdf48251c1e7bb6099f64c1baf0
-stat artifacts_made 86
-stat artifacts_smiths 40
+table artifact 547ccce2b723989919d44ae10d153bfa2511a6ebf691e9a5e9fb76778ed7c9da
+table artifact_holding 6c9a19a91b2a22f5450056ca37fa1965c92740f8da7e0180f2bb1c15f8ef0690
+table figure 82df1c9cf53216de46afb77192636d1c2b9fff465cf6761da8378e10428f5f53
+table event d5d360838518630538c24b5b77425fcc127371bbee0255a6b76db3f47cb59cba
+table event_cause bcc90f6a8c9fac2c002969ac593a2160e6b36d3d92f5bdd5aca49fd1c1b05c07
+stat artifacts_made 132
+stat artifacts_smiths 50
 stat artifacts_commissioned 0
 stat artifacts_casters 10
-stat artifacts_gods 36
+stat artifacts_gods 72
 stat artifacts_deep 0
-stat artifacts_arms 26
-stat artifacts_armour 19
-stat artifacts_regalia 21
-stat artifacts_relic 10
+stat artifacts_arms 47
+stat artifacts_armour 38
+stat artifacts_regalia 28
+stat artifacts_relic 9
 stat artifacts_staff 10
-stat artifacts_taken 16
-stat artifacts_lost 10
-stat artifacts_hoarded 2
-stat artifacts_recovered 1
-stat artifacts_buried 15
-stat artifact_holdings 182
-stat artifacts_changed_hands 24
-stat artifacts_lost_at_end 31
-stat artifacts_held_by_others 8
-stat smiths 40
+stat artifacts_taken 22
+stat artifacts_lost 16
+stat artifacts_hoarded 10
+stat artifacts_recovered 7
+stat artifacts_buried 12
+stat artifact_holdings 264
+stat artifacts_changed_hands 42
+stat artifacts_lost_at_end 44
+stat artifacts_held_by_others 14
+stat smiths 50
 stat wars_citing_artifacts 0
-stat battles_with_artifacts 153
-stat battles_under_acts 117
+stat battles_with_artifacts 160
+stat battles_under_acts 125
+stat artifacts_evil 49
+stat rulers_corrupted 247
+stat artifacts_corrupting 32
+stat wars_by_corrupted 14
+stat corrupted_warlike 115
+stat bearers_corrupted 9
+stat generals_corrupted 7
+stat heroes_outlawed 2
+stat sacks_by_corrupted 0
+stat evil_taken_up_by_heroes 4
+stat artifacts_dark_gifts 20
+stat artifacts_faith_relics 1
+stat rulers_corrupted_by_faith 23
 path artifact_buried
+path artifact_corrupted
 path artifact_hoarded
 path artifact_lost
 path artifact_made
@@ -118,6 +149,7 @@ path artifact_recovered
 path artifact_taken
 path battle cites act
 path battle cites artifact
+path bearer_corrupted
 path class armour
 path class arms
 path class regalia
@@ -130,7 +162,7 @@ path made in Q4
 path maker 1
 path maker 3
 path maker 4
-path move cult_suppressed enshrined>kept quiet
+path move cult_suppressed enshrined>enshrined quiet
 path move fell_in_battle borne>kept
 path move fell_in_battle borne>lost
 path move figure_died borne>buried
@@ -138,52 +170,83 @@ path move figure_died borne>buried quiet
 path move figure_died borne>enshrined quiet
 path move figure_died borne>kept quiet
 path move general_appointed kept>borne quiet
+path move hero_rose kept>borne quiet
+path move hero_slain borne>hoarded
 path move monster_raid kept>hoarded
 path move monster_slain hoarded>kept
+path move peace borne>kept
+path move peace kept>kept
+path move sacked kept>kept
+path move war_won borne>kept
+path move war_won kept>kept
 path occasion book_written
+path occasion cult_adopted
 path occasion cult_founded
+path occasion divine_bless
 path occasion divine_champion
+path occasion divine_curse
+path occasion divine_mark
+path occasion hero_rose
+path occasion sacked
 path occasion settlement_overrun
 path occasion succession_disputed
 path occasion tower_founded
 path occasion war_declared
 case artifacts-small-stress-2 2 0 artifacts-small
 table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
-table artifact 66ff5e9e00ce618a9b9216c851aaaaf2d0914e2fa17a7b5a806ea7f040943017
-table artifact_holding b02911080c8f1ee4b112126be0e4531e1d6057a0654b65b6496c084802811d77
-table figure fc74f815efc2e3af80a355b22f089935f019d028019e83f000a28d5a5bf87939
-table event 309468b0277717eb98a786fa34a070e9bd15edc44d75b0be7cd79f452a023b3c
-table event_cause a8cd0a35f44ae5e7a0447f03c6e82353217e4c1f3db10a3a45abbebb61c4722a
-stat artifacts_made 29
-stat artifacts_smiths 13
+table artifact f0def4669c07ed988f1f0f0e473d3d4b267de3e1e6bcfa2c258fd1b866d4212c
+table artifact_holding 032f68dc2d8a05bc268436ad3191569064328f5999782a90baeae207d06d83c4
+table figure 799ef4082cc8834b4fd64e1dfef5a9beb915d5faa4d68999a59364ee11247a91
+table event 0bca227134c172ad75cb1636ea39d2fd879c71b54bd5a609601ee06c79402a49
+table event_cause b38200ae032b6b6c8c7fac71cc0753ed499889b0127f980fb40e993377732e45
+stat artifacts_made 61
+stat artifacts_smiths 20
 stat artifacts_commissioned 0
-stat artifacts_casters 1
-stat artifacts_gods 15
+stat artifacts_casters 2
+stat artifacts_gods 39
 stat artifacts_deep 0
-stat artifacts_arms 10
-stat artifacts_armour 10
-stat artifacts_regalia 1
-stat artifacts_relic 7
-stat artifacts_staff 1
-stat artifacts_taken 6
-stat artifacts_lost 0
-stat artifacts_hoarded 1
-stat artifacts_recovered 0
-stat artifacts_buried 6
-stat artifact_holdings 59
-stat artifacts_changed_hands 7
-stat artifacts_lost_at_end 10
-stat artifacts_held_by_others 4
-stat smiths 13
-stat wars_citing_artifacts 0
-stat battles_with_artifacts 32
-stat battles_under_acts 10
+stat artifacts_arms 21
+stat artifacts_armour 19
+stat artifacts_regalia 7
+stat artifacts_relic 12
+stat artifacts_staff 2
+stat artifacts_taken 18
+stat artifacts_lost 2
+stat artifacts_hoarded 5
+stat artifacts_recovered 2
+stat artifacts_buried 8
+stat artifact_holdings 127
+stat artifacts_changed_hands 18
+stat artifacts_lost_at_end 20
+stat artifacts_held_by_others 0
+stat smiths 20
+stat wars_citing_artifacts 1
+stat battles_with_artifacts 30
+stat battles_under_acts 5
+stat artifacts_evil 24
+stat rulers_corrupted 30
+stat artifacts_corrupting 10
+stat wars_by_corrupted 3
+stat corrupted_warlike 13
+stat bearers_corrupted 4
+stat generals_corrupted 2
+stat heroes_outlawed 2
+stat sacks_by_corrupted 1
+stat evil_taken_up_by_heroes 4
+stat artifacts_dark_gifts 5
+stat artifacts_faith_relics 1
+stat rulers_corrupted_by_faith 2
 path artifact_buried
+path artifact_corrupted
 path artifact_hoarded
+path artifact_lost
 path artifact_made
+path artifact_recovered
 path artifact_taken
 path battle cites act
 path battle cites artifact
+path bearer_corrupted
+path claim cited
 path class armour
 path class arms
 path class regalia
@@ -195,112 +258,79 @@ path first kept
 path maker 1
 path maker 3
 path maker 4
+path move cult_suppressed enshrined>enshrined quiet
+path move cult_suppressed enshrined>kept quiet
+path move fell_in_battle borne>kept
+path move fell_in_battle borne>lost
 path move figure_died borne>buried
+path move figure_died borne>buried quiet
 path move figure_died borne>enshrined quiet
 path move figure_died borne>kept quiet
 path move general_appointed kept>borne quiet
+path move hero_rose kept>borne quiet
 path move monster_raid kept>hoarded
+path move monster_slain_by_hero hoarded>kept
 path move sacked kept>kept
 path occasion civ_conquered
+path occasion cult_adopted
 path occasion cult_founded
+path occasion divine_bless
 path occasion divine_champion
+path occasion divine_curse
+path occasion divine_mark
 path occasion hero_rose
 path occasion sacked
+path occasion succession_disputed
 path occasion tower_founded
 path occasion war_declared
 case artifacts-small-stress-3 3 0 artifacts-small
 table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
-table artifact 13e56eb22d2373219ad69963e0f6630c2faa801c948d95dacf13b1ff1c8031c3
-table artifact_holding 224baf24ec6721c975d8d4b040bd0186067ea22c1545608fb0800dbe53184867
-table figure cc001dd3493d9e2eb15882464919b72d2e304ee1ecb5c1f1d5bfb0aca6b054e4
-table event 5e721d8959cd01fd2c5f07e2896b8980616e96f529cbf165e8417658b87929cf
-table event_cause fc525d3f745858f88c90fa7e466862c07c4e7980e568cac4efef5dbb49e7cc41
-stat artifacts_made 13
-stat artifacts_smiths 9
+table artifact 0d20d427491ead9b2424b695586da98109ef87518f9c52e38408d004a5a83ece
+table artifact_holding 9a585a05b4593059a2021b60f22aaeb69d90820a3b327ae0df56e243fad4029a
+table figure d7dec2a0115e405c794785002d71e4482172a90aa3f0c14985b80e591fe9ef07
+table event 469db64b76e4e1349fa7de37a4b4b3a0be2addb119375e145b6131c86f9f48a2
+table event_cause 95878b5ec120805706a2eb48c44de222181439adea548518293e80eba6a31e6a
+stat artifacts_made 11
+stat artifacts_smiths 8
 stat artifacts_commissioned 0
 stat artifacts_casters 0
-stat artifacts_gods 4
+stat artifacts_gods 3
 stat artifacts_deep 0
-stat artifacts_arms 5
-stat artifacts_armour 0
-stat artifacts_regalia 4
-stat artifacts_relic 4
+stat artifacts_arms 4
+stat artifacts_armour 1
+stat artifacts_regalia 5
+stat artifacts_relic 1
 stat artifacts_staff 0
 stat artifacts_taken 0
 stat artifacts_lost 0
-stat artifacts_hoarded 9
-stat artifacts_recovered 6
-stat artifacts_buried 1
-stat artifact_holdings 31
+stat artifacts_hoarded 7
+stat artifacts_recovered 7
+stat artifacts_buried 0
+stat artifact_holdings 26
 stat artifacts_changed_hands 3
-stat artifacts_lost_at_end 5
+stat artifacts_lost_at_end 0
 stat artifacts_held_by_others 0
-stat smiths 9
+stat smiths 8
 stat wars_citing_artifacts 0
 stat battles_with_artifacts 0
 stat battles_under_acts 0
-path artifact_buried
+stat artifacts_evil 2
+stat rulers_corrupted 13
+stat artifacts_corrupting 1
+stat wars_by_corrupted 0
+stat corrupted_warlike 8
+stat bearers_corrupted 0
+stat generals_corrupted 0
+stat heroes_outlawed 0
+stat sacks_by_corrupted 0
+stat evil_taken_up_by_heroes 0
+stat artifacts_dark_gifts 0
+stat artifacts_faith_relics 0
+stat rulers_corrupted_by_faith 0
+path artifact_corrupted
 path artifact_hoarded
 path artifact_made
 path artifact_recovered
-path class arms
-path class regalia
-path class relic
-path first borne
-path first enshrined
-path first kept
-path maker 1
-path maker 4
-path move cult_suppressed enshrined>enshrined quiet
-path move figure_died borne>buried
-path move figure_died borne>kept quiet
-path move hero_slain borne>hoarded
-path move monster_raid kept>hoarded
-path move monster_slain hoarded>kept
-path move monster_slain_by_hero hoarded>kept
-path occasion cult_founded
-path occasion hero_rose
-path occasion settlement_overrun
-path occasion succession_disputed
-case artifacts-small-stress-5 5 0 artifacts-small
-table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
-table artifact 027835d45eff99c2e13f04e86a928445fbcba8f4f68b407de58e555be462aa4d
-table artifact_holding 76b9017f6478e238fc1570aed01e1a0ddab218eb3ef8111cdd280f47aa37f626
-table figure 91867b95da29e056c7471c2ed415950addb7d346e09fd3a63946b1ed726ddb7f
-table event 39356f1d783b15703956cb2244624e19d07f0b73924b7be4332585ecd24ffd72
-table event_cause 4f129460fe2895ae22b7853836eb01b679267047c6683a16523ee75ef8ab9ec1
-stat artifacts_made 100
-stat artifacts_smiths 54
-stat artifacts_commissioned 0
-stat artifacts_casters 0
-stat artifacts_gods 46
-stat artifacts_deep 0
-stat artifacts_arms 40
-stat artifacts_armour 20
-stat artifacts_regalia 21
-stat artifacts_relic 19
-stat artifacts_staff 0
-stat artifacts_taken 136
-stat artifacts_lost 6
-stat artifacts_hoarded 25
-stat artifacts_recovered 6
-stat artifacts_buried 14
-stat artifact_holdings 327
-stat artifacts_changed_hands 71
-stat artifacts_lost_at_end 50
-stat artifacts_held_by_others 0
-stat smiths 54
-stat wars_citing_artifacts 0
-stat battles_with_artifacts 48
-stat battles_under_acts 18
-path artifact_buried
-path artifact_hoarded
-path artifact_lost
-path artifact_made
-path artifact_recovered
-path artifact_taken
-path battle cites act
-path battle cites artifact
 path class armour
 path class arms
 path class regalia
@@ -310,61 +340,62 @@ path first enshrined
 path first kept
 path maker 1
 path maker 4
-path move cult_suppressed enshrined>enshrined quiet
-path move cult_suppressed enshrined>kept quiet
-path move fell_in_battle borne>kept
-path move fell_in_battle borne>lost
-path move figure_died borne>buried
 path move figure_died borne>kept quiet
-path move general_appointed kept>borne quiet
 path move hero_slain borne>hoarded
-path move monster_died hoarded>lost quiet
 path move monster_raid kept>hoarded
 path move monster_slain hoarded>kept
-path move monster_slain_by_hero hoarded>borne
 path move monster_slain_by_hero hoarded>kept
-path move sacked kept>kept
-path move settlement_captured kept>kept
-path occasion civ_conquered
 path occasion cult_founded
-path occasion divine_champion
+path occasion divine_curse
 path occasion hero_rose
-path occasion sacked
 path occasion settlement_overrun
 path occasion succession_disputed
-path occasion war_declared
-case artifacts-small-stress-6 6 0 artifacts-small
+case artifacts-small-stress-5 5 0 artifacts-small
 table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
-table artifact 5c03300055a46dc823779bad6486b996c3f4905d10091350842ac8e8e2c6b5aa
-table artifact_holding 1629663f7a3648fa724833644c99382f4fb8f0255ca68f60f14efafe45d571f3
-table figure d5b836942ba5374e879968a31e693b5f102b4c6b140c46db4f52d8b78f585486
-table event be5708c2513303f9ebd5277d5195140448ea489517f22d1c609c0cc5951a9c05
-table event_cause 2861c50cb4ddcdc678b232213082c2af448dfa0a1ac1d94317ed706b324111bb
-stat artifacts_made 87
-stat artifacts_smiths 49
-stat artifacts_commissioned 2
-stat artifacts_casters 7
-stat artifacts_gods 31
+table artifact 06af0345839e7214f8c7a64c3890eb76a83f9929e7fb5631d746345a9a6da4d7
+table artifact_holding c228c4795230fd5ea4fae5fb81cc5be0498967ae14d67f945cff732a80d73d56
+table figure 09f70c8b9f5583bb7b686633903992e0d1d600587d4f564b60c48d87a64a23ef
+table event be935afc8de2e7ef337a0d626bdcd618e8cf3816ebf096fdaff8b665ed757e55
+table event_cause 1091fdcd04802de6e21e069e3d4ed6c6f2ed8e15b3984a401ca5c86113a1ed83
+stat artifacts_made 169
+stat artifacts_smiths 64
+stat artifacts_commissioned 0
+stat artifacts_casters 3
+stat artifacts_gods 102
 stat artifacts_deep 0
-stat artifacts_arms 36
-stat artifacts_armour 15
-stat artifacts_regalia 14
-stat artifacts_relic 15
-stat artifacts_staff 7
-stat artifacts_taken 13
-stat artifacts_lost 3
-stat artifacts_hoarded 22
-stat artifacts_recovered 6
-stat artifacts_buried 12
-stat artifact_holdings 173
-stat artifacts_changed_hands 30
-stat artifacts_lost_at_end 36
-stat artifacts_held_by_others 0
-stat smiths 49
-stat wars_citing_artifacts 0
-stat battles_with_artifacts 43
-stat battles_under_acts 23
+stat artifacts_arms 72
+stat artifacts_armour 47
+stat artifacts_regalia 28
+stat artifacts_relic 19
+stat artifacts_staff 3
+stat artifacts_taken 91
+stat artifacts_lost 2
+stat artifacts_hoarded 38
+stat artifacts_recovered 16
+stat artifacts_buried 33
+stat artifact_holdings 433
+stat artifacts_changed_hands 83
+stat artifacts_lost_at_end 77
+stat artifacts_held_by_others 10
+stat smiths 64
+stat wars_citing_artifacts 2
+stat battles_with_artifacts 75
+stat battles_under_acts 64
+stat artifacts_evil 74
+stat rulers_corrupted 205
+stat artifacts_corrupting 40
+stat wars_by_corrupted 11
+stat corrupted_warlike 106
+stat bearers_corrupted 8
+stat generals_corrupted 5
+stat heroes_outlawed 3
+stat sacks_by_corrupted 1
+stat evil_taken_up_by_heroes 4
+stat artifacts_dark_gifts 23
+stat artifacts_faith_relics 2
+stat rulers_corrupted_by_faith 4
 path artifact_buried
+path artifact_corrupted
 path artifact_hoarded
 path artifact_lost
 path artifact_made
@@ -372,6 +403,105 @@ path artifact_recovered
 path artifact_taken
 path battle cites act
 path battle cites artifact
+path bearer_corrupted
+path claim cited
+path class armour
+path class arms
+path class regalia
+path class relic
+path class staff
+path first borne
+path first enshrined
+path first kept
+path maker 1
+path maker 3
+path maker 4
+path move cult_suppressed enshrined>enshrined quiet
+path move cult_suppressed enshrined>kept quiet
+path move fell_in_battle borne>kept
+path move fell_in_battle borne>lost
+path move figure_died borne>buried
+path move figure_died borne>buried quiet
+path move figure_died borne>enshrined quiet
+path move figure_died borne>kept quiet
+path move general_appointed kept>borne quiet
+path move hero_rose kept>borne quiet
+path move hero_slain borne>hoarded
+path move monster_died hoarded>lost quiet
+path move monster_raid kept>hoarded
+path move monster_slain hoarded>kept
+path move monster_slain_by_hero hoarded>kept
+path move sacked kept>kept
+path move settlement_captured kept>kept
+path move war_won borne>kept
+path occasion civ_conquered
+path occasion cult_adopted
+path occasion cult_founded
+path occasion divine_bless
+path occasion divine_champion
+path occasion divine_curse
+path occasion divine_mark
+path occasion hero_rose
+path occasion sacked
+path occasion settlement_overrun
+path occasion succession_disputed
+path occasion tower_founded
+path occasion war_declared
+case artifacts-small-stress-6 6 0 artifacts-small
+table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
+table artifact 8e619db96bfc4fa21e91a78203f2d2e6af2105c9cc22d42f8dcacf2a09718d06
+table artifact_holding 7d83bf34d7b2f53525f102997fa59bb4eb9097dce486a9c46edfee524ebc3318
+table figure 18eb43fb8bcb4a1cf13a1eef4fa8a6cd64c38d52c440404fff86abd8e329a96c
+table event 014f9efb3a684c93ffe54be8046d8647960e4566e6f61bfa9c36b6b24360acec
+table event_cause 5c8d8a6de7d8cdbe867c961b3560bf1cc0b5c911b35e555fe3fb38242647a120
+stat artifacts_made 167
+stat artifacts_smiths 67
+stat artifacts_commissioned 4
+stat artifacts_casters 6
+stat artifacts_gods 94
+stat artifacts_deep 0
+stat artifacts_arms 71
+stat artifacts_armour 47
+stat artifacts_regalia 23
+stat artifacts_relic 20
+stat artifacts_staff 6
+stat artifacts_taken 65
+stat artifacts_lost 11
+stat artifacts_hoarded 19
+stat artifacts_recovered 8
+stat artifacts_buried 21
+stat artifact_holdings 361
+stat artifacts_changed_hands 70
+stat artifacts_lost_at_end 61
+stat artifacts_held_by_others 3
+stat smiths 67
+stat wars_citing_artifacts 1
+stat battles_with_artifacts 69
+stat battles_under_acts 30
+stat artifacts_evil 71
+stat rulers_corrupted 153
+stat artifacts_corrupting 38
+stat wars_by_corrupted 7
+stat corrupted_warlike 78
+stat bearers_corrupted 12
+stat generals_corrupted 9
+stat heroes_outlawed 3
+stat sacks_by_corrupted 1
+stat evil_taken_up_by_heroes 4
+stat artifacts_dark_gifts 14
+stat artifacts_faith_relics 3
+stat rulers_corrupted_by_faith 21
+path artifact_buried
+path artifact_corrupted
+path artifact_hoarded
+path artifact_lost
+path artifact_made
+path artifact_recovered
+path artifact_taken
+path battle cites act
+path battle cites artifact
+path bearer_corrupted
+path claim cited
 path class armour
 path class arms
 path class regalia
@@ -390,19 +520,27 @@ path move cult_suppressed enshrined>kept quiet
 path move fell_in_battle borne>kept
 path move fell_in_battle borne>lost
 path move figure_died borne>buried
+path move figure_died borne>buried quiet
 path move figure_died borne>enshrined quiet
 path move figure_died borne>kept quiet
 path move general_appointed kept>borne quiet
+path move hero_rose kept>borne quiet
 path move hero_slain borne>hoarded
 path move monster_raid kept>hoarded
 path move monster_slain hoarded>kept
-path move monster_slain_by_hero hoarded>kept
+path move peace borne>kept
+path move peace kept>kept
 path move sacked kept>kept
 path move settlement_captured kept>kept
+path move war_won kept>kept
 path occasion book_written
 path occasion civ_conquered
+path occasion cult_adopted
 path occasion cult_founded
+path occasion divine_bless
 path occasion divine_champion
+path occasion divine_curse
+path occasion divine_mark
 path occasion hero_rose
 path occasion sacked
 path occasion settlement_overrun
@@ -411,36 +549,50 @@ path occasion tower_founded
 path occasion war_declared
 case artifacts-small-stress-7 7 0 artifacts-small
 table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
-table artifact 66a1f8fc98af57c2dfdc380bc0eb75c6f8073af06f9b8b9e8d9ef04abd0bb3bf
-table artifact_holding 2c1d6d0d94c55bf4b1966c35ede25ce3dbad4795eb0cca23fc31b3d0e4c1ef0c
-table figure fa729a5d5f12864d0a7b22fadd5e3898d8fbac8c06eef707fcfd1bb6dc6181f4
-table event af4516871051adb9830acc81ac771a7e09fed1d57635f3bc638770448d69f5cc
-table event_cause a52abc3a03bca7b73dfb469c985d66043f7d546617b123ca9094bf3e9a92c8c1
-stat artifacts_made 182
-stat artifacts_smiths 124
+table artifact 3513f041138c2f272460483e1ebbbf47c22e32a76f5791ef2ec2d3a952787731
+table artifact_holding 1da39e829c9f86e49e4c6da0006cd2f2dda58d192c6c06da50a1c7b9ab0ec953
+table figure 2299dc4d8e489ce6df134ddfbfdac9fd17dda59951d29c4c5c86f8c908926569
+table event 5eb13d3ddc03ec711677c1153cd602d86c1e7a88a38487099ac0aa727534d402
+table event_cause 4f643106f0db81787a56880f7d49b344e426cb7e26d9dd163bf2e08286fc8dba
+stat artifacts_made 338
+stat artifacts_smiths 153
 stat artifacts_commissioned 10
-stat artifacts_casters 20
-stat artifacts_gods 38
-stat artifacts_deep 2
-stat artifacts_arms 56
-stat artifacts_armour 29
-stat artifacts_regalia 63
-stat artifacts_relic 14
-stat artifacts_staff 20
-stat artifacts_taken 25
-stat artifacts_lost 6
-stat artifacts_hoarded 68
-stat artifacts_recovered 24
-stat artifacts_buried 28
-stat artifact_holdings 399
-stat artifacts_changed_hands 73
-stat artifacts_lost_at_end 96
-stat artifacts_held_by_others 10
-stat smiths 124
-stat wars_citing_artifacts 2
-stat battles_with_artifacts 69
-stat battles_under_acts 64
+stat artifacts_casters 30
+stat artifacts_gods 155
+stat artifacts_deep 0
+stat artifacts_arms 138
+stat artifacts_armour 72
+stat artifacts_regalia 72
+stat artifacts_relic 26
+stat artifacts_staff 30
+stat artifacts_taken 137
+stat artifacts_lost 5
+stat artifacts_hoarded 91
+stat artifacts_recovered 34
+stat artifacts_buried 46
+stat artifact_holdings 790
+stat artifacts_changed_hands 164
+stat artifacts_lost_at_end 146
+stat artifacts_held_by_others 6
+stat smiths 153
+stat wars_citing_artifacts 6
+stat battles_with_artifacts 98
+stat battles_under_acts 65
+stat artifacts_evil 114
+stat rulers_corrupted 413
+stat artifacts_corrupting 69
+stat wars_by_corrupted 36
+stat corrupted_warlike 202
+stat bearers_corrupted 26
+stat generals_corrupted 17
+stat heroes_outlawed 9
+stat sacks_by_corrupted 4
+stat evil_taken_up_by_heroes 12
+stat artifacts_dark_gifts 38
+stat artifacts_faith_relics 4
+stat rulers_corrupted_by_faith 5
 path artifact_buried
+path artifact_corrupted
 path artifact_hoarded
 path artifact_lost
 path artifact_made
@@ -448,13 +600,13 @@ path artifact_recovered
 path artifact_taken
 path battle cites act
 path battle cites artifact
+path bearer_corrupted
 path claim cited
 path class armour
 path class arms
 path class regalia
 path class relic
 path class staff
-path deep
 path first borne
 path first enshrined
 path first kept
@@ -472,18 +624,27 @@ path move figure_died borne>buried quiet
 path move figure_died borne>enshrined quiet
 path move figure_died borne>kept quiet
 path move general_appointed kept>borne quiet
+path move hero_rose kept>borne quiet
 path move hero_slain borne>hoarded
+path move hold_lost kept>hoarded
 path move monster_died hoarded>lost quiet
 path move monster_raid kept>hoarded
 path move monster_slain hoarded>kept
+path move monster_slain_by_hero hoarded>borne
 path move monster_slain_by_hero hoarded>kept
 path move peace kept>kept
 path move sacked kept>kept
 path move settlement_captured kept>kept
+path move war_won borne>kept
 path occasion book_written
 path occasion civ_conquered
+path occasion cult_adopted
 path occasion cult_founded
+path occasion deep_woken
+path occasion divine_bless
 path occasion divine_champion
+path occasion divine_curse
+path occasion divine_mark
 path occasion hero_rose
 path occasion sacked
 path occasion settlement_overrun
@@ -492,36 +653,50 @@ path occasion tower_founded
 path occasion war_declared
 case artifacts-small-stress-9 9 0 artifacts-small
 table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
-table artifact 483a304c72b40a6fdd986502ae2130c286cedbc837bf52d38b413776215fa1cf
-table artifact_holding 07b18ebf8da36e16a0d168428ce435b2cdd36028aac2a6153b4ab3b3e9af8f69
-table figure f18196b04b11ce9738bc739fcd56d868355743a7d28dc95cb261ea31ce4dc3d8
-table event 04d61bb8012cbc9347989e048e098344716af0cb17c627e8c0cf2f82128e6684
-table event_cause fe9e9923279de19cf2847eb253833d5de05c55b6a4f9617cf956f0f11adbb1f5
-stat artifacts_made 51
-stat artifacts_smiths 25
-stat artifacts_commissioned 3
-stat artifacts_casters 7
-stat artifacts_gods 19
+table artifact b89f2f4cbec45393d5b10c1a122a97d06d5fc4481ae4b1d656f0b3b328da7499
+table artifact_holding b46172696e7e8a088770c36ec26ddfee2937301729d76d5feeab3adef8b9ab62
+table figure 5a491ac6f8319dbb7a017f60e1223281b6f93a1d39a7ab134854dcafd89f7775
+table event b828c6921c5b5d19b6e78558d495444db388982d4f843001ec2dbbd0255d5740
+table event_cause b144b759ec717b129ccbb07304c2aa58b2ae88b3bbaed2ab2995fec1e8597802
+stat artifacts_made 66
+stat artifacts_smiths 20
+stat artifacts_commissioned 1
+stat artifacts_casters 9
+stat artifacts_gods 37
 stat artifacts_deep 0
-stat artifacts_arms 20
-stat artifacts_armour 7
-stat artifacts_regalia 11
-stat artifacts_relic 6
-stat artifacts_staff 7
-stat artifacts_taken 6
-stat artifacts_lost 4
+stat artifacts_arms 26
+stat artifacts_armour 14
+stat artifacts_regalia 9
+stat artifacts_relic 8
+stat artifacts_staff 9
+stat artifacts_taken 4
+stat artifacts_lost 8
 stat artifacts_hoarded 5
 stat artifacts_recovered 3
-stat artifacts_buried 6
-stat artifact_holdings 99
-stat artifacts_changed_hands 13
-stat artifacts_lost_at_end 17
-stat artifacts_held_by_others 1
-stat smiths 25
-stat wars_citing_artifacts 0
-stat battles_with_artifacts 35
-stat battles_under_acts 9
+stat artifacts_buried 14
+stat artifact_holdings 123
+stat artifacts_changed_hands 15
+stat artifacts_lost_at_end 29
+stat artifacts_held_by_others 0
+stat smiths 20
+stat wars_citing_artifacts 1
+stat battles_with_artifacts 51
+stat battles_under_acts 25
+stat artifacts_evil 20
+stat rulers_corrupted 160
+stat artifacts_corrupting 16
+stat wars_by_corrupted 7
+stat corrupted_warlike 99
+stat bearers_corrupted 4
+stat generals_corrupted 4
+stat heroes_outlawed 0
+stat sacks_by_corrupted 0
+stat evil_taken_up_by_heroes 0
+stat artifacts_dark_gifts 3
+stat artifacts_faith_relics 1
+stat rulers_corrupted_by_faith 28
 path artifact_buried
+path artifact_corrupted
 path artifact_hoarded
 path artifact_lost
 path artifact_made
@@ -529,6 +704,8 @@ path artifact_recovered
 path artifact_taken
 path battle cites act
 path battle cites artifact
+path bearer_corrupted
+path claim cited
 path class armour
 path class arms
 path class regalia
@@ -548,68 +725,81 @@ path move figure_died borne>buried
 path move figure_died borne>enshrined quiet
 path move figure_died borne>kept quiet
 path move general_appointed kept>borne quiet
-path move hero_slain borne>hoarded
+path move hold_lost kept>hoarded
 path move monster_raid kept>hoarded
-path move monster_slain_by_hero hoarded>kept
 path move peace kept>kept
-path move sacked kept>kept
+path move war_won kept>kept
 path occasion book_written
+path occasion cult_adopted
 path occasion cult_founded
+path occasion deep_woken
+path occasion divine_bless
 path occasion divine_champion
-path occasion sacked
-path occasion settlement_overrun
+path occasion divine_curse
+path occasion divine_mark
 path occasion succession_disputed
 path occasion tower_founded
 path occasion war_declared
 case artifacts-small-stress-12 12 0 artifacts-small
 table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
-table artifact 0258d29fd6512d399e9f48c833d4d74d30e25b958c7f72231ec7374906c67451
-table artifact_holding 03033cc5de1bfd90dd32f31e57770dd588dab546bf1f633694cd1af3f8257339
-table figure e95d502868213aa47004f6bb9a52ae8f80ddba0c8fe69aa3611d1364d53f4643
-table event c8f3e7e5cb61d7bf1ef6cc1ab486a9e449b6cd8c5a007e22e86ef207dc8cf13c
-table event_cause 04543b32aec35af022a7f6f0669f7424381dc350549ef846aaf3cf14f7d81bee
-stat artifacts_made 85
-stat artifacts_smiths 43
+table artifact 9bbf42072a425f4d8f81bb30259102f3f004c453ce6e710c1a759f595c0be270
+table artifact_holding 082e2e1b0b0a90035e4cec5014dc0b28c7a4685a53190d9e9c41eef941bd0ed4
+table figure 647b429c721d5713b2b8f10277c1281b4b4c42bf1586eefe58e44203057b5d73
+table event e9db03e387b52972b34fc395f8583b134c3622c776c3740055e465905bb3586d
+table event_cause d94bad2ca2db7355310d7d7c4708955b295e2c066694bddd39c50367f8ba2af1
+stat artifacts_made 95
+stat artifacts_smiths 37
 stat artifacts_commissioned 0
-stat artifacts_casters 1
-stat artifacts_gods 41
+stat artifacts_casters 0
+stat artifacts_gods 58
 stat artifacts_deep 0
-stat artifacts_arms 40
-stat artifacts_armour 15
-stat artifacts_regalia 15
-stat artifacts_relic 14
-stat artifacts_staff 1
-stat artifacts_taken 18
-stat artifacts_lost 12
+stat artifacts_arms 49
+stat artifacts_armour 19
+stat artifacts_regalia 16
+stat artifacts_relic 11
+stat artifacts_staff 0
+stat artifacts_taken 13
+stat artifacts_lost 4
 stat artifacts_hoarded 0
-stat artifacts_recovered 1
-stat artifacts_buried 18
-stat artifact_holdings 178
-stat artifacts_changed_hands 27
-stat artifacts_lost_at_end 42
-stat artifacts_held_by_others 4
-stat smiths 43
-stat wars_citing_artifacts 3
-stat battles_with_artifacts 102
-stat battles_under_acts 134
+stat artifacts_recovered 0
+stat artifacts_buried 9
+stat artifact_holdings 151
+stat artifacts_changed_hands 15
+stat artifacts_lost_at_end 23
+stat artifacts_held_by_others 2
+stat smiths 37
+stat wars_citing_artifacts 0
+stat battles_with_artifacts 41
+stat battles_under_acts 44
+stat artifacts_evil 41
+stat rulers_corrupted 88
+stat artifacts_corrupting 18
+stat wars_by_corrupted 3
+stat corrupted_warlike 41
+stat bearers_corrupted 3
+stat generals_corrupted 2
+stat heroes_outlawed 1
+stat sacks_by_corrupted 1
+stat evil_taken_up_by_heroes 2
+stat artifacts_dark_gifts 13
+stat artifacts_faith_relics 1
+stat rulers_corrupted_by_faith 22
 path artifact_buried
+path artifact_corrupted
 path artifact_lost
 path artifact_made
-path artifact_recovered
 path artifact_taken
 path battle cites act
 path battle cites artifact
-path claim cited
+path bearer_corrupted
 path class armour
 path class arms
 path class regalia
 path class relic
-path class staff
 path first borne
 path first enshrined
 path first kept
 path maker 1
-path maker 3
 path maker 4
 path move cult_suppressed enshrined>enshrined quiet
 path move cult_suppressed enshrined>kept quiet
@@ -619,50 +809,67 @@ path move figure_died borne>buried
 path move figure_died borne>buried quiet
 path move figure_died borne>kept quiet
 path move general_appointed kept>borne quiet
-path move peace kept>kept
+path move hero_rose kept>borne quiet
 path move sacked kept>kept
 path move settlement_captured kept>kept
 path occasion civ_conquered
+path occasion cult_adopted
 path occasion cult_founded
+path occasion divine_bless
 path occasion divine_champion
+path occasion divine_curse
+path occasion divine_mark
 path occasion hero_rose
 path occasion sacked
 path occasion settlement_overrun
 path occasion succession_disputed
-path occasion tower_founded
 path occasion war_declared
 case artifacts-small-stress-13 13 0 artifacts-small
 table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
-table artifact 7303425d3e719db41bcfd464705b02a4885de847c8b1caf2c9416193c9f8fe85
-table artifact_holding 45c93cc251047d1923fd4ca167913232902ca57d64e292d2fd94012654aef328
-table figure 3c1abd0137cd00619d7d1fc0196e8a11ef5439339f4159acd460d332566d7088
-table event b745395ba93b534ec21cc5f7ceac9a7207a680f1568a8444ffc34893ad907c9d
-table event_cause 5e422ca66afb8f3e66c5f9251de684619c8bbbe240164422e0691c90bfb5c5e3
-stat artifacts_made 167
-stat artifacts_smiths 127
+table artifact 8d0014f5abd33c4adc88ab23659e086c907cd0172270cc908537ccdca0034b4d
+table artifact_holding 32cb7c038a1b821784df2f26bd9053cb5536775b953404dbfea742c36db9a81e
+table figure 7a5f98451a3bb0ff2a2c611bf744fc05ec11cb76ed8347433954b7677bc5a6a2
+table event f7c384ec32ba5761c23e9b027bee8639b126b98ddd26a1e2477664f49a50e10d
+table event_cause b85c93ccf34f8ec6018f64c4d936ac1986ac3013df466184ef60a154d1cec601
+stat artifacts_made 254
+stat artifacts_smiths 137
 stat artifacts_commissioned 0
-stat artifacts_casters 2
-stat artifacts_gods 38
+stat artifacts_casters 1
+stat artifacts_gods 116
 stat artifacts_deep 0
-stat artifacts_arms 46
-stat artifacts_armour 26
-stat artifacts_regalia 80
-stat artifacts_relic 13
-stat artifacts_staff 2
-stat artifacts_taken 45
-stat artifacts_lost 5
-stat artifacts_hoarded 23
-stat artifacts_recovered 14
-stat artifacts_buried 37
-stat artifact_holdings 352
-stat artifacts_changed_hands 48
-stat artifacts_lost_at_end 68
+stat artifacts_arms 82
+stat artifacts_armour 60
+stat artifacts_regalia 94
+stat artifacts_relic 17
+stat artifacts_staff 1
+stat artifacts_taken 116
+stat artifacts_lost 13
+stat artifacts_hoarded 41
+stat artifacts_recovered 12
+stat artifacts_buried 33
+stat artifact_holdings 554
+stat artifacts_changed_hands 107
+stat artifacts_lost_at_end 95
 stat artifacts_held_by_others 0
-stat smiths 127
-stat wars_citing_artifacts 2
-stat battles_with_artifacts 65
-stat battles_under_acts 79
+stat smiths 137
+stat wars_citing_artifacts 0
+stat battles_with_artifacts 107
+stat battles_under_acts 118
+stat artifacts_evil 83
+stat rulers_corrupted 326
+stat artifacts_corrupting 55
+stat wars_by_corrupted 15
+stat corrupted_warlike 167
+stat bearers_corrupted 15
+stat generals_corrupted 13
+stat heroes_outlawed 2
+stat sacks_by_corrupted 4
+stat evil_taken_up_by_heroes 4
+stat artifacts_dark_gifts 35
+stat artifacts_faith_relics 2
+stat rulers_corrupted_by_faith 33
 path artifact_buried
+path artifact_corrupted
 path artifact_hoarded
 path artifact_lost
 path artifact_made
@@ -670,7 +877,7 @@ path artifact_recovered
 path artifact_taken
 path battle cites act
 path battle cites artifact
-path claim cited
+path bearer_corrupted
 path class armour
 path class arms
 path class regalia
@@ -691,6 +898,7 @@ path move figure_died borne>buried quiet
 path move figure_died borne>enshrined quiet
 path move figure_died borne>kept quiet
 path move general_appointed kept>borne quiet
+path move hero_rose kept>borne quiet
 path move hero_slain borne>hoarded
 path move monster_died hoarded>lost quiet
 path move monster_raid kept>hoarded
@@ -702,45 +910,64 @@ path move sacked kept>kept
 path move settlement_captured kept>kept
 path move war_won kept>kept
 path occasion civ_conquered
+path occasion cult_adopted
 path occasion cult_founded
+path occasion divine_bless
 path occasion divine_champion
+path occasion divine_curse
+path occasion divine_mark
 path occasion hero_rose
 path occasion sacked
+path occasion settlement_overrun
 path occasion succession_disputed
 path occasion tower_founded
 path occasion war_declared
 case artifacts-small-stress-14 14 0 artifacts-small
 table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
-table artifact 5f9be77c7282c56622bcfb35adbca2a0f4cacde54e4a6031051094a16e4918db
-table artifact_holding 52e76d5747673771de8956cec0a747030b640c9a85e56eb0bf80aae99d4652bd
-table figure 1adfc89067373344fd95df565add915dfc57b30591193e07c49fcc2098f0127b
-table event fbb54fc1bb2751e58ca295d224895a4c036a0052bc0b442c075f6e0750dc3749
-table event_cause 80e28998f6e9e21de6bac65ee4e9775650796c0ace12ec15c8914295036073f7
-stat artifacts_made 153
-stat artifacts_smiths 86
+table artifact 4f13d58c2aa7f818792563f3c80575779dd23eee3b04c3afc75ec4d23c6ee001
+table artifact_holding e93be45bc321f75cc23ce069dddff828c9ccdfe1a17f8d58aba700807dd1fca4
+table figure c7661afd2311a744b5de74b86734e173fd66e813cb4005d72a0a506ed5c0954d
+table event 32c7a614baa9d3559e4739370766c3852f35ec3c5050a8155b5fc798e18c82df
+table event_cause 8a76acb7f0339c6858e6d1b9ce8928d75ddffcabe11e281e421c97c24b667240
+stat artifacts_made 199
+stat artifacts_smiths 80
 stat artifacts_commissioned 6
-stat artifacts_casters 9
-stat artifacts_gods 58
+stat artifacts_casters 5
+stat artifacts_gods 114
 stat artifacts_deep 0
-stat artifacts_arms 61
-stat artifacts_armour 42
-stat artifacts_regalia 21
-stat artifacts_relic 20
-stat artifacts_staff 9
-stat artifacts_taken 53
-stat artifacts_lost 16
-stat artifacts_hoarded 11
-stat artifacts_recovered 7
-stat artifacts_buried 33
-stat artifact_holdings 383
-stat artifacts_changed_hands 62
-stat artifacts_lost_at_end 70
-stat artifacts_held_by_others 1
-stat smiths 86
-stat wars_citing_artifacts 1
-stat battles_with_artifacts 140
-stat battles_under_acts 144
+stat artifacts_arms 92
+stat artifacts_armour 57
+stat artifacts_regalia 24
+stat artifacts_relic 21
+stat artifacts_staff 5
+stat artifacts_taken 74
+stat artifacts_lost 12
+stat artifacts_hoarded 18
+stat artifacts_recovered 11
+stat artifacts_buried 28
+stat artifact_holdings 445
+stat artifacts_changed_hands 89
+stat artifacts_lost_at_end 79
+stat artifacts_held_by_others 2
+stat smiths 80
+stat wars_citing_artifacts 2
+stat battles_with_artifacts 122
+stat battles_under_acts 65
+stat artifacts_evil 77
+stat rulers_corrupted 149
+stat artifacts_corrupting 42
+stat wars_by_corrupted 20
+stat corrupted_warlike 71
+stat bearers_corrupted 21
+stat generals_corrupted 15
+stat heroes_outlawed 6
+stat sacks_by_corrupted 3
+stat evil_taken_up_by_heroes 8
+stat artifacts_dark_gifts 25
+stat artifacts_faith_relics 1
+stat rulers_corrupted_by_faith 5
 path artifact_buried
+path artifact_corrupted
 path artifact_hoarded
 path artifact_lost
 path artifact_made
@@ -748,6 +975,7 @@ path artifact_recovered
 path artifact_taken
 path battle cites act
 path battle cites artifact
+path bearer_corrupted
 path claim cited
 path class armour
 path class arms
@@ -771,58 +999,76 @@ path move figure_died borne>buried quiet
 path move figure_died borne>enshrined quiet
 path move figure_died borne>kept quiet
 path move general_appointed kept>borne quiet
+path move hero_rose kept>borne quiet
 path move hero_slain borne>hoarded
 path move monster_raid kept>hoarded
 path move monster_slain hoarded>kept
+path move monster_slain_by_hero hoarded>borne
 path move monster_slain_by_hero hoarded>kept
 path move peace kept>kept
 path move sacked kept>kept
 path move settlement_captured kept>kept
 path move war_won kept>kept
-path move war_won kept>kept quiet
 path occasion book_written
 path occasion civ_conquered
+path occasion cult_adopted
 path occasion cult_founded
+path occasion divine_bless
 path occasion divine_champion
+path occasion divine_curse
+path occasion divine_mark
 path occasion hero_rose
 path occasion sacked
 path occasion settlement_overrun
 path occasion succession_disputed
 path occasion tower_founded
 path occasion war_declared
-path quiet-step move
 case artifacts-deep-0 0 0 artifacts-deep
 table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
-table artifact e4732e17658e1707fac42d514a5230664c1a93ac888fb778b04cbc75dd376769
-table artifact_holding 839a4b670e96ac5bec88a7ae530d3237cf9220339df44f022071ecda2952ce78
-table figure 26d5e846eb69fc69a5f95d231ea5fbfd0838ad90840c7ca1459e25d3e4146e95
-table event fb434a2988a3871b9e692127cdb867ee749862c0d7a5b1a9b2c20c58558ff6ce
-table event_cause 166ad1244d9d8d8e2c115255ec25e3e9f11ad097a70e434b896e7c167a3683a0
-stat artifacts_made 78
-stat artifacts_smiths 42
-stat artifacts_commissioned 6
-stat artifacts_casters 18
-stat artifacts_gods 18
-stat artifacts_deep 8
-stat artifacts_arms 24
-stat artifacts_armour 12
-stat artifacts_regalia 15
-stat artifacts_relic 9
-stat artifacts_staff 18
-stat artifacts_taken 4
-stat artifacts_lost 5
-stat artifacts_hoarded 31
-stat artifacts_recovered 5
-stat artifacts_buried 10
-stat artifact_holdings 169
-stat artifacts_changed_hands 34
-stat artifacts_lost_at_end 47
-stat artifacts_held_by_others 0
-stat smiths 42
-stat wars_citing_artifacts 1
+table artifact bc4b2df07986b036de14470a375f0b206e8cc9fc6c81a85dcce2bf5eb7eaf95c
+table artifact_holding 033a81dd9a910bea2cccfcad88696b05fa36f32df0edf8ce57ee0225cfec1d8d
+table figure 9c7f9b5c7ec8c8a166cafacf8716ff546b9a96a2d607e32f83d7c00c8d30eee5
+table event dd721a82e2aeb3c5c9493b0ea3da758f9039f0888339a20500812e47c87968fa
+table event_cause 2dfd1deac4169d1d4b550191720fcf74222b1b9309620d467897b7793609061d
+stat artifacts_made 119
+stat artifacts_smiths 50
+stat artifacts_commissioned 1
+stat artifacts_casters 19
+stat artifacts_gods 50
+stat artifacts_deep 6
+stat artifacts_arms 50
+stat artifacts_armour 26
+stat artifacts_regalia 12
+stat artifacts_relic 12
+stat artifacts_staff 19
+stat artifacts_taken 32
+stat artifacts_lost 4
+stat artifacts_hoarded 56
+stat artifacts_recovered 11
+stat artifacts_buried 8
+stat artifact_holdings 265
+stat artifacts_changed_hands 68
+stat artifacts_lost_at_end 68
+stat artifacts_held_by_others 11
+stat smiths 50
+stat wars_citing_artifacts 0
 stat battles_with_artifacts 28
-stat battles_under_acts 18
+stat battles_under_acts 22
+stat artifacts_evil 30
+stat rulers_corrupted 139
+stat artifacts_corrupting 21
+stat wars_by_corrupted 2
+stat corrupted_warlike 75
+stat bearers_corrupted 1
+stat generals_corrupted 1
+stat heroes_outlawed 0
+stat sacks_by_corrupted 0
+stat evil_taken_up_by_heroes 0
+stat artifacts_dark_gifts 6
+stat artifacts_faith_relics 1
+stat rulers_corrupted_by_faith 5
 path artifact_buried
+path artifact_corrupted
 path artifact_hoarded
 path artifact_lost
 path artifact_made
@@ -830,7 +1076,7 @@ path artifact_recovered
 path artifact_taken
 path battle cites act
 path battle cites artifact
-path claim cited
+path bearer_corrupted
 path class armour
 path class arms
 path class regalia
@@ -845,8 +1091,6 @@ path maker 1
 path maker 2
 path maker 3
 path maker 4
-path move cult_suppressed enshrined>enshrined quiet
-path move cult_suppressed enshrined>kept quiet
 path move fell_in_battle borne>kept
 path move fell_in_battle borne>lost
 path move figure_died borne>buried
@@ -859,64 +1103,86 @@ path move monster_died hoarded>lost quiet
 path move monster_raid kept>hoarded
 path move monster_slain hoarded>kept
 path move monster_slain_by_hero hoarded>kept
+path move sacked kept>kept
 path move settlement_captured kept>kept
+path move war_won kept>kept
 path occasion book_written
 path occasion civ_conquered
+path occasion cult_adopted
 path occasion cult_founded
 path occasion deep_woken
+path occasion divine_bless
 path occasion divine_champion
+path occasion divine_curse
+path occasion divine_mark
 path occasion hero_rose
+path occasion sacked
 path occasion settlement_overrun
 path occasion succession_disputed
 path occasion tower_founded
 path occasion war_declared
 case artifacts-deep-6 6 0 artifacts-deep
 table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
-table artifact a5aa164fdd9692edb0d385d1ff2603e06fe031f2d07e643e195eecd57f31932a
-table artifact_holding 1f944dc30b7e0565fe28fa8effc521f6468124f6cbd451aebd983ce2301c34af
-table figure 29b4fde99510b0e0bff7e0a0f9a7dd26a20004e68940ad49fa11ab3b82d4bf3b
-table event 3df2a1790bfdc82f672ca42729f20796435aab1014195ca42d81c8ff75a0e409
-table event_cause 1ce1228cadd877e13bf926abbe1f32337f60813983849545df6224e1a12f2cf7
-stat artifacts_made 62
-stat artifacts_smiths 36
+table artifact a2fca8005f5c57f3be855da7ff9d21a41452e41a07807e02045c47944b918e60
+table artifact_holding f636a1ef7aa269062137cca1091d7575012093503a8b12935647fa5f3fd9edf4
+table figure a76bc7cc0650351d52a4b191007da437c51c2dbc03e16c7d0ed11b2f5b631fe1
+table event b9d3028aa6b2562d589b64a2275a4c00ce6dbc0801fe93c75a300a44f063edf1
+table event_cause 0e1f23895ec1147f3833505237256169848b43f5187fbbb1fe3fc632fa5d1405
+stat artifacts_made 110
+stat artifacts_smiths 40
 stat artifacts_commissioned 0
-stat artifacts_casters 1
-stat artifacts_gods 25
+stat artifacts_casters 0
+stat artifacts_gods 70
 stat artifacts_deep 0
-stat artifacts_arms 11
-stat artifacts_armour 16
-stat artifacts_regalia 17
-stat artifacts_relic 17
-stat artifacts_staff 1
-stat artifacts_taken 33
-stat artifacts_lost 3
+stat artifacts_arms 43
+stat artifacts_armour 29
+stat artifacts_regalia 19
+stat artifacts_relic 19
+stat artifacts_staff 0
+stat artifacts_taken 77
+stat artifacts_lost 9
 stat artifacts_hoarded 0
-stat artifacts_recovered 0
-stat artifacts_buried 8
-stat artifact_holdings 134
-stat artifacts_changed_hands 28
-stat artifacts_lost_at_end 20
+stat artifacts_recovered 2
+stat artifacts_buried 13
+stat artifact_holdings 265
+stat artifacts_changed_hands 62
+stat artifacts_lost_at_end 31
 stat artifacts_held_by_others 0
-stat smiths 36
-stat wars_citing_artifacts 0
-stat battles_with_artifacts 39
-stat battles_under_acts 28
+stat smiths 40
+stat wars_citing_artifacts 2
+stat battles_with_artifacts 68
+stat battles_under_acts 66
+stat artifacts_evil 52
+stat rulers_corrupted 58
+stat artifacts_corrupting 23
+stat wars_by_corrupted 10
+stat corrupted_warlike 30
+stat bearers_corrupted 12
+stat generals_corrupted 12
+stat heroes_outlawed 0
+stat sacks_by_corrupted 2
+stat evil_taken_up_by_heroes 0
+stat artifacts_dark_gifts 16
+stat artifacts_faith_relics 3
+stat rulers_corrupted_by_faith 1
 path artifact_buried
+path artifact_corrupted
 path artifact_lost
 path artifact_made
+path artifact_recovered
 path artifact_taken
 path battle cites act
 path battle cites artifact
+path bearer_corrupted
+path claim cited
 path class armour
 path class arms
 path class regalia
 path class relic
-path class staff
 path first borne
 path first enshrined
 path first kept
 path maker 1
-path maker 3
 path maker 4
 path move cult_suppressed enshrined>enshrined quiet
 path move cult_suppressed enshrined>kept quiet
@@ -924,52 +1190,70 @@ path move fell_in_battle borne>kept
 path move fell_in_battle borne>lost
 path move figure_died borne>buried
 path move figure_died borne>buried quiet
-path move figure_died borne>enshrined quiet
 path move figure_died borne>kept quiet
 path move general_appointed kept>borne quiet
 path move sacked kept>kept
 path move settlement_captured kept>kept
+path move war_won kept>kept
+path move war_won kept>kept quiet
 path occasion civ_conquered
+path occasion cult_adopted
 path occasion cult_founded
+path occasion divine_bless
 path occasion divine_champion
+path occasion divine_curse
+path occasion divine_mark
 path occasion hero_rose
-path occasion sacked
 path occasion settlement_overrun
 path occasion succession_disputed
-path occasion tower_founded
 path occasion war_declared
+path quiet-step move
 case artifacts-deep-13 13 0 artifacts-deep
 table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
-table artifact e0661581e87d0061c619ec0bff0fbb7248bd79fbd29ef1fcebb73f2669075794
-table artifact_holding 2b08abae7d9e571529047622c3f2e82a71ef8d594f624cc57e2664ab5b23f345
-table figure 51b2a3874a8720e79aaa8087c4de9aa861eb4010dc3abcdee0a4c25de3a38f42
-table event 923459764ae776778646c65999a30b52fa702a53de9a7e3ec948a5b59020cad9
-table event_cause 3c5ae3004b4b5b03af1dbdc6046d9f9f9ca772b34659d1c98757c078b5a5b215
-stat artifacts_made 310
-stat artifacts_smiths 230
-stat artifacts_commissioned 11
-stat artifacts_casters 26
-stat artifacts_gods 54
-stat artifacts_deep 25
-stat artifacts_arms 73
-stat artifacts_armour 53
-stat artifacts_regalia 139
-stat artifacts_relic 19
-stat artifacts_staff 26
-stat artifacts_taken 31
-stat artifacts_lost 12
-stat artifacts_hoarded 125
-stat artifacts_recovered 50
-stat artifacts_buried 52
-stat artifact_holdings 690
-stat artifacts_changed_hands 118
-stat artifacts_lost_at_end 156
-stat artifacts_held_by_others 6
-stat smiths 230
-stat wars_citing_artifacts 3
-stat battles_with_artifacts 111
-stat battles_under_acts 105
+table artifact 6c0447c9b544076f8bf5e638f96886308fe1bebbdff7be15fb0cbb37989c6154
+table artifact_holding 1a1fb368176215cba5f0ee142a1c809edb214f06d2cbffffe48ecd5ab8948965
+table figure 1ef41aa5f9f3cc43cd5457305ae8926eab0c49c35e595dfb1544f1100cc23d84
+table event a8efd6c5f145b3ea3895206d2d9d609bca67fd48fa49dcb5cff1e54ec29e1c1c
+table event_cause cef8b56cf02413eed35b6d7e9ad5e34164dd69604efe2f0bac1e60338592744a
+stat artifacts_made 250
+stat artifacts_smiths 132
+stat artifacts_commissioned 1
+stat artifacts_casters 20
+stat artifacts_gods 98
+stat artifacts_deep 15
+stat artifacts_arms 74
+stat artifacts_armour 46
+stat artifacts_regalia 90
+stat artifacts_relic 20
+stat artifacts_staff 20
+stat artifacts_taken 41
+stat artifacts_lost 4
+stat artifacts_hoarded 61
+stat artifacts_recovered 15
+stat artifacts_buried 23
+stat artifact_holdings 460
+stat artifacts_changed_hands 87
+stat artifacts_lost_at_end 95
+stat artifacts_held_by_others 0
+stat smiths 132
+stat wars_citing_artifacts 1
+stat battles_with_artifacts 73
+stat battles_under_acts 57
+stat artifacts_evil 69
+stat rulers_corrupted 555
+stat artifacts_corrupting 56
+stat wars_by_corrupted 12
+stat corrupted_warlike 284
+stat bearers_corrupted 13
+stat generals_corrupted 6
+stat heroes_outlawed 7
+stat sacks_by_corrupted 3
+stat evil_taken_up_by_heroes 7
+stat artifacts_dark_gifts 20
+stat artifacts_faith_relics 2
+stat rulers_corrupted_by_faith 11
 path artifact_buried
+path artifact_corrupted
 path artifact_hoarded
 path artifact_lost
 path artifact_made
@@ -977,6 +1261,7 @@ path artifact_recovered
 path artifact_taken
 path battle cites act
 path battle cites artifact
+path bearer_corrupted
 path claim cited
 path class armour
 path class arms
@@ -1001,6 +1286,7 @@ path move figure_died borne>buried quiet
 path move figure_died borne>enshrined quiet
 path move figure_died borne>kept quiet
 path move general_appointed kept>borne quiet
+path move hero_rose kept>borne quiet
 path move hero_slain borne>hoarded
 path move hold_lost kept>hoarded
 path move monster_died hoarded>lost quiet
@@ -1008,14 +1294,18 @@ path move monster_raid kept>hoarded
 path move monster_slain hoarded>kept
 path move monster_slain_by_hero hoarded>borne
 path move monster_slain_by_hero hoarded>kept
+path move peace kept>kept
 path move sacked kept>kept
 path move settlement_captured kept>kept
-path move war_won borne>kept
 path occasion book_written
 path occasion civ_conquered
+path occasion cult_adopted
 path occasion cult_founded
 path occasion deep_woken
+path occasion divine_bless
 path occasion divine_champion
+path occasion divine_curse
+path occasion divine_mark
 path occasion hero_rose
 path occasion sacked
 path occasion settlement_overrun
@@ -1024,36 +1314,50 @@ path occasion tower_founded
 path occasion war_declared
 case artifacts-h21-17 17 0 artifacts-h21
 table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
-table artifact 1e7b48bdbfce47057d78cbd49526bd94d829755939bb8547012e0f189c4d116c
-table artifact_holding 728d4631bf5ab6822be2bbbbab626754a3e5f409355a780e13e846ed53309b29
-table figure 0eb0b4e21587d11c3b2f0aaf306d1a82c1794ce3662bb7b17ee95995a5501867
-table event 82ffabc4abedbddd02d694c41ab9419d3a6a5d411516067ad46a328815dbc4e7
-table event_cause 719f10704b07ad0a0f23fdfb4c6fb342a9c2446c9822abab74d98dc3186b674b
-stat artifacts_made 155
-stat artifacts_smiths 101
-stat artifacts_commissioned 4
-stat artifacts_casters 13
-stat artifacts_gods 41
-stat artifacts_deep 13
-stat artifacts_arms 58
-stat artifacts_armour 26
-stat artifacts_regalia 42
-stat artifacts_relic 16
-stat artifacts_staff 13
-stat artifacts_taken 22
-stat artifacts_lost 21
-stat artifacts_hoarded 81
-stat artifacts_recovered 30
-stat artifacts_buried 18
-stat artifact_holdings 389
-stat artifacts_changed_hands 88
-stat artifacts_lost_at_end 112
-stat artifacts_held_by_others 0
-stat smiths 101
-stat wars_citing_artifacts 3
-stat battles_with_artifacts 44
-stat battles_under_acts 25
+table artifact 5cc911501540eed0ebbd6f46e9bcb093100845d0d5f7c32e931c550cc2408330
+table artifact_holding 21243e1fe18c6562bbe6c10258f3fb1eb3cac1af25f9841a4c21b332d78cb6a1
+table figure 354428f4f0d0cfbdc0439a7fa7bb81b11808d13123b911e5c4e2e1a1db2ffa59
+table event f3d0ad4a7d2d9180087aa52b7b3dc46f0d82174e14881d07adfb2e47f4f6c309
+table event_cause 4f8650d37d9e6f2806e6ac9f683933aa79faeeccccfb8407f97c930b2c3198e1
+stat artifacts_made 302
+stat artifacts_smiths 146
+stat artifacts_commissioned 10
+stat artifacts_casters 11
+stat artifacts_gods 145
+stat artifacts_deep 25
+stat artifacts_arms 124
+stat artifacts_armour 79
+stat artifacts_regalia 66
+stat artifacts_relic 22
+stat artifacts_staff 11
+stat artifacts_taken 78
+stat artifacts_lost 111
+stat artifacts_hoarded 106
+stat artifacts_recovered 55
+stat artifacts_buried 53
+stat artifact_holdings 823
+stat artifacts_changed_hands 196
+stat artifacts_lost_at_end 240
+stat artifacts_held_by_others 12
+stat smiths 146
+stat wars_citing_artifacts 2
+stat battles_with_artifacts 129
+stat battles_under_acts 110
+stat artifacts_evil 98
+stat rulers_corrupted 204
+stat artifacts_corrupting 51
+stat wars_by_corrupted 18
+stat corrupted_warlike 94
+stat bearers_corrupted 16
+stat generals_corrupted 12
+stat heroes_outlawed 4
+stat sacks_by_corrupted 3
+stat evil_taken_up_by_heroes 5
+stat artifacts_dark_gifts 25
+stat artifacts_faith_relics 1
+stat rulers_corrupted_by_faith 0
 path artifact_buried
+path artifact_corrupted
 path artifact_hoarded
 path artifact_lost
 path artifact_made
@@ -1061,6 +1365,7 @@ path artifact_recovered
 path artifact_taken
 path battle cites act
 path battle cites artifact
+path bearer_corrupted
 path claim cited
 path class armour
 path class arms
@@ -1078,6 +1383,7 @@ path maker 3
 path maker 4
 path move civ_conquered kept>kept
 path move cult_suppressed enshrined>enshrined quiet
+path move cult_suppressed enshrined>kept quiet
 path move fell_in_battle borne>kept
 path move fell_in_battle borne>lost
 path move figure_died borne>buried
@@ -1085,6 +1391,7 @@ path move figure_died borne>buried quiet
 path move figure_died borne>enshrined quiet
 path move figure_died borne>kept quiet
 path move general_appointed kept>borne quiet
+path move hero_rose kept>borne quiet
 path move hero_slain borne>hoarded
 path move hold_lost kept>hoarded
 path move monster_died hoarded>lost quiet
@@ -1092,17 +1399,18 @@ path move monster_raid kept>hoarded
 path move monster_slain hoarded>kept
 path move monster_slain_by_hero hoarded>borne
 path move monster_slain_by_hero hoarded>kept
-path move peace borne>kept
-path move peace kept>kept
 path move sacked kept>kept
 path move sacked kept>lost
 path move settlement_captured kept>kept
-path move war_won kept>kept
 path occasion book_written
 path occasion civ_conquered
+path occasion cult_adopted
 path occasion cult_founded
 path occasion deep_woken
+path occasion divine_bless
 path occasion divine_champion
+path occasion divine_curse
+path occasion divine_mark
 path occasion hero_rose
 path occasion sacked
 path occasion settlement_overrun
@@ -1111,342 +1419,485 @@ path occasion tower_founded
 path occasion war_declared
 case artifacts-small-0-512 0 512 artifacts-small
 table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
-table artifact fdbec128383414da6a88733b05a2fa91f04b02664d4537a675272d1335308d58
-table artifact_holding 8c9b5d67b26f593e380183020cca98c3e84886908c1389229fa11ba862597b73
-table figure b407f1738ea2e8f905d0361b1bc94264804da32c6169a3b667575fe0a4c84b12
-table event 262e60d591cf7a23704a18fa7ce763dd73144769a5d45a8988f353cf159ddff4
-table event_cause fbd452a0aedbfeb3330b7844d33bf0d08919a0e4a88465e58b4c57997abf7c7b
-stat artifacts_made 152
-stat artifacts_smiths 95
-stat artifacts_commissioned 19
-stat artifacts_casters 16
-stat artifacts_gods 41
+table artifact b8ff91de20cbc7d0402de7a9e6bad443cc031768c925e82107783d50eb966eb8
+table artifact_holding 57732c25217a26c643908f726c7926a07c63a22f81be0d18a3a26f1b7255d25e
+table figure ebe13e4979b7d6f2b8c07f0a91edb93db173991ee95b8e74457973138d1f705c
+table event fc8977924ade0b7697f45b9bdac2c1615b2dcc3274548c5457f340d0e5e62b08
+table event_cause 305b3bea0fb9ac5eb04682ef3edb2e9e0a1fdf2a15ad688853200475dd22a0da
+stat artifacts_made 256
+stat artifacts_smiths 105
+stat artifacts_commissioned 0
+stat artifacts_casters 21
+stat artifacts_gods 130
 stat artifacts_deep 0
-stat artifacts_arms 58
-stat artifacts_armour 31
+stat artifacts_arms 110
+stat artifacts_armour 73
 stat artifacts_regalia 32
-stat artifacts_relic 15
-stat artifacts_staff 16
-stat artifacts_taken 34
-stat artifacts_lost 6
-stat artifacts_hoarded 20
-stat artifacts_recovered 14
-stat artifacts_buried 33
-stat artifact_holdings 323
-stat artifacts_changed_hands 49
-stat artifacts_lost_at_end 64
-stat artifacts_held_by_others 12
-stat smiths 95
-stat wars_citing_artifacts 1
-stat battles_with_artifacts 50
-stat battles_under_acts 25
+stat artifacts_relic 20
+stat artifacts_staff 21
+stat artifacts_taken 202
+stat artifacts_lost 10
+stat artifacts_hoarded 24
+stat artifacts_recovered 15
+stat artifacts_buried 50
+stat artifact_holdings 672
+stat artifacts_changed_hands 134
+stat artifacts_lost_at_end 85
+stat artifacts_held_by_others 61
+stat smiths 105
+stat wars_citing_artifacts 4
+stat battles_with_artifacts 131
+stat battles_under_acts 105
+stat artifacts_evil 91
+stat rulers_corrupted 215
+stat artifacts_corrupting 46
+stat wars_by_corrupted 32
+stat corrupted_warlike 113
+stat bearers_corrupted 23
+stat generals_corrupted 13
+stat heroes_outlawed 10
+stat sacks_by_corrupted 8
+stat evil_taken_up_by_heroes 20
+stat artifacts_dark_gifts 25
+stat artifacts_faith_relics 1
+stat rulers_corrupted_by_faith 8
 case artifacts-small-1-512 1 512 artifacts-small
 table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
-table artifact d38bb207402e2da7294867eeed3402fcdd74144f2631dfe37432cefca4b1f69f
-table artifact_holding b2031cdbec15c0d4d6142cdb0a379d2b1434f518ae636246b051611961c4ee85
-table figure 45628d0f3f00fa96a4700603b838ffd6cf1f1a4895587b76954d2fe484a334eb
-table event f74a903b05f3e15cbfeec7261ee2a749bd659a6c34b6cd375a2acf9c0211f5bb
-table event_cause 7e839cf5d729b1e620306fac5619f2acda614284b0a84671a09931dfa542c9e3
-stat artifacts_made 236
-stat artifacts_smiths 155
-stat artifacts_commissioned 26
-stat artifacts_casters 23
-stat artifacts_gods 58
+table artifact eb4cab4b823ecd9d40ff2e3694437f2cc3d9480d65bf4063568b650a93562fd4
+table artifact_holding ec9cbaf906010d16f9eba786eb89af8e68cb865269190d649450db5f4211ba49
+table figure 63820049b6bbafb50fbea8320200cbec67e5ad852e6b164c684eb53ba5a61fa0
+table event 23848dcd0d4f252bf9e7e9c73c2de8a953c5644e8815b7f991c02393eb53c43e
+table event_cause 64b0b15db7e2367adbe8e55d3448ff463f31f6ec751a3f1a054d44a02a1e32ca
+stat artifacts_made 500
+stat artifacts_smiths 204
+stat artifacts_commissioned 10
+stat artifacts_casters 17
+stat artifacts_gods 279
 stat artifacts_deep 0
-stat artifacts_arms 126
-stat artifacts_armour 52
-stat artifacts_regalia 20
-stat artifacts_relic 15
-stat artifacts_staff 23
-stat artifacts_taken 213
-stat artifacts_lost 26
-stat artifacts_hoarded 43
-stat artifacts_recovered 77
-stat artifacts_buried 38
-stat artifact_holdings 749
-stat artifacts_changed_hands 136
-stat artifacts_lost_at_end 92
-stat artifacts_held_by_others 37
-stat smiths 155
-stat wars_citing_artifacts 11
-stat battles_with_artifacts 234
-stat battles_under_acts 206
+stat artifacts_arms 229
+stat artifacts_armour 169
+stat artifacts_regalia 63
+stat artifacts_relic 22
+stat artifacts_staff 17
+stat artifacts_taken 1069
+stat artifacts_lost 25
+stat artifacts_hoarded 23
+stat artifacts_recovered 73
+stat artifacts_buried 69
+stat artifact_holdings 1983
+stat artifacts_changed_hands 416
+stat artifacts_lost_at_end 136
+stat artifacts_held_by_others 30
+stat smiths 204
+stat wars_citing_artifacts 13
+stat battles_with_artifacts 240
+stat battles_under_acts 271
+stat artifacts_evil 220
+stat rulers_corrupted 394
+stat artifacts_corrupting 82
+stat wars_by_corrupted 59
+stat corrupted_warlike 212
+stat bearers_corrupted 36
+stat generals_corrupted 28
+stat heroes_outlawed 8
+stat sacks_by_corrupted 3
+stat evil_taken_up_by_heroes 14
+stat artifacts_dark_gifts 96
+stat artifacts_faith_relics 0
+stat rulers_corrupted_by_faith 0
 case artifacts-small-2-512 2 512 artifacts-small
 table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
-table artifact 6817b286e55cc66333a199cee5aed796fe4fde86143c76789def5cc95936d788
-table artifact_holding 4f0a03a2287e5c51d71fe880fa17b5fa5eb8db74a0969877281447571a13170a
-table figure 820edb4bea30b750ac614e1ab7816c77c2a608798cc6a36f2a292880dd3c8ce3
-table event 328a0ced2e1cc17114d09e06a49e6b2604642a09ae1ec4a8964f030318d2ff61
-table event_cause 5a4ce2323eacb72907bbf4f6ced4655d02da027a3fdae2c9bc4e5c1e6b8a8e92
-stat artifacts_made 116
-stat artifacts_smiths 70
+table artifact 0cef5edde06c8ff426dba2a5e6e4491aa52808559b96030774d13c5602ecac3e
+table artifact_holding 77bc12646e03d1128bbb749e0476e49d2511eed9adb0d54bd02800da5d650929
+table figure 1764627cc087fa41c474ceaa790d86fd72354389c05a50764e90e8331a6597fa
+table event d6217d3a61c1f0b6bb8e2d371ef60d555fea079b5f44fd718ee4a22dc8f143a1
+table event_cause 32ae6de7e398c76304ff3ba3f8194da3c08a99cbfe6b9a1c8abc9eb7dae8a2b5
+stat artifacts_made 144
+stat artifacts_smiths 56
 stat artifacts_commissioned 0
-stat artifacts_casters 10
-stat artifacts_gods 36
-stat artifacts_deep 0
-stat artifacts_arms 48
-stat artifacts_armour 28
-stat artifacts_regalia 17
-stat artifacts_relic 13
-stat artifacts_staff 10
-stat artifacts_taken 39
-stat artifacts_lost 10
-stat artifacts_hoarded 17
-stat artifacts_recovered 17
-stat artifacts_buried 19
-stat artifact_holdings 278
-stat artifacts_changed_hands 44
-stat artifacts_lost_at_end 48
-stat artifacts_held_by_others 14
-stat smiths 70
-stat wars_citing_artifacts 2
-stat battles_with_artifacts 96
-stat battles_under_acts 128
+stat artifacts_casters 8
+stat artifacts_gods 80
+stat artifacts_deep 1
+stat artifacts_arms 71
+stat artifacts_armour 38
+stat artifacts_regalia 11
+stat artifacts_relic 16
+stat artifacts_staff 8
+stat artifacts_taken 34
+stat artifacts_lost 4
+stat artifacts_hoarded 12
+stat artifacts_recovered 8
+stat artifacts_buried 23
+stat artifact_holdings 300
+stat artifacts_changed_hands 42
+stat artifacts_lost_at_end 43
+stat artifacts_held_by_others 23
+stat smiths 56
+stat wars_citing_artifacts 4
+stat battles_with_artifacts 32
+stat battles_under_acts 46
+stat artifacts_evil 61
+stat rulers_corrupted 143
+stat artifacts_corrupting 33
+stat wars_by_corrupted 10
+stat corrupted_warlike 69
+stat bearers_corrupted 19
+stat generals_corrupted 5
+stat heroes_outlawed 14
+stat sacks_by_corrupted 0
+stat evil_taken_up_by_heroes 25
+stat artifacts_dark_gifts 16
+stat artifacts_faith_relics 2
+stat rulers_corrupted_by_faith 16
 case artifacts-small-3-512 3 512 artifacts-small
 table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
-table artifact 9e6815218195babf163d51c7d89569a4624967a14d01f1c53e405f5ecb3b9862
-table artifact_holding ceb5a7fe917ef9ce6088dd1eddc9aa3caae6c3126f98374bd90d2604f334d878
-table figure 82de54b05afdb9873f90f37daf1895ba5e21f6fbfa2451805e33123030537882
-table event 54eb9ef00eed19effc608506331c8c5c27e84f0d4a33ebd09b5eb2301a559842
-table event_cause 484c12119cc90ef8c4bed1b27893fe6333e692eb74ac37409aeecf041f0e0662
-stat artifacts_made 215
-stat artifacts_smiths 124
-stat artifacts_commissioned 1
-stat artifacts_casters 34
-stat artifacts_gods 57
+table artifact d70b42036f84859faeb5b245523488d100a1eb623d22bd28dabef8eb9f517576
+table artifact_holding 5827ba5b204212f9cd8500d88eeed7b1beaabdaee4bb1ea204a45deba82eca3d
+table figure 8095288dd4ae447f99d28b4ef43f3fdcb1760a8bdbbc651b264bdb126c189851
+table event 01653de61779d91b68b30feb4eb43dad1b60c1d8aa4e62a1b12a53d388dc9da2
+table event_cause 54e59f4e717725baf21e9b1b0e5868c7609009f934ad378df17895345f121484
+stat artifacts_made 290
+stat artifacts_smiths 140
+stat artifacts_commissioned 0
+stat artifacts_casters 12
+stat artifacts_gods 138
 stat artifacts_deep 0
-stat artifacts_arms 99
-stat artifacts_armour 43
-stat artifacts_regalia 18
-stat artifacts_relic 21
-stat artifacts_staff 34
-stat artifacts_taken 85
-stat artifacts_lost 7
-stat artifacts_hoarded 66
-stat artifacts_recovered 31
-stat artifacts_buried 40
-stat artifact_holdings 559
-stat artifacts_changed_hands 117
-stat artifacts_lost_at_end 112
-stat artifacts_held_by_others 29
-stat smiths 124
-stat wars_citing_artifacts 6
-stat battles_with_artifacts 122
-stat battles_under_acts 86
+stat artifacts_arms 144
+stat artifacts_armour 80
+stat artifacts_regalia 34
+stat artifacts_relic 20
+stat artifacts_staff 12
+stat artifacts_taken 119
+stat artifacts_lost 20
+stat artifacts_hoarded 33
+stat artifacts_recovered 22
+stat artifacts_buried 42
+stat artifact_holdings 693
+stat artifacts_changed_hands 136
+stat artifacts_lost_at_end 95
+stat artifacts_held_by_others 7
+stat smiths 140
+stat wars_citing_artifacts 5
+stat battles_with_artifacts 113
+stat battles_under_acts 63
+stat artifacts_evil 95
+stat rulers_corrupted 308
+stat artifacts_corrupting 58
+stat wars_by_corrupted 35
+stat corrupted_warlike 154
+stat bearers_corrupted 36
+stat generals_corrupted 21
+stat heroes_outlawed 15
+stat sacks_by_corrupted 3
+stat evil_taken_up_by_heroes 25
+stat artifacts_dark_gifts 30
+stat artifacts_faith_relics 2
+stat rulers_corrupted_by_faith 21
 case artifacts-small-4-512 4 512 artifacts-small
 table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
-table artifact 5b71f40a5e4bdf7c9af23fad5a2859221854ecaabfa64f33ebe9914a194df04a
-table artifact_holding 5aa5042b1340653d7ba1c86020c7d300914eb70a48d2760be9960dea014c9a8e
-table figure b77353e1c0956347d8f8266e4464a1bcc6f0c6e5c53f3087d41639c2c401069d
-table event 2218575df36327194b450411b467be0d3880165d77d11a5ed4374085f4981b70
-table event_cause 79724cb32e338116c40d6a512f65bda9f8b8d369eae280550de405de5283abf1
-stat artifacts_made 172
-stat artifacts_smiths 109
-stat artifacts_commissioned 9
-stat artifacts_casters 22
-stat artifacts_gods 41
+table artifact e25a64b512d632e90b8afcb5d80047b0705bdee0b1c7dd1aa7cc7a55073d236a
+table artifact_holding 9449e5c1e8e7fa8b5327c4c5d249f6903bcaf21cfbedd3da607eb088c3b30cb1
+table figure ea798bc06804e0883ac6dd7de8f50bc4e15589b433853898731925493aa6f056
+table event 5a264683b44432169c104877ad62c1e4a7212066b2a7564b561971218ceabcdd
+table event_cause db92836e6a56a46ac6b298cbf2be1ada8e283bcae75c9105f9a01cc10184a331
+stat artifacts_made 262
+stat artifacts_smiths 120
+stat artifacts_commissioned 26
+stat artifacts_casters 23
+stat artifacts_gods 119
 stat artifacts_deep 0
-stat artifacts_arms 73
-stat artifacts_armour 44
-stat artifacts_regalia 17
-stat artifacts_relic 16
-stat artifacts_staff 22
-stat artifacts_taken 59
-stat artifacts_lost 12
-stat artifacts_hoarded 41
-stat artifacts_recovered 27
-stat artifacts_buried 33
-stat artifact_holdings 434
-stat artifacts_changed_hands 82
-stat artifacts_lost_at_end 74
-stat artifacts_held_by_others 35
-stat smiths 109
-stat wars_citing_artifacts 2
-stat battles_with_artifacts 82
-stat battles_under_acts 61
+stat artifacts_arms 130
+stat artifacts_armour 68
+stat artifacts_regalia 23
+stat artifacts_relic 18
+stat artifacts_staff 23
+stat artifacts_taken 109
+stat artifacts_lost 9
+stat artifacts_hoarded 68
+stat artifacts_recovered 39
+stat artifacts_buried 36
+stat artifact_holdings 677
+stat artifacts_changed_hands 127
+stat artifacts_lost_at_end 105
+stat artifacts_held_by_others 67
+stat smiths 120
+stat wars_citing_artifacts 3
+stat battles_with_artifacts 93
+stat battles_under_acts 65
+stat artifacts_evil 87
+stat rulers_corrupted 259
+stat artifacts_corrupting 49
+stat wars_by_corrupted 27
+stat corrupted_warlike 130
+stat bearers_corrupted 33
+stat generals_corrupted 10
+stat heroes_outlawed 23
+stat sacks_by_corrupted 10
+stat evil_taken_up_by_heroes 35
+stat artifacts_dark_gifts 19
+stat artifacts_faith_relics 0
+stat rulers_corrupted_by_faith 0
 case artifacts-small-5-512 5 512 artifacts-small
 table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
-table artifact 3a279de07e85fb606e4d53c6c4f39915b30638bf5561a6ebdc34431a2954587f
-table artifact_holding cacd3fc0e7b4949160653cb7949936ff6a673d5b4368c2cc47a15978a2a641d1
-table figure d7d6884b61ff8b8a14ff6712449f5e3ac7f584dbd813bc21a5a7682aba7d53bf
-table event 633bfb6f34222959fac44691b1419ee569bb94289d23eb6df8471db81288d3e2
-table event_cause 6c040cf63d05eb65fb76083068a8695aa63cd39e96ebd90bd77cc3bc5bf62894
-stat artifacts_made 173
-stat artifacts_smiths 113
-stat artifacts_commissioned 7
-stat artifacts_casters 20
-stat artifacts_gods 40
+table artifact 692626bbfb8022cc1eb2e96b50c189d54c285192b15c9946ee46a51977adce7a
+table artifact_holding cff56f00b0490dbe2b300a7b88dc1b6ee44a060ecc65116a40e352178ead69a6
+table figure 875172050f1bfc96387f3653662138866e20486611e0adda53814de6bccf7599
+table event 2ae201be2478f6c74174df55611fc3d9c52c28801a2d9ab9f4d30da13fe8c03d
+table event_cause c410d407ecb0358e567674b288f4574069302ecf1c1079559f6626842804a37e
+stat artifacts_made 247
+stat artifacts_smiths 117
+stat artifacts_commissioned 18
+stat artifacts_casters 10
+stat artifacts_gods 120
 stat artifacts_deep 0
-stat artifacts_arms 93
-stat artifacts_armour 27
-stat artifacts_regalia 15
-stat artifacts_relic 18
-stat artifacts_staff 20
-stat artifacts_taken 61
-stat artifacts_lost 10
-stat artifacts_hoarded 63
-stat artifacts_recovered 51
-stat artifacts_buried 29
-stat artifact_holdings 448
-stat artifacts_changed_hands 82
-stat artifacts_lost_at_end 77
-stat artifacts_held_by_others 36
-stat smiths 113
-stat wars_citing_artifacts 9
-stat battles_with_artifacts 95
-stat battles_under_acts 41
+stat artifacts_arms 119
+stat artifacts_armour 74
+stat artifacts_regalia 24
+stat artifacts_relic 20
+stat artifacts_staff 10
+stat artifacts_taken 111
+stat artifacts_lost 8
+stat artifacts_hoarded 37
+stat artifacts_recovered 44
+stat artifacts_buried 45
+stat artifact_holdings 613
+stat artifacts_changed_hands 111
+stat artifacts_lost_at_end 95
+stat artifacts_held_by_others 10
+stat smiths 117
+stat wars_citing_artifacts 5
+stat battles_with_artifacts 91
+stat battles_under_acts 65
+stat artifacts_evil 85
+stat rulers_corrupted 225
+stat artifacts_corrupting 45
+stat wars_by_corrupted 27
+stat corrupted_warlike 109
+stat bearers_corrupted 29
+stat generals_corrupted 17
+stat heroes_outlawed 12
+stat sacks_by_corrupted 7
+stat evil_taken_up_by_heroes 19
+stat artifacts_dark_gifts 12
+stat artifacts_faith_relics 1
+stat rulers_corrupted_by_faith 0
 case artifacts-small-6-512 6 512 artifacts-small
 table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
-table artifact fa19b9c4ab069490b272026dabf527a3f9d863a6eb7da269165aa3dc5250a766
-table artifact_holding 566bc30f6f8e7b3f15c0d183ab3141b92acea35d85036bbc8f24948a9fb69e3d
-table figure 8ca364ebd1134ea01c01f2a55084d00b53b539fcc2087322d7331b0ad82c3e36
-table event d798df20839450364a147f6c21671e9c97f694fa8ef2e3fb2e59f887433162aa
-table event_cause 359fe0f97fb0495edd7575188e823d6092394176f0884c16eec7052038c9e279
-stat artifacts_made 189
-stat artifacts_smiths 124
-stat artifacts_commissioned 17
-stat artifacts_casters 3
-stat artifacts_gods 62
+table artifact d26c191121f33c73908e7144c7e3ae97e6bc4a1c1cf719ff7b690b8a11c3bfd6
+table artifact_holding 25b27271053113de257f556b12f99d647fc1a62d191d385a71d10eaa2a2d3151
+table figure 095eb96bbf7a11e1b8a9ca67b9f7679af0dd0c77e27936839f22f2484f411021
+table event f86e2a294f7e808071f503c63561fbe2c2846cb0ef4bf86978488e43cd8573ac
+table event_cause 2645f698ecb9f69c6f8cf7b3b8c0c84ee2c1ccc8bb6e4b76956eec03c7f1149c
+stat artifacts_made 246
+stat artifacts_smiths 128
+stat artifacts_commissioned 8
+stat artifacts_casters 15
+stat artifacts_gods 103
 stat artifacts_deep 0
-stat artifacts_arms 95
-stat artifacts_armour 43
-stat artifacts_regalia 31
-stat artifacts_relic 17
-stat artifacts_staff 3
-stat artifacts_taken 110
-stat artifacts_lost 15
-stat artifacts_hoarded 48
-stat artifacts_recovered 41
-stat artifacts_buried 33
-stat artifact_holdings 529
-stat artifacts_changed_hands 109
-stat artifacts_lost_at_end 84
-stat artifacts_held_by_others 47
-stat smiths 124
-stat wars_citing_artifacts 4
-stat battles_with_artifacts 139
-stat battles_under_acts 101
+stat artifacts_arms 118
+stat artifacts_armour 64
+stat artifacts_regalia 34
+stat artifacts_relic 15
+stat artifacts_staff 15
+stat artifacts_taken 167
+stat artifacts_lost 11
+stat artifacts_hoarded 30
+stat artifacts_recovered 73
+stat artifacts_buried 22
+stat artifact_holdings 652
+stat artifacts_changed_hands 139
+stat artifacts_lost_at_end 59
+stat artifacts_held_by_others 80
+stat smiths 128
+stat wars_citing_artifacts 6
+stat battles_with_artifacts 119
+stat battles_under_acts 118
+stat artifacts_evil 66
+stat rulers_corrupted 159
+stat artifacts_corrupting 34
+stat wars_by_corrupted 40
+stat corrupted_warlike 84
+stat bearers_corrupted 16
+stat generals_corrupted 8
+stat heroes_outlawed 8
+stat sacks_by_corrupted 0
+stat evil_taken_up_by_heroes 15
+stat artifacts_dark_gifts 24
+stat artifacts_faith_relics 0
+stat rulers_corrupted_by_faith 14
 case artifacts-small-7-512 7 512 artifacts-small
 table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
-table artifact db506784165cb4a6cae4344ba897d9eea22231884c8297c495e5006f6fe22a56
-table artifact_holding 390d889dc22437340a739d0b55590cc5d8aaeb04a85d24ac61e7b2ddbe0ae897
-table figure e7038da972657ffdc522615aaea13002a4df74a3bd9832a1a7c6d26f9c2fccf3
-table event a9078b6532d0b357759441af0e7f3fa35c27caafdf1d4190168403b78317f5c3
-table event_cause 5814f35b7093da7b484709f78286d3ea8ec2a44b65eecb270daf54dba32bdeb2
-stat artifacts_made 168
-stat artifacts_smiths 101
-stat artifacts_commissioned 21
-stat artifacts_casters 24
-stat artifacts_gods 43
+table artifact dfdd9822467f9e352b3a497b2298bc7500537f7b151ac0f66440555199e04a49
+table artifact_holding a5c1afd8b8db82f06a05980856333da856907d5372fa674a159b4bc4b7761298
+table figure 786a4e5ac6966130cd69f7c36bd1bcdaa798dcd9dc4955f43732985f761fc662
+table event 3f2c277b67a49a29bc319559f6d01ff7458b9f74c2d127f3507003adee4eb8b3
+table event_cause 0d13aa058d345918c87c111516fd8b49e11d3a6e598965ce9bcb9826c34832da
+stat artifacts_made 377
+stat artifacts_smiths 173
+stat artifacts_commissioned 11
+stat artifacts_casters 30
+stat artifacts_gods 174
 stat artifacts_deep 0
-stat artifacts_arms 65
-stat artifacts_armour 39
-stat artifacts_regalia 22
-stat artifacts_relic 18
-stat artifacts_staff 24
-stat artifacts_taken 32
-stat artifacts_lost 5
-stat artifacts_hoarded 61
-stat artifacts_recovered 35
-stat artifacts_buried 27
-stat artifact_holdings 395
-stat artifacts_changed_hands 75
-stat artifacts_lost_at_end 83
-stat artifacts_held_by_others 23
-stat smiths 101
-stat wars_citing_artifacts 2
-stat battles_with_artifacts 66
-stat battles_under_acts 58
+stat artifacts_arms 178
+stat artifacts_armour 103
+stat artifacts_regalia 44
+stat artifacts_relic 22
+stat artifacts_staff 30
+stat artifacts_taken 318
+stat artifacts_lost 14
+stat artifacts_hoarded 47
+stat artifacts_recovered 66
+stat artifacts_buried 56
+stat artifact_holdings 1045
+stat artifacts_changed_hands 241
+stat artifacts_lost_at_end 119
+stat artifacts_held_by_others 29
+stat smiths 173
+stat wars_citing_artifacts 6
+stat battles_with_artifacts 151
+stat battles_under_acts 131
+stat artifacts_evil 121
+stat rulers_corrupted 329
+stat artifacts_corrupting 60
+stat wars_by_corrupted 50
+stat corrupted_warlike 171
+stat bearers_corrupted 32
+stat generals_corrupted 15
+stat heroes_outlawed 17
+stat sacks_by_corrupted 5
+stat evil_taken_up_by_heroes 28
+stat artifacts_dark_gifts 37
+stat artifacts_faith_relics 2
+stat rulers_corrupted_by_faith 31
 case artifacts-small-8-512 8 512 artifacts-small
 table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
-table artifact 83d90d901a9ff315b45c00a6ecfea84728f9c4d5cab9ae13ed5fe2afebe7b3c6
-table artifact_holding f25fe588dbcfb603c7a63a700aec256485b966d579e76f630e18e7d29ddfa6e3
-table figure 675e5f82ab7c05d54a42773a7027197406f6a6873de8c9924ab50f3e9ee84d62
-table event 310197ba1b9eaf77b1a6612e68b8acc177306d881a6fefad2c3dc590909aeed5
-table event_cause 28dbbd7a02fef08c4e6c3cbed425d4f67a0f3c9b802948cb7df6af1bb3d613c0
-stat artifacts_made 202
-stat artifacts_smiths 138
-stat artifacts_commissioned 14
-stat artifacts_casters 12
-stat artifacts_gods 52
+table artifact c82e66571059e9d4ac0aeb6865d3e82e7c208944df357b9437a5a086ecc9cf89
+table artifact_holding 49e64e5dc1e1bc9d799aa2d0573a9e1afd449593dc7db09e5dce8cbf7d35dd70
+table figure 59248c20e1086a6ed415b5df1564aa0d2c249ff74e5a5c31b3d9cf7e4947b350
+table event b95b424fbeee065cb0e31f6252154c741dfa241d90db436c5c7932f855ee5859
+table event_cause 4eac528f273f4831554c1a4af88f0c172b2685cabf1548fa48b243e6dc8dbe2b
+stat artifacts_made 366
+stat artifacts_smiths 158
+stat artifacts_commissioned 4
+stat artifacts_casters 16
+stat artifacts_gods 192
 stat artifacts_deep 0
-stat artifacts_arms 66
-stat artifacts_armour 54
-stat artifacts_regalia 44
-stat artifacts_relic 26
-stat artifacts_staff 12
-stat artifacts_taken 87
-stat artifacts_lost 15
-stat artifacts_hoarded 31
-stat artifacts_recovered 16
-stat artifacts_buried 32
-stat artifact_holdings 474
-stat artifacts_changed_hands 103
-stat artifacts_lost_at_end 89
-stat artifacts_held_by_others 23
-stat smiths 138
-stat wars_citing_artifacts 3
-stat battles_with_artifacts 88
-stat battles_under_acts 50
+stat artifacts_arms 169
+stat artifacts_armour 110
+stat artifacts_regalia 47
+stat artifacts_relic 24
+stat artifacts_staff 16
+stat artifacts_taken 439
+stat artifacts_lost 17
+stat artifacts_hoarded 52
+stat artifacts_recovered 32
+stat artifacts_buried 45
+stat artifact_holdings 1127
+stat artifacts_changed_hands 238
+stat artifacts_lost_at_end 113
+stat artifacts_held_by_others 102
+stat smiths 158
+stat wars_citing_artifacts 8
+stat battles_with_artifacts 185
+stat battles_under_acts 182
+stat artifacts_evil 150
+stat rulers_corrupted 300
+stat artifacts_corrupting 75
+stat wars_by_corrupted 30
+stat corrupted_warlike 149
+stat bearers_corrupted 34
+stat generals_corrupted 19
+stat heroes_outlawed 15
+stat sacks_by_corrupted 2
+stat evil_taken_up_by_heroes 23
+stat artifacts_dark_gifts 56
+stat artifacts_faith_relics 5
+stat rulers_corrupted_by_faith 17
 case artifacts-small-9-512 9 512 artifacts-small
 table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
-table artifact 6e97b65c68c715e313c57f37ab0f3d5d86e35a3b7dc019261e15effe67e3d860
-table artifact_holding 5dcb87e4f27b5193ed1613bd28ce73935dc4ad7ad1144b5be752daf2a67195cb
-table figure 72c94ecae0ab8f20e48dbedbe2c1527a39b6ebddbe8b4674782457969a0033a9
-table event d010da6516a4a187652a28b87fe6457a8fa1ad589a78c56e5ed1c6edcfb06d46
-table event_cause 22962f04bf1152be1627538926d51cb08b7965e24e18ab97436bc5c64bca08d4
-stat artifacts_made 238
-stat artifacts_smiths 138
-stat artifacts_commissioned 17
-stat artifacts_casters 36
-stat artifacts_gods 64
+table artifact 7730129cc197d952a130afeeb0253a7633b61eb76ee421186b30b1a8f4ae7549
+table artifact_holding 7cd84b247efedafe42b4df3c9c504bcb40178ed8a4a0516e43786d551fe362f5
+table figure 99d9192b8c1bf0c64363a72bbac54a128e4c92a3c02568262b1663c783a3ad06
+table event 01bed6de65c8811bf983cac56e340551ee50709cb1429d29951971defb07c0bf
+table event_cause 6a84845db1b926b0a7a3f6cf3f7ac4ba514970d21497bdde1275eb18436b4a11
+stat artifacts_made 303
+stat artifacts_smiths 143
+stat artifacts_commissioned 5
+stat artifacts_casters 9
+stat artifacts_gods 151
 stat artifacts_deep 0
-stat artifacts_arms 96
-stat artifacts_armour 55
-stat artifacts_regalia 34
-stat artifacts_relic 17
-stat artifacts_staff 36
-stat artifacts_taken 89
-stat artifacts_lost 19
-stat artifacts_hoarded 36
-stat artifacts_recovered 27
-stat artifacts_buried 40
-stat artifact_holdings 586
-stat artifacts_changed_hands 111
-stat artifacts_lost_at_end 97
-stat artifacts_held_by_others 38
-stat smiths 138
-stat wars_citing_artifacts 7
-stat battles_with_artifacts 227
-stat battles_under_acts 213
+stat artifacts_arms 141
+stat artifacts_armour 85
+stat artifacts_regalia 45
+stat artifacts_relic 23
+stat artifacts_staff 9
+stat artifacts_taken 381
+stat artifacts_lost 14
+stat artifacts_hoarded 33
+stat artifacts_recovered 48
+stat artifacts_buried 35
+stat artifact_holdings 931
+stat artifacts_changed_hands 225
+stat artifacts_lost_at_end 82
+stat artifacts_held_by_others 109
+stat smiths 143
+stat wars_citing_artifacts 10
+stat battles_with_artifacts 146
+stat battles_under_acts 136
+stat artifacts_evil 117
+stat rulers_corrupted 252
+stat artifacts_corrupting 56
+stat wars_by_corrupted 27
+stat corrupted_warlike 119
+stat bearers_corrupted 17
+stat generals_corrupted 7
+stat heroes_outlawed 10
+stat sacks_by_corrupted 4
+stat evil_taken_up_by_heroes 17
+stat artifacts_dark_gifts 36
+stat artifacts_faith_relics 2
+stat rulers_corrupted_by_faith 19
 case shipped-42-1024 42 1024 shipped
 table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
-table artifact c19fbc5cf1e5569de91305622ed5e9b9a43c68437bea71c877702538e1692ecc
-table artifact_holding 33e30e93ac8a85636f1ae284690a019286d1dd69bf92ab0e6d80590b023c1ddf
-table figure 0ef395a84a300946d2f1d9b6061730d0195b257bff7a486dd3aaaec4f6d862de
-table event 6abff418736fcc4403e69799a2b77bea271430525ba631bb38022240d27993b1
-table event_cause 2eb19a226982cac58c00e0daea712a65a4f94ef74ffe8b4840b5b2bfee1c9c60
-stat artifacts_made 16
-stat artifacts_smiths 15
+table artifact 9ed4b4326d0e63a8bb9626d7d73688eda3b968cd79b1765db072d552db576e67
+table artifact_holding 3e99bc29f8f3dca2a225afcd85c62db1be1c8af3821b0ebebf9e1b0d58989e6d
+table figure 405f081c38c176fd02c889365c966a9aeb254cb6ada4a5f4c3177a7948b30586
+table event 6076f9cd8c5bc60c3728fd7879026ad7de495f03bcf74c63faabf14d21a08704
+table event_cause d43b1190d57ff4ed12ca26c0ec675fbe7bd2c6e1f293fc092d7939e4a4598443
+stat artifacts_made 14
+stat artifacts_smiths 10
 stat artifacts_commissioned 0
 stat artifacts_casters 1
-stat artifacts_gods 0
+stat artifacts_gods 3
 stat artifacts_deep 0
-stat artifacts_arms 7
-stat artifacts_armour 6
+stat artifacts_arms 9
+stat artifacts_armour 2
 stat artifacts_regalia 2
 stat artifacts_relic 0
 stat artifacts_staff 1
 stat artifacts_taken 5
-stat artifacts_lost 2
-stat artifacts_hoarded 2
-stat artifacts_recovered 2
+stat artifacts_lost 0
+stat artifacts_hoarded 3
+stat artifacts_recovered 3
 stat artifacts_buried 2
-stat artifact_holdings 49
-stat artifacts_changed_hands 4
-stat artifacts_lost_at_end 5
-stat artifacts_held_by_others 1
-stat smiths 15
+stat artifact_holdings 38
+stat artifacts_changed_hands 6
+stat artifacts_lost_at_end 3
+stat artifacts_held_by_others 0
+stat smiths 10
 stat wars_citing_artifacts 0
-stat battles_with_artifacts 7
+stat battles_with_artifacts 13
 stat battles_under_acts 0
+stat artifacts_evil 2
+stat rulers_corrupted 1
+stat artifacts_corrupting 1
+stat wars_by_corrupted 1
+stat corrupted_warlike 1
+stat bearers_corrupted 1
+stat generals_corrupted 1
+stat heroes_outlawed 0
+stat sacks_by_corrupted 0
+stat evil_taken_up_by_heroes 0
+stat artifacts_dark_gifts 1
+stat artifacts_faith_relics 0
+stat rulers_corrupted_by_faith 0

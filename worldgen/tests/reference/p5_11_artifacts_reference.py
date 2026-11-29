@@ -178,7 +178,7 @@ A-R25 (6.12 effect, 7.8) A commanding champion slain by a monster: see p5_06_fig
      side's post is vacant). corrupt_bearer is fatal unless status 1 (the engineer's reading 4).
 Findings of integration part 3 (not readings): T1, 8.4's template {temper?|| to war|| to greed} gives no words at
      temper 1 or 3 (spec and shipped data agree; the samples do not); E2, the engine's [figures] deeds print
-     `corrupted ... by ar<id>` without the name 10 items 8 and 9 give (P511_E2=1 mirrors the engine for comparison).
+     `corrupted ... by ar<id>` without the name 10 items 8 and 9 give.
 """
 
 
@@ -536,7 +536,7 @@ class Artifacts:
         if pv is None or h["state"] != ENSHRINED or not a["god"]:
             return False
         s = self.w.monsters.site(h["holder"])
-        if s["kind"] != TEMPLE or s["ending"] != 0 or s["ended_year"] is not None:
+        if not pv.temple_lasts(s):   # 6.13 (as built, integration E3): open, standing, held by the founder or the cult
             return False
         k = self.faith(c)[0]
         return k != 0 and s.get("cult") == k and pv.cults[k - 1]["god"] == a["god"]
@@ -2000,8 +2000,8 @@ def figure_corrupt_deeds(res):
     words = {1: "warlike", 3: "grasping"}
     out = {}
 
-    def ar(a):   # 10 items 8, 9: `ar<id> <name>` (engine defect E2 prints the tag alone; P511_E2=1 mirrors it)
-        return "ar%d" % a if os.environ.get("P511_E2") == "1" else "ar%d %s" % (a, r.arts[a][1])
+    def ar(a):   # 10 items 8, 9: `ar<id> <name>`
+        return "ar%d %s" % (a, r.arts[a][1])
     for e in r.of("artifact_corrupted"):
         f, _q = ruled_at(r, r.one(e, "civilization"), e)
         a = r.one(e, "artifact")
@@ -2207,28 +2207,9 @@ def run_problems(res, inp, dat):
     return out
 
 
-def is_e3(res, msg):
-    """Engine defect E3 (integration part 3), which the replay mirrors: a faith exposure read in T3 at a temple whose
-    loss (a capture or ruin of its settlement in last year's T6) the pantheon applies only in its T4, with the loss's
-    year, so the 117 cites a temple ended before the event's year and 9's check of 117 by faith refuses it."""
-    import re
-    m = re.match(r"corrupt table 'event': row (\d+): artifact_corrupted: ar(\d+) not kept by c(\d+) in (\d+)", msg)
-    if not m:
-        return False
-    r = R(res)
-    e, a, y = int(m.group(1)), int(m.group(2)), int(m.group(4))
-    for h in r.hold.get(a, []):
-        s = r.site.get(h[6]) if h[4] == ENSHRINED else None
-        if s is not None and h[2] <= y and _open_at(h[3], y) and s[2] == TEMPLE and s[11] is not None and \
-                s[11] < y and s[12] < e:
-            return True
-    return False
-
-
 def split_e3(res, problems):
-    """(other problems, E3 witnesses)."""
-    e3 = [v for v in problems if is_e3(res, v)]
-    return [v for v in problems if v not in e3], e3
+    """(problems, []): E3 is fixed in the engine (6.13: the exposure needs temple_lasts), nothing is labelled any more."""
+    return list(problems), []
 
 
 def table_hash(name, rows):

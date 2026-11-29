@@ -26,6 +26,7 @@
 #include "p5_11_api.hpp"
 #include "p5_11_checks.hpp"
 #include "worldgen/history/timeline.hpp"
+#include "worldgen/inspect/history_browser.hpp"
 
 namespace {
 
@@ -159,6 +160,35 @@ TEST_CASE("P5-11 11.1: the timeline reads on H21 against the rows") {
     for (std::int64_t y = 0; y < w.base.end_year; y += 100) {
         CHECK(p511api::artifacts_placed(t, y) == p511_check::artifacts_placed(w, y));
     }
+}
+
+TEST_CASE("P5-11 11.1: BrowserIndex::artifact_block on H21 equals the reference's [artifacts] line and held: line") {
+    P511_REQUIRE_INTEGRATED();
+    REQUIRE(present());
+    const std::string path = hrtest::fixture_world(H21);
+    const db::WorldReader r = hrtest::open_world(path);
+    auto lh = h::load_history(r);
+    REQUIRE_MESSAGE(lh.ok(), (lh.ok() ? "" : lh.error().message));
+    auto bi = worldgen::inspect::BrowserIndex::build(lh.value());
+    REQUIRE_MESSAGE(bi.ok(), (bi.ok() ? "" : bi.error().message));
+    // the expected file's `full   ar<id> ...` lines, each followed by its `full     held: ...` line (from the reference)
+    const auto exp = expected();
+    std::size_t checked = 0;
+    for (std::size_t i = 0; i + 1 < exp.size(); ++i) {
+        if (exp[i].first != "full" || exp[i].second.rfind("  ar", 0) != 0 || exp[i + 1].second.rfind("    held: ", 0) != 0) continue;
+        const std::int64_t id = std::stoll(exp[i].second.substr(4));
+        if (id % 7 != 1) continue;   // a spread of the 302 artifacts
+        CAPTURE(id);
+        const auto got = bi.value().artifact_block(lh.value(), id);
+        REQUIRE(got.size() == 2U);
+        // block_line_display drops the block's two-space indent; the rest is the report line
+        CHECK(got[0].text == exp[i].second.substr(2));
+        CHECK(got[1].text == exp[i + 1].second.substr(2));
+        ++checked;
+    }
+    CHECK(checked >= 20U);
+    CHECK_THROWS(static_cast<void>(bi.value().artifact_block(lh.value(), 0)));
+    CHECK_THROWS(static_cast<void>(bi.value().artifact_block(lh.value(), 100000)));
 }
 
 TEST_CASE("P5-11 11.1: the browser group artifacts, the tag ar, artifact_state_word, the markers") {

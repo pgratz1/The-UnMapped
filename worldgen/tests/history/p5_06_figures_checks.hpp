@@ -249,8 +249,15 @@ inline std::vector<std::string> violations(const World& w, bool name_rulers = tr
         }
     }
     std::map<std::int64_t, std::vector<std::pair<std::int64_t, std::int64_t>>> heroes;
+    // P5-11 6.12 (r3) and P5-06 6.7: an outlaw (status 2, a hero named by a bearer_corrupted) is no hero of its realm
+    // from that event on, so the realm may raise a new hero beside it
+    std::map<std::int64_t, std::int64_t> outlawed;
+    for (const std::int64_t e : w.of("bearer_corrupted")) outlawed.emplace(w.one(e, "figure"), e);
     for (const auto& [id, f] : w.figs) {
-        if (f.role == 4) heroes[f.civ].emplace_back(f.start_event, f.death_event != 0 ? f.death_event : INT64_MAX);
+        if (f.role != 4) continue;
+        std::int64_t end = f.death_event != 0 ? f.death_event : INT64_MAX;
+        if (const auto o = outlawed.find(id); o != outlawed.end()) end = std::min(end, o->second);
+        heroes[f.civ].emplace_back(f.start_event, end);
     }
     for (auto& [c, hs] : heroes) {
         std::sort(hs.begin(), hs.end());

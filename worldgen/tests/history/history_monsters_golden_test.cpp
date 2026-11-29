@@ -468,7 +468,7 @@ TEST_CASE("P5-02 18: the golden file lists the world cases of p3-06-conflict.txt
     // 1024's m6 and three more); at 0.25.0 (P5-03a 6: the threshold follows the world's population) a host rises
     // on the monsters-small fixtures too
     CHECK(monsters_golden().kinds_seen ==
-          std::vector<std::string>{"dragon", "giant", "ogre", "troll", "undead", "wyvern", "ymrach"});
+          std::vector<std::string>{"dragon", "giant", "ogre", "troll", "undead", "wyvern", "ymrach", "zhakul"});   // 0.31.0: the golden (p5_02_monsters_reference.py, recorded at 0.31.0) adds zhakul
     CHECK(monsters_golden().events_seen.size() >= 10U);
     std::size_t undead = 0;
     for (const MCase& c : monsters_golden().cases) {
