@@ -170,6 +170,12 @@ Segment entity_segment(const HistoryView& v, const history::HistoryTables& t, Id
     return Segment{SegmentKind::entity, name != nullptr ? *name : std::string(), type, id};
 }
 
+// P5-11 10 items 8, 9 (integration E2): "ar<id> <name>" as a tagged link.
+Segment artifact_ref(const HistoryView& v, const history::HistoryTables& t, Id a) {
+    Segment s = entity_segment(v, t, 10, a);
+    return tagged_ref(10, a, std::move(s.text));
+}
+
 // P5-06 10.2, 10.3: the figure row of id f, or nullptr (ids 1, 2, ..., 9.4 F1).
 const db::FigureRow* find_figure(const history::HistoryTables& t, Id f) {
     return f >= 1 && static_cast<std::uint64_t>(f) <= t.figures.size() ? &t.figures[static_cast<std::size_t>(f - 1)]
@@ -325,7 +331,7 @@ BlockLine figure_line(const HistoryView& v, const history::HistoryTables& t, con
             if (x.figure == 0 && x.civ == f.civ && v.ruler_at_event(x.civ, x.event) == f.id) {
                 deed();
                 l.push_back(lit("corrupted to " + std::string(history::figure_temper_word(x.temper)) + " by "));
-                l.push_back(Segment{SegmentKind::entity, std::string(), 10, x.artifact});
+                l.push_back(artifact_ref(v, t, x.artifact));  // integration E2: ar<id> <name>
             }
         }
     }
@@ -335,7 +341,7 @@ BlockLine figure_line(const HistoryView& v, const history::HistoryTables& t, con
             if (x.figure == f.id) {
                 deed();
                 l.push_back(lit("corrupted by "));
-                l.push_back(Segment{SegmentKind::entity, std::string(), 10, x.artifact});
+                l.push_back(artifact_ref(v, t, x.artifact));  // integration E2: ar<id> <name>
             }
         }
     }

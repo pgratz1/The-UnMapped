@@ -169,18 +169,30 @@ void PantheonSubsystem::temples(StepContext& ctx) {
         if (!t.open) {
             continue;
         }
-        const Settlement& s = state.settlement(t.settlement);
-        std::int64_t ev = 0;
-        if (!standing(s)) {
-            ev = s.ruin_event;
-        } else if (s.owner_civ != t.civ && !cult_in(t.cult, s.owner_civ)) {
-            ev = s.owner_event;
+        if (const std::int64_t ev = temple_loss_event(state, t); ev != 0) {
+            end_temple(ctx, t, 4, ev);
         }
-        if (ev == 0 || ev < t.origin_event) {
-            continue;  // P5-04a 21.4 r3: an ending event older than the temple waits
-        }
-        end_temple(ctx, t, 4, ev);
     }
+}
+
+std::int64_t PantheonSubsystem::temple_loss_event(const State& state, const Temple& t) const {
+    const Settlement& s = state.settlement(t.settlement);
+    std::int64_t ev = 0;
+    if (!standing(s)) {
+        ev = s.ruin_event;
+    } else if (s.owner_civ != t.civ && !cult_in(t.cult, s.owner_civ)) {
+        ev = s.owner_event;
+    }
+    if (ev < t.origin_event) {
+        return 0;  // P5-04a 21.4 r3: an ending event older than the temple waits
+    }
+    return ev;
+}
+
+// P5-11 6.13 (integration E3): open, and not ended by the next 6.10 pass.
+bool PantheonSubsystem::temple_lasts(const State& state, std::int64_t site) const {
+    const auto it = std::find_if(temples_.begin(), temples_.end(), [site](const Temple& t) { return t.site == site; });
+    return it != temples_.end() && it->open && temple_loss_event(state, *it) == 0;
 }
 
 // --- 6.7 -------------------------------------------------------------------------------------------------------

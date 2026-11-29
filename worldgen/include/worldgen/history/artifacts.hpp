@@ -297,10 +297,12 @@ private:
     [[nodiscard]] std::int64_t god_camp(std::int64_t god) const;  // -1 unknown
     // r4 6.13: the faith exposure of c to the evil artifact a (enshrined at an
     // open temple of c's faith whose god is a's): the faith's cult_adopted,
-    // else 0; `since` gets the faith's year.
-    [[nodiscard]] std::int64_t faith_exposure(std::int64_t civ, std::int64_t artifact, std::int64_t* since) const;
+    // else 0; `since` gets the faith's year. Integration E3: the temple must
+    // also last through the pantheon's next closing pass (DivineView::temple_lasts).
+    [[nodiscard]] std::int64_t faith_exposure(const State& state, std::int64_t civ, std::int64_t artifact,
+                                              std::int64_t* since) const;
     // r2 6.11 and r4 6.13: whether a exposes c now (kept, or by faith).
-    [[nodiscard]] bool exposes(std::int64_t civ, std::int64_t artifact) const;
+    [[nodiscard]] bool exposes(const State& state, std::int64_t civ, std::int64_t artifact) const;
     // r3 6.12 (artifacts_corrupt.cpp): the bearers' draws.
     void bearer_draws(StepContext& context);
     void bearer_periods(StepContext& context, std::int64_t artifact);

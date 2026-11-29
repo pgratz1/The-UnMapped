@@ -390,3 +390,30 @@ there, as intended.
 **L-28 (lead, "the dark blade calls").** M1 now takes a kept evil arm or armour of the class before any other
 (smallest id among the evil, else smallest id among the rest; `on_general`). M15 was evil-only already; M5 takes
 from a hoard and has no choice among kept arms. No draw, no data field.
+
+## Integration defects E2, E3, T1 (generator engineer, 2026-11-28, `p5/11-int`)
+
+Defects of `docs/reviews/p5-11-integration-notes.md` Part 3, fixed as the lead ruled.
+
+- **E2** (spec 10 items 8 and 9). `src/inspect/history_report.cpp`: the `[figures]` deeds `corrupted to <temper> by` and
+  `corrupted by` now push a `tagged` segment (kind 6, `artifact_ref`), so they print `ar<id> <name>` as 10 states and as the
+  `artifacts:` lines do, and stay one link in the viewer (a plain entity segment would print `<name> (ar<id>)`, the form
+  of the other `[figures]` entities, not the spec's). Report text only.
+- **E3** (spec 6.13). The faith exposure (`ArtifactsSubsystem::faith_exposure`, now taking the `State`) treats the relic's
+  temple as open only when `DivineView::temple_lasts(state, s)` holds. `PantheonSubsystem::temple_lasts` is the one
+  predicate shared with the closing pass (`temples()`, P5-08 6.10 code 4), both through
+  `PantheonSubsystem::temple_loss_event(state, t)`:
+  - let S be t's settlement; ev = S's `ruin_event` when S is not standing, else S's `owner_event` when S's owner is
+    neither t's founding realm nor a realm with `cult_in(t.cult, owner)`, else 0;
+  - the closing pass ends t (code 4, with ev) when ev != 0 and ev >= t's opening event (an older event waits, P5-04a
+    21.4 r3);
+  - `temple_lasts(state, s)` = a temple row with site s exists, it is open, and the closing pass would not end it (ev = 0
+    or ev < its opening event). The default `DivineView` returns true.
+  It is read with the state as it stands at each artifacts pass (the events already written). No new draw;
+  the reference mirrors this predicate in place of its `is_e3` label. The witness (fixture `artifacts-deep` seed 6, on
+  conflict stress geography 6) is a geography only the reference builds, so the engine cannot reproduce it through
+  `worldgen-cli`; the fix rests on the predicate.
+- **T1** (spec 8.4). The template was wrong, not the value: temper is 1 (warlike) or 3 (grasping) as 8.4 states, and the
+  four-word choice renders w1 for 1 and w3 otherwise. `game/data/history/report.toml` (and `worldgen/tests/data/geo`,
+  `geo-small`, byte for byte) now read `{temper?| to war|| to greed}`; the spec's 8.4 template is changed to match.
+- **P-R31** (confirmed by the lead, no code): written into the spec's revision notes as an as-built reading.

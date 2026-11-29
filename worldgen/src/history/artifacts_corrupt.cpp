@@ -60,13 +60,15 @@ std::int64_t ArtifactsSubsystem::god_camp(std::int64_t god) const {
 
 // 6.13: a enshrined at an open temple s whose faction k is of a's god, and
 // k is c's faith: the faith's cult_adopted (and its year in *since).
-std::int64_t ArtifactsSubsystem::faith_exposure(std::int64_t c, std::int64_t a, std::int64_t* since) const {
+std::int64_t ArtifactsSubsystem::faith_exposure(const State& state, std::int64_t c, std::int64_t a,
+                                                std::int64_t* since) const {
     if (divine_ == nullptr || sites_ == nullptr) {
         return 0;
     }
     const Artifact& art = artifact(a);
     const Holding& h = art.holdings.back();
-    if (h.state != ENSHRINED || !evil(art) || !open_site_of_kind(h.site, SITE_TEMPLE)) {
+    if (h.state != ENSHRINED || !evil(art) || !open_site_of_kind(h.site, SITE_TEMPLE) ||
+        !divine_->temple_lasts(state, h.site)) {
         return 0;
     }
     const std::int64_t k = divine_->temple_faction(h.site);
@@ -83,9 +85,9 @@ std::int64_t ArtifactsSubsystem::faith_exposure(std::int64_t c, std::int64_t a, 
     return faith.event;
 }
 
-bool ArtifactsSubsystem::exposes(std::int64_t c, std::int64_t a) const {
+bool ArtifactsSubsystem::exposes(const State& state, std::int64_t c, std::int64_t a) const {
     const Holding& h = open_holding(a);
-    return (h.state == KEPT && h.holder == c) || faith_exposure(c, a, nullptr) != 0;
+    return (h.state == KEPT && h.holder == c) || faith_exposure(state, c, a, nullptr) != 0;
 }
 
 std::int64_t ArtifactsSubsystem::civ_camp(const StepContext& ctx, std::int64_t civ) const {
@@ -121,14 +123,14 @@ void ArtifactsSubsystem::lift_corruptions(const StepContext& ctx) {
         if (a == 0) {
             continue;
         }
-        if (!exposes(c, a)) {
+        if (!exposes(ctx.state(), c, a)) {
             figures_->lift_corruption(c);
             stats_.lifted += 1;
         }
     }
     for (auto it = exposures_.begin(); it != exposures_.end();) {  // (artifact, civ) order
         const auto [a, c] = it->first;
-        if (!civ_alive(ctx, c) || faith_exposure(c, a, nullptr) == 0) {
+        if (!civ_alive(ctx, c) || faith_exposure(ctx.state(), c, a, nullptr) == 0) {
             it = exposures_.erase(it);
         } else {
             ++it;
@@ -161,7 +163,7 @@ void ArtifactsSubsystem::corruption_draws(StepContext& ctx) {
             bool more = true;
             if (h.state == KEPT && h.holder == c) {
                 more = corrupt_periods(ctx, c, a);
-            } else if (faith_exposure(c, a, nullptr) != 0) {
+            } else if (faith_exposure(ctx.state(), c, a, nullptr) != 0) {
                 more = faith_periods(ctx, c, a);
             }
             if (!more) {
@@ -214,7 +216,7 @@ bool ArtifactsSubsystem::faith_periods(StepContext& ctx, std::int64_t c, std::in
     const std::int64_t y = ctx.year();
     const std::int64_t period = tuning_.corrupt_years;
     std::int64_t since = 0;
-    const std::int64_t faith_event = faith_exposure(c, a, &since);
+    const std::int64_t faith_event = faith_exposure(ctx.state(), c, a, &since);
     const std::int64_t origin = std::max(open_holding(a).from_year, since);
     const std::pair<std::int64_t, std::int64_t> key{a, c};
     {

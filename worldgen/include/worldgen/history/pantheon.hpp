@@ -80,6 +80,14 @@ public:
         (void)site;
         return 0;
     }
+    // P5-11 6.13 (integration E3): whether temple `site` is open and would
+    // stay open through the pantheon's next closing pass (6.10's code 4)
+    // given the events already written. True for views that keep no temples.
+    [[nodiscard]] virtual bool temple_lasts(const State& state, std::int64_t site) const {
+        (void)state;
+        (void)site;
+        return true;
+    }
 };
 
 // The bound of 5 (H2).
@@ -202,6 +210,7 @@ public:
     [[nodiscard]] Faith faith(std::int64_t civ) const override;
     [[nodiscard]] std::int64_t faction_god(std::int64_t faction) const override;
     [[nodiscard]] std::int64_t temple_faction(std::int64_t site) const override;
+    [[nodiscard]] bool temple_lasts(const State& state, std::int64_t site) const override;
 
     // The rows of table faction (9), ascending id.
     [[nodiscard]] std::vector<db::FactionRow> faction_rows() const;
@@ -312,6 +321,10 @@ private:
     void faiths(StepContext& context);
     void end_cult(StepContext& context, std::int64_t k, std::int64_t ending, std::int64_t event);
     void end_temple(StepContext& context, Temple& t, std::int64_t ending, std::int64_t event);
+    // 6.10 (code 4): the event that the next closing pass ends open temple t
+    // with (its settlement's ruin, or the change of owner to a realm outside
+    // the cult), 0 when it stays open (also an ending event older than t).
+    [[nodiscard]] std::int64_t temple_loss_event(const State& state, const Temple& t) const;
     [[nodiscard]] bool has_open_temple(std::int64_t settlement) const;
     [[nodiscard]] bool cult_in(std::int64_t k, std::int64_t c) const;
     [[nodiscard]] std::int64_t cult_realms(std::int64_t k) const;
