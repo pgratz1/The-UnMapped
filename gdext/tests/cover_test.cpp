@@ -351,8 +351,8 @@ TEST_CASE("U90 cover_keep") {
 
 TEST_CASE("U113 (spec U110) cover c6 and c7, atlas cells, corruption swaps; c0 to c5 as V3D-08") {
     // 3.4's table, own copy: (ground, c6, c7); c6 on types 1, 2 and 8 raised
-    // in the tuning round (205, 51, 51 in the spec).
-    const std::array<std::array<int, 3>, 6> want = {{{1, 600, 154}, {2, 77, 0}, {3, 26, 102}, {4, 0, 410}, {5, 0, 410}, {8, 77, 0}}};
+    // in the tuning round (205, 51, 51 in the spec), grassland again in tune 2 (600 -> 1200).
+    const std::array<std::array<int, 3>, 6> want = {{{1, 1200, 154}, {2, 77, 0}, {3, 26, 102}, {4, 0, 410}, {5, 0, 410}, {8, 77, 0}}};
     for (const auto& r : want) {
         CHECK(COVER_DENSITY_V9[static_cast<std::size_t>(r[0])][6] == static_cast<std::uint32_t>(r[1]));
         CHECK(COVER_DENSITY_V9[static_cast<std::size_t>(r[0])][7] == static_cast<std::uint32_t>(r[2]));
@@ -431,7 +431,7 @@ TEST_CASE("U113 (spec U110) cover c6 and c7, atlas cells, corruption swaps; c0 t
     }
     CHECK(c6 > 0);
     CHECK(c7 > 0);
-    // Corruption: c0 drawn as c1 with the dry share, flowers gone, bare spots grow; positions kept.
+    // Corruption: c0 drawn as c1 with the dry share, flowers gone, bare spots grow (c0 to c3); positions kept.
     const std::vector<std::uint16_t> grid(static_cast<std::size_t>(N) * N, 600);
     CoverV9 bad = v9;
     bad.corruption = grid;
@@ -447,7 +447,11 @@ TEST_CASE("U113 (spec U110) cover c6 and c7, atlas cells, corruption swaps; c0 t
         grass_before += clean[0].size() + clean[1].size();
         grass_after += sick[0].size() + sick[1].size();
         CHECK(sick[6].empty());
-        for (std::size_t k = 2; k < 6; ++k) {
+        // Tune 2: the bare patches also take ferns and litter (c2, c3).
+        for (std::size_t k = 2; k < 4; ++k) {
+            CHECK(sick[k].size() <= clean[k].size());
+        }
+        for (std::size_t k = 4; k < 6; ++k) {
             CHECK(sick[k].size() == clean[k].size());
         }
         CHECK(sick[7].size() == clean[7].size());

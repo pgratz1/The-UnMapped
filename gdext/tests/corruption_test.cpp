@@ -265,19 +265,20 @@ TEST_CASE("U112 (spec U109) effects: each share of 7.4 over 10^5 instances") {
     CHECK(corruption_shrub_keep(1000) == 300);
     CHECK(corruption_dry_share(300) == 450);
     CHECK(corruption_dry_share(1000) == 1000);
-    CHECK(corruption_bare_raise(600) == 150);
+    CHECK(corruption_bare_raise(600) == 450);
+    CHECK(corruption_bare_raise(1000) == 750);
     CHECK(corruption_flower_keep(100) == 500);
     CHECK(corruption_flower_keep(300) == 0);
     std::vector<std::uint8_t> px = {255, 255, 255, 255, 100, 100, 100, 255, 255, 255, 255, 255};
     const std::vector<std::uint16_t> c = {1000, 500, 1000};
     corrupt_colours(px, 4, c, std::vector<std::uint8_t>{1, 1, 0});
-    CHECK(px[0] == 209);
-    CHECK(px[1] == 199);
-    CHECK(px[2] == 194);
+    CHECK(px[0] == 148);  // tune 2: (580, 580, 700) from c 500
+    CHECK(px[1] == 148);
+    CHECK(px[2] == 179);
     CHECK(px[3] == 255);
-    CHECK(px[4] == 91);  // 100 x 910 / 1000
-    CHECK(px[5] == 89);
-    CHECK(px[6] == 88);
+    CHECK(px[4] == 58);  // 100 x 580 / 1000
+    CHECK(px[5] == 58);
+    CHECK(px[6] == 70);
     CHECK(px[8] == 255);  // not land
     SpeciesContext ctx;
     ctx.seed = 9;

@@ -500,7 +500,7 @@ TEST_CASE("U76 macro colour") {
 TEST_CASE("U77 tint_colour") {
     const std::uint32_t c_rgb = 0x96AA5A;
     const std::array<double, 3> c = {lin(0x96 / 255.0), lin(0xAA / 255.0), lin(0x5A / 255.0)};
-    // Id 1 (grassland: k 0.30, gain 1, the map's colour). Unclamped.
+    // Id 1 (grassland: k 0.15, gain 1, the map's colour). Unclamped.
     const double k1 = static_cast<double>(TINT_K_BY_ID[1]);
     const std::array<double, 3> m2 = {0.20, 0.24, 0.10};
     REQUIRE_FALSE(tint_clamped(m2, c_rgb, 1));
@@ -520,11 +520,12 @@ TEST_CASE("U77 tint_colour") {
         CHECK(std::abs(static_cast<double>(g[ch]) * dark[ch] -
                        ((1.0 - k1) * dark[ch] * static_cast<double>(TINT_RHO_MAX) + k1 * c[ch])) <= 1e-6);
     }
-    // Clamped at 0.5 (id 10: k 0.25, gain 1).
+    // Clamped at 0.5 (id 10: k 0.125 since tune 2, gain 1).
     const std::array<double, 3> bright = {0.9, 0.9, 0.9};
     REQUIRE(tint_clamped(bright, 0x202020, 10));
     const auto b = tint_colour(bright, 0x202020, 10, false);
-    CHECK(std::abs(static_cast<double>(b[0]) * 0.9 - (0.75 * 0.9 * 0.5 + 0.25 * lin(0x20 / 255.0))) <= 1e-5);
+    const double k10 = static_cast<double>(TINT_K_BY_ID[10]);
+    CHECK(std::abs(static_cast<double>(b[0]) * 0.9 - ((1.0 - k10) * 0.9 * 0.5 + k10 * lin(0x20 / 255.0))) <= 1e-5);
     // The macro divisor.
     const auto h = tint_colour(m2, c_rgb, 1, true);
     for (std::size_t ch = 0; ch < 3; ++ch) {

@@ -143,7 +143,7 @@ const std::array<std::array<std::uint32_t, COVER_KIND_COUNT_V9>, GROUND_TYPE_COU
             t[g][k] = COVER_DENSITY[g][k];
         }
     }
-    t[1][6] = 600;  // times the meadow factor (spec 205; tuning round)
+    t[1][6] = 1200;  // times the meadow factor (spec 205; tuning round 600; tune 2 1200)
     t[1][7] = 154;  // where the patch value >= 650
     t[2][6] = 77;
     t[3][6] = 26;
@@ -328,6 +328,8 @@ std::vector<float> cover_buffer(std::span<const CoverInstance> instances, const 
         const float sn = std::sin(a);
         const float t = 0.8f + 0.4f * static_cast<float>(in.tint) / 255.0f;  // as built (spec 0.9 + 0.2 t)
         const auto& rgb = tints[std::min<std::size_t>(in.ground, GROUND_TYPE_COUNT - 1)];
+        // Tune 2: corrupted ground's cover darkens and greys as the colour map.
+        const std::array<int, 3> bf = in.blight > 0 ? corruption_colour_factor(4 * static_cast<int>(in.blight)) : std::array<int, 3>{1000, 1000, 1000};
         p[0] = s * c;
         p[1] = 0.0f;
         p[2] = s * sn;
@@ -340,9 +342,9 @@ std::vector<float> cover_buffer(std::span<const CoverInstance> instances, const 
         p[9] = 0.0f;
         p[10] = s * c;
         p[11] = in.z;
-        p[12] = rgb[0] * t;
-        p[13] = rgb[1] * t;
-        p[14] = rgb[2] * t;
+        p[12] = rgb[0] * t * static_cast<float>(bf[0]) / 1000.0f;
+        p[13] = rgb[1] * t * static_cast<float>(bf[1]) / 1000.0f;
+        p[14] = rgb[2] * t * static_cast<float>(bf[2]) / 1000.0f;
         p[15] = 1.0f;
         p[16] = static_cast<float>(in.fade) / 255.0f;
         p[17] = static_cast<float>(in.tint) / 255.0f;
@@ -399,6 +401,10 @@ std::array<std::vector<CoverInstance>, COVER_KIND_COUNT_V9> cover_candidates_v9(
                 if (k <= 1) {
                     const int pd = c > 0 && patch < 150 + corruption_bare_raise(c) ? 0 : cover_patch_density(patch);
                     ek = static_cast<std::uint32_t>(static_cast<std::uint64_t>(ek) * static_cast<std::uint64_t>(pd) / 1000u);
+                } else if ((k == 2 || k == 3) && c > 0 && patch < 150 + corruption_bare_raise(c)) {
+                    // Tune 2: the blight's bare patches take the forest floor's
+                    // ferns and litter too.
+                    ek = 0;
                 } else if (k == 6 && g.base == 1) {
                     ek = static_cast<std::uint32_t>(static_cast<std::uint64_t>(ek) * static_cast<std::uint64_t>(meadow_factor(patch)) / 1000u);
                 } else if (k == 7 && g.base == 1 && patch < COVER_TALL_PATCH) {
@@ -433,6 +439,7 @@ std::array<std::vector<CoverInstance>, COVER_KIND_COUNT_V9> cover_candidates_v9(
                     ci.tint = static_cast<std::uint8_t>((h >> 40) & 0xFF);
                     ci.fade = static_cast<std::uint8_t>((h >> 48) & 0xFF);
                     ci.ground = g.base;
+                    ci.blight = static_cast<std::uint8_t>(std::clamp(c / 4, 0, 250));
                     if (!allowed.empty()) {
                         ci.cell = static_cast<std::uint8_t>(allowed[static_cast<std::size_t>((h >> 56) % allowed.size())]);
                     }

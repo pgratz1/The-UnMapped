@@ -57,11 +57,16 @@ inline constexpr std::uint64_t CORRUPT_KEY = 0x636F727275707421ull;  // "corrupt
 [[nodiscard]] int corruption_shrub_keep(int c) noexcept;
 // Row 4: min(1000, c * 3 / 2).
 [[nodiscard]] int corruption_dry_share(int c) noexcept;
-// Row 5: c / 4, added to cover_patch's bare threshold.
+// Row 5: min(750, c * 3 / 4), added to cover_patch's bare threshold (c / 4
+// before tune 2: bare patches did not show at a blight's core).
 [[nodiscard]] int corruption_bare_raise(int c) noexcept;
 // Row 6: max(0, 1000 - c * 5).
 [[nodiscard]] int corruption_flower_keep(int c) noexcept;
-// Row 7: per mille factors (1000 - 180c/1000, 1000 - 220c/1000, 1000 - 240c/1000).
+// Row 7: per mille factors (1000 - 420s/1000, 1000 - 420s/1000, 1000 -
+// 300s/1000) with s = min(1000, 2c): darker and a little cooler (greyer),
+// full from c 500 (a strong source's core). Tune 2 (Paul: corrupted
+// ground barely differed); was (180, 220, 240) x c / 1000. Also multiplies
+// the colour of ground cover at its tile (cover_buffer).
 [[nodiscard]] std::array<int, 3> corruption_colour_factor(int c) noexcept;
 
 // 7.3: c_eff = clamp(c + (int((S >> 40) & 0xFF) - 128) * 150 / 128, 0, 1000)

@@ -382,6 +382,7 @@ struct RealModelSet {
     std::array<godot::Ref<godot::Texture2D>, terrain::COVER_KIND_COUNT_V9> cover_albedo;
     std::array<godot::Ref<godot::Texture2D>, terrain::COVER_KIND_COUNT_V9> cover_normal;
     std::array<std::array<double, 3>, terrain::COVER_KIND_COUNT_V9> cover_mean{};      // linear, alpha-weighted
+    std::array<double, 8> c6_cell_luma{};  // V3D-09 tune 2: linear luminance of c6's atlas cells (4 x 2)
     // V3D-09: every (slot, variant), the stand draw's table, the classes.
     std::vector<VariantModel> variants;
     terrain::VariantTable vtable;
@@ -810,6 +811,7 @@ private:
     terrain::CoverV9 cover9_;
     godot::PackedByteArray cover_control_;  // the fine control, shared with control_image_ (copy on write, never written)
     std::array<terrain::CoverTints, terrain::COVER_KIND_COUNT_V9> cover_tints_{};
+    std::array<float, 8> c6_cell_gain_{1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
     std::array<godot::Ref<godot::Material>, terrain::COVER_KIND_COUNT_V9> cover_materials_;
     std::array<CoverSlot, 8> cover_slots_;
     std::uint64_t cover_generation_ = 0;

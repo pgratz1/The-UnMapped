@@ -68,6 +68,13 @@ constexpr std::uint32_t MAP_SHRUB = 0x55663A;
 constexpr std::uint32_t MAP_TRUNK = 0x5A4632;
 constexpr std::uint32_t MAP_SNAG = 0x4E453C;
 constexpr double TINT_K = 0.25;  // 6.4
+// V3D-09 tune 2: c6 cell gains (compute_open_tints) and far dead impostors.
+constexpr double C6_CELL_LUMA_SHARE = 0.9;
+constexpr double C6_CELL_GAIN_MAX = 3.0;
+// Far dead trees: weathered grey wood instead of the dark trunk colour, so a
+// blighted wood reads grey from the air (Paul, tune 2).
+constexpr std::uint32_t MAP_DEAD_FAR = 0x8C877F;
+constexpr double TINT_K_DEAD_FAR = 0.6;
 // As tuned (V3D-08 tuning round): leaves and impostors take the map
 // colour's hue at 0.6, so spruce (an olive-grey atlas) reads dark green and
 // a forest seen from kilometres away is green, not olive-black; bark keeps
@@ -449,7 +456,8 @@ bool TerrainPreview::build_real_models() {
     // Colour and opacity to RGBA with coverage-kept mipmaps (7.4); the
     // alpha-weighted linear mean of the colour in *mean.
     auto foliage_tex = [&](const godot::PackedByteArray& cb, const std::string& cf, const godot::PackedByteArray& ob,
-                           const std::string& of, std::array<double, 3>* mean, bool summer) -> godot::Ref<godot::Texture2D> {
+                           const std::string& of, std::array<double, 3>* mean, bool summer,
+                           std::array<double, 8>* cell_luma = nullptr) -> godot::Ref<godot::Texture2D> {
         std::uint64_t t = now_usec();
         godot::Ref<godot::Image> c = decode_image(cb, cf);
         godot::Ref<godot::Image> o = decode_image(ob, of);
@@ -483,6 +491,27 @@ bool TerrainPreview::build_real_models() {
             }
             for (std::size_t k = 0; k < 3; ++k) {
                 (*mean)[k] = n > 0.0 ? s[k] / n : 0.1;
+            }
+        }
+        if (cell_luma != nullptr) {
+            // V3D-09 tune 2: the covered texels' linear luminance per atlas
+            // cell (4 x 2), for c6's per-cell gain.
+            std::array<double, 8> s{};
+            std::array<double, 8> n{};
+            for (int y = 0; y < h; y += 2) {
+                for (int x = 0; x < w; x += 2) {
+                    const std::size_t i = static_cast<std::size_t>(y) * static_cast<std::size_t>(w) + static_cast<std::size_t>(x);
+                    if (op[i] < 128) {
+                        continue;
+                    }
+                    const std::size_t cell = static_cast<std::size_t>(std::min(3, x * 4 / w) + 4 * std::min(1, y * 2 / h));
+                    s[cell] += 0.2126 * srgb_to_linear(rgb[3 * i] / 255.0) + 0.7152 * srgb_to_linear(rgb[3 * i + 1] / 255.0) +
+                               0.0722 * srgb_to_linear(rgb[3 * i + 2] / 255.0);
+                    n[cell] += 1.0;
+                }
+            }
+            for (std::size_t k = 0; k < 8; ++k) {
+                (*cell_luma)[k] = n[k] > 0.0 ? s[k] / n[k] : 0.0;
             }
         }
         const std::vector<std::uint8_t> packed = terrain::pack_foliage(rgb, op, w, h);
@@ -629,7 +658,7 @@ bool TerrainPreview::build_real_models() {
         if (a.file(terrain::ModelRole::leaf_colour) != nullptr && a.file(terrain::ModelRole::leaf_opacity) != nullptr) {
             const godot::Ref<godot::Texture2D> lt =
                 foliage_tex(B(terrain::ModelRole::leaf_colour), file_of(a, terrain::ModelRole::leaf_colour), B(terrain::ModelRole::leaf_opacity),
-                            file_of(a, terrain::ModelRole::leaf_opacity), &m.leaf_mean, summer);
+                            file_of(a, terrain::ModelRole::leaf_opacity), &m.leaf_mean, summer, a.cover == 6 ? &models_.c6_cell_luma : nullptr);
             const godot::Ref<godot::Texture2D> ln = a.file(terrain::ModelRole::leaf_normal_gl) != nullptr
                                                          ? normal_tex(B(terrain::ModelRole::leaf_normal_gl), file_of(a, terrain::ModelRole::leaf_normal_gl))
                                                          : godot::Ref<godot::Texture2D>();
@@ -779,7 +808,7 @@ bool TerrainPreview::build_real_models() {
             // the leaves' (the derived dead trees share a leafy pack) nor
             // the crown colour pulled to the map's dark trunk colour, which
             // drew far dead trees near black (V3D-09 tuning round).
-            impostor_tint = kind == terrain::DEAD_KIND ? terrain::model_tint(manifest->assets[owner].bark_rgb, bark_map, TINT_K)
+            impostor_tint = kind == terrain::DEAD_KIND ? terrain::model_tint(manifest->assets[owner].bark_rgb, MAP_DEAD_FAR, TINT_K_DEAD_FAR)
                                                        : terrain::model_tint(mean, m.leafy ? leaf_map : bark_map, m.leafy ? TINT_K_FOLIAGE : TINT_K);
             for (std::size_t k = 0; k < 3; ++k) {
                 impostor_tint[k] *= static_cast<float>(a.tint[k]);
@@ -1019,6 +1048,18 @@ void TerrainPreview::compute_open_tints() {
             // before).
             for (int id = 0; id < terrain::GROUND_TYPE_COUNT; ++id) {
                 cover_tints_[6][static_cast<std::size_t>(id)] = {1.25f, 1.2f, 1.2f};
+            }
+            // Tune 2 (Paul: broadleaf herbs near black in the meadow): the
+            // broadleaf and clover cells are dark leaves (cell 6 sRGB 59, 86,
+            // 22, a third of the meadow's luminance) under one fixed tint, so
+            // each cell gets a gain up to C6_CELL_LUMA_SHARE of the
+            // grassland's tinted luminance (flower cells, already light,
+            // keep 1).
+            const std::array<double, 3> g = ground_lin(1);
+            const double target = C6_CELL_LUMA_SHARE * (0.2126 * g[0] + 0.7152 * g[1] + 0.0722 * g[2]);
+            for (std::size_t k = 0; k < 8; ++k) {
+                const double l = models_.c6_cell_luma[k] * 1.2;
+                c6_cell_gain_[k] = l > 0.0 ? static_cast<float>(std::clamp(target / l, 1.0, C6_CELL_GAIN_MAX)) : 1.0f;
             }
             continue;
         }

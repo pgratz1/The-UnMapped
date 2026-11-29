@@ -59,6 +59,7 @@ uniform float base_dark = 1.0;
 uniform float lean = 0.0;
 uniform float stretch = 0.0;
 uniform vec2 atlas_grid = vec2(1.0, 1.0);
+uniform float cell_gain[8];
 varying vec3 tint;
 varying float hfrac;
 varying flat vec2 atlas_offset;
@@ -78,6 +79,7 @@ void vertex() {
 	tint = COLOR.rgb * vec3(1.0 + 0.14 * j, 1.0, 1.0 - 0.14 * j);
 	float cell = floor(INSTANCE_CUSTOM.z * 8.0 + 0.5);
 	atlas_offset = vec2(mod(cell, atlas_grid.x) / atlas_grid.x, floor(cell / atlas_grid.x) / atlas_grid.y);
+	tint *= cell_gain[clamp(int(cell), 0, 7)];
 	LOD_VERTEX
 }
 void fragment() {
@@ -203,6 +205,12 @@ void TerrainPreview::cover_open() {
             // c6's cards cover atlas cell 0 (4 x 2 cells of 512).
             m->set_shader_parameter("atlas_grid", godot::Vector2(4.0f, 2.0f));
         }
+        godot::PackedFloat32Array gains;
+        gains.resize(8);
+        for (int k = 0; k < 8; ++k) {
+            gains.set(k, c == 6 ? c6_cell_gain_[static_cast<std::size_t>(k)] : 1.0f);
+        }
+        m->set_shader_parameter("cell_gain", gains);
         m->set_shader_parameter("up_bend", look[0]);
         m->set_shader_parameter("base_dark", look[1]);
         m->set_shader_parameter("lean", look[2]);

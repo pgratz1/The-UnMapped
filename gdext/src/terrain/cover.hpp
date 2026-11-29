@@ -112,6 +112,7 @@ struct CoverInstance {
     std::uint8_t fade = 0;
     std::uint8_t ground = 0;  // the tile's base id
     std::uint8_t cell = 0;    // V3D-09 3.4: the atlas cell (0 for every V3D-08 kind)
+    std::uint8_t blight = 0;  // tune 2: the tile's corruption c / 4 (row 7's colour factor in cover_buffer)
 };
 
 // 4.3 for cover cell (i, j) (tiles 16 i to 16 i + 15 by 16 j to 16 j + 15),

@@ -65,10 +65,10 @@ std::map<int, int> own_trees(int cls) {
 std::map<int, int> own_shrubs(int cls) {
     switch (cls) {
         case 0: return {{5, 1000}};
-        case 1: return {{6, 300}, {14, 700}};
-        case 2: return {{5, 500}, {6, 500}};
-        case 3: return {{5, 400}, {6, 300}, {14, 300}};
-        case 4: return {{5, 100}, {6, 700}, {14, 200}};
+        case 1: return {{14, 1000}};
+        case 2: return {{5, 500}, {14, 500}};
+        case 3: return {{5, 400}, {14, 600}};
+        case 4: return {{5, 100}, {14, 900}};
         case 5: return {{5, 950}, {23, 50}};
         default: return {};
     }

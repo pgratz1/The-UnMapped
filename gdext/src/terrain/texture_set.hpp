@@ -171,24 +171,29 @@ inline constexpr float TINT_RHO_MIN = 0.5f;
 inline constexpr float TINT_RHO_MAX = 6.0f;
 // Tuning round (Paul, 2026-11-28: "forest brown from afar, steppe and marsh
 // drab grey-brown"): per id hue weight k (TINT_K where not named), ...
+// Tune 2 (Paul, 2026-11-29: "make each biome's bias colour less important
+// versus the colour of the textures so they blend a bit better"): every k
+// halved (was 0.25 default, grassland 0.30, forest 0.55, carr 0.40, marsh
+// 0.50, fen and steppe 0.45); the luminance match (rho) and the colour
+// map's large-scale variation are unchanged.
 inline constexpr std::array<float, GROUND_TYPE_COUNT> TINT_K_BY_ID = {
-    0.25f,  // 0 unknown (generated)
-    0.30f,  // 1 grassland
-    0.55f,  // 2 forest floor: dark green from afar
-    0.40f,  // 3 carr
-    0.50f,  // 4 marsh
-    0.45f,  // 5 fen
-    0.45f,  // 6 steppe
-    0.25f,  // 7 heath
-    0.25f,  // 8 moor
-    0.25f,  // 9 scree
-    0.25f,  // 10 waste
-    0.25f,  // 11 rock
-    0.25f,  // 12 snow
-    0.25f,  // 13 water (generated)
-    0.25f,  // 14 shore
-    0.25f,  // 15 pale rock
-    0.25f,  // 16 brown rock
+    0.125f,  // 0 unknown (generated)
+    0.15f,   // 1 grassland
+    0.275f,  // 2 forest floor
+    0.20f,   // 3 carr
+    0.25f,   // 4 marsh
+    0.225f,  // 5 fen
+    0.225f,  // 6 steppe
+    0.125f,  // 7 heath
+    0.125f,  // 8 moor
+    0.125f,  // 9 scree
+    0.125f,  // 10 waste
+    0.125f,  // 11 rock
+    0.125f,  // 12 snow
+    0.125f,  // 13 water (generated)
+    0.125f,  // 14 shore
+    0.125f,  // 15 pale rock
+    0.125f,  // 16 brown rock
 };
 // ... a target colour in place of the map's (0: the map's colour; marsh's
 // teal 6AA396 on brown mud reads grey, so a reed green of the same luminance;

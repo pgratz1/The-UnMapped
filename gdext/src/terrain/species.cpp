@@ -1549,6 +1549,10 @@ constexpr std::array<std::uint16_t, SPECIES_SLOTS> row(std::initializer_list<std
 // 5.2, rows W, A, C, M, H, L, X. Trees: 0 oak, 16 maple, 17 birch, 1 aspen,
 // 3 pine, 18 fir, 2 spruce, 4 young spruce, 13 small pine. Shrubs: 5 bush,
 // 23 lilac, 6 juniper, 14 dwarf pine (lilac 50 in L: Paul, Q-V3D-09-6).
+// Tune 2 (Paul: a young tree a few metres off drew as a flat card): that was
+// the WOODLAND juniper, whose leaf atlas is one nearly opaque blob on a few
+// large cards; its weight goes to the dwarf pine (slot 6 stays for
+// --look-v3d08 species).
 const Community COMMUNITY = {
     {{
         row({{0, 50}, {17, 550}, {1, 300}, {2, 100}}),
@@ -1561,10 +1565,10 @@ const Community COMMUNITY = {
     }},
     {{
         row({{5, 1000}}),
-        row({{6, 300}, {14, 700}}),
-        row({{5, 500}, {6, 500}}),
-        row({{5, 400}, {6, 300}, {14, 300}}),
-        row({{5, 100}, {6, 700}, {14, 200}}),
+        row({{14, 1000}}),
+        row({{5, 500}, {14, 500}}),
+        row({{5, 400}, {14, 600}}),
+        row({{5, 100}, {14, 900}}),
         row({{5, 950}, {23, 50}}),
         row({}),
     }},

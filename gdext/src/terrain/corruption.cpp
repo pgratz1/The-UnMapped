@@ -29,11 +29,12 @@ std::uint32_t corruption_draw(std::uint64_t h, int e) noexcept {
 int corruption_dead_share(int c) noexcept { return c < 100 ? 0 : std::min(950, (c - 100) * 950 / 420); }
 int corruption_shrub_keep(int c) noexcept { return 1000 - c * 7 / 10; }
 int corruption_dry_share(int c) noexcept { return std::min(1000, c * 3 / 2); }
-int corruption_bare_raise(int c) noexcept { return c / 4; }
+int corruption_bare_raise(int c) noexcept { return std::min(750, c * 3 / 4); }
 int corruption_flower_keep(int c) noexcept { return std::max(0, 1000 - c * 5); }
 
 std::array<int, 3> corruption_colour_factor(int c) noexcept {
-    return {1000 - 180 * c / 1000, 1000 - 220 * c / 1000, 1000 - 240 * c / 1000};
+    const int s = std::clamp(2 * c, 0, 1000);
+    return {1000 - 420 * s / 1000, 1000 - 420 * s / 1000, 1000 - 300 * s / 1000};
 }
 
 int corruption_c_eff(int c, std::uint32_t stand) noexcept {
