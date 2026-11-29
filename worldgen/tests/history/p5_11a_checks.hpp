@@ -387,7 +387,13 @@ inline std::vector<std::string> violations(const World& w, const Tuning& t) {
                 out.push_back("5: sacked e" + n(e) + " cites e" + n(x) + ", no warlike corruption of its taker in force");
             }
         }
-        if (t.sack_term > 0) {
+        // P11a-R4 (integration): a falling refuge's sack (the flight, P3-06 20.1: a refugees_settled cites it) has no
+        // sack chance for C3's term to sway, so it cites no corruption.
+        bool flight = false;
+        for (const std::int64_t q : w.of("refugees_settled")) {
+            for (const std::int64_t x : w.causes(q)) flight = flight || x == e;
+        }
+        if (t.sack_term > 0 && !flight) {
             for (const Corruption* c : by_civ[taker]) {
                 if (c->temper == 1 && in_force_strict(*c, e) && !has(cited, c->e)) {
                     out.push_back("5: sacked e" + n(e) + " does not cite e" + n(c->e));
@@ -484,11 +490,22 @@ inline std::vector<std::pair<std::string, std::int64_t>> stats(const World& w) {
     std::int64_t chain_max = 0;
     for (const auto& [a, k] : chain) chain_max = std::max(chain_max, k);
     std::set<std::int64_t> cited;
-    for (const char* k : {"war_declared", "sacked", "spoils_withheld", "spoils_shared", "alliance_betrayed"}) {
+    // L-11 (lead ruling, proposals.md "P5-11a calibration"): the battle kinds also cite a corruption (the Butcher's).
+    for (const char* k : {"war_declared", "sacked", "spoils_withheld", "spoils_shared", "alliance_betrayed", "battle",
+                          "battle_at_pass", "allied_battle", "battle_led"}) {
         for (const std::int64_t e : w.of(k)) {
             for (const std::int64_t x : w.causes(e)) {
                 if (cor.count(x) != 0U) cited.insert(x);
             }
+        }
+    }
+    const std::set<std::int64_t> s118(e118.begin(), e118.end());
+    std::int64_t butchers = 0;  // L-11: battles citing a bearer_corrupted
+    for (const char* k : {"battle", "battle_at_pass", "allied_battle", "battle_led"}) {
+        for (const std::int64_t e : w.of(k)) {
+            bool b = false;
+            for (const std::int64_t x : w.causes(e)) b = b || s118.count(x) != 0U;
+            butchers += b ? 1 : 0;
         }
     }
     const auto cites_117 = [&](std::int64_t e) {
@@ -517,7 +534,8 @@ inline std::vector<std::pair<std::string, std::int64_t>> stats(const World& w) {
             {"corruptions_cited", static_cast<std::int64_t>(cited.size())},
             {"sacks_by_corrupted_rulers", sacks},
             {"spoils_by_corrupted", spoils},
-            {"betrayals_by_corrupted", betray}};
+            {"betrayals_by_corrupted", betray},
+            {"battles_by_butchers", butchers}};
 }
 inline std::int64_t stat(const World& w, const std::string& key) {
     for (const auto& [k, v] : p511a_check::stats(w)) {
@@ -553,6 +571,10 @@ inline std::vector<std::string> report_problems(const World& w, const std::vecto
         while (i < colon && l[i] == 'e') {
             std::size_t j = i + 1U;
             while (j < l.size() && l[j] >= '0' && l[j] <= '9') ++j;
+            if (j == i + 1U) {  // integration: a word after the year (no event id), not an event line
+                ids.clear();
+                break;
+            }
             ids.push_back(std::stoll(l.substr(i + 1U, j - i - 1U)));
             i = l.compare(j, 2, ", ") == 0 ? j + 2U : j + 1U;
         }

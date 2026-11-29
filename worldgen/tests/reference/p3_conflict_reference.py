@@ -561,6 +561,8 @@ KEY_OF.update({k["id"]: k["key"] for k in pe.KINDS_029})
 KEY_OF.update({k["id"]: k["key"] for k in pe.KINDS_030})   # P5-08: kinds 100 to 110
 KEY_OF.update({k["id"]: k["key"] for k in pe.KINDS_031})   # P5-11: kinds 111 to 118
 KIND_ID.update({k["key"]: k["id"] for k in pe.KINDS_031 if k["id"] == 118})   # P5-11 7.8: invariant 3's extra cause
+KEY_OF.update({k["id"]: k["key"] for k in pe.KINDS_032})   # P5-11a: kind 119 (integration)
+KIND_ID.update({k["key"]: k["id"] for k in pe.KINDS_032 if k["id"] in (117, 119)})   # P5-11a 4 C3: invariant 3's cause
 K = KIND_ID
 # r19 23.2 / P3-07 r14 23 item 1: wherever a rule, invariant, statistic or report reads a claim, kinds 20 and 39
 # are read alike; a cession of invariants (13), (17), the units and the companions is kind 29 or 40. Kinds 39 and
@@ -2262,6 +2264,11 @@ class World(pp.World):
             acts = {self.pantheon.force_act(W, self.year, True), self.pantheon.force_act(L, self.year, False)} - {0}
             bcauses = tuple(sorted(set(bcauses) | acts))
         dead_w, dead_l = self.battle_tolls(FW, FL, w)
+        if FLAGS["p511a"] and self.artifacts is not None and gx is not None:   # P5-11a L-11: no quarter
+            e_b, dead_l = __import__("p5_11a_followups_reference").butcher_toll(self, (gx if xwin else gy)[0],
+                                                                               dead_l, FL)
+            if e_b:
+                bcauses = tuple(sorted(set(bcauses) | {e_b}))
         some_ally = allied and (any(f > 0 for _z, f in fx[1]) or any(f > 0 for _z, f in fy[1]))
         if gx is not None and (gx[0] or gy[0]):
             fw, fl = ((fx, fy) if xwin else (fy, fx)) if allied else ((0, []), (0, []))
@@ -3732,9 +3739,11 @@ def check_invariants(c, res, inp, w, label, last_refuge=True, threshold=None):
             arms = [x for x in cs if KEY_OF[kind[x]] == "arms_sold"]
             # P5-11 7.2, 12.1 (0.31.0): a battle_led also cites its winner's borne artifact (an artifact_made), and
             # every battle the acts in force (divine_bless, divine_curse; checked by P5-11 13 item 8)
+            # P5-11a lead ruling L-11 (0.32.0): a battle won under a corrupted general also cites his bearer_corrupted
             extra = [x for x in cs if FLAGS["p511"] and (
                 KEY_OF[kind[x]] in ("divine_bless", "divine_curse") or
-                (key == "battle_led" and KEY_OF[kind[x]] == "artifact_made"))]
+                (key == "battle_led" and KEY_OF[kind[x]] == "artifact_made") or
+                (FLAGS["p511a"] and key == "battle_led" and KEY_OF[kind[x]] == "bearer_corrupted"))]
             c.true("%s 11 e%d caused by its declaration" % (label, e[0]), len(decl) == 1 and len(arms) <= 1 and
                    len(cs) == 1 + len(arms) + len(extra) and (not arms or FLAGS["p504a"]))
         if key in ("claim", "claim_settlements"):

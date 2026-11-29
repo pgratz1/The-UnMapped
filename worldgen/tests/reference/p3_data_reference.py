@@ -4221,7 +4221,8 @@ CAST_TEMPERS_032 = ("steady", "warlike", "peaceable", "grasping", "just")   # te
 ARTIFACTS_FIELDS_032 = (("cast_reign_permille", 0, 1000), ("cast_reign_long_permille", 0, 10000),
                         ("cast_skill_permille", 0, 1000), ("cast_skill_min", 0, 10000),
                         ("cast_slayer_permille", 0, 1000), ("cast_max_permille", 0, 1000),
-                        ("corrupt_ruler_sack_permille", 0, 1000))
+                        ("corrupt_ruler_sack_permille", 0, 1000),
+                        ("corrupt_battle_permille", 0, 1000))   # lead ruling L-11 (proposals.md, 2026-11-29)
 ARTIFACTS_SCHEMA_032 = ARTIFACTS_SCHEMA_031 + (
     ("cast_out_permille", REC(tuple((r, INT) for r in CAST_ROLES_032))),
     ("cast_temper_permille", REC(tuple((t, INT) for t in CAST_TEMPERS_032)))) + tuple(

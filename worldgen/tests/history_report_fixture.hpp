@@ -69,7 +69,8 @@ inline const std::vector<std::string>& fixture_names() {
                                                "h18-v9",          // P5-04a 16 item 12 (format v9, schema 12)
                                                "h19-v10",         // P5-07 16 item 11 (format v10, schema 13)
                                                "h20-v11",         // P5-08 16 item 11 (format v11, schema 14)
-                                               "h21-v12"};        // P5-11 16 item 10 (format v12, schema 15)
+                                               "h21-v12",         // P5-11 16 item 10 (format v12, schema 15)
+                                               "h22-v13"};        // P5-11a 16 item 7 (format v13, schema 15)
     return v;
 }
 

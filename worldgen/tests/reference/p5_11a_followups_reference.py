@@ -63,7 +63,9 @@ SUMMARY_ARTIFACTS_MAX = 8
 REALM_PART_MAX = 4
 STATS_KEYS = ("artifacts_cast_out", "cast_out_by_rulers", "cast_out_by_generals", "cast_out_by_heroes",
               "cast_out_after_corruption", "corruption_chain_max", "corruptions_cited", "sacks_by_corrupted_rulers",
-              "spoils_by_corrupted", "betrayals_by_corrupted")   # 8.7, in this order
+              "spoils_by_corrupted", "betrayals_by_corrupted",
+              "battles_by_butchers")   # 8.7, in this order; the last is lead ruling L-11's
+BATTLE_KEYS = ("battle", "battle_at_pass", "allied_battle", "battle_led")   # L-11: battles cite a Butcher's 118
 CITING_KEYS = ("war_declared", "sacked", "spoils_withheld", "spoils_shared", "alliance_betrayed")
 GROUP_KINDS = ("artifact_taken", "artifact_hoarded", "artifact_recovered")   # 8.3 (L-7)
 # 4.6 + 9: artifacts-small gains these (both outcomes of the test and C3 occur)
@@ -71,10 +73,10 @@ SMALL_EDITS = dict(cast_out_permille=dict(ruler=500, general=500, hero=500), cas
                    corrupt_ruler_sack_permille=1000)
 
 READINGS = """\
-B-R1 (6.3) The artifact_made template's leading map: the shipped 0.31.0 template has no words for tower_founded and
-     book_written (both shipped occasions), so "copies the shipped words" has nothing to copy. The reference uses the
-     spec's text literally (tower_founded=a tower raised, book_written=a book written), which adds an `In answer to`
-     to the staff occasions' lines (finding S1).
+B-R1 (6.3) Withdrawn at integration (P11a-R2, the engineer's R11a-1): the shipped 0.31.0 map has no words for
+     tower_founded and book_written and 6.3 says the wording above is no change to them, so the data (game/data and
+     both fixture roots) leave them out and a staff's line keeps no `In answer to`; the listing's literal map is the
+     spec's text only.
 B-R2 (5.3) height_cell as built (P5-02 6.6.1, MonstersSubsystem::height / taken()): the cells of every settlement
      (ruins included) and of every open site but mines are taken; 5.3's paraphrase "not taken by a standing
      settlement or open site" is read as that function (finding S2).
@@ -83,8 +85,9 @@ B-R3 (5.3) The seed-cell fallback's settlement is the smallest-id standing settl
 B-R4 (6.1) figures_epithet_deed_first reports the first entry, in list order, of deed corrupted or cast_out that does
      not lead its role (an entry of another deed or a cast_out before it) or whose min or substantial is not 1; <k> is
      that entry's index in the whole list (finding S3: 6.1 does not say which entry's index is meant).
-B-R5 (8.6) A figure's deeds `corrupted by ar<id> <name>` (events 117 and 118) and `cast out ar<id> <name>` (events
-     119) are listed together in event id order, after the blight (P5-11's place).
+B-R5 (8.6) A figure's deeds `corrupted by ar<id> <name>` (events 117 and 118, in event id order) come first, then
+     `cast out ar<id> <name>` (events 119, in event id order), after the blight (P5-11's place). Settled at
+     integration as P11a-R3 (the engine's order; the reference first listed both kinds together in id order).
 B-R6 (8.6) The reign tag applies to the [figures] lines only; the realm block's rulers list (`reign <n>, <temper>`)
      is unchanged (finding S4: 8.6 does not name it).
 B-R7 (8.4) The summary rank 0 "sub-ordered by its events 117 to 119 descending": the number of events 117, 118 and
@@ -102,6 +105,12 @@ B-R11 (17) The events 119 and the ten stats of 8.7 are in their own golden file 
      p5-11-artifacts.txt compares its stat list exactly); p5-11-artifacts.txt itself is re-recorded at 0.32.0 by
      `golden-p511`.
 B-R12 (5.4, 11 item 5) The bearer's figure.civ is read at E (rows); a figure does not change realm.
+P11a-R1 (integration; lead ruling L-11) The Butcher's toll (butcher_toll): the dead without the rule are the loser's
+     dead after P3-06 24.5's toll spread; a general counts by his bearer_corrupted whether or not he still bears the
+     artifact; only the winning principal's general counts (allies field no general); the rise never lowers the dead.
+     corruptions_cited also counts the battle kinds' citations; stat battles_by_butchers last.
+P11a-R4 (integration; 13 item 5, B-R9) A falling refuge's sack (P3-06 20.1, cited by a refugees_settled) has no sack
+     chance for C3's term to sway: it cites no corruption, and the row check does not ask it to.
 """
 
 
@@ -289,6 +298,20 @@ def spoils_cause(w, W, granted):
         return 0
     s = fv.spoils_permille(W) - fv.spoils_permille_drawn(W)
     return R["corrupt_event"] if (granted and s > 0) or (not granted and s < 0) else 0
+
+
+def butcher_toll(w, g, dead_l, f_l):
+    """Lead ruling L-11 (proposals.md, "P5-11a calibration", 2026-11-29), the Butcher gives no quarter: when the
+    winning side's general g carries a bearer_corrupted event, the defeated side's dead rise by corrupt_battle_permille
+    of the dead computed without it (dead_l: after the toll spread of P3-06 24.5), never above the defeated force f_l,
+    and the battle cites that event. Returns (the event cited or 0, the loser's dead). Readings (P11a-R1): a general
+    counts whether or not he still bears the artifact; only the winning principal's general counts (allies field
+    none); a rise never lowers the dead (when the spread put them above f_l they stay)."""
+    pm = w.artifacts.t.get("corrupt_battle_permille", 0)
+    e = w.artifacts.corrupted_event(g) if g and pm > 0 else 0
+    if not e:
+        return 0, dead_l
+    return e, dead_l + min(dead_l * pm // 1000, max(0, f_l - dead_l))
 
 
 def betrayal_cause(w, a, vals):
@@ -491,13 +514,16 @@ def violations(res, t, figures_t=None):
         by_civ.setdefault(x["c"], []).append(x)
     k117 = {x["e"]: x for x in xs}
     term = t.get("corrupt_ruler_sack_permille", 0)
+    flight_sacks = {x for e in r.of("refugees_settled") for x in r.cause_list(e)}
     for e in r.of("sacked"):
         taker = r.one(e, "attacker")
         cited = [x for x in r.cause_list(e) if x in k117]
         for x in cited:
             if k117[x]["c"] != taker or r.val(x, "temper") != WARLIKE or term <= 0 or not maybe_in_force(r, k117[x], e):
                 out.append("5: sacked e%d cites e%d (not a warlike corruption of its taker in force)" % (e, x))
-        if term > 0:
+        # P11a-R4 (integration): the sack of a falling refuge (P3-06 20.1, the flight; a refugees_settled cites it) is
+        # decided by no sack chance, so C3's term sways nothing there and the sack cites no corruption
+        if term > 0 and e not in flight_sacks:
             for x in by_civ.get(taker, []):
                 if r.val(x["e"], "temper") == WARLIKE and in_force_strict(r, x, e) and x["e"] not in cited:
                     out.append("5: sacked e%d does not cite the taker's corruption e%d" % (e, x["e"]))
@@ -575,9 +601,10 @@ def stats_of_tables(res):
         a = r.one(e, "artifact")
         chains[a] = chains.get(a, 0) + 1
     cited = set()
-    for k in CITING_KEYS:
+    for k in CITING_KEYS + BATTLE_KEYS:      # L-11: a battle won under a corrupted general cites his 118
         for e in r.of(k):
             cited |= cor & set(r.cause_list(e))
+    s118 = set(e118)
     st = [("artifacts_cast_out", len(e119)),
           ("cast_out_by_rulers", sum(1 for e in e119 if r.val(e, "role") == 1)),
           ("cast_out_by_generals", sum(1 for e in e119 if r.val(e, "role") == 3)),
@@ -588,7 +615,8 @@ def stats_of_tables(res):
           ("sacks_by_corrupted_rulers", sum(1 for e in r.of("sacked") if s117 & set(r.cause_list(e)))),
           ("spoils_by_corrupted", sum(1 for k in ("spoils_withheld", "spoils_shared") for e in r.of(k)
                                       if s117 & set(r.cause_list(e)))),
-          ("betrayals_by_corrupted", sum(1 for e in r.of("alliance_betrayed") if s117 & set(r.cause_list(e))))]
+          ("betrayals_by_corrupted", sum(1 for e in r.of("alliance_betrayed") if s117 & set(r.cause_list(e)))),
+          ("battles_by_butchers", sum(1 for k in BATTLE_KEYS for e in r.of(k) if s118 & set(r.cause_list(e))))]
     assert tuple(k for k, _ in st) == STATS_KEYS
     return st
 
@@ -713,8 +741,9 @@ def realm_line(res, c):
 
 
 def figure_deeds(res):
-    """8.6 (reading B-R5): {figure: [deed]}: `corrupted by ar<id> <name>` for a ruler's events 117 in its reign and a
-    bearer's 118, `cast out ar<id> <name>` for its events 119, in event id order."""
+    """8.6 (reading B-R5 as settled at integration, P11a-R3): {figure: [deed]}: `corrupted by ar<id> <name>` for a
+    ruler's events 117 in its reign and a bearer's 118, in event id order, then `cast out ar<id> <name>` for its events
+    119, in event id order (the engine's order; 8.6 appends the cast-out deed)."""
     r = p511.R(res)
     xs = []
     for e in r.of("artifact_corrupted"):
@@ -726,7 +755,7 @@ def figure_deeds(res):
     for e in r.of(K119):
         xs.append((e, r.one(e, "figure"), "cast out"))
     out = {}
-    for e, f, word in sorted(xs):
+    for e, f, word in sorted(xs, key=lambda x: (x[2] == "cast out", x[0])):   # P11a-R3: corruptions, then cast-outs
         a = r.one(e, "artifact")
         out.setdefault(f, []).append("%s ar%d %s" % (word, a, r.arts[a][1]))
     return out
@@ -907,14 +936,18 @@ def check_data(c):
     """16 item 1 on game/data (with the listing while it lacks the items)."""
     h = shipped_tuning()
     t = h["artifacts"]
-    c.eq("9 field order", list(t)[-9:], ["cast_out_permille", "cast_temper_permille", "cast_reign_permille",
-                                         "cast_reign_long_permille", "cast_skill_permille", "cast_skill_min",
-                                         "cast_slayer_permille", "cast_max_permille", "corrupt_ruler_sack_permille"])
-    c.eq("9 the starts", (t["cast_out_permille"], t["cast_temper_permille"], t["cast_reign_permille"],
-                          t["cast_reign_long_permille"], t["cast_skill_permille"], t["cast_skill_min"],
-                          t["cast_slayer_permille"], t["cast_max_permille"], t["corrupt_ruler_sack_permille"]),
-         (dict(ruler=200, general=200, hero=200), dict(steady=50, warlike=-150, peaceable=100, grasping=-150, just=250),
-          150, 500, 200, 800, 200, 600, 300))
+    c.eq("9 field order (and L-11's field last)", list(t)[-10:], [
+        "cast_out_permille", "cast_temper_permille", "cast_reign_permille", "cast_reign_long_permille",
+        "cast_skill_permille", "cast_skill_min", "cast_slayer_permille", "cast_max_permille",
+        "corrupt_ruler_sack_permille", "corrupt_battle_permille"])
+    # the shipped values as calibrated (docs/reviews/p5-11-calibration.md "P5-11a"; L-11, L-12): the spec's starts but
+    # cast_out_permille {150, 170, 400} and corrupt_ruler_sack_permille 1000; corrupt_battle_permille 250
+    c.eq("9 the shipped values", (t["cast_out_permille"], t["cast_temper_permille"], t["cast_reign_permille"],
+                                  t["cast_reign_long_permille"], t["cast_skill_permille"], t["cast_skill_min"],
+                                  t["cast_slayer_permille"], t["cast_max_permille"], t["corrupt_ruler_sack_permille"],
+                                  t["corrupt_battle_permille"]),
+         (dict(ruler=150, general=170, hero=400), dict(steady=50, warlike=-150, peaceable=100, grasping=-150, just=250),
+          150, 500, 200, 800, 200, 600, 1000, 250))
     c.eq("9 the starts pass the bounds", tuning_messages(t), [])
     c.eq("9 a negative temper bound", tuning_messages(dict(t, cast_temper_permille=dict(t["cast_temper_permille"],
                                                                                         warlike=-1001))),
@@ -922,7 +955,8 @@ def check_data(c):
     c.eq("9 cast_max above 1000", tuning_messages(dict(t, cast_max_permille=1001)),
          ["cast_max_permille 1001 outside [0, 1000]"])
     d = pdr.artifacts_code_defaults_032(pdr.artifacts_spec_history())
-    c.eq("9 code defaults: cast_max 0, sack term 0", (d["cast_max_permille"], d["corrupt_ruler_sack_permille"]), (0, 0))
+    c.eq("9 code defaults: cast_max 0, sack term 0, battle term 0",
+         (d["cast_max_permille"], d["corrupt_ruler_sack_permille"], d["corrupt_battle_permille"]), (0, 0, 0))
     ents = h["figures"]["epithets"]
     c.eq("6.1 shipped epithets pass figures_epithet_deed_first", epithet_deed_first_messages(ents), [])
     for role, w1, w2 in (("ruler", "the Dark", "the Wise"), ("general", "the Butcher", "the Unbowed"),
@@ -994,8 +1028,10 @@ def check_render(c):
     c.eq("6.3 smith (gift 1, unchanged)", rr(53, "artifact_made", smith, (1, 1, 1), (5,), {5: "sacked"}),
          "In answer to the sack of a city, Thrain forged Kazrak, a sword of deep iron, for the Kingdom of Cear.")
     cas = ((sq["artifact"], ARTIFACT, 2), (sq["civilization"], CIV, 1), (sq["maker"], FIGURE, 5))
+    # P11a-R2 (integration; the engineer's R11a-1): the shipped map has no words for tower_founded and book_written, and
+    # 6.3 does not change them, so a staff's sentence keeps no `In answer to` (B-R1 withdrawn)
     c.eq("6.3 caster (gift 1)", rr(54, "artifact_made", cas, (3, 0, 1), (5,), {5: "tower_founded"}),
-         "In answer to a tower raised, Thrain wrought the Silver Helm of Ithil, a helm, for the Kingdom of Cear.")
+         "Thrain wrought the Silver Helm of Ithil, a helm, for the Kingdom of Cear.")
     s9 = {r["role"]: r["seq"] for r in cat[K119]["roles"]}
     co = ((s9["artifact"], ARTIFACT, 3), (s9["civilization"], CIV, 1), (s9["god"], GOD, 3), (s9["figure"], FIGURE, 7))
     c.eq("10.2 cast out, first", rr(55, K119, co, (1,), (5, 6), {5: "artifact_made", 6: "artifact_taken"}),

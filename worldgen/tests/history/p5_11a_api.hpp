@@ -27,7 +27,7 @@
 #include "p5_11_api.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_P511A_API 1
+#define UNMAPPED_P511A_API 1
 
 namespace p511aapi {
 
@@ -55,7 +55,7 @@ inline const std::vector<std::string>& stats_keys() {
     static const std::vector<std::string> v = {
         "artifacts_cast_out",       "cast_out_by_rulers",   "cast_out_by_generals",     "cast_out_by_heroes",
         "cast_out_after_corruption", "corruption_chain_max", "corruptions_cited",       "sacks_by_corrupted_rulers",
-        "spoils_by_corrupted",      "betrayals_by_corrupted"};
+        "spoils_by_corrupted",      "betrayals_by_corrupted", "battles_by_butchers"};  // the last: L-11
     return v;
 }
 

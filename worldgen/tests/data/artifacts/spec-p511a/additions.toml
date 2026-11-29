@@ -13,6 +13,8 @@ cast_skill_min = 800
 cast_slayer_permille = 200
 cast_max_permille = 600
 corrupt_ruler_sack_permille = 300
+# lead ruling L-11 (proposals.md, "P5-11a calibration", 2026-11-29): the Butcher gives no quarter.
+corrupt_battle_permille = 250
 
 # 9: the code defaults (a tuning built in code; cast_max_permille 0 turns casting out off, I3).
 [artifacts_code_defaults]
@@ -25,6 +27,7 @@ cast_skill_min = 0
 cast_slayer_permille = 0
 cast_max_permille = 0
 corrupt_ruler_sack_permille = 0
+corrupt_battle_permille = 0
 
 # 6.1: in each role the corrupted entry first and the cast_out entry second, each min 1 and substantial 1; the other
 # entries keep their order and values (the loader moves the root's corrupted entries and inserts these).
@@ -40,7 +43,7 @@ cast_out = [
 [[report]]
 kind = "artifact_made"
 salience = 45
-template = "{@causes:war_declared=the coming of war,sacked=the sack of a city,civ_conquered=a realm conquered,succession_disputed=a throne disputed,hero_rose=a hunt begun,settlement_overrun=a town overrun,deep_woken=a horror woken in the deep,divine_champion=a champion raised,cult_founded=a cult founded,tower_founded=a tower raised,book_written=a book written|In answer to |, }{maker:all}{god:titled}{maker_kind?| forged| forged| wrought|}{gift?|| bestowed| offered} {artifact}, {artifact:kind},{maker_kind?| for| for| for|}{gift?|| upon| to} {civilization}{maker_kind?|| at the forges of ||}{maker_realm:all}{@causes:divine_curse=in its affliction,divine_mark=under the mark it had set,divine_bless=as the price of its favour,cult_adopted=to bind it to the new faith| |}."
+template = "{@causes:war_declared=the coming of war,sacked=the sack of a city,civ_conquered=a realm conquered,succession_disputed=a throne disputed,hero_rose=a hunt begun,settlement_overrun=a town overrun,deep_woken=a horror woken in the deep,divine_champion=a champion raised,cult_founded=a cult founded|In answer to |, }{maker:all}{god:titled}{maker_kind?| forged| forged| wrought|}{gift?|| bestowed| offered} {artifact}, {artifact:kind},{maker_kind?| for| for| for|}{gift?|| upon| to} {civilization}{maker_kind?|| at the forges of ||}{maker_realm:all}{@causes:divine_curse=in its affliction,divine_mark=under the mark it had set,divine_bless=as the price of its favour,cult_adopted=to bind it to the new faith| |}."
 
 [[report]]
 kind = "artifact_cast_out"

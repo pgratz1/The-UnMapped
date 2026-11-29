@@ -511,6 +511,11 @@ class Artifacts:
         o = self.arts[aid - 1]["h"][-1]
         return e if o["state"] == BORNE and o["holder"] == f else 0
 
+    def corrupted_event(self, f):
+        """P5-11a lead ruling L-11: f's bearer_corrupted event, whether or not f still bears the artifact; 0 none."""
+        x = self.bearer_corrupt.get(f)
+        return x[0] if x is not None else 0
+
     def evil(self, a):
         """6.11: a god-given artifact of an evil god (camp 2)."""
         return a["god"] != 0 and self.god_camp.get(a["god"]) == EVIL_CAMP

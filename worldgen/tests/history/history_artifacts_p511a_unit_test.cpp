@@ -219,8 +219,10 @@ TEST_CASE("P5-11a 9: history.artifacts' nine fields in order, their starts and b
     static const char* const names[9] = {"cast_out_permille",   "cast_temper_permille", "cast_reign_permille",
                                          "cast_reign_long_permille", "cast_skill_permille", "cast_skill_min",
                                          "cast_slayer_permille", "cast_max_permille",  "corrupt_ruler_sack_permille"};
-    REQUIRE(r.size() == 31U);   // P5-11's 22, then the nine, in this order
+    REQUIRE(r.size() == 32U);   // P5-11's 22, then the nine, in this order, then lead ruling L-11's field
     for (std::size_t i = 0; i < 9U; ++i) CHECK(r.name_at(22U + i) == names[i]);
+    CHECK(r.name_at(31U) == "corrupt_battle_permille");
+    CHECK((r.get_int("corrupt_battle_permille") >= 0 && r.get_int("corrupt_battle_permille") <= 1000));
     const wd::Record& co = r.get_record("cast_out_permille");
     REQUIRE(co.size() == 3U);
     static const char* const roles[3] = {"ruler", "general", "hero"};
@@ -252,7 +254,7 @@ TEST_CASE("P5-11a 9: the bounds, absence and negative temper values of the nine 
     for (const auto& [key, bad] : std::vector<std::pair<std::string, std::string>>{
              {"cast_reign_permille", "1001"},   {"cast_reign_long_permille", "10001"}, {"cast_skill_permille", "-1"},
              {"cast_skill_min", "10001"},      {"cast_slayer_permille", "1001"},      {"cast_max_permille", "1001"},
-             {"corrupt_ruler_sack_permille", "-1"}}) {
+             {"corrupt_ruler_sack_permille", "-1"}, {"corrupt_battle_permille", "1001"}}) {  // the last: L-11
         CAPTURE(key);
         CHECK(any_has(errors_of(f, with_line(f, key, key + " = " + bad)), key));
         CHECK(any_has(errors_of(f, with_line(f, key, "")), key));   // required: absence refused
