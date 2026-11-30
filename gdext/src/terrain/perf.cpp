@@ -1,0 +1,554 @@
+#include "terrain/perf.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <limits>
+
+namespace unmapped::terrain {
+
+namespace {
+
+constexpr double PI = 3.14159265358979323846;
+
+std::vector<std::string> split(const std::string& text, char sep) {
+    std::vector<std::string> out;
+    std::size_t start = 0;
+    while (true) {
+        const std::size_t at = text.find(sep, start);
+        out.push_back(text.substr(start, at == std::string::npos ? std::string::npos : at - start));
+        if (at == std::string::npos) {
+            break;
+        }
+        start = at + 1;
+    }
+    return out;
+}
+
+float wrap_heading(double h) {
+    double v = std::fmod(h, 360.0);
+    if (v < 0.0) {
+        v += 360.0;
+    }
+    return static_cast<float>(v);
+}
+
+std::string num(std::uint64_t v) { return std::to_string(v); }
+
+}  // namespace
+
+std::optional<std::vector<PerfPath>> parse_perf_paths(const std::string& text) {
+    if (text == "all") {
+        return std::vector<PerfPath>{PerfPath::walk, PerfPath::rough, PerfPath::mountain, PerfPath::far, PerfPath::fly};
+    }
+    if (text.empty()) {
+        return std::nullopt;
+    }
+    std::array<bool, PERF_PATH_COUNT> seen{};
+    for (const std::string& item : split(text, ',')) {
+        bool found = false;
+        for (int p = 0; p < PERF_PATH_COUNT; ++p) {
+            if (item == PERF_PATH_NAMES[static_cast<std::size_t>(p)]) {
+                if (seen[static_cast<std::size_t>(p)]) {
+                    return std::nullopt;
+                }
+                seen[static_cast<std::size_t>(p)] = true;
+                found = true;
+            }
+        }
+        if (!found) {
+            return std::nullopt;
+        }
+    }
+    std::vector<PerfPath> out;
+    for (int p = 0; p < PERF_PATH_COUNT; ++p) {
+        if (seen[static_cast<std::size_t>(p)]) {
+            out.push_back(static_cast<PerfPath>(p));
+        }
+    }
+    return out;
+}
+
+std::array<int, 2> scaled_cell(std::array<int, 2> cell1024, int n) noexcept {
+    return {cell1024[0] * n / 1024, cell1024[1] * n / 1024};
+}
+
+std::array<int, 2> nearest_usable(int n, const std::function<bool(int, int)>& usable, int x, int y) {
+    if (!usable || usable(x, y)) {
+        return {x, y};
+    }
+    // Ring by ring (Chebyshev radius r); a hit at ring r may still be beaten
+    // by a cell of a ring up to r * sqrt(2), so the search runs on to there.
+    std::int64_t best_d2 = std::numeric_limits<std::int64_t>::max();
+    std::array<int, 2> best = {x, y};
+    int stop = n;
+    for (int r = 1; r <= stop && r <= n; ++r) {
+        for (int yy = y - r; yy <= y + r; ++yy) {
+            for (int xx = x - r; xx <= x + r; ++xx) {
+                if (std::max(std::abs(xx - x), std::abs(yy - y)) != r || xx < 0 || yy < 0 || xx >= n || yy >= n) {
+                    continue;
+                }
+                const std::int64_t dx = xx - x;
+                const std::int64_t dy = yy - y;
+                const std::int64_t d2 = dx * dx + dy * dy;
+                if (d2 > best_d2 || !usable(xx, yy)) {
+                    continue;
+                }
+                if (d2 < best_d2 || yy < best[1] || (yy == best[1] && xx < best[0])) {
+                    best_d2 = d2;
+                    best = {xx, yy};
+                }
+            }
+        }
+        if (best_d2 != std::numeric_limits<std::int64_t>::max() && stop == n) {
+            stop = static_cast<int>(std::ceil(std::sqrt(static_cast<double>(best_d2)))) + 1;
+        }
+    }
+    return best;
+}
+
+int fly_frames(float length_m) noexcept {
+    const double L = static_cast<double>(length_m);
+    const double slow = 200.0 / PERF_STEPS_PER_S;
+    const double fast = 800.0 / PERF_STEPS_PER_S;
+    const double slow_end = slow * PERF_FLY_SLOW_FRAMES;  // 12,000 m
+    if (L < slow_end) {
+        return static_cast<int>(std::floor(L / slow)) + 1;
+    }
+    const int more = static_cast<int>(std::floor((L - slow_end) / fast)) + 1;
+    return PERF_FLY_SLOW_FRAMES + std::min(PERF_FLY_FAST_MAX, more);
+}
+
+double fly_distance(int k) noexcept {
+    const double slow = 200.0 / PERF_STEPS_PER_S;
+    const double fast = 800.0 / PERF_STEPS_PER_S;
+    if (k <= PERF_FLY_SLOW_FRAMES) {
+        return slow * k;
+    }
+    return slow * PERF_FLY_SLOW_FRAMES + fast * (k - PERF_FLY_SLOW_FRAMES);
+}
+
+PerfPlan plan_path(PerfPath path, const PerfWorld& world) {
+    PerfPlan plan;
+    plan.path = path;
+    const Layout& layout = *world.layout;
+    const int n = layout.n;
+    auto start_at = [&](int x, int y, bool move) {
+        plan.asked_x = x;
+        plan.asked_y = y;
+        const std::array<int, 2> c = move ? nearest_usable(n, world.usable, x, y) : std::array<int, 2>{x, y};
+        plan.cell_x = c[0];
+        plan.cell_y = c[1];
+        const Vec2 w = cell_to_world(layout, c[0], c[1]);
+        plan.x0 = w.x;
+        plan.z0 = w.z;
+    };
+    switch (path) {
+        case PerfPath::walk:
+            if (world.forest_found) {
+                start_at(world.forest_x, world.forest_y, false);
+            } else {
+                start_at(n / 2, n / 2, false);
+            }
+            plan.heading0 = world.forest_north ? 0.0f : 180.0f;
+            plan.frames = PERF_WALK_FRAMES;
+            break;
+        case PerfPath::rough: {
+            const std::array<int, 2> c = scaled_cell(PERF_ROUGH_CELL, n);
+            start_at(c[0], c[1], true);
+            plan.heading0 = PERF_ROUGH_HEADING;
+            plan.frames = PERF_WALK_FRAMES;
+            break;
+        }
+        case PerfPath::mountain: {
+            const std::array<int, 2> c = scaled_cell(PERF_MOUNTAIN_CELL, n);
+            start_at(c[0], c[1], true);
+            plan.y0 = world.ground(plan.x0, plan.z0) + PERF_MOUNTAIN_ABOVE;
+            if (world.peak_found) {
+                const Vec2 p = cell_to_world(layout, world.peak_x, world.peak_y);
+                const double dx = static_cast<double>(p.x) - static_cast<double>(plan.x0);
+                const double dz = static_cast<double>(p.z) - static_cast<double>(plan.z0);
+                plan.heading0 = dx == 0.0 && dz == 0.0 ? 0.0f : wrap_heading(std::atan2(dx, -dz) * 180.0 / PI);
+            }
+            plan.frames = PERF_MOUNTAIN_FRAMES;
+            break;
+        }
+        case PerfPath::far: {
+            const std::array<int, 2> c = scaled_cell(PERF_FAR_CELL, n);
+            start_at(c[0], c[1], true);
+            plan.y0 = PERF_FAR_ALTITUDE;
+            plan.heading0 = 0.0f;
+            plan.frames = PERF_FAR_FRAMES;
+            break;
+        }
+        case PerfPath::fly:
+            start_at(std::clamp(world.forest_column, 0, n - 1), n - 1, false);
+            plan.heading0 = 0.0f;
+            plan.length_m = layout.spacing * static_cast<float>(n - 1);
+            plan.frames = fly_frames(plan.length_m);
+            break;
+    }
+    return plan;
+}
+
+PerfPose path_pose(const PerfPlan& plan, int k, const PerfWorld& world) {
+    PerfPose pose;
+    const double t = static_cast<double>(k) / PERF_STEPS_PER_S;
+    switch (plan.path) {
+        case PerfPath::walk:
+        case PerfPath::rough: {
+            const double h = static_cast<double>(plan.heading0) * PI / 180.0;
+            const double d = static_cast<double>(PERF_WALK_M_PER_S) * t;
+            pose.x = static_cast<float>(static_cast<double>(plan.x0) + std::sin(h) * d);
+            pose.z = static_cast<float>(static_cast<double>(plan.z0) - std::cos(h) * d);
+            pose.y = world.ground(pose.x, pose.z) + PERF_EYE_M;
+            pose.heading_deg = wrap_heading(static_cast<double>(plan.heading0) + 60.0 * std::sin(2.0 * PI * t / 8.0));
+            pose.pitch_deg = static_cast<float>(-5.0 + 10.0 * std::sin(2.0 * PI * t / 5.0));
+            break;
+        }
+        case PerfPath::mountain:
+            // Stands 20 m up; yaw +-90 degrees over 20 s, pitch +5 to +25.
+            pose.x = plan.x0;
+            pose.z = plan.z0;
+            pose.y = plan.y0;
+            pose.heading_deg = wrap_heading(static_cast<double>(plan.heading0) + 90.0 * std::sin(2.0 * PI * t / 20.0));
+            pose.pitch_deg = static_cast<float>(15.0 - 10.0 * std::cos(2.0 * PI * t / 20.0));
+            break;
+        case PerfPath::far:
+            pose.x = plan.x0;
+            pose.z = plan.z0;
+            pose.y = plan.y0;
+            pose.heading_deg = wrap_heading(360.0 * t / 30.0);
+            pose.pitch_deg = -35.0f;
+            break;
+        case PerfPath::fly: {
+            const double d = std::min(fly_distance(k), static_cast<double>(plan.length_m));
+            pose.x = plan.x0;
+            pose.z = static_cast<float>(static_cast<double>(plan.z0) - d);
+            pose.y = std::max(world.ground(pose.x, pose.z) + PERF_FLY_ABOVE, PERF_FLY_ABOVE);
+            pose.heading_deg = 0.0f;
+            pose.pitch_deg = -8.0f;
+            break;
+        }
+    }
+    return pose;
+}
+
+std::uint64_t percentile(std::vector<std::uint64_t> values, int q) {
+    if (values.empty()) {
+        return 0;
+    }
+    std::sort(values.begin(), values.end());
+    const auto n = static_cast<std::uint64_t>(values.size());
+    const std::uint64_t rank = (static_cast<std::uint64_t>(q) * n + 99) / 100;  // ceil(q n / 100)
+    return values[static_cast<std::size_t>(std::clamp<std::uint64_t>(rank, 1, n) - 1)];
+}
+
+std::string ms_truncated(std::uint64_t usec) {
+    const std::uint64_t tenths = usec / 100;
+    return num(tenths / 10) + "." + num(tenths % 10);
+}
+
+std::string perf_view_text(const PerfView& view) {
+    std::string s = std::to_string(view.width) + "x" + std::to_string(view.height);
+    if (view.eye_width > 0) {
+        s += std::string(view.route_b ? " stereo-b " : " stereo ") + std::to_string(view.eye_width) + "x" + std::to_string(view.eye_height);
+    }
+    return s;
+}
+
+PerfFigures perf_figures(std::span<const PerfSample> samples) {
+    PerfFigures f;
+    std::vector<std::uint64_t> frame;
+    std::vector<std::uint64_t> gpu;
+    std::vector<std::uint64_t> render;
+    std::vector<std::uint64_t> main;
+    for (std::size_t i = 0; i < samples.size(); ++i) {
+        const PerfSample& s = samples[i];
+        frame.push_back(s.frame_us);
+        gpu.push_back(s.gpu_us);
+        render.push_back(s.render_cpu_us);
+        main.push_back(s.main_us);
+        f.frame_max = std::max(f.frame_max, s.frame_us);
+        if (i > 0) {
+            f.frame_max_after_first = std::max(f.frame_max_after_first, s.frame_us);
+            f.over_22_2_after_first += s.frame_us > 22200 ? 1u : 0u;
+        }
+        f.over_11_1 += s.frame_us > 11100 ? 1u : 0u;
+        f.over_13_9 += s.frame_us > 13900 ? 1u : 0u;
+        f.over_22_2 += s.frame_us > 22200 ? 1u : 0u;
+        f.calls_max = std::max(f.calls_max, s.calls);
+        f.triangles_max = std::max(f.triangles_max, s.triangles);
+        f.objects_max = std::max(f.objects_max, s.objects);
+    }
+    f.frame_median = percentile(frame, 50);
+    f.frame_p95 = percentile(frame, 95);
+    f.frame_p99 = percentile(frame, 99);
+    f.gpu_median = percentile(gpu, 50);
+    f.gpu_p95 = percentile(gpu, 95);
+    f.render_median = percentile(render, 50);
+    f.render_p95 = percentile(render, 95);
+    f.main_median = percentile(main, 50);
+    f.main_p95 = percentile(main, 95);
+    return f;
+}
+
+std::string perf_line(const PerfResult& r) {
+    const PerfFigures f = perf_figures(r.samples);
+    const auto m = [](std::uint64_t us) { return ms_truncated(us); };
+    std::string s = PERF_PREFIX;
+    s += PERF_PATH_NAMES[static_cast<std::size_t>(r.path)];
+    s += " map " + std::to_string(r.map) + " quality " + r.quality + " view " + perf_view_text(r.view);
+    s += std::string(" display ") + (r.virtual_display ? "virtual" : "real");
+    s += " gpu \"" + r.adapter + "\" driver \"" + r.driver + "\" refresh " + std::to_string(r.refresh_hz);
+    s += ": frames " + num(r.samples.size());
+    s += "; frame median " + m(f.frame_median) + ", p95 " + m(f.frame_p95) + ", p99 " + m(f.frame_p99) + ", max " + m(f.frame_max) +
+         " ms, over 11.1 " + num(f.over_11_1) + ", over 13.9 " + num(f.over_13_9) + ", over 22.2 " + num(f.over_22_2);
+    s += "; gpu median " + m(f.gpu_median) + ", p95 " + m(f.gpu_p95) + " ms";
+    s += "; render cpu median " + m(f.render_median) + ", p95 " + m(f.render_p95) + " ms";
+    s += "; main median " + m(f.main_median) + ", p95 " + m(f.main_p95) + " ms";
+    s += "; calls max " + num(f.calls_max) + ", triangles max " + num(f.triangles_max) + ", objects max " + num(f.objects_max);
+    s += "; memory static " + ms_truncated(r.memory_static_bytes * 1000 / (1024 * 1024)) + " MB";
+    s += "; cells late " + num(r.cells_late) + ", attach max " + num(r.attach_max_us) + " us";
+    s += "; cell (" + std::to_string(r.cell_x) + ", " + std::to_string(r.cell_y) + ")";
+    if (r.moved) {
+        s += " moved from (" + std::to_string(r.asked_x) + ", " + std::to_string(r.asked_y) + ")";
+    }
+    return s;
+}
+
+std::vector<std::string> perf_verdict(const std::string& quality, std::span<const PerfResult> results) {
+    std::array<bool, 7> miss{};  // V1 to V6 by index 1 to 6
+    for (const PerfResult& r : results) {
+        const PerfFigures f = perf_figures(r.samples);
+        if (quality == "vr") {
+            const bool frame_ok = f.frame_p95 <= 9000 && f.frame_p99 <= 11100;
+            switch (r.path) {
+                case PerfPath::walk:
+                    miss[1] = miss[1] || !frame_ok;
+                    miss[4] = miss[4] || !(f.gpu_p95 <= 8000 && f.main_p95 <= 6000);
+                    break;
+                case PerfPath::rough:
+                case PerfPath::mountain:
+                case PerfPath::far:
+                    miss[2] = miss[2] || !frame_ok;
+                    break;
+                case PerfPath::fly:
+                    miss[3] = miss[3] || f.over_22_2_after_first > 0 || f.over_11_1 * 1000 > 5 * r.samples.size();
+                    break;
+            }
+        } else {
+            miss[6] = miss[6] || f.frame_p99 > 16700;
+        }
+    }
+    std::vector<std::string> out;
+    for (int i = 1; i <= 6; ++i) {
+        if (miss[static_cast<std::size_t>(i)]) {
+            out.push_back("V" + std::to_string(i));
+        }
+    }
+    return out;
+}
+
+std::string perf_summary_line(const std::string& quality, const PerfView& view, std::span<const PerfResult> results) {
+    std::array<std::string, PERF_PATH_COUNT> p95;
+    p95.fill("-");
+    std::string fly_max = "-";
+    std::string fly_over = "-";
+    for (const PerfResult& r : results) {
+        const PerfFigures f = perf_figures(r.samples);
+        p95[static_cast<std::size_t>(r.path)] = ms_truncated(f.frame_p95);
+        if (r.path == PerfPath::fly) {
+            fly_max = ms_truncated(f.frame_max_after_first);
+            fly_over = num(f.over_22_2_after_first);
+        }
+    }
+    const std::vector<std::string> missed = perf_verdict(quality, results);
+    std::string verdict = "met";
+    if (!missed.empty()) {
+        verdict = "missed: ";
+        for (std::size_t i = 0; i < missed.size(); ++i) {
+            verdict += (i == 0 ? "" : ", ") + missed[i];
+        }
+    }
+    return std::string(PERF_PREFIX) + "summary " + quality + " " + perf_view_text(view) + ": walk p95 " + p95[0] + ", rough p95 " + p95[1] +
+           ", mountain p95 " + p95[2] + ", far p95 " + p95[3] + ", fly max " + fly_max + ", over 22.2 " + fly_over + "; verdict " + verdict;
+}
+
+QualitySettings quality_settings(Quality level) noexcept {
+    QualitySettings s;
+    if (level == Quality::vr) {
+        s.shadow_distance = 400;
+        s.shadow_splits = 2;
+        s.veg_shadows = VegShadows::cards;
+        s.ssao = false;
+        s.cover_radius = 64;
+        s.cover_density = 500;
+        s.veg_radius = 1536;
+        s.instance_cap = 1000000;
+        s.far_end = 4000;
+        s.lod_scale = 700;
+        s.fog = true;
+        s.render_scale = 1000;
+        s.alpha_edge = AlphaEdge::scissor;
+    }
+    return s;
+}
+
+const char* quality_name(Quality level) noexcept { return level == Quality::vr ? "vr" : "flat"; }
+
+ResolvedQuality resolve_quality(Quality level, const QualityOverrides& g) {
+    ResolvedQuality r;
+    r.settings = quality_settings(level);
+    QualitySettings& s = r.settings;
+    auto take = [&r](const auto& opt, auto& field, const char* name) {
+        if (opt && *opt != field) {
+            field = *opt;
+            r.overrides.emplace_back(name);
+        }
+    };
+    take(g.shadow_distance, s.shadow_distance, "shadow-distance");
+    take(g.shadow_splits, s.shadow_splits, "shadow-splits");
+    take(g.veg_shadows, s.veg_shadows, "veg-shadows");
+    take(g.ssao, s.ssao, "ssao");
+    take(g.cover_radius, s.cover_radius, "cover-radius");
+    take(g.cover_density, s.cover_density, "cover-density");
+    take(g.veg_radius, s.veg_radius, "veg-radius");
+    take(g.instance_cap, s.instance_cap, "instance-cap");
+    take(g.far_end, s.far_end, "far-end");
+    take(g.lod_scale, s.lod_scale, "lod-scale");
+    take(g.fog, s.fog, "fog");
+    take(g.render_scale, s.render_scale, "render-scale");
+    take(g.alpha_edge, s.alpha_edge, "alpha-edge");
+    return r;
+}
+
+std::string quality_status(Quality level, const std::vector<std::string>& overrides, bool pending) {
+    std::string s = std::string("quality: ") + quality_name(level);
+    if (pending) {
+        s += " from the next open";
+    }
+    if (!overrides.empty()) {
+        s += "; overrides ";
+        for (std::size_t i = 0; i < overrides.size(); ++i) {
+            s += (i == 0 ? "" : ", ") + overrides[i];
+        }
+    }
+    return s;
+}
+
+bool quality_needs_reopen(const QualitySettings& drawn, const QualitySettings& wanted) noexcept {
+    return drawn.instance_cap != wanted.instance_cap || drawn.far_end != wanted.far_end;
+}
+
+std::optional<Quality> parse_quality(const std::string& text) {
+    if (text == "flat") {
+        return Quality::flat;
+    }
+    if (text == "vr") {
+        return Quality::vr;
+    }
+    return std::nullopt;
+}
+
+bool parse_look_v3d09(const std::string& text) { return text == "all"; }
+
+std::optional<int> parse_int_range(const std::string& text, int lo, int hi) {
+    if (text.empty() || text.size() > 9) {
+        return std::nullopt;
+    }
+    for (const char ch : text) {
+        if (ch < '0' || ch > '9') {
+            return std::nullopt;
+        }
+    }
+    const int v = std::stoi(text);
+    if (v < lo || v > hi) {
+        return std::nullopt;
+    }
+    return v;
+}
+
+std::optional<std::array<int, 2>> parse_stereo_size(const std::string& text) {
+    const std::size_t at = text.find('x');
+    if (at == std::string::npos) {
+        return std::nullopt;
+    }
+    const std::optional<int> w = parse_int_range(text.substr(0, at), 512, 4096);
+    const std::optional<int> h = parse_int_range(text.substr(at + 1), 512, 4096);
+    if (!w || !h) {
+        return std::nullopt;
+    }
+    return std::array<int, 2>{*w, *h};
+}
+
+std::optional<int> parse_shadow_splits(const std::string& text) {
+    if (text == "1" || text == "2" || text == "4") {
+        return text[0] - '0';
+    }
+    return std::nullopt;
+}
+
+std::optional<VegShadows> parse_veg_shadows(const std::string& text) {
+    if (text == "on") {
+        return VegShadows::on;
+    }
+    if (text == "cards") {
+        return VegShadows::cards;
+    }
+    if (text == "off") {
+        return VegShadows::off;
+    }
+    return std::nullopt;
+}
+
+std::optional<bool> parse_on_off(const std::string& text) {
+    if (text == "on") {
+        return true;
+    }
+    if (text == "off") {
+        return false;
+    }
+    return std::nullopt;
+}
+
+std::optional<AlphaEdge> parse_alpha_edge(const std::string& text) {
+    if (text == "scissor") {
+        return AlphaEdge::scissor;
+    }
+    return std::nullopt;
+}
+
+std::string perf_conflict_refusal(std::span<const std::string> given) {
+    for (const char* option : PERF_CONFLICTS) {
+        if (std::find(given.begin(), given.end(), std::string(option)) != given.end()) {
+            return std::string("--perf cannot be combined with ") + option;
+        }
+    }
+    return {};
+}
+
+PictureDiff picture_diff(std::span<const std::uint8_t> a, std::span<const std::uint8_t> b, int w, int h) {
+    PictureDiff d;
+    const std::size_t pixels = w > 0 && h > 0 ? static_cast<std::size_t>(w) * static_cast<std::size_t>(h) : 0;
+    d.same_size = pixels > 0 && a.size() == 3 * pixels && b.size() == 3 * pixels;
+    if (!d.same_size) {
+        return d;
+    }
+    std::uint64_t sum = 0;
+    for (std::size_t p = 0; p < pixels; ++p) {
+        int worst = 0;
+        for (std::size_t c = 0; c < 3; ++c) {
+            const int diff = std::abs(static_cast<int>(a[3 * p + c]) - static_cast<int>(b[3 * p + c]));
+            sum += static_cast<std::uint64_t>(diff);
+            worst = std::max(worst, diff);
+        }
+        d.over16 += worst > 16 ? 1u : 0u;
+    }
+    d.mean_abs = static_cast<double>(sum) / static_cast<double>(3 * pixels);
+    d.over16_share = static_cast<double>(d.over16) / static_cast<double>(pixels);
+    d.pass = d.mean_abs <= PICTURE_MEAN_MAX && d.over16_share <= PICTURE_OVER16_MAX;
+    return d;
+}
+
+}  // namespace unmapped::terrain

@@ -680,3 +680,44 @@ TEST_CASE("U122 c8 to c11 under corruption: thinned, browned, bare patches; the 
     CHECK(b[13] < g[13]);
     CHECK(b[12] > b[14]);
 }
+
+TEST_CASE("U132 (V3D-10) vr thinning: every cover instance kept at 500 per mille is one of 1000's, keyed") {
+    // 8.2's vr level draws the cover at half density (and within 64 m); the
+    // instances it keeps are a keyed subset of flat's, the same on two runs.
+    // The near tier at vr changes only its radius (whole cells, each the
+    // same instances), so its instances are flat's by construction.
+    Fixture f(23);
+    CoverV9 v9;
+    v9.cells[2] = 2;
+    v9.cells[6] = 7;
+    std::uint64_t kept = 0;
+    std::uint64_t full = 0;
+    for (int j = 0; j < 32; j += 3) {
+        for (int i = 0; i < 32; i += 3) {
+            f.in.density_pm = 1000;
+            const auto all = cover_candidates_v9(f.in, i, j, v9);
+            f.in.density_pm = 500;
+            const auto half = cover_candidates_v9(f.in, i, j, v9);
+            const auto again = cover_candidates_v9(f.in, i, j, v9);
+            for (std::size_t k = 0; k < all.size(); ++k) {
+                REQUIRE(half[k].size() == again[k].size());
+                CHECK(half[k].size() <= all[k].size());
+                kept += half[k].size();
+                full += all[k].size();
+                for (std::size_t m = 0; m < half[k].size(); ++m) {
+                    const CoverInstance& h = half[k][m];
+                    CHECK(h.x == again[k][m].x);
+                    CHECK(h.z == again[k][m].z);
+                    const bool found = std::any_of(all[k].begin(), all[k].end(), [&h](const CoverInstance& a) {
+                        return a.x == h.x && a.y == h.y && a.z == h.z && a.yaw1024 == h.yaw1024;
+                    });
+                    CHECK(found);
+                }
+            }
+        }
+    }
+    f.in.density_pm = 1000;
+    MESSAGE("U132: ", kept, " of ", full, " cover instances kept at 500 per mille");
+    CHECK(kept > full / 3);
+    CHECK(kept < 2 * full / 3);
+}

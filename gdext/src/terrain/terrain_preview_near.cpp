@@ -422,6 +422,13 @@ void TerrainPreview::near_attach(int q, NearResult& result) {
     auto add_node_box = [&](godot::Node3D* parent, std::vector<godot::MultiMeshInstance3D*>& list, const godot::String& name,
                             const godot::Ref<godot::ArrayMesh>& mesh, const godot::PackedFloat32Array& buffer, std::uint32_t n, Range r,
                             bool cast, const godot::AABB& bbox) {
+        if (lod_scale_pm_ != 1000) {
+            // V3D-10 8.2 --lod-scale: every model LOD distance, as the
+            // shaders' unmapped_lod_scale does for the dithered switches.
+            const float s = lod_scale();
+            r.begin *= s;
+            r.end *= s;
+        }
         if (r.dither) {
             // Second tuning round: the instances switch in their shader;
             // the node is drawn wherever any of them may still be (its
@@ -516,7 +523,7 @@ void TerrainPreview::near_attach(int q, NearResult& result) {
         add_node(near_root_, nodes, "n" + godot::String::num_int64(q) + "i" + godot::String::num_int64(c), ic.near_mesh, to_buffer(data),
                  static_cast<std::uint32_t>(data.size() / 16), r, shadows && c < 4);
     }
-    for (int c = 0; c < 4 && shadows; ++c) {
+    for (int c = 0; c < 4 && shadows && veg_cards_; ++c) {  // V3D-10: --veg-shadows cards drops them
         const auto& data = result.shadow[static_cast<std::size_t>(c)];
         const ImpostorClass& ic = models_.classes[static_cast<std::size_t>(c)];
         if (data.empty() || ic.shadow_mesh.is_null()) {

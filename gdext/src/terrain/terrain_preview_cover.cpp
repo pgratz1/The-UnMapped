@@ -343,7 +343,8 @@ void TerrainPreview::cover_attach(int q, CoverResult& result) {
                            godot::Vector3(static_cast<float>(box.x1 - box.x0), static_cast<float>(box.top - box.bot),
                                           static_cast<float>(box.z1 - box.z0)));
     const float end = static_cast<float>(cover_radius_ * static_cast<double>(terrain::COVER_END) / terrain::COVER_RADIUS_DEFAULT) + 16.0f;
-    const float lod1 = static_cast<float>(cover_radius_ * static_cast<double>(terrain::COVER_LOD1_FROM) / terrain::COVER_RADIUS_DEFAULT);
+    const float lod1 = static_cast<float>(cover_radius_ * static_cast<double>(terrain::COVER_LOD1_FROM) / terrain::COVER_RADIUS_DEFAULT) *
+                       (lod_scale_pm_ != 1000 ? lod_scale() : 1.0f);  // V3D-10 --lod-scale
     std::vector<godot::MultiMeshInstance3D*>& nodes = cover_nodes_[q];
     for (int kind = 0; kind < terrain::COVER_KIND_COUNT_V9; ++kind) {
         const auto k = static_cast<std::size_t>(kind);

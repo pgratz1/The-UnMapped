@@ -315,7 +315,8 @@ if(TERRAIN3D)
     # far ids, near sets and cover buffers, its checks T63 to T68) with
     # real models (V3D-09 trim: no longer on the main thread, which the run
     # --instance-cap 50000 --veg-threads 0 covers); a checks V3D-09's T86 to T94.
-    detail_check("512 world, --look-v3d08 all (b)" w512 ${_expect} --at-forest --above 2 --look-v3d08 all --textures generated --no-boulders)
+    detail_check("512 world, --look-v3d08 all --look-v3d09 all (b)" w512 ${_expect} --at-forest --above 2 --look-v3d08 all --look-v3d09 all
+        --textures generated --no-boulders)
     message("---- T97 --look-v3d08 all: V3D-08's far ids, near sets and cover buffers (T63 to T68 of run b)")
     if(NOT STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: cover hash ${_cover_a}" OR _cover_a STREQUAL "")
         message(FATAL_ERROR "terrain check: T70 the cover placement of run b differs from run a")
@@ -338,7 +339,7 @@ terrain_refusal("--models x" "--models x: real or placeholder" --models x)
 terrain_refusal("--ground-cover x" "--ground-cover x: on or off" --ground-cover x)
 terrain_refusal("--cover-radius 100" "--cover-radius 100: a multiple of 32 from 64 to 256" --cover-radius 100)
 terrain_refusal("--cover-density 3000" "--cover-density 3000: a whole number from 0 to 2000" --cover-density 3000)
-terrain_refusal("--veg-shadows x" "--veg-shadows x: on or off" --veg-shadows x)
+terrain_refusal("--veg-shadows x" "--veg-shadows x: on, cards or off" --veg-shadows x)
 terrain_refusal("--look-v3d07 trees" "--look-v3d07 trees: all, or a comma list of models, cover, veg-shadows" --look-v3d07 trees)
 # V3D-09 9 (T96, spec T87).
 terrain_refusal("--corruption x" "--corruption x: on or off" --corruption x)
@@ -347,3 +348,45 @@ terrain_refusal("--at-wood Q" "--at-wood Q: one of W, A, C, M, H, L, X" --at-woo
 terrain_refusal("--at-wood L --at-corruption" "--at-wood cannot be combined with --at-corruption" --at-wood L --at-corruption)
 terrain_refusal("--at-corruption --at" "--at-corruption cannot be combined with --at, --at-forest or --at-marker" --at-corruption --at 10 10)
 message("terrain check: all runs passed")
+
+# --- 11. V3D-10 (13.2): T103 and T105; T99 to T102 ride in runs a and b ----------------------
+# T103: a headless --perf walk of 30 frames prints the line of 6.3 with
+# every field (times not checked), on the elevation-only world (quick).
+run_step("V3D-10 T103 --perf walk headless, 30 frames" "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn
+    -- "${WORK_DIR}/elev/world.db" --perf walk --perf-frames 30 --perf-display virtual ${_off})
+set(_perf_re "UNMAPPED-PERF v1: walk map 512 quality flat view [0-9]+x[0-9]+ display virtual gpu \"[^\"]*\" driver \"[^\"]*\" refresh [0-9]+: frames 30; frame median [0-9.]+, p95 [0-9.]+, p99 [0-9.]+, max [0-9.]+ ms, over 11.1 [0-9]+, over 13.9 [0-9]+, over 22.2 [0-9]+; gpu median [0-9.]+, p95 [0-9.]+ ms; render cpu median [0-9.]+, p95 [0-9.]+ ms; main median [0-9.]+, p95 [0-9.]+ ms; calls max [0-9]+, triangles max [0-9]+, objects max [0-9]+; memory static [0-9.]+ MB; cells late [0-9]+, attach max [0-9]+ us; cell \\([0-9]+, [0-9]+\\)")
+if(NOT STEP_OUTPUT MATCHES "${_perf_re}")
+    message(FATAL_ERROR "terrain check: T103 no complete UNMAPPED-PERF line for the walk")
+endif()
+if(NOT STEP_OUTPUT MATCHES "UNMAPPED-PERF v1: summary flat [0-9]+x[0-9]+: walk p95 [0-9.]+, rough p95 -, mountain p95 -, far p95 -, fly max -, over 22.2 -; verdict ")
+    message(FATAL_ERROR "terrain check: T103 no summary line")
+endif()
+message("---- T103 the perf line and the summary line carry every field")
+# T105: the refusals of 6.1, 7.1 and 8.1 in one process (the second --perf,
+# --quality and --look-v3d09 carry the bad values; --check is the run's own).
+execute_process(COMMAND "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn
+    -- "${WORK_DIR}/w512/world.db" --check "${WORK_DIR}/w512" --expect-terrain3d ${_expect} ${_off}
+    --perf walk --perf swim --quality vr --quality high --look-v3d09 all --look-v3d09 x --stereo-proxy 100x100
+    --shadow-distance 100 --shadow-splits 3 --ssao x --far-end 9 --lod-scale 5 --render-scale 2000 --alpha-edge a2c
+    RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 120)
+message("---- T105 refusals of V3D-10: exit ${_rc}")
+foreach(_text
+        "--perf swim: all, or a comma list of walk, rough, mountain, far, fly"
+        "--perf cannot be combined with --check"
+        "--quality high: flat or vr"
+        "--look-v3d09 x: all"
+        "--look-v3d09 all cannot be combined with --quality vr"
+        "--stereo-proxy 100x100: <w>x<h>, each 512 to 4096"
+        "--shadow-distance 100: a whole number from 200 to 3000"
+        "--shadow-splits 3: 1, 2 or 4"
+        "--ssao x: on or off"
+        "--far-end 9: a whole number from 1000 to 6000"
+        "--lod-scale 5: a whole number from 100 to 2000"
+        "--render-scale 2000: a whole number from 500 to 1000"
+        "--alpha-edge a2c: scissor (a2c is not built yet: V3D-10 step 2)")
+    string(FIND "${_err}${_out}" "${_text}" _at)
+    if(_rc EQUAL 0 OR _at LESS 0)
+        message("${_out}\n[stderr]\n${_err}")
+        message(FATAL_ERROR "terrain check: T105 not refused with '${_text}' (exit ${_rc})")
+    endif()
+endforeach()

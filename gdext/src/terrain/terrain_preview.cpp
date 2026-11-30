@@ -197,6 +197,7 @@ void TerrainPreview::_exit_tree() {
     // V3D-03 7.1: every worker task is finished before the scene exits.
     check_run_.reset();
     exiting_ = true;
+    stereo_close();
     cover_close();
     near_close();
 }
@@ -214,6 +215,9 @@ void TerrainPreview::_ready() {
         if (!camera_global_added) {
             godot::RenderingServer::get_singleton()->global_shader_parameter_add(CAMERA_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_VEC3,
                                                                                 godot::Vector3());
+            // V3D-10 8.2: the LOD switch scale (--lod-scale), 1 at flat.
+            godot::RenderingServer::get_singleton()->global_shader_parameter_add(LOD_SCALE_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_FLOAT,
+                                                                                1.0f);
             camera_global_added = true;
         }
     }
@@ -233,6 +237,16 @@ void TerrainPreview::_ready() {
     camera_->set_near(1.0f);
 
     parse_options(godot::OS::get_singleton()->get_cmdline_user_args());
+    if (!picture_pairs_.empty() && !refused_) {
+        get_tree()->quit(run_picture_diff());  // V3D-10 9.2: no world
+        return;
+    }
+    if (!refused_) {
+        apply_quality_runtime();
+        if (stereo_size_) {
+            stereo_open();
+        }
+    }
     if (refused_) {
         show_status();
         if (scripted_) {
@@ -355,6 +369,112 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             }
         } else if (arg == "--bench") {
             bench_ = true;
+        } else if (arg == "--perf") {
+            // V3D-10 6.1.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            const auto paths = terrain::parse_perf_paths(to_utf8(text));
+            if (paths) {
+                perf_ = true;
+                perf_paths_ = *paths;
+            } else {
+                refuse("--perf " + text + terrain::PERF_PATHS_REFUSAL);
+            }
+        } else if (arg == "--perf-frames") {
+            // As built: at most n frames a path (the check's T103).
+            const godot::String text = has_one ? args[++i] : godot::String();
+            const std::optional<int> v = terrain::parse_int_range(to_utf8(text), 1, 100000);
+            if (v) {
+                perf_frames_cap_ = *v;
+            } else {
+                refuse("--perf-frames " + text + ": a whole number from 1 to 100000");
+            }
+        } else if (arg == "--perf-display") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (text == "real" || text == "virtual") {
+                perf_virtual_ = text == "virtual";
+            } else {
+                refuse("--perf-display " + text + ": real or virtual");
+            }
+        } else if (arg == "--picture-diff") {
+            // V3D-10 9.2: pairs of PNG files, compared without a world.
+            if (i + 2 < args.size()) {
+                picture_pairs_.push_back(args[i + 1]);
+                picture_pairs_.push_back(args[i + 2]);
+                i += 2;
+            } else {
+                refuse("--picture-diff needs two PNG files");
+            }
+        } else if (arg == "--quality") {
+            // V3D-10 8.1.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            const std::optional<terrain::Quality> v = terrain::parse_quality(to_utf8(text));
+            if (v) {
+                quality_ = *v;
+            } else {
+                refuse("--quality " + text + terrain::QUALITY_REFUSAL);
+            }
+        } else if (arg == "--look-v3d09") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (terrain::parse_look_v3d09(to_utf8(text))) {
+                look_v3d09_ = true;
+            } else {
+                refuse("--look-v3d09 " + text + terrain::LOOK_V3D09_REFUSAL);
+            }
+        } else if (arg == "--stereo-proxy") {
+            // V3D-10 7.1: an optional <w>x<h>.
+            stereo_size_ = std::array<int, 2>{terrain::STEREO_DEFAULT_WIDTH, terrain::STEREO_DEFAULT_HEIGHT};
+            if (has_one && !args[i + 1].begins_with("--") && !args[i + 1].begins_with("/") && args[i + 1].length() > 0 &&
+                args[i + 1][0] >= '0' && args[i + 1][0] <= '9') {
+                const godot::String text = args[++i];
+                const auto v = terrain::parse_stereo_size(to_utf8(text));
+                if (v) {
+                    stereo_size_ = *v;
+                } else {
+                    refuse("--stereo-proxy " + text + terrain::STEREO_SIZE_REFUSAL);
+                }
+            }
+        } else if (arg == "--shadow-distance" || arg == "--far-end" || arg == "--lod-scale" || arg == "--render-scale") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            const std::string t = to_utf8(text);
+            if (arg == "--shadow-distance") {
+                qover_.shadow_distance = terrain::parse_int_range(t, 200, 3000);
+                if (!qover_.shadow_distance) {
+                    refuse(arg + godot::String(" ") + text + terrain::SHADOW_DISTANCE_REFUSAL);
+                }
+            } else if (arg == "--far-end") {
+                qover_.far_end = terrain::parse_int_range(t, 1000, 6000);
+                if (!qover_.far_end) {
+                    refuse(arg + godot::String(" ") + text + terrain::FAR_END_REFUSAL);
+                }
+            } else if (arg == "--lod-scale") {
+                qover_.lod_scale = terrain::parse_int_range(t, 100, 2000);
+                if (!qover_.lod_scale) {
+                    refuse(arg + godot::String(" ") + text + terrain::LOD_SCALE_REFUSAL);
+                }
+            } else {
+                qover_.render_scale = terrain::parse_int_range(t, 500, 1000);
+                if (!qover_.render_scale) {
+                    refuse(arg + godot::String(" ") + text + terrain::RENDER_SCALE_REFUSAL);
+                }
+            }
+        } else if (arg == "--shadow-splits") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            qover_.shadow_splits = terrain::parse_shadow_splits(to_utf8(text));
+            if (!qover_.shadow_splits) {
+                refuse("--shadow-splits " + text + terrain::SHADOW_SPLITS_REFUSAL);
+            }
+        } else if (arg == "--ssao") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            qover_.ssao = terrain::parse_on_off(to_utf8(text));
+            if (!qover_.ssao) {
+                refuse("--ssao " + text + terrain::ON_OFF_REFUSAL);
+            }
+        } else if (arg == "--alpha-edge") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            qover_.alpha_edge = terrain::parse_alpha_edge(to_utf8(text));
+            if (!qover_.alpha_edge) {
+                refuse("--alpha-edge " + text + terrain::ALPHA_EDGE_REFUSAL);
+            }
         } else if (arg == "--check" && has_one) {
             check_dir_ = args[++i];
         } else if (arg == "--expect-terrain3d" && has_one) {
@@ -374,6 +494,7 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             if (v >= 0 && v <= static_cast<int64_t>(terrain::MAX_INSTANCE_CAP)) {
                 instance_cap_ = static_cast<std::uint64_t>(v);
                 instance_cap_given_ = true;
+                qover_.instance_cap = instance_cap_;
             } else {
                 refuse("--instance-cap " + text + ": not a whole number from 0 to 4000000");
             }
@@ -393,6 +514,7 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
                            v <= static_cast<int64_t>(terrain::NEAR_RADIUS_MAX))) {
                 veg_radius_ = static_cast<double>(v);
                 veg_radius_given_ = true;
+                qover_.veg_radius = static_cast<int>(v);
             } else {
                 refuse("--veg-radius " + text + ": 0 or a whole number from 1536 to 8192");
             }
@@ -501,16 +623,16 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             }
         } else if (arg == "--veg-shadows") {
             const godot::String text = has_one ? args[++i] : godot::String();
-            if (text == "on" || text == "off") {
-                veg_shadows_ = text == "on";
-            } else {
-                refuse("--veg-shadows " + text + ": on or off");
+            // V3D-10 8.2: gains cards (the shadow cards past LOD 0 dropped).
+            qover_.veg_shadows = terrain::parse_veg_shadows(to_utf8(text));
+            if (!qover_.veg_shadows) {
+                refuse("--veg-shadows " + text + terrain::VEG_SHADOWS_REFUSAL);
             }
         } else if (arg == "--fog") {
             // V3D-08 second tuning round: the distance fog.
             const godot::String text = has_one ? args[++i] : godot::String();
             if (text == "on" || text == "off") {
-                fog_on_ = text == "on";
+                qover_.fog = text == "on";
             } else {
                 refuse("--fog " + text + ": on or off");
             }
@@ -518,7 +640,7 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             const godot::String text = has_one ? args[++i] : godot::String();
             const int64_t v = text.is_valid_int() ? text.to_int() : -1;
             if (v >= 64 && v <= 256 && v % 32 == 0) {
-                cover_radius_ = static_cast<double>(v);
+                qover_.cover_radius = static_cast<int>(v);
             } else {
                 refuse("--cover-radius " + text + ": a multiple of 32 from 64 to 256");
             }
@@ -526,7 +648,7 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             const godot::String text = has_one ? args[++i] : godot::String();
             const int64_t v = text.is_valid_int() ? text.to_int() : -1;
             if (v >= 0 && v <= 2000) {
-                cover_density_ = static_cast<int>(v);
+                qover_.cover_density = static_cast<int>(v);
             } else {
                 refuse("--cover-density " + text + ": a whole number from 0 to 2000");
             }
@@ -593,8 +715,25 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
         } else if (!arg.begins_with("--") && world_path_.is_empty()) {
             world_path_ = arg;
         }
+        if (arg.begins_with("--")) {
+            given_options_.push_back(to_utf8(arg));
+        }
     }
-    scripted_ = !screenshot_path_.is_empty() || bench_ || !check_dir_.is_empty();
+    // V3D-10 6.1 and 8.1.
+    if (perf_) {
+        if (const std::string r = terrain::perf_conflict_refusal(given_options_); !r.empty()) {
+            refuse(to_godot(r));
+        }
+    }
+    if (look_v3d09_ && quality_ == terrain::Quality::vr) {
+        refuse(terrain::LOOK_V3D09_VR_REFUSAL);
+    }
+    {
+        const terrain::ResolvedQuality rq = terrain::resolve_quality(look_v3d09_ ? terrain::Quality::flat : quality_, qover_);
+        qover_names_ = rq.overrides;
+        apply_quality_settings(rq.settings);
+    }
+    scripted_ = !screenshot_path_.is_empty() || bench_ || !check_dir_.is_empty() || perf_;
     // V3D-08 9.1: --look-v3d06 all and --look-v3d03 all give V3D-07's models, cover and shadows too.
     if ((!look7_.light && !look7_.shadows && !look7_.ao && !look7_.macro && !look7_.projection) ||
         (!look_.rock && !look_.light && !look_.snow && !look_.shrubs && !look_.sea)) {
@@ -621,9 +760,10 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
     if (!at_marker_.is_empty() && (opt_at_ || at_forest_ || at_peak_ || no_markers_)) {
         refuse(terrain::AT_MARKER_REFUSAL);  // V3D-05 8.1
     }
-    if (!instance_cap_given_) {
-        // V3D-03 9.1: the far budget, or V3D-02's cap with --veg-whole-map.
-        instance_cap_ = veg_whole_map_ ? terrain::DEFAULT_INSTANCE_CAP : terrain::DEFAULT_FAR_BUDGET;
+    if (!instance_cap_given_ && veg_whole_map_) {
+        // V3D-03 9.1: the far budget (the quality level's, V3D-10 8.2), or
+        // V3D-02's cap with --veg-whole-map.
+        instance_cap_ = terrain::DEFAULT_INSTANCE_CAP;
     }
     if (!screenshot_path_.is_empty()) {
         if (bench_ || !check_dir_.is_empty()) {
@@ -1072,13 +1212,17 @@ bool TerrainPreview::open_world(const godot::String& path) {
         const terrain::Look7 l = look7();
         godot::String line = !look_.light ? "light: sun 315/40" : l.light ? "light: sun 210/39" : "light: sun 210/45";
         if (l.shadows) {
-            line += ", shadows to 1500 m in 4 splits";
+            line += ", shadows to " + godot::String::num_int64(shadow_distance_) + " m in " + godot::String::num_int64(shadow_splits_) +
+                    (shadow_splits_ == 1 ? " split" : " splits");
         }
-        if (l.ao) {
+        if (l.ao && ssao_q_) {
             line += ", SSAO";
         }
         status_lines_.push_back(line);
     }
+    drawn_.instance_cap = instance_cap_;  // V3D-10 8.2: what this open drew
+    drawn_.far_end = far_end_;
+    status_lines_.push_back(to_godot(quality_status_line()));
     for (const godot::String& line : marker_status_) {
         status_lines_.push_back(line);  // V3D-05 8.4
     }
@@ -1204,7 +1348,7 @@ bool TerrainPreview::make_terrain() {
                 a->set("height_offset", 0.0f);
                 a->set("visibility_layers", 1);
                 a->set("cast_shadows", 0);
-                a->set("lod0_range", ic.far_end > 0.0f ? ic.far_end : 6000.0f);
+                a->set("lod0_range", std::min(ic.far_end > 0.0f ? ic.far_end : 6000.0f, static_cast<float>(far_end_)));  // V3D-10 --far-end
                 a->set("fade_margin", 0.0f);
                 assets_object->call("set_mesh_asset", static_cast<int64_t>(c), asset);
             }
@@ -1541,8 +1685,11 @@ void TerrainPreview::apply_light() {
                         !v4 ? terrain::V3D03_SUN_ENERGY : l7.light ? terrain::SUN7_ENERGY : terrain::SUN_ENERGY);
         sun_->set_shadow(l7.shadows);
         if (l7.shadows) {
-            sun_->set_shadow_mode(godot::DirectionalLight3D::SHADOW_PARALLEL_4_SPLITS);
-            sun_->set_param(godot::Light3D::PARAM_SHADOW_MAX_DISTANCE, terrain::SHADOW_MAX_DISTANCE);
+            // V3D-10 8.2: the distance and the split count of the level.
+            sun_->set_shadow_mode(shadow_splits_ == 1   ? godot::DirectionalLight3D::SHADOW_ORTHOGONAL
+                                  : shadow_splits_ == 2 ? godot::DirectionalLight3D::SHADOW_PARALLEL_2_SPLITS
+                                                        : godot::DirectionalLight3D::SHADOW_PARALLEL_4_SPLITS);
+            sun_->set_param(godot::Light3D::PARAM_SHADOW_MAX_DISTANCE, static_cast<float>(shadow_distance_));
             sun_->set_param(godot::Light3D::PARAM_SHADOW_SPLIT_1_OFFSET, terrain::SHADOW_SPLITS[0]);
             sun_->set_param(godot::Light3D::PARAM_SHADOW_SPLIT_2_OFFSET, terrain::SHADOW_SPLITS[1]);
             sun_->set_param(godot::Light3D::PARAM_SHADOW_SPLIT_3_OFFSET, terrain::SHADOW_SPLITS[2]);
@@ -1562,8 +1709,8 @@ void TerrainPreview::apply_light() {
         env->set_ambient_light_sky_contribution(v4 ? terrain::AMBIENT_SKY_CONTRIBUTION : terrain::V3D03_AMBIENT_SKY_CONTRIBUTION);
         env->set_ambient_light_color(godot::Color(rgb[0], rgb[1], rgb[2]));
         env->set_ambient_light_energy(v4 ? terrain::AMBIENT_ENERGY : terrain::V3D03_AMBIENT_ENERGY);
-        env->set_ssao_enabled(l7.ao);
-        if (l7.ao) {
+        env->set_ssao_enabled(l7.ao && ssao_q_);
+        if (l7.ao && ssao_q_) {
             env->set_ssao_radius(terrain::SSAO_RADIUS);
             env->set_ssao_intensity(terrain::SSAO_INTENSITY);
             env->set_ssao_power(terrain::SSAO_POWER);
@@ -1767,6 +1914,9 @@ void TerrainPreview::publish_camera() {
     // camera in every pass, shadows included.
     if (camera_ != nullptr && camera_->is_inside_tree()) {
         godot::RenderingServer::get_singleton()->global_shader_parameter_set(CAMERA_GLOBAL, camera_->get_global_position());
+        if (stereo_.is_valid()) {
+            stereo_->set_head(camera_->get_global_transform());  // V3D-10 7.2: the eyes about the head centre
+        }
     }
 }
 
@@ -1812,6 +1962,9 @@ void TerrainPreview::update_hud() {
 
 void TerrainPreview::after_load() {
     update_hud();
+    if (perf_ && !refused_ && perf_index_ < 0) {
+        perf_start();  // V3D-10 6
+    }
     if (hud_off_) {
         hud_->set_visible(false);
         status_->set_visible(false);
@@ -2129,6 +2282,10 @@ void TerrainPreview::_process(double delta) {
         }
         return;
     }
+    if (perf_) {
+        perf_process();
+        return;
+    }
     if (scripted_) {
         const Phase before = phase_;
         bench_phases(dt);
@@ -2267,6 +2424,12 @@ void TerrainPreview::_unhandled_input(const godot::Ref<godot::InputEvent>& event
             case godot::KEY_F:
                 toggle_fog();  // V3D-08 second tuning round
                 break;
+            case godot::KEY_P:
+                if (!cycle_quality()) {
+                    status_lines_.push_back("key P: the quality level is fixed with --look-v3d09 all");  // V3D-10 8.2
+                    show_status();
+                }
+                break;
             case godot::KEY_M:
                 toggle_markers();  // V3D-05 8.2
                 break;
@@ -2366,7 +2529,26 @@ void TerrainPreview::take_screenshot() {
         rs->connect("frame_post_draw", callable_mp(this, &TerrainPreview::gpu_view_frame));
         return;
     }
-    const godot::Ref<godot::Image> image = get_viewport()->get_texture()->get_image();
+    // V3D-10 7.1: with the stereo proxy the viewport's texture is a layered
+    // (multiview) target; the screenshot is its two eye layers side by side
+    // at full size.
+    godot::Ref<godot::Image> image;
+    if (stereo_.is_valid()) {
+        godot::RenderingServer* rs = godot::RenderingServer::get_singleton();
+        const godot::RID tex = rs->viewport_get_texture(get_viewport()->get_viewport_rid());
+        const godot::Ref<godot::Image> l = rs->texture_2d_layer_get(tex, 0);
+        const godot::Ref<godot::Image> r = rs->texture_2d_layer_get(tex, 1);
+        if (l.is_valid() && r.is_valid() && l->get_size() == r->get_size()) {
+            l->convert(godot::Image::FORMAT_RGBA8);
+            r->convert(godot::Image::FORMAT_RGBA8);
+            const godot::Vector2i e = l->get_size();
+            image = godot::Image::create_empty(2 * e.x, e.y, false, godot::Image::FORMAT_RGBA8);
+            image->blit_rect(l, godot::Rect2i(godot::Vector2i(), e), godot::Vector2i());
+            image->blit_rect(r, godot::Rect2i(godot::Vector2i(), e), godot::Vector2i(e.x, 0));
+        }
+    } else {
+        image = get_viewport()->get_texture()->get_image();
+    }
     godot::String path = screenshot_path_;
     if (shot_count_ > 0) {
         path = path.get_basename() + "-" + godot::String::num_int64(shot_index_) + ".png";

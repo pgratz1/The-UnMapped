@@ -21,3 +21,9 @@ window/stretch/aspect="expand"
 [rendering]
 
 renderer/rendering_method="forward_plus"
+
+[xr]
+
+; V3D-10 7.3 route A: the stereo proxy draws through the multiview path,
+; whose shader variants Godot compiles only with this on.
+shaders/enabled=true

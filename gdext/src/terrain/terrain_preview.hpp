@@ -71,6 +71,14 @@
 //                           veg-shadows, or all) drawn as in V3D-07
 //   --model-root <dir>      read the model files from <dir> (absolute)
 //
+// V3D-10 (terrain_preview_perf.cpp): --perf <paths> (the uncapped bench on
+// the fixed camera paths of perf.hpp), --stereo-proxy [<w>x<h>] (two eye
+// views through StereoProxyInterface), --quality flat|vr and the items of
+// 8.2 (--shadow-distance, --shadow-splits, --veg-shadows on|cards|off,
+// --ssao, --far-end, --lod-scale, --render-scale, --alpha-edge), key P,
+// --look-v3d09 all, --perf-frames <n> (checks), --perf-display real|virtual
+// (the script) and --picture-diff <a.png> <b.png> ... (9.2, no world).
+//
 // Keys of V3D-02 10.2: T vegetation on or off, G ground textured or flat.
 // V3D-05 8.2: M markers on or off, N and Shift+N the next and previous
 // settlement of the jump order (terrain_preview_markers.cpp). V3D-06: J
@@ -125,7 +133,9 @@
 #include "terrain/look.hpp"
 #include "terrain/markers3d.hpp"
 #include "terrain/near_cells.hpp"
+#include "terrain/perf.hpp"
 #include "terrain/pick.hpp"
+#include "terrain/stereo_proxy_interface.hpp"
 #include "terrain/terrain_check.hpp"
 #include "terrain/terrain_data.hpp"
 #include "terrain/texture_set.hpp"
@@ -605,6 +615,25 @@ public:
     [[nodiscard]] bool fog_on() const noexcept { return look8_.fog && fog_on_; }
     [[nodiscard]] bool grade_on() const noexcept { return look8_.grade; }
 
+    // V3D-10 (terrain_preview_perf.cpp).
+    [[nodiscard]] terrain::Quality quality_level() const noexcept { return quality_; }
+    [[nodiscard]] bool look_v3d09_option() const noexcept { return look_v3d09_; }
+    // The items of 8.2 as they are in force now (the far budget and far end
+    // as set for the next open).
+    [[nodiscard]] terrain::QualitySettings quality_in_force() const;
+    [[nodiscard]] std::string quality_status_line() const;
+    // Key P: flat and vr in turn; false with --look-v3d09 all or no world.
+    bool cycle_quality();
+    [[nodiscard]] bool veg_shadow_cards() const noexcept { return veg_cards_; }
+    [[nodiscard]] float lod_scale() const noexcept { return static_cast<float>(lod_scale_pm_) / 1000.0f; }
+    [[nodiscard]] int far_end() const noexcept { return far_end_; }
+    [[nodiscard]] const godot::Ref<StereoProxyInterface>& stereo_interface() const noexcept { return stereo_; }
+    // A proxy interface of the given eye size, initialised and added to the
+    // XR server (the preview's, and the check's T102); null on failure.
+    static godot::Ref<StereoProxyInterface> make_stereo_interface(int eye_w, int eye_h);
+    static void drop_stereo_interface(const godot::Ref<StereoProxyInterface>& iface);
+    static constexpr const char* LOD_SCALE_GLOBAL = "unmapped_lod_scale";
+
     // Key T: vegetation on or off (enabled on every mesh asset). Key G:
     // reopen the world with the other ground, keeping the camera. Both do
     // nothing when they do not apply (V3D-02 10.2); they return whether
@@ -674,6 +703,23 @@ private:
     void finish_bench();
     void start_effect();
     void bench_effect_frame();
+    // V3D-10 (terrain_preview_perf.cpp).
+    void perf_start();
+    void perf_begin_path();
+    void perf_process();
+    void perf_drawn();
+    void perf_frame_begin();
+    void perf_pre_draw();
+    void perf_record(std::uint64_t frame_us);
+    void perf_finish_path();
+    void perf_apply_pose(int k);
+    [[nodiscard]] terrain::PerfWorld perf_world() const;
+    [[nodiscard]] std::uint64_t late_total() const;
+    void apply_quality_settings(const terrain::QualitySettings& q);
+    void apply_quality_runtime();
+    void stereo_open();
+    void stereo_close();
+    int run_picture_diff();
 
     // Near tier (terrain_preview_near.cpp).
     void near_open();
@@ -832,6 +878,42 @@ private:
     godot::String current_path_;
     bool refused_ = false;
     bool scripted_ = false;  // --screenshot, --bench or --check
+
+    // V3D-10: quality levels, the stereo proxy and the bench.
+    terrain::Quality quality_ = terrain::Quality::flat;
+    bool look_v3d09_ = false;
+    terrain::QualityOverrides qover_;
+    std::vector<std::string> qover_names_;
+    terrain::QualitySettings drawn_;  // the far budget and far end of the open world
+    int shadow_distance_ = 1500;
+    int shadow_splits_ = 4;
+    bool ssao_q_ = true;
+    bool veg_cards_ = true;
+    int far_end_ = 6000;
+    int lod_scale_pm_ = 1000;
+    int render_scale_pm_ = 1000;
+    std::optional<std::array<int, 2>> stereo_size_;
+    godot::Ref<StereoProxyInterface> stereo_;
+    std::vector<std::string> given_options_;
+    std::vector<godot::String> picture_pairs_;
+    bool perf_ = false;
+    std::vector<terrain::PerfPath> perf_paths_;
+    int perf_frames_cap_ = 0;
+    bool perf_virtual_ = false;
+    enum class PerfPhase { none, settle, warm, run, done };
+    PerfPhase perf_phase_ = PerfPhase::none;
+    int perf_index_ = -1;
+    int perf_count_ = 0;
+    int perf_k_ = 0;
+    terrain::PerfPlan perf_plan_;
+    std::vector<terrain::PerfSample> perf_samples_;
+    std::vector<terrain::PerfResult> perf_results_;
+    std::uint64_t perf_t0_ = 0;
+    std::uint64_t perf_last_ = 0;
+    std::uint64_t perf_late0_ = 0;
+    std::uint64_t perf_attach_max_ = 0;
+    std::uint64_t perf_frame_t0_ = 0;   // process_frame of the current frame
+    std::uint64_t perf_main_us_ = 0;    // process_frame to frame_pre_draw of the last drawn frame
 
     // Bench.
     std::uint64_t import_end_usec_ = 0;

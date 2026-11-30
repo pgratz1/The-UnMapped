@@ -31,6 +31,8 @@ add_library(unmapped_terrain_core STATIC
     src/terrain/pick.cpp
     src/terrain/corruption.cpp
     src/terrain/credits.cpp
+    src/terrain/perf.cpp
+    src/terrain/stereo_proxy.cpp
 )
 target_include_directories(unmapped_terrain_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(unmapped_terrain_core PUBLIC worldgen::worldgen PRIVATE unmapped::tomlplusplus)
@@ -55,6 +57,9 @@ add_library(unmapped_gdext SHARED
     src/terrain/terrain_preview_corruption.cpp
     src/terrain/terrain_preview_cover.cpp
     src/terrain/terrain_preview_pick.cpp
+    src/terrain/terrain_preview_perf.cpp
+    src/terrain/stereo_proxy_interface.cpp
+    src/terrain/terrain_check_perf.cpp
     src/terrain/terrain_check_models.cpp
     src/terrain/terrain_check_species.cpp
     src/world_file.cpp
@@ -237,6 +242,7 @@ if(UNMAPPED_BUILD_TESTS)
         tests/species_v9_test.cpp
         tests/corruption_test.cpp
         tests/credits_test.cpp
+        tests/perf_test.cpp
     )
     target_link_libraries(gdext-terrain-tests PRIVATE unmapped_terrain_core worldgen::worldgen unmapped::doctest)
     # U70, U71 read game/assets/terrain/ (spec V3D-07 12.1); nothing is written there.
