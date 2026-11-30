@@ -150,3 +150,83 @@ twenty shipped worlds: 17 (seeds 4, 6, 8, 9, 12, 14, 16, 17, 19).
 4. Spec as-built text: 4.2 deed 2 cites the claim loop's own cause as well as e (P11b-R3); 10.3 prints the earlier
    epithet only when the 119 precedes the corruption (P11b-R2); 4.1 X and B as P11b-R4; the engineer's R11b-1 to
    R11b-16 as ruled by L-B11.
+
+## Part 2: the mechanical pass at generator 0.33.0 (Sonnet agent, 2026-11-30, `p5/11b-int`)
+
+No file under `worldgen/src`, `worldgen/include` or `game/data` changed; no world byte changed. One non-test edit: the help text of
+`worldgen-cli report` in `tools/worldgen-cli/cli.cpp` still said `history v13` (now v14; the CLI help test expects it). Output under
+`~/.cache/the-unmapped/out/p511b-int/p2/`.
+
+### Results
+
+| Suite | Result |
+| --- | --- |
+| `linux-gcc-release` fast | 74 of 76 (4 rounds after the first run) |
+| `linux-gcc-debug` fast | 74 of 76 |
+| `linux-clang-debug` fast | 74 of 76 |
+| `linux-gcc-release` slow (`-L slow -j 4`) | 24 of 24 |
+| lint | `--self-test` passed; scan 201 C++ files, 0 findings |
+
+The two failing entries are the same on every preset and fail only on world-hash goldens (validation's): `worldgen-tests-other`
+(`db_determinism_test.cpp:384` empty-world hashes, `stages_pipeline_test.cpp:496` and `:509` the no-data and test-pattern world hashes,
+the latter "content hash of no data, generator 0.32.0") and `worldgen-cli-tests-other` (`cli_golden_test.cpp:132,135`,
+`cli_p1_generate_test.cpp` lines 92 to 175: the empty-world and test-pattern hashes against `p0-worlds.txt`). `p0-worlds.txt`,
+`p1-worlds.txt`, `p3-worlds.txt` and the sixteen `world-hashes.sh expect` cases were not touched.
+
+### Goldens re-recorded (reference commands only; inputs `p2/report-src` = the 13 engine worlds of `world-hashes.sh`, `p2/report-inputs` from `build-inputs`, `p2/golden-in` = the P5-11a links plus `artifacts-b-<seed>-512.db`)
+
+`p3_report_reference.py --version 0.33.0 build-inputs report-src report-inputs` (four processes); then `--inputs ~/.cache/the-unmapped/out/p5-02-tests/inputs`
+with `--version 0.33.0`: `p3_data_reference.py golden` (`game/data` and `geo` now `4b12826c...`, `geo-small` `e3da5c10...`), `p3_chronology_reference.py golden`
+(unchanged), `p3_engine_reference.py golden`, `p3_peoples_reference.py golden`, `p3_conflict_reference.py golden`, `p5_12_renaming_reference.py golden`,
+`p5_02_monsters_reference.py golden`, `p5_03_relations_reference.py golden`; `--inputs report-inputs`: `p3_report_reference.py --version 0.33.0 golden` (H21 to H23 included),
+`p4_timeline_reference.py golden`, `p5_04_alliances_reference.py golden`, `p5_06_figures_reference.py golden`, `p4_markers_reference.py --version 0.33.0 golden`,
+`p4_browser_reference.py --version 0.33.0 golden`; `--inputs golden-in`: `p5_11a_followups_reference.py golden` and `golden-p511`, `p5_08_pantheon_reference.py golden`,
+`p5_07_depths_reference.py golden`, `p5_11b_dark_deed_reference.py golden` (new file `p5-11b-dark-deed.txt`).
+
+Reference edits (mechanical): `VERSION` 0.33.0 in `p5_07`, `p5_08`, `p5_11a`; `use_version("0.33.0")` as the default of `p3_report_reference.py` (the timeline,
+alliances and figures goldens take it, without a `--version` option); 120 in the kind lists of `p3_peoples_reference.py` (line 325) and the group count of
+`p4_browser_reference.py` (`use_groups("0.33.0")` asserted 119).
+
+### Stale constants in tests
+
+Version 0.33.0 (`GENERATOR_SPEC` of the five API headers, meta in `db_writer_reader_test`, `p0_04_reference.hpp`, `inspect_report_test`, CLI tests); header `# worldgen history v14`
+(every test that pins it; `history_report_v4_test.cpp` stats tail 12 longer, last key `deed_claims_pursued`; `history_report_v3_test.cpp` same offset); event kinds 120
+(`kinds.size()`, the browser group table gains `tyranny`) and the engine tests' test kind 121 (`history_engine_state_test`, `history_engine_catalogue_test`, `cli_history_test`);
+streams 132 (`names.size()` in six files, the tail offsets of `stages_regions_names_test` and `history_conflict_data_test` by two); the embedded copies of `game/data`
+in `p3_01_history_data.hpp` (`REPORT_TOML`, `ARTIFACTS_TOML`, by script); the shipped data root hash `4b12826c...` (`history_alliances_data_test`); the five new
+`history.artifacts` fields in `history_artifacts_data_test`'s own file and 37 fields in `history_artifacts_p511a_unit_test`; the templates of kinds 20, 21, 25, 39, 62,
+67, 82, 85, 108, 119 (`with_p506_templates` in `p5_04_alliances_data.hpp` gains the P5-11b rules, the P5-11a cast-out test reads the new text); kind 62's value `turned`
+(`history_monsters_p503a_test`, `history_relations_partb_test`, whose expulsion now reads `the Snat Horde under Vimefe drove`); `history_report_v9_test` (motive 4 is valid, the
+out-of-range case is now motive 5); the v3 claim-note report hashes `456852633996...` (summary) and `d49acb380cd0...` (full), from `p3_report_reference.py --version 0.33.0`
+on `fixture h12-v3` plus the test's SQL; `browser_report_test` accepts a figure link's plain name (`figure_plain_name`, P5-11b 5.4: `{figure:bare}`).
+The test chain `ConflictConfig` (`p3_06_conflict_support.hpp`) did not wire `artifacts->set_divine`, `set_conflict`, `set_relations` and `set_pantheon` as `src/stages/history.cpp` does,
+so its stress-5 run differed from the reference; wired now.
+
+### Decisions the lead should look at
+
+1. **`p5_11_artifacts_reference.py` check 11** (reference edit, not engine): a deed war cites the corruption it follows (same year), which now stands in for an older corruption
+   of the same realm still in force. Seed 5 of artifacts-small: c7 corrupted at e942 (5682) and again at e955 (5692), the deed war e956 cites e955 and not e942. The reference's
+   replay and the engine agree on the rows (the golden case matches in C++); only the reference's own self-check was too strict. If the spec means a war must cite both, this is
+   an engine question.
+2. **`pantheon-report.toml`**: its promised path `ended suppressed` no longer occurs in seed 16 at 0.33.0 (calibration moved it); the case is now seed 19 (all ten paths; seeds 19 and 30
+   of 16 to 35 qualify). H20 (`h20-v11.toml`) is a static file and was not regenerated.
+3. The timeline golden was first recorded with `p3_report_reference`'s default version still 0.32.0 (its `meta` hashes differed); fixed by the default and re-recorded, so the
+   timeline, alliances and figures goldens are 0.33.0.
+
+### Timings (seconds, `-j 4`; none above 600 s on a debug preset, so no split)
+
+| Entry | gcc-release | gcc-debug | clang-debug |
+| --- | --- | --- | --- |
+| `worldgen-tests-artifacts-p511a-property-c` | 117.8 | 527.4 | 554.4 |
+| `-artifacts-property-b` | 109.1 | 496.3 | 516.3 |
+| `-figures-property` | 103.3 | 464.1 | 492.7 |
+| `-artifacts-p511b-property-c` | 99.3 | 452.3 | 468.5 |
+| `-artifacts-p511a-property-b` | 96.2 | 436.3 | 451.7 |
+| `-relations-p504a` | 93.0 | 420.7 | 442.5 |
+| `-alliances-p504a-b` | 91.4 | 410.1 | 427.4 |
+| `-pantheon-property-c` | 87.1 | 392.4 | 411.6 |
+| `-figures-p504a` | 87.1 | 389.7 | 410.1 |
+| `-depths-property-b` | 83.9 | 379.4 | 396.7 |
+
+`worldgen-tests-other` took 369 s (gcc-debug) and 384 s (clang-debug). The slow suite on `linux-gcc-release`: `-slow-relations` 999 s, `-slow-pantheon` 805,
+`-slow-alliances` 766, `-slow-figures` 709, `-slow-depths` 699, `-slow-artifacts` 679, `-slow-markers` 464, `-slow-engine-resume` 452, `-slow-timeline` 449, `-slow-elevation` 440.
