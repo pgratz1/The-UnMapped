@@ -1323,7 +1323,7 @@ class Rows:
         return self.key[self.ev[e][3]]
 
     def value(self, e, key):
-        return self.vals.get(e, {}).get(self.vkeys[self.ev[e][3]][key])
+        return self.vals.get(e, {}).get(self.vkeys[self.ev[e][3]].get(key))   # None when the kind has no such value
 
     def role(self, e, role):
         rs = self.rkeys[self.ev[e][3]].get(role)
@@ -1543,7 +1543,7 @@ def invariant_violations(res, t, E, borders, base_of, race_key, monster_kinds=No
             bd = band.get(k) if bd is None else bd
         else:
             bd = plain_band(base_of(q, g), t)
-        if bd != HATRED:
+        if bd != HATRED and x.value(e[0], "turned") != 1:   # P5-11b 4.1 X (L-B7): a dark deed's needs no hatred
             out.append("6: e%d expels race %d not in hatred with the ruling race %d" % (e[0], g, q))
         before = in_force(per.get(s, {}), e[1] - 1)
         if g in before and before[g][0] > t["expel_share_max"] and not any(
@@ -1667,8 +1667,8 @@ def violations_028(res, t, E):
             g = x.role(e[0], "race")[0]
             q = x.civ[civ][2]
             k = (min(q, g), max(q, g))
-            if years is not None and years >= t["expel_settled_years"] and not (
-                    k in hatred and hatred[k] >= e[1] - t["expel_fresh_years"]):
+            if years is not None and years >= t["expel_settled_years"] and x.value(e[0], "turned") != 1 and not (
+                    k in hatred and hatred[k] >= e[1] - t["expel_fresh_years"]):   # P5-11b 4.1 X: not for a deed
                 out.append("8: e%d expels race %d held %d years without a turn into hatred since %d" % (
                     e[0], g, years, e[1] - t["expel_fresh_years"]))
     return out

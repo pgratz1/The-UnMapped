@@ -182,6 +182,8 @@ FLAGS = dict(
     p511=False,         # P5-11 12.1 (battles cite the acts in force) and 12.2 (a cult does not spread straight back)
     # P5-11a (generator 0.32.0)
     p511a=False,        # P5-11a 4 (C3 to C6), 5 (casting out), 6 (epithets, gift): p5_11a_followups_reference.py
+    # P5-11b (generator 0.33.0)
+    p511b=False,        # P5-11b 3, 4 (the dark deed), 5.2 (C7), 5.3, 5.5: p5_11b_dark_deed_reference.py
     # 22.3's one definition of lying low is lie_low's (pp.World.lying_low); no flag of its own
 )
 FLAGS_017 = ("loss",)
@@ -200,8 +202,9 @@ FLAGS_029 = ("deep", "a1_units")    # P5-07 (generator 0.29.0)
 FLAGS_030 = ("pantheon", "p508")    # P5-08 (generator 0.30.0)
 FLAGS_031 = ("artifacts", "p511")   # P5-11 (generator 0.31.0)
 FLAGS_032 = ("p511a",)              # P5-11a (generator 0.32.0)
+FLAGS_033 = ("p511b",)              # P5-11b (generator 0.33.0)
 VERSIONS = ("0.16.0", "0.17.0", "0.18.0", "0.19.0", "0.20.0", "0.21.0", "0.22.0", "0.23.0", "0.24.0", "0.25.0",
-            "0.26.0", "0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0")
+            "0.26.0", "0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0")
 VERSION_EXPLICIT = False   # P5-07 12 item 3: --version given; check-world otherwise reads the world's version
 
 
@@ -215,6 +218,8 @@ def overrun_kinds():
 def flag_on(v, k):
     """Whether rule flag k is on at generator v."""
     i = VERSIONS.index(v)
+    if k in FLAGS_033:
+        return i >= 17
     if k in FLAGS_032:
         return i >= 16
     if k in FLAGS_031:
@@ -562,7 +567,8 @@ KEY_OF.update({k["id"]: k["key"] for k in pe.KINDS_030})   # P5-08: kinds 100 to
 KEY_OF.update({k["id"]: k["key"] for k in pe.KINDS_031})   # P5-11: kinds 111 to 118
 KIND_ID.update({k["key"]: k["id"] for k in pe.KINDS_031 if k["id"] == 118})   # P5-11 7.8: invariant 3's extra cause
 KEY_OF.update({k["id"]: k["key"] for k in pe.KINDS_032})   # P5-11a: kind 119 (integration)
-KIND_ID.update({k["key"]: k["id"] for k in pe.KINDS_032 if k["id"] in (117, 119)})   # P5-11a 4 C3: invariant 3's cause
+KIND_ID.update({k["key"]: k["id"] for k in pe.KINDS_032 if k["id"] in (117, 119)})
+KEY_OF.update({k["id"]: k["key"] for k in pe.KINDS_033})   # P5-11b: kind 120   # P5-11a 4 C3: invariant 3's cause
 K = KIND_ID
 # r19 23.2 / P3-07 r14 23 item 1: wherever a rule, invariant, statistic or report reads a claim, kinds 20 and 39
 # are read alike; a cession of invariants (13), (17), the units and the companions is kind 29 or 40. Kinds 39 and

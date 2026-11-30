@@ -431,6 +431,13 @@ inline std::vector<std::string> violations(const World& w, const Tuning& t) {
         const std::int64_t b = w.one(e, "betrayer");
         const auto cited = cited_117(e);
         for (const std::int64_t x : cited) {
+            // P5-11b 5.2 (0.33.0): motive 4 (a deed's betrayal) and C7 (its war_declared cites the 117) also cite one
+            bool c7 = false;
+            for (const std::int64_t y : w.causes(e)) {
+                const auto yc = w.causes(y);
+                c7 = c7 || (w.key(y) == "war_declared" && std::find(yc.begin(), yc.end(), x) != yc.end());
+            }
+            if (w.val(e, "motive") == 4 || (c7 && worldgen::GENERATOR_VERSION != std::string_view("0.32.0"))) continue;
             if (k117.at(x)->c != b || k117.at(x)->temper != 3 || w.val(e, "motive") != 0) {
                 out.push_back("5: alliance_betrayed e" + n(e) + " cites e" + n(x) + ", no grasping corruption of its betrayer");
             }

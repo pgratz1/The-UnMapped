@@ -354,7 +354,10 @@ inline std::vector<std::string> corrupt_violations(const World& w, const Tuning&
     // 11: a declaration cites only a corruption of its attacker
     for (const std::int64_t e : w.of("war_declared")) {
         for (const std::int64_t x : w.causes(e)) {
-            if (e117.count(x) != 0U && (w.one(x, "civilization") != w.one(e, "attacker") || w.year(x) >= w.year(e))) {
+            // P5-11b 4.2 deed 1 (0.33.0): a deed's war follows its corruption in the same year (value deed 1)
+            const bool deed = x < e && w.year(x) == w.year(e) && w.val(x, "deed") == 1;
+            if (e117.count(x) != 0U && (w.one(x, "civilization") != w.one(e, "attacker") ||
+                                        (w.year(x) >= w.year(e) && !deed))) {
                 out.push_back("11: war_declared e" + n(e) + " cites e" + n(x) + " of another realm or not before it");
             }
         }

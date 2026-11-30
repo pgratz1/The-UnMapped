@@ -122,6 +122,7 @@ V9 = False  # P5-04a 12, 21.5 (format v9, generator 0.28.0, schema 12); V9 impli
 V10 = False  # P5-07 10 (format v10, generator 0.29.0, schema 13); V10 implies V9's rules (use_version("0.29.0"))
 V11 = False  # P5-08 10, 12.1 (format v11, generator 0.30.0, schema 14); V11 implies V10's rules (use_version("0.30.0"))
 V13 = False  # P5-11a 8 (format v13, generator 0.32.0); V13 implies V12
+V14 = False  # P5-11b 10 (format v14, generator 0.33.0); V14 implies V13
 V12 = False  # P5-11 10, 8.2, 8.3 (format v12, generator 0.31.0, schema 15); V12 implies V11's rules
 SUMMARY_MILESTONE_SALIENCE = 40   # P5-04a 12.2 (digest.hpp)
 SUMMARY_MILESTONES_V9 = 3         # P5-04a 12.2: the three with the largest salience
@@ -258,13 +259,13 @@ assert (pcr.SUMMARY_MIN_SALIENCE, pcr.SUMMARY_AGE_FLOOR, pcr.SUMMARY_BUDGET) == 
 
 def use_version(v):
     """v2 at "0.21.0" (default), v1 at "0.20.0"; the conflict, peoples, engine, names and data references follow."""
-    global GENERATOR_VERSION, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, DEFAULT_INPUTS, SUMMARY_STATS
+    global GENERATOR_VERSION, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, DEFAULT_INPUTS, SUMMARY_STATS
     if v not in ("0.20.0", "0.21.0", "0.22.0", "0.23.0", "0.24.0", "0.25.0", "0.26.0", "0.27.0", "0.28.0", "0.29.0",
-                 "0.30.0", "0.31.0", "0.32.0"):
+                 "0.30.0", "0.31.0", "0.32.0", "0.33.0"):
         raise ValueError(v)
     pcr.use_version(v)
     GENERATOR_VERSION = v
-    later = ("0.30.0", "0.31.0", "0.32.0")
+    later = ("0.30.0", "0.31.0", "0.32.0", "0.33.0")
     V2 = v in ("0.21.0", "0.22.0", "0.23.0", "0.24.0", "0.25.0", "0.26.0", "0.27.0", "0.28.0", "0.29.0") + later
     V3 = v in ("0.22.0", "0.23.0", "0.24.0", "0.25.0", "0.26.0", "0.27.0", "0.28.0", "0.29.0") + later
     V4 = v in ("0.23.0", "0.24.0", "0.25.0", "0.26.0", "0.27.0", "0.28.0", "0.29.0") + later
@@ -274,9 +275,10 @@ def use_version(v):
     V8 = v in ("0.27.0", "0.28.0", "0.29.0") + later
     V9 = v in ("0.28.0", "0.29.0") + later
     V10 = v in ("0.29.0",) + later
-    V11 = v in ("0.30.0", "0.31.0", "0.32.0")
-    V12 = v in ("0.31.0", "0.32.0")
-    V13 = v == "0.32.0"
+    V11 = v in ("0.30.0", "0.31.0", "0.32.0", "0.33.0")
+    V12 = v in ("0.31.0", "0.32.0", "0.33.0")
+    V13 = v in ("0.32.0", "0.33.0")
+    V14 = v == "0.33.0"   # P5-11b 10 (format v14); V14 implies V13
     p504.V10 = V10
     DEFAULT_INPUTS = DEFAULT_INPUTS_031 if V12 else DEFAULT_INPUTS_030 if V11 else DEFAULT_INPUTS_029 if V10 else DEFAULT_INPUTS_028 if V9 else DEFAULT_INPUTS_027 if V8 else DEFAULT_INPUTS_026 if V7 else DEFAULT_INPUTS_025 if V6 else DEFAULT_INPUTS_024 if V5 else DEFAULT_INPUTS_023 if V4 else DEFAULT_INPUTS_022 if V3 else DEFAULT_INPUTS_021 if V2 else \
         INPUTS_020
@@ -1150,7 +1152,12 @@ def figure_line(w, f, level="full"):
     x = w.figure[f]
     g = figure_deeds(w)[f]
     r = w.race.get(x[4])
-    line = "f%d %s: %s of %s, %s, %d-%s" % (f, w.name(FIGURE, f), FIGURE_ROLE_WORD.get(x[3], "?"), w.ref(CIV, x[6]),
+    nm = w.name(FIGURE, f)
+    if V14:   # P5-11b 5.4, 10.3: ` (the Wise before e<id>)` after the name of a figure with a 119 and a corruption
+        if not hasattr(w, "_p511b_before"):
+            w._p511b_before = p511b().earlier_epithets(artifact_rows(w))
+        nm += w._p511b_before.get(f, "")
+    line = "f%d %s: %s of %s, %s, %d-%s" % (f, nm, FIGURE_ROLE_WORD.get(x[3], "?"), w.ref(CIV, x[6]),
                                            r[4] if r is not None else "?", x[7], str(x[10]) if x[10] is not None
                                            else "E")
     if x[3] == 1:
@@ -1177,7 +1184,8 @@ def figure_line(w, f, level="full"):
         deeds.append("a blight")
     if V12:   # P5-11 10 items 8 and 9 (r2, r3): the corruption deeds, after the blight (engineer's reading 6)
         if not hasattr(w, "_p511_cor"):   # P5-11a 8.6: `corrupted by ...` and `cast out ...` (reading B-R5)
-            w._p511_cor = (p511a().figure_deeds if V13 else p511().figure_corrupt_deeds)(artifact_rows(w))
+            w._p511_cor = (p511b().figure_deeds if V14 else p511a().figure_deeds if V13 else
+                           p511().figure_corrupt_deeds)(artifact_rows(w))
         deeds += w._p511_cor.get(f, [])
     if deeds:
         line += "; " + ", ".join(deeds)
@@ -1448,7 +1456,7 @@ def report(w, level):
 def outside_lines(w, d, level):
     """The report's lines before [chronicle] and from [civilizations] on (12.9's O at level summary)."""
     t = w.t
-    o = ["# worldgen history v13" if V13 else "# worldgen history v12" if V12 else "# worldgen history v11" if V11 else "# worldgen history v10" if V10 else "# worldgen history v9" if V9 else "# worldgen history v8" if V8 else "# worldgen history v7" if V7 else "# worldgen history v6" if V6 else "# worldgen history v5" if V5 else "# worldgen history v4" if V4 else "# worldgen history v3" if V3 else
+    o = ["# worldgen history v14" if V14 else "# worldgen history v13" if V13 else "# worldgen history v12" if V12 else "# worldgen history v11" if V11 else "# worldgen history v10" if V10 else "# worldgen history v9" if V9 else "# worldgen history v8" if V8 else "# worldgen history v7" if V7 else "# worldgen history v6" if V6 else "# worldgen history v5" if V5 else "# worldgen history v4" if V4 else "# worldgen history v3" if V3 else
          "# worldgen history v2" if V2 else "# worldgen history v1", "level = %s" % level]
     m = w.meta
     o.append("[settings]")
@@ -1501,7 +1509,7 @@ def outside_lines(w, d, level):
         post += ["[pantheon]"] + p508().pantheon_block(w.t, level)
         post += ["[cults]"] + p508().cults_block(w.t, level)
     if V12:   # P5-11 10 item 2: [artifacts] after [cults]
-        post += ["[artifacts]"] + (p511a() if V13 else p511()).artifacts_block(artifact_rows(w), level)
+        post += ["[artifacts]"] + (p511b() if V14 else p511a() if V13 else p511()).artifacts_block(artifact_rows(w), level)
     post.append("[stats]")
     post += ["%s = %s" % kv for kv in stats(w, d) if not (V2 and level == "summary" and kv[0] not in SUMMARY_STATS)]
     return o, post
@@ -1769,6 +1777,11 @@ def p511():
 
 def p511a():
     import p5_11a_followups_reference as m
+    return m
+
+
+def p511b():
+    import p5_11b_dark_deed_reference as m
     return m
 
 
@@ -2558,6 +2571,8 @@ def stats(w, d):
         o += p511().stats_of_tables(artifact_rows(w))
     if V13:   # P5-11a 8.7, appended after P5-11 r4's three (full only)
         o += p511a().stats_of_tables(artifact_rows(w))
+    if V14:   # P5-11b 10.5, appended after P5-11a's (full only)
+        o += p511b().stats_of_tables(artifact_rows(w))
     return o
 
 
@@ -2607,10 +2622,11 @@ FIXTURE_NAMES_V10 = FIXTURE_NAMES_V9 + ("h19-v10",)   # P5-07 16 item 11 (the sp
 FIXTURE_NAMES_V11 = FIXTURE_NAMES_V10 + ("h20-v11",)   # P5-08 16 item 11
 FIXTURE_NAMES_V12 = FIXTURE_NAMES_V11 + ("h21-v12",)   # P5-11 16 item 10
 FIXTURE_NAMES_V13 = FIXTURE_NAMES_V12 + ("h22-v13",)   # P5-11a 16 item 7
+FIXTURE_NAMES_V14 = FIXTURE_NAMES_V13 + ("h23-v14",)   # P5-11b 14 item 6
 
 
 def fixture_names():
-    return FIXTURE_NAMES_V13 if V13 else FIXTURE_NAMES_V12 if V12 else FIXTURE_NAMES_V11 if V11 else FIXTURE_NAMES_V10 if V10 else FIXTURE_NAMES_V9 if V9 else FIXTURE_NAMES_V8 if V8 else FIXTURE_NAMES_V7 if V7 else FIXTURE_NAMES_V6 if V6 else FIXTURE_NAMES_V5 if V5 else FIXTURE_NAMES_V4 if V4 else FIXTURE_NAMES_V3 if V3 else FIXTURE_NAMES_V2 if V2 else FIXTURE_NAMES
+    return FIXTURE_NAMES_V14 if V14 else FIXTURE_NAMES_V13 if V13 else FIXTURE_NAMES_V12 if V12 else FIXTURE_NAMES_V11 if V11 else FIXTURE_NAMES_V10 if V10 else FIXTURE_NAMES_V9 if V9 else FIXTURE_NAMES_V8 if V8 else FIXTURE_NAMES_V7 if V7 else FIXTURE_NAMES_V6 if V6 else FIXTURE_NAMES_V5 if V5 else FIXTURE_NAMES_V4 if V4 else FIXTURE_NAMES_V3 if V3 else FIXTURE_NAMES_V2 if V2 else FIXTURE_NAMES
 NULLABLE = {"race": 10, "civilization": 8, "settlement": 12, "region_control": 2, "relation": 6}
 PK_LEN = {"biome": 1, "region": 1, "race": 1, "culture": 1, "god": 1, "age": 1, "phase": 1, "civilization": 1,
           "settlement": 1, "settlement_census": 2, "region_control": 2, "relation": 6}

@@ -540,7 +540,9 @@ inline std::vector<std::string> violations(const World& w, const Tuning& t) {
             if (I(*q, 1) == k) out.push_back("7: cult_suppressed e" + n(e) + " of the realm's own faith");
             if (w.faction.count(I(*q, 1)) != 0U) fgod = I(*w.faction.at(I(*q, 1)), 4);
         }
-        if (!(is_foe(g, c) || (fgod != 0 && p508_f::opposed(god_camp[fgod], god_camp[g])))) {
+        bool deed = false;   // P5-11b 4.1 S (0.33.0): a dark deed's suppression (it cites a 117 of deed 5) needs no hostility
+        for (const std::int64_t x : w.ev.at(e).causes) deed = deed || (w.kind_of(x) == "artifact_corrupted" && w.v(x, "deed") == 5);
+        if (!deed && !(is_foe(g, c) || (fgod != 0 && p508_f::opposed(god_camp[fgod], god_camp[g])))) {
             out.push_back("7: cult_suppressed e" + n(e) + " by a realm not hostile");
         }
     }
