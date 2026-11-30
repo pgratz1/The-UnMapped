@@ -1682,3 +1682,13 @@ Timed on the virtual display (main thread and render cpu, which run on one threa
 - **Cure as built**: nodes are made and freed under a per-frame budget (128 of each, more while a backlog drains), in attach order, and, at `vr` only, a cell's tile nodes (LOD 0 and 1) are made only while the cell is within their drawn range plus 192 m. `flat` keeps V3D-09's node set once settled.
 - **Set the custom AABB before the buffer**: `MultiMesh::set_buffer` otherwise recomputes the AABB from every instance.
 - **Proposal**: the open-world game's streaming (design section 6) should budget node creation per frame from the start and keep the number of engine objects per streamed cell small (one node per mesh and cell where the LOD can be chosen in the shader), since the per-object cost, not the GPU, limits fast travel. The spec's `vr` column could also name the lazy tiles and the budget (V3D-10 8.2 and 11.1).
+
+### 3D terrain V3D-10 reduction round 2: lazy tiles at flat, pipeline prewarm, open-ground reeds (2026-11-29)
+
+Status: as built, `gdext/README.md` ("Reduction round 2"); for the spec's as-built revision (V3D-10 8.2, 11.1, T100). Nothing touches the design or a world file.
+
+- **T100's meaning changes** (Paul allowed lazy tiles at `flat`): "`--look-v3d09 all` builds the V3D-09 node set; `flat` draws the same pixels" (T104: identical images at `forest-2`, `rough-2`, `far`, `calm-2` and `forest-2` at 2048 with V3D-09's reeds).
+- **Godot compiles pipelines lazily, some at draw time.** A fast flight meets new species and compiles 40-odd pipelines on the way, some stalling the frame; drawing every near material once, tiny, in front of the camera for the first three frames after an open removed them all (0 compilations in a flight). The game's streaming should prewarm its materials the same way at load (and per new material set), since the stall is per pipeline, not per object; Godot's own surface precompilation does not cover every multiview and shadow variant.
+- **Cover streams ahead of what it draws at `vr`** (48 m), so no cover cell is late at 800 m/s; 8.2's `vr` cover radius stays the drawn radius.
+- **Reeds (c10) only on open wet ground** (Paul, 2026-11-29): none on forest floor or carr and none within 5 m of a tree; `--look-v3d09 all` keeps the old rule and `--look-v3d09 reeds` restores it alone. The spec's reed text (V3D-09's fern pass) should say so.
+- The real-display 24.4 ms frame at 2048 `vr` stereo could not be reproduced under Xvfb (pipeline caches warm there); the perf diag's new `pipelines` field on its frame lines will confirm the cause on Paul's next bench.
