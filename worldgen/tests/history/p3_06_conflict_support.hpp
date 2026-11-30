@@ -1940,6 +1940,11 @@ struct ConflictConfig {
                 artifacts->set_figures(figures.get());
                 artifacts->set_alliances(alliances.get());
                 artifacts->set_sites(monsters.get());
+                artifacts->set_divine(pantheon.get());   // P5-11 r4 7.9, as the history stage sets it
+                // P5-11b 2: the dark deed's seams (4.4)
+                artifacts->set_conflict(pair->sub.get());
+                artifacts->set_relations(relations.get());
+                artifacts->set_pantheon(pantheon.get());
             }
         }
     }

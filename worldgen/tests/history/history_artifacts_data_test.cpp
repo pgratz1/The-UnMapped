@@ -92,7 +92,11 @@ std::string artifacts_file(const std::string& occasion) {
            "cast_temper_permille = { steady = 50, warlike = -150, peaceable = 100, grasping = -150, just = 250 }\n"
            "cast_reign_permille = 150\ncast_reign_long_permille = 500\ncast_skill_permille = 200\ncast_skill_min = 800\n"
            "cast_slayer_permille = 200\ncast_max_permille = 600\ncorrupt_ruler_sack_permille = 1000\n"
-           "corrupt_battle_permille = 250\n";
+           "corrupt_battle_permille = 250\n"
+           // P5-11b 7 (0.33.0): the deed weights, the betrayed ally's grudge and the sight test's repeat
+           "deed_weight_warlike = { war = 400, claim = 300, betray = 10, expel = 150, suppress = 100, exile = 1000, tyranny = 30 }\n"
+           "deed_weight_grasping = { war = 0, claim = 100, betray = 20, expel = 250, suppress = 600, exile = 1000, tyranny = 30 }\n"
+           "deed_betray_grudge = 150\ncast_repeat_permille = 100\ncast_repeat_max_permille = 300\n";
 }
 std::string occasion(const std::string& kind, const std::string& role, const std::string& bearer,
                      const std::string& classes = "{ arms = 1, armour = 0, regalia = 0, relic = 0, staff = 0 }",

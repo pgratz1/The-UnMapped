@@ -35,7 +35,7 @@ namespace h = worldgen::history;
 namespace ins = worldgen::inspect;
 
 inline constexpr std::int64_t SCHEMA_SPEC = 15;                    // 9.4
-inline constexpr const char* GENERATOR_SPEC = "0.32.0";            // header
+inline constexpr const char* GENERATOR_SPEC = "0.33.0";            // header
 inline constexpr std::int64_t STREAMS_SPEC = 107;                   // 3
 inline constexpr std::int64_t KINDS_SPEC = 99;                     // 8.1
 inline constexpr std::uint32_t ALL_GROUPS_SPEC = 0x7FF;            // 11.3

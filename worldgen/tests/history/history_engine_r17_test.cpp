@@ -247,7 +247,7 @@ TEST_CASE("P3-04 r17 21.2, 21.3 item 3: the shipped entries and template_problem
     REQUIRE(k39 != nullptr);
     REQUIRE(k40 != nullptr);
     CHECK(k39->salience == 35);
-    CHECK(k39->templ == "{claimant} laid claim to {settlement:all} of {holder} in {@region}.");
+    CHECK(k39->templ == "{@causes:artifact_corrupted=a dark gift|Goaded by |, }{claimant} laid claim to {settlement:all} of {holder} in {@region}.");
     CHECK(k40->salience == 55);
     CHECK(k40->templ == "{from} gave up {settlement:all} in {@region} to {to}.");
     for (const eng::KindDef* k : {k39, k40}) {

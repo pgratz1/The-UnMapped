@@ -151,7 +151,7 @@ TEST_SUITE("history") {
 
 TEST_CASE("P5-03 8.1, 11.3: kinds 56 to 62 appended after 55, their uses, roles and values") {
     const auto& c = eng::compiled();
-    REQUIRE(c.kinds.size() == 119U)  /* P5-04 8.1 (0.26.0): kinds 63 to 78 */;
+    REQUIRE(c.kinds.size() == 120U)  /* P5-04 8.1 (0.26.0): kinds 63 to 78 */;
     struct K {
         std::int64_t id;
         const char* key;
@@ -172,7 +172,7 @@ TEST_CASE("P5-03 8.1, 11.3: kinds 56 to 62 appended after 55, their uses, roles 
                        K{61, "standing_changed", true, 1, 1, "1:settlement:4:1-1;2:civilization:3:1-1;3:race:1:1-1;",
                          "standing,share"},
                        K{62, "people_expelled", true, 1, 1, "1:settlement:4:1-1;2:civilization:3:1-1;3:race:1:1-1;",
-                         "people,standing,years"}}) {   // P5-03a 10.4
+                         "people,standing,years,turned"}}) {   // P5-03a 10.4
         CAPTURE(k.key);
         const eng::KindDef& d = c.kinds[static_cast<std::size_t>(k.id - 1)];
         CHECK(d.id == k.id);
@@ -266,9 +266,9 @@ TEST_CASE("P5-03 8.2, 9.5, 11.3, 13: the sentence of every new kind and of kinds
     CHECK(at("61-1") == "In Drutnot Hole, the Snat Horde tolerated the " + A + ".");
     CHECK(at("61-2") == "In Drutnot Hole, the Snat Horde accepted the " + A + " as equals.");
     // P5-03a 5.3
-    CHECK(at("62") == "Hating the " + A + ", the Snat Horde drove them out of Drutnot Hole, where it had tolerated them "
+    CHECK(at("62") == "Hating the " + A + ", the Snat Horde under Vimefe drove them out of Drutnot Hole, where it had tolerated them "
                       "for 77 years; 310 left.");
-    CHECK(at("62b") == "Hating the " + A + ", the Snat Horde drove them out of Drutnot Hole, where it had held them as "
+    CHECK(at("62b") == "Hating the " + A + ", the Snat Horde under Vimefe drove them out of Drutnot Hole, where it had held them as "
                        "subjects for one year; 45 left.");   // P3-11's number words in the clause of {years}
     // a meeting of the world itself (57): its band's alternative
     REQUIRE(s.met != 0);

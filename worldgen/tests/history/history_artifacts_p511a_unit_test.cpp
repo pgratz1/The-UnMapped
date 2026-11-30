@@ -219,7 +219,7 @@ TEST_CASE("P5-11a 9: history.artifacts' nine fields in order, their starts and b
     static const char* const names[9] = {"cast_out_permille",   "cast_temper_permille", "cast_reign_permille",
                                          "cast_reign_long_permille", "cast_skill_permille", "cast_skill_min",
                                          "cast_slayer_permille", "cast_max_permille",  "corrupt_ruler_sack_permille"};
-    REQUIRE(r.size() == 32U);   // P5-11's 22, then the nine, in this order, then lead ruling L-11's field
+    REQUIRE(r.size() == 37U);   // P5-11's 22, then the nine, in this order, then lead ruling L-11's field, then P5-11b's five (7, 5.3)
     for (std::size_t i = 0; i < 9U; ++i) CHECK(r.name_at(22U + i) == names[i]);
     CHECK(r.name_at(31U) == "corrupt_battle_permille");
     CHECK((r.get_int("corrupt_battle_permille") >= 0 && r.get_int("corrupt_battle_permille") <= 1000));
@@ -342,12 +342,12 @@ TEST_CASE("P5-11a 6.3, 10.2: the report entries of artifact_made and artifact_ca
         last = r.get_string("kind");
     }
     REQUIRE(ent.count("artifact_cast_out") == 1U);
-    CHECK(last == "artifact_cast_out");
+    CHECK(last == "tyranny");   // P5-11b 6.2: kind 120 follows 119
     CHECK(ent["artifact_cast_out"].first == 50);
     CHECK(ent["artifact_cast_out"].second ==
-          "{@causes:artifact_corrupted=a ruler turned by it,bearer_corrupted=a bearer turned by it|Mindful of |, }{figure} "
-          "of {civilization} saw {artifact}, {artifact:kind} of {god:titled}, for what it was and cast it out into the "
-          "wilds of {@region}.");
+          "{@causes:artifact_corrupted=a ruler turned by it,bearer_corrupted=a bearer turned by it|Mindful of |, }"
+          "{figure:bare}{role?| the Wise|| the Unbowed| the Steadfast} of {civilization} saw the evil in {artifact}, "
+          "{artifact:kind} of {god:titled}, and cast it out into the wilds of {@region}.");   // P5-11b 6.2
     const std::string& made = ent["artifact_made"].second;
     for (const char* part : {"{gift?|| bestowed| offered}", "{gift?|| upon| to}",
                              "{@causes:divine_curse=in its affliction,divine_mark=under the mark it had set,divine_bless=as "
