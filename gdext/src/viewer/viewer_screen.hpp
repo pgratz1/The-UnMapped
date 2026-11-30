@@ -437,6 +437,7 @@ private:
     int64_t check_expect_library_ = -1;
     bool check_expect_depths_ = false;  // P5-07 11.2: checks M13 and M14 must find their cases
     bool check_expect_pantheon_ = false;  // P5-08 11.2: checks M16 to M18 and B16 must find their cases
+    bool check_expect_cast_out_ = false;  // P5-11a 10.1: check B18 must find a casting-out
     bool check_expect_artifacts_ = false;  // P5-11 11.2: checks M19 to M21 and B17 must find their cases
     double start_zoom_ = 0.0;
     int64_t start_centre_x_ = -1;

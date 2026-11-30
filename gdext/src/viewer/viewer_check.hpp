@@ -73,6 +73,9 @@ struct ViewerCheckOptions {
     // and a placed artifact at E, a realm keeping one and a realm block
     // linking one (checks M19 to M21 and B17).
     bool expect_artifacts = false;
+    // P5-11a 10.1: --expect-cast-out: the world must have an event 119
+    // artifact_cast_out (check B18); without it B18 runs on what it has.
+    bool expect_cast_out = false;
     bool wired = false;
 };
 

@@ -357,6 +357,8 @@ void ViewerScreen::_ready() {
             check_expect_pantheon_ = true;
         } else if (arg == "--expect-artifacts") {
             check_expect_artifacts_ = true;
+        } else if (arg == "--expect-cast-out") {
+            check_expect_cast_out_ = true;
         } else if (arg == "--history-summary" && i + 1 < args.size()) {
             check_history_summary_ = args[++i];
         } else if (arg == "--select" && i + 1 < args.size()) {
@@ -519,6 +521,7 @@ void ViewerScreen::run_check_deferred() {
     options.expect_depths = check_expect_depths_;
     options.expect_pantheon = check_expect_pantheon_;
     options.expect_artifacts = check_expect_artifacts_;
+    options.expect_cast_out = check_expect_cast_out_;
     options.history_summary = check_history_summary_;
     options.wired = wired_;
     const int exit_code = run_viewer_check(*this, options);

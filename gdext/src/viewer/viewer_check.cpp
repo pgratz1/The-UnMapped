@@ -2698,11 +2698,13 @@ void check_artifact_browser(Checker& check, ViewerScreen& screen, const ViewerCh
     model->set_browser_level("full");
     model->set_browser_years(-1, -1);
     model->set_browser_this_year(false);
-    // The group artifacts: kinds 111 to 118 by key (spec 8.1, 11.1).
+    // The group artifacts: kinds 111 to 119 by key (spec 8.1, 11.1; P5-11a
+    // 10.1 adds kind 119 artifact_cast_out).
     {
         std::set<int64_t> kinds;
         for (const char* key : {"artifact_made", "artifact_taken", "artifact_lost", "artifact_hoarded",
-                                "artifact_recovered", "artifact_buried", "artifact_corrupted", "bearer_corrupted"}) {
+                                "artifact_recovered", "artifact_buried", "artifact_corrupted", "bearer_corrupted",
+                                "artifact_cast_out"}) {
             if (const auto* k = v.catalogue().find(key)) {
                 kinds.insert(k->id);
             }
@@ -2719,10 +2721,10 @@ void check_artifact_browser(Checker& check, ViewerScreen& screen, const ViewerCh
         menu->select(last);
         menu->emit_signal("item_selected", last);  // as a pick in the menu
         const std::vector<int64_t> got = ids_of();
-        check.expect(offered && kinds.size() == 8 && got == want && !want.empty() &&
+        check.expect(offered && kinds.size() == 9 && got == want && !want.empty() &&
                          godot::String(model->get_selection()["group"]) == "artifacts",
                      "B17 the group 'artifacts' is the menu's last and lists the " +
-                         num(static_cast<int64_t>(want.size())) + " events of kinds 111 to 118 at full (got " +
+                         num(static_cast<int64_t>(want.size())) + " events of kinds 111 to 119 at full (got " +
                          num(static_cast<int64_t>(got.size())) + ")");
         menu->select(0);
         menu->emit_signal("item_selected", 0);
@@ -2915,6 +2917,159 @@ void check_artifact_browser(Checker& check, ViewerScreen& screen, const ViewerCh
     model->set_browser_level("summary");
 }
 
+// B18 (P5-11a 10.1): the first event 119 artifact_cast_out. Its artifact
+// has, from the event's year to E, a lost marker (state 4) at the cell of
+// the holding the event opened, with the hover text of M19 and the state
+// word 'lost' in the Artifacts tab; the event is listed in the group
+// artifacts and its sentence links the artifact; the realm's block has the
+// v13 part 'cast out ar<a>' with a followable link, and the figure's block
+// shows its name with its corruption or casting-out epithet and the deed
+// 'cast out ar<a>'.
+void check_cast_out(Checker& check, ViewerScreen& screen, const ViewerCheckOptions& options, const LibraryWorld& lib) {
+    godot::Ref<ViewerModel> model = screen.get_model();
+    const auto& h = *lib.history;
+    const auto& v = h.view;
+    const int64_t end = model->get_end_year();
+    const auto* kind = v.catalogue().find("artifact_cast_out");
+    const worldgen::history::HistoryView::Event* cast = nullptr;
+    for (const auto& e : v.events()) {
+        if (cast == nullptr && kind != nullptr && e.row.kind == kind->id) {
+            cast = &e;
+        }
+    }
+    if (kind == nullptr || cast == nullptr) {
+        check.expect(!options.expect_cast_out, godot::String("B18 an artifact_cast_out event: none") +
+                                                   (kind == nullptr ? " (no kind in the catalogue)" : ""));
+        return;
+    }
+    const int64_t event = cast->row.id;
+    int64_t civ = 0;
+    int64_t figure = 0;
+    for (const auto& p : cast->participants) {
+        civ = p.entity_type == 3 && civ == 0 ? p.entity_id : civ;
+        figure = p.entity_type == 6 && figure == 0 ? p.entity_id : figure;
+    }
+    const worldgen::db::ArtifactHoldingRow* row = nullptr;
+    for (const auto& r : h.tables.artifact_holdings) {
+        row = r.event == event && row == nullptr ? &r : row;
+    }
+    std::string wrong;
+    if (row == nullptr || row->state != 4 || row->holder_type != 5 || row->to_year) {
+        wrong = "the holding opened by it is not an open lost holding of a region";
+    }
+    const int64_t a = row != nullptr ? row->artifact : 0;
+    // The marker, at the event's year and at E.
+    for (const int64_t y : {cast->row.year, end}) {
+        if (!wrong.empty()) {
+            break;
+        }
+        model->set_year(y);
+        const int64_t i = marker_entry(model, "artifact", a);
+        if (i < 0) {
+            wrong = "no artifact entry in " + std::to_string(y);
+            break;
+        }
+        const godot::Dictionary m = model->get_markers()[i];
+        if (godot::String(m["glyph"]) != "artifact" || int64_t(m["state"]) != 4 || int64_t(m["x"]) != row->x ||
+            int64_t(m["y"]) != row->y) {
+            wrong = "in " + std::to_string(y) + " entry " + to_utf8(godot::Variant(m).stringify());
+            break;
+        }
+        const std::string want = expected_artifact_text(h, a, y);
+        if (to_utf8(model->describe_marker(i)) != want || want.empty()) {
+            wrong = "in " + std::to_string(y) + " hover '" + to_utf8(model->describe_marker(i)) + "', expected '" + want +
+                    "'";
+        }
+    }
+    // The Artifacts tab at E.
+    if (wrong.empty()) {
+        model->set_year(end);
+        godot::TreeItem* root = screen.artifact_list()->get_root();
+        godot::TreeItem* found = nullptr;
+        for (godot::TreeItem* r = root != nullptr ? root->get_first_child() : nullptr; r != nullptr; r = r->get_next()) {
+            found = int64_t(r->get_metadata(0)) == a ? r : found;
+        }
+        if (found == nullptr || to_utf8(found->get_text(2)) != "lost") {
+            wrong = "the Artifacts tab's row of ar" + std::to_string(a) + " is not 'lost' in " + std::to_string(end);
+        }
+    }
+    check.expect(wrong.empty(), "B18 e" + num(event) + " casts out ar" + num(a) + " in " + num(cast->row.year) +
+                                    ": a lost artifact entry at its holding's cell (" +
+                                    num(row != nullptr ? row->x : -1) + ", " + num(row != nullptr ? row->y : -1) +
+                                    ") from then to " + num(end) + " with its hover text, 'lost' in the Artifacts tab" +
+                                    (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
+    // The browser: the group artifacts lists it; its sentence links ar<a>.
+    model->clear_selection();
+    model->set_browser_level("full");
+    model->set_browser_years(-1, -1);
+    model->set_browser_this_year(false);
+    {
+        godot::OptionButton* menu = screen.event_group();
+        const int32_t last = menu->get_item_count() - 1;
+        menu->select(last);
+        menu->emit_signal("item_selected", last);
+        const godot::PackedInt64Array ids = model->get_event_ids();
+        bool listed = false;
+        for (int64_t i = 0; i < ids.size(); ++i) {
+            listed = listed || ids[i] == event;
+        }
+        menu->select(0);
+        menu->emit_signal("item_selected", 0);
+        const godot::Dictionary d = model->get_event_detail(event);
+        const godot::Dictionary sentence = d.get("sentence", godot::Dictionary());
+        const godot::Array links = sentence.get("links", godot::Array());
+        bool linked = false;
+        for (int64_t j = 0; j < links.size(); ++j) {
+            linked = linked || godot::String(godot::Dictionary(links[j])["target"]) == "ar" + num(a);
+        }
+        check.expect(listed && linked, "B18 the group 'artifacts' lists e" + num(event) +
+                                           " (kind 119) and its sentence links ar" + num(a) + " (listed " +
+                                           (listed ? "yes" : "no") + ", linked " + (linked ? "yes" : "no") + ")");
+    }
+    // The v13 lines: the realm's 'cast out ar<a>' part and the figure's
+    // epithet and deed, from the library's block lines.
+    {
+        const auto line_with = [](const godot::Array& block, const std::string& part, const godot::String& target) {
+            for (int64_t i = 0; i < block.size(); ++i) {
+                const godot::Dictionary line = block[i];
+                if (to_utf8(godot::String(line["text"])).find(part) == std::string::npos) {
+                    continue;
+                }
+                const godot::Array links = line["links"];
+                for (int64_t j = 0; j < links.size(); ++j) {
+                    if (godot::String(godot::Dictionary(links[j])["target"]) == target) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        };
+        const std::string part = "cast out ar" + std::to_string(a);
+        const bool realm = line_with(model->get_civilization_block(civ), part, "ar" + num(a)) &&
+                           model->can_follow_link("ar" + num(a));
+        std::string name;
+        for (const auto& f : h.tables.figures) {
+            name = f.id == figure ? worldgen::history::figure_display_name(f) : name;
+        }
+        bool epithet = false;
+        for (const char* e : {"the Wise", "the Unbowed", "the Steadfast", "the Dark", "the Butcher", "the Forsworn"}) {
+            epithet = epithet || name.find(e) != std::string::npos;
+        }
+        const godot::Array fblock = model->get_figure_block(figure);
+        const bool named = !fblock.is_empty() &&
+                           to_utf8(godot::String(godot::Dictionary(fblock[0])["text"])).find(name) != std::string::npos;
+        const bool deed = line_with(fblock, part, "ar" + num(a));
+        check.expect(realm && epithet && named && deed,
+                     "B18 c" + num(civ) + "'s block has '" + to_godot(part) + "' linking it; f" + num(figure) + " '" +
+                         to_godot(name) + "' carries a corruption or casting-out epithet, and its block shows that name and '" +
+                         to_godot(part) + "' (realm " + (realm ? "yes" : "no") + ", epithet " + (epithet ? "yes" : "no") +
+                         ", named " + (named ? "yes" : "no") + ", deed " + (deed ? "yes" : "no") + ")");
+    }
+    model->clear_selection();
+    model->set_browser_level("summary");
+    model->set_year(end);
+}
+
 void check_artifacts(Checker& check, ViewerScreen& screen, const ViewerCheckOptions& options) {
     godot::Ref<ViewerModel> model = screen.get_model();
     const LibraryWorld lib = open_library_world(model->get_world_path());
@@ -2925,6 +3080,19 @@ void check_artifacts(Checker& check, ViewerScreen& screen, const ViewerCheckOpti
     const int64_t year = model->get_year();
     check_artifact_markers(check, screen, options, lib);
     check_artifact_browser(check, screen, options, lib);
+    check_cast_out(check, screen, options, lib);  // P5-11a 10.1: B18
+    model->set_year(year);
+}
+
+void check_cast_out_only(Checker& check, ViewerScreen& screen, const ViewerCheckOptions& options) {
+    godot::Ref<ViewerModel> model = screen.get_model();
+    const LibraryWorld lib = open_library_world(model->get_world_path());
+    if (!lib.problem.empty()) {
+        check.expect(false, "B18 the check reads the world: " + to_godot(lib.problem));
+        return;
+    }
+    const int64_t year = model->get_year();
+    check_cast_out(check, screen, options, lib);
     model->set_year(year);
 }
 
@@ -3805,7 +3973,9 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
         check_pantheon(check, screen, options);  // P5-08 11.2: M16 to M18, B16
     }
     if ((options.expect_artifacts || options.expect_history == "loaded") && model->has_history()) {
-        check_artifacts(check, screen, options);  // P5-11 11.2: M19 to M21, B17
+        check_artifacts(check, screen, options);  // P5-11 11.2: M19 to M21, B17; P5-11a: B18
+    } else if (options.expect_cast_out && model->has_history()) {
+        check_cast_out_only(check, screen, options);  // P5-11a 10.1: B18 alone
     }
 
     // The reader's distinct errors reach Godot as code and message.

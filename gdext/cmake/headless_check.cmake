@@ -352,6 +352,25 @@ if(NOT _pantheon_lines)
 endif()
 
 # --- 3. Import, 4. viewer checks ----------------------------------------------
+# 4e. Cast-out world (P5-11a 10.1): --seed 42 --map-size 512, the smallest
+#    seed >= 42 at 512 (at 0.32.0) whose history has an artifact_cast_out
+#    event (none of seeds 51, 61, 45 and 50 has one; seed 43 also does).
+#    Its viewer run is --expect-history library --expect-cast-out: check
+#    B18 only, which must find its case.
+set(_cast_seed 42)
+set(_cast_dir "${WORK_DIR}/cast-out")
+file(MAKE_DIRECTORY "${_cast_dir}")
+set(_cast_world "${_cast_dir}/world.db")
+run_step("generate seed ${_cast_seed}, map size 512" "${WORLDGEN_CLI}" generate --seed ${_cast_seed} --map-size 512
+    --data "${DATA_DIR}" --out "${_cast_world}")
+run_step("report --history, cast-out world" "${WORLDGEN_CLI}" report --db "${_cast_world}" --history --level full
+    --out "${_cast_dir}/history.txt" QUIET)
+file(STRINGS "${_cast_dir}/history.txt" _cast_lines REGEX "; cast out by f[0-9]+ ")
+if(NOT _cast_lines)
+    message(FATAL_ERROR "headless check: the seed ${_cast_seed} world has no cast-out artifact in [artifacts]; choose "
+        "the smallest seed >= 42 at 512 with one and record it here and in gdext/README.md")
+endif()
+
 run_step("editor import" "${GODOT}" --headless --path "${PROJECT_DIR}" --import)
 
 function(viewer_check label world dir layers composites)
@@ -372,6 +391,7 @@ viewer_check("library world" "${_library_world}" "${_library_dir}" -1 -1 --expec
     --expect-library ${_library_site})
 viewer_check("depths world" "${_depths_world}" "${_depths_dir}" -1 -1 --expect-history library --expect-depths)
 viewer_check("pantheon world" "${_pantheon_world}" "${_pantheon_dir}" -1 -1 --expect-history library --expect-pantheon)
+viewer_check("cast-out world" "${_cast_world}" "${_cast_dir}" -1 -1 --expect-history library --expect-cast-out)
 
 # --- 5. Playback runs (P4-06 11.1) ---------------------------------------------
 # R1: a short movie with --play-log at a fixed frame step: the year lines
