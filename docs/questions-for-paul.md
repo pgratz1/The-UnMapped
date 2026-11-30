@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 1, decided 282, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 5, decided 282, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -21,6 +21,10 @@ None.
 | # | Question | Recommendation / what the build does now | Source | Answer |
 | --- | --- | --- | --- | --- |
 | Q-V3D-08-11 | Written confirmation from the WOODLAND author that the permission for the model shapes covers this use (three vegetation sets keep WOODLAND geometry; no WOODLAND texture is used). | Not needed for the merge; wanted before a public release. The sets can be replaced if it does not come. | `docs/specs/v3d-08-ground-cover-and-models.md` 20, `v3d-09-vegetation-variety.md` 17 | open until a public release |
+| Q-P5-11a-5 | When one relic corrupts ruler after ruler of one realm and nobody casts it out (five in a row in two of the critic's worlds), should that be a doom the realm cannot shake, or should the chance of a casting out rise with each corruption? | Recommended: the chance rises a little with each corruption by the same relic, so very long lines stay rare but possible. For the dark-deed stage. | `docs/reviews/p5-11a-artifact-followups-world-critic.md`, F5 | |
+| Q-P5-11a-6 | A Butcher's battle kills a quarter more of the defeated, but its sentence reads like any other battle. Should the sentence say it (for example "and gave no quarter"), and should the numbers be harsher still? | Recommended: say it in the sentence; leave the numbers. For the dark-deed stage. | the same review, F1 | |
+| Q-P5-11a-7 | Elves cast a relic out about twice as often as goblins (it follows from temper and length of reign). Keep that as character, or even it out over the races? | Recommended: keep it as character. | the same review, "For Paul" 4 | |
+| Q-P5-11a-8 | A cast-out relic names only its region in the chronicle, and the casting out has no aftermath. Should the chronicle name the place more closely (a peak, a ruin, a lake), ahead of P6's quest hooks? | Recommended: leave it to P6's site plans, where places get names; the world file already records the exact cell. | the same review, F3 | |
 
 (2026-11-29: Paul answered Q-P5-11a-1 to -4 and closed Q-V3D-04-6; the rows are in section 2.)
 

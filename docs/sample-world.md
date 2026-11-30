@@ -1,6 +1,6 @@
 # Sample world
 
-This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.31.0 (schema 15, history report format v12). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
+This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.32.0 (schema 15, history report format v13). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
 
 ## Generate, report, hash and render
 
@@ -11,9 +11,9 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
 # worldgen report v2
 [meta]
-content_hash = fc8dd8976973cb88e365eebbc53e0a07899b480ab03f27e3ceba84dad7227a54
+content_hash = f2d96b535e9c82512aa211b0c7db49adb93e8006d0f50ae29bdef3aba89243a6
 format = the-unmapped-world
-generator_version = 0.31.0
+generator_version = 0.32.0
 history_end_year = 6000
 param.civs_per_race = auto
 param.divine_activity = normal
@@ -42,11 +42,11 @@ climate = 1
 culture = 6
 event = 1030
 event_cause = 842
-event_kind = 118
-event_kind_role = 302
-event_kind_value = 134
+event_kind = 119
+event_kind_role = 306
+event_kind_value = 136
 event_participant = 2308
-event_value = 1587
+event_value = 1601
 faction = 3
 figure = 76
 god = 15
@@ -281,6 +281,7 @@ events_artifact_recovered = 2
 events_artifact_buried = 2
 events_artifact_corrupted = 1
 events_bearer_corrupted = 1
+events_artifact_cast_out = 0
 civilizations = 12
 civilizations_alive = 11
 settlements = 98
@@ -319,7 +320,7 @@ regions_held_human = 1
 regions_held_orc = 3
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-e9f66c274271df248d968718d4ef319854ca1930739597fa949a8df967cfb7b8
+6c9bb3efda7e946a65d4777a9286e9ab8627d2e0f2d16e63f56cc4e87fd498db
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png
@@ -331,7 +332,7 @@ The history of the same world, as a readable report (`--level full` lists every 
 
 ```
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --history
-# worldgen history v12
+# worldgen history v13
 level = summary
 ...
 [ages]
@@ -458,19 +459,19 @@ cults: 3 (present 3, hidden 0, ended 0)
   fa2 The Silver Ring of Naenmi, of g11 Naenmi: founded 5103 e543 by f31 Simie at si24 The Moon-Glade of Naenmi in s62 Tisiask; in c5 The Liemouvie Ring, c6 The Miaflie Court, c4 The Hold of Girinnam, c1 The Realm of Lecier, c7 The Duchy of Rudgor; faith of c5 The Liemouvie Ring since 5134, c4 The Hold of Girinnam since 5261; present
   fa3 The Teeth of Teackhear, of g14 Teackhear: founded 5783 e839 by f53 Gniskot at si33 The Pit of Teackhear in s52 Gizz Hole; in c3 The Gnokkirk Horde, c9 The Warband of Kal; present
 [artifacts]
-artifacts: 14 (kept 7, borne 0, hoarded 0, lost 0, buried 2, enshrined 5); made by smiths 8 (for other realms 0), casters 4, gods 2; of deep iron 0; changed hands 5; evil 1, rulers corrupted 1, bearers corrupted 1
-  ar5 Kok, a hauberk: made 5041 e479 by f30 Keenk of c2 The Warrens of Skruz-Snugg for c2 The Warrens of Skruz-Snugg; kept by c2 The Warrens of Skruz-Snugg since 5741 e816
+artifacts: 14 (kept 7, borne 0, hoarded 0, lost 0, buried 2, enshrined 5); made by smiths 8 (for other realms 0), casters 4, gods 2; of deep iron 0; changed hands 5; evil 1, rulers corrupted 1, bearers corrupted 1, cast out 0
+  ar11 The Red Sword of Ald'shol, a sword: made 5705 e783 by g2 Slatbeex for c9 The Warband of Kal; kept by c9 The Warband of Kal at s84 Azosh Fort since 5998 e1017; evil, corrupted 2
   ar2 Goggsnuk, a hammer: made 3214 e218 by f10 Skrag of c3 The Gnokkirk Horde for c3 The Gnokkirk Horde; buried with f51 Slorkskrot in rg8 Mason's Steppes since 5741 e817
-  ar8 Gatnik's Axe, an axe: made 5211 e577 by f37 Gnaslaz of c3 The Gnokkirk Horde for c3 The Gnokkirk Horde; kept by c3 The Gnokkirk Horde since 5987 e999
   ar1 Glosthi, a hammer: made 2494 e69 by f5 Thievaerae of c1 The Realm of Lecier for c1 The Realm of Lecier; buried with f9 Innres in rg47 Samael's Fall since 3459 e311
-  ar11 The Red Sword of Ald'shol, a sword: made 5705 e783 by g2 Slatbeex for c9 The Warband of Kal; kept by c9 The Warband of Kal since 5998 e1017; evil, corrupted 2
-  ar14 The Black Hauberk of Skurkkark, a hauberk: made 5978 e984 by f64 Snoskuzz of c2 The Warrens of Skruz-Snugg for c2 The Warrens of Skruz-Snugg; kept by c2 The Warrens of Skruz-Snugg since 5989 e1005
   ar4 Khoukna's Rune-Staff, a staff: made 4285 e411 by f26 Thror of c4 The Hold of Girinnam at si16 The Rune-Tower of Thror for c4 The Hold of Girinnam; at si16 The Rune-Tower of Thror since 4451 e445
   ar6 Damwuck, a staff: made 5048 e486 by f32 Hemgent of c7 The Duchy of Rudgor at si20 The Tower of Hemgent for c7 The Duchy of Rudgor; at si20 The Tower of Hemgent since 5086 e533
+  ar7 Wynflie, a staff: made 5074 e524 by f31 Simie of c5 The Liemouvie Ring at si17 Simie's Moonspire for c5 The Liemouvie Ring; at si17 Simie's Moonspire since 5180 e570
+  ar12 The Moon-Orb of Miaskmie, an orb: made 5748 e820 by f52 Whaetiefli the Learned of c5 The Liemouvie Ring at si31 Whaetiefli's Moonspire for c5 The Liemouvie Ring; at si31 Whaetiefli's Moonspire since 5946 e937
+  ar3 Sleet-Snuzz, an idol: made 3406 e291 by g1 Esis at si13 The Bone-House of Esis for c2 The Warrens of Skruz-Snugg; at si13 The Bone-House of Esis since 3406 e291
   and 6 more
 ```
 
-The summary of this world is 677 lines: the ages, a chronicle of the 237 most notable of its 1,030 events with every war's declaration, deciding battle and ending, a block per civilization with its wars and adversaries, and the present day with its ruins, refuges, open wars and standing claims.
+The summary of this world is 676 lines: the ages, a chronicle of the 237 most notable of its 1,030 events with every war's declaration, deciding battle and ending, a block per civilization with its wars and adversaries, and the present day with its ruins, refuges, open wars and standing claims.
 
 ## About the hash and the maps
 

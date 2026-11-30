@@ -8,7 +8,7 @@ A single-player, first-person, open-world RPG whose world and history are genera
 
 ![The world viewer playing the history of one human realm of a generated world: territory by year, settlements and ruins, wars and plagues, and the events as sentences](docs/images/viewer-history-movie.gif)
 
-*The world viewer playing the four centuries of one realm's generated history (the Ghuughzuz Horde, seed 42, generator 0.31.0): territory by year, settlements and ruins as markers, and each event as a sentence. Every name, border and war comes from the seed.*
+*The world viewer playing the four centuries of one realm's generated history (the Ghuughzuz Horde, seed 42, generator 0.32.0): territory by year, settlements and ruins as markers, and each event as a sentence. Every name, border and war comes from the seed.*
 
 ## Contents
 
@@ -46,7 +46,7 @@ The full design is in [`docs/design/design.md`](docs/design/design.md).
 
 ## Status
 
-The project is in the world generator prototype, phase P5 (History depth) of P0 to P6. P0 to P4 are done and approved. Every stage of P5 is merged. The generator is at version 0.31.0, schema 15, history report format v12. The record of every merged stage is in [`CHANGELOG.md`](CHANGELOG.md).
+The project is in the world generator prototype, phase P5 (History depth) of P0 to P6. P0 to P4 are done and approved. Every stage of P5 is merged, with the artifact follow-ups (P5-11a). The generator is at version 0.32.0, schema 15, history report format v13. The record of every merged stage is in [`CHANGELOG.md`](CHANGELOG.md).
 
 What exists today:
 
@@ -57,7 +57,7 @@ What exists today:
 - **A 3D terrain preview** on Terrain3D: a world flown over, with scanned ground textures, tree species by place, ground cover, woods corrupted by the history, and markers.
 - **Identical worlds** on Linux and Windows with GCC, Clang and MSVC, checked in CI.
 
-Now: follow-ups to artifacts (P5-11a), then Paul's review of P5. Next: a factions stage (guilds founded in history), then P6 Derivation and polish.
+Now: a small stage that makes a corrupted ruler commit a dark deed, then Paul's review of P5. Next: a factions stage (guilds founded in history), then P6 Derivation and polish.
 
 ## Timeline
 
@@ -70,7 +70,7 @@ The work is the world generator prototype: seven phases, P0 to P6, that deliver 
 | **P2 Viewer v0** | Godot and C++ extension, 2D map with switchable layers | Done 2026-11-15 |
 | **P3 History core** | Races, ages, civilizations, settlements, wars, event log, history report | Done 2026-11-22, approved by Paul |
 | **P4 Viewer v1** | Timeline, territory by year, markers, browser, history movie | Done 2026-11-24, approved by Paul |
-| **P5 History depth** | Monsters, race relations, alliances, figures, depths, gods and cults, artifacts | All stages merged 2026-11-29; Paul's review next |
+| **P5 History depth** | Monsters, race relations, alliances, figures, depths, gods and cults, artifacts | All stages merged 2026-11-29, artifact follow-ups on 2026-11-30; a small dark-deed stage, then Paul's review |
 | **3D terrain track** | A world flown over in 3D on Terrain3D | In progress since 2026-11-27; V3D-01 to V3D-09 merged, V3D-10 performance in build |
 | **P6 Derivation and polish** | Sites, dungeons, quest hooks and spellbooks derived from history; settings on the command line | Not started |
 
@@ -87,9 +87,9 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
 # worldgen report v2
 [meta]
-content_hash = fc8dd8976973cb88e365eebbc53e0a07899b480ab03f27e3ceba84dad7227a54
+content_hash = f2d96b535e9c82512aa211b0c7db49adb93e8006d0f50ae29bdef3aba89243a6
 format = the-unmapped-world
-generator_version = 0.31.0
+generator_version = 0.32.0
 history_end_year = 6000
 param.civs_per_race = auto
 param.divine_activity = normal
@@ -104,7 +104,7 @@ stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history
 ...
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-e9f66c274271df248d968718d4ef319854ca1930739597fa949a8df967cfb7b8
+6c9bb3efda7e946a65d4777a9286e9ab8627d2e0f2d16e63f56cc4e87fd498db
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png
@@ -114,7 +114,7 @@ Full report and the rest of the output: [`docs/sample-world.md`](docs/sample-wor
 
 ```
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --history
-# worldgen history v12
+# worldgen history v13
 level = summary
 ...
 [ages]
@@ -142,7 +142,7 @@ civilizations alive: 11 of 12
 ...
 ```
 
-The summary of this world is 677 lines: the ages, a chronicle of the 237 most notable of its 1,030 events with every war's declaration, deciding battle and ending, a block per civilization with its wars and adversaries, and the present day with its ruins, refuges, open wars and standing claims.
+The summary of this world is 676 lines: the ages, a chronicle of the 237 most notable of its 1,030 events with every war's declaration, deciding battle and ending, a block per civilization with its wars and adversaries, and the present day with its ruins, refuges, open wars and standing claims.
 
 Full excerpt: [`docs/sample-world.md`](docs/sample-world.md).
 

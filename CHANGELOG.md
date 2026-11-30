@@ -4,6 +4,17 @@ This file holds the detail of every merged stage of The Unmapped, newest first. 
 
 Entries are headed by the generator version where the stage changed the world, or by the date and stage name where it did not. The text of each entry is the stage's record from the README's former Status and Timeline sections.
 
+## 0.32.0 (2026-11-30): P5-11a artifact follow-ups
+
+- P5-11a merged on 2026-11-30 (generator 0.32.0, schema 15 unchanged, history report format v13). It answers the world critic's review of artifacts with the rules Paul decided on 2026-11-29.
+- Casting out: when an evil artifact would corrupt a ruler, general or hero, a wise or strong one may see the corruption and cast the artifact out, remembered as "the Wise", "the Unbowed" or "the Steadfast". About one corruption in four ends this way (24.5% and 21.5% on two samples of 100 worlds), so a line of corrupted holders is sometimes long and sometimes short. The relic is then lost at a definite place in the realm's home region, which P6's quest hooks can use.
+- Corruption has consequences a reader can follow: sacks by the side of a ruler turned warlike, spoils decisions and betrayals by a grasping one cite the corruption, and a Butcher gives no quarter (a quarter more of the defeated die in a battle such a general wins, and the battle cites the corruption). About 16% of corruptions are cited by a later event; a small stage of its own will make a corrupted ruler always commit a dark deed.
+- A corrupted figure's epithet ("the Dark", "the Butcher", "the Forsworn") leads its other epithets and prints only from the corruption on. An evil god's gift is worded as a dark gift ("offered ... in its affliction", "as the price of its favour").
+- Report v13: same-step takings, hoardings and losses are grouped into one line, the summary's artifact lines are ordered by interest with the seat named and repeats collapsed, and a reign's tag shows a corrupted temper.
+- In the viewer a cast-out artifact shows as a lost artifact with its marker, hover text and event; headless check B18 on a fifth check world.
+- Measured on default seeds 0 to 99 (and 100 to 199): a casting out in 29 (36) worlds, a corrupted general or hero in 26 (38), 77 battles won by a Butcher, wars median 26 (25), standing settlements 84.5 (86). The world critic's verdict: merge; no contradiction in sixteen worlds.
+- Reviews: `docs/reviews/p5-11a-artifact-followups-audit.md`, `-validation.md`, `-world-critic.md`.
+
 ## 2026-11-29: 3D terrain track, V3D-07 to V3D-09
 
 - Stages V3D-07 to V3D-09 of the 3D terrain track merged on 2026-11-29 (built in the second session, flown and tuned with Paul; no world change, nothing under `worldgen/` or `tools/`).
