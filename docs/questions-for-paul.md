@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 1, decided 250, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 1, decided 282, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -18,11 +18,11 @@ None.
 
 ### Not blocking
 
-From the 3D terrain track (merged 2026-11-28):
-
 | # | Question | Recommendation / what the build does now | Source | Answer |
 | --- | --- | --- | --- | --- |
-| Q-V3D-04-6 | The banding of the rock on steep mountain faces in the 3D preview. | Left as built until the textures stage replaces the placeholder rock. | `docs/specs/v3d-04-look-pass.md`, "Paul's review" | open until the textures stage |
+| Q-V3D-08-11 | Written confirmation from the WOODLAND author that the permission for the model shapes covers this use (three vegetation sets keep WOODLAND geometry; no WOODLAND texture is used). | Not needed for the merge; wanted before a public release. The sets can be replaced if it does not come. | `docs/specs/v3d-08-ground-cover-and-models.md` 20, `v3d-09-vegetation-variety.md` 17 | open until a public release |
+
+(2026-11-29: Paul answered Q-P5-11a-1 to -4 and closed Q-V3D-04-6; the rows are in section 2.)
 
 (2026-11-28: Paul answered the seven questions of P5-11 artifacts; the rows are in section 2.)
 
@@ -52,6 +52,10 @@ Recorded in `proposals.md` as "Artifacts: Paul's answers to Q-P5-11-1 to 7" (on 
 | Q-P5-11-5 | The kinds: five classes (arms, armour, regalia, relic, staff) and fifteen kinds (axe, chalice, crown, hammer, hauberk, helm, idol, orb, reliquary, ring, sceptre, shield, spear, staff, sword). Take these, or add others (bows, banners, horns, cloaks)? | Recommended: take the fifteen. They are data only, so more can be added at any time without code. | `docs/specs/p5-11-artifacts.md` 21 (branch `p5/11-spec`) | Decided 2026-11-28: "Agree". |
 | Q-P5-11-6 | Lost, buried and enshrined artifacts are never found again in history (no one digs ruins or opens graves); only a slain monster's hoard, a won war and a fleeing cult move an artifact out of another's keeping. Is that right, so the present day has artifacts waiting for the player, or should heroes or rulers sometimes recover lost artifacts in history? | Recommended: lost things stay lost. It keeps them for the player, and recovery by a hero already happens through hoards. The build does this. | `docs/specs/p5-11-artifacts.md` 21 (branch `p5/11-spec`) | Decided 2026-11-28: "Yes". |
 | Q-P5-11-7 | Should a realm's regalia or relic held by another realm be a grievance (more strain toward the holder, its declaration of war citing the loss) that comes back when the realm wins a war against the holder? | Recommended: yes. It makes artifacts matter to history and gives ruler quest lines a real motive; the strain is small and calibrated. The build does this. | `docs/specs/p5-11-artifacts.md` 21 (branch `p5/11-spec`) | Decided 2026-11-28: "yes". |
+| Q-P5-11a-4 | Should a corrupted ruler always commit some act a reader can follow (a "dark deed" at the corruption itself, such as turning on a neighbour, an ally or their own general)? With the Butcher rule built, 16% of corruptions are cited by a later event (22.5% and 10.9% on the two samples); corrupted rulers, about 60% of corruptions, seldom declare a war in what is left of their reign. | Recommended: merge P5-11a as it is, and decide the dark deed as a small stage of its own, since it adds wars or betrayals and needs its own calibration. | `docs/design/proposals.md`, "P5-11a: the Butcher rule measured" (branch `p5/11a-int`) | Decided 2026-11-29: "I agree with your suggestion on merging P5-11a". P5-11a merges as it is; the dark deed is a small stage of its own, after it. |
+| Q-P5-11a-1 | How strong is "moderate"? When an evil artifact would corrupt a ruler, general or hero, how often does that figure see the corruption and cast the artifact out? | Recommended: about 28% (one in four; the spec allows 20% to 40%), which gives lines of one to five corrupted figures with an occasional longer one. The build starts there; it is data. | `docs/specs/p5-11a-artifact-followups.md` 22 (branch `p5/11a-spec`) | Decided 2026-11-29: "Sounds good". About one in four; the calibrated values stand (24.5% and 21.5% measured). |
+| Q-P5-11a-2 | The wording of an evil god's gift: "offered ... to <realm> in its affliction", "as the price of its favour", "under the mark it had set", "to bind it to the new faith". | Recommended: these phrases. They are data and can be reworded without a rule change. | `docs/specs/p5-11a-artifact-followups.md` 22 (branch `p5/11a-spec`) | Decided 2026-11-29: "Sounds good". The phrases stand. |
+| Q-P5-11a-3 | Names for those who resist a dark relic: `the Wise` (ruler), `the Unbowed` (general), `the Steadfast` (hero); and every corrupted figure carries `the Dark`, `the Butcher` or `the Forsworn` even when it was also a conqueror. | Recommended: these names, with the corruption epithet ahead of `the Conqueror`. | `docs/specs/p5-11a-artifact-followups.md` 22 (branch `p5/11a-spec`) | Decided 2026-11-29: "Great". The names stand, with the corruption epithet ahead of `the Conqueror`. |
 
 ### The 3D terrain track, V3D-01 to V3D-05 (answered by Paul in the second session, 2026-11-27 and 2026-11-28)
 
@@ -65,6 +69,11 @@ Asked and answered in the laptop session; each spec records the question, the op
 | Q-V3D-04-1 to 5 | The look pass: mountains, snow line, shrubs, the sea's horizon. | Built on the recommendations while Paul was away. | `docs/specs/v3d-04-look-pass.md` 14, "Paul's review" | Decided 2026-11-28: reviewed and accepted (Q-V3D-04-6 stays open, section 1). |
 | Q-V3D-05-1 to 8 | Markers for settlements, ruins and sites in 3D: models, beacons, labels, the tour, the jump view. | Built on the recommendations while Paul was away. | `docs/specs/v3d-05-markers.md` 16, "Paul's review" | Decided 2026-11-28: accepted as a map-mode view. Q-V3D-05-1 and -5 reversed by Paul (trees cleared in and thinned around towns; nothing stands in water) and deferred to P6's site plans; Q-V3D-05-6 decided as "lighten the mine beacon", built in V3D-06. |
 | Q-V3D-06-1 to 5 | Rugged ground at walking height: vertex spacing, the amount of detail, boulders, level pads under places, where rock shows. | As recommended, except Q-V3D-06-4. | `docs/specs/v3d-06-rugged-ground.md` 19 | Decided 2026-11-28: 4 m at every map size; detail as recommended, then retuned twice on Paul's flights; boulders and rugged ground; pads under every place that ever stood (against the recommendation); rock from the detailed slope. Accepted after his second flight: "that looks good". |
+| Q-V3D-04-6 | The banding of the rock on steep mountain faces in the 3D preview. | Left as built until the textures stage replaces the placeholder rock. | `docs/specs/v3d-04-look-pass.md`, "Paul's review" | Decided 2026-11-29: "The rock banding has already been addressed in the V3D revisions on my laptop". Closed; the fix arrives on `main` when the later `v3d/*` stages are merged. |
+| Q-V3D-07-1 to 4 | Real ground textures and the lighting pass: sources, the texture set, tinting to the 2D map, the light. | As recommended. | `docs/specs/v3d-07-real-textures-and-light.md` 16 | Decided 2026-11-28: recommendations accepted; CC0 only, Poly Haven first and ambientCG second; tuned after Paul's flight. |
+| Q-V3D-08-1 to 10 | Ground cover and real models: cover kinds, model sources, levels of detail, budgets, the WOODLAND source. | As recommended (1 to 6); 7 to 10 after the build. | `docs/specs/v3d-08-ground-cover-and-models.md` 19 and 20 | Decided 2026-11-28 and 2026-11-29: recommendations accepted; no WOODLAND texture is used, its model shapes may stay for now (Q-V3D-08-9). |
+| Q-V3D-09-1 to 6 | Vegetation variety and corrupted woods: which history counts as evil, gaps to fill, WOODLAND shapes, the asset budget, meadow flowers, lilac; and the licence policy. | As recommended. | `docs/specs/v3d-09-vegetation-variety.md` 17 | Decided 2026-11-29: recommendations accepted, except lilac at 5% of lowland shrubs; licences CC0, CC BY and CC BY-SA, recorded per asset; no non-commercial, no-derivatives, AI-generated or commercial-game-derived assets. |
+| Q-V3D-10-1 to 7 | The performance stage of the 3D track. | See the spec. | `docs/specs/v3d-10-*.md` (branch `v3d/10-spec`, not yet merged) | Decided 2026-11-29 in the second session; the spec records Paul's answers. |
 
 ### Answered by Paul on 2026-11-25 (in this file)
 

@@ -1,0 +1,85 @@
+Credits for the assets under game/assets/. Generated from the manifests by make_credits.py; do not edit.
+
+Attribution required
+--------------------
+This work is based on "3 English Oak Set (Quercus Robur) *Updated" (https://sketchfab.com/3d-models/3-english-oak-set-quercus-robur-updated-750fac732a8c453e9dd748f1396275fa) by yag1z (https://sketchfab.com/yag1z) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) Modified: Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only.
+  Used as: yg_dead_oak_1, yg_dead_oak_2
+
+This work is based on "Bush models pack (gameready, LODs)" (https://sketchfab.com/3d-models/bush-models-pack-gameready-lods-f2d9ffd3e6a94cf0b9464ccd66a4c2f8) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) Modified: Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only.
+  Used as: lp_bush_large_1, lp_bush_large_2, lp_bush_medium_1, lp_bush_medium_2, lp_bush_small_1, lp_bush_small_2
+
+This work is based on "Daisy models pack (realistic, optimized)" (https://sketchfab.com/3d-models/daisy-models-pack-realistic-optimized-0748471f99f2416a8b66b522c293720f) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) This work is based on "Clover (game ready, lowpoly)" (https://sketchfab.com/3d-models/clover-game-ready-lowpoly-4f637654bdea448caa3e9503caca338d) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) This work is based on "Undergrowth pack (lowpoly, game-ready)" (https://sketchfab.com/3d-models/undergrowth-pack-lowpoly-game-ready-c98b4c1a15aa447a97cb76df127c1c78) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) This work is based on "Broadleaf plants pack (gameready, LODs)" (https://sketchfab.com/3d-models/broadleaf-plants-pack-gameready-lods-67ec484b217647a8b7ba2994fbe2283c) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) Modified: One plant of each pack baked from the side (the clovers from 35 degrees above) into one 2048 x 1024 atlas on crossed cards; re-encoded.
+  Used as: lp_meadow_herbs
+
+This work is based on "Dead Trees Demo" (https://sketchfab.com/3d-models/dead-trees-demo-9bdd36641ef541adb51f0d01ddb07b2c) by Quadra3D (https://sketchfab.com/Quadra3D) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) Modified: Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only.
+  Used as: qd_dead_blighted_1, qd_dead_blighted_2, qd_dead_natural_1, qd_dead_natural_2
+
+This work is based on "Five Birch trees pack (lowpoly, LODs)" (https://sketchfab.com/3d-models/five-birch-trees-pack-lowpoly-lods-08fe5117138e4fdaa7ca440ef1201e07) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) Modified: Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only.
+  Used as: lp_birch_1, lp_birch_2, lp_birch_3, lp_birch_4, lp_birch_5
+
+This work is based on "Five Birch trees pack (lowpoly, LODs)" (https://sketchfab.com/3d-models/five-birch-trees-pack-lowpoly-lods-08fe5117138e4fdaa7ca440ef1201e07) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) Modified: Derived dead tree: foliage cards removed, a seeded share of small branches and twigs pruned, top broken at 62 % of the height; bark greyed by a tint at run time; converted to glb; LODs reduced; impostors rebaked; bark maps resized and re-encoded.
+  Used as: lp_dead_birch_2
+
+This work is based on "Five Birch trees pack (lowpoly, LODs)" (https://sketchfab.com/3d-models/five-birch-trees-pack-lowpoly-lods-08fe5117138e4fdaa7ca440ef1201e07) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) Modified: Derived dead tree: foliage cards removed, a seeded share of small branches and twigs pruned; bark greyed by a tint at run time; converted to glb; LODs reduced; impostors rebaked; bark maps resized and re-encoded.
+  Used as: lp_dead_birch_1
+
+This work is based on "Grass pack (lowpoly, game-ready)" (https://sketchfab.com/3d-models/grass-pack-lowpoly-game-ready-422f42f618d342c6958b02613dc57403) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) Modified: Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only.
+  Used as: lp_tall_grass
+
+This work is based on "Lilac bush pack (12 vars, LODs, game ready)" (https://sketchfab.com/3d-models/lilac-bush-pack-12-vars-lods-game-ready-10312697ec994fc99355cb94f1963a2e) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) Modified: Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only.
+  Used as: lp_lilac_1, lp_lilac_2, lp_lilac_3
+
+This work is based on "Maple trees pack (lowpoly, game ready, LODs)" (https://sketchfab.com/3d-models/maple-trees-pack-lowpoly-game-ready-lods-b5d2833c258f4054a01ee2b4ef85adf0) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) Modified: Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only.
+  Used as: lp_maple_large_1, lp_maple_large_2, lp_maple_medium_1, lp_maple_medium_2, lp_maple_small
+
+This work is based on "Maple trees pack (lowpoly, game ready, LODs)" (https://sketchfab.com/3d-models/maple-trees-pack-lowpoly-game-ready-lods-b5d2833c258f4054a01ee2b4ef85adf0) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) Modified: Derived dead tree: foliage cards removed, a seeded share of small branches and twigs pruned, top broken at 70 % of the height; bark greyed by a tint at run time; converted to glb; LODs reduced; impostors rebaked; bark maps resized and re-encoded.
+  Used as: lp_dead_maple_2
+
+This work is based on "Maple trees pack (lowpoly, game ready, LODs)" (https://sketchfab.com/3d-models/maple-trees-pack-lowpoly-game-ready-lods-b5d2833c258f4054a01ee2b4ef85adf0) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) Modified: Derived dead tree: foliage cards removed, a seeded share of small branches and twigs pruned; bark greyed by a tint at run time; converted to glb; LODs reduced; impostors rebaked; bark maps resized and re-encoded.
+  Used as: lp_dead_maple_1
+
+This work is based on "Oak trees pack (17var, LODs, seasons, gameready)" (https://sketchfab.com/3d-models/oak-trees-pack-17var-lods-seasons-gameready-a5e4e64f9f1d4089bdcc6170a9333393) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) Modified: Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only.
+  Used as: lp_oak_big_1, lp_oak_big_2, lp_oak_large_1, lp_oak_large_2, lp_oak_medium, lp_oak_small
+
+This work is based on "Oak trees pack (17var, LODs, seasons, gameready)" (https://sketchfab.com/3d-models/oak-trees-pack-17var-lods-seasons-gameready-a5e4e64f9f1d4089bdcc6170a9333393) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) Modified: Derived dead tree: foliage cards removed, a seeded share of small branches and twigs pruned, top broken at 68 % of the height; bark greyed by a tint at run time; converted to glb; LODs reduced; impostors rebaked; bark maps resized and re-encoded.
+  Used as: lp_dead_oak_2
+
+This work is based on "Oak trees pack (17var, LODs, seasons, gameready)" (https://sketchfab.com/3d-models/oak-trees-pack-17var-lods-seasons-gameready-a5e4e64f9f1d4089bdcc6170a9333393) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) Modified: Derived dead tree: foliage cards removed, a seeded share of small branches and twigs pruned; bark greyed by a tint at run time; converted to glb; LODs reduced; impostors rebaked; bark maps resized and re-encoded.
+  Used as: lp_dead_oak_1
+
+This work is based on "Pine trees pack (lowpoly, game ready, LODs)" (https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-e1e9c07b8e2e445c943fec660beefba2) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) Modified: Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only.
+  Used as: lp_pine_big_1, lp_pine_big_2, lp_pine_large, lp_pine_medium_1, lp_pine_medium_2, lp_pine_small
+
+This work is based on "Pine trees pack (lowpoly, game ready, LODs)" (https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-e1e9c07b8e2e445c943fec660beefba2) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) Modified: Derived dead tree: foliage cards removed, a seeded share of small branches and twigs pruned, top broken at 60 % of the height; bark greyed by a tint at run time; converted to glb; LODs reduced; impostors rebaked; bark maps resized and re-encoded.
+  Used as: lp_dead_pine_2
+
+This work is based on "Pine trees pack (lowpoly, game ready, LODs)" (https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-e1e9c07b8e2e445c943fec660beefba2) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) Modified: Derived dead tree: foliage cards removed, a seeded share of small branches and twigs pruned; bark greyed by a tint at run time; converted to glb; LODs reduced; impostors rebaked; bark maps resized and re-encoded.
+  Used as: lp_dead_pine_1
+
+This work is based on "Realistic fir trees pack (LODS, gameready)" (https://sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-f58e8b6d733e4b0586e5b7db847b89e7) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) Modified: Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only.
+  Used as: lp_fir_1, lp_fir_2, lp_fir_3, lp_fir_4
+
+This work is based on "Realistic fir trees pack (LODS, gameready)" (https://sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-f58e8b6d733e4b0586e5b7db847b89e7) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) Modified: Derived dead tree: foliage cards removed, a seeded share of small branches and twigs pruned, top broken at 62 % of the height; bark greyed by a tint at run time; converted to glb; LODs reduced; impostors rebaked; bark maps resized and re-encoded.
+  Used as: lp_dead_fir_2
+
+This work is based on "Realistic fir trees pack (LODS, gameready)" (https://sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-f58e8b6d733e4b0586e5b7db847b89e7) by LOLIPOP (https://sketchfab.com/lolipop_1707) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) Modified: Derived dead tree: foliage cards removed, a seeded share of small branches and twigs pruned; bark greyed by a tint at run time; converted to glb; LODs reduced; impostors rebaked; bark maps resized and re-encoded.
+  Used as: lp_dead_fir_1
+
+This work is based on "Reed Plants Pack" (https://sketchfab.com/3d-models/reed-plants-pack-bc77ea5218e44f2dbc23b2a4aef0c898) by Nicholas-3D (https://sketchfab.com/Nicholas01) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) Modified: Stands composed of copies of the pack's five reeds (scaled, turned, leant) rendered from the side with Cycles into one cell of a 4-cell atlas whose cells also hold stands of the CC0 scans "Common reed (Phragmites australis)" (https://sketchfab.com/3d-models/none-91f546fb238149ff9e99a8594a3a2b58) by ffishAsia-and-floraZia, CC0 1.0, "Japanese reed (Phragmites japonicus)" (https://sketchfab.com/3d-models/none-365c33ce6b5a4a68898b97c69cfe0b2f) by ffishAsia-and-floraZia, CC0 1.0 and "Chinese silver grass (Miscanthus sinensis)" (https://sketchfab.com/3d-models/none-99f88f1b9a6b4313bc2380addee29791) by ffishAsia-and-floraZia, CC0 1.0 (its leaf); drawn on four vertical cards. The model's geometry is not used.
+  Used as: sc_reeds
+
+This work is based on "Scanned Stump Collection" (https://sketchfab.com/3d-models/scanned-stump-collection-56d6e23ecef141ba9e48b0d4a8dd3eea) by That's Cool Jack (https://sketchfab.com/thats_cool_jack) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) Modified: Converted to glb; variants selected; LODs selected or reduced; impostors rebaked; textures resized and re-encoded; summer atlas only.
+  Used as: tj_stump_1, tj_stump_2, tj_stump_3
+
+This work is based on "fern grass 02" (https://sketchfab.com/3d-models/fern-grass-02-93d1f6a261e24b8394d0ea41cf985ef9) by Digital screen official (https://sketchfab.com/ck212575) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) Modified: The model's frond texture only, turned and levelled in brightness, in a 3-cell atlas with two CC0 fronds rendered square-on with Cycles from "Holly fern (Cyrtomium sp.)" (https://sketchfab.com/3d-models/none-b96f9bfdad9445919b0a90b012a26f31) by ffishAsia-and-floraZia, CC0 1.0 and "Autumn fern (Dryopteris erythrosora)" (https://sketchfab.com/3d-models/none-26eb5b81f4934cba9fd6011e3203ec57) by ffishAsia-and-floraZia, CC0 1.0; drawn on six arching strips. The model's geometry is not used.
+  Used as: sc_ferns
+
+Used under the author's statement
+---------------------------------
+WOODLAND - Flora Overhaul (Nexus 48926): Juniper, Pine shrubs, Small pines (statement of 2026-11-28, quoted in the manifest)
+
+CC0 1.0 (no attribution required; listed with thanks)
+-----------------------------------------------------
+Poly Haven: boulder_01, brown_mud_02, brown_mud_03, coast_land_rocks_01, coast_sand_01, coast_sand_rocks_02, dead_tree_trunk, dead_tree_trunk_02, dry_branches_medium_01, dry_ground_01, fern_02, forest_leaves_03, grass_ground, grass_medium_01, grass_medium_02, gray_rocks, mud_forest, namaqualand_boulder_02, rock_08, rock_face, rock_moss_set_01, stone_01
+Sketchfab, ffishAsia-and-floraZia: sc_bracken, sc_silvergrass
+ambientCG: Grass004, Rock030, Snow006, leafset009

@@ -2,6 +2,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
 #include <stdexcept>
 #include <string>
 
@@ -110,6 +113,8 @@ void for_each_candidate(const VegetationInputs& in, int x0, int y0, int x1, int 
             const auto e = expected_counts(type, t, in.elevation[c]);
             const std::uint64_t hb = mix64(key0 ^ ((static_cast<std::uint64_t>(static_cast<std::uint32_t>(x)) << 32) |
                                                    static_cast<std::uint64_t>(static_cast<std::uint32_t>(y))));
+            InstancePlace place;
+            bool placed = false;  // the place is read only when the cell has a candidate
             for (std::uint64_t j = 0; j < VEGETATION_KINDS; ++j) {
                 const std::uint32_t ej = e[j];
                 if (ej == 0) {
@@ -136,6 +141,18 @@ void for_each_candidate(const VegetationInputs& in, int x0, int y0, int x1, int 
                     cand.instance.scale_pm = static_cast<std::uint16_t>(
                         static_cast<std::uint64_t>(info.scale_min_pm) + (range * ((h >> 30) & 0x3FF) + 511) / 1023);
                     cand.instance.tint = static_cast<std::uint8_t>((h >> 40) & 0xFF);
+                    cand.instance.ground = type;
+                    cand.instance.hash = h;
+                    if (!placed) {
+                        place = instance_place(in, x, y);
+                        placed = true;
+                    }
+                    cand.instance.elevation_dm = place.elevation_dm;
+                    cand.instance.north = place.north;
+                    cand.instance.steep = place.steep;
+                    cand.instance.river = place.river;
+                    cand.instance.poor = place.poor;
+                    cand.instance.stand = place.stand;
                     cand.thin = static_cast<std::uint32_t>(mix64(h ^ 0xD1B54A32D192ED03ull) >> 32);
                     cand.instance.y = in.ground != nullptr ? ground_height(*in.ground, X, Z) : ground_low(layout, in.heights, X, Z);
                     visit(cand);
@@ -146,6 +163,65 @@ void for_each_candidate(const VegetationInputs& in, int x0, int y0, int x1, int 
 }
 
 }  // namespace
+
+InstancePlace instance_place(const VegetationInputs& in, int x, int y) {
+    const int n = in.layout->n;
+    auto at = [n](int i, int j) {
+        return static_cast<std::size_t>(std::clamp(j, 0, n - 1)) * static_cast<std::size_t>(n) +
+               static_cast<std::size_t>(std::clamp(i, 0, n - 1));
+    };
+    InstancePlace p;
+    const std::size_t c = at(x, y);
+    p.elevation_dm = in.elevation[c];
+    // The gradient over the two neighbours each way (16 m cells).
+    const double gx = (static_cast<double>(in.heights[at(x + 1, y)]) - static_cast<double>(in.heights[at(x - 1, y)])) / 32.0;
+    const double gz = (static_cast<double>(in.heights[at(x, y + 1)]) - static_cast<double>(in.heights[at(x, y - 1)])) / 32.0;
+    p.steep = static_cast<std::uint8_t>(std::clamp(std::lround(std::hypot(gx, gz) * 255.0 / 0.8), 0L, 255L));
+    // North is -Z: a slope rising towards +Z faces north.
+    p.north = static_cast<std::uint8_t>(std::clamp(std::lround(gz * 255.0 / 0.4), 0L, 255L));
+    int near = 0;
+    if (!in.water.empty()) {
+        // The nearest water cell within three (Chebyshev), ring by ring.
+        const std::uint8_t* w = in.water.data();
+        for (int r = 1; r <= 3 && near == 0; ++r) {
+            const int j0 = std::max(y - r, 0);
+            const int j1 = std::min(y + r, n - 1);
+            const int i0 = std::max(x - r, 0);
+            const int i1 = std::min(x + r, n - 1);
+            for (int j = j0; j <= j1 && near == 0; ++j) {
+                const std::uint8_t* row = w + static_cast<std::size_t>(j) * static_cast<std::size_t>(n);
+                const bool edge = j == y - r || j == y + r;
+                for (int i = i0; i <= i1; i += (edge || i == x + r) ? 1 : std::max(1, x + r - i)) {
+                    if (row[i] != 0) {
+                        near = 4 - r;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    p.river = static_cast<std::uint8_t>(85 * near);
+    p.poor = in.timber.empty() ? 0 : static_cast<std::uint8_t>(255 - in.timber[c]);
+    // The stand: the nearest of the jittered sites of the 3 x 3 blocks around the cell's block.
+    const std::uint64_t key = mix64(in.seed ^ STAND_KEY);
+    const int bx = x >= 0 ? x / STAND_CELLS : -1;
+    const int by = y >= 0 ? y / STAND_CELLS : -1;
+    std::int64_t best = std::numeric_limits<std::int64_t>::max();
+    for (int j = by - 1; j <= by + 1; ++j) {
+        for (int i = bx - 1; i <= bx + 1; ++i) {
+            const std::uint64_t hs = mix64(key ^ ((static_cast<std::uint64_t>(static_cast<std::uint32_t>(i)) << 32) |
+                                                  static_cast<std::uint64_t>(static_cast<std::uint32_t>(j))));
+            const std::int64_t sx = static_cast<std::int64_t>(i) * STAND_CELLS + static_cast<std::int64_t>(hs % STAND_CELLS);
+            const std::int64_t sy = static_cast<std::int64_t>(j) * STAND_CELLS + static_cast<std::int64_t>((hs >> 16) % STAND_CELLS);
+            const std::int64_t d = (sx - x) * (sx - x) + (sy - y) * (sy - y);
+            if (d < best) {
+                best = d;
+                p.stand = static_cast<std::uint32_t>(hs >> 32);
+            }
+        }
+    }
+    return p;
+}
 
 std::vector<Candidate> place_candidates(const VegetationInputs& in, int x0, int y0, int x1, int y1) {
     check_inputs(in);
