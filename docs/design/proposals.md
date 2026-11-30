@@ -1697,3 +1697,17 @@ Status: as built, `gdext/README.md` ("Reduction round 2"); for the spec's as-bui
 
 One `perf_bench.sh` run (`flat`, stereo proxy, 2048, KDE Wayland with the viewer on X11 through PRIME offload) froze after its first path: GPU idle, the main thread asleep in `poll`, for 16 minutes until stopped. Our path switch has no wait that can last for ever, and three runs of the same options under Xvfb completed, so the likeliest cause is the NVIDIA driver's present through Xwayland with vsync off (immediate mode). A hang inside the engine's present cannot be caught from C++ on the main thread; the bench now ends such a run from a helper thread after 60 s without a frame and names where it stopped (`gdext/README.md`, "Bench watchdog"). For the game this matters beyond the bench: a desktop session whose presentation can stall silently is a risk for the flat-screen build on Linux Wayland, and a native Wayland display driver or the FIFO present mode may be worth trying if it recurs.
 
+
+### 3D terrain V3D-11: the VR viewer as built, and what Godot's OpenXR start-up allows from C++ (2026-11-30)
+
+Status: as built, `gdext/README.md` ("VR viewer"); for the spec's as-built revision. Nothing touches the design or a world file.
+
+- **Godot always registers its OpenXR interface**, also when OpenXR is off, and `OS::get_cmdline_args()` does not hold the engine's own options (`--xr-mode` is consumed), so an extension cannot tell "OpenXR not asked for" from "asked for and failed". The preview gives one reason for both (`OpenXR did not initialise (no runtime or no headset, or Godot started without --xr-mode on; see vr_view.sh)`); spec 3.3 step 1's `no OpenXR interface` cannot happen and T106's second case checks the one reason. Proposal for the game's start-up: decide XR at engine start (`--xr-mode` or the project setting), never later from the extension.
+- **Refusals do not stop the run** (6.2 as written), unlike the flat viewer's refusals, which stop a scripted run.
+- **A check needs a quit**: `--check` is refused with `--vr`, so T106 and T107 end by a test-only option `--vr-test-frames <n>` (not in the spec), which prints an `UNMAPPED-VR-CHECK` line and quits as Escape does. T106 runs headless in CTest (CI has no display); the Xvfb run was done by hand (no dialog, the flat window drew 570 counted frames).
+- **The summary line is also printed in the fallback** (runtime `none`, the window's size as eye), and frames there count as focussed.
+- **The start pose is placed again on the first focus**, when the head is first tracked (at open the head pose is still at the origin).
+- **`vr_summary_line` lives in `perf`** (the parts table names both `vr_move` and `perf`).
+- **Excused frames in the bench** (Q-V3D-10-8): the `UNMAPPED-PERF` path line and summary print `over 22.2 <q> (excused <x>)`, and V3 counts only frames that are not excused. The line format of V3D-10 6.3 changes.
+- **W73 reading**: the launch script removes Steam's `LD_PRELOAD` and Steam runtime `LD_LIBRARY_PATH` entries for Godot by default (`UNMAPPED_VR_KEEP_STEAM_ENV=1` keeps them), to be confirmed in the headset session.
+- **C++-only friction**: OpenXR-specific methods are called through `Object::call` on the `XRInterface` reference (no cast needed, no error when the method is missing); godot-cpp's `String + const char*` is ambiguous with GCC, so literals are wrapped in `godot::String`.

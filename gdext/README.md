@@ -839,3 +839,73 @@ P-fly at 2048, virtual display, CPU side (main p95 / render cpu p95, largest mai
 | `vr` stereo | 1.9 / 3.3 ms, 8.3 ms, 58, not counted | 2.1 / 3.5 ms, 8.1 ms, 0, 23.5 / 128 |
 
 `vr` stereo at 1024: late cells 0 (27), largest main + render cpu 11.2 ms (one frame of 128 nodes first drawn at 200 m/s). `flat`'s largest frame in round 2's run was a frame whose 128 `MultiMesh` creations took 12.7 ms on the main thread (once; the other run's largest was 16.6 ms of render cpu on a frame freeing 128); its cause is not found, likely the allocator under 2.4 GB of static memory. Whether V6 (`flat` mono P-fly p99 at most 16.7 ms) is now met needs the real display. `gdext-terrain-check` 227 s on `linux-gcc-debug` run alone, 88 s on release.
+
+### VR viewer (spec V3D-11)
+
+Spec `docs/specs/v3d-11-vr-viewer.md` r1. `--vr` shows the 3D preview in the headset through Godot's built-in OpenXR (SteamVR as the runtime, Quest 3 by Steam Link), at 1 m per unit, with a 960 x 540 mirror window on the laptop. Code: `vr_move` (plain C++ in `unmapped_terrain_core`: stick shaping, the walking direction, walk, run and fly, the snap turn about the head, ground following, the start pose, the options and refusals of 6), `vr_summary_line` and `excused_frame` in `perf`, `terrain_preview_vr.cpp` (OpenXR start-up, the rig, the frame, the measures, the quit), `gdext/tools/vr_view.sh` (the launch script). Unit tests U134 to U140 in `gdext/tests/vr_move_test.cpp`; T106 and T107 at the end of `cmake/terrain_check.cmake`; T108 is the CTest entry `gdext-vr-script-check` (`cmake/vr_view_check.cmake`, Linux, with Terrain3D).
+
+**Paul's launch command** (Linux; builds nothing; the normal `linux-gcc-release` tree configured with `-DUNMAPPED_BUILD_GDEXT=ON -DUNMAPPED_BUILD_TERRAIN3D=ON` and built):
+
+```
+gdext/tools/vr_view.sh --dry-run ~/.cache/the-unmapped/out/perf/seed42-1024.db --at-forest   # the checks and the command only
+gdext/tools/vr_view.sh ~/.cache/the-unmapped/out/perf/seed42-1024.db --at-forest             # the run
+```
+
+The script checks the build tree (editor, extension, Terrain3D), the world file (a relative path is made absolute), that the active OpenXR runtime (the first that exists of `$XR_RUNTIME_JSON`, `~/.config/openxr/1/active_runtime.json`, `/etc/xdg/openxr/1/active_runtime.json`) is SteamVR (else it prints the fix and exits 2; it never sets the runtime itself), notes when no `vrserver` runs, adds the NVIDIA PRIME variables when `nvidia-smi` exists, and runs
+
+```
+<editor> --xr-mode on --resolution 960x540 --path <build>/game res://viewer3d/terrain_preview.tscn -- <world> --vr [viewer options]
+```
+
+with its output on the terminal and in `~/.cache/the-unmapped/out/vr/<date>-<time>.log` (under `UNMAPPED_BUILD_ROOT` when set). Options before the world: `--preset`, `--build-dir`, `--dry-run`. When `LD_PRELOAD` is set (Steam's overlay) or `LD_LIBRARY_PATH` holds Steam runtime entries, the script removes them for Godot and says so (W73, the likelier reading: Steam's libraries upset Vulkan start-up more often than they help); `UNMAPPED_VR_KEEP_STEAM_ENV=1` keeps them.
+
+**Viewer options** with `--vr`: the start (`--at x y`, `--at-forest`, `--at-peak`, `--at-marker`, `--at-wood`, `--at-corruption`, `--heading`), `--above <m>` and `--alt <m>` (start in fly mode), every drawing option (`--quality`, `--lod-scale`, `--render-scale`, `--year`, `--no-markers`, ...), and `--vr-move head|hand` (walk where the head or the left hand points; default head), `--vr-lift <m>` (0 to 2, added to the height: seated play, for example 0.5), `--vr-eye <m>` (1.0 to 2.2: on foot the eyes are held at that height above the ground whatever the posture; `--vr-lift` is then ignored; default off, the tracked height). `--vr` implies `--quality vr` and `--hud off`; an explicit `--quality flat` wins (`TerrainPreview: vr: quality flat by option`). Refused with `--vr`, the run going on without them: `--stereo-proxy`, `--perf`, `--perf-frames`, `--screenshot`, `--shot-sequence`, `--bench`, `--check`, `--gpu-view`, `--picture-diff`, `--pitch`, `--hud on` (`TerrainPreview: <option> cannot be combined with --vr`); value errors print and keep the default (`--vr-move <v>: head or hand`, `--vr-lift <v>: 0 to 2`, `--vr-eye <v>: 1.0 to 2.2`); `--vr-move`, `--vr-lift`, `--vr-eye` without `--vr`: `<option> needs --vr`.
+
+**Controls** (5.2): on foot (the default, the mode to judge first) left stick walks at 1.4 m/s, held left grip runs at 6 m/s, the ground follows under the head (smoothed, tau 0.15 s, never more than 0.25 m under rising ground); right stick left or right snaps 30 degrees about the head; right A enters fly mode (left stick 8 m/s, with grip 40; right stick up and down 4 or 20 m/s; 0 to 2,000 m above the ground) and A again cuts back to the ground; right B goes back to the start pose; Escape in the laptop window quits. Movement is ignored while the session is not focussed (headset off). On the first focus the start pose is put again under the tracked head. Exit prints
+
+```
+UNMAPPED-VR v1: map <N> quality <level> eye <w>x<h> refresh <hz> gpu "<adapter>" runtime "<name>": frames <n>, seconds <s>; interval median, p95, p99, max ms; own median, p95, p99 ms; gpu median, p95 ms; main median, p95 ms; render cpu median, p95 ms; own over 11.1 <o>; interval over 16.7 <p>, over 22.2 <q> (excused <x>)
+```
+
+over the frames after the near tier and cover first settled, while focussed (also when the window is closed). Pass in the headset: own p95 at most 9.0 ms, own p99 at most 11.1 ms, `over 22.2` minus `excused` 0.
+
+**When OpenXR does not start** (no runtime, no headset, or Godot without `--xr-mode on`), the preview prints `TerrainPreview: vr: OpenXR did not initialise (...); falling back to the flat window` and runs as the flat viewer at the start pose (eye height 1.7 m on foot, or `--vr-eye`, `--above`, `--alt`), with `--quality vr` and the HUD off; the exit status is unchanged.
+
+**Project settings** (`game/project.godot`): `xr/openxr/enabled=false` (only `--xr-mode on` starts OpenXR, so the 2D viewer and the checks never do), `xr/openxr/startup_alert=false` (no dialog), `xr/openxr/reference_space=2` (Local Floor). No action map file: Godot builds its default action map at run time (actions `primary`, `grip`, `ax_button`, `by_button` used here); the editor binary saves it as `res://openxr_action_map.tres` in the run copy `<build>/game/`, never in `game/`.
+
+**By hand, no headset** (agents, Xvfb only): `UNMAPPED_VR_PROXY_TEST=1` in the environment makes `--vr` drive the rig and the movement through the stereo proxy interface instead of OpenXR (untracked, focussed), to run the OpenXR path's own code; `--vr-test-frames <n>` (test only, not in the spec) prints `UNMAPPED-VR-CHECK: mode <openxr|fallback>; quality; hud; stereo proxy; interfaces; camera` after n frames and quits as Escape does (T106, T107).
+
+**The to-verify points (14)** as settled here:
+
+| Id | Outcome |
+| --- | --- |
+| W66 | Godot 4.7.2 registers its OpenXR interface whether or not OpenXR is enabled, and `OS::get_cmdline_args()` drops `--xr-mode`, so the preview cannot tell "not asked for" from "failed": both give the `did not initialise` reason (spec: `no OpenXR interface` without `--xr-mode on`). With `--xr-mode on` the engine tries at start-up; calling `initialize()` again on the failed interface prints nothing more (headless and Xvfb, runtime file absent). |
+| W67 | `xr/openxr/startup_alert=false` exists and works: with `--xr-mode on` and no runtime the run printed `OpenXR was requested but failed to start` and went on, no dialog (Xvfb, 600 frames, 33 s). |
+| W68 | Local Floor set; whether SteamVR has `XR_EXT_local_floor` or Godot emulates it needs the headset (H3). Fallback if wrong: `reference_space=1` (Stage). |
+| W69 | Runtime name and version from `XRInterface::get_system_info()` (`XRRuntimeName`, `XRRuntimeVersion`, strings in the 4.7.2 editor); refresh rates through `OpenXRInterface`'s `get_available_display_refresh_rates`, `set_display_refresh_rate`, `get_display_refresh_rate` (in godot-cpp's API). Values under SteamVR: headset. |
+| W70 | Godot's documentation: "Godot will automatically create a default action map if no action map file is found". Names of the default map: from Godot's source as recalled; to confirm (H5). |
+| W71 | Headset. |
+| W72 | `use_xr` on the root viewport; Godot is expected to show the left eye in the window. Headset (H6). |
+| W73 | Steam shortcut: headset session (H1); the script's environment cleaning is the chosen reading. |
+| W74 | The prewarm now hangs under the XR head; `--render-scale` sets the root viewport's 3D scale, which the XR viewport uses. Headset. |
+
+**To confirm in the headset** (Paul, one session; H1 to H7 of 11.3 with these): the in-headset picture and mirror (W72); the eye height standing and seated, Local Floor (W68); the controller profile and that the left stick, grip, A, B and right stick act (W70, W71; the simple profile gives a view without movement); the runtime line `TerrainPreview: vr: OpenXR runtime "...", refresh <hz>, eye <w>x<h>` (W69: 90 Hz expected; 0 reported is replaced by 90); the Steam shortcut starting Godot on the NVIDIA GPU (W73; if it fails, try `UNMAPPED_VR_KEEP_STEAM_ENV=1` in the launch options' environment, or start the script from a terminal); `--render-scale` (W74); paste the `UNMAPPED-VR v1` line back.
+
+**Paul's headset checklist** (11.3; pass or a note per line):
+
+1. H1: `vr_view.sh --dry-run <world>` passes; then the Steam entry starts the viewer in the headset.
+2. H2: scale feels human: trees, slopes and a walk of 50 m look and take as long as they should.
+3. H3: horizon level; standing and seated both put the eyes sensibly above ground (`--vr-lift 0.5` seated; `--vr-eye 1.7` to try the fixed eye height).
+4. H4: no judder walking on flat and rough ground, and flying at full fast speed.
+5. H5: every control above works; snap turn and fly toggle comfortable; no sickness after 10 minutes.
+6. H6: the mirror window shows the view; Escape quits and prints the `UNMAPPED-VR` line (paste it back).
+7. H7: the look of `vr` (tree cards from about 50 m) is acceptable. If own p95 is at most 7.0 ms at the forest walk, also try `--lod-scale 700`.
+
+**Steam entry, A (non-Steam shortcut), added by hand; nothing edits Steam's files:**
+
+1. In the Steam client on the laptop: Games > Add a Non-Steam Game to My Library > Browse.
+2. Set the file type to "All files", choose `<repo>/gdext/tools/vr_view.sh` (the repository checkout), then Add Selected Programs.
+3. Right-click the new entry > Properties: name `The Unmapped VR`; Target `"<repo>/gdext/tools/vr_view.sh"`; Start in `"<repo>"`; Launch options: the absolute world path and any viewer options, for example `/home/<you>/.cache/the-unmapped/out/perf/seed42-1024.db --at-forest`.
+4. Start it from the Steam library on the laptop, or from the SteamVR dashboard's library in the headset if it lists it (if not, start it from the laptop before putting the headset on). Changing the world means editing the launch options. The log is in `~/.cache/the-unmapped/out/vr/`.
+
+Before the first run, SteamVR must be the active OpenXR runtime (SteamVR > Settings > OpenXR or Developer > "Set SteamVR as OpenXR runtime"); the script names the file it found and stops otherwise.
