@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 1, decided 299, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 2, decided 299, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -21,6 +21,7 @@ None.
 | # | Question | Recommendation / what the build does now | Source | Answer |
 | --- | --- | --- | --- | --- |
 | Q-V3D-08-11 | Written confirmation from the WOODLAND author that the permission for the model shapes covers this use (three vegetation sets keep WOODLAND geometry; no WOODLAND texture is used). | Not needed for the merge; wanted before a public release. The sets can be replaced if it does not come. | `docs/specs/v3d-08-ground-cover-and-models.md` 20, `v3d-09-vegetation-variety.md` 17 | open; Paul will ask the author (2026-11-30; the repository is already public) |
+| Q-P5-11b-6 | Cult suppressions fell when the artifacts stage (0.31.0) cut how readily a cult spreads to another realm (`cult_spread_permille` 20 to 6, to stop long streams of spread and re-suppression lines): a world now has a suppression in about 30 to 46 of 100 worlds (61 before) and 43 suppressions in 100 worlds (362 before, 256 of them repeats of one cult). Is the quieter religious history what you want, or should cults spread and be put down more often again? | Recommended: a middle value, tuned so about 55 to 60 worlds in 100 have a suppression, keeping the bar on a suppressed cult's return so the repeats do not come back. It changes world bytes, so it would ride with the next history stage (factions). Until then the build keeps 6. | trace of 2026-11-30 (`docs/reviews/p5-11b-dark-deed-validation.md`, miss 1; `p5-11-calibration.md` FU5) | |
 
 (2026-11-30: Paul answered Q-P5-11a-5 to -8 and Q-P5-11b-1 to -5; the rows are in section 2.)
 
