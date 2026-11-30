@@ -100,6 +100,9 @@ std::array<std::uint64_t, 8> far_counts(const TerrainPreview& preview) {
 
 // terrain_check_species.cpp (V3D-09).
 void run_v9_checks(TerrainPreview& preview, TerrainChecker& c);
+// terrain_check_perf.cpp (V3D-10).
+void run_perf_checks(TerrainPreview& preview, TerrainChecker& c);
+void run_quality_key_check(TerrainPreview& preview, TerrainChecker& c);
 
 namespace {
 
@@ -111,8 +114,8 @@ public:
 
     bool after_frame(TerrainPreview& preview) override {
         ++frames_;
-        const bool near_ok = preview.near_cells() == nullptr || preview.near_cells()->settled();
-        const bool cover_ok = preview.cover_cells() == nullptr || preview.cover_cells()->settled();
+        const bool near_ok = preview.near_settled();
+        const bool cover_ok = preview.cover_settled();
         switch (step_) {
             case 0:
                 if ((near_ok && cover_ok && frames_ > 3) || frames_ > 1500) {
@@ -152,6 +155,9 @@ public:
                 if (frames_ < 1) {
                     return true;
                 }
+                if (preview.v9_on() && !preview.look_v3d09_option()) {
+                    run_quality_key_check(preview, c_);  // V3D-10 T101: key P
+                }
                 [[fallthrough]];
             default:
                 godot::UtilityFunctions::print(c_.all ? "UNMAPPED-TERRAIN-CHECK: PASS" : "UNMAPPED-TERRAIN-CHECK: FAIL");
@@ -166,6 +172,7 @@ private:
         if (preview.v9_on()) {
             run_v9_checks(preview, c_);  // V3D-09: T86 to T88, T90, T91, T93, T94
         }
+        run_perf_checks(preview, c_);  // V3D-10: T99 and T102 (default), T100 (--look-v3d09 all)
         // T65: every filled near cell's sets against the check's own split
         // (V3D-09: T97 with --look-v3d08 all).
         if (preview.models_real() && !preview.v9_on() && preview.near_cells() != nullptr) {

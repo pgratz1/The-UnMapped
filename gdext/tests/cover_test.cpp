@@ -641,6 +641,80 @@ TEST_CASE("U121 c8 to c11 placement: grounds, reeds only on wet ground or near f
     }
 }
 
+TEST_CASE("U121a reeds on open wet ground only (V3D-10 round 2): none on wood types or under trees; the old rule kept") {
+    Fixture f(23);
+    add_fresh_water(f);
+    // Trees from the fixture's ground (timber absent: each type's fallback).
+    std::vector<float> heights(f.e.size());
+    for (std::size_t k = 0; k < heights.size(); ++k) {
+        heights[k] = static_cast<float>(f.e[k]) / 10.0f;
+    }
+    VegetationInputs trees;
+    trees.layout = &f.layout;
+    trees.heights = heights;
+    trees.elevation = f.e;
+    trees.water = f.water;
+    trees.cells = &f.cells;
+    trees.seed = 23;
+    CoverV9 v9;
+    v9.cells = {1, 1, 1, 1, 1, 1, 7, 1, 2, 3, 4, 2};
+    CoverInputs open = f.in;
+    open.reeds_open = true;
+    open.trees = &trees;
+    std::size_t old_wood = 0;
+    std::size_t wet = 0;
+    std::size_t edge = 0;
+    std::size_t kept = 0;
+    std::size_t total = 0;
+    for (int j = 96; j < 134; j += 2) {
+        for (int i = 0; i < 82; ++i) {
+            const auto before = cover_candidates_v9(f.in, i, j, v9);
+            for (const CoverInstance& c : before[10]) {
+                old_wood += reed_wood_type(c.ground) ? 1u : 0u;
+            }
+            const auto after = cover_candidates_v9(open, i, j, v9);
+            for (std::size_t k = 0; k < 12; ++k) {
+                if (k != 10) {
+                    CHECK(after[k].size() == before[k].size());  // only the reeds change
+                }
+            }
+            total += before[10].size();
+            for (const CoverInstance& c : after[10]) {
+                const float Xc = centre_of(tile_of(c.x));
+                const float Zc = centre_of(tile_of(c.z));
+                CHECK_FALSE(reed_wood_type(c.ground));
+                const int cx = std::clamp(static_cast<int>(std::floor((Xc - f.layout.origin) / 16.0f + 0.5f)), 0, N - 1);
+                const int cy = std::clamp(static_cast<int>(std::floor((Zc - f.layout.origin) / 16.0f + 0.5f)), 0, N - 1);
+                CHECK_FALSE(reed_wood_type(f.cells.type[at(cx, cy)]));
+                for (const Candidate& t : place_candidates(trees, cx - 2, cy - 2, cx + 3, cy + 3)) {
+                    if (t.kind == 0 || t.kind == 1) {
+                        const float dx = t.instance.x - Xc;
+                        const float dz = t.instance.z - Zc;
+                        CHECK(dx * dx + dz * dz > REED_CANOPY_M * REED_CANOPY_M);
+                    }
+                }
+                const FreshWater w = fresh_water_near(f.in, Xc, Zc);
+                CHECK((c.ground == 4 || c.ground == 5 || (w.ring > 0 && c.ground <= 8)));
+                wet += (c.ground == 4 || c.ground == 5) ? 1u : 0u;
+                edge += (w.ring > 0 && c.ground != 4 && c.ground != 5) ? 1u : 0u;
+                ++kept;
+            }
+        }
+    }
+    INFO("old on wood ", old_wood, ", kept ", kept, " of ", total, ", wet ", wet, ", edge ", edge);
+    CHECK(old_wood > 0);  // the V3D-09 rule put reeds on wood types here
+    CHECK(wet > 0);
+    CHECK(edge > 0);
+    CHECK(kept < total);
+    CoverGround g;
+    g.base = 2;
+    CHECK(reed_edge_q8(g, 1, 0.0f, true) == 0);
+    g.base = 3;
+    CHECK(reed_edge_q8(g, 1, 0.0f, true) == 0);
+    g.base = 1;
+    CHECK(reed_edge_q8(g, 1, 0.0f, true) == 768);
+}
+
 TEST_CASE("U122 c8 to c11 under corruption: thinned, browned, bare patches; the buffer browns") {
     Fixture f(23);
     add_fresh_water(f);
@@ -679,4 +753,45 @@ TEST_CASE("U122 c8 to c11 under corruption: thinned, browned, bare patches; the 
     CHECK(b[12] > g[12]);
     CHECK(b[13] < g[13]);
     CHECK(b[12] > b[14]);
+}
+
+TEST_CASE("U132 (V3D-10) vr thinning: every cover instance kept at 500 per mille is one of 1000's, keyed") {
+    // 8.2's vr level draws the cover at half density (and within 64 m); the
+    // instances it keeps are a keyed subset of flat's, the same on two runs.
+    // The near tier at vr changes only its radius (whole cells, each the
+    // same instances), so its instances are flat's by construction.
+    Fixture f(23);
+    CoverV9 v9;
+    v9.cells[2] = 2;
+    v9.cells[6] = 7;
+    std::uint64_t kept = 0;
+    std::uint64_t full = 0;
+    for (int j = 0; j < 32; j += 3) {
+        for (int i = 0; i < 32; i += 3) {
+            f.in.density_pm = 1000;
+            const auto all = cover_candidates_v9(f.in, i, j, v9);
+            f.in.density_pm = 500;
+            const auto half = cover_candidates_v9(f.in, i, j, v9);
+            const auto again = cover_candidates_v9(f.in, i, j, v9);
+            for (std::size_t k = 0; k < all.size(); ++k) {
+                REQUIRE(half[k].size() == again[k].size());
+                CHECK(half[k].size() <= all[k].size());
+                kept += half[k].size();
+                full += all[k].size();
+                for (std::size_t m = 0; m < half[k].size(); ++m) {
+                    const CoverInstance& h = half[k][m];
+                    CHECK(h.x == again[k][m].x);
+                    CHECK(h.z == again[k][m].z);
+                    const bool found = std::any_of(all[k].begin(), all[k].end(), [&h](const CoverInstance& a) {
+                        return a.x == h.x && a.y == h.y && a.z == h.z && a.yaw1024 == h.yaw1024;
+                    });
+                    CHECK(found);
+                }
+            }
+        }
+    }
+    f.in.density_pm = 1000;
+    MESSAGE("U132: ", kept, " of ", full, " cover instances kept at 500 per mille");
+    CHECK(kept > full / 3);
+    CHECK(kept < 2 * full / 3);
 }

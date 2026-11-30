@@ -110,6 +110,7 @@ std::string lod_fade_glsl(Part part) {
     switch (part) {
         case Part::declarations:
             return R"(global uniform vec3 unmapped_camera;
+global uniform float unmapped_lod_scale;
 uniform float lod_in = 0.0;
 uniform float lod_out = 0.0;
 uniform float lod_spread = )" + std::to_string(terrain::LOD_SPREAD) + R"(;
@@ -125,7 +126,7 @@ varying flat vec2 lod_fade;
 		lh *= 668265263u;
 		lh ^= lh >> 16u;
 		float lk = 1.0 + lod_spread * (float(lh & 65535u) / 65535.0 - 0.5);
-		float ld = distance(lo, unmapped_camera);
+		float ld = distance(lo, unmapped_camera) / unmapped_lod_scale;
 		float si = lod_in * lk;
 		float so = lod_out * lk;
 		lod_fade = vec2(lod_in > 0.0 ? smoothstep(si * (1.0 - lod_soft), si * (1.0 + lod_soft), ld) : 1.0,

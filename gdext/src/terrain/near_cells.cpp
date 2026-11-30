@@ -193,6 +193,9 @@ void NearCells::update(const NearViewer& viewer) {
             !c.late_counted && d <= params_.visible_max) {
             c.late_counted = true;
             ++late_;
+            if (late_states_.size() < 4096) {
+                late_states_.push_back(s);
+            }
         }
     }
 }

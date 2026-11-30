@@ -4,6 +4,13 @@ This file holds the detail of every merged stage of The Unmapped, newest first. 
 
 Entries are headed by the generator version where the stage changed the world, or by the date and stage name where it did not. The text of each entry is the stage's record from the README's former Status and Timeline sections.
 
+## 2026-11-30: 3D terrain track, V3D-10 performance for VR
+
+- V3D-10 merged on 2026-11-30 (no world change). It measures the 3D preview and cuts its load until a headset frame rate is met.
+- A bench (`--perf`) flies five fixed camera paths and prints frame times; a stereo proxy (`--stereo-proxy`) draws two eye views at the Quest 3's panel size without a headset; two quality levels, `flat` (the picture of V3D-09) and `vr` (shorter shadows, nearer ground cover, tree cards from about 50 m).
+- On Paul's laptop the `vr` level meets every target at 90 Hz on the 1024 and 2048 maps.
+- Open: one hang of the `flat` level at headset resolution on the 2048 map, likely in the NVIDIA driver, cause not found (the bench now has a watchdog); the look of `vr` waits for the headset in V3D-11.
+
 ## 0.33.0 (2026-11-30): P5-11b the dark deed
 
 - P5-11b merged on 2026-11-30 (generator 0.33.0, schema 15 unchanged, history report format v14). It answers Paul's decision of 2026-11-29 that a corrupted ruler must always commit an act a reader can follow.

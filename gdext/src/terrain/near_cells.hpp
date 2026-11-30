@@ -126,6 +126,9 @@ public:
     [[nodiscard]] double distance(int q) const { return cells_.at(static_cast<std::size_t>(q)).d; }
     // The cells not empty, ascending.
     [[nodiscard]] const std::set<int>& active() const noexcept { return active_; }
+    // Diagnosis: the state (queued, computing or ready) of each cell when it
+    // was counted late, in order (at most 4096 kept).
+    [[nodiscard]] const std::vector<NearState>& late_states() const noexcept { return late_states_; }
 
 private:
     struct Cell {
@@ -148,6 +151,7 @@ private:
     std::vector<int> wanted_;  // cells with d <= R at the last update
     std::uint64_t computing_ = 0;
     std::uint64_t late_ = 0;
+    std::vector<NearState> late_states_;
 };
 
 // 12.1: the terrain column x in [N/8, 7N/8) with the most cells of ground

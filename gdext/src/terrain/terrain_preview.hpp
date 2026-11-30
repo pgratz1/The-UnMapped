@@ -71,6 +71,14 @@
 //                           veg-shadows, or all) drawn as in V3D-07
 //   --model-root <dir>      read the model files from <dir> (absolute)
 //
+// V3D-10 (terrain_preview_perf.cpp): --perf <paths> (the uncapped bench on
+// the fixed camera paths of perf.hpp), --stereo-proxy [<w>x<h>] (two eye
+// views through StereoProxyInterface), --quality flat|vr and the items of
+// 8.2 (--shadow-distance, --shadow-splits, --veg-shadows on|cards|off,
+// --ssao, --far-end, --lod-scale, --render-scale, --alpha-edge), key P,
+// --look-v3d09 all, --perf-frames <n> (checks), --perf-display real|virtual
+// (the script) and --picture-diff <a.png> <b.png> ... (9.2, no world).
+//
 // Keys of V3D-02 10.2: T vegetation on or off, G ground textured or flat.
 // V3D-05 8.2: M markers on or off, N and Shift+N the next and previous
 // settlement of the jump order (terrain_preview_markers.cpp). V3D-06: J
@@ -87,6 +95,8 @@
 
 #include <array>
 #include <cstdint>
+#include <deque>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -112,6 +122,8 @@
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/packed_scene.hpp>
 #include <godot_cpp/classes/ref.hpp>
+#include <godot_cpp/variant/aabb.hpp>
+#include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
 #include <godot_cpp/variant/string.hpp>
 
@@ -125,7 +137,9 @@
 #include "terrain/look.hpp"
 #include "terrain/markers3d.hpp"
 #include "terrain/near_cells.hpp"
+#include "terrain/perf.hpp"
 #include "terrain/pick.hpp"
+#include "terrain/stereo_proxy_interface.hpp"
 #include "terrain/terrain_check.hpp"
 #include "terrain/terrain_data.hpp"
 #include "terrain/texture_set.hpp"
@@ -461,6 +475,10 @@ public:
     [[nodiscard]] const terrain::NearCells* near_cells() const noexcept { return near_.get(); }
     [[nodiscard]] godot::Node3D* near_root() const noexcept { return near_root_; }
     [[nodiscard]] const NearFrameStats& near_stats() const noexcept { return near_stats_; }
+    // The near tier (or the cover) has every wanted cell filled and no node
+    // left to make (V3D-10 reduction round 1).
+    [[nodiscard]] bool near_settled() const;
+    [[nodiscard]] bool cover_settled() const;
     [[nodiscard]] const terrain::VegetationInputs& vegetation_inputs() const noexcept { return veg_inputs_; }
     // V3D-04.
     [[nodiscard]] const terrain::Look& look() const noexcept { return look_; }
@@ -605,6 +623,33 @@ public:
     [[nodiscard]] bool fog_on() const noexcept { return look8_.fog && fog_on_; }
     [[nodiscard]] bool grade_on() const noexcept { return look8_.grade; }
 
+    // V3D-10 (terrain_preview_perf.cpp).
+    [[nodiscard]] terrain::Quality quality_level() const noexcept { return quality_; }
+    [[nodiscard]] bool look_v3d09_option() const noexcept { return look_v3d09_; }
+    // V3D-10 reduction rounds 1 and 2: tile nodes made only near their cell
+    // (every level but --look-v3d09 all).
+    [[nodiscard]] bool lazy_tiles_on() const noexcept { return lazy_tiles_; }
+    // Whether filled cell q's tile nodes are made (or queued): always without lazy tiles.
+    [[nodiscard]] bool near_tiles_present(int q) const {
+        const auto t = near_tiles_.find(q);
+        return !lazy_tiles_ || t == near_tiles_.end() || t->second.present;
+    }
+    // The items of 8.2 as they are in force now (the far budget and far end
+    // as set for the next open).
+    [[nodiscard]] terrain::QualitySettings quality_in_force() const;
+    [[nodiscard]] std::string quality_status_line() const;
+    // Key P: flat and vr in turn; false with --look-v3d09 all or no world.
+    bool cycle_quality();
+    [[nodiscard]] bool veg_shadow_cards() const noexcept { return veg_cards_; }
+    [[nodiscard]] float lod_scale() const noexcept { return static_cast<float>(lod_scale_pm_) / 1000.0f; }
+    [[nodiscard]] int far_end() const noexcept { return far_end_; }
+    [[nodiscard]] const godot::Ref<StereoProxyInterface>& stereo_interface() const noexcept { return stereo_; }
+    // A proxy interface of the given eye size, initialised and added to the
+    // XR server (the preview's, and the check's T102); null on failure.
+    static godot::Ref<StereoProxyInterface> make_stereo_interface(int eye_w, int eye_h);
+    static void drop_stereo_interface(const godot::Ref<StereoProxyInterface>& iface);
+    static constexpr const char* LOD_SCALE_GLOBAL = "unmapped_lod_scale";
+
     // Key T: vegetation on or off (enabled on every mesh asset). Key G:
     // reopen the world with the other ground, keeping the camera. Both do
     // nothing when they do not apply (V3D-02 10.2); they return whether
@@ -674,9 +719,35 @@ private:
     void finish_bench();
     void start_effect();
     void bench_effect_frame();
+    // V3D-10 (terrain_preview_perf.cpp).
+    void perf_start();
+    void perf_begin_path();
+    void perf_process();
+    void perf_drawn();
+    void perf_frame_begin();
+    void perf_pre_draw();
+    void perf_record(std::uint64_t frame_us);
+    void perf_finish_path();
+    void perf_apply_pose(int k);
+    [[nodiscard]] terrain::PerfWorld perf_world() const;
+    [[nodiscard]] std::uint64_t late_total() const;
+    void apply_quality_settings(const terrain::QualitySettings& q);
+    void apply_quality_runtime();
+    void stereo_open();
+    void stereo_close();
+    int run_picture_diff();
 
     // Near tier (terrain_preview_near.cpp).
     void near_open();
+    // V3D-10 reduction round 2: every near model and cover material drawn
+    // once, in front of the camera, for PREWARM_FRAMES frames after an open,
+    // so their pipelines (multiview and shadow variants included) are
+    // compiled before the camera meets them; gone before anything settles.
+    void prewarm_open();
+    void prewarm_close();
+    godot::Node3D* prewarm_root_ = nullptr;
+    int prewarm_frames_ = 0;
+    static constexpr int PREWARM_FRAMES = 3;
     void near_close();
     void near_frame();
     // V3D-08.
@@ -705,7 +776,53 @@ private:
     void near_free_nodes(int q);
     void compute_near_slot(int slot);
     void finish_slot(NearSlot& slot);
-    [[nodiscard]] bool near_settled() const;
+    // V3D-10 reduction round 1: nodes made and freed under a per-frame
+    // budget (terrain_preview_near.cpp).
+    struct NodeOp {
+        int owner = 0;  // 0 the near tier (vegetation and boulders), 1 the cover
+        int q = 0;
+        std::function<void()> make;
+    };
+    static constexpr std::size_t NODE_OPS_PER_FRAME = 128;
+    static constexpr std::size_t NODE_OPS_MAX = 384;
+    static constexpr std::size_t NODE_OPS_MIN_FREE = 16;
+    static constexpr std::size_t NODE_OPS_FREE_STREAM = 64;  // round 2: frees a frame once settled
+    static constexpr std::uint64_t NODE_OPS_STREAM_USEC = 2500;
+    bool node_ops_streaming_ = false;
+    // A MultiMesh node to make: its parent, name, mesh, buffer, ranges,
+    // shadow casting (0 off, 1 on, 2 shadows only) and box.
+    struct NodeSpec {
+        godot::Node3D* parent = nullptr;
+        godot::String name;
+        godot::Ref<godot::ArrayMesh> mesh;
+        godot::PackedFloat32Array buffer;
+        std::uint32_t n = 0;
+        float begin = 0.0f;
+        float end = 0.0f;
+        float margin = 0.0f;
+        bool fade = false;
+        int cast = 0;
+        godot::AABB bbox;
+    };
+    void enqueue_node(int owner, int q, NodeSpec spec, std::vector<godot::MultiMeshInstance3D*>* out);
+    // vr: the tile nodes (LOD 0 and 1) of a filled cell, made only near it
+    // (owner 2 of the node ops).
+    struct CellTiles {
+        std::vector<NodeSpec> specs;
+        double need = 0.0;  // the largest range end of its tiles
+        bool present = false;
+        std::vector<godot::MultiMeshInstance3D*> nodes;
+    };
+    static constexpr double TILES_AHEAD = 192.0;
+    static constexpr double TILES_HYSTERESIS = 128.0;
+    bool lazy_tiles_ = false;
+    std::map<int, CellTiles> near_tiles_;
+    void near_tiles_frame();
+    std::deque<NodeOp> node_ops_;
+    std::vector<godot::Node*> free_ops_;
+    void node_ops_frame();
+    void node_ops_cancel(int owner, int q);
+    void node_ops_flush(int owner);
     // Bench additions (12).
     void bench_phases(float dt);
     void start_forest_flight(int index);
@@ -832,6 +949,78 @@ private:
     godot::String current_path_;
     bool refused_ = false;
     bool scripted_ = false;  // --screenshot, --bench or --check
+
+    // V3D-10: quality levels, the stereo proxy and the bench.
+    terrain::Quality quality_ = terrain::Quality::flat;
+    bool look_v3d09_ = false;
+    bool look_v3d09_reeds_ = false;  // V3D-10 round 2: --look-v3d09 reeds, V3D-09's reed rule alone
+    terrain::QualityOverrides qover_;
+    std::vector<std::string> qover_names_;
+    terrain::QualitySettings drawn_;  // the far budget and far end of the open world
+    int shadow_distance_ = 1500;
+    int shadow_splits_ = 4;
+    bool ssao_q_ = true;
+    bool veg_cards_ = true;
+    int far_end_ = 6000;
+    int lod_scale_pm_ = 1000;
+    int render_scale_pm_ = 1000;
+    std::optional<std::array<int, 2>> stereo_size_;
+    godot::Ref<StereoProxyInterface> stereo_;
+    std::vector<std::string> given_options_;
+    std::vector<godot::String> picture_pairs_;
+    bool perf_ = false;
+    std::vector<terrain::PerfPath> perf_paths_;
+    int perf_frames_cap_ = 0;
+    bool perf_virtual_ = false;
+    enum class PerfPhase { none, settle, warm, run, done };
+    PerfPhase perf_phase_ = PerfPhase::none;
+    int perf_index_ = -1;
+    int perf_count_ = 0;
+    int perf_k_ = 0;
+    terrain::PerfPlan perf_plan_;
+    std::vector<terrain::PerfSample> perf_samples_;
+    std::vector<terrain::PerfResult> perf_results_;
+    std::uint64_t perf_t0_ = 0;
+    std::uint64_t perf_last_ = 0;
+    std::uint64_t perf_late0_ = 0;
+    std::uint64_t perf_attach_max_ = 0;
+    std::uint64_t perf_frame_t0_ = 0;   // process_frame of the current frame
+    std::uint64_t perf_main_us_ = 0;    // process_frame to frame_pre_draw of the last drawn frame
+    // V3D-10 reduction round 1: where a frame's main-thread time goes
+    // (printed as "TerrainPreview: perf diag" lines after each path).
+    struct PerfDiag {
+        std::uint32_t head = 0;  // process_frame to this node's process
+        std::uint32_t ours = 0;  // this node's process
+        std::uint32_t tail = 0;  // the rest to frame_pre_draw (other nodes, deletions)
+        std::uint32_t near_attach = 0;
+        std::uint32_t near_drop = 0;
+        std::uint32_t cover_attach = 0;
+        std::uint32_t cover_drop = 0;
+        std::uint32_t setup = 0;   // RenderingServer frame setup
+        std::uint32_t vp_cpu = 0;  // the viewport's render cpu
+        std::uint32_t added = 0;   // nodes added
+        std::uint32_t freed = 0;   // nodes freed
+        std::uint32_t mm = 0;      // making the MultiMeshes (buffer included)
+        std::uint32_t node = 0;    // making and adding the nodes
+        std::uint32_t free = 0;    // freeing nodes
+        std::uint32_t free_base = 0;  // of which taking the MultiMesh off the node
+        std::uint32_t free_mm = 0;    // of which freeing the MultiMesh
+        std::uint32_t pipelines = 0;  // round 2: pipeline compilations seen this frame (mesh, surface, draw, specialization)
+        std::uint32_t pipe_draw = 0;  // of which at draw time
+    };
+    std::uint64_t perf_pipelines_last_ = 0;
+    std::uint64_t perf_pipe_draw_last_ = 0;
+    PerfDiag perf_diag_cur_;
+    std::vector<PerfDiag> perf_diag_;
+    std::uint64_t perf_process_end_ = 0;
+    void perf_print_diag() const;
+    void perf_split_frame(int k);
+    bool perf_split_ = false;
+    std::array<std::size_t, 2> perf_late_from_{};
+    std::vector<bool> perf_split_visible_;
+    // The bench's watchdog (perf.hpp): ends a run whose frames stop.
+    std::unique_ptr<terrain::PerfWatchdog> perf_watchdog_;
+    void perf_watch_state();
 
     // Bench.
     std::uint64_t import_end_usec_ = 0;

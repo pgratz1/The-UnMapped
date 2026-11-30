@@ -1989,10 +1989,11 @@ TileCapStats tile_cap(std::span<SpeciesPick> tile) {
         }
         if (to == sets.end() && g <= 1) {
             // As built: a living tree set whose group has no kept set takes
-            // the most numerous kept tree set (D3 leaves the case open). A
-            // dead set stays dead, over the cap, so corrupted woods keep
-            // their dead trees.
-            to = std::find_if(sets.begin(), sets.end(), [](const SetCount& s) { return s.kept && s.group <= 2; });
+            // the most numerous kept living tree set (D3 leaves the case
+            // open; V3D-10: never a dead set, so no living tree is drawn
+            // dead); with none it stays, over the cap. A dead set stays
+            // dead, over the cap, so corrupted woods keep their dead trees.
+            to = std::find_if(sets.begin(), sets.end(), [](const SetCount& s) { return s.kept && s.group <= 1; });
         }
         if (to == sets.end()) {
             continue;

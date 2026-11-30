@@ -35,9 +35,9 @@ const std::array<std::array<std::uint32_t, COVER_KIND_COUNT>, GROUND_TYPE_COUNT>
 
 const std::array<CoverSize, COVER_KIND_COUNT> COVER_SIZE = {{{600, 1400}, {600, 1400}, {700, 1300}, {800, 1200}, {800, 1200}, {400, 1600}}};
 
-NearParams cover_params(double radius) {
+NearParams cover_params(double radius, double lead) {
     NearParams p;
-    p.radius = radius;
+    p.radius = radius + lead;
     p.hysteresis = 32.0;
     p.max_in_flight = 4;
     p.max_attach_cells = 4;
@@ -346,9 +346,9 @@ int fern_wet_factor(int ring) noexcept {
     return ring >= 1 && ring <= 3 ? 1000 + 3000 * W[static_cast<std::size_t>(ring - 1)] / 1000 : 1000;
 }
 
-std::uint32_t reed_edge_q8(const CoverGround& g, int ring, float dh) noexcept {
+std::uint32_t reed_edge_q8(const CoverGround& g, int ring, float dh, bool open) noexcept {
     static constexpr std::array<std::int64_t, 3> R = {1000, 550, 200};
-    if (ring < 1 || ring > 3 || g.base < 1 || g.base > 8) {
+    if (ring < 1 || ring > 3 || g.base < 1 || g.base > 8 || (open && reed_wood_type(g.base))) {
         return 0;
     }
     const auto dcm = static_cast<int>(std::lround(static_cast<double>(dh) * 100.0));
@@ -491,6 +491,37 @@ std::array<std::vector<CoverInstance>, COVER_KIND_COUNT_V9> cover_candidates_v9(
     const float lo = -8.0f * static_cast<float>(N);
     const float hi = 8.0f * static_cast<float>(N) - 16.0f;
     const Layout& L = *in.layout;
+    // Round 2: the trees standing over this cover cell (kinds 0 and 1 of the
+    // terrain cells around it), found the first time a tile could hold reeds.
+    std::vector<std::array<float, 2>> canopy;
+    bool canopy_done = false;
+    auto under_canopy = [&](float X, float Z) {
+        if (in.trees == nullptr) {
+            return false;
+        }
+        if (!canopy_done) {
+            canopy_done = true;
+            auto cell = [&L](float p) { return static_cast<int>(std::floor((static_cast<double>(p) - static_cast<double>(L.origin)) / 16.0)); };
+            const float X0 = 2.0f * static_cast<float>(u0) + lo;
+            const float X1 = 2.0f * static_cast<float>(u1) + lo;
+            const float Z0 = 2.0f * static_cast<float>(v0) + lo;
+            const float Z1 = 2.0f * static_cast<float>(v1) + lo;
+            for (const Candidate& c : place_candidates(*in.trees, cell(X0) - 1, cell(Z0) - 1, cell(X1) + 2, cell(Z1) + 2)) {
+                if (c.kind == 0 || c.kind == 1) {
+                    canopy.push_back({c.instance.x, c.instance.z});
+                }
+            }
+        }
+        constexpr float r2 = REED_CANOPY_M * REED_CANOPY_M;
+        for (const auto& t : canopy) {
+            const float dx = t[0] - X;
+            const float dz = t[1] - Z;
+            if (dx * dx + dz * dz <= r2) {
+                return true;
+            }
+        }
+        return false;
+    };
     for (int v = v0; v < v1; ++v) {
         for (int u = u0; u < u1; ++u) {
             const float Xc = 2.0f * static_cast<float>(u) + 1.0f + lo;
@@ -517,8 +548,13 @@ std::array<std::vector<CoverInstance>, COVER_KIND_COUNT_V9> cover_candidates_v9(
                     e[9] = scale(scale(e[9], fern_wet_factor(fw.ring)),
                                  fern_patch_factor(cover_patch_keyed(in.seed, FERN_PATCH_KEY, FERN_PATCH_M, Xc, Zc)));
                 }
-                const std::uint32_t edge = fw.ring > 0 ? reed_edge_q8(g, fw.ring, ground_height(*in.field, Xc, Zc) - fw.level) : 0u;
-                const std::uint32_t reed = std::max(COVER_DENSITY_V9[g.base][10], edge);
+                const std::uint32_t edge =
+                    fw.ring > 0 ? reed_edge_q8(g, fw.ring, ground_height(*in.field, Xc, Zc) - fw.level, in.reeds_open) : 0u;
+                std::uint32_t reed = std::max(COVER_DENSITY_V9[g.base][10], edge);
+                if (in.reeds_open && reed != 0 &&
+                    (reed_wood_type(g.base) || reed_wood_type(in.cells->type[cc]) || under_canopy(Xc, Zc))) {
+                    reed = 0;  // round 2: open wet ground only
+                }
                 e[10] = reed == 0 ? 0u
                                   : scale(expected_from(g, 10, reed, in.density_pm),
                                           reed_patch_factor(cover_patch_keyed(in.seed, REED_PATCH_KEY, REED_PATCH_M, Xc, Zc)));
