@@ -47,6 +47,17 @@ void run_marker_checks(TerrainPreview& preview, const TerrainCheckOptions& optio
 // checks, which pin the 16 m ground.
 bool detail_run(const TerrainPreview& preview);
 void run_detail_checks(TerrainPreview& preview, const TerrainCheckOptions& options, TerrainChecker& c);
+// V3D-07 (terrain_check_textures.cpp): T54 to T59, T61, T62 in every detail
+// run; T60 (keys K and L, two reopens) in the default run only.
+void run_texture_checks(TerrainPreview& preview, const TerrainCheckOptions& options, TerrainChecker& c);
+void run_texture_key_checks(TerrainPreview& preview, const TerrainCheckOptions& options, TerrainChecker& c);
+// V3D-08 (terrain_check_models.cpp): a detail run with real models or
+// ground cover checks T63 to T74 over frames in place of the near path.
+bool models_run(const TerrainPreview& preview);
+std::unique_ptr<TerrainCheckRun> start_model_check(TerrainPreview& preview, const TerrainCheckOptions& options,
+                                                   TerrainChecker& c);
+// V3D-09 T92 (terrain_check_species.cpp): key X, one synchronous reopen.
+void run_corruption_key_check(TerrainPreview& preview, TerrainChecker& c);
 // A run that checks the markers alone (--year or --at-marker): the checks of
 // V3D-01 to V3D-04 are left to the other runs.
 bool markers_only_run(const TerrainPreview& preview);

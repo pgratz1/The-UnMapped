@@ -170,6 +170,8 @@ std::vector<Boulder> place_boulders(const BoulderInputs& in, int x0, int y0, int
                 b.shape = static_cast<std::uint8_t>(((h >> 40) & 0xFF) % 3);
                 b.tilt_x = (static_cast<float>((h >> 48) & 0xFF) - 127.5f) * 20.0f / 127.5f;
                 b.tilt_z = (static_cast<float>((h >> 56) & 0xFF) - 127.5f) * 20.0f / 127.5f;
+                b.ground = in.cells->type[at(n, x, y)];
+                b.hash = h;
                 b.rock_id = in.rock_look && !in.cells->rock_variant.empty() ? in.cells->rock_variant[at(n, x, y)] : 11;
                 const float r = 0.5f * b.d;
                 const GroundField& g = *in.field;
@@ -264,6 +266,19 @@ std::array<float, 3> boulder_colour(const Boulder& b) noexcept {
     const float v = static_cast<float>(216 + static_cast<int>(b.tint) * 39 / 255) / 255.0f;
     return {static_cast<float>((rgb >> 16) & 0xFF) / 255.0f * v, static_cast<float>((rgb >> 8) & 0xFF) / 255.0f * v,
             static_cast<float>(rgb & 0xFF) / 255.0f * v};
+}
+
+std::vector<float> boulder_buffer_tinted(std::span<const Boulder> boulders, const std::array<std::array<float, 3>, 17>& tints) {
+    std::vector<float> out = boulder_buffer(boulders);
+    for (std::size_t i = 0; i < boulders.size(); ++i) {
+        const Boulder& b = boulders[i];
+        const float v = static_cast<float>(216 + static_cast<int>(b.tint) * 39 / 255) / 255.0f;
+        const auto& t = tints[std::min<std::size_t>(b.rock_id, 16)];
+        out[16 * i + 12] = t[0] * v;
+        out[16 * i + 13] = t[1] * v;
+        out[16 * i + 14] = t[2] * v;
+    }
+    return out;
 }
 
 std::vector<float> boulder_buffer(std::span<const Boulder> boulders) {

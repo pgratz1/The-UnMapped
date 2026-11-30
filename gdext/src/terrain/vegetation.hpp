@@ -73,7 +73,39 @@ struct Instance {
     std::uint16_t yaw1024 = 0;
     std::uint16_t scale_pm = 0;
     std::uint8_t tint = 0;
+    // V3D-08 6.2: the instance's hash h of 6.4 and its cell's ground type,
+    // read only by the species choice.
+    std::uint8_t ground = 0;
+    std::uint64_t hash = 0;
+    // V3D-08 second tuning round: the instance's place, read only by the
+    // species choice (species_draw_at), all from its terrain cell: the
+    // elevation (dm), how much the cell faces north (0 to 255: the uphill
+    // gradient towards +Z, 255 at 0.4), how steep it is (255 at a gradient
+    // of 0.8), how near fresh water is (255 one cell away, 170 two, 85
+    // three) and how poor its timber is (255 - timber), and the hash of its
+    // stand (the nearest seeded site on a jittered 288 m grid).
+    std::int16_t elevation_dm = 0;
+    std::uint8_t north = 0;
+    std::uint8_t steep = 0;
+    std::uint8_t river = 0;
+    std::uint8_t poor = 0;
+    std::uint32_t stand = 0;
 };
+
+// The place fields above for terrain cell (x, y). The stand's sites: one per
+// STAND_CELLS x STAND_CELLS block of terrain cells, jittered by a keyed draw.
+inline constexpr int STAND_CELLS = 18;  // 288 m
+inline constexpr std::uint64_t STAND_KEY = 0x5354414E44535421ull;  // "STANDST!"
+struct InstancePlace {
+    std::int16_t elevation_dm = 0;
+    std::uint8_t north = 0;
+    std::uint8_t steep = 0;
+    std::uint8_t river = 0;
+    std::uint8_t poor = 0;
+    std::uint32_t stand = 0;
+};
+struct VegetationInputs;
+[[nodiscard]] InstancePlace instance_place(const VegetationInputs& in, int x, int y);
 
 struct Placement {
     std::array<std::vector<Instance>, VEGETATION_KINDS> kinds;  // kept, in placement order

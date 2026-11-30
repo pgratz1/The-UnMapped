@@ -9,7 +9,7 @@
 
 namespace unmapped::terrain {
 
-NearGrid build_near_grid(const Layout& layout, std::span<const float> heights, const GroundField* field, double below) {
+NearGrid build_near_grid(const Layout& layout, std::span<const float> heights, const GroundField* field, double below, double above) {
     const int n = layout.n;
     const std::size_t total = static_cast<std::size_t>(n) * static_cast<std::size_t>(n);
     if (heights.size() != total) {
@@ -47,7 +47,7 @@ NearGrid build_near_grid(const Layout& layout, std::span<const float> heights, c
                 }
             }
             b.bot = static_cast<double>(lo) - below;
-            b.top = static_cast<double>(hi) + NEAR_BOX_ABOVE;
+            b.top = static_cast<double>(hi) + above;
         }
     }
     return grid;
@@ -129,9 +129,10 @@ void NearCells::update(const NearViewer& viewer) {
     const double RH = params_.radius + params_.hysteresis;
     const int m = grid_.m;
     // The square of half-side R + H + 256 around the viewer, in cells.
-    const double half = RH + NEAR_CELL_M;
+    const double cell_m = params_.cell_m;
+    const double half = RH + cell_m;
     const double base = grid_.boxes.empty() ? 0.0 : grid_.boxes[0].x0;
-    auto index = [base](double p) { return static_cast<int>(std::floor((p - base) / NEAR_CELL_M)); };
+    auto index = [base, cell_m](double p) { return static_cast<int>(std::floor((p - base) / cell_m)); };
     const int i0 = std::max(0, index(viewer.x - half));
     const int i1 = std::min(m - 1, index(viewer.x + half));
     const int j0 = std::max(0, index(viewer.z - half));
@@ -189,7 +190,7 @@ void NearCells::update(const NearViewer& viewer) {
         }
         const NearState s = c.state;
         if ((s == NearState::queued || s == NearState::computing || s == NearState::ready) && !c.abandoned &&
-            !c.late_counted && d <= NEAR_VISIBLE_MAX) {
+            !c.late_counted && d <= params_.visible_max) {
             c.late_counted = true;
             ++late_;
         }

@@ -59,4 +59,13 @@ Rotation camera_rotation(const FlyState& state) {
     return {state.pitch_deg * DEG_TO_RAD, -state.heading_deg * DEG_TO_RAD, 0.0f};
 }
 
+FlyInput fly_input(const FlyKeys& k) {
+    FlyInput in;
+    in.forward = (k.w ? 1 : 0) - (k.s ? 1 : 0);
+    in.right = (k.d ? 1 : 0) - (k.a ? 1 : 0);
+    in.up = (k.e ? 1 : 0) - (k.q ? 1 : 0);
+    in.boost = k.ctrl;
+    return in;
+}
+
 }  // namespace unmapped::terrain
