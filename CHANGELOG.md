@@ -4,6 +4,15 @@ This file holds the detail of every merged stage of The Unmapped, newest first. 
 
 Entries are headed by the generator version where the stage changed the world, or by the date and stage name where it did not. The text of each entry is the stage's record from the README's former Status and Timeline sections.
 
+## 0.33.0 (2026-11-30): P5-11b the dark deed
+
+- P5-11b merged on 2026-11-30 (generator 0.33.0, schema 15 unchanged, history report format v14). It answers Paul's decision of 2026-11-29 that a corrupted ruler must always commit an act a reader can follow.
+- Every ruler corrupted by an evil artifact, kept or through a faith, now commits one dark deed: a war on a claimed neighbour, a claim on a neighbour's land, the betrayal of an ally, the expulsion of a people, the suppression of a cult, the exile of a general or hero, or tyranny (words only, when nothing else is possible or by draw). The deed's event cites the corruption.
+- 71.5% of corruptions are now cited by a later event (16% before); 87.7% of deeds are something other than tyranny. Claims are the most common deed (60 of 200 worlds), wars and exiles the rarest (9 and 5).
+- The chance that a later ruler sees through an artifact and casts it out rises with each ruler it has already corrupted, so a relic's line of victims tends to end. A Butcher's battle sentence takes its clause from the battle's cause, and a figure who cast out one relic keeps that epithet.
+- Viewer: check B19 follows a ruler's corruption to its deed in the browser.
+- Open: worlds with a cult suppression are 34 and 46 per 100 against 61 and 60 two stages ago, not caused by the deeds and not yet traced; deed events are missing from the summary report (world critic).
+
 ## 0.32.0 (2026-11-30): P5-11a artifact follow-ups
 
 - P5-11a merged on 2026-11-30 (generator 0.32.0, schema 15 unchanged, history report format v13). It answers the world critic's review of artifacts with the rules Paul decided on 2026-11-29.
