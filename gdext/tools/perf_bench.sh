@@ -137,6 +137,9 @@ for n in 1024 2048; do
             t1=$(date +%s)
             cat "$part" >> "$log"
             echo "==== $label: exit $rc, $((t1 - t0)) s" >> "$log"
+            # Among them the watchdog's line when frames stopped for 60 s
+            # (UNMAPPED-PERF v1: hang path <name> phase <what> in <stage>
+            # frame <n>, exit 3); the next run then goes on.
             grep -a '^UNMAPPED-PERF' "$part" || true
             rm -f "$part"
             echo "UNMAPPED-PERF v1: gpu memory $label: before $before; peak while running $peak MiB; after $after; run $((t1 - t0)) s, exit $rc"

@@ -1692,3 +1692,8 @@ Status: as built, `gdext/README.md` ("Reduction round 2"); for the spec's as-bui
 - **Cover streams ahead of what it draws at `vr`** (48 m), so no cover cell is late at 800 m/s; 8.2's `vr` cover radius stays the drawn radius.
 - **Reeds (c10) only on open wet ground** (Paul, 2026-11-29): none on forest floor or carr and none within 5 m of a tree; `--look-v3d09 all` keeps the old rule and `--look-v3d09 reeds` restores it alone. The spec's reed text (V3D-09's fern pass) should say so.
 - The real-display 24.4 ms frame at 2048 `vr` stereo could not be reproduced under Xvfb (pipeline caches warm there); the perf diag's new `pipelines` field on its frame lines will confirm the cause on Paul's next bench.
+
+### 3D terrain V3D-10: a bench run hung on the real display; the bench has a watchdog (2026-11-30)
+
+One `perf_bench.sh` run (`flat`, stereo proxy, 2048, KDE Wayland with the viewer on X11 through PRIME offload) froze after its first path: GPU idle, the main thread asleep in `poll`, for 16 minutes until stopped. Our path switch has no wait that can last for ever, and three runs of the same options under Xvfb completed, so the likeliest cause is the NVIDIA driver's present through Xwayland with vsync off (immediate mode). A hang inside the engine's present cannot be caught from C++ on the main thread; the bench now ends such a run from a helper thread after 60 s without a frame and names where it stopped (`gdext/README.md`, "Bench watchdog"). For the game this matters beyond the bench: a desktop session whose presentation can stall silently is a risk for the flat-screen build on Linux Wayland, and a native Wayland display driver or the FIFO present mode may be worth trying if it recurs.
+

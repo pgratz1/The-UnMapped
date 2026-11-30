@@ -12,8 +12,10 @@
 //   - the picture metric of 9.2.
 
 #include <array>
+#include <atomic>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -284,5 +286,48 @@ inline constexpr double PICTURE_MEAN_MAX = 1.0;
 inline constexpr double PICTURE_OVER16_MAX = 0.005;
 // Two 8-bit RGB images (3 bytes a pixel, row-major) of w x h.
 [[nodiscard]] PictureDiff picture_diff(std::span<const std::uint8_t> a, std::span<const std::uint8_t> b, int w, int h);
+
+// --- The bench's watchdog (as built, after a real-display run hung) ------------
+//
+// A helper thread of the --perf run. Once armed (the first measured frame),
+// if no frame completes (beat) for the timeout, it calls on_hang with the
+// line `UNMAPPED-PERF v1: hang path <name> phase <what> frame <n>`. The
+// default on_hang prints the line to stdout, flushes it and ends the process
+// with std::_Exit(PERF_HANG_EXIT), so perf_bench.sh records the run as failed
+// and goes on; nothing of the engine runs after it. Everything the main
+// thread sets is an atomic; the thread holds no engine object.
+inline constexpr int PERF_HANG_TIMEOUT_MS = 60000;
+inline constexpr int PERF_HANG_EXIT = 3;
+[[nodiscard]] std::string perf_hang_line(const char* path, const char* phase, const char* stage, int frame);
+
+class PerfWatchdog {
+public:
+    using OnHang = std::function<void(const std::string& line)>;
+    // An empty on_hang is the default (print, flush, _Exit).
+    explicit PerfWatchdog(int timeout_ms = PERF_HANG_TIMEOUT_MS, OnHang on_hang = {});
+    ~PerfWatchdog();  // stops and joins
+    PerfWatchdog(const PerfWatchdog&) = delete;
+    PerfWatchdog& operator=(const PerfWatchdog&) = delete;
+
+    // Main thread. Each pointer must point at a string literal (or another
+    // string that lives as long as the watchdog).
+    void state(const char* path, const char* phase, int frame) noexcept;
+    void stage(const char* what) noexcept;  // "process", "draw", "between frames"
+    void arm() noexcept;                    // also a beat
+    void beat() noexcept;                   // a frame completed
+    [[nodiscard]] bool fired() const noexcept { return fired_.load(); }
+
+private:
+    void loop();
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
+    std::atomic<const char*> path_{"?"};
+    std::atomic<const char*> phase_{"?"};
+    std::atomic<const char*> stage_{"?"};
+    std::atomic<int> frame_{0};
+    std::atomic<bool> armed_{false};
+    std::atomic<std::int64_t> last_ms_{0};
+    std::atomic<bool> fired_{false};
+};
 
 }  // namespace unmapped::terrain

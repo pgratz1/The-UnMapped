@@ -2,8 +2,13 @@
 
 #include <algorithm>
 #include <cmath>
+#include <chrono>
+#include <condition_variable>
+#include <cstdio>
 #include <cstdlib>
 #include <limits>
+#include <mutex>
+#include <thread>
 
 namespace unmapped::terrain {
 
@@ -549,6 +554,81 @@ PictureDiff picture_diff(std::span<const std::uint8_t> a, std::span<const std::u
     d.over16_share = static_cast<double>(d.over16) / static_cast<double>(pixels);
     d.pass = d.mean_abs <= PICTURE_MEAN_MAX && d.over16_share <= PICTURE_OVER16_MAX;
     return d;
+}
+
+// --- The bench's watchdog ----------------------------------------------------------------
+
+std::string perf_hang_line(const char* path, const char* phase, const char* stage, int frame) {
+    return std::string(PERF_PREFIX) + "hang path " + path + " phase " + phase + " in " + stage + " frame " + std::to_string(frame);
+}
+
+namespace {
+
+std::int64_t steady_ms() {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+}  // namespace
+
+struct PerfWatchdog::Impl {
+    int timeout_ms = PERF_HANG_TIMEOUT_MS;
+    OnHang on_hang;
+    std::mutex m;
+    std::condition_variable cv;
+    bool stop = false;
+    std::thread thread;
+};
+
+PerfWatchdog::PerfWatchdog(int timeout_ms, OnHang on_hang) : impl_(std::make_unique<Impl>()) {
+    impl_->timeout_ms = timeout_ms;
+    impl_->on_hang = std::move(on_hang);
+    impl_->thread = std::thread([this] { loop(); });
+}
+
+PerfWatchdog::~PerfWatchdog() {
+    {
+        const std::lock_guard<std::mutex> lock(impl_->m);
+        impl_->stop = true;
+    }
+    impl_->cv.notify_all();
+    impl_->thread.join();
+}
+
+void PerfWatchdog::state(const char* path, const char* phase, int frame) noexcept {
+    path_.store(path);
+    phase_.store(phase);
+    frame_.store(frame);
+}
+
+void PerfWatchdog::stage(const char* what) noexcept { stage_.store(what); }
+
+void PerfWatchdog::arm() noexcept {
+    last_ms_.store(steady_ms());
+    armed_.store(true);
+}
+
+void PerfWatchdog::beat() noexcept { last_ms_.store(steady_ms()); }
+
+void PerfWatchdog::loop() {
+    // Wakes a few times a second at most; a hang is reported within a
+    // quarter of the timeout (capped at 1 s) after it is due.
+    const auto step = std::chrono::milliseconds(std::clamp(impl_->timeout_ms / 4, 1, 1000));
+    std::unique_lock<std::mutex> lock(impl_->m);
+    while (!impl_->cv.wait_for(lock, step, [this] { return impl_->stop; })) {
+        if (!armed_.load() || steady_ms() - last_ms_.load() < impl_->timeout_ms) {
+            continue;
+        }
+        const std::string line = perf_hang_line(path_.load(), phase_.load(), stage_.load(), frame_.load());
+        fired_.store(true);
+        if (impl_->on_hang) {
+            impl_->on_hang(line);
+            return;
+        }
+        std::fputs((line + "\n").c_str(), stdout);
+        std::fflush(stdout);
+        std::fflush(stderr);
+        std::_Exit(PERF_HANG_EXIT);
+    }
 }
 
 }  // namespace unmapped::terrain

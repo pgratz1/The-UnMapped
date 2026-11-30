@@ -245,7 +245,11 @@ void TerrainPreview::perf_start() {
     perf_index_ = 0;
     perf_results_.clear();
     perf_split_ = godot::OS::get_singleton()->get_environment("UNMAPPED_PERF_SPLIT") == "1";
+    // Armed by the first measured frame; until then loading and the first
+    // settle may take as long as they take.
+    perf_watchdog_ = std::make_unique<terrain::PerfWatchdog>();
     perf_begin_path();
+    perf_watch_state();
 }
 
 void TerrainPreview::perf_apply_pose(int k) {
@@ -288,6 +292,9 @@ void TerrainPreview::perf_record(std::uint64_t frame_us) {
     s.triangles = rs->get_rendering_info(godot::RenderingServer::RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME);
     s.objects = rs->get_rendering_info(godot::RenderingServer::RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME);
     perf_samples_.push_back(s);
+    if (perf_watchdog_) {
+        perf_watchdog_->arm();
+    }
     PerfDiag d = perf_diag_cur_;
     d.setup = static_cast<std::uint32_t>(ms_to_us(rs->get_frame_setup_time_cpu()));
     d.vp_cpu = static_cast<std::uint32_t>(ms_to_us(rs->viewport_get_measured_render_time_cpu(vp)));
@@ -305,13 +312,28 @@ void TerrainPreview::perf_record(std::uint64_t frame_us) {
     perf_diag_.push_back(d);
 }
 
+void TerrainPreview::perf_watch_state() {
+    if (!perf_watchdog_) {
+        return;
+    }
+    const char* phase = perf_phase_ == PerfPhase::settle ? "settle" : perf_phase_ == PerfPhase::warm ? "warm" : perf_phase_ == PerfPhase::run ? "run" : "done";
+    const int frame = perf_phase_ == PerfPhase::run ? static_cast<int>(perf_samples_.size()) : perf_count_;
+    perf_watchdog_->state(terrain::PERF_PATH_NAMES[static_cast<std::size_t>(perf_plan_.path)], phase, frame);
+}
+
 void TerrainPreview::perf_frame_begin() {
+    if (perf_watchdog_) {
+        perf_watchdog_->stage("process");
+    }
     perf_frame_t0_ = now_usec();
     perf_diag_cur_ = PerfDiag{};
     perf_process_end_ = 0;
 }
 
 void TerrainPreview::perf_pre_draw() {
+    if (perf_watchdog_) {
+        perf_watchdog_->stage("draw");
+    }
     const std::uint64_t now = now_usec();
     perf_main_us_ = perf_frame_t0_ > 0 ? now - perf_frame_t0_ : 0;
     if (perf_process_end_ > 0) {
@@ -530,9 +552,20 @@ void TerrainPreview::perf_drawn() {
         perf_record(now - perf_last_);
     }
     perf_last_ = now;
+    if (perf_watchdog_) {
+        perf_watchdog_->stage("between frames");
+        perf_watchdog_->beat();
+    }
 }
 
 void TerrainPreview::perf_process() {
+    struct WatchState {
+        TerrainPreview* self;
+        ~WatchState() { self->perf_watch_state(); }
+    } const watch_state{this};
+    if (headless() && perf_watchdog_) {
+        perf_watchdog_->beat();  // nothing is drawn: a process frame is a frame
+    }
     switch (perf_phase_) {
         case PerfPhase::none:
         case PerfPhase::done:
@@ -640,6 +673,7 @@ void TerrainPreview::perf_finish_path() {
         return;
     }
     perf_phase_ = PerfPhase::done;
+    perf_watchdog_.reset();
     godot::UtilityFunctions::print(to_godot(terrain::perf_summary_line(perf_results_.front().quality, perf_results_.front().view, perf_results_)));
     if (!headless()) {
         rs->disconnect("frame_post_draw", callable_mp(this, &TerrainPreview::perf_drawn));

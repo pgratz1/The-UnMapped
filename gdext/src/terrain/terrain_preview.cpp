@@ -197,6 +197,7 @@ void TerrainPreview::_exit_tree() {
     // V3D-03 7.1: every worker task is finished before the scene exits.
     check_run_.reset();
     exiting_ = true;
+    perf_watchdog_.reset();
     stereo_close();
     cover_close();
     near_close();

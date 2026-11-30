@@ -6,9 +6,13 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "terrain/perf.hpp"
@@ -474,4 +478,45 @@ TEST_CASE("U131 picture_diff on hand images") {
     std::vector<std::uint8_t> e(a.size(), 102);
     CHECK(!picture_diff(a, e, w, h).pass);  // mean 2
     CHECK(!picture_diff(a, std::vector<std::uint8_t>(10, 0), w, h).same_size);
+}
+
+// The bench's watchdog (as built after the real-display hang of
+// 2026-11-30): it fires once armed and starved, never before it is armed,
+// and not while beats come.
+TEST_CASE("perf watchdog: fires only when armed and starved") {
+    using namespace std::chrono_literals;
+    CHECK(perf_hang_line("rough", "settle", "draw", 7) == "UNMAPPED-PERF v1: hang path rough phase settle in draw frame 7");
+    {
+        std::atomic<int> calls{0};
+        std::string got;
+        std::mutex m;
+        PerfWatchdog wd(40, [&](const std::string& line) {
+            const std::lock_guard<std::mutex> lock(m);
+            got = line;
+            ++calls;
+        });
+        wd.state("walk", "settle", 0);
+        wd.stage("draw");
+        std::this_thread::sleep_for(150ms);  // not armed: silent
+        CHECK(calls.load() == 0);
+        wd.arm();
+        for (int i = 0; i < 10; ++i) {  // beating: silent
+            std::this_thread::sleep_for(10ms);
+            wd.beat();
+        }
+        CHECK(calls.load() == 0);
+        wd.state("rough", "run", 12);
+        for (int i = 0; i < 100 && calls.load() == 0; ++i) {
+            std::this_thread::sleep_for(10ms);
+        }
+        CHECK(calls.load() == 1);
+        CHECK(wd.fired());
+        const std::lock_guard<std::mutex> lock(m);
+        CHECK(got == "UNMAPPED-PERF v1: hang path rough phase run in draw frame 12");
+    }
+    {
+        PerfWatchdog wd(60000, [](const std::string&) {});  // stops and joins at once
+        wd.arm();
+        CHECK(!wd.fired());
+    }
 }

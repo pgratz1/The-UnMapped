@@ -1018,6 +1018,9 @@ private:
     bool perf_split_ = false;
     std::array<std::size_t, 2> perf_late_from_{};
     std::vector<bool> perf_split_visible_;
+    // The bench's watchdog (perf.hpp): ends a run whose frames stop.
+    std::unique_ptr<terrain::PerfWatchdog> perf_watchdog_;
+    void perf_watch_state();
 
     // Bench.
     std::uint64_t import_end_usec_ = 0;
