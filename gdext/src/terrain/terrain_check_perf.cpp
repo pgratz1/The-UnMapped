@@ -185,9 +185,11 @@ void run_perf_checks(TerrainPreview& preview, TerrainChecker& c) {
                 ++cover_nodes;
             }
         }
-        c.check(values && names_ok && status.contains("quality: V3D-09 (--look-v3d09 all)"),
-                "T100 --look-v3d09 all: 8.2's flat column (" + got + "), V3D-09's node names: near " + num(near_nodes) + ", cover " +
-                    num(cover_nodes));
+        // Round 2: --look-v3d09 all builds V3D-09's whole node set (no lazy
+        // tiles); --quality flat draws the same pixels (T104, by hand).
+        c.check(values && names_ok && !preview.lazy_tiles_on() && status.contains("quality: V3D-09 (--look-v3d09 all)"),
+                "T100 --look-v3d09 all: 8.2's flat column (" + got + "), V3D-09's node set (every tile node made): near " + num(near_nodes) +
+                    ", cover " + num(cover_nodes));
         return;
     }
     if (!preview.v9_on()) {
@@ -198,8 +200,8 @@ void run_perf_checks(TerrainPreview& preview, TerrainChecker& c) {
     godot::String got;
     const bool lm = light_matches(preview, flat, got);
     c.check(preview.quality_level() == terrain::Quality::flat && preview.quality_in_force() == flat && lm &&
-                status.contains("quality: flat") && preview.veg_shadow_cards(),
-            "T99 --quality flat by default: 8.2's flat column in force (" + got + "); T86 to T89 above are its buffers");
+                status.contains("quality: flat") && preview.veg_shadow_cards() && preview.lazy_tiles_on(),
+            "T99 --quality flat by default: 8.2's flat column in force (" + got + "), tile nodes made near their cells; T86 to T89 above are its buffers");
     check_stereo(preview, c);
 }
 

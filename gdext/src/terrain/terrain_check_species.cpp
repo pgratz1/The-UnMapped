@@ -218,6 +218,9 @@ void check_v9_near(TerrainPreview& preview, TerrainChecker& c, const char* label
                         bad += node != nullptr ? 1u : 0u;
                         continue;
                     }
+                    if (node == nullptr && !preview.near_tiles_present(q)) {
+                        continue;  // V3D-10 rounds 1 and 2: tile nodes only near their cell
+                    }
                     ++nodes;
                     bad += node_floats(node) == w ? 0u : 1u;
                 }

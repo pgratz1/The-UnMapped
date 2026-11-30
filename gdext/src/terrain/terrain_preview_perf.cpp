@@ -122,6 +122,7 @@ bool TerrainPreview::cycle_quality() {
         near_close();
         near_open();
         cover_open();
+        prewarm_open();
     }
     const godot::String line = to_godot(quality_status_line());
     bool replaced = false;
@@ -290,6 +291,17 @@ void TerrainPreview::perf_record(std::uint64_t frame_us) {
     PerfDiag d = perf_diag_cur_;
     d.setup = static_cast<std::uint32_t>(ms_to_us(rs->get_frame_setup_time_cpu()));
     d.vp_cpu = static_cast<std::uint32_t>(ms_to_us(rs->viewport_get_measured_render_time_cpu(vp)));
+    // Round 2: pipeline compilations (Godot's counters are totals).
+    const std::uint64_t pd = rs->get_rendering_info(godot::RenderingServer::RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW);
+    const std::uint64_t pall = pd + rs->get_rendering_info(godot::RenderingServer::RENDERING_INFO_PIPELINE_COMPILATIONS_MESH) +
+                               rs->get_rendering_info(godot::RenderingServer::RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE) +
+                               rs->get_rendering_info(godot::RenderingServer::RENDERING_INFO_PIPELINE_COMPILATIONS_SPECIALIZATION);
+    if (!perf_samples_.empty() && perf_samples_.size() > 1) {
+        d.pipelines = static_cast<std::uint32_t>(pall - std::min(pall, perf_pipelines_last_));
+        d.pipe_draw = static_cast<std::uint32_t>(pd - std::min(pd, perf_pipe_draw_last_));
+    }
+    perf_pipelines_last_ = pall;
+    perf_pipe_draw_last_ = pd;
     perf_diag_.push_back(d);
 }
 
@@ -457,16 +469,57 @@ void TerrainPreview::perf_print_diag() const {
         godot::UtilityFunctions::print(line);
     }
     std::sort(idx.begin(), idx.end(), [&cost](std::size_t a, std::size_t b) { return cost(a) != cost(b) ? cost(a) > cost(b) : a < b; });
-    for (std::size_t r = 0; r < idx.size() && r < 12; ++r) {
-        const std::size_t i = idx[r];
+    auto print_frame = [this, &line](const char* what, std::size_t i) {
         const PerfDiag& d = perf_diag_[i];
         std::snprintf(line, sizeof line,
-                      "TerrainPreview: perf diag frame %zu: main %llu rcpu %llu | head %u ours %u tail %u | near attach %u drop %u | cover "
-                      "attach %u drop %u | setup %u vp %u | added %u freed %u | mm %u node %u free %u (base %u mm %u)",
-                      i, static_cast<unsigned long long>(perf_samples_[i].main_us),
+                      "TerrainPreview: perf diag %s %zu: frame %llu main %llu rcpu %llu | head %u ours %u tail %u | near attach %u drop %u | "
+                      "cover attach %u drop %u | setup %u vp %u gpu %llu | added %u freed %u | mm %u node %u free %u (base %u mm %u) | "
+                      "pipelines %u (draw %u)",
+                      what, i, static_cast<unsigned long long>(perf_samples_[i].frame_us),
+                      static_cast<unsigned long long>(perf_samples_[i].main_us),
                       static_cast<unsigned long long>(perf_samples_[i].render_cpu_us), d.head, d.ours, d.tail, d.near_attach, d.near_drop,
-                      d.cover_attach, d.cover_drop, d.setup, d.vp_cpu, d.added, d.freed, d.mm, d.node, d.free, d.free_base, d.free_mm);
+                      d.cover_attach, d.cover_drop, d.setup, d.vp_cpu, static_cast<unsigned long long>(perf_samples_[i].gpu_us), d.added,
+                      d.freed, d.mm, d.node, d.free, d.free_base, d.free_mm, d.pipelines, d.pipe_draw);
         godot::UtilityFunctions::print(line);
+    };
+    for (std::size_t r = 0; r < idx.size() && r < 12; ++r) {
+        print_frame("frame", idx[r]);
+    }
+    // Round 2: the longest frame after frame 0 (the summary's fly max), and
+    // the frames that compiled pipelines.
+    std::size_t worst = 0;
+    std::uint64_t pipes = 0;
+    std::size_t pipe_frames = 0;
+    std::uint64_t added_sum = 0;
+    std::uint64_t added_max = 0;
+    std::uint64_t freed_sum = 0;
+    for (std::size_t i = 1; i < n; ++i) {
+        if (perf_samples_[i].frame_us > perf_samples_[worst].frame_us || worst == 0) {
+            worst = i;
+        }
+        pipes += perf_diag_[i].pipelines;
+        added_sum += perf_diag_[i].added;
+        added_max = std::max<std::uint64_t>(added_max, perf_diag_[i].added);
+        freed_sum += perf_diag_[i].freed;
+        pipe_frames += perf_diag_[i].pipelines > 0 ? 1u : 0u;
+    }
+    if (n > 1) {
+        print_frame("longest frame", worst);
+    }
+    const std::uint64_t frames = n > 1 ? n - 1 : 1;
+    std::snprintf(line, sizeof line,
+                  "TerrainPreview: perf diag %s: pipelines compiled %llu in %zu frames; nodes made per frame mean %.1f, max %llu; freed "
+                  "per frame mean %.1f",
+                  terrain::PERF_PATH_NAMES[static_cast<std::size_t>(perf_plan_.path)], static_cast<unsigned long long>(pipes), pipe_frames,
+                  static_cast<double>(added_sum) / static_cast<double>(frames), static_cast<unsigned long long>(added_max),
+                  static_cast<double>(freed_sum) / static_cast<double>(frames));
+    godot::UtilityFunctions::print(line);
+    std::size_t shown = 0;
+    for (std::size_t i = 1; i < n && shown < 6; ++i) {
+        if (perf_diag_[i].pipelines > 0) {
+            print_frame("pipeline frame", i);
+            ++shown;
+        }
     }
 }
 

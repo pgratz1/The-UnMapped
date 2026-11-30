@@ -388,7 +388,7 @@ TEST_CASE("U129 option parsing and refusals of 6.1, 7.1 and 8.1") {
     CHECK(std::string(QUALITY_REFUSAL) == ": flat or vr");
     CHECK(parse_look_v3d09("all"));
     CHECK(!parse_look_v3d09("shadows"));
-    CHECK(std::string(LOOK_V3D09_REFUSAL) == ": all");
+    CHECK(std::string(LOOK_V3D09_REFUSAL) == ": all or reeds");
     CHECK(std::string(LOOK_V3D09_VR_REFUSAL) == "--look-v3d09 all cannot be combined with --quality vr");
     CHECK(parse_int_range("200", 200, 3000) == 200);
     CHECK(!parse_int_range("199", 200, 3000));

@@ -186,6 +186,9 @@ void TerrainPreview::cover_open() {
     cover_inputs_.plan = scene_.plan.get();
     cover_inputs_.seed = scene_.seed;
     cover_inputs_.density_pm = cover_density_;
+    // V3D-10 reduction round 2: reeds on open wet ground only.
+    cover_inputs_.reeds_open = !look_v3d09_ && !look_v3d09_reeds_;
+    cover_inputs_.trees = scene_.vegetation && veg_inputs_.layout != nullptr ? &veg_inputs_ : nullptr;
     const float full = static_cast<float>(cover_radius_ * static_cast<double>(terrain::COVER_FULL) / terrain::COVER_RADIUS_DEFAULT);
     const float end = static_cast<float>(cover_radius_ * static_cast<double>(terrain::COVER_END) / terrain::COVER_RADIUS_DEFAULT);
     godot::Ref<godot::Shader> shader;
@@ -227,7 +230,7 @@ void TerrainPreview::cover_open() {
     }
     cover_held_ = {};
     cover_ = std::make_unique<terrain::NearCells>(terrain::build_cover_grid(*scene_.layout, scene_.field),
-                                                  terrain::cover_params(cover_radius_));
+                                                  terrain::cover_params(cover_radius_, quality_ == terrain::Quality::vr && !look_v3d09_ ? terrain::COVER_LEAD_VR : 0.0));
 }
 
 void TerrainPreview::cover_close() {

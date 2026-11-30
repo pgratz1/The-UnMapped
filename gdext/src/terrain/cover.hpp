@@ -22,6 +22,7 @@
 namespace unmapped::terrain {
 
 struct DetailPlan;
+struct VegetationInputs;
 
 inline constexpr int COVER_KIND_COUNT = 6;  // c0 grass tuft, c1 dry grass, c2 fern, c3 leaf litter, c4 twigs, c5 stones
 inline constexpr std::array<const char*, COVER_KIND_COUNT> COVER_KIND_NAMES = {"grass tuft", "dry grass", "fern",
@@ -65,7 +66,12 @@ inline constexpr double COVER_BOX_BELOW = 1.0;
 inline constexpr double COVER_BOX_ABOVE = 2.0;
 
 // 5.1: the cover cells' NearParams for a radius (default 128 m).
-[[nodiscard]] NearParams cover_params(double radius);
+// V3D-10 reduction round 2: `lead` metres more of streaming radius than
+// drawn (vr: COVER_LEAD_VR), so a cell is computed and attached before it
+// comes into view at the fly speed; what is drawn (visible_max, the ranges)
+// still follows `radius`.
+inline constexpr double COVER_LEAD_VR = 48.0;
+[[nodiscard]] NearParams cover_params(double radius, double lead = 0.0);
 
 // 4.2: what cover reads of the ground at one point.
 struct CoverGround {
@@ -94,7 +100,18 @@ struct CoverInputs {
     std::uint64_t seed = 0;
     int density_pm = 1000;                       // --cover-density
     std::span<const std::uint16_t> water_depth;  // coarse, empty when absent (c10's water level)
+    // V3D-10 reduction round 2 (Paul, 2026-11-29): reeds (c10) on open wet
+    // ground only, none on wood types (2 forest floor, 3 carr, at the tile
+    // or its coarse cell) and none within REED_CANOPY_M of a tree (a
+    // candidate of kind 0 or 1 of `trees`; none tested when null). False:
+    // V3D-09's rule (wet carr and a quarter of a bank under trees), kept by
+    // --look-v3d09 all.
+    bool reeds_open = false;
+    const VegetationInputs* trees = nullptr;
 };
+inline constexpr float REED_CANOPY_M = 5.0f;
+// The reed rule's wood types.
+[[nodiscard]] constexpr bool reed_wood_type(int base) noexcept { return base == 2 || base == 3; }
 
 // 4.2 at (X, Z): base, overlay and blend from the control at the nearest
 // field vertex; painted, water and E from the coarse cell; the slope from
@@ -211,9 +228,10 @@ inline constexpr int REED_REACH = 3;
 // modifiers): 768 x (1000, 550, 200)[ring - 1] / 1000, times the height
 // factor (0 below 0.6 m under the level, 1000 up to 0.5 m above it, 0 at
 // 1.5 m), the flat factor (1000 up to a slope of 15 cm per m, 0 at 35) and
-// a quarter on forest floor (reeds want light).
+// a quarter on forest floor (reeds want light); with `open` (round 2) 0 on
+// the wood types instead.
 // Only on land types 1 to 8; 0 without fresh water near.
-[[nodiscard]] std::uint32_t reed_edge_q8(const CoverGround& g, int ring, float dh_m) noexcept;
+[[nodiscard]] std::uint32_t reed_edge_q8(const CoverGround& g, int ring, float dh_m, bool open = false) noexcept;
 // Corruption (7.4 rows 4 and 5 for c8 to c11): thinned with the share
 // dry * 7 / 10 (draw CORRUPT_THIN) and browned by the dry share.
 inline constexpr int CORRUPT_THIN = 8;

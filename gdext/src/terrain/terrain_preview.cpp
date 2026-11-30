@@ -417,6 +417,8 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             const godot::String text = has_one ? args[++i] : godot::String();
             if (terrain::parse_look_v3d09(to_utf8(text))) {
                 look_v3d09_ = true;
+            } else if (to_utf8(text) == "reeds") {
+                look_v3d09_reeds_ = true;  // round 2: reeds as V3D-09 placed them, nothing else
             } else {
                 refuse("--look-v3d09 " + text + terrain::LOOK_V3D09_REFUSAL);
             }
@@ -1061,6 +1063,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
     place_start();
     near_open();
     cover_open();  // V3D-08 5
+    prewarm_open();  // V3D-10 round 2
 
     if (opt_at_) {
         const auto [x, y] = *opt_at_;

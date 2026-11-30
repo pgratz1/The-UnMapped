@@ -626,6 +626,14 @@ public:
     // V3D-10 (terrain_preview_perf.cpp).
     [[nodiscard]] terrain::Quality quality_level() const noexcept { return quality_; }
     [[nodiscard]] bool look_v3d09_option() const noexcept { return look_v3d09_; }
+    // V3D-10 reduction rounds 1 and 2: tile nodes made only near their cell
+    // (every level but --look-v3d09 all).
+    [[nodiscard]] bool lazy_tiles_on() const noexcept { return lazy_tiles_; }
+    // Whether filled cell q's tile nodes are made (or queued): always without lazy tiles.
+    [[nodiscard]] bool near_tiles_present(int q) const {
+        const auto t = near_tiles_.find(q);
+        return !lazy_tiles_ || t == near_tiles_.end() || t->second.present;
+    }
     // The items of 8.2 as they are in force now (the far budget and far end
     // as set for the next open).
     [[nodiscard]] terrain::QualitySettings quality_in_force() const;
@@ -731,6 +739,15 @@ private:
 
     // Near tier (terrain_preview_near.cpp).
     void near_open();
+    // V3D-10 reduction round 2: every near model and cover material drawn
+    // once, in front of the camera, for PREWARM_FRAMES frames after an open,
+    // so their pipelines (multiview and shadow variants included) are
+    // compiled before the camera meets them; gone before anything settles.
+    void prewarm_open();
+    void prewarm_close();
+    godot::Node3D* prewarm_root_ = nullptr;
+    int prewarm_frames_ = 0;
+    static constexpr int PREWARM_FRAMES = 3;
     void near_close();
     void near_frame();
     // V3D-08.
@@ -768,6 +785,9 @@ private:
     };
     static constexpr std::size_t NODE_OPS_PER_FRAME = 128;
     static constexpr std::size_t NODE_OPS_MAX = 384;
+    static constexpr std::size_t NODE_OPS_MIN_FREE = 16;
+    static constexpr std::size_t NODE_OPS_FREE_STREAM = 64;  // round 2: frees a frame once settled
+    static constexpr std::uint64_t NODE_OPS_STREAM_USEC = 2500;
     bool node_ops_streaming_ = false;
     // A MultiMesh node to make: its parent, name, mesh, buffer, ranges,
     // shadow casting (0 off, 1 on, 2 shadows only) and box.
@@ -933,6 +953,7 @@ private:
     // V3D-10: quality levels, the stereo proxy and the bench.
     terrain::Quality quality_ = terrain::Quality::flat;
     bool look_v3d09_ = false;
+    bool look_v3d09_reeds_ = false;  // V3D-10 round 2: --look-v3d09 reeds, V3D-09's reed rule alone
     terrain::QualityOverrides qover_;
     std::vector<std::string> qover_names_;
     terrain::QualitySettings drawn_;  // the far budget and far end of the open world
@@ -984,7 +1005,11 @@ private:
         std::uint32_t free = 0;    // freeing nodes
         std::uint32_t free_base = 0;  // of which taking the MultiMesh off the node
         std::uint32_t free_mm = 0;    // of which freeing the MultiMesh
+        std::uint32_t pipelines = 0;  // round 2: pipeline compilations seen this frame (mesh, surface, draw, specialization)
+        std::uint32_t pipe_draw = 0;  // of which at draw time
     };
+    std::uint64_t perf_pipelines_last_ = 0;
+    std::uint64_t perf_pipe_draw_last_ = 0;
     PerfDiag perf_diag_cur_;
     std::vector<PerfDiag> perf_diag_;
     std::uint64_t perf_process_end_ = 0;

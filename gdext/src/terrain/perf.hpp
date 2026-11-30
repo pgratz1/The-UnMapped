@@ -241,7 +241,7 @@ struct ResolvedQuality {
 [[nodiscard]] std::optional<Quality> parse_quality(const std::string& text);
 inline constexpr const char* QUALITY_REFUSAL = ": flat or vr";
 [[nodiscard]] bool parse_look_v3d09(const std::string& text);
-inline constexpr const char* LOOK_V3D09_REFUSAL = ": all";
+inline constexpr const char* LOOK_V3D09_REFUSAL = ": all or reeds";
 inline constexpr const char* LOOK_V3D09_VR_REFUSAL = "--look-v3d09 all cannot be combined with --quality vr";
 [[nodiscard]] std::optional<std::array<int, 2>> parse_stereo_size(const std::string& text);
 inline constexpr const char* STEREO_SIZE_REFUSAL = ": <w>x<h>, each 512 to 4096";

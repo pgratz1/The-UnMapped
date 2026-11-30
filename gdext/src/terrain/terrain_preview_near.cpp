@@ -218,7 +218,10 @@ void TerrainPreview::near_open() {
     if (!scene_.tiers || terrain_ == nullptr || !scene_.layout) {
         return;
     }
-    lazy_tiles_ = quality_ == terrain::Quality::vr;  // V3D-10 reduction round 1
+    // V3D-10 reduction round 1 (vr) and round 2 (flat too, Paul 2026-11-29):
+    // tile nodes only near their cell. --look-v3d09 all keeps V3D-09's
+    // whole node set (T100).
+    lazy_tiles_ = !look_v3d09_ && (quality_ == terrain::Quality::vr || scene_.v9);
     node_ops_streaming_ = false;
     near_root_ = memnew(godot::Node3D);
     near_root_->set_name("NearVegetation");
@@ -257,6 +260,7 @@ void TerrainPreview::near_close() {
         }
     }
     near_results_.clear();
+    prewarm_close();
     node_ops_flush(0);
     node_ops_flush(2);
     near_tiles_.clear();
@@ -325,6 +329,9 @@ void TerrainPreview::finish_slot(NearSlot& slot) {
 }
 
 void TerrainPreview::near_frame() {
+    if (prewarm_root_ != nullptr && --prewarm_frames_ <= 0) {
+        prewarm_close();
+    }
     near_stats_.attached.clear();
     near_stats_.dropped.clear();
     near_stats_.attach_usec = 0;
@@ -717,7 +724,95 @@ void TerrainPreview::near_free_nodes(int q) {
     }
 }
 
-bool TerrainPreview::near_settled() const { return (!near_ || near_->settled()) && node_ops_.empty(); }
+bool TerrainPreview::near_settled() const { return (!near_ || near_->settled()) && node_ops_.empty() && prewarm_root_ == nullptr; }
+
+void TerrainPreview::prewarm_open() {
+    prewarm_close();
+    if (camera_ == nullptr || !scene_.tiers || terrain_ == nullptr || (!scene_.models_real && cover_ == nullptr)) {
+        return;
+    }
+    prewarm_root_ = memnew(godot::Node3D);
+    prewarm_root_->set_name("Prewarm");
+    camera_->add_child(prewarm_root_);
+    prewarm_frames_ = PREWARM_FRAMES;
+    int k = 0;
+    auto add = [&](const godot::Ref<godot::ArrayMesh>& mesh, const godot::Ref<godot::Material>& material, int cast, bool custom) {
+        if (mesh.is_null()) {
+            return;
+        }
+        // One instance 12 m ahead at a thousandth of its size (a pixel at
+        // most): the draw call compiles the pipelines, the picture barely
+        // sees it, and only for the frames before anything settles.
+        const float x = static_cast<float>(k % 9 - 4) * 0.05f;
+        const float y = static_cast<float>((k / 9) % 5 - 2) * 0.05f;
+        ++k;
+        godot::PackedFloat32Array b;
+        constexpr float S = 0.001f;
+        const float v[20] = {S, 0.0f, 0.0f, x, 0.0f, S, 0.0f, y, 0.0f, 0.0f, S, -12.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+        b.resize(custom ? 20 : 16);
+        std::memcpy(b.ptrw(), v, static_cast<std::size_t>(b.size()) * sizeof(float));
+        godot::Ref<godot::MultiMesh> mm;
+        mm.instantiate();
+        mm->set_transform_format(godot::MultiMesh::TRANSFORM_3D);
+        mm->set_use_colors(true);
+        mm->set_use_custom_data(custom);
+        mm->set_mesh(mesh);
+        mm->set_instance_count(1);
+        mm->set_buffer(b);
+        godot::MultiMeshInstance3D* node = memnew(godot::MultiMeshInstance3D);
+        node->set_multimesh(mm);
+        if (material.is_valid()) {
+            node->set_material_override(material);
+        }
+        node->set_cast_shadows_setting(cast == 2   ? godot::GeometryInstance3D::SHADOW_CASTING_SETTING_SHADOWS_ONLY
+                                       : cast == 1 ? godot::GeometryInstance3D::SHADOW_CASTING_SETTING_ON
+                                                   : godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
+        node->set_extra_cull_margin(16384.0f);
+        node->set_layer_mask(1);
+        prewarm_root_->add_child(node);
+    };
+    const godot::Ref<godot::Material> none;
+    if (scene_.models_real) {
+        for (const VariantModel& vm : models_.variants) {
+            for (std::size_t lod = 0; lod < vm.lods.size() && lod < 2; ++lod) {
+                add(vm.lods[lod], none, lod == 0 ? 1 : 0, false);
+            }
+        }
+        for (const ImpostorClass& ic : models_.classes) {
+            add(ic.near_mesh, none, 1, false);
+            add(ic.shadow_mesh, none, 2, false);
+        }
+        for (const auto& lods : models_.slot_lods) {
+            for (std::size_t lod = 0; lod < lods.size(); ++lod) {
+                add(lods[lod], none, lod == 0 ? 1 : 0, false);
+            }
+        }
+    }
+    for (const auto& kind : veg_meshes_) {
+        for (const auto& mesh : kind) {
+            add(mesh, none, 0, false);
+        }
+    }
+    if (cover_ != nullptr) {
+        for (std::size_t c = 0; c < models_.cover_lods.size(); ++c) {
+            for (const auto& mesh : models_.cover_lods[c]) {
+                add(mesh, c < cover_materials_.size() ? cover_materials_[c] : none, 0, true);
+            }
+        }
+    }
+}
+
+void TerrainPreview::prewarm_close() {
+    if (prewarm_root_ == nullptr) {
+        return;
+    }
+    if (!exiting_ && prewarm_root_->get_parent() != nullptr) {
+        prewarm_root_->get_parent()->remove_child(prewarm_root_);
+        prewarm_root_->queue_free();
+    }
+    prewarm_root_ = nullptr;
+    prewarm_frames_ = 0;
+}
 
 bool TerrainPreview::cover_settled() const { return (!cover_ || cover_->settled()) && node_ops_.empty(); }
 
@@ -743,6 +838,9 @@ void TerrainPreview::node_ops_frame() {
     // while a backlog of a jump or a reopen drains: an eighth of it), in the
     // order the cells were attached, and as many freed. Once the tiers have
     // settled after an open, a backlog drains at most NODE_OPS_MAX a frame.
+    // Round 2: once settled, frees also stop when the frame's node work has
+    // taken NODE_OPS_STREAM_USEC (some frees of a MultiMesh take 70 us), but
+    // at least NODE_OPS_MIN_FREE go each frame, so a backlog still drains.
     const std::uint64_t t0 = now_usec();
     if (!node_ops_streaming_ && node_ops_.empty() && near_settled() && cover_settled()) {
         node_ops_streaming_ = true;
@@ -756,11 +854,17 @@ void TerrainPreview::node_ops_frame() {
         op.make();
         ++done;
     }
-    const std::size_t drop = std::min(cap, std::max(NODE_OPS_PER_FRAME, (free_ops_.size() + 7) / 8));
-    const std::size_t from = free_ops_.size() > drop ? free_ops_.size() - drop : 0;
+    const std::size_t drop = node_ops_streaming_ ? std::min(NODE_OPS_FREE_STREAM, std::max<std::size_t>(NODE_OPS_MIN_FREE, (free_ops_.size() + 7) / 8))
+                                                 : std::max(NODE_OPS_PER_FRAME, (free_ops_.size() + 7) / 8);
     const std::uint64_t f0 = now_usec();
-    for (std::size_t i = from; i < free_ops_.size(); ++i) {
-        auto* mmi = godot::Object::cast_to<godot::MultiMeshInstance3D>(free_ops_[i]);
+    std::size_t freed_n = 0;
+    while (!free_ops_.empty() && freed_n < drop) {
+        if (node_ops_streaming_ && freed_n >= NODE_OPS_MIN_FREE && now_usec() - t0 > NODE_OPS_STREAM_USEC) {
+            break;
+        }
+        godot::Node* victim = free_ops_.back();
+        free_ops_.pop_back();
+        auto* mmi = godot::Object::cast_to<godot::MultiMeshInstance3D>(victim);
         if (mmi != nullptr) {
             const std::uint64_t a0 = now_usec();
             godot::Ref<godot::MultiMesh> mm = mmi->get_multimesh();
@@ -771,11 +875,11 @@ void TerrainPreview::node_ops_frame() {
             perf_diag_cur_.free_base += static_cast<std::uint32_t>(a1 - a0);
             perf_diag_cur_.free_mm += static_cast<std::uint32_t>(a2 - a1);
         }
-        memdelete(free_ops_[i]);
+        memdelete(victim);
         ++perf_diag_cur_.freed;
+        ++freed_n;
     }
-    const bool freed = from < free_ops_.size();
-    free_ops_.resize(from);
+    const bool freed = freed_n > 0;
     perf_diag_cur_.free += static_cast<std::uint32_t>(now_usec() - f0);
     if (done > 0 || freed) {
         const std::uint64_t us = now_usec() - t0;
