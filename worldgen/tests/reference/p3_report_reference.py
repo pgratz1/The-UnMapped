@@ -286,7 +286,7 @@ def use_version(v):
     assert pe.GENERATOR_VERSION == GENERATOR_VERSION and pcr.FLAGS["note_019"] and pcr.FLAGS["claim39"]
 
 
-use_version("0.32.0")   # P5-11a integration part 2: 0.32.0 by default (--version 0.31.0 serves the 0.31.0 text)
+use_version("0.33.0")   # P5-11b integration part 2: 0.33.0 by default (--version 0.32.0 serves the 0.32.0 text)
 # P5-11 integration part 1: --version 0.31.0 serves v12 (part 2 makes 0.31.0 the default)
 
 # Tables in the order the report reads them; every one read in primary-key order.

@@ -47,7 +47,7 @@ import p3_peoples_reference as pp  # noqa: E402
 import p3_data_reference as pdr  # noqa: E402
 
 GOLDEN = os.path.join(pe.REPO, "worldgen", "tests", "golden", "p5-07-depths.txt")
-VERSION = "0.32.0"
+VERSION = "0.33.0"
 # 3: appended to core/streams.hpp after hist.alliances.renew (the 98th), in this order (103 streams)
 STREAMS = ("hist.deep.delve", "hist.deep.wake", "hist.deep.kind", "hist.deep.gate", "hist.deep.take",
            # r2: appended after hist.deep.take (107 streams)

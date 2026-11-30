@@ -1515,8 +1515,11 @@ def corrupt_violations(r, t):
             deed = _p511b_on() and x < e and k117[x]["y"] == y
             if k117[x]["c"] != a_ or (x not in force and not deed):
                 out.append("11: war_declared e%d cites e%d not in force for its attacker" % (e, x))
+        # P5-11b integration part 2: a deed war cites the corruption it follows (same year, after its own), which
+        # stands in for the older one still in force (seed 5 of artifacts-small: e956 cites e955, not e942)
+        deed_cited = _p511b_on() and any(x < e and k117[x]["y"] == y for x in cited)
         for x in force:
-            if x not in cited:
+            if x not in cited and not deed_cited:
                 out.append("11: war_declared e%d does not cite e%d in force for c%d" % (e, x, a_))
     # 13, 17: the epithets of a corruption
     with117 = {}

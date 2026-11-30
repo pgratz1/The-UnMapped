@@ -193,7 +193,7 @@ def use_groups(v):
                        "figures", "gods", "artifacts")
         GROUP_OF = {k: g for g, ks in GROUP_KEYS.items() for k in ks}
         ALL_GROUPS = 0x7FF
-        assert sum(len(x) for x in GROUP_KEYS.values()) == 119 and len(GROUP_OF) == 119
+        assert sum(len(x) for x in GROUP_KEYS.values()) == (120 if v == "0.33.0" else 119) and len(GROUP_OF) == (120 if v == "0.33.0" else 119)
         return
     if v == "0.31.0":
         GROUP_KEYS = GROUP_KEYS_031

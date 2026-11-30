@@ -57,7 +57,7 @@ import p3_data_reference as pdr  # noqa: E402
 
 GOLDEN = os.path.join(pe.REPO, "worldgen", "tests", "golden", "p5-08-pantheon.txt")
 FIXTURE_DIR = os.path.join(pe.REPO, "worldgen", "tests", "data", "pantheon")
-VERSION = "0.32.0"
+VERSION = "0.33.0"
 SCHEMA = 15
 HEADER = "# worldgen history v12"
 # 3: appended after hist.deep.warren_kind (the 107th), in this order (120 streams); 119 and 120 are the deep's (12.2)

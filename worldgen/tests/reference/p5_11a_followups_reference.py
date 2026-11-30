@@ -41,7 +41,7 @@ import p3_names_reference as pnr  # noqa: E402
 import p3_data_reference as pdr  # noqa: E402
 import p5_11_artifacts_reference as p511  # noqa: E402
 
-VERSION = "0.32.0"
+VERSION = "0.33.0"
 SCHEMA = 15
 HEADER = "# worldgen history v13"
 STREAM = "hist.artifacts.cast_out"     # 2: stream 130, after hist.artifacts.corrupt_bearer
@@ -1236,11 +1236,11 @@ def golden_text(inputs=None):
 
 
 def golden_p511_text(inputs=None):
-    """p5-11-artifacts.txt at 0.32.0 (P5-11's lines, 17: re-recorded once at integration)."""
+    """p5-11-artifacts.txt at 0.33.0 (P5-11's lines, 17: re-recorded once at integration)."""
     saved = p511.VERSION
     p511.VERSION = VERSION
     try:
-        return p511.golden_text(inputs).replace("generator 0.31.0", "generator 0.32.0")
+        return p511.golden_text(inputs).replace("generator 0.31.0", "generator 0.33.0")
     finally:
         p511.VERSION = saved
 
