@@ -3595,7 +3595,9 @@ def check_peoples_invariants(c, res, inp, w, label):
                 FLAGS["alliances"] and key in ("alliance_renewed", "alliance_lapsed", "alliance_broken",
                                                "trade_opened", "trade_broken", "spoils_shared", "spoils_withheld",
                                                "alliance_spurned", "mine_opened", "arms_sold")) or (   # P5-04 6.1 Q4
-                FLAGS["figures"] and e[3] >= K.get("came_to_rule", 1 << 30))   # P5-06 6.1 Q4, 6.13 (invariant 8 there)
+                FLAGS["figures"] and e[3] >= K.get("came_to_rule", 1 << 30)) or (   # P5-06 6.1 Q4, 6.13 (invariant 8 there)
+                FLAGS.get("p511b") and key in ("claim", "claim_settlements", "alliance_betrayed", "people_expelled") and
+                any(KEY_OF[kind[x]] == "artifact_corrupted" for x in cs))   # P5-11b 3.3: a deed in Q4 cites its 117
             c.true("%s inv 8/14.2 e%d %s not in a quiet step" % (label, e[0], key), quiet_ok)
     pp.check_r6_invariants(c, res, inp, w, label + " P3-05")
 
@@ -3772,6 +3774,8 @@ def check_invariants(c, res, inp, w, label, last_refuge=True, threshold=None):
                            not any(r[0] == e[5] and r[4] == x for r in res["region_control"]) and
                            not owner_event_colony(x) for x in cs))
             # r22 24.1 item 3: a fresh claim's causes are the old claim and 5.3's cause on G
+            if FLAGS.get("p511b"):   # P5-11b 4.2 deed 2 (P11b-R3): the loop's cause and the corruption e
+                cs = [x for x in cs if KEY_OF[kind[x]] != "artifact_corrupted"]
             cs5 = [x for x in cs if kind[x] not in CLAIMS] if FLAGS["fresh"] and \
                 sum(1 for x in cs if kind[x] in CLAIMS) == 1 else cs
             c.true("%s 11 e%d claim cause" % (label, e[0]), len(cs5) == 1 and KEY_OF[kind[cs5[0]]] in (

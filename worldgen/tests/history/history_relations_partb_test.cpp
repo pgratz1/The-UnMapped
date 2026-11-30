@@ -130,8 +130,8 @@ const Scene& scene() {
         for (std::int64_t k = 0; k <= 2; ++k) {
             add("61-" + n(k), "standing_changed", r, 1, {{1, 4, 1}, {2, 3, 1}, {3, 1, 1}}, {k, 300}, {s.ev["capture"]});
         }
-        add("62", "people_expelled", r, 1, {{1, 4, 1}, {2, 3, 1}, {3, 1, 1}}, {310, 1, 77}, {s.ev["capture"]});
-        add("62b", "people_expelled", r, 1, {{1, 4, 1}, {2, 3, 1}, {3, 1, 1}}, {45, 0, 1}, {s.ev["capture"]});
+        add("62", "people_expelled", r, 1, {{1, 4, 1}, {2, 3, 1}, {3, 1, 1}}, {310, 1, 77, 0}, {s.ev["capture"]});
+        add("62b", "people_expelled", r, 1, {{1, 4, 1}, {2, 3, 1}, {3, 1, 1}}, {45, 0, 1, 0}, {s.ev["capture"]});
         const std::string M1 = n(s.m1), S1 = n(s0 + 1);
         sql += "INSERT INTO monster VALUES (" + M1 + ", 'Old Grakh', 4, " + S1 + ", " + Y + ", " + n(s.ev["44"]) +
                ", NULL, 0, 0, 1, 0);";

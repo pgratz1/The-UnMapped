@@ -1,718 +1,300 @@
 # P5-11a 16 item 7: lines the v13 report of H22 (h22-v13.toml) must contain, `<level> <line>`; cut by
 # worldgen/tests/reference/p5_11a_h22_fixture.py from p3_report_reference.py's v13 report of the
 # fixture (the reference's rows; never C++ output).
-full # worldgen history v13
-full 60 e60 artifact_made/45: In answer to the coming of war, Skrunk forged the Black Spear of Snib, a spear, for the Kig Mob. {@rg10 artifact=ar1 civilization=c4 maker=f6 maker_kind=1 deep=0 gift=1} [causes e59]
-full 65 e74 artifact_made/45: In answer to a champion raised, Sisstus the Shield of Battles bestowed the Black Sword of Nobig, a sword, upon the Slatch Horde. {@rg15 artifact=ar2 civilization=c3 god=g14 maker_kind=4 deep=0 gift=2} [causes e71]
-full 68 e83 artifact_made/45: Batgnax the Maker of Goblins offered Slugutch's Hammer, a hammer, to the Slatch Horde under the mark it had set. {@rg15 artifact=ar4 civilization=c3 god=g2 maker_kind=4 deep=0 gift=3} [causes e81]
-full 149 e190, e191, e192 artifact_taken/40: After the taking of a city, the Slatch Horde took Zibgreenk, Droz and Slix from the Kig Mob.
-full 175 e204 artifact_cast_out/50: Snutch-Grot of the Slatch Horde saw Zibgreenk, a sword of Zok-Krurk the Burner of Halls, for what it was and cast it out into the wilds of Synthetic bf. {@rg15 artifact=ar7 civilization=c3 god=g13 figure=f31 role=1} [causes e110, e190]
-full 184 e215 artifact_cast_out/50: Mindful of a ruler turned by it, Giz of the Slatch Horde saw Droz, a reliquary of Zok-Krurk the Burner of Halls, for what it was and cast it out into the wilds of Synthetic bf. {@rg15 artifact=ar9 civilization=c3 god=g13 figure=f32 role=1} [causes e116, e191, e205]
-full 531 e302 hero_rose/25: After the raids of the Kreegg Brood, Nox of the Skizz Horde took up the hunt. {@rg4 @s7 figure=f46 civilization=c1 monster=m11 quiet=0} [causes e301]
-full 533 e311 artifact_cast_out/50: Mindful of a ruler turned by it, Nox the Steadfast of the Skizz Horde saw Dreeggork, a spear of Batgnax the Maker of Goblins, for what it was and cast it out into the wilds of Synthetic e. {@rg4 artifact=ar22 civilization=c1 god=g2 figure=f46 role=4} [causes e234, e276, e302]
-full 545 e373 artifact_cast_out/50: Boskrob the Wise of the Skizz Horde saw Zutch, a sword of Aark'urark the Red Banner, for what it was and cast it out into the wilds of Synthetic e. {@rg4 artifact=ar35 civilization=c1 god=g7 figure=f55 role=1} [causes e363]
-full 552 e387 succession_disputed/30: Gnut took the throne of the Slatch Horde against the claim of Slurk, who was driven out. {@rg15 @s3 civilization=c3 ruler=f57 claimant=f58 outcome=0} [causes e386]
-full 553 e394 general_appointed/15: Skragrazz took command of the armies of the Skizz Horde against the Slatch Horde. {@rg15 figure=f60 civilization=c1 enemy=c3 again=0} [causes e378]
-full 554 e399 battle_led/35: The Skizz Horde under Skragrazz defeated the Slatch Horde under Snugnogg Chosen of Sisstus in the Grave of Kig; 37 of the defeated and 15 of the victors fell. {@rg10 winner=c1 loser=c3 winner_general=f60 loser_general=f61 winner_dead=15 loser_dead=37 pass=0} [causes e281, e372, e378]
-full 556 e403 artifact_cast_out/50: Mindful of a ruler turned by it, Gnut the Wise of the Slatch Horde saw the Black Sceptre of Kuk, a sceptre of Aark'urark the Red Banner, for what it was and cast it out into the wilds of Synthetic bf. {@rg15 artifact=ar19 civilization=c3 god=g7 figure=f57 role=1} [causes e211, e366]
-full 560 e415 artifact_cast_out/50: Skratch of the Slatch Horde saw the Black Sword of Gnub-Grutch, a sword of Gnugnank the Hollow Keeper, for what it was and cast it out into the wilds of Synthetic bf. {@rg15 artifact=ar28 civilization=c3 god=g9 figure=f63 role=1} [causes e330]
-full 570 e437, e438 artifact_taken/40: After the fall of its bearer, the Slatch Horde took Zeetguzz and the Black Hauberk of Sneetch from the Skizz Horde.
-full 572 e443 general_appointed/15: Beeskurk took command of the armies of the Slatch Horde against the Skizz Horde. {@rg15 figure=f65 civilization=c3 enemy=c1 again=0} [causes e378]
-full 572 e445 battle_led/35: The Slatch Horde under Beeskurk defeated the Skizz Horde under Nitch Chosen of Sisstus in Synthetic bf; eight of the defeated and two of the victors fell. {@rg15 winner=c3 loser=c1 winner_general=f65 loser_general=f62 winner_dead=2 loser_dead=8 pass=0} [causes e74, e378, e423]
-full 573 e449 battle_led/35: The Skizz Horde under Nitch Chosen of Sisstus defeated the Slatch Horde under Beeskurk in Synthetic f; 14 of the defeated and 3 of the victors fell. {@rg5 winner=c1 loser=c3 winner_general=f62 loser_general=f65 winner_dead=3 loser_dead=14 pass=0} [causes e303, e378, e429]
-full 574 e452 artifact_cast_out/50: Mindful of a bearer turned by it, Beeskurk the Unbowed of the Slatch Horde saw the Black Hauberk of Sneetch, a hauberk of Batgnax the Maker of Goblins, for what it was and cast it out into the wilds of Synthetic bf. {@rg15 artifact=ar37 civilization=c3 god=g2 figure=f65 role=3} [causes e375, e401, e443]
-full 700 e477 artifact_cast_out/50: Mindful of a ruler turned by it, Zaz the Wise of the Slatch Horde saw Skrug-Zunk's Helm, a helm of Gnugnank the Hollow Keeper, for what it was and cast it out into the wilds of Synthetic bf. {@rg15 artifact=ar41 civilization=c3 god=g9 figure=f70 role=1} [causes e410, e427]
-full 702 e485 artifact_cast_out/50: Gneegdrink the Dark of the Skizz Horde saw Zork-Gneenk's Sword, a sword of Gnugnank the Hollow Keeper, for what it was and cast it out into the wilds of Synthetic e. {@rg4 artifact=ar44 civilization=c1 god=g9 figure=f68 role=1} [causes e446]
-full 723 e519 artifact_cast_out/50: Skrikrutch of the Skizz Horde saw Slunkzazz's Shield, a shield of Batgnax the Maker of Goblins, for what it was and cast it out into the wilds of Synthetic e. {@rg4 artifact=ar49 civilization=c1 god=g2 figure=f75 role=1} [causes e497]
-full 745 e531 general_appointed/15: Nonk took command of the armies of the Skizz Horde against the Slatch Horde. {@rg10 figure=f78 civilization=c1 enemy=c3 again=0} [causes e530]
-full 747 e538 artifact_cast_out/50: Drokskut the Dark of the Skizz Horde saw the Black Hauberk of Krokrag, a hauberk of Gnugnank the Hollow Keeper, for what it was and cast it out into the wilds of Synthetic e. {@rg4 artifact=ar53 civilization=c1 god=g9 figure=f77 role=1} [causes e508]
-full 747 e539 artifact_cast_out/50: Mindful of a ruler turned by it, Nonk the Unbowed of the Skizz Horde saw Gruskuk, a helm of Zok-Krurk the Burner of Halls, for what it was and cast it out into the wilds of Synthetic e. {@rg4 artifact=ar50 civilization=c1 god=g13 figure=f78 role=3} [causes e500, e529, e531]
-full 1000 e561 artifact_cast_out/50: Skokgniz the Wise of the Skizz Horde saw the Black Shield of Drix, a shield of Aark'urark the Red Banner, for what it was and cast it out into the wilds of Synthetic e. {@rg4 artifact=ar56 civilization=c1 god=g7 figure=f83 role=1} [causes e542]
-full 1011 e587, e588 artifact_taken/40: After the fall of its bearer, the Skizz Horde took the Black Sword of Nobig and Skrork-Kix's Shield from the Slatch Horde.
-full 1018 e600 artifact_cast_out/50: Sniskirk the Wise of the Slatch Horde saw Skak-Krax's Shield, a shield of Aark'urark the Red Banner, for what it was and cast it out into the wilds of Synthetic bf. {@rg15 artifact=ar60 civilization=c3 god=g7 figure=f87 role=1} [causes e594]
-full 1325 e657 artifact_cast_out/50: Mindful of a ruler turned by it, Skrukreegg the Wise of the Skizz Horde saw Goskreezz, a hammer of Batgnax the Maker of Goblins, for what it was and cast it out into the wilds of the Forsaken Moor. {@rg4 artifact=ar62 civilization=c1 god=g2 figure=f94 role=1} [causes e605, e610]
-full 1325 e658 artifact_cast_out/50: Mindful of a ruler turned by it, Skrukreegg the Wise of the Skizz Horde saw the Black Sword of Nogit, a sword of Gnugnank the Hollow Keeper, for what it was and cast it out into the wilds of the Forsaken Moor. {@rg4 artifact=ar63 civilization=c1 god=g9 figure=f94 role=1} [causes e608, e622]
-full 1327 e665 artifact_cast_out/50: Baz-Gark the Unbowed of the Skizz Horde saw Kut-Drux, a sword of Gnugnank the Hollow Keeper, for what it was and cast it out into the wilds of the Forsaken Moor. {@rg4 artifact=ar61 civilization=c1 god=g9 figure=f95 role=3} [causes e597, e655]
-full 1329 e683, e684 artifact_taken/40: After the taking of a city, the Slatch Horde took Beegg and Krunkslank from the Beeg Mob.
-full 1336 e708 artifact_cast_out/50: Snoz of the Skizz Horde saw Drux's Hauberk, a hauberk of Batgnax the Maker of Goblins, for what it was and cast it out into the wilds of the Forsaken Moor. {@rg4 artifact=ar71 civilization=c1 god=g2 figure=f106 role=1} [causes e694]
-full 1350 e749, e750 artifact_hoarded/50: After the death of its bearer, the Brood of Grokot carried Beenub's Helm and the Black Hammer of Gagg off from the Skizz Horde to its hoard.
-full 1357 e765 artifact_cast_out/50: Dreebink the Wise of the Skizz Horde saw the Black Sword of Grizz-Skig, a sword of Aark'urark the Red Banner, for what it was and cast it out into the wilds of the Forsaken Moor. {@rg4 artifact=ar78 civilization=c1 god=g7 figure=f109 role=1} [causes e740]
-full 1360 e768 artifact_cast_out/50: Mindful of a ruler turned by it, Dreebink the Wise of the Skizz Horde saw the Black Sword of Kik, a sword of Gnugnank the Hollow Keeper, for what it was and cast it out into the wilds of the Forsaken Moor. {@rg4 artifact=ar75 civilization=c1 god=g9 figure=f109 role=1} [causes e717, e745]
-full 1368 e771 artifact_cast_out/50: Dreebink the Wise of the Skizz Horde saw Gnurk-Zot's Sceptre, a sceptre of Batgnax the Maker of Goblins, for what it was and cast it out into the wilds of the Forsaken Moor. {@rg4 artifact=ar79 civilization=c1 god=g2 figure=f109 role=1} [causes e742]
-full 1600 e786 artifact_cast_out/50: Snugneetch the Wise of the Skizz Horde saw Gnixnatch's Shield, a shield of Zok-Krurk the Burner of Halls, for what it was and cast it out into the wilds of the Forsaken Moor. {@rg4 artifact=ar77 civilization=c1 god=g13 figure=f110 role=1} [causes e738]
-full 1622 e826 artifact_cast_out/50: Kigg the Wise of the Skizz Horde saw Skoggkaz's Axe, an axe of Zok-Krurk the Burner of Halls, for what it was and cast it out into the wilds of the Forsaken Moor. {@rg4 artifact=ar84 civilization=c1 god=g13 figure=f114 role=1} [causes e821]
-full 1894 e889 artifact_cast_out/50: Mindful of a ruler turned by it, Gnukzeez the Wise of the Skizz Horde saw Kotch-Guz's Sword, a sword of Aark'urark the Red Banner, for what it was and cast it out into the wilds of the Forsaken Moor. {@rg4 artifact=ar88 civilization=c1 god=g7 figure=f122 role=1} [causes e881, e885]
-full 5018 e1061, e1062 artifact_recovered/50: After the slaying of its keeper, the Kark Horde recovered the Black Sceptre of Gugnark and Nirk-Kunk's Ring from the hoard of Ugaaghbal.
-full 5029 e1072 artifact_cast_out/50: Keeg the Wise of the Kark Horde saw Zak's Shield, a shield of Batgnax the Maker of Goblins, for what it was and cast it out into the wilds of Synthetic bi. {@rg18 artifact=ar93 civilization=c2 god=g2 figure=f131 role=1} [causes e1065]
-full 5038 e1084, e1085 artifact_recovered/50: After the slaying of its keeper, the Skizz Horde recovered Nizzneetch's Sword and Kazz's Sword from the hoard of Uruz'uruuld.
-full 5040 e1100, e1101, e1102 artifact_taken/40: After the sack of a city, the Skizz Horde took Ashim's Sword, Seas and Dird's Sword from the Kingdom of Ashur.
-full 5103 e1161 artifact_cast_out/50: Nugreek of the Skizz Horde saw the Black Shield of Zuguzz, a shield of Batgnax the Maker of Goblins, for what it was and cast it out into the wilds of the Forsaken Moor. {@rg4 artifact=ar101 civilization=c1 god=g2 figure=f146 role=1} [causes e1117]
-full 5110 e1174, e1175 artifact_recovered/50: After the slaying of its keeper, the Skizz Horde recovered Kazz's Sword and Ashim's Sword from the hoard of Duush.
-full 5153 e1187 artifact_cast_out/50: Mindful of a ruler turned by it, Druzz of the Skizz Horde saw the Black Sword of Grunk, a sword of Gnugnank the Hollow Keeper, for what it was and cast it out into the wilds of the Forsaken Moor. {@rg4 artifact=ar96 civilization=c1 god=g9 figure=f151 role=1} [causes e1087, e1178]
-full 5480 e1276 artifact_cast_out/50: Mindful of a ruler turned by it, Kisnok of the Skizz Horde saw the Black Hauberk of Snunk, a hauberk of Zok-Krurk the Burner of Halls, for what it was and cast it out into the wilds of the Forsaken Moor. {@rg4 artifact=ar103 civilization=c1 god=g13 figure=f161 role=3} [causes e1123, e1248, e1265]
-full 5482 e1294, e1295, e1296, e1297, e1298, e1299, e1300 artifact_recovered/50: After the slaying of its keeper, the Slatch Horde recovered Dratch-Gug, Dreetch's Hammer and 5 more from the hoard of Azuurz.
-full 5491 e1337 artifact_cast_out/50: Slib-Zink of the Skizz Horde saw the Black Spear of Slatch, a spear of Aark'urark the Red Banner, for what it was and cast it out into the wilds of the Forsaken Moor. {@rg4 artifact=ar121 civilization=c1 god=g7 figure=f174 role=1} [causes e1325]
-full 5496 e1354 artifact_cast_out/50: Skabug the Wise of the Slatch Horde saw the Black Hammer of Drark, a hammer of Batgnax the Maker of Goblins, for what it was and cast it out into the wilds of Synthetic bf. {@rg15 artifact=ar124 civilization=c3 god=g2 figure=f176 role=1} [causes e1339]
-full 5498 e1362 artifact_cast_out/50: Rild of the Kingdom of Ashur saw Breard's Hauberk, a hauberk of Buukbaakh the Maker of Orcs, for what it was and cast it out into the wilds of Synthetic bg. {@rg16 artifact=ar126 civilization=c7 god=g6 figure=f175 role=1} [causes e1344]
-full 5499 e1368 artifact_cast_out/50: Rild of the Kingdom of Ashur saw Ashaldced's Sword, a sword of Zok-Krurk the Burner of Halls, for what it was and cast it out into the wilds of Synthetic bg. {@rg16 artifact=ar127 civilization=c7 god=g13 figure=f175 role=1} [causes e1352]
-full 5502 e1380 artifact_cast_out/50: Snanknatch the Wise of the Slatch Horde saw the Black Sceptre of Skeesnonk, a sceptre of Aark'urark the Red Banner, for what it was and cast it out into the wilds of Synthetic bf. {@rg15 artifact=ar125 civilization=c3 god=g7 figure=f180 role=1} [causes e1342]
-full 5508 e1395 artifact_cast_out/50: Sant II the Wise of the Kingdom of Ashur saw Gald, a helm of Gnugnank the Hollow Keeper, for what it was and cast it out into the wilds of Synthetic bg. {@rg16 artifact=ar131 civilization=c7 god=g9 figure=f181 role=1} [causes e1365]
-full 5511 e1400 artifact_cast_out/50: Mindful of a ruler turned by it, Sant II the Wise of the Kingdom of Ashur saw Deam's Axe, an axe of Batgnax the Maker of Goblins, for what it was and cast it out into the wilds of Synthetic bg. {@rg16 artifact=ar128 civilization=c7 god=g2 figure=f181 role=1} [causes e1356, e1377]
-full 5512 e1404 artifact_cast_out/50: Sant II the Wise of the Kingdom of Ashur saw Edeldbard's Sword, a sword of Aark'urark the Red Banner, for what it was and cast it out into the wilds of Synthetic bg. {@rg16 artifact=ar130 civilization=c7 god=g7 figure=f181 role=1} [causes e1361]
-full 5514 e1406 artifact_cast_out/50: Mindful of a ruler turned by it, Boskig the Wise of the Skizz Horde saw Bazgnat's Hammer, a hammer of Gnugnank the Hollow Keeper, for what it was and cast it out into the wilds of the Forsaken Moor. {@rg4 artifact=ar120 civilization=c1 god=g9 figure=f183 role=1} [causes e1321, e1367]
-full 5515 e1407 artifact_cast_out/50: Boskig the Wise of the Skizz Horde saw Baskeerk's Shield, a shield of Zok-Krurk the Burner of Halls, for what it was and cast it out into the wilds of the Forsaken Moor. {@rg4 artifact=ar132 civilization=c1 god=g13 figure=f183 role=1} [causes e1374]
-full 5516 e1408 artifact_cast_out/50: Boskig the Wise of the Skizz Horde saw Grotchsnut, an axe of Batgnax the Maker of Goblins, for what it was and cast it out into the wilds of the Forsaken Moor. {@rg4 artifact=ar133 civilization=c1 god=g2 figure=f183 role=1} [causes e1379]
-full 5517 e1412 artifact_cast_out/50: Boskig the Wise of the Skizz Horde saw Buk, an axe of Zok-Krurk the Burner of Halls, for what it was and cast it out into the wilds of the Forsaken Moor. {@rg4 artifact=ar116 civilization=c1 god=g13 figure=f183 role=1} [causes e1292, e1403]
-full 5520 e1414 artifact_cast_out/50: Mindful of a ruler turned by it, Skrink the Wise of the Slatch Horde saw the Black Axe of Gnognat, an axe of Zok-Krurk the Burner of Halls, for what it was and cast it out into the wilds of Synthetic bf. {@rg15 artifact=ar134 civilization=c3 god=g13 figure=f184 role=1} [causes e1386, e1397]
-full 5623 e1572, e1573, e1574, e1575, e1576, e1577, e1578, e1579, e1580, e1581, e1582, e1583, e1584, e1585, e1586 artifact_taken/40: After the taking of a city, the Warband of Ghork took Kazz's Sword, Ashim's Sword and 13 more from the Skizz Horde.
-full 5626 e1599 artifact_cast_out/50: Thuuk'shosh of the Warband of Ghork saw Uu'kruurz, a helm of Buukbaakh the Maker of Orcs, for what it was and cast it out into the wilds of Synthetic h. {@rg7 artifact=ar141 civilization=c10 god=g6 figure=f207 role=1} [causes e1553]
-full 5627 e1602 artifact_cast_out/50: Thuuk'shosh of the Warband of Ghork saw Tho'thuk's Chalice, a chalice of Aark'urark the Red Banner, for what it was and cast it out into the wilds of Synthetic h. {@rg7 artifact=ar143 civilization=c10 god=g7 figure=f207 role=1} [causes e1559]
-full 5652 e1661 artifact_cast_out/50: Shaazku of the Warband of Ghork saw Um'azakh's Shield, a shield of Aark'urark the Red Banner, for what it was and cast it out into the wilds of Synthetic h. {@rg7 artifact=ar148 civilization=c10 god=g7 figure=f211 role=1} [causes e1622]
-full 5653 e1663 artifact_cast_out/50: Mindful of a ruler turned by it, Shaazku of the Warband of Ghork saw the Black Spear of Gratch, a spear of Batgnax the Maker of Goblins, for what it was and cast it out into the wilds of Synthetic h. {@rg7 artifact=ar109 civilization=c10 god=g2 figure=f211 role=1} [causes e1230, e1580, e1624]
-full 5667 e1709 artifact_cast_out/50: Azomgrogh of the Warband of Ghork saw Kuurkdog, an axe of Aark'urark the Red Banner, for what it was and cast it out into the wilds of Synthetic h. {@rg7 artifact=ar144 civilization=c10 god=g7 figure=f219 role=1} [causes e1564, e1660]
-full 5676 e1725 artifact_cast_out/50: Guzz-Snugg the Wise of the Bazazz Horde saw Gitgutch's Helm, a helm of Aark'urark the Red Banner, for what it was and cast it out into the wilds of Synthetic f. {@rg5 artifact=ar153 civilization=c11 god=g7 figure=f220 role=1} [causes e1707]
-full 5679 e1736 artifact_cast_out/50: Kruuld of the Warband of Ghork saw the Red Hauberk of Graarz'duu, a hauberk of Batgnax the Maker of Goblins, for what it was and cast it out into the wilds of Synthetic h. {@rg7 artifact=ar147 civilization=c10 god=g2 figure=f222 role=1} [causes e1594]
-full 5686 e1768, e1769 artifact_taken/40: After the fall of its bearer, the Warband of Ghork took the Red Spear of Uruuz'ghaam and the Red Helm of Uruuld from Clan Zaakhdald.
-full 5692 e1784 artifact_cast_out/50: Shazshold of the Warband of Ghork saw Uraazzaak, an axe of Buukbaakh the Maker of Orcs, for what it was and cast it out into the wilds of Synthetic h. {@rg7 artifact=ar162 civilization=c10 god=g6 figure=f230 role=1} [causes e1771]
-full 5693 e1792 artifact_cast_out/50: Mindful of a ruler turned by it, Shazshold of the Warband of Ghork saw Slank-Gnizz's Axe, an axe of Zok-Krurk the Burner of Halls, for what it was and cast it out into the wilds of Synthetic h. {@rg7 artifact=ar111 civilization=c10 god=g13 figure=f230 role=1} [causes e1235, e1581, e1750]
-full 5694 e1794 artifact_cast_out/50: Shazshold of the Warband of Ghork saw Ugug'sha, a shield of Zok-Krurk the Burner of Halls, for what it was and cast it out into the wilds of Synthetic h. {@rg7 artifact=ar160 civilization=c10 god=g13 figure=f230 role=1} [causes e1760]
-full 5711 e1821 artifact_cast_out/50: Mindful of a ruler turned by it, Azul'azom the Wise of the Warband of Ghork saw Uuk'graash's Axe, an axe of Batgnax the Maker of Goblins, for what it was and cast it out into the wilds of Synthetic h. {@rg7 artifact=ar157 civilization=c10 god=g2 figure=f235 role=1} [causes e1747, e1796]
-full 5712 e1823 artifact_cast_out/50: Barz the Wise of the Thogh'zuz Horde saw Ak'urald's Spear, a spear of Aark'urark the Red Banner, for what it was and cast it out into the wilds of Synthetic f. {@rg5 artifact=ar167 civilization=c13 god=g7 figure=f231 role=1} [causes e1813]
-full 5728 e1856 artifact_cast_out/50: Grakh'ghum the Wise of the Thogh'zuz Horde saw Uuld'grash, a helm of Zok-Krurk the Burner of Halls, for what it was and cast it out into the wilds of Synthetic f. {@rg5 artifact=ar171 civilization=c13 god=g13 figure=f236 role=1} [causes e1851]
-full 5742 e1865 artifact_cast_out/50: Mindful of a ruler turned by it, Zogh'grakh the Wise of the Warband of Ghork saw Shaagazak's Axe, an axe of Aark'urark the Red Banner, for what it was and cast it out into the wilds of Synthetic h. {@rg7 artifact=ar165 civilization=c10 god=g7 figure=f243 role=1} [causes e1789, e1854]
-full 5757 e1887 artifact_cast_out/50: Zogh'grakh the Wise of the Warband of Ghork saw Arz'thok, a ring of Buukbaakh the Maker of Orcs, for what it was and cast it out into the wilds of Synthetic h. {@rg7 artifact=ar175 civilization=c10 god=g6 figure=f243 role=1} [causes e1881]
-full 5758 e1888 artifact_cast_out/50: Zogh'grakh the Wise of the Warband of Ghork saw the Red Crown of Kruld, a crown of Aark'urark the Red Banner, for what it was and cast it out into the wilds of Synthetic h. {@rg7 artifact=ar176 civilization=c10 god=g7 figure=f243 role=1} [causes e1883]
-full 5798 e1967 artifact_cast_out/50: Mindful of a ruler turned by it, Graalkrogh the Wise of the Warband of Ghork saw Uragh'morz, a hammer of Gnugnank the Hollow Keeper, for what it was and cast it out into the wilds of Synthetic h. {@rg7 artifact=ar172 civilization=c10 god=g9 figure=f260 role=1} [causes e1853, e1890, e1897]
-full 5821 e2072 artifact_cast_out/50: Mindful of a ruler turned by it, Bix the Wise of the Slatch Horde saw the Black Hauberk of Gnuskark, a hauberk of Gnugnank the Hollow Keeper, for what it was and cast it out into the wilds of Synthetic bf. {@rg15 artifact=ar184 civilization=c3 god=g9 figure=f271 role=1} [causes e1995, e2019]
-full 5826 e2080 artifact_cast_out/50: Bix the Wise of the Slatch Horde saw Natchgrugg, a shield of Gnugnank the Hollow Keeper, for what it was and cast it out into the wilds of Synthetic bf. {@rg15 artifact=ar189 civilization=c3 god=g9 figure=f271 role=1} [causes e2055]
-full 5836 e2091 artifact_cast_out/50: Mindful of a ruler turned by it, Huld II the Wise of the Kingdom of Ashur saw Alear, an axe of Gnugnank the Hollow Keeper, for what it was and cast it out into the wilds of Synthetic bg. {@rg16 artifact=ar190 civilization=c7 god=g9 figure=f274 role=1} [causes e2067, e2073]
-full 5859 e2115 artifact_cast_out/50: Mindful of a ruler turned by it, Drux-Snag the Wise of the Kark Horde saw Skreetgik, a spear of Zok-Krurk the Burner of Halls, for what it was and cast it out into the wilds of Synthetic bi. {@rg18 artifact=ar186 civilization=c2 god=g13 figure=f279 role=1} [causes e2008, e2088]
-full 5861 e2118 artifact_cast_out/50: Mindful of a ruler turned by it, Drux-Snag the Wise of the Kark Horde saw Gnaz's Shield, a shield of Gnugnank the Hollow Keeper, for what it was and cast it out into the wilds of Synthetic bi. {@rg18 artifact=ar181 civilization=c2 god=g9 figure=f279 role=1} [causes e1956, e2047]
-full 5861 e2119 artifact_cast_out/50: Drux-Snag the Wise of the Kark Horde saw Nuk-Skreek, a sword of Gnugnank the Hollow Keeper, for what it was and cast it out into the wilds of Synthetic bi. {@rg18 artifact=ar188 civilization=c2 god=g9 figure=f279 role=1} [causes e2025]
-full 5870 e2134 artifact_cast_out/50: Drux-Snag the Wise of the Kark Horde saw the Black Sword of Kiksnutch, a sword of Zok-Krurk the Burner of Halls, for what it was and cast it out into the wilds of Synthetic bi. {@rg18 artifact=ar194 civilization=c2 god=g13 figure=f279 role=1} [causes e2133]
-full 5981 e2209, e2210, e2211, e2212, e2213, e2214, e2215, e2216 artifact_recovered/50: After the slaying of its keeper, the Kark Horde recovered the Black Sceptre of Gugnark, Nirk-Kunk's Ring and 6 more from the hoard of the Host of Synthetic bi.
-full   artifacts: made for it ar12 Kruzz e143, ar21 Dreeb's Idol e228, ar22 Dreeggork e234, ar27 Zonk-Skrirk e303 and 59 more; holds ar89 Kazz's Sword, ar92 Ashim's Sword, ar94 Seas, ar95 Dird's Sword and 11 more; taken from it ar12 Kruzz e776, ar34 Zonkskirk's Crown e929, ar64 Guzz e941, ar65 The Black Ring of Skadrix e955 and 10 more; corrupted by ar22 Dreeggork e276, ar37 The Black Hauberk of Sneetch e401, ar32 The Black Shield of Kruz-Sneek x2 e451 to e476, ar50 Gruskuk x3 e510 to e529 and 12 more; cast out ar22 Dreeggork e311, ar35 Zutch e373, ar44 Zork-Gneenk's Sword e485, ar49 Slunkzazz's Shield e519 and 21 more
-full   artifacts: made for it ar11 The Black Sceptre of Gugnark e131, ar14 Nirk-Kunk's Ring e168, ar54 The Black Staff of Sleetch e524, ar91 The Black Hammer of Gaggzik e1017 and 13 more; holds ar11 The Black Sceptre of Gugnark, ar14 Nirk-Kunk's Ring, ar39 Dratch-Gug, ar73 Zab-Slitch and 8 more; corrupted by ar181 Gnaz's Shield x2 e1987 to e2047, ar186 Skreetgik x2 e2075 to e2088, ar200 Grogg-Skrux's Hauberk e2222, ar201 Snuz-Gnoz's Sword e2228; cast out ar93 Zak's Shield e1072, ar186 Skreetgik e2115, ar181 Gnaz's Shield e2118, ar188 Nuk-Skreek e2119 and 1 more
-full   artifacts: made for it ar2 The Black Sword of Nobig e74, ar3 Krasnotch e76, ar4 Slugutch's Hammer e83, ar6 The Black Spear of Beek-Krug e104 and 39 more; holds ar123 Gelhent, ar179 Bick, ar191 Zazz-Krig; taken from it ar2 The Black Sword of Nobig e754, ar39 Dratch-Gug e2211, ar43 Skrork-Zuz's Axe e994, ar45 Snukoz's Sword e998 and 7 more; corrupted by ar9 Droz e205, ar17 Notdrizz x2 e216 to e277, ar19 The Black Sceptre of Kuk x2 e230 to e366, ar41 Skrug-Zunk's Helm e427 and 2 more; cast out ar7 Zibgreenk e204, ar9 Droz e215, ar19 The Black Sceptre of Kuk e403, ar28 The Black Sword of Gnub-Grutch e415 and 8 more
-full   artifacts: made for it ar1 The Black Spear of Snib e60, ar5 Drat's Shield e102, ar7 Zibgreenk e110, ar8 Skeegbux e114 and 3 more; holds ar7 Zibgreenk, ar9 Droz, ar13 Slix; taken from it ar1 The Black Spear of Snib e127; corrupted by ar8 Skeegbux x4 e123 to e164
-full   artifacts: made for it ar25 Zeetguzz e281, ar29 Slidrutch e332
-full   artifacts: made for it ar66 Beegg e656, ar67 Krunkslank e662; taken from it ar66 Beegg e1533, ar67 Krunkslank e1557
-full   artifacts: made for it ar92 Ashim's Sword e1040, ar94 Seas e1081, ar95 Dird's Sword e1082, ar97 Wead e1103 and 22 more; holds ar192 Selsont; taken from it ar92 Ashim's Sword e2155, ar94 Seas e1574, ar95 Dird's Sword e1575, ar113 Geard's Sword e1841 and 6 more; corrupted by ar128 Deam's Axe e1377, ar190 Alear e2073; cast out ar126 Breard's Hauberk e1362, ar127 Ashaldced's Sword e1368, ar131 Gald e1395, ar128 Deam's Axe e1400 and 2 more
-full   artifacts: made for it ar105 Nork e1199; taken from it ar105 Nork e1578
-full   artifacts: made for it ar136 Thalzokh's Sword e1525, ar138 Ghumugul's Crown e1539, ar140 Krush's Sword e1550, ar141 Uu'kruurz e1553 and 26 more; holds ar94 Seas, ar95 Dird's Sword, ar98 Kogrux's Axe, ar104 The Black Sceptre of Skrink and 25 more; corrupted by ar111 Slank-Gnizz's Axe x4 e1605 to e1750, ar109 The Black Spear of Gratch e1624, ar157 Uuk'graash's Axe e1796, ar165 Shaagazak's Axe e1854 and 1 more; cast out ar141 Uu'kruurz e1599, ar143 Tho'thuk's Chalice e1602, ar148 Um'azakh's Shield e1661, ar109 The Black Spear of Gratch e1663 and 10 more
-full   artifacts: made for it ar153 Gitgutch's Helm e1707, ar155 Snubeerk's Spear e1730; holds ar155 Snubeerk's Spear; taken from it ar155 Snubeerk's Spear e1744; cast out ar153 Gitgutch's Helm e1725
-full   artifacts: made for it ar151 The Red Spear of Uruuz'ghaam e1689, ar152 The Red Hammer of Uruubork e1693, ar154 Agh'buuk e1720, ar159 The Red Helm of Uruuld e1757; holds ar151 The Red Spear of Uruuz'ghaam, ar152 The Red Hammer of Uruubork, ar159 The Red Helm of Uruuld; taken from it ar151 The Red Spear of Uruuz'ghaam e1768, ar154 Agh'buuk e1723, ar159 The Red Helm of Uruuld e1769
-full   artifacts: made for it ar167 Ak'urald's Spear e1813, ar169 Ugam e1834, ar170 The Red Spear of Azuk e1846, ar171 Uuld'grash e1851 and 1 more; holds ar169 Ugam, ar173 Zug'kuld's Helm; taken from it ar173 Zug'kuld's Helm e1878; cast out ar167 Ak'urald's Spear e1823, ar171 Uuld'grash e1856
-full   f13 Keekreex the Dark: ruler of The Kig Mob (c4), Goblin, 76-108, reigned 88-108 (reign 7, grasping, grasping from 90); corrupted by ar8 Skeegbux; died 108 e137
-full   f18 Snozz-Zatch the Dark: ruler of The Kig Mob (c4), Goblin, 95-124, reigned 108-124 (reign 8, warlike, warlike from 110); corrupted by ar8 Skeegbux; died 124 e149
-full   f22 Gork the Dark: ruler of The Kig Mob (c4), Goblin, 109-137, reigned 124-137 (reign 9, peaceable, grasping from 125); corrupted by ar8 Skeegbux; died 137 e157
-full   f25 Gozatch the Dark: ruler of The Kig Mob (c4), Goblin, 127-149, reigned 137-149 (reign 10, steady, grasping from 140); corrupted by ar8 Skeegbux; fell with the realm 149 e188
-full   f31 Snutch-Grot the Dark: ruler of The Slatch Horde (c3), Goblin, 155-183, reigned 174-183 (reign 15, steady, warlike from 175); corrupted by ar9 Droz, cast out ar7 Zibgreenk; died 183 e214
-full   f32 Giz the Dark: ruler of The Slatch Horde (c3), Goblin, 172-196, reigned 183-196 (reign 16, grasping, grasping from 185); corrupted by ar17 Notdrizz, cast out ar9 Droz; died 196 e218
-full   f35 Kruzbab the Dark: ruler of The Slatch Horde (c3), Goblin, 202-223, reigned 213-223 (reign 18, warlike, warlike from 216); corrupted by ar19 The Black Sceptre of Kuk; died 223 e238
-full   f42 Kuslig the Dark: ruler of The Skizz Horde (c1), Goblin, 505-535, reigned 523-535 (reign 34, grasping, grasping from 525); 1 war declared, corrupted by ar22 Dreeggork; died 535 e321
-full   f43 Geezz the Dark: ruler of The Slatch Horde (c3), Goblin, 503-533, reigned 522-533 (reign 42, warlike, warlike from 525); corrupted by ar17 Notdrizz; died 533 e310
-full   f46 Nox the Steadfast: hero of The Skizz Horde (c1), Goblin, 518-551; cast out ar22 Dreeggork; bore ar22; died 551 e383
-full   f53 Grozz the Dark: ruler of The Slatch Horde (c3), Goblin, 522-552, reigned 533-552 (reign 43, grasping, grasping from 541); corrupted by ar19 The Black Sceptre of Kuk; died 552 e385
-full   f55 Boskrob the Wise: ruler of The Skizz Horde (c1), Goblin, 516-554, reigned 535-554 (reign 35, warlike); 1 war declared, cast out ar35 Zutch; died 554 e398
-full   f57 Gnut the Wise: ruler of The Slatch Horde (c3), Goblin, 536-560, reigned 552-560 (reign 44, warlike); cast out ar19 The Black Sceptre of Kuk; died 560 e414
-full   f60 Skragrazz the Butcher: general of The Skizz Horde (c1), Goblin, 540-570; 15 battles led, 7 won, corrupted by ar37 The Black Hauberk of Sneetch; bore ar25, ar37; fell in battle 570 e436 in Synthetic bf (rg15)
-full   f63 Skratch the Dark: ruler of The Slatch Horde (c3), Goblin, 547-575, reigned 560-575 (reign 45, just, warlike from 567); 1 won, corrupted by ar41 Skrug-Zunk's Helm, cast out ar28 The Black Sword of Gnub-Grutch; died 575 e457
-full   f65 Beeskurk the Unbowed: general of The Slatch Horde (c3), Goblin, 550-600; 3 battles led, 2 won, cast out ar37 The Black Hauberk of Sneetch; bore ar2, ar37; died 600 e464
-full   f67 Zib the Dark: ruler of The Skizz Horde (c1), Goblin, 561-575, reigned 571-575 (reign 38, grasping, grasping from 574); corrupted by ar32 The Black Shield of Kruz-Sneek; died 575 e456
-full   f68 Gneegdrink the Dark: ruler of The Skizz Horde (c1), Goblin, 674-706, reigned 686-706 (reign 47, steady, grasping from 700); 1 war declared, 1 won, corrupted by ar32 The Black Shield of Kruz-Sneek, cast out ar44 Zork-Gneenk's Sword; died 706 e502
-full   f70 Zaz the Wise: ruler of The Slatch Horde (c3), Goblin, 688-719, reigned 698-719 (reign 54, steady); cast out ar41 Skrug-Zunk's Helm; died 719 e514
-full   f74 Skak the Dark: ruler of The Skizz Horde (c1), Goblin, 695-723, reigned 706-723 (reign 48, grasping, grasping from 709); corrupted by ar50 Gruskuk; died 723 e518
-full   f75 Skrikrutch the Dark: ruler of The Skizz Horde (c1), Goblin, 711-740, reigned 723-740 (reign 49, grasping, grasping from 724); corrupted by ar50 Gruskuk, cast out ar49 Slunkzazz's Shield; died 740 e525
-full   f77 Drokskut the Dark: ruler of The Skizz Horde (c1), Goblin, 724-750, reigned 740-750 (reign 50, warlike, grasping from 744); 1 war declared, 1 won, corrupted by ar50 Gruskuk, cast out ar53 The Black Hauberk of Krokrag; died 750 e545
-full   f78 Nonk the Unbowed: general of The Skizz Horde (c1), Goblin, 725-750; 1 battle led, 1 won, cast out ar50 Gruskuk; bore ar29, ar50; died 750 e547
-full   f81 Greegg the Butcher: general of The Skizz Horde (c1), Goblin, 986-1005; 5 battles led, 3 won, corrupted by ar52 Drork; bore ar47, ar52; fell in battle 1005 e572 in Synthetic bf (rg15)
-full   f83 Skokgniz the Wise: ruler of The Skizz Horde (c1), Goblin, 983-1017, reigned 1000-1017 (reign 70, grasping); 1 won, cast out ar56 The Black Shield of Drix; died 1017 e598
-full   f87 Sniskirk the Wise: ruler of The Slatch Horde (c3), Goblin, 997-1020, reigned 1013-1020 (reign 74, steady); cast out ar60 Skak-Krax's Shield; died 1020 e602
-full   f88 Slib the Dark: ruler of The Skizz Horde (c1), Goblin, 1002-1038, reigned 1017-1038 (reign 71, grasping, grasping from 1031); corrupted by ar62 Goskreezz; died 1038 e620
-full   f90 Babig the Dark: ruler of The Skizz Horde (c1), Goblin, 1021-1046, reigned 1038-1046 (reign 72, grasping, warlike from 1040); corrupted by ar63 The Black Sword of Nogit; died 1046 e628
-full   f94 Skrukreegg the Wise: ruler of The Skizz Horde (c1), Goblin, 1305-1326, reigned 1318-1326 (reign 92, grasping); 1 war declared, cast out ar62 Goskreezz, cast out ar63 The Black Sword of Nogit; died 1326 e661
-full   f95 Baz-Gark the Unbowed: general of The Skizz Horde (c1), Goblin, 1310-1353; 4 battles led, 4 won, cast out ar61 Kut-Drux; bore ar26, ar61; died 1353 e757
-full   f106 Snoz the Dark: ruler of The Skizz Horde (c1), Goblin, 1321-1357, reigned 1336-1357 (reign 94, peaceable, warlike from 1350); 1 won, corrupted by ar75 The Black Sword of Kik, cast out ar71 Drux's Hauberk; died 1357 e763
-full   f109 Dreebink the Wise: ruler of The Skizz Horde (c1), Goblin, 1343-1374, reigned 1357-1374 (reign 95, grasping); cast out ar78 The Black Sword of Grizz-Skig, cast out ar75 The Black Sword of Kik, cast out ar79 Gnurk-Zot's Sceptre; died 1374 e774
-full   f110 Snugneetch the Wise: ruler of The Skizz Horde (c1), Goblin, 1566-1603, reigned 1585-1603 (reign 109, steady); 1 war declared, cast out ar77 Gnixnatch's Shield; died 1603 e790
-full   f114 Kigg the Wise: ruler of The Skizz Horde (c1), Goblin, 1584-1623, reigned 1603-1623 (reign 110, warlike); cast out ar84 Skoggkaz's Axe; died 1623 e828
-full   f121 Gnik the Dark: ruler of The Skizz Horde (c1), Goblin, 1854-1880, reigned 1865-1880 (reign 129, warlike, grasping from 1869); corrupted by ar88 Kotch-Guz's Sword; died 1880 e886
-full   f122 Gnukzeez the Wise: ruler of The Skizz Horde (c1), Goblin, 1883-1900, reigned 1894-1900 (reign 131, steady); cast out ar88 Kotch-Guz's Sword; died 1900 e891
-full   f131 Keeg the Wise: ruler of The Kark Horde (c2), Goblin, 5006-5042, reigned 5025-5042 (reign 358, steady); cast out ar93 Zak's Shield; died 5042 e1107
-full   f142 Slab the Dark: ruler of The Skizz Horde (c1), Goblin, 5027-5062, reigned 5043-5062 (reign 343, warlike, warlike from 5048); corrupted by ar96 The Black Sword of Grunk; died 5062 e1139
-full   f143 Snoknitch the Dark: ruler of The Skizz Horde (c1), Goblin, 5045-5081, reigned 5062-5081 (reign 344, steady, grasping from 5063); corrupted by ar96 The Black Sword of Grunk; died 5081 e1151
-full   f144 Skurk the Dark: ruler of The Skizz Horde (c1), Goblin, 5064-5094, reigned 5081-5094 (reign 345, peaceable, grasping from 5083); corrupted by ar96 The Black Sword of Grunk; died 5094 e1154
-full   f145 Gnaslub the Dark: ruler of The Skizz Horde (c1), Goblin, 5076-5101, reigned 5094-5101 (reign 346, just, grasping from 5095); corrupted by ar103 The Black Hauberk of Snunk; died 5101 e1158
-full   f146 Nugreek the Dark: ruler of The Skizz Horde (c1), Goblin, 5088-5107, reigned 5101-5107 (reign 347, grasping, warlike from 5104); corrupted by ar102 The Black Sword of Naz, cast out ar101 The Black Shield of Zuguzz; died 5107 e1167
-full   f147 Snaz the Dark: ruler of The Skizz Horde (c1), Goblin, 5091-5118, reigned 5107-5118 (reign 348, grasping, grasping from 5108); corrupted by ar96 The Black Sword of Grunk; died 5118 e1177
-full   f150 Geex the Dark: ruler of The Skizz Horde (c1), Goblin, 5104-5128, reigned 5118-5128 (reign 349, grasping, warlike from 5118); corrupted by ar96 The Black Sword of Grunk; died 5128 e1182
-full   f151 Druzz the Dark: ruler of The Skizz Horde (c1), Goblin, 5135-5162, reigned 5145-5162 (reign 351, grasping, grasping from 5153); corrupted by ar102 The Black Sword of Naz, cast out ar96 The Black Sword of Grunk; died 5162 e1193
-full   f152 Skizsneex the Dark: ruler of The Skizz Horde (c1), Goblin, 5145-5177, reigned 5162-5177 (reign 352, steady, grasping from 5164); 1 war declared, corrupted by ar102 The Black Sword of Naz; died 5177 e1217
-full   f157 Kusnink the Dark: ruler of The Skizz Horde (c1), Goblin, 5165-5185, reigned 5177-5185 (reign 353, grasping, grasping from 5180); corrupted by ar103 The Black Hauberk of Snunk; died 5185 e1238
-full   f158 Drazz the Dark: ruler of The Skizz Horde (c1), Goblin, 5173-5198, reigned 5185-5198 (reign 354, grasping, warlike from 5185); corrupted by ar103 The Black Hauberk of Snunk; died 5198 e1245
-full   f159 Sniksluz the Dark: ruler of The Skizz Horde (c1), Goblin, 5184-5203, reigned 5198-5203 (reign 355, grasping, grasping from 5200); corrupted by ar103 The Black Hauberk of Snunk; died 5203 e1252
-full   f160 Sneekkeez the Dark: ruler of The Skizz Horde (c1), Goblin, 5457-5491, reigned 5473-5491 (reign 375, grasping, grasping from 5478); 1 war declared, 1 won, corrupted by ar109 The Black Spear of Gratch; died 5491 e1336
-full   f161 Kisnok the Butcher: general of The Skizz Horde (c1), Goblin, 5462-5508; 3 battles led, 3 won, corrupted by ar107 Snox-Gutch, cast out ar103 The Black Hauberk of Snunk; bore ar103, ar107; died 5508 e1390
-full   f174 Slib-Zink the Dark: ruler of The Skizz Horde (c1), Goblin, 5480-5500, reigned 5491-5500 (reign 376, warlike, warlike from 5494, grasping from 5499); corrupted by ar109 The Black Spear of Gratch, corrupted by ar120 Bazgnat's Hammer, cast out ar121 The Black Spear of Slatch; died 5500 e1371
-full   f175 Rild the Dark: ruler of The Kingdom of Ashur (c7), Human, 5457-5507, reigned 5490-5507 (reign 22, steady, grasping from 5501); corrupted by ar128 Deam's Axe, cast out ar126 Breard's Hauberk, cast out ar127 Ashaldced's Sword; died 5507 e1389
-full   f176 Skabug the Wise: ruler of The Slatch Horde (c3), Goblin, 5481-5499, reigned 5492-5499 (reign 385, grasping); cast out ar124 The Black Hammer of Drark; died 5499 e1366
-full   f177 Krutch the Forsworn: hero of The Skizz Horde (c1), Goblin, 5489-5528; corrupted by ar109 The Black Spear of Gratch; bore ar109, ar110; died 5528 e1425
-full   f179 Snixnuz the Dark: ruler of The Skizz Horde (c1), Goblin, 5490-5512, reigned 5500-5512 (reign 377, warlike, warlike from 5501); corrupted by ar111 Slank-Gnizz's Axe; died 5512 e1402
-full   f180 Snanknatch the Wise: ruler of The Slatch Horde (c3), Goblin, 5488-5509, reigned 5499-5509 (reign 386, grasping); cast out ar125 The Black Sceptre of Skeesnonk; died 5509 e1396
-full   f181 Sant II the Wise: ruler of The Kingdom of Ashur (c7), Human, 5486-5523, reigned 5507-5523 (reign 23, peaceable); cast out ar131 Gald, cast out ar128 Deam's Axe, cast out ar130 Edeldbard's Sword; died 5523 e1417
-full   f182 Skrob the Dark: ruler of The Slatch Horde (c3), Goblin, 5494-5517, reigned 5509-5517 (reign 387, steady, warlike from 5510); corrupted by ar134 The Black Axe of Gnognat; died 5517 e1410
-full   f183 Boskig the Wise: ruler of The Skizz Horde (c1), Goblin, 5496-5520, reigned 5512-5520 (reign 378, steady); cast out ar120 Bazgnat's Hammer, cast out ar132 Baskeerk's Shield, cast out ar133 Grotchsnut, cast out ar116 Buk; died 5520 e1413
-full   f184 Skrink the Wise: ruler of The Slatch Horde (c3), Goblin, 5499-5528, reigned 5517-5528 (reign 388, grasping); cast out ar134 The Black Axe of Gnognat; died 5528 e1421
-full   f185 Snik the Dark: ruler of The Skizz Horde (c1), Goblin, 5507-5528, reigned 5520-5528 (reign 379, grasping, warlike from 5521); corrupted by ar111 Slank-Gnizz's Axe; died 5528 e1420
-full   f186 Gneegg the Dark: ruler of The Skizz Horde (c1), Goblin, 5532-5555, reigned 5546-5555 (reign 381, grasping, warlike from 5553); corrupted by ar109 The Black Spear of Gratch; died 5555 e1437
-full   f189 Krit the Dark: ruler of The Skizz Horde (c1), Goblin, 5543-5565, reigned 5555-5565 (reign 382, steady, grasping from 5556); corrupted by ar111 Slank-Gnizz's Axe; died 5565 e1467
-full   f190 Gneeskragg the Dark: ruler of The Skizz Horde (c1), Goblin, 5552-5579, reigned 5565-5579 (reign 383, warlike, grasping from 5566); corrupted by ar111 Slank-Gnizz's Axe; died 5579 e1485
-full   f191 Snazz-Dreek the Dark: ruler of The Skizz Horde (c1), Goblin, 5567-5592, reigned 5579-5592 (reign 384, grasping, grasping from 5586); corrupted by ar111 Slank-Gnizz's Axe; died 5592 e1499
-full   f192 Bax-Dreez the Dark: ruler of The Skizz Horde (c1), Goblin, 5578-5611, reigned 5592-5611 (reign 385, grasping, warlike from 5593); corrupted by ar109 The Black Spear of Gratch; died 5611 e1510
-full   f193 Nutch-Graz the Dark: ruler of The Skizz Horde (c1), Goblin, 5598-5623, reigned 5611-5623 (reign 386, steady, grasping from 5616); corrupted by ar111 Slank-Gnizz's Axe; fell with the realm 5623 e1570
-full   f207 Thuuk'shosh the Dark: ruler of The Warband of Ghork (c10), Orcish, 5610-5633, reigned 5624-5633 (reign 6, warlike, grasping from 5628); corrupted by ar111 Slank-Gnizz's Axe, cast out ar141 Uu'kruurz, cast out ar143 Tho'thuk's Chalice; died 5633 e1623
-full   f210 Duug'ugaag the Dark: ruler of The Warband of Ghork (c10), Orcish, 5618-5651, reigned 5633-5651 (reign 7, warlike, grasping from 5633); corrupted by ar109 The Black Spear of Gratch; died 5651 e1658
-full   f211 Shaazku the Dark: ruler of The Warband of Ghork (c10), Orcish, 5631-5667, reigned 5651-5667 (reign 8, steady, grasping from 5653); 1 won, corrupted by ar111 Slank-Gnizz's Axe, cast out ar148 Um'azakh's Shield, cast out ar109 The Black Spear of Gratch; died 5667 e1708
-full   f219 Azomgrogh the Dark: ruler of The Warband of Ghork (c10), Orcish, 5654-5678, reigned 5667-5678 (reign 9, warlike, warlike from 5668); 1 war declared, corrupted by ar111 Slank-Gnizz's Axe, cast out ar144 Kuurkdog; died 5678 e1733
-full   f220 Guzz-Snugg the Wise: ruler of The Bazazz Horde (c11), Goblin, 5653-5677, reigned 5666-5677 (reign 5, warlike); cast out ar153 Gitgutch's Helm; died 5677 e1729
-full   f222 Kruuld the Dark: ruler of The Warband of Ghork (c10), Orcish, 5661-5690, reigned 5678-5690 (reign 10, warlike, grasping from 5683); 1 war declared, 2 won, 2 realms conquered, corrupted by ar111 Slank-Gnizz's Axe, cast out ar147 The Red Hauberk of Graarz'duu; died 5690 e1778
-full   f230 Shazshold the Dark: ruler of The Warband of Ghork (c10), Orcish, 5671-5704, reigned 5690-5704 (reign 11, just, grasping from 5696); 1 won, corrupted by ar157 Uuk'graash's Axe, cast out ar162 Uraazzaak, cast out ar111 Slank-Gnizz's Axe, cast out ar160 Ugug'sha; died 5704 e1815
-full   f231 Barz the Wise: ruler of The Thogh'zuz Horde (c13), Orcish, 5668-5713, reigned 5690-5713 (reign 1, steady); 1 war declared, cast out ar167 Ak'urald's Spear; died 5713 e1826
-full   f235 Azul'azom the Wise: ruler of The Warband of Ghork (c10), Orcish, 5686-5714, reigned 5704-5714 (reign 12, grasping); cast out ar157 Uuk'graash's Axe; died 5714 e1827
-full   f236 Grakh'ghum the Wise: ruler of The Thogh'zuz Horde (c13), Orcish, 5689-5738, reigned 5713-5738 (reign 2, warlike); 1 war declared, cast out ar171 Uuld'grash; died 5738 e1861
-full   f242 Ghurz the Dark: ruler of The Warband of Ghork (c10), Orcish, 5701-5740, reigned 5714-5740 (reign 13, warlike, grasping from 5727); corrupted by ar165 Shaagazak's Axe; died 5740 e1863
-full   f243 Zogh'grakh the Wise: ruler of The Warband of Ghork (c10), Orcish, 5719-5763, reigned 5740-5763 (reign 14, warlike); 1 war declared, 1 won, 1 realm conquered, cast out ar165 Shaagazak's Axe, cast out ar175 Arz'thok, cast out ar176 The Red Crown of Kruld; died 5763 e1889
-full   f247 Ugum'thugh the Dark: ruler of The Warband of Ghork (c10), Orcish, 5747-5774, reigned 5763-5774 (reign 15, warlike, warlike from 5768); corrupted by ar172 Uragh'morz; died 5774 e1896
-full   f248 Azaark the Dark: ruler of The Warband of Ghork (c10), Orcish, 5756-5786, reigned 5774-5786 (reign 16, warlike, warlike from 5778); corrupted by ar172 Uragh'morz; died 5786 e1907
-full   f260 Graalkrogh the Wise: ruler of The Warband of Ghork (c10), Orcish, 5774-5801, reigned 5789-5801 (reign 18, warlike); cast out ar172 Uragh'morz; died 5801 e1985
-full   f264 Gnux the Dark: ruler of The Kark Horde (c2), Goblin, 5776-5804, reigned 5788-5804 (reign 415, just, warlike from 5801); corrupted by ar181 Gnaz's Shield; died 5804 e2004
-full   f266 Huld the Dark: ruler of The Kingdom of Ashur (c7), Human, 5781-5836, reigned 5805-5836 (reign 36, just, warlike from 5821); corrupted by ar190 Alear; died 5836 e2089
-full   f269 Biz the Dark: ruler of The Slatch Horde (c3), Goblin, 5794-5820, reigned 5805-5820 (reign 411, steady, grasping from 5806); 1 won, corrupted by ar184 The Black Hauberk of Gnuskark; died 5820 e2070
-full   f270 Gnagragg the Dark: ruler of The Kark Horde (c2), Goblin, 5790-5823, reigned 5804-5823 (reign 416, steady, grasping from 5811); 1 won, corrupted by ar181 Gnaz's Shield; died 5823 e2074
-full   f271 Bix the Wise: ruler of The Slatch Horde (c3), Goblin, 5810-5828, reigned 5820-5828 (reign 412, steady); cast out ar184 The Black Hauberk of Gnuskark, cast out ar189 Natchgrugg; died 5828 e2081
-full   f272 Zubgnurk the Dark: ruler of The Kark Horde (c2), Goblin, 5809-5833, reigned 5823-5833 (reign 417, warlike, warlike from 5824); corrupted by ar186 Skreetgik; died 5833 e2087
-full   f273 Gnax the Dark: ruler of The Kark Horde (c2), Goblin, 5821-5853, reigned 5833-5853 (reign 418, grasping, grasping from 5834); 1 war declared, corrupted by ar186 Skreetgik; died 5853 e2107
-full   f274 Huld II the Wise: ruler of The Kingdom of Ashur (c7), Human, 5805-5863, reigned 5836-5863 (reign 37, steady); cast out ar190 Alear; died 5863 e2124
-full   f279 Drux-Snag the Wise: ruler of The Kark Horde (c2), Goblin, 5840-5871, reigned 5853-5871 (reign 419, grasping); cast out ar186 Skreetgik, cast out ar181 Gnaz's Shield, cast out ar188 Nuk-Skreek, cast out ar194 The Black Sword of Kiksnutch; died 5871 e2135
-full   f289 Grunkslub the Dark: ruler of The Kark Horde (c2), Goblin, 5960-5991, reigned 5978-5991 (reign 428, peaceable, warlike from 5986); corrupted by ar200 Grogg-Skrux's Hauberk; died 5991 e2226
-full   f290 Krok-Snirk the Dark: ruler of The Kark Horde (c2), Goblin, 5974-E, reigned 5991-E (reign 429, grasping, warlike from 5996); corrupted by ar201 Snuz-Gnoz's Sword; alive
-full artifacts: 202 (kept 43, borne 2, hoarded 25, lost 86, buried 32, enshrined 14); made by smiths 78 (for other realms 0), casters 5, gods 119; of deep iron 0; changed hands 79; evil 90, rulers corrupted 62, bearers corrupted 4, cast out 65
-full   ar1 The Black Spear of Snib, a spear: made 60 e60 by f6 Skrunk of c4 The Kig Mob for c4 The Kig Mob; in the hoard of m8 Thievo the Black since 96 e127
-full     held: 60 kept by c4 The Kig Mob e60; 96 hoarded by m8 Thievo the Black e127
-full   ar2 The Black Sword of Nobig, a sword: made 65 e74 by g14 Sisstus for c3 The Slatch Horde; in the hoard of m13 The Restless of the Forsaken Moor since 1351 e754
-full     held: 65 borne by f7 Kizz Chosen of Sisstus e74; 82 kept by c3 The Slatch Horde e111; 572 borne by f65 Beeskurk the Unbowed e443; 600 kept by c3 The Slatch Horde e464; 1010 borne by f86 Drob e583; 1011 kept by c1 The Skizz Horde e587; 1351 hoarded by m13 The Restless of the Forsaken Moor e754
-full   ar3 Krasnotch, an idol: made 66 e76 by g14 Sisstus at si10 The Pit of Sisstus for c3 The Slatch Horde; at si10 The Pit of Sisstus since 66 e76
-full     held: 66 at si10 The Pit of Sisstus e76
-full   ar4 Slugutch's Hammer, a hammer: made 68 e83 by g2 Batgnax for c3 The Slatch Horde; lost in si9 The Pit of Uuz'uguul since 2025 e897; evil
-full     held: 68 kept by c3 The Slatch Horde e83; 71 hoarded by m9 Uuz'uguul e89; 2025 lost in si9 The Pit of Uuz'uguul e897
-full   ar5 Drat's Shield, a shield: made 76 e102 by f10 Gritch of c4 The Kig Mob for c4 The Kig Mob; buried with f9 Sleetch in rg10 The Grave of Kig since 100 e134
-full     held: 76 borne by f9 Sleetch e102; 100 buried with f9 Sleetch e134
-full   ar6 The Black Spear of Beek-Krug, a spear: made 76 e104 by g13 Zok-Krurk for c3 The Slatch Horde; lost in si9 The Pit of Uuz'uguul since 2025 e897; evil
-full     held: 76 kept by c3 The Slatch Horde e104; 79 hoarded by m9 Uuz'uguul e107; 2025 lost in si9 The Pit of Uuz'uguul e897
-full   ar7 Zibgreenk, a sword: made 81 e110 by g13 Zok-Krurk for c4 The Kig Mob; cast out by f31 Snutch-Grot the Dark of c3 The Slatch Horde into rg15 Synthetic bf since 175 e204; evil
-full     held: 81 kept by c4 The Kig Mob e110; 149 kept by c3 The Slatch Horde e190; 175 lost in rg15 Synthetic bf e204
-full     corrupted: 175 cast out by f31 Snutch-Grot the Dark of c3 The Slatch Horde e204
-full   ar8 Skeegbux, a chalice: made 82 e114 by g13 Zok-Krurk at si13 The Bone-House of Zok-Krurk for c4 The Kig Mob; at si13 The Bone-House of Zok-Krurk since 82 e114; evil, corrupted 4
-full     held: 82 at si13 The Bone-House of Zok-Krurk e114
-full     corrupted: 90 c4 The Kig Mob e123; 110 c4 The Kig Mob e138; 125 c4 The Kig Mob e150; 140 c4 The Kig Mob e164
-full   ar9 Droz, a reliquary: made 85 e116 by g13 Zok-Krurk for c4 The Kig Mob; cast out by f32 Giz the Dark of c3 The Slatch Horde into rg15 Synthetic bf since 184 e215; evil, corrupted 1
-full     held: 85 kept by c4 The Kig Mob e116; 149 kept by c3 The Slatch Horde e191; 184 lost in rg15 Synthetic bf e215
-full     corrupted: 175 c3 The Slatch Horde e205; 184 cast out by f32 Giz the Dark of c3 The Slatch Horde e215
-full   ar10 The Black Axe of Nug, an axe: made 91 e125 by g13 Zok-Krurk for c4 The Kig Mob; buried with f14 Krux Chosen of Zok-Krurk in rg10 The Grave of Kig since 126 e153; evil
-full     held: 91 borne by f14 Krux Chosen of Zok-Krurk e125; 126 buried with f14 Krux Chosen of Zok-Krurk e153
-full   ar11 The Black Sceptre of Gugnark, a sceptre: made 98 e131 by f17 Kidruk of c2 The Kark Horde for c2 The Kark Horde; kept by c2 The Kark Horde at s2 Gnagdruz Hole since 5981 e2209
-full     held: 98 kept by c2 The Kark Horde e131; 4999 hoarded by m27 Ugaaghbal e1034; 5018 kept by c2 The Kark Horde e1061; 5048 hoarded by m31 The Host of Synthetic bi e1129; 5981 kept by c2 The Kark Horde e2209
-full   ar12 Kruzz, a sceptre: made 114 e143 by f21 Nagkruzz of c1 The Skizz Horde for c1 The Skizz Horde; in the hoard of m13 The Restless of the Forsaken Moor since 1374 e776
-full     held: 114 kept by c1 The Skizz Horde e143; 1374 hoarded by m13 The Restless of the Forsaken Moor e776
-full   ar13 Slix, a sword: made 136 e156 by f24 Gneesnonk of c4 The Kig Mob for c4 The Kig Mob; lost in si34 Grokot's Crag since 3025 e902
-full     held: 136 kept by c4 The Kig Mob e156; 149 kept by c3 The Slatch Horde e192; 1607 hoarded by m14 The Brood of Grokot e802; 3025 lost in si34 Grokot's Crag e902
-full   ar14 Nirk-Kunk's Ring, a ring: made 140 e168 by f28 Neet of c2 The Kark Horde for c2 The Kark Horde; kept by c2 The Kark Horde at s2 Gnagdruz Hole since 5981 e2210
-full     held: 140 kept by c2 The Kark Horde e168; 5008 hoarded by m27 Ugaaghbal e1052; 5018 kept by c2 The Kark Horde e1062; 5494 hoarded by m31 The Host of Synthetic bi e1350; 5981 kept by c2 The Kark Horde e2210
-full   ar15 Bogg, a hammer: made 146 e182 by g14 Sisstus for c3 The Slatch Horde; buried with f29 Gabgnog Chosen of Sisstus in rg15 Synthetic bf since 150 e201
-full     held: 146 borne by f29 Gabgnog Chosen of Sisstus e182; 150 buried with f29 Gabgnog Chosen of Sisstus e201
-full   ar16 The Black Ring of Slugg, a ring: made 149 e193 by f30 Grib of c3 The Slatch Horde for c3 The Slatch Horde; lost in si34 Grokot's Crag since 3025 e902
-full     held: 149 kept by c3 The Slatch Horde e193; 1620 hoarded by m14 The Brood of Grokot e824; 3025 lost in si34 Grokot's Crag e902
-full   ar17 Notdrizz, a spear: made 175 e207 by g2 Batgnax for c3 The Slatch Horde; buried with f45 Sneezkok Chosen of Sisstus in rg15 Synthetic bf since 548 e377; evil, corrupted 2
-full     held: 175 kept by c3 The Slatch Horde e207; 529 borne by f45 Sneezkok Chosen of Sisstus e292; 548 buried with f45 Sneezkok Chosen of Sisstus e377
-full     corrupted: 185 c3 The Slatch Horde e216; 525 c3 The Slatch Horde e277
-full   ar18 Bab, an idol: made 176 e209 by g2 Batgnax at si16 The Bone-House of Batgnax for c3 The Slatch Horde; at si16 The Bone-House of Batgnax since 176 e209; evil
-full     held: 176 at si16 The Bone-House of Batgnax e209
-full   ar19 The Black Sceptre of Kuk, a sceptre: made 176 e211 by g7 Aark'urark for c3 The Slatch Horde; cast out by f57 Gnut the Wise of c3 The Slatch Horde into rg15 Synthetic bf since 556 e403; evil, corrupted 2
-full     held: 176 kept by c3 The Slatch Horde e211; 556 lost in rg15 Synthetic bf e403
-full     corrupted: 216 c3 The Slatch Horde e230; 541 c3 The Slatch Horde e366; 556 cast out by f57 Gnut the Wise of c3 The Slatch Horde e403
-full   ar20 The Black Orb of Dragg, an orb: made 200 e220 by f33 Kroz of c3 The Slatch Horde at si17 The Smoke-Tower of Kroz for c3 The Slatch Horde; at si17 The Smoke-Tower of Kroz since 206 e221
-full     held: 200 borne by f33 Kroz e220; 206 at si17 The Smoke-Tower of Kroz e221
-full   ar21 Dreeb's Idol, an idol: made 215 e228 by g15 Stimsar at si19 The Pit of Stimsar for c1 The Skizz Horde; at si19 The Pit of Stimsar since 215 e228
-full     held: 215 at si19 The Pit of Stimsar e228
-full   ar22 Dreeggork, a spear: made 222 e234 by g2 Batgnax for c1 The Skizz Horde; cast out by f46 Nox the Steadfast of c1 The Skizz Horde into rg4 The Forsaken Moor since 533 e311; evil, corrupted 1
-full     held: 222 kept by c1 The Skizz Horde e234; 531 borne by f46 Nox the Steadfast e302; 533 lost in rg4 The Forsaken Moor e311
-full     corrupted: 525 c1 The Skizz Horde e276; 533 cast out by f46 Nox the Steadfast of c1 The Skizz Horde e311
-full   ar23 The Black Crown of Slink, a crown: made 223 e240 by f39 Skrox-Snab of c3 The Slatch Horde for c3 The Slatch Horde; lost in si40 Azaash's Larder since 4200 e974
-full     held: 223 kept by c3 The Slatch Horde e240; 4084 hoarded by m19 Azaash e925; 4200 lost in si40 Azaash's Larder e974
-full   ar24 The Black Sword of Skrakrogg, a sword: made 525 e275 by f41 Drazox of c3 The Slatch Horde for c3 The Slatch Horde; lost in rg5 Synthetic f since 1852 e848
-full     held: 525 kept by c3 The Slatch Horde e275; 1850 borne by f116 Kut e843; 1852 lost in rg5 Synthetic f e848
-full   ar25 Zeetguzz, a sword: made 526 e281 by f44 Ziggnonk of c5 The Warrens of Skriskub for c5 The Warrens of Skriskub; lost in rg5 Synthetic f since 1862 e872
-full     held: 526 kept by c5 The Warrens of Skriskub e281; 535 kept by c1 The Skizz Horde e331; 553 borne by f60 Skragrazz the Butcher e394; 570 kept by c3 The Slatch Horde e437; 1855 borne by f118 Slub e854; 1862 lost in rg5 Synthetic f e872
-full   ar26 Skrork-Kix's Shield, a shield: made 529 e295 by g14 Sisstus for c3 The Slatch Horde; buried with f95 Baz-Gark the Unbowed in rg4 The Forsaken Moor since 1353 e758
-full     held: 529 borne by f45 Sneezkok Chosen of Sisstus e295; 548 kept by c3 The Slatch Horde e376; 1010 borne by f86 Drob e583; 1011 kept by c1 The Skizz Horde e588; 1325 borne by f95 Baz-Gark the Unbowed e655; 1353 buried with f95 Baz-Gark the Unbowed e758
-full   ar27 Zonk-Skrirk, a sword: made 531 e303 by f47 Nax-Grozz of c1 The Skizz Horde for c1 The Skizz Horde; buried with f62 Nitch Chosen of Sisstus in rg4 The Forsaken Moor since 575 e461
-full     held: 531 kept by c1 The Skizz Horde e303; 571 borne by f62 Nitch Chosen of Sisstus e440; 575 buried with f62 Nitch Chosen of Sisstus e461
-full   ar28 The Black Sword of Gnub-Grutch, a sword: made 535 e330 by g9 Gnugnank for c3 The Slatch Horde; cast out by f63 Skratch the Dark of c3 The Slatch Horde into rg15 Synthetic bf since 560 e415; evil
-full     held: 535 kept by c3 The Slatch Horde e330; 560 lost in rg15 Synthetic bf e415
-full     corrupted: 560 cast out by f63 Skratch the Dark of c3 The Slatch Horde e415
-full   ar29 Slidrutch, a sword: made 535 e332 by f48 Kronk-Gnink of c5 The Warrens of Skriskub for c5 The Warrens of Skriskub; buried with f78 Nonk the Unbowed in rg4 The Forsaken Moor since 750 e548
-full     held: 535 kept by c5 The Warrens of Skriskub e332; 536 kept by c1 The Skizz Horde e344; 745 borne by f78 Nonk the Unbowed e531; 750 buried with f78 Nonk the Unbowed e548
-full   ar30 The Black Idol of Skruskark, an idol: made 536 e335 by g9 Gnugnank at si20 The Bone-House of Gnugnank for c3 The Slatch Horde; at si20 The Bone-House of Gnugnank since 536 e335; evil
-full     held: 536 at si20 The Bone-House of Gnugnank e335
-full   ar31 Skrogkrazz's Sword, a sword: made 536 e343 by g2 Batgnax for c1 The Skizz Horde; lost in rg15 Synthetic bf since 552 e392; evil
-full     held: 536 kept by c1 The Skizz Horde e343; 537 borne by f50 Beek Chosen of Zok-Krurk e346; 552 lost in rg15 Synthetic bf e392
-full   ar32 The Black Shield of Kruz-Sneek, a shield: made 537 e351 by g13 Zok-Krurk for c1 The Skizz Horde; buried with f71 Slux Chosen of Sisstus in rg4 The Forsaken Moor since 724 e521; evil, corrupted 2
-full     held: 537 borne by f50 Beek Chosen of Zok-Krurk e351; 552 kept by c3 The Slatch Horde e393; 553 borne by f61 Snugnogg Chosen of Sisstus e396; 569 kept by c1 The Skizz Horde e433; 700 borne by f71 Slux Chosen of Sisstus e479; 724 buried with f71 Slux Chosen of Sisstus e521
-full     corrupted: 574 c1 The Skizz Horde e451; 700 c1 The Skizz Horde e476
-full   ar33 Kragnozz's Idol, an idol: made 538 e353 by g13 Zok-Krurk at si21 The Pit of Zok-Krurk for c1 The Skizz Horde; at si21 The Pit of Zok-Krurk since 538 e353; evil
-full     held: 538 at si21 The Pit of Zok-Krurk e353
-full   ar34 Zonkskirk's Crown, a crown: made 538 e359 by f52 Dratch of c1 The Skizz Horde for c1 The Skizz Horde; in the hoard of m25 The Restless of Synthetic h since 4087 e929
-full     held: 538 kept by c1 The Skizz Horde e359; 4087 hoarded by m25 The Restless of Synthetic h e929
-full   ar35 Zutch, a sword: made 540 e363 by g7 Aark'urark for c1 The Skizz Horde; cast out by f55 Boskrob the Wise of c1 The Skizz Horde into rg4 The Forsaken Moor since 545 e373; evil
-full     held: 540 kept by c1 The Skizz Horde e363; 545 lost in rg4 The Forsaken Moor e373
-full     corrupted: 545 cast out by f55 Boskrob the Wise of c1 The Skizz Horde e373
-full   ar36 Skeegnotch, a reliquary: made 541 e368 by g7 Aark'urark at si22 The Pit of Aark'urark for c1 The Skizz Horde; at si22 The Pit of Aark'urark since 541 e368; evil
-full     held: 541 at si22 The Pit of Aark'urark e368
-full   ar37 The Black Hauberk of Sneetch, a hauberk: made 546 e375 by g2 Batgnax for c1 The Skizz Horde; cast out by f65 Beeskurk the Unbowed of c3 The Slatch Horde into rg15 Synthetic bf since 574 e452; evil, corrupted 1
-full     held: 546 kept by c1 The Skizz Horde e375; 553 borne by f60 Skragrazz the Butcher e394; 570 kept by c3 The Slatch Horde e438; 572 borne by f65 Beeskurk the Unbowed e443; 574 lost in rg15 Synthetic bf e452
-full     corrupted: 555 f60 Skragrazz the Butcher of c1 The Skizz Horde e401; 574 cast out by f65 Beeskurk the Unbowed of c3 The Slatch Horde e452
-full   ar38 Skrork's Axe, an axe: made 549 e381 by f56 Kuzz of c3 The Slatch Horde for c3 The Slatch Horde; lost in si40 Azaash's Larder since 4200 e974
-full     held: 549 kept by c3 The Slatch Horde e381; 1863 borne by f120 Skrikrik Chosen of Sisstus e874; 1895 kept by c3 The Slatch Horde e890; 4090 hoarded by m19 Azaash e931; 4200 lost in si40 Azaash's Larder e974
-full   ar39 Dratch-Gug, a crown: made 552 e389 by f59 Skeez of c3 The Slatch Horde for c3 The Slatch Horde; kept by c2 The Kark Horde at s2 Gnagdruz Hole since 5981 e2211
-full     held: 552 kept by c3 The Slatch Horde e389; 4982 hoarded by m30 Azuurz e989; 5482 kept by c3 The Slatch Horde e1294; 5561 hoarded by m31 The Host of Synthetic bi e1457; 5981 kept by c2 The Kark Horde e2211
-full   ar40 Nozzgnab, a spear: made 553 e397 by g14 Sisstus for c3 The Slatch Horde; lost in rg5 Synthetic f since 569 e434
-full     held: 553 borne by f61 Snugnogg Chosen of Sisstus e397; 569 lost in rg5 Synthetic f e434
-full   ar41 Skrug-Zunk's Helm, a helm: made 557 e410 by g9 Gnugnank for c3 The Slatch Horde; cast out by f70 Zaz the Wise of c3 The Slatch Horde into rg15 Synthetic bf since 700 e477; evil, corrupted 1
-full     held: 557 kept by c3 The Slatch Horde e410; 700 lost in rg15 Synthetic bf e477
-full     corrupted: 567 c3 The Slatch Horde e427; 700 cast out by f70 Zaz the Wise of c3 The Slatch Horde e477
-full   ar42 Skrogzurk, a hauberk: made 558 e413 by g14 Sisstus for c1 The Skizz Horde; buried with f62 Nitch Chosen of Sisstus in rg4 The Forsaken Moor since 575 e460
-full     held: 558 borne by f62 Nitch Chosen of Sisstus e413; 575 buried with f62 Nitch Chosen of Sisstus e460
-full   ar43 Skrork-Zuz's Axe, an axe: made 560 e418 by f64 Kreeb of c3 The Slatch Horde for c3 The Slatch Horde; in the hoard of m26 The Screamers of Skreet since 4984 e994
-full     held: 560 kept by c3 The Slatch Horde e418; 4984 hoarded by m26 The Screamers of Skreet e994
-full   ar44 Zork-Gneenk's Sword, a sword: made 572 e446 by g9 Gnugnank for c1 The Skizz Horde; cast out by f68 Gneegdrink the Dark of c1 The Skizz Horde into rg4 The Forsaken Moor since 702 e485; evil
-full     held: 572 kept by c1 The Skizz Horde e446; 702 lost in rg4 The Forsaken Moor e485
-full     corrupted: 702 cast out by f68 Gneegdrink the Dark of c1 The Skizz Horde e485
-full   ar45 Snukoz's Sword, a sword: made 573 e450 by g14 Sisstus for c3 The Slatch Horde; in the hoard of m26 The Screamers of Skreet since 4985 e998
-full     held: 573 borne by f66 Drux Chosen of Sisstus e450; 600 kept by c3 The Slatch Horde e465; 4985 hoarded by m26 The Screamers of Skreet e998
-full   ar46 Kutch, a helm: made 700 e475 by f69 Grunk of c3 The Slatch Horde for c3 The Slatch Horde; buried with f105 Gnix Chosen of Sisstus in rg15 Synthetic bf since 1354 e760
-full     held: 700 kept by c3 The Slatch Horde e475; 1334 borne by f105 Gnix Chosen of Sisstus e703; 1354 buried with f105 Gnix Chosen of Sisstus e760
-full   ar47 Grigutch's Sword, a sword: made 700 e481 by g14 Sisstus for c1 The Skizz Horde; lost in rg15 Synthetic bf since 1005 e573
-full     held: 700 borne by f71 Slux Chosen of Sisstus e481; 724 kept by c1 The Skizz Horde e520; 1000 borne by f81 Greegg the Butcher e558; 1005 lost in rg15 Synthetic bf e573
-full   ar48 The Black Shield of Kug, a shield: made 702 e489 by f72 Drigg-Kox of c3 The Slatch Horde for c3 The Slatch Horde; lost in rg5 Synthetic f since 1862 e873
-full     held: 702 kept by c3 The Slatch Horde e489; 1855 borne by f118 Slub e854; 1862 lost in rg5 Synthetic f e873
-full   ar49 Slunkzazz's Shield, a shield: made 703 e497 by g2 Batgnax for c1 The Skizz Horde; cast out by f75 Skrikrutch the Dark of c1 The Skizz Horde into rg4 The Forsaken Moor since 723 e519; evil
-full     held: 703 kept by c1 The Skizz Horde e497; 723 lost in rg4 The Forsaken Moor e519
-full     corrupted: 723 cast out by f75 Skrikrutch the Dark of c1 The Skizz Horde e519
-full   ar50 Gruskuk, a helm: made 704 e500 by g13 Zok-Krurk for c1 The Skizz Horde; cast out by f78 Nonk the Unbowed of c1 The Skizz Horde into rg4 The Forsaken Moor since 747 e539; evil, corrupted 3
-full     held: 704 kept by c1 The Skizz Horde e500; 745 borne by f78 Nonk the Unbowed e531; 747 lost in rg4 The Forsaken Moor e539
-full     corrupted: 709 c1 The Skizz Horde e510; 724 c1 The Skizz Horde e522; 744 c1 The Skizz Horde e529; 747 cast out by f78 Nonk the Unbowed of c1 The Skizz Horde e539
-full   ar51 Babeek's Chalice, a chalice: made 706 e504 by g10 Ytwie at si26 The Bone-House of Ytwie for c1 The Skizz Horde; at si29 The Secret Pit of Ytwie since 717 e512
-full     held: 706 at si26 The Bone-House of Ytwie e504; 717 at si29 The Secret Pit of Ytwie e512
-full   ar52 Drork, a hauberk: made 706 e506 by g7 Aark'urark for c1 The Skizz Horde; lost in rg15 Synthetic bf since 1005 e574; evil, corrupted 1
-full     held: 706 kept by c1 The Skizz Horde e506; 1000 borne by f81 Greegg the Butcher e558; 1005 lost in rg15 Synthetic bf e574
-full     corrupted: 1002 f81 Greegg the Butcher of c1 The Skizz Horde e564
-full   ar53 The Black Hauberk of Krokrag, a hauberk: made 707 e508 by g9 Gnugnank for c1 The Skizz Horde; cast out by f77 Drokskut the Dark of c1 The Skizz Horde into rg4 The Forsaken Moor since 747 e538; evil
-full     held: 707 kept by c1 The Skizz Horde e508; 747 lost in rg4 The Forsaken Moor e538
-full     corrupted: 747 cast out by f77 Drokskut the Dark of c1 The Skizz Horde e538
-full   ar54 The Black Staff of Sleetch, a staff: made 733 e524 by f76 Nux of c2 The Kark Horde at si30 Nux's Bone-Tower for c2 The Kark Horde; at si30 Nux's Bone-Tower since 750 e546
-full     held: 733 borne by f76 Nux e524; 750 at si30 Nux's Bone-Tower e546
-full   ar55 Dreetch's Hammer, a hammer: made 745 e532 by f79 Gnabkizz of c3 The Slatch Horde for c3 The Slatch Horde; in the hoard of m40 Kaghmukh since 5597 e1502
-full     held: 745 kept by c3 The Slatch Horde e532; 4987 hoarded by m30 Azuurz e1002; 5482 kept by c3 The Slatch Horde e1295; 5483 borne by f170 Zagrik Chosen of Sisstus e1304; 5508 kept by c3 The Slatch Horde e1392; 5597 hoarded by m40 Kaghmukh e1502
-full   ar56 The Black Shield of Drix, a shield: made 748 e542 by g7 Aark'urark for c1 The Skizz Horde; cast out by f83 Skokgniz the Wise of c1 The Skizz Horde into rg4 The Forsaken Moor since 1000 e561; evil
-full     held: 748 kept by c1 The Skizz Horde e542; 1000 lost in rg4 The Forsaken Moor e561
-full     corrupted: 1000 cast out by f83 Skokgniz the Wise of c1 The Skizz Horde e561
-full   ar57 The Black Sword of Kogg-Zotch, a sword: made 1000 e560 by f82 Grutch of c3 The Slatch Horde for c3 The Slatch Horde; in the hoard of m26 The Screamers of Skreet since 4994 e1015
-full     held: 1000 kept by c3 The Slatch Horde e560; 4994 hoarded by m26 The Screamers of Skreet e1015
-full   ar58 The Black Sword of Drib-Zog, a sword: made 1004 e570 by g14 Sisstus for c1 The Skizz Horde; buried with f84 Zagrug Chosen of Sisstus in rg4 The Forsaken Moor since 1034 e617
-full     held: 1004 borne by f84 Zagrug Chosen of Sisstus e570; 1034 buried with f84 Zagrug Chosen of Sisstus e617
-full   ar59 The Black Sword of Gnaz, a sword: made 1009 e582 by g14 Sisstus for c3 The Slatch Horde; in the hoard of m40 Kaghmukh since 5612 e1516
-full     held: 1009 kept by c3 The Slatch Horde e582; 4994 hoarded by m30 Azuurz e1016; 5482 kept by c3 The Slatch Horde e1296; 5612 hoarded by m40 Kaghmukh e1516
-full   ar60 Skak-Krax's Shield, a shield: made 1013 e594 by g7 Aark'urark for c3 The Slatch Horde; cast out by f87 Sniskirk the Wise of c3 The Slatch Horde into rg15 Synthetic bf since 1018 e600; evil
-full     held: 1013 kept by c3 The Slatch Horde e594; 1018 lost in rg15 Synthetic bf e600
-full     corrupted: 1018 cast out by f87 Sniskirk the Wise of c3 The Slatch Horde e600
-full   ar61 Kut-Drux, a sword: made 1015 e597 by g9 Gnugnank for c1 The Skizz Horde; cast out by f95 Baz-Gark the Unbowed of c1 The Skizz Horde into rg4 The Forsaken Moor since 1327 e665; evil
-full     held: 1015 kept by c1 The Skizz Horde e597; 1325 borne by f95 Baz-Gark the Unbowed e655; 1327 lost in rg4 The Forsaken Moor e665
-full     corrupted: 1327 cast out by f95 Baz-Gark the Unbowed of c1 The Skizz Horde e665
-full   ar62 Goskreezz, a hammer: made 1021 e605 by g2 Batgnax for c1 The Skizz Horde; cast out by f94 Skrukreegg the Wise of c1 The Skizz Horde into rg4 The Forsaken Moor since 1325 e657; evil, corrupted 1
-full     held: 1021 kept by c1 The Skizz Horde e605; 1325 lost in rg4 The Forsaken Moor e657
-full     corrupted: 1031 c1 The Skizz Horde e610; 1325 cast out by f94 Skrukreegg the Wise of c1 The Skizz Horde e657
-full   ar63 The Black Sword of Nogit, a sword: made 1025 e608 by g9 Gnugnank for c1 The Skizz Horde; cast out by f94 Skrukreegg the Wise of c1 The Skizz Horde into rg4 The Forsaken Moor since 1325 e658; evil, corrupted 1
-full     held: 1025 kept by c1 The Skizz Horde e608; 1325 lost in rg4 The Forsaken Moor e658
-full     corrupted: 1040 c1 The Skizz Horde e622; 1325 cast out by f94 Skrukreegg the Wise of c1 The Skizz Horde e658
-full   ar64 Guzz, a sword: made 1032 e613 by f89 Slaz of c1 The Skizz Horde for c1 The Skizz Horde; in the hoard of m25 The Restless of Synthetic h since 4096 e941
-full     held: 1032 kept by c1 The Skizz Horde e613; 4096 hoarded by m25 The Restless of Synthetic h e941
-full   ar65 The Black Ring of Skadrix, a ring: made 1046 e632 by f93 Skigreeb of c1 The Skizz Horde for c1 The Skizz Horde; in the hoard of m25 The Restless of Synthetic h since 4107 e955
-full     held: 1046 kept by c1 The Skizz Horde e632; 4107 hoarded by m25 The Restless of Synthetic h e955
-full   ar66 Beegg, a sword: made 1325 e656 by f96 Slizz of c6 The Beeg Mob for c6 The Beeg Mob; in the hoard of m40 Kaghmukh since 5620 e1533
-full     held: 1325 kept by c6 The Beeg Mob e656; 1329 kept by c3 The Slatch Horde e683; 4996 hoarded by m30 Azuurz e1025; 5482 kept by c3 The Slatch Horde e1297; 5620 hoarded by m40 Kaghmukh e1533
-full   ar67 Krunkslank, a shield: made 1326 e662 by f98 Groz of c6 The Beeg Mob for c6 The Beeg Mob; in the hoard of m40 Kaghmukh since 5622 e1557
-full     held: 1326 kept by c6 The Beeg Mob e662; 1329 kept by c3 The Slatch Horde e684; 5001 hoarded by m30 Azuurz e1043; 5482 kept by c3 The Slatch Horde e1298; 5622 hoarded by m40 Kaghmukh e1557
-full   ar68 Krokrag, a spear: made 1327 e668 by f99 Kax of c1 The Skizz Horde for c1 The Skizz Horde; in the hoard of m25 The Restless of Synthetic h since 4111 e960
-full     held: 1327 kept by c1 The Skizz Horde e668; 4111 hoarded by m25 The Restless of Synthetic h e960
-full   ar69 Beenub's Helm, a helm: made 1329 e682 by g14 Sisstus for c1 The Skizz Horde; lost in si34 Grokot's Crag since 3025 e902
-full     held: 1329 borne by f100 Skab Chosen of Sisstus e682; 1350 hoarded by m14 The Brood of Grokot e749; 3025 lost in si34 Grokot's Crag e902
-full   ar70 The Black Crown of Bark, a crown: made 1330 e690 by f102 Kragg of c1 The Skizz Horde for c1 The Skizz Horde; in the hoard of m25 The Restless of Synthetic h since 4116 e964
-full     held: 1330 kept by c1 The Skizz Horde e690; 4116 hoarded by m25 The Restless of Synthetic h e964
-full   ar71 Drux's Hauberk, a hauberk: made 1331 e694 by g2 Batgnax for c1 The Skizz Horde; cast out by f106 Snoz the Dark of c1 The Skizz Horde into rg4 The Forsaken Moor since 1336 e708; evil
-full     held: 1331 kept by c1 The Skizz Horde e694; 1336 lost in rg4 The Forsaken Moor e708
-full     corrupted: 1336 cast out by f106 Snoz the Dark of c1 The Skizz Horde e708
-full   ar72 The Black Hammer of Gagg, a hammer: made 1332 e697 by g7 Aark'urark for c1 The Skizz Horde; lost in si34 Grokot's Crag since 3025 e902; evil
-full     held: 1332 kept by c1 The Skizz Horde e697; 1333 borne by f100 Skab Chosen of Sisstus e699; 1350 hoarded by m14 The Brood of Grokot e750; 3025 lost in si34 Grokot's Crag e902
-full   ar73 Zab-Slitch, a sword: made 1333 e700 by f104 Nibugg of c3 The Slatch Horde for c3 The Slatch Horde; kept by c2 The Kark Horde at s2 Gnagdruz Hole since 5981 e2212
-full     held: 1333 kept by c3 The Slatch Horde e700; 5036 hoarded by m31 The Host of Synthetic bi e1078; 5981 kept by c2 The Kark Horde e2212
-full   ar74 Drarkdreez, a spear: made 1334 e705 by g14 Sisstus for c3 The Slatch Horde; buried with f105 Gnix Chosen of Sisstus in rg15 Synthetic bf since 1354 e761
-full     held: 1334 borne by f105 Gnix Chosen of Sisstus e705; 1354 buried with f105 Gnix Chosen of Sisstus e761
-full   ar75 The Black Sword of Kik, a sword: made 1340 e717 by g9 Gnugnank for c1 The Skizz Horde; cast out by f109 Dreebink the Wise of c1 The Skizz Horde into rg4 The Forsaken Moor since 1360 e768; evil, corrupted 1
-full     held: 1340 kept by c1 The Skizz Horde e717; 1360 lost in rg4 The Forsaken Moor e768
-full     corrupted: 1350 c1 The Skizz Horde e745; 1360 cast out by f109 Dreebink the Wise of c1 The Skizz Horde e768
-full   ar76 Gigg-Skrigg, a sword: made 1345 e735 by f107 Geegnink of c3 The Slatch Horde for c3 The Slatch Horde; in the hoard of m40 Kaghmukh since 5629 e1612
-full     held: 1345 kept by c3 The Slatch Horde e735; 5199 hoarded by m30 Azuurz e1247; 5482 kept by c3 The Slatch Horde e1299; 5629 hoarded by m40 Kaghmukh e1612
-full   ar77 Gnixnatch's Shield, a shield: made 1346 e738 by g13 Zok-Krurk for c1 The Skizz Horde; cast out by f110 Snugneetch the Wise of c1 The Skizz Horde into rg4 The Forsaken Moor since 1600 e786; evil
-full     held: 1346 kept by c1 The Skizz Horde e738; 1600 lost in rg4 The Forsaken Moor e786
-full     corrupted: 1600 cast out by f110 Snugneetch the Wise of c1 The Skizz Horde e786
-full   ar78 The Black Sword of Grizz-Skig, a sword: made 1347 e740 by g7 Aark'urark for c1 The Skizz Horde; cast out by f109 Dreebink the Wise of c1 The Skizz Horde into rg4 The Forsaken Moor since 1357 e765; evil
-full     held: 1347 kept by c1 The Skizz Horde e740; 1357 lost in rg4 The Forsaken Moor e765
-full     corrupted: 1357 cast out by f109 Dreebink the Wise of c1 The Skizz Horde e765
-full   ar79 Gnurk-Zot's Sceptre, a sceptre: made 1348 e742 by g2 Batgnax for c1 The Skizz Horde; cast out by f109 Dreebink the Wise of c1 The Skizz Horde into rg4 The Forsaken Moor since 1368 e771; evil
-full     held: 1348 kept by c1 The Skizz Horde e742; 1368 lost in rg4 The Forsaken Moor e771
-full     corrupted: 1368 cast out by f109 Dreebink the Wise of c1 The Skizz Horde e771
-full   ar80 Nink, a sword: made 1350 e752 by g9 Gnugnank for c1 The Skizz Horde; buried with f108 Kitchnugg Chosen of Gnugnank in rg4 The Forsaken Moor since 1375 e778; evil
-full     held: 1350 borne by f108 Kitchnugg Chosen of Gnugnank e752; 1375 buried with f108 Kitchnugg Chosen of Gnugnank e778
-full   ar81 Gub, a sword: made 1600 e785 by f111 Gikroz of c3 The Slatch Horde for c3 The Slatch Horde; in the hoard of m40 Kaghmukh since 5640 e1639
-full     held: 1600 kept by c3 The Slatch Horde e785; 5480 hoarded by m30 Azuurz e1279; 5482 kept by c3 The Slatch Horde e1300; 5640 hoarded by m40 Kaghmukh e1639
-full   ar82 Nizzneetch's Sword, a sword: made 1611 e811 by g14 Sisstus for c1 The Skizz Horde; in the hoard of m25 The Restless of Synthetic h since 5045 e1121
-full     held: 1611 borne by f112 Skrit Chosen of Sisstus e811; 1633 kept by c1 The Skizz Horde e831; 4124 hoarded by m21 Uruz'uruuld e970; 5038 kept by c1 The Skizz Horde e1084; 5045 hoarded by m25 The Restless of Synthetic h e1121
-full   ar83 Skrurk's Spear, a spear: made 1616 e819 by g14 Sisstus for c3 The Slatch Horde; buried with f113 Gnitch Chosen of Sisstus in rg15 Synthetic bf since 1650 e837
-full     held: 1616 borne by f113 Gnitch Chosen of Sisstus e819; 1650 buried with f113 Gnitch Chosen of Sisstus e837
-full   ar84 Skoggkaz's Axe, an axe: made 1617 e821 by g13 Zok-Krurk for c1 The Skizz Horde; cast out by f114 Kigg the Wise of c1 The Skizz Horde into rg4 The Forsaken Moor since 1622 e826; evil
-full     held: 1617 kept by c1 The Skizz Horde e821; 1622 lost in rg4 The Forsaken Moor e826
-full     corrupted: 1622 cast out by f114 Kigg the Wise of c1 The Skizz Horde e826
-full   ar85 Geet, a shield: made 1850 e844 by f117 Snankskeek of c3 The Slatch Horde for c3 The Slatch Horde; lost in rg5 Synthetic f since 1852 e849
-full     held: 1850 borne by f116 Kut e844; 1852 lost in rg5 Synthetic f e849
-full   ar86 The Black Hammer of Drut-Zag, a hammer: made 1856 e860 by g14 Sisstus for c1 The Skizz Horde; buried with f119 Skrob-Slog Chosen of Sisstus in rg4 The Forsaken Moor since 1882 e888
-full     held: 1856 borne by f119 Skrob-Slog Chosen of Sisstus e860; 1882 buried with f119 Skrob-Slog Chosen of Sisstus e888
-full   ar87 The Black Helm of Bux, a helm: made 1861 e869 by g14 Sisstus for c3 The Slatch Horde; in the hoard of m40 Kaghmukh since 5670 e1714
-full     held: 1861 borne by f120 Skrikrik Chosen of Sisstus e869; 1895 kept by c3 The Slatch Horde e890; 5670 hoarded by m40 Kaghmukh e1714
-full   ar88 Kotch-Guz's Sword, a sword: made 1864 e881 by g7 Aark'urark for c1 The Skizz Horde; cast out by f122 Gnukzeez the Wise of c1 The Skizz Horde into rg4 The Forsaken Moor since 1894 e889; evil, corrupted 1
-full     held: 1864 kept by c1 The Skizz Horde e881; 1894 lost in rg4 The Forsaken Moor e889
-full     corrupted: 1869 c1 The Skizz Horde e885; 1894 cast out by f122 Gnukzeez the Wise of c1 The Skizz Horde e889
-full   ar89 Kazz's Sword, a sword: made 4105 e953 by f123 Zeeg-Snuzz of c1 The Skizz Horde for c1 The Skizz Horde; in the hoard of m25 The Restless of Synthetic h since 5900 e2151
-full     held: 4105 kept by c1 The Skizz Horde e953; 4997 hoarded by m21 Uruz'uruuld e1028; 5038 kept by c1 The Skizz Horde e1085; 5101 hoarded by m33 Duush e1160; 5110 kept by c1 The Skizz Horde e1174; 5623 kept by c10 The Warband of Ghork e1572; 5900 hoarded by m25 The Restless of Synthetic h e2151
-full   ar90 The Black Spear of Gitch, a spear: made 4984 e995 by f126 Skakub of c3 The Slatch Horde for c3 The Slatch Horde; buried with f125 Kob-Gnuk in rg15 Synthetic bf since 5005 e1049
-full     held: 4984 borne by f125 Kob-Gnuk e995; 5005 buried with f125 Kob-Gnuk e1049
-full   ar91 The Black Hammer of Gaggzik, a hammer: made 4994 e1017 by f128 Gnuzz-Bork of c2 The Kark Horde for c2 The Kark Horde; buried with f127 Skeebkrat Ogrebane in rg18 Synthetic bi since 5022 e1068
-full     held: 4994 borne by f127 Skeebkrat Ogrebane e1017; 5022 buried with f127 Skeebkrat Ogrebane e1068
-full   ar92 Ashim's Sword, a sword: made 5000 e1040 by f130 Bral of c7 The Kingdom of Ashur for c7 The Kingdom of Ashur; in the hoard of m25 The Restless of Synthetic h since 5919 e2155
-full     held: 5000 borne by f129 Beanman e1040; 5028 kept by c7 The Kingdom of Ashur e1070; 5040 kept by c1 The Skizz Horde e1100; 5103 hoarded by m33 Duush e1163; 5110 kept by c1 The Skizz Horde e1175; 5623 kept by c10 The Warband of Ghork e1573; 5919 hoarded by m25 The Restless of Synthetic h e2155
-full   ar93 Zak's Shield, a shield: made 5019 e1065 by g2 Batgnax for c2 The Kark Horde; cast out by f131 Keeg the Wise of c2 The Kark Horde into rg18 Synthetic bi since 5029 e1072; evil
-full     held: 5019 kept by c2 The Kark Horde e1065; 5029 lost in rg18 Synthetic bi e1072
-full     corrupted: 5029 cast out by f131 Keeg the Wise of c2 The Kark Horde e1072
-full   ar94 Seas, a hammer: made 5038 e1081 by f134 Stem of c7 The Kingdom of Ashur for c7 The Kingdom of Ashur; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5623 e1574
-full     held: 5038 kept by c7 The Kingdom of Ashur e1081; 5040 kept by c1 The Skizz Horde e1101; 5623 kept by c10 The Warband of Ghork e1574
-full   ar95 Dird's Sword, a sword: made 5038 e1082 by f135 Wint of c7 The Kingdom of Ashur for c7 The Kingdom of Ashur; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5623 e1575
-full     held: 5038 kept by c7 The Kingdom of Ashur e1082; 5040 kept by c1 The Skizz Horde e1102; 5623 kept by c10 The Warband of Ghork e1575
-full   ar96 The Black Sword of Grunk, a sword: made 5038 e1087 by g9 Gnugnank for c1 The Skizz Horde; cast out by f151 Druzz the Dark of c1 The Skizz Horde into rg4 The Forsaken Moor since 5153 e1187; evil, corrupted 5
-full     held: 5038 kept by c1 The Skizz Horde e1087; 5153 lost in rg4 The Forsaken Moor e1187
-full     corrupted: 5048 c1 The Skizz Horde e1127; 5063 c1 The Skizz Horde e1141; 5083 c1 The Skizz Horde e1152; 5108 c1 The Skizz Horde e1170; 5118 c1 The Skizz Horde e1178; 5153 cast out by f151 Druzz the Dark of c1 The Skizz Horde e1187
-full   ar97 Wead, a shield: made 5040 e1103 by f136 Ceam of c7 The Kingdom of Ashur for c7 The Kingdom of Ashur; buried with f162 Edumseam in rg16 Synthetic bg since 5505 e1383
-full     held: 5040 kept by c7 The Kingdom of Ashur e1103; 5478 borne by f162 Edumseam e1266; 5505 buried with f162 Edumseam e1383
-full   ar98 Kogrux's Axe, an axe: made 5041 e1105 by g14 Sisstus for c1 The Skizz Horde; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5623 e1576
-full     held: 5041 borne by f137 Zonk Chosen of Sisstus e1105; 5079 kept by c1 The Skizz Horde e1150; 5623 kept by c10 The Warband of Ghork e1576
-full   ar99 Gok's Sceptre, a sceptre: made 5042 e1110 by f140 Gatch of c2 The Kark Horde for c2 The Kark Horde; kept by c2 The Kark Horde at s2 Gnagdruz Hole since 5981 e2213
-full     held: 5042 kept by c2 The Kark Horde e1110; 5878 hoarded by m31 The Host of Synthetic bi e2139; 5981 kept by c2 The Kark Horde e2213
-full   ar100 Drotskag, a reliquary: made 5043 e1115 by g5 Tolashud at si55 The Bone-House of Tolashud for c1 The Skizz Horde; at si55 The Bone-House of Tolashud since 5043 e1115
-full     held: 5043 at si55 The Bone-House of Tolashud e1115
-full   ar101 The Black Shield of Zuguzz, a shield: made 5043 e1117 by g2 Batgnax for c1 The Skizz Horde; cast out by f146 Nugreek the Dark of c1 The Skizz Horde into rg4 The Forsaken Moor since 5103 e1161; evil
-full     held: 5043 kept by c1 The Skizz Horde e1117; 5103 lost in rg4 The Forsaken Moor e1161
-full     corrupted: 5103 cast out by f146 Nugreek the Dark of c1 The Skizz Horde e1161
-full   ar102 The Black Sword of Naz, a sword: made 5044 e1119 by g7 Aark'urark for c1 The Skizz Horde; buried with f154 Greerk Chosen of Sisstus in rg4 The Forsaken Moor since 5202 e1250; evil, corrupted 3
-full     held: 5044 kept by c1 The Skizz Horde e1119; 5175 borne by f154 Greerk Chosen of Sisstus e1212; 5202 buried with f154 Greerk Chosen of Sisstus e1250
-full     corrupted: 5104 c1 The Skizz Horde e1164; 5153 c1 The Skizz Horde e1188; 5164 c1 The Skizz Horde e1194
-full   ar103 The Black Hauberk of Snunk, a hauberk: made 5045 e1123 by g13 Zok-Krurk for c1 The Skizz Horde; cast out by f161 Kisnok the Butcher of c1 The Skizz Horde into rg4 The Forsaken Moor since 5480 e1276; evil, corrupted 4
-full     held: 5045 kept by c1 The Skizz Horde e1123; 5478 borne by f161 Kisnok the Butcher e1265; 5480 lost in rg4 The Forsaken Moor e1276
-full     corrupted: 5095 c1 The Skizz Horde e1156; 5180 c1 The Skizz Horde e1231; 5185 c1 The Skizz Horde e1239; 5200 c1 The Skizz Horde e1248; 5480 cast out by f161 Kisnok the Butcher of c1 The Skizz Horde e1276
-full   ar104 The Black Sceptre of Skrink, a sceptre: made 5107 e1169 by f149 Zibob of c1 The Skizz Horde for c1 The Skizz Horde; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5623 e1577
-full     held: 5107 kept by c1 The Skizz Horde e1169; 5623 kept by c10 The Warband of Ghork e1577
-full   ar105 Nork, a sword: made 5167 e1199 by f153 Gneet of c8 The Warrens of Kot for c8 The Warrens of Kot; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5623 e1578
-full     held: 5167 kept by c8 The Warrens of Kot e1199; 5174 kept by c1 The Skizz Horde e1209; 5623 kept by c10 The Warband of Ghork e1578
-full   ar106 The Black Helm of Gruskut, a helm: made 5175 e1215 by g14 Sisstus for c1 The Skizz Horde; buried with f154 Greerk Chosen of Sisstus in rg4 The Forsaken Moor since 5202 e1251
-full     held: 5175 borne by f154 Greerk Chosen of Sisstus e1215; 5202 buried with f154 Greerk Chosen of Sisstus e1251
-full   ar107 Snox-Gutch, a hammer: made 5177 e1221 by g9 Gnugnank for c1 The Skizz Horde; buried with f161 Kisnok the Butcher in rg4 The Forsaken Moor since 5508 e1393; evil, corrupted 1
-full     held: 5177 kept by c1 The Skizz Horde e1221; 5478 borne by f161 Kisnok the Butcher e1265; 5508 buried with f161 Kisnok the Butcher e1393
-full     corrupted: 5480 f161 Kisnok the Butcher of c1 The Skizz Horde e1277
-full   ar108 Skrogneek, a crown: made 5178 e1228 by f156 Ginkkeet of c1 The Skizz Horde for c1 The Skizz Horde; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5623 e1579
-full     held: 5178 kept by c1 The Skizz Horde e1228; 5623 kept by c10 The Warband of Ghork e1579
-full   ar109 The Black Spear of Gratch, a spear: made 5179 e1230 by g2 Batgnax for c1 The Skizz Horde; cast out by f211 Shaazku the Dark of c10 The Warband of Ghork into rg7 Synthetic h since 5653 e1663; evil, corrupted 6
-full     held: 5179 kept by c1 The Skizz Horde e1230; 5497 borne by f177 Krutch the Forsworn e1358; 5528 kept by c1 The Skizz Horde e1425; 5623 kept by c10 The Warband of Ghork e1580; 5653 lost in rg7 Synthetic h e1663
-full     corrupted: 5478 c1 The Skizz Horde e1270; 5494 c1 The Skizz Horde e1345; 5499 f177 Krutch the Forsworn of c1 The Skizz Horde e1369; 5553 c1 The Skizz Horde e1427; 5593 c1 The Skizz Horde e1500; 5633 c10 The Warband of Ghork e1624; 5653 cast out by f211 Shaazku the Dark of c10 The Warband of Ghork e1663
-full   ar110 Kadragg, a helm: made 5180 e1233 by g7 Aark'urark for c1 The Skizz Horde; buried with f177 Krutch the Forsworn in rg4 The Forsaken Moor since 5528 e1426; evil
-full     held: 5180 kept by c1 The Skizz Horde e1233; 5497 borne by f177 Krutch the Forsworn e1358; 5528 buried with f177 Krutch the Forsworn e1426
-full   ar111 Slank-Gnizz's Axe, an axe: made 5181 e1235 by g13 Zok-Krurk for c1 The Skizz Horde; cast out by f230 Shazshold the Dark of c10 The Warband of Ghork into rg7 Synthetic h since 5693 e1792; evil, corrupted 10
-full     held: 5181 kept by c1 The Skizz Horde e1235; 5623 kept by c10 The Warband of Ghork e1581; 5693 lost in rg7 Synthetic h e1792
-full     corrupted: 5501 c1 The Skizz Horde e1376; 5521 c1 The Skizz Horde e1416; 5556 c1 The Skizz Horde e1442; 5566 c1 The Skizz Horde e1472; 5586 c1 The Skizz Horde e1490; 5616 c1 The Skizz Horde e1519; 5628 c10 The Warband of Ghork e1605; 5653 c10 The Warband of Ghork e1664; 5668 c10 The Warband of Ghork e1710; 5683 c10 The Warband of Ghork e1750; 5693 cast out by f230 Shazshold the Dark of c10 The Warband of Ghork e1792
-full   ar112 Hunt's Axe, an axe: made 5478 e1268 by f165 Asheal of c7 The Kingdom of Ashur for c7 The Kingdom of Ashur; buried with f162 Edumseam in rg16 Synthetic bg since 5505 e1384
-full     held: 5478 borne by f162 Edumseam e1268; 5505 buried with f162 Edumseam e1384
-full   ar113 Geard's Sword, a sword: made 5478 e1269 by f166 Ashim of c7 The Kingdom of Ashur for c7 The Kingdom of Ashur; in the hoard of m26 The Screamers of Skreet since 5721 e1841
-full     held: 5478 borne by f164 Bror e1269; 5526 kept by c7 The Kingdom of Ashur e1418; 5721 hoarded by m26 The Screamers of Skreet e1841
-full   ar114 Edar, a hauberk: made 5479 e1275 by f167 Edel of c7 The Kingdom of Ashur for c7 The Kingdom of Ashur; in the hoard of m40 Kaghmukh since 5690 e1780
-full     held: 5479 kept by c7 The Kingdom of Ashur e1275; 5480 kept by c3 The Slatch Horde e1285; 5690 hoarded by m40 Kaghmukh e1780
-full   ar115 Tanashold, a sword: made 5480 e1286 by f168 Bildstold of c7 The Kingdom of Ashur for c7 The Kingdom of Ashur; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5623 e1582
-full     held: 5480 kept by c7 The Kingdom of Ashur e1286; 5483 kept by c1 The Skizz Horde e1314; 5623 kept by c10 The Warband of Ghork e1582
-full   ar116 Buk, an axe: made 5481 e1292 by g13 Zok-Krurk for c1 The Skizz Horde; cast out by f183 Boskig the Wise of c1 The Skizz Horde into rg4 The Forsaken Moor since 5517 e1412; evil
-full     held: 5481 borne by f169 Gug Chosen of Zok-Krurk e1292; 5512 kept by c1 The Skizz Horde e1403; 5517 lost in rg4 The Forsaken Moor e1412
-full     corrupted: 5517 cast out by f183 Boskig the Wise of c1 The Skizz Horde e1412
-full   ar117 The Black Helm of Skosnug, a helm: made 5483 e1313 by g14 Sisstus for c3 The Slatch Horde; buried with f170 Zagrik Chosen of Sisstus in rg15 Synthetic bf since 5508 e1394
-full     held: 5483 borne by f170 Zagrik Chosen of Sisstus e1313; 5508 buried with f170 Zagrik Chosen of Sisstus e1394
-full   ar118 Sont's Sword, a sword: made 5483 e1315 by f171 Ashard of c7 The Kingdom of Ashur for c7 The Kingdom of Ashur; lost in rg18 Synthetic bi since 5788 e1912
-full     held: 5483 kept by c7 The Kingdom of Ashur e1315; 5786 borne by f251 Weald e1904; 5788 lost in rg18 Synthetic bi e1912
-full   ar119 Edant, a staff: made 5484 e1318 by f172 Rarbrer of c7 The Kingdom of Ashur at si65 Rarbrer's Tower for c7 The Kingdom of Ashur; at si65 Rarbrer's Tower since 5501 e1375
-full     held: 5484 borne by f172 Rarbrer e1318; 5501 at si65 Rarbrer's Tower e1375
-full   ar120 Bazgnat's Hammer, a hammer: made 5484 e1321 by g9 Gnugnank for c1 The Skizz Horde; cast out by f183 Boskig the Wise of c1 The Skizz Horde into rg4 The Forsaken Moor since 5514 e1406; evil, corrupted 1
-full     held: 5484 kept by c1 The Skizz Horde e1321; 5514 lost in rg4 The Forsaken Moor e1406
-full     corrupted: 5499 c1 The Skizz Horde e1367; 5514 cast out by f183 Boskig the Wise of c1 The Skizz Horde e1406
-full   ar121 The Black Spear of Slatch, a spear: made 5486 e1325 by g7 Aark'urark for c1 The Skizz Horde; cast out by f174 Slib-Zink the Dark of c1 The Skizz Horde into rg4 The Forsaken Moor since 5491 e1337; evil
-full     held: 5486 kept by c1 The Skizz Horde e1325; 5491 lost in rg4 The Forsaken Moor e1337
-full     corrupted: 5491 cast out by f174 Slib-Zink the Dark of c1 The Skizz Horde e1337
-full   ar122 The Sword of Edurd, a sword: made 5489 e1332 by g11 Aelithe for c7 The Kingdom of Ashur; buried with f173 Stad Chosen of Aelithe in rg16 Synthetic bg since 5528 e1424
-full     held: 5489 borne by f173 Stad Chosen of Aelithe e1332; 5528 buried with f173 Stad Chosen of Aelithe e1424
-full   ar123 Gelhent, a staff: made 5490 e1334 by f172 Rarbrer of c7 The Kingdom of Ashur at si65 Rarbrer's Tower for c7 The Kingdom of Ashur; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5797 e1962
-full     held: 5490 kept by c7 The Kingdom of Ashur e1334; 5797 kept by c3 The Slatch Horde e1962
-full   ar124 The Black Hammer of Drark, a hammer: made 5491 e1339 by g2 Batgnax for c3 The Slatch Horde; cast out by f176 Skabug the Wise of c3 The Slatch Horde into rg15 Synthetic bf since 5496 e1354; evil
-full     held: 5491 kept by c3 The Slatch Horde e1339; 5496 lost in rg15 Synthetic bf e1354
-full     corrupted: 5496 cast out by f176 Skabug the Wise of c3 The Slatch Horde e1354
-full   ar125 The Black Sceptre of Skeesnonk, a sceptre: made 5492 e1342 by g7 Aark'urark for c3 The Slatch Horde; cast out by f180 Snanknatch the Wise of c3 The Slatch Horde into rg15 Synthetic bf since 5502 e1380; evil
-full     held: 5492 kept by c3 The Slatch Horde e1342; 5502 lost in rg15 Synthetic bf e1380
-full     corrupted: 5502 cast out by f180 Snanknatch the Wise of c3 The Slatch Horde e1380
-full   ar126 Breard's Hauberk, a hauberk: made 5493 e1344 by g6 Buukbaakh for c7 The Kingdom of Ashur; cast out by f175 Rild the Dark of c7 The Kingdom of Ashur into rg16 Synthetic bg since 5498 e1362; evil
-full     held: 5493 kept by c7 The Kingdom of Ashur e1344; 5498 lost in rg16 Synthetic bg e1362
-full     corrupted: 5498 cast out by f175 Rild the Dark of c7 The Kingdom of Ashur e1362
-full   ar127 Ashaldced's Sword, a sword: made 5494 e1352 by g13 Zok-Krurk for c7 The Kingdom of Ashur; cast out by f175 Rild the Dark of c7 The Kingdom of Ashur into rg16 Synthetic bg since 5499 e1368; evil
-full     held: 5494 kept by c7 The Kingdom of Ashur e1352; 5499 lost in rg16 Synthetic bg e1368
-full     corrupted: 5499 cast out by f175 Rild the Dark of c7 The Kingdom of Ashur e1368
-full   ar128 Deam's Axe, an axe: made 5496 e1356 by g2 Batgnax for c7 The Kingdom of Ashur; cast out by f181 Sant II the Wise of c7 The Kingdom of Ashur into rg16 Synthetic bg since 5511 e1400; evil, corrupted 1
-full     held: 5496 kept by c7 The Kingdom of Ashur e1356; 5511 lost in rg16 Synthetic bg e1400
-full     corrupted: 5501 c7 The Kingdom of Ashur e1377; 5511 cast out by f181 Sant II the Wise of c7 The Kingdom of Ashur e1400
-full   ar129 Zatchgnux's Axe, an axe: made 5497 e1359 by f178 Skeeggrut of c1 The Skizz Horde for c1 The Skizz Horde; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5623 e1583
-full     held: 5497 kept by c1 The Skizz Horde e1359; 5623 kept by c10 The Warband of Ghork e1583
-full   ar130 Edeldbard's Sword, a sword: made 5497 e1361 by g7 Aark'urark for c7 The Kingdom of Ashur; cast out by f181 Sant II the Wise of c7 The Kingdom of Ashur into rg16 Synthetic bg since 5512 e1404; evil
-full     held: 5497 kept by c7 The Kingdom of Ashur e1361; 5512 lost in rg16 Synthetic bg e1404
-full     corrupted: 5512 cast out by f181 Sant II the Wise of c7 The Kingdom of Ashur e1404
-full   ar131 Gald, a helm: made 5498 e1365 by g9 Gnugnank for c7 The Kingdom of Ashur; cast out by f181 Sant II the Wise of c7 The Kingdom of Ashur into rg16 Synthetic bg since 5508 e1395; evil
-full     held: 5498 kept by c7 The Kingdom of Ashur e1365; 5508 lost in rg16 Synthetic bg e1395
-full     corrupted: 5508 cast out by f181 Sant II the Wise of c7 The Kingdom of Ashur e1395
-full   ar132 Baskeerk's Shield, a shield: made 5500 e1374 by g13 Zok-Krurk for c1 The Skizz Horde; cast out by f183 Boskig the Wise of c1 The Skizz Horde into rg4 The Forsaken Moor since 5515 e1407; evil
-full     held: 5500 kept by c1 The Skizz Horde e1374; 5515 lost in rg4 The Forsaken Moor e1407
-full     corrupted: 5515 cast out by f183 Boskig the Wise of c1 The Skizz Horde e1407
-full   ar133 Grotchsnut, an axe: made 5501 e1379 by g2 Batgnax for c1 The Skizz Horde; cast out by f183 Boskig the Wise of c1 The Skizz Horde into rg4 The Forsaken Moor since 5516 e1408; evil
-full     held: 5501 kept by c1 The Skizz Horde e1379; 5516 lost in rg4 The Forsaken Moor e1408
-full     corrupted: 5516 cast out by f183 Boskig the Wise of c1 The Skizz Horde e1408
-full   ar134 The Black Axe of Gnognat, an axe: made 5505 e1386 by g13 Zok-Krurk for c3 The Slatch Horde; cast out by f184 Skrink the Wise of c3 The Slatch Horde into rg15 Synthetic bf since 5520 e1414; evil, corrupted 1
-full     held: 5505 kept by c3 The Slatch Horde e1386; 5520 lost in rg15 Synthetic bf e1414
-full     corrupted: 5510 c3 The Slatch Horde e1397; 5520 cast out by f184 Skrink the Wise of c3 The Slatch Horde e1414
-full   ar135 The Black Sceptre of Zeezob, a sceptre: made 5611 e1512 by f195 Bogeegg of c1 The Skizz Horde for c1 The Skizz Horde; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5623 e1584
-full     held: 5611 kept by c1 The Skizz Horde e1512; 5623 kept by c10 The Warband of Ghork e1584
-full   ar136 Thalzokh's Sword, a sword: made 5617 e1525 by f199 Ush'ugukh of c10 The Warband of Ghork for c10 The Warband of Ghork; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5636 e1628
-full     held: 5617 borne by f198 Kraark the Unbeaten e1525; 5636 kept by c10 The Warband of Ghork e1628
-full   ar137 The Black Shield of Dreekrutch, a shield: made 5618 e1527 by f200 Gnit-Niz of c1 The Skizz Horde for c1 The Skizz Horde; buried with f241 Aaz'durz Chosen of Gnugnank in rg7 Synthetic h since 5763 e1891
-full     held: 5618 kept by c1 The Skizz Horde e1527; 5623 kept by c10 The Warband of Ghork e1585; 5684 borne by f225 O'urag Chosen of Aark'urark e1754; 5718 kept by c10 The Warband of Ghork e1835; 5750 borne by f241 Aaz'durz Chosen of Gnugnank e1871; 5763 buried with f241 Aaz'durz Chosen of Gnugnank e1891
-full   ar138 Ghumugul's Crown, a crown: made 5620 e1539 by f201 Komazam of c10 The Warband of Ghork for c10 The Warband of Ghork; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5620 e1539
-full     held: 5620 kept by c10 The Warband of Ghork e1539
-full   ar139 Skrug-Sleet's Shield, a shield: made 5621 e1545 by f203 Slak of c1 The Skizz Horde for c1 The Skizz Horde; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5623 e1586
-full     held: 5621 kept by c1 The Skizz Horde e1545; 5623 kept by c10 The Warband of Ghork e1586
-full   ar140 Krush's Sword, a sword: made 5621 e1550 by f204 Zaal of c10 The Warband of Ghork for c10 The Warband of Ghork; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5621 e1550
-full     held: 5621 kept by c10 The Warband of Ghork e1550
-full   ar141 Uu'kruurz, a helm: made 5621 e1553 by g6 Buukbaakh for c10 The Warband of Ghork; cast out by f207 Thuuk'shosh the Dark of c10 The Warband of Ghork into rg7 Synthetic h since 5626 e1599; evil
-full     held: 5621 kept by c10 The Warband of Ghork e1553; 5626 lost in rg7 Synthetic h e1599
-full     corrupted: 5626 cast out by f207 Thuuk'shosh the Dark of c10 The Warband of Ghork e1599
-full   ar142 Uraa'kold's Chalice, a chalice: made 5622 e1558 by g6 Buukbaakh at si74 The Blood-Hall of Buukbaakh for c10 The Warband of Ghork; at si74 The Blood-Hall of Buukbaakh since 5622 e1558; evil
-full     held: 5622 at si74 The Blood-Hall of Buukbaakh e1558
-full   ar143 Tho'thuk's Chalice, a chalice: made 5622 e1559 by g7 Aark'urark for c10 The Warband of Ghork; cast out by f207 Thuuk'shosh the Dark of c10 The Warband of Ghork into rg7 Synthetic h since 5627 e1602; evil
-full     held: 5622 kept by c10 The Warband of Ghork e1559; 5627 lost in rg7 Synthetic h e1602
-full     corrupted: 5627 cast out by f207 Thuuk'shosh the Dark of c10 The Warband of Ghork e1602
-full   ar144 Kuurkdog, an axe: made 5622 e1564 by g7 Aark'urark for c10 The Warband of Ghork; cast out by f219 Azomgrogh the Dark of c10 The Warband of Ghork into rg7 Synthetic h since 5667 e1709; evil
-full     held: 5622 borne by f205 Thush Chosen of Aark'urark e1564; 5652 kept by c10 The Warband of Ghork e1660; 5667 lost in rg7 Synthetic h e1709
-full     corrupted: 5667 cast out by f219 Azomgrogh the Dark of c10 The Warband of Ghork e1709
-full   ar145 The Red Ring of Burz, a ring: made 5623 e1587 by f206 Kraash'gro of c10 The Warband of Ghork for c10 The Warband of Ghork; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5623 e1587
-full     held: 5623 kept by c10 The Warband of Ghork e1587
-full   ar146 Aaz'zakh, a sceptre: made 5624 e1592 by f209 Gharzugokh of c10 The Warband of Ghork for c10 The Warband of Ghork; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5624 e1592
-full     held: 5624 kept by c10 The Warband of Ghork e1592
-full   ar147 The Red Hauberk of Graarz'duu, a hauberk: made 5624 e1594 by g2 Batgnax for c10 The Warband of Ghork; cast out by f222 Kruuld the Dark of c10 The Warband of Ghork into rg7 Synthetic h since 5679 e1736; evil
-full     held: 5624 kept by c10 The Warband of Ghork e1594; 5679 lost in rg7 Synthetic h e1736
-full     corrupted: 5679 cast out by f222 Kruuld the Dark of c10 The Warband of Ghork e1736
-full   ar148 Um'azakh's Shield, a shield: made 5632 e1622 by g7 Aark'urark for c10 The Warband of Ghork; cast out by f211 Shaazku the Dark of c10 The Warband of Ghork into rg7 Synthetic h since 5652 e1661; evil
-full     held: 5632 kept by c10 The Warband of Ghork e1622; 5652 lost in rg7 Synthetic h e1661
-full     corrupted: 5652 cast out by f211 Shaazku the Dark of c10 The Warband of Ghork e1661
-full   ar149 The Red Axe of Kug, an axe: made 5659 e1670 by f213 Zamkuuz of c10 The Warband of Ghork for c10 The Warband of Ghork; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5659 e1670
-full     held: 5659 kept by c10 The Warband of Ghork e1670
-full   ar150 The Red Hauberk of Azuurz, a hauberk: made 5661 e1682 by f215 Buuz of c10 The Warband of Ghork for c10 The Warband of Ghork; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5661 e1682
-full     held: 5661 kept by c10 The Warband of Ghork e1682
-full   ar151 The Red Spear of Uruuz'ghaam, a spear: made 5661 e1689 by g14 Sisstus for c12 Clan Zaakhdald; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5686 e1768
-full     held: 5661 borne by f216 Uush'uguld Chosen of Sisstus e1689; 5686 kept by c10 The Warband of Ghork e1768
-full   ar152 The Red Hammer of Uruubork, a hammer: made 5662 e1693 by f218 Uroz of c12 Clan Zaakhdald for c12 Clan Zaakhdald; buried with f217 Shuukh in rg2 Synthetic c since 5697 e1802
-full     held: 5662 borne by f217 Shuukh e1693; 5697 buried with f217 Shuukh e1802
-full   ar153 Gitgutch's Helm, a helm: made 5666 e1707 by g7 Aark'urark for c11 The Bazazz Horde; cast out by f220 Guzz-Snugg the Wise of c11 The Bazazz Horde into rg5 Synthetic f since 5676 e1725; evil
-full     held: 5666 kept by c11 The Bazazz Horde e1707; 5676 lost in rg5 Synthetic f e1725
-full     corrupted: 5676 cast out by f220 Guzz-Snugg the Wise of c11 The Bazazz Horde e1725
-full   ar154 Agh'buuk, an axe: made 5673 e1720 by g6 Buukbaakh for c12 Clan Zaakhdald; in the hoard of m22 Gokburin Cliffbreaker since 5675 e1723; evil
-full     held: 5673 kept by c12 Clan Zaakhdald e1720; 5675 hoarded by m22 Gokburin Cliffbreaker e1723
-full   ar155 Snubeerk's Spear, a spear: made 5677 e1730 by f221 Slazzkotch of c11 The Bazazz Horde for c11 The Bazazz Horde; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5680 e1744
-full     held: 5677 kept by c11 The Bazazz Horde e1730; 5680 kept by c10 The Warband of Ghork e1744
-full   ar156 Muukh's Crown, a crown: made 5680 e1745 by f224 Ugokh of c10 The Warband of Ghork for c10 The Warband of Ghork; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5680 e1745
-full     held: 5680 kept by c10 The Warband of Ghork e1745
-full   ar157 Uuk'graash's Axe, an axe: made 5681 e1747 by g2 Batgnax for c10 The Warband of Ghork; cast out by f235 Azul'azom the Wise of c10 The Warband of Ghork into rg7 Synthetic h since 5711 e1821; evil, corrupted 1
-full     held: 5681 kept by c10 The Warband of Ghork e1747; 5711 lost in rg7 Synthetic h e1821
-full     corrupted: 5696 c10 The Warband of Ghork e1796; 5711 cast out by f235 Azul'azom the Wise of c10 The Warband of Ghork e1821
-full   ar158 Shorz's Axe, an axe: made 5682 e1749 by g7 Aark'urark for c10 The Warband of Ghork; buried with f225 O'urag Chosen of Aark'urark in rg7 Synthetic h since 5718 e1836; evil
-full     held: 5682 borne by f225 O'urag Chosen of Aark'urark e1749; 5718 buried with f225 O'urag Chosen of Aark'urark e1836
-full   ar159 The Red Helm of Uruuld, a helm: made 5684 e1757 by f226 Kru of c12 Clan Zaakhdald for c12 Clan Zaakhdald; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5686 e1769
-full     held: 5684 borne by f216 Uush'uguld Chosen of Sisstus e1757; 5686 kept by c10 The Warband of Ghork e1769
-full   ar160 Ugug'sha, a shield: made 5684 e1760 by g13 Zok-Krurk for c10 The Warband of Ghork; cast out by f230 Shazshold the Dark of c10 The Warband of Ghork into rg7 Synthetic h since 5694 e1794; evil
-full     held: 5684 kept by c10 The Warband of Ghork e1760; 5694 lost in rg7 Synthetic h e1794
-full     corrupted: 5694 cast out by f230 Shazshold the Dark of c10 The Warband of Ghork e1794
-full   ar161 Ugaak'zold's Ring, a ring: made 5686 e1767 by f228 Urambaarz of c10 The Warband of Ghork for c10 The Warband of Ghork; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5686 e1767
-full     held: 5686 kept by c10 The Warband of Ghork e1767
-full   ar162 Uraazzaak, an axe: made 5687 e1771 by g6 Buukbaakh for c10 The Warband of Ghork; cast out by f230 Shazshold the Dark of c10 The Warband of Ghork into rg7 Synthetic h since 5692 e1784; evil
-full     held: 5687 kept by c10 The Warband of Ghork e1771; 5692 lost in rg7 Synthetic h e1784
-full     corrupted: 5692 cast out by f230 Shazshold the Dark of c10 The Warband of Ghork e1784
-full   ar163 Azaagh's Hammer, a hammer: made 5688 e1774 by f229 Gruld'buugh of c10 The Warband of Ghork for c10 The Warband of Ghork; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5688 e1774
-full     held: 5688 kept by c10 The Warband of Ghork e1774
-full   ar164 Daamduurz, a crown: made 5690 e1781 by f232 Zuumghogh of c10 The Warband of Ghork for c10 The Warband of Ghork; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5690 e1781
-full     held: 5690 kept by c10 The Warband of Ghork e1781
-full   ar165 Shaagazak's Axe, an axe: made 5692 e1789 by g7 Aark'urark for c10 The Warband of Ghork; cast out by f243 Zogh'grakh the Wise of c10 The Warband of Ghork into rg7 Synthetic h since 5742 e1865; evil, corrupted 1
-full     held: 5692 kept by c10 The Warband of Ghork e1789; 5742 lost in rg7 Synthetic h e1865
-full     corrupted: 5727 c10 The Warband of Ghork e1854; 5742 cast out by f243 Zogh'grakh the Wise of c10 The Warband of Ghork e1865
-full   ar166 The Red Helm of Karz, a helm: made 5697 e1801 by f234 Thaarkgrok of c10 The Warband of Ghork for c10 The Warband of Ghork; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5697 e1801
-full     held: 5697 kept by c10 The Warband of Ghork e1801
-full   ar167 Ak'urald's Spear, a spear: made 5702 e1813 by g7 Aark'urark for c13 The Thogh'zuz Horde; cast out by f231 Barz the Wise of c13 The Thogh'zuz Horde into rg5 Synthetic f since 5712 e1823; evil
-full     held: 5702 kept by c13 The Thogh'zuz Horde e1813; 5712 lost in rg5 Synthetic f e1823
-full     corrupted: 5712 cast out by f231 Barz the Wise of c13 The Thogh'zuz Horde e1823
-full   ar168 Azaaz'zaald's Axe, an axe: made 5717 e1831 by f237 Duuz'shosh of c10 The Warband of Ghork for c10 The Warband of Ghork; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5717 e1831
-full     held: 5717 kept by c10 The Warband of Ghork e1831
-full   ar169 Ugam, a spear: made 5717 e1834 by f239 Aza of c13 The Thogh'zuz Horde for c13 The Thogh'zuz Horde; buried with f238 Ak'kuurz in rg5 Synthetic f since 5764 e1893
-full     held: 5717 borne by f238 Ak'kuurz e1834; 5764 buried with f238 Ak'kuurz e1893
-full   ar170 The Red Spear of Azuk, a spear: made 5721 e1846 by g14 Sisstus for c13 The Thogh'zuz Horde; buried with f240 Kruuk Chosen of Sisstus in rg5 Synthetic f since 5748 e1869
-full     held: 5721 borne by f240 Kruuk Chosen of Sisstus e1846; 5748 buried with f240 Kruuk Chosen of Sisstus e1869
-full   ar171 Uuld'grash, a helm: made 5723 e1851 by g13 Zok-Krurk for c13 The Thogh'zuz Horde; cast out by f236 Grakh'ghum the Wise of c13 The Thogh'zuz Horde into rg5 Synthetic f since 5728 e1856; evil
-full     held: 5723 kept by c13 The Thogh'zuz Horde e1851; 5728 lost in rg5 Synthetic f e1856
-full     corrupted: 5728 cast out by f236 Grakh'ghum the Wise of c13 The Thogh'zuz Horde e1856
-full   ar172 Uragh'morz, a hammer: made 5724 e1853 by g9 Gnugnank for c10 The Warband of Ghork; cast out by f260 Graalkrogh the Wise of c10 The Warband of Ghork into rg7 Synthetic h since 5798 e1967; evil, corrupted 2
-full     held: 5724 borne by f241 Aaz'durz Chosen of Gnugnank e1853; 5763 kept by c10 The Warband of Ghork e1890; 5798 lost in rg7 Synthetic h e1967
-full     corrupted: 5768 c10 The Warband of Ghork e1894; 5778 c10 The Warband of Ghork e1897; 5798 cast out by f260 Graalkrogh the Wise of c10 The Warband of Ghork e1967
-full   ar173 Zug'kuld's Helm, a helm: made 5750 e1872 by f244 Aaz'kruugh of c13 The Thogh'zuz Horde for c13 The Thogh'zuz Horde; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5751 e1878
-full     held: 5750 kept by c13 The Thogh'zuz Horde e1872; 5751 kept by c10 The Warband of Ghork e1878
-full   ar174 Bukgrum's Crown, a crown: made 5751 e1879 by f246 Grol of c10 The Warband of Ghork for c10 The Warband of Ghork; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5751 e1879
-full     held: 5751 kept by c10 The Warband of Ghork e1879
-full   ar175 Arz'thok, a ring: made 5752 e1881 by g6 Buukbaakh for c10 The Warband of Ghork; cast out by f243 Zogh'grakh the Wise of c10 The Warband of Ghork into rg7 Synthetic h since 5757 e1887; evil
-full     held: 5752 kept by c10 The Warband of Ghork e1881; 5757 lost in rg7 Synthetic h e1887
-full     corrupted: 5757 cast out by f243 Zogh'grakh the Wise of c10 The Warband of Ghork e1887
-full   ar176 The Red Crown of Kruld, a crown: made 5753 e1883 by g7 Aark'urark for c10 The Warband of Ghork; cast out by f243 Zogh'grakh the Wise of c10 The Warband of Ghork into rg7 Synthetic h since 5758 e1888; evil
-full     held: 5753 kept by c10 The Warband of Ghork e1883; 5758 lost in rg7 Synthetic h e1888
-full     corrupted: 5758 cast out by f243 Zogh'grakh the Wise of c10 The Warband of Ghork e1888
-full   ar177 Moswean, a shield: made 5786 e1905 by f252 Ashanmold of c7 The Kingdom of Ashur for c7 The Kingdom of Ashur; kept by c2 The Kark Horde at s2 Gnagdruz Hole since 5981 e2214
-full     held: 5786 borne by f251 Weald e1905; 5788 kept by c2 The Kark Horde e1913; 5879 hoarded by m31 The Host of Synthetic bi e2141; 5981 kept by c2 The Kark Horde e2214
-full   ar178 Gont, a sword: made 5790 e1918 by f255 Alock of c7 The Kingdom of Ashur for c7 The Kingdom of Ashur; lost in rg16 Synthetic bg since 5791 e1930
-full     held: 5790 kept by c7 The Kingdom of Ashur e1918; 5790 borne by f256 Stear Chosen of Sisstus e1920; 5791 lost in rg16 Synthetic bg e1930
-full   ar179 Bick, a hauberk: made 5790 e1923 by g14 Sisstus for c7 The Kingdom of Ashur; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5791 e1931
-full     held: 5790 borne by f256 Stear Chosen of Sisstus e1923; 5791 kept by c3 The Slatch Horde e1931
-full   ar180 Grurk, a shield: made 5795 e1950 by g14 Sisstus for c2 The Kark Horde; lost in rg16 Synthetic bg since 5810 e2046
-full     held: 5795 borne by f258 Nuzz Chosen of Sisstus e1950; 5810 lost in rg16 Synthetic bg e2046
-full   ar181 Gnaz's Shield, a shield: made 5796 e1956 by g9 Gnugnank for c2 The Kark Horde; cast out by f279 Drux-Snag the Wise of c2 The Kark Horde into rg18 Synthetic bi since 5861 e2118; evil, corrupted 2
-full     held: 5796 kept by c2 The Kark Horde e1956; 5861 lost in rg18 Synthetic bi e2118
-full     corrupted: 5801 c2 The Kark Horde e1987; 5811 c2 The Kark Horde e2047; 5861 cast out by f279 Drux-Snag the Wise of c2 The Kark Horde e2118
-full   ar182 Sard, a helm: made 5797 e1963 by f259 Teld of c7 The Kingdom of Ashur for c7 The Kingdom of Ashur; lost in rg16 Synthetic bg since 5800 e1984
-full     held: 5797 kept by c7 The Kingdom of Ashur e1963; 5800 borne by f262 Garstird e1977; 5800 lost in rg16 Synthetic bg e1984
-full   ar183 The Black Helm of Skrudrank, a helm: made 5799 e1976 by g13 Zok-Krurk for c3 The Slatch Horde; lost in rg16 Synthetic bg since 5812 e2061; evil
-full     held: 5799 borne by f261 Skribskrit Chosen of Zok-Krurk e1976; 5812 lost in rg16 Synthetic bg e2061
-full   ar184 The Black Hauberk of Gnuskark, a hauberk: made 5801 e1995 by g9 Gnugnank for c3 The Slatch Horde; cast out by f271 Bix the Wise of c3 The Slatch Horde into rg15 Synthetic bf since 5821 e2072; evil, corrupted 1
-full     held: 5801 kept by c3 The Slatch Horde e1995; 5821 lost in rg15 Synthetic bf e2072
-full     corrupted: 5806 c3 The Slatch Horde e2019; 5821 cast out by f271 Bix the Wise of c3 The Slatch Horde e2072
-full   ar185 The Hammer of Werd, a hammer: made 5801 e1996 by f265 Alant of c7 The Kingdom of Ashur for c7 The Kingdom of Ashur; buried with f257 Dolran the Hammer in rg16 Synthetic bg since 5832 e2085
-full     held: 5801 kept by c7 The Kingdom of Ashur e1996; 5812 borne by f257 Dolran the Hammer e2056; 5832 buried with f257 Dolran the Hammer e2085
-full   ar186 Skreetgik, a spear: made 5804 e2008 by g13 Zok-Krurk for c2 The Kark Horde; cast out by f279 Drux-Snag the Wise of c2 The Kark Horde into rg18 Synthetic bi since 5859 e2115; evil, corrupted 2
-full     held: 5804 kept by c2 The Kark Horde e2008; 5859 lost in rg18 Synthetic bi e2115
-full     corrupted: 5824 c2 The Kark Horde e2075; 5834 c2 The Kark Horde e2088; 5859 cast out by f279 Drux-Snag the Wise of c2 The Kark Horde e2115
-full   ar187 The Sceptre of Cinweard, a sceptre: made 5805 e2013 by f268 Edan of c7 The Kingdom of Ashur for c7 The Kingdom of Ashur; in the hoard of m29 Krork-Slonk since 5824 e2077
-full     held: 5805 kept by c7 The Kingdom of Ashur e2013; 5824 hoarded by m29 Krork-Slonk e2077
-full   ar188 Nuk-Skreek, a sword: made 5806 e2025 by g9 Gnugnank for c2 The Kark Horde; cast out by f279 Drux-Snag the Wise of c2 The Kark Horde into rg18 Synthetic bi since 5861 e2119; evil
-full     held: 5806 kept by c2 The Kark Horde e2025; 5861 lost in rg18 Synthetic bi e2119
-full     corrupted: 5861 cast out by f279 Drux-Snag the Wise of c2 The Kark Horde e2119
-full   ar189 Natchgrugg, a shield: made 5811 e2055 by g9 Gnugnank for c3 The Slatch Horde; cast out by f271 Bix the Wise of c3 The Slatch Horde into rg15 Synthetic bf since 5826 e2080; evil
-full     held: 5811 kept by c3 The Slatch Horde e2055; 5826 lost in rg15 Synthetic bf e2080
-full     corrupted: 5826 cast out by f271 Bix the Wise of c3 The Slatch Horde e2080
-full   ar190 Alear, an axe: made 5816 e2067 by g9 Gnugnank for c7 The Kingdom of Ashur; cast out by f274 Huld II the Wise of c7 The Kingdom of Ashur into rg16 Synthetic bg since 5836 e2091; evil, corrupted 1
-full     held: 5816 kept by c7 The Kingdom of Ashur e2067; 5836 lost in rg16 Synthetic bg e2091
-full     corrupted: 5821 c7 The Kingdom of Ashur e2073; 5836 cast out by f274 Huld II the Wise of c7 The Kingdom of Ashur e2091
-full   ar191 Zazz-Krig, a crown: made 5846 e2102 by f277 Snobskix of c3 The Slatch Horde for c3 The Slatch Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5846 e2102
-full     held: 5846 kept by c3 The Slatch Horde e2102
-full   ar192 Selsont, an axe: made 5853 e2108 by f278 Edock of c7 The Kingdom of Ashur for c7 The Kingdom of Ashur; kept by c7 The Kingdom of Ashur at s24 Rurmonwick since 5853 e2108
-full     held: 5853 kept by c7 The Kingdom of Ashur e2108
-full   ar193 The Red Staff of Kash'urol, a staff: made 5865 e2131 by f280 Uush'buum of c10 The Warband of Ghork at si82 Uush'buum's War-Spire for c10 The Warband of Ghork; at si82 Uush'buum's War-Spire since 5890 e2147
-full     held: 5865 borne by f280 Uush'buum e2131; 5890 at si82 Uush'buum's War-Spire e2147
-full   ar194 The Black Sword of Kiksnutch, a sword: made 5865 e2133 by g13 Zok-Krurk for c2 The Kark Horde; cast out by f279 Drux-Snag the Wise of c2 The Kark Horde into rg18 Synthetic bi since 5870 e2134; evil
-full     held: 5865 kept by c2 The Kark Horde e2133; 5870 lost in rg18 Synthetic bi e2134
-full     corrupted: 5870 cast out by f279 Drux-Snag the Wise of c2 The Kark Horde e2134
-full   ar195 The Red Sword of Mag, a sword: made 5919 e2156 by f282 Uul'ugaak of c10 The Warband of Ghork for c10 The Warband of Ghork; kept by c10 The Warband of Ghork at s22 Grarkkrakh Fort since 5960 e2182
-full     held: 5919 borne by f281 Karzthuk e2156; 5960 kept by c10 The Warband of Ghork e2182
-full   ar196 Neenk's Shield, a shield: made 5953 e2169 by f285 Drozz-Gnink of c2 The Kark Horde for c2 The Kark Horde; borne by f288 Kratch Chosen of Gnugnank of c2 The Kark Horde since 5967 e2197
-full     held: 5953 borne by f284 Skrok e2169; 5958 kept by c2 The Kark Horde e2178; 5967 borne by f288 Kratch Chosen of Gnugnank e2197
-full   ar197 The Hammer of Rirsten, a hammer: made 5955 e2175 by g14 Sisstus for c7 The Kingdom of Ashur; buried with f286 Ruldgud Chosen of Sisstus in rg16 Synthetic bg since 5991 e2224
-full     held: 5955 borne by f286 Ruldgud Chosen of Sisstus e2175; 5991 buried with f286 Ruldgud Chosen of Sisstus e2224
-full   ar198 Drugab's Shield, a shield: made 5960 e2185 by g14 Sisstus for c2 The Kark Horde; kept by c2 The Kark Horde at s2 Gnagdruz Hole since 5981 e2215
-full     held: 5960 borne by f287 Bok Chosen of Sisstus e2185; 5961 hoarded by m31 The Host of Synthetic bi e2188; 5981 kept by c2 The Kark Horde e2215
-full   ar199 Kogreenk, a sword: made 5967 e2201 by g9 Gnugnank for c2 The Kark Horde; borne by f288 Kratch Chosen of Gnugnank of c2 The Kark Horde since 5967 e2201; evil
-full     held: 5967 borne by f288 Kratch Chosen of Gnugnank e2201
-full   ar200 Grogg-Skrux's Hauberk, a hauberk: made 5968 e2203 by g13 Zok-Krurk for c2 The Kark Horde; kept by c2 The Kark Horde at s2 Gnagdruz Hole since 5981 e2216; evil, corrupted 1
-full     held: 5968 kept by c2 The Kark Horde e2203; 5975 hoarded by m31 The Host of Synthetic bi e2207; 5981 kept by c2 The Kark Horde e2216
-full     corrupted: 5986 c2 The Kark Horde e2222
-full   ar201 Snuz-Gnoz's Sword, a sword: made 5981 e2218 by g9 Gnugnank for c2 The Kark Horde; kept by c2 The Kark Horde at s2 Gnagdruz Hole since 5981 e2218; evil, corrupted 1
-full     held: 5981 kept by c2 The Kark Horde e2218
-full     corrupted: 5996 c2 The Kark Horde e2228
-full   ar202 Kuzzskruz, a shield: made 5982 e2221 by g2 Batgnax for c2 The Kark Horde; kept by c2 The Kark Horde at s2 Gnagdruz Hole since 5982 e2221; evil
-full     held: 5982 kept by c2 The Kark Horde e2221
-full artifacts_cast_out = 65
-full cast_out_by_rulers = 60
-full cast_out_by_generals = 4
-full cast_out_by_heroes = 1
-full cast_out_after_corruption = 24
+full # worldgen history v14
+full 16 e11 artifact_made/45: In answer to a hunt begun, Saerigle forged the Spear of Emisa, a spear, for the House of Nife. {@rg14 artifact=ar1 civilization=c1 maker=f3 maker_kind=1 deep=0 gift=1} [causes e10]
+full 818 e78 artifact_made/45: In answer to a champion raised, Hungan the Shield of Battles bestowed Siesi, a hauberk, upon the House of Nife. {@rg14 artifact=ar3 civilization=c1 god=g14 maker_kind=4 deep=0 gift=2} [causes e76]
+full 822 e95 artifact_made/45: Kruskux the Maker of Goblins offered the Sceptre of Alvo, a sceptre, to the House of Nife under the mark it had set. {@rg14 artifact=ar6 civilization=c1 god=g2 maker_kind=4 deep=0 gift=3} [causes e93]
+full 823 e96 cult_founded/50: Sworn to Kruskux the Maker of Goblins, Ennconn founded the Children of Kruskux at the White Fane of Kruskux in Onaeme. {@rg14 @s2 faction=fa2 god=g2 civilization=c1 founder=f8 site=si12 telling=2} [causes e93]
+full 827 e100 artifact_cast_out/50: Ennconn the Wise of the House of Nife saw the evil in the Sceptre of Alvo, a sceptre of Kruskux the Maker of Goblins, and cast it out into the wilds of Synthetic be. {@rg14 artifact=ar6 civilization=c1 god=g2 figure=f8 role=1} [causes e95]
+full 1093 e115 artifact_cast_out/50: Moelies the Wise of the House of Nife saw the evil in the Silver Sword of Oscel, a sword of Kruskux the Maker of Goblins, and cast it out into the wilds of Synthetic be. {@rg14 artifact=ar8 civilization=c1 god=g2 figure=f11 role=1} [causes e112]
+full 1120 e146, e147 artifact_hoarded/50: After the death of its bearer, Zunk of the Fells carried Ienval and Siesi off from the House of Nife to its hoard.
+full 1392 e197 came_to_rule/15: Siatowhie became the first ruler of the Wosk Ring. {@rg15 figure=f23 civilization=c4} [causes e194]
+full 1404 e230 artifact_cast_out/50: Siatowhie the Wise of the Wosk Ring saw the evil in the Sword of Fishglo, a sword of Kruskux the Maker of Goblins, and cast it out into the wilds of Synthetic bf. {@rg15 artifact=ar18 civilization=c4 god=g2 figure=f23 role=1} [causes e216]
+full 1567 e257 artifact_cast_out/50: Mindful of a ruler turned by it, Voshoee the Wise of the Wosk Ring saw the evil in the Moon-Hammer of Lamiewi, a hammer of Uruld'kruum the Maker of Orcs, and cast it out into the wilds of Synthetic bf. {@rg15 artifact=ar19 civilization=c4 god=g6 figure=f28 role=1} [causes e219, e231]
+full 1674 e293 succession_disputed/30: Waefi took the throne of the Wosk Ring against the claim of Shoun the Exile, who was driven out. {@rg15 @s8 civilization=c4 ruler=f35 claimant=f36 outcome=0} [causes e291]
+full 1811 e403, e404, e405, e406, e407, e408 artifact_taken/40: After the taking of a city, Clan Durgarin took Shotwiesk, Lyglae and 4 more from the Wosk Ring.
+full 1814 e428 hero_rose/25: After the raids of Grurk the Gaunt, Gorgro of Clan Durgarin took up the hunt. {@rg10 @s12 figure=f53 civilization=c3 monster=m8 quiet=0} [causes e423]
+full 1814 e440, e441 artifact_taken/40: After the taking of a city, the Duchy of Circon took the Black Ring of Gnasneeb and Bax's Sword from the Baskeeb Mob.
+full 1816 e451 artifact_cast_out/50: Andrel the Wise of the House of Nife saw the evil in the Hammer of Cerol, a hammer of Skrub-Skrax the Hollow Keeper, and cast it out into the wilds of Synthetic be. {@rg14 artifact=ar35 civilization=c1 god=g9 figure=f48 role=1} [causes e402]
+full 1816 e454 artifact_cast_out/50: Mindful of a ruler turned by it, Gorgro the Steadfast of Clan Durgarin saw the evil in Shotwiesk, a helm of Uuld'mam the Red Banner, and cast it out into the wilds of Synthetic f. {@rg5 artifact=ar20 civilization=c3 god=g7 figure=f53 role=4} [causes e224, e299, e428]
+full 1816 e455 artifact_cast_out/50: Mindful of a ruler turned by it, Gorgro the Steadfast of Clan Durgarin saw the evil in Lyglae, an axe of Skrub-Skrax the Hollow Keeper, and cast it out into the wilds of Synthetic f. {@rg5 artifact=ar21 civilization=c3 god=g9 figure=f53 role=4} [causes e226, e248, e428]
+full 1819 e484 general_appointed/15: Darkbrourn took command of the armies of Clan Durgarin against the Wosk Ring. {@rg15 figure=f61 civilization=c3 enemy=c4 again=0} [causes e389]
+full 1819 e491 battle_led/35: Clan Durgarin under Darkbrourn defeated the Wosk Ring under Toshtia Chosen of Whaia in Synthetic bf; one of the defeated fell, and none of the victors. {@rg15 winner=c3 loser=c4 winner_general=f61 loser_general=f55 winner_dead=0 loser_dead=1 pass=0} [causes e229, e389]
+full 1820 e495 battle_led/35: Clan Durgarin under Darkbrourn defeated the Wosk Ring under Toshtia Chosen of Whaia in Synthetic bf; two of the defeated fell, and none of the victors. {@rg15 winner=c3 loser=c4 winner_general=f61 loser_general=f55 winner_dead=0 loser_dead=2 pass=0} [causes e229, e389]
+full 1821 e504, e505 artifact_recovered/50: After the slaying of its keeper, Clan Durgarin recovered the Silver Axe of Thaellfi and the Silver Sword of Femen from the hoard of Grurk the Gaunt.
+full 1861 e634 artifact_cast_out/50: Goummkhou II the Wise of Clan Durgarin saw the evil in the Helm of Thoun, a helm of Skrub-Skrax the Hollow Keeper, and cast it out into the wilds of Synthetic f. {@rg5 artifact=ar57 civilization=c3 god=g9 figure=f49 role=1} [causes e628]
+full 1861 e635 artifact_cast_out/50: Ashurd the Wise of the Duchy of Circon saw the evil in the Sword of Teackgent, a sword of Skrub-Skrax the Hollow Keeper, and cast it out into the wilds of the Ruin of Gnink-Snunk. {@rg23 artifact=ar41 civilization=c5 god=g9 figure=f73 role=1} [causes e464]
+full 1861 e636 artifact_cast_out/50: Ashurd the Wise of the Duchy of Circon saw the evil in Sleezurk's Axe, an axe of Skrub-Skrax the Hollow Keeper, and cast it out into the wilds of the Ruin of Gnink-Snunk. {@rg23 artifact=ar50 civilization=c5 god=g9 figure=f73 role=1} [causes e540, e549]
+full 1861 e637 artifact_cast_out/50: Ashurd the Wise of the Duchy of Circon saw the evil in the Shield of Sead, a shield of Skrub-Skrax the Hollow Keeper, and cast it out into the wilds of the Ruin of Gnink-Snunk. {@rg23 artifact=ar54 civilization=c5 god=g9 figure=f73 role=1} [causes e607]
+full 1870 e661, e662, e663 artifact_taken/40: After the sack of a city, the Duchy of Circon took the Black Spear of Kurk-Sleeb, Gratch's Sword and Grurk's Helm from the Baskeeb Mob.
+full 1907 e743, e744 artifact_taken/40: After the fall of its bearer, the Warband of Ghom took Korinkhi's Rune-Hauberk and the Axe of Taind from Clan Durgarin.
+full 1920 e785 artifact_cast_out/50: Aliddes II the Wise of the Duchy of Circon saw the evil in Cint, a hauberk of Uruld'kruum the Maker of Orcs, and cast it out into the wilds of the Ruin of Gnink-Snunk. {@rg23 artifact=ar65 civilization=c5 god=g6 figure=f93 role=1} [causes e717]
+full 1932 e826 artifact_cast_out/50: Andrel the Wise of the House of Nife saw the evil in Noglil, a sword of Uruld'kruum the Maker of Orcs, and cast it out into the wilds of Synthetic be. {@rg14 artifact=ar74 civilization=c1 god=g6 figure=f48 role=1} [causes e814]
+full 1951 e858 artifact_cast_out/50: Edeledunt the Steadfast of the Duchy of Circon saw the evil in the Shield of Serd, a shield of Kruskux the Maker of Goblins, and cast it out into the wilds of the Ruin of Gnink-Snunk. {@rg23 artifact=ar61 civilization=c5 god=g2 figure=f103 role=4} [causes e670, e854]
+full 1951 e859 artifact_cast_out/50: Edeledunt the Steadfast of the Duchy of Circon saw the evil in Deld's Sword, a sword of Skrub-Skrax the Hollow Keeper, and cast it out into the wilds of the Ruin of Gnink-Snunk. {@rg23 artifact=ar68 civilization=c5 god=g9 figure=f103 role=4} [causes e734, e854]
+full 1972 e905 artifact_cast_out/50: Tird the Wise of the Duchy of Circon saw the evil in Alintruld, a chalice of Skrub-Skrax the Hollow Keeper, and cast it out into the wilds of the Ruin of Gnink-Snunk. {@rg23 artifact=ar33 civilization=c5 god=g9 figure=f113 role=1} [causes e371, e877]
+full 1991 e918 artifact_cast_out/50: Kuurz the Wise of the Warband of Ghom saw the evil in Zuuz'zaz, a hauberk of Skrub-Skrax the Hollow Keeper, and cast it out into the wilds of Synthetic cf. {@rg25 artifact=ar78 civilization=c6 god=g9 figure=f115 role=1} [causes e825]
+full   artifacts: made for it ar1 The Spear of Emisa e11, ar2 Ienval e69, ar3 Siesi e78, ar4 The Reliquary of Glothigle e80 and 10 more; holds ar42 Nili; taken from it ar2 Ienval e146, ar3 Siesi e147, ar10 The Sword of Siece e145, ar12 The Silver Axe of Thaellfi e504 and 1 more; cast out ar6 The Sceptre of Alvo e100, ar8 The Silver Sword of Oscel e115, ar35 The Hammer of Cerol e451, ar74 Noglil e826
+full   artifacts: made for it ar5 The Black Hauberk of Griz-Zigg e92, ar9 Gratslazz e125, ar13 The Black Ring of Gnasneeb e178, ar14 Zix's Spear e181 and 7 more; taken from it ar5 The Black Hauberk of Griz-Zigg e128, ar13 The Black Ring of Gnasneeb e446, ar36 Bax's Sword e441, ar43 The Black Spear of Kurk-Sleeb e661 and 3 more
+full   artifacts: made for it ar26 Korinkhi's Rune-Hauberk e298, ar37 Grark e429, ar44 Throum e483, ar45 Nurhirin e489 and 6 more; holds ar12 The Silver Axe of Thaellfi, ar15 The Silver Sword of Femen, ar25 Mifla, ar34 Liash and 6 more; taken from it ar26 Korinkhi's Rune-Hauberk e760; corrupted by ar22 The Moon-Hammer of Liwi x2 e452 to e499; cast out ar20 Shotwiesk e454, ar21 Lyglae e455, ar57 The Helm of Thoun e634
+full   artifacts: made for it ar16 Loeevee e209, ar17 Gliawhyll e211, ar18 The Sword of Fishglo e216, ar19 The Moon-Hammer of Lamiewi e219 and 10 more; holds ar38 Wimysh, ar56 The Moon-Helm of Glosi; taken from it ar25 Mifla e407, ar34 Liash e408; corrupted by ar19 The Moon-Hammer of Lamiewi e231, ar21 Lyglae e248, ar20 Shotwiesk x2 e258 to e299; cast out ar18 The Sword of Fishglo e230, ar19 The Moon-Hammer of Lamiewi e257
+full   artifacts: made for it ar24 Edim e280, ar28 Aleack e322, ar29 Alack's Hammer e333, ar31 Wuddes e365 and 21 more; holds ar36 Bax's Sword, ar40 Asheald's Reliquary, ar43 The Black Spear of Kurk-Sleeb, ar46 Aleald and 10 more; taken from it ar24 Edim e855; corrupted by ar31 Wuddes e391, ar32 The Reliquary of Muswack x10 e420 to e913, ar52 Asheasrad e640; cast out ar41 The Sword of Teackgent e635, ar50 Sleezurk's Axe e636, ar54 The Shield of Sead e637, ar65 Cint e785 and 3 more
+full   artifacts: made for it ar55 Bagh'ugal e612, ar60 The Red Shield of Bagh e668, ar67 Ghuul'duugh e730, ar75 Aarz'do e818 and 6 more; holds ar75 Aarz'do, ar77 Maakh'azuld, ar79 Ag'zuz, ar80 The Red Reliquary of Urogugukh and 1 more; taken from it ar55 Bagh'ugal e874, ar60 The Red Shield of Bagh e772; corrupted by ar76 Kraz x4 e837 to e919; cast out ar78 Zuuz'zaz e918
+full   artifacts: made for it ar83 Alin's Sword e871, ar85 The Shield of Biddurd e884; holds ar83 Alin's Sword, ar85 The Shield of Biddurd; taken from it ar85 The Shield of Biddurd e901
+full   f8 Ennconn the Wise: ruler of The House of Nife (c1), Elven, 481-906, reigned 742-906 (reign 5, steady); 1 won, cast out ar6 The Sceptre of Alvo; died 906 e104
+full   f11 Moelies the Wise: ruler of The House of Nife (c1), Elven, 722-1213, reigned 1044-1213 (reign 7, steady); 1 won, cast out ar8 The Silver Sword of Oscel; died 1213 e169
+full   f23 Siatowhie the Dark (the Wise before e231): ruler of The Wosk Ring (c4), Faerie, 1392-1442, reigned 1392-1442 (reign 1, steady, warlike from 1405); corrupted by ar19 The Moon-Hammer of Lamiewi, then suppression e232, cast out ar18 The Sword of Fishglo; died 1442 e245
+full   f27 Miathflae the Dark: ruler of The Wosk Ring (c4), Faerie, 1392-1567, reigned 1442-1567 (reign 2, peaceable, grasping from 1442); corrupted by ar21 Lyglae, then tyranny e249; died 1567 e256
+full   f28 Voshoee the Dark (the Wise before e258): ruler of The Wosk Ring (c4), Faerie, 1427-1674, reigned 1567-1674 (reign 3, steady, warlike from 1592); corrupted by ar20 Shotwiesk, then tyranny e259, cast out ar19 The Moon-Hammer of Lamiewi; died 1674 e292
+full   f35 Waefi the Dark: ruler of The Wosk Ring (c4), Faerie, 1554-1821, reigned 1674-1821 (reign 4, steady, warlike from 1676); corrupted by ar20 Shotwiesk, then tyranny e300; died 1821 e498
+full   f48 Andrel the Wise: ruler of The House of Nife (c1), Elven, 1576-1941, reigned 1755-1941 (reign 11, peaceable); cast out ar35 The Hammer of Cerol, cast out ar74 Noglil; died 1941 e846
+full   f49 Goummkhou II the Dark: ruler of Clan Durgarin (c3), Dwarven, 1657-1891, reigned 1801-1891 (reign 12, grasping, warlike from 1816); 1 war declared, 1 won, corrupted by ar22 The Moon-Hammer of Liwi, then suppression e453, cast out ar57 The Helm of Thoun; died 1891 e693
+full   f50 Ashil the Dark: ruler of The Duchy of Circon (c5), Human, 1770-1817, reigned 1800-1817 (reign 9, warlike, warlike from 1810, grasping from 1814); 1 war declared, corrupted by ar31 Wuddes, then suppression e392, corrupted by ar32 The Reliquary of Muswack, then exile e421; died 1817 e465
+full   f53 Gorgro the Steadfast: hero of Clan Durgarin (c3), Dwarven, 1739-E; slew Grurk the Gaunt (m8), cast out ar20 Shotwiesk, cast out ar21 Lyglae; bore ar12, ar20, ar21; alive
+full   f61 Darkbrourn the Butcher: general of Clan Durgarin (c3), Dwarven, 1711-1971; 8 battles led, 8 won, corrupted by ar22 The Moon-Hammer of Liwi; bore ar22, ar23; died 1971 e902
+full   f62 Cunedont the Dark: ruler of The Duchy of Circon (c5), Human, 1789-1827, reigned 1817-1827 (reign 10, steady, warlike from 1819); 1 won, corrupted by ar32 The Reliquary of Muswack, then tyranny e486; died 1827 e555
+full   f66 Aliddes the Dark: ruler of The Duchy of Circon (c5), Human, 1800-1860, reigned 1827-1860 (reign 11, warlike, grasping from 1844); corrupted by ar32 The Reliquary of Muswack, then exile e574; died 1860 e633
+full   f73 Ashurd the Dark (the Wise before e640): ruler of The Duchy of Circon (c5), Human, 1830-1894, reigned 1860-1894 (reign 12, peaceable, warlike from 1863, warlike from 1869); 1 war declared, 2 won, 1 realm conquered, corrupted by ar52 Asheasrad, then suppression e641, corrupted by ar32 The Reliquary of Muswack, then exile e652, cast out ar41 The Sword of Teackgent, cast out ar50 Sleezurk's Axe, cast out ar54 The Shield of Sead; died 1894 e705
+full   f83 Stant the Dark: ruler of The Duchy of Circon (c5), Human, 1865-1908, reigned 1894-1908 (reign 13, steady, grasping from 1894); corrupted by ar32 The Reliquary of Muswack, then suppression e711; died 1908 e748
+full   f88 Bint the Dark: ruler of The Duchy of Circon (c5), Human, 1880-1919, reigned 1908-1919 (reign 14, peaceable, grasping from 1909); corrupted by ar32 The Reliquary of Muswack, then tyranny e757; died 1919 e784
+full   f93 Aliddes II the Wise: ruler of The Duchy of Circon (c5), Human, 1901-1921, reigned 1919-1921 (reign 15, steady); cast out ar65 Cint; died 1921 e790
+full   f94 Seck the Dark: ruler of The Duchy of Circon (c5), Human, 1901-1943, reigned 1921-1943 (reign 16, steady, grasping from 1924); corrupted by ar32 The Reliquary of Muswack, then tyranny e801; died 1943 e847
+full   f100 Aal'thuurz the Dark: ruler of The Warband of Ghom (c6), Orcish, 1907-1943, reigned 1924-1943 (reign 5, warlike, warlike from 1938); corrupted by ar76 Kraz, then suppression e838; died 1943 e848
+full   f101 Uro'grugh the Dark: ruler of The Warband of Ghom (c6), Orcish, 1925-1968, reigned 1943-1968 (reign 6, warlike, warlike from 1943); corrupted by ar76 Kraz, then tyranny e850; died 1968 e883
+full   f102 Geam the Dark: ruler of The Duchy of Circon (c5), Human, 1919-1970, reigned 1943-1970 (reign 17, peaceable, warlike from 1944); 1 war declared, corrupted by ar32 The Reliquary of Muswack, then tyranny e852; died 1970 e891
+full   f103 Edeledunt the Steadfast: hero of The Duchy of Circon (c5), Human, 1935-1984; slew The Nog-Nak Brood (m1), cast out ar61 The Shield of Serd, cast out ar68 Deld's Sword; bore ar61, ar68; died 1984 e909
+full   f110 Ghuurkthu the Dark: ruler of The Warband of Ghom (c6), Orcish, 1951-1990, reigned 1968-1990 (reign 7, steady, grasping from 1968); corrupted by ar76 Kraz, then tyranny e886; died 1990 e917
+full   f113 Tird the Dark (the Wise before e906): ruler of The Duchy of Circon (c5), Human, 1943-1985, reigned 1970-1985 (reign 18, just, grasping from 1974); corrupted by ar32 The Reliquary of Muswack, then tyranny e907, cast out ar33 Alintruld; died 1985 e911
+full   f114 Ashes the Dark: ruler of The Duchy of Circon (c5), Human, 1960-E, reigned 1985-E (reign 19, warlike, grasping from 1989); corrupted by ar32 The Reliquary of Muswack, then betrayal e914; alive
+full   f115 Kuurz the Dark (the Wise before e919): ruler of The Warband of Ghom (c6), Orcish, 1967-E, reigned 1990-E (reign 8, steady, warlike from 1993); corrupted by ar76 Kraz, then suppression e920, cast out ar78 Zuuz'zaz; alive
+full artifacts: 86 (kept 26, borne 7, hoarded 10, lost 20, buried 11, enshrined 12); made by smiths 33 (for other realms 1), casters 3, gods 50; of deep iron 0; changed hands 30; evil 29, rulers corrupted 21, bearers corrupted 1, cast out 17, dark deeds 21
+full   ar1 The Spear of Emisa, a spear: made 16 e11 by f3 Saerigle of c1 The House of Nife for c1 The House of Nife; buried with f2 Raethien in rg14 Synthetic be since 789 e65
+full     held: 16 borne by f2 Raethien e11; 789 buried with f2 Raethien e65
+full   ar2 Ienval, a spear: made 814 e69 by f6 Gloelill of c1 The House of Nife for c1 The House of Nife; in the hoard of m5 Zunk of the Fells since 1120 e146
+full     held: 814 kept by c1 The House of Nife e69; 818 borne by f7 Rococae Chosen of Hungan e77; 1120 hoarded by m5 Zunk of the Fells e146
+full   ar3 Siesi, a hauberk: made 818 e78 by g14 Hungan for c1 The House of Nife; in the hoard of m5 Zunk of the Fells since 1120 e147
+full     held: 818 borne by f7 Rococae Chosen of Hungan e78; 1120 hoarded by m5 Zunk of the Fells e147
+full   ar4 The Reliquary of Glothigle, a reliquary: made 819 e80 by g14 Hungan at si10 The White Fane of Hungan for c1 The House of Nife; at si10 The White Fane of Hungan since 819 e80
+full     held: 819 at si10 The White Fane of Hungan e80
+full   ar5 The Black Hauberk of Griz-Zigg, a hauberk: made 821 e92 by f9 Zuggnag of c2 The Baskeeb Mob for c2 The Baskeeb Mob; in the hoard of m10 The Host of Synthetic bc since 1105 e128
+full     held: 821 kept by c2 The Baskeeb Mob e92; 1090 hoarded by m6 Mossback Neezz e114; 1103 kept by c2 The Baskeeb Mob e122; 1105 hoarded by m10 The Host of Synthetic bc e128
+full   ar6 The Sceptre of Alvo, a sceptre: made 822 e95 by g2 Kruskux for c1 The House of Nife; cast out by f8 Ennconn the Wise of c1 The House of Nife into rg14 Synthetic be since 827 e100; evil
+full     held: 822 kept by c1 The House of Nife e95; 827 lost in rg14 Synthetic be e100
+full     corrupted: 827 cast out by f8 Ennconn the Wise of c1 The House of Nife e100
+full   ar7 The Silver Reliquary of Noni, a reliquary: made 823 e97 by g2 Kruskux at si12 The White Fane of Kruskux for c1 The House of Nife; at si13 The Hidden Fane of Kruskux since 826 e99; evil
+full     held: 823 at si12 The White Fane of Kruskux e97; 826 at si13 The Hidden Fane of Kruskux e99
+full   ar8 The Silver Sword of Oscel, a sword: made 1088 e112 by g2 Kruskux for c1 The House of Nife; cast out by f11 Moelies the Wise of c1 The House of Nife into rg14 Synthetic be since 1093 e115; evil
+full     held: 1088 kept by c1 The House of Nife e112; 1093 lost in rg14 Synthetic be e115
+full     corrupted: 1093 cast out by f11 Moelies the Wise of c1 The House of Nife e115
+full   ar9 Gratslazz, a chalice: made 1104 e125 by g15 Seldman at si14 The Pit of Seldman for c2 The Baskeeb Mob; at si14 The Pit of Seldman since 1104 e125
+full     held: 1104 at si14 The Pit of Seldman e125
+full   ar10 The Sword of Siece, a sword: made 1118 e141 by f15 Andglath of c1 The House of Nife for c1 The House of Nife; in the hoard of m5 Zunk of the Fells since 1120 e145
+full     held: 1118 kept by c1 The House of Nife e141; 1120 hoarded by m5 Zunk of the Fells e145
+full   ar11 Rolienn, a sword: made 1118 e142 by f16 Fielor of c1 The House of Nife for c1 The House of Nife; buried with f14 Elis in rg14 Synthetic be since 1442 e247
+full     held: 1118 borne by f14 Elis e142; 1442 buried with f14 Elis e247
+full   ar12 The Silver Axe of Thaellfi, an axe: made 1128 e156 by f17 Caeroce of c1 The House of Nife for c1 The House of Nife; borne by f53 Gorgro the Steadfast of c3 Clan Durgarin since 1821 e504
+full     held: 1128 kept by c1 The House of Nife e156; 1816 hoarded by m8 Grurk the Gaunt e458; 1821 borne by f53 Gorgro the Steadfast e504
+full   ar13 The Black Ring of Gnasneeb, a ring: made 1249 e178 by f20 Drozgrit of c2 The Baskeeb Mob for c2 The Baskeeb Mob; in the hoard of m13 Handkaird the Tall since 1815 e446
+full     held: 1249 kept by c2 The Baskeeb Mob e178; 1814 kept by c5 The Duchy of Circon e440; 1815 hoarded by m13 Handkaird the Tall e446
+full   ar14 Zix's Spear, a spear: made 1250 e181 by f22 Grib of c2 The Baskeeb Mob for c2 The Baskeeb Mob; lost in rg23 The Ruin of Gnink-Snunk since 1753 e349
+full     held: 1250 borne by f21 Buggdreek e181; 1280 kept by c2 The Baskeeb Mob e189; 1751 borne by f44 Druk Chosen of Hungan e341; 1753 lost in rg23 The Ruin of Gnink-Snunk e349
+full   ar15 The Silver Sword of Femen, a sword: made 1397 e207 by f25 Siellgli of c1 The House of Nife for c1 The House of Nife; borne by f92 Damthurd Chosen of Thaeletho of c3 Clan Durgarin since 1910 e767
+full     held: 1397 kept by c1 The House of Nife e207; 1817 hoarded by m8 Grurk the Gaunt e469; 1821 kept by c3 Clan Durgarin e505; 1910 borne by f92 Damthurd Chosen of Thaeletho e767
+full   ar16 Loeevee, a hauberk: made 1397 e209 by g12 Thaeletho for c4 The Wosk Ring; buried with f26 Miemyglo Chosen of Thaeletho in rg15 Synthetic bf since 1692 e312
+full     held: 1397 borne by f26 Miemyglo Chosen of Thaeletho e209; 1692 buried with f26 Miemyglo Chosen of Thaeletho e312
+full   ar17 Gliawhyll, a reliquary: made 1398 e211 by g12 Thaeletho at si21 The Bower of Thaeletho for c4 The Wosk Ring; at si21 The Bower of Thaeletho since 1398 e211
+full     held: 1398 at si21 The Bower of Thaeletho e211
+full   ar18 The Sword of Fishglo, a sword: made 1399 e216 by g2 Kruskux for c4 The Wosk Ring; cast out by f23 Siatowhie the Dark of c4 The Wosk Ring into rg15 Synthetic bf since 1404 e230; evil
+full     held: 1399 kept by c4 The Wosk Ring e216; 1404 lost in rg15 Synthetic bf e230
+full     corrupted: 1404 cast out by f23 Siatowhie the Dark of c4 The Wosk Ring e230
+full   ar19 The Moon-Hammer of Lamiewi, a hammer: made 1400 e219 by g6 Uruld'kruum for c4 The Wosk Ring; cast out by f28 Voshoee the Dark of c4 The Wosk Ring into rg15 Synthetic bf since 1567 e257; evil, corrupted 1
+full     held: 1400 kept by c4 The Wosk Ring e219; 1567 lost in rg15 Synthetic bf e257
+full     corrupted: 1405 c4 The Wosk Ring e231; 1567 cast out by f28 Voshoee the Dark of c4 The Wosk Ring e257
+full   ar20 Shotwiesk, a helm: made 1401 e224 by g7 Uuld'mam for c4 The Wosk Ring; cast out by f53 Gorgro the Steadfast of c3 Clan Durgarin into rg5 Synthetic f since 1816 e454; evil, corrupted 2
+full     held: 1401 kept by c4 The Wosk Ring e224; 1811 kept by c3 Clan Durgarin e403; 1814 borne by f53 Gorgro the Steadfast e428; 1816 lost in rg5 Synthetic f e454
+full     corrupted: 1592 c4 The Wosk Ring e258; 1676 c4 The Wosk Ring e299; 1816 cast out by f53 Gorgro the Steadfast of c3 Clan Durgarin e454
+full   ar21 Lyglae, an axe: made 1402 e226 by g9 Skrub-Skrax for c4 The Wosk Ring; cast out by f53 Gorgro the Steadfast of c3 Clan Durgarin into rg5 Synthetic f since 1816 e455; evil, corrupted 1
+full     held: 1402 kept by c4 The Wosk Ring e226; 1669 borne by f26 Miemyglo Chosen of Thaeletho e276; 1692 kept by c4 The Wosk Ring e311; 1811 kept by c3 Clan Durgarin e404; 1814 borne by f53 Gorgro the Steadfast e428; 1816 lost in rg5 Synthetic f e455
+full     corrupted: 1442 c4 The Wosk Ring e248; 1816 cast out by f53 Gorgro the Steadfast of c3 Clan Durgarin e455
+full   ar22 The Moon-Hammer of Liwi, a hammer: made 1403 e229 by g13 Nudrunk for c4 The Wosk Ring; buried with f61 Darkbrourn the Butcher in rg5 Synthetic f since 1971 e903; evil, corrupted 2
+full     held: 1403 kept by c4 The Wosk Ring e229; 1811 kept by c3 Clan Durgarin e405; 1819 borne by f61 Darkbrourn the Butcher e484; 1971 buried with f61 Darkbrourn the Butcher e903
+full     corrupted: 1816 c3 Clan Durgarin e452; 1821 f61 Darkbrourn the Butcher of c3 Clan Durgarin e499
+full   ar23 Twaliell, a helm: made 1669 e277 by f32 Flaellsa of c4 The Wosk Ring for c4 The Wosk Ring; buried with f61 Darkbrourn the Butcher in rg5 Synthetic f since 1971 e904
+full     held: 1669 kept by c4 The Wosk Ring e277; 1811 kept by c3 Clan Durgarin e406; 1819 borne by f61 Darkbrourn the Butcher e484; 1971 buried with f61 Darkbrourn the Butcher e904
+full   ar24 Edim, an axe: made 1669 e280 by f34 Rerd of c5 The Duchy of Circon for c5 The Duchy of Circon; in the hoard of m2 The Brood of Zirk since 1949 e855
+full     held: 1669 borne by f33 Edesalen e280; 1745 kept by c5 The Duchy of Circon e327; 1815 borne by f56 Galdgeas e443; 1849 kept by c5 The Duchy of Circon e595; 1949 hoarded by m2 The Brood of Zirk e855
+full   ar25 Mifla, a crown: made 1674 e295 by f37 Iesk of c4 The Wosk Ring for c4 The Wosk Ring; kept by c3 Clan Durgarin at s5 Gromka since 1811 e407
+full     held: 1674 kept by c4 The Wosk Ring e295; 1811 kept by c3 Clan Durgarin e407
+full   ar26 Korinkhi's Rune-Hauberk, a hauberk: made 1674 e298 by g14 Hungan for c3 Clan Durgarin; in the hoard of m13 Handkaird the Tall since 1909 e760
+full     held: 1674 borne by f38 Touknor Chosen of Hungan e298; 1785 kept by c3 Clan Durgarin e384; 1904 borne by f67 Gound Chosen of Thunbo e727; 1907 kept by c6 The Warband of Ghom e743; 1909 hoarded by m13 Handkaird the Tall e760
+full   ar27 The Staff of Tweess, a staff: made 1677 e303 by f39 Sywhi of c4 The Wosk Ring at si24 The Thorn-Tower of Sywhi for c4 The Wosk Ring; at si24 The Thorn-Tower of Sywhi since 1902 e721
+full     held: 1677 borne by f39 Sywhi e303; 1902 at si24 The Thorn-Tower of Sywhi e721
+full   ar28 Aleack, a shield: made 1743 e322 by f42 Edod of c5 The Duchy of Circon for c5 The Duchy of Circon; lost in rg12 The Fallen Downs since 1754 e353
+full     held: 1743 borne by f41 Brearedus the Hammer e322; 1754 lost in rg12 The Fallen Downs e353
+full   ar29 Alack's Hammer, a hammer: made 1746 e333 by g14 Hungan for c5 The Duchy of Circon; buried with f43 Gird Chosen of Hungan in rg23 The Ruin of Gnink-Snunk since 1785 e386
+full     held: 1746 borne by f43 Gird Chosen of Hungan e333; 1785 buried with f43 Gird Chosen of Hungan e386
+full   ar30 Beek-Burk, a hauberk: made 1751 e342 by g14 Hungan for c2 The Baskeeb Mob; buried with f43 Gird Chosen of Hungan in rg23 The Ruin of Gnink-Snunk since 1785 e386
+full     held: 1751 borne by f44 Druk Chosen of Hungan e342; 1753 kept by c5 The Duchy of Circon e350; 1755 borne by f43 Gird Chosen of Hungan e355; 1785 buried with f43 Gird Chosen of Hungan e386
+full   ar31 Wuddes, a sword: made 1757 e365 by g9 Skrub-Skrax for c5 The Duchy of Circon; buried with f51 Ashent in rg14 Synthetic be since 1827 e557; evil, corrupted 1
+full     held: 1757 kept by c5 The Duchy of Circon e365; 1812 borne by f51 Ashent e412; 1827 buried with f51 Ashent e557
+full     corrupted: 1810 c5 The Duchy of Circon e391
+full   ar32 The Reliquary of Muswack, a reliquary: made 1758 e367 by g9 Skrub-Skrax at si25 The Sanctuary of Skrub-Skrax for c5 The Duchy of Circon; at si25 The Sanctuary of Skrub-Skrax since 1758 e367; evil, corrupted 10
+full     held: 1758 at si25 The Sanctuary of Skrub-Skrax e367
+full     corrupted: 1814 c5 The Duchy of Circon e420; 1819 c5 The Duchy of Circon e485; 1844 c5 The Duchy of Circon e573; 1869 c5 The Duchy of Circon e651; 1894 c5 The Duchy of Circon e710; 1909 c5 The Duchy of Circon e756; 1924 c5 The Duchy of Circon e800; 1944 c5 The Duchy of Circon e851; 1974 c5 The Duchy of Circon e906; 1989 c5 The Duchy of Circon e913
+full   ar33 Alintruld, a chalice: made 1759 e371 by g9 Skrub-Skrax for c5 The Duchy of Circon; cast out by f113 Tird the Dark of c5 The Duchy of Circon into rg23 The Ruin of Gnink-Snunk since 1972 e905; evil
+full     held: 1759 kept by c5 The Duchy of Circon e371; 1963 hoarded by m1 The Nog-Nak Brood e868; 1967 kept by c5 The Duchy of Circon e877; 1972 lost in rg23 The Ruin of Gnink-Snunk e905
+full     corrupted: 1972 cast out by f113 Tird the Dark of c5 The Duchy of Circon e905
+full   ar34 Liash, an orb: made 1810 e390 by f39 Sywhi of c4 The Wosk Ring at si24 The Thorn-Tower of Sywhi for c4 The Wosk Ring; kept by c3 Clan Durgarin at s5 Gromka since 1811 e408
+full     held: 1810 kept by c4 The Wosk Ring e390; 1811 kept by c3 Clan Durgarin e408
+full   ar35 The Hammer of Cerol, a hammer: made 1811 e402 by g9 Skrub-Skrax for c1 The House of Nife; cast out by f48 Andrel the Wise of c1 The House of Nife into rg14 Synthetic be since 1816 e451; evil
+full     held: 1811 kept by c1 The House of Nife e402; 1816 lost in rg14 Synthetic be e451
+full     corrupted: 1816 cast out by f48 Andrel the Wise of c1 The House of Nife e451
+full   ar36 Bax's Sword, a sword: made 1812 e413 by f52 Skeegsneez of c2 The Baskeeb Mob for c2 The Baskeeb Mob; kept by c5 The Duchy of Circon at s9 Ceambury since 1814 e441
+full     held: 1812 kept by c2 The Baskeeb Mob e413; 1814 kept by c5 The Duchy of Circon e441
+full   ar37 Grark, a hammer: made 1814 e429 by f54 Noudnoudin of c3 Clan Durgarin at si19 The Mines of Gromka for c3 Clan Durgarin; kept by c3 Clan Durgarin at s5 Gromka since 1814 e429
+full     held: 1814 kept by c3 Clan Durgarin e429
+full   ar38 Wimysh, a staff: made 1814 e439 by f39 Sywhi of c4 The Wosk Ring at si24 The Thorn-Tower of Sywhi for c4 The Wosk Ring; kept by c4 The Wosk Ring at s10 Iatysk since 1814 e439
+full     held: 1814 kept by c4 The Wosk Ring e439
+full   ar39 The Moon-Idol of Glynwhie, an idol: made 1815 e447 by g4 Whaia at si28 The Bower of Whaia for c4 The Wosk Ring; at si28 The Bower of Whaia since 1815 e447
+full     held: 1815 at si28 The Bower of Whaia e447
+full   ar40 Asheald's Reliquary, a reliquary: made 1816 e459 by g5 Steldhil at si29 The Temple of Steldhil for c5 The Duchy of Circon; kept by c5 The Duchy of Circon at s9 Ceambury since 1863 e641
+full     held: 1816 at si29 The Temple of Steldhil e459; 1863 kept by c5 The Duchy of Circon e641
+full   ar41 The Sword of Teackgent, a sword: made 1816 e464 by g9 Skrub-Skrax for c5 The Duchy of Circon; cast out by f73 Ashurd the Dark of c5 The Duchy of Circon into rg23 The Ruin of Gnink-Snunk since 1861 e635; evil
+full     held: 1816 kept by c5 The Duchy of Circon e464; 1861 lost in rg23 The Ruin of Gnink-Snunk e635
+full     corrupted: 1861 cast out by f73 Ashurd the Dark of c5 The Duchy of Circon e635
+full   ar42 Nili, a hammer: made 1817 e470 by f58 Harknuk of c3 Clan Durgarin at si19 The Mines of Gromka for c1 The House of Nife; borne by f57 Fimie of c1 The House of Nife since 1817 e470
+full     held: 1817 borne by f57 Fimie e470
+full   ar43 The Black Spear of Kurk-Sleeb, a spear: made 1817 e476 by g14 Hungan for c2 The Baskeeb Mob; kept by c5 The Duchy of Circon at s9 Ceambury since 1870 e661
+full     held: 1817 borne by f59 Noxsnank Chosen of Hungan e476; 1827 kept by c2 The Baskeeb Mob e559; 1870 kept by c5 The Duchy of Circon e661
+full   ar44 Throum, a sword: made 1818 e483 by g8 Thunbo for c3 Clan Durgarin; kept by c3 Clan Durgarin at s5 Gromka since 1818 e483
+full     held: 1818 kept by c3 Clan Durgarin e483
+full   ar45 Nurhirin, a reliquary: made 1819 e489 by g8 Thunbo at si30 The Deep Shrine of Thunbo for c3 Clan Durgarin; at si30 The Deep Shrine of Thunbo since 1819 e489
+full     held: 1819 at si30 The Deep Shrine of Thunbo e489
+full   ar46 Aleald, a reliquary: made 1821 e506 by g10 Twiawha at si31 The Temple of Twiawha for c5 The Duchy of Circon; kept by c5 The Duchy of Circon at s9 Ceambury since 1823 e521
+full     held: 1821 at si31 The Temple of Twiawha e506; 1823 kept by c5 The Duchy of Circon e521
+full   ar47 Kharinnou, a reliquary: made 1822 e513 by g3 Nurnthaimm at si32 The Hall of Nurnthaimm for c3 Clan Durgarin; at si32 The Hall of Nurnthaimm since 1822 e513
+full     held: 1822 at si32 The Hall of Nurnthaimm e513
+full   ar48 Edasrid, a hauberk: made 1822 e519 by g14 Hungan for c5 The Duchy of Circon; buried with f74 Hentcol in rg14 Synthetic be since 1904 e731
+full     held: 1822 borne by f63 Ashim Chosen of Hungan e519; 1862 kept by c5 The Duchy of Circon e639; 1868 borne by f74 Hentcol e649; 1904 buried with f74 Hentcol e731
+full   ar49 Steald's Idol, an idol: made 1824 e527 by g11 Ithaglir at si33 The Temple of Ithaglir for c5 The Duchy of Circon; at si34 The Hidden Sanctum of Ithaglir since 1825 e533
+full     held: 1824 at si33 The Temple of Ithaglir e527; 1825 at si34 The Hidden Sanctum of Ithaglir e533
+full   ar50 Sleezurk's Axe, an axe: made 1825 e540 by g9 Skrub-Skrax for c2 The Baskeeb Mob; cast out by f73 Ashurd the Dark of c5 The Duchy of Circon into rg23 The Ruin of Gnink-Snunk since 1861 e636; evil
+full     held: 1825 kept by c2 The Baskeeb Mob e540; 1826 kept by c5 The Duchy of Circon e549; 1861 lost in rg23 The Ruin of Gnink-Snunk e636
+full     corrupted: 1861 cast out by f73 Ashurd the Dark of c5 The Duchy of Circon e636
+full   ar51 Gratch's Sword, a sword: made 1826 e550 by f64 Gib of c2 The Baskeeb Mob for c2 The Baskeeb Mob; kept by c5 The Duchy of Circon at s9 Ceambury since 1870 e662
+full     held: 1826 kept by c2 The Baskeeb Mob e550; 1870 kept by c5 The Duchy of Circon e662
+full   ar52 Asheasrad, an axe: made 1848 e594 by g2 Kruskux for c5 The Duchy of Circon; buried with f74 Hentcol in rg14 Synthetic be since 1904 e732; evil, corrupted 1
+full     held: 1848 kept by c5 The Duchy of Circon e594; 1868 borne by f74 Hentcol e649; 1904 buried with f74 Hentcol e732
+full     corrupted: 1863 c5 The Duchy of Circon e640
+full   ar53 The Axe of Taind, an axe: made 1850 e605 by g8 Thunbo for c3 Clan Durgarin; kept by c3 Clan Durgarin at s5 Gromka since 1912 e775
+full     held: 1850 borne by f67 Gound Chosen of Thunbo e605; 1907 kept by c6 The Warband of Ghom e744; 1910 borne by f91 Muush e765; 1912 kept by c3 Clan Durgarin e775
+full   ar54 The Shield of Sead, a shield: made 1851 e607 by g9 Skrub-Skrax for c5 The Duchy of Circon; cast out by f73 Ashurd the Dark of c5 The Duchy of Circon into rg23 The Ruin of Gnink-Snunk since 1861 e637; evil
+full     held: 1851 kept by c5 The Duchy of Circon e607; 1861 lost in rg23 The Ruin of Gnink-Snunk e637
+full     corrupted: 1861 cast out by f73 Ashurd the Dark of c5 The Duchy of Circon e637
+full   ar55 Bagh'ugal, a crown: made 1852 e612 by f70 Ugukh of c6 The Warband of Ghom for c6 The Warband of Ghom; in the hoard of m2 The Brood of Zirk since 1966 e874
+full     held: 1852 kept by c6 The Warband of Ghom e612; 1966 hoarded by m2 The Brood of Zirk e874
+full   ar56 The Moon-Helm of Glosi, a helm: made 1856 e626 by f72 Syfli of c4 The Wosk Ring for c4 The Wosk Ring; kept by c4 The Wosk Ring at s10 Iatysk since 1856 e626
+full     held: 1856 kept by c4 The Wosk Ring e626
+full   ar57 The Helm of Thoun, a helm: made 1856 e628 by g9 Skrub-Skrax for c3 Clan Durgarin; cast out by f49 Goummkhou II the Dark of c3 Clan Durgarin into rg5 Synthetic f since 1861 e634; evil
+full     held: 1856 kept by c3 Clan Durgarin e628; 1861 lost in rg5 Synthetic f e634
+full     corrupted: 1861 cast out by f49 Goummkhou II the Dark of c3 Clan Durgarin e634
+full   ar58 Grurk's Helm, a helm: made 1868 e650 by f75 Sneenat of c2 The Baskeeb Mob for c2 The Baskeeb Mob; borne by f107 Burd Chosen of Steldhil of c5 The Duchy of Circon since 1968 e881
+full     held: 1868 kept by c2 The Baskeeb Mob e650; 1870 kept by c5 The Duchy of Circon e663; 1968 borne by f107 Burd Chosen of Steldhil e881
+full   ar59 The Black Sword of Drutgrugg, a sword: made 1870 e664 by f76 Skigg-Kreek of c2 The Baskeeb Mob for c2 The Baskeeb Mob; in the hoard of m14 Maghgraarz the Hungering since 1879 e678
+full     held: 1870 kept by c2 The Baskeeb Mob e664; 1879 hoarded by m14 Maghgraarz the Hungering e678
+full   ar60 The Red Shield of Bagh, a shield: made 1872 e668 by f78 Og'kruuld of c6 The Warband of Ghom for c6 The Warband of Ghom; in the hoard of m13 Handkaird the Tall since 1912 e772
+full     held: 1872 borne by f77 Thaam e668; 1912 hoarded by m13 Handkaird the Tall e772
+full   ar61 The Shield of Serd, a shield: made 1872 e670 by g2 Kruskux for c5 The Duchy of Circon; cast out by f103 Edeledunt the Steadfast of c5 The Duchy of Circon into rg23 The Ruin of Gnink-Snunk since 1951 e858; evil
+full     held: 1872 kept by c5 The Duchy of Circon e670; 1891 borne by f79 Alird Chosen of Thaeletho e692; 1921 kept by c5 The Duchy of Circon e787; 1949 borne by f103 Edeledunt the Steadfast e854; 1951 lost in rg23 The Ruin of Gnink-Snunk e858
+full     corrupted: 1951 cast out by f103 Edeledunt the Steadfast of c5 The Duchy of Circon e858
+full   ar62 Seant's Sword, a sword: made 1882 e683 by g12 Thaeletho for c5 The Duchy of Circon; buried with f79 Alird Chosen of Thaeletho in rg23 The Ruin of Gnink-Snunk since 1921 e788
+full     held: 1882 borne by f79 Alird Chosen of Thaeletho e683; 1921 buried with f79 Alird Chosen of Thaeletho e788
+full   ar63 Ashuld, a sword: made 1891 e694 by f81 Bront of c5 The Duchy of Circon for c5 The Duchy of Circon; kept by c5 The Duchy of Circon at s9 Ceambury since 1891 e694
+full     held: 1891 kept by c5 The Duchy of Circon e694
+full   ar64 The Sceptre of Ceck, a sceptre: made 1893 e702 by f82 Ashos of c5 The Duchy of Circon for c5 The Duchy of Circon; kept by c5 The Duchy of Circon at s9 Ceambury since 1893 e702
+full     held: 1893 kept by c5 The Duchy of Circon e702
+full   ar65 Cint, a hauberk: made 1900 e717 by g6 Uruld'kruum for c5 The Duchy of Circon; cast out by f93 Aliddes II the Wise of c5 The Duchy of Circon into rg23 The Ruin of Gnink-Snunk since 1920 e785; evil
+full     held: 1900 kept by c5 The Duchy of Circon e717; 1920 lost in rg23 The Ruin of Gnink-Snunk e785
+full     corrupted: 1920 cast out by f93 Aliddes II the Wise of c5 The Duchy of Circon e785
+full   ar66 Madson's Chalice, a chalice: made 1901 e719 by g6 Uruld'kruum at si38 The Sanctuary of Uruld'kruum for c5 The Duchy of Circon; at si38 The Sanctuary of Uruld'kruum since 1901 e719; evil
+full     held: 1901 at si38 The Sanctuary of Uruld'kruum e719
+full   ar67 Ghuul'duugh, a hammer: made 1904 e730 by f87 Bashazogh of c6 The Warband of Ghom for c6 The Warband of Ghom; lost in rg5 Synthetic f since 1908 e754
+full     held: 1904 borne by f86 Kram e730; 1908 lost in rg5 Synthetic f e754
+full   ar68 Deld's Sword, a sword: made 1904 e734 by g9 Skrub-Skrax for c5 The Duchy of Circon; cast out by f103 Edeledunt the Steadfast of c5 The Duchy of Circon into rg23 The Ruin of Gnink-Snunk since 1951 e859; evil
+full     held: 1904 kept by c5 The Duchy of Circon e734; 1949 borne by f103 Edeledunt the Steadfast e854; 1951 lost in rg23 The Ruin of Gnink-Snunk e859
+full     corrupted: 1951 cast out by f103 Edeledunt the Steadfast of c5 The Duchy of Circon e859
+full   ar69 Meck, a crown: made 1908 e750 by f90 Ashir of c5 The Duchy of Circon for c5 The Duchy of Circon; kept by c5 The Duchy of Circon at s9 Ceambury since 1908 e750
+full     held: 1908 kept by c5 The Duchy of Circon e750
+full   ar70 Thraikdu, a helm: made 1910 e768 by g12 Thaeletho for c3 Clan Durgarin; borne by f92 Damthurd Chosen of Thaeletho of c3 Clan Durgarin since 1910 e768
+full     held: 1910 borne by f92 Damthurd Chosen of Thaeletho e768
+full   ar71 Celdrint's Crown, a crown: made 1921 e793 by f96 Beal of c5 The Duchy of Circon for c5 The Duchy of Circon; kept by c5 The Duchy of Circon at s9 Ceambury since 1921 e793
+full     held: 1921 kept by c5 The Duchy of Circon e793
+full   ar72 The Axe of Boli, an axe: made 1924 e799 by f97 Mainton of c3 Clan Durgarin at si19 The Mines of Gromka for c3 Clan Durgarin; kept by c3 Clan Durgarin at s5 Gromka since 1924 e799
+full     held: 1924 kept by c3 Clan Durgarin e799
+full   ar73 Khorindo's Rune-Axe, an axe: made 1925 e808 by f98 Drammdai of c3 Clan Durgarin at si19 The Mines of Gromka for c3 Clan Durgarin; kept by c3 Clan Durgarin at s5 Gromka since 1925 e808
+full     held: 1925 kept by c3 Clan Durgarin e808
+full   ar74 Noglil, a sword: made 1927 e814 by g6 Uruld'kruum for c1 The House of Nife; cast out by f48 Andrel the Wise of c1 The House of Nife into rg14 Synthetic be since 1932 e826; evil
+full     held: 1927 kept by c1 The House of Nife e814; 1932 lost in rg14 Synthetic be e826
+full     corrupted: 1932 cast out by f48 Andrel the Wise of c1 The House of Nife e826
+full   ar75 Aarz'do, a spear: made 1929 e818 by g7 Uuld'mam for c6 The Warband of Ghom; kept by c6 The Warband of Ghom at s14 Zaalduruz Camp since 1929 e818; evil
+full     held: 1929 kept by c6 The Warband of Ghom e818
+full   ar76 Kraz, an idol: made 1930 e821 by g7 Uuld'mam at si40 The Blood-Hall of Uuld'mam for c6 The Warband of Ghom; at si40 The Blood-Hall of Uuld'mam since 1930 e821; evil, corrupted 4
+full     held: 1930 at si40 The Blood-Hall of Uuld'mam e821
+full     corrupted: 1938 c6 The Warband of Ghom e837; 1943 c6 The Warband of Ghom e849; 1968 c6 The Warband of Ghom e885; 1993 c6 The Warband of Ghom e919
+full   ar77 Maakh'azuld, a sword: made 1930 e823 by g13 Nudrunk for c6 The Warband of Ghom; kept by c6 The Warband of Ghom at s14 Zaalduruz Camp since 1930 e823; evil
+full     held: 1930 kept by c6 The Warband of Ghom e823
+full   ar78 Zuuz'zaz, a hauberk: made 1931 e825 by g9 Skrub-Skrax for c6 The Warband of Ghom; cast out by f115 Kuurz the Dark of c6 The Warband of Ghom into rg25 Synthetic cf since 1991 e918; evil
+full     held: 1931 kept by c6 The Warband of Ghom e825; 1991 lost in rg25 Synthetic cf e918
+full     corrupted: 1991 cast out by f115 Kuurz the Dark of c6 The Warband of Ghom e918
+full   ar79 Ag'zuz, a shield: made 1932 e828 by g6 Uruld'kruum for c6 The Warband of Ghom; kept by c6 The Warband of Ghom at s14 Zaalduruz Camp since 1932 e828; evil
+full     held: 1932 kept by c6 The Warband of Ghom e828
+full   ar80 The Red Reliquary of Urogugukh, a reliquary: made 1933 e830 by g7 Uuld'mam for c6 The Warband of Ghom; kept by c6 The Warband of Ghom at s14 Zaalduruz Camp since 1933 e830; evil
+full     held: 1933 kept by c6 The Warband of Ghom e830
+full   ar81 Zakhshash, a spear: made 1939 e841 by g7 Uuld'mam for c6 The Warband of Ghom; kept by c6 The Warband of Ghom at s14 Zaalduruz Camp since 1939 e841; evil
+full     held: 1939 kept by c6 The Warband of Ghom e841
+full   ar82 The Axe of Alum, an axe: made 1949 e856 by f104 Huckhock of c5 The Duchy of Circon for c5 The Duchy of Circon; kept by c5 The Duchy of Circon at s9 Ceambury since 1949 e856
+full     held: 1949 kept by c5 The Duchy of Circon e856
+full   ar83 Alin's Sword, a sword: made 1964 e871 by f106 Widhock of c8 The Kingdom of Stelgant for c8 The Kingdom of Stelgant; borne by f105 Tonrad of c8 The Kingdom of Stelgant since 1964 e871
+full     held: 1964 borne by f105 Tonrad e871
+full   ar84 The Sword of Wurd, a sword: made 1967 e879 by g5 Steldhil for c5 The Duchy of Circon; borne by f107 Burd Chosen of Steldhil of c5 The Duchy of Circon since 1967 e879
+full     held: 1967 borne by f107 Burd Chosen of Steldhil e879
+full   ar85 The Shield of Biddurd, a shield: made 1968 e884 by f109 Demwan of c8 The Kingdom of Stelgant for c8 The Kingdom of Stelgant; kept by c5 The Duchy of Circon at s9 Ceambury since 1970 e901
+full     held: 1968 borne by f108 Gickham e884; 1970 kept by c5 The Duchy of Circon e901
+full   ar86 Eded, a ring: made 1970 e900 by f112 Brol of c5 The Duchy of Circon for c5 The Duchy of Circon; kept by c5 The Duchy of Circon at s9 Ceambury since 1970 e900
+full     held: 1970 kept by c5 The Duchy of Circon e900
+full artifacts_cast_out = 17
+full cast_out_by_rulers = 13
+full cast_out_by_generals = 0
+full cast_out_by_heroes = 4
+full cast_out_after_corruption = 3
 full corruption_chain_max = 10
-full corruptions_cited = 10
-full sacks_by_corrupted_rulers = 1
+full corruptions_cited = 7
+full sacks_by_corrupted_rulers = 2
 full spoils_by_corrupted = 0
-full betrayals_by_corrupted = 0
-full battles_by_butchers = 10
-summary # worldgen history v13
-summary 149 e190, e191, e192 artifact_taken/40: After the taking of a city, the Slatch Horde took Zibgreenk, Droz and Slix from the Kig Mob.
-summary 1329 e683, e684 artifact_taken/40: After the taking of a city, the Slatch Horde took Beegg and Krunkslank from the Beeg Mob.
-summary 5040 e1100, e1101, e1102 artifact_taken/40: After the sack of a city, the Skizz Horde took Ashim's Sword, Seas and Dird's Sword from the Kingdom of Ashur.
-summary 5623 e1572, e1573, e1574, e1575, e1576, e1577, e1578, e1579, e1580, e1581, e1582, e1583, e1584, e1585, e1586 artifact_taken/40: After the taking of a city, the Warband of Ghork took Kazz's Sword, Ashim's Sword and 13 more from the Skizz Horde.
-summary 5981 e2209, e2210, e2211, e2212, e2213, e2214, e2215, e2216 artifact_recovered/50: After the slaying of its keeper, the Kark Horde recovered the Black Sceptre of Gugnark, Nirk-Kunk's Ring and 6 more from the hoard of the Host of Synthetic bi.
-summary   artifacts: made for it ar12 Kruzz e143, ar21 Dreeb's Idol e228, ar22 Dreeggork e234, ar27 Zonk-Skrirk e303 and 59 more; holds ar89 Kazz's Sword, ar92 Ashim's Sword, ar94 Seas, ar95 Dird's Sword and 11 more; taken from it ar12 Kruzz e776, ar34 Zonkskirk's Crown e929, ar64 Guzz e941, ar65 The Black Ring of Skadrix e955 and 10 more; corrupted by ar22 Dreeggork e276, ar37 The Black Hauberk of Sneetch e401, ar32 The Black Shield of Kruz-Sneek x2 e451 to e476, ar50 Gruskuk x3 e510 to e529 and 12 more; cast out ar22 Dreeggork e311, ar35 Zutch e373, ar44 Zork-Gneenk's Sword e485, ar49 Slunkzazz's Shield e519 and 21 more
-summary   artifacts: made for it ar11 The Black Sceptre of Gugnark e131, ar14 Nirk-Kunk's Ring e168, ar54 The Black Staff of Sleetch e524, ar91 The Black Hammer of Gaggzik e1017 and 13 more; holds ar11 The Black Sceptre of Gugnark, ar14 Nirk-Kunk's Ring, ar39 Dratch-Gug, ar73 Zab-Slitch and 8 more; corrupted by ar181 Gnaz's Shield x2 e1987 to e2047, ar186 Skreetgik x2 e2075 to e2088, ar200 Grogg-Skrux's Hauberk e2222, ar201 Snuz-Gnoz's Sword e2228; cast out ar93 Zak's Shield e1072, ar186 Skreetgik e2115, ar181 Gnaz's Shield e2118, ar188 Nuk-Skreek e2119 and 1 more
-summary   artifacts: made for it ar2 The Black Sword of Nobig e74, ar3 Krasnotch e76, ar4 Slugutch's Hammer e83, ar6 The Black Spear of Beek-Krug e104 and 39 more; holds ar123 Gelhent, ar179 Bick, ar191 Zazz-Krig; taken from it ar2 The Black Sword of Nobig e754, ar39 Dratch-Gug e2211, ar43 Skrork-Zuz's Axe e994, ar45 Snukoz's Sword e998 and 7 more; corrupted by ar9 Droz e205, ar17 Notdrizz x2 e216 to e277, ar19 The Black Sceptre of Kuk x2 e230 to e366, ar41 Skrug-Zunk's Helm e427 and 2 more; cast out ar7 Zibgreenk e204, ar9 Droz e215, ar19 The Black Sceptre of Kuk e403, ar28 The Black Sword of Gnub-Grutch e415 and 8 more
-summary   artifacts: made for it ar1 The Black Spear of Snib e60, ar5 Drat's Shield e102, ar7 Zibgreenk e110, ar8 Skeegbux e114 and 3 more; holds ar7 Zibgreenk, ar9 Droz, ar13 Slix; taken from it ar1 The Black Spear of Snib e127; corrupted by ar8 Skeegbux x4 e123 to e164
-summary   artifacts: made for it ar25 Zeetguzz e281, ar29 Slidrutch e332
-summary   artifacts: made for it ar66 Beegg e656, ar67 Krunkslank e662; taken from it ar66 Beegg e1533, ar67 Krunkslank e1557
-summary   artifacts: made for it ar92 Ashim's Sword e1040, ar94 Seas e1081, ar95 Dird's Sword e1082, ar97 Wead e1103 and 22 more; holds ar192 Selsont; taken from it ar92 Ashim's Sword e2155, ar94 Seas e1574, ar95 Dird's Sword e1575, ar113 Geard's Sword e1841 and 6 more; corrupted by ar128 Deam's Axe e1377, ar190 Alear e2073; cast out ar126 Breard's Hauberk e1362, ar127 Ashaldced's Sword e1368, ar131 Gald e1395, ar128 Deam's Axe e1400 and 2 more
-summary   artifacts: made for it ar105 Nork e1199; taken from it ar105 Nork e1578
-summary   artifacts: made for it ar136 Thalzokh's Sword e1525, ar138 Ghumugul's Crown e1539, ar140 Krush's Sword e1550, ar141 Uu'kruurz e1553 and 26 more; holds ar94 Seas, ar95 Dird's Sword, ar98 Kogrux's Axe, ar104 The Black Sceptre of Skrink and 25 more; corrupted by ar111 Slank-Gnizz's Axe x4 e1605 to e1750, ar109 The Black Spear of Gratch e1624, ar157 Uuk'graash's Axe e1796, ar165 Shaagazak's Axe e1854 and 1 more; cast out ar141 Uu'kruurz e1599, ar143 Tho'thuk's Chalice e1602, ar148 Um'azakh's Shield e1661, ar109 The Black Spear of Gratch e1663 and 10 more
-summary   artifacts: made for it ar153 Gitgutch's Helm e1707, ar155 Snubeerk's Spear e1730; holds ar155 Snubeerk's Spear; taken from it ar155 Snubeerk's Spear e1744; cast out ar153 Gitgutch's Helm e1725
-summary   artifacts: made for it ar151 The Red Spear of Uruuz'ghaam e1689, ar152 The Red Hammer of Uruubork e1693, ar154 Agh'buuk e1720, ar159 The Red Helm of Uruuld e1757; holds ar151 The Red Spear of Uruuz'ghaam, ar152 The Red Hammer of Uruubork, ar159 The Red Helm of Uruuld; taken from it ar151 The Red Spear of Uruuz'ghaam e1768, ar154 Agh'buuk e1723, ar159 The Red Helm of Uruuld e1769
-summary   artifacts: made for it ar167 Ak'urald's Spear e1813, ar169 Ugam e1834, ar170 The Red Spear of Azuk e1846, ar171 Uuld'grash e1851 and 1 more; holds ar169 Ugam, ar173 Zug'kuld's Helm; taken from it ar173 Zug'kuld's Helm e1878; cast out ar167 Ak'urald's Spear e1823, ar171 Uuld'grash e1856
-summary   f60 Skragrazz the Butcher: general of The Skizz Horde (c1), Goblin, 540-570; 15 battles led, 7 won, corrupted by ar37 The Black Hauberk of Sneetch; fell in battle 570 e436 in Synthetic bf (rg15)
-summary   f230 Shazshold the Dark: ruler of The Warband of Ghork (c10), Orcish, 5671-5704, reigned 5690-5704 (just, grasping from 5696); 1 won, corrupted by ar157 Uuk'graash's Axe, cast out ar162 Uraazzaak, cast out ar111 Slank-Gnizz's Axe, cast out ar160 Ugug'sha; died 5704 e1815
-summary artifacts: 202 (kept 43, borne 2, hoarded 25, lost 86, buried 32, enshrined 14); made by smiths 78 (for other realms 0), casters 5, gods 119; of deep iron 0; changed hands 79; evil 90, rulers corrupted 62, bearers corrupted 4, cast out 65
-summary   ar111 Slank-Gnizz's Axe, an axe: made 5181 e1235 by g13 Zok-Krurk for c1 The Skizz Horde; cast out by f230 Shazshold the Dark of c10 The Warband of Ghork into rg7 Synthetic h since 5693 e1792; evil, corrupted 10
-summary   ar109 The Black Spear of Gratch, a spear: made 5179 e1230 by g2 Batgnax for c1 The Skizz Horde; cast out by f211 Shaazku the Dark of c10 The Warband of Ghork into rg7 Synthetic h since 5653 e1663; evil, corrupted 6
-summary   ar96 The Black Sword of Grunk, a sword: made 5038 e1087 by g9 Gnugnank for c1 The Skizz Horde; cast out by f151 Druzz the Dark of c1 The Skizz Horde into rg4 The Forsaken Moor since 5153 e1187; evil, corrupted 5
-summary   ar103 The Black Hauberk of Snunk, a hauberk: made 5045 e1123 by g13 Zok-Krurk for c1 The Skizz Horde; cast out by f161 Kisnok the Butcher of c1 The Skizz Horde into rg4 The Forsaken Moor since 5480 e1276; evil, corrupted 4
-summary   ar50 Gruskuk, a helm: made 704 e500 by g13 Zok-Krurk for c1 The Skizz Horde; cast out by f78 Nonk the Unbowed of c1 The Skizz Horde into rg4 The Forsaken Moor since 747 e539; evil, corrupted 3
-summary   ar8 Skeegbux, a chalice: made 82 e114 by g13 Zok-Krurk at si13 The Bone-House of Zok-Krurk for c4 The Kig Mob; at si13 The Bone-House of Zok-Krurk since 82 e114; evil, corrupted 4
-summary   ar102 The Black Sword of Naz, a sword: made 5044 e1119 by g7 Aark'urark for c1 The Skizz Horde; buried with f154 Greerk Chosen of Sisstus in rg4 The Forsaken Moor since 5202 e1250; evil, corrupted 3
-summary   ar172 Uragh'morz, a hammer: made 5724 e1853 by g9 Gnugnank for c10 The Warband of Ghork; cast out by f260 Graalkrogh the Wise of c10 The Warband of Ghork into rg7 Synthetic h since 5798 e1967; evil, corrupted 2
-summary   and 194 more
+full betrayals_by_corrupted = 1
+full battles_by_butchers = 6
+summary # worldgen history v14
+summary 1811 e403, e404, e405, e406, e407, e408 artifact_taken/40: After the taking of a city, Clan Durgarin took Shotwiesk, Lyglae and 4 more from the Wosk Ring.
+summary 1814 e440, e441 artifact_taken/40: After the taking of a city, the Duchy of Circon took the Black Ring of Gnasneeb and Bax's Sword from the Baskeeb Mob.
+summary 1821 e504, e505 artifact_recovered/50: After the slaying of its keeper, Clan Durgarin recovered the Silver Axe of Thaellfi and the Silver Sword of Femen from the hoard of Grurk the Gaunt.
+summary 1870 e661, e662, e663 artifact_taken/40: After the sack of a city, the Duchy of Circon took the Black Spear of Kurk-Sleeb, Gratch's Sword and Grurk's Helm from the Baskeeb Mob.
+summary   artifacts: made for it ar1 The Spear of Emisa e11, ar2 Ienval e69, ar3 Siesi e78, ar4 The Reliquary of Glothigle e80 and 10 more; holds ar42 Nili; taken from it ar2 Ienval e146, ar3 Siesi e147, ar10 The Sword of Siece e145, ar12 The Silver Axe of Thaellfi e504 and 1 more; cast out ar6 The Sceptre of Alvo e100, ar8 The Silver Sword of Oscel e115, ar35 The Hammer of Cerol e451, ar74 Noglil e826
+summary   artifacts: made for it ar5 The Black Hauberk of Griz-Zigg e92, ar9 Gratslazz e125, ar13 The Black Ring of Gnasneeb e178, ar14 Zix's Spear e181 and 7 more; taken from it ar5 The Black Hauberk of Griz-Zigg e128, ar13 The Black Ring of Gnasneeb e446, ar36 Bax's Sword e441, ar43 The Black Spear of Kurk-Sleeb e661 and 3 more
+summary   artifacts: made for it ar26 Korinkhi's Rune-Hauberk e298, ar37 Grark e429, ar44 Throum e483, ar45 Nurhirin e489 and 6 more; holds ar12 The Silver Axe of Thaellfi, ar15 The Silver Sword of Femen, ar25 Mifla, ar34 Liash and 6 more; taken from it ar26 Korinkhi's Rune-Hauberk e760; corrupted by ar22 The Moon-Hammer of Liwi x2 e452 to e499; cast out ar20 Shotwiesk e454, ar21 Lyglae e455, ar57 The Helm of Thoun e634
+summary   artifacts: made for it ar16 Loeevee e209, ar17 Gliawhyll e211, ar18 The Sword of Fishglo e216, ar19 The Moon-Hammer of Lamiewi e219 and 10 more; holds ar38 Wimysh, ar56 The Moon-Helm of Glosi; taken from it ar25 Mifla e407, ar34 Liash e408; corrupted by ar19 The Moon-Hammer of Lamiewi e231, ar21 Lyglae e248, ar20 Shotwiesk x2 e258 to e299; cast out ar18 The Sword of Fishglo e230, ar19 The Moon-Hammer of Lamiewi e257
+summary   artifacts: made for it ar24 Edim e280, ar28 Aleack e322, ar29 Alack's Hammer e333, ar31 Wuddes e365 and 21 more; holds ar36 Bax's Sword, ar40 Asheald's Reliquary, ar43 The Black Spear of Kurk-Sleeb, ar46 Aleald and 10 more; taken from it ar24 Edim e855; corrupted by ar31 Wuddes e391, ar32 The Reliquary of Muswack x10 e420 to e913, ar52 Asheasrad e640; cast out ar41 The Sword of Teackgent e635, ar50 Sleezurk's Axe e636, ar54 The Shield of Sead e637, ar65 Cint e785 and 3 more
+summary   artifacts: made for it ar55 Bagh'ugal e612, ar60 The Red Shield of Bagh e668, ar67 Ghuul'duugh e730, ar75 Aarz'do e818 and 6 more; holds ar75 Aarz'do, ar77 Maakh'azuld, ar79 Ag'zuz, ar80 The Red Reliquary of Urogugukh and 1 more; taken from it ar55 Bagh'ugal e874, ar60 The Red Shield of Bagh e772; corrupted by ar76 Kraz x4 e837 to e919; cast out ar78 Zuuz'zaz e918
+summary   artifacts: made for it ar83 Alin's Sword e871, ar85 The Shield of Biddurd e884; holds ar83 Alin's Sword, ar85 The Shield of Biddurd; taken from it ar85 The Shield of Biddurd e901
+summary   f49 Goummkhou II the Dark: ruler of Clan Durgarin (c3), Dwarven, 1657-1891, reigned 1801-1891 (grasping, warlike from 1816); 1 war declared, 1 won, corrupted by ar22 The Moon-Hammer of Liwi, then suppression e453, cast out ar57 The Helm of Thoun; died 1891 e693
+summary   f53 Gorgro the Steadfast: hero of Clan Durgarin (c3), Dwarven, 1739-E; slew Grurk the Gaunt (m8), cast out ar20 Shotwiesk, cast out ar21 Lyglae; alive
+summary artifacts: 86 (kept 26, borne 7, hoarded 10, lost 20, buried 11, enshrined 12); made by smiths 33 (for other realms 1), casters 3, gods 50; of deep iron 0; changed hands 30; evil 29, rulers corrupted 21, bearers corrupted 1, cast out 17, dark deeds 21
+summary   ar22 The Moon-Hammer of Liwi, a hammer: made 1403 e229 by g13 Nudrunk for c4 The Wosk Ring; buried with f61 Darkbrourn the Butcher in rg5 Synthetic f since 1971 e903; evil, corrupted 2
+summary   ar31 Wuddes, a sword: made 1757 e365 by g9 Skrub-Skrax for c5 The Duchy of Circon; buried with f51 Ashent in rg14 Synthetic be since 1827 e557; evil, corrupted 1
+summary   ar52 Asheasrad, an axe: made 1848 e594 by g2 Kruskux for c5 The Duchy of Circon; buried with f74 Hentcol in rg14 Synthetic be since 1904 e732; evil, corrupted 1
+summary   ar20 Shotwiesk, a helm: made 1401 e224 by g7 Uuld'mam for c4 The Wosk Ring; cast out by f53 Gorgro the Steadfast of c3 Clan Durgarin into rg5 Synthetic f since 1816 e454; evil, corrupted 2
+summary   ar21 Lyglae, an axe: made 1402 e226 by g9 Skrub-Skrax for c4 The Wosk Ring; cast out by f53 Gorgro the Steadfast of c3 Clan Durgarin into rg5 Synthetic f since 1816 e455; evil, corrupted 1
+summary   ar19 The Moon-Hammer of Lamiewi, a hammer: made 1400 e219 by g6 Uruld'kruum for c4 The Wosk Ring; cast out by f28 Voshoee the Dark of c4 The Wosk Ring into rg15 Synthetic bf since 1567 e257; evil, corrupted 1
+summary   ar61 The Shield of Serd, a shield: made 1872 e670 by g2 Kruskux for c5 The Duchy of Circon; cast out by f103 Edeledunt the Steadfast of c5 The Duchy of Circon into rg23 The Ruin of Gnink-Snunk since 1951 e858; evil
+summary   ar33 Alintruld, a chalice: made 1759 e371 by g9 Skrub-Skrax for c5 The Duchy of Circon; cast out by f113 Tird the Dark of c5 The Duchy of Circon into rg23 The Ruin of Gnink-Snunk since 1972 e905; evil
+summary   and 78 more

@@ -2132,7 +2132,11 @@ def artifacts_placed(res, year):
 ARTIFACTS_SMALL = dict(realm_rest_years=0, world_max=500, burial_permille=500, battle_take_permille=500,
                        raid_take_permille=500,
                        corrupt_years=5, corrupt_permille=1000, corrupt_warlike_permille=500,   # (r2) 4.6
-                       corrupt_bearer_years=2, corrupt_bearer_permille=1000, corrupt_sack_permille=1000)   # (r3) 4.6
+                       corrupt_bearer_years=2, corrupt_bearer_permille=1000, corrupt_sack_permille=1000,   # (r3) 4.6
+                       deed_weight_warlike={d: 1000 for d in ("war", "claim", "betray", "expel", "suppress", "exile",
+                                                              "tyranny")},
+                       deed_weight_grasping={d: 1000 for d in ("war", "claim", "betray", "expel", "suppress", "exile",
+                                                               "tyranny")})   # P5-11b 7
 
 
 def with_artifacts(dat, edits=None, chance=None, occasions=None):

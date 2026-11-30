@@ -2363,7 +2363,7 @@ caused = 1
 region_use = 1
 settlement_use = 0
 salience = 35
-template = "{claimant} laid claim to {settlement:all} of {holder} in {@region}."
+template = "{@causes:artifact_corrupted=a dark gift|Goaded by |, }{claimant} laid claim to {settlement:all} of {holder} in {@region}."
 roles = [["claimant", 3, 1, 1], ["holder", 3, 1, 1], ["settlement", 4, 1, 0]]
 values = []
 

@@ -137,7 +137,9 @@ inline std::vector<std::string> violations(const World& w) {
         const std::int64_t st = x.val(e, 1), yrs = x.val(e, 2);
         if (st != 0 && st != 1) out.push_back("10.4: people_expelled e" + n(e) + " standing " + n(st));
         if (yrs < 0) out.push_back("10.4: people_expelled e" + n(e) + " years " + n(yrs));
-        if (static_cast<std::int64_t>(x.vals.count(e) != 0U ? x.vals.at(e).size() : 0U) != 3) {
+        // P5-11b 6.1: from 0.33.0 kind 62 has a fourth value, turned (0 or 1)
+        const std::int64_t nv = static_cast<std::int64_t>(x.vals.count(e) != 0U ? x.vals.at(e).size() : 0U);
+        if (nv != 3 && !(nv == 4 && (x.val(e, 3) == 0 || x.val(e, 3) == 1))) {
             out.push_back("10.4: people_expelled e" + n(e) + " has not three values");
         }
     }

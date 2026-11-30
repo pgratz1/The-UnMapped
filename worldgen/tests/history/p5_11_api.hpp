@@ -142,14 +142,21 @@ inline wd::ContentSet with_artifacts(const wd::ContentSet& base, const std::map<
 
 // 4.6 artifacts-small: P5-08's pantheon-small plus every shipped occasion at 1000, realm_rest_years 0, world_max 500,
 // burial_permille 500, battle_take_permille 500, raid_take_permille 500; (r2) corrupt_years 5, corrupt_permille 1000,
-// corrupt_warlike_permille 500; (r3) corrupt_bearer_years 2, corrupt_bearer_permille 1000, corrupt_sack_permille 1000.
+// corrupt_warlike_permille 500; (r3) corrupt_bearer_years 2, corrupt_bearer_permille 1000, corrupt_sack_permille 1000;
+// (P5-11b 7) every deed weight of both records 1000.
+inline wd::Value all_deed_weights(std::int64_t v) {
+    wd::Record r;
+    for (const char* k : {"war", "claim", "betray", "expel", "suppress", "exile", "tyranny"}) r.add(k, V(v));
+    return wd::Value::record(std::move(r));
+}
 inline const wd::ContentSet& artifacts_small() {
     static const wd::ContentSet c = with_artifacts(
         p508api::pantheon_small(),
         {{"realm_rest_years", V(0)}, {"world_max", V(500)}, {"burial_permille", V(500)},
          {"battle_take_permille", V(500)}, {"raid_take_permille", V(500)}, {"corrupt_years", V(5)},
          {"corrupt_permille", V(1000)}, {"corrupt_warlike_permille", V(500)}, {"corrupt_bearer_years", V(2)},
-         {"corrupt_bearer_permille", V(1000)}, {"corrupt_sack_permille", V(1000)}},
+         {"corrupt_bearer_permille", V(1000)}, {"corrupt_sack_permille", V(1000)},
+         {"deed_weight_warlike", all_deed_weights(1000)}, {"deed_weight_grasping", all_deed_weights(1000)}},
         1000);
     return c;
 }

@@ -317,7 +317,10 @@ inline std::vector<std::string> violations(const World& w, const Geo& g, const D
             cited = cited || (r.kind(c) == "war_declared" && r.year(c) == r.year(b) && r.one(c, "attacker") == bx &&
                               r.one(c, "defender") == by);
         }
-        if (!cited) out.push_back("7: alliance_betrayed e" + s(b) + " cites no declaration of its pair that year");
+        // P5-11b 4.2 deed 3: a dark deed's betrayal (motive 4) answers no declaration
+        if (!cited && r.value(b, "motive") != 4) {
+            out.push_back("7: alliance_betrayed e" + s(b) + " cites no declaration of its pair that year");
+        }
     }
     // 3
     for (const std::int64_t e : r.of("alliance_formed")) {

@@ -513,10 +513,12 @@ inline std::vector<std::string> violations(const World& w, const Options& o = {}
         const std::int64_t s = x.part(e, 1), cs = x.part(e, 2), g = x.part(e, 3), y = at(E, 1);
         const std::int64_t q = x.civ_race(cs);
         if (g == q) out.push_back("6: e" + n(e) + " expels the ruling race");
-        if (band_before(w, x, prows, q, g, y) != p503api::HATRED) out.push_back("6: e" + n(e) + " pair not in hatred");
+        // P5-11b 4.1 X: a dark deed's expulsion (turned 1) needs no hatred and may come in a quiet step
+        const bool deed = x.val(e, 3) == 1;
+        if (!deed && band_before(w, x, prows, q, g, y) != p503api::HATRED) out.push_back("6: e" + n(e) + " pair not in hatred");
         if (x.val(e, 0) < mmin) out.push_back("6: e" + n(e) + " people below migrate_min");
         if (!expelled_years.insert({s, y}).second) out.push_back("6.5: two expulsions from s" + n(s) + " in " + n(y));
-        if (const auto pk = x.phase_kind.find(at(E, 4)); pk != x.phase_kind.end() && pk->second == 2) out.push_back("6.5: e" + n(e) + " in a quiet step");
+        if (const auto pk = x.phase_kind.find(at(E, 4)); !deed && pk != x.phase_kind.end() && pk->second == 2) out.push_back("6.5: e" + n(e) + " in a quiet step");
         const auto it = srows.find(s);
         if (it == srows.end()) continue;
         std::optional<std::int64_t> before;

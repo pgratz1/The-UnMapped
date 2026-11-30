@@ -27,7 +27,7 @@
 #include "p5_11a_api.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_P511B_API 1
+#define UNMAPPED_P511B_API 1
 
 namespace p511bapi {
 

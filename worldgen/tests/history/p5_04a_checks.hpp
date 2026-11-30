@@ -371,7 +371,7 @@ inline std::vector<std::string> alliance_violations(const World& w, const Tuning
     // betrayals
     for (const std::int64_t b : r.of("alliance_betrayed")) {
         const std::int64_t m = r.value(b, "motive");
-        if (m < 0 || m > 3) out.push_back("5: e" + s(b) + " motive " + s(m));
+        if (m < 0 || m > 4) out.push_back("5: e" + s(b) + " motive " + s(m));   // P5-11b 5.2: motive 4 turned
         for (const Row* row : r.pair_rows("alliance", r.one(b, "betrayer"), r.one(b, "betrayed"))) {
             if (!is_null(*row, 6) && at(*row, 8) == b && r.value(b, "years") != r.year(b) - at(*row, 5)) {
                 out.push_back("5: e" + s(b) + " years " + s(r.value(b, "years")));
@@ -466,6 +466,7 @@ inline std::vector<std::string> relation_violations(const World& w, const Tuning
             if (new_b == p504a_f::HATRED) hatred[k] = r.year(e);
         } else {
             const std::int64_t years = r.value(e, "years");
+            if (r.value(e, "turned") == 1) continue;   // P5-11b 4.1 X: a dark deed's expulsion needs no hatred
             const std::int64_t q = x.civ_race(r.one(e, "civilization")), g = r.one(e, "race");
             const P k{std::min(q, g), std::max(q, g)};
             const auto h = hatred.find(k);

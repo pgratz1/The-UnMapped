@@ -560,10 +560,9 @@ std::optional<std::string> deed_problem(const ArtifactTables& t, const Log& log)
         }
         // A value the stored catalogue does not have (a world before 0.33.0)
         // reads as 0 here and below.
+        // A deed outside 1 to 7 has no deed kind and so no deed event (8.1's
+        // one message for the check).
         const std::int64_t d = std::max<std::int64_t>(0, log.value(e.id, "deed"));
-        if (d > 7) {
-            return at(e.id) + "artifact_corrupted deed " + text(d) + " outside 0 to 7";
-        }
         if (d == 0) {
             continue;
         }

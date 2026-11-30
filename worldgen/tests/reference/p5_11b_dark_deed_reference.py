@@ -85,7 +85,8 @@ T11b-3 (5.4, 6.2 kind 119) `{role?|| the Wise|| the Unbowed| the Steadfast}` has
      (word i for role i).
 T11b-4 (4.1 X) The expel deed keeps P5-03's conditions on the realm (alive, visible, not lying low): 4.1 lifts only
      the hatred band and the long-settled rule (invariant 4). Its candidates are the settlements relations already
-     knows (its ledger), owned by c in relations' own record.
+     knows (its ledger), owned by c in relations' own record. At integration (P11b-R4, the engine's R11b-6): the
+     realm need only not have ended, and the settlement is c's in relations' record and in the state.
 T11b-5 (4.2 deed 6) The exiled event is placed at the host's capital region (on_crisis step 3) or, with no host, at
      the region of the event 117 (on_crisis uses its crisis event's region, which a deed does not have).
 T11b-6 (4.1 E) A general "serves an open war" when it is the general of a side of a war whose row is open; an exiled
@@ -94,7 +95,8 @@ T11b-7 (3.2, 4.2) The commit recomputes each target with the same function after
      input of the targets); deed 1 answers with alliances' betrayal (motive 4), trade break and calls in that order,
      then figures' read of the war_declared (name_by_deed, the tally, on_war_declared with appointments).
 T11b-8 (10.3) ` (the Wise before e<id>)`: the id is the figure's first corruption (its epithet_event); the words are
-     the resisting epithet of its event 119's role. A figure with several events 119 takes its first.
+     the resisting epithet of its event 119's role. A figure with several events 119 takes its first. At integration
+     (P11b-R2, the engine's R11b-12): printed only when that first 119 comes before the epithet event.
 T11b-9 (14 item 1) The form `bare` on a non-figure role is refused with `form 'bare' needs a figure role at byte <n>`
      (the words of the forms before it).
 T11b-10 (10.4) "lost but not cast out" is an artifact whose open holding is lost (4) and was not opened by an event
@@ -329,6 +331,8 @@ def betray_target(w, c):
         if al.alliances[k].get("spurn_pending") is not None:
             continue
         b = k[1] if k[0] == c else k[0]
+        if w.civ(b)["ended_year"] is not None:   # P11b-R4 (engine R11b-8): an ended ally is no candidate
+            continue
         key = (al.d(c, b), b)
         if best is None or key < best[0]:
             best = (key, b)
@@ -344,7 +348,9 @@ def expel_target(w, c):
     if c in rel.last_expel and w.year - rel.last_expel[c] < t["expel_gap_years"]:
         return None
     cv = w.civ(c)
-    if cv["ended_year"] is not None or not w.visible(cv) or w.lying_low(c):
+    # P11b-R4 (engine R11b-6): the realm need only not have ended (4.1 X lists no visibility or lying-low test);
+    # the settlement is c's in relations' record and in the state (owner_civ)
+    if cv["ended_year"] is not None:
         return None
     best = None
     for s in range(1, rel.known + 1):
@@ -352,7 +358,7 @@ def expel_target(w, c):
         if not w.standing(x) or not w.visible(x):
             continue
         st = rel.sh[s]
-        if st["o"] != c:
+        if st["o"] != c or x["owner_civ"] != c:
             continue
         for g in sorted(st["e"]):
             en = st["e"][g]
@@ -483,12 +489,21 @@ def commit(A, d, c, a, tau, e, act, quiet):
         if tg is None:
             _fatal(d, c, e)
         b, goal = tg
+        # P11b-R3 (engine as built): the deed's claim is the claim loop's event (the seam reuses its body, 4.4), so it
+        # cites the loop's own cause (the holder's owner event of the goal, or the founding of b's largest settlement
+        # seen there) as well as e
+        if w.owner[goal][0] == b:
+            lc = w.owner[goal][1]
+        else:
+            lc = min((s for s in w.svis_seen(b) if s["region"] == goal),
+                     key=lambda s: (-s["population"], s["id"]))["founding_event"]
+        cs = tuple(sorted({lc, e} - {0}))
         if w.owner[goal][0] == b or not pcr.FLAGS["claim39"]:
-            x = w.append("claim", region=goal, participants=(("claimant", CIV, c), ("holder", CIV, b)), causes=(e,))
+            x = w.append("claim", region=goal, participants=(("claimant", CIV, c), ("holder", CIV, b)), causes=cs)
         else:
             ss = sorted(s["id"] for s in w.svis_seen(b) if s["region"] == goal)[:pcr.MAX_PARTICIPANTS]
             x = w.append("claim_settlements", region=goal, participants=(("claimant", CIV, c), ("holder", CIV, b)) +
-                         tuple(("settlement", SETTLEMENT, s) for s in ss), causes=(e,))
+                         tuple(("settlement", SETTLEMENT, s) for s in ss), causes=cs)
         w.claim[(c, b)] = (x, goal)
         w.strain[(c, b)] = max(w.strain.get((c, b), 0), w.ct["claim_strain"] * 1000)
         w.weary_checks.append((w.year, "claim", b, goal))
@@ -850,6 +865,10 @@ def earlier_epithets(res):
     for f, e119 in cast.items():
         if f in cor:
             x = ep.get(f, cor[f])
+            # P11b-R2 (engine R11b-12): only a figure whose epithet event (a 117 or 118) comes after its first 119:
+            # "the Wise before e<x>" of a figure who cast out after its fall would be false
+            if x <= e119 or r.key(x) not in (K117, K118):
+                continue
             out[f] = " (%s before e%d)" % (CAST_TEXT.get(r.val(e119, "role"), "?"), x)
     return out
 
