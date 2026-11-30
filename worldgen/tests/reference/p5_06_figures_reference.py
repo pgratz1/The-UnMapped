@@ -467,6 +467,7 @@ class Figures:
         self.books = []          # book records (5)
         self.cursor = 1
         self.skip = set()        # civ_seceded events handled with their crisis (R2)
+        self.answered = set()    # P5-11b 4.2: the deed wars answered in their own step (answer_declaration)
         self.r28 = _pcr().FLAGS.get("p504a", False)   # P5-04a 21.4, 21.5 (generator 0.28.0)
         self.log = []            # (year, what, ...) for the checks (not state)
         # data: the cultures' 0.27.0 fields (4.2), by culture key; the monsters' slayer epithets (4.3)
@@ -932,9 +933,13 @@ class Figures:
         region, settlement = self.place_of(f)
         if f["status"] == EXILE and how == HOW_AGE:
             how = HOW_EXILE
+        cause = f["start_event"]
+        if _pcr().FLAGS.get("p511b", False) and f["role"] == RULER and cause and \
+                w.events[cause - 1]["key"] == "artifact_cast_out":
+            cause = self.civ(f["civ"])["founding_event"]   # P5-11b 5.5: not "of" its casting-out
         e = w.append("figure_died", region=region, settlement=settlement,
                      participants=(("figure", FIGURE, f["id"]), ("civilization", CIV, f["civ"])),
-                     values=(how, w.year - f["born"]), causes=(f["start_event"],))
+                     values=(how, w.year - f["born"]), causes=(cause,))
         self.end_life(f, DIED, e, region, settlement)
         return e
 
@@ -988,6 +993,9 @@ class Figures:
                 if not any(w.events[x - 1]["key"] == "succession_crisis" for x in ev["causes"]):
                     self.founded(ev, e, seceded=True)
             elif k == "war_declared":
+                if e in self.answered:   # P5-11b 4.2: answered in its own step; skipped and erased
+                    self.answered.discard(e)
+                    continue
                 a, b = _one(w, ev, "attacker"), _one(w, ev, "defender")
                 self.name_by_deed(a, e)
                 self.tally(a, "wars_declared")
@@ -1235,7 +1243,8 @@ class Figures:
             return False
         window = self.lam(r) * t["career_permille"] // 1000
         cands = [f for f in self.figs if f["role"] == GENERAL and f["civ"] == c and self.alive(f["id"])
-                 and f["id"] not in serving and Y - f["office_from"] <= window]
+                 and f["id"] not in serving and Y - f["office_from"] <= window
+                 and not (_pcr().FLAGS.get("p511b", False) and f["status"] == EXILE)]   # P5-11b reading T11b-15
         if cands:
             f = cands[0]
             again = 1
@@ -1906,7 +1915,8 @@ def reader_problems(w):
             out.append(p + "skill %d outside 1 to 1000" % x["skill"])
         if x["skill"] != 0 and x["role"] != GENERAL:
             out.append(p + "skill %d of a %s" % (x["skill"], rw))
-        if x["status"] == EXILE and x["role"] != CLAIMANT and not (x["role"] == HERO and fid in outlaws):
+        driven = fid in {w.one(e, "figure") for e in w.of("exiled") if w.value(e, "driven") in (3, 4)}   # P5-11b 8.4
+        if x["status"] == EXILE and x["role"] != CLAIMANT and not (x["role"] == HERO and fid in outlaws) and not driven:
             out.append(p + "in exile but not a claimant")   # P5-11 7.8 (r3) F28: or a hero named by a bearer_corrupted
     B = "corrupt table 'book': row %d: "
     prev = 0
@@ -1956,6 +1966,7 @@ def reader_problems(w):
             if ue and not ((w.kind(ue) in ("peace", "war_won", "truce", "civ_conquered", "civ_ended",
                                           "search_abandoned")) or   # search_abandoned: reading G2
                            (w.kind(ue) in ("fell_in_battle", "figure_died") and w.one(ue, "figure") == a) or
+                           (w.kind(ue) == "exiled" and w.one(ue, "figure") == a) or   # P5-11b 8.4: a deed exile
                            ue == w.ending_event(b)):
                 out.append(p + "served until_event %d does not end the command" % ue)
         elif kind == "rival":

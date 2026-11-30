@@ -1624,6 +1624,7 @@ class Alliances:
         if self.r28:
             w.keys[STREAM_RENEW] = cr.stream_key(inp.seed, STREAM_RENEW)
         self.cursor = 1
+        self.answered = set()     # P5-11b 4.2: the deed wars answered in their own step (answer_declaration)
         self.closed_now = set()   # reading A9: pairs whose alliance row closed in this step
         self.trade_closed_now = set()   # ... whose trade row closed in this step
         self.step_key = None
@@ -1892,13 +1893,16 @@ class Alliances:
             ev = w.events[e - 1]
             if ev["key"] != "war_declared":
                 continue
+            if e in self.answered:   # P5-11b 4.2: a deed's war answered in its own step is skipped and erased
+                self.answered.discard(e)
+                continue
             a = [x for (_i, rs, _t, x) in ev["participants"] if rs == 1][0]
             b = [x for (_i, rs, _t, x) in ev["participants"] if rs == 2][0]
             self.betrayal(e, a, b)
             self.trade_war(e, a, b)
             self.calls(e, a, b)
 
-    def betrayal(self, wd, a, b):
+    def betrayal(self, wd, a, b, deed=False):
         k = (min(a, b), max(a, b))
         if k not in self.alliances:
             return
@@ -1910,8 +1914,14 @@ class Alliances:
                                      t["betray_cooled_disposition"], t["betray_weak_permille"])
             vals = (motive, w.year - self.alliances[k]["year"])
         c6 = __import__("p5_11a_followups_reference").betrayal_cause(self.w, a, vals) if _pcr().FLAGS["p511a"] else 0
+        c7 = set()
+        if _pcr().FLAGS.get("p511b", False):
+            if deed:   # P5-11b 5.2: a deed war's betrayal has motive 4
+                vals = (4,) + tuple(vals[1:])
+            # P5-11b C7 (and motive 4 by construction): the events 117 its war_declared cites
+            c7 = {x for x in self.w.events[wd - 1]["causes"] if self.w.events[x - 1]["key"] == "artifact_corrupted"}
         e = self.w.append("alliance_betrayed", participants=(("betrayer", CIV, a), ("betrayed", CIV, b)),
-                          values=vals, causes=tuple(sorted({wd, self.term_event(k)} | ({c6} if c6 else set()))))
+                          values=vals, causes=tuple(sorted({wd, self.term_event(k)} | ({c6} if c6 else set()) | c7)))
         self.close_alliance(k, e)
         self.betrayed.add(k)
         self.credit(a, b, -self.t["betray_memory"], e)
@@ -2871,7 +2881,7 @@ def invariant_violations_028(w, t):
         rs = [r for r in w.pair_rows("alliance", w.one(b, "betrayer"), w.one(b, "betrayed")) if r[8] == b]
         if len(rs) == 1 and w.value(b, "years") != w.year(b) - w.year(rs[0][7]):
             out.append("5: alliance_betrayed e%d years %r" % (b, w.value(b, "years")))
-        if w.value(b, "motive") not in (0, 1, 2, 3):
+        if w.value(b, "motive") not in ((0, 1, 2, 3, 4) if _pcr().FLAGS.get("p511b", False) else (0, 1, 2, 3)):   # P5-11b 5.2
             out.append("5: alliance_betrayed e%d motive %r" % (b, w.value(b, "motive")))
     # renewals: notable only, on the chain
     for n in sorted(w.of("alliance_renewed")):

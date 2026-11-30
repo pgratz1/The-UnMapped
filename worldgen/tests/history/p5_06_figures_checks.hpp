@@ -253,6 +253,10 @@ inline std::vector<std::string> violations(const World& w, bool name_rulers = tr
     // from that event on, so the realm may raise a new hero beside it
     std::map<std::int64_t, std::int64_t> outlawed;
     for (const std::int64_t e : w.of("bearer_corrupted")) outlawed.emplace(w.one(e, "figure"), e);
+    // P5-11b 4.2 deed 6 (0.33.0): a hero driven out by its ruler (exiled with driven 4) is no hero from that event on
+    for (const std::int64_t e : w.of("exiled")) {
+        if (w.value(e, "driven") == 4) outlawed.emplace(w.one(e, "figure"), e);
+    }
     for (const auto& [id, f] : w.figs) {
         if (f.role != 4) continue;
         std::int64_t end = f.death_event != 0 ? f.death_event : INT64_MAX;

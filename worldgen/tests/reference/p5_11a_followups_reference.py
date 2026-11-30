@@ -221,6 +221,8 @@ def ruler_test(A, c, a, tj):
     A.cast_tested.add(key)
     u = _p506().pick(pnr.draw(w.keys[STREAM], tj, a["id"], c, R["number"]), 1000)
     q = q_ruler(t, R["temper"], fv.reign_permille(c, tj))
+    if _pcr().FLAGS.get("p511b", False):   # P5-11b 5.3: the rising sight
+        q = __import__("p5_11b_dark_deed_reference").q_ruler(t, R["temper"], fv.reign_permille(c, tj), A, a["id"])
     A.log.append((w.year, "sight ruler", a["id"], c, R["number"], tj, u, q))
     if u < q:
         cast_out_of(A, c, a, RULER, R["figure"])
@@ -239,6 +241,8 @@ def bearer_test(A, a, f, B, tj):
     A.cast_tested.add(key)
     u = _p506().pick(pnr.draw(w.keys[STREAM], tj, a["id"], f, 0), 1000)
     q = q_bearer(t, B["role"], B["skill"], B["slew_might"])
+    if _pcr().FLAGS.get("p511b", False):   # P5-11b 5.3: the rising sight
+        q = __import__("p5_11b_dark_deed_reference").q_bearer(t, B["role"], B["skill"], B["slew_might"], A, a["id"])
     A.log.append((w.year, "sight bearer", a["id"], f, tj, u, q))
     if u < q:
         cast_out_of(A, B["civ"], a, B["role"], f)
@@ -549,7 +553,12 @@ def violations(res, t, figures_t=None):
     for e in r.of("alliance_betrayed"):
         a_ = r.one(e, "betrayer")
         cited = [x for x in r.cause_list(e) if x in k117]
+        p511b = _pcr().FLAGS.get("p511b", False)
         for x in cited:
+            # P5-11b 5.2: motive 4 (a deed's betrayal) and C7 (its war_declared cites the 117) are the 0.33.0 citations
+            if p511b and (r.val(e, "motive") == 4 or any(x in r.cause_list(y) for y in r.cause_list(e)
+                                                         if r.key(y) == "war_declared")):
+                continue
             if k117[x]["c"] != a_ or r.val(x, "temper") != GRASPING or r.val(e, "motive") != 0:
                 out.append("5: alliance_betrayed e%d cites e%d (no grasping corruption of its betrayer)" % (e, x))
         if r.val(e, "motive") == 0:

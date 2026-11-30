@@ -1178,7 +1178,7 @@ class Pantheon:
         Y, R = self.w.year, self.t.get("cult_return_years", 0)
         return any(Y - R < y <= Y for y in self.suppressed_years.get((k, a), ()))
 
-    def suppress(self, k, c, g, cult):
+    def suppress(self, k, c, g, cult, deed_cause=0):
         w, t = self.w, self.t
         self.suppressed_years.setdefault((k, c), []).append(w.year)
         others = [key for key in self.cult_in_keys(k) if key[3] != c]
@@ -1192,7 +1192,8 @@ class Pantheon:
         cause = self.last_kc.get((k, c)) or w.relations[(FACTION, k, CIV, c, "cult_in")]
         e = w.append("cult_suppressed", region=self.capital_region(c),
                      participants=(("faction", FACTION, k), ("god", GOD, g), ("civilization", CIV, c)) +
-                     ((("sanctum", SITE, s2),) if hidden else ()), values=(1 if hidden else 0,), causes=(cause,))
+                     ((("sanctum", SITE, s2),) if hidden else ()), values=(1 if hidden else 0,),
+                     causes=tuple(sorted({cause} | ({deed_cause} if deed_cause else set()))))   # P5-11b 4.2 deed 5
         self.add(g, c, -t["suppress_points"], e, w.year)
         w.close_rel((FACTION, k, CIV, c, "cult_in"), e)
         self.end_temples(k, e, END_SUPPRESSED, only_civ=c)
@@ -1535,7 +1536,9 @@ def violations(res, gods_data, tuning, creator_title=None, region_names=(), age_
         if any(q[1] == k for q in own):
             out.append("7: cult_suppressed e%d of c%d's own faith" % (e, c))
         fgod = x.factions.get(own[0][1], (0,) * 13)[4] if own else 0
-        if not (foe(g, c) or (fgod and opposed(camp_of_god.get(fgod, 1), camp_of_god.get(g, 1)))):
+        deed = _pcr().FLAGS.get("p511b", False) and any(x.kind(y) == "artifact_corrupted" for y in x.causes(e))
+        if not deed and not (foe(g, c) or (fgod and opposed(camp_of_god.get(fgod, 1), camp_of_god.get(g, 1)))):
+            # P5-11b 4.1 S (L-B7): a deed's suppression needs no hostility
             out.append("7: cult_suppressed e%d: c%d is not hostile to god %d" % (e, c, g))
     # 8, 9: endings and temples at E
     for k, f in sorted(x.factions.items()):

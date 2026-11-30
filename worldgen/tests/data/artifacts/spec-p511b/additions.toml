@@ -1,0 +1,73 @@
+# P5-11b r1 (docs/specs/p5-11b-dark-deed.md): the data additions of 5.1, 5.2, 6.2 and 7 to definitions that exist at
+# 0.32.0, as the spec lists them (fixture: read by p3_data_reference.py's 0.33.0 loader only while a data root lacks
+# the item; each item is applied only when the root does not have it yet). Not a data kind.
+
+# 7: appended to history.artifacts after corrupt_battle_permille, in this order (the starts of the table).
+[artifacts]
+deed_weight_warlike = { war = 500, claim = 250, betray = 100, expel = 100, suppress = 0, exile = 100, tyranny = 50 }
+deed_weight_grasping = { war = 0, claim = 100, betray = 300, expel = 200, suppress = 200, exile = 150, tyranny = 50 }
+deed_betray_grudge = 150
+cast_repeat_permille = 100
+cast_repeat_max_permille = 300
+
+# 7: the code defaults (a tuning built in code; every deed weight 0 turns deeds off, I5).
+[artifacts_code_defaults]
+deed_weight_warlike = { war = 0, claim = 0, betray = 0, expel = 0, suppress = 0, exile = 0, tyranny = 0 }
+deed_weight_grasping = { war = 0, claim = 0, betray = 0, expel = 0, suppress = 0, exile = 0, tyranny = 0 }
+deed_betray_grudge = 0
+cast_repeat_permille = 0
+cast_repeat_max_permille = 0
+
+# 6.2, 5.1, 5.2: the changed templates (each replaces its kind's row) and kind 120, appended after artifact_cast_out.
+# Readings (docs/reviews/p5-11-tests-notes.md, P5-11b): T11b-2 `{turned?...}` has two words, so its first word is the
+# one for value 1 (P3-04 8.4); T11b-3 the resisting epithet's choice is `{role?| the Wise|| the Unbowed| the
+# Steadfast}` (word i for role i: 1 ruler, 3 general, 4 hero; the spec's text has one `|` too many at its start).
+[[report]]
+kind = "claim"
+salience = 35
+template = "{@causes:artifact_corrupted=a dark gift|Goaded by |, }{claimant} laid claim to {@region}, held by {holder}."
+
+[[report]]
+kind = "war_declared"
+salience = 70
+template = "{attacker}{attacker:under} declared war on {defender} over {@region}{@causes:artifact_corrupted=goaded by a dark gift|, |}."
+
+[[report]]
+kind = "sacked"
+salience = 75
+template = "{attacker} sacked {@settlement} of {defender}{@causes:bearer_corrupted=and took no prisoners| |}; {dead} died and {survivors} fled."
+
+[[report]]
+kind = "people_expelled"
+salience = 40
+template = "{turned?Turned against|Hating} the {race:plural}, {civilization}{civilization:under} drove them out of {settlement}, where it had {standing?held them as subjects|tolerated them|tolerated them} for {years} {years?year|years}; {people} left."
+
+[[report]]
+kind = "alliance_betrayed"
+salience = 65
+template = "{motive?Grasping for more|Its friendship long cooled|Seeing its ally weak|Coveting its ally's land|Its heart turned by a dark gift}, {betrayer}{betrayer:under} broke an alliance of {years} {years?year|years} with {betrayed}."
+
+[[report]]
+kind = "exiled"
+salience = 25
+template = "{figure}, {driven?who had claimed the throne of|||the general of|the hero of} {civilization}, {driven?|||was driven out by its ruler and |was driven out by its ruler and }{hosted?went into exile with |fled into the wilds}{host:all}."
+
+[[report]]
+kind = "battle_led"
+salience = 35
+template = "{@causes:arms_sold=new-bought arms|With |, }{winner}{winner_general:under}{winner_ally:with} defeated {loser}{loser_general:under}{loser_ally:with} {pass?in|at the pass into|at the pass into} {@region}{@causes:bearer_corrupted=gave no quarter| and |}; {loser_dead?none|one|#} of the defeated{winner_dead? fell, and none of the victors| and one of the victors fell| and # of the victors fell}."
+
+[[report]]
+kind = "cult_suppressed"
+salience = 50
+template = "{@causes:artifact_corrupted=a dark gift|Its heart turned by |, }{civilization}{civilization:under} put down {faction}{hidden?, and its faithful fled into hiding|}."
+
+[[report]]
+kind = "artifact_cast_out"
+salience = 50
+template = "{@causes:artifact_corrupted=a ruler turned by it,bearer_corrupted=a bearer turned by it|Mindful of |, }{figure:bare}{role?| the Wise|| the Unbowed| the Steadfast} of {civilization} saw the evil in {artifact}, {artifact:kind} of {god:titled}, and cast it out into the wilds of {@region}."
+
+[[report]]
+kind = "tyranny"
+salience = 45
+template = "{@causes:artifact_corrupted=its heart turned dark|With |, }{civilization}{civilization:under} {act?|put the elders of its seat to the sword|filled its dungeons with its own folk|taxed its people to hunger|seized the treasures of its lords and temples}."

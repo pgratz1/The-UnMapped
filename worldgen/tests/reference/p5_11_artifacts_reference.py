@@ -202,6 +202,15 @@ def _p511a_on():
     return _pcr().FLAGS.get("p511a", False)
 
 
+def _p511b_on():
+    return _pcr().FLAGS.get("p511b", False)
+
+
+def _p511b():
+    import p5_11b_dark_deed_reference as m
+    return m
+
+
 def _p511a():
     import p5_11a_followups_reference as p511a
     return p511a
@@ -629,6 +638,8 @@ class Artifacts:
             B = fv.brief(f)
             if not B["alive"] or B["role"] not in (3, 4) or f in self.bearer_corrupt:
                 continue
+            if _p511b_on() and fv.fig(f)["status"] != _p506().ALIVE:
+                continue   # P5-11b reading T11b-14: a general or hero exiled by a deed is not tested while in exile
             c = B["civ"]
             j = h.get("periods", 0) + 1
             while h["from_year"] + j * tb <= Y:
@@ -670,21 +681,28 @@ class Artifacts:
                 return False
             camp = ("good", "neutral", "evil")[w.race[w.civ(c)["race"]][5]]
             p = corrupt_chance(t["corrupt_permille"], t["corrupt_camp_permille"][camp])
-            u = _p506().pick(pnr.draw(w.keys["hist.artifacts.corrupt"], tj, a["id"], c,
-                                      faith_key(j) if faith_event else j), 1000)
-            ent["periods"] = j
+            jkey = faith_key(j) if faith_event else j
+            u = _p506().pick(pnr.draw(w.keys["hist.artifacts.corrupt"], tj, a["id"], c, jkey), 1000)
             tau = corrupt_temper(u, p, t["corrupt_warlike_permille"])
+            if tau and quiet and _p511b_on() and _p511b().deeds_on(t, tau) and w.quiet_events_left(c) < 2:
+                self.log.append((Y, "deed wait", a["id"], c, tj))
+                return False   # P5-11b 3.2: left unevaluated (periods not set to j); c waits for the next pass
+            ent["periods"] = j
             if tau and not faith_event and _p511a_on() and _p511a().ruler_test(self, c, a, tj):
                 return True   # P5-11a 5.5: cast out; a's periods stop, c's next exposure follows
             if tau:
                 r, st = self.corrupt_place(c)
                 causes = {h["event"], a["made_event"]} | ({faith_event} if faith_event else set())
+                d, act = _p511b().choose(self, c, a, tau, tj, jkey, quiet) if _p511b_on() else (0, 0)
                 e = w.append("artifact_corrupted", region=r, settlement=st,
                              participants=(("artifact", ARTIFACT, a["id"]), ("civilization", CIV, c),
-                                           ("god", GOD, a["god"])), values=(tau,), causes=tuple(sorted(causes)))
+                                           ("god", GOD, a["god"])),
+                             values=(tau, d) if _p511b_on() else (tau,), causes=tuple(sorted(causes)))
                 fv.corrupt_reign(c, a["id"], tau, e)
                 self.last_corrupt[a["id"]] = e
                 self.log.append((Y, "corrupted", a["id"], c, tau, e, j, bool(faith_event)))
+                if d:
+                    _p511b().commit(self, d, c, a, tau, e, act, quiet)   # P5-11b 4.2
             j += 1
         return True
 
@@ -1493,7 +1511,9 @@ def corrupt_violations(r, t):
         cited = [x for x in r.cause_list(e) if x in k117]
         force = [x["e"] for x in by_civ.get(a_, []) if in_force(r, x, y)]
         for x in cited:
-            if k117[x]["c"] != a_ or x not in force:
+            # P5-11b 4.2 deed 1: a deed's war (T3, after its corruption in the same year) cites the corruption it follows
+            deed = _p511b_on() and x < e and k117[x]["y"] == y
+            if k117[x]["c"] != a_ or (x not in force and not deed):
                 out.append("11: war_declared e%d cites e%d not in force for its attacker" % (e, x))
         for x in force:
             if x not in cited:
