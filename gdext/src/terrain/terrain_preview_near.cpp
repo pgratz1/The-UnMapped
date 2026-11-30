@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdint>
 #include <cstring>
 #include <utility>
 
@@ -218,6 +219,7 @@ void TerrainPreview::near_open() {
         return;
     }
     lazy_tiles_ = quality_ == terrain::Quality::vr;  // V3D-10 reduction round 1
+    node_ops_streaming_ = false;
     near_root_ = memnew(godot::Node3D);
     near_root_->set_name("NearVegetation");
     near_root_->set_visible(trees_visible_);
@@ -739,9 +741,14 @@ void TerrainPreview::node_ops_frame() {
     // drawn, and freeing one about 6 us; a cell of the near tier has up to
     // about 200. So at most NODE_OPS_PER_FRAME nodes are made a frame (more
     // while a backlog of a jump or a reopen drains: an eighth of it), in the
-    // order the cells were attached, and as many freed.
+    // order the cells were attached, and as many freed. Once the tiers have
+    // settled after an open, a backlog drains at most NODE_OPS_MAX a frame.
     const std::uint64_t t0 = now_usec();
-    const std::size_t make = std::max(NODE_OPS_PER_FRAME, (node_ops_.size() + 7) / 8);
+    if (!node_ops_streaming_ && node_ops_.empty() && near_settled() && cover_settled()) {
+        node_ops_streaming_ = true;
+    }
+    const std::size_t cap = node_ops_streaming_ ? NODE_OPS_MAX : SIZE_MAX;
+    const std::size_t make = std::min(cap, std::max(NODE_OPS_PER_FRAME, (node_ops_.size() + 7) / 8));
     std::size_t done = 0;
     while (!node_ops_.empty() && done < make) {
         NodeOp op = std::move(node_ops_.front());
@@ -749,7 +756,7 @@ void TerrainPreview::node_ops_frame() {
         op.make();
         ++done;
     }
-    const std::size_t drop = std::max(NODE_OPS_PER_FRAME, (free_ops_.size() + 7) / 8);
+    const std::size_t drop = std::min(cap, std::max(NODE_OPS_PER_FRAME, (free_ops_.size() + 7) / 8));
     const std::size_t from = free_ops_.size() > drop ? free_ops_.size() - drop : 0;
     const std::uint64_t f0 = now_usec();
     for (std::size_t i = from; i < free_ops_.size(); ++i) {

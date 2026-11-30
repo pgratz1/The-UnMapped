@@ -767,6 +767,8 @@ private:
         std::function<void()> make;
     };
     static constexpr std::size_t NODE_OPS_PER_FRAME = 128;
+    static constexpr std::size_t NODE_OPS_MAX = 384;
+    bool node_ops_streaming_ = false;
     // A MultiMesh node to make: its parent, name, mesh, buffer, ranges,
     // shadow casting (0 off, 1 on, 2 shadows only) and box.
     struct NodeSpec {
