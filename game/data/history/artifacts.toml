@@ -62,8 +62,8 @@ corrupt_battle_permille = 250
 # dark deed, a keyed weighted choice among the acts its situation allows, by
 # the temper the corruption gives (tyranny, always possible, must be at least
 # 1 when any weight is set; all 0 turns the deeds off for that temper).
-deed_weight_warlike = { war = 500, claim = 250, betray = 100, expel = 100, suppress = 0, exile = 100, tyranny = 50 }
-deed_weight_grasping = { war = 0, claim = 100, betray = 300, expel = 200, suppress = 200, exile = 150, tyranny = 50 }
+deed_weight_warlike = { war = 400, claim = 300, betray = 10, expel = 150, suppress = 100, exile = 1000, tyranny = 30 }
+deed_weight_grasping = { war = 0, claim = 100, betray = 20, expel = 250, suppress = 600, exile = 1000, tyranny = 30 }
 # The betrayed ally's grudge after a deed's betrayal.
 deed_betray_grudge = 150
 # P5-11b 5.3: the sight test's chance rises by this for each earlier

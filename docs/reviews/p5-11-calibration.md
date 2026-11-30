@@ -264,3 +264,52 @@ Not measured: FG11, PN and the timing guard (no engine change; the epithet count
 1. **CI1 and CI2.** Sack permille is at its maximum (1000), and raising it from 300 to 1000 moved the count of ruler-sack worlds only from 1 in 50 to 2 in 50. A sack by a corrupted ruler is rare because corrupted rulers are in 46-48 worlds of 100 and few sack in their term; the citation share is bounded by that, not by the term. Tried: 300, 800, 1000. Not tried, outside this stage's order: raising `corrupt_permille` (CR1 is already 46-48 against 60) or a rule change (for example counting the citation in the siege's causes of every war of a corrupted ruler's realm).
 2. **Corrupted heroes** 7 and 6 per 100 worlds (bound >= 10). Heroes that take up an evil arm are the limit (19 and 23 per 100); casting out now tests them at 400. Needs a rule change as in the P5-11 review, or the bound restated.
 3. **T16 on A** 2.56 (pooled 1.88, B 1.23). The lever of 15.3 step 1 (q toward 40%) would shorten chains and cost CO2, which has little margin (5+ in 4 artifacts), so it was not tried; it is the lead's call whether to restate T16 as pooled.
+
+## P5-11b (calibration of the dark deed, generator 0.33.0; Sonnet 5.5, 2026-11-30)
+
+Data only: `deed_weight_warlike` and `deed_weight_grasping` in `game/data/history/artifacts.toml`, copied byte for byte to `worldgen/tests/data/geo` and `geo-small` (the other fixture roots keep their own values). `deed_betray_grudge`, `cast_repeat_permille` and `cast_repeat_max_permille` stay at 150, 100, 300 (CO1 was already inside 20 to 40%). Scripts and tables: `~/.cache/the-unmapped/out/p511b-calib/` (`scripts/run.sh`, `agg14.py`, `sw/<tag>/t14.txt`). Plain `generate` on 1024 worlds (no replay tool exists). The suppression, exile and betray weights only matter when the deed is possible, so the lever for DD2 was the weight itself.
+
+### Values changed (old to new)
+
+- warlike: war 500 to 400, claim 250 to 300, betray 100 to 10, expel 100 to 150, suppress 0 to 100, exile 100 to 1000, tyranny 50 to 30.
+- grasping: war 0, claim 100 (same), betray 300 to 20, expel 200 to 250, suppress 200 to 600, exile 150 to 1000, tyranny 50 to 30.
+
+### Sweeps (seeds 0 to 49; betrayals = betrayed over lapsed + broken + betrayed + ended with realm)
+
+0. base (all weights 0, no deeds): CI1 71.9%, betrayals 19.6%, T16 2.20, wars median 26, standing 87.
+1. s1 (starting weights): 44 deeds, tyranny 11%, exile 0, suppress 2, betrayals 24.5% (17 deed betrayals).
+2. s2 (new warlike/grasping with betray 30/60): 42 deeds, exile 3, suppress 4, betrayals 21.8%.
+3. s3 (betray 10/20, final): 44 deeds (war 5, claim 11, betray 6, expel 9, suppress 5, exile 3, tyranny 5), CI1 82.0%, betrayals 21.3%.
+4. A and B in full once (3 sweeps and the baseline on seeds 0 to 49, the cap of 6 not reached).
+
+### Table (A = 0 to 99, B = 100 to 199)
+
+| Target | Bound | A | B | Result |
+| --- | --- | --- | --- | --- |
+| CI1 | >= 60% pooled, >= 50% each | 76.9% | 67.4% (pooled 71.5%) | met |
+| DD1 non-tyranny | >= 70% pooled | 91.2% | 85.0% (87.7%) | met |
+| DD2 worlds per deed war/claim/betray/expel/suppress/exile (A+B) | each >= 3 | 9/60/19/26/24/5 | | met |
+| DD2 tyranny | <= 30% each | 8.8% | 15.0% | met |
+| DD4 deed wars of declarations | <= 12% | 0.2% pooled (9 of 5,637) | | met |
+| Deeds by kind (A / B) | | war 5/4, claim 36/50, betray 8/12, expel 18/13, suppress 13/14, exile 3/3, tyranny 8/17 | | |
+| DD3 (no bound) | | beyond deed 78, deed wars fought 3, claims pursued 19 | 102, 2, 22 | |
+| wars median | 23 to 28 | 25.5 | 25.0 | met |
+| T16 per thousand | <= 2 pooled | 2.53 | 0.51 (1.52) | met |
+| standing median | >= 81 | 85.0 | 86.5 | met |
+| betrayals of ended alliances | <= 18% pooled | 18.7% | 17.5% (18.1%) | borderline: 18.1% by this script's denominator, whose baseline without deeds is 19.6%; the spec's reference script must decide |
+| expulsions median | <= 3 | 1 | 2 | met |
+| suppression worlds | 55 to 75 each | 34 | 46 | missed by this script's count (`cults_suppressed`); 13 of 50 with deeds off, so the miss is not the deeds' (the guard's own script counts differently) |
+| figures max | <= 320 | 269 | 267 | met |
+| CO1 | 20 to 40% | 29.9% | 26.7% | met |
+| CO2 lengths 1/2/3/4/5+ (pooled) | 1 to 4 >= 3, 5+ >= 1 | 61/22/10/2/0 | 68/28/8/6/3 | met |
+| living monster, lair on former settlement | >= 85; avg >= 65 | 96, 76 | 97, 77 | met |
+| summary median | <= 700 | 681 | 681.5 | met |
+| CR1 worlds with corrupted ruler | 20 to 60 | 46 | 48 | met |
+| BR1 corrupted bearers most in a world | <= 4 (P5-11a accepted 12) | 7 | 6 | over the old bound, unchanged by deeds (not tuned) |
+| AR3 changed hands | >= 30% | 31.8% | 28.4% | B under; P5-11a measured 30.4/26.8 |
+
+### Misses
+
+- Exile is rare: 6 deeds in 200 worlds (weight 1000 on both records, so it is chosen whenever it is possible). The condition (a living general or non-outlaw hero at the moment of the corruption) is seldom true; only a rule change (for example any ruler's living general of the last century, or a claimant) would raise it. DD2's floor of 3 worlds is met (5).
+- War deeds are 9 in 200 worlds for the same reason (a claimed neighbour not yet at war); DD4 is met with room.
+- Suppression-world count and betrayals share: see the table; both need the spec's reference script to confirm.
