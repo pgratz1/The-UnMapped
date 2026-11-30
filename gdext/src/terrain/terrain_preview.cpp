@@ -199,6 +199,13 @@ void TerrainPreview::_exit_tree() {
     exiting_ = true;
     perf_watchdog_.reset();
     stereo_close();
+    // V3D-11 10: the summary line also when the window is closed.
+    vr_print_summary();
+    vr_measure_close();
+    if (vr_iface_.is_valid() && vr_iface_->is_initialized()) {
+        vr_iface_->uninitialize();
+    }
+    vr_iface_.unref();
     cover_close();
     near_close();
 }
@@ -237,7 +244,8 @@ void TerrainPreview::_ready() {
     open_dialog_->connect("file_selected", callable_mp(this, &TerrainPreview::on_file_selected));
     camera_->set_near(1.0f);
 
-    parse_options(godot::OS::get_singleton()->get_cmdline_user_args());
+    // V3D-11 6: --vr's options first; without --vr the arguments pass unchanged.
+    parse_options(vr_parse(godot::OS::get_singleton()->get_cmdline_user_args()));
     if (!picture_pairs_.empty() && !refused_) {
         get_tree()->quit(run_picture_diff());  // V3D-10 9.2: no world
         return;
@@ -246,6 +254,9 @@ void TerrainPreview::_ready() {
         apply_quality_runtime();
         if (stereo_size_) {
             stereo_open();
+        }
+        if (vr_.vr) {
+            vr_start();  // V3D-11 3.3, before the world loads
         }
     }
     if (refused_) {
@@ -1806,6 +1817,9 @@ void TerrainPreview::place_start() {
         start_.heading_deg = opt_heading_.value_or(start_.heading_deg);
         start_.pitch_deg = opt_pitch_.value_or(start_.pitch_deg);
         start_.speed_index = opt_speed_index_.value_or(terrain::DEFAULT_SPEED_INDEX);
+        if (vr_.vr) {
+            vr_place_start();  // V3D-11 5.3 step 7
+        }
         terrain::step(start_, terrain::FlyInput{}, 0.0f,
                       [this](float X, float Z) { return terrain::ground_top(scene_.field, X, Z); },
                       16.0f * static_cast<float>(n));
@@ -1898,6 +1912,9 @@ void TerrainPreview::place_start() {
     start_.heading_deg = opt_heading_.value_or(default_heading);
     start_.pitch_deg = opt_pitch_.value_or(at_peak_ ? -8.0f : -25.0f);
     start_.speed_index = opt_speed_index_.value_or(terrain::DEFAULT_SPEED_INDEX);
+    if (vr_.vr) {
+        vr_place_start();  // V3D-11 5.3 step 7
+    }
     // The heading wrap and the floor of 8.2, without moving.
     terrain::step(start_, terrain::FlyInput{}, 0.0f,
                   [this](float X, float Z) { return terrain::ground_top(scene_.field, X, Z); },
@@ -1916,8 +1933,9 @@ void TerrainPreview::apply_camera() {
 void TerrainPreview::publish_camera() {
     // Second tuning round: the models' LOD dither measures from the main
     // camera in every pass, shadows included.
-    if (camera_ != nullptr && camera_->is_inside_tree()) {
-        godot::RenderingServer::get_singleton()->global_shader_parameter_set(CAMERA_GLOBAL, camera_->get_global_position());
+    if (godot::Node3D* view = view_node(); view != nullptr && view->is_inside_tree()) {
+        // V3D-11 4: the XR head when OpenXR runs.
+        godot::RenderingServer::get_singleton()->global_shader_parameter_set(CAMERA_GLOBAL, view->get_global_position());
         if (stereo_.is_valid()) {
             stereo_->set_head(camera_->get_global_transform());  // V3D-10 7.2: the eyes about the head centre
         }
@@ -2273,6 +2291,13 @@ void TerrainPreview::_process(double delta) {
         }
         return;
     }
+    if (vr_.test_frames > 0) {
+        vr_test_frame();  // V3D-11 T106, T107: the check's quit
+    }
+    if (vr_active_) {
+        vr_process(dt);  // V3D-11 5: the rig moves; the flat keys move nothing
+        return;
+    }
     if (flying_) {
         terrain::FlyInput in;
         in.forward = 1;
@@ -2446,6 +2471,10 @@ void TerrainPreview::_unhandled_input(const godot::Ref<godot::InputEvent>& event
                 }
                 break;
             case godot::KEY_ESCAPE:
+                if (vr_active_) {
+                    vr_quit();  // V3D-11 7
+                    break;
+                }
                 set_mouse(terrain::mouse_next(mouse_, terrain::MouseEvent::escape, interactive()));
                 break;
             default:

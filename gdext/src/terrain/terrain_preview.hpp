@@ -122,6 +122,10 @@
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/packed_scene.hpp>
 #include <godot_cpp/classes/ref.hpp>
+#include <godot_cpp/classes/xr_camera3d.hpp>
+#include <godot_cpp/classes/xr_controller3d.hpp>
+#include <godot_cpp/classes/xr_interface.hpp>
+#include <godot_cpp/classes/xr_origin3d.hpp>
 #include <godot_cpp/variant/aabb.hpp>
 #include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
@@ -144,6 +148,7 @@
 #include "terrain/terrain_data.hpp"
 #include "terrain/texture_set.hpp"
 #include "terrain/vegetation.hpp"
+#include "terrain/vr_move.hpp"
 #include "world_file.hpp"
 
 namespace unmapped {
@@ -823,6 +828,56 @@ private:
     void node_ops_frame();
     void node_ops_cancel(int owner, int q);
     void node_ops_flush(int owner);
+    // V3D-11 the VR viewer (terrain_preview_vr.cpp). --vr: OpenXR through
+    // the root viewport with an XROrigin3D rig, or the flat window when
+    // OpenXR cannot start (3.4).
+public:
+    [[nodiscard]] bool vr_option() const noexcept { return vr_.vr; }
+    [[nodiscard]] bool vr_active() const noexcept { return vr_active_; }
+    // The node the view is drawn from: the XR head while OpenXR runs, else
+    // the preview's camera.
+    [[nodiscard]] godot::Node3D* view_node() const;
+
+private:
+    // The arguments after `--` with the --vr options applied (6.1, 6.2);
+    // prints their lines. Unchanged without --vr.
+    godot::PackedStringArray vr_parse(const godot::PackedStringArray& args);
+    void vr_start();                 // 3.3 steps 1 to 7, or the fallback
+    void vr_fallback(const char* reason);
+    void vr_build_rig();
+    void vr_place_start();           // 5.3 step 7 (from place_start)
+    void vr_process(float dt);       // a frame of movement
+    void vr_quit();                  // Escape, session stopping: the summary, uninitialise, quit
+    void vr_print_summary();
+    void vr_measure_open();          // 10: the frame measures
+    void vr_measure_close();
+    void vr_drawn();
+    void vr_test_frame();            // --vr-test-frames: the check's lines and quit
+    void vr_on_focussed();
+    void vr_on_visible();
+    void vr_on_stopping();
+    terrain::VrOptions vr_;
+    terrain::VrState vr_state_;
+    terrain::VrStart vr_start_;
+    bool vr_active_ = false;
+    bool vr_focused_ = false;
+    bool vr_was_focused_ = false;
+    bool vr_summary_printed_ = false;
+    bool vr_measuring_ = false;
+    bool vr_settled_ = false;
+    bool vr_quitting_ = false;
+    int vr_hz_ = 0;
+    std::array<int, 2> vr_eye_{};
+    std::string vr_runtime_ = "none";
+    std::uint64_t vr_last_draw_ = 0;
+    int vr_test_seen_ = 0;
+    std::vector<terrain::VrFrame> vr_frames_;
+    godot::Ref<godot::XRInterface> vr_iface_;
+    godot::XROrigin3D* vr_origin_ = nullptr;
+    godot::XRCamera3D* vr_head_ = nullptr;
+    godot::XRController3D* vr_left_ = nullptr;
+    godot::XRController3D* vr_right_ = nullptr;
+
     // Bench additions (12).
     void bench_phases(float dt);
     void start_forest_flight(int index);

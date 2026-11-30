@@ -354,11 +354,11 @@ message("terrain check: all runs passed")
 # every field (times not checked), on the elevation-only world (quick).
 run_step("V3D-10 T103 --perf walk headless, 30 frames" "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn
     -- "${WORK_DIR}/elev/world.db" --perf walk --perf-frames 30 --perf-display virtual ${_off})
-set(_perf_re "UNMAPPED-PERF v1: walk map 512 quality flat view [0-9]+x[0-9]+ display virtual gpu \"[^\"]*\" driver \"[^\"]*\" refresh [0-9]+: frames 30; frame median [0-9.]+, p95 [0-9.]+, p99 [0-9.]+, max [0-9.]+ ms, over 11.1 [0-9]+, over 13.9 [0-9]+, over 22.2 [0-9]+; gpu median [0-9.]+, p95 [0-9.]+ ms; render cpu median [0-9.]+, p95 [0-9.]+ ms; main median [0-9.]+, p95 [0-9.]+ ms; calls max [0-9]+, triangles max [0-9]+, objects max [0-9]+; memory static [0-9.]+ MB; cells late [0-9]+, attach max [0-9]+ us; cell \\([0-9]+, [0-9]+\\)")
+set(_perf_re "UNMAPPED-PERF v1: walk map 512 quality flat view [0-9]+x[0-9]+ display virtual gpu \"[^\"]*\" driver \"[^\"]*\" refresh [0-9]+: frames 30; frame median [0-9.]+, p95 [0-9.]+, p99 [0-9.]+, max [0-9.]+ ms, over 11.1 [0-9]+, over 13.9 [0-9]+, over 22.2 [0-9]+ \\(excused [0-9]+\\); gpu median [0-9.]+, p95 [0-9.]+ ms; render cpu median [0-9.]+, p95 [0-9.]+ ms; main median [0-9.]+, p95 [0-9.]+ ms; calls max [0-9]+, triangles max [0-9]+, objects max [0-9]+; memory static [0-9.]+ MB; cells late [0-9]+, attach max [0-9]+ us; cell \\([0-9]+, [0-9]+\\)")
 if(NOT STEP_OUTPUT MATCHES "${_perf_re}")
     message(FATAL_ERROR "terrain check: T103 no complete UNMAPPED-PERF line for the walk")
 endif()
-if(NOT STEP_OUTPUT MATCHES "UNMAPPED-PERF v1: summary flat [0-9]+x[0-9]+: walk p95 [0-9.]+, rough p95 -, mountain p95 -, far p95 -, fly max -, over 22.2 -; verdict ")
+if(NOT STEP_OUTPUT MATCHES "UNMAPPED-PERF v1: summary flat [0-9]+x[0-9]+: walk p95 [0-9.]+, rough p95 -, mountain p95 -, far p95 -, fly max -, over 22.2 - \\(excused -\\); verdict ")
     message(FATAL_ERROR "terrain check: T103 no summary line")
 endif()
 message("---- T103 the perf line and the summary line carry every field")
@@ -390,3 +390,90 @@ foreach(_text
         message(FATAL_ERROR "terrain check: T105 not refused with '${_text}' (exit ${_rc})")
     endif()
 endforeach()
+
+# --- 12. V3D-11 (11.2): T106 and T107 ---------------------------------------------------------
+# Own processes, headless (CI has no display and no runtime), on the
+# elevation-only world (quick). --vr-test-frames <n> is the check's quit: after
+# n frames the preview prints its UNMAPPED-VR-CHECK line and the summary line
+# and quits as Escape does.
+# T106 a: --xr-mode on with a runtime file that does not exist: the fallback
+# line of 3.4, quality vr, HUD off, no stereo proxy interface, no dialog (the
+# run ends in time).
+function(vr_run label)
+    execute_process(COMMAND "${CMAKE_COMMAND}" -E env "XR_RUNTIME_JSON=${WORK_DIR}/none.json"
+        "${GODOT}" --headless ${ARGN}
+        RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 120)
+    message("---- ${label}: exit ${_rc}")
+    if(NOT _rc EQUAL 0)
+        message("${_out}\n[stderr]\n${_err}")
+        message(FATAL_ERROR "terrain check: ${label} exited ${_rc}")
+    endif()
+    set(VR_TEXT "${_out}\n${_err}" PARENT_SCOPE)
+endfunction()
+set(_vr_world -- "${WORK_DIR}/elev/world.db" --ground-detail off --no-boulders --textures generated)
+vr_run("V3D-11 T106 --vr, --xr-mode on, no runtime" --xr-mode on --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn
+    ${_vr_world} --vr --vr-test-frames 5)
+foreach(_re "TerrainPreview: vr: [^\n]*; falling back to the flat window"
+            "UNMAPPED-VR-CHECK: mode fallback; quality vr; hud off; stereo proxy absent; interfaces [^\n]*; camera Camera"
+            "UNMAPPED-VR v1: map 512 quality vr eye [0-9]+x[0-9]+ refresh [0-9]+ gpu \"[^\"]*\" runtime \"none\": frames [0-9]+, seconds [0-9.]+; interval median [0-9.]+, p95 [0-9.]+, p99 [0-9.]+, max [0-9.]+ ms; own median [0-9.]+, p95 [0-9.]+, p99 [0-9.]+ ms; gpu median [0-9.]+, p95 [0-9.]+ ms; main median [0-9.]+, p95 [0-9.]+ ms; render cpu median [0-9.]+, p95 [0-9.]+ ms; own over 11.1 [0-9]+; interval over 16.7 [0-9]+, over 22.2 [0-9]+ \\(excused [0-9]+\\)")
+    if(NOT VR_TEXT MATCHES "${_re}")
+        message("${VR_TEXT}")
+        message(FATAL_ERROR "terrain check: T106 no line matching '${_re}'")
+    endif()
+endforeach()
+if(VR_TEXT MATCHES "TerrainPreview: vr: ([^\n]*); falling back")
+    message("---- T106 with --xr-mode on: ${CMAKE_MATCH_1}")
+endif()
+# T106 b: without --xr-mode on.
+vr_run("V3D-11 T106 --vr without --xr-mode on" --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr_world} --vr --vr-test-frames 3)
+# W66 as found: Godot 4.7.2 registers its OpenXR interface even without
+# --xr-mode on, and the preview cannot see that option, so the reason is the
+# initialisation's (spec: "no OpenXR interface").
+string(FIND "${VR_TEXT}" "TerrainPreview: vr: OpenXR did not initialise (no runtime or no headset, or Godot started without --xr-mode on; see vr_view.sh); falling back to the flat window" _at)
+if(_at LESS 0)
+    message("${VR_TEXT}")
+    message(FATAL_ERROR "terrain check: T106 without --xr-mode on: no fallback line")
+endif()
+message("---- T106 the fallback lines, quality vr, HUD off, no stereo proxy, ended in time")
+# T107: every refusal of 6.2 and the value errors in one process; it still
+# runs (without the refused options) and ends by --vr-test-frames.
+vr_run("V3D-11 T107 refusals" --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr_world} --vr --vr-test-frames 3
+    --stereo-proxy --perf walk --perf-frames 3 --screenshot "${WORK_DIR}/vr.png" --shot-sequence 2 1 --bench --check "${WORK_DIR}/elev"
+    --gpu-view x --picture-diff a.png b.png --pitch 10 --hud on --vr-move x --vr-lift 3 --vr-eye 3)
+foreach(_opt --stereo-proxy --perf --perf-frames --screenshot --shot-sequence --bench --check --gpu-view --picture-diff --pitch "--hud on")
+    string(FIND "${VR_TEXT}" "TerrainPreview: ${_opt} cannot be combined with --vr" _at)
+    if(_at LESS 0)
+        message("${VR_TEXT}")
+        message(FATAL_ERROR "terrain check: T107 no '${_opt} cannot be combined with --vr'")
+    endif()
+endforeach()
+foreach(_text "--vr-move x: head or hand" "--vr-lift 3: 0 to 2" "--vr-eye 3: 1.0 to 2.2" "UNMAPPED-VR-CHECK: mode fallback; quality vr; hud off")
+    string(FIND "${VR_TEXT}" "${_text}" _at)
+    if(_at LESS 0)
+        message("${VR_TEXT}")
+        message(FATAL_ERROR "terrain check: T107 no '${_text}'")
+    endif()
+endforeach()
+if(EXISTS "${WORK_DIR}/vr.png")
+    message(FATAL_ERROR "terrain check: T107 the refused --screenshot wrote ${WORK_DIR}/vr.png")
+endif()
+# --quality flat wins and says so; --vr-move without --vr (a flat check run).
+vr_run("V3D-11 T107 --quality flat" --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr_world} --vr --vr-test-frames 3
+    --quality flat)
+foreach(_text "TerrainPreview: vr: quality flat by option" "UNMAPPED-VR-CHECK: mode fallback; quality flat; hud off")
+    string(FIND "${VR_TEXT}" "${_text}" _at)
+    if(_at LESS 0)
+        message("${VR_TEXT}")
+        message(FATAL_ERROR "terrain check: T107 no '${_text}'")
+    endif()
+endforeach()
+vr_run("V3D-11 T107 --vr-move without --vr" --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr_world}
+    --check "${WORK_DIR}/elev" --expect-terrain3d ${_expect} --look-v3d06 all --vr-move head)
+foreach(_text "TerrainPreview: --vr-move needs --vr" "UNMAPPED-TERRAIN-CHECK: PASS")
+    string(FIND "${VR_TEXT}" "${_text}" _at)
+    if(_at LESS 0)
+        message("${VR_TEXT}")
+        message(FATAL_ERROR "terrain check: T107 no '${_text}'")
+    endif()
+endforeach()
+message("---- T107 the refusals and value errors of 6.2")

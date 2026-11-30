@@ -728,12 +728,13 @@ bool TerrainPreview::near_settled() const { return (!near_ || near_->settled()) 
 
 void TerrainPreview::prewarm_open() {
     prewarm_close();
-    if (camera_ == nullptr || !scene_.tiers || terrain_ == nullptr || (!scene_.models_real && cover_ == nullptr)) {
+    godot::Node3D* view = view_node();  // V3D-11: the XR head when OpenXR runs
+    if (view == nullptr || !scene_.tiers || terrain_ == nullptr || (!scene_.models_real && cover_ == nullptr)) {
         return;
     }
     prewarm_root_ = memnew(godot::Node3D);
     prewarm_root_->set_name("Prewarm");
-    camera_->add_child(prewarm_root_);
+    view->add_child(prewarm_root_);
     prewarm_frames_ = PREWARM_FRAMES;
     int k = 0;
     auto add = [&](const godot::Ref<godot::ArrayMesh>& mesh, const godot::Ref<godot::Material>& material, int cast, bool custom) {

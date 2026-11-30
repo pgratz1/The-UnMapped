@@ -246,14 +246,14 @@ TEST_CASE("U127 the result line: every field in order, truncation, the verdict")
     const std::string line = perf_line(r);
     CHECK(line ==
           "UNMAPPED-PERF v1: walk map 1024 quality vr view 1600x900 stereo 2064x2208 display virtual gpu \"GPU X\" driver \"1.4.1\" "
-          "refresh 60: frames 100; frame median 8.4, p95 8.9, p99 8.9, max 12.0 ms, over 11.1 1, over 13.9 0, over 22.2 0; "
+          "refresh 60: frames 100; frame median 8.4, p95 8.9, p99 8.9, max 12.0 ms, over 11.1 1, over 13.9 0, over 22.2 0 (excused 0); "
           "gpu median 5.0, p95 5.0 ms; render cpu median 1.5, p95 1.5 ms; main median 2.5, p95 2.5 ms; calls max 1099, "
           "triangles max 2000, objects max 300; memory static 512.5 MB; cells late 2, attach max 345 us; cell (275, 865)");
     std::vector<PerfResult> rs = {r};
     CHECK(perf_verdict("vr", rs).empty());
     CHECK(perf_summary_line("vr", r.view, rs) ==
           "UNMAPPED-PERF v1: summary vr 1600x900 stereo 2064x2208: walk p95 8.9, rough p95 -, mountain p95 -, far p95 -, fly max -, "
-          "over 22.2 -; verdict met");
+          "over 22.2 - (excused -); verdict met");
     // V1 by p99, V4 by the main thread.
     for (int i = 0; i < 2; ++i) {
         rs[0].samples[static_cast<std::size_t>(i)].frame_us = 11200;
@@ -287,7 +287,20 @@ TEST_CASE("U127 the result line: every field in order, truncation, the verdict")
     CHECK(perf_verdict("vr", three) == std::vector<std::string>{"V3"});
     three[0].samples.assign(1000, r.samples[10]);
     three[0].samples[500].frame_us = 22300;
+    // Q-V3D-10-8 (V3D-11 task): its own times are 2.5 + 1.5 and 5.0 ms, so it
+    // is excused and V3 is met; with the GPU at 11.1 ms it is not.
+    CHECK(perf_verdict("vr", three).empty());
+    CHECK(perf_line(three[0]).find("over 22.2 1 (excused 1)") != std::string::npos);
+    CHECK(perf_summary_line("vr", r.view, three).find("fly max 22.3, over 22.2 1 (excused 1); verdict met") != std::string::npos);
+    three[0].samples[500].gpu_us = 11100;
     CHECK(perf_verdict("vr", three) == std::vector<std::string>{"V3"});
+    CHECK(perf_summary_line("vr", r.view, three).find("over 22.2 1 (excused 0); verdict missed: V3") != std::string::npos);
+    three[0].samples[500].gpu_us = 5000;
+    three[0].samples[500].main_us = 9700;  // main + render cpu 11.2 ms
+    CHECK(perf_verdict("vr", three) == std::vector<std::string>{"V3"});
+    CHECK(excused_frame(22201, 5000, 6099, 11099));
+    CHECK_FALSE(excused_frame(22200, 0, 0, 0));
+    CHECK_FALSE(excused_frame(30000, 5000, 6100, 0));
     // Flat: V6 by p99 over 16.7 ms.
     PerfResult flat = r;
     flat.quality = "flat";

@@ -278,7 +278,9 @@ PerfFigures perf_figures(std::span<const PerfSample> samples) {
         if (i > 0) {
             f.frame_max_after_first = std::max(f.frame_max_after_first, s.frame_us);
             f.over_22_2_after_first += s.frame_us > 22200 ? 1u : 0u;
+            f.excused_after_first += excused_frame(s.frame_us, s.main_us, s.render_cpu_us, s.gpu_us) ? 1u : 0u;
         }
+        f.excused += excused_frame(s.frame_us, s.main_us, s.render_cpu_us, s.gpu_us) ? 1u : 0u;
         f.over_11_1 += s.frame_us > 11100 ? 1u : 0u;
         f.over_13_9 += s.frame_us > 13900 ? 1u : 0u;
         f.over_22_2 += s.frame_us > 22200 ? 1u : 0u;
@@ -308,7 +310,8 @@ std::string perf_line(const PerfResult& r) {
     s += " gpu \"" + r.adapter + "\" driver \"" + r.driver + "\" refresh " + std::to_string(r.refresh_hz);
     s += ": frames " + num(r.samples.size());
     s += "; frame median " + m(f.frame_median) + ", p95 " + m(f.frame_p95) + ", p99 " + m(f.frame_p99) + ", max " + m(f.frame_max) +
-         " ms, over 11.1 " + num(f.over_11_1) + ", over 13.9 " + num(f.over_13_9) + ", over 22.2 " + num(f.over_22_2);
+         " ms, over 11.1 " + num(f.over_11_1) + ", over 13.9 " + num(f.over_13_9) + ", over 22.2 " + num(f.over_22_2) + " (excused " +
+         num(f.excused) + ")";
     s += "; gpu median " + m(f.gpu_median) + ", p95 " + m(f.gpu_p95) + " ms";
     s += "; render cpu median " + m(f.render_median) + ", p95 " + m(f.render_p95) + " ms";
     s += "; main median " + m(f.main_median) + ", p95 " + m(f.main_p95) + " ms";
@@ -339,7 +342,8 @@ std::vector<std::string> perf_verdict(const std::string& quality, std::span<cons
                     miss[2] = miss[2] || !frame_ok;
                     break;
                 case PerfPath::fly:
-                    miss[3] = miss[3] || f.over_22_2_after_first > 0 || f.over_11_1 * 1000 > 5 * r.samples.size();
+                    // Q-V3D-10-8: excused frames over 22.2 do not count.
+                    miss[3] = miss[3] || f.over_22_2_after_first > f.excused_after_first || f.over_11_1 * 1000 > 5 * r.samples.size();
                     break;
             }
         } else {
@@ -360,12 +364,14 @@ std::string perf_summary_line(const std::string& quality, const PerfView& view, 
     p95.fill("-");
     std::string fly_max = "-";
     std::string fly_over = "-";
+    std::string fly_excused = "-";
     for (const PerfResult& r : results) {
         const PerfFigures f = perf_figures(r.samples);
         p95[static_cast<std::size_t>(r.path)] = ms_truncated(f.frame_p95);
         if (r.path == PerfPath::fly) {
             fly_max = ms_truncated(f.frame_max_after_first);
             fly_over = num(f.over_22_2_after_first);
+            fly_excused = num(f.excused_after_first);
         }
     }
     const std::vector<std::string> missed = perf_verdict(quality, results);
@@ -377,7 +383,52 @@ std::string perf_summary_line(const std::string& quality, const PerfView& view, 
         }
     }
     return std::string(PERF_PREFIX) + "summary " + quality + " " + perf_view_text(view) + ": walk p95 " + p95[0] + ", rough p95 " + p95[1] +
-           ", mountain p95 " + p95[2] + ", far p95 " + p95[3] + ", fly max " + fly_max + ", over 22.2 " + fly_over + "; verdict " + verdict;
+           ", mountain p95 " + p95[2] + ", far p95 " + p95[3] + ", fly max " + fly_max + ", over 22.2 " + fly_over + " (excused " + fly_excused + "); verdict " + verdict;
+}
+
+std::string vr_summary_line(const VrSummary& v) {
+    std::vector<std::uint64_t> interval;
+    std::vector<std::uint64_t> own;
+    std::vector<std::uint64_t> gpu;
+    std::vector<std::uint64_t> main;
+    std::vector<std::uint64_t> render;
+    std::uint64_t total_us = 0;
+    std::uint64_t interval_max = 0;
+    std::uint64_t own_over = 0;
+    std::uint64_t over_16_7 = 0;
+    std::uint64_t over_22_2 = 0;
+    std::uint64_t excused = 0;
+    for (const VrFrame& f : v.frames) {
+        if (!f.settled || !f.focused) {
+            continue;
+        }
+        const std::uint64_t o = vr_own_us(f);
+        interval.push_back(f.interval_us);
+        own.push_back(o);
+        gpu.push_back(f.gpu_us);
+        main.push_back(f.main_us);
+        render.push_back(f.render_cpu_us);
+        total_us += f.interval_us;
+        interval_max = std::max(interval_max, f.interval_us);
+        own_over += o > 11100 ? 1u : 0u;
+        over_16_7 += f.interval_us > 16700 ? 1u : 0u;
+        over_22_2 += f.interval_us > 22200 ? 1u : 0u;
+        excused += excused_frame(f.interval_us, f.main_us, f.render_cpu_us, f.gpu_us) ? 1u : 0u;
+    }
+    const auto m = [](std::uint64_t us) { return ms_truncated(us); };
+    std::string s = VR_PREFIX;
+    s += "map " + std::to_string(v.map) + " quality " + v.quality + " eye " + std::to_string(v.eye_width) + "x" + std::to_string(v.eye_height);
+    s += " refresh " + std::to_string(v.refresh_hz) + " gpu \"" + v.adapter + "\" runtime \"" + v.runtime + "\"";
+    s += ": frames " + num(interval.size()) + ", seconds " + ms_truncated(total_us / 1000);
+    s += "; interval median " + m(percentile(interval, 50)) + ", p95 " + m(percentile(interval, 95)) + ", p99 " + m(percentile(interval, 99)) +
+         ", max " + m(interval_max) + " ms";
+    s += "; own median " + m(percentile(own, 50)) + ", p95 " + m(percentile(own, 95)) + ", p99 " + m(percentile(own, 99)) + " ms";
+    s += "; gpu median " + m(percentile(gpu, 50)) + ", p95 " + m(percentile(gpu, 95)) + " ms";
+    s += "; main median " + m(percentile(main, 50)) + ", p95 " + m(percentile(main, 95)) + " ms";
+    s += "; render cpu median " + m(percentile(render, 50)) + ", p95 " + m(percentile(render, 95)) + " ms";
+    s += "; own over 11.1 " + num(own_over) + "; interval over 16.7 " + num(over_16_7) + ", over 22.2 " + num(over_22_2) + " (excused " +
+         num(excused) + ")";
+    return s;
 }
 
 QualitySettings quality_settings(Quality level) noexcept {

@@ -1,0 +1,173 @@
+#pragma once
+
+// V3D-11 the VR viewer: the plain-C++ core (no Godot types), spec
+// docs/specs/v3d-11-vr-viewer.md sections 5 and 6.
+//
+//   - stick shaping, the walking direction, walk, run and fly velocity, the
+//     snap turn about the head, ground following and the start pose (5.3);
+//   - the options of --vr and their refusals (6).
+//
+// TerrainPreview (terrain_preview_vr.cpp) reads the tracked poses and the
+// controllers, calls vr_step once a frame and applies the origin it returns
+// to its XROrigin3D. Every quantity is a viewer-side float or double;
+// nothing reaches a world file.
+
+#include <cstdint>
+#include <functional>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace unmapped::terrain {
+
+// --- 5.3 constants ---------------------------------------------------------------------
+inline constexpr double VR_DEADZONE = 0.15;
+inline constexpr double VR_WALK_MPS = 1.4;
+inline constexpr double VR_RUN_MPS = 6.0;
+inline constexpr double VR_FLY_MPS = 8.0;
+inline constexpr double VR_FLY_FAST_MPS = 40.0;
+inline constexpr double VR_FLY_UP_MPS = 4.0;
+inline constexpr double VR_FLY_UP_FAST_MPS = 20.0;
+inline constexpr double VR_FLY_MAX_ABOVE = 2000.0;
+inline constexpr double VR_SNAP_DEG = 30.0;
+inline constexpr double VR_SNAP_ON = 0.6;
+inline constexpr double VR_SNAP_OFF = 0.3;
+inline constexpr double VR_GROUND_TAU = 0.15;
+inline constexpr double VR_GROUND_MAX_BELOW = 0.25;
+inline constexpr double VR_DT_MAX = 0.05;
+inline constexpr double VR_GRIP_HELD = 0.5;
+inline constexpr double VR_DIRECTION_MIN = 0.2;  // 5.3 step 2: shorter than this, the up-axis rule
+// 6.1 ranges.
+inline constexpr double VR_LIFT_MAX = 2.0;
+inline constexpr double VR_EYE_MIN = 1.0;
+inline constexpr double VR_EYE_MAX = 2.2;
+// The fallback's eye height above the ground on foot (the bench's eye, V3D-10 5).
+inline constexpr double VR_FALLBACK_EYE = 1.7;
+
+struct VrVec3 {
+    double x = 0.0;
+    double y = 0.0;
+    double z = 0.0;
+};
+
+// 5.3 step 1: the shaped stick (|s'| <= 1, direction kept).
+struct VrStick {
+    double x = 0.0;
+    double y = 0.0;
+};
+[[nodiscard]] VrStick shape_stick(VrStick s) noexcept;
+
+// A tracked pose's position and two axes, in the origin's space (as the
+// XRCamera3D's and XRController3D's local transforms give them).
+struct VrPose {
+    VrVec3 position;
+    VrVec3 forward{0.0, 0.0, -1.0};  // the -Z axis
+    VrVec3 up{0.0, 1.0, 0.0};        // the +Y axis
+};
+
+// The origin: a position and a yaw about the vertical axis (radians,
+// Godot's rotation.y: positive turns to the left seen from above).
+struct VrOrigin {
+    double x = 0.0;
+    double y = 0.0;
+    double z = 0.0;
+    double yaw = 0.0;
+};
+// A point or direction of the origin's space in the world.
+[[nodiscard]] VrVec3 origin_point(const VrOrigin& o, const VrVec3& local) noexcept;
+[[nodiscard]] VrVec3 origin_direction(const VrOrigin& o, const VrVec3& local) noexcept;
+
+// 5.3 step 2: the level walking direction of a pose's world axes: -Z with y
+// set to 0, or when that is shorter than 0.2, +Y (looking down) or -Y
+// (looking up) with y set to 0; normalised. (0, 0, -1) when both vanish.
+[[nodiscard]] VrVec3 walk_direction(const VrVec3& forward, const VrVec3& up) noexcept;
+// r = f x up.
+[[nodiscard]] VrVec3 walk_right(const VrVec3& f) noexcept;
+
+// 5.3 step 4: turn the origin by angle (radians, about +Y) about the
+// vertical axis through the world point h.
+void turn_about(VrOrigin& o, const VrVec3& h, double angle) noexcept;
+
+// 5.3 step 5: one step of ground following towards g.
+[[nodiscard]] double follow_ground(double y, double g, double dt) noexcept;
+
+enum class VrMoveMode { head, hand };
+
+struct VrConfig {
+    VrMoveMode move = VrMoveMode::head;
+    double lift = 0.0;              // --vr-lift
+    std::optional<double> eye;      // --vr-eye (lift is then ignored)
+    double bound = 1.0e9;           // the largest |X| and |Z| of the origin
+};
+
+// One frame's input. Sticks raw (-1 to 1, y forward), grip 0 to 1.
+struct VrInput {
+    VrStick left;
+    VrStick right;
+    double grip = 0.0;        // left grip
+    bool a = false;           // right A (ax_button) held
+    bool b = false;           // right B (by_button) held
+    bool focused = false;     // movement is ignored otherwise (5.2)
+    VrPose head;
+    VrPose hand;              // the left controller (--vr-move hand)
+};
+
+// How a run starts (6.1, 5.3 step 7).
+struct VrStart {
+    double x = 0.0;           // the start cell's centre
+    double z = 0.0;
+    double heading_deg = 0.0; // 0 north (-Z), 90 east (+X)
+    enum class Kind { foot, above, alt } kind = Kind::foot;
+    double value = 0.0;       // above: m above the ground; alt: the altitude
+};
+
+struct VrState {
+    VrOrigin origin;
+    bool fly = false;
+    bool snap_armed = true;
+    bool a_was = false;
+    bool b_was = false;
+};
+
+// What a step did (for the caller's lines and the tests).
+struct VrEvents {
+    int turns = 0;            // +1 left, -1 right
+    bool fly_entered = false;
+    bool fly_left = false;
+    bool back_to_start = false;
+};
+
+using VrGround = std::function<double(double, double)>;
+
+// The origin height on foot at the head's world point h (the head's local
+// height head_y): ground + lift, or with --vr-eye ground + eye - head_y.
+[[nodiscard]] double foot_height(const VrConfig& cfg, double ground, double head_y) noexcept;
+
+// 5.3 step 7: the origin put so the head is over the start's centre, yawed
+// to the heading, at once at its height (foot: foot_height; above: ground +
+// value; alt: max(value, ground)) and in fly mode for above and alt.
+[[nodiscard]] VrState vr_start_state(const VrStart& start, const VrPose& head, const VrGround& ground, const VrConfig& cfg);
+
+// One frame (5.3): buttons on their press edge, snap turn, walking or
+// flying, ground following. dt is clamped to at most 0.05 s.
+VrEvents vr_step(VrState& state, const VrInput& in, double dt, const VrGround& ground, const VrConfig& cfg, const VrStart& start);
+
+// --- 6. Options ------------------------------------------------------------------------------
+
+// The --vr options as parsed, and the arguments left for the flat parser.
+struct VrOptions {
+    bool vr = false;
+    VrConfig config;
+    int test_frames = 0;                 // --vr-test-frames <n> (the check's quit; not in the spec)
+    bool quality_flat = false;           // an explicit --quality flat
+    std::vector<std::string> args;       // for the flat parser: refused options and the --vr ones removed,
+                                         // --quality vr and --hud off added as implied
+    std::vector<std::string> lines;      // to print, in order, each after "TerrainPreview: "
+};
+// Without --vr and --vr-* options the arguments come back unchanged.
+[[nodiscard]] VrOptions parse_vr_options(const std::vector<std::string>& args);
+// 6.2's refused options, in the spec's order.
+inline constexpr const char* VR_REFUSED[] = {"--stereo-proxy", "--perf", "--perf-frames", "--screenshot", "--shot-sequence", "--bench",
+                                            "--check", "--gpu-view", "--picture-diff", "--pitch", "--hud on"};
+
+}  // namespace unmapped::terrain

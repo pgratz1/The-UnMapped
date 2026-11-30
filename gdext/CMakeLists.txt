@@ -33,6 +33,7 @@ add_library(unmapped_terrain_core STATIC
     src/terrain/credits.cpp
     src/terrain/perf.cpp
     src/terrain/stereo_proxy.cpp
+    src/terrain/vr_move.cpp
 )
 target_include_directories(unmapped_terrain_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(unmapped_terrain_core PUBLIC worldgen::worldgen PRIVATE unmapped::tomlplusplus)
@@ -58,6 +59,7 @@ add_library(unmapped_gdext SHARED
     src/terrain/terrain_preview_cover.cpp
     src/terrain/terrain_preview_pick.cpp
     src/terrain/terrain_preview_perf.cpp
+    src/terrain/terrain_preview_vr.cpp
     src/terrain/stereo_proxy_interface.cpp
     src/terrain/terrain_check_perf.cpp
     src/terrain/terrain_check_models.cpp
@@ -214,6 +216,19 @@ if(UNMAPPED_BUILD_TESTS)
                     "-DTERRAIN3D=${_unmapped_terrain3d_on}"
                     -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/terrain_check.cmake")
             set_tests_properties(gdext-terrain-check PROPERTIES TIMEOUT 300 RESOURCE_LOCK godot-run-copy)
+            # V3D-11 T108: gdext/tools/vr_view.sh --dry-run on a fake setup
+            # (Linux only; it needs Terrain3D in the run copy; no Godot runs).
+            if(CMAKE_HOST_UNIX AND NOT CMAKE_HOST_APPLE AND _unmapped_terrain3d_on)
+                add_test(NAME gdext-vr-script-check
+                    COMMAND "${CMAKE_COMMAND}"
+                        "-DSCRIPT=${CMAKE_CURRENT_SOURCE_DIR}/tools/vr_view.sh"
+                        "-DBUILD_DIR=${CMAKE_BINARY_DIR}"
+                        "-DGODOT=${UNMAPPED_GODOT}"
+                        "-DSOURCE_DIR=${PROJECT_SOURCE_DIR}"
+                        "-DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/vr-script-check"
+                        -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/vr_view_check.cmake")
+                set_tests_properties(gdext-vr-script-check PROPERTIES TIMEOUT 120)
+            endif()
         endif()
     endif()
 endif()
@@ -243,6 +258,7 @@ if(UNMAPPED_BUILD_TESTS)
         tests/corruption_test.cpp
         tests/credits_test.cpp
         tests/perf_test.cpp
+        tests/vr_move_test.cpp
     )
     target_link_libraries(gdext-terrain-tests PRIVATE unmapped_terrain_core worldgen::worldgen unmapped::doctest)
     # U70, U71 read game/assets/terrain/ (spec V3D-07 12.1); nothing is written there.

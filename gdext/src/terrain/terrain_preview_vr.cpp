@@ -1,0 +1,414 @@
+// V3D-11 the VR viewer (spec docs/specs/v3d-11-vr-viewer.md): --vr starts
+// the preview through Godot's OpenXR interface (3), builds the rig (4),
+// applies the movement core of vr_move.hpp each frame (5), and prints the
+// summary line of 10 on exit. When OpenXR cannot start, the run carries on
+// as a flat window (3.4). The movement, options and line are plain C++ in
+// vr_move.hpp and perf.hpp; this file only reads the engine and applies them.
+
+#include <algorithm>
+#include <cmath>
+#include <string>
+
+#include <godot_cpp/classes/display_server.hpp>
+#include <godot_cpp/classes/engine.hpp>
+#include <godot_cpp/classes/os.hpp>
+#include <godot_cpp/classes/rendering_server.hpp>
+#include <godot_cpp/classes/scene_tree.hpp>
+#include <godot_cpp/classes/time.hpp>
+#include <godot_cpp/classes/viewport.hpp>
+#include <godot_cpp/classes/window.hpp>
+#include <godot_cpp/classes/xr_server.hpp>
+#include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
+#include <godot_cpp/variant/utility_functions.hpp>
+
+#include "terrain/terrain_preview.hpp"
+
+namespace unmapped {
+
+namespace {
+
+godot::String to_godot(const std::string& text) { return godot::String::utf8(text.c_str(), static_cast<int64_t>(text.size())); }
+
+std::string to_utf8(const godot::String& text) {
+    const godot::CharString utf8 = text.utf8();
+    return {utf8.get_data(), static_cast<std::size_t>(utf8.length())};
+}
+
+std::uint64_t now_usec() { return godot::Time::get_singleton()->get_ticks_usec(); }
+
+bool headless() { return godot::DisplayServer::get_singleton()->get_name() == "headless"; }
+
+std::uint64_t ms_to_us(double ms) { return ms > 0.0 ? static_cast<std::uint64_t>(std::llround(ms * 1000.0)) : 0u; }
+
+constexpr const char* NO_INTERFACE = "no OpenXR interface (start Godot with --xr-mode on)";
+// W66 as found: Godot registers its OpenXR interface whether or not OpenXR
+// was asked for (and OS::get_cmdline_args() does not hold --xr-mode), so a
+// run without --xr-mode on also ends here.
+constexpr const char* NO_INIT = "OpenXR did not initialise (no runtime or no headset, or Godot started without --xr-mode on; see vr_view.sh)";
+
+terrain::VrVec3 vec(const godot::Vector3& v) { return {static_cast<double>(v.x), static_cast<double>(v.y), static_cast<double>(v.z)}; }
+
+terrain::VrPose pose_of(const godot::Transform3D& t) {
+    terrain::VrPose p;
+    p.position = vec(t.origin);
+    p.forward = vec(-t.basis.get_column(2));
+    p.up = vec(t.basis.get_column(1));
+    return p;
+}
+
+terrain::VrStick stick(const godot::Vector2& v) { return {static_cast<double>(v.x), static_cast<double>(v.y)}; }
+
+}  // namespace
+
+godot::Node3D* TerrainPreview::view_node() const {
+    if (vr_active_ && vr_head_ != nullptr) {
+        return vr_head_;
+    }
+    return camera_;
+}
+
+godot::PackedStringArray TerrainPreview::vr_parse(const godot::PackedStringArray& args) {
+    std::vector<std::string> in;
+    in.reserve(static_cast<std::size_t>(args.size()));
+    for (int64_t i = 0; i < args.size(); ++i) {
+        in.push_back(to_utf8(args[i]));
+    }
+    vr_ = terrain::parse_vr_options(in);
+    for (const std::string& line : vr_.lines) {
+        if (line.rfind("vr:", 0) == 0) {
+            godot::UtilityFunctions::print("TerrainPreview: ", to_godot(line));
+        } else {
+            godot::UtilityFunctions::printerr("TerrainPreview: ", to_godot(line));
+        }
+    }
+    godot::PackedStringArray out;
+    for (const std::string& a : vr_.args) {
+        out.push_back(to_godot(a));
+    }
+    return out;
+}
+
+void TerrainPreview::vr_fallback(const char* reason) {
+    vr_active_ = false;
+    godot::UtilityFunctions::print("TerrainPreview: vr: ", reason, "; falling back to the flat window");
+}
+
+void TerrainPreview::vr_start() {
+    vr_measure_open();
+    godot::XRServer* xs = godot::XRServer::get_singleton();
+    if (xs == nullptr) {
+        vr_fallback(NO_INTERFACE);
+        return;
+    }
+    // By hand only (README): UNMAPPED_VR_PROXY_TEST=1 drives the rig and the
+    // movement through the stereo proxy interface instead of OpenXR, so the
+    // OpenXR path's own code runs without a headset (untracked: the head
+    // stays at the origin; the session counts as focussed).
+    const bool proxy_test = godot::OS::get_singleton()->get_environment("UNMAPPED_VR_PROXY_TEST") == "1";
+    godot::Ref<godot::XRInterface> xr;
+    if (proxy_test) {
+        xr = make_stereo_interface(1024, 1024);
+        godot::UtilityFunctions::print("TerrainPreview: vr: UNMAPPED_VR_PROXY_TEST: the stereo proxy stands in for OpenXR");
+    } else {
+        xr = xs->find_interface("OpenXR");
+    }
+    if (xr.is_null()) {
+        vr_fallback(NO_INTERFACE);
+        return;
+    }
+    if (!xr->is_initialized() && !xr->initialize()) {
+        vr_fallback(NO_INIT);
+        return;
+    }
+    vr_iface_ = xr;
+    xs->set_primary_interface(xr);
+    get_viewport()->set_use_xr(true);
+    if (!headless()) {
+        godot::DisplayServer::get_singleton()->window_set_vsync_mode(godot::DisplayServer::VSYNC_DISABLED);  // the runtime paces frames
+    }
+    godot::Engine::get_singleton()->set_max_fps(0);
+    // 3.3 step 5 (W69): OpenXRInterface's rates, through the variant calls
+    // so the reference need not be cast.
+    const godot::Array rates = xr->call("get_available_display_refresh_rates");
+    for (int64_t i = 0; i < rates.size(); ++i) {
+        if (std::lround(static_cast<double>(rates[i])) == 90) {
+            xr->call("set_display_refresh_rate", 90.0);
+            break;
+        }
+    }
+    double hz = static_cast<double>(xr->call("get_display_refresh_rate"));
+    if (!(hz > 0.0)) {
+        hz = 90.0;
+    }
+    vr_hz_ = static_cast<int>(std::lround(hz));
+    godot::Engine::get_singleton()->set_physics_ticks_per_second(vr_hz_);
+    const godot::Vector2 eye = xr->get_render_target_size();
+    vr_eye_ = {static_cast<int>(eye.x), static_cast<int>(eye.y)};
+    const godot::Dictionary info = xr->get_system_info();
+    const godot::String name = info.get("XRRuntimeName", godot::String());
+    const godot::String version = info.get("XRRuntimeVersion", godot::String());
+    vr_runtime_ = name.is_empty() ? std::string("unknown") : to_utf8(version.is_empty() ? name : name + godot::String(" ") + version);
+    godot::UtilityFunctions::print("TerrainPreview: vr: OpenXR runtime \"", to_godot(vr_runtime_), "\", refresh ", vr_hz_, ", eye ", vr_eye_[0],
+                                   "x", vr_eye_[1]);
+    vr_active_ = true;
+    vr_build_rig();
+    if (proxy_test) {
+        vr_focused_ = true;
+        vr_was_focused_ = true;
+        return;
+    }
+    xr->connect("session_stopping", callable_mp(this, &TerrainPreview::vr_on_stopping));
+    xr->connect("instance_exiting", callable_mp(this, &TerrainPreview::vr_on_stopping));
+    xr->connect("session_focussed", callable_mp(this, &TerrainPreview::vr_on_focussed));
+    xr->connect("session_visible", callable_mp(this, &TerrainPreview::vr_on_visible));
+    // pose_recentered: nothing (the runtime recentres local-floor itself).
+}
+
+void TerrainPreview::vr_build_rig() {
+    vr_origin_ = memnew(godot::XROrigin3D);
+    vr_origin_->set_name("VrOrigin");
+    vr_origin_->set_world_scale(1.0f);  // 1 unit = 1 m
+    add_child(vr_origin_);
+    vr_origin_->set_current(true);
+    vr_head_ = memnew(godot::XRCamera3D);
+    vr_head_->set_name("VrHead");
+    vr_head_->set_far(CAMERA_FAR);
+    vr_head_->set_near(std::min(camera_ != nullptr ? camera_->get_near() : 1.0f, 0.05f));
+    vr_origin_->add_child(vr_head_);
+    auto hand = [this](const char* node, const char* tracker) {
+        auto* c = memnew(godot::XRController3D);
+        c->set_name(node);
+        c->set_tracker(tracker);
+        c->set_pose_name("aim");
+        vr_origin_->add_child(c);
+        return c;
+    };
+    vr_left_ = hand("VrLeft", "left_hand");
+    vr_right_ = hand("VrRight", "right_hand");
+    if (camera_ != nullptr) {
+        camera_->set_current(false);
+    }
+    vr_head_->set_current(true);
+}
+
+void TerrainPreview::vr_place_start() {
+    vr_start_ = terrain::VrStart{};
+    vr_start_.x = static_cast<double>(start_.x);
+    vr_start_.z = static_cast<double>(start_.z);
+    vr_start_.heading_deg = static_cast<double>(start_.heading_deg);
+    if (opt_above_) {
+        vr_start_.kind = terrain::VrStart::Kind::above;
+        vr_start_.value = static_cast<double>(*opt_above_);
+    } else if (opt_alt_) {
+        vr_start_.kind = terrain::VrStart::Kind::alt;
+        vr_start_.value = static_cast<double>(*opt_alt_);
+    }
+    const float g = terrain::ground_top(scene_.field, start_.x, start_.z);
+    if (vr_active_) {
+        const auto ground = [this](double X, double Z) {
+            return static_cast<double>(terrain::ground_top(scene_.field, static_cast<float>(X), static_cast<float>(Z)));
+        };
+        vr_state_ = terrain::vr_start_state(vr_start_, pose_of(vr_head_->get_transform()), ground, vr_.config);
+        vr_origin_->set_position(godot::Vector3(static_cast<float>(vr_state_.origin.x), static_cast<float>(vr_state_.origin.y),
+                                                static_cast<float>(vr_state_.origin.z)));
+        vr_origin_->set_rotation(godot::Vector3(0.0f, static_cast<float>(vr_state_.origin.yaw), 0.0f));
+        start_.y = g + static_cast<float>(terrain::VR_FALLBACK_EYE);
+        start_.pitch_deg = 0.0f;
+        return;
+    }
+    // 3.4: the fly camera at the start pose of 6.1 (the fly camera's floor of
+    // 2 m above the ground still applies).
+    switch (vr_start_.kind) {
+        case terrain::VrStart::Kind::foot:
+            start_.y = g + static_cast<float>(vr_.config.eye ? *vr_.config.eye : terrain::VR_FALLBACK_EYE + vr_.config.lift);
+            break;
+        case terrain::VrStart::Kind::above:
+            start_.y = g + static_cast<float>(vr_start_.value);
+            break;
+        case terrain::VrStart::Kind::alt:
+            start_.y = std::max(static_cast<float>(vr_start_.value), g);
+            break;
+    }
+    start_.pitch_deg = 0.0f;
+}
+
+void TerrainPreview::vr_process(float dt) {
+    terrain::VrInput in;
+    in.focused = vr_focused_;
+    in.head = pose_of(vr_head_->get_transform());
+    in.hand = pose_of(vr_left_->get_transform());
+    if (vr_focused_) {
+        // 5.1: Godot's default action map (W70): primary is the stick.
+        in.left = stick(vr_left_->get_vector2("primary"));
+        in.right = stick(vr_right_->get_vector2("primary"));
+        in.grip = static_cast<double>(vr_left_->get_float("grip"));
+        in.a = vr_right_->is_button_pressed("ax_button");
+        in.b = vr_right_->is_button_pressed("by_button");
+    }
+    terrain::VrConfig cfg = vr_.config;
+    cfg.bound = 16.0 * static_cast<double>(scene_.layout->n);
+    const auto ground = [this](double X, double Z) {
+        return static_cast<double>(terrain::ground_top(scene_.field, static_cast<float>(X), static_cast<float>(Z)));
+    };
+    const terrain::VrEvents ev = terrain::vr_step(vr_state_, in, static_cast<double>(dt), ground, cfg, vr_start_);
+    if (ev.fly_entered || ev.fly_left || ev.back_to_start) {
+        godot::UtilityFunctions::print("TerrainPreview: vr: ", ev.back_to_start ? "back to the start" : ev.fly_entered ? "fly mode" : "on foot");
+    }
+    const terrain::VrOrigin& o = vr_state_.origin;
+    vr_origin_->set_position(godot::Vector3(static_cast<float>(o.x), static_cast<float>(o.y), static_cast<float>(o.z)));
+    vr_origin_->set_rotation(godot::Vector3(0.0f, static_cast<float>(o.yaw), 0.0f));
+    // V3D-10 7.2's head centre: every distance rule reads the head.
+    const terrain::VrVec3 h = terrain::origin_point(o, in.head.position);
+    fly_.x = static_cast<float>(h.x);
+    fly_.y = static_cast<float>(h.y);
+    fly_.z = static_cast<float>(h.z);
+    publish_camera();
+    near_frame();
+    markers_frame(fly_.x, fly_.y, fly_.z);
+}
+
+void TerrainPreview::vr_on_focussed() {
+    if (!vr_was_focused_ && scene_.layout) {
+        // The first focus: the head is tracked now, so the start pose is
+        // put again under the real head (5.3 step 7).
+        const auto ground = [this](double X, double Z) {
+            return static_cast<double>(terrain::ground_top(scene_.field, static_cast<float>(X), static_cast<float>(Z)));
+        };
+        vr_state_ = terrain::vr_start_state(vr_start_, pose_of(vr_head_->get_transform()), ground, vr_.config);
+    }
+    vr_focused_ = true;
+    vr_was_focused_ = true;
+}
+
+void TerrainPreview::vr_on_visible() {
+    // Visible before any focus: movement on; visible after focus: the focus
+    // is lost (the headset taken off), movement off (3.3 step 7).
+    vr_focused_ = !vr_was_focused_;
+}
+
+void TerrainPreview::vr_on_stopping() { vr_quit(); }
+
+void TerrainPreview::vr_measure_open() {
+    if (vr_measuring_) {
+        return;
+    }
+    godot::RenderingServer* rs = godot::RenderingServer::get_singleton();
+    rs->viewport_set_measure_render_time(get_viewport()->get_viewport_rid(), true);
+    if (!headless()) {
+        rs->connect("frame_post_draw", callable_mp(this, &TerrainPreview::vr_drawn));
+        rs->connect("frame_pre_draw", callable_mp(this, &TerrainPreview::perf_pre_draw));
+    }
+    get_tree()->connect("process_frame", callable_mp(this, &TerrainPreview::perf_frame_begin));
+    vr_measuring_ = true;
+}
+
+void TerrainPreview::vr_measure_close() {
+    if (!vr_measuring_) {
+        return;
+    }
+    godot::RenderingServer* rs = godot::RenderingServer::get_singleton();
+    if (!headless()) {
+        rs->disconnect("frame_post_draw", callable_mp(this, &TerrainPreview::vr_drawn));
+        rs->disconnect("frame_pre_draw", callable_mp(this, &TerrainPreview::perf_pre_draw));
+    }
+    if (get_tree() != nullptr) {
+        get_tree()->disconnect("process_frame", callable_mp(this, &TerrainPreview::perf_frame_begin));
+    }
+    vr_measuring_ = false;
+}
+
+void TerrainPreview::vr_drawn() {
+    const std::uint64_t now = now_usec();
+    if (vr_last_draw_ == 0) {
+        vr_last_draw_ = now;
+        return;
+    }
+    terrain::VrFrame f;
+    f.interval_us = now - vr_last_draw_;
+    vr_last_draw_ = now;
+    if (!vr_settled_ && scene_.layout && near_settled() && cover_settled()) {
+        vr_settled_ = true;  // counted from here on (10)
+    }
+    godot::RenderingServer* rs = godot::RenderingServer::get_singleton();
+    const godot::RID vp = get_viewport()->get_viewport_rid();
+    f.gpu_us = ms_to_us(rs->viewport_get_measured_render_time_gpu(vp));
+    f.render_cpu_us = ms_to_us(rs->viewport_get_measured_render_time_cpu(vp) + rs->get_frame_setup_time_cpu());
+    f.main_us = perf_main_us_;
+    f.settled = vr_settled_;
+    f.focused = vr_active_ ? vr_focused_ : true;
+    vr_frames_.push_back(f);
+}
+
+void TerrainPreview::vr_print_summary() {
+    if (vr_summary_printed_ || !vr_.vr) {
+        return;
+    }
+    vr_summary_printed_ = true;
+    terrain::VrSummary s;
+    s.map = scene_.layout ? scene_.layout->n : 0;
+    s.quality = terrain::quality_name(quality_);
+    if (vr_active_) {
+        s.eye_width = vr_eye_[0];
+        s.eye_height = vr_eye_[1];
+        s.refresh_hz = vr_hz_;
+    } else if (get_viewport() != nullptr) {
+        const godot::Vector2 size = get_viewport()->get_visible_rect().size;
+        s.eye_width = static_cast<int>(size.x);
+        s.eye_height = static_cast<int>(size.y);
+        s.refresh_hz = headless() ? 0 : static_cast<int>(std::lround(godot::DisplayServer::get_singleton()->screen_get_refresh_rate()));
+    }
+    s.adapter = to_utf8(godot::RenderingServer::get_singleton()->get_video_adapter_name());
+    s.runtime = vr_runtime_;
+    s.frames = std::move(vr_frames_);
+    vr_frames_.clear();
+    godot::UtilityFunctions::print(to_godot(terrain::vr_summary_line(s)));
+}
+
+void TerrainPreview::vr_quit() {
+    if (vr_quitting_) {
+        return;
+    }
+    vr_quitting_ = true;
+    vr_print_summary();
+    vr_measure_close();
+    if (vr_iface_.is_valid()) {
+        if (get_viewport() != nullptr) {
+            get_viewport()->set_use_xr(false);
+        }
+        if (vr_iface_->is_initialized()) {
+            vr_iface_->uninitialize();
+        }
+        if (godot::XRServer* xs = godot::XRServer::get_singleton(); xs != nullptr && vr_iface_->get_name() != godot::StringName("OpenXR")) {
+            xs->remove_interface(vr_iface_);  // the proxy test's interface
+        }
+        vr_iface_.unref();
+    }
+    get_tree()->quit(0);
+}
+
+void TerrainPreview::vr_test_frame() {
+    if (vr_quitting_ || ++vr_test_seen_ < vr_.test_frames) {
+        return;
+    }
+    // The check's lines (T106): the mode, the quality, the HUD and the XR
+    // server's interfaces (the stereo proxy must not be among them).
+    godot::String names;
+    bool proxy = false;
+    if (godot::XRServer* xs = godot::XRServer::get_singleton(); xs != nullptr) {
+        const godot::TypedArray<godot::Dictionary> list = xs->get_interfaces();
+        for (int64_t i = 0; i < list.size(); ++i) {
+            const godot::Dictionary d = list[i];
+            const godot::String n = d.get("name", godot::String());
+            proxy = proxy || n == godot::String(StereoProxyInterface::NAME);
+            names += godot::String(i > 0 ? "," : "") + n;
+        }
+    }
+    godot::UtilityFunctions::print("UNMAPPED-VR-CHECK: mode ", vr_active_ ? "openxr" : "fallback", "; quality ", terrain::quality_name(quality_),
+                                   "; hud ", hud_ != nullptr && hud_->is_visible() ? "on" : "off", "; stereo proxy ", proxy ? "present" : "absent",
+                                   "; interfaces ", names.is_empty() ? godot::String("none") : names, "; camera ",
+                                   view_node() != nullptr ? view_node()->get_name() : godot::StringName("none"));
+    vr_quit();
+}
+
+}  // namespace unmapped

@@ -165,12 +165,22 @@ struct PerfFigures {
     std::uint64_t frame_max_after_first = 0;  // V3: after frame 0
     std::uint64_t over_11_1 = 0, over_13_9 = 0, over_22_2 = 0;
     std::uint64_t over_22_2_after_first = 0;
+    // Q-V3D-10-8 (Paul, 2026-11-30): of those over 22.2, the excused ones
+    // (excused_frame), counted separately.
+    std::uint64_t excused = 0;
+    std::uint64_t excused_after_first = 0;
     std::uint64_t gpu_median = 0, gpu_p95 = 0;
     std::uint64_t render_median = 0, render_p95 = 0;
     std::uint64_t main_median = 0, main_p95 = 0;
     std::uint64_t calls_max = 0, triangles_max = 0, objects_max = 0;
 };
 [[nodiscard]] PerfFigures perf_figures(std::span<const PerfSample> samples);
+// Q-V3D-10-8: a frame over 22.2 ms is excused when its own measured times
+// are each under 11.1 ms: main + render cpu, and gpu.
+[[nodiscard]] constexpr bool excused_frame(std::uint64_t frame_us, std::uint64_t main_us, std::uint64_t render_cpu_us,
+                                           std::uint64_t gpu_us) noexcept {
+    return frame_us > 22200 && main_us + render_cpu_us < 11100 && gpu_us < 11100;
+}
 
 // 6.3's line (without a trailing newline). As built it ends with
 // "; cell (<x>, <y>)" and, after a move of 5, " moved from (<x>, <y>)".
@@ -180,6 +190,38 @@ struct PerfFigures {
 [[nodiscard]] std::vector<std::string> perf_verdict(const std::string& quality, std::span<const PerfResult> results);
 [[nodiscard]] std::string perf_summary_line(const std::string& quality, const PerfView& view, std::span<const PerfResult> results);
 inline constexpr const char* PERF_PREFIX = "UNMAPPED-PERF v1: ";
+
+// --- V3D-11 10. The VR run's summary line ---------------------------------------------
+
+// One frame of a --vr run: the interval between successive frame_post_draw
+// signals and the frame's own measures (V3D-10 6.2); whether the near tier
+// and cover had settled after the open (and stayed counted since) and
+// whether the session was focussed.
+struct VrFrame {
+    std::uint64_t interval_us = 0;
+    std::uint64_t main_us = 0;
+    std::uint64_t render_cpu_us = 0;
+    std::uint64_t gpu_us = 0;
+    bool settled = false;
+    bool focused = false;
+};
+struct VrSummary {
+    int map = 0;
+    std::string quality;
+    int eye_width = 0;
+    int eye_height = 0;
+    int refresh_hz = 0;
+    std::string adapter;
+    std::string runtime;
+    std::vector<VrFrame> frames;
+};
+// own = max(main + render cpu, gpu).
+[[nodiscard]] constexpr std::uint64_t vr_own_us(const VrFrame& f) noexcept {
+    return f.main_us + f.render_cpu_us > f.gpu_us ? f.main_us + f.render_cpu_us : f.gpu_us;
+}
+// 10's line (counted frames: settled and focussed), without a newline.
+[[nodiscard]] std::string vr_summary_line(const VrSummary& summary);
+inline constexpr const char* VR_PREFIX = "UNMAPPED-VR v1: ";
 
 // --- 8. Quality levels -----------------------------------------------------------------
 

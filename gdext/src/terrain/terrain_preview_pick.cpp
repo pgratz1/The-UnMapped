@@ -61,7 +61,7 @@ struct Item {
 }  // namespace
 
 bool TerrainPreview::interactive() const {
-    return !scripted_ && godot::DisplayServer::get_singleton()->get_name() != "headless";
+    return !scripted_ && !vr_active_ && godot::DisplayServer::get_singleton()->get_name() != "headless";
 }
 
 void TerrainPreview::set_mouse(terrain::MouseState state) {

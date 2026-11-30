@@ -27,3 +27,11 @@ renderer/rendering_method="forward_plus"
 ; V3D-10 7.3 route A: the stereo proxy draws through the multiview path,
 ; whose shader variants Godot compiles only with this on.
 shaders/enabled=true
+; V3D-11 3.2: OpenXR stays off in the project; gdext/tools/vr_view.sh turns
+; it on for one run with Godot's --xr-mode on. No dialog when no runtime is
+; found (an unattended run must not hang on it), and the Local Floor
+; reference space (the tracked head height above the floor; 0 Local,
+; 1 Stage, 2 Local Floor). The default action map is built in memory.
+openxr/enabled=false
+openxr/startup_alert=false
+openxr/reference_space=2

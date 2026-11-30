@@ -1,0 +1,396 @@
+// V3D-11 11.1: U134 to U140 (vr_move.hpp, and vr_summary_line of perf.hpp),
+// with the walking mode's --vr-eye under U136's rules (15, Paul's addition).
+
+#include <doctest/doctest.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <numbers>
+#include <string>
+#include <vector>
+
+#include "terrain/perf.hpp"
+#include "terrain/vr_move.hpp"
+
+using namespace unmapped::terrain;
+
+namespace {
+
+constexpr double PI = std::numbers::pi;
+
+double flat_ground(double, double) { return 0.0; }
+
+double angle_diff(double a, double b) {
+    double d = std::fmod(a - b, 2.0 * PI);
+    if (d > PI) {
+        d -= 2.0 * PI;
+    } else if (d < -PI) {
+        d += 2.0 * PI;
+    }
+    return std::abs(d);
+}
+
+double len(VrVec3 v) { return std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
+
+// A head at local (hx, hy, hz) looking along heading h (radians from -Z
+// towards +X) and pitched by p (radians, negative down).
+VrPose head_pose(double hx, double hy, double hz, double h = 0.0, double p = 0.0) {
+    VrPose pose;
+    pose.position = {hx, hy, hz};
+    pose.forward = {std::sin(h) * std::cos(p), std::sin(p), -std::cos(h) * std::cos(p)};
+    pose.up = {-std::sin(h) * std::sin(p), std::cos(p), std::cos(h) * std::sin(p)};
+    return pose;
+}
+
+VrInput focused_input() {
+    VrInput in;
+    in.focused = true;
+    in.head = head_pose(0.0, 1.6, 0.0);
+    in.hand = in.head;
+    return in;
+}
+
+}  // namespace
+
+TEST_CASE("U134 snap turn about the head, hysteresis, twelve turns") {
+    VrState s;
+    s.origin = {10.0, 0.0, -5.0, 0.3};
+    const VrState start = s;
+    VrConfig cfg;
+    const VrStart st;
+    VrInput in = focused_input();
+    in.head = head_pose(0.7, 1.6, -0.4);
+    const VrVec3 h0 = origin_point(s.origin, in.head.position);
+    in.right.x = 0.65;
+    const VrEvents ev = vr_step(s, in, 0.0, flat_ground, cfg, st);
+    CHECK(ev.turns == -1);
+    const VrVec3 h1 = origin_point(s.origin, in.head.position);
+    CHECK(std::abs(h1.x - h0.x) < 1e-9);
+    CHECK(std::abs(h1.z - h0.z) < 1e-9);
+    CHECK((std::abs(s.origin.x - start.origin.x) > 1e-3 || std::abs(s.origin.z - start.origin.z) > 1e-3));
+    CHECK(angle_diff(s.origin.yaw, start.origin.yaw - PI / 6.0) < 1e-9);  // right: -30 degrees
+    // Hysteresis: 0.65, 0.5, 0.65 is one turn; 0.65, 0.2, 0.65 two.
+    auto turns_of = [&](std::vector<double> xs) {
+        VrState t = start;
+        int n = 0;
+        for (double x : xs) {
+            VrInput i2 = in;
+            i2.right.x = x;
+            n += std::abs(vr_step(t, i2, 0.0, flat_ground, cfg, st).turns);
+        }
+        return n;
+    };
+    CHECK(turns_of({0.65, 0.5, 0.65}) == 1);
+    CHECK(turns_of({0.65, 0.2, 0.65}) == 2);
+    CHECK(turns_of({-0.65, -0.2, -0.65, 0.0}) == 2);
+    // Left is +30 degrees.
+    VrState l = start;
+    in.right.x = -0.7;
+    CHECK(vr_step(l, in, 0.0, flat_ground, cfg, st).turns == 1);
+    CHECK(angle_diff(l.origin.yaw, start.origin.yaw + PI / 6.0) < 1e-9);
+    // Twelve turns give the start pose.
+    VrState t = start;
+    for (int k = 0; k < 12; ++k) {
+        in.right.x = 0.9;
+        vr_step(t, in, 0.0, flat_ground, cfg, st);
+        in.right.x = 0.0;
+        vr_step(t, in, 0.0, flat_ground, cfg, st);
+    }
+    CHECK(std::abs(t.origin.x - start.origin.x) < 1e-4);
+    CHECK(std::abs(t.origin.z - start.origin.z) < 1e-4);
+    CHECK(angle_diff(t.origin.yaw, start.origin.yaw) < 1e-4);
+}
+
+TEST_CASE("U135 stick shaping") {
+    CHECK(shape_stick({0.1, 0.1}).x == 0.0);
+    CHECK(shape_stick({0.0, 0.15}).y == 0.0);
+    const VrStick full = shape_stick({0.6, 0.8});
+    CHECK(std::abs(std::hypot(full.x, full.y) - 1.0) < 1e-12);
+    CHECK(std::abs(full.x / full.y - 0.75) < 1e-12);
+    const VrStick half = shape_stick({0.0, -0.575});
+    CHECK(std::abs(std::hypot(half.x, half.y) - 0.5) < 1e-12);
+    CHECK(half.y < 0.0);
+    const VrStick over = shape_stick({1.0, 1.0});  // a stick past the unit circle
+    CHECK(std::hypot(over.x, over.y) <= 1.0 + 1e-12);
+    CHECK(std::abs(over.x - over.y) < 1e-12);
+}
+
+TEST_CASE("U136 walk: speeds, level walking, up-axis rule, hand mode, dt clamp, --vr-eye") {
+    VrConfig cfg;
+    const VrStart st;
+    auto moved = [&](VrInput in, double dt, const VrConfig& c) {
+        VrState s;
+        vr_step(s, in, dt, flat_ground, c, st);
+        return VrVec3{s.origin.x, 0.0, s.origin.z};
+    };
+    VrInput in = focused_input();
+    in.left = {0.0, 1.0};
+    VrVec3 d = moved(in, 0.01, cfg);
+    CHECK(std::abs(d.z + 0.014) < 1e-9);  // 1.4 m/s north
+    CHECK(std::abs(d.x) < 1e-12);
+    in.grip = 0.6;
+    d = moved(in, 0.01, cfg);
+    CHECK(std::abs(d.z + 0.06) < 1e-9);  // 6.0 with grip
+    in.grip = 0.0;
+    in.left = {1.0, 1.0};  // diagonal
+    d = moved(in, 0.01, cfg);
+    CHECK(len(d) <= 0.014 + 1e-12);
+    // Pitched 60 degrees down: level, at full speed.
+    in.left = {0.0, 1.0};
+    in.head = head_pose(0.0, 1.6, 0.0, PI / 2.0, -PI / 3.0);  // facing east
+    VrState s;
+    vr_step(s, in, 0.01, flat_ground, cfg, st);
+    CHECK(std::abs(s.origin.x - 0.014) < 1e-9);
+    CHECK(std::abs(s.origin.z) < 1e-9);
+    CHECK(std::abs(s.origin.y) < 1e-9);
+    // Straight down: the head's up axis (east).
+    in.head = head_pose(0.0, 1.6, 0.0, PI / 2.0, -PI / 2.0);
+    d = moved(in, 0.01, cfg);
+    CHECK(std::abs(d.x - 0.014) < 1e-9);
+    // Straight up: the opposite of the up axis (still east).
+    in.head = head_pose(0.0, 1.6, 0.0, PI / 2.0, PI / 2.0);
+    d = moved(in, 0.01, cfg);
+    CHECK(std::abs(d.x - 0.014) < 1e-9);
+    // Strafe right while facing north goes east.
+    in.head = head_pose(0.0, 1.6, 0.0);
+    in.left = {1.0, 0.0};
+    d = moved(in, 0.01, cfg);
+    CHECK(std::abs(d.x - 0.014) < 1e-9);
+    // Hand mode follows the left controller (pointing west), not the head.
+    VrConfig hand = cfg;
+    hand.move = VrMoveMode::hand;
+    in.left = {0.0, 1.0};
+    in.hand = head_pose(0.2, 1.0, -0.3, -PI / 2.0);
+    d = moved(in, 0.01, hand);
+    CHECK(std::abs(d.x + 0.014) < 1e-9);
+    CHECK(std::abs(moved(in, 0.01, cfg).z + 0.014) < 1e-9);  // head mode: north
+    // The origin's yaw turns the walking direction with it.
+    VrState y;
+    y.origin.yaw = -PI / 2.0;  // turned right: the head's -Z is east
+    vr_step(y, in, 0.01, flat_ground, cfg, st);
+    CHECK(std::abs(y.origin.x - 0.014) < 1e-9);
+    // dt clamped at 0.05.
+    d = moved(in, 0.5, cfg);
+    CHECK(std::abs(d.z + 1.4 * 0.05) < 1e-9);
+    // Not focused: no movement.
+    in.focused = false;
+    d = moved(in, 0.01, cfg);
+    CHECK(len(d) == 0.0);
+    // --vr-eye 1.7: the eyes at 1.7 m above the ground whatever the posture
+    // (standing 1.6, crouching 0.9), lift ignored.
+    VrConfig eye = cfg;
+    eye.eye = 1.7;
+    eye.lift = 0.5;
+    for (double posture : {1.6, 0.9}) {
+        VrState e;
+        VrInput i2 = focused_input();
+        i2.head = head_pose(0.0, posture, 0.0);
+        for (int k = 0; k < 400; ++k) {
+            vr_step(e, i2, 1.0 / 90.0, [](double, double) { return 12.0; }, eye, st);
+        }
+        CHECK(std::abs(origin_point(e.origin, i2.head.position).y - (12.0 + 1.7)) < 1e-6);
+    }
+    CHECK(foot_height(eye, 3.0, 1.2) == doctest::Approx(3.5));
+}
+
+TEST_CASE("U137 ground following") {
+    // Falling step of 1 m: 63 % after tau (13.5 frames of 1/90 s).
+    double y = 0.0;
+    for (int k = 0; k < 13; ++k) {
+        y = follow_ground(y, -1.0, 1.0 / 90.0);
+    }
+    y = follow_ground(y, -1.0, 0.5 / 90.0);
+    CHECK(std::abs(-y - 0.632) <= 0.01);
+    // A 2 m rising step is never more than 0.25 m below.
+    y = 0.0;
+    for (int k = 0; k < 90; ++k) {
+        y = follow_ground(y, 2.0, 1.0 / 90.0);
+        CHECK(2.0 - y <= 0.25 + 1e-12);
+    }
+    // A falling step is smoothed (not cut).
+    y = 2.0;
+    y = follow_ground(y, 0.0, 1.0 / 90.0);
+    CHECK(y > 1.5);
+    CHECK(y < 2.0);
+    // In vr_step: the origin follows the ground under the head; reset sets
+    // y = g at once; lift adds.
+    VrConfig cfg;
+    cfg.lift = 0.5;
+    VrStart st;
+    st.x = 100.0;
+    st.z = 50.0;
+    st.heading_deg = 90.0;
+    VrInput in = focused_input();
+    in.head = head_pose(0.3, 1.6, 0.2);
+    const auto ramp = [](double x, double) { return x * 0.1; };
+    VrState s = vr_start_state(st, in.head, ramp, cfg);
+    const VrVec3 h = origin_point(s.origin, in.head.position);
+    CHECK(std::abs(h.x - 100.0) < 1e-9);  // the head over the start's centre
+    CHECK(std::abs(h.z - 50.0) < 1e-9);
+    CHECK(std::abs(s.origin.y - (10.0 + 0.5)) < 1e-9);
+    CHECK(std::abs(s.origin.yaw + PI / 2.0) < 1e-9);
+    CHECK_FALSE(s.fly);
+    in.left = {0.0, 1.0};
+    for (int k = 0; k < 90; ++k) {
+        vr_step(s, in, 1.0 / 90.0, ramp, cfg, st);  // walking east, uphill
+    }
+    const VrVec3 h2 = origin_point(s.origin, in.head.position);
+    CHECK(h2.x > 101.0);
+    CHECK(h2.x * 0.1 + 0.5 - s.origin.y <= 0.25);
+    in.left = {};
+    in.b = true;  // back to the start
+    vr_step(s, in, 1.0 / 90.0, ramp, cfg, st);
+    CHECK(std::abs(s.origin.y - 10.5) < 1e-9);
+    CHECK(std::abs(origin_point(s.origin, in.head.position).x - 100.0) < 1e-9);
+}
+
+TEST_CASE("U138 fly mode") {
+    VrConfig cfg;
+    VrStart st;
+    VrInput in = focused_input();
+    VrState s;
+    s.origin.y = 0.0;
+    in.a = true;
+    CHECK(vr_step(s, in, 0.0, flat_ground, cfg, st).fly_entered);
+    CHECK(s.fly);
+    CHECK(s.origin.y == 0.0);  // entering keeps the height
+    in.a = false;
+    in.left = {0.0, 1.0};
+    vr_step(s, in, 0.01, flat_ground, cfg, st);
+    CHECK(std::abs(s.origin.z + 0.08) < 1e-9);  // 8 m/s
+    in.grip = 0.9;
+    vr_step(s, in, 0.01, flat_ground, cfg, st);
+    CHECK(std::abs(s.origin.z + 0.08 + 0.4) < 1e-9);  // 40 m/s
+    in.left = {};
+    in.right = {0.0, 1.0};
+    in.grip = 0.0;
+    vr_step(s, in, 0.01, flat_ground, cfg, st);
+    CHECK(std::abs(s.origin.y - 0.04) < 1e-9);  // 4 m/s up
+    in.grip = 0.9;
+    vr_step(s, in, 0.01, flat_ground, cfg, st);
+    CHECK(std::abs(s.origin.y - 0.24) < 1e-9);  // 20 m/s up
+    for (int k = 0; k < 20000; ++k) {
+        vr_step(s, in, 0.05, flat_ground, cfg, st);
+    }
+    CHECK(s.origin.y == doctest::Approx(2000.0));  // clamped to g + 2000
+    in.right = {0.0, -1.0};
+    for (int k = 0; k < 20000; ++k) {
+        vr_step(s, in, 0.05, flat_ground, cfg, st);
+    }
+    CHECK(s.origin.y == 0.0);  // and never below g
+    in.right = {0.0, 1.0};
+    vr_step(s, in, 0.05, flat_ground, cfg, st);
+    CHECK(s.origin.y > 0.5);
+    // Leaving fly mode is a cut to the ground.
+    in.right = {};
+    in.a = true;
+    CHECK(vr_step(s, in, 0.01, flat_ground, cfg, st).fly_left);
+    CHECK_FALSE(s.fly);
+    CHECK(s.origin.y == 0.0);
+    // Start kinds: --above and --alt start flying.
+    const auto g5 = [](double, double) { return 5.0; };
+    st.kind = VrStart::Kind::above;
+    st.value = 60.0;
+    VrState a = vr_start_state(st, in.head, g5, cfg);
+    CHECK(a.fly);
+    CHECK(a.origin.y == 65.0);
+    st.kind = VrStart::Kind::alt;
+    st.value = 2.0;
+    a = vr_start_state(st, in.head, g5, cfg);
+    CHECK(a.fly);
+    CHECK(a.origin.y == 5.0);  // at least the ground
+}
+
+TEST_CASE("U139 options of --vr") {
+    using V = std::vector<std::string>;
+    // Without --vr nothing changes.
+    const V flat = {"/w.db", "--quality", "flat", "--bench", "--hud", "on"};
+    VrOptions o = parse_vr_options(flat);
+    CHECK_FALSE(o.vr);
+    CHECK(o.args == flat);
+    CHECK(o.lines.empty());
+    // --vr implies quality vr and HUD off.
+    o = parse_vr_options({"/w.db", "--vr", "--at-forest"});
+    CHECK(o.vr);
+    CHECK(o.args == V{"/w.db", "--at-forest", "--quality", "vr", "--hud", "off"});
+    CHECK(o.lines.empty());
+    // An explicit --quality flat wins and says so.
+    o = parse_vr_options({"--vr", "/w.db", "--quality", "flat"});
+    CHECK(o.args == V{"/w.db", "--quality", "flat", "--hud", "off"});
+    CHECK(o.lines == V{"vr: quality flat by option"});
+    // Every refusal of 6.2, in the spec's order, with the values removed.
+    o = parse_vr_options({"/w.db", "--hud", "on", "--pitch", "10", "--picture-diff", "a.png", "b.png", "--gpu-view", "x", "--check", "/d",
+                          "--bench", "--shot-sequence", "3", "2", "--screenshot", "/s.png", "--perf-frames", "5", "--perf", "walk",
+                          "--stereo-proxy", "1024x1024", "--vr", "--heading", "90", "--stereo-proxy", "--year", "10"});
+    CHECK(o.args == V{"/w.db", "--heading", "90", "--year", "10", "--quality", "vr", "--hud", "off"});
+    CHECK(o.lines == V{"--stereo-proxy cannot be combined with --vr", "--perf cannot be combined with --vr",
+                       "--perf-frames cannot be combined with --vr", "--screenshot cannot be combined with --vr",
+                       "--shot-sequence cannot be combined with --vr", "--bench cannot be combined with --vr",
+                       "--check cannot be combined with --vr", "--gpu-view cannot be combined with --vr",
+                       "--picture-diff cannot be combined with --vr", "--pitch cannot be combined with --vr",
+                       "--hud on cannot be combined with --vr"});
+    // --hud off stays, once.
+    o = parse_vr_options({"--vr", "--hud", "off"});
+    CHECK(o.args == V{"--hud", "off", "--quality", "vr"});
+    // Values and value errors.
+    o = parse_vr_options({"--vr", "--vr-move", "hand", "--vr-lift", "0.5", "--vr-eye", "1.7"});
+    CHECK(o.config.move == VrMoveMode::hand);
+    CHECK(o.config.lift == 0.5);
+    CHECK(o.config.eye == 1.7);
+    CHECK(o.lines.empty());
+    o = parse_vr_options({"--vr", "--vr-move", "foot", "--vr-lift", "3", "--vr-lift", "x", "--vr-eye", "0.9", "--vr-eye", "2.3"});
+    CHECK(o.config.move == VrMoveMode::head);
+    CHECK(o.config.lift == 0.0);
+    CHECK_FALSE(o.config.eye.has_value());
+    CHECK(o.lines == V{"--vr-move foot: head or hand", "--vr-lift 3: 0 to 2", "--vr-lift x: 0 to 2", "--vr-eye 0.9: 1.0 to 2.2",
+                       "--vr-eye 2.3: 1.0 to 2.2"});
+    CHECK(o.args == V{"--quality", "vr", "--hud", "off"});
+    // Without --vr.
+    o = parse_vr_options({"/w.db", "--vr-move", "head", "--vr-lift", "1", "--vr-eye", "1.7"});
+    CHECK(o.lines == V{"--vr-move needs --vr", "--vr-lift needs --vr", "--vr-eye needs --vr"});
+    CHECK(o.args == V{"/w.db"});
+}
+
+TEST_CASE("U140 vr_summary_line") {
+    VrSummary v;
+    v.map = 1024;
+    v.quality = "vr";
+    v.eye_width = 2016;
+    v.eye_height = 2240;
+    v.refresh_hz = 90;
+    v.adapter = "GPU X";
+    v.runtime = "SteamVR/OpenXR 2.7.4";
+    auto frame = [](std::uint64_t interval, std::uint64_t main, std::uint64_t render, std::uint64_t gpu, bool settled = true,
+                    bool focused = true) {
+        VrFrame f;
+        f.interval_us = interval;
+        f.main_us = main;
+        f.render_cpu_us = render;
+        f.gpu_us = gpu;
+        f.settled = settled;
+        f.focused = focused;
+        return f;
+    };
+    v.frames.push_back(frame(500000, 9000, 9000, 9000, false));  // before the settle: left out
+    v.frames.push_back(frame(400000, 9000, 9000, 9000, true, false));  // unfocused: left out
+    for (int i = 0; i < 96; ++i) {
+        v.frames.push_back(frame(11100, 2000, 1000, 4000 + static_cast<std::uint64_t>(i) * 10));
+    }
+    v.frames.push_back(frame(17000, 6000, 6000, 5000));   // own 12.0: over 11.1; interval over 16.7
+    v.frames.push_back(frame(30000, 3000, 1000, 5000));   // own 5.0: over 22.2, excused
+    v.frames.push_back(frame(30000, 3000, 1000, 12000));  // gpu 12.0: over 22.2, not excused
+    v.frames.push_back(frame(23000, 8000, 3200, 1000));   // main + render 11.2: not excused
+    const std::string line = vr_summary_line(v);
+    CHECK(line ==
+          "UNMAPPED-VR v1: map 1024 quality vr eye 2016x2240 refresh 90 gpu \"GPU X\" runtime \"SteamVR/OpenXR 2.7.4\": frames 100, "
+          "seconds 1.1; interval median 11.1, p95 11.1, p99 30.0, max 30.0 ms; own median 4.4, p95 4.9, p99 12.0 ms; gpu median 4.4, "
+          "p95 4.9 ms; main median 2.0, p95 2.0 ms; render cpu median 1.0, p95 1.0 ms; own over 11.1 3; interval over 16.7 4, "
+          "over 22.2 3 (excused 1)");
+    // No counted frame.
+    VrSummary e = v;
+    e.frames = {frame(30000, 0, 0, 0, false)};
+    CHECK(vr_summary_line(e).find(": frames 0, seconds 0.0; interval median 0.0") != std::string::npos);
+    CHECK(vr_own_us(frame(1, 3, 4, 6)) == 7);
+    CHECK(vr_own_us(frame(1, 3, 4, 8)) == 8);
+}
