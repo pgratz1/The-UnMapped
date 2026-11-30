@@ -89,6 +89,7 @@ add_library(worldgen STATIC
     src/history/artifacts.cpp
     src/history/artifacts_moves.cpp
     src/history/artifacts_corrupt.cpp
+    src/history/artifacts_deed.cpp
     src/history/artifact_checks.cpp
     src/history/engine.cpp
     src/history/event_catalogue.cpp

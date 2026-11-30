@@ -2005,6 +2005,108 @@ private:
         put("spoils_by_corrupted", spoils_corrupted);
         put("betrayals_by_corrupted", betrayals_corrupted);
         put("battles_by_butchers", battles_butchers);
+        deed_stats(turned, corrupt_all);
+    }
+
+    // P5-11b 10.5: the dark deeds and what followed them (full only),
+    // appended after P5-11a's in this order. `turned` and `all` are the
+    // events 117, and 117 and 118, ascending.
+    void deed_stats(const std::vector<Id>& turned, const std::vector<Id>& all) {
+        const Id k117 = kind_id("artifact_corrupted");
+        const Id k118 = kind_id("bearer_corrupted");
+        const Id k119 = kind_id("artifact_cast_out");
+        const Id siege_kind = kind_id("siege");
+        std::array<std::int64_t, 7> by_deed{};
+        std::int64_t deeds = 0;
+        std::vector<Id> deed_event(turned.size(), 0);
+        std::vector<std::int64_t> deed_of(turned.size(), 0);
+        for (std::size_t i = 0; i < turned.size(); ++i) {
+            const std::int64_t d = corruption_deed(view_, turned[i]);
+            deed_of[i] = d;
+            if (d >= 1 && d <= 7) {
+                ++deeds;
+                ++by_deed[static_cast<std::size_t>(d - 1)];
+                deed_event[i] = deed_event_of(view_, turned[i]);
+            }
+        }
+        // Who cites each 117 or 118 (events of kinds other than 117 to 119).
+        std::vector<std::uint8_t> aftermath(all.size(), 0);
+        std::vector<std::uint8_t> beyond(turned.size(), 0);
+        for (const HistoryView::Event& e : events_) {
+            const Id k = e.row.kind;
+            if (k == k117 || k == k118 || k == k119) {
+                continue;
+            }
+            for (const Id c : e.causes) {
+                const auto it = std::lower_bound(all.begin(), all.end(), c);
+                if (it != all.end() && *it == c) {
+                    aftermath[static_cast<std::size_t>(it - all.begin())] = 1;
+                }
+                const auto jt = std::lower_bound(turned.begin(), turned.end(), c);
+                if (jt != turned.end() && *jt == c &&
+                    deed_event[static_cast<std::size_t>(jt - turned.begin())] != e.row.id) {
+                    beyond[static_cast<std::size_t>(jt - turned.begin())] = 1;
+                }
+            }
+        }
+        std::int64_t n_after = 0, n_beyond = 0;
+        for (const std::uint8_t x : aftermath) {
+            n_after += x;
+        }
+        for (const std::uint8_t x : beyond) {
+            n_beyond += x;
+        }
+        // Deed wars fought and deed claims pursued.
+        std::vector<Id> wars, claims;
+        for (std::size_t i = 0; i < turned.size(); ++i) {
+            if (deed_of[i] == 1 && deed_event[i] != 0) {
+                wars.push_back(deed_event[i]);
+            } else if (deed_of[i] == 2 && deed_event[i] != 0) {
+                claims.push_back(deed_event[i]);
+            }
+        }
+        std::stable_sort(wars.begin(), wars.end());
+        std::stable_sort(claims.begin(), claims.end());
+        std::vector<std::uint8_t> fought(wars.size(), 0), pursued(claims.size(), 0);
+        for (const HistoryView::Event& e : events_) {
+            const Id k = e.row.kind;
+            const bool battle = kinds_.battle_kind(k) || (siege_kind != 0 && k == siege_kind);
+            const bool declared = k == kinds_.war_declared;
+            if (!battle && !declared) {
+                continue;
+            }
+            for (const Id c : e.causes) {
+                if (battle) {
+                    const auto it = std::lower_bound(wars.begin(), wars.end(), c);
+                    if (it != wars.end() && *it == c) {
+                        fought[static_cast<std::size_t>(it - wars.begin())] = 1;
+                    }
+                } else {
+                    const auto it = std::lower_bound(claims.begin(), claims.end(), c);
+                    if (it != claims.end() && *it == c && c < e.row.id) {
+                        pursued[static_cast<std::size_t>(it - claims.begin())] = 1;
+                    }
+                }
+            }
+        }
+        std::int64_t n_fought = 0, n_pursued = 0;
+        for (const std::uint8_t x : fought) {
+            n_fought += x;
+        }
+        for (const std::uint8_t x : pursued) {
+            n_pursued += x;
+        }
+        put("dark_deeds", deeds);
+        for (std::size_t i = 0; i < by_deed.size(); ++i) {
+            static constexpr std::array<std::string_view, 7> KEYS = {"deeds_war",      "deeds_claim", "deeds_betray",
+                                                                     "deeds_expel",    "deeds_suppress",
+                                                                     "deeds_exile",    "deeds_tyranny"};
+            put(std::string(KEYS[i]), by_deed[i]);
+        }
+        put("corruptions_aftermath", n_after);
+        put("corruptions_beyond_deed", n_beyond);
+        put("deed_wars_fought", n_fought);
+        put("deed_claims_pursued", n_pursued);
     }
 
     // P5-08 10 item 8: appended at the end, in this order (full only).

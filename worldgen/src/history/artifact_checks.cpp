@@ -117,6 +117,18 @@ public:
         }
         return -1;
     }
+    // The causes of e, in stored order.
+    [[nodiscard]] std::vector<std::int64_t> causes(std::int64_t e) const {
+        std::vector<std::int64_t> out;
+        if (row(e) == nullptr) {
+            return out;
+        }
+        const auto [a, b] = causes_[static_cast<std::size_t>(e - 1)];
+        for (std::size_t i = a; i < b; ++i) {
+            out.push_back(t_.causes[i].cause);
+        }
+        return out;
+    }
     [[nodiscard]] bool caused_by(std::int64_t e, std::int64_t cause) const noexcept {
         if (row(e) == nullptr) {
             return false;
@@ -489,6 +501,176 @@ std::optional<std::string> one_cast_out_problem(const ArtifactTables& t, const L
     return std::nullopt;
 }
 
+// P5-11b 8: the deed of an event 117 of civilization c is an event of d's
+// kind naming c in its role (1 war_declared attacker, 2 claim or
+// claim_settlements claimant, 3 alliance_betrayed betrayer with motive 4, 4
+// people_expelled civilization with turned 1, 5 cult_suppressed
+// civilization, 6 exiled civilization with driven not 0, 7 tyranny
+// civilization).
+bool is_deed_event(const Log& log, std::int64_t x, std::int64_t d, std::int64_t c) {
+    const std::string_view k = log.key(x);
+    switch (d) {
+        case 1: return k == "war_declared" && log.role(x, "attacker") == c;
+        case 2: return (k == "claim" || k == "claim_settlements") && log.role(x, "claimant") == c;
+        case 3: return k == "alliance_betrayed" && log.role(x, "betrayer") == c && log.value(x, "motive") == 4;
+        case 4: return k == "people_expelled" && log.role(x, "civilization") == c && log.value(x, "turned") == 1;
+        case 5: return k == "cult_suppressed" && log.role(x, "civilization") == c;
+        case 6: return k == "exiled" && log.role(x, "civilization") == c && log.value(x, "driven") > 0;
+        case 7: return k == "tyranny" && log.role(x, "civilization") == c;
+        default: return false;
+    }
+}
+
+// Whether ruler f reigns over c in `year` (its ruled row).
+bool rules_in(const ArtifactTables& t, std::int64_t f, std::int64_t c, std::int64_t year) {
+    constexpr auto fig_type = static_cast<std::int64_t>(EntityType::figure);
+    constexpr auto civ_type = static_cast<std::int64_t>(EntityType::civilization);
+    return std::any_of(t.relations.begin(), t.relations.end(), [&](const db::RelationRow& r) {
+        return r.kind == "ruled" && r.a_type == fig_type && r.a_id == f && r.b_type == civ_type && r.b_id == c &&
+               r.since <= year && (!r.until || *r.until >= year);
+    });
+}
+
+// P5-11b 8, checks 1 to 6 in their order, after P5-11a's.
+std::optional<std::string> deed_problem(const ArtifactTables& t, const Log& log) {
+    const auto at = [](std::int64_t e) { return "corrupt table 'event': row " + text(e) + ": "; };
+    // The events citing each event 117, ascending.
+    std::vector<std::vector<std::int64_t>> cited_by(t.events.size() + 1);
+    for (const db::EventCauseRow& r : t.causes) {
+        if (r.cause >= 1 && static_cast<std::uint64_t>(r.cause) <= t.events.size() &&
+            log.key(r.cause) == "artifact_corrupted") {
+            cited_by[static_cast<std::size_t>(r.cause)].push_back(r.event);
+        }
+    }
+    const auto year_of = [&](std::int64_t e) { return log.row(e) != nullptr ? log.row(e)->year : -1; };
+    const auto corruption_of = [&](std::int64_t e, std::int64_t c, std::int64_t year) {
+        std::vector<std::int64_t> out;
+        for (const std::int64_t x : log.causes(e)) {
+            if (log.key(x) == "artifact_corrupted" && log.role(x, "civilization") == c &&
+                (year < 0 || year_of(x) == year)) {
+                out.push_back(x);
+            }
+        }
+        return out;
+    };
+    // 1. The deed of each event 117.
+    for (const db::EventRow& e : t.events) {
+        if (log.key(e.id) != "artifact_corrupted") {
+            continue;
+        }
+        // A value the stored catalogue does not have (a world before 0.33.0)
+        // reads as 0 here and below.
+        const std::int64_t d = std::max<std::int64_t>(0, log.value(e.id, "deed"));
+        if (d > 7) {
+            return at(e.id) + "artifact_corrupted deed " + text(d) + " outside 0 to 7";
+        }
+        if (d == 0) {
+            continue;
+        }
+        const std::int64_t c = log.role(e.id, "civilization");
+        bool found = false;
+        for (const std::int64_t x : cited_by[static_cast<std::size_t>(e.id)]) {
+            found = found || (x > e.id && year_of(x) == e.year && is_deed_event(log, x, d, c));
+        }
+        if (!found) {
+            return at(e.id) + "artifact_corrupted deed " + text(d) + " has no deed event";
+        }
+    }
+    for (const db::EventRow& e : t.events) {
+        const std::string_view k = log.key(e.id);
+        if (k == "tyranny") {  // 2.
+            const std::int64_t c = log.role(e.id, "civilization");
+            std::int64_t n117 = 0;
+            for (const std::int64_t x : log.causes(e.id)) {
+                n117 += log.key(x) == "artifact_corrupted" ? 1 : 0;
+            }
+            const std::vector<std::int64_t> mine = corruption_of(e.id, c, e.year);
+            bool ok = n117 == 1 && mine.size() == 1;
+            if (ok) {
+                const std::int64_t x = mine.front();
+                const std::int64_t temper = log.value(x, "temper");
+                const std::int64_t act = log.value(e.id, "act");
+                const std::int64_t ruler = log.role(e.id, "ruler");
+                ok = log.value(x, "deed") == 7 && log.role(x, "artifact") == log.role(e.id, "artifact") &&
+                     ((temper == 1 && (act == 1 || act == 2)) || (temper == 3 && (act == 3 || act == 4))) &&
+                     (ruler == 0 || rules_in(t, ruler, c, e.year));
+            }
+            if (!ok) {
+                return at(e.id) + "tyranny does not follow its corruption";
+            }
+        } else if (k == "alliance_betrayed") {  // 3.
+            const std::int64_t m = log.value(e.id, "motive");
+            const std::int64_t c = log.role(e.id, "betrayer");
+            bool ok = true;
+            if (m == 4) {
+                bool any = false;
+                for (const std::int64_t x : corruption_of(e.id, c, e.year)) {
+                    const std::int64_t d = log.value(x, "deed");
+                    any = any || d == 1 || d == 3;
+                }
+                ok = any;
+            } else {
+                for (const std::int64_t x : log.causes(e.id)) {
+                    if (log.key(x) != "artifact_corrupted") {
+                        continue;
+                    }
+                    bool via_war = false;
+                    for (const std::int64_t w : log.causes(e.id)) {
+                        via_war = via_war || (log.key(w) == "war_declared" && log.caused_by(w, x));
+                    }
+                    ok = ok && via_war;
+                }
+            }
+            if (!ok) {
+                return at(e.id) + "alliance_betrayed motive " + text(m) + " and its corruption disagree";
+            }
+        } else if (k == "exiled") {  // 4.
+            const std::int64_t v = std::max<std::int64_t>(0, log.value(e.id, "driven"));
+            const std::int64_t f = log.role(e.id, "figure");
+            const std::int64_t c = log.role(e.id, "civilization");
+            bool ok = v == 0 || v == 3 || v == 4;
+            if (ok && v != 0) {
+                const bool role_ok = dense_has(t.figures, f) && t.figures[static_cast<std::size_t>(f - 1)].role == v;
+                bool deed6 = false;
+                for (const std::int64_t x : corruption_of(e.id, c, -1)) {
+                    deed6 = deed6 || log.value(x, "deed") == 6;
+                }
+                ok = role_ok && deed6;
+            } else if (ok) {
+                bool dispute = false;
+                for (const std::int64_t x : log.causes(e.id)) {
+                    dispute = dispute || log.key(x) == "succession_disputed";
+                }
+                ok = dispute;
+            }
+            if (!ok) {
+                return at(e.id) + "exiled driven " + text(v) + " and its causes disagree";
+            }
+        } else if (k == "people_expelled") {  // 5.
+            const std::int64_t v = std::max<std::int64_t>(0, log.value(e.id, "turned"));
+            const std::int64_t c = log.role(e.id, "civilization");
+            bool ok = v == 0 || v == 1;
+            if (ok && v == 1) {
+                bool deed4 = false;
+                for (const std::int64_t x : corruption_of(e.id, c, -1)) {
+                    deed4 = deed4 || log.value(x, "deed") == 4;
+                }
+                ok = deed4;
+            }
+            if (!ok) {
+                return at(e.id) + "people_expelled turned and its causes disagree";
+            }
+        } else if (k == "figure_died") {  // 6.
+            for (const std::int64_t x : log.causes(e.id)) {
+                if (log.key(x) == "artifact_cast_out") {
+                    return at(e.id) + "figure_died cites a casting out";
+                }
+            }
+        }
+    }
+    return std::nullopt;
+}
+
 std::optional<std::string> corrupted_problem(const ArtifactTables& t, const Log& log) {
     for (const db::EventRow& e : t.events) {
         if (log.key(e.id) != "artifact_corrupted") {
@@ -515,7 +697,7 @@ std::optional<std::string> corrupted_problem(const ArtifactTables& t, const Log&
             return why;
         }
     }
-    return std::nullopt;
+    return deed_problem(t, log);
 }
 
 std::optional<std::string> event_problem(const ArtifactTables& t, const Log& log) {

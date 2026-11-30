@@ -485,6 +485,16 @@ void PantheonSubsystem::faiths(StepContext& ctx) {
         if (!chance_pm(ctx.draw(keys_[SUPPRESS], word(k), word(c), 0), p)) {
             continue;
         }
+        (void)suppress(ctx, k, c, {latest_.at({k, c})});
+    }
+}
+
+std::int64_t PantheonSubsystem::suppress(StepContext& ctx, std::int64_t k, std::int64_t c,
+                                         std::vector<std::int64_t> causes) {
+    const State& state = ctx.state();
+    const std::int64_t y = ctx.year();
+    const std::int64_t g = cults_[static_cast<std::size_t>(k - 1)].god;
+    {
         const bool last = cult_realms(k) == 1;
         bool hidden = false;
         std::int64_t sanctum_region = 0;
@@ -511,7 +521,9 @@ void PantheonSubsystem::faiths(StepContext& ctx) {
             e.participants.push_back(Participant{"sanctum", EntityType::site, s2});
         }
         e.values = {hidden ? 1 : 0};
-        e.causes = {latest_.at({k, c})};
+        std::stable_sort(causes.begin(), causes.end());
+        causes.erase(std::unique(causes.begin(), causes.end()), causes.end());
+        e.causes = std::move(causes);
         const std::int64_t ev = ctx.append(e);
         suppressed_[{k, c}] = ctx.year();  // P5-11 12.2
         // 1. The realm's cult_in closes; its temples of the cult end (8).
@@ -548,7 +560,40 @@ void PantheonSubsystem::faiths(StepContext& ctx) {
         }
         add(g, c, -tuning_.suppress_points, ev, y);
         stats_.suppressed += 1;
+        return ev;
     }
+}
+
+// --- P5-11b 4.1 S: the dark deed's suppression ---------------------------------------------------------------
+
+std::int64_t PantheonSubsystem::suppress_target(const StepContext& ctx, std::int64_t c) const {
+    const auto faith = faith_of_.find(c);
+    for (const auto& [key, ev] : cult_in_) {  // ascending (k, c)
+        (void)ev;
+        const std::int64_t k = key.first;
+        if (key.second != c || k < 1 || static_cast<std::size_t>(k) > cults_.size()) {
+            continue;
+        }
+        // A cult founded in this step waits for the next (E4): in Q4 the
+        // pantheon has run before the deed; in T3 it has not run this tick.
+        if (ctx.step() == Step::q4 && k > settled_cults_) {
+            continue;
+        }
+        const Cult& cult = cults_[static_cast<std::size_t>(k - 1)];
+        if (cult.status != 1 || god(cult.god).camp == 2 || (faith != faith_of_.end() && faith->second.first == k)) {
+            continue;
+        }
+        return k;
+    }
+    return 0;
+}
+
+std::int64_t PantheonSubsystem::deed_suppress(StepContext& ctx, std::int64_t k, std::int64_t c, std::int64_t cause) {
+    if (k == 0 || suppress_target(ctx, c) != k) {
+        fail("history: pantheon: deed_suppress: faction " + int_text(k) + " of civilization " + int_text(c) +
+             " cannot be put down");
+    }
+    return suppress(ctx, k, c, {latest_.at({k, c}), cause});
 }
 
 // --- P5-11 r4 7.9: the faith reads of the artifacts ----------------------------------------------------

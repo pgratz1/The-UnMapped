@@ -176,6 +176,18 @@ public:
     // reign, has ended or has a corruption in force); for a general or hero,
     // fatal unless it lives, has role 3 or 4 and is not corrupted.
     void cast_out(StepContext& context, std::int64_t figure, std::int64_t civ, std::int64_t event);
+    // P5-11b 4.2, 4.4: the dark deed's seams. answer_declaration runs the
+    // log's reading of the war_declared `war` now (with T3's appointments),
+    // and the next read_log skips it. exile_target is the first that exists
+    // of: c's living generals serving a war (smallest id), c's other living
+    // generals (smallest id), c's living hero (not an outlaw); 0 none.
+    // deed_exile writes the exiled (driven = the figure's role) caused by
+    // `cause` and the figure's start_event, with the host of 6.5's exile,
+    // and exiles the figure (a general's side falls vacant, its served
+    // relation closes); fatal when f is not the target.
+    void answer_declaration(StepContext& context, std::int64_t war);
+    [[nodiscard]] std::int64_t exile_target(std::int64_t civ) const;
+    std::int64_t deed_exile(StepContext& context, std::int64_t civ, std::int64_t figure, std::int64_t cause);
     // P5-11a 12.1.
     [[nodiscard]] std::int64_t reign_permille(std::int64_t civ, std::int64_t year) const override;
     [[nodiscard]] std::int64_t spoils_permille_drawn(std::int64_t civ) const override;
@@ -326,8 +338,10 @@ private:
     void present(StepContext& context);
     void epithets(const StepContext& context);
     [[nodiscard]] std::int64_t deed_value(const StepContext& context, const Figure& f, std::int64_t deed) const;
-    // 6.5's reach.
+    // 6.5's reach; 6.5's exile host (the friendliest realm in reach not at
+    // war with civ, 0 none).
     [[nodiscard]] std::int64_t reach(const StepContext& context, std::int64_t from, std::int64_t to) const;
+    [[nodiscard]] std::int64_t exile_host(const StepContext& context, std::int64_t civ) const;
 
     PeoplesSubsystem& peoples_;
     MonstersSubsystem* sites_ = nullptr;
@@ -354,6 +368,7 @@ private:
     std::vector<TowerSite> towers_;                // P5-04a 21.4: kind 4 sites, ascending id
     std::map<std::int64_t, std::int64_t> last_raid_year_;  // P5-04a 21.5 item 3: per monster
     std::set<std::int64_t> pending_crises_;        // P5-04a 11 item 8 (A1): crises read without a secession
+    std::set<std::int64_t> answered_;              // P5-11b 4.2: deed wars read already
     stages::PlacenameData placenames_;             // tower names (P5-12 5.2)
     std::int64_t cursor_ = 1;
     bool ended_ = false;                           // 6.12 and 6.10 done

@@ -1515,27 +1515,34 @@ void ConflictSubsystem::update_strain(StepContext& ctx, std::int64_t years, std:
         if (allowed.empty()) {
             continue;
         }
-        const std::int64_t race = race_of_civ(ctx, a).id;
-        const std::vector<std::int64_t>& wanted = snap.at(a).wanted;
-        const auto wr = wronged_.find(key);
-        FrontEntry pick_entry = allowed.front();
-        std::tuple<std::int64_t, std::int64_t, std::int64_t, std::int64_t> best_key{};
-        bool first = true;
-        for (const FrontEntry& e : allowed) {
-            const bool held = ctx.state().region(e.region).owner == b;
-            const bool wronged_held = held && wr != wronged_.end() && wr->second.count(e.region) != 0;
-            const bool wanted_held = held && std::binary_search(wanted.begin(), wanted.end(), e.region);
-            const std::tuple<std::int64_t, std::int64_t, std::int64_t, std::int64_t> k{
-                wronged_held ? 0 : 1, wanted_held ? 0 : 1, -target_key_value(ctx, race, e), e.region};
-            if (first || k < best_key) {
-                pick_entry = e;
-                best_key = k;
-                first = false;
-            }
-        }
-        const std::int64_t region = pick_entry.region;
+        const std::int64_t region = claim_goal(ctx, a, b, allowed, snap.at(a).wanted);
         claims_[key] = Claim{ctx.append(claim_event(ctx, a, b, region, {})), region};
     }
+}
+
+// 5.3: the smallest (wronged held 0, wanted held 0, -value, region) among the
+// allowed goals (P5-11b 4.1 C: shared with the deed's claim).
+std::int64_t ConflictSubsystem::claim_goal(const StepContext& ctx, std::int64_t a, std::int64_t b,
+                                           std::span<const FrontEntry> allowed,
+                                           std::span<const std::int64_t> wanted) const {
+    const std::int64_t race = race_of_civ(ctx, a).id;
+    const auto wr = wronged_.find(Pair{a, b});
+    FrontEntry pick_entry = allowed.front();
+    std::tuple<std::int64_t, std::int64_t, std::int64_t, std::int64_t> best_key{};
+    bool first = true;
+    for (const FrontEntry& e : allowed) {
+        const bool held = ctx.state().region(e.region).owner == b;
+        const bool wronged_held = held && wr != wronged_.end() && wr->second.count(e.region) != 0;
+        const bool wanted_held = held && std::binary_search(wanted.begin(), wanted.end(), e.region);
+        const std::tuple<std::int64_t, std::int64_t, std::int64_t, std::int64_t> k{
+            wronged_held ? 0 : 1, wanted_held ? 0 : 1, -target_key_value(ctx, race, e), e.region};
+        if (first || k < best_key) {
+            pick_entry = e;
+            best_key = k;
+            first = false;
+        }
+    }
+    return pick_entry.region;
 }
 
 // --- Tension (5.4) --------------------------------------------------------------------------------
@@ -1716,6 +1723,84 @@ void ConflictSubsystem::declare(StepContext& ctx, std::int64_t a, std::int64_t b
     w.goal_owner = state.region(goal).holder;  // r14 21.8: hold(G) at the declaration
     w.pop0 = {peoples_.view().population(ctx, a), peoples_.view().population(ctx, b)};
     wars_.push_back(w);
+}
+
+// --- The dark deed's seams (P5-11b 4.1 W and C, 4.4) ----------------------------------------------
+
+std::int64_t ConflictSubsystem::deed_war_target(const StepContext& ctx, std::int64_t c) const {
+    if (!prepared_ || ctx.step() != Step::t3 || !alive_visible(ctx, c) || attacking(c) || lying_low(ctx, c)) {
+        return 0;
+    }
+    const State& state = ctx.state();
+    std::int64_t best = 0;
+    for (const auto& [key, claim] : claims_) {  // ascending (a, b)
+        (void)claim;
+        const std::int64_t b = key.second;
+        if (key.first != c || !alive_visible(ctx, b) || contact_.count(key) == 0 || at_war(c, b) ||
+            !truce_over(ctx, c, b) || ctx.year() < checked_add(state.civ(b).founded_year, tuning_.shelter_years) ||
+            quarrel_held_back(ctx, c, b) || odds_of(ctx, c, b) < race_of_civ(ctx, c).odds_min ||
+            allowed_goals(ctx, b, live_front(ctx, c, b)).empty()) {
+            continue;
+        }
+        if (best == 0 || strain(c, b) > strain(c, best)) {
+            best = b;
+        }
+    }
+    return best;
+}
+
+std::optional<std::pair<std::int64_t, std::int64_t>> ConflictSubsystem::deed_claim_target(const StepContext& ctx,
+                                                                                          std::int64_t c) const {
+    if (!prepared_ || !alive_visible(ctx, c) || lying_low(ctx, c)) {
+        return std::nullopt;
+    }
+    std::int64_t best = 0;
+    std::vector<FrontEntry> best_allowed;
+    for (const std::int64_t b : alive_civs(ctx)) {  // ascending
+        const Pair key{c, b};
+        if (b == c || contact_.count(key) == 0 || claims_.count(key) != 0 || at_war(c, b) || !truce_over(ctx, c, b)) {
+            continue;
+        }
+        std::vector<FrontEntry> allowed = allowed_goals(ctx, b, live_front(ctx, c, b));
+        if (allowed.empty()) {
+            continue;
+        }
+        if (best == 0 || strain(c, b) > strain(c, best)) {
+            best = b;
+            best_allowed = std::move(allowed);
+        }
+    }
+    if (best == 0) {
+        return std::nullopt;
+    }
+    const std::vector<std::int64_t> wanted = peoples_.view().wanted_held(ctx, c);
+    return std::pair<std::int64_t, std::int64_t>{best, claim_goal(ctx, c, best, best_allowed, wanted)};
+}
+
+std::int64_t ConflictSubsystem::deed_declare(StepContext& ctx, std::int64_t c, std::int64_t b) {
+    if (deed_war_target(ctx, c) != b || b == 0) {
+        fail("history: conflict: deed_declare: civilization " + int_text(c) + " cannot declare on " + int_text(b));
+    }
+    const std::size_t before = wars_.size();
+    declare(ctx, c, b);
+    if (wars_.size() != before + 1) {
+        fail("history: conflict: deed_declare: civilization " + int_text(c) + " declared no war on " + int_text(b));
+    }
+    return wars_.back().declared;
+}
+
+std::int64_t ConflictSubsystem::deed_claim(StepContext& ctx, std::int64_t c, std::int64_t b, std::int64_t goal,
+                                           std::int64_t cause) {
+    const std::optional<std::pair<std::int64_t, std::int64_t>> target = deed_claim_target(ctx, c);
+    if (!target || target->first != b || target->second != goal) {
+        fail("history: conflict: deed_claim: civilization " + int_text(c) + " cannot claim on " + int_text(b));
+    }
+    const std::int64_t extra[] = {cause};
+    const std::int64_t ev = ctx.append(claim_event(ctx, c, b, goal, extra));
+    claims_[Pair{c, b}] = Claim{ev, goal};
+    std::int64_t& s = strain_[Pair{c, b}];
+    s = std::max(s, checked_mul(tuning_.claim_strain, 1000));
+    return ev;
 }
 
 // --- Joined allies (P5-04 7.6) ---------------------------------------------------------------------

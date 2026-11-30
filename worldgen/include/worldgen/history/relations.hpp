@@ -17,6 +17,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <set>
 #include <span>
 #include <string>
@@ -131,6 +132,20 @@ public:
     // but no contribution is kept (a quiet renewal has no event of its own).
     void credit_units(std::int64_t race_a, std::int64_t race_b, std::int64_t units);
 
+    // P5-11b 4.1 X, 4.4: the dark deed's expulsion. expel_target is the
+    // entry (s, g) of a standing visible settlement s owned by c (by both the
+    // subsystem's owner and the state's), g not the ruling race, standing at
+    // most 1, share at most expel_share_max and people (pop x share div
+    // 1000) at least migrate_min, with expel_gap_years since c's last
+    // expulsion: the largest people, ties smallest s, then smallest g; none
+    // when nothing qualifies. The hatred band and P5-04a 8's long-settled
+    // rule are not required. deed_expel writes the people_expelled (turned
+    // 1) caused by the entry's since_event and `cause`, with the body of
+    // 6.5 after its draw, and returns it; fatal when (s, g) is not the target.
+    [[nodiscard]] std::optional<std::pair<std::int64_t, std::int64_t>> expel_target(const StepContext& context,
+                                                                                    std::int64_t civ) const;
+    std::int64_t deed_expel(StepContext& context, std::int64_t settlement, std::int64_t race, std::int64_t cause);
+
     // 6.7: the rows of race_relation and settlement_race of year E - 1,
     // called by the stage once the engine has run. Idempotent.
     void finish(std::int64_t end_year);
@@ -226,6 +241,11 @@ private:
     void read_log(const StepContext& context);
     void owner_changes(const StepContext& context);
     void expulsions(StepContext& context);
+    // 6.5's body after the draw (P5-11b 4.2): the event of entry i of
+    // settlement id (values people, standing, years, turned), then the gap,
+    // the population, the entry removed, the fill and the displacement.
+    std::int64_t expel(StepContext& context, std::int64_t settlement, std::size_t index, std::int64_t people,
+                       std::vector<std::int64_t> causes, std::int64_t turned);
     void decay(std::int64_t years);
     void war_foes(const StepContext& context);
     void peace(const StepContext& context);

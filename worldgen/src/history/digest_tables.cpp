@@ -947,6 +947,89 @@ std::string_view phase_kind_word(std::int64_t kind) noexcept {
     }
 }
 
+std::string_view dark_deed_word(std::int64_t deed) noexcept {
+    static constexpr std::array<std::string_view, 7> WORDS = {"war",         "claim", "betrayal", "expulsion",
+                                                              "suppression", "exile", "tyranny"};
+    return deed >= 1 && deed <= 7 ? WORDS[static_cast<std::size_t>(deed - 1)] : std::string_view("?");
+}
+
+namespace {
+
+// The value `key` of event e (-1 when absent); the first participant of `role`.
+std::int64_t event_value_of(const HistoryView& v, const HistoryView::Event& e, std::string_view key) {
+    const KindDef* k = v.catalogue().find_id(e.row.kind);
+    const std::int64_t seq = k != nullptr ? k->value_seq(key) : 0;
+    return seq >= 1 && static_cast<std::size_t>(seq) <= e.values.size() ? e.values[static_cast<std::size_t>(seq - 1)]
+                                                                        : -1;
+}
+
+std::int64_t event_role_of(const HistoryView& v, const HistoryView::Event& e, std::string_view role) {
+    const KindDef* k = v.catalogue().find_id(e.row.kind);
+    const RoleDef* r = k != nullptr ? k->find_role(role) : nullptr;
+    if (r == nullptr) {
+        return 0;
+    }
+    for (const db::EventParticipantRow& p : e.participants) {
+        if (p.role == r->seq) {
+            return p.entity_id;
+        }
+    }
+    return 0;
+}
+
+}  // namespace
+
+std::int64_t corruption_deed(const HistoryView& v, std::int64_t corruption) {
+    const HistoryView::Event* e = v.event(corruption);
+    const KindDef* k = v.catalogue().find("artifact_corrupted");
+    if (e == nullptr || k == nullptr || e->row.kind != k->id) {
+        return 0;
+    }
+    return std::max<std::int64_t>(0, event_value_of(v, *e, "deed"));
+}
+
+std::int64_t deed_event_of(const HistoryView& v, std::int64_t corruption) {
+    const std::int64_t d = corruption_deed(v, corruption);
+    if (d == 0) {
+        return 0;
+    }
+    const HistoryView::Event* e = v.event(corruption);
+    const std::int64_t c = event_role_of(v, *e, "civilization");
+    for (std::int64_t x = corruption + 1;; ++x) {
+        const HistoryView::Event* ex = v.event(x);
+        if (ex == nullptr) {
+            return 0;
+        }
+        if (std::find(ex->causes.begin(), ex->causes.end(), corruption) == ex->causes.end()) {
+            continue;
+        }
+        const KindDef* kx = v.catalogue().find_id(ex->row.kind);
+        const std::string_view key = kx != nullptr ? std::string_view(kx->key) : std::string_view();
+        bool ok = false;
+        switch (d) {
+            case 1: ok = key == "war_declared" && event_role_of(v, *ex, "attacker") == c; break;
+            case 2: ok = (key == "claim" || key == "claim_settlements") && event_role_of(v, *ex, "claimant") == c; break;
+            case 3:
+                ok = key == "alliance_betrayed" && event_role_of(v, *ex, "betrayer") == c &&
+                     event_value_of(v, *ex, "motive") == 4;
+                break;
+            case 4:
+                ok = key == "people_expelled" && event_role_of(v, *ex, "civilization") == c &&
+                     event_value_of(v, *ex, "turned") == 1;
+                break;
+            case 5: ok = key == "cult_suppressed" && event_role_of(v, *ex, "civilization") == c; break;
+            case 6:
+                ok = key == "exiled" && event_role_of(v, *ex, "civilization") == c && event_value_of(v, *ex, "driven") > 0;
+                break;
+            case 7: ok = key == "tyranny" && event_role_of(v, *ex, "civilization") == c; break;
+            default: break;
+        }
+        if (ok) {
+            return x;
+        }
+    }
+}
+
 std::string_view settlement_kind_word(std::int64_t kind) noexcept {
     switch (kind) {
         case 1: return "hamlet";

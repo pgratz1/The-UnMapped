@@ -505,6 +505,24 @@ public:
     // r22 24.2: 20.6 item 3's odds of a's claim on b without the aggression
     // discount: min(1000, force(a) x 1000 div max(1, fb x declare_ratio div 1000)).
     [[nodiscard]] std::int64_t strength_of(const StepContext& context, std::int64_t a, std::int64_t b) const;
+    // P5-11b 4.1 W, C and 4.4: the dark deed's seams. deed_war_target is the
+    // b with a claim (c, b) that could be declared on by every condition of
+    // 7.2 but declare_min and the draw (and with an allowed goal), the
+    // largest strain(c, b), ties smallest b; 0 none, and 0 when the step is
+    // not T3. deed_claim_target is the b in contact with c, with no claim
+    // (c, b), no war, the truce over and an allowed goal, the largest strain,
+    // ties smallest b, with the goal the claim loop would choose; none when c
+    // lies low. deed_declare declares as 7.2 does (a fresh claim first when
+    // the goal moved) and returns the war_declared, fatal when it cannot;
+    // deed_claim writes the claim (kind 20, or 39 when b does not hold the
+    // goal, as the claim loop), caused by `cause`, raises strain(c, b) to
+    // claim_strain x 1000 and returns the claim event.
+    [[nodiscard]] std::int64_t deed_war_target(const StepContext& context, std::int64_t civ) const;
+    [[nodiscard]] std::optional<std::pair<std::int64_t, std::int64_t>> deed_claim_target(const StepContext& context,
+                                                                                         std::int64_t civ) const;
+    std::int64_t deed_declare(StepContext& context, std::int64_t civ, std::int64_t target);
+    std::int64_t deed_claim(StepContext& context, std::int64_t civ, std::int64_t target, std::int64_t goal,
+                            std::int64_t cause);
     // r14 21.12: the civilizations whose awakening quarrel waits for a people.
     [[nodiscard]] const std::set<std::int64_t>& quarrel_pending() const noexcept { return quarrel_pending_; }
 
@@ -580,6 +598,11 @@ private:
     [[nodiscard]] bool weary(const StepContext& context, std::int64_t defender, std::int64_t region) const;
     [[nodiscard]] std::vector<FrontEntry> allowed_goals(const StepContext& context, std::int64_t b,
                                                         std::span<const FrontEntry> front) const;
+    // 5.3 (P5-11b 4.1 C): the goal of a's claim on b among the non-empty
+    // allowed goals: wronged land, wanted land, target_key_value, region.
+    [[nodiscard]] std::int64_t claim_goal(const StepContext& context, std::int64_t a, std::int64_t b,
+                                          std::span<const FrontEntry> allowed,
+                                          std::span<const std::int64_t> wanted) const;
     [[nodiscard]] std::optional<Flight> flight_plan(const StepContext& context, std::int64_t x, std::int64_t y,
                                                     std::int64_t t) const;
     // P5-07 7.3: 20.1's destination for `race` fleeing region `from` with h(D)

@@ -268,7 +268,7 @@ EventCatalogue build_compiled() {
                               {role(1, "settlement", EntityType::settlement, 1, 1),
                                role(2, "civilization", EntityType::civilization, 1, 1),
                                role(3, "race", EntityType::race, 1, 1)},
-                              {"people", "standing", "years"}, 0, {}});
+                              {"people", "standing", "years", "turned"}, 0, {}});  // P5-11b 6.1: turned
     // P5-04 8.1 (generator 0.26.0): kinds 63 to 78, alliances, trade, the
     // spoils of allied wars, mines and arms.
     const auto civ = [](std::int64_t seq, std::string_view name, std::int64_t lo = 1, std::int64_t hi = 1) {
@@ -317,7 +317,7 @@ EventCatalogue build_compiled() {
                               {civ(1, "civilization"), fig(2, "ruler"), fig(3, "claimant"), civ(4, "new_realm", 0, 1)},
                               {"outcome"}, 0, {}});
     c.kinds.push_back(KindDef{82, "exiled", true, 1, 0, {fig(1, "figure"), civ(2, "civilization"), civ(3, "host", 0, 1)},
-                              {"hosted"}, 0, {}});
+                              {"hosted", "driven"}, 0, {}});  // P5-11b 6.1: driven
     c.kinds.push_back(KindDef{83, "reigned_at_end", false, 1, 0, fig_civ(), {}, 0, {}});
     c.kinds.push_back(KindDef{84, "general_appointed", true, 1, 0,
                               {fig(1, "figure"), civ(2, "civilization"), civ(3, "enemy")}, {"again"}, 0, {}});
@@ -418,8 +418,8 @@ EventCatalogue build_compiled() {
                               {art(), fig(2, "figure"), civ(3, "civilization")}, {}, 0, {}});
     // P5-11 r2 8.4: kind 117, a ruler turned by an evil artifact its realm keeps.
     c.kinds.push_back(KindDef{117, "artifact_corrupted", true, 1, 2,
-                              {art(), civ(2, "civilization"), role(3, "god", EntityType::god, 1, 1)}, {"temper"}, 0,
-                              {}});
+                              {art(), civ(2, "civilization"), role(3, "god", EntityType::god, 1, 1)},
+                              {"temper", "deed"}, 0, {}});  // P5-11b 6.1: deed
     // P5-11 r3 8.5: kind 118, a general or hero turned by the evil artifact it bears.
     c.kinds.push_back(KindDef{118, "bearer_corrupted", true, 1, 0,
                               {art(), fig(2, "figure"), civ(3, "civilization"), role(4, "god", EntityType::god, 1, 1)},
@@ -429,6 +429,11 @@ EventCatalogue build_compiled() {
     c.kinds.push_back(KindDef{119, "artifact_cast_out", true, 1, 0,
                               {art(), civ(2, "civilization"), role(3, "god", EntityType::god, 1, 1), fig(4, "figure")},
                               {"role"}, 0, {}});
+    // P5-11b 6.1 (generator 0.33.0): kind 120, a corrupted ruler's cruelty
+    // inside its realm (deed 7).
+    c.kinds.push_back(KindDef{120, "tyranny", true, 1, 2,
+                              {civ(1, "civilization"), fig(2, "ruler", 0, 1), role(3, "artifact", EntityType::artifact, 1, 1)},
+                              {"act"}, 0, {}});
     return c;
 }
 
@@ -494,7 +499,24 @@ enum class TokenType : std::uint8_t {
 // under: P5-06 7.9.
 // died: P5-04a 10 item 5.
 // titled: P5-08 8.2.
-enum class Form : std::uint8_t { name, plural, adjective, all, kind, raid, its, aside, where, with, against, under, died, titled };
+// bare: P5-11b 5.4.
+enum class Form : std::uint8_t {
+    name,
+    plural,
+    adjective,
+    all,
+    kind,
+    raid,
+    its,
+    aside,
+    where,
+    with,
+    against,
+    under,
+    died,
+    titled,
+    bare
+};
 
 struct Token {
     TokenType type = TokenType::literal;
@@ -740,6 +762,8 @@ std::optional<std::string> classify(const KindDef& kind, std::string_view body, 
             out.form = Form::under;
         } else if (*form == "titled") {  // P5-08 8.2
             out.form = Form::titled;
+        } else if (*form == "bare") {  // P5-11b 5.4
+            out.form = Form::bare;
         } else {
             return unknown;
         }
@@ -759,6 +783,9 @@ std::optional<std::string> classify(const KindDef& kind, std::string_view body, 
     }
     if (out.form == Form::titled && r->type != EntityType::god) {
         return "form 'titled' needs a god role" + where;
+    }
+    if (out.form == Form::bare && r->type != EntityType::figure) {
+        return "form 'bare' needs a figure role" + where;
     }
     if (out.form == Form::under && r->type != EntityType::figure && r->type != EntityType::civilization) {
         return "form 'under' needs a figure or civilization role" + where;
@@ -1605,9 +1632,11 @@ void HistoryView::epithet_events(std::span<const db::EventRow> events,
             note(cast, p.entity_id, p.event);
         }
     }
+    epithet_by_corruption_.assign(epithet_event_.size(), 0);
     for (std::size_t i = 0; i < n && i < epithet_event_.size(); ++i) {
         if (!figure_rows_[i].epithet.empty()) {
             epithet_event_[i] = corrupt[i] != 0 ? corrupt[i] : cast[i];
+            epithet_by_corruption_[i] = corrupt[i] != 0 ? 1 : 0;
         }
     }
 }
@@ -1620,10 +1649,22 @@ std::int64_t HistoryView::epithet_event(std::int64_t figure) const noexcept {
 
 const std::string* HistoryView::figure_name_at_event(std::int64_t figure, std::int64_t event) const noexcept {
     const std::int64_t earned = epithet_event(figure);
-    if (earned != 0 && event < earned && static_cast<std::uint64_t>(figure) <= figure_plain_.size()) {
+    // P5-11b 5.4: the corruption that earns the epithet is told before the
+    // name changes (e = epithet_event of kind 117 or 118).
+    const bool by_corruption = figure >= 1 && static_cast<std::uint64_t>(figure) <= epithet_by_corruption_.size() &&
+                               epithet_by_corruption_[static_cast<std::size_t>(figure - 1)] != 0;
+    const bool before = event < earned || (event == earned && by_corruption);
+    if (earned != 0 && before && static_cast<std::uint64_t>(figure) <= figure_plain_.size()) {
         return &figure_plain_[static_cast<std::size_t>(figure - 1)];
     }
     return name(EntityType::figure, figure);
+}
+
+const std::string* HistoryView::figure_plain_name(std::int64_t figure) const noexcept {
+    if (figure < 1 || static_cast<std::uint64_t>(figure) > figure_plain_.size()) {
+        return nullptr;
+    }
+    return &figure_plain_[static_cast<std::size_t>(figure - 1)];
 }
 
 std::int64_t HistoryView::ruler_at_event(std::int64_t civ, std::int64_t event) const noexcept {
@@ -2220,7 +2261,7 @@ std::optional<std::string> alliance_tables_problem(const MonsterTables& t, const
             hi = 2;
         } else if (k == "alliance_betrayed" && v.seq == kind->value_seq("motive")) {
             key = "motive";
-            hi = 3;
+            hi = 4;  // P5-11b 5.2: 4 turned
         } else if ((k == "alliance_betrayed" || k == "alliance_spurned") && v.seq == kind->value_seq("years")) {
             key = "years";
             hi = t.end_year - 1;
@@ -3002,6 +3043,17 @@ std::optional<std::string> figure_tables_problem(const FigureTables& t) {
             outlaws.insert(participant(e.id, "figure"));
         }
     }
+    // P5-11b 8.4: the figures named by an exiled of driven 3 or 4.
+    std::set<std::int64_t> driven_out;
+    for (const db::EventValueRow& v : t.values) {
+        if (v.event < 1 || v.event > n_events || kind_key(v.event) != "exiled" || (v.value != 3 && v.value != 4)) {
+            continue;
+        }
+        const KindDef* ek = cat.find("exiled");
+        if (ek != nullptr && v.seq == ek->value_seq("driven")) {
+            driven_out.insert(participant(v.event, "figure"));
+        }
+    }
     // figure (F1 to F28).
     std::map<std::string, std::vector<std::int64_t>> by_name;  // earlier ids per name
     std::map<std::int64_t, std::pair<std::int64_t, std::int64_t>> last_reign;  // civ -> (reign_no, figure)
@@ -3090,7 +3142,8 @@ std::optional<std::string> figure_tables_problem(const FigureTables& t) {
             return at + "skill " + int_text(r.skill) + " outside 1 to 1000";
         }
         if (r.skill != 0 && r.role != 3 && r.role != 6) return at + "skill " + int_text(r.skill) + " of a " + word;
-        if (r.status == 2 && r.role != 2 && !(r.role == 4 && outlaws.count(r.id) != 0)) {
+        if (r.status == 2 && r.role != 2 && !(r.role == 4 && outlaws.count(r.id) != 0) &&
+            !((r.role == 3 || r.role == 4) && driven_out.count(r.id) != 0)) {
             return at + "in exile but not a claimant";
         }
     }
@@ -3173,7 +3226,8 @@ std::optional<std::string> figure_tables_problem(const FigureTables& t) {
                 // Engineer's reading: search_abandoned ends a war too (P3-06 r10 20.17).
                 const bool ends = uk == "peace" || uk == "war_won" || uk == "truce" || uk == "civ_conquered" ||
                                   uk == "civ_ended" || uk == "search_abandoned" ||
-                                  ((uk == "fell_in_battle" || uk == "figure_died" || uk == "hero_slain") &&
+                                  ((uk == "fell_in_battle" || uk == "figure_died" || uk == "hero_slain" ||
+                                    uk == "exiled") &&  // P5-11b 8.4: a general driven out by a deed
                                    participant(r.until_event, "figure") == r.a_id) ||
                                   (r.until_event != 0 && r.until_event == ending_of(r.b_id));
                 if (!ends) {
@@ -3733,6 +3787,13 @@ LinkedText render_event_linked(const HistoryView& view, std::int64_t event_id) {
                         monster_form(p.entity_id, t.form);  // P5-03a 7.1, P5-04a 10 item 5
                     } else if (t.form == Form::name) {
                         append_name(name_of(p, t.form), static_cast<EntityType>(p.entity_type), p.entity_id);
+                    } else if (t.form == Form::bare) {
+                        // P5-11b 5.4: the name and regnal number, never the epithet.
+                        const std::string* n = view.figure_plain_name(p.entity_id);
+                        if (n == nullptr) {
+                            fail(at + "no name for figure " + int_text(p.entity_id));
+                        }
+                        append_name(*n, EntityType::figure, p.entity_id);
                     } else if (t.form == Form::titled) {
                         // P5-08 8.2: the god's name, a space and its title.
                         append_name(name_of(p, Form::name), EntityType::god, p.entity_id);

@@ -22,6 +22,7 @@
 #include <set>
 #include <span>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -34,11 +35,15 @@
 namespace worldgen::history {
 
 class AllianceView;
+class AlliancesSubsystem;
+class ConflictSubsystem;
 class DivineView;
 class FiguresSubsystem;
 class FigureView;
 class MonstersSubsystem;
+class PantheonSubsystem;
 class PeoplesSubsystem;
+class RelationsSubsystem;
 
 // 7.1: what conflict and monsters read of the artifacts. Unset (tests, the
 // I0 build): every read 0.
@@ -113,6 +118,22 @@ struct ArtifactOccasion {
     friend bool operator==(const ArtifactOccasion&, const ArtifactOccasion&) = default;
 };
 
+// P5-11b 3.3: the dark deeds, codes 1 to 7 in this order (index code - 1),
+// and their keys in the weight records of 7.
+inline constexpr std::size_t DEED_COUNT = 7;
+enum DarkDeed : std::int64_t {
+    DEED_NONE = 0,
+    DEED_WAR = 1,
+    DEED_CLAIM = 2,
+    DEED_BETRAY = 3,
+    DEED_EXPEL = 4,
+    DEED_SUPPRESS = 5,
+    DEED_EXILE = 6,
+    DEED_TYRANNY = 7
+};
+inline constexpr std::array<std::string_view, DEED_COUNT> DEED_KEYS = {"war",      "claim", "betray", "expel",
+                                                                       "suppress", "exile", "tyranny"};
+
 // Definition history.artifacts (4.3), field for field. The defaults are the
 // code defaults: no occasion (inert), the others their starts.
 struct ArtifactsTuning {
@@ -140,6 +161,12 @@ struct ArtifactsTuning {
     std::int64_t cast_max_permille = 0, corrupt_ruler_sack_permille = 0;
     // P5-11a L-11: the Butcher gives no quarter (0: off).
     std::int64_t corrupt_battle_permille = 0;
+    // P5-11b 7: the deed weights for a warlike (1) and a grasping (3)
+    // corruption, in DEED_KEYS order (all 0: deeds off for that temper), b's
+    // grudge after deed 3, and the rising sight of 5.3. The code defaults
+    // turn all of it off.
+    std::array<std::int64_t, DEED_COUNT> deed_weight_warlike{}, deed_weight_grasping{};
+    std::int64_t deed_betray_grudge = 0, cast_repeat_permille = 0, cast_repeat_max_permille = 0;
 
     friend bool operator==(const ArtifactsTuning&, const ArtifactsTuning&) = default;
 };
@@ -164,6 +191,10 @@ struct ArtifactsStats {
     std::int64_t corrupted_by_faith = 0, faith_periods = 0;
     // P5-11a 5: sight tests made, events 119 by role (ruler, general, hero).
     std::int64_t cast_tests = 0, cast_by_rulers = 0, cast_by_generals = 0, cast_by_heroes = 0;
+    // P5-11b 3: deeds committed, by code (index code - 1); corruptions left
+    // unevaluated in Q4 for want of a budget of 2.
+    std::array<std::int64_t, DEED_COUNT> deeds{};
+    std::int64_t deed_waits = 0;
 };
 
 class ArtifactsSubsystem final : public Subsystem, public ArtifactView {
@@ -181,6 +212,14 @@ public:
     // the alliances no forge; without the sites no lair, temple or tower.
     void set_figures(FiguresSubsystem* figures) noexcept { figures_ = figures; }
     void set_alliances(const AllianceView* alliances) noexcept { alliances_ = alliances; }
+    // P5-11b 2: the shipped form, which also gives the deed seams of 4.4
+    // (betrayal, the war's answer).
+    void set_alliances(AlliancesSubsystem* alliances) noexcept;
+    // P5-11b 2: the deed seams of 4.4 (mutable, for them only). Without one,
+    // the deeds it commits are never possible.
+    void set_conflict(ConflictSubsystem* conflict) noexcept { conflict_ = conflict; }
+    void set_relations(RelationsSubsystem* relations) noexcept { relations_ = relations; }
+    void set_pantheon(PantheonSubsystem* pantheon) noexcept { pantheon_ = pantheon; }
     void set_sites(const MonstersSubsystem* monsters) noexcept { sites_ = monsters; }
     // r4 7.9: the pantheon's faith reads; without it no faith exposure.
     void set_divine(const DivineView* divine) noexcept { divine_ = divine; }
@@ -324,8 +363,9 @@ private:
     bool corrupt_periods(StepContext& context, std::int64_t civ, std::int64_t artifact);
     // r4 6.13: likewise for the faith exposure of c to the enshrined a.
     bool faith_periods(StepContext& context, std::int64_t civ, std::int64_t artifact);
+    // P5-11b 3.2: t the period year, jkey the corruption draw's third word.
     void corrupt(StepContext& context, std::int64_t civ, std::int64_t artifact, std::int64_t temper,
-                 std::int64_t faith_event);
+                 std::int64_t faith_event, std::int64_t year, std::int64_t jkey);
     [[nodiscard]] bool evil(const Artifact& a) const;
     [[nodiscard]] std::int64_t god_camp(std::int64_t god) const;  // -1 unknown
     // r4 6.13: the faith exposure of c to the evil artifact a (enshrined at an
@@ -345,21 +385,43 @@ private:
     // P5-11a 5.2, 5.5: the sight chance q of c's ruler at period year t, of
     // a bearer; the casting-out of a by the tempted figure (role 1 ruler of
     // c, else the bearer f of c); 5.3's place.
-    [[nodiscard]] std::int64_t ruler_sight(std::int64_t civ, std::int64_t year) const;
-    [[nodiscard]] std::int64_t bearer_sight(std::int64_t figure) const;
+    [[nodiscard]] std::int64_t ruler_sight(std::int64_t civ, std::int64_t artifact, std::int64_t year) const;
+    [[nodiscard]] std::int64_t bearer_sight(std::int64_t figure, std::int64_t artifact) const;
     void cast_out_of(StepContext& context, std::int64_t civ, std::int64_t artifact, std::int64_t role,
                      std::int64_t figure);
     [[nodiscard]] Place wild_place(const StepContext& context, std::int64_t region) const;
+    // P5-11b 3, 4 (artifacts_deed.cpp): whether deeds are on for a temper;
+    // the deed d of 3.3 (0 when off), the act of a tyranny, the possibility
+    // of 4.1, the commit of 4.2 (e the 117); the rising sight term of 5.3.
+    [[nodiscard]] const std::array<std::int64_t, DEED_COUNT>& deed_weights(std::int64_t temper) const;
+    [[nodiscard]] bool deeds_on(std::int64_t temper) const;
+    [[nodiscard]] std::int64_t choose_deed(const StepContext& context, std::int64_t civ, std::int64_t artifact,
+                                           std::int64_t temper, std::int64_t year, std::int64_t jkey) const;
+    [[nodiscard]] std::int64_t choose_act(std::int64_t civ, std::int64_t artifact, std::int64_t temper,
+                                          std::int64_t year, std::int64_t jkey) const;
+    [[nodiscard]] bool deed_possible(const StepContext& context, std::int64_t civ, std::int64_t deed) const;
+    void commit(StepContext& context, std::int64_t deed, std::int64_t civ, std::int64_t artifact, std::int64_t event,
+                std::int64_t act);
+    void tyranny(StepContext& context, std::int64_t civ, std::int64_t artifact, std::int64_t event, std::int64_t act);
+    [[nodiscard]] std::int64_t repeat_term(std::int64_t artifact) const;
+    // Q4 (3.2): false when u < p, the step is Q4, deeds are on for the
+    // temper u selects and c's budget is below 2 (the period waits).
+    [[nodiscard]] bool deed_budget_ok(const StepContext& context, std::int64_t civ, std::int64_t u, std::int64_t p) const;
 
     PeoplesSubsystem& peoples_;
     FiguresSubsystem* figures_ = nullptr;
     const AllianceView* alliances_ = nullptr;
     const MonstersSubsystem* sites_ = nullptr;
     const DivineView* divine_ = nullptr;
+    // P5-11b 2: the deed seams (4.4).
+    AlliancesSubsystem* allied_ = nullptr;
+    ConflictSubsystem* conflict_ = nullptr;
+    RelationsSubsystem* relations_ = nullptr;
+    PantheonSubsystem* pantheon_ = nullptr;
     ArtifactsTuning tuning_;
     std::vector<ArtifactKindDef> kinds_;  // index kind id - 1
     bool prepared_ = false;
-    std::array<std::uint64_t, 9> keys_{};
+    std::array<std::uint64_t, 11> keys_{};
     std::vector<std::pair<std::int64_t, std::int64_t>> god_camps_;   // r2 6.11: (god id, camp), ascending
     std::vector<std::pair<std::int64_t, std::int64_t>> race_camps_;  // (race id, camp), ascending
     std::vector<CultureData> cultures_;  // ascending culture id
@@ -381,6 +443,8 @@ private:
     // P5-11a 5.5: the sight tests made, (family 0 ruler or 1 bearer,
     // artifact, civ or figure, reign number or 0).
     std::set<std::tuple<std::int64_t, std::int64_t, std::int64_t, std::int64_t>> cast_tested_;
+    // P5-11b 5.3: per artifact, its events 117 and 118 appended so far.
+    std::map<std::int64_t, std::int64_t> corruptions_of_;
     std::int64_t cursor_ = 1;
     ArtifactsStats stats_;
 };

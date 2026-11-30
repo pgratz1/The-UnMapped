@@ -2201,6 +2201,18 @@ StringGrammar artifact_noun_grammar() noexcept {
 
 constexpr std::array<std::string_view, 5> ARTIFACT_CLASSES = {"arms", "armour", "regalia", "relic", "staff"};
 
+// P5-11b 7: the keys of a deed weight record, in code order.
+constexpr std::array<std::string_view, 7> DEED_KEYS_DATA = {"war",      "claim", "betray", "expel",
+                                                            "suppress", "exile", "tyranny"};
+
+Schema deed_weight_schema() {
+    std::vector<Field> fields;
+    for (const std::string_view k : DEED_KEYS_DATA) {
+        fields.push_back(Field::required(std::string(k), Type::integer(0, 1000)));
+    }
+    return Schema(std::move(fields));
+}
+
 // 4.4 artifacts_occasion_*: the first failing occasion of the check.
 enum class OccasionCheck : std::uint8_t { kind, role, bearer, classes, god_camp };
 
@@ -2364,6 +2376,13 @@ Schema history_artifacts_schema() {
         i("corrupt_ruler_sack_permille", 0, 1000),
         // P5-11a L-11: the rise of the dead in a battle won under a corrupted general.
         i("corrupt_battle_permille", 0, 1000),
+        // P5-11b 7 (generator 0.33.0): the dark deed's weights by temper, b's
+        // grudge after a deed's betrayal, the rising sight.
+        Field::required("deed_weight_warlike", Type::record(deed_weight_schema())),
+        Field::required("deed_weight_grasping", Type::record(deed_weight_schema())),
+        i("deed_betray_grudge", 0, 10000),
+        i("cast_repeat_permille", 0, 1000),
+        i("cast_repeat_max_permille", 0, 1000),
     };
     std::vector<Check> checks{
         Check{"artifacts_occasion_kind", [](const Record& r) { return check_occasions(r, OccasionCheck::kind); }},
@@ -2373,6 +2392,23 @@ Schema history_artifacts_schema() {
               [](const Record& r) { return check_occasions(r, OccasionCheck::classes); }},
         Check{"artifacts_occasion_god_camp",
               [](const Record& r) { return check_occasions(r, OccasionCheck::god_camp); }},
+        // P5-11b 7: tyranny, the act always possible, is set whenever any
+        // deed weight of the record is.
+        Check{"artifacts_deed_fallback",
+              [](const Record& r) -> std::optional<std::string> {
+                  for (const std::string_view temper : {std::string_view("warlike"), std::string_view("grasping")}) {
+                      const Record& w = r.get_record("deed_weight_" + std::string(temper));
+                      bool any = false;
+                      for (const std::string_view k : DEED_KEYS_DATA) {
+                          any = any || w.get_int(k) != 0;
+                      }
+                      if (any && w.get_int("tyranny") < 1) {
+                          return "deed_weight_" + std::string(temper) +
+                                 ": tyranny must be at least 1 when any deed weight is set";
+                      }
+                  }
+                  return std::nullopt;
+              }},
     };
     return Schema(std::move(fields), std::move(checks));
 }

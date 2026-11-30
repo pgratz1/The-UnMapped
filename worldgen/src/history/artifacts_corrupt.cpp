@@ -209,6 +209,10 @@ bool ArtifactsSubsystem::corrupt_periods(StepContext& ctx, std::int64_t c, std::
         // which may lie before the step (draw_at refuses it), so the keyed
         // draw is called directly.
         const auto u = static_cast<std::int64_t>(pick(draw(keys_[CORRUPT], word(t), word(a), word(c), word(j)), 1000));
+        if (!deed_budget_ok(ctx, c, u, p)) {
+            stats_.deed_waits += 1;
+            return false;  // P5-11b 3.2: the period waits, unevaluated, for a budget of 2
+        }
         artifact(a).holdings[hi].periods = j;
         stats_.periods += 1;
         if (u < p) {
@@ -219,20 +223,21 @@ bool ArtifactsSubsystem::corrupt_periods(StepContext& ctx, std::int64_t c, std::
                 stats_.cast_tests += 1;
                 const auto v = static_cast<std::int64_t>(
                     pick(draw(keys_[CAST_OUT], word(t), word(a), word(c), word(rb.number)), 1000));
-                if (v < ruler_sight(c, t)) {
+                if (v < ruler_sight(c, a, t)) {
                     const std::int64_t f = rb.figure != 0 ? rb.figure : figures_->next_figure_id();
                     cast_out_of(ctx, c, a, RULER_ROLE, f);
                     return true;  // a has left c: its periods stop
                 }
             }
             const std::int64_t warlike = floor_div(checked_mul(p, tuning_.corrupt_warlike_permille), 1000);
-            corrupt(ctx, c, a, u < warlike ? WARLIKE : GRASPING, 0);
+            corrupt(ctx, c, a, u < warlike ? WARLIKE : GRASPING, 0, t, j);
         }
     }
 }
 
-// P5-11a 5.2: the sight chance of c's reigning ruler at period year t.
-std::int64_t ArtifactsSubsystem::ruler_sight(std::int64_t c, std::int64_t t) const {
+// P5-11a 5.2: the sight chance of c's reigning ruler at period year t;
+// P5-11b 5.3: with the rising term of a's line.
+std::int64_t ArtifactsSubsystem::ruler_sight(std::int64_t c, std::int64_t a, std::int64_t t) const {
     const FigureView::ReignBrief rb = figures_->reign_brief(c);
     std::int64_t q = tuning_.cast_out_permille[0];
     if (rb.temper >= 0 && rb.temper < 5) {
@@ -241,11 +246,13 @@ std::int64_t ArtifactsSubsystem::ruler_sight(std::int64_t c, std::int64_t t) con
     if (figures_->reign_permille(c, t) >= tuning_.cast_reign_long_permille) {
         q = checked_add(q, tuning_.cast_reign_permille);
     }
+    q = checked_add(q, repeat_term(a));
     return std::clamp<std::int64_t>(q, 0, tuning_.cast_max_permille);
 }
 
-// P5-11a 5.2: the sight chance of a general (skill) or hero (a slayer).
-std::int64_t ArtifactsSubsystem::bearer_sight(std::int64_t f) const {
+// P5-11a 5.2: the sight chance of a general (skill) or hero (a slayer);
+// P5-11b 5.3: with the rising term of a's line.
+std::int64_t ArtifactsSubsystem::bearer_sight(std::int64_t f, std::int64_t a) const {
     const FigureView::Brief b = figures_->brief(f);
     std::int64_t q = 0;
     if (b.role == GENERAL_ROLE) {
@@ -253,6 +260,7 @@ std::int64_t ArtifactsSubsystem::bearer_sight(std::int64_t f) const {
     } else {
         q = checked_add(tuning_.cast_out_permille[2], b.slew_might > 0 ? tuning_.cast_slayer_permille : 0);
     }
+    q = checked_add(q, repeat_term(a));
     return std::clamp<std::int64_t>(q, 0, tuning_.cast_max_permille);
 }
 
@@ -353,28 +361,35 @@ bool ArtifactsSubsystem::faith_periods(StepContext& ctx, std::int64_t c, std::in
         const std::int64_t p = floor_div(
             checked_mul(tuning_.corrupt_permille, tuning_.corrupt_camp_permille[static_cast<std::size_t>(civ_camp(ctx, c))]),
             1000);
-        const auto u = static_cast<std::int64_t>(
-            pick(draw(keys_[CORRUPT], word(t), word(a), word(c), word(checked_add(FAITH_KEY_OFFSET, j))), 1000));
+        const std::int64_t jkey = checked_add(FAITH_KEY_OFFSET, j);
+        const auto u = static_cast<std::int64_t>(pick(draw(keys_[CORRUPT], word(t), word(a), word(c), word(jkey)), 1000));
+        if (!deed_budget_ok(ctx, c, u, p)) {
+            stats_.deed_waits += 1;
+            return false;  // P5-11b 3.2
+        }
         exposures_.at(key).second = j;
         stats_.faith_periods += 1;
         if (u < p) {
             const std::int64_t warlike = floor_div(checked_mul(p, tuning_.corrupt_warlike_permille), 1000);
-            corrupt(ctx, c, a, u < warlike ? WARLIKE : GRASPING, faith_event);
+            corrupt(ctx, c, a, u < warlike ? WARLIKE : GRASPING, faith_event, t, jkey);
             stats_.corrupted_by_faith += 1;
         }
     }
 }
 
 // 8.4: artifact_corrupted at seat(c) (its region), else c's home region; then
-// the reign is turned (7.7).
+// the reign is turned (7.7). P5-11b 3.2: the deed is chosen first (the 117
+// records it) and committed after the reign is turned.
 void ArtifactsSubsystem::corrupt(StepContext& ctx, std::int64_t c, std::int64_t a, std::int64_t temper,
-                                 std::int64_t faith_event) {
+                                 std::int64_t faith_event, std::int64_t t, std::int64_t jkey) {
+    const std::int64_t d = choose_deed(ctx, c, a, temper, t, jkey);
+    const std::int64_t act = d == DEED_TYRANNY ? choose_act(c, a, temper, t, jkey) : 0;
     const std::int64_t seat = seat_of(c);
     const std::int64_t region = seat != 0 ? ctx.state().settlement(seat).region : ctx.state().civ(c).home_region;
     const Artifact& art = artifact(a);
     EventSpec spec = point_event(ctx, "artifact_corrupted", region, seat);
     spec.participants = {artifact_role(a), civ_role("civilization", c), Participant{"god", EntityType::god, art.god}};
-    spec.values = {temper};
+    spec.values = {temper, d};
     spec.causes = {art.holdings.back().event, art.made_event};
     if (faith_event != 0) {
         spec.causes.push_back(faith_event);  // r4 6.13: the faith's cult_adopted
@@ -383,9 +398,13 @@ void ArtifactsSubsystem::corrupt(StepContext& ctx, std::int64_t c, std::int64_t 
     spec.causes.erase(std::unique(spec.causes.begin(), spec.causes.end()), spec.causes.end());
     const std::int64_t e = ctx.append(spec);
     artifact(a).last_corruption = e;
+    corruptions_of_[a] += 1;  // P5-11b 5.3
     figures_->corrupt_reign(ctx, c, a, temper, e);
     stats_.corrupted += 1;
     stats_.corrupted_warlike += temper == WARLIKE ? 1 : 0;
+    if (d != DEED_NONE) {
+        commit(ctx, d, c, a, e, act);
+    }
 }
 
 // --- Bearers (r3 6.12) -----------------------------------------------------------------------------------
@@ -406,7 +425,9 @@ void ArtifactsSubsystem::bearer_periods(StepContext& ctx, std::int64_t a) {
     const std::size_t hi = artifact(a).holdings.size() - 1;
     const std::int64_t f = artifact(a).holdings[hi].holder;
     const FigureView::Brief b = figures_->brief(f);
-    if (!b.alive || (b.role != GENERAL_ROLE && b.role != HERO_ROLE) || bearer_corrupt_.count(f) != 0) {
+    // P5-11b (reading R11b-4): a figure in exile (driven out by a deed) is
+    // no longer tested; it keeps what it bears.
+    if (!b.alive || b.status != 1 || (b.role != GENERAL_ROLE && b.role != HERO_ROLE) || bearer_corrupt_.count(f) != 0) {
         return;
     }
     const std::int64_t y = ctx.year();
@@ -432,7 +453,7 @@ void ArtifactsSubsystem::bearer_periods(StepContext& ctx, std::int64_t a) {
                 stats_.cast_tests += 1;
                 const auto v =
                     static_cast<std::int64_t>(pick(draw(keys_[CAST_OUT], word(t), word(a), word(f), 0), 1000));
-                if (v < bearer_sight(f)) {
+                if (v < bearer_sight(f, a)) {
                     cast_out_of(ctx, b.civ, a, b.role, f);
                     return;
                 }
@@ -459,6 +480,7 @@ void ArtifactsSubsystem::corrupt_bearer(StepContext& ctx, std::int64_t f, std::i
     spec.causes.erase(std::unique(spec.causes.begin(), spec.causes.end()), spec.causes.end());
     const std::int64_t e = ctx.append(spec);
     artifact(a).last_corruption = e;
+    corruptions_of_[a] += 1;  // P5-11b 5.3
     bearer_corrupt_[f] = {e, a};
     figures_->corrupt_bearer(ctx, f, e);
     stats_.generals_corrupted += role == GENERAL_ROLE ? 1 : 0;

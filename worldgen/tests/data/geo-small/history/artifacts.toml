@@ -58,3 +58,15 @@ corrupt_ruler_sack_permille = 1000
 # P5-11a L-11: the Butcher gives no quarter: a battle won under a corrupted
 # general raises the defeated side's dead by this share (0: off).
 corrupt_battle_permille = 250
+# P5-11b 7 (generator 0.33.0): at every ruler corruption the realm commits one
+# dark deed, a keyed weighted choice among the acts its situation allows, by
+# the temper the corruption gives (tyranny, always possible, must be at least
+# 1 when any weight is set; all 0 turns the deeds off for that temper).
+deed_weight_warlike = { war = 500, claim = 250, betray = 100, expel = 100, suppress = 0, exile = 100, tyranny = 50 }
+deed_weight_grasping = { war = 0, claim = 100, betray = 300, expel = 200, suppress = 200, exile = 150, tyranny = 50 }
+# The betrayed ally's grudge after a deed's betrayal.
+deed_betray_grudge = 150
+# P5-11b 5.3: the sight test's chance rises by this for each earlier
+# corruption by the same relic, up to the maximum.
+cast_repeat_permille = 100
+cast_repeat_max_permille = 300

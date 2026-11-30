@@ -212,6 +212,15 @@ public:
     [[nodiscard]] std::int64_t temple_faction(std::int64_t site) const override;
     [[nodiscard]] bool temple_lasts(const State& state, std::int64_t site) const override;
 
+    // P5-11b 4.1 S, 4.4: the smallest faction k with an open cult_in (k, c)
+    // of a cult founded in an earlier step, present (not hidden), of a god
+    // not of camp 2, and not c's faith; 0 none. deed_suppress writes its
+    // cult_suppressed caused by the cult's latest event and `cause`, with
+    // the body of 6.10's suppression after its chance draw (the hide draw
+    // unchanged), and returns it; fatal when k is not the target.
+    [[nodiscard]] std::int64_t suppress_target(const StepContext& context, std::int64_t civ) const;
+    std::int64_t deed_suppress(StepContext& context, std::int64_t faction, std::int64_t civ, std::int64_t cause);
+
     // The rows of table faction (9), ascending id.
     [[nodiscard]] std::vector<db::FactionRow> faction_rows() const;
     // 8.1: the stage's write check.
@@ -319,6 +328,9 @@ private:
     void foundings(StepContext& context);
     void spreads(StepContext& context);
     void faiths(StepContext& context);
+    // The body of a suppression after its chance draw (6.10, P5-11b 4.2):
+    // returns the cult_suppressed.
+    std::int64_t suppress(StepContext& context, std::int64_t k, std::int64_t c, std::vector<std::int64_t> causes);
     void end_cult(StepContext& context, std::int64_t k, std::int64_t ending, std::int64_t event);
     void end_temple(StepContext& context, Temple& t, std::int64_t ending, std::int64_t event);
     // 6.10 (code 4): the event that the next closing pass ends open temple t

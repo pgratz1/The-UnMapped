@@ -36,10 +36,11 @@ namespace {
 
 constexpr std::array<Step, 4> STEPS = {Step::t3, Step::t4, Step::t6, Step::q4};
 
-constexpr std::array<std::string_view, 9> STREAM_NAMES = {
+constexpr std::array<std::string_view, 11> STREAM_NAMES = {
     streams::hist_artifacts_make, streams::hist_artifacts_class,   streams::hist_artifacts_kind,
     streams::hist_artifacts_take, streams::hist_artifacts_bury,    streams::hist_artifacts_raid,
     streams::hist_artifacts_corrupt, streams::hist_artifacts_corrupt_bearer, streams::hist_artifacts_cast_out,
+    streams::hist_artifacts_deed, streams::hist_artifacts_deed_act,  // P5-11b 2
 };
 
 constexpr std::array<std::string_view, ARTIFACT_CLASS_COUNT> CLASS_KEYS = {"arms", "armour", "regalia", "relic",
@@ -132,6 +133,20 @@ ArtifactsTuning artifacts_tuning_from(const data::ContentSet& content) {
     t.cast_max_permille = r.get_int("cast_max_permille");
     t.corrupt_ruler_sack_permille = r.get_int("corrupt_ruler_sack_permille");
     t.corrupt_battle_permille = r.get_int("corrupt_battle_permille");  // P5-11a L-11
+    // P5-11b 7: the deed weights by temper, the betrayal's grudge, the rising sight.
+    const auto weights = [&r](std::string_view name) {
+        const data::Record& w = r.get_record(name);
+        std::array<std::int64_t, DEED_COUNT> out{};
+        for (std::size_t i = 0; i < DEED_COUNT; ++i) {
+            out[i] = w.get_int(DEED_KEYS[i]);
+        }
+        return out;
+    };
+    t.deed_weight_warlike = weights("deed_weight_warlike");
+    t.deed_weight_grasping = weights("deed_weight_grasping");
+    t.deed_betray_grudge = r.get_int("deed_betray_grudge");
+    t.cast_repeat_permille = r.get_int("cast_repeat_permille");
+    t.cast_repeat_max_permille = r.get_int("cast_repeat_max_permille");
     return t;
 }
 

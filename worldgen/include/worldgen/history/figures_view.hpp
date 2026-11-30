@@ -71,6 +71,8 @@ public:
         // P5-11a 12.1: a general's skill (else 0) and the might slain so far
         // (the deed slew_might).
         std::int64_t skill = 0, slew_might = 0;
+        // P5-11b 4.2: the figure's status (1 alive, 2 in exile, ...; 0 unknown).
+        std::int64_t status = 0;
     };
     [[nodiscard]] virtual Brief brief(std::int64_t figure) const {
         (void)figure;

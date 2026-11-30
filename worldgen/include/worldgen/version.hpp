@@ -64,8 +64,9 @@ namespace worldgen {
 // smiths, kinds 111 to 116, schema 15 with tables artifact_kind, artifact and
 // artifact_holding); 0.31.0 until P5-11a (artifact follow-ups: casting
 // out, kind 119, corruption citations, epithets shown from their deed,
-// the dark gift's wording); now 0.32.0.
-inline constexpr std::string_view GENERATOR_VERSION = "0.32.0";
+// the dark gift's wording); 0.32.0 until P5-11b (the corrupted ruler's
+// dark deed, kind 120, streams 131 and 132); now 0.33.0.
+inline constexpr std::string_view GENERATOR_VERSION = "0.33.0";
 
 // Returns GENERATOR_VERSION (P0-02 5.5). A world is only guaranteed
 // reproducible under the same generator version (design doc section 4).

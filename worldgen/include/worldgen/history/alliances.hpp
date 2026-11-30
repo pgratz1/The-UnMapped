@@ -118,6 +118,19 @@ public:
     [[nodiscard]] std::vector<std::pair<std::int64_t, std::int64_t>> partners(std::int64_t c) const override;  // P5-08 7.4
     [[nodiscard]] std::int64_t forge_site(std::int64_t c) const override;  // P5-11 7.4
 
+    // P5-11b 4.2, 4.4: the dark deed's seams. answer_declaration runs
+    // read_log's body for the war_declared `war` now (the betrayal, of
+    // motive 4 when `deed`, the trade broken and the calls), and the next
+    // read_log skips it. deed_betray_target is the b with an open alliance
+    // (c, b) and no spurning pending, the smallest d(c, b), ties smallest b
+    // (0 none); deed_betray writes its alliance_betrayed (motive 4) caused by
+    // the alliance's last renewal and `cause`, with betrayal's effects and
+    // b's grudge on c of `grudge` units, and returns it.
+    void answer_declaration(StepContext& context, std::int64_t war, bool deed);
+    [[nodiscard]] std::int64_t deed_betray_target(const StepContext& context, std::int64_t civ) const;
+    std::int64_t deed_betray(StepContext& context, std::int64_t civ, std::int64_t target, std::int64_t cause,
+                             std::int64_t grudge);
+
     // Inspection (tests).
     [[nodiscard]] const AlliancesTuning& tuning() const noexcept { return tuning_; }
     [[nodiscard]] const AlliancesStats& stats() const noexcept { return stats_; }
@@ -208,7 +221,12 @@ private:
 
     // Rules.
     void read_log(StepContext& context);
-    void betrayal(StepContext& context, const Declaration& w);
+    void betrayal(StepContext& context, const Declaration& w, bool deed = false);
+    // The betrayal's event and effects (6.6, P5-11b 4.2): returns it.
+    std::int64_t betray(StepContext& context, const Pair& p, std::int64_t betrayer, std::int64_t betrayed,
+                        std::int64_t motive, std::vector<std::int64_t> causes);
+    // read_log's body for one declaration (T2, and P5-11b's answer).
+    void answer(StepContext& context, const Declaration& w, bool deed);
     void calls(StepContext& context, const Declaration& w);
     void cooling(StepContext& context);
     void blocs(StepContext& context);
@@ -254,6 +272,7 @@ private:
     std::set<std::pair<Pair, bool>> closed_now_;         // ruling A9: (pair, alliance) closed in this year
     std::int64_t closed_year_ = -1;                      // the year closed_now_ holds (audit A3)
     std::vector<Declaration> declarations_;              // every war_declared read, ascending id
+    std::set<std::int64_t> answered_;                    // P5-11b 4.2: deed wars answered, not read again
     std::int64_t cursor_ = 1;
     std::map<std::int64_t, std::vector<std::int64_t>> allies_of_;  // ascending, rebuilt at each change
 

@@ -341,6 +341,17 @@ void choose_summary_set(HistoryDigest& digest, std::int64_t budget);
 // The word of a phase kind (P3-07 report, P4-03 9.5): 1 "opening", 2 "quiet",
 // 3 "flare_up", 4 "final"; anything else empty.
 [[nodiscard]] std::string_view phase_kind_word(std::int64_t kind) noexcept;
+// P5-11b 10.3: the word of dark deed d (1 war, 2 claim, 3 betrayal, 4
+// expulsion, 5 suppression, 6 exile, 7 tyranny), "?" otherwise.
+[[nodiscard]] std::string_view dark_deed_word(std::int64_t deed) noexcept;
+// P5-11b 11 item 1: the deed value of the event 117 `corruption` (0 none or
+// not a 117), and its deed event: the first event after it that cites it,
+// of the deed's kind (1 war_declared, 2 claim or claim_settlements, 3
+// alliance_betrayed of motive 4, 4 people_expelled turned 1, 5
+// cult_suppressed, 6 exiled with driven not 0, 7 tyranny) and naming its
+// civilization in the kind's first civilization role; 0 none.
+[[nodiscard]] std::int64_t corruption_deed(const HistoryView& view, std::int64_t corruption);
+[[nodiscard]] std::int64_t deed_event_of(const HistoryView& view, std::int64_t corruption);
 
 // The words of a settlement kind and status (P3-07 report, P4-04 4): kind 1
 // "hamlet" .. 5 "fortress"; status 1 "thriving", 2 "declining", 3 "ruined",

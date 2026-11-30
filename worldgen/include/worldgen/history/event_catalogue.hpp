@@ -226,6 +226,9 @@ public:
     // sentence of event e: without the epithet when e is before that event.
     [[nodiscard]] std::int64_t epithet_event(std::int64_t figure) const noexcept;
     [[nodiscard]] const std::string* figure_name_at_event(std::int64_t figure, std::int64_t event) const noexcept;
+    // P5-11b 5.4: the figure's name with its regnal number and without its
+    // epithet (the form {figure:bare}); nullptr for an unknown id.
+    [[nodiscard]] const std::string* figure_plain_name(std::int64_t figure) const noexcept;
     [[nodiscard]] const std::string* book_title_of_event(std::int64_t event) const noexcept;
 
     // P5-08 9 (schema 14): the god rows and faction rows as read; a god's
@@ -289,6 +292,7 @@ private:
     // epithet and the epithet's earning event.
     std::vector<std::string> figure_plain_;
     std::vector<std::int64_t> epithet_event_;
+    std::vector<std::uint8_t> epithet_by_corruption_;  // P5-11b 5.4: earned by an event 117 or 118
     struct Reign {
         std::int64_t civ = 0, since = 0, until = 0, figure = 0;
     };

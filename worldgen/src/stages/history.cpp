@@ -129,6 +129,10 @@ HistoryResult history_stage(const data::ContentSet& content, const history::Hist
     artifacts.set_alliances(&alliances);
     artifacts.set_sites(&monsters);
     artifacts.set_divine(&pantheon);  // P5-11 r4 7.9
+    // P5-11b 2: the dark deed's seams (4.4).
+    artifacts.set_conflict(&conflict);
+    artifacts.set_relations(&relations);
+    artifacts.set_pantheon(&pantheon);
     history::EngineConfig config;
     config.awakening = &awakening;
     config.subsystems = {&peoples,   &conflict,  &renaming, &monsters, &relations,

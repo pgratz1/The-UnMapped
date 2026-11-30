@@ -702,17 +702,14 @@ void AlliancesSubsystem::read_log(StepContext& ctx) {
     }
     cursor_ = last + 1;
     for (const Declaration& w : fresh) {
+        if (answered_.erase(w.event) != 0) {
+            continue;  // P5-11b 4.2: a deed's war, answered in its own step
+        }
         declarations_.push_back(w);
         if (ctx.step() != Step::t2) {
             continue;  // declarations are T2 only (P3-06 7.8)
         }
-        betrayal(ctx, w);
-        const Pair p = ordered(w.attacker, w.defender);
-        if (trades_.count(p) != 0) {
-            const std::int64_t ev = append_pair_event(ctx, "trade_broken", p, 0, {w.event});
-            close_trade(ctx, p, ev);
-        }
-        calls(ctx, w);
+        answer(ctx, w, false);
     }
     // Declarations older than every reason's window are no longer read.
     while (!declarations_.empty() && declarations_.front().year <= ctx.year() - tuning_.foe_years &&
@@ -721,15 +718,40 @@ void AlliancesSubsystem::read_log(StepContext& ctx) {
     }
 }
 
-void AlliancesSubsystem::betrayal(StepContext& ctx, const Declaration& w) {
+void AlliancesSubsystem::answer(StepContext& ctx, const Declaration& w, bool deed) {
+    betrayal(ctx, w, deed);
+    const Pair p = ordered(w.attacker, w.defender);
+    if (trades_.count(p) != 0) {
+        const std::int64_t ev = append_pair_event(ctx, "trade_broken", p, 0, {w.event});
+        close_trade(ctx, p, ev);
+    }
+    calls(ctx, w);
+}
+
+// P5-11b 4.2 (L-B9): a deed's war is answered in the step of its declaration.
+void AlliancesSubsystem::answer_declaration(StepContext& ctx, std::int64_t war, bool deed) {
+    prepare(ctx);
+    if (ctx.event_kind(war) != "war_declared") {
+        fail("history: alliances: answer_declaration: event " + int_text(war) + " is not a war_declared");
+    }
+    const Declaration w{war, ctx.event_year(war), ctx.event_participant(war, "attacker"),
+                        ctx.event_participant(war, "defender")};
+    declarations_.push_back(w);
+    answered_.insert(war);
+    answer(ctx, w, deed);
+}
+
+void AlliancesSubsystem::betrayal(StepContext& ctx, const Declaration& w, bool deed) {
     const Pair p = ordered(w.attacker, w.defender);
     const auto it = alliances_.find(p);
     if (it == alliances_.end()) {
         return;
     }
-    // P5-04a 5: the motive, the first that holds.
+    // P5-04a 5: the motive, the first that holds; P5-11b 5.2: 4 for a deed's war.
     std::int64_t motive = 3;
-    if (figures_ != nullptr && figures_->temper(w.attacker) == 3) {
+    if (deed) {
+        motive = 4;
+    } else if (figures_ != nullptr && figures_->temper(w.attacker) == 3) {
         motive = 0;
     } else if (d(ctx, w.attacker, w.defender) < tuning_.betray_cooled_disposition) {
         motive = 1;
@@ -737,21 +759,73 @@ void AlliancesSubsystem::betrayal(StepContext& ctx, const Declaration& w) {
                checked_mul(tuning_.betray_weak_permille, conflict_.force(ctx, w.attacker))) {
         motive = 2;
     }
-    EventSpec e = point_event(ctx, "alliance_betrayed", 0, 0);
-    e.participants = {civ_role("betrayer", w.attacker), civ_role("betrayed", w.defender)};
-    e.values = {motive, ctx.year() - it->second.formed_year};
-    e.causes = sorted_unique({w.event, it->second.renew_event});
+    std::vector<std::int64_t> causes{w.event, it->second.renew_event};
     if (motive == 0) {  // P5-11a 4 (C6): a grasping corruption the drawn temper would not give
         const FigureView::ReignBrief rb = figures_->reign_brief(w.attacker);
         if (rb.corrupt_event != 0 && rb.corrupt_temper == 3 && rb.temper != 3) {
-            e.causes = sorted_unique({w.event, it->second.renew_event, rb.corrupt_event});
+            causes.push_back(rb.corrupt_event);
         }
     }
+    // P5-11b 5.2 (C7, and motive 4 by construction): the event 117 its
+    // declaration cites.
+    for (const std::int64_t c : ctx.event_causes(w.event)) {
+        if (ctx.event_kind(c) == "artifact_corrupted") {
+            causes.push_back(c);
+        }
+    }
+    (void)betray(ctx, p, w.attacker, w.defender, motive, std::move(causes));
+}
+
+std::int64_t AlliancesSubsystem::betray(StepContext& ctx, const Pair& p, std::int64_t betrayer, std::int64_t betrayed,
+                                        std::int64_t motive, std::vector<std::int64_t> causes) {
+    EventSpec e = point_event(ctx, "alliance_betrayed", 0, 0);
+    e.participants = {civ_role("betrayer", betrayer), civ_role("betrayed", betrayed)};
+    e.values = {motive, ctx.year() - alliances_.at(p).formed_year};
+    e.causes = sorted_unique(std::move(causes));
     const std::int64_t ev = ctx.append(e);
     close_alliance(ctx, p, ev);
     betrayed_.insert(p);
-    relations_.credit(race_of(ctx, w.attacker), race_of(ctx, w.defender), -tuning_.betray_memory, ev);
+    relations_.credit(race_of(ctx, betrayer), race_of(ctx, betrayed), -tuning_.betray_memory, ev);
     ++stats_.betrayed;
+    return ev;
+}
+
+// --- P5-11b 4.1 B: the dark deed's betrayal ---------------------------------------------------------------
+
+std::int64_t AlliancesSubsystem::deed_betray_target(const StepContext& ctx, std::int64_t c) const {
+    std::int64_t best = 0;
+    std::int64_t best_d = 0;
+    std::vector<std::int64_t> candidates;
+    for (const auto& [p, a] : alliances_) {
+        if ((p.first != c && p.second != c) || a.pending_event != 0) {
+            continue;
+        }
+        const std::int64_t b = p.first == c ? p.second : p.first;
+        if (ctx.state().relations().count(alliance_key(p.first, p.second)) == 0 || ctx.state().civ(b).ended_year) {
+            continue;
+        }
+        candidates.push_back(b);
+    }
+    std::stable_sort(candidates.begin(), candidates.end());
+    for (const std::int64_t b : candidates) {
+        const std::int64_t db = d(ctx, c, b);
+        if (best == 0 || db < best_d) {
+            best = b;
+            best_d = db;
+        }
+    }
+    return best;
+}
+
+std::int64_t AlliancesSubsystem::deed_betray(StepContext& ctx, std::int64_t c, std::int64_t b, std::int64_t cause,
+                                             std::int64_t grudge) {
+    if (b == 0 || deed_betray_target(ctx, c) != b) {
+        fail("history: alliances: deed_betray: civilization " + int_text(c) + " cannot betray " + int_text(b));
+    }
+    const Pair p = ordered(c, b);
+    const std::int64_t ev = betray(ctx, p, c, b, 4, {alliances_.at(p).renew_event, cause});
+    conflict_.add_grudge_seam(b, c, grudge);
+    return ev;
 }
 
 void AlliancesSubsystem::calls(StepContext& ctx, const Declaration& w) {

@@ -374,7 +374,10 @@ std::int64_t FiguresSubsystem::reign_permille(std::int64_t civ, std::int64_t yea
 
 std::int64_t FiguresSubsystem::spoils_permille_drawn(std::int64_t civ) const {
     const Line* l = line_if(civ);
-    return l == nullptr ? 0 : tuning_.temper_spoils_permille[static_cast<std::size_t>(l->reign.temper)];
+    // P5-11b 9 (P5-11a audit A1): 0 with no reign.
+    return l == nullptr || l->reign.number == 0
+               ? 0
+               : tuning_.temper_spoils_permille[static_cast<std::size_t>(l->reign.temper)];
 }
 
 void FiguresSubsystem::cast_out(StepContext& ctx, std::int64_t f, std::int64_t c, std::int64_t event) {
@@ -574,7 +577,8 @@ FigureView::Brief FiguresSubsystem::brief(std::int64_t f) const {
                  x.death_region,
                  x.death_settlement,
                  x.role == GENERAL ? x.skill : 0,
-                 x.slew_might};
+                 x.slew_might,
+                 x.status};
 }
 
 std::int64_t FiguresSubsystem::caster_site(std::int64_t f) const {
@@ -673,7 +677,9 @@ void FiguresSubsystem::read_log(StepContext& ctx) {
                 }
             }
         } else if (k == "war_declared") {
-            on_war_declared(ctx, e);
+            if (answered_.erase(e) == 0) {  // P5-11b 4.2: a deed's war was read in its own step
+                on_war_declared(ctx, e);
+            }
         } else if (k == "alliance_betrayed") {
             const std::int64_t c = ctx.event_participant(e, "betrayer");
             if (line(c).has && line(c).reign.figure == 0 && tuning_.name_rulers && !ctx.state().civ(c).ended_year) {
@@ -1161,6 +1167,28 @@ void FiguresSubsystem::on_crisis(StepContext& ctx, std::int64_t e, std::int64_t 
         return;
     }
     // 3. The exile: the friendliest realm in reach not at war with c.
+    const std::int64_t host = exile_host(ctx, c);
+    std::int64_t region = ctx.event_region(e);
+    if (host != 0 && ctx.state().civ(host).capital != 0) {
+        region = ctx.state().settlement(ctx.state().civ(host).capital).region;
+    }
+    EventSpec x = point_event(ctx, "exiled", region, 0);
+    x.participants = {fig_role("figure", fc), civ_role("civilization", c)};
+    if (host != 0) {
+        x.participants.push_back(civ_role("host", host));
+    }
+    x.values = {host != 0 ? 1 : 0, 0};  // P5-11b 6.1: driven 0
+    x.causes = {ev};
+    (void)ctx.append(x);
+    Figure& f = figure(fc);
+    f.status = IN_EXILE;
+    f.exiled = true;
+    f.host = host;
+    f.host_region = host != 0 ? region : 0;
+    stats_.exiles += 1;
+}
+
+std::int64_t FiguresSubsystem::exile_host(const StepContext& ctx, std::int64_t c) const {
     std::int64_t host = 0;
     if (conflict_ != nullptr) {
         std::int64_t best = 0;
@@ -1180,24 +1208,89 @@ void FiguresSubsystem::on_crisis(StepContext& ctx, std::int64_t e, std::int64_t 
             }
         }
     }
-    std::int64_t region = ctx.event_region(e);
+    return host;
+}
+
+// --- The dark deed's seams (P5-11b 4.1 E, 4.2) ----------------------------------------------------------
+
+void FiguresSubsystem::answer_declaration(StepContext& ctx, std::int64_t w) {
+    prepare(ctx);
+    (void)line(civ_count(ctx.state()) > 0 ? civ_count(ctx.state()) : 1);  // the per-civilization vectors
+    on_war_declared(ctx, w);
+    answered_.insert(w);
+}
+
+std::int64_t FiguresSubsystem::exile_target(std::int64_t c) const {
+    std::int64_t idle = 0;
+    for (const Figure& f : figures_) {  // ascending id
+        if (f.role != GENERAL || f.civ != c || f.status != ALIVE) {
+            continue;
+        }
+        if (f.serving != 0) {
+            return f.id;
+        }
+        idle = idle == 0 ? f.id : idle;
+    }
+    if (idle != 0) {
+        return idle;
+    }
+    if (c >= 1 && static_cast<std::size_t>(c) <= hero_.size()) {
+        const std::int64_t h = hero_[static_cast<std::size_t>(c - 1)];
+        if (h != 0 && figure(h).status == ALIVE && !figure(h).bearer_corrupted) {
+            return h;
+        }
+    }
+    return 0;
+}
+
+std::int64_t FiguresSubsystem::deed_exile(StepContext& ctx, std::int64_t c, std::int64_t f, std::int64_t cause) {
+    if (f == 0 || exile_target(c) != f) {
+        fail("history: figures: deed_exile: figure " + int_text(f) + " of civilization " + int_text(c) +
+             " cannot be driven out");
+    }
+    const std::int64_t host = exile_host(ctx, c);
+    std::int64_t region = ctx.event_region(cause);
     if (host != 0 && ctx.state().civ(host).capital != 0) {
         region = ctx.state().settlement(ctx.state().civ(host).capital).region;
     }
+    const Figure f0 = figure(f);
     EventSpec x = point_event(ctx, "exiled", region, 0);
-    x.participants = {fig_role("figure", fc), civ_role("civilization", c)};
+    x.participants = {fig_role("figure", f), civ_role("civilization", c)};
     if (host != 0) {
         x.participants.push_back(civ_role("host", host));
     }
-    x.values = {host != 0 ? 1 : 0};
-    x.causes = {ev};
-    (void)ctx.append(x);
-    Figure& f = figure(fc);
-    f.status = IN_EXILE;
-    f.exiled = true;
-    f.host = host;
-    f.host_region = host != 0 ? region : 0;
+    x.values = {host != 0 ? 1 : 0, f0.role};
+    x.causes = {cause, f0.start_event};
+    std::stable_sort(x.causes.begin(), x.causes.end());
+    x.causes.erase(std::unique(x.causes.begin(), x.causes.end()), x.causes.end());
+    const std::int64_t ev = ctx.append(x);
+    if (f0.serving != 0) {
+        const auto it = wars_.find(f0.serving);
+        if (it != wars_.end()) {
+            for (std::size_t s = 0; s < 2; ++s) {
+                if (it->second.general[s] == f) {
+                    it->second.general[s] = 0;
+                    it->second.vacant[s] = true;
+                }
+            }
+        }
+        const RelationKey served = figure_civ_key(f, c, "served");
+        if (ctx.state().relations().count(served) != 0) {
+            ctx.state().close_relation(served, ev);
+        }
+    }
+    Figure& fw = figure(f);
+    fw.serving = 0;
+    fw.status = IN_EXILE;
+    fw.exiled = true;
+    fw.host = host;
+    fw.host_region = host != 0 ? region : 0;
+    const auto ci = static_cast<std::size_t>(c - 1);
+    if (c >= 1 && ci < hero_.size() && hero_[ci] == f) {
+        hero_[ci] = 0;
+    }
     stats_.exiles += 1;
+    return ev;
 }
 
 // --- Lives and deaths (6.9) ---------------------------------------------------------------------------
@@ -1245,6 +1338,11 @@ void FiguresSubsystem::die(StepContext& ctx, std::int64_t id, std::int64_t how) 
     e.participants = {fig_role("figure", id), civ_role("civilization", f0.civ)};
     e.values = {f0.status == IN_EXILE ? 2 : how, std::max<std::int64_t>(0, y - f0.born)};
     e.causes = {f0.start_event};
+    // P5-11b 5.5 (L-B6): a ruler named by its casting-out dies citing its
+    // realm's founding, not the casting-out.
+    if (f0.role == RULER && ctx.event_kind(f0.start_event) == "artifact_cast_out" && civ.founding_event != 0) {
+        e.causes = {civ.founding_event};
+    }
     const std::int64_t ev = ctx.append(e);
     Figure& f = figure(id);
     f.status = DIED;
