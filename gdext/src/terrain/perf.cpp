@@ -387,7 +387,7 @@ QualitySettings quality_settings(Quality level) noexcept {
         s.veg_radius = 1536;
         s.instance_cap = 1000000;
         s.far_end = 4000;
-        s.lod_scale = 700;
+        s.lod_scale = 500;  // reduction round 1 (was 700): the 2048 rough spot, LOD 1 dominated
         s.fog = true;
         s.render_scale = 1000;
         s.alpha_edge = AlphaEdge::scissor;

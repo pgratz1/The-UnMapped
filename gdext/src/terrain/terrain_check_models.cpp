@@ -114,8 +114,8 @@ public:
 
     bool after_frame(TerrainPreview& preview) override {
         ++frames_;
-        const bool near_ok = preview.near_cells() == nullptr || preview.near_cells()->settled();
-        const bool cover_ok = preview.cover_cells() == nullptr || preview.cover_cells()->settled();
+        const bool near_ok = preview.near_settled();
+        const bool cover_ok = preview.cover_settled();
         switch (step_) {
             case 0:
                 if ((near_ok && cover_ok && frames_ > 3) || frames_ > 1500) {

@@ -239,6 +239,7 @@ void TerrainPreview::cover_close() {
         }
     }
     cover_results_.clear();
+    node_ops_flush(1);
     cover_nodes_.clear();
     cover_inputs_ = terrain::CoverInputs{};
     cover_control_ = godot::PackedByteArray();
@@ -293,8 +294,14 @@ void TerrainPreview::cover_frame() {
     for (const int q : cover_->take_released()) {
         cover_results_.erase(q);
     }
+    const std::uint64_t td = now_usec();
+    bool dropped = false;
     for (const int q : cover_->take_drops()) {
         cover_free_nodes(q);
+        dropped = true;
+    }
+    if (dropped) {
+        perf_diag_cur_.cover_drop += static_cast<std::uint32_t>(now_usec() - td);
     }
     const std::uint64_t t0 = now_usec();
     bool attached = false;
@@ -308,6 +315,7 @@ void TerrainPreview::cover_frame() {
     }
     if (attached) {
         cover_attach_max_ = std::max(cover_attach_max_, now_usec() - t0);
+        perf_diag_cur_.cover_attach += static_cast<std::uint32_t>(now_usec() - t0);
     }
     for (const int q : cover_->start_computing()) {
         CoverSlot fill;
@@ -352,38 +360,54 @@ void TerrainPreview::cover_attach(int q, CoverResult& result) {
         if (n == 0 || models_.cover_lods[k].empty()) {
             continue;
         }
-        cover_held_[k] += n;
         godot::PackedFloat32Array buffer;
         buffer.resize(static_cast<int64_t>(result.buffers[k].size()));
         std::memcpy(buffer.ptrw(), result.buffers[k].data(), result.buffers[k].size() * sizeof(float));
         for (int lod = 0; lod < 2; ++lod) {
             const auto& lods = models_.cover_lods[k];
-            godot::Ref<godot::MultiMesh> mm;
-            mm.instantiate();
-            mm->set_transform_format(godot::MultiMesh::TRANSFORM_3D);
-            mm->set_use_colors(true);
-            mm->set_use_custom_data(true);
-            mm->set_mesh(lods[std::min<std::size_t>(static_cast<std::size_t>(lod), lods.size() - 1)]);
-            mm->set_instance_count(static_cast<int32_t>(n));
-            mm->set_buffer(buffer);
-            mm->set_custom_aabb(aabb);
-            godot::MultiMeshInstance3D* node = memnew(godot::MultiMeshInstance3D);
-            node->set_name("c" + godot::String::num_int64(q) + "k" + godot::String::num_int64(kind) + "l" + godot::String::num_int64(lod));
-            node->set_multimesh(mm);
-            node->set_material_override(cover_materials_[k]);
-            node->set_cast_shadows_setting(godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
-            node->set_custom_aabb(aabb);
-            node->set_visibility_range_begin(lod == 0 ? 0.0f : lod1);
-            node->set_visibility_range_end(lod == 0 ? lod1 : end);
-            node->set_visibility_range_fade_mode(godot::GeometryInstance3D::VISIBILITY_RANGE_FADE_DISABLED);
-            node->set_layer_mask(1);
-            cover_root_->add_child(node);
-            nodes.push_back(node);
+            const godot::Ref<godot::ArrayMesh> mesh = lods[std::min<std::size_t>(static_cast<std::size_t>(lod), lods.size() - 1)];
+            const godot::String name = "c" + godot::String::num_int64(q) + "k" + godot::String::num_int64(kind) + "l" + godot::String::num_int64(lod);
+            const float begin = lod == 0 ? 0.0f : lod1;
+            const float stop = lod == 0 ? lod1 : end;
+            // V3D-10 reduction round 1: made under node_ops_frame's budget.
+            std::vector<godot::MultiMeshInstance3D*>* out = &nodes;
+            node_ops_.push_back(NodeOp{1, q, [this, out, k, n, lod, mesh, buffer, name, aabb, begin, stop]() {
+                const std::uint64_t m0 = now_usec();
+                if (lod == 0) {
+                    cover_held_[k] += n;
+                }
+                godot::Ref<godot::MultiMesh> mm;
+                mm.instantiate();
+                mm->set_transform_format(godot::MultiMesh::TRANSFORM_3D);
+                mm->set_use_colors(true);
+                mm->set_use_custom_data(true);
+                mm->set_mesh(mesh);
+                mm->set_instance_count(static_cast<int32_t>(n));
+                mm->set_custom_aabb(aabb);  // first: set_buffer then skips the AABB from every instance
+                mm->set_buffer(buffer);
+                const std::uint64_t m1 = now_usec();
+                godot::MultiMeshInstance3D* node = memnew(godot::MultiMeshInstance3D);
+                node->set_name(name);
+                node->set_multimesh(mm);
+                node->set_material_override(cover_materials_[k]);
+                node->set_cast_shadows_setting(godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
+                node->set_custom_aabb(aabb);
+                node->set_visibility_range_begin(begin);
+                node->set_visibility_range_end(stop);
+                node->set_visibility_range_fade_mode(godot::GeometryInstance3D::VISIBILITY_RANGE_FADE_DISABLED);
+                node->set_layer_mask(1);
+                cover_root_->add_child(node);
+                out->push_back(node);
+                ++perf_diag_cur_.added;
+                perf_diag_cur_.mm += static_cast<std::uint32_t>(m1 - m0);
+                perf_diag_cur_.node += static_cast<std::uint32_t>(now_usec() - m1);
+            }});
         }
     }
 }
 
 void TerrainPreview::cover_free_nodes(int q) {
+    node_ops_cancel(1, q);
     const auto it = cover_nodes_.find(q);
     if (it == cover_nodes_.end()) {
         return;
@@ -403,7 +427,7 @@ void TerrainPreview::cover_free_nodes(int q) {
             }
         }
         cover_root_->remove_child(node);
-        node->queue_free();
+        free_ops_.push_back(node);
     }
     cover_nodes_.erase(it);
 }

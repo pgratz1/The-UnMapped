@@ -330,7 +330,7 @@ TEST_CASE("U128 the quality table: flat and vr columns, overrides, --look-v3d09 
     CHECK(v.veg_radius == 1536);
     CHECK(v.instance_cap == 1000000);
     CHECK(v.far_end == 4000);
-    CHECK(v.lod_scale == 700);
+    CHECK(v.lod_scale == 500);
     CHECK(v.fog);
     CHECK(v.render_scale == 1000);
     CHECK(v.alpha_edge == AlphaEdge::scissor);

@@ -12,6 +12,7 @@
 #include <godot_cpp/classes/display_server.hpp>
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/image.hpp>
+#include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/performance.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
@@ -242,6 +243,7 @@ void TerrainPreview::perf_start() {
     get_tree()->connect("process_frame", callable_mp(this, &TerrainPreview::perf_frame_begin));
     perf_index_ = 0;
     perf_results_.clear();
+    perf_split_ = godot::OS::get_singleton()->get_environment("UNMAPPED_PERF_SPLIT") == "1";
     perf_begin_path();
 }
 
@@ -285,11 +287,188 @@ void TerrainPreview::perf_record(std::uint64_t frame_us) {
     s.triangles = rs->get_rendering_info(godot::RenderingServer::RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME);
     s.objects = rs->get_rendering_info(godot::RenderingServer::RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME);
     perf_samples_.push_back(s);
+    PerfDiag d = perf_diag_cur_;
+    d.setup = static_cast<std::uint32_t>(ms_to_us(rs->get_frame_setup_time_cpu()));
+    d.vp_cpu = static_cast<std::uint32_t>(ms_to_us(rs->viewport_get_measured_render_time_cpu(vp)));
+    perf_diag_.push_back(d);
 }
 
-void TerrainPreview::perf_frame_begin() { perf_frame_t0_ = now_usec(); }
+void TerrainPreview::perf_frame_begin() {
+    perf_frame_t0_ = now_usec();
+    perf_diag_cur_ = PerfDiag{};
+    perf_process_end_ = 0;
+}
 
-void TerrainPreview::perf_pre_draw() { perf_main_us_ = perf_frame_t0_ > 0 ? now_usec() - perf_frame_t0_ : 0; }
+void TerrainPreview::perf_pre_draw() {
+    const std::uint64_t now = now_usec();
+    perf_main_us_ = perf_frame_t0_ > 0 ? now - perf_frame_t0_ : 0;
+    if (perf_process_end_ > 0) {
+        perf_diag_cur_.tail = static_cast<std::uint32_t>(now - perf_process_end_);
+    }
+}
+
+void TerrainPreview::perf_split_frame(int k) {
+    // Diagnosis only (UNMAPPED_PERF_SPLIT=1): during the warm-up, ten frames
+    // with every part drawn, then ten without each child of the preview in
+    // turn, then ten without each kind of near node (by the name's pattern),
+    // printing the triangles and draw calls of the last frame of each step.
+    static const char* const patterns[] = {"l0", "l1", "l2", "i", "h", "b"};
+    constexpr int STEP = 10;
+    const int step = k / STEP;
+    const int sub = k % STEP;
+    std::vector<godot::Node3D*> tops;
+    for (int32_t i = 0; i < get_child_count(); ++i) {
+        if (auto* n = godot::Object::cast_to<godot::Node3D>(get_child(i))) {
+            tops.push_back(n);
+        }
+    }
+    const int ntop = static_cast<int>(tops.size());
+    if (k == 0) {
+        perf_split_visible_.clear();
+        for (godot::Node3D* n : tops) {
+            perf_split_visible_.push_back(n->is_visible());
+        }
+    }
+    const int npat = static_cast<int>(sizeof patterns / sizeof patterns[0]);
+    auto apply = [&](int st, bool hide) {
+        if (st >= 1 && st <= ntop) {
+            godot::Node3D* n = tops[static_cast<std::size_t>(st - 1)];
+            const auto i = static_cast<std::size_t>(st - 1);
+            n->set_visible(!hide && i < perf_split_visible_.size() && perf_split_visible_[i]);
+        } else if (st > ntop && st <= ntop + npat && near_root_ != nullptr) {
+            const std::string pat = patterns[st - ntop - 1];
+            for (godot::Node3D* root : {near_root_, boulders_root_}) {
+                if (root == nullptr) {
+                    continue;
+                }
+                for (int32_t i = 0; i < root->get_child_count(); ++i) {
+                    auto* n = godot::Object::cast_to<godot::Node3D>(root->get_child(i));
+                    if (n == nullptr) {
+                        continue;
+                    }
+                    const std::string name = to_utf8(n->get_name());
+                    // n<q>s<slot>v<v>l<lod>t<k>, n<q>i<c>, n<q>h<c>, b<q>...
+                    bool match = false;
+                    if (pat == "b") {
+                        match = name[0] == 'b';
+                    } else if (pat == "i" || pat == "h") {
+                        match = name[0] == 'n' && name.find(pat) != std::string::npos && name.find('s') == std::string::npos;
+                    } else {
+                        match = name[0] == 'n' && name.find(pat) != std::string::npos;
+                    }
+                    if (match) {
+                        n->set_visible(!hide);
+                    }
+                }
+            }
+        }
+    };
+    if (sub == 0) {
+        apply(step - 1, false);
+        apply(step, true);
+    }
+    if (sub == STEP - 1) {
+        godot::RenderingServer* rs = godot::RenderingServer::get_singleton();
+        const std::uint64_t tri = rs->get_rendering_info(godot::RenderingServer::RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME);
+        const std::uint64_t calls = rs->get_rendering_info(godot::RenderingServer::RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME);
+        std::string what = "all";
+        if (step >= 1 && step <= ntop) {
+            what = "without " + to_utf8(tops[static_cast<std::size_t>(step - 1)]->get_name());
+        } else if (step > ntop && step <= ntop + npat) {
+            what = std::string("without near names ") + patterns[step - ntop - 1];
+        } else if (step > ntop + npat) {
+            return;
+        }
+        char line[256];
+        std::snprintf(line, sizeof line, "TerrainPreview: perf split %s: %s: triangles %llu, calls %llu",
+                      terrain::PERF_PATH_NAMES[static_cast<std::size_t>(perf_plan_.path)], what.c_str(), static_cast<unsigned long long>(tri),
+                      static_cast<unsigned long long>(calls));
+        godot::UtilityFunctions::print(line);
+    }
+    if (k == terrain::PERF_WARMUP_FRAMES - 1) {
+        apply(step, false);
+    }
+}
+
+void TerrainPreview::perf_print_diag() const {
+    // The frames whose main + render cpu exceed 5 ms: their count and the
+    // mean of each part, then the 12 longest with every part (microseconds).
+    const std::size_t n = std::min(perf_diag_.size(), perf_samples_.size());
+    std::vector<std::size_t> idx;
+    for (std::size_t i = 0; i < n; ++i) {
+        if (perf_samples_[i].main_us + perf_samples_[i].render_cpu_us > 5000) {
+            idx.push_back(i);
+        }
+    }
+    auto cost = [this](std::size_t i) { return perf_samples_[i].main_us + perf_samples_[i].render_cpu_us; };
+    std::uint64_t sum[16] = {};
+    for (const std::size_t i : idx) {
+        const PerfDiag& d = perf_diag_[i];
+        const std::uint64_t v[16] = {perf_samples_[i].main_us, perf_samples_[i].render_cpu_us, d.head, d.ours, d.tail, d.near_attach,
+                                     d.near_drop, d.cover_attach, d.cover_drop, d.setup, d.vp_cpu, d.added, d.freed, d.mm, d.node, d.free};
+        for (int k = 0; k < 16; ++k) {
+            sum[k] += v[k];
+        }
+    }
+    const std::uint64_t c = idx.empty() ? 1 : idx.size();
+    char line[640];
+    {
+        std::uint64_t mx = 0;
+        std::uint64_t o8 = 0;
+        std::uint64_t o11 = 0;
+        for (std::size_t i = 0; i < n; ++i) {
+            const std::uint64_t v = perf_samples_[i].main_us + perf_samples_[i].render_cpu_us;
+            mx = std::max(mx, v);
+            o8 += v > 8000 ? 1 : 0;
+            o11 += v > 11100 ? 1 : 0;
+        }
+        std::snprintf(line, sizeof line, "TerrainPreview: perf diag %s: main + render cpu max %llu us, over 8 ms %llu, over 11.1 ms %llu",
+                      terrain::PERF_PATH_NAMES[static_cast<std::size_t>(perf_plan_.path)], static_cast<unsigned long long>(mx),
+                      static_cast<unsigned long long>(o8), static_cast<unsigned long long>(o11));
+        godot::UtilityFunctions::print(line);
+    }
+    std::snprintf(line, sizeof line,
+                  "TerrainPreview: perf diag %s: frames %zu, over 5 ms (main + render cpu) %zu; their means: main %llu, rcpu %llu, head %llu, "
+                  "ours %llu, tail %llu, near attach %llu, near drop %llu, cover attach %llu, cover drop %llu, setup %llu, vp cpu %llu, "
+                  "added %llu, freed %llu, mm %llu, node %llu, free %llu",
+                  terrain::PERF_PATH_NAMES[static_cast<std::size_t>(perf_plan_.path)], n, idx.size(),
+                  static_cast<unsigned long long>(sum[0] / c), static_cast<unsigned long long>(sum[1] / c),
+                  static_cast<unsigned long long>(sum[2] / c), static_cast<unsigned long long>(sum[3] / c),
+                  static_cast<unsigned long long>(sum[4] / c), static_cast<unsigned long long>(sum[5] / c),
+                  static_cast<unsigned long long>(sum[6] / c), static_cast<unsigned long long>(sum[7] / c),
+                  static_cast<unsigned long long>(sum[8] / c), static_cast<unsigned long long>(sum[9] / c),
+                  static_cast<unsigned long long>(sum[10] / c), static_cast<unsigned long long>(sum[11] / c),
+                  static_cast<unsigned long long>(sum[12] / c), static_cast<unsigned long long>(sum[13] / c),
+                  static_cast<unsigned long long>(sum[14] / c), static_cast<unsigned long long>(sum[15] / c));
+    godot::UtilityFunctions::print(line);
+    for (int t = 0; t < 2; ++t) {
+        const terrain::NearCells* cells = t == 0 ? near_.get() : cover_.get();
+        if (cells == nullptr) {
+            continue;
+        }
+        std::uint64_t by[6] = {};
+        const auto& ls = cells->late_states();
+        for (std::size_t i = perf_late_from_[static_cast<std::size_t>(t)]; i < ls.size(); ++i) {
+            ++by[static_cast<int>(ls[i])];
+        }
+        std::snprintf(line, sizeof line, "TerrainPreview: perf diag late %s (this path): queued %llu, computing %llu, ready %llu",
+                      t == 0 ? "near" : "cover", static_cast<unsigned long long>(by[1]), static_cast<unsigned long long>(by[2]),
+                      static_cast<unsigned long long>(by[3]));
+        godot::UtilityFunctions::print(line);
+    }
+    std::sort(idx.begin(), idx.end(), [&cost](std::size_t a, std::size_t b) { return cost(a) != cost(b) ? cost(a) > cost(b) : a < b; });
+    for (std::size_t r = 0; r < idx.size() && r < 12; ++r) {
+        const std::size_t i = idx[r];
+        const PerfDiag& d = perf_diag_[i];
+        std::snprintf(line, sizeof line,
+                      "TerrainPreview: perf diag frame %zu: main %llu rcpu %llu | head %u ours %u tail %u | near attach %u drop %u | cover "
+                      "attach %u drop %u | setup %u vp %u | added %u freed %u | mm %u node %u free %u (base %u mm %u)",
+                      i, static_cast<unsigned long long>(perf_samples_[i].main_us),
+                      static_cast<unsigned long long>(perf_samples_[i].render_cpu_us), d.head, d.ours, d.tail, d.near_attach, d.near_drop,
+                      d.cover_attach, d.cover_drop, d.setup, d.vp_cpu, d.added, d.freed, d.mm, d.node, d.free, d.free_base, d.free_mm);
+        godot::UtilityFunctions::print(line);
+    }
+}
 
 void TerrainPreview::perf_drawn() {
     // 6.2: the frame time between successive frame_post_draw signals.
@@ -311,7 +490,7 @@ void TerrainPreview::perf_process() {
             near_frame();
             markers_frame(fly_.x, fly_.y, fly_.z);
             ++perf_count_;
-            const bool settled = near_settled() && (!cover_ || cover_->settled());
+            const bool settled = near_settled() && cover_settled();
             const double waited = static_cast<double>(now_usec() - perf_t0_) / 1e6;
             if ((settled && perf_count_ > 3) || waited > terrain::PERF_SETTLE_MAX_S) {
                 if (!settled) {
@@ -327,10 +506,15 @@ void TerrainPreview::perf_process() {
             perf_apply_pose(0);
             near_frame();
             markers_frame(fly_.x, fly_.y, fly_.z);
+            if (perf_split_) {
+                perf_split_frame(perf_count_);
+            }
             if (++perf_count_ >= terrain::PERF_WARMUP_FRAMES) {
                 perf_phase_ = PerfPhase::run;
                 perf_k_ = 0;
                 perf_samples_.clear();
+                perf_diag_.clear();
+                perf_late_from_ = {near_ ? near_->late_states().size() : 0, cover_ ? cover_->late_states().size() : 0};
                 perf_late0_ = late_total();
                 perf_attach_max_ = 0;
                 cover_attach_max_ = 0;
@@ -353,12 +537,16 @@ void TerrainPreview::perf_process() {
                 return;
             }
             if (perf_k_ < perf_plan_.frames) {
+                const std::uint64_t t0 = now_usec();
+                perf_diag_cur_.head = perf_frame_t0_ > 0 ? static_cast<std::uint32_t>(t0 - perf_frame_t0_) : 0;
                 perf_apply_pose(perf_k_);
                 near_frame();
                 markers_frame(fly_.x, fly_.y, fly_.z);
                 update_hud();
                 perf_attach_max_ = std::max(perf_attach_max_, near_stats_.attach_usec);
                 ++perf_k_;
+                perf_process_end_ = now_usec();
+                perf_diag_cur_.ours = static_cast<std::uint32_t>(perf_process_end_ - t0);
             }
             return;
     }
@@ -392,6 +580,7 @@ void TerrainPreview::perf_finish_path() {
     r.asked_x = perf_plan_.asked_x;
     r.asked_y = perf_plan_.asked_y;
     godot::UtilityFunctions::print(to_godot(terrain::perf_line(r)));
+    perf_print_diag();
     perf_results_.push_back(std::move(r));
     if (++perf_index_ < static_cast<int>(perf_paths_.size())) {
         perf_begin_path();

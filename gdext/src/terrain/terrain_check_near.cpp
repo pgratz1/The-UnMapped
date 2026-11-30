@@ -270,8 +270,7 @@ public:
                     reopen(preview);
                     break;
                 }
-                const terrain::NearCells* near = preview.near_cells();
-                const bool settled = near == nullptr || near->settled();
+                const bool settled = preview.near_settled();
                 if (settled || frames_ > 900) {
                     point_checks(preview, settled);
                     if (leg_ == 1) {

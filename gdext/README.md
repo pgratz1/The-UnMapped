@@ -777,7 +777,7 @@ As built against 6.3: the line ends with the cell used (5 says the line names it
 | near radius | `--veg-radius` | 2,048 | 1,536 |
 | far budget | `--instance-cap` | 2,000,000 | 1,000,000 |
 | far end of impostors | `--far-end <m>` (1,000 to 6,000) | 6,000 | 4,000 (snags keep 3,000) |
-| LOD switch scale | `--lod-scale <per mille>` (100 to 2,000) | 1,000 | 700 |
+| LOD switch scale | `--lod-scale <per mille>` (100 to 2,000) | 1,000 | 500 (700 until reduction round 1) |
 | fog | `--fog` | on | on |
 | 3D render scale | `--render-scale <per mille>` (500 to 1,000) | 1,000 | 1,000 |
 | foliage edge | `--alpha-edge scissor` | scissor | scissor (`a2c` refused until step 2) |

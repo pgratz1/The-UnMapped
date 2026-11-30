@@ -217,6 +217,7 @@ void TerrainPreview::near_open() {
     if (!scene_.tiers || terrain_ == nullptr || !scene_.layout) {
         return;
     }
+    lazy_tiles_ = quality_ == terrain::Quality::vr;  // V3D-10 reduction round 1
     near_root_ = memnew(godot::Node3D);
     near_root_->set_name("NearVegetation");
     near_root_->set_visible(trees_visible_);
@@ -254,6 +255,9 @@ void TerrainPreview::near_close() {
         }
     }
     near_results_.clear();
+    node_ops_flush(0);
+    node_ops_flush(2);
+    near_tiles_.clear();
     near_nodes_.clear();
     boulder_nodes_.clear();
     if (boulders_root_ != nullptr) {
@@ -325,6 +329,7 @@ void TerrainPreview::near_frame() {
     near_stats_.in_flight = 0;
     if (!near_) {
         cover_frame();  // V3D-08 5.1
+        node_ops_frame();
         return;
     }
     godot::WorkerThreadPool* pool = godot::WorkerThreadPool::get_singleton();
@@ -347,9 +352,13 @@ void TerrainPreview::near_frame() {
         near_results_.erase(q);
     }
     // 4. Drops.
+    const std::uint64_t td = now_usec();
     for (const int q : near_->take_drops()) {
         near_free_nodes(q);
         near_stats_.dropped.push_back(q);
+    }
+    if (!near_stats_.dropped.empty()) {
+        perf_diag_cur_.near_drop += static_cast<std::uint32_t>(now_usec() - td);
     }
     // 5. Attach, in priority order.
     const std::uint64_t t0 = now_usec();
@@ -363,6 +372,7 @@ void TerrainPreview::near_frame() {
     }
     if (!near_stats_.attached.empty()) {
         near_stats_.attach_usec = now_usec() - t0;
+        perf_diag_cur_.near_attach += static_cast<std::uint32_t>(near_stats_.attach_usec);
         attach_usec_max_ = std::max(attach_usec_max_, near_stats_.attach_usec);
     }
     // 6. New tasks.
@@ -402,7 +412,11 @@ void TerrainPreview::near_frame() {
             callable_mp(this, &TerrainPreview::compute_near_slot).bind(static_cast<int>(index)), false, "near vegetation");
     }
     near_stats_.in_flight = near_->counts().computing;
+    if (lazy_tiles_) {
+        near_tiles_frame();
+    }
     cover_frame();  // V3D-08 5.1: after the vegetation
+    node_ops_frame();
     if (forest_recording_) {
         forest_filled_ += near_stats_.attached.size();
         forest_dropped_ += near_stats_.dropped.size();
@@ -421,7 +435,7 @@ void TerrainPreview::near_attach(int q, NearResult& result) {
     const bool shadows = veg_shadows_on();
     auto add_node_box = [&](godot::Node3D* parent, std::vector<godot::MultiMeshInstance3D*>& list, const godot::String& name,
                             const godot::Ref<godot::ArrayMesh>& mesh, const godot::PackedFloat32Array& buffer, std::uint32_t n, Range r,
-                            bool cast, const godot::AABB& bbox) {
+                            bool cast, const godot::AABB& bbox, bool shadows_only = false, bool tile = false) {
         if (lod_scale_pm_ != 1000) {
             // V3D-10 8.2 --lod-scale: every model LOD distance, as the
             // shaders' unmapped_lod_scale does for the dithered switches.
@@ -437,28 +451,29 @@ void TerrainPreview::near_attach(int q, NearResult& result) {
             const std::array<float, 2> nr = terrain::lod_node_range(r.begin, r.end, 0.5f * bbox.size.length());
             r = Range{nr[0], nr[1], 0.0f, false, true};
         }
-        godot::Ref<godot::MultiMesh> mm;
-        mm.instantiate();
-        mm->set_transform_format(godot::MultiMesh::TRANSFORM_3D);
-        mm->set_use_colors(true);
-        mm->set_mesh(mesh);
-        mm->set_instance_count(static_cast<int32_t>(n));
-        mm->set_buffer(buffer);
-        mm->set_custom_aabb(bbox);
-        godot::MultiMeshInstance3D* node = memnew(godot::MultiMeshInstance3D);
-        node->set_name(name);
-        node->set_multimesh(mm);
-        node->set_cast_shadows_setting(cast ? godot::GeometryInstance3D::SHADOW_CASTING_SETTING_ON
-                                            : godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
-        node->set_custom_aabb(bbox);
-        node->set_visibility_range_begin(r.begin);
-        node->set_visibility_range_end(r.end);
-        node->set_visibility_range_end_margin(r.margin);
-        node->set_visibility_range_fade_mode(r.fade ? godot::GeometryInstance3D::VISIBILITY_RANGE_FADE_SELF
-                                                    : godot::GeometryInstance3D::VISIBILITY_RANGE_FADE_DISABLED);
-        node->set_layer_mask(1);
-        parent->add_child(node);
-        list.push_back(node);
+        NodeSpec spec;
+        spec.parent = parent;
+        spec.name = name;
+        spec.mesh = mesh;
+        spec.buffer = buffer;
+        spec.n = n;
+        spec.begin = r.begin;
+        spec.end = r.end;
+        spec.margin = r.margin;
+        spec.fade = r.fade;
+        spec.cast = shadows_only ? 2 : cast ? 1 : 0;
+        spec.bbox = bbox;
+        if (tile && lazy_tiles_) {
+            // V3D-10 reduction round 1, vr: a tile's LOD 0 or 1 node is made
+            // only while the cell is near enough for it to be drawn.
+            CellTiles& t = near_tiles_[q];
+            t.need = std::max(t.need, static_cast<double>(r.end + r.margin));
+            t.specs.push_back(std::move(spec));
+            return;
+        }
+        // V3D-10 reduction round 1: the node is made later, under the
+        // per-frame budget of node_ops_frame, in this order.
+        enqueue_node(0, q, std::move(spec), &list);
     };
     auto add_node = [&](godot::Node3D* parent, std::vector<godot::MultiMeshInstance3D*>& list, const godot::String& name,
                         const godot::Ref<godot::ArrayMesh>& mesh, const godot::PackedFloat32Array& buffer, std::uint32_t n, Range r,
@@ -489,7 +504,7 @@ void TerrainPreview::near_attach(int q, NearResult& result) {
                                                 static_cast<float>(box.z0 + side * (k / T))),
                                  godot::Vector3(static_cast<float>(side), static_cast<float>(box.top - box.bot), static_cast<float>(side)));
             add_node_box(parent, list, name + godot::String("t") + godot::String::num_int64(k), mesh, b, static_cast<std::uint32_t>(t.size() / 16), r, cast,
-                         tb);
+                         tb, false, true);
         }
     };
     auto to_buffer = [](const std::vector<float>& v) {
@@ -530,9 +545,8 @@ void TerrainPreview::near_attach(int q, NearResult& result) {
             continue;
         }
         const std::array<float, 2> sw = terrain::lod_switch(c == 0 ? 0 : c == 1 ? 3 : c == 2 ? 19 : 8, 1);
-        add_node(near_root_, nodes, "n" + godot::String::num_int64(q) + "h" + godot::String::num_int64(c), ic.shadow_mesh, to_buffer(data),
-                 static_cast<std::uint32_t>(data.size() / 16), Range{sw[0], sw[1], 0.0f, false, true}, true);
-        nodes.back()->set_cast_shadows_setting(godot::GeometryInstance3D::SHADOW_CASTING_SETTING_SHADOWS_ONLY);
+        add_node_box(near_root_, nodes, "n" + godot::String::num_int64(q) + "h" + godot::String::num_int64(c), ic.shadow_mesh, to_buffer(data),
+                     static_cast<std::uint32_t>(data.size() / 16), Range{sw[0], sw[1], 0.0f, false, true}, true, aabb, true);
     }
     for (int set = 0; set < terrain::DRAW_SETS; ++set) {
         const auto k = static_cast<std::size_t>(set);
@@ -607,12 +621,87 @@ void TerrainPreview::near_attach(int q, NearResult& result) {
     }
 }
 
+void TerrainPreview::enqueue_node(int owner, int q, NodeSpec spec, std::vector<godot::MultiMeshInstance3D*>* out) {
+    node_ops_.push_back(NodeOp{owner, q, [this, spec = std::move(spec), out]() {
+        const std::uint64_t m0 = now_usec();
+        godot::Ref<godot::MultiMesh> mm;
+        mm.instantiate();
+        mm->set_transform_format(godot::MultiMesh::TRANSFORM_3D);
+        mm->set_use_colors(true);
+        mm->set_mesh(spec.mesh);
+        mm->set_instance_count(static_cast<int32_t>(spec.n));
+        mm->set_custom_aabb(spec.bbox);  // first: set_buffer then skips the AABB from every instance
+        mm->set_buffer(spec.buffer);
+        const std::uint64_t m1 = now_usec();
+        godot::MultiMeshInstance3D* node = memnew(godot::MultiMeshInstance3D);
+        node->set_name(spec.name);
+        node->set_multimesh(mm);
+        node->set_cast_shadows_setting(spec.cast == 2   ? godot::GeometryInstance3D::SHADOW_CASTING_SETTING_SHADOWS_ONLY
+                                       : spec.cast == 1 ? godot::GeometryInstance3D::SHADOW_CASTING_SETTING_ON
+                                                        : godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
+        node->set_custom_aabb(spec.bbox);
+        node->set_visibility_range_begin(spec.begin);
+        node->set_visibility_range_end(spec.end);
+        node->set_visibility_range_end_margin(spec.margin);
+        node->set_visibility_range_fade_mode(spec.fade ? godot::GeometryInstance3D::VISIBILITY_RANGE_FADE_SELF
+                                                       : godot::GeometryInstance3D::VISIBILITY_RANGE_FADE_DISABLED);
+        node->set_layer_mask(1);
+        spec.parent->add_child(node);
+        out->push_back(node);
+        ++perf_diag_cur_.added;
+        perf_diag_cur_.mm += static_cast<std::uint32_t>(m1 - m0);
+        perf_diag_cur_.node += static_cast<std::uint32_t>(now_usec() - m1);
+    }});
+}
+
+void TerrainPreview::near_tiles_frame() {
+    // V3D-10 reduction round 1, vr: a filled cell's tile nodes (LOD 0 and 1,
+    // drawn to `need` metres at most) are made once the cell's box comes
+    // within need + TILES_AHEAD of the camera and freed beyond that plus
+    // TILES_HYSTERESIS. Nearest cells first.
+    std::vector<std::pair<double, int>> in;
+    for (auto& [q, t] : near_tiles_) {
+        if (near_->state(q) != terrain::NearState::filled && near_->state(q) != terrain::NearState::dropping) {
+            continue;
+        }
+        const double d = near_->distance(q);
+        if (!t.present && d <= t.need + TILES_AHEAD) {
+            in.emplace_back(d, q);
+        } else if (t.present && d > t.need + TILES_AHEAD + TILES_HYSTERESIS) {
+            node_ops_cancel(2, q);
+            for (godot::MultiMeshInstance3D* node : t.nodes) {
+                node->get_parent()->remove_child(node);
+                free_ops_.push_back(node);
+            }
+            t.nodes.clear();
+            t.present = false;
+        }
+    }
+    std::sort(in.begin(), in.end());
+    for (const auto& [d, q] : in) {
+        CellTiles& t = near_tiles_[q];
+        t.present = true;
+        for (const NodeSpec& spec : t.specs) {
+            enqueue_node(2, q, spec, &t.nodes);
+        }
+    }
+}
+
 void TerrainPreview::near_free_nodes(int q) {
+    node_ops_cancel(0, q);
+    node_ops_cancel(2, q);
+    if (const auto t = near_tiles_.find(q); t != near_tiles_.end()) {
+        for (godot::MultiMeshInstance3D* node : t->second.nodes) {
+            node->get_parent()->remove_child(node);
+            free_ops_.push_back(node);
+        }
+        near_tiles_.erase(t);
+    }
     const auto it = near_nodes_.find(q);
     if (it != near_nodes_.end()) {
         for (godot::MultiMeshInstance3D* node : it->second) {
             near_root_->remove_child(node);
-            node->queue_free();
+            free_ops_.push_back(node);
         }
         near_nodes_.erase(it);
     }
@@ -620,13 +709,74 @@ void TerrainPreview::near_free_nodes(int q) {
     if (rocks != boulder_nodes_.end() && boulders_root_ != nullptr) {
         for (godot::MultiMeshInstance3D* node : rocks->second) {
             boulders_root_->remove_child(node);
-            node->queue_free();
+            free_ops_.push_back(node);
         }
         boulder_nodes_.erase(rocks);
     }
 }
 
-bool TerrainPreview::near_settled() const { return !near_ || near_->settled(); }
+bool TerrainPreview::near_settled() const { return (!near_ || near_->settled()) && node_ops_.empty(); }
+
+bool TerrainPreview::cover_settled() const { return (!cover_ || cover_->settled()) && node_ops_.empty(); }
+
+void TerrainPreview::node_ops_cancel(int owner, int q) {
+    std::erase_if(node_ops_, [owner, q](const NodeOp& op) { return op.owner == owner && op.q == q; });
+}
+
+void TerrainPreview::node_ops_flush(int owner) {
+    // Another world or the scene's exit: nothing queued for the owner is
+    // made, and the nodes taken out of the tree are freed now.
+    std::erase_if(node_ops_, [owner](const NodeOp& op) { return op.owner == owner; });
+    for (godot::Node* node : free_ops_) {
+        memdelete(node);
+    }
+    free_ops_.clear();
+}
+
+void TerrainPreview::node_ops_frame() {
+    // V3D-10 reduction round 1: making a MultiMesh node costs the main
+    // thread about 7 us and the renderer about 9 us the frame it is first
+    // drawn, and freeing one about 6 us; a cell of the near tier has up to
+    // about 200. So at most NODE_OPS_PER_FRAME nodes are made a frame (more
+    // while a backlog of a jump or a reopen drains: an eighth of it), in the
+    // order the cells were attached, and as many freed.
+    const std::uint64_t t0 = now_usec();
+    const std::size_t make = std::max(NODE_OPS_PER_FRAME, (node_ops_.size() + 7) / 8);
+    std::size_t done = 0;
+    while (!node_ops_.empty() && done < make) {
+        NodeOp op = std::move(node_ops_.front());
+        node_ops_.pop_front();
+        op.make();
+        ++done;
+    }
+    const std::size_t drop = std::max(NODE_OPS_PER_FRAME, (free_ops_.size() + 7) / 8);
+    const std::size_t from = free_ops_.size() > drop ? free_ops_.size() - drop : 0;
+    const std::uint64_t f0 = now_usec();
+    for (std::size_t i = from; i < free_ops_.size(); ++i) {
+        auto* mmi = godot::Object::cast_to<godot::MultiMeshInstance3D>(free_ops_[i]);
+        if (mmi != nullptr) {
+            const std::uint64_t a0 = now_usec();
+            godot::Ref<godot::MultiMesh> mm = mmi->get_multimesh();
+            mmi->set_multimesh(godot::Ref<godot::MultiMesh>());
+            const std::uint64_t a1 = now_usec();
+            mm.unref();
+            const std::uint64_t a2 = now_usec();
+            perf_diag_cur_.free_base += static_cast<std::uint32_t>(a1 - a0);
+            perf_diag_cur_.free_mm += static_cast<std::uint32_t>(a2 - a1);
+        }
+        memdelete(free_ops_[i]);
+        ++perf_diag_cur_.freed;
+    }
+    const bool freed = from < free_ops_.size();
+    free_ops_.resize(from);
+    perf_diag_cur_.free += static_cast<std::uint32_t>(now_usec() - f0);
+    if (done > 0 || freed) {
+        const std::uint64_t us = now_usec() - t0;
+        near_stats_.attach_usec += us;
+        attach_usec_max_ = std::max(attach_usec_max_, near_stats_.attach_usec);
+        perf_diag_cur_.near_attach += static_cast<std::uint32_t>(us);
+    }
+}
 
 std::string TerrainPreview::vegetation_hud_line() const {
     if (!scene_.vegetation || !trees_visible_ || terrain_ == nullptr) {

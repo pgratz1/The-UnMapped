@@ -95,6 +95,8 @@
 
 #include <array>
 #include <cstdint>
+#include <deque>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -120,6 +122,8 @@
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/packed_scene.hpp>
 #include <godot_cpp/classes/ref.hpp>
+#include <godot_cpp/variant/aabb.hpp>
+#include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
 #include <godot_cpp/variant/string.hpp>
 
@@ -471,6 +475,10 @@ public:
     [[nodiscard]] const terrain::NearCells* near_cells() const noexcept { return near_.get(); }
     [[nodiscard]] godot::Node3D* near_root() const noexcept { return near_root_; }
     [[nodiscard]] const NearFrameStats& near_stats() const noexcept { return near_stats_; }
+    // The near tier (or the cover) has every wanted cell filled and no node
+    // left to make (V3D-10 reduction round 1).
+    [[nodiscard]] bool near_settled() const;
+    [[nodiscard]] bool cover_settled() const;
     [[nodiscard]] const terrain::VegetationInputs& vegetation_inputs() const noexcept { return veg_inputs_; }
     // V3D-04.
     [[nodiscard]] const terrain::Look& look() const noexcept { return look_; }
@@ -751,7 +759,48 @@ private:
     void near_free_nodes(int q);
     void compute_near_slot(int slot);
     void finish_slot(NearSlot& slot);
-    [[nodiscard]] bool near_settled() const;
+    // V3D-10 reduction round 1: nodes made and freed under a per-frame
+    // budget (terrain_preview_near.cpp).
+    struct NodeOp {
+        int owner = 0;  // 0 the near tier (vegetation and boulders), 1 the cover
+        int q = 0;
+        std::function<void()> make;
+    };
+    static constexpr std::size_t NODE_OPS_PER_FRAME = 128;
+    // A MultiMesh node to make: its parent, name, mesh, buffer, ranges,
+    // shadow casting (0 off, 1 on, 2 shadows only) and box.
+    struct NodeSpec {
+        godot::Node3D* parent = nullptr;
+        godot::String name;
+        godot::Ref<godot::ArrayMesh> mesh;
+        godot::PackedFloat32Array buffer;
+        std::uint32_t n = 0;
+        float begin = 0.0f;
+        float end = 0.0f;
+        float margin = 0.0f;
+        bool fade = false;
+        int cast = 0;
+        godot::AABB bbox;
+    };
+    void enqueue_node(int owner, int q, NodeSpec spec, std::vector<godot::MultiMeshInstance3D*>* out);
+    // vr: the tile nodes (LOD 0 and 1) of a filled cell, made only near it
+    // (owner 2 of the node ops).
+    struct CellTiles {
+        std::vector<NodeSpec> specs;
+        double need = 0.0;  // the largest range end of its tiles
+        bool present = false;
+        std::vector<godot::MultiMeshInstance3D*> nodes;
+    };
+    static constexpr double TILES_AHEAD = 192.0;
+    static constexpr double TILES_HYSTERESIS = 128.0;
+    bool lazy_tiles_ = false;
+    std::map<int, CellTiles> near_tiles_;
+    void near_tiles_frame();
+    std::deque<NodeOp> node_ops_;
+    std::vector<godot::Node*> free_ops_;
+    void node_ops_frame();
+    void node_ops_cancel(int owner, int q);
+    void node_ops_flush(int owner);
     // Bench additions (12).
     void bench_phases(float dt);
     void start_forest_flight(int index);
@@ -914,6 +963,34 @@ private:
     std::uint64_t perf_attach_max_ = 0;
     std::uint64_t perf_frame_t0_ = 0;   // process_frame of the current frame
     std::uint64_t perf_main_us_ = 0;    // process_frame to frame_pre_draw of the last drawn frame
+    // V3D-10 reduction round 1: where a frame's main-thread time goes
+    // (printed as "TerrainPreview: perf diag" lines after each path).
+    struct PerfDiag {
+        std::uint32_t head = 0;  // process_frame to this node's process
+        std::uint32_t ours = 0;  // this node's process
+        std::uint32_t tail = 0;  // the rest to frame_pre_draw (other nodes, deletions)
+        std::uint32_t near_attach = 0;
+        std::uint32_t near_drop = 0;
+        std::uint32_t cover_attach = 0;
+        std::uint32_t cover_drop = 0;
+        std::uint32_t setup = 0;   // RenderingServer frame setup
+        std::uint32_t vp_cpu = 0;  // the viewport's render cpu
+        std::uint32_t added = 0;   // nodes added
+        std::uint32_t freed = 0;   // nodes freed
+        std::uint32_t mm = 0;      // making the MultiMeshes (buffer included)
+        std::uint32_t node = 0;    // making and adding the nodes
+        std::uint32_t free = 0;    // freeing nodes
+        std::uint32_t free_base = 0;  // of which taking the MultiMesh off the node
+        std::uint32_t free_mm = 0;    // of which freeing the MultiMesh
+    };
+    PerfDiag perf_diag_cur_;
+    std::vector<PerfDiag> perf_diag_;
+    std::uint64_t perf_process_end_ = 0;
+    void perf_print_diag() const;
+    void perf_split_frame(int k);
+    bool perf_split_ = false;
+    std::array<std::size_t, 2> perf_late_from_{};
+    std::vector<bool> perf_split_visible_;
 
     // Bench.
     std::uint64_t import_end_usec_ = 0;
