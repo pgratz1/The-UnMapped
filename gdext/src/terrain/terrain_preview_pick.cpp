@@ -79,8 +79,8 @@ void TerrainPreview::pick_at_screen(const godot::Vector2& position) {
     const godot::Vector3 o = camera_->project_ray_origin(position);
     const godot::Vector3 d = camera_->project_ray_normal(position);
     terrain::PickRay ray;
-    ray.origin = {o.x, o.y, o.z};
-    ray.dir = {d.x, d.y, d.z};
+    ray.origin = {static_cast<double>(o.x), static_cast<double>(o.y), static_cast<double>(o.z)};
+    ray.dir = {static_cast<double>(d.x), static_cast<double>(d.y), static_cast<double>(d.z)};
     pick_line_ = pick_text(ray);
     update_hud();
 }
@@ -167,7 +167,7 @@ std::string TerrainPreview::pick_text(const terrain::PickRay& ray, unsigned what
         };
         for (int kind = 0; kind < terrain::VEGETATION_KINDS; ++kind) {
             for (const terrain::Instance& in : scene_.placement.kinds[static_cast<std::size_t>(kind)]) {
-                if (near_path(in.x, in.z)) {
+                if (near_path(static_cast<double>(in.x), static_cast<double>(in.z))) {
                     add(in, kind, scene_.tiers);
                 }
             }

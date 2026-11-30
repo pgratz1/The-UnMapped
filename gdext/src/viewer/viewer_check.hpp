@@ -76,6 +76,10 @@ struct ViewerCheckOptions {
     // P5-11a 10.1: --expect-cast-out: the world must have an event 119
     // artifact_cast_out (check B18); without it B18 runs on what it has.
     bool expect_cast_out = false;
+    // P5-11b 14: --expect-deed: the world must have an event 117
+    // artifact_corrupted with a deed 1 to 6 (check B19); without it B19 runs
+    // on what it has.
+    bool expect_deed = false;
     bool wired = false;
 };
 

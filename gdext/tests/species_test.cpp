@@ -360,12 +360,12 @@ TEST_CASE("U97 the LOD dither: complementary, spread, node range") {
         }
     }
     const auto lo = lod_fade(0.0f, 150.0f, 150.0f * (1.0f - 0.5f * LOD_SPREAD) * (1.0f - LOD_SOFT) - 0.01f, 0.0f);
-    CHECK(lo[1] == doctest::Approx(1.0f));
+    CHECK(lo[1] == doctest::Approx(1.0));
     const auto hi = lod_fade(0.0f, 150.0f, 150.0f * (1.0f + 0.5f * LOD_SPREAD) * (1.0f + LOD_SOFT) + 0.01f, 0.999f);
     CHECK(hi[1] < 0.01f);
     const auto nr = lod_node_range(150.0f, 600.0f, 10.0f);
-    CHECK(nr[0] == doctest::Approx(150.0f * (1.0f - 0.5f * LOD_SPREAD) * (1.0f - LOD_SOFT) - 10.0f));
-    CHECK(nr[1] == doctest::Approx(600.0f * (1.0f + 0.5f * LOD_SPREAD) * (1.0f + LOD_SOFT) + 10.0f));
+    CHECK(nr[0] == doctest::Approx(static_cast<double>(150.0f * (1.0f - 0.5f * LOD_SPREAD) * (1.0f - LOD_SOFT) - 10.0f)));
+    CHECK(nr[1] == doctest::Approx(static_cast<double>(600.0f * (1.0f + 0.5f * LOD_SPREAD) * (1.0f + LOD_SOFT) + 10.0f)));
     CHECK(lod_node_range(0.0f, 40.0f, 5.0f)[0] == 0.0f);
     CHECK(lod_node_range(0.0f, 40.0f, 5.0f)[1] == 40.0f);  // below LOD_DITHER_MIN: hard
     CHECK(lod_node_range(40.0f, 150.0f, 5.0f)[0] == 40.0f);

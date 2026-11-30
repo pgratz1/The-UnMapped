@@ -1391,9 +1391,9 @@ void summer_foliage(std::span<std::uint8_t> rgb) {
     constexpr double TARGET = 0.25;
     constexpr double SAT = 0.85;
     for (std::size_t i = 0; i + 3 <= rgb.size(); i += 3) {
-        const double r = TO_LIN[rgb[i]];
-        const double g = TO_LIN[rgb[i + 1]];
-        const double b = TO_LIN[rgb[i + 2]];
+        const double r = static_cast<double>(TO_LIN[rgb[i]]);
+        const double g = static_cast<double>(TO_LIN[rgb[i + 1]]);
+        const double b = static_cast<double>(TO_LIN[rgb[i + 2]]);
         const double mx = std::max({r, g, b});
         const double mn = std::min({r, g, b});
         const double d = mx - mn;

@@ -368,7 +368,7 @@ private:
                             const float lo = -8.0f * static_cast<float>(preview.cover_inputs().layout->n);
                             const float Xc = 2.0f * std::floor((ci.x - lo) / 2.0f) + 1.0f + lo;
                             const float Zc = 2.0f * std::floor((ci.z - lo) / 2.0f) + 1.0f + lo;
-                            const terrain::FreshWater w = terrain::fresh_water_near(preview.cover_inputs(), Xc, Zc);
+                            const terrain::FreshWater w = terrain::fresh_water_near(preview.cover_inputs(), static_cast<double>(Xc), static_cast<double>(Zc));
                             ok = ok && (g == 3 || g == 4 || g == 5 || (w.ring > 0 && g <= 8));
                         }
                         scan_bad += ok ? 0u : 1u;

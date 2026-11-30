@@ -2698,13 +2698,13 @@ void check_artifact_browser(Checker& check, ViewerScreen& screen, const ViewerCh
     model->set_browser_level("full");
     model->set_browser_years(-1, -1);
     model->set_browser_this_year(false);
-    // The group artifacts: kinds 111 to 119 by key (spec 8.1, 11.1; P5-11a
-    // 10.1 adds kind 119 artifact_cast_out).
+    // The group artifacts: kinds 111 to 120 by key (spec 8.1, 11.1; P5-11a
+    // 10.1 adds kind 119 artifact_cast_out, P5-11b 6.1 kind 120 tyranny).
     {
         std::set<int64_t> kinds;
         for (const char* key : {"artifact_made", "artifact_taken", "artifact_lost", "artifact_hoarded",
                                 "artifact_recovered", "artifact_buried", "artifact_corrupted", "bearer_corrupted",
-                                "artifact_cast_out"}) {
+                                "artifact_cast_out", "tyranny"}) {
             if (const auto* k = v.catalogue().find(key)) {
                 kinds.insert(k->id);
             }
@@ -2721,10 +2721,10 @@ void check_artifact_browser(Checker& check, ViewerScreen& screen, const ViewerCh
         menu->select(last);
         menu->emit_signal("item_selected", last);  // as a pick in the menu
         const std::vector<int64_t> got = ids_of();
-        check.expect(offered && kinds.size() == 9 && got == want && !want.empty() &&
+        check.expect(offered && kinds.size() == 10 && got == want && !want.empty() &&
                          godot::String(model->get_selection()["group"]) == "artifacts",
                      "B17 the group 'artifacts' is the menu's last and lists the " +
-                         num(static_cast<int64_t>(want.size())) + " events of kinds 111 to 119 at full (got " +
+                         num(static_cast<int64_t>(want.size())) + " events of kinds 111 to 120 at full (got " +
                          num(static_cast<int64_t>(got.size())) + ")");
         menu->select(0);
         menu->emit_signal("item_selected", 0);
@@ -3070,6 +3070,104 @@ void check_cast_out(Checker& check, ViewerScreen& screen, const ViewerCheckOptio
     model->set_year(end);
 }
 
+// B19 (P5-11b 14): the first event 117 artifact_corrupted whose value
+// `deed` is 1 to 6 (a ruler's dark deed other than tyranny). Its detail
+// shows the value, the group artifacts lists it, and among the events that
+// cite it (`effects`) is an event x of the same year and of the deed's kind
+// (1 war_declared, 2 claim or claim_settlements, 3 alliance_betrayed,
+// 4 people_expelled, 5 cult_suppressed, 6 exiled), whose own detail lists
+// the corruption among its causes; following the link e<x> from the
+// corruption's detail selects x.
+void check_deed(Checker& check, ViewerScreen& screen, const ViewerCheckOptions& options, const LibraryWorld& lib) {
+    godot::Ref<ViewerModel> model = screen.get_model();
+    const auto& v = lib.history->view;
+    const auto* kind = v.catalogue().find("artifact_corrupted");
+    const auto value_of = [](const godot::Dictionary& d, const char* key) {
+        const godot::Array values = d.get("values", godot::Array());
+        for (int64_t i = 0; i < values.size(); ++i) {
+            const godot::Dictionary row = values[i];
+            if (godot::String(row["key"]) == key) {
+                return int64_t(row["value"]);
+            }
+        }
+        return int64_t{-1};
+    };
+    int64_t event = 0;
+    int64_t deed = 0;
+    for (const auto& e : v.events()) {
+        if (event == 0 && kind != nullptr && e.row.kind == kind->id) {
+            const int64_t d = value_of(model->get_event_detail(e.row.id), "deed");
+            if (d >= 1 && d <= 6) {
+                event = e.row.id;
+                deed = d;
+            }
+        }
+    }
+    if (event == 0) {
+        check.expect(!options.expect_deed, godot::String("B19 an artifact_corrupted event with a deed 1 to 6: none") +
+                                               (kind == nullptr ? " (no kind in the catalogue)" : ""));
+        return;
+    }
+    static constexpr std::array<const char*, 7> DEED_KINDS = {"",          "war_declared",    "claim",
+                                                               "alliance_betrayed", "people_expelled", "cult_suppressed",
+                                                               "exiled"};
+    const std::string want_kind = DEED_KINDS[static_cast<size_t>(deed)];
+    model->clear_selection();
+    model->set_browser_level("full");
+    model->set_browser_years(-1, -1);
+    model->set_browser_this_year(false);
+    const godot::Dictionary detail = model->get_event_detail(event);
+    const int64_t year = int64_t(detail["year"]);
+    const godot::String self = "e" + num(event);
+    int64_t found = 0;
+    const godot::Array effects = detail.get("effects", godot::Array());
+    for (int64_t i = 0; i < effects.size() && found == 0; ++i) {
+        const std::string target = to_utf8(godot::String(godot::Dictionary(effects[i])["target"]));
+        if (target.size() < 2 || target[0] != 'e') {
+            continue;
+        }
+        const int64_t x = std::stoll(target.substr(1));
+        const godot::Dictionary xd = model->get_event_detail(x);
+        const std::string key = to_utf8(godot::String(xd.get("kind_key", "")));
+        const bool kind_ok = key == want_kind || (deed == 2 && key == "claim_settlements");
+        bool cites = false;
+        const godot::Array causes = xd.get("causes", godot::Array());
+        for (int64_t j = 0; j < causes.size(); ++j) {
+            cites = cites || godot::String(godot::Dictionary(causes[j])["target"]) == self;
+        }
+        found = kind_ok && cites && int64_t(xd.get("year", -1)) == year && x > event ? x : 0;
+    }
+    bool listed = false;
+    {
+        godot::OptionButton* menu = screen.event_group();
+        const int32_t last = menu->get_item_count() - 1;
+        menu->select(last);
+        menu->emit_signal("item_selected", last);
+        const godot::PackedInt64Array ids = model->get_event_ids();
+        for (int64_t i = 0; i < ids.size(); ++i) {
+            listed = listed || ids[i] == event;
+        }
+        menu->select(0);
+        menu->emit_signal("item_selected", 0);
+    }
+    bool followed = false;
+    if (found != 0) {
+        model->clear_selection();
+        model->select_event(event);
+        const godot::String link = "e" + num(found);
+        followed = model->can_follow_link(link) && model->follow_link(link) &&
+                   int64_t(model->get_selection()["event"]) == found;
+    }
+    check.expect(found != 0 && listed && followed,
+                 "B19 e" + num(event) + " (artifact_corrupted, deed " + num(deed) + ", " + num(year) +
+                     ") is listed in the group 'artifacts' and its detail shows among the events citing it an event of "
+                     "kind " + to_godot(want_kind) + " of the same year that cites it, which its link selects (found " +
+                     (found != 0 ? "e" + num(found) : godot::String("none")) + ", listed " + (listed ? "yes" : "no") +
+                     ", followed " + (followed ? "yes" : "no") + ")");
+    model->clear_selection();
+    model->set_browser_level("summary");
+}
+
 void check_artifacts(Checker& check, ViewerScreen& screen, const ViewerCheckOptions& options) {
     godot::Ref<ViewerModel> model = screen.get_model();
     const LibraryWorld lib = open_library_world(model->get_world_path());
@@ -3081,6 +3179,7 @@ void check_artifacts(Checker& check, ViewerScreen& screen, const ViewerCheckOpti
     check_artifact_markers(check, screen, options, lib);
     check_artifact_browser(check, screen, options, lib);
     check_cast_out(check, screen, options, lib);  // P5-11a 10.1: B18
+    check_deed(check, screen, options, lib);      // P5-11b 14: B19
     model->set_year(year);
 }
 
