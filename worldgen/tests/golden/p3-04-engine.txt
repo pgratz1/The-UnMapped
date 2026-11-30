@@ -1834,9 +1834,9 @@ geo-seed-0-512 table beast_population f0a0278e4372459cca6159cd5e71cfee638302a7b9
 geo-seed-0-512 table civilization 6243303abf0d14d1e346d27c630b9f2b25e1188a13d9fdc0064739006130dfe1
 geo-seed-0-512 table event af86b88ed34461dcf3ba9cf8747a4e30c5e05426840249efad7452181e5097ef
 geo-seed-0-512 table event_cause 64b6e84bea602ab126bcf8347fe6cd6e1f382aa0d6858877eae7ef1f8ac9e36a
-geo-seed-0-512 table event_kind cc8fe2452ac103329f8bcd00e7241f6971eb2e198d8f709781683d65467ae1d8
-geo-seed-0-512 table event_kind_role 5f0fa07c7bd8f066227c25218d48c3a9500fa6555f52faec27e3614c6dc50e26
-geo-seed-0-512 table event_kind_value 93df83b9eec474e08bfb7d22b929969e2598b2766427a6ee8d747fd92288d791
+geo-seed-0-512 table event_kind 09d3dc19ab4c0a237dda2fa9c2ba95c79a44aeb1424d2e3c6b489c6da616f7b4
+geo-seed-0-512 table event_kind_role f8b0c058e4be6cf5b65dca8e19866ab169588ccbfb8b0fa9014a98b7dcb3e89f
+geo-seed-0-512 table event_kind_value 2e9c674731b45c8d09f0fac70797181afa82829adf7f3a7735a9005a6cf2803d
 geo-seed-0-512 table event_participant b2693c6e746e6df3a7fdb95d545b8bd975c5b49349d8ff336f76edd445608b69
 geo-seed-0-512 table event_value 09a90746ccc3f4412d081a7d9b0d9ddd32c7f62a16351a5ceaac76b621214b99
 geo-seed-0-512 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
@@ -1977,6 +1977,7 @@ geo-seed-0-512 report events_artifact_buried = 0
 geo-seed-0-512 report events_artifact_corrupted = 0
 geo-seed-0-512 report events_bearer_corrupted = 0
 geo-seed-0-512 report events_artifact_cast_out = 0
+geo-seed-0-512 report events_tyranny = 0
 geo-seed-0-512 report civilizations = 6
 geo-seed-0-512 report civilizations_alive = 6
 geo-seed-0-512 report settlements = 6
@@ -2049,9 +2050,9 @@ geo-seed-42-512 table beast_population f0a0278e4372459cca6159cd5e71cfee638302a7b
 geo-seed-42-512 table civilization c62a8f26a0bb10e6ccd47efb636f9d3dadca04644e605bd9263ed48511c02f86
 geo-seed-42-512 table event ff6f02c14246597c50a5d95d78da151b9e28c04c9576dbe50380d4a2b378b1fa
 geo-seed-42-512 table event_cause 64b6e84bea602ab126bcf8347fe6cd6e1f382aa0d6858877eae7ef1f8ac9e36a
-geo-seed-42-512 table event_kind cc8fe2452ac103329f8bcd00e7241f6971eb2e198d8f709781683d65467ae1d8
-geo-seed-42-512 table event_kind_role 5f0fa07c7bd8f066227c25218d48c3a9500fa6555f52faec27e3614c6dc50e26
-geo-seed-42-512 table event_kind_value 93df83b9eec474e08bfb7d22b929969e2598b2766427a6ee8d747fd92288d791
+geo-seed-42-512 table event_kind 09d3dc19ab4c0a237dda2fa9c2ba95c79a44aeb1424d2e3c6b489c6da616f7b4
+geo-seed-42-512 table event_kind_role f8b0c058e4be6cf5b65dca8e19866ab169588ccbfb8b0fa9014a98b7dcb3e89f
+geo-seed-42-512 table event_kind_value 2e9c674731b45c8d09f0fac70797181afa82829adf7f3a7735a9005a6cf2803d
 geo-seed-42-512 table event_participant b2693c6e746e6df3a7fdb95d545b8bd975c5b49349d8ff336f76edd445608b69
 geo-seed-42-512 table event_value c7934c333f66d68a17ea56106a785f642c85982d43060555dcf7014fe3a6150e
 geo-seed-42-512 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
@@ -2192,6 +2193,7 @@ geo-seed-42-512 report events_artifact_buried = 0
 geo-seed-42-512 report events_artifact_corrupted = 0
 geo-seed-42-512 report events_bearer_corrupted = 0
 geo-seed-42-512 report events_artifact_cast_out = 0
+geo-seed-42-512 report events_tyranny = 0
 geo-seed-42-512 report civilizations = 6
 geo-seed-42-512 report civilizations_alive = 6
 geo-seed-42-512 report settlements = 6
@@ -2264,9 +2266,9 @@ geo-phrase-512 table beast_population f0a0278e4372459cca6159cd5e71cfee638302a7b9
 geo-phrase-512 table civilization 9cb336e652fa5752f09412bae5b21734283b9e937dc18e4aadb5cfaa31f2dd58
 geo-phrase-512 table event 36ffa9592398d786f839af006d2c1944b0222d981d96dd40853d8f7df59e76a5
 geo-phrase-512 table event_cause 64b6e84bea602ab126bcf8347fe6cd6e1f382aa0d6858877eae7ef1f8ac9e36a
-geo-phrase-512 table event_kind cc8fe2452ac103329f8bcd00e7241f6971eb2e198d8f709781683d65467ae1d8
-geo-phrase-512 table event_kind_role 5f0fa07c7bd8f066227c25218d48c3a9500fa6555f52faec27e3614c6dc50e26
-geo-phrase-512 table event_kind_value 93df83b9eec474e08bfb7d22b929969e2598b2766427a6ee8d747fd92288d791
+geo-phrase-512 table event_kind 09d3dc19ab4c0a237dda2fa9c2ba95c79a44aeb1424d2e3c6b489c6da616f7b4
+geo-phrase-512 table event_kind_role f8b0c058e4be6cf5b65dca8e19866ab169588ccbfb8b0fa9014a98b7dcb3e89f
+geo-phrase-512 table event_kind_value 2e9c674731b45c8d09f0fac70797181afa82829adf7f3a7735a9005a6cf2803d
 geo-phrase-512 table event_participant b2693c6e746e6df3a7fdb95d545b8bd975c5b49349d8ff336f76edd445608b69
 geo-phrase-512 table event_value 7166e30a622aecaff4758b3d26bcd5c365ec10cfbf517c820373ade6b504311e
 geo-phrase-512 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
@@ -2407,6 +2409,7 @@ geo-phrase-512 report events_artifact_buried = 0
 geo-phrase-512 report events_artifact_corrupted = 0
 geo-phrase-512 report events_bearer_corrupted = 0
 geo-phrase-512 report events_artifact_cast_out = 0
+geo-phrase-512 report events_tyranny = 0
 geo-phrase-512 report civilizations = 6
 geo-phrase-512 report civilizations_alive = 6
 geo-phrase-512 report settlements = 6
@@ -2479,9 +2482,9 @@ geo-seed-1-1024 table beast_population f0a0278e4372459cca6159cd5e71cfee638302a7b
 geo-seed-1-1024 table civilization e78d1ce9d50bbfda0962f3bd529219b000cf5594d4c02822e53fe903a4ccca78
 geo-seed-1-1024 table event 12c9d88374b17ef400a61490ea3ebc08f21e885e710aad74317998b0dd222cc6
 geo-seed-1-1024 table event_cause 64b6e84bea602ab126bcf8347fe6cd6e1f382aa0d6858877eae7ef1f8ac9e36a
-geo-seed-1-1024 table event_kind cc8fe2452ac103329f8bcd00e7241f6971eb2e198d8f709781683d65467ae1d8
-geo-seed-1-1024 table event_kind_role 5f0fa07c7bd8f066227c25218d48c3a9500fa6555f52faec27e3614c6dc50e26
-geo-seed-1-1024 table event_kind_value 93df83b9eec474e08bfb7d22b929969e2598b2766427a6ee8d747fd92288d791
+geo-seed-1-1024 table event_kind 09d3dc19ab4c0a237dda2fa9c2ba95c79a44aeb1424d2e3c6b489c6da616f7b4
+geo-seed-1-1024 table event_kind_role f8b0c058e4be6cf5b65dca8e19866ab169588ccbfb8b0fa9014a98b7dcb3e89f
+geo-seed-1-1024 table event_kind_value 2e9c674731b45c8d09f0fac70797181afa82829adf7f3a7735a9005a6cf2803d
 geo-seed-1-1024 table event_participant b2693c6e746e6df3a7fdb95d545b8bd975c5b49349d8ff336f76edd445608b69
 geo-seed-1-1024 table event_value dc80cd5ac3fc2e9430a2d1e9cb4d72987a9fef735f02cd415fc0b7e0d62eb6bd
 geo-seed-1-1024 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
@@ -2622,6 +2625,7 @@ geo-seed-1-1024 report events_artifact_buried = 0
 geo-seed-1-1024 report events_artifact_corrupted = 0
 geo-seed-1-1024 report events_bearer_corrupted = 0
 geo-seed-1-1024 report events_artifact_cast_out = 0
+geo-seed-1-1024 report events_tyranny = 0
 geo-seed-1-1024 report civilizations = 6
 geo-seed-1-1024 report civilizations_alive = 6
 geo-seed-1-1024 report settlements = 6
@@ -2694,9 +2698,9 @@ hist-span-2000-512 table beast_population f0a0278e4372459cca6159cd5e71cfee638302
 hist-span-2000-512 table civilization 1c6ca063cc8e9bda8ac9228aa364b78d1fcc905691ff62778b00139fbde8b3d9
 hist-span-2000-512 table event fe5b41d19f275b1684cd41df5b4c28366bc3937ce04e2b3f9ac2d45c0b8ccbaa
 hist-span-2000-512 table event_cause 64b6e84bea602ab126bcf8347fe6cd6e1f382aa0d6858877eae7ef1f8ac9e36a
-hist-span-2000-512 table event_kind cc8fe2452ac103329f8bcd00e7241f6971eb2e198d8f709781683d65467ae1d8
-hist-span-2000-512 table event_kind_role 5f0fa07c7bd8f066227c25218d48c3a9500fa6555f52faec27e3614c6dc50e26
-hist-span-2000-512 table event_kind_value 93df83b9eec474e08bfb7d22b929969e2598b2766427a6ee8d747fd92288d791
+hist-span-2000-512 table event_kind 09d3dc19ab4c0a237dda2fa9c2ba95c79a44aeb1424d2e3c6b489c6da616f7b4
+hist-span-2000-512 table event_kind_role f8b0c058e4be6cf5b65dca8e19866ab169588ccbfb8b0fa9014a98b7dcb3e89f
+hist-span-2000-512 table event_kind_value 2e9c674731b45c8d09f0fac70797181afa82829adf7f3a7735a9005a6cf2803d
 hist-span-2000-512 table event_participant b2693c6e746e6df3a7fdb95d545b8bd975c5b49349d8ff336f76edd445608b69
 hist-span-2000-512 table event_value 95e5ff7a10f949961d683de2e85b0f506be691b17318680bcac5a6586813c12f
 hist-span-2000-512 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
@@ -2837,6 +2841,7 @@ hist-span-2000-512 report events_artifact_buried = 0
 hist-span-2000-512 report events_artifact_corrupted = 0
 hist-span-2000-512 report events_bearer_corrupted = 0
 hist-span-2000-512 report events_artifact_cast_out = 0
+hist-span-2000-512 report events_tyranny = 0
 hist-span-2000-512 report civilizations = 6
 hist-span-2000-512 report civilizations_alive = 6
 hist-span-2000-512 report settlements = 6
@@ -2909,9 +2914,9 @@ hist-races-elf-orc-1024 table beast_population f0a0278e4372459cca6159cd5e71cfee6
 hist-races-elf-orc-1024 table civilization 985ee17f384da9e83986aebb48eb7d0652fb5eb7e5cb60e49053c9ffefbd02fb
 hist-races-elf-orc-1024 table event 8a159eb48c4e6e710db577614e85f84ba76496a4462428cd4557e0905fb9f78c
 hist-races-elf-orc-1024 table event_cause d6cc5f9faf6085dd4a3fbc702286b167d0d6e5cea87f0033ac112815db81a6c9
-hist-races-elf-orc-1024 table event_kind cc8fe2452ac103329f8bcd00e7241f6971eb2e198d8f709781683d65467ae1d8
-hist-races-elf-orc-1024 table event_kind_role 5f0fa07c7bd8f066227c25218d48c3a9500fa6555f52faec27e3614c6dc50e26
-hist-races-elf-orc-1024 table event_kind_value 93df83b9eec474e08bfb7d22b929969e2598b2766427a6ee8d747fd92288d791
+hist-races-elf-orc-1024 table event_kind 09d3dc19ab4c0a237dda2fa9c2ba95c79a44aeb1424d2e3c6b489c6da616f7b4
+hist-races-elf-orc-1024 table event_kind_role f8b0c058e4be6cf5b65dca8e19866ab169588ccbfb8b0fa9014a98b7dcb3e89f
+hist-races-elf-orc-1024 table event_kind_value 2e9c674731b45c8d09f0fac70797181afa82829adf7f3a7735a9005a6cf2803d
 hist-races-elf-orc-1024 table event_participant eccbdf1fe43ac9a7a3b55380947f9d65d83ad44f3fe38070cfb3a4c630d9dbd1
 hist-races-elf-orc-1024 table event_value 972d5d9df5f59850b28ac8b96689a28e98ddadb7a10fad1cf1c3ce6d68612f11
 hist-races-elf-orc-1024 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
@@ -3052,6 +3057,7 @@ hist-races-elf-orc-1024 report events_artifact_buried = 0
 hist-races-elf-orc-1024 report events_artifact_corrupted = 0
 hist-races-elf-orc-1024 report events_bearer_corrupted = 0
 hist-races-elf-orc-1024 report events_artifact_cast_out = 0
+hist-races-elf-orc-1024 report events_tyranny = 0
 hist-races-elf-orc-1024 report civilizations = 2
 hist-races-elf-orc-1024 report civilizations_alive = 2
 hist-races-elf-orc-1024 report settlements = 2
@@ -3104,9 +3110,9 @@ hist-dense-1024 table beast_population f0a0278e4372459cca6159cd5e71cfee638302a7b
 hist-dense-1024 table civilization af9f9d1a30712e89e3e74cc958dffd3a664095bd504284e8f5b93fee74a030dc
 hist-dense-1024 table event b1bf73a896dc0a76c9c6f9a34a24e54aa1819c44fe08218e1b05e43a2a168fc4
 hist-dense-1024 table event_cause 64b6e84bea602ab126bcf8347fe6cd6e1f382aa0d6858877eae7ef1f8ac9e36a
-hist-dense-1024 table event_kind cc8fe2452ac103329f8bcd00e7241f6971eb2e198d8f709781683d65467ae1d8
-hist-dense-1024 table event_kind_role 5f0fa07c7bd8f066227c25218d48c3a9500fa6555f52faec27e3614c6dc50e26
-hist-dense-1024 table event_kind_value 93df83b9eec474e08bfb7d22b929969e2598b2766427a6ee8d747fd92288d791
+hist-dense-1024 table event_kind 09d3dc19ab4c0a237dda2fa9c2ba95c79a44aeb1424d2e3c6b489c6da616f7b4
+hist-dense-1024 table event_kind_role f8b0c058e4be6cf5b65dca8e19866ab169588ccbfb8b0fa9014a98b7dcb3e89f
+hist-dense-1024 table event_kind_value 2e9c674731b45c8d09f0fac70797181afa82829adf7f3a7735a9005a6cf2803d
 hist-dense-1024 table event_participant b2693c6e746e6df3a7fdb95d545b8bd975c5b49349d8ff336f76edd445608b69
 hist-dense-1024 table event_value 477a74824f71169e631d017d4790cdca69cc3c7b6f1ac4bde1b7791e67197273
 hist-dense-1024 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
@@ -3247,6 +3253,7 @@ hist-dense-1024 report events_artifact_buried = 0
 hist-dense-1024 report events_artifact_corrupted = 0
 hist-dense-1024 report events_bearer_corrupted = 0
 hist-dense-1024 report events_artifact_cast_out = 0
+hist-dense-1024 report events_tyranny = 0
 hist-dense-1024 report civilizations = 6
 hist-dense-1024 report civilizations_alive = 6
 hist-dense-1024 report settlements = 6
@@ -3319,9 +3326,9 @@ example-42-1024 table beast_population f0a0278e4372459cca6159cd5e71cfee638302a7b
 example-42-1024 table civilization 33d6896d790a691cf14e22124779509d7614d0dee052c754f27e020c301f2dbd
 example-42-1024 table event 25b820e7e9f250ef1eeda7eb2f8483380f6c1a413cf906a2c9d2ad14d0fed123
 example-42-1024 table event_cause 64b6e84bea602ab126bcf8347fe6cd6e1f382aa0d6858877eae7ef1f8ac9e36a
-example-42-1024 table event_kind cc8fe2452ac103329f8bcd00e7241f6971eb2e198d8f709781683d65467ae1d8
-example-42-1024 table event_kind_role 5f0fa07c7bd8f066227c25218d48c3a9500fa6555f52faec27e3614c6dc50e26
-example-42-1024 table event_kind_value 93df83b9eec474e08bfb7d22b929969e2598b2766427a6ee8d747fd92288d791
+example-42-1024 table event_kind 09d3dc19ab4c0a237dda2fa9c2ba95c79a44aeb1424d2e3c6b489c6da616f7b4
+example-42-1024 table event_kind_role f8b0c058e4be6cf5b65dca8e19866ab169588ccbfb8b0fa9014a98b7dcb3e89f
+example-42-1024 table event_kind_value 2e9c674731b45c8d09f0fac70797181afa82829adf7f3a7735a9005a6cf2803d
 example-42-1024 table event_participant b2693c6e746e6df3a7fdb95d545b8bd975c5b49349d8ff336f76edd445608b69
 example-42-1024 table event_value c7934c333f66d68a17ea56106a785f642c85982d43060555dcf7014fe3a6150e
 example-42-1024 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
@@ -3462,6 +3469,7 @@ example-42-1024 report events_artifact_buried = 0
 example-42-1024 report events_artifact_corrupted = 0
 example-42-1024 report events_bearer_corrupted = 0
 example-42-1024 report events_artifact_cast_out = 0
+example-42-1024 report events_tyranny = 0
 example-42-1024 report civilizations = 6
 example-42-1024 report civilizations_alive = 6
 example-42-1024 report settlements = 6
@@ -3534,9 +3542,9 @@ example-42-1024-ft500 table beast_population f0a0278e4372459cca6159cd5e71cfee638
 example-42-1024-ft500 table civilization c1442c62c468e4a01b8378fab33ddf1f33dd711f7261a5c406ea8bad08ce61aa
 example-42-1024-ft500 table event b473dbaad24b02edee866d04b4f011a9a4292bcc7241f1d04b94d3adec555d40
 example-42-1024-ft500 table event_cause c098757088ec702eb7baa330b808ee2a5594aff2e54b4874dd9b12c659315f2e
-example-42-1024-ft500 table event_kind cc8fe2452ac103329f8bcd00e7241f6971eb2e198d8f709781683d65467ae1d8
-example-42-1024-ft500 table event_kind_role 5f0fa07c7bd8f066227c25218d48c3a9500fa6555f52faec27e3614c6dc50e26
-example-42-1024-ft500 table event_kind_value 93df83b9eec474e08bfb7d22b929969e2598b2766427a6ee8d747fd92288d791
+example-42-1024-ft500 table event_kind 09d3dc19ab4c0a237dda2fa9c2ba95c79a44aeb1424d2e3c6b489c6da616f7b4
+example-42-1024-ft500 table event_kind_role f8b0c058e4be6cf5b65dca8e19866ab169588ccbfb8b0fa9014a98b7dcb3e89f
+example-42-1024-ft500 table event_kind_value 2e9c674731b45c8d09f0fac70797181afa82829adf7f3a7735a9005a6cf2803d
 example-42-1024-ft500 table event_participant 5df9b4312feb99681b2645668ef0650c644613dbb1c9810d94e9546012d76047
 example-42-1024-ft500 table event_value fd1cbb988a67fd11d4c04d6e7eb29a77bc753ecf050d1adfa4c2c36d6133b472
 example-42-1024-ft500 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
@@ -3677,6 +3685,7 @@ example-42-1024-ft500 report events_artifact_buried = 0
 example-42-1024-ft500 report events_artifact_corrupted = 0
 example-42-1024-ft500 report events_bearer_corrupted = 0
 example-42-1024-ft500 report events_artifact_cast_out = 0
+example-42-1024-ft500 report events_tyranny = 0
 example-42-1024-ft500 report civilizations = 6
 example-42-1024-ft500 report civilizations_alive = 6
 example-42-1024-ft500 report settlements = 6
@@ -3756,9 +3765,9 @@ example-42-1024-ft1 table beast_population f0a0278e4372459cca6159cd5e71cfee63830
 example-42-1024-ft1 table civilization aad8f2321068ba8ab1204d16a218b8bd4f4885f864ee7e8bb0ba1504734ac7a5
 example-42-1024-ft1 table event 4b3e10b56df11a1af35d063d872dbfe2cf1ae7ef4719cc12186dfa175f9499e9
 example-42-1024-ft1 table event_cause c7072f87feada9d6c6d4491fcb1701c565a4dafdb739104f45b8781a6fcd5ed5
-example-42-1024-ft1 table event_kind cc8fe2452ac103329f8bcd00e7241f6971eb2e198d8f709781683d65467ae1d8
-example-42-1024-ft1 table event_kind_role 5f0fa07c7bd8f066227c25218d48c3a9500fa6555f52faec27e3614c6dc50e26
-example-42-1024-ft1 table event_kind_value 93df83b9eec474e08bfb7d22b929969e2598b2766427a6ee8d747fd92288d791
+example-42-1024-ft1 table event_kind 09d3dc19ab4c0a237dda2fa9c2ba95c79a44aeb1424d2e3c6b489c6da616f7b4
+example-42-1024-ft1 table event_kind_role f8b0c058e4be6cf5b65dca8e19866ab169588ccbfb8b0fa9014a98b7dcb3e89f
+example-42-1024-ft1 table event_kind_value 2e9c674731b45c8d09f0fac70797181afa82829adf7f3a7735a9005a6cf2803d
 example-42-1024-ft1 table event_participant b9a9dfe6e4ca4cad6f36ded7e0081dcfe751bc1203eaaa23ca49db5ff7ebfe0b
 example-42-1024-ft1 table event_value 7cd72ca980ad76983e2894fcbc428053f77b6fca2e41765731529e623edea421
 example-42-1024-ft1 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
@@ -3899,6 +3908,7 @@ example-42-1024-ft1 report events_artifact_buried = 0
 example-42-1024-ft1 report events_artifact_corrupted = 0
 example-42-1024-ft1 report events_bearer_corrupted = 0
 example-42-1024-ft1 report events_artifact_cast_out = 0
+example-42-1024-ft1 report events_tyranny = 0
 example-42-1024-ft1 report civilizations = 6
 example-42-1024-ft1 report civilizations_alive = 6
 example-42-1024-ft1 report settlements = 6
@@ -4242,3 +4252,4 @@ report_events event kind 'artifact_buried' has no entry
 report_events event kind 'artifact_corrupted' has no entry
 report_events event kind 'bearer_corrupted' has no entry
 report_events event kind 'artifact_cast_out' has no entry
+report_events event kind 'tyranny' has no entry
