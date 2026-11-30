@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 5, decided 282, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 10, decided 282, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -25,6 +25,11 @@ None.
 | Q-P5-11a-6 | A Butcher's battle kills a quarter more of the defeated, but its sentence reads like any other battle. Should the sentence say it (for example "and gave no quarter"), and should the numbers be harsher still? | Recommended: say it in the sentence; leave the numbers. For the dark-deed stage. | the same review, F1 | |
 | Q-P5-11a-7 | Elves cast a relic out about twice as often as goblins (it follows from temper and length of reign). Keep that as character, or even it out over the races? | Recommended: keep it as character. | the same review, "For Paul" 4 | |
 | Q-P5-11a-8 | A cast-out relic names only its region in the chronicle, and the casting out has no aftermath. Should the chronicle name the place more closely (a peak, a ruin, a lake), ahead of P6's quest hooks? | Recommended: leave it to P6's site plans, where places get names; the world file already records the exact cell. | the same review, F3 | |
+| Q-P5-11b-1 | Should every corruption of a ruler bring a dark deed: a war or a claim on a neighbour, a betrayed ally, a people driven out, a cult put down, its own general or hero exiled, or, when none is possible, a cruelty inside the realm? | Recommended: always; the choice is weighted by the new temper so that the bare cruelty stays rare. The build starts there. | `docs/specs/p5-11b-dark-deed.md` 20 (branch `p5/11b-spec`) | |
+| Q-P5-11b-2 | Should a corrupted general or hero also commit a deed at the corruption? | Recommended: no. The general becomes the Butcher (and his battles now say so) and the hero the Forsworn; their corruption is the deed. | `docs/specs/p5-11b-dark-deed.md` 20 (branch `p5/11b-spec`) | |
+| Q-P5-11b-3 | Should the fallback cruelty ("tyranny") cost lives? | Recommended: words only for now; a death toll can be added later as one data value. | `docs/specs/p5-11b-dark-deed.md` 20 (branch `p5/11b-spec`) | |
+| Q-P5-11b-4 | How far may a dark ruler go: drive out a people the realm does not hate, and put down the cult of a good or neutral god (never its own faith)? | Recommended: yes, both. | `docs/specs/p5-11b-dark-deed.md` 20 (branch `p5/11b-spec`) | |
+| Q-P5-11b-5 | A figure who cast out one relic and later fell to another shows `the Wise` only on its casting-out line and `the Dark` from its fall on. Showing the earlier epithet on every line in between needs a new column (schema 16). | Recommended: no column. | `docs/specs/p5-11b-dark-deed.md` 20 (branch `p5/11b-spec`) | |
 
 (2026-11-29: Paul answered Q-P5-11a-1 to -4 and closed Q-V3D-04-6; the rows are in section 2.)
 
