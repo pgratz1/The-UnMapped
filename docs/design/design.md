@@ -734,6 +734,27 @@ Magic is a major system with two sources of spells: fixed spells learned from bo
 | Scaling | How each parameter grows | A base value plus growth with the caster's school skill |
 | Cost | What it takes | Mana and cast time, both computed from the parts above |
 
+**Two sources: arcane and divine** (Paul, December 1, 2026)
+
+|  | Arcane | Divine |
+| --- | --- | --- |
+| Comes from | Study | A god, through membership in a faith or cult |
+| Learned by | Books, the college of mages, research | Rank in the faith; prayers are granted |
+| Can be researched | Yes | No |
+| Powered by | Mana | Favour |
+| Lost if | Never | The player leaves the faith or acts against it |
+
+- **Schools by source.** Elemental, illusion and conjuration are arcane. Restoration is divine and comes from good and neutral gods; necromancy and curses are divine and come from evil gods. Warding is shared and can be had from either source.
+- **Healing is exclusive to faiths.** No arcane spell heals. A caster without a faith relies on potions or a temple.
+- **Domains.** Each god has a domain in the world file, and a faith grants a few prayers particular to its god beside its school, so the choice of faith matters.
+- **Favour.** Divine magic is powered by favour, a resource separate from mana. Rising in the faith's ranks raises how much favour the player can hold, and favour is built up through the faith's work: its randomized tasks and its quest line, with prayer at a shrine and offerings as lesser sources. The grant is a standing arrangement; no god steps into the present-day world.
+- **Rank unlocks prayers.** Higher standing opens stronger prayers. Skill in a divine school still grows by use.
+- **Both paths at once.** A player may study at the college and serve a faith together and so hold both kinds of magic. It takes more time, since each has its own ranks, work and skills.
+- **One faith.** A player holds one faith, so healing from a good or neutral god and necromancy from an evil one do not combine.
+- **Evil gods' healing.** Peoples who follow evil gods mend wounds in a harsher form, such as drawing life from another. (Proposed; not yet confirmed.)
+
+The fixed spells, casting rules and research below describe arcane magic. Prayers use the same anatomy and the same cost formula, with favour in place of mana, and cannot be researched.
+
 **Fixed spells from books**
 
 - A fixed spell is a named, authored combination of components. Some are common; others were invented by a figure in this world's history and carry that record.
@@ -1086,7 +1107,7 @@ Still open:
 - [ ] **Perk tree size.** How many perks per skill, and how many perk points over a full character? (Milestone 7)
 - [ ] **Research limits.** One effect per spell is assumed at first. How far should multi-effect spells go? (Milestone 10)
 
-* [ ] **Gods during play.** Do gods act in the present day (shrines, blessings, curses), or only in history? History only is assumed. (Milestone 8)
+* [x] **Gods during play.** Decided: the gods are distant and act only in history. In the present day a faith gives its members divine magic through favour, as section 9 sets out, and nothing else. (Milestone 8)
 * [ ] **Faeries in play.** Small flying NPCs need their own scale of settlement and movement. Are faeries meetable everywhere or only at hidden sites? A faerie player character also raises scale and flight questions, most of all in VR. (Milestone 5)
 * [x] **Awakening spacing.** Decided: a long elven age, with later races arriving progressively closer together, as tabled in section 5. (Milestone 1)
 
