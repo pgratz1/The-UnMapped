@@ -1861,3 +1861,7 @@ Paul, 2026-11-30: "I agree with all recommendations on both P5 sets." So, as bui
 
 Merged from `v3d/10-terrain` at b1fab72 by a plain merge (V3D-11 is built on it). No world change. Paul's answers to Q-V3D-10-1 to 8 are in the spec's section 17 and the questions file. Open: the one hang of the `flat` level at headset resolution on the 2048 map with the NVIDIA driver (spec 18 (b), cause not found, the bench has a watchdog); the look of the `vr` level waits for the headset in V3D-11.
 
+### Cult spread: Paul's answer to Q-P5-11b-6 (2026-12-01)
+
+The artifacts stage cut `cult_spread_permille` from 20 to 6 (its calibration, FU5), and worlds with a cult suppression fell from 61 to about 30 in 100 (trace of 2026-11-30: cults are founded as often, they stopped travelling). Paul, 2026-12-01: "I think cults spreading is interesting so allowing that is good." The lead's reading: raise the value again in the next stage that changes world bytes (factions), tuned so that at least 55 to 60 worlds in 100 have a suppression and spreads are a visible part of a world's religious history, and keep `cult_return_years` 1500 so the repeated suppressions of one cult do not come back; the report's grouping, not a low chance, should keep spread lines from crowding a summary.
+
