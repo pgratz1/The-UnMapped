@@ -745,13 +745,13 @@ Magic is a major system with two sources of spells: fixed spells learned from bo
 | Lost if | Never | The player leaves the faith or acts against it |
 
 - **Schools by source.** Elemental, illusion and conjuration are arcane. Restoration is divine and comes from good and neutral gods; necromancy and curses are divine and come from evil gods. Warding is shared and can be had from either source.
-- **Healing is exclusive to faiths.** No arcane spell heals. A caster without a faith relies on potions or a temple.
+- **Healing is exclusive to faiths.** No arcane spell heals. Good and neutral gods heal through restoration, evil gods through dark healing. A caster without a faith relies on potions or a temple.
 - **Domains.** Each god has a domain in the world file, and a faith grants a few prayers particular to its god beside its school, so the choice of faith matters.
 - **Favour.** Divine magic is powered by favour, a resource separate from mana. Rising in the faith's ranks raises how much favour the player can hold, and favour is built up through the faith's work: its randomized tasks and its quest line, with prayer at a shrine and offerings as lesser sources. The grant is a standing arrangement; no god steps into the present-day world.
 - **Rank unlocks prayers.** Higher standing opens stronger prayers. Skill in a divine school still grows by use.
 - **Both paths at once.** A player may study at the college and serve a faith together and so hold both kinds of magic. It takes more time, since each has its own ranks, work and skills.
 - **One faith.** A player holds one faith, so healing from a good or neutral god and necromancy from an evil one do not combine.
-- **Evil gods' healing.** Peoples who follow evil gods mend wounds in a harsher form, such as drawing life from another. (Proposed; not yet confirmed.)
+- **Evil gods' healing.** The faiths of evil gods grant dark healing: vampiric prayers that mend the caster by drawing life from another. It builds on necromancy and is governed by that school's skill, so followers of evil gods have healing of their own and it comes at someone's cost.
 
 The fixed spells, casting rules and research below describe arcane magic. Prayers use the same anatomy and the same cost formula, with favour in place of mana, and cannot be researched.
 
