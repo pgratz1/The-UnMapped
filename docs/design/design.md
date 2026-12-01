@@ -840,6 +840,31 @@ With no model, a rule-based writer builds each arc from the same quest forms wit
 
 **Guild work.** Besides its quest line, a guild offers randomized jobs by rank. They use the same quest forms bound to the current state of the world, and the same generator as the townspeople's tasks.
 
+### Knightly orders and faiths
+
+Beside the six guilds, a world has knightly orders and faiths the player can join (Paul, December 1, 2026).
+
+**Knightly orders**
+
+- **Sworn, where the company of arms is hired.** An order is sworn to a realm, a god or a cause and stays with it.
+- **Founded in history** by a ruler or a recorded hero, usually after a great war or to guard something: a pass, a border, a holy place. The factions stage creates them with the guilds.
+- **Reach follows the founding story.** Most orders belong to one realm. An order sworn to a god or a cause may cross realms where its founder's or its god's story makes sense of it.
+- **A seat of its own.** Each order holds a fortress or chapter house as a site, built in its race's kit.
+- **Orders can outlive their realm.** An order whose realm fell may still guard a ruin or serve in exile.
+- **Each people's own form,** such as elven wardens, a dwarven oath-guard, or a chieftain's sworn band among goblins and orcs.
+- **A road to the ruler.** Rank in a realm's order counts toward an audience with its ruler.
+
+**Faiths**
+
+- **Religions** are the open worship of a people's gods, with temples in settlements. Joining is easy where the player's people are welcome.
+- **Cults** are hidden worship of a god the realm forbids, such as an evil god's following inside a good realm. They are found as the thieves and assassins are, through trust or notoriety.
+- **Made by history.** The pantheon stage of phase P5 creates the gods and their cults. Temples destroyed in sacks, shrines marked by a god's act and cults driven from cities are the material of their quest lines.
+- **The gods are distant.** In the present day a god does not act in the world. What a faith gives its members beyond standing is magic, set out under Magic.
+
+**Membership.** Orders and faiths are separate from the guilds and from each other: a player may hold one guild, one order and one faith together, unless alignment or the story rules a pairing out, as an order sworn to a good god rules out an evil god's cult.
+
+**Quest lines.** Each order and each faith has a quest line, written by the same process as the guild lines. It is written on demand when the player joins, as a ruler's line is written at the first audience. This is a trial arrangement, to be judged by how well it works.
+
 ### Rulers and their realms
 
 Every realm standing at the end of history has a living ruler the player can meet.
