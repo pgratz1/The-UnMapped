@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 1, decided 312, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 8, decided 312, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -21,6 +21,13 @@ None.
 | # | Question | Recommendation / what the build does now | Source | Answer |
 | --- | --- | --- | --- | --- |
 | Q-V3D-08-11 | Written confirmation from the WOODLAND author that the permission for the model shapes covers this use (three vegetation sets keep WOODLAND geometry; no WOODLAND texture is used). | Not needed for the merge; wanted before a public release. The sets can be replaced if it does not come. | `docs/specs/v3d-08-ground-cover-and-models.md` 20, `v3d-09-vegetation-variety.md` 17 | open; Paul will ask the author (2026-11-30; the repository is already public) |
+| Q-FA-00-1 | Religion and cult in the world file: rename the stored keys and faction kind, or only the words? | Keep `faction.kind` 1 and the `cult_*` event keys; only rendered words, the report and the viewer say religion, faith or cult. A rename costs a schema bump for no new fact. | `docs/specs/fa-00-factions-overview.md` 10 (branch `fa/00-overview`) | open |
+| Q-FA-00-2 | Should history record hidden cults inside the settlements of realms that forbid them? Today a cult hides only at a sanctum in the wild. | Yes: a hidden presence by year (a schema change), so the runtime and quest hooks can place a cult in a town. | `docs/specs/fa-00-factions-overview.md` 10 (branch `fa/00-overview`) | open |
+| Q-FA-00-3 | Guilds when `--races` leaves out both goblins and orcs (or every good and neutral race). | A side with no race founds no guilds, so such a world has four; "six" applies when both sides are present. | `docs/specs/fa-00-factions-overview.md` 10 (branch `fa/00-overview`) | open |
+| Q-FA-00-4 | A closing sub-stage FA-05 for the carried items no other sub-stage owns, the full exit table and the census? | Yes, a small sub-stage of its own. | `docs/specs/fa-00-factions-overview.md` 10 (branch `fa/00-overview`) | open |
+| Q-FA-00-5 | Noble houses and bandit bands (design 5 lists them as factions; the generator records no families). | Neither in this stage; bandit bands later as P6 quest hooks, noble houses wait for a decision on families. | `docs/specs/fa-00-factions-overview.md` 10 (branch `fa/00-overview`) | open |
+| Q-FA-00-6 | Guilds before knightly orders, or orders first? | Guilds (FA-03) before orders (FA-04). | `docs/specs/fa-00-factions-overview.md` 10 (branch `fa/00-overview`) | open |
+| Q-FA-00-7 | May a vassal hold vassals of its own? | No: one level only; a realm that submits frees its own vassals. | `docs/specs/fa-00-factions-overview.md` 10 (branch `fa/00-overview`) | open |
 
 (2026-11-30: Paul answered Q-P5-11a-5 to -8 and Q-P5-11b-1 to -5; the rows are in section 2.)
 
