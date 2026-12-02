@@ -1940,3 +1940,27 @@ Paul's answers: "1, 2, 4, 5, 6 and 7 - the recommendation is fine; 3. I like the
 - Q-FA-00-5: no noble houses and no bandit bands in this stage. For the design doc, section 5: noble houses wait for a decision on families; bandit bands may come as P6 quest hooks.
 - Q-FA-00-6: guilds before orders.
 - Q-FA-00-7: one level of vassalage; a realm that submits frees its own vassals.
+
+### P5 exit check measured at 0.33.0 (2026-12-01)
+
+`docs/reviews/p5-exit-check.md` fills in the table of P5-00 8.3 on 200 default worlds and 50 each at `meddling`, `distant` and low monster pressure. Passes: no hard bound of P3 broken in 350 worlds; every race founds a realm and takes part in a P5 event in every world; dwarves in mines in 99%; every monster kind in at least 13.5% of worlds; the largest bloc 571 per mille (years sampled every 50); no monster destroys more than 5.6% of a world's settlements; a default world takes about 10 s of wall time and 26 s of processor time against the 60 s budget. Misses: the evil camp intervenes in 89.0% of default worlds against 90% and in 47 of 50 `meddling` worlds against all; several races fall below 90% in one subsystem or another (goblins in depths 60.5%; orcs in artifacts 59.5%, pantheon 73.5%, monsters 74.0%; humans in artifacts 76.0%; dwarves in monsters 77.5%).
+
+- The lead's reading: the per-race bar of 8.3 applies to the subsystems that concern a race, and the validation agent counted every subsystem for every race. Goblins delve by design less often than dwarves, and a race need not make or hold an artifact in nine worlds of ten, so those rows are read as character and not as defects, except orcs, who are below 75% in three subsystems; FA-05 looks at the orcs with the exit table of the factions stage. The evil camp's two misses go to FA-02 (faiths), which retunes the cults.
+- Kinds 4 `quiet_era`, 12 `plague` and 19 `ruin_faded` are retired (replaced by 38 and 37; ruins no longer fade) and never emitted; the rarity census leaves them out from now on.
+- Recorded rulers per realm (digest C4): over 2,274 realms the median is 3.5, the quartiles 2 and 6, the maximum 43; 54% of realms have three to eight, 28% one or two, 17% more than eight. The design's "typically three to eight" holds for the typical realm; whether the doc should change is Paul's (the lead recommends no change).
+
+### Vassalage: Paul's answers to Q-FA-01-1 to 9 (2026-12-01)
+
+Paul: "1-8 I agree with the recommendations. 9 I like your suggestion." For spec `docs/specs/fa-01-vassalage.md`:
+
+1. A realm that submits keeps its land and gives up only its towns inside its overlord's land.
+2. A much weaker realm with a claim laid against it may submit without a war (about a third of submissions).
+3. A rebellion that ends in a truce frees the vassal.
+4. A small vassal held 300 years or more, of the same or a friendly people, may be absorbed; never a race's last realm; a rare happening.
+5. No dark deed of rebellion for now; a corrupted vassal's rebellion is only likelier.
+6. A vassal keeps its alliances and swears no new ones, kin alliances of elves and faeries excepted.
+7. An overlord that stays away when its vassal is attacked makes rebellion likelier for a century.
+8. A vassal that twice refuses its overlord's call without excuse gives up a town.
+9. (The lead's question.) The draft's rule that adds one to a battle's dead until its tolls differ from every earlier battle of the pair is dropped: it met the measure without making the battles read differently. T16 stays a reported rate with the bound of 2 repeated battles per thousand, pooled over both samples.
+
+For the design doc, section 5 (Relations): the rules 1 to 8 in a sentence or two each, once the stage is built and calibrated.
