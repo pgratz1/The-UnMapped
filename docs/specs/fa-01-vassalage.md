@@ -1,6 +1,6 @@
 # FA-01 Vassalage
 
-Status: **r1, draft (2026-12-01)**, for the lead's and Paul's approval. Factions stage, sub-stage 1 (`fa-00-factions-overview.md` 3.1). **Base: P5 as built and merged**: generator 0.33.0, schema 15, history report format v14, event kinds 1 to 120, 132 streams, browser groups 0 to 10.
+Status: **r2, approved by the lead and by Paul, 2026-12-01** (Paul's answers to Q-FA-01-1 to 9, section 27). Factions stage, sub-stage 1 (`fa-00-factions-overview.md` 3.1). **Base: P5 as built and merged**: generator 0.33.0, schema 15, history report format v14, event kinds 1 to 120, 132 streams, browser groups 0 to 10.
 
 This sub-stage gives generator **0.34.0**, schema **16** (a new `relation.kind` key, `vassal`; no DDL), history report format **v15**, event kinds **121 to 128** (catalogue rows), streams **133 to 139**, and one new subsystem, `vassalage` (tuning id `history.vassalage`). All numbers are "next free" (FA-00 4.3); the lead fixes them at merge.
 
@@ -11,10 +11,10 @@ Every value marked *to calibrate* is a starting value for the calibration of sec
 | Part | Sections |
 | --- | --- |
 | 1. Rules | 1 Terms; 2 Place in the step and seams; 3 Submission; 4 Obligations; 5 Rebellion; 6 Other endings; 7 Blocs; 8 What vassalage changes in other rules |
-| 2. Carried items | 9 Land marks (kinds 43, 92); 10 Dark-deed and critic items; 11 T16; 12 The artifacts setters |
+| 2. Carried items | 9 Land marks (kinds 43, 92); 10 Dark-deed and critic items; 11 T16 (no rule change); 12 The artifacts setters |
 | 3. Data and catalogue | 13 Streams and tuning; 14 Event kinds and templates; 15 Schema 16 and reader checks |
 | 4. Report and viewers | 16 Report v15, timeline, browser, viewer |
-| 5. Targets, tests | 17 Targets, census and calibration; 18 Invariants; 19 Determinism notes; 20 Tests required; 21 Golden values and CI; 22 Work split; 23 Amendments; 24 For P6 and the runtime; 25 Deferred; 26 Readings taken; 27 Questions for Paul |
+| 5. Targets, tests | 17 Targets, census and calibration; 18 Invariants; 19 Determinism notes; 20 Tests required; 21 Golden values and CI; 22 Work split; 23 Amendments; 24 For P6 and the runtime; 25 Deferred; 26 Readings taken; 27 Questions for Paul (answered) |
 
 # Part 1. Rules
 
@@ -421,7 +421,7 @@ The deeds that name a ruler gain: `vassal_submitted` (the vassal and the overlor
 
 The ruler's effective temper enters every decision through a record: the overlord's in 3.1, 3.2, 4.1, 4.3, 5.1, 6.3 and 6.4, the vassal's in 3.1, 3.2, 4.2 and 5.1. A corrupted ruler's temper is warlike or grasping (P5-11), so a corrupted vassal rebels more often and bows less, and a corrupted overlord takes more tribute and absorbs more; a rebellion by a corrupted vassal cites the corruption (motive 5), which counts in P5-11b's `corruptions_aftermath`.
 
-**No new dark deed** (brief item; reading R-4). A deed "force a neighbour to submit" is not added: a submission is the weaker realm's choice and is drawn on its own temper; making a corruption a path to vassals would make the dark deed a path to a bloc, against the runaway bound; and the dark heart already shows in vassalage through motive 5 and the temper records. A "corrupted vassal rebels" deed is put to Paul as Q-FA-01-5.
+**No new dark deed** (brief item; reading R-4). A deed "force a neighbour to submit" is not added: a submission is the weaker realm's choice and is drawn on its own temper; making a corruption a path to vassals would make the dark deed a path to a bloc, against the runaway bound; and the dark heart already shows in vassalage through motive 5 and the temper records. A "corrupted vassal rebels" deed is not added either (Paul, Q-FA-01-5, 2026-12-01: not now).
 
 ### 8.7 Grudges, strain, dispositions
 
@@ -464,24 +464,15 @@ with two fields appended to `history.figures` (13.3). A blight on an empty regio
 | F5 temper and deed | (a) Template 117 (data): `{artifact}, {artifact:kind} of {god:titled}, turned the heart of {civilization}{civilization:under}{deed? to darkness\| to war\| to conquest\| to treachery\| against its own subjects\| against the gods of others\| against its own captains\| to cruelty}.` (eight words, deed 0 to 7 in order; `temper` stays stored and is read by the reign tag). (b) `[figures]` reign tag (P5-11a 8.6): each corruption x of the reign prints `, <word> from <year>` only when x's temper differs from the temper in force before it (the drawn temper for the first, else the previous turn's); otherwise `, dark from <year>`. | report only |
 | F7 the Butcher's clause | (a) No rule change: the clause renders exactly when a `battle_led` cites a `bearer_corrupted` (P5-11b 5.1). (b) Report rule (P3-07): a battle kind (22, 23, 71, 85) that cites a `bearer_corrupted` is a summary candidate in its own right, ranked at max(stored salience, 55) (`SUMMARY_BUTCHER_SALIENCE`, `digest.hpp`; the stored salience is unchanged). (c) Validation checks that the count of full-level lines containing ` gave no quarter` equals `battles_by_butchers` on the sweep and reports both; a difference is a defect. | report only |
 
-## 11. T16: no battle repeats an earlier one's tolls (amends P3-06 7.3 item 4, 20.16, 24.5; P5-04 7.7; P5-11a L-11)
+## 11. T16: no rule change
 
-The cause (P5-02 21.4): two battles of one pair with small, equal tolls. **Rule** (shipped on; `history.conflict.toll_unique` 1; 0 off, as at 0.33.0): after both tolls of a battle are final (the toll spread, the Butcher's term) and before the event is built, with W, L the principals and dw, dl the side totals:
-
-```
-cap_l = max(dl, min(F_L, F_W × kill_max_permille div 1000))        // F the side forces of 7.3
-while (W, L, dw, dl) ∈ seen and dl < cap_l: dl += 1
-while (W, L, dw, dl) ∈ seen and dw < dl:   dw += 1
-seen ∪= {(W, L, dw, dl)}
-```
-
-`seen` is a member (`std::set<std::array<std::int64_t, 4>>`) over every battle of the world (kinds 22, 23, 71, 85), rebuilt by the replay. The adjusted totals are the event's values and the casualties applied (P5-04 7.7's split reads them). A victor still never loses more than the defeated (dw ≤ dl), and the defeated's dead never exceed their force. A repeat remains only where both caps bind; T16's count therefore falls to near 0 (target 17.1). No draw.
+No rule changes for T16 (Paul, Q-FA-01-9, 2026-12-01). T16 (repeated battles per thousand, P5-02 21.4) stays a reported rate with the bound of at most 2 repeated battles per thousand, pooled over both samples (17.1). The calibration agent reports it and may not tune conflict only to move it.
 
 ## 12. `set_alliances` overloads (P5-11b audit A2)
 
 `ArtifactsSubsystem::set_alliances(AlliancesSubsystem*)` is renamed **`set_alliance_seams(AlliancesSubsystem*)`** (it sets the view and the seams). `set_alliances(const AllianceView*)` sets the view only. **Fatal** at the subsystem's first step (`prepare`): when the alliance view is set, the seams are not, and any deed weight `war` or `betray` is above 0 (`history: artifacts: deed weights need set_alliance_seams`). Likewise, when `ConflictSubsystem::has_vassals()` (a vassal view is set), any deed weight `war` is above 0 and `set_vassalage` was not called: `history: artifacts: deed weights need set_vassalage`. Deed 1's commit (P5-11b 4.2) calls, after `AlliancesSubsystem::answer_declaration`, `VassalageSubsystem::answer_declaration(ctx, w)` (4.2 and 4.3 now; w into vassalage's `answered_`), then the figures' answer.
 
-Test-writer items of FA-00 3.4 (stale references) are in 20.4; the census's dead kinds and recorded rulers per realm in 17.4.
+Test-writer items of FA-00 3.4 (stale references) are in 20.4; the census's dead kinds and the rulers per realm are settled (17.4).
 
 # Part 3. Data and catalogue
 
@@ -569,7 +560,6 @@ Every field required. "Default" is the code default of a hand-made tuning (every
 
 | Id | Field | Type | Start | Default | Rule |
 | --- | --- | --- | --- | --- | --- |
-| `history.conflict` | `toll_unique` | int(0, 1) | 1 | 0 | 11 |
 | `history.figures` | `blight_strong_dead` | int(0, 10^9) | 200 (*to calibrate*: about a third of blights) | 0 | 9.2 |
 | `history.figures` | `blight_great_dead` | int(0, 10^9) | 1000 (*to calibrate*: about a sixth) | 0 | 9.2 |
 
@@ -711,7 +701,7 @@ Restated conflict targets (proposals for the lead, FA-00 7.3: FA-01 recalibrates
 | Target | Definition | 0.33.0 | Bound proposed |
 | --- | --- | --- | --- |
 | G-W wars | `war_declared` per world, median, rebellions included | 25.5 (25) | 22 to 28 on each sample |
-| T16 | repeated battles per thousand (P5-02 21.4) | 2.53 (0.51) | at most 0.5 pooled (rule 11) |
+| T16 | repeated battles per thousand (P5-02 21.4) | 2.53 (0.51) | at most 2 pooled (reported, 11) |
 | G-S standing settlements | median at E | 85 (86.5) | at least 81 |
 | G-C conquests | worlds with a `civ_conquered` | 61.5% | 45% to 75% pooled |
 | G-X cessions | `region_ceded` per world, median | measured first by validation | within 60% to 110% of 0.33.0's median |
@@ -757,13 +747,13 @@ The census script (its place is the build engineer's, FA-00 6) gains these defin
 
 ### 17.3 Calibration (data only; a separate agent; history replayed on cached geography and checked equal to `generate`)
 
-In order: VS1 and VS2 by `submit_permille`, `submit_force_permille` and `vassals_max`; VS3 by `threat_permille`; VS6 by `rebel_permille` and `rebel_force_permille`; VS5 by the call factors; the 6.x endings by their permilles; K40 cannot be raised by data except through VS1 (a miss is reported with the count of submissions that had a foothold candidate); BL by the two blight fields. After every step every guard of 17.1 is checked; a step that breaks one is undone and reported. **At most 8 sweeps** on seeds 0–49, then A and B once. A miss is reported, not looped on.
+In order: VS1 and VS2 by `submit_permille`, `submit_force_permille` and `vassals_max`; VS3 by `threat_permille`; VS6 by `rebel_permille` and `rebel_force_permille`; VS5 by the call factors; the 6.x endings by their permilles; K40 cannot be raised by data except through VS1 (a miss is reported with the count of submissions that had a foothold candidate); BL by the two blight fields. T16 is reported after each step and is never a tuning target (11). After every step every guard of 17.1 is checked; a step that breaks one is undone and reported. **At most 8 sweeps** on seeds 0–49, then A and B once. A miss is reported, not looped on.
 
 ### 17.4 Validation's carried measurements (FA-00 3.4)
 
-- The census's three dead kinds (4 `quiet_era`, 12 `plague`, 19 `ruin_faded`): for each, whether the generator can still write it (trace the rule: 19 is retired by P5-06's "every ruin stays"; 4 and 12 to be traced) and a recommendation to the lead (retire from the census or report as a fault).
-- Recorded rulers per realm (design 9: three to eight; proposals C4): the distribution over A, reported, no rule change.
-- The 0.33.0 baseline time (release, seed 0, three runs) and the medians G-X and G-T at 0.33.0 before any FA-01 measurement.
+The P5 exit check (proposals "P5 exit check measured at 0.33.0") settled two carried items, so they are not validation tasks: kinds 4, 12 and 19 are retired and never emitted (4 and 12 defined and replaced by 38 and 37, 19 retired by P5-06), and the census leaves them out; rulers per realm are measured (median 3.5). Validation still measures:
+
+- The 0.33.0 baseline time (release, seed 0, three runs; the exit check measured a default world at about 10 s wall and 26 s of processor time) and the medians G-X and G-T at 0.33.0 before any FA-01 measurement.
 
 ## 18. Invariants (every seed; property tests and `check-world`)
 
@@ -778,16 +768,15 @@ In order: VS1 and VS2 by `submit_permille`, `submit_force_permille` and `vassals
 9. No 125 of a vassal in a year below its barred_until (replayed from its last lost rebellion).
 10. Absorption: after a 127, the vassal has no standing settlement and no region; every settlement it had standing at the event is owned by the overlord with the 127 as its owner event.
 11. Blocs (G-L): no 121 or `alliance_formed` makes bs (7.1) of a member exceed `bloc_share_max` at its year.
-12. T16 (11): no two battles share (W, L, dw, dl) unless the later one's dl equals its cap_l and its dw equals its dl.
-13. Every 43 has `rule` equal to the code of the renaming rule the reference replays; every 92 has `strength` of 9.2 from its `dead`.
-14. No `figure_died` with `how` ≠ 2 cites a kind of V13; every deed event of a 117 is printed after it at the summary level when the 117 is.
-15. **I0** (proof obligation): with the `zero` vassalage tuning, every history table equals the same build with `VassalageSubsystem` not installed and no vassal view or terms set, except the catalogue rows of kinds 121 to 128 and the content hash of `history.vassalage`. Streams 133 to 139 are never drawn.
-16. Every invariant of P3-06, P5-04, P5-04a, P5-06, P5-11 and P5-11b holds as amended here.
+12. Every 43 has `rule` equal to the code of the renaming rule the reference replays; every 92 has `strength` of 9.2 from its `dead`.
+13. No `figure_died` with `how` ≠ 2 cites a kind of V13; every deed event of a 117 is printed after it at the summary level when the 117 is.
+14. **I0** (proof obligation): with the `zero` vassalage tuning, every history table equals the same build with `VassalageSubsystem` not installed and no vassal view or terms set, except the catalogue rows of kinds 121 to 128 and the content hash of `history.vassalage`. Streams 133 to 139 are never drawn.
+15. Every invariant of P3-06, P5-04, P5-04a, P5-06, P5-11 and P5-11b holds as amended here.
 
 ## 19. Determinism notes (for the auditor)
 
 - Seven keyed streams (133 to 139), keyed by ids stored in the world; stream 133 at the war's declaration year, so a waiting ending draws the same value; no sequential generator (lint rule `history-sequential-rng`).
-- Every loop runs over ids taken before the loop (bonds by vassal ascending, claims by (a, b), declarations by event id); members are re-read by id after each append (`history-live-iteration`, `history-member-held-reference`). `answered_` and `seen` (11) are ordered sets; bonds an ordered map.
+- Every loop runs over ids taken before the loop (bonds by vassal ascending, claims by (a, b), declarations by event id); members are re-read by id after each append (`history-live-iteration`, `history-member-held-reference`). `answered_` is an ordered set; bonds an ordered map.
 - Integer arithmetic only, int64, `checked_mul` on every product of two non-constant terms, the factor chain's intermediate bound of 10^6. **MSVC `/W4`**: every conversion between `std::size_t` and `std::int64_t` is an explicit `static_cast`; no narrowing in brace initialisation; temper indices are checked (`τ` −1 maps to `steady`) before indexing a record (`static_cast<std::size_t>(τ)` only for τ in 0..4).
 - No founding of a settlement or civilization by this subsystem; `absorb` ends a civilization through `end_civilization` only, after every transfer; P3-04 6.9's rules on relation passes (copy keys first) hold.
 - The quiet-step budget changes when an event is written, never what: every draw is keyed by ids and a year that waiting does not move (133), or the decision is re-drawn only at a new step year in which the state differs (134 to 139 are drawn at most once per step year).
@@ -797,7 +786,7 @@ In order: VS1 and VS2 by `submit_permille`, `submit_force_permille` and `vassals
 
 ### 20.1 Shards (FA-00 4.7)
 
-New CTest entries with their own `SHARD` lines in `worldgen/tests/CMakeLists.txt`: `worldgen-tests-vassalage` (data, unit, reader and report files), `-vassalage-golden`, `-vassalage-property-a`, `-vassalage-property-b`, and the slow entry `-slow-vassalage`. Nothing is added to `-figures-property`, `-figures-p504a`, `-relations-p504a` or `-other`; the build engineer has split those before this branch adds tests (FA-00 3.4). The carried items' tests (9 to 12) go into `-vassalage` too, not into the shards of the stages they amend. Adapter `worldgen/tests/history/fa_01_api.hpp`.
+New CTest entries with their own `SHARD` lines in `worldgen/tests/CMakeLists.txt`: `worldgen-tests-vassalage` (data, unit, reader and report files), `-vassalage-golden`, `-vassalage-property-a`, `-vassalage-property-b`, and the slow entry `-slow-vassalage`. Nothing is added to `-figures-property`, `-figures-p504a`, `-relations-p504a` or `-other`; the build engineer has split those before this branch adds tests (FA-00 3.4). The carried items' tests (9, 10 and 12; 11 has none) go into `-vassalage` too, not into the shards of the stages they amend. Adapter `worldgen/tests/history/fa_01_api.hpp`.
 
 ### 20.2 Required tests (numbered)
 
@@ -811,14 +800,14 @@ New CTest entries with their own `SHARD` lines in `worldgen/tests/CMakeLists.txt
 8. **Endings**: housekeeping `how` 2 and 0; weakness over `weak_years` with a reset; release in T2 and Q4 (×L); absorption with transfers, the vassal's end, its relations closed, its kept artifact moved to the overlord, its peoples as subjects; the race's last realm never absorbed.
 9. **Blocs**: 7.1's members (an ally's vassal included; a vassal's bloc is its overlord's); the submission bloc test; formation with vassals; shedding by `how` 6 after allies; fear and deterrence with vassals.
 10. **Bound pairs**: claims, declarations, the flare-up pair, deed war and claim targets, ally calls.
-11. **Carried items**: 43 `rule` for each of the eight rules; 92 `strength` at the band edges; template 62 with `turned` 0 and 1; template 117 for each deed; the reign tag with a same-temper and a different-temper turn; F2's companion at summary; F3's death causes (how 0, 1 and 2; a ruler named by a 121); F7's summary candidacy; T16's rule (a forced repeat nudged on dl, on dw, and one left when both caps bind; `toll_unique` 0 keeps 0.33.0); 12's two fatal messages and the deed war answered by vassalage in the same step.
+11. **Carried items**: 43 `rule` for each of the eight rules; 92 `strength` at the band edges; template 62 with `turned` 0 and 1; template 117 for each deed; the reign tag with a same-temper and a different-temper turn; F2's companion at summary; F3's death causes (how 0, 1 and 2; a ruler named by a 121); F7's summary candidacy; 12's two fatal messages and the deed war answered by vassalage in the same step.
 12. **Reader**: every check of 15.2 on corrupt fixtures, each with its exact message; both readers give the same first error.
 13. **Report v15** on fixture **H24** (`worldgen/tests/data/history-report/h24-v15.toml`, from `fa_01_h24_fixture.py`, built from H23): a bond of each ending, a rebellion of each outcome, a forfeit and a defiant town, the `[civilizations]` lines, the summary selection with more than 8 bonds, the stats, both levels.
-14. **Property** (seeds 0–9 at 512 with the fixture tuning `vassalage-small`, which raises every chance so that each kind occurs, and with the shipped tuning; slow: seeds 0–19 at 1024 shipped, 0–4 `turbulent`, 0–4 `civs4`): invariants 1 to 16, I0 with `zero`, and resume (P3-04 16.3) with a bond, a rebellion war and a due tribute across the resume point.
+14. **Property** (seeds 0–9 at 512 with the fixture tuning `vassalage-small`, which raises every chance so that each kind occurs, and with the shipped tuning; slow: seeds 0–19 at 1024 shipped, 0–4 `turbulent`, 0–4 `civs4`): invariants 1 to 15, I0 with `zero`, and resume (P3-04 16.3) with a bond, a rebellion war and a due tribute across the resume point.
 
 ### 20.3 Golden file and reference
 
-`worldgen/tests/golden/fa-01-vassalage.txt` from an independent `worldgen/tests/reference/fa_01_vassalage_reference.py` (fixtures under `worldgen/tests/data/vassalage/`: `vassalage-small`, `vassalage-forced` with a scripted rebellion and absorption, `zero`): per case the hash of the `vassal` rows, of the events 121 to 128 with their values and causes, the kind 40 events, the stats of 16.1, and `check-world` for section 18. The reference gains, in the existing references: `p3_conflict_reference.py` (bound pairs, path A, the independence war, rule 11), `p5_04_alliances_reference.py` (7.1's bloc, 8.2, 8.3), `p5_06_figures_reference.py` (8.5, F3), `p5_11_artifacts_reference.py` (12's answer), `p5_12_renaming_reference.py` (9.1), `p3_report_reference.py` (v15), `p4_browser_reference.py` (the groups).
+`worldgen/tests/golden/fa-01-vassalage.txt` from an independent `worldgen/tests/reference/fa_01_vassalage_reference.py` (fixtures under `worldgen/tests/data/vassalage/`: `vassalage-small`, `vassalage-forced` with a scripted rebellion and absorption, `zero`): per case the hash of the `vassal` rows, of the events 121 to 128 with their values and causes, the kind 40 events, the stats of 16.1, and `check-world` for section 18. The reference gains, in the existing references: `p3_conflict_reference.py` (bound pairs, path A, the independence war), `p5_04_alliances_reference.py` (7.1's bloc, 8.2, 8.3), `p5_06_figures_reference.py` (8.5, F3), `p5_11_artifacts_reference.py` (12's answer), `p5_12_renaming_reference.py` (9.1), `p3_report_reference.py` (v15), `p4_browser_reference.py` (the groups).
 
 ### 20.4 Stale reference checks (FA-00 3.4, the test writer)
 
@@ -833,7 +822,7 @@ Every world file and history golden is re-recorded once, after the cross-preset 
 | Part | Kind | Agent | Sections |
 | --- | --- | --- | --- |
 | A | the subsystem, its seams in conflict, alliances, figures, relations, artifacts, pantheon, catalogue, data, readers | generator engineer | 1 to 8, 13 to 15 |
-| B | carried items 9 to 12 | the same engineer, after A | 9 to 12 |
+| B | carried items 9, 10 and 12 (11 changes no rule) | the same engineer, after A | 9, 10, 12 |
 | C | report v15, timeline, browser library | the same engineer, after B | 16.1 to 16.3 |
 | D | tests and references | test writer, from this spec | 18, 20 |
 | E | calibration (data only) | separate agent (Sonnet) | 17.3 |
@@ -841,13 +830,13 @@ Every world file and history golden is re-recorded once, after the cross-preset 
 | G | viewer | viewer engineer | 16.4 |
 | H | world critic | after F: submissions, rebellions, the chains of tribute lines, the deed fixes | |
 
-Part A touches `vassalage.hpp`, `vassalage.cpp`, `vassalage_checks.cpp`, `conflict.hpp`, `conflict.cpp`, `conflict_war.cpp`, `alliances.hpp`, `alliances.cpp`, `relations.cpp`, `figures.cpp`, `artifacts.hpp`, `artifacts_deed.cpp`, `artifacts_moves.cpp`, `pantheon.cpp` (absorption's cults, through the existing finishing rule), `renaming.cpp`, `event_catalogue.cpp`, `kinds_history.cpp`, `core/streams.hpp`, `db/schema.hpp`, `stages/history.cpp` and the data roots.
+Part A touches `vassalage.hpp`, `vassalage.cpp`, `vassalage_checks.cpp`, `conflict.hpp`, `conflict.cpp`, `conflict_war.cpp`, `alliances.hpp`, `alliances.cpp`, `relations.cpp`, `figures.cpp`, `artifacts.hpp`, `artifacts_deed.cpp`, `artifacts_moves.cpp`, `pantheon.cpp` (absorption's cults, through the existing finishing rule), `renaming.cpp`, `event_catalogue.cpp`, `kinds_history.cpp`, `core/streams.hpp`, `db/schema.hpp`, `stages/history.cpp` and the data roots. It also updates `docs/specs/schema.md` (15.1): the version line, section 5's row for schema 16, and in section 6 the rows of kinds 121 to 128, the new values on 43 and 92, and the P5-11b values still missing on kinds 62 (`turned`), 82 (`driven`) and 117 (`deed`).
 
 ## 23. Amendments
 
 | Spec | Section | What |
 | --- | --- | --- |
-| P3-06 | 5.3, 7.2, 5.4 (bound pairs); 7.3 item 4 (rule 11); 7.7, 7.8, 20.3, 21.6, 22.5 (3.1, 5.2, 5.3); 4.3 (the `vassal` relation, deferred there) | 3, 5, 8.1, 11 |
+| P3-06 | 5.3, 7.2, 5.4 (bound pairs); 7.7, 7.8, 20.3, 21.6, 22.5 (3.1, 5.2, 5.3); 4.3 (the `vassal` relation, deferred there) | 3, 5, 8.1 |
 | P3-07 | new section 38 (v15); 24.2 companions (14.2, F2); battle candidacy (F7) | 10, 16.1 |
 | P3-04 | 6.4's subsystem list (vassalage after alliances) | 2.1 |
 | P5-04, P5-04a | 6.2 bloc, 6.3, 6.4, 6.5 (bound calls), 6.7 item 2 (shedding order), 7.3, 7.4, 10.5 (stat definitions) | 7, 8 |
@@ -875,7 +864,7 @@ Each question is a query on the log and the relation rows; nothing needs a repla
 | --- | --- |
 | Vassals of vassals | Paul, Q-FA-00-7 |
 | An overlord's faith spreading to its vassals | FA-02 (it reads `VassalView`) |
-| A dark deed of its own for vassalage | 8.6, Q-FA-01-5 |
+| A dark deed of its own for vassalage | 8.6; Paul, Q-FA-01-5: not now |
 | Tribute in wealth or goods | design 5: no wealth number |
 | A vassal's ruler installed by its overlord | needs succession rules beyond P5-06 |
 | Several foothold regions surrendered at once | R-3 |
@@ -894,10 +883,11 @@ Each question is a query on the log and the relation rows; nothing needs a repla
 - **R-10** Tribute is taken in people every 50 years, carried off, with no gain to the overlord.
 - **R-11** Telling variants are chosen by the count of earlier events of the kind (mod 3), not drawn.
 - **R-12** The schema bump is for the new relation key alone (FA-00 4.3); new kinds and appended values are catalogue rows.
-- **R-13** T16 is met by a rule (11), no longer by calibration.
-- **R-14** A death by age of a figure named by a deed of its life (117, 119, 121, 125, 126, 127) cites the realm's founding (critic F3; amends P5-11b 5.5, which had kept the 117).
+- **R-13** A death by age of a figure named by a deed of its life (117, 119, 121, 125, 126, 127) cites the realm's founding (critic F3; amends P5-11b 5.5, which had kept the 117).
 
-## 27. Questions for Paul (Q-FA-01-1 to 8; rows for `docs/questions-for-paul.md`)
+## 27. Questions for Paul (answered 2026-12-01)
+
+Paul: "1-8 I agree with the recommendations. 9 I like your suggestion." Questions 1 to 8 are decided as recommended, so the rules of sections 3 to 8 stand as written; question 9 (the lead's) is decided as the lead suggested (section 11). Recorded in `proposals.md`, "Vassalage: Paul's answers to Q-FA-01-1 to 9".
 
 - **Q-FA-01-1. Does a realm that submits keep its land?** As specified it keeps everything but its towns inside its overlord's land; the war's prize is a vassal, not a region. **Recommendation:** yes. Alternative: it also cedes the war's goal, which makes submission a harsher peace and rarer.
 - **Q-FA-01-2. Submission without a war.** A much weaker realm with a claim laid against it may bow before any war is declared. **Recommendation:** yes, at about a third of all submissions.
@@ -907,7 +897,9 @@ Each question is a query on the log and the relation rows; nothing needs a repla
 - **Q-FA-01-6. Vassals and alliances.** A vassal keeps the alliances it had but swears no new ones (kin alliances of elves and faeries excepted). **Recommendation:** yes.
 - **Q-FA-01-7. The overlord's protection.** An attacked vassal calls its overlord; an overlord that stays away makes rebellion likelier for a century ("abandoned in its hour of need"). **Recommendation:** yes.
 - **Q-FA-01-8. The defiant town.** A vassal that twice refuses its overlord's call without excuse gives up a town to it. **Recommendation:** yes; it is one of the two paths that keep "settlements ceded" alive in the history.
+- **Q-FA-01-9 (the lead's). The draft's T16 rule.** The draft added one to a battle's dead until its tolls differed from every earlier battle of the pair. **Suggestion:** drop it; it met the measure without making the battles read differently. T16 stays a reported rate, at most 2 repeated battles per thousand pooled over both samples.
 
 ## Revision notes
 
 - r1 (2026-12-01): first text, from FA-00 r2 (3.1, 3.4, 4 to 8, Paul's answers of 2026-12-01), design 5 and 6, P3-06 r24, P5-04 r3, P5-04a r2, P5-11b r1 and its world critic's F1, F2, F3, F5 and F7, and the headers at 0.33.0.
+- r2 (2026-12-01): approved by the lead and by Paul. Paul's answers to Q-FA-01-1 to 9 recorded (27); 1 to 8 as recommended, no rule changed. Q-FA-01-9: the draft's T16 rule (adding to a battle's dead until its tolls are unique, the tuning key `history.conflict.toll_unique`) dropped with its amendments, tests, invariant, determinism note and reading; section 11 now says T16 stays a reported rate, bound at most 2 per thousand pooled (17.1, 17.3). Invariants renumbered 1 to 15, readings R-1 to R-13. 17.4: the dead kinds and rulers per realm are settled by the P5 exit check; the census leaves out kinds 4, 12 and 19. 22: `schema.md` work listed, with the P5-11b values missing on kinds 62, 82 and 117.
