@@ -130,13 +130,13 @@ def free_gpu(pipe):
     torch.cuda.empty_cache()
 
 
-def export_glb(mesh, args, glb_path, o_voxel, pre_simplify):
+def export_glb(mesh, args, glb_path, o_voxel, pre_simplify, remesh=True):
     mesh.simplify(pre_simplify)
     glb = o_voxel.postprocess.to_glb(
         vertices=mesh.vertices, faces=mesh.faces, attr_volume=mesh.attrs, coords=mesh.coords,
         attr_layout=mesh.layout, voxel_size=mesh.voxel_size, aabb=[[-0.5, -0.5, -0.5], [0.5, 0.5, 0.5]],
         decimation_target=args.decimation_target, texture_size=args.texture_size,
-        remesh=True, remesh_band=1, remesh_project=0, verbose=False)
+        remesh=remesh, remesh_band=1, remesh_project=0, verbose=False)
     glb.export(str(glb_path), extension_webp=False)
     return glb
 
@@ -170,7 +170,7 @@ def run_job(pipe, o_voxel, args, load_s, pid, concept, seed, tier, out):
                 rgba.save(nobg)
             # 2. TRELLIS.2 (the image has alpha, so its own remover is skipped)
             t = time.perf_counter()
-            mesh = pipe.run(rgba, seed=seed, pipeline_type=tier)[0]
+            mesh = pipe.run(rgba, seed=seed, pipeline_type=tier, max_num_tokens=args.max_num_tokens)[0]
             gen_s = time.perf_counter() - t
             # 3. GLB export: remesh, UV unwrap, bake PBR textures (o-voxel; uses nvdiffrast)
             t = time.perf_counter()
@@ -185,7 +185,16 @@ def run_job(pipe, o_voxel, args, load_s, pid, concept, seed, tier, out):
                 free_gpu(pipe)
                 export_note = f"OOM at default ({str(e).splitlines()[0][:80]}); retried with pre-simplify 2000000"
                 print(f"{pid}: {export_note}", flush=True)
-                glb = export_glb(mesh, args, glb_path, o_voxel, 2000000)
+                try:
+                    glb = export_glb(mesh, args, glb_path, o_voxel, 2000000)
+                except RuntimeError as e2:
+                    if "out of memory" not in str(e2):
+                        raise
+                    # last fallback: no dual-contouring remesh (the step that rebuilds a dense band)
+                    free_gpu(pipe)
+                    export_note += "; OOM again; retried with pre-simplify 1000000 and remesh off"
+                    print(f"{pid}: {export_note}", flush=True)
+                    glb = export_glb(mesh, args, glb_path, o_voxel, 1000000, remesh=False)
             export_s = time.perf_counter() - t
             del mesh
             free_gpu(pipe)
@@ -204,7 +213,7 @@ def run_job(pipe, o_voxel, args, load_s, pid, concept, seed, tier, out):
         "attn_backend": os.environ["ATTN_BACKEND"],
         "decimation_target": args.decimation_target, "texture_size": args.texture_size,
         "faces": int(len(glb.faces)) if hasattr(glb, "faces") else None,
-        "export_note": export_note, "torch_allocated_before_export_mib": int(peak_before_export),
+        "export_note": export_note, "max_num_tokens": args.max_num_tokens, "torch_allocated_before_export_mib": int(peak_before_export),
         "seconds": {"pipeline_load_once": round(load_s, 1), "background_removal": round(rembg_s, 2),
                     "trellis2_generate": round(gen_s, 2), "glb_export": round(export_s, 2)},
         "steps": steps,
@@ -236,6 +245,9 @@ def main():
     ap.add_argument("--decimation-target", type=int, default=500000)
     ap.add_argument("--texture-size", type=int, default=2048)
     ap.add_argument("--no-preview", action="store_true")
+    ap.add_argument("--max-num-tokens", type=int, default=49152,
+                    help="cascade token cap (pipeline default 49152); a lower cap drops a dense object to a lower "
+                    "resolution instead of running out of memory in decode or export")
     args = ap.parse_args()
     if args.jobs:
         args.stem_with_concept = True

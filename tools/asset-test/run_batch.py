@@ -128,14 +128,14 @@ def mesh_jobs(pairs, tier):
             for pid, a in pairs if not (GEN / pid / f"{mesh_stem(a, tier)}.json").exists()]
 
 
-def run_mesh(jobs, name):
+def run_mesh(jobs, name, extra=()):
     print(f"{len(jobs)} meshes to make")
     if not jobs:
         return 0
     jf = GEN / f"jobs-{name}.json"
     jf.write_text(json.dumps(jobs, indent=2))
     (GEN / "logs").mkdir(exist_ok=True)
-    return run([AT_TOOLS / "envs/trellis2/bin/python", HERE / "gen_mesh.py", "--jobs", jf], GEN / f"logs/{name}.log")
+    return run([AT_TOOLS / "envs/trellis2/bin/python", HERE / "gen_mesh.py", "--jobs", jf, *extra], GEN / f"logs/{name}.log")
 
 
 def cmd_mesh(_):
@@ -150,11 +150,20 @@ def chosen(e):
     return acc[0] if acc else e["attempts"][-1]
 
 
-def cmd_held1024(_):
+def cmd_held1024(a):
     plan = load()
     held = [p["id"] for p in props() if p["held"]]
     pairs = [(pid, chosen(plan["props"][pid])) for pid in held]
-    sys.exit(run_mesh(mesh_jobs(pairs, "1024_cascade"), "mesh-1024"))
+    extra = ["--max-num-tokens", str(a.max_num_tokens)] if a.max_num_tokens else []
+    jobs = mesh_jobs(pairs, "1024_cascade")
+    if not a.isolate:
+        sys.exit(run_mesh(jobs, "mesh-1024", extra))
+    # one process per job: a CUDA out-of-memory inside CuMesh can leave the context unusable, which made
+    # the next prop in the same process fail at its first allocation
+    rc = 0
+    for j in jobs:
+        rc |= run_mesh([j], "mesh-1024", extra)
+    sys.exit(rc)
 
 
 def cmd_judge(a):
@@ -323,8 +332,11 @@ def cmd_collect(_):
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for c in ("init", "concept", "mesh", "retry", "held1024", "collect"):
+    for c in ("init", "concept", "mesh", "retry", "collect"):
         sub.add_parser(c)
+    h = sub.add_parser("held1024")
+    h.add_argument("--max-num-tokens", type=int, help="passed to gen_mesh.py (retry of out-of-memory cases)")
+    h.add_argument("--isolate", action="store_true", help="run each job in its own process")
     j = sub.add_parser("judge")
     j.add_argument("prop")
     j.add_argument("attempt", type=int)
