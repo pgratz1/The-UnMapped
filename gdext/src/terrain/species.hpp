@@ -155,6 +155,22 @@ inline constexpr float LOD_DITHER_MIN = 60.0f;
 // The switch the shader dithers: lod_switch with each side below
 // LOD_DITHER_MIN set to 0 (the node's range switches there).
 [[nodiscard]] std::array<float, 2> lod_dither_switch(int slot, int lod) noexcept;
+// Headset feedback 2 (K): Godot measures a node's visibility range from the
+// camera to the centre of the node's box, not to the box, so a hard switch
+// per 64 m tile drew a tile's LOD 0 (in vr the only tree shadow casters)
+// only once the camera came within 15 to 20 m of the tile's centre: tree
+// shadows came on and off a tile at a time. LOD 0 and 1 of a model slot are
+// drawn in tiles and switch per instance in the shader at every distance:
+// lod_tile_switch is lod_switch for LOD 0 and 1 (lod_dither_switch above),
+// and a tile node's range is lod_tile_node_range (lod_node_range widened on
+// both sides at every distance).
+inline constexpr int LOD_TILES = 2;
+[[nodiscard]] std::array<float, 2> lod_tile_switch(int slot, int lod) noexcept;
+[[nodiscard]] std::array<float, 2> lod_tile_node_range(float in_m, float out_m, float slack) noexcept;
+// The tiles per side of a near cell for LOD `lod` (< LOD_TILES): LOD 0 in
+// 32 m tiles, so that its widened range draws LOD 0 over about twice the
+// area its instances need; LOD 1 in 64 m tiles as before.
+[[nodiscard]] constexpr int lod_tiles_per_side(int lod) noexcept { return lod == 0 ? 8 : 4; }
 
 // --- 7.6 WOODLAND ------------------------------------------------------------------------
 

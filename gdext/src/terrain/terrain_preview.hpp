@@ -241,6 +241,14 @@ struct FootStats {
     std::array<float, 5> radius_p50{}, radius_p90{};  // needed sink / (scale slope) by V3D-02 kind
 };
 inline constexpr float FOOT_REPORT_RADIUS_M = 300.0f;
+// Headset feedback 2 (K): the near tier's LOD 0 casters round a point
+// (count_casters). 10 m is inside every LOD 0 switch's nearest per-instance
+// distance (15 m x 0.8 x 0.94 = 11.3 m), so every model there casts.
+inline constexpr float K_CASTER_RADIUS_M = 10.0f;
+struct CasterCount {
+    std::uint64_t nodes = 0, nodes_in_range = 0;
+    std::uint64_t near_in_range = 0, near_out_of_range = 0;
+};
 
 struct VariantModel {
     int slot = -1;
@@ -648,6 +656,8 @@ public:
     // Headset feedback 2 (H): what stands on the ground round (cx, cz).
     [[nodiscard]] FootStats foot_stats(float cx, float cz, float radius) const;
     void print_foot_report();
+    [[nodiscard]] CasterCount count_casters(float X, float Y, float Z, float radius) const;
+    void print_caster_report() const;
     [[nodiscard]] bool foot_report_option() const noexcept { return foot_report_; }
     // Key X: corruption on or off, reopening the world (as keys G and V).
     bool toggle_corruption();
@@ -857,11 +867,20 @@ private:
         bool present = false;
         std::vector<godot::MultiMeshInstance3D*> nodes;
     };
+    float near_box_above_ = 0.0f;  // the near cells' box top above the ground (tile_box)
     static constexpr double TILES_AHEAD = 192.0;
     static constexpr double TILES_HYSTERESIS = 128.0;
     bool lazy_tiles_ = false;
     std::map<int, CellTiles> near_tiles_;
     void near_tiles_frame();
+    [[nodiscard]] godot::AABB tile_box(double x0, double z0, double side, float y0, float y1) const;
+
+  public:
+    // Headset feedback 2 (K): the farthest an instance origin of a tile node
+    // can be from its box's centre (T65 recomputes the node's range with it).
+    [[nodiscard]] float tile_slack(const godot::AABB& box) const;
+
+  private:
     std::deque<NodeOp> node_ops_;
     std::vector<godot::Node*> free_ops_;
     void node_ops_frame();

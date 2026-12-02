@@ -375,6 +375,16 @@ std::array<float, 2> lod_dither_switch(int slot, int lod) noexcept {
     return s;
 }
 
+std::array<float, 2> lod_tile_switch(int slot, int lod) noexcept {
+    return lod < LOD_TILES ? lod_switch(slot, lod) : lod_dither_switch(slot, lod);
+}
+
+std::array<float, 2> lod_tile_node_range(float in_m, float out_m, float slack) noexcept {
+    const float lo = 1.0f - 0.5f * LOD_SPREAD;
+    const float hi = 1.0f + 0.5f * LOD_SPREAD;
+    return {in_m > 0.0f ? std::max(0.0f, in_m * lo * (1.0f - LOD_SOFT) - slack) : 0.0f, out_m > 0.0f ? out_m * hi * (1.0f + LOD_SOFT) + slack : 0.0f};
+}
+
 double species_box_top() noexcept {
     double top = 0.0;
     for (std::size_t i = 0; i < V3D08_HEIGHT_M.size(); ++i) {

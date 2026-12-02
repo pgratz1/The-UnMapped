@@ -173,6 +173,21 @@ private:
             run_v9_checks(preview, c_);  // V3D-09: T86 to T88, T90, T91, T93, T94
         }
         run_perf_checks(preview, c_);  // V3D-10: T99 and T102 (default), T100 (--look-v3d09 all)
+        // T113 (headset feedback 2, K): every model within 10 m of the camera
+        // is drawn by a LOD 0 tile node that Godot draws (the distance to its
+        // box's centre in its range) and that casts, at the start and 30 m on.
+        if (preview.models_real() && preview.v9_on() && preview.veg_shadows_on()) {
+            const terrain::FlyState& fs = preview.fly_state();
+            const float h = fs.heading_deg * 0.0174532925f;
+            const float x2 = fs.x + 30.0f * std::sin(h);
+            const float z2 = fs.z - 30.0f * std::cos(h);
+            const float y2 = terrain::ground_drawn(preview.scene().field, x2, z2) + (fs.y - terrain::ground_drawn(preview.scene().field, fs.x, fs.z));
+            const CasterCount a = preview.count_casters(fs.x, fs.y, fs.z, K_CASTER_RADIUS_M);
+            const CasterCount b = preview.count_casters(x2, y2, z2, K_CASTER_RADIUS_M);
+            c_.check(a.near_out_of_range == 0 && b.near_out_of_range == 0 && a.near_in_range + b.near_in_range > 0,
+                     "T113 models within 10 m cast from LOD 0: at the start " + num(a.near_in_range) + " (missing " + num(a.near_out_of_range) +
+                         "), 30 m on " + num(b.near_in_range) + " (missing " + num(b.near_out_of_range) + ")");
+        }
         // T65: every filled near cell's sets against the check's own split
         // (V3D-09: T97 with --look-v3d08 all).
         if (preview.models_real() && !preview.v9_on() && preview.near_cells() != nullptr) {
@@ -210,9 +225,10 @@ private:
                         godot::MultiMeshInstance3D* node = nullptr;
                         ++nodes;
                         if (l <= 1) {
-                            // LOD 0 and 1 in 64 m tiles: every instance once.
+                            // LOD 0 in 32 m and LOD 1 in 64 m tiles: every instance once.
                             std::uint64_t got = 0;
-                            for (int t = 0; t < 16; ++t) {
+                            const int tn_count = terrain::lod_tiles_per_side(l) * terrain::lod_tiles_per_side(l);
+                            for (int t = 0; t < tn_count; ++t) {
                                 godot::MultiMeshInstance3D* tn =
                                     node_named(preview.near_root(), lname + godot::String("t") + godot::String::num_int64(t));
                                 if (tn != nullptr && tn->get_multimesh().is_valid()) {
@@ -232,8 +248,11 @@ private:
                             bad_shadow += cast == is_on ? 0u : 1u;
                             // Second tuning round: the nominal switch widened by the
                             // dither's spread and band and half the node's box.
+                            // Headset feedback 2 (K): tile nodes widened at every distance.
                             const std::array<float, 2> sw = terrain::lod_switch(set, l);
-                            const std::array<float, 2> nr = terrain::lod_node_range(sw[0], sw[1], 0.5f * node->get_custom_aabb().size.length());
+                            const std::array<float, 2> nr = l < terrain::LOD_TILES
+                                                                ? terrain::lod_tile_node_range(sw[0], sw[1], preview.tile_slack(node->get_custom_aabb()))
+                                                                : terrain::lod_node_range(sw[0], sw[1], 0.5f * node->get_custom_aabb().size.length());
                             bad += node->get_visibility_range_begin() == nr[0] && node->get_visibility_range_end() == nr[1] &&
                                            node->get_visibility_range_fade_mode() == godot::GeometryInstance3D::VISIBILITY_RANGE_FADE_DISABLED
                                        ? 0u
@@ -288,7 +307,7 @@ private:
                 const auto& lods = models.slot_lods[slot];
                 for (std::size_t l = 0; l < lods.size(); ++l) {
                     const auto& mesh = lods[l];
-                    const std::array<float, 2> sw = terrain::lod_dither_switch(static_cast<int>(slot), static_cast<int>(l));
+                    const std::array<float, 2> sw = terrain::lod_tile_switch(static_cast<int>(slot), static_cast<int>(l));
                     for (int32_t s = 0; s < mesh->get_surface_count(); ++s) {
                         const godot::Ref<godot::ShaderMaterial> mat = mesh->surface_get_material(s);
                         if (mat.is_null() || mat->get_shader().is_null()) {

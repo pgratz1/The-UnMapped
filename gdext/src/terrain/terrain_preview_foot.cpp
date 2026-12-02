@@ -12,6 +12,13 @@
 #include <string>
 #include <vector>
 
+#include <cstdlib>
+#include <godot_cpp/classes/camera3d.hpp>
+#include <godot_cpp/classes/directional_light3d.hpp>
+#include <godot_cpp/classes/rendering_server.hpp>
+#include <godot_cpp/classes/viewport.hpp>
+#include <godot_cpp/classes/multi_mesh.hpp>
+#include <godot_cpp/classes/multi_mesh_instance3d.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
 #include "terrain/boulders.hpp"
@@ -189,6 +196,75 @@ void TerrainPreview::print_foot_report() {
         r += b;
     }
     line(r);
+}
+
+// Headset feedback 2 (K, tree shadows that switch on and off): the LOD 0
+// tile nodes round (X, Y, Z) (in vr the only tree shadow casters), each
+// judged as Godot culls it: drawn when the distance from the point to the
+// centre of its box is inside its visibility range. An instance within
+// `radius` metres (horizontally) counts as drawn or missing by its node;
+// radius below every LOD 0 switch's nearest per-instance distance means
+// every one must be drawn (and cast where shadows are on).
+CasterCount TerrainPreview::count_casters(float X, float Y, float Z, float radius) const {
+    CasterCount out;
+    if (near_root_ == nullptr) {
+        return out;
+    }
+    const godot::Vector3 p(X, Y, Z);
+    for (int32_t i = 0; i < near_root_->get_child_count(); ++i) {
+        auto* node = godot::Object::cast_to<godot::MultiMeshInstance3D>(near_root_->get_child(i));
+        if (node == nullptr || !node->get_name().contains("l0t")) {
+            continue;
+        }
+        const godot::Ref<godot::MultiMesh> mm = node->get_multimesh();
+        if (mm.is_null()) {
+            continue;
+        }
+        const godot::AABB box = node->get_custom_aabb();
+        const godot::Vector3 c = box.position + box.size * 0.5f;
+        const float d = p.distance_to(c);
+        const float b = node->get_visibility_range_begin();
+        const float e = node->get_visibility_range_end();
+        const bool drawn = d >= b && (e <= 0.0f || d <= e) && node->is_visible_in_tree();
+        const bool casts = node->get_cast_shadows_setting() != godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF;
+        ++out.nodes;
+        out.nodes_in_range += drawn && casts ? 1u : 0u;
+        const godot::PackedFloat32Array buf = mm->get_buffer();
+        const int64_t n = mm->get_instance_count();
+        const int64_t stride = n > 0 ? buf.size() / n : 0;
+        for (int64_t k = 0; k < n; ++k) {
+            const float x = buf[k * stride + 3];
+            const float z = buf[k * stride + 11];
+            if ((x - X) * (x - X) + (z - Z) * (z - Z) <= radius * radius) {
+                (drawn && casts ? out.near_in_range : out.near_out_of_range) += 1;
+            }
+        }
+    }
+    return out;
+}
+
+void TerrainPreview::print_caster_report() const {
+    const CasterCount c = count_casters(fly_.x, fly_.y, fly_.z, K_CASTER_RADIUS_M);
+    godot::String light = "no sun";
+    if (sun_ != nullptr) {
+        light = godot::String("sun shadow ") + (sun_->has_shadow() ? "on" : "off") + ", max distance " +
+                godot::String::num(static_cast<double>(sun_->get_param(godot::Light3D::PARAM_SHADOW_MAX_DISTANCE)), 0);
+    }
+    godot::UtilityFunctions::print("TerrainPreview: shadow casters at (", godot::String::num(static_cast<double>(fly_.x), 1), ", ",
+                                   godot::String::num(static_cast<double>(fly_.z), 1), "): ", static_cast<int64_t>(c.nodes), " LOD 0 tile nodes, ",
+                                   static_cast<int64_t>(c.nodes_in_range), " drawn and casting; instances within ", K_CASTER_RADIUS_M, " m: ",
+                                   static_cast<int64_t>(c.near_in_range), " cast, ", static_cast<int64_t>(c.near_out_of_range), " missing; ", light);
+    godot::RenderingServer* rs = godot::RenderingServer::get_singleton();
+    const godot::RID vp = get_viewport()->get_viewport_rid();
+    auto info = [&](godot::RenderingServer::ViewportRenderInfoType t, godot::RenderingServer::ViewportRenderInfo i) {
+        return rs->viewport_get_render_info(vp, t, i);
+    };
+    godot::UtilityFunctions::print("TerrainPreview: last frame: visible objects ", info(godot::RenderingServer::VIEWPORT_RENDER_INFO_TYPE_VISIBLE, godot::RenderingServer::VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME),
+                                   ", primitives ", info(godot::RenderingServer::VIEWPORT_RENDER_INFO_TYPE_VISIBLE, godot::RenderingServer::VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME),
+                                   "; shadow objects ", info(godot::RenderingServer::VIEWPORT_RENDER_INFO_TYPE_SHADOW, godot::RenderingServer::VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME),
+                                   ", primitives ", info(godot::RenderingServer::VIEWPORT_RENDER_INFO_TYPE_SHADOW, godot::RenderingServer::VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME),
+                                   "; camera far ", get_viewport()->get_camera_3d() ? get_viewport()->get_camera_3d()->get_far() : 0.0f,
+                                   " near ", get_viewport()->get_camera_3d() ? get_viewport()->get_camera_3d()->get_near() : 0.0f);
 }
 
 }  // namespace unmapped

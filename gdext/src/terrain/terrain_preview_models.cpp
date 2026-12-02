@@ -158,6 +158,9 @@ varying flat vec2 lod_fade;
 		float so = lod_out * lk;
 		lod_fade = vec2(lod_in > 0.0 ? smoothstep(si * (1.0 - lod_soft), si * (1.0 + lod_soft), ld) : 1.0,
 		                lod_out > 0.0 ? 1.0 - smoothstep(so * (1.0 - lod_soft), so * (1.0 + lod_soft), ld) : 1.0);
+		if (lod_fade.x <= 0.0 || lod_fade.y <= 0.0) {
+			VERTEX = vec3(0.0);  // every pixel would be discarded: no triangles
+		}
 	}
 )";
         case Part::fragment:
@@ -1024,7 +1027,7 @@ bool TerrainPreview::build_real_models() {
         const terrain::SpeciesInfo& sp = terrain::SPECIES[slot];
         const std::vector<godot::Ref<godot::ArrayMesh>> base = out;
         for (std::size_t l = 0; l < out.size(); ++l) {
-            const std::array<float, 2> sw = terrain::lod_dither_switch(a.slot, static_cast<int>(l));
+            const std::array<float, 2> sw = terrain::lod_tile_switch(a.slot, static_cast<int>(l));  // headset feedback 2 (K)
             out[l] = with_switch(base[l], sw[0], sw[1]);
         }
         // V3D-09: the variant.

@@ -2625,6 +2625,7 @@ void TerrainPreview::take_screenshot() {
     const bool saved = image.is_valid() && image->save_png(path) == godot::OK;
     if (saved) {
         godot::UtilityFunctions::print("TerrainPreview: screenshot saved to ", path);
+        print_caster_report();  // headset feedback 2 (K)
     } else {
         godot::UtilityFunctions::printerr("TerrainPreview: cannot save a screenshot to ", path);
     }

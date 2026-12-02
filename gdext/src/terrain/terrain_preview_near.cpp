@@ -243,12 +243,13 @@ void TerrainPreview::near_open() {
     terrain::NearParams params;
     params.radius = veg_radius_;
     params.max_in_flight = veg_threads_ > 0 ? veg_threads_ : 2;
+    near_box_above_ = static_cast<float>(scene_.v9            ? terrain::species_box_top_v9()
+                                         : scene_.models_real ? terrain::species_box_top()
+                                                              : terrain::NEAR_BOX_ABOVE);
     near_ = std::make_unique<terrain::NearCells>(
         terrain::build_near_grid(*scene_.layout, scene_.heights, &scene_.field,
                                  boulders_on_ ? terrain::NEAR_BOX_BELOW_BOULDERS : terrain::NEAR_BOX_BELOW,
-                                 scene_.v9            ? terrain::species_box_top_v9()
-                                 : scene_.models_real ? terrain::species_box_top()
-                                                      : terrain::NEAR_BOX_ABOVE),
+                                 static_cast<double>(near_box_above_)),
         params);
 }
 
@@ -455,7 +456,14 @@ void TerrainPreview::near_attach(int q, NearResult& result) {
             r.begin *= s;
             r.end *= s;
         }
-        if (r.dither) {
+        if (r.dither && tile) {
+            // Headset feedback 2 (K): the shader switches LOD 0 and 1 per
+            // instance at every distance; the node is drawn wherever any of
+            // its instances may be in its range, measured (as Godot does)
+            // to the box's centre.
+            const std::array<float, 2> nr = terrain::lod_tile_node_range(r.begin, r.end, tile_slack(bbox));
+            r = Range{nr[0], nr[1], 0.0f, false, true};
+        } else if (r.dither) {
             // Second tuning round: the instances switch in their shader;
             // the node is drawn wherever any of them may still be (its
             // ranges widened by the spread, the dither band and half its
@@ -493,11 +501,13 @@ void TerrainPreview::near_attach(int q, NearResult& result) {
     // V3D-08 as built: LOD 0 and 1 (to 30 to 150 m) are drawn per 64 m tile
     // of the cell, so a node's visibility range (measured to its box) picks
     // the LOD of the trees near the camera, not of the whole 256 m cell.
+    // Headset feedback 2 (K): T tiles per side (lod_tiles_per_side), and each
+    // tile's box centred on its instances' ground (tile_box), since Godot
+    // measures the range to the box's centre.
     auto add_tiled = [&](godot::Node3D* parent, std::vector<godot::MultiMeshInstance3D*>& list, const godot::String& name,
-                         const godot::Ref<godot::ArrayMesh>& mesh, const std::vector<float>& data, Range r, bool cast) {
-        constexpr int T = 4;
+                         const godot::Ref<godot::ArrayMesh>& mesh, const std::vector<float>& data, Range r, bool cast, int T) {
         const double side = (box.x1 - box.x0) / T;
-        std::array<std::vector<float>, T * T> tiles;
+        std::vector<std::vector<float>> tiles(static_cast<std::size_t>(T * T));
         for (std::size_t i = 0; i + 16 <= data.size(); i += 16) {
             const int tx = std::clamp(static_cast<int>((static_cast<double>(data[i + 3]) - box.x0) / side), 0, T - 1);
             const int tz = std::clamp(static_cast<int>((static_cast<double>(data[i + 11]) - box.z0) / side), 0, T - 1);
@@ -512,9 +522,13 @@ void TerrainPreview::near_attach(int q, NearResult& result) {
             godot::PackedFloat32Array b;
             b.resize(static_cast<int64_t>(t.size()));
             std::memcpy(b.ptrw(), t.data(), t.size() * sizeof(float));
-            const godot::AABB tb(godot::Vector3(static_cast<float>(box.x0 + side * (k % T)), static_cast<float>(box.bot),
-                                                static_cast<float>(box.z0 + side * (k / T))),
-                                 godot::Vector3(static_cast<float>(side), static_cast<float>(box.top - box.bot), static_cast<float>(side)));
+            float y0 = t[7];
+            float y1 = t[7];
+            for (std::size_t i = 7; i < t.size(); i += 16) {
+                y0 = std::min(y0, t[i]);
+                y1 = std::max(y1, t[i]);
+            }
+            const godot::AABB tb = tile_box(box.x0 + side * (k % T), box.z0 + side * (k / T), side, y0, y1);
             add_node_box(parent, list, name + godot::String("t") + godot::String::num_int64(k), mesh, b, static_cast<std::uint32_t>(t.size() / 16), r, cast,
                          tb, false, true);
         }
@@ -537,7 +551,7 @@ void TerrainPreview::near_attach(int q, NearResult& result) {
             const Range r{sw[0], sw[1], 0.0f, false, true};
             const godot::String name = "n" + godot::String::num_int64(q) + "s" + godot::String::num_int64(vm.slot) + "v" +
                                        godot::String::num_int64(vm.variant) + "l" + godot::String::num_int64(lod);
-            add_tiled(near_root_, nodes, name, vm.lods[static_cast<std::size_t>(lod)], data, r, shadows && lod == 0);
+            add_tiled(near_root_, nodes, name, vm.lods[static_cast<std::size_t>(lod)], data, r, shadows && lod == 0, terrain::lod_tiles_per_side(lod));
         }
     }
     for (int c = 0; c < IMPOSTOR_CLASSES; ++c) {
@@ -588,7 +602,7 @@ void TerrainPreview::near_attach(int q, NearResult& result) {
             const std::array<float, 2> sw = terrain::lod_switch(set, lod);
             const Range r{sw[0], sw[1], 0.0f, false, true};
             if (lod <= 1) {
-                add_tiled(near_root_, nodes, name, lods[static_cast<std::size_t>(lod)], result.buffers[k], r, cast);
+                add_tiled(near_root_, nodes, name, lods[static_cast<std::size_t>(lod)], result.buffers[k], r, cast, terrain::lod_tiles_per_side(lod));
             } else {
                 add_node(near_root_, nodes, name, lods[static_cast<std::size_t>(lod)], buffer, n, r, cast);
             }
@@ -625,7 +639,8 @@ void TerrainPreview::near_attach(int q, NearResult& result) {
             const std::array<float, 2> sw = terrain::lod_switch(slot, lod);
             const Range r{sw[0], sw[1], 0.0f, false, true};
             if (lod <= 1) {
-                add_tiled(boulders_root_, rocks, name, lods[static_cast<std::size_t>(lod)], result.boulder_buffers[k], r, shadows && lod == 0);
+                add_tiled(boulders_root_, rocks, name, lods[static_cast<std::size_t>(lod)], result.boulder_buffers[k], r, shadows && lod == 0,
+                          terrain::lod_tiles_per_side(lod));
             } else {
                 add_node(boulders_root_, rocks, name, lods[static_cast<std::size_t>(lod)], buffer, n, r, false);
             }
@@ -664,6 +679,20 @@ void TerrainPreview::enqueue_node(int owner, int q, NodeSpec spec, std::vector<g
         perf_diag_cur_.mm += static_cast<std::uint32_t>(m1 - m0);
         perf_diag_cur_.node += static_cast<std::uint32_t>(now_usec() - m1);
     }});
+}
+
+godot::AABB TerrainPreview::tile_box(double x0, double z0, double side, float y0, float y1) const {
+    // The instances' ground y0..y1 (origins), and the tallest model above
+    // and below it, so that the centre is at their ground.
+    const float h = near_box_above_;
+    return godot::AABB(godot::Vector3(static_cast<float>(x0), y0 - h, static_cast<float>(z0)),
+                       godot::Vector3(static_cast<float>(side), (y1 - y0) + 2.0f * h, static_cast<float>(side)));
+}
+
+float TerrainPreview::tile_slack(const godot::AABB& box) const {
+    // The farthest an instance origin can be from the box's centre.
+    const float dy = std::max(0.0f, box.size.y - 2.0f * near_box_above_);
+    return 0.5f * std::sqrt(box.size.x * box.size.x + box.size.z * box.size.z + dy * dy);
 }
 
 void TerrainPreview::near_tiles_frame() {
