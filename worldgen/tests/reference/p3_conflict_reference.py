@@ -7721,9 +7721,16 @@ def cmd_check_world(argv):
     path = argv[0]
     conn = pchr.open_world(path)
     meta = dict(conn.execute("SELECT key, value FROM meta").fetchall())
-    if not VERSION_EXPLICIT and meta.get("generator_version") in VERSIONS and \
-            meta.get("generator_version") != GENERATOR_VERSION:
-        use_version(meta["generator_version"])   # before the data: a root's fields depend on the version
+    gv = meta.get("generator_version")
+    if not VERSION_EXPLICIT and gv not in VERSIONS:
+        # FA-01 20.4 (FA-00 3.4): a world newer than the replay's newest rules is not checked at the default
+        # version (which named 0.27.0); the vassalage rules of 0.34.0 are checked on rows by
+        # fa_01_vassalage_reference.py check-world
+        print("%s: generator %s is newer than this replay's rules (newest %s); check it with "
+              "fa_01_vassalage_reference.py check-world" % (path, gv, VERSIONS[-1]))
+        return 2
+    if not VERSION_EXPLICIT and gv in VERSIONS and gv != GENERATOR_VERSION:
+        use_version(gv)   # before the data: a root's fields depend on the version
     dat = data(opt(argv, "--data", "game/data"))
     c = Checker()
     # Schema 8 (table region_name) from generator 0.22.0 (P5-12), schema 7 before; a schema 7 world is read with

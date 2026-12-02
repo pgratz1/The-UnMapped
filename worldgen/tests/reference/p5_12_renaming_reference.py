@@ -534,6 +534,13 @@ class RuleMatch:
         if len(cs) != 1:
             return None
         e = cs[0]
+        # FA-01 9.1 and 20.4: from 0.34.0 the event 43 records the rule's code (value `rule`), so the rule is read,
+        # not guessed (max_weight gave a false positive when two rules share a cause kind)
+        code = self.vals.get(row[4], {}).get("rule")
+        if code is not None:
+            keys = {1: "conquest", 2: "capital_sack", 3: "great_sack", 4: "slaughter", 5: "plague", 6: "heartland",
+                    7: "ravage", 8: "deep"}
+            return next((r["weight"] for r in self.rules if r["key"] == keys.get(code)), None)
         after = prev[4] if prev is not None else 0
         q = [(i, r) for i, r in enumerate(self.rules) if self.qualifies(i, r, e, after)]
         if self.key is not None:
