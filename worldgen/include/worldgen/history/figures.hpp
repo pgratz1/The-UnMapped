@@ -75,6 +75,7 @@ struct FiguresTuning {
     std::int64_t hero_fall_permille = 300;
     std::int64_t caster_ppm = 1500, caster_age_permille = 400, caster_age_span_permille = 300;
     std::int64_t book_permille = 10, books_max = 3, blight_ppm = 500, blight_toll_permille = 80;
+    std::int64_t blight_strong_dead = 0, blight_great_dead = 0;  // FA-01 13.3
     std::int64_t regnal_max = 9;
     std::vector<EpithetRule> epithets;
     std::int64_t epithet_repeat_max = 2;

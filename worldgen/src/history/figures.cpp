@@ -168,6 +168,8 @@ FiguresTuning figures_tuning_from(const data::ContentSet& content) {
     t.books_max = r.get_int("books_max");
     t.blight_ppm = r.get_int("blight_ppm");
     t.blight_toll_permille = r.get_int("blight_toll_permille");
+    t.blight_strong_dead = r.get_int("blight_strong_dead");  // FA-01 13.3
+    t.blight_great_dead = r.get_int("blight_great_dead");
     t.regnal_max = r.get_int("regnal_max");
     for (const data::Value& v : r.get_array("epithets")) {
         const data::Record& e = v.as_record();
@@ -725,6 +727,35 @@ void FiguresSubsystem::read_log(StepContext& ctx) {
             on_realm_end(ctx, ctx.event_participant(e, "civilization"), e);
         } else if (k == "civ_ended") {
             on_realm_end(ctx, ctx.event_participant(e, "civilization"), e);
+        } else if (k == "vassal_submitted" || k == "vassal_rebelled" || k == "vassal_freed" ||
+                   k == "vassal_absorbed") {
+            // FA-01 8.5: the deeds of vassalage name their rulers (the vassal
+            // and the overlord of a submission, the rebel, a vassal freed by
+            // war or truce, the overlord that absorbs).
+            std::vector<std::int64_t> named;
+            if (k == "vassal_submitted") {
+                named = {ctx.event_participant(e, "vassal"), ctx.event_participant(e, "overlord")};
+            } else if (k == "vassal_rebelled") {
+                named = {ctx.event_participant(e, "rebel")};
+            } else if (k == "vassal_freed") {
+                const std::int64_t how = ctx.event_value(e, "how");
+                if (how == 0 || how == 1) {
+                    named = {ctx.event_participant(e, "vassal")};
+                }
+            } else {
+                named = {ctx.event_participant(e, "overlord")};
+            }
+            for (const std::int64_t c : named) {
+                const bool reign_after = c != 0 && line(c).has && ctx.event_year(e) < line(c).reign.start;
+                if (c != 0 && line(c).has && line(c).reign.figure == 0 && tuning_.name_rulers &&
+                    !ctx.state().civ(c).ended_year && !reign_after) {
+                    const std::int64_t f = name_reign(ctx, c, e);
+                    ctx.state().open_relation(figure_civ_key(f, c, "ruled"), e);
+                }
+            }
+            if (k == "vassal_absorbed") {
+                on_realm_end(ctx, ctx.event_participant(e, "vassal"), e);  // FA-01 6.4
+            }
         } else if (k == "battle_led") {
             on_battle_led(ctx, e);
         } else if (k == "monster_raid") {
@@ -1338,10 +1369,15 @@ void FiguresSubsystem::die(StepContext& ctx, std::int64_t id, std::int64_t how) 
     e.participants = {fig_role("figure", id), civ_role("civilization", f0.civ)};
     e.values = {f0.status == IN_EXILE ? 2 : how, std::max<std::int64_t>(0, y - f0.born)};
     e.causes = {f0.start_event};
-    // P5-11b 5.5 (L-B6): a ruler named by its casting-out dies citing its
-    // realm's founding, not the casting-out.
-    if (f0.role == RULER && ctx.event_kind(f0.start_event) == "artifact_cast_out" && civ.founding_event != 0) {
-        e.causes = {civ.founding_event};
+    // P5-11b 5.5 (L-B6) as FA-01 10 F3 amends it: a figure named by a deed of
+    // its life (kinds 117, 119, 121, 125, 126, 127) that dies other than in
+    // exile cites its realm's founding, not the deed.
+    if (f0.status != IN_EXILE && civ.founding_event != 0 && f0.start_event != 0) {
+        const std::string_view sk = ctx.event_kind(f0.start_event);
+        if (sk == "artifact_corrupted" || sk == "artifact_cast_out" || sk == "vassal_submitted" ||
+            sk == "vassal_rebelled" || sk == "vassal_freed" || sk == "vassal_absorbed") {
+            e.causes = {civ.founding_event};
+        }
     }
     const std::int64_t ev = ctx.append(e);
     Figure& f = figure(id);
@@ -1998,7 +2034,10 @@ void FiguresSubsystem::blights(StepContext& ctx) {
         EventSpec e = point_event(ctx, "blight", region, 0);
         e.participants = {fig_role("figure", id), civ_role("civilization", f.civ),
                           Participant{"site", EntityType::site, f.tower}};
-        e.values = {total};
+        // FA-01 9.2: the strength, 1 to 3, from the dead.
+        const std::int64_t strength = 1 + (total >= tuning_.blight_strong_dead ? 1 : 0) +
+                                      (total >= tuning_.blight_great_dead ? 1 : 0);
+        e.values = {total, strength};
         e.causes = {f.tower_event};
         const std::int64_t ev = ctx.append(e);
         for (const auto& [u, dead] : struck) {

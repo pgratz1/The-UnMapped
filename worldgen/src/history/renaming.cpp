@@ -149,8 +149,23 @@ RenamingTuning renaming_tuning_from(const data::ContentSet& content) {
     return t;
 }
 
+std::int64_t renaming_rule_code(std::string_view key) noexcept {
+    constexpr std::array<std::string_view, 8> KEYS = {"conquest", "capital_sack", "great_sack", "slaughter",
+                                                      "plague",   "heartland",    "ravage",     "deep"};
+    for (std::size_t i = 0; i < KEYS.size(); ++i) {
+        if (KEYS[i] == key) {
+            return static_cast<std::int64_t>(i) + 1;
+        }
+    }
+    return 0;
+}
+
 std::optional<std::string> renaming_rules_problem(const RenamingTuning& tuning, const EventCatalogue& catalogue) {
     for (const RenameRule& rule : tuning.rules) {
+        // FA-01 9.1: every rule key has its code.
+        if (renaming_rule_code(rule.key) == 0) {
+            return "history: renaming rule '" + rule.key + "' has no rule code";
+        }
         for (const std::string& k : rule.kinds) {
             std::string problem = kind_problem(rule, k, catalogue);
             if (!problem.empty()) {
@@ -529,6 +544,7 @@ void RenamingSubsystem::choose(StepContext& ctx, std::int64_t region, const Cand
         spec.participants.push_back(Participant{NAMER_ROLE, EntityType::civilization, namer});
     }
     spec.causes.push_back(c.event);
+    spec.values = {renaming_rule_code(rule.key)};  // FA-01 9.1
     const std::int64_t id = ctx.append(spec);
     peoples_.add_name(*name);
     rows_.push_back(db::RegionNameRow{region, year, std::move(*name), culture, id});

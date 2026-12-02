@@ -753,6 +753,19 @@ private:
         if (std::optional<std::string> why = artifact_tables_problem(at)) {
             throw Corrupt{*why};
         }
+        // FA-01 15.2 (schema 16), after the artifact checks.
+        VassalTables vt;
+        vt.events = events;
+        vt.participants = participants;
+        vt.values = values;
+        vt.causes = causes;
+        vt.relations = t_.relations;
+        vt.civ_ids = civ_ids;
+        vt.civ_endings = ending_of;
+        vt.catalogue = &cat;
+        if (std::optional<std::string> why = vassal_tables_problem(vt)) {
+            throw Corrupt{*why};
+        }
     }
 
     void gods_and_races() const {

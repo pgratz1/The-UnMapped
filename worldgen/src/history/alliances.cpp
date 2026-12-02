@@ -457,19 +457,24 @@ std::int64_t AlliancesSubsystem::share_of(std::int64_t c) const {
     return it == share_.end() ? 0 : it->second;
 }
 
+// FA-01 7.1: the bloc of bloc_members (vassals counted).
 std::int64_t AlliancesSubsystem::bloc(std::int64_t c) const {
-    std::int64_t s = share_of(c);
-    for (const std::int64_t z : allies(c)) {
+    std::int64_t s = 0;
+    for (const std::int64_t z : bloc_members(this, vassals_, c)) {
         s = checked_add(s, share_of(z));
     }
     return std::min<std::int64_t>(1000, s);
 }
 
-// 6.3: the blocs after forming.
+bool AlliancesSubsystem::is_vassal(std::int64_t c) const {
+    return vassals_ != nullptr && vassals_->overlord(c) != 0;
+}
+
+// 6.3: the blocs after forming (FA-01 7.2: with the vassals of both sides).
 bool AlliancesSubsystem::bloc_test(std::int64_t x, std::int64_t y) const {
     const auto rest = [this](std::int64_t c) {
-        std::int64_t s = share_of(c);
-        for (const std::int64_t z : allies(c)) {
+        std::int64_t s = 0;
+        for (const std::int64_t z : bloc_members(this, vassals_, c)) {
             s = checked_add(s, share_of(z));
         }
         return s;
@@ -840,7 +845,8 @@ void AlliancesSubsystem::calls(StepContext& ctx, const Declaration& w) {
         for (const std::int64_t z : called) {
             const auto al = alliances_.find(ordered(z, partner));
             if (al == alliances_.end() || !free_civ(ctx, z) || z == w.attacker || z == w.defender ||
-                allied(z, enemy) || conflict_.at_war(z, enemy) || conflict_.at_war(z, partner) ||
+                allied(z, enemy) || conflict_.bound(z, enemy) || conflict_.at_war(z, enemy) ||
+                conflict_.at_war(z, partner) ||
                 !conflict_.war_open(w.event) || !conflict_.reaches(ctx, z, enemy) ||
                 ctx.year() < checked_add(state.civ(enemy).founded_year, ct.shelter_years) ||
                 conflict_.open_wars_of(z) >= tuning_.ally_wars_max) {
@@ -1189,7 +1195,7 @@ void AlliancesSubsystem::origin_alliances(StepContext& ctx) {
             const RaceData& ry = race(race_of(ctx, y));
             if (!std::binary_search(rx.origin_allies.begin(), rx.origin_allies.end(), ry.id) ||
                 !std::binary_search(ry.origin_allies.begin(), ry.origin_allies.end(), rx.id) || allied(x, y) ||
-                betrayed_.count(Pair{x, y}) != 0 || conflict_.at_war(x, y) ||
+                betrayed_.count(Pair{x, y}) != 0 || conflict_.at_war(x, y) || conflict_.bound(x, y) ||
                 static_cast<std::int64_t>(allies(x).size()) >= tuning_.allies_max ||
                 static_cast<std::int64_t>(allies(y).size()) >= tuning_.allies_max || !bloc_test(x, y) ||
                 closed_now_.count({Pair{x, y}, true}) != 0) {
@@ -1223,7 +1229,8 @@ void AlliancesSubsystem::formations(StepContext& ctx) {
         for (std::size_t j = i + 1; j < civs.size(); ++j) {
             const std::int64_t x = civs[i];
             const std::int64_t y = civs[j];
-            if (allied(x, y) || betrayed_.count(Pair{x, y}) != 0 || closed_now_.count({Pair{x, y}, true}) != 0 ||
+            if (allied(x, y) || is_vassal(x) || is_vassal(y) || betrayed_.count(Pair{x, y}) != 0 ||
+                closed_now_.count({Pair{x, y}, true}) != 0 ||
                 static_cast<std::int64_t>(allies(x).size()) >= tuning_.allies_max ||
                 static_cast<std::int64_t>(allies(y).size()) >= tuning_.allies_max ||
                 !in_reach(x, y, tuning_.ally_hops) || lately_at_war(ctx, x, y, tuning_.ally_after_war_years)) {

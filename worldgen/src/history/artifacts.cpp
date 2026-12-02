@@ -213,6 +213,17 @@ void ArtifactsSubsystem::prepare(const StepContext& ctx) {
         race_camps_.emplace_back(r.id, r.camp);
     }
     std::stable_sort(race_camps_.begin(), race_camps_.end());
+    // FA-01 12: a deed that needs a seam not set is refused at the first step.
+    const auto weighted = [this](std::int64_t deed) {
+        const auto i = static_cast<std::size_t>(deed - 1);
+        return tuning_.deed_weight_warlike[i] > 0 || tuning_.deed_weight_grasping[i] > 0;
+    };
+    if (alliances_ != nullptr && allied_ == nullptr && (weighted(DEED_WAR) || weighted(DEED_BETRAY))) {
+        fail("history: artifacts: deed weights need set_alliance_seams");
+    }
+    if (conflict_ != nullptr && conflict_->has_vassals() && vassalage_ == nullptr && weighted(DEED_WAR)) {
+        fail("history: artifacts: deed weights need set_vassalage");
+    }
     prepared_ = true;
 }
 

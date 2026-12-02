@@ -432,6 +432,22 @@ struct ArtifactTables {
 };
 [[nodiscard]] std::optional<std::string> artifact_tables_problem(const ArtifactTables& t);
 
+// FA-01 15.2 (schema 16): the reader checks of the vassal relation rows and
+// of kinds 121 to 128 (with 40, 43 and 92), after the artifact checks, one
+// function for both history readers. civ_endings is parallel to civ_ids
+// (ascending).
+struct VassalTables {
+    std::span<const db::EventRow> events;
+    std::span<const db::EventParticipantRow> participants;
+    std::span<const db::EventValueRow> values;
+    std::span<const db::EventCauseRow> causes;
+    std::span<const db::RelationRow> relations;
+    std::span<const std::int64_t> civ_ids;
+    std::span<const std::int64_t> civ_endings;
+    const EventCatalogue* catalogue = nullptr;
+};
+[[nodiscard]] std::optional<std::string> vassal_tables_problem(const VassalTables& t);
+
 // P5-06 9.4: the role words ruler, claimant, general, hero, caster (roles 1
 // to 5), "?" otherwise; the temper words steady, warlike, peaceable,
 // grasping, just (0 to 4).

@@ -36,6 +36,7 @@ namespace worldgen::history {
 
 class AllianceView;
 class AlliancesSubsystem;
+class VassalageSubsystem;
 class ConflictSubsystem;
 class DivineView;
 class FiguresSubsystem;
@@ -211,10 +212,13 @@ public:
     // caster or bearer exists (every making by a smith is skipped); without
     // the alliances no forge; without the sites no lair, temple or tower.
     void set_figures(FiguresSubsystem* figures) noexcept { figures_ = figures; }
+    // FA-01 12: the view only.
     void set_alliances(const AllianceView* alliances) noexcept { alliances_ = alliances; }
-    // P5-11b 2: the shipped form, which also gives the deed seams of 4.4
-    // (betrayal, the war's answer).
-    void set_alliances(AlliancesSubsystem* alliances) noexcept;
+    // P5-11b 2, FA-01 12 (renamed from set_alliances): the shipped form, the
+    // view and the deed seams of 4.4 (betrayal, the war's answer).
+    void set_alliance_seams(AlliancesSubsystem* alliances) noexcept;
+    // FA-01 12: the vassals' answer to a deed's war.
+    void set_vassalage(VassalageSubsystem* vassalage) noexcept { vassalage_ = vassalage; }
     // P5-11b 2: the deed seams of 4.4 (mutable, for them only). Without one,
     // the deeds it commits are never possible.
     void set_conflict(ConflictSubsystem* conflict) noexcept { conflict_ = conflict; }
@@ -415,6 +419,7 @@ private:
     const DivineView* divine_ = nullptr;
     // P5-11b 2: the deed seams (4.4).
     AlliancesSubsystem* allied_ = nullptr;
+    VassalageSubsystem* vassalage_ = nullptr;  // FA-01 12
     ConflictSubsystem* conflict_ = nullptr;
     RelationsSubsystem* relations_ = nullptr;
     PantheonSubsystem* pantheon_ = nullptr;

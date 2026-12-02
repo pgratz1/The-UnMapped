@@ -209,8 +209,17 @@ inline constexpr std::string_view hist_artifacts_cast_out = "hist.artifacts.cast
 // the act of a tyranny.
 inline constexpr std::string_view hist_artifacts_deed = "hist.artifacts.deed";
 inline constexpr std::string_view hist_artifacts_deed_act = "hist.artifacts.deed_act";
+// FA-01 13.1 (streams 133 to 139): vassalage's submissions after a war and
+// under threat, the calls, the protection, rebellions, releases and absorptions.
+inline constexpr std::string_view hist_vassalage_submit = "hist.vassalage.submit";
+inline constexpr std::string_view hist_vassalage_threat = "hist.vassalage.threat";
+inline constexpr std::string_view hist_vassalage_call = "hist.vassalage.call";
+inline constexpr std::string_view hist_vassalage_protect = "hist.vassalage.protect";
+inline constexpr std::string_view hist_vassalage_rebel = "hist.vassalage.rebel";
+inline constexpr std::string_view hist_vassalage_release = "hist.vassalage.release";
+inline constexpr std::string_view hist_vassalage_absorb = "hist.vassalage.absorb";
 // Every registered name, in registration order.
-inline constexpr std::array<std::string_view, 132> all_stream_names = {
+inline constexpr std::array<std::string_view, 139> all_stream_names = {
     test_hash,
     test_noise,
     test_wide,
@@ -343,6 +352,13 @@ inline constexpr std::array<std::string_view, 132> all_stream_names = {
     hist_artifacts_cast_out,
     hist_artifacts_deed,
     hist_artifacts_deed_act,
+    hist_vassalage_submit,
+    hist_vassalage_threat,
+    hist_vassalage_call,
+    hist_vassalage_protect,
+    hist_vassalage_rebel,
+    hist_vassalage_release,
+    hist_vassalage_absorb,
 };
 
 }  // namespace worldgen::streams

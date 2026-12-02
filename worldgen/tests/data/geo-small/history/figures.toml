@@ -67,3 +67,6 @@ tower_lapse_years = 200
 # P5-11 4.3 (generator 0.31.0): a smith's age at entry, per mille of lifespan.
 smith_age_permille = 250
 smith_age_span_permille = 300
+# FA-01 13.3 (generator 0.34.0): the blight's strength bands (to calibrate).
+blight_strong_dead = 200
+blight_great_dead = 1000

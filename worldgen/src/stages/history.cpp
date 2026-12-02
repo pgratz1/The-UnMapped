@@ -19,6 +19,7 @@
 #include "worldgen/history/peoples.hpp"
 #include "worldgen/history/relations.hpp"
 #include "worldgen/history/renaming.hpp"
+#include "worldgen/history/vassalage.hpp"
 
 namespace worldgen::stages {
 
@@ -98,6 +99,12 @@ HistoryResult history_stage(const data::ContentSet& content, const history::Hist
     history::AlliancesSubsystem alliances(peoples, conflict, relations, content);
     conflict.set_alliances(&alliances);
     alliances.set_sites(&monsters);
+    // FA-01 2.1, 2.3: vassalage runs after the alliances; it is conflict's
+    // and the alliances' vassal view and conflict's terms of submission.
+    history::VassalageSubsystem vassalage(peoples, conflict, alliances, relations, content);
+    conflict.set_vassals(&vassalage);
+    conflict.set_vassal_terms(&vassalage);
+    alliances.set_vassals(&vassalage);
     // P5-06 6.13 item 3: the figures run after the alliances and are every
     // other subsystem's figure view.
     history::FiguresSubsystem figures(peoples, content);
@@ -108,6 +115,7 @@ HistoryResult history_stage(const data::ContentSet& content, const history::Hist
     monsters.set_alliances(&alliances);  // P5-07 r2 7.6: the allies' aid at a waking
     monsters.set_relations(&relations);
     alliances.set_figures(&figures);
+    vassalage.set_figures(&figures);
     figures.set_sites(&monsters);
     figures.set_conflict(&conflict);
     // P5-08 6.12 item 3: the pantheon runs after the figures; it is the
@@ -126,7 +134,8 @@ HistoryResult history_stage(const data::ContentSet& content, const history::Hist
     conflict.set_artifacts(&artifacts);
     monsters.set_artifacts(&artifacts);
     artifacts.set_figures(&figures);
-    artifacts.set_alliances(&alliances);
+    artifacts.set_alliance_seams(&alliances);  // FA-01 12
+    artifacts.set_vassalage(&vassalage);
     artifacts.set_sites(&monsters);
     artifacts.set_divine(&pantheon);  // P5-11 r4 7.9
     // P5-11b 2: the dark deed's seams (4.4).
@@ -136,7 +145,7 @@ HistoryResult history_stage(const data::ContentSet& content, const history::Hist
     history::EngineConfig config;
     config.awakening = &awakening;
     config.subsystems = {&peoples,   &conflict,  &renaming, &monsters, &relations,
-                         &alliances, &figures,   &pantheon, &artifacts};
+                         &alliances, &vassalage, &figures,  &pantheon, &artifacts};
     config.tension = {&conflict, &monsters, &pantheon};
     config.interventions = &pantheon;
     config.applier = &pantheon;

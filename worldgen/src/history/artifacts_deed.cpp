@@ -28,6 +28,7 @@
 #include "worldgen/history/figures.hpp"
 #include "worldgen/history/pantheon.hpp"
 #include "worldgen/history/relations.hpp"
+#include "worldgen/history/vassalage.hpp"
 
 namespace worldgen::history {
 
@@ -41,7 +42,7 @@ constexpr std::int64_t GRASPING_TEMPER = 3;
 
 }  // namespace
 
-void ArtifactsSubsystem::set_alliances(AlliancesSubsystem* alliances) noexcept {
+void ArtifactsSubsystem::set_alliance_seams(AlliancesSubsystem* alliances) noexcept {
     alliances_ = alliances;
     allied_ = alliances;
 }
@@ -161,6 +162,9 @@ void ArtifactsSubsystem::commit(StepContext& ctx, std::int64_t d, std::int64_t c
             // L-B9: the war is answered in its own step, alliances first.
             if (allied_ != nullptr) {
                 allied_->answer_declaration(ctx, w, true);
+            }
+            if (vassalage_ != nullptr) {  // FA-01 12: the vassals' calls, after the allies'
+                vassalage_->answer_declaration(ctx, w);
             }
             figures_->answer_declaration(ctx, w);
             break;

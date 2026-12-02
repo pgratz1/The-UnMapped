@@ -103,6 +103,8 @@ public:
     void set_sites(MonstersSubsystem* monsters) noexcept { sites_ = monsters; }
     // P5-06 7.1, 7.3: the figures (set once by the stage; nullptr: none).
     void set_figures(const FigureView* figures) noexcept { figures_ = figures; }
+    // FA-01 7, 8.2, 8.3: the vassals (set once by the stage; nullptr: none).
+    void set_vassals(const VassalView* vassals) noexcept { vassals_ = vassals; }
 
     [[nodiscard]] std::span<const Step> steps() const override;  // T2, T6, Q4
     void run(StepContext& context) override;
@@ -206,6 +208,7 @@ private:
     [[nodiscard]] std::int64_t warmth(const StepContext& context, std::int64_t x, std::int64_t y) const;
     [[nodiscard]] std::int64_t share_of(std::int64_t c) const;
     [[nodiscard]] std::int64_t bloc(std::int64_t c) const;
+    [[nodiscard]] bool is_vassal(std::int64_t c) const;
     [[nodiscard]] bool bloc_test(std::int64_t x, std::int64_t y) const;
     [[nodiscard]] bool lately_at_war(const StepContext& context, std::int64_t x, std::int64_t y,
                                      std::int64_t years) const;
@@ -255,6 +258,7 @@ private:
     RelationsSubsystem& relations_;
     MonstersSubsystem* sites_ = nullptr;
     const FigureView* figures_ = nullptr;  // P5-06 7.1
+    const VassalView* vassals_ = nullptr;  // FA-01 7.1
     AlliancesTuning tuning_;
     bool prepared_ = false;
     std::uint64_t form_key_ = 0, join_key_ = 0, trade_key_ = 0, spoils_key_ = 0, mine_key_ = 0, renew_key_ = 0;

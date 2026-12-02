@@ -324,6 +324,40 @@ public:
     }
 };
 
+// FA-01 2.3: what conflict and alliances read of vassalage
+// (VassalageSubsystem). With no view set every reader is as at 0.33.0.
+class VassalView {
+public:
+    virtual ~VassalView() = default;
+    [[nodiscard]] virtual std::int64_t overlord(std::int64_t c) const = 0;                // 0 none
+    [[nodiscard]] virtual std::span<const std::int64_t> vassals(std::int64_t c) const = 0;  // ascending
+    [[nodiscard]] virtual std::int64_t bond_event(std::int64_t vassal) const = 0;         // its vassal_submitted, 0 none
+};
+
+// FA-01 7.1: the members of c's bloc, ascending and distinct: {O} and M(O)
+// when c is a vassal of O, else {c} and M(c), with M(x) the allies of x,
+// the vassals of x and the vassals of x's allies. Either view may be null.
+[[nodiscard]] std::vector<std::int64_t> bloc_members(const AllianceView* alliances, const VassalView* vassals,
+                                                     std::int64_t c);
+
+// FA-01 2.3: the terms of submission and independence (implemented by
+// VassalageSubsystem; conflict holds a pointer set by the stage).
+class VassalTerms {
+public:
+    virtual ~VassalTerms() = default;
+    // 3.1: eligibility and the draw, for war w ending with winner and loser (no write).
+    [[nodiscard]] virtual bool submits(const StepContext& ctx, std::int64_t war, std::int64_t winner,
+                                       std::int64_t loser) const = 0;
+    // 3.3: the quiet-step budget a submission of vassal to overlord needs, per civilization (ascending ids).
+    [[nodiscard]] virtual std::vector<std::pair<std::int64_t, std::int64_t>> submit_budget(
+        const StepContext& ctx, std::int64_t vassal, std::int64_t overlord) const = 0;
+    // 3.3: the submission's writes, caused by `cause`.
+    virtual void submit(StepContext& ctx, std::int64_t vassal, std::int64_t overlord, std::int64_t how,
+                        std::int64_t cause) = 0;
+    // 5.3: an independence war ended with `winner` (0 a truce) by event `end_event`.
+    virtual void rebellion_ended(StepContext& ctx, std::int64_t war, std::int64_t winner, std::int64_t end_event) = 0;
+};
+
 // P5-04 7.6: an ally that joined a war, in join order.
 struct ConflictAlly {
     std::int64_t civ = 0;
@@ -381,6 +415,8 @@ struct ConflictWar {
     std::int64_t winner = 0;
     std::array<std::int64_t, 2> plunder{};
     std::int64_t tribute_people = 0, tribute_event = 0;
+    // FA-01 5.2: a war of independence (a vassal's rebellion).
+    bool independence = false;
 };
 
 // P5-07 7.3: the flight of a race's last refuge taken by the deep: the
@@ -433,6 +469,42 @@ public:
     // P5-11 7.2: the artifacts' battle bonus, claims and their causes
     // (nullptr: none, as at 0.30.0).
     void set_artifacts(const ArtifactView* view) noexcept { artifacts_ = view; }
+
+    // FA-01 2.3: vassalage's view and terms (set once by the stage; nullptr:
+    // no vassal, no submission, no independence war, as at 0.33.0).
+    void set_vassals(const VassalView* view) noexcept { vassals_ = view; }
+    void set_vassal_terms(VassalTerms* terms) noexcept { terms_ = terms; }
+    [[nodiscard]] bool has_vassals() const noexcept { return vassals_ != nullptr; }
+    // FA-01 8.1: a and b may not make war or claims on each other.
+    [[nodiscard]] bool bound(std::int64_t a, std::int64_t b) const;
+    // c is the attacker of an open principal war.
+    [[nodiscard]] bool attacking_now(std::int64_t c) const { return attacking(c); }
+    // v has an open joined record in an open war in which o is a principal on v's side.
+    [[nodiscard]] bool serving(std::int64_t v, std::int64_t o) const;
+    // 5.2: the goal of v's rebellion against o (0 none).
+    [[nodiscard]] std::int64_t rebel_goal(const StepContext& context, std::int64_t v, std::int64_t o) const;
+    // 5.2: the claim, then the declaration, the war flagged independence; returns the war_declared.
+    std::int64_t rebel_declare(StepContext& context, std::int64_t v, std::int64_t o, std::int64_t cause);
+    // 3.4: the region of v's footholds that a submission to o surrenders (0 none) and the surrender
+    // (at most one settlements_ceded; returns it or 0).
+    [[nodiscard]] std::int64_t foothold_region(const StepContext& context, std::int64_t v, std::int64_t o) const;
+    std::int64_t yield_footholds(StepContext& context, std::int64_t from, std::int64_t to, std::int64_t cause);
+    // 4.4: the defiant town of v toward o (0 none) and one settlements_ceded of one settlement.
+    [[nodiscard]] std::int64_t defiant_town(const StepContext& context, std::int64_t v, std::int64_t o) const;
+    std::int64_t yield_settlement(StepContext& context, std::int64_t settlement, std::int64_t from, std::int64_t to,
+                                  std::int64_t cause);
+    // 7.4's casualties without counting war dead (tribute and forfeit); the people taken.
+    std::int64_t levy_people(StepContext& context, std::int64_t civ, std::int64_t people, std::int64_t event);
+    // 6.4: every standing settlement and held region of v passes to o, then v ends with `event`.
+    void absorb(StepContext& context, std::int64_t v, std::int64_t o, std::int64_t event);
+    // FA-01 reads: the open claims (a, b), ascending; the open principal wars of c (declaration
+    // events, ascending); an open war between a and b other than `war`; the people of c's standing
+    // visible settlements that are not hidden; c is its race's last refuge.
+    [[nodiscard]] std::vector<Pair> claim_pairs() const;
+    [[nodiscard]] std::vector<std::int64_t> open_principal_wars(std::int64_t c) const;
+    [[nodiscard]] bool at_war_except(std::int64_t a, std::int64_t b, std::int64_t war) const;
+    [[nodiscard]] std::int64_t seen_population(const StepContext& context, std::int64_t c) const;
+    [[nodiscard]] bool last_refuge(const StepContext& context, std::int64_t c) const;
 
     // P5-04 7.13: const reads with the live state of the step.
     [[nodiscard]] std::int64_t disposition_of(const StepContext& context, std::int64_t a, std::int64_t b) const;
@@ -645,8 +717,11 @@ private:
               std::int64_t siege_event, const Flight& plan);
     // `move_region` false: r17 22.5 item 3's foothold cession (the winner
     // already holds the region; its owner is left as it is).
-    void cede(StepContext& context, std::int64_t region, std::int64_t loser, std::int64_t winner, std::int64_t cause,
-              bool move_region = true);
+    std::int64_t cede(StepContext& context, std::int64_t region, std::int64_t loser, std::int64_t winner,
+                      std::int64_t cause, bool move_region = true);
+    // FA-01 4.4: settlements_ceded of the given settlements of the loser in region (no region moves).
+    std::int64_t cede_settlements(StepContext& context, std::int64_t region, std::span<const std::int64_t> ids,
+                                  std::int64_t loser, std::int64_t winner, std::int64_t cause);
     void note_futile(const StepContext& context, const ConflictWar& w);
     void conquer(StepContext& context, std::int64_t y, std::int64_t x, std::int64_t cause, std::int64_t region);
     std::int64_t casualties(StepContext& context, std::int64_t civ, std::int64_t dead, std::int64_t event);
@@ -715,6 +790,8 @@ private:
     const DivineView* divine_ = nullptr;             // P5-08 7.1
     const ArtifactView* artifacts_ = nullptr;        // P5-11 7.2
     std::set<std::int64_t> arms_cited_;              // P5-04a 9.2: arms_sold events cited by a battle
+    const VassalView* vassals_ = nullptr;            // FA-01 2.3
+    VassalTerms* terms_ = nullptr;                   // FA-01 2.3
 };
 
 }  // namespace worldgen::history

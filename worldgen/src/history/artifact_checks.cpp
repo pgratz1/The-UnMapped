@@ -659,10 +659,12 @@ std::optional<std::string> deed_problem(const ArtifactTables& t, const Log& log)
             if (!ok) {
                 return at(e.id) + "people_expelled turned and its causes disagree";
             }
-        } else if (k == "figure_died") {  // 6.
+        } else if (k == "figure_died" && log.value(e.id, "how") != 2) {  // 6., as FA-01 15.2 V13 replaces it
             for (const std::int64_t x : log.causes(e.id)) {
-                if (log.key(x) == "artifact_cast_out") {
-                    return at(e.id) + "figure_died cites a casting out";
+                const std::string_view xk = log.key(x);
+                if (xk == "artifact_corrupted" || xk == "artifact_cast_out" || xk == "vassal_submitted" ||
+                    xk == "vassal_rebelled" || xk == "vassal_freed" || xk == "vassal_absorbed") {
+                    return at(e.id) + "figure_died cites a deed of its life";
                 }
             }
         }

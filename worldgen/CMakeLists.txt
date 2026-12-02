@@ -91,6 +91,8 @@ add_library(worldgen STATIC
     src/history/artifacts_corrupt.cpp
     src/history/artifacts_deed.cpp
     src/history/artifact_checks.cpp
+    src/history/vassalage.cpp
+    src/history/vassalage_checks.cpp
     src/history/engine.cpp
     src/history/event_catalogue.cpp
     src/history/inputs.cpp

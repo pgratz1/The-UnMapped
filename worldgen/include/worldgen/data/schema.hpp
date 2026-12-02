@@ -426,6 +426,7 @@ inline constexpr std::string_view HISTORY_PEOPLES_ID = "peoples";  // P3-05 12.1
 inline constexpr std::string_view HISTORY_RELATIONS_ID = "relations";  // P5-03 4.2 (generator 0.24.0)
 inline constexpr std::string_view HISTORY_MONSTERS_ID = "monsters";  // P5-02 4.3 (generator 0.23.0)
 inline constexpr std::string_view HISTORY_RENAMING_ID = "renaming";  // P5-12 4 (generator 0.22.0)
+inline constexpr std::string_view HISTORY_VASSALAGE_ID = "vassalage";  // FA-01 13.2 (generator 0.34.0)
 inline constexpr std::string_view HISTORY_REPORT_ID = "report";
 
 // P5-02 4.1, 4.2 (generator 0.23.0): kinds beast (beasts/) and monster
@@ -460,6 +461,9 @@ inline constexpr std::string_view MONSTER_DIRECTORY = "monsters";
 [[nodiscard]] Schema history_relations_schema();
 [[nodiscard]] Schema history_alliances_schema();  // P5-04 4.2
 [[nodiscard]] Schema history_figures_schema();    // P5-06 4.4
+// FA-01 13.2: definition history.vassalage, with the checks
+// vassalage_disposition and vassalage_force.
+[[nodiscard]] Schema history_vassalage_schema();
 
 // P5-08 4.1 (generator 0.30.0): kind god (gods/), required, open ids; its
 // schema (4.1, with the checks god_favour_weights, god_wrath_weights,

@@ -203,7 +203,7 @@ EventCatalogue build_compiled() {
     // P3-04 r21 23.2 (P5-12, generator 0.22.0): kind 43, a region renamed by
     // history, caused by its defining event.
     c.kinds.push_back(KindDef{43, "region_renamed", true, 1, 2, {role(1, "namer", EntityType::civilization, 0, 1)},
-                              {}, 0, {}});
+                              {"rule"}, 0, {}});  // FA-01 9.1: rule
     // P5-02 10.1 (generator 0.23.0): kinds 44 to 55, beasts, monsters and
     // sites.
     const auto monster_role = [] { return role(1, "monster", EntityType::monster, 1, 1); };
@@ -339,7 +339,7 @@ EventCatalogue build_compiled() {
                               {}, 0, {}});
     c.kinds.push_back(KindDef{90, "tower_founded", true, 1, 2, fig_civ_site(), {"library"}, 0, {}});
     c.kinds.push_back(KindDef{91, "book_written", true, 1, 0, fig_civ_site(), {}, 0, {}});
-    c.kinds.push_back(KindDef{92, "blight", true, 1, 0, fig_civ_site(), {"dead"}, 0, {}});
+    c.kinds.push_back(KindDef{92, "blight", true, 1, 0, fig_civ_site(), {"dead", "strength"}, 0, {}});  // FA-01 9.2
     // P5-07 8.1 (generator 0.29.0): kinds 93 to 96, the mountain depths.
     const auto site_role = [](std::int64_t seq, std::string_view name, std::int64_t lo = 1, std::int64_t hi = 1) {
         return role(seq, name, EntityType::site, lo, hi);
@@ -434,6 +434,19 @@ EventCatalogue build_compiled() {
     c.kinds.push_back(KindDef{120, "tyranny", true, 1, 2,
                               {civ(1, "civilization"), fig(2, "ruler", 0, 1), role(3, "artifact", EntityType::artifact, 1, 1)},
                               {"act"}, 0, {}});
+    // FA-01 14.1 (generator 0.34.0): kinds 121 to 128, vassalage.
+    c.kinds.push_back(KindDef{121, "vassal_submitted", true, 1, 0, pair_of("vassal", "overlord"), {"how", "telling"}, 0, {}});
+    c.kinds.push_back(KindDef{122, "vassal_tribute", true, 0, 0, pair_of("payer", "payee"),
+                              {"people", "periods", "forfeit", "telling"}, 0, {}});
+    c.kinds.push_back(KindDef{123, "vassal_joined_war", true, 0, 0, {civ(1, "vassal"), civ(2, "overlord"), civ(3, "enemy")},
+                              {"side", "telling"}, 0, {}});
+    c.kinds.push_back(KindDef{124, "vassal_refused", true, 0, 0, {civ(1, "vassal"), civ(2, "overlord"), civ(3, "enemy")},
+                              {"motive", "counted"}, 0, {}});
+    c.kinds.push_back(KindDef{125, "vassal_rebelled", true, 1, 0, pair_of("rebel", "overlord"), {"motive", "telling"}, 0, {}});
+    c.kinds.push_back(KindDef{126, "vassal_freed", true, 0, 0, pair_of("vassal", "overlord"), {"how", "telling"}, 0, {}});
+    c.kinds.push_back(KindDef{127, "vassal_absorbed", true, 1, 2, pair_of("vassal", "overlord"), {"years", "telling"}, 0, {}});
+    c.kinds.push_back(KindDef{128, "overlord_defended", true, 0, 0,
+                              {civ(1, "overlord"), civ(2, "vassal"), civ(3, "enemy")}, {"telling"}, 0, {}});
     return c;
 }
 
@@ -1520,6 +1533,19 @@ db::Result<HistoryView> HistoryView::load(const db::WorldReader& world) {
             if (std::optional<std::string> why = artifact_tables_problem(at)) {
                 view_fail(*why);
             }
+            // FA-01 15.2 (schema 16), after the artifact checks.
+            VassalTables vt;
+            vt.events = event_rows;
+            vt.participants = participants;
+            vt.values = values;
+            vt.causes = causes;
+            vt.relations = relation_rows;
+            vt.civ_ids = civ_ids;
+            vt.civ_endings = ending_of;
+            vt.catalogue = &v.catalogue_;
+            if (std::optional<std::string> why = vassal_tables_problem(vt)) {
+                view_fail(*why);
+            }
             for (const db::RelationRow& r : relation_rows) {
                 if (r.kind == "ruled" && r.a_type == static_cast<std::int64_t>(EntityType::figure) &&
                     r.b_type == static_cast<std::int64_t>(EntityType::civilization)) {
@@ -2201,7 +2227,10 @@ std::optional<std::string> alliance_tables_problem(const MonsterTables& t, const
         }
         if (r.kind == "war" &&
             !((sk == "war_declared" && names_pair(r.since_event, "attacker", "defender", r.a_id, r.b_id, false)) ||
-              (sk == "ally_joined_war" && names_pair(r.since_event, "ally", "enemy", r.a_id, r.b_id, false)))) {
+              (sk == "ally_joined_war" && names_pair(r.since_event, "ally", "enemy", r.a_id, r.b_id, false)) ||
+              // FA-01 4.2, 4.3: a vassal or an overlord joins as an ally does.
+              (sk == "vassal_joined_war" && names_pair(r.since_event, "vassal", "enemy", r.a_id, r.b_id, false)) ||
+              (sk == "overlord_defended" && names_pair(r.since_event, "overlord", "enemy", r.a_id, r.b_id, false)))) {
             return at + "war since_event " + int_text(r.since_event) +
                    " is not a war_declared or an ally_joined_war of the pair";
         }

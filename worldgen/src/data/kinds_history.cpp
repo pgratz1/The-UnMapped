@@ -1749,6 +1749,9 @@ Schema history_figures_schema() {
         // P5-11 4.3 (generator 0.31.0): a smith's age at entry.
         i("smith_age_permille", 0, 1000),
         i("smith_age_span_permille", 0, 1000),
+        // FA-01 13.3 (generator 0.34.0): the blight's strength bands.
+        i("blight_strong_dead", 0, 1000000000),
+        i("blight_great_dead", 0, 1000000000),
     };
     std::vector<Check> checks{
         Check{"figures_skill_ordered",
@@ -1794,6 +1797,14 @@ Schema history_figures_schema() {
                           return "epithets[" + uint_text(k) + "]: deed " + deed +
                                  " must lead its role with min 1 and substantial 1";
                       }
+                  }
+                  return std::nullopt;
+              }},
+        Check{"figures_blight",  // FA-01 13.3
+              [](const Record& r) -> std::optional<std::string> {
+                  if (r.get_int("blight_strong_dead") > r.get_int("blight_great_dead")) {
+                      return "blight_strong_dead " + int_text(r.get_int("blight_strong_dead")) +
+                             " is above blight_great_dead " + int_text(r.get_int("blight_great_dead"));
                   }
                   return std::nullopt;
               }},
@@ -2408,6 +2419,95 @@ Schema history_artifacts_schema() {
                       }
                   }
                   return std::nullopt;
+              }},
+    };
+    return Schema(std::move(fields), std::move(checks));
+}
+
+Schema history_vassalage_schema() {
+    // FA-01 13.2, in the table's order.
+    const auto i = [](std::string_view name, std::int64_t min, std::int64_t max) {
+        return Field::required(std::string(name), Type::integer(min, max));
+    };
+    const auto t = [](std::string_view name) {
+        return Field::required(std::string(name), Type::record(temper_schema(0, 4000)));
+    };
+    std::vector<Field> fields{
+        i("vassals_max", 0, 16),
+        i("submit_permille", 0, 1000),
+        i("submit_force_permille", 1, 1000),
+        i("submit_min_disposition", -2000, 2000),
+        i("submit_full_disposition", -2000, 2000),
+        i("submit_disposition_floor", 0, 1000),
+        t("submit_temper_overlord"),
+        t("submit_temper_vassal"),
+        i("submit_max_permille", 0, 1000),
+        i("threat_permille", 0, 1000),
+        i("threat_force_permille", 1, 1000),
+        i("tribute_years", 1, 1000),
+        i("tribute_permille", 0, 1000),
+        t("tribute_temper"),
+        i("call_defend_permille", 0, 1000),
+        i("call_attack_permille", 0, 1000),
+        i("call_weary_years", 0, 1000),
+        i("call_weary_permille", 0, 1000),
+        i("call_busy_permille", 0, 1000),
+        t("call_temper"),
+        i("call_cold_floor", 0, 1000),
+        i("forfeit_permille", 0, 1000),
+        i("refuse_grudge", 0, 2000),
+        i("defiance_max", 0, 10),
+        i("protect_permille", 0, 1000),
+        t("protect_temper"),
+        i("vassal_wars_max", 1, 16),
+        i("abandoned_years", 0, 1000),
+        i("rebel_permille", 0, 1000),
+        i("rebel_max_permille", 0, 1000),
+        i("rebel_min_years", 0, 10000),
+        i("rebel_bar_years", 0, 10000),
+        i("rebel_force_permille", 1, 4000),
+        i("rebel_strength_cap", 1000, 4000),
+        i("rebel_busy_permille", 0, 4000),
+        i("rebel_hate_permille", 0, 4000),
+        i("rebel_abandoned_permille", 0, 4000),
+        t("rebel_temper"),
+        t("rebel_overlord_temper"),
+        i("weak_force_permille", 0, 4000),
+        i("weak_years", 1, 10000),
+        i("release_permille", 0, 1000),
+        i("release_min_years", 0, 10000),
+        i("release_min_disposition", -2000, 2000),
+        t("release_temper"),
+        i("absorb_permille", 0, 1000),
+        i("absorb_min_years", 0, 10000),
+        i("absorb_force_permille", 0, 1000),
+        i("absorb_min_disposition", -2000, 2000),
+        t("absorb_temper"),
+        i("submit_memory", 0, 1000),
+        i("join_memory", 0, 1000),
+        i("refuse_memory", 0, 1000),
+        i("rebel_memory", 0, 1000),
+        i("release_memory", 0, 1000),
+    };
+    std::vector<Check> checks{
+        Check{"vassalage_disposition",
+              [](const Record& r) -> std::optional<std::string> {
+                  const std::int64_t a = r.get_int("submit_full_disposition");
+                  const std::int64_t b = r.get_int("submit_min_disposition");
+                  if (a > b) {
+                      return std::nullopt;
+                  }
+                  return "submit_full_disposition " + int_text(a) + " is not above submit_min_disposition " +
+                         int_text(b);
+              }},
+        Check{"vassalage_force",
+              [](const Record& r) -> std::optional<std::string> {
+                  const std::int64_t a = r.get_int("threat_force_permille");
+                  const std::int64_t b = r.get_int("submit_force_permille");
+                  if (a <= b) {
+                      return std::nullopt;
+                  }
+                  return "threat_force_permille " + int_text(a) + " is above submit_force_permille " + int_text(b);
               }},
     };
     return Schema(std::move(fields), std::move(checks));

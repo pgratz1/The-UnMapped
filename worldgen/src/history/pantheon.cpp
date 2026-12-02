@@ -390,8 +390,9 @@ void PantheonSubsystem::finish(StepContext& ctx) {
     ended_realms_.clear();
     for (std::int64_t e = cursor_; e <= last; ++e) {
         const std::string_view k = ctx.event_kind(e);
-        if (k == "civ_ended" || k == "civ_conquered") {
-            const std::int64_t c = ctx.event_participant(e, "civilization");
+        if (k == "civ_ended" || k == "civ_conquered" || k == "vassal_absorbed") {
+            // FA-01 6.4: an absorbed vassal's cults close as a fallen realm's.
+            const std::int64_t c = ctx.event_participant(e, k == "vassal_absorbed" ? "vassal" : "civilization");
             if (c != 0) {
                 ended_realms_.emplace_back(c, e);
             }
@@ -408,8 +409,9 @@ void PantheonSubsystem::read_log(StepContext& ctx) {
     for (std::int64_t e = cursor_; e <= last; ++e) {
         const std::string_view k = ctx.event_kind(e);
         const std::int64_t y = ctx.event_year(e);
-        if (k == "civ_ended" || k == "civ_conquered") {
-            const std::int64_t c = ctx.event_participant(e, "civilization");
+        if (k == "civ_ended" || k == "civ_conquered" || k == "vassal_absorbed") {
+            // FA-01 6.4: an absorbed vassal's cults close as a fallen realm's.
+            const std::int64_t c = ctx.event_participant(e, k == "vassal_absorbed" ? "vassal" : "civilization");
             if (c != 0) {
                 ended_realms_.emplace_back(c, e);
                 drop_next_.push_back(c);

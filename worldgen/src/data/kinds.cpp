@@ -631,6 +631,7 @@ KindRegistry builtin_kinds() {
                                             IdSchema{std::string(HISTORY_RELATIONS_ID), history_relations_schema()},
                                             IdSchema{std::string(HISTORY_RENAMING_ID), history_renaming_schema()},
                                             IdSchema{std::string(HISTORY_REPORT_ID), history_report_schema()},
+                                            IdSchema{std::string(HISTORY_VASSALAGE_ID), history_vassalage_schema()},
                                         });
     history.kind_checks = history_kind_checks();  // P3-04 4.2: report_events
     registry.add(std::move(history));

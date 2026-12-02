@@ -63,6 +63,8 @@ void ArtifactsSubsystem::moves(StepContext& ctx, std::int64_t e, std::string_vie
         on_realm_end(ctx, e, ctx.event_participant(e, "civilization"), ctx.event_participant(e, "conqueror"));
     } else if (k == "civ_ended") {
         on_realm_end(ctx, e, ctx.event_participant(e, "civilization"), 0);
+    } else if (k == "vassal_absorbed") {  // FA-01 6.4: as a conquest by the overlord
+        on_realm_end(ctx, e, ctx.event_participant(e, "vassal"), ctx.event_participant(e, "overlord"));
     } else if (k == "peace" || k == "war_won") {
         on_war_end(ctx, e);
     } else if (k == "cult_suppressed") {
