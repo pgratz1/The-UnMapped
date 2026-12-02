@@ -329,7 +329,7 @@ void TerrainPreview::set_real_texture_assets(godot::Object* assets_object) {
         a->set("albedo_texture", real_.albedo[k]);
         a->set("normal_texture", real_.normal[k]);
         a->set("albedo_color", godot::Color(terrain::srgb_encode(c[0]), terrain::srgb_encode(c[1]), terrain::srgb_encode(c[2]), 1.0f));
-        a->set("uv_scale", 1.0f / ts.uv_m);
+        a->set("uv_scale", terrain::slot_uv_scale(ts));
         a->set("detiling_rotation", ts.detile_rot);
         a->set("detiling_shift", ts.detile_shift);
         a->set("normal_depth", 1.0f);
