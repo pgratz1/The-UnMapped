@@ -84,7 +84,9 @@ std::vector<std::uint8_t> library_territory(const fs::path& path, std::int64_t y
     // P4-03 9.2: the CLI draws with the holders of the year; r4 (P4-03a item 6): through the timeline form,
     // which is by definition the two-step path
     const std::vector<wi::Rgb> colours = wi::civilization_colours(h.value().tables);
-    std::vector<std::uint8_t> two = wi::render_territory(base, fill, wi::territory_holders(h.value().timeline, y), k);
+    // FA-01 16.4: with the overlords of the year (vassal and overlord borders dimmed)
+    std::vector<std::uint8_t> two = wi::render_territory(base, fill, wi::territory_holders(h.value().timeline, y),
+                                                         wi::territory_overlords(h.value().timeline, y), k);
     CHECK(wi::render_territory(base, h.value().timeline, colours, y, k) == two);
     return two;
 }

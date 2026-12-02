@@ -439,6 +439,7 @@ private:
     bool check_expect_pantheon_ = false;  // P5-08 11.2: checks M16 to M18 and B16 must find their cases
     bool check_expect_cast_out_ = false;  // P5-11a 10.1: check B18 must find a casting-out
     bool check_expect_deed_ = false;  // P5-11b 14: check B19 must find a ruler's dark deed
+    bool check_expect_vassal_ = false;  // FA-01 16.4: check V0 must find a vassal bond at the present
     bool check_expect_artifacts_ = false;  // P5-11 11.2: checks M19 to M21 and B17 must find their cases
     double start_zoom_ = 0.0;
     int64_t start_centre_x_ = -1;

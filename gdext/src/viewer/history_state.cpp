@@ -118,6 +118,8 @@ void HistoryState::reset() {
     state_ = {};
     holders_.clear();
     drawn_holders_.clear();
+    overlords_.clear();
+    drawn_overlords_.clear();
     drawn_valid_ = false;
     markers_.reset();
     markers_error_code_.clear();
@@ -417,6 +419,7 @@ bool HistoryState::set_year(std::int64_t y) {
     const auto& timeline = history_->timeline;
     timeline.year_state(year_, state_);
     holders_ = worldgen::inspect::territory_holders(timeline, year_);
+    overlords_ = worldgen::inspect::territory_overlords(timeline, year_);
     return true;
 }
 
@@ -464,6 +467,23 @@ std::optional<std::string> HistoryState::region_name(std::int64_t region) const 
     return std::string(history_->timeline.region_name(region, year_));
 }
 
+std::string HistoryState::vassal_text(std::int64_t civ) const {
+    if (!loaded() || civ <= 0) {
+        return {};
+    }
+    std::string text;
+    const std::int64_t overlord = history_->timeline.overlord_at(civ, year_);
+    if (overlord != 0) {
+        const worldgen::db::CivilizationRow* o = civilization(overlord);
+        text += ", vassal of " + (o != nullptr ? o->name : "civilization " + std::to_string(overlord));
+    }
+    const std::size_t vassals = history_->timeline.vassals_of(civ, year_).size();
+    if (vassals != 0) {
+        text += ", vassals: " + std::to_string(vassals);
+    }
+    return text;
+}
+
 std::string HistoryState::holding_text(std::int64_t region) const {
     if (region <= 0) {
         return {};
@@ -476,6 +496,9 @@ std::string HistoryState::holding_text(std::int64_t region) const {
         const worldgen::db::CivilizationRow* civ = civilization(h->civ);
         std::string text = "   |   held by " + (civ != nullptr ? civ->name : "civilization " + std::to_string(h->civ)) +
                            " since " + std::to_string(h->since);
+        // FA-01 16.4: the realm's overlord and the number of its vassals at Y
+        // (after the realm's clause "held by <name> since <year>").
+        text += vassal_text(h->civ);
         // P5-06 12: the realm's recorded ruler at Y.
         const std::int64_t ruler = history_->timeline.ruler_at(h->civ, year_);
         text += ruler != 0 ? ", ruled by " + figure_display_name(*history_, ruler) : std::string(", ruler unrecorded");
@@ -612,6 +635,7 @@ std::vector<worldgen::inspect::LegendEntry> HistoryState::legend(
     // 2 to 4. The three borders (P4-03 r4 6.4).
     out.push_back(LegendEntry{"border between holders", {0x000000U}});
     out.push_back(LegendEntry{"border inside a realm", {}});
+    out.push_back(LegendEntry{"vassal and overlord", {}});  // FA-01 16.4
     out.push_back(LegendEntry{"border in free land", {}});
     // 5. Free land: the regions composite's rows after its border row and
     // before its last three rows (the land biomes). 6. Water: its last three
@@ -642,6 +666,9 @@ std::string_view HistoryState::legend_tooltip(std::string_view label) noexcept {
     }
     if (label == "border inside a realm") {
         return "the realm's colour, darker";
+    }
+    if (label == "vassal and overlord") {  // FA-01 16.4
+        return "between a vassal and its overlord: the realm's colour, darker, not black";
     }
     if (label == "border in free land") {
         return "the land's colour, darker";
@@ -675,7 +702,7 @@ std::optional<std::string> HistoryState::build_base(const TerritoryLayers& layer
 }
 
 bool HistoryState::needs_draw() const noexcept {
-    return !drawn_valid_ || drawn_holders_ != holders_;
+    return !drawn_valid_ || drawn_holders_ != holders_ || drawn_overlords_ != overlords_;
 }
 
 void HistoryState::draw(std::span<std::uint8_t> out) {
@@ -684,6 +711,7 @@ void HistoryState::draw(std::span<std::uint8_t> out) {
     }
     worldgen::inspect::render_territory(*base_, history_->timeline, colours_, year_, 1U, out);
     drawn_holders_ = holders_;
+    drawn_overlords_ = overlords_;
     drawn_valid_ = true;
 }
 

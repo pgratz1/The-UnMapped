@@ -80,6 +80,9 @@ struct ViewerCheckOptions {
     // artifact_corrupted with a deed 1 to 6 (check B19); without it B19 runs
     // on what it has.
     bool expect_deed = false;
+    // FA-01 16.4: --expect-vassal: the world must have a vassal bond at the
+    // present (check V0); without it V0 runs on what it has.
+    bool expect_vassal = false;
     bool wired = false;
 };
 

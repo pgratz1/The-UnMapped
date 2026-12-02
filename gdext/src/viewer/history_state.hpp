@@ -105,6 +105,9 @@ public:
     // world does not record, ", ruler unrecorded" (P5-06 12, Timeline::ruler_at),
     // empty when nothing is appended.
     [[nodiscard]] std::string holding_text(std::int64_t region) const;
+    // FA-01 16.4: ", vassal of <overlord name>" when civ has an overlord at Y,
+    // then ", vassals: <n>" when it has n > 0 vassals at Y; empty otherwise.
+    [[nodiscard]] std::string vassal_text(std::int64_t civ) const;
     // The name of region v at Y (Timeline::region_name, P4-01 r3 16.5,
     // P5-12): nullopt without history or for a region the timeline lacks.
     [[nodiscard]] std::optional<std::string> region_name(std::int64_t region) const;
@@ -138,6 +141,10 @@ public:
     std::optional<std::string> build_base(const TerritoryLayers& layers,
                                           std::span<const worldgen::inspect::BiomeColour> biome_table);
     [[nodiscard]] bool has_base() const noexcept { return base_.has_value(); }
+    // The base once built, else nullptr (FA-01 16.4: check V0 renders with it).
+    [[nodiscard]] const worldgen::inspect::TerritoryBase* base() const noexcept {
+        return base_ ? &*base_ : nullptr;
+    }
     [[nodiscard]] std::uint32_t base_width() const noexcept { return base_ ? base_->width() : 0U; }
     [[nodiscard]] std::uint32_t base_height() const noexcept { return base_ ? base_->height() : 0U; }
     // Whether the image drawn last is not the one of Y (never drawn, or the
@@ -227,6 +234,10 @@ private:
     worldgen::history::YearState state_;
     std::vector<std::int64_t> holders_;
     std::vector<std::int64_t> drawn_holders_;
+    // FA-01 16.4: the overlords at the year (territory_overlords), which also
+    // decide the image (the border between a vassal and its overlord).
+    std::vector<std::int64_t> overlords_;
+    std::vector<std::int64_t> drawn_overlords_;
     bool drawn_valid_ = false;
 
     std::optional<worldgen::inspect::MarkerIndex> markers_;

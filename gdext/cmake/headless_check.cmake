@@ -382,6 +382,28 @@ if(NOT _cast_lines)
         "the smallest seed >= 42 at 512 with one and record it here and in gdext/README.md")
 endif()
 
+# 4f. Vassal world (FA-01 16.4): --seed 53 --map-size 512, the smallest seed
+#    >= 42 at 512 (at 0.34.0) with a vassal bond standing at the present
+#    (`vassal_bonds_at_end` above 0; seeds 51 and 45 have a submission that
+#    ended before E). The territory image at E is rendered to
+#    composite.territory.png; the viewer run is --expect-history library
+#    --expect-vassal: check V0 only, which must find a bond.
+set(_vassal_seed 53)
+set(_vassal_dir "${WORK_DIR}/vassal")
+file(MAKE_DIRECTORY "${_vassal_dir}")
+set(_vassal_world "${_vassal_dir}/world.db")
+run_step("generate seed ${_vassal_seed}, map size 512" "${WORLDGEN_CLI}" generate --seed ${_vassal_seed} --map-size 512
+    --data "${DATA_DIR}" --out "${_vassal_world}")
+run_step("report --history, vassal world" "${WORLDGEN_CLI}" report --db "${_vassal_world}" --history --level full
+    --out "${_vassal_dir}/history.txt" QUIET)
+file(STRINGS "${_vassal_dir}/history.txt" _vassal_lines REGEX "^vassal_bonds_at_end = [1-9][0-9]*$")
+if(NOT _vassal_lines)
+    message(FATAL_ERROR "headless check: the seed ${_vassal_seed} world has no vassal bond at the present; choose the "
+        "smallest seed >= 42 at 512 with one and record it here and in gdext/README.md")
+endif()
+run_step("render composite territory, vassal world" "${WORLDGEN_CLI}" render --db "${_vassal_world}" --composite territory
+    --out "${_vassal_dir}/composite.territory.png")
+
 run_step("editor import" "${GODOT}" --headless --path "${PROJECT_DIR}" --import)
 
 function(viewer_check label world dir layers composites)
@@ -403,6 +425,7 @@ viewer_check("library world" "${_library_world}" "${_library_dir}" -1 -1 --expec
 viewer_check("depths world" "${_depths_world}" "${_depths_dir}" -1 -1 --expect-history library --expect-depths)
 viewer_check("pantheon world" "${_pantheon_world}" "${_pantheon_dir}" -1 -1 --expect-history library --expect-pantheon)
 viewer_check("cast-out world" "${_cast_world}" "${_cast_dir}" -1 -1 --expect-history library --expect-cast-out)
+viewer_check("vassal world" "${_vassal_world}" "${_vassal_dir}" -1 -1 --expect-history library --expect-vassal)
 
 # --- 5. Playback runs (P4-06 11.1) ---------------------------------------------
 # R1: a short movie with --play-log at a fixed frame step: the year lines

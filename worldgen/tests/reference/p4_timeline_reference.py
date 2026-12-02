@@ -980,8 +980,10 @@ class Base:
         self.half = [tuple((ch * 8) // 16 for ch in unbordered[i]) if self.kind[i] == 2 else BLACK
                      for i in range(n)]
 
-    def pixel(self, i, fill, holders):
-        """The colour of cell i at scale 1 (P4-01 5.6; with P4-03 8.2 unless --rules p4-01)."""
+    def pixel(self, i, fill, holders, overlords=None):
+        """The colour of cell i at scale 1 (P4-01 5.6; with P4-03 8.2 unless --rules p4-01). FA-01 16.4:
+        overlords maps a civilization to its overlord at the year (a dict; absent = none); two sides held by a
+        vassal and its overlord count as one holder, so their border is the dimmed fill, not black."""
         v = self.v[i]
         if v:
             if v < len(fill) and fill[v] is not None:
@@ -990,24 +992,31 @@ class Base:
         if p403() and self.kind[i] == 2 and holders:
             def hold(r):
                 return holders[r] if r < len(holders) else 0
+            def joined(a, b):
+                if a == b:
+                    return True
+                if a == 0 or b == 0 or not overlords:
+                    return False
+                return overlords.get(a, 0) == b or overlords.get(b, 0) == a
             r = self.region[i]
             c = hold(r)
             others = [o for o in (self.east[i], self.south[i]) if o]
-            if c != 0 and all(hold(o) == c for o in others) and r < len(fill) and fill[r] is not None:
+            if c != 0 and all(joined(c, hold(o)) for o in others) and r < len(fill) and fill[r] is not None:
                 return shade(dim(fill[r]), self.factor[i])
             if p403a() and c == 0 and all(hold(o) == 0 for o in others):
                 return self.half[i]   # r4 rule 3: both sides free
         return self.B[i]
 
-    def render(self, fill, holders=(), scale=1):
+    def render(self, fill, holders=(), scale=1, overlords=None):
         """fill: list indexed by region id of an (r, g, b) or None; holders: list indexed by region id of
-        the holding civilization (0 free), may be empty (no inner border drawn)."""
+        the holding civilization (0 free), may be empty (no inner border drawn); overlords: FA-01 16.4, a dict
+        vassal -> overlord at the year (territory_overlords), None or empty for none."""
         w, h = self.w, self.h
         out = bytearray(3 * w * h * scale * scale)
         for y in range(h):
             for x in range(w):
                 i = y * w + x
-                c = self.pixel(i, fill, holders)
+                c = self.pixel(i, fill, holders, overlords)
                 for dy in range(scale):
                     row = (y * scale + dy) * w * scale
                     for dx in range(scale):
@@ -1050,9 +1059,17 @@ def territory_holders(h, y):
     return out
 
 
+def territory_overlords(h, y):
+    """FA-01 16.4 (written from the spec, not the implementation): the overlord of each vassal in a `vassal`
+    relation row in force at y (since <= y < until), as a dict vassal -> overlord; empty before 0.34.0."""
+    return {r[1]: r[3] for r in h.relations if r[4] == "vassal" and r[5] <= y and (r[6] is None or y < r[6])}
+
+
 def territory_image(h, base, colours, y):
-    """The territory image at scale 1 as worldgen-cli render --composite territory --year y draws it."""
-    return base.render(territory_fill(h, colours, y), territory_holders(h, y) if p403() else ())
+    """The territory image at scale 1 as worldgen-cli render --composite territory --year y draws it (FA-01
+    16.4: with the vassal and overlord borders dimmed)."""
+    return base.render(territory_fill(h, colours, y), territory_holders(h, y) if p403() else (),
+                       overlords=territory_overlords(h, y) if p403() else None)
 
 
 # ---------------------------------------------------------------------------

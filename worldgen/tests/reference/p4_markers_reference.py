@@ -738,7 +738,8 @@ def upscale(img, w, h, k):
 
 
 def overlay(w, base, colours, y, k=1, faded=True):
-    img = bytearray(base.render(tl.territory_fill(w.h, colours, y), tl.territory_holders(w.h, y), scale=k))
+    img = bytearray(base.render(tl.territory_fill(w.h, colours, y), tl.territory_holders(w.h, y), scale=k,
+                                overlords=tl.territory_overlords(w.h, y)))  # FA-01 16.4
     draw(img, base.w, base.h, k, w.markers(y, faded=faded), colours)
     return bytes(img)
 

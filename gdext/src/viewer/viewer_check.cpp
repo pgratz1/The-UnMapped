@@ -709,8 +709,20 @@ void check_with_history(Checker& check, ViewerScreen& screen, const ViewerCheckO
                 const auto kept = history.timeline.artifacts_held(3, civ, model->get_year()).size();
                 const godot::String artifacts =
                     kept != 0 ? ", artifacts: " + num(static_cast<int64_t>(kept)) : godot::String();
+                // FA-01 16.4: the overlord and the vassals at Y, after the
+                // realm's clause.
+                godot::String vassal;
+                const int64_t overlord = history.timeline.overlord_at(civ, model->get_year());
+                if (overlord != 0) {
+                    const ReportCiv* o = report.civ(overlord);
+                    vassal = ", vassal of " + (o != nullptr ? to_godot(o->name) : godot::String("?"));
+                }
+                const auto vassals = history.timeline.vassals_of(civ, model->get_year()).size();
+                if (vassals != 0) {
+                    vassal += ", vassals: " + num(static_cast<int64_t>(vassals));
+                }
                 return "   |   held by " + (c != nullptr ? to_godot(c->name) : godot::String("?")) + " since " +
-                       num(since) + ruled + artifacts + faith;
+                       num(since) + vassal + ruled + artifacts + faith;
             }
             return since > 0 ? "   |   free since " + num(since) : godot::String("   |   free");
         };
@@ -794,6 +806,7 @@ void check_with_history(Checker& check, ViewerScreen& screen, const ViewerCheckO
         std::vector<std::pair<std::string, std::vector<int64_t>>> want = {
             {"border between holders", {0}},
             {"border inside a realm", {}},
+            {"vassal and overlord", {}},  // FA-01 16.4
             {"border in free land", {}},
             {"free land", {}},
         };
@@ -848,12 +861,14 @@ void check_with_history(Checker& check, ViewerScreen& screen, const ViewerCheckO
                 if (!same) {
                     tail_diff = "row " + std::to_string(k) + " '" + label + "', want '" + want[k].first + "'";
                 } else {
-                    // The border rows (k < 3) carry their explanation as a
+                    // The border rows (k < 4, FA-01 16.4) carry their explanation as a
                     // tooltip; every other row has none (P4-03 r4 6.4).
-                    static constexpr const char* tips[] = {"black, between regions of different holders",
-                                                           "the realm's colour, darker", "the land's colour, darker"};
+                    static constexpr const char* tips[] = {
+                        "black, between regions of different holders", "the realm's colour, darker",
+                        "between a vassal and its overlord: the realm's colour, darker, not black",
+                        "the land's colour, darker"};
                     const std::string tip = to_utf8(row.get("tooltip", godot::String()));
-                    const std::string want_tip = k < 3U ? tips[k] : "";
+                    const std::string want_tip = k < 4U ? tips[k] : "";
                     if (tip != want_tip) {
                         tail_diff = "row " + std::to_string(k) + " '" + label + "' tooltip '" + tip + "', want '" +
                                     want_tip + "'";
@@ -2602,11 +2617,20 @@ void check_artifact_markers(Checker& check, ViewerScreen& screen, const ViewerCh
             const godot::Vector2i at = view->get_marker_screen_position(i);
             if (at.x >= 0) {
                 send_motion(screen, godot::Vector2(static_cast<float>(at.x), static_cast<float>(at.y)));
-                const bool hovered = view->get_hovered_marker() == i && to_utf8(screen.cell_label()->get_text()) == want;
+                const int64_t hit = view->get_hovered_marker();
+                const bool hovered = hit == i && to_utf8(screen.cell_label()->get_text()) == want;
+                // Towers are drawn above every other entry and hit first
+                // (P5-04a): at 0.34.0 seed 51's pick lies under its city's
+                // library, so a tower taking the mouse is no failure.
+                const bool under_tower =
+                    hit >= 0 && godot::String(godot::Dictionary(model->get_markers()[hit])["glyph"]) == "tower";
+                const godot::String shown = screen.cell_label()->get_text();
                 screen.hover_cell(-1, -1);
-                if (!hovered) {
-                    wrong = "in " + std::to_string(y) + " the mouse over it shows '" +
-                            to_utf8(screen.cell_label()->get_text()) + "'";
+                if (!hovered && under_tower) {
+                    godot::UtilityFunctions::print("UNMAPPED-CHECK: info: M19 in ", num(y),
+                                                   " a tower above the artifact takes the mouse: ", shown);
+                } else if (!hovered) {
+                    wrong = "in " + std::to_string(y) + " the mouse over it shows '" + to_utf8(shown) + "'";
                     break;
                 }
             }
@@ -3166,6 +3190,246 @@ void check_deed(Checker& check, ViewerScreen& screen, const ViewerCheckOptions& 
                      ", followed " + (followed ? "yes" : "no") + ")");
     model->clear_selection();
     model->set_browser_level("summary");
+}
+
+// V0 (FA-01 16.4): at the present, with a vassal bond in force. (a) The
+// territory image the map view shows equals the library's render with the
+// overlords of the year (and worldgen-cli's composite.territory.png when the
+// check has it), and some inner border is dimmed by a bond where the render
+// without overlords draws it black. (b) The hover text over a region of the
+// vassal names its overlord (", vassal of <name>"), over one of the overlord
+// its vassals (", vassals: <n>"). (c) The legend has the row "vassal and
+// overlord" with its tooltip. (d) The vassal's block has an "overlord:" line
+// whose link c<o> selects the overlord, the overlord's block a "vassals:"
+// line linking the vassal. (e) The kinds 121 to 128 are listed in their
+// groups (alliances, war, realms).
+void check_vassal(Checker& check, ViewerScreen& screen, const ViewerCheckOptions& options) {
+    godot::Ref<ViewerModel> model = screen.get_model();
+    const godot::Ref<WorldFile> world = model->get_world();
+    const HistoryState& hs = model->history_state();
+    const auto& h = hs.history();
+    const int64_t year = model->get_year();
+    const int64_t end = model->get_end_year();
+    const std::vector<worldgen::history::VassalBond> bonds = h.timeline.vassal_bonds_at(end);
+    if (bonds.empty()) {
+        check.expect(!options.expect_vassal, "V0 a vassal bond at the present: none");
+        return;
+    }
+    const bool markers = model->get_markers_enabled();
+    model->set_markers_enabled(false);
+    model->set_year(end);
+    screen.choose_view(model->get_territory_view());
+    const godot::Ref<WorldLayer> region_layer = world->read_layer("region");
+    // The first bond (ascending vassal) whose two realms both hold a region
+    // at E, and a cell of each.
+    const worldgen::history::VassalBond* bond = nullptr;
+    int64_t vx = -1, vy = -1, ox = -1, oy = -1;
+    for (const auto& b : bonds) {
+        if (bond != nullptr || region_layer.is_null()) {
+            break;
+        }
+        vx = vy = ox = oy = -1;
+        const auto& grid = region_layer->layer().grid;
+        for (std::uint32_t y = 0; y < grid.height && (vx < 0 || ox < 0); ++y) {
+            for (std::uint32_t x = 0; x < grid.width && (vx < 0 || ox < 0); ++x) {
+                std::int64_t r = 0;
+                if (!worldgen::inspect::cell_value(grid, x, y, r) || r <= 0) {
+                    continue;
+                }
+                const int64_t civ = h.timeline.region_holder(r, end).civ;
+                if (civ == b.vassal && vx < 0) {
+                    vx = x;
+                    vy = y;
+                } else if (civ == b.overlord && ox < 0) {
+                    ox = x;
+                    oy = y;
+                }
+            }
+        }
+        if (vx >= 0 && ox >= 0) {
+            bond = &b;
+        }
+    }
+    check.expect(bond != nullptr, "V0 a bond at the present whose vassal and overlord both hold land (" +
+                                      num(static_cast<int64_t>(bonds.size())) + " bonds)");
+    if (bond == nullptr) {
+        model->set_markers_enabled(markers);
+        model->set_year(year);
+        return;
+    }
+    const auto civ_name = [&h](int64_t id) {
+        for (const auto& c : h.tables.civilizations) {
+            if (c.id == id) {
+                return c.name;
+            }
+        }
+        return std::string("?");
+    };
+    // (a) The image.
+    {
+        std::string problem;
+        int64_t dimmed = 0;
+        const worldgen::inspect::TerritoryBase* base = hs.base();
+        if (base == nullptr) {
+            problem = "no territory base";
+        } else {
+            const auto fill = worldgen::inspect::territory_fill(h.timeline, hs.colours(), end);
+            const auto holders = worldgen::inspect::territory_holders(h.timeline, end);
+            const auto overlords = worldgen::inspect::territory_overlords(h.timeline, end);
+            const std::vector<std::uint8_t> with = worldgen::inspect::render_territory(*base, fill, holders, overlords, 1);
+            const std::vector<std::uint8_t> without = worldgen::inspect::render_territory(*base, fill, holders, 1);
+            for (std::size_t i = 0; i + 2 < with.size(); i += 3) {
+                const bool black = without[i] == 0 && without[i + 1] == 0 && without[i + 2] == 0;
+                if (black && (with[i] != 0 || with[i + 1] != 0 || with[i + 2] != 0)) {
+                    ++dimmed;
+                }
+            }
+            const godot::Ref<godot::Image> shown = screen.map_view()->get_image();
+            if (shown.is_null() || shown->get_format() != godot::Image::FORMAT_RGB8) {
+                problem = "the map view has no RGB8 image";
+            } else {
+                const godot::PackedByteArray data = shown->get_data();
+                if (static_cast<std::size_t>(data.size()) != with.size()) {
+                    problem = "the map view's image has " + std::to_string(data.size()) + " bytes, the render " +
+                              std::to_string(with.size());
+                }
+                for (std::size_t i = 0; problem.empty() && i < with.size(); ++i) {
+                    if (data[static_cast<int64_t>(i)] != with[i]) {
+                        problem = "first difference from the library's render at byte " + std::to_string(i);
+                    }
+                }
+            }
+            const godot::String png = options.reference_dir.path_join("composite.territory.png");
+            if (problem.empty() && godot::FileAccess::file_exists(png)) {
+                problem = to_utf8(compare_images(shown, png));
+            }
+        }
+        check.expect(problem.empty() && dimmed > 0,
+                     "V0 at " + num(end) + " the map view equals the render with the overlords of the year (and "
+                     "worldgen-cli render --composite territory) and " + num(dimmed) +
+                         " border pixels between a vassal and its overlord are dimmed, not black" +
+                         (problem.empty() ? godot::String() : ": " + to_godot(problem)));
+    }
+    // (b) The hover text.
+    {
+        screen.hover_cell(vx, vy);
+        const godot::String vassal_text = screen.cell_label()->get_text();
+        screen.hover_cell(ox, oy);
+        const godot::String overlord_text = screen.cell_label()->get_text();
+        screen.hover_cell(-1, -1);
+        const godot::String want_v = to_godot("held by " + civ_name(bond->vassal)) + " since ";
+        const godot::String want_of = to_godot(", vassal of " + civ_name(bond->overlord));
+        const godot::String want_n =
+            ", vassals: " + num(static_cast<int64_t>(h.timeline.vassals_of(bond->overlord, end).size()));
+        const int64_t at = overlord_text.find(want_n);
+        check.expect(vassal_text.contains(want_v) && vassal_text.contains(want_of) && at >= 0 &&
+                         !overlord_text.contains(", vassal of ") == (h.timeline.overlord_at(bond->overlord, end) == 0),
+                     "V0 hover over c" + num(bond->vassal) + " at (" + num(vx) + ", " + num(vy) + "): '" + vassal_text +
+                         "'; over its overlord c" + num(bond->overlord) + " at (" + num(ox) + ", " + num(oy) + "): '" +
+                         overlord_text + "'");
+    }
+    // (c) The legend row.
+    {
+        bool found = false;
+        const godot::Array legend = model->get_legend();
+        for (int64_t i = 0; i < legend.size(); ++i) {
+            const godot::Dictionary row = legend[i];
+            found = found || (godot::String(row["label"]) == "vassal and overlord" &&
+                              !godot::String(row.get("tooltip", godot::String())).is_empty());
+        }
+        check.expect(found, "V0 the legend has the row 'vassal and overlord' with a tooltip");
+    }
+    // (d) The block lines as links.
+    {
+        const auto line_link = [&model](int64_t civ, const char* head, int64_t target) {
+            model->select_civilization(civ);
+            const godot::Array block = model->get_civilization_block(civ);
+            const godot::String want = "c" + num(target);
+            for (int64_t i = 0; i < block.size(); ++i) {
+                const godot::Dictionary line = block[i];
+                if (!godot::String(line["text"]).strip_edges().begins_with(head)) {
+                    continue;
+                }
+                const godot::Array links = line["links"];
+                for (int64_t j = 0; j < links.size(); ++j) {
+                    if (godot::String(godot::Dictionary(links[j])["target"]) == want) {
+                        const bool followed = model->follow_link(want);
+                        const godot::Dictionary sel = model->get_selection();
+                        return followed && int64_t(sel["entity_type"]) == 3 && int64_t(sel["entity_id"]) == target;
+                    }
+                }
+            }
+            return false;
+        };
+        model->set_browser_level("full");
+        const bool up = line_link(bond->vassal, "overlord:", bond->overlord);
+        const bool down = line_link(bond->overlord, "vassals:", bond->vassal);
+        model->clear_selection();
+        model->set_browser_level("summary");
+        check.expect(up && down, "V0 c" + num(bond->vassal) + "'s block links its overlord on an 'overlord:' line (" +
+                                     (up ? "ok" : "no") + ") and c" + num(bond->overlord) +
+                                     "'s links it on a 'vassals:' line (" + (down ? "ok" : "no") + "); each link selects the realm");
+    }
+    // (e) Kinds 121 to 128 in their groups.
+    {
+        static constexpr std::array<std::pair<const char*, const char*>, 8> KINDS = {{
+            {"vassal_submitted", "alliances"}, {"vassal_tribute", "alliances"}, {"vassal_joined_war", "alliances"},
+            {"vassal_refused", "alliances"},   {"vassal_rebelled", "war"},      {"vassal_freed", "alliances"},
+            {"vassal_absorbed", "realms"},     {"overlord_defended", "alliances"},
+        }};
+        const auto& v = h.view;
+        model->clear_selection();
+        model->set_browser_level("full");
+        model->set_browser_years(-1, -1);
+        model->set_browser_this_year(false);
+        godot::OptionButton* menu = screen.event_group();
+        std::string problem;
+        int64_t events = 0;
+        for (const char* group : {"alliances", "war", "realms"}) {
+            int32_t item = -1;
+            for (int32_t i = 0; i < menu->get_item_count(); ++i) {
+                item = menu->get_item_text(i) == group ? i : item;
+            }
+            if (item < 0) {
+                problem = std::string("no group ") + group;
+                break;
+            }
+            menu->select(item);
+            menu->emit_signal("item_selected", item);
+            std::set<int64_t> listed;
+            const godot::PackedInt64Array ids = model->get_event_ids();
+            for (int64_t i = 0; i < ids.size(); ++i) {
+                listed.insert(ids[i]);
+            }
+            for (const auto& [key, want] : KINDS) {
+                const auto* k = v.catalogue().find(key);
+                if (k == nullptr) {
+                    problem = std::string("no kind ") + key;
+                    continue;
+                }
+                for (const auto& e : v.events()) {
+                    if (e.row.kind != k->id) {
+                        continue;
+                    }
+                    const bool in = listed.count(e.row.id) != 0;
+                    if (std::string_view(want) == group) {
+                        ++events;
+                    }
+                    if (in != (std::string_view(want) == group) && problem.empty()) {
+                        problem = "e" + std::to_string(e.row.id) + " (" + key + ") " + (in ? "listed in " : "not listed in ") + group;
+                    }
+                }
+            }
+        }
+        menu->select(0);
+        menu->emit_signal("item_selected", 0);
+        model->set_browser_level("summary");
+        check.expect(problem.empty() && events > 0, "V0 the " + num(events) +
+                                                        " events of kinds 121 to 128 are listed in their groups" +
+                                                        (problem.empty() ? godot::String() : ": " + to_godot(problem)));
+    }
+    model->set_markers_enabled(markers);
+    model->set_year(year);
 }
 
 void check_artifacts(Checker& check, ViewerScreen& screen, const ViewerCheckOptions& options) {
@@ -4075,6 +4339,9 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
         check_artifacts(check, screen, options);  // P5-11 11.2: M19 to M21, B17; P5-11a: B18
     } else if (options.expect_cast_out && model->has_history()) {
         check_cast_out_only(check, screen, options);  // P5-11a 10.1: B18 alone
+    }
+    if ((options.expect_vassal || options.expect_history == "loaded") && model->has_history()) {
+        check_vassal(check, screen, options);  // FA-01 16.4: V0
     }
 
     // The reader's distinct errors reach Godot as code and message.

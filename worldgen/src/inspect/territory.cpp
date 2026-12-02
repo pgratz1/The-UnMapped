@@ -1,8 +1,9 @@
 // Civilization colours and the territory image (spec P4-01 5.5, 5.6; P4-03
-// 7, 8 and 9.2).
+// 7, 8 and 9.2; FA-01 16.4, the border between a vassal and its overlord).
 
 #include "worldgen/inspect/territory.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -118,9 +119,28 @@ std::int64_t holder_of(std::span<const std::int64_t> holders, std::uint16_t v) n
     return v < holders.size() ? holders[v] : 0;
 }
 
-// The pixel of one cell (P4-01 5.6, P4-03 r4 8.2).
+// overlords[c], 0 when c is out of range (FA-01 16.4).
+std::int64_t overlord_of(std::span<const std::int64_t> overlords, std::int64_t c) noexcept {
+    return c > 0 && static_cast<std::uint64_t>(c) < static_cast<std::uint64_t>(overlords.size())
+               ? overlords[static_cast<std::size_t>(c)]
+               : 0;
+}
+
+// Whether the sides held by a and b draw no black border between them: the
+// same holder, or (FA-01 16.4) a vassal and its overlord at the year.
+bool joined_sides(std::int64_t a, std::int64_t b, std::span<const std::int64_t> overlords) noexcept {
+    if (a == b) {
+        return true;
+    }
+    if (a == 0 || b == 0) {
+        return false;
+    }
+    return overlord_of(overlords, a) == b || overlord_of(overlords, b) == a;
+}
+
+// The pixel of one cell (P4-01 5.6, P4-03 r4 8.2, FA-01 16.4).
 Rgb territory_pixel(const TerritoryBase::Cell& cell, std::span<const std::optional<Rgb>> fill,
-                    std::span<const std::int64_t> holders) noexcept {
+                    std::span<const std::int64_t> holders, std::span<const std::int64_t> overlords) noexcept {
     if (cell.kind == TerritoryBase::KIND_PLAIN) {
         return cell.base;
     }
@@ -134,10 +154,11 @@ Rgb territory_pixel(const TerritoryBase::Cell& cell, std::span<const std::option
     if (holders.empty()) {  // rule 1: no holder information
         return cell.base;
     }
-    // Every side (v and every w of O) has the same holder c.
+    // Every side (v and every w of O) has the same holder c, or (FA-01
+    // 16.4) a holder bound to c as vassal and overlord.
     const std::int64_t c = holder_of(holders, cell.region);
-    if ((cell.east != 0U && holder_of(holders, cell.east) != c) ||
-        (cell.south != 0U && holder_of(holders, cell.south) != c)) {
+    if ((cell.east != 0U && !joined_sides(c, holder_of(holders, cell.east), overlords)) ||
+        (cell.south != 0U && !joined_sides(c, holder_of(holders, cell.south), overlords))) {
         return cell.base;  // rule 4: the holders differ
     }
     if (c == 0) {
@@ -230,6 +251,25 @@ std::vector<std::int64_t> territory_holders(const history::Timeline& timeline, s
     return holders;
 }
 
+std::vector<std::int64_t> territory_overlords(const history::Timeline& timeline, std::int64_t year) {
+    if (!timeline.valid_year(year)) {
+        throw FatalError("timeline: year " + db::format_i64(year) + " outside 0 to " +
+                         db::format_i64(timeline.end_year()));
+    }
+    const std::vector<history::VassalBond> bonds = timeline.vassal_bonds_at(year);
+    std::int64_t largest = 0;
+    for (const history::VassalBond& b : bonds) {
+        largest = std::max({largest, b.vassal, b.overlord});
+    }
+    std::vector<std::int64_t> overlords(bonds.empty() ? 0U : static_cast<std::size_t>(largest) + 1U, 0);
+    for (const history::VassalBond& b : bonds) {
+        if (b.vassal > 0) {
+            overlords[static_cast<std::size_t>(b.vassal)] = b.overlord;
+        }
+    }
+    return overlords;
+}
+
 TerritoryBase TerritoryBase::build(const db::LayerGrid& elevation, const db::LayerGrid* water,
                                    const db::LayerGrid* river, const db::LayerGrid* flow_dir,
                                    const db::LayerGrid& biome, const db::LayerGrid& region,
@@ -279,36 +319,50 @@ std::size_t territory_rgb_size(const TerritoryBase& base, std::uint32_t scale) {
 }
 
 void render_territory(const TerritoryBase& base, std::span<const std::optional<Rgb>> fill,
-                      std::span<const std::int64_t> holders, std::uint32_t scale, std::span<std::uint8_t> out) {
+                      std::span<const std::int64_t> holders, std::span<const std::int64_t> overlords,
+                      std::uint32_t scale, std::span<std::uint8_t> out) {
     if (out.size() != territory_rgb_size(base, scale)) {
         fatal("render_territory: output buffer of the wrong size");
     }
     const std::span<const TerritoryBase::Cell> cells = base.cells();
     detail::fill_buffer(out, base.width(), base.height(), scale,
-                        [&](std::size_t i) { return territory_pixel(cells[i], fill, holders); });
+                        [&](std::size_t i) { return territory_pixel(cells[i], fill, holders, overlords); });
+}
+
+std::vector<std::uint8_t> render_territory(const TerritoryBase& base, std::span<const std::optional<Rgb>> fill,
+                                           std::span<const std::int64_t> holders,
+                                           std::span<const std::int64_t> overlords, std::uint32_t scale) {
+    std::vector<std::uint8_t> out(territory_rgb_size(base, scale));
+    render_territory(base, fill, holders, overlords, scale, out);
+    return out;
+}
+
+void render_territory(const TerritoryBase& base, std::span<const std::optional<Rgb>> fill,
+                      std::span<const std::int64_t> holders, std::uint32_t scale, std::span<std::uint8_t> out) {
+    render_territory(base, fill, holders, {}, scale, out);
 }
 
 std::vector<std::uint8_t> render_territory(const TerritoryBase& base, std::span<const std::optional<Rgb>> fill,
                                            std::span<const std::int64_t> holders, std::uint32_t scale) {
-    std::vector<std::uint8_t> out(territory_rgb_size(base, scale));
-    render_territory(base, fill, holders, scale, out);
-    return out;
+    return render_territory(base, fill, holders, {}, scale);
 }
 
 void render_territory(const TerritoryBase& base, const history::Timeline& timeline, std::span<const Rgb> colours,
                       std::int64_t year, std::uint32_t scale, std::span<std::uint8_t> out) {
     // The errors in the order of P4-03 r4 9.2: year and missing colour
-    // (territory_fill), then scale and size (the two-vector form).
+    // (territory_fill), then scale and size (the vector form).
     const std::vector<std::optional<Rgb>> fill = territory_fill(timeline, colours, year);
     const std::vector<std::int64_t> holders = territory_holders(timeline, year);
-    render_territory(base, fill, holders, scale, out);
+    const std::vector<std::int64_t> overlords = territory_overlords(timeline, year);
+    render_territory(base, fill, holders, overlords, scale, out);
 }
 
 std::vector<std::uint8_t> render_territory(const TerritoryBase& base, const history::Timeline& timeline,
                                            std::span<const Rgb> colours, std::int64_t year, std::uint32_t scale) {
     const std::vector<std::optional<Rgb>> fill = territory_fill(timeline, colours, year);
     const std::vector<std::int64_t> holders = territory_holders(timeline, year);
-    return render_territory(base, fill, holders, scale);
+    const std::vector<std::int64_t> overlords = territory_overlords(timeline, year);
+    return render_territory(base, fill, holders, overlords, scale);
 }
 
 }  // namespace worldgen::inspect

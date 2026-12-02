@@ -55,8 +55,10 @@ void check_world(const WorldSpec& c) {
     const std::vector<wi::Rgb> colours = wi::civilization_colours(h.tables);
     std::vector<std::pair<std::int64_t, std::string>> got;
     for (const std::int64_t y : territory_years(h)) {
-        const std::vector<std::uint8_t> img = wi::render_territory(base, wi::territory_fill(h.timeline, colours, y),
-                                                                   wi::territory_holders(h.timeline, y), 1);
+        // FA-01 16.4: the CLI's image, with the overlords of the year
+        const std::vector<std::uint8_t> img =
+            wi::render_territory(base, wi::territory_fill(h.timeline, colours, y), wi::territory_holders(h.timeline, y),
+                                 wi::territory_overlords(h.timeline, y), 1);
         got.emplace_back(y, worldgen::sha256_hex(img));
     }
     CHECK(got == g.territory);
