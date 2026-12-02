@@ -68,7 +68,11 @@ envs() {
     if [ ! -x "$E/bin/nvcc" ]; then
         log "trellis2 conda env"
         "$MM" create -y -p "$E" -c nvidia/label/cuda-12.4.1 -c conda-forge --override-channels \
-            python=3.10 cuda-toolkit=12.4.1 gcc_linux-64=13 gxx_linux-64=13 ninja git
+            python=3.10 cuda-toolkit=12.4.1 cuda-driver-dev=12.4.127 gcc_linux-64=13 gxx_linux-64=13 ninja git
+    fi
+    if [ ! -e "$E/lib/stubs/libcuda.so" ]; then
+        # libcuda stub for linking (nvdiffrec's renderutils links -lcuda); the driver's library is used at run time
+        "$MM" install -y -p "$E" -c nvidia/label/cuda-12.4.1 --override-channels cuda-driver-dev=12.4.127
     fi
     local PY=$E/bin/python
     local PIP="$PY -m pip"
@@ -94,7 +98,7 @@ envs() {
         export CC=$E/bin/x86_64-conda-linux-gnu-gcc CXX=$E/bin/x86_64-conda-linux-gnu-g++
         export CUDAHOSTCXX=$CXX NVCC_CCBIN=$CXX
         export CPATH=$E/targets/x86_64-linux/include${CPATH:+:$CPATH}
-        export LIBRARY_PATH=$E/lib:$E/targets/x86_64-linux/lib${LIBRARY_PATH:+:$LIBRARY_PATH}
+        export LIBRARY_PATH=$E/lib:$E/lib/stubs:$E/targets/x86_64-linux/lib${LIBRARY_PATH:+:$LIBRARY_PATH}
         export TORCH_CUDA_ARCH_LIST=8.9 MAX_JOBS=${MAX_JOBS:-8}
         build() { # module dir
             if "$PY" -c "import $1" 2>/dev/null; then echo "[ok] $1"; return; fi
