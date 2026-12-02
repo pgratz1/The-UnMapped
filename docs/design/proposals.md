@@ -1900,3 +1900,12 @@ The 3D session asked for three readers (entry "3D terrain V3D-09: readers wanted
 ### The lead's readings confirmed (Paul, 2026-12-01)
 
 The digest (`proposals-digest.md` B5) listed the lead's readings that Paul had been told of and had not confirmed: an evil relic enshrined at a temple corrupts the rulers of every realm whose faith that cult is; the scope wording for religions and artifact lineages (A2.1); a faction's presence across realms by relation rows (A6.2); the regard rule and the five divine acts' effects (A5.4, A5.5); the ruler-line suggestion (A9.3). Paul: "I take the lead recommendations on all of these." They stand as built and as worded in Part A of the digest. The split of open religions from hidden cults (digest C1) is a separate, still open point and may change the wording of A2.1.
+
+### Design doc against build: Paul's rulings on digest C1 to C4 (2026-12-01)
+
+Paul: "C1, C2, C3 I agree with recommendation; C4 Lets wait on this."
+
+- C1, religion and cult: the design doc (section 9, 2026-12-01) stands. The factions stage makes the build follow it: a following taken up as a realm's faith is a religion, a following in hiding is a cult. How far this renames things in the world file (the `faction` kind, the report's `[cults]` block, event kinds 105 to 108) is for that stage's spec.
+- C2, art: the design doc changes. Sourced art under the licence policy and AI-generated art (allowed, entry above) are a lasting base alongside the code-based generators, not placeholders; sections 1 and 7 should say so. Where the large art files live (repository size, the Dropbox checkout) stays open.
+- C3, biome signatures: the design doc stands (data in each biome's TOML). Moving the preview's C++ constants (`COMMUNITY`, the corruption effects) into the data is owed work of the 3D track.
+- C4, recorded rulers per realm (design: three to eight): no change; it waits for a fresh measurement, which the next validation run takes.
