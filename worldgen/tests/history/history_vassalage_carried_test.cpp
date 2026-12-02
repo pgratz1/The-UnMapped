@@ -79,29 +79,6 @@ TEST_CASE("FA-01 9.2: kind 92's strength from its dead at the shipped band") {
     MESSAGE("FA-01 9.2: " << n << " blights checked");
 }
 
-TEST_CASE("FA-01 10 F1, F5 (a): templates 62 and 117") {
-    FA01_REQUIRE_INTEGRATED();
-    const std::vector<std::pair<std::string, std::int64_t>> px = {{"settlement", 1}, {"civilization", 1}, {"race", 1}};
-    const std::string t1 = fa01api::render("people_expelled", px, {40, 1, 120, 1}, {"artifact_corrupted"});
-    const std::string t0 = fa01api::render("people_expelled", px, {40, 0, 1, 0}, {"peoples_met"});
-    CHECK(t1.rfind("Its heart turned by a dark gift against the ", 0) == 0);
-    CHECK(t0.rfind("Hating the ", 0) == 0);
-    const char* const words[] = {" to darkness.", " to war.", " to conquest.", " to treachery.", " against its own subjects.",
-                                 " against the gods of others.", " against its own captains.", " to cruelty."};
-    const std::vector<std::pair<std::string, std::int64_t>> pa = {{"artifact", 1}, {"civilization", 1}, {"god", 1}};
-    for (std::int64_t d = 0; d <= 7; ++d) {
-        CAPTURE(d);
-        const std::string t = fa01api::render("artifact_corrupted", pa, {1, d}, {"artifact_made"});
-        const std::string w = words[d];
-        if (t.empty()) {   // integration: no generated world holds a valid 117 with these values (adapter render)
-            MESSAGE("template 117 with deed " << d << " not rendered (no valid world event)");
-            continue;
-        }
-        REQUIRE(t.size() > w.size());
-        CHECK(t.compare(t.size() - w.size(), w.size(), w) == 0);
-    }
-}
-
 TEST_CASE("FA-01 10 F3: a death by age of a figure named by a deed of its life cites the realm's founding") {
     FA01_REQUIRE_INTEGRATED();
     std::int64_t checked = 0;

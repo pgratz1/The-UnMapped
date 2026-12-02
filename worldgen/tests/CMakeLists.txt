@@ -603,6 +603,9 @@ target_sources(worldgen-tests PRIVATE
     history/history_vassalage_data_test.cpp
     history/history_vassalage_unit_test.cpp
     history/history_vassalage_carried_test.cpp
+    history/history_vassalage_carried_b_test.cpp
+    history/history_vassalage_carried_c_test.cpp
+    history/history_vassalage_carried_d_test.cpp
     history/history_vassalage_reader_test.cpp
     history/history_vassalage_report_test.cpp
     history/history_vassalage_golden_test.cpp
@@ -796,6 +799,9 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD artifacts-p511b-property-b 80 "*history_artifacts_p511b_property_b_test.cpp"
     SHARD artifacts-p511b-property-c 80 "*history_artifacts_p511b_property_c_test.cpp"
     SHARD vassalage 60 "*history_vassalage_data_test.cpp,*history_vassalage_unit_test.cpp,*history_vassalage_carried_test.cpp"
+    SHARD vassalage-carried-b 60 "*history_vassalage_carried_b_test.cpp"
+    SHARD vassalage-carried-c 60 "*history_vassalage_carried_c_test.cpp"
+    SHARD vassalage-carried-d 60 "*history_vassalage_carried_d_test.cpp"
     SHARD vassalage-reader 60 "*history_vassalage_reader_test.cpp,*history_vassalage_report_test.cpp"
     SHARD vassalage-golden 40 "*history_vassalage_golden_test.cpp"
     SHARD vassalage-property-a 80 "*history_vassalage_property_a_test.cpp"
