@@ -154,8 +154,14 @@ void for_each_candidate(const VegetationInputs& in, int x0, int y0, int x1, int 
                     cand.instance.poor = place.poor;
                     cand.instance.stand = place.stand;
                     cand.thin = static_cast<std::uint32_t>(mix64(h ^ 0xD1B54A32D192ED03ull) >> 32);
-                    cand.instance.y = in.ground != nullptr ? foot_y(*in.ground, static_cast<int>(j), cand.instance.scale_pm, X, Z)
-                                                            : ground_low(layout, in.heights, X, Z);
+                    if (in.ground != nullptr) {
+                        cand.instance.drawn = ground_drawn(*in.ground, X, Z);
+                        cand.instance.slope = ground_drawn_slope(*in.ground, X, Z);
+                        cand.instance.y = cand.instance.drawn - foot_sink(static_cast<int>(j), cand.instance.scale_pm, cand.instance.slope);
+                    } else {
+                        cand.instance.y = ground_low(layout, in.heights, X, Z);
+                        cand.instance.drawn = cand.instance.y;
+                    }
                     visit(cand);
                 }
             }
@@ -366,12 +372,15 @@ std::vector<float> instance_buffer(std::span<const Instance> instances, std::uin
     return out;
 }
 
+float foot_sink_r(float radius_m, float slope) noexcept {
+    return std::max(radius_m, 0.0f) * std::clamp(slope, 0.0f, FOOT_SLOPE_MAX);
+}
+
 float foot_sink(int kind, std::uint16_t scale_pm, float slope) noexcept {
     if (kind < 0 || kind >= VEGETATION_KINDS) {
         return 0.0f;
     }
-    const float r = FOOT_RADIUS_M[static_cast<std::size_t>(kind)] * static_cast<float>(scale_pm) / 1000.0f;
-    return std::min(FOOT_SINK_MAX_M, r * std::max(slope, 0.0f));
+    return foot_sink_r(FOOT_RADIUS_M[static_cast<std::size_t>(kind)] * static_cast<float>(scale_pm) / 1000.0f, slope);
 }
 
 float foot_y(const GroundField& field, int kind, std::uint16_t scale_pm, float X, float Z) {

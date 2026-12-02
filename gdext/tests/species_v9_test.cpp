@@ -1225,3 +1225,25 @@ TEST_CASE("U123 the fern pass's manifest rows: covers c8 to c11, cells, budgets,
     CHECK(!parse_model_manifest(bad, &error).has_value());
     CHECK(error.find("c0 to c11") != std::string::npos);
 }
+
+// Headset feedback 2: with a model's foot radius Y is the drawn ground less
+// its sink at the instance's scale; without, Instance::y.
+TEST_CASE("U144 instance_floats: a model's foot sink") {
+    Instance in;
+    in.x = 10.0f;
+    in.z = -4.0f;
+    in.y = 99.0f;
+    in.drawn = 100.0f;
+    in.slope = 0.4f;
+    in.scale_pm = 1200;
+    float f[16];
+    instance_floats(in, 0, 0, 1.0f, f);
+    CHECK(f[7] == 99.0f);
+    instance_floats(in, 0, 0, 1.0f, f, 2.0f);
+    CHECK(std::abs(f[7] - (100.0f - 2.0f * 1.2f * 0.4f)) < 1e-4f);
+    in.slope = 3.0f;  // past 35 degrees: as at 35
+    instance_floats(in, 0, 0, 1.0f, f, 2.0f);
+    CHECK(std::abs(f[7] - (100.0f - 2.0f * 1.2f * FOOT_SLOPE_MAX)) < 1e-4f);
+    CHECK(f[3] == in.x);
+    CHECK(f[11] == in.z);
+}

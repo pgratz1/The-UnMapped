@@ -77,6 +77,10 @@ struct Instance {
     // read only by the species choice.
     std::uint8_t ground = 0;
     std::uint64_t hash = 0;
+    // Headset feedback 2: the drawn ground at (x, z) and its slope (rise per
+    // metre), from which instance_floats sinks a model by its own foot.
+    float drawn = 0.0f;
+    float slope = 0.0f;
     // V3D-08 second tuning round: the instance's place, read only by the
     // species choice (species_draw_at), all from its terrain cell: the
     // elevation (dm), how much the cell faces north (0 to 255: the uphill
@@ -191,17 +195,18 @@ struct FarTier {
 [[nodiscard]] std::vector<float> instance_buffer(std::span<const Instance> instances, std::uint8_t tint_mode);
 
 // Headset feedback 2 (trees above the ground on slopes): an instance on the
-// field stands on the drawn surface (ground_drawn), sunk by its trunk foot's
-// radius times the drawn slope, at most FOOT_SINK_MAX_M, so that the
-// downhill side of the foot is not in the air. The radius is per V3D-02
-// kind at scale 1 (FOOT_RADIUS_M) times the instance's scale; every tier
-// (near models, impostor cards, Terrain3D's far tier) reads the same Y.
-// As measured (--foot-report, 1024 world, three starts): the models' feet
-// are root flares of 1 to 3 m, so 1.5 m (p90 of the needed radius 1.1 to
-// 1.2 m at the forest) and 50 cm (30 cm left 3 to 20 % of trees with a
-// foot over 5 cm in the air).
-inline constexpr float FOOT_SINK_MAX_M = 0.50f;
+// field stands on the drawn surface (ground_drawn), sunk by its foot's
+// radius (root flare included) times its scale times the drawn slope, the
+// slope taken at most FOOT_SLOPE_MAX (35 degrees), so that the downhill side
+// of the foot is not in the air on slopes up to 35 degrees. With a model
+// (instance_floats with the variant's foot radius) the radius is the
+// model's; Instance::y (placeholders, the V3D-08 look, the pick) uses the
+// kind's FOOT_RADIUS_M. Every tier of a model reads instance_floats, so the
+// near models, the impostor cards and the far tier stand alike.
+inline constexpr float FOOT_SLOPE_MAX = 0.7002f;  // tan 35 degrees
 inline constexpr std::array<float, VEGETATION_KINDS> FOOT_RADIUS_M = {1.5f, 1.5f, 0.3f, 0.0f, 1.0f};
+// radius_m: at the instance's scale.
+[[nodiscard]] float foot_sink_r(float radius_m, float slope) noexcept;
 [[nodiscard]] float foot_sink(int kind, std::uint16_t scale_pm, float slope) noexcept;
 // The instance's Y on the field: ground_drawn less foot_sink.
 [[nodiscard]] float foot_y(const GroundField& field, int kind, std::uint16_t scale_pm, float X, float Z);

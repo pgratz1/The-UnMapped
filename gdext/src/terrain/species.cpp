@@ -1835,7 +1835,7 @@ bool varied_slot(int slot) noexcept {
     return k == DEAD_KIND || k == STUMP_KIND || k == 4;
 }
 
-void instance_floats(const Instance& in, int slot, std::uint8_t tint_mode, float alpha, float* p) noexcept {
+void instance_floats(const Instance& in, int slot, std::uint8_t tint_mode, float alpha, float* p, float foot_r) noexcept {
     const float s = static_cast<float>(in.scale_pm) / 1000.0f;
     float yaw = static_cast<float>(in.yaw1024) * (6.28318530717958647692f / 1024.0f);
     const float v = static_cast<float>(200 + static_cast<int>(in.tint) * 55 / 255) / 255.0f;
@@ -1892,7 +1892,7 @@ void instance_floats(const Instance& in, int slot, std::uint8_t tint_mode, float
     p[4] = m[1][0];
     p[5] = m[1][1];
     p[6] = m[1][2];
-    p[7] = in.y;
+    p[7] = foot_r >= 0.0f ? in.drawn - foot_sink_r(foot_r * std::max(std::abs(sx), std::abs(sz)), in.slope) : in.y;
     p[8] = m[2][0];
     p[9] = m[2][1];
     p[10] = m[2][2];
@@ -1901,6 +1901,21 @@ void instance_floats(const Instance& in, int slot, std::uint8_t tint_mode, float
     p[13] = rgb[1];
     p[14] = rgb[2];
     p[15] = alpha;
+}
+
+float settle_foot(const GroundField& field, const float* f, std::span<const std::array<float, 3>> foot0,
+                  std::span<const std::array<float, 3>> foot1, float foot_radius, float drawn) noexcept {
+    const float max_sink = foot_sink_r(foot_radius * std::hypot(f[0], f[8]), FOOT_SLOPE_MAX) + FOOT_CURVE_M;
+    float need = 0.0f;
+    for (const std::span<const std::array<float, 3>> foot : {foot0, foot1}) {
+        for (const auto& q : foot) {
+            const float px = f[0] * q[0] + f[1] * q[1] + f[2] * q[2] + f[3];
+            const float py = f[4] * q[0] + f[5] * q[1] + f[6] * q[2];
+            const float pz = f[8] * q[0] + f[9] * q[1] + f[10] * q[2] + f[11];
+            need = std::max(need, drawn + py - ground_drawn(field, px, pz));
+        }
+    }
+    return drawn - std::min(need, max_sink);
 }
 
 int cap_group(int slot) noexcept {

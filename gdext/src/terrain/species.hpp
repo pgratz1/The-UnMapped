@@ -435,7 +435,19 @@ inline constexpr int DEAD_TINT_PM = 100;
 [[nodiscard]] bool varied_slot(int slot) noexcept;
 // 16 floats (the 3 x 4 rows, then RGBA with A = alpha) for an instance drawn
 // as `slot`; tint_mode as instance_buffer.
-void instance_floats(const Instance& in, int slot, std::uint8_t tint_mode, float alpha, float* out16) noexcept;
+// foot_r >= 0 (headset feedback 2): the model's foot radius at scale 1 (root
+// flare included); Y is then the drawn ground less foot_sink_r of it at the
+// instance's horizontal scale, instead of Instance::y.
+void instance_floats(const Instance& in, int slot, std::uint8_t tint_mode, float alpha, float* out16, float foot_r = -1.0f) noexcept;
+// Headset feedback 2: Y for the 16 floats f of an instance whose model's foot
+// points (model space, the lowest of each direction; LOD 0 and 1) are feet:
+// the drawn ground at the origin less the least sink that puts every foot
+// point at or under the drawn ground at its own place, at most the sink of
+// foot_radius (model space) on a 35 degree slope plus FOOT_CURVE_M (ground
+// bent under the foot); f[7] is not read.
+inline constexpr float FOOT_CURVE_M = 0.25f;
+[[nodiscard]] float settle_foot(const GroundField& field, const float* f, std::span<const std::array<float, 3>> foot0,
+                                std::span<const std::array<float, 3>> foot1, float foot_radius, float drawn) noexcept;
 
 // One weighted draw of 5.3: the first entry whose running sum exceeds
 // (r x total) >> 32, entries in the given order; -1 when the total is 0.

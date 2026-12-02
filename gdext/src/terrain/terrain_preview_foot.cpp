@@ -84,6 +84,7 @@ FootStats TerrainPreview::foot_stats(float cx, float cz, float radius) const {
             continue;
         }
         terrain::instance_floats(c.instance, p.slot, 0, 1.0f, f);
+        f[7] = terrain::settle_foot(field, f, vm->foot[0], vm->foot[1], vm->foot_radius, c.instance.drawn);
         const float drawn = terrain::ground_drawn(field, X, Z);
         const float y_old = terrain::ground_height(field, X, Z);
         const float y_new = f[7];

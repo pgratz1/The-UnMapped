@@ -629,12 +629,15 @@ TEST_CASE("U142 foot_y: the drawn ground less the foot's sink on slopes") {
         }
         // Sloped: sunk by radius x scale x slope, capped.
         const float g = ground_drawn(sloped, X, Z);
-        CHECK(std::abs(foot_y(sloped, 0, 1000, X, Z) - (g - std::min(FOOT_SINK_MAX_M, FOOT_RADIUS_M[0] * 0.25f))) < 1e-4f);
+        CHECK(std::abs(foot_y(sloped, 0, 1000, X, Z) - (g - FOOT_RADIUS_M[0] * 0.25f)) < 1e-4f);
         CHECK(std::abs(foot_y(sloped, 2, 500, X, Z) - (g - FOOT_RADIUS_M[2] * 0.5f * 0.25f)) < 1e-4f);
         CHECK(foot_y(sloped, 3, 1000, X, Z) == g);  // reeds: no sink
         CHECK(foot_y(sloped, 1, 1000, X, Z) <= g);  // never above the drawn ground
     }
-    CHECK(foot_sink(0, 2000, 5.0f) == FOOT_SINK_MAX_M);  // the cap
+    // The slope counts up to 35 degrees.
+    CHECK(std::abs(foot_sink(0, 2000, 5.0f) - FOOT_RADIUS_M[0] * 2.0f * FOOT_SLOPE_MAX) < 1e-5f);
+    CHECK(std::abs(foot_sink_r(3.0f, 0.5f) - 1.5f) < 1e-6f);
+    CHECK(foot_sink_r(3.0f, 2.0f) == foot_sink_r(3.0f, FOOT_SLOPE_MAX));
     CHECK(foot_sink(0, 1000, -1.0f) == 0.0f);
     CHECK(foot_sink(9, 1000, 1.0f) == 0.0f);
 }

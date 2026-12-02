@@ -180,6 +180,9 @@ void check_v9_near(TerrainPreview& preview, TerrainChecker& c, const char* label
                 tile_sets[{t[0], t[1]}].insert({p.slot, p.variant});
             }
             terrain::instance_floats(cand.instance, p.slot, 0, 1.0f, f);
+            if (in.ground != nullptr) {
+                f[7] = terrain::settle_foot(*in.ground, f, vm->foot[0], vm->foot[1], vm->foot_radius, cand.instance.drawn);
+            }
             for (std::size_t ch = 0; ch < 3; ++ch) {
                 f[12 + ch] *= vm->tint[ch];
             }

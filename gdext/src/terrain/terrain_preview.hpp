@@ -255,6 +255,7 @@ struct VariantModel {
     // Headset feedback 2: the foot of LOD 0 and 1 (model_foot of their bark,
     // scaled), for --foot-report and T111.
     std::array<std::vector<std::array<float, 3>>, 2> foot;
+    float foot_radius = 0.0f;  // the farthest foot point of LOD 0 and 1 from the axis (instance_floats' foot_r)
 };
 struct ImpostorClass {
     int cells = 0;

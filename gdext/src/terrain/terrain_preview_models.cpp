@@ -1039,6 +1039,9 @@ bool TerrainPreview::build_real_models() {
             vm.impostor_bark = impostor_bark;
             for (std::size_t l = 0; l < 2; ++l) {
                 vm.foot[l] = terrain::model_foot(foot_points[l]);
+                for (const auto& q : vm.foot[l]) {
+                    vm.foot_radius = std::max(vm.foot_radius, std::hypot(q[0], q[2]));
+                }
             }
             if (vm.cls >= 0 && (dims[0] <= 0.0f || dims[1] <= 0.0f)) {
                 return fail(a.name + ": no impostor cards in its last LOD");

@@ -444,8 +444,8 @@ std::unique_ptr<TerrainCheckRun> start_model_check(TerrainPreview& preview, cons
                                                   "; LOD 0 foot above drawn " + st.foot0_new.text() + " (before " + st.foot0_old.text() +
                                                   "); LOD 1 " + st.foot1_new.text())
                                                      .c_str()));
-        c.check(st.foot0_new.n > 100 && st.origin_new.max <= 0.001f && st.foot0_new.above5 <= 0.03 && st.foot0_new.p95 <= 0.05f,
-                "T111 no tree origin above the drawn ground; at most 3 % of LOD 0 feet and the 95th percentile within 5 cm of it");
+        c.check(st.foot0_new.n > 100 && st.origin_new.max <= 0.001f && st.foot0_new.above5 <= 0.01 && st.foot1_new.above5 <= 0.01 && st.foot0_new.p95 <= 0.01f,
+                "T111 no tree origin above the drawn ground; at most 1 % of LOD 0 and LOD 1 feet over 5 cm above it (slopes over 35 degrees), the 95th percentile within 1 cm");
         const terrain::GroundField& field = preview.scene().field;
         std::size_t bad = 0, seen = 0;
         for (std::size_t k = 0; k < preview.scene().placement.kinds.size(); ++k) {
@@ -455,7 +455,7 @@ std::unique_ptr<TerrainCheckRun> start_model_check(TerrainPreview& preview, cons
                 }
             }
         }
-        c.check(seen > 0 && bad == 0, "T111 the far tier (Terrain3D, impostors) stands on foot_y as the near tier (" +
+        c.check(seen > 0 && bad == 0, "T111 placeholders and the V3D-08 far tier stand on foot_y (the models of every tier: settle_foot) (" +
                                           godot::String::num_int64(static_cast<int64_t>(bad)) + " of every 64th differ)");
     }
     // T74: the status lines of 9.2.
