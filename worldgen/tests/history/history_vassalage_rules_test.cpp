@@ -121,7 +121,7 @@ TEST_SUITE("history") {
 // --- 20.2 item 3: path A -----------------------------------------------------------------------------------------
 
 TEST_CASE("FA-01 3.1 A1 to A6: each false in turn, no submission and no draw") {
-    FA01_REQUIRE_INTEGRATED();
+    FA01_REQUIRE_SCENES();
     Scene ok = base();
     ok.t.set("submit_permille", 1000);
     CHECK(fa01api::submits(ok, W, O, V));
@@ -178,7 +178,7 @@ TEST_CASE("FA-01 3.1 A1 to A6: each false in turn, no submission and no draw") {
 }
 
 TEST_CASE("FA-01 3.1: the chance at its edge, keyed at the war's declaration year") {
-    FA01_REQUIRE_INTEGRATED();
+    FA01_REQUIRE_SCENES();
     const Scene s0 = with_usable_edge(base(), "hist.vassalage.submit", 950, W, V);
     const std::int64_t e = edge(s0, "hist.vassalage.submit", 950, W, V);
     Scene s = s0;
@@ -192,7 +192,7 @@ TEST_CASE("FA-01 3.1: the chance at its edge, keyed at the war's declaration yea
 }
 
 TEST_CASE("FA-01 3.1, 3.3: the submission replaces the cost and writes in 3.3's order") {
-    FA01_REQUIRE_INTEGRATED();
+    FA01_REQUIRE_SCENES();
     Scene s = base();
     s.t.set("submit_permille", 1000).set("submit_memory", 30);
     s.bonds = {bond(E3, V, 900, 90)};   // V's own vassal
@@ -234,7 +234,7 @@ TEST_CASE("FA-01 3.1, 3.3: the submission replaces the cost and writes in 3.3's 
 }
 
 TEST_CASE("FA-01 3.4: the foothold surrendered: more settlements, then more people, then the smaller id; no capital") {
-    FA01_REQUIRE_INTEGRATED();
+    FA01_REQUIRE_SCENES();
     Scene s = base();
     s.t.set("submit_permille", 1000);
     s.region_owner[5] = O;
@@ -279,7 +279,7 @@ TEST_CASE("FA-01 3.4: the foothold surrendered: more settlements, then more peop
 }
 
 TEST_CASE("FA-01 3.3: a quiet-step ending waits for the vassal's budget and later decides the same") {
-    FA01_REQUIRE_INTEGRATED();
+    FA01_REQUIRE_SCENES();
     const Scene s0 = with_usable_edge(base(), "hist.vassalage.submit", 950, W, V);
     const std::int64_t e = edge(s0, "hist.vassalage.submit", 950, W, V);
     for (const std::int64_t p : {e, e - 1}) {
@@ -328,7 +328,7 @@ std::int64_t submitted_to(const Out& o, std::int64_t b) {
 }  // namespace
 
 TEST_CASE("FA-01 3.2: B1 to B5 each false; a certain threat submits with how 1 citing the claim") {
-    FA01_REQUIRE_INTEGRATED();
+    FA01_REQUIRE_SCENES();
     Scene ok = threat_scene();
     ok.t.set("threat_permille", 1000);
     Out o = fa01api::run(ok, Rule::threat);
@@ -391,7 +391,7 @@ TEST_CASE("FA-01 3.2: B1 to B5 each false; a certain threat submits with how 1 c
 }
 
 TEST_CASE("FA-01 3.2: rb counts b's allies and vassals in reach and not allied with a") {
-    FA01_REQUIRE_INTEGRATED();
+    FA01_REQUIRE_SCENES();
     Scene s = threat_scene();
     s.t.set("threat_permille", 1000);
     s.civ(V).force = 0;
@@ -412,7 +412,7 @@ TEST_CASE("FA-01 3.2: rb counts b's allies and vassals in reach and not allied w
 }
 
 TEST_CASE("FA-01 3.2: each b submits at most once per step (the first claim in (a, b) order)") {
-    FA01_REQUIRE_INTEGRATED();
+    FA01_REQUIRE_SCENES();
     Scene s = threat_scene();
     s.t.set("threat_permille", 1000);
     s.civ(V).force = 0;
@@ -430,7 +430,7 @@ TEST_CASE("FA-01 3.2: each b submits at most once per step (the first claim in (
 // --- 20.2 item 5: tribute ----------------------------------------------------------------------------------------
 
 TEST_CASE("FA-01 4.1: tribute in T2 and Q4, the last refuge, n = 0, the overlord's temper, a waiting due") {
-    FA01_REQUIRE_INTEGRATED();
+    FA01_REQUIRE_SCENES();
     Scene s = bonded();
     s.t.set("tribute_permille", 20).set("tribute_years", 50);
     s.bonds[0].next_tribute = 1000;
@@ -505,7 +505,7 @@ Scene call_scene() {
 }  // namespace
 
 TEST_CASE("FA-01 4.2: a call made and joined; each silent condition writes nothing") {
-    FA01_REQUIRE_INTEGRATED();
+    FA01_REQUIRE_SCENES();
     Scene s = call_scene();
     Out o = fa01api::run(s, Rule::calls, W);
     REQUIRE(o.of("vassal_joined_war").size() == 1U);
@@ -548,7 +548,7 @@ TEST_CASE("FA-01 4.2: a call made and joined; each silent condition writes nothi
 }
 
 TEST_CASE("FA-01 4.2: refusals: the motive, excused and counted, the forfeit, the grudge, defiance") {
-    FA01_REQUIRE_INTEGRATED();
+    FA01_REQUIRE_SCENES();
     // weary (f1 600) and its own war (f2 700): motive 1, excused
     Scene s = call_scene();
     s.t.set("call_attack_permille", 0).set("call_weary_permille", 600).set("call_weary_years", 50).set("call_busy_permille", 300);
@@ -602,7 +602,7 @@ TEST_CASE("FA-01 4.2: refusals: the motive, excused and counted, the forfeit, th
 }
 
 TEST_CASE("FA-01 4.4: the defiant town at defiance_max, each candidate rule, and none") {
-    FA01_REQUIRE_INTEGRATED();
+    FA01_REQUIRE_SCENES();
     const auto refuse = [](Scene s) {
         s.t.set("call_attack_permille", 0).set("forfeit_permille", 0).set("defiance_max", 2);
         s.bonds[0].defiance = 1;
@@ -643,7 +643,7 @@ TEST_CASE("FA-01 4.4: the defiant town at defiance_max, each candidate rule, and
 }
 
 TEST_CASE("FA-01 4.3: the overlord's protection joined, and not joined (abandoned_until)") {
-    FA01_REQUIRE_INTEGRATED();
+    FA01_REQUIRE_SCENES();
     Scene s = bonded();
     War w;
     w.id = W;
@@ -684,7 +684,7 @@ TEST_CASE("FA-01 4.3: the overlord's protection joined, and not joined (abandone
 }
 
 TEST_CASE("FA-01 8.1: no ally call against a bound enemy") {
-    FA01_REQUIRE_INTEGRATED();
+    FA01_REQUIRE_SCENES();
     Scene s = bonded();
     s.ally(V, E3);   // V keeps an alliance with E3 from before its bond (8.2)
     War w;
@@ -709,7 +709,7 @@ Scene rebel_scene() {
 }  // namespace
 
 TEST_CASE("FA-01 5.1: R1 to R4 each false") {
-    FA01_REQUIRE_INTEGRATED();
+    FA01_REQUIRE_SCENES();
     CHECK(fa01api::run(rebel_scene(), Rule::rebellions).of("vassal_rebelled").size() == 1U);
     const auto none = [](Scene s, const char* what) {
         CAPTURE(what);
@@ -751,7 +751,7 @@ TEST_CASE("FA-01 5.1: R1 to R4 each false") {
 }
 
 TEST_CASE("FA-01 5.1, 5.2: the claim, the war and its answer in the same step; motive priority") {
-    FA01_REQUIRE_INTEGRATED();
+    FA01_REQUIRE_SCENES();
     Scene s = rebel_scene();
     s.bonds.push_back(bond(E3, O, 900, 91));   // O's other vassal: called to defend O
     s.ally(O, Z4);                             // O's ally: P5-04's call
@@ -812,7 +812,7 @@ Scene independence(Scene s) {
 }  // namespace
 
 TEST_CASE("FA-01 5.2, 5.3: the war of independence: won, truce, lost; aim achieved; no submission asked") {
-    FA01_REQUIRE_INTEGRATED();
+    FA01_REQUIRE_SCENES();
     Scene s = independence(rebel_scene());
     s.t.set("submit_permille", 1000);
     Out o = fa01api::end_war(s, W, V, "peace");
@@ -854,7 +854,7 @@ TEST_CASE("FA-01 5.2, 5.3: the war of independence: won, truce, lost; aim achiev
 }
 
 TEST_CASE("FA-01 5.3, 6.1: the overlord conquered by the rebel (how 0), by another (how 2); the rebel conquered") {
-    FA01_REQUIRE_INTEGRATED();
+    FA01_REQUIRE_SCENES();
     Scene s = bonded();
     s.civ(O).alive = false;
     s.civ(O).ending_event = 95;
@@ -886,7 +886,7 @@ TEST_CASE("FA-01 5.3, 6.1: the overlord conquered by the rebel (how 0), by anoth
 // --- 20.2 item 8: other endings ----------------------------------------------------------------------------------
 
 TEST_CASE("FA-01 6.2: weakness over weak_years, with a reset") {
-    FA01_REQUIRE_INTEGRATED();
+    FA01_REQUIRE_SCENES();
     Scene s = bonded();
     s.t.set("weak_force_permille", 600).set("weak_years", 100);
     s.civ(O).force = 599;
@@ -910,7 +910,7 @@ TEST_CASE("FA-01 6.2: weakness over weak_years, with a reset") {
 }
 
 TEST_CASE("FA-01 6.3: release in T2 and in Q4 (x L)") {
-    FA01_REQUIRE_INTEGRATED();
+    FA01_REQUIRE_SCENES();
     Scene s0 = bonded();
     s0.bonds[0].since = 700;
     s0.t.set("release_min_years", 200).set("release_min_disposition", 0).set("release_memory", 40);
@@ -942,7 +942,7 @@ TEST_CASE("FA-01 6.3: release in T2 and in Q4 (x L)") {
 }
 
 TEST_CASE("FA-01 6.4: absorption: transfers, the end, relations closed, the kept artifact, subjects; never the last") {
-    FA01_REQUIRE_INTEGRATED();
+    FA01_REQUIRE_SCENES();
     Scene s = bonded();
     s.bonds[0].since = 600;
     s.t.set("absorb_permille", 1000).set("absorb_min_years", 300).set("absorb_force_permille", 300).set("absorb_min_disposition", 0);
@@ -990,7 +990,7 @@ TEST_CASE("FA-01 6.4: absorption: transfers, the end, relations closed, the kept
 // --- 20.2 item 9: blocs ------------------------------------------------------------------------------------------
 
 TEST_CASE("FA-01 7: members, the submission test, formation, shedding, fear and deterrence with vassals") {
-    FA01_REQUIRE_INTEGRATED();
+    FA01_REQUIRE_SCENES();
     Scene s = bonded();   // V under O
     s.ally(O, Z4);
     s.bonds.push_back(bond(E3, Z4, 900, 91));   // an ally's vassal
@@ -1024,7 +1024,7 @@ TEST_CASE("FA-01 7: members, the submission test, formation, shedding, fear and 
 }
 
 TEST_CASE("FA-01 7.2: the bloc test of a submission counts W's vassals and allies' vassals") {
-    FA01_REQUIRE_INTEGRATED();
+    FA01_REQUIRE_SCENES();
     Scene s = base();
     s.t.set("submit_permille", 1000);
     s.civ(O).share = 300;
@@ -1039,7 +1039,7 @@ TEST_CASE("FA-01 7.2: the bloc test of a submission counts W's vassals and allie
 // --- 20.2 item 10: bound pairs -----------------------------------------------------------------------------------
 
 TEST_CASE("FA-01 8.1: no claim, declaration, flare-up or deed target between a bound pair") {
-    FA01_REQUIRE_INTEGRATED();
+    FA01_REQUIRE_SCENES();
     Scene s = bonded();
     s.bonds.push_back(bond(E3, O, 900, 91));
     s.civs.push_back(civ(9, 1000, 10, 91, 9));

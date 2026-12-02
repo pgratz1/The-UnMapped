@@ -412,6 +412,10 @@ inline std::string year_dump(const wh::YearState& st, const wh::Timeline* t = nu
             const std::int64_t f = t->ruler_at(c, st.year);
             if (f != 0) out += "ruler " + num(c) + " " + num(f) + "\n";
         }
+        // FA-01 16.2 (after every earlier line of D(Y)): `vassal <v> <o> <since>` per vassal row in force, ascending
+        for (const wh::VassalBond& b : t->vassal_bonds_at(st.year)) {
+            out += "vassal " + num(b.vassal) + " " + num(b.overlord) + " " + num(b.since) + "\n";
+        }
     }
     return out;
 }

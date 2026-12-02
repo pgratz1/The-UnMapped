@@ -186,7 +186,14 @@ TEST_CASE("FA-01 10 F7 (b): a battle citing a bearer_corrupted is a summary cand
         }
     }
     MESSAGE("FA-01 F7: " << butchers << " Butcher's battles in H24, " << shown << " at summary");
-    if (butchers > 0) CHECK(shown > 0);
+    // Integration (ruling L-V5): F7 (b) makes such a battle a candidate ranked at 55; whether it is shown depends on
+    // the summary's threshold (P3-07), so the check is: shown, or the threshold is above 55.
+    std::int64_t threshold = 0;
+    for (const std::string& l : lines(HistoryLevel::summary)) {
+        if (l.rfind("summary_threshold = ", 0) == 0) threshold = std::stoll(l.substr(20));
+    }
+    MESSAGE("FA-01 F7: summary threshold " << threshold);
+    if (butchers > 0) CHECK((shown > 0 || threshold > fa01api::SUMMARY_BUTCHER_SALIENCE));
 }
 
 }  // TEST_SUITE

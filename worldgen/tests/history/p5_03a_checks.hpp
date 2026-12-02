@@ -91,11 +91,15 @@ inline std::vector<std::string> violations(const World& w) {
     // POSITIVE_KINDS_025 and NEGATIVE_KINDS_025).
     static const std::set<std::string> positive = {"refugees_arrived", "war_declared", "monster_raid",
                                                    "settlement_overrun", "alliance_formed", "alliance_renewed",
-                                                   "ally_joined_war", "spoils_shared", "arms_sold", "trade_opened"};
+                                                   "ally_joined_war", "spoils_shared", "arms_sold", "trade_opened",
+                                                   // FA-01 8.7: +join_memory, +release_memory (126 how 5)
+                                                   "vassal_joined_war", "overlord_defended", "vassal_freed"};
     static const std::set<std::string> negative = {"war_won", "peace", "truce", "civ_conquered", "sacked",
                                                    "settlement_captured", "people_expelled", "ally_refused",
                                                    "alliance_betrayed", "spoils_withheld", "ally_withdrew",
-                                                   "search_abandoned", "civ_ended"};
+                                                   "search_abandoned", "civ_ended",
+                                                   // FA-01 8.7: -submit_memory, -refuse_memory, -rebel_memory
+                                                   "vassal_submitted", "vassal_refused", "vassal_rebelled"};
     // (a) and 3.5
     std::map<Pair, std::int64_t> met, band;
     for (const std::int64_t e : x.events_of("peoples_met")) {

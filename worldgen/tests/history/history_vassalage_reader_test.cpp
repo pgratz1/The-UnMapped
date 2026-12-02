@@ -125,7 +125,7 @@ std::string rel(std::int64_t v, std::int64_t o, std::int64_t since) {
 }
 bool absent(std::int64_t e, const char* what) {
     if (e != 0) return false;
-    MESSAGE("vassalage-small seeds 0 to 9 at 512 hold no " << what << ": case not run (reported)");
+    MESSAGE("vassalage-small seeds 0 to 9 at 512 hold no " << std::string(what) << ": case not run (reported)");
     return true;
 }
 // The seq of value `key` of event e's kind, and of role `role`.
@@ -233,12 +233,12 @@ TEST_CASE("FA-01 15.2 V9 to V13: endings, cessions, values and deaths") {
     if (!absent(b.renamed, "region_renamed")) {
         const std::string m = first_message("V12a", "UPDATE event_value SET value = 9 WHERE event = " + n(b.renamed) +
                                                         " AND seq = " + n(vseq(w, b.renamed, "rule")) + ";");
-        CHECK(m.find("rule 9 outside its range") != std::string::npos);
+        CHECK(m.find("value rule 9 outside 1 to 8") != std::string::npos);
     }
     if (!absent(b.blight, "blight")) {
         const std::string m = first_message("V12b", "UPDATE event_value SET value = 4 WHERE event = " + n(b.blight) +
                                                         " AND seq = " + n(vseq(w, b.blight, "strength")) + ";");
-        CHECK(m.find("strength 4 outside its range") != std::string::npos);
+        CHECK(m.find("value strength 4 outside 1 to 3") != std::string::npos);
     }
     if (!absent(b.died, "figure_died after a submission")) {
         const std::int64_t sub = b.sub1;

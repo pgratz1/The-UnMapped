@@ -1611,13 +1611,17 @@ POSITIVE_KINDS_025 = ("refugees_arrived", "war_declared", "monster_raid", "settl
                       # P5-04 6.9 (no older world holds these kinds)
                       "alliance_formed", "alliance_renewed", "ally_joined_war", "spoils_shared", "arms_sold",
                       "trade_opened",
-                      "ally_aided_hold")   # P5-07 r2 6.11: the aid's credit (no older world holds it)
+                      "ally_aided_hold",   # P5-07 r2 6.11: the aid's credit (no older world holds it)
+                      # FA-01 8.7: +join_memory, +release_memory (no older world holds these kinds)
+                      "vassal_joined_war", "overlord_defended", "vassal_freed")
 NEGATIVE_KINDS_025 = ("war_won", "peace", "truce", "civ_conquered", "sacked", "settlement_captured",
                       "people_expelled",
                       # P5-04 6.9: refusals, betrayals, kept spoils; a joined war's end (its ending event, the
                       # withdrawal, a side's ending event)
                       "ally_refused", "alliance_betrayed", "spoils_withheld", "ally_withdrew", "search_abandoned",
-                      "civ_ended")
+                      "civ_ended",
+                      # FA-01 8.7: -submit_memory, -refuse_memory, -rebel_memory (no older world holds these kinds)
+                      "vassal_submitted", "vassal_refused", "vassal_rebelled")
 
 
 def violations_028(res, t, E):

@@ -588,11 +588,11 @@ inline std::vector<std::string> reader_problems(const World& w) {
         }
         if (k == "region_renamed") {   // V12
             const std::int64_t r = w.val(e, "rule");
-            if (r != -999999 && (r < 1 || r > 8)) out.push_back(pre + "rule " + n(r) + " outside its range");
+            if (r != -999999 && (r < 1 || r > 8)) out.push_back(pre + "value rule " + n(r) + " outside 1 to 8");
         }
         if (k == "blight") {
             const std::int64_t s = w.val(e, "strength");
-            if (s != -999999 && (s < 1 || s > 3)) out.push_back(pre + "strength " + n(s) + " outside its range");
+            if (s != -999999 && (s < 1 || s > 3)) out.push_back(pre + "value strength " + n(s) + " outside 1 to 3");
         }
         if (k == "figure_died" && w.val(e, "how") != 2) {   // V13
             for (const std::int64_t c : w.causes(e)) {

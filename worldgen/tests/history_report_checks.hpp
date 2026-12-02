@@ -135,6 +135,7 @@ public:
         conseq_ = ids({"capital_moved", "refugees_settled", "civ_conquered"});
         claims_ = ids({"claim", "claim_settlements"});
         spread_ = ids({"plague_spread"});
+        corrupted_ = ids({"artifact_corrupted"});
         quiet_ = ids({"quiet_stretch"});
         const auto* decl = cat.find("war_declared");
         const auto* search = cat.find("search_abandoned");
@@ -239,7 +240,16 @@ public:
                     if (falls_.count(kind(y)) != 0U && shown.count(y) == 0U) bad.push_back(ex + "its sack is not shown");
                 }
             }
-            if (claims_.count(k) != 0U || spread_.count(k) != 0U) bad.push_back(ex + "a claim or plague_spread");
+            // FA-01 10 F2: a claim that is the deed event of a shown 117 is that 117's companion
+            const auto deed_claim = [&]() {
+                for (const std::int64_t y : view_.event(x)->causes) {
+                    if (corrupted_.count(kind(y)) != 0U && shown.count(y) != 0U) return true;
+                }
+                return false;
+            };
+            if ((claims_.count(k) != 0U && !deed_claim()) || spread_.count(k) != 0U) {
+                bad.push_back(ex + "a claim or plague_spread");
+            }
             if (battles_.count(k) != 0U && (!d || last_battle(*d) != x) && !renaming_cause(x, shown)) {
                 bad.push_back(ex + "not its war's last battle");   // r21 26.5 item 1: or a shown renaming's cause
             }
@@ -264,7 +274,8 @@ private:
         return std::move(rows).value();
     }
     worldgen::history::HistoryView view_;
-    std::set<std::int64_t> W_, EW_, battles_, renamed_, falls_, conseq_, claims_, spread_, quiet_, excluded_;
+    std::set<std::int64_t> W_, EW_, battles_, renamed_, falls_, conseq_, claims_, spread_, quiet_, excluded_,
+        corrupted_;
     std::map<std::int64_t, std::int64_t> rows_, ended_by_, war_, last_battle_;
     std::map<std::int64_t, std::vector<std::int64_t>> kids_;
 };

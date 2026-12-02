@@ -121,6 +121,7 @@ private:
 struct Bond {
     std::int64_t vassal = 0, overlord = 0, since = 0, since_event = 0;
     std::optional<std::int64_t> until;
+    const db::RelationRow* row = nullptr;
 };
 
 std::string relation_at(const db::RelationRow& r) {
@@ -187,7 +188,7 @@ std::optional<std::string> vassal_tables_problem(const VassalTables& t) {
                 return at + "vassal until_event " + text(u) + " does not end the bond";
             }
         }
-        const Bond mine{r.a_id, r.b_id, r.since, s, r.until};
+        const Bond mine{r.a_id, r.b_id, r.since, s, r.until, &r};
         const auto end_of = [](const Bond& b) { return b.until ? *b.until : std::numeric_limits<std::int64_t>::max(); };
         for (const Bond& o : bonds) {
             const bool overlap = std::max(mine.since, o.since) < std::min(end_of(mine), end_of(o));
@@ -202,8 +203,9 @@ std::optional<std::string> vassal_tables_problem(const VassalTables& t) {
             } else if (o.vassal == mine.overlord) {
                 c = mine.overlord;
             }
-            if (c != 0) {
-                return at + "vassal rows overlap for c" + text(c) + " in " + text(std::max(mine.since, o.since));
+            if (c != 0) {  // both rows fail; the first in key order is named (ruling L-V1)
+                return relation_at(*o.row) + "vassal rows overlap for c" + text(c) + " in " +
+                       text(std::max(mine.since, o.since));
             }
         }
         bonds.push_back(mine);

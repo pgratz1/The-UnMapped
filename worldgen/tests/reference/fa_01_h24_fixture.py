@@ -72,7 +72,8 @@ class Builder:
         self.t["relation"].append([3, a, 3, b, kind, y, -1, e, 0])
 
     def close_rel(self, a, b, kind, y, e):
-        lo, hi = (min(a, b), max(a, b)) if kind != "vassal" else (a, b)
+        # war and vassal rows are directed (attacker, defender) and (vassal, overlord), as the generator writes them
+        lo, hi = (min(a, b), max(a, b)) if kind not in ("vassal", "war") else (a, b)
         for r in self.t["relation"]:
             if (r[1], r[3], r[4]) == (lo, hi, kind) and r[6] == -1:
                 r[6], r[8] = y, e
@@ -88,7 +89,7 @@ class Builder:
     def war(self, a, b, y, cl):
         wd = self.add("war_declared", y, (("attacker", a), ("defender", b)), (), (cl,), region=CAP_REGION[b])
         self.close_rel(a, b, "peace", y, wd)
-        self.open_rel(a, b, "war", y, wd)
+        self.open_rel(a, b, "war", y, wd, sym=False)
         return wd
 
     def end(self, wd, key, y, a, b):
@@ -96,7 +97,10 @@ class Builder:
         start = next(e["year"] for e in self.ev if e["id"] == wd)
         parts = (("parties", min(a, b)), ("parties", max(a, b))) if key == "truce" else (("winner", a), ("loser", b))
         e = self.add(key, y, parts, (y - start,), (wd,))
-        self.close_rel(a, b, "war", y, e)
+        wev = next(x for x in self.ev if x["id"] == wd)
+        att = next(p[1] for p in wev["parts"] if p[0] == "attacker")
+        dfd = next(p[1] for p in wev["parts"] if p[0] == "defender")
+        self.close_rel(att, dfd, "war", y, e)
         self.open_rel(a, b, "peace", y, e)
         return e
 

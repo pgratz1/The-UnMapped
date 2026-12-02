@@ -911,11 +911,11 @@ def reader_problems(w):
         if k == "region_renamed":   # V12
             r = w.val(e, "rule")
             if r is not None and not 1 <= r <= 8:
-                out.append(pre % e + "rule %d outside its range" % r)
+                out.append(pre % e + "value rule %d outside 1 to 8" % r)
         if k == "blight":
             s = w.val(e, "strength")
             if s is not None and not 1 <= s <= 3:
-                out.append(pre % e + "strength %d outside its range" % s)
+                out.append(pre % e + "value strength %d outside 1 to 3" % s)
         if k == "figure_died" and w.val(e, "how") != 2:   # V13
             if any(w.key(c) in DEED_KINDS_V13 for c in w.cause_list(e)):
                 out.append(pre % e + "figure_died cites a deed of its life")
@@ -1993,7 +1993,7 @@ def world_inputs(path, dat):
     seed, size = int(meta["seed"]), int(meta["param.map_size"])
     m = pchr.params_from_meta(meta)
     p = pchr.params(span=m["span"], races=pchr.races_of(meta["param.races"], dat.chron), detail=m["detail"],
-                    civs=m["civs"], intensity=m["intensity"])
+                    civs=m["civs"], intensity=m["intensity"], data=dat.chron)   # not shipped(): a 0.34.0 root
     inp, _chron = pcr.inputs_for(dat, conn, p, seed, size)
     conn.close()
     return inp, seed, size

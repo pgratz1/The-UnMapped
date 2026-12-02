@@ -1376,9 +1376,10 @@ private:
         }
         std::stable_sort(at_end.begin(), at_end.end());
         for (std::size_t k = 0; k < at_end.size(); ++k) {
-            const db::CivilizationRow* o = find_civilization(t_, at_end[k]);
+            // 16.1: ids only (`c<id>, c<id>`), as an entity segment with no name, which prints the tag alone and
+            // is still a link in the viewer (P4-05 audit A1); integration ruling L-V4
             head.push_back(lit(k == 0 ? "; at the end: " : ", "));
-            head.push_back(tagged_ref(3, at_end[k], o != nullptr ? o->name : std::string()));
+            head.push_back(Segment{SegmentKind::entity, std::string(), 3, at_end[k]});
         }
         add(std::move(head));
         if (level_ != HistoryLevel::full) {

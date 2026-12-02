@@ -377,7 +377,10 @@ inline std::vector<std::string> violations(const World& w, const Geo& g, const D
         for (const auto& [z, en] : need) {
             bool ok = false;
             for (const Row* row : r.rows("war")) {
-                ok = ok || (at(*row, 1) == z && at(*row, 3) == en && r.kind(at(*row, 7)) == "ally_joined_war" &&
+                // FA-01 4.2, 4.3: a vassal (123) or a protecting overlord (128) fights as a joined ally
+                const std::string jk = r.kind(at(*row, 7));
+                ok = ok || (at(*row, 1) == z && at(*row, 3) == en &&
+                            (jk == "ally_joined_war" || jk == "vassal_joined_war" || jk == "overlord_defended") &&
                             Rows::open_at_event(*row, b));
             }
             if (!ok) out.push_back("5: allied_battle e" + s(b) + ": c" + s(z) + " has no open joined row");

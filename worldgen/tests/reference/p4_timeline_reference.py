@@ -756,6 +756,11 @@ def year_dump(h, y):
             f = h.ruler_at(c, y)
             if f:
                 out.append("ruler %d %d" % (c, f))
+    # FA-01 16.2 (after every earlier line of D(Y), as T1 and F1): `vassal <v> <o> <since>` per vassal row in force,
+    # ascending by vassal; no such row exists before 0.34.0
+    for r in sorted((r for r in h.relations if r[4] == "vassal" and r[5] <= y and (r[6] is None or y < r[6])),
+                    key=lambda r: (r[1], r[3], r[5])):
+        out.append("vassal %d %d %d" % (r[1], r[3], r[5]))
     return ("\n".join(out) + "\n").encode("ascii")
 
 

@@ -41,7 +41,7 @@
 #include "worldgen/history/draw.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_FA01_API 1
+#define UNMAPPED_FA01_API 1
 
 namespace fa01api {
 
@@ -457,6 +457,7 @@ inline std::string generated_civs4(std::uint64_t seed, std::int64_t size, const 
 #include "fa_01_api_impl.hpp"
 #else
 namespace fa01api {
+inline constexpr bool SCENES = false;
 // Stubs until integration (never called: every caller starts with FA01_REQUIRE_INTEGRATED()).
 inline Out not_integrated() {
     Out o;
@@ -500,4 +501,15 @@ inline std::string generated_civs4(std::uint64_t, std::int64_t, const wd::Conten
             MESSAGE("FA-01 not integrated (define UNMAPPED_FA01_API, generator 0.34.0): case not run");   \
             return;                                                                                       \
         }                                                                                                 \
+    } while (false)
+
+// The rules cases on hand-made scenes also need the scene harness (fa_01_api_impl.hpp: SCENES; not built at
+// integration part 1, see docs/reviews/fa-01-integration-notes.md).
+#define FA01_REQUIRE_SCENES()                                                                              \
+    do {                                                                                                   \
+        FA01_REQUIRE_INTEGRATED();                                                                         \
+        if (!fa01api::SCENES) {                                                                            \
+            MESSAGE("FA-01 scene harness not built: case not run (integration notes)");                    \
+            return;                                                                                        \
+        }                                                                                                  \
     } while (false)

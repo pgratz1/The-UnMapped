@@ -966,7 +966,8 @@ def invariant_violations(w, t, races):
     # 5: allied battles
     joined_rows = {}
     for r in w.rows.get("war", ()):
-        if r[7] in w.ev and w.kind(r[7]) == "ally_joined_war":
+        # FA-01 4.2, 4.3: a vassal (123) or a protecting overlord (128) fights as a joined ally
+        if r[7] in w.ev and w.kind(r[7]) in ("ally_joined_war", "vassal_joined_war", "overlord_defended"):
             joined_rows.setdefault((r[1], r[3]), []).append(r)
     for b in sorted(w.of("allied_battle") + [x for x in w.of("battle_led") if w.role(x, "winner_ally") +
                                               w.role(x, "loser_ally")]):   # P5-06 11.1: battle_led with allies

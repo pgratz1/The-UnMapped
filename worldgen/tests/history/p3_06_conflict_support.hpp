@@ -11,6 +11,7 @@
 
 #include "worldgen/history/alliances.hpp"
 #include "worldgen/history/artifacts.hpp"
+#include "worldgen/history/vassalage.hpp"
 #include "worldgen/history/figures.hpp"
 #include "worldgen/history/monsters.hpp"
 #include "worldgen/history/pantheon.hpp"
@@ -1893,6 +1894,9 @@ struct ConflictConfig {
     std::unique_ptr<worldgen::history::PantheonSubsystem> pantheon;
     // P5-11 6.10 item 3 (0.31.0): the artifacts after the pantheon, conflict's and the monsters' artifact view
     std::unique_ptr<worldgen::history::ArtifactsSubsystem> artifacts;
+    // FA-01 2.1, 2.3 (0.34.0): vassalage after the alliances, in the full configuration only, as the history stage
+    // installs it (its seams in conflict, the alliances, the figures and the artifacts)
+    std::unique_ptr<worldgen::history::VassalageSubsystem> vassalage;
     bool default_interventions = true;
 
     // with_relations defaults to with_monsters: the full configuration of the history stage (0.24.0), or P5-02's
@@ -1916,6 +1920,11 @@ struct ConflictConfig {
                                                                                     *relations, c);
                 pair->sub->set_alliances(alliances.get());
                 alliances->set_sites(monsters.get());
+                vassalage = std::make_unique<worldgen::history::VassalageSubsystem>(*pair->peoples.sub, *pair->sub,
+                                                                                    *alliances, *relations, c);
+                pair->sub->set_vassals(vassalage.get());
+                pair->sub->set_vassal_terms(vassalage.get());
+                alliances->set_vassals(vassalage.get());
                 figures = std::make_unique<worldgen::history::FiguresSubsystem>(*pair->peoples.sub, c);
                 pair->sub->set_figures(figures.get());
                 pair->peoples.sub->set_figures(figures.get());
@@ -1925,6 +1934,7 @@ struct ConflictConfig {
                 monsters->set_alliances(alliances.get());
                 monsters->set_relations(relations.get());
                 alliances->set_figures(figures.get());
+                vassalage->set_figures(figures.get());
                 figures->set_sites(monsters.get());
                 figures->set_conflict(pair->sub.get());
                 pantheon = std::make_unique<worldgen::history::PantheonSubsystem>(*pair->peoples.sub, c);
@@ -1938,7 +1948,8 @@ struct ConflictConfig {
                 pair->sub->set_artifacts(artifacts.get());
                 monsters->set_artifacts(artifacts.get());
                 artifacts->set_figures(figures.get());
-                artifacts->set_alliances(alliances.get());
+                artifacts->set_alliance_seams(alliances.get());   // FA-01 12
+                artifacts->set_vassalage(vassalage.get());
                 artifacts->set_sites(monsters.get());
                 artifacts->set_divine(pantheon.get());   // P5-11 r4 7.9, as the history stage sets it
                 // P5-11b 2: the dark deed's seams (4.4)
@@ -1968,6 +1979,7 @@ struct ConflictConfig {
         if (monsters) c.subsystems.push_back(monsters.get());
         if (relations) c.subsystems.push_back(relations.get());
         if (alliances) c.subsystems.push_back(alliances.get());
+        if (vassalage) c.subsystems.push_back(vassalage.get());   // FA-01 2.1
         if (figures) c.subsystems.push_back(figures.get());
         if (pantheon) c.subsystems.push_back(pantheon.get());
         if (artifacts) c.subsystems.push_back(artifacts.get());   // P5-11 6.10 item 3

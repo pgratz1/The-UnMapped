@@ -223,10 +223,12 @@ inline bool is_one_of(const std::string& k, std::initializer_list<const char*> x
 inline bool is_move_key(const std::string& k) {
     return is_one_of(k, {"general_appointed", "figure_died", "fell_in_battle", "hero_slain", "monster_slain_by_hero",
                          "monster_slain", "monster_died", "monster_raid", "hold_lost", "sacked", "settlement_captured",
-                         "civ_conquered", "civ_ended", "peace", "war_won", "cult_suppressed", "hero_rose"});
+                         "civ_conquered", "civ_ended", "peace", "war_won", "cult_suppressed", "hero_rose",
+                         "vassal_absorbed"});   // FA-01 6.4: kind 127 moves kept artifacts as a conquest
 }
 inline bool is_quiet_move_key(const std::string& k) {
-    return is_one_of(k, {"general_appointed", "figure_died", "monster_died", "cult_suppressed", "hero_rose"});
+    return is_one_of(k, {"general_appointed", "figure_died", "monster_died", "cult_suppressed", "hero_rose",
+                         "vassal_absorbed"});   // FA-01 6.4: absorption also in Q4
 }
 // 13 item 5: the (before, after) states each trigger may move between.
 inline bool move_states_ok(const std::string& k, std::int64_t a, std::int64_t b) {
@@ -240,7 +242,7 @@ inline bool move_states_ok(const std::string& k, std::int64_t a, std::int64_t b)
     if (k == "monster_slain") return is(HOARDED, KEPT);
     if (k == "monster_died") return is(HOARDED, LOST);
     if (k == "monster_raid" || k == "hold_lost") return is(KEPT, HOARDED);
-    if (k == "sacked" || k == "civ_conquered" || k == "civ_ended") return is(KEPT, KEPT) || is(KEPT, LOST);
+    if (k == "sacked" || k == "civ_conquered" || k == "civ_ended" || k == "vassal_absorbed") return is(KEPT, KEPT) || is(KEPT, LOST);
     if (k == "settlement_captured") return is(KEPT, KEPT);
     if (k == "peace" || k == "war_won") return is(KEPT, KEPT) || is(BORNE, KEPT);
     if (k == "cult_suppressed") return is(ENSHRINED, ENSHRINED) || is(ENSHRINED, KEPT);
