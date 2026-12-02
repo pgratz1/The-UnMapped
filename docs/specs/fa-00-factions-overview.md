@@ -1,6 +1,6 @@
 # FA-00 Factions overview
 
-Status: **draft r1, 2026-12-01, for the lead's and Paul's approval.** The factions stage, which runs between phases P5 and P6; the counterpart of `p5-00-history-depth-overview.md`. Design doc sections 5 (History simulation: "Relations", "Guilds are founded in history", "Rare happenings", the decisions of November 24 to December 1), 6 (World database: `faction`, `relation`, `site`; "The target table against the build"), 9 (Guilds; Knightly orders and faiths; Magic, "Two sources: arcane and divine"; Rulers and their realms), 12 (Vassalage, Land marks, Religion and cult, Rare happenings) and 13 (the Factions and P6 rows). Depends on the approved P5 at generator 0.33.0, schema 15, history report format v14, 120 event kinds and 132 streams. Proposals read: the entries from "Cult spread: Paul's answer to Q-P5-11b-6" to "P5 approved (Paul, 2026-12-01)". Census figures are from `docs/reviews/rarity-census-0.33.0.md`.
+Status: **r2, 2026-12-01, approved by the lead and by Paul** (Paul's answers to Q-FA-00-1 to 7 are recorded in section 10; question 3 was decided against the recommendation: always six guilds). The factions stage, which runs between phases P5 and P6; the counterpart of `p5-00-history-depth-overview.md`. Design doc sections 5 (History simulation: "Relations", "Guilds are founded in history", "Rare happenings", the decisions of November 24 to December 1), 6 (World database: `faction`, `relation`, `site`; "The target table against the build"), 9 (Guilds; Knightly orders and faiths; Magic, "Two sources: arcane and divine"; Rulers and their realms), 12 (Vassalage, Land marks, Religion and cult, Rare happenings) and 13 (the Factions and P6 rows). Depends on the approved P5 at generator 0.33.0, schema 15, history report format v14, 120 event kinds and 132 streams. Proposals read: the entries from "Cult spread: Paul's answer to Q-P5-11b-6" to "P5 approved (Paul, 2026-12-01)". Census figures are from `docs/reviews/rarity-census-0.33.0.md`.
 
 This overview fixes what every factions sub-stage spec inherits: the split into sub-stages and their order (3), where the carried follow-ups land (3.4), the shared rules (4), the schema and catalogue plan (5), the rarity census as a standing measure (6), the exit check, budget and validation (7), what the report, timeline, browser and viewer are owed (8) and what the stage leaves to P6 and to the runtime (9). It specifies no subsystem's rules in detail. Values marked "interim" are this spec's reading where the design is silent; section 10 puts the ones that change the split or the schema to Paul, and section 11 lists the readings for `proposals.md`.
 
@@ -334,7 +334,9 @@ Nothing about a guild, order or faith is back-dated after history ends (design 5
 
 **Rule for every sub-stage:** a section "For P6 and the runtime" lists what of its output P6 turns into sites, hooks or placements and what the runtime reads, and checks that the record answers each without replaying the simulation.
 
-## 10. Open questions for Paul
+## 10. Questions for Paul (answered 2026-12-01)
+
+**Paul, 2026-12-01:** "1, 2, 4, 5, 6 and 7 - the recommendation is fine; 3. I like the alternative so we dont end up with too few guilds." So: Q-FA-00-1, 2, 4, 5, 6 and 7 as recommended. Q-FA-00-3: **every world has its six guilds**; when a side has no race present, its guilds are founded by renegades of the other side (FA-03 proposes who they are and how the founding reads). Wherever this overview says a world may have four guilds, or that "six" applies only when both sides are present, this ruling replaces it.
 
 Only those that change the split or the schema; each with the recommendation, which the specs follow until Paul decides.
 
