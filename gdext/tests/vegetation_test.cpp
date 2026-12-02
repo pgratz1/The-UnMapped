@@ -4,6 +4,8 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <array>
+#include <utility>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -601,4 +603,55 @@ TEST_CASE("U25 tier constants") {
     CHECK(DEFAULT_FAR_BUDGET == 2000000);  // Paul, 2026-11-27 (spec r1: 1,000,000)
     CHECK(FAR_KIND == std::array<bool, 5>{true, true, false, false, true});
     CHECK(THIN_ALL == 4294967296ull);
+}
+
+// Headset feedback 2 (trees above the ground): the drawn slope, the sink on
+// slopes, foot_y and a model's foot.
+TEST_CASE("U142 foot_y: the drawn ground less the foot's sink on slopes") {
+    std::string problem;
+    const Layout layout = *layout_for(512, 512, problem);
+    const int n = layout.n;
+    // A plane rising 0.25 m per metre eastward (4 m per 16 m cell), then a flat field.
+    std::vector<float> plane(static_cast<std::size_t>(n) * static_cast<std::size_t>(n));
+    for (int y = 0; y < n; ++y) {
+        for (int x = 0; x < n; ++x) {
+            plane[static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x)] = 100.0f + 4.0f * static_cast<float>(x);
+        }
+    }
+    const GroundField sloped = coarse_field(layout, plane);
+    const GroundField flat = coarse_field(layout, std::vector<float>(plane.size(), 50.0f));
+    for (const auto& [X, Z] : {std::pair{3.3f, -7.9f}, std::pair{-100.25f, 40.5f}, std::pair{512.0f, 512.0f}}) {
+        CHECK(std::abs(ground_drawn_slope(sloped, X, Z) - 0.25f) < 1e-5f);
+        CHECK(ground_drawn_slope(flat, X, Z) == 0.0f);
+        // Flat: on the drawn ground exactly, for every kind.
+        for (int k = 0; k < VEGETATION_KINDS; ++k) {
+            CHECK(foot_y(flat, k, 1000, X, Z) == ground_drawn(flat, X, Z));
+        }
+        // Sloped: sunk by radius x scale x slope, capped.
+        const float g = ground_drawn(sloped, X, Z);
+        CHECK(std::abs(foot_y(sloped, 0, 1000, X, Z) - (g - std::min(FOOT_SINK_MAX_M, FOOT_RADIUS_M[0] * 0.25f))) < 1e-4f);
+        CHECK(std::abs(foot_y(sloped, 2, 500, X, Z) - (g - FOOT_RADIUS_M[2] * 0.5f * 0.25f)) < 1e-4f);
+        CHECK(foot_y(sloped, 3, 1000, X, Z) == g);  // reeds: no sink
+        CHECK(foot_y(sloped, 1, 1000, X, Z) <= g);  // never above the drawn ground
+    }
+    CHECK(foot_sink(0, 2000, 5.0f) == FOOT_SINK_MAX_M);  // the cap
+    CHECK(foot_sink(0, 1000, -1.0f) == 0.0f);
+    CHECK(foot_sink(9, 1000, 1.0f) == 0.0f);
+}
+
+TEST_CASE("U143 model_foot: the lowest point of the low band in each direction") {
+    std::vector<std::array<float, 3>> pts;
+    for (int a = 0; a < 32; ++a) {
+        const float t = static_cast<float>(a) * 6.2831853f / 32.0f + 0.01f;
+        pts.push_back({2.0f * std::cos(t), 0.05f, 2.0f * std::sin(t)});   // root tips, in the band
+        pts.push_back({0.5f * std::cos(t), 0.0f + 0.001f * static_cast<float>(a), 0.5f * std::sin(t)});  // the trunk's rim
+        pts.push_back({0.4f * std::cos(t), 3.0f, 0.4f * std::sin(t)});  // above the band
+    }
+    const auto foot = model_foot(pts);
+    CHECK(foot.size() == static_cast<std::size_t>(FOOT_BINS));
+    for (const auto& p : foot) {
+        CHECK(p[1] <= FOOT_BAND_M);
+        CHECK(std::abs(std::hypot(p[0], p[2]) - 0.5f) < 1e-4f);  // the rim is lower than the tips
+    }
+    CHECK(model_foot({}).empty());
 }

@@ -154,7 +154,8 @@ void for_each_candidate(const VegetationInputs& in, int x0, int y0, int x1, int 
                     cand.instance.poor = place.poor;
                     cand.instance.stand = place.stand;
                     cand.thin = static_cast<std::uint32_t>(mix64(h ^ 0xD1B54A32D192ED03ull) >> 32);
-                    cand.instance.y = in.ground != nullptr ? ground_height(*in.ground, X, Z) : ground_low(layout, in.heights, X, Z);
+                    cand.instance.y = in.ground != nullptr ? foot_y(*in.ground, static_cast<int>(j), cand.instance.scale_pm, X, Z)
+                                                            : ground_low(layout, in.heights, X, Z);
                     visit(cand);
                 }
             }
@@ -361,6 +362,50 @@ std::vector<float> instance_buffer(std::span<const Instance> instances, std::uin
         p[14] = tint_mode == 1 ? 0.45f * v : v;
         p[15] = 1.0f;
         p += 16;
+    }
+    return out;
+}
+
+float foot_sink(int kind, std::uint16_t scale_pm, float slope) noexcept {
+    if (kind < 0 || kind >= VEGETATION_KINDS) {
+        return 0.0f;
+    }
+    const float r = FOOT_RADIUS_M[static_cast<std::size_t>(kind)] * static_cast<float>(scale_pm) / 1000.0f;
+    return std::min(FOOT_SINK_MAX_M, r * std::max(slope, 0.0f));
+}
+
+float foot_y(const GroundField& field, int kind, std::uint16_t scale_pm, float X, float Z) {
+    return ground_drawn(field, X, Z) - foot_sink(kind, scale_pm, ground_drawn_slope(field, X, Z));
+}
+
+std::vector<std::array<float, 3>> model_foot(std::span<const std::array<float, 3>> points) {
+    std::vector<std::array<float, 3>> out;
+    if (points.empty()) {
+        return out;
+    }
+    float lo = std::numeric_limits<float>::max();
+    for (const auto& p : points) {
+        lo = std::min(lo, p[1]);
+    }
+    std::array<int, FOOT_BINS> best{};
+    best.fill(-1);
+    for (std::size_t i = 0; i < points.size(); ++i) {
+        const auto& p = points[i];
+        if (p[1] > lo + FOOT_BAND_M) {
+            continue;
+        }
+        const float a = std::atan2(p[2], p[0]);  // -pi to pi
+        int b = static_cast<int>(std::floor((a + 3.14159265f) / (6.2831853f / static_cast<float>(FOOT_BINS))));
+        b = std::clamp(b, 0, FOOT_BINS - 1);
+        int& k = best[static_cast<std::size_t>(b)];
+        if (k < 0 || p[1] < points[static_cast<std::size_t>(k)][1]) {
+            k = static_cast<int>(i);
+        }
+    }
+    for (const int k : best) {
+        if (k >= 0) {
+            out.push_back(points[static_cast<std::size_t>(k)]);
+        }
     }
     return out;
 }

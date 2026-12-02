@@ -221,6 +221,26 @@ inline constexpr int IMPOSTOR_ATLAS_COLS = 8;
 inline constexpr int IMPOSTOR_ATLAS_ROWS = 4;
 inline constexpr int IMPOSTOR_CELL_PX = 512;
 // V3D-09: one (slot, variant) as loaded.
+// Headset feedback 2: a distribution of heights above the drawn ground (m).
+struct FootSummary {
+    std::size_t n = 0;
+    float max = 0.0f;
+    float p95 = 0.0f;
+    double above5 = 0.0;  // share above 5 cm
+    [[nodiscard]] static FootSummary of(std::vector<float> v);
+    [[nodiscard]] std::string text() const;
+};
+struct FootStats {
+    FootSummary origin_old, origin_new;  // trees and snags: origin - drawn, before (ground_height) and now
+    FootSummary foot0_old, foot0_new;    // the LOD 0 foot's highest point above the drawn ground
+    FootSummary foot1_new;               // LOD 1
+    FootSummary sink;                    // drawn - origin now
+    FootSummary shrub_old, shrub_new;
+    FootSummary cover, rocks;            // origin - drawn
+    std::array<float, 5> radius_p50{}, radius_p90{};  // needed sink / (scale slope) by V3D-02 kind
+};
+inline constexpr float FOOT_REPORT_RADIUS_M = 300.0f;
+
 struct VariantModel {
     int slot = -1;
     int variant = 0;
@@ -232,6 +252,9 @@ struct VariantModel {
     std::array<float, 4> dims = {};                      // impostor: side half width, height, top card height, top half size
     std::array<float, 3> impostor_tint = {1.0f, 1.0f, 1.0f};
     std::array<float, 3> impostor_bark = {1.0f, 1.0f, 1.0f};  // the trunk's texels (headset feedback 1)
+    // Headset feedback 2: the foot of LOD 0 and 1 (model_foot of their bark,
+    // scaled), for --foot-report and T111.
+    std::array<std::vector<std::array<float, 3>>, 2> foot;
 };
 struct ImpostorClass {
     int cells = 0;
@@ -620,6 +643,10 @@ public:
     [[nodiscard]] std::string species_bench_line() const;
     // The pick of a candidate as both tiers draw it (v9).
     [[nodiscard]] terrain::SpeciesPick v9_pick(const terrain::Candidate& c) const;
+    // Headset feedback 2 (H): what stands on the ground round (cx, cz).
+    [[nodiscard]] FootStats foot_stats(float cx, float cz, float radius) const;
+    void print_foot_report();
+    [[nodiscard]] bool foot_report_option() const noexcept { return foot_report_; }
     // Key X: corruption on or off, reopening the world (as keys G and V).
     bool toggle_corruption();
     // Controls (Paul, 2026-11-29; terrain_preview_pick.cpp). Interactive:
@@ -863,6 +890,7 @@ private:
     void vr_measure_close();
     void vr_drawn();
     void vr_test_frame();            // --vr-test-frames: the check's lines and quit
+    bool foot_report_ = false;       // --foot-report (test only): print foot_stats at the start and quit
     void vr_on_focussed();
     void vr_on_visible();
     void vr_on_stopping();

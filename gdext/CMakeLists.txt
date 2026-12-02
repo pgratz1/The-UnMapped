@@ -61,6 +61,7 @@ add_library(unmapped_gdext SHARED
     src/terrain/terrain_preview_pick.cpp
     src/terrain/terrain_preview_perf.cpp
     src/terrain/terrain_preview_vr.cpp
+    src/terrain/terrain_preview_foot.cpp
     src/terrain/stereo_proxy_interface.cpp
     src/terrain/terrain_check_perf.cpp
     src/terrain/terrain_check_models.cpp

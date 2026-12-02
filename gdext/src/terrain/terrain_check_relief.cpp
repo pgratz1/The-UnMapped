@@ -113,13 +113,15 @@ void run_relief_check(TerrainPreview& preview, const TerrainCheckOptions& option
     // A tree: the first instance on ground at least 20 m up stands on the
     // mapped world ground.
     bool tree = false;
-    for (const auto& kind : scene.placement.kinds) {
-        for (const terrain::Instance& in : kind) {
-            const float g = terrain::ground_height(own, in.x, in.z);
+    // Headset feedback 2: on the drawn ground less the sink of the drawn slope.
+    for (std::size_t kk = 0; kk < scene.placement.kinds.size(); ++kk) {
+        for (const terrain::Instance& in : scene.placement.kinds[kk]) {
+            const float g = terrain::ground_drawn(own, in.x, in.z);
             if (g < 20.0f) {
                 continue;
             }
-            const double d = std::abs(static_cast<double>(in.y) - static_cast<double>(rel.map(g)));
+            const float want = rel.map(g) - terrain::foot_sink(static_cast<int>(kk), in.scale_pm, terrain::ground_drawn_slope(field, in.x, in.z));
+            const double d = std::abs(static_cast<double>(in.y) - static_cast<double>(want));
             c.check(d <= 0.02, "T110 a tree at (" + godot::String::num(static_cast<double>(in.x), 1) + ", " +
                                    godot::String::num(static_cast<double>(in.z), 1) + "), world ground " +
                                    godot::String::num(static_cast<double>(g), 2) + " m, stands at " +

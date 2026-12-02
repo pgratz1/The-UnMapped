@@ -929,6 +929,7 @@ bool TerrainPreview::build_real_models() {
         const float k = target / static_cast<float>(ref);
         std::vector<godot::Ref<godot::ArrayMesh>> out;
         std::array<float, 4> dims{};
+        std::array<std::vector<std::array<float, 3>>, 2> foot_points;
         for (int l = 0; l < lods; ++l) {
             const godot::Ref<godot::ImporterMesh>& im = imeshes[static_cast<std::size_t>(l)];
             godot::Ref<godot::ArrayMesh> mesh;
@@ -952,6 +953,12 @@ bool TerrainPreview::build_real_models() {
                     name = im->get_surface_name(s);
                 }
                 const bool is_impostor = name.begins_with("impostor");
+                if (!is_cover && !is_impostor && l < 2 && !name.begins_with("leaf") && !name.begins_with("hull")) {
+                    for (int64_t i = 0; i < v.size(); ++i) {
+                        const godot::Vector3 p = v[i];
+                        foot_points[static_cast<std::size_t>(l)].push_back({p.x, p.y, p.z});
+                    }
+                }
                 if (is_impostor && l + 1 == lods && !is_cover) {
                     // V3D-09 8.1: the cards' sizes (side half width and height,
                     // top card height and half size) for the class atlas.
@@ -1030,6 +1037,9 @@ bool TerrainPreview::build_real_models() {
             }
             vm.impostor_tint = impostor_tint;
             vm.impostor_bark = impostor_bark;
+            for (std::size_t l = 0; l < 2; ++l) {
+                vm.foot[l] = terrain::model_foot(foot_points[l]);
+            }
             if (vm.cls >= 0 && (dims[0] <= 0.0f || dims[1] <= 0.0f)) {
                 return fail(a.name + ": no impostor cards in its last LOD");
             }

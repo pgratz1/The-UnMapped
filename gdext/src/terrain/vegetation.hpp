@@ -190,4 +190,27 @@ struct FarTier {
 // (v, 0.45 v, 0.45 v).
 [[nodiscard]] std::vector<float> instance_buffer(std::span<const Instance> instances, std::uint8_t tint_mode);
 
+// Headset feedback 2 (trees above the ground on slopes): an instance on the
+// field stands on the drawn surface (ground_drawn), sunk by its trunk foot's
+// radius times the drawn slope, at most FOOT_SINK_MAX_M, so that the
+// downhill side of the foot is not in the air. The radius is per V3D-02
+// kind at scale 1 (FOOT_RADIUS_M) times the instance's scale; every tier
+// (near models, impostor cards, Terrain3D's far tier) reads the same Y.
+// As measured (--foot-report, 1024 world, three starts): the models' feet
+// are root flares of 1 to 3 m, so 1.5 m (p90 of the needed radius 1.1 to
+// 1.2 m at the forest) and 50 cm (30 cm left 3 to 20 % of trees with a
+// foot over 5 cm in the air).
+inline constexpr float FOOT_SINK_MAX_M = 0.50f;
+inline constexpr std::array<float, VEGETATION_KINDS> FOOT_RADIUS_M = {1.5f, 1.5f, 0.3f, 0.0f, 1.0f};
+[[nodiscard]] float foot_sink(int kind, std::uint16_t scale_pm, float slope) noexcept;
+// The instance's Y on the field: ground_drawn less foot_sink.
+[[nodiscard]] float foot_y(const GroundField& field, int kind, std::uint16_t scale_pm, float X, float Z);
+
+// The foot of a model (x, y, z, Y up), for measuring: of the points within
+// FOOT_BAND_M of the lowest, the lowest in each of FOOT_BINS directions about
+// the vertical axis (empty directions left out), in direction order.
+inline constexpr int FOOT_BINS = 16;
+inline constexpr float FOOT_BAND_M = 0.1f;
+[[nodiscard]] std::vector<std::array<float, 3>> model_foot(std::span<const std::array<float, 3>> points);
+
 }  // namespace unmapped::terrain

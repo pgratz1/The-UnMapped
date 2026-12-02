@@ -381,6 +381,8 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             }
         } else if (arg == "--bench") {
             bench_ = true;
+        } else if (arg == "--foot-report") {
+            foot_report_ = true;  // headset feedback 2, test only
         } else if (arg == "--perf") {
             // V3D-10 6.1.
             const godot::String text = has_one ? args[++i] : godot::String();
@@ -2013,6 +2015,11 @@ void TerrainPreview::update_hud() {
 
 void TerrainPreview::after_load() {
     update_hud();
+    if (foot_report_ && !refused_) {
+        print_foot_report();
+        get_tree()->quit(0);
+        return;
+    }
     if (perf_ && !refused_ && perf_index_ < 0) {
         perf_start();  // V3D-10 6
     }

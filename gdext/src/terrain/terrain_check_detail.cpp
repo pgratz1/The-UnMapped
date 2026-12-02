@@ -730,13 +730,13 @@ void run_detail_checks(TerrainPreview& preview, const TerrainCheckOptions& optio
                                a[i].scale_pm == b[i].scale_pm && a[i].tint == b[i].tint)
                                   ? 0u
                                   : 1u;
-                    ybad += a[i].y == terrain::ground_height(field, a[i].x, a[i].z) ? 0u : 1u;
+                    ybad += a[i].y == terrain::foot_y(field, static_cast<int>(k), a[i].scale_pm, a[i].x, a[i].z) ? 0u : 1u;
                 }
             }
             c.check(differ == 0 && ybad == 0 && coarse.threshold == scene.far_threshold &&
                         coarse.far_candidates == scene.far_candidates,
                     "T45 far tier: X, Z, yaw, scale, tint, T and S_far equal the 16 m placement (" + num(differ) +
-                        " differ), Y on ground_height of the field (" + num(ybad) + " differ)");
+                        " differ), Y on foot_y of the field (" + num(ybad) + " differ)");
             // Near cells: counts equal at 16 cells.
             const int m = n / 16;
             std::size_t cell_bad = 0;

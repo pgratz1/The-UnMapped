@@ -435,6 +435,29 @@ private:
 bool models_run(const TerrainPreview& preview) { return preview.models_real() || preview.cover_on(); }
 
 std::unique_ptr<TerrainCheckRun> start_model_check(TerrainPreview& preview, const TerrainCheckOptions&, TerrainChecker& c) {
+    // T111 (headset feedback 2): trees stand on the drawn ground, sunk on
+    // slopes so that no foot hangs in the air; every tier reads the same Y.
+    if (preview.models_real() && preview.scene().v9) {
+        const terrain::FlyState fs = preview.forest_start();
+        const FootStats st = preview.foot_stats(fs.x, fs.z, FOOT_REPORT_RADIUS_M);
+        TerrainChecker::info(godot::String::utf8(("T111 trees within 300 m of the forest start: origin - drawn " + st.origin_new.text() +
+                                                  "; LOD 0 foot above drawn " + st.foot0_new.text() + " (before " + st.foot0_old.text() +
+                                                  "); LOD 1 " + st.foot1_new.text())
+                                                     .c_str()));
+        c.check(st.foot0_new.n > 100 && st.origin_new.max <= 0.001f && st.foot0_new.above5 <= 0.03 && st.foot0_new.p95 <= 0.05f,
+                "T111 no tree origin above the drawn ground; at most 3 % of LOD 0 feet and the 95th percentile within 5 cm of it");
+        const terrain::GroundField& field = preview.scene().field;
+        std::size_t bad = 0, seen = 0;
+        for (std::size_t k = 0; k < preview.scene().placement.kinds.size(); ++k) {
+            for (const terrain::Instance& in : preview.scene().placement.kinds[k]) {
+                if ((++seen & 63u) == 0) {
+                    bad += in.y == terrain::foot_y(field, static_cast<int>(k), in.scale_pm, in.x, in.z) ? 0u : 1u;
+                }
+            }
+        }
+        c.check(seen > 0 && bad == 0, "T111 the far tier (Terrain3D, impostors) stands on foot_y as the near tier (" +
+                                          godot::String::num_int64(static_cast<int64_t>(bad)) + " of every 64th differ)");
+    }
     // T74: the status lines of 9.2.
     const godot::String status = preview.status_text();
     if (preview.models_real()) {

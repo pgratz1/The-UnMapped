@@ -155,6 +155,9 @@ struct GroundField {
 // stood the rig up to a cell's corner spread above the drawn ground and
 // stepped at every cell edge.
 [[nodiscard]] float ground_drawn(const GroundField& field, float X, float Z);
+// Headset feedback 2: the steepest rise per metre of the drawn triangle
+// under (X, Z) (the triangle of ground_drawn).
+[[nodiscard]] float ground_drawn_slope(const GroundField& field, float X, float Z);
 // The field at coarse cell (cx, cy): fine vertex (cx f, cy f).
 [[nodiscard]] float field_at_cell(const GroundField& field, int cx, int cy);
 
