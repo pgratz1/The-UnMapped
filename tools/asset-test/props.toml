@@ -1,0 +1,258 @@
+# Asset generation test: the 30 props and the one prompt template used for every concept image.
+#
+# template: {subject} is replaced by the prop's subject phrase. The template is fixed for the whole
+# test; changing it means regenerating every concept image. It names no game, studio or artist.
+# size_m: the target largest real-world dimension in metres (used by the clean-up step for scale).
+# held: one of the ten small objects the player picks up in VR (judged at arm's length).
+# class: small (500 to 2,000 triangles), furniture (up to 6,000) or large (up to 6,000, 2K textures).
+
+[prompt]
+template = """A single {subject}, shown alone and whole in the centre of the frame with empty space around it, \
+three-quarter view from slightly above, on a plain light grey seamless studio background. \
+Even soft diffuse light with no harsh shadows. Grounded semi-realistic medieval object, \
+worn and weathered natural materials, true-to-life proportions and textures. \
+Product photograph for a reference catalogue. No text, no labels, no people, no other objects."""
+negative = "text, watermark, logo, multiple objects, cropped, cut off, people, hands, busy background, cartoon"
+width = 1024
+height = 1024
+seed = 1001
+
+[[prop]]
+id = "wooden_tankard"
+name = "wooden tankard"
+subject = "wooden drinking tankard made of oak staves bound with two dark iron hoops, with a carved wooden handle"
+size_m = 0.15
+held = true
+class = "small"
+
+[[prop]]
+id = "clay_jug"
+name = "clay jug"
+subject = "earthenware clay jug with a single loop handle and a pouring lip, unglazed terracotta with a dark drip glaze at the rim"
+size_m = 0.28
+held = true
+class = "small"
+
+[[prop]]
+id = "wooden_bowl"
+name = "wooden bowl"
+subject = "hand-turned wooden bowl of pale beech, plain and slightly uneven"
+size_m = 0.18
+held = true
+class = "small"
+
+[[prop]]
+id = "pewter_plate"
+name = "pewter plate"
+subject = "dull grey pewter plate with a wide flat rim, scratched and dented from use"
+size_m = 0.25
+held = true
+class = "small"
+
+[[prop]]
+id = "candlestick"
+name = "candlestick with candle"
+subject = "wrought iron candlestick with a drip pan and a half-burnt tallow candle"
+size_m = 0.25
+held = true
+class = "small"
+
+[[prop]]
+id = "oil_lantern"
+name = "oil lantern"
+subject = "iron oil lantern with horn panes, a ring handle on top and a small door"
+size_m = 0.35
+held = false
+class = "small"
+
+[[prop]]
+id = "stool"
+name = "three-legged stool"
+subject = "three-legged wooden milking stool with a round seat"
+size_m = 0.45
+held = false
+class = "furniture"
+
+[[prop]]
+id = "bench"
+name = "bench"
+subject = "plain wooden bench of thick planks with splayed legs"
+size_m = 1.6
+held = false
+class = "furniture"
+
+[[prop]]
+id = "trestle_table"
+name = "trestle table"
+subject = "long trestle table of heavy oak boards resting on two trestles"
+size_m = 2.0
+held = false
+class = "furniture"
+
+[[prop]]
+id = "bed"
+name = "bed with straw mattress"
+subject = "simple wooden bed frame with a lumpy straw-filled linen mattress and a rough wool blanket"
+size_m = 2.0
+held = false
+class = "furniture"
+
+[[prop]]
+id = "chest"
+name = "wooden chest with iron bands"
+subject = "wooden storage chest with a flat lid, reinforced with riveted iron bands and a heavy iron hasp"
+size_m = 0.9
+held = false
+class = "furniture"
+
+[[prop]]
+id = "barrel"
+name = "barrel"
+subject = "oak barrel with curved staves held by iron hoops, standing upright"
+size_m = 0.9
+held = false
+class = "furniture"
+
+[[prop]]
+id = "crate"
+name = "crate"
+subject = "wooden slatted crate nailed together from rough planks, with an open top"
+size_m = 0.6
+held = false
+class = "furniture"
+
+[[prop]]
+id = "grain_sack"
+name = "sack of grain"
+subject = "full hessian sack of grain tied at the neck with rope, standing upright"
+size_m = 0.7
+held = false
+class = "small"
+
+[[prop]]
+id = "broom"
+name = "broom"
+subject = "besom broom with a bundle of birch twigs bound to a long wooden handle"
+size_m = 1.4
+held = false
+class = "small"
+
+[[prop]]
+id = "anvil"
+name = "anvil"
+subject = "blacksmith's iron anvil with a horn, mounted on a squat tree-stump block"
+size_m = 0.8
+held = false
+class = "furniture"
+
+[[prop]]
+id = "smith_hammer"
+name = "blacksmith's hammer"
+subject = "blacksmith's forging hammer with a dark iron head and a worn ash handle"
+size_m = 0.35
+held = true
+class = "small"
+
+[[prop]]
+id = "tongs"
+name = "tongs"
+subject = "pair of long blacksmith's forging tongs made of black iron"
+size_m = 0.5
+held = true
+class = "small"
+
+[[prop]]
+id = "bellows"
+name = "bellows"
+subject = "large leather forge bellows with two wooden boards and an iron nozzle"
+size_m = 1.2
+held = false
+class = "furniture"
+
+[[prop]]
+id = "quench_trough"
+name = "quenching trough"
+subject = "long wooden quenching trough bound with iron, half full of dark water"
+size_m = 1.3
+held = false
+class = "furniture"
+
+[[prop]]
+id = "grindstone"
+name = "grindstone"
+subject = "round sandstone grindstone wheel on a wooden frame with an iron crank handle"
+size_m = 1.1
+held = false
+class = "furniture"
+
+[[prop]]
+id = "market_stall"
+name = "market stall"
+subject = "wooden market stall with a plank counter and a faded striped cloth awning on four posts, empty"
+size_m = 2.5
+held = false
+class = "large"
+
+[[prop]]
+id = "hand_cart"
+name = "hand cart"
+subject = "two-wheeled wooden hand cart with spoked wheels, plank sides and two long handles"
+size_m = 2.0
+held = false
+class = "large"
+
+[[prop]]
+id = "scales"
+name = "weighing scales"
+subject = "merchant's balance scales with two brass pans hanging on chains from an iron beam on a wooden stand"
+size_m = 0.5
+held = false
+class = "small"
+
+[[prop]]
+id = "iron_sword"
+name = "iron sword"
+subject = "plain iron arming sword with a straight double-edged blade, simple cross guard and leather-wrapped grip, lying flat"
+size_m = 0.95
+held = false
+class = "small"
+
+[[prop]]
+id = "round_shield"
+name = "round wooden shield"
+subject = "round wooden shield of painted planks with an iron boss and a rawhide-bound rim, standing upright"
+size_m = 0.85
+held = false
+class = "small"
+
+[[prop]]
+id = "wood_axe"
+name = "wood axe"
+subject = "woodcutter's axe with a forged iron head and a long curved hickory handle"
+size_m = 0.8
+held = false
+class = "small"
+
+[[prop]]
+id = "bound_book"
+name = "bound book"
+subject = "closed thick book bound in worn brown leather with brass corner pieces and a clasp"
+size_m = 0.25
+held = true
+class = "small"
+
+[[prop]]
+id = "glass_bottle"
+name = "glass bottle"
+subject = "hand-blown green glass bottle with a bulbous body and a cork stopper"
+size_m = 0.25
+held = true
+class = "small"
+
+[[prop]]
+id = "iron_key"
+name = "iron key"
+subject = "large wrought iron door key with a ring bow and a simple toothed bit, lying flat"
+size_m = 0.12
+held = true
+class = "small"
