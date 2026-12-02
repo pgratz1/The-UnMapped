@@ -4184,7 +4184,7 @@ caused = 1
 region_use = 1
 settlement_use = 1
 salience = 40
-template = "{turned?Turned against|Hating} the {race:plural}, {civilization}{civilization:under} drove them out of {settlement}, where it had {standing?held them as subjects|tolerated them|tolerated them} for {years} {years?year|years}; {people} left."
+template = "{turned?Its heart turned by a dark gift against|Hating} the {race:plural}, {civilization}{civilization:under} drove them out of {settlement}, where it had {standing?held them as subjects|tolerated them|tolerated them} for {years} {years?year|years}; {people} left."
 roles = [["settlement", 4, 1, 1], ["civilization", 3, 1, 1], ["race", 1, 1, 1]]
 values = ["people", "standing", "years", "turned"]
 
@@ -4734,7 +4734,7 @@ caused = 1
 region_use = 1
 settlement_use = 2
 salience = 50
-template = "{artifact}, {artifact:kind} of {god:titled}, turned the heart of {civilization}{civilization:under}{temper?| to war|| to greed}."
+template = "{artifact}, {artifact:kind} of {god:titled}, turned the heart of {civilization}{civilization:under}{deed? to darkness| to war| to conquest| to treachery| against its own subjects| against the gods of others| against its own captains| to cruelty}."
 roles = [["artifact", 10, 1, 1], ["civilization", 3, 1, 1], ["god", 2, 1, 1]]
 values = ["temper", "deed"]
 
@@ -7364,7 +7364,7 @@ region = 10
 settlement = 4
 parts = [["figure", 25], ["civilization", 2]]
 values = [1, 13]
-causes = [249]
+causes = [131]
 
 [[event]]
 id = 256
@@ -7721,7 +7721,7 @@ region = 10
 settlement = 4
 parts = [["figure", 26], ["civilization", 2]]
 values = [0, 36]
-causes = [265]
+causes = [131]
 
 [[event]]
 id = 290
@@ -7782,7 +7782,7 @@ region = 10
 settlement = 4
 parts = [["figure", 30], ["civilization", 2]]
 values = [0, 33]
-causes = [291]
+causes = [131]
 
 [[event]]
 id = 296
@@ -7918,7 +7918,7 @@ region = 10
 settlement = 4
 parts = [["figure", 31], ["civilization", 2]]
 values = [0, 33]
-causes = [296]
+causes = [131]
 
 [[event]]
 id = 309
@@ -8013,7 +8013,7 @@ region = 10
 settlement = 4
 parts = [["figure", 32], ["civilization", 2]]
 values = [0, 22]
-causes = [314]
+causes = [131]
 
 [[event]]
 id = 318
@@ -8375,7 +8375,7 @@ region = 10
 settlement = 4
 parts = [["figure", 36], ["civilization", 2]]
 values = [0, 29]
-causes = [338]
+causes = [131]
 
 [[event]]
 id = 353
@@ -8491,7 +8491,7 @@ region = 10
 settlement = 4
 parts = [["figure", 37], ["civilization", 2]]
 values = [1, 27]
-causes = [355]
+causes = [131]
 
 [[event]]
 id = 364
@@ -8640,7 +8640,7 @@ region = 10
 settlement = 4
 parts = [["figure", 41], ["civilization", 2]]
 values = [0, 26]
-causes = [374]
+causes = [131]
 
 [[event]]
 id = 378
@@ -9196,7 +9196,7 @@ region = 10
 settlement = 4
 parts = [["figure", 42], ["civilization", 2]]
 values = [1, 26]
-causes = [414]
+causes = [131]
 
 [[event]]
 id = 431
@@ -9828,7 +9828,7 @@ region = 10
 settlement = 4
 parts = [["figure", 49], ["civilization", 2]]
 values = [0, 37]
-causes = [459]
+causes = [131]
 
 [[event]]
 id = 492
@@ -9935,7 +9935,7 @@ region = 10
 settlement = 4
 parts = [["figure", 56], ["civilization", 2]]
 values = [0, 22]
-causes = [492]
+causes = [131]
 
 [[event]]
 id = 502
@@ -11228,7 +11228,7 @@ region = 10
 settlement = 4
 parts = [["figure", 60], ["civilization", 2]]
 values = [0, 39]
-causes = [526]
+causes = [131]
 
 [[event]]
 id = 627
@@ -11612,7 +11612,7 @@ region = 10
 settlement = 4
 parts = [["figure", 70], ["civilization", 2]]
 values = [0, 40]
-causes = [627]
+causes = [131]
 
 [[event]]
 id = 664
@@ -12543,7 +12543,7 @@ region = 10
 settlement = 4
 parts = [["figure", 76], ["civilization", 2]]
 values = [0, 35]
-causes = [697]
+causes = [131]
 
 [[event]]
 id = 755
@@ -12922,7 +12922,7 @@ region = 10
 settlement = 4
 parts = [["figure", 89], ["civilization", 2]]
 values = [0, 21]
-causes = [775]
+causes = [131]
 
 [[event]]
 id = 791
@@ -14113,7 +14113,7 @@ region = 10
 settlement = 4
 parts = [["figure", 99], ["civilization", 2]]
 values = [0, 19]
-causes = [874]
+causes = [131]
 
 [[event]]
 id = 908
@@ -14124,7 +14124,7 @@ region = 3
 settlement = 18
 parts = [["figure", 101], ["civilization", 4]]
 values = [0, 19]
-causes = [887]
+causes = [676]
 
 [[event]]
 id = 909
@@ -14618,7 +14618,7 @@ region = 10
 settlement = 4
 parts = [["figure", 111], ["civilization", 2]]
 values = [1, 32]
-causes = [939]
+causes = [131]
 
 [[event]]
 id = 958
@@ -14930,7 +14930,7 @@ region = 10
 settlement = 4
 parts = [["figure", 116], ["civilization", 2]]
 values = [0, 30]
-causes = [982]
+causes = [131]
 
 [[event]]
 id = 989
@@ -15137,7 +15137,7 @@ region = 10
 settlement = 4
 parts = [["figure", 117], ["civilization", 2]]
 values = [1, 30]
-causes = [989]
+causes = [131]
 
 [[event]]
 id = 1010
@@ -16802,7 +16802,7 @@ region = 10
 settlement = 4
 parts = [["figure", 134], ["civilization", 2]]
 values = [0, 30]
-causes = [1098]
+causes = [131]
 
 [[event]]
 id = 1176
@@ -16845,7 +16845,7 @@ region = 3
 settlement = 18
 parts = [["figure", 138], ["civilization", 5]]
 values = [0, 29]
-causes = [1135]
+causes = [954]
 
 [[event]]
 id = 1180
@@ -17088,7 +17088,7 @@ region = 3
 settlement = 18
 parts = [["figure", 144], ["civilization", 5]]
 values = [0, 19]
-causes = [1180]
+causes = [954]
 
 [[event]]
 id = 1203
@@ -17192,7 +17192,7 @@ region = 10
 settlement = 4
 parts = [["figure", 143], ["civilization", 2]]
 values = [1, 28]
-causes = [1176]
+causes = [131]
 
 [[event]]
 id = 1213
@@ -18337,7 +18337,7 @@ region = 3
 settlement = 18
 parts = [["figure", 152], ["civilization", 5]]
 values = [0, 30]
-causes = [1236]
+causes = [954]
 
 [[event]]
 id = 1327
@@ -19329,7 +19329,7 @@ region = 3
 settlement = 18
 parts = [["figure", 164], ["civilization", 5]]
 values = [0, 37]
-causes = [1336]
+causes = [954]
 
 [[event]]
 id = 1422
@@ -19436,7 +19436,7 @@ region = 10
 settlement = 4
 parts = [["figure", 173], ["civilization", 2]]
 values = [1, 19]
-causes = [1404]
+causes = [131]
 
 [[event]]
 id = 1432
@@ -19676,7 +19676,7 @@ region = 3
 settlement = 18
 parts = [["figure", 178], ["civilization", 5]]
 values = [0, 27]
-causes = [1422]
+causes = [954]
 
 [[event]]
 id = 1456
@@ -19737,7 +19737,7 @@ region = 10
 settlement = 4
 parts = [["figure", 179], ["civilization", 2]]
 values = [0, 27]
-causes = [1432]
+causes = [131]
 
 [[event]]
 id = 1462
@@ -19798,7 +19798,7 @@ region = 3
 settlement = 18
 parts = [["figure", 182], ["civilization", 5]]
 values = [1, 22]
-causes = [1456]
+causes = [954]
 
 [[event]]
 id = 1468
@@ -19888,7 +19888,7 @@ region = 10
 settlement = 4
 parts = [["figure", 183], ["civilization", 2]]
 values = [1, 12]
-causes = [1462]
+causes = [131]
 
 [[event]]
 id = 1477
@@ -20009,7 +20009,7 @@ region = 10
 settlement = 4
 parts = [["figure", 187], ["civilization", 2]]
 values = [1, 15]
-causes = [1477]
+causes = [131]
 
 [[event]]
 id = 1489
@@ -20402,7 +20402,7 @@ region = 10
 settlement = 4
 parts = [["figure", 189], ["civilization", 2]]
 values = [1, 18]
-causes = [1494]
+causes = [131]
 
 [[event]]
 id = 1527
@@ -20672,7 +20672,7 @@ region = 10
 settlement = 4
 parts = [["figure", 192], ["civilization", 2]]
 values = [1, 20]
-causes = [1549]
+causes = [131]
 
 [[event]]
 id = 1553
@@ -21898,7 +21898,7 @@ region = 10
 settlement = 4
 parts = [["figure", 203], ["civilization", 2]]
 values = [0, 38]
-causes = [1616]
+causes = [131]
 
 [[event]]
 id = 1672
@@ -22054,7 +22054,7 @@ region = 9
 settlement = 6
 parts = [["figure", 209], ["civilization", 11]]
 values = [0, 30]
-causes = [1681]
+causes = [1587]
 
 [[event]]
 id = 1687
@@ -22106,7 +22106,7 @@ region = 10
 settlement = 4
 parts = [["figure", 208], ["civilization", 2]]
 values = [0, 36]
-causes = [1672]
+causes = [131]
 
 [[event]]
 id = 1692
@@ -22188,7 +22188,7 @@ region = 10
 settlement = 4
 parts = [["figure", 211], ["civilization", 2]]
 values = [1, 16]
-causes = [1692]
+causes = [131]
 
 [[event]]
 id = 1700
@@ -22221,7 +22221,7 @@ region = 10
 settlement = 4
 parts = [["figure", 212], ["civilization", 2]]
 values = [0, 15]
-causes = [1700]
+causes = [131]
 
 [[event]]
 id = 1703
@@ -22232,7 +22232,7 @@ region = 9
 settlement = 6
 parts = [["figure", 210], ["civilization", 11]]
 values = [0, 27]
-causes = [1689]
+causes = [1587]
 
 [[event]]
 id = 1704
@@ -22652,7 +22652,7 @@ region = 10
 settlement = 4
 parts = [["figure", 216], ["civilization", 2]]
 values = [0, 27]
-causes = [1726]
+causes = [131]
 
 [[event]]
 id = 1746
@@ -22772,7 +22772,7 @@ region = 9
 settlement = 6
 parts = [["figure", 219], ["civilization", 11]]
 values = [0, 32]
-causes = [1749]
+causes = [1587]
 
 [[event]]
 id = 1757
@@ -22846,7 +22846,7 @@ region = 9
 settlement = 6
 parts = [["figure", 220], ["civilization", 11]]
 values = [0, 21]
-causes = [1759]
+causes = [1587]
 
 [[event]]
 id = 1764
@@ -22930,7 +22930,7 @@ region = 10
 settlement = 4
 parts = [["figure", 218], ["civilization", 2]]
 values = [0, 29]
-causes = [1746]
+causes = [131]
 
 [[event]]
 id = 1772
@@ -22984,7 +22984,7 @@ region = 9
 settlement = 6
 parts = [["figure", 221], ["civilization", 11]]
 values = [1, 22]
-causes = [1767]
+causes = [1587]
 
 [[event]]
 id = 1777
@@ -23038,7 +23038,7 @@ region = 9
 settlement = 6
 parts = [["figure", 223], ["civilization", 11]]
 values = [1, 23]
-causes = [1777]
+causes = [1587]
 
 [[event]]
 id = 1782
@@ -23104,7 +23104,7 @@ region = 10
 settlement = 4
 parts = [["figure", 222], ["civilization", 2]]
 values = [0, 27]
-causes = [1772]
+causes = [131]
 
 [[event]]
 id = 1789
@@ -23177,7 +23177,7 @@ region = 10
 settlement = 4
 parts = [["figure", 226], ["civilization", 2]]
 values = [1, 18]
-causes = [1790]
+causes = [131]
 
 [[event]]
 id = 1796
@@ -23258,7 +23258,7 @@ region = 10
 settlement = 4
 parts = [["figure", 227], ["civilization", 2]]
 values = [0, 22]
-causes = [1797]
+causes = [131]
 
 [[event]]
 id = 1804
@@ -23823,7 +23823,7 @@ region = 9
 settlement = 6
 parts = [["figure", 233], ["civilization", 11]]
 values = [0, 24]
-causes = [1852]
+causes = [1587]
 
 [[event]]
 id = 1860
@@ -23993,7 +23993,7 @@ region = 10
 settlement = 4
 parts = [["figure", 234], ["civilization", 2]]
 values = [1, 21]
-causes = [1861]
+causes = [131]
 
 [[event]]
 id = 1876
@@ -24329,7 +24329,7 @@ region = 9
 settlement = 6
 parts = [["figure", 235], ["civilization", 11]]
 values = [0, 29]
-causes = [1865]
+causes = [1587]
 
 [[event]]
 id = 1909
@@ -24467,7 +24467,7 @@ region = 10
 settlement = 4
 parts = [["figure", 245], ["civilization", 2]]
 values = [0, 31]
-causes = [1895]
+causes = [131]
 
 [[event]]
 id = 1923
@@ -24478,7 +24478,7 @@ region = 9
 settlement = 6
 parts = [["figure", 248], ["civilization", 11]]
 values = [0, 24]
-causes = [1914]
+causes = [1587]
 
 [[event]]
 id = 1924
@@ -24934,7 +24934,7 @@ region = 10
 settlement = 4
 parts = [["figure", 250], ["civilization", 2]]
 values = [0, 27]
-causes = [1948]
+causes = [131]
 
 [[event]]
 id = 1971
@@ -25072,7 +25072,7 @@ region = 9
 settlement = 6
 parts = [["figure", 251], ["civilization", 11]]
 values = [0, 31]
-causes = [1950]
+causes = [1587]
 
 [[event]]
 id = 1984
@@ -25477,7 +25477,7 @@ region = 10
 settlement = 4
 parts = [["figure", 253], ["civilization", 2]]
 values = [0, 27]
-causes = [1973]
+causes = [131]
 
 [[event]]
 id = 2023
@@ -25572,7 +25572,7 @@ region = 9
 settlement = 6
 parts = [["figure", 259], ["civilization", 11]]
 values = [0, 27]
-causes = [1992]
+causes = [1587]
 
 [[event]]
 id = 2032
@@ -25876,7 +25876,7 @@ region = 10
 settlement = 4
 parts = [["figure", 267], ["civilization", 2]]
 values = [0, 24]
-causes = [2048]
+causes = [131]
 
 [[event]]
 id = 2061
@@ -25938,7 +25938,7 @@ region = 10
 settlement = 4
 parts = [["figure", 268], ["civilization", 2]]
 values = [0, 28]
-causes = [2061]
+causes = [131]
 
 [[event]]
 id = 2067
@@ -26271,7 +26271,7 @@ region = 10
 settlement = 4
 parts = [["figure", 269], ["civilization", 2]]
 values = [0, 29]
-causes = [2067]
+causes = [131]
 
 [[event]]
 id = 2099
@@ -26333,7 +26333,7 @@ region = 10
 settlement = 4
 parts = [["figure", 278], ["civilization", 2]]
 values = [0, 30]
-causes = [2100]
+causes = [131]
 
 [[event]]
 id = 2105
@@ -26385,7 +26385,7 @@ region = 10
 settlement = 4
 parts = [["figure", 279], ["civilization", 2]]
 values = [0, 28]
-causes = [2105]
+causes = [131]
 
 [[event]]
 id = 2110
@@ -26429,7 +26429,7 @@ region = 10
 settlement = 4
 parts = [["figure", 280], ["civilization", 2]]
 values = [0, 27]
-causes = [2110]
+causes = [131]
 
 [[event]]
 id = 2114
@@ -26734,7 +26734,7 @@ region = 10
 settlement = 4
 parts = [["figure", 292], ["civilization", 2]]
 values = [0, 32]
-causes = [2137]
+causes = [131]
 
 [[event]]
 id = 2143
@@ -26796,7 +26796,7 @@ region = 10
 settlement = 4
 parts = [["figure", 293], ["civilization", 2]]
 values = [0, 23]
-causes = [2143]
+causes = [131]
 
 [[event]]
 id = 2149
@@ -26909,7 +26909,7 @@ region = 10
 settlement = 4
 parts = [["figure", 294], ["civilization", 2]]
 values = [1, 24]
-causes = [2154]
+causes = [131]
 
 [[event]]
 id = 2160
@@ -27272,7 +27272,7 @@ region = 10
 settlement = 4
 parts = [["figure", 302], ["civilization", 2]]
 values = [1, 27]
-causes = [2181]
+causes = [131]
 
 [[event]]
 id = 2195
@@ -27603,7 +27603,7 @@ region = 10
 settlement = 4
 parts = [["figure", 309], ["civilization", 2]]
 values = [0, 20]
-causes = [2221]
+causes = [131]
 
 [[event]]
 id = 2227
@@ -28247,7 +28247,7 @@ region = 10
 settlement = 4
 parts = [["figure", 310], ["civilization", 2]]
 values = [0, 30]
-causes = [2267]
+causes = [131]
 
 [[event]]
 id = 2292
@@ -28332,7 +28332,7 @@ region = 9
 settlement = 6
 parts = [["figure", 311], ["civilization", 11]]
 values = [0, 34]
-causes = [2269]
+causes = [1587]
 
 [[event]]
 id = 2300
@@ -28519,7 +28519,7 @@ region = 10
 settlement = 4
 parts = [["figure", 315], ["civilization", 2]]
 values = [0, 26]
-causes = [2297]
+causes = [131]
 
 [[event]]
 id = 2318
@@ -28540,7 +28540,7 @@ region = 9
 settlement = 6
 parts = [["figure", 316], ["civilization", 11]]
 values = [0, 23]
-causes = [2300]
+causes = [1587]
 
 [[event]]
 id = 2320
@@ -28833,7 +28833,7 @@ region = 10
 settlement = 4
 parts = [["figure", 325], ["civilization", 2]]
 values = [1, 18]
-causes = [2342]
+causes = [131]
 
 [[event]]
 id = 2348
@@ -28951,7 +28951,7 @@ region = 9
 settlement = 6
 parts = [["figure", 326], ["civilization", 11]]
 values = [0, 26]
-causes = [2344]
+causes = [1587]
 
 [[event]]
 id = 2360
@@ -29122,7 +29122,7 @@ region = 9
 settlement = 6
 parts = [["figure", 330], ["civilization", 11]]
 values = [0, 25]
-causes = [2363]
+causes = [1587]
 
 [[event]]
 id = 2377
@@ -30475,7 +30475,7 @@ region = 10
 settlement = 4
 parts = [["figure", 333], ["civilization", 2]]
 values = [0, 28]
-causes = [2385]
+causes = [131]
 
 [[event]]
 id = 2508
@@ -30698,7 +30698,7 @@ region = 9
 settlement = 6
 parts = [["figure", 334], ["civilization", 11]]
 values = [0, 33]
-causes = [2389]
+causes = [1587]
 
 [[event]]
 id = 2530
@@ -31671,7 +31671,7 @@ region = 10
 settlement = 4
 parts = [["figure", 349], ["civilization", 2]]
 values = [1, 25]
-causes = [2544]
+causes = [131]
 
 [[event]]
 id = 2624
@@ -32000,7 +32000,7 @@ region = 9
 settlement = 6
 parts = [["figure", 355], ["civilization", 11]]
 values = [0, 36]
-causes = [2635]
+causes = [1587]
 
 [[event]]
 id = 2656
@@ -32185,7 +32185,7 @@ region = 5
 settlement = 24
 parts = [["figure", 350], ["civilization", 6]]
 values = [0, 122]
-causes = [2588]
+causes = [995]
 
 [[event]]
 id = 2674
@@ -32292,7 +32292,7 @@ region = 10
 settlement = 4
 parts = [["figure", 358], ["civilization", 2]]
 values = [0, 24]
-causes = [2663]
+causes = [131]
 
 [[event]]
 id = 2685
@@ -32493,7 +32493,7 @@ region = 10
 settlement = 4
 parts = [["figure", 365], ["civilization", 2]]
 values = [1, 20]
-causes = [2688]
+causes = [131]
 
 [[event]]
 id = 2705
@@ -32547,7 +32547,7 @@ region = 10
 settlement = 4
 parts = [["figure", 368], ["civilization", 2]]
 values = [1, 11]
-causes = [2706]
+causes = [131]
 
 [[event]]
 id = 2710
@@ -32641,7 +32641,7 @@ region = 10
 settlement = 4
 parts = [["figure", 369], ["civilization", 2]]
 values = [0, 28]
-causes = [2713]
+causes = [131]
 
 [[event]]
 id = 2719
@@ -32694,7 +32694,7 @@ region = 5
 settlement = 24
 parts = [["figure", 362], ["civilization", 6]]
 values = [1, 155]
-causes = [2674]
+causes = [995]
 
 [[event]]
 id = 2724
@@ -32721,7 +32721,7 @@ region = 10
 settlement = 4
 parts = [["figure", 370], ["civilization", 2]]
 values = [0, 27]
-causes = [2720]
+causes = [131]
 
 [[event]]
 id = 2727
@@ -32770,7 +32770,7 @@ region = 10
 settlement = 4
 parts = [["figure", 371], ["civilization", 2]]
 values = [0, 15]
-causes = [2727]
+causes = [131]
 
 [[event]]
 id = 2732
@@ -32974,7 +32974,7 @@ region = 5
 settlement = 24
 parts = [["figure", 372], ["civilization", 6]]
 values = [0, 156]
-causes = [2747]
+causes = [995]
 
 [[event]]
 id = 2753
@@ -33084,7 +33084,7 @@ region = 10
 settlement = 4
 parts = [["figure", 374], ["civilization", 2]]
 values = [0, 32]
-causes = [2758]
+causes = [131]
 
 [[event]]
 id = 2764
@@ -33269,7 +33269,7 @@ region = 10
 settlement = 4
 parts = [["figure", 375], ["civilization", 2]]
 values = [0, 38]
-causes = [2768]
+causes = [131]
 
 [[event]]
 id = 2782
@@ -33417,7 +33417,7 @@ region = 10
 settlement = 4
 parts = [["figure", 378], ["civilization", 2]]
 values = [0, 19]
-causes = [2786]
+causes = [131]
 
 [[event]]
 id = 2796
@@ -33428,7 +33428,7 @@ region = 5
 settlement = 24
 parts = [["figure", 373], ["civilization", 6]]
 values = [0, 226]
-causes = [2753]
+causes = [995]
 
 [[event]]
 id = 2797
@@ -33665,7 +33665,7 @@ region = 10
 settlement = 4
 parts = [["figure", 383], ["civilization", 2]]
 values = [0, 18]
-causes = [2807]
+causes = [131]
 
 [[event]]
 id = 2820
@@ -33714,7 +33714,7 @@ region = 5
 settlement = 24
 parts = [["figure", 382], ["civilization", 6]]
 values = [0, 196]
-causes = [2797]
+causes = [995]
 
 [[event]]
 id = 2825
@@ -34019,7 +34019,7 @@ region = 10
 settlement = 4
 parts = [["figure", 389], ["civilization", 2]]
 values = [0, 18]
-causes = [2837]
+causes = [131]
 
 [[event]]
 id = 2856
@@ -34426,7 +34426,7 @@ region = 5
 settlement = 24
 parts = [["figure", 387], ["civilization", 6]]
 values = [0, 234]
-causes = [2825]
+causes = [995]
 
 [[event]]
 id = 2896
@@ -34501,7 +34501,7 @@ region = 10
 settlement = 4
 parts = [["figure", 392], ["civilization", 2]]
 values = [0, 28]
-causes = [2872]
+causes = [131]
 
 [[event]]
 id = 2903
@@ -34523,7 +34523,7 @@ region = 12
 settlement = 29
 parts = [["figure", 396], ["civilization", 15]]
 values = [0, 19]
-causes = [2883]
+causes = [2833]
 
 [[event]]
 id = 2905
@@ -35064,7 +35064,7 @@ region = 10
 settlement = 4
 parts = [["figure", 403], ["civilization", 2]]
 values = [1, 23]
-causes = [2907]
+causes = [131]
 
 [[event]]
 id = 2957
@@ -35473,7 +35473,7 @@ region = 12
 settlement = 29
 parts = [["figure", 410], ["civilization", 15]]
 values = [0, 22]
-causes = [2952]
+causes = [2833]
 
 [[event]]
 id = 2997
@@ -35578,7 +35578,7 @@ region = 10
 settlement = 4
 parts = [["figure", 414], ["civilization", 2]]
 values = [1, 24]
-causes = [2987]
+causes = [131]
 
 [[event]]
 id = 3007
@@ -35713,7 +35713,7 @@ region = 12
 settlement = 29
 parts = [["figure", 415], ["civilization", 15]]
 values = [0, 31]
-causes = [2998]
+causes = [2833]
 
 [[event]]
 id = 3020
@@ -35766,7 +35766,7 @@ region = 10
 settlement = 4
 parts = [["figure", 416], ["civilization", 2]]
 values = [0, 32]
-causes = [3009]
+causes = [131]
 
 [[event]]
 id = 3025
@@ -35787,7 +35787,7 @@ region = 12
 settlement = 29
 parts = [["figure", 419], ["civilization", 15]]
 values = [1, 32]
-causes = [3022]
+causes = [2833]
 
 [[event]]
 id = 3027
@@ -35862,7 +35862,7 @@ region = 6
 settlement = 27
 parts = [["figure", 417], ["civilization", 14]]
 values = [1, 124]
-causes = [3015]
+causes = [2303]
 
 [[event]]
 id = 3034
@@ -35925,7 +35925,7 @@ region = 12
 settlement = 29
 parts = [["figure", 420], ["civilization", 15]]
 values = [1, 18]
-causes = [3027]
+causes = [2833]
 
 [[event]]
 id = 3040
@@ -36987,7 +36987,7 @@ region = 10
 settlement = 4
 parts = [["figure", 421], ["civilization", 2]]
 values = [0, 31]
-causes = [3030]
+causes = [131]
 
 [[event]]
 id = 3145
@@ -37299,7 +37299,7 @@ region = 12
 settlement = 29
 parts = [["figure", 427], ["civilization", 15]]
 values = [0, 37]
-causes = [3045]
+causes = [2833]
 
 [[event]]
 id = 3176
@@ -37985,7 +37985,7 @@ region = 10
 settlement = 4
 parts = [["figure", 438], ["civilization", 2]]
 values = [0, 35]
-causes = [3199]
+causes = [131]
 
 [[event]]
 id = 3245
@@ -38044,7 +38044,7 @@ region = 10
 settlement = 4
 parts = [["figure", 443], ["civilization", 2]]
 values = [1, 13]
-causes = [3245]
+causes = [131]
 
 [[event]]
 id = 3251
@@ -38127,7 +38127,7 @@ region = 10
 settlement = 4
 parts = [["figure", 444], ["civilization", 2]]
 values = [1, 15]
-causes = [3254]
+causes = [131]
 
 [[event]]
 id = 3259
@@ -38242,7 +38242,7 @@ region = 12
 settlement = 29
 parts = [["figure", 437], ["civilization", 15]]
 values = [0, 43]
-causes = [3177]
+causes = [2833]
 
 [[event]]
 id = 3270
@@ -38380,7 +38380,7 @@ region = 10
 settlement = 4
 parts = [["figure", 445], ["civilization", 2]]
 values = [1, 21]
-causes = [3260]
+causes = [131]
 
 [[event]]
 id = 3283
@@ -38521,7 +38521,7 @@ region = 12
 settlement = 29
 parts = [["figure", 446], ["civilization", 15]]
 values = [1, 20]
-causes = [3270]
+causes = [2833]
 
 [[event]]
 id = 3297
@@ -38778,7 +38778,7 @@ region = 6
 settlement = 27
 parts = [["figure", 422], ["civilization", 14]]
 values = [0, 161]
-causes = [3035]
+causes = [2303]
 
 [[event]]
 id = 3322
@@ -38799,7 +38799,7 @@ region = 2
 settlement = 25
 parts = [["figure", 449], ["civilization", 12]]
 values = [1, 149]
-causes = [3279]
+causes = [1953]
 
 [[event]]
 id = 3324
@@ -38895,7 +38895,7 @@ region = 10
 settlement = 4
 parts = [["figure", 454], ["civilization", 2]]
 values = [0, 27]
-causes = [3309]
+causes = [131]
 
 [[event]]
 id = 3333
@@ -38906,7 +38906,7 @@ region = 5
 settlement = 24
 parts = [["figure", 439], ["civilization", 6]]
 values = [0, 191]
-causes = [3229]
+causes = [995]
 
 [[event]]
 id = 3334
@@ -38917,7 +38917,7 @@ region = 12
 settlement = 29
 parts = [["figure", 453], ["civilization", 15]]
 values = [0, 37]
-causes = [3297]
+causes = [2833]
 
 [[event]]
 id = 3335
@@ -39011,7 +39011,7 @@ region = 12
 settlement = 29
 parts = [["figure", 458], ["civilization", 15]]
 values = [1, 20]
-causes = [3335]
+causes = [2833]
 
 [[event]]
 id = 3344
@@ -39168,7 +39168,7 @@ region = 10
 settlement = 4
 parts = [["figure", 460], ["civilization", 2]]
 values = [0, 30]
-causes = [3339]
+causes = [131]
 
 [[event]]
 id = 3359
@@ -39179,7 +39179,7 @@ region = 12
 settlement = 29
 parts = [["figure", 461], ["civilization", 15]]
 values = [0, 25]
-causes = [3344]
+causes = [2833]
 
 [[event]]
 id = 3360
@@ -39370,7 +39370,7 @@ region = 10
 settlement = 4
 parts = [["figure", 462], ["civilization", 2]]
 values = [1, 26]
-causes = [3370]
+causes = [131]
 
 [[event]]
 id = 3379
@@ -39615,7 +39615,7 @@ region = 12
 settlement = 29
 parts = [["figure", 463], ["civilization", 15]]
 values = [0, 34]
-causes = [3372]
+causes = [2833]
 
 [[event]]
 id = 3403
@@ -39754,7 +39754,7 @@ region = 10
 settlement = 4
 parts = [["figure", 465], ["civilization", 2]]
 values = [0, 26]
-causes = [3381]
+causes = [131]
 
 [[event]]
 id = 3416
@@ -39796,7 +39796,7 @@ region = 12
 settlement = 29
 parts = [["figure", 469], ["civilization", 15]]
 values = [0, 27]
-causes = [3403]
+causes = [2833]
 
 [[event]]
 id = 3420
@@ -40142,7 +40142,7 @@ region = 12
 settlement = 29
 parts = [["figure", 473], ["civilization", 15]]
 values = [1, 21]
-causes = [3422]
+causes = [2833]
 
 [[event]]
 id = 3453
@@ -40353,7 +40353,7 @@ region = 10
 settlement = 4
 parts = [["figure", 481], ["civilization", 2]]
 values = [0, 34]
-causes = [3465]
+causes = [131]
 
 [[event]]
 id = 3473
@@ -40383,7 +40383,7 @@ region = 12
 settlement = 29
 parts = [["figure", 480], ["civilization", 15]]
 values = [0, 30]
-causes = [3454]
+causes = [2833]
 
 [[event]]
 id = 3476
@@ -40468,7 +40468,7 @@ region = 10
 settlement = 4
 parts = [["figure", 483], ["civilization", 2]]
 values = [1, 18]
-causes = [3479]
+causes = [131]
 
 [[event]]
 id = 3484
@@ -40740,7 +40740,7 @@ region = 6
 settlement = 27
 parts = [["figure", 457], ["civilization", 14]]
 values = [0, 177]
-causes = [3329]
+causes = [2303]
 
 [[event]]
 id = 3510
@@ -40761,7 +40761,7 @@ region = 12
 settlement = 29
 parts = [["figure", 482], ["civilization", 15]]
 values = [0, 28]
-causes = [3476]
+causes = [2833]
 
 [[event]]
 id = 3512
@@ -40982,7 +40982,7 @@ region = 12
 settlement = 29
 parts = [["figure", 486], ["civilization", 15]]
 values = [1, 29]
-causes = [3512]
+causes = [2833]
 
 [[event]]
 id = 3533
@@ -41056,7 +41056,7 @@ region = 7
 settlement = 5
 parts = [["figure", 418], ["civilization", 1]]
 values = [1, 478]
-causes = [3020]
+causes = [2]
 
 [[event]]
 id = 3540
@@ -41153,7 +41153,7 @@ region = 10
 settlement = 4
 parts = [["figure", 484], ["civilization", 2]]
 values = [0, 37]
-causes = [3488]
+causes = [131]
 
 [[event]]
 id = 3550
@@ -41270,7 +41270,7 @@ region = 6
 settlement = 27
 parts = [["figure", 487], ["civilization", 14]]
 values = [1, 99]
-causes = [3523]
+causes = [2303]
 
 [[event]]
 id = 3561
@@ -41394,7 +41394,7 @@ region = 10
 settlement = 4
 parts = [["figure", 492], ["civilization", 2]]
 values = [1, 16]
-causes = [3553]
+causes = [131]
 
 [[event]]
 id = 3573
@@ -41498,7 +41498,7 @@ region = 12
 settlement = 29
 parts = [["figure", 495], ["civilization", 15]]
 values = [0, 32]
-causes = [3575]
+causes = [2833]
 
 [[event]]
 id = 3583
@@ -41531,7 +41531,7 @@ region = 10
 settlement = 4
 parts = [["figure", 494], ["civilization", 2]]
 values = [0, 31]
-causes = [3573]
+causes = [131]
 
 [[event]]
 id = 3586
@@ -41675,7 +41675,7 @@ region = 10
 settlement = 4
 parts = [["figure", 498], ["civilization", 2]]
 values = [0, 22]
-causes = [3588]
+causes = [131]
 
 [[event]]
 id = 3600
@@ -41686,7 +41686,7 @@ region = 12
 settlement = 29
 parts = [["figure", 497], ["civilization", 15]]
 values = [0, 28]
-causes = [3583]
+causes = [2833]
 
 [[event]]
 id = 3601
@@ -41800,7 +41800,7 @@ region = 10
 settlement = 4
 parts = [["figure", 500], ["civilization", 2]]
 values = [0, 26]
-causes = [3602]
+causes = [131]
 
 [[event]]
 id = 3612
@@ -42082,7 +42082,7 @@ region = 10
 settlement = 4
 parts = [["figure", 502], ["civilization", 2]]
 values = [0, 29]
-causes = [3615]
+causes = [131]
 
 [[event]]
 id = 3639
@@ -42158,7 +42158,7 @@ region = 12
 settlement = 29
 parts = [["figure", 503], ["civilization", 15]]
 values = [0, 42]
-causes = [3625]
+causes = [2833]
 
 [[event]]
 id = 3646
@@ -42283,7 +42283,7 @@ region = 10
 settlement = 4
 parts = [["figure", 505], ["civilization", 2]]
 values = [1, 26]
-causes = [3650]
+causes = [131]
 
 [[event]]
 id = 3658
@@ -42326,7 +42326,7 @@ region = 12
 settlement = 29
 parts = [["figure", 504], ["civilization", 15]]
 values = [1, 41]
-causes = [3648]
+causes = [2833]
 
 [[event]]
 id = 3662
@@ -42411,7 +42411,7 @@ region = 10
 settlement = 4
 parts = [["figure", 506], ["civilization", 2]]
 values = [0, 33]
-causes = [3658]
+causes = [131]
 
 [[event]]
 id = 3670
@@ -42443,7 +42443,7 @@ region = 12
 settlement = 29
 parts = [["figure", 507], ["civilization", 15]]
 values = [1, 24]
-causes = [3662]
+causes = [2833]
 
 [[event]]
 id = 3673
@@ -42580,7 +42580,7 @@ region = 12
 settlement = 29
 parts = [["figure", 515], ["civilization", 15]]
 values = [1, 25]
-causes = [3681]
+causes = [2833]
 
 [[event]]
 id = 3686
@@ -42707,7 +42707,7 @@ region = 10
 settlement = 4
 parts = [["figure", 514], ["civilization", 2]]
 values = [0, 29]
-causes = [3676]
+causes = [131]
 
 [[event]]
 id = 3698
@@ -42770,7 +42770,7 @@ region = 10
 settlement = 4
 parts = [["figure", 522], ["civilization", 2]]
 values = [0, 26]
-causes = [3699]
+causes = [131]
 
 [[event]]
 id = 3704
@@ -42842,7 +42842,7 @@ region = 10
 settlement = 4
 parts = [["figure", 523], ["civilization", 2]]
 values = [0, 23]
-causes = [3706]
+causes = [131]
 
 [[event]]
 id = 3711
@@ -43110,7 +43110,7 @@ region = 12
 settlement = 29
 parts = [["figure", 524], ["civilization", 15]]
 values = [1, 39]
-causes = [3713]
+causes = [2833]
 
 [[event]]
 id = 3737
@@ -43185,7 +43185,7 @@ region = 10
 settlement = 4
 parts = [["figure", 525], ["civilization", 2]]
 values = [0, 28]
-causes = [3724]
+causes = [131]
 
 [[event]]
 id = 3744
@@ -43214,7 +43214,7 @@ region = 12
 settlement = 29
 parts = [["figure", 526], ["civilization", 15]]
 values = [0, 28]
-causes = [3738]
+causes = [2833]
 
 [[event]]
 id = 3747
@@ -43355,7 +43355,7 @@ region = 10
 settlement = 4
 parts = [["figure", 527], ["civilization", 2]]
 values = [1, 26]
-causes = [3749]
+causes = [131]
 
 [[event]]
 id = 3760
@@ -43521,7 +43521,7 @@ region = 12
 settlement = 29
 parts = [["figure", 528], ["civilization", 15]]
 values = [0, 46]
-causes = [3752]
+causes = [2833]
 
 [[event]]
 id = 3776
@@ -43608,7 +43608,7 @@ region = 10
 settlement = 4
 parts = [["figure", 531], ["civilization", 2]]
 values = [0, 32]
-causes = [3766]
+causes = [131]
 
 [[event]]
 id = 3784
@@ -43682,7 +43682,7 @@ region = 12
 settlement = 29
 parts = [["figure", 533], ["civilization", 15]]
 values = [0, 32]
-causes = [3778]
+causes = [2833]
 
 [[event]]
 id = 3791
@@ -43736,7 +43736,7 @@ region = 10
 settlement = 4
 parts = [["figure", 534], ["civilization", 2]]
 values = [0, 26]
-causes = [3784]
+causes = [131]
 
 [[event]]
 id = 3796
@@ -43800,7 +43800,7 @@ region = 12
 settlement = 29
 parts = [["figure", 536], ["civilization", 15]]
 values = [0, 31]
-causes = [3798]
+causes = [2833]
 
 [[event]]
 id = 3802
@@ -43874,7 +43874,7 @@ region = 7
 settlement = 5
 parts = [["figure", 532], ["civilization", 1]]
 values = [0, 378]
-causes = [3776]
+causes = [2]
 
 [[event]]
 id = 3809
@@ -43971,7 +43971,7 @@ region = 12
 settlement = 29
 parts = [["figure", 537], ["civilization", 15]]
 values = [1, 30]
-causes = [3809]
+causes = [2833]
 
 [[event]]
 id = 3818

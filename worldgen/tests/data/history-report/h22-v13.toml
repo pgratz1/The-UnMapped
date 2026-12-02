@@ -1877,7 +1877,7 @@ caused = 1
 region_use = 1
 settlement_use = 1
 salience = 40
-template = "{turned?Turned against|Hating} the {race:plural}, {civilization}{civilization:under} drove them out of {settlement}, where it had {standing?held them as subjects|tolerated them|tolerated them} for {years} {years?year|years}; {people} left."
+template = "{turned?Its heart turned by a dark gift against|Hating} the {race:plural}, {civilization}{civilization:under} drove them out of {settlement}, where it had {standing?held them as subjects|tolerated them|tolerated them} for {years} {years?year|years}; {people} left."
 roles = [["settlement", 4, 1, 1], ["civilization", 3, 1, 1], ["race", 1, 1, 1]]
 values = ["people", "standing", "years", "turned"]
 
@@ -2427,7 +2427,7 @@ caused = 1
 region_use = 1
 settlement_use = 2
 salience = 50
-template = "{artifact}, {artifact:kind} of {god:titled}, turned the heart of {civilization}{civilization:under}{temper?| to war|| to greed}."
+template = "{artifact}, {artifact:kind} of {god:titled}, turned the heart of {civilization}{civilization:under}{deed? to darkness| to war| to conquest| to treachery| against its own subjects| against the gods of others| against its own captains| to cruelty}."
 roles = [["artifact", 10, 1, 1], ["civilization", 3, 1, 1], ["god", 2, 1, 1]]
 values = ["temper", "deed"]
 
@@ -5016,7 +5016,7 @@ region = 15
 settlement = 8
 parts = [["figure", 27], ["civilization", 4]]
 values = [0, 175]
-causes = [248]
+causes = [194]
 
 [[event]]
 id = 257
@@ -7135,7 +7135,7 @@ region = 23
 settlement = 9
 parts = [["figure", 50], ["civilization", 5]]
 values = [0, 47]
-causes = [391]
+causes = [265]
 
 [[event]]
 id = 466
@@ -8059,7 +8059,7 @@ region = 23
 settlement = 9
 parts = [["figure", 62], ["civilization", 5]]
 values = [0, 38]
-causes = [485]
+causes = [265]
 
 [[event]]
 id = 556
@@ -8827,7 +8827,7 @@ region = 23
 settlement = 9
 parts = [["figure", 66], ["civilization", 5]]
 values = [0, 60]
-causes = [573]
+causes = [265]
 
 [[event]]
 id = 634
@@ -9985,7 +9985,7 @@ region = 23
 settlement = 9
 parts = [["figure", 83], ["civilization", 5]]
 values = [1, 43]
-causes = [710]
+causes = [265]
 
 [[event]]
 id = 749
@@ -11363,7 +11363,7 @@ region = 25
 settlement = 14
 parts = [["figure", 101], ["civilization", 6]]
 values = [0, 43]
-causes = [849]
+causes = [566]
 
 [[event]]
 id = 884
@@ -11449,7 +11449,7 @@ region = 23
 settlement = 9
 parts = [["figure", 102], ["civilization", 5]]
 values = [0, 51]
-causes = [851]
+causes = [265]
 
 [[event]]
 id = 892
@@ -11709,7 +11709,7 @@ region = 25
 settlement = 14
 parts = [["figure", 110], ["civilization", 6]]
 values = [0, 39]
-causes = [885]
+causes = [566]
 
 [[event]]
 id = 918

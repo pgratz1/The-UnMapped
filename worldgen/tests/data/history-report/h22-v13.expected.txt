@@ -1,7 +1,7 @@
 # P5-11a 16 item 7: lines the v13 report of H22 (h22-v13.toml) must contain, `<level> <line>`; cut by
 # worldgen/tests/reference/p5_11a_h22_fixture.py from p3_report_reference.py's v13 report of the
 # fixture (the reference's rows; never C++ output).
-full # worldgen history v14
+full # worldgen history v15
 full 16 e11 artifact_made/45: In answer to a hunt begun, Saerigle forged the Spear of Emisa, a spear, for the House of Nife. {@rg14 artifact=ar1 civilization=c1 maker=f3 maker_kind=1 deep=0 gift=1} [causes e10]
 full 818 e78 artifact_made/45: In answer to a champion raised, Hungan the Shield of Battles bestowed Siesi, a hauberk, upon the House of Nife. {@rg14 artifact=ar3 civilization=c1 god=g14 maker_kind=4 deep=0 gift=2} [causes e76]
 full 822 e95 artifact_made/45: Kruskux the Maker of Goblins offered the Sceptre of Alvo, a sceptre, to the House of Nife under the mark it had set. {@rg14 artifact=ar6 civilization=c1 god=g2 maker_kind=4 deep=0 gift=3} [causes e93]
@@ -50,18 +50,18 @@ full   f28 Voshoee the Dark (the Wise before e258): ruler of The Wosk Ring (c4),
 full   f35 Waefi the Dark: ruler of The Wosk Ring (c4), Faerie, 1554-1821, reigned 1674-1821 (reign 4, steady, warlike from 1676); corrupted by ar20 Shotwiesk, then tyranny e300; died 1821 e498
 full   f48 Andrel the Wise: ruler of The House of Nife (c1), Elven, 1576-1941, reigned 1755-1941 (reign 11, peaceable); cast out ar35 The Hammer of Cerol, cast out ar74 Noglil; died 1941 e846
 full   f49 Goummkhou II the Dark: ruler of Clan Durgarin (c3), Dwarven, 1657-1891, reigned 1801-1891 (reign 12, grasping, warlike from 1816); 1 war declared, 1 won, corrupted by ar22 The Moon-Hammer of Liwi, then suppression e453, cast out ar57 The Helm of Thoun; died 1891 e693
-full   f50 Ashil the Dark: ruler of The Duchy of Circon (c5), Human, 1770-1817, reigned 1800-1817 (reign 9, warlike, warlike from 1810, grasping from 1814); 1 war declared, corrupted by ar31 Wuddes, then suppression e392, corrupted by ar32 The Reliquary of Muswack, then exile e421; died 1817 e465
+full   f50 Ashil the Dark: ruler of The Duchy of Circon (c5), Human, 1770-1817, reigned 1800-1817 (reign 9, warlike, dark from 1810, grasping from 1814); 1 war declared, corrupted by ar31 Wuddes, then suppression e392, corrupted by ar32 The Reliquary of Muswack, then exile e421; died 1817 e465
 full   f53 Gorgro the Steadfast: hero of Clan Durgarin (c3), Dwarven, 1739-E; slew Grurk the Gaunt (m8), cast out ar20 Shotwiesk, cast out ar21 Lyglae; bore ar12, ar20, ar21; alive
 full   f61 Darkbrourn the Butcher: general of Clan Durgarin (c3), Dwarven, 1711-1971; 8 battles led, 8 won, corrupted by ar22 The Moon-Hammer of Liwi; bore ar22, ar23; died 1971 e902
 full   f62 Cunedont the Dark: ruler of The Duchy of Circon (c5), Human, 1789-1827, reigned 1817-1827 (reign 10, steady, warlike from 1819); 1 won, corrupted by ar32 The Reliquary of Muswack, then tyranny e486; died 1827 e555
 full   f66 Aliddes the Dark: ruler of The Duchy of Circon (c5), Human, 1800-1860, reigned 1827-1860 (reign 11, warlike, grasping from 1844); corrupted by ar32 The Reliquary of Muswack, then exile e574; died 1860 e633
-full   f73 Ashurd the Dark (the Wise before e640): ruler of The Duchy of Circon (c5), Human, 1830-1894, reigned 1860-1894 (reign 12, peaceable, warlike from 1863, warlike from 1869); 1 war declared, 2 won, 1 realm conquered, corrupted by ar52 Asheasrad, then suppression e641, corrupted by ar32 The Reliquary of Muswack, then exile e652, cast out ar41 The Sword of Teackgent, cast out ar50 Sleezurk's Axe, cast out ar54 The Shield of Sead; died 1894 e705
+full   f73 Ashurd the Dark (the Wise before e640): ruler of The Duchy of Circon (c5), Human, 1830-1894, reigned 1860-1894 (reign 12, peaceable, warlike from 1863, dark from 1869); 1 war declared, 2 won, 1 realm conquered, corrupted by ar52 Asheasrad, then suppression e641, corrupted by ar32 The Reliquary of Muswack, then exile e652, cast out ar41 The Sword of Teackgent, cast out ar50 Sleezurk's Axe, cast out ar54 The Shield of Sead; died 1894 e705
 full   f83 Stant the Dark: ruler of The Duchy of Circon (c5), Human, 1865-1908, reigned 1894-1908 (reign 13, steady, grasping from 1894); corrupted by ar32 The Reliquary of Muswack, then suppression e711; died 1908 e748
 full   f88 Bint the Dark: ruler of The Duchy of Circon (c5), Human, 1880-1919, reigned 1908-1919 (reign 14, peaceable, grasping from 1909); corrupted by ar32 The Reliquary of Muswack, then tyranny e757; died 1919 e784
 full   f93 Aliddes II the Wise: ruler of The Duchy of Circon (c5), Human, 1901-1921, reigned 1919-1921 (reign 15, steady); cast out ar65 Cint; died 1921 e790
 full   f94 Seck the Dark: ruler of The Duchy of Circon (c5), Human, 1901-1943, reigned 1921-1943 (reign 16, steady, grasping from 1924); corrupted by ar32 The Reliquary of Muswack, then tyranny e801; died 1943 e847
-full   f100 Aal'thuurz the Dark: ruler of The Warband of Ghom (c6), Orcish, 1907-1943, reigned 1924-1943 (reign 5, warlike, warlike from 1938); corrupted by ar76 Kraz, then suppression e838; died 1943 e848
-full   f101 Uro'grugh the Dark: ruler of The Warband of Ghom (c6), Orcish, 1925-1968, reigned 1943-1968 (reign 6, warlike, warlike from 1943); corrupted by ar76 Kraz, then tyranny e850; died 1968 e883
+full   f100 Aal'thuurz the Dark: ruler of The Warband of Ghom (c6), Orcish, 1907-1943, reigned 1924-1943 (reign 5, warlike, dark from 1938); corrupted by ar76 Kraz, then suppression e838; died 1943 e848
+full   f101 Uro'grugh the Dark: ruler of The Warband of Ghom (c6), Orcish, 1925-1968, reigned 1943-1968 (reign 6, warlike, dark from 1943); corrupted by ar76 Kraz, then tyranny e850; died 1968 e883
 full   f102 Geam the Dark: ruler of The Duchy of Circon (c5), Human, 1919-1970, reigned 1943-1970 (reign 17, peaceable, warlike from 1944); 1 war declared, corrupted by ar32 The Reliquary of Muswack, then tyranny e852; died 1970 e891
 full   f103 Edeledunt the Steadfast: hero of The Duchy of Circon (c5), Human, 1935-1984; slew The Nog-Nak Brood (m1), cast out ar61 The Shield of Serd, cast out ar68 Deld's Sword; bore ar61, ar68; died 1984 e909
 full   f110 Ghuurkthu the Dark: ruler of The Warband of Ghom (c6), Orcish, 1951-1990, reigned 1968-1990 (reign 7, steady, grasping from 1968); corrupted by ar76 Kraz, then tyranny e886; died 1990 e917
@@ -274,7 +274,7 @@ full sacks_by_corrupted_rulers = 2
 full spoils_by_corrupted = 0
 full betrayals_by_corrupted = 1
 full battles_by_butchers = 6
-summary # worldgen history v14
+summary # worldgen history v15
 summary 1811 e403, e404, e405, e406, e407, e408 artifact_taken/40: After the taking of a city, Clan Durgarin took Shotwiesk, Lyglae and 4 more from the Wosk Ring.
 summary 1814 e440, e441 artifact_taken/40: After the taking of a city, the Duchy of Circon took the Black Ring of Gnasneeb and Bax's Sword from the Baskeeb Mob.
 summary 1821 e504, e505 artifact_recovered/50: After the slaying of its keeper, Clan Durgarin recovered the Silver Axe of Thaellfi and the Silver Sword of Femen from the hoard of Grurk the Gaunt.

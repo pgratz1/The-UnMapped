@@ -2,7 +2,7 @@
 # to calibrate (FA-01 17.3).
 [history.vassalage]
 vassals_max = 3
-submit_permille = 450
+submit_permille = 550
 submit_force_permille = 700
 submit_min_disposition = -700
 submit_full_disposition = 400
@@ -16,20 +16,20 @@ tribute_years = 50
 tribute_permille = 20
 tribute_temper = { steady = 1000, warlike = 1000, peaceable = 700, grasping = 1500, just = 1000 }
 call_defend_permille = 850
-call_attack_permille = 650
+call_attack_permille = 750
 call_weary_years = 50
-call_weary_permille = 600
-call_busy_permille = 300
+call_weary_permille = 900
+call_busy_permille = 100
 call_temper = { steady = 1000, warlike = 1200, peaceable = 700, grasping = 700, just = 1100 }
-call_cold_floor = 300
+call_cold_floor = 500
 forfeit_permille = 30
 refuse_grudge = 100
 defiance_max = 2
 protect_permille = 600
 protect_temper = { steady = 1000, warlike = 1200, peaceable = 900, grasping = 600, just = 1300 }
 vassal_wars_max = 2
-abandoned_years = 100
-rebel_permille = 4
+abandoned_years = 150
+rebel_permille = 6
 rebel_max_permille = 300
 rebel_min_years = 50
 rebel_bar_years = 150
@@ -37,7 +37,7 @@ rebel_force_permille = 700
 rebel_strength_cap = 2000
 rebel_busy_permille = 1500
 rebel_hate_permille = 1000
-rebel_abandoned_permille = 2000
+rebel_abandoned_permille = 3000
 rebel_temper = { steady = 1000, warlike = 1600, peaceable = 500, grasping = 1200, just = 800 }
 rebel_overlord_temper = { steady = 1000, warlike = 1100, peaceable = 700, grasping = 1400, just = 600 }
 weak_force_permille = 600

@@ -1220,5 +1220,5 @@ full sentence After the sack of a city, the Black Shield of Skagg, a shield, was
 full sentence After a raid, the Screamers of Geekrizz carried Iernienn, an orb, off from the Realm of Thisiene to its hoard.
 full sentence After the slaying of its keeper, the Boz-Nik Horde recovered the Black Shield of Kruz, a shield, from the hoard of Old Beerk.
 full sentence The Spear of Sogloci, a spear, was laid in the grave of Caesme of the Realm of Thisiene.
-full sentence The Silver Hauberk of Sasro, a hauberk of Neebgeezz the Maker of Goblins, turned the heart of the Realm of Thisiene under Voceco to greed.
+full sentence The Silver Hauberk of Sasro, a hauberk of Neebgeezz the Maker of Goblins, turned the heart of the Realm of Thisiene under Voceco against its own captains.
 full sentence Zok, a spear of Zushkaaz the Red Banner, turned the heart of Zark of the Boz-Nik Horde, who forsook the realm for the wilds.
