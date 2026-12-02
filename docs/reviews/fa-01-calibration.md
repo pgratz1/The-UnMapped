@@ -74,3 +74,9 @@ Seed 12 (interim values): the extra secessions are all `civ_seceded` caused by `
 
 1. VS5 pooled 49.8% (bound 50), G-B pooled 19.0% (bound 18), bloc max 605 (bound 570, 584 at 0.33.0), freed_by_fall 0 and 2 worlds, blight strength 3 never occurs (`figures.toml`): decide whether to restate or to accept.
 2. The CI1 definition used here differs from the validation's.
+
+## Blight strength (integration part 2, task 1)
+
+Default worlds, seeds 0 to 99 at 1024, generator 0.34.0: 35 blights (kind 92) in 100 worlds. Dead per blight, ascending: 24 26 32 33 34 43 44 79 81 117 128 153 172 180 192 206 206 231 280 295 308 313 319 327 330 343 349 368 387 392 413 475 514 682 920.
+
+With the starting values (200, 1000) no blight reached strength 3 (the largest toll was 920). Chosen values: `blight_strong_dead` 220 (18 of 35 reach at least 2, 51%) and `blight_great_dead` 390 (6 of 35 reach 3, 17%); strengths 1/2/3 are 17/12/6 (49%, 34%, 17%), so each band is at least 15% (spec 17, BL). Strength is a pure function of the stored `dead`, so no second sweep was needed: the dead of a blight do not depend on the bands.
