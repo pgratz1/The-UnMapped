@@ -154,10 +154,10 @@ VassalageSubsystem::VassalageSubsystem(PeoplesSubsystem& peoples, ConflictSubsys
                                        const data::ContentSet& content)
     : VassalageSubsystem(peoples, conflict, alliances, relations, vassalage_tuning_from(content)) {}
 
-VassalageSubsystem::VassalageSubsystem(PeoplesSubsystem& peoples, ConflictSubsystem& conflict,
+VassalageSubsystem::VassalageSubsystem(PeoplesSubsystem& /*peoples*/, ConflictSubsystem& conflict,
                                        AlliancesSubsystem& alliances, RelationsSubsystem& relations,
                                        VassalageTuning tuning)
-    : peoples_(peoples), conflict_(conflict), alliances_(alliances), relations_(relations), tuning_(tuning) {
+    : conflict_(conflict), alliances_(alliances), relations_(relations), tuning_(tuning) {
     if (tuning_.tribute_years < 1 || tuning_.weak_years < 1 || tuning_.submit_force_permille < 1 ||
         tuning_.threat_force_permille < 1 || tuning_.rebel_force_permille < 1) {
         fail("history: vassalage: a divisor of the tuning is below 1");

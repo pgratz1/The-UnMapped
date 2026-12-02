@@ -185,7 +185,6 @@ private:
     void shedding(StepContext& context);
     [[nodiscard]] std::int64_t population(const StepContext& context, std::int64_t civ) const;
 
-    PeoplesSubsystem& peoples_;
     ConflictSubsystem& conflict_;
     AlliancesSubsystem& alliances_;
     RelationsSubsystem& relations_;
@@ -193,8 +192,6 @@ private:
     VassalageTuning tuning_;
     bool prepared_ = false;
     std::int64_t intensity_ = 1000;
-    std::int64_t shelter_years_ = 0;
-    std::int64_t bloc_share_max_ = 500, bloc_lapse_share_ = 700;
 
     std::map<std::int64_t, Bond> bonds_;                            // by vassal
     std::map<std::int64_t, std::vector<std::int64_t>> vassals_of_;  // ascending, rebuilt at each change

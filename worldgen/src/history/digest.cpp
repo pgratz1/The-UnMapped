@@ -3464,9 +3464,12 @@ private:
 
     // P5-04 10.4: a war row that is a war, not an ally's joined row.
     [[nodiscard]] bool principal_war(const db::RelationRow& r) const {
-        return r.kind == "war" && !(kinds_.ally_joined_war != 0 && r.since_event >= 1 &&
-                                    static_cast<std::size_t>(r.since_event) <= events_.size() &&
-                                    kind(r.since_event) == kinds_.ally_joined_war);
+        // FA-01 4.2, 4.3: a vassal's or a protecting overlord's joined row too.
+        if (r.kind != "war" || r.since_event < 1 || static_cast<std::size_t>(r.since_event) > events_.size()) {
+            return r.kind == "war";
+        }
+        const Id k = kind(r.since_event);
+        return k != kinds_.ally_joined_war && k != kinds_.vassal_joined_war && k != kinds_.overlord_defended;
     }
 
     // The participant of `role` (by key) of event e, or 0.

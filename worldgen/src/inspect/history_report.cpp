@@ -2361,10 +2361,15 @@ private:
 
     void open_wars() {
         std::vector<const db::RelationRow*> rows;
+        const Id joined = kind_id("ally_joined_war");
+        const Id vassal_joined = kind_id("vassal_joined_war");  // FA-01 4.2, 4.3
+        const Id defended = kind_id("overlord_defended");
         for (const db::RelationRow& r : t_.relations) {
-            const history::KindDef* joined = v_.catalogue().find("ally_joined_war");
-            if (r.kind == "war" && !r.until &&
-                !(joined != nullptr && r.since_event >= 1 && event(r.since_event).row.kind == joined->id)) {
+            if (r.kind != "war" || r.until) {
+                continue;
+            }
+            const Id k = r.since_event >= 1 ? event(r.since_event).row.kind : 0;
+            if (k != joined && k != vassal_joined && k != defended) {
                 rows.push_back(&r);  // P5-04 10.4: an ally's joined row is not a war
             }
         }
