@@ -1886,3 +1886,13 @@ After the first rarity census (`docs/reviews/rarity-census-0.33.0.md`) the lead 
 - Accepted as very rare (no floor): a last refuge held (1 world of 200), a realm ended by the deep (2), a race with no living realm (0; no race is wiped out, Q-P3-06).
 - To be made more frequent, to the 2% floor at least, by the factions stage or its sub-stages: a ruler corrupted through a faith (2 worlds; the cult-spread retune of Q-P5-11b-6 should help, since more realms will hold a cult as their faith) and settlements ceded, kind 40 (2 worlds; vassalage reworks how wars end, so its spec should look at it).
 - The lead reads the "Yes" as also confirming the three-point reading of the rare-things principle (a floor over many worlds, not in each world; variety per world is the measure; add kinds before raising rates). The census's three kinds that never occur (quiet era 4, plague 12, ruin faded 19) are to be checked by the next validation: retired kinds, or faults.
+
+### Land marked by history: what history records (Paul, 2026-12-01)
+
+The 3D session asked for three readers (entry "3D terrain V3D-09: readers wanted for corrupted woods"): (a) the renaming rule behind a `region_name` row, (b) the land a blight touched, (c) optionally a record of ravaged land by year. The lead recommended (a) and (b) as small values on existing events with the ground derived in P6, and against (c). Paul: "OK a sounds good", then "OK option 1 is fine by me."
+
+- (a) The renaming rule is recorded as a value on kind 43 `region_renamed`, in the next stage that changes world bytes (the factions stage); no schema change.
+- (b) Kind 92 `blight` gains a value for its strength in the same stage (the spec writer checks what the rule already computes); the extent on the ground is not history's.
+- (c) History keeps no per-cell or per-region record of damaged land.
+- P6 derives a stored table of land marks (kind, place, extent, year, causing event) for battlefields, plague and famine villages, blights, ravaged regions and the woods around refuges; the runtime and the 3D view read it. Until then the 3D preview keeps its fixed radius around a blight.
+- For the design doc, section 7 "Land marked by history": history stores a mark's cause, place, year and, where it has one, a strength; the extent of every mark is derived in P6 into a stored table.
