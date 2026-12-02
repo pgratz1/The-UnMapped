@@ -4,6 +4,16 @@ This file holds the detail of every merged stage of The Unmapped, newest first. 
 
 Entries are headed by the generator version where the stage changed the world, or by the date and stage name where it did not. The text of each entry is the stage's record from the README's former Status and Timeline sections.
 
+## 0.34.0 (2026-12-02): FA-01 vassalage
+
+- FA-01 merged on 2026-12-02 (generator 0.34.0, schema 16, history report format v15). It is the first sub-stage of the factions stage, with the rules Paul decided on 2026-12-01.
+- A realm that loses a war may submit to the winner instead of paying the ordinary cost, and a weak realm may submit to a stronger neighbour under threat (about a fifth of submissions). A vassal keeps its land, pays tribute in people, is called to its overlord's wars (it answers about half the calls), and is defended by its overlord. One level only: a vassal has one overlord and no vassals of its own.
+- A bond ends by rebellion (won, or ended by a truce, which frees the vassal), by the overlord's fall, weakness or release, or rarely by absorption. A vassal that defies two calls gives up a town; an overlord away at war raises the chance of rebellion for a century and a half. Event kinds 121 to 128, table rows of relation kind `vassal`, seven new streams (139), tuning in `game/data/history/vassalage.toml`.
+- On 200 default worlds: a submission in 70% and 68% of worlds, a bond standing at the end in 52%, a rebellion in 40% and 39%, ended bonds lasting a median of 645 and 877 years. Worlds in which settlements are ceded rose from 2 to 14 per 100, as Paul asked. Wars (median 25 and 24.5), standing settlements and world generation time are unchanged; no bloc ever holds more than 800 per mille of the land.
+- Also recorded for P6's land marks: the renaming rule as a value on `region_renamed` and a strength of 1 to 3 on `blight`.
+- Report v15: the `[vassalage]` block, the realm lines `overlord:` and `vassals:`, new stats. Viewer: the border between a vassal and its overlord is drawn dim instead of black, the hover text names the overlord, a legend row, and the headless check V0 on a sixth check world (seed 53 at 512).
+- Open: a vassal freed by its overlord's fall is very rare (2 worlds in 200); the world critic's notes (a rebellion "abandoned in its hour of need" in the year its overlord defended it; submissions, rebellions and releases missing from the summary of the busiest worlds; releases and threat submissions that name no reason; long runs of tribute lines); the 24 unit cases of the rule conditions were retired for want of test seams and replaced by the audit's reading and a replay of 110 worlds against the reference.
+
 ## 2026-11-30: 3D terrain track, V3D-10 performance for VR
 
 - V3D-10 merged on 2026-11-30 (no world change). It measures the 3D preview and cuts its load until a headset frame rate is met.

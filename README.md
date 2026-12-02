@@ -57,7 +57,7 @@ What exists today:
 - **A 3D terrain preview** on Terrain3D: a world flown over, with scanned ground textures, tree species by place, ground cover, woods corrupted by the history, and markers.
 - **Identical worlds** on Linux and Windows with GCC, Clang and MSVC, checked in CI.
 
-Paul reviewed and approved P5 on 2026-12-01. Now: the factions stage (vassalage, faiths, guilds and knightly orders founded in history), in five sub-stages (overview spec `docs/specs/fa-00-factions-overview.md`); vassalage is first. Next: P6 Derivation and polish.
+Paul reviewed and approved P5 on 2026-12-01. Now: the factions stage (vassalage, faiths, guilds and knightly orders founded in history), in five sub-stages (overview spec `docs/specs/fa-00-factions-overview.md`). Vassalage, the first, merged on 2026-12-02 (generator 0.34.0): a realm that loses a war or fears a stronger neighbour may submit, pay tribute, be called to its overlord's wars, and rebel. Faiths are next. After the factions stage: P6 Derivation and polish.
 
 ## Timeline
 
@@ -72,6 +72,7 @@ The work is the world generator prototype: seven phases, P0 to P6, that deliver 
 | **P4 Viewer v1** | Timeline, territory by year, markers, browser, history movie | Done 2026-11-24, approved by Paul |
 | **P5 History depth** | Monsters, race relations, alliances, figures, depths, gods and cults, artifacts | All stages merged 2026-11-29, artifact follow-ups and the dark deed on 2026-11-30; approved by Paul 2026-12-01 |
 | **3D terrain track** | A world flown over in 3D on Terrain3D | In progress since 2026-11-27; V3D-01 to V3D-10 merged (performance for VR on 2026-11-30); V3D-11 the headset in build. Open: one driver hang at the flat level with headset resolution on a 2048 map |
+| **Factions** | Vassalage, faiths, the six guilds, knightly orders | Vassalage merged 2026-12-02; faiths next |
 | **P6 Derivation and polish** | Sites, dungeons, quest hooks and spellbooks derived from history; settings on the command line | Not started |
 
 Game milestones: 0 Geography generator (met 2026-11-19); 1 History generator (in progress); 2 Walkable terrain; 3 VR parity; 4 Biomes and wilderness; 5 Settlements; 6 Dungeons; 7 Core play; 8 History in play; 9 Voice dialogue; 10 Spell research (2 to 10 not started). The full milestone text is in the changelog.
@@ -87,9 +88,9 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
 # worldgen report v2
 [meta]
-content_hash = 4b12826caa64b09a82049686063159b13bccc8b365d7fef09dd7fe0978f4b381
+content_hash = e016b9f15daff2739f35de94b8e88dcb1896602392c2b1867e63183f71b77e35
 format = the-unmapped-world
-generator_version = 0.33.0
+generator_version = 0.34.0
 history_end_year = 6000
 param.civs_per_race = auto
 param.divine_activity = normal
@@ -104,7 +105,7 @@ stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history
 ...
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-dbe05d3548032e4477d9f3565077d3e4ec28669525d03b850529e6609f32d6a1
+f7cd5799e5d378ca5844f825aff7a19afeb92d0b80502e92c86ea94672bd9b9e
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png
@@ -114,7 +115,7 @@ Full report and the rest of the output: [`docs/sample-world.md`](docs/sample-wor
 
 ```
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --history
-# worldgen history v14
+# worldgen history v15
 level = summary
 ...
 [ages]
@@ -122,8 +123,8 @@ a1 The Age of Elves: 0-2093, 2094 years; Elves (ra1) made by Esis (g1, good); 1 
 a2 The Age of Goblins: 2094-3326, 1233 years; Goblins (ra2) made by Slatbeex (g2, evil); 2 civilizations founded: 2 at the awakening, 0 by secession
 [chronicle]
 threshold = 46
-events = 1031
-shown = 235
+events = 1078
+shown = 236
 == a1 The Age of Elves: 0-2093
 -- p1 opening: 0-149, 150 years; trigger e1; 8 events
 ...
@@ -132,17 +133,17 @@ c1 The Realm of Lecier
   race: Elf (ra1)
   settlements: 12 founded, 4 held at the end, 5 ruined
   wars: 0 declared, 7 defended; won 1, lost 5, drawn 1, open 0
-  fate: alive in 6000: 1 region, 4 settlements, population 4983
+  fate: alive in 6000: 1 region, 4 settlements, population 5318
   milestones: 5
 ...
 [present]
 year: 6000
-civilizations alive: 11 of 12
+civilizations alive: 12 of 12
 ...
 ...
 ```
 
-The summary of this world is 681 lines: the ages, a chronicle of the 235 most notable of its 1,031 events with every war's declaration, deciding battle and ending, a block per civilization with its wars and adversaries, and the present day with its ruins, refuges, open wars and standing claims.
+The summary of this world is 702 lines: the ages, a chronicle of the 236 most notable of its 1,078 events with every war's declaration, deciding battle and ending, a block per civilization with its wars and adversaries, and the present day with its ruins, refuges, open wars and standing claims.
 
 Full excerpt: [`docs/sample-world.md`](docs/sample-world.md).
 

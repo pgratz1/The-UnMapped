@@ -1964,3 +1964,14 @@ Paul: "1-8 I agree with the recommendations. 9 I like your suggestion." For spec
 9. (The lead's question.) The draft's rule that adds one to a battle's dead until its tolls differ from every earlier battle of the pair is dropped: it met the measure without making the battles read differently. T16 stays a reported rate with the bound of 2 repeated battles per thousand, pooled over both samples.
 
 For the design doc, section 5 (Relations): the rules 1 to 8 in a sentence or two each, once the stage is built and calibrated.
+
+### Vassalage as built (FA-01, generator 0.34.0)
+
+- Date: 2026-12-02
+- Raised by: the lead, at the merge of FA-01
+- Design doc section: 5 (relations between realms, "Blocs")
+- Problem: the design doc names vassalage but not its rules; the schema changed (version 16: relation kind `vassal`, event kinds 121 to 128, values on kinds 43 and 92).
+- Proposal: describe vassalage in section 5 as built from Paul's answers Q-FA-01-1 to 9: one level; a vassal keeps its land, pays tribute in people, answers or refuses its overlord's calls, cedes a town when twice defiant; submission after a lost war or under threat; a truce frees a rebel; absorption is rare; an absent overlord invites rebellion. A bloc counts vassals.
+- Lead rulings at integration (L-V1 to L-V16, `docs/reviews/fa-01-integration-notes.md`), the ones a player can see: a rebellion ended by conquest is lost when the rebel is conquered and neither won nor lost when the overlord is (L-V12); the `vassals:` report line lists ids (L-V11); restated targets: vassal calls joined at least 45% (L-V7), betrayals at most 20% of ended alliances (L-V8), largest bloc at most 620 per mille with the hard bound of 800 unchanged (L-V9); a vassal freed by its overlord's fall is accepted as rare for now (2 worlds in 200) and goes to the rarity census of FA-05 (L-V10).
+- Interim choice: built as above.
+- Status: open (for the design conversation)
