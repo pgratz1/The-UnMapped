@@ -417,7 +417,13 @@ inline World world_of_file(const db::WorldReader& r) {
     auto rc = r.table_rows("region_control");
     REQUIRE_MESSAGE(rc.ok(), "cannot read table region_control");
     w.rc = std::move(rc).value();
-    for (const Row& e : w.base.rows("event")) w.end_of[I(e, 0)] = I(e, 2);
+    // Reading T-R11 (amended at the replay): an event of a quiet phase (kind 2) is bounded by its phase's end year,
+    // since a quiet step's dues run to the step's last year and the rows do not show the step.
+    for (const Row& e : w.base.rows("event")) {
+        const auto ph = w.base.phase.find(I(e, 4));
+        const bool quiet = ph != w.base.phase.end() && I(*ph->second, 2) == 2;
+        w.end_of[I(e, 0)] = quiet ? I(*ph->second, 4) : I(e, 2);
+    }
     for (const Row& x : w.base.rows("relation")) {
         if (S(x, 4) == "vassal") w.vassal.push_back(&x);
     }
@@ -449,11 +455,19 @@ inline std::int64_t rebellion_of_war(const World& w, std::int64_t wd) {
     }
     return 0;
 }
+// Reading T-R29: an ending cites the war's last event (P3-06 7.7), not its declaration, so a war and its ending are
+// joined by the principal `war` row (since_event the war_declared, until_event the ending).
 inline std::int64_t war_ending(const World& w, std::int64_t wd) {
-    for (const char* k : {"peace", "war_won", "truce"}) {
-        for (const std::int64_t e : w.of(k)) {
-            if (w.cites(e, wd)) return e;
-        }
+    for (const Row& r : w.base.rows("relation")) {
+        if (S(r, 4) != "war" || I(r, 7) != wd || null_at(r, 6)) continue;
+        const std::string k = w.key(I(r, 8));
+        return k == "peace" || k == "war_won" || k == "truce" ? I(r, 8) : 0;
+    }
+    return 0;
+}
+inline std::int64_t war_of_ending(const World& w, std::int64_t e) {
+    for (const Row& r : w.base.rows("relation")) {
+        if (S(r, 4) == "war" && !null_at(r, 6) && I(r, 8) == e && w.key(I(r, 7)) == "war_declared") return I(r, 7);
     }
     return 0;
 }
@@ -545,10 +559,9 @@ inline std::vector<std::string> reader_problems(const World& w) {
                 for (const std::int64_t c : w.causes(e)) {
                     const std::string ck = w.key(c);
                     if (ck == "peace" || ck == "war_won" || ck == "truce") {
-                        for (const std::int64_t wd : w.causes(c)) {
-                            const std::int64_t r = w.key(wd) == "war_declared" ? rebellion_of_war(w, wd) : 0;
-                            if (r != 0 && w.one(r, "rebel") == v && w.one(r, "overlord") == o) ok = true;
-                        }
+                        const std::int64_t wd = war_of_ending(w, c);
+                        const std::int64_t r = wd != 0 ? rebellion_of_war(w, wd) : 0;
+                        if (r != 0 && w.one(r, "rebel") == v && w.one(r, "overlord") == o) ok = true;
                     }
                     if (h == 0 && ck == "civ_conquered" && w.one(c, "civilization") == o && w.one(c, "conqueror") == v) ok = true;
                 }
@@ -746,10 +759,17 @@ inline std::vector<std::string> violations(const World& w, const Tuning& t) {
         const std::int64_t end = war_ending(w, wds[0]);
         if (end == 0) continue;
         const std::int64_t win = ending_winner(w, end);
+        // the pair's 126 only (another bond's 126 how 4 may cite the same ending as its overlord's last war end);
+        // a bond that ended during the war (reading T-R26) has none
         std::vector<std::int64_t> freed;
         for (const std::int64_t z : w.of("vassal_freed")) {
-            if (w.cites(z, end)) freed.push_back(z);
+            if (w.cites(z, end) && w.one(z, "vassal") == v && w.one(z, "overlord") == o) freed.push_back(z);
         }
+        bool held = false;
+        for (const Row* r : w.vassal) {
+            if (I(*r, 1) == v && I(*r, 3) == o && I(*r, 7) < e && (open(*r) || I(*r, 8) >= end)) held = true;
+        }
+        if (!held) continue;
         if (w.key(end) == "truce" || win == v) {
             if (freed.size() != 1U || w.val(freed[0], "how") != (w.key(end) == "truce" ? 1 : 0)) {
                 out.push_back("8: e" + n(e) + "'s ending does not free the rebel");
@@ -817,9 +837,8 @@ inline std::vector<std::pair<std::string, std::string>> stats(const World& w) {
     }
     for (const char* k : {"peace", "war_won"}) {
         for (const std::int64_t e : w.of(k)) {
-            bool ind = false;
-            for (const std::int64_t c : w.causes(e)) ind = ind || (w.key(c) == "war_declared" && rebellion_of_war(w, c) != 0);
-            ends += ind ? 0 : 1;
+            const std::int64_t wd = war_of_ending(w, e);
+            ends += wd != 0 && rebellion_of_war(w, wd) != 0 ? 0 : 1;
         }
     }
     for (const std::int64_t x : w.of("settlements_ceded")) {

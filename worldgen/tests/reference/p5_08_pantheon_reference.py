@@ -624,6 +624,8 @@ class Pantheon:
             ev = w.events[e - 1]
             if ev["key"] in ("civ_ended", "civ_conquered"):
                 self.realm_ends.append((_one(w, ev, "civilization"), e))
+            elif ev["key"] == "vassal_absorbed":   # FA-01 6.4: an absorbed realm's end, as a conquest's
+                self.realm_ends.append((_one(w, ev, "vassal"), e))
         self.cursor = last + 1
         self.endings()
 
@@ -658,8 +660,8 @@ class Pantheon:
         for e in range(first, last + 1):
             ev = w.events[e - 1]
             key = ev["key"]
-            if key in ("civ_ended", "civ_conquered"):
-                c = _one(w, ev, "civilization")
+            if key in ("civ_ended", "civ_conquered", "vassal_absorbed"):
+                c = _one(w, ev, "vassal" if key == "vassal_absorbed" else "civilization")   # FA-01 6.4
                 self.realm_ends.append((c, e))
                 self.ended_seen.add(c)
             for g, _i, d in self.deeds_by_kind.get(key, ()):

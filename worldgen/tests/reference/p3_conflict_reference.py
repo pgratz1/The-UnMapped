@@ -184,6 +184,9 @@ FLAGS = dict(
     p511a=False,        # P5-11a 4 (C3 to C6), 5 (casting out), 6 (epithets, gift): p5_11a_followups_reference.py
     # P5-11b (generator 0.33.0)
     p511b=False,        # P5-11b 3, 4 (the dark deed), 5.2 (C7), 5.3, 5.5: p5_11b_dark_deed_reference.py
+    # FA-01 (generator 0.34.0; no VERSIONS entry: served by fa_01_vassalage_reference.use() on the 0.33.0 chain)
+    fa01=False,         # FA-01 9 (kind 43 rule, kind 92 strength), 10 F3 (deaths by age) and the 0.34.0 catalogue
+    vassalage=False,    # FA-01 2 to 8: VassalageSubsystem (fa_01_vassalage_reference.Vassalage) and its seams
     # 22.3's one definition of lying low is lie_low's (pp.World.lying_low); no flag of its own
 )
 FLAGS_017 = ("loss",)
@@ -203,6 +206,7 @@ FLAGS_030 = ("pantheon", "p508")    # P5-08 (generator 0.30.0)
 FLAGS_031 = ("artifacts", "p511")   # P5-11 (generator 0.31.0)
 FLAGS_032 = ("p511a",)              # P5-11a (generator 0.32.0)
 FLAGS_033 = ("p511b",)              # P5-11b (generator 0.33.0)
+FLAGS_034 = ("fa01", "vassalage")    # FA-01 (generator 0.34.0): set by fa_01_vassalage_reference.use()
 VERSIONS = ("0.16.0", "0.17.0", "0.18.0", "0.19.0", "0.20.0", "0.21.0", "0.22.0", "0.23.0", "0.24.0", "0.25.0",
             "0.26.0", "0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0")
 VERSION_EXPLICIT = False   # P5-07 12 item 3: --version given; check-world otherwise reads the world's version
@@ -218,6 +222,8 @@ def overrun_kinds():
 def flag_on(v, k):
     """Whether rule flag k is on at generator v."""
     i = VERSIONS.index(v)
+    if k in FLAGS_034:
+        return i >= 18   # 0.34.0 is not in VERSIONS: off at every served version (fa_01_vassalage_reference.use)
     if k in FLAGS_033:
         return i >= 17
     if k in FLAGS_032:
@@ -568,6 +574,8 @@ KEY_OF.update({k["id"]: k["key"] for k in pe.KINDS_031})   # P5-11: kinds 111 to
 KIND_ID.update({k["key"]: k["id"] for k in pe.KINDS_031 if k["id"] == 118})   # P5-11 7.8: invariant 3's extra cause
 KEY_OF.update({k["id"]: k["key"] for k in pe.KINDS_032})   # P5-11a: kind 119 (integration)
 KIND_ID.update({k["key"]: k["id"] for k in pe.KINDS_032 if k["id"] in (117, 119)})
+KEY_OF.update({k["id"]: k["key"] for k in pe.KINDS_034})   # FA-01: kinds 121 to 128
+KIND_ID.update({k["key"]: k["id"] for k in pe.KINDS_034})
 KEY_OF.update({k["id"]: k["key"] for k in pe.KINDS_033})   # P5-11b: kind 120   # P5-11a 4 C3: invariant 3's cause
 K = KIND_ID
 # r19 23.2 / P3-07 r14 23 item 1: wherever a rule, invariant, statistic or report reads a claim, kinds 20 and 39
@@ -895,6 +903,12 @@ class World(pp.World):
         if conflict and FLAGS["alliances"] and getattr(dat, "alliances", None) is not None:
             import p5_04_alliances_reference as p504
             self.alliances = p504.Alliances(self, dat, inp)
+        # FA-01 2.1: the vassalage subsystem after the alliances, before the figures (its VassalView and VassalTerms
+        # read by conflict and the alliances); None: no view, 0.33.0's rules
+        self.vassalage = None
+        if conflict and FLAGS["vassalage"] and getattr(dat, "vassalage", None) is not None:
+            import fa_01_vassalage_reference as fa01
+            self.vassalage = fa01.Vassalage(self, dat, inp)
         # P5-06: the figures subsystem after the alliances (p5_06_figures_reference.Figures); its FigureView read by
         # conflict (7.2, 7.3, 7.6), peoples (7.4), monsters (7.7) and alliances (7.3); None: no view, 0.26.0's rules
         self.figures = None
@@ -931,6 +945,8 @@ class World(pp.World):
             self.c_t2()                      # T2: conflict (same step)
         if self.alliances is not None:
             self.alliances.t2()              # T2: alliances (P5-04 6.1: after relations, which has no T2)
+        if self.vassalage is not None:
+            self.vassalage.t2()              # T2: vassalage (FA-01 2.1: after alliances)
         self.begin()                         # T3
         if self.figures is not None:
             self.figures.t3()                # T3: figures (P5-06 6.1: the only subsystem of T3)
@@ -961,6 +977,8 @@ class World(pp.World):
             self.race_relations.t6()
         if self.alliances is not None:
             self.alliances.t6()              # T6: alliances (after relations)
+        if self.vassalage is not None:
+            self.vassalage.t6()              # T6: vassalage (FA-01 2.1: housekeeping)
         if self.figures is not None:
             self.figures.t6()                # T6: figures (after alliances)
         if self.pantheon is not None:
@@ -996,6 +1014,8 @@ class World(pp.World):
             self.race_relations.q4()
         if self.alliances is not None:
             self.alliances.q4()             # Q4: alliances (after relations)
+        if self.vassalage is not None:
+            self.vassalage.q4()             # Q4: vassalage (FA-01 2.1)
         if self.figures is not None:
             self.figures.q4()               # Q4: figures (after alliances)
         if self.pantheon is not None:
@@ -1093,6 +1113,8 @@ class World(pp.World):
         if self.alliances is None:
             return fb
         zs = [z for z in self.alliances.allies(b) if z != a and not self.allied(z, a) and self.reaches(z, a)]
+        if self.vassalage is not None:   # FA-01 8.3: the vassals of b too, under the same conditions
+            zs += [z for z in self.vassalage.vassals(b) if z != a and not self.allied(z, a) and self.reaches(z, a)]
         if not zs:
             return fb
         return fb + self.ct["ally_deterrence_permille"] * sum(self.force(z) for z in zs) // 1000
@@ -1261,6 +1283,8 @@ class World(pp.World):
         s = self.share(c)
         if self.alliances is None:
             return s
+        if self.vassalage is not None:   # FA-01 7.1, 8.3: the bloc of allies, vassals and allies' vassals
+            return min(1000, sum(self.share(m) for m in self.vassalage.bloc_members(c)))
         return min(1000, s + sum(self.share(z) for z in self.alliances.allies(c)))
 
     def strengthened(self, f, c):
@@ -1750,6 +1774,8 @@ class World(pp.World):
             for b in al:
                 if a == b or (a, b) not in self.contact:
                     continue
+                if self.vassalage is not None and self.vassalage.bound(a, b):
+                    continue                  # FA-01 8.1: no claim is raised for a bound pair
                 if (a, b) in self.claim or self.at_war(a, b) or not self.past_truce(a, b) or a in low:
                     if (a, b) not in self.claim and self.strain.get((a, b), 0) >= t["claim_strain"] * 1000:
                         self.claim_blocked.add((a, self.phase, "war, truce or hiding"))
@@ -1797,6 +1823,8 @@ class World(pp.World):
                 continue
             if self.at_war(a, b) or not self.past_truce(a, b, y):
                 continue
+            if self.vassalage is not None and self.vassalage.bound(a, b):
+                continue                     # FA-01 8.1 (5.4), reading T-R30: a stale claim of a bound pair
             if FLAGS["lie_low"] and self.hides(a):
                 continue                     # r14 21.10 item 2: the tension skips its pairs as claimant
             if FLAGS["odds"] and self.odds(a, b) < self.odds_min(a):
@@ -1934,6 +1962,8 @@ class World(pp.World):
             for b in self.avc():
                 if b == a or (a, b) not in self.claim or (a, b) not in self.contact:
                     continue
+                if self.vassalage is not None and self.vassalage.bound(a, b):
+                    continue                  # FA-01 8.1: a bound pair is never a candidate (the flare-up pair too)
                 if self.at_war(a, b) or not self.past_truce(a, b):
                     continue
                 if self.year < self.civ(b)["founded_year"] + t["shelter_years"]:
@@ -2629,6 +2659,8 @@ class World(pp.World):
 
     def end_war(self, war, winner, how, kind="peace"):
         e = self.end_war_025(war, winner, how, kind)
+        if self.vassalage is not None and war.get("independence"):
+            self.vassalage.rebellion_ended(war, winner, e)   # FA-01 5.3: after the costs, before 7.10
         if self.alliances is not None:
             # P5-04 7.10, 7.15: after the costs (and the tribute's people), the allies' rows; the winner and loser
             war["spoils_pair"] = (winner, war["b"] if winner == war["a"] else war["a"]) if winner is not None \
@@ -2642,6 +2674,10 @@ class World(pp.World):
         years = self.year - war["start"]
         if not FLAGS["score"]:
             kind = "peace"
+        # FA-01 3.1 (reading T-R24): `submits` is asked before the ending's writes, so "outside war w" is read with w
+        # still open; the draw is keyed at the war's start
+        sub = winner is not None and self.vassalage is not None and not war.get("independence") and \
+            self.vassalage.submits(war, winner, b if winner == a else a)
         war["end_kind"] = kind if winner is not None else "truce"
         if winner is not None:
             L = b if winner == a else a
@@ -2659,6 +2695,13 @@ class World(pp.World):
         self.drop_claims(a, b)
         self.close_war(war, how, winner)
         if winner is None:
+            return e
+        if sub:   # FA-01 3.1: the submission replaces the cost (no cession, foothold cession or tribute)
+            war["cost"] = "submission"
+            self.vassalage.submit(b if winner == a else a, winner, 0, e)
+            return e
+        if war.get("independence") and winner == a:
+            war["cost"] = None   # FA-01 5.2: a rebel that wins pays and takes no cost
             return e
         plan = self.cost_plan(war, winner)
         if plan is None:
@@ -2788,7 +2831,11 @@ class World(pp.World):
                 # r15 21.6: an ending of item 2 in a quiet step writes peace when the loser is exhausted
                 loser = war["b"] if winner == war["a"] else war["a"]
                 kind = "peace" if self.exhausted(war, loser) else "war_won"
-            if winner is None:
+            vq = self.vassalage.q4_budget(war, winner) if self.vassalage is not None else None
+            if vq is not None:
+                if not vq:
+                    continue   # FA-01 3.3, 5.3: the ending waits for a budget
+            elif winner is None:
                 if self.quiet_events_left(min(war["a"], war["b"])) <= 0:
                     continue
             else:

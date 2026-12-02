@@ -14,17 +14,24 @@ What it holds (each as the spec writes it, section numbers in the comments):
     invariants of section 18 that rows can show (1, 2, 3, 5, 6's bound, 7's defiance count, 8, 9, 10, 12, 13), the
     [vassalage] block, the realm lines and the [stats] keys of 16.1.
 
-What it does not hold (reading T-R14, docs/reviews/fa-01-tests-notes.md): the replay of the vassalage subsystem inside
-the 0.33.0 conflict chain (p3_conflict_reference.py). Invariants 4, 6's replayed populations, 7's replayed call
-conditions, 11 (the shares of 7.1 at each year) and 14 (I0) need it; the C++ property tests check 11 through the
-report's `bloc_over_800_years` and 14 by building the history twice. The golden file therefore holds the reference's
-formula vectors now and its world cases at integration (`golden --inputs DIR`, rows-derived lines only).
+  - the replay (class Vassalage, 2 to 8): the subsystem inside the 0.33.0 chain served at 0.34.0 by use() (conflict
+    flags `fa01` and `vassalage`, the catalogue p3_engine_reference.COMPILED_034); its seams are marked "FA-01" in
+    p3_conflict_reference (claims, declarations and the tension of 8.1, deterrence and fear of 8.3, path A and the
+    independence war's ends in end_war, the Q4 budget), p5_04_alliances_reference (7.1's bloc, 7.2, 8.1's calls, 8.2),
+    p5_06_figures_reference (8.5, F3, 9.2), p5_12_renaming_reference (9.1), p5_08_pantheon_reference and
+    p5_11_artifacts_reference (6.4's readers of kind 127) and p5_11b_dark_deed_reference (8.1's deed targets, 12's
+    answer); the invariants 4, 6, 7 and 11 on the replay's decisions (replay_problems) and 14 (i0_differences);
+    the world cases of the golden file are computed by it on stored geographies (`golden --geo DIR`).
 
 Commands (from the repository root):
   python3 -B worldgen/tests/reference/fa_01_vassalage_reference.py units        formulas, tuning, checks by hand
   python3 -B worldgen/tests/reference/fa_01_vassalage_reference.py fixtures     writes and checks the tuning fixtures
   python3 -B worldgen/tests/reference/fa_01_vassalage_reference.py check-world DB [DB ...] [--data ROOT]
-  python3 -B worldgen/tests/reference/fa_01_vassalage_reference.py golden [PATH|-] [--inputs DIR]
+                         [--tuning NAME] [--replay] [--i0]    rows; --replay: the file's history equals the replay's,
+                         and 4, 6, 7, 11 on the replay; --i0: 14 on the world's geography
+  python3 -B worldgen/tests/reference/fa_01_vassalage_reference.py replay DB [DB ...] [--tuning NAME] [--data ROOT]
+  python3 -B worldgen/tests/reference/fa_01_vassalage_reference.py golden [PATH|-] [--geo DIR] [--inputs DIR]
+                         [--data ROOT]    --geo: world cases by replay on DIR/geo-<seed>-<size>.db
   python3 -B worldgen/tests/reference/fa_01_vassalage_reference.py readings
 """
 
@@ -208,7 +215,35 @@ T-R12 (17.2, 16.1) `wars_ended_in_submission_permille`: the denominator counts t
 T-R13 (9.2) With the code defaults (both fields 0) every blight has strength 3.
 T-R15 (15.2 V5, V6) "A year in which their pair's row is in force" includes the row's closing year: 4.1's tribute
      and 4.2's calls come before 6.3's release in T2, so a due paid in the year of a release is inside the bond.
-T-R14 (20.3) The vassalage replay inside p3_conflict_reference.py is not written (see the module docstring).
+T-R14 (20.3) Replaced: the replay is written (class Vassalage; the module docstring lists its seams).
+T-R19 (5.2) The rebel's claim cites the claim loop's own cause (the holder's owner_event of G, else the founding of O's
+     largest settlement seen in G) and the 125, as P5-11b's deed claim does (P11b-R3, the engine's).
+T-R20 (7.2, P5-04 6.3) The formation's bloc test with vassals: the sum of s over members(x) plus the sum over
+     members(y) <= bloc_share_max (6.3's two unclamped sums are each bs(x) + bs(y)), with the step's cached shares.
+T-R21 (P5-04 6.7 item 2) The blocs-too-great pass reads 7.1's bs, literally: a vassal with allies whose overlord's
+     bloc is above bloc_lapse_share sheds its own allies (they are not in that bloc). Not seen in the fixture worlds.
+T-R22 (6.4) An absorption credits no conquest memory (relations' owner-change rule alone: subjects under new rulers);
+     conflict closes V's civilization relations only (its figures' rows close with the figures' realm end, as at a
+     conquest); figures name the overlord by it and end V's figures; artifacts move as M11; the pantheon ends V.
+T-R23 (6.1) A bond with an ended side is not seen by the view or any rule; its 126 (or its drop) waits until conflict's
+     housekeeping has closed the row (a side ended after conflict's housekeeping in the same step).
+T-R24 (3.1) `submits` is asked before the ending's writes (the war still open, the grudge not yet added), the same
+     state the Q4 budget check reads; "outside war w" excludes w's principals and joined records.
+T-R25 (5.3) An independence war ended by search_abandoned leaves its bond as it is (no 126, no bar): V9 names only a
+     peace, war_won or truce.
+T-R26 (5.3) An independence war whose bond ended during it (weakness, release, the overlord's submission) ends as any
+     war (a rebel winner still pays and takes no cost) and writes no 126.
+T-R27 (4.4) The defiant town passes as 3.4 passes, wronged(V, O) gaining its region.
+T-R28 (5.1) Motive 1's cause is the largest war_declared among O's open principal wars; when O fights only as a joined
+     party, the rebellion cites no war for it.
+T-R29 (rows) A war and its ending are joined by the principal war row (since_event the war_declared, until_event the
+     ending), since an ending cites the war's last event: V9, invariant 8, rebellions_lost and
+     wars_ended_in_submission_permille read it (the first draft read the ending's causes). Invariant 8 counts only
+     the pair's 126 and skips a bond that ended during the war (T-R26).
+T-R30 (8.1 with P3-06 5.4) The tension skips a stale claim of a bound pair (raised before the pair became bound, e.g.
+     before the overlord allied with the claimant's foe); 7.2's candidates skip it too.
+T-R11 (amended at the replay) A 122 of a quiet phase (phase kind 2) is bounded by its phase's end year, since a quiet
+     step's dues run to the step's last year, which the rows do not show.
 """
 
 
@@ -645,6 +680,7 @@ class Rows:
         for r in res.get("event_kind_value", []):
             self.val_seq.setdefault(r[0], {})[r[2]] = r[1]
         self.ev = {e[0]: e for e in res.get("event", [])}
+        self.phases = {p[0]: p for p in res.get("phase", [])}
         self.parts, self.vals, self.causes = {}, {}, {}
         for p in res.get("event_participant", []):
             self.parts.setdefault(p[0], []).append(p)
@@ -662,6 +698,12 @@ class Rows:
         self.by_kind = {}
         for e in sorted(self.ev):
             self.by_kind.setdefault(self.key_of.get(self.ev[e][3], ""), []).append(e)
+
+    def bound_year(self, e):
+        """T-R11 (amended at the replay): the year a due paid by e may run to: its phase's end year in a quiet
+        phase (kind 2; a quiet step's dues run to its last year), else its end_year."""
+        ph = self.phases.get(self.ev[e][4])
+        return ph[4] if ph is not None and ph[2] == 2 else self.ev[e][2]
 
     def key(self, e):
         return self.key_of.get(self.ev[e][3], "") if e in self.ev else ""
@@ -728,10 +770,19 @@ def rebellion_of_war(w, wd):
 
 
 def war_ending(w, wd):
-    """The peace, war_won or truce citing wd (0 none)."""
-    for e in w.of("peace", "war_won", "truce"):
-        if wd in w.cause_list(e):
-            return e
+    """The peace, war_won or truce that closed the principal war row opened by wd (0 none). Reading T-R29: an ending
+    cites the war's last event (P3-06 7.7), not its declaration, so the war is found by its `war` row."""
+    for r in w.rel:
+        if r[4] == "war" and r[7] == wd and r[6] is not None:
+            return r[8] if w.key(r[8]) in ("peace", "war_won", "truce") else 0
+    return 0
+
+
+def war_of_ending(w, e):
+    """The war_declared whose principal war row the ending e closed (0 none)."""
+    for r in w.rel:
+        if r[4] == "war" and r[6] is not None and r[8] == e and w.key(r[7]) == "war_declared":
+            return r[7]
     return 0
 
 
@@ -838,10 +889,10 @@ def reader_problems(w):
                 ok = False
                 for c in cs:
                     if w.key(c) in ("peace", "war_won", "truce"):
-                        for wd in w.cause_list(c):
-                            r125 = rebellion_of_war(w, wd) if w.key(wd) == "war_declared" else 0
-                            if r125 and w.one(r125, "rebel") == v and w.one(r125, "overlord") == o:
-                                ok = True
+                        wd = war_of_ending(w, c)
+                        r125 = rebellion_of_war(w, wd) if wd else 0
+                        if r125 and w.one(r125, "rebel") == v and w.one(r125, "overlord") == o:
+                            ok = True
                     if h == 0 and w.key(c) == "civ_conquered" and w.one(c, "civilization") == o and \
                             w.one(c, "conqueror") == v:
                         ok = True
@@ -952,7 +1003,7 @@ def violations(w, t):
         for x in w.of("vassal_tribute"):
             if r[7] in w.cause_list(x) and w.val(x, "forfeit") == 0:
                 K += w.val(x, "periods")
-                if r[5] + K * ty > w.ev[x][2]:
+                if r[5] + K * ty > w.bound_year(x):
                     out.append("6: e%d's periods run past its year" % x)
         if t["defiance_max"] > 0:
             n = 0
@@ -975,7 +1026,12 @@ def violations(w, t):
         end = war_ending(w, wds[0])
         if end:
             win = ending_winner(w, end)
-            freed = [z for z in w.of("vassal_freed") if end in w.cause_list(z)]
+            # the pair's 126 only (a 126 how 4 of another bond may cite the ending as its overlord's last war end);
+            # a bond that ended during the war (reading T-R26) has none
+            freed = [z for z in w.of("vassal_freed") if end in w.cause_list(z) and w.one(z, "vassal") == v and
+                     w.one(z, "overlord") == o]
+            if not any(r[1] == v and r[3] == o and r[7] < e and (r[6] is None or r[8] >= end) for r in vr):
+                continue
             if w.key(end) == "truce" or win == v:
                 if len(freed) != 1 or w.val(freed[0], "how") != (1 if w.key(end) == "truce" else 0):
                     out.append("8: e%d's ending e%d does not free the rebel" % (e, end))
@@ -1050,8 +1106,8 @@ def stats_of_tables(w):
     ind = [d for d in w.of("war_declared") if rebellion_of_war(w, d)]
     lost = sum(1 for d in ind if war_ending(w, d) and ending_winner(w, war_ending(w, d)) ==
                w.one(rebellion_of_war(w, d), "overlord"))
-    ends = [e for e in w.of("peace", "war_won") if not any(w.key(c) == "war_declared" and rebellion_of_war(w, c)
-                                                          for c in w.cause_list(e))]
+    ends = [e for e in w.of("peace", "war_won") if not (war_of_ending(w, e) and
+                                                         rebellion_of_war(w, war_of_ending(w, e)))]
     sub_war = sum(1 for e in sub if w.val(e, "how") == 0)
     c40 = w.of("settlements_ceded")
     bl = [0, 0, 0]
@@ -1157,6 +1213,922 @@ def civ_lines(w, c, level):
             be = bond_end(w, r)
             out.append("    c%d %s: %s, %s" % (r[1], w.name(r[1]), span(r), "standing" if be is None else be[0]))
     return out
+
+
+# ---------------------------------------------------------------------------
+# The replay (2 to 8): VassalageSubsystem inside p3_conflict_reference.World (flags `fa01` and `vassalage`), installed
+# after the alliances; its seams in conflict (claims, declarations, deterrence, fear, end_war, the Q4 budget), the
+# alliances (bloc, formation, origin, calls), figures (8.5, F3, 9.2), renaming (9.1), pantheon, artifacts (6.4's
+# readers) and the dark deed (8.1's targets, 12's answer) are marked "FA-01" in those files.
+# ---------------------------------------------------------------------------
+
+def _pcr():
+    import p3_conflict_reference as pcr
+    return pcr
+
+
+REL = "vassal"
+
+
+class Vassalage:
+    """VassalageSubsystem (2 to 8) with its VassalView and VassalTerms for a conflict World w."""
+
+    def __init__(self, w, dat, inp):
+        import core_reference as cr
+        self.w = w
+        self.t = dat.vassalage
+        self.at = dat.alliances
+        for s in STREAMS:
+            w.keys[s] = cr.stream_key(inp.seed, s)
+        self.bonds = {}          # vassal -> {o, since, event, next, weak_since, defiance, ab_until, ab_war, barred, closed}
+        self.cursor = 1
+        self.answered = set()    # 12, 5.1 step 4: wars answered in their own step (skipped and erased by the log)
+        self.count = {k[0]: 0 for k in KINDS}   # 14.1 telling
+        self.log = []            # decisions, for the replay invariants (not state)
+        self.draws = 0
+        self.ended = []          # (vassal, overlord, bond event, since, next, year) of every dropped bond
+        al = w.alliances
+        if al is not None:       # invariant 11: the bloc shares of the alliance's pair before and after forming
+            orig = al.form
+
+            def form(x, y, *a, **k):
+                before = (al.bs(x), al.bs(y))
+                orig(x, y, *a, **k)
+                self.log.append(("bloc", w.year, len(w.events), before, (al.bs(x), al.bs(y))))
+            al.form = form
+
+    # --- the VassalView (2.3) and 7.1, 8.1. Reading T-R23: a bond with an ended side, or one marked closed while
+    # its 126 waits for a quiet budget, is not seen by the view or the rules; only housekeeping acts on it.
+    def _live(self, v):
+        b = self.bonds.get(v)
+        return b is not None and not b["closed"] and self.w.alive(v) and self.w.alive(b["o"])
+
+    def overlord(self, c):
+        return self.bonds[c]["o"] if self._live(c) else 0
+
+    def vassals(self, c):
+        return [v for v in sorted(self.bonds) if self.bonds[v]["o"] == c and self._live(v)]
+
+    def bond_event(self, v):
+        return self.bonds[v]["event"] if self._live(v) else 0
+
+    def allies(self, c):
+        return self.w.allies_of(c)
+
+    def bloc_members(self, c):
+        o = self.overlord(c)
+        base = o if o else c
+        out = {base} | set(self.allies(base)) | set(self.vassals(base))
+        for z in self.allies(base):
+            out |= set(self.vassals(z))
+        return sorted(out)
+
+    def bs(self, c):
+        """7.1 with the live shares."""
+        return min(1000, sum(self.w.share(m) for m in self.bloc_members(c)))
+
+    def bound(self, a, b):
+        oa, ob = self.overlord(a), self.overlord(b)
+        if oa == 0 and ob == 0:
+            return False
+        return bound({a: oa, b: ob}, self.w.allied, a, b)
+
+    # --- reads
+    def free(self, c):
+        w = self.w
+        cv = w.civ(c)
+        return cv["ended_year"] is None and w.visible(cv) and not w.hides(c)
+
+    def tau(self, c):
+        fv = self.w.figures
+        return fv.temper(c) if fv is not None else -1
+
+    def f(self, c):
+        return self.w.force(c)
+
+    def d(self, x, y):
+        return self.w.disp(x, y)
+
+    def seat(self, c):
+        cv = self.w.civ(c)
+        return self.w.stl(cv["capital"])["region"] if cv["capital"] else cv["home_region"]
+
+    def draw(self, stream, a, b, k, year=None):
+        import p3_names_reference as pnr
+        self.draws += 1
+        if year is None:
+            return self.w.draw(stream, a, b, k)
+        return pnr.draw(self.w.keys[stream], year, a, b, k)
+
+    def quiet(self):
+        return self.w.quiet_used is not None
+
+    def qel(self, c):
+        return self.w.quiet_events_left(c)
+
+    def attacking_now(self, c):
+        return any(war["open"] and war["a"] == c for war in self.w.wars)
+
+    def serving(self, v, o):
+        return any(war["open"] and any(r["open"] and r["z"] == v and r["partner"] == o for r in war.get("allies", ()))
+                   for war in self.w.wars)
+
+    def corrupt_event(self, c):
+        w = self.w
+        if w.figures is None or w.artifacts is None:
+            return 0
+        return w.figures.reign_brief(c)["corrupt_event"]
+
+    # --- writes
+    def emit(self, key, participants, values=(), causes=(), region=0, settlement=0, tell=True):
+        n = self.count[K[key]]
+        self.count[K[key]] += 1
+        vals = tuple(values) + ((n % 3,) if tell else ())
+        return self.w.append(key, region=region, settlement=settlement, participants=participants, values=vals,
+                             causes=tuple(sorted(set(causes) - {0})))
+
+    def credit(self, a, b, units, e):
+        """8.7: RelationsSubsystem::credit (acts only when the races differ)."""
+        w = self.w
+        rel = w.race_relations
+        ra, rb = w.race_c(a), w.race_c(b)
+        if rel is None or ra == rb:
+            return
+        rel.credit(ra, rb, units, e)
+
+    def close(self, v, e):
+        self.w.close_rel(_pcr().rel_key(v, self.bonds[v]["o"], REL), e)
+
+    def drop(self, v):
+        b = self.bonds.pop(v)
+        self.ended.append((v, b["o"], b["event"], b["since"], b["next"], self.w.year))
+
+    def free_bond(self, v, how, causes):
+        """126 with `how`, the row closed with it, the bond dropped."""
+        o = self.bonds[v]["o"]
+        e = self.emit("vassal_freed", (("vassal", CIV, v), ("overlord", CIV, o)), (how,), causes)
+        self.close(v, e)
+        self.drop(v)
+        return e
+
+    # --- 3.1 VassalTerms
+    def at_war_outside(self, L, W, wid):
+        """A4: L at war (principal or joined) with W, an ally of W or a vassal of W, outside war wid."""
+        xs = {W} | set(self.allies(W)) | set(self.vassals(W))
+        for war in self.w.wars:
+            if not war["open"] or war["w"] == wid:
+                continue
+            if any({war["a"], war["b"]} == {L, x} for x in xs):
+                return True
+            for r in war.get("allies", ()):
+                if r["open"] and any({r["z"], r["enemy"]} == {L, x} for x in xs):
+                    return True
+        return False
+
+    def bloc_ok(self, W, L):
+        """7.2."""
+        return self.bs(W) + self.w.share(L) <= self.at["bloc_share_max"]
+
+    def submits(self, war, W, L, log=True):
+        t = self.t
+        wid = war["w"]
+        fL, fW = self.f(L), self.f(W)
+        cond = submit_conditions(t, self.free(W), self.free(L), self.overlord(W), self.overlord(L),
+                                 len(self.vassals(W)), fL, fW, self.at_war_outside(L, W, wid), self.bloc_ok(W, L))
+        if cond:
+            if log:
+                self.log.append(("submit", self.w.year, wid, W, L, cond, None))
+            return False
+        d, tw, tl = self.d(W, L), self.tau(W), self.tau(L)
+        p = submit_p(t, fL, fW, d, tw, tl)
+        u = self.draw("hist.vassalage.submit", wid, L, 0, year=war["start"])
+        yes = _pcr().chance_pm(u, p)
+        if log:
+            self.log.append(("submit", self.w.year, wid, W, L, 0, (fL, fW, d, tw, tl, p, u, yes)))
+        return yes
+
+    def foothold_region(self, V, O):
+        w = self.w
+        cap = w.civ(V)["capital"]
+        by = {}
+        for s in w.standing_of(V):
+            if w.owner[s["region"]][0] == O:
+                by.setdefault(s["region"], []).append(s)
+        cands = [(r, len(ss), sum(s["population"] for s in ss)) for r, ss in sorted(by.items())
+                 if not any(s["id"] == cap for s in ss)]
+        return foothold_region(cands)
+
+    def submit_budget(self, V, O):
+        return submit_budget(V, O, self.vassals(V), self.foothold_region(V, O) != 0)
+
+    def pass_settlements(self, ids, V, O, R, ec):
+        """3.4: 20.27 item 1's procedure; no set_region_owner."""
+        w = self.w
+        race_o = w.race_c(O)
+        for sid in ids:
+            s = w.stl(sid)
+            excess = max(0, s["population"] - 2 * w.geo.capacity(R, race_o))
+            if excess:
+                s["population"] -= excess
+                w.refugees(V, s, excess, ec)
+            s["owner_civ"] = O
+            s["owner_event"] = ec
+            w.version += 1
+        w.wrong(V, O, R)
+
+    def yield_footholds(self, V, O, cause):
+        w = self.w
+        R = self.foothold_region(V, O)
+        if not R:
+            return 0
+        ids = sorted(s["id"] for s in w.standing_of(V) if s["region"] == R)
+        ec = w.append("settlements_ceded", region=R, participants=(("from", CIV, V), ("to", CIV, O)) +
+                      tuple(("settlement", SETTLEMENT, x) for x in ids[:_pcr().MAX_PARTICIPANTS]), causes=(cause,))
+        self.pass_settlements(ids, V, O, R, ec)
+        return ec
+
+    def yield_settlement(self, sid, V, O, cause):
+        """4.4 (reading T-R27: passed as 3.4 passes, wronged included)."""
+        w = self.w
+        R = w.stl(sid)["region"]
+        ec = w.append("settlements_ceded", region=R, participants=(("from", CIV, V), ("to", CIV, O),
+                                                                     ("settlement", SETTLEMENT, sid)), causes=(cause,))
+        self.pass_settlements([sid], V, O, R, ec)
+        return ec
+
+    def submit(self, V, O, how, cause):
+        """3.3."""
+        w, t = self.w, self.t
+        before = self.bs(O)
+        e = self.emit("vassal_submitted", (("vassal", CIV, V), ("overlord", CIV, O)), (how,), (cause,),
+                      region=self.seat(V))
+        w.open_rel(_pcr().rel_key(V, O, REL), e)
+        for z in sorted(({O} | set(self.allies(O)) | set(self.vassals(O))) - {V}):
+            w.zero_strain(V, z)
+            w.drop_claims(V, z)
+        for u in self.vassals(V):
+            self.free_bond(u, 3, (e,))
+        self.yield_footholds(V, O, e)
+        self.credit(V, O, -t["submit_memory"], e)
+        self.bonds[V] = dict(o=O, since=w.year, event=e, next=w.year + t["tribute_years"], weak_since=0, defiance=0,
+                             ab_until=0, ab_war=0, barred=0, closed=False)
+        self.log.append(("bloc", w.year, e, (before,), (self.bs(O),)))
+        return e
+
+    def rebellion_ended(self, war, winner, e):
+        """5.3 (reading T-R26: an independence war whose bond ended before it does nothing here)."""
+        V, O = war["a"], war["b"]
+        b = self.bonds.get(V)
+        if b is None or b["o"] != O or not self._live(V):
+            return
+        if winner == V:
+            self.free_bond(V, 0, (e,))
+        elif winner is None:
+            self.free_bond(V, 1, (e,))
+        else:
+            b["barred"] = self.w.year + self.t["rebel_bar_years"]
+            b["defiance"] = 0
+            b["ab_until"] = 0
+
+    def q4_budget(self, war, winner):
+        """3.3 and 5.3 in Q4: True or False for an ending vassalage bears on, None to leave it to conflict."""
+        w = self.w
+        a, b = war["a"], war["b"]
+        need = {}
+        if war.get("independence"):
+            ch = winner if winner is not None else min(a, b)
+            need[ch] = 1
+            if winner is not None and winner == b:
+                if w.cost_plan(war, winner) is not None:
+                    need[a] = need.get(a, 0) + 1
+            elif self._live(a) and self.bonds[a]["o"] == b:
+                need[a] = need.get(a, 0) + 1
+            return all(self.qel(c) >= n for c, n in need.items())
+        if winner is None:
+            return None
+        L = b if winner == a else a
+        if not self.submits(war, winner, L, log=False):
+            return None
+        need[winner] = 1
+        for c, n in self.submit_budget(L, winner):
+            need[c] = need.get(c, 0) + n
+        return all(self.qel(c) >= n for c, n in need.items())
+
+    # --- 6.1
+    def housekeeping(self):
+        w = self.w
+        for V in sorted(self.bonds):
+            b = self.bonds[V]
+            O = b["o"]
+            if _pcr().rel_key(V, O, REL) in w.relations and (not w.alive(V) or not w.alive(O)):
+                continue   # T-R23: conflict has not yet closed the row of an ended side
+            if not w.alive(V):
+                self.drop(V)
+                continue
+            if not w.alive(O):
+                E = w.civ(O)["ending_event"]
+                ev = w.events[E - 1]
+                conq = [x for (_i, s, _t, x) in ev["participants"] if s == 2] if ev["key"] == "civ_conquered" else []
+                how = 0 if conq == [V] else 2
+                if self.quiet() and self.qel(V) < 1:
+                    b["closed"] = True
+                    continue
+                e = self.emit("vassal_freed", (("vassal", CIV, V), ("overlord", CIV, O)), (how,), (E,))
+                self.drop(V)
+                self.log.append(("fall", w.year, V, O, how, e))
+            elif b["closed"]:
+                b["closed"] = False   # cannot happen: closed only while O has ended
+
+    # --- 4.2, 4.3 the log
+    def read_log(self):
+        w = self.w
+        last = len(w.events)
+        first = self.cursor
+        self.cursor = last + 1
+        for e in range(first, last + 1):
+            ev = w.events[e - 1]
+            if ev["key"] != "war_declared":
+                continue
+            if e in self.answered:
+                self.answered.discard(e)
+                continue
+            a = [x for (_i, rs, _t, x) in ev["participants"] if rs == 1][0]
+            b = [x for (_i, rs, _t, x) in ev["participants"] if rs == 2][0]
+            self.answer(e, a, b)
+
+    def answer_declaration(self, wd):
+        """12: 4.2 and 4.3 now, for a war declared outside conflict's T2."""
+        ev = self.w.events[wd - 1]
+        a = [x for (_i, rs, _t, x) in ev["participants"] if rs == 1][0]
+        b = [x for (_i, rs, _t, x) in ev["participants"] if rs == 2][0]
+        self.answer(wd, a, b)
+        self.answered.add(wd)
+
+    def answer(self, wd, a, b):
+        O = self.overlord(b)
+        if O and O != a:
+            self.protect(wd, a, b, O)
+        for V in self.vassals(b):
+            self.call(wd, V, 0, b, a, (a, b))
+        for V in self.vassals(a):
+            self.call(wd, V, 1, a, b, (a, b))
+
+    def call(self, wd, V, side, p, e, ab):
+        w, t = self.w, self.t
+        Y = w.year
+        made = self.free(V) and V not in ab and not w.at_war(V, e) and not w.allied(V, e) and w.war_open(wd) and \
+            w.reaches(V, e) and Y >= w.civ(e)["founded_year"] + w.ct["shelter_years"]
+        if not made:
+            self.log.append(("call", Y, wd, V, side, False, 0))
+            return
+        b = self.bonds[V]
+        lwe = w.last_war_end(V)
+        base, fs = call_factors(t, side, Y, lwe[0] if lwe[1] else None, w.open_wars_of(V), self.tau(V),
+                                self.d(V, p))
+        pch = chain(base, fs, 1000)
+        u = self.draw("hist.vassalage.call", wd, V, 0)
+        parts = (("vassal", CIV, V), ("overlord", CIV, p), ("enemy", CIV, e))
+        if _pcr().chance_pm(u, pch):
+            ej = self.emit("vassal_joined_war", parts, (side,), (wd, b["event"]))
+            w.join_war(wd, V, side, ej)
+            self.credit(V, p, t["join_memory"], ej)
+            self.log.append(("call", Y, wd, V, side, True, ej))
+            return
+        motive = refusal_motive(fs)
+        cnt = counted(motive)
+        er = self.emit("vassal_refused", parts, (motive, cnt), {wd, b["event"]} | ({lwe[1]} if motive == 1 else set()),
+                       tell=False)
+        self.log.append(("call", Y, wd, V, side, True, er))
+        if not cnt:
+            return
+        if not w.last_refuge_of(V):
+            n = forfeit_n(t, sum(s["population"] for s in w.svis_seen(V)))
+            if n > 0:
+                ef = self.emit("vassal_tribute", (("payer", CIV, V), ("payee", CIV, p)), (n, 0, 1, 0), (er,),
+                               tell=False)
+                w.casualties(V, n, ef, None)
+        w.add_grudge(p, V, t["refuse_grudge"])
+        self.credit(V, p, -t["refuse_memory"], er)
+        b["defiance"] += 1
+        if t["defiance_max"] > 0 and b["defiance"] >= t["defiance_max"]:
+            sid = self.defiant_town(V, p)
+            if sid:
+                self.yield_settlement(sid, V, p, er)
+            self.log.append(("defiance", Y, V, p, er, sid))
+            b["defiance"] = 0
+
+    def defiant_town(self, V, O):
+        """4.4: the candidate settlement, 0 none."""
+        w = self.w
+        fr = {x[0] for x in w.front(O, V)}
+        cap = w.civ(V)["capital"]
+        cands = []
+        for s in w.svis_seen(V):
+            R = s["region"]
+            if s["id"] == cap or R not in fr:
+                continue
+            if w.owner[R][0] != V or sum(1 for x in w.standing_of(V) if x["region"] == R) >= 2:
+                cands.append((s["id"], s["population"]))
+        return defiant_town(cands)
+
+    def protect(self, wd, a, b, O):
+        w, t = self.w, self.t
+        made = self.free(O) and not w.at_war(O, a) and not w.allied(O, a) and w.war_open(wd) and w.reaches(O, a) and \
+            w.open_wars_of(O) < t["vassal_wars_max"]
+        if not made:
+            self.log.append(("protect", w.year, wd, O, False, 0))
+            return
+        bb = self.bonds[b]
+        p = protect_p(t, self.f(O), self.f(b), self.f(a), w.open_wars_of(O), self.tau(O))
+        u = self.draw("hist.vassalage.protect", wd, O, 0)
+        if _pcr().chance_pm(u, p):
+            e = self.emit("overlord_defended", (("overlord", CIV, O), ("vassal", CIV, b), ("enemy", CIV, a)), (),
+                          (wd, bb["event"]))
+            w.join_war(wd, O, 0, e)
+            self.credit(b, O, t["join_memory"], e)
+            self.log.append(("protect", w.year, wd, O, True, e))
+        else:
+            bb["ab_until"] = w.year + t["abandoned_years"]
+            bb["ab_war"] = wd
+            self.log.append(("protect", w.year, wd, O, True, 0))
+
+    # --- 5
+    def rebel_goal(self, V, O):
+        w = self.w
+        fr = w.allowed(V, O, w.front(V, O))
+        if not fr:
+            return 0
+        import p5_11b_dark_deed_reference as p511b
+        return p511b.claim_goal(w, V, O, fr)
+
+    def rebel_declare(self, V, O, cause):
+        w = self.w
+        pcr = _pcr()
+        G = self.rebel_goal(V, O)
+        if not G:
+            pcr.fatal("history: conflict: rebel_declare(%d, %d): no goal" % (V, O))
+        # reading T-R19: the claim cites the claim loop's own cause, as P5-11b's deed claim (P11b-R3), and the 125
+        if w.owner[G][0] == O:
+            x = w.append("claim", region=G, participants=(("claimant", CIV, V), ("holder", CIV, O)),
+                         causes=tuple(sorted({w.owner[G][1], cause} - {0})))
+        else:
+            ss = [s for s in w.svis_seen(O) if s["region"] == G]
+            lc = min(ss, key=lambda s: (-s["population"], s["id"]))["founding_event"]
+            ids = sorted(s["id"] for s in ss)[:pcr.MAX_PARTICIPANTS]
+            x = w.append("claim_settlements", region=G, participants=(("claimant", CIV, V), ("holder", CIV, O)) +
+                         tuple(("settlement", SETTLEMENT, s) for s in ids), causes=tuple(sorted({lc, cause} - {0})))
+        w.claim[(V, O)] = (x, G)
+        wd = w.declare(V, O, False)
+        if wd is None:
+            pcr.fatal("history: conflict: rebel_declare(%d, %d): the claim was dropped" % (V, O))
+        w.war_index[wd]["independence"] = True
+        return wd
+
+    def rebellions(self):
+        w, t = self.w, self.t
+        Y = w.year
+        for V in sorted(self.bonds):
+            if not self._live(V):
+                continue
+            b = self.bonds[V]
+            O = b["o"]
+            if not (Y - b["since"] >= t["rebel_min_years"] and Y >= b["barred"]):
+                continue
+            if not (self.free(V) and self.free(O)) or self.attacking_now(V) or self.serving(V, O):
+                continue
+            if not w.reaches(V, O) or not self.rebel_goal(V, O) or t["rebel_permille"] <= 0:
+                continue
+            ow = w.open_wars_of(O)
+            fx = rebel_factors(t, Y, self.f(V), self.f(O), ow, self.d(V, O), b["ab_until"], self.tau(V), self.tau(O))
+            p = rebel_p(t, w.intensity, fx)
+            u = self.draw("hist.vassalage.rebel", V, O, 0)
+            yes = _pcr().chance_pm(u, p)
+            self.log.append(("rebel", Y, V, O, p, u, yes))
+            if not yes:
+                continue
+            cev = self.corrupt_event(V)
+            ab = b["ab_until"] != 0 and b["ab_until"] >= Y
+            motive = rebel_motive(cev, ab, fx)
+            causes = {b["event"]}
+            if motive == 1:
+                # reading T-R28: O's open principal wars; none (O fights only as a joined ally): no cause for it
+                ws = [war["w"] for war in w.wars if war["open"] and O in (war["a"], war["b"])]
+                if ws:
+                    causes.add(max(ws))
+            elif motive == 3:
+                rel = w.race_relations
+                ra, ro = w.race_c(V), w.race_c(O)
+                h = rel.hatred_event(ra, ro) if rel is not None and ra != ro else 0
+                if h:
+                    causes.add(h)
+            elif motive == 5:
+                causes.add(cev)
+            elif motive == 6:
+                causes.add(b["ab_war"])
+            e = self.emit("vassal_rebelled", (("rebel", CIV, V), ("overlord", CIV, O)), (motive,), causes,
+                          region=self.seat(V))
+            self.credit(V, O, -t["rebel_memory"], e)
+            wd = self.rebel_declare(V, O, e)
+            al = w.alliances
+            if al is not None:   # AlliancesSubsystem::answer_declaration(ctx, w, false)
+                al.betrayal(wd, V, O)
+                al.trade_war(wd, V, O)
+                al.calls(wd, V, O)
+                al.answered.add(wd)
+            self.answer(wd, V, O)
+            self.answered.add(wd)
+
+    # --- 4.1
+    def tribute(self):
+        w, t = self.w, self.t
+        Y, L, q = w.year, w.years, self.quiet()
+        ty = t["tribute_years"]
+        for V in sorted(self.bonds):
+            if not self._live(V):
+                continue
+            b = self.bonds[V]
+            O = b["o"]
+            if not tribute_due(Y, L, b["next"], q):
+                continue
+            k = tribute_k(Y, L, b["next"], ty, q)
+            P = sum(s["population"] for s in w.svis_seen(V))
+            tau = self.tau(O)
+            n = 0 if w.last_refuge_of(V) else tribute_n(t, P, tau, k)
+            if n > 0:
+                if q and self.qel(V) < 1:
+                    self.log.append(("tribute-wait", Y, V, O))
+                    continue
+                e = self.emit("vassal_tribute", (("payer", CIV, V), ("payee", CIV, O)), (n, k, 0), (b["event"],))
+                w.casualties(V, n, e, None)
+                self.log.append(("tribute", Y, V, O, e, P, tau, k, n))
+            b["next"] += k * ty
+
+    # --- 6.2 to 6.4, 7.3
+    def weak(self):
+        w, t = self.w, self.t
+        Y = w.year
+        for V in sorted(self.bonds):
+            if not self._live(V):
+                continue
+            b = self.bonds[V]
+            O = b["o"]
+            ws, freed = weak_step(t, Y, self.f(O), self.f(V), b["weak_since"])
+            b["weak_since"] = ws
+            if not freed:
+                continue
+            if self.quiet() and self.qel(V) < 1:
+                continue
+            lwe = w.last_war_end(O)
+            self.free_bond(V, 4, (b["event"], lwe[1]))
+
+    def release(self):
+        w, t = self.w, self.t
+        Y = w.year
+        for V in sorted(self.bonds):
+            if not self._live(V):
+                continue
+            b = self.bonds[V]
+            O = b["o"]
+            if not release_eligible(t, Y, b["since"], self.d(O, V), self.serving(V, O)):
+                continue
+            p = release_p(t, self.tau(O), w.years if self.quiet() else None)
+            if not _pcr().chance_pm(self.draw("hist.vassalage.release", V, O, 0), p):
+                continue
+            if self.quiet() and self.qel(V) < 1:
+                continue
+            e = self.free_bond(V, 5, (b["event"],))
+            self.credit(V, O, t["release_memory"], e)
+
+    def absorb(self):
+        w, t = self.w, self.t
+        pcr = _pcr()
+        Y = w.year
+        for V in sorted(self.bonds):
+            if not self._live(V):
+                continue
+            b = self.bonds[V]
+            O = b["o"]
+            r = w.race_c(V)
+            last = [c["id"] for c in w.civs if c["ended_year"] is None and c["race"] == r] == [V]
+            at_war = any(k[4] == "war" and k[0] == CIV and k[2] == CIV and V in (k[1], k[3]) for k in w.relations)
+            if not absorb_eligible(t, Y, b["since"], self.f(V), self.f(O), r == w.race_c(O), self.d(O, V), last,
+                                   at_war):
+                continue
+            p = absorb_p(t, self.tau(O), w.years if self.quiet() else None)
+            if not pcr.chance_pm(self.draw("hist.vassalage.absorb", V, O, 0), p):
+                continue
+            if self.quiet() and self.qel(V) < 1:
+                continue
+            cap = w.civ(V)["capital"]
+            e = self.emit("vassal_absorbed", (("vassal", CIV, V), ("overlord", CIV, O)), (Y - b["since"],),
+                          (b["event"],), region=self.seat(V), settlement=cap or 0)
+            # ConflictSubsystem::absorb (6.4 step 2)
+            for s in sorted(w.standing_of(V), key=lambda s: s["id"]):
+                s["owner_civ"] = O
+                s["owner_event"] = e
+            for R in sorted(w.held(V)):
+                w.set_owner(R, O, e)
+            w.version += 1
+            w.end_civ(V, e)
+            for k in sorted([k for k in w.relations if k[0] == CIV and k[2] == CIV and V in (k[1], k[3])],
+                            key=pcr.key_order):
+                w.close_rel(k, e)
+            for k in sorted(w.claim):
+                if V in k:
+                    del w.claim[k]
+            for k in sorted(w.strain):
+                if V in k:
+                    del w.strain[k]
+            self.drop(V)
+            self.log.append(("absorbed", Y, V, O, e))
+
+    def shed(self):
+        w = self.w
+        lapse = self.at["bloc_lapse_share"]
+        for O in sorted({self.bonds[v]["o"] for v in self.bonds if self._live(v)}):
+            if self.allies(O) or not self.vassals(O):
+                continue
+            while self.bs(O) > lapse and self.vassals(O):
+                v = min(self.vassals(O), key=lambda x: (w.share(x), -x))
+                if self.quiet() and self.qel(v) < 1:
+                    break
+                self.free_bond(v, 6, (self.bonds[v]["event"],))
+
+    # --- 3.2
+    def threat(self):
+        w, t = self.w, self.t
+        Y = w.year
+        for (a, b) in sorted(w.claim):
+            if (a, b) not in w.claim:
+                continue
+            if not (self.free(a) and self.free(b)) or self.overlord(a) or self.overlord(b):
+                continue
+            if any(w.at_war(b, x) for x in sorted({a} | set(self.allies(a)) | set(self.vassals(a)))) or \
+                    w.allied(a, b):
+                continue
+            if Y < w.civ(b)["founded_year"] + w.ct["shelter_years"]:
+                continue
+            if not len(self.vassals(a)) < t["vassals_max"] or not self.bloc_ok(a, b):
+                continue
+            extras = [self.f(z) for z in sorted(set(self.allies(b)) | set(self.vassals(b)))
+                      if z != a and not w.allied(z, a) and w.reaches(z, a)]
+            fa, fb = self.f(a), self.f(b)
+            rb = threat_rb(fa, fb, extras)
+            if not rb < t["threat_force_permille"] or t["threat_permille"] <= 0:
+                continue
+            d, ta, tb = self.d(a, b), self.tau(a), self.tau(b)
+            p = threat_p(t, rb, d, ta, tb, w.intensity)
+            u = self.draw("hist.vassalage.threat", a, b, 0)
+            yes = _pcr().chance_pm(u, p)
+            ce = w.claim_event(a, b)
+            self.log.append(("threat", Y, a, b, (rb, d, ta, tb, w.intensity, p, u, yes), ce))
+            if yes:
+                self.submit(b, a, 1, ce)
+
+    # --- the steps (2.1)
+    def t2(self):
+        self.housekeeping()
+        self.read_log()
+        self.rebellions()
+        self.tribute()
+        self.weak()
+        self.release()
+        self.absorb()
+        self.threat()
+        self.shed()
+
+    def t6(self):
+        self.housekeeping()
+
+    def q4(self):
+        self.housekeeping()
+        self.tribute()
+        self.weak()
+        self.release()
+        self.absorb()
+        self.shed()
+
+
+# ---------------------------------------------------------------------------
+# Serving 0.34.0 and running the replay
+# ---------------------------------------------------------------------------
+
+BLIGHT_STARTS = (200, 1000)   # 13.3's starting values (the shipped root at integration may calibrate them)
+
+
+def use():
+    """0.34.0 on the 0.33.0 chain: the 0.33.0 rules and data, the flags fa01 and vassalage, the 0.34.0 catalogue."""
+    import p3_engine_reference as pe
+    pcr = _pcr()
+    pcr.use_version("0.33.0")
+    pcr.FLAGS["fa01"] = True
+    pcr.FLAGS["vassalage"] = True
+    pe.COMPILED = pe.COMPILED_034
+
+
+def data_034(tuning, base=None, blight=BLIGHT_STARTS):
+    """The 0.33.0 data with history.vassalage = tuning and figures' two blight fields."""
+    import copy
+    pcr = _pcr()
+    d = copy.copy(base or pcr.data())
+    d.vassalage = dict(tuning)
+    d.figures = dict(d.figures, blight_strong_dead=blight[0], blight_great_dead=blight[1])
+    have = {x[0] for x in d.report}
+    d.report = list(d.report) + [(KEY[k], SALIENCE[k], TEMPLATES[k]) for k in sorted(KEY) if KEY[k] not in have]
+    return d
+
+
+def data_of_root(root=None):
+    """(base data, blight fields) of a data root for the replay. A 0.34.0 root (it holds history/vassalage.toml) is
+    read by the 0.33.0 data reader from a copy in the system temp directory without the 0.34.0 items (vassalage.toml,
+    figures' two blight fields, the report rows of kinds 121 to 128); those report rows are then added back from the
+    root (their salience is stored on every event). A 0.33.0 root is read as it is, with 13.3's starts."""
+    import re
+    import shutil
+    import tempfile
+    import tomllib
+    pcr = _pcr()
+    root = root or "game/data"
+    t = tuning_of_root(root)
+    if t is None:
+        return pcr.data(root), BLIGHT_STARTS
+    import atexit
+    tmp = tempfile.mkdtemp(prefix="fa01-root-")
+    atexit.register(shutil.rmtree, tmp, True)   # the subsystems read the root lazily (figures: its cultures)
+    if True:
+        shutil.copytree(root, tmp, dirs_exist_ok=True)
+        os.remove(os.path.join(tmp, "history", "vassalage.toml"))
+        for fn, pat in (("figures.toml", r"^\s*blight_(strong|great)_dead\s*="),
+                        ("report.toml", r'kind\s*=\s*"(%s)"' % "|".join(KEY[k] for k in sorted(KEY)))):
+            fp = os.path.join(tmp, "history", fn)
+            with open(fp, encoding="utf-8") as f:
+                lines = f.read().split("\n")
+            with open(fp, "w", encoding="utf-8", newline="\n") as f:
+                f.write("\n".join(x for x in lines if not re.search(pat, x)))
+        base = pcr.Data(tmp)
+    with open(os.path.join(root, "history", "report.toml"), "rb") as f:
+        evs = tomllib.load(f)["history"]["report"]["events"]
+    base.report = list(base.report) + [(x["kind"], x["salience"], x["template"]) for x in evs if x["kind"] in K]
+    return base, t.get("_blight", BLIGHT_STARTS)
+
+
+def tuning_named(name, root=None):
+    """A fixture's tuning (vassalage-small, vassalage-forced, zero), or `shipped`: the root's vassalage.toml, else the
+    starting values of 13.2."""
+    if name == "shipped":
+        t = tuning_of_root(root or os.path.join(REPO, "game", "data"))
+        if t is not None:
+            t.pop("_blight", None)
+            return t
+        return starts()
+    return read_fixture(os.path.join(DATA_DIR, name + ".toml"))
+
+
+def world_inputs(path, dat):
+    """(inputs, seed, size) of the stored geography of a world file, with its params from meta."""
+    pchr = __import__("p3_chronology_reference")
+    pcr = _pcr()
+    conn = pchr.open_world(path)
+    meta = dict(conn.execute("SELECT key, value FROM meta").fetchall())
+    seed, size = int(meta["seed"]), int(meta["param.map_size"])
+    m = pchr.params_from_meta(meta)
+    p = pchr.params(span=m["span"], races=pchr.races_of(meta["param.races"], dat.chron), detail=m["detail"],
+                    civs=m["civs"], intensity=m["intensity"])
+    inp, _chron = pcr.inputs_for(dat, conn, p, seed, size)
+    conn.close()
+    return inp, seed, size
+
+
+def run_world(path, dat):
+    """The history at 0.34.0 on the geography of `path` (flags as set by the caller)."""
+    inp, _seed, _size = world_inputs(path, dat)
+    res = _pcr().history_stage(dat, inp)
+    res["_end"] = inp.params["span"]
+    return res
+
+
+I0_HISTORY_TABLES = ("event", "event_participant", "event_cause", "event_value", "civilization", "settlement",
+                     "settlement_census", "region_control", "relation", "region_name", "beast_population", "monster",
+                     "site", "race_relation", "settlement_race", "faction", "figure", "book", "artifact",
+                     "artifact_holding")
+
+
+def i0_differences(path, base=None):
+    """14 (I0): the zero tuning against the same build without the subsystem (flag `vassalage` off, `fa01` on);
+    returns ([first differing table ...], streams drawn)."""
+    pcr = _pcr()
+    use()
+    a = run_world(path, data_034(defaults(), base))
+    drawn = a["_world"].vassalage.draws
+    pcr.FLAGS["vassalage"] = False
+    try:
+        b = run_world(path, data_034(defaults(), base))
+    finally:
+        pcr.FLAGS["vassalage"] = True
+    diff = [t for t in I0_HISTORY_TABLES if [tuple(x) for x in a.get(t, [])] != [tuple(x) for x in b.get(t, [])]]
+    return diff, drawn
+
+
+def replay_problems(res):
+    """Section 18 invariants 4, 6, 7 and 11 on a replay's decision log (the rows' invariants are `violations`)."""
+    import p3_names_reference as pnr
+    pcr = _pcr()
+    w = res["_world"]
+    va = w.vassalage
+    t = va.t
+    r = Rows(res)
+    out = []
+    keys = w.keys
+    # 4 path A: one evaluation per peace or war_won of a non-independence war; the draw and chance recomputed
+    subs = {}
+    for x in va.log:
+        if x[0] == "submit":
+            subs.setdefault(x[2], []).append(x)
+    for wd in r.of("war_declared"):
+        if rebellion_of_war(r, wd):
+            continue
+        end = war_ending(r, wd)
+        if not end or r.key(end) not in ("peace", "war_won"):
+            continue
+        got = subs.get(wd, [])
+        if len(got) != 1:
+            out.append("4: ending e%d of war e%d has %d submission decisions" % (end, wd, len(got)))
+            continue
+        _k, _y, _wd, W, L, cond, rec = got[0]
+        if (W, L) != (r.one(end, "winner"), r.one(end, "loser")):
+            out.append("4: e%d decided for the wrong pair" % end)
+        yes = False
+        if cond == 0:
+            fL, fW, d, tw, tl, p, u, yes = rec
+            if u != pnr.draw(keys["hist.vassalage.submit"], r.year(wd), wd, L, 0):
+                out.append("4: e%d's draw is not stream 133 at the declaration's year" % end)
+            if p != submit_p(t, fL, fW, d, tw, tl) or yes != chance_pm(u, p):
+                out.append("4: e%d's chance or outcome" % end)
+        s121 = [z for z in r.of("vassal_submitted") if end in r.cause_list(z) and r.val(z, "how") == 0]
+        if bool(s121) != bool(yes):
+            out.append("4: e%d: submission drawn %s, 121 written %s" % (end, yes, bool(s121)))
+        if yes and any(end in r.cause_list(z) for z in r.of("region_ceded", "tribute", "settlements_ceded")):
+            out.append("4: e%d ended in submission and writes a cost" % end)
+    for x in va.log:
+        if x[0] != "threat":
+            continue
+        _k, Y, a, b, rec, ce = x
+        rb, d, ta, tb, I, p, u, yes = rec
+        if u != pnr.draw(keys["hist.vassalage.threat"], Y, a, b, 0) or p != threat_p(t, rb, d, ta, tb, I) or \
+                yes != chance_pm(u, p):
+            out.append("4: threat (%d, %d) in %d: chance or draw" % (a, b, Y))
+        s121 = [z for z in r.of("vassal_submitted") if ce in r.cause_list(z) and r.val(z, "how") == 1 and
+                r.one(z, "vassal") == b and r.year(z) == Y]
+        if bool(s121) != bool(yes):
+            out.append("4: threat (%d, %d) in %d: drawn %s, 121 written %s" % (a, b, Y, yes, bool(s121)))
+    # 6 tribute: the periods paid equal the dues passed, less a due that waits; each 122's people from 4.1
+    ty = t["tribute_years"]
+    bonds = [(v, o, e, s, n) for (v, o, e, s, n, _y) in va.ended] + \
+        [(v, b["o"], b["event"], b["since"], b["next"]) for v, b in sorted(va.bonds.items())]
+    for v, o, e, since, nxt in bonds:
+        K = sum(r.val(z, "periods") for z in r.of("vassal_tribute") if e in r.cause_list(z) and
+                r.val(z, "forfeit") == 0)
+        if since + ty + K * ty > nxt:
+            out.append("6: bond e%d paid %d periods, next due %d" % (e, K, nxt))
+    for x in va.log:
+        if x[0] == "tribute":
+            _k, Y, V, O, e, P, tau, k, n = x
+            if n != tribute_n(t, P, tau, k) or r.val(e, "people") != n or r.val(e, "periods") != k:
+                out.append("6: tribute e%d people or periods" % e)
+    # 7 calls: for each declaration and each vassal of a principal in force at it, a 123 or 124 exactly when made
+    made = {}
+    for x in va.log:
+        if x[0] == "call":
+            made[(x[2], x[3])] = x
+    for wd in r.of("war_declared"):
+        ov = r.ov_at_event(wd)
+        a, b = r.one(wd, "attacker"), r.one(wd, "defender")
+        for V in sorted(v for v, o in ov.items() if o in (a, b)):
+            rows = [z for z in r.of("vassal_joined_war", "vassal_refused") if wd in r.cause_list(z) and
+                    r.one(z, "vassal") == V]
+            x = made.get((wd, V))
+            if x is None:
+                out.append("7: war e%d: no call decision for vassal c%d" % (wd, V))
+            elif bool(rows) != x[5] or len(rows) > 1:
+                out.append("7: war e%d vassal c%d: call made %s, events %s" % (wd, V, x[5], rows))
+    for x in va.log:
+        if x[0] == "defiance":
+            _k, Y, V, O, er, sid = x
+            c40 = [z for z in r.of("settlements_ceded") if er in r.cause_list(z)]
+            if bool(c40) != bool(sid):
+                out.append("7: defiance at e%d: town %d, kind 40 %s" % (er, sid, c40))
+    # 11 blocs: no 121 or alliance_formed raises a bloc above bloc_share_max
+    bmax = va.at["bloc_share_max"]
+    for x in va.log:
+        if x[0] == "bloc":
+            for b0, b1 in zip(x[3], x[4]):
+                if b1 > bmax and b1 > b0:
+                    out.append("11: event %d in %d raises a bloc to %d" % (x[2], x[1], b1))
+    return out
+
+
+def replay_stats(res):
+    return " ".join("%s=%s" % kv for kv in stats_of_tables(Rows(res)))
 
 
 # ---------------------------------------------------------------------------
@@ -1270,27 +2242,47 @@ GOLDEN_HEADER = """\
 # FA-01 20.3: golden values of vassalage (generator 0.34.0, schema 16), written by
 # worldgen/tests/reference/fa_01_vassalage_reference.py golden (the test writer's reference, never from C++ output).
 # Lines: vector <name> <count> <sha256 of the lines `args -> result`, each followed by LF> (formulas of 1, 3 to 6 and 9,
-# with the starting tuning of 13.2); streams <the seven names of 13.1, space separated>; then, at integration, per
+# with the starting tuning of 13.2); streams <the seven names of 13.1, space separated>; then per
 # world case: case <name>; table vassal_rows <sha256>; table events_121_128 <sha256>; table events_40 <sha256>;
-# stat <key> <value> (16.1). World cases (written with --inputs DIR): vassalage-small at 512 on seeds 0 to 9,
-# vassalage-forced at 512 on seed 0, zero at 512 on seed 0, shipped seed 42 at 1024. PENDING lines are placeholders
-# for the validation specialist.
+# stat <key> <value> (16.1). World cases (by replay, golden --geo DIR): vassalage-small at 512 on seeds 0 to 9,
+# vassalage-forced at 512 on seed 0, zero at 512 on seed 0 (default parameters; figures' blight fields at 13.3's
+# starts 200 and 1000), shipped seed 42 at 1024 (PENDING until the data root holds history/vassalage.toml).
 """
 
 
-def golden_text(inputs=None):
+GOLDEN_CASES = [("vassalage-small-%d-512" % s, "vassalage-small", s, 512) for s in range(10)] + \
+    [("vassalage-forced-0-512", "vassalage-forced", 0, 512), ("zero-0-512", "zero", 0, 512),
+     ("shipped-42-1024", "shipped", 42, 1024)]
+
+
+def golden_text(inputs=None, geo=None, root=None):
+    """The vectors and streams; the world cases by replay on the geography of DIR/geo-<seed>-<size>.db (--geo: any
+    world file of that seed and size with the default parameters), or from C++ world files DIR/<case>.db (--inputs,
+    rows only). The shipped case is written only when the data root holds history/vassalage.toml."""
+    import time
     o = [GOLDEN_HEADER.rstrip("\n")]
     for name, lines in vectors().items():
         o.append("vector %s %d %s" % (name, len(lines), hashlib.sha256("".join(x + "\n" for x in lines).encode())
                                       .hexdigest()))
     o.append("streams " + " ".join(STREAMS))
-    cases = [("vassalage-small-%d-512" % s, "vassalage-small-%d-512.db" % s) for s in range(10)] + \
-        [("vassalage-forced-0-512", "vassalage-forced-0-512.db"), ("zero-0-512", "zero-0-512.db"),
-         ("shipped-42-1024", "shipped-42-1024.db")]
-    for name, fn in cases:
-        p = os.path.join(inputs, fn) if inputs else None
+    root = root or os.path.join(REPO, "game", "data")
+    base = None
+    for name, tname, seed, size in GOLDEN_CASES:
+        p = os.path.join(inputs, name + ".db") if inputs else None
+        g = os.path.join(geo, "geo-%d-%d.db" % (seed, size)) if geo else None
         if p and os.path.exists(p):
             o += world_case_lines(name, rows_of_db(p))
+        elif g and os.path.exists(g) and (tname != "shipped" or tuning_of_root(root) is not None):
+            t0 = time.time()
+            use()
+            if base is None:
+                base = data_of_root(root)
+            res = run_world(g, data_034(tuning_named(tname, root), base[0], blight=base[1]))
+            bad = reader_problems(Rows(res)) + violations(Rows(res), dict(res["_world"].vassalage.t)) + \
+                replay_problems(res)
+            assert not bad, (name, bad[:5])
+            o += world_case_lines(name, res)
+            print("%s: %d events, %.1fs" % (name, len(res["event"]), time.time() - t0), file=sys.stderr)
         else:
             o.append("case %s PENDING" % name)
     return "\n".join(o) + "\n"
@@ -1541,22 +2533,83 @@ def cmd_fixtures(argv):
     return 1 if c.failures else 0
 
 
+def first_difference(a, b):
+    a, b = [tuple(x) for x in a], [tuple(x) for x in b]
+    for i, (x, y) in enumerate(zip(a, b)):
+        if x != y:
+            return "row %d: file %r, replay %r" % (i, x, y)
+    return None if len(a) == len(b) else "file %d rows, replay %d rows" % (len(a), len(b))
+
+
 def cmd_check_world(argv):
+    """Rows: 15.2 and the invariants of 18 that rows show. --replay: the world's history replayed from its geography
+    (tuning from --tuning NAME, else the root's vassalage.toml, else 13.2's starts) must equal the file's history
+    tables, and invariants 4, 6, 7 and 11 are checked on the replay's decisions. --i0: invariant 14 on the world's
+    geography (the zero tuning against the build without the subsystem; streams 133 to 139 never drawn)."""
+    import time
+    opts = ("--data", "--tuning")
     root = argv[argv.index("--data") + 1] if "--data" in argv else os.path.join(REPO, "game", "data")
-    paths = [a for a in argv if not a.startswith("--") and a != root]
-    t = tuning_of_root(root) or starts()
+    tname = argv[argv.index("--tuning") + 1] if "--tuning" in argv else None
+    skip = {argv[i + 1] for i, a in enumerate(argv) if a in opts and i + 1 < len(argv)}
+    paths = [a for a in argv if not a.startswith("--") and a not in skip]
+    if tname:
+        t = tuning_named(tname, root)
+    else:
+        t = tuning_of_root(root) or starts()
+        t.pop("_blight", None)
     t = dict(starts(), **t)
+    use()
+    base, blight = data_of_root(root)
     bad = 0
     for path in paths:
         res = rows_of_db(path)
         c = Checker()
         c.eq("%s schema_version" % path, res["meta"].get("schema_version"), str(SCHEMA))
         w = Rows(res)
-        for v in reader_problems(w) + violations(w, t):
+        for v in reader_problems(w) + violations(w, dict(t, _blight=blight)):
             c.ok("%s %s" % (path, v), False)
+        if "--replay" in argv:
+            t0 = time.time()
+            use()
+            rp = run_world(path, data_034(t, base, blight=blight))
+            for v in replay_problems(rp):
+                c.ok("%s replay %s" % (path, v), False)
+            for tb in I0_HISTORY_TABLES:
+                if tb in res or rp.get(tb):
+                    c.eq("%s replay table %s" % (path, tb), first_difference(res.get(tb, []), rp.get(tb, [])), None)
+            print("%s: replayed in %.1fs" % (path, time.time() - t0))
+        if "--i0" in argv:
+            diff, drawn = i0_differences(path, base)
+            c.eq("%s 14 (I0): tables that differ" % path, diff, [])
+            c.eq("%s 14 (I0): streams 133 to 139 drawn" % path, drawn, 0)
         print("%s: %s; %d checks, %d failures" % (path, " ".join("%s=%s" % kv for kv in stats_of_tables(w)),
                                                  c.count, c.failures))
         bad += c.failures
+    return 1 if bad else 0
+
+
+def cmd_replay(argv):
+    """replay DB... [--tuning NAME] [--data ROOT]: the 0.34.0 history on each world's geography; prints the stats
+    and every problem of 15.2 and 18 (rows and replay)."""
+    import time
+    opts = ("--data", "--tuning")
+    root = argv[argv.index("--data") + 1] if "--data" in argv else os.path.join(REPO, "game", "data")
+    tname = argv[argv.index("--tuning") + 1] if "--tuning" in argv else "vassalage-small"
+    skip = {argv[i + 1] for i, a in enumerate(argv) if a in opts and i + 1 < len(argv)}
+    bad = 0
+    use()
+    base, blight = data_of_root(root)
+    for path in [a for a in argv if not a.startswith("--") and a not in skip]:
+        t0 = time.time()
+        use()
+        t = tuning_named(tname, root)
+        res = run_world(path, data_034(t, base, blight=blight))
+        w = Rows(res)
+        probs = reader_problems(w) + violations(w, dict(t, _blight=blight)) + replay_problems(res)
+        print("%s %s: %d events in %.1fs; %s" % (path, tname, len(res["event"]), time.time() - t0, replay_stats(res)))
+        for p in probs:
+            print("  problem: %s" % p)
+        bad += len(probs)
     return 1 if bad else 0
 
 
@@ -1574,10 +2627,12 @@ def main(argv):
     if cmd == "readings":
         print(READINGS)
         return 0
+    if cmd == "replay":
+        return cmd_replay(rest)
     if cmd == "golden":
-        inputs = rest[rest.index("--inputs") + 1] if "--inputs" in rest else None
-        out = [a for a in rest if not a.startswith("--") and a != inputs]
-        text = golden_text(inputs)
+        vals = {o: rest[rest.index(o) + 1] for o in ("--inputs", "--geo", "--data") if o in rest}
+        out = [a for a in rest if not a.startswith("--") and a not in vals.values()]
+        text = golden_text(vals.get("--inputs"), vals.get("--geo"), vals.get("--data"))
         if out and out[0] == "-":
             sys.stdout.write(text)
         else:

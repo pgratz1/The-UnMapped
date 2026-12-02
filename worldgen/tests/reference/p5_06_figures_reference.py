@@ -447,6 +447,10 @@ def _one(w, ev, role):
     return p[0] if p else 0
 
 
+F3_DEED_KEYS = ("artifact_corrupted", "artifact_cast_out", "vassal_submitted", "vassal_rebelled", "vassal_freed",
+                "vassal_absorbed")   # FA-01 10 F3 (kinds 117, 119, 121, 125, 126, 127)
+
+
 class Figures:
     """FiguresSubsystem (5, 6) and its FigureView (7.1) for a conflict World w."""
 
@@ -934,7 +938,12 @@ class Figures:
         if f["status"] == EXILE and how == HOW_AGE:
             how = HOW_EXILE
         cause = f["start_event"]
-        if _pcr().FLAGS.get("p511b", False) and f["role"] == RULER and cause and \
+        if _pcr().FLAGS.get("fa01", False):
+            # FA-01 10 F3 (P5-06 6.9 as amended by P5-11b 5.5): a death not in exile whose start_event is a deed of the
+            # figure's life (117, 119, 121, 125, 126, 127) cites the realm's founding
+            if how != HOW_EXILE and cause and w.events[cause - 1]["key"] in F3_DEED_KEYS:
+                cause = self.civ(f["civ"])["founding_event"]
+        elif _pcr().FLAGS.get("p511b", False) and f["role"] == RULER and cause and \
                 w.events[cause - 1]["key"] == "artifact_cast_out":
             cause = self.civ(f["civ"])["founding_event"]   # P5-11b 5.5: not "of" its casting-out
         e = w.append("figure_died", region=region, settlement=settlement,
@@ -1022,6 +1031,19 @@ class Figures:
                     self.name_by_deed(c, e)
             elif k in ("peace", "war_won"):
                 self.tally(_one(w, ev, "winner"), "wars_won")
+            elif k == "vassal_submitted" and _pcr().FLAGS.get("vassalage", False):
+                # FA-01 8.5: P5-06 6.4 rule 3 gains vassal_submitted (the vassal and the overlord)
+                self.name_by_deed(_one(w, ev, "vassal"), e)
+                self.name_by_deed(_one(w, ev, "overlord"), e)
+            elif k == "vassal_rebelled" and _pcr().FLAGS.get("vassalage", False):
+                self.name_by_deed(_one(w, ev, "rebel"), e)                  # FA-01 8.5: the rebel
+            elif k == "vassal_freed" and _pcr().FLAGS.get("vassalage", False):
+                if ev["values"].get(1) in (0, 1):                           # value 1: how
+                    self.name_by_deed(_one(w, ev, "vassal"), e)             # FA-01 8.5: won or by a truce
+            elif k == "vassal_absorbed" and _pcr().FLAGS.get("vassalage", False):
+                # FA-01 8.5: the overlord is named by it; 6.4: the vassal's figures end with its realm (as rule 4)
+                self.name_by_deed(_one(w, ev, "overlord"), e)
+                self.realm_end(_one(w, ev, "vassal"), e)
             elif k == "civ_conquered":
                 self.tally(_one(w, ev, "conqueror"), "conquests")
                 self.realm_end(_one(w, ev, "civilization"), e)
@@ -1595,9 +1617,14 @@ class Figures:
                 if dead > 0:
                     u["population"] -= dead
                     hit.append((u["id"], dead))
+            dead = sum(d for _u, d in hit)
+            vals = (dead,)
+            if _pcr().FLAGS.get("fa01", False):   # FA-01 9.2: the strength, 1 to 3, from the dead
+                vals = (dead, 1 + (1 if dead >= t.get("blight_strong_dead", 0) else 0) +
+                        (1 if dead >= t.get("blight_great_dead", 0) else 0))
             e = w.append("blight", region=R, participants=(("figure", FIGURE, f["id"]), ("civilization", CIV, f["civ"]),
                                                            ("site", SITE, f["tower"])),
-                         values=(sum(d for _u, d in hit),),
+                         values=vals,
                          causes=(f["start_event"] if p508_on() else site["origin_event"],))   # P-R24
             for u, _d in hit:
                 w.last_red[u] = e      # note_reduction

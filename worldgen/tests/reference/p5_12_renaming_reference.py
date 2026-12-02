@@ -233,6 +233,11 @@ def build_name(forms, start, name_value, noun_value, registry, common=None, filt
 # 6: the subsystem
 # ---------------------------------------------------------------------------
 
+def _pcr_flags():
+    import p3_conflict_reference as pcr
+    return pcr.FLAGS
+
+
 class Renaming:
     """RenamingSubsystem (6) over a p3_conflict_reference World w."""
 
@@ -418,8 +423,14 @@ class Renaming:
         if s and w.stl(s)["region"] != r:
             s = 0
         parts = [("namer", CIV, namer)] if namer else []
+        vals = ()
+        if _pcr_flags().get("fa01", False):   # FA-01 9.1: the value `rule`, the code of the rule's data key
+            import fa_01_vassalage_reference as fa01
+            if rule["key"] not in fa01.RULE_CODES:
+                raise SystemExit("renaming rule '%s' has no rule code" % rule["key"])
+            vals = (fa01.RULE_CODES[rule["key"]],)
         eid = w.append("region_renamed", year=Y, end_year=Y, region=r, settlement=s, participants=parts,
-                       causes=(e,))
+                       values=vals, causes=(e,))
         w.registry.add(nm)
         culture = w.civ(namer)["culture"] if namer else 0
         self.rows.append((r, Y, nm, culture, eid))

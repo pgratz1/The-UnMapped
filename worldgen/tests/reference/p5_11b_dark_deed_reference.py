@@ -278,6 +278,8 @@ def war_target(w, c):
             continue
         if _held_back(w, c, b):
             continue
+        if getattr(w, "vassalage", None) is not None and w.vassalage.bound(c, b):
+            continue   # FA-01 8.1: a bound pair is never a deed war target
         if pcr.FLAGS["odds"] and w.odds(c, b) < w.odds_min(c):
             continue
         if not w.allowed(c, b, w.front(c, b)):
@@ -307,6 +309,8 @@ def claim_target(w, c):
     for b in w.avc():
         if b == c or (c, b) not in w.contact or (c, b) in w.claim or w.at_war(c, b) or not w.past_truce(c, b):
             continue
+        if getattr(w, "vassalage", None) is not None and w.vassalage.bound(c, b):
+            continue   # FA-01 8.1: nor a deed claim target
         fr = w.allowed(c, b, w.front(c, b))
         if not fr:
             continue
@@ -478,6 +482,8 @@ def commit(A, d, c, a, tau, e, act, quiet):
             al.trade_war(wd, c, b)
             al.calls(wd, c, b)
             al.answered.add(wd)
+        if getattr(w, "vassalage", None) is not None:   # FA-01 12: VassalageSubsystem::answer_declaration(ctx, w)
+            w.vassalage.answer_declaration(wd)
         if fv is not None:   # FiguresSubsystem::answer_declaration(ctx, w)
             fv.name_by_deed(c, wd)
             fv.tally(c, "wars_declared")
