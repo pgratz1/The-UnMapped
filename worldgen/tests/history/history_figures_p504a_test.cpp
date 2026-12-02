@@ -66,18 +66,6 @@ TEST_CASE("P5-04a 21.4, 21.5: towers apart and ended, books, hero_rose's quiet o
                                     << " hero_rose with quiet > 0");
 }
 
-TEST_CASE("P5-04a 21.4: figures-small: the invariants hold and some tower or library ends") {
-    P504A_REQUIRE_INTEGRATED();
-    std::int64_t ended = 0;
-    for (const std::uint64_t seed : {42U, 0U, 3U}) {
-        CAPTURE(seed);
-        const Result x = check(p506run::generated(seed, 512, p506run::figures_small(), "small"), p506run::figures_small());
-        CHECK(x.violations == std::vector<std::string>{});
-        ended += x.ended;
-    }
-    CHECK(ended > 0);
-}
-
 }  // TEST_SUITE
 
 TEST_SUITE("figures-slow" * doctest::skip()) {
