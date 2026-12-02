@@ -38,6 +38,24 @@ REF_FOR = {
 }
 REF_DEFAULT = {"small": "jug_01", "furniture": "wooden_crate_01", "large": "wooden_crate_01"}
 TABLE_TOP = 0.76
+SMALL_FOV = 30.0  # vertical FOV of the "1 m" view for class small: true 1 m distance, narrower lens
+VARIANT_TAGS = ("_1024", "_t3500")  # comparison outputs of cleanup_all.py: 1 m and 0.5 m views only
+labels = {}
+try:
+    labels = json.load(open(os.path.join(clean, "labels.json")))
+except (OSError, ValueError):
+    pass
+# Godot's own LOD generation off: the GLB carries explicit LOD0/1/2 nodes with visibility ranges
+IMPORT_CFG = """[remap]
+
+importer="scene"
+importer_version=1
+type="PackedScene"
+
+[params]
+
+meshes/generate_lods=false
+"""
 YAW = 120.0  # degrees about Godot Y for every prop (a three-quarter view; puts a +Y handle front left)
 
 
@@ -180,9 +198,15 @@ for pid in sorted(os.listdir(clean)):
         dst = os.path.join(proj, "props", pid + ".glb")
         if not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(g):
             shutil.copy2(g, dst)
+        imp = dst + ".import"
+        if not os.path.exists(imp) or "generate_lods=false" not in open(imp).read():
+            open(imp, "w").write(IMPORT_CFG)
 
 scenes = []
+framing = {}
 for pid, info in props.items():
+    base_id = info.get("prop", pid)
+    variant = any(t in pid for t in VARIANT_TAGS)
     size = max(info["dimensions_m"])
     s1 = 40.0 * size
     s2 = 3 * s1
@@ -210,7 +234,7 @@ visibility_range_begin_margin = {0.05 * s2:.3f}
     p_w, p_h = max(dx, dy), dz
     on_table = info["class"] == "small" and size < 0.6
     surf = TABLE_TOP if on_table else 0.0
-    rid = REF_FOR.get(pid, REF_DEFAULT[info["class"]])
+    rid = REF_FOR.get(base_id, REF_DEFAULT[info["class"]])
     rd = ref_dims.get(rid, [0.3, 0.3, 0.3])
     r_w, r_h = max(rd[0], rd[2]), rd[1]
     gap = 0.08 if on_table else 0.2
@@ -221,8 +245,18 @@ visibility_range_begin_margin = {0.05 * s2:.3f}
     h = max(p_h, r_h)
     # about one metre from the front of the nearer object, further if the pair would not fit the frame
     half_w = (sep + max(p_w, r_w)) / 2
-    dist = max(1.0 + max(p_w, r_w) / 2, 1.3 * half_w / math.tan(math.radians(45)),
-               1.5 * h / (2 * math.tan(math.radians(35))) + max(p_w, r_w) / 2)
+    if info["class"] == "small":
+        # true 1 m from the camera to the pair's centre, with a narrower lens so a small prop is
+        # not a speck; further only if the pair would not fit the frame at 1 m
+        fov1 = SMALL_FOV
+        hfov = math.atan(math.tan(math.radians(fov1 / 2)) * 16 / 9)
+        dist = max(1.0, 1.15 * half_w / math.tan(hfov) + max(p_w, r_w) / 2,
+                   1.3 * h / (2 * math.tan(math.radians(fov1 / 2))) + max(p_w, r_w) / 2)
+    else:
+        fov1 = 70.0
+        dist = max(1.0 + max(p_w, r_w) / 2, 1.3 * half_w / math.tan(math.radians(45)),
+                   1.5 * h / (2 * math.tan(math.radians(35))) + max(p_w, r_w) / 2)
+    framing[pid] = {"fov_deg": fov1, "camera_distance_m": round(dist, 3)}
     tgt = [0.0, surf + h * 0.45, 0.0]
     elev = math.radians(28)
     cam = [0.0, tgt[1] + dist * math.sin(elev), dist * math.cos(elev)]
@@ -258,27 +292,28 @@ transform = {yaw_tf(30, r_pos)}
     scene(f"view_{pid}_1m", f"""[node name="Prop" parent="." instance=ExtResource("2_prop")]
 transform = {yaw_tf(YAW, p_pos)}
 
-{ref_node}""", cam, tgt, ref_res)
+{ref_node}""", cam, tgt, ref_res, fov=fov1)
 
-    # LOD strip: three copies of the GLB, each showing one level
-    lod_res = f'[ext_resource type="PackedScene" path="res://props/{pid}.glb" id="4_glb"]'
-    body = ""
-    step = p_w + max(0.05, 0.25 * p_w)
-    for i in range(3):
-        pos = [(i - 1) * step - off[0], surf - off[1], -off[2]]
-        body += f"""[node name="LOD{i}" parent="." instance=ExtResource("4_glb")]
+    if not variant:
+        # LOD strip: three copies of the GLB, each showing one level
+        lod_res = f'[ext_resource type="PackedScene" path="res://props/{pid}.glb" id="4_glb"]'
+        body = ""
+        step = p_w + max(0.05, 0.25 * p_w)
+        for i in range(3):
+            pos = [(i - 1) * step - off[0], surf - off[1], -off[2]]
+            body += f"""[node name="LOD{i}" parent="." instance=ExtResource("4_glb")]
 transform = {yaw_tf(YAW, pos)}
 """
-        for k in range(3):
-            body += f"""
+            for k in range(3):
+                body += f"""
 [node name="{pid}_LOD{k}" parent="LOD{i}"]
 visible = {"true" if k == i else "false"}
 """
-        body += "\n"
-    body += "\n".join(f'[editable path="LOD{i}"]' for i in range(3)) + "\n"
-    ldist = max(0.5, 1.2 * (3 * step) / 2 / math.tan(math.radians(45)))
-    ltgt = [0.0, surf + p_h * 0.5, 0.0]
-    scene(f"view_{pid}_lods", body, [0.0, ltgt[1] + ldist * 0.45, ldist * 0.9], ltgt, lod_res)
+            body += "\n"
+        body += "\n".join(f'[editable path="LOD{i}"]' for i in range(3)) + "\n"
+        ldist = max(0.5, 1.2 * (3 * step) / 2 / math.tan(math.radians(45)))
+        ltgt = [0.0, surf + p_h * 0.5, 0.0]
+        scene(f"view_{pid}_lods", body, [0.0, ltgt[1] + ldist * 0.45, ldist * 0.9], ltgt, lod_res)
 
     if info.get("held"):
         c_tgt = [p_pos[0] + off[0], surf + p_h * 0.5, p_pos[2] + off[2]]
@@ -291,30 +326,41 @@ visible = {"true" if k == i else "false"}
 transform = {yaw_tf(YAW, p_pos)}
 """, c_pos, c_tgt, fov=47.0)
 
-    # detail: the prop alone filling the frame from above, for hunting shading faults
-    d_tgt = [p_pos[0] + off[0], surf + p_h * 0.45, p_pos[2] + off[2]]
-    dd = 0.75 * size / math.tan(math.radians(15))
-    e = math.radians(40)
-    d_pos = [d_tgt[0] + dd * math.cos(e) * math.sin(math.radians(-20)), d_tgt[1] + dd * math.sin(e),
-             d_tgt[2] + dd * math.cos(e) * math.cos(math.radians(-20))]
-    scene(f"view_{pid}_detail", f"""[node name="Prop" parent="." instance=ExtResource("2_prop")]
+    if not variant:
+        # detail: the prop alone filling the frame from above, for hunting shading faults
+        d_tgt = [p_pos[0] + off[0], surf + p_h * 0.45, p_pos[2] + off[2]]
+        dd = 0.75 * size / math.tan(math.radians(15))
+        e = math.radians(40)
+        d_pos = [d_tgt[0] + dd * math.cos(e) * math.sin(math.radians(-20)), d_tgt[1] + dd * math.sin(e),
+                 d_tgt[2] + dd * math.cos(e) * math.cos(math.radians(-20))]
+        scene(f"view_{pid}_detail", f"""[node name="Prop" parent="." instance=ExtResource("2_prop")]
 transform = {yaw_tf(YAW, p_pos)}
 """, d_pos, d_tgt, fov=30.0)
 
-# held objects table: two rows of five slots within reach of a player standing at z = +0.75
+# held objects table: vessels in the back row, the lying tools in the front row with their
+# handles to the player's right (+X), within reach of a player standing at z = +0.75. Every prop
+# stands at its grip origin: the node origin is the grip, offset so the base rests on the table.
 res, nodes = "", ""
-ids = 10
+BACK = ["wooden_tankard", "clay_jug", "wooden_bowl", "pewter_plate", "candlestick", "glass_bottle"]
+FRONT = ["iron_key", "bound_book", "smith_hammer", "tongs"]
 slot = {}
+for i, pid in enumerate(BACK):
+    slot[pid] = ([(i - 2.5) * 0.28, TABLE_TOP, -0.2], YAW)
+xs, gap = [], 0.1
+widths = [props[p]["dimensions_m"][0] if p in props else 0.15 for p in FRONT]
+x = -(sum(widths) + gap * (len(FRONT) - 1)) / 2
+for pid, w in zip(FRONT, widths):
+    slot[pid] = ([x + w / 2, TABLE_TOP, 0.17], 180.0)
+    x += w + gap
 for i, pid in enumerate(HELD):
-    row, col = divmod(i, 5)
-    slot[pid] = [(col - 2) * 0.33, TABLE_TOP, 0.14 if row == 0 else -0.2]
-for i, pid in enumerate(HELD):
-    x, y, z = slot[pid]
+    (x, y, z), yaw = slot[pid]
     if pid in props:
-        off = yaw_vec(YAW, b2g(props[pid]["base_offset_m"]))
+        off = yaw_vec(yaw, b2g(props[pid]["base_offset_m"]))
         res += f'[ext_resource type="PackedScene" path="res://props/{pid}.tscn" id="p{i}"]\n'
-        nodes += f"""[node name="{pid}" parent="Slots" instance=ExtResource("p{i}")]
-transform = {yaw_tf(YAW, (x - off[0], y - off[1], z - off[2]))}
+        verdict = labels.get(pid, "")
+        nn = pid + ("_" + verdict.replace(" ", "_") if verdict else "")
+        nodes += f"""[node name="{nn}" parent="Slots" instance=ExtResource("p{i}")]
+transform = {yaw_tf(yaw, (x - off[0], y - off[1], z - off[2]))}
 
 """
     else:
@@ -323,10 +369,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, {x}, {y + 0.05}, {z})
 mesh = SubResource("placeholder")
 
 """
+    lz = z + (0.12 if z > 0 else 0.17)
     nodes += f"""[node name="{pid}_label" type="Label3D" parent="Slots"]
-transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, {x}, {y + 0.001}, {z + 0.17})
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, {x}, {y + 0.001}, {lz})
 pixel_size = 0.0004
-text = "{pid.replace('_', ' ')}"
+text = "{pid.replace('_', ' ')}{' (' + labels[pid] + ')' if pid in labels else ''}"
 font_size = 48
 modulate = Color(0.1, 0.1, 0.1, 1)
 outline_size = 0
@@ -385,4 +432,5 @@ near = 0.02
 """)
 scenes.append("held_objects_view")
 open(os.path.join(proj, "scenes.txt"), "w").write("\n".join(scenes) + "\n")
+json.dump(framing, open(os.path.join(clean, "framing.json"), "w"), indent=1)
 print("GODOT_PROJECT_WRITTEN", proj, len(props), "props", len(scenes), "scenes")
