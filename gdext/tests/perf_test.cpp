@@ -533,3 +533,61 @@ TEST_CASE("perf watchdog: fires only when armed and starved") {
         CHECK(!wd.fired());
     }
 }
+
+// Headset feedback 2: the VR watchdog's lines and the frame log it reads
+// (the runtime itself cannot be tested here).
+TEST_CASE("U145 the VR watchdog: lines, frame log, firing") {
+    using namespace std::chrono_literals;
+    CHECK(vr_hang_line(VR_HANG_TIMEOUT_MS) ==
+          "TerrainPreview: vr: the OpenXR runtime stopped answering (no frame for 10 s); quitting");
+    CHECK(vr_hang_report(10000, "UNMAPPED-VR v1: map 1024 ...", 5) ==
+          "TerrainPreview: vr: the OpenXR runtime stopped answering (no frame for 10 s); quitting\nUNMAPPED-VR v1: map 1024 ...\n");
+    CHECK(vr_hang_report(10000, "", 7) ==
+          "TerrainPreview: vr: the OpenXR runtime stopped answering (no frame for 10 s); quitting\nUNMAPPED-VR v1: watchdog: 7 frames recorded, no summary\n");
+    CHECK(vr_end_line("session loss pending") == "TerrainPreview: vr: the OpenXR runtime reports session loss pending; quitting");
+    CHECK(VR_HANG_EXIT != 0);
+    CHECK(VR_LOST_EXIT != 0);
+
+    VrFrameLog log;
+    VrFrame f;
+    f.interval_us = 11000;
+    log.add(f);
+    log.add(f);
+    CHECK(log.size() == 2);
+    const auto copy = log.try_copy(10);
+    REQUIRE(copy.has_value());
+    CHECK(copy->size() == 2);
+    const std::vector<VrFrame> all = log.take();
+    CHECK(all.size() == 2);
+    CHECK(log.size() == 0);
+
+    // The watchdog as the viewer sets it up: armed by drawn frames, fires
+    // once frames stop; the summary line built from the log on its thread.
+    VrFrameLog frames;
+    std::atomic<int> calls{0};
+    std::string report;
+    std::mutex m;
+    PerfWatchdog wd(40, [&](const std::string&) {
+        VrSummary s;
+        s.map = 512;
+        s.quality = "vr";
+        if (auto c = frames.try_copy(50)) {
+            s.frames = std::move(*c);
+        }
+        const std::lock_guard<std::mutex> lock(m);
+        report = vr_hang_report(40, vr_summary_line(s), frames.size());
+        ++calls;
+    });
+    for (int i = 0; i < 10; ++i) {
+        frames.add(f);
+        wd.arm();
+        std::this_thread::sleep_for(10ms);
+    }
+    CHECK(calls.load() == 0);
+    for (int i = 0; i < 100 && calls.load() == 0; ++i) {
+        std::this_thread::sleep_for(10ms);
+    }
+    CHECK(calls.load() == 1);
+    const std::lock_guard<std::mutex> lock(m);
+    CHECK(report.rfind("TerrainPreview: vr: the OpenXR runtime stopped answering (no frame for 0 s); quitting\nUNMAPPED-VR v1: map 512", 0) == 0);
+}

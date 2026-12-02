@@ -495,3 +495,18 @@ foreach(_text "TerrainPreview: --vr-move needs --vr" "UNMAPPED-TERRAIN-CHECK: PA
     endif()
 endforeach()
 message("---- T107 the refusals and value errors of 6.2")
+# T112 (headset feedback 2): the VR watchdog. The stereo proxy stands in for
+# OpenXR (UNMAPPED_VR_PROXY_TEST) and UNMAPPED_VR_TEST_STALL blocks the main
+# thread for good after 20 frames, as SteamVR's crashed compositor did: the
+# watchdog prints its line and the summary and ends the process with exit 4
+# within the 10 s and a second.
+execute_process(COMMAND "${CMAKE_COMMAND}" -E env "XR_RUNTIME_JSON=${WORK_DIR}/none.json" UNMAPPED_VR_PROXY_TEST=1 UNMAPPED_VR_TEST_STALL=20
+    "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr_world} --vr
+    RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 60)
+foreach(_re "TerrainPreview: vr: the OpenXR runtime stopped answering \\(no frame for 10 s\\); quitting\nUNMAPPED-VR v1: map 512 quality vr ")
+    if(NOT _rc EQUAL 4 OR NOT _out MATCHES "${_re}")
+        message("exit ${_rc}\n${_out}\n[stderr]\n${_err}")
+        message(FATAL_ERROR "terrain check: T112 the VR watchdog did not end the stalled run with its lines and exit 4")
+    endif()
+endforeach()
+message("---- T112 the VR watchdog ended a stalled --vr run: exit 4, its line and the summary")

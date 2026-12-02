@@ -689,4 +689,40 @@ void PerfWatchdog::loop() {
     }
 }
 
+void VrFrameLog::add(const VrFrame& f) {
+    const std::lock_guard<std::timed_mutex> lock(m_);
+    frames_.push_back(f);
+    count_.store(frames_.size());
+}
+
+std::vector<VrFrame> VrFrameLog::take() {
+    const std::lock_guard<std::timed_mutex> lock(m_);
+    std::vector<VrFrame> out = std::move(frames_);
+    frames_.clear();
+    count_.store(0);
+    return out;
+}
+
+std::optional<std::vector<VrFrame>> VrFrameLog::try_copy(int wait_ms) const {
+    std::unique_lock<std::timed_mutex> lock(m_, std::defer_lock);
+    if (!lock.try_lock_for(std::chrono::milliseconds(wait_ms))) {
+        return std::nullopt;
+    }
+    return frames_;
+}
+
+std::string vr_hang_line(int timeout_ms) {
+    return "TerrainPreview: vr: the OpenXR runtime stopped answering (no frame for " + std::to_string(timeout_ms / 1000) + " s); quitting";
+}
+
+std::string vr_hang_report(int timeout_ms, const std::string& summary_line, std::size_t frames) {
+    std::string out = vr_hang_line(timeout_ms) + "\n";
+    out += summary_line.empty() ? std::string(VR_PREFIX) + "watchdog: " + std::to_string(frames) + " frames recorded, no summary" : summary_line;
+    return out + "\n";
+}
+
+std::string vr_end_line(const char* what) {
+    return std::string("TerrainPreview: vr: the OpenXR runtime reports ") + what + "; quitting";
+}
+
 }  // namespace unmapped::terrain

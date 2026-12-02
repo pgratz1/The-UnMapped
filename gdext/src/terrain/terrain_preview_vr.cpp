@@ -6,8 +6,15 @@
 // vr_move.hpp and perf.hpp; this file only reads the engine and applies them.
 
 #include <algorithm>
+#include <chrono>
+#include <thread>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <memory>
+#include <optional>
 #include <string>
+#include <vector>
 
 #include <godot_cpp/classes/display_server.hpp>
 #include <godot_cpp/classes/engine.hpp>
@@ -160,13 +167,46 @@ void TerrainPreview::vr_start() {
                                    "x", vr_eye_[1]);
     vr_active_ = true;
     vr_build_rig();
+    // Headset feedback 2: the watchdog. Its thread holds no engine object:
+    // the summary's fields are copied here, the frames come from vr_log_.
+    vr_fields_ = terrain::VrSummary{};
+    vr_fields_.map = scene_.layout ? scene_.layout->n : 0;
+    vr_fields_.quality = terrain::quality_name(quality_);
+    vr_fields_.eye_width = vr_eye_[0];
+    vr_fields_.eye_height = vr_eye_[1];
+    vr_fields_.refresh_hz = vr_hz_;
+    vr_fields_.adapter = to_utf8(godot::RenderingServer::get_singleton()->get_video_adapter_name());
+    vr_fields_.runtime = vr_runtime_;
+    {
+        const godot::String stall = godot::OS::get_singleton()->get_environment("UNMAPPED_VR_TEST_STALL");
+        vr_stall_after_ = stall.is_valid_int() ? static_cast<int>(stall.to_int()) : 0;
+    }
+    vr_watchdog_ = std::make_unique<terrain::PerfWatchdog>(terrain::VR_HANG_TIMEOUT_MS, [this](const std::string&) {
+        std::string summary;
+        if (!vr_summary_done_.load()) {
+            if (std::optional<std::vector<terrain::VrFrame>> frames = vr_log_.try_copy(500)) {
+                terrain::VrSummary s = vr_fields_;
+                s.map = vr_map_n_.load();
+                s.frames = std::move(*frames);
+                summary = terrain::vr_summary_line(s);
+            }
+        }
+        const std::string report = terrain::vr_hang_report(terrain::VR_HANG_TIMEOUT_MS, summary, vr_log_.size());
+        std::fputs(report.c_str(), stdout);
+        std::fflush(stdout);
+        std::fflush(stderr);
+        std::_Exit(terrain::VR_HANG_EXIT);
+    });
     if (proxy_test) {
         vr_focused_ = true;
         vr_was_focused_ = true;
         return;
     }
     xr->connect("session_stopping", callable_mp(this, &TerrainPreview::vr_on_stopping));
-    xr->connect("instance_exiting", callable_mp(this, &TerrainPreview::vr_on_stopping));
+    xr->connect("instance_exiting", callable_mp(this, &TerrainPreview::vr_on_exiting));
+    if (xr->has_signal("session_loss_pending")) {
+        xr->connect("session_loss_pending", callable_mp(this, &TerrainPreview::vr_on_loss));
+    }
     xr->connect("session_focussed", callable_mp(this, &TerrainPreview::vr_on_focussed));
     xr->connect("session_visible", callable_mp(this, &TerrainPreview::vr_on_visible));
     // pose_recentered: nothing (the runtime recentres local-floor itself).
@@ -212,6 +252,7 @@ void TerrainPreview::vr_place_start() {
         vr_start_.value = static_cast<double>(*opt_alt_);
     }
     const float g = terrain::ground_drawn(scene_.field, start_.x, start_.z);
+    vr_map_n_.store(scene_.layout ? scene_.layout->n : 0);
     if (vr_active_) {
         const auto ground = [this](double X, double Z) {
             return static_cast<double>(terrain::ground_drawn(scene_.field, static_cast<float>(X), static_cast<float>(Z)));
@@ -241,6 +282,19 @@ void TerrainPreview::vr_place_start() {
 }
 
 void TerrainPreview::vr_process(float dt) {
+    // Headset feedback 2: the watchdog is armed by the session's first frame
+    // and fed by every frame (a runtime that stops answering blocks the main
+    // thread in its frame wait, before the next frame's process).
+    if (vr_watchdog_) {
+        vr_watchdog_->arm();
+        if (vr_stall_after_ > 0 && ++vr_stall_seen_ >= vr_stall_after_) {
+            // Test only (T112): UNMAPPED_VR_TEST_STALL=<n> blocks the main
+            // thread for good after n frames, as the crashed runtime did.
+            for (;;) {
+                std::this_thread::sleep_for(std::chrono::seconds(1));
+            }
+        }
+    }
     terrain::VrInput in;
     in.focused = vr_focused_;
     in.head = pose_of(vr_head_->get_transform());
@@ -294,7 +348,26 @@ void TerrainPreview::vr_on_visible() {
     vr_focused_ = !vr_was_focused_;
 }
 
-void TerrainPreview::vr_on_stopping() { vr_quit(); }
+// Headset feedback 2: the orderly ends the runtime reports, each with a line.
+// A stopping session (the runtime or the user ends it) quits as Escape; a
+// lost session or an exiting instance (the runtime going away) quits with
+// VR_LOST_EXIT, so vr_view.sh prints its hint.
+void TerrainPreview::vr_on_stopping() {
+    godot::UtilityFunctions::print(to_godot(terrain::vr_end_line("session stopping")));
+    vr_quit();
+}
+
+void TerrainPreview::vr_on_loss() {
+    godot::UtilityFunctions::print(to_godot(terrain::vr_end_line("session loss pending")));
+    vr_exit_code_ = terrain::VR_LOST_EXIT;
+    vr_quit();
+}
+
+void TerrainPreview::vr_on_exiting() {
+    godot::UtilityFunctions::print(to_godot(terrain::vr_end_line("instance exiting")));
+    vr_exit_code_ = terrain::VR_LOST_EXIT;
+    vr_quit();
+}
 
 void TerrainPreview::vr_measure_open() {
     if (vr_measuring_) {
@@ -344,7 +417,7 @@ void TerrainPreview::vr_drawn() {
     f.main_us = perf_main_us_;
     f.settled = vr_settled_;
     f.focused = vr_active_ ? vr_focused_ : true;
-    vr_frames_.push_back(f);
+    vr_log_.add(f);
 }
 
 void TerrainPreview::vr_print_summary() {
@@ -367,8 +440,8 @@ void TerrainPreview::vr_print_summary() {
     }
     s.adapter = to_utf8(godot::RenderingServer::get_singleton()->get_video_adapter_name());
     s.runtime = vr_runtime_;
-    s.frames = std::move(vr_frames_);
-    vr_frames_.clear();
+    s.frames = vr_log_.take();
+    vr_summary_done_.store(true);
     godot::UtilityFunctions::print(to_godot(terrain::vr_summary_line(s)));
 }
 
@@ -391,7 +464,7 @@ void TerrainPreview::vr_quit() {
         }
         vr_iface_.unref();
     }
-    get_tree()->quit(0);
+    get_tree()->quit(vr_exit_code_);
 }
 
 void TerrainPreview::vr_test_frame() {

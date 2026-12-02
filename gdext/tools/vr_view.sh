@@ -166,4 +166,11 @@ cd "$out"
 } | tee "$log"
 rc=$(cat "$status" 2>/dev/null || echo 1)
 rm -f "$status"
+if [ "$rc" -ne 0 ]; then
+    # Headset feedback 2: exit 4 is the viewer's VR watchdog (no frame for
+    # 10 s), 5 a session the runtime reported lost; both mean SteamVR went
+    # away more likely than the viewer.
+    echo "vr_view.sh: the viewer exited with $rc (log $log)." >&2
+    echo "vr_view.sh: if SteamVR stopped or crashed, quit and restart SteamVR before the next run; its own logs are in the Steam 'logs' directory (~/.steam/steam/logs/, for example vrserver.txt and vrcompositor.txt)." >&2
+fi
 exit "$rc"

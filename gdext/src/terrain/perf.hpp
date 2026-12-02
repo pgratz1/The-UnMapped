@@ -16,6 +16,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <span>
 #include <string>
@@ -371,5 +372,42 @@ private:
     std::atomic<std::int64_t> last_ms_{0};
     std::atomic<bool> fired_{false};
 };
+
+// --- The VR watchdog (headset feedback 2) --------------------------------------
+//
+// SteamVR's compositor crashed in a session and the main thread stayed
+// blocked in the runtime's frame wait for ever. In --vr mode a PerfWatchdog
+// with VR_HANG_TIMEOUT_MS is armed at the first drawn frame of the session
+// and fed by every drawn frame; when it fires, the report below goes to
+// stdout and the process ends with VR_HANG_EXIT. The frames live in a
+// VrFrameLog, which the watchdog thread may copy when the main thread does
+// not hold it within half a second (a short form otherwise).
+inline constexpr int VR_HANG_TIMEOUT_MS = 10000;
+inline constexpr int VR_HANG_EXIT = 4;
+inline constexpr int VR_LOST_EXIT = 5;  // the runtime reported the session lost
+
+class VrFrameLog {
+public:
+    void add(const VrFrame& f);                 // main thread
+    [[nodiscard]] std::vector<VrFrame> take();  // main thread: the frames, the log emptied
+    // Any thread: a copy, or nullopt when the log stays held for `wait_ms`.
+    [[nodiscard]] std::optional<std::vector<VrFrame>> try_copy(int wait_ms) const;
+    [[nodiscard]] std::size_t size() const noexcept { return count_.load(); }
+
+private:
+    mutable std::timed_mutex m_;
+    std::vector<VrFrame> frames_;
+    std::atomic<std::size_t> count_{0};
+};
+
+// "TerrainPreview: vr: the OpenXR runtime stopped answering (no frame for 10 s); quitting"
+[[nodiscard]] std::string vr_hang_line(int timeout_ms);
+// The watchdog's lines (each ending in a newline): the hang line, then the
+// summary line when given (non-empty), else the short form
+// "UNMAPPED-VR v1: watchdog: <frames> frames recorded, no summary".
+[[nodiscard]] std::string vr_hang_report(int timeout_ms, const std::string& summary_line, std::size_t frames);
+// The line of an orderly end the runtime reports: "session loss pending",
+// "instance exiting" or "session stopping".
+[[nodiscard]] std::string vr_end_line(const char* what);
 
 }  // namespace unmapped::terrain

@@ -94,6 +94,7 @@
 // NearVegetation.
 
 #include <array>
+#include <atomic>
 #include <cstdint>
 #include <deque>
 #include <functional>
@@ -893,6 +894,8 @@ private:
     void vr_test_frame();            // --vr-test-frames: the check's lines and quit
     bool foot_report_ = false;       // --foot-report (test only): print foot_stats at the start and quit
     void vr_on_focussed();
+    void vr_on_loss();      // session_loss_pending
+    void vr_on_exiting();   // instance_exiting
     void vr_on_visible();
     void vr_on_stopping();
     terrain::VrOptions vr_;
@@ -910,7 +913,14 @@ private:
     std::string vr_runtime_ = "none";
     std::uint64_t vr_last_draw_ = 0;
     int vr_test_seen_ = 0;
-    std::vector<terrain::VrFrame> vr_frames_;
+    terrain::VrFrameLog vr_log_;                          // the frames (shared with the watchdog)
+    terrain::VrSummary vr_fields_;                          // the summary's fields but the frames, set at the start
+    std::unique_ptr<terrain::PerfWatchdog> vr_watchdog_;  // headset feedback 2: no frame for 10 s
+    std::atomic<bool> vr_summary_done_{false};
+    int vr_exit_code_ = 0;
+    std::atomic<int> vr_map_n_{0};  // the summary's map for the watchdog's thread
+    int vr_stall_after_ = 0;  // UNMAPPED_VR_TEST_STALL (T112, test only)
+    int vr_stall_seen_ = 0;
     godot::Ref<godot::XRInterface> vr_iface_;
     godot::XROrigin3D* vr_origin_ = nullptr;
     godot::XRCamera3D* vr_head_ = nullptr;
