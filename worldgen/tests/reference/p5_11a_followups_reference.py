@@ -770,15 +770,23 @@ def figure_deeds(res):
     return out
 
 
+DARK_SAME_TEMPER = False   # FA-01 10 F5 (b), set by p3_report_reference.set_v15
+
+
 def reign_tag(res, f, level="full"):
     """8.6: `(reign <n>, <drawn temper>[, <tau'> from <year>]...)`, at summary without `reign <n>, `."""
     r = p511.R(res)
     x = r.fig[f]
     parts = [] if level == "summary" else ["reign %d" % x[15]]
     parts.append(TEMPER_WORD.get(x[17], "?"))
+    before = x[17]
     for e in r.of("artifact_corrupted"):
         if p511.ruled_at(r, r.one(e, "civilization"), e)[0] == f:
-            parts.append("%s from %d" % (TEMPER_WORD.get(r.val(e, "temper"), "?"), r.year(e)))
+            tau = r.val(e, "temper")
+            # FA-01 10 F5 (b) (report v15): the word only when the turn changes the temper in force, else `dark`
+            word = "dark" if DARK_SAME_TEMPER and tau == before else TEMPER_WORD.get(tau, "?")
+            parts.append("%s from %d" % (word, r.year(e)))
+            before = tau
     return "(%s)" % ", ".join(parts)
 
 

@@ -618,6 +618,8 @@ class Browser:
                     o.append(segs)
                 else:
                     o.append([lit(t_)])
+        if prr.V15:   # FA-01 16.1, 16.3: the overlord and vassals lines after the allies lines
+            o += self.vassal_lines(cid, level)
         if prr.V11 and (level == "full" or len(w.t["civilization"]) <= prr.SUMMARY_LINES_CIVS):
             # P5-08 10 item 4 and 12.1 item 2: the gods, faith and deep lines, after the allies and before the rulers;
             # the entities named in them are tagged segments (links), the event ids event segments
@@ -695,11 +697,36 @@ class Browser:
             return self.tag(t, i) if n is None or n == "" else "%s (%s)" % (n, self.tag(t, i))
         if k == "ev":
             return "e%d" % i
+        if k == "ent0":   # FA-01 L-V4
+            return self.tag(t, i)
         return self.w.sentence(i)
 
     def line_report(self, line):
         """block_line_report_text before the report's escapes (the report escapes the whole line with finish)."""
         return "".join(self.seg_report(s) for s in line)
+
+    def vassal_lines(self, cid, level):
+        """FA-01 16.1, 16.3 (L-V4): the report's `overlord:` and `vassals:` lines as segments: each `c<id> <name>`
+        a tagged segment, the ids at the end entity segments without a name (they print the tag)."""
+        w = self.w
+        out = []
+        for t_ in prr.fa_civ_lines(w, cid, level):
+            if t_.startswith("  overlord: c") or t_.startswith("    c"):
+                pre = "  overlord: " if t_.startswith("  overlord: ") else "    "
+                z = int(t_[len(pre) + 1:t_.index(" ", len(pre))])
+                tag = "c%d %s" % (z, w.civ[z][1])
+                assert t_[len(pre):].startswith(tag), t_
+                out.append([lit(pre), ("tg", tag, CIV, z), lit(t_[len(pre) + len(tag):])])
+            elif t_.startswith("  vassals: ") and "; at the end: " in t_:
+                head, tail = t_.split("; at the end: ", 1)
+                segs = [lit(head)]
+                for k_, piece in enumerate(tail.split(", ")):
+                    segs.append(lit("; at the end: " if k_ == 0 else ", "))
+                    segs.append(("ent0", None, CIV, int(piece[1:])))
+                out.append(segs)
+            else:
+                out.append([lit(t_)])
+        return out
 
     def line_display(self, line):
         """block_line_display: (text, [(start, length, type, id, tagged)])."""
@@ -717,6 +744,10 @@ class Browser:
                 else:
                     nm, tagged = n, 1
                 links.append((len(text), len(nm), t, i, tagged))
+                text += nm
+            elif k == "ent0":   # FA-01 L-V4: an entity segment with no name prints the tag
+                nm = self.tag(t, i)
+                links.append((len(text), len(nm), t, i, 0))
                 text += nm
             elif k == "ev":
                 nm = "e%d" % i
@@ -1353,8 +1384,12 @@ def main(argv):
             prr.use_version("0.33.0")
             use_groups("0.33.0")
             GENERATOR_VERSION = "0.33.0"
+        elif v == "0.34.0":   # FA-01 16.3: kinds 121 to 128 in their groups, report v15
+            prr.use_version("0.34.0")
+            use_groups("0.34.0")
+            GENERATOR_VERSION = "0.34.0"
         elif v not in ("0.27.0", "0.28.0"):
-            raise SystemExit("--version: 0.23.0 to 0.33.0")
+            raise SystemExit("--version: 0.23.0 to 0.34.0")
     cmd, rest = argv[0], argv[1:]
     if cmd == "dump":
         if rest[1] == "groups":

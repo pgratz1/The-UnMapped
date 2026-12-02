@@ -100,17 +100,17 @@ OLD_RUIN_YEARS = 1500   # P5-06 25.1 (e)
 
 
 def v027():
-    return GENERATOR_VERSION in ("0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0")
+    return GENERATOR_VERSION in ("0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0")
 
 
 def v030():
     """P5-08 11.1: shrines (kind 5), temples (6) and sanctums (7) are marker entries (the options are all on)."""
-    return GENERATOR_VERSION in ("0.30.0", "0.31.0", "0.32.0", "0.33.0")
+    return GENERATOR_VERSION in ("0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0")
 
 
 def v031():
     """P5-11 11.1: glyph 24, the artifacts of artifacts_placed(Y), drawn last (the options are all on)."""
-    return GENERATOR_VERSION in ("0.31.0", "0.32.0", "0.33.0")
+    return GENERATOR_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0")
 
 
 def site_kinds():
@@ -165,11 +165,14 @@ def use_version(v):
     elif v == "0.33.0":   # P5-11b: no marker change (kind 120 plain, no glyph)
         GENERATOR_VERSION = "0.33.0"
         prr.use_version("0.33.0")
+    elif v == "0.34.0":   # FA-01: no marker change (kinds 121 to 128 plain, no glyph)
+        GENERATOR_VERSION = "0.34.0"
+        prr.use_version("0.34.0")
     elif v == "0.30.0":   # P5-08 11.1: glyphs 21 to 23 (the grids are the engine's, reading K8), kinds 100 to 110 plain
         GENERATOR_VERSION = "0.30.0"
         prr.use_version("0.30.0")
     elif v not in ("0.27.0", "0.28.0"):
-        raise SystemExit("--version: 0.22.0 to 0.33.0")
+        raise SystemExit("--version: 0.22.0 to 0.34.0")
 WORLD_CASES = tl.WORLD_CASES
 
 READINGS = """
@@ -249,7 +252,7 @@ def event_symbol(key):
     """key: bytes. P5-06 11.1: battle_led is a battle at 0.27.0."""
     if key == b"battle_led" and v027():
         return BATTLE
-    if key == b"hold_lost" and GENERATOR_VERSION in ("0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0"):   # P5-07 11.1: a lost hold is a sack's symbol
+    if key == b"hold_lost" and GENERATOR_VERSION in ("0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0"):   # P5-07 11.1: a lost hold is a sack's symbol
         return SACK
     return SYMBOL_KEYS.get(key, PLAIN)
 

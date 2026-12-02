@@ -123,6 +123,10 @@ class Data:
 
 def data_from_root(root):
     v017 = pdr.at_least("0.17.0")   # P3-03 r3 from 0.17.0 (and later)
+    if pdr.DATA_VERSION != "0.34.0" and os.path.exists(os.path.join(root, "history", "vassalage.toml")):
+        # FA-01 integration part 3: a 0.34.0 root is read at the earlier versions without its 0.34.0 items
+        import fa_01_vassalage_reference as fa
+        root = fa.stripped_root(root)
     content = pdr.load_root(root, kinds=("biome", "culture", "history", "race") + (("name_filter",) if v017 else ()))
     races = []
     for rid, t in content["race"]:

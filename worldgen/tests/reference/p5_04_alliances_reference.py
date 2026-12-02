@@ -802,6 +802,8 @@ class AW:
             for c in sorted(set(allies) | set(vas) | set(over)):
                 m = members(c)
                 bs[c] = min(1000, sum(share.get(x, 0) for x in m))
+                if c in over:   # 7.1: a vassal's bloc is its overlord's; a bloc is named by its head, never a vassal
+                    continue
                 if best is None or bs[c] > best[0]:
                     best = (bs[c], y0, c, sorted(m - {c}))
             series.append((y0, y1, bs))

@@ -193,6 +193,8 @@ def main(argv):
                                                             ", ".join(f for f in FEATURES if f not in fs)))
     print("chosen: %s (missing: %s)" % (label, ", ".join(f for f in FEATURES if f not in got) or "none"))
     res, inp = h20.lettered(res, inp)
+    import fa_01_vassalage_reference as fa
+    res = fa.apply_f3(res)   # FA-01 10 F3 (reader check V13): a death by age cites the founding, not a deed
     res["_end"] = inp.params["span"] - 1
     res["region"] = [(x["id"], x["name"]) for x in inp.regions]
     with open(OUT, "w", newline="\n") as f:

@@ -778,6 +778,30 @@ def war_ending(w, wd):
     return 0
 
 
+def rebellion_outcome(w, wd):
+    """16.1's rebellion count of an independence war wd: `won`, `truce`, `lost`, `open` or None (neither). Lead ruling
+    L-V12 (FA-01 integration part 3): an ended war is never open; the rebel's own end (conquered or ended) loses it;
+    the overlord conquered by the rebel wins it (126 `how` 0, 5.3); the overlord's fall to another realm or its end
+    frees the vassal (`how` 2) and counts neither; any other closing (search_abandoned) keeps the bond: lost."""
+    rb = rebellion_of_war(w, wd)
+    v, o = w.one(rb, "rebel"), w.one(rb, "overlord")
+    for r in w.rel:
+        if r[4] == "war" and r[7] == wd and r[1] == v and r[3] == o:
+            if r[6] is None:
+                return "open"
+            u, k = r[8], w.key(r[8])
+            if k in ("peace", "war_won"):
+                return "won" if w.one(u, "winner") == v else "lost"
+            if k == "truce":
+                return "truce"
+            if k in ("civ_conquered", "civ_ended"):
+                if w.one(u, "civilization") != o:
+                    return "lost"
+                return "won" if k == "civ_conquered" and w.one(u, "conqueror") == v else None
+            return "lost"
+    return "lost"   # a rebellion without its war (never in a checked world; as the C++)
+
+
 def war_of_ending(w, e):
     """The war_declared whose principal war row the ending e closed (0 none)."""
     for r in w.rel:
@@ -1104,8 +1128,7 @@ def stats_of_tables(w):
     freed = w.of("vassal_freed")
     how = lambda h: sum(1 for e in freed if w.val(e, "how") == h)   # noqa: E731
     ind = [d for d in w.of("war_declared") if rebellion_of_war(w, d)]
-    lost = sum(1 for d in ind if war_ending(w, d) and ending_winner(w, war_ending(w, d)) ==
-               w.one(rebellion_of_war(w, d), "overlord"))
+    outc = [rebellion_outcome(w, d) for d in ind]
     ends = [e for e in w.of("peace", "war_won") if not (war_of_ending(w, e) and
                                                          rebellion_of_war(w, war_of_ending(w, e)))]
     sub_war = sum(1 for e in sub if w.val(e, "how") == 0)
@@ -1125,7 +1148,8 @@ def stats_of_tables(w):
         ("vassal_calls_joined", len(w.of("vassal_joined_war"))), ("vassal_calls_refused", len(ref)),
         ("vassal_calls_excused", sum(1 for e in ref if w.val(e, "counted") == 0)),
         ("overlords_defended", len(w.of("overlord_defended"))), ("rebellions", len(w.of("vassal_rebelled"))),
-        ("rebellions_won", how(0)), ("rebellions_truce", how(1)), ("rebellions_lost", lost),
+        ("rebellions_won", outc.count("won")), ("rebellions_truce", outc.count("truce")),
+        ("rebellions_lost", outc.count("lost")),
         ("vassals_freed_fall", how(2)), ("vassals_freed_submission", how(3)), ("vassals_freed_weak", how(4)),
         ("vassals_released", how(5)), ("vassals_let_go", how(6)), ("vassals_absorbed", len(w.of("vassal_absorbed"))),
         ("settlements_ceded_submission", sum(1 for x in c40 if any(w.key(c) == "vassal_submitted"
@@ -1188,7 +1212,7 @@ def vassalage_block(w, level):
             lines.append("  and %d more" % (len(keep) - SUMMARY_VASSALS_MAX))
     joined = w.of("vassal_joined_war")
     ind = [d for d in w.of("war_declared") if rebellion_of_war(w, d)]
-    open_e = sum(1 for d in ind if not war_ending(w, d))
+    open_e = sum(1 for d in ind if rebellion_outcome(w, d) == "open")
     calls = "calls: %d joined (%d in defence, %d in attack), %d refused (%d excused); overlords came %d" % (
         len(joined), sum(1 for e in joined if w.val(e, "side") == 0), sum(1 for e in joined if w.val(e, "side") == 1),
         st["vassal_calls_refused"], st["vassal_calls_excused"], st["overlords_defended"])
@@ -1916,6 +1940,30 @@ class Vassalage:
 BLIGHT_STARTS = (200, 1000)   # 13.3's starting values (the shipped root at integration may calibrate them)
 
 
+def apply_f3(res):
+    """10 F3 on a replay of an earlier version (fixtures H21 to H23, FA-01 integration part 3): a figure_died (80) with
+    `how` != 2 citing an event of kind 117, 119, 121, 125, 126 or 127 (its start_event, V13) cites its civilization's
+    founding_event in place of it. Returns res with event_cause rewritten (ascending (event, cause), no repeats)."""
+    kind = {e[0]: e[3] for e in res["event"]}
+    deed = {117, 119, 121, 125, 126, 127}
+    how, civ = {}, {}
+    for e, q, v in res["event_value"]:
+        if kind.get(e) == 80 and (e not in how or q < how[e][0]):
+            how[e] = (q, v)
+    for p in res["event_participant"]:
+        if kind.get(p[0]) == 80 and p[3] == 3:
+            civ.setdefault(p[0], p[4])
+    found = {c[0]: c[7] for c in res["civilization"]}
+    out = set()
+    for e, c in res["event_cause"]:
+        if kind.get(e) == 80 and how.get(e, (0, 0))[1] != 2 and kind.get(c) in deed:
+            out.add((e, found[civ[e]]))
+        else:
+            out.add((e, c))
+    res["event_cause"] = sorted(out)
+    return res
+
+
 def use():
     """0.34.0 on the 0.33.0 chain: the 0.33.0 rules and data, the flags fa01 and vassalage, the 0.34.0 catalogue."""
     import p3_engine_reference as pe
@@ -1938,6 +1986,34 @@ def data_034(tuning, base=None, blight=BLIGHT_STARTS):
     return d
 
 
+_STRIPPED = {}
+
+
+def stripped_root(root):
+    """A copy of a 0.34.0 data root in the system temp directory without the 0.34.0 items (history/vassalage.toml,
+    figures' two blight fields, the report rows of kinds 121 to 128), which the 0.33.0 data reader refuses; cached per
+    root for the process. The chain's references read a 0.34.0 root through it at every earlier version."""
+    import atexit
+    import re
+    import shutil
+    import tempfile
+    key = os.path.abspath(root)
+    if key not in _STRIPPED:
+        tmp = tempfile.mkdtemp(prefix="fa01-root-")
+        atexit.register(shutil.rmtree, tmp, True)   # the subsystems read the root lazily (figures: its cultures)
+        shutil.copytree(root, tmp, dirs_exist_ok=True)
+        os.remove(os.path.join(tmp, "history", "vassalage.toml"))
+        for fn, pat in (("figures.toml", r"^\s*blight_(strong|great)_dead\s*="),
+                        ("report.toml", r'kind\s*=\s*"(%s)"' % "|".join(KEY[k] for k in sorted(KEY)))):
+            fp = os.path.join(tmp, "history", fn)
+            with open(fp, encoding="utf-8") as f:
+                lines = f.read().split("\n")
+            with open(fp, "w", encoding="utf-8", newline="\n") as f:
+                f.write("\n".join(x for x in lines if not re.search(pat, x)))
+        _STRIPPED[key] = tmp
+    return _STRIPPED[key]
+
+
 def data_of_root(root=None):
     """(base data, blight fields) of a data root for the replay. A 0.34.0 root (it holds history/vassalage.toml) is
     read by the 0.33.0 data reader from a copy in the system temp directory without the 0.34.0 items (vassalage.toml,
@@ -1952,20 +2028,7 @@ def data_of_root(root=None):
     t = tuning_of_root(root)
     if t is None:
         return pcr.data(root), BLIGHT_STARTS
-    import atexit
-    tmp = tempfile.mkdtemp(prefix="fa01-root-")
-    atexit.register(shutil.rmtree, tmp, True)   # the subsystems read the root lazily (figures: its cultures)
-    if True:
-        shutil.copytree(root, tmp, dirs_exist_ok=True)
-        os.remove(os.path.join(tmp, "history", "vassalage.toml"))
-        for fn, pat in (("figures.toml", r"^\s*blight_(strong|great)_dead\s*="),
-                        ("report.toml", r'kind\s*=\s*"(%s)"' % "|".join(KEY[k] for k in sorted(KEY)))):
-            fp = os.path.join(tmp, "history", fn)
-            with open(fp, encoding="utf-8") as f:
-                lines = f.read().split("\n")
-            with open(fp, "w", encoding="utf-8", newline="\n") as f:
-                f.write("\n".join(x for x in lines if not re.search(pat, x)))
-        base = pcr.Data(tmp)
+    base = pcr.Data(stripped_root(root))
     with open(os.path.join(root, "history", "report.toml"), "rb") as f:
         evs = tomllib.load(f)["history"]["report"]["events"]
     base.report = list(base.report) + [(x["kind"], x["salience"], x["template"]) for x in evs if x["kind"] in K]

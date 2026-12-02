@@ -108,6 +108,8 @@ DEFAULT_INPUTS_030 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapp
                                   "report-inputs")   # 0.30.0 histories (P5-08 integration part 2: build-inputs)
 DEFAULT_INPUTS_031 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p511-int2",
                                   "report-inputs")   # 0.31.0 histories (P5-11 integration part 2: build-inputs)
+DEFAULT_INPUTS_034 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "fa01-int3",
+                                  "report-inputs")   # 0.34.0 histories (FA-01 integration part 3: build-inputs)
 GENERATOR_VERSION = "0.30.0"
 # P3-07 r19 section 25 (P5-01, generator 0.21.0; the default): format v2. use_version("0.20.0") serves v1 (sections
 # 4-24) with the 0.20.0 references, which reproduces the 0.20.0 golden file byte for byte.
@@ -132,6 +134,8 @@ def set_v15(on=True):
     global V15
     V15 = on
     p504.V15 = on
+    import p5_11a_followups_reference as m
+    m.DARK_SAME_TEMPER = on   # FA-01 10 F5 (b)
 
 V12 = False  # P5-11 10, 8.2, 8.3 (format v12, generator 0.31.0, schema 15); V12 implies V11's rules
 SUMMARY_MILESTONE_SALIENCE = 40   # P5-04a 12.2 (digest.hpp)
@@ -270,6 +274,16 @@ assert (pcr.SUMMARY_MIN_SALIENCE, pcr.SUMMARY_AGE_FLOOR, pcr.SUMMARY_BUDGET) == 
 def use_version(v):
     """v2 at "0.21.0" (default), v1 at "0.20.0"; the conflict, peoples, engine, names and data references follow."""
     global GENERATOR_VERSION, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, DEFAULT_INPUTS, SUMMARY_STATS
+    if v == "0.34.0":
+        # FA-01: the 0.33.0 rules and text with fa_01_vassalage_reference's flags, the 0.34.0 catalogue and v15
+        use_version("0.33.0")
+        import fa_01_vassalage_reference as fa
+        fa.use()
+        GENERATOR_VERSION = v
+        DEFAULT_INPUTS = DEFAULT_INPUTS_034
+        set_v15(True)
+        return
+    set_v15(False)
     if v not in ("0.20.0", "0.21.0", "0.22.0", "0.23.0", "0.24.0", "0.25.0", "0.26.0", "0.27.0", "0.28.0", "0.29.0",
                  "0.30.0", "0.31.0", "0.32.0", "0.33.0"):
         raise ValueError(v)
@@ -296,7 +310,8 @@ def use_version(v):
     assert pe.GENERATOR_VERSION == GENERATOR_VERSION and pcr.FLAGS["note_019"] and pcr.FLAGS["claim39"]
 
 
-use_version("0.33.0")   # P5-11b integration part 2: 0.33.0 by default (--version 0.32.0 serves the 0.32.0 text)
+use_version("0.34.0")   # FA-01 integration part 3: 0.34.0 by default
+# use_version("0.33.0")   # P5-11b integration part 2: 0.33.0 by default (--version 0.32.0 serves the 0.32.0 text)
 # P5-11 integration part 1: --version 0.31.0 serves v12 (part 2 makes 0.31.0 the default)
 
 # Tables in the order the report reads them; every one read in primary-key order.
@@ -2450,7 +2465,8 @@ def renamed_region_lines(w):
         key = ""
         if V15:   # FA-01 16.1: ` (<rule key>)` from the value `rule` of the renaming event
             code = fa_rows(w).val(r[4], "rule")
-            key = " (%s)" % renaming_rule_keys()[code - 1]
+            keys = renaming_rule_keys()
+            key = " (%s)" % keys[code - 1] if code is not None and 1 <= code <= len(keys) else ""   # none before 0.34.0
         o.append("  rg%d: %s since %d, e%d%s; formerly %s%s" % (r[0], r[2], r[1], r[4], after, former, key))
     return o
 
@@ -2728,10 +2744,11 @@ FIXTURE_NAMES_V11 = FIXTURE_NAMES_V10 + ("h20-v11",)   # P5-08 16 item 11
 FIXTURE_NAMES_V12 = FIXTURE_NAMES_V11 + ("h21-v12",)   # P5-11 16 item 10
 FIXTURE_NAMES_V13 = FIXTURE_NAMES_V12 + ("h22-v13",)   # P5-11a 16 item 7
 FIXTURE_NAMES_V14 = FIXTURE_NAMES_V13 + ("h23-v14",)   # P5-11b 14 item 6
+FIXTURE_NAMES_V15 = FIXTURE_NAMES_V14 + ("h24-v15",)   # FA-01 20.2 item 13
 
 
 def fixture_names():
-    return FIXTURE_NAMES_V14 if V14 else FIXTURE_NAMES_V13 if V13 else FIXTURE_NAMES_V12 if V12 else FIXTURE_NAMES_V11 if V11 else FIXTURE_NAMES_V10 if V10 else FIXTURE_NAMES_V9 if V9 else FIXTURE_NAMES_V8 if V8 else FIXTURE_NAMES_V7 if V7 else FIXTURE_NAMES_V6 if V6 else FIXTURE_NAMES_V5 if V5 else FIXTURE_NAMES_V4 if V4 else FIXTURE_NAMES_V3 if V3 else FIXTURE_NAMES_V2 if V2 else FIXTURE_NAMES
+    return FIXTURE_NAMES_V15 if V15 else FIXTURE_NAMES_V14 if V14 else FIXTURE_NAMES_V13 if V13 else FIXTURE_NAMES_V12 if V12 else FIXTURE_NAMES_V11 if V11 else FIXTURE_NAMES_V10 if V10 else FIXTURE_NAMES_V9 if V9 else FIXTURE_NAMES_V8 if V8 else FIXTURE_NAMES_V7 if V7 else FIXTURE_NAMES_V6 if V6 else FIXTURE_NAMES_V5 if V5 else FIXTURE_NAMES_V4 if V4 else FIXTURE_NAMES_V3 if V3 else FIXTURE_NAMES_V2 if V2 else FIXTURE_NAMES
 NULLABLE = {"race": 10, "civilization": 8, "settlement": 12, "region_control": 2, "relation": 6}
 PK_LEN = {"biome": 1, "region": 1, "race": 1, "culture": 1, "god": 1, "age": 1, "phase": 1, "civilization": 1,
           "settlement": 1, "settlement_census": 2, "region_control": 2, "relation": 6}
@@ -2858,7 +2875,7 @@ def expand_fixture(fx):
             "param.divine_script": m["divine_script"], "param.event_intensity": m["event_intensity"],
             "param.history_detail": m["history_detail"], "param.history_span": str(m["history_span"]),
             "param.map_size": str(m["map_size"]), "param.monster_pressure": m["monster_pressure"],
-            "param.races": m["races"], "schema_version": "15" if V12 else "14" if V11 else "13" if V10 else "12" if V8 else "11" if V7 else "10" if V5 else "9" if V4 else "8" if V3 else "7",
+            "param.races": m["races"], "schema_version": "16" if V15 else "15" if V12 else "14" if V11 else "13" if V10 else "12" if V8 else "11" if V7 else "10" if V5 else "9" if V4 else "8" if V3 else "7",
             "seed": str(m["seed"]),
             "seed_phrase": m["seed_phrase"], "stages": "biomes,regions,chronology,history"}
     return meta, rows
@@ -3561,7 +3578,16 @@ def build_input(src, dst):
     conn = pchr.open_world(tmp)
     meta = dict(conn.execute("SELECT key, value FROM meta").fetchall())
     p = pchr.params_from_meta(meta)
-    dat = pcr.data(os.path.join(REPO, "game", "data"))
+    if V15:   # FA-01: the 0.34.0 root through fa_01_vassalage_reference (history.vassalage and the blight fields)
+        import fa_01_vassalage_reference as fa
+        root = os.path.join(REPO, "game", "data")
+        base, blight = fa.data_of_root(root)
+        dat = fa.data_034(fa.tuning_named("shipped", root), base, blight=blight)
+        m = pchr.params_from_meta(meta)
+        p = pchr.params(span=m["span"], races=pchr.races_of(meta["param.races"], dat.chron), detail=m["detail"],
+                        civs=m["civs"], intensity=m["intensity"], data=dat.chron)
+    else:
+        dat = pcr.data(os.path.join(REPO, "game", "data"))
     inp, chron = pcr.inputs_for(dat, conn, p, int(meta["seed"]), int(meta["param.map_size"]))
     conn.close()
     res = pcr.history_stage(dat, inp)
@@ -3614,7 +3640,7 @@ def build_input(src, dst):
             c.executemany('INSERT INTO "%s" VALUES (%s)' % (t, ",".join("?" * n)), [tuple(r) for r in res[t]])
         c.execute("UPDATE meta SET value = ? WHERE key = 'generator_version'", (GENERATOR_VERSION,))
         c.execute("UPDATE meta SET value = ? WHERE key = 'content_hash'",
-                  (pcr.pdr.content_hash(os.path.join(REPO, "game", "data")),))
+                  ((pcr.pdr.content_hash_034 if V15 else pcr.pdr.content_hash)(os.path.join(REPO, "game", "data")),))
         c.commit()
     finally:
         c.close()

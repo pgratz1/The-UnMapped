@@ -126,6 +126,8 @@ def main(argv):
     best = max(cands, key=lambda c: (len(features(c[1])), -len(c[1]["event"])))
     label, res, inp = best
     res, inp = h20.lettered(res, inp)
+    import fa_01_vassalage_reference as fa
+    res = fa.apply_f3(res)   # FA-01 10 F3 (reader check V13): a death by age cites the founding, not a deed
     res["_end"] = inp.params["span"] - 1
     res["region"] = [(x["id"], x["name"]) for x in inp.regions]
     for lab, rr, _i in cands:

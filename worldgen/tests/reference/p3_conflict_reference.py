@@ -325,8 +325,9 @@ def principal_war_rows(res):
     key = (len(res["relation"]), len(res["event"]))
     if _PWR.get("rel") is not res["relation"] or _PWR.get("ev") is not res["event"] or _PWR.get("key") != key:
         _PWR["rel"], _PWR["ev"] = res["relation"], res["event"]
-        j = K.get("ally_joined_war")
-        joined = {e[0] for e in res["event"] if e[3] == j}
+        # FA-01 4.2, 4.3: the rows opened by vassal_joined_war and overlord_defended are joined rows too
+        j = {x for x in (K.get("ally_joined_war"), K.get("vassal_joined_war"), K.get("overlord_defended")) if x}
+        joined = {e[0] for e in res["event"] if e[3] in j}
         _PWR["key"], _PWR["rows"] = key, [r for r in res["relation"] if r[4] == "war" and r[7] not in joined]
     return _PWR["rows"]
 
@@ -676,9 +677,19 @@ _DATA = {}
 
 
 def data(root="game/data"):
-    if root not in _DATA:
-        _DATA[root] = Data(root)
-    return _DATA[root]
+    """The data of a root. FA-01 integration part 3: a 0.34.0 root (it holds history/vassalage.toml) is read at the
+    earlier versions without its 0.34.0 items; with the flag `vassalage` on (fa_01_vassalage_reference.use()) it is
+    served at 0.34.0: its vassalage tuning, blight fields and report rows of kinds 121 to 128 (data_of_root)."""
+    fa34 = os.path.exists(os.path.join(root, "history", "vassalage.toml"))
+    key = (root, bool(fa34 and FLAGS.get("vassalage")))
+    if key not in _DATA:
+        import fa_01_vassalage_reference as fa
+        if key[1]:
+            base, blight = fa.data_of_root(root)
+            _DATA[key] = fa.data_034(fa.tuning_named("shipped", root), base, blight=blight)
+        else:
+            _DATA[key] = Data(fa.stripped_root(root) if fa34 else root)
+    return _DATA[key]
 
 
 def edited(dat, conflict=None, peoples=None, races=None, engine=None):
@@ -4442,15 +4453,31 @@ def open_claims_from_rows(res):
     ends = {}
     # P5-04 7.6, 7.9, 7.10: a join, a withdrawal and a war's end drop the claims of the ally and its enemy
     joined_by_end = {}
+    # FA-01 4.2, 4.3: a vassal's call (123) and an overlord's protection (128) join through the same seam (joiner
+    # role 1, enemy role 3) and their rows are joined rows
+    joins = {x for x in (K.get("ally_joined_war"), K.get("vassal_joined_war"), K.get("overlord_defended")) if x}
     for r in res.get("relation", ()):
-        if r[4] == "war" and r[6] is not None and kind.get(r[7]) == K.get("ally_joined_war"):
+        if r[4] == "war" and r[6] is not None and kind.get(r[7]) in joins:
             joined_by_end.setdefault(r[8], []).append((r[1], r[3]))
     for e in res["event"]:
         k = kind[e[0]]
-        if k in (K.get("ally_joined_war"), K.get("ally_withdrew")):
+        if k in joins or k == K.get("ally_withdrew"):
             a, b = role(e[0], 1)[0], role(e[0], 3)[0]
             for pr in ((a, b), (b, a)):
                 last.pop(pr, None)
+        if k is not None and k == K.get("vassal_submitted"):
+            # FA-01 3.3 step 3: the submission forgives V and each of {O} u A(O) u Vas(O) in force before it
+            v, o = role(e[0], 1)[0], role(e[0], 2)[0]
+            zs = {o}
+            for r in res.get("relation", ()):
+                if r[7] < e[0] and (r[6] is None or r[8] > e[0]):
+                    if r[4] == "alliance" and o in (r[1], r[3]):
+                        zs.add(r[3] if r[1] == o else r[1])
+                    elif r[4] == "vassal" and r[3] == o and r[1] != v:
+                        zs.add(r[1])
+            for z in zs:
+                for pr in ((v, z), (z, v)):
+                    last.pop(pr, None)
         if k is not None and k == K.get("alliance_formed"):
             # P5-04 r3 6.3, 6.4: the oath drops the pair's claims on each other both ways (forgive)
             a, b = role(e[0], 1)[0], role(e[0], 2)[0]
