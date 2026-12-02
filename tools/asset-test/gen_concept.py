@@ -32,15 +32,28 @@ def main():
     ap.add_argument("--seed", type=int, help="override the template seed")
     ap.add_argument("--attempt", type=int, default=0, help="added to the seed for a re-roll")
     ap.add_argument("--out", default=str(pathlib.Path.home() / ".cache/the-unmapped/out/asset-test/bringup"))
+    ap.add_argument("--jobs", help="JSON file: list of {prop, seed, out}; overrides --props/--seed/--out. "
+                    "A job whose image already exists is skipped (resumable).")
     ap.add_argument("--offload", choices=["none", "model"], default="model",
                     help="model: diffusers model CPU offload (text encoder and DiT take turns on the GPU)")
     args = ap.parse_args()
 
     cfg = tomllib.loads((here / "props.toml").read_text())
     tpl = cfg["prompt"]
-    props = [p for p in cfg["prop"] if not args.props or p["id"] in args.props]
-    if args.props and len(props) != len(args.props):
-        raise SystemExit(f"unknown prop id in {args.props}")
+    by_id = {p["id"]: p for p in cfg["prop"]}
+    base_seed = (args.seed if args.seed is not None else tpl["seed"]) + args.attempt
+    if args.jobs:
+        jobs = [({**by_id[j["prop"]], **({"subject": j["subject"]} if j.get("subject") else {})},
+                 int(j["seed"]), pathlib.Path(j["out"])) for j in json.loads(pathlib.Path(args.jobs).read_text())]
+    else:
+        props = [p for p in cfg["prop"] if not args.props or p["id"] in args.props]
+        if args.props and len(props) != len(args.props):
+            raise SystemExit(f"unknown prop id in {args.props}")
+        jobs = [(p, base_seed, pathlib.Path(args.out)) for p in props]
+    jobs = [j for j in jobs if not (j[2] / j[0]["id"] / f"concept-{args.model}-s{j[1]}.png").exists()]
+    if not jobs:
+        print("nothing to do")
+        return
 
     repo, rev, cls_name, call_kw = MODELS[args.model]
     import diffusers
@@ -53,23 +66,22 @@ def main():
         pipe.to("cuda")
     load_s = time.perf_counter() - t0
 
-    base_seed = (args.seed if args.seed is not None else tpl["seed"]) + args.attempt
-    for p in props:
+    for p, seed, out in jobs:
         prompt = tpl["template"].format(subject=p["subject"])
         torch.cuda.reset_peak_memory_stats()
         t1 = time.perf_counter()
-        gen = torch.Generator("cpu").manual_seed(base_seed)
+        gen = torch.Generator("cpu").manual_seed(seed)
         image = pipe(prompt=prompt, width=tpl["width"], height=tpl["height"], generator=gen, **call_kw).images[0]
         torch.cuda.synchronize()
         gen_s = time.perf_counter() - t1
-        d = pathlib.Path(args.out) / p["id"]
+        d = out / p["id"]
         d.mkdir(parents=True, exist_ok=True)
-        stem = f"concept-{args.model}-s{base_seed}"
+        stem = f"concept-{args.model}-s{seed}"
         image.save(d / f"{stem}.png")
         meta = {
             "prop": p["id"], "model": repo, "revision": rev, "pipeline": cls_name,
             "diffusers": diffusers.__version__, "torch": torch.__version__,
-            "prompt": prompt, "negative_prompt_used": False, "seed": base_seed,
+            "prompt": prompt, "subject": p["subject"], "subject_changed": p["subject"] != by_id[p["id"]]["subject"], "negative_prompt_used": False, "seed": seed,
             "width": tpl["width"], "height": tpl["height"], **call_kw, "offload": args.offload,
             "load_seconds": round(load_s, 2), "generate_seconds": round(gen_s, 2),
             "peak_vram_allocated_mib": round(torch.cuda.max_memory_allocated() / 2**20),

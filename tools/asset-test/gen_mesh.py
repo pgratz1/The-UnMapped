@@ -107,20 +107,145 @@ def timed(obj, name, log):
     setattr(obj, name, wrapper)
 
 
+STEP_NAMES = ["preprocess_image", "get_cond", "sample_sparse_structure", "sample_shape_slat",
+              "sample_shape_slat_cascade", "sample_tex_slat", "decode_latent"]
+
+
+def free_gpu(pipe):
+    """Move every pipeline model to the CPU and return torch's cached blocks to the driver.
+
+    CuMesh (simplify, remesh) allocates with cudaMalloc outside torch's caching allocator, so memory
+    torch has reserved but not freed is invisible to it: at 1024 the export ran out of memory
+    inside mesh.simplify while the allocator still held the sampling steps' blocks."""
+    import gc
+    import torch
+    for m in getattr(pipe, "models", {}).values():
+        m.cpu()
+    for name in ("rembg_model", "image_cond_model"):
+        obj = getattr(pipe, name, None)
+        if obj is not None and hasattr(obj, "cpu"):
+            obj.cpu()
+    gc.collect()
+    torch.cuda.synchronize()
+    torch.cuda.empty_cache()
+
+
+def export_glb(mesh, args, glb_path, o_voxel, pre_simplify):
+    mesh.simplify(pre_simplify)
+    glb = o_voxel.postprocess.to_glb(
+        vertices=mesh.vertices, faces=mesh.faces, attr_volume=mesh.attrs, coords=mesh.coords,
+        attr_layout=mesh.layout, voxel_size=mesh.voxel_size, aabb=[[-0.5, -0.5, -0.5], [0.5, 0.5, 0.5]],
+        decimation_target=args.decimation_target, texture_size=args.texture_size,
+        remesh=True, remesh_band=1, remesh_project=0, verbose=False)
+    glb.export(str(glb_path), extension_webp=False)
+    return glb
+
+
+def run_job(pipe, o_voxel, args, load_s, pid, concept, seed, tier, out):
+    import torch
+    from PIL import Image
+    d = pathlib.Path(out) / pid
+    src = d / f"{concept}.png"
+    stem = f"raw-{tier}-{concept}-s{seed}" if args.stem_with_concept else f"raw-{tier}-s{seed}"
+    glb_path = d / f"{stem}.glb"
+    if (d / f"{stem}.json").exists():
+        print(f"{pid}: {stem} exists, skipped", flush=True)
+        return
+    steps = []
+    for n in STEP_NAMES:
+        timed(pipe, n, steps)
+    export_note = "pre-simplify 16777216 faces (web demo default)"
+    try:
+        with GpuSampler() as gs:
+            # 1. background removal, explicit and saved, with the pipeline's BiRefNet wrapper
+            t = time.perf_counter()
+            nobg = d / f"nobg-{concept}.png"
+            img = Image.open(src).convert("RGB")
+            pipe.rembg_model.to("cuda")
+            rgba = pipe.rembg_model(img)
+            pipe.rembg_model.cpu()
+            torch.cuda.empty_cache()
+            rembg_s = time.perf_counter() - t
+            if not nobg.exists():
+                rgba.save(nobg)
+            # 2. TRELLIS.2 (the image has alpha, so its own remover is skipped)
+            t = time.perf_counter()
+            mesh = pipe.run(rgba, seed=seed, pipeline_type=tier)[0]
+            gen_s = time.perf_counter() - t
+            # 3. GLB export: remesh, UV unwrap, bake PBR textures (o-voxel; uses nvdiffrast)
+            t = time.perf_counter()
+            free_gpu(pipe)
+            peak_before_export = torch.cuda.memory_allocated() // 2**20
+            try:
+                glb = export_glb(mesh, args, glb_path, o_voxel, 16777216)
+            except RuntimeError as e:
+                if "out of memory" not in str(e):
+                    raise
+                # fallback: shrink the mesh harder before the remesh and simplification
+                free_gpu(pipe)
+                export_note = f"OOM at default ({str(e).splitlines()[0][:80]}); retried with pre-simplify 2000000"
+                print(f"{pid}: {export_note}", flush=True)
+                glb = export_glb(mesh, args, glb_path, o_voxel, 2000000)
+            export_s = time.perf_counter() - t
+            del mesh
+            free_gpu(pipe)
+    except Exception as e:  # record and go on with the next job
+        for n in STEP_NAMES:
+            vars(pipe).pop(n, None)
+        free_gpu(pipe)
+        err = {"prop": pid, "concept": concept, "seed": seed, "tier": tier,
+               "error": f"{type(e).__name__}: {str(e)[:500]}", "steps": steps}
+        (d / f"{stem}-error.json").write_text(json.dumps(err, indent=2))
+        print(f"{pid}: FAILED {err['error'][:200]}", flush=True)
+        return
+    meta = {
+        "prop": pid, "concept_image": str(src), "nobg_image": str(nobg), "glb": str(glb_path),
+        "tier": tier, "seed": seed, "low_vram": pipe.low_vram,
+        "attn_backend": os.environ["ATTN_BACKEND"],
+        "decimation_target": args.decimation_target, "texture_size": args.texture_size,
+        "faces": int(len(glb.faces)) if hasattr(glb, "faces") else None,
+        "export_note": export_note, "torch_allocated_before_export_mib": int(peak_before_export),
+        "seconds": {"pipeline_load_once": round(load_s, 1), "background_removal": round(rembg_s, 2),
+                    "trellis2_generate": round(gen_s, 2), "glb_export": round(export_s, 2)},
+        "steps": steps,
+        "gpu_whole_device_mib": {"baseline_before": gs.baseline, "peak_sampled": gs.peak},
+        "torch_peak_allocated_mib_max_step": max(s["peak_allocated_mib"] for s in steps),
+        "torch": torch.__version__, "revisions": REVS,
+    }
+    for n in STEP_NAMES:  # undo the wrappers for the next job
+        vars(pipe).pop(n, None)
+    if not args.no_preview:
+        t = time.perf_counter()
+        subprocess.run([sys.executable, "-I", str(HERE / "preview.py"), str(glb_path)], check=True)
+        meta["seconds"]["preview"] = round(time.perf_counter() - t, 1)
+    (d / f"{stem}.json").write_text(json.dumps(meta, indent=2))
+    print(f"{pid}: generate {gen_s:.1f} s, export {export_s:.1f} s, peak GPU {gs.peak} MiB "
+          f"(baseline {gs.baseline}) -> {glb_path}", flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--props", nargs="+", required=True)
+    ap.add_argument("--props", nargs="+")
     ap.add_argument("--tier", choices=TIERS, default="512")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--concept", default="concept-zimage-s1001", help="concept image stem")
     ap.add_argument("--out", default=str(pathlib.Path.home() / ".cache/the-unmapped/out/asset-test/bringup"))
+    ap.add_argument("--jobs", help="JSON file: list of {prop, concept, seed, tier, out}; overrides the single-run "
+                    "options and names outputs raw-<tier>-<concept>-s<seed>. Finished jobs are skipped.")
+    ap.add_argument("--stem-with-concept", action="store_true", help="name outputs raw-<tier>-<concept>-s<seed>")
     ap.add_argument("--decimation-target", type=int, default=500000)
     ap.add_argument("--texture-size", type=int, default=2048)
     ap.add_argument("--no-preview", action="store_true")
     args = ap.parse_args()
+    if args.jobs:
+        args.stem_with_concept = True
+        jobs = [(j["prop"], j["concept"], int(j["seed"]), j["tier"], j["out"])
+                for j in json.loads(pathlib.Path(args.jobs).read_text())]
+    elif args.props:
+        jobs = [(p, args.concept, args.seed, args.tier, args.out) for p in args.props]
+    else:
+        raise SystemExit("--props or --jobs required")
 
-    import torch
-    from PIL import Image
     from trellis2.pipelines import Trellis2ImageTo3DPipeline
     import o_voxel
 
@@ -129,68 +254,8 @@ def main():
     pipe.cuda()  # low_vram (the default): each model moves to the GPU only while it runs
     load_s = time.perf_counter() - t0
     print(f"pipeline loaded in {load_s:.1f} s, low_vram={pipe.low_vram}", flush=True)
-
-    for pid in args.props:
-        d = pathlib.Path(args.out) / pid
-        src = d / f"{args.concept}.png"
-        steps = []
-        for n in ["preprocess_image", "get_cond", "sample_sparse_structure", "sample_shape_slat",
-                  "sample_shape_slat_cascade", "sample_tex_slat", "decode_latent"]:
-            timed(pipe, n, steps)
-        with GpuSampler() as gs:
-            # 1. background removal, explicit and saved, with the pipeline's BiRefNet wrapper
-            t = time.perf_counter()
-            img = Image.open(src).convert("RGB")
-            pipe.rembg_model.to("cuda")
-            rgba = pipe.rembg_model(img)
-            pipe.rembg_model.cpu()
-            torch.cuda.empty_cache()
-            rembg_s = time.perf_counter() - t
-            nobg = d / f"nobg-{args.concept}.png"
-            rgba.save(nobg)
-            # 2. TRELLIS.2 (the image has alpha, so its own remover is skipped)
-            t = time.perf_counter()
-            mesh = pipe.run(rgba, seed=args.seed, pipeline_type=args.tier)[0]
-            gen_s = time.perf_counter() - t
-            # 3. GLB export: remesh, UV unwrap, bake PBR textures (o-voxel; uses nvdiffrast)
-            t = time.perf_counter()
-            mesh.simplify(16777216)
-            glb = o_voxel.postprocess.to_glb(
-                vertices=mesh.vertices, faces=mesh.faces, attr_volume=mesh.attrs, coords=mesh.coords,
-                attr_layout=mesh.layout, voxel_size=mesh.voxel_size, aabb=[[-0.5, -0.5, -0.5], [0.5, 0.5, 0.5]],
-                decimation_target=args.decimation_target, texture_size=args.texture_size,
-                remesh=True, remesh_band=1, remesh_project=0, verbose=False)
-            stem = f"raw-{args.tier}-s{args.seed}"
-            glb_path = d / f"{stem}.glb"
-            glb.export(str(glb_path), extension_webp=False)
-            export_s = time.perf_counter() - t
-            del mesh
-            torch.cuda.empty_cache()
-        meta = {
-            "prop": pid, "concept_image": str(src), "nobg_image": str(nobg), "glb": str(glb_path),
-            "tier": args.tier, "seed": args.seed, "low_vram": pipe.low_vram,
-            "attn_backend": os.environ["ATTN_BACKEND"],
-            "decimation_target": args.decimation_target, "texture_size": args.texture_size,
-            "faces": int(len(glb.faces)) if hasattr(glb, "faces") else None,
-            "seconds": {"pipeline_load_once": round(load_s, 1), "background_removal": round(rembg_s, 2),
-                        "trellis2_generate": round(gen_s, 2), "glb_export": round(export_s, 2)},
-            "steps": steps,
-            "gpu_whole_device_mib": {"baseline_before": gs.baseline, "peak_sampled": gs.peak},
-            "torch_peak_allocated_mib_max_step": max(s["peak_allocated_mib"] for s in steps),
-            "torch": torch.__version__, "revisions": REVS,
-        }
-        # undo the wrappers for the next prop
-        for n in list(vars(pipe)):
-            if n in {"preprocess_image", "get_cond", "sample_sparse_structure", "sample_shape_slat",
-                     "sample_shape_slat_cascade", "sample_tex_slat", "decode_latent"}:
-                delattr(pipe, n)
-        if not args.no_preview:
-            t = time.perf_counter()
-            subprocess.run([sys.executable, "-I", str(HERE / "preview.py"), str(glb_path)], check=True)
-            meta["seconds"]["preview"] = round(time.perf_counter() - t, 1)
-        (d / f"{stem}.json").write_text(json.dumps(meta, indent=2))
-        print(f"{pid}: generate {gen_s:.1f} s, export {export_s:.1f} s, peak GPU {gs.peak} MiB "
-              f"(baseline {gs.baseline}) -> {glb_path}", flush=True)
+    for job in jobs:
+        run_job(pipe, o_voxel, args, load_s, *job)
 
 
 if __name__ == "__main__":
