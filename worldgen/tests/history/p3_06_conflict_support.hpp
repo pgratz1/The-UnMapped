@@ -633,7 +633,7 @@ inline void check_invariants_06(const Tables& t, const eng::HistoryInputs& in, s
                 CHECK(at(r, 5) >= at(*x.cv.at(b), 6));
                 CHECK(at(r, 7) == at(*x.cv.at(b), 7));
             }
-            if (uk != 0) CHECK((uk == 18 || uk == k_civ_conquered));
+            if (uk != 0) CHECK((uk == 18 || uk == k_civ_conquered || uk == 127));   // FA-01 6.4: an absorption
         } else if (k == "war") {
             CHECK(sk == k_war_declared);
             CHECK(x.role1(at(r, 7), 1) == a);
@@ -651,7 +651,7 @@ inline void check_invariants_06(const Tables& t, const eng::HistoryInputs& in, s
             CHECK(a < b);
             // P5-04 7.9, 7.10: an ally's peace opens with its withdrawal (70) or the war's end; a join (68) closes one
             CHECK((sk == k_peace || sk == k_truce || sk == k_war_won || sk == k_search_abandoned || sk == 70));
-            if (uk != 0) CHECK((uk == k_war_declared || uk == 18 || uk == k_civ_conquered || uk == k_ally_joined_war || uk == 123 || uk == 128));
+            if (uk != 0) CHECK((uk == k_war_declared || uk == 18 || uk == k_civ_conquered || uk == k_ally_joined_war || uk == 123 || uk == 128 || uk == 127));   // FA-01 6.4: an absorption
         }
         if (k != "enmity") {
             spans[{std::min(a, b), std::max(a, b)}].push_back({at(r, 5), is_null(r[6]) ? INF : at(r, 6)});
@@ -778,7 +778,7 @@ inline void check_invariants_06(const Tables& t, const eng::HistoryInputs& in, s
         const std::int64_t k = x.kind(at(r, 4));
         // r9 20.13 item 1 (0.18.0): or a refugees_settled into a free region
         CHECK((k == 2 || k == k_colony_founded || k == k_civ_seceded || k == k_settlement_captured || k == k_region_ceded ||
-               k == k_refugees_settled));
+               k == k_refugees_settled || k == 127));   // FA-01 6.4: an absorption passes V's regions to O
     }
     // 7 races
     if (last_refuge) {
@@ -912,6 +912,24 @@ inline std::vector<std::int64_t> weary_violations(const Tables& t, std::int64_t 
 // same step and P3-04 6.7 item 1's net rule left L no row, a settlement of L standing in G in the replay), and
 // every settlement of L standing in G just before it has a census row of year Y whose owner is not L. Finally the
 // replay's owners and standing equal the settlement table. Empty when the invariant holds.
+// FA-01 4.4: a settlements_ceded citing a vassal_refused passes the defiant town it lists, whatever holds its region.
+inline bool defiant_cession(const Index& x, std::int64_t e) {
+    const auto it = x.causes.find(e);
+    if (it == x.causes.end()) return false;
+    for (const std::int64_t c : it->second) {
+        if (x.kind(c) == 124) return true;
+    }
+    return false;
+}
+// The settlements listed by an event (participants of entity type 4), ascending.
+inline std::vector<std::int64_t> listed_settlements(const Tables& t, std::int64_t e) {
+    std::vector<std::int64_t> out;
+    for (const Row& p : t.event_participant) {
+        if (at(p, 0) == e && at(p, 3) == 4) out.push_back(at(p, 4));
+    }
+    std::sort(out.begin(), out.end());
+    return out;
+}
 inline std::vector<std::string> cession_violations(const Tables& t) {
     const Index x(t);
     std::map<std::int64_t, std::int64_t> founded;  // founding event -> settlement
@@ -939,10 +957,26 @@ inline std::vector<std::string> cession_violations(const Tables& t) {
             }
         } else if (k == k_settlement_captured) {
             owner[at(e, 6)] = x.role1(eid, 1);
+        } else if (k == 127) {   // FA-01 6.4: an absorption passes every standing settlement of V to O
+            const std::int64_t v = x.role1(eid, 1), o2 = x.role1(eid, 2);
+            for (auto& [s, o] : owner) {
+                if (o == v && standing[s]) o = o2;
+            }
         } else if (k == k_sacked || k == k_settlement_abandoned || k == k_settlement_abandoned_to ||
                    k == k_settlement_overrun || (k == k_hold_lost && at(e, 6) != 0)) {   // P5-02 6.4.3: an overrun ruins its settlement; P5-07 a lost warren
             owner[at(e, 6)] = 0;
             standing[at(e, 6)] = false;
+        } else if (k == k_settlements_ceded && defiant_cession(x, eid)) {
+            // FA-01 4.4: the defiant town passes alone
+            const std::int64_t L = x.role1(eid, 1), W = x.role1(eid, 2);
+            for (const std::int64_t s : listed_settlements(t, eid)) {
+                const auto c = census.find({s, y});
+                if (owner[s] != L || c == census.end() || c->second == L) {
+                    out.push_back("e" + std::to_string(eid) + ": defiant s" + std::to_string(s) + " of c" +
+                                  std::to_string(L) + " did not pass to c" + std::to_string(W));
+                }
+                owner[s] = W;
+            }
         } else if (is_cede(k)) {
             const std::int64_t g = at(e, 5), L = x.role1(eid, 1), W = x.role1(eid, 2);
             std::vector<std::int64_t> mine;
@@ -1518,6 +1552,14 @@ inline R17 invariants_r17(const Tables& t, const wd::ContentSet& content) {
             }
         } else if (k == k_settlement_captured) {
             owner[at(e, 6)] = x.role1(id, 1);
+        } else if (k == 127) {   // FA-01 6.4: an absorption passes every standing settlement of V to O
+            const std::int64_t v = x.role1(id, 1), o2 = x.role1(id, 2);
+            for (auto& [s, o] : owner) {
+                if (o == v && standing[s]) o = o2;
+            }
+        } else if (k == k_settlements_ceded && defiant_cession(x, id)) {
+            ++out.foothold_cessions;   // counted as every kind 40
+            for (const std::int64_t s : listed_settlements(t, id)) owner[s] = x.role1(id, 2);   // FA-01 4.4
         } else if (k == k_sacked || k == k_settlement_abandoned || k == k_settlement_abandoned_to ||
                    k == k_settlement_overrun || (k == k_hold_lost && at(e, 6) != 0)) {   // P5-02 6.4.3: an overrun ruins its settlement; P5-07 a lost warren
             owner[at(e, 6)] = 0;
