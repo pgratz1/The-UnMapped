@@ -130,14 +130,21 @@ void TerrainPreview::vr_start() {
     godot::Engine::get_singleton()->set_max_fps(0);
     // 3.3 step 5 (W69): OpenXRInterface's rates, through the variant calls
     // so the reference need not be cast.
-    const godot::Array rates = xr->call("get_available_display_refresh_rates");
-    for (int64_t i = 0; i < rates.size(); ++i) {
-        if (std::lround(static_cast<double>(rates[i])) == 90) {
-            xr->call("set_display_refresh_rate", 90.0);
-            break;
+    // Headset feedback 1 (XR_ERROR_DISPLAY_REFRESH_RATE_UNSUPPORTED_FB in the
+    // log): ask only for a rate exactly as the runtime lists it, and only
+    // when the current rate is not already 90.
+    double hz = static_cast<double>(xr->call("get_display_refresh_rate"));
+    if (std::lround(hz) != 90) {
+        const godot::Array rates = xr->call("get_available_display_refresh_rates");
+        for (int64_t i = 0; i < rates.size(); ++i) {
+            const double r = static_cast<double>(rates[i]);
+            if (std::lround(r) == 90) {
+                xr->call("set_display_refresh_rate", r);
+                hz = static_cast<double>(xr->call("get_display_refresh_rate"));
+                break;
+            }
         }
     }
-    double hz = static_cast<double>(xr->call("get_display_refresh_rate"));
     if (!(hz > 0.0)) {
         hz = 90.0;
     }

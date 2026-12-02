@@ -653,10 +653,10 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
         } else if (arg == "--cover-radius") {
             const godot::String text = has_one ? args[++i] : godot::String();
             const int64_t v = text.is_valid_int() ? text.to_int() : -1;
-            if (v >= 64 && v <= 256 && v % 32 == 0) {
+            if (v >= 64 && v <= 256 && v % 8 == 0) {  // headset feedback 1: multiples of 8 (was 32)
                 qover_.cover_radius = static_cast<int>(v);
             } else {
-                refuse("--cover-radius " + text + ": a multiple of 32 from 64 to 256");
+                refuse("--cover-radius " + text + ": a multiple of 8 from 64 to 256");
             }
         } else if (arg == "--cover-density") {
             const godot::String text = has_one ? args[++i] : godot::String();

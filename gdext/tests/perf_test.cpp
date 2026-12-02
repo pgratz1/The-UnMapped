@@ -342,24 +342,24 @@ TEST_CASE("U128 the quality table: flat and vr columns, overrides, --look-v3d09 
     CHECK(v.shadow_splits == 2);
     CHECK(v.veg_shadows == VegShadows::cards);
     CHECK(!v.ssao);
-    CHECK(v.cover_radius == 64);
+    CHECK(v.cover_radius == 88);
     CHECK(v.cover_density == 500);
     CHECK(v.veg_radius == 1536);
     CHECK(v.instance_cap == 1000000);
     CHECK(v.far_end == 4000);
     CHECK(v.lod_scale == 500);
     CHECK(v.fog);
-    CHECK(v.render_scale == 1000);
+    CHECK(v.render_scale == 870);
     CHECK(v.alpha_edge == AlphaEdge::scissor);
     // An explicit option wins over the level; one equal to the level is no override.
     QualityOverrides o;
     o.ssao = true;
-    o.cover_radius = 64;
+    o.cover_radius = 88;  // equal to vr's (headset feedback 1): no override
     o.shadow_distance = 800;
     const ResolvedQuality r = resolve_quality(Quality::vr, o);
     CHECK(r.settings.ssao);
     CHECK(r.settings.shadow_distance == 800);
-    CHECK(r.settings.cover_radius == 64);
+    CHECK(r.settings.cover_radius == 88);
     CHECK(r.overrides == std::vector<std::string>{"shadow-distance", "ssao"});
     CHECK(quality_status(Quality::vr, r.overrides, false) == "quality: vr; overrides shadow-distance, ssao");
     CHECK(quality_status(Quality::vr, {}, true) == "quality: vr from the next open");

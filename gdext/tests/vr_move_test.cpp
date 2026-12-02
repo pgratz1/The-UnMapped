@@ -195,12 +195,12 @@ TEST_CASE("U136 walk: speeds, level walking, up-axis rule, hand mode, dt clamp, 
 }
 
 TEST_CASE("U137 ground following") {
-    // Falling step of 1 m: 63 % after tau (13.5 frames of 1/90 s).
+    // Falling step of 1 m: 63 % after tau (5.4 frames of 1/90 s at 0.06 s).
     double y = 0.0;
-    for (int k = 0; k < 13; ++k) {
+    for (int k = 0; k < 5; ++k) {
         y = follow_ground(y, -1.0, 1.0 / 90.0);
     }
-    y = follow_ground(y, -1.0, 0.5 / 90.0);
+    y = follow_ground(y, -1.0, (VR_GROUND_TAU * 90.0 - 5.0) / 90.0);
     CHECK(std::abs(-y - 0.632) <= 0.01);
     // A 2 m rising step is never more than 0.25 m below.
     y = 0.0;

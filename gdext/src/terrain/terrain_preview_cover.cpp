@@ -2,8 +2,9 @@
 // 32 m around the camera, filled by worker tasks with cover_candidates and
 // cover_buffer (plain C++, no Godot call), drawn per cell and kind by two
 // MultiMeshInstance3D (LOD 0 within 24 m, LOD 1 beyond) under the node
-// GroundCover, with a shader that shrinks each instance to nothing over
-// its own place in the ring from COVER_FULL to COVER_END (5.3).
+// GroundCover, with a shader that fades each instance out (a screen-space
+// dither, as the trees' LOD crossfade) over its own quarter of the ring from
+// COVER_FULL to COVER_END (5.3; it shrank them before headset feedback 1).
 //
 // Threads: as the near tier (terrain_preview_near.cpp). A task reads only
 // its CoverSlot, the CoverInputs (which point into TerrainScene's buffers)
@@ -63,11 +64,16 @@ uniform float cell_gain[8];
 varying vec3 tint;
 varying float hfrac;
 varying flat vec2 atlas_offset;
+varying flat float cover_fade;
+varying flat float cover_shift;
 void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz;
 	float d = distance(o, CAMERA_POSITION_WORLD);
 	float keep = clamp((cover_end - d) / (cover_end - cover_full), 0.0, 1.0);
-	float s = clamp((keep - INSTANCE_CUSTOM.x) * 8.0, 0.0, 1.0);
+	// Headset feedback 1: an instance fades in (dithered, no blending)
+	// over a quarter of the ring instead of growing into place.
+	cover_fade = clamp((1.25 * keep - INSTANCE_CUSTOM.x) * 4.0, 0.0, 1.0);  // full at keep 1, gone at 0
+	float s = cover_fade > 0.0 ? 1.0 : 0.0;
 	float h2 = fract(INSTANCE_CUSTOM.x * 7.31 + INSTANCE_CUSTOM.y * 3.17);
 	float h3 = fract(INSTANCE_CUSTOM.y * 13.7 + INSTANCE_CUSTOM.x * 5.3);
 	hfrac = clamp(VERTEX.y / cover_height, 0.0, 1.0);
@@ -80,10 +86,17 @@ void vertex() {
 	float cell = floor(INSTANCE_CUSTOM.z * 8.0 + 0.5);
 	atlas_offset = vec2(mod(cell, atlas_grid.x) / atlas_grid.x, floor(cell / atlas_grid.x) / atlas_grid.y);
 	tint *= cell_gain[clamp(int(cell), 0, 7)];
+	cover_shift = fract(INSTANCE_CUSTOM.y * 41.7);
 	LOD_VERTEX
 }
 void fragment() {
 	LOD_FRAGMENT
+	if (cover_fade < 1.0) {
+		float ct = fract(52.9829189 * fract(dot(FRAGCOORD.xy + vec2(17.0, 5.0), vec2(0.06711056, 0.00583715))) + cover_shift);
+		if (ct >= cover_fade) {
+			discard;
+		}
+	}
 	vec4 a = texture(albedo_tex, UV + atlas_offset);
 	ALBEDO = a.rgb * tint * mix(base_dark, 1.0, smoothstep(0.0, 0.7, hfrac));
 	ALPHA = a.a;

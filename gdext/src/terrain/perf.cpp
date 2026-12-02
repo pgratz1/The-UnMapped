@@ -438,14 +438,21 @@ QualitySettings quality_settings(Quality level) noexcept {
         s.shadow_splits = 2;
         s.veg_shadows = VegShadows::cards;
         s.ssao = false;
-        s.cover_radius = 64;
+        // Headset feedback 1 (cover pop-in): 64 -> 88 m, so cover is full to
+        // 33 m and gone by 55 m; the stereo proxy at the forest start drew
+        // 22 % more cover at 96 m for +0.2 ms GPU (9.6 -> 9.8 ms).
+        s.cover_radius = 88;
         s.cover_density = 500;
         s.veg_radius = 1536;
         s.instance_cap = 1000000;
         s.far_end = 4000;
         s.lod_scale = 500;  // reduction round 1 (was 700): the 2048 rough spot, LOD 1 dominated
         s.fog = true;
-        s.render_scale = 1000;
+        // Headset feedback 1: the Quest 3 under SteamVR asks for 2368 x 2536
+        // per eye (the proxy assumed 2064 x 2208); 0.87 draws the proxy's
+        // pixel count (sqrt(2064 2208 / (2368 2536)) = 0.871), the GPU cost
+        // the 90 Hz budget was tuned at. --render-scale overrides it.
+        s.render_scale = 870;
         s.alpha_edge = AlphaEdge::scissor;
     }
     return s;

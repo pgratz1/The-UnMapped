@@ -6,7 +6,7 @@
 # Runs the preview's uncapped bench (--perf all: the five camera paths of
 # spec docs/specs/v3d-10-performance.md 5) on seed 42 at 1024 and 2048, for
 # each requested quality level, once in the 1600 x 900 window (mono) and
-# once with the stereo proxy (two eye views of 2064 x 2208). It builds
+# once with the stereo proxy (two eye views of 2368 x 2536, the Quest 3 under SteamVR). It builds
 # nothing; the preset's build tree must hold the extension and Terrain3D
 # (configure with -DUNMAPPED_BUILD_GDEXT=ON -DUNMAPPED_BUILD_TERRAIN3D=ON).
 #

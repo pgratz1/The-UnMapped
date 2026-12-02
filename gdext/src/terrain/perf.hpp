@@ -289,8 +289,8 @@ inline constexpr const char* LOOK_V3D09_REFUSAL = ": all or reeds";
 inline constexpr const char* LOOK_V3D09_VR_REFUSAL = "--look-v3d09 all cannot be combined with --quality vr";
 [[nodiscard]] std::optional<std::array<int, 2>> parse_stereo_size(const std::string& text);
 inline constexpr const char* STEREO_SIZE_REFUSAL = ": <w>x<h>, each 512 to 4096";
-inline constexpr int STEREO_DEFAULT_WIDTH = 2064;   // the Quest 3 panel per eye (Q-V3D-10-2)
-inline constexpr int STEREO_DEFAULT_HEIGHT = 2208;
+inline constexpr int STEREO_DEFAULT_WIDTH = 2368;   // the Quest 3 eye SteamVR asks for (headset run 2026-12-01; was 2064 x 2208)
+inline constexpr int STEREO_DEFAULT_HEIGHT = 2536;
 [[nodiscard]] std::optional<int> parse_int_range(const std::string& text, int lo, int hi);
 inline constexpr const char* SHADOW_DISTANCE_REFUSAL = ": a whole number from 200 to 3000";
 [[nodiscard]] std::optional<int> parse_shadow_splits(const std::string& text);

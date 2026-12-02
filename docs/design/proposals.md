@@ -1711,3 +1711,12 @@ Status: as built, `gdext/README.md` ("VR viewer"); for the spec's as-built revis
 - **Excused frames in the bench** (Q-V3D-10-8): the `UNMAPPED-PERF` path line and summary print `over 22.2 <q> (excused <x>)`, and V3 counts only frames that are not excused. The line format of V3D-10 6.3 changes.
 - **W73 reading**: the launch script removes Steam's `LD_PRELOAD` and Steam runtime `LD_LIBRARY_PATH` entries for Godot by default (`UNMAPPED_VR_KEEP_STEAM_ENV=1` keeps them), to be confirmed in the headset session.
 - **C++-only friction**: OpenXR-specific methods are called through `Object::call` on the `XRInterface` reference (no cast needed, no error when the method is missing); godot-cpp's `String + const char*` is ambiguous with GCC, so literals are wrapped in `godot::String`.
+
+### V3D-11 headset feedback 1 (viewer engineer, 2026-12-01)
+
+Findings from Paul's first headset session, fixed in `gdext/` (details in `gdext/README.md`, "Headset feedback 1"):
+
+- **Terrain3D traps for anything that walks on the ground.** Its clipmap follows the camera given to `set_camera`, not the current one: in VR the head must be given, or the walker leaves LOD 0 after about 200 m and stands on geomorphed coarse geometry. Its LOD 0 mesh splits every quad along one diagonal, so a height query that matches the picture must use that triangulation; a corner maximum (kept for the flying camera's clearance) is metres off on rough ground. The game's walking code will need the same `ground_drawn` rule, or Terrain3D's collision built from the same heights.
+- **Terrain3D's control map scales texture UVs**: scale bits 0 decode to 0.5, so a texture asset's `uv_scale` is half what it says. Every ground texture had been drawn at twice its intended size.
+- **Atlas sources mix bark and foliage**: per-material tints must not assume an atlas is all leaves; the shaders now tint by leafiness of the texel.
+- **The headset's eye is larger than the panel** (SteamVR asks 2368 x 2536 per eye on the Quest 3, not 2064 x 2208); the `vr` level's render scale is 0.87 so that the GPU budget measured on the proxy holds.
