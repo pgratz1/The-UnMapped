@@ -363,8 +363,13 @@ BlockLine figure_line(const HistoryView& v, const history::HistoryTables& t, con
         }
         std::string tag = " (" + (reign_number ? "reign " + num(f.reign_no) + ", " : std::string()) +
                           std::string(history::figure_temper_word(f.temper));
+        // FA-01 10 F5 (b): a turn's temper word only when it differs from
+        // the temper in force before it, else "dark".
+        std::int64_t before = f.temper;
         for (const Corruption* x : reign_turns) {
-            tag += ", " + std::string(history::figure_temper_word(x->temper)) + " from " + num(x->year);
+            tag += ", " + (x->temper != before ? std::string(history::figure_temper_word(x->temper)) : std::string("dark")) +
+                   " from " + num(x->year);
+            before = x->temper;
         }
         l.push_back(lit(", reigned " + num(f.office_from) + "-" + reign_end(t, f.id) + tag + ")"));
     }
@@ -568,6 +573,53 @@ Segment named(const HistoryView& v, Id type, Id id) {
 Id kind_id_of(const HistoryView& v, std::string_view key) {
     const history::KindDef* k = v.catalogue().find(key);
     return k != nullptr ? k->id : -1;
+}
+
+// FA-01 16.1: how a vassal bond (a `vassal` row) ended: the event that
+// ended it (its vassal_freed or vassal_absorbed; for a row closed by the
+// overlord's ending event, the vassal_freed of the pair citing it when
+// there is one; else the closing event) and its ending word.
+struct BondEnd {
+    Id event = 0;
+    std::string_view word;
+};
+BondEnd vassal_bond_end(const HistoryView& v, const db::RelationRow& r) {
+    static constexpr std::array<std::string_view, 7> HOW = {"won",     "truce",    "overlord fell", "overlord bowed",
+                                                            "outgrew", "released", "let go"};
+    if (!r.until) {
+        return BondEnd{0, "standing"};
+    }
+    const Id freed = kind_id_of(v, "vassal_freed");
+    const Id absorbed = kind_id_of(v, "vassal_absorbed");
+    const auto freed_word = [&](const HistoryView::Event& e) -> std::string_view {
+        const std::int64_t how = event_value(v, e, "how", -1);
+        return how >= 0 && how <= 6 ? HOW[static_cast<std::size_t>(how)] : std::string_view("ended");
+    };
+    const HistoryView::Event* u = v.event(r.until_event);
+    if (u == nullptr) {
+        return BondEnd{r.until_event, "ended"};
+    }
+    if (u->row.kind == absorbed) {
+        return BondEnd{u->row.id, "absorbed"};
+    }
+    if (u->row.kind == freed) {
+        return BondEnd{u->row.id, freed_word(*u)};
+    }
+    const std::span<const HistoryView::Event> all = v.events();
+    for (std::size_t i = static_cast<std::size_t>(r.until_event); i < all.size(); ++i) {
+        const HistoryView::Event& e = all[i];
+        if (e.row.kind != freed || event_role(v, e, "vassal") != r.a_id || event_role(v, e, "overlord") != r.b_id) {
+            continue;
+        }
+        if (std::find(e.causes.begin(), e.causes.end(), r.until_event) != e.causes.end()) {
+            return BondEnd{e.row.id, freed_word(e)};
+        }
+    }
+    return BondEnd{r.until_event, "ended"};
+}
+
+std::string_view vassal_ending_word(const HistoryView& v, const db::RelationRow& r) {
+    return vassal_bond_end(v, r).word;
 }
 
 constexpr std::array<std::string_view, 9> DOMAIN_WORDS = {"creation", "war",   "death", "harvest", "craft",
@@ -1212,6 +1264,7 @@ public:
             add(std::move(l));
         }
         allies(c);  // P5-04 10.3
+        vassal_lines(c);  // FA-01 16.1
         // P5-08 10 item 4, 12.1 item 2: gods, faith and the deep; at summary
         // not with more than SUMMARY_LINES_CIVS civilizations.
         if (!summary || static_cast<std::int64_t>(t_.civilizations.size()) <= history::SUMMARY_LINES_CIVS) {
@@ -1281,6 +1334,60 @@ private:
             add({lit("    "), tagged_ref(3, other, o != nullptr ? o->name : std::string()),  // P5-07 12 item 4
                  lit(": " + num(r->since) + "-" + (r->until ? num(*r->until) : std::string("E")) + ", " +
                      std::string(alliance_basis_word(v_, r->since_event)))});
+        }
+    }
+
+    // FA-01 16.1: the bonds in which the realm was the vassal, then its
+    // vassals (at full one line per bond).
+    void vassal_lines(const db::CivilizationRow& c) {
+        std::vector<const db::RelationRow*> as_vassal, as_overlord;
+        for (const db::RelationRow& r : t_.relations) {
+            if (r.kind != "vassal") {
+                continue;
+            }
+            if (r.a_id == c.id) {
+                as_vassal.push_back(&r);
+            } else if (r.b_id == c.id) {
+                as_overlord.push_back(&r);
+            }
+        }
+        const auto by_since = [](const db::RelationRow* a, const db::RelationRow* b) {
+            if (a->since != b->since) return a->since < b->since;
+            if (a->a_id != b->a_id) return a->a_id < b->a_id;
+            return a->b_id < b->b_id;
+        };
+        std::stable_sort(as_vassal.begin(), as_vassal.end(), by_since);
+        std::stable_sort(as_overlord.begin(), as_overlord.end(), by_since);
+        const auto to = [](const db::RelationRow* r) { return r->until ? num(*r->until) : std::string("E"); };
+        for (const db::RelationRow* r : as_vassal) {
+            const db::CivilizationRow* o = find_civilization(t_, r->b_id);
+            add({lit("  overlord: "), tagged_ref(3, r->b_id, o != nullptr ? o->name : std::string()),
+                 lit(" " + num(r->since) + "-" + to(r))});
+        }
+        if (as_overlord.empty()) {
+            return;
+        }
+        BlockLine head{lit("  vassals: " + num(static_cast<std::int64_t>(as_overlord.size())))};
+        std::vector<Id> at_end;
+        for (const db::RelationRow* r : as_overlord) {
+            if (!r->until) {
+                at_end.push_back(r->a_id);
+            }
+        }
+        std::stable_sort(at_end.begin(), at_end.end());
+        for (std::size_t k = 0; k < at_end.size(); ++k) {
+            const db::CivilizationRow* o = find_civilization(t_, at_end[k]);
+            head.push_back(lit(k == 0 ? "; at the end: " : ", "));
+            head.push_back(tagged_ref(3, at_end[k], o != nullptr ? o->name : std::string()));
+        }
+        add(std::move(head));
+        if (level_ != HistoryLevel::full) {
+            return;
+        }
+        for (const db::RelationRow* r : as_overlord) {
+            const db::CivilizationRow* o = find_civilization(t_, r->a_id);
+            add({lit("    "), tagged_ref(3, r->a_id, o != nullptr ? o->name : std::string()),
+                 lit(": " + num(r->since) + "-" + to(r) + ", " + std::string(vassal_ending_word(v_, *r)))});
         }
     }
 
@@ -1363,7 +1470,7 @@ public:
         : v_(view), t_(t), d_(d), level_(level), with_chronicle_(with_chronicle) {}
 
     std::string build() {
-        line(std::string(HISTORY_REPORT_HEADER_V14));  // P5-11b 10.1
+        line(std::string(HISTORY_REPORT_HEADER_V15));  // FA-01 16.1
         line(std::string("level = ") + (level_ == HistoryLevel::full ? "full" : "summary"));
         // r17 24.4: the chronicle before the civilization blocks; [phases]
         // at full only.
@@ -1384,6 +1491,7 @@ public:
         sites();     // P5-02 12.5
         peoples();   // P5-03 17.2
         alliances();  // P5-04 10.2
+        vassalage();  // FA-01 16.1
         figures();    // P5-06 10.2
         pantheon();   // P5-08 10 item 2
         cults();      // P5-08 10 item 3
@@ -2239,7 +2347,15 @@ private:
                 const Id c = e.causes.front();
                 l += " after e" + num(c) + " " + escape_history_text(kind_of(event(c)).key);
             }
-            line(l + "; formerly " + escape_history_text(previous));
+            l += "; formerly " + escape_history_text(previous);
+            // FA-01 16.1: the renaming rule's key, from the value rule.
+            static constexpr std::array<std::string_view, 8> RULE_KEYS = {
+                "conquest", "capital_sack", "great_sack", "slaughter", "plague", "heartland", "ravage", "deep"};
+            const std::int64_t rule = value_of(e, "rule", 0);
+            if (rule >= 1 && rule <= 8) {
+                l += " (" + std::string(RULE_KEYS[static_cast<std::size_t>(rule - 1)]) + ")";
+            }
+            line(l);
         }
     }
 
@@ -2679,6 +2795,130 @@ private:
         }
     }
 
+    // --- [vassalage] (FA-01 16.1) -------------------------------------------
+
+    void vassalage() {
+        line("[vassalage]");
+        const Id submitted = kind_id("vassal_submitted"), tribute = kind_id("vassal_tribute");
+        const Id joined = kind_id("vassal_joined_war"), refused = kind_id("vassal_refused");
+        const Id rebelled = kind_id("vassal_rebelled"), defended = kind_id("overlord_defended");
+        std::int64_t n = 0, after_war = 0;
+        for (const HistoryView::Event& e : v_.events()) {
+            if (e.row.kind == submitted) {
+                ++n;
+                after_war += value_of(e, "how", -1) == 0 ? 1 : 0;
+            }
+        }
+        if (n == 0) {
+            line("vassalage: none");
+            return;
+        }
+        std::vector<const db::RelationRow*> rows;
+        for (const db::RelationRow& r : t_.relations) {
+            if (r.kind == "vassal") {
+                rows.push_back(&r);
+            }
+        }
+        std::stable_sort(rows.begin(), rows.end(), [](const db::RelationRow* a, const db::RelationRow* b) {
+            if (a->since != b->since) return a->since < b->since;
+            if (a->a_id != b->a_id) return a->a_id < b->a_id;
+            return a->b_id < b->b_id;
+        });
+        static constexpr std::array<std::string_view, 10> WORDS = {
+            "won", "truce", "overlord fell", "overlord bowed", "outgrew", "released", "let go", "absorbed", "ended",
+            "standing"};
+        std::array<std::int64_t, WORDS.size()> by_word{};
+        std::vector<BondEnd> ends;
+        for (const db::RelationRow* r : rows) {
+            const BondEnd end = vassal_bond_end(v_, *r);
+            ends.push_back(end);
+            for (std::size_t k = 0; k < WORDS.size(); ++k) {
+                by_word[k] += WORDS[k] == end.word ? 1 : 0;
+            }
+        }
+        line("vassalage: " + num(n) + " submitted (" + num(after_war) + " after a war, " + num(n - after_war) +
+             " under threat), " + num(by_word[9]) + " standing at E; ended: " + num(by_word[0]) + " won in war, " +
+             num(by_word[1]) + " by a truce, " + num(by_word[2]) + " at the overlord's fall, " + num(by_word[3]) +
+             " by the overlord's submission, " + num(by_word[4]) + " by weakness, " + num(by_word[5]) +
+             " released, " + num(by_word[6]) + " let go, " + num(by_word[7]) + " absorbed, " + num(by_word[8]) +
+             " with the vassal's end");
+        const bool full = level_ == HistoryLevel::full;
+        const bool counts_only = !full && static_cast<std::int64_t>(t_.civilizations.size()) > history::SUMMARY_LINES_CIVS;
+        std::int64_t shown = 0, more = 0;
+        for (std::size_t i = 0; i < rows.size() && !counts_only; ++i) {
+            const db::RelationRow& r = *rows[i];
+            const BondEnd& end = ends[i];
+            if (!full) {
+                const bool told = !r.until || end.word == "won" || end.word == "truce" || end.word == "absorbed";
+                if (!told) {
+                    continue;
+                }
+                if (shown >= history::SUMMARY_VASSALS_MAX) {
+                    ++more;
+                    continue;
+                }
+            }
+            ++shown;
+            const HistoryView::Event& s = event(r.since_event);
+            std::string l = "  " + civ_tag(r.a_id) + " under " + civ_tag(r.b_id) + ": " + num(r.since) + "-" +
+                            (r.until ? num(*r.until) : std::string("E")) + ", " +
+                            (value_of(s, "how", -1) == 1 ? "under threat" : "after a war") + ", e" + num(r.since_event);
+            const Id last = end.event != 0 ? end.event : std::numeric_limits<Id>::max();
+            std::int64_t k_tr = 0, people = 0, k_join = 0, k_ref = 0;
+            std::vector<Id> rebels;
+            for (const HistoryView::Event& e : v_.events()) {
+                if (e.row.id <= r.since_event || e.row.id > last) {
+                    continue;
+                }
+                const Id k = e.row.kind;
+                if (k == tribute && role_of(e, "payer") == r.a_id && role_of(e, "payee") == r.b_id &&
+                    value_of(e, "forfeit", 0) == 0) {
+                    ++k_tr;
+                    people += value_of(e, "people", 0);
+                } else if ((k == joined || k == refused) && role_of(e, "vassal") == r.a_id &&
+                           role_of(e, "overlord") == r.b_id) {
+                    (k == joined ? k_join : k_ref) += 1;
+                } else if (k == rebelled && role_of(e, "rebel") == r.a_id && role_of(e, "overlord") == r.b_id) {
+                    rebels.push_back(e.row.id);
+                }
+            }
+            if (k_tr > 0) {
+                l += "; tribute " + num(k_tr) + " times, " + num(people) + " people";
+            }
+            if (k_join > 0 || k_ref > 0) {
+                l += "; joined " + num(k_join) + ", refused " + num(k_ref);
+            }
+            for (std::size_t k = 0; k < rebels.size(); ++k) {
+                l += (k == 0 ? "; rebelled e" : ", e") + num(rebels[k]);
+            }
+            if (r.until) {
+                l += "; " + std::string(end.word) + " e" + num(end.event);
+            }
+            line(std::move(l));
+        }
+        if (more > 0) {
+            line("  and " + num(more) + " more");
+        }
+        std::int64_t j_all = 0, j_def = 0, n_ref = 0, n_exc = 0, came = 0;
+        for (const HistoryView::Event& e : v_.events()) {
+            const Id k = e.row.kind;
+            if (k == joined) {
+                ++j_all;
+                j_def += value_of(e, "side", -1) == 0 ? 1 : 0;
+            } else if (k == refused) {
+                ++n_ref;
+                n_exc += value_of(e, "counted", -1) == 0 ? 1 : 0;
+            } else if (k == defended) {
+                ++came;
+            }
+        }
+        line("calls: " + num(j_all) + " joined (" + num(j_def) + " in defence, " + num(j_all - j_def) +
+             " in attack), " + num(n_ref) + " refused (" + num(n_exc) + " excused); overlords came " + num(came));
+        const history::RebellionOutcomes ro = history::rebellion_outcomes(v_, t_.relations);
+        line("rebellions: " + num(ro.rebellions) + "; won " + num(ro.won) + ", truce " + num(ro.truce) + ", lost " +
+             num(ro.lost) + ", open at E " + num(ro.open));
+    }
+
     // --- [figures] (P5-06 10.2) ---------------------------------------------
 
     void figures() {
@@ -3011,6 +3251,10 @@ private:
                 continue;
             }
             line(escape_history_text(key) + " = " + (value == history::STAT_NONE ? std::string("-") : num(value)));
+        }
+        // FA-01 16.1: the one text statistic, last (full only).
+        if (level_ == HistoryLevel::full && !d_.blights_by_strength.empty()) {
+            line("blights_by_strength = " + d_.blights_by_strength);
         }
     }
 

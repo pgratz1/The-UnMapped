@@ -1175,6 +1175,63 @@ std::vector<std::pair<std::int64_t, std::int64_t>> Timeline::trades_at(std::int6
     return out;
 }
 
+std::vector<VassalBond> Timeline::vassal_bonds_at(std::int64_t year) const {
+    require_year(year);
+    std::vector<VassalBond> out;
+    for (const db::RelationRow& r : relations_) {
+        if (r.kind == "vassal" && r.since <= year && (!r.until || year < *r.until)) {
+            out.push_back(VassalBond{r.a_id, r.b_id, r.since, r.since_event});
+        }
+    }
+    std::stable_sort(out.begin(), out.end(), [](const VassalBond& x, const VassalBond& y) {
+        return x.vassal != y.vassal ? x.vassal < y.vassal : x.overlord < y.overlord;
+    });
+    return out;
+}
+
+std::int64_t Timeline::overlord_at(std::int64_t civ, std::int64_t year) const {
+    if (civ < 1 || static_cast<std::size_t>(civ) > civ_founded_.size()) {
+        throw FatalError("timeline: no civilization " + db::format_i64(civ));
+    }
+    for (const VassalBond& b : vassal_bonds_at(year)) {
+        if (b.vassal == civ) {
+            return b.overlord;
+        }
+    }
+    return 0;
+}
+
+std::vector<std::int64_t> Timeline::vassals_of(std::int64_t civ, std::int64_t year) const {
+    if (civ < 1 || static_cast<std::size_t>(civ) > civ_founded_.size()) {
+        throw FatalError("timeline: no civilization " + db::format_i64(civ));
+    }
+    std::vector<std::int64_t> out;
+    for (const VassalBond& b : vassal_bonds_at(year)) {
+        if (b.overlord == civ) {
+            out.push_back(b.vassal);
+        }
+    }
+    return out;  // ascending vassal
+}
+
+std::vector<std::int64_t> Timeline::bloc_at(std::int64_t civ, std::int64_t year) const {
+    const std::int64_t o = overlord_at(civ, year);
+    const std::int64_t head = o != 0 ? o : civ;
+    std::vector<std::int64_t> out{head};
+    for (const std::int64_t v : vassals_of(head, year)) {
+        out.push_back(v);
+    }
+    for (const std::int64_t z : allies_of(head, year)) {
+        out.push_back(z);
+        for (const std::int64_t v : vassals_of(z, year)) {
+            out.push_back(v);
+        }
+    }
+    std::stable_sort(out.begin(), out.end());
+    out.erase(std::unique(out.begin(), out.end()), out.end());
+    return out;
+}
+
 YearState Timeline::year_state(std::int64_t year) const {
     YearState out;
     year_state(year, out);

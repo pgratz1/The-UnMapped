@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <limits>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -65,6 +66,11 @@ inline constexpr std::size_t SUMMARY_MONSTER_ENDED_LINES = 2;
 inline constexpr std::size_t SUMMARY_MIXED_MAX = 3;
 // P5-04 10.2: the alliance lines of [alliances] at summary.
 inline constexpr std::int64_t SUMMARY_ALLIANCES_MAX = 10;
+// FA-01 16.1: the bond lines of [vassalage] at summary.
+inline constexpr std::int64_t SUMMARY_VASSALS_MAX = 8;
+// FA-01 10 F7 (b): a battle that cites a bearer_corrupted is a summary
+// candidate ranked at max(its salience, this).
+inline constexpr std::int64_t SUMMARY_BUTCHER_SALIENCE = 55;
 // P5-06 10.2 (format v8): the figures of note listed in [figures] at summary.
 inline constexpr std::size_t SUMMARY_FIGURES_MAX = 6;
 // P5-08 10 items 2, 3 (format v11): the gods and cults listed at summary.
@@ -279,7 +285,20 @@ struct HistoryDigest {
     std::vector<std::int64_t> summary_major;
     // P5-06 10.2: per figure (index id - 1) its renown and deeds.
     std::vector<FigureDigest> figures;
+    // FA-01 16.1: the text statistic blights_by_strength, "<s1>/<s2>/<s3>"
+    // (empty when the catalogue has no blight kind).
+    std::string blights_by_strength;
 };
+
+// FA-01 16.1: the rebellions (events vassal_rebelled) and how their wars
+// ended: won (the rebel won its peace or war_won, or the overlord ended),
+// truce, lost (the overlord won, the rebel ended, or the war ended
+// otherwise) and open at E. The war of a rebellion is the war_declared
+// citing the claim that cites it; its war row (rebel, overlord) closes it.
+struct RebellionOutcomes {
+    std::int64_t rebellions = 0, won = 0, truce = 0, lost = 0, open = 0;
+};
+[[nodiscard]] RebellionOutcomes rebellion_outcomes(const HistoryView& view, std::span<const db::RelationRow> relations);
 
 // P5-03 17.2: a mixed standing settlement at E with its shares in force at
 // E - 1 (the last row per race, share > 0), by share descending, then race.

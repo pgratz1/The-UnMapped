@@ -92,6 +92,12 @@ struct AllianceState {
     friend bool operator==(const AllianceState&, const AllianceState&) = default;
 };
 
+// FA-01 16.2: a vassal bond in force at a year.
+struct VassalBond {
+    std::int64_t vassal, overlord, since, since_event;
+    friend bool operator==(const VassalBond&, const VassalBond&) = default;
+};
+
 // P5-06 12: a figure at a year. status at Y: 0 not yet born; while alive 1,
 // or 2 from the year of its exiled event; once dead the stored status.
 struct FigureState {
@@ -176,6 +182,15 @@ public:
     [[nodiscard]] std::vector<std::int64_t> allies_of(std::int64_t civ, std::int64_t year) const;
     [[nodiscard]] std::vector<std::vector<std::int64_t>> alliance_groups_at(std::int64_t year) const;
     [[nodiscard]] std::vector<std::pair<std::int64_t, std::int64_t>> trades_at(std::int64_t year) const;
+    // FA-01 16.2: from the vassal rows in force at Y (since <= Y < until):
+    // the overlord of civ (0 none); the vassals of civ, ascending; every
+    // bond, ascending vassal; the members of civ's bloc (FA-01 7.1: its
+    // overlord's when it is a vassal; with the allies, the vassals and the
+    // allies' vassals), ascending.
+    [[nodiscard]] std::int64_t overlord_at(std::int64_t civ, std::int64_t year) const;
+    [[nodiscard]] std::vector<std::int64_t> vassals_of(std::int64_t civ, std::int64_t year) const;
+    [[nodiscard]] std::vector<VassalBond> vassal_bonds_at(std::int64_t year) const;
+    [[nodiscard]] std::vector<std::int64_t> bloc_at(std::int64_t civ, std::int64_t year) const;
     // P5-06 12: the recorded ruler of civ at Y (office_from <= Y < its ruled
     // row's until, or <= E when the row is open), 0 none; the figures with
     // born <= Y < died (or <= E when alive at the end), ascending id; the

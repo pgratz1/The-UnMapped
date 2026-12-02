@@ -39,7 +39,7 @@ struct GroupRow {
 };
 
 // 4.4, by key; P5-02's kinds 44 to 55 in group monsters (section 9).
-constexpr std::array<GroupRow, 120> GROUPS = {{
+constexpr std::array<GroupRow, 128> GROUPS = {{
     {"awakening", EventGroup::realms},
     {"civ_founded", EventGroup::realms},
     {"civ_seceded", EventGroup::realms},
@@ -174,6 +174,15 @@ constexpr std::array<GroupRow, 120> GROUPS = {{
     {"bearer_corrupted", EventGroup::artifacts},    // r3 11.1: kind 118
     {"artifact_cast_out", EventGroup::artifacts},   // P5-11a 10.1: kind 119
     {"tyranny", EventGroup::artifacts},             // P5-11b 6.1: kind 120
+    // FA-01 14.1: kinds 121 to 128 (no new group).
+    {"vassal_submitted", EventGroup::alliances},
+    {"vassal_tribute", EventGroup::alliances},
+    {"vassal_joined_war", EventGroup::alliances},
+    {"vassal_refused", EventGroup::alliances},
+    {"vassal_rebelled", EventGroup::war},
+    {"vassal_freed", EventGroup::alliances},
+    {"vassal_absorbed", EventGroup::realms},
+    {"overlord_defended", EventGroup::alliances},
 }};
 
 std::string span_text(std::int64_t year, std::int64_t end_year) {
