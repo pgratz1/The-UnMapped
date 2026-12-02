@@ -1452,7 +1452,10 @@ bool TerrainPreview::make_terrain() {
     }
     node->set("cast_shadows", 1);  // V3D-07 9.1: the only shadow caster
     apply_material_features();     // V3D-07 7.2
-    node->call("set_camera", camera_);  // V10
+    // V10. V3D-11 headset feedback 1: in VR the clipmap follows the head;
+    // following the idle flat camera left the walker on LOD 1+ geometry a
+    // hundred metres from the start, which the rig's ground did not match.
+    node->call("set_camera", vr_active_ && vr_head_ != nullptr ? static_cast<godot::Camera3D*>(vr_head_) : camera_);
 
     godot::Object* data = node->call("get_data");
     if (data == nullptr) {

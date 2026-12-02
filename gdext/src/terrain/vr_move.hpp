@@ -32,7 +32,10 @@ inline constexpr double VR_FLY_MAX_ABOVE = 2000.0;
 inline constexpr double VR_SNAP_DEG = 30.0;
 inline constexpr double VR_SNAP_ON = 0.6;
 inline constexpr double VR_SNAP_OFF = 0.3;
-inline constexpr double VR_GROUND_TAU = 0.15;
+// Headset feedback 1: 0.15 -> 0.06 once the rig stands on the drawn
+// surface (continuous); the lag on the forest start's slopes falls from
+// 8 to 3 cm walking and from 34 to 13 cm running.
+inline constexpr double VR_GROUND_TAU = 0.06;
 inline constexpr double VR_GROUND_MAX_BELOW = 0.25;
 inline constexpr double VR_DT_MAX = 0.05;
 inline constexpr double VR_GRIP_HELD = 0.5;

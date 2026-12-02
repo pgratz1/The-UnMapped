@@ -193,6 +193,19 @@ float ground_low(const Layout& layout, std::span<const float> heights, float X, 
     return std::min(a, b);
 }
 
+float ground_drawn_on(const Layout& layout, std::span<const float> heights, float X, float Z) {
+    const GridPoint p = grid_point(layout, X, Z);
+    const float fu = p.u - static_cast<float>(p.i);
+    const float fv = p.v - static_cast<float>(p.j);
+    const float h00 = heights[index(layout, p.i, p.j)];
+    const float h10 = heights[index(layout, p.i + 1, p.j)];
+    const float h01 = heights[index(layout, p.i, p.j + 1)];
+    const float h11 = heights[index(layout, p.i + 1, p.j + 1)];
+    // Terrain3D's LOD 0 tiles are "standard" grids: every quad split along
+    // the diagonal from (i, j) to (i + 1, j + 1) (terrain_3d_mesher.cpp).
+    return fu >= fv ? h00 + fu * (h10 - h00) + fv * (h11 - h10) : h00 + fv * (h01 - h00) + fu * (h11 - h01);
+}
+
 GroundField coarse_field(const Layout& layout, std::vector<float> heights) {
     GroundField field;
     field.layout = layout;
@@ -207,6 +220,10 @@ float ground_height(const GroundField& field, float X, float Z) {
 
 float ground_top(const GroundField& field, float X, float Z) {
     return ground_clamp(field.layout, field.heights, X, Z);
+}
+
+float ground_drawn(const GroundField& field, float X, float Z) {
+    return ground_drawn_on(field.layout, field.heights, X, Z);
 }
 
 float field_at_cell(const GroundField& field, int cx, int cy) {

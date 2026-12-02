@@ -85,6 +85,11 @@ struct CellHit {
 // surface Terrain3D draws.
 [[nodiscard]] float ground_low(const Layout& layout, std::span<const float> heights, float X, float Z);
 
+// The surface Terrain3D draws near its clipmap target (LOD 0, no geomorph):
+// each cell square split along its (i, j)-(i + 1, j + 1) diagonal. The
+// one of the two triangulations that ground_low takes the lower of.
+[[nodiscard]] float ground_drawn_on(const Layout& layout, std::span<const float> heights, float X, float Z);
+
 // --- The ground field (spec V3D-06 8) ----------------------------------------------
 
 // The heights Terrain3D draws: with ground detail the fine field at spacing
@@ -105,6 +110,11 @@ struct GroundField {
 // on the field (the camera). Thread-safe readers of an immutable field.
 [[nodiscard]] float ground_height(const GroundField& field, float X, float Z);
 [[nodiscard]] float ground_top(const GroundField& field, float X, float Z);
+// V3D-11 (headset feedback 1): the drawn surface on the field, continuous
+// across cells; what the VR rig stands on. ground_top (the largest corner)
+// stood the rig up to a cell's corner spread above the drawn ground and
+// stepped at every cell edge.
+[[nodiscard]] float ground_drawn(const GroundField& field, float X, float Z);
 // The field at coarse cell (cx, cy): fine vertex (cx f, cy f).
 [[nodiscard]] float field_at_cell(const GroundField& field, int cx, int cy);
 
