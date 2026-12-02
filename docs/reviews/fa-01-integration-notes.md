@@ -122,3 +122,5 @@ output into a golden.
 ### Commits
 
 See `git log` on `fa/01-vassalage`: constants and data, goldens, world hashes, reference work in progress and these notes.
+
+`linux-clang-debug` `ctest` was started and stopped after 51 minutes with 37 of 86 entries finished (28 passed, 9 failed, the same kinds of failure as `linux-gcc-release`); the build, the 16 world hashes and the lint are green on it. The slow suites were not run.
