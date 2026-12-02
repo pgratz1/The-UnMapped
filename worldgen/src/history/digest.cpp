@@ -1859,9 +1859,8 @@ private:
         put("settlements_ceded_submission", ceded_sub);
         put("settlements_ceded_defiance", ceded_def);
         put("wars_ended_in_submission_permille", endings == 0 ? STAT_NONE : permille(sub_war, endings));
-        if (blight != nullptr) {
-            d_.blights_by_strength = int_text(blights[1]) + "/" + int_text(blights[2]) + "/" + int_text(blights[3]);
-        }
+        // 16.1 lists the key unconditionally: 0/0/0 also for a catalogue without the blight kind (fixtures)
+        d_.blights_by_strength = int_text(blights[1]) + "/" + int_text(blights[2]) + "/" + int_text(blights[3]);
     }
 
     // P5-11 10 item 6: appended at the end, in this order (full only).
@@ -3710,7 +3709,14 @@ RebellionOutcomes rebellion_outcomes(const HistoryView& view, std::span<const db
         } else if (uk == "truce") {
             ++out.truce;
         } else if (uk == "civ_conquered" || uk == "civ_ended") {
-            (role(u, "civilization") == o ? out.won : out.lost) += 1;
+            // FA-01 5.3 and 6.1 (lead ruling L-V12): the rebel's end loses the rebellion; the overlord's
+            // conquest by the rebel wins it (126 `how` 0); the overlord's fall to another realm or its end
+            // frees the vassal (`how` 2) and the rebellion is neither won nor lost (counted in the total only).
+            if (role(u, "civilization") != o) {
+                ++out.lost;
+            } else if (uk == "civ_conquered" && role(u, "conqueror") == v) {
+                ++out.won;
+            }
         } else {
             ++out.lost;  // search_abandoned: the bond stays
         }
