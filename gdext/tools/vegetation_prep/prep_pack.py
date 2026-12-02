@@ -30,6 +30,7 @@ outside <out dir>.
 import bpy, bmesh, json, math, os, random, sys
 import numpy as np
 from mathutils import Vector, Matrix
+from mathutils.bvhtree import BVHTree
 import OpenImageIO as oiio
 
 sys.dont_write_bytecode = True
@@ -506,6 +507,55 @@ def derive_dead(l0, l1, d, name):
         print("DERIVE", name, "lod", li, "parts", len(ps), "faces left", len(o.data.polygons), flush=True)
 
 
+ATTACH_M = 0.03  # a loose part within 3 cm of (or intersecting) an attached part is attached
+
+
+def prune_floating(ob, name, li):
+    """V3D-11 headset feedback 1: drop every loose part that no chain of touching parts joins to the
+    trunk (the largest part). Pruning, a broken top and drop_small could remove the piece a branch
+    hung from and leave the branch in the air. A part attaches when it intersects an attached part or
+    comes within ATTACH_M of one; parts that floated in the source already are dropped as well."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bm.faces.ensure_lookup_table()
+    bm.verts.ensure_lookup_table()
+    ps = loose_parts(bm)
+    if len(ps) < 2:
+        bm.free()
+        return
+    trees = []
+    for p in ps:
+        vs = sorted({v.index for f in p for v in f.verts})
+        remap = {k: i for i, k in enumerate(vs)}
+        trees.append((BVHTree.FromPolygons([bm.verts[k].co.copy() for k in vs], [[remap[v.index] for v in f.verts] for f in p]),
+                      [bm.verts[k].co.copy() for k in vs]))
+    areas = [sum(f.calc_area() for f in p) for p in ps]
+    root = max(range(len(ps)), key=lambda i: areas[i])
+    attached, frontier = {root}, [root]
+    while frontier:
+        a = frontier.pop()
+        ta, va = trees[a]
+        for b in range(len(ps)):
+            if b in attached:
+                continue
+            tb, vb = trees[b]
+            hit = bool(ta.overlap(tb))
+            if not hit:
+                for co in vb:
+                    r = ta.find_nearest(co, ATTACH_M)
+                    if r[0] is not None:
+                        hit = True
+                        break
+            if hit:
+                attached.add(b)
+                frontier.append(b)
+    drop = [f for i, p in enumerate(ps) if i not in attached for f in p]
+    bmesh.ops.delete(bm, geom=drop, context="FACES")
+    bm.to_mesh(ob.data)
+    bm.free()
+    print("PRUNE_FLOATING", name, "lod", li, "parts", len(ps), "floating dropped", len(ps) - len(attached), flush=True)
+
+
 # ---------------------------------------------------------------- variants
 def material_set(maps):
     return {"bark": bake_material("bark", maps.get("bark", {}).get("colour"), False),
@@ -550,6 +600,9 @@ for var in JOB["variants"]:
                 bm.free()
     reduce(l0, BUDGET[0])
     reduce(l1, var.get("lod1_tris", BUDGET[1]))
+    if "derive" in var:
+        for li, parts in enumerate((l0, l1)):
+            prune_floating(parts["bark"], name, li)
     lod0 = join(list(l0.values()), "lod0")
     lod1 = join(list(l1.values()), "lod1")
     lods = [lod0, lod1]
