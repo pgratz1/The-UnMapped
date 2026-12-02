@@ -419,7 +419,7 @@ ALREADY IN: the divine script stays refused; the pantheon stage fixed the five i
 
 **B1. The WOODLAND author's confirmation** (Q-V3D-08-11). Three vegetation sets in the 3D preview keep model shapes from the WOODLAND mod; no WOODLAND texture is used. A written confirmation from its author is wanted before any public release. Paul will ask. Recommendation: not needed for merges; replace the sets if it does not come.
 
-**B2. Vassalage.** The design doc (section 5, "Scope as revised on November 24") and the alliances stage put vassalage in "a small stage after figures", but no stage has scheduled it, and it is not in the plan after P5 (factions, then P6). Decide whether it is dropped, joins the factions stage, or waits for P6. No recommendation is recorded.
+**B2. Vassalage.** The design doc (section 5, "Scope as revised on November 24") and the alliances stage put vassalage in "a small stage after figures", but no stage has scheduled it, and it is not in the plan after P5 (factions, then P6). Decide whether it is dropped, joins the factions stage, or waits for P6. No recommendation is recorded. **Decided (Paul, 2026-12-01): it joins the factions stage as a sub-stage.** For the design doc: section 5 should say vassalage comes with the factions stage, not in P5.
 
 **B3. Targets for rare happenings.** The rare-things principle leaves the targets to Paul "after the first census". The first rarity census of 200 default worlds at 0.33.0 was committed on 2026-12-01. Also open: confirming the lead's three-point reading (a floor over many worlds, not per world; per-world variety is the measure; add kinds rather than raise rates).
 
