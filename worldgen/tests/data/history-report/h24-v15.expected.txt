@@ -1,0 +1,111 @@
+# FA-01 20.2 item 13: lines the v15 report of H24 (h24-v15.toml) must contain, `<level> <line>`; written
+# by worldgen/tests/reference/fa_01_h24_fixture.py from fa_01_vassalage_reference.py on the fixture's
+# rows (never C++ output).
+full # worldgen history v15
+full [vassalage]
+full vassalage: 14 submitted (1 after a war, 13 under threat), 1 standing at E; ended: 4 won in war, 3 by a truce, 1 at the overlord's fall, 1 by the overlord's submission, 1 by weakness, 1 released, 1 let go, 1 absorbed, 0 with the vassal's end
+full   c2 The Kark Horde under c3 The Slatch Horde: 6010-6100, under threat, e1907; tribute 1 times, 40 people; released e1916
+full   c5 The Kingdom of Edod under c9 The Shuugh Horde: 6020-6200, under threat, e1909; tribute 1 times, 20 people; joined 1, refused 0; outgrew e1921
+full   c2 The Kark Horde under c5 The Kingdom of Edod: 6210-6320, under threat, e1923; rebelled e1927; won e1931
+full   c9 The Shuugh Horde under c3 The Slatch Horde: 6250-6420, under threat, e1925; tribute 1 times, 60 people; joined 0, refused 2; rebelled e1943; truce e1947
+full   c5 The Kingdom of Edod under c2 The Kark Horde: 6450-6465, under threat, e1949; rebelled e1950; won e1954
+full   c2 The Kark Horde under c9 The Shuugh Horde: 6500-6600, under threat, e1956; tribute 1 times, 30 people; overlord bowed e1960
+full   c9 The Shuugh Horde under c3 The Slatch Horde: 6600-6700, under threat, e1959; rebelled e1961; let go e1965
+full   c5 The Kingdom of Edod under c9 The Shuugh Horde: 6705-6720, under threat, e1967; rebelled e1968; truce e1972
+full   c2 The Kark Horde under c5 The Kingdom of Edod: 6725-6740, under threat, e1974; rebelled e1975; won e1979
+full   c9 The Shuugh Horde under c2 The Kark Horde: 6745-6760, under threat, e1981; rebelled e1982; truce e1986
+full   c5 The Kingdom of Edod under c3 The Slatch Horde: 6765-6780, under threat, e1988; rebelled e1989; won e1993
+full   c2 The Kark Horde under c3 The Slatch Horde: 6800-7400, under threat, e1995; tribute 1 times, 35 people; joined 0, refused 1; absorbed e2004
+full   c9 The Shuugh Horde under c5 The Kingdom of Edod: 6810-7500, under threat, e1997; tribute 1 times, 50 people; joined 1, refused 0; overlord fell e2009
+full   c9 The Shuugh Horde under c3 The Slatch Horde: 7700-E, after a war, e2013; tribute 1 times, 25 people
+full calls: 2 joined (1 in defence, 1 in attack), 3 refused (1 excused); overlords came 1
+full rebellions: 8; won 4, truce 3, lost 1, open at E 0
+full   overlord: c3 The Slatch Horde 6010-6100
+full   overlord: c5 The Kingdom of Edod 6210-6320
+full   overlord: c9 The Shuugh Horde 6500-6600
+full   overlord: c5 The Kingdom of Edod 6725-6740
+full   overlord: c3 The Slatch Horde 6800-7400
+full   vassals: 2
+full     c5 The Kingdom of Edod: 6450-6465, won
+full     c9 The Shuugh Horde: 6745-6760, truce
+full   vassals: 6; at the end: c9
+full     c2 The Kark Horde: 6010-6100, released
+full     c9 The Shuugh Horde: 6250-6420, truce
+full     c9 The Shuugh Horde: 6600-6700, let go
+full     c5 The Kingdom of Edod: 6765-6780, won
+full     c2 The Kark Horde: 6800-7400, absorbed
+full     c9 The Shuugh Horde: 7700-E, standing
+full   overlord: c9 The Shuugh Horde 6020-6200
+full   overlord: c2 The Kark Horde 6450-6465
+full   overlord: c9 The Shuugh Horde 6705-6720
+full   overlord: c3 The Slatch Horde 6765-6780
+full   vassals: 3
+full     c2 The Kark Horde: 6210-6320, won
+full     c2 The Kark Horde: 6725-6740, won
+full     c9 The Shuugh Horde: 6810-7500, overlord fell
+full   overlord: c3 The Slatch Horde 6250-6420
+full   overlord: c3 The Slatch Horde 6600-6700
+full   overlord: c2 The Kark Horde 6745-6760
+full   overlord: c5 The Kingdom of Edod 6810-7500
+full   overlord: c3 The Slatch Horde 7700-E
+full   vassals: 3
+full     c5 The Kingdom of Edod: 6020-6200, outgrew
+full     c2 The Kark Horde: 6500-6600, overlord bowed
+full     c5 The Kingdom of Edod: 6705-6720, truce
+summary # worldgen history v15
+summary [vassalage]
+summary vassalage: 14 submitted (1 after a war, 13 under threat), 1 standing at E; ended: 4 won in war, 3 by a truce, 1 at the overlord's fall, 1 by the overlord's submission, 1 by weakness, 1 released, 1 let go, 1 absorbed, 0 with the vassal's end
+summary   c2 The Kark Horde under c5 The Kingdom of Edod: 6210-6320, under threat, e1923; rebelled e1927; won e1931
+summary   c9 The Shuugh Horde under c3 The Slatch Horde: 6250-6420, under threat, e1925; tribute 1 times, 60 people; joined 0, refused 2; rebelled e1943; truce e1947
+summary   c5 The Kingdom of Edod under c2 The Kark Horde: 6450-6465, under threat, e1949; rebelled e1950; won e1954
+summary   c5 The Kingdom of Edod under c9 The Shuugh Horde: 6705-6720, under threat, e1967; rebelled e1968; truce e1972
+summary   c2 The Kark Horde under c5 The Kingdom of Edod: 6725-6740, under threat, e1974; rebelled e1975; won e1979
+summary   c9 The Shuugh Horde under c2 The Kark Horde: 6745-6760, under threat, e1981; rebelled e1982; truce e1986
+summary   c5 The Kingdom of Edod under c3 The Slatch Horde: 6765-6780, under threat, e1988; rebelled e1989; won e1993
+summary   c2 The Kark Horde under c3 The Slatch Horde: 6800-7400, under threat, e1995; tribute 1 times, 35 people; joined 0, refused 1; absorbed e2004
+summary   and 1 more
+summary calls: 2 joined (1 in defence, 1 in attack), 3 refused (1 excused); overlords came 1
+summary rebellions: 8; won 4, truce 3, lost 1, open at E 0
+summary   overlord: c3 The Slatch Horde 6010-6100
+summary   overlord: c5 The Kingdom of Edod 6210-6320
+summary   overlord: c9 The Shuugh Horde 6500-6600
+summary   overlord: c5 The Kingdom of Edod 6725-6740
+summary   overlord: c3 The Slatch Horde 6800-7400
+summary   vassals: 2
+summary   vassals: 6; at the end: c9
+summary   overlord: c9 The Shuugh Horde 6020-6200
+summary   overlord: c2 The Kark Horde 6450-6465
+summary   overlord: c9 The Shuugh Horde 6705-6720
+summary   overlord: c3 The Slatch Horde 6765-6780
+summary   vassals: 3
+summary   overlord: c3 The Slatch Horde 6250-6420
+summary   overlord: c3 The Slatch Horde 6600-6700
+summary   overlord: c2 The Kark Horde 6745-6760
+summary   overlord: c5 The Kingdom of Edod 6810-7500
+summary   overlord: c3 The Slatch Horde 7700-E
+summary   vassals: 3
+full vassal_submissions = 14
+full vassal_submissions_war = 1
+full vassal_submissions_threat = 13
+full vassal_bonds_at_end = 1
+full vassal_tribute_events = 7
+full vassal_tribute_people = 260
+full vassal_forfeits = 2
+full vassal_calls_joined = 2
+full vassal_calls_refused = 3
+full vassal_calls_excused = 1
+full overlords_defended = 1
+full rebellions = 8
+full rebellions_won = 4
+full rebellions_truce = 3
+full rebellions_lost = 1
+full vassals_freed_fall = 1
+full vassals_freed_submission = 1
+full vassals_freed_weak = 1
+full vassals_released = 1
+full vassals_let_go = 1
+full vassals_absorbed = 1
+full settlements_ceded_submission = 0
+full settlements_ceded_defiance = 1
+full wars_ended_in_submission_permille = 58
+full blights_by_strength = 0/0/0

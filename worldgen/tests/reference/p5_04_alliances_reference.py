@@ -1732,6 +1732,9 @@ class Alliances:
         return self.shares.get(c, 0)
 
     def bs(self, c):
+        va = self.w.vassalage
+        if va is not None:   # FA-01 7.1: the bloc of allies, vassals and allies' vassals (a vassal's is its overlord's)
+            return min(1000, sum(self.s(m) for m in va.bloc_members(c)))
         return min(1000, self.s(c) + sum(self.s(z) for z in self.allies(c)))
 
     def hops(self, x, y):
@@ -1945,6 +1948,8 @@ class Alliances:
                     continue        # broken earlier in this declaration's calls
                 if not self.avf(z) or z in (a, b) or self.allied(z, e):
                     continue
+                if w.vassalage is not None and w.vassalage.bound(z, e):
+                    continue        # FA-01 8.1: no call against a bound enemy
                 if w.at_war(z, e) or w.at_war(z, p) or not w.war_open(wd) or not w.reaches(z, e):
                     continue
                 if Y < w.civ(e)["founded_year"] + ct["shelter_years"]:
@@ -2201,6 +2206,12 @@ class Alliances:
 
     # --- 6.3, 6.4 formation
     def bloc_ok(self, x, y):
+        va = self.w.vassalage
+        if va is not None:
+            # FA-01 7.2 (reading T-R20): 6.3's two sums are each bs(x) + bs(y) unclamped, here with 7.1's members
+            sx = sum(self.s(m) for m in va.bloc_members(x))
+            sy = sum(self.s(m) for m in va.bloc_members(y))
+            return sx + sy <= self.t["bloc_share_max"]
         return bloc_test(self.bs(x), self.s(x), [self.s(z) for z in self.allies(x)],
                          self.bs(y), self.s(y), [self.s(z) for z in self.allies(y)], self.t["bloc_share_max"])
 
@@ -2238,6 +2249,8 @@ class Alliances:
             k = (x, y)
             if k in self.alliances or k in self.betrayed or k in self.closed_now or self.w.at_war(x, y):
                 continue
+            if self.w.vassalage is not None and self.w.vassalage.bound(x, y):
+                continue    # FA-01 8.2: an origin alliance forms unless the pair is bound
             rx, ry = self.race(x), self.race(y)
             if ry not in self.origin.get(rx, ()) or rx not in self.origin.get(ry, ()):
                 continue
@@ -2253,6 +2266,9 @@ class Alliances:
             k = (x, y)
             if k in self.alliances or k in self.betrayed or k in self.closed_now:
                 continue
+            va = w.vassalage
+            if va is not None and (va.overlord(x) or va.overlord(y)):
+                continue    # FA-01 8.2: no alliance forms when either is a vassal
             if self.lately_at_war(x, y, t["ally_after_war_years"]) or not self.in_reach(x, y):
                 continue
             if self.d(x, y) < t["ally_min_disposition"]:

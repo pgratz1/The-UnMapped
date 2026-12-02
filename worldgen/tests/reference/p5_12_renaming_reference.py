@@ -233,6 +233,11 @@ def build_name(forms, start, name_value, noun_value, registry, common=None, filt
 # 6: the subsystem
 # ---------------------------------------------------------------------------
 
+def _pcr_flags():
+    import p3_conflict_reference as pcr
+    return pcr.FLAGS
+
+
 class Renaming:
     """RenamingSubsystem (6) over a p3_conflict_reference World w."""
 
@@ -418,8 +423,14 @@ class Renaming:
         if s and w.stl(s)["region"] != r:
             s = 0
         parts = [("namer", CIV, namer)] if namer else []
+        vals = ()
+        if _pcr_flags().get("fa01", False):   # FA-01 9.1: the value `rule`, the code of the rule's data key
+            import fa_01_vassalage_reference as fa01
+            if rule["key"] not in fa01.RULE_CODES:
+                raise SystemExit("renaming rule '%s' has no rule code" % rule["key"])
+            vals = (fa01.RULE_CODES[rule["key"]],)
         eid = w.append("region_renamed", year=Y, end_year=Y, region=r, settlement=s, participants=parts,
-                       causes=(e,))
+                       values=vals, causes=(e,))
         w.registry.add(nm)
         culture = w.civ(namer)["culture"] if namer else 0
         self.rows.append((r, Y, nm, culture, eid))
@@ -534,6 +545,13 @@ class RuleMatch:
         if len(cs) != 1:
             return None
         e = cs[0]
+        # FA-01 9.1 and 20.4: from 0.34.0 the event 43 records the rule's code (value `rule`), so the rule is read,
+        # not guessed (max_weight gave a false positive when two rules share a cause kind)
+        code = self.vals.get(row[4], {}).get("rule")
+        if code is not None:
+            keys = {1: "conquest", 2: "capital_sack", 3: "great_sack", 4: "slaughter", 5: "plague", 6: "heartland",
+                    7: "ravage", 8: "deep"}
+            return next((r["weight"] for r in self.rules if r["key"] == keys.get(code)), None)
         after = prev[4] if prev is not None else 0
         q = [(i, r) for i, r in enumerate(self.rules) if self.qualifies(i, r, e, after)]
         if self.key is not None:

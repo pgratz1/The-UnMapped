@@ -754,7 +754,7 @@ class Artifacts:
     # --- 6.7 moves
     def moves(self, e, ev, quiet):
         k = ev["key"]
-        if k not in MOVE_KEYS:
+        if k not in MOVE_KEYS and k != "vassal_absorbed":
             return
         w = self.w
 
@@ -895,8 +895,8 @@ class Artifacts:
                                       (A + (a["id"],), ("taker", CIV, xx), ("from", CIV, d)), (3,))
                         self.move(a, KEPT, CIV, xx, self.p_none(), y)
                         self.log.append((w.year, "M10", a["id"], xx, y))
-        elif k == "civ_conquered":   # M11
-            c, kk = P("civilization"), P("conqueror")
+        elif k in ("civ_conquered", "vassal_absorbed"):   # M11 (FA-01 6.4: an absorption as a conquest by the overlord)
+            c, kk = (P("vassal"), P("overlord")) if k == "vassal_absorbed" else (P("civilization"), P("conqueror"))
             for a in self.held(KEPT, c):
                 if self.civ_alive(kk):
                     y = self.emit("artifact_taken", kk, quiet, e, ev["region"], ev["settlement"],

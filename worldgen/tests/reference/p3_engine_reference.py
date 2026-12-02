@@ -495,6 +495,30 @@ COMPILED_033 = tuple(dict(k, values=list(k["values"]) + list(VALUES_033.get(k["i
     KINDS_033
 # P5-11b: an emitter of 0.32.0 that does not know the appended value writes it as 0 (deed 0, driven 0, turned 0)
 VALUE_DEFAULTS_033 = {"artifact_corrupted": 2, "exiled": 2, "people_expelled": 4}
+# FA-01 14.1 (generator 0.34.0): values appended to kinds 43 (rule) and 92 (strength); kinds 121 to 128 appended
+# (catalogue rows; schema 16 is for the relation key `vassal` alone). The salience and template of 14.2 are preset on
+# the rows (a 0.33.0 data root has no report rows for them; a root that has them overrides, as for every kind).
+VALUES_034 = {43: ("rule",), 92: ("strength",)}
+
+
+def _kind_034(kid, key, region_use, settlement_use, roles, values, salience):
+    k = kind_def(kid, key, 1, region_use, settlement_use, tuple((r, CIV, 1, 1) for r in roles), values)
+    k["salience"] = salience
+    return k
+
+
+KINDS_034 = (
+    _kind_034(121, "vassal_submitted", 1, 0, ("vassal", "overlord"), ("how", "telling"), 60),
+    _kind_034(122, "vassal_tribute", 0, 0, ("payer", "payee"), ("people", "periods", "forfeit", "telling"), 10),
+    _kind_034(123, "vassal_joined_war", 0, 0, ("vassal", "overlord", "enemy"), ("side", "telling"), 30),
+    _kind_034(124, "vassal_refused", 0, 0, ("vassal", "overlord", "enemy"), ("motive", "counted"), 35),
+    _kind_034(125, "vassal_rebelled", 1, 0, ("rebel", "overlord"), ("motive", "telling"), 70),
+    _kind_034(126, "vassal_freed", 0, 0, ("vassal", "overlord"), ("how", "telling"), 55),
+    _kind_034(127, "vassal_absorbed", 1, 2, ("vassal", "overlord"), ("years", "telling"), 70),
+    _kind_034(128, "overlord_defended", 0, 0, ("overlord", "vassal", "enemy"), ("telling",), 30),
+)
+COMPILED_034 = tuple(dict(k, values=list(k["values"]) + list(VALUES_034.get(k["id"], ()))) for k in COMPILED_033) + \
+    KINDS_034
 
 # P3-04 r10 (generator 0.17.0, P3-08), each switchable so that the 0.16.0
 # goldens can still be reproduced (use_version("0.16.0")):
