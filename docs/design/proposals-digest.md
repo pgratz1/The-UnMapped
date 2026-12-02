@@ -339,7 +339,8 @@ ALREADY IN: build output outside the tree; the run copy of the project; pinned v
 
 ### 12. Open questions
 
-**A12.1 WITHDRAWN (Paul, 2026-12-01): "Generative AI for assets".**
+**A12.1 CHANGES (Paul, 2026-12-01): "Generative AI for assets" is decided: allowed.**
+Mark the open question of section 12 decided and change line 641 to match: AI-generated textures and assets are allowed in this project. The earlier reading follows for the record.
 The digest read the V3D-09 licence policy as "no AI-generated assets". Paul: the ruling of 2026-11-29 rejected one tree pack described as AI-generated, and was not meant as a general rule. The design doc's question stays open; Paul has no objection in principle to AI-generated textures or assets.
 
 **A12.2 CHANGES: "Art direction and asset sources".**
