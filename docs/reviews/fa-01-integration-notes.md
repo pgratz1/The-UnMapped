@@ -76,3 +76,49 @@ Run of the 41 entries that failed at the engineer's hand-off (`ctest --rerun-fai
 - `resumed(at)`: no mid-history resume exists; the resume case tests the chronology resume only.
 - L-V4 against P5-04a 12.3's named allies; V-R15 against T-R8.
 - C++ reader order: V1 to V3 (rows), then value ranges, then V4 to V11 by event; the reference reports events first (T-R9). Only a world with two faults tells them apart; the tests corrupt one thing at a time.
+
+## Part 2: mechanical pass (Sonnet agent, 2026-12-02, `fa/01-vassalage`)
+
+Not finished: 32 of 86 entries of `linux-gcc-release` still fail (below). The cause is not mechanical: the references that the
+goldens come from do not yet serve 0.34.0 in two places (the data hash and the history report text). Nothing was copied from C++
+output into a golden.
+
+### Lead rulings (verbatim, from the task)
+
+- **L-V6** the scene cases are retired; edge conditions are covered by the audit's reading and a wider replay in validation.
+- **L-V7** VS5 (vassal calls joined) floor restated to 45% pooled (measured 49.8%).
+- **L-V8** G-B (betrayals of ended alliances) bound restated to 20% pooled (19.1%, 19.0%; the count of betrayals is unchanged, the denominator fell).
+- **L-V9** G-L (largest bloc with vassals) target restated to 620 per mille (600, 605; 584 at 0.33.0 on this measure); the hard bound `bloc_over_800_years` 0 stands.
+- **L-V10** `freed_by_fall` (0 and 2 worlds of 100) is accepted as rare for now and goes to the rarity census of FA-05.
+- **L-V11** `vassals:` lists ids as the spec says; printed only for realms that had vassals (V-R15).
+
+### Done
+
+1. **Blight bands** (`game/data/history/figures.toml`): `blight_strong_dead` 220, `blight_great_dead` 390 (35 blights on seeds 0 to 99 at 1024; strengths 1/2/3 in 49%, 34%, 17%). Table in `fa-01-calibration.md`.
+2. **Scene cases retired** (L-V6): `history_vassalage_rules_test.cpp` (all 24 test cases) deleted and removed from `worldgen/tests/CMakeLists.txt` and the `vassalage` shard; `FA01_REQUIRE_SCENES`, `SCENES`, the `Scene`/`Out`/`Rule` types, the scene runner declarations and stubs removed from `fa_01_api.hpp` and `fa_01_api_impl.hpp`. `worldgen-tests-partition` is not affected (the shard keeps five files).
+3. **Constants and copies of data in the older tests**: generator 0.34.0, schema 16 (`user_version`, `reads 16`, meta rows), report header v15 (also `tools/worldgen-cli/cli.cpp` help text), 128 kinds, 139 streams, the block list with `[vassalage]`, `p3_01_history_data.hpp` (the in-memory copy of `report.toml` now equals `game/data`'s, with the rows of kinds 121 to 128; the two blight fields in `figures`), `p3_06_conflict_support.hpp` (relation kind `vassal` is checked by FA-01's checks; war rows opened by 123 and 128 are joined rows), the renaming readers' `(rule key)` suffix and kind 43's one value, `p5_02_monsters_reference.py` check 11 (outposts may cite 123 and 128).
+4. **Goldens re-recorded by their references** (`worldgen/tests/reference/` driven through a wrapper that serves 0.34.0 on the 0.33.0 chain as `fa_01_vassalage_reference.use()` does, and reads the 0.34.0 root through a copy without the new items, as `data_of_root` does): `p3-04-engine`, `p3-05-peoples`, `p3-06-conflict`, `p5-12-renaming`, `p5-02-monsters`, `p5-03-relations`, `p5-07-depths`, `p5-08-pantheon`, `p5-11-artifacts`, `p5-11a-followups`, `p5-11b-dark-deed`, and `fa-01-vassalage.txt` (`shipped-42-1024` now recorded by `golden --geo`; the eleven fixture cases are unchanged). `p3-03-chronology` is unchanged.
+5. **World hashes**: `world-hashes.sh local linux-gcc-release linux-clang-debug`: all 16 cases identical; `p0-worlds.txt`, `p1-worlds.txt`, `p3-worlds.txt` re-recorded; `expect` passes on `linux-gcc-release`.
+6. Lint: `--self-test` passed, scan 204 C++ files, 0 findings.
+
+### Not done, and why
+
+- **`p3-01-data.txt` and every golden that carries the content hash of `game/data`** (the geography goldens `p1-0x`, the `p0` worlds' tests that read `p3-01`, `data_history_golden_test`, `db_*`, `cli_*golden`): `p3_data_reference.py` cannot encode a 0.34.0 root (`history.vassalage`, the two blight fields). It needs the schema of FA-01 13.2 and 13.3 added; that is reference work, not run here.
+- **`p3-07-report.txt` and H17 to H24 expected texts, `p4-01-timeline`, `p4-04-markers`, `p4-05-browser`, `p5-04-alliances`, `p5-06-figures`**: they need `p3_report_reference.py` at v15 (the tests notes list it as not done) and, for the five inputs-based ones, `build-inputs` (it stops on `geo-phrase-512` in `p1_regions_reference.rename_db`: "stored names are neither r2 nor r3 names"; it did not on 0.33.0 with the same names, cause not found).
+  I started v15 in `p3_report_reference.py` (`set_v15`: header, `[vassalage]` from `fa_01_vassalage_reference.vassalage_block`, `overlord:`/`vassals:` lines, stats, `(rule key)`, F2 companion, F7 (b) candidacy, 14.2 companions, joined rows of 123 and 128) and in `p5_04_alliances_reference.py` (`bloc_series_v15`, 7.1). With them the reference text equals the C++ text at both levels on 9 of the 13 world cases of `world-hashes.sh`; the four `civs4-*` worlds still differ, each in one place, and I did not touch the rules to close them (a rule edit of a reference was declined):
+  1. F5 (b) reign tag: C++ prints `dark from <year>` when the corrupted temper equals the temper in force, the reference prints `<temper> from <year>` (`civs4-seed-0`, `-3`, `-7`; spec 10 F5 (b) is clear, `p5_11b_dark_deed_reference` / `p5_11a` `figure_deeds` need the rule).
+  2. The largest bloc names a vassal as its centre in the reference (`civs4-seed-0`: `c2 with c6, c7, c24, c25`, C++ `c25 with c2, c6, c7, c24`); a vassal's bloc is its overlord's (7.1), so the centre should not be a vassal (`bloc_series_v15` now skips vassals; untested against the C++ after the edit).
+  3. `rebellions_lost` and `open at E` (`civs4-seed-12`): the war of a rebellion that the overlord won by `civ_conquered` of the rebel is closed; C++ counts it lost (`rebellion_outcomes`: any ending but a recognised peace, war_won or truce is lost, a `civ_conquered` of a realm other than the overlord is lost), the reference calls it open at E and not lost (`fa_01_vassalage_reference.stats_of_tables` and `vassalage_block`, via `war_ending`, which accepts only `peace`, `war_won` and `truce`). The spec does not say; C++'s reading is the more reasonable. Lead's decision.
+  These reference edits are committed as they are (they are uncommitted-quality work in progress, not goldens) so that the next agent can continue; no golden was recorded from them.
+- **H17 to H23 fixture TOML** (F3 rule, catalogue of 128 kinds, `vassal` table, `strength` and `rule` values): not converted; their scripts are chained to the reference engines and the expected texts need the v15 report reference above.
+- **Harness comparisons of the subsystems' I0** (`history_relations_golden_test.cpp:139, 218`, `history_monsters_golden_test.cpp:519`, `history_alliances_property_test.cpp:162, 169`, `p5_03_engineer_test.cpp:123-136`): the world with a subsystem equals the world without it only if both runs install vassalage with the same tuning; with the shipped tuning vassalage is active in both and needs relations, so the runs differ (841 against 873 events in `p5_03_engineer_test`). The test writer must give the `without` runs the `zero` vassalage tuning.
+- **`p3_06_conflict_support.hpp` 1079, 1150 and 1849** (a war won without a cession or tribute; a peace with no loss; the open claims line): the checks do not know that a submission (121) or an independence war is a legal cost or end; `open_claims` of the reference (`e233,...`) against the helper (`e211,...`) for `syn-1` is the first line to look at (a claim of a bound pair?).
+- The slow suites and `linux-gcc-debug`, `linux-clang-asan` were not run (they would fail on the same goldens).
+
+### Results
+
+`linux-gcc-release` `ctest`: 54 of 86 pass, 32 fail (list above and in the report of this agent). `linux-clang-debug`: see the end of this file if the run finished.
+
+### Commits
+
+See `git log` on `fa/01-vassalage`: constants and data, goldens, world hashes, reference work in progress and these notes.

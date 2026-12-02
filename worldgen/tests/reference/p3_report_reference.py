@@ -123,6 +123,16 @@ V10 = False  # P5-07 10 (format v10, generator 0.29.0, schema 13); V10 implies V
 V11 = False  # P5-08 10, 12.1 (format v11, generator 0.30.0, schema 14); V11 implies V10's rules (use_version("0.30.0"))
 V13 = False  # P5-11a 8 (format v13, generator 0.32.0); V13 implies V12
 V14 = False  # P5-11b 10 (format v14, generator 0.33.0); V14 implies V13
+SUMMARY_BUTCHER_SALIENCE = 55   # FA-01 10 F7 (b) (digest.hpp)
+V15 = False  # FA-01 16 (format v15, generator 0.34.0, schema 16); V15 implies V14 (set_v15)
+
+
+def set_v15(on=True):
+    """FA-01 (0.34.0): the chain is served at 0.33.0 (fa_01_vassalage_reference.use); this switches the v15 text on."""
+    global V15
+    V15 = on
+    p504.V15 = on
+
 V12 = False  # P5-11 10, 8.2, 8.3 (format v12, generator 0.31.0, schema 15); V12 implies V11's rules
 SUMMARY_MILESTONE_SALIENCE = 40   # P5-04a 12.2 (digest.hpp)
 SUMMARY_MILESTONES_V9 = 3         # P5-04a 12.2: the three with the largest salience
@@ -483,8 +493,10 @@ class World:
             self.faction = {f[0]: f for f in self.res["faction"]}
         self.joined = set()
         if V7:
-            aj = self.K["ally_joined_war"]
-            self.joined = {r[7] for r in t["relation"] if r[4] == "war" and r[7] in self.ev and self.ev[r[7]][3] == aj}
+            aj = {self.K["ally_joined_war"]}
+            if V15:   # FA-01 4.2, 4.3: rows opened by 123 and 128 are joined rows too
+                aj |= {self.K["vassal_joined_war"], self.K["overlord_defended"]}
+            self.joined = {r[7] for r in t["relation"] if r[4] == "war" and r[7] in self.ev and self.ev[r[7]][3] in aj}
         self.inp = Inputs(self)
         self.view = pe.view_from_rows(self.res, [(r[0], r[1]) for r in t["region"]], t["race"], t["god"])
         self._bind()
@@ -842,6 +854,23 @@ class Frames:
                 out |= {x for x in self.kids.get(eid, []) if w.ev[x][3] == K["artifact_hoarded"]}
             if k in kset(w, ("monster_slain", "monster_slain_by_hero", "peace", "war_won")):
                 out |= {x for x in self.kids.get(eid, []) if w.ev[x][3] == K["artifact_recovered"]}
+        if V15:   # FA-01 14.2: a declaration's vassal calls and protection; a rebellion and its declaration
+            K, k = w.K, w.ev[eid][3]
+            vk = kset(w, ("vassal_joined_war", "vassal_refused", "overlord_defended"))
+            claims = kset(w, ("claim", "claim_settlements"))
+            if k == K["war_declared"]:
+                out |= {x for x in self.kids.get(eid, []) if w.ev[x][3] in vk}
+                for c in w.causes.get(eid, []):
+                    if w.ev[c][3] in claims:
+                        out |= {r for r in w.causes.get(c, []) if w.ev[r][3] == K["vassal_rebelled"]}
+            elif k == K["vassal_rebelled"]:
+                for c in self.kids.get(eid, []):
+                    if w.ev[c][3] in claims:
+                        out |= {x for x in self.kids.get(c, []) if w.ev[x][3] == K["war_declared"]}
+        if V15 and w.ev[eid][3] == w.K["artifact_corrupted"]:   # FA-01 10 F2: the deed event is a companion of its 117
+            x = deed_event_of(w, eid)
+            if x:
+                out.add(x)
         if V11:   # P5-08 12.1 item 1: the ally_aided_hold events citing an outcome are companions in its unit
             K, k = w.K, w.ev[eid][3]
             if k in kset(w, ("deep_sealed", "warren_sealed", "hold_lost")):
@@ -856,6 +885,29 @@ class Frames:
             elif k == K["succession_disputed"]:
                 out |= exiles(eid)
         return out
+
+
+DEED_KINDS_F2 = {1: ("war_declared",), 2: ("claim", "claim_settlements"), 3: ("alliance_betrayed",),
+                 4: ("people_expelled",), 5: ("cult_suppressed",), 6: ("exiled",), 7: ("tyranny",)}   # P5-11b 3.3
+
+
+def deed_event_of(w, e):
+    """FA-01 10 F2 (P5-11b check 8.1): the first event x > e of the same year, of the deed's kind, citing e; 0 none."""
+    r = fa_rows(w)
+    d = r.val(e, "deed")
+    if not d:
+        return 0
+    kinds = kset(w, DEED_KINDS_F2[d])
+    year = w.ev[e][1]
+    for x in range(e + 1, len(w.t["event"]) + 1):
+        ex = w.ev.get(x)
+        if ex is None or ex[1] != year:
+            if ex is not None and ex[1] > year:
+                break
+            continue
+        if ex[3] in kinds and e in w.causes.get(x, []):
+            return x
+    return 0
 
 
 def summary_candidates(w, fr):
@@ -875,8 +927,15 @@ def summary24(w, fr, candidates_only=False, budget=None):
         excl_kinds |= kset(w, ("ally_joined_war", "ally_refused"))
     if V12:   # P5-11 8.2: a taking and a loss in the summary as companions only, a burial not at all
         excl_kinds |= kset(w, ("artifact_taken", "artifact_lost", "artifact_buried"))
+    if V15:   # FA-01 14.2: calls and protection as companions only; a tribute only as a forfeit
+        excl_kinds |= kset(w, ("vassal_joined_war", "vassal_refused", "overlord_defended"))
+        tk = w.K["vassal_tribute"]
+        fr_ = fa_rows(w)
+        excl_kinds_tr = {e[0] for e in w.t["event"] if e[3] == tk and fr_.val(e[0], "forfeit") != 1}
+    else:
+        excl_kinds_tr = set()
     quiet = w.K["quiet_stretch"]
-    cands = [e for e in w.t["event"] if e[7] >= SUMMARY_MIN_SALIENCE and e[3] not in excl_kinds and
+    cands = [e for e in w.t["event"] if e[0] not in excl_kinds_tr and e[7] >= SUMMARY_MIN_SALIENCE and e[3] not in excl_kinds and
              e[0] not in fr.excluded]
     G = major_calamities(w, [e[0] for e in cands]) if V8 else []   # P5-06 25.2, before the per-phase cap
     if V2:   # 25.2: per phase, the first SUMMARY_CALAMITY_PER_PHASE calamity candidates by (salience desc, id)
@@ -904,6 +963,14 @@ def summary24(w, fr, candidates_only=False, budget=None):
                 firsts.append(e[0])
         allowed = set(firsts[:SUMMARY_MIXED_MAX])
         cands = [e for e in cands if e[3] != mk or e[0] in allowed]
+    if V15:   # FA-01 10 F7 (b): a battle citing a bearer_corrupted is a candidate, ranked at max(salience, 55)
+        bk = kset(w, ("battle", "battle_at_pass", "allied_battle", "battle_led"))
+        bc = w.K["bearer_corrupted"]
+        have = {e[0] for e in cands}
+        extra = [e[:7] + (max(e[7], SUMMARY_BUTCHER_SALIENCE),) + tuple(e[8:]) for e in w.t["event"]
+                 if e[3] in bk and e[0] not in have and e[0] not in fr.excluded and
+                 any(w.ev[c][3] == bc for c in w.causes.get(e[0], []))]
+        cands = sorted(cands + extra, key=lambda e: e[0])
     if candidates_only:
         return [e[0] for e in cands]
     fr.major = G
@@ -1456,7 +1523,7 @@ def report(w, level):
 def outside_lines(w, d, level):
     """The report's lines before [chronicle] and from [civilizations] on (12.9's O at level summary)."""
     t = w.t
-    o = ["# worldgen history v14" if V14 else "# worldgen history v13" if V13 else "# worldgen history v12" if V12 else "# worldgen history v11" if V11 else "# worldgen history v10" if V10 else "# worldgen history v9" if V9 else "# worldgen history v8" if V8 else "# worldgen history v7" if V7 else "# worldgen history v6" if V6 else "# worldgen history v5" if V5 else "# worldgen history v4" if V4 else "# worldgen history v3" if V3 else
+    o = ["# worldgen history v15" if V15 else "# worldgen history v14" if V14 else "# worldgen history v13" if V13 else "# worldgen history v12" if V12 else "# worldgen history v11" if V11 else "# worldgen history v10" if V10 else "# worldgen history v9" if V9 else "# worldgen history v8" if V8 else "# worldgen history v7" if V7 else "# worldgen history v6" if V6 else "# worldgen history v5" if V5 else "# worldgen history v4" if V4 else "# worldgen history v3" if V3 else
          "# worldgen history v2" if V2 else "# worldgen history v1", "level = %s" % level]
     m = w.meta
     o.append("[settings]")
@@ -1503,6 +1570,8 @@ def outside_lines(w, d, level):
         post += peoples_lines(w, level)
     if V7:   # P5-04 10.2: after [peoples], before [stats]
         post += p504.alliances_block(alliance_world(w), level, v9=V9)
+    if V15:   # FA-01 16.1: [vassalage] after [alliances]
+        post += fa01().vassalage_block(fa_rows(w), level)
     if V8:   # P5-06 10.2: after [alliances]
         post += figures_lines(w, level)
     if V11:   # P5-08 10 items 2, 3: [pantheon] and [cults] after [figures]
@@ -1752,6 +1821,8 @@ def civ_block(w, d, c, level):
         o.append("    %s e%d %s: %s" % (span(e), x, w.kind_key[e[3]], with_note(w.sentence(x), note(w, x, cid))))
     if V7:   # P5-04 10.3: appended at the end of the block
         o += (p504.civ_alliance_lines_v9 if V9 else p504.civ_alliance_lines)(alliance_world(w), cid, level)
+    if V15:   # FA-01 16.1: after `allies:` (V-R15: `vassals:` only for a realm that had vassals)
+        o += fa_civ_lines(w, cid, level)
     if V11 and (level == "full" or len(w.t["civilization"]) <= SUMMARY_LINES_CIVS):
         # P5-08 10 item 4 and 12.1 item 2 (reading P-R26 of the integration, the engine's: after the allies lines,
         # in the order gods, faith, deep, before the rulers)
@@ -1768,6 +1839,26 @@ def civ_block(w, d, c, level):
 def p508():
     import p5_08_pantheon_reference as m
     return m
+
+
+def fa01():
+    import fa_01_vassalage_reference as m
+    return m
+
+
+def fa_rows(w):
+    if getattr(w, "_far", None) is None:
+        w._far = fa01().Rows(dict(w.t, _end=w.E))
+    return w._far
+
+
+def fa_civ_lines(w, cid, level):
+    """FA-01 16.1 [civilizations]: overlord lines and, for a realm that had vassals, the vassals line (V-R15)."""
+    r = fa_rows(w)
+    lines = fa01().civ_lines(r, cid, level)
+    if not any(x[3] == cid for x in r.vassal_rows()):
+        lines = [ln for ln in lines if not ln.startswith("  vassals:")]
+    return lines
 
 
 def p511():
@@ -2356,8 +2447,20 @@ def renamed_region_lines(w):
         cs = sorted(w.causes.get(r[4], []))
         # r22 26.2: the first cause; a renaming with no cause (a hand-made world only) has no `after` part
         after = " after e%d %s" % (cs[0], w.kind_key[w.ev[cs[0]][3]]) if cs else ""
-        o.append("  rg%d: %s since %d, e%d%s; formerly %s" % (r[0], r[2], r[1], r[4], after, former))
+        key = ""
+        if V15:   # FA-01 16.1: ` (<rule key>)` from the value `rule` of the renaming event
+            code = fa_rows(w).val(r[4], "rule")
+            key = " (%s)" % renaming_rule_keys()[code - 1]
+        o.append("  rg%d: %s since %d, e%d%s; formerly %s%s" % (r[0], r[2], r[1], r[4], after, former, key))
     return o
+
+
+def renaming_rule_keys():
+    """The data keys of history.renaming.rules in order (FA-01 9.1: the code is the position, from 1)."""
+    import tomllib
+    with open(os.path.join(pe.REPO, "game", "data", "history", "renaming.toml"), "rb") as f:
+        d = tomllib.load(f)
+    return [x["key"] for x in d["history"]["renaming"]["rules"]]
 
 
 def ruin_how(w, eid, s=None):
@@ -2573,6 +2676,8 @@ def stats(w, d):
         o += p511a().stats_of_tables(artifact_rows(w))
     if V14:   # P5-11b 10.5, appended after P5-11a's (full only)
         o += p511b().stats_of_tables(artifact_rows(w))
+    if V15:   # FA-01 16.1, appended after P5-11b's (full only)
+        o += fa01().stats_of_tables(fa_rows(w))
     return o
 
 

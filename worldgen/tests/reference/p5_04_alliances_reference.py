@@ -738,7 +738,7 @@ class AW:
             years.add(r[1])
             if r[2] is not None:
                 years.add(r[2])
-        for k in ("alliance",):
+        for k in (("alliance", "vassal") if V15 else ("alliance",)):
             for r in self.rows.get(k, ()):
                 years.add(r[5])
                 if r[6] is not None:
@@ -757,6 +757,8 @@ class AW:
         """[(y0, y1, {civ: bs})] (6.2 with the report's islet rule) and the largest bloc (bs, year, civ, allies)."""
         N = len(self.land())
         series, best = [], None
+        if V15:
+            return self.bloc_series_v15(N)
         for y0, y1, held in self.holders_by_year():
             allies = {}
             for r in self.in_force("alliance", y0):
@@ -768,6 +770,40 @@ class AW:
                 bs[c] = bloc_share(share.get(c, 0), [share.get(z, 0) for z in allies[c]])
                 if best is None or bs[c] > best[0]:
                     best = (bs[c], y0, c, sorted(allies[c]))
+            series.append((y0, y1, bs))
+        return series, best
+
+    def bloc_series_v15(self, N):
+        """FA-01 7.1 on the rows: members(c) = {O} u M(O) for a vassal of O, else {c} u M(c); M(x) = A(x) u Vas(x) u
+        the vassals of x's allies; bs = min(1000, sum of the members' shares)."""
+        series, best = [], None
+        for y0, y1, held in self.holders_by_year():
+            allies, vas, over = {}, {}, {}
+            for r in self.in_force("alliance", y0):
+                allies.setdefault(r[1], set()).add(r[3])
+                allies.setdefault(r[3], set()).add(r[1])
+            for r in self.in_force("vassal", y0):
+                vas.setdefault(r[3], set()).add(r[1])
+                over[r[1]] = r[3]
+            share = {c: held[c] * 1000 // N for c in held} if N else {}
+
+            def M(x):
+                out = set(allies.get(x, ())) | set(vas.get(x, ()))
+                for z in allies.get(x, ()):
+                    out |= vas.get(z, set())
+                return out
+
+            def members(c):
+                o = over.get(c)
+                if o is not None:
+                    return {o} | M(o)
+                return {c} | M(c)
+            bs = {}
+            for c in sorted(set(allies) | set(vas) | set(over)):
+                m = members(c)
+                bs[c] = min(1000, sum(share.get(x, 0) for x in m))
+                if best is None or bs[c] > best[0]:
+                    best = (bs[c], y0, c, sorted(m - {c}))
             series.append((y0, y1, bs))
         return series, best
 
@@ -3038,6 +3074,7 @@ def alliance_line_v9(w, r):
     return line
 
 
+V15 = False   # FA-01 7.1, 16.1: blocs with vassals, set by p3_report_reference.set_v15
 V10 = False   # P5-07 10 item 5: set by p3_report_reference.use_version("0.29.0")
 
 

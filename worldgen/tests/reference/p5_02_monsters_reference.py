@@ -1386,7 +1386,8 @@ def invariant_violations(res, kinds, tuning, E, borders, R=None, quiet_max=3, qu
                                                             "deep_woken") + div,
                    "settlement_overrun": ("monster_raid",), "monster_slain": ("monster_raid",),
                    "monster_driven_off": ("monster_raid",), "monster_died": ("monster_appeared", "undead_rose") + div,
-                   "outpost_built": ("war_declared", "ally_joined_war")}   # P5-04 7.6: a joined war row's event
+                   "outpost_built": ("war_declared", "ally_joined_war", "vassal_joined_war",
+                                     "overlord_defended")}   # P5-04 7.6: a joined war row's event; FA-01 4.2, 4.3: 123, 128 too
     for k, allowed in cause_kinds.items():
         for e in x.events_of(k):
             cs = x.causes.get(e[0], [])
