@@ -1735,3 +1735,11 @@ Status: fixed in the viewer (`gdext/README.md`, "Headset feedback 2", item K); e
 
 - Godot 4.7 culls a `GeometryInstance3D`'s visibility range by the distance from the camera to the **centre** of its AABB, not to the box. The near tier had assumed the box: LOD 0 trees in 64 m tiles with a hard 15 to 20 m switch were drawn only within 15 to 20 m of a tile's centre, so in the headset tree shadows (cast only by LOD 0 in vr) were missing at the forest start and came on one tile at a time while walking. Any short-range LOD or detail switch on a large node has the same flaw; the fix is a per-instance switch in the shader with the node's range widened by the farthest instance from the box's centre, and boxes centred on the instances' ground.
 - With C++ only this is found only by measuring (a `shadow casters` line, `viewport_get_render_info` shadow counts): no profiler view of what each pass culled is reachable from the extension. The C++-only rule itself added no extra cost here.
+
+### Mountain height: Paul's verdict from the headset, relief 0.6 (3D track lead, 2026-12-01)
+
+Status: open; a generator decision for Paul and the lead session.
+
+- In the VR viewer at human scale Paul found the mountains too tall against the rest of the land. With the viewer's preview option `--relief 0.6` (land above sea level drawn at 60 % of its height; the world file unchanged) he judged the height "about right" on seed 42 at 1024 (2026-12-01).
+- The preview only rescales the drawn shape. Snow, rock, tree line, rivers, climate and everything history reads still come from the world's own heights, so it is no substitute for a generator change. A real change would be in the elevation stage's tuning (peak heights or the height curve), changes every world's bytes, and needs a generator version bump, a spec change and new golden values; climate, biomes and passes follow from elevation and would shift with it.
+- Proposed: when the generator is next opened for a world-changing stage, consider lowering relief above sea level by about 40 %, checked in the 3D viewer before it is fixed. Until then the 3D track keeps `--relief` as a viewing option only (default 1).
