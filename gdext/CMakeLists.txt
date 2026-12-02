@@ -213,7 +213,7 @@ if(UNMAPPED_BUILD_TESTS)
                     "-DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/terrain-check"
                     "-DTERRAIN3D=${_unmapped_terrain3d_on}"
                     -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/terrain_check.cmake")
-            set_tests_properties(gdext-terrain-check PROPERTIES TIMEOUT 300 RESOURCE_LOCK godot-run-copy)
+            set_tests_properties(gdext-terrain-check PROPERTIES TIMEOUT 900 RESOURCE_LOCK godot-run-copy)
         endif()
     endif()
 endif()

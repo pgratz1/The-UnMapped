@@ -479,6 +479,7 @@ target_sources(worldgen-tests PRIVATE
 target_sources(worldgen-tests PRIVATE
     history/history_figures_unit_test.cpp
     history/history_figures_property_test.cpp
+    history/history_figures_property_b_test.cpp
     history/history_figures_reader_test.cpp
     history/history_figures_views_test.cpp
     history/history_figures_golden_test.cpp
@@ -497,7 +498,9 @@ target_sources(worldgen-tests PRIVATE
     history/history_alliances_p504a_property_a_test.cpp
     history/history_alliances_p504a_property_b_test.cpp
     history/history_relations_p504a_test.cpp
+    history/history_relations_p504a_b_test.cpp
     history/history_figures_p504a_test.cpp
+    history/history_figures_p504a_b_test.cpp
     history/history_report_v9_test.cpp
 )
 # Mountain depths (spec P5-07 r2, generator 0.29.0, schema 13, report v10; r2: goblin warrens and the allies' aid):
@@ -734,14 +737,20 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD markers 30 "*markers_*"
     SHARD browser 30 "*browser_*"
     SHARD relations-golden 100 "*history_relations_golden_test.cpp"
-    SHARD relations-p504a 100 "*history_relations_p504a_test.cpp"
+    SHARD relations-p504a-a 50 "*history_relations_p504a_test.cpp"
+    SHARD relations-p504a-b 50 "*history_relations_p504a_b_test.cpp"
     SHARD relations 70 "*history_relations_p503a_test.cpp,*history_relations_partb_test.cpp,*history_relations_reader_test.cpp,*history_relations_reads_test.cpp,*history_relations_ledger_test.cpp,*history_relations_data_test.cpp,*history_relations_unit_test.cpp,*history_relations_seams_test.cpp,*history_relations_report_test.cpp"
     SHARD alliances-p504a-a 70 "*history_alliances_p504a_property_a_test.cpp"
     SHARD alliances-p504a-b 60 "*history_alliances_p504a_property_b_test.cpp"
     SHARD alliances-property 120 "*history_alliances_property_test.cpp"
     SHARD alliances 35 "*history_alliances_catalogue_test.cpp,*history_alliances_data_test.cpp,*history_alliances_golden_test.cpp,*history_alliances_h16_test.cpp,*history_alliances_p504a_data_test.cpp,*history_alliances_p504a_unit_test.cpp"
-    SHARD figures-property 185 "*history_figures_property_test.cpp"
-    SHARD figures-p504a 175 "*history_figures_p504a_test.cpp"
+    SHARD figures-property-a 90 "*history_figures_property_test.cpp"
+    SHARD figures-property-b 95 "*history_figures_property_b_test.cpp"
+    SHARD figures-p504a-a 90 "*history_figures_p504a_test.cpp"
+    SHARD figures-p504a-b 85 "*history_figures_p504a_b_test.cpp"
+    SHARD engineer-a 30 "*p5_03_engineer_test.cpp,*data_history_kinds_test.cpp"
+    SHARD engineer-b 25 "*p3_07_engineer_test.cpp,*p4_05_engineer_test.cpp"
+    SHARD engineer-c 25 "*p5_02_engineer_test.cpp,*conflict_engineer_test.cpp"
     SHARD figures 50 "*history_figures_golden_test.cpp,*history_figures_h17_test.cpp,*history_figures_reader_test.cpp,*history_figures_unit_test.cpp,*history_figures_views_test.cpp"
     SHARD depths-property-a 80 "*history_depths_property_a_test.cpp"
     SHARD depths-property-b 80 "*history_depths_property_b_test.cpp"

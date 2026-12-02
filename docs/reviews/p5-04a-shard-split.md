@@ -73,3 +73,21 @@ Before: in run 46127847316 the single `windows-msvc-debug` job took 249 minutes,
 Design: the `build` matrix has two fields, `shard` and `shards`; `windows-msvc-debug` appears three times (shards 1 to 3 of 3), every other preset once (1 of 1) and behaves as before. Each shard configures and builds the preset, then runs `ctest --preset windows-msvc-debug -I k,,3`, that is the entries numbered k, k+3, k+6, ... of the preset's list. CTest numbers entries in definition order, which is fixed by the CMake files, so the parts are disjoint and together complete by construction. As a guard, each shard first lists all three parts with `ctest -N -I k,,3` and compares the sorted union with the sorted full `ctest -N` list (`diff`; an empty list also fails). Only shard 1 runs `world-hashes.sh generate` and `expect` and uploads `world-hashes-windows-msvc-debug`; the other steps are skipped, so `compare-hashes` and its `needs` are unchanged. Job names read `windows-msvc-debug (1/3)`. The timeout of a shard is 180 minutes. The stride puts neighbouring (usually same-stage) entries into different shards, which balances better than blocks.
 
 Expected: ctest about 75 minutes per shard (219 / 3, with imbalance up to about 100), plus build and, in shard 1, the world hashes (some minutes): roughly 90 to 120 minutes a job instead of 249. The slow entries and the partition checks are unaffected (the latter run once, in whichever shard holds them). A new stage that adds entries keeps the split balanced on average; if a shard exceeds about 150 minutes, raise `shards` to 4 (matrix entries and nothing else).
+
+## 2026-12-01: figures, relations and other
+
+Cause: on `windows-msvc-debug` `figures-property`, `figures-p504a`, `relations-p504a` and `other` ran 1700 to 2300 s of the 3600 s timeout (`linux-gcc-debug` under load: `figures-property` 935 s). No test body changed.
+
+Split by whole `TEST_CASE`s (helpers copied into the new file; the slow cases stay in the old file, so the `slow-*` entries are unchanged):
+
+| New entry | Holds |
+| --- | --- |
+| `figures-property-a` | shipped worlds, seeds 0 to 9 at 512, and the slow cases |
+| `figures-property-b` (new file `history_figures_property_b_test.cpp`) | figures-small and determinism |
+| `figures-p504a-a` / `-b` (`history_figures_p504a_b_test.cpp`) | shipped worlds, seeds 0 to 9 / figures-small |
+| `relations-p504a-a` / `-b` (`history_relations_p504a_b_test.cpp`) | shipped worlds, seeds 0 to 9 / relations-small at 0.28.0 |
+| `engineer-a`, `-b`, `-c` | the four `*_engineer_test.cpp` files, `conflict_engineer_test.cpp` and `data_history_kinds_test.cpp`, taken out of `other` (per-file times alone, `linux-gcc-debug`: p5_03 89 s, p3_07 60, p5_02 58, conflict 37, p4_05 31, data_history_kinds 27; `other` was 348 s) |
+
+Times on `linux-gcc-debug` in one `ctest` run at four jobs plus other entries (loaded; seconds): figures-property-a 307, -b 169; figures-p504a-a 306, -b 99; relations-p504a-a 406, -b 139; engineer-a 190, -b 160, -c 123; other 47. The `-a` halves hold the 10-world case and stay the heaviest, since splitting that case would change a test body. Case counts unchanged (`worldgen-tests-partition` passes). `.github/workflows/ci.yml` needs no change: the three Windows shards use `ctest -I k,,3` over whatever entries exist, with the `ctest -N` completeness guard.
+
+`gdext-terrain-check` timeout raised from 300 to 900 s (464 s measured on `linux-clang-debug`).
