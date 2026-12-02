@@ -587,6 +587,26 @@ target_sources(worldgen-tests PRIVATE
     history/history_artifacts_p511b_property_b_test.cpp
     history/history_artifacts_p511b_property_c_test.cpp
 )
+# Vassalage (spec FA-01 r2, generator 0.34.0, schema 16, report v15): the spec's arithmetic by hand and the golden
+# vectors (history_vassalage_unit_test.cpp, history_vassalage_golden_test.cpp's vector cases run before integration);
+# the data of 13.2 and 13.3; the rules of 3 to 8 on hand-made scenes; the carried items of 9, 10 and 12; the reader
+# checks of 15.2 on corrupt copies of a vassalage-small world; report v15 on fixture H24 (h24-v15.toml, written by
+# reference/fa_01_h24_fixture.py); the invariants of 18 on vassalage-small, vassalage-forced, zero and shipped
+# worlds, I0, determinism and resume. Names, scenes and the switch are in history/fa_01_api.hpp (UNMAPPED_FA01_API at
+# integration with history/fa_01_api_impl.hpp, and generator 0.34.0: until then the cases that need 0.34.0 return at
+# their start). Slow cases in the suite "vassalage-slow" (run by slow-vassalage). The reference is
+# reference/fa_01_vassalage_reference.py; the golden file golden/fa-01-vassalage.txt.
+target_sources(worldgen-tests PRIVATE
+    history/history_vassalage_data_test.cpp
+    history/history_vassalage_unit_test.cpp
+    history/history_vassalage_rules_test.cpp
+    history/history_vassalage_carried_test.cpp
+    history/history_vassalage_reader_test.cpp
+    history/history_vassalage_report_test.cpp
+    history/history_vassalage_golden_test.cpp
+    history/history_vassalage_property_a_test.cpp
+    history/history_vassalage_property_b_test.cpp
+)
 # Conflict balance (spec P3-09, generator 0.18.0; P3-06 r9 20, P3-05 r8 21,
 # P3-01 r9 3.2, P3-07 r8 21): the 0.18.0 data and kinds 32 and 33, the [stats]
 # keys of P3-07 r8 21.5 and the weariness check on hand-made logs, the seams
@@ -767,6 +787,10 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD artifacts-p511b-property-a 80 "*history_artifacts_p511b_property_a_test.cpp"
     SHARD artifacts-p511b-property-b 80 "*history_artifacts_p511b_property_b_test.cpp"
     SHARD artifacts-p511b-property-c 80 "*history_artifacts_p511b_property_c_test.cpp"
+    SHARD vassalage 60 "*history_vassalage_data_test.cpp,*history_vassalage_unit_test.cpp,*history_vassalage_rules_test.cpp,*history_vassalage_carried_test.cpp,*history_vassalage_reader_test.cpp,*history_vassalage_report_test.cpp"
+    SHARD vassalage-golden 40 "*history_vassalage_golden_test.cpp"
+    SHARD vassalage-property-a 80 "*history_vassalage_property_a_test.cpp"
+    SHARD vassalage-property-b 80 "*history_vassalage_property_b_test.cpp"
     REST other 13
     # The *-slow suites (label slow; ctest --preset <p>-slow). Costs: seconds
     # per file group under linux-gcc-release, measured 2026-11-21 at 0.18.0
@@ -792,5 +816,6 @@ unmapped_add_doctest_shards(worldgen-tests
     SLOW slow-depths 600 "*-slow" "*depths_*"
     SLOW slow-pantheon 600 "*-slow" "*pantheon_*"
     SLOW slow-artifacts 600 "*-slow" "*history_artifacts_*"
+    SLOW slow-vassalage 600 "*-slow" "*history_vassalage_*"
     SLOW_REST slow-other 10 "*-slow"
 )

@@ -1185,13 +1185,13 @@ def tuning_of_root(root):
         return None
     with open(p, "rb") as f:
         d = tomllib.load(f)
-    t = d.get("vassalage", d)
+    t = d.get("history", d).get("vassalage", d)
     t = {k: v for k, v in t.items() if k in dict((x[0], 1) for x in FIELDS)}
     fp = os.path.join(root, "history", "figures.toml")
     if os.path.exists(fp):
         with open(fp, "rb") as f:
             fd = tomllib.load(f)
-        fd = fd.get("figures", fd)
+        fd = fd.get("history", fd).get("figures", fd)
         if "blight_strong_dead" in fd:
             t["_blight"] = (fd["blight_strong_dead"], fd["blight_great_dead"])
     return t

@@ -181,19 +181,26 @@ GROUP_KEYS_032[10] = GROUP_KEYS_031[10] + ("artifact_cast_out",)
 # P5-11b 6.1 (generator 0.33.0): kind 120 in the group `artifacts` beside 119; ALL_GROUPS unchanged
 GROUP_KEYS_033 = dict(GROUP_KEYS_032)
 GROUP_KEYS_033[10] = GROUP_KEYS_032[10] + ("tyranny",)
+# FA-01 14.1 (0.34.0): 121 to 124, 126 and 128 in `alliances` (7), 125 in `war` (2), 127 in `realms` (0); no new
+# group, ALL_GROUPS unchanged
+GROUP_KEYS_034 = dict(GROUP_KEYS_033)
+GROUP_KEYS_034.update({7: GROUP_KEYS_033[7] + ("vassal_submitted", "vassal_tribute", "vassal_joined_war",
+                                               "vassal_refused", "vassal_freed", "overlord_defended"),
+                       2: GROUP_KEYS_033[2] + ("vassal_rebelled",), 0: GROUP_KEYS_033[0] + ("vassal_absorbed",)})
 GROUP_VERSION = "0.27.0"
 
 
 def use_groups(v):
     global GROUP_KEYS, GROUP_OF, ALL_GROUPS, GROUP_VERSION, GROUP_WORDS
     GROUP_VERSION = v
-    if v in ("0.32.0", "0.33.0"):
-        GROUP_KEYS = GROUP_KEYS_033 if v == "0.33.0" else GROUP_KEYS_032
+    if v in ("0.32.0", "0.33.0", "0.34.0"):
+        GROUP_KEYS = GROUP_KEYS_034 if v == "0.34.0" else GROUP_KEYS_033 if v == "0.33.0" else GROUP_KEYS_032
         GROUP_WORDS = ("realms", "settlements", "war", "calamity", "other", "monsters", "peoples", "alliances",
                        "figures", "gods", "artifacts")
         GROUP_OF = {k: g for g, ks in GROUP_KEYS.items() for k in ks}
         ALL_GROUPS = 0x7FF
-        assert sum(len(x) for x in GROUP_KEYS.values()) == (120 if v == "0.33.0" else 119) and len(GROUP_OF) == (120 if v == "0.33.0" else 119)
+        n = {"0.34.0": 128, "0.33.0": 120}.get(v, 119)
+        assert sum(len(x) for x in GROUP_KEYS.values()) == n and len(GROUP_OF) == n
         return
     if v == "0.31.0":
         GROUP_KEYS = GROUP_KEYS_031
