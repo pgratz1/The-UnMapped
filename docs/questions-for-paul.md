@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 1, decided 319, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 10, decided 319, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -21,6 +21,15 @@ None.
 | # | Question | Recommendation / what the build does now | Source | Answer |
 | --- | --- | --- | --- | --- |
 | Q-V3D-08-11 | Written confirmation from the WOODLAND author that the permission for the model shapes covers this use (three vegetation sets keep WOODLAND geometry; no WOODLAND texture is used). | Not needed for the merge; wanted before a public release. The sets can be replaced if it does not come. | `docs/specs/v3d-08-ground-cover-and-models.md` 20, `v3d-09-vegetation-variety.md` 17 | open; Paul will ask the author (2026-11-30; the repository is already public) |
+| Q-FA-01-1 | Does a realm that submits keep its land? | Yes: it gives up only its towns inside its overlord's land; the prize is a vassal, not a region. | `docs/specs/fa-01-vassalage.md` 27 (branch `fa/01-spec`) | open |
+| Q-FA-01-2 | May a much weaker realm submit without a war, when a claim is laid against it? | Yes, at about a third of all submissions. | `docs/specs/fa-01-vassalage.md` 27 (branch `fa/01-spec`) | open |
+| Q-FA-01-3 | Does a rebellion that ends in a truce free the vassal? | Yes. | `docs/specs/fa-01-vassalage.md` 27 (branch `fa/01-spec`) | open |
+| Q-FA-01-4 | Absorption: may a small vassal held 300 years or more, of the same or a friendly people, be taken wholly into its overlord's realm (never a race's last realm)? | Yes, as a rare happening (2% to 15% of worlds). | `docs/specs/fa-01-vassalage.md` 27 (branch `fa/01-spec`) | open |
+| Q-FA-01-5 | Should a corrupted vassal's dark deed be able to be a rebellion (a new deed 8)? | Not now; corruption already raises the chance of rebellion. | `docs/specs/fa-01-vassalage.md` 27 (branch `fa/01-spec`) | open |
+| Q-FA-01-6 | Does a vassal keep its alliances but swear no new ones (kin alliances of elves and faeries excepted)? | Yes. | `docs/specs/fa-01-vassalage.md` 27 (branch `fa/01-spec`) | open |
+| Q-FA-01-7 | Does an overlord that stays away when its vassal is attacked make rebellion likelier for a century? | Yes. | `docs/specs/fa-01-vassalage.md` 27 (branch `fa/01-spec`) | open |
+| Q-FA-01-8 | Does a vassal that twice refuses its overlord's call without excuse give up a town? | Yes; one of the two paths that keep "settlements ceded" alive. | `docs/specs/fa-01-vassalage.md` 27 (branch `fa/01-spec`) | open |
+| Q-FA-01-9 | (Lead) The spec ends repeated battles (T16) by adding one to a battle's dead until its tolls differ from every earlier battle of the pair. Take that rule? | The lead recommends against: it meets the measure without making the battles read differently. Keep T16 as a reported rate with the bound of 2 per thousand pooled. | `docs/specs/fa-01-vassalage.md` 27 (branch `fa/01-spec`) | open |
 
 (2026-11-30: Paul answered Q-P5-11a-5 to -8 and Q-P5-11b-1 to -5; the rows are in section 2.)
 
