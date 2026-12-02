@@ -57,7 +57,7 @@ What exists today:
 - **A 3D terrain preview** on Terrain3D: a world flown over, with scanned ground textures, tree species by place, ground cover, woods corrupted by the history, and markers.
 - **Identical worlds** on Linux and Windows with GCC, Clang and MSVC, checked in CI.
 
-Paul reviewed and approved P5 on 2026-12-01. Now: the factions stage (vassalage, faiths, guilds and knightly orders founded in history), starting with its overview spec. Next: P6 Derivation and polish.
+Paul reviewed and approved P5 on 2026-12-01. Now: the factions stage (vassalage, faiths, guilds and knightly orders founded in history), in five sub-stages (overview spec `docs/specs/fa-00-factions-overview.md`); vassalage is first. Next: P6 Derivation and polish.
 
 ## Timeline
 

@@ -1926,3 +1926,17 @@ The 3D session's proposal (entries "3D terrain V3D-10 reduction round 1" and "ro
 ### P5 approved (Paul, 2026-12-01)
 
 Paul ran the history browser on the current build and approved phase P5: "I think this generally works well. I agree with the findings." The known shortcomings (deed events missing from the summary, cult suppressions too rare, holds lost in one world above the bound, repeated wording, the three as-built spec revisions) are follow-ups for the factions stage, not blockers. The exit-check table that P5-00 8.3 promised for this review had not been produced; it is being measured at 0.33.0 (`docs/reviews/p5-exit-check.md`) and its misses join the follow-ups. The interim choices of the P5 specs' open questions stand as built. Next: the factions stage, starting with an overview spec that splits it into sub-stages (vassalage first).
+
+### Factions: the FA-00 overview's readings, and Paul's answers (2026-12-01)
+
+The overview spec `docs/specs/fa-00-factions-overview.md` (r2) is approved by the lead and by Paul. Its readings (its section 11, in full there): the split into FA-01 Vassalage, FA-02 Faiths, FA-03 Guilds, FA-04 Knightly orders and FA-05 Stage close, merged in that order; FA-02 extends the pantheon subsystem, vassalage runs after alliances, guilds and orders after the pantheon and before artifacts; a new `relation.kind` key is a schema change, a value appended to an existing event kind is not; guilds and orders are `faction` rows with new kinds, presence is relation rows by year, a mother house and an order's seat are sites; one new figure role `founder`; "a realm's capital has all four guilds" (design 9) read as: every standing capital is reached by the end of history; a vassal pays tribute in people and counts in its overlord's bloc; the rarity census is a standing measure with its script in the repository; budget at most 3 s per sub-stage and 10 s for the stage at 1024; the as-built revisions owed from P5 are docs-only work first; the report's `[cults]` block becomes `[faiths]`.
+
+Paul's answers: "1, 2, 4, 5, 6 and 7 - the recommendation is fine; 3. I like the alternative so we dont end up with too few guilds."
+
+- Q-FA-00-1: the world file keeps `faction.kind` 1 and the `cult_*` keys; only the rendered words, the report and the viewer tell religion from cult.
+- Q-FA-00-2: history records hidden worship inside the settlements of realms that forbid it, by year (a schema change, in FA-02).
+- Q-FA-00-3, against the recommendation: every world has its six guilds; when a side has no race present, its guilds are founded by renegades of the other side. For the design doc, section 9: say so where it describes the two sides' guilds.
+- Q-FA-00-4: FA-05 is a sub-stage of its own.
+- Q-FA-00-5: no noble houses and no bandit bands in this stage. For the design doc, section 5: noble houses wait for a decision on families; bandit bands may come as P6 quest hooks.
+- Q-FA-00-6: guilds before orders.
+- Q-FA-00-7: one level of vassalage; a realm that submits frees its own vassals.

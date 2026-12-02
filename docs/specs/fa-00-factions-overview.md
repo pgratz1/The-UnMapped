@@ -248,7 +248,7 @@ Measured on default worlds, map 1024, seeds 0 to 199, all races, unless stated. 
 
 | Item | Hard | Over the sweep |
 | --- | --- | --- |
-| Six guilds | every default world has the six guilds at the end, each with a founder figure who is a participant of its founding event, a founding year before the end, and at least one open chapter in a standing settlement of its side | with a races subset, a side with no race present founds no guilds of its own (Q-FA-00-3) |
+| Six guilds | every default world has the six guilds at the end, each with a founder figure who is a participant of its founding event, a founding year before the end, and at least one open chapter in a standing settlement of its side | with a races subset that leaves a side empty, the world still has six: that side's guilds are founded by renegades of the other side (Paul, Q-FA-00-3) |
 | Chapters at capitals | every standing capital holds a chapter of each guild of its side at the end (reading of 3.1) | median chapters per guild reported; at least two realms per guild in 90% of worlds (interim) |
 | Founders that fit | | at least 60% of companies and war bands founded by a general, and of colleges by a caster with a tower (interim; FA-03 confirms) |
 | Founding not crowded at the end | | at most half of all guilds founded in the last 500 years (interim; P5-07 F2 crowding) |
