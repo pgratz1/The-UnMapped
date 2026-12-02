@@ -56,6 +56,32 @@ godot::String to_godot(const std::string& text) { return godot::String::utf8(tex
 
 double srgb_to_linear(double c) { return c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4); }
 
+// Headset feedback 1: the linear mean of the covered foliage texels, each
+// weighted by the shaders' leafiness (green over red and blue, smoothstep
+// 1.04 to 1.25), so bark in an atlas or an impostor does not count.
+std::array<double, 3> leafy_mean(const std::vector<std::uint8_t>& rgb, const std::vector<std::uint8_t>& op) {
+    std::array<double, 3> s{};
+    double n = 0.0;
+    for (std::size_t i = 0; i < op.size(); i += 5) {
+        if (op[i] < 128) {
+            continue;
+        }
+        const double r = srgb_to_linear(rgb[3 * i] / 255.0);
+        const double g = srgb_to_linear(rgb[3 * i + 1] / 255.0);
+        const double b = srgb_to_linear(rgb[3 * i + 2] / 255.0);
+        const double t = std::clamp((g / std::max({r, b, 0.002}) - 1.04) / (1.25 - 1.04), 0.0, 1.0);
+        const double w = t * t * (3.0 - 2.0 * t);
+        s[0] += w * r;
+        s[1] += w * g;
+        s[2] += w * b;
+        n += w;
+    }
+    if (!(n > 0.0)) {
+        return {0.0, 0.0, 0.0};
+    }
+    return {s[0] / n, s[1] / n, s[2] / n};
+}
+
 float srgb_encode(float c) {
     const double v = std::clamp(static_cast<double>(c), 0.0, 1.0);
     return static_cast<float>(v <= 0.0031308 ? v * 12.92 : 1.055 * std::pow(v, 1.0 / 2.4) - 0.055);
@@ -84,6 +110,7 @@ constexpr double TINT_K_DEAD_FAR = 0.6;
 // a forest seen from kilometres away is green, not olive-black; bark keeps
 // 6.4's 0.25.
 constexpr double TINT_K_FOLIAGE = 0.6;
+constexpr float IMPOSTOR_CROWN_SHADE = 0.94f;  // also the class shader's default
 
 }  // namespace
 
@@ -153,8 +180,10 @@ std::string foliage_shader_code(bool impostor) {
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic;
 uniform bool use_normal_map = false;
 uniform vec3 tint = vec3(1.0);
+uniform vec3 bark_tint = vec3(1.0);
 uniform vec3 backlight_colour : source_color = vec3(0.0);
 uniform float up_bend = 0.45;
+uniform float crown_shade = 1.0;
 uniform float jitter = 0.10;
 varying vec3 vary;
 void vertex() {
@@ -174,7 +203,11 @@ void fragment() {
 )";
     code += lod_fade_glsl(Part::fragment);
     code += R"(	vec4 a = texture(albedo_tex, UV);
-	ALBEDO = a.rgb * tint * COLOR.rgb * vary;
+	// Headset feedback 1: the foliage tint only on foliage texels; bark
+	// in a leaf atlas (LOLIPOP's trunk bases) or an impostor (the trunk)
+	// takes the bark's tint, as the model's bark does.
+	float leafy = smoothstep(1.04, 1.25, a.g / max(max(a.r, a.b), 0.002));
+	ALBEDO = a.rgb * mix(bark_tint, tint, leafy) * COLOR.rgb * vary * crown_shade;
 	ALPHA = a.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
@@ -236,18 +269,21 @@ std::string impostor_class_shader_code() {
     // side cards' half width and height, the top card's height and half
     // size), moves the UV into the cell of the 8 x 4 atlas and picks the
     // cell's tint. Otherwise as the impostor of foliage_shader_code(true).
-    std::string code = "shader_type spatial;\nrender_mode cull_disabled, depth_draw_opaque, shadows_disabled;\n";
+    std::string code = "shader_type spatial;\nrender_mode cull_disabled, depth_draw_opaque;\n";
     code += lod_fade_glsl(Part::declarations);
     code += R"(uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic;
 uniform vec4 cell_dims[32];
 uniform vec3 cell_tint[32];
+uniform vec3 cell_bark[32];
 uniform vec4 cell_top[32];
 uniform vec4 ref_top = vec4(0.5, 0.0, 0.5, 0.5);
 uniform vec3 backlight_colour : source_color = vec3(0.0);
-uniform float up_bend = 0.85;
+uniform float up_bend = 0.45;
+uniform float crown_shade = 0.94;
 uniform float jitter = 0.10;
 varying vec3 vary;
 varying vec3 ctint;
+varying vec3 cbark;
 void vertex() {
 	int cell = clamp(int(COLOR.a * 31.0 + 0.5), 0, 31);
 	vec4 d = cell_dims[cell];
@@ -260,6 +296,7 @@ void vertex() {
 	}
 	UV = (vec2(float(cell % 8), float(cell / 8)) + UV) * vec2(0.125, 0.25);
 	ctint = cell_tint[cell];
+	cbark = cell_bark[cell];
 	vec3 o = MODEL_MATRIX[3].xyz;
 	uint hx = uint(int(floor(o.x * 2.0)) + 262144) * 2654435761u;
 	hx ^= uint(int(floor(o.z * 2.0)) + 262144) * 2246822519u;
@@ -276,7 +313,11 @@ void fragment() {
 )";
     code += lod_fade_glsl(Part::fragment);
     code += R"(	vec4 a = texture(albedo_tex, UV);
-	ALBEDO = a.rgb * ctint * COLOR.rgb * vary;
+	// Headset feedback 1: the foliage tint only on foliage texels; bark
+	// in a leaf atlas (LOLIPOP's trunk bases) or an impostor (the trunk)
+	// takes the bark's tint, as the model's bark does.
+	float leafy = smoothstep(1.04, 1.25, a.g / max(max(a.r, a.b), 0.002));
+	ALBEDO = a.rgb * mix(cbark, ctint, leafy) * COLOR.rgb * vary * crown_shade;
 	ALPHA = a.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
@@ -462,7 +503,7 @@ bool TerrainPreview::build_real_models() {
     // alpha-weighted linear mean of the colour in *mean.
     auto foliage_tex = [&](const godot::PackedByteArray& cb, const std::string& cf, const godot::PackedByteArray& ob,
                            const std::string& of, std::array<double, 3>* mean, bool summer,
-                           std::array<double, 8>* cell_luma = nullptr) -> godot::Ref<godot::Texture2D> {
+                           std::array<double, 8>* cell_luma = nullptr, std::array<double, 3>* leafy = nullptr) -> godot::Ref<godot::Texture2D> {
         std::uint64_t t = now_usec();
         godot::Ref<godot::Image> c = decode_image(cb, cf);
         godot::Ref<godot::Image> o = decode_image(ob, of);
@@ -497,6 +538,9 @@ bool TerrainPreview::build_real_models() {
             for (std::size_t k = 0; k < 3; ++k) {
                 (*mean)[k] = n > 0.0 ? s[k] / n : 0.1;
             }
+        }
+        if (leafy != nullptr) {
+            *leafy = leafy_mean(rgb, op);
         }
         if (cell_luma != nullptr) {
             // V3D-09 tune 2: the covered texels' linear luminance per atlas
@@ -606,7 +650,7 @@ bool TerrainPreview::build_real_models() {
     impostor_shader.instantiate();
     impostor_shader->set_code(to_godot(foliage_shader_code(true)));
     auto foliage = [&](const godot::Ref<godot::Texture2D>& albedo, const godot::Ref<godot::Texture2D>& normal, const std::array<float, 3>& tint,
-                       const std::array<double, 3>& mean, bool impostor_card) {
+                       const std::array<float, 3>& bark_tint, const std::array<double, 3>& mean, bool impostor_card) {
         godot::Ref<godot::ShaderMaterial> m;
         m.instantiate();
         m->set_shader(impostor_card ? impostor_shader : leaf_shader);
@@ -619,10 +663,18 @@ bool TerrainPreview::build_real_models() {
         // (a StandardMaterial3D's albedo colour clamped it to 1, so spruce
         // stayed at its atlas's near-black).
         m->set_shader_parameter("tint", godot::Vector3(tint[0], tint[1], tint[2]));
+        m->set_shader_parameter("bark_tint", godot::Vector3(bark_tint[0], bark_tint[1], bark_tint[2]));
         const float b = impostor_card ? 0.15f : 0.25f;
         m->set_shader_parameter("backlight_colour", godot::Color(b * srgb_encode(static_cast<float>(mean[0])), b * srgb_encode(static_cast<float>(mean[1])),
                                                                  b * srgb_encode(static_cast<float>(mean[2]))));
-        m->set_shader_parameter("up_bend", impostor_card ? 0.85f : 0.45f);
+        m->set_shader_parameter("up_bend", 0.45f);  // headset feedback 1: cards as the leaves (was 0.85)
+        if (impostor_card) {
+            // Headset feedback 1: a card is the bake's unshaded colour; a
+            // model's crown shades its inner leaves. Measured at the 1024
+            // forest start without tree shadows: cards 6 % brighter after
+            // the foliage-mean match.
+            m->set_shader_parameter("crown_shade", IMPOSTOR_CROWN_SHADE);
+        }
         return m;
     };
 
@@ -640,6 +692,7 @@ bool TerrainPreview::build_real_models() {
         bool built = false;
         godot::Ref<godot::Material> bark, bark2, leaf, hull_leaf, hull_bark, rock;
         std::array<double, 3> leaf_mean{};
+        std::array<double, 3> leafy_mean{};  // foliage texels only (headset feedback 1)
         bool leafy = false;
     };
     std::vector<MatSet> mats(manifest->assets.size());
@@ -663,7 +716,7 @@ bool TerrainPreview::build_real_models() {
         if (a.file(terrain::ModelRole::leaf_colour) != nullptr && a.file(terrain::ModelRole::leaf_opacity) != nullptr) {
             const godot::Ref<godot::Texture2D> lt =
                 foliage_tex(B(terrain::ModelRole::leaf_colour), file_of(a, terrain::ModelRole::leaf_colour), B(terrain::ModelRole::leaf_opacity),
-                            file_of(a, terrain::ModelRole::leaf_opacity), &m.leaf_mean, summer, a.cover == 6 ? &models_.c6_cell_luma : nullptr);
+                            file_of(a, terrain::ModelRole::leaf_opacity), &m.leaf_mean, summer, a.cover == 6 ? &models_.c6_cell_luma : nullptr, &m.leafy_mean);
             const godot::Ref<godot::Texture2D> ln = a.file(terrain::ModelRole::leaf_normal_gl) != nullptr
                                                          ? normal_tex(B(terrain::ModelRole::leaf_normal_gl), file_of(a, terrain::ModelRole::leaf_normal_gl))
                                                          : godot::Ref<godot::Texture2D>();
@@ -676,7 +729,7 @@ bool TerrainPreview::build_real_models() {
                 godot::Ref<godot::StandardMaterial3D> lm = material(lt, ln, {}, tint, true);
                 m.leaf = lm;
             } else {
-                m.leaf = foliage(lt, ln, tint, m.leaf_mean, false);
+                m.leaf = foliage(lt, ln, tint, terrain::model_tint(a.bark_rgb, bark_map, TINT_K), m.leaf_mean, false);
             }
             m.hull_leaf = plain(m.leaf_mean, tint);
             if (is_cover) {
@@ -805,6 +858,7 @@ bool TerrainPreview::build_real_models() {
         // V3D-08's own material for the first variant of a slot only.
         godot::Ref<godot::Material> impostor;
         std::array<float, 3> impostor_tint{1.0f, 1.0f, 1.0f};
+        std::array<float, 3> impostor_bark{1.0f, 1.0f, 1.0f};
         if (a.file(terrain::ModelRole::impostor_colour) != nullptr && a.file(terrain::ModelRole::impostor_opacity) != nullptr) {
             const std::uint64_t ta = now_usec();
             const std::array<double, 3> mean = m.leaf_mean;
@@ -815,8 +869,11 @@ bool TerrainPreview::build_real_models() {
             // drew far dead trees near black (V3D-09 tuning round).
             impostor_tint = kind == terrain::DEAD_KIND ? terrain::model_tint(manifest->assets[owner].bark_rgb, MAP_DEAD_FAR, TINT_K_DEAD_FAR)
                                                        : terrain::model_tint(mean, m.leafy ? leaf_map : bark_map, m.leafy ? TINT_K_FOLIAGE : TINT_K);
+            // The trunk in the impostor takes the near model's bark tint.
+            impostor_bark = kind == terrain::DEAD_KIND ? impostor_tint : terrain::model_tint(manifest->assets[owner].bark_rgb, bark_map, TINT_K);
             for (std::size_t k = 0; k < 3; ++k) {
                 impostor_tint[k] *= static_cast<float>(a.tint[k]);
+                impostor_bark[k] *= static_cast<float>(a.tint[k]);
             }
             godot::Ref<godot::Image> ic = decode_image(B(terrain::ModelRole::impostor_colour), file_of(a, terrain::ModelRole::impostor_colour));
             godot::Ref<godot::Image> io = decode_image(B(terrain::ModelRole::impostor_opacity), file_of(a, terrain::ModelRole::impostor_opacity));
@@ -825,6 +882,19 @@ bool TerrainPreview::build_real_models() {
             }
             ic->convert(godot::Image::FORMAT_RGB8);
             io->convert(godot::Image::FORMAT_L8);
+            // Headset feedback 1: the bake's foliage is not the atlas's
+            // (lighting-free diffuse colour of the whole crown against the
+            // atlas texels), so the card takes the leaves' tint times the
+            // ratio of their foliage means: a card and its model then draw
+            // the same foliage colour.
+            if (kind != terrain::DEAD_KIND && m.leafy) {
+                const std::array<double, 3> im_mean = leafy_mean(image_bytes(ic), image_bytes(io));
+                for (std::size_t k = 0; k < 3; ++k) {
+                    if (im_mean[k] > 1e-4 && m.leafy_mean[k] > 1e-4) {
+                        impostor_tint[k] *= static_cast<float>(std::clamp(m.leafy_mean[k] / im_mean[k], 0.5, 2.0));
+                    }
+                }
+            }
             // V3D-08's snags were baked at 1024 x 1024 in the same proportions:
             // every impostor becomes one 512 x 512 atlas cell.
             for (godot::Ref<godot::Image>* im : {&ic, &io}) {
@@ -841,7 +911,7 @@ bool TerrainPreview::build_real_models() {
                 if (it.is_null()) {
                     return fail(a.name + ": impostor maps do not decode");
                 }
-                impostor = foliage(it, {}, impostor_tint, m.leaf_mean, true);
+                impostor = foliage(it, {}, impostor_tint, impostor_bark, m.leaf_mean, true);
             }
             models_.assets_usec += now_usec() - ta;
         }
@@ -959,6 +1029,7 @@ bool TerrainPreview::build_real_models() {
                 vm.tint[c] = static_cast<float>(a.tint[c]);
             }
             vm.impostor_tint = impostor_tint;
+            vm.impostor_bark = impostor_bark;
             if (vm.cls >= 0 && (dims[0] <= 0.0f || dims[1] <= 0.0f)) {
                 return fail(a.name + ": no impostor cards in its last LOD");
             }

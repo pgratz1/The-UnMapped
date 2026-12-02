@@ -83,6 +83,7 @@ void TerrainPreview::build_impostor_classes(const std::vector<std::array<godot::
     std::array<std::vector<VariantModel*>, IMPOSTOR_CLASSES> all_members;
     std::array<godot::PackedVector4Array, IMPOSTOR_CLASSES> all_dims;
     std::array<godot::PackedVector3Array, IMPOSTOR_CLASSES> all_tints;
+    std::array<godot::PackedVector3Array, IMPOSTOR_CLASSES> all_barks;
     std::array<std::array<float, 4>, IMPOSTOR_CLASSES> all_maxd{};
     for (int c = 0; c < IMPOSTOR_CLASSES; ++c) {
         ImpostorClass& ic = models_.classes[static_cast<std::size_t>(c)];
@@ -108,8 +109,10 @@ void TerrainPreview::build_impostor_classes(const std::vector<std::array<godot::
         std::array<float, 4>& maxd = all_maxd[static_cast<std::size_t>(c)];
         godot::PackedVector4Array& dims = all_dims[static_cast<std::size_t>(c)];
         godot::PackedVector3Array& tints = all_tints[static_cast<std::size_t>(c)];
+        godot::PackedVector3Array& barks = all_barks[static_cast<std::size_t>(c)];
         dims.resize(CELLS);
         tints.resize(CELLS);
+        barks.resize(CELLS);
         for (std::size_t k = 0; k < members.size(); ++k) {
             VariantModel& vm = *members[k];
             vm.cell = static_cast<int>(k);
@@ -129,6 +132,7 @@ void TerrainPreview::build_impostor_classes(const std::vector<std::array<godot::
             }
             dims.set(vm.cell, godot::Vector4(vm.dims[0], vm.dims[1], vm.dims[2], vm.dims[3]));
             tints.set(vm.cell, godot::Vector3(vm.impostor_tint[0], vm.impostor_tint[1], vm.impostor_tint[2]));
+            barks.set(vm.cell, godot::Vector3(vm.impostor_bark[0], vm.impostor_bark[1], vm.impostor_bark[2]));
             for (std::size_t d = 0; d < 4; ++d) {
                 maxd[d] = std::max(maxd[d], vm.dims[d]);
             }
@@ -151,6 +155,7 @@ void TerrainPreview::build_impostor_classes(const std::vector<std::array<godot::
         const std::array<float, 4>& maxd = all_maxd[static_cast<std::size_t>(c)];
         const godot::PackedVector4Array& dims = all_dims[static_cast<std::size_t>(c)];
         const godot::PackedVector3Array& tints = all_tints[static_cast<std::size_t>(c)];
+        const godot::PackedVector3Array& barks = all_barks[static_cast<std::size_t>(c)];
         // The class's alpha-weighted mean colour (backlight).
         std::array<double, 3> mean{};
         double n = 0.0;
@@ -231,12 +236,13 @@ void TerrainPreview::build_impostor_classes(const std::vector<std::array<godot::
         mat->set_shader_parameter("albedo_tex", tex);
         mat->set_shader_parameter("cell_dims", dims);
         mat->set_shader_parameter("cell_tint", tints);
+        mat->set_shader_parameter("cell_bark", barks);
         mat->set_shader_parameter("cell_top", tops);
         mat->set_shader_parameter("ref_top", ref_top);
         mat->set_shader_parameter("backlight_colour", godot::Color(0.15f * srgb_encode(static_cast<float>(mean[0])),
                                                                    0.15f * srgb_encode(static_cast<float>(mean[1])),
                                                                    0.15f * srgb_encode(static_cast<float>(mean[2]))));
-        mat->set_shader_parameter("up_bend", 0.85f);
+        mat->set_shader_parameter("up_bend", 0.45f);
         const float R = std::max(maxd[0], maxd[3]);
         const godot::AABB box(godot::Vector3(-R, 0.0f, -R), godot::Vector3(2.0f * R, std::max(maxd[1], maxd[2]) + 1.0f, 2.0f * R));
         auto make = [&](float in_m, float out_m) {

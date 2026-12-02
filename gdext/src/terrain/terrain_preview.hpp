@@ -225,6 +225,7 @@ struct VariantModel {
     std::array<float, 3> tint = {1.0f, 1.0f, 1.0f};      // the manifest's bark tint (instance colour)
     std::array<float, 4> dims = {};                      // impostor: side half width, height, top card height, top half size
     std::array<float, 3> impostor_tint = {1.0f, 1.0f, 1.0f};
+    std::array<float, 3> impostor_bark = {1.0f, 1.0f, 1.0f};  // the trunk's texels (headset feedback 1)
 };
 struct ImpostorClass {
     int cells = 0;
