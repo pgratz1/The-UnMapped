@@ -1,5 +1,7 @@
 # Digest of `proposals.md` for the design conversation
 
+**Applied.** The design conversation merged this digest into `design.md` on 2026-12-01 (commit 7ef66c9; `proposals.md`, "The digest of 2026-12-01 applied to the design doc"). It is kept as a record; later proposals are not in it. Still open in the design doc: the WOODLAND author's confirmation, the headset figures, where large art files live, recorded rulers per realm.
+
 Prepared 2026-12-01 from `docs/design/proposals.md` (188 entries plus the entry template, 2026-11-15 to 2026-12-01), read against `docs/design/design.md` as exported on 2026-12-01 and checked against `docs/questions-for-paul.md`.
 
 ## How to use this digest
