@@ -1913,3 +1913,12 @@ Paul: "C1, C2, C3 I agree with recommendation; C4 Lets wait on this."
 ### Streaming lessons accepted as guidance (Paul, 2026-12-01)
 
 The 3D session's proposal (entries "3D terrain V3D-10 reduction round 1" and "round 2"; digest A7.4 and B6) is accepted by Paul as guidance for the game's own streaming: engine objects created and freed are budgeted per frame, a streamed cell holds few engine objects with the level of detail chosen in the shader where possible, and every material is drawn once at load so that no shader compiles during fast travel. The game's streaming design may depart from them with a reason. For the design doc: the sentence of digest A7.4 under "Threading and budgets".
+
+### The digest of 2026-12-01 applied to the design doc
+
+- Date: 2026-12-01
+- Raised by: the design conversation
+- Design doc section: 1, 2, 5, 6, 7, 9, 10, 12, 13
+- Applied: every item of Part A of `proposals-digest.md` as Paul confirmed it, with the decisions of Part B (B2 vassalage, B3 rarity targets, B4 land marks, B5, B6) and Part C (C1 to C3); C4 waits for a fresh measurement. The licence policy of A1.1 is written with AI-generated art allowed (A12.1). The dark healing of evil gods (section 9, Magic) is unchanged.
+- Still open in design.md section 12: the WOODLAND author's confirmation, the headset figures, where large art files live, recorded rulers per realm.
+- Status: decided. Merged into design.md (2026-12-01).
