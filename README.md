@@ -57,7 +57,7 @@ What exists today:
 - **A 3D terrain preview** on Terrain3D: a world flown over, with scanned ground textures, tree species by place, ground cover, woods corrupted by the history, and markers.
 - **Identical worlds** on Linux and Windows with GCC, Clang and MSVC, checked in CI.
 
-Now: Paul's review of P5. Next: a factions stage (guilds founded in history), then P6 Derivation and polish.
+Paul reviewed and approved P5 on 2026-12-01. Now: the factions stage (vassalage, faiths, guilds and knightly orders founded in history), starting with its overview spec. Next: P6 Derivation and polish.
 
 ## Timeline
 
@@ -70,7 +70,7 @@ The work is the world generator prototype: seven phases, P0 to P6, that deliver 
 | **P2 Viewer v0** | Godot and C++ extension, 2D map with switchable layers | Done 2026-11-15 |
 | **P3 History core** | Races, ages, civilizations, settlements, wars, event log, history report | Done 2026-11-22, approved by Paul |
 | **P4 Viewer v1** | Timeline, territory by year, markers, browser, history movie | Done 2026-11-24, approved by Paul |
-| **P5 History depth** | Monsters, race relations, alliances, figures, depths, gods and cults, artifacts | All stages merged 2026-11-29, artifact follow-ups and the dark deed on 2026-11-30; Paul's review is next |
+| **P5 History depth** | Monsters, race relations, alliances, figures, depths, gods and cults, artifacts | All stages merged 2026-11-29, artifact follow-ups and the dark deed on 2026-11-30; approved by Paul 2026-12-01 |
 | **3D terrain track** | A world flown over in 3D on Terrain3D | In progress since 2026-11-27; V3D-01 to V3D-10 merged (performance for VR on 2026-11-30); V3D-11 the headset in build. Open: one driver hang at the flat level with headset resolution on a 2048 map |
 | **P6 Derivation and polish** | Sites, dungeons, quest hooks and spellbooks derived from history; settings on the command line | Not started |
 
