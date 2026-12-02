@@ -1909,3 +1909,7 @@ Paul: "C1, C2, C3 I agree with recommendation; C4 Lets wait on this."
 - C2, art: the design doc changes. Sourced art under the licence policy and AI-generated art (allowed, entry above) are a lasting base alongside the code-based generators, not placeholders; sections 1 and 7 should say so. Where the large art files live (repository size, the Dropbox checkout) stays open.
 - C3, biome signatures: the design doc stands (data in each biome's TOML). Moving the preview's C++ constants (`COMMUNITY`, the corruption effects) into the data is owed work of the 3D track.
 - C4, recorded rulers per realm (design: three to eight): no change; it waits for a fresh measurement, which the next validation run takes.
+
+### Streaming lessons accepted as guidance (Paul, 2026-12-01)
+
+The 3D session's proposal (entries "3D terrain V3D-10 reduction round 1" and "round 2"; digest A7.4 and B6) is accepted by Paul as guidance for the game's own streaming: engine objects created and freed are budgeted per frame, a streamed cell holds few engine objects with the level of detail chosen in the shader where possible, and every material is drawn once at load so that no shader compiles during fast travel. The game's streaming design may depart from them with a reason. For the design doc: the sentence of digest A7.4 under "Threading and budgets".

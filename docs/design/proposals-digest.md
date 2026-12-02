@@ -273,7 +273,7 @@ ALREADY IN: events store facts with no summary column; the event and layer catal
 - Decided by: Paul, 2026-11-29 (Q-V3D-09, which history counts as evil, as recommended).
 - From: "3D terrain V3D-09: readers wanted for corrupted woods, and engine friction".
 
-**A7.4 NEW: streaming lessons (proposal by the 3D session, awaiting Paul).** Add to "Threading and budgets":
+**A7.4 NEW: streaming lessons (proposal by the 3D session; accepted by Paul as guidance, 2026-12-01).** Add to "Threading and budgets":
 > Creating and freeing engine objects is budgeted per frame, and each streamed cell holds few engine objects, with level of detail chosen in the shader where possible. Every material is drawn once at load, so no shader compiles during fast travel. The cost per object, not the GPU, limits fast travel.
 
 - From: "3D terrain V3D-10 reduction round 1: what streaming costs in Godot, measured"; "3D terrain V3D-10 reduction round 2".
@@ -432,7 +432,7 @@ ALREADY IN: the divine script stays refused; the pantheon stage fixed the five i
 - the regard rule and the five acts' effects (A5.4, A5.5);
 - the ruler-line suggestion (A9.3).
 
-**B6. The streaming lessons** of the 3D session (A7.4) are a proposal for the game's own streaming and need Paul's acceptance.
+**B6. The streaming lessons** of the 3D session (A7.4) are a proposal for the game's own streaming and need Paul's acceptance. **Decided (Paul, 2026-12-01): accepted as guidance**; the game's streaming design may depart from them with a reason.
 
 **B7. The headset's figures.** Steam Link's resolution and refresh figures are still to come (Q-V3D-10-2). Until then 90 Hz at 2064 by 2208 stands.
 
