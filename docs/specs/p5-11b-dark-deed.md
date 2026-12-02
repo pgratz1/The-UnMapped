@@ -1,6 +1,6 @@
 # P5-11b The dark deed and artifact wording follow-ups
 
-Status: **r1 (2026-11-30)**, for the lead's approval. Phase P5 History depth, change stage 11b. It covers the corrupted ruler's dark deed (Paul, 2026-11-29: `docs/design/proposals.md`, "A corrupted ruler's dark deed: a stage of its own after P5-11a"), the world critic's notes on P5-11a (`docs/reviews/p5-11a-artifact-followups-world-critic.md` F1, F2, F4 to F7; F3 and Q-P5-11a-8 stay with P6), the recommendations of Q-P5-11a-5 and Q-P5-11a-6, and the as-built corrections that P5-11a's spec still lacks ("P5-11a merged: what the reviews left open", lead rulings L-11 to L-15). **Base: P5-11a as built and merged.** That is generator 0.32.0, schema 15 (40 tables), history report format v13, event kinds 1 to 119, 130 streams and browser groups 0 to 10.
+Status: **r2, as built (2026-12-01)**. r1 (2026-11-30) was approved by the lead with readings L-B1 to L-B9 and built at generator 0.33.0; r2 records the build: the lead's rulings L-B10 to L-B14 (`docs/design/proposals.md`), the engineer's readings R11b-1 to R11b-16 as ruled by L-B11 (`docs/reviews/p5-11-impl-notes.md`), the integration readings P11b-R2 to P11b-R4 and E1 (`docs/reviews/p5-11b-integration-notes.md`), the shipped deed weights, and the audit's A1 (`docs/reviews/p5-11b-dark-deed-audit.md`). See "Revision notes" at the end. Phase P5 History depth, change stage 11b. It covers the corrupted ruler's dark deed (Paul, 2026-11-29: `docs/design/proposals.md`, "A corrupted ruler's dark deed: a stage of its own after P5-11a"), the world critic's notes on P5-11a (`docs/reviews/p5-11a-artifact-followups-world-critic.md` F1, F2, F4 to F7; F3 and Q-P5-11a-8 stay with P6), the recommendations of Q-P5-11a-5 and Q-P5-11a-6, and the as-built corrections that P5-11a's spec still lacks ("P5-11a merged: what the reviews left open", lead rulings L-11 to L-15). **Base: P5-11a as built and merged.** That is generator 0.32.0, schema 15 (40 tables), history report format v13, event kinds 1 to 119, 130 streams and browser groups 0 to 10.
 
 This stage gives generator **0.33.0**. The **schema stays 15**. The history report format becomes **v14**. It adds event kind **120** (`tyranny`, a catalogue row) and brings the streams to **132** (`hist.artifacts.deed`, `hist.artifacts.deed_act`).
 
@@ -74,7 +74,7 @@ corrupt(ctx, c, a, τ', faith_event, t, jkey):       // P5-11 8.4, called from t
     if d ≠ 0: commit(ctx, d, c, a, τ', e, act)       // 4; fatal if the act cannot be written
 ```
 
-**Q4 budget.** The deed writes one event charged to c (every deed kind's first `civilization` role is c, 4.2). In a quiet step a successful corruption therefore needs a budget of 2. P5-11's period loops change in one place. After the draw u, and only when u < p, the step is Q4, deeds are on for the τ' that u selects, and `quiet_events_left(c)` < 2, the period is **left unevaluated** (`periods` is not set to j). No casting-out test is made and c's periods wait for the next pass. This check comes **before** the sight test, so `cast_tested_` never records a test that is then retried. The keyed draws give the same u and v in a later pass, so only the year of the outcome moves, never the outcome. The P5-11 check before the draw (`quiet_events_left(c)` ≤ 0) is unchanged.
+**Q4 budget.** The deed writes one event charged to c (every deed kind's first `civilization` role is c, 4.2). In a quiet step a successful corruption therefore needs a budget of 2. P5-11's period loops change in one place. After the draw u, and only when u < p, the step is Q4, deeds are on for the τ' that u selects, and `quiet_events_left(c)` < 2, the period is **left unevaluated** (`periods` is not set to j). No casting-out test is made and c's periods wait for the next pass. This check comes **before** the sight test, so `cast_tested_` never records a test that is then retried. The keyed draws (u, the temper, stream 131's draw and stream 132's act) are keyed at t and give the same values in a later pass. What the waiting period is judged against is the state of the pass that evaluates it (as built, audit A1): the possible set of 4.1, and so the deed chosen from the same draw, and the reign in place for the sight test (its key word n and q, P5-11a r2 5.2). A deed war becomes possible when that later pass is a T3. The wait is not stored in the world; the subsystem's in-memory counter `deed_waits` (R11b-15) counts each pass that leaves a period waiting. The P5-11 check before the draw (`quiet_events_left(c)` ≤ 0) is unchanged.
 
 ### 3.3 Which deed (integers)
 
@@ -104,12 +104,16 @@ choose_act(τ', t, a, c, jkey):
                                     // warlike 1 or 2, grasping 3 or 4 (6.1, kind 120)
 ```
 
-Starting weights (taste, calibrated in 13.2):
+Weights (starting values of r1, and the values shipped after calibration, 13.2):
 
-| τ' | war | claim | betray | expel | suppress | exile | tyranny |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| warlike (1) | 500 | 250 | 100 | 100 | 0 | 100 | 50 |
-| grasping (3) | 0 | 100 | 300 | 200 | 200 | 150 | 50 |
+| τ' | | war | claim | betray | expel | suppress | exile | tyranny |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| warlike (1) | start | 500 | 250 | 100 | 100 | 0 | 100 | 50 |
+| warlike (1) | **shipped** | 400 | 300 | 10 | 150 | 100 | 1000 | 30 |
+| grasping (3) | start | 0 | 100 | 300 | 200 | 200 | 150 | 50 |
+| grasping (3) | **shipped** | 0 | 100 | 20 | 250 | 600 | 1000 | 30 |
+
+The exile weight is at its cap and the deed stays rare (L-B10): it is possible only when the realm has a living general or hero at the corruption.
 
 Reading (**L-B2**): this is a weighted choice among the possible acts, not "the first possible act on an ordered list". The acts a temper favours lead it in most worlds, the fallback stays rare wherever anything else is possible, and calibration has one knob per act. The weights express the temper: a warlike heart turns outward, mostly to war, and a grasping heart turns on its oaths, its subjects and its gods.
 
@@ -121,10 +125,11 @@ All ids ascend. "Ties" means the smallest id wins. Each target function is const
 
 - **W (war).** Candidates are the b with a claim (c, b) for which every condition of P3-06 7.2 that `declarations` tests holds, except `declare_min` and the declaration draw, which the deed replaces. These are: c not `attacking` and not `lying_low`; b `alive_visible`; (c, b) in contact; not `at_war(c, b)`; `truce_over(c, b)`; Y ≥ b's `founded_year` + `shelter_years`; not `quarrel_held_back(c, b)`; `odds_of(c, b)` ≥ c's race's `odds_min`. One more condition: `allowed_goals(ctx, b, live_front(c, b))` is not empty, so `declare` cannot drop the claim. The target is the candidate with the largest `strain(c, b)`, ties smallest b. The deed is possible only in T3: there is no war in a quiet step (P3-06 7.8).
 - **C (claim).** Candidates are the b in contact with c, `alive_visible`, with no claim (c, b), not at war with c, `truce_over(c, b)`, and with `allowed_goals(ctx, b, front(c, b))` not empty, where c is not `lying_low`. The target is the largest `strain(c, b)`, ties smallest b. The goal is the region P3-06's claim loop would choose, through the same key (wronged land, wanted land, `target_key_value`, region). It is extracted as one helper `claim_goal(ctx, c, b, front)` that both callers use.
-- **B (betray).** Candidates are the b with an open alliance (c, b) whose `pending_event` is 0. Origin alliances are included. The target is the smallest disposition `d(c, b)`, ties smallest b.
-- **X (expel).** At least `expel_gap_years` have passed since c's last expulsion (`last_expulsion_`). Candidates are the entries (s, g) of the standing settlements s (thriving or declining, `visible`) owned by c. For each, g ≠ the place's ruling race, `standing` ≤ 1, `share` ≤ `expel_share_max`, and people = ⌊pop(s) × share div 1000⌋ ≥ `migrate_min`. The target is the largest people, ties smallest s, then smallest g. Two conditions of P5-03 are **not** required: the hatred band and P5-04a 8's long-settled rule. The corruption stands in for both.
-- **S (suppress).** Candidates are the factions k with an open `cult_in` (k, c) whose cult was founded in an earlier step (`visible`). The god of k must not be of camp 2, and k must not be c's faith (`DivineView::faith(c).faction`). The target is the smallest k.
-- **E (exile).** The first that exists of: the living generals of c (role 3, `civ` c, status alive) that serve an open war (`serving` ≠ 0), smallest id; then any other living general of c, smallest id; then c's hero (`hero_[c]`) when it is alive and not an outlaw. Champions (role 6) are never taken.
+- **W and C, as built (R11b-5).** The claimant c must itself be alive and visible (conflict's `alive_civs` rule), as every declarer and claimant is. Contact is conflict's `contact_` of the last strain update (T2 of the tick, or Q4), and the front is `live_front(c, b)`.
+- **B (betray).** Candidates are the b with an open alliance (c, b) whose `pending_event` is 0. Origin alliances are included. As built (R11b-8, P11b-R4): an alliance whose relation row is already closed, or whose other side b has ended, is not a candidate (alliances' own map can lag `drop_closed` until its next run). The target is the smallest disposition `d(c, b)`, ties smallest b.
+- **X (expel).** At least `expel_gap_years` have passed since c's last expulsion (`last_expulsion_`). As built (R11b-6, P11b-R4): c need only not have ended; no visibility or lying-low test is made of c. Candidates are the entries (s, g) of the standing settlements s (thriving or declining, `visible`) owned by c, where "owned" means both relations' own record of the owner and the state's `owner_civ` (in T3 the relations' record can lag a change since its last T6). For each, g ≠ the place's ruling race, `standing` ≤ 1, `share` ≤ `expel_share_max`, and people = ⌊pop(s) × share div 1000⌋ ≥ `migrate_min`. The target is the largest people, ties smallest s, then smallest g. Two conditions of P5-03 are **not** required: the hatred band and P5-04a 8's long-settled rule. The corruption stands in for both.
+- **S (suppress).** Candidates are the factions k with an open `cult_in` (k, c) whose cult was founded in an earlier step (`visible`). The god of k must not be of camp 2, and k must not be c's faith (`DivineView::faith(c).faction`). The target is the smallest k. As built (R11b-7): the cult's status is 1 (present), and "founded in an earlier step" reads in Q4 as `k <= settled_cults_` (the pantheon ran before in the same step) and in T3 as every cult, since the pantheon runs only in T4 and Q4.
+- **E (exile).** The first that exists of: the living generals of c (role 3, `civ` c, status alive) that serve an open war (`serving` ≠ 0), smallest id; then any other living general of c, smallest id; then c's hero (`hero_[c]`) when it is alive and not an outlaw. Champions (role 6) are never taken. As built (R11b-9): "living" is status 1; `serving` ≠ 0 is read as serving an open war (standing down clears it); an outlawed hero is never `hero_[c]`, and a corrupted hero is refused as well (in every generated world such a hero is already an outlaw of status 2, so the extra test never decides).
 
 ### 4.2 Commit
 
@@ -132,12 +137,12 @@ Every deed event cites e (the 117). Causes are ascending and distinct. The first
 
 | d | Event(s) | Causes | Effects (existing code paths, called through the seams of 4.4) |
 | --- | --- | --- | --- |
-| 1 | `war_declared` (21) as `declare(ctx, c, b)`, which may first append a fresh claim on a new goal (P3-06 r22 24.1) | as `declare`: the cited claim, last peace, treasure holding, and e by C1 | then, in this order: `AlliancesSubsystem::answer_declaration(ctx, w, true)` (betrayal of b if b is an ally, with **motive 4**; `trade_broken` of the pair; the calls), then `FiguresSubsystem::answer_declaration(ctx, w)` (`on_war_declared` with T3's general appointments) |
-| 2 | `claim` (20) of c on b over the goal | {e} | `claims_[(c, b)]`; `strain(c, b)` = max(strain(c, b), `claim_strain` × 1000) |
+| 1 | `war_declared` (21) as `declare(ctx, c, b)`, which may first append a fresh claim on a new goal (P3-06 r22 24.1) | as `declare`: the cited claim, last peace, treasure holding, and e by C1. As built (L-B14): the corruption cited is e, the one the deed follows in that year; an older corruption of c still in force is not cited as well | then, in this order: `AlliancesSubsystem::answer_declaration(ctx, w, true)` (betrayal of b if b is an ally, with **motive 4**; `trade_broken` of the pair; the calls), then `FiguresSubsystem::answer_declaration(ctx, w)` (`on_war_declared` with T3's general appointments) |
+| 2 | `claim` (20) of c on b over the goal; as built (R11b-3) `claim_settlements` (39) when b does not hold the goal, as the claim loop writes | {the claim loop's own cause, e}: as built (L-B13, P11b-R3) `claim_event` writes the loop's cause (the holder's owner event of the goal, or the founding of b's largest seen settlement there) with e added | `claims_[(c, b)]`; `strain(c, b)` = max(strain(c, b), `claim_strain` × 1000) |
 | 3 | `alliance_betrayed` (67), betrayer c, betrayed b, **motive 4**, years = Y − `formed_year` | {renew_event, e} | as `betrayal`: close the alliance, `betrayed_`, relations credit −`betray_memory`; plus `conflict.add_grudge_seam(b, c, deed_betray_grudge)` |
 | 4 | `people_expelled` (62) at s, race g, values people, standing, years (as P5-03a 5.3), **turned 1** | {the entry's `since_event`, e} | the body of relations' expulsion after its draw: `last_expulsion_`, the population, `note_reduction`, the entry removed, `fill_with`, `displaced` (processed in relations' next run, as today) |
 | 5 | `cult_suppressed` (108) of k in c | {`latest_[(k, c)]`, e} | the body of pantheon's suppression after its chance draw, with its hide draw unchanged (stream `hist.pantheon.hide`, sanctum, `suppressed_`, temples ended with code 8) |
-| 6 | `exiled` (82), figure f, civilization c, host as P5-06's exile host rule (the friendliest realm in reach `exile_hops`, not at war with c), **driven** = f's role (3 or 4) | {e, f's `start_event`} | status 2 (in exile), `exiled`, host and host region as `on_crisis` step 3. If f serves a war, its side's general becomes 0 with `vacant` set, and its `served` relation closes with the event. If f is c's hero, `hero_[c]` = 0. What f bears stays borne by f, as for an outlawed hero (P5-11 6.12) |
+| 6 | `exiled` (82), figure f, civilization c, host as P5-06's exile host rule (the friendliest realm in reach `exile_hops`, not at war with c), **driven** = f's role (3 or 4) | {e, f's `start_event`} | status 2 (in exile), `exiled`, host and host region as `on_crisis` step 3. If f serves a war, its side's general becomes 0 with `vacant` set, and its `served` relation closes with the event. If f is c's hero, `hero_[c]` = 0. What f bears stays borne by f, as for an outlawed hero (P5-11 6.12). As built: with no host the exile's region is the 117's region (R11b-10); the `served` relation is closed only when open (R11b-10); a figure exiled by a deed is no longer tested for a bearer's corruption (`bearer_periods` needs status 1, R11b-4, L-B11); an exiled general is never appointed again (the appointment pool takes status 1 only; T11b-15, L-B14) |
 | 7 | `tyranny` (120), civilization c, ruler (when the reign is named), artifact a, **act** | {e} | none |
 
 **Region and settlement.** Deeds 1 to 6 place their events by their kind's existing rule. Deed 7 is placed at seat(c) and its region when the seat is not 0, else at c's home region with settlement 0.
@@ -222,9 +227,9 @@ The rule of 6.2 is extended. A figure f's display name inside the sentence of ev
 
 Example: `turned the heart of Kirkgnitch of …` becomes `Kirkgnitch the Butcher` from the next event on.
 
-**The casting-out line.** Template 119 names its figure with a new form, **`{figure:bare}`** (a figure role only: the name with its regnal number, never the epithet), followed by the resisting epithet chosen from the event's `role` value: `{figure:bare}{role?|| the Wise|| the Unbowed| the Steadfast}`. A figure who cast out one relic and later fell to another (s34's Aendthend) therefore reads `Aendthend the Wise` on her casting-out line and `the Dark` from her corruption on. Between the two events her other lines show the bare name, as at 0.32.0, because the world stores one epithet per figure.
+**The casting-out line.** Template 119 names its figure with a new form, **`{figure:bare}`** (a figure role only: the name with its regnal number, never the epithet), followed by the resisting epithet chosen from the event's `role` value: `{figure:bare}{role?| the Wise|| the Unbowed| the Steadfast}` (as built, R11b-2: five words, so role 1 gives ` the Wise`, 3 ` the Unbowed` and 4 ` the Steadfast`; r1's six-word form was a defect). A figure who cast out one relic and later fell to another (s34's Aendthend) therefore reads `Aendthend the Wise` on her casting-out line and `the Dark` from her corruption on. Between the two events her other lines show the bare name, as at 0.32.0, because the world stores one epithet per figure.
 
-The `[figures]` line of such a figure (an event 119 and a corruption) gains ` (the Wise before e<117 or 118 id>)` after its name, at both levels. The text comes from the same role choice.
+The `[figures]` line of such a figure (an event 119 and a corruption) gains ` (the Wise before e<117 or 118 id>)` after its name, at both levels. The text comes from the same role choice. As built (P11b-R2, R11b-12): the note is printed only when the figure's epithet event is a 117 or 118 and its first 119 comes before that event; `e<id>` is the epithet event (its first corruption). The words are fixed in the report code by the 119's role (ruler `the Wise`, general `the Unbowed`, hero `the Steadfast`), the same words as template 119 and `figures.toml`.
 
 Reading (**L-B5**): showing `the Wise` on every line between the two events needs the earlier epithet in the world file (a column), which this stage does not add (Q-P5-11b-5).
 
@@ -255,11 +260,12 @@ Kind 120's `ruler` is `reign_brief(c).figure` after `corrupt_reign`, present whe
 | 120 `tyranny` | 45 | `{@causes:artifact_corrupted=its heart turned dark\|With \|, }{civilization}{civilization:under} {act?\|put the elders of its seat to the sword\|filled its dungeons with its own folk\|taxed its people to hunger\|seized the treasures of its lords and temples}.` |
 | 21 `war_declared` | 70 | `{attacker}{attacker:under} declared war on {defender} over {@region}{@causes:artifact_corrupted=goaded by a dark gift\|, \|}.` (every declaration that cites an event 117, C1 included) |
 | 20 `claim` | 35 | `{@causes:artifact_corrupted=a dark gift\|Goaded by \|, }{claimant} laid claim to {@region}, held by {holder}.` |
-| 62 `people_expelled` | 40 | `{turned?Hating\|Turned against} the {race:plural}, {civilization}{civilization:under} drove them out of {settlement}, …` (rest unchanged) |
+| 39 `claim_settlements` | | the same leading clause `Goaded by a dark gift, ` (as built, R11b-3; rest unchanged) |
+| 62 `people_expelled` | 40 | `{turned?Turned against\|Hating} the {race:plural}, {civilization}{civilization:under} drove them out of {settlement}, …` (rest unchanged) |
 | 108 `cult_suppressed` | 50 | `{@causes:artifact_corrupted=a dark gift\|Its heart turned by \|, }{civilization}{civilization:under} put down {faction}…` (rest unchanged) |
 | 82 `exiled` | 25 | `{figure}, {driven?who had claimed the throne of\|\|\|the general of\|the hero of} {civilization}, {driven?\|\|\|was driven out by its ruler and \|was driven out by its ruler and }{hosted?went into exile with \|fled into the wilds}{host:all}.` |
 | 67, 85, 25 | | 5.1, 5.2 |
-| 119 `artifact_cast_out` | 50 | `{@causes:…as built…\|Mindful of \|, }{figure:bare}{role?\|\| the Wise\|\| the Unbowed\| the Steadfast} of {civilization} saw the evil in {artifact}, {artifact:kind} of {god:titled}, and cast it out into the wilds of {@region}.` |
+| 119 `artifact_cast_out` | 50 | `{@causes:…as built…\|Mindful of \|, }{figure:bare}{role?\| the Wise\|\| the Unbowed\| the Steadfast} of {civilization} saw the evil in {artifact}, {artifact:kind} of {god:titled}, and cast it out into the wilds of {@region}.` |
 
 The words are taste and may be polished by the critic without a rule change. The structure is not: which token, which value and which cause map. A template with a `\|` above is a literal `|` in the TOML. `as the price of its favour` stays as Paul approved it (Q-P5-11a-2).
 
@@ -285,12 +291,14 @@ New data check **`artifacts_deed_fallback`**: in each weight record, either all 
 
 ## 8. Reader checks (both readers, P5-11's one function, after P5-11a's; `corrupt table 'event': row <k>: <reason>`)
 
-1. 117 `deed` is in 0–7. When d ≠ 0, there is an event x > e of the same year, of d's kind (1: `war_declared` with attacker c; 2: `claim` with claimant c; 3: `alliance_betrayed` with betrayer c and motive 4; 4: `people_expelled` with civilization c and turned 1; 5: `cult_suppressed` with civilization c; 6: `exiled` with civilization c and driven ≠ 0; 7: `tyranny` with civilization c), that cites e. Message: `artifact_corrupted deed <d> has no deed event`.
+1. 117 `deed` is in 0–7. When d ≠ 0, there is an event x > e of the same year, of d's kind (1: `war_declared` with attacker c; 2: `claim` or `claim_settlements` with claimant c (R11b-3); 3: `alliance_betrayed` with betrayer c and motive 4; 4: `people_expelled` with civilization c and turned 1; 5: `cult_suppressed` with civilization c; 6: `exiled` with civilization c and driven ≠ 0; 7: `tyranny` with civilization c), that cites e. Message: `artifact_corrupted deed <d> has no deed event`. As built (E1): this is the check's one message, also for a deed above 7 (it has no deed kind and so no deed event).
 2. Every `tyranny` cites exactly one event 117. That event is of its civilization and year, has deed 7, and its artifact equals the `artifact` participant. `act` is 1 or 2 when the 117's temper is 1, and 3 or 4 when it is 3. `ruler`, when present, is the ruler of c at the event. Message: `tyranny does not follow its corruption`.
 3. `alliance_betrayed` motive 4 cites an event 117 of the betrayer of the same year whose deed is 1 or 3. Motive 0 to 3 cites no 117 unless its `war_declared` cause cites it (C6, C7). Message: `alliance_betrayed motive <m> and its corruption disagree`.
 4. `exiled` `driven` ∈ {0, 3, 4}. For 3 or 4 it equals the figure's role and the event cites an event 117 of c with deed 6. For 0 it cites a `succession_disputed`. Message: `exiled driven <v> and its causes disagree`. P5-06's `served` check accepts `until_event` = an `exiled` naming the figure. Its figure-status check accepts status 2 for a figure named by an `exiled` of driven 3 or 4.
 5. `people_expelled` `turned` 1 cites an event 117 of c with deed 4. Message: `people_expelled turned and its causes disagree`.
 6. No `figure_died` cites an event 119. Message: `figure_died cites a casting out`.
+
+As built: check 3 reads C6's motive-0 cause as always cited by its declaration too (C1), so it is "every 117 a motive 0 to 3 betrayal cites is cited by its `war_declared`" (R11b-11). Checks 4 and 5 do not require the 117 to be of the same year (R11b-11). A world or fixture whose stored catalogue lacks the values `deed`, `driven` or `turned` reads them as 0 in these checks, so worlds before 0.33.0 still load (R11b-16, L-B11). Kind 67's motive range 0 to 4, the `served` relation ended by an `exiled` naming the figure, and status 2 for a figure named by an `exiled` of driven 3 or 4 are checked in `event_catalogue.cpp`; checks 1 to 6 in `artifact_checks.cpp`.
 
 ## 9. As-built corrections of P5-11a (text only; P5-11a goes to r2 with these)
 
@@ -318,7 +326,7 @@ Section 5.4's epithet rule and the templates of 6.2 apply at both levels. Deed e
 ### 10.3 `[figures]`
 
 - A ruler's deed `corrupted by ar<id> <name>` gains `, then <word> e<id>` for the deed of that 117. The words, by d: `war`, `claim`, `betrayal`, `expulsion`, `suppression`, `exile`, `tyranny`.
-- 5.4's ` (the Wise before e<id>)` for a figure with both an event 119 and a corruption.
+- 5.4's ` (the Wise before e<id>)` for a figure with both an event 119 and a corruption, printed only when the first 119 precedes the epithet event (P11b-R2).
 
 ### 10.4 `[artifacts]` summary order (F4; amends P5-11a 8.4)
 
@@ -334,6 +342,8 @@ then `  and <n> more` as before
 
 Full stays in id order (L-8). The count line appends `, dark deeds <k>` after `cast out <k>`.
 
+As built (R11b-13): "cast out" (S = 3) is an artifact of status lost whose open holding was opened by an event 119. The reservation swaps, from the end of the shown eight, lines of S ≥ 3 for the next artifacts of L with S ≤ 2, until two are shown or none is left; the eight are then printed in L order.
+
 ### 10.5 `[stats]` (full; appended after P5-11a's, in this order)
 
 | Stat | Definition |
@@ -346,6 +356,8 @@ Full stays in id order (L-8). The count line appends `, dark deeds <k>` after `c
 | `deed_claims_pursued` | deed 2 claims cited by a later `war_declared` |
 
 P5-11a's `corruptions_cited` keeps its definition, so that 0.32.0 and 0.33.0 can be compared.
+
+As built (R11b-3, R11b-14): the deed event of a 117 is found by `deed_event_of` (kind 20 or 39 for deed 2). `corruptions_beyond_deed` excludes only that event, so a deed war's motive-4 betrayal counts as beyond the deed. `deed_wars_fought` counts the battle kinds and `siege`.
 
 ### 10.6 Length
 
@@ -368,7 +380,7 @@ Each ruler corruption adds one chronicle event (salience 25 to 70). Corrupted ru
 
 - Two new keyed streams (131, 132), keyed by ids and the period word at the period year t. They are drawn after the corruption draw and before the 117 is appended, so the keys and order of streams 128 to 130 are unchanged.
 - Candidate sets are built in ascending ids from ordered containers. `answered_` (two of them) are `std::set<std::int64_t>`. Weights are summed in int64.
-- The Q4 budget rule moves when a corruption is written, never what it is: u and v are keyed at t.
+- The Q4 budget rule moves when a corruption is evaluated. The draws do not move (u, the temper and streams 131 and 132 are keyed at t); the possible set of 4.1, and so the deed, and the reign of the sight test are those of the pass that evaluates it (audit A1; r1 said "never what it is", which overstated it). This is integer state in a fixed order, identical on every platform.
 - **I5** (proof obligation): with every deed weight 0 and `cast_repeat_permille` 0, every history table equals the same build with the deed code removed. The exceptions are the catalogue rows of kind 120 and of the three new values, the 117 value `deed` (0), 82's `driven` (0) and 62's `turned` (0), C7's causes, 5.5's death causes, and the content hash of `history.artifacts`. Streams 131 and 132 are never drawn.
 - Report changes (5.1, 5.4, 6.2, 10) are text only, integer and ordered, and part of the cross-platform contract.
 
@@ -394,6 +406,8 @@ Each ruler corruption adds one chronicle event (salience 25 to 70). Corrupted ru
 | **CR1, CB1, CB2, AR1, AR3, AR4, M4a/b, PN, CU, T18** (guards) | as P5-11a 15.1 and L-12 to L-15 | unchanged |
 | **timing** | `generate` seed 0 1024 release | ≤ +0.1 s over 0.32.0 |
 
+Measured at the merge (0.33.0, default seeds 0 to 99 and 100 to 199): CI1 76.9% and 67.4% (71.5% pooled); DD1 87.7% pooled; DD2, worlds with each deed in 200: claim 60, expel 26, suppress 24, betray 19, war 9, exile 5 (war and exile accepted as rare, L-B10); DD4 0.2% of declarations; G-B 17.9% and 16.3%; corruptions ending in a casting out 29.9% and 26.7%; G-W median 25.5 and 25; T16 1.52 pooled; G-S 85 and 86.5. G-C missed (a suppression in 34 and 46 worlds, 30 and 39 without deeds): L-B12 rules that validation measures G-B and G-C with the earlier stages' own definitions, and the drop, which came with P5-11 or P5-11a, is left open to be traced.
+
 ### 13.2 Calibration (data only, a separate agent; history replayed on cached geography, checked equal to `generate`)
 
 1. DD1 and DD2 by the weights (tyranny last), then CI1 (which follows from 117s always having a deed, unless Q4 waits move too many corruptions past the end).
@@ -404,6 +418,8 @@ Each ruler corruption adds one chronicle event (salience 25 to 70). Corrupted ru
 ## 14. Tests required
 
 New tests go to `worldgen-tests-artifacts` (unit, data, reader) and to a new shard `-artifacts-property-c` (the deed property file, with its own `SHARD` line, so that `-a` and `-b` do not grow on `windows-msvc-debug`). Report tests go to `-history-report`. Nothing is added to `-figures-property` or `-figures-p504a`.
+
+As built: the P5-11b tests are their own CTest entries `worldgen-tests-artifacts-p511b` (unit and report files), `-artifacts-p511b-reader`, `-artifacts-p511b-property-a`, `-b` and `-c`, with the slow suite `artifacts-p511b-slow` in `-slow-artifacts`; the adapter `p5_11b_api.hpp` and the helpers `p5_11b_checks.hpp` and `p5_11b_property_common.hpp`. The fixture `artifacts-small` (and so `artifacts-small-a` of P5-11a) sets every deed weight of both records to 1000. The reference is `p5_11b_dark_deed_reference.py` (golden `p5-11b-dark-deed.txt`; H23 from `p5_11b_h23_fixture.py`).
 
 1. **Data**: the five fields (bounds, absence), `artifacts_deed_fallback` (each failure and its message), the reordered template rows and the form `bare` (refused on a non-figure role).
 2. **Choice, unit** (fixtures with a hand-placed kept evil artifact): the weighted pick at u = cumulative − 1 and at u = cumulative; a zero weight excluded; each deed's possibility edges (W: each of the ten conditions false in turn, and Q4; C: an existing claim, no contact, an empty goal list; B: `pending_event` set; X: the gap, `migrate_min` − 1, standing 2, share above the maximum; S: a cult founded in the same step, an evil god, the realm's faith; E: a serving general before an idle one, a hero, an outlaw hero, a champion); tyranny alone when nothing else is possible; the act by temper.
@@ -424,7 +440,7 @@ New tests go to `worldgen-tests-artifacts` (unit, data, reader) and to a new sha
 - `p3_report_reference.py` gains v14.
 - `p4_browser_reference.py` gains kind 120 in group 10.
 
-**Viewer** (viewer engineer, a few lines): the headless check B17's expectation for group `artifacts` includes kind 120 when the check world has one. There is no new check world unless seed 51 has no deed, in which case the viewer engineer names the nearest seed that has one.
+**Viewer** (viewer engineer, a few lines): the headless check B17's expectation for group `artifacts` includes kind 120 when the check world has one. There is no new check world unless seed 51 has no deed, in which case the viewer engineer names the nearest seed that has one. As built: B17 expects kinds 111 to 120; the new check B19 (option `--expect-deed`, on the main world, seed 51 at 512) follows a ruler's corruption to its deed; the cast-out world moves to seed 43 at 512 (seed 42 has no casting out at 0.33.0).
 
 ## 15. Golden values and CI
 
@@ -481,6 +497,14 @@ Part A touches `artifacts_corrupt.cpp`, `artifacts.hpp`, `history.cpp` (setters)
 - **L-B8** (3.2): in Q4 a successful corruption waits for a budget of 2, so that its deed is never dropped.
 - **L-B9** (4.2): a deed's war is answered by alliances and figures in the same step through `answer_declaration`, not read a year late.
 
+Confirmed by the lead (`proposals.md`, 2026-11-30). Rulings after calibration and integration, written into this revision:
+
+- **L-B10** (3.3, 13.1): the exile and war deeds stay rare as built; both follow from their conditions. A wider exile condition is for a later stage.
+- **L-B11**: R11b-1 to R11b-4 and R11b-16 stand as built (the two template corrections of 5.4 and 6.2, a deed claim may be kind 39, a figure exiled by a deed is skipped by the bearer pass, missing values read as 0); an exiled general is not appointed again.
+- **L-B12** (13.1): G-B and G-C are measured by validation with the earlier stages' own definitions.
+- **L-B13** (4.2): a deed claim cites the corruption and the claim's ordinary cause.
+- **L-B14** (4.2): a deed war cites the corruption it follows in that year and need not cite an older corruption of the same realm still in force. The integration readings P11b-R2 to P11b-R4 stand.
+
 ## 20. Questions for Paul
 
 The ids are Q-P5-11b-1 to 5. The lead adds the rows to `docs/questions-for-paul.md` and moves Q-P5-11a-5 and Q-P5-11a-6 to "decided by build" or keeps them open, as Paul prefers.
@@ -499,3 +523,4 @@ The ids are Q-P5-11b-1 to 5. The lead adds the rows to `docs/questions-for-paul.
 ## Revision notes
 
 - r1 (2026-11-30): first text, from Paul's decision of 2026-11-29, the critic's P5-11a review, Q-P5-11a-5 and Q-P5-11a-6, and the open notes recorded at the P5-11a merge.
+- r2, as built, 2026-12-01 (text only; no rule changed, no world byte): 3.2 and 12, a waiting corruption is judged against the state of the pass that evaluates it (audit A1); 3.3 the shipped weights beside the starting ones (L-B10); 4.1 W and C claimant alive and visible (R11b-5), B closed rows and ended allies excluded (R11b-8, P11b-R4), X ownership in both records and no visibility test of c (R11b-6, P11b-R4), S the step test (R11b-7), E "living" and the corrupted hero (R11b-9); 4.2 deed 1 cites only the corruption it follows (L-B14), deed 2 may be kind 39 and also cites the claim loop's own cause (R11b-3, L-B13), deed 6 region, `served`, bearer pass and no reappointment (R11b-4, R11b-10, T11b-15); 5.4 and 6.2 template 119 with five words (R11b-2), 6.2 kind 62 word order (R11b-1) and kind 39's clause; 8 E1's one message, R11b-11 and R11b-16; 10.3 the earlier-epithet note only when the 119 comes first (P11b-R2, R11b-12); 10.4 R11b-13; 10.5 R11b-14; 13.1 the merge's measurements and L-B12; 14 the CTest entries, the adapter files and the viewer's B19 as built; 19 L-B10 to L-B14.

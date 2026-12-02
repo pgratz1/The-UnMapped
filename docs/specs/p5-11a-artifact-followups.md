@@ -1,6 +1,6 @@
 # P5-11a Artifact follow-ups
 
-Status: **r1 (2026-11-29)**, for the lead's approval. Phase P5 History depth, change stage 11a: the follow-ups of P5-11 (`docs/specs/p5-11-artifacts.md` r4) from the world critic's review (`docs/reviews/p5-11-artifacts-world-critic.md` F1 to F3, F5, F6, F8), Paul's answers to its five rules (`docs/design/proposals.md`, "Artifacts follow-ups: Paul's answers to the world critic's five rules", 2026-11-29), the lead's merge rulings ("P5-11 merged: lead rulings at the merge and the follow-ups left", 2026-11-29) and the audit's advisories A1 and A2 (`docs/reviews/p5-11-artifacts-audit.md`). **Base: P5-11 as built and merged**: generator 0.31.0, schema 15 (40 tables), history report format v12, event kinds 1 to 118, 129 streams, browser groups 0 to 10.
+Status: **r2, as built (2026-12-01)**. r1 (2026-11-29) was approved by the lead with readings L-1 to L-10 and built at generator 0.32.0; r2 records the build: the lead's rulings L-11 to L-15 (`docs/design/proposals.md`), the engineer's readings R11a-1 to R11a-14 (`docs/reviews/p5-11-impl-notes.md`), the integration readings P11a-R1 to P11a-R4 (`docs/reviews/p5-11a-integration-notes.md`), the corrections of P5-11b section 9, the audit's A2 (`docs/reviews/p5-11a-artifact-followups-audit.md`), the shipped values, and pointers to the later amendments by P5-11b. See "Revision notes" at the end. Phase P5 History depth, change stage 11a: the follow-ups of P5-11 (`docs/specs/p5-11-artifacts.md` r4) from the world critic's review (`docs/reviews/p5-11-artifacts-world-critic.md` F1 to F3, F5, F6, F8), Paul's answers to its five rules (`docs/design/proposals.md`, "Artifacts follow-ups: Paul's answers to the world critic's five rules", 2026-11-29), the lead's merge rulings ("P5-11 merged: lead rulings at the merge and the follow-ups left", 2026-11-29) and the audit's advisories A1 and A2 (`docs/reviews/p5-11-artifacts-audit.md`). **Base: P5-11 as built and merged**: generator 0.31.0, schema 15 (40 tables), history report format v12, event kinds 1 to 118, 129 streams, browser groups 0 to 10.
 
 This stage: generator **0.32.0**; **schema stays 15**; history report format **v13**; event kind **119** (`artifact_cast_out`, a catalogue row); **130** streams (`hist.artifacts.cast_out`).
 
@@ -63,10 +63,13 @@ A decision **cites** the corruption event e_c when the rule below holds. The cau
 | C4 | `spoils_withheld` | the principal (the winner) has a corruption in force and s = `spoils_permille(winner)` − `spoils_permille_drawn(winner)` < 0 | none (the grant already reads τ') |
 | C5 | `spoils_shared` | as C4 with s > 0 | none |
 | C6 | `alliance_betrayed` | motive 0 (the grasping temper), with a corruption in force on the betrayer, τ' = 3 and τ ≠ 3 | none |
+| B (L-11, as built) | `battle_led` and the other battle kinds won by a side whose general carries a `bearer_corrupted` event | `corrupt_battle_permille` > 0 | **new term** ("the Butcher gives no quarter"): the defeated side's dead rise by `dead × corrupt_battle_permille div 1000`, where dead is the loser's dead after the toll spread, by `min(extra, max(0, force − dead))` so never above the defeated force and never lower; the battle cites the general's `bearer_corrupted`. Only the winning principal's general counts (allies field none), and a general counts by his `bearer_corrupted` whether or not he still bears the artifact (P11a-R1) |
+
+As built: a sack's causes (the siege event, the 118, the 117) are sorted and made distinct in one place (R11a-7). For C4 and C5, s is computed after the grant and the cause is added only when a corruption is in force on the winner's reign; s = 0 cites nothing. C6 reads `reign_brief(attacker)` (R11a-6). `spoils_permille_drawn` returned the steady temper's term for a realm with no reign at 0.32.0 (P5-11a audit A1); P5-11b fixed it to return 0 (12.1). No world byte depended on it, since C4 and C5 need a corruption in force and so a reign.
 
 Reading of "swayed" (**L-1**): a decision cites the corruption only when the corruption moved that decision in the direction of its outcome. C4 and C5 compare the corrupted grant term with the drawn one. In C6, the drawn temper alone would not have given motive 0. In C3 the cited corruption added the term. C1 is kept as built: a declaration made while a corruption is in force always cites it, since strain builds over years and cannot be split between causes. With the shipped table only C4 and C5 arise from s ≠ 0. τ' = 3 against any drawn temper other than grasping gives s < 0 (−400, or −800 against `just`). τ' = 1 against `just` gives −400. τ' = 1 against `grasping` gives +400, which is C5.
 
-Not cited (**L-1**): `ally_refused` (a refusal is the absence of a war decision, and its motive value already names the grasping factor), cult suppression, and battles (a Butcher's `battle_led` already cites its arms' `artifact_made`). They are listed in section 20.
+Not cited (**L-1**): `ally_refused` (a refusal is the absence of a war decision, and its motive value already names the grasping factor), cult suppression, and battles (a Butcher's `battle_led` already cites its arms' `artifact_made`). They are listed in section 20. As built, L-11 (row B above) makes a battle won by a Butcher cite his `bearer_corrupted`; the other exclusions stand.
 
 **Faith corruptions.** A corruption by faith (P5-11 6.13) is an ordinary in-force corruption of the reign and cites by C1 to C6 the same way.
 
@@ -84,7 +87,7 @@ Not cited (**L-1**): `ally_refused` (a refusal is the absence of a war decision,
 | --- | --- | --- |
 | the reigning ruler of c, for an artifact **kept** by c (6.11), when `name_rulers` is true | yes, at most once per (artifact, reign) | (a, c, n), n = `reign_brief(c).number` |
 | a general (role 3) or hero (role 4) bearing an evil artifact (6.12) | yes, at most once per (artifact, figure) | (a, f, 0) |
-| a ruler exposed **by faith** (6.13) | no: the relic lies in a temple and is not the ruler's to cast | — |
+| a ruler exposed **by faith** (6.13) | no: the relic lies in a temple and is not the ruler's to cast (as built, L-15: faith corruptions are rare in generated worlds, the integration sweep finding them in one world of 52, turbulent 512 seed 1, and a forced fixture shows one enshrined relic corrupting 88 rulers in turn; one realm gets at most one faith corruption per period of `corrupt_years` and per reign) | — |
 | a champion (role 6) | no: it is immune and draws nothing (P5-11 L-18) | — |
 | a ruler with `name_rulers` false | no: there is no figure to be wise (the event needs one) | — |
 
@@ -108,9 +111,11 @@ if cast_max_permille = 0: no test, no draw (I3)
 u = pick(D_at(hist.artifacts.cast_out; t; key of 5.1), 1000); cast out iff u < q
 ```
 
+**The reign read (as built, audit A2; P5-11b 9).** The ruler's test reads **the reign in place when the pass runs**: n = `reign_brief(c).number`, the drawn temper τ and `reign_permille(c, t)` against that reign's start. For a period deferred past a succession (Q4), this is the later reign, which is also the reign P5-11 r4 corrupts, and the key word n is that reign's number. P5-11b 5.3 later adds the rising term `min(n_a × cast_repeat_permille, cast_repeat_max_permille)` before the clamp (n_a: the artifact's earlier events 117 and 118).
+
 Wisdom and strength come from qualities figures already have (**L-3**). A ruler's wisdom comes from the drawn temper (a just or peaceable ruler sees more clearly than a warlike or grasping one, whom the gift feeds) and from a long reign so far (`reign_permille` as P5-06's `the Old` measures it, in per mille of the race's generation, at year t). A general's strength is his skill (600 to 900 shipped, at least `cast_skill_min` 800, so about a third of generals). A hero's strength is having slain a monster (`slew_might` > 0 at the pass). No camp factor: an evil people is already shielded by `corrupt_camp_permille` before the draw.
 
-Starting values (taste, calibrated in 15.2): `cast_out_permille` {ruler 200, general 200, hero 200}, `cast_temper_permille` {steady 50, warlike −150, peaceable 100, grasping −150, just 250}, `cast_reign_permille` 150 at `cast_reign_long_permille` 500, `cast_skill_permille` 200 at `cast_skill_min` 800, `cast_slayer_permille` 200, `cast_max_permille` 600. These give means of about 295 for rulers (temper mean +20, about half the reigns long), 267 for generals and 260 for heroes: about 28% of temptations end in a casting-out.
+Starting values (taste, calibrated in 15.2): `cast_out_permille` {ruler 200, general 200, hero 200}, `cast_temper_permille` {steady 50, warlike −150, peaceable 100, grasping −150, just 250}, `cast_reign_permille` 150 at `cast_reign_long_permille` 500, `cast_skill_permille` 200 at `cast_skill_min` 800, `cast_slayer_permille` 200, `cast_max_permille` 600. These give means of about 295 for rulers (temper mean +20, about half the reigns long), 267 for generals and 260 for heroes: about 28% of temptations end in a casting-out. **Shipped** after calibration: `cast_out_permille` {ruler 150, general 170, hero 400}; every other value of this paragraph as started.
 
 ### 5.3 Where it goes (a definite place; Paul, 2026-11-29)
 
@@ -124,6 +129,8 @@ The artifact becomes **lost in the wilds**. Its new holding is state 4 with hold
 | `x`, `y` | the cell: `height_cell(ctx, R)` (P5-02 6.6.1: the highest land cell of R not taken by a standing settlement or open site, ties as there) when there is one, else R's seed cell (`field_place`) |
 | `settlement` | 0 for a height cell (free by construction). For the seed-cell fallback, the standing settlement on that cell when there is one, else 0 |
 | `site` | 0 for a height cell. For the fallback, the open site on that cell when there is one (the smallest id), else 0 |
+
+As built (R11a-2): the height cell is `MonstersSubsystem::height_cell(ctx, R)`, which takes every settlement's cell and every open site's cell of R; without the monsters subsystem (a test seam) the seed cell is used. On the seed-cell fallback, "standing settlement" is status thriving or declining, and the site is the smallest-id open site (`SiteBrief::open`) on the cell. No generated world at 0.32.0 used the fallback.
 
 So the place is always a region and a cell of that region. A settlement or site is named whenever one stands on the cell. The cell is fixed when the holding opens and never changes, and the holding stays open to E. P6 reads (`region`, `x`, `y`, `settlement`, `site`) of the open holding of every artifact whose `status` is 4 and whose holding event is a kind 119, and makes the site or quest hook there. Two artifacts cast out in one region may share a cell (a cairn of cast-away things), which P6 may treat as one site. `artifact_place_at` and the timeline's `artifact_at` give this place for any year from the event on.
 
@@ -142,7 +149,7 @@ The causes are the open holding's `event`, the artifact's `made_event` and the a
 
 **The mark.** The figure earns the deed **`cast_out`** (new `history.figures` deed, appended after `corrupted`): 1 when an event 119 names the figure, else 0. The figure also earns an epithet by the entries of 6.1: `the Wise` (ruler), `the Unbowed` (general), `the Steadfast` (hero). The report's figure line gains the deed `cast out ar<id> <name>` (8.6).
 
-**`FiguresSubsystem::cast_out(StepContext& ctx, std::int64_t figure, std::int64_t civ, std::int64_t event)`**, for `ArtifactsSubsystem` only. It names the reign as above for a ruler (fatal if c has no reign, is ended, or has a corruption in force). For a general or hero it is fatal unless the figure lives, has role 3 or 4 and is not corrupted. It sets the deed. Nothing else changes: a general keeps serving his war, minus the arms; a hero stays its realm's hero.
+**`FiguresSubsystem::cast_out(StepContext& ctx, std::int64_t figure, std::int64_t civ, std::int64_t event)`**, for `ArtifactsSubsystem` only. It names the reign as above for a ruler (fatal if c has no reign, is ended, or has a corruption in force). For a general or hero it is fatal unless the figure lives, has role 3 or 4 and is not corrupted; as built, "lives" is status 1 or 2 (`Brief::alive`), while `corrupt_bearer` requires status 1 (R11a-3; an uncorrupted hero of status 2 cannot occur with the shipped rules). The artifact's latest corruption of L-5 is kept as `Artifact::last_corruption`, set when its event 117 or 118 is appended (R11a-5). It sets the deed. Nothing else changes: a general keeps serving his war, minus the arms; a hero stays its realm's hero.
 
 ### 5.5 The pass (amends P5-11 6.11, 6.12; order unchanged)
 
@@ -175,6 +182,8 @@ cast_out_of(ctx, c, a, role):
 
 The event is charged to c in Q4. Its budget is the one P5-11's check takes before the corruption draw: the casting-out replaces the corruption, so a period still writes at most one event. `cast_tested_` is an ordered set (`std::set<std::tuple<int64, int64, int64, int64>>`) of (family 0 ruler or 1 bearer, a, c or f, n or 0), held as ids. Resume rebuilds it by the replay. P5-11 6.10 item 6 ("the corruption pass moves no artifact") becomes: it moves an artifact only by `cast_out_of`, and creates a figure only through `corrupt_reign` or `cast_out` (a ruler named by the deed). Loops run over ids up to a count taken first, and members are re-read by index after every append and move (lint rule `history-member-held-reference`).
 
+As built (R11a-4): the test is skipped when `history.figures.name_rulers` is false or `cast_max_permille` is 0, and then nothing is inserted into `cast_tested_` and stream 130 is not drawn. The `n` and `q_ruler(c, t)` above are read from the reign in place when the pass runs (5.2, audit A2). P5-11b 3.2 later adds the Q4 deed-budget wait before the test.
+
 P5-11 6.7's "No other event moves an artifact" now reads: "No other event moves an artifact, apart from the casting-out of 5.5 (event 119, written by the corruption pass)."
 
 ## 6. Epithets (item 3; critic F3, F6; amends P5-06 4.3, 6.10, P5-11 4.3)
@@ -203,6 +212,8 @@ Reading (**L-6**): `the Dark` moves ahead of `the Conqueror` and `the Faithless`
 
 **The rule.** When the text of event e is rendered (`render_event`, `render_event_linked`; every place a chronicle sentence, milestone or browser detail is made), every display name of f inside it (a participant, `{civilization:under}`, any form that names a figure) omits the epithet when `epithet_event(f)` ≠ 0 and e < `epithet_event(f)`. A regnal number is still shown. Lines that are not event sentences (`[figures]`, `[artifacts]`, realm lines, hover text) show the name as at E. The rule is exact for the shipped data because of 6.1's check: a figure with a corruption carries the corrupted epithet, and one with a casting-out and no corruption carries the cast-out epithet.
 
+As built (R11a-9): `epithet_event` is computed in `HistoryView::load` after the reigns, from the participants in event order; the rule is applied in the renderer at every figure name it produces, so the browser's linked text and milestones follow; the name without epithet keeps the regnal number. P5-11b 5.4 extends the rule (the earning 117 or 118 itself omits the epithet; template 119 uses `{figure:bare}`).
+
 Sample: s125's e996 (critic F6) becomes `Kuk-Grugg of … took up the hunt`, and e1008 onward reads `Kuk-Grugg the Forsworn`.
 
 ### 6.3 The dark gift's wording (critic F4; Paul, 2026-11-29; amends P5-11 8.1, 8.2, 4.4a)
@@ -220,10 +231,10 @@ It is derived from the row at the making, with no draw. Reader check (after P5-1
 **Template** (data, `history.report`; replaces P5-11 8.2's row with the r4 cause words):
 
 ```
-{@causes:war_declared=the coming of war,sacked=the sack of a city,civ_conquered=a realm conquered,succession_disputed=a throne disputed,hero_rose=a hunt begun,settlement_overrun=a town overrun,deep_woken=a horror woken in the deep,divine_champion=a champion raised,cult_founded=a cult founded,tower_founded=a tower raised,book_written=a book written|In answer to |, }{maker:all}{god:titled}{maker_kind?| forged| forged| wrought|}{gift?|| bestowed| offered} {artifact}, {artifact:kind},{maker_kind?| for| for| for|}{gift?|| upon| to} {civilization}{maker_kind?|| at the forges of ||}{maker_realm:all}{@causes:divine_curse=in its affliction,divine_mark=under the mark it had set,divine_bless=as the price of its favour,cult_adopted=to bind it to the new faith| |}.
+{@causes:war_declared=the coming of war,sacked=the sack of a city,civ_conquered=a realm conquered,succession_disputed=a throne disputed,hero_rose=a hunt begun,settlement_overrun=a town overrun,deep_woken=a horror woken in the deep,divine_champion=a champion raised,cult_founded=a cult founded|In answer to |, }{maker:all}{god:titled}{maker_kind?| forged| forged| wrought|}{gift?|| bestowed| offered} {artifact}, {artifact:kind},{maker_kind?| for| for| for|}{gift?|| upon| to} {civilization}{maker_kind?|| at the forges of ||}{maker_realm:all}{@causes:divine_curse=in its affliction,divine_mark=under the mark it had set,divine_bless=as the price of its favour,cult_adopted=to bind it to the new faith| |}.
 ```
 
-The leading map keeps every r1 cause word and the staff occasions' words as shipped; the engineer copies the shipped words for `tower_founded` and `book_written` and does not take the wording above as a change to them. The four evil occasions move from the leading map to the trailing one, so they never print `In answer to`. `@causes` takes the first cause whose kind its map lists (P3-04 8.4). An artifact's causes are its occasion and at most a `delving_deepened`, so at most one of the two maps renders. An evil god's champion gift keeps `In answer to a champion raised`, and its verb becomes `offered … to`.
+The leading map is the nine words as shipped (`war_declared`, `sacked`, `civ_conquered`, `succession_disputed`, `hero_rose`, `settlement_overrun`, `deep_woken`, `divine_champion`, `cult_founded`). The shipped map has no words for `tower_founded` or `book_written` (r1 listed `a tower raised` and `a book written` as shipped words, which they were not), so a staff's sentence has no `In answer to` prefix (R11a-1, P11a-R2, P5-11b 9). The four evil occasions move from the leading map to the trailing one, so they never print `In answer to`. `@causes` takes the first cause whose kind its map lists (P3-04 8.4). An artifact's causes are its occasion and at most a `delving_deepened`, so at most one of the two maps renders. An evil god's champion gift keeps `In answer to a champion raised`, and its verb becomes `offered … to`.
 
 Samples (critic's s34; illustrative names):
 
@@ -273,7 +284,8 @@ Not grouped (**L-7**): `artifact_lost` (its verb `was` would need agreement) and
 - **A kept artifact names its seat**: `; kept by c<id> <name> at s<id> <name> since …`, where the settlement is the holder's `civilization.capital` at E. The ` at …` part is left out when the capital is 0. A kept holding open at E is always of an alive realm (P5-11 invariant 1).
 - **A cast-out artifact** (open holding of state 4 opened by an event 119): the present part is `; cast out by f<id> <name> of c<id> <name> into rg<id> <name> since <year> e<id>` in place of `; lost in rg<id> <name> since …`. The figure is shown by its name as at E.
 - **Summary order** (critic F8; Paul rule 5: "OK"): by rank, then by the existing key (holdings descending, id ascending). The ranks are 0 evil (`; evil`), sub-ordered by its events 117 to 119 descending first; 1 hoarded; 2 buried; 3 lost (cast out included); 4 enshrined; 5 borne; 6 kept. The first `SUMMARY_ARTIFACTS_MAX` (8) are shown, then `  and <n> more`. **Full** stays in id order (**L-8**).
-- **Full**: the `corrupted:` line also lists the artifact's event 119, as `<year> cast out by f<id> <name> of c<id> <name> e<id>`, in event id order with the corruptions.
+- **Full**: the `corrupted:` line also lists the artifact's event 119, as `<year> cast out by f<id> <name> of c<id> <name> e<id>`, in event id order with the corruptions. As built (R11a-11), the line is printed, still headed `corrupted:`, when the artifact has a 119 and no corruption.
+- As built (R11a-11): an evil artifact is rank 0 whatever its state, ordered by its count of events 117, 118 and 119 descending; a non-evil artifact is ranked by its status. P5-11b 10.4 later replaces this summary order (hoarded, lost and buried relics above kept ones, with two reserved lines).
 
 Example (summary; illustrative):
 
@@ -294,7 +306,7 @@ Example: `  artifacts: made for it ar9 Inse e1100; holds ar9 Inse; corrupted by 
 ### 8.6 `[figures]` (amends P5-11 10 item 8, r3 9; critic F3)
 
 - **Reign tag.** It becomes `(reign <n>, <drawn temper>[, <τ'> from <year>]…)`, with one ` , <temper word> from <year>` for each event 117 of the reign, ascending. At summary it is the same without `reign <n>, `. Example: `reigned 1210-1262 (reign 23, peaceable, warlike from 1237)`, or `(reign 4, steady, warlike from 1300, grasping from 1350)`.
-- **Deeds.** A ruler's `corrupted to <temper> by ar<id> <name>` becomes `corrupted by ar<id> <name>`, since the tag now carries the temper. Every role gains `cast out ar<id> <name>` for an event 119 naming the figure.
+- **Deeds.** A ruler's `corrupted to <temper> by ar<id> <name>` becomes `corrupted by ar<id> <name>`, since the tag now carries the temper. Every role gains `cast out ar<id> <name>` for an event 119 naming the figure. Order as built (P11a-R3): the `corrupted by` deeds in event order, then the `cast out` deeds in event order.
 
 ### 8.7 `[stats]` (full; appended after P5-11 r4's three, in this order)
 
@@ -308,6 +320,9 @@ Example: `  artifacts: made for it ar9 Inse e1100; holds ar9 Inse; corrupted by 
 | `sacks_by_corrupted_rulers` | `sacked` citing an event 117 |
 | `spoils_by_corrupted` | `spoils_withheld` or `spoils_shared` citing an event 117 |
 | `betrayals_by_corrupted` | `alliance_betrayed` citing an event 117 |
+| `battles_by_butchers` | battles citing an event 118 (L-11; as built, appended last, so the block has eleven stats) |
+
+As built (L-11): `corruptions_cited` also counts citations by the four battle kinds.
 
 ### 8.8 Length
 
@@ -330,6 +345,9 @@ At summary, the grouping removes lines (about 2 to 6 a world with takings). Each
 | `cast_slayer_permille` | int(0, 1000) | 200 | 0 | added for a hero who has slain a monster |
 | `cast_max_permille` | int(0, 1000) | 600 | **0** | the cap on q; **0 turns casting out off** (no test, no draw; I3) |
 | `corrupt_ruler_sack_permille` | int(0, 1000) | 300 | **0** | C3's term (0: no term and no C3 citation; I4) |
+| `corrupt_battle_permille` (L-11, as built, last) | int(0, 1000) | 250 | **0** | the Butcher's battle term of 4 row B (0 off) |
+
+**Shipped** (after calibration): `cast_out_permille` {150, 170, 400}, `corrupt_ruler_sack_permille` 1000 (L-12), `corrupt_battle_permille` 250, every other field at its start value. `history.artifacts` has 32 fields at 0.32.0 (37 after P5-11b).
 
 The `artifacts-small` fixture (P5-11 4.6) adds `cast_out_permille` {500, 500, 500}, `cast_max_permille` 1000 and `corrupt_ruler_sack_permille` 1000, so that both outcomes of the test and C3 occur. The `zero` fixture tuning keeps the shipped values.
 
@@ -352,6 +370,8 @@ The `artifacts-small` fixture (P5-11 4.6) adds `cast_out_permille` {500, 500, 50
 | key | sal. | template | summary? |
 | --- | --- | --- | --- |
 | `artifact_cast_out` | 50 | `{@causes:artifact_corrupted=a ruler turned by it,bearer_corrupted=a bearer turned by it\|Mindful of \|, }{figure} of {civilization} saw {artifact}, {artifact:kind} of {god:titled}, for what it was and cast it out into the wilds of {@region}.` | yes |
+
+P5-11b 5.4 and 6.2 (0.33.0) change this template to `{figure:bare}{role?| the Wise|| the Unbowed| the Steadfast} of {civilization} saw the evil in {artifact}, {artifact:kind} of {god:titled}, and cast it out …`; the row above is the 0.32.0 text.
 
 `@causes` takes the first cause whose kind is listed (P3-04 8.4), so the prefix appears only when the casting-out ends a line of corruptions. Samples (illustrative): `Aldric II the Wise of the Kingdom of Cear saw the Crown of Aldmar, a crown of Ghor the Red Banner, for what it was and cast it out into the wilds of the Greyfells.` · `Mindful of a bearer turned by it, Maela the Steadfast of the Gub Horde saw Driz, a spear of Kraalzo the Red Banner, for what it was and cast it out into the wilds of the Hollow Downs.` Salience 50, as the corruption it answers.
 
@@ -402,7 +422,7 @@ Both subsystems already hold `figures_`; conflict holds `artifacts_`.
 3. **Replay.** The successful corruption draws of P5-11's replay (invariants 12 and 17) are exactly the events 117, 118 and 119 of kept and borne exposures. The reference replays stream 130 at each successful draw with 5.2's q, using the tested set, and finds a 119 exactly where u < q and a 117 or 118 where u ≥ q or the pair was already tested. Faith exposures give 117 only.
 4. After an event 119, the artifact's holding opened by it is open at E: it stays in state 4 at the same place to E. Its cell (`x`, `y`) lies in region `region` (checked against the `region` layer). It is the height cell of 5.3 when one existed at the event, else the seed cell, with `settlement` and `site` as 5.3's table.
 4a. Every `artifact_made` has `gift` as 6.3. Every one whose god is of camp 2 renders `offered … to` and no `In answer to` for the four evil occasions.
-5. **Citations.** Every `sacked` whose taker had a warlike corruption in force at the sack's step cites it, provided `corrupt_ruler_sack_permille` > 0; and the same holds for C4 to C6 by their conditions. No event of these kinds cites an event 117 not in force at its year or of another realm. C1 and C2 as P5-11 invariants 11 and 15.
+5. **Citations.** Every `sacked` whose taker had a warlike corruption in force at the sack's step cites it, provided `corrupt_ruler_sack_permille` > 0; and the same holds for C4 to C6 by their conditions. No event of these kinds cites an event 117 not in force at its year or of another realm. C1 and C2 as P5-11 invariants 11 and 15. As built: the sack of a falling refuge (P3-06 20.1, cited by a `refugees_settled`) has no sack chance for C3's term to sway and cites nothing (P11a-R4); with `corrupt_battle_permille` > 0, every battle won by a side whose general carries a `bearer_corrupted` cites it (L-11, 4 row B).
 6. **Epithets.** With the shipped data, every figure named by an event 118, or recorded ruler of an event 117, carries its role's corrupted epithet. Every figure named by an event 119 and by no corruption carries its role's cast-out epithet. No other figure carries those six texts.
 7. **Report.** No chronicle sentence of an event e names a figure f with its epithet when e < `epithet_event(f)`. Every grouped line covers two or more listed events of one kind and one year.
 8. Every invariant of P5-11 holds, with 6.7's sentence and 6.10 item 6 as amended.
@@ -440,6 +460,8 @@ Both subsystems already hold `figures_`; conflict holds `artifacts_`.
 | **T16** (guard) | repeated battles | ≤ 2 per thousand; see 15.3 |
 | **timing** | `generate` seed 0 1024 release | ≤ +0.1 s over 0.31.0 |
 
+**As built (lead rulings, `proposals.md`, 2026-11-29):** L-12 drops CI2's floor (a ruler-corruption sack in at least 5 worlds of a sample); the sack term stays, at 1000. L-13 restates CB2's floor for corrupted heroes to at least 5 per 100 worlds. L-14 restates T16 as a pooled bound: at most 2 repeated battles per thousand over seeds 0 to 199. L-15 restates CI1 to at least 15% pooled for this stage. Measured at the merge (0.32.0, A and B): corruptions ending in a casting out 24.5% and 21.5%; a casting out in 29 and 36 worlds; CI1 22.5% and 10.9% (16.0% pooled; 77 battles cite a Butcher); a corrupted general or hero in 26 and 38 worlds; corrupted heroes 5 and 6 per 100 worlds; T16 2.60 and 1.23 (1.90 pooled); wars median 26 and 25; standing settlements 84.5 and 86.
+
 ### 15.2 Calibration (data only, a separate agent, in this order; history replayed on cached geography, checked equal to `generate`)
 
 1. CO1 by `cast_out_permille` (all three together), then CO4 and CO2 by the bonuses (`cast_temper_permille`, `cast_skill_permille`, `cast_slayer_permille`) and `cast_max_permille`.
@@ -460,6 +482,8 @@ No conflict value moves. If T16 on A ∪ B pooled is at most 2 but A alone is no
 ## 16. Tests required
 
 The new tests go to `worldgen-tests-artifacts` and `-artifacts-property` (the property file split into `-artifacts-property-a` and `-b` first if either would run above 1700 s on `windows-msvc-debug`), and the history-report tests to `-history-report`. None goes to the `windows-msvc-debug` entries that already run above 1700 s.
+
+As built: the P5-11a tests are their own CTest entries `worldgen-tests-artifacts-p511a` (unit and report files), `-artifacts-p511a-property-a` (with the reader file), `-b` (shipped seeds, determinism, resume and the slow suite) and `-c` (I3, I4 and the golden case; split from `-b` at integration), with the adapter `p5_11a_api.hpp` and the helpers `p5_11a_property_common.hpp`. Golden file `p5-11a-followups.txt` (from `p5_11a_followups_reference.py`), fixture H22 `h22-v13.toml` (from `p5_11a_h22_fixture.py`). In the viewer, the artifacts check B17 expects kinds 111 to 119 (10.1 named B16, which is the pantheon check), and a new check B18 (option `--expect-cast-out`) runs on a fifth check world, seed 42 at 512 (seed 43 from 0.33.0).
 
 1. **Data**: the nine `history.artifacts` fields (bounds, absence, negative temper values); the deed `cast_out`; `figures_epithet_deed_first` (each failure, its message); the reordered shipped list.
 2. **Casting out, unit** (fixtures with a hand-placed evil artifact, kept and borne):
@@ -538,6 +562,14 @@ Every world file and every history golden is re-recorded once, after the cross-p
 - **L-8** (8.4): the summary order puts evil artifacts first, sorted by their corruptions. The full level stays in id order. The seat is the capital at E.
 - **L-9** (4, C3): a new sack term for a warlike-corrupted ruler's side (`corrupt_ruler_sack_permille`, start 300), so that sacks have a corruption to cite. Without it, C3 has nothing to cite, since the sack chance reads no temper.
 
+L-1 to L-10 were approved by the lead (`proposals.md`, 2026-11-29). Rulings after calibration, written into this revision:
+
+- **L-11** (4 row B, 9): the Butcher gives no quarter (`corrupt_battle_permille` 250).
+- **L-12** (15.1): CI2's floor dropped; the ruler sack term at 1000.
+- **L-13** (15.1): corrupted heroes at least 5 per 100 worlds.
+- **L-14** (15.1): T16 pooled over seeds 0 to 199.
+- **L-15** (15.1, 5.1): CI1 at least 15% pooled for this stage; a ruler corrupted through the faith is never tested for casting out.
+
 ## 22. Questions for Paul
 
 The ids are Q-P5-11a-1 to 3. The lead adds rows for them to `docs/questions-for-paul.md`.
@@ -555,3 +587,4 @@ The ids are Q-P5-11a-1 to 3. The lead adds rows for them to `docs/questions-for-
 ## Revision notes
 
 - r1 (2026-11-29): first text, from the critic's review, Paul's five answers, the lead's merge rulings and the audit. Amended in place the same day for Paul's two scope changes: F4 is in scope (6.3: value `gift`, the template), and a cast-out artifact must have a definite place for P6 (5.3, reader check 4, invariant 4). F7 is deferred to P6.
+- r2, as built, 2026-12-01 (text only; no rule changed, no world byte): 4 the Butcher's battle rule as row B (L-11, P11a-R1), the sack causes (R11a-7), C4 to C6 as built (R11a-6), and the note on `spoils_permille_drawn` (audit A1, fixed in P5-11b); 5.1 faith exposures (L-15); 5.2 the sight test reads the reign in place when the pass runs (audit A2, P5-11b 9), the shipped `cast_out_permille`, a pointer to P5-11b 5.3; 5.3 `height_cell` and the fallback (R11a-2); 5.4 R11a-3 and R11a-5; 5.5 R11a-4; 6.2 R11a-9 and a pointer to P5-11b 5.4; 6.3 the leading map is the nine shipped words, `tower_founded` and `book_written` deleted (R11a-1, P11a-R2, P5-11b 9); 8.4 R11a-11 and a pointer to P5-11b 10.4; 8.6 the deed order (P11a-R3); 8.7 `battles_by_butchers` and the battle citations in `corruptions_cited`; 9 `corrupt_battle_permille` and the shipped values; 10.2 a pointer to P5-11b's template; 13 item 5 the refuge sack (P11a-R4) and L-11; 15.1 L-12 to L-15 and the merge's measurements; 16 the CTest entries, B17 and B18 as built; 21 L-11 to L-15.
