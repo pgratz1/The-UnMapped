@@ -942,7 +942,7 @@ TEST_CASE("P1-06 2: the stage reads neither coast_dist, temperature, rainfall no
 // --- Schema 5 (P0-02 amendment 17; 10.1 test 6) ------------------------------------------------------
 
 TEST_CASE("P0-02 amendment 17, 10.1 test 6: --until none: three empty region tables (schema 10 since P5-03: 45 pages, 184320 bytes)") {
-    CHECK(worldgen::db::SCHEMA_VERSION == 15);
+    CHECK(worldgen::db::SCHEMA_VERSION == 16);
     dbtest::TempDir dir("regions-schema");
     REQUIRE(worldgen::generate_world(params_for(1, 512, std::string("none")), content(), dir.file("e.db"),
                                      worldgen::db::Overwrite::refuse)

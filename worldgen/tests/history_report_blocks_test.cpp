@@ -124,7 +124,7 @@ TEST_CASE("P3-07 6.2, 6.3, 6.4, 6.5, r17 24.4 and 24.6 on H1: header, [settings]
                                         "seed = 101", "seed_phrase =", "map_size = 512", "history_span = 3000",
                                         "history_detail = normal", "races = elf,goblin", "civs_per_race = auto",
                                         "event_intensity = normal", "monster_pressure = normal",
-                                        "divine_activity = normal", "divine_script =", "generator_version = 0.33.0"});
+                                        "divine_activity = normal", "divine_script =", "generator_version = 0.34.0"});
     CHECK(block(s, "[ages]") ==
           std::vector<std::string>{
               "a1 The Age of Elves: 0-1499, 1500 years; Elves (ra1) made by Fielie (g1, good); 1 civilization founded: "
@@ -676,7 +676,12 @@ TEST_CASE("P3-07 5.1: digest_history on H1 (peaks, counts, milestones, relations
     for (const auto& kv : d.stats) {
         stats.emplace_back(kv.first, kv.second == std::numeric_limits<std::int64_t>::min() ? -1 : kv.second);
     }
-    CHECK(stats == hrtest::stats_list(full("h1-war-and-ruin")));   // r19 25.7 item 4: full's block
+    // FA-01 16.1: the text statistic blights_by_strength closes the block and is not in d.stats
+    auto listed = hrtest::stats_list(full("h1-war-and-ruin"));
+    REQUIRE_FALSE(listed.empty());
+    CHECK(listed.back().first == "blights_by_strength");
+    listed.pop_back();
+    CHECK(stats == listed);   // r19 25.7 item 4: full's block
     // H2: fewer than six events of the civilization, and none of the peaks
     const auto r2 = hrtest::open_world(hrtest::fixture_world("h2-minimal"));
     auto t2 = worldgen::history::read_history_tables(r2);

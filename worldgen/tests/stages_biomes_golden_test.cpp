@@ -654,7 +654,7 @@ TEST_CASE("P1-04 2, 10.1 test 9: each precondition violation is fatal with the p
 // --- Schema 4 (section 3, P1-03 3, P1-00 9.2, P0-02 amendment 16) ------------------------------
 
 TEST_CASE("P1-04 3, 10.1 test 9: SCHEMA_VERSION 4; DDL of meta, layer, pass, biome (schema 3), climate (schema 4)") {
-    CHECK(worldgen::db::SCHEMA_VERSION == 15);  // P3-03 5.1; 9 since P5-02
+    CHECK(worldgen::db::SCHEMA_VERSION == 16);  // P3-03 5.1; 9 since P5-02
     REQUIRE(worldgen::db::DDL_STATEMENTS.size() == 40U);  // schema 9: P5-02 11.1; schema 8: region_name (P5-12 7.2)
     CHECK(worldgen::db::DDL_STATEMENTS[0].substr(0, 18) == "CREATE TABLE meta ");
     CHECK(worldgen::db::DDL_STATEMENTS[1].substr(0, 19) == "CREATE TABLE layer ");

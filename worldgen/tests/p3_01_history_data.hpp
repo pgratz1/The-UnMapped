@@ -2131,64 +2131,64 @@ battle_permille = 50
 hunt_permille = 60
 claim_permille = 150
 )";
-inline constexpr std::string_view VASSALAGE_TOML = R"(# FA-01 13.2 (generator 0.34.0): vassalage, the `zero` tuning of 20.3
-# (every chance 0), so that the worlds of these data are unchanged in behaviour (integration part 1).
+inline constexpr std::string_view VASSALAGE_TOML = R"(# Vassalage (spec FA-01 13.2). Generator 0.34.0. Interim starting values,
+# to calibrate (FA-01 17.3).
 [history.vassalage]
-vassals_max = 0
-submit_permille = 0
-submit_force_permille = 1000
-submit_min_disposition = -1000
-submit_full_disposition = 1000
-submit_disposition_floor = 1000
-submit_temper_overlord = { steady = 1000, warlike = 1000, peaceable = 1000, grasping = 1000, just = 1000 }
-submit_temper_vassal = { steady = 1000, warlike = 1000, peaceable = 1000, grasping = 1000, just = 1000 }
-submit_max_permille = 1000
-threat_permille = 0
-threat_force_permille = 1000
+vassals_max = 3
+submit_permille = 550
+submit_force_permille = 700
+submit_min_disposition = -700
+submit_full_disposition = 400
+submit_disposition_floor = 150
+submit_temper_overlord = { steady = 1000, warlike = 800, peaceable = 1200, grasping = 1400, just = 1100 }
+submit_temper_vassal = { steady = 1000, warlike = 500, peaceable = 1400, grasping = 900, just = 1000 }
+submit_max_permille = 900
+threat_permille = 15
+threat_force_permille = 350
 tribute_years = 50
-tribute_permille = 0
-tribute_temper = { steady = 1000, warlike = 1000, peaceable = 1000, grasping = 1000, just = 1000 }
-call_defend_permille = 0
-call_attack_permille = 0
-call_weary_years = 0
-call_weary_permille = 1000
-call_busy_permille = 0
-call_temper = { steady = 1000, warlike = 1000, peaceable = 1000, grasping = 1000, just = 1000 }
-call_cold_floor = 1000
-forfeit_permille = 0
-refuse_grudge = 0
-defiance_max = 0
-protect_permille = 0
-protect_temper = { steady = 1000, warlike = 1000, peaceable = 1000, grasping = 1000, just = 1000 }
+tribute_permille = 20
+tribute_temper = { steady = 1000, warlike = 1000, peaceable = 700, grasping = 1500, just = 1000 }
+call_defend_permille = 850
+call_attack_permille = 750
+call_weary_years = 50
+call_weary_permille = 900
+call_busy_permille = 100
+call_temper = { steady = 1000, warlike = 1200, peaceable = 700, grasping = 700, just = 1100 }
+call_cold_floor = 500
+forfeit_permille = 30
+refuse_grudge = 100
+defiance_max = 2
+protect_permille = 600
+protect_temper = { steady = 1000, warlike = 1200, peaceable = 900, grasping = 600, just = 1300 }
 vassal_wars_max = 2
-abandoned_years = 0
-rebel_permille = 0
-rebel_max_permille = 1000
-rebel_min_years = 0
-rebel_bar_years = 0
-rebel_force_permille = 1000
-rebel_strength_cap = 1000
-rebel_busy_permille = 1000
-rebel_hate_permille = 0
-rebel_abandoned_permille = 1000
-rebel_temper = { steady = 1000, warlike = 1000, peaceable = 1000, grasping = 1000, just = 1000 }
-rebel_overlord_temper = { steady = 1000, warlike = 1000, peaceable = 1000, grasping = 1000, just = 1000 }
-weak_force_permille = 0
+abandoned_years = 150
+rebel_permille = 6
+rebel_max_permille = 300
+rebel_min_years = 50
+rebel_bar_years = 150
+rebel_force_permille = 700
+rebel_strength_cap = 2000
+rebel_busy_permille = 1500
+rebel_hate_permille = 1000
+rebel_abandoned_permille = 3000
+rebel_temper = { steady = 1000, warlike = 1600, peaceable = 500, grasping = 1200, just = 800 }
+rebel_overlord_temper = { steady = 1000, warlike = 1100, peaceable = 700, grasping = 1400, just = 600 }
+weak_force_permille = 600
 weak_years = 100
-release_permille = 0
-release_min_years = 0
+release_permille = 2
+release_min_years = 200
 release_min_disposition = 0
-release_temper = { steady = 1000, warlike = 1000, peaceable = 1000, grasping = 1000, just = 1000 }
-absorb_permille = 0
-absorb_min_years = 0
-absorb_force_permille = 0
-absorb_min_disposition = 0
-absorb_temper = { steady = 1000, warlike = 1000, peaceable = 1000, grasping = 1000, just = 1000 }
-submit_memory = 0
-join_memory = 0
-refuse_memory = 0
-rebel_memory = 0
-release_memory = 0
+release_temper = { steady = 300, warlike = 0, peaceable = 1000, grasping = 0, just = 1000 }
+absorb_permille = 1
+absorb_min_years = 300
+absorb_force_permille = 300
+absorb_min_disposition = 150
+absorb_temper = { steady = 1000, warlike = 1200, peaceable = 600, grasping = 1500, just = 800 }
+submit_memory = 30
+join_memory = 15
+refuse_memory = 30
+rebel_memory = 60
+release_memory = 40
 )";
 inline void add_artifact_files(std::map<std::string, std::string>& f) {
     f["history/artifacts.toml"] = std::string(ARTIFACTS_TOML);

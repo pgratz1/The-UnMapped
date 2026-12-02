@@ -178,7 +178,10 @@ TEST_CASE("P5-03 6.2.3: turns' causes are the pair's contributions (kinds of 6.2
                                                  "alliance_formed", "alliance_renewed", "ally_joined_war",
                                                  "spoils_shared", "arms_sold", "trade_opened", "ally_refused",
                                                  "alliance_betrayed", "spoils_withheld", "ally_withdrew",
-                                                 "search_abandoned", "civ_ended"};
+                                                 "search_abandoned", "civ_ended",
+                                                 // FA-01 8.7 (0.34.0): the credits of vassalage
+                                                 "vassal_submitted", "vassal_joined_war", "vassal_refused",
+                                                 "vassal_rebelled", "vassal_freed", "overlord_defended"};
     for (const std::uint64_t seed : stress_seeds()) {
         CAPTURE(seed);
         const p503check::World w = p503run::stage_fixture(seed, p503api::relations_small_content());

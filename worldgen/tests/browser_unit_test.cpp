@@ -200,6 +200,12 @@ TEST_CASE("P4-05 10.2 item 2: event_group for every key of 4.4, every compiled k
         {EventGroup::artifacts,
          {"artifact_made", "artifact_taken", "artifact_lost", "artifact_hoarded", "artifact_recovered",
           "artifact_buried", "artifact_corrupted", "bearer_corrupted", "artifact_cast_out", "tyranny"}},   // P5-11b 6.1: kind 120
+        // FA-01 14.1: 121 to 124, 126 and 128 in alliances; 125 in war; 127 in realms
+        {EventGroup::alliances,
+         {"vassal_submitted", "vassal_tribute", "vassal_joined_war", "vassal_refused", "vassal_freed",
+          "overlord_defended"}},
+        {EventGroup::war, {"vassal_rebelled"}},
+        {EventGroup::realms, {"vassal_absorbed"}},
     };
     std::size_t n = 0;
     for (const auto& [g, keys] : table) {

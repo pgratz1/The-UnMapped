@@ -209,7 +209,7 @@ void check_shipped_values(const wd::ContentSet& c) {
     }
     const wd::KindContent* history = c.find_kind("history");
     REQUIRE(history != nullptr);
-    REQUIRE(history->definitions.size() == 12U);   // pantheon (P5-08 4.2); figures (P5-06);   // alliances (P5-04 4.2);  // relations (P5-03 4.2); chronology, conflict (P3-06 12.1), engine, monsters (P5-02 4.3), peoples (P3-05 12.1), renaming (P5-12 4), report (P3-04 4)
+    REQUIRE(history->definitions.size() == 13U);   // vassalage (FA-01 13.2);   // pantheon (P5-08 4.2); figures (P5-06);   // alliances (P5-04 4.2);  // relations (P5-03 4.2); chronology, conflict (P3-06 12.1), engine, monsters (P5-02 4.3), peoples (P3-05 12.1), renaming (P5-12 4), report (P3-04 4)
     CHECK(history->definitions[0].id == "alliances");   // P5-04 4.2: ids in byte order
     CHECK(history->definitions[1].id == "artifacts");   // P5-11 4.3
     const wd::Definition& chrono = history->definitions[2];
@@ -271,7 +271,7 @@ TEST_CASE("P3-01 3-5: the production registry holds race, culture and history be
     CHECK(history.directory == "history");
     CHECK(history.required);
     REQUIRE(history.has_fixed_ids());
-    REQUIRE(history.id_schemas.size() == 12U);   // P5-11 4.3: artifacts   // P5-08: pantheon;   // P5-06: figures;   // P5-04 4.2: alliances  // P3-01 5: chronology; engine and report from P3-04; peoples P3-05; conflict P3-06;
+    REQUIRE(history.id_schemas.size() == 13U);   // FA-01 13.2: vassalage   // P5-11 4.3: artifacts   // P5-08: pantheon;   // P5-06: figures;   // P5-04 4.2: alliances  // P3-01 5: chronology; engine and report from P3-04; peoples P3-05; conflict P3-06;
                                                // renaming P5-12 (r16 5.4); monsters P5-02 4.3; relations P5-03 4.2
     CHECK(history.id_schemas[0].id == "alliances");   // P5-04 4.2
     CHECK(history.id_schemas[1].id == "artifacts");   // P5-11 4.3
@@ -285,6 +285,7 @@ TEST_CASE("P3-01 3-5: the production registry holds race, culture and history be
     CHECK(history.id_schemas[9].id == "relations");   // P5-03 4.2
     CHECK(history.id_schemas[10].id == "renaming");
     CHECK(history.id_schemas[11].id == "report");
+    CHECK(history.id_schemas[12].id == "vassalage");   // FA-01 13.2
     const wd::Schema* chrono = history.schema_for("chronology");
     REQUIRE(chrono != nullptr);
     REQUIRE(chrono->checks().size() == 1U);
@@ -402,7 +403,7 @@ TEST_CASE("P3-01 8.1 test 1: game/data and the two fixture roots hold the listin
         CHECK(std::filesystem::is_regular_file(data / f));
     }
     // P3-01 5: "a file for a future id must not be committed early".
-    CHECK(directory_from_disk(data, "history").entries.size() == 12U);  // pantheon.toml from 0.30.0 (P5-08 4.2); figures.toml from 0.27.0 (P5-06); alliances.toml from 0.26.0 (P5-04 4.2),
+    CHECK(directory_from_disk(data, "history").entries.size() == 13U);  // vassalage.toml from 0.34.0 (FA-01 13.2); pantheon.toml from 0.30.0 (P5-08 4.2); figures.toml from 0.27.0 (P5-06); alliances.toml from 0.26.0 (P5-04 4.2),
                                                                          // relations.toml from 0.24.0 (P5-03 4.2),
                                                                          // conflict.toml from 0.16.0 (P3-06 12.1),
                                                                          // renaming.toml from 0.22.0 (P5-12 4),
@@ -602,6 +603,7 @@ TEST_CASE("P3-01 3 race_order_dense: against the directory, naming the smallest 
         history_data::add_monster_files(f);   // P5-02 4.1 to 4.3
         history_data::add_pantheon_files(f);   // P5-08 4.1, 4.2: the kind god and history.pantheon
         history_data::add_artifact_files(f);   // P5-11: the kind artifact and history.artifacts
+        f["history/vassalage.toml"] = std::string(history_data::VASSALAGE_TOML);   // FA-01 13.2
         at_directory(only_error(load(f)), "races", "race_order_dense", "race",
                      "orders must be 1 to 1 without gaps; 1 is missing");
     }
@@ -632,6 +634,7 @@ TEST_CASE("P3-01 3 race_order_dense: against the directory, naming the smallest 
         history_data::add_monster_files(f);   // P5-02 4.1 to 4.3
         history_data::add_pantheon_files(f);   // P5-08 4.1, 4.2: the kind god and history.pantheon
         history_data::add_artifact_files(f);   // P5-11: the kind artifact and history.artifacts
+        f["history/vassalage.toml"] = std::string(history_data::VASSALAGE_TOML);   // FA-01 13.2
         const Load l = load(f);
         INFO(dump(l));
         CHECK(l.ok());
@@ -732,7 +735,7 @@ TEST_CASE("P3-01 5: a history file for an unregistered id is an error at its hea
     // P3-01 5 (revised): the registered ids, each in single quotes.
     CHECK(e.message ==
           "unknown id 'deities' for kind 'history'; expected one of 'alliances', 'artifacts', 'chronology', 'conflict', 'engine', 'figures', 'monsters', 'pantheon', "
-          "'peoples', 'relations', 'renaming', 'report'");   // relations: P5-03 4.2
+          "'peoples', 'relations', 'renaming', 'report', 'vassalage'");   // relations: P5-03 4.2; vassalage: FA-01
 }
 
 TEST_CASE("P3-01 5: history/ without chronology.toml is a missing definition against the directory") {

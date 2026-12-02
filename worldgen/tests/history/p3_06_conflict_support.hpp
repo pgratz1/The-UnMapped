@@ -64,6 +64,8 @@ inline constexpr std::int64_t k_hold_lost = 96;   // P5-07 8.1: a warren lost to
 inline constexpr std::int64_t k_ally_joined_war = 68, k_allied_battle = 71;
 // P5-06 11.1 (generator 0.27.0): battle_led, a battle kind with the same meaning.
 inline constexpr std::int64_t k_battle_led = 85;
+// The kinds whose events open a joined war row (P5-04 7.6; FA-01 4.2 and 4.3: 123 and 128).
+inline bool is_joined_kind(std::int64_t k) { return k == k_ally_joined_war || k == 123 || k == 128; }
 inline bool is_battle_kind(std::int64_t k) {
     return k == k_battle || k == k_battle_at_pass || k == k_allied_battle || k == k_battle_led;
 }
@@ -468,7 +470,7 @@ inline std::vector<std::string> stats_lines_06(const Tables& t, const eng::Histo
     auto rel_kind = [](const Row& r) { return r[4].bytes; };
     std::int64_t enmity = 0, peace = 0, total = 0, mx = 0;
     // P5-04 10.4: a war row opened by an ally_joined_war is an ally's, not a war
-    const auto joined = [&](const Row& r) { return rel_kind(r) == "war" && x.kind(at(r, 7)) == k_ally_joined_war; };
+    const auto joined = [&](const Row& r) { return rel_kind(r) == "war" && is_joined_kind(x.kind(at(r, 7))); };   // FA-01: 123, 128 too
     for (const Row& r : t.relation) {
         enmity += rel_kind(r) == "enmity" ? 1 : 0;
         peace += rel_kind(r) == "peace" ? 1 : 0;
@@ -1067,7 +1069,21 @@ inline void check_invariants_09(const Tables& t, const eng::HistoryInputs& in, c
             for (const std::int64_t kid : x.kids(id)) costs += (is_cede(x.kind(kid)) || x.kind(kid) == k_tribute) ? 1 : 0;
             // one cession or one tribute per won war; a truce or a war given up (r10 20.17) costs nothing
             CHECK(costs <= (won ? 1 : 0));
-            if (won && costs == 0) {
+            // FA-01 3.1: a submission (121 citing the ending) replaces the cost; 5.2: a rebel that wins an
+            // independence war (its declaration's claim cites a 125) pays nothing and is paid nothing
+            bool fa01_free = false;
+            for (const std::int64_t kid : x.kids(id)) fa01_free = fa01_free || x.kind(kid) == 121;
+            for (const Row& r : t.relation) {
+                if (r[4].bytes != "war" || is_null(r[6]) || at(r, 8) != id) continue;
+                const auto cs = x.causes.find(at(r, 7));
+                if (cs == x.causes.end()) continue;
+                for (const std::int64_t cl : cs->second) {
+                    const auto cc = x.causes.find(cl);
+                    if (!is_claim(x.kind(cl)) || cc == x.causes.end()) continue;
+                    for (const std::int64_t rb : cc->second) fa01_free = fa01_free || x.kind(rb) == 125;
+                }
+            }
+            if (won && costs == 0 && !fa01_free) {
                 // the exception of 20.3 / P3-09 10: the loser was its race's last alive civilization (a last
                 // refuge); from r10 concealed people are in presence and pay like any (20.21 item 3)
                 const std::int64_t loser = x.role1(id, 2), race = at(*x.cv.at(loser), 2);
@@ -1116,7 +1132,7 @@ inline void check_invariants_10(const Tables& t, const wd::ContentSet& content) 
     std::map<std::int64_t, std::int64_t> war_of_end;
     for (const Row& r : t.relation) {
         // P5-04 10.4: the principal war rows only (an ally's joined row closes with the same end)
-        if (r[4].bytes == "war" && !is_null(r[6]) && x.kind(at(r, 7)) != k_ally_joined_war) {
+        if (r[4].bytes == "war" && !is_null(r[6]) && !is_joined_kind(x.kind(at(r, 7)))) {   // FA-01: 123, 128 too
             war_of_end[at(r, 8)] = at(r, 7);
         }
     }
@@ -1269,7 +1285,7 @@ inline std::vector<std::string> invariants_19(const Tables& t, const wd::Content
     std::map<std::int64_t, std::int64_t> war_of_end;
     for (const Row& r : t.relation) {
         // P5-04 10.4: the principal war rows only (an ally's joined row closes with the same end)
-        if (r[4].bytes == "war" && !is_null(r[6]) && x.kind(at(r, 7)) != k_ally_joined_war) {
+        if (r[4].bytes == "war" && !is_null(r[6]) && !is_joined_kind(x.kind(at(r, 7)))) {   // FA-01: 123, 128 too
             war_of_end[at(r, 8)] = at(r, 7);
         }
     }
@@ -1381,7 +1397,7 @@ inline R17 invariants_r17(const Tables& t, const wd::ContentSet& content) {
     std::map<std::int64_t, std::int64_t> war_of_end;
     for (const Row& r : t.relation) {
         // P5-04 10.4: the principal war rows only (an ally's joined row closes with the same end)
-        if (r[4].bytes == "war" && !is_null(r[6]) && x.kind(at(r, 7)) != k_ally_joined_war) {
+        if (r[4].bytes == "war" && !is_null(r[6]) && !is_joined_kind(x.kind(at(r, 7)))) {   // FA-01: 123, 128 too
             war_of_end[at(r, 8)] = at(r, 7);
         }
     }
@@ -1736,19 +1752,41 @@ inline std::string open_claims_line(const Tables& t) {
     // 6.3, 6.4 (lead ruling): an alliance_formed drops the pair's claims both ways (the reference's
     // open_claims_from_rows)
     std::map<std::int64_t, std::vector<std::pair<std::int64_t, std::int64_t>>> joined_by_end;
+    // FA-01 4.2, 4.3: a vassal's call (123) and an overlord's protection (128) join through the same seam (joiner
+    // role 1, enemy role 3), and their rows are joined rows
+    const auto joins = [&x](std::int64_t e) {
+        const std::int64_t k = x.kind(e);
+        return k == k_ally_joined_war || k == 123 || k == 128;
+    };
     for (const Row& r : t.relation) {
-        if (r[4].bytes == "war" && !is_null(r[6]) && x.kind(at(r, 7)) == k_ally_joined_war) {
+        if (r[4].bytes == "war" && !is_null(r[6]) && joins(at(r, 7))) {
             joined_by_end[at(r, 8)].push_back({at(r, 1), at(r, 3)});
         }
     }
+    // FA-01 3.3 step 3: a submission (121) forgives V and each of {O} u A(O) u Vas(O) in force before it, both ways
+    const auto in_force_before = [](const Row& r, std::int64_t e) {
+        return at(r, 7) < e && (is_null(r[6]) || at(r, 8) > e);
+    };
     const auto drop = [&last](std::int64_t p, std::int64_t q) {
         last.erase(std::make_pair(p, q));
         last.erase(std::make_pair(q, p));
     };
     for (const Row& e : t.event) {
         const std::int64_t id = at(e, 0), k = at(e, 3);
-        if (k == k_ally_joined_war || k == 70) {   // ally_joined_war, ally_withdrew: roles ally (1), enemy (3)
+        if (joins(id) || k == 70) {   // ally_joined_war, ally_withdrew, 123, 128: roles joiner (1), enemy (3)
             drop(x.role1(id, 1), x.role1(id, 3));
+        }
+        if (k == 121) {
+            const std::int64_t v = x.role1(id, 1), o = x.role1(id, 2);
+            drop(v, o);
+            for (const Row& r : t.relation) {
+                if (!in_force_before(r, id)) continue;
+                if (r[4].bytes == "alliance" && (at(r, 1) == o || at(r, 3) == o)) {
+                    drop(v, at(r, 1) == o ? at(r, 3) : at(r, 1));
+                } else if (r[4].bytes == "vassal" && at(r, 3) == o && at(r, 1) != v) {
+                    drop(v, at(r, 1));
+                }
+            }
         }
         if (k == k_peace || k == k_truce || k == k_war_won || k == k_search_abandoned) {
             const auto it = joined_by_end.find(id);

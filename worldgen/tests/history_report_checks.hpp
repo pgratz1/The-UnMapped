@@ -136,6 +136,7 @@ public:
         claims_ = ids({"claim", "claim_settlements"});
         spread_ = ids({"plague_spread"});
         corrupted_ = ids({"artifact_corrupted"});
+        butcher_ = ids({"bearer_corrupted"});   // FA-01 10 F7 (b)
         quiet_ = ids({"quiet_stretch"});
         const auto* decl = cat.find("war_declared");
         const auto* search = cat.find("search_abandoned");
@@ -250,7 +251,14 @@ public:
             if ((claims_.count(k) != 0U && !deed_claim()) || spread_.count(k) != 0U) {
                 bad.push_back(ex + "a claim or plague_spread");
             }
-            if (battles_.count(k) != 0U && (!d || last_battle(*d) != x) && !renaming_cause(x, shown)) {
+            // FA-01 10 F7 (b): a battle citing a bearer_corrupted is a summary candidate in its own right
+            const auto butchers = [&]() {
+                for (const std::int64_t y : view_.event(x)->causes) {
+                    if (butcher_.count(kind(y)) != 0U) return true;
+                }
+                return false;
+            };
+            if (battles_.count(k) != 0U && (!d || last_battle(*d) != x) && !renaming_cause(x, shown) && !butchers()) {
                 bad.push_back(ex + "not its war's last battle");   // r21 26.5 item 1: or a shown renaming's cause
             }
         }
@@ -275,7 +283,7 @@ private:
     }
     worldgen::history::HistoryView view_;
     std::set<std::int64_t> W_, EW_, battles_, renamed_, falls_, conseq_, claims_, spread_, quiet_, excluded_,
-        corrupted_;
+        corrupted_, butcher_;
     std::map<std::int64_t, std::int64_t> rows_, ended_by_, war_, last_battle_;
     std::map<std::int64_t, std::vector<std::int64_t>> kids_;
 };

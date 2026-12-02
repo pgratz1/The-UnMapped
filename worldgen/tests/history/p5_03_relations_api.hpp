@@ -306,7 +306,13 @@ inline wd::ContentSet figures_zero_of(const wd::ContentSet& base0) {
     for (const char* a : {"distant", "normal", "meddling"}) activity.add(a, V(0));
     const wd::ContentSet pan = with_history(fig, "pantheon", {{"activity_permille", wd::Value::record(std::move(activity))}});
     // P5-11 (0.31.0), spec 4.3 and 14: the artifacts at their zero (the `zero` tuning: `occasions` empty).
-    return with_history(pan, "artifacts", {{"occasions", wd::Value::array({})}});
+    const wd::ContentSet art = with_history(pan, "artifacts", {{"occasions", wd::Value::array({})}});
+    // FA-01 (0.34.0), 13.2 and I0 of 18: vassalage with every rule off (the gates of 3.1 A6, 3.2 B5, 5.1 R4, 6.2,
+    // 6.3 and 6.4 at 0; no bond is ever made), since the configurations "without" a subsystem install no vassalage.
+    return with_history(art, "vassalage",
+                        {{"vassals_max", V(0)}, {"submit_permille", V(0)}, {"threat_permille", V(0)},
+                         {"rebel_permille", V(0)}, {"weak_force_permille", V(0)}, {"release_permille", V(0)},
+                         {"absorb_permille", V(0)}});
 }
 inline wd::ContentSet alliances_zero_of(const wd::ContentSet& base) {
     return figures_zero_of(without_origin_allies(

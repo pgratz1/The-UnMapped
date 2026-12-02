@@ -269,6 +269,8 @@ inline std::string with_p506_templates(std::string t) {
         "{attacker} sacked {@settlement} of {defender}{@causes:bearer_corrupted=and took no prisoners| |};");
     rep("Hating the {race:plural}, {civilization} drove them out",
         "{turned?Turned against|Hating} the {race:plural}, {civilization}{civilization:under} drove them out");
+    // FA-01 10 F1 (0.34.0): the expulsion deed's dark clause
+    rep("{turned?Turned against|Hating} the {race:plural}", "{turned?Its heart turned by a dark gift against|Hating} the {race:plural}");
     rep("Coveting its ally's land}", "Coveting its ally's land|Its heart turned by a dark gift}");
     rep("{figure}, who had claimed the throne of {civilization}, {hosted?went into exile with |fled into the wilds}",
         "{figure}, {driven?who had claimed the throne of|||the general of|the hero of} {civilization}, "

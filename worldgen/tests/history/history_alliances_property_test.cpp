@@ -39,6 +39,16 @@ const wd::ContentSet& alliances_small() {
         "conflict", {{"allied_strain_permille", V(1000)}});
     return c;
 }
+// FA-01 integration part 3 (reading L-V14): 18.3's coverage case (every kind of 63 to 78 happens) runs with vassalage
+// off (its gates at 0, the I0 of FA-01 18), since with the shipped vassalage the bound pairs of these seeds never
+// spurn an alliance or withhold a share; the invariants of 13 are also checked with vassalage on (below).
+const wd::ContentSet& alliances_small_free() {
+    static const wd::ContentSet c = p503api::with_history(
+        alliances_small(), "vassalage",
+        {{"vassals_max", V(0)}, {"submit_permille", V(0)}, {"threat_permille", V(0)}, {"rebel_permille", V(0)},
+         {"weak_force_permille", V(0)}, {"release_permille", V(0)}, {"absorb_permille", V(0)}});
+    return c;
+}
 
 // 4.2: the zero tuning of I0 (every race's origin_allies empty).
 wd::ContentSet without_origin(const wd::ContentSet& base) {
@@ -127,10 +137,10 @@ TEST_CASE("P5-04 18.3: alliances-small: the invariants of 13 hold and every kind
     std::set<std::string> seen;
     for (const std::uint64_t seed : fixture_seeds()) {
         CAPTURE(seed);
-        const eng::HistoryInputs in = small_inputs(seed, alliances_small());
-        const p503check::World w = p503check::world_of_run(p503api::history_stage(alliances_small(), in), in,
-                                                           alliances_small());
-        CHECK(p504check::violations(w, p504check::geo_of_inputs(in), p504check::data_of(alliances_small())) ==
+        const eng::HistoryInputs in = small_inputs(seed, alliances_small_free());
+        const p503check::World w = p503check::world_of_run(p503api::history_stage(alliances_small_free(), in), in,
+                                                           alliances_small_free());
+        CHECK(p504check::violations(w, p504check::geo_of_inputs(in), p504check::data_of(alliances_small_free())) ==
               std::vector<std::string>{});
         CHECK(p504check::cause_violations(w) == std::vector<std::string>{});
         const auto counts = p504check::kind_counts(w);

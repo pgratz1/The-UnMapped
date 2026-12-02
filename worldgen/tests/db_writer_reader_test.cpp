@@ -136,7 +136,7 @@ void check_header(const std::string& path) {
     CHECK(dbtest::be32(b, 52) == 0);  // largest root page (auto-vacuum)
     CHECK(dbtest::be32(b, 56) == 1);  // text encoding UTF-8
     CHECK(dbtest::be32(b, 60) == static_cast<std::uint32_t>(worldgen::db::SCHEMA_VERSION));  // user version
-    CHECK(dbtest::be32(b, 60) == 15);  // schema 12 (P5-06)
+    CHECK(dbtest::be32(b, 60) == 16);  // schema 12 (P5-06)
     CHECK(dbtest::be32(b, 64) == 0);           // incremental vacuum
     CHECK(dbtest::be32(b, 68) == 0x554E4D50U);  // application id "UNMP"
     CHECK(b[68] == 'U');
@@ -262,7 +262,7 @@ TEST_CASE("empty world for seed 0: tables, meta rows and values as in section 8 
     CHECK(worldgen::db::DDL_CLIMATE == std::string_view(SPEC_DDL_CLIMATE));
     CHECK(db.rows("SELECT count(*) FROM biome") == Rows{{"0"}});
     CHECK(db.rows("SELECT count(*) FROM climate") == Rows{{"0"}});
-    CHECK(worldgen::db::SCHEMA_VERSION == 15);
+    CHECK(worldgen::db::SCHEMA_VERSION == 16);
 
     // meta: exactly 17 rows (8 history keys since schema 6, P3-03 4.2;
     // history_end_year since schema 7, P3-04 9.4), in key order, all TEXT.
@@ -812,12 +812,12 @@ TEST_CASE("reader errors are distinct and in the order of section 9 (12.2, 14.2)
         CHECK(open_code(path) == name(ErrorCode::not_world));
         CHECK(dbtest::dir_entries(dir.path()) == before);
     }
-    SUBCASE("user_version 16") {   // a version above this build's (14)
-        const auto r = WorldReader::open(variant("uv16.db", "PRAGMA user_version = 16"));
+    SUBCASE("user_version 17") {   // a version above this build's (16)
+        const auto r = WorldReader::open(variant("uv17.db", "PRAGMA user_version = 17"));
         REQUIRE_FALSE(r.ok());
         CHECK(r.code() == ErrorCode::unsupported_schema_version);
         // "world schema version X, this build reads Y"
-        CHECK(r.error().message == "world schema version 16, this build reads 16");
+        CHECK(r.error().message == "world schema version 17, this build reads 16");
     }
     SUBCASE("user_version 8: a schema-8 (0.22.0) world is refused (P5-02 11.1)") {
         const auto r = WorldReader::open(variant("uv8.db", "PRAGMA user_version = 8"));
@@ -947,7 +947,7 @@ TEST_CASE("reader errors are distinct and in the order of section 9 (12.2, 14.2)
     SUBCASE("validation order: the earlier check wins") {
         CHECK(open_code(variant("o1.db", "PRAGMA application_id = 1; PRAGMA user_version = 10")) ==
               name(ErrorCode::not_world));
-        CHECK(open_code(variant("o2.db", "PRAGMA user_version = 16; DELETE FROM meta WHERE key = 'seed'")) ==
+        CHECK(open_code(variant("o2.db", "PRAGMA user_version = 17; DELETE FROM meta WHERE key = 'seed'")) ==
               name(ErrorCode::unsupported_schema_version));
         CHECK(open_code(variant("o3.db", "DELETE FROM meta WHERE key = 'seed'; UPDATE meta SET value = '7' WHERE key "
                                          "= 'param.map_size'")) == name(ErrorCode::meta_key_missing));

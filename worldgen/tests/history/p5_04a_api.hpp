@@ -30,7 +30,7 @@ namespace wd = worldgen::data;
 inline constexpr const char* GENERATOR_SPEC = "0.34.0";            // header
 inline constexpr std::int64_t SCHEMA_SPEC = 14;                    // header (13 at 0.29.0)
 inline constexpr std::int64_t STREAMS_SPEC = 107;                   // 2: hist.alliances.renew, the 98th
-inline constexpr std::int64_t KINDS_SPEC = 120;
+inline constexpr std::int64_t KINDS_SPEC = 128;
 inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v15";   // 12.1
 inline constexpr std::int64_t SUMMARY_MILESTONE_SALIENCE_SPEC = 40;           // 12.2 (digest.hpp)
 

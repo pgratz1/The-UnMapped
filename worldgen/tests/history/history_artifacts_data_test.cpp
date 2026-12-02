@@ -307,8 +307,8 @@ TEST_CASE("P5-11 4.3, 12.2: the smith ages and cult_return_years, appended last"
     P511_REQUIRE_INTEGRATED();
     const wd::Record& f = history_def("figures").record;
     REQUIRE(f.size() >= 2U);
-    CHECK(f.name_at(f.size() - 2U) == "smith_age_permille");
-    CHECK(f.name_at(f.size() - 1U) == "smith_age_span_permille");
+    CHECK(f.name_at(f.size() - 4U) == "smith_age_permille");   // FA-01 13.3: the two blight fields follow
+    CHECK(f.name_at(f.size() - 3U) == "smith_age_span_permille");
     for (const char* k : {"smith_age_permille", "smith_age_span_permille"}) {
         CHECK((0 <= f.get_int(k) && f.get_int(k) <= 1000));
     }

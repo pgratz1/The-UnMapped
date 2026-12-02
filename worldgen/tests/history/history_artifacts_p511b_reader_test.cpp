@@ -192,7 +192,7 @@ TEST_CASE("P5-11b 8 items 5 and 6: people_expelled's turned; no figure_died cite
     }
     if (!absent(b.died, "figure_died after an event 119")) {
         refused("F1", "INSERT INTO event_cause VALUES (" + n(b.died) + ", " + n(b.cast) + ");",
-                pre(b.died) + "figure_died cites a casting out");
+                pre(b.died) + "figure_died cites a deed of its life");   // FA-01 15.2 V13 replaces the text
     }
 }
 

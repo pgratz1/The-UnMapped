@@ -119,7 +119,7 @@ const Scene& scene() {
             for (const std::int64_t c : causes) sql += "INSERT INTO event_cause VALUES (" + e + ", " + n(c) + ");";
         };
         add("sack", "sacked", R, 2, {{1, 3, 1}, {2, 3, 2}}, {10, 20}, {});
-        add("rename", "region_renamed", R2, 0, {}, {}, {s.ev["sack"]});
+        add("rename", "region_renamed", R2, 0, {}, {3}, {s.ev["sack"]});   // FA-01 9.1: the value rule (great_sack)
         sql += "INSERT INTO region_name VALUES (" + n(R2) + ", " + n(Y) + ", 'The Ash Downs', 1, " + n(s.ev["rename"]) +
                ");";
         // monsters m1 to m6: born event (monster_appeared or undead_rose), lair site, the test event, the row

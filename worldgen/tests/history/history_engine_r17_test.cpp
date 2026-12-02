@@ -119,7 +119,19 @@ std::vector<std::string> render_all(const std::string& file, const std::vector<E
                    std::to_string(ev.vals[v].second) + ");";
         }
         // a caused kind needs a cause: the world's first event
-        if (!ev.kind.empty() && caused.at(ev.kind) == 1) sql += "INSERT INTO event_cause VALUES (" + e + ", 1);";
+        // FA-01 15.2 V11: a kind 40 cites a peace or war_won (the world's first); other caused kinds the first event
+        std::int64_t cause = 1;
+        if (ev.kind == "settlements_ceded") {
+            cause = 0;
+            for (const auto& row : rows_of(base, "event")) {
+                const std::int64_t rk = row.at(3).integer;
+                if (cause == 0 && (rk == by_key.at("peace") || rk == by_key.at("war_won"))) cause = row.at(0).integer;
+            }
+            REQUIRE(cause != 0);
+        }
+        if (!ev.kind.empty() && caused.at(ev.kind) == 1) {
+            sql += "INSERT INTO event_cause VALUES (" + e + ", " + std::to_string(cause) + ");";
+        }
         ids.push_back(eid);
     }
     const std::string path = dir.file(file);
