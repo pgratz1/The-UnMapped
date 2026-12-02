@@ -1,0 +1,32 @@
+# FA-01 20.3: golden values of vassalage (generator 0.34.0, schema 16), written by
+# worldgen/tests/reference/fa_01_vassalage_reference.py golden (the test writer's reference, never from C++ output).
+# Lines: vector <name> <count> <sha256 of the lines `args -> result`, each followed by LF> (formulas of 1, 3 to 6 and 9,
+# with the starting tuning of 13.2); streams <the seven names of 13.1, space separated>; then, at integration, per
+# world case: case <name>; table vassal_rows <sha256>; table events_121_128 <sha256>; table events_40 <sha256>;
+# stat <key> <value> (16.1). World cases (written with --inputs DIR): vassalage-small at 512 on seeds 0 to 9,
+# vassalage-forced at 512 on seed 0, zero at 512 on seed 0, shipped seed 42 at 1024. PENDING lines are placeholders
+# for the validation specialist.
+vector chain 60 5c812efae8f48ec355a44b31efc6d612d0c992c286a441e23a6031166f1bcbf4
+vector submit_p 504 b4188bc172b98ca2db19a65c86ce6c707067db92a0443b92c48f7f240857946c
+vector threat_p 108 f4b3bed928d717c2fd0d802c3a91856b888d07560b9c26a55b7a850327c3f691
+vector tribute 96 05d299043a21fee072ca34bff2a748e5b00aedd0063e424c3d19cae25a49bc78
+vector call 384 d36a7bc2868f66b35bafb94c2a9b7ce435b52474d5dc173335b4578676509aeb
+vector protect 81 8a784c2e75289ad9d387b242d69d7db12a85810f549ea28f74f79f3a5503c474
+vector rebel 432 ba225d22afc081554080f799349a371f5020fb979d6a3b1d2db34089bc338f89
+vector release_absorb 24 ca77c4935232196542ec3896b2af7b789209027f91f17cf0de67df2cc435ab57
+vector strength 6 4c4d69014db2e6b94af20930dc74e98b48b31e367cf0f317730fca5c92cd89f1
+vector telling 7 68026a73666eb87b5173e4295cc17d90899046aacd19afa9f61e791b943fa61c
+streams hist.vassalage.submit hist.vassalage.threat hist.vassalage.call hist.vassalage.protect hist.vassalage.rebel hist.vassalage.release hist.vassalage.absorb
+case vassalage-small-0-512 PENDING
+case vassalage-small-1-512 PENDING
+case vassalage-small-2-512 PENDING
+case vassalage-small-3-512 PENDING
+case vassalage-small-4-512 PENDING
+case vassalage-small-5-512 PENDING
+case vassalage-small-6-512 PENDING
+case vassalage-small-7-512 PENDING
+case vassalage-small-8-512 PENDING
+case vassalage-small-9-512 PENDING
+case vassalage-forced-0-512 PENDING
+case zero-0-512 PENDING
+case shipped-42-1024 PENDING
