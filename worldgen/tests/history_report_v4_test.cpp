@@ -52,10 +52,10 @@ std::string chronicle_line(const std::string& report, std::int64_t id) {
 
 TEST_SUITE("history") {
 
-TEST_CASE("P5-02 12.1, P5-03 17.1, P5-03a 9.1: the header is `# worldgen history v14` at both levels; the text equals the reference's") {
+TEST_CASE("P5-02 12.1, P5-03 17.1, P5-03a 9.1: the header is `# worldgen history v15` at both levels; the text equals the reference's") {
     for (const HistoryLevel level : {HistoryLevel::summary, HistoryLevel::full}) {
         const std::string t = text(level);
-        CHECK(hrtest::lines_of(t).front() == "# worldgen history v14");
+        CHECK(hrtest::lines_of(t).front() == "# worldgen history v15");
         const std::string name = level == HistoryLevel::full ? "full" : "summary";
         CHECK(worldgen::to_hex(worldgen::sha256(t)) == hrtest::golden_case("h13-v4").report.at(name));
     }
@@ -108,7 +108,7 @@ TEST_CASE("P5-02 12.4: [monsters] after [present]: every monster at full; the li
     }
     REQUIRE(heads.size() >= 10U);   // P5-03 17.2 (v5): [peoples] after [sites]; P5-04 10.2 (v7): [alliances]; P5-06 10.1 (v8): [figures]
     CHECK(std::vector<std::string>(heads.end() - 10, heads.end()) ==
-          std::vector<std::string>{"[present]", "[monsters]", "[sites]", "[peoples]", "[alliances]", "[figures]", "[pantheon]", "[cults]", "[artifacts]", "[stats]"});   // P5-11 10 item 2: [artifacts] after [cults]
+          std::vector<std::string>{"[present]", "[monsters]", "[sites]", "[peoples]", "[alliances]", "[vassalage]", "[figures]", "[pantheon]", "[cults]", "[artifacts]", "[stats]"});   // P5-11 10 item 2: [artifacts] after [cults]
 }
 
 TEST_CASE("P5-02 12.5: [sites] after [monsters]: every site at full, the count line only at summary") {

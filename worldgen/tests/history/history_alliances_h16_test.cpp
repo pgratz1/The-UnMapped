@@ -299,7 +299,7 @@ TEST_CASE("P5-04 9.2: a schema 10 file is refused (readers refuse version 10 wor
                                                  "'schema_version';");
     auto r = db::WorldReader::open(path);
     REQUIRE_FALSE(r.ok());
-    CHECK(r.error().message.find("world schema version 10, this build reads 15") != std::string::npos);
+    CHECK(r.error().message.find("world schema version 10, this build reads 16") != std::string::npos);
     CHECK(db::SCHEMA_VERSION == p504api::SCHEMA_SPEC);
 }
 
@@ -313,8 +313,8 @@ TEST_CASE("P5-04 10.1, 10.2: H16's header and [alliances] at both levels") {
     const std::vector<std::string> s = hrtest::lines_of(text(HistoryLevel::summary));
     const std::vector<std::string> f = hrtest::lines_of(text(HistoryLevel::full));
     REQUIRE_FALSE(s.empty());
-    CHECK(s.front() == "# worldgen history v14");
-    CHECK(f.front() == "# worldgen history v14");
+    CHECK(s.front() == "# worldgen history v15");
+    CHECK(f.front() == "# worldgen history v15");
     const std::string count = "alliances: 6 formed, 1 standing at E; ended: 2 lapsed, 1 broken, 1 spurned, 1 betrayed, "
                               "0 with a realm";
     const std::string l7 = "  c1 The House of Aelin and c2 The Court of Onsae: 50-E, by origin, e7; joined 1, refused 0; "
@@ -331,13 +331,13 @@ TEST_CASE("P5-04 10.1, 10.2: H16's header and [alliances] at both levels") {
     const std::string spoils = "spoils: 3 owed, 1 granted, 2 withheld; 270 people owed, 10 granted";
     const std::string bloc = "largest bloc: 400 permille, c1 with c2, c3 in 1300";   // reading P1 (the sign)
     const std::string trade = "trade: 3 opened, 2 standing at E; broken 1 (war 1, cooled 0, out of reach 0); arms sold 1";
-    CHECK(between(f, "[alliances]", "[figures]") ==   // P5-06 10.1: [figures] follows [alliances]
+    CHECK(between(f, "[alliances]", "[vassalage]") ==   // P5-06 10.1: [figures] follows [alliances]
           std::vector<std::string>{"[alliances]", count, l7, l30, l47, l58, l63, l65, calls, spoils, bloc, trade,
                                    "  c3 The Hold of Durn and c5 The Kingdom of Cear: 400-E, e23; arms from c3",
                                    "  c1 The House of Aelin and c5 The Kingdom of Cear: 410-E, e24",
                                    "  c4 The Gub Horde and c7 The Urarz Horde: 420-1000, e25; broken e61"});
     // summary: standing at E, betrayed or spurned; no trade lines
-    CHECK(between(s, "[alliances]", "[figures]") ==
+    CHECK(between(s, "[alliances]", "[vassalage]") ==
           std::vector<std::string>{"[alliances]", count, l7, l30, l58, calls, spoils, bloc, trade});
     // block order: [peoples], [alliances], [stats]
     const auto at = [&](const std::string& head) { return std::find(f.begin(), f.end(), head) - f.begin(); };
@@ -552,7 +552,7 @@ TEST_CASE("P5-04 11.2: browser groups of kinds 63 to 78; alliances = 7; ALL_GROU
     }
     // every kind of the compiled catalogue is in a group other than `other` (P4-05 10.2 item 2), 78 of them
     const h::EventCatalogue& cat = h::compiled_event_catalogue();
-    CHECK(cat.kinds.size() == 120U);
+    CHECK(cat.kinds.size() == 128U);
     for (const h::KindDef& k : cat.kinds) {
         CAPTURE(k.key);
         CHECK(ins::event_group(k.key) != ins::EventGroup::other);

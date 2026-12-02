@@ -3,13 +3,7 @@
 // FA-01 integration (part 1): the functions fa_01_api.hpp declares under "Integration".
 //
 // World-level functions (render, artifacts_fatal, world_without_vassalage, resumed, generated_civs4) run the 0.34.0
-// library. The scene runners (run, end_war, submits, bound, bloc_members, bloc_share, alliance_may_form, fear_share,
-// deterrence, claim_raised, declaration_candidate, flare_candidate, deed_war_target, deed_claim_target,
-// ally_call_made) would need a hand-made engine state: events at chosen ids and past years, conflict's wars, claims,
-// peaces and quiet budgets injected, and force, share, reach, front and temper overridden. The library has none of
-// these seams (State is built only by the engine; ConflictSubsystem, AlliancesSubsystem and RelationsSubsystem are
-// concrete and final). SCENES is false: the rules cases start with FA01_REQUIRE_SCENES() and return with a MESSAGE
-// (integration notes, for the lead).
+// library. The scene cases were retired (lead ruling L-V6).
 
 #include <cstdint>
 #include <map>
@@ -42,18 +36,10 @@
 
 namespace fa01api {
 
-inline constexpr bool SCENES = false;
-
 namespace impl {
 
 namespace wh = worldgen::history;
 namespace ws = worldgen::stages;
-
-inline Out no_scene() {
-    Out o;
-    o.fatal = "FA-01 scene harness not built";
-    return o;
-}
 
 // The history stage's configuration (stages/history.cpp) with the FA-01 seams switchable.
 struct Config {
@@ -209,24 +195,6 @@ inline std::string generate_with(std::uint64_t seed, std::int64_t size, const wd
 inline std::string q(const std::string& s) { return "'" + s + "'"; }
 
 }  // namespace impl
-
-// --- Scenes: not built (see the header comment) -------------------------------------------------------------------
-
-inline Out run(const Scene&, Rule, std::int64_t) { return impl::no_scene(); }
-inline Out end_war(const Scene&, std::int64_t, std::int64_t, const std::string&) { return impl::no_scene(); }
-inline bool submits(const Scene&, std::int64_t, std::int64_t, std::int64_t) { return false; }
-inline bool bound(const Scene&, std::int64_t, std::int64_t) { return false; }
-inline std::vector<std::int64_t> bloc_members(const Scene&, std::int64_t) { return {}; }
-inline std::int64_t bloc_share(const Scene&, std::int64_t) { return 0; }
-inline bool alliance_may_form(const Scene&, std::int64_t, std::int64_t, bool) { return false; }
-inline std::int64_t fear_share(const Scene&, std::int64_t) { return 0; }
-inline std::int64_t deterrence(const Scene&, std::int64_t, std::int64_t) { return 0; }
-inline bool claim_raised(const Scene&, std::int64_t, std::int64_t) { return false; }
-inline bool declaration_candidate(const Scene&, std::int64_t, std::int64_t) { return false; }
-inline bool flare_candidate(const Scene&, std::int64_t, std::int64_t) { return false; }
-inline std::int64_t deed_war_target(const Scene&, std::int64_t) { return 0; }
-inline std::int64_t deed_claim_target(const Scene&, std::int64_t) { return 0; }
-inline bool ally_call_made(const Scene&, std::int64_t, std::int64_t) { return false; }
 
 // --- World-level functions ----------------------------------------------------------------------------------------
 

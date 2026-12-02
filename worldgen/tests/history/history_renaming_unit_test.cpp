@@ -40,7 +40,7 @@ TEST_SUITE("history") {
 
 TEST_CASE("P3-04 r21 23.2: kind 43 region_renamed in the compiled and the shipped catalogue") {
     const auto& c = eng::compiled();
-    REQUIRE(c.kinds.size() == 120U)  /* P5-04 8.1 (0.26.0): kinds 63 to 78 */;   // P5-02 10.1
+    REQUIRE(c.kinds.size() == 128U)  /* P5-04 8.1 (0.26.0): kinds 63 to 78 */;   // P5-02 10.1
     const auto& k = c.kinds[42];
     CHECK(k.id == 43);
     CHECK(k.key == "region_renamed");
@@ -48,7 +48,7 @@ TEST_CASE("P3-04 r21 23.2: kind 43 region_renamed in the compiled and the shippe
     CHECK(k.region_use == 1);
     CHECK(k.settlement_use == 2);
     CHECK(roles_text(k) == "1:namer:3:0-1;");
-    CHECK(k.values.empty());
+    CHECK(k.values.size() == 1U);   // FA-01 9.1 (0.34.0): the value `rule`
     const auto cat = eng::catalogue_of(shipped());
     const auto* s = cat.find("region_renamed");
     REQUIRE(s != nullptr);

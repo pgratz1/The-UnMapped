@@ -674,12 +674,12 @@ TEST_CASE("P1-04 3, P1-00 9.2: an empty world (--until none) has tables biome an
                 .ok());
     const dbtest::SqliteFile db(dir.file("e.db"));
     REQUIRE(db.ok());
-    CHECK(db.rows("PRAGMA user_version") == std::vector<std::vector<std::string>>{{"15"}});
-    CHECK(db.rows("SELECT value FROM meta WHERE key = 'schema_version'") == std::vector<std::vector<std::string>>{{"15"}});
+    CHECK(db.rows("PRAGMA user_version") == std::vector<std::vector<std::string>>{{"16"}});
+    CHECK(db.rows("SELECT value FROM meta WHERE key = 'schema_version'") == std::vector<std::vector<std::string>>{{"16"}});
     {
         auto r = worldgen::db::WorldReader::open(dir.file("e.db"));
         REQUIRE(r.ok());
-        CHECK(r.value().schema_version() == 15);
+        CHECK(r.value().schema_version() == 16);
     }
     // The sqlite_schema rows in creation order (rowid): the five tables with
     // their DDL, and the automatic indexes of layer.name and biome.key.
@@ -729,7 +729,7 @@ TEST_CASE("P1-04 3: a test-pattern world has tables biome and climate, empty") {
     REQUIRE(db.ok());
     CHECK(db.rows("SELECT count(*) FROM biome") == std::vector<std::vector<std::string>>{{"0"}});
     CHECK(db.rows("SELECT count(*) FROM climate") == std::vector<std::vector<std::string>>{{"0"}});
-    CHECK(db.rows("PRAGMA user_version") == std::vector<std::vector<std::string>>{{"15"}});
+    CHECK(db.rows("PRAGMA user_version") == std::vector<std::vector<std::string>>{{"16"}});
 }
 
 // --- Slow checks (opt-in) ------------------------------------------------------------------------

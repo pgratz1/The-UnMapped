@@ -605,11 +605,11 @@ inline void check_invariants_06(const Tables& t, const eng::HistoryInputs& in, s
         CHECK(at(r, 0) == 3);
         CHECK(at(r, 2) == 3);
         // P5-04 9.1 (0.26.0): the alliance and trade rows are checked by P5-04's invariants
-        CHECK((k == "enmity" || k == "war" || k == "peace" || k == "alliance" || k == "trade"));
-        if (k == "alliance" || k == "trade") continue;
+        CHECK((k == "enmity" || k == "war" || k == "peace" || k == "alliance" || k == "trade" || k == "vassal"));   // FA-01 15: vassal rows are checked by FA-01's checks
+        if (k == "alliance" || k == "trade" || k == "vassal") continue;
         const std::int64_t a = at(r, 1), b = at(r, 3), sk = x.kind(at(r, 7));
         const std::int64_t uk = is_null(r[6]) ? 0 : x.kind(at(r, 8));
-        if (k == "war" && sk == k_ally_joined_war) {
+        if (k == "war" && (sk == k_ally_joined_war || sk == 123 || sk == 128)) {   // FA-01 4.2, 4.3: 123 and 128 open joined rows too
             // P5-04 7.6, 9.1: a joined row (the ally as a, the enemy as b), closed by the ally's withdrawal, the
             // war's end or a side's ending event (P5-04's invariants check it)
             spans[{std::min(a, b), std::max(a, b)}].push_back({at(r, 5), is_null(r[6]) ? INF : at(r, 6)});
@@ -649,7 +649,7 @@ inline void check_invariants_06(const Tables& t, const eng::HistoryInputs& in, s
             CHECK(a < b);
             // P5-04 7.9, 7.10: an ally's peace opens with its withdrawal (70) or the war's end; a join (68) closes one
             CHECK((sk == k_peace || sk == k_truce || sk == k_war_won || sk == k_search_abandoned || sk == 70));
-            if (uk != 0) CHECK((uk == k_war_declared || uk == 18 || uk == k_civ_conquered || uk == k_ally_joined_war));
+            if (uk != 0) CHECK((uk == k_war_declared || uk == 18 || uk == k_civ_conquered || uk == k_ally_joined_war || uk == 123 || uk == 128));
         }
         if (k != "enmity") {
             spans[{std::min(a, b), std::max(a, b)}].push_back({at(r, 5), is_null(r[6]) ? INF : at(r, 6)});

@@ -8,10 +8,6 @@
 //   - constants of the spec (kinds, codes, streams, report header, stats keys) and the tuning of 13.2 as a struct;
 //   - content: the fixture tunings of 20.3 (worldgen/tests/data/vassalage/*.toml, written by the reference) applied to
 //     a content set as the edits of `history.vassalage`; generated worlds (cached per process);
-//   - Scene: a hand-made state (civilizations, settlements, regions, alliances, dispositions, claims, bonds, wars) and
-//     the runners of one rule of the subsystem on it (`run`, `end_war`, ...), which return the events written and the
-//     state after. These are the seams of section 2 driven on a small world; the spec gives what they must do, the
-//     engine gives how a state is built.
 //
 // Integration: define UNMAPPED_FA01_API (the commented line below, or -DUNMAPPED_FA01_API in
 // worldgen/tests/CMakeLists.txt) and write worldgen/tests/history/fa_01_api_impl.hpp, which defines every function
@@ -279,166 +275,13 @@ inline std::uint64_t draw(std::uint64_t seed, const std::string& stream, std::in
                                    static_cast<std::uint64_t>(k));
 }
 
-// --- Scenes: a hand-made state and one rule run on it (the seams of 2.3) -------------------------------------------
-
-enum class Step { T2, T6, Q4 };
-enum class Rule {
-    housekeeping,   // 6.1
-    calls,          // 4.2 and 4.3 for war `arg` (as the log reading does)
-    rebellions,     // 5.1 (with the war's answer of step 4)
-    tribute,        // 4.1
-    weak,           // 6.2
-    release,        // 6.3
-    absorb,         // 6.4
-    threat,         // 3.2
-    shed,           // 7.3 (after alliances' own shedding)
-    step,           // every rule of the step in 2.1's order
-};
-struct Civ {
-    // force, share, temper and dispositions are what ConflictSubsystem::force/share and FigureView::temper return
-    // for the scene (the integration overrides the reads); corrupt_event is reign_brief(c).corrupt_event; an ended
-    // civilization (alive false) has its ending_event, a civ_conquered naming `conqueror` when conqueror != 0.
-    std::int64_t id = 0, race = 1, force = 1000, share = 0, temper = -1, founded = 0, corrupt_event = 0,
-                 last_war_end_event = 0, last_war_end_year = -1, quiet_left = 1000, capital = 0, home_region = 0,
-                 ending_event = 0, conqueror = 0;
-    bool alive = true, visible = true, lying_low = false;
-};
-struct Stl {
-    std::int64_t id = 0, owner = 0, region = 0, population = 0;
-    bool standing = true, visible = true, hidden = false;
-};
-struct Bond {
-    std::int64_t vassal = 0, overlord = 0, since = 0, bond_event = 0, next_tribute = 0, weak_since = 0, defiance = 0,
-                 abandoned_until = 0, abandoned_war = 0, barred_until = 0;
-};
-struct War {
-    std::int64_t id = 0, attacker = 0, defender = 0, declared = 0, goal = 0;   // id: its war_declared event
-    bool open = true, independence = false;
-    std::vector<std::pair<std::int64_t, std::int64_t>> joined;   // (civ, side)
-};
-struct Claim {
-    std::int64_t a = 0, b = 0, event = 0, region = 0;
-};
-struct Artifact {
-    std::int64_t id = 0, keeper = 0;   // kept by a realm (P5-11 holding state 1)
-};
-struct Scene {
-    std::uint64_t seed = 1;
-    std::int64_t year = 1000, length = 1, intensity = 1000;
-    Step step = Step::T2;
-    Tuning t = starts();
-    std::vector<Civ> civs;
-    std::vector<Stl> stls;
-    std::map<std::int64_t, std::int64_t> region_owner;              // region -> civ
-    std::set<std::pair<std::int64_t, std::int64_t>> allies;         // (a, b), a < b
-    std::set<std::pair<std::int64_t, std::int64_t>> unreachable;    // (x, y): reaches(x, y) false, both ways
-    std::map<std::pair<std::int64_t, std::int64_t>, std::int64_t> disposition;   // d(x, y); absent 0
-    std::map<std::pair<std::int64_t, std::int64_t>, std::vector<std::int64_t>> fronts;   // front(x, y) regions
-    std::vector<Claim> claims;
-    std::vector<Bond> bonds;
-    std::vector<War> wars;
-    std::vector<Artifact> artifacts;
-    std::int64_t first_event = 1000;   // the id the run's first append gets; earlier ids are the scene's own
-
-    Civ& civ(std::int64_t id) {
-        for (Civ& c : civs) {
-            if (c.id == id) return c;
-        }
-        FAIL("no civ " << id);
-        return civs.front();
-    }
-    Scene& ally(std::int64_t a, std::int64_t b) {
-        allies.insert({std::min(a, b), std::max(a, b)});
-        return *this;
-    }
-    Scene& disp(std::int64_t x, std::int64_t y, std::int64_t d) {
-        disposition[{x, y}] = d;
-        disposition[{y, x}] = d;
-        return *this;
-    }
-};
-struct Ev {
-    std::int64_t id = 0, kind = 0, region = 0, settlement = 0;
-    std::string key;
-    std::vector<std::pair<std::string, std::int64_t>> parts;   // (role, entity id) in seq order
-    std::map<std::string, std::int64_t> values;
-    std::vector<std::int64_t> causes;                          // ascending
-    [[nodiscard]] std::int64_t one(const std::string& role) const {
-        for (const auto& [r, x] : parts) {
-            if (r == role) return x;
-        }
-        return 0;
-    }
-    [[nodiscard]] std::int64_t v(const std::string& k) const {
-        const auto it = values.find(k);
-        return it == values.end() ? -999999 : it->second;
-    }
-};
-struct Out {
-    std::vector<Ev> events;                                     // appended, in order
-    std::vector<Bond> bonds;                                    // after the run, ascending by vassal
-    std::map<std::string, std::int64_t> draws;                  // stream -> draws made
-    std::string fatal;                                          // a fatal's message, empty when none
-    bool waited = false;                                        // end_war: the ending waited (P3-06 7.8)
-    std::vector<std::pair<std::int64_t, std::int64_t>> claims;  // open claims after the run
-    std::map<std::int64_t, std::int64_t> settlement_owner;      // settlement -> owner after
-    std::map<std::int64_t, std::int64_t> region_owner;          // region -> owner after
-    std::vector<std::int64_t> ended;                            // civilizations ended by the run
-    std::vector<std::tuple<std::int64_t, std::int64_t, std::int64_t>> credits;   // (race a, race b, amount)
-    std::vector<std::tuple<std::int64_t, std::int64_t, std::int64_t>> grudges;   // (from, to, amount)
-    std::vector<std::tuple<std::int64_t, std::int64_t, std::int64_t>> joined;    // (war, civ, side) join_war calls
-    std::vector<std::int64_t> wars_declared;                    // independence wars declared (war_declared ids)
-    std::map<std::int64_t, std::int64_t> artifact_keeper;       // artifact -> keeping realm after
-    std::map<std::int64_t, std::int64_t> people_lost;           // civ -> people taken by levy_people
-    std::map<std::int64_t, std::int64_t> subject_race;          // settlement -> race held as subjects after (6.4)
-    [[nodiscard]] std::vector<Ev> of(const std::string& key) const {
-        std::vector<Ev> out;
-        for (const Ev& e : events) {
-            if (e.key == key) out.push_back(e);
-        }
-        return out;
-    }
-    [[nodiscard]] const Bond* bond(std::int64_t vassal) const {
-        for (const Bond& b : bonds) {
-            if (b.vassal == vassal) return &b;
-        }
-        return nullptr;
-    }
-};
-
 // --- Integration: the functions fa_01_api_impl.hpp defines -------------------------------------------------------
 //
-// run:         one rule of 2.1 on the scene (Rule::calls reads the war `arg` as a new war_declared of the log).
-// end_war:     conflict's end_war for war `war` with `how` "peace", "war_won" or "truce" and `winner` (0 for a
-//              truce): 3.1's question and the submission's writes, 5.3, 7.7's cost (the cost's kinds appear in
-//              Out::events: region_ceded, tribute, settlements_ceded).
-// submits:     VassalTerms::submits (no write).
-// bound, bloc_members, bloc_share: 8.1 and 7.1 through ConflictSubsystem::bound and bloc_members on the scene.
-// alliance_may_form: P5-04 6.3's test for (a, b) on the scene as amended by 7.2 and 8.2 (origin = an origin pair).
-// fear_share, deterrence: P5-04 7.3's bs and 7.4's deterrence sum for (a attacker, b) as amended by 8.3.
-// claim_raised, declaration_candidate, flare_candidate, deed_war_target, deed_claim_target, ally_call_made: 8.1's
-//              predicates through conflict's claim loop, its 7.2 candidates, the flare-up pair, P5-11b's targets and
-//              P5-04 6.5's call.
 // artifacts_fatal: the message of ArtifactsSubsystem's first step (12) with the setters called as given.
 // render:      the chronicle text of one event of the 0.34.0 catalogue (event_catalogue.hpp's render_event).
-// world_without_vassalage: a generated world whose history ran with VassalageSubsystem not installed and no vassal
-//              view or terms set (I0, invariant 14).
-// resumed:     a generated world whose history was stopped after year `at` and resumed (P3-04 16.3).
-inline Out run(const Scene& s, Rule rule, std::int64_t arg = 0);
-inline Out end_war(const Scene& s, std::int64_t war, std::int64_t winner, const std::string& how);
-inline bool submits(const Scene& s, std::int64_t war, std::int64_t winner, std::int64_t loser);
-inline bool bound(const Scene& s, std::int64_t a, std::int64_t b);
-inline std::vector<std::int64_t> bloc_members(const Scene& s, std::int64_t c);
-inline std::int64_t bloc_share(const Scene& s, std::int64_t c);
-inline bool alliance_may_form(const Scene& s, std::int64_t a, std::int64_t b, bool origin);
-inline std::int64_t fear_share(const Scene& s, std::int64_t c);
-inline std::int64_t deterrence(const Scene& s, std::int64_t a, std::int64_t b);
-inline bool claim_raised(const Scene& s, std::int64_t a, std::int64_t b);
-inline bool declaration_candidate(const Scene& s, std::int64_t a, std::int64_t b);
-inline bool flare_candidate(const Scene& s, std::int64_t a, std::int64_t b);
-inline std::int64_t deed_war_target(const Scene& s, std::int64_t c);
-inline std::int64_t deed_claim_target(const Scene& s, std::int64_t c);
-inline bool ally_call_made(const Scene& s, std::int64_t war, std::int64_t z);
+// world_without_vassalage: a generated world whose history ran with VassalageSubsystem not installed (I0, invariant 14).
+// resumed:     a generated world resumed from chronology (P3-04 16.3).
+
 inline std::string artifacts_fatal(bool alliance_view, bool alliance_seams, bool vassal_view, bool vassalage_set,
                             std::int64_t war_weight, std::int64_t betray_weight);
 inline std::string render(const std::string& key, const std::vector<std::pair<std::string, std::int64_t>>& parts,
@@ -457,28 +300,7 @@ inline std::string generated_civs4(std::uint64_t seed, std::int64_t size, const 
 #include "fa_01_api_impl.hpp"
 #else
 namespace fa01api {
-inline constexpr bool SCENES = false;
 // Stubs until integration (never called: every caller starts with FA01_REQUIRE_INTEGRATED()).
-inline Out not_integrated() {
-    Out o;
-    o.fatal = "FA-01 not integrated";
-    return o;
-}
-inline Out run(const Scene&, Rule, std::int64_t) { return not_integrated(); }
-inline Out end_war(const Scene&, std::int64_t, std::int64_t, const std::string&) { return not_integrated(); }
-inline bool submits(const Scene&, std::int64_t, std::int64_t, std::int64_t) { return false; }
-inline bool bound(const Scene&, std::int64_t, std::int64_t) { return false; }
-inline std::vector<std::int64_t> bloc_members(const Scene&, std::int64_t) { return {}; }
-inline std::int64_t bloc_share(const Scene&, std::int64_t) { return 0; }
-inline bool alliance_may_form(const Scene&, std::int64_t, std::int64_t, bool) { return false; }
-inline std::int64_t fear_share(const Scene&, std::int64_t) { return 0; }
-inline std::int64_t deterrence(const Scene&, std::int64_t, std::int64_t) { return 0; }
-inline bool claim_raised(const Scene&, std::int64_t, std::int64_t) { return false; }
-inline bool declaration_candidate(const Scene&, std::int64_t, std::int64_t) { return false; }
-inline bool flare_candidate(const Scene&, std::int64_t, std::int64_t) { return false; }
-inline std::int64_t deed_war_target(const Scene&, std::int64_t) { return 0; }
-inline std::int64_t deed_claim_target(const Scene&, std::int64_t) { return 0; }
-inline bool ally_call_made(const Scene&, std::int64_t, std::int64_t) { return false; }
 inline std::string artifacts_fatal(bool, bool, bool, bool, std::int64_t, std::int64_t) { return {}; }
 inline std::string render(const std::string&, const std::vector<std::pair<std::string, std::int64_t>>&,
                           const std::vector<std::int64_t>&, const std::vector<std::string>&) {
@@ -503,13 +325,3 @@ inline std::string generated_civs4(std::uint64_t, std::int64_t, const wd::Conten
         }                                                                                                 \
     } while (false)
 
-// The rules cases on hand-made scenes also need the scene harness (fa_01_api_impl.hpp: SCENES; not built at
-// integration part 1, see docs/reviews/fa-01-integration-notes.md).
-#define FA01_REQUIRE_SCENES()                                                                              \
-    do {                                                                                                   \
-        FA01_REQUIRE_INTEGRATED();                                                                         \
-        if (!fa01api::SCENES) {                                                                            \
-            MESSAGE("FA-01 scene harness not built: case not run (integration notes)");                    \
-            return;                                                                                        \
-        }                                                                                                  \
-    } while (false)
