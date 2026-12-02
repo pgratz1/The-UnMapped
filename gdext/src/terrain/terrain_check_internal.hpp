@@ -61,5 +61,9 @@ void run_corruption_key_check(TerrainPreview& preview, TerrainChecker& c);
 // A run that checks the markers alone (--year or --at-marker): the checks of
 // V3D-01 to V3D-04 are left to the other runs.
 bool markers_only_run(const TerrainPreview& preview);
+// V3D-11 relief preview (terrain_check_relief.cpp): a run with --relief other
+// than 1 checks T110 alone; the other checks pin the k = 1 heights.
+bool relief_run(const TerrainPreview& preview);
+void run_relief_check(TerrainPreview& preview, const TerrainCheckOptions& options, TerrainChecker& c);
 
 }  // namespace unmapped

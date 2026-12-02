@@ -512,6 +512,14 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse("--instance-cap " + text + ": not a whole number from 0 to 4000000");
             }
+        } else if (arg == "--relief" && has_one) {
+            const godot::String text = args[++i];
+            std::string problem;
+            if (const std::optional<float> k = terrain::parse_relief(to_utf8(text), problem)) {
+                relief_.k = *k;
+            } else {
+                refuse(to_godot(problem));
+            }
         } else if (arg == "--above" && has_one) {
             float v = 0.0f;
             const godot::String text = args[++i];
@@ -933,6 +941,20 @@ bool TerrainPreview::open_world(const godot::String& path) {
 
     t0 = now_usec();
     scene_.heights = terrain::build_heights(layout, scene_.elevation, scene_.water_depth);
+    scene_.world_heights.clear();
+    if (!relief_.identity()) {
+        // The one place heights enter the preview (with the detail bands'
+        // own heights, scaled in band_task): everything placed on the ground
+        // reads the scaled field; the slope rules read world_heights.
+        scene_.world_heights = scene_.heights;
+        terrain::apply_relief(relief_, scene_.heights);
+    }
+    if (!relief_.identity()) {
+        const godot::String line = to_godot("relief " + terrain::relief_label(relief_.k) +
+                                            ": land above sea level drawn at that share of its height (preview only; the world is unchanged)");
+        godot::UtilityFunctions::print("TerrainPreview: ", line);
+        notes.push_back(line);
+    }
     const auto& records = world_->biome_records();
     const bool have_biome = !scene_.biome.empty();
     scene_.textured = have_biome && !flat_colours_;
@@ -1005,7 +1027,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
     }
     veg_inputs_ = terrain::VegetationInputs{};
     veg_inputs_.layout = &*scene_.layout;
-    veg_inputs_.heights = scene_.heights;
+    veg_inputs_.heights = scene_.class_heights();  // slopes of the world (Y from the field)
     veg_inputs_.elevation = scene_.elevation;
     veg_inputs_.timber = scene_.timber;
     veg_inputs_.water = scene_.water;
@@ -1019,7 +1041,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
         scene_.far_candidates = far.far_candidates;
         scene_.placement = std::move(far.placement);
     } else if (scene_.vegetation) {
-        scene_.placement = terrain::place_vegetation(layout, scene_.heights, scene_.elevation, scene_.timber, scene_.water,
+        scene_.placement = terrain::place_vegetation(layout, scene_.class_heights(), scene_.elevation, scene_.timber, scene_.water,
                                                      scene_.ground, scene_.seed, instance_cap_, &scene_.field);
     }
     species_open();  // V3D-09 5, 8.2: the coast distance and the tile caps
@@ -1972,12 +1994,16 @@ std::string TerrainPreview::hud_at(float X, float Y, float Z, int fps) const {
     return terrain::hud_line(hud, X, Y, Z, terrain::speed_of(fly_, boost_), fps);
 }
 
+godot::String TerrainPreview::relief_hud() const {
+    return relief_.identity() ? godot::String() : to_godot(", relief " + terrain::relief_label(relief_.k));
+}
+
 void TerrainPreview::update_hud() {
     if (hud_ == nullptr || !hud_->is_visible() || !scene_.layout) {
         return;
     }
     const int fps = static_cast<int>(std::lround(godot::Engine::get_singleton()->get_frames_per_second()));
-    godot::String text = to_godot(hud_at(fly_.x, fly_.y, fly_.z, fps)) + "\n" + to_godot(vegetation_hud_line()) + "\n" +
+    godot::String text = to_godot(hud_at(fly_.x, fly_.y, fly_.z, fps)) + relief_hud() + "\n" + to_godot(vegetation_hud_line()) + "\n" +
                          to_godot(markers_hud_text()) + "\n" + terrain::HUD_KEYS + terrain::MARKER_KEYS + "\n" + terrain::HUD_MOUSE;
     if (!pick_line_.empty()) {
         text += "\n" + to_godot(pick_line_);
@@ -2677,6 +2703,8 @@ struct BandJob {
     std::uint8_t* colour = nullptr;
     std::size_t total = 0;
     int rows = 0;
+    int v = 0;                // vertices per side
+    terrain::Relief relief;   // --relief, applied to the band's own rows
 };
 
 void band_task(void* user, uint32_t index) {
@@ -2685,6 +2713,14 @@ void band_task(void* user, uint32_t index) {
     terrain::build_detail_band(*job->plan, y0, y0 + job->rows, std::span<float>(job->heights, job->total),
                                std::span<std::uint32_t>(job->control, job->total),
                                std::span<std::uint8_t>(job->colour, 4 * job->total));
+    if (!job->relief.identity()) {
+        // After the band's control and colour, which classify on the
+        // world's heights (the band computes its own rows and halo).
+        const std::size_t v = static_cast<std::size_t>(job->v);
+        const std::size_t r0 = std::min(static_cast<std::size_t>(y0), v);
+        const std::size_t r1 = std::min(static_cast<std::size_t>(y0 + job->rows), v);
+        terrain::apply_relief(job->relief, std::span<float>(job->heights + r0 * v, (r1 - r0) * v));
+    }
 }
 
 // Resident memory of the process in bytes (Linux; 0 elsewhere).
@@ -2727,6 +2763,7 @@ void TerrainPreview::build_detail() {
     timings_.factors = now_usec() - t0;
     if (s == 0) {
         scene_.field = terrain::coarse_field(layout, scene_.heights);
+        scene_.field.relief = relief_;
         scene_.detail_threads = 0;
         if (scene_.plan->macro) {
             terrain::apply_macro_coarse(layout, scene_.control, scene_.elevation, scene_.colours, scene_.seed);
@@ -2739,6 +2776,7 @@ void TerrainPreview::build_detail() {
     t0 = now_usec();
     scene_.field.layout = terrain::fine_layout(layout, s);
     scene_.field.f = 16 / s;
+    scene_.field.relief = relief_;
     const int v = scene_.field.layout.n;
     const std::size_t total = static_cast<std::size_t>(v) * static_cast<std::size_t>(v);
     scene_.field.heights.assign(total, 0.0f);
@@ -2755,6 +2793,8 @@ void TerrainPreview::build_detail() {
     job.colour = colour.ptrw();
     job.total = total;
     job.rows = terrain::DETAIL_BAND_ROWS;
+    job.v = v;
+    job.relief = relief_;
     const int bands = (v + job.rows - 1) / job.rows;
     scene_.detail_threads = detail_threads_;
     if (detail_threads_ == 0) {

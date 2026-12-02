@@ -1720,3 +1720,11 @@ Findings from Paul's first headset session, fixed in `gdext/` (details in `gdext
 - **Terrain3D's control map scales texture UVs**: scale bits 0 decode to 0.5, so a texture asset's `uv_scale` is half what it says. Every ground texture had been drawn at twice its intended size.
 - **Atlas sources mix bark and foliage**: per-material tints must not assume an atlas is all leaves; the shaders now tint by leafiness of the texel.
 - **The headset's eye is larger than the panel** (SteamVR asks 2368 x 2536 per eye on the Quest 3, not 2064 x 2208); the `vr` level's render scale is 0.87 so that the GPU budget measured on the proxy holds.
+
+### V3D-11 relief preview: mountains drawn lower in the viewer, to inform a generator decision (viewer engineer, 2026-12-01)
+
+Status: built in the viewer only (`gdext/README.md`, "Relief preview"); no world file, generator or schema change.
+
+- In the headset Paul found the mountains too tall relative to the rest of the land. The 3D viewer now has `--relief <k>` (0.3 to 1.0, default 1): heights above sea level are drawn at k times their height, the sea floor and the shore line unchanged; snow, rock and forest stay where the world puts them (classified on the world's own heights and slopes), so only the shape changes. Pictures at k = 1 and 0.6: `~/.cache/the-unmapped/out/v3d11/relief/`.
+- The option exists to judge a possible generator change (lower mountain heights, for example a lower elevation ceiling or a flatter upland curve in the `elevation` stage). Whether to change the generator, and by how much, is the lead session's and Paul's decision; such a change would alter world bytes (generator version bump and golden values).
+- Note for that decision: the preview scales relief linearly above sea level, so slopes are k times as steep; a generator change would also move the rock-on-steep-slope and snow rules, which the preview deliberately keeps fixed.

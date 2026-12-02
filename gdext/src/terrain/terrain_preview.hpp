@@ -167,7 +167,13 @@ struct TerrainScene {
     std::vector<std::int16_t> temperature;   // empty when absent
     std::uint64_t seed = 0;                  // meta seed, 0 when absent
     bool seed_known = false;
-    std::vector<float> heights;
+    std::vector<float> heights;              // as drawn: with --relief applied
+    // --relief other than 1: the world's own heights, read by the rules that
+    // classify by slope (vegetation); empty at 1, where heights are them.
+    std::vector<float> world_heights;
+    [[nodiscard]] std::span<const float> class_heights() const noexcept {
+        return world_heights.empty() ? std::span<const float>(heights) : std::span<const float>(world_heights);
+    }
     std::vector<std::uint8_t> colours;       // RGBA, 4 n n bytes, as imported
     bool textured = false;                   // the ground of V3D-02 (else V3D-01's flat colours)
     terrain::GroundCells ground;             // empty without a biome layer
@@ -467,6 +473,8 @@ public:
     [[nodiscard]] const terrain::FlyState& fly_state() const noexcept { return fly_; }
     // The first HUD line for a camera at (X, Y, Z), at the current speed and
     // the given frame rate.
+    // ", relief 0.6" when --relief is not 1, else empty (the HUD's first line).
+    [[nodiscard]] godot::String relief_hud() const;
     [[nodiscard]] std::string hud_at(float X, float Y, float Z, int fps) const;
     [[nodiscard]] bool terrain3d_wanted() const noexcept { return !no_terrain3d_; }
     [[nodiscard]] bool flat_colours_option() const noexcept { return flat_colours_; }
@@ -539,6 +547,7 @@ public:
 
     // V3D-06.
     [[nodiscard]] int ground_detail_option() const noexcept { return ground_detail_; }
+    [[nodiscard]] const terrain::Relief& relief_option() const noexcept { return relief_; }
     [[nodiscard]] bool no_boulders_option() const noexcept { return no_boulders_; }
     [[nodiscard]] int detail_threads_option() const noexcept { return detail_threads_; }
     [[nodiscard]] bool boulders_on() const noexcept { return boulders_on_; }
@@ -937,6 +946,7 @@ private:
     bool no_trees_ = false;
     std::uint64_t instance_cap_ = terrain::DEFAULT_INSTANCE_CAP;
     std::optional<float> opt_above_;
+    terrain::Relief relief_;  // --relief (viewer-only preview, V3D-11 feedback)
     bool instance_cap_given_ = false;
     bool veg_whole_map_ = false;
     bool veg_radius_given_ = false;
