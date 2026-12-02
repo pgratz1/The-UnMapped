@@ -264,6 +264,14 @@ TWO_SIDED	if (use_normal_map) {
 }
 
 std::string impostor_class_shader_code() {
+    // Headset feedback 2 (cards from above): a model's crown shades its own
+    // leaves (tree shadows on), which takes the sun's warm green off them
+    // and leaves the sky's light; a card's cards are lit whole. Seen from
+    // above the cards drew 6 % greener (crown pixels, 40 to 80 m up, 30 to
+    // 60 degrees down, the 1024 forest start). down_tint scales a card's
+    // colour by how far the camera looks down on it (dot(VIEW, up), 0 from
+    // the side, so the side view of feedback 1 stays as tuned): measured
+    // after, crowns R -1.5 to +0.5 %, G +0.9 to +2.5 %, B -4.7 to -0.9 %.
     // V3D-09 8.1: one unit 3-card mesh per class; the instance colour's alpha
     // holds its atlas cell (cell / 31), which sizes the cards (cell_dims: the
     // side cards' half width and height, the top card's height and half
@@ -281,6 +289,7 @@ uniform vec3 backlight_colour : source_color = vec3(0.0);
 uniform float up_bend = 0.45;
 uniform float crown_shade = 0.94;
 uniform float jitter = 0.10;
+uniform vec3 down_tint = vec3(1.06, 0.84, 1.12);
 varying vec3 vary;
 varying vec3 ctint;
 varying vec3 cbark;
@@ -317,11 +326,11 @@ void fragment() {
 	// in a leaf atlas (LOLIPOP's trunk bases) or an impostor (the trunk)
 	// takes the bark's tint, as the model's bark does.
 	float leafy = smoothstep(1.04, 1.25, a.g / max(max(a.r, a.b), 0.002));
-	ALBEDO = a.rgb * mix(cbark, ctint, leafy) * COLOR.rgb * vary * crown_shade;
+	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+	ALBEDO = a.rgb * mix(cbark, ctint, leafy) * COLOR.rgb * vary * crown_shade * mix(vec3(1.0), down_tint, clamp(dot(VIEW, up), 0.0, 1.0));
 	ALPHA = a.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
-	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 	NORMAL = normalize(mix(n, up, up_bend));
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.3;
