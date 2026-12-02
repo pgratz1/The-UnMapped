@@ -425,7 +425,7 @@ ALREADY IN: the divine script stays refused; the pantheon stage fixed the five i
 
 **B4. Should history record how far land was damaged?** The 3D session asks whether history should store the land a blight touched (cells or a radius) and, perhaps, ravaged land by year, and which renaming rule gave a region its name. Today the preview stands in a fixed radius around a blight's place. Section 7's "land marked by history" depends on the answer. No recommendation is recorded. **Decided (Paul, 2026-12-01):** history records the renaming rule and a blight's strength as values on their events; P6 derives the ground into a stored table of land marks; history keeps no record of damaged land (`proposals.md`, "Land marked by history: what history records").
 
-**B5. Lead readings that Paul was told of but has not confirmed:**
+**B5. Lead readings that Paul was told of but has not confirmed** (**all confirmed by Paul, 2026-12-01**: "I take the lead recommendations on all of these"; the items of Part A that were marked as awaiting confirmation now stand):
 - an evil relic enshrined at a temple corrupts the rulers of every realm whose faith that cult is (Paul "may scale it back");
 - the scope wording for religions and artifact lineages (A2.1);
 - a faction's presence across realms by relation rows (A6.2);

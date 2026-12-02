@@ -1896,3 +1896,7 @@ The 3D session asked for three readers (entry "3D terrain V3D-09: readers wanted
 - (c) History keeps no per-cell or per-region record of damaged land.
 - P6 derives a stored table of land marks (kind, place, extent, year, causing event) for battlefields, plague and famine villages, blights, ravaged regions and the woods around refuges; the runtime and the 3D view read it. Until then the 3D preview keeps its fixed radius around a blight.
 - For the design doc, section 7 "Land marked by history": history stores a mark's cause, place, year and, where it has one, a strength; the extent of every mark is derived in P6 into a stored table.
+
+### The lead's readings confirmed (Paul, 2026-12-01)
+
+The digest (`proposals-digest.md` B5) listed the lead's readings that Paul had been told of and had not confirmed: an evil relic enshrined at a temple corrupts the rulers of every realm whose faith that cult is; the scope wording for religions and artifact lineages (A2.1); a faction's presence across realms by relation rows (A6.2); the regard rule and the five divine acts' effects (A5.4, A5.5); the ruler-line suggestion (A9.3). Paul: "I take the lead recommendations on all of these." They stand as built and as worded in Part A of the digest. The split of open religions from hidden cults (digest C1) is a separate, still open point and may change the wording of A2.1.
