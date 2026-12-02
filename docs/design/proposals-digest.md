@@ -339,9 +339,8 @@ ALREADY IN: build output outside the tree; the run copy of the project; pinned v
 
 ### 12. Open questions
 
-**A12.1 CHANGES: "Generative AI for assets" (borderline).**
-The section asks "Should AI texture or mesh models be used at build time for base materials and meshes...?" Paul's licence policy excludes AI-generated assets from what is taken in. Proposed: mark it decided, "No AI-generated assets", or narrow the question to AI tools used inside the project's own generators, if Paul means the policy for sourced art only.
-- Decided by: Paul, 2026-11-29 (Q-V3D-09 licence policy).
+**A12.1 WITHDRAWN (Paul, 2026-12-01): "Generative AI for assets".**
+The digest read the V3D-09 licence policy as "no AI-generated assets". Paul: the ruling of 2026-11-29 rejected one tree pack described as AI-generated, and was not meant as a general rule. The design doc's question stays open; Paul has no objection in principle to AI-generated textures or assets.
 
 **A12.2 CHANGES: "Art direction and asset sources".**
 Add to the open item:
