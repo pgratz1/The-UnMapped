@@ -91,7 +91,7 @@ TEST_SUITE("chronology") {
 // --- 14.1 item 7 ------------------------------------------------------------------------------
 
 TEST_CASE("P3-03 5.1, 14.1 item 7: SCHEMA_VERSION 6 and the five statements after region_biome's, byte for byte") {
-    CHECK(chrono_api::schema_version() == 16);   // P5-02 11.1
+    CHECK(chrono_api::schema_version() == 17);   // P5-02 11.1
     const std::vector<std::string> ddl = chrono_api::ddl_statements();
     REQUIRE(ddl.size() == 40U);   // P5-03 16.1: two more;  // P3-04 9.1: thirteen more after age's; region_name (schema 8, P3-04 r21 23.4); five of P5-02 11.1 (schema 9)
     CHECK(ddl[7].rfind("CREATE TABLE region_biome ", 0) == 0U);
@@ -111,8 +111,8 @@ TEST_CASE("P3-03 5.1, 4.3, 14.1 item 7: the empty world: pages, the five empty t
     REQUIRE(db.ok());
     CHECK(db.rows("PRAGMA page_count") ==
           std::vector<std::vector<std::string>>{{std::to_string(EMPTY_WORLD_PAGES)}});
-    CHECK(db.rows("PRAGMA user_version") == std::vector<std::vector<std::string>>{{"16"}});
-    CHECK(db.rows("SELECT value FROM meta WHERE key = 'schema_version'") == std::vector<std::vector<std::string>>{{"16"}});
+    CHECK(db.rows("PRAGMA user_version") == std::vector<std::vector<std::string>>{{"17"}});
+    CHECK(db.rows("SELECT value FROM meta WHERE key = 'schema_version'") == std::vector<std::vector<std::string>>{{"17"}});
     for (const std::string& t : five_tables()) {
         CAPTURE(t);
         CHECK(db.rows("SELECT count(*) FROM " + t) == std::vector<std::vector<std::string>>{{"0"}});
@@ -134,7 +134,7 @@ TEST_CASE("P3-03 5.1, 4.3, 14.1 item 7: the empty world: pages, the five empty t
           std::vector<std::vector<std::string>>{{"sqlite_autoindex_culture_1"}, {"sqlite_autoindex_race_1"}});
 }
 
-TEST_CASE("P3-03 4.4, 14.1 item 7: a version 5 file is refused: world schema version 5, this build reads 16") {
+TEST_CASE("P3-03 4.4, 14.1 item 7: a version 5 file is refused: world schema version 5, this build reads 17") {
     dbtest::TempDir dir("chronology-v5");
     for (const char* sql : {"PRAGMA user_version = 5", "UPDATE meta SET value = '5' WHERE key = 'schema_version'"}) {
         CAPTURE(std::string_view(sql));
@@ -143,7 +143,7 @@ TEST_CASE("P3-03 4.4, 14.1 item 7: a version 5 file is refused: world schema ver
         const auto r = worldgen::db::WorldReader::open(path);
         REQUIRE_FALSE(r.ok());
         CHECK(r.code() == worldgen::db::ErrorCode::unsupported_schema_version);
-        CHECK(r.error().message == "world schema version 5, this build reads 16");
+        CHECK(r.error().message == "world schema version 5, this build reads 17");
     }
 }
 

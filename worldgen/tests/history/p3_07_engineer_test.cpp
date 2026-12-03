@@ -142,16 +142,16 @@ TEST_CASE("P3-07 engineer: the text conventions and the invariants of 13 on seed
                 headings.push_back(l);
             }
         }
-        CHECK(lines[0] == "# worldgen history v16");  // P3-07 r21 26.1; P5-02 12.1; P5-03a 9.1
+        CHECK(lines[0] == "# worldgen history v17");  // P3-07 r21 26.1; P5-02 12.1; P5-03a 9.1
         // r17 24.4: the chronicle before the civilizations, [phases] at full only.
         if (text == &full) {
             CHECK(headings == std::vector<std::string>{"[settings]", "[ages]", "[phases]", "[chronicle]",
                                                        "[civilizations]", "[present]", "[monsters]", "[sites]",
-                                                       "[peoples]", "[alliances]", "[vassalage]", "[figures]", "[pantheon]", "[cults]", "[artifacts]", "[stats]"});   // P5-06 [figures]; P5-02 12.4, 12.5; P5-03 17.2; P5-04 10.2
+                                                       "[peoples]", "[alliances]", "[vassalage]", "[figures]", "[pantheon]", "[faiths]", "[artifacts]", "[stats]"});   // P5-06 [figures]; P5-02 12.4, 12.5; P5-03 17.2; P5-04 10.2
         } else {
             CHECK(headings == std::vector<std::string>{"[settings]", "[ages]", "[chronicle]", "[civilizations]",
                                                        "[present]", "[monsters]", "[sites]", "[peoples]",
-                                                       "[alliances]", "[vassalage]", "[figures]", "[pantheon]", "[cults]", "[artifacts]", "[stats]"});   // P5-06 [figures]; P5-03 17.2; P5-04 10.2
+                                                       "[alliances]", "[vassalage]", "[figures]", "[pantheon]", "[faiths]", "[artifacts]", "[stats]"});   // P5-06 [figures]; P5-03 17.2; P5-04 10.2
         }
     }
     const std::vector<std::string> s = lines_of(summary);
@@ -329,6 +329,9 @@ TEST_CASE("P3-07 engineer: the upland flag on a damaged region row has no overfl
                     break;
                 }
             }
+            // r19 25.5: an ended realm's block at summary has no home line (c1 of this world ends from 0.36.0, FA-02
+            // integration): the flag is then read at full only
+            if (level == wi::HistoryLevel::summary && home.rfind("  home: ", 0) != 0) continue;
             REQUIRE(home.rfind("  home: ", 0) == 0);
             CHECK((home.size() >= 8U && home.compare(home.size() - 8U, 8U, ", upland") == 0) == c.upland);
         }

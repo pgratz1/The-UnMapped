@@ -34,11 +34,11 @@ namespace p511bapi {
 namespace wd = worldgen::data;
 using p503api::V;
 
-inline constexpr const char* GENERATOR_SPEC = "0.35.0";                     // header
+inline constexpr const char* GENERATOR_SPEC = "0.36.0";                     // header
 inline constexpr std::int64_t SCHEMA_SPEC = 15;                             // header: no schema change
-inline constexpr std::int64_t STREAMS_SPEC = 139;                           // 2: hist.artifacts.deed, .deed_act
-inline constexpr std::int64_t KINDS_SPEC = 128;                             // 6.1
-inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v16";  // 10.1
+inline constexpr std::int64_t STREAMS_SPEC = 142;                           // 2: hist.artifacts.deed, .deed_act
+inline constexpr std::int64_t KINDS_SPEC = 131;                             // 6.1
+inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v17";  // 10.1
 inline constexpr std::int64_t K_TYRANNY = 120, K_CORRUPTED = 117, K_BEARER = 118, K_CAST_OUT = 119;
 inline constexpr std::int64_t WARLIKE = 1, GRASPING = 3;
 inline constexpr std::int64_t D_WAR = 1, D_CLAIM = 2, D_BETRAY = 3, D_EXPEL = 4, D_SUPPRESS = 5, D_EXILE = 6,

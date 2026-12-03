@@ -11,6 +11,7 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <filesystem>
 #include <map>
@@ -415,6 +416,18 @@ inline std::string year_dump(const wh::YearState& st, const wh::Timeline* t = nu
         // FA-01 16.2 (after every earlier line of D(Y)): `vassal <v> <o> <since>` per vassal row in force, ascending
         for (const wh::VassalBond& b : t->vassal_bonds_at(st.year)) {
             out += "vassal " + num(b.vassal) + " " + num(b.overlord) + " " + num(b.since) + "\n";
+        }
+        // FA-02 13.2 (after every earlier line of D(Y)): `hidden <k> <u> <since>` per hidden_in row in force,
+        // ascending (k, u); no such row exists before 0.36.0
+        std::vector<std::array<std::int64_t, 3>> hidden;
+        for (const db::RelationRow& r : t->relations()) {
+            if (r.kind == "hidden_in" && r.since <= st.year && (!r.until || st.year < *r.until)) {
+                hidden.push_back({r.a_id, r.b_id, r.since});
+            }
+        }
+        std::sort(hidden.begin(), hidden.end());
+        for (const auto& x : hidden) {
+            out += "hidden " + num(x[0]) + " " + num(x[1]) + " " + num(x[2]) + "\n";
         }
     }
     return out;

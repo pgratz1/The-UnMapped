@@ -7,7 +7,9 @@
 # stress geography 17.
 
 base = "artifacts-small"
-paths = ["deep", "maker 2", "maker 3", "claim cited", "move monster_died hoarded>lost quiet",
+# FA-02 integration part 2 (0.36.0): "claim cited" no longer happens on seed 17; artifacts-small (stress 1, 5, 7,
+# 12 to 14) and artifacts-deep-13 still show it.
+paths = ["deep", "maker 2", "maker 3", "move monster_died hoarded>lost quiet",
          "move hold_lost kept>hoarded"]
 
 [artifacts]

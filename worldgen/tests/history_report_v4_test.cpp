@@ -55,7 +55,7 @@ TEST_SUITE("history") {
 TEST_CASE("P5-02 12.1, P5-03 17.1, P5-03a 9.1: the header is `# worldgen history v16` at both levels; the text equals the reference's") {
     for (const HistoryLevel level : {HistoryLevel::summary, HistoryLevel::full}) {
         const std::string t = text(level);
-        CHECK(hrtest::lines_of(t).front() == "# worldgen history v16");
+        CHECK(hrtest::lines_of(t).front() == "# worldgen history v17");
         const std::string name = level == HistoryLevel::full ? "full" : "summary";
         CHECK(worldgen::to_hex(worldgen::sha256(t)) == hrtest::golden_case("h13-v4").report.at(name));
     }
@@ -108,7 +108,7 @@ TEST_CASE("P5-02 12.4: [monsters] after [present]: every monster at full; the li
     }
     REQUIRE(heads.size() >= 11U);   // P5-03 17.2 (v5): [peoples] after [sites]; P5-04 10.2 (v7): [alliances]; P5-06 10.1 (v8): [figures]
     CHECK(std::vector<std::string>(heads.end() - 11, heads.end()) ==
-          std::vector<std::string>{"[present]", "[monsters]", "[sites]", "[peoples]", "[alliances]", "[vassalage]", "[figures]", "[pantheon]", "[cults]", "[artifacts]", "[stats]"});   // P5-11 10 item 2: [artifacts] after [cults]
+          std::vector<std::string>{"[present]", "[monsters]", "[sites]", "[peoples]", "[alliances]", "[vassalage]", "[figures]", "[pantheon]", "[faiths]", "[artifacts]", "[stats]"});   // P5-11 10 item 2: [artifacts] after [cults]
 }
 
 TEST_CASE("P5-02 12.5: [sites] after [monsters]: every site at full, the count line only at summary") {
@@ -134,24 +134,25 @@ TEST_CASE("P5-02 12.6: the [stats] keys appended at the end, full only; the summ
         {"outposts", 2},        {"outposts_open", 1},        {"beasts_bold", 1},       {"settlements_left", 3},
         {"regions_shunned", 1}};
     // P5-03 17.4 (v5): eighteen keys appended after these; P5-03a 9.6 (v6): two more after those
-    const std::ptrdiff_t p503 = 18 + 2 + 30 + 26 + 19 + 14 + 25 + 37 + 11 + 12 + 25 + 3;   // FA-01a 4.5: 3 more   // FA-01 16.1: 25 more (vassal_submissions ... blights_by_strength)   // P5-11 10 item 6: 24 more (artifacts_made ... battles_under_acts); r2 to r4 items 8 to 10: 13 more (artifacts_evil ... rulers_corrupted_by_faith)
+    const std::ptrdiff_t p503 = 18 + 2 + 30 + 26 + 19 + 14 + 25 + 37 + 11 + 12 + 25 + 3 + 15;   // FA-02 13.1 item 8: 15 more   // FA-01a 4.5: 3 more   // FA-01 16.1: 25 more (vassal_submissions ... blights_by_strength)   // P5-11 10 item 6: 24 more (artifacts_made ... battles_under_acts); r2 to r4 items 8 to 10: 13 more (artifacts_evil ... rulers_corrupted_by_faith)
     //   // P5-08 10: 25 more (divine_acts ... deep_stirred)   // P5-07 10 (v10): 14 more after those; P5-04 10.5 (v7): thirty more after those; P5-06 10.5 (v8): 26 more; P5-04a 12.6 (v9): 19 more
-    REQUIRE(st.size() >= want.size() + 222U);
+    REQUIRE(st.size() >= want.size() + 237U);
     CHECK(std::vector<std::pair<std::string, std::int64_t>>(st.end() - p503 - static_cast<std::ptrdiff_t>(want.size()),
                                                             st.end() - p503) == want);
-    CHECK(st[st.size() - 222U].first == "race_relations");   // P5-04 10.5: 30 keys after P5-03's and P5-03a's
-    CHECK(st[st.size() - 205U].first == "ruins_oldest_year");
-    CHECK(st[st.size() - 204U].first == "peoples_met_by_word");
-    CHECK(st[st.size() - 203U].first == "dispositions_warmed");
-    CHECK(st[st.size() - 172U].first == "figures");   // P5-06 10.5: the 26 keys of v8 close [stats]
-    CHECK(st[st.size() - 173U].first == "arms_buyers_at_end");
-    CHECK(st[st.size() - 147U].first == "summary_major_calamities");   // P5-04a 12.6: 19 keys follow
-    CHECK(st[st.size() - 114U].first == "wakings_aided");   // P5-08 10: 25 keys follow
-    CHECK(st[st.size() - 89U].first == "deep_stirred");   // P5-08 10: 25 keys; P5-11 10 item 6: 24 keys close [stats]
-    CHECK(st[st.size() - 65U].first == "battles_under_acts");
-    CHECK(st[st.size() - 29U].first == "deed_claims_pursued");
-    CHECK(st[st.size() - 4U].first == "blights_by_strength");   // FA-01 16.1
-    CHECK(st.back().first == "vassal_summary_pinned");   // FA-01a 4.5: rebellion_motives, refusal_motives, vassal_summary_pinned
+    CHECK(st[st.size() - 237U].first == "race_relations");   // P5-04 10.5: 30 keys after P5-03's and P5-03a's
+    CHECK(st[st.size() - 220U].first == "ruins_oldest_year");
+    CHECK(st[st.size() - 219U].first == "peoples_met_by_word");
+    CHECK(st[st.size() - 218U].first == "dispositions_warmed");
+    CHECK(st[st.size() - 187U].first == "figures");   // P5-06 10.5: the 26 keys of v8 close [stats]
+    CHECK(st[st.size() - 188U].first == "arms_buyers_at_end");
+    CHECK(st[st.size() - 162U].first == "summary_major_calamities");   // P5-04a 12.6: 19 keys follow
+    CHECK(st[st.size() - 129U].first == "wakings_aided");   // P5-08 10: 25 keys follow
+    CHECK(st[st.size() - 104U].first == "deep_stirred");   // P5-08 10: 25 keys; P5-11 10 item 6: 24 keys close [stats]
+    CHECK(st[st.size() - 80U].first == "battles_under_acts");
+    CHECK(st[st.size() - 44U].first == "deed_claims_pursued");
+    CHECK(st[st.size() - 19U].first == "blights_by_strength");   // FA-01 16.1
+    CHECK(st[st.size() - 16U].first == "vassal_summary_pinned");   // FA-02 13.1 item 8: 15 faith keys close [stats]
+    CHECK(st.back().first == "refuges_at_end");   // FA-01a 4.5: rebellion_motives, refusal_motives, vassal_summary_pinned
     const auto m = hrtest::stats_of(text(HistoryLevel::full));
     CHECK(m.at("events_monster_appeared") == 2);
     CHECK(m.at("events_outpost_abandoned") == 1);

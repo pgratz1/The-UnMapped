@@ -243,7 +243,7 @@ TEST_CASE("P5-11 4.3, 4.4, 4.4a: history.artifacts: the fields in order, bounds 
     const auto& occ = r.get_array("occasions");
     // (r4) 4.4a: rows 13 and 14 (divine_bless, cult_adopted) and the two of the calibration (divine_curse,
     // divine_mark), each with god_camp evil; every earlier row any (absent)
-    REQUIRE(occ.size() == 16U);
+    REQUIRE(occ.size() == 17U);   // FA-02 8: row 15 (faith_changed, evil) appended
     const auto camp_of = [](const wd::Record& o) {
         const wd::Value* v = o.find("god_camp");
         return v == nullptr ? std::string("any") : v->as_string();
@@ -257,11 +257,12 @@ TEST_CASE("P5-11 4.3, 4.4, 4.4a: history.artifacts: the fields in order, bounds 
         CHECK((0 <= o.get_int("chance_permille") && o.get_int("chance_permille") <= 1000));
         CHECK(camp_of(o) == "any");
     }
-    static const O gifts[4] = {{"divine_bless", "civilization", "realm"},
+    static const O gifts[5] = {{"divine_bless", "civilization", "realm"},
                                {"cult_adopted", "civilization", "site"},
                                {"divine_curse", "civilization", "realm"},
-                               {"divine_mark", "civilization", "realm"}};
-    for (std::size_t i = 12; i < 16U; ++i) {
+                               {"divine_mark", "civilization", "realm"},
+                               {"faith_changed", "civilization", "site"}};   // FA-02 8
+    for (std::size_t i = 12; i < 17U; ++i) {
         const wd::Record& o = occ[i].as_record();
         CAPTURE(i);
         CHECK(o.get_string("kind") == gifts[i - 12U].kind);
@@ -313,7 +314,8 @@ TEST_CASE("P5-11 4.3, 12.2: the smith ages and cult_return_years, appended last"
         CHECK((0 <= f.get_int(k) && f.get_int(k) <= 1000));
     }
     const wd::Record& p = history_def("pantheon").record;
-    CHECK(p.name_at(p.size() - 1U) == "cult_return_years");
+    CHECK(p.name_at(p.size() - 14U) == "cult_return_years");   // FA-02 10.2: thirteen fields follow
+    CHECK(p.name_at(p.size() - 1U) == "uncover_min_years");
     CHECK((0 <= p.get_int("cult_return_years") && p.get_int("cult_return_years") <= 10000));
 }
 

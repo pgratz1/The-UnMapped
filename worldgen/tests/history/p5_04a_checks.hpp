@@ -527,7 +527,12 @@ inline std::vector<std::string> figure_violations(const World& w, const std::vec
         const std::int64_t R = at(t4, 3), st = at(t4, 6);
         for (const Row& rc : w.rows.t.region_control) {
             ok = ok || (at(rc, 0) == R && at(rc, 4) == ee) ||
-                 (st == 0 && at(rc, 0) == R && at(rc, 3) == c && !is_null(rc, 2) && at(rc, 2) == at(t4, 11));
+                 (st == 0 && at(rc, 0) == R && at(rc, 3) == c && !is_null(rc, 2) && at(rc, 2) == at(t4, 11)) ||
+                 // the engine's and the reference's reading (P5-04a integration part 3; p5_06_figures_reference.py
+                 // tower_endings): a wild tower raised in a region its realm did not hold waits for the next change of
+                 // owner, so it ends with the event that left the region to no one (another realm's row closes then)
+                 (st == 0 && at(rc, 0) == R && at(rc, 3) != c && !is_null(rc, 2) && at(rc, 2) == at(t4, 11) &&
+                  at(rc, 1) <= at(t4, 9));
         }
         if (st != 0) {
             const auto sit = x.stl.find(st);
@@ -536,7 +541,7 @@ inline std::vector<std::string> figure_violations(const World& w, const std::vec
                 for (const Row* p : ps->second) ok = ok || (at(*p, 3) == 4 && at(*p, 4) == st);
             }
         }
-        if (!ok) out.push_back("19: tower si" + s(id) + " ending 4 by e" + s(ee) + ", not 21.4's event");
+        if (!ok) out.push_back("19: tower si" + s(id) + " ending 4 by e" + s(ee) + " (" + r.kind(ee) + "), not 21.4's event");
     }
     for (const auto& b : books) {
         const auto it = ended.find(b.at(3).integer);

@@ -101,8 +101,8 @@ TEST_CASE("P5-11 10, 8.2: the reference's expected lines of H21 at both levels")
         CHECK(std::find(ls.begin(), ls.end(), want) != ls.end());
     }
     CHECK(k > 0U);
-    // 10 item 2: the block's place, after [cults]
-    const std::size_t cults = all.find("[cults]"), arts = all.find("[artifacts]");
+    // 10 item 2: the block's place, after [cults] ([faiths] from v17, FA-02 13.1 item 2)
+    const std::size_t cults = all.find("[faiths]"), arts = all.find("[artifacts]");
     CHECK(arts != std::string::npos);
     CHECK((cults != std::string::npos && cults < arts));
 }

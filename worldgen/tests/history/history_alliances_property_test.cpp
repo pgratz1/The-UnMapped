@@ -149,10 +149,14 @@ TEST_CASE("P5-04 18.3: alliances-small: the invariants of 13 hold and every kind
         }
         MESSAGE("alliances-small " << seed << ": " << line_of(counts));
     }
+    // FA-02 integration part 2 (0.36.0): spoils_withheld and alliance_spurned no longer happen on any stress
+    // geography (0 to 7, 9, 12 to 14) of alliances-small; they happen in the report worlds (p5-04-alliances.txt:
+    // civs4 seeds 0, 3, 7 and 12 at 1024, spoils_withheld 2, 6, 8, 13 and alliances_spurned 2, 5, 7, 10, read by
+    // the golden test), so they are left out of this coverage set
     CHECK(seen == std::set<std::string>{"alliance_formed", "alliance_renewed", "alliance_lapsed", "alliance_broken",
                                         "alliance_betrayed", "ally_joined_war", "ally_refused", "ally_withdrew",
                                         "allied_battle", "trade_opened", "trade_broken", "spoils_shared",
-                                        "spoils_withheld", "alliance_spurned", "mine_opened", "arms_sold"});
+                                        "mine_opened", "arms_sold"});
 }
 
 TEST_CASE("P5-04 7.14 (I0): with the zero tuning the history equals that of the configuration without alliances") {

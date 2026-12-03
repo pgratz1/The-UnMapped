@@ -1,7 +1,7 @@
 # FA-01a 7.2 item 4: lines the v16 report of H25 (h25-v16.toml) must contain, `<level> <line>`, and the
 # pinned events of 4.1 (`pinned e<id> ...`); written by worldgen/tests/reference/fa_01a_h25_fixture.py
 # from fa_01_vassalage_reference.py and p3_report_reference.py (v16) on the fixture (never C++ output).
-full # worldgen history v16
+full # worldgen history v17
 full [vassalage]
 full vassalage: 5 submitted (2 after a war, 3 under threat), 1 standing at E; ended: 1 won in war, 1 by a truce, 0 at the overlord's fall, 0 by the overlord's submission, 0 by weakness, 2 released, 0 let go, 0 absorbed, 0 with the vassal's end
 full   c9 The Shuugh Horde under c3 The Slatch Horde: 6010-6530, under threat, e1907; tribute 1 times, 1 people; joined 0, refused 3; rebelled e1933 (lost), e1939; won e1943
@@ -23,7 +23,7 @@ full   overlord: c3 The Slatch Horde 6130-6260
 full   overlord: c2 The Kark Horde 6810-E
 full   overlord: c3 The Slatch Horde 6010-6530
 full   overlord: c2 The Kark Horde 6600-6670
-summary # worldgen history v16
+summary # worldgen history v17
 summary [vassalage]
 summary vassalage: 5 submitted (2 after a war, 3 under threat), 1 standing at E; ended: 1 won in war, 1 by a truce, 0 at the overlord's fall, 0 by the overlord's submission, 0 by weakness, 2 released, 0 let go, 0 absorbed, 0 with the vassal's end
 summary   c9 The Shuugh Horde under c3 The Slatch Horde: 6010-6530, under threat, e1907; tribute 1 times, 1 people; joined 0, refused 3; rebelled e1933 (lost), e1939; won e1943

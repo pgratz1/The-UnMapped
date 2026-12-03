@@ -342,7 +342,7 @@ TEST_CASE("P5-11a 6.3, 10.2: the report entries of artifact_made and artifact_ca
         last = r.get_string("kind");
     }
     REQUIRE(ent.count("artifact_cast_out") == 1U);
-    CHECK(last == "overlord_defended");   // P5-11b 6.2: kind 120 follows 119; FA-01 14.1: then 121 to 128
+    CHECK(last == "cult_uncovered");   // P5-11b 6.2: kind 120 follows 119; FA-01 14.1: then 121 to 128; FA-02: 129 to 131
     CHECK(ent["artifact_cast_out"].first == 50);
     CHECK(ent["artifact_cast_out"].second ==
           "{@causes:artifact_corrupted=a ruler turned by it,bearer_corrupted=a bearer turned by it|Mindful of |, }"
