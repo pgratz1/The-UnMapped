@@ -896,6 +896,22 @@ private:
                     out.push_back(x);
                 }
             }
+            // FA-01a 4.1 (reading T-3, L-A5): the submission that replaced the
+            // ending's cost comes with it as its cessions and tributes do, with
+            // the submission's footholds (the kind 40 citing it).
+            if (kinds_.vassal_submitted != 0) {
+                for (const Id x : effects_[static_cast<std::size_t>(u)]) {
+                    if (kind(x) != kinds_.vassal_submitted) {
+                        continue;
+                    }
+                    out.push_back(x);
+                    for (const Id z : effects_[static_cast<std::size_t>(x)]) {
+                        if (kind(z) == kinds_.settlements_ceded) {
+                            out.push_back(z);
+                        }
+                    }
+                }
+            }
         }
     }
 
