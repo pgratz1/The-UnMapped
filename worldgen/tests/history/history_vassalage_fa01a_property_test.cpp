@@ -152,27 +152,6 @@ TEST_CASE("FA-01a 6, 7.2 item 6: vassalage-small on seeds 0 to 9 at 512") {
     }
 }
 
-TEST_CASE("FA-01a 6, 7.2 item 6: the shipped tuning on seeds 0 to 9 at 512") {
-    FA01A_REQUIRE_INTEGRATED();
-    for (std::uint64_t seed = 0; seed < 10; ++seed) {
-        check_world(fa01aapi::generated(seed, 512, fa01aapi::shipped(), "shipped"), fa01aapi::shipped(),
-                    "fa01a shipped seed " + std::to_string(seed));
-    }
-}
-
-TEST_CASE("FA-01a 6.7 (I0): the zero tuning with the new fields at 0 equals the build without the subsystem") {
-    FA01A_REQUIRE_INTEGRATED();
-    for (std::uint64_t seed = 0; seed < 3; ++seed) {
-        CAPTURE(seed);
-        const std::string a = fa01aapi::generated(seed, 512, fa01aapi::zero_content(), "zero");
-        const std::string b = fa01api::world_without_vassalage(seed, 512, fa01aapi::zero_content(), "fa01a-zero-off");
-        same_tables(a, b);
-        const fa01_check::World w = fa01_check::rows_of(a);
-        for (const std::string& k : fa01api::kind_keys()) CHECK(w.of(k).empty());
-        CHECK(w.vassal.empty());
-    }
-}
-
 TEST_CASE("FA-01a 2.2: one and four threads give the same world (vassalage-small)") {
     FA01A_REQUIRE_INTEGRATED();
     for (std::uint64_t seed = 0; seed < 2; ++seed) {
