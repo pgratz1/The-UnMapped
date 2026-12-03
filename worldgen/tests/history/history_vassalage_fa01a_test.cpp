@@ -179,13 +179,15 @@ TEST_CASE("FA-01a 3.1: the starts, the zero tuning and the fixtures load; each n
     CHECK(messages(vassalage_text(fa01aapi::small())) == std::vector<std::string>{});
     CHECK(messages(vassalage_text(fa01aapi::forced())) == std::vector<std::string>{});
     for (const fa01aapi::Field& f : fa01aapi::new_fields()) {
-        CAPTURE(f.name);
+        const std::string field_name = f.name;
+        CAPTURE(field_name);
         Tuning t = fa01aapi::starts();
         CHECK(messages(vassalage_text(t.set(f.name, f.lo))) == std::vector<std::string>{});
         CHECK(messages(vassalage_text(t.set(f.name, f.hi))) == std::vector<std::string>{});
         CHECK(any_has(messages(vassalage_text(t.set(f.name, f.lo - 1))), f.name));
         CHECK(any_has(messages(vassalage_text(t.set(f.name, f.hi + 1))), f.name));
-        CHECK(any_has(messages(vassalage_text(fa01aapi::starts(), f.name)), f.name));
+        // 3.1: the field is optional with a default (0); a root without it loads (FA-01a integration, finding 2).
+        CHECK(messages(vassalage_text(fa01aapi::starts(), f.name)) == std::vector<std::string>{});
         CHECK(fa01aapi::zero()[f.name] == f.code_default);
     }
 }
@@ -194,7 +196,8 @@ TEST_CASE("FA-01a 3.1: the shipped values and the fixture roots' copies") {
     FA01A_REQUIRE_INTEGRATED();
     const wd::ContentSet& c = fa01aapi::shipped();
     for (const fa01aapi::Field& f : fa01aapi::new_fields()) {
-        CAPTURE(f.name);
+        const std::string field_name = f.name;
+        CAPTURE(field_name);
         const std::int64_t v = fa01aapi::tuning(c, f.name, -1);
         if (std::string(f.name) == "rebel_defiant_permille") {   // "to calibrate" (8.2)
             CHECK((v >= f.lo && v <= f.hi));

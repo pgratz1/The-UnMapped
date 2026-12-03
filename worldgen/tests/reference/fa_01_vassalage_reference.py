@@ -1385,13 +1385,16 @@ def violations(w, t):
                     out.append("6: e%d's periods run past its year" % x)
         if t["defiance_max"] > 0:   # FA-01a 7.4 (validation F4, reading T-9): the count since the last reset
             for x in w.of("vassal_refused"):
-                if bond_holding(w, r[1], r[3], x) is not r or w.val(x, "counted") != 1:
+                # FA-01a integration: the refusal must be of the pair (bond_holding matches by ids and years only)
+                if (w.one(x, "vassal"), w.one(x, "overlord")) != (r[1], r[3]) or \
+                        bond_holding(w, r[1], r[3], x) is not r or w.val(x, "counted") != 1:
                     continue
                 cited = [z for z in w.of("settlements_ceded") if x in w.cause_list(z)]
                 if not cited:
                     continue
                 lo = last_reset(w, r, x)
                 n = sum(1 for y in w.of("vassal_refused") if lo < y <= x and w.val(y, "counted") == 1 and
+                        (w.one(y, "vassal"), w.one(y, "overlord")) == (r[1], r[3]) and
                         bond_holding(w, r[1], r[3], y) is r)
                 if n % t["defiance_max"] != 0:
                     out.append("7: kind 40 e%d cites refusal e%d, count %d" % (cited[0], x, n))
@@ -2084,11 +2087,15 @@ class Vassalage:
             if V035:   # FA-01a 1.1 rule 1: any defence of the vassal clears the grievance at once
                 bb["ab_war"] = 0
                 bb["ab_until"] = 0
+                bb["last_defended"] = e   # reading R-2 (lead, FA-01a integration L-A1)
             self.credit(b, O, t["join_memory"], e)
             self.log.append(("protect", w.year, wd, O, True, e))
         else:
-            bb["ab_until"] = w.year + t["abandoned_years"]
-            bb["ab_war"] = wd
+            # Reading R-2 (accepted by the lead): a defence of the vassal written after wd's declaration (for another
+            # war answered earlier in the same log) stands; the skipped call sets no grievance (V14, F1-0).
+            if not (V035 and bb.get("last_defended", 0) > wd):
+                bb["ab_until"] = w.year + t["abandoned_years"]
+                bb["ab_war"] = wd
             self.log.append(("protect", w.year, wd, O, True, 0))
 
     # --- 5
@@ -3313,6 +3320,7 @@ def cmd_check_world(argv):
     tname = argv[argv.index("--tuning") + 1] if "--tuning" in argv else None
     skip = {argv[i + 1] for i, a in enumerate(argv) if a in opts and i + 1 < len(argv)}
     paths = [a for a in argv if not a.startswith("--") and a not in skip]
+    serve_version_of(paths, argv)   # FA-01a integration: before the tuning is read (fields() follows the version)
     if tname:
         t = tuning_named(tname, root)
     else:

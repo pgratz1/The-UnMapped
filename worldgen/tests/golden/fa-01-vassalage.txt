@@ -1,4 +1,4 @@
-# FA-01 20.3: golden values of vassalage (generator 0.34.0, schema 16), written by
+# FA-01 20.3: golden values of vassalage (generator 0.35.0, schema 16; FA-01a), written by
 # worldgen/tests/reference/fa_01_vassalage_reference.py golden (the test writer's reference, never from C++ output).
 # Lines: vector <name> <count> <sha256 of the lines `args -> result`, each followed by LF> (formulas of 1, 3 to 6 and 9,
 # with the starting tuning of 13.2); streams <the seven names of 13.1, space separated>; then per
@@ -19,7 +19,7 @@ vector telling 7 68026a73666eb87b5173e4295cc17d90899046aacd19afa9f61e791b943fa61
 streams hist.vassalage.submit hist.vassalage.threat hist.vassalage.call hist.vassalage.protect hist.vassalage.rebel hist.vassalage.release hist.vassalage.absorb
 case vassalage-small-0-512
 table vassal_rows ca851faa2cddab15dda5b4c1e60bd7c9d3680baabad88fabe2ea15bdcb733fed
-table events_121_128 3594886d54046d285a2b3d9a239dcf1eac53e73029be83f495c5ba3566b04185
+table events_121_128 e2a790a1ee59ef9168ee4e717fba2cc163568e36ce29374b1c8540bce87d2a84
 table events_40 8c5e263c45db6026e449b41568bd9a39c61f5a16e641ee3bf5a502327546d74b
 stat vassal_submissions 5
 stat vassal_submissions_war 4
@@ -46,25 +46,28 @@ stat settlements_ceded_submission 0
 stat settlements_ceded_defiance 3
 stat wars_ended_in_submission_permille 571
 stat blights_by_strength 0/0/0
+stat rebellion_motives 2/0/0/0/0/0/0/0
+stat refusal_motives 0/0/0/0/2/3
+stat vassal_summary_pinned 6
 case vassalage-small-1-512
 table vassal_rows 0b7cd5775b0a29f89774d9368529ad1a1f4dbdf3f1d922df6eb49b701c681488
-table events_121_128 becdd618c7780b4f0052dcfe8e0033e4f9ec29d100eb02105e28d90008e06439
-table events_40 5138605994b5c4c843098d705ee5956eeb22f7005c2e74675f153be652a3b031
+table events_121_128 620bd8b855b4cd02c9e6a46aeb5f48fd3b42f273bba41b722e0c68c2066307c3
+table events_40 4be8be0711c3f06f62a457f6f6cbedce202fcc00b5030fdc4f5fe40484f81164
 stat vassal_submissions 4
 stat vassal_submissions_war 2
 stat vassal_submissions_threat 2
 stat vassal_bonds_at_end 2
 stat vassal_tribute_events 45
-stat vassal_tribute_people 9380
-stat vassal_forfeits 5
+stat vassal_tribute_people 9286
+stat vassal_forfeits 6
 stat vassal_calls_joined 1
-stat vassal_calls_refused 6
+stat vassal_calls_refused 7
 stat vassal_calls_excused 0
 stat overlords_defended 1
-stat rebellions 9
+stat rebellions 10
 stat rebellions_won 1
 stat rebellions_truce 0
-stat rebellions_lost 8
+stat rebellions_lost 9
 stat vassals_freed_fall 0
 stat vassals_freed_submission 0
 stat vassals_freed_weak 0
@@ -72,12 +75,15 @@ stat vassals_released 0
 stat vassals_let_go 0
 stat vassals_absorbed 1
 stat settlements_ceded_submission 0
-stat settlements_ceded_defiance 4
+stat settlements_ceded_defiance 5
 stat wars_ended_in_submission_permille 133
 stat blights_by_strength 0/0/0
+stat rebellion_motives 3/1/0/2/2/0/0/2
+stat refusal_motives 0/0/0/1/6/0
+stat vassal_summary_pinned 6
 case vassalage-small-2-512
 table vassal_rows c8e20d47893a3000783f42b054f650620ab24d39444e8433f82091866030f0d6
-table events_121_128 3f9cedaa59fce3332c68074b483f8b216ad3395eaff8878b9eab6aa84cb661bd
+table events_121_128 de3eb5703a599035f616e595468c89c091f9b9ba508e50f8e22755db1c65c851
 table events_40 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 stat vassal_submissions 1
 stat vassal_submissions_war 1
@@ -104,6 +110,9 @@ stat settlements_ceded_submission 0
 stat settlements_ceded_defiance 0
 stat wars_ended_in_submission_permille 1000
 stat blights_by_strength 0/0/0
+stat rebellion_motives 2/0/0/0/0/0/0/0
+stat refusal_motives 0/0/0/0/0/0
+stat vassal_summary_pinned 3
 case vassalage-small-3-512
 table vassal_rows 9ffdf41d1acbf32aff2e51f0e95f09c569a55fefc113c98bbc8a65554a0683fb
 table events_121_128 1feda01d16a104593956007937929d2d3455b0d14cda4604b255d27dd135846e
@@ -133,10 +142,13 @@ stat settlements_ceded_submission 0
 stat settlements_ceded_defiance 0
 stat wars_ended_in_submission_permille 0
 stat blights_by_strength 0/0/0
+stat rebellion_motives 0/0/0/0/0/0/0/0
+stat refusal_motives 0/0/0/0/0/0
+stat vassal_summary_pinned 2
 case vassalage-small-4-512
-table vassal_rows 0a3f6f099f55d50502254ae9936947597f107988596531b96289c40cea38304e
-table events_121_128 594239f8d54466ecdc225d4049990c28a47414b72e3d47e19d1ba91fd25f9c43
-table events_40 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+table vassal_rows ed7ff370a0004526e4fa65e00c7fb554088944a34836d4b6c9f04474d0b40210
+table events_121_128 55882732d049fe71f2fb3d059626bf86a4b605d3b9b1a8c437c49cc04ac2e720
+table events_40 7b441a514e4af1dd30597b01a16687f90429b4868faf31f224026d8f46518bba
 stat vassal_submissions 2
 stat vassal_submissions_war 1
 stat vassal_submissions_threat 1
@@ -149,8 +161,8 @@ stat vassal_calls_refused 1
 stat vassal_calls_excused 0
 stat overlords_defended 0
 stat rebellions 2
-stat rebellions_won 0
-stat rebellions_truce 1
+stat rebellions_won 1
+stat rebellions_truce 0
 stat rebellions_lost 1
 stat vassals_freed_fall 0
 stat vassals_freed_submission 0
@@ -160,40 +172,46 @@ stat vassals_let_go 0
 stat vassals_absorbed 0
 stat settlements_ceded_submission 0
 stat settlements_ceded_defiance 0
-stat wars_ended_in_submission_permille 83
+stat wars_ended_in_submission_permille 76
 stat blights_by_strength 0/0/0
+stat rebellion_motives 0/0/0/0/1/0/0/1
+stat refusal_motives 0/0/0/0/0/1
+stat vassal_summary_pinned 6
 case vassalage-small-5-512
-table vassal_rows eb9e809fa4ef4b578d39297b6cdd0e86f776bfb09ecf619c0c7ddb31b80a5752
-table events_121_128 30e76e05dd437199cf7db8940114900fa38d29a8033bb57b1b85c7a1c7639b8d
+table vassal_rows bf3340b08431dc2a43fdc7692b8236be536200e2561af64dabd6dada861e2674
+table events_121_128 f4b71856be6505f73212d5cfcedbdd62ce8dbb5d023db2bb71405d9c6a3c7b61
 table events_40 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-stat vassal_submissions 7
+stat vassal_submissions 8
 stat vassal_submissions_war 4
-stat vassal_submissions_threat 3
+stat vassal_submissions_threat 4
 stat vassal_bonds_at_end 0
-stat vassal_tribute_events 49
-stat vassal_tribute_people 7886
+stat vassal_tribute_events 41
+stat vassal_tribute_people 4568
 stat vassal_forfeits 0
-stat vassal_calls_joined 0
+stat vassal_calls_joined 1
 stat vassal_calls_refused 1
 stat vassal_calls_excused 0
-stat overlords_defended 1
-stat rebellions 6
-stat rebellions_won 1
-stat rebellions_truce 2
-stat rebellions_lost 3
+stat overlords_defended 0
+stat rebellions 11
+stat rebellions_won 2
+stat rebellions_truce 3
+stat rebellions_lost 6
 stat vassals_freed_fall 0
-stat vassals_freed_submission 0
-stat vassals_freed_weak 1
+stat vassals_freed_submission 1
+stat vassals_freed_weak 0
 stat vassals_released 0
 stat vassals_let_go 0
 stat vassals_absorbed 2
 stat settlements_ceded_submission 0
 stat settlements_ceded_defiance 0
-stat wars_ended_in_submission_permille 400
+stat wars_ended_in_submission_permille 333
 stat blights_by_strength 0/0/0
+stat rebellion_motives 4/1/0/1/3/0/1/1
+stat refusal_motives 0/0/0/0/1/0
+stat vassal_summary_pinned 6
 case vassalage-small-6-512
 table vassal_rows 5b1c403f6949f27e55a19f2d18e3def5dc4463bc44507501b538e3f8c1d4c476
-table events_121_128 17bae15cd26872c54c74b6a0cfa4f9284072e9fd39e3e9d927f6d0e2222c8093
+table events_121_128 7c41d185d9943637a4d877b168edc5dd6d0fab6110d39f5fb472103c8e2e7fc0
 table events_40 5a1b6e8f7247628800ef54f62bc6f44df8ad223fa3e2e910548d82637c2f6930
 stat vassal_submissions 4
 stat vassal_submissions_war 1
@@ -209,7 +227,7 @@ stat overlords_defended 0
 stat rebellions 9
 stat rebellions_won 1
 stat rebellions_truce 1
-stat rebellions_lost 3
+stat rebellions_lost 7
 stat vassals_freed_fall 0
 stat vassals_freed_submission 1
 stat vassals_freed_weak 0
@@ -220,38 +238,44 @@ stat settlements_ceded_submission 0
 stat settlements_ceded_defiance 1
 stat wars_ended_in_submission_permille 200
 stat blights_by_strength 0/0/0
+stat rebellion_motives 5/0/0/4/0/0/0/0
+stat refusal_motives 0/0/0/0/0/1
+stat vassal_summary_pinned 4
 case vassalage-small-7-512
-table vassal_rows 1a26a494733bf1820f85434d07251dd07cc3a27ded6ad65766877970057b3022
-table events_121_128 55093d8b69c4ec02d3fa636a93d015048c8234f237b0244f6abe5a7671ee196f
+table vassal_rows 4e282e3d51bdb773a6f882121a7d43fcd79308f4a2c8bcbd490e87883e71e8c8
+table events_121_128 77d25e18146f78c3173f96c61a73c097cc4667fda7ce5f93926b0a2430fd8a4f
 table events_40 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 stat vassal_submissions 3
-stat vassal_submissions_war 1
-stat vassal_submissions_threat 2
-stat vassal_bonds_at_end 1
-stat vassal_tribute_events 36
-stat vassal_tribute_people 3933
+stat vassal_submissions_war 0
+stat vassal_submissions_threat 3
+stat vassal_bonds_at_end 2
+stat vassal_tribute_events 28
+stat vassal_tribute_people 3969
 stat vassal_forfeits 0
-stat vassal_calls_joined 2
+stat vassal_calls_joined 0
 stat vassal_calls_refused 0
 stat vassal_calls_excused 0
 stat overlords_defended 0
-stat rebellions 4
-stat rebellions_won 1
+stat rebellions 3
+stat rebellions_won 0
 stat rebellions_truce 0
-stat rebellions_lost 0
+stat rebellions_lost 3
 stat vassals_freed_fall 0
 stat vassals_freed_submission 0
 stat vassals_freed_weak 0
-stat vassals_released 1
+stat vassals_released 0
 stat vassals_let_go 0
-stat vassals_absorbed 0
+stat vassals_absorbed 1
 stat settlements_ceded_submission 0
 stat settlements_ceded_defiance 0
-stat wars_ended_in_submission_permille 166
-stat blights_by_strength 0/1/0
+stat wars_ended_in_submission_permille 0
+stat blights_by_strength 0/0/0
+stat rebellion_motives 3/0/0/0/0/0/0/0
+stat refusal_motives 0/0/0/0/0/0
+stat vassal_summary_pinned 6
 case vassalage-small-8-512
 table vassal_rows 0cb2694c449a1c03709c2fdd9e7708c46ddfb5ac285c0db06c2c94a02fffb287
-table events_121_128 e7ad3cf173f779a5576ae1c2bff289e7f5efb11caa7293f0a058ed08e9e8efbe
+table events_121_128 7ca11242b29a5e0b28f2d89b8d97eaa9ebfe4938a980d70e89195f8306b9dfdc
 table events_40 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 stat vassal_submissions 5
 stat vassal_submissions_war 5
@@ -278,9 +302,12 @@ stat settlements_ceded_submission 0
 stat settlements_ceded_defiance 0
 stat wars_ended_in_submission_permille 333
 stat blights_by_strength 0/0/0
+stat rebellion_motives 2/0/1/0/3/0/0/0
+stat refusal_motives 0/1/0/0/0/0
+stat vassal_summary_pinned 5
 case vassalage-small-9-512
 table vassal_rows 14c275d0e320d36ac5d21d13df35c1dd391bb7c62c2bdd5734b56aebbf282386
-table events_121_128 21f805d6ce00a07ec01811cb173a469f6969b49f75b44a7cc04eb4c5f8960922
+table events_121_128 9266b135cd49766185943d5af340ab774262f06fa8313450ae042604a4a5d1a2
 table events_40 be10da0a251236fb2b34d9c026ba7e55f16b66872d5a9a6615599683c81991fb
 stat vassal_submissions 3
 stat vassal_submissions_war 1
@@ -296,7 +323,7 @@ stat overlords_defended 0
 stat rebellions 3
 stat rebellions_won 1
 stat rebellions_truce 0
-stat rebellions_lost 1
+stat rebellions_lost 2
 stat vassals_freed_fall 0
 stat vassals_freed_submission 0
 stat vassals_freed_weak 0
@@ -307,9 +334,12 @@ stat settlements_ceded_submission 0
 stat settlements_ceded_defiance 1
 stat wars_ended_in_submission_permille 125
 stat blights_by_strength 0/0/0
+stat rebellion_motives 0/0/0/1/1/0/0/1
+stat refusal_motives 1/0/0/0/0/0
+stat vassal_summary_pinned 5
 case vassalage-forced-0-512
 table vassal_rows 396beb5930729d59bdb6da145ebc9596d1eac0596d613d76b7919dafe4af6d47
-table events_121_128 93bfe547f54f88fb02e0f96d06e9791274c6161f7f798bfc83e899757af89e57
+table events_121_128 eee3b04e5b0068cb0fe3cbc8a242eecac2918ea985d53a61f9f5103a5988274c
 table events_40 2de4016f96575668f9819b54ec6efd5f49b48cbb740f103033f1aeebdd5023e6
 stat vassal_submissions 3
 stat vassal_submissions_war 1
@@ -325,7 +355,7 @@ stat overlords_defended 1
 stat rebellions 4
 stat rebellions_won 0
 stat rebellions_truce 0
-stat rebellions_lost 2
+stat rebellions_lost 4
 stat vassals_freed_fall 0
 stat vassals_freed_submission 0
 stat vassals_freed_weak 2
@@ -336,6 +366,9 @@ stat settlements_ceded_submission 0
 stat settlements_ceded_defiance 1
 stat wars_ended_in_submission_permille 200
 stat blights_by_strength 0/0/0
+stat rebellion_motives 0/0/4/0/0/0/0/0
+stat refusal_motives 0/0/0/0/0/1
+stat vassal_summary_pinned 6
 case zero-0-512
 table vassal_rows e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 table events_121_128 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -365,21 +398,24 @@ stat settlements_ceded_submission 0
 stat settlements_ceded_defiance 0
 stat wars_ended_in_submission_permille 0
 stat blights_by_strength 0/0/0
+stat rebellion_motives 0/0/0/0/0/0/0/0
+stat refusal_motives 0/0/0/0/0/0
+stat vassal_summary_pinned 0
 case shipped-42-1024
-table vassal_rows 88dccc5c51493994377d4c83ec48d8bf47dd97745aed0b6f7dcc534935dabf3c
-table events_121_128 8adf1e4c92c84336898b55e0acfc136fe79b342c17fe74bf02bfe721e636141b
+table vassal_rows 6a30fcc6e2c0ac69f652cb4b9b3198a50f2fef1649cecc2059d39f5f9ff19fd9
+table events_121_128 2240a116725fa0030263de3709452c6d92701894503fb289fbbd10e5875900c8
 table events_40 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-stat vassal_submissions 2
-stat vassal_submissions_war 2
+stat vassal_submissions 4
+stat vassal_submissions_war 4
 stat vassal_submissions_threat 0
-stat vassal_bonds_at_end 2
-stat vassal_tribute_events 37
-stat vassal_tribute_people 2952
+stat vassal_bonds_at_end 4
+stat vassal_tribute_events 22
+stat vassal_tribute_people 4855
 stat vassal_forfeits 0
 stat vassal_calls_joined 0
-stat vassal_calls_refused 0
-stat vassal_calls_excused 0
-stat overlords_defended 1
+stat vassal_calls_refused 1
+stat vassal_calls_excused 1
+stat overlords_defended 0
 stat rebellions 0
 stat rebellions_won 0
 stat rebellions_truce 0
@@ -392,5 +428,8 @@ stat vassals_let_go 0
 stat vassals_absorbed 0
 stat settlements_ceded_submission 0
 stat settlements_ceded_defiance 0
-stat wars_ended_in_submission_permille 200
+stat wars_ended_in_submission_permille 266
 stat blights_by_strength 0/0/0
+stat rebellion_motives 0/0/0/0/0/0/0/0
+stat refusal_motives 0/1/0/0/0/0
+stat vassal_summary_pinned 4

@@ -855,10 +855,41 @@ inline std::vector<std::pair<std::string, std::string>> stats(const World& w) {
     std::int64_t people = 0, open_rows = 0, lost = 0, ends = 0, c40s = 0, c40d = 0;
     for (const std::int64_t e : w.of("vassal_tribute")) people += w.val(e, "forfeit") == 0 ? w.val(e, "people") : 0;
     for (const Row* r : w.vassal) open_rows += open(*r) ? 1 : 0;
+    // Lead ruling L-V12, as the reference's rebellion_outcome (FA-01a integration: the earlier count took only a peace
+    // or war_won of the overlord as lost and the 126 how 0 and 1 as won and truce, so a rebel conquered or ended, a
+    // search_abandoned and a truce whose bond had already ended were miscounted).
+    std::int64_t won = 0, truce = 0;
     for (const std::int64_t d : w.of("war_declared")) {
-        const std::int64_t r = rebellion_of_war(w, d);
-        const std::int64_t end = r != 0 ? war_ending(w, d) : 0;
-        if (end != 0 && ending_winner(w, end) == w.one(r, "overlord")) ++lost;
+        const std::int64_t rb = rebellion_of_war(w, d);
+        if (rb == 0) continue;
+        const std::int64_t v = w.one(rb, "rebel"), o = w.one(rb, "overlord");
+        std::string outcome = "lost";   // a rebellion without its war (never in a checked world)
+        for (const Row& r : w.base.rows("relation")) {
+            if (S(r, 4) != "war" || I(r, 7) != d || I(r, 1) != v || I(r, 3) != o) continue;
+            if (null_at(r, 6)) {
+                outcome = "open";
+                break;
+            }
+            const std::int64_t u = I(r, 8);
+            const std::string k = w.key(u);
+            if (k == "peace" || k == "war_won") {
+                outcome = w.one(u, "winner") == v ? "won" : "lost";
+            } else if (k == "truce") {
+                outcome = "truce";
+            } else if (k == "civ_conquered" || k == "civ_ended") {
+                if (w.one(u, "civilization") != o) {
+                    outcome = "lost";
+                } else {
+                    outcome = k == "civ_conquered" && w.one(u, "conqueror") == v ? "won" : "";
+                }
+            } else {
+                outcome = "lost";
+            }
+            break;
+        }
+        won += outcome == "won" ? 1 : 0;
+        truce += outcome == "truce" ? 1 : 0;
+        lost += outcome == "lost" ? 1 : 0;
     }
     for (const char* k : {"peace", "war_won"}) {
         for (const std::int64_t e : w.of(k)) {
@@ -891,8 +922,8 @@ inline std::vector<std::pair<std::string, std::string>> stats(const World& w) {
             {"vassal_calls_excused", N(count("vassal_refused", "counted", 0))},
             {"overlords_defended", N(static_cast<std::int64_t>(w.of("overlord_defended").size()))},
             {"rebellions", N(static_cast<std::int64_t>(w.of("vassal_rebelled").size()))},
-            {"rebellions_won", N(count("vassal_freed", "how", 0))},
-            {"rebellions_truce", N(count("vassal_freed", "how", 1))},
+            {"rebellions_won", N(won)},
+            {"rebellions_truce", N(truce)},
             {"rebellions_lost", N(lost)},
             {"vassals_freed_fall", N(count("vassal_freed", "how", 2))},
             {"vassals_freed_submission", N(count("vassal_freed", "how", 3))},
