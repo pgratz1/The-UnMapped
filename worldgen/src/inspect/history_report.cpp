@@ -14,6 +14,7 @@
 #include <limits>
 #include <new>
 #include <optional>
+#include <set>
 #include <span>
 #include <utility>
 #include <vector>
@@ -710,13 +711,35 @@ std::vector<const db::RelationRow*> cult_rows(const history::HistoryTables& t, c
     return rows;
 }
 
-// 10 item 3: "fa<id> <name>, of g<id> <name>: founded <year> e<id> by f<id>
-// <name> at si<id> <temple> in s<id> <name>; in <realms>[; faith of
-// <realms>]; <end part>".
-BlockLine cult_line(const HistoryView& v, const history::HistoryTables& t, const db::FactionRow& f) {
+// FA-02 1: the following word of f at E, 0 religion, 1 cult, 2 hidden
+// cult, 3 ended (the order of the summary).
+std::int64_t following_rank(const history::HistoryTables& t, const db::FactionRow& f) {
+    if (f.status == 3) {
+        return 3;
+    }
+    if (f.status == 2) {
+        return 2;
+    }
+    for (const db::RelationRow& r : t.relations) {
+        if (r.kind == "faith_of" && r.a_type == 7 && r.a_id == f.id && !r.until) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+constexpr std::array<std::string_view, 4> FOLLOWING_WORDS = {"religion", "cult", "hidden cult", "ended"};
+
+// FA-02 13.1 item 2: "fa<id> <name>, of g<id> <name>: <word>; founded <year>
+// e<id> by f<id> <name> at si<id> <temple> in s<id> <name>[; religion of
+// <realms with since>][; cult in <realms>][; hidden in <settlements with
+// since>][; spread <m>[: <realm> <year>, ...[ and <j> more]]]; <end part>".
+BlockLine cult_line(const HistoryView& v, const history::HistoryTables& t, const db::FactionRow& f,
+                    HistoryLevel level) {
     BlockLine l{tagged_ref(7, f.id, f.name), lit(", of "), named(v, 2, f.god),
-                lit(": founded " + num(f.founded_year) + " "), event_ref(f.founding_event), lit(" by "),
-                named(v, 6, f.founder), lit(" at "), named(v, 9, f.seat)};
+                lit(": " + std::string(FOLLOWING_WORDS[static_cast<std::size_t>(following_rank(t, f))]) +
+                    "; founded " + num(f.founded_year) + " "),
+                event_ref(f.founding_event), lit(" by "), named(v, 6, f.founder), lit(" at "), named(v, 9, f.seat)};
     const Id seat_settlement = f.seat >= 1 && static_cast<std::uint64_t>(f.seat) <= t.sites.size()
                                    ? t.sites[static_cast<std::size_t>(f.seat - 1)].settlement
                                    : 0;
@@ -724,19 +747,66 @@ BlockLine cult_line(const HistoryView& v, const history::HistoryTables& t, const
         l.push_back(lit(" in "));
         l.push_back(named(v, 4, seat_settlement));
     }
-    const std::vector<const db::RelationRow*> in = cult_rows(t, f, "cult_in");
-    l.push_back(lit(in.empty() ? "; in none" : "; in "));
-    for (std::size_t k = 0; k < in.size(); ++k) {
-        if (k > 0) {
-            l.push_back(lit(", "));
-        }
-        l.push_back(named(v, 3, in[k]->b_id));
-    }
     const std::vector<const db::RelationRow*> faith = cult_rows(t, f, "faith_of");
     for (std::size_t k = 0; k < faith.size(); ++k) {
-        l.push_back(lit(k == 0 ? "; faith of " : ", "));
+        l.push_back(lit(k == 0 ? "; religion of " : ", "));
         l.push_back(named(v, 3, faith[k]->b_id));
         l.push_back(lit(" since " + num(faith[k]->since)));
+    }
+    bool first = true;
+    for (const db::RelationRow* r : cult_rows(t, f, "cult_in")) {
+        const bool religion = std::any_of(faith.begin(), faith.end(),
+                                          [r](const db::RelationRow* x) { return x->b_id == r->b_id; });
+        if (religion) {
+            continue;
+        }
+        l.push_back(lit(first ? "; cult in " : ", "));
+        l.push_back(named(v, 3, r->b_id));
+        first = false;
+    }
+    std::vector<const db::RelationRow*> hidden = cult_rows(t, f, "hidden_in");
+    std::stable_sort(hidden.begin(), hidden.end(),
+                     [](const db::RelationRow* a, const db::RelationRow* b) { return a->b_id < b->b_id; });
+    for (std::size_t k = 0; k < hidden.size(); ++k) {
+        l.push_back(lit(k == 0 ? "; hidden in " : ", "));
+        l.push_back(named(v, 4, hidden[k]->b_id));
+        l.push_back(lit(" since " + num(hidden[k]->since)));
+    }
+    // r2: the refuges (kind 7 opened by a 131) open at E, or for an ended
+    // following those its ending event closed; ascending site.
+    const Id uncovered = kind_id_of(v, "cult_uncovered");
+    bool first_refuge = true;
+    for (const db::SiteRow& s : t.sites) {
+        const HistoryView::Event* o = s.kind == 7 ? v.event(s.origin_event) : nullptr;
+        if (o == nullptr || o->row.kind != uncovered || event_role(v, *o, "faction") != f.id ||
+            (s.ended_year && !(f.ending_event != 0 && s.ending_event == f.ending_event))) {
+            continue;
+        }
+        l.push_back(lit(first_refuge ? "; refuge at " : ", "));
+        l.push_back(named(v, 9, s.id));
+        l.push_back(lit(" since " + num(s.origin_year)));
+        first_refuge = false;
+    }
+    const Id spread = kind_id_of(v, "cult_spread");
+    std::vector<const HistoryView::Event*> spreads;
+    for (const HistoryView::Event& e : v.events()) {
+        if (e.row.kind == spread && event_role(v, e, "faction") == f.id) {
+            spreads.push_back(&e);
+        }
+    }
+    if (!spreads.empty()) {
+        l.push_back(lit("; spread " + num(static_cast<std::int64_t>(spreads.size())) + ": "));
+        const std::size_t shown = level == HistoryLevel::full ? spreads.size() : std::min<std::size_t>(spreads.size(), 4);
+        for (std::size_t k = 0; k < shown; ++k) {
+            if (k > 0) {
+                l.push_back(lit(", "));
+            }
+            l.push_back(named(v, 3, event_role(v, *spreads[k], "civilization")));
+            l.push_back(lit(" " + num(spreads[k]->row.year)));
+        }
+        if (shown < spreads.size()) {
+            l.push_back(lit(" and " + num(static_cast<std::int64_t>(spreads.size() - shown)) + " more"));
+        }
     }
     if (f.status == 1) {
         l.push_back(lit("; present"));
@@ -835,7 +905,7 @@ BlockLine realm_faith_line(const HistoryView& v, const history::HistoryTables& t
     BlockLine l{lit("  faith: ")};
     for (std::size_t k = 0; k < rows.size(); ++k) {
         if (k > 0) {
-            l.push_back(lit(", "));
+            l.push_back(lit(", then "));  // FA-02 13.1 item 3
         }
         l.push_back(named(v, 7, rows[k]->a_id));
         l.push_back(lit(" since " + num(rows[k]->since) + " "));
@@ -1471,7 +1541,7 @@ public:
         : v_(view), t_(t), d_(d), level_(level), with_chronicle_(with_chronicle) {}
 
     std::string build() {
-        line(std::string(HISTORY_REPORT_HEADER_V16));  // FA-01a 4
+        line(std::string(HISTORY_REPORT_HEADER_V17));  // FA-02 13.1 item 1
         line(std::string("level = ") + (level_ == HistoryLevel::full ? "full" : "summary"));
         // r17 24.4: the chronicle before the civilization blocks; [phases]
         // at full only.
@@ -1495,7 +1565,7 @@ public:
         vassalage();  // FA-01 16.1
         figures();    // P5-06 10.2
         pantheon();   // P5-08 10 item 2
-        cults();      // P5-08 10 item 3
+        faiths();     // FA-02 13.1 item 2 (P5-08 10 item 3's [cults])
         artifacts();  // P5-11 10 item 2
         stats();
         return std::move(out_);
@@ -1696,13 +1766,17 @@ private:
         if (k == "artifact_taken" || k == "artifact_hoarded" || k == "artifact_recovered") {
             return grouped_artifact(e);
         }
-        if (k != "settlement_mixed" && k != "standing_changed") {
+        // FA-02 13.1 item 6: a following's spreads grouped by the realm
+        // reached, its going under by the town.
+        const bool spread = k == "cult_spread";
+        if (k != "settlement_mixed" && k != "standing_changed" && !spread && k != "cult_hidden") {
             return {};
         }
-        const Id s = role_of(e, "settlement");
+        const Id s = role_of(e, spread ? "civilization" : "settlement");
+        const auto type = static_cast<std::int64_t>(spread ? EntityType::civilization : EntityType::settlement);
         const history::LinkedText t = history::render_event_linked(v_, e.row.id);
         for (const history::TextLink& l : t.links) {
-            if (l.type == static_cast<std::int64_t>(EntityType::settlement) && l.id == s) {
+            if (l.type == type && l.id == s) {
                 Grouped g;
                 g.name = t.text.substr(l.start, l.length);
                 g.key = t.text.substr(0, l.start) + MARK + t.text.substr(l.start + l.length);
@@ -2094,22 +2168,29 @@ private:
         }
         for (const db::SiteRow& x : t_.sites) {
             // P5-06 10.4: a tower, or a library when it stands in a settlement.
-            const std::string_view what = x.kind == 1   ? "lair"
-                                          : x.kind == 2 ? "outpost"
-                                          : x.kind == 3 ? "mine"
-                                          : x.kind == 5 ? "shrine"  // P5-08 10 item 6
-                                          : x.kind == 6 ? "temple"
-                                          : x.kind == 7 ? "sanctum"
-                                          : x.settlement != 0 ? "library"
-                                                              : "tower";
-            // P5-08 10 item 6: sacred or profane after a shrine's name, the
-            // cult after a temple's or a sanctum's.
+            std::string what = x.kind == 1   ? "lair"
+                               : x.kind == 2 ? "outpost"
+                               : x.kind == 3 ? "mine"
+                               : x.kind == 5 ? "shrine"  // P5-08 10 item 6
+                               : x.kind == 6 ? "temple"
+                               : x.kind == 7 ? "sanctum"
+                               : x.settlement != 0 ? "library"
+                                                   : "tower";
+            // P5-08 10 item 6: sacred or profane after a shrine's name; FA-02
+            // 13.1 item 4: "temple of <following>", "sanctum of the hidden
+            // cult <following>".
             std::string after;
             if (const HistoryView::Event* o = x.kind >= 5 ? v_.event(x.origin_event) : nullptr) {
                 if (x.kind == 5) {
                     after = value_of(*o, "profane", 0) == 1 ? ", profane" : ", sacred";
+                } else if (x.kind == 6) {
+                    what = "temple of " + ref(7, role_of(*o, "faction"));
+                } else if (kind_of(*o).key == "cult_uncovered") {
+                    // FA-02 r2 13.1 item 4: a refuge.
+                    what = "refuge of the faithful of " + ref(7, role_of(*o, "faction")) + ", driven from " +
+                           settlement(role_of(*o, "settlement"));
                 } else {
-                    after = ", of " + ref(7, role_of(*o, "faction"));
+                    what = "sanctum of the hidden cult " + ref(7, role_of(*o, "faction"));
                 }
             }
             std::string l = "  si" + num(x.id) + " " + escape_history_text(x.name) + after + ": " + std::string(what) + " in " +
@@ -3078,32 +3159,58 @@ private:
         }
     }
 
-    void cults() {
-        line("[cults]");
-        std::array<std::int64_t, 4> by_status{};
+    // FA-02 13.1 item 2: [faiths], in the place of [cults].
+    void faiths() {
+        line("[faiths]");
+        if (t_.factions.empty()) {
+            line("faiths: none");
+            return;
+        }
+        std::array<std::int64_t, 4> by_word{};
         for (const db::FactionRow& f : t_.factions) {
-            if (f.status >= 1 && f.status <= 3) {
-                ++by_status[static_cast<std::size_t>(f.status)];
+            ++by_word[static_cast<std::size_t>(following_rank(t_, f))];
+        }
+        std::set<Id> faith_realms;
+        std::int64_t hidden_rows = 0;
+        for (const db::RelationRow& r : t_.relations) {
+            if (r.until) {
+                continue;
+            }
+            if (r.kind == "faith_of" && r.b_type == 3) {
+                faith_realms.insert(r.b_id);
+            } else if (r.kind == "hidden_in") {
+                ++hidden_rows;
             }
         }
-        line("cults: " + num(static_cast<std::int64_t>(t_.factions.size())) + " (present " + num(by_status[1]) +
-             ", hidden " + num(by_status[2]) + ", ended " + num(by_status[3]) + ")");
+        const Id changed = kind_id_of(v_, "faith_changed"), uncovered = kind_id_of(v_, "cult_uncovered");
+        std::int64_t n_changed = 0, n_uncovered = 0;
+        for (const HistoryView::Event& e : v_.events()) {
+            n_changed += e.row.kind == changed ? 1 : 0;
+            n_uncovered += e.row.kind == uncovered ? 1 : 0;
+        }
+        line("faiths: " + num(static_cast<std::int64_t>(t_.factions.size())) + " (religions " + num(by_word[0]) +
+             ", cults " + num(by_word[1]) + ", hidden " + num(by_word[2]) + ", ended " + num(by_word[3]) +
+             "); realms with a faith at E " + num(static_cast<std::int64_t>(faith_realms.size())) + "; hidden in " +
+             num(hidden_rows) + " settlements at E; faiths changed " + num(n_changed) + "; uncovered " +
+             num(n_uncovered));
         std::vector<const db::FactionRow*> shown;
         for (const db::FactionRow& f : t_.factions) {
             shown.push_back(&f);
         }
         std::int64_t more = 0;
         if (level_ == HistoryLevel::summary) {
-            std::stable_sort(shown.begin(), shown.end(), [](const db::FactionRow* a, const db::FactionRow* b) {
-                return a->status != b->status ? a->status < b->status : a->id < b->id;
+            std::stable_sort(shown.begin(), shown.end(), [this](const db::FactionRow* a, const db::FactionRow* b) {
+                const std::int64_t ra = following_rank(t_, *a);
+                const std::int64_t rb = following_rank(t_, *b);
+                return ra != rb ? ra < rb : a->id < b->id;
             });
-            if (shown.size() > history::SUMMARY_CULTS_MAX) {
-                more = static_cast<std::int64_t>(shown.size() - history::SUMMARY_CULTS_MAX);
-                shown.resize(history::SUMMARY_CULTS_MAX);
+            if (shown.size() > history::SUMMARY_FAITHS_MAX) {
+                more = static_cast<std::int64_t>(shown.size() - history::SUMMARY_FAITHS_MAX);
+                shown.resize(history::SUMMARY_FAITHS_MAX);
             }
         }
         for (const db::FactionRow* f : shown) {
-            line("  " + block_line_report_text(v_, cult_line(v_, t_, *f)));
+            line("  " + block_line_report_text(v_, cult_line(v_, t_, *f, level_)));
         }
         if (more > 0) {
             line("  and " + num(more) + " more");
@@ -3271,6 +3378,10 @@ private:
             line("rebellion_motives = " + d_.rebellion_motives);
             line("refusal_motives = " + d_.refusal_motives);
             line("vassal_summary_pinned = " + num(d_.vassal_summary_pinned));
+            // FA-02 13.1 item 8: appended after vassal_summary_pinned.
+            for (const auto& [key, value] : d_.faith_stats) {
+                line(escape_history_text(key) + " = " + num(value));
+            }
         }
     }
 
@@ -3371,7 +3482,7 @@ std::vector<BlockLine> god_block(const HistoryView& view, const history::History
 std::vector<BlockLine> cult_block(const HistoryView& view, const history::HistoryTables& tables, std::int64_t faction) {
     for (const db::FactionRow& f : tables.factions) {
         if (f.id == faction) {
-            return {cult_line(view, tables, f)};
+            return {cult_line(view, tables, f, HistoryLevel::full)};
         }
     }
     throw FatalError("cult_block: no cult " + num(faction));

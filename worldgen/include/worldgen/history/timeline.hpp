@@ -215,6 +215,17 @@ public:
     [[nodiscard]] std::int64_t cult_status_at(std::int64_t faction, std::int64_t year) const;
     [[nodiscard]] std::int64_t divine_effect_at(std::int64_t civ, std::int64_t year) const;
     [[nodiscard]] std::size_t faction_count() const noexcept { return factions_.size(); }
+    // FA-02 13.2, from the relation rows in force at Y (since <= Y < until,
+    // or open): the followings hidden at settlement u, ascending; the
+    // settlements where faction k is hidden, ascending; the worship of k in
+    // civ (0 none, 1 cult, 2 religion); the following word of k (0 none,
+    // before its founding; 1 religion, 2 cult, 3 hidden cult, 4 ended).
+    // FatalError "timeline: no faction <k>", "timeline: no civilization
+    // <c>" for an id the world does not have, and the year check.
+    [[nodiscard]] std::vector<std::int64_t> hidden_at(std::int64_t settlement, std::int64_t year) const;
+    [[nodiscard]] std::vector<std::int64_t> hidden_places_at(std::int64_t faction, std::int64_t year) const;
+    [[nodiscard]] std::int64_t worship_at(std::int64_t faction, std::int64_t civ, std::int64_t year) const;
+    [[nodiscard]] std::int64_t following_word_at(std::int64_t faction, std::int64_t year) const;
     // P5-11 11.1: an artifact at Y (ArtifactPlace); the artifacts whose
     // holding at Y has that holder (type and id), ascending; the artifacts in
     // states 3 to 6 at Y, ascending. FatalError "timeline: no artifact <a>"
@@ -364,5 +375,9 @@ struct LoadedHistory {
 // (corrupt_layer), then Timeline::build. std::bad_alloc: out_of_memory, "out
 // of memory while building the timeline". Never throws for a bad file.
 [[nodiscard]] db::Result<LoadedHistory> load_history(const db::WorldReader& world);
+
+// FA-02 13.2: the word of a following_word_at code: "", "religion",
+// "cult", "hidden cult", "ended" (codes 0 to 4; "" otherwise).
+[[nodiscard]] std::string_view following_word(std::int64_t code) noexcept;
 
 }  // namespace worldgen::history

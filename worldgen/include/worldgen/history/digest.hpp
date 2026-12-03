@@ -75,9 +75,10 @@ inline constexpr std::size_t SUMMARY_VASSAL_PINNED = 6;
 inline constexpr std::int64_t SUMMARY_BUTCHER_SALIENCE = 55;
 // P5-06 10.2 (format v8): the figures of note listed in [figures] at summary.
 inline constexpr std::size_t SUMMARY_FIGURES_MAX = 6;
-// P5-08 10 items 2, 3 (format v11): the gods and cults listed at summary.
+// P5-08 10 items 2, 3 (format v11): the gods listed at summary; FA-02 3
+// (format v17): the followings listed in [faiths] at summary.
 inline constexpr std::size_t SUMMARY_GODS_MAX = 8;
-inline constexpr std::size_t SUMMARY_CULTS_MAX = 6;
+inline constexpr std::size_t SUMMARY_FAITHS_MAX = 6;
 // P5-11 10 item 2 (format v12): the artifacts listed in [artifacts] at summary.
 inline constexpr std::size_t SUMMARY_ARTIFACTS_MAX = 8;
 // P5-06 25.2: a calamity is major when it ended a settlement or took at
@@ -294,6 +295,9 @@ struct HistoryDigest {
     // ("<m0>/<m1>/..."), and |P| of 4.1 (vassal_summary_pinned).
     std::string rebellion_motives, refusal_motives;
     std::int64_t vassal_summary_pinned = 0;
+    // FA-02 13.1 item 8: the faith statistics, printed after
+    // vassal_summary_pinned in this order (full only).
+    std::vector<std::pair<std::string, std::int64_t>> faith_stats;
 };
 
 // FA-01 16.1: the rebellions (events vassal_rebelled) and how their wars

@@ -728,6 +728,82 @@ std::int64_t Timeline::cult_status_at(std::int64_t faction, std::int64_t year) c
     return faction_hidden_[*i] >= 0 && year >= faction_hidden_[*i] ? 2 : 1;
 }
 
+// --- Faiths (FA-02 13.2) ------------------------------------------------------------
+
+std::vector<std::int64_t> Timeline::hidden_at(std::int64_t settlement, std::int64_t year) const {
+    require_year(year);
+    std::vector<std::int64_t> out;
+    for (const db::RelationRow& r : relations_) {
+        if (r.kind == "hidden_in" && r.b_id == settlement && r.since <= year && (!r.until || year < *r.until)) {
+            out.push_back(r.a_id);
+        }
+    }
+    std::stable_sort(out.begin(), out.end());
+    out.erase(std::unique(out.begin(), out.end()), out.end());
+    return out;
+}
+
+std::vector<std::int64_t> Timeline::hidden_places_at(std::int64_t faction, std::int64_t year) const {
+    require_year(year);
+    if (!index_of(faction, factions_.size())) {
+        timeline_fatal("no faction " + num(faction));
+    }
+    std::vector<std::int64_t> out;
+    for (const db::RelationRow& r : relations_) {
+        if (r.kind == "hidden_in" && r.a_id == faction && r.since <= year && (!r.until || year < *r.until)) {
+            out.push_back(r.b_id);
+        }
+    }
+    std::stable_sort(out.begin(), out.end());
+    out.erase(std::unique(out.begin(), out.end()), out.end());
+    return out;
+}
+
+std::int64_t Timeline::worship_at(std::int64_t faction, std::int64_t civ, std::int64_t year) const {
+    require_year(year);
+    if (!index_of(faction, factions_.size())) {
+        timeline_fatal("no faction " + num(faction));
+    }
+    if (!index_of(civ, civ_founded_.size())) {
+        timeline_fatal("no civilization " + num(civ));
+    }
+    std::int64_t out = 0;
+    for (const db::RelationRow& r : relations_) {
+        if (r.a_id != faction || r.b_id != civ || r.since > year || (r.until && year >= *r.until)) {
+            continue;
+        }
+        if (r.kind == "faith_of") {
+            out = 2;
+        } else if (r.kind == "cult_in") {
+            out = std::max<std::int64_t>(out, 1);
+        }
+    }
+    return out;
+}
+
+std::int64_t Timeline::following_word_at(std::int64_t faction, std::int64_t year) const {
+    const std::int64_t status = cult_status_at(faction, year);  // the year and faction checks
+    if (status == 0) {
+        return 0;
+    }
+    for (const db::RelationRow& r : relations_) {
+        if (r.kind == "faith_of" && r.a_id == faction && r.since <= year && (!r.until || year < *r.until)) {
+            return 1;
+        }
+    }
+    return status == 1 ? 2 : status == 2 ? 3 : 4;
+}
+
+std::string_view following_word(std::int64_t code) noexcept {
+    switch (code) {
+        case 1: return "religion";
+        case 2: return "cult";
+        case 3: return "hidden cult";
+        case 4: return "ended";
+        default: return "";
+    }
+}
+
 std::int64_t Timeline::divine_effect_at(std::int64_t civ, std::int64_t year) const {
     require_year(year);
     const std::optional<std::size_t> c = index_of(civ, divine_effects_.size());
