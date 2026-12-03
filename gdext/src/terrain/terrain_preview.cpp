@@ -1406,10 +1406,19 @@ bool TerrainPreview::make_terrain() {
                 }
                 terrain::GroundTexture mean;
                 mean.mean_grey = mean_grey_[static_cast<std::size_t>(id)];
-                const auto c = terrain::albedo_colour(type, mean, records);
+                auto c = terrain::albedo_colour(type, mean, records);
+                // V3D-12 4.1: the bed (id 13) under this stage's water takes the
+                // shore's grain at a neutral mean; the colour map gives it the
+                // silt or gravel colour (V3D-02's near-white water tile read pale).
+                const std::size_t src = water_new_ && id == static_cast<int>(terrain::BED_ID) ? 14u : static_cast<std::size_t>(id);
+                if (src != static_cast<std::size_t>(id)) {
+                    const double m = std::max(std::pow((mean_grey_[src] / 255.0 + 0.055) / 1.055, 2.4), 1e-4);
+                    const auto k = static_cast<float>(terrain::BED_TEXTURE_MEAN / m);
+                    c = {k, k, k};
+                }
                 a->set("name", godot::String("ground ") + godot::String::num_int64(id));
-                a->set("albedo_texture", albedo_textures_[static_cast<std::size_t>(id)]);
-                a->set("normal_texture", normal_textures_[static_cast<std::size_t>(id)]);
+                a->set("albedo_texture", albedo_textures_[src]);
+                a->set("normal_texture", normal_textures_[src]);
                 // albedo_color passes through an sRGB-to-linear conversion on its
                 // way to the shader, so 3.3's linear value is encoded first.
                 a->set("albedo_color", godot::Color(terrain::srgb_encode(c[0]), terrain::srgb_encode(c[1]),
@@ -1679,14 +1688,21 @@ void TerrainPreview::place_sea() {
     godot::Ref<godot::StandardMaterial3D> material;
     material.instantiate();
     material->set_albedo(rgb_colour(scene_.sea_rgb));
-    if (look_.sea) {
+    if (water_new_) {
+        // V3D-12 5.1: the water shader (its far sea blends to the unshaded
+        // deep colour from 4 to 8 km, as V3D-04 6 below).
+        water_make_materials();
+        plane->set_material(sea_mat_);
+    } else if (look_.sea) {
         // V3D-04 6: unshaded, so the sea, the fog and the sky below the
         // horizon are one colour and no lighter band can form.
         material->set_shading_mode(godot::BaseMaterial3D::SHADING_MODE_UNSHADED);
     } else {
         material->set_roughness(0.2f);
     }
-    plane->set_material(material);
+    if (!water_new_) {
+        plane->set_material(material);
+    }
     sea_->set_mesh(plane);
     sea_->set_position(godot::Vector3(0.0f, 0.0f, 0.0f));
     camera_->set_far(CAMERA_FAR);
@@ -2068,7 +2084,16 @@ std::string TerrainPreview::hud_at(float X, float Y, float Z, int fps) const {
         return record != nullptr ? record->name : std::string();
     };
     hud.region_name = [world](std::int64_t id) { return to_utf8(world->get_region_name(id)); };
-    return terrain::hud_line(hud, X, Y, Z, terrain::speed_of(fly_, boost_), fps);
+    std::string line = terrain::hud_line(hud, X, Y, Z, terrain::speed_of(fly_, boost_), fps);
+    if (water_new_ && water_.grid.v != 0) {
+        // V3D-12 8.3: the above-ground item gains the water under the camera.
+        const terrain::WaterHere h = terrain::water_here(water_, scene_.field, X, Z);
+        const std::string add = terrain::water_hud_text(h.depth, h.what, h.ribbon_width);
+        if (const std::size_t at = line.find(" above ground"); !add.empty() && at != std::string::npos) {
+            line.insert(at + 13, add);
+        }
+    }
+    return line;
 }
 
 godot::String TerrainPreview::relief_hud() const {
@@ -2193,6 +2218,9 @@ void TerrainPreview::bench_first_frame() {
     }
     if (const std::string line = models_bench_line(); !line.empty()) {
         godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: ", to_godot(line));  // V3D-08 9.3
+    }
+    if (const std::string line = water_bench_line(); !line.empty()) {
+        godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: ", to_godot(line));  // V3D-12 8.3
     }
     // V3D-02 12: the view at the centre cell, 150 m above the ground,
     // heading 0, pitch -10, vsync off: 60 warm-up frames, then 300. V3D-03
@@ -2560,6 +2588,12 @@ void TerrainPreview::_unhandled_input(const godot::Ref<godot::InputEvent>& event
                 break;
             case godot::KEY_C:
                 toggle_cover();
+                break;
+            case godot::KEY_O:
+                if (!toggle_water()) {
+                    status_lines_.push_back("key O: no water layer in this world");  // V3D-12 8.3
+                    show_status();
+                }
                 break;
             case godot::KEY_F:
                 toggle_fog();  // V3D-08 second tuning round

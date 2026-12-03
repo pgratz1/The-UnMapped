@@ -63,6 +63,8 @@ void TerrainPreview::apply_quality_settings(const terrain::QualitySettings& q) {
     impostor_scale_pm_ = q.impostor_scale;
     fog_on_ = q.fog;
     render_scale_pm_ = q.render_scale;
+    water_fade_q_ = q.water_fade;  // V3D-12 6.2
+    water_glint_q_ = q.water_glint_soft;
 }
 
 terrain::QualitySettings TerrainPreview::quality_in_force() const {
@@ -81,6 +83,8 @@ terrain::QualitySettings TerrainPreview::quality_in_force() const {
     q.fog = fog_on_;
     q.render_scale = render_scale_pm_;
     q.alpha_edge = terrain::AlphaEdge::scissor;
+    q.water_fade = water_fade_q_;
+    q.water_glint_soft = water_glint_q_;
     return q;
 }
 
@@ -120,6 +124,7 @@ bool TerrainPreview::cycle_quality() {
     apply_light();
     apply_fog();
     apply_quality_runtime();
+    water_apply_quality();  // V3D-12 6.2
     if (scene_.tiers) {
         cover_close();
         near_close();
@@ -224,6 +229,15 @@ terrain::PerfWorld TerrainPreview::perf_world() const {
         }
         return sc->ground.rock.empty() || sc->ground.rock[i] < 128;  // not rock
     };
+    if (water_.grid.v != 0) {
+        // V3D-12 6.4: the --at-water places of the three water paths.
+        const std::array<terrain::AtWater, 3> places = {terrain::AtWater::beach, terrain::AtWater::river, terrain::AtWater::stream};
+        for (std::size_t k = 0; k < places.size(); ++k) {
+            if (const std::optional<terrain::WaterPlace> p = terrain::at_water_place(places[k], water_inputs_, water_)) {
+                w.water[k] = std::array<float, 3>{p->cam_x, p->cam_z, p->heading_deg};
+            }
+        }
+    }
     return w;
 }
 
@@ -276,6 +290,12 @@ void TerrainPreview::perf_begin_path() {
     perf_samples_.clear();
     perf_t0_ = now_usec();
     perf_apply_pose(0);
+    if (perf_plan_.path == terrain::PerfPath::shore || perf_plan_.path == terrain::PerfPath::river || perf_plan_.path == terrain::PerfPath::stream) {
+        // V3D-12 6.3: the ribbon vertices drawn at the start (under 60,000 at flat at P-stream).
+        godot::UtilityFunctions::print("TerrainPreview: --perf ", terrain::PERF_PATH_NAMES[static_cast<std::size_t>(perf_plan_.path)],
+                                       ": ribbon vertices drawn at the start ", static_cast<int64_t>(ribbon_vertices_drawn(perf_plan_.x0, perf_plan_.z0)),
+                                       ", water ", water_new_ ? "v3d12" : "v3d11");
+    }
 }
 
 void TerrainPreview::perf_record(std::uint64_t frame_us) {

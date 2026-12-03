@@ -13,6 +13,7 @@
 // its coordinates, so the result is the same for any band split.
 
 #include <array>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -259,6 +260,8 @@ struct DetailPlan {
     // V3D-12: when set, the bands carve the channels (3.6) and paint the beds
     // and the wet band (4.1, 4.2); null: V3D-11's ground.
     const WaterModel* water = nullptr;
+    // V3D-12 8.3: microseconds spent carving, summed over the band threads (optional).
+    std::atomic<std::uint64_t>* carve_usec = nullptr;
 };
 
 // The plan of a world: factors, pads and keys; spans in `plan` point into

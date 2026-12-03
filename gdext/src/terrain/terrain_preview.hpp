@@ -122,6 +122,7 @@
 #include <godot_cpp/classes/image_texture.hpp>
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/packed_scene.hpp>
+#include <godot_cpp/classes/shader_material.hpp>
 #include <godot_cpp/classes/ref.hpp>
 #include <godot_cpp/classes/xr_camera3d.hpp>
 #include <godot_cpp/classes/xr_controller3d.hpp>
@@ -563,6 +564,24 @@ public:
     [[nodiscard]] bool water_new() const noexcept { return water_new_; }
     // 3.7's water_level on the drawn field (none without the new water).
     [[nodiscard]] std::optional<float> water_level_at(float X, float Z) const;
+    // V3D-12 part 2: the water's nodes and material (null with the v3d11 look).
+    [[nodiscard]] godot::Node3D* inland_water_node() const noexcept { return inland_water_; }
+    [[nodiscard]] godot::MeshInstance3D* sea_node() const noexcept { return sea_; }
+    [[nodiscard]] godot::Ref<godot::Material> water_material() const { return water_mat_; }
+    [[nodiscard]] godot::Ref<godot::Material> sea_water_material() const { return sea_mat_; }
+    [[nodiscard]] bool look_v3d11_water() const noexcept { return look_v3d11_water_; }
+    [[nodiscard]] const terrain::WaterInputs& water_inputs() const noexcept { return water_inputs_; }
+    // Inland tiles (LOD 0 and 1) and ribbon tiles drawn; vertices and triangles.
+    struct WaterCounts {
+        std::uint64_t inland_nodes = 0, ribbon_nodes = 0, vertices = 0, triangles = 0, ribbon_vertices = 0;
+        std::uint64_t mesh_usec = 0, ribbon_usec = 0;
+    };
+    [[nodiscard]] const WaterCounts& water_counts() const noexcept { return water_counts_; }
+    // Key O: this stage's water or --look-v3d11 water, reopening the world.
+    bool toggle_water();
+    [[nodiscard]] std::string water_bench_line() const;
+    // Ribbon vertices drawn from (X, Z) at the level in force (6.3).
+    [[nodiscard]] std::uint64_t ribbon_vertices_drawn(float X, float Z) const;
     [[nodiscard]] godot::DirectionalLight3D* sun() const noexcept { return sun_; }
     // The mesh of a vegetation kind and LOD as built (shared by Terrain3D's
     // mesh asset and the near tier's nodes); null before it is built.
@@ -865,6 +884,28 @@ private:
     terrain::WaterFilter water_filter_;
     std::uint64_t water_usec_ = 0;
     godot::Node3D* inland_water_ = nullptr;
+    int water_fade_q_ = 1500;       // 6.2 in force
+    bool water_glint_q_ = false;
+    godot::Ref<godot::ShaderMaterial> water_mat_;
+    godot::Ref<godot::ShaderMaterial> sea_mat_;
+    godot::Ref<godot::ImageTexture> water_normal_;
+    struct RibbonNode {
+        godot::MeshInstance3D* node = nullptr;
+        int band = 0;
+    };
+    std::vector<RibbonNode> ribbon_nodes_;
+    // Per ribbon piece drawn: anchor x, z, band, LOD 0 and LOD 1 vertex counts, tile centre x, z.
+    struct RibbonDraw {
+        float x = 0.0f, z = 0.0f;
+        int band = 0;
+        std::uint32_t v0 = 0, v1 = 0;
+        float cx = 0.0f, cz = 0.0f;
+    };
+    std::vector<RibbonDraw> ribbon_draws_;
+    WaterCounts water_counts_;
+    std::atomic<std::uint64_t> carve_usec_{0};
+    void water_make_materials();
+    void water_apply_quality();
     // Parses one V3D-12 option at args[i]; true when it was one (i advanced).
     bool parse_water_option(const godot::PackedStringArray& args, int64_t& i);
     void water_read_wind();

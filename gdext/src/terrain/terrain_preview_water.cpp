@@ -1,10 +1,11 @@
-// V3D-12 water, the scene side of part 1: options, the water model's build
-// before the detail bands (levels measured on worker threads), the camera
-// floors, --at-water and an INTERIM inland surface and ribbon draw (plain
-// StandardMaterial3D, LOD 0 only) that part 2 replaces with the shader of
-// spec 5 and the meshes' LOD 1 and visibility rules.
+// V3D-12 water, the scene side: options, the water model's build before the
+// detail bands (levels measured on worker threads), the camera floors,
+// --at-water (part 1); the shader of spec 5 on the sea plane, the inland
+// meshes (LOD 0 and 1) and the ribbons, the level values of 6.2, key O and
+// the bench line (part 2).
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -13,7 +14,10 @@
 #include <godot_cpp/classes/base_material3d.hpp>
 #include <godot_cpp/classes/mesh.hpp>
 #include <godot_cpp/classes/mesh_instance3d.hpp>
-#include <godot_cpp/classes/standard_material3d.hpp>
+#include <godot_cpp/classes/image.hpp>
+#include <godot_cpp/classes/image_texture.hpp>
+#include <godot_cpp/classes/shader.hpp>
+#include <godot_cpp/classes/shader_material.hpp>
 #include <godot_cpp/classes/time.hpp>
 #include <godot_cpp/classes/worker_thread_pool.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
@@ -57,43 +61,109 @@ void measure_task(void* user, uint32_t index) {
     }
 }
 
-godot::Color srgb(std::uint32_t rgb, float a) {
-    return godot::Color(static_cast<float>((rgb >> 16) & 0xFF) / 255.0f, static_cast<float>((rgb >> 8) & 0xFF) / 255.0f,
-                        static_cast<float>(rgb & 0xFF) / 255.0f, a);
+godot::Vector3 rgb_vec(std::uint32_t rgb) {
+    return godot::Vector3(static_cast<float>((rgb >> 16) & 0xFF) / 255.0f, static_cast<float>((rgb >> 8) & 0xFF) / 255.0f,
+                          static_cast<float>(rgb & 0xFF) / 255.0f);
 }
 
-godot::Ref<godot::ArrayMesh> to_mesh(const terrain::WaterMeshData& d, bool ribbon) {
+// One surface of 3.7 / 3.8 vertex data: positions, an up normal, COLOR.a,
+// CUSTOM0 (RGBA float) and, for ribbons, UV and UV2.
+godot::Ref<godot::ArrayMesh> to_mesh(const terrain::WaterMeshData& d) {
     const std::size_t count = d.vertex_count();
+    const auto n = static_cast<int64_t>(count);
     godot::PackedVector3Array vertices;
     godot::PackedVector3Array normals;
     godot::PackedColorArray colours;
+    godot::PackedFloat32Array custom;
     godot::PackedInt32Array indices;
-    vertices.resize(static_cast<int64_t>(count));
-    normals.resize(static_cast<int64_t>(count));
-    colours.resize(static_cast<int64_t>(count));
-    for (std::size_t k = 0; k < count; ++k) {
-        const auto i = static_cast<int64_t>(k);
-        vertices.set(i, godot::Vector3(d.positions[3 * k], d.positions[3 * k + 1], d.positions[3 * k + 2]));
-        normals.set(i, godot::Vector3(0.0f, 1.0f, 0.0f));
-        const auto kind = static_cast<int>(d.custom0[4 * k + 3]);
-        const bool stained = kind == 2 || kind == 3 || kind == 5;
-        const std::uint32_t rgb = stained ? 0x6E6844u : (kind == 0 ? 0x4F8478u : 0x5E8A7Au);
-        colours.set(i, srgb(rgb, (ribbon ? 0.55f : 0.8f) * d.alpha[k]));
-    }
+    vertices.resize(n);
+    normals.resize(n);
+    colours.resize(n);
+    custom.resize(4 * n);
     indices.resize(static_cast<int64_t>(d.indices.size()));
+    godot::Vector3* vp = vertices.ptrw();
+    godot::Vector3* np = normals.ptrw();
+    godot::Color* cp = colours.ptrw();
+    float* up = custom.ptrw();
+    for (std::size_t k = 0; k < count; ++k) {
+        vp[k] = godot::Vector3(d.positions[3 * k], d.positions[3 * k + 1], d.positions[3 * k + 2]);
+        np[k] = godot::Vector3(0.0f, 1.0f, 0.0f);
+        cp[k] = godot::Color(1.0f, 1.0f, 1.0f, d.alpha[k]);
+    }
+    std::copy(d.custom0.begin(), d.custom0.end(), up);
+    int32_t* ip = indices.ptrw();
     for (std::size_t k = 0; k < d.indices.size(); ++k) {
-        indices.set(static_cast<int64_t>(k), static_cast<int32_t>(d.indices[k]));
+        ip[k] = static_cast<int32_t>(d.indices[k]);
     }
     godot::Array arrays;
     arrays.resize(godot::Mesh::ARRAY_MAX);
     arrays[godot::Mesh::ARRAY_VERTEX] = vertices;
     arrays[godot::Mesh::ARRAY_NORMAL] = normals;
     arrays[godot::Mesh::ARRAY_COLOR] = colours;
+    arrays[godot::Mesh::ARRAY_CUSTOM0] = custom;
+    if (d.uv.size() == 2 * count && d.uv2.size() == 2 * count) {
+        godot::PackedVector2Array uv;
+        godot::PackedVector2Array uv2;
+        uv.resize(n);
+        uv2.resize(n);
+        godot::Vector2* a = uv.ptrw();
+        godot::Vector2* b = uv2.ptrw();
+        for (std::size_t k = 0; k < count; ++k) {
+            a[k] = godot::Vector2(d.uv[2 * k], d.uv[2 * k + 1]);
+            b[k] = godot::Vector2(d.uv2[2 * k], d.uv2[2 * k + 1]);
+        }
+        arrays[godot::Mesh::ARRAY_TEX_UV] = uv;
+        arrays[godot::Mesh::ARRAY_TEX_UV2] = uv2;
+    }
     arrays[godot::Mesh::ARRAY_INDEX] = indices;
     godot::Ref<godot::ArrayMesh> mesh;
     mesh.instantiate();
-    mesh->add_surface_from_arrays(godot::Mesh::PRIMITIVE_TRIANGLES, arrays);
+    const auto flags = static_cast<int64_t>(godot::Mesh::ARRAY_CUSTOM_RGBA_FLOAT) << static_cast<int64_t>(godot::Mesh::ARRAY_FORMAT_CUSTOM0_SHIFT);
+    mesh->add_surface_from_arrays(godot::Mesh::PRIMITIVE_TRIANGLES, arrays, godot::TypedArray<godot::Array>(), godot::Dictionary(),
+                                  godot::BitField<godot::Mesh::ArrayFormat>(flags));
     return mesh;
+}
+
+// The surface data of one 512 m tile, built on a worker thread.
+struct TileWork {
+    terrain::WaterMeshData inland[2];            // LOD 0, 1
+    terrain::WaterMeshData ribbon[3];            // per band, LOD 0 then LOD 1 vertices
+    std::array<std::vector<std::array<std::uint32_t, 2>>, 3> piece_counts;  // per band and piece: LOD 0, LOD 1 vertices
+};
+
+struct SurfaceJob {
+    const terrain::WaterModel* model = nullptr;
+    const terrain::GroundField* field = nullptr;
+    const terrain::FieldMm* uncarved = nullptr;
+    const std::vector<std::vector<std::uint32_t>>* buckets = nullptr;
+    std::vector<TileWork>* out = nullptr;
+    int tiles = 0;
+    bool ribbons = false;
+};
+
+void surface_task(void* user, uint32_t index) {
+    const auto* job = static_cast<const SurfaceJob*>(user);
+    const int tx = static_cast<int>(index) % job->tiles;
+    const int tz = static_cast<int>(index) / job->tiles;
+    TileWork& w = (*job->out)[index];
+    w.inland[0] = terrain::inland_tile(*job->model, *job->uncarved, tx, tz, 0);
+    w.inland[1] = terrain::inland_tile(*job->model, *job->uncarved, tx, tz, 1);
+    if (!job->ribbons) {
+        return;
+    }
+    for (int band = 0; band < 3; ++band) {
+        const std::vector<std::uint32_t>& ids = (*job->buckets)[static_cast<std::size_t>(index) * 3 + static_cast<std::size_t>(band)];
+        auto& counts = w.piece_counts[static_cast<std::size_t>(band)];
+        counts.assign(ids.size(), {0u, 0u});
+        terrain::WaterMeshData& d = w.ribbon[band];
+        for (int lod = 0; lod < 2; ++lod) {
+            for (std::size_t i = 0; i < ids.size(); ++i) {
+                const std::size_t before = d.vertex_count();
+                terrain::ribbon_mesh(*job->model, *job->field, std::span<const std::uint32_t>(&ids[i], 1), lod, d);
+                counts[i][static_cast<std::size_t>(lod)] = static_cast<std::uint32_t>(d.vertex_count() - before);
+            }
+        }
+    }
 }
 
 }  // namespace
@@ -127,11 +197,15 @@ bool TerrainPreview::parse_water_option(const godot::PackedStringArray& args, in
         water_fade_ = terrain::parse_water_fade(v);
         if (!water_fade_) {
             refuse(to_godot(terrain::water_fade_refusal(v)));
+        } else {
+            qover_.water_fade = static_cast<int>(std::lround(*water_fade_));  // 6.2
         }
     } else {
         water_glint_soft_ = terrain::parse_water_glint_soft(v);
         if (!water_glint_soft_) {
             refuse(to_godot(terrain::water_glint_refusal(v)));
+        } else {
+            qover_.water_glint_soft = *water_glint_soft_;  // 6.2
         }
     }
     return true;
@@ -214,6 +288,8 @@ void TerrainPreview::water_build(const terrain::Layout& layout, int s) {
     water_ = terrain::build_water_model(b);
     if (water_new_ && s != 0) {
         scene_.plan->water = &water_;  // the bands carve and paint
+        carve_usec_.store(0);
+        scene_.plan->carve_usec = &carve_usec_;
     }
     water_filter_ = terrain::WaterFilter{&water_, &scene_.field};
     water_usec_ = now_usec() - t0;
@@ -231,6 +307,66 @@ void TerrainPreview::water_surface_close() {
         inland_water_->queue_free();
         inland_water_ = nullptr;
     }
+    ribbon_nodes_.clear();
+    ribbon_draws_.clear();
+    water_counts_ = WaterCounts{};
+}
+
+void TerrainPreview::water_make_materials() {
+    // 5.1: one shader for the sea plane, the inland meshes and the ribbons.
+    if (water_mat_.is_valid()) {
+        water_apply_quality();
+        return;
+    }
+    godot::Ref<godot::Shader> shader;
+    shader.instantiate();
+    shader->set_code(to_godot(terrain::water_shader_code()));
+    if (!water_normal_.is_valid()) {
+        const std::vector<std::uint8_t> bytes = terrain::water_normal_texture();
+        godot::PackedByteArray data;
+        data.resize(static_cast<int64_t>(bytes.size()));
+        std::copy(bytes.begin(), bytes.end(), data.ptrw());
+        godot::Ref<godot::Image> image =
+            godot::Image::create_from_data(terrain::WATER_NORMAL_SIZE, terrain::WATER_NORMAL_SIZE, false, godot::Image::FORMAT_RGBA8, data);
+        image->generate_mipmaps();
+        water_normal_ = godot::ImageTexture::create_from_image(image);
+    }
+    for (godot::Ref<godot::ShaderMaterial>* m : {&water_mat_, &sea_mat_}) {
+        m->instantiate();
+        (*m)->set_shader(shader);
+        (*m)->set_shader_parameter("normal_tex", water_normal_);
+    }
+    sea_mat_->set_shader_parameter("sea", true);
+    water_apply_quality();
+}
+
+void TerrainPreview::water_apply_quality() {
+    // 5.2's colours, the wind, the level values of 6.2 and the ribbons' ranges.
+    if (!water_mat_.is_valid()) {
+        return;
+    }
+    const terrain::QualitySettings q = quality_in_force();
+    const terrain::WaterQuality wq = terrain::water_quality(q.water_fade, q.water_glint_soft);
+    const std::array<float, 2> wind = terrain::wind_vector(water_.wind);
+    const bool vr = quality_ == terrain::Quality::vr;
+    for (godot::Ref<godot::ShaderMaterial>* m : {&water_mat_, &sea_mat_}) {
+        (*m)->set_shader_parameter("sea_shallow", rgb_vec(terrain::WATER_COLOURS[0].shallow));
+        (*m)->set_shader_parameter("sea_deep", rgb_vec(scene_.sea_rgb));
+        (*m)->set_shader_parameter("lake_shallow", rgb_vec(terrain::WATER_COLOURS[1].shallow));
+        (*m)->set_shader_parameter("lake_deep", rgb_vec(terrain::WATER_COLOURS[1].deep));
+        (*m)->set_shader_parameter("river_shallow", rgb_vec(terrain::WATER_COLOURS[2].shallow));
+        (*m)->set_shader_parameter("river_deep", rgb_vec(terrain::WATER_COLOURS[2].deep));
+        (*m)->set_shader_parameter("stained_shallow", rgb_vec(terrain::WATER_COLOURS[3].shallow));
+        (*m)->set_shader_parameter("stained_deep", rgb_vec(terrain::WATER_COLOURS[3].deep));
+        (*m)->set_shader_parameter("wind", godot::Vector2(wind[0], wind[1]));
+        (*m)->set_shader_parameter("fade_end", wq.fade_end);
+        (*m)->set_shader_parameter("rough_floor", wq.rough_floor);
+        (*m)->set_shader_parameter("time_fixed", water_time_ ? *water_time_ : -1.0f);
+        (*m)->set_shader_parameter("ribbon_lod0", terrain::RIBBON_LOD0_M);
+    }
+    for (const RibbonNode& r : ribbon_nodes_) {
+        r.node->set_visibility_range_end(terrain::ribbon_band_range(r.band, vr));
+    }
 }
 
 void TerrainPreview::water_surface_open() {
@@ -239,16 +375,10 @@ void TerrainPreview::water_surface_open() {
         return;
     }
     const std::uint64_t t0 = now_usec();
+    water_make_materials();
     inland_water_ = memnew(godot::Node3D);
     inland_water_->set_name("InlandWater");
     add_child(inland_water_);
-    godot::Ref<godot::StandardMaterial3D> material;
-    material.instantiate();
-    material->set_flag(godot::BaseMaterial3D::FLAG_ALBEDO_FROM_VERTEX_COLOR, true);
-    material->set_flag(godot::BaseMaterial3D::FLAG_SRGB_VERTEX_COLOR, true);
-    material->set_transparency(godot::BaseMaterial3D::TRANSPARENCY_ALPHA);
-    material->set_roughness(0.1f);
-    material->set_cull_mode(godot::BaseMaterial3D::CULL_DISABLED);
     const terrain::DetailPlan* plan = scene_.plan.get();
     const int n = water_.n;
     const std::span<const std::int16_t> e = scene_.elevation;
@@ -260,42 +390,131 @@ void TerrainPreview::water_surface_open() {
         return 100 * static_cast<std::int64_t>(e[static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x)]);
     };
     const int tiles = terrain::surface_tiles(water_);
-    std::size_t vertices = 0;
-    std::size_t ribbon_vertices = 0;
-    for (int tz = 0; tz < tiles; ++tz) {
-        for (int tx = 0; tx < tiles; ++tx) {
-            const terrain::WaterMeshData d = terrain::inland_tile(water_, uncarved, tx, tz, 0);
-            if (!d.indices.empty()) {
-                auto* node = memnew(godot::MeshInstance3D);
-                godot::Ref<godot::ArrayMesh> mesh = to_mesh(d, false);
-                mesh->surface_set_material(0, material);
-                node->set_mesh(mesh);
-                node->set_cast_shadows_setting(godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
-                inland_water_->add_child(node);
-                vertices += d.vertex_count();
-            }
-            if (!detail) {
+    const std::vector<std::vector<std::uint32_t>> buckets = detail ? terrain::ribbon_buckets(water_) : std::vector<std::vector<std::uint32_t>>();
+    std::vector<TileWork> work(static_cast<std::size_t>(tiles) * static_cast<std::size_t>(tiles));
+    SurfaceJob job{&water_, &scene_.field, &uncarved, &buckets, &work, tiles, detail};
+    if (detail_threads_ == 0) {
+        for (std::size_t t = 0; t < work.size(); ++t) {
+            surface_task(&job, static_cast<uint32_t>(t));
+        }
+    } else {
+        godot::WorkerThreadPool* pool = godot::WorkerThreadPool::get_singleton();
+        const int64_t id = pool->add_native_group_task(&surface_task, &job, static_cast<int>(work.size()), detail_threads_, true, "water surfaces");
+        pool->wait_for_group_task_completion(id);
+    }
+    const std::uint64_t t1 = now_usec();
+    const bool vr = quality_ == terrain::Quality::vr;
+    const float tile_m = static_cast<float>(terrain::SURFACE_TILE_M);
+    const float origin = static_cast<float>(water_.grid.origin_mm) / 1000.0f;
+    auto add_node = [this](const terrain::WaterMeshData& d, const godot::String& name) {
+        auto* node = memnew(godot::MeshInstance3D);
+        node->set_name(name);  // unique: Godot's own renaming of siblings is slow
+        godot::Ref<godot::ArrayMesh> mesh = to_mesh(d);
+        mesh->surface_set_material(0, water_mat_);
+        node->set_mesh(mesh);
+        node->set_cast_shadows_setting(godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
+        inland_water_->add_child(node);
+        water_counts_.vertices += d.vertex_count();
+        water_counts_.triangles += d.indices.size() / 3;
+        return node;
+    };
+    for (std::size_t t = 0; t < work.size(); ++t) {
+        TileWork& w = work[t];
+        for (int lod = 0; lod < 2; ++lod) {
+            if (w.inland[lod].indices.empty()) {
                 continue;
             }
-            for (int band = 0; band < 3; ++band) {
-                const terrain::WaterMeshData r = terrain::ribbon_tile(water_, scene_.field, tx, tz, band, 0);
-                if (r.indices.empty()) {
-                    continue;
-                }
-                auto* node = memnew(godot::MeshInstance3D);
-                godot::Ref<godot::ArrayMesh> mesh = to_mesh(r, true);
-                mesh->surface_set_material(0, material);
-                node->set_mesh(mesh);
-                node->set_cast_shadows_setting(godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
-                node->set_visibility_range_end(terrain::ribbon_band_range(band, false));
-                inland_water_->add_child(node);
-                ribbon_vertices += r.vertex_count();
+            godot::MeshInstance3D* node = add_node(w.inland[lod], godot::String(lod == 0 ? "Inland0_" : "Inland1_") + godot::String::num_int64(static_cast<int64_t>(t)));
+            // 3.7: LOD 1 beyond 1,200 m, 50 m margin.
+            if (lod == 0) {
+                node->set_visibility_range_end(terrain::INLAND_LOD1_FROM_M);
+                node->set_visibility_range_end_margin(50.0f);
+            } else {
+                node->set_visibility_range_begin(terrain::INLAND_LOD1_FROM_M);
+                node->set_visibility_range_begin_margin(50.0f);
             }
+            ++water_counts_.inland_nodes;
+        }
+        const float cx = origin + (static_cast<float>(t % static_cast<std::size_t>(tiles)) + 0.5f) * tile_m;
+        const float cz = origin + (static_cast<float>(t / static_cast<std::size_t>(tiles)) + 0.5f) * tile_m;
+        for (int band = 0; band < 3; ++band) {
+            const terrain::WaterMeshData& r = w.ribbon[band];
+            const std::vector<std::uint32_t>& ids = detail ? buckets[t * 3 + static_cast<std::size_t>(band)] : std::vector<std::uint32_t>();
+            for (std::size_t i = 0; i < ids.size(); ++i) {
+                const terrain::Piece& p = water_.net.pieces[ids[i]];
+                const auto& c = w.piece_counts[static_cast<std::size_t>(band)][i];
+                ribbon_draws_.push_back(RibbonDraw{static_cast<float>(p.p[2].x) / 1000.0f, static_cast<float>(p.p[2].z) / 1000.0f, band, c[0], c[1], cx, cz});
+            }
+            if (r.indices.empty()) {
+                continue;
+            }
+            godot::MeshInstance3D* node = add_node(r, "Ribbons_" + godot::String::num_int64(static_cast<int64_t>(t)) + "_" + godot::String::num_int64(band));
+            // 3.8 rule 6: the band's range; LOD 0 or 1 per piece in the shader.
+            node->set_visibility_range_end(terrain::ribbon_band_range(band, vr));
+            node->set_visibility_range_end_margin(50.0f);
+            ribbon_nodes_.push_back(RibbonNode{node, band});
+            water_counts_.ribbon_vertices += r.vertex_count();
+            ++water_counts_.ribbon_nodes;
         }
     }
-    godot::UtilityFunctions::print("TerrainPreview: water (interim surface): inland vertices ", static_cast<int64_t>(vertices),
-                                   ", ribbon vertices ", static_cast<int64_t>(ribbon_vertices), "; ",
-                                   godot::String::num(static_cast<double>(now_usec() - t0) / 1000.0, 1), " ms");
+    water_counts_.mesh_usec = t1 - t0;
+    water_counts_.ribbon_usec = now_usec() - t1;
+    godot::UtilityFunctions::print("TerrainPreview: water surfaces: ", static_cast<int64_t>(water_counts_.inland_nodes), " inland and ",
+                                   static_cast<int64_t>(water_counts_.ribbon_nodes), " ribbon tiles, vertices ",
+                                   static_cast<int64_t>(water_counts_.vertices), " (ribbons ", static_cast<int64_t>(water_counts_.ribbon_vertices),
+                                   "), triangles ", static_cast<int64_t>(water_counts_.triangles), "; data ",
+                                   godot::String::num(static_cast<double>(t1 - t0) / 1000.0, 1), " ms, nodes ",
+                                   godot::String::num(static_cast<double>(water_counts_.ribbon_usec) / 1000.0, 1), " ms");
+}
+
+std::uint64_t TerrainPreview::ribbon_vertices_drawn(float X, float Z) const {
+    // 6.3: a ribbon tile is drawn when its centre is within the band's range
+    // (Godot's visibility range); within it each piece draws LOD 0 within
+    // 300 m of its anchor, LOD 1 beyond.
+    const bool vr = quality_ == terrain::Quality::vr;
+    std::uint64_t total = 0;
+    for (const RibbonDraw& d : ribbon_draws_) {
+        const float tx = d.cx - X;
+        const float tz = d.cz - Z;
+        if (std::sqrt(tx * tx + tz * tz) > terrain::ribbon_band_range(d.band, vr)) {
+            continue;
+        }
+        const float ax = d.x - X;
+        const float az = d.z - Z;
+        total += std::sqrt(ax * ax + az * az) <= terrain::RIBBON_LOD0_M ? d.v0 : d.v1;
+    }
+    return total;
+}
+
+std::string TerrainPreview::water_bench_line() const {
+    // 8.3's bench line.
+    if (!water_new_ || water_.grid.v == 0) {
+        return {};
+    }
+    auto ms = [](std::uint64_t us) { return terrain::one_decimal(static_cast<double>(us) / 1000.0); };
+    return "water: pieces " + std::to_string(water_.net.pieces.size()) + ", levels " + ms(water_usec_) + " ms, carve " +
+           ms(carve_usec_.load()) + " ms (summed over threads), meshes " + ms(water_counts_.mesh_usec) + " ms, ribbons " +
+           ms(water_counts_.ribbon_usec) + " ms, vertices " + std::to_string(water_counts_.vertices) + ", triangles " +
+           std::to_string(water_counts_.triangles) + ", ribbon vertices " + std::to_string(water_counts_.ribbon_vertices) +
+           "; threshold T " + std::to_string(water_.net.threshold) + " (W81)";
+}
+
+bool TerrainPreview::toggle_water() {
+    // Key O (8.3): reopens the world with the other water, keeping the camera.
+    if (!scene_.layout || current_path_.is_empty() || scene_.water.empty()) {
+        return false;
+    }
+    const terrain::FlyState keep = fly_;
+    const terrain::FlyState keep_start = start_;
+    look_v3d11_water_ = !look_v3d11_water_;
+    const godot::String path = current_path_;
+    if (!open_world(path)) {
+        return false;
+    }
+    fly_ = keep;
+    start_ = keep_start;
+    apply_camera();
+    return true;
 }
 
 void TerrainPreview::water_place_start(float& x, float& z, float& heading, bool& found) {

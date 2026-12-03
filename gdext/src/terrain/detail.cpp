@@ -3,6 +3,7 @@
 #include "terrain/texture_set.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -912,11 +913,16 @@ void build_detail_band(const DetailPlan& p, int y0, int y1, std::span<float> hei
         if (maps) {
             raw = rows;
         }
+        const auto c0 = std::chrono::steady_clock::now();
         for (int y = r0; y < r1; ++y) {
             for (int x = 0; x < v; ++x) {
                 std::int32_t& h = rows[at(v, x, y - r0)];
                 h = static_cast<std::int32_t>(p.water->carve_mm(p.water->vertex_mm(x, y), h));
             }
+        }
+        if (p.carve_usec != nullptr) {
+            const auto us = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - c0).count();
+            p.carve_usec->fetch_add(static_cast<std::uint64_t>(us), std::memory_order_relaxed);
         }
     }
     for (int y = y0; y < y1; ++y) {
