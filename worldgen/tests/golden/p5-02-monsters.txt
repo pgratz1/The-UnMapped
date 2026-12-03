@@ -140,26 +140,25 @@ geo-phrase-512 si23 outpost rg7 277 233 s0 c7 m0 5679 e471 5802 4 | The Watch of
 geo-phrase-512 si24 outpost rg13 317 366 s20 c4 m0 5832 e544 - 0 | The Deep Shrine of Iere
 geo-phrase-512 si25 outpost rg11 393 286 s0 c5 m0 5957 e572 - 0 | The Shining Ring of Naenmi
 world geo-seed-1-1024 1 1024 6000 all normal auto normal normal
-geo-seed-1-1024 table beast_population 942 ae4c7235f9e8a407c09bf9a752be3f88bf5a09e14827f5590bc8510f0c0915c5
-geo-seed-1-1024 table monster 11 02714bdeee93df59ff5a5ec776df1243e0e0121dbe0013aee6a6a78095f16427
-geo-seed-1-1024 table site 41 c4b71d952b9fc31b6f614d6a726fac1c3e4cc87216700aeb56b341296f77aed6
-geo-seed-1-1024 ending b884db2949e1b2956e9f1f8f65abd731c0116926a7333fc4ad6e3a5f75d87b0d
-geo-seed-1-1024 M monsters 11 alive 3 slain 4 died 4 raids 63 killed 3184 overruns 5 risen 2 lair_settlement_open 1
-geo-seed-1-1024 G ghost 5 endings 0:98,1:11,2:5,3:4,4:1,6:2 standing 98 population 158691 shunned 1
-geo-seed-1-1024 S outposts 6 ended 4 bold 5 monster_flares 0
+geo-seed-1-1024 table beast_population 973 5c707a0f42d30e13ca4090547c28cebd637ae0efcfbfb88bbfc786db2240c0a3
+geo-seed-1-1024 table monster 10 6880ee91b04296fa916601502073fa1980d992c7bc5f376de51ac0b55961c252
+geo-seed-1-1024 table site 43 cdea53d0e43368c166ed1bd486d0640ab148f7c02229c57db8fb029f31afc1df
+geo-seed-1-1024 ending 20b96e0f9344992851e3dc250a7603b80e05bcd6d97f5526b1755832a9ed47b1
+geo-seed-1-1024 M monsters 10 alive 1 slain 5 died 4 raids 58 killed 3176 overruns 6 risen 1 lair_settlement_open 0
+geo-seed-1-1024 G ghost 4 endings 0:96,1:10,2:6,3:3,4:1,6:2 standing 96 population 175952 shunned 0
+geo-seed-1-1024 S outposts 8 ended 3 bold 5 monster_flares 0
 geo-seed-1-1024 m1 ogre 4 born 507 e14 died 2496 hoard 19 | Gral | lair The Pit of Gral
-geo-seed-1-1024 m2 troll 4 born 975 e21 died 4975 hoard 15 | Mossback Nux-Nink | lair The Den of Nux-Nink
+geo-seed-1-1024 m2 troll 4 born 975 e21 died 4975 hoard 14 | Mossback Nux-Nink | lair The Den of Nux-Nink
 geo-seed-1-1024 m3 wyvern 4 born 2529 e112 died 4528 hoard 0 | The Zut Brood | lair Zut's Crag
-geo-seed-1-1024 m4 troll 2 born 2871 e148 died - hoard 34 | Gruk the Grey | lair Gruk's Hollow
+geo-seed-1-1024 m4 troll 2 born 2871 e148 died - hoard 71 | Gruk the Grey | lair Gruk's Hollow
 geo-seed-1-1024 m5 troll 3 born 2921 e152 died 2951 hoard 19 | Greegg-Kut | lair The Den of Greegg-Kut
 geo-seed-1-1024 m6 troll 3 born 2960 e188 died 3374 hoard 22 | Gisnut | lair Gisnut's Hollow
 geo-seed-1-1024 m7 ogre 4 born 3196 e218 died 5184 hoard 0 | Aak'maak | lair The Pit of Aak'maak
 geo-seed-1-1024 m8 troll 3 born 3841 e347 died 4215 hoard 48 | Gik of the Fells | lair Gik's Hollow
-geo-seed-1-1024 m9 undead 2 born 5029 e728 died - hoard 0 | The Restless of Reekdown | lair The Barrows of Reekdown
-geo-seed-1-1024 m10 wyvern 3 born 5600 e881 died 5626 hoard 0 | The Screamers of Krunkskrog | lair Krunkskrog's Crag
-geo-seed-1-1024 m11 undead 1 born 5917 e1199 died - hoard 0 | The Restless of the Rout of Baam'thurz | lair The Howes of the Rout of Baam'thurz
+geo-seed-1-1024 m9 troll 3 born 5073 e709 died 5585 hoard 30 | Zab Stonehide | lair Zab's Hollow
+geo-seed-1-1024 m10 undead 3 born 5965 e1194 died 5979 hoard 0 | The Restless of Outlaw's Shaw | lair The Howes of Outlaw's Shaw
 geo-seed-1-1024 si1 outpost rg15 334 372 s0 c1 m0 112 e5 825 7 | The Star-Tower of Femaeth
-geo-seed-1-1024 si2 outpost rg15 427 356 s1 c1 m0 476 e13 5848 4 | The House of Aerfin
+geo-seed-1-1024 si2 outpost rg15 427 356 s1 c1 m0 476 e13 - 0 | The House of Aerfin
 geo-seed-1-1024 si3 lair rg47 498 755 s0 c0 m1 507 e14 2496 2 | The Pit of Gral
 geo-seed-1-1024 si4 lair rg26 438 624 s0 c0 m2 975 e21 2072 3 | Nux-Nink's Hollow
 geo-seed-1-1024 si5 lair rg18 303 430 s7 c0 m2 2072 e44 4975 2 | The Den of Nux-Nink
@@ -177,28 +176,30 @@ geo-seed-1-1024 si16 outpost rg49 663 835 s50 c4 m0 3341 e224 - 0 | The Delvings
 geo-seed-1-1024 si17 outpost rg15 432 426 s0 c1 m0 3464 e281 4041 7 | Mereth's White Tower
 geo-seed-1-1024 si18 outpost rg15 334 372 s0 c1 m0 3689 e324 - 0 | The Blessed Grove of Aerfin
 geo-seed-1-1024 si19 lair rg38 436 681 s0 c0 m8 3841 e347 4181 3 | The Den of Gik
-geo-seed-1-1024 si20 outpost rg52 735 840 s63 c4 m0 4091 e367 - 0 | The Delvings of Grurdnaird Hold
+geo-seed-1-1024 si20 outpost rg52 735 840 s63 c4 m0 4091 e367 4660 4 | The Delvings of Grurdnaird Hold
 geo-seed-1-1024 si21 lair rg45 412 744 s56 c0 m8 4181 e388 4215 1 | Gik's Hollow
 geo-seed-1-1024 si22 outpost rg12 257 368 s66 c5 m0 4209 e414 - 0 | The Stinking Ground of Aleshim
-geo-seed-1-1024 si23 outpost rg25 762 535 s0 c6 m0 4353 e469 4828 7 | Fishiewhia's Moonspire
-geo-seed-1-1024 si24 outpost rg25 820 429 s67 c6 m0 4503 e519 - 0 | The Moon-Glade of Aerfin
-geo-seed-1-1024 si25 outpost rg25 820 429 s67 c6 m0 4653 e533 - 0 | The Shining Ring of Aerfin
-geo-seed-1-1024 si26 outpost rg25 872 531 s0 c6 m0 4996 e689 5359 7 | Flasieta's Moonspire
-geo-seed-1-1024 si27 outpost rg20 257 510 s0 c8 m0 5001 e695 5797 6 | Notchskozz Stockade
-geo-seed-1-1024 si28 outpost rg17 567 427 s46 c1 m0 5010 e707 5284 8 | The White Fane of Gragg-Gnurk
-geo-seed-1-1024 si29 lair rg20 256 513 s0 c0 m9 5029 e728 - 0 | The Barrows of Reekdown
-geo-seed-1-1024 si30 outpost rg15 335 372 s0 c1 m0 5583 e835 5848 4 | Lothlae Watch
-geo-seed-1-1024 si31 outpost rg19 353 511 s0 c1 m0 5585 e841 5838 4 | Colonn Watch
-geo-seed-1-1024 si32 outpost rg42 513 684 s0 c7 m0 5600 e879 5974 7 | Shaesh's Moonspire
-geo-seed-1-1024 si33 lair rg27 352 586 s0 c0 m10 5600 e881 5626 1 | Krunkskrog's Crag
-geo-seed-1-1024 si34 outpost rg42 634 709 s76 c7 m0 5625 e915 - 0 | The Bower of Aerfin
-geo-seed-1-1024 si35 outpost rg42 634 709 s76 c7 m0 5663 e938 - 0 | The Shining Ring of Aerfin II
-geo-seed-1-1024 si36 outpost rg15 458 387 s0 c1 m0 5677 e951 5848 4 | Eliglier's White Tower
-geo-seed-1-1024 si37 outpost rg35 337 683 s0 c8 m0 5772 e1019 5977 6 | Skok Lookout
-geo-seed-1-1024 si38 outpost rg27 352 586 s0 c8 m0 5822 e1055 - 0 | The Smoke-Tower of Snuskigg
-geo-seed-1-1024 si39 lair rg51 481 811 s0 c0 m11 5917 e1199 5934 3 | The Barrows of the Rout of Baam'thurz
-geo-seed-1-1024 si40 lair rg53 402 868 s31 c0 m11 5934 e1210 - 0 | The Howes of the Rout of Baam'thurz
-geo-seed-1-1024 si41 outpost rg43 331 773 s110 c4 m0 5963 e1234 - 0 | The Mines of Kraakh
+geo-seed-1-1024 si23 outpost rg25 762 535 s0 c6 m0 4353 e465 4653 7 | Taeth's Moonspire
+geo-seed-1-1024 si24 outpost rg42 513 684 s0 c2 m0 4478 e528 - 0 | The Stinking Ground of Syllmia
+geo-seed-1-1024 si25 outpost rg25 820 429 s67 c6 m0 4480 e529 - 0 | The Bower of Aerfin
+geo-seed-1-1024 si26 outpost rg25 820 429 s67 c6 m0 4653 e571 - 0 | The Shining Ring of Aerfin
+geo-seed-1-1024 si27 outpost rg52 737 884 s76 c4 m0 4668 e588 - 0 | The Mines of Dairnum
+geo-seed-1-1024 si28 outpost rg25 872 531 s0 c6 m0 4996 e657 5359 7 | Flasieta's Moonspire
+geo-seed-1-1024 si29 lair rg27 352 586 s0 c0 m9 5073 e709 5082 3 | The Den of Zab
+geo-seed-1-1024 si30 lair rg27 280 513 s58 c0 m9 5082 e718 5585 1 | Zab's Hollow
+geo-seed-1-1024 si31 outpost rg49 624 872 s0 c4 m0 5581 e778 5793 6 | Tudnurn Watch
+geo-seed-1-1024 si32 outpost rg52 771 826 s0 c4 m0 5585 e795 5793 6 | Nonbraim Watch
+geo-seed-1-1024 si33 outpost rg42 600 683 s68 c4 m0 5608 e851 - 0 | The Mines of Mouss Hollow
+geo-seed-1-1024 si34 outpost rg15 458 387 s0 c1 m0 5677 e901 - 0 | Saeie's White Tower
+geo-seed-1-1024 si35 outpost rg6 312 376 s0 c5 m0 5690 e918 - 0 | Dreek Stockade
+geo-seed-1-1024 si36 outpost rg18 351 515 s0 c5 m0 5694 e923 5700 4 | Gogg Lookout
+geo-seed-1-1024 si37 outpost rg17 567 427 s46 c1 m0 5779 e986 5858 8 | The White Fane of Gragg-Gnurk
+geo-seed-1-1024 si38 outpost rg27 352 586 s0 c8 m0 5822 e1015 - 0 | The Smoke-Tower of Zat-Drox
+geo-seed-1-1024 si39 outpost rg35 337 683 s0 c8 m0 5832 e1029 - 0 | Drogg-Slox Stockade
+geo-seed-1-1024 si40 outpost rg17 415 465 s0 c1 m0 5858 e1063 - 0 | The Hidden Fane of Gragg-Gnurk
+geo-seed-1-1024 si41 lair rg32 776 655 s0 c0 m10 5965 e1194 5968 3 | The Barrows of Outlaw's Shaw
+geo-seed-1-1024 si42 lair rg33 729 608 s117 c0 m10 5968 e1199 5979 1 | The Howes of Outlaw's Shaw
+geo-seed-1-1024 si43 outpost rg50 409 812 s0 c2 m0 5995 e1228 - 0 | Keebog Stockade
 world hist-span-2000-512 7 512 2000 all normal auto normal normal
 hist-span-2000-512 table beast_population 266 78666b1c4dd82889536a9fbb1b403f92f1c46ad470a9c3a7d3324dae60360af4
 hist-span-2000-512 table monster 2 036670565b05f80564aadd710dd6615cb652f1e0ac83a298151b950f5fa526fa
@@ -324,27 +325,27 @@ hist-dense-1024 si56 lair rg19 343 449 s0 c0 m15 5959 e1173 5978 1 | Mokh's Lard
 hist-dense-1024 si57 outpost rg39 671 715 s0 c2 m0 5996 e1215 - 0 | Snokeezz Stockade
 hist-dense-1024 si58 outpost rg34 781 571 s0 c6 m0 5996 e1216 - 0 | Kratdrik Lookout
 world hist-conflict-42-1024 42 1024 6000 all normal auto normal normal
-hist-conflict-42-1024 table beast_population 629 b661bd45ced5b6e99caa4935027703a51411712df154016e369ccf19f7a83b7b
-hist-conflict-42-1024 table monster 8 aea0c6b6cc3b9f49d4ff36729c22ea00b06a593c65139bfc1974cceff3b5a99e
-hist-conflict-42-1024 table site 37 f1386aa64fce9e62fb6064e7aecfa165903a1d7bcd9db9d7c3cbb3834d4af4cd
-hist-conflict-42-1024 ending c93db35469f4cf543e32a5d5b3ca35c2f377b9047cd911f2ced33da971aaf4bd
-hist-conflict-42-1024 M monsters 8 alive 2 slain 6 died 0 raids 70 killed 5187 overruns 3 risen 0 lair_settlement_open 1
-hist-conflict-42-1024 G ghost 0 endings 0:71,1:12,2:3,6:8 standing 71 population 221376 shunned 1
-hist-conflict-42-1024 S outposts 9 ended 3 bold 2 monster_flares 1
+hist-conflict-42-1024 table beast_population 632 49e18d1064e4d9e2cc239406004a8a1b2f9b9681522e99d67ad34bd0826843f8
+hist-conflict-42-1024 table monster 8 14610be5a7836b82ad31cdd8af25ffd27e4969844dae4e04e4d0788daf78388e
+hist-conflict-42-1024 table site 35 0b9d1fb114e3e96e18d6148d628d7a78de29a5a3f9d224d75ff8999c7d6709c7
+hist-conflict-42-1024 ending b61d410b5c386e049ea0418b678522e3706d91541ce01837b07806251238ccf7
+hist-conflict-42-1024 M monsters 8 alive 2 slain 6 died 0 raids 61 killed 5007 overruns 3 risen 0 lair_settlement_open 1
+hist-conflict-42-1024 G ghost 0 endings 0:78,1:11,2:3,6:6 standing 78 population 229152 shunned 1
+hist-conflict-42-1024 S outposts 9 ended 2 bold 2 monster_flares 1
 hist-conflict-42-1024 m1 dragon 2 born 325 e11 died - hoard 57 | Vifae the Gold-Eyed | lair Vifae's Deep
 hist-conflict-42-1024 m2 troll 3 born 750 e16 died 2183 hoard 84 | Neezz the Grey | lair The Den of Neezz
 hist-conflict-42-1024 m3 wyvern 3 born 875 e19 died 2100 hoard 0 | The Brood of Sneenkzat | lair The Eyrie of Sneenkzat
 hist-conflict-42-1024 m4 troll 3 born 2074 e39 died 2749 hoard 100 | Gneerk Stonehide | lair Gneerk's Hollow
-hist-conflict-42-1024 m5 troll 3 born 2112 e54 died 5957 hoard 53 | Gnizzeezz | lair Gnizzeezz's Hollow
+hist-conflict-42-1024 m5 troll 3 born 2112 e54 died 5912 hoard 58 | Gnizzeezz | lair Gnizzeezz's Hollow
 hist-conflict-42-1024 m6 wyvern 3 born 2206 e91 died 2221 hoard 0 | The Dreex Brood | lair The Eyrie of Dreex
 hist-conflict-42-1024 m7 undead 2 born 2361 e121 died - hoard 0 | The Host of Sprayridge Thicket | lair The Barrows of Sprayridge Thicket
-hist-conflict-42-1024 m8 wyvern 3 born 5706 e708 died 5780 hoard 0 | The Screamers of Geenkgnik | lair The Eyrie of Geenkgnik
+hist-conflict-42-1024 m8 wyvern 3 born 5706 e711 died 5780 hoard 0 | The Screamers of Geenkgnik | lair The Eyrie of Geenkgnik
 hist-conflict-42-1024 si1 lair rg38 407 816 s0 c0 m1 325 e11 - 0 | Vifae's Deep
 hist-conflict-42-1024 si2 lair rg15 328 358 s0 c0 m2 750 e16 2074 3 | Neezz's Hollow
 hist-conflict-42-1024 si3 lair rg19 243 382 s0 c0 m3 875 e19 2100 1 | The Eyrie of Sneenkzat
 hist-conflict-42-1024 si4 lair rg22 252 476 s10 c0 m2 2074 e38 2183 1 | The Den of Neezz
 hist-conflict-42-1024 si5 lair rg5 373 372 s0 c0 m4 2074 e39 2749 1 | Gneerk's Hollow
-hist-conflict-42-1024 si6 lair rg34 623 683 s0 c0 m5 2112 e54 5877 3 | The Den of Gnizzeezz
+hist-conflict-42-1024 si6 lair rg34 623 683 s0 c0 m5 2112 e54 5883 3 | The Den of Gnizzeezz
 hist-conflict-42-1024 si7 lair rg27 259 543 s0 c0 m6 2206 e91 2221 1 | The Eyrie of Dreex
 hist-conflict-42-1024 si8 lair rg27 259 543 s0 c0 m7 2361 e121 2362 3 | The Howes of Sprayridge Thicket
 hist-conflict-42-1024 si9 lair rg35 289 648 s9 c0 m7 2362 e123 - 0 | The Barrows of Sprayridge Thicket
@@ -358,38 +359,32 @@ hist-conflict-42-1024 si16 outpost rg31 367 628 s0 c3 m0 3275 e250 - 0 | Grazzsn
 hist-conflict-42-1024 si17 outpost rg15 328 358 s0 c5 m0 3318 e268 3717 7 | The Rune-Tower of Narkbraid
 hist-conflict-42-1024 si18 outpost rg36 497 610 s0 c3 m0 3424 e289 3642 6 | Slatskazz Lookout
 hist-conflict-42-1024 si19 outpost rg27 217 499 s0 c1 m0 4270 e359 4543 7 | Focien's White Tower
-hist-conflict-42-1024 si20 outpost rg27 252 530 s0 c1 m0 4383 e376 - 0 | The Blessed Grove of Naecend
-hist-conflict-42-1024 si21 outpost rg30 316 497 s0 c7 m0 4871 e434 - 0 | Krig Lookout
-hist-conflict-42-1024 si22 outpost rg10 815 337 s0 c8 m0 4982 e462 5244 7 | Tesril's Tower
-hist-conflict-42-1024 si23 outpost rg26 838 539 s0 c6 m0 4985 e466 5319 7 | The Thorn-Tower of Fyllwhae
-hist-conflict-42-1024 si24 outpost rg42 509 678 s0 c10 m0 5609 e606 5832 6 | Skrogag Lookout
-hist-conflict-42-1024 si25 outpost rg32 513 526 s0 c3 m0 5610 e608 5637 4 | Skuggdrit Lookout
-hist-conflict-42-1024 si26 outpost rg10 808 251 s52 c8 m0 5694 e697 5911 7 | The Library of Ashumseck
-hist-conflict-42-1024 si27 outpost rg4 312 279 s0 c9 m0 5704 e705 - 0 | Hird Tower
-hist-conflict-42-1024 si28 lair rg10 766 297 s0 c0 m8 5706 e708 5780 1 | The Eyrie of Geenkgnik
-hist-conflict-42-1024 si29 outpost rg27 221 530 s0 c1 m0 5742 e753 - 0 | Ithiethond's White Tower
-hist-conflict-42-1024 si30 outpost rg8 235 369 s0 c11 m0 5811 e798 - 0 | The Watch of Ghaa
-hist-conflict-42-1024 si31 outpost rg10 808 251 s52 c8 m0 5876 e861 - 0 | The Temple of Wealstuld
-hist-conflict-42-1024 si32 lair rg26 790 494 s78 c0 m5 5877 e863 5957 1 | Gnizzeezz's Hollow
-hist-conflict-42-1024 si33 outpost rg8 235 368 s0 c11 m0 5877 e864 - 0 | The Red Stone of Edearbuck
-hist-conflict-42-1024 si34 outpost rg26 757 536 s50 c3 m0 5894 e879 - 0 | The Stinking Ground of Syfiash
-hist-conflict-42-1024 si35 outpost rg36 432 615 s11 c3 m0 5895 e880 5899 8 | The Bone-House of Syfiash
-hist-conflict-42-1024 si36 outpost rg36 497 610 s0 c3 m0 5912 e907 - 0 | Gnugg Stockade
-hist-conflict-42-1024 si37 outpost rg32 513 526 s0 c12 m0 5921 e934 - 0 | Skrizz Lookout
+hist-conflict-42-1024 si20 outpost rg27 252 530 s0 c1 m0 4383 e375 - 0 | The Blessed Grove of Naecend
+hist-conflict-42-1024 si21 outpost rg30 316 497 s0 c7 m0 4871 e435 - 0 | Krig Lookout
+hist-conflict-42-1024 si22 outpost rg10 815 337 s0 c8 m0 4982 e464 5244 7 | Tesril's Tower
+hist-conflict-42-1024 si23 outpost rg33 842 541 s0 c6 m0 4985 e468 5319 7 | The Thorn-Tower of Fyllwhae
+hist-conflict-42-1024 si24 outpost rg42 509 678 s0 c10 m0 5609 e622 - 0 | Skrogag Lookout
+hist-conflict-42-1024 si25 outpost rg32 513 526 s0 c3 m0 5610 e624 5637 4 | Skuggdrit Lookout
+hist-conflict-42-1024 si26 outpost rg10 808 251 s52 c8 m0 5694 e700 5904 7 | The Library of Serd
+hist-conflict-42-1024 si27 outpost rg4 312 279 s0 c9 m0 5704 e710 - 0 | Hird Tower
+hist-conflict-42-1024 si28 lair rg10 766 297 s0 c0 m8 5706 e711 5780 1 | The Eyrie of Geenkgnik
+hist-conflict-42-1024 si29 outpost rg10 808 251 s52 c8 m0 5707 e714 - 0 | The Temple of Ashedsock
+hist-conflict-42-1024 si30 outpost rg26 838 539 s0 c12 m0 5715 e729 - 0 | Kokrig Stockade
+hist-conflict-42-1024 si31 outpost rg27 221 530 s0 c1 m0 5742 e760 - 0 | Canglae's White Tower
+hist-conflict-42-1024 si32 outpost rg8 235 369 s0 c11 m0 5811 e799 - 0 | Urz'urum Stockade
+hist-conflict-42-1024 si33 outpost rg32 513 526 s0 c12 m0 5819 e811 - 0 | Krib Stockade
+hist-conflict-42-1024 si34 lair rg28 603 565 s85 c0 m5 5883 e888 5912 1 | Gnizzeezz's Hollow
+hist-conflict-42-1024 si35 outpost rg27 178 505 s1 c1 m0 5941 e940 - 0 | The White Fane of Naecend
 world hist-conflict-turbulent-512 42 512 6000 all normal auto turbulent normal
-hist-conflict-turbulent-512 table beast_population 450 61bcd690db582debc13476629d6d76670694bf77be941e961f8eeb60e6a84f30
-hist-conflict-turbulent-512 table monster 6 7c0585eb6ff0ac7ff6310e534a0d7af0c4f6d9069dad96a95ec4223e84d8c29f
-hist-conflict-turbulent-512 table site 54 ab5a0e18e143c32e8a8545248fbfbf01cbddfc4d1a38e9d502aaccda4798693a
-hist-conflict-turbulent-512 ending 9b8604092e59b2f34caba4731187c9757880edd6f72314164ac16ceff6589ca7
-hist-conflict-turbulent-512 M monsters 6 alive 2 slain 4 died 0 raids 48 killed 4205 overruns 5 risen 5 lair_settlement_open 2
-hist-conflict-turbulent-512 G ghost 13 endings 0:34,1:19,2:5,3:7,4:6,6:4 standing 34 population 60196 shunned 2
-hist-conflict-turbulent-512 S outposts 16 ended 7 bold 1 monster_flares 0
+hist-conflict-turbulent-512 table beast_population 449 2e5d3658426503d8ca8d6e64dfb9c46aeda0dd634e64188fb90c1a56d6bf2f4d
+hist-conflict-turbulent-512 table monster 2 56145bd819fb30d6546a60538a2d75efa21829703cf7705f8b5389ba5219e97c
+hist-conflict-turbulent-512 table site 45 26b4e65561ba10a962af2d306b79014781aa0c653189febc8dd12641c87d4102
+hist-conflict-turbulent-512 ending c6c3793965c4dc02bf153490a24865ae95b08b75c61a074f579595cedbdea178
+hist-conflict-turbulent-512 M monsters 2 alive 1 slain 1 died 0 raids 18 killed 795 overruns 1 risen 1 lair_settlement_open 1
+hist-conflict-turbulent-512 G ghost 12 endings 0:39,1:17,2:1,3:8,4:4,6:2 standing 39 population 65102 shunned 1
+hist-conflict-turbulent-512 S outposts 15 ended 5 bold 1 monster_flares 0
 hist-conflict-turbulent-512 m1 troll 3 born 2074 e35 died 3290 hoard 52 | Gogg Stonehide | lair The Den of Gogg
-hist-conflict-turbulent-512 m2 undead 3 born 5604 e1094 died 5735 hoard 0 | The Restless of Edeal | lair The Barrows of Edeal
-hist-conflict-turbulent-512 m3 undead 2 born 5665 e1226 died - hoard 0 | The Restless of Central Downs | lair The Barrows of Central Downs
-hist-conflict-turbulent-512 m4 undead 3 born 5720 e1309 died 5876 hoard 0 | The Dead of the Tainted Barrows | lair The Barrows of the Tainted Barrows
-hist-conflict-turbulent-512 m5 undead 3 born 5883 e1493 died 5989 hoard 0 | The Host of Gruz-Keegg | lair The Howes of Gruz-Keegg
-hist-conflict-turbulent-512 m6 undead 1 born 5996 e1660 died - hoard 0 | The Host of Krazz | lair The Barrows of Krazz
+hist-conflict-turbulent-512 m2 undead 2 born 5648 e1158 died - hoard 0 | The Host of Geexdronk Pit | lair The Howes of Geexdronk Pit
 hist-conflict-turbulent-512 si1 lair rg5 213 184 s0 c0 m1 2074 e35 3121 3 | Gogg's Hollow
 hist-conflict-turbulent-512 si2 outpost rg7 165 196 s0 c2 m0 2279 e66 2774 7 | Rielaeva's White Tower
 hist-conflict-turbulent-512 si3 outpost rg7 164 195 s0 c2 m0 2702 e115 - 0 | The Blessed Grove of Naecend
@@ -398,14 +393,14 @@ hist-conflict-turbulent-512 si5 outpost rg2 196 171 s33 c4 m0 3252 e209 3418 4 |
 hist-conflict-turbulent-512 si6 outpost rg7 165 196 s0 c2 m0 3322 e257 - 0 | Sethei Watch
 hist-conflict-turbulent-512 si7 outpost rg8 187 196 s0 c3 m0 3326 e262 4392 4 | Nuxskrab Stockade
 hist-conflict-turbulent-512 si8 outpost rg5 290 184 s12 c3 m0 3344 e278 - 0 | The Pit of Sneegib
-hist-conflict-turbulent-512 si9 outpost rg9 318 273 s18 c3 m0 3348 e280 5646 4 | The Bone-House of Muug'murk
+hist-conflict-turbulent-512 si9 outpost rg9 318 273 s18 c3 m0 3348 e280 - 0 | The Bone-House of Muug'murk
 hist-conflict-turbulent-512 si10 outpost rg3 123 176 s0 c3 m0 3417 e301 3861 4 | Grakrab Lookout
 hist-conflict-turbulent-512 si11 outpost rg10 228 365 s34 c4 m0 3742 e367 - 0 | The Mines of Gouringi
 hist-conflict-turbulent-512 si12 outpost rg9 291 307 s27 c3 m0 3968 e415 5152 4 | The Bone-House of Edearbuck
-hist-conflict-turbulent-512 si13 outpost rg9 264 254 s0 c3 m0 3976 e428 5646 4 | Zeex Lookout
+hist-conflict-turbulent-512 si13 outpost rg9 264 254 s0 c3 m0 3976 e428 - 0 | Zeex Lookout
 hist-conflict-turbulent-512 si14 outpost rg11 415 266 s0 c1 m0 3978 e432 - 0 | The Spire of Olthonn
 hist-conflict-turbulent-512 si15 outpost rg3 123 176 s0 c5 m0 4144 e462 4223 4 | Zinkdrunk Lookout
-hist-conflict-turbulent-512 si16 outpost rg9 354 296 s28 c3 m0 4170 e486 5643 4 | The Bone-House of Bagit
+hist-conflict-turbulent-512 si16 outpost rg9 354 296 s28 c3 m0 4170 e486 - 0 | The Bone-House of Bagit
 hist-conflict-turbulent-512 si17 outpost rg13 201 416 s38 c4 m0 4192 e492 4223 4 | The Mines of Haidbram Hold
 hist-conflict-turbulent-512 si18 outpost rg11 414 265 s0 c1 m0 4270 e547 5189 7 | Maithi's White Tower
 hist-conflict-turbulent-512 si19 outpost rg11 403 338 s8 c1 m0 4374 e579 4389 4 | The White Fane of Maeglith
@@ -422,137 +417,146 @@ hist-conflict-turbulent-512 si29 outpost rg5 213 184 s0 c3 m0 4801 e750 5394 6 |
 hist-conflict-turbulent-512 si30 outpost rg5 211 185 s0 c3 m0 4868 e772 - 0 | The Stinking Ground of Maeglith
 hist-conflict-turbulent-512 si31 outpost rg2 187 187 s0 c8 m0 4982 e824 5193 7 | Kreezz's Bone-Tower
 hist-conflict-turbulent-512 si32 outpost rg14 215 393 s0 c6 m0 4985 e827 5444 7 | Fivotwou's Moonspire
-hist-conflict-turbulent-512 si33 outpost rg1 273 126 s48 c3 m0 5093 e922 - 0 | The Stinking Ground of Krokzit
-hist-conflict-turbulent-512 si34 outpost rg2 165 97 s36 c8 m0 5192 e991 - 0 | The Pit of Muug'murk
-hist-conflict-turbulent-512 si35 lair rg6 419 204 s52 c0 m2 5604 e1094 5653 3 | The Howes of Edeal
-hist-conflict-turbulent-512 si36 outpost rg5 213 184 s0 c3 m0 5606 e1103 - 0 | Gnugg Stockade
-hist-conflict-turbulent-512 si37 lair rg4 397 129 s41 c0 m2 5653 e1201 5735 1 | The Barrows of Edeal
-hist-conflict-turbulent-512 si38 lair rg9 264 254 s0 c0 m3 5665 e1226 5666 3 | The Howes of Central Downs
-hist-conflict-turbulent-512 si39 lair rg8 194 258 s19 c0 m3 5666 e1230 - 0 | The Barrows of Central Downs
-hist-conflict-turbulent-512 si40 outpost rg10 204 388 s0 c4 m0 5680 e1257 - 0 | The Rune-Tower of Nourindak
-hist-conflict-turbulent-512 si41 outpost rg2 187 187 s0 c8 m0 5691 e1268 - 0 | Gnirkkrark Stockade
-hist-conflict-turbulent-512 si42 outpost rg1 241 152 s0 c8 m0 5692 e1269 5909 4 | Zeenk Stockade
-hist-conflict-turbulent-512 si43 outpost rg8 164 279 s30 c7 m0 5702 e1286 - 0 | The Pit of Edearbuck
-hist-conflict-turbulent-512 si44 lair rg5 212 185 s0 c0 m4 5720 e1309 5780 3 | The Howes of the Tainted Barrows
-hist-conflict-turbulent-512 si45 outpost rg11 430 272 s0 c1 m0 5742 e1327 - 0 | The Star-Tower of Elieglin
-hist-conflict-turbulent-512 si46 lair rg6 450 229 s67 c0 m4 5780 e1357 5876 1 | The Barrows of the Tainted Barrows
-hist-conflict-turbulent-512 si47 outpost rg13 206 392 s0 c11 m0 5795 e1376 - 0 | Slogg Stockade
-hist-conflict-turbulent-512 si48 outpost rg4 369 186 s0 c7 m0 5845 e1462 - 0 | Skrazat Stockade
-hist-conflict-turbulent-512 si49 outpost rg2 187 186 s0 c8 m0 5876 e1479 - 0 | The Fat Stone of Edearbuck
-hist-conflict-turbulent-512 si50 lair rg5 352 166 s17 c0 m5 5883 e1493 5902 3 | The Barrows of Gruz-Keegg
-hist-conflict-turbulent-512 si51 lair rg1 339 127 s50 c0 m5 5902 e1513 5989 1 | The Howes of Gruz-Keegg
-hist-conflict-turbulent-512 si52 outpost rg6 416 265 s0 c9 m0 5919 e1567 - 0 | Aleant Tower
-hist-conflict-turbulent-512 si53 outpost rg1 241 152 s0 c9 m0 5921 e1575 5943 4 | Sarbrod Tower
-hist-conflict-turbulent-512 si54 lair rg1 265 43 s65 c0 m6 5996 e1660 - 0 | The Barrows of Krazz
+hist-conflict-turbulent-512 si33 outpost rg1 273 126 s48 c3 m0 5093 e923 - 0 | The Stinking Ground of Krokzit
+hist-conflict-turbulent-512 si34 outpost rg2 165 97 s36 c8 m0 5192 e989 - 0 | The Pit of Muug'murk
+hist-conflict-turbulent-512 si35 outpost rg5 213 184 s0 c3 m0 5606 e1080 - 0 | Slaz Lookout
+hist-conflict-turbulent-512 si36 outpost rg6 416 265 s0 c9 m0 5618 e1111 - 0 | Aler Watch
+hist-conflict-turbulent-512 si37 lair rg4 433 126 s57 c0 m2 5648 e1158 - 0 | The Howes of Geexdronk Pit
+hist-conflict-turbulent-512 si38 outpost rg10 204 388 s0 c4 m0 5680 e1221 - 0 | The Rune-Tower of Throurin
+hist-conflict-turbulent-512 si39 outpost rg9 360 264 s22 c3 m0 5712 e1268 - 0 | The Pit of Krokzit
+hist-conflict-turbulent-512 si40 outpost rg11 430 272 s0 c1 m0 5742 e1282 - 0 | The Star-Tower of Tholfe
+hist-conflict-turbulent-512 si41 outpost rg2 187 187 s0 c8 m0 5760 e1294 - 0 | Gnirkkrark Stockade
+hist-conflict-turbulent-512 si42 outpost rg13 206 392 s0 c11 m0 5795 e1360 - 0 | Zeenk Stockade
+hist-conflict-turbulent-512 si43 outpost rg1 241 152 s0 c10 m0 5856 e1401 - 0 | Orz'kaagh Stockade
+hist-conflict-turbulent-512 si44 outpost rg4 369 186 s0 c9 m0 5858 e1403 5874 4 | Edem Watch
+hist-conflict-turbulent-512 si45 outpost rg3 101 144 s66 c10 m0 5886 e1437 - 0 | The War-Fane of Edearbuck
 world hist-conflict-civs4-512 42 512 6000 all normal 4 normal normal
-hist-conflict-civs4-512 table beast_population 398 8a3180f7f160e3eba3d8800718467181192471b2263039aa7dc8f4d8bb9ac94b
-hist-conflict-civs4-512 table monster 6 c34ffa3ea61fa2412abc2f24971ae91a58278925680ef275484bdb465f38559f
-hist-conflict-civs4-512 table site 37 d9b4a1d957b98bcbbec3beadab45867930a40780480199cc7373bd02c76c73e3
-hist-conflict-civs4-512 ending 264615be5fcc9dd93b284e1a70b990c9e8859c5cef23695e23c7b8b60bc9e66e
-hist-conflict-civs4-512 M monsters 6 alive 3 slain 3 died 0 raids 57 killed 4629 overruns 4 risen 3 lair_settlement_open 2
-hist-conflict-civs4-512 G ghost 6 endings 0:34,1:23,2:4,3:4,4:2,6:1 standing 34 population 73753 shunned 2
-hist-conflict-civs4-512 S outposts 8 ended 4 bold 2 monster_flares 0
-hist-conflict-civs4-512 m1 troll 3 born 2074 e38 died 5758 hoard 54 | Gogg Stonehide | lair The Den of Gogg
-hist-conflict-civs4-512 m2 wyvern 3 born 3259 e260 died 4307 hoard 0 | The Neezz Brood | lair Neezz's Crag
-hist-conflict-civs4-512 m3 undead 2 born 5613 e1038 died - hoard 0 | The Host of Gentstead | lair The Barrows of Gentstead
-hist-conflict-civs4-512 m4 undead 3 born 5730 e1140 died 5847 hoard 0 | The Restless of Edeal | lair The Barrows of Edeal
-hist-conflict-civs4-512 m5 undead 1 born 5770 e1193 died - hoard 0 | The Host of Leper's Debt | lair The Howes of Leper's Debt
-hist-conflict-civs4-512 m6 ysgarth 2 born 5780 e1217 died - hoard 0 | The Swarm Beneath Kimbun | lair The Warrens of Kimbun
-hist-conflict-civs4-512 si1 lair rg5 213 184 s0 c0 m1 2074 e38 5730 3 | Gogg's Hollow
+hist-conflict-civs4-512 table beast_population 378 86a2cc9b9a5b9487aaa23a74468ac7a808d387481c83662f6d1415a9cb0ddb91
+hist-conflict-civs4-512 table monster 5 c2019c7727f71d3faffc8539bf9ba5232f7b16bc0508ff11ba94464fcc9aa1aa
+hist-conflict-civs4-512 table site 44 802eb078b60c48f77cbc23f0c91bbf32cf60d80b614a90d0f47e5af2b53d9d98
+hist-conflict-civs4-512 ending 7aee6091418d5f3bd78d3f343842f3b37277c99b5e3029887b259df20930127f
+hist-conflict-civs4-512 M monsters 5 alive 2 slain 3 died 0 raids 44 killed 3111 overruns 4 risen 3 lair_settlement_open 2
+hist-conflict-civs4-512 G ghost 3 endings 0:41,1:18,2:4,3:1,4:2 standing 41 population 75831 shunned 2
+hist-conflict-civs4-512 S outposts 16 ended 7 bold 2 monster_flares 0
+hist-conflict-civs4-512 m1 troll 3 born 2074 e38 died 5750 hoard 35 | Gogg Stonehide | lair The Den of Gogg
+hist-conflict-civs4-512 m2 wyvern 3 born 3259 e258 died 4279 hoard 0 | The Neezz Brood | lair Neezz's Crag
+hist-conflict-civs4-512 m3 undead 2 born 4340 e573 died - hoard 0 | The Host of Turknon Hold | lair The Howes of Turknon Hold
+hist-conflict-civs4-512 m4 undead 3 born 4344 e580 died 4380 hoard 0 | The Restless of Leper's Debt | lair The Howes of Leper's Debt
+hist-conflict-civs4-512 m5 undead 1 born 5886 e1230 died - hoard 0 | The Restless of the Tainted Barrows | lair The Howes of the Tainted Barrows
+hist-conflict-civs4-512 si1 lair rg5 213 184 s0 c0 m1 2074 e38 4457 3 | Gogg's Hollow
 hist-conflict-civs4-512 si2 outpost rg11 415 266 s0 c1 m0 2329 e76 - 0 | The Spire of Vaennma
-hist-conflict-civs4-512 si3 outpost rg8 187 196 s0 c3 m0 2329 e77 5097 4 | Dreezz Lookout
+hist-conflict-civs4-512 si3 outpost rg8 187 196 s0 c3 m0 2329 e77 5637 4 | Dreezz Lookout
 hist-conflict-civs4-512 si4 outpost rg11 414 265 s0 c1 m0 2339 e82 2649 7 | Nethgle's White Tower
 hist-conflict-civs4-512 si5 outpost rg8 148 262 s36 c3 m0 2852 e180 - 0 | The Stinking Ground of Ashedsock
 hist-conflict-civs4-512 si6 outpost rg7 165 196 s0 c2 m0 2862 e202 - 0 | Sethei Watch
-hist-conflict-civs4-512 si7 outpost rg10 205 388 s0 c3 m0 3256 e258 5097 4 | Nuxskrab Stockade
-hist-conflict-civs4-512 si8 lair rg13 205 391 s0 c0 m2 3259 e260 4307 1 | Neezz's Crag
-hist-conflict-civs4-512 si9 outpost rg13 139 391 s13 c4 m0 3260 e261 4999 4 | The Pit of Ashedsock
-hist-conflict-civs4-512 si10 outpost rg2 196 171 s42 c5 m0 3295 e291 - 0 | The Delvings of Turknon Hold
-hist-conflict-civs4-512 si11 outpost rg2 187 187 s0 c5 m0 3318 e312 3742 7 | The Rune-Tower of Bongrai
-hist-conflict-civs4-512 si12 outpost rg5 290 184 s12 c3 m0 3344 e320 - 0 | The Bone-House of Sneegib
-hist-conflict-civs4-512 si13 outpost rg9 318 273 s16 c3 m0 3718 e386 4968 8 | The Bone-House of Bronhak
-hist-conflict-civs4-512 si14 outpost rg2 195 171 s0 c5 m0 4024 e446 4342 7 | The Rune-Tower of Toud
-hist-conflict-civs4-512 si15 outpost rg11 430 272 s0 c1 m0 4270 e520 4668 7 | Icind's White Tower
-hist-conflict-civs4-512 si16 outpost rg2 187 187 s0 c5 m0 4315 e548 - 0 | The Tower of Thalidro
-hist-conflict-civs4-512 si17 outpost rg11 414 265 s0 c1 m0 4383 e585 - 0 | The Blessed Grove of Naecend
-hist-conflict-civs4-512 si18 outpost rg11 440 343 s1 c1 m0 4384 e586 - 0 | The House of Naecend
-hist-conflict-civs4-512 si19 outpost rg9 360 264 s29 c3 m0 4435 e628 5017 8 | The Bone-House of Edearbuck
-hist-conflict-civs4-512 si20 outpost rg9 291 307 s31 c3 m0 4633 e683 - 0 | The Bone-House of Muug'murk
-hist-conflict-civs4-512 si21 outpost rg3 123 176 s0 c8 m0 4982 e730 5005 5 | The Smoke-Tower of Kreegrub
-hist-conflict-civs4-512 si22 outpost rg12 326 344 s0 c7 m0 4989 e742 5394 7 | The Thorn-Tower of Tievian
-hist-conflict-civs4-512 si23 outpost rg12 322 339 s37 c7 m0 5036 e825 - 0 | The Moon-Glade of Naecend
-hist-conflict-civs4-512 si24 outpost rg9 318 273 s16 c3 m0 5044 e829 - 0 | The Bone-House of Krokzit
-hist-conflict-civs4-512 si25 lair rg1 306 107 s57 c0 m3 5613 e1038 5665 3 | The Howes of Gentstead
-hist-conflict-civs4-512 si26 lair rg1 273 126 s60 c0 m3 5665 e1084 - 0 | The Barrows of Gentstead
-hist-conflict-civs4-512 si27 outpost rg4 369 186 s0 c9 m0 5704 e1118 5806 4 | Hird Tower
-hist-conflict-civs4-512 si28 lair rg8 209 287 s35 c0 m1 5730 e1139 5758 1 | The Den of Gogg
-hist-conflict-civs4-512 si29 lair rg4 397 129 s52 c0 m4 5730 e1140 5780 3 | The Howes of Edeal
-hist-conflict-civs4-512 si30 outpost rg11 382 328 s0 c1 m0 5742 e1154 - 0 | The Star-Tower of Osond
-hist-conflict-civs4-512 si31 outpost rg14 215 393 s0 c11 m0 5743 e1162 - 0 | Kaz-Skrutch Stockade
-hist-conflict-civs4-512 si32 lair rg14 215 394 s0 c0 m5 5770 e1193 5779 3 | The Barrows of Leper's Debt
-hist-conflict-civs4-512 si33 lair rg14 260 349 s41 c0 m5 5779 e1213 - 0 | The Howes of Leper's Debt
-hist-conflict-civs4-512 si34 lair rg6 449 190 s63 c0 m4 5780 e1216 5847 1 | The Barrows of Edeal
-hist-conflict-civs4-512 si35 lair rg2 196 171 s0 c0 m6 5780 e1217 - 0 | The Warrens of Kimbun
-hist-conflict-civs4-512 si36 outpost rg9 264 254 s0 c3 m0 5793 e1229 5796 4 | Gnugg Stockade
-hist-conflict-civs4-512 si37 outpost rg6 390 221 s62 c13 m0 5824 e1287 - 0 | The War-Fane of Wealstuld
+hist-conflict-civs4-512 si7 outpost rg10 205 388 s0 c3 m0 3256 e254 5637 4 | Nuxskrab Stockade
+hist-conflict-civs4-512 si8 lair rg13 205 391 s0 c0 m2 3259 e258 4279 1 | Neezz's Crag
+hist-conflict-civs4-512 si9 outpost rg2 196 171 s42 c5 m0 3295 e289 4283 4 | The Mines of Turknon Hold
+hist-conflict-civs4-512 si10 outpost rg5 290 184 s12 c3 m0 3312 e302 - 0 | The Pit of Fielie
+hist-conflict-civs4-512 si11 outpost rg2 187 187 s0 c5 m0 3318 e305 3742 7 | The Rune-Tower of Bongrai
+hist-conflict-civs4-512 si12 outpost rg6 416 265 s0 c4 m0 3459 e371 - 0 | The Stinking Ground of Bronhak
+hist-conflict-civs4-512 si13 outpost rg13 139 391 s13 c4 m0 3467 e377 5723 4 | The Pit of Muug'murk
+hist-conflict-civs4-512 si14 outpost rg5 211 185 s0 c3 m0 3786 e422 4017 7 | The Smoke-Tower of Snog
+hist-conflict-civs4-512 si15 outpost rg6 416 266 s43 c4 m0 4260 e519 4968 8 | The Bone-House of Edearbuck
+hist-conflict-civs4-512 si16 outpost rg11 430 272 s0 c1 m0 4270 e527 5018 7 | Ithmil's White Tower
+hist-conflict-civs4-512 si17 outpost rg2 163 161 s52 c5 m0 4310 e550 - 0 | The Mines of Bronbair
+hist-conflict-civs4-512 si18 outpost rg14 215 393 s0 c4 m0 4322 e560 4342 4 | Slatskazz Lookout
+hist-conflict-civs4-512 si19 outpost rg13 206 392 s0 c4 m0 4324 e562 4543 6 | Kukbag Lookout
+hist-conflict-civs4-512 si20 lair rg2 196 171 s42 c0 m3 4340 e573 4363 3 | The Barrows of Turknon Hold
+hist-conflict-civs4-512 si21 lair rg14 215 394 s0 c0 m4 4344 e580 4359 3 | The Barrows of Leper's Debt
+hist-conflict-civs4-512 si22 lair rg8 239 310 s44 c0 m4 4359 e587 4380 1 | The Howes of Leper's Debt
+hist-conflict-civs4-512 si23 lair rg7 118 284 s5 c0 m3 4363 e590 - 0 | The Howes of Turknon Hold
+hist-conflict-civs4-512 si24 outpost rg11 414 265 s0 c1 m0 4383 e602 - 0 | The Blessed Grove of Naecend
+hist-conflict-civs4-512 si25 outpost rg6 415 265 s0 c4 m0 4422 e626 5677 4 | Skuggdrit Lookout
+hist-conflict-civs4-512 si26 lair rg8 169 237 s56 c0 m1 4457 e646 5750 1 | The Den of Gogg
+hist-conflict-civs4-512 si27 outpost rg3 123 176 s0 c8 m0 4982 e702 4996 5 | The Smoke-Tower of Zinank
+hist-conflict-civs4-512 si28 outpost rg12 326 344 s0 c7 m0 4989 e714 5394 7 | Shaeshi's Moonspire
+hist-conflict-civs4-512 si29 outpost rg2 187 187 s0 c5 m0 4999 e754 - 0 | The Tower of Nurintork
+hist-conflict-civs4-512 si30 outpost rg12 327 350 s54 c7 m0 5161 e874 - 0 | The Bower of Naecend
+hist-conflict-civs4-512 si31 outpost rg5 213 184 s0 c3 m0 5184 e879 - 0 | The Fat Stone of Edearbuck
+hist-conflict-civs4-512 si32 outpost rg1 241 152 s0 c9 m0 5648 e1016 - 0 | Sesger Tower
+hist-conflict-civs4-512 si33 outpost rg13 206 392 s0 c4 m0 5662 e1048 5732 5 | Krib Stockade
+hist-conflict-civs4-512 si34 outpost rg5 211 185 s0 c3 m0 5671 e1057 - 0 | Skizik Stockade
+hist-conflict-civs4-512 si35 outpost rg1 306 107 s60 c9 m0 5691 e1071 - 0 | The Sanctuary of Edearbuck
+hist-conflict-civs4-512 si36 outpost rg11 382 328 s0 c1 m0 5742 e1142 - 0 | The Star-Tower of Reiena
+hist-conflict-civs4-512 si37 outpost rg9 264 254 s0 c9 m0 5829 e1183 5845 4 | Cerdbed Tower
+hist-conflict-civs4-512 si38 outpost rg10 205 388 s0 c12 m0 5830 e1185 - 0 | Bak-Skrik Lookout
+hist-conflict-civs4-512 si39 outpost rg13 206 392 s0 c9 m0 5836 e1189 - 0 | The Cursed Ground of Krokzit
+hist-conflict-civs4-512 si40 outpost rg8 187 196 s0 c12 m0 5838 e1191 - 0 | Kubgneegg Lookout
+hist-conflict-civs4-512 si41 lair rg5 212 185 s0 c0 m5 5886 e1230 5902 3 | The Barrows of the Tainted Barrows
+hist-conflict-civs4-512 si42 lair rg5 325 184 s23 c0 m5 5902 e1243 - 0 | The Howes of the Tainted Barrows
+hist-conflict-civs4-512 si43 outpost rg12 326 344 s0 c7 m0 5974 e1296 - 0 | The Thorn of Shoutwae
+hist-conflict-civs4-512 si44 outpost rg6 415 265 s0 c3 m0 5981 e1304 - 0 | Drork Stockade
 world hist-conflict-flight 1 512 6000 all normal auto normal normal
-hist-conflict-flight table beast_population 308 4e4a7359649633fa0aa7f0e48ffdd71898eb3fd68f1fd78c1ca85f88c5473102
-hist-conflict-flight table monster 3 7b0e9d232b83f3e829286c3f2f07ce6e52a8faff1f668b41c0682c57856de766
-hist-conflict-flight table site 27 65e748d60358efe0032fa4782a1994d3f68865a8e290858148c11c2999384024
-hist-conflict-flight ending c87a2af34e645463f91a0486198637dc6d73e51a4dbe5f7a62d56f73715253ce
-hist-conflict-flight M monsters 3 alive 0 slain 3 died 0 raids 26 killed 3087 overruns 2 risen 2 lair_settlement_open 0
-hist-conflict-flight G ghost 2 endings 0:41,1:5,2:2,3:1,4:1,6:1 standing 41 population 83872 shunned 0
-hist-conflict-flight S outposts 9 ended 5 bold 0 monster_flares 0
-hist-conflict-flight m1 troll 3 born 3390 e189 died 3458 hoard 184 | Zug the Grey | lair The Den of Zug
-hist-conflict-flight m2 undead 3 born 3518 e265 died 4205 hoard 0 | The Host of Sabletree Barrows | lair The Barrows of Sabletree Barrows
-hist-conflict-flight m3 undead 3 born 4226 e423 died 5659 hoard 0 | The Dead of Snonk-Girk | lair The Howes of Snonk-Girk
+hist-conflict-flight table beast_population 349 7c0886520b80a26c18041760f2fadfc5f37a30e2821bef46ef8a0154c1cc509a
+hist-conflict-flight table monster 5 4ae4fb4401558d64c0bf61298dacac95360a4ec5ec29b5c25d60770dfa25c350
+hist-conflict-flight table site 39 8faa4d12a608c4bbfe3e6dd6756ba9c61513caee38118db0d8061bbb0afed59c
+hist-conflict-flight ending a1d9531f479049bcab1771f02513f65dd8b7bef123205f8ae2097ba2067dc81c
+hist-conflict-flight M monsters 5 alive 0 slain 5 died 0 raids 22 killed 2294 overruns 4 risen 4 lair_settlement_open 0
+hist-conflict-flight G ghost 4 endings 0:29,1:19,2:4,3:3,4:1 standing 29 population 73116 shunned 0
+hist-conflict-flight S outposts 12 ended 8 bold 0 monster_flares 0
+hist-conflict-flight m1 undead 3 born 3083 e140 died 3370 hoard 0 | The Host of Wolf's Vale | lair The Howes of Wolf's Vale
+hist-conflict-flight m2 troll 3 born 3390 e194 died 3420 hoard 85 | Mossback Nux-Nink | lair The Den of Nux-Nink
+hist-conflict-flight m3 undead 3 born 4226 e408 died 5687 hoard 0 | The Dead of Sabletree Barrows | lair The Howes of Sabletree Barrows
+hist-conflict-flight m4 undead 3 born 5181 e664 died 5623 hoard 0 | The Restless of the Windswept Vale | lair The Howes of the Windswept Vale
+hist-conflict-flight m5 undead 3 born 5698 e870 died 5756 hoard 0 | The Host of Snokeerk Hole | lair The Barrows of Snokeerk Hole
 hist-conflict-flight si1 outpost rg1 361 134 s0 c1 m0 112 e5 825 7 | The Star-Tower of Femaeth
-hist-conflict-flight si2 outpost rg1 407 134 s1 c1 m0 476 e13 3379 4 | The House of Aerfin
-hist-conflict-flight si3 outpost rg6 371 275 s0 c1 m0 2346 e55 3049 4 | Melier Watch
+hist-conflict-flight si2 outpost rg1 407 134 s1 c1 m0 476 e13 3384 4 | The House of Aerfin
+hist-conflict-flight si3 outpost rg6 371 275 s0 c1 m0 2346 e55 3053 4 | Melier Watch
 hist-conflict-flight si4 outpost rg7 217 325 s0 c3 m0 2347 e57 3271 6 | Drork Stockade
 hist-conflict-flight si5 outpost rg1 361 134 s0 c1 m0 2351 e64 - 0 | Ithosaenn Watch
-hist-conflict-flight si6 lair rg4 213 189 s0 c0 m1 3390 e189 3458 1 | The Den of Zug
-hist-conflict-flight si7 outpost rg4 249 161 s8 c3 m0 3391 e190 - 0 | The Bone-House of Aleshim
-hist-conflict-flight si8 outpost rg5 210 316 s0 c2 m0 3457 e238 4189 4 | Krik Stockade
-hist-conflict-flight si9 outpost rg1 441 135 s0 c1 m0 3464 e245 3991 7 | Thefofa's White Tower
-hist-conflict-flight si10 outpost rg7 217 325 s0 c3 m0 3469 e251 - 0 | Krikkrix Stockade
-hist-conflict-flight si11 lair rg5 211 317 s0 c0 m2 3518 e265 3547 3 | The Howes of Sabletree Barrows
-hist-conflict-flight si12 outpost rg11 216 326 s0 c5 m0 3533 e299 3549 5 | Skrok Stockade
-hist-conflict-flight si13 lair rg8 112 350 s13 c0 m2 3547 e318 4205 1 | The Barrows of Sabletree Barrows
-hist-conflict-flight si14 outpost rg10 203 329 s0 c4 m0 4182 e398 - 0 | The Tower of Throukdak
-hist-conflict-flight si15 outpost rg4 281 174 s0 c3 m0 4185 e403 4388 6 | Skug Lookout
-hist-conflict-flight si16 lair rg5 235 243 s23 c0 m3 4226 e423 5652 3 | The Barrows of Snonk-Girk
-hist-conflict-flight si17 outpost rg5 210 316 s0 c3 m0 4285 e441 - 0 | The Fat Stone of Alomsul
-hist-conflict-flight si18 outpost rg9 383 420 s0 c6 m0 4353 e455 4653 7 | Lieglia's Moonspire
-hist-conflict-flight si19 outpost rg9 350 367 s33 c6 m0 4503 e478 - 0 | The Bower of Aerfin
-hist-conflict-flight si20 outpost rg9 350 367 s33 c6 m0 4653 e483 - 0 | The Shining Ring of Aerfin
-hist-conflict-flight si21 outpost rg9 377 436 s0 c6 m0 4996 e565 5334 7 | Siai's Moonspire
-hist-conflict-flight si22 outpost rg5 211 317 s0 c3 m0 5113 e596 - 0 | Krank Stockade
-hist-conflict-flight si23 lair rg10 166 381 s38 c0 m3 5652 e684 5659 1 | The Howes of Snonk-Girk
-hist-conflict-flight si24 outpost rg1 421 136 s0 c1 m0 5677 e701 - 0 | The Star-Tower of Saeie
-hist-conflict-flight si25 outpost rg7 315 325 s10 c3 m0 5773 e742 - 0 | The Bone-House of Alomsul
-hist-conflict-flight si26 outpost rg8 118 281 s46 c8 m0 5804 e779 - 0 | The War-Fane of Kaag'azak
-hist-conflict-flight si27 outpost rg8 169 309 s0 c8 m0 5822 e782 - 0 | The Skull-Tower of Thom
+hist-conflict-flight si6 lair rg2 377 223 s0 c0 m1 3083 e140 3348 3 | The Barrows of Wolf's Vale
+hist-conflict-flight si7 lair rg1 397 165 s4 c0 m1 3348 e162 3370 1 | The Howes of Wolf's Vale
+hist-conflict-flight si8 lair rg4 213 189 s0 c0 m2 3390 e194 3420 1 | The Den of Nux-Nink
+hist-conflict-flight si9 outpost rg5 210 316 s0 c2 m0 3457 e222 3467 4 | Gnutch Stockade
+hist-conflict-flight si10 outpost rg1 441 135 s0 c1 m0 3464 e228 3966 7 | The Star-Tower of Iergloth
+hist-conflict-flight si11 outpost rg11 216 326 s0 c5 m0 3533 e276 3549 5 | Skabink Lookout
+hist-conflict-flight si12 outpost rg9 383 420 s36 c4 m0 3866 e339 - 0 | The Delvings of Taidinkhai
+hist-conflict-flight si13 outpost rg5 210 316 s0 c3 m0 4199 e376 4220 4 | Slank-Nirk Stockade
+hist-conflict-flight si14 outpost rg5 235 243 s23 c4 m0 4221 e403 - 0 | The Delvings of Snonk-Girk
+hist-conflict-flight si15 lair rg5 210 316 s0 c0 m3 4226 e408 4244 3 | The Barrows of Sabletree Barrows
+hist-conflict-flight si16 lair rg8 107 298 s6 c0 m3 4244 e411 5687 1 | The Howes of Sabletree Barrows
+hist-conflict-flight si17 outpost rg8 168 310 s0 c3 m0 4285 e428 - 0 | The Fat Stone of Alomsul
+hist-conflict-flight si18 outpost rg10 203 329 s0 c6 m0 4353 e445 4653 7 | Voglee's Moonspire
+hist-conflict-flight si19 outpost rg7 217 325 s0 c3 m0 4784 e497 4798 4 | Gnizeeb Lookout
+hist-conflict-flight si20 outpost rg4 281 174 s0 c3 m0 4786 e503 - 0 | Skugskreeb Stockade
+hist-conflict-flight si21 outpost rg3 155 196 s0 c3 m0 4807 e529 5656 4 | Dratch Stockade
+hist-conflict-flight si22 outpost rg7 315 325 s10 c4 m0 4808 e530 - 0 | The Delvings of Neetdrink Hole
+hist-conflict-flight si23 outpost rg5 210 316 s0 c4 m0 4808 e531 - 0 | Tourinthro Watch
+hist-conflict-flight si24 outpost rg10 203 329 s0 c6 m0 4819 e538 5384 6 | The Thorn of Twiall
+hist-conflict-flight si25 outpost rg8 128 273 s11 c4 m0 4828 e548 - 0 | The Mines of Zozz-Greenk Hole
+hist-conflict-flight si26 outpost rg10 181 314 s0 c6 m0 4996 e590 5384 7 | Siesh's Moonspire
+hist-conflict-flight si27 outpost rg10 189 393 s39 c6 m0 5028 e593 5926 4 | The Bower of Aerfin
+hist-conflict-flight si28 lair rg11 216 326 s0 c0 m4 5181 e664 5223 3 | The Barrows of the Windswept Vale
+hist-conflict-flight si29 outpost rg7 217 325 s0 c4 m0 5183 e665 - 0 | Dodtik Watch
+hist-conflict-flight si30 lair rg10 178 439 s44 c0 m4 5223 e696 5623 1 | The Howes of the Windswept Vale
+hist-conflict-flight si31 outpost rg11 288 456 s24 c4 m0 5239 e708 - 0 | The Mines of Skrutch Pit
+hist-conflict-flight si32 outpost rg6 437 221 s28 c3 m0 5249 e710 - 0 | The Fat Stone of Krikank
+hist-conflict-flight si33 outpost rg1 421 136 s0 c1 m0 5677 e861 - 0 | Thoceitho's White Tower
+hist-conflict-flight si34 lair rg2 308 158 s26 c0 m5 5698 e870 5723 3 | The Howes of Snokeerk Hole
+hist-conflict-flight si35 lair rg6 412 253 s27 c0 m5 5723 e895 5756 1 | The Barrows of Snokeerk Hole
+hist-conflict-flight si36 outpost rg9 383 420 s36 c4 m0 5777 e935 - 0 | The Deep Shrine of Khummhor
+hist-conflict-flight si37 outpost rg5 111 230 s21 c4 m0 5791 e947 - 0 | The Hall of Grourinkhi
+hist-conflict-flight si38 outpost rg8 169 309 s0 c8 m0 5822 e982 - 0 | The Skull-Tower of Ghaarkmakh
+hist-conflict-flight si39 outpost rg1 361 135 s0 c1 m0 5923 e1027 - 0 | The Blessed Grove of Aerfin
 world hist-conflict-73-1024 73 1024 6000 all normal auto normal normal
-hist-conflict-73-1024 table beast_population 1928 82e50c78b0793e5aab4b82b4e84016077c9c385281b90eaa478c43fad851a12d
-hist-conflict-73-1024 table monster 12 1392e667900a07557effb843ce6ed3412f8868426b0e72bafd9ab5054e3b9f92
-hist-conflict-73-1024 table site 72 4841ecfa694eb52610a4369ff23ce00efcebe3ac3ac741e66aa4e389ba8e23d2
-hist-conflict-73-1024 ending 823f3ad8c2b8ae025b61cbce997a2b9ab612cf26cbb884181bea437ab8ad87f5
-hist-conflict-73-1024 M monsters 12 alive 2 slain 7 died 3 raids 93 killed 6662 overruns 3 risen 3 lair_settlement_open 1
-hist-conflict-73-1024 G ghost 7 endings 0:103,1:54,2:3,3:5,4:2,6:1 standing 103 population 220000 shunned 1
-hist-conflict-73-1024 S outposts 33 ended 23 bold 5 monster_flares 1
-hist-conflict-73-1024 m1 giant 3 born 725 e16 died 4278 hoard 123 | Tukbamm Cliffbreaker | lair Tukbamm's Seat
+hist-conflict-73-1024 table beast_population 1630 dbbe91a075c2b1b98c0bac5ba7eaf712a0f6c23c51eb4f43a45a3bf51486de9a
+hist-conflict-73-1024 table monster 10 10eef5e2141cf463949e7e491217f31f0c5088be1bbaae270ab6f070f005c2dc
+hist-conflict-73-1024 table site 69 1931f3d7cbea56b49f7bd6bfb4fabd0cbac0a2e16afaabbeb521a628b82bf374
+hist-conflict-73-1024 ending 43eda04a2f381e12c6d718433b9f00b4f1d5daea62c077f15e585784795fb1da
+hist-conflict-73-1024 M monsters 10 alive 0 slain 7 died 3 raids 97 killed 9486 overruns 4 risen 3 lair_settlement_open 0
+hist-conflict-73-1024 G ghost 3 endings 0:114,1:48,2:4,4:3,6:2 standing 114 population 222850 shunned 0
+hist-conflict-73-1024 S outposts 34 ended 23 bold 4 monster_flares 1
+hist-conflict-73-1024 m1 giant 3 born 725 e16 died 4278 hoard 127 | Tukbamm Cliffbreaker | lair Tukbamm's Seat
 hist-conflict-73-1024 m2 ogre 4 born 1700 e30 died 3685 hoard 0 | Ukh'kuuz Bonebreaker | lair Ukh'kuuz's Larder
 hist-conflict-73-1024 m3 ogre 3 born 2047 e46 died 2102 hoard 8 | Gruggrog | lair Gruggrog's Larder
 hist-conflict-73-1024 m4 wyvern 3 born 2541 e145 died 2880 hoard 0 | The Screamers of Sleegg | lair Sleegg's Crag
 hist-conflict-73-1024 m5 wyvern 4 born 3116 e398 died 5116 hoard 0 | The Brood of Zeegat | lair Zeegat's Crag
-hist-conflict-73-1024 m6 wyvern 4 born 3291 e474 died 5278 hoard 0 | The Zaggnitch Brood | lair The Eyrie of Zaggnitch
-hist-conflict-73-1024 m7 troll 3 born 3432 e586 died 5089 hoard 112 | Old Drig-Nozz | lair Drig-Nozz's Hollow
-hist-conflict-73-1024 m8 undead 3 born 4228 e1300 died 4304 hoard 0 | The Restless of Spindlewood | lair The Barrows of Spindlewood
-hist-conflict-73-1024 m9 ymrach 2 born 4735 e1996 died - hoard 0 | Naid the Deep-Coiled | lair Naid's Delving
-hist-conflict-73-1024 m10 ogre 3 born 4996 e2268 died 5061 hoard 13 | Grosh the Gaunt | lair The Pit of Grosh
-hist-conflict-73-1024 m11 undead 2 born 5118 e2435 died - hoard 0 | The Restless of Drorkkrurk | lair The Howes of Drorkkrurk
-hist-conflict-73-1024 m12 undead 3 born 5737 e2892 died 5860 hoard 0 | The Restless of the Reaped Vale | lair The Barrows of the Reaped Vale
+hist-conflict-73-1024 m6 wyvern 4 born 3291 e474 died 5291 hoard 0 | The Zaggnitch Brood | lair The Eyrie of Zaggnitch
+hist-conflict-73-1024 m7 troll 3 born 3432 e586 died 5089 hoard 115 | Old Drig-Nozz | lair Drig-Nozz's Hollow
+hist-conflict-73-1024 m8 undead 3 born 4228 e1296 died 4244 hoard 0 | The Restless of Spindlewood | lair The Barrows of Spindlewood
+hist-conflict-73-1024 m9 undead 3 born 5065 e2016 died 5173 hoard 0 | The Restless of the Faded Steppes | lair The Barrows of the Faded Steppes
+hist-conflict-73-1024 m10 undead 3 born 5080 e2049 died 5734 hoard 0 | The Host of the Fallen Steppe | lair The Howes of the Fallen Steppe
 hist-conflict-73-1024 si1 lair rg37 248 564 s0 c0 m1 725 e16 4278 1 | Tukbamm's Seat
 hist-conflict-73-1024 si2 lair rg49 659 776 s0 c0 m2 1700 e30 3685 2 | Ukh'kuuz's Larder
 hist-conflict-73-1024 si3 lair rg36 487 561 s0 c0 m3 2047 e46 2102 1 | Gruggrog's Larder
@@ -565,7 +569,7 @@ hist-conflict-73-1024 si9 outpost rg45 653 738 s0 c4 m0 3073 e371 - 0 | The Secr
 hist-conflict-73-1024 si10 lair rg10 791 274 s0 c0 m5 3116 e398 5116 2 | Zeegat's Crag
 hist-conflict-73-1024 si11 outpost rg23 312 499 s0 c3 m0 3245 e428 3391 4 | Gnadreegg Lookout
 hist-conflict-73-1024 si12 outpost rg9 429 324 s0 c1 m0 3253 e441 3710 7 | Nosoie's White Tower
-hist-conflict-73-1024 si13 lair rg44 240 617 s0 c0 m6 3291 e474 5278 2 | The Eyrie of Zaggnitch
+hist-conflict-73-1024 si13 lair rg44 240 617 s0 c0 m6 3291 e474 5291 2 | The Eyrie of Zaggnitch
 hist-conflict-73-1024 si14 outpost rg13 789 340 s78 c7 m0 3380 e514 - 0 | The Delvings of Morkmun
 hist-conflict-73-1024 si15 outpost rg41 591 664 s0 c4 m0 3398 e533 3635 6 | Geenkbigg Stockade
 hist-conflict-73-1024 si16 outpost rg45 653 739 s0 c6 m0 3399 e535 3635 6 | Keek-Gok Stockade
@@ -582,49 +586,46 @@ hist-conflict-73-1024 si26 outpost rg9 522 314 s0 c1 m0 3810 e960 - 0 | The Bles
 hist-conflict-73-1024 si27 outpost rg40 799 613 s0 c4 m0 3810 e961 4035 6 | Dribank Lookout
 hist-conflict-73-1024 si28 outpost rg9 464 276 s1 c1 m0 3811 e965 - 0 | The White Fane of Sidashom
 hist-conflict-73-1024 si29 outpost rg11 358 361 s0 c1 m0 3835 e1000 - 0 | The Spire of Orelaes
-hist-conflict-73-1024 si30 outpost rg23 312 499 s0 c3 m0 3843 e1005 4711 4 | Krizdrunk Stockade
-hist-conflict-73-1024 si31 outpost rg8 600 327 s0 c9 m0 4136 e1086 4650 4 | Sneeskik Stockade
+hist-conflict-73-1024 si30 outpost rg23 312 499 s0 c3 m0 3843 e1005 4314 4 | Krizdrunk Stockade
+hist-conflict-73-1024 si31 outpost rg8 600 327 s0 c9 m0 4136 e1086 - 0 | Sneeskik Stockade
 hist-conflict-73-1024 si32 outpost rg19 601 331 s0 c3 m0 4141 e1112 4168 4 | Skazz-Kreeg Stockade
 hist-conflict-73-1024 si33 outpost rg18 432 451 s0 c8 m0 4153 e1156 5253 5 | Gnuzz Lookout
-hist-conflict-73-1024 si34 outpost rg6 326 192 s2 c2 m0 4210 e1274 - 0 | The House of Sidashom
-hist-conflict-73-1024 si35 outpost rg12 230 405 s0 c2 m0 4221 e1284 4471 6 | The Spire of Illrien
-hist-conflict-73-1024 si36 lair rg17 475 347 s0 c0 m8 4228 e1300 4238 3 | The Howes of Spindlewood
-hist-conflict-73-1024 si37 lair rg9 399 291 s10 c0 m8 4238 e1320 4304 1 | The Barrows of Spindlewood
-hist-conflict-73-1024 si38 outpost rg39 378 622 s0 c3 m0 4238 e1322 - 0 | Gnidritch Stockade
-hist-conflict-73-1024 si39 outpost rg21 264 528 s0 c3 m0 4277 e1427 - 0 | The Stinking Ground of Gneezux
-hist-conflict-73-1024 si40 outpost rg45 653 739 s0 c4 m0 4296 e1492 - 0 | Snax Lookout
-hist-conflict-73-1024 si41 outpost rg33 580 497 s0 c4 m0 4300 e1513 4310 4 | Geeg Lookout
-hist-conflict-73-1024 si42 outpost rg39 378 623 s0 c3 m0 4398 e1637 - 0 | The Stinking Ground of Maeithienae
-hist-conflict-73-1024 si43 outpost rg40 799 613 s0 c4 m0 4400 e1639 5556 4 | Skakgnozz Stockade
-hist-conflict-73-1024 si44 outpost rg36 540 530 s0 c5 m0 4409 e1655 4621 7 | Krutchgat's Bone-Tower
-hist-conflict-73-1024 si45 outpost rg15 816 292 s0 c9 m0 4436 e1710 - 0 | Skodreeg Lookout
-hist-conflict-73-1024 si46 outpost rg17 531 334 s0 c2 m0 4622 e1785 4627 4 | The Spire of Alca
-hist-conflict-73-1024 si47 outpost rg18 433 452 s0 c8 m0 4660 e1856 4871 7 | Gitsnag's Bone-Tower
-hist-conflict-73-1024 si48 lair rg13 789 340 s0 c0 m9 4735 e1996 - 0 | Naid's Delving
-hist-conflict-73-1024 si49 outpost rg23 312 499 s0 c2 m0 4738 e2000 4746 4 | The Spire of Iellmiel
-hist-conflict-73-1024 si50 outpost rg5 630 240 s100 c12 m0 4771 e2049 - 0 | The House of Sidashom II
-hist-conflict-73-1024 si51 outpost rg7 737 239 s128 c7 m0 4829 e2069 4960 4 | The Mines of Gurinbrun
-hist-conflict-73-1024 si52 outpost rg31 278 549 s0 c10 m0 4861 e2111 - 0 | Slitzog Stockade
-hist-conflict-73-1024 si53 outpost rg46 578 677 s0 c3 m0 4870 e2148 5070 6 | Skroxneezz Lookout
-hist-conflict-73-1024 si54 outpost rg21 263 528 s0 c10 m0 4922 e2182 4939 4 | Zank Stockade
-hist-conflict-73-1024 si55 lair rg14 775 346 s0 c0 m10 4996 e2268 5061 1 | The Pit of Grosh
-hist-conflict-73-1024 si56 lair rg41 607 632 s52 c0 m11 5118 e2435 - 0 | The Howes of Drorkkrurk
-hist-conflict-73-1024 si57 outpost rg13 780 278 s0 c7 m0 5153 e2477 5553 7 | The Rune-Tower of Nairkgrai
-hist-conflict-73-1024 si58 outpost rg39 473 643 s13 c3 m0 5177 e2503 - 0 | The Bone-House of Skeexsneeb
-hist-conflict-73-1024 si59 outpost rg6 298 215 s0 c2 m0 5403 e2598 - 0 | Ereth's White Tower
-hist-conflict-73-1024 si60 outpost rg5 656 176 s0 c12 m0 5411 e2606 - 0 | The Spire of Sovalo
-hist-conflict-73-1024 si61 outpost rg18 432 451 s0 c3 m0 5413 e2619 5428 4 | Krot Stockade
-hist-conflict-73-1024 si62 outpost rg5 655 175 s0 c12 m0 5544 e2685 5830 7 | The Star-Tower of Niesfae
-hist-conflict-73-1024 si63 outpost rg36 540 530 s0 c5 m0 5553 e2702 - 0 | Nuzgnab Stockade
-hist-conflict-73-1024 si64 outpost rg40 700 586 s75 c3 m0 5623 e2755 - 0 | The Stinking Ground of Glilie
-hist-conflict-73-1024 si65 outpost rg28 463 460 s0 c3 m0 5647 e2804 5850 6 | Kreekbiz Stockade
-hist-conflict-73-1024 si66 lair rg18 431 456 s0 c0 m12 5737 e2892 5796 3 | The Howes of the Reaped Vale
-hist-conflict-73-1024 si67 outpost rg20 134 420 s136 c14 m0 5743 e2906 5970 7 | The Library of Bren
-hist-conflict-73-1024 si68 lair rg9 406 258 s7 c0 m12 5796 e2990 5860 1 | The Barrows of the Reaped Vale
-hist-conflict-73-1024 si69 outpost rg9 521 228 s0 c1 m0 5868 e3048 - 0 | The Star-Tower of Siecall
-hist-conflict-73-1024 si70 outpost rg23 312 499 s0 c3 m0 5874 e3061 - 0 | Drazsneenk Lookout
-hist-conflict-73-1024 si71 outpost rg22 903 471 s0 c9 m0 5891 e3084 - 0 | Slasnunk Stockade
-hist-conflict-73-1024 si72 outpost rg47 379 791 s164 c3 m0 5917 e3127 - 0 | The Stinking Ground of Nocaeth
+hist-conflict-73-1024 si34 outpost rg6 326 192 s2 c2 m0 4210 e1273 - 0 | The House of Sidashom
+hist-conflict-73-1024 si35 outpost rg12 230 405 s0 c2 m0 4221 e1284 - 0 | The Spire of Illrien
+hist-conflict-73-1024 si36 lair rg17 475 347 s0 c0 m8 4228 e1296 4238 3 | The Howes of Spindlewood
+hist-conflict-73-1024 si37 lair rg9 399 291 s10 c0 m8 4238 e1327 4244 1 | The Barrows of Spindlewood
+hist-conflict-73-1024 si38 outpost rg39 378 622 s0 c3 m0 4238 e1330 4571 6 | Gnidritch Stockade
+hist-conflict-73-1024 si39 outpost rg5 656 176 s0 c12 m0 4295 e1437 - 0 | Iethno Watch
+hist-conflict-73-1024 si40 outpost rg21 264 528 s0 c11 m0 4301 e1456 - 0 | Snax Lookout
+hist-conflict-73-1024 si41 outpost rg33 580 497 s0 c4 m0 4332 e1545 4571 6 | Geeg Lookout
+hist-conflict-73-1024 si42 outpost rg36 540 530 s0 c5 m0 4334 e1549 4345 5 | Krox Lookout
+hist-conflict-73-1024 si43 outpost rg14 775 346 s0 c4 m0 4365 e1604 5803 4 | Skakgnozz Stockade
+hist-conflict-73-1024 si44 outpost rg15 816 292 s0 c4 m0 4646 e1773 5803 4 | Kog Lookout
+hist-conflict-73-1024 si45 outpost rg7 756 260 s0 c7 m0 4647 e1775 4649 4 | Drommnuli Watch
+hist-conflict-73-1024 si46 outpost rg18 433 452 s0 c8 m0 4660 e1800 4896 7 | Krognutch's Bone-Tower
+hist-conflict-73-1024 si47 outpost rg27 566 461 s0 c3 m0 5029 e1942 5253 6 | Gneebeez Lookout
+hist-conflict-73-1024 si48 outpost rg49 585 682 s0 c3 m0 5033 e1950 5046 4 | Gnozbaz Stockade
+hist-conflict-73-1024 si49 outpost rg7 756 260 s0 c3 m0 5060 e2002 - 0 | Gneet Lookout
+hist-conflict-73-1024 si50 outpost rg21 263 528 s0 c11 m0 5062 e2004 5283 7 | The Smoke-Tower of Beezeex
+hist-conflict-73-1024 si51 lair rg39 378 624 s0 c0 m9 5065 e2016 5084 3 | The Howes of the Faded Steppes
+hist-conflict-73-1024 si52 lair rg36 487 561 s0 c0 m10 5080 e2049 5604 3 | The Barrows of the Fallen Steppe
+hist-conflict-73-1024 si53 lair rg47 428 706 s93 c0 m9 5084 e2066 5173 1 | The Barrows of the Faded Steppes
+hist-conflict-73-1024 si54 outpost rg13 780 278 s0 c7 m0 5153 e2167 5503 7 | Godingound's Delving-Spire
+hist-conflict-73-1024 si55 outpost rg13 789 340 s78 c7 m0 5272 e2218 - 0 | The Hall of Kailithrai
+hist-conflict-73-1024 si56 outpost rg6 298 215 s0 c2 m0 5403 e2277 5985 7 | Olos' White Tower
+hist-conflict-73-1024 si57 outpost rg19 601 331 s0 c3 m0 5423 e2320 5917 4 | Buxskunk Lookout
+hist-conflict-73-1024 si58 outpost rg9 521 228 s0 c1 m0 5433 e2341 - 0 | The Star-Tower of Liemieth
+hist-conflict-73-1024 si59 lair rg46 576 687 s155 c0 m10 5604 e2467 5734 1 | The Howes of the Fallen Steppe
+hist-conflict-73-1024 si60 outpost rg2 568 205 s0 c9 m0 5665 e2524 - 0 | Gnit Lookout
+hist-conflict-73-1024 si61 outpost rg18 432 451 s0 c2 m0 5679 e2544 - 0 | Riendsie Watch
+hist-conflict-73-1024 si62 outpost rg11 331 355 s71 c1 m0 5691 e2561 - 0 | The White Fane of Fendglae
+hist-conflict-73-1024 si63 outpost rg46 545 725 s74 c4 m0 5694 e2565 - 0 | The Stinking Ground of Glilie
+hist-conflict-73-1024 si64 outpost rg36 493 557 s121 c4 m0 5695 e2569 5779 8 | The Pit of Glilie
+hist-conflict-73-1024 si65 outpost rg20 141 502 s0 c14 m0 5743 e2604 5970 7 | Wuld's Tower
+hist-conflict-73-1024 si66 outpost rg36 540 530 s0 c4 m0 5779 e2624 - 0 | The Secret Pit of Glilie
+hist-conflict-73-1024 si67 outpost rg27 566 461 s0 c3 m0 5954 e2828 5962 4 | Nugg Lookout
+hist-conflict-73-1024 si68 outpost rg36 541 529 s0 c4 m0 5960 e2835 - 0 | Gnok-Sneeg Lookout
+hist-conflict-73-1024 si69 outpost rg33 580 497 s0 c4 m0 5961 e2838 - 0 | Kazz-Geet Stockade
 world p5-monsters-high-1024 7 1024 6000 all normal auto normal high
 p5-monsters-high-1024 table beast_population 765 84d9f97ad57a848222475f4bcac43a9d0a9db4a69c6dc0fa320a6801b044ad80
 p5-monsters-high-1024 table monster 17 087770298420795cf802b258e0dc16dac4c468b15308185f3140e84271a78f5a
@@ -866,13 +867,13 @@ monsters-small-3 si25 lair rg5 166 5 s0 c0 m25 4172 e146 - 0 | Zuurzazush's Lard
 monsters-small-3 si26 lair rg4 134 31 s0 c0 m26 4247 e149 - 0 | The Hall of Kaim
 monsters-small-3 si27 lair rg23 110 180 s0 c0 m27 4310 e155 - 0 | Maald's Larder
 fixture monsters-small-5 5 6000 goblin,human,orc 4 calm monsters-small
-monsters-small-5 table beast_population 86 47f84f3dba34b333ba85b7be78813e139853b35de0eaed6ff4d14c6cf58dd7ab
-monsters-small-5 table monster 30 f6f53997ec0cb5a15596fb25a900c0774e39317ff129148bb10a0d36844f45f9
-monsters-small-5 table site 37 13a4e8b3b26f3fdab7d9641ea6c3a88b75ad2819ef6c2b44035dad2c0cc77dfb
-monsters-small-5 ending 581d91286d754692150ba961a2cb01a0aed09d11f49c12e66d6f945ce2a80a36
-monsters-small-5 M monsters 30 alive 11 slain 5 died 14 raids 164 killed 6823 overruns 2 risen 0 lair_settlement_open 1
-monsters-small-5 G ghost 0 endings 0:5,1:4,2:2,6:4 standing 5 population 8535 shunned 1
-monsters-small-5 S outposts 0 ended 0 bold 0 monster_flares 1
+monsters-small-5 table beast_population 88 a004010aa7ed9df5e8b6e6925ac0ae61a290e55e304d0ea058ba82950f409459
+monsters-small-5 table monster 33 aadcebd7aff455fe1ea1f5f8f8f5ffa75981cf56a60721bda171ab15955b9a17
+monsters-small-5 table site 48 8fa2f75827f9a4c90aaaa8d76a21c62a58e7a0152145d92045b98e66ab326262
+monsters-small-5 ending 6a60dade503f0c6931c2bf50e6a5ce12d6f2f1d471894805ec76242f7462a97a
+monsters-small-5 M monsters 33 alive 11 slain 7 died 15 raids 157 killed 6784 overruns 4 risen 1 lair_settlement_open 2
+monsters-small-5 G ghost 0 endings 0:5,1:2,2:4,6:6 standing 5 population 8628 shunned 2
+monsters-small-5 S outposts 3 ended 3 bold 0 monster_flares 1
 monsters-small-5 m1 troll 4 born 0 e14 died 4000 hoard 23 | Skanix of the Fells | lair Skanix's Hollow
 monsters-small-5 m2 wyvern 4 born 1 e15 died 2000 hoard 0 | The Screamers of Kotslitch | lair The Eyrie of Kotslitch
 monsters-small-5 m3 giant 4 born 3 e17 died 4000 hoard 0 | Burnbud Stonehand | lair The Hall of Burnbud
@@ -884,25 +885,28 @@ monsters-small-5 m8 dragon 2 born 35 e41 died - hoard 235 | Thievo the Black | l
 monsters-small-5 m9 ogre 4 born 48 e52 died 2048 hoard 3 | Uuz'uguul | lair The Pit of Uuz'uguul
 monsters-small-5 m10 troll 4 born 102 e100 died 4102 hoard 16 | Mossback Skrax | lair The Den of Skrax
 monsters-small-5 m11 wyvern 4 born 250 e129 died 2250 hoard 0 | The Kreegg Brood | lair Kreegg's Crag
-monsters-small-5 m12 wyvern 4 born 2075 e244 died 4075 hoard 0 | The Brood of Slib | lair Slib's Crag
-monsters-small-5 m13 ogre 4 born 2200 e250 died 4200 hoard 24 | Daam'durz the Glutton | lair Daam'durz's Larder
-monsters-small-5 m14 ogre 4 born 2250 e253 died 4250 hoard 10 | Uguul the Fat | lair Uguul's Larder
-monsters-small-5 m15 wyvern 3 born 2275 e254 died 4118 hoard 0 | The Screamers of Skonk | lair The Eyrie of Skonk
-monsters-small-5 m16 ogre 4 born 2325 e256 died 4325 hoard 1 | Ghogh the Hungering | lair Ghogh's Larder
-monsters-small-5 m17 giant 3 born 4050 e297 died 5614 hoard 87 | Budgurin | lair The Hall of Budgurin
-monsters-small-5 m18 troll 2 born 4075 e301 died - hoard 68 | Slog-Zeenk | lair The Den of Slog-Zeenk
-monsters-small-5 m19 wyvern 3 born 4117 e335 died 5821 hoard 0 | The Screamers of Zeetch-Keek | lair Zeetch-Keek's Crag
-monsters-small-5 m20 giant 2 born 4121 e347 died - hoard 38 | Gimmnaim the Tall | lair Gimmnaim's Seat
-monsters-small-5 m21 troll 3 born 4125 e349 died 5038 hoard 15 | Snux | lair The Den of Snux
-monsters-small-5 m22 troll 2 born 4175 e352 died - hoard 81 | Sneezz Stonehide | lair Sneezz's Hollow
-monsters-small-5 m23 ogre 2 born 4275 e357 died - hoard 0 | Grol'ghuld | lair Grol'ghuld's Larder
-monsters-small-5 m24 ogre 3 born 4300 e359 died 4999 hoard 20 | Shuugshaag | lair The Pit of Shuugshaag
-monsters-small-5 m25 ogre 1 born 4350 e363 died - hoard 124 | Azok | lair Azok's Larder
-monsters-small-5 m26 wyvern 1 born 5050 e450 died - hoard 0 | The Screamers of Skreet | lair The Eyrie of Skreet
-monsters-small-5 m27 ogre 2 born 5100 e459 died - hoard 5 | Ugaaghbal | lair The Pit of Ugaaghbal
-monsters-small-5 m28 troll 2 born 5158 e473 died - hoard 14 | Drunkkig | lair Drunkkig's Hollow
-monsters-small-5 m29 giant 1 born 5836 e722 died - hoard 0 | Thoudin | lair The Hall of Thoudin
-monsters-small-5 m30 wyvern 2 born 5903 e732 died - hoard 0 | The Brood of Neekruz | lair The Eyrie of Neekruz
+monsters-small-5 m12 wyvern 4 born 2075 e240 died 4075 hoard 0 | The Brood of Slib | lair The Eyrie of Slib
+monsters-small-5 m13 ogre 4 born 2200 e244 died 4200 hoard 24 | Daam'durz the Glutton | lair The Pit of Daam'durz
+monsters-small-5 m14 ogre 4 born 2250 e246 died 4250 hoard 10 | Uguul the Fat | lair Uguul's Larder
+monsters-small-5 m15 wyvern 4 born 2275 e247 died 4275 hoard 0 | The Screamers of Skonk | lair The Eyrie of Skonk
+monsters-small-5 m16 ogre 4 born 2325 e249 died 4325 hoard 1 | Ghogh the Hungering | lair Ghogh's Larder
+monsters-small-5 m17 giant 2 born 4050 e271 died - hoard 41 | Budgurin | lair Budgurin's Seat
+monsters-small-5 m18 troll 2 born 4075 e275 died - hoard 68 | Slog-Zeenk | lair Slog-Zeenk's Hollow
+monsters-small-5 m19 wyvern 2 born 4117 e308 died - hoard 0 | The Screamers of Zeetch-Keek | lair The Eyrie of Zeetch-Keek
+monsters-small-5 m20 giant 2 born 4121 e319 died - hoard 20 | Gimmnaim the Tall | lair Gimmnaim's Seat
+monsters-small-5 m21 troll 2 born 4125 e321 died - hoard 81 | Snux | lair The Den of Snux
+monsters-small-5 m22 troll 3 born 4175 e323 died 5473 hoard 83 | Sneezz Stonehide | lair Sneezz's Hollow
+monsters-small-5 m23 ogre 2 born 4275 e329 died - hoard 0 | Grol'ghuld | lair The Pit of Grol'ghuld
+monsters-small-5 m24 ogre 3 born 4300 e331 died 4999 hoard 18 | Shuugshaag | lair Shuugshaag's Larder
+monsters-small-5 m25 ogre 3 born 4350 e333 died 5004 hoard 1 | Azok | lair The Pit of Azok
+monsters-small-5 m26 wyvern 1 born 4900 e340 died - hoard 0 | The Screamers of Skreet | lair The Eyrie of Skreet
+monsters-small-5 m27 ogre 2 born 5056 e423 died - hoard 1 | Ugaaghbal | lair Ugaaghbal's Larder
+monsters-small-5 m28 ogre 3 born 5100 e428 died 5180 hoard 59 | Kraark'bold | lair The Pit of Kraark'bold
+monsters-small-5 m29 ogre 3 born 5228 e486 died 5310 hoard 10 | Uruughzaag | lair The Pit of Uruughzaag
+monsters-small-5 m30 ogre 3 born 5353 e539 died 5969 hoard 42 | Azuurz | lair Azuurz's Larder
+monsters-small-5 m31 troll 2 born 5599 e609 died - hoard 0 | Zeenksnog | lair The Den of Zeenksnog
+monsters-small-5 m32 undead 3 born 5637 e699 died 5715 hoard 0 | The Host of Synthetic 5 | lair The Howes of Synthetic 5
+monsters-small-5 m33 ogre 1 born 5995 e836 died - hoard 0 | Duush | lair The Pit of Duush
 monsters-small-5 si1 lair rg4 63 34 s0 c0 m1 0 e14 4000 2 | Skanix's Hollow
 monsters-small-5 si2 lair rg13 70 155 s0 c0 m2 1 e15 2000 2 | The Eyrie of Kotslitch
 monsters-small-5 si3 lair rg3 186 2 s0 c0 m3 3 e17 4000 2 | The Hall of Burnbud
@@ -916,30 +920,41 @@ monsters-small-5 si10 lair rg15 133 131 s3 c0 m8 76 e91 - 0 | The Lair of Thievo
 monsters-small-5 si11 lair rg11 92 105 s0 c0 m10 102 e100 4102 2 | The Den of Skrax
 monsters-small-5 si12 outpost rg10 9 99 s4 c4 m0 140 e112 4121 4 | The Bone-House of Batgnax
 monsters-small-5 si13 lair rg9 158 81 s0 c0 m11 250 e129 2250 2 | Kreegg's Crag
-monsters-small-5 si14 outpost rg4 9 35 s1 c1 m0 2026 e235 5723 7 | The Pit of Sisstus
-monsters-small-5 si15 outpost rg10 15 105 s0 c4 m0 2070 e243 - 0 | The Fat Stone of Sisstus
-monsters-small-5 si16 lair rg10 26 103 s0 c0 m12 2075 e244 4075 2 | Slib's Crag
-monsters-small-5 si17 lair rg5 103 46 s0 c0 m13 2200 e250 4200 2 | Daam'durz's Larder
-monsters-small-5 si18 lair rg2 109 8 s0 c0 m14 2250 e253 4250 2 | Uguul's Larder
-monsters-small-5 si19 lair rg6 145 45 s0 c0 m15 2275 e254 4118 1 | The Eyrie of Skonk
-monsters-small-5 si20 lair rg1 33 3 s0 c0 m16 2325 e256 4325 2 | Ghogh's Larder
-monsters-small-5 si21 lair rg13 70 155 s0 c0 m17 4050 e297 4096 3 | Budgurin's Seat
-monsters-small-5 si22 lair rg3 186 2 s0 c0 m18 4075 e301 - 0 | The Den of Slog-Zeenk
-monsters-small-5 si23 lair rg10 37 124 s8 c0 m17 4096 e315 5614 1 | The Hall of Budgurin
-monsters-small-5 si24 lair rg13 70 155 s0 c0 m19 4117 e335 5821 1 | Zeetch-Keek's Crag
-monsters-small-5 si25 lair rg11 92 105 s0 c0 m20 4121 e347 - 0 | Gimmnaim's Seat
-monsters-small-5 si26 lair rg6 145 45 s0 c0 m21 4125 e349 5038 1 | The Den of Snux
-monsters-small-5 si27 lair rg4 63 34 s0 c0 m22 4175 e352 - 0 | Sneezz's Hollow
-monsters-small-5 si28 lair rg12 146 109 s0 c0 m23 4275 e357 - 0 | Grol'ghuld's Larder
-monsters-small-5 si29 lair rg2 109 8 s0 c0 m24 4300 e359 4999 1 | The Pit of Shuugshaag
-monsters-small-5 si30 lair rg18 187 187 s0 c0 m25 4350 e363 - 0 | Azok's Larder
-monsters-small-5 si31 lair rg9 158 81 s0 c0 m26 5050 e450 - 0 | The Eyrie of Skreet
-monsters-small-5 si32 lair rg1 33 3 s0 c0 m27 5100 e459 - 0 | The Pit of Ugaaghbal
-monsters-small-5 si33 lair rg6 145 45 s0 c0 m28 5158 e473 - 0 | Drunkkig's Hollow
-monsters-small-5 si34 outpost rg2 111 13 s0 c1 m0 5679 e635 - 0 | The Stinking Ground of Batgnax
-monsters-small-5 si35 outpost rg4 48 36 s0 c7 m0 5775 e707 - 0 | The Red Stone of Aark'urark
-monsters-small-5 si36 lair rg13 70 155 s0 c0 m29 5836 e722 - 0 | The Hall of Thoudin
-monsters-small-5 si37 lair rg2 109 8 s0 c0 m30 5903 e732 - 0 | The Eyrie of Neekruz
+monsters-small-5 si14 outpost rg10 15 105 s0 c4 m0 2070 e239 - 0 | The Fat Stone of Sisstus
+monsters-small-5 si15 lair rg10 26 103 s0 c0 m12 2075 e240 4075 2 | The Eyrie of Slib
+monsters-small-5 si16 lair rg5 103 46 s0 c0 m13 2200 e244 4200 2 | The Pit of Daam'durz
+monsters-small-5 si17 lair rg2 109 8 s0 c0 m14 2250 e246 4250 2 | Uguul's Larder
+monsters-small-5 si18 lair rg6 145 45 s0 c0 m15 2275 e247 4275 2 | The Eyrie of Skonk
+monsters-small-5 si19 lair rg1 33 3 s0 c0 m16 2325 e249 4325 2 | Ghogh's Larder
+monsters-small-5 si20 lair rg13 70 155 s0 c0 m17 4050 e271 4096 3 | The Hall of Budgurin
+monsters-small-5 si21 lair rg3 186 2 s0 c0 m18 4075 e275 - 0 | Slog-Zeenk's Hollow
+monsters-small-5 si22 lair rg10 37 124 s8 c0 m17 4096 e289 - 0 | Budgurin's Seat
+monsters-small-5 si23 lair rg13 70 155 s0 c0 m19 4117 e308 - 0 | The Eyrie of Zeetch-Keek
+monsters-small-5 si24 lair rg11 92 105 s0 c0 m20 4121 e319 - 0 | Gimmnaim's Seat
+monsters-small-5 si25 lair rg7 59 68 s0 c0 m21 4125 e321 - 0 | The Den of Snux
+monsters-small-5 si26 lair rg4 63 34 s0 c0 m22 4175 e323 5473 1 | Sneezz's Hollow
+monsters-small-5 si27 lair rg12 146 109 s0 c0 m23 4275 e329 - 0 | The Pit of Grol'ghuld
+monsters-small-5 si28 lair rg2 109 8 s0 c0 m24 4300 e331 4999 1 | Shuugshaag's Larder
+monsters-small-5 si29 lair rg18 187 187 s0 c0 m25 4350 e333 5004 1 | The Pit of Azok
+monsters-small-5 si30 lair rg6 145 45 s0 c0 m26 4900 e340 - 0 | The Eyrie of Skreet
+monsters-small-5 si31 lair rg18 187 187 s0 c0 m27 5056 e423 - 0 | Ugaaghbal's Larder
+monsters-small-5 si32 lair rg1 33 3 s0 c0 m28 5100 e428 5180 1 | The Pit of Kraark'bold
+monsters-small-5 si33 lair rg2 109 8 s0 c0 m29 5228 e486 5310 1 | The Pit of Uruughzaag
+monsters-small-5 si34 outpost rg5 102 46 s0 c6 m0 5308 e501 5321 4 | Skotch Stockade
+monsters-small-5 si35 lair rg2 109 8 s0 c0 m30 5353 e539 5794 3 | The Pit of Azuurz
+monsters-small-5 si36 outpost rg2 111 13 s0 c6 m0 5462 e570 5630 5 | Beeb Stockade
+monsters-small-5 si37 lair rg16 70 191 s0 c0 m31 5599 e609 - 0 | The Den of Zeenksnog
+monsters-small-5 si38 outpost rg5 102 46 s0 c6 m0 5605 e619 5613 4 | Dreezz Stockade
+monsters-small-5 si39 lair rg5 103 46 s0 c0 m32 5637 e699 5639 3 | The Barrows of Synthetic 5
+monsters-small-5 si40 lair rg4 9 35 s1 c0 m32 5639 e705 5715 1 | The Howes of Synthetic 5
+monsters-small-5 si41 outpost rg4 48 36 s0 c7 m0 5783 e739 - 0 | The Ashen Field of Buukbaakh
+monsters-small-5 si42 outpost rg7 64 66 s15 c7 m0 5784 e741 5829 7 | The Blood-Hall of Buukbaakh
+monsters-small-5 si43 lair rg1 41 15 s17 c0 m30 5794 e749 5969 1 | Azuurz's Larder
+monsters-small-5 si44 outpost rg7 68 75 s0 c9 m0 5844 e795 - 0 | The Ashen Field of Buukbaakh II
+monsters-small-5 si45 outpost rg2 127 6 s13 c9 m0 5845 e797 - 0 | The War-Fane of Buukbaakh
+monsters-small-5 si46 outpost rg7 64 66 s15 c9 m0 5964 e819 - 0 | The War-Fane of Aark'urark
+monsters-small-5 si47 outpost rg2 127 6 s13 c9 m0 5981 e833 - 0 | The Red Stone of Buukbaakh
+monsters-small-5 si48 lair rg5 103 46 s0 c0 m33 5995 e836 - 0 | The Pit of Duush
 fixture monsters-small-6 6 2000 all 4 normal monsters-small
 monsters-small-6 table beast_population 121 0b9551ebd50697b8f3cfd0e876a258697057cd4afffb694416feab35af5bb1ac
 monsters-small-6 table monster 12 8a9a373029aaf64adeab12b9e8eeb09c83a2bacc88b4cd0ca1b0f3b7ed405957
@@ -1165,46 +1180,51 @@ monsters-small-12 si23 lair rg3 190 90 s25 c0 m10 1920 e845 - 0 | The Barrows of
 monsters-small-12 si24 outpost rg3 157 79 s0 c10 m0 1941 e900 - 0 | The Watch of Daazmaark
 monsters-small-12 si25 outpost rg2 138 58 s0 c9 m0 1953 e927 - 0 | Gead Tower
 fixture monsters-small-13 13 6000 goblin,human,orc 4 turbulent monsters-small
-monsters-small-13 table beast_population 127 22790e9c9bb5760a915564e79c29cc33eef2460da157acf63375744305bf662f
-monsters-small-13 table monster 28 1126e7ced7d143637d6504bec4ebed716851f7bb644d8e620c4299a4a0cc5f24
-monsters-small-13 table site 39 d1435dde9d3a39ec1e50e16949d9525a183143f675b163efeee4feb2ccb0fd1a
-monsters-small-13 ending 95dbdffa1c38eb6dfae392ec98a5f3a4b42eff627b665e7d7822b35efea8207d
-monsters-small-13 M monsters 28 alive 10 slain 2 died 16 raids 158 killed 9667 overruns 1 risen 1 lair_settlement_open 1
-monsters-small-13 G ghost 3 endings 0:7,1:11,2:1,3:1,4:2,6:2 standing 7 population 12331 shunned 1
-monsters-small-13 S outposts 5 ended 5 bold 0 monster_flares 3
-monsters-small-13 m1 wyvern 3 born 2 e14 died 1329 hoard 0 | The Screamers of Gizz | lair Gizz's Crag
-monsters-small-13 m2 dragon 2 born 6 e19 died - hoard 456 | Foelaefa Ashwing | lair Foelaefa's Deep
+monsters-small-13 table beast_population 111 31ca93fee7fdb7da8e40df3eca00022d69c8b3ee090f2d530e42d0078083fdde
+monsters-small-13 table monster 33 f1695b09ae0aa35950c3f34eeba9c310b342217fba309d830689c37607b077aa
+monsters-small-13 table site 47 718658be01f4189d33fa82985006f552c117a4cadc0bb5399460ce6bab429ab0
+monsters-small-13 ending 7fc8c101ef55816fa8224d9bb998324f13a395687ff207980b916ca2b3e12586
+monsters-small-13 M monsters 33 alive 10 slain 8 died 15 raids 120 killed 4803 overruns 2 risen 1 lair_settlement_open 0
+monsters-small-13 G ghost 1 endings 0:7,1:7,2:2,4:1,6:5 standing 7 population 12039 shunned 0
+monsters-small-13 S outposts 4 ended 4 bold 0 monster_flares 2
+monsters-small-13 m1 wyvern 4 born 2 e14 died 2000 hoard 0 | The Screamers of Gizz | lair Gizz's Crag
+monsters-small-13 m2 dragon 2 born 6 e19 died - hoard 81 | Foelaefa Ashwing | lair Foelaefa's Deep
 monsters-small-13 m3 ogre 4 born 9 e21 died 2000 hoard 14 | Ak'urugh Bonebreaker | lair The Pit of Ak'urugh
 monsters-small-13 m4 ogre 4 born 13 e25 died 2000 hoard 0 | Krom'kraa the Fat | lair The Pit of Krom'kraa
-monsters-small-13 m5 ogre 4 born 14 e26 died 2000 hoard 4 | Ark'urark the Gaunt | lair Ark'urark's Larder
+monsters-small-13 m5 ogre 4 born 14 e26 died 2025 hoard 4 | Ark'urark the Gaunt | lair Ark'urark's Larder
 monsters-small-13 m6 troll 4 born 15 e28 died 4000 hoard 0 | Bub-Kagg of the Fells | lair The Den of Bub-Kagg
 monsters-small-13 m7 troll 4 born 20 e31 died 4000 hoard 30 | Old Skuslux | lair The Den of Skuslux
 monsters-small-13 m8 giant 4 born 37 e43 died 4025 hoard 15 | Grairinga the Tall | lair Grairinga's Seat
 monsters-small-13 m9 troll 4 born 128 e93 died 4125 hoard 0 | Mossback Sluz | lair The Den of Sluz
 monsters-small-13 m10 wyvern 4 born 225 e127 died 2225 hoard 0 | The Bitgratch Brood | lair Bitgratch's Crag
 monsters-small-13 m11 giant 4 born 375 e136 died 4375 hoard 41 | Khoudmo | lair The Hall of Khoudmo
-monsters-small-13 m12 undead 4 born 888 e1029 died 5888 hoard 0 | The Host of Keekkirk Hole | lair The Barrows of Keekkirk Hole
-monsters-small-13 m13 wyvern 4 born 1391 e1280 died 3375 hoard 0 | The Brood of Kit | lair The Eyrie of Kit
-monsters-small-13 m14 ogre 4 born 2025 e1394 died 4025 hoard 0 | Shuukh the Glutton | lair The Pit of Shuukh
-monsters-small-13 m15 ogre 4 born 2125 e1395 died 4125 hoard 0 | Kraagh the Hungering | lair The Pit of Kraagh
-monsters-small-13 m16 ogre 4 born 2175 e1396 died 4175 hoard 0 | Daak | lair Daak's Larder
-monsters-small-13 m17 wyvern 4 born 2250 e1398 died 4250 hoard 0 | The Screamers of Dreezz | lair Dreezz's Crag
-monsters-small-13 m18 wyvern 4 born 3375 e1400 died 5362 hoard 0 | The Screamers of Skrix-Skrog | lair Skrix-Skrog's Crag
-monsters-small-13 m19 troll 2 born 4000 e1403 died - hoard 72 | Drax Stonehide | lair The Den of Drax
-monsters-small-13 m20 troll 2 born 4025 e1406 died - hoard 61 | Beeg | lair The Den of Beeg
-monsters-small-13 m21 ogre 2 born 4075 e1408 died - hoard 33 | Buuk | lair Buuk's Larder
-monsters-small-13 m22 ogre 2 born 4150 e1411 died - hoard 70 | Buum | lair The Pit of Buum
-monsters-small-13 m23 troll 2 born 4175 e1413 died - hoard 41 | Skasnok | lair Skasnok's Hollow
-monsters-small-13 m24 ogre 1 born 4200 e1414 died - hoard 0 | Azaghshugh | lair Azaghshugh's Larder
-monsters-small-13 m25 giant 1 born 4275 e1416 died - hoard 0 | Brarn | lair Brarn's Seat
-monsters-small-13 m26 wyvern 3 born 4329 e1475 died 5945 hoard 0 | The Screamers of Bazz | lair The Eyrie of Bazz
-monsters-small-13 m27 giant 2 born 4525 e1503 died - hoard 184 | Graimto Stonehand | lair The Hall of Graimto
-monsters-small-13 m28 wyvern 2 born 5462 e1741 died - hoard 0 | The Brood of Sligatch | lair Sligatch's Crag
-monsters-small-13 si1 lair rg16 34 184 s0 c0 m1 2 e14 1329 1 | Gizz's Crag
+monsters-small-13 m12 undead 3 born 813 e961 died 5619 hoard 0 | The Dead of Keekkirk Hole | lair The Barrows of Keekkirk Hole
+monsters-small-13 m13 ogre 4 born 2025 e1020 died 4025 hoard 0 | Azol the Glutton | lair The Pit of Azol
+monsters-small-13 m14 wyvern 4 born 2050 e1021 died 4050 hoard 0 | The Brood of Dreeb | lair Dreeb's Crag
+monsters-small-13 m15 ogre 4 born 2125 e1022 died 4125 hoard 0 | Kraagh the Hungering | lair Kraagh's Larder
+monsters-small-13 m16 ogre 4 born 2175 e1023 died 4175 hoard 0 | Daak | lair Daak's Larder
+monsters-small-13 m17 wyvern 4 born 2475 e1025 died 4475 hoard 0 | The Screamers of Dreezz | lair The Eyrie of Dreezz
+monsters-small-13 m18 troll 2 born 4000 e1028 died - hoard 18 | Skrix-Skrog | lair The Den of Skrix-Skrog
+monsters-small-13 m19 troll 3 born 4025 e1031 died 4326 hoard 16 | Drax Stonehide | lair The Den of Drax
+monsters-small-13 m20 wyvern 3 born 4050 e1033 died 5349 hoard 0 | The Brood of Beeg | lair The Eyrie of Beeg
+monsters-small-13 m21 ogre 2 born 4075 e1034 died - hoard 28 | Buuk | lair The Pit of Buuk
+monsters-small-13 m22 ogre 3 born 4150 e1037 died 5677 hoard 23 | Buum | lair Buum's Larder
+monsters-small-13 m23 ogre 1 born 4200 e1039 died - hoard 0 | Kruz'uguug | lair The Pit of Kruz'uguug
+monsters-small-13 m24 troll 3 born 4250 e1040 died 5931 hoard 76 | Slig-Skork | lair The Den of Slig-Skork
+monsters-small-13 m25 giant 1 born 4275 e1041 died - hoard 0 | Brarn | lair The Hall of Brarn
+monsters-small-13 m26 troll 1 born 4326 e1088 died - hoard 0 | Bazz | lair Bazz's Hollow
+monsters-small-13 m27 wyvern 2 born 4850 e1114 died - hoard 0 | The Brood of Skriz | lair The Eyrie of Skriz
+monsters-small-13 m28 wyvern 3 born 5462 e1393 died 5508 hoard 0 | The Brood of Sligatch | lair Sligatch's Crag
+monsters-small-13 m29 wyvern 2 born 5532 e1436 died - hoard 0 | The Brood of Bik-Zox | lair Bik-Zox's Crag
+monsters-small-13 m30 giant 2 born 5609 e1459 died - hoard 20 | Drainka the Grey | lair The Hall of Drainka
+monsters-small-13 m31 ogre 3 born 5687 e1508 died 5694 hoard 4 | Az'kum | lair The Pit of Az'kum
+monsters-small-13 m32 ogre 3 born 5701 e1519 died 5705 hoard 4 | Orz'thaark | lair The Pit of Orz'thaark
+monsters-small-13 m33 ogre 2 born 5721 e1538 died - hoard 12 | Am'shald | lair Am'shald's Larder
+monsters-small-13 si1 lair rg16 34 184 s0 c0 m1 2 e14 2000 2 | Gizz's Crag
 monsters-small-13 si2 lair rg19 150 169 s0 c0 m2 6 e19 - 0 | Foelaefa's Deep
 monsters-small-13 si3 lair rg17 59 168 s0 c0 m3 9 e21 2000 2 | The Pit of Ak'urugh
 monsters-small-13 si4 lair rg4 146 39 s0 c0 m4 13 e25 2000 2 | The Pit of Krom'kraa
-monsters-small-13 si5 lair rg3 99 3 s0 c0 m5 14 e26 2000 2 | Ark'urark's Larder
+monsters-small-13 si5 lair rg3 99 3 s0 c0 m5 14 e26 2025 2 | Ark'urark's Larder
 monsters-small-13 si6 lair rg15 191 143 s0 c0 m6 15 e28 4000 2 | The Den of Bub-Kagg
 monsters-small-13 si7 lair rg8 104 77 s0 c0 m7 20 e31 4000 2 | The Den of Skuslux
 monsters-small-13 si8 lair rg9 130 86 s0 c0 m8 37 e43 4025 2 | Grairinga's Seat
@@ -1215,38 +1235,46 @@ monsters-small-13 si12 outpost rg16 41 144 s0 c10 m0 490 e311 554 5 | Slogzut Lo
 monsters-small-13 si13 outpost rg2 81 16 s0 c3 m0 502 e359 - 0 | The Stinking Ground of Draslag
 monsters-small-13 si14 outpost rg6 9 49 s3 c3 m0 503 e362 - 0 | The Pit of Draslag
 monsters-small-13 si15 outpost rg2 48 1 s9 c3 m0 509 e381 577 4 | The Bone-House of Kuulghurk
-monsters-small-13 si16 outpost rg1 28 28 s0 c12 m0 652 e612 660 5 | Krogrork Stockade
-monsters-small-13 si17 outpost rg16 41 144 s0 c6 m0 701 e676 729 5 | Zitdrurk Stockade
-monsters-small-13 si18 outpost rg17 64 146 s0 c14 m0 734 e804 950 6 | Gatch-Bux Lookout
-monsters-small-13 si19 lair rg2 81 10 s17 c0 m12 888 e1029 5888 2 | The Barrows of Keekkirk Hole
-monsters-small-13 si20 outpost rg9 151 53 s0 c5 m0 1054 e1132 - 0 | The Fat Stone of Alonedeld
-monsters-small-13 si21 outpost rg9 154 49 s11 c5 m0 1055 e1133 5051 7 | The Pit of Alonedeld
-monsters-small-13 si22 lair rg10 189 89 s0 c0 m13 1391 e1280 3375 2 | The Eyrie of Kit
-monsters-small-13 si23 lair rg18 107 165 s0 c0 m14 2025 e1394 4025 2 | The Pit of Shuukh
-monsters-small-13 si24 lair rg4 146 39 s0 c0 m15 2125 e1395 4125 2 | The Pit of Kraagh
-monsters-small-13 si25 lair rg3 99 3 s0 c0 m16 2175 e1396 4175 2 | Daak's Larder
-monsters-small-13 si26 lair rg13 83 107 s0 c0 m17 2250 e1398 4250 2 | Dreezz's Crag
-monsters-small-13 si27 lair rg16 34 184 s0 c0 m18 3375 e1400 5362 2 | Skrix-Skrog's Crag
-monsters-small-13 si28 lair rg10 189 89 s0 c0 m19 4000 e1403 - 0 | The Den of Drax
-monsters-small-13 si29 lair rg1 12 39 s0 c0 m20 4025 e1406 - 0 | The Den of Beeg
-monsters-small-13 si30 lair rg8 104 77 s0 c0 m21 4075 e1408 - 0 | Buuk's Larder
-monsters-small-13 si31 lair rg18 107 165 s0 c0 m22 4150 e1411 - 0 | The Pit of Buum
-monsters-small-13 si32 lair rg7 67 53 s0 c0 m23 4175 e1413 4303 3 | The Den of Skasnok
-monsters-small-13 si33 lair rg3 99 3 s0 c0 m24 4200 e1414 - 0 | Azaghshugh's Larder
-monsters-small-13 si34 lair rg15 191 143 s0 c0 m25 4275 e1416 - 0 | Brarn's Seat
-monsters-small-13 si35 lair rg6 40 86 s13 c0 m23 4303 e1426 - 0 | Skasnok's Hollow
-monsters-small-13 si36 lair rg7 67 53 s0 c0 m26 4329 e1475 5945 1 | The Eyrie of Bazz
-monsters-small-13 si37 lair rg9 130 86 s0 c0 m27 4525 e1503 - 0 | The Hall of Graimto
-monsters-small-13 si38 outpost rg1 28 28 s0 c22 m0 5081 e1678 5164 5 | Skix Stockade
-monsters-small-13 si39 lair rg13 83 107 s0 c0 m28 5462 e1741 - 0 | Sligatch's Crag
+monsters-small-13 si16 outpost rg1 28 28 s0 c12 m0 652 e615 1025 6 | Krogrork Stockade
+monsters-small-13 si17 outpost rg6 39 84 s0 c3 m0 668 e671 1025 6 | Zitdrurk Stockade
+monsters-small-13 si18 outpost rg6 40 86 s13 c3 m0 713 e741 4308 4 | The Pit of Alonedeld
+monsters-small-13 si19 outpost rg2 49 8 s0 c14 m0 717 e755 728 5 | Skiggkeet Lookout
+monsters-small-13 si20 outpost rg2 81 10 s17 c14 m0 728 e788 728 4 | The Bone-House of Alonedeld
+monsters-small-13 si21 lair rg2 81 10 s17 c0 m12 813 e961 5619 1 | The Barrows of Keekkirk Hole
+monsters-small-13 si22 outpost rg6 45 57 s0 c3 m0 950 e992 - 0 | The Fat Stone of Alonedeld
+monsters-small-13 si23 outpost rg1 9 1 s6 c12 m0 1525 e1013 - 0 | The Pit of Alonedeld II
+monsters-small-13 si24 lair rg18 107 165 s0 c0 m13 2025 e1020 4025 2 | The Pit of Azol
+monsters-small-13 si25 lair rg13 83 107 s0 c0 m14 2050 e1021 4050 2 | Dreeb's Crag
+monsters-small-13 si26 lair rg4 146 39 s0 c0 m15 2125 e1022 4125 2 | Kraagh's Larder
+monsters-small-13 si27 lair rg3 99 3 s0 c0 m16 2175 e1023 4175 2 | Daak's Larder
+monsters-small-13 si28 lair rg7 67 53 s0 c0 m17 2475 e1025 4475 2 | The Eyrie of Dreezz
+monsters-small-13 si29 lair rg10 189 89 s0 c0 m18 4000 e1028 - 0 | The Den of Skrix-Skrog
+monsters-small-13 si30 lair rg1 12 39 s0 c0 m19 4025 e1031 4308 3 | Drax's Hollow
+monsters-small-13 si31 lair rg13 83 107 s0 c0 m20 4050 e1033 5349 1 | The Eyrie of Beeg
+monsters-small-13 si32 lair rg8 104 77 s0 c0 m21 4075 e1034 - 0 | The Pit of Buuk
+monsters-small-13 si33 lair rg18 107 165 s0 c0 m22 4150 e1037 5677 1 | Buum's Larder
+monsters-small-13 si34 lair rg3 99 3 s0 c0 m23 4200 e1039 - 0 | The Pit of Kruz'uguug
+monsters-small-13 si35 lair rg9 130 86 s0 c0 m24 4250 e1040 4301 3 | Slig-Skork's Hollow
+monsters-small-13 si36 lair rg15 191 143 s0 c0 m25 4275 e1041 - 0 | The Hall of Brarn
+monsters-small-13 si37 lair rg9 127 83 s7 c0 m24 4301 e1046 5931 1 | The Den of Slig-Skork
+monsters-small-13 si38 lair rg6 40 86 s13 c0 m19 4308 e1058 4326 1 | The Den of Drax
+monsters-small-13 si39 lair rg5 181 21 s0 c0 m26 4326 e1088 - 0 | Bazz's Hollow
+monsters-small-13 si40 lair rg7 67 53 s0 c0 m27 4850 e1114 - 0 | The Eyrie of Skriz
+monsters-small-13 si41 lair rg13 83 107 s0 c0 m28 5462 e1393 5508 1 | Sligatch's Crag
+monsters-small-13 si42 lair rg4 146 39 s0 c0 m29 5532 e1436 - 0 | Bik-Zox's Crag
+monsters-small-13 si43 lair rg16 34 184 s0 c0 m30 5609 e1459 - 0 | The Hall of Drainka
+monsters-small-13 si44 lair rg18 107 165 s0 c0 m31 5687 e1508 5694 1 | The Pit of Az'kum
+monsters-small-13 si45 lair rg18 107 165 s0 c0 m32 5701 e1519 5705 1 | The Pit of Orz'thaark
+monsters-small-13 si46 lair rg17 59 168 s0 c0 m33 5721 e1538 - 0 | Am'shald's Larder
+monsters-small-13 si47 outpost rg18 100 157 s0 c16 m0 5823 e1605 - 0 | The Holy Ground of Womheard
 fixture monsters-small-14 14 2000 all 4 calm monsters-small
-monsters-small-14 table beast_population 174 1ec4f700b9dcf56e981a45ec61674e7acbe99c65750eb9846b3b5f0c9d355a2d
-monsters-small-14 table monster 17 0bd05dbf7ac209f09431d364fcb4a8ee07293e06b74424115b7f661eb9595f8e
-monsters-small-14 table site 32 0d401f0dffb6907f643ba7ee3b4b09428ffd5876f9d3c079bfb6cb948646b488
-monsters-small-14 ending 87fb808e12cf595befd0c44870e02025d45370eda68458ff38050674a4e1c2f9
-monsters-small-14 M monsters 17 alive 11 slain 6 died 0 raids 88 killed 3777 overruns 3 risen 0 lair_settlement_open 2
-monsters-small-14 G ghost 0 endings 0:16,1:12,2:3,6:1 standing 16 population 24529 shunned 2
-monsters-small-14 S outposts 8 ended 5 bold 0 monster_flares 1
+monsters-small-14 table beast_population 184 1fb166245b3eb81bfc785e72ce737b025fec73898023e03f2ce5557528caa3b9
+monsters-small-14 table monster 16 16292d27e553fd275e2ad82657982801fb009168b722577b9167e259d1ea1eaf
+monsters-small-14 table site 32 d9a084b458df0bdc058b7c970f7eecc2d0c8186cabe294a7267ccb2f4ec0cb92
+monsters-small-14 ending c6e24283b00dabcc98057734b1f5b5879dfb42a450dd6596ed5099551eb9c631
+monsters-small-14 M monsters 16 alive 11 slain 5 died 0 raids 94 killed 3764 overruns 3 risen 0 lair_settlement_open 2
+monsters-small-14 G ghost 1 endings 0:15,1:14,2:3,3:1,6:1 standing 15 population 18947 shunned 2
+monsters-small-14 S outposts 7 ended 6 bold 0 monster_flares 1
 monsters-small-14 m1 wyvern 1 born 8 e5 died - hoard 0 | The Brood of Zog-Neenk | lair The Eyrie of Zog-Neenk
 monsters-small-14 m2 dragon 2 born 9 e6 died - hoard 0 | Masofae the Gold-Eyed | lair Masofae's Deep
 monsters-small-14 m3 giant 2 born 16 e7 died - hoard 40 | Munhomm Cliffbreaker | lair Munhomm's Seat
@@ -1258,12 +1286,11 @@ monsters-small-14 m8 ogre 2 born 142 e17 died - hoard 1 | Ag'uraakh | lair The P
 monsters-small-14 m9 ogre 3 born 167 e18 died 1072 hoard 3 | Duu'ugog the Gaunt | lair The Pit of Duu'ugog
 monsters-small-14 m10 troll 3 born 267 e20 died 1097 hoard 11 | Skob | lair Skob's Hollow
 monsters-small-14 m11 wyvern 2 born 922 e203 died - hoard 0 | The Screamers of Skrigg-Gaz | lair The Eyrie of Skrigg-Gaz
-monsters-small-14 m12 troll 3 born 1097 e437 died 1827 hoard 60 | Gnikuzz Stonehide | lair Gnikuzz's Hollow
+monsters-small-14 m12 troll 3 born 1097 e437 died 1890 hoard 100 | Gnikuzz Stonehide | lair Gnikuzz's Hollow
 monsters-small-14 m13 ogre 3 born 1102 e442 died 1127 hoard 2 | Kalazuugh | lair The Pit of Kalazuugh
 monsters-small-14 m14 ogre 2 born 1141 e510 died - hoard 2 | Ghuukh the Hungering | lair The Pit of Ghuukh
-monsters-small-14 m15 troll 3 born 1539 e1005 died 1670 hoard 27 | Grazut | lair The Den of Grazut
-monsters-small-14 m16 troll 2 born 1710 e1119 died - hoard 11 | Sluzz | lair Sluzz's Hollow
-monsters-small-14 m17 troll 2 born 1860 e1378 died - hoard 0 | Gratgrag the Grey | lair The Den of Gratgrag
+monsters-small-14 m15 troll 2 born 1539 e1047 died - hoard 59 | Grazut | lair The Den of Grazut
+monsters-small-14 m16 troll 2 born 1910 e1410 died - hoard 12 | Greezsneet of the Fells | lair Greezsneet's Hollow
 monsters-small-14 si1 lair rg1 24 55 s0 c0 m1 8 e5 - 0 | The Eyrie of Zog-Neenk
 monsters-small-14 si2 lair rg13 116 158 s0 c0 m2 9 e6 - 0 | Masofae's Deep
 monsters-small-14 si3 lair rg9 29 121 s0 c0 m3 16 e7 - 0 | Munhomm's Seat
@@ -1281,21 +1308,21 @@ monsters-small-14 si14 outpost rg6 127 22 s0 c2 m0 1065 e340 1209 4 | Kurk Stock
 monsters-small-14 si15 outpost rg15 167 158 s0 c6 m0 1077 e391 1384 6 | Krat Stockade
 monsters-small-14 si16 outpost rg14 137 99 s25 c9 m0 1097 e435 1167 5 | The Delvings of Numgroli
 monsters-small-14 si17 lair rg7 149 60 s0 c0 m12 1097 e437 1101 3 | The Den of Gnikuzz
-monsters-small-14 si18 lair rg7 149 1 s11 c0 m12 1101 e441 1827 1 | Gnikuzz's Hollow
+monsters-small-14 si18 lair rg7 149 1 s11 c0 m12 1101 e441 1890 1 | Gnikuzz's Hollow
 monsters-small-14 si19 lair rg5 117 89 s0 c0 m13 1102 e442 1127 1 | The Pit of Kalazuugh
 monsters-small-14 si20 outpost rg10 31 186 s24 c8 m0 1118 e460 - 0 | The Delvings of Thamgan Deep
 monsters-small-14 si21 lair rg2 44 61 s16 c0 m6 1122 e468 - 0 | Khoudin's Seat
 monsters-small-14 si22 outpost rg7 167 31 s0 c6 m0 1140 e506 1500 6 | Keezz Lookout
 monsters-small-14 si23 lair rg5 117 89 s0 c0 m14 1141 e510 - 0 | The Pit of Ghuukh
-monsters-small-14 si24 outpost rg13 120 128 s22 c2 m0 1253 e655 - 0 | The Bone-House of Brilseas
+monsters-small-14 si24 outpost rg13 120 128 s22 c2 m0 1253 e655 1859 7 | The Bone-House of Brilseas
 monsters-small-14 si25 outpost rg10 36 147 s0 c8 m0 1301 e756 - 0 | The Tower of Hurnthirin
-monsters-small-14 si26 outpost rg11 59 139 s0 c1 m0 1432 e883 - 0 | The Star-Tower of Glaefie
-monsters-small-14 si27 outpost rg14 127 132 s0 c14 m0 1536 e995 - 0 | Iall Watch
-monsters-small-14 si28 lair rg10 41 159 s0 c0 m15 1539 e1005 1670 1 | The Den of Grazut
-monsters-small-14 si29 lair rg12 93 172 s0 c0 m16 1710 e1119 - 0 | Sluzz's Hollow
-monsters-small-14 si30 outpost rg4 83 83 s0 c6 m0 1740 e1149 1793 4 | Grib Lookout
-monsters-small-14 si31 outpost rg11 61 115 s0 c1 m0 1777 e1204 - 0 | Vaesole Watch
-monsters-small-14 si32 lair rg10 41 159 s0 c0 m17 1860 e1378 - 0 | The Den of Gratgrag
+monsters-small-14 si26 outpost rg11 59 139 s0 c1 m0 1432 e897 - 0 | The Star-Tower of Vaeril
+monsters-small-14 si27 outpost rg9 8 166 s0 c3 m0 1485 e942 1626 4 | Snik-Slux Lookout
+monsters-small-14 si28 lair rg10 41 159 s0 c0 m15 1539 e1047 - 0 | The Den of Grazut
+monsters-small-14 si29 outpost rg15 153 134 s10 c6 m0 1619 e1082 - 0 | The Bone-House of Boghkoz
+monsters-small-14 si30 outpost rg5 120 55 s0 c15 m0 1621 e1087 1623 5 | Grib Lookout
+monsters-small-14 si31 outpost rg4 83 83 s0 c6 m0 1904 e1402 - 0 | The Fat Stone of Brilseas
+monsters-small-14 si32 lair rg6 125 25 s0 c0 m16 1910 e1410 - 0 | Greezsneet's Hollow
 fixture zero-0 0 2000 all auto normal zero
 zero-0 table beast_population 31 747c9df6b568ccdd45b90a062c4ac7ce6e796cdcf8d1226223c918ec917d1057
 zero-0 table monster 0 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
