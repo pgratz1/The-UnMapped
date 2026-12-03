@@ -1975,3 +1975,12 @@ For the design doc, section 5 (Relations): the rules 1 to 8 in a sentence or two
 - Licences, for Paul's ruling before any generated prop is kept: TRELLIS.2's export uses nvdiffrast, which is for research or evaluation only, so production needs another baker; the image encoder DINOv3 is under Meta's DINOv3 License (commercial use allowed, weapons and ITAR uses barred) and was taken from the ungated `timm` copy; the official TRELLIS.2 configuration names the non-commercial RMBG-2.0, replaced here by BiRefNet (MIT); Hunyuan3D 2.1's licence excludes the EU, the UK and South Korea.
 - The sourced kit (MedievalKit 5.1.1, CC0 by the `LICENSE.txt` in its download, marked as made with AI on its listing): raw material, not usable as it is. Paul: "a bit plain but fine as a starter ... as is it is too basic", with the idea of varying textures and assembly by algorithm. It is far too heavy as shipped (a house is 634k triangles), has shells without interiors and one roof span.
 - For the design doc, sections 1 and 7: generated props can cover the simple wooden and metal furnishings of a tavern, home or smithy; glass, ceramics and complex mechanisms need sourced or hand-made models for now. Proposed next tests: a better concept step (reference photographs, two views), a baker free of nvdiffrast, a building generator over the kit's module grammar with scanned materials, interiors, and characters.
+
+### Asset generation test: licence rulings (2026-12-02)
+
+Decided by Paul on 2026-12-02, after reading both licences. Recorded by the 3D track session; report `docs/reviews/asset-generation-test.md`, section "Licences".
+
+- **nvdiffrast** (NVIDIA Source Code License, "research or evaluation purposes only") may stay in the export path of generated props. Reason: the project is academic research on CPU and GPU hardware and a learning exercise, with no financial gain intended.
+- **DINOv3** (DINOv3 License) and the ungated `timm` copy of its weights are accepted.
+
+Consequence for the design's art policy: generated props carry a condition the sourced CC0 and CC BY art does not. They are usable while the project stays non-commercial; a commercial release would need them re-exported with a baker other than nvdiffrast. A prop made this way should be recorded as such where assets are listed.

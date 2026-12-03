@@ -8,7 +8,7 @@ Brief: `docs/handoff-asset-generation-test.md`. Branch `assets/01-generation-tes
 2. **16 GB is enough.** The lowest tier of TRELLIS.2 peaks at 4.2 to 7.5 GB on this laptop. The next tier fits for most props (up to 14.6 GB) and improves only textures. No larger GPU is needed for props.
 3. **One accepted prop costs about five minutes of machine time**: 3.8 minutes of GPU time (all attempts of the set divided by the props accepted) and under a minute of clean-up. A thousand accepted props would be about 85 hours of this laptop. The machine is not the cost; judging each attempt and rewording prompts for the 40% that fail is.
 4. **The sourced kit (MedievalKit, CC0) is usable as raw material, not as it is.** Paul: "a bit plain but fine as a starter ... as is it is too basic".
-5. **Two licence points need Paul's ruling before any generated prop is kept for the game**: nvdiffrast (evaluation use only) is in TRELLIS.2's export path, and the image encoder is under Meta's DINOv3 License. See "Licences".
+5. **Two licence points needed Paul's ruling; he accepted both on 2026-12-02 for a non-commercial project**: nvdiffrast (evaluation use only) is in TRELLIS.2's export path, and the image encoder is under Meta's DINOv3 License. See "Licences".
 
 ## Part 1: AI props
 
@@ -168,13 +168,15 @@ Each was read on its primary page; the full table with versions is in `bringup/n
 Open points for Paul:
 
 1. **nvdiffrast.** This test is an evaluation, which its licence allows. Props for the game need either another baker in the export step (the voxel attributes can be baked in Blender, which the clean-up already does from the raw mesh) or Paul's reading of the licence. Until then nothing generated here is kept.
+   **Paul's ruling, 2026-12-02: accepted.** The project is academic research and a learning exercise with no financial gain intended, which he reads as inside "research or evaluation purposes". The ruling rests on that: if the game were ever sold or otherwise used commercially, props exported through nvdiffrast would have to be re-exported with another baker first.
 2. **DINOv3.** Meta's own download is gated behind a form. The test used the same weights from the ungated `timm` copy, redistributed under the DINOv3 License as that licence allows. Paul should confirm he accepts that licence and that copy.
+   **Paul's ruling, 2026-12-02: accepted**, both the licence and the `timm` copy.
 3. **Hunyuan3D** is excluded for a game sold in the EU and the UK, as its licence reads.
 
 ## What to test next
 
 1. **The concept step.** It causes 40% of the failures. Try reference photographs of real objects (museum pieces, CC0) as the input image, and an image-edit pass to hold the style; try two views to stop invented back sides.
-2. **A baker without nvdiffrast**, so the licence question disappears.
+2. **A baker without nvdiffrast**, no longer needed after Paul's ruling unless the project turns commercial.
 3. **Buildings from a generator over the kit's grammar** with scanned materials and wear, parameters for footprint, storeys, timber pattern and openings, lighter roofs and levels of detail. Paul suggested varying textures and assembly algorithmically; the house and cottage here already come from one set of functions.
 4. **Interiors**: the kit has none, and the accepted props (table apart) are the start of a furniture set.
 5. **Characters**: untested here.
