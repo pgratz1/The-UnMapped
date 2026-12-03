@@ -43,6 +43,7 @@
 
 #include "terrain/boulders.hpp"
 #include "terrain/near_cells.hpp"
+#include "terrain/rock_footprint.hpp"
 #include "terrain/species.hpp"
 #include "terrain/terrain_preview.hpp"
 
@@ -1083,7 +1084,9 @@ bool TerrainPreview::build_real_models() {
                     vm.foot_radius = std::max(vm.foot_radius, std::hypot(q[0], q[2]));
                 }
             }
-            if (sp.kind != terrain::ROCK_KIND && sp.kind != 2) {
+            if (sp.kind == terrain::ROCK_KIND) {
+                vm.rock_samples = terrain::rock_samples(foot_points[0]);
+            } else if (sp.kind != 2) {
                 // Trees, snags, dead trees and stumps (shrubs stand as before).
                 const std::vector<std::array<float, 3>> pts = terrain::lower_surface_points(bark0_v, bark0_i);
                 const terrain::GroundLine gl = a.ground_line_cm >= 0 ? terrain::ground_line_at(pts, static_cast<float>(a.ground_line_cm) / 100.0f)

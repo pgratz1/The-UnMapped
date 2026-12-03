@@ -202,6 +202,7 @@ void TerrainPreview::cover_open() {
     // V3D-10 reduction round 2: reeds on open wet ground only.
     cover_inputs_.reeds_open = !look_v3d09_ && !look_v3d09_reeds_;
     cover_inputs_.trees = scene_.vegetation && veg_inputs_.layout != nullptr ? &veg_inputs_ : nullptr;
+    cover_inputs_.rocks = boulders_on_ ? &rock_exclusion_ : nullptr;  // headset feedback 3 (N)
     const float full = static_cast<float>(cover_radius_ * static_cast<double>(terrain::COVER_FULL) / terrain::COVER_RADIUS_DEFAULT);
     const float end = static_cast<float>(cover_radius_ * static_cast<double>(terrain::COVER_END) / terrain::COVER_RADIUS_DEFAULT);
     godot::Ref<godot::Shader> shader;

@@ -1036,6 +1036,23 @@ bool TerrainPreview::open_world(const godot::String& path) {
         }
         compute_open_tints();
     }
+    // V3D-06 11: boulders with the near tier. Headset feedback 3 (N, O):
+    // set before the vegetation, which gives way to them (rock_footprint.hpp).
+    boulders_on_ = !no_boulders_ && scene_.tiers && veg_radius_ > 0.0 && have_biome;
+    boulder_inputs_ = terrain::BoulderInputs{};
+    boulder_inputs_.layout = &*scene_.layout;
+    boulder_inputs_.elevation = scene_.elevation;
+    boulder_inputs_.water = scene_.water;
+    boulder_inputs_.cells = &scene_.ground;
+    boulder_inputs_.plan = scene_.plan.get();
+    boulder_inputs_.field = &scene_.field;
+    boulder_inputs_.seed = scene_.seed;
+    boulder_inputs_.rock_look = look_.rock;
+    rock_shapes_open();
+    rock_exclusion_ = terrain::RockExclusion{};
+    if (boulders_on_) {
+        rock_exclusion_ = terrain::RockExclusion{&boulder_inputs_, &rock_shapes_};
+    }
     veg_inputs_ = terrain::VegetationInputs{};
     veg_inputs_.layout = &*scene_.layout;
     veg_inputs_.heights = scene_.class_heights();  // slopes of the world (Y from the field)
@@ -1080,17 +1097,6 @@ bool TerrainPreview::open_world(const godot::String& path) {
         colour_image_ = godot::Image::create_from_data(n, n, false, godot::Image::FORMAT_RGBA8, rgba);
         timings_.images = now_usec() - t0;
     }
-    // V3D-06 11: boulders with the near tier.
-    boulders_on_ = !no_boulders_ && scene_.tiers && veg_radius_ > 0.0 && have_biome;
-    boulder_inputs_ = terrain::BoulderInputs{};
-    boulder_inputs_.layout = &*scene_.layout;
-    boulder_inputs_.elevation = scene_.elevation;
-    boulder_inputs_.water = scene_.water;
-    boulder_inputs_.cells = &scene_.ground;
-    boulder_inputs_.plan = scene_.plan.get();
-    boulder_inputs_.field = &scene_.field;
-    boulder_inputs_.seed = scene_.seed;
-    boulder_inputs_.rock_look = look_.rock;
 
     corruption_colours();  // V3D-09 7.4 row 7
     const bool have_class = godot::ClassDBSingleton::get_singleton()->class_exists("Terrain3D");

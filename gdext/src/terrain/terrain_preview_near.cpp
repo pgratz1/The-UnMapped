@@ -1119,4 +1119,27 @@ void TerrainPreview::finish_forest_flight() {
     }
 }
 
+// Headset feedback 3 (N, O): the sample points of each boulder draw set,
+// as compute_slot draws them: the placeholder shapes from their LOD 0 mesh,
+// the real rocks (slots 10 to 12) from their model's first variant.
+void TerrainPreview::rock_shapes_open() {
+    rock_shapes_ = terrain::RockShapes{};
+    rock_shapes_.real = scene_.models_real;
+    rock_shapes_.mask = species_mask();
+    for (int shape = 0; shape < terrain::BOULDER_SHAPES; ++shape) {
+        const terrain::MeshData mesh = terrain::build_boulder_mesh(shape, 0);
+        std::vector<terrain::RockPoint> v;
+        for (std::size_t i = 0; i + 3 <= mesh.positions.size(); i += 3) {
+            v.push_back({mesh.positions[i], mesh.positions[i + 1], mesh.positions[i + 2]});
+        }
+        rock_shapes_.samples[static_cast<std::size_t>(shape)] = terrain::rock_samples(v);
+    }
+    for (int set = terrain::BOULDER_SHAPES; set < terrain::BOULDER_SETS; ++set) {
+        const VariantModel* vm = models_.variant(10 + set - terrain::BOULDER_SHAPES, 0);
+        if (vm != nullptr) {
+            rock_shapes_.samples[static_cast<std::size_t>(set)] = vm->rock_samples;
+        }
+    }
+}
+
 }  // namespace unmapped

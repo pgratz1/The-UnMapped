@@ -23,6 +23,7 @@ namespace unmapped::terrain {
 
 struct DetailPlan;
 struct VegetationInputs;
+struct RockExclusion;
 
 inline constexpr int COVER_KIND_COUNT = 6;  // c0 grass tuft, c1 dry grass, c2 fern, c3 leaf litter, c4 twigs, c5 stones
 inline constexpr std::array<const char*, COVER_KIND_COUNT> COVER_KIND_NAMES = {"grass tuft", "dry grass", "fern",
@@ -108,6 +109,9 @@ struct CoverInputs {
     // --look-v3d09 all.
     bool reeds_open = false;
     const VegetationInputs* trees = nullptr;
+    // Headset feedback 3 (N): when set, no instance inside a boulder's
+    // footprint (rock_footprint.hpp); null: none left out.
+    const RockExclusion* rocks = nullptr;
 };
 inline constexpr float REED_CANOPY_M = 5.0f;
 // The reed rule's wood types.

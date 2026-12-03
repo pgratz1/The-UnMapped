@@ -8,7 +8,9 @@
 #include <string>
 #include <vector>
 
+#include "terrain/boulders.hpp"
 #include "terrain/perf.hpp"
+#include "terrain/rock_footprint.hpp"
 #include "terrain/species.hpp"
 #include "terrain/vegetation.hpp"
 
@@ -47,6 +49,66 @@ void add_tube(std::vector<std::array<float, 3>>& v, std::vector<std::int32_t>& i
 }
 
 }  // namespace
+
+TEST_CASE("U146 rock_samples: the farthest vertex per direction and height band") {
+    CHECK(rock_samples({}).empty());
+    const MeshData m = build_boulder_mesh(0, 0);
+    std::vector<RockPoint> v;
+    for (std::size_t i = 0; i + 3 <= m.positions.size(); i += 3) {
+        v.push_back({m.positions[i], m.positions[i + 1], m.positions[i + 2]});
+    }
+    const std::vector<RockPoint> s = rock_samples(v);
+    CHECK(!s.empty());
+    CHECK(s.size() <= static_cast<std::size_t>(FOOTPRINT_DIRS * FOOTPRINT_LAYERS));
+    float far = 0.0f;
+    float far_s = 0.0f;
+    for (const RockPoint& p : v) {
+        far = std::max(far, std::hypot(p[0], p[2]));
+    }
+    for (const RockPoint& p : s) {
+        far_s = std::max(far_s, std::hypot(p[0], p[2]));
+        CHECK(std::find(v.begin(), v.end(), p) != v.end());
+    }
+    CHECK(far_s == far);
+}
+
+TEST_CASE("U147 boulder_footprint: the outline above the ground, as placed") {
+    const GroundField g = flat_field(10.0f);
+    const MeshData m = build_boulder_mesh(1, 0);
+    std::vector<RockPoint> v;
+    for (std::size_t i = 0; i + 3 <= m.positions.size(); i += 3) {
+        v.push_back({m.positions[i], m.positions[i + 1], m.positions[i + 2]});
+    }
+    const std::vector<RockPoint> s = rock_samples(v);
+    Boulder b;
+    b.x = 40.0f;
+    b.z = -24.0f;
+    b.d = 2.0f;
+    b.shape = 1;
+    b.y = 10.0f - 0.3f * boulder_height(1) * b.d;
+    const BoulderFootprint f = boulder_footprint(b, s, g);
+    CHECK(f.reach > 0.5f);
+    CHECK(f.reach <= 0.5f * b.d * 1.5f);
+    for (const float r : f.r) {
+        CHECK(r > 0.2f);
+    }
+    CHECK(footprint_covers(f, b.x, b.z, 0.0f));
+    CHECK(footprint_covers(f, b.x + 0.2f, b.z - 0.1f, 0.0f));
+    CHECK_FALSE(footprint_covers(f, b.x + f.reach + 0.05f, b.z, 0.0f));
+    CHECK(footprint_covers(f, b.x + f.reach + 0.05f, b.z, 0.1f));
+    // Yaw turns the outline with the boulder: the same point relative to the
+    // boulder's own axes stays inside.
+    Boulder t = b;
+    t.yaw1024 = 256;  // a quarter turn
+    const BoulderFootprint ft = boulder_footprint(t, s, g);
+    CHECK(std::abs(ft.reach - f.reach) < 0.05f);
+    // Buried whole: no footprint.
+    Boulder deep = b;
+    deep.y = -50.0f;
+    const BoulderFootprint fd = boulder_footprint(deep, s, g);
+    CHECK(fd.reach == 0.0f);
+    CHECK_FALSE(footprint_covers(fd, b.x, b.z, 0.5f));
+}
 
 TEST_CASE("U149 model_ground_line: where the roots meet the trunk") {
     // A 12 m trunk of radius 0.3 m with a root flare from 1.2 m at the

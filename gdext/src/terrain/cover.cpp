@@ -8,6 +8,7 @@
 
 #include "terrain/corruption.hpp"
 #include "terrain/detail.hpp"
+#include "terrain/rock_footprint.hpp"
 #include "terrain/vegetation.hpp"
 
 namespace unmapped::terrain {
@@ -363,6 +364,28 @@ std::uint32_t reed_edge_q8(const CoverGround& g, int ring, float dh, bool open) 
 
 float cover_jitter(std::uint64_t draw) noexcept { return static_cast<float>(2 * (draw >> 57) + 1) / 128.0f - 1.0f; }
 
+namespace {
+
+// Headset feedback 3 (N): no cover instance stands where a boulder's body
+// covers the ground (rock_footprint.hpp); the others keep their draws.
+template <class Lists>
+void drop_under_rocks(const CoverInputs& in, int i, int j, Lists& out) {
+    if (in.rocks == nullptr || !in.rocks->on()) {
+        return;
+    }
+    // Cover cell (i, j) spans terrain cells 2i to 2i + 2 (by nearest centre);
+    // a boulder reaches one cell beyond its own.
+    const RockIndex rocks(*in.rocks, 2 * i - 1, 2 * j - 1, 2 * i + 4, 2 * j + 4);
+    if (rocks.size() == 0) {
+        return;
+    }
+    for (auto& list : out) {
+        std::erase_if(list, [&rocks](const CoverInstance& c) { return rocks.covers(c.x, c.z, COVER_ROCK_MARGIN_M); });
+    }
+}
+
+}  // namespace
+
 std::array<std::vector<CoverInstance>, COVER_KIND_COUNT> cover_candidates(const CoverInputs& in, int i, int j) {
     std::array<std::vector<CoverInstance>, COVER_KIND_COUNT> out;
     const int N = in.layout->n;
@@ -425,6 +448,7 @@ std::array<std::vector<CoverInstance>, COVER_KIND_COUNT> cover_candidates(const 
             }
         }
     }
+    drop_under_rocks(in, i, j, out);
     return out;
 }
 
@@ -648,6 +672,7 @@ std::array<std::vector<CoverInstance>, COVER_KIND_COUNT_V9> cover_candidates_v9(
             }
         }
     }
+    drop_under_rocks(in, i, j, out);
     return out;
 }
 

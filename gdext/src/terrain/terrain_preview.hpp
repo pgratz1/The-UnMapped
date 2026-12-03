@@ -133,6 +133,7 @@
 #include <godot_cpp/variant/string.hpp>
 
 #include "terrain/boulders.hpp"
+#include "terrain/rock_footprint.hpp"
 #include "terrain/corruption.hpp"
 #include "terrain/cover.hpp"
 #include "terrain/species.hpp"
@@ -1203,6 +1204,11 @@ private:
     int detail_threads_ = terrain::DETAIL_DEFAULT_THREADS;
     bool boulders_on_ = false;
     terrain::BoulderInputs boulder_inputs_;
+    // Headset feedback 3 (N, O): the boulder draw sets' sample points and the
+    // exclusion read by veg_inputs_ and cover_inputs_ (when boulders are on).
+    terrain::RockShapes rock_shapes_;
+    terrain::RockExclusion rock_exclusion_;
+    void rock_shapes_open();
     godot::Node3D* boulders_root_ = nullptr;
     std::map<int, std::vector<godot::MultiMeshInstance3D*>> boulder_nodes_;
     std::array<std::array<godot::Ref<godot::ArrayMesh>, 2>, terrain::BOULDER_SHAPES> boulder_meshes_;

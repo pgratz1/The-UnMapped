@@ -23,6 +23,7 @@
 
 #include "terrain/boulders.hpp"
 #include "terrain/cover.hpp"
+#include "terrain/rock_footprint.hpp"
 #include "terrain/species.hpp"
 #include "terrain/terrain_preview.hpp"
 
@@ -75,6 +76,9 @@ FootStats TerrainPreview::foot_stats(float cx, float cz, float radius) const {
     const int x0 = std::clamp(a.x - 1, 0, n), y0 = std::clamp(a.y - 1, 0, n);
     const int x1 = std::clamp(b.x + 2, 0, n), y1 = std::clamp(b.y + 2, 0, n);
     std::vector<float> o_old, o_new, f0_old, f0_new, f1_new, s_old, s_new, sink, ring_new, line_new;
+    // Feedback 3 (N, O): an independent index over the same square.
+    const terrain::RockIndex rocks = boulders_on_ ? terrain::RockIndex(rock_exclusion_, x0 - 1, y0 - 1, x1 + 1, y1 + 1) : terrain::RockIndex();
+    st.rocks_seen = rocks.size();
     for (const VariantModel& vm : models_.variants) {
         st.rooted_models += vm.lift > 0.0f ? 1u : 0u;
     }
@@ -165,6 +169,9 @@ FootStats TerrainPreview::foot_stats(float cx, float cz, float radius) const {
                         if ((k++ & 7u) == 0 && in_r(ci.x, ci.z)) {
                             cv.push_back(ci.y - terrain::ground_drawn(field, ci.x, ci.z));
                         }
+                        if (in_r(ci.x, ci.z) && rocks.covers(ci.x, ci.z, 0.0f)) {
+                            ++st.cover_in_rock;
+                        }
                     }
                 }
             }
@@ -199,6 +206,8 @@ void TerrainPreview::print_foot_report() {
     line("boulder origin - drawn " + s.rocks.text());
     line("tree ground line ring above drawn, now " + s.ring_new.text());
     line("tree ground line - drawn at the origin, now " + s.line_new.text());
+    line("boulders " + std::to_string(s.rocks_seen) + "; trees in a boulder's footprint " + std::to_string(s.trees_in_rock) +
+         "; cover in a boulder's footprint " + std::to_string(s.cover_in_rock));
     for (const VariantModel& vm : models_.variants) {
         if (vm.trunk_r <= 0.0f && vm.lift <= 0.0f) {
             continue;
