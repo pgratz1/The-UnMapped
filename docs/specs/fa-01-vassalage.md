@@ -1,6 +1,6 @@
 # FA-01 Vassalage
 
-Status: **r2, approved by the lead and by Paul, 2026-12-01** (Paul's answers to Q-FA-01-1 to 9, section 27). Factions stage, sub-stage 1 (`fa-00-factions-overview.md` 3.1). **Base: P5 as built and merged**: generator 0.33.0, schema 15, history report format v14, event kinds 1 to 120, 132 streams, browser groups 0 to 10.
+Status: **r3 (2026-12-03), as built** at generator 0.34.0: the lead's rulings L-V1 to L-V16 (`docs/reviews/fa-01-integration-notes.md`), the audit's A3 and A4 (`docs/reviews/fa-01-vassalage-audit.md`) and the calibrated values (`docs/reviews/fa-01-calibration.md`; the shipped data wins); see the revision notes. Where FA-01a (`docs/specs/fa-01a-vassalage-followups.md`, generator 0.35.0) later changed a rule, this text keeps FA-01's rule and points to FA-01a, which is normative for 0.35.0 on. **r2, approved by the lead and by Paul, 2026-12-01** (Paul's answers to Q-FA-01-1 to 9, section 27). Factions stage, sub-stage 1 (`fa-00-factions-overview.md` 3.1). **Base: P5 as built and merged**: generator 0.33.0, schema 15, history report format v14, event kinds 1 to 120, 132 streams, browser groups 0 to 10.
 
 This sub-stage gives generator **0.34.0**, schema **16** (a new `relation.kind` key, `vassal`; no DDL), history report format **v15**, event kinds **121 to 128** (catalogue rows), streams **133 to 139**, and one new subsystem, `vassalage` (tuning id `history.vassalage`). All numbers are "next free" (FA-00 4.3); the lead fixes them at merge.
 
@@ -33,7 +33,7 @@ Every value marked *to calibrate* is a starting value for the calibration of sec
   for each factor f in the stated order: p = min(1000000, p × f div 1000)
   p = min(p, cap)
   ```
-  All int64, `div` floor division of non-negative values, every factor in [0, 4000]. The intermediate bound keeps every product below 2^63 (10^6 × 4000).
+  All int64, `div` floor division of non-negative values, every factor in [0, 5000] (r3, audit A4: f_hate of 5.1 reaches 1000 + `rebel_hate_permille` up to 5000; r2 said [0, 4000]; as FA-01a 10). The intermediate bound keeps every product below 2^63 (10^6 × 5000).
 - **Draws**: `chance_pm(u, p)` as P3-05 3.3; D(stream; a, b, k) is the keyed draw at the step's year Y; D_at(stream; t; a, b, k) the keyed draw at year t (as P5-11b 2).
 - **I**: the event-intensity multiplier of P3-05 10.1 (calm 500, normal 1000, turbulent 2000).
 
@@ -52,6 +52,8 @@ Why after alliances: vassal calls follow ally calls at the same declaration, and
 | Q4 | housekeeping; tribute dues; weak overlords; releases; absorptions; bloc shedding. No call, rebellion or threat submission (no declaration in a quiet step, P3-06 7.8) |
 
 Submission at a war's end (3.1) is decided inside conflict's T6 and Q4 through the seam of 2.3; its writes are vassalage's.
+
+(r3) Releases run before tribute dues from 0.35.0: changed by FA-01a 1.3.
 
 ### 2.2 What it sees
 
@@ -211,6 +213,8 @@ n = P × tribute_permille div 1000 × tribute_temper[τ(O)] div 1000 × k
 - If n > 0: in Q4 the event needs `quiet_events_left(V)` ≥ 1, else the due waits (next unchanged). Append **`vassal_tribute`** (122): no region; participants V `payer`, O `payee`; values `people` n, `periods` k, `forfeit` 0, `telling`; cause the bond event. Then `levy_people(ctx, V, n, event)` (P3-06 7.4's procedure with `note_reduction`, without adding to any war's dead).
 - next += k × `tribute_years` (also when n = 0 or the exemption applies).
 
+(r3) Shipped values and the 122 template changed by FA-01a 1.6, 3.1 and 3.3 (`tribute_years` 100, `tribute_permille` 40; "in N souls").
+
 The overlord gains no people (P3-06 20.3: no wealth or captives are counted; FA-00 reading 8).
 
 ### 4.2 The call to the overlord's wars (T2)
@@ -244,6 +248,8 @@ join = chance_pm(D(hist.vassalage.call; w, V, 0), p)
 
 **No chain.** As P5-04 6.5: calls are made only at a declaration, and a vassal that joins does not call anyone.
 
+(r3) The refusal motive gains code 5 "still bitter at its submission" and counted refusals are remembered for the bond: changed by FA-01a 1.4 and 1.7. The war rows opened by 123 (and by 128, 4.3) are joined war rows, as P5-04's rows opened by 68 (as built; integration rows 11, 18, 21).
+
 ### 4.3 The overlord's protection (T2)
 
 When the defender b of w is a vassal and its overlord O ≠ a, a **protection call** to O is made when O is free, not at war with a, not allied with a, the war is open, `reaches(O, a)`, and `open_wars_of(O)` < `vassal_wars_max`:
@@ -255,7 +261,7 @@ join = chance_pm(D(hist.vassalage.protect; w, O, 0), p)
 ```
 
 - **Join**: append **`overlord_defended`** (128): participants O `overlord`, b `vassal`, a `enemy`; value `telling`; causes w and the bond event. `join_war(ctx, w, O, 0, event)`; `credit(r_b, r_O, +join_memory, event)`.
-- **Not joined**: no event. The bond records abandoned_until = Y + `abandoned_years` and abandoned_war = w (5.1's factor and motive 6).
+- **Not joined**: no event. The bond records abandoned_until = Y + `abandoned_years` and abandoned_war = w (5.1's factor and motive 6). (r3) Abandonment, its end at a later defence and the field `last_defended` are changed by FA-01a 1.1 and 1.7.
 
 ### 4.4 The defiant town
 
@@ -301,6 +307,8 @@ On yes, in order:
 
 A vassal rebels at most once per step, and its bond stays open through the war (the `vassal` row closes only by 5.3 or 6).
 
+(r3) Eligibility (R2b), the factor f_defy, motives 3 and 7, motive 1's cited war (audit A5) and f_aband's reading are changed by FA-01a 1.1, 1.2 and 2.3.
+
 ### 5.2 The war of independence (amends P3-06 7.2, 21.6, 22.5; design 5 "Every war cites a claim")
 
 `rebel_goal(ctx, V, O)`: the claim goal P3-06's claim loop would choose for V against O, `claim_goal(ctx, V, O, allowed_goals(ctx, O, live_front(V, O)), wanted_held(V))` (P5-11b 4.1 C's helper); 0 when the allowed list is empty.
@@ -323,6 +331,8 @@ An independence war is fought as any war (battles, sieges, sacks, captures, alli
 `credit(r_V, r_O, ...)` is not called again (the war's end credits through P5-04's joined-war rule only for allies). In Q4 an ending that would free V needs `quiet_events_left(V)` ≥ 1 besides the ending's own needs, else it waits (7.8).
 
 **A side's end during the war.** V conquered: the bond closes with V's ending event (P3-06 8.1, 7.6); no 126. O conquered by V (O's `civ_conquered` names V as `conqueror`): 6.1 writes `vassal_freed` `how` 0.
+
+**How a rebellion counts** (r3, lead ruling L-V12; the report's `rebellions:` line and the stats `rebellions_won`, `rebellions_truce`, `rebellions_lost`): an ended war is never "open at E". The rebellion is **won** when V wins (`peace` or `war_won`) or conquers O (126 `how` 0); a **truce** when it ends in a truce; **lost** when O wins, and also when V is the realm conquered (by O or by any realm); when O falls to another realm or ends otherwise during the war, V goes free (126 `how` 2) and the rebellion is **neither won nor lost** (it counts in the total only). Only a rebellion whose war is open at E is "open at E".
 
 ## 6. Other endings
 
@@ -349,9 +359,11 @@ release = chance_pm(D(hist.vassalage.release; V, O, 0), p)
 
 On yes: `vassal_freed` `how` 5, cause the bond event; close; `credit(r_V, r_O, +release_memory, event)`. Q4 budget: V.
 
+(r3) A release needs a reason, cites it, and runs before tribute dues: changed by FA-01a 1.3.
+
 ### 6.4 Absorption (T2, Q4; rare)
 
-Eligible: Y − since ≥ `absorb_min_years`; f(V) × 1000 ≤ `absorb_force_permille` × f(O); r_V = r_O or d(O, V) ≥ `absorb_min_disposition`; V is not the only alive civilization of its race; V is at war with no one (no open `war` row of V); `absorb_permille` > 0.
+Eligible: Y − since ≥ `absorb_min_years`; f(V) × 1000 ≤ `absorb_force_permille` × f(O); r_V = r_O or d(O, V) ≥ `absorb_min_disposition`; V is not the only alive civilization of its race ((r3) at 0.34.0 every alive civilization was counted; FA-01a 2.3 counts only visible ones, audit A2); V is at war with no one (no open `war` row of V); `absorb_permille` > 0.
 
 ```
 p = chain(absorb_permille; absorb_temper[τ(O)])   (Q4: min(1000, p × L))
@@ -462,7 +474,7 @@ with two fields appended to `history.figures` (13.3). A blight on an empty regio
 | F2 deeds in the summary | The **deed event** of an event 117 with `deed` d ≠ 0 is the event of P5-11b check 8.1 (the first event x > e of the same year, of d's kind, citing e). It becomes a **companion** of its 117 (P3-07 24.2's sense): at both levels it is shown whenever the 117 is shown, printed directly after it. | report only |
 | F3 deaths by age | P5-06 6.9 as amended by P5-11b 5.5: a `figure_died` with `how` ≠ 2 whose figure's `start_event` is of kind 117, 119, 121, 125, 126 or 127 cites the civilization's `founding_event` in place of the `start_event`. With `how` 2 (in exile) it keeps the `start_event`. | yes |
 | F5 temper and deed | (a) Template 117 (data): `{artifact}, {artifact:kind} of {god:titled}, turned the heart of {civilization}{civilization:under}{deed? to darkness\| to war\| to conquest\| to treachery\| against its own subjects\| against the gods of others\| against its own captains\| to cruelty}.` (eight words, deed 0 to 7 in order; `temper` stays stored and is read by the reign tag). (b) `[figures]` reign tag (P5-11a 8.6): each corruption x of the reign prints `, <word> from <year>` only when x's temper differs from the temper in force before it (the drawn temper for the first, else the previous turn's); otherwise `, dark from <year>`. | report only |
-| F7 the Butcher's clause | (a) No rule change: the clause renders exactly when a `battle_led` cites a `bearer_corrupted` (P5-11b 5.1). (b) Report rule (P3-07): a battle kind (22, 23, 71, 85) that cites a `bearer_corrupted` is a summary candidate in its own right, ranked at max(stored salience, 55) (`SUMMARY_BUTCHER_SALIENCE`, `digest.hpp`; the stored salience is unchanged). (c) Validation checks that the count of full-level lines containing ` gave no quarter` equals `battles_by_butchers` on the sweep and reports both; a difference is a defect. | report only |
+| F7 the Butcher's clause | (a) No rule change: the clause renders exactly when a `battle_led` cites a `bearer_corrupted` (P5-11b 5.1). (b) Report rule (P3-07): a battle kind (22, 23, 71, 85) that cites a `bearer_corrupted` is a summary candidate in its own right, ranked at max(stored salience, 55) (`SUMMARY_BUTCHER_SALIENCE`, `digest.hpp`; the stored salience is unchanged). (r3, lead ruling L-V5) A candidate is not guaranteed a line: when the world's summary threshold is above 55 the battle is not shown. (c) Validation checks that the count of full-level lines containing ` gave no quarter` equals `battles_by_butchers` on the sweep and reports both; a difference is a defect. | report only |
 
 ## 11. T16: no rule change
 
@@ -494,12 +506,12 @@ Keys are ids stored in the world; each (stream, year, key) is drawn at most once
 
 ### 13.2 `history.vassalage` (new fixed id of kind `history`; `game/data/history/vassalage.toml` and both fixture roots)
 
-Every field required. "Default" is the code default of a hand-made tuning (every rule off, I0 of 18). A temper record is {`steady`, `warlike`, `peaceable`, `grasping`, `just`}, each int(0, 4000).
+Every field required. "Default" is the code default of a hand-made tuning (every rule off, I0 of 18). A temper record is {`steady`, `warlike`, `peaceable`, `grasping`, `just`}, each int(0, 4000). (r3) Column "Shipped 0.34.0" holds the calibrated values (17.3, `docs/reviews/fa-01-calibration.md`), with the start in parentheses where it differs. FA-01a 3.1 later changed five shipped values (`abandoned_years` 100, `rebel_abandoned_permille` 4000, `tribute_years` 100, `tribute_permille` 40, `release_permille` 5) and appended three optional fields; `game/data/history/vassalage.toml` holds the current values.
 
-| Field | Type | Start (*to calibrate*) | Default | Rule |
+| Field | Type | Shipped 0.34.0 | Default | Rule |
 | --- | --- | --- | --- | --- |
 | `vassals_max` | int(0, 16) | 3 | 0 | A2, B3 |
-| `submit_permille` | int(0, 1000) | 450 | 0 | 3.1 |
+| `submit_permille` | int(0, 1000) | 550 (start 450) | 0 | 3.1 |
 | `submit_force_permille` | int(1, 1000) | 700 | 1000 | A3 |
 | `submit_min_disposition` | int(−2000, 2000) | −700 | −1000 | 3.1 |
 | `submit_full_disposition` | int(−2000, 2000) | 400 | 1000 | 3.1 |
@@ -509,24 +521,24 @@ Every field required. "Default" is the code default of a hand-made tuning (every
 | `submit_max_permille` | int(0, 1000) | 900 | 1000 | 3.1, 3.2 |
 | `threat_permille` | int(0, 1000) | 15 | 0 | 3.2 |
 | `threat_force_permille` | int(1, 1000) | 350 | 1000 | B4 |
-| `tribute_years` | int(1, 1000) | 50 | 50 | 4.1 |
-| `tribute_permille` | int(0, 1000) | 20 | 0 | 4.1 |
+| `tribute_years` | int(1, 1000) | 50 (FA-01a: 100) | 50 | 4.1 |
+| `tribute_permille` | int(0, 1000) | 20 (FA-01a: 40) | 0 | 4.1 |
 | `tribute_temper` | record | 1000, 1000, 700, 1500, 1000 | all 1000 | 4.1 |
 | `call_defend_permille` | int(0, 1000) | 850 | 0 | 4.2 |
-| `call_attack_permille` | int(0, 1000) | 650 | 0 | 4.2 |
+| `call_attack_permille` | int(0, 1000) | 750 (start 650) | 0 | 4.2 |
 | `call_weary_years` | int(0, 1000) | 50 | 0 | 4.2 |
-| `call_weary_permille` | int(0, 1000) | 600 | 1000 | 4.2 |
-| `call_busy_permille` | int(0, 1000) | 300 | 0 | 4.2, 4.3 |
+| `call_weary_permille` | int(0, 1000) | 900 (start 600) | 1000 | 4.2 |
+| `call_busy_permille` | int(0, 1000) | 100 (start 300) | 0 | 4.2, 4.3 |
 | `call_temper` | record | 1000, 1200, 700, 700, 1100 | all 1000 | 4.2 |
-| `call_cold_floor` | int(0, 1000) | 300 | 1000 | 4.2 |
+| `call_cold_floor` | int(0, 1000) | 500 (start 300) | 1000 | 4.2 |
 | `forfeit_permille` | int(0, 1000) | 30 | 0 | 4.2 |
 | `refuse_grudge` | int(0, 2000) | 100 | 0 | 4.2 |
 | `defiance_max` | int(0, 10) | 2 | 0 | 4.4 (0 off) |
 | `protect_permille` | int(0, 1000) | 600 | 0 | 4.3 |
 | `protect_temper` | record | 1000, 1200, 900, 600, 1300 | all 1000 | 4.3 |
 | `vassal_wars_max` | int(1, 16) | 2 | 2 | 4.3 |
-| `abandoned_years` | int(0, 1000) | 100 | 0 | 4.3 |
-| `rebel_permille` | int(0, 1000) | 4 | 0 | 5.1 (per tick year) |
+| `abandoned_years` | int(0, 1000) | 150 (start 100; FA-01a: 100) | 0 | 4.3 |
+| `rebel_permille` | int(0, 1000) | 6 (start 4) | 0 | 5.1 (per tick year) |
 | `rebel_max_permille` | int(0, 1000) | 300 | 1000 | 5.1 |
 | `rebel_min_years` | int(0, 10000) | 50 | 0 | R1 |
 | `rebel_bar_years` | int(0, 10000) | 150 | 0 | 5.3 |
@@ -534,12 +546,12 @@ Every field required. "Default" is the code default of a hand-made tuning (every
 | `rebel_strength_cap` | int(1000, 4000) | 2000 | 1000 | 5.1 |
 | `rebel_busy_permille` | int(0, 4000) | 1500 | 1000 | 5.1 |
 | `rebel_hate_permille` | int(0, 4000) | 1000 | 0 | 5.1 |
-| `rebel_abandoned_permille` | int(0, 4000) | 2000 | 1000 | 5.1 |
+| `rebel_abandoned_permille` | int(0, 4000) | 3000 (start 2000; FA-01a: 4000) | 1000 | 5.1 |
 | `rebel_temper` | record | 1000, 1600, 500, 1200, 800 | all 1000 | 5.1 |
 | `rebel_overlord_temper` | record | 1000, 1100, 700, 1400, 600 | all 1000 | 5.1 |
 | `weak_force_permille` | int(0, 4000) | 600 | 0 | 6.2 (0 off) |
 | `weak_years` | int(1, 10000) | 100 | 100 | 6.2 |
-| `release_permille` | int(0, 1000) | 2 | 0 | 6.3 (per tick year) |
+| `release_permille` | int(0, 1000) | 2 (FA-01a: 5) | 0 | 6.3 (per tick year) |
 | `release_min_years` | int(0, 10000) | 200 | 0 | 6.3 |
 | `release_min_disposition` | int(−2000, 2000) | 0 | 0 | 6.3 |
 | `release_temper` | record | 300, 0, 1000, 0, 1000 | all 1000 | 6.3 |
@@ -560,8 +572,10 @@ Every field required. "Default" is the code default of a hand-made tuning (every
 
 | Id | Field | Type | Start | Default | Rule |
 | --- | --- | --- | --- | --- | --- |
-| `history.figures` | `blight_strong_dead` | int(0, 10^9) | 200 (*to calibrate*: about a third of blights) | 0 | 9.2 |
-| `history.figures` | `blight_great_dead` | int(0, 10^9) | 1000 (*to calibrate*: about a sixth) | 0 | 9.2 |
+| `history.figures` | `blight_strong_dead` | int(0, 10^9) | **220** shipped (start 200; about a third of blights) | 0 | 9.2 |
+| `history.figures` | `blight_great_dead` | int(0, 10^9) | **390** shipped (start 1000, at which no blight reached strength 3; about a sixth) | 0 | 9.2 |
+
+(r3) Calibrated in integration part 2 on seeds 0 to 99 at 1024: 35 blights, strengths 1/2/3 in 49%, 34% and 17% (BL met).
 
 Data check `figures_blight`: `blight_strong_dead <a> is above blight_great_dead <b>`.
 
@@ -586,6 +600,8 @@ Appended values on existing kinds: 43 `rule` (1–8, 9.1); 92 `strength` (1–3,
 
 **Codes.** 121 `how`: 0 after a war, 1 under threat. 124 `motive`: 0 reluctance, 1 weary, 2 a war of its own, 3 its ruler, 4 cold toward its overlord. 125 `motive`: 0 long chafing, 1 its overlord at war, 2 grown strong, 3 old hatred, 4 its ruler's temper, 5 a dark heart, 6 abandoned. 126 `how`: 0 won in war, 1 by a truce, 2 its overlord fell, 3 its overlord submitted to another, 4 its overlord long weakened, 5 released, 6 let go by the bloc rule.
 
+(r3) The ranges of 124 `motive` (0–5) and 125 `motive` (0–7) are widened by FA-01a 3.2.
+
 **Browser** (amends P4-05 4.4; no new group, `ALL_GROUPS` unchanged): 121 to 124, 126 and 128 in `alliances`; 125 in `war`; 127 in `realms`. `event_symbol` plain for all.
 
 ### 14.2 Templates and salience (data, `history.report`; words are taste, the structure is not)
@@ -603,6 +619,8 @@ The two-word form `{v?A|B}` gives A for 1 and B otherwise; the three-word form g
 | 127 | 70 | `{vassal}, a vassal of {overlord}{overlord:under} for {years} {years?year\|years}, {telling?was taken into its realm\|passed wholly under its rule\|ceased to be a realm of its own}.` |
 | 128 | 30 | `{overlord}{overlord:under} {telling?came to the defence of\|marched to protect\|took up arms for} its vassal {vassal} against {enemy}.` |
 
+(r3) The templates of kinds 40, 122, 124, 125 and 126 are changed by FA-01a 3.3.
+
 Companions (P3-07 24.2): 123, 124 and 128 are companions of the `war_declared` they cite and never summary candidates alone; 122 is a summary candidate only when `forfeit` is 1; 125 and its `war_declared` are each other's companions. Every new kind with salience ≥ the summary minimum is a candidate.
 
 Samples (illustrative names): `After its defeat, the Hold of Durn bowed to the Kingdom of Cear under Aldred and became its vassal.` · `Seeing its overlord at war, the Hold of Durn under Balin II threw off the yoke of the Kingdom of Cear.` · `The Hold of Durn went free of the Kingdom of Cear when it bowed to another.`
@@ -617,13 +635,13 @@ Samples (illustrative names): `After its defeat, the Hold of Durn bowed to the K
 
 ### 15.2 Event and relation checks
 
-One function `vassal_tables_problem` (in `vassalage_checks.cpp`), called by both readers (`HistoryView::load` and the digest's `read_history_tables`) after `monster_tables_problem` and the artifact checks, so both give the same first error. Forms: `corrupt table 'event': row <k>: <reason>` and `corrupt table 'relation': row (<a_type>, <a_id>, <b_type>, <b_id>, <kind>, <since>): <reason>`; the first failing row in id (key) order.
+One function `vassal_tables_problem` (in `vassalage_checks.cpp`), called by both readers (`HistoryView::load` and the digest's `read_history_tables`) after `monster_tables_problem` and the artifact checks, so both give the same first error. Forms: `corrupt table 'event': row <k>: <reason>` and `corrupt table 'relation': row (<a_type>, <a_id>, <b_type>, <b_id>, <kind>, <since>): <reason>`; the first failing row in id (key) order. (r3) As built, the function checks the `vassal` rows first (V1 to V3), then the value ranges, then the events (V4 to V13) in id order; tests corrupt one thing at a time, so only a world with two faults tells this order apart.
 
 | # | Check | Reason text |
 | --- | --- | --- |
 | V1 | a `vassal` row has a_type = b_type = 3, a ≠ b, its `since_event` a `vassal_submitted` of year `since` naming a as `vassal` and b as `overlord` | `vassal since_event <e> is not a vassal_submitted of the pair` |
 | V2 | a closed `vassal` row's `until_event` is a `vassal_freed` or `vassal_absorbed` naming the pair, or the `ending_event` of a or b | `vassal until_event <e> does not end the bond` |
-| V3 | no civilization is a of two `vassal` rows in force in one year, nor a in one and b in another in force in one year | `vassal rows overlap for c<c> in <year>` |
+| V3 | no civilization is a of two `vassal` rows in force in one year, nor a in one and b in another in force in one year; (r3, L-V1) when two rows overlap both fail, and the error names the first of them in key order | `vassal rows overlap for c<c> in <year>` |
 | V4 | every 121 opens exactly one `vassal` row; `how` 0 cites a `peace` or `war_won` whose loser is the vassal and winner the overlord; `how` 1 cites a kind 20 or 39 with the overlord as `claimant` and the vassal as `holder` | `vassal_submitted how <h> and its cause disagree` |
 | V5 | 122, 123, 124, 125 and 128 fall in a year in which their pair's row is in force (vassal, overlord) | `<key> outside a bond` |
 | V6 | 122 `forfeit` 0 has `periods` ≥ 1 and cites the bond's 121; `forfeit` 1 has `periods` 0 and cites a 124 of the pair with `counted` 1 | `vassal_tribute forfeit <f> and its cause disagree` |
@@ -632,8 +650,10 @@ One function `vassal_tables_problem` (in `vassalage_checks.cpp`), called by both
 | V9 | 126 `how` 0 or 1 cites a `peace`, `war_won`, `truce` of a war whose declaration cites a 125 of the pair, or (`how` 0) a `civ_conquered` of the overlord with the vassal as `conqueror`; `how` 2 cites the overlord's `ending_event`; `how` 3 cites a 121 naming the overlord as `vassal` | `vassal_freed how <h> and its cause disagree` |
 | V10 | every 127 is its vassal's `ending_event` | `vassal_absorbed is not the vassal's end` |
 | V11 | a kind 40 cites a `peace` or `war_won` (as before), a 121 or a 124 | `settlements_ceded without its cause` |
-| V12 | 43 `rule` in 1–8; 92 `strength` in 1–3 | `<key> <value> outside its range` (the P5-03 16.4 form) |
+| V12 | 43 `rule` in 1–8; 92 `strength` in 1–3 | (r3, L-V2) P5-03 16.4's form, as every other range check of both readers: `value <key> <v> outside <lo> to <hi>` (for example `value rule 9 outside 1 to 8`); r2's `<key> <value> outside its range` was a paraphrase of it |
 | V13 | no `figure_died` with `how` ≠ 2 cites an event of kind 117, 119, 121, 125, 126 or 127 | `figure_died cites a deed of its life` (replaces P5-11b check 8.6's text) |
+
+(r3) V9 for `how` 5 and the new check V14 are changed and added by FA-01a 5.
 
 Ranges of the new values are checked by the generic value check (P5-03 16.4). The amended P3-06 claim-cause check accepts a claim citing a 125 (as it accepts P5-11b's deed claim citing a 117).
 
@@ -653,17 +673,17 @@ calls: <j> joined (<d> in defence, <a> in attack), <r> refused (<x> excused); ov
 rebellions: <n>; won <w>, truce <t>, lost <l>, open at E <o>
 ```
 
-Ending words: `won`, `truce`, `overlord fell`, `overlord bowed`, `outgrew`, `released`, `let go`, `absorbed`, `ended`. A protection call not answered writes no event, so the report does not count it (the report reads only the world file). Lines by (from, v, o). **Full**: every line. **Summary**: the three count lines and the bond lines standing at E or ended by rebellion (`how` 0, 1) or absorption, at most `SUMMARY_VASSALS_MAX` (8, `digest.hpp`) by (from, v, o), then `  and <x> more`; with more than `SUMMARY_LINES_CIVS` civilizations, the count lines only. `vassalage: none` when no 121 exists.
+Ending words: `won`, `truce`, `overlord fell`, `overlord bowed`, `outgrew`, `released`, `let go`, `absorbed`, `ended`. A protection call not answered writes no event, so the report does not count it (the report reads only the world file). (r3) The `rebellions:` line counts by L-V12 (5.3, "How a rebellion counts"). FA-01a 4.3 marks lost rebellions on the bond lines. Lines by (from, v, o). **Full**: every line. **Summary**: the three count lines and the bond lines standing at E or ended by rebellion (`how` 0, 1) or absorption, at most `SUMMARY_VASSALS_MAX` (8, `digest.hpp`) by (from, v, o), then `  and <x> more`; with more than `SUMMARY_LINES_CIVS` civilizations, the count lines only. `vassalage: none` when no 121 exists.
 
-**`[civilizations]`** (appended at the end of each block, after `allies:`): `  overlord: c<id> <name> <from>-<to|E>` per bond in which the realm was the vassal (tagged segments, P5-07's kind 6, so the viewer links them), and `  vassals: <n>[; at the end: c<id>, c<id>]`; full lists each bond as `    c<id> <name>: <from>-<to|E>, <ending word>`.
+**`[civilizations]`** (appended at the end of each block, after `allies:`): `  overlord: c<id> <name> <from>-<to|E>` per bond in which the realm was the vassal (tagged segments, P5-07's kind 6, so the viewer links them), and `  vassals: <n>[; at the end: c<id>, c<id>]`; full lists each bond as `    c<id> <name>: <from>-<to|E>, <ending word>`. (r3, lead rulings L-V4 and L-V11, as built at 0.34.0) The end list gives **ids only**, each kept linkable as an entity segment with no name (it prints the tag; P4-05 audit A1); the `vassals:` line is printed only for a realm that had vassals (reading V-R15). FA-01a 4.4 later names the vassals as `allies:` does (revising L-V4 and L-V11).
 
 **Chronicle**: the templates of 14.2 and 10; the companions of 14.2 and 10 (F2); the summary candidacy of F7 (b).
 
 **`renamed regions:`** (P5-12's list): each line appends ` (<rule key>)` from the value `rule`.
 
-**`[stats]`** (full; appended in this order): `vassal_submissions`, `vassal_submissions_war`, `vassal_submissions_threat`, `vassal_bonds_at_end`, `vassal_tribute_events`, `vassal_tribute_people`, `vassal_forfeits`, `vassal_calls_joined`, `vassal_calls_refused`, `vassal_calls_excused`, `overlords_defended`, `rebellions`, `rebellions_won`, `rebellions_truce`, `rebellions_lost`, `vassals_freed_fall`, `vassals_freed_submission`, `vassals_freed_weak`, `vassals_released`, `vassals_let_go`, `vassals_absorbed`, `settlements_ceded_submission`, `settlements_ceded_defiance`, `wars_ended_in_submission_permille` (121 with `how` 0 × 1000 div the `peace` and `war_won` of non-independence wars; `-` when none), `blights_by_strength` (`<s1>/<s2>/<s3>`). **Redefined** (as FA-00 7.3 asks): `bloc_share_max_permille` and `bloc_over_800_years` use 7.1's bloc, read from the `alliance` and `vassal` rows by year.
+**`[stats]`** (full; appended in this order): `vassal_submissions`, `vassal_submissions_war`, `vassal_submissions_threat`, `vassal_bonds_at_end`, `vassal_tribute_events`, `vassal_tribute_people`, `vassal_forfeits`, `vassal_calls_joined`, `vassal_calls_refused`, `vassal_calls_excused`, `overlords_defended`, `rebellions`, `rebellions_won`, `rebellions_truce`, `rebellions_lost`, `vassals_freed_fall`, `vassals_freed_submission`, `vassals_freed_weak`, `vassals_released`, `vassals_let_go`, `vassals_absorbed`, `settlements_ceded_submission`, `settlements_ceded_defiance`, `wars_ended_in_submission_permille` (121 with `how` 0 × 1000 div the `peace` and `war_won` of non-independence wars; `-` when none), `blights_by_strength` (`<s1>/<s2>/<s3>`; printed always, `0/0/0` when the catalogue has no `blight` kind). FA-01a 4.5 appends three stats after it. **Redefined** (as FA-00 7.3 asks): `bloc_share_max_permille` and `bloc_over_800_years` use 7.1's bloc, read from the `alliance` and `vassal` rows by year.
 
-**Length**: a default world adds about 2 to 6 submissions, their companions and 0 to 3 rebellions with their wars. Bound T18 kept (default median at most 800 lines).
+**Length**: a default world adds about 2 to 6 submissions, their companions and 0 to 3 rebellions with their wars. Bound T18 kept (default median at most 800 lines). (r3) The summary's pinned vassal stories, notes and milestones are added by FA-01a 4.1 and 4.2 (report v16).
 
 ### 16.2 Timeline (amends P4-01)
 
@@ -687,7 +707,7 @@ Kind groups as 14.1. `civilization_block` lists the `overlord:` and `vassals:` l
 
 - **Territory hover** (P4-03a): after the realm name, `, vassal of <overlord name>` when Ov at the shown year ≠ 0, and `, vassals: <n>` when n > 0.
 - **Borders**: a border between regions of a vassal and its overlord at the year is drawn with the inner-border dim of P4-03a (10/16 above luma 175, 12/16 otherwise), not black, in `render_territory` (library) and the viewer alike; the legend gains a row `vassal and overlord` with a tooltip. `world-hashes.sh`'s territory hashes change.
-- **Headless check** V0 (option `--expect-vassal`): on a check world with a bond at the default year, the hover text names the overlord and the border pixels equal `worldgen-cli render --composite territory`'s. The viewer engineer names the check world (a 512 seed with a bond at the present); B17 and the group checks expect the new kinds in their groups.
+- **Headless check** V0 (option `--expect-vassal`): on a check world with a bond at the default year, the hover text names the overlord and the border pixels equal `worldgen-cli render --composite territory`'s. The viewer engineer names the check world (a 512 seed with a bond at the present); B17 and the group checks expect the new kinds in their groups. (r3) As built: seed 53 at 512.
 - **Markers**: none. The 3D track is told that `MarkerIndex`, `Timeline` and the colour API gain only the reads above, and no new site.
 
 # Part 5. Targets, invariants, tests
@@ -706,8 +726,8 @@ Restated conflict targets (proposals for the lead, FA-00 7.3: FA-01 recalibrates
 | G-C conquests | worlds with a `civ_conquered` | 61.5% | 45% to 75% pooled |
 | G-X cessions | `region_ceded` per world, median | measured first by validation | within 60% to 110% of 0.33.0's median |
 | G-T tribute | kind 33 per world, median | measured first | within 50% to 110% of 0.33.0's (submission replaces some) |
-| G-B betrayals | of ended alliances | 17.9% (16.3%) | at most 18% pooled |
-| G-L largest bloc | `bloc_share_max_permille` (with vassals), max over worlds | within 570 | at most 570; `bloc_over_800_years` 0 in every world (hard) |
+| G-B betrayals | of ended alliances | 17.9% (16.3%) | at most **20%** pooled ((r3) L-V8; r2: 18%) |
+| G-L largest bloc | `bloc_share_max_permille` (with vassals), max over worlds | within 570 | at most **620** ((r3) L-V9; r2: 570); `bloc_over_800_years` 0 in every world (hard, stands) |
 | G-A alliances | formed, median | 14.5 | 10 to 18 (vassals form none) |
 | CI1 | corruptions cited | 71.5% pooled | at least 60% pooled |
 | AR8 | most figures in a world | 269 | at most 320 |
@@ -722,13 +742,15 @@ New measures (bands to confirm with the lead):
 | VS2 | wars ending in submission | `wars_ended_in_submission_permille` 50 to 200 pooled |
 | VS3 | submissions under threat | 15% to 50% of submissions pooled |
 | VS4 | bonds at E | worlds with a bond at E 25% to 70%; median bonds at E reported |
-| VS5 | vassal calls joined | 50% to 85% of calls made |
+| VS5 | vassal calls joined | at least **45%** of calls made pooled ((r3) L-V7; r2: 50% to 85%) |
 | VS6 | rebellions | in 20% to 60% of worlds; won or truce 30% to 60% of ended rebellions |
 | VS7 | bond length | median years of ended bonds reported; at least 100 |
 | VS8 | one level | no vassal of a vassal, one overlord per vassal, no row open past a side's end (hard, every world) |
 | K40 | kind 40 | in at least 2% of default worlds (4 of 200; FA-00 6) |
 | BL | blight strengths | each of 1, 2, 3 at least 15% of blights pooled |
 | timing | `generate` seed 0 1024 release | at most +3 s over 0.33.0 (FA-00 7.2; validation measures the 0.33.0 baseline first, three runs) |
+
+(r3) **As measured at 0.34.0** (`docs/reviews/fa-01-calibration.md`, the shipped values of 13.2 and 13.3; A / B): VS1 70 / 68 worlds; VS2 55 / 68 per mille; VS3 27.0% / 14.3% (20.6% pooled); VS4 52% / 52%, median 1 bond; VS5 52.9% / 46.9% (49.8% pooled); VS6 40 / 39 worlds, won or truce 55.7% / 41.5%; VS7 median 645 / 877 years; K40 14 / 14 worlds; BL 49%, 34%, 17% (after the blight calibration, 13.3); G-W 25.0 / 24.5; T16 1.53 / 1.09 (1.31 pooled); G-S 83 / 83; G-C 63% / 62%; G-X 8 / 7.5; G-T 4 / 4; G-B 19.1% / 19.0%; G-L 600 / 605, `bloc_over_800_years` 0; G-A 14 / 14.5; AR8 274 / 241; T18 684.5 / 692; M4 97 / 97. The lead's rulings: VS5, G-B and G-L restated as in the tables (L-V7 to L-V9); G-L's bound of 570 was already missed at 0.33.0 (584 on the same measure).
 
 ### 17.2 Rare happenings for the census (FA-00 6; definitions read from the world file)
 
@@ -737,7 +759,7 @@ New measures (bands to confirm with the lead):
 | `rebellion_won` | a 126 with `how` 0 or 1 | 5% to 40% |
 | `rebellion_lost` | a `war_declared` citing (through its claim) a 125, ended by a `peace` or `war_won` with the overlord as winner | 5% to 40% |
 | `vassal_absorbed` | a 127 | 2% to 15% |
-| `freed_by_fall` | a 126 with `how` 2 | 5% to 40% |
+| `freed_by_fall` | a 126 with `how` 2 | 5% to 40%; (r3, L-V10) measured 0 and 2 worlds of 100, accepted as rare for now and carried to FA-05's rarity census |
 | `vassal_released` | a 126 with `how` 5 | 3% to 30% |
 | `abandoned_rebellion` | a 125 with `motive` 6 | 2% to 20% |
 | `defiant_town` | a 40 citing a 124 | 2% to 20% |
@@ -779,7 +801,7 @@ The P5 exit check (proposals "P5 exit check measured at 0.33.0") settled two car
 - Every loop runs over ids taken before the loop (bonds by vassal ascending, claims by (a, b), declarations by event id); members are re-read by id after each append (`history-live-iteration`, `history-member-held-reference`). `answered_` is an ordered set; bonds an ordered map.
 - Integer arithmetic only, int64, `checked_mul` on every product of two non-constant terms, the factor chain's intermediate bound of 10^6. **MSVC `/W4`**: every conversion between `std::size_t` and `std::int64_t` is an explicit `static_cast`; no narrowing in brace initialisation; temper indices are checked (`τ` −1 maps to `steady`) before indexing a record (`static_cast<std::size_t>(τ)` only for τ in 0..4).
 - No founding of a settlement or civilization by this subsystem; `absorb` ends a civilization through `end_civilization` only, after every transfer; P3-04 6.9's rules on relation passes (copy keys first) hold.
-- The quiet-step budget changes when an event is written, never what: every draw is keyed by ids and a year that waiting does not move (133), or the decision is re-drawn only at a new step year in which the state differs (134 to 139 are drawn at most once per step year).
+- The quiet-step budget changes when an event is written; the draw of 133 is the same, and the conditions are read when the ending is written ((r3) audit A3, as FA-01a 10; r2 said "never what"): every draw is keyed by ids and a year that waiting does not move (133), but a waiting ending re-reads A1 to A5 and the chance at the later step, so it can end in submission at one step and with the ordinary cost at the next; other decisions are re-drawn only at a new step year in which the state differs (134 to 139 are drawn at most once per step year).
 - Report changes are text only, integer and ordered, and part of the cross-platform contract.
 
 ## 20. Tests required
@@ -803,11 +825,20 @@ New CTest entries with their own `SHARD` lines in `worldgen/tests/CMakeLists.txt
 11. **Carried items**: 43 `rule` for each of the eight rules; 92 `strength` at the band edges; template 62 with `turned` 0 and 1; template 117 for each deed; the reign tag with a same-temper and a different-temper turn; F2's companion at summary; F3's death causes (how 0, 1 and 2; a ruler named by a 121); F7's summary candidacy; 12's two fatal messages and the deed war answered by vassalage in the same step.
 12. **Reader**: every check of 15.2 on corrupt fixtures, each with its exact message; both readers give the same first error.
 13. **Report v15** on fixture **H24** (`worldgen/tests/data/history-report/h24-v15.toml`, from `fa_01_h24_fixture.py`, built from H23): a bond of each ending, a rebellion of each outcome, a forfeit and a defiant town, the `[civilizations]` lines, the summary selection with more than 8 bonds, the stats, both levels.
+(r3, lead ruling L-V6) **Items 3 to 10 as hand-made scenes are retired.** The library has no seam to build such a state (`State` is built only by the engine; conflict's, alliances' and relations' wars, claims and budgets are private), so the 24 scene cases (`history_vassalage_rules_test.cpp`) were deleted. The rules of items 3 to 10 are covered at world level by the reference's replay (`check-world --replay`, every 121 to 128, kind 40 and `vassal` row, with invariants 4, 6, 7 and 11 recomputed from the stream keys) and by the audit's condition table; the edges (each condition false in turn, u = p − 1 and u = p) have no test (audit A6, deferred to FA-05 by FA-01a 9).
+
 14. **Property** (seeds 0–9 at 512 with the fixture tuning `vassalage-small`, which raises every chance so that each kind occurs, and with the shipped tuning; slow: seeds 0–19 at 1024 shipped, 0–4 `turbulent`, 0–4 `civs4`): invariants 1 to 15, I0 with `zero`, and resume (P3-04 16.3) with a bond, a rebellion war and a due tribute across the resume point.
 
 ### 20.3 Golden file and reference
 
 `worldgen/tests/golden/fa-01-vassalage.txt` from an independent `worldgen/tests/reference/fa_01_vassalage_reference.py` (fixtures under `worldgen/tests/data/vassalage/`: `vassalage-small`, `vassalage-forced` with a scripted rebellion and absorption, `zero`): per case the hash of the `vassal` rows, of the events 121 to 128 with their values and causes, the kind 40 events, the stats of 16.1, and `check-world` for section 18. The reference gains, in the existing references: `p3_conflict_reference.py` (bound pairs, path A, the independence war), `p5_04_alliances_reference.py` (7.1's bloc, 8.2, 8.3), `p5_06_figures_reference.py` (8.5, F3), `p5_11_artifacts_reference.py` (12's answer), `p5_12_renaming_reference.py` (9.1), `p3_report_reference.py` (v15), `p4_browser_reference.py` (the groups).
+
+(r3) As built, by the lead's rulings at integration:
+- **L-V3**: `vassalage-forced` on seed 0 at 512 has one realm per race, so 6.4's "not the only alive civilization of its race" never holds and it cannot absorb; the case reports the absence and does not fail. Absorptions occur in `vassalage-small` (seeds 1, 3, 5, 6, 8, 9). A fixture with two realms of a race would need another golden case.
+- **L-V13**: the fixture roots `geo` and `geo-small` keep byte copies of `game/data`'s history files (P3-01 2, checked by `data_history_kinds_test`), the calibrated `vassalage.toml` and blight bands included.
+- **L-V14**: P5-04 18.3's coverage case (every kind 63 to 78 on alliances-small) runs with vassalage off (its gates at 0, the I0 of 18.14), since with the shipped vassalage `alliance_spurned` and `spoils_withheld` no longer occur on those seeds; P5-04 13's invariants are still checked with vassalage on by the shipped-data cases.
+- **L-V15**: the I0 comparisons of the older stages (relations, monsters, alliances, P5-03's engineer test) set vassalage at zero in the "with" run through `p503api::figures_zero_of`, the helper they already use for the later subsystems.
+- **L-V16**: fixtures H21, H22 and H23 were re-run with F3 (10: a death by age cites the realm's founding in place of a deed of its life) and their expected lines cut from the v15 report; H17 to H20 hold no such death and are unchanged.
 
 ### 20.4 Stale reference checks (FA-00 3.4, the test writer)
 
@@ -815,7 +846,7 @@ In the same pass: `p3_conflict_reference.py check-world` names 0.27.0 (update to
 
 ## 21. Golden values and CI
 
-Every world file and history golden is re-recorded once, after the cross-preset comparison (generator 0.34.0, schema 16, report v15). Must not move: `core_vectors.txt`, `p1-0*`, `p3-02-names.txt`, `p3-03-chronology.txt`. `world-hashes.sh` gains the case **`fa-civs4-1024`** (four civilizations per race; the validation specialist picks the seed so that a vassal rebels; FA-00 7.4), seventeen cases in all, and validation reports which cases hold each new kind.
+Every world file and history golden is re-recorded once, after the cross-preset comparison (generator 0.34.0, schema 16, report v15). Must not move: `core_vectors.txt`, `p1-0*`, `p3-02-names.txt`, `p3-03-chronology.txt`. r2 planned the `world-hashes.sh` case `fa-civs4-1024` (four civilizations per race; FA-00 7.4). (r3) **Not built**: `world-hashes.sh` keeps sixteen cases at 0.34.0; the four `civs4` worlds (seeds 0, 3, 7 and 12 at 1024) serve as report inputs of the references instead. Validation reports which cases hold each new kind.
 
 ## 22. Work split
 
@@ -880,7 +911,7 @@ Each question is a query on the log and the relation rows; nothing needs a repla
 - **R-7** A vassal's bloc is its overlord's; a bloc counts allies, vassals and allies' vassals (7.1); vassals are shed only after allies, by the 700 per mille rule.
 - **R-8** A rebellion is a war that writes a fresh claim first (design 5's "every war cites a claim"), fought as any war; a rebel that wins or makes a truce goes free with no cession or tribute; a rebel that loses pays 20.3's cost and stays a vassal.
 - **R-9** A vassal forms no new alliance except by origin; it keeps its alliances and trades.
-- **R-10** Tribute is taken in people every 50 years, carried off, with no gain to the overlord.
+- **R-10** Tribute is taken in people every 50 years, carried off, with no gain to the overlord. (r3) Changed by FA-01a 1.6 and R-a5: every 100 years at 40 per mille.
 - **R-11** Telling variants are chosen by the count of earlier events of the kind (mod 3), not drawn.
 - **R-12** The schema bump is for the new relation key alone (FA-00 4.3); new kinds and appended values are catalogue rows.
 - **R-13** A death by age of a figure named by a deed of its life (117, 119, 121, 125, 126, 127) cites the realm's founding (critic F3; amends P5-11b 5.5, which had kept the 117).
@@ -903,3 +934,4 @@ Paul: "1-8 I agree with the recommendations. 9 I like your suggestion." Question
 
 - r1 (2026-12-01): first text, from FA-00 r2 (3.1, 3.4, 4 to 8, Paul's answers of 2026-12-01), design 5 and 6, P3-06 r24, P5-04 r3, P5-04a r2, P5-11b r1 and its world critic's F1, F2, F3, F5 and F7, and the headers at 0.33.0.
 - r2 (2026-12-01): approved by the lead and by Paul. Paul's answers to Q-FA-01-1 to 9 recorded (27); 1 to 8 as recommended, no rule changed. Q-FA-01-9: the draft's T16 rule (adding to a battle's dead until its tolls are unique, the tuning key `history.conflict.toll_unique`) dropped with its amendments, tests, invariant, determinism note and reading; section 11 now says T16 stays a reported rate, bound at most 2 per thousand pooled (17.1, 17.3). Invariants renumbered 1 to 15, readings R-1 to R-13. 17.4: the dead kinds and rulers per realm are settled by the P5 exit check; the census leaves out kinds 4, 12 and 19. 22: `schema.md` work listed, with the P5-11b values missing on kinds 62, 82 and 117.
+- r3 (2026-12-03, as built at 0.34.0; text only, no rule invented): status line. **Lead rulings** (`docs/reviews/fa-01-integration-notes.md`): L-V1 (15.2 V3, the first overlapping row in key order), L-V2 (15.2 V12, P5-03 16.4's range message), L-V3 (20.3, `vassalage-forced` cannot absorb), L-V4 and L-V11 (16.1, `vassals:` ids only, printed only for a realm that had vassals; later revised by FA-01a 4.4), L-V5 (10 F7 (b), a candidate not guaranteed a line), L-V6 (20.2, scene cases retired), L-V7 to L-V9 (17.1, VS5 45% pooled, G-B 20% pooled, G-L 620), L-V10 (17.2, `freed_by_fall` to the FA-05 census), L-V12 (5.3 and 16.1, how a rebellion counts), L-V13 to L-V16 (20.3, fixtures, the P5-04 coverage case, the I0 helper, H21 to H23). **Audit** (`docs/reviews/fa-01-vassalage-audit.md`): A3 (19, the waiting ending's conditions are read when it is written) and A4 (1, every factor in [0, 5000]). **Calibration** (`docs/reviews/fa-01-calibration.md`; shipped data wins): 13.2's column "Shipped 0.34.0" (`submit_permille` 550, `call_attack_permille` 750, `call_weary_permille` 900, `call_busy_permille` 100, `call_cold_floor` 500, `rebel_permille` 6, `rebel_abandoned_permille` 3000, `abandoned_years` 150), 13.3's blight bands 220 and 390, 17.1's measured values. Also as built: the reader's check order (15.2), `blights_by_strength` printed always (16.1), V0's check world seed 53 (16.4), the `fa-civs4-1024` hash case not built (21). **Pointers to FA-01a** where it later changed a rule: 2.1 (order), 4.1 (tribute), 4.2 (refusal motive 5, refusals kept), 4.3 (abandonment), 5.1 (rebellion), 6.3 (release), 6.4 (visible realms), 13.2 (values and fields), 14.1 (motive ranges), 14.2 (templates), 15.2 (V9, V14), 16.1 (report v16), 26 R-10.

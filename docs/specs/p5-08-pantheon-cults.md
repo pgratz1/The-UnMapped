@@ -1,6 +1,6 @@
 # P5-08 Pantheon, divine interventions and cults
 
-Status: **r1 (2026-11-27)**, for approval. Phase P5 History depth, stage 08 (`docs/specs/p5-00-history-depth-overview.md` 3.1, the P5-08 paragraph and its amendment: "P5-08 also takes cults (a god's followers and their sanctums), in place of P5-10's cults"; Paul's scope decision Q-P5-00-1 of 2026-11-24). **Base: P5-07 as built** (spec r2 and `docs/reviews/p5-07-impl-notes.md`): generator 0.29.0, schema 13, history report format v10, event kinds 1 to 99, 107 streams, browser groups 0 to 8. This stage: generator **0.30.0**; schema **14** (13); history report format **v11**; event kinds **100 to 110**; **120** streams; browser group 9.
+Status: **r2 (2026-12-03), as built**: r1a corrected to the merged build (generator 0.30.0): the integration readings P-R22 to P-R29, the audit's A1 and A3, the lead's champion rulings (PN5) and rulings on the misses, the implementation's report readings and the calibrated values (shipped data wins); see the revision notes. r1 (2026-11-27) was the draft for approval. Phase P5 History depth, stage 08 (`docs/specs/p5-00-history-depth-overview.md` 3.1, the P5-08 paragraph and its amendment: "P5-08 also takes cults (a god's followers and their sanctums), in place of P5-10's cults"; Paul's scope decision Q-P5-00-1 of 2026-11-24). **Base: P5-07 as built** (spec r2 and `docs/reviews/p5-07-impl-notes.md`): generator 0.29.0, schema 13, history report format v10, event kinds 1 to 99, 107 streams, browser groups 0 to 8. This stage: generator **0.30.0**; schema **14** (13); history report format **v11**; event kinds **100 to 110**; **120** streams; browser group 9.
 
 Design: section 5 "Gods and the order of the races" ("A pantheon of gods in three camps (good, neutral, evil) creates the races and keeps acting on the world"; "During active phases gods can bless or curse a people, raise a champion, send a monster, or mark a site as sacred or profane. Each act is an event with causes and consequences like any other"), "Flare-ups" ("a god acts"), the world-creation setting *Divine activity* (distant, normal, meddling), "Entities" (factions: "noble houses, cults, bandit bands and orders"; sites: "shrines"), the P5 decisions ("Sites begin in phase P5 … marked shrines"; "The gods come late, after monsters and figures, so that all five kinds of intervention arrive together"; "The divine script stays refused through phase P5"; "Exit check. Every race, god camp and monster kind is a participant in at least one event"), section 6 (`god`: id, name, alignment, domain; `faction`: id, name, kind, civ_id), section 9 (dungeon origin "cult sanctum"; spellbooks in "cult sanctums"), section 14 "The divine script (experimental)". Builds on P3-03 (table `god`), P3-04 6.8 (the intervention source), P5-02 (monsters, sites, tension), P5-04 (alliances and trade, the site seam), P5-06 (figures, towers) and P5-07 (the deep).
 
@@ -74,64 +74,68 @@ Checks also: `god_favour_weights` (the three `favour` weights are not all 0: `fa
 
 **Ids and order.** Pantheon gods take god ids n + 1, n + 2, … (n = the number of race definitions; the creators keep ids 1 … n, P3-03 C5) in the canonical id order of the `god` definitions (byte order of ids, P0-03 7.4). The shipped ids are the domain words so that the order reads naturally.
 
-**Shipped** (taste; starting values for calibration, 15.2). With six races the ids are 7 to 15 in this order:
+**Shipped** (taste; calibrated, 15.2; the weights below are the shipped values of `game/data/gods/`, r1's starts in the revision notes). With six races the ids are 7 to 15 in this order:
 
 | god id | def id | name culture | camp | domain | title | favour b / c / m | wrath c / m / m | bless | curse | monsters |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 7 | `conquest` | orcish | evil | war | the Red Banner | 400 / 500 / 100 | 700 / 0 / 300 | valour | defeat | — |
-| 8 | `craft` | dwarven | neutral | craft | the Hammer Under the Mountain | 600 / 200 / 200 | 700 / 0 / 300 | valour | defeat | — |
-| 9 | `death` | goblin | evil | death | the Hollow Keeper | 400 / 0 / 600 | 300 / 500 / 200 | valour | pestilence | `undead` |
-| 10 | `harvest` | faerie | good | harvest | the Giver of Harvests | 700 / 0 / 300 | 700 / 0 / 300 | plenty | withering | — |
-| 11 | `lore` | elven | good | lore | the Lamp of the Wise | 500 / 200 / 300 | 600 / 0 / 400 | plenty | withering | — |
-| 12 | `oaths` | elven | good | oaths | the Keeper of Oaths | 400 / 400 / 200 | 700 / 0 / 300 | valour | defeat | — |
-| 13 | `ruin` | goblin | evil | ruin | the Burner of Halls | 500 / 300 / 200 | 400 / 400 / 200 | valour | pestilence | `dragon`, `giant` |
-| 14 | `war` | human | neutral | war | the Shield of Battles | 400 / 500 / 100 | 700 / 0 / 300 | valour | defeat | — |
-| 15 | `wild` | human | neutral | wild | the Hunter in the Green | 500 / 0 / 500 | 300 / 500 / 200 | plenty | withering | `troll`, `ogre`, `wyvern` |
+| 7 | `conquest` | orcish | evil | war | the Red Banner | 120 / 1000 / 30 | 700 / 0 / 300 | valour | defeat | — |
+| 8 | `craft` | dwarven | neutral | craft | the Hammer Under the Mountain | 150 / 1000 / 45 | 700 / 0 / 300 | valour | defeat | — |
+| 9 | `death` | goblin | evil | death | the Hollow Keeper | 120 / 1000 / 180 | 300 / 350 / 200 | valour | pestilence | `undead` |
+| 10 | `harvest` | faerie | good | harvest | the Giver of Harvests | 210 / 1000 / 90 | 700 / 0 / 300 | plenty | withering | — |
+| 11 | `lore` | elven | good | lore | the Lamp of the Wise | 120 / 1000 / 75 | 600 / 0 / 400 | plenty | withering | — |
+| 12 | `oaths` | elven | good | oaths | the Keeper of Oaths | 90 / 1000 / 60 | 700 / 0 / 300 | valour | defeat | — |
+| 13 | `ruin` | goblin | evil | ruin | the Burner of Halls | 120 / 1000 / 45 | 400 / 350 / 200 | valour | pestilence | `dragon`, `giant` |
+| 14 | `war` | human | neutral | war | the Shield of Battles | 120 / 1000 / 30 | 700 / 0 / 300 | valour | defeat | — |
+| 15 | `wild` | human | neutral | wild | the Hunter in the Green | 150 / 1000 / 150 | 300 / 350 / 200 | plenty | withering | `troll`, `ogre`, `wyvern` |
+
+(The champion weight sits at its cap of 1000 for every god: after the champion rulings of 6.3 the recalibration scaled bless and mark by 3/10 and set champion to 1000, since a weight cannot exceed 1000.)
 
 Both fixture roots (`geo`, `geo-small`) gain the nine files. Fixture content **`pantheon-small`** is in memory (as P5-07's `depths-small`): monsters-small with `act_threshold` 30, `act_permille` 1000, `god_rest_years` 5, `pair_rest_years` 10, `cult_found_permille` 1000, `cult_spread_permille` 300, `adopt_permille` 300, `suppress_permille` 200, `hide_permille` 500, `flare_permille` 1000, so every path of 6 occurs in a 512 world.
 
 ### 4.2 Tuning `history.pantheon` (new fixed id of kind `history`; `game/data/history/pantheon.toml` and both fixture roots)
 
-All required, in this order.
+All required, in this order. Column "Shipped" holds the calibrated values of `game/data/history/pantheon.toml` (15.2), with r1's start in parentheses where it differs.
 
-| Field | Type | Start | Meaning |
+| Field | Type | Shipped | Meaning |
 | --- | --- | --- | --- |
 | `activity_permille` | record {`distant`, `normal`, `meddling`} int(0, 10000) | 300, 1000, 2500 | A, by `param.divine_activity` (P5-00 5) |
 | `regard_max` | int(1, 100000) | 400 | regard is clamped to [−max, max] |
-| `regard_fade_per_century` | int(0, 100000) | 20 | regard moves toward 0 by this per 100 years (6.2) |
+| `regard_fade_per_century` | int(0, 100000) | 8 (start 20) | regard moves toward 0 by this per 100 years (6.2) |
 | `regard_memory_years` | int(1, 100000) | 300 | a contribution older than this is forgotten (not cited) |
 | `contributions_max` | int(1, 64) | 8 | contributions kept per pair |
-| `act_threshold` | int(1, 100000) | 100 | the regard at which a god may act |
-| `act_permille` | int(0, 1000) | 150 | yearly chance of an act, before A; 0: no god ever acts |
-| `god_rest_years` | int(0, 10000) | 30 | a god acts at most once in this many years |
-| `pair_rest_years` | int(0, 10000) | 100 | a god acts on one realm at most once in this many years |
-| `flare_regard` | int(1, 100000) | 200 | the regard at which a god may stir a quiet age (6.6) |
+| `act_threshold` | int(1, 100000) | 70 (start 100) | the regard at which a god may act |
+| `act_permille` | int(0, 1000) | 14 (start 150) | yearly chance of an act, before A; 0: no god ever acts |
+| `god_rest_years` | int(0, 10000) | 20 (start 30) | a god acts at most once in this many years |
+| `pair_rest_years` | int(0, 10000) | 80 (start 100) | a god acts on one realm at most once in this many years |
+| `flare_regard` | int(1, 100000) | 130 (start 200, at which the flare never fired) | the regard at which a god may stir a quiet age (6.6) |
 | `flare_permille` | int(0, 1000) | 100 | chance per Q4, before A |
 | `bless_years`, `curse_years` | int(1, 1000) | 50, 50 | how long a blessing's or a curse's effect lasts |
-| `plenty_growth_permille` | int(0, 1000) | 300 | added to the growth of a blessed realm's settlements (7.1) |
+| `plenty_growth_permille` | int(0, 1000) | 800 (start 300) | added to the growth of a blessed realm's settlements (7.1) |
 | `withering_growth_permille` | int(0, 1000) | 500 | taken from it under a withering |
 | `valour_permille` | int(0, 500) | 50 | added to a blessed realm's force in war (7.1) |
 | `defeat_permille` | int(0, 500) | 60 | taken from it under a curse of defeat |
-| `pestilence_toll_permille` | int(0, 1000) | 120 | the share of each settlement of the capital region that a pestilence kills |
-| `send_hops` | int(0, 8) | 2 | a sent monster lairs within this many borders of the realm's capital region |
+| `pestilence_toll_permille` | int(0, 1000) | 50 (start 120) | the share of each settlement of the capital region that a pestilence kills |
+| `send_hops` | int(0, 8) | 3 (start 2) | a sent monster lairs within this many borders of the realm's capital region |
 | `sacred_growth_permille` | int(0, 1000) | 200 | added to the growth of a settlement under a sacred shrine |
 | `profane_years` | int(0, 10000) | 300 | a profane shrine's region is shunned for founders this long |
 | `champion_epithet` | string(24, `god_form`) | `Chosen of {god}` | a champion's epithet; `{god}` exactly once |
-| `cult_found_permille` | int(0, 1000) | 250 | chance that a favourable act founds a cult |
-| `cult_fear_permille` | int(0, 1000) | 500 | factor on it after a wrathful act (a cult of appeasement) |
-| `cult_spread_permille` | int(0, 1000) | 20 | yearly chance per candidate realm, before affinity |
+| `cult_found_permille` | int(0, 1000) | 400 (start 250) | chance that a favourable act founds a cult |
+| `cult_fear_permille` | int(0, 1000) | 700 (start 500) | factor on it after a wrathful act (a cult of appeasement) |
+| `cult_spread_permille` | int(0, 1000) | 20 as shipped with 0.30.0; 6 since P5-11's calibration (0.31.0) | yearly chance per candidate realm, before affinity |
 | `affinity_permille` | record {`same`, `near`, `opposed`} int(0, 1000) | 1000, 500, 100 | factor by the god's camp against the realm's race's camp (6.8) |
 | `adopt_regard` | int(0, 100000) | 50 | a realm takes a cult as its faith only when its god's regard is at least this, or the cult was founded in it |
 | `adopt_permille` | int(0, 1000) | 15 | yearly chance, before temper |
-| `suppress_permille` | int(0, 1000) | 10 | yearly chance, before temper |
+| `suppress_permille` | int(0, 1000) | 8 (start 10) | yearly chance, before temper |
 | `temper_adopt_permille` | record {`steady`, `warlike`, `peaceable`, `grasping`, `just`} int(0, 4000) | 1000, 500, 1500, 700, 1000 | factor by the reign's temper (P5-06 6.3) |
 | `temper_suppress_permille` | record, int(0, 4000) | 1000, 1500, 500, 1000, 1300 | |
 | `faith_points` | int(0, 100000) | 60 | regard of the god toward a realm that takes its cult as faith |
 | `rival_faith_points` | int(0, 100000) | 40 | regard lost by each god of the opposed camp, and by the realm's creator when the god's camp differs from the creator's |
 | `suppress_points` | int(0, 100000) | 120 | regard lost by a cult's god toward the realm that suppresses it |
-| `hide_permille` | int(0, 1000) | 400 | chance that a cult suppressed in its last realm goes into hiding |
+| `hide_permille` | int(0, 1000) | 800 (start 400) | chance that a cult suppressed in its last realm goes into hiding |
 | `sanctum_hops` | int(0, 8) | 3 | a sanctum lies within this many borders of the seat's region |
 | `creator` | record {`favour`, `wrath`, `bless`, `curse`, `monsters`, `deeds`} | 4.3 | the fields of 4.1 for every creator god (kin: its race) |
+
+P5-11 (12.2) later appends `cult_return_years` (shipped 1500) after `sanctum_hops`; see that spec.
 
 Checks: `pantheon_flare_above_act` (`flare_regard <f> is below act_threshold <a>`); `pantheon_act_below_max` (`act_threshold <a> is above regard_max <m>`); the `god_*` checks of 4.1 on `creator`. **Code defaults** (a tuning built in code): `act_permille` 0, `cult_found_permille` 0, `flare_permille` 0, the others their starts (inert). The **`zero`** fixture tuning: shipped values with `act_permille` 0 and `flare_permille` 0 (I0, 14).
 
@@ -143,22 +147,22 @@ A deed is a record {`kind`: event kind key, `role`: role key, `points`: int(−1
 
 **Kin and foe.** For a creator god g of race r_g: kin(g, c) when c's race is r_g; foe(g, c) when c's race's camp is the opposed one (good against evil; neutral has none). For a pantheon god of camp κ: kin(g, c) when c's race's camp is κ; foe(g, c) when it is κ's opposite. `any`: every realm.
 
-**Shipped deeds** (written `kind.role ±points who [against role]`; taste, calibrated in 15.2):
+**Shipped deeds** (written `kind.role ±points who [against role]`; taste, calibrated in 15.2; the values are the shipped ones, r1's starts in the revision notes):
 
 | god | deeds |
 | --- | --- |
 | creators (`creator`) | `sacked.attacker −60 any against defender`; `settlement_captured.attacker −25 any against defender`; `civ_conquered.conqueror −120 any against civilization`; `war_won.winner +30 kin`; `monster_slain.slayer +25 kin`; `monster_slain_by_hero.slayer +35 kin`; `became_city.civilization +20 kin`; `deep_sealed.civilization +40 kin`; `refuge_held.defender +30 kin` |
 | `conquest` | `civ_conquered.conqueror +100 kin`; `war_won.winner +30 kin`; `sacked.attacker +15 kin`; `peace.loser −30 kin`; `tribute.payer −20 kin`; `truce.parties −20 kin` |
-| `craft` | `mine_opened.civilization +25 kin`; `delving_deepened.civilization +15 kin`; `arms_sold.seller +10 any`; `deep_sealed.civilization +30 any`; `deep_woken.civilization −40 any` |
+| `craft` | `mine_opened.civilization +25 kin`; `delving_deepened.civilization +15 kin`; `arms_sold.seller +10 any`; `deep_sealed.civilization +30 any`; `deep_woken.civilization −40 any` (P5-11 adds `artifact_made.maker_realm +20 any`) |
 | `death` | `sacked.attacker +20 any`; `blight.civilization +30 any`; `battle_led.winner +5 any`; `monster_slain.slayer −30 any`; `monster_slain_by_hero.slayer −40 any` |
-| `harvest` | `became_town.civilization +10 kin`; `became_city.civilization +15 kin`; `trade_opened.partner_a +10 kin`; `trade_opened.partner_b +10 kin`; `blight.civilization −80 any`; `sacked.attacker −30 any` |
-| `lore` | `tower_founded.civilization +30 any`; `book_written.civilization +20 any`; `blight.civilization −60 any` |
-| `oaths` | `alliance_formed.ally_a +15 any`; `alliance_formed.ally_b +15 any`; `spoils_shared.principal +25 any`; `ally_joined_war.ally +20 any`; `alliance_betrayed.betrayed +40 any`; `alliance_betrayed.betrayer −150 any`; `spoils_withheld.principal −50 any`; `ally_refused.ally −25 any` |
-| `ruin` | `sacked.attacker +40 kin`; `settlement_captured.attacker +15 kin`; `truce.parties −20 kin`; `trade_opened.partner_a −10 kin`; `trade_opened.partner_b −10 kin`; `became_city.civilization −15 foe` |
-| `war` | `battle.winner +10 any`; `battle_led.winner +15 any`; `allied_battle.winner +10 any`; `war_won.winner +25 any`; `ally_refused.ally −30 any`; `ally_withdrew.ally −30 any` |
-| `wild` | `colony_founded.founder −8 any`; `became_city.civilization −20 any`; `mine_opened.civilization −15 any`; `monster_slain.slayer −25 any`; `settlement_abandoned.civilization +15 any`; `outpost_abandoned.civilization +10 any` |
+| `harvest` | `became_town.civilization +20 kin`; `became_city.civilization +30 kin`; `trade_opened.partner_a +20 kin`; `trade_opened.partner_b +20 kin`; `blight.civilization −80 any`; `sacked.attacker −30 any` |
+| `lore` | `tower_founded.civilization +60 any`; `book_written.civilization +40 any`; `blight.civilization −60 any` |
+| `oaths` | `alliance_formed.ally_a +30 any`; `alliance_formed.ally_b +30 any`; `spoils_shared.principal +25 any`; `ally_joined_war.ally +20 any`; `alliance_betrayed.betrayed +40 any`; `alliance_betrayed.betrayer −150 any`; `spoils_withheld.principal −50 any`; `ally_refused.ally −25 any` |
+| `ruin` | `sacked.attacker +40 kin`; `settlement_captured.attacker +15 kin`; `truce.parties −40 kin`; `trade_opened.partner_a −10 kin`; `trade_opened.partner_b −10 kin`; `became_city.civilization −15 foe` |
+| `war` | `battle.winner +10 any`; `battle_led.winner +15 any`; `allied_battle.winner +10 any`; `war_won.winner +25 any`; `ally_refused.ally −30 any`; `ally_withdrew.ally −30 any` (P5-11 adds `artifact_taken.taker +10 any`) |
+| `wild` | `colony_founded.founder −15 any`; `became_city.civilization −20 any`; `mine_opened.civilization −30 any`; `monster_slain.slayer −40 any`; `settlement_abandoned.civilization +15 any`; `outpost_abandoned.civilization +10 any` |
 
-Creator `creator` record: favour 500 / 300 / 200, wrath 700 / 0 / 300, bless `plenty`, curse `pestilence`, monsters none.
+Creator `creator` record (shipped): favour 400 / 450 / 150, wrath 700 / 0 / 300, bless `plenty`, curse `pestilence`, monsters none.
 
 Event rules stay code with their numbers in TOML (P5-00 4.6); the deed table is data in the manner of P5-12's renaming rules, so a later stage adds its kinds to a god without touching this subsystem.
 
@@ -246,7 +250,7 @@ At most one intervention a year. ρ is 6.4's region of the kind. **Eligibility**
 | --- | --- |
 | bless | always |
 | curse | c has a standing visible capital (pestilence reads its region) |
-| champion | c has no living champion (role 6), the figures seam is set, and c has work for a champion in year Y: c is a side or an open joined ally of an open war, or some awake, unsealed monster remembers a raid on c within `hunt_memory_years` and c's hunters against it (P5-02 6.4.2, before any hero) are above 0 |
+| champion | c has no living champion (role 6), the figures seam is set, and c has work for a champion in year Y: c is a side or an open joined ally of an open war, or some awake, unsealed monster remembers a raid on c within `hunt_memory_years` and c's hunters against it (P5-02 6.4.2, before any hero) are above 0 (the work test is the lead's ruling PN5 of 2026-11-27) |
 | monster | g has a `monsters` kind with living count < `max_alive` and 6.4's lair search finds a region |
 | mark | 6.4's place exists |
 
@@ -266,7 +270,7 @@ At most one intervention a year. ρ is 6.4's region of the kind. **Eligibility**
 | **monster** | the lair's region | kind k = the eligible kinds of g's `monsters` in data order, `weighted(D(hist.pantheon.monster_kind; g, c, 0), [wake_rate_k])`; the lair region: BFS from c's capital region over region borders (P5-02 7.1's distances), regions within `send_hops` with no open lair and a free wild cell (P5-02 6.6.1), by (hops ascending, id ascending), the first | `divine_monster`; the monster and its lair by `MonstersSubsystem::prepare_sent` / `create_sent` (7.3) |
 | **mark** | the place's region | the **place**: if e* has a settlement u that has never had a shrine: u's cell, `settlement` u (u may be ruined); else the region R' = e*'s region, else c's capital region, when R' has no open shrine and a free height cell (`height_cell(ctx, R', {})`, P5-04a 21.4): that cell, `settlement` 0; else not eligible. Sacred when R > 0, profane when R < 0 | `divine_mark` (`profane` 0/1); the shrine s = `next_site_id()`, named by 4.4 (`sacred_forms` or `profane_forms`, stream `hist.pantheon.site_name`), `open_site` kind 5 with `founder_civ` c, `monster` 0, origin Y and the event |
 
-**Effects in force.** An effect of an act in year Y is in force in every year y with Y ≤ y < Y + `years`. Several effects of one realm add; `growth_permille` is clamped to [−900, 1000] and `force_permille` to [−500, 500]. A **sacred** shrine at a standing settlement u adds `sacred_growth_permille` to u's growth while it is open (shrines never end, 9). A **profane** shrine makes its region **shunned** for founders in the years origin ≤ y < origin + `profane_years`.
+**Effects in force.** An effect of an act in year Y is in force in every year y with Y ≤ y < Y + `years` (a quiet step reads its first year for all its years, 7.1). Several effects of one realm add; `growth_permille` is clamped to [−900, 1000] and `force_permille` to [−500, 500]. A **sacred** shrine at a standing settlement u adds `sacred_growth_permille` to u's growth while it is open (shrines never end, 9). A **profane** shrine makes its region **shunned** for founders in the years origin ≤ y < origin + `profane_years`.
 
 **Sent monsters** stand outside the world cap L_world of P5-02 6.3 and the one-lair-per-region test of a wild appearance (as P5-07's deep kinds, L-4), and are limited by their kind's `max_alive`. A sent monster is born awake; its years are P5-02 6.4's (raids within `range_hops`, sleep, waking, hunts, heroes). Its lair counts for every rule that reads lairs.
 
@@ -275,9 +279,9 @@ At most one intervention a year. ρ is 6.4's region of the kind. **Eligibility**
 | Subsystem | Reads (7) | Effect |
 | --- | --- | --- |
 | Peoples (P3-05) | `DivineView::growth_permille`, `shunned` | the positive growth term × (1000 + growth) div 1000; a shunned region is skipped by site and colony searches as P5-02 7.2's shunned regions |
-| Conflict (P3-06) | `DivineView::force_permille` | force × (1000 + force) div 1000, after P5-04 7.5's and P5-07 6.3's factors |
+| Conflict (P3-06) | `DivineView::force_permille` | force × (1000 + force) div 1000, after P5-04 7.5's and P5-07 6.3's factors, wherever those factors apply: to `force` and to `local_force` alike (reading P-R25) |
 | Monsters (P5-02) | `prepare_sent`, `create_sent` | a monster and a lair; `born_event` the `divine_monster` |
-| Figures (P5-06) | `raise_divine`; `champion_of(c)` | the champion is the realm's hunter ahead of its hero (`hero_of`), is appointed general with no draw at the realm's next declaration (6.6 of P5-06, first choice), and at its raising takes command of an open war of its realm without a general, or waits for that war's general to die (7.5); 6.10's epithets skip champions and prophets; adds `cult_adopted` and `cult_suppressed` (role `civilization`) to the deed list of 6.4 rule 3 (the ruler is named) |
+| Figures (P5-06) | `raise_divine`; `champion_of(c)` | the champion is the realm's hunter ahead of its hero (`hero_of`), is appointed general with no draw at the realm's next declaration (6.6 of P5-06, first choice), and at its raising takes command of an open war of its realm without a general, or waits for that war's general to die (7.5); 6.10's epithets skip champions and prophets; adds `cult_adopted` and `cult_suppressed` (role `civilization`) to the deed list of 6.4 rule 3 (the ruler is named), with two readings as built: a cult event read after a later reign has begun names no ruler (P-R22); and no ruler is named from any deed when the realm has already ended in the state (`civ(c).ended_year` set) in the range the figures read, so rule 4 names that reign with the ending instead (P-R29; first reachable with these cult deeds, e.g. a `cult_adopted` and the realm's `civ_conquered` in one step) |
 | Relations, alliances | — | no seam: a god's acts move no disposition and no alliance |
 | Renaming (P5-12) | — | no rule in this stage (a later data change may add one) |
 
@@ -378,7 +382,7 @@ public:
 };
 ```
 
-Unset (tests, the I0 build): 0, 0, false. **Peoples** (amends P3-05's growth): the positive growth term of a settlement u of owner c in T1, and Q1's over the step, is multiplied by (1000 + `growth_permille(c, u, Y)`) div 1000; a zero or negative term is unchanged. The site and colony searches (P3-05 6.2) skip a region with `shunned(region, Y)`. **Conflict** (amends P3-06 7.3's force, after P5-07 6.3): f = f × (1000 + `force_permille(c, Y)`) div 1000.
+Unset (tests, the I0 build): 0, 0, false. **Peoples** (amends P3-05's growth): the positive growth term of a settlement u of owner c in T1, and Q1's over the step, is multiplied by (1000 + `growth_permille(c, u, Y)`) div 1000 **before** the capacity cap (P' = min(P + d', cap); integration E1, `growth_term` in `peoples_geo.cpp`); a zero or negative term is unchanged. **In a quiet step** every year of the step reads `growth_permille(c, u, Y)` with Y the step's first year (audit A1, accepted by the lead as the reading of "in force"): an effect that ends inside a quiet step acts for the rest of that step, and one that starts inside it (a sacred shrine's growth) waits for the next step. The site and colony searches (P3-05 6.2) skip a region with `shunned(region, Y)`. **Conflict** (amends P3-06 7.3's force, after P5-07 6.3): f = f × (1000 + `force_permille(c, Y)`) div 1000, for `force` and `local_force` alike (P-R25).
 
 ### 7.3 Monsters (amends P5-02 6.3, 11.4)
 
@@ -448,15 +452,17 @@ New role form **`{g:titled}`** for a god role: the name, a space and the title (
 | `divine_curse` | 60 | `{@causes:WORDS|Angered by |, }{actor:titled}{effect?| sent a pestilence upon| withered the fields of| turned the fortunes of war against} {civilization}{dead?|; one died|; # died}.` | yes |
 | `divine_champion` | 55 | `{@causes:WORDS|Pleased by |, }{actor:titled}{telling? raised up| chose| set its mark upon} {figure} as the champion of {civilization}.` | yes |
 | `divine_monster` | 60 | `{@causes:WORDS|Angered by |, }{actor:titled}{telling? sent| loosed| woke} {monster}, {monster:kind}, against {civilization}.` | yes |
-| `divine_mark` | 45 | `{@causes:WORDS|After |, }{actor:titled}{profane? hallowed| cursed} the ground of {site}.` | yes |
+| `divine_mark` | 45 | `{@causes:WORDS|After |, }{actor:titled}{profane? cursed| hallowed} the ground of {site}.` | yes |
 | `cult_founded` | 50 | `{telling?In the name of |Calling upon |Sworn to }{god:titled}, {founder} founded {faction} at {site} in {@settlement}.` | yes |
 | `cult_spread` | 25 | `{faction} spread from {from} into {civilization}{@causes:trade_opened=the roads of trade,alliance_formed=the bonds of alliance| along |}.` | no |
 | `cult_adopted` | 45 | `{civilization}{civilization:under} took {faction} as the faith of the realm.` | yes |
-| `cult_suppressed` | 50 | `{civilization}{civilization:under} put down {faction}{hidden?|, and its faithful fled into hiding}.` | yes |
+| `cult_suppressed` | 50 | `{civilization}{civilization:under} put down {faction}{hidden?, and its faithful fled into hiding|}.` | yes |
 | `tower_taken_up` | 20 | `{@causes:figure_died=the death of its last master|After |, }{figure} of {civilization} became master of {site}.` | no |
 | `tower_abandoned` | 25 | `{@causes:figure_died=the death of its last master|After |, }{site} of {civilization} stood empty.` | no |
 
 Samples (illustrative names): `Angered by the sack of a city, Saene the Maker of Elves sent a pestilence upon the Gub Horde; 1,206 died.` · `Pleased by an oath sworn and an ally's faith kept, Ormala the Keeper of Oaths blessed the arms of the Kingdom of Harl for 50 years.` · `Pleased by a war won, Thorvald the Shield of Battles raised up Edric as the champion of the Kingdom of Harl.` · `Angered by the felling of the wild, Hethra the Hunter in the Green sent Grumm, a troll of the hills, against the Kingdom of Harl.` · `After the sack of a city, Kruskux the Maker of Goblins cursed the ground of the Stinking Ground of Kruskux.` · `Sworn to Ormala the Keeper of Oaths, Edric founded the Order of Ormala at the Temple of Ormala in Dunmere.` · `The Order of Ormala spread from the Kingdom of Harl into the Hold of Durn along the roads of trade.` · `The Horde of Krog under Zig put down the Children of Saene, and its faithful fled into hiding.` · `After the death of its last master, the Star-Tower of Femaeth of the House of Glaefaenn stood empty.`
+
+As built (the lead's ruling 1 of the implementation): a two-way choice on a 0/1 value lists the text for 1 first, then the text for 0 (`{profane? cursed| hallowed}`, `{hidden?, and its faithful fled into hiding|}`), as the shipped `report.toml` has them; r1's tables had the two reversed. P5-11 later adds the cause words `artifact_made=a great work forged` and `artifact_taken=a treasure taken`, and a later stage of the artifacts work a cause prefix (`artifact_corrupted`) on `cult_suppressed`; the shipped `report.toml` is the text.
 
 `{@causes:…}` renders the words of each listed cause kind once, joined as the renderer does today. **P5-06's deed list** gains `cult_adopted` and `cult_suppressed` (role `civilization`), so `{civilization:under}` names a ruler there.
 
@@ -492,13 +498,13 @@ CREATE TABLE faction (id INTEGER PRIMARY KEY, name TEXT NOT NULL, kind INTEGER N
 ## 10. History report v11 (amends P3-07; new section 34)
 
 1. Header **`# worldgen history v11`** at both levels; `report --help` prints it. The growth rule holds.
-2. **`[pantheon]`** (new block after `[figures]`): `gods: <n>; acts: <a> (bless <b>, curse <c>, champion <h>, monster <m>, mark <k>); flares: <f>` (f = the flare-up phases (kind 3) whose `trigger_event` is a cause of an act of that phase's first year), then per god `  g<id> <name> <title> (<camp>, <domain>): acts <n>[ (<kind> <k>, …)][; cult fa<id> <name>]` (kind counts in the order of 8.1, zeros left out). Full: every god in id order. Summary: gods with an act or a cult, by (acts descending, id ascending), at most `SUMMARY_GODS_MAX` (8), then `  and <n> more`.
-3. **`[cults]`** (new block after `[pantheon]`): `cults: <n> (present <p>, hidden <h>, ended <e>)`, then per cult `  fa<id> <name>, of g<id> <name>: founded <year> e<id> by f<id> <name> at si<id> <temple name> in s<id> <name>; in c<id> <name>[, …]; faith of c<id> <name> since <year>[, …]; <end part>` with end part `present`, `hidden at si<id> <name> since <year> e<id>` or `ended <year> e<id> suppressed|its realms fell`; "in" lists the realms with an open `cult_in` at E (or at its end). Full: every cult in id order. Summary: present first, then hidden, then ended, then id; at most `SUMMARY_CULTS_MAX` (6), then `  and <n> more`.
-4. **`[civilizations]`** (both levels; not at summary when the world has more than `SUMMARY_LINES_CIVS` civilizations): `  gods: blessed by g<id> <name> e<id>[, …]; cursed by …; champion f<id> <name> e<id>; sent m<id> <name> e<id>; marked si<id> <name> e<id>` (acts naming the realm, parts only when non-empty, at most 4 entries a part then ` and <n> more`); `  faith: fa<id> <name> since <year> e<id>` when it had one. Both are block lines with entity segments.
+2. **`[pantheon]`** (new block after `[figures]`): `gods: <n>; acts: <a> (bless <b>, curse <c>, champion <h>, monster <m>, mark <k>); flares: <f>` (f = the flare-up phases (kind 3) whose `trigger_event` is a cause of an act of that phase's first year), then per god `  g<id> <name> <title> (<camp>, <domain>): acts <n>[ (<kind> <k>, …)][; cult fa<id> <name>]` (kind counts in the order of 8.1, zeros left out). Full: every god in id order. Summary: gods with an act or a cult, by (acts descending, id ascending), at most `SUMMARY_GODS_MAX` (8), then `  and <n> more`, n counting the qualifying gods past 8 (not all gods). `flares` is computed in the digest and printed in the head line at both levels.
+3. **`[cults]`** (new block after `[pantheon]`): `cults: <n> (present <p>, hidden <h>, ended <e>)`, then per cult `  fa<id> <name>, of g<id> <name>: founded <year> e<id> by f<id> <name> at si<id> <temple name> in s<id> <name>; in c<id> <name>[, …]; faith of c<id> <name> since <year>[, …]; <end part>` with end part `present`, `hidden at si<id> <name> since <year> e<id>` or `ended <year> e<id> suppressed|its realms fell`; "in" and "faith of" list the rows open at E or closed by the cult's ending event, ordered by (since, id) (P-R27); `in none` is printed when the "in" list is empty, and the "faith of" part is left out when empty. Full: every cult in id order. Summary: present first, then hidden, then ended, then id; at most `SUMMARY_CULTS_MAX` (6), then `  and <n> more` (the cults past 6).
+4. **`[civilizations]`** (both levels; not at summary when the world has more than `SUMMARY_LINES_CIVS` civilizations): `  gods: blessed by g<id> <name> e<id>[, …]; cursed by …; champion f<id> <name> e<id>; sent m<id> <name> e<id>; marked si<id> <name> e<id>` (acts naming the realm, parts only when non-empty, at most 4 entries a part then ` and <n> more`); `  faith: fa<id> <name> since <year> e<id>[, …]` when it had one, listing every `faith_of` row the realm ever had, by since. Both are block lines with entity segments. **Order of the realm lines** (P-R26): `allies:`, then `gods:`, `faith:`, `deep:` (12.1), then the rulers.
 5. **The deep in summaries** (12.1).
-6. `[sites]`: shrines, temples and sanctums print as lairs and towers do, with `sacred`/`profane` after a shrine's name, the cult after a temple's or sanctum's, and the ending words `abandoned` (7) and `suppressed` (8).
+6. `[sites]`: shrines, temples and sanctums print as lairs and towers do, with `, sacred` or `, profane` after a shrine's name (`si<id> <name>, sacred: shrine in …`), `, of <ref>` after a temple's or sanctum's name, `<ref>` being the cult as `<name> (fa<id>)` (P-R28), and the ending words `abandoned` (7) and `suppressed` (8).
 7. `[figures]`: roles `champion` and `prophet` in the role counts and lists.
-8. `[stats]` (full; appended in this order): `divine_acts`, `divine_bless`, `divine_curse`, `divine_champion`, `divine_monster`, `divine_mark`, `divine_good`, `divine_neutral`, `divine_evil` (acts by the actor's camp), `divine_creators` (acts by creators), `divine_flares`, `divine_dead` (Σ `dead` of kind 101), `cults_founded`, `cults_spread`, `cults_adopted`, `cults_suppressed`, `cults_hidden`, `cults_present`, `cult_founders_prophets`, `shrines_sacred`, `shrines_profane`, `temples`, `towers_taken_up`, `towers_abandoned`, `renewals_capped` (12.5), `deep_stirred` (12.2).
+8. `[stats]` (full; appended in this order): `divine_acts`, `divine_bless`, `divine_curse`, `divine_champion`, `divine_monster`, `divine_mark`, `divine_good`, `divine_neutral`, `divine_evil` (acts by the actor's camp), `divine_creators` (acts by creators), `divine_flares`, `divine_dead` (Σ `dead` of kind 101), `cults_founded`, `cults_spread`, `cults_adopted`, `cults_suppressed`, `cults_hidden`, `cults_present`, `cult_founders_prophets`, `shrines_sacred`, `shrines_profane`, `temples`, `towers_taken_up`, `towers_abandoned`, `deep_stirred` (12.2). As built (the lead's ruling 3 of the implementation; the test writer's F3): a report reads only the stored rows, so `renewals_capped` (12.5), which leaves no row, is **not printed** (25 stats), and `deep_stirred` is derived from the rows: the flare-up phases whose trigger is a `delving_deepened` or `warren_delved` (only a stir makes one the trigger; a stir whose flare lost to another source is not counted).
 9. **Length**: about +16 block lines at summary (`[pantheon]` ≤ 10, `[cults]` ≤ 8), +1 to 2 lines per realm touched by a god, and the pinned deep events (12.1). Bound: T18 (15.1).
 
 ## 11. Timeline, browser, markers (library) and the viewer
@@ -507,13 +513,13 @@ CREATE TABLE faction (id INTEGER PRIMARY KEY, name TEXT NOT NULL, kind INTEGER N
 
 - **Timeline** (amends P4-01; r9): `std::int64_t faith_at(std::int64_t civ, std::int64_t year) const` (the faction of the `faith_of` row in force, 0 none); `std::vector<std::int64_t> cults_in_at(std::int64_t civ, std::int64_t year) const` (ascending); `std::int64_t cult_status_at(std::int64_t faction, std::int64_t year) const` (0 not founded, 1 present, 2 hidden, 3 ended); `std::int64_t divine_effect_at(std::int64_t civ, std::int64_t year) const` (bit 1 plenty, 2 withering, 4 valour, 8 defeat; read from kinds 100 and 101 with their `years`). `sites_existing` includes kinds 5 to 7.
 - **Browser** (amends P4-05 4.4): tenth kind group **`gods` = 9** for kinds 100 to 108 (`ALL_GROUPS` 0x3FF); 109 and 110 in `figures`. Entities of type 2 (god) and 7 (faction) are selectable; `block` returns the `[pantheon]` or `[cults]` line and the realm `gods:`/`faith:` lines link them.
-- **Markers** (amends P4-04 3.6): glyph **21 `shrine`** (sacred and profane told apart by the hover text), **22 `temple`**, **23 `sanctum`**; `MarkerOptions::shrines` and `temples` (sanctums with temples); `event_symbol` for 100 to 110 plain. `std::string_view shrine_word(bool profane)`: `holy to`, `cursed by`.
+- **Markers** (amends P4-04 3.6): glyph **21 `shrine`** (sacred and profane told apart by the hover text), **22 `temple`**, **23 `sanctum`**; `MarkerOptions::shrines` and `temples` (sanctums with temples); `event_symbol` for 100 to 110 plain. `std::string_view shrine_word(bool profane)`: `holy to`, `cursed by`. As built, the glyph offsets: a shrine at a settlement (+7, +7), a temple (−7, +7), a wild shrine and a sanctum (0, 0); the pixel grids are the engine's (the spec gives none; reading K8 of the references).
 
 ### 11.2 Viewer work (viewer engineer)
 
 1. Markers group boxes `Shrines` and `Temples`; glyphs 21 to 23.
 2. Hover: shrine `<name> (<shrine_word> <god name>), since <year>`; temple `<name> (temple of <cult name>), since <year>`; sanctum `<name> (hidden sanctum of <cult name>), since <year>`; a realm's territory hover gains `, faith: <cult name>` when `faith_at` ≠ 0 at the shown year.
-3. Browser group `Gods`; god and cult blocks.
+3. Browser group `Gods`; god and cult blocks. As built, `EventFilter` has no god or faction field; the viewer filters by participant.
 4. Headless checks **M13** (on a `pantheon-small` world at 512: a shrine and a temple hover at E and absent before their origin years) and **B15** (the `gods` group lists the world's kinds 100 to 108; selecting a god shows its block with links).
 
 ## 12. Follow-ups carried (this stage is the next change to world bytes)
@@ -533,11 +539,11 @@ p = min(10^6, deep_wake_ppm[d − 1] × M div 1000 × L × deep_stir_permille di
 if chance_ppm(D(hist.deep.stir; s, 0, 0), p)  (warrens: hist.deep.warren_stir; t):  stirring(s) = true; pending_flare = s's last delving_deepened (t's last warren_delved)
 ```
 
-In the first tick year of a flare-up whose trigger is that deepening, the stirring candidate wakes in T4 with no `hist.deep.wake` (`warren_wake`) draw, if still a candidate; the kind, gate and take are as P5-07. `stirring` clears at the next Q4. New field `history.monsters.deep_stir_permille` int(0, 1000), start **1000**, code default 0. The flare forces no war (P5-02). **Target FU1**: wakings in years < E − 500 at least 35% of all wakings pooled per sample, with DP2 (25 to 55 worlds) kept; calibration lowers `deep_wake_ppm[2]` if DP2 rises above its bound.
+In the first tick year of a flare-up whose trigger is that deepening, the stirring candidate wakes in T4 with no `hist.deep.wake` (`warren_wake`) draw, if still a candidate; the kind, gate and take are as P5-07. As built: the stirring candidate is tested before the other candidates, and "still a candidate" is P5-07 6.4's test only (a later deepening of the same mine does not cancel the stir); the trigger compared is the deepening that stirred, not a later one. `stirring` clears at the next Q4. New field `history.monsters.deep_stir_permille` int(0, 1000), start 1000, **shipped 700** (calibration, DP2), code default 0; 0 switches the stir off (no draw, no flare). The flare forces no war (P5-02). **Target FU1**: wakings in years < E − 500 at least 35% of all wakings pooled per sample, with DP2 (25 to 55 worlds) kept; calibration lowers `deep_wake_ppm[2]` if DP2 rises above its bound.
 
 ### 12.3 P5-07 critic F4: deepening and lost-hold lines (data, and two value ranges)
 
-- `delving_deepened` (93): `telling` = (s + 4 × d) mod 9 (was (s + d + 1) mod 3); `warren_delved` (98): (t + 4 × d) mod 9. Templates:
+- `delving_deepened` (93): `telling` = (s + 4 × d) mod 9 (was (s + d + 1) mod 3); `warren_delved` (98): (t + 4 × d) mod 9. Here d is P5-07's **old** depth, the depth before this deepening (reading P-R23): with the new depth d' it is (s + 4 × (d' − 1)) mod 9. Templates:
   - 93: `{telling?Following a rich seam, |Year upon year, |By hammer and lamp, |Chasing the silver down, |Shaft by shaft, |Heedless of the old warnings, |With new picks from the forge, |Through a hard generation, |Singing the old delving songs, }{civilization} {depth?worked|sank the shafts of|drove the halls of|broke the floor of} {site} {depth?deeper|below the reach of daylight|down to the mountain's roots|into the oldest dark beneath the world}{telling?, and struck a vein of silver|, and broke into a cavern of crystal|, and felt a cold breath rise from below|, and found the bones of an older people|, and heard hammering where none worked|, and struck black iron|, and found a lake no light had touched|, and lost a crew to a sudden fall|, and found gold in the dark}.` (no verb `delved`, so no `delved the Delvings of`)
   - 98: `{telling?Ever greedy for the dark, |Squabbling and scraping, |Grub by grub and stone by stone, |Whipped on by their chiefs, |Stealing each other's picks, |Gnawing like rats, |Chasing a rumour of gold, |Fleeing the daylight, |In fits of greed and spite, }{civilization} dug the warrens of {@settlement} {depth?deeper|below the reach of daylight|down among the mountain's roots|into the oldest dark beneath the world}{telling?, and ate what they found there|, and found a nest of blind worms|, and lost a dozen in a fall|, and fought over a lump of silver|, and found old bones to gnaw|, and heard something breathing|, and struck a cold black water|, and found a passage no goblin had cut|, and came up shrieking}.`
 - `hold_lost` (96): `{@causes:monster_raid=the raids|After |, }{monster}{telling? came up out of the deep into| rose from below into| broke out of the deeps into| boiled up out of the burrows into| came up the goblins' own tunnels into| rose under the warrens of} {@settlement}{telling?, and tore it from|, and wrested it from|, and took it from|, and took it from|, and took it from|, and tore it from} {civilization}; {dead?no one died|one died|# died}{survivors?, and none escaped|, and one escaped|, and # fled}.` (no `<settlement> of <realm>`, so no `Thark Hold of the Hold of Khairthain`).
@@ -549,21 +555,21 @@ At a waking the order of events becomes: `deep_woken`; the outcome (`deep_sealed
 
 ### 12.5 P5-04a critic F1: a cap on written renewals (amends P5-04a 6.2)
 
-A notable renewal is written only while its alliance row has fewer than `history.alliances.renew_written_max` written renewals (int(0, 100), start **3**, 0 no cap, code default 0); otherwise it is made quietly (P5-07 7.5's `credit_units`, no event, R unchanged). The `[alliances]` line's `renewed <k>` keeps counting every renewal; `[stats]` `renewals_capped` counts the quiet ones made by the cap. **Target FU2**: `alliance_renewed` events a default world median ≤ 8.
+A notable renewal is written only while its alliance row has fewer than `history.alliances.renew_written_max` written renewals (int(0, 100), start 3, **shipped 1** (calibration, FU2), 0 no cap, code default 0); otherwise it is made quietly (P5-07 7.5's `credit_units`, no event, R unchanged). The `[alliances]` line's `renewed <k>` keeps counting every renewal. The quiet ones leave no row, so the stat `renewals_capped` is not printed (10 item 8). **Target FU2**: `alliance_renewed` events a default world median ≤ 8.
 
 ### 12.6 P5-04a critic F5 and the tower lapse (amends P5-06 6.8, P5-04a 21.4; lead ruling L-1 of P5-04a)
 
-1. **A new master** (the rise of 6.8): when the new caster's seat t (c's capital) holds an open kind 4 site of c (a library at t), or t's region holds one (a tower), the caster takes up the one with the smallest id instead of founding: append **`tower_taken_up`** (region of the site; settlement t for a library, else 0; participants f figure, c civilization, s site; cause the death event of the site's last master); the site's master = f. No new site, no name draw (the `hist.figures.tower_name` draw is not made). So a realm has at most one open tower per region.
+1. **A new master** (the rise of 6.8): when the new caster's seat t (c's capital) holds an open kind 4 site of c (a library at t), or t's region holds one (a tower), the caster takes up the one with the smallest id whose last master has died (as built: a take-up candidate needs a dead master) instead of founding: append **`tower_taken_up`** (region of the site; settlement t for a library, else 0; participants f figure, c civilization, s site; cause the death event of the site's last master); the site's master = f. No new site, no name draw (the `hist.figures.tower_name` draw is not made). So a realm has at most one open tower per region.
 2. **A fresh tower's cause**: P5-06 6.8's cause plus the death event of c's last caster when there is one, ascending. `tower_founded`'s template gains `{@causes:figure_died=the death of the last master|After |, }` at its front.
-3. **Lapse**: in figures' tower endings (P5-04a 21.4: T3, T6, Q4), after the tests for 5 and 4: an open kind 4 site whose master died in year d ends when Y ≥ d + `history.figures.tower_lapse_years` (int(0, 10000), start **200**, 0 never, code default 0): append **`tower_abandoned`** (region of the site; settlement for a library; participants s site, c civilization, the master figure; cause the master's death event); `end_site_seam(s, Y, that event, 7)`. Q4: needs `quiet_events_left(c)`, else it waits. A caster whose site has ended writes no book and causes no blight (unchanged).
-4. Books and blights (6.8) use the caster's mastered site.
+3. **Lapse**: in figures' tower endings (P5-04a 21.4: T3, T6, Q4), after the tests for 5 and 4: an open kind 4 site whose master died in year d ends when Y ≥ d + `history.figures.tower_lapse_years` (int(0, 10000), start and shipped **200**, 0 never, code default 0). In T3 the endings run before the rises, so a tower lapses before a new caster of that step can take it up: append **`tower_abandoned`** (region of the site; settlement for a library; participants s site, c civilization, the master figure; cause the master's death event); `end_site_seam(s, Y, that event, 7)`. Q4: needs `quiet_events_left(c)`, else it waits. A caster whose site has ended writes no book and causes no blight (unchanged).
+4. Books and blights (6.8) use the caster's mastered site, and cite the caster's `start_event` there: its `tower_founded`, or its `tower_taken_up` at a tower taken up (P-R24), never the tower's original `tower_founded` in the second case.
 5. **Target FU3**: towers and libraries ended at E ≥ 25% of kind 4 sites pooled per sample; FG7 (P5-06 15.1) kept.
 
 ### 12.7 P5-07 audit A1 and A2 (no world change expected)
 
 - **A1**: `deep_take(ctx, m, t, cause, std::optional<DeepFlightPlan> plan)`: at a waking it uses the plan computed at the gate (P5-07 6.12 item 1) and does not recompute it; a later take computes its own. The FatalError "found no flight" remains only for a later take whose plan is empty after the take was decided (unreachable by construction; kept as a guard).
 - **A2**: a later take (P5-07 6.7) also requires `ctx.visible(waking realm)`.
-- **A3** (coverage): `world-hashes.sh` gains the case **`p5-divine-meddling-1024`** (seed 9, `--divine-activity meddling`; seventeen cases), and validation reports which cases hold a warren waking or a deep flight.
+- **A3** (coverage): r1 planned the `world-hashes.sh` case `p5-divine-meddling-1024` (seed 9, `--divine-activity meddling`). **Not built**: `world-hashes.sh` keeps sixteen cases, and no case uses `--divine-activity meddling` (the P5-08 audit, "Not exercised across compilers", repeats the suggestion as open). Validation reports which cases hold a warren waking or a deep flight.
 
 ### 12.8 Left
 
@@ -611,7 +617,7 @@ A notable renewal is written only while its alliance row has fewer than `history
 | **PN2** | by activity (seeds 0–49) | `meddling` median ≥ 1.8 × normal's; `distant` median ≤ 0.6 × normal's, with at least one act in ≥ 30 of the 50 worlds |
 | **PN3** | every camp acts (design's exit check, strengthened) | a god of each camp acts in ≥ 80 worlds of each sample |
 | **PN4** | kinds | each of the five ≥ 5% of acts pooled; none > 45% |
-| **PN5** | champions | worlds with a champion ≥ 30; ≥ 50% of champions fight (a `battle_led` naming them, a hunt, a slaying) |
+| **PN5** | champions | worlds with a champion ≥ 30; ≥ 50% of champions fight (a `battle_led` naming them, a hunt, a slaying); met only after the lead's champion rulings (6.3's eligibility, 7.5's command; 29 to 31% fought without them) |
 | **PN6** | sent monsters | ≤ 20% of the monsters alive at E; M4a holds |
 | **PN7** | pestilence | `divine_dead` median ≤ 3% of the world's population at E |
 | **PN8** | gods' flare-ups | reported; median ≤ 3 |
@@ -620,7 +626,7 @@ A notable renewal is written only while its alliance row has fewer than `history
 | **CU3** | faith | worlds with a faith ≥ 50 |
 | **CU4** | suppression | worlds with a suppression 20 to 70 |
 | **CU5** | hidden at E | 10 to 50 worlds |
-| **CU6** | founders | prophets ≤ 60% of founders pooled |
+| **CU6** | founders | prophets ≤ 70% of founders pooled over A and B (r1: 60%; restated by the lead, 2026-11-27) |
 | **FU1** | the deep spread (12.2) | wakings before E − 500 ≥ 35% pooled per sample; DP2 kept |
 | **FU2** | renewals (12.5) | `alliance_renewed` median ≤ 8 |
 | **FU3** | towers end (12.6) | ≥ 25% of kind 4 sites ended at E; FG7 kept |
@@ -634,6 +640,8 @@ A notable renewal is written only while its alliance row has fewer than `history
 | **GW4** (guard) | goblin regions at E | median ≤ 12 on each sample; mean ≤ 0.29.0's + 0.3 (evil blessings must not feed the strongest race) |
 | **AL1, AL5, FG5** (guards) | as P5-04a 15.1 and P5-06 15.1 | as there |
 | **timing** | `generate` seed 0 1024 release | ≤ +1.5 s over 0.29.0 |
+
+**As measured** (r2; `docs/reviews/p5-08-calibration.md`, "Recalibration after the champion rules", with the shipped values of 4.1, 4.2, 12.2, 12.5; A / B): PN1 median 13 / 14, max 30 / 28; PN3 good, neutral, evil 98, 100, 91 / 97, 100, 88; PN4 bless, curse, champion, monster, mark 27.0, 33.8, 5.3, 11.0, 22.9 / 26.7, 30.8, 6.3, 11.5, 24.6 (%); PN5 48 / 63 worlds, 71.2% / 72.3% fight; PN6 11.8% / 9.4%; PN7 0.47% / 0.42%; PN8 median 2 / 2; CU1 median 3 in 98 / 99 worlds; CU2 88.1% / 90.7%; CU3 97 / 99; CU4 61 / 59; CU5 14 / 18; CU6 61.0% / 70.7% (66% pooled); FU1 59.0% / 57.4%; FU2 7.5 / 6; FU3 69.1% / 70.0%; C1 26 / 24.5; G2 81.5 / 86.5 standing, 205,953 / 215,146 people; M4a 96 / 98; M4b 77 / 83; T16 0.80 / 0.74; T18 median 662.5 / 657; GW4 12 / 14. PN2: `meddling` 2.0 times and `distant` 0.33 times the default's acts, an act in 50 of 50 `distant` worlds. **Lead rulings on the misses** (2026-11-27, `proposals.md`): CU6 restated as above (a prophet is a fitting founder where a realm has no caster or recorded ruler); DP2 on B (57 worlds against 55) accepted as the average of A and B (53.5); GW4 on B (median 14) carried as a reported guard, not tuned. PN4's champion share is just inside its floor with every champion weight at its cap of 1000.
 
 ### 15.2 Calibration (data only, the engineer, in this order; history replayed on cached geography, checked equal to `generate`)
 
@@ -671,7 +679,7 @@ Reference: **`p5_08_pantheon_reference.py`** (test writer): replays 6.2 to 6.10 
 
 ## 17. Golden values and CI
 
-Every world file and every history golden is re-recorded once, after the cross-preset comparison (generator 0.30.0, schema 14). `p3-03-chronology.txt` moves (the `god` table), but its creator and age names do not. Must not move: `core_vectors.txt`, `p1-0*`, `p3-02-names.txt`. `world-hashes.sh` gains `p5-divine-meddling-1024` (seventeen cases). New CTest entries `worldgen-tests-pantheon` and `-slow-pantheon`.
+Every world file and every history golden is re-recorded once, after the cross-preset comparison (generator 0.30.0, schema 14). `p3-03-chronology.txt` moves (the `god` table), but its creator and age names do not. Must not move: `core_vectors.txt`, `p1-0*`, `p3-02-names.txt`. `world-hashes.sh` keeps its sixteen cases (the meddling case of 12.7 A3 was not added). New CTest entries `worldgen-tests-pantheon` and `-slow-pantheon`.
 
 ## 18. Work split (for cost)
 
@@ -749,3 +757,4 @@ P6 reads, per shrine: its cell, its god, sacred or profane, the deed it marks (t
 
 - r1 (2026-11-27): first draft, for approval.
 - r1a (2026-11-27, integration E1 to E5, lead rulings): 6.8 compares camps for a creator (E2, the engine's reading); 6.10 gains the finish at the end of the history and 6.12 item 5 its T6 run (E3); 6.8, 6.9 and 6.12 item 4 state that a cult founded in a step waits for the next (E4); invariant 8a. E1 (the growth factor on the term, then the cap, 6.5 and 7.1) and E5 (one function for both readers, 9) were engine defects against the text as it stood.
+- r2 (2026-12-03, as built; text only, no rule invented): status line. **Readings** of the integration (`docs/reviews/p5-08-integration-notes.md`), all standing as built by the lead's ruling of 2026-11-28: P-R22 and P-R29 (6.5, figures row: no ruler named from a cult event after a later reign began, nor from any deed once the realm has ended), P-R23 (12.3: d is the old depth), P-R24 (12.6 item 4: a book or blight cites the caster's `start_event`), P-R25 (6.5, 7.1: the divine factor on `force` and `local_force`), P-R26 (10 item 4: order of the realm lines), P-R27 (10 item 3: `in`, `faith of`, `in none`), P-R28 (10 item 6: a site's cult and a shrine's `sacred`/`profane`). **Audit** (`docs/reviews/p5-08-pantheon-cults-audit.md`): A1 accepted as the reading of 7.1 (a quiet step uses its first year; 6.4, 7.1), E1 stated in 7.1; A3 written into P5-04 r6 (6.12, 13 item 13: a mine won and lost in one step). **Champion rulings** (PN5) cited in 6.3; 15.1's PN5 note. **Implementation readings** (`p5-08-impl-notes.md`): the 0/1 choice order of `divine_mark` and `cult_suppressed` (8.2), `renewals_capped` not printed and `deep_stirred` derived (10 item 8, 12.5), `flares` and the `and <n> more` counts (10 items 2, 3), the realm `faith:` line lists every row (10 item 4), the stir's candidate order (12.2), a take-up needs a dead master and endings run before rises (12.6), glyph offsets (11.1), no god or faction field in `EventFilter` (11.2). **Calibrated values** (`p5-08-calibration.md`; shipped data wins): 4.1's favour and wrath weights (r1 starts: favour conquest 400/500/100, craft 600/200/200, death 400/0/600, harvest 700/0/300, lore 500/200/300, oaths 400/400/200, ruin 500/300/200, war 400/500/100, wild 500/0/500; wrath.monster death 500, ruin 400, wild 500), 4.2's column "Shipped", 4.3's deed points (r1: harvest 10/15/10/10, lore 30/20, oaths 15/15, ruin truce −20, wild −8/−15/−25) and the creator's favour (r1 500/300/200); `deep_stir_permille` 700 (12.2), `renew_written_max` 1 (12.5); later changes by P5-11 marked (`cult_spread_permille` 6, `cult_return_years`, two artifact deeds, two cause words). 12.7 A3 and 17: the meddling hash case was not built (sixteen cases). 15.1: CU6 restated to 70% pooled, the measured values and the lead's rulings on DP2 and GW4.

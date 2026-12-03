@@ -331,7 +331,7 @@ Lead's rulings on the measured values:
 
 Order: `release_permille` (F3-1), `abandoned_years` in 30 to 100 and `rebel_abandoned_permille` (F1-1, rebellion worlds), `rebel_defiant_permille` (rebellion worlds, F4-2). After each step every held target of 8.1 is checked; a step that breaks one is undone. **At most 4 sweeps** on seeds 0–49, then A and B once. A miss is reported, not looped on.
 
-As built: three sweeps; `release_permille` 3 → 5, `abandoned_years` 50 → 100, `rebel_abandoned_permille` 3000 → 4000, `rebel_defiant_permille` 300 → 700 (`docs/reviews/fa-01a-calibration.md`).
+As built: three sweeps, counted from r1's interim values (3.1 counts from the values shipped at 0.34.0); `release_permille` 3 → 5, `abandoned_years` 50 → 100, `rebel_abandoned_permille` 3000 → 4000, `rebel_defiant_permille` 300 → 700 (`docs/reviews/fa-01a-calibration.md`).
 
 ## 9. Deferred
 
