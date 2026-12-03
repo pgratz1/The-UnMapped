@@ -297,12 +297,33 @@ uniform float up_bend = 0.45;
 uniform float crown_shade = 0.94;
 uniform float jitter = 0.10;
 uniform vec3 down_tint = vec3(1.06, 0.84, 1.12);
+uniform float card_top_hide = )" + std::to_string(terrain::IMPOSTOR_TOP_HIDE_DEG) + R"(;
+uniform float card_top_full = )" + std::to_string(terrain::IMPOSTOR_TOP_FULL_DEG) + R"(;
+uniform float card_side_full = )" + std::to_string(terrain::IMPOSTOR_SIDE_FULL_DEG) + R"(;
+uniform float card_side_hide = )" + std::to_string(terrain::IMPOSTOR_SIDE_HIDE_DEG) + R"(;
 varying vec3 vary;
 varying vec3 ctint;
 varying vec3 cbark;
+varying flat vec2 card_band;
 void vertex() {
 	int cell = clamp(int(COLOR.a * 31.0 + 0.5), 0, 31);
 	vec4 d = cell_dims[cell];
+	// Headset feedback 3 (P): the cards by view angle (species.hpp,
+	// impostor_card_weights), per instance from the head centre to the
+	// instance's centre; a card keeps the pixels whose dither is in
+	// card_band. The shadow pass casts with the side cards only.
+	{
+		bool top_card = NORMAL.y > 0.9;
+		vec3 cv = unmapped_camera - (MODEL_MATRIX * vec4(0.0, 0.5 * d.y, 0.0, 1.0)).xyz;
+		float ce = degrees(asin(clamp(cv.y / max(length(cv), 0.001), -1.0, 1.0)));
+		float wt = clamp((ce - card_top_hide) / (card_top_full - card_top_hide), 0.0, 1.0);
+		float ws = 1.0 - clamp((ce - card_side_full) / (card_side_hide - card_side_full), 0.0, 1.0);
+		if (IN_SHADOW_PASS) {
+			wt = 0.0;
+			ws = 1.0;
+		}
+		card_band = top_card ? vec2(0.0, wt) : vec2(1.0 - ws, 1.0);
+	}
 	if (NORMAL.y > 0.9) {
 		VERTEX = vec3(VERTEX.x * d.w, d.z, VERTEX.z * d.w);
 		vec4 t = cell_top[cell];
@@ -322,13 +343,24 @@ void vertex() {
 	float h1 = float(hx & 65535u) / 65535.0 - 0.5;
 	float h2 = float(hx >> 16u) / 65535.0 - 0.5;
 	vary = vec3(1.0 + jitter * h1 + 0.5 * jitter * h2, 1.0 + 0.5 * jitter * h2, 1.0 - jitter * h1 + 0.5 * jitter * h2);
+	if (card_band.y <= card_band.x) {
+		VERTEX = vec3(0.0);  // the card is hidden at this angle: no triangles
+	}
 )";
     code += lod_fade_glsl(Part::vertex);
     code += R"(}
 void fragment() {
 )";
     code += lod_fade_glsl(Part::fragment);
-    code += R"(	vec4 a = texture(albedo_tex, UV);
+    code += R"(	{
+		// The LOD switch's dither pattern, shifted so that it does not
+		// line up with the LOD crossfade's.
+		float ct = fract(52.9829189 * fract(dot(FRAGCOORD.xy + vec2(113.0, 71.0), vec2(0.06711056, 0.00583715))));
+		if (ct < card_band.x || ct >= card_band.y) {
+			discard;
+		}
+	}
+	vec4 a = texture(albedo_tex, UV);
 	// Headset feedback 1: the foliage tint only on foliage texels; bark
 	// in a leaf atlas (LOLIPOP's trunk bases) or an impostor (the trunk)
 	// takes the bark's tint, as the model's bark does.

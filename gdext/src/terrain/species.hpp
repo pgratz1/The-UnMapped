@@ -172,6 +172,34 @@ inline constexpr int LOD_TILES = 2;
 // area its instances need; LOD 1 in 64 m tiles as before.
 [[nodiscard]] constexpr int lod_tiles_per_side(int lod) noexcept { return lod == 0 ? 8 : 4; }
 
+// Headset feedback 3 (P): an impostor's cards chosen by view angle. e is the
+// elevation of the line from the camera (unmapped_camera, the head centre,
+// so both eyes agree) down to the instance's centre: 0 at the horizon, 90
+// looking straight down. The top (horizontal) card is drawn on a fraction
+// top of its pixels, 0 at or below TOP_HIDE and 1 at or above TOP_FULL; the
+// side (vertical) cards on a fraction side, 1 at or below SIDE_FULL and 0 at
+// or above SIDE_HIDE; linear between, by a screen-door dither. The two bands
+// do not overlap, so top + side >= 1 at every angle: the top card keeps a
+// pixel where t < top, the sides where t >= 1 - side, and every t is kept by
+// one. The shadow pass draws the side cards only, at every angle. The
+// class shader holds the same rule (impostor_class_shader_code).
+inline constexpr float IMPOSTOR_TOP_HIDE_DEG = 12.0f;
+inline constexpr float IMPOSTOR_TOP_FULL_DEG = 30.0f;
+inline constexpr float IMPOSTOR_SIDE_FULL_DEG = 55.0f;
+inline constexpr float IMPOSTOR_SIDE_HIDE_DEG = 75.0f;
+struct ImpostorCardWeights {
+    float top = 0.0f;
+    float side = 1.0f;
+};
+[[nodiscard]] constexpr ImpostorCardWeights impostor_card_weights(float elevation_deg) noexcept {
+    const auto ramp = [](float a, float b, float x) {
+        const float t = (x - a) / (b - a);
+        return t < 0.0f ? 0.0f : t > 1.0f ? 1.0f : t;
+    };
+    return {ramp(IMPOSTOR_TOP_HIDE_DEG, IMPOSTOR_TOP_FULL_DEG, elevation_deg),
+            1.0f - ramp(IMPOSTOR_SIDE_FULL_DEG, IMPOSTOR_SIDE_HIDE_DEG, elevation_deg)};
+}
+
 // --- 7.6 WOODLAND ------------------------------------------------------------------------
 
 inline constexpr std::array<const char*, 7> WOODLAND_SETS = {"Spruces", "Small spruces", "Pine shrubs", "Small pines",
