@@ -10,6 +10,10 @@ A single-player, first-person, open-world RPG whose world and history are genera
 
 *The world viewer playing the four centuries of one realm's generated history (the Ghuughzuz Horde, seed 42, generator 0.35.0): territory by year, settlements and ruins as markers, and each event as a sentence. Every name, border and war comes from the seed.*
 
+![The 3D terrain preview flying over a generated world](docs/images/v3d-fly-over.gif) ![The 3D terrain preview walking through a forest of the same world](docs/images/v3d-forest-walk.gif)
+
+*The 3D terrain preview on a generated world (seed 42, map size 1024): a fly-over and a walk through a forest. The ground, the woods and every place on it come from the same world file.*
+
 ## Contents
 
 - [The idea](#the-idea)
