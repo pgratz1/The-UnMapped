@@ -418,6 +418,7 @@ private:
     // (ascending, rebuilt from hidden_ whenever it changes, for hidden_in()).
     std::map<std::pair<std::int64_t, std::int64_t>, std::int64_t> hidden_;
     std::set<std::int64_t> faith_moved_;
+    std::map<std::int64_t, std::int64_t> refuges_;  // FA-02 r2 2.3: open refuge site -> its faction
     std::map<std::int64_t, std::vector<std::int64_t>> hidden_by_settlement_;
     std::map<std::pair<std::int64_t, std::int64_t>, std::int64_t> suppressed_;  // P5-11 12.2: (cult, civ) -> last year
     std::vector<std::pair<std::int64_t, std::int64_t>> ended_realms_;  // (civ, ending event) read this step

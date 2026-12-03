@@ -129,6 +129,7 @@ constexpr Range RANGES[] = {
     {"faith_changed", "overlord", 0, 1},
     {"faith_changed", "telling", 0, 2},
     {"cult_uncovered", "telling", 0, 2},
+    {"cult_uncovered", "refuge", 0, 2},  // r2
 };
 
 std::int64_t end_of(const db::RelationRow& r) {
@@ -152,6 +153,11 @@ std::optional<std::string> faith_tables_problem(const FaithTables& t) {
             return 0;
         }
         return t.civ_endings[static_cast<std::size_t>(it - t.civ_ids.begin())];
+    };
+    const auto site_of = [&t](std::int64_t s) -> const db::SiteRow* {
+        return s >= 1 && static_cast<std::uint64_t>(s) <= t.sites.size() && t.sites[static_cast<std::size_t>(s - 1)].id == s
+                   ? &t.sites[static_cast<std::size_t>(s - 1)]
+                   : nullptr;
     };
     const auto faction = [&t](std::int64_t k) -> const db::FactionRow* {
         return k >= 1 && static_cast<std::uint64_t>(k) <= t.factions.size() &&
@@ -224,7 +230,21 @@ std::optional<std::string> faith_tables_problem(const FaithTables& t) {
             return at + "faith_of since_event " + text(s) + " or until_event " + text(r.until_event) + " does not fit";
         }
     }
-    // F3, F4, F7, F8: the events in id order.
+    // F10 (r2): a refuge ends with its faction (sites in id order).
+    for (const db::SiteRow& r : t.sites) {
+        if (r.kind != 7 || log.key(r.origin_event) != "cult_uncovered") {
+            continue;
+        }
+        const db::FactionRow* f = faction(log.role(r.origin_event, "faction"));
+        const bool ok = f != nullptr && (f->status != 3 ? r.ending == 0 && !r.ended_year
+                                                        : r.ending == 7 && r.ending_event == f->ending_event &&
+                                                              r.ended_year == f->ended_year);
+        if (!ok) {
+            return "corrupt table 'site': row " + text(r.id) + ": refuge si" + text(r.id) +
+                   " does not end with its faction";
+        }
+    }
+    // F3, F4, F7, F8, F9: the events in id order.
     for (const db::EventRow& e : t.events) {
         const std::string_view k = log.key(e.id);
         const std::string at = event_at(e.id);
@@ -252,6 +272,25 @@ std::optional<std::string> faith_tables_problem(const FaithTables& t) {
             }
             if (n != 1 || !cites(closed->since_event)) {
                 return at + "cult_uncovered does not close its hiding";
+            }
+            // F9 (r2): the refuge.
+            const std::int64_t refuge = log.value(e.id, "refuge");
+            const std::int64_t s = log.role(e.id, "site");
+            const db::SiteRow* site = site_of(s);
+            const std::int64_t fk = log.role(e.id, "faction");
+            bool ok = (refuge == 0) == (s == 0);
+            if (ok && refuge == 1) {
+                ok = site != nullptr && site->kind == 7 && site->origin_event == e.id && site->region == e.region &&
+                     site->settlement == 0 && site->founder_civ == log.role(e.id, "civilization");
+            } else if (ok && refuge == 2) {
+                const std::string_view ok_kind = site != nullptr ? log.key(site->origin_event) : std::string_view();
+                ok = site != nullptr && site->kind == 7 && site->region == e.region && site->origin_event < e.id &&
+                     site->origin_year <= e.year && (!site->ended_year || *site->ended_year > e.year) &&
+                     (ok_kind == "cult_suppressed" || ok_kind == "cult_uncovered") &&
+                     log.role(site->origin_event, "faction") == fk;
+            }
+            if (!ok) {
+                return at + "cult_uncovered e" + text(e.id) + " and its refuge disagree";
             }
         } else if (k == "faith_changed") {
             const std::int64_t c = log.role(e.id, "civilization");

@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <array>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -334,7 +335,7 @@ void PantheonSubsystem::hidden_endings(StepContext& ctx) {
 // --- 7.2: uncovering -----------------------------------------------------------------------------------------
 
 void PantheonSubsystem::uncoverings(StepContext& ctx) {
-    if (hidden_.empty() || tuning_.uncover_permille == 0) {
+    if (hidden_.empty() || tuning_.uncover_permille == 0 || sites_ == nullptr) {
         return;  // 0: none (no draw)
     }
     std::vector<std::pair<std::pair<std::int64_t, std::int64_t>, std::int64_t>> rows(hidden_.begin(), hidden_.end());
@@ -357,14 +358,65 @@ void PantheonSubsystem::uncoverings(StepContext& ctx) {
         if (!chance_pm(ctx.draw(keys_[UNCOVER], word(k), word(u), 0), p)) {
             continue;
         }
-        const std::int64_t g = cults_[static_cast<std::size_t>(k - 1)].god;
-        EventSpec e = point_event(ctx, "cult_uncovered", s.region, u);
+        const Cult& cult = cults_[static_cast<std::size_t>(k - 1)];
+        const std::int64_t g = cult.god;
+        const std::int64_t r = s.region;
+        // r2: the faithful join the following's open kind 7 site of smallest
+        // id in r (its sanctum or a refuge), else make a new refuge at r's
+        // free height cell (no draw), else scatter.
+        std::int64_t joined = 0;
+        if (cult.status == 2 && cult.sanctum != 0) {
+            if (const auto b = sites_->site_brief(cult.sanctum); b && b->open && b->region == r) {
+                joined = cult.sanctum;
+            }
+        }
+        for (const auto& [site, f] : refuges_) {  // ascending site
+            if (f != k || (joined != 0 && site > joined)) {
+                continue;
+            }
+            if (const auto b = sites_->site_brief(site); b && b->open && b->region == r) {
+                joined = site;
+                break;
+            }
+        }
+        std::int64_t refuge = joined != 0 ? 2 : 0;
+        std::int64_t site_id = joined;
+        std::optional<MonstersSubsystem::HeightCell> cell;
+        std::string name;
+        if (joined == 0) {
+            cell = sites_->height_cell(ctx, r);
+            if (cell) {
+                refuge = 1;
+                site_id = sites_->next_site_id();
+                name = place_name(ctx, state.civ(o).culture, "sanctum_forms", keys_[SITE_NAME], site_id, g);
+            }
+        }
+        EventSpec e = point_event(ctx, "cult_uncovered", r, u);
         e.participants = {Participant{"faction", EntityType::faction, k}, Participant{"god", EntityType::god, g},
                           civ_role("civilization", o), Participant{"settlement", EntityType::settlement, u}};
-        e.values = {(u + o) % 3};
+        if (site_id != 0) {
+            e.participants.push_back(Participant{"site", EntityType::site, site_id});
+        }
+        e.values = {(u + o) % 3, refuge};
         e.causes = {opened};
         const std::int64_t ev = ctx.append(e);
         close_hidden(ctx, k, u, ev);
+        if (refuge == 1) {
+            MonstersSubsystem::SiteSpec spec;
+            spec.id = site_id;
+            spec.kind = 7;
+            spec.name = std::move(name);
+            spec.region = r;
+            spec.x = cell->x;
+            spec.y = cell->y;
+            spec.settlement = 0;
+            spec.founder_civ = o;
+            spec.origin_year = y;
+            spec.origin_event = ev;
+            sites_->open_site(spec);
+            refuges_[site_id] = k;
+        }
+        add(g, o, -tuning_.suppress_points, ev, y);
         stats_.uncovered += 1;
     }
 }

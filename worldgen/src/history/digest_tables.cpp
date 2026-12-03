@@ -774,6 +774,7 @@ private:
         fat.causes = causes;
         fat.relations = t_.relations;
         fat.factions = t_.factions;
+        fat.sites = t_.sites;
         fat.civ_ids = civ_ids;
         fat.civ_endings = ending_of;
         fat.catalogue = &cat;

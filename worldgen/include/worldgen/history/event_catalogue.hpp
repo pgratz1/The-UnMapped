@@ -462,6 +462,7 @@ struct FaithTables {
     std::span<const db::EventCauseRow> causes;
     std::span<const db::RelationRow> relations;
     std::span<const db::FactionRow> factions;
+    std::span<const db::SiteRow> sites;  // r2: F9, F10 (ids 1, 2, ...)
     std::span<const std::int64_t> civ_ids;
     std::span<const std::int64_t> civ_endings;
     const EventCatalogue* catalogue = nullptr;

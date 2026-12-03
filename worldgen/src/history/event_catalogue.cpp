@@ -457,7 +457,8 @@ EventCatalogue build_compiled() {
                                site_role(6, "site", 0, 1)},
                               {"overlord", "telling"}, 0, {}});
     c.kinds.push_back(KindDef{131, "cult_uncovered", true, 1, 1,
-                              {faction(1), god(2, "god"), civ(3, "civilization"), town(4)}, {"telling"}, 0, {}});
+                              {faction(1), god(2, "god"), civ(3, "civilization"), town(4), site_role(5, "site", 0, 1)},
+                              {"telling", "refuge"}, 0, {}});  // r2: the refuge
     return c;
 }
 
@@ -1565,6 +1566,7 @@ db::Result<HistoryView> HistoryView::load(const db::WorldReader& world) {
             fat.causes = causes;
             fat.relations = relation_rows;
             fat.factions = v.faction_rows_;
+            fat.sites = v.site_rows_;
             fat.civ_ids = civ_ids;
             fat.civ_endings = ending_of;
             fat.catalogue = &v.catalogue_;
@@ -2817,7 +2819,7 @@ std::optional<std::string> monster_tables_problem(const MonsterTables& t) {
         const bool kind_origin =
             r.kind == 5   ? ok == "divine_mark"
             : r.kind == 6 ? (ok == "cult_founded" || ok == "cult_adopted" || ok == "faith_changed")
-            : r.kind == 7 ? ok == "cult_suppressed"
+            : r.kind == 7 ? (ok == "cult_suppressed" || ok == "cult_uncovered")  // FA-02 r2: a refuge
                           : (ok == "monster_appeared" || ok == "undead_rose" || ok == "settlement_overrun" ||
                              ok == "deep_woken" || ok == "outpost_built" || ok == "mine_opened" ||
                              ok == "tower_founded" || (r.kind == 1 && ok == "divine_monster"));
@@ -2845,7 +2847,9 @@ std::optional<std::string> monster_tables_problem(const MonsterTables& t) {
         if (r.kind == 4 && r.ending != 0 && r.ending != 4 && r.ending != 5 && r.ending != 7) {  // P5-04a 21.4, P5-08 9
             return at + "ending " + int_text(r.ending) + " is not 0, 4, 5 or 7 for a tower";
         }
-        if ((r.kind == 5 || r.kind == 7) && r.ending != 0) {  // P5-08 9
+        // P5-08 9; FA-02 r2 12.2: a refuge (a kind 7 opened by a 131) may end with 7.
+        const bool refuge = r.kind == 7 && kind_key(r.origin_event) == "cult_uncovered";
+        if ((r.kind == 5 || r.kind == 7) && r.ending != 0 && !(refuge && r.ending == 7)) {
             return at + "ending " + int_text(r.ending) + " is not 0 for a " + (r.kind == 5 ? "shrine" : "sanctum");
         }
         if (r.kind == 6 && r.ending != 0 && r.ending != 4 && r.ending != 7 && r.ending != 8) {
@@ -3572,7 +3576,10 @@ std::optional<std::string> pantheon_tables_problem(const PantheonTables& t) {
         if (r.kind == 6 && participant(r.origin_event, "site") != r.id) {
             return at + "origin_event " + int_text(r.origin_event) + " is not a founding or faith naming it";
         }
-        if (r.kind == 7 && participant(r.origin_event, "sanctum") != r.id) {
+        // FA-02 r2 12.2: or a cult_uncovered naming it as site with refuge 1.
+        if (r.kind == 7 && participant(r.origin_event, "sanctum") != r.id &&
+            !(kind_key(r.origin_event) == "cult_uncovered" && participant(r.origin_event, "site") == r.id &&
+              value(r.origin_event, "refuge") == 1)) {
             return at + "origin_event " + int_text(r.origin_event) + " is not a cult_suppressed naming it as sanctum";
         }
     }

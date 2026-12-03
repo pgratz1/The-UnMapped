@@ -130,6 +130,17 @@ void PantheonSubsystem::end_cult(StepContext& ctx, std::int64_t k, std::int64_t 
     for (const std::int64_t u : towns) {
         close_hidden(ctx, k, u, event);
     }
+    // FA-02 r2 7.1: then its refuges, ascending site, with code 7.
+    std::vector<std::int64_t> refuges;
+    for (const auto& [s, f] : refuges_) {
+        if (f == k) {
+            refuges.push_back(s);
+        }
+    }
+    for (const std::int64_t s : refuges) {
+        sites_->end_site_seam(s, ctx.event_year(event), event, 7);
+        refuges_.erase(s);
+    }
     for (Temple& t : temples_) {
         if (t.open && t.cult == k) {
             end_temple(ctx, t, 7, event);
