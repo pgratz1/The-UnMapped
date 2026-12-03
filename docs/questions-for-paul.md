@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 3, decided 328, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 1, decided 330, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -21,8 +21,6 @@ None.
 | # | Question | Recommendation / what the build does now | Source | Answer |
 | --- | --- | --- | --- | --- |
 | Q-V3D-08-11 | Written confirmation from the WOODLAND author that the permission for the model shapes covers this use (three vegetation sets keep WOODLAND geometry; no WOODLAND texture is used). | Not needed for the merge; wanted before a public release. The sets can be replaced if it does not come. | `docs/specs/v3d-08-ground-cover-and-models.md` 20, `v3d-09-vegetation-variety.md` 17 | open; Paul will ask the author (2026-11-30; the repository is already public) |
-| Q-FA-01-10 | The world critic found two faults in vassalage that show in the history browser: a vassal rebels "abandoned in its hour of need" in the very year its overlord defended it (F1, a rule fault), and in the worlds with the most vassal events none of the submissions, rebellions or releases reaches the summary chronicle (F2, report only). Fix them now in a short follow-up stage FA-01a before faiths, or at the stage close (FA-05)? | Recommended: FA-01a now, with the cheap wording notes (reasons on releases and threat submissions, tribute lines grouped), since faiths builds on these reports. The build merges as it is either way. | `docs/reviews/fa-01-vassalage-world-critic.md` | open |
-| Q-FA-01-11 | A vassal going free because its overlord fell happens in 2 of 200 worlds (the spec aimed at 5% to 40%). Tuning cannot raise it; a rule change could (for example a conquered overlord's vassals always go free rather than passing to the conqueror or ending with it). Accept it as very rare, or change the rule? | Recommended: accept for now and decide at the rarity census of FA-05, with the other rare happenings. | `docs/reviews/fa-01-vassalage-validation.md`, ruling L-V10 | open |
 
 (2026-11-30: Paul answered Q-P5-11a-5 to -8 and Q-P5-11b-1 to -5; the rows are in section 2.)
 
@@ -42,6 +40,15 @@ Work the lead took from the answers (not questions): record a famine or plague i
 
 
 ## 2. Decided
+
+### FA-01 follow-ups (answered by Paul on 2026-12-02)
+
+Recorded in `proposals.md` as "Paul's answers to Q-FA-01-10 and 11".
+
+| # | Question | Recommendation / what the build does now | Source | Answer |
+| --- | --- | --- | --- | --- |
+| Q-FA-01-10 | The world critic found two faults in vassalage that show in the history browser: a vassal rebels "abandoned in its hour of need" in the very year its overlord defended it (F1, a rule fault), and in the worlds with the most vassal events none of the submissions, rebellions or releases reaches the summary chronicle (F2, report only). Fix them now in a short follow-up stage FA-01a before faiths, or at the stage close (FA-05)? | Recommended: FA-01a now, with the cheap wording notes (reasons on releases and threat submissions, tribute lines grouped), since faiths builds on these reports. The build merges as it is either way. | `docs/reviews/fa-01-vassalage-world-critic.md` | Paul, 2026-12-02: "I'm fine with both recommendations." FA-01a now, before faiths. |
+| Q-FA-01-11 | A vassal going free because its overlord fell happens in 2 of 200 worlds (the spec aimed at 5% to 40%). Tuning cannot raise it; a rule change could (for example a conquered overlord's vassals always go free rather than passing to the conqueror or ending with it). Accept it as very rare, or change the rule? | Recommended: accept for now and decide at the rarity census of FA-05, with the other rare happenings. | `docs/reviews/fa-01-vassalage-validation.md`, ruling L-V10 | Paul, 2026-12-02: "I'm fine with both recommendations." Accepted as very rare for now; decided at the FA-05 rarity census. |
 
 ### P5-11a and P5-11b, and V3D-10 (answered by Paul on 2026-11-30 and 2026-11-29)
 

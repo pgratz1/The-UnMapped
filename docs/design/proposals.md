@@ -1975,3 +1975,13 @@ For the design doc, section 5 (Relations): the rules 1 to 8 in a sentence or two
 - Lead rulings at integration (L-V1 to L-V16, `docs/reviews/fa-01-integration-notes.md`), the ones a player can see: a rebellion ended by conquest is lost when the rebel is conquered and neither won nor lost when the overlord is (L-V12); the `vassals:` report line lists ids (L-V11); restated targets: vassal calls joined at least 45% (L-V7), betrayals at most 20% of ended alliances (L-V8), largest bloc at most 620 per mille with the hard bound of 800 unchanged (L-V9); a vassal freed by its overlord's fall is accepted as rare for now (2 worlds in 200) and goes to the rarity census of FA-05 (L-V10).
 - Interim choice: built as above.
 - Status: open (for the design conversation)
+
+### Paul's answers to Q-FA-01-10 and 11
+
+- Date: 2026-12-02
+- Raised by: the lead, from Paul's answers
+- Design doc section: 5 (relations between realms)
+- Problem: two questions left open at the merge of FA-01: whether the world critic's two faults (a rebellion "abandoned" in the year the overlord defended; vassal events missing from the summary) are fixed now or at the stage close, and whether a vassal freed by its overlord's fall (2 of 200 worlds) needs a rule change.
+- Proposal: Paul accepted both recommendations ("I'm fine with both recommendations"): a short follow-up stage FA-01a before FA-02 Faiths, with the cheap wording notes; freed-by-fall stays as built and is decided at the rarity census of FA-05.
+- Interim choice: FA-01a is started.
+- Status: accepted
