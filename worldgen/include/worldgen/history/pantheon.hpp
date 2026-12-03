@@ -35,6 +35,7 @@
 namespace worldgen::history {
 
 class AllianceView;
+class VassalView;
 class ConflictSubsystem;
 class FiguresSubsystem;
 class MonstersSubsystem;
@@ -87,6 +88,12 @@ public:
         (void)state;
         (void)site;
         return true;
+    }
+    // FA-02 2.2: the followings with an open hidden_in row at `settlement`,
+    // ascending. Default empty.
+    [[nodiscard]] virtual std::span<const std::int64_t> hidden_in(std::int64_t settlement) const {
+        (void)settlement;
+        return {};
     }
 };
 
@@ -150,6 +157,13 @@ struct PantheonTuning {
     std::int64_t hide_permille = 400, sanctum_hops = 3;
     GodActs creator;
     std::int64_t cult_return_years = 0;  // P5-11 12.2 (generator 0.31.0); 0: no bar
+    // FA-02 10.2 (generator 0.36.0): appended, optional; these are the code
+    // defaults (0.35.0's behaviour).
+    std::int64_t spread_step_max = 1, vassal_faith = 0, overlord_faith_permille = 1000;
+    std::int64_t convert_permille = 0, convert_regard = 0, convert_margin = 0, convert_min_years = 0;
+    std::array<std::int64_t, 5> temper_convert_permille{1000, 1000, 1000, 1000, 1000};
+    std::int64_t forsake_points = 0, hidden_permille = 0, hidden_towns_max = 0;
+    std::int64_t uncover_permille = 0, uncover_min_years = 50;
 
     friend bool operator==(const PantheonTuning&, const PantheonTuning&) = default;
 };
@@ -166,6 +180,7 @@ struct PantheonStats {
     std::int64_t flares = 0, flares_acted = 0, dead = 0;
     std::int64_t cults_founded = 0, spreads = 0, adopted = 0, suppressed = 0, hidden = 0, ended = 0;
     std::int64_t prophets = 0;
+    std::int64_t changed = 0, gone_under = 0, uncovered = 0;  // FA-02
 };
 
 class PantheonSubsystem final : public Subsystem,
@@ -190,6 +205,8 @@ public:
     void set_alliances(const AllianceView* alliances) noexcept { alliances_ = alliances; }
     // 6.3 champion eligibility: open wars (nullptr: no war counts).
     void set_conflict(const ConflictSubsystem* conflict) noexcept { conflict_ = conflict; }
+    // FA-02 2.2: the vassal bonds (nullptr: no vassal link, as 0.35.0).
+    void set_vassals(const VassalView* vassals) noexcept { vassals_ = vassals; }
 
     [[nodiscard]] std::span<const Step> steps() const override;  // T4, Q4; T6 of the last year (finish)
     void run(StepContext& context) override;
@@ -211,6 +228,8 @@ public:
     [[nodiscard]] std::int64_t faction_god(std::int64_t faction) const override;
     [[nodiscard]] std::int64_t temple_faction(std::int64_t site) const override;
     [[nodiscard]] bool temple_lasts(const State& state, std::int64_t site) const override;
+    // FA-02 2.2.
+    [[nodiscard]] std::span<const std::int64_t> hidden_in(std::int64_t settlement) const override;
 
     // P5-11b 4.1 S, 4.4: the smallest faction k with an open cult_in (k, c)
     // of a cult founded in an earlier step, present (not hidden), of a god
@@ -245,7 +264,7 @@ private:
     struct GodState {
         std::int64_t id = 0, camp = 1, race = 0;  // race: the creator's race, 0 for the pantheon
         std::string name;
-        const GodActs* acts = nullptr;
+        std::int64_t def = -1;  // FA-02 2.2: index into defs_, -1 the tuning's creator record
         std::vector<std::size_t> monster_kinds;  // indexes of MonstersSubsystem::kinds(), data order
         std::optional<std::int64_t> last_act;
         std::int64_t acts_count = 0;
@@ -289,6 +308,7 @@ private:
 
     void prepare(const StepContext& context);
     [[nodiscard]] const GodState& god(std::int64_t id) const;
+    [[nodiscard]] const GodActs& acts_of(const GodState& g) const;
     [[nodiscard]] GodState& god(std::int64_t id);
     [[nodiscard]] std::int64_t race_camp(std::int64_t race) const;
     [[nodiscard]] std::int64_t civ_camp(const StepContext& context, std::int64_t civ) const;
@@ -328,6 +348,23 @@ private:
     void foundings(StepContext& context);
     void spreads(StepContext& context);
     void faiths(StepContext& context);
+    // FA-02 (pantheon_faiths.cpp): the link list of 4, adoption's overlord
+    // test, the faith change of 5.2, going under (6), hidden endings (7.1)
+    // and uncoverings (7.2).
+    struct Link {
+        std::int64_t civ = 0, event = 0;
+    };
+    [[nodiscard]] std::vector<Link> links(std::int64_t a) const;
+    [[nodiscard]] std::int64_t overlord_faith(std::int64_t c) const;  // F(Ov(c)) when vassal_faith, else 0
+    [[nodiscard]] bool hostile(const StepContext& context, std::int64_t k, std::int64_t c) const;
+    bool change_faith(StepContext& context, std::int64_t k, std::int64_t c);
+    void creator_and_rivals(const StepContext& context, std::int64_t g, std::int64_t c, std::int64_t event);
+    void go_under(StepContext& context, std::int64_t k, std::int64_t c, std::int64_t event,
+                  const std::vector<std::int64_t>& temple_towns);
+    void hidden_endings(StepContext& context);
+    void uncoverings(StepContext& context);
+    void close_hidden(StepContext& context, std::int64_t k, std::int64_t u, std::int64_t event);
+    void rebuild_hidden_index();
     // The body of a suppression after its chance draw (6.10, P5-11b 4.2):
     // returns the cult_suppressed.
     std::int64_t suppress(StepContext& context, std::int64_t k, std::int64_t c, std::vector<std::int64_t> causes);
@@ -353,10 +390,11 @@ private:
     FiguresSubsystem* figures_ = nullptr;
     const AllianceView* alliances_ = nullptr;
     const ConflictSubsystem* conflict_ = nullptr;
+    const VassalView* vassals_ = nullptr;
     PantheonTuning tuning_;
     std::vector<PantheonGodDef> defs_;
     bool prepared_ = false;
-    std::array<std::uint64_t, 11> keys_{};
+    std::array<std::uint64_t, 14> keys_{};
     std::int64_t activity_ = 1000;  // A
     std::int64_t threshold_ = 0;    // T_d
     std::vector<std::pair<std::int64_t, std::int64_t>> race_camps_;  // (race id, camp), ascending
@@ -375,6 +413,12 @@ private:
     std::map<std::pair<std::int64_t, std::int64_t>, std::int64_t> latest_;   // (cult, civ) -> its latest cult event
     std::map<std::int64_t, std::pair<std::int64_t, std::int64_t>> faith_of_;  // civ -> (cult, cult_adopted)
     std::map<std::int64_t, std::int64_t> faith_since_;  // P5-11 r4 7.9: civ -> the open faith_of's year
+    // FA-02 2.3: the open hidden_in rows (faction, settlement) -> their
+    // cult_hidden; Moved (1); the followings hidden at each settlement
+    // (ascending, rebuilt from hidden_ whenever it changes, for hidden_in()).
+    std::map<std::pair<std::int64_t, std::int64_t>, std::int64_t> hidden_;
+    std::set<std::int64_t> faith_moved_;
+    std::map<std::int64_t, std::vector<std::int64_t>> hidden_by_settlement_;
     std::map<std::pair<std::int64_t, std::int64_t>, std::int64_t> suppressed_;  // P5-11 12.2: (cult, civ) -> last year
     std::vector<std::pair<std::int64_t, std::int64_t>> ended_realms_;  // (civ, ending event) read this step
     std::int64_t pending_flare_ = 0;

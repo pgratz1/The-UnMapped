@@ -184,6 +184,16 @@ Schema temper_schema(std::int64_t min, std::int64_t max) {
     return Schema(std::move(fields));
 }
 
+// FA-02 10.2: a temper record with every field `v`, the default of an
+// optional temper record.
+Value temper_default(std::int64_t v) {
+    Record r;
+    for (const std::string_view name : TEMPER_FIELDS) {
+        r.add(std::string(name), Value::integer(v));
+    }
+    return Value::record(std::move(r));
+}
+
 // --- race (P3-01 section 3) ---------------------------------------------------------
 
 constexpr std::string_view SITE_WEIGHT_FIELDS[] = {"fertility", "forage", "timber", "ore", "fresh_water"};
@@ -2111,6 +2121,20 @@ Schema history_pantheon_schema() {
         i("sanctum_hops", 0, 8),
         Field::required("creator", Type::record(Schema(god_act_fields(), god_act_checks()))),
         i("cult_return_years", 0, 10000),  // P5-11 12.2 (generator 0.31.0)
+        // FA-02 10.2 (generator 0.36.0): appended, optional (absent = the code default).
+        Field::optional("spread_step_max", Type::integer(1, 16), Value::integer(1)),
+        Field::optional("vassal_faith", Type::integer(0, 1), Value::integer(0)),
+        Field::optional("overlord_faith_permille", Type::integer(0, 4000), Value::integer(1000)),
+        Field::optional("convert_permille", Type::integer(0, 1000), Value::integer(0)),
+        Field::optional("convert_regard", Type::integer(0, 100000), Value::integer(0)),
+        Field::optional("convert_margin", Type::integer(0, 100000), Value::integer(0)),
+        Field::optional("convert_min_years", Type::integer(0, 10000), Value::integer(0)),
+        Field::optional("temper_convert_permille", Type::record(temper_schema(0, 4000)), temper_default(1000)),
+        Field::optional("forsake_points", Type::integer(0, 100000), Value::integer(0)),
+        Field::optional("hidden_permille", Type::integer(0, 1000), Value::integer(0)),
+        Field::optional("hidden_towns_max", Type::integer(0, 8), Value::integer(0)),
+        Field::optional("uncover_permille", Type::integer(0, 1000), Value::integer(0)),
+        Field::optional("uncover_min_years", Type::integer(1, 10000), Value::integer(50)),
     };
     std::vector<Check> checks{
         Check{"pantheon_flare_above_act",
@@ -2126,6 +2150,14 @@ Schema history_pantheon_schema() {
                   if (r.get_int("act_threshold") > r.get_int("regard_max")) {
                       return "act_threshold " + int_text(r.get_int("act_threshold")) + " is above regard_max " +
                              int_text(r.get_int("regard_max"));
+                  }
+                  return std::nullopt;
+              }},
+        Check{"pantheon_hidden",
+              [](const Record& r) -> std::optional<std::string> {
+                  if (r.get_int("hidden_permille") > 0 && r.get_int("hidden_towns_max") == 0) {
+                      return "hidden_permille " + int_text(r.get_int("hidden_permille")) +
+                             " needs hidden_towns_max above 0";
                   }
                   return std::nullopt;
               }},

@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <deque>
+#include <set>
 #include <string>
 #include <utility>
 
@@ -119,6 +120,15 @@ void PantheonSubsystem::end_cult(StepContext& ctx, std::int64_t k, std::int64_t 
     cult.ending_event = event;
     if (god(cult.god).live_cult == k) {
         god(cult.god).live_cult = 0;
+    }
+    // FA-02 7.1: the following's end closes its hidden rows, ascending
+    // settlement, before its temples.
+    std::vector<std::int64_t> towns;
+    for (auto it = hidden_.lower_bound({k, 0}); it != hidden_.end() && it->first.first == k; ++it) {
+        towns.push_back(it->first.second);
+    }
+    for (const std::int64_t u : towns) {
+        close_hidden(ctx, k, u, event);
     }
     for (Temple& t : temples_) {
         if (t.open && t.cult == k) {
@@ -315,7 +325,8 @@ void PantheonSubsystem::foundings(StepContext& ctx) {
 // --- 6.8 -------------------------------------------------------------------------------------------------------
 
 void PantheonSubsystem::spreads(StepContext& ctx) {
-    if (alliances_ == nullptr || cults_.empty()) {
+    const bool vassal_links = vassals_ != nullptr && tuning_.vassal_faith == 1;
+    if ((alliances_ == nullptr && !vassal_links) || cults_.empty()) {
         return;
     }
     const std::int64_t nk = settled_cults_;  // E4: not the cults founded in this step
@@ -325,16 +336,23 @@ void PantheonSubsystem::spreads(StepContext& ctx) {
             continue;
         }
         const std::int64_t g = cults_[static_cast<std::size_t>(k - 1)].god;
-        for (std::int64_t a = 1; a <= nc; ++a) {
+        // FA-02 4: the sources are the realms holding k at the start of the
+        // pass; a realm reached in this step is no source.
+        std::set<std::int64_t> sources;
+        for (auto it = cult_in_.lower_bound({k, 0}); it != cult_in_.end() && it->first.first == k; ++it) {
+            sources.insert(it->first.second);
+        }
+        std::int64_t n = 0;
+        for (std::int64_t a = 1; a <= nc && n < tuning_.spread_step_max; ++a) {
             if (!alive_visible(ctx, a) || cult_in(k, a)) {
                 continue;
             }
             std::int64_t from = 0;
             std::int64_t link = 0;
-            for (const auto& [c, ev] : alliances_->partners(a)) {  // ascending c
-                if (cult_in(k, c)) {
-                    from = c;
-                    link = ev;
+            for (const Link& l : links(a)) {  // ascending civilization
+                if (sources.count(l.civ) != 0) {
+                    from = l.civ;
+                    link = l.event;
                     break;
                 }
             }
@@ -370,7 +388,7 @@ void PantheonSubsystem::spreads(StepContext& ctx) {
             latest_[{k, a}] = ev;
             ctx.state().open_relation(cult_key(k, a, "cult_in"), ev);
             stats_.spreads += 1;
-            break;  // at most one spread per cult per step
+            ++n;  // FA-02 4: at most spread_step_max spreads per cult per step
         }
     }
 }
@@ -410,9 +428,16 @@ void PantheonSubsystem::faiths(StepContext& ctx) {
         const std::int64_t capital = state.civ(c).capital;
         const bool capital_ok = capital != 0 && standing(state.settlement(capital)) &&
                                 ctx.visible(state.settlement(capital));
-        if (faith == faith_of_.end() && capital_ok && (regard(g, c) >= tuning_.adopt_regard || founding_realm == c)) {
-            const std::int64_t p = over_step(
-                ctx, floor_div(checked_mul(tuning_.adopt_permille, temper_factor(tuning_.temper_adopt_permille)), 1000));
+        // FA-02 5.1: the overlord's faith makes a vassal eligible and leans it.
+        const bool lean = overlord_faith(c) == k;
+        if (faith == faith_of_.end() && faith_moved_.count(c) == 0 && capital_ok &&
+            (regard(g, c) >= tuning_.adopt_regard || founding_realm == c || lean)) {
+            std::int64_t p = std::min<std::int64_t>(
+                1000000, floor_div(checked_mul(tuning_.adopt_permille, temper_factor(tuning_.temper_adopt_permille)), 1000));
+            if (lean) {
+                p = std::min<std::int64_t>(1000000, floor_div(checked_mul(p, tuning_.overlord_faith_permille), 1000));
+            }
+            p = over_step(ctx, std::min<std::int64_t>(p, 1000));
             if (chance_pm(ctx.draw(keys_[ADOPT], word(k), word(c), 0), p)) {
                 const Settlement& t = state.settlement(capital);
                 const std::int64_t s = has_open_temple(capital) ? 0 : sites_->next_site_id();
@@ -447,37 +472,21 @@ void PantheonSubsystem::faiths(StepContext& ctx) {
                 latest_[{k, c}] = ev;
                 ctx.state().open_relation(cult_key(k, c, "faith_of"), ev);
                 add(g, c, tuning_.faith_points, ev, y);
-                // The gods of the opposed camp, ascending, and the realm's
-                // creator when its camp differs from g's.
-                const std::int64_t camp_g = god(g).camp;
-                std::int64_t creator = 0;
-                for (const GodState& x : gods_) {
-                    creator = x.race == state.civ(c).race ? x.id : creator;
-                }
-                bool creator_done = false;
-                for (const GodState& x : gods_) {
-                    if (opposed_camps(x.camp, camp_g)) {
-                        add(x.id, c, -tuning_.rival_faith_points, ev, y);
-                        creator_done = creator_done || x.id == creator;
-                    }
-                }
-                if (creator != 0 && !creator_done && god(creator).camp != camp_g) {
-                    add(creator, c, -tuning_.rival_faith_points, ev, y);
-                }
+                creator_and_rivals(ctx, g, c, ev);
+                faith_moved_.insert(c);  // FA-02 1
                 stats_.adopted += 1;
                 continue;  // at most one of these per step
             }
         }
-        // Suppression.
-        if (faith != faith_of_.end() && faith->second.first == k) {
+        // FA-02 5.2: a change of faith.
+        if (change_faith(ctx, k, c)) {
+            continue;
+        }
+        // Suppression (FA-02 5.3: F(c) read after 5.1 and 5.2).
+        if (const auto f = faith_of_.find(c); f != faith_of_.end() && f->second.first == k) {
             continue;  // never the realm's own faith
         }
-        bool hostile = opposed_camps(god(g).camp, civ_camp(ctx, c));
-        if (!hostile && faith != faith_of_.end()) {
-            const std::int64_t other_god = cults_[static_cast<std::size_t>(faith->second.first - 1)].god;
-            hostile = opposed_camps(god(other_god).camp, god(g).camp);
-        }
-        if (!hostile) {
+        if (!hostile(ctx, k, c)) {
             continue;
         }
         const std::int64_t p = over_step(
@@ -530,9 +539,11 @@ std::int64_t PantheonSubsystem::suppress(StepContext& ctx, std::int64_t k, std::
         ctx.state().close_relation(cult_key(k, c, "cult_in"), ev);
         cult_in_.erase({k, c});
         latest_.erase({k, c});
+        std::vector<std::int64_t> temple_towns;  // FA-02 6: ascending temple site
         for (Temple& t : temples_) {
             if (t.open && t.cult == k && state.settlement(t.settlement).owner_civ == c) {
                 end_temple(ctx, t, 8, ev);
+                temple_towns.push_back(t.settlement);
             }
         }
         // 2. The last realm: hidden at a sanctum, or the cult ends.
@@ -560,6 +571,7 @@ std::int64_t PantheonSubsystem::suppress(StepContext& ctx, std::int64_t k, std::
         }
         add(g, c, -tuning_.suppress_points, ev, y);
         stats_.suppressed += 1;
+        go_under(ctx, k, c, ev, temple_towns);  // FA-02 6
         return ev;
     }
 }

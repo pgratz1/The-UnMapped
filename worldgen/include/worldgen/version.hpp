@@ -69,8 +69,10 @@ namespace worldgen {
 // (vassalage, kinds 121 to 128, streams 133 to 139, schema 16 with the
 // relation kind vassal); 0.34.0 until FA-01a (vassalage follow-ups:
 // abandonment, release reasons, refusal and rebellion motives, tribute
-// period); now 0.35.0.
-inline constexpr std::string_view GENERATOR_VERSION = "0.35.0";
+// period); 0.35.0 until FA-02 (faiths: spread links, the change of faith,
+// hidden worship in towns, kinds 129 to 131, streams 140 to 142, schema 17
+// with the relation kind hidden_in); now 0.36.0.
+inline constexpr std::string_view GENERATOR_VERSION = "0.36.0";
 
 // Returns GENERATOR_VERSION (P0-02 5.5). A world is only guaranteed
 // reproducible under the same generator version (design doc section 4).

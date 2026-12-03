@@ -19,6 +19,7 @@ occasions = [
     { kind = "cult_adopted", role = "civilization", chance_permille = 1000, bearer = "site", classes = { arms = 0, armour = 0, regalia = 0, relic = 1000, staff = 0 }, god_camp = "evil" },
     { kind = "divine_curse", role = "civilization", chance_permille = 1000, bearer = "realm", classes = { arms = 600, armour = 350, regalia = 50, relic = 0, staff = 0 }, god_camp = "evil" },
     { kind = "divine_mark", role = "civilization", chance_permille = 1000, bearer = "realm", classes = { arms = 550, armour = 400, regalia = 50, relic = 0, staff = 0 }, god_camp = "evil" },
+    { kind = "faith_changed", role = "civilization", chance_permille = 500, bearer = "site", classes = { arms = 0, armour = 0, regalia = 0, relic = 1000, staff = 0 }, god_camp = "evil" },
 ]
 forge_chance_permille = 2000
 realm_rest_years = 30

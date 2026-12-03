@@ -447,6 +447,17 @@ EventCatalogue build_compiled() {
     c.kinds.push_back(KindDef{127, "vassal_absorbed", true, 1, 2, pair_of("vassal", "overlord"), {"years", "telling"}, 0, {}});
     c.kinds.push_back(KindDef{128, "overlord_defended", true, 0, 0,
                               {civ(1, "overlord"), civ(2, "vassal"), civ(3, "enemy")}, {"telling"}, 0, {}});
+    // FA-02 11.1 (generator 0.36.0): kinds 129 to 131, the faiths.
+    const auto town = [](std::int64_t seq) { return role(seq, "settlement", EntityType::settlement, 1, 1); };
+    c.kinds.push_back(KindDef{129, "cult_hidden", true, 1, 1, {faction(1), god(2, "god"), civ(3, "civilization"), town(4)},
+                              {"telling"}, 0, {}});
+    c.kinds.push_back(KindDef{130, "faith_changed", true, 1, 1,
+                              {civ(1, "civilization"), role(2, "faction", EntityType::faction, 1, 1), god(3, "god"),
+                               role(4, "former", EntityType::faction, 1, 1), god(5, "former_god"),
+                               site_role(6, "site", 0, 1)},
+                              {"overlord", "telling"}, 0, {}});
+    c.kinds.push_back(KindDef{131, "cult_uncovered", true, 1, 1,
+                              {faction(1), god(2, "god"), civ(3, "civilization"), town(4)}, {"telling"}, 0, {}});
     return c;
 }
 
@@ -1544,6 +1555,20 @@ db::Result<HistoryView> HistoryView::load(const db::WorldReader& world) {
             vt.civ_endings = ending_of;
             vt.catalogue = &v.catalogue_;
             if (std::optional<std::string> why = vassal_tables_problem(vt)) {
+                view_fail(*why);
+            }
+            // FA-02 12.2 (schema 17), after the vassal checks.
+            FaithTables fat;
+            fat.events = event_rows;
+            fat.participants = participants;
+            fat.values = values;
+            fat.causes = causes;
+            fat.relations = relation_rows;
+            fat.factions = v.faction_rows_;
+            fat.civ_ids = civ_ids;
+            fat.civ_endings = ending_of;
+            fat.catalogue = &v.catalogue_;
+            if (std::optional<std::string> why = faith_tables_problem(fat)) {
                 view_fail(*why);
             }
             v.relation_rows_ = relation_rows;  // FA-01a 4.2
@@ -2791,7 +2816,7 @@ std::optional<std::string> monster_tables_problem(const MonsterTables& t) {
         // a cult_suppressed (checked again by pantheon_tables_problem).
         const bool kind_origin =
             r.kind == 5   ? ok == "divine_mark"
-            : r.kind == 6 ? (ok == "cult_founded" || ok == "cult_adopted")
+            : r.kind == 6 ? (ok == "cult_founded" || ok == "cult_adopted" || ok == "faith_changed")
             : r.kind == 7 ? ok == "cult_suppressed"
                           : (ok == "monster_appeared" || ok == "undead_rose" || ok == "settlement_overrun" ||
                              ok == "deep_woken" || ok == "outpost_built" || ok == "mine_opened" ||

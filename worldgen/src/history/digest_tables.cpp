@@ -766,6 +766,20 @@ private:
         if (std::optional<std::string> why = vassal_tables_problem(vt)) {
             throw Corrupt{*why};
         }
+        // FA-02 12.2 (schema 17), after the vassal checks.
+        FaithTables fat;
+        fat.events = events;
+        fat.participants = participants;
+        fat.values = values;
+        fat.causes = causes;
+        fat.relations = t_.relations;
+        fat.factions = t_.factions;
+        fat.civ_ids = civ_ids;
+        fat.civ_endings = ending_of;
+        fat.catalogue = &cat;
+        if (std::optional<std::string> why = faith_tables_problem(fat)) {
+            throw Corrupt{*why};
+        }
     }
 
     void gods_and_races() const {

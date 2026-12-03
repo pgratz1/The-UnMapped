@@ -86,6 +86,7 @@ add_library(worldgen STATIC
     src/history/figures.cpp
     src/history/pantheon.cpp
     src/history/pantheon_cults.cpp
+    src/history/pantheon_faiths.cpp
     src/history/artifacts.cpp
     src/history/artifacts_moves.cpp
     src/history/artifacts_corrupt.cpp
@@ -93,6 +94,7 @@ add_library(worldgen STATIC
     src/history/artifact_checks.cpp
     src/history/vassalage.cpp
     src/history/vassalage_checks.cpp
+    src/history/faith_checks.cpp
     src/history/engine.cpp
     src/history/event_catalogue.cpp
     src/history/inputs.cpp

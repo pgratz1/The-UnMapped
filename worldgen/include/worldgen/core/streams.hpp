@@ -218,8 +218,13 @@ inline constexpr std::string_view hist_vassalage_protect = "hist.vassalage.prote
 inline constexpr std::string_view hist_vassalage_rebel = "hist.vassalage.rebel";
 inline constexpr std::string_view hist_vassalage_release = "hist.vassalage.release";
 inline constexpr std::string_view hist_vassalage_absorb = "hist.vassalage.absorb";
+// FA-02 10.1 (streams 140 to 142): a suppressed following going under in
+// towns, a realm's change of faith and the uncovering of hidden faithful.
+inline constexpr std::string_view hist_pantheon_go_under = "hist.pantheon.go_under";
+inline constexpr std::string_view hist_pantheon_convert = "hist.pantheon.convert";
+inline constexpr std::string_view hist_pantheon_uncover = "hist.pantheon.uncover";
 // Every registered name, in registration order.
-inline constexpr std::array<std::string_view, 139> all_stream_names = {
+inline constexpr std::array<std::string_view, 142> all_stream_names = {
     test_hash,
     test_noise,
     test_wide,
@@ -359,6 +364,9 @@ inline constexpr std::array<std::string_view, 139> all_stream_names = {
     hist_vassalage_rebel,
     hist_vassalage_release,
     hist_vassalage_absorb,
+    hist_pantheon_go_under,
+    hist_pantheon_convert,
+    hist_pantheon_uncover,
 };
 
 }  // namespace worldgen::streams

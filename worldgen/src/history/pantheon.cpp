@@ -38,11 +38,12 @@ namespace {
 // T6 only for the finish of the history's last year (integration E3).
 constexpr std::array<Step, 3> STEPS = {Step::t4, Step::t6, Step::q4};
 
-constexpr std::array<std::string_view, 11> STREAM_NAMES = {
+constexpr std::array<std::string_view, 14> STREAM_NAMES = {
     streams::hist_pantheon_act,         streams::hist_pantheon_kind,       streams::hist_pantheon_flare,
     streams::hist_pantheon_monster_kind, streams::hist_pantheon_site_name, streams::hist_pantheon_cult_found,
     streams::hist_pantheon_cult_name,   streams::hist_pantheon_cult_spread, streams::hist_pantheon_adopt,
-    streams::hist_pantheon_suppress,    streams::hist_pantheon_hide,
+    streams::hist_pantheon_suppress,    streams::hist_pantheon_hide,       streams::hist_pantheon_go_under,
+    streams::hist_pantheon_convert,     streams::hist_pantheon_uncover,
 };
 
 constexpr std::array<std::string_view, 5> KIND_KEYS = {"bless", "curse", "champion", "monster", "mark"};
@@ -149,6 +150,20 @@ PantheonTuning pantheon_tuning_from(const data::ContentSet& content) {
     t.sanctum_hops = r.get_int("sanctum_hops");
     t.creator = acts_from(r.get_record("creator"));
     t.cult_return_years = r.get_int("cult_return_years");  // P5-11 12.2
+    // FA-02 10.2: optional fields; the schema applies the code defaults.
+    t.spread_step_max = r.get_int("spread_step_max");
+    t.vassal_faith = r.get_int("vassal_faith");
+    t.overlord_faith_permille = r.get_int("overlord_faith_permille");
+    t.convert_permille = r.get_int("convert_permille");
+    t.convert_regard = r.get_int("convert_regard");
+    t.convert_margin = r.get_int("convert_margin");
+    t.convert_min_years = r.get_int("convert_min_years");
+    t.temper_convert_permille = temper_record(r.get_record("temper_convert_permille"));
+    t.forsake_points = r.get_int("forsake_points");
+    t.hidden_permille = r.get_int("hidden_permille");
+    t.hidden_towns_max = r.get_int("hidden_towns_max");
+    t.uncover_permille = r.get_int("uncover_permille");
+    t.uncover_min_years = r.get_int("uncover_min_years");
     return t;
 }
 
@@ -221,17 +236,17 @@ void PantheonSubsystem::prepare(const StepContext& ctx) {
         const bool creator = row.id <= static_cast<std::int64_t>(in.races.size());
         g.race = creator ? (row.race != 0 ? row.race : row.id) : 0;
         if (creator) {
-            g.acts = &tuning_.creator;
+            g.def = -1;
         } else {
             if (pantheon_index >= static_cast<std::int64_t>(defs_.size())) {
                 fail("history: pantheon: god " + int_text(row.id) + " has no god definition");
             }
-            g.acts = &defs_[static_cast<std::size_t>(pantheon_index)].acts;
+            g.def = pantheon_index;  // FA-02 2.2 (P5-08 audit A2): an index, not a pointer
             ++pantheon_index;
         }
         if (sites_ != nullptr) {
             const std::span<const MonsterKindDef> kinds = sites_->kinds();
-            for (const std::string& key : g.acts->monsters) {
+            for (const std::string& key : acts_of(g).monsters) {
                 for (std::size_t k = 0; k < kinds.size(); ++k) {
                     if (kinds[k].key == key) {
                         g.monster_kinds.push_back(k);
@@ -248,8 +263,8 @@ void PantheonSubsystem::prepare(const StepContext& ctx) {
     }
     // 6.2: the deeds by kind, ascending god, then deed index.
     for (const GodState& g : gods_) {
-        for (std::size_t d = 0; d < g.acts->deeds.size(); ++d) {
-            deeds_by_kind_[g.acts->deeds[d].kind].emplace_back(g.id, d);
+        for (std::size_t d = 0; d < acts_of(g).deeds.size(); ++d) {
+            deeds_by_kind_[acts_of(g).deeds[d].kind].emplace_back(g.id, d);
         }
     }
     placenames_ = stages::placename_data_from(ctx.content());
@@ -261,6 +276,16 @@ const PantheonSubsystem::GodState& PantheonSubsystem::god(std::int64_t id) const
         fail("history: pantheon: god " + int_text(id) + " does not exist");
     }
     return gods_[static_cast<std::size_t>(id - 1)];
+}
+
+const GodActs& PantheonSubsystem::acts_of(const GodState& g) const {
+    if (g.def < 0) {
+        return tuning_.creator;
+    }
+    if (static_cast<std::size_t>(g.def) >= defs_.size()) {
+        fail("history: pantheon: god " + int_text(g.id) + " has no god definition");
+    }
+    return defs_[static_cast<std::size_t>(g.def)].acts;
 }
 
 PantheonSubsystem::GodState& PantheonSubsystem::god(std::int64_t id) {
@@ -346,9 +371,11 @@ void PantheonSubsystem::run(StepContext& ctx) {
         pending_flare_ = 0;  // 6.6
         flared_ = {0, 0, 0};
     }
+    faith_moved_.clear();  // FA-02 1: Moved is per step
     read_log(ctx);
     endings(ctx);  // 6.10, first after the log
     temples(ctx);
+    hidden_endings(ctx);  // FA-02 7.1
     fade(ctx);
     if (ctx.step() == Step::q4) {
         flare(ctx);
@@ -357,8 +384,9 @@ void PantheonSubsystem::run(StepContext& ctx) {
     // candidate for spread, faith or suppression until the next step.
     settled_cults_ = static_cast<std::int64_t>(cults_.size());
     foundings(ctx);  // 6.7
-    spreads(ctx);    // 6.8
-    faiths(ctx);     // 6.9
+    spreads(ctx);    // 6.8, FA-02 4
+    faiths(ctx);     // 6.9, FA-02 5 and 6
+    uncoverings(ctx);  // FA-02 7.2
 }
 
 // --- Regard (6.2) ------------------------------------------------------------------------------------------
@@ -400,6 +428,7 @@ void PantheonSubsystem::finish(StepContext& ctx) {
     }
     endings(ctx);
     temples(ctx);
+    hidden_endings(ctx);  // FA-02 2.1
 }
 
 void PantheonSubsystem::read_log(StepContext& ctx) {
@@ -422,7 +451,7 @@ void PantheonSubsystem::read_log(StepContext& ctx) {
             continue;
         }
         for (const auto& [g, di] : it->second) {
-            const GodDeed& d = god(g).acts->deeds[di];
+            const GodDeed& d = acts_of(god(g)).deeds[di];
             const std::vector<std::int64_t> receivers = ctx.event_participants(e, d.role);
             for (const std::int64_t r : receivers) {
                 if (r == 0 || r > civ_count(state)) {
@@ -638,7 +667,7 @@ bool PantheonSubsystem::eligible(const StepContext& ctx, std::size_t kind, std::
 
 std::array<std::int64_t, 3> PantheonSubsystem::kind_weights(const StepContext& ctx, std::int64_t g, std::int64_t c,
                                                             bool favourable) const {
-    const GodActs& a = *god(g).acts;
+    const GodActs& a = acts_of(god(g));
     std::array<std::int64_t, 3> w = favourable ? a.favour : a.wrath;
     const std::array<std::size_t, 3> kinds = favourable ? std::array<std::size_t, 3>{BLESS, CHAMPION, MARK}
                                                         : std::array<std::size_t, 3>{CURSE, MONSTER, MARK};
@@ -748,7 +777,7 @@ void PantheonSubsystem::apply(StepContext& ctx, const Intervention& iv) {
     std::stable_sort(causes.begin(), causes.end());
     const std::int64_t telling = (c + god(g).acts_count) % 3;
     const std::int64_t script = iv.scripted ? 1 : 0;
-    const GodActs& acts = *god(g).acts;
+    const GodActs& acts = acts_of(god(g));
     const std::int64_t region = act_region(ctx, kind, g, c, lead);
     if (region == 0) {
         impossible();
