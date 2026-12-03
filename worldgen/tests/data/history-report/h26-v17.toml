@@ -23220,7 +23220,7 @@ year = 8000
 kind = "alliance_formed"
 phase = 14
 parts = [["ally_a", 2], ["ally_b", 3]]
-values = [1, 150, 2]
+values = [3, 150, 2]
 causes = [4]
 
 [[event]]
@@ -23229,7 +23229,7 @@ year = 8000
 kind = "alliance_formed"
 phase = 14
 parts = [["ally_a", 3], ["ally_b", 9]]
-values = [1, 150, 2]
+values = [3, 150, 2]
 causes = [6]
 
 [[event]]

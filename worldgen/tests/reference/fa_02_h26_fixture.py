@@ -95,7 +95,7 @@ class Era:
         raise AssertionError((a, b, kind))
 
     def alliance(self, a, b, y):
-        e = self.b.add("alliance_formed", y, (("ally_a", a), ("ally_b", b)), (1, 150, 2), (self.b.t_civ(a)[7],))
+        e = self.b.add("alliance_formed", y, (("ally_a", a), ("ally_b", b)), (3, 150, 2), (self.b.t_civ(a)[7],))   # basis 3 friendship (integration part 2: basis 1 needs a foe)
         self.rel(3, a, 3, b, "alliance", y, e)
         return e
 

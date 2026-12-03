@@ -1406,6 +1406,12 @@ def violations(res, gods_data, tuning, creator_title=None, region_names=(), age_
                 fg = x.one(cc, "god")
                 ok = (k == "cult_suppressed" and fg == g and sign < 0) or (k == "cult_adopted" and (
                     (fg == g and sign > 0) or (fg != g and sign < 0)))
+            # FA-02 15 item 11 (5.2 item 5, 7.2; 0.36.0): a faith_changed raises its new god and lowers the others; a
+            # cult_uncovered lowers the following's god
+            if k == "faith_changed" and x.one(cc, "civilization") == c:
+                ok = ok or ((sign > 0) if x.one(cc, "god") == g else (sign < 0))
+            if k == "cult_uncovered" and x.one(cc, "civilization") == c and x.one(cc, "god") == g and sign < 0:
+                ok = True
             for d in deeds_of(g):
                 if d["kind"] != k or d["points"] * sign <= 0:
                     continue
@@ -1503,7 +1509,7 @@ def violations(res, gods_data, tuning, creator_title=None, region_names=(), age_
     for q in cult_in:
         if x.kind(q[7]) not in ("cult_founded", "cult_spread"):
             out.append("6: cult_in %s opened by e%d (%s)" % (q[:5], q[7], x.kind(q[7])))
-    allied = [q for q in x.rel if q[4] in ("alliance", "trade")]
+    allied = [q for q in x.rel if q[4] in ("alliance", "trade", "vassal")]   # FA-02 4: vassal links (none before 0.36.0's)
     steps = {}
     for e in x.of("cult_spread"):
         k, a, frm = x.one(e, "faction"), x.one(e, "civilization"), x.one(e, "from")
@@ -1516,7 +1522,7 @@ def violations(res, gods_data, tuning, creator_title=None, region_names=(), age_
             out.append("6: cult_spread e%d: c%d and c%d have no alliance or trade" % (e, a, frm))
         st = (k, r.ev[e][4], x.year[e])
         steps[st] = steps.get(st, 0) + 1
-        if steps[st] > 1:
+        if steps[st] > t.get("spread_step_max", 1):   # FA-02 4, 15 item 11 (code default 1)
             out.append("6: two spreads of cult %d in one step (year %d)" % (k, x.year[e]))
         if f is not None and f[8] < e and x.kind(f[8]) != "cult_founded":
             out.append("9: cult_spread e%d names a faction not founded before it" % e)
@@ -1738,6 +1744,100 @@ def cults_block(res, level="full"):
     return lines
 
 
+SUMMARY_FAITHS_MAX = 6   # FA-02 13.1 item 2 (digest.hpp)
+FAITH_WORDS = ("religion", "cult", "hidden cult", "ended")   # FA-02 1, in the order of the summary
+
+
+def faiths_block_v17(res, level="full"):
+    """FA-02 13.1 item 2: the [faiths] block (format v17), in the place of [cults]. The lists of a following are read
+    as 0.35.0's `in` list (rows open at E, or for an ended following those closed by its ending event): `religion of`
+    its faith_of rows by (since, civilization), `cult in` its cult_in rows of realms not in that list, `hidden in` its
+    hidden_in rows by settlement, `refuge at` its refuges (kind 7 sites opened by a 131 naming it) open at E or ended
+    by its ending event, by site id; `spread <m>` its 106 events in id order (at summary at most 4, then
+    ` and <j> more`)."""
+    x = X(res)
+    r = x.r
+    fs = sorted(x.factions.values())
+    if not fs:
+        return ["[faiths]", "faiths: none"]
+    cult_in = x.rel_rows("cult_in")
+    faith = x.rel_rows("faith_of")
+    hidden = x.rel_rows("hidden_in")
+    religion_at_end = {q[1] for q in faith if q[8] == 0}
+
+    def word(f):
+        if f[12] == ENDED:
+            return 3
+        if f[12] == HIDDEN:
+            return 2
+        return 0 if f[0] in religion_at_end else 1
+    n = [0, 0, 0, 0]
+    for f in fs:
+        n[word(f)] += 1
+    head = "faiths: %d (religions %d, cults %d, hidden %d, ended %d); realms with a faith at E %d; hidden in %d " \
+           "settlements at E; faiths changed %d; uncovered %d" % (
+               len(fs), n[0], n[1], n[2], n[3], len({q[3] for q in faith if q[8] == 0}),
+               sum(1 for q in hidden if q[8] == 0), len(x.of("faith_changed")), len(x.of("cult_uncovered")))
+    out = []
+    for f in fs:
+        k = f[0]
+        g = x.gods.get(f[4], (0, "?"))
+        fig = x.figures.get(f[5])
+        fig = (f[5], pe.figure_display_name(fig[1], fig[16], fig[2]) if fig is not None else "?")
+        seat = x.sites.get(f[6], (0, "?", 0, 0, 0, 0, 0))
+        t = r.stl.get(seat[6], (0, "?"))
+        end_e = f[10] if f[12] == ENDED else 0
+
+        def live(q):
+            return q[1] == k and (q[8] == 0 or (end_e and q[8] == end_e))
+        s = "  fa%d %s, of g%d %s: %s; founded %d e%d by f%d %s at si%d %s" % (
+            k, f[1], f[4], g[1], FAITH_WORDS[word(f)], f[7], f[8], f[5], fig[1], f[6], seat[1])
+        if seat[6]:
+            s += " in s%d %s" % (seat[6], t[1])
+        rel = sorted((q for q in faith if live(q)), key=lambda q: (q[5], q[3]))
+        relc = {q[3] for q in rel}
+        if rel:
+            s += "; religion of " + ", ".join("c%d %s since %d" % (q[3], r.civ[q[3]][1], q[5]) for q in rel)
+        cults = [q for q in sorted((q for q in cult_in if live(q)), key=lambda q: (q[5], q[3])) if q[3] not in relc]
+        if cults:
+            s += "; cult in " + ", ".join("c%d %s" % (q[3], r.civ[q[3]][1]) for q in cults)
+        hs = sorted((q for q in hidden if live(q)), key=lambda q: q[3])
+        if hs:
+            s += "; hidden in " + ", ".join("s%d %s since %d" % (q[3], r.stl.get(q[3], (0, "?"))[1], q[5]) for q in hs)
+        rf = [z for _i, z in sorted(x.sites.items()) if z[2] == SANCTUM and x.kind(z[10]) == "cult_uncovered" and
+              x.one(z[10], "faction") == k and (z[13] == 0 or (end_e and z[12] == end_e))]
+        if rf:
+            s += "; refuge at " + ", ".join("si%d %s since %d" % (z[0], z[1], z[9]) for z in rf)
+        sp = sorted(e for e in x.of("cult_spread") if x.one(e, "faction") == k)
+        if sp:
+            items = ["c%d %s %d" % (x.one(e, "civilization"), r.civ[x.one(e, "civilization")][1], x.year[e])
+                     for e in sp]
+            tail = ""
+            if level != "full" and len(items) > 4:
+                tail = " and %d more" % (len(items) - 4)
+                items = items[:4]
+            s += "; spread %d: %s%s" % (len(sp), ", ".join(items), tail)
+        if f[12] == PRESENT:
+            s += "; present"
+        elif f[12] == HIDDEN:
+            sx = [z for z in x.sites.values() if z[2] == SANCTUM and _temple_cult(x, z) == k and
+                  x.kind(z[10]) == "cult_suppressed"]
+            z = sx[0] if sx else (0, "?", 0, 0, 0, 0, 0, 0, 0, 0, 0)
+            s += "; hidden at si%d %s since %d e%d" % (z[0], z[1], z[9], z[10])
+        else:
+            s += "; ended %d e%d %s" % (f[9], f[10], "suppressed" if f[11] == ENDING_SUPPRESSED else "its realms fell")
+        out.append(((word(f), k), s))
+    lines = ["[faiths]", head]
+    if level == "full":
+        lines += [s for _k, s in out]
+    else:
+        shown = sorted(out)
+        lines += [s for _k, s in shown[:SUMMARY_FAITHS_MAX]]
+        if len(shown) > SUMMARY_FAITHS_MAX:
+            lines.append("  and %d more" % (len(shown) - SUMMARY_FAITHS_MAX))
+    return lines
+
+
 def _fig_name(x, f):
     """P5-06 10.1: a figure's display name (with its regnal number and epithet)."""
     r = x.figures.get(f)
@@ -1750,8 +1850,9 @@ def _parts_limited(items, cap=4):
     return ", ".join(items[:cap]) + " and %d more" % (len(items) - cap)
 
 
-def realm_lines(res, c):
-    """10 item 4: the realm block lines `gods:` and `faith:` of civilization c."""
+def realm_lines(res, c, v17=False):
+    """10 item 4: the realm block lines `gods:` and `faith:` of civilization c; FA-02 13.1 item 3 (v17): every
+    faith row, `, then ` between them, in since order."""
     x = X(res)
     gname = {g[0]: g[1] for g in x.gods.values()}
     parts = []
@@ -1773,6 +1874,11 @@ def realm_lines(res, c):
     if parts:
         lines.append("  gods: " + "; ".join(parts))
     fa = sorted((q for q in x.rel_rows("faith_of") if q[3] == c), key=lambda q: q[5])
+    if v17:
+        if fa:
+            lines.append("  faith: " + ", then ".join("fa%d %s since %d e%d" % (q[1], x.factions[q[1]][1], q[5], q[7])
+                                                      for q in fa))
+        return lines
     for q in fa[:1]:
         lines.append("  faith: fa%d %s since %d e%d" % (q[1], x.factions[q[1]][1], q[5], q[7]))
     return lines

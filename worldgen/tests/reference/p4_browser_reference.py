@@ -187,19 +187,22 @@ GROUP_KEYS_034 = dict(GROUP_KEYS_033)
 GROUP_KEYS_034.update({7: GROUP_KEYS_033[7] + ("vassal_submitted", "vassal_tribute", "vassal_joined_war",
                                                "vassal_refused", "vassal_freed", "overlord_defended"),
                        2: GROUP_KEYS_033[2] + ("vassal_rebelled",), 0: GROUP_KEYS_033[0] + ("vassal_absorbed",)})
+# FA-02 13.3 (0.36.0): 129 to 131 in `gods` (9) beside 100 to 108; no new group, ALL_GROUPS unchanged
+GROUP_KEYS_036 = dict(GROUP_KEYS_034)
+GROUP_KEYS_036[9] = GROUP_KEYS_034[9] + ("cult_hidden", "faith_changed", "cult_uncovered")
 GROUP_VERSION = "0.27.0"
 
 
 def use_groups(v):
     global GROUP_KEYS, GROUP_OF, ALL_GROUPS, GROUP_VERSION, GROUP_WORDS
     GROUP_VERSION = v
-    if v in ("0.32.0", "0.33.0", "0.34.0"):
-        GROUP_KEYS = GROUP_KEYS_034 if v == "0.34.0" else GROUP_KEYS_033 if v == "0.33.0" else GROUP_KEYS_032
+    if v in ("0.32.0", "0.33.0", "0.34.0", "0.36.0"):
+        GROUP_KEYS = GROUP_KEYS_036 if v == "0.36.0" else GROUP_KEYS_034 if v == "0.34.0" else GROUP_KEYS_033 if v == "0.33.0" else GROUP_KEYS_032
         GROUP_WORDS = ("realms", "settlements", "war", "calamity", "other", "monsters", "peoples", "alliances",
                        "figures", "gods", "artifacts")
         GROUP_OF = {k: g for g, ks in GROUP_KEYS.items() for k in ks}
         ALL_GROUPS = 0x7FF
-        n = {"0.34.0": 128, "0.33.0": 120}.get(v, 119)
+        n = {"0.36.0": 131, "0.34.0": 128, "0.33.0": 120}.get(v, 119)
         assert sum(len(x) for x in GROUP_KEYS.values()) == n and len(GROUP_OF) == n
         return
     if v == "0.31.0":
@@ -623,7 +626,7 @@ class Browser:
         if prr.V11 and (level == "full" or len(w.t["civilization"]) <= prr.SUMMARY_LINES_CIVS):
             # P5-08 10 item 4 and 12.1 item 2: the gods, faith and deep lines, after the allies and before the rulers;
             # the entities named in them are tagged segments (links), the event ids event segments
-            for t_ in prr.p508().realm_lines(w.t, cid) + prr.deep_line(w, cid):
+            for t_ in prr.p508().realm_lines(w.t, cid, v17=prr.V17) + prr.deep_line(w, cid):
                 o.append(tagged_line(t_))
             if prr.V12:   # P5-11 10 item 3: after the deep line
                 ln = (prr.p511a() if prr.V13 else prr.p511()).realm_line(prr.artifact_rows(w), cid)
@@ -1351,8 +1354,8 @@ def main(argv):
         print(__doc__)
         return 2
     global INPUTS, GENERATOR_VERSION
-    if "--version" not in argv:   # FA-01a integration part 2: 0.35.0 by default
-        argv = list(argv) + ["--version", "0.35.0"]
+    if "--version" not in argv:   # FA-02 integration part 2: 0.36.0 by default
+        argv = list(argv) + ["--version", "0.36.0"]
     if "--version" in argv:   # 0.23.0: the committed P4-05 file (P5-02 rules, groups of 55 kinds, its inputs)
         i = argv.index("--version")
         v = argv[i + 1]
@@ -1405,8 +1408,12 @@ def main(argv):
             prr.use_version("0.35.0")
             use_groups("0.34.0")
             GENERATOR_VERSION = "0.35.0"
+        elif v == "0.36.0":   # FA-02 13.3: 129 to 131 in `gods`, report v17 (the faith line with `then`)
+            prr.use_version("0.36.0")
+            use_groups("0.36.0")
+            GENERATOR_VERSION = "0.36.0"
         elif v not in ("0.27.0", "0.28.0"):
-            raise SystemExit("--version: 0.23.0 to 0.35.0")
+            raise SystemExit("--version: 0.23.0 to 0.36.0")
     cmd, rest = argv[0], argv[1:]
     if cmd == "dump":
         if rest[1] == "groups":

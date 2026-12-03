@@ -128,6 +128,9 @@ V14 = False  # P5-11b 10 (format v14, generator 0.33.0); V14 implies V13
 SUMMARY_BUTCHER_SALIENCE = 55   # FA-01 10 F7 (b) (digest.hpp)
 V15 = False  # FA-01 16 (format v15, generator 0.34.0, schema 16); V15 implies V14 (set_v15)
 V16 = False  # FA-01a 4 (format v16, generator 0.35.0, schema 16); V16 implies V15 (use_version("0.35.0"))
+V17 = False  # FA-02 13 (format v17, generator 0.36.0, schema 17); V17 implies V16 (use_version("0.36.0"))
+DEFAULT_INPUTS_036 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "fa02-int",
+                                  "report-inputs")   # 0.36.0 histories (FA-02 integration part 2: build-inputs)
 DEFAULT_INPUTS_035 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "fa01a-int",
                                   "report-inputs")   # 0.35.0 histories (FA-01a integration: build-inputs)
 # FA-01a 4.1: own(c, e) also holds for these kinds and roles (P3-07 24.5, P5-04a 12.2)
@@ -280,7 +283,23 @@ assert (pcr.SUMMARY_MIN_SALIENCE, pcr.SUMMARY_AGE_FLOOR, pcr.SUMMARY_BUDGET) == 
 def use_version(v):
     """v2 at "0.21.0" (default), v1 at "0.20.0"; the conflict, peoples, engine, names and data references follow."""
     global GENERATOR_VERSION, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, DEFAULT_INPUTS, SUMMARY_STATS
-    global V16
+    global V16, V17
+    if v == "0.36.0":
+        # FA-02: the 0.35.0 rules and text with FA-02's (fa_02_faiths_reference.use_036) and v17
+        use_version("0.35.0")
+        import fa_02_faiths_reference as f2
+        f2.use_036()
+        GENERATOR_VERSION = v
+        DEFAULT_INPUTS = DEFAULT_INPUTS_036
+        V17 = True
+        return
+    V17 = False
+    try:
+        import fa_02_faiths_reference as f2
+        if f2.ON:
+            f2.unuse_036()
+    except ImportError:
+        pass
     if v == "0.35.0":
         # FA-01a: the 0.34.0 rules and text with FA-01a's (fa_01_vassalage_reference.use_035) and v16
         use_version("0.34.0")
@@ -332,7 +351,8 @@ def use_version(v):
     assert pe.GENERATOR_VERSION == GENERATOR_VERSION and pcr.FLAGS["note_019"] and pcr.FLAGS["claim39"]
 
 
-use_version("0.35.0")   # FA-01a integration part 2: 0.35.0 by default
+use_version("0.36.0")   # FA-02 integration part 2: 0.36.0 by default
+# use_version("0.35.0")   # FA-01a integration part 2: 0.35.0 by default
 # use_version("0.34.0")   # FA-01 integration part 3: 0.34.0 by default
 # use_version("0.33.0")   # P5-11b integration part 2: 0.33.0 by default (--version 0.32.0 serves the 0.32.0 text)
 # P5-11 integration part 1: --version 0.31.0 serves v12 (part 2 makes 0.31.0 the default)
@@ -963,6 +983,8 @@ class Frames:
                 out |= subs
             elif k == K["vassal_submitted"]:
                 out |= {x for x in self.kids.get(eid, []) if w.ev[x][3] == K["settlements_ceded"]}
+        if V17 and w.ev[eid][3] == w.K["cult_suppressed"]:   # FA-02 13.1 item 5: a 108 brings its 129s
+            out |= {x for x in self.kids.get(eid, []) if w.ev[x][3] == w.K["cult_hidden"]}
         if V15 and w.ev[eid][3] == w.K["artifact_corrupted"]:   # FA-01 10 F2: the deed event is a companion of its 117
             x = deed_event_of(w, eid)
             if x:
@@ -1047,6 +1069,8 @@ def summary24(w, fr, candidates_only=False, budget=None):
         excl_kinds |= kset(w, ("ally_joined_war", "ally_refused"))
     if V12:   # P5-11 8.2: a taking and a loss in the summary as companions only, a burial not at all
         excl_kinds |= kset(w, ("artifact_taken", "artifact_lost", "artifact_buried"))
+    if V17:   # FA-02 11.2: going under is a companion of its suppression only
+        excl_kinds |= kset(w, ("cult_hidden",))
     if V15:   # FA-01 14.2: calls and protection as companions only; a tribute only as a forfeit
         excl_kinds |= kset(w, ("vassal_joined_war", "vassal_refused", "overlord_defended"))
         tk = w.K["vassal_tribute"]
@@ -1532,6 +1556,8 @@ def flare_ups_with_war(w):
 def own_role_seqs(w, kind):
     """P3-07 24.5's own roles of a kind (OWN_ROLES), with FA-01a 4.1's vassal roles at v16."""
     extra = OWN_V16.get(w.kind_key[kind], ()) if V16 else ()
+    if V17 and w.kind_key[kind] in ("faith_changed", "cult_uncovered"):   # FA-02 13.1 item 7
+        extra = ("civilization",)
     return {r[1] for r in w.roles.get(kind, []) if r[2] in OWN_ROLES or r[2] in extra}
 
 
@@ -1654,7 +1680,7 @@ def report(w, level):
 def outside_lines(w, d, level):
     """The report's lines before [chronicle] and from [civilizations] on (12.9's O at level summary)."""
     t = w.t
-    o = ["# worldgen history v16" if V16 else "# worldgen history v15" if V15 else "# worldgen history v14" if V14 else "# worldgen history v13" if V13 else "# worldgen history v12" if V12 else "# worldgen history v11" if V11 else "# worldgen history v10" if V10 else "# worldgen history v9" if V9 else "# worldgen history v8" if V8 else "# worldgen history v7" if V7 else "# worldgen history v6" if V6 else "# worldgen history v5" if V5 else "# worldgen history v4" if V4 else "# worldgen history v3" if V3 else
+    o = ["# worldgen history v17" if V17 else "# worldgen history v16" if V16 else "# worldgen history v15" if V15 else "# worldgen history v14" if V14 else "# worldgen history v13" if V13 else "# worldgen history v12" if V12 else "# worldgen history v11" if V11 else "# worldgen history v10" if V10 else "# worldgen history v9" if V9 else "# worldgen history v8" if V8 else "# worldgen history v7" if V7 else "# worldgen history v6" if V6 else "# worldgen history v5" if V5 else "# worldgen history v4" if V4 else "# worldgen history v3" if V3 else
          "# worldgen history v2" if V2 else "# worldgen history v1", "level = %s" % level]
     m = w.meta
     o.append("[settings]")
@@ -1707,7 +1733,10 @@ def outside_lines(w, d, level):
         post += figures_lines(w, level)
     if V11:   # P5-08 10 items 2, 3: [pantheon] and [cults] after [figures]
         post += ["[pantheon]"] + p508().pantheon_block(w.t, level)
-        post += ["[cults]"] + p508().cults_block(w.t, level)
+        if V17:   # FA-02 13.1 item 2: [faiths] in the place of [cults]
+            post += p508().faiths_block_v17(w.t, level)
+        else:
+            post += ["[cults]"] + p508().cults_block(w.t, level)
     if V12:   # P5-11 10 item 2: [artifacts] after [cults]
         post += ["[artifacts]"] + (p511b() if V14 else p511a() if V13 else p511()).artifacts_block(artifact_rows(w), level)
     post.append("[stats]")
@@ -1761,10 +1790,24 @@ def chronicle_lines(w, d, level):
 GROUP_KINDS = ("settlement_mixed", "standing_changed")   # P5-04a 12.4
 
 
+GROUP_KINDS_V17 = {"cult_spread": ("civilization", 3), "cult_hidden": ("settlement", 4)}   # FA-02 13.1 item 6
+
+
 def group_key(w, e):
     """P5-04a 12.4: (year, the sentence with the settlement's text replaced by a marker, the settlement's text) of an
     event of a group kind, or None. The settlement's text is the span of the linked render's settlement link (the
     engineer's reading 4)."""
+    if V17 and w.kind_key[e[3]] in GROUP_KINDS_V17 and e[1] == e[2]:
+        # FA-02 13.1 item 6: a spread by the realm reached (role civilization), a going under by the town (role
+        # settlement): the span of the linked render's link to that role's entity
+        role, typ = GROUP_KINDS_V17[w.kind_key[e[3]]]
+        ids = role_ids(w, e[0], role)
+        links = []
+        text = pe.render(w.view, e[0], links)
+        for st, ln, t, i in links:
+            if ids and t == typ and i == ids[0]:
+                return (e[1], text[:st] + "\x00" + text[st + ln:], text[st:st + ln])
+        return None
     if V13 and w.kind_key[e[3]] in GROUP_KINDS_V13 and e[1] == e[2]:
         return artifact_group_key(w, e)
     if w.kind_key[e[3]] not in GROUP_KINDS or e[1] != e[2]:
@@ -1957,7 +2000,7 @@ def civ_block(w, d, c, level):
     if V11 and (level == "full" or len(w.t["civilization"]) <= SUMMARY_LINES_CIVS):
         # P5-08 10 item 4 and 12.1 item 2 (reading P-R26 of the integration, the engine's: after the allies lines,
         # in the order gods, faith, deep, before the rulers)
-        o += p508().realm_lines(w.t, cid)
+        o += p508().realm_lines(w.t, cid, v17=V17)
         o += deep_line(w, cid)
         if V12:   # P5-11 10 item 3: after the deep line, under the same rule
             ln = (p511a() if V13 else p511()).realm_line(artifact_rows(w), cid)   # P5-11a 8.5
@@ -1970,6 +2013,17 @@ def civ_block(w, d, c, level):
 def p508():
     import p5_08_pantheon_reference as m
     return m
+
+
+def f02():
+    import fa_02_faiths_reference as m
+    return m
+
+
+def f02_rows(w):
+    if getattr(w, "_f2r", None) is None:
+        w._f2r = f02().Rows(dict(w.t, _end=w.E))
+    return w._f2r
 
 
 def fa01():
@@ -2462,11 +2516,23 @@ def site_lines(w, level):
         if V11 and x[2] in (5, 6, 7):   # P5-08 10 item 6: as lairs and towers, the sacred word or the cult after
             if x[2] == 5:
                 after = ", profane" if _val(w, x[10], "profane") == 1 else ", sacred"
+            elif V17:   # FA-02 13.1 item 4 (L-F2): the kind phrase in the place of the kind word
+                after = ""
             else:
                 k = first_role(w, x[10], "faction")
                 after = ", of %s" % w.ref(pe.FACTION, k) if k else ""   # reading P-R28 (the engine's)
+            what = {5: "shrine", 6: "temple", 7: "sanctum"}[x[2]]
+            if V17 and x[2] in (6, 7):
+                k = first_role(w, x[10], "faction")
+                if x[2] == 6:
+                    what = "temple of %s" % w.ref(pe.FACTION, k)
+                elif w.kind_key[w.ev[x[10]][3]] == "cult_uncovered":   # r2: a refuge
+                    what = "refuge of the faithful of %s, driven from %s" % (
+                        w.ref(pe.FACTION, k), w.ref(SETTLEMENT, first_role(w, x[10], "settlement")))
+                else:
+                    what = "sanctum of the hidden cult %s" % w.ref(pe.FACTION, k)
             line = "  si%d %s%s: %s in %s at %d %d, since %d e%d" % (
-                x[0], x[1], after, {5: "shrine", 6: "temple", 7: "sanctum"}[x[2]], w.ref(REGION, x[3]), x[4], x[5],
+                x[0], x[1], after, what, w.ref(REGION, x[3]), x[4], x[5],
                 x[9], x[10])
             if x[7]:
                 line += ", of %s" % w.ref(CIV, x[7])
@@ -2803,13 +2869,19 @@ def stats(w, d):
         # engine's reading 3: not printed); deep_stirred from rows (the flare-ups whose trigger is a delving)
         o += [kv for kv in p508().stats_of_tables(w.t, 0, deep_stirred_of(w)) if kv[0] != "renewals_capped"]
     if V12:   # P5-11 10 item 6, appended (full only)
-        o += p511().stats_of_tables(artifact_rows(w))
+        st = p511().stats_of_tables(artifact_rows(w))
+        if V17:   # FA-02 13.1 item 8: rulers_corrupted_by_faith redefined (a 117 citing a 107 or a 130)
+            st = [(k, f02().rulers_corrupted_by_faith(f02_rows(w)) if k == "rulers_corrupted_by_faith" else v)
+                  for k, v in st]
+        o += st
     if V13:   # P5-11a 8.7, appended after P5-11 r4's three (full only)
         o += p511a().stats_of_tables(artifact_rows(w))
     if V14:   # P5-11b 10.5, appended after P5-11a's (full only)
         o += p511b().stats_of_tables(artifact_rows(w))
     if V15:   # FA-01 16.1, appended after P5-11b's (full only)
         o += fa01().stats_of_tables(fa_rows(w))
+    if V17:   # FA-02 13.1 item 8, appended after vassal_summary_pinned (full only)
+        o += f02().stats_of_tables(f02_rows(w))
     return o
 
 
@@ -2863,10 +2935,11 @@ FIXTURE_NAMES_V14 = FIXTURE_NAMES_V13 + ("h23-v14",)   # P5-11b 14 item 6
 FIXTURE_NAMES_V15 = FIXTURE_NAMES_V14 + ("h24-v15",)   # FA-01 20.2 item 13
 # FA-01a 7.2 item 4: H24 at v16 (h24-v16: H24 with the 0.35.0 catalogue and the reasons V9 and V14 ask for) and H25
 FIXTURE_NAMES_V16 = FIXTURE_NAMES_V14 + ("h24-v16", "h25-v16")
+FIXTURE_NAMES_V17 = FIXTURE_NAMES_V16 + ("h26-v17",)   # FA-02 17.2 item 12
 
 
 def fixture_names():
-    return FIXTURE_NAMES_V16 if V16 else FIXTURE_NAMES_V15 if V15 else FIXTURE_NAMES_V14 if V14 else FIXTURE_NAMES_V13 if V13 else FIXTURE_NAMES_V12 if V12 else FIXTURE_NAMES_V11 if V11 else FIXTURE_NAMES_V10 if V10 else FIXTURE_NAMES_V9 if V9 else FIXTURE_NAMES_V8 if V8 else FIXTURE_NAMES_V7 if V7 else FIXTURE_NAMES_V6 if V6 else FIXTURE_NAMES_V5 if V5 else FIXTURE_NAMES_V4 if V4 else FIXTURE_NAMES_V3 if V3 else FIXTURE_NAMES_V2 if V2 else FIXTURE_NAMES
+    return FIXTURE_NAMES_V17 if V17 else FIXTURE_NAMES_V16 if V16 else FIXTURE_NAMES_V15 if V15 else FIXTURE_NAMES_V14 if V14 else FIXTURE_NAMES_V13 if V13 else FIXTURE_NAMES_V12 if V12 else FIXTURE_NAMES_V11 if V11 else FIXTURE_NAMES_V10 if V10 else FIXTURE_NAMES_V9 if V9 else FIXTURE_NAMES_V8 if V8 else FIXTURE_NAMES_V7 if V7 else FIXTURE_NAMES_V6 if V6 else FIXTURE_NAMES_V5 if V5 else FIXTURE_NAMES_V4 if V4 else FIXTURE_NAMES_V3 if V3 else FIXTURE_NAMES_V2 if V2 else FIXTURE_NAMES
 NULLABLE = {"race": 10, "civilization": 8, "settlement": 12, "region_control": 2, "relation": 6}
 PK_LEN = {"biome": 1, "region": 1, "race": 1, "culture": 1, "god": 1, "age": 1, "phase": 1, "civilization": 1,
           "settlement": 1, "settlement_census": 2, "region_control": 2, "relation": 6}
@@ -2993,7 +3066,7 @@ def expand_fixture(fx):
             "param.divine_script": m["divine_script"], "param.event_intensity": m["event_intensity"],
             "param.history_detail": m["history_detail"], "param.history_span": str(m["history_span"]),
             "param.map_size": str(m["map_size"]), "param.monster_pressure": m["monster_pressure"],
-            "param.races": m["races"], "schema_version": "16" if V15 else "15" if V12 else "14" if V11 else "13" if V10 else "12" if V8 else "11" if V7 else "10" if V5 else "9" if V4 else "8" if V3 else "7",
+            "param.races": m["races"], "schema_version": "17" if V17 else "16" if V15 else "15" if V12 else "14" if V11 else "13" if V10 else "12" if V8 else "11" if V7 else "10" if V5 else "9" if V4 else "8" if V3 else "7",
             "seed": str(m["seed"]),
             "seed_phrase": m["seed_phrase"], "stages": "biomes,regions,chronology,history"}
     return meta, rows
@@ -3693,7 +3766,7 @@ def build_input(src, dst):
     src_version = dict(sc.execute("SELECT key, value FROM meta").fetchall()).get("generator_version")
     sc.close()
     if src_version != GENERATOR_VERSION and not (V7 and src_version == "0.25.0") and \
-            not (V16 and src_version == "0.34.0"):   # FA-01a: a 0.34.0 C++ source stores the current names
+            not (V16 and src_version in ("0.34.0", "0.35.0")):   # FA-01a: a 0.34.0 C++ source stores the current names
         # (P5-04 phase 1: a 0.25.0 source of the C++ stores the region names of 0.26.0)
         # P5-03 integration: a source written by the C++ of this version already stores the current region names
         p1r.rename_db(src, tmp)
@@ -3701,7 +3774,14 @@ def build_input(src, dst):
     conn = pchr.open_world(tmp)
     meta = dict(conn.execute("SELECT key, value FROM meta").fetchall())
     p = pchr.params_from_meta(meta)
-    if V15:   # FA-01: the 0.34.0 root through fa_01_vassalage_reference (history.vassalage and the blight fields)
+    if V17:   # FA-02: the 0.36.0 root through fa_02_faiths_reference (its 10.2 fields, row 15, report rows)
+        root = os.path.join(REPO, "game", "data")
+        base, blight, rv = f02().data_of_root(root)
+        dat = f02().data_036("shipped", base, blight, rv, vassal_root=root)
+        m = pchr.params_from_meta(meta)
+        p = pchr.params(span=m["span"], races=pchr.races_of(meta["param.races"], dat.chron), detail=m["detail"],
+                        civs=m["civs"], intensity=m["intensity"], data=dat.chron)
+    elif V15:   # FA-01: the 0.34.0 root through fa_01_vassalage_reference (history.vassalage and the blight fields)
         import fa_01_vassalage_reference as fa
         root = os.path.join(REPO, "game", "data")
         base, blight = fa.data_of_root(root)
@@ -3764,7 +3844,7 @@ def build_input(src, dst):
             c.executemany('INSERT INTO "%s" VALUES (%s)' % (t, ",".join("?" * n)), [tuple(r) for r in res[t]])
         c.execute("UPDATE meta SET value = ? WHERE key = 'generator_version'", (GENERATOR_VERSION,))
         c.execute("UPDATE meta SET value = ? WHERE key = 'content_hash'",
-                  ((pcr.pdr.content_hash_035 if V16 else pcr.pdr.content_hash_034 if V15 else pcr.pdr.content_hash)(
+                  ((pcr.pdr.content_hash_036 if V17 else pcr.pdr.content_hash_035 if V16 else pcr.pdr.content_hash_034 if V15 else pcr.pdr.content_hash)(
                       os.path.join(REPO, "game", "data")),))
         c.commit()
     finally:
