@@ -1351,6 +1351,8 @@ def main(argv):
         print(__doc__)
         return 2
     global INPUTS, GENERATOR_VERSION
+    if "--version" not in argv:   # FA-01a integration part 2: 0.35.0 by default
+        argv = list(argv) + ["--version", "0.35.0"]
     if "--version" in argv:   # 0.23.0: the committed P4-05 file (P5-02 rules, groups of 55 kinds, its inputs)
         i = argv.index("--version")
         v = argv[i + 1]
