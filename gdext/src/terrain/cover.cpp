@@ -81,6 +81,9 @@ CoverGround cover_ground_at(const CoverInputs& in, double X, double Z) {
     const std::size_t c = at(n, cx, cy);
     g.painted = in.cells->painted[c];
     g.water = in.water.empty() ? 0 : in.water[c];
+    if (in.river_cells && g.water == 1) {
+        g.water = 0;  // V3D-12: river cells hold cover; the water filter keeps it out of the stream
+    }
     g.land = in.elevation[c] > 0;
     if (!fine_control) {
         g.base = in.cells->type[c];
@@ -370,6 +373,13 @@ namespace {
 // covers the ground (rock_footprint.hpp); the others keep their draws.
 template <class Lists>
 void drop_under_rocks(const CoverInputs& in, int i, int j, Lists& out) {
+    if (in.water_filter != nullptr && in.water_filter->on()) {
+        // V3D-12 4.3.
+        for (std::size_t k = 0; k < out.size(); ++k) {
+            const FilterKind kind = k == 10 ? FilterKind::reed : FilterKind::cover;
+            std::erase_if(out[k], [&in, kind](const CoverInstance& c) { return !in.water_filter->keep(kind, c.x, c.z); });
+        }
+    }
     if (in.rocks == nullptr || !in.rocks->on()) {
         return;
     }

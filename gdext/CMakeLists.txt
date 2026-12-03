@@ -26,6 +26,7 @@ add_library(unmapped_terrain_core STATIC
     src/terrain/detail.cpp
     src/terrain/boulders.cpp
     src/terrain/rock_footprint.cpp
+    src/terrain/water.cpp
     src/terrain/texture_set.cpp
     src/terrain/species.cpp
     src/terrain/cover.cpp
@@ -62,6 +63,7 @@ add_library(unmapped_gdext SHARED
     src/terrain/terrain_preview_pick.cpp
     src/terrain/terrain_preview_perf.cpp
     src/terrain/terrain_preview_vr.cpp
+    src/terrain/terrain_preview_water.cpp
     src/terrain/terrain_preview_foot.cpp
     src/terrain/stereo_proxy_interface.cpp
     src/terrain/terrain_check_perf.cpp
@@ -263,6 +265,7 @@ if(UNMAPPED_BUILD_TESTS)
         tests/credits_test.cpp
         tests/perf_test.cpp
         tests/vr_move_test.cpp
+        tests/water_test.cpp
     )
     target_link_libraries(gdext-terrain-tests PRIVATE unmapped_terrain_core worldgen::worldgen unmapped::doctest)
     # U70, U71 read game/assets/terrain/ (spec V3D-07 12.1); nothing is written there.

@@ -146,6 +146,7 @@
 #include "terrain/perf.hpp"
 #include "terrain/pick.hpp"
 #include "terrain/stereo_proxy_interface.hpp"
+#include "terrain/water.hpp"
 #include "terrain/terrain_check.hpp"
 #include "terrain/terrain_data.hpp"
 #include "terrain/texture_set.hpp"
@@ -167,6 +168,9 @@ struct TerrainScene {
     std::vector<std::uint8_t> flow_dir;      // empty when absent
     std::vector<std::uint8_t> timber;        // empty when absent
     std::vector<std::int16_t> temperature;   // empty when absent
+    std::vector<std::uint32_t> flow_accum;   // empty when absent (V3D-12 3.1)
+    std::vector<std::uint32_t> lake;         // empty when absent (V3D-12 3.1)
+    std::optional<std::int64_t> wind_toward; // the climate row's code (V3D-12 3.1, W77)
     std::uint64_t seed = 0;                  // meta seed, 0 when absent
     bool seed_known = false;
     std::vector<float> heights;              // as drawn: with --relief applied
@@ -553,6 +557,12 @@ public:
     // V3D-04.
     [[nodiscard]] const terrain::Look& look() const noexcept { return look_; }
     [[nodiscard]] bool at_peak_option() const noexcept { return at_peak_; }
+    // V3D-12: the water model (empty with --look-v3d11 water) and whether
+    // this stage's water is drawn.
+    [[nodiscard]] const terrain::WaterModel& water_model() const noexcept { return water_; }
+    [[nodiscard]] bool water_new() const noexcept { return water_new_; }
+    // 3.7's water_level on the drawn field (none without the new water).
+    [[nodiscard]] std::optional<float> water_level_at(float X, float Z) const;
     [[nodiscard]] godot::DirectionalLight3D* sun() const noexcept { return sun_; }
     // The mesh of a vegetation kind and LOD as built (shared by Terrain3D's
     // mesh asset and the near tier's nodes); null before it is built.
@@ -843,6 +853,27 @@ private:
     std::optional<terrain::PlaceClass> at_wood_;
     bool at_corruption_ = false;
     terrain::SpeciesWorld species_world_;
+    // V3D-12 (terrain_preview_water.cpp).
+    bool look_v3d11_water_ = false;
+    std::optional<terrain::AtWater> at_water_;
+    std::optional<float> water_time_;
+    std::optional<float> water_fade_;
+    std::optional<bool> water_glint_soft_;
+    bool water_new_ = false;
+    terrain::WaterInputs water_inputs_;
+    terrain::WaterModel water_;
+    terrain::WaterFilter water_filter_;
+    std::uint64_t water_usec_ = 0;
+    godot::Node3D* inland_water_ = nullptr;
+    // Parses one V3D-12 option at args[i]; true when it was one (i advanced).
+    bool parse_water_option(const godot::PackedStringArray& args, int64_t& i);
+    void water_read_wind();
+    void water_build(const terrain::Layout& layout, int s);
+    void water_surface_open();
+    void water_surface_close();
+    void water_place_start(float& x, float& z, float& heading, bool& found);
+    [[nodiscard]] float floor_ground(float X, float Z) const;
+    [[nodiscard]] double wade_ground(double X, double Z) const;
     void cover_open();
     void cover_close();
     void cover_frame();

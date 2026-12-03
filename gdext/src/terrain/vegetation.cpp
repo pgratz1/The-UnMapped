@@ -128,7 +128,7 @@ void for_each_candidate(const VegetationInputs& in, int x0, int y0, int x1, int 
             const std::size_t c = static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x);
             const std::uint8_t type = cells.type[c];
             if (type < 1 || type > 10 || cells.painted[c] > 0 || cells.rock[c] >= 128 || cells.snow[c] >= 128 ||
-                (!in.water.empty() && in.water[c] != 0) || in.elevation[c] <= 0) {
+                (!in.water.empty() && in.water[c] != 0 && !(in.river_cells && in.water[c] == 1)) || in.elevation[c] <= 0) {
                 continue;
             }
             const int t = in.timber.empty() ? VEGETATION_DENSITY[type].fallback_timber : in.timber[c];
@@ -162,6 +162,10 @@ void for_each_candidate(const VegetationInputs& in, int x0, int y0, int x1, int 
                         if (rows[0].covers(X, Z, margin) || rows[1].covers(X, Z, margin) || rows[2].covers(X, Z, margin)) {
                             continue;
                         }
+                    }
+                    if (in.water_filter != nullptr &&
+                        !in.water_filter->keep(j == 3 ? FilterKind::reed : FilterKind::tree, X, Z)) {
+                        continue;
                     }
                     Candidate cand{};
                     cand.kind = static_cast<std::uint8_t>(j);

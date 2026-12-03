@@ -18,6 +18,7 @@
 #include "terrain/ground.hpp"
 #include "terrain/near_cells.hpp"
 #include "terrain/terrain_data.hpp"
+#include "terrain/water.hpp"
 
 namespace unmapped::terrain {
 
@@ -112,6 +113,10 @@ struct CoverInputs {
     // Headset feedback 3 (N): when set, no instance inside a boulder's
     // footprint (rock_footprint.hpp); null: none left out.
     const RockExclusion* rocks = nullptr;
+    // V3D-12 4.3: when set, the water filter (reeds c10 by the reed rule,
+    // the others by the cover rule); river_cells: river cells admit cover.
+    const WaterFilter* water_filter = nullptr;
+    bool river_cells = false;
 };
 inline constexpr float REED_CANOPY_M = 5.0f;
 // The reed rule's wood types.

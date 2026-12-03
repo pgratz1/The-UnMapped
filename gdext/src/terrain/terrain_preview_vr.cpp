@@ -255,7 +255,7 @@ void TerrainPreview::vr_place_start() {
     vr_map_n_.store(scene_.layout ? scene_.layout->n : 0);
     if (vr_active_) {
         const auto ground = [this](double X, double Z) {
-            return static_cast<double>(terrain::ground_drawn(scene_.field, static_cast<float>(X), static_cast<float>(Z)));
+            return wade_ground(X, Z);  // V3D-12 7
         };
         vr_state_ = terrain::vr_start_state(vr_start_, pose_of(vr_head_->get_transform()), ground, vr_.config);
         vr_origin_->set_position(godot::Vector3(static_cast<float>(vr_state_.origin.x), static_cast<float>(vr_state_.origin.y),
@@ -310,7 +310,7 @@ void TerrainPreview::vr_process(float dt) {
     terrain::VrConfig cfg = vr_.config;
     cfg.bound = 16.0 * static_cast<double>(scene_.layout->n);
     const auto ground = [this](double X, double Z) {
-        return static_cast<double>(terrain::ground_drawn(scene_.field, static_cast<float>(X), static_cast<float>(Z)));
+        return wade_ground(X, Z);  // V3D-12 7
     };
     const terrain::VrEvents ev = terrain::vr_step(vr_state_, in, static_cast<double>(dt), ground, cfg, vr_start_);
     if (ev.fly_entered || ev.fly_left || ev.back_to_start) {
@@ -334,7 +334,7 @@ void TerrainPreview::vr_on_focussed() {
         // The first focus: the head is tracked now, so the start pose is
         // put again under the real head (5.3 step 7).
         const auto ground = [this](double X, double Z) {
-            return static_cast<double>(terrain::ground_drawn(scene_.field, static_cast<float>(X), static_cast<float>(Z)));
+            return wade_ground(X, Z);  // V3D-12 7
         };
         vr_state_ = terrain::vr_start_state(vr_start_, pose_of(vr_head_->get_transform()), ground, vr_.config);
     }

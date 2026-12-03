@@ -27,6 +27,8 @@
 
 namespace unmapped::terrain {
 
+struct WaterModel;  // water.hpp (V3D-12)
+
 // --- Constants (5 to 7) ---------------------------------------------------------------
 
 // Retuned after Paul's flight of 2026-11-28 (bursty ground, dramatic towards
@@ -254,6 +256,9 @@ struct DetailPlan {
     // multiply land and shore colours by macro_byte (7.3).
     bool rock_patches = false;
     bool macro = false;
+    // V3D-12: when set, the bands carve the channels (3.6) and paint the beds
+    // and the wet band (4.1, 4.2); null: V3D-11's ground.
+    const WaterModel* water = nullptr;
 };
 
 // The plan of a world: factors, pads and keys; spans in `plan` point into

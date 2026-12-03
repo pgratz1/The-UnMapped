@@ -15,6 +15,7 @@
 
 #include "terrain/ground.hpp"
 #include "terrain/terrain_data.hpp"
+#include "terrain/water.hpp"
 
 namespace unmapped::terrain {
 
@@ -161,6 +162,12 @@ struct VegetationInputs {
     // TREE_ROCK_MARGIN_M at its scale) is left out: the plant gives way to
     // the boulder (rock_footprint.hpp). Null: none left out.
     const RockExclusion* rocks = nullptr;
+    // V3D-12 4.3: when set, a candidate the water filter drops is left out
+    // (trees, shrubs and snags by the tree rule, reed clumps by the reed
+    // rule); null: none. river_cells: river cells (water 1) admit candidates
+    // (the filter keeps them out of the water).
+    const WaterFilter* water_filter = nullptr;
+    bool river_cells = false;
 };
 
 // 6.4's candidates of terrain cells x0 <= x < x1, y0 <= y < y1 (clamped to

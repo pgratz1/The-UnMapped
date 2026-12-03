@@ -314,6 +314,9 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
     for (int64_t i = 0; i < args.size(); ++i) {
         const godot::String arg = args[i];
         const bool has_one = i + 1 < args.size();
+        if (parse_water_option(args, i)) {
+            continue;  // V3D-12 8.1
+        }
         if (arg == "--at") {
             if (i + 2 >= args.size() || !args[i + 1].is_valid_int() || !args[i + 2].is_valid_int()) {
                 refuse("--at needs two cells");
@@ -781,6 +784,9 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
     if (opt_above_ && opt_alt_) {
         refuse("--above cannot be combined with --alt");
     }
+    if (at_water_ && (opt_at_ || at_forest_ || at_peak_ || !at_marker_.is_empty() || at_wood_ || at_corruption_)) {
+        refuse(terrain::AT_WATER_CONFLICT);  // V3D-12 8.1
+    }
     if (veg_whole_map_ && veg_radius_given_) {
         refuse("--veg-whole-map cannot be combined with --veg-radius");
     }
@@ -816,6 +822,9 @@ void TerrainPreview::clear_world() {
     cover_close();
     near_close();
     markers_close();
+    water_surface_close();  // V3D-12
+    water_ = terrain::WaterModel{};
+    water_filter_ = terrain::WaterFilter{};
     if (terrain_ != nullptr) {
         remove_child(terrain_);
         terrain_->queue_free();
@@ -870,6 +879,10 @@ void TerrainPreview::read_optional_layer(const char* name, const char* type, std
         scene_.timber = *grid.get_if<std::uint8_t>();
     } else if (key == "temperature") {
         scene_.temperature = *grid.get_if<std::int16_t>();
+    } else if (key == "flow_accum") {
+        scene_.flow_accum = *grid.get_if<std::uint32_t>();
+    } else if (key == "lake") {
+        scene_.lake = *grid.get_if<std::uint32_t>();
     }
 }
 
@@ -927,6 +940,9 @@ bool TerrainPreview::open_world(const godot::String& path) {
     read_optional_layer("flow_dir", "u8", notes);
     read_optional_layer("timber", "u8", notes);
     read_optional_layer("temperature", "i16", notes);
+    read_optional_layer("flow_accum", "u32", notes);  // V3D-12 3.1 (W76)
+    read_optional_layer("lake", "u32", notes);
+    water_read_wind();  // W77
     {
         // The placement key (V3D-02 2): meta seed, an unsigned decimal.
         const godot::String seed = world_->get_meta_value("seed");
@@ -951,7 +967,10 @@ bool TerrainPreview::open_world(const godot::String& path) {
     timings_.layers = now_usec() - t0;
 
     t0 = now_usec();
-    scene_.heights = terrain::build_heights(layout, scene_.elevation, scene_.water_depth);
+    // V3D-12 3.2: lakes are beds (hd = e) with this stage's water.
+    water_new_ = !look_v3d11_water_ && !scene_.water.empty();
+    scene_.heights = terrain::build_heights(layout, scene_.elevation,
+                                            water_new_ ? std::span<const std::uint16_t>() : std::span<const std::uint16_t>(scene_.water_depth));
     scene_.world_heights.clear();
     if (!relief_.identity()) {
         // The one place heights enter the preview (with the detail bands'
@@ -990,6 +1009,10 @@ bool TerrainPreview::open_world(const godot::String& path) {
         in.temperature = scene_.temperature;
         in.records = records;
         scene_.ground = terrain::build_ground_cells(in);
+        if (water_new_ && ground_detail_ != 0) {
+            // V3D-12 4.1: no river paint over whole cells; the bed band replaces it.
+            std::fill(scene_.ground.painted.begin(), scene_.ground.painted.end(), std::uint8_t{0});
+        }
     }
     timings_.cells = now_usec() - t0;
     // V3D-07 5.4 and 8: the real texture set (once per process) and the rock
@@ -1009,6 +1032,17 @@ bool TerrainPreview::open_world(const godot::String& path) {
     } else {
         scene_.control.assign(cells, 0u);
         scene_.colours = terrain::build_colours(layout, scene_.biome, records);
+    }
+    if (water_new_) {
+        // V3D-12 4.1: lake cells' colour is the silt bed (lakes grouped once more in water_build).
+        terrain::WaterInputs wi;
+        wi.n = n;
+        wi.water = scene_.water;
+        wi.water_depth = scene_.water_depth;
+        wi.lake = scene_.lake;
+        wi.elevation = scene_.elevation;
+        wi.ground_type = scene_.ground.type;
+        terrain::lake_bed_colours(wi, terrain::build_lakes(wi), scene_.colours);
     }
     timings_.control = now_usec() - t0;
     markers_load();  // V3D-06 13.1 step 2: the records and the pads' places
@@ -1063,6 +1097,10 @@ bool TerrainPreview::open_world(const godot::String& path) {
     veg_inputs_.cells = &scene_.ground;
     veg_inputs_.seed = scene_.seed;
     veg_inputs_.ground = &scene_.field;  // V3D-06 10: Y on the field
+    if (water_new_) {
+        veg_inputs_.water_filter = &water_filter_;  // V3D-12 4.3
+        veg_inputs_.river_cells = scene_.detail_spacing != 0;
+    }
     if (scene_.tiers) {
         // V3D-03 7.1: the far tier; the near tier follows the camera.
         terrain::FarTier far = terrain::place_far_tier(veg_inputs_, instance_cap_);
@@ -1110,6 +1148,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
     }
 
     place_sea();
+    water_surface_open();  // V3D-12 (interim surface of part 1)
     apply_light();
     markers_open();  // V3D-05 10: after the vegetation, before place_start
     place_start();
@@ -1283,6 +1322,11 @@ bool TerrainPreview::open_world(const godot::String& path) {
     }
     if (scene_.water_depth.empty()) {
         status_lines_.push_back("no water_depth layer: lakes drawn at their beds");
+    }
+    if (!scene_.water.empty()) {
+        status_lines_.push_back(to_godot(look_v3d11_water_        ? std::string(terrain::WATER_STATUS_V3D11)
+                                         : scene_.detail_spacing == 0 ? std::string(terrain::WATER_STATUS_PAINTED)
+                                                                      : terrain::water_status_text(water_)));
     }
     const std::size_t unknown = terrain::unknown_biome_cells(scene_.biome, records);
     if (unknown > 0) {
@@ -1865,7 +1909,7 @@ void TerrainPreview::place_start() {
             vr_place_start();  // V3D-11 5.3 step 7
         }
         terrain::step(start_, terrain::FlyInput{}, 0.0f,
-                      [this](float X, float Z) { return terrain::ground_top(scene_.field, X, Z); },
+                      [this](float X, float Z) { return floor_ground(X, Z); },
                       16.0f * static_cast<float>(n));
         fly_ = start_;
         apply_camera();
@@ -1937,11 +1981,25 @@ void TerrainPreview::place_start() {
                                        peak ? godot::String("cell ") + godot::String::num_int64((*peak)[0]) + " " + godot::String::num_int64((*peak)[1]) + how
                                             : godot::String("no corruption, the default start"));
     }
-    const terrain::Vec2 w = terrain::cell_to_world(layout, cx, cy);
+    // V3D-12 8.2: --at-water's place (camera point and heading), eye height.
+    std::optional<std::array<float, 3>> water_cam;
+    if (at_water_) {
+        float wx = 0.0f, wz = 0.0f, wh = 0.0f;
+        bool found = false;
+        water_place_start(wx, wz, wh, found);
+        if (found) {
+            water_cam = std::array<float, 3>{wx, wz, wh};
+        }
+    }
+    const terrain::Vec2 w0 = terrain::cell_to_world(layout, cx, cy);
+    const terrain::Vec2 w = water_cam ? terrain::Vec2{(*water_cam)[0], (*water_cam)[1]} : w0;
     start_ = terrain::FlyState{};
     start_.x = w.x;
     start_.z = w.z;
     start_.y = opt_alt_.value_or(scene_.h_max + 300.0f);
+    if (water_cam && !opt_alt_) {
+        start_.y = floor_ground(w.x, w.z);  // the floor's margin lifts it to eye height
+    }
     if (opt_above_) {
         start_.y = terrain::ground_top(scene_.field, w.x, w.z) + *opt_above_;
     } else if (v9_above && !opt_alt_) {
@@ -1952,7 +2010,7 @@ void TerrainPreview::place_start() {
         // V3D-04 9.1: 200 m above the peak vertex (V3D-06 10: of the field).
         start_.y = terrain::field_at_cell(scene_.field, scene_.peak.x, scene_.peak.y) + 200.0f;
     }
-    const float default_heading = at_forest_ && !scene_.forest.north ? 180.0f : 0.0f;
+    const float default_heading = water_cam ? (*water_cam)[2] : at_forest_ && !scene_.forest.north ? 180.0f : 0.0f;
     start_.heading_deg = opt_heading_.value_or(default_heading);
     start_.pitch_deg = opt_pitch_.value_or(at_peak_ ? -8.0f : -25.0f);
     start_.speed_index = opt_speed_index_.value_or(terrain::DEFAULT_SPEED_INDEX);
@@ -1961,7 +2019,7 @@ void TerrainPreview::place_start() {
     }
     // The heading wrap and the floor of 8.2, without moving.
     terrain::step(start_, terrain::FlyInput{}, 0.0f,
-                  [this](float X, float Z) { return terrain::ground_top(scene_.field, X, Z); },
+                  [this](float X, float Z) { return floor_ground(X, Z); },
                   16.0f * static_cast<float>(n));
     fly_ = start_;
     apply_camera();
@@ -2330,7 +2388,7 @@ void TerrainPreview::_process(double delta) {
     const auto dt = static_cast<float>(delta);
     const float bound = 16.0f * static_cast<float>(scene_.layout->n);
     const auto ground = [this](float X, float Z) {
-        return terrain::ground_top(scene_.field, X, Z);
+        return floor_ground(X, Z);  // V3D-12 7: above the water too
     };
     if (check_run_) {
         // The check's path: the check places the camera, the near tier
@@ -2779,13 +2837,15 @@ void TerrainPreview::build_detail() {
     const bool pads = s != 0 && marker_load_.status == terrain::MarkerStatus::loaded;
     const std::vector<terrain::PadPlace> none;
     scene_.plan = std::make_unique<terrain::DetailPlan>(terrain::make_detail_plan(
-        layout, s != 0 ? s : terrain::DETAIL_DEFAULT_SPACING, scene_.seed, scene_.elevation, scene_.water_depth,
+        layout, s != 0 ? s : terrain::DETAIL_DEFAULT_SPACING, scene_.seed, scene_.elevation,
+        water_new_ ? std::span<const std::uint16_t>() : std::span<const std::uint16_t>(scene_.water_depth),
         scene_.ground, scene_.water, pads ? std::span<const terrain::PadPlace>(marker_load_.pad_places) : std::span<const terrain::PadPlace>(none),
         scene_.control, scene_.colours, scene_.textured, look_));
     // V3D-07 7.3 and 8.
     scene_.plan->rock_patches = scene_.real_textures;
     scene_.plan->macro = scene_.real_textures && look7().macro;
     timings_.factors = now_usec() - t0;
+    water_build(layout, s);  // V3D-12: levels before the bands; plan->water set with detail
     if (s == 0) {
         scene_.field = terrain::coarse_field(layout, scene_.heights);
         scene_.field.relief = relief_;
