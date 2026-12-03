@@ -693,7 +693,7 @@ TEST_CASE("U121a reeds on open wet ground only (V3D-10 round 2): none on wood ty
                         CHECK(dx * dx + dz * dz > REED_CANOPY_M * REED_CANOPY_M);
                     }
                 }
-                const FreshWater w = fresh_water_near(f.in, Xc, Zc);
+                const FreshWater w = fresh_water_near(f.in, static_cast<double>(Xc), static_cast<double>(Zc));
                 CHECK((c.ground == 4 || c.ground == 5 || (w.ring > 0 && c.ground <= 8)));
                 wet += (c.ground == 4 || c.ground == 5) ? 1u : 0u;
                 edge += (w.ring > 0 && c.ground != 4 && c.ground != 5) ? 1u : 0u;
