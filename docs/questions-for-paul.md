@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 1, decided 330, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 1, decided 332, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -40,6 +40,15 @@ Work the lead took from the answers (not questions): record a famine or plague i
 
 
 ## 2. Decided
+
+### Asset generation test: licences (decided by Paul on 2026-12-02)
+
+Recorded in `proposals.md` as "Asset generation test: licence rulings".
+
+| # | Question | Recommendation / what the build does now | Source | Answer |
+| --- | --- | --- | --- | --- |
+| Q-AST-01-1 | May nvdiffrast (NVIDIA Source Code License, research or evaluation use only) stay in the export path of generated props? | The test used it as the baker. | `docs/reviews/asset-generation-test.md`, "Licences" | Paul, 2026-12-02: yes, while the project is non-commercial; a commercial release would need the props re-exported with another baker. |
+| Q-AST-01-2 | Are the DINOv3 License and the ungated `timm` copy of its weights acceptable? | The test used them. | `docs/reviews/asset-generation-test.md`, "Licences" | Paul, 2026-12-02: accepted. |
 
 ### FA-01 follow-ups (answered by Paul on 2026-12-02)
 

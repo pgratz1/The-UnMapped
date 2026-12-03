@@ -71,7 +71,7 @@ The work is the world generator prototype: seven phases, P0 to P6, that deliver 
 | **P3 History core** | Races, ages, civilizations, settlements, wars, event log, history report | Done 2026-11-22, approved by Paul |
 | **P4 Viewer v1** | Timeline, territory by year, markers, browser, history movie | Done 2026-11-24, approved by Paul |
 | **P5 History depth** | Monsters, race relations, alliances, figures, depths, gods and cults, artifacts | All stages merged 2026-11-29, artifact follow-ups and the dark deed on 2026-11-30; approved by Paul 2026-12-01 |
-| **3D terrain track** | A world flown over in 3D on Terrain3D | In progress since 2026-11-27; V3D-01 to V3D-10 merged (performance for VR on 2026-11-30); V3D-11 the headset in build. Open: one driver hang at the flat level with headset resolution on a 2048 map |
+| **3D terrain track** | A world flown over in 3D on Terrain3D | In progress since 2026-11-27; V3D-01 to V3D-10 merged (performance for VR on 2026-11-30); V3D-11 the headset in build. Open: one driver hang at the flat level with headset resolution on a 2048 map. An asset generation test (2026-12-02): 25 of 30 AI-generated props judged usable in the headset ([report](docs/reviews/asset-generation-test.md)). |
 | **Factions** | Vassalage, faiths, the six guilds, knightly orders | Vassalage merged 2026-12-02, its follow-ups 2026-12-03; faiths next |
 | **P6 Derivation and polish** | Sites, dungeons, quest hooks and spellbooks derived from history; settings on the command line | Not started |
 
