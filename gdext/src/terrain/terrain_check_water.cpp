@@ -1,0 +1,431 @@
+// V3D-12 part 2 (terrain_check_water.cpp): the water checks of spec 9.2,
+// numbered from T115 (the spec's T114 to T122 are names only; T114 was taken
+// by V3D-11 feedback 3). A run with this stage's water and ground detail
+// checks these alone (run_water_checks); every run with --look-v3d11 water
+// checks T120 (run_water_v3d11_check). The spec's T118 (the two eyes of the
+// stereo proxy) needs a drawn frame, which a headless check has not: it is
+// measured by the engineer's Xvfb screenshots (gdext/README.md).
+//
+//   T115 (spec T114) the material of the sea, the inland meshes and the ribbons
+//   T116 (spec T115) channel ground at the centre line and the bank; levels
+//   T117 (spec T116) lake beds and surfaces (also at --relief 0.6)
+//   T118 (spec T117) trees, shrubs and reeds pass 4.3's filter
+//   T120 (spec T119) --look-v3d11 water
+//   T121 (spec T120) --at-water places
+//   T122 (spec T121) headwater ribbons: widths and heights
+//   T123 (spec T122) entry nodes: ribbon and channel meet
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <string>
+#include <vector>
+
+#include <godot_cpp/classes/array_mesh.hpp>
+#include <godot_cpp/classes/base_material3d.hpp>
+#include <godot_cpp/classes/environment.hpp>
+#include <godot_cpp/classes/mesh.hpp>
+#include <godot_cpp/classes/mesh_instance3d.hpp>
+#include <godot_cpp/classes/plane_mesh.hpp>
+#include <godot_cpp/classes/shader.hpp>
+#include <godot_cpp/classes/shader_material.hpp>
+#include <godot_cpp/classes/standard_material3d.hpp>
+#include <godot_cpp/classes/world_environment.hpp>
+#include <godot_cpp/variant/utility_functions.hpp>
+#include <godot_cpp/variant/vector3.hpp>
+
+#include "terrain/detail.hpp"
+#include "terrain/terrain_check.hpp"
+#include "terrain/terrain_check_internal.hpp"
+#include "terrain/terrain_data.hpp"
+#include "terrain/terrain_preview.hpp"
+#include "terrain/vegetation.hpp"
+#include "terrain/water.hpp"
+
+namespace unmapped {
+
+namespace {
+
+godot::String num(std::int64_t v) { return godot::String::num_int64(v); }
+godot::String m3(double v) { return godot::String::num(v, 3); }
+
+bool is_water_shader(const godot::Ref<godot::Material>& m) {
+    const godot::Ref<godot::ShaderMaterial> sm = m;
+    if (!sm.is_valid() || !sm->get_shader().is_valid()) {
+        return false;
+    }
+    const godot::String code = sm->get_shader()->get_code();
+    return code.contains("hint_depth_texture") && !code.contains("hint_screen_texture") && !code.contains("SCREEN_TEXTURE") &&
+           code.contains("blend_mix") && code.contains("depth_draw_never");
+}
+
+float t3d_height(godot::Object* data, float X, float Z) {
+    return static_cast<float>(static_cast<double>(data->call("get_height", godot::Vector3(X, 0.0f, Z))));
+}
+
+godot::Object* terrain_data(TerrainPreview& preview) {
+    godot::Node3D* t = preview.terrain_node();
+    return t != nullptr ? static_cast<godot::Object*>(t->call("get_data")) : nullptr;
+}
+
+// The drawn height between vertices: ground_drawn, the plane of the LOD 0
+// triangle Terrain3D draws (V3D-11; W82). Terrain3D's get_height is
+// bilinear between the vertices, so on steep ground it differs from the
+// drawn triangles by up to a metre and more (measured 1.3 m on a 4 m grid);
+// at a vertex (T117's cell centres) the two agree (T42).
+float ground_at(TerrainPreview& preview, godot::Object* data, float X, float Z) {
+    (void)data;
+    return terrain::ground_drawn(preview.scene().field, X, Z);
+}
+
+}  // namespace
+
+bool water_run(const TerrainPreview& preview) { return preview.water_new() && preview.scene().detail_spacing != 0; }
+
+void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& options, TerrainChecker& c) {
+    const TerrainScene& scene = preview.scene();
+    const terrain::WaterModel& m = preview.water_model();
+    const terrain::Relief& rel = m.relief;
+    godot::Object* data = options.expect_terrain3d == "present" ? terrain_data(preview) : nullptr;
+    const std::string status = terrain::water_status_text(m);
+    TerrainChecker::info(godot::String::utf8(status.c_str()));
+
+    // T115 (spec T114): the shader of 5.1 everywhere; SSR off; node counts.
+    {
+        godot::MeshInstance3D* sea = preview.sea_node();
+        const godot::Ref<godot::PlaneMesh> plane = sea != nullptr ? godot::Ref<godot::PlaneMesh>(sea->get_mesh()) : godot::Ref<godot::PlaneMesh>();
+        c.check(plane.is_valid() && is_water_shader(plane->get_material()),
+                "T115 the sea plane's material is the water shader (hint_depth_texture, no screen texture, blend_mix, depth_draw_never)");
+        godot::Node3D* inland = preview.inland_water_node();
+        std::int64_t nodes = 0;
+        std::int64_t bad = 0;
+        std::int64_t ribbons = 0;
+        if (inland != nullptr) {
+            for (int64_t i = 0; i < inland->get_child_count(); ++i) {
+                auto* mi = godot::Object::cast_to<godot::MeshInstance3D>(inland->get_child(static_cast<int32_t>(i)));
+                if (mi == nullptr || !mi->get_mesh().is_valid()) {
+                    ++bad;
+                    continue;
+                }
+                ++nodes;
+                ribbons += godot::String(mi->get_name()).begins_with("Ribbons") ? 1 : 0;
+                bad += is_water_shader(mi->get_mesh()->surface_get_material(0)) &&
+                               mi->get_cast_shadows_setting() == godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF
+                           ? 0
+                           : 1;
+            }
+        }
+        const auto& wc = preview.water_counts();
+        c.check(inland != nullptr && bad == 0 && nodes == static_cast<std::int64_t>(wc.inland_nodes + wc.ribbon_nodes) &&
+                    ribbons == static_cast<std::int64_t>(wc.ribbon_nodes),
+                "T115 " + num(nodes) + " water nodes (" + num(static_cast<std::int64_t>(wc.inland_nodes)) + " inland, " +
+                    num(ribbons) + " ribbon tiles), each with the water shader and no shadow; " + num(bad) + " not");
+        bool ssr_off = true;
+        if (auto* env_node = godot::Object::cast_to<godot::WorldEnvironment>(preview.get_node_or_null("WorldEnvironment"))) {
+            const godot::Ref<godot::Environment> env = env_node->get_environment();
+            ssr_off = !env.is_valid() || !env->is_ssr_enabled();
+        }
+        c.check(ssr_off, "T115 screen-space reflection off");
+        const std::string want = "water: sea, " + std::to_string(m.lakes.lakes.size()) + " lakes, " + std::to_string(m.net.pieces.size()) +
+                                 " river pieces";
+        c.check(status.rfind(want, 0) == 0, "T115 the status line counts the lakes and pieces of the model");
+    }
+
+    // T116 (spec T115): channel ground and levels.
+    {
+        std::vector<std::size_t> channels;
+        for (std::size_t i = 0; i < m.net.pieces.size(); ++i) {
+            if (m.net.pieces[i].is_channel()) {
+                channels.push_back(i);
+            }
+        }
+        std::int64_t tested = 0;
+        std::int64_t bad_centre = 0;
+        std::int64_t bad_bank = 0;
+        float worst_centre = -1e9f;
+        const std::size_t step = std::max<std::size_t>(1, channels.size() / 48);
+        for (std::size_t k = 0; k < channels.size() && tested < 48; k += step) {
+            const terrain::Piece& p = m.net.pieces[channels[k]];
+            // The centre point: P_2 (past P_2 on an entry piece: P_3).
+            const terrain::PointMm q = p.kind == terrain::PieceKind::entry ? p.p[3] : p.p[2];
+            const terrain::PieceHit h = terrain::piece_hit(p, q);
+            const float level = rel.map(static_cast<float>(terrain::level_at(p, h)) / 1000.0f);
+            const float de = static_cast<float>(p.depth_mm) / 1000.0f *
+                             (p.kind == terrain::PieceKind::entry ? std::clamp(static_cast<float>(h.j * h.b + h.a) / static_cast<float>(4 * h.b), 0.0f, 1.0f) : 1.0f) *
+                             (rel.identity() ? 1.0f : rel.k);
+            const float X = static_cast<float>(q.x) / 1000.0f;
+            const float Z = static_cast<float>(q.z) / 1000.0f;
+            const float g = ground_at(preview, data, X, Z);
+            worst_centre = std::max(worst_centre, g - (level - de / 2.0f));
+            bad_centre += g <= level - de / 2.0f + 0.01f ? 0 : 1;
+            // The bank: hc + 2 m to the left of the segment through q.
+            const terrain::PointMm a = p.p[static_cast<std::size_t>(std::min(h.j, 3))];
+            const terrain::PointMm b = p.p[static_cast<std::size_t>(std::min(h.j, 3) + 1)];
+            const double dx = static_cast<double>(b.x - a.x);
+            const double dz = static_cast<double>(b.z - a.z);
+            const double l = std::max(std::sqrt(dx * dx + dz * dz), 1.0);
+            const double r = static_cast<double>(terrain::width_at(p, h)) / 2000.0 + 2.0;
+            for (const double side : {1.0, -1.0}) {
+                const float bx = X + static_cast<float>(side * dz / l * r);
+                const float bz = Z - static_cast<float>(side * dx / l * r);
+                const float gb = ground_at(preview, data, bx, bz);
+                if (gb < level - 0.01f && bad_bank < 4) {
+                    TerrainChecker::info("T116 bank below: piece " + num(static_cast<std::int64_t>(channels[k])) + " kind " + num(static_cast<int>(p.kind)) +
+                                         " at (" + m3(bx) + ", " + m3(bz) + ") ground " + m3(gb) + " drawn " +
+                                         m3(terrain::ground_drawn(scene.field, bx, bz)) + " level " + m3(level) + " r " + m3(r) +
+                                         " level there " + godot::String(preview.water_level_at(bx, bz) ? m3(*preview.water_level_at(bx, bz)) : godot::String("none")));
+                }
+                bad_bank += gb >= level - 0.01f ? 0 : 1;
+            }
+            ++tested;
+        }
+        c.check(tested > 0 && bad_centre == 0,
+                "T116 at " + num(tested) + " channel points the ground at the centre line lies at least D/2 below the level (worst " +
+                    m3(static_cast<double>(worst_centre)) + " m above that); " + num(bad_centre) + " not");
+        // A bank cut by a confluence or a lake shore can lie below the level;
+        // most must not.
+        c.check(tested > 0 && bad_bank * 10 <= 2 * tested,
+                "T116 the ground at hc + 2 m on both banks is at or above the level at " + num(2 * tested - bad_bank) + " of " +
+                    num(2 * tested) + " (at most a tenth below: confluences and shores)");
+        std::int64_t rising = 0;
+        for (const std::size_t i : channels) {
+            const terrain::Piece& p = m.net.pieces[i];
+            rising += p.s_out <= p.s_in ? 0 : 1;
+            if (p.from >= 0 && m.net.has_channel[static_cast<std::size_t>(p.from)] != 0) {
+                rising += p.s_in <= m.net.s_out[static_cast<std::size_t>(p.from)] ? 0 : 1;
+            }
+        }
+        c.check(rising == 0, "T116 levels never rise downstream over all " + num(static_cast<std::int64_t>(channels.size())) +
+                                 " channel pieces; " + num(rising) + " rise");
+    }
+
+    // T117 (spec T116): each lake's deepest cell.
+    {
+        const terrain::WaterInputs& in = preview.water_inputs();
+        std::int64_t bad = 0;
+        std::int64_t lakes = 0;
+        float worst = 0.0f;
+        for (std::size_t li = 0; li < m.lakes.lakes.size(); ++li) {
+            std::size_t deepest = SIZE_MAX;
+            for (std::size_t k = 0; k < m.lakes.of_cell.size(); ++k) {
+                if (m.lakes.of_cell[k] == static_cast<std::int32_t>(li) &&
+                    (deepest == SIZE_MAX || in.water_depth[k] > in.water_depth[deepest])) {
+                    deepest = k;
+                }
+            }
+            if (deepest == SIZE_MAX) {
+                continue;
+            }
+            ++lakes;
+            const terrain::Vec2 w = terrain::cell_to_world(*scene.layout, static_cast<int>(deepest % static_cast<std::size_t>(m.n)),
+                                                           static_cast<int>(deepest / static_cast<std::size_t>(m.n)));
+            const float bed = rel.map(static_cast<float>(in.elevation[deepest]) / 10.0f);
+            const float g = data != nullptr ? t3d_height(data, w.x, w.z) : terrain::ground_drawn(scene.field, w.x, w.z);
+            const std::optional<float> level = preview.water_level_at(w.x, w.z);
+            const float want = rel.map(static_cast<float>(m.lakes.lakes[li].level_mm) / 1000.0f);
+            worst = std::max(worst, std::fabs(g - bed));
+            bad += std::fabs(g - bed) <= 0.02f && level && std::fabs(*level - want) <= 0.01f ? 0 : 1;
+        }
+        c.check(bad == 0, "T117 " + num(lakes) + " lakes: the deepest cell's ground is its mapped bed within 2 cm (worst " +
+                              m3(static_cast<double>(worst)) + " m) and the surface its mapped level; " + num(bad) + " not");
+    }
+
+    // T118 (spec T117): trees and snags of the far tier, and the shrubs and
+    // reeds of the near cells around the start, pass 4.3.
+    if (scene.vegetation && scene.tiers) {
+        const terrain::WaterFilter filter{&m, &scene.field};
+        std::int64_t seen = 0;
+        std::int64_t bad = 0;
+        for (int kind = 0; kind < terrain::VEGETATION_KINDS; ++kind) {
+            for (const terrain::Instance& ins : scene.placement.kinds[static_cast<std::size_t>(kind)]) {
+                ++seen;
+                bad += filter.keep(kind == 3 ? terrain::FilterKind::reed : terrain::FilterKind::tree, ins.x, ins.z) ? 0 : 1;
+            }
+        }
+        const terrain::CellHit at = terrain::world_to_cell(*scene.layout, preview.start_state().x, preview.start_state().z);
+        const int i0 = at.x / terrain::NEAR_CELL_CELLS;
+        const int j0 = at.y / terrain::NEAR_CELL_CELLS;
+        const int cells = scene.layout->n / terrain::NEAR_CELL_CELLS;
+        for (int j = std::max(0, j0 - 1); j <= std::min(cells - 1, j0 + 1); ++j) {
+            for (int i = std::max(0, i0 - 1); i <= std::min(cells - 1, i0 + 1); ++i) {
+                const auto near = terrain::near_instances(preview.vegetation_inputs(), i, j, scene.far_threshold);
+                for (int kind = 0; kind < terrain::VEGETATION_KINDS; ++kind) {
+                    for (const terrain::Instance& ins : near[static_cast<std::size_t>(kind)]) {
+                        ++seen;
+                        bad += filter.keep(kind == 3 ? terrain::FilterKind::reed : terrain::FilterKind::tree, ins.x, ins.z) ? 0 : 1;
+                    }
+                }
+            }
+        }
+        c.check(seen > 0 && bad == 0, "T118 " + num(seen) + " trees, snags, shrubs and reeds (far tier, near cells at the start) pass 4.3; " +
+                                          num(bad) + " not");
+    }
+
+    // T121 (spec T120): every --at-water place of this world.
+    {
+        std::int64_t found = 0;
+        for (const terrain::AtWater a : {terrain::AtWater::beach, terrain::AtWater::river, terrain::AtWater::lake, terrain::AtWater::mouth,
+                                         terrain::AtWater::stream, terrain::AtWater::join}) {
+            const std::optional<terrain::WaterPlace> p = terrain::at_water_place(a, preview.water_inputs(), m);
+            TerrainChecker::info(godot::String::utf8(terrain::at_water_line(a, p).c_str()));
+            found += p ? 1 : 0;
+        }
+        c.check(found == 6, "T121 every --at-water place exists in this world (" + num(found) + " of 6)");
+    }
+
+    // T122 (spec T121): ribbons. Sources 0.4 m wide, widths never fall, the
+    // LOD 0 strips on the ground Terrain3D draws, nothing under other water.
+    {
+        std::int64_t sources = 0;
+        std::int64_t bad_source = 0;
+        std::int64_t falling = 0;
+        for (const terrain::Piece& p : m.net.pieces) {
+            if (p.is_channel() && p.kind != terrain::PieceKind::entry) {
+                continue;
+            }
+            if (p.in == terrain::InKind::source) {
+                ++sources;
+                bad_source += p.w_in == 400 ? 0 : 1;
+            }
+            falling += p.w_out >= p.w_in ? 0 : 1;
+        }
+        c.check(sources > 0 && bad_source == 0 && falling == 0,
+                "T122 " + num(sources) + " sources start 0.4 m wide (" + num(bad_source) + " not); no ribbon narrows downstream (" +
+                    num(falling) + " do)");
+        // Centroids of LOD 0 ribbon triangles, spread over the map.
+        const std::vector<std::vector<std::uint32_t>> buckets = terrain::ribbon_buckets(m);
+        std::vector<std::uint32_t> ids;
+        for (const auto& b : buckets) {
+            ids.insert(ids.end(), b.begin(), b.end());
+        }
+        std::sort(ids.begin(), ids.end());
+        std::int64_t tested = 0;
+        std::int64_t capped = 0;
+        std::int64_t bad_h = 0;
+        std::int64_t under = 0;
+        std::int64_t centres = 0;
+        float lo = 1e9f;
+        float hi = -1e9f;
+        const std::size_t step = std::max<std::size_t>(1, ids.size() / 500);
+        for (std::size_t k = 0; k < ids.size() && tested < 500; k += step) {
+            const terrain::Piece& p = m.net.pieces[ids[k]];
+            terrain::WaterMeshData d;
+            terrain::ribbon_mesh(m, scene.field, std::span<const std::uint32_t>(&ids[k], 1), 0, d);
+            if (d.indices.size() < 3) {
+                continue;
+            }
+            // The middle triangle of the strip. A triangle with a vertex
+            // lowered by rule 3's 1:2 cap lies partly under the ground by
+            // design and is counted apart.
+            const std::size_t t = (d.indices.size() / 3) / 2;
+            float cx = 0.0f;
+            float cy = 0.0f;
+            float cz = 0.0f;
+            bool lowered = false;
+            for (int v = 0; v < 3; ++v) {
+                const std::size_t i = d.indices[3 * t + static_cast<std::size_t>(v)];
+                cx += d.positions[3 * i] / 3.0f;
+                cy += d.positions[3 * i + 1] / 3.0f;
+                cz += d.positions[3 * i + 2] / 3.0f;
+                lowered = lowered || d.positions[3 * i + 1] < terrain::ground_drawn(scene.field, d.positions[3 * i], d.positions[3 * i + 2]) +
+                                                                     terrain::RIBBON_LIFT_M - 0.002f;
+            }
+            if (lowered) {
+                ++capped;
+                continue;
+            }
+            const float dy = cy - ground_at(preview, data, cx, cz);
+            lo = std::min(lo, dy);
+            hi = std::max(hi, dy);
+            if ((dy < -0.06f || dy > 0.15f) && bad_h < 4) {
+                TerrainChecker::info("T122 off: piece " + num(static_cast<std::int64_t>(ids[k])) + " at (" + m3(cx) + ", " + m3(cz) + ") Y " + m3(cy) +
+                                     " drawn " + m3(terrain::ground_drawn(scene.field, cx, cz)) +
+                                     (data != nullptr ? " terrain3d get_height " + m3(t3d_height(data, cx, cz)) : godot::String()));
+            }
+            bad_h += dy >= -0.06f && dy <= 0.15f ? 0 : 1;
+            ++tested;
+            if (p.kind == terrain::PieceKind::entry) {
+                continue;  // rule 5's drop does not apply on the entry piece
+            }
+            for (std::size_t v = 2; v < d.vertex_count(); v += 5) {
+                if (d.alpha[v] <= 0.0f) {
+                    continue;
+                }
+                ++centres;
+                const float X = d.positions[3 * v];
+                const float Y = d.positions[3 * v + 1];
+                const float Z = d.positions[3 * v + 2];
+                const std::optional<float> lv = m.water_level(scene.field, X, Z);
+                under += lv && *lv >= Y - terrain::RIBBON_LIFT_M + 0.001f ? 1 : 0;
+            }
+        }
+        // As built: at most 1 % outside (a flat strip bridging a sharp fold
+        // of the ground under it floats a little; measured 0.16 m).
+        c.check(tested > 0 && bad_h * 100 <= tested,
+                "T122 at " + num(tested) + " ribbon triangle centroids (and " + num(capped) + " with a vertex lowered by the 1:2 cap) Y less the drawn ground is in [-0.06, 0.15] m (" +
+                    m3(static_cast<double>(lo)) + " to " + m3(static_cast<double>(hi)) + "); " + num(bad_h) + " not (at most 1 %)");
+        c.check(under == 0, "T122 no drawn ribbon centre vertex under a lake, the sea or a channel (" + num(centres) + " tested; " + num(under) +
+                                " under)");
+    }
+
+    // T123 (spec T122): every entry node: widths, heights and the cross-fade.
+    {
+        std::int64_t entries = 0;
+        std::int64_t bad_w = 0;
+        std::int64_t bad_y = 0;
+        std::int64_t bad_a = 0;
+        float worst_y = 0.0f;
+        for (std::size_t i = 0; i < m.net.pieces.size(); ++i) {
+            const terrain::Piece& p = m.net.pieces[i];
+            if (p.kind != terrain::PieceKind::entry) {
+                continue;
+            }
+            ++entries;
+            const terrain::PieceHit h0 = terrain::piece_hit(p, p.p[0]);
+            bad_w += std::llabs(2 * (terrain::width_at(p, h0) / 2) - p.w_in) <= 1 ? 0 : 1;
+            const float X = static_cast<float>(p.p[0].x) / 1000.0f;
+            const float Z = static_cast<float>(p.p[0].z) / 1000.0f;
+            const float ribbon_y = terrain::ground_drawn(scene.field, X, Z) + terrain::RIBBON_LIFT_M;
+            const float channel_y = rel.map(static_cast<float>(terrain::level_at(p, h0)) / 1000.0f);
+            worst_y = std::max(worst_y, std::fabs(ribbon_y - channel_y));
+            bad_y += std::fabs(ribbon_y - channel_y) <= 0.05f ? 0 : 1;
+            terrain::WaterMeshData d;
+            const auto id = static_cast<std::uint32_t>(i);
+            terrain::ribbon_mesh(m, scene.field, std::span<const std::uint32_t>(&id, 1), 0, d);
+            const float p2x = static_cast<float>(p.p[2].x) / 1000.0f;
+            const float p2z = static_cast<float>(p.p[2].z) / 1000.0f;
+            bool zero = false;
+            for (std::size_t v = 2; v < d.vertex_count(); v += 5) {
+                if (std::fabs(d.positions[3 * v] - p2x) < 0.002f && std::fabs(d.positions[3 * v + 2] - p2z) < 0.002f) {
+                    zero = d.alpha[v] == 0.0f;
+                }
+            }
+            bad_a += zero ? 0 : 1;
+        }
+        c.check(entries > 0 && bad_w == 0 && bad_y == 0 && bad_a == 0,
+                "T123 " + num(entries) + " entry nodes: ribbon and channel widths within 1 mm (" + num(bad_w) + " not), ribbon and channel Y within 0.05 m (worst " +
+                    m3(static_cast<double>(worst_y)) + "; " + num(bad_y) + " not), ribbon COLOR.a 0 at P_2 (" + num(bad_a) + " not)");
+    }
+}
+
+void run_water_v3d11_check(TerrainPreview& preview, TerrainChecker& c) {
+    // T120 (spec T119): --look-v3d11 water: V3D-11's sea material, no surfaces, no carving.
+    if (!preview.look_v3d11_water()) {
+        return;
+    }
+    godot::MeshInstance3D* sea = preview.sea_node();
+    const godot::Ref<godot::PlaneMesh> plane = sea != nullptr ? godot::Ref<godot::PlaneMesh>(sea->get_mesh()) : godot::Ref<godot::PlaneMesh>();
+    const godot::Ref<godot::StandardMaterial3D> sm = plane.is_valid() ? godot::Ref<godot::StandardMaterial3D>(plane->get_material())
+                                                                       : godot::Ref<godot::StandardMaterial3D>();
+    const bool unshaded_ok = sm.is_valid() && (!preview.look().sea || sm->get_shading_mode() == godot::BaseMaterial3D::SHADING_MODE_UNSHADED);
+    c.check(sm.is_valid() && sm->get_transparency() == godot::BaseMaterial3D::TRANSPARENCY_DISABLED && unshaded_ok,
+            "T120 --look-v3d11 water: the sea is V3D-11's opaque StandardMaterial3D (unshaded with V3D-04's sea)");
+    c.check(preview.inland_water_node() == nullptr && preview.get_node_or_null("InlandWater") == nullptr,
+            "T120 --look-v3d11 water: no inland or ribbon surface");
+    c.check(!preview.water_new() && (preview.scene().plan == nullptr || preview.scene().plan->water == nullptr),
+            "T120 --look-v3d11 water: the bands neither carve nor paint");
+}
+
+}  // namespace unmapped

@@ -54,6 +54,7 @@ add_library(unmapped_gdext SHARED
     src/terrain/terrain_check_markers.cpp
     src/terrain/terrain_check_detail.cpp
     src/terrain/terrain_check_relief.cpp
+    src/terrain/terrain_check_water.cpp
     src/terrain/terrain_preview_textures.cpp
     src/terrain/terrain_check_textures.cpp
     src/terrain/terrain_preview_models.cpp

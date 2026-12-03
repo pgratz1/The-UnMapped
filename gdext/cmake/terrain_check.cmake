@@ -275,6 +275,33 @@ if(_hash)
 endif()
 message("---- T110 --relief 0.6: ground, rig, tree and lake on the mapped heights; control and colour as at 1 (${_rh})")
 terrain_refusal("--relief 1.5" "--relief 1.5: a number from 0.3 to 1.0" --relief 1.5)
+
+# V3D-12 part 2: the water checks T115 to T118 and T121 to T123 on this
+# stage's water (no --look-v3d11 water), and at --relief 0.6 (T117, T122);
+# T120 rides in every run above (all with --look-v3d11 water). T119 (the
+# spec's T118, the stereo proxy's two eyes) needs a drawn frame: see
+# gdext/README.md, "V3D-12 water".
+function(water_check label dir expect)
+    run_step("terrain check, ${label}" "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn
+        -- "${WORK_DIR}/${dir}/world.db" --check "${WORK_DIR}/${dir}" --expect-terrain3d ${expect} ${ARGN})
+    if(NOT STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: PASS")
+        message(FATAL_ERROR "terrain check: the preview did not report UNMAPPED-TERRAIN-CHECK: PASS for the ${label}")
+    endif()
+    set(STEP_OUTPUT "${STEP_OUTPUT}" PARENT_SCOPE)
+endfunction()
+water_check("512 world, V3D-12 water, --at-water stream" w512 ${_expect} --at-water stream --textures generated)
+if(NOT STEP_OUTPUT MATCHES "TerrainPreview: at-water stream: cell \\([0-9]+, [0-9]+\\), heading [0-9]+")
+    message(FATAL_ERROR "terrain check: T121 --at-water stream printed no start cell")
+endif()
+water_check("512 world, V3D-12 water, --relief 0.6" w512 ${_expect} --relief 0.6 --no-trees --textures generated)
+terrain_refusal("--look-v3d11 sea" "--look-v3d11 sea: water" --look-v3d11 sea)
+terrain_refusal("--at-water pond" "--at-water pond: beach, river, lake, mouth, stream or join" --at-water pond)
+terrain_refusal("--water-time 4000" "--water-time 4000: 0 to 3600" --water-time 4000)
+terrain_refusal("--water-fade 100" "--water-fade 100: 300 to 3000" --water-fade 100)
+terrain_refusal("--water-glint dull" "--water-glint dull: sharp or soft" --water-glint dull)
+terrain_refusal("--at-water beach --at" "--at-water cannot be combined with --at, --at-forest, --at-peak, --at-marker, --at-wood or --at-corruption"
+    --at-water beach --at 10 10)
+message("---- T121 the refusals of V3D-12 8.1")
 detail_check("512 world, --ground-detail 8" w512 ${_expect} --ground-detail 8 ${_old})
 # V3D-09 trim: the detail run without markers (no pads) rides with 2 m.
 detail_check("512 world, --ground-detail 2 --no-markers --no-trees" w512 ${_expect} --ground-detail 2 --no-markers --no-trees ${_old})
@@ -286,7 +313,8 @@ if(TERRAIN3D)
     run_step("bench, 512 world, ground detail" "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn
         -- "${WORK_DIR}/w512/world.db" --bench --look-v3d07 all)
     foreach(_line "UNMAPPED-TERRAIN-BENCH: ground detail: 4 m, 2048^2 vertices" "UNMAPPED-TERRAIN-BENCH: ground detail stats: "
-                  "UNMAPPED-TERRAIN-BENCH: textures: real 15 at 2048 BC3; files " "UNMAPPED-TERRAIN-BENCH: rock patches: 11 ")
+                  "UNMAPPED-TERRAIN-BENCH: textures: real 15 at 2048 BC3; files " "UNMAPPED-TERRAIN-BENCH: rock patches: 11 "
+                  "UNMAPPED-TERRAIN-BENCH: water: pieces ")
         string(FIND "${STEP_OUTPUT}" "${_line}" _at)
         if(_at LESS 0)
             message(FATAL_ERROR "terrain check: T51 / T61 the bench printed no '${_line}'")
@@ -393,7 +421,7 @@ execute_process(COMMAND "${GODOT}" --headless --path "${PROJECT_DIR}" res://view
     RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 120)
 message("---- T105 refusals of V3D-10: exit ${_rc}")
 foreach(_text
-        "--perf swim: all, or a comma list of walk, rough, mountain, far, fly"
+        "--perf swim: all, water, or a comma list of walk, rough, mountain, far, fly, shore, river, stream"
         "--perf cannot be combined with --check"
         "--quality high: flat or vr"
         "--look-v3d09 x: all"
