@@ -1219,7 +1219,7 @@ TEST_CASE("P3-02 r17 15.2, P3-05 r18 24, P3-06 r22 24.6: the dwarven forbidden l
     REQUIRE(contains(history_data::REPORT_TOML,
                      "{ kind = \"became_city\", salience = 45, template = \"{settlement} in {@region} grew into a city.\" }"));
     REQUIRE(contains(history_data::REPORT_TOML,
-                     "template = \"{from} gave up {settlement:all} in {@region} to {to}.\" },\n"
+                     "||, }{from} gave up {settlement:all} in {@region} to {to}.\" },\n"
                      "  { kind = \"claim_dropped\", salience = 15, template = \"{claimant} let the claim against {holder} "
                      "over {@region} lapse.\" },\n"
                      "  { kind = \"refuge_hidden\", salience = 10, template = \"{@settlement} lay hidden from {@year} to "

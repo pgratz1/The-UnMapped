@@ -261,7 +261,8 @@ TEST_CASE("P3-04 r17 21.2, 21.3 item 3: the shipped entries and template_problem
     CHECK(k39->salience == 35);
     CHECK(k39->templ == "{@causes:artifact_corrupted=a dark gift|Goaded by |, }{claimant} laid claim to {settlement:all} of {holder} in {@region}.");
     CHECK(k40->salience == 55);
-    CHECK(k40->templ == "{from} gave up {settlement:all} in {@region} to {to}.");
+    // FA-01a 3.3: the cause clause of a refused summons or a submission (game/data/history/report.toml)
+    CHECK(k40->templ == "{@causes:vassal_refused=For refusing the summons,vassal_submitted=In bowing||, }{from} gave up {settlement:all} in {@region} to {to}.");
     for (const eng::KindDef* k : {k39, k40}) {
         CAPTURE(k->key);
         CHECK_FALSE(eng::template_problem(*k, k->templ).has_value());

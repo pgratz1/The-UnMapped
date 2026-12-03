@@ -558,7 +558,7 @@ events = [
   { kind = "plague_outbreak", salience = 45, template = "Plague broke out in {settlement}{reached?| and spread to one other settlement| and spread to # other settlements}; {total} died{reached?| in all| in all}." },
   { kind = "quiet_stretch", salience = 20, template = "For {years} {years?year|years}, from {@year} to {@end_year}, the land was quiet{realms?|; one realm held it|, and # realms kept the peace}." },
   { kind = "claim_settlements", salience = 35, template = "{@causes:artifact_corrupted=a dark gift|Goaded by |, }{claimant} laid claim to {settlement:all} of {holder} in {@region}." },
-  { kind = "settlements_ceded", salience = 55, template = "{from} gave up {settlement:all} in {@region} to {to}." },
+  { kind = "settlements_ceded", salience = 55, template = "{@causes:vassal_refused=For refusing the summons,vassal_submitted=In bowing||, }{from} gave up {settlement:all} in {@region} to {to}." },
   { kind = "claim_dropped", salience = 15, template = "{claimant} let the claim against {holder} over {@region} lapse." },
   { kind = "refuge_hidden", salience = 10, template = "{@settlement} lay hidden from {@year} to {@end_year}." },
   { kind = "region_renamed", salience = 60, template = "{@causes:civ_conquered=the fall of a realm,sacked=the sack,battle=the slaughter,battle_at_pass=the slaughter,allied_battle=the slaughter,battle_led=the slaughter,plague_outbreak=the plague,became_city=the rise of a realm's seat,settlement_overrun=the ravage,hold_lost=the fall of a hold to the deep|After |, }{@region_former} became known as {@region}." },
@@ -647,11 +647,11 @@ events = [
   { kind = "tyranny", salience = 45, template = "{@causes:artifact_corrupted=its heart turned dark|With |, }{civilization}{civilization:under} {act?|put the elders of its seat to the sword|filled its dungeons with its own folk|taxed its people to hunger|seized the treasures of its lords and temples}." },
   # FA-01 14.2: kinds 121 to 128, vassalage.
   { kind = "vassal_submitted", salience = 60, template = "{how?Fearing war,|After its defeat,} {vassal}{vassal:under} {telling?bowed to|swore fealty to|bent the knee to} {overlord}{overlord:under} and became its vassal." },
-  { kind = "vassal_tribute", salience = 10, template = "{payer} {telling?paid tribute to|sent its due to|rendered tribute to} {payee}{forfeit? as a forfeit for its refusal|}; {people} {people?was|were} carried off." },
+  { kind = "vassal_tribute", salience = 10, template = "{payer} {telling?paid tribute to|sent its due to|rendered tribute to} {payee} in {people} {people?soul|souls}{forfeit?, a forfeit for its refusal|}." },
   { kind = "vassal_joined_war", salience = 30, template = "{vassal}{vassal:under} {telling?marched at the call of|answered the summons of|took the field for} its overlord {overlord} against {enemy}." },
-  { kind = "vassal_refused", salience = 35, template = "{motive?Loath to march|Weary of war|With a war of its own to fight|At its ruler's word|Grown cold toward its overlord}, {vassal}{vassal:under} would not answer the summons of {overlord} against {enemy}{counted?, and paid a forfeit for it|}." },
-  { kind = "vassal_rebelled", salience = 70, template = "{motive?Long chafing under its yoke|Seeing its overlord at war|Grown strong|Bearing an old hatred|Under a proud ruler|Its heart turned by a dark gift|Abandoned in its hour of need}, {rebel}{rebel:under} {telling?rose against|threw off the yoke of|renounced its oath to} {overlord}." },
-  { kind = "vassal_freed", salience = 55, template = "{vassal}{vassal:under} {how?won its freedom from|fought to a standstill and went free of|went free at the fall of|went free of|slipped free of the waning power of|was released from its oath by|was let go by} {overlord}{how?||| when it bowed to another||| as its realm grew too great}." },
+  { kind = "vassal_refused", salience = 35, template = "{motive?Loath to march|Weary of war|With a war of its own to fight|At its ruler's word|Grown cold toward its overlord|Still bitter at its submission}, {vassal}{vassal:under} would not answer the summons of {overlord} against {enemy}{counted?, and paid a forfeit for it|}." },
+  { kind = "vassal_rebelled", salience = 70, template = "{motive?Long chafing under its yoke|Seeing its overlord at war|Grown strong|Bearing an old hatred|Under a proud ruler|Its heart turned by a dark gift|Abandoned in its hour of need|Long defiant of its overlord's summons}, {rebel}{rebel:under} {telling?rose against|threw off the yoke of|renounced its oath to} {overlord}." },
+  { kind = "vassal_freed", salience = 55, template = "{vassal}{vassal:under} {how?won its freedom from|fought to a standstill and went free of|went free at the fall of|went free of|slipped free of the waning power of|was released from its oath by|was let go by} {overlord}{how?||| when it bowed to another||| as its realm grew too great}{@causes:vassal_joined_war=in reward for its service,war_declared=which had wars enough of its own|, |}." },
   { kind = "vassal_absorbed", salience = 70, template = "{vassal}, a vassal of {overlord}{overlord:under} for {years} {years?year|years}, {telling?was taken into its realm|passed wholly under its rule|ceased to be a realm of its own}." },
   { kind = "overlord_defended", salience = 30, template = "{overlord}{overlord:under} {telling?came to the defence of|marched to protect|took up arms for} its vassal {vassal} against {enemy}." },
 ]
@@ -2131,7 +2131,7 @@ battle_permille = 50
 hunt_permille = 60
 claim_permille = 150
 )";
-inline constexpr std::string_view VASSALAGE_TOML = R"(# Vassalage (spec FA-01 13.2). Generator 0.34.0. Interim starting values,
+inline constexpr std::string_view VASSALAGE_TOML = R"(# Vassalage (spec FA-01 13.2, FA-01a 3.1). Generator 0.35.0. Interim starting values,
 # to calibrate (FA-01 17.3).
 [history.vassalage]
 vassals_max = 3
@@ -2145,8 +2145,8 @@ submit_temper_vassal = { steady = 1000, warlike = 500, peaceable = 1400, graspin
 submit_max_permille = 900
 threat_permille = 15
 threat_force_permille = 350
-tribute_years = 50
-tribute_permille = 20
+tribute_years = 100
+tribute_permille = 40
 tribute_temper = { steady = 1000, warlike = 1000, peaceable = 700, grasping = 1500, just = 1000 }
 call_defend_permille = 850
 call_attack_permille = 750
@@ -2161,7 +2161,7 @@ defiance_max = 2
 protect_permille = 600
 protect_temper = { steady = 1000, warlike = 1200, peaceable = 900, grasping = 600, just = 1300 }
 vassal_wars_max = 2
-abandoned_years = 150
+abandoned_years = 100
 rebel_permille = 6
 rebel_max_permille = 300
 rebel_min_years = 50
@@ -2170,12 +2170,12 @@ rebel_force_permille = 700
 rebel_strength_cap = 2000
 rebel_busy_permille = 1500
 rebel_hate_permille = 1000
-rebel_abandoned_permille = 3000
+rebel_abandoned_permille = 4000
 rebel_temper = { steady = 1000, warlike = 1600, peaceable = 500, grasping = 1200, just = 800 }
 rebel_overlord_temper = { steady = 1000, warlike = 1100, peaceable = 700, grasping = 1400, just = 600 }
 weak_force_permille = 600
 weak_years = 100
-release_permille = 2
+release_permille = 5
 release_min_years = 200
 release_min_disposition = 0
 release_temper = { steady = 300, warlike = 0, peaceable = 1000, grasping = 0, just = 1000 }
@@ -2189,6 +2189,10 @@ join_memory = 15
 refuse_memory = 30
 rebel_memory = 60
 release_memory = 40
+# FA-01a 3.1 (rebel_defiant_permille to calibrate).
+rebel_defiant_permille = 700
+call_resent_years = 100
+release_reason_years = 100
 )";
 inline void add_artifact_files(std::map<std::string, std::string>& f) {
     f["history/artifacts.toml"] = std::string(ARTIFACTS_TOML);
