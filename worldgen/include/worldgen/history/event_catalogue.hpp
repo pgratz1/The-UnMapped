@@ -242,6 +242,8 @@ public:
     // 7.6), nullptr when the artifact does not exist.
     [[nodiscard]] std::span<const db::ArtifactKindRow> artifact_kind_rows() const noexcept { return artifact_kind_rows_; }
     [[nodiscard]] std::span<const db::ArtifactRow> artifact_rows() const noexcept { return artifact_rows_; }
+    // FA-01a 4.2: the rows of table relation in key order (empty for a world without them).
+    [[nodiscard]] std::span<const db::RelationRow> relation_rows() const noexcept { return relation_rows_; }
     [[nodiscard]] const std::string* artifact_kind_text(std::int64_t artifact) const noexcept;
 
 private:
@@ -306,6 +308,7 @@ private:
     // P5-11 (schema 15).
     std::vector<db::ArtifactKindRow> artifact_kind_rows_;
     std::vector<db::ArtifactRow> artifact_rows_;
+    std::vector<db::RelationRow> relation_rows_;
     std::vector<std::pair<std::int64_t, std::string>> artifacts_;            // ascending id
     std::vector<std::pair<std::int64_t, std::string>> artifact_kind_texts_;  // ascending artifact id
 };

@@ -1546,6 +1546,7 @@ db::Result<HistoryView> HistoryView::load(const db::WorldReader& world) {
             if (std::optional<std::string> why = vassal_tables_problem(vt)) {
                 view_fail(*why);
             }
+            v.relation_rows_ = relation_rows;  // FA-01a 4.2
             for (const db::RelationRow& r : relation_rows) {
                 if (r.kind == "ruled" && r.a_type == static_cast<std::int64_t>(EntityType::figure) &&
                     r.b_type == static_cast<std::int64_t>(EntityType::civilization)) {

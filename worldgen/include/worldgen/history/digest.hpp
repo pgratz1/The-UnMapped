@@ -68,6 +68,8 @@ inline constexpr std::size_t SUMMARY_MIXED_MAX = 3;
 inline constexpr std::int64_t SUMMARY_ALLIANCES_MAX = 10;
 // FA-01 16.1: the bond lines of [vassalage] at summary.
 inline constexpr std::int64_t SUMMARY_VASSALS_MAX = 8;
+// FA-01a 4.1: at most this many vassal events pinned to the summary floor.
+inline constexpr std::size_t SUMMARY_VASSAL_PINNED = 6;
 // FA-01 10 F7 (b): a battle that cites a bearer_corrupted is a summary
 // candidate ranked at max(its salience, this).
 inline constexpr std::int64_t SUMMARY_BUTCHER_SALIENCE = 55;
@@ -288,6 +290,10 @@ struct HistoryDigest {
     // FA-01 16.1: the text statistic blights_by_strength, "<s1>/<s2>/<s3>"
     // (empty when the catalogue has no blight kind).
     std::string blights_by_strength;
+    // FA-01a 4.5: the text statistics rebellion_motives and refusal_motives
+    // ("<m0>/<m1>/..."), and |P| of 4.1 (vassal_summary_pinned).
+    std::string rebellion_motives, refusal_motives;
+    std::int64_t vassal_summary_pinned = 0;
 };
 
 // FA-01 16.1: the rebellions (events vassal_rebelled) and how their wars
@@ -297,6 +303,8 @@ struct HistoryDigest {
 // citing the claim that cites it; its war row (rebel, overlord) closes it.
 struct RebellionOutcomes {
     std::int64_t rebellions = 0, won = 0, truce = 0, lost = 0, open = 0;
+    // FA-01a 4.3: the vassal_rebelled events counted lost, ascending.
+    std::vector<std::int64_t> lost_events;
 };
 [[nodiscard]] RebellionOutcomes rebellion_outcomes(const HistoryView& view, std::span<const db::RelationRow> relations);
 
