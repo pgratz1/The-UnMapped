@@ -1424,7 +1424,6 @@ Status values: `open`, `accepted`, `declined`, `superseded`.
 - Decision (Paul, 2026-11-24): option C now. Schema 10 → 11 with generator 0.26.0 in the P5-04 merge, as proposed (event kinds `mine_opened` and `arms_sold` are 77 and 78 in P5-04 r2, after the spoils kinds; provisional until the merge order is fixed). P5-07 Mountain depths deepens the same mines and needs no second mine kind (P5-04 r2 6.14).
 - Status: decided. Merged into design.md sections 5 and 12 (2026-11-25).
 
-
 ### History: P5-03a r2, as built and calibrated
 
 - Date: 2026-11-24
@@ -1435,13 +1434,11 @@ Status values: `open`, `accepted`, `declined`, `superseded`.
 - Interim choice: as built. Left for later: meeting across the sea; `word_since` 0 doubling as "unset" in year 0.
 - Status: decided (Paul's answers of 2026-11-24 and the approval of P4). Merged into design.md sections 5 and 12 (2026-11-25).
 
-
 ### Paul's review of P4 Viewer v1 (2026-11-24)
 
 - Section: 13 (phase P4); specs P4-04 section 16, P4-05 section 14, P4-06 section 14.
 - Problem: the three viewer specs left eighteen choices open for Paul to judge in the running viewer (marker size by kind, one ring per event place, no markers without history, hidden refuges shown, markers on by default; the browser in a right-hand pane, follow on the filtered list, one level for list and block, highlight by dimming, the glyph changes, a click selects; quiet years at ten times the speed, playback of the browser's list, scrubbing pauses, the ticker over the map, the defaults, the two-row year bar, AVI recording).
 - Decision (Paul, 2026-11-24, after using the viewer on seed 42 at generator 0.24.0): "the viewer works great, no concerns with it." The phase is approved and every interim choice stands as built. The lead's lean towards a ticker strip below the map is dropped. Recording on Windows remains untried.
-
 
 ### History depth: the rest of P5 after Paul's scope decision
 
@@ -1519,7 +1516,6 @@ Status values: `open`, `accepted`, `declined`, `superseded`.
   - Spoils: agreed with the recommendation. A first withheld share sours the alliance; a second, or one large kept share, ends it. To be built in the follow-up stage P5-04a, with the world critic's notes on P5-04.
   - The spoils target under that rule (Q-P5-04a-1, later the same day): "I'm good with the way that rule plays out, you can continue." SP2 is restated to a spurning in 10% to 35% of worlds; the P5-04a spec (r1, branch `p5/04a-spec`) is approved.
 - Status: decided. Merged into design.md sections 5 and 12 (2026-11-25).
-
 
 ### The balance between the races at the end of history (Paul, 2026-11-25)
 
@@ -1735,7 +1731,6 @@ Status: decided by the lead; all six approved as the spec recommends. A god's ow
 
 Status: decided by the lead; all four approved as the spec recommends: the optional occasion field `god_camp` and the two data rows of the dark gift (an evil god's blessing, an evil god's cult taken as a faith); the faith reading of the enshrined relic (L-25: an evil relic enshrined at an open temple of its god's cult exposes the ruler of every realm whose faith is that cult); the keys of the faith draws on stream 128; the restated targets. The widening is the lead's direction after the ruler rule never fired in 40 worlds; Paul was told and may scale it back.
 
-
 ### Artifacts: corrupted bearers made common, and the cursed blade's line stays (Paul, 2026-11-28)
 
 Status: decided. After the first numbers (a corrupted general or hero in 18 and 8 of 100 worlds) Paul asked to "make this more common". Data now gives a dark gift with every curse and mark of an evil god, weighted to arms and armour, and a bearer faces a draw of 450 per mille every 10 years: a corrupted general or hero in 41 and 52 of 100 worlds, sacks citing one in 13 and 8. One realm's blade can turn a line of generals (up to 12 corrupted bearers in a world); offered a cap rule, Paul: "Leave it, that makes a good story". Lead rulings with it: the two extra evil occasion rows (`divine_curse`, `divine_mark`) stay; bounds restated to what is built: corrupted bearers in 25 to 55 worlds with at most 12 in one, corrupted rulers at most 12 in one world, corrupted heroes at least 10 per 100 worlds, artifacts changing hands at least 26%; repeated battles (T16: 3.03 per thousand on seeds 0 to 99) go to validation as measured.
@@ -1865,7 +1860,6 @@ Merged from `v3d/10-terrain` at b1fab72 by a plain merge (V3D-11 is built on it)
 
 The artifacts stage cut `cult_spread_permille` from 20 to 6 (its calibration, FU5), and worlds with a cult suppression fell from 61 to about 30 in 100 (trace of 2026-11-30: cults are founded as often, they stopped travelling). Paul, 2026-12-01: "I think cults spreading is interesting so allowing that is good." The lead's reading: raise the value again in the next stage that changes world bytes (factions), tuned so that at least 55 to 60 worlds in 100 have a suppression and spreads are a visible part of a world's religious history, and keep `cult_return_years` 1500 so the repeated suppressions of one cult do not come back; the report's grouping, not a low chance, should keep spread lines from crowding a summary.
 
-
 ### Design principle: rare things differ from world to world (Paul, 2026-12-01)
 
 Paul, 2026-12-01: "it makes sense for some rare things not to happen in every world but conversely there should be enough rare types of things that each world has different rare things happening to keep interest across different world play throughs." For the design doc (section 13's targets and the world critic's brief). The lead's reading, to be confirmed: (1) a rare kind of happening needs no floor per world, only a floor over many worlds, so that it does occur (a kind that occurs in 0 of 200 worlds is dead content, not rare); (2) the measure that matters is per world: each world should hold a few rare happenings, and two worlds should seldom hold the same set; (3) stages should prefer adding distinct rare kinds over raising the rate of one. Proposed measure for validation from the factions stage on, a "rarity census": a list of rare kinds (for example a realm ended by the deep, a hold lost, a war or exile as a dark deed, a ruler corrupted through a faith, a Forsworn hero, a hidden cult at the end, a tower taken up, a relic cast out, a betrayal, an undead host), and for 200 worlds the number of kinds in each world, the share of worlds with each kind, and how often two worlds share a set. Targets are Paul's to set after the first census.
@@ -1985,3 +1979,23 @@ For the design doc, section 5 (Relations): the rules 1 to 8 in a sentence or two
 - Proposal: Paul accepted both recommendations ("I'm fine with both recommendations"): a short follow-up stage FA-01a before FA-02 Faiths, with the cheap wording notes; freed-by-fall stays as built and is decided at the rarity census of FA-05.
 - Interim choice: FA-01a is started.
 - Status: accepted
+
+### Asset generation test: findings for the design conversation (2026-12-02)
+
+`docs/reviews/asset-generation-test.md` reports the test of `docs/handoff-asset-generation-test.md`, run on the laptop (RTX 4090, 16 GB).
+
+- AI props (FLUX.2 klein 4B for the concept image, TRELLIS.2-4B at its lowest tier for the mesh, a scripted Blender clean-up): 18 of 30 props accepted within three attempts (60%), 11 at the first (37%), judged strictly by an agent; Paul's own judgement and the headset check of the ten held props are still to come. Simple wooden and metal objects work; glass, thin-walled round vessels, objects with a distinct back, long flat furniture and subjects the image model does not know (bellows, tongs) fail. 40% of rejections come from the concept image, a quarter from geometry TRELLIS.2 invents on the unseen side.
+- 16 GB is enough: 4.2 to 7.5 GB at the lowest tier. One accepted prop costs about five minutes of machine time, clean-up included; the real cost is judging attempts and rewording prompts.
+- Cleaned props: median 2,000 triangles, three levels of detail, 1K textures (17 MiB uncompressed, about 2.8 MiB compressed), one convex hull, 52 s of clean-up.
+- Licences, for Paul's ruling before any generated prop is kept: TRELLIS.2's export uses nvdiffrast, which is for research or evaluation only, so production needs another baker; the image encoder DINOv3 is under Meta's DINOv3 License (commercial use allowed, weapons and ITAR uses barred) and was taken from the ungated `timm` copy; the official TRELLIS.2 configuration names the non-commercial RMBG-2.0, replaced here by BiRefNet (MIT); Hunyuan3D 2.1's licence excludes the EU, the UK and South Korea.
+- The sourced kit (MedievalKit 5.1.1, CC0 by the `LICENSE.txt` in its download, marked as made with AI on its listing): raw material, not usable as it is. Paul: "a bit plain but fine as a starter ... as is it is too basic", with the idea of varying textures and assembly by algorithm. It is far too heavy as shipped (a house is 634k triangles), has shells without interiors and one roof span.
+- For the design doc, sections 1 and 7: generated props can cover the simple wooden and metal furnishings of a tavern, home or smithy; glass, ceramics and complex mechanisms need sourced or hand-made models for now. Proposed next tests: a better concept step (reference photographs, two views), a baker free of nvdiffrast, a building generator over the kit's module grammar with scanned materials, interiors, and characters.
+
+### Asset generation test: licence rulings (2026-12-02)
+
+Decided by Paul on 2026-12-02, after reading both licences. Recorded by the 3D track session; report `docs/reviews/asset-generation-test.md`, section "Licences".
+
+- **nvdiffrast** (NVIDIA Source Code License, "research or evaluation purposes only") may stay in the export path of generated props. Reason: the project is academic research on CPU and GPU hardware and a learning exercise, with no financial gain intended.
+- **DINOv3** (DINOv3 License) and the ungated `timm` copy of its weights are accepted.
+
+Consequence for the design's art policy: generated props carry a condition the sourced CC0 and CC BY art does not. They are usable while the project stays non-commercial; a commercial release would need them re-exported with a baker other than nvdiffrast. A prop made this way should be recorded as such where assets are listed.

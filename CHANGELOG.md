@@ -4,6 +4,13 @@ This file holds the detail of every merged stage of The Unmapped, newest first. 
 
 Entries are headed by the generator version where the stage changed the world, or by the date and stage name where it did not. The text of each entry is the stage's record from the README's former Status and Timeline sections.
 
+## 2026-12-02: asset generation test
+
+- The asset generation test of the 3D track is merged (branch `assets/01-generation-test`; no world change, no code under `worldgen/`, `gdext/` or `game/`). Scripts are in `tools/asset-test/`, the report is `docs/reviews/asset-generation-test.md`. No generated asset is committed.
+- 30 props were generated on Paul's laptop (FLUX.2 klein, then TRELLIS.2, then a scripted Blender clean-up), about five machine minutes per usable prop. Paul judged all 30 in the headset: 25 usable (83%); rejected were the broom, hand cart, bed, anvil and bellows. The session's own rule from still images gave 18 of 30 and was too strict.
+- The CC0 MedievalKit is raw material, not a finished kit (Paul: "a bit plain but fine as a starter ... as is it is too basic").
+- Licences, decided by Paul on 2026-12-02: nvdiffrast may stay in the export path while the project is non-commercial (a commercial release would need the props re-exported with another baker); the DINOv3 License and the ungated `timm` copy of its weights are accepted.
+
 ## 0.34.0 (2026-12-02): FA-01 vassalage
 
 - FA-01 merged on 2026-12-02 (generator 0.34.0, schema 16, history report format v15). It is the first sub-stage of the factions stage, with the rules Paul decided on 2026-12-01.
