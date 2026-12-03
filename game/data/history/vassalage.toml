@@ -28,7 +28,7 @@ defiance_max = 2
 protect_permille = 600
 protect_temper = { steady = 1000, warlike = 1200, peaceable = 900, grasping = 600, just = 1300 }
 vassal_wars_max = 2
-abandoned_years = 50
+abandoned_years = 100
 rebel_permille = 6
 rebel_max_permille = 300
 rebel_min_years = 50
@@ -37,12 +37,12 @@ rebel_force_permille = 700
 rebel_strength_cap = 2000
 rebel_busy_permille = 1500
 rebel_hate_permille = 1000
-rebel_abandoned_permille = 3000
+rebel_abandoned_permille = 4000
 rebel_temper = { steady = 1000, warlike = 1600, peaceable = 500, grasping = 1200, just = 800 }
 rebel_overlord_temper = { steady = 1000, warlike = 1100, peaceable = 700, grasping = 1400, just = 600 }
 weak_force_permille = 600
 weak_years = 100
-release_permille = 3
+release_permille = 5
 release_min_years = 200
 release_min_disposition = 0
 release_temper = { steady = 300, warlike = 0, peaceable = 1000, grasping = 0, just = 1000 }
@@ -57,6 +57,6 @@ refuse_memory = 30
 rebel_memory = 60
 release_memory = 40
 # FA-01a 3.1 (rebel_defiant_permille to calibrate).
-rebel_defiant_permille = 300
+rebel_defiant_permille = 700
 call_resent_years = 100
 release_reason_years = 100
