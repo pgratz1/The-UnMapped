@@ -623,6 +623,19 @@ target_sources(worldgen-tests PRIVATE
     history/history_vassalage_fa01a_property_test.cpp
     history/history_vassalage_fa01a_property_b_test.cpp
 )
+# FA-02 faiths (docs/specs/fa-02-faiths.md r2, 17): data, unit (items 2 to 8, 11, 13), reader (F1 to F10), report (H26),
+# the golden file fa-02-faiths.txt (formula vectors run now) and the property files. Names and the switch are in
+# history/fa_02_api.hpp (UNMAPPED_FA02_API and generator 0.36.0; until then the cases that need 0.36.0 return at their
+# start). Slow cases in the suite "faiths-slow" (run by slow-faiths).
+target_sources(worldgen-tests PRIVATE
+    history/history_faiths_data_test.cpp
+    history/history_faiths_unit_test.cpp
+    history/history_faiths_reader_test.cpp
+    history/history_faiths_report_test.cpp
+    history/history_faiths_golden_test.cpp
+    history/history_faiths_property_a_test.cpp
+    history/history_faiths_property_b_test.cpp
+)
 # Conflict balance (spec P3-09, generator 0.18.0; P3-06 r9 20, P3-05 r8 21,
 # P3-01 r9 3.2, P3-07 r8 21): the 0.18.0 data and kinds 32 and 33, the [stats]
 # keys of P3-07 r8 21.5 and the weariness check on hand-made logs, the seams
@@ -820,6 +833,10 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD vassalage-fa01a 60 "*history_vassalage_fa01a_test.cpp"
     SHARD vassalage-fa01a-property 80 "*history_vassalage_fa01a_property_test.cpp"
     SHARD vassalage-fa01a-property-b 80 "*history_vassalage_fa01a_property_b_test.cpp"
+    SHARD faiths 60 "*history_faiths_data_test.cpp,*history_faiths_unit_test.cpp,*history_faiths_reader_test.cpp,*history_faiths_report_test.cpp"
+    SHARD faiths-golden 40 "*history_faiths_golden_test.cpp"
+    SHARD faiths-property-a 80 "*history_faiths_property_a_test.cpp"
+    SHARD faiths-property-b 80 "*history_faiths_property_b_test.cpp"
     REST other 13
     # The *-slow suites (label slow; ctest --preset <p>-slow). Costs: seconds
     # per file group under linux-gcc-release, measured 2026-11-21 at 0.18.0
@@ -846,5 +863,6 @@ unmapped_add_doctest_shards(worldgen-tests
     SLOW slow-pantheon 600 "*-slow" "*pantheon_*"
     SLOW slow-artifacts 600 "*-slow" "*history_artifacts_*"
     SLOW slow-vassalage 600 "*-slow" "*history_vassalage_*"
+    SLOW slow-faiths 600 "*-slow" "*history_faiths_*"
     SLOW_REST slow-other 10 "*-slow"
 )

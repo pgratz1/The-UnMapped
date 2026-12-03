@@ -1,0 +1,81 @@
+# FA-02 17.2 item 12: lines the v17 report of H26 (h26-v17.toml) must contain, `<level> <line>`;
+# `sitetail <text>`: a [sites] line ends with it; `sentence <level> <text>`: a chronicle line contains
+# it. Written by worldgen/tests/reference/fa_02_h26_fixture.py from fa_02_faiths_reference.py and
+# p3_report_reference.py's renderer on the fixture (never C++ output).
+full # worldgen history v17
+full [faiths]
+full faiths: 17 (religions 2, cults 5, hidden 5, ended 5); realms with a faith at E 4; hidden in 1 settlements at E; faiths changed 3; uncovered 3
+full   fa1 The Grovellers of Sisstus, of g14 Sisstus: religion; founded 66 e75 by f7 Kizz Chosen of Sisstus at si10 The Pit of Sisstus in s3 Zig-Sleet Pit; religion of c3 The Slatch Horde since 8700; spread 2: c1 The Skizz Horde 5352, c7 The Burz'bokh Horde 5758; present
+full   fa2 The Teeth of Zok-Krurk, of g13 Zok-Krurk: ended; founded 82 e113 by f11 Sluz at si13 The Bone-House of Zok-Krurk in s4 Konknit; religion of c4 The Kig Mob since 85; ended 140 e168 its realms fell
+full   fa3 The Teeth of Batgnax, of g2 Batgnax: cult; founded 4392 e305 by f36 Sliz-Gank Chosen of Batgnax at si31 The Bone-House of Batgnax in s1 Grix; cult in c3 The Slatch Horde; spread 4: c6 The Beeg Mob 5111, c3 The Slatch Horde 5351, c8 The Warrens of Kot 5655, c7 The Burz'bokh Horde 5754; present
+full   fa4 The Grovellers of Fieniesie, of g1 Fieniesie: hidden cult; founded 4395 e312 by f37 Krogg at si32 The Bone-House of Fieniesie in s7 Bagg; hidden at si38 The Secret Pit of Fieniesie since 4408 e342
+full   fa5 The Teeth of Ytwie, of g10 Ytwie: ended; founded 4397 e316 by f37 Krogg at si33 The Pit of Ytwie in s12 Gridreeg; cult in c1 The Skizz Horde; ended 4398 e320 suppressed
+full   fa6 The Teeth of Aelithe, of g11 Aelithe: hidden cult; founded 4398 e319 by f37 Krogg at si34 The Bone-House of Aelithe in s10 Beesnox; hidden at si36 The Secret Pit of Aelithe since 4402 e331
+full   fa7 The Grovellers of Ytwie, of g10 Ytwie: hidden cult; founded 4407 e339 by f38 Zugg the Dark at si37 The Bone-House of Ytwie in s12 Gridreeg; hidden at si40 The Secret Pit of Ytwie since 4413 e348
+full   fa8 The Grovellers of Stimsar, of g15 Stimsar: ended; founded 5036 e415 by f48 Kronk-Gnink the Dark at si44 The Pit of Stimsar in s12 Gridreeg; cult in c1 The Skizz Horde; ended 5060 e470 suppressed
+full   fa9 The Grovellers of Gnugnank, of g9 Gnugnank: religion; founded 5037 e419 by f48 Kronk-Gnink the Dark at si45 The Bone-House of Gnugnank in s7 Bagg; religion of c2 The Kark Horde since 8030, c5 The Kingdom of Edod since 8170, c9 The Shuugh Horde since 8300; cult in c3 The Slatch Horde; spread 7: c6 The Beeg Mob 5111, c3 The Slatch Horde 5403, c8 The Warrens of Kot 5655, c7 The Burz'bokh Horde 5755, c2 The Kark Horde 8010, c9 The Shuugh Horde 8150, c5 The Kingdom of Edod 8160; present
+full   fa10 The Grovellers of Tolashud, of g5 Tolashud: hidden cult; founded 5043 e444 by f48 Kronk-Gnink the Dark at si46 The Pit of Tolashud in s6 Niz; spread 1: c6 The Beeg Mob 5123; hidden at si56 The Secret Pit of Tolashud since 5456 e734
+full   fa11 The Teeth of Aark'urark, of g7 Aark'urark: cult; founded 5046 e453 by f48 Kronk-Gnink the Dark at si47 The Pit of Aark'urark in s9 Gnaz-Kax Pit; cult in c3 The Slatch Horde; spread 4: c6 The Beeg Mob 5115, c3 The Slatch Horde 5403, c8 The Warrens of Kot 5657, c7 The Burz'bokh Horde 5755; present
+full   fa12 The Grovellers of Zok-Krurk, of g13 Zok-Krurk: cult; founded 5047 e458 by f54 Bislig at si48 The Pit of Zok-Krurk in s10 Beesnox; cult in c3 The Slatch Horde; spread 4: c6 The Beeg Mob 5115, c3 The Slatch Horde 5351, c8 The Warrens of Kot 5657, c7 The Burz'bokh Horde 5755; present
+full   fa13 The Teeth of Stimsar, of g15 Stimsar: hidden cult; founded 5061 e473 by f56 Kuzz the Dark at si50 The Bone-House of Stimsar in s12 Gridreeg; spread 1: c6 The Beeg Mob 5113; hidden at si60 The Secret Pit of Stimsar since 5491 e837
+full   fa14 The Grovellers of Elvoll, of g12 Elvoll: ended; founded 5461 e756 by f93 Skigreeb the Dark at si57 The Pit of Elvoll in s15 Bronwick; cult in c6 The Beeg Mob; ended 5463 e769 suppressed
+full   fa15 The Teeth of Buukbaakh, of g6 Buukbaakh: cult; founded 5578 e963 by f119 Skrob-Slog the Dark at si64 The Bone-House of Buukbaakh in s18 Uld'uraal; cult in c3 The Slatch Horde, c2 The Kark Horde, c9 The Shuugh Horde; spread 4: c3 The Slatch Horde 5581, c7 The Burz'bokh Horde 5754, c2 The Kark Horde 8010, c9 The Shuugh Horde 8010; present
+full   fa16 The Teeth of Elvoll, of g12 Elvoll: ended; founded 5604 e1019 by f128 Gnuzz-Bork the Dark at si67 The Bone-House of Elvoll in s14 Alickham; cult in c1 The Skizz Horde; ended 5612 e1034 suppressed
+full   fa17 The Sworn of Elvoll, of g12 Elvoll: cult; founded 8020 e1962 by f253 Cusdeas at si81 The Oath-Hall of Elvoll in s21 Reamcarstead; cult in c5 The Kingdom of Edod; hidden in s3 Zig-Sleet Pit since 9700; refuge at si84 The Secret Pit of Elvoll since 8100; spread 3: c2 The Kark Horde 8025, c3 The Slatch Horde 8030, c3 The Slatch Horde 9600; present
+full   faith: fa3 The Teeth of Batgnax since 4394 e308
+full   faith: fa9 The Grovellers of Gnugnank since 8030 e1965
+full   faith: fa1 The Grovellers of Sisstus since 68 e80, then fa11 The Teeth of Aark'urark since 8400 e1977, then fa1 The Grovellers of Sisstus since 8700 e1978
+full   faith: fa2 The Teeth of Zok-Krurk since 85 e115
+full   faith: fa9 The Grovellers of Gnugnank since 8170 e1975
+full   faith: fa12 The Grovellers of Zok-Krurk since 5351 e680
+full   faith: fa15 The Teeth of Buukbaakh since 8060 e1969, then fa9 The Grovellers of Gnugnank since 8300 e1976
+summary # worldgen history v17
+summary [faiths]
+summary faiths: 17 (religions 2, cults 5, hidden 5, ended 5); realms with a faith at E 4; hidden in 1 settlements at E; faiths changed 3; uncovered 3
+summary   fa1 The Grovellers of Sisstus, of g14 Sisstus: religion; founded 66 e75 by f7 Kizz Chosen of Sisstus at si10 The Pit of Sisstus in s3 Zig-Sleet Pit; religion of c3 The Slatch Horde since 8700; spread 2: c1 The Skizz Horde 5352, c7 The Burz'bokh Horde 5758; present
+summary   fa9 The Grovellers of Gnugnank, of g9 Gnugnank: religion; founded 5037 e419 by f48 Kronk-Gnink the Dark at si45 The Bone-House of Gnugnank in s7 Bagg; religion of c2 The Kark Horde since 8030, c5 The Kingdom of Edod since 8170, c9 The Shuugh Horde since 8300; cult in c3 The Slatch Horde; spread 7: c6 The Beeg Mob 5111, c3 The Slatch Horde 5403, c8 The Warrens of Kot 5655, c7 The Burz'bokh Horde 5755 and 3 more; present
+summary   fa3 The Teeth of Batgnax, of g2 Batgnax: cult; founded 4392 e305 by f36 Sliz-Gank Chosen of Batgnax at si31 The Bone-House of Batgnax in s1 Grix; cult in c3 The Slatch Horde; spread 4: c6 The Beeg Mob 5111, c3 The Slatch Horde 5351, c8 The Warrens of Kot 5655, c7 The Burz'bokh Horde 5754; present
+summary   fa11 The Teeth of Aark'urark, of g7 Aark'urark: cult; founded 5046 e453 by f48 Kronk-Gnink the Dark at si47 The Pit of Aark'urark in s9 Gnaz-Kax Pit; cult in c3 The Slatch Horde; spread 4: c6 The Beeg Mob 5115, c3 The Slatch Horde 5403, c8 The Warrens of Kot 5657, c7 The Burz'bokh Horde 5755; present
+summary   fa12 The Grovellers of Zok-Krurk, of g13 Zok-Krurk: cult; founded 5047 e458 by f54 Bislig at si48 The Pit of Zok-Krurk in s10 Beesnox; cult in c3 The Slatch Horde; spread 4: c6 The Beeg Mob 5115, c3 The Slatch Horde 5351, c8 The Warrens of Kot 5657, c7 The Burz'bokh Horde 5755; present
+summary   fa15 The Teeth of Buukbaakh, of g6 Buukbaakh: cult; founded 5578 e963 by f119 Skrob-Slog the Dark at si64 The Bone-House of Buukbaakh in s18 Uld'uraal; cult in c3 The Slatch Horde, c2 The Kark Horde, c9 The Shuugh Horde; spread 4: c3 The Slatch Horde 5581, c7 The Burz'bokh Horde 5754, c2 The Kark Horde 8010, c9 The Shuugh Horde 8010; present
+summary   and 11 more
+summary   faith: fa3 The Teeth of Batgnax since 4394 e308
+summary   faith: fa9 The Grovellers of Gnugnank since 8030 e1965
+summary   faith: fa1 The Grovellers of Sisstus since 68 e80, then fa11 The Teeth of Aark'urark since 8400 e1977, then fa1 The Grovellers of Sisstus since 8700 e1978
+summary   faith: fa2 The Teeth of Zok-Krurk since 85 e115
+summary   faith: fa9 The Grovellers of Gnugnank since 8170 e1975
+summary   faith: fa12 The Grovellers of Zok-Krurk since 5351 e680
+summary   faith: fa15 The Teeth of Buukbaakh since 8060 e1969, then fa9 The Grovellers of Gnugnank since 8300 e1976
+full faiths_changed = 3
+full faiths_changed_overlord = 1
+full faiths_adopted_overlord = 1
+full spreads_by_vassal_link = 3
+full spreads_max_per_faith = 7
+full cults_gone_under = 5
+full suppressions_gone_under = 3
+full cults_uncovered = 3
+full hidden_presences_at_end = 1
+full religions_at_end = 2
+full realms_with_faith_at_end = 4
+full uncovered_refuges = 1
+full uncovered_joined = 1
+full uncovered_scattered = 1
+full refuges_at_end = 1
+full rulers_corrupted_by_faith = 33
+sitetail refuge of the faithful of The Sworn of Elvoll, driven from s9 Gnaz-Kax Pit
+sentence full 8010 e1959, e1960 cult_spread/25: The Teeth of Buukbaakh spread from the Slatch Horde into the Kark Horde and the Shuugh Horde along the bonds of alliance.
+sentence full The Grovellers of Gnugnank spread from the Slatch Horde into the Kark Horde along the bonds of alliance.
+sentence full The Sworn of Elvoll spread from the Kingdom of Edod into the Kark Horde along the bonds of fealty.
+sentence full The Sworn of Elvoll spread from the Kark Horde into the Slatch Horde along the bonds of alliance.
+sentence full 8040 e1967, e1968 cult_hidden/20: Outlawed by the Slatch Horde, the faithful of the Sworn of Elvoll gathered in hidden rooms of Zig-Sleet Pit and Gnaz-Kax Pit.
+sentence full The Slatch Horde under Grark uncovered the hidden faithful of the Sworn of Elvoll in Gnaz-Kax Pit and drove them out; they fled into the wild and made a hidden camp there.
+sentence full The Grovellers of Gnugnank spread from the Kark Horde into the Shuugh Horde along the bonds of fealty.
+sentence full The Grovellers of Gnugnank spread from the Kark Horde into the Kingdom of Edod along the bonds of fealty.
+sentence full The Shuugh Horde under Azul turned from the Teeth of Buukbaakh and took the Grovellers of Gnugnank as the faith of the realm, as its overlord had.
+sentence full The Slatch Horde under Grark put aside the Grovellers of Sisstus and took the Teeth of Aark'urark as the faith of the realm.
+sentence full The Slatch Horde under Grark forsook the Teeth of Aark'urark and took the Grovellers of Sisstus as the faith of the realm.
+sentence full Put down by the Kark Horde, the faithful of the Sworn of Elvoll kept their rites in secret in Gnagdruz Hole.
+sentence full The Kark Horde under Beekruz rooted out the hidden faithful of the Sworn of Elvoll in Gnagdruz Hole and drove them out; they scattered into the wild.
+sentence full The Sworn of Elvoll spread from the Kingdom of Edod into the Slatch Horde along the roads of trade.
+sentence full 9700 e1985, e1986 cult_hidden/20: Outlawed by the Slatch Horde, the faithful of the Sworn of Elvoll gathered in hidden rooms of Zig-Sleet Pit and Gnaz-Kax Pit.
+sentence full The Slatch Horde under Grark uncovered the hidden faithful of the Sworn of Elvoll in Gnaz-Kax Pit and drove them out; they fled to their brethren hidden in the wild.

@@ -72,6 +72,7 @@ import copy
 import hashlib
 import os
 import struct
+import subprocess
 import sys
 import tomllib
 
@@ -4583,6 +4584,48 @@ def pre_027(path, kind):
 # The data version this module serves: "0.18.0" (default, P3-09), "0.17.0"
 # (P3-08) or "0.16.0" (use_version), so that the references can still
 # reproduce the older worlds and goldens.
+# FA-02 17.4: what a later root's reading at an older version dropped (paths), for transparency
+LATER_PRUNED = set()
+# FA-02 17.4: the last commit whose game/data/history/report.toml is that version's (P5-07 r2 for 0.29.0, before P5-08)
+LATER_REPORT_COMMIT = {"0.29.0": "545b9b7"}
+
+
+def later_root(root):
+    """FA-02 17.4: True when the served version is before 0.34.0 and the root holds history/vassalage.toml (a root of
+    FA-01 or later)."""
+    return DATA_VERSION in VERSIONS and not at_least("0.34.0") and \
+        os.path.exists(os.path.join(root, "history", "vassalage.toml"))
+
+
+def _prune_rec(t, v, key):
+    if not isinstance(t, tuple) or not isinstance(v, (dict, list)):
+        return v
+    if t[0] == "rec" and isinstance(v, dict):
+        names = dict(t[1])
+        out = {}
+        for k, x in v.items():
+            if k in names:
+                out[k] = _prune_rec(names[k], x, key + "." + k)
+            else:
+                LATER_PRUNED.add(key + "." + k)
+        return out
+    if t[0] == "arr" and isinstance(v, list):
+        return [_prune_rec(t[1], x, key) for x in v]
+    return v
+
+
+def prune_later(schema, defs, kind):
+    out = {}
+    for did, table in defs.items():
+        if isinstance(schema, dict):
+            if did not in schema:
+                LATER_PRUNED.add(kind + "." + did)
+                continue
+            out[did] = _prune_rec(("rec", schema[did]), table, kind + "." + did)
+        else:
+            out[did] = _prune_rec(("rec", schema), table, kind + "." + did)
+    return out
+
 DATA_VERSION = None
 VERSIONS = ("0.16.0", "0.17.0", "0.18.0", "0.19.0", "0.20.0", "0.21.0", "0.22.0", "0.23.0", "0.24.0", "0.25.0",
             "0.26.0", "0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0")
@@ -4943,6 +4986,17 @@ def load_root(root, kinds=None, from_spec=False):
                     raise DataError("duplicate id '%s.%s'" % (kind, did))
                 defs[did] = table
         schema = KINDS[kind][1]
+        if later_root(root):
+            # FA-02 17.4: a root of a later stage (it holds history/vassalage.toml, FA-01) read at a version before
+            # 0.34.0 (p5_07_h19_fixture.py reads game/data at 0.29.0): the ids and record keys the older listing does
+            # not know (the culture naming fields of P5-08 and P5-11, later history fields and ids) are dropped before
+            # the check, recorded in LATER_PRUNED; what the older listing knows is checked as before
+            defs = prune_later(schema, defs, kind)
+            if kind == "history" and DATA_VERSION in LATER_REPORT_COMMIT and "report" in defs:
+                # the templates of that version (later stages rewrote some): history.report from git
+                txt = subprocess.run(["git", "-C", REPO, "show", LATER_REPORT_COMMIT[DATA_VERSION] +
+                                      ":game/data/history/report.toml"], capture_output=True, check=True).stdout
+                defs["report"] = tomllib.loads(txt.decode("utf-8"))["history"]["report"]
         if (at_least("0.17.0") and kind == "worldgen" and SPEC_FALLBACK and "regions" in defs
                 and not any(k in defs["regions"] for k in REGIONS_017_VALUES)):
             # P1-06 r3 4: the two records are written into regions.toml by the
