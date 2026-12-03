@@ -1,0 +1,603 @@
+# FA-02 Faiths
+
+Status: **r1 (2026-12-03), for approval.** Factions stage, sub-stage 2 (`fa-00-factions-overview.md` 3.1, the FA-02 paragraph; 3.4's FA-02 rows; Paul's answers Q-FA-00-1 and Q-FA-00-2 of 2026-12-01, both as recommended). **Base: FA-01a as built and merged** (`docs/specs/fa-01a-vassalage-followups.md` r2): generator 0.35.0, schema 16, history report format v16, event kinds 1 to 128, 139 streams, browser groups 0 to 10. The pantheon rules are read from `docs/specs/p5-08-pantheon-cults.md` r1a and the code at 0.35.0 (`worldgen/src/history/pantheon.cpp`, `pantheon_cults.cpp`); the as-built revision of P5-08 that FA-00 3.3 owes is being written separately, and section 20 lists what it must carry from here.
+
+This sub-stage gives generator **0.36.0**, schema **17** (a new `relation.kind` key, `hidden_in`; no DDL), history report format **v17**, event kinds **129 to 131** (catalogue rows), streams **140 to 142**. No new subsystem: the rules live in the pantheon subsystem (FA-00 4.1), in a new source file `worldgen/src/history/pantheon_faiths.cpp` beside amended functions of `pantheon_cults.cpp`. All numbers are "next free" (FA-00 4.3); the lead fixes them at merge.
+
+Every value marked *to calibrate* is a starting value for the calibration of 14.3. Every other number is normative.
+
+Where the overview offered a choice this spec takes the simpler one and says so (marked **simpler**).
+
+## 0. Items
+
+| # | Item | In short | Section | Changes worlds |
+| --- | --- | --- | --- | --- |
+| 1 | Vocabulary | "religion" for a following held as a realm's faith, "cult" for one present without being a faith, "hidden cult" for one in hiding; keys and codes unchanged (Q-FA-00-1) | 3 | report and viewer only |
+| 2 | Spread retune | `cult_spread_permille` 6 back to 20 (*to calibrate*); up to `spread_step_max` spreads per cult and step; vassal bonds are spread links | 4 | yes |
+| 3 | Faith change | a realm may turn from its faith to another following present in it (kind 130); a vassal leans to its overlord's faith | 5 | yes |
+| 4 | Hidden worship in towns | a suppression may drive a following under in up to two of the realm's settlements (kind 129, relation `hidden_in`, Q-FA-00-2) | 6 | yes (schema 17) |
+| 5 | Endings of hidden worship; uncovering | a hidden presence ends with its town, its following, or open worship there; rarely a ruler roots it out (kind 131) | 7 | yes |
+| 6 | Faith corruption | measured; a second relic occasion on kind 130 (P5-11's existing rule, data) | 8 | yes |
+| 7 | Grouped spread lines; `[faiths]` | spreads are summary candidates and are grouped when one following spreads into several realms in one step; `[cults]` becomes `[faiths]` | 13 | report |
+| 8 | Carried items | FA-00 3.4's FA-02 rows | 9 | some |
+
+# Part 1. Rules
+
+## 1. Terms
+
+- **Following** k: a `faction` row of kind 1 (P5-08 calls it a cult). Its god g(k), its founding realm `civ`(k), its status at E (1 present, 2 hidden, 3 ended).
+- **Worship of k in realm c at year y** (read from relation rows, never stored):
+  - **religion** when `faith_of`(k, c) is in force at y;
+  - **cult** when `cult_in`(k, c) is in force at y and `faith_of`(k, c) is not.
+- **Hidden presence** of k in settlement u: a `hidden_in`(k, u) row in force (6). A following with status 2 (at a sanctum, P5-08 6.9) is a **hidden cult**.
+- **Following word at year y** (for the report and the viewer, a pure read): `religion` when some realm holds k as its faith at y; else `cult` when k's status at y is 1; `hidden cult` when 2; `ended` when 3; nothing before its founding.
+- **Faith** F(c): the following of c's open `faith_of`, 0 none. **Overlord** Ov(c), **vassals** Vas(c): FA-01's `VassalView` (0 / empty with no view set).
+- **Hostile**(k, c) (P5-08 6.9's suppression eligibility, unchanged): camp(g(k)) is opposed to the camp of c's race, or F(c) ≠ 0 and camp(g(F(c))) is opposed to camp(g(k)). Opposed means good against evil.
+- **Temper** τ(c) = `FigureView::temper(c)` (the effective temper, a corruption's while in force), −1 with no reign; a temper record {steady, warlike, peaceable, grasping, just} is indexed by τ, and τ = −1 uses `steady`.
+- **Moved**(c): c's faith was taken up (107) or changed (130) earlier in this step. Cleared at the start of each pantheon run.
+- **Factor chain** (FA-01 1): p = base; for each factor f in the stated order p = min(1000000, p × f div 1000); then p = min(p, cap). int64, `div` floor of non-negative values.
+- Draws: D(stream; a, b, k) is the keyed draw at the step's year Y (a quiet step's start); `chance_pm` as P3-05 3.3. L is the step's length in years. Q4 means a quiet step.
+
+## 2. Place in the step and seams
+
+### 2.1 Run order (unchanged)
+
+`EngineConfig::subsystems` stays: peoples, conflict, renaming, monsters, relations, alliances, vassalage, figures, pantheon, artifacts. The pantheon's run in T4 and Q4 becomes (new steps in bold; P5-08 6.12 item 3 and the code at 0.35.0 otherwise):
+
+| # | Step | Rule |
+| --- | --- | --- |
+| 1 | the log (regard, ended realms) | P5-08 6.2 |
+| 2 | realm endings | P5-08 6.10 (a following that ends also closes its hidden rows, 7.1) |
+| 3 | temples | P5-08 6.10 |
+| 4 | **hidden endings** | 7.1 |
+| 5 | fade; flare (Q4) | P5-08 6.2, 6.6 |
+| 6 | settled count (E4); foundings | P5-08 6.7 |
+| 7 | spreads (amended) | 4 |
+| 8 | faith, change, suppression with going under (amended) | 5, 6 |
+| 9 | **uncoverings** | 7.2 |
+
+The finish in T6 of the last year (P5-08 6.10, integration E3) runs realm endings, temples and **hidden endings** in that order, with no event and no draw.
+
+**Why in the pantheon** (FA-00 4.1): every row it touches (`cult_in`, `faith_of`, temples, sanctums) is the pantheon's, and the step's other changes are already visible to it, since it runs after every subsystem but artifacts.
+
+**What it sees**: as P5-08 6.12 item 4. Vassal bonds are read live through `VassalView` (FA-01 ran earlier in the step). A following founded in this step takes no part in 4 to 7 until the next step (E4, unchanged). A hidden row opened in this step is not an uncovering candidate (its age is 0, below `uncover_min_years` ≥ 1 when uncovering is on).
+
+### 2.2 Seams
+
+- **`PantheonSubsystem::set_vassals(const VassalView*)`** (new; nullptr: no vassal link, as 0.35.0). `stages/history.cpp` sets `pantheon.set_vassals(&vassalage)`.
+- `AllianceView::partners`, `FigureView::temper`, `MonstersSubsystem` site seams: unchanged.
+- **`DivineView::Faith`** (P5-11 r4 7.9): `event` is the event that opened the open `faith_of`, now a `cult_adopted` **or a `faith_changed`**; `since` its year. No signature change.
+- **`DivineView::hidden_in(std::int64_t settlement) const → std::span<const std::int64_t>`** (new, default empty): the followings with an open hidden row at u, ascending. No reader at this stage outside the pantheon; it is for FA-03 and FA-04 (a chapter or an order's seat beside a hidden cult) and costs nothing to add now.
+- **`GodState::acts`** (P5-08 audit A2, 9 item 5): the member `const GodActs* acts` becomes `std::int64_t def = -1` (the index into `defs_`, −1 for the tuning's `creator` record), read through a private `const GodActs& acts_of(const GodState&) const`. No behaviour change.
+
+### 2.3 State (ids only; ordered containers; the lint rules `history-live-iteration`, `history-held-reference`, `history-member-held-reference`, `history-sequential-rng` apply)
+
+Added to `PantheonSubsystem`:
+
+- `hidden_`: `std::map<std::pair<faction, settlement>, std::int64_t>`, the open hidden rows and their opening event (a 129);
+- `faith_moved_`: `std::set<civ>` (Moved, 1), cleared at each run;
+- the event that opened each open `cult_in` row is already kept (`cult_in_`), and the open faith's event and year (`faith_of_`, `faith_since_`); 5.2 reads them for its causes and condition 2. No other member is needed.
+
+Rebuilt by the resume replay as every member is (P3-04 16.3).
+
+## 3. Vocabulary (Q-FA-00-1, decided as recommended)
+
+The world file keeps `faction.kind` 1, the keys `cult_founded`, `cult_spread`, `cult_adopted`, `cult_suppressed`, the relation keys `cult_in` and `faith_of`, and `faction.status`. A following can be a religion in one realm and a cult in another at once, so the words are read by year (1) and only these change:
+
+| Where | Before (v16, 0.35.0) | After |
+| --- | --- | --- |
+| report block | `[cults]` | `[faiths]` (13.1) |
+| report counts | `cults: <n> (present, hidden, ended)` | `faiths: <n> (religions, cults, hidden, ended)` |
+| report following line | `in c…; faith of c…` | `religion of c…; cult in c…; hidden in s…` |
+| report realm line `faith:` | one entry | unchanged in form; a later faith appends `, then fa…` |
+| `[sites]` temple and sanctum lines | `temple of <cult>`, `hidden sanctum of <cult>` | `temple of <following>`, `sanctum of the hidden cult <following>` |
+| viewer Gods tab | cults | religions, cults, hidden cults, ended (13.4) |
+| templates | unchanged except 106's cause words (11.2) | new kinds 129 to 131 use "faithful", "faith", "hidden" |
+
+The constant `SUMMARY_CULTS_MAX` (6) is renamed `SUMMARY_FAITHS_MAX` (6).
+
+## 4. Spread (amends P5-08 6.8)
+
+**Retune** (proposals "Cult spread", Paul 2026-12-01). The fall of worlds with a suppression from 61 to about 30 in 100 is traced (proposals, trace of 2026-11-30): P5-11's calibration of target FU5 cut `cult_spread_permille` from 20 to 6; cults are founded as often and stopped travelling, so fewer realms hold a hostile following. FA-02 sets **`cult_spread_permille` = 20** (*to calibrate*, 14.3) and keeps `cult_return_years` 1500. Validation confirms the trace first (14.4).
+
+**Links.** For a realm a, its **link list** Λ(a) is, by ascending civilization id, every c in `AllianceView::partners(a)` (with its opening event, as now) and, when `vassal_faith` = 1 and the vassal view is set, Ov(a) and every member of Vas(a) not already listed, each with the bond's `vassal_submitted` (`VassalView::bond_event` of the vassal of the pair). A civilization that is both a partner and a vassal link carries the partner's event (alliance before trade before vassal).
+
+**Rule** (T4 and Q4), for each following k with status 1, ascending, k ≤ the settled count:
+
+```
+S_k = the realms with an open cult_in(k, ·) now, ascending           // snapshot: a realm reached in this step is no source
+n = 0
+for each civilization a ascending, alive and visible, with no open cult_in(k, a), while n < spread_step_max:
+    from = the smallest c in Λ(a) with c in S_k; none: next a (no draw)
+    skip if a has a cult_suppressed of k with year y, Y − cult_return_years < y ≤ Y (P5-11 12.2; no draw)
+    Q4: skip if quiet_events_left(a) = 0 (no draw)
+    affinity, p as P5-08 6.8 (T4: cult_spread_permille × affinity div 1000; Q4: min(1000, that × L))
+    if chance_pm(D(hist.pantheon.cult_spread; k, a, 0), p):
+        append cult_spread (as P5-08 6.8; causes: k's cult_founded and from's link event when not 0, ascending, distinct)
+        open cult_in(k, a); n = n + 1
+```
+
+`spread_step_max` (10.2) is int(1, 16), shipped **2** (*to calibrate*), code default 1 (0.35.0's "at most one spread per cult per step"). Each candidate a is drawn at most once per step, so the keys (k, a) at Y are unique. The vassal link changes no chance (**simpler**: no factor of its own).
+
+## 5. Faith (amends P5-08 6.9)
+
+The pass runs over the pairs (k, c) with an open `cult_in`, in (k, c) order, as now (skip a pair when k is not settled, the row has closed, c is not alive and visible, k's status is not 1, or, in Q4, `quiet_events_left(c)` = 0). For each pair, in this order, at most one of 5.1, 5.2 and 6 succeeds:
+
+### 5.1 Adoption (amended eligibility and one factor)
+
+Eligible: F(c) = 0, not Moved(c), c's capital standing and visible (as built), and one of: R(g(k), c) ≥ `adopt_regard`; `civ`(k) = c; **`vassal_faith` = 1 and k = F(Ov(c))** (the overlord's faith).
+
+```
+p = adopt_permille; factors: temper_adopt_permille[τ(c)], then overlord_faith_permille when k = F(Ov(c)) and vassal_faith = 1
+cap 1000; Q4: min(1000, p × L)
+chance_pm(D(hist.pantheon.adopt; k, c, 0), p)
+```
+
+On success: as P5-08 6.9 (temple at the capital when it has none, `cult_adopted`, `faith_of` opened, regard); Moved(c) = true; next pair.
+
+### 5.2 Faith change (new, kind 130 `faith_changed`)
+
+Eligible, with F = F(c) and g' = g(F):
+1. F ≠ 0, F ≠ k, not Moved(c);
+2. Y − (the year `faith_of`(F, c) opened) ≥ `convert_min_years`;
+3. c's capital standing and visible;
+4. R(g(k), c) ≥ `convert_regard` and R(g(k), c) ≥ R(g', c) + `convert_margin`.
+
+```
+p = convert_permille; factors: temper_convert_permille[τ(c)], then overlord_faith_permille when k = F(Ov(c)) and vassal_faith = 1
+cap 1000; Q4: min(1000, p × L)
+chance_pm(D(hist.pantheon.convert; k, c, 0), p)
+```
+
+On success, in this order:
+1. s = the next site id when the capital has no open temple, else 0; s's name by P5-08 4.4 (`temple_forms` of c's culture, stream `hist.pantheon.site_name`, key s).
+2. Append **`faith_changed`** (130): region the capital's region, settlement the capital; participants `civilization` c, `faction` k, `god` g(k), `former` F, `former_god` g', `site` s (0–1); values `overlord` (1 when the overlord factor applied, else 0), `telling` = (c + k) mod 3; causes, ascending and distinct: the event that opened `cult_in`(k, c) (a 105 or 106), the event that opened `faith_of`(F, c) (a 107 or 130), and, when `overlord` = 1, the bond's 121.
+3. Close `faith_of`(F, c) with it; open `faith_of`(k, c) with it. `cult_in`(F, c) stays open: the former faith is now a cult in c, and may later be put down when it is hostile (6).
+4. When s ≠ 0: `open_site` kind 6 at the capital (`founder_civ` c, origin Y and the event), a temple of k.
+5. Regard, each by P5-08 6.2's `add` with this event, in this order: g(k) +`faith_points`; every god of the camp opposed to g(k)'s, ascending id, −`rival_faith_points`; c's creator when its camp differs from g(k)'s and it was not in that list, −`rival_faith_points`; then g' −`forsake_points` (a forsaken god may turn its wrath on the realm, through P5-08 6.3 with this event among its causes).
+6. Moved(c) = true; next pair.
+
+A realm changes its faith at most once a step and holds a new faith at least `convert_min_years` before it may change again (condition 2). Changing back to a former faith is allowed when the conditions hold (**simpler**: no memory of former faiths).
+
+**Artifacts** (8): the faith exposure of P5-11 6.13 reads F(c), so a change lifts an exposure by the old faith and may begin one by the new.
+
+**Figures**: kind 130 with role `civilization` joins P5-06 6.4 rule 3's deed list (the ruler is named, as for 107 and 108).
+
+### 5.3 Suppression
+
+Eligibility, chance and stream as P5-08 6.9 (hostile(k, c), k ≠ F(c) read after 5.1 and 5.2, `suppress_permille` × `temper_suppress_permille`[τ], Q4 × L). Its body (P5-08 6.9 items 1 to 3, the function `suppress`, also used by the dark deed 5 of P5-11b) gains section 6's going under, after the sanctum decision.
+
+## 6. Going under: hidden presence (Q-FA-00-2, decided as recommended)
+
+**Where it comes from.** Design 9: "Cults are hidden worship of a god the realm forbids." A realm forbids a following when it puts it down; a realm whose faith is opposed to a following's god puts it down through the existing hostility rule. So every hidden presence is opened by a suppression (**simpler**: no second source; reading F-R3).
+
+**Rule.** At the end of `suppress(k, c)` (both the chance path and P5-11b's deed path), after the `cult_suppressed` e and after the status decision (sanctum, or the end of k):
+
+```
+skip when k has status 3 (it ended with e) or hidden_towns_max = 0
+if not chance_pm(D(hist.pantheon.go_under; k, c, 0), hidden_permille): done
+T = c's standing, visible settlements without an open hidden_in(k, ·), in this order:
+      first those whose temple of k ended with e (ascending temple site id),
+      then the rest by (population descending, id ascending)
+for each u in T, at most hidden_towns_max:
+    Q4: stop when quiet_events_left(c) = 0
+    append cult_hidden (129): region u's region, settlement u; participants faction k, god g(k),
+        civilization c, settlement u; value telling = (k + u) mod 3; cause e
+    open hidden_in(k, u) with it
+```
+
+A following driven into its sanctum (status 2) keeps its town presences elsewhere and gains these. A following that ends with e gains none, and its earlier rows close with it (7.1): a following never lives on in towns alone (**simpler**; reading F-R4, Q-FA-02-2).
+
+`hidden_in`: a = the faction (type 7), b = the settlement (type 4); opened by a `cult_hidden`; closed by 7.1 or 7.2. At most one row per (k, u) in force.
+
+## 7. Hidden presence: endings and uncovering
+
+### 7.1 Hidden endings (T4 and Q4 step 4; T6 finish)
+
+For each open row (k, u), ascending (k, u), the first that applies:
+
+1. **The town fell**: u is not standing: close with u's `ruin_event`.
+2. **Open worship**: o = u's owner has an open `cult_in`(k, o): close with the larger of u's `owner_event` and the event that opened `cult_in`(k, o). (The faithful came into the open; this also keeps a hidden presence out of any realm whose faith is k, since a faith needs `cult_in`.)
+
+An ending event older than the row's opening event waits, as P5-08 6.10's temples do. **The following ended**: `end_cult` (P5-08 6.10, 6.9) closes every open row of k with k's ending event, ascending u, before it ends k's temples. No event is written by any of these; the row's `until` is its closing event's year.
+
+A realm's end does not close a row: the town keeps its hidden faithful under its next owner (they close only by 1, 2, the following's end or 7.2).
+
+### 7.2 Uncovering (T4 and Q4 step 9; rare; kind 131 `cult_uncovered`)
+
+For each open row (k, u), ascending (k, u), with o = u's owner:
+
+```
+skip unless o is alive and visible, u standing and visible, hostile(k, o), and Y − since ≥ uncover_min_years
+Q4: skip when quiet_events_left(o) = 0 (no draw)
+p = uncover_permille; factor temper_suppress_permille[τ(o)]; cap 1000; Q4: min(1000, p × L)
+if chance_pm(D(hist.pantheon.uncover; k, u, 0), p):
+    append cult_uncovered (131): region u's region, settlement u; participants faction k, god g(k),
+        civilization o, settlement u; value telling = (u + o) mod 3; cause the row's cult_hidden
+    close hidden_in(k, u) with it
+```
+
+No regard changes and nothing else follows (**simpler**; Q-FA-02-3). At most one draw per row and step.
+
+## 8. Faith corruption (FA-00 6: at least 4 of 200 worlds)
+
+**The measure.** A ruler corrupted through a faith is a kind 117 `artifact_corrupted` whose causes hold the event that opened the corrupted realm's faith, a 107 or (new) a 130 (P5-11 6.13, as amended in 2.2). Stat `rulers_corrupted_by_faith` is redefined so (13.1). At 0.33.0: 2 worlds of 200.
+
+**Why it is rare.** It needs an evil god's following held as a faith and an evil relic enshrined at an open temple of that following. The relic comes from P5-11's occasion row 14 (`cult_adopted.civilization`, `god_camp` evil, chance 500, enshrined at the adoption's new temple). Evil followings rarely travelled at `cult_spread_permille` 6, and no realm could take one up after it already held a faith.
+
+**What this stage changes.**
+1. More spread (4) and the vassal's lean to its overlord's faith (5.1) put evil followings in more realms that can adopt them.
+2. Faith change (5.2) lets a realm with a faith turn to an evil following present in it; it is then exposed to any evil relic already enshrined at that following's temples (6.13's faith reading, unchanged).
+3. **Occasion row 15** (data, `history.artifacts` occasions, appended after row 14, so earlier rows' order and draws are unchanged): `faith_changed.civilization`, chance **500** (*to calibrate*), bearer `site`, classes 0 / 0 / 0 / 1000 / 0 (relic), `god_camp` evil. Kind 130's god participant is `god` (the new faith's), so P5-11 6.4 makes the artifact god-given with no code; its first holding is P5-11 6.5's relic rule (enshrined at the 130's `site` when it names an open temple, else kept by c). The cause words of `artifact_made` gain `faith_changed=a faith embraced`.
+
+Validation measures; if the floor is missed after 14.3's ladder, the miss is reported with the count of evil faiths held, not looped on.
+
+# Part 2. Carried items (FA-00 3.4)
+
+## 9. Carried items
+
+| # | Item (source) | Handling |
+| --- | --- | --- |
+| 1 | Cult suppressions 34 and 46 worlds against 55 to 75 (proposals "Cult spread"; P5-11b) | Traced (4); retuned (4, 14.3); target CU4 (14.1) |
+| 2 | The cult-spread retune; grouped spread lines | 4; 13.1 items 3 and 6 |
+| 3 | A ruler corrupted through a faith to the 2% floor (proposals "Rarity targets") | 8; target FX4; census item `faith_corruption` (14.2) |
+| 4 | No cross-compiler hash case holds a deed from a faith corruption (P5-11b) | New `world-hashes.sh` case `fa-faith-corruption-1024` (18) |
+| 5 | `GodState::acts` points into the subsystem (P5-08 audit A2) | 2.2: an index, no behaviour change; test 17.2 item 11 |
+| 6 | Champions barely 5% of acts with every `favour.champion` at its cap; `meddling` sent monsters alive 20.7%; no hidden cult at 512 in 20 worlds (P5-08) | Reported, not tuned: the faith rules do not touch champions or sent monsters (FA-00 3.4: "tuned only if the faith rules touch them"). Validation reports PN5, PN6 and, at 512 seeds 0 to 19, worlds with a hidden cult at a sanctum and worlds with a hidden presence in a town at E (the second is new and should close the gap; no target) |
+| 7 | `p5_07_h19_fixture.py` cannot run: `p3_data_reference` refuses `cult_forms` (P5-08) | The test writer teaches `p3_data_reference.py` the culture fields of P5-08 (`cult_forms`, `temple_forms`, `sanctum_forms`, `sacred_forms`, `profane_forms`) and later stages, so the H19 script runs again; no golden moves (17.4) |
+| 8 | P5 exit-check misses whose subject is the pantheon: evil gods intervene in 89% of default worlds against 90%, absent from 3 of 50 `meddling` worlds (`docs/reviews/p5-exit-check.md`) | Measured as guard PN3 (14.1). Not tuned here: acts are not faith rules, and the act rates feed every P5 guard. `forsake_points` (5.2) adds wrath toward realms that forsake a god and may lift it; a remaining miss goes to FA-05 |
+
+# Part 3. Data and catalogue
+
+## 10. Streams and tuning
+
+### 10.1 Streams (appended to `core/streams.hpp` after the 139th, in this order; 142 in all)
+
+| # | Stream | Key (a, b, k) | Year | Drawn |
+| --- | --- | --- | --- | --- |
+| 140 | `hist.pantheon.go_under` | (k, c, 0) | Y | once per suppression of k in c whose following did not end (6) |
+| 141 | `hist.pantheon.convert` | (k, c, 0) | Y | once per eligible pair per step (5.2) |
+| 142 | `hist.pantheon.uncover` | (k, u, 0) | Y | once per eligible hidden row per step (7.2) |
+
+A suppression of (k, c) happens at most once in a year (it closes `cult_in`(k, c), and `cult_return_years` bars its return), so 140's keys are unique per year. Streams 116 `adopt` and 115 `cult_spread` keep their keys.
+
+### 10.2 `history.pantheon` (appended fields, in this order, after `cult_return_years`; each **optional**, absent = its code default, so the fixture roots of earlier stages load unchanged, as FA-01a's fields)
+
+| Field | Type | Shipped (*to calibrate*) | Code default | Rule |
+| --- | --- | --- | --- | --- |
+| `spread_step_max` | int(1, 16) | 2 | 1 | 4 |
+| `vassal_faith` | int(0, 1) | 1 | 0 | 4, 5.1, 5.2 |
+| `overlord_faith_permille` | int(0, 4000) | 2000 | 1000 | 5.1, 5.2 |
+| `convert_permille` | int(0, 1000) | 8 | 0 | 5.2 (0: no change of faith) |
+| `convert_regard` | int(0, 100000) | 100 | 0 | 5.2 |
+| `convert_margin` | int(0, 100000) | 50 | 0 | 5.2 |
+| `convert_min_years` | int(0, 10000) | 200 | 0 | 5.2 |
+| `temper_convert_permille` | record {steady, warlike, peaceable, grasping, just} int(0, 4000) | 600, 1000, 1000, 1300, 800 | all 1000 | 5.2 |
+| `forsake_points` | int(0, 100000) | 80 | 0 | 5.2 |
+| `hidden_permille` | int(0, 1000) | 500 | 0 | 6 (0: no hidden presence) |
+| `hidden_towns_max` | int(0, 8) | 2 | 0 | 6 |
+| `uncover_permille` | int(0, 1000) | 3 | 0 | 7.2 (0: none) |
+| `uncover_min_years` | int(1, 10000) | 50 | 50 | 7.2 |
+
+**Changed shipped value**: `cult_spread_permille` 6 → **20** (4).
+
+**Data check** `pantheon_hidden`: `hidden_permille <p> needs hidden_towns_max above 0` (when p > 0 and the max is 0).
+
+**Fixture tuning `faiths-small`** (in memory, as P5-08's `pantheon-small`): `pantheon-small` with `spread_step_max` 3, `convert_permille` 300, `convert_min_years` 20, `convert_regard` 30, `convert_margin` 0, `hidden_permille` 1000, `uncover_permille` 200, `uncover_min_years` 10, so that each new path occurs in a 512 world. **`zero`** (I0, 15 item 10): shipped values with every new field at its code default and `cult_spread_permille` 6.
+
+`--divine-activity` does not scale the faith rules (as P5-08's cult rules); `--event-intensity` neither. No new world-creation setting (FA-00 4.6).
+
+### 10.3 Other data
+
+`history.artifacts` occasion row 15 and the `artifact_made` cause words (8). `history.report`: the templates of 11.2, the cause words of 106, the summary flags of 106, 130 and 131.
+
+## 11. Event kinds and templates
+
+### 11.1 Catalogue (appended after 128; caused 1 for every kind; charged civilization = first civilization role)
+
+| id | key | region | settlement | roles (seq: role, type, min–max) | values (seq: key, range) |
+| --- | --- | --- | --- | --- | --- |
+| 129 | `cult_hidden` | 1 | 1 | 1 `faction` faction 1–1; 2 `god` god 1–1; 3 `civilization` civ 1–1; 4 `settlement` settlement 1–1 | 1 `telling` 0–2 |
+| 130 | `faith_changed` | 1 | 1 | 1 `civilization` civ 1–1; 2 `faction` faction 1–1; 3 `god` god 1–1; 4 `former` faction 1–1; 5 `former_god` god 1–1; 6 `site` site 0–1 | 1 `overlord` 0–1; 2 `telling` 0–2 |
+| 131 | `cult_uncovered` | 1 | 1 | 1 `faction` faction 1–1; 2 `god` god 1–1; 3 `civilization` civ 1–1; 4 `settlement` settlement 1–1 | 1 `telling` 0–2 |
+
+No value is appended to an existing kind. **Browser** (amends P4-05 4.4; no new group, `ALL_GROUPS` unchanged): 129 to 131 in `gods` (9). `event_symbol` plain.
+
+### 11.2 Templates and salience (data, `history.report`; words are taste, the structure is not)
+
+| Kind | Sal. | Summary? | Template |
+| --- | --- | --- | --- |
+| 106 `cult_spread` (changed) | 25 | **yes** (was no) | `{faction} spread from {from} into {civilization}{@causes:trade_opened=the roads of trade,alliance_formed=the bonds of alliance,vassal_submitted=the bonds of fealty\| along \|}.` |
+| 129 | 20 | no | `{telling?Driven from the temples of\|Put down by\|Outlawed by} {civilization}, the faithful of {faction} {telling?went into hiding in\|kept their rites in secret in\|gathered in hidden rooms of} {settlement}.` |
+| 130 | 50 | yes | `{civilization}{civilization:under} {telling?turned from\|forsook\|put aside} {former} and took {faction} as the faith of the realm{overlord?, as its overlord had\|}.` |
+| 131 | 40 | yes | `{civilization}{civilization:under} {telling?uncovered\|rooted out\|broke} the hidden faithful of {faction} in {settlement}.` |
+
+The three-word form gives w0, w1, w2 for 0, 1, other; the two-word form `{v?A|B}` gives A for 1 and B otherwise (P3-04 8.4, 8.5). **Companions** (P3-07 24.2): 129 is a companion of the `cult_suppressed` it cites and never a summary candidate alone. **Cause words** (P5-08 8.2's list for the acts' `{@causes:…}`) gain `faith_changed=a faith forsaken`, so a wrathful act caused by 5.2's `forsake_points` reads "Angered by a faith forsaken, …".
+
+Samples (illustrative names): `The Children of Saene spread from the Kingdom of Harl into the Hold of Durn and the House of Glaefaenn along the bonds of alliance.` (grouped, 13.1 item 6) · `Put down by the Horde of Krog, the faithful of the Children of Saene kept their rites in secret in Gubmire and Snaggle.` (grouped) · `The Hold of Durn under Balin II forsook the Hammer of Thrain and took the Children of Saene as the faith of the realm, as its overlord had.` · `The Kingdom of Harl under Aldred rooted out the hidden faithful of the Teeth of Murn in Dunmere.`
+
+## 12. Schema 17 and reader checks
+
+### 12.1 Schema 17 (hard rule 7)
+
+`relation.kind` gains the key **`hidden_in`** (a = a faction, type 7; b = a settlement, type 4; asymmetric; opened by `cult_hidden`; closed by `cult_uncovered`, the settlement's ruin event, the event that made worship open there (7.1 rule 2), or the faction's ending event). `faith_of` may now be opened and closed by `faith_changed` (no key change). No DDL statement changes; no table or column is added; no code list of a coded column changes. `SCHEMA_VERSION`, `PRAGMA user_version` and `meta.schema_version` become **17**; readers refuse version 16 worlds (`world schema version 16, this build reads 17`). The empty world keeps its page count; its bytes change (the version), so `p0-worlds.txt` is re-recorded.
+
+`docs/specs/schema.md`: the version line; section 5's row "16 → 17 with generator 0.36.0 (FA-02): relation kind `hidden_in`; `faith_of` also opened and closed by `faith_changed`; event kinds 129 to 131; no DDL change; readers refuse 16. Proposals 'Schema 17: hidden worship (FA-02)'"; section 6's rows of 129 to 131. Proposals entry text: the paragraph above.
+
+### 12.2 Checks (one function `faith_tables_problem` in `worldgen/src/history/faith_checks.cpp`, called by both readers, `HistoryView::load` and the digest's `read_history_tables`, after `vassal_tables_problem`, so both give the same first error; forms as FA-01 15.2; the first failing row in id or key order)
+
+| # | Check | Reason text |
+| --- | --- | --- |
+| F1 | a `hidden_in` row has a_type 7 (a faction row) and b_type 4 (a settlement); its `since_event` is a 129 of year `since` naming a as `faction` and b as `settlement` | `hidden_in since_event <e> is not a cult_hidden of the pair` |
+| F2 | no two `hidden_in` rows of one (faction, settlement) in force in one year | `hidden_in rows overlap for fa<k> in s<u> in <year>` |
+| F3 | every 129 opens exactly one `hidden_in` row and cites exactly one event, a `cult_suppressed` of the same year naming the same faction and civilization | `cult_hidden and its cause disagree` |
+| F4 | a closed `hidden_in` row whose `until_event` is a 131 is named by it (faction and settlement); every 131 closes exactly one row and cites that row's 129 | `cult_uncovered does not close its hiding` |
+| F5 | a closed `hidden_in` row of a faction with status 3 has `until` ≤ the faction's `ended_year`; a row of such a faction open at E fails | `hidden_in of an ended faction fa<k>` |
+| F6 | `faith_of`'s `since_event` is a 107 or a 130 naming the faction (as `faction`) and the civilization; a closed row's `until_event` is a 130 naming the civilization with the faction as `former`, the civilization's ending event, or the faction's `ending_event` (amends P5-08 9) | `faith_of since_event <e> or until_event <e> does not fit` |
+| F7 | every 130: `former` ≠ `faction`; a `faith_of`(former, civ) row closes with it and a `faith_of`(faction, civ) row opens with it; it cites the event that opened `cult_in`(faction, civ) and the event that opened `faith_of`(former, civ); with `overlord` 1 it also cites a 121 naming the civilization as `vassal` | `faith_changed and its rows disagree` |
+| F8 | a 117 caused by a faith exposure (P5-11 6.13's cause triple) cites a 107 or a 130 that opened the realm's faith in force at the 117 (amends P5-11's check of 6.13) | as P5-11's text |
+
+Ranges of the new values are checked by the generic value check (P5-03 16.4). P5-08 9's faction checks are unchanged.
+
+# Part 4. Report and viewers
+
+## 13. Report v17, timeline, browser, viewer (amends P3-07, new section for v17; P4-01, P4-05)
+
+### 13.1 History report
+
+1. Header **`# worldgen history v17`** at both levels; the growth rule holds.
+2. **`[faiths]`** replaces `[cults]` in the same place (after `[pantheon]`):
+   ```
+   [faiths]
+   faiths: <n> (religions <r>, cults <c>, hidden <h>, ended <e>); realms with a faith at E <f>; hidden in <t> settlements at E; faiths changed <x>; uncovered <u>
+     fa<id> <name>, of g<id> <name>: <word>; founded <year> e<id> by f<id> <name> at si<id> <temple> in s<id> <name>[; religion of c<id> <name> since <year>[, …]][; cult in c<id> <name>[, …]][; hidden in s<id> <name> since <year>[, …]][; spread <m>[: c<id> <name> <year>[, …][ and <j> more]]]; <end part>
+   ```
+   `<word>` is the following word at E (1); r + c = the followings with status 1, h status 2, e status 3. "religion of" lists the realms with `faith_of` in force at E; "cult in" the realms with `cult_in` and no `faith_of` of it at E; "hidden in" the open `hidden_in` rows at E (settlement, `since`), ascending settlement id; for an ended following the three lists are those in force in its ending year before the ending event, as 0.35.0's "in" list. "spread <m>" counts its 106 events, then lists each target realm with the event's year, in event order: at full every one, at summary at most 4 then ` and <j> more`; the part is left out when m = 0. End part as P5-08 10 item 3 (`present`, `hidden at si<id> <name> since <year> e<id>`, `ended <year> e<id> suppressed|its realms fell`). x counts 130 events, u 131 events, t the open `hidden_in` rows at E, f the realms with a `faith_of` in force at E. All entity references are segments (block lines, P4-05). **Full**: every following in id order. **Summary**: by word (religion, cult, hidden cult, ended), then id; at most `SUMMARY_FAITHS_MAX` (6), then `  and <n> more`. `faiths: none` when the table is empty.
+3. **`[civilizations]`** `faith:` line: `  faith: fa<id> <name> since <year> e<id>` as before for a realm with one faith row; each later row appends `, then fa<id> <name> since <year> e<id>`, in `since` order (tagged segments).
+4. **`[sites]`**: a temple's tail `temple of <following name>`; a sanctum's `sanctum of the hidden cult <following name>`.
+5. **Chronicle**: the templates of 11.2. **Summary candidates**: 106, 130 and 131 (11.2); 129 is the companion of its 108 (a summary 108 brings its 129s). The summary budget B and its threshold rule are unchanged (P5-02 12.9), so the event count stays within B.
+6. **Grouped lines** (amends P5-04a 12.4's grouping, which today covers kinds `settlement_mixed`, `standing_changed` and P5-11a's 112, 114, 115): consecutive listed events of kind 106 of one year whose sentences are equal with the `civilization` role's text replaced by the marker, and of kind 129 of one year equal with the `settlement` role's text replaced, form one line, with the names joined `A, B and C` (`A and B` for two) and the event references `e<id>, e<id>`. A following's spreads of one step are appended consecutively (4), so they group when their source and link kind agree; so do one suppression's 129 lines.
+7. **Milestones** (P3-07 24.5 `own`): 130 with the realm as `civilization`; 131 likewise.
+8. **`[stats]`** (full; appended after `vassal_summary_pinned`, in this order): `faiths_changed` (130), `faiths_changed_overlord` (130 with `overlord` 1), `faiths_adopted_overlord` (107 whose civilization had at its year an overlord whose faith in force was the faction), `spreads_by_vassal_link` (106 citing a 121), `spreads_max_per_faith` (the most 106 of one faction), `cults_gone_under` (129), `suppressions_gone_under` (108 cited by a 129), `cults_uncovered` (131), `hidden_presences_at_end` (open `hidden_in` rows at E), `religions_at_end` (followings with a `faith_of` in force at E), `realms_with_faith_at_end`. **Redefined**: `rulers_corrupted_by_faith` counts 117 citing a 107 or a 130 (8). The P5-08 stats `cults_*` keep their keys and meanings. The new stats print at full always, zero when the catalogue lacks the kinds (as FA-01a 4.5).
+9. **Length**: the default summary median at most **740** lines on each sample (FA-01a: 683, 694; spreads become candidates inside the same budget and `[faiths]` gains at most 6 spread parts on existing lines). FA-00's 800 stays the hard ceiling.
+
+### 13.2 Timeline (amends P4-01)
+
+From the `relation` rows it holds (in force at Y: since ≤ Y < until, P3-04 10):
+
+```cpp
+std::vector<std::int64_t> hidden_at(std::int64_t settlement, std::int64_t year) const;       // followings, ascending
+std::vector<std::int64_t> hidden_places_at(std::int64_t faction, std::int64_t year) const;  // settlements, ascending
+std::int64_t worship_at(std::int64_t faction, std::int64_t civ, std::int64_t year) const;   // 0 none, 1 cult, 2 religion
+std::int64_t following_word_at(std::int64_t faction, std::int64_t year) const;              // 0 none, 1 religion, 2 cult, 3 hidden cult, 4 ended
+```
+
+Library (`worldgen/inspect/layer_catalogue.hpp` or the timeline header, the engineer's choice): `std::string_view following_word(std::int64_t code)` → `""`, `religion`, `cult`, `hidden cult`, `ended`. `faith_at` is unchanged and sees changes of faith. Dumps D(Y) gain `hidden <k> <u> <since>` per row in force, ascending (k, u).
+
+### 13.3 Browser (amends P4-05)
+
+Kind groups as 11.1. `block` for a faction returns its `[faiths]` line; `civilization_block`'s `faith:` line as 13.1 item 3. "Filter by faith" (FA-00 8) is the existing participant filter on a selected faction; `EventFilter` gains no field. `search` finds followings by name as before.
+
+### 13.4 Viewer (viewer engineer)
+
+- **Gods tab**: the followings in four sections at the shown year, `Religions`, `Cults`, `Hidden cults`, `Ended` (`following_word_at`), each entry with its god; a religion lists the realms that hold it, a following with hidden presence lists its towns.
+- **Settlement hover**: `, hidden cult: <name>[, <name>]` when `hidden_at(u, year)` is not empty (interim: always shown, the viewer being a map of the world file; Q-FA-02-4). Temple hover unchanged; sanctum hover `<name> (sanctum of the hidden cult <following>), since <year>`. Territory hover `, faith: <name>` unchanged (it follows `faith_at`, so a change of faith shows).
+- **Headless checks**: **G0** (option `--expect-hidden-cult`): on a check world with an open `hidden_in` row at the present, the settlement's hover names the following, and at a year before the row's `since` it does not; the Gods tab lists at least one religion. The viewer engineer names the check world (a 512 seed; the pantheon world, seed 50, if it has one at 0.36.0). **B16** expects kinds 100 to 108 and 129 to 131 in `gods`.
+- **Markers**: none (no new site kind). The 3D track is told that `Timeline` gains only the reads of 13.2 and `MarkerIndex` and the colour API are unchanged, so `gdext-terrain-check` needs no change.
+
+# Part 5. Targets, invariants, tests
+
+## 14. Targets, census and calibration
+
+### 14.1 Targets (1024 defaults; A = seeds 0–99, B = 100–199)
+
+Held (FA-00 7.3 as restated by FA-01 and FA-01a; the lead may restate any with the measured values):
+
+| Target | Bound | FA-01a measured (A, B) |
+| --- | --- | --- |
+| Wars, median | 22 to 28 each | 25.5, 26 |
+| Standing settlements, median | at least 81 | 84, 84.5 |
+| T16 repeated battles | at most 2 per thousand pooled | 1.99 pooled |
+| M4 a living monster at E | at least 85 of 100 each | |
+| M4b a lair on a former settlement | average of A and B at least 65, neither below 60 | |
+| Betrayals of ended alliances | at most 20% pooled (L-V8) | 18.6% |
+| Largest bloc | at most 620 (soft); `bloc_over_800_years` 0 every world (hard) | 567, 640 (accepted) |
+| CI1 corruptions cited | at least 60% pooled | |
+| AR8 most figures in a world | at most 320 | |
+| VS1, VS4, VS6 | FA-01 17.1 bands | |
+| PN1 divine acts | median 8 to 25 each; max at most 60 | |
+| PN3 camps act | a god of each camp in at least 80 worlds each; evil gods' share of worlds reported against P5's 90% (9 item 8) | |
+| PN5, PN6 | reported (9 item 6) | |
+| Summary lines, median | at most 740 each (13.1 item 9) | 683, 694 |
+| Timing | `generate` seed 0 1024 release at most +3 s over 0.35.0 (FA-00 7.2) | |
+
+Faith targets (restated from P5-08 15.1 and P5-11's FU5; FA-00 7.1 "Faiths"):
+
+| Target | Definition | Bound |
+| --- | --- | --- |
+| FX0 (hard) | invariants 15.1 and 15.2 | no violation in any world |
+| CU1 | followings founded | median at least 3 each; at least one in 85 worlds each |
+| CU2 | followings in two realms or more at some year | at least 50% pooled (P5-08: 40%) |
+| CU3 | worlds with a faith at some year | at least 95 each (FA-00 7.1; P5-08: 50) |
+| CU4 | worlds with a `cult_suppressed` | 55 to 75 each (FA-00 3.4; 0.33.0: 34, 46) |
+| CU5 | worlds with a following hidden at a sanctum at E | 10 to 50 each |
+| CU6 | prophets of founders | at most 70% pooled |
+| FU5 (restated) | repeated suppression and spread | at most 2 followings with six or more suppressions per sample (kept); spreads per following median at most 6, max at most 20 (was 4 and 12; the retune raises them on purpose) |
+| FX1 | worlds with a 130 | 5% to 40% each |
+| FX2 | worlds with a 129; worlds with an open `hidden_in` at E | 25% to 70% each; the second at least 20% pooled |
+| FX3 | worlds with a 131 | 2% to 20% pooled |
+| FX4 | worlds with a ruler corrupted through a faith (8) | at least 4 of 200 pooled |
+| FX5 | vassal faith: `spreads_by_vassal_link`, `faiths_adopted_overlord`, `faiths_changed_overlord` | reported; each above 0 in at least 1 of 200 worlds |
+
+### 14.2 Rare happenings for the census (FA-00 6; definitions read from the world file)
+
+| Item | Definition | Band |
+| --- | --- | --- |
+| `faith_changed` | a 130 | 5% to 40% |
+| `faith_to_overlord` | a 130 with `overlord` 1, or a 107 counted by `faiths_adopted_overlord` | 2% to 30% |
+| `hidden_in_homeland` | a 129 whose `civilization` is the faction's `civ` (a religion driven into hiding in its own homeland) | 2% to 30% |
+| `cult_uncovered` | a 131 | 2% to 20% |
+| `faith_corruption` | a 117 citing a 107 or a 130 | at least 2% |
+| `hidden_at_end` | an open `hidden_in` row at E | 20% to 60% (an item only while at most 75%) |
+
+The census script gains these definitions in this branch; validation runs it at the merge and reports FA-00 6's table against 0.35.0, item for item.
+
+### 14.3 Calibration (data only; a separate Sonnet agent; history replayed on cached geography and checked equal to `generate`)
+
+In order:
+1. CU4, CU2 and FU5 by `cult_spread_permille` (12 to 30), then `spread_step_max` (1 to 3).
+2. FX1 by `convert_permille`, then `convert_regard` and `convert_margin`.
+3. FX2 by `hidden_permille`; FX3 by `uncover_permille`.
+4. CU3 by `adopt_permille`.
+5. FX4 re-measured; if below 4 of 200: occasion rows 14 and 15 chance 800, then 1000. Still below: reported with the count of worlds holding an evil faith and an evil relic at a temple of it.
+
+After each step every held target of 14.1 is checked; a step that breaks one is undone and reported. **At most 8 sweeps** on seeds 0–49, then A and B once. A miss is reported, not looped on.
+
+### 14.4 Validation's first measures
+
+Before any FA-02 sweep: the 0.35.0 baseline time (release, seed 0, three runs); the **trace check** of 4 (at 0.35.0, data only: worlds with a suppression on seeds 0–99 with `cult_spread_permille` 6 and 20); worlds with a ruler corrupted through a faith at 0.35.0.
+
+## 15. Invariants (every seed; property tests and `check-world`)
+
+1. **No hidden worship in the open** (FA-00 7.1, hard): no `hidden_in`(k, u) row is in force in a year in which u's owner has `cult_in`(k, ·) or `faith_of`(k, ·) in force, read from the rows by year (except an ending event older than the row, which waits, 7.1).
+2. **Every open faith has an open following** (FA-00 7.1, hard): every `faith_of`(k, c) in force at a year has k's status 1 at that year and `cult_in`(k, c) in force; at most one `faith_of` per realm per year.
+3. **Going under**: every 129 is in the step of its `cult_suppressed` e (same year, cites e); at most `hidden_towns_max` per e; its settlement belonged to e's civilization, was standing at e and had no open `hidden_in` of the faction; the towns are 6's first ones (replayed); no 129 cites an e after which the faction's status is 3.
+4. **Faith change**: every 130 satisfies 5.2's conditions at its year (replayed, the draw included); a realm has at most one 107 or 130 per step; two `faith_of` rows of a realm open at least `convert_min_years` apart when the second is opened by a 130.
+5. **Spread**: at most `spread_step_max` 106 of one faction per step; each 106's `from` had `cult_in` of the faction at the start of the step and a link to the civilization in force at the event (an `alliance`, `trade` or `vassal` row); no 106 into a realm within `cult_return_years` of its 108 of that faction (P5-11 12.2).
+6. **Uncovering**: every 131 satisfies 7.2's conditions at its year (replayed) and closes the row its 129 opened.
+7. **Endings**: a `hidden_in` row of a faction with status 3 is closed by its `ended_year`; a row closed without a 131 is closed by 7.1's event (replayed).
+8. **Faith corruption**: F8 holds; every 117 by faith exposure has an enshrined evil relic at an open temple of the realm's faith in force (P5-11 6.13, replayed with 130 as an opening).
+9. **Artifacts row 15**: every artifact made on a 130 is a relic of an evil god whose first holding follows P5-11 6.5.
+10. **I0** (proof obligation): with the `zero` tuning, the pantheon writes no event of kinds 129 to 131 and no `hidden_in` row, draws none of streams 140 to 142, writes at most one 106 per faction and step, and the history tables equal those `fa_02_faiths_reference.py` computes under its 0.35.0 rules, except the catalogue rows of kinds 129 to 131 and the content hash.
+11. Every invariant of P5-08 13 (item 6 reading "at most `spread_step_max` spreads per cult per step"; item 7 accepting a 130 as the opening of `faith_of`), P5-11, P5-11b, FA-01 18 and FA-01a 6 holds as amended.
+
+## 16. Determinism notes (for the auditor)
+
+- Three keyed streams (140 to 142), keyed by faction, civilization and settlement ids stored in the world; each (stream, year, key) drawn at most once (10.1). No sequential generator.
+- Every loop runs over ids or keys copied before the loop: the `cult_in` pairs (copied, as today), the spread snapshot S_k, the hidden rows (`hidden_` keys copied before 7.1 and 7.2 close any). Relations are opened and closed only outside loops over `relations()` (P3-04 6.9 rule 1). Members hold ids; `faith_moved_` is an ordered set; `hidden_` an ordered map.
+- Integer arithmetic, int64, `checked_mul` on every product of two non-constant terms; the factor chain's bound of 10^6 (10^6 × 4000 < 2^63). Temper indices checked before indexing (τ = −1 maps to `steady`); `static_cast` between `std::size_t` and `std::int64_t` everywhere (MSVC `/W4`).
+- `telling` values are functions of ids (11.1), so the reference replays them with no counter.
+- The quiet-step budget changes whether an event is written, never a draw's value: 140 is drawn before the town loop, and a town not taken for want of budget is simply not taken (6).
+- Report changes are text only, integer and ordered, and part of the cross-platform contract.
+
+## 17. Tests required
+
+### 17.1 Shards (FA-00 4.7)
+
+New CTest entries with their own `SHARD` lines: `worldgen-tests-faiths` (data, unit, reader and report files), `-faiths-golden`, `-faiths-property-a`, `-faiths-property-b`, and the slow entry `-slow-faiths`. Nothing is added to `-pantheon*`, `-figures-property*`, `-figures-p504a*`, `-relations-p504a*`, `-vassalage*` or `-other`. Adapter `worldgen/tests/history/fa_02_api.hpp`.
+
+### 17.2 Required tests (numbered)
+
+1. **Data**: each field of 10.2 (bounds, absence giving the code default, the record shape), the check `pantheon_hidden`, the changed `cult_spread_permille`, occasion row 15 and its cause words.
+2. **Spread**: the link list Λ (a partner and a vassal link to the same realm carries the partner's event; overlord and vassal links with `vassal_faith` 0 and 1); the snapshot (a realm reached in the step is no source); `spread_step_max` 1 and 3; the return bar with no draw; Q4 budget with no draw; the cause list with a 121.
+3. **Adoption**: the overlord's faith making a realm eligible with low regard; the factor; Moved blocking a second faith event in the step.
+4. **Faith change**: each of conditions 1 to 4 false in turn; the chance at u = p − 1 and u = p; the temple at the capital and none when it has one; the rows (old `faith_of` closed, new opened, `cult_in` of the old kept); the regard order (g(k), rivals ascending, creator, g'); `forsake_points` cited by a later wrathful act; the `overlord` value and its cause; a change back to a former faith.
+5. **Going under**: the town order (temple towns first, then population, then id); `hidden_towns_max`; a town already hidden skipped; a following that ends with the suppression gets none; a following sent to its sanctum keeps its rows and gains new ones; the deed path (P5-11b deed 5) writes them too; Q4 budget stopping the loop after the draw.
+6. **Endings**: ruin; open worship by a change of owner and by a spread into the owner, each closing with the larger event; an older event waits; a following's end closes its rows before its temples; a realm's end leaves the rows; the T6 finish.
+7. **Uncovering**: hostility false; age below `uncover_min_years`; owner not visible; the temper factor; the row closed with its 129 cited.
+8. **Faith corruption**: a realm that changes to an evil faith with a relic at its temple is exposed from the change year and its 117 cites the 130; a change away lifts the exposure; row 15 makes a relic enshrined at the new temple.
+9. **Templates**: 106 with each cause word; 129, 130 (with `overlord` 0 and 1), 131 at each `telling`; the acts' cause word `faith_changed`.
+10. **Reader**: F1 to F8 on corrupt fixtures, exact messages, both readers the same first error; a schema 16 world refused with the version message.
+11. **`GodState`**: the acts read through the index equal the definitions for every creator and pantheon god (P5-08 audit A2).
+12. **Report v17** on fixture **H26** (`worldgen/tests/data/history-report/h26-v17.toml`, from `fa_02_h26_fixture.py`, built from H25): every following word, a faith changed with and without the overlord, a spread by a vassal link, grouped spread and going-under lines, a following hidden in towns and at a sanctum, an uncovering, a realm with two faiths (`then`), more than 6 followings at summary, the new stats; both levels.
+13. **Timeline and browser**: the four reads of 13.2 at the edges of rows; `following_word`; the dump lines; the group of 129 to 131; the `[faiths]` block in `block`.
+14. **Property** (seeds 0–9 at 512 with `faiths-small` and with the shipped tuning; slow: seeds 0–19 at 1024 shipped, 0–4 `--divine-activity meddling`, 0–4 `civs4`): invariants 1 to 11, and resume (P3-04 16.3) with a hidden row, a faith change and a pending spread across the resume point.
+
+### 17.3 Golden file and reference
+
+`worldgen/tests/golden/fa-02-faiths.txt` from an independent `worldgen/tests/reference/fa_02_faiths_reference.py` (fixtures under `worldgen/tests/data/faiths/`: `faiths-small`, `zero`, and `faiths-forced` with a scripted suppression, change and uncovering): per case the hash of the `faith_of`, `cult_in` and `hidden_in` rows, of the events 105 to 108 and 129 to 131 with values and causes, of the 117 events by faith, the stats of 13.1 item 8, and `check-world` for section 15 (`--replay` for items 3 to 6). Existing references gain: `p5_08_pantheon_reference.py` (4, 5, 7.1, the renamed constant), `p5_11_artifacts_reference.py` (row 15, F8), `p3_report_reference.py` (v17), `p4_browser_reference.py` (the group, the block), `p3_data_reference.py` (0.36.0 fields; default version 0.36.0).
+
+### 17.4 Carried test item
+
+`p3_data_reference.py` learns the culture fields of P5-08 and later stages so that `p5_07_h19_fixture.py` runs again (9 item 7); the H19 fixture's bytes must come out unchanged.
+
+## 18. Golden values and CI
+
+Every world file and history golden is re-recorded once, after the cross-preset comparison (generator 0.36.0, schema 17, report v17), by their references, never from C++ output. Must not move: `core_vectors.txt`, `p3-02-names.txt`, `p3-03-chronology.txt`; `p1-0*` only where they carry `game/data`'s content hash. `world-hashes.sh` gains the case **`fa-faith-corruption-1024`** (FA-00 7.4): the validation specialist picks a seed at default settings whose history holds a 117 citing a 107 or 130 with its dark deed (P5-11b `deed` value); if no seed in 0–199 has one, the first such seed under `--divine-activity meddling`. Validation reports which cases hold kinds 129, 130 and 131.
+
+## 19. Work split
+
+| Part | Kind | Agent | Sections |
+| --- | --- | --- | --- |
+| A | rules in the pantheon (`pantheon_faiths.cpp`, amended `pantheon_cults.cpp`, `pantheon.hpp`), `set_vassals`, `GodState`, artifacts row 15 and the faith opening event, catalogue, streams, data, schema version, reader checks (`faith_checks.cpp`) | generator engineer | 2 to 8, 10 to 12 |
+| B | report v17, digest, timeline, browser library | the same engineer, after A | 13.1 to 13.3 |
+| C | tests and references | test writer, from this spec | 15, 17 |
+| D | calibration (data only) | separate Sonnet agent | 14.3 |
+| E | goldens, sweeps, census, trace check | validation | 14, 18 |
+| F | viewer | viewer engineer | 13.4 |
+| G | world critic | after E: spread lines in summaries, faith changes, hidden towns, uncoverings | |
+
+Part A also updates `docs/specs/schema.md` (12.1).
+
+## 20. Amendments
+
+The P5-08 and FA-01 amendments are for the agent writing their as-built revisions (not done in this branch's spec work).
+
+| Spec | Section | What |
+| --- | --- | --- |
+| P5-08 | 4.2 (tuning: appended fields, `cult_spread_permille` 20) | 10.2 |
+| P5-08 | 5 (state: `GodState::def`, `hidden_`, `faith_moved_`) | 2.2, 2.3 |
+| P5-08 | 6.8 (snapshot, `spread_step_max`, vassal links, the 121 cause and cause word) | 4, 11.2 |
+| P5-08 | 6.9 (adoption eligibility and factor; faith change; going under in the suppression body) | 5, 6 |
+| P5-08 | 6.10 (hidden endings; `end_cult` closes hidden rows; the finish) | 7.1 |
+| P5-08 | 6.12 (run order of 2.1; quiet steps: 129 to 131 charged to their first civilization) | 2.1 |
+| P5-08 | 8.1, 8.2 (106's summary flag; acts' cause word `faith_changed`) | 11 |
+| P5-08 | 9 (`faith_of` opened and closed by 130), 10 item 3 (`[cults]` → `[faiths]`), 11.1, 11.2 (Gods tab, hover), 13 items 6 and 7, 15.1 (CU targets) | 12, 13, 14.1, 15 |
+| P5-11 | 4.4a (row 15), 6.13 (the faith's opening event 107 or 130), 10 item 10 (`rulers_corrupted_by_faith`), its check of 6.13's causes | 8, 12.2 F8 |
+| P5-11 | 12.2 FU5 (restated) | 14.1 |
+| P5-11b | 4.1 deed 5: its suppression may write 129 (through `suppress`) | 6 |
+| P5-06 | 6.4 rule 3 (kind 130 in the deed list) | 5.2 |
+| P5-04a | 12.4 (grouped kinds 106 and 129) | 13.1 item 6 |
+| P3-07 | new section for v17; 24.2 (129 a companion of 108); 24.5 (`own` for 130, 131) | 13.1 |
+| FA-01 | 2.3 (`stages/history.cpp` also sets `pantheon.set_vassals`); 24 (FA-02 reads `VassalView`) | 2.2 |
+| P4-01, P4-05 | timeline reads, kind groups | 13.2, 13.3 |
+| `schema.md` | version 17, sections 5 and 6 | 12.1 |
+
+## 21. For P6 and the runtime
+
+| Who | Reads | From |
+| --- | --- | --- |
+| P6 quest hooks | a hidden cult in a town (which following, since when, put down by whom); a faithful uncovered; a realm that forsook its god; a temple of a former faith standing in a realm of another | `hidden_in` rows with their 129 and 131, 130, temples (sites of kind 6) with `faith_of` by year |
+| P6 site plans | a temple per open kind 6 site; hidden rooms in the towns of open `hidden_in` rows at E | sites, relation rows |
+| Runtime | open religions to join where the player's people are welcome; cults found through trust or notoriety in their towns (design 9); NPC faith by settlement at the present | `faith_of`, `cult_in`, `hidden_in` at E; `Timeline::worship_at`, `hidden_at` |
+| FA-03, FA-04 | holy places and faiths for orders sworn to a god; a chapter beside a hidden cult | `faith_of`, temples, `DivineView::hidden_in` |
+
+Each question is a query on the relation rows and the log; nothing needs a replay.
+
+## 22. Deferred
+
+| Item | Why | To |
+| --- | --- | --- |
+| A following kept alive by town presence alone after its last realm puts it down | Q-FA-02-2; needs a new status meaning and an ending code | Paul's answer; else none |
+| Hidden cults that re-emerge (sanctum or town) | settled rule (FA-00 2, design 5) | none |
+| Hidden worship opened without a suppression (a faith forbidding a following without putting it down) | every forbidding acts through 6.9's hostility rule (reading F-R3) | none |
+| Schisms, two followings of one god | P5-08 L-6 | none |
+| An uncovering with consequences (wrath, deaths, a martyr) | Q-FA-02-3 | Paul's answer; else FA-05 critic |
+| `--divine-activity` scaling the faith rules | FA-00 4.6 allows it; not needed for the targets | FA-05 if the critic asks |
+| Evil gods' interventions below 90% of worlds (P5 exit check) | act rules are outside this stage (9 item 8) | FA-05 |
+| Champions' share of acts; `meddling` sent monsters alive | faith rules do not touch them (9 item 6) | FA-05 census |
+| Prayers, favour, ranks; new gods | runtime; design 9 | runtime |
+
+## 23. Readings taken (for `proposals.md`, "Factions: FA-02 faiths readings")
+
+- **F-R1** "Religion" and "cult" are read by year from `faith_of` and `cult_in`; the world file keeps its keys (Q-FA-00-1).
+- **F-R2** A realm may change its faith to a following present in it when its god's regard is clearly the stronger, at most once in `convert_min_years`; the forsaken god's regard falls.
+- **F-R3** Every hidden presence in a town is opened by a suppression: a realm forbids a following by putting it down.
+- **F-R4** A following that ends leaves no hidden presence; a following hidden at its sanctum keeps its town presences.
+- **F-R5** A hidden presence ends with its town, with open worship of the following there, with the following's end, or by a rare uncovering; never with a realm's end.
+- **F-R6** A vassal bond is a spread link; a vassal may take its overlord's faith without the regard test and leans to it (FA-00 3.1's interim).
+- **F-R7** Spreads are summary candidates and are grouped by step; the spread chance returns to about 20 per mille (proposals "Cult spread").
+- **F-R8** The schema bump is for the relation key `hidden_in` alone; new kinds are catalogue rows (FA-00 4.3).
+
+## 24. Questions for Paul
+
+Each has the interim choice the spec is built on, so work can proceed; each needs a row in `docs/questions-for-paul.md` (the lead's).
+
+- **Q-FA-02-1. May a realm change its faith?** As specified (5.2), a realm that has held its faith at least 200 years may turn to another following already present in it when that god's regard for the realm is clearly the stronger, more readily as a vassal following its overlord's faith; the forsaken god's regard falls and its wrath may follow. Expected in 5% to 40% of worlds. **Recommendation:** yes; it gives religious history a turn beyond "adopted once, held forever" and is the main new path to a ruler corrupted through a faith. Alternative: faiths stay fixed for a realm's life, and the faith-corruption floor rests on spread alone. *Interim: yes.*
+- **Q-FA-02-2. Does hidden worship in towns keep a following alive?** As specified, a following put down in its last realm hides at a sanctum in the wild or ends, as in P5, and its hidden town presences end with it; hidden town worship exists only while the following lives on somewhere. **Recommendation:** yes, as specified; it keeps P5's rules for a following's life untouched. Alternative: a following with hidden town worship lives on in hiding even without a sanctum, which needs a new status meaning and a new ending code. *Interim: as specified.*
+- **Q-FA-02-3. What does uncovering a hidden cult do?** As specified, a ruler hostile to a following, rarely (2% to 20% of worlds), roots out its hidden faithful in one town; the hiding ends and nothing else follows. **Recommendation:** take it as a small rare happening; consequences (the god's wrath, deaths, a martyr) can come later if the critic finds it flat. Alternative: an uncovering angers the god as a suppression does. *Interim: no consequences.*
+- **Q-FA-02-4. Does the viewer show hidden cults?** The viewer is a map of the world file, so it names a hidden cult in a settlement's hover text at any year. **Recommendation:** always show them in the viewer (the runtime, not the viewer, keeps them from the player). Alternative: a `Hidden cults` box, off by default. *Interim: always shown.*
+
+## Revision notes
+
+- r1 (2026-12-03): first text, from FA-00 r2 (3.1, 3.4, 4 to 8, Q-FA-00-1 and 2 as recommended), design 5 and 9, P5-08 r1a and the code at 0.35.0 (`pantheon.hpp`, `pantheon_cults.cpp`, `pantheon.toml`), P5-11 r4 (4.4a, 6.5, 6.7, 6.13), proposals "Cult spread" and "Rarity targets", and FA-01 r2 and FA-01a r2 for form and base.

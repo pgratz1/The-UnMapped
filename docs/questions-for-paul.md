@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 1, decided 332, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 5, decided 332, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -21,6 +21,10 @@ None.
 | # | Question | Recommendation / what the build does now | Source | Answer |
 | --- | --- | --- | --- | --- |
 | Q-V3D-08-11 | Written confirmation from the WOODLAND author that the permission for the model shapes covers this use (three vegetation sets keep WOODLAND geometry; no WOODLAND texture is used). | Not needed for the merge; wanted before a public release. The sets can be replaced if it does not come. | `docs/specs/v3d-08-ground-cover-and-models.md` 20, `v3d-09-vegetation-variety.md` 17 | open; Paul will ask the author (2026-11-30; the repository is already public) |
+| Q-FA-02-1 | May a realm change its faith? A realm that has held a faith at least 200 years may turn to another following already present in it when that god's regard is clearly the stronger, more readily as a vassal taking its overlord's faith; the forsaken god's regard falls. Expected in 5% to 40% of worlds. | Yes. It gives religious history a turn beyond "adopted once, held forever" and is the main new path to a ruler corrupted through a faith. The spec is built on yes. | [FA-02 section 24](specs/fa-02-faiths.md) | |
+| Q-FA-02-2 | Does hidden worship in towns keep a following alive? As specified, a following put down in its last realm hides at a sanctum or ends, as in P5, and its hidden town presences end with it. | As specified: hidden town worship exists only while the following lives on somewhere. The alternative needs a new status and ending code. | [FA-02 section 24](specs/fa-02-faiths.md) | |
+| Q-FA-02-3 | What does uncovering a hidden cult do? As specified, a hostile ruler rarely (2% to 20% of worlds) roots out the hidden faithful of one town, and nothing else follows. | No consequences for now; the god's wrath or a martyr can come later if the critic finds it flat. | [FA-02 section 24](specs/fa-02-faiths.md) | |
+| Q-FA-02-4 | Does the viewer show hidden cults? It would name a hidden cult in a settlement's hover text at any year. | Always shown: the viewer is a map of the world file, and the runtime keeps them from the player. Alternative: a `Hidden cults` box, off by default. | [FA-02 section 24](specs/fa-02-faiths.md) | |
 
 (2026-11-30: Paul answered Q-P5-11a-5 to -8 and Q-P5-11b-1 to -5; the rows are in section 2.)
 
