@@ -2383,7 +2383,7 @@ def check_units(c):
 def check_data(c):
     """16 item 1 on the data root (game/data, or the fixture listing while it lacks the kind)."""
     pdr.use_version(VERSION)
-    dat = pdr.load_root("game/data", kinds=("artifact", "culture", "history", "god"))
+    dat = pdr.load_root_current("game/data", kinds=("artifact", "culture", "history", "god"))
     kinds = dat["artifact"]
     c.ok("4.1 kinds defined (%d)" % len(kinds), len(kinds) >= 1)
     for did, d in kinds:
@@ -2413,7 +2413,8 @@ def check_data(c):
          "The Hidden Ring of {god}" not in cul["faerie"]["naming"]["cult_forms"])
     h = dict(dat["history"])
     t = h["artifacts"]
-    c.eq("4.3 field order", list(t), list(pdr.ARTIFACTS_FIELD_ORDER_031))
+    # FA-01a 7.4: later stages append fields; the 0.31.0 fields come first, in their order
+    c.eq("4.3 field order", list(t)[:len(pdr.ARTIFACTS_FIELD_ORDER_031)], list(pdr.ARTIFACTS_FIELD_ORDER_031))
     c.eq("4.3 corrupt_camp_permille keys", list(t["corrupt_camp_permille"]), ["good", "neutral", "evil"])
     c.ok("4.3 corrupt_camp_permille in [0, 1000]", all(0 <= v <= 1000 for v in t["corrupt_camp_permille"].values()))
     for n, lo, hi in pdr.ARTIFACTS_FIELDS_031:
@@ -2443,7 +2444,9 @@ def check_data(c):
          any(o["kind"] == "cult_adopted" and o.get("god_camp") == "evil" for o in t["occasions"]))
     c.ok("4.4a every r1 row any", all(o.get("god_camp", "any") == "any" for o in t["occasions"][:12]))
     c.ok("4.3 figures smith fields", all(n in h["figures"] for n, _l, _h in pdr.FIGURES_FIELDS_031))
-    c.eq("4.3 figures smith fields last", list(h["figures"])[-2:], ["smith_age_permille", "smith_age_span_permille"])
+    fig = list(h["figures"])   # FA-01a 7.4: FA-01 appends the two blight fields after the smith fields
+    i = fig.index("smith_age_permille") if "smith_age_permille" in fig else -1
+    c.eq("4.3 figures smith fields last (of 0.31.0)", fig[i:i + 2], ["smith_age_permille", "smith_age_span_permille"])
     c.eq("4.3 pantheon cult_return_years last", [k for k, v in h["pantheon"].items() if not isinstance(v, dict)][-1],
          "cult_return_years")   # the last scalar field (a sub-table such as `creator` follows it in TOML)
     gods = dict(dat["god"])
@@ -2464,11 +2467,25 @@ def check_data(c):
               ", ".join(sorted(pdr.FALLBACK_031_USED)))
 
 
+P5_11_LAST_COMMIT = "1e2ed14"   # P5-11 integration defects E2, E3, T1 (the last change of report.toml at 0.31.0)
+
+
 def check_render(c):
     """16 item 8: each template at each maker_kind and how; the kind form; empty titled and all."""
     pe.use_version(VERSION)
-    dat = pdr.load_root("game/data")
-    report = [(e["kind"], e["salience"], e["template"]) for e in dict(dat["history"])["report"]["events"]]
+    # FA-01a 7.4 (validation F6): the templates of 0.31.0 are those of the last P5-11 commit (P5-11a and later reword
+    # kinds 111 to 118, which the 0.31.0 renderer does not read); read from git, as p3_data_reference reads the
+    # golden files of older versions. Without git: the current root, read at the current data version.
+    report = None
+    try:
+        import subprocess
+        import tomllib
+        txt = subprocess.run(["git", "-C", pdr.REPO, "show", P5_11_LAST_COMMIT + ":game/data/history/report.toml"],
+                             check=True, capture_output=True).stdout
+        report = [(e["kind"], e["salience"], e["template"]) for e in tomllib.loads(txt.decode())["history"]["report"]["events"]]
+    except Exception:   # noqa: BLE001
+        dat = pdr.load_root_current("game/data")
+        report = [(e["kind"], e["salience"], e["template"]) for e in dict(dat["history"])["report"]["events"]]
     cat = {k["key"]: k for k in pe.event_catalogue(report)}
     for key in KINDS.values():
         c.eq("8.2 %s passes template_problem" % key, pe.template_problem(cat[key], cat[key]["templ"]), None)

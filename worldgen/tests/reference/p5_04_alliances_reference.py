@@ -524,11 +524,16 @@ def check_units(c):
     c.eq("ex half", principal_need(1000, 4000, 500, 1000), 500)
     c.eq("ex full", principal_need(5000, 4000, 500, 1000), 1000)
     c.eq("ex pop0 0", principal_need(3, 0, 500, 1000), 1000)
-    # g: the spec's sample (warmth 600, part 200, ex 500): 530
-    c.eq("g sample of 6.11", grant_chance(600, 200, 500, t), 530)
+    # g: the spec's sample (warmth 600, part 200, ex 500): 530 with P5-04's base 450. FA-01a 7.4 (validation F6): the
+    # base is read from the shipped data (game/data/history/alliances.toml, 350 since P5-04a), so the sample is g0 + 80
+    with open(os.path.join(REPO, "game", "data", "history", "alliances.toml"), "rb") as f:
+        _al = tomllib.load(f)
+    g0 = _al.get("history", _al).get("alliances", _al)["spoils_grant_permille"]
+    t = dict(t, spoils_grant_permille=g0)
+    c.eq("g sample of 6.11", grant_chance(600, 200, 500, t), g0 + 80)
     c.eq("g at min", grant_chance(0, 100, 1000, dict(t, spoils_grant_permille=0)), 100)
-    c.eq("g at max", grant_chance(1000, 400, 0, t), 950)
-    c.eq("g base alone", grant_chance(0, 0, 0, t), 450)
+    c.eq("g at max", grant_chance(1000, 400, 0, t), min(t["spoils_grant_max"], g0 + 500))
+    c.eq("g base alone", grant_chance(0, 0, 0, t), clamp(g0, t["spoils_grant_min"], t["spoils_grant_max"]))
     c.eq("g warmth alone", grant_chance(1000, 0, 0, dict(t, spoils_grant_permille=0, spoils_grant_min=0)), 300)
     c.eq("g part alone", grant_chance(0, 400, 0, dict(t, spoils_grant_permille=0, spoils_grant_min=0)), 200)
     c.eq("g need alone", grant_chance(0, 0, 1000, dict(t, spoils_grant_permille=500, spoils_grant_min=0)), 100)
