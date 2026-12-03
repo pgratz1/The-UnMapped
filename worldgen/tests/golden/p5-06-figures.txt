@@ -6,348 +6,348 @@
 # <case> sites tower <n> <sha256 of the kind 4 site rows>
 # <case> stat <key> <value>   (the FG counts of 15 and 10.5's [stats] keys that rows give)
 # <case> calamities <|G|> <the ids of G in rank order, or ->   (25.2; world cases)
-civs4-seed-0-1024 figure 262 10ec36774a44cb6c802984e0f879702a2ae3f70d4421c1c8400c0153b3e373f2
-civs4-seed-0-1024 book 22 6e88dbeabc2cd575d7590375749d221d03f7a19779a810e736849e366a7cc52a
-civs4-seed-0-1024 rows ruled 155 ffbd4a4c2549565fc8d5416b2d9ea2671bc8a281bbf9ccf5d5c16bb0707ae51e
-civs4-seed-0-1024 rows served 46 9465fb2c0db86baa07dd75686bac85cccdab2ac69114570ee4c4679549a3acad
-civs4-seed-0-1024 rows rival 10 04472a8de8926b4daded731855d91a4da7b46b18ac6e92ceb42a2d2f75ca8fc3
-civs4-seed-0-1024 rows parent 2 27a021ad27e01f7d451302864fdf17b2783d721f0b65377c2f4e7bc4d40e1089
-civs4-seed-0-1024 events 496 314dea5b645849e0c1f0ad962b808c88dacb9929e16a7078707b1ac85b9ae98b
-civs4-seed-0-1024 participants 95b51c8f978827d87e331f438c0677faed396d796a4f57f3557db1a3933b6dcd
-civs4-seed-0-1024 causes 81e045d1e0dc8b044d663abc6823c695031f2574eed81def211ba2fded795e06
-civs4-seed-0-1024 values a4f12b4b8394028b6b5269cce96c600cee796e4cd496e00b22c58d46e0c18c50
-civs4-seed-0-1024 sites tower 13 b15bf1ea8d00986584c554823c5c267fe3aeed9e80f1f86bcf2a0d2313503efa
-civs4-seed-0-1024 stat figures 262
-civs4-seed-0-1024 stat figures_rulers 155
-civs4-seed-0-1024 stat figures_claimants 8
-civs4-seed-0-1024 stat figures_generals 40
-civs4-seed-0-1024 stat figures_heroes 8
-civs4-seed-0-1024 stat figures_casters 13
-civs4-seed-0-1024 stat figures_alive 20
-civs4-seed-0-1024 stat figures_epithet 37
-civs4-seed-0-1024 stat epithet_bearers_max 7
-civs4-seed-0-1024 stat reigns 1658
-civs4-seed-0-1024 stat rulers_recorded 155
-civs4-seed-0-1024 stat rulers_by_deed 72
-civs4-seed-0-1024 stat rulers_regnal 4
-civs4-seed-0-1024 stat successions_disputed 10
-civs4-seed-0-1024 stat exiles 8
-civs4-seed-0-1024 stat generals_appointed 46
-civs4-seed-0-1024 stat battles_led 106
-civs4-seed-0-1024 stat generals_fallen 6
-civs4-seed-0-1024 stat heroes_risen 8
+civs4-seed-0-1024 figure 274 00fffd164b9630fce1e49654d79fdc80ecbfdd4506f2a92245a8e43a58e786f6
+civs4-seed-0-1024 book 26 492d2a65690f3b714210b1f0f172cd6af34a4dae4aba6ff6f2547d117a9f35ba
+civs4-seed-0-1024 rows ruled 163 2dc21db733c4d4f3ff4e62efbd1fbb680b35bc439055e8dfdee0487bb44e5ae7
+civs4-seed-0-1024 rows served 58 abe775e48833ed793dc91de1adb0f3dab57b34af8c8edc94271c2de13a075bc4
+civs4-seed-0-1024 rows rival 8 99a249491f3595d57945966a21a4cf40d5bb1ba34ee07cf835ad866cc03221b7
+civs4-seed-0-1024 rows parent 2 e872a0731aef4fe7d910119991d96acfe32fc620663d4fc003cafe76b7585720
+civs4-seed-0-1024 events 549 83c5b8d7a2f43b5411dd7873cacbb2918748b961fe48d387bad81e4f9290518d
+civs4-seed-0-1024 participants 98fa3a8e923d122cf34845343df18c108ba5c3281b861c4e878a46f4141c84fd
+civs4-seed-0-1024 causes 15683dd9de02dcb516c7d70f2748f6dbb831dd9e202b2297360b3040733b0ae7
+civs4-seed-0-1024 values 87cf5056706685f2271b179079d912708a05c41a1fbe52b2d3cb3d97b633dce4
+civs4-seed-0-1024 sites tower 14 0b651b90c716e2ead7f61f8b641ea9d22cc4013a27260ec849a85bef5f7e62f9
+civs4-seed-0-1024 stat figures 274
+civs4-seed-0-1024 stat figures_rulers 163
+civs4-seed-0-1024 stat figures_claimants 6
+civs4-seed-0-1024 stat figures_generals 45
+civs4-seed-0-1024 stat figures_heroes 9
+civs4-seed-0-1024 stat figures_casters 15
+civs4-seed-0-1024 stat figures_alive 29
+civs4-seed-0-1024 stat figures_epithet 46
+civs4-seed-0-1024 stat epithet_bearers_max 8
+civs4-seed-0-1024 stat reigns 1696
+civs4-seed-0-1024 stat rulers_recorded 163
+civs4-seed-0-1024 stat rulers_by_deed 71
+civs4-seed-0-1024 stat rulers_regnal 6
+civs4-seed-0-1024 stat successions_disputed 8
+civs4-seed-0-1024 stat exiles 6
+civs4-seed-0-1024 stat generals_appointed 58
+civs4-seed-0-1024 stat battles_led 143
+civs4-seed-0-1024 stat generals_fallen 14
+civs4-seed-0-1024 stat heroes_risen 9
 civs4-seed-0-1024 stat monsters_slain_by_heroes 6
-civs4-seed-0-1024 stat heroes_slain 0
-civs4-seed-0-1024 stat towers 13
-civs4-seed-0-1024 stat books 22
-civs4-seed-0-1024 stat blights 1
-civs4-seed-0-1024 stat figure_age_median 51
+civs4-seed-0-1024 stat heroes_slain 1
+civs4-seed-0-1024 stat towers 14
+civs4-seed-0-1024 stat books 26
+civs4-seed-0-1024 stat blights 0
+civs4-seed-0-1024 stat figure_age_median 47
 civs4-seed-0-1024 stat summary_major_calamities 8
-civs4-seed-0-1024 calamities 8 e1041 e115 e1032 e1901 e455 e624 e2365 e1761
-civs4-seed-12-1024 figure 361 723ca79d8e54e23dda21b2f4c8401e043fb5dce22b6285303ba79b03097322f4
-civs4-seed-12-1024 book 34 f6e2c3dbf49d4210100dc852e54aa61de90680101efadab409c83d4a9231f53c
-civs4-seed-12-1024 rows ruled 223 0d40209a73069b324cfcf27eb4f02069f66ca0bf2ea508a42060de85c9a1172e
-civs4-seed-12-1024 rows served 76 f6b8845bc8d3ace9bec5e59e577046914c361218ad160e7722eaf8e6b760af83
-civs4-seed-12-1024 rows rival 19 45ca68106004884e148a53643e3ed2b6aa14643e2d35432cff309d4e36b60e71
-civs4-seed-12-1024 rows parent 8 020da6c8f1368ad5f8da550b7ee49ccba726f3f5ffbbd0d31892321d8e3e3d51
-civs4-seed-12-1024 events 710 5b91ea204c0a0bf4a7701239563993bc4ee2ca4d5514c71a7a984c0ba8914591
-civs4-seed-12-1024 participants c02008b157aaa45102e6fce9718c1f542e834187618d1d0b5609617339ffe1e1
-civs4-seed-12-1024 causes bc1b235d92ade0a8f886da01187583e6621da407305fb69b9eaa43a259c13255
-civs4-seed-12-1024 values b7f46874180bb2fa2d22117f23e38de54f8f38e7bdb98c5435d2bf6b210e62ac
-civs4-seed-12-1024 sites tower 22 43e4b143b33d47570c08a5eb5dca038e0020f246b4d52bdba8a9a56f11968c27
-civs4-seed-12-1024 stat figures 361
-civs4-seed-12-1024 stat figures_rulers 223
-civs4-seed-12-1024 stat figures_claimants 11
-civs4-seed-12-1024 stat figures_generals 66
-civs4-seed-12-1024 stat figures_heroes 2
-civs4-seed-12-1024 stat figures_casters 22
-civs4-seed-12-1024 stat figures_alive 26
-civs4-seed-12-1024 stat figures_epithet 42
-civs4-seed-12-1024 stat epithet_bearers_max 7
-civs4-seed-12-1024 stat reigns 1860
-civs4-seed-12-1024 stat rulers_recorded 223
-civs4-seed-12-1024 stat rulers_by_deed 108
-civs4-seed-12-1024 stat rulers_regnal 5
-civs4-seed-12-1024 stat successions_disputed 19
-civs4-seed-12-1024 stat exiles 11
-civs4-seed-12-1024 stat generals_appointed 76
-civs4-seed-12-1024 stat battles_led 179
-civs4-seed-12-1024 stat generals_fallen 16
-civs4-seed-12-1024 stat heroes_risen 2
-civs4-seed-12-1024 stat monsters_slain_by_heroes 0
+civs4-seed-0-1024 calamities 8 e2265 e2082 e115 e1346 e455 e2774 e1245 e2182
+civs4-seed-12-1024 figure 339 9c707c7dc3d9627b40eb286bc63de871da30b84df6ccf1757929a579f51f8769
+civs4-seed-12-1024 book 38 0753a3d16b8f9ba3bde9fb61f199620f7223a1a6f9b1583493993b7cbba9d2b0
+civs4-seed-12-1024 rows ruled 213 136dec6168c204ade1372729c5cfbcfbda1d10851351d62b1b592bcae1806eee
+civs4-seed-12-1024 rows served 56 368ea116b31a3663253d38a00f263f15d6a251c559e5d289a234d17a898ef017
+civs4-seed-12-1024 rows rival 18 e34266f7737b1868d8c7324abdbd2b733b0f59059de3788a20c825f59263cb7e
+civs4-seed-12-1024 rows parent 8 ab325002cafa99701ef6a10bf52316df7a2a89cb57a5b3a740c5682c7555efb6
+civs4-seed-12-1024 events 667 2b27625e60f35a5189ec6df081d79b874ee55669cd91b3b5c1a055755e3d5f26
+civs4-seed-12-1024 participants c2589b0156324ef01745cf7da8d083d23407932dcaf29570728993090c3394a5
+civs4-seed-12-1024 causes f0003825c097edf668d1f60de08c4035eaa205cd42a870bb318aae62e58695e8
+civs4-seed-12-1024 values 361cffcc04f0ac9df1c69398add275cedbc1a8bf1ffab63ac83ef5dc9640aa26
+civs4-seed-12-1024 sites tower 22 ad9967af7aa1edb6205550ba49c465948ba798c4bbee1a5fff4b097d4e124c84
+civs4-seed-12-1024 stat figures 339
+civs4-seed-12-1024 stat figures_rulers 213
+civs4-seed-12-1024 stat figures_claimants 12
+civs4-seed-12-1024 stat figures_generals 49
+civs4-seed-12-1024 stat figures_heroes 7
+civs4-seed-12-1024 stat figures_casters 24
+civs4-seed-12-1024 stat figures_alive 28
+civs4-seed-12-1024 stat figures_epithet 46
+civs4-seed-12-1024 stat epithet_bearers_max 5
+civs4-seed-12-1024 stat reigns 1582
+civs4-seed-12-1024 stat rulers_recorded 213
+civs4-seed-12-1024 stat rulers_by_deed 101
+civs4-seed-12-1024 stat rulers_regnal 4
+civs4-seed-12-1024 stat successions_disputed 18
+civs4-seed-12-1024 stat exiles 12
+civs4-seed-12-1024 stat generals_appointed 56
+civs4-seed-12-1024 stat battles_led 164
+civs4-seed-12-1024 stat generals_fallen 8
+civs4-seed-12-1024 stat heroes_risen 7
+civs4-seed-12-1024 stat monsters_slain_by_heroes 4
 civs4-seed-12-1024 stat heroes_slain 0
 civs4-seed-12-1024 stat towers 22
-civs4-seed-12-1024 stat books 34
-civs4-seed-12-1024 stat blights 2
-civs4-seed-12-1024 stat figure_age_median 37
+civs4-seed-12-1024 stat books 38
+civs4-seed-12-1024 stat blights 3
+civs4-seed-12-1024 stat figure_age_median 41
 civs4-seed-12-1024 stat summary_major_calamities 8
-civs4-seed-12-1024 calamities 8 e1783 e3670 e1777 e2000 e2554 e2180 e799 e138
-civs4-seed-3-1024 figure 357 7d8b2cb474e502c8b98934553b8752a7a8a4a9d7b69c7c11bad1906a8f3013f7
-civs4-seed-3-1024 book 18 2153a49f345c7809fddf533aa279312bfc48d21e1a47573915a9471744285c30
-civs4-seed-3-1024 rows ruled 208 433d4e3dbe88d70099a7223abf95e43855d85079aca526dd09a9e8e0e3dff9a4
-civs4-seed-3-1024 rows served 89 5d5a5edffa678edca27478d5815ae82243251277bff0aaaa01dbe59c36e0dd8b
-civs4-seed-3-1024 rows rival 22 cda6529368e5ec17c2318be59cb78679d69b690277c301dc5e6611f48e9176bb
-civs4-seed-3-1024 rows parent 4 f0ffaa65279157e948acd47b555bf19c096cd9f724f743fff1bc6dc4575bc7be
-civs4-seed-3-1024 events 719 08d526d2cd9c496848efca90295bd6feaf571ec24f834dc75999c17526acebd8
-civs4-seed-3-1024 participants cc0f01197598777a83d42d21b9b659a72ab745de8a19f4fd1c9c12c3e3efdc87
-civs4-seed-3-1024 causes 18d90a4b1b488fdce64667453b9681c06c1c6b6caa94a4189e74b1415617302f
-civs4-seed-3-1024 values c08ac88eb9b1001bf012e88c1b690fba77bef023f5210d968ddad61ff6842778
-civs4-seed-3-1024 sites tower 15 1032001d6899a3f2a5b05466b6f74c0f88c8118b11176fae9fbf7e6cd3201fd5
-civs4-seed-3-1024 stat figures 357
-civs4-seed-3-1024 stat figures_rulers 208
-civs4-seed-3-1024 stat figures_claimants 14
-civs4-seed-3-1024 stat figures_generals 78
-civs4-seed-3-1024 stat figures_heroes 1
-civs4-seed-3-1024 stat figures_casters 16
+civs4-seed-12-1024 calamities 8 e2819 e3346 e3169 e1887 e2637 e2649 e138 e1656
+civs4-seed-3-1024 figure 361 d125cd9573b5b28da5ea60719c8ca018566e194de2680b6a3531d7cd2b84bc12
+civs4-seed-3-1024 book 25 f637830e44cb11e0de00bc53ed5e49699b6e5606931ee81bdea49c0de191085c
+civs4-seed-3-1024 rows ruled 233 dc7787d06d629e2f5796ae4303321f5499c3e082705846716cb38c11d1685826
+civs4-seed-3-1024 rows served 63 7e7219ac800c8bb586055d5510196ef78eda9d56b43944939f908da58839b6b4
+civs4-seed-3-1024 rows rival 25 5377ef082e1708a62003c78ae4b4b61a33f1dafa4c3b4718349bca54e801e12d
+civs4-seed-3-1024 rows parent 2 45e3b5d06764745a8f261bb422e5df93d60a65f8da4b0245dea7f24a0f999194
+civs4-seed-3-1024 events 677 f441e3854c6ae911d9973aaa55776a4521f696e9f34d77ce93278be2c5048dbf
+civs4-seed-3-1024 participants 9380d18b56c312844d9fdb598281a28064161ce6da71ca250af4878c8c5159c2
+civs4-seed-3-1024 causes 1b21ac1cb974740db10e4a936c82588d8a0887214e1d862da8f165dddb2c7e09
+civs4-seed-3-1024 values 507e43702c5aec2b64adabf065f17c2da0783115ba96031c9d87bb94476bcc98
+civs4-seed-3-1024 sites tower 18 44eb0f768bcbcaa77619aba2f39cccb3ad5943d48349cb2e061f905b4e86e2d5
+civs4-seed-3-1024 stat figures 361
+civs4-seed-3-1024 stat figures_rulers 233
+civs4-seed-3-1024 stat figures_claimants 17
+civs4-seed-3-1024 stat figures_generals 60
+civs4-seed-3-1024 stat figures_heroes 0
+civs4-seed-3-1024 stat figures_casters 18
 civs4-seed-3-1024 stat figures_alive 23
-civs4-seed-3-1024 stat figures_epithet 41
-civs4-seed-3-1024 stat epithet_bearers_max 7
-civs4-seed-3-1024 stat reigns 2060
-civs4-seed-3-1024 stat rulers_recorded 208
-civs4-seed-3-1024 stat rulers_by_deed 100
+civs4-seed-3-1024 stat figures_epithet 42
+civs4-seed-3-1024 stat epithet_bearers_max 10
+civs4-seed-3-1024 stat reigns 2211
+civs4-seed-3-1024 stat rulers_recorded 233
+civs4-seed-3-1024 stat rulers_by_deed 104
 civs4-seed-3-1024 stat rulers_regnal 2
-civs4-seed-3-1024 stat successions_disputed 22
-civs4-seed-3-1024 stat exiles 15
-civs4-seed-3-1024 stat generals_appointed 89
-civs4-seed-3-1024 stat battles_led 192
-civs4-seed-3-1024 stat generals_fallen 17
-civs4-seed-3-1024 stat heroes_risen 1
-civs4-seed-3-1024 stat monsters_slain_by_heroes 1
+civs4-seed-3-1024 stat successions_disputed 25
+civs4-seed-3-1024 stat exiles 17
+civs4-seed-3-1024 stat generals_appointed 63
+civs4-seed-3-1024 stat battles_led 162
+civs4-seed-3-1024 stat generals_fallen 7
+civs4-seed-3-1024 stat heroes_risen 0
+civs4-seed-3-1024 stat monsters_slain_by_heroes 0
 civs4-seed-3-1024 stat heroes_slain 0
-civs4-seed-3-1024 stat towers 15
-civs4-seed-3-1024 stat books 18
-civs4-seed-3-1024 stat blights 2
-civs4-seed-3-1024 stat figure_age_median 35
+civs4-seed-3-1024 stat towers 18
+civs4-seed-3-1024 stat books 25
+civs4-seed-3-1024 stat blights 1
+civs4-seed-3-1024 stat figure_age_median 34
 civs4-seed-3-1024 stat summary_major_calamities 8
-civs4-seed-3-1024 calamities 8 e1422 e94 e99 e1940 e3082 e408 e242 e969
-civs4-seed-7-1024 figure 316 2073b14d0298f3b9216f8bbd800548d314e46cec70b6ec0998e9a39434f982a5
-civs4-seed-7-1024 book 27 e54c111652a590f01acebd55e787d6ddafda11668680c6b47f6ba1949cc15739
-civs4-seed-7-1024 rows ruled 186 32867ba521ebdbefa32df3f32baa22e0a7ad1418074c929699fd4fff4fb4e5b5
-civs4-seed-7-1024 rows served 69 0295ac05a0148711fb97a47d0bedcd989b0a973a76c8fbe446ad7abc6b2131c0
-civs4-seed-7-1024 rows rival 15 3bd14606afa02e679d26cf04434f513f9b01a1bfac5809851dd7f084213940e4
-civs4-seed-7-1024 rows parent 2 fc16e78715a9b46b37c782b7ece41c39760457a02809b5b316a42c25293efa79
-civs4-seed-7-1024 events 625 f1d9fc7e682a48973cdb6773440cba98b3d730ed5914bd64bdd240aa2975cf5c
-civs4-seed-7-1024 participants 7e9a1b13f5fa644a2aa177fd56c9054ce764561c688944f20b87703998919b92
-civs4-seed-7-1024 causes 20047144f4862c95c6622da062ddccb65a3ef16237bef7794866ec7196d11834
-civs4-seed-7-1024 values 4ff7aff6989442857d8b793a84d14fe70d6e6218de807a97f5ac20510b36be95
-civs4-seed-7-1024 sites tower 17 3c0302b9e6a73c56fdcd10795d28aece5fb31b46d1f7405c4f8b6330c46ddac5
-civs4-seed-7-1024 stat figures 316
-civs4-seed-7-1024 stat figures_rulers 186
-civs4-seed-7-1024 stat figures_claimants 12
-civs4-seed-7-1024 stat figures_generals 59
-civs4-seed-7-1024 stat figures_heroes 6
-civs4-seed-7-1024 stat figures_casters 17
-civs4-seed-7-1024 stat figures_alive 20
-civs4-seed-7-1024 stat figures_epithet 35
+civs4-seed-3-1024 calamities 8 e94 e2237 e99 e408 e242 e2324 e984 e3837
+civs4-seed-7-1024 figure 339 7b91f260dc4e6c0a2b251257ce1260c8f9ba2828298bfac7d6a93ebc0eef8031
+civs4-seed-7-1024 book 19 85f6f34759ca2913aadb272de2804bdfe75f6a4749ea8514ba4af2f4c7c47390
+civs4-seed-7-1024 rows ruled 211 690572f65ea83315c6f6dba0da3ea43d99c1c1616e71d103794a685d5514c751
+civs4-seed-7-1024 rows served 77 b8807ff0d56f53147654a739b3af83c2f13306f9ec4f432904ce54e8b12255fa
+civs4-seed-7-1024 rows rival 15 08ac51fa4161d33914934b23bc91ebfe93f08e39b09f46620e1bc2db4dac6d48
+civs4-seed-7-1024 rows parent 0 cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
+civs4-seed-7-1024 events 719 30e50ae054091b831e67fe01847b9225f7ac57e0b830faca3d82f9f3debc348c
+civs4-seed-7-1024 participants 32f46610b3730e5d521ebf4f0bf656c6cc3e673543f1080e64d86ae1c3f28211
+civs4-seed-7-1024 causes b079859bf4277459b8b251d239fc4a4708806b091d47b7a755ec5b8dfa1eb2ff
+civs4-seed-7-1024 values 635c6e36f7ef35591fda7f9ff2b2d98aec369721a628edf7f3a6d73e93c4ccec
+civs4-seed-7-1024 sites tower 13 207cf0492b29d94f2be71d6b4500982d6b5659721714b434d326538ac316eb06
+civs4-seed-7-1024 stat figures 339
+civs4-seed-7-1024 stat figures_rulers 211
+civs4-seed-7-1024 stat figures_claimants 9
+civs4-seed-7-1024 stat figures_generals 67
+civs4-seed-7-1024 stat figures_heroes 4
+civs4-seed-7-1024 stat figures_casters 13
+civs4-seed-7-1024 stat figures_alive 22
+civs4-seed-7-1024 stat figures_epithet 44
 civs4-seed-7-1024 stat epithet_bearers_max 7
-civs4-seed-7-1024 stat reigns 1822
-civs4-seed-7-1024 stat rulers_recorded 186
-civs4-seed-7-1024 stat rulers_by_deed 93
-civs4-seed-7-1024 stat rulers_regnal 6
+civs4-seed-7-1024 stat reigns 1867
+civs4-seed-7-1024 stat rulers_recorded 211
+civs4-seed-7-1024 stat rulers_by_deed 101
+civs4-seed-7-1024 stat rulers_regnal 9
 civs4-seed-7-1024 stat successions_disputed 15
-civs4-seed-7-1024 stat exiles 12
-civs4-seed-7-1024 stat generals_appointed 69
-civs4-seed-7-1024 stat battles_led 155
+civs4-seed-7-1024 stat exiles 11
+civs4-seed-7-1024 stat generals_appointed 77
+civs4-seed-7-1024 stat battles_led 230
 civs4-seed-7-1024 stat generals_fallen 15
-civs4-seed-7-1024 stat heroes_risen 6
+civs4-seed-7-1024 stat heroes_risen 4
 civs4-seed-7-1024 stat monsters_slain_by_heroes 2
-civs4-seed-7-1024 stat heroes_slain 2
-civs4-seed-7-1024 stat towers 17
-civs4-seed-7-1024 stat books 27
+civs4-seed-7-1024 stat heroes_slain 0
+civs4-seed-7-1024 stat towers 13
+civs4-seed-7-1024 stat books 19
 civs4-seed-7-1024 stat blights 1
 civs4-seed-7-1024 stat figure_age_median 40
 civs4-seed-7-1024 stat summary_major_calamities 8
-civs4-seed-7-1024 calamities 8 e2133 e138 e3158 e1675 e854 e2862 e2929 e1395
-geo-phrase-512 figure 61 d8f85e2d2aef5309fbd1cdb4c0de60343b2878f4fe16d59a7954cf03e8b15ec5
-geo-phrase-512 book 10 ffe988dabcd1690ea28ccf72c891ac53eaf8a33e361c4b4e7ad54c00ce9a830b
-geo-phrase-512 rows ruled 35 987706eb1db0bdac7485e39d639a1a3d69f66578eead0bbd100dc7376de5e757
-geo-phrase-512 rows served 9 4ecab38892d4b690068cffa5474f45d01dd5a0557fef7d3d0a8d9ada28fc56f0
-geo-phrase-512 rows rival 2 6a1c63b8feaa34d2fba8bcca0a6ffab852ae18919a50b10d7e8f3102e8ce1d4a
-geo-phrase-512 rows parent 0 cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
-geo-phrase-512 events 102 676e358f126a88ea3f5aa17698febd564eb39567cd5f6c803067be1f79c56d8c
-geo-phrase-512 participants 076c5929e2a4e281b43563ec40e3d2c9752a578da3880604a1825a63cb23aea9
-geo-phrase-512 causes fb6c0fa91be8471d5f91e43a531a1ec88dd9a1dfa4abafee76721576038dffb8
-geo-phrase-512 values 5434abc0671b03c884c06882065635719e90e2d7a24257850db5bcc33c08011c
-geo-phrase-512 sites tower 4 2338b5608f8e788d036117878b6b23cf9655b81c6c64a073085ab5c541ce41fc
-geo-phrase-512 stat figures 61
-geo-phrase-512 stat figures_rulers 35
-geo-phrase-512 stat figures_claimants 2
-geo-phrase-512 stat figures_generals 9
+civs4-seed-7-1024 calamities 8 e1141 e138 e2567 e3472 e1540 e1936 e1098 e849
+geo-phrase-512 figure 77 8fe908c6781bcddc167d8aa37d727a07139b23b2563ee4c802a9c8b5b1445c48
+geo-phrase-512 book 6 48e1f0edec203e15217ae8f64f79f5d2518adaf0de55ee58ee3249ea689f6a0b
+geo-phrase-512 rows ruled 44 a7dcc6dd9911265f620952af40522e63ae514f6ba3edf6aaedf12d24f6a95c2e
+geo-phrase-512 rows served 15 d5beedb4135e470f68c3b34696387ecf89a3979832941a884944be0c70419c7d
+geo-phrase-512 rows rival 3 1138c0ab0777a49d6f039cd822bbb8a54d031e337a613e13be0b7f65880363ac
+geo-phrase-512 rows parent 2 05a707aceb566e88d2f8764257c33eec2db04291314cf7a741f67dc39e09e6fc
+geo-phrase-512 events 139 d96ae2622f6c0b7aec81a84a497313ee28020c3e24dc0e0248469fa4f7a919a5
+geo-phrase-512 participants 1792e46e52994234b60de02b4e7f76b49e930fe436e62995f6ba17ccd5d9fd7b
+geo-phrase-512 causes 08a6712a95e210019186e3dc6ace49d2d1b664b13eece8882740743945c95c0e
+geo-phrase-512 values 9dddaa152ad75175cf5140c96a4b562878d00dde125032c1acb3433a8c754f31
+geo-phrase-512 sites tower 4 5bbcc3aab144c6df8682bcb15202ce61336c5666bebf309f3cde65547beac879
+geo-phrase-512 stat figures 77
+geo-phrase-512 stat figures_rulers 44
+geo-phrase-512 stat figures_claimants 3
+geo-phrase-512 stat figures_generals 15
 geo-phrase-512 stat figures_heroes 1
 geo-phrase-512 stat figures_casters 5
-geo-phrase-512 stat figures_alive 11
+geo-phrase-512 stat figures_alive 9
 geo-phrase-512 stat figures_epithet 9
 geo-phrase-512 stat epithet_bearers_max 3
-geo-phrase-512 stat reigns 702
-geo-phrase-512 stat rulers_recorded 35
-geo-phrase-512 stat rulers_by_deed 17
-geo-phrase-512 stat rulers_regnal 1
-geo-phrase-512 stat successions_disputed 2
-geo-phrase-512 stat exiles 2
-geo-phrase-512 stat generals_appointed 9
-geo-phrase-512 stat battles_led 11
-geo-phrase-512 stat generals_fallen 1
+geo-phrase-512 stat reigns 707
+geo-phrase-512 stat rulers_recorded 44
+geo-phrase-512 stat rulers_by_deed 18
+geo-phrase-512 stat rulers_regnal 3
+geo-phrase-512 stat successions_disputed 3
+geo-phrase-512 stat exiles 3
+geo-phrase-512 stat generals_appointed 15
+geo-phrase-512 stat battles_led 25
+geo-phrase-512 stat generals_fallen 4
 geo-phrase-512 stat heroes_risen 1
 geo-phrase-512 stat monsters_slain_by_heroes 0
 geo-phrase-512 stat heroes_slain 0
 geo-phrase-512 stat towers 4
-geo-phrase-512 stat books 10
+geo-phrase-512 stat books 6
 geo-phrase-512 stat blights 0
-geo-phrase-512 stat figure_age_median 42
-geo-phrase-512 stat summary_major_calamities 5
-geo-phrase-512 calamities 5 e167 e479 e159 e535 e552
-geo-seed-0-512 figure 54 541546626e0fd61c8ba7e7d0b54a5484eca42512b8afecee6419d9ca4369daec
-geo-seed-0-512 book 9 2cababb543cd8691ab5e32f132261c4a6bfaa8af8192ed3dbf1b1ddd2e4195dc
-geo-seed-0-512 rows ruled 30 3278d10382a72d07378303ffa808e6b19b8f58263e1766b6ac0be1ed76811346
-geo-seed-0-512 rows served 8 84882a265fe9dbfd8df4f5c8a9e0f76ca013c4e78e02d0ae008155b4d3b14415
-geo-seed-0-512 rows rival 3 deb22186731050b2c3ddbd090b1f4a53defd08893ff0618e72d3a25126e9aa31
-geo-seed-0-512 rows parent 0 cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
-geo-seed-0-512 events 107 2f2edc45bd49a0b4e06d6c5db478df1e40c9aa371d50e16bf36f2f96f0f544e3
-geo-seed-0-512 participants 445b1e81b3080739d56cab6c96ca9f54842e88dad052c2874fcf33ba4c829c29
-geo-seed-0-512 causes 6f4377219dbd5829b4605c377d405caee2cfadef33d7597d86b71cede0e00cc3
-geo-seed-0-512 values 25f962ca491ab833eff47cef11b93fc465bf0572756e352870c2f99e138bcc64
-geo-seed-0-512 sites tower 4 4c4daccd12904cef992806b45a4a61966f531666bce2ead1fa4a39095e8dd1c4
-geo-seed-0-512 stat figures 54
-geo-seed-0-512 stat figures_rulers 30
-geo-seed-0-512 stat figures_claimants 3
-geo-seed-0-512 stat figures_generals 8
+geo-phrase-512 stat figure_age_median 41
+geo-phrase-512 stat summary_major_calamities 6
+geo-phrase-512 calamities 6 e167 e442 e607 e505 e159 e360
+geo-seed-0-512 figure 56 c0660ed9c12f26e4004e20fe8c73a56f6d011d6887a46c06434f02d1dedfdecd
+geo-seed-0-512 book 8 ccedc122aec5dea55ca0683aaa8253090fb9d1a77518959ef01a5fb8f8fa15da
+geo-seed-0-512 rows ruled 29 d2f21420954e36239b242450fbcf972f5208b5ae9d393aca49057eb06669e49a
+geo-seed-0-512 rows served 10 3c80605b78be7c6bc3823bb78376bdd2ce32284578bf7b239bf770d874fb19de
+geo-seed-0-512 rows rival 5 f51b2a228d6c4e73c02366a998507746026a9faa31c4c19f69c9627e862b7998
+geo-seed-0-512 rows parent 2 8084c7d3306203283150ae9761df4c0895020ce7f367cfd01ae36590d60bc9fd
+geo-seed-0-512 events 114 423da27044cbc5be27655f81dff0b5ed0ac996ea9ae9767dbfefeadb7feef31e
+geo-seed-0-512 participants b8203331e5004a9de522b9edc1a7075ca6267aafd7123a11b3ca38e7d2fd8695
+geo-seed-0-512 causes d34b9bdaaa6a1ce9179e5abe579b8632ba2624379daaea31d797e736e178451b
+geo-seed-0-512 values 52d64e154dcaff5310e5090510f416ea29c80d94f544795dc5fe9dcc5c4bda6c
+geo-seed-0-512 sites tower 4 7dd0d12e88a0a7c1e897b28f108c5781c686db88a97949279b47fdf02bb6018b
+geo-seed-0-512 stat figures 56
+geo-seed-0-512 stat figures_rulers 29
+geo-seed-0-512 stat figures_claimants 5
+geo-seed-0-512 stat figures_generals 10
 geo-seed-0-512 stat figures_heroes 1
 geo-seed-0-512 stat figures_casters 4
-geo-seed-0-512 stat figures_alive 8
-geo-seed-0-512 stat figures_epithet 12
+geo-seed-0-512 stat figures_alive 10
+geo-seed-0-512 stat figures_epithet 10
 geo-seed-0-512 stat epithet_bearers_max 2
 geo-seed-0-512 stat reigns 453
-geo-seed-0-512 stat rulers_recorded 30
-geo-seed-0-512 stat rulers_by_deed 11
+geo-seed-0-512 stat rulers_recorded 29
+geo-seed-0-512 stat rulers_by_deed 10
 geo-seed-0-512 stat rulers_regnal 2
-geo-seed-0-512 stat successions_disputed 3
-geo-seed-0-512 stat exiles 3
-geo-seed-0-512 stat generals_appointed 8
-geo-seed-0-512 stat battles_led 20
-geo-seed-0-512 stat generals_fallen 4
+geo-seed-0-512 stat successions_disputed 5
+geo-seed-0-512 stat exiles 5
+geo-seed-0-512 stat generals_appointed 10
+geo-seed-0-512 stat battles_led 23
+geo-seed-0-512 stat generals_fallen 2
 geo-seed-0-512 stat heroes_risen 1
 geo-seed-0-512 stat monsters_slain_by_heroes 1
 geo-seed-0-512 stat heroes_slain 0
 geo-seed-0-512 stat towers 4
-geo-seed-0-512 stat books 9
+geo-seed-0-512 stat books 8
 geo-seed-0-512 stat blights 0
-geo-seed-0-512 stat figure_age_median 42
-geo-seed-0-512 stat summary_major_calamities 7
-geo-seed-0-512 calamities 7 e141 e273 e313 e290 e484 e124 e57
-geo-seed-1-1024 figure 102 3e897d79b2754e75eaf99d6dc75c4e678e0577ce60da8249e4ed49286be80257
-geo-seed-1-1024 book 10 8542ff263832120813b29100ee6d83e101243861a9f091c4a8a51fd8991cc8c8
-geo-seed-1-1024 rows ruled 60 bc9d6c7daa0bcbc756b075f164840b05a26b6ac813cb098ce0e8c7ee8fd982c2
-geo-seed-1-1024 rows served 12 d5835065a88b228e886a9f8238877f0e7c3acbab3a3e0b4d79d83ba9f6a3d8d3
-geo-seed-1-1024 rows rival 7 3e2f36541a5385302a4251983f7f0efdba5ef4b9e674e937d16ae7cbb76d5849
-geo-seed-1-1024 rows parent 4 ebb40ea4d928532f6d20d7c9bd5bf1c6254ae96e4b179bbe60d61483f18bbde9
-geo-seed-1-1024 events 179 06a32f10ea011d5d44ec5b1b9d62e2a8309b492e7aa755eb00e1a358e1bd045b
-geo-seed-1-1024 participants 10dc41db1f25e02fa8fe39fcfbf3519edaa14db16c79b0f926f1e2bbed046608
-geo-seed-1-1024 causes 421cf001f1016ea0f2d6d8590ab77637d862dd7e29199c9051d8a7e8406dcf5c
-geo-seed-1-1024 values 5d5c5989a19b9778733812fc42272e5807858a10e8bd111aa00d810c89177b45
-geo-seed-1-1024 sites tower 6 b6ad97bd92fa9fecf0b3d5eaf11f9863ef7d5a669de694940e08aec0fe08440f
-geo-seed-1-1024 stat figures 102
-geo-seed-1-1024 stat figures_rulers 60
-geo-seed-1-1024 stat figures_claimants 3
-geo-seed-1-1024 stat figures_generals 10
-geo-seed-1-1024 stat figures_heroes 4
+geo-seed-0-512 stat figure_age_median 46
+geo-seed-0-512 stat summary_major_calamities 6
+geo-seed-0-512 calamities 6 e143 e286 e308 e128 e57 e439
+geo-seed-1-1024 figure 110 3819feaf0dbfda2c67f414bce77f0eacf5e3af535c300bcb1a2440cc511d1b31
+geo-seed-1-1024 book 9 82c95493a60514a9c44f09a98583fc45f163d1d993bf5e8476e30115b52cef1e
+geo-seed-1-1024 rows ruled 65 7690f273e3962121d27c7328b7b21c9b2f873549f8437f1e74f1540fc2768e86
+geo-seed-1-1024 rows served 15 7b91b8a08bc82cd62318901b3a349e5366f70911b2ac2ecffd5267496a7a7aa3
+geo-seed-1-1024 rows rival 9 bc4e866cc53bb91bf2b4baaf024ebcf3f7dfbd35b44d85d2c6c38cfc36ed2752
+geo-seed-1-1024 rows parent 2 a46511a4ada04b1901cc56215e6a0984a657ec34c32f81f2ff20a7a079958a39
+geo-seed-1-1024 events 193 25cae0eb5fcde9b5466ef8556a6b967e49809bc204d239c0a371c13bcd8f3bb6
+geo-seed-1-1024 participants 462b8a0bf0aaad1489d0545e2d8f30020a6e0cd656b72c6ed91dd3fc7a8edf81
+geo-seed-1-1024 causes 1b3f3b41067edf0a54e6a12a5c1f4783d2f240bbd603992c7cb578e124c33dfa
+geo-seed-1-1024 values 46b6cf35729e9398a02595b236c110900195d2d47a8eb631ed075e95d1e6786b
+geo-seed-1-1024 sites tower 6 76fbfd72c6283513220fa4ecce58da9b9e425221ed363aa9bf114a8bd9723302
+geo-seed-1-1024 stat figures 110
+geo-seed-1-1024 stat figures_rulers 65
+geo-seed-1-1024 stat figures_claimants 5
+geo-seed-1-1024 stat figures_generals 13
+geo-seed-1-1024 stat figures_heroes 3
 geo-seed-1-1024 stat figures_casters 6
 geo-seed-1-1024 stat figures_alive 14
-geo-seed-1-1024 stat figures_epithet 14
+geo-seed-1-1024 stat figures_epithet 15
 geo-seed-1-1024 stat epithet_bearers_max 3
-geo-seed-1-1024 stat reigns 1061
-geo-seed-1-1024 stat rulers_recorded 60
-geo-seed-1-1024 stat rulers_by_deed 23
-geo-seed-1-1024 stat rulers_regnal 0
-geo-seed-1-1024 stat successions_disputed 7
-geo-seed-1-1024 stat exiles 3
-geo-seed-1-1024 stat generals_appointed 12
-geo-seed-1-1024 stat battles_led 31
+geo-seed-1-1024 stat reigns 1047
+geo-seed-1-1024 stat rulers_recorded 65
+geo-seed-1-1024 stat rulers_by_deed 24
+geo-seed-1-1024 stat rulers_regnal 1
+geo-seed-1-1024 stat successions_disputed 9
+geo-seed-1-1024 stat exiles 5
+geo-seed-1-1024 stat generals_appointed 15
+geo-seed-1-1024 stat battles_led 34
 geo-seed-1-1024 stat generals_fallen 2
-geo-seed-1-1024 stat heroes_risen 4
-geo-seed-1-1024 stat monsters_slain_by_heroes 1
+geo-seed-1-1024 stat heroes_risen 3
+geo-seed-1-1024 stat monsters_slain_by_heroes 0
 geo-seed-1-1024 stat heroes_slain 0
 geo-seed-1-1024 stat towers 6
-geo-seed-1-1024 stat books 10
+geo-seed-1-1024 stat books 9
 geo-seed-1-1024 stat blights 0
 geo-seed-1-1024 stat figure_age_median 39
-geo-seed-1-1024 stat summary_major_calamities 8
-geo-seed-1-1024 calamities 8 e1107 e809 e1126 e992 e429 e1042 e776 e1053
-geo-seed-42-512 figure 90 fd3ebb0e05dfc9352df08dca8918a09faca056734c47c367a45d7fa2d10cc6bb
-geo-seed-42-512 book 8 b4c7069c713768cc0b1345d23b93325a01c00615e0a91656b9ead0e760408788
-geo-seed-42-512 rows ruled 53 bbe1b2c3392ea9f5359e814c4d2dabd5e7002bad5cccf40ce036e61fec370f30
-geo-seed-42-512 rows served 16 861b84846a995a8162f6b16634799f8bdcbb8d305974096947dfd5557f5648e5
-geo-seed-42-512 rows rival 6 44cf5cf8f44005a10af86d106bae32465549ca844756a9137a763ba4def4f995
-geo-seed-42-512 rows parent 2 3f1c4880ab08651545226c40288d64e968b001aa45c1de978e0b3478501787a3
-geo-seed-42-512 events 162 1e69aaf5a287631239e1d73e5455b2cc7392b3183a3d001f28573c40e329b03a
-geo-seed-42-512 participants 451f57c41a05a08f4a5568d59bd0a1af16e00841c54a2a7df61d4a54074a602a
-geo-seed-42-512 causes 9216979fb0340bddb475b43942494ecf80c188f3ddba5e993257dafef10da45a
-geo-seed-42-512 values 5989f64790aea59400fa093e326d7036654ca1052e0b67ae87cba6ef6949f7ad
-geo-seed-42-512 sites tower 7 98d2269cb204605b76bb311f21075b8fd9ec842d3c7141e485aa064eae729375
-geo-seed-42-512 stat figures 90
-geo-seed-42-512 stat figures_rulers 53
-geo-seed-42-512 stat figures_claimants 2
-geo-seed-42-512 stat figures_generals 14
-geo-seed-42-512 stat figures_heroes 1
-geo-seed-42-512 stat figures_casters 7
-geo-seed-42-512 stat figures_alive 13
-geo-seed-42-512 stat figures_epithet 16
+geo-seed-1-1024 stat summary_major_calamities 5
+geo-seed-1-1024 calamities 5 e813 e864 e1058 e429 e1254
+geo-seed-42-512 figure 98 5814e119d92d8cc7bac3a0c5169f407a59588dab31fb582b1af0f0e03742daeb
+geo-seed-42-512 book 5 a2fca7be1a9c3b1e9aa0d2770e53cbc80155e0ce06b707ce414c821145401892
+geo-seed-42-512 rows ruled 62 0455c5141ef1b1acc8d11815a2c776d6bb9984911db601de2ea3c202da6b2cd9
+geo-seed-42-512 rows served 18 c593a7fc51701de47d207e30a0d02d4f95198dbb4ca21f4d4418bfc78889c81e
+geo-seed-42-512 rows rival 7 d1f5e951573af77131bf7bba12ba07f06b01e9d98749e07887781ebba2543b22
+geo-seed-42-512 rows parent 6 43f49ed8ae421c0fd122d08a74269a238266d2de456e5c9f2e5beec76fc8703f
+geo-seed-42-512 events 191 bbb7d99ab29f8aa10215d8fe1de11e222f04e2b74772d5b17f82c10b5a657299
+geo-seed-42-512 participants 853f77bed6c191f5a14b576f4ccc55ea42353cbf3f85c89d7a8be889427f141f
+geo-seed-42-512 causes 1b9fb62c8c4457766b6316ecf2a1d246b069de52d6dcf064d4b6a5886ecb12cc
+geo-seed-42-512 values da5d03cb17781f6e7ad0ccc04249be36e08b5c43691327dc286a5e62547d8523
+geo-seed-42-512 sites tower 4 adca9118617515044c7f39e00e07e72ee50c8498be91c057370628406154b9af
+geo-seed-42-512 stat figures 98
+geo-seed-42-512 stat figures_rulers 62
+geo-seed-42-512 stat figures_claimants 3
+geo-seed-42-512 stat figures_generals 16
+geo-seed-42-512 stat figures_heroes 0
+geo-seed-42-512 stat figures_casters 4
+geo-seed-42-512 stat figures_alive 11
+geo-seed-42-512 stat figures_epithet 14
 geo-seed-42-512 stat epithet_bearers_max 3
-geo-seed-42-512 stat reigns 619
-geo-seed-42-512 stat rulers_recorded 53
-geo-seed-42-512 stat rulers_by_deed 22
-geo-seed-42-512 stat rulers_regnal 1
-geo-seed-42-512 stat successions_disputed 6
-geo-seed-42-512 stat exiles 2
-geo-seed-42-512 stat generals_appointed 16
-geo-seed-42-512 stat battles_led 31
-geo-seed-42-512 stat generals_fallen 1
-geo-seed-42-512 stat heroes_risen 1
-geo-seed-42-512 stat monsters_slain_by_heroes 1
+geo-seed-42-512 stat reigns 675
+geo-seed-42-512 stat rulers_recorded 62
+geo-seed-42-512 stat rulers_by_deed 24
+geo-seed-42-512 stat rulers_regnal 2
+geo-seed-42-512 stat successions_disputed 7
+geo-seed-42-512 stat exiles 3
+geo-seed-42-512 stat generals_appointed 18
+geo-seed-42-512 stat battles_led 51
+geo-seed-42-512 stat generals_fallen 2
+geo-seed-42-512 stat heroes_risen 0
+geo-seed-42-512 stat monsters_slain_by_heroes 0
 geo-seed-42-512 stat heroes_slain 0
-geo-seed-42-512 stat towers 7
-geo-seed-42-512 stat books 8
+geo-seed-42-512 stat towers 4
+geo-seed-42-512 stat books 5
 geo-seed-42-512 stat blights 0
-geo-seed-42-512 stat figure_age_median 42
+geo-seed-42-512 stat figure_age_median 44
 geo-seed-42-512 stat summary_major_calamities 8
-geo-seed-42-512 calamities 8 e526 e866 e669 e687 e631 e81 e284 e564
-hist-dense-1024 figure 107 7d2d267045969241300486b8c0d55817710a1813ff78831dad1ae86fae80c6bb
-hist-dense-1024 book 10 f6f6d46ae9c563e64d43911dedaf593b4a2eb630492d9e1bdbcf1785ffbcfa0f
-hist-dense-1024 rows ruled 57 3c878f7b2484de69db0202ef99c293a666449e45c0fbccc8b20ec5d30e47c344
-hist-dense-1024 rows served 18 e3daf886c9adb2e3fdd59705d3a9348a85c67f479299953280b07300f27b9a76
-hist-dense-1024 rows rival 9 ba6b73d6c10b3c185650f264319ac32e2196397249942760e27f41d56bb60893
+geo-seed-42-512 calamities 8 e782 e81 e612 e276 e997 e981 e1011 e619
+hist-dense-1024 figure 111 59affe26e4b8535b1aae5ea3060b349732dd19233f4062c9f0d60e627a5dfc26
+hist-dense-1024 book 15 33421e9b0ad0aa25792d338ee85632cebbcab87e15f50f0518a18fb588018544
+hist-dense-1024 rows ruled 58 05690cb70a4e5fd4e5c39a5b0580b8bb2e9270df964514901b1808e6a2b5b6ea
+hist-dense-1024 rows served 18 ef8988fab7dc813ad1255620bbd87e27d798ec77c7f411edb887598b7672bd58
+hist-dense-1024 rows rival 6 d9b0ba449ac561a7be2b847e38f199ba6e743956fd7864e7b667ce116f1c21fb
 hist-dense-1024 rows parent 0 cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
-hist-dense-1024 events 208 0d19f63cd6203ec661ae3072993f19a76a4813ea1385afb9700c800e29433acc
-hist-dense-1024 participants aa23d81f0cadc10ad24d9bdddab3bb7f204ecad905203695bb076505a60c02fc
-hist-dense-1024 causes b5ef33399a5d968af4381ec7e1b1593d1818311dcf72ef907e1b7c5b7873fb3b
-hist-dense-1024 values 71d046a7df1743105176cbad1a4f157b6e2fa07b40a5e923e4a3a017cca720ae
-hist-dense-1024 sites tower 9 3f8978fc66b3c461d3d7394af95a25f1ac6a148ced4893b9c2e09627e86ab934
-hist-dense-1024 stat figures 107
-hist-dense-1024 stat figures_rulers 57
-hist-dense-1024 stat figures_claimants 6
-hist-dense-1024 stat figures_generals 14
-hist-dense-1024 stat figures_heroes 5
-hist-dense-1024 stat figures_casters 10
+hist-dense-1024 events 211 8745c3d734986f386667db0174df8f1cbeeadeb7192ee8bfb156c8c71933641e
+hist-dense-1024 participants 395b01b56ac870a8803acf99872da7180cf5ee08fb1505f78d9437c57da05ca1
+hist-dense-1024 causes 585dba9c4d408db9618c895115f0c3e60518199042c834abb91b50bb272a1b9d
+hist-dense-1024 values e01c29f20738006947dcc40e3c2308a210cd9508dccb9850f135e6f4293b38a7
+hist-dense-1024 sites tower 7 d49bb912f13e50e6fef61982f7b8454367699516b175eb5bb1a2decdb01042f1
+hist-dense-1024 stat figures 111
+hist-dense-1024 stat figures_rulers 58
+hist-dense-1024 stat figures_claimants 4
+hist-dense-1024 stat figures_generals 15
+hist-dense-1024 stat figures_heroes 6
+hist-dense-1024 stat figures_casters 9
 hist-dense-1024 stat figures_alive 17
-hist-dense-1024 stat figures_epithet 17
+hist-dense-1024 stat figures_epithet 21
 hist-dense-1024 stat epithet_bearers_max 2
-hist-dense-1024 stat reigns 594
-hist-dense-1024 stat rulers_recorded 57
-hist-dense-1024 stat rulers_by_deed 25
-hist-dense-1024 stat rulers_regnal 0
-hist-dense-1024 stat successions_disputed 9
-hist-dense-1024 stat exiles 6
+hist-dense-1024 stat reigns 556
+hist-dense-1024 stat rulers_recorded 58
+hist-dense-1024 stat rulers_by_deed 29
+hist-dense-1024 stat rulers_regnal 1
+hist-dense-1024 stat successions_disputed 6
+hist-dense-1024 stat exiles 4
 hist-dense-1024 stat generals_appointed 18
-hist-dense-1024 stat battles_led 44
-hist-dense-1024 stat generals_fallen 0
-hist-dense-1024 stat heroes_risen 5
-hist-dense-1024 stat monsters_slain_by_heroes 4
+hist-dense-1024 stat battles_led 48
+hist-dense-1024 stat generals_fallen 2
+hist-dense-1024 stat heroes_risen 6
+hist-dense-1024 stat monsters_slain_by_heroes 3
 hist-dense-1024 stat heroes_slain 1
-hist-dense-1024 stat towers 9
-hist-dense-1024 stat books 10
+hist-dense-1024 stat towers 7
+hist-dense-1024 stat books 15
 hist-dense-1024 stat blights 0
-hist-dense-1024 stat figure_age_median 37
+hist-dense-1024 stat figure_age_median 43
 hist-dense-1024 stat summary_major_calamities 8
-hist-dense-1024 calamities 8 e222 e1115 e1108 e920 e1133 e197 e456 e700
+hist-dense-1024 calamities 8 e222 e1010 e754 e1122 e834 e1017 e197 e456
 hist-races-elf-orc-1024 figure 17 341dfb1ef9b93e5a2f1f20e3f41bafe948d07122b636161ba47eed84ab536d32
 hist-races-elf-orc-1024 book 0 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
 hist-races-elf-orc-1024 rows ruled 9 788c0de0ff8543127c82005e6825d064c755c54031aa3663cddca3fe4c132ea6
@@ -386,24 +386,24 @@ hist-races-elf-orc-1024 stat blights 0
 hist-races-elf-orc-1024 stat figure_age_median 44
 hist-races-elf-orc-1024 stat summary_major_calamities 0
 hist-races-elf-orc-1024 calamities 0 -
-hist-span-2000-512 figure 38 d1410437aa87f18421334738a2f1955165b9c8fa2fc9383c6000f8733f296b89
+hist-span-2000-512 figure 37 da4ac6a8adf430408f92cfb17ad267e3096c2b4e495cb48aad8f72dcebe64f96
 hist-span-2000-512 book 2 1df9f0ece73f49cf013825b7f258d147e6798ae579a3f34791fb28812ab35102
-hist-span-2000-512 rows ruled 23 7ae97dbd954c44098538ea6d81796478729af2586e81df119a2af4ef274c15ee
+hist-span-2000-512 rows ruled 23 9851a335bce5e53c98c24ca82c00bcba29af9bc764474364e06b137cbffc3bae
 hist-span-2000-512 rows served 5 76a89fd0fe3a46491838207467cedafecc1e7e0cf65678c693a59f7134fbf46e
 hist-span-2000-512 rows rival 0 cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 hist-span-2000-512 rows parent 0 cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
-hist-span-2000-512 events 61 dbc667589d80be9bde65586a6cd33506d4ebecd93cfbe93286c51bd9cd7ab73c
-hist-span-2000-512 participants 44975d5582cc8ba5a303bc4ba7731b447dee18833547b5559d7747b409ba09d6
-hist-span-2000-512 causes ff9629819ce1a8ced802711a3970c07d4808402a46775fdaa8ce095d4db00af6
-hist-span-2000-512 values 8d90b490cd7e496fc892d757a41d278dd6787bfa34737cad16fb08e9b4314092
-hist-span-2000-512 sites tower 2 06d29eaa20d4741c3ea9f689cd9f99098ffd3ef905fdda5584f846bfcf8cd1fa
-hist-span-2000-512 stat figures 38
+hist-span-2000-512 events 61 b61a2d1842b9e65a4728df5ad611d114caa373e7657e7e5a6dd743dfcf054c81
+hist-span-2000-512 participants 614fcfb89719cead2b25f4587e68b4b2cbabdb08126a7e61f2267130a8ea321c
+hist-span-2000-512 causes 3f40908296d91924c58cb9d570ae813db63b0abbfa05b7203b9a77241da1f295
+hist-span-2000-512 values 8fec9d133fd32d87adeede8708990045383460a7ec30ed9f833d20344aa54449
+hist-span-2000-512 sites tower 2 607fe584361fb70ef5922e5e8ad8fe250bb158c61f35fd539ea94ee36e225d52
+hist-span-2000-512 stat figures 37
 hist-span-2000-512 stat figures_rulers 23
 hist-span-2000-512 stat figures_claimants 0
 hist-span-2000-512 stat figures_generals 5
 hist-span-2000-512 stat figures_heroes 1
 hist-span-2000-512 stat figures_casters 2
-hist-span-2000-512 stat figures_alive 10
+hist-span-2000-512 stat figures_alive 9
 hist-span-2000-512 stat figures_epithet 9
 hist-span-2000-512 stat epithet_bearers_max 2
 hist-span-2000-512 stat reigns 160
@@ -421,28 +421,28 @@ hist-span-2000-512 stat heroes_slain 0
 hist-span-2000-512 stat towers 2
 hist-span-2000-512 stat books 2
 hist-span-2000-512 stat blights 0
-hist-span-2000-512 stat figure_age_median 35
+hist-span-2000-512 stat figure_age_median 38
 hist-span-2000-512 stat summary_major_calamities 0
 hist-span-2000-512 calamities 0 -
-sample-42-1024 figure 92 1f84f4b30fe1e9520bce18b2753ac36816ef618c6bfc4fe40658b8209124f0cc
-sample-42-1024 book 10 54ba63c595f5f4994ce1a6a89c4390b7ab35bf5ef5d3566e3ecd2744b9e59fc3
-sample-42-1024 rows ruled 57 4072b3aaf40252da8c3b5b8191f243868c02d56639a54b3177541a3bf96e012d
-sample-42-1024 rows served 9 e10299189ea5a1e67a8243bd84458fd85865af446158e5e1cbe2e9ac8fab6fff
+sample-42-1024 figure 90 467c450f0ed594872b78998a84fcc63b6d83214564f71c695733a48cf6a11adf
+sample-42-1024 book 10 4220c6fd03df75bcc063ee6625a19de74ad59cc8f44ec2d0da528cbedbac4123
+sample-42-1024 rows ruled 57 4378dfb32654fbf58811fc4c9ed0714a840c21c9e9a613c6e0442499dce4ed3a
+sample-42-1024 rows served 9 34a0cfc710e12972892f3262152a7d0a58e7510b0641ab34c001adfab27ac901
 sample-42-1024 rows rival 5 705e76469f7b3925014b01304b5415826366ecd95fac398c5e87d7700e28fec8
 sample-42-1024 rows parent 4 98023c092a41599a8ac793b2a0a36637ae4aeb672bed8443de3eb6a2a557142c
-sample-42-1024 events 154 ab212d2c62e44a3c0b539940c305ec02d1640600ecc2a4fe2304bf9e451c7653
-sample-42-1024 participants eae57cf44151b9e6f537a8f8577d4a98381df0d2d12050d3e7f3cec0558249dc
-sample-42-1024 causes d07573bd1d7ffa95e8a90b5906235e7222f94d8101ae4d1c2c404f76b99d0aa3
-sample-42-1024 values cc66c2d4191bad90c34d5cbee6141d2e90a5f5f93e6f07c54a976f49f8338427
-sample-42-1024 sites tower 8 b0b5a3ab406d77f73828685c481817ece4e2ce85cbdc59698fbb7f8e1790fd1b
-sample-42-1024 stat figures 92
+sample-42-1024 events 154 a2ee27ffe74d7cab6f1a12753dc902a8178045f8e37172b560d2a45311424397
+sample-42-1024 participants 3c8b36d2d8f1b944814330495da86547f19adde8fc1d2a06945c40a012a7a4fa
+sample-42-1024 causes 76ae3dc4118ca4a15d7e241890dd5f3bbd7afc86e85065f356b5e10d0874ca31
+sample-42-1024 values 9d14369e39625efa172e985d7a663cd19cbb2769d0ae801b8725437cb1e08d3a
+sample-42-1024 sites tower 8 158fa7d7d3a3622a0bdc02d8bf5a2bdb77e91a9236ead2db37fb70d57a6c1da1
+sample-42-1024 stat figures 90
 sample-42-1024 stat figures_rulers 57
 sample-42-1024 stat figures_claimants 2
 sample-42-1024 stat figures_generals 8
-sample-42-1024 stat figures_heroes 3
+sample-42-1024 stat figures_heroes 1
 sample-42-1024 stat figures_casters 8
-sample-42-1024 stat figures_alive 15
-sample-42-1024 stat figures_epithet 16
+sample-42-1024 stat figures_alive 12
+sample-42-1024 stat figures_epithet 15
 sample-42-1024 stat epithet_bearers_max 4
 sample-42-1024 stat reigns 725
 sample-42-1024 stat rulers_recorded 57
@@ -451,52 +451,52 @@ sample-42-1024 stat rulers_regnal 2
 sample-42-1024 stat successions_disputed 5
 sample-42-1024 stat exiles 2
 sample-42-1024 stat generals_appointed 9
-sample-42-1024 stat battles_led 21
+sample-42-1024 stat battles_led 22
 sample-42-1024 stat generals_fallen 1
-sample-42-1024 stat heroes_risen 3
-sample-42-1024 stat monsters_slain_by_heroes 2
+sample-42-1024 stat heroes_risen 1
+sample-42-1024 stat monsters_slain_by_heroes 1
 sample-42-1024 stat heroes_slain 0
 sample-42-1024 stat towers 8
 sample-42-1024 stat books 10
 sample-42-1024 stat blights 0
-sample-42-1024 stat figure_age_median 40
-sample-42-1024 stat summary_major_calamities 7
-sample-42-1024 calamities 7 e732 e899 e355 e757 e961 e986 e775
-seed-0-1024 figure 86 e034a279045aa4d220d54415c58219282a256d22a0583f19fc09e829ff6b95b4
-seed-0-1024 book 11 38d9b40965c750163ccd09d12ab0863e170e73fd7ebb7206d0407a1925742c85
-seed-0-1024 rows ruled 43 74a2be7909e0036ff2bd8f61b0d0ab3c7c4a0fb629d26235190122ee366eeb4f
-seed-0-1024 rows served 12 03741d35a59697ca4f4aed02eac96a40e26d8a53185c5cc900da8ff8cc9595f4
-seed-0-1024 rows rival 5 869aeaea865b0c5becee09b0a91bb614c0deaefa2bbb031241465c64f48b75f7
+sample-42-1024 stat figure_age_median 42
+sample-42-1024 stat summary_major_calamities 6
+sample-42-1024 calamities 6 e732 e355 e757 e963 e775 e987
+seed-0-1024 figure 77 d587ca401f62f88d2cf773aaa4cbb4999ca70bfed201989df71616ff8e9d4fa1
+seed-0-1024 book 12 29ba06b52cbe37993791e8eda2cda4bafdabc26fc7d27ca9552d2352f8f9f5b7
+seed-0-1024 rows ruled 40 dd0807aaba558b9dff6da9c52a7497823d4b459768192d603ec2a642980a4249
+seed-0-1024 rows served 7 2085ab934f4c86392c33c6f738b92b92f0165e458b5dbc1f9e898a9f07dfcd24
+seed-0-1024 rows rival 5 6e220120ba893f4d1364979fc7d723449baa36402b2cc71e1142815b5ec23492
 seed-0-1024 rows parent 0 cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
-seed-0-1024 events 163 c070cb5b4334b9760c474470f2b91794985ec6f688c74a8106573c988c5a69a6
-seed-0-1024 participants 4819fe8dfa948b85aacba95fd22ee7de8166f5fc2805ad3add31961e87a048ab
-seed-0-1024 causes ffbb4caf913f8735c5667d6e80ee1da4e4cacb19057573a983a9336f54863468
-seed-0-1024 values a37818b780cc863a1347a7a3382e4c3097886b29cf10a9067b3090d78075f196
-seed-0-1024 sites tower 6 e0d4abe95e6214de7fef654d41f9f0b75204eed041047385d80609f215d1fd01
-seed-0-1024 stat figures 86
-seed-0-1024 stat figures_rulers 43
+seed-0-1024 events 147 609773faccf2a0bc8b776fa3d86101ca297574ef245cb6abdd25cc5fef7dca62
+seed-0-1024 participants 699b5040656722027d6c2099432e7d2c2e3122da3d986707af93092699d7695c
+seed-0-1024 causes c06a881e4c27a9359843d37bcbe95ad468d618ca48d0ec633e3473480eda2490
+seed-0-1024 values 211460d075b7f3266847d84cf112e1cce88ad3745d3bef0831697f1030bc8291
+seed-0-1024 sites tower 6 cc2738f011fa3c0ac40b00227e5ee93a410f23c2b25d34499cc8c221cfc22fb4
+seed-0-1024 stat figures 77
+seed-0-1024 stat figures_rulers 40
 seed-0-1024 stat figures_claimants 4
-seed-0-1024 stat figures_generals 12
-seed-0-1024 stat figures_heroes 5
+seed-0-1024 stat figures_generals 7
+seed-0-1024 stat figures_heroes 6
 seed-0-1024 stat figures_casters 6
-seed-0-1024 stat figures_alive 18
-seed-0-1024 stat figures_epithet 17
+seed-0-1024 stat figures_alive 14
+seed-0-1024 stat figures_epithet 12
 seed-0-1024 stat epithet_bearers_max 2
-seed-0-1024 stat reigns 526
-seed-0-1024 stat rulers_recorded 43
-seed-0-1024 stat rulers_by_deed 12
+seed-0-1024 stat reigns 527
+seed-0-1024 stat rulers_recorded 40
+seed-0-1024 stat rulers_by_deed 11
 seed-0-1024 stat rulers_regnal 2
 seed-0-1024 stat successions_disputed 5
 seed-0-1024 stat exiles 4
-seed-0-1024 stat generals_appointed 12
-seed-0-1024 stat battles_led 37
+seed-0-1024 stat generals_appointed 7
+seed-0-1024 stat battles_led 26
 seed-0-1024 stat generals_fallen 1
-seed-0-1024 stat heroes_risen 5
+seed-0-1024 stat heroes_risen 6
 seed-0-1024 stat monsters_slain_by_heroes 4
 seed-0-1024 stat heroes_slain 0
 seed-0-1024 stat towers 6
-seed-0-1024 stat books 11
+seed-0-1024 stat books 12
 seed-0-1024 stat blights 1
-seed-0-1024 stat figure_age_median 52
-seed-0-1024 stat summary_major_calamities 4
-seed-0-1024 calamities 4 e616 e78 e765 e612
+seed-0-1024 stat figure_age_median 54
+seed-0-1024 stat summary_major_calamities 5
+seed-0-1024 calamities 5 e617 e78 e760 e613 e757
