@@ -120,6 +120,17 @@ Open faults of the clean-up:
 
 `~/.cache/the-unmapped/out/asset-test/godot/held_objects.tscn` holds the ten cleaned held props at their grip origins on a table-height surface, under the preview's lighting. It is a scene only. Viewing it in the headset needs OpenXR start-up code, which is C++ in this project and outside this test; the simplest route is to load it from the V3D-11 VR viewer once that is merged. Picking the props up needs a grab component.
 
+### Paul's headset verdict (2026-12-02)
+
+Paul looked at and handled all 30 props, their variants and the four references in the headset, in the prop room of V3D-11a (branch `v3d/11a-prop-room`; about seven minutes, 53 grabs, 87.5 frames per second on average).
+
+- "Almost all of the props looked great."
+- The exceptions he named: the broom, the hand cart (three wheels) and the bed. The broom was one this report accepted; the cart and the bed it rejected.
+- Some props rejected here are usable in his view; he named the glass bottle in both versions.
+- Texture faults such as the clay jug's are visible but "not really that distracting in practice".
+
+So the acceptance rule used in this report, judged from close still images, was stricter than the headset needs, and the 60% acceptance rate understates what is usable. Faults of shape (a wrong wheel count, a wrong silhouette) still matter; faults of texture at the scale of a seam or a patch matter much less at arm's length. Paul gave no verdict prop by prop beyond the ones named, so no new rate is stated.
+
 ## Part 2: the sourced kit
 
 MedievalKit 5.1.1 (Blender edition, downloaded by Paul from RenderHub). The listing's licence box names RenderHub's "Extended Use License" beside "CC0 1.0" in the title; the download settles it: `LICENSE.txt` is the CC0 1.0 text and the readme says "You may use, modify and redistribute the assets, including in commercial projects." Materials are traced to ambientCG (CC0) in `CREDITS.md`. The listing marks the kit "Made With AI: Yes".
