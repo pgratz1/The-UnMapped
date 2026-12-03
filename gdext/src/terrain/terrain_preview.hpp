@@ -150,6 +150,7 @@
 #include "terrain/texture_set.hpp"
 #include "terrain/vegetation.hpp"
 #include "terrain/vr_move.hpp"
+#include "terrain/vr_session.hpp"
 #include "world_file.hpp"
 
 namespace unmapped {
@@ -927,24 +928,17 @@ private:
     bool vr_measuring_ = false;
     bool vr_settled_ = false;
     bool vr_quitting_ = false;
-    int vr_hz_ = 0;
-    std::array<int, 2> vr_eye_{};
-    std::string vr_runtime_ = "none";
     std::uint64_t vr_last_draw_ = 0;
     int vr_test_seen_ = 0;
     terrain::VrFrameLog vr_log_;                          // the frames (shared with the watchdog)
     terrain::VrSummary vr_fields_;                          // the summary's fields but the frames, set at the start
-    std::unique_ptr<terrain::PerfWatchdog> vr_watchdog_;  // headset feedback 2: no frame for 10 s
     std::atomic<bool> vr_summary_done_{false};
     int vr_exit_code_ = 0;
     std::atomic<int> vr_map_n_{0};  // the summary's map for the watchdog's thread
     int vr_stall_after_ = 0;  // UNMAPPED_VR_TEST_STALL (T112, test only)
     int vr_stall_seen_ = 0;
-    godot::Ref<godot::XRInterface> vr_iface_;
-    godot::XROrigin3D* vr_origin_ = nullptr;
-    godot::XRCamera3D* vr_head_ = nullptr;
-    godot::XRController3D* vr_left_ = nullptr;
-    godot::XRController3D* vr_right_ = nullptr;
+    // V3D-11a 5.5: the interface, the rig and the watchdog (shared with PropRoom).
+    VrSession vr_session_{"TerrainPreview"};
 
     // Bench additions (12).
     void bench_phases(float dt);

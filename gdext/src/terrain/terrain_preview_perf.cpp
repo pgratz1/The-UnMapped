@@ -141,21 +141,7 @@ bool TerrainPreview::cycle_quality() {
 
 // --- Stereo proxy (7) -------------------------------------------------------------------
 
-godot::Ref<StereoProxyInterface> TerrainPreview::make_stereo_interface(int eye_w, int eye_h) {
-    godot::Ref<StereoProxyInterface> iface;
-    iface.instantiate();
-    iface->set_eye_size(eye_w, eye_h);
-    godot::XRServer* xr = godot::XRServer::get_singleton();
-    if (xr == nullptr) {
-        return {};
-    }
-    xr->add_interface(iface);
-    if (!iface->initialize()) {
-        xr->remove_interface(iface);
-        return {};
-    }
-    return iface;
-}
+godot::Ref<StereoProxyInterface> TerrainPreview::make_stereo_interface(int eye_w, int eye_h) { return make_stereo_proxy(eye_w, eye_h); }
 
 void TerrainPreview::drop_stereo_interface(const godot::Ref<StereoProxyInterface>& iface) {
     if (iface.is_null()) {
