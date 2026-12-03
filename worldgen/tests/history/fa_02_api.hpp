@@ -28,6 +28,8 @@
 // the spec's arithmetic against the reference's vectors (fa_02_checks.hpp's fa02_f) run either way.
 
 #include <cstdint>
+#include <cstdlib>
+#include <system_error>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -44,7 +46,7 @@
 #include "p5_11_api.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_FA02_API 1
+#define UNMAPPED_FA02_API 1
 
 namespace fa02api {
 
@@ -225,13 +227,29 @@ inline wd::ContentSet small_with(const std::map<std::string, wd::Value>& more) {
 }
 
 // A generated world (cached per process). `activity` is --divine-activity.
+// Integration aid: with the environment variable UNMAPPED_FA02_KEEP_WORLDS set to a directory, each generated world is
+// also copied there as <tag>-<seed>-<size>[-t<threads>][-<activity>].db, for the reference's check-world --replay.
+inline std::string kept(const std::string& path, const std::string& name) {
+    const char* dir = std::getenv("UNMAPPED_FA02_KEEP_WORLDS");
+    if (dir != nullptr && *dir != '\0') {
+        std::error_code ec;
+        std::filesystem::create_directories(dir, ec);
+        std::filesystem::copy_file(path, std::filesystem::path(dir) / (name + ".db"),
+                                   std::filesystem::copy_options::overwrite_existing, ec);
+    }
+    return path;
+}
 inline std::string generated(std::uint64_t seed, std::int64_t size, const wd::ContentSet& content, const std::string& tag,
                              std::uint32_t threads = 1, const std::string& activity = "normal") {
-    return p508api::generated(seed, size, content, "fa02-" + tag, threads, "", activity);
+    return kept(p508api::generated(seed, size, content, "fa02-" + tag, threads, "", activity),
+                tag + "-" + std::to_string(seed) + "-" + std::to_string(size) +
+                    (threads == 1 ? std::string() : "-t" + std::to_string(threads)) +
+                    (activity == "normal" ? std::string() : "-" + activity));
 }
 inline std::string generated_civs4(std::uint64_t seed, std::int64_t size, const wd::ContentSet& content,
                                    const std::string& tag) {
-    return fa01api::generated_civs4(seed, size, content, "fa02-" + tag);
+    return kept(fa01api::generated_civs4(seed, size, content, "fa02-" + tag),
+                tag + "-" + std::to_string(seed) + "-" + std::to_string(size));
 }
 // A world resumed from chronology (P3-04 16.3; FA-01's integration helper, see INTEGRATION item 6).
 inline std::string resumed(std::uint64_t seed, std::int64_t size, const wd::ContentSet& content, const std::string& tag,

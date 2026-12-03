@@ -198,7 +198,10 @@ std::optional<std::string> faith_tables_problem(const FaithTables& t) {
         }
         hidden.push_back(&r);
         const db::FactionRow* f = faction(r.a_id);
-        if (f != nullptr && f->status == 3 && (!r.until || !f->ended_year || *r.until > *f->ended_year)) {
+        // F5 (integration, reading F-T14 / L-F4): a row closed by the faction's ending event may carry the year of
+        // the step that closed it (P3-04 dates a closing at its bookkeeping), later than ended_year.
+        if (f != nullptr && f->status == 3 &&
+            (!r.until || !f->ended_year || (*r.until > *f->ended_year && r.until_event != f->ending_event))) {
             return at + "hidden_in of an ended faction fa" + text(r.a_id);
         }
         // F4, the row's part.

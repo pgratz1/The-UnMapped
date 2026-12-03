@@ -105,6 +105,7 @@ inline wh::HistoryResult stage(const wd::ContentSet& content, const wh::HistoryI
     pantheon.set_figures(&figures);
     pantheon.set_alliances(&alliances);
     pantheon.set_conflict(&conflict);
+    if (vassalage) pantheon.set_vassals(&*vassalage);   // FA-02 2.2, as stages/history.cpp
     peoples.set_divine(&pantheon);
     conflict.set_divine(&pantheon);
     wh::ArtifactsSubsystem artifacts(peoples, content);

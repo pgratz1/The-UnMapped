@@ -1013,8 +1013,8 @@ site = [
     [79, "The Stinking Ground of Stimsar", 5, 9, 142, 90, 0, 3, 0, 5983, 1893, -1, 0, 0],
     [80, "The Howes of Synthetic bc", 1, 12, 146, 109, 0, 0, 35, 5984, 1894, -1, 0, 0],
     [81, "The Oath-Hall of Elvoll", 6, 16, 59, 165, 21, 5, 0, 8020, 1962, -1, 0, 0],
+    [82, "The Secret Pit of Elvoll", 7, 5, 112, 60, 0, 3, 0, 8100, 1970, -1, 0, 0],
     [83, "The Bone-House of Gnugnank II", 6, 2, 127, 6, 12, 9, 0, 8300, 1976, -1, 0, 0],
-    [84, "The Secret Pit of Elvoll", 7, 5, 112, 60, 0, 3, 0, 8100, 1970, -1, 0, 0],
 ]
 race_relation = [
     [2, 5, 4978, -250, 1],
@@ -23347,7 +23347,7 @@ kind = "cult_uncovered"
 phase = 14
 region = 5
 settlement = 9
-parts = [["faction", 17], ["god", 12], ["civilization", 3], ["settlement", 9], ["site", 84]]
+parts = [["faction", 17], ["god", 12], ["civilization", 3], ["settlement", 9], ["site", 82]]
 values = [0, 1]
 causes = [1968]
 
@@ -23519,6 +23519,6 @@ kind = "cult_uncovered"
 phase = 14
 region = 5
 settlement = 9
-parts = [["faction", 17], ["god", 12], ["civilization", 3], ["settlement", 9], ["site", 84]]
+parts = [["faction", 17], ["god", 12], ["civilization", 3], ["settlement", 9], ["site", 82]]
 values = [0, 2]
 causes = [1986]

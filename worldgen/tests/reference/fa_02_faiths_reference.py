@@ -133,8 +133,9 @@ F-T2 (5) "at most one of 5.1, 5.2 and 6 succeeds" is read as 5.1, 5.2 and 5.3 (t
      was eligible but not drawn may still be put down in the same pass when it is hostile.
 F-T3 (5.2 item 5) The regard adds are made literally, also an add of 0 points (forsake_points 0), which enters the
      contribution list as P5-08 6.2's add does.
-F-T4 (5.2) A faith_changed is not among a later suppression's causes (P5-08 6.9 item 3 lists cult_founded, cult_spread
-     and cult_adopted, the latest); the replay keeps that list.
+F-T4 (5.2; integration, aligned with the engineer's F-I1) A faith_changed becomes the latest cult event of both the new
+     faith and the former faith in the realm (P5-08 6.9 item 3's "latest"), so a later suppression of the former faith
+     cites the 130 (lead to rule: L-F1).
 F-T5 (7.1) "The first that applies": when rule 1 applies with an event older than the row, the row waits; rule 2 is not
      tried in that step (as P5-08 6.10's temples).
 F-T6 (7.2, 5.2) convert_permille 0 and uncover_permille 0 draw nothing (keyed draws: no effect on any other draw).
@@ -751,6 +752,8 @@ class FaithPantheon(_ORIG_PANTHEON):
         if self.gods[creator]["camp"] != self.gods[g]["camp"] and creator not in rivals:
             self.add(creator, c, -t["rival_faith_points"], e, w.year)
         self.add(g2, c, -t["forsake_points"], e, w.year)
+        self.last_kc[(k, c)] = e   # F-T4 as integrated (F-I1): the 130 is the latest cult event of both followings
+        self.last_kc[(F, c)] = e
         self.moved.add(c)
         self.flog.append((w.year, "change", k, c, F, s, e, 1 if lean else 0))
 
@@ -1145,6 +1148,8 @@ def violations(w, t):
             if q[8] == r[7] and r[5] == lo:
                 continue   # reading F-T15: opened by this step's spread (4) after the hidden endings (2.1 step 4)
             for y in sorted({lo} | {c[1] for c in w.census.get(u, []) if lo <= c[1] < hi}):
+                if q[6] is not None and y >= w.year(q[8]):
+                    continue   # integration L-F3: closed by its event in that step, dated at the step's bookkeeping
                 if w.owner_at(u, y) == r[3]:
                     out.append("1: fa%d hidden in s%d while c%d holds it openly (%s) in %d" % (k, u, r[3], r[4], y))
                     break
@@ -1461,12 +1466,14 @@ def refuges(w, open_only=False):
 
 
 def site_tail(w, s):
-    """13.1 item 4: a temple's and a sanctum's tail."""
+    """13.1 item 4: a temple's, a sanctum's and a refuge's kind phrase. Integration (L-F2): the phrase stands in place of
+    the kind word (`si<id> <name>: <phrase> in rg...`, as the engineer's F-I3) and names entities as the [sites] block
+    does, `<name> (<tag>)`."""
     k = w.one(s[10], "faction")
-    name = w.faction[k][1] if k in w.faction else "?"
+    name = "%s (fa%d)" % (w.faction[k][1] if k in w.faction else "?", k)
     if s[2] == SANCTUM and w.key(s[10]) == "cult_uncovered":   # 13.1 item 4 (r2)
         u = w.one(s[10], "settlement")
-        return "refuge of the faithful of %s, driven from s%d %s" % (name, u, _stl_name(w, u))
+        return "refuge of the faithful of %s, driven from %s (s%d)" % (name, _stl_name(w, u), u)
     return "temple of %s" % name if s[2] == TEMPLE else "sanctum of the hidden cult %s" % name
 
 
@@ -1869,8 +1876,8 @@ def check_units(c):
     r4["site"].append((3, "Camp", 7, 1, 5, 5, 0, 1, 0, 200, 7, None, 0, 0))
     c.eq("12.2 F9 a new refuge passes", reader_problems(Rows(r4)), [])
     c.eq("13.1 refuge stats", dict(stats_of_tables(Rows(r4)))["refuges_at_end"], 1)
-    c.eq("13.1 refuge tail", site_tail(Rows(r4), Rows(r4).site[3]), "refuge of the faithful of The Bad Ones, driven "
-                                                                       "from s2 Bb")
+    c.eq("13.1 refuge tail", site_tail(Rows(r4), Rows(r4).site[3]), "refuge of the faithful of The Bad Ones (fa%d), "
+         "driven from Bb (s2)" % Rows(r4).one(Rows(r4).site[3][10], "faction"))
     c.ok("13.1 refuge at", "; refuge at si3 Camp since 200" in faiths_block(Rows(r4))[3])
     r5 = copy.deepcopy(r4)
     r5["site"][-1] = (3, "Camp", 7, 1, 5, 5, 0, 1, 0, 200, 7, 300, 8, 7)

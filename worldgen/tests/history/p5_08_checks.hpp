@@ -276,6 +276,7 @@ struct Deed {
 };
 struct Tuning {
     std::int64_t memory = 300, god_rest = 30, pair_rest = 100, tower_lapse = 0;
+    std::int64_t spread_step_max = 1;   // FA-02 4 (code default 1: 0.35.0's one spread per cult and step)
     std::vector<std::vector<Deed>> god_deeds;   // pantheon gods in canonical id order
     std::vector<Deed> creator_deeds;
 };
@@ -294,6 +295,7 @@ inline Tuning tuning_of(const wd::ContentSet& c) {
     t.god_rest = p508api::tuning_or(c, "pantheon", "god_rest_years", t.god_rest);
     t.pair_rest = p508api::tuning_or(c, "pantheon", "pair_rest_years", t.pair_rest);
     t.tower_lapse = p508api::tuning_or(c, "figures", "tower_lapse_years", 0);
+    t.spread_step_max = p508api::tuning_or(c, "pantheon", "spread_step_max", 1);   // FA-02 15 item 11
     for (const wd::KindContent& k : c.kinds) {
         if (k.kind == "god") {
             for (const wd::Definition& d : k.definitions) {
@@ -401,6 +403,12 @@ inline std::vector<std::string> violations(const World& w, const Tuning& t) {
                 ok = (ck == "cult_suppressed" && fg == g && sign < 0) ||
                      (ck == "cult_adopted" && ((fg == g && sign > 0) || (fg != g && sign < 0)));
             }
+            // FA-02 15 item 11 (5.2 item 5, 7.2): a faith_changed raises its new god and lowers the rivals, the creator
+            // and the forsaken god; a cult_uncovered lowers the following's god.
+            if (ck == "faith_changed" && w.one(cc, "civilization") == c) {
+                ok = ok || (w.one(cc, "god") == g ? sign > 0 : sign < 0);
+            }
+            if (ck == "cult_uncovered" && w.one(cc, "civilization") == c && w.one(cc, "god") == g && sign < 0) ok = true;
             for (const Deed& d : deeds(g)) {
                 if (d.kind != ck || d.points * sign <= 0) continue;
                 const std::vector<std::int64_t> rs = w.role(cc, d.role);
@@ -506,14 +514,16 @@ inline std::vector<std::string> violations(const World& w, const Tuning& t) {
         for (const Row* q : cult_in) had = had || (I(*q, 1) == k && I(*q, 3) == from && in_force(*q, e));
         for (const Row& q : w.rows("relation")) {
             const std::string rk = S(q, 4);
-            if ((rk == "alliance" || rk == "trade") && in_force(q, e) &&
+            if ((rk == "alliance" || rk == "trade" || rk == "vassal") && in_force(q, e) &&   // FA-02 4: vassal links
                 ((I(q, 1) == a && I(q, 3) == from) || (I(q, 1) == from && I(q, 3) == a))) {
                 linked = true;
             }
         }
         if (!had) out.push_back("6: cult_spread e" + n(e) + " from a realm without the cult");
         if (!linked) out.push_back("6: cult_spread e" + n(e) + " without alliance or trade");
-        if (++steps[{k, w.ev.at(e).phase * 100000 + w.year(e)}] > 1) out.push_back("6: two spreads of a cult in a step");
+        if (++steps[{k, w.ev.at(e).phase * 100000 + w.year(e)}] > t.spread_step_max) {   // FA-02 15 item 11
+            out.push_back("6: two spreads of a cult in a step");
+        }
     }
     // 7: faith
     std::map<std::int64_t, std::vector<const Row*>> per_civ;

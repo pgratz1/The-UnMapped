@@ -1,5 +1,5 @@
 # FA-02 17.2 item 12: lines the v17 report of H26 (h26-v17.toml) must contain, `<level> <line>`;
-# `sitetail <text>`: a [sites] line ends with it; `sentence <level> <text>`: a chronicle line contains
+# `sitetail <text>`: a [sites] line contains it (the kind phrase, L-F2); `sentence <level> <text>`: a chronicle line contains
 # it. Written by worldgen/tests/reference/fa_02_h26_fixture.py from fa_02_faiths_reference.py and
 # p3_report_reference.py's renderer on the fixture (never C++ output).
 full # worldgen history v17
@@ -21,7 +21,7 @@ full   fa13 The Teeth of Stimsar, of g15 Stimsar: hidden cult; founded 5061 e473
 full   fa14 The Grovellers of Elvoll, of g12 Elvoll: ended; founded 5461 e756 by f93 Skigreeb the Dark at si57 The Pit of Elvoll in s15 Bronwick; cult in c6 The Beeg Mob; ended 5463 e769 suppressed
 full   fa15 The Teeth of Buukbaakh, of g6 Buukbaakh: cult; founded 5578 e963 by f119 Skrob-Slog the Dark at si64 The Bone-House of Buukbaakh in s18 Uld'uraal; cult in c3 The Slatch Horde, c2 The Kark Horde, c9 The Shuugh Horde; spread 4: c3 The Slatch Horde 5581, c7 The Burz'bokh Horde 5754, c2 The Kark Horde 8010, c9 The Shuugh Horde 8010; present
 full   fa16 The Teeth of Elvoll, of g12 Elvoll: ended; founded 5604 e1019 by f128 Gnuzz-Bork the Dark at si67 The Bone-House of Elvoll in s14 Alickham; cult in c1 The Skizz Horde; ended 5612 e1034 suppressed
-full   fa17 The Sworn of Elvoll, of g12 Elvoll: cult; founded 8020 e1962 by f253 Cusdeas at si81 The Oath-Hall of Elvoll in s21 Reamcarstead; cult in c5 The Kingdom of Edod; hidden in s3 Zig-Sleet Pit since 9700; refuge at si84 The Secret Pit of Elvoll since 8100; spread 3: c2 The Kark Horde 8025, c3 The Slatch Horde 8030, c3 The Slatch Horde 9600; present
+full   fa17 The Sworn of Elvoll, of g12 Elvoll: cult; founded 8020 e1962 by f253 Cusdeas at si81 The Oath-Hall of Elvoll in s21 Reamcarstead; cult in c5 The Kingdom of Edod; hidden in s3 Zig-Sleet Pit since 9700; refuge at si82 The Secret Pit of Elvoll since 8100; spread 3: c2 The Kark Horde 8025, c3 The Slatch Horde 8030, c3 The Slatch Horde 9600; present
 full   faith: fa3 The Teeth of Batgnax since 4394 e308
 full   faith: fa9 The Grovellers of Gnugnank since 8030 e1965
 full   faith: fa1 The Grovellers of Sisstus since 68 e80, then fa11 The Teeth of Aark'urark since 8400 e1977, then fa1 The Grovellers of Sisstus since 8700 e1978
@@ -62,7 +62,7 @@ full uncovered_joined = 1
 full uncovered_scattered = 1
 full refuges_at_end = 1
 full rulers_corrupted_by_faith = 33
-sitetail refuge of the faithful of The Sworn of Elvoll, driven from s9 Gnaz-Kax Pit
+sitetail refuge of the faithful of The Sworn of Elvoll (fa17), driven from Gnaz-Kax Pit (s9)
 sentence full 8010 e1959, e1960 cult_spread/25: The Teeth of Buukbaakh spread from the Slatch Horde into the Kark Horde and the Shuugh Horde along the bonds of alliance.
 sentence full The Grovellers of Gnugnank spread from the Slatch Horde into the Kark Horde along the bonds of alliance.
 sentence full The Sworn of Elvoll spread from the Kingdom of Edod into the Kark Horde along the bonds of fealty.

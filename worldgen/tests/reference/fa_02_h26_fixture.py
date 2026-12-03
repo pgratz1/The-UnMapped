@@ -181,7 +181,7 @@ def era(x):
     x.adopt(9, 2, 8030)
     x.suppress(17, 3, 8040, (3, 9))
     x.adopt(15, 9, 8060)
-    x.uncover(17, 3, 9, 8100, 1, 84, "The Secret Pit of Elvoll", (112, 60))
+    x.uncover(17, 3, 9, 8100, 1, 82, "The Secret Pit of Elvoll", (112, 60))
     bond92 = b.threat(9, 2, 8100)
     x.spread(9, 2, 9, 8150, bond92)
     x.spread(9, 2, 5, 8160, BOND_5_2)
@@ -199,7 +199,7 @@ def era(x):
             r[6], r[8] = 9601, e
     x.hidden.pop((17, 3))
     x.suppress(17, 3, 9700, (3, 9))
-    x.uncover(17, 3, 9, 9800, 2, 84)
+    x.uncover(17, 3, 9, 9800, 2, 82)
 
 
 def build():
@@ -316,7 +316,7 @@ def main(argv):
         bad.append("sentences")
     with open(EXP, "w", newline="\n") as f:
         f.write("# FA-02 17.2 item 12: lines the v17 report of H26 (h26-v17.toml) must contain, `<level> <line>`;\n"
-                "# `sitetail <text>`: a [sites] line ends with it; `sentence <level> <text>`: a chronicle line contains\n"
+                "# `sitetail <text>`: a [sites] line contains it (the kind phrase, L-F2); `sentence <level> <text>`: a chronicle line contains\n"
                 "# it. Written by worldgen/tests/reference/fa_02_h26_fixture.py from fa_02_faiths_reference.py and\n"
                 "# p3_report_reference.py's renderer on the fixture (never C++ output).\n")
         f.write("\n".join(out) + "\n")

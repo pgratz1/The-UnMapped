@@ -574,6 +574,9 @@ inline std::vector<std::string> violations(const World& w, const Limits& t) {
                 }
             }
             for (const std::int64_t y : ys) {
+                // integration L-F3: a row closed in the step of its closing event is dated at that step's bookkeeping
+                // (P3-04); from the closing event's year on it is read as ended (in force by event ids, as F-T13).
+                if (!open(*q) && y >= w.year(I(*q, 8))) continue;
                 if (w.owner_at(u, y) == I(*r, 3)) {
                     out.push_back("1: fa" + n(k) + " hidden in s" + n(u) + " while c" + n(I(*r, 3)) + " holds it openly (" +
                                   S(*r, 4) + ") in " + n(y));

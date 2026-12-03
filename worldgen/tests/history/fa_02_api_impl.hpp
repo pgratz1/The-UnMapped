@@ -13,7 +13,6 @@
 #include "worldgen/history/timeline.hpp"
 #include "worldgen/inspect/history_browser.hpp"
 #include "worldgen/inspect/history_report.hpp"
-#include "worldgen/inspect/layer_catalogue.hpp"   // 13.2: following_word (or timeline.hpp, the engineer's choice)
 
 namespace fa02api {
 
@@ -43,7 +42,7 @@ inline std::int64_t timeline_worship_at(const std::string& path, std::int64_t fa
 inline std::int64_t timeline_following_word_at(const std::string& path, std::int64_t faction, std::int64_t year) {
     return impl::loaded(path).timeline.following_word_at(faction, year);
 }
-inline std::string following_word(std::int64_t code) { return std::string(worldgen::inspect::following_word(code)); }
+inline std::string following_word(std::int64_t code) { return std::string(worldgen::history::following_word(code)); }  // timeline.hpp
 inline std::string faith_block(const std::string& path, std::int64_t faction) {
     const auto& h = impl::loaded(path);
     auto idx = worldgen::inspect::BrowserIndex::build(h);

@@ -92,6 +92,13 @@ void refused(const std::string& name, const std::string& sql, const std::string&
     CHECK(e->message == want);
     CHECK(fa02_check::reader_problems(fa02_check::rows_of(path), true) == std::vector<std::string>{want});
 }
+// Integration: a substituted cause must be below its event, or the generic check "cause not below event" is the first
+// error; the latest cult_spread below e, else event 1.
+std::int64_t other_below(std::int64_t e) {
+    std::int64_t o = 1;
+    for (const std::int64_t x : base().w.of("cult_spread")) o = x < e ? x : o;
+    return o;
+}
 bool absent(bool missing, const char* what) {
     if (!missing) return false;
     MESSAGE("faiths-forced seeds 0 to 2 at 512 hold no " << std::string(what) << ": case not run (reported)");
@@ -122,7 +129,7 @@ TEST_CASE("FA-02 12.2 F1, F4, F5: the hidden_in rows") {
         refused("F1", "UPDATE relation SET since_event = " + n(b.other) + where_rel(q) + ";",
                 fa02_check::rel_at(q) + "hidden_in since_event " + n(b.other) + " is not a cult_hidden of the pair");
         const std::int64_t u = I(q, 8);
-        refused("F4", "UPDATE event_cause SET cause = " + n(b.other) + " WHERE event = " + n(u) + ";",
+        refused("F4", "UPDATE event_cause SET cause = " + n(other_below(u)) + " WHERE event = " + n(u) + ";",
                 fa02_check::ev_at(u) + "cult_uncovered does not close its hiding");
     }
 }
@@ -131,7 +138,7 @@ TEST_CASE("FA-02 12.2 F3, F6, F7: going under and faith rows") {
     FA02_REQUIRE_INTEGRATED();
     const Base& b = base();
     if (!absent(b.e129 == 0 || b.other == 0, "cult_hidden")) {
-        refused("F3", "UPDATE event_cause SET cause = " + n(b.other) + " WHERE event = " + n(b.e129) + ";",
+        refused("F3", "UPDATE event_cause SET cause = " + n(other_below(b.e129)) + " WHERE event = " + n(b.e129) + ";",
                 fa02_check::ev_at(b.e129) + "cult_hidden and its cause disagree");
     }
     if (!absent(b.faith_row == nullptr || b.other == 0, "faith_of row")) {
@@ -153,12 +160,14 @@ TEST_CASE("FA-02 12.2 F9, F10 (r2): the refuge of an uncovering") {
     if (!absent(b.e131_refuge == 0, "uncovering to a new refuge")) {
         const std::int64_t e = b.e131_refuge;
         const std::int64_t seq = b.w.w.value_seq.at(b.w.w.ev.at(e).kind).at("refuge");
-        refused("F9", "UPDATE event_value SET value = 0 WHERE event = " + n(e) + " AND seq = " + n(seq) + ";",
+        (void)seq;   // integration: refuge 0 is first refused by P5-08 9's amended site check; corrupt founder_civ instead
+        refused("F9", "UPDATE site SET founder_civ = (SELECT MIN(id) FROM civilization WHERE id <> site.founder_civ) "
+                      "WHERE origin_event = " + n(e) + ";",
                 fa02_check::ev_at(e) + "cult_uncovered e" + n(e) + " and its refuge disagree");
     }
     if (!absent(b.open_refuge == 0, "open refuge")) {
         const std::int64_t s = b.open_refuge;
-        refused("F10", "UPDATE site SET ending = 7, ended_year = " + n(b.w.w.end_year) + ", ending_event = 1 WHERE id = " +
+        refused("F10", "UPDATE site SET ending = 7, ended_year = origin_year, ending_event = origin_event WHERE id = " +
                            n(s) + ";",
                 "corrupt table 'site': row " + n(s) + ": refuge si" + n(s) + " does not end with its faction");
     }

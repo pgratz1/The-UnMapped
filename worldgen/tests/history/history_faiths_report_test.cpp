@@ -57,11 +57,6 @@ bool has_line(const std::vector<std::string>& ls, const std::string& l) { return
 bool has_part(const std::vector<std::string>& ls, const std::string& p) {
     return std::any_of(ls.begin(), ls.end(), [&](const std::string& l) { return l.find(p) != std::string::npos; });
 }
-bool has_suffix(const std::vector<std::string>& ls, const std::string& p) {
-    return std::any_of(ls.begin(), ls.end(), [&](const std::string& l) {
-        return l.size() >= p.size() && l.compare(l.size() - p.size(), p.size(), p) == 0;
-    });
-}
 
 }  // namespace
 
@@ -79,7 +74,7 @@ TEST_CASE("FA-02 13.1, 17.2 item 12: H26's v17 report holds the reference's line
         if (head == "full" || head == "summary") {
             CHECK(has_line(report_lines(head == "full" ? HistoryLevel::full : HistoryLevel::summary), rest));
         } else if (head == "sitetail") {
-            CHECK(has_suffix(report_lines(HistoryLevel::full), rest));
+            CHECK(has_part(report_lines(HistoryLevel::full), rest));   // integration L-F2: the kind phrase, in place
         } else if (head == "sentence") {
             const std::size_t sp = rest.find(' ');
             const std::string level = rest.substr(0, sp), text = rest.substr(sp + 1);
