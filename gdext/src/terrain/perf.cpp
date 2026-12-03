@@ -46,6 +46,9 @@ std::optional<std::vector<PerfPath>> parse_perf_paths(const std::string& text) {
     if (text == "all") {
         return std::vector<PerfPath>{PerfPath::walk, PerfPath::rough, PerfPath::mountain, PerfPath::far, PerfPath::fly};
     }
+    if (text == "water") {
+        return std::vector<PerfPath>{PerfPath::shore, PerfPath::river, PerfPath::stream};
+    }
     if (text.empty()) {
         return std::nullopt;
     }
@@ -192,6 +195,24 @@ PerfPlan plan_path(PerfPath path, const PerfWorld& world) {
             plan.length_m = layout.spacing * static_cast<float>(n - 1);
             plan.frames = fly_frames(plan.length_m);
             break;
+        case PerfPath::shore:
+        case PerfPath::river:
+        case PerfPath::stream: {
+            // V3D-12 6.4: the --at-water place, standing at eye height.
+            const auto& place = world.water[static_cast<std::size_t>(static_cast<int>(path) - static_cast<int>(PerfPath::shore))];
+            start_at(n / 2, n / 2, false);
+            if (place) {
+                plan.x0 = (*place)[0];
+                plan.z0 = (*place)[1];
+                plan.heading0 = (*place)[2];
+                const CellHit hit = world_to_cell(layout, plan.x0, plan.z0);
+                plan.cell_x = plan.asked_x = hit.x;
+                plan.cell_y = plan.asked_y = hit.y;
+            }
+            plan.y0 = world.ground(plan.x0, plan.z0) + PERF_EYE_M;
+            plan.frames = PERF_WATER_FRAMES;
+            break;
+        }
     }
     return plan;
 }
@@ -235,6 +256,16 @@ PerfPose path_pose(const PerfPlan& plan, int k, const PerfWorld& world) {
             pose.pitch_deg = -8.0f;
             break;
         }
+        case PerfPath::shore:
+        case PerfPath::river:
+        case PerfPath::stream:
+            // Stands; yaw heading + 70 sin(2 pi t / 12 s), pitch -8 (stream -15) + 6 sin(2 pi t / 7 s).
+            pose.x = plan.x0;
+            pose.z = plan.z0;
+            pose.y = plan.y0;
+            pose.heading_deg = wrap_heading(static_cast<double>(plan.heading0) + 70.0 * std::sin(2.0 * PI * t / 12.0));
+            pose.pitch_deg = static_cast<float>((plan.path == PerfPath::stream ? -15.0 : -8.0) + 6.0 * std::sin(2.0 * PI * t / 7.0));
+            break;
     }
     return pose;
 }
@@ -345,6 +376,11 @@ std::vector<std::string> perf_verdict(const std::string& quality, std::span<cons
                     // Q-V3D-10-8: excused frames over 22.2 do not count.
                     miss[3] = miss[3] || f.over_22_2_after_first > f.excused_after_first || f.over_11_1 * 1000 > 5 * r.samples.size();
                     break;
+                case PerfPath::shore:
+                case PerfPath::river:
+                case PerfPath::stream:
+                    miss[1] = miss[1] || !frame_ok;  // V3D-12 6.3: V1's bounds
+                    break;
             }
         } else {
             miss[6] = miss[6] || f.frame_p99 > 16700;
@@ -382,8 +418,13 @@ std::string perf_summary_line(const std::string& quality, const PerfView& view, 
             verdict += (i == 0 ? "" : ", ") + missed[i];
         }
     }
+    std::string water;
+    if (p95[5] != "-" || p95[6] != "-" || p95[7] != "-") {
+        water = ", shore p95 " + p95[5] + ", river p95 " + p95[6] + ", stream p95 " + p95[7];  // V3D-12 6.4
+    }
     return std::string(PERF_PREFIX) + "summary " + quality + " " + perf_view_text(view) + ": walk p95 " + p95[0] + ", rough p95 " + p95[1] +
-           ", mountain p95 " + p95[2] + ", far p95 " + p95[3] + ", fly max " + fly_max + ", over 22.2 " + fly_over + " (excused " + fly_excused + "); verdict " + verdict;
+           ", mountain p95 " + p95[2] + ", far p95 " + p95[3] + ", fly max " + fly_max + ", over 22.2 " + fly_over + " (excused " + fly_excused + ")" +
+           water + "; verdict " + verdict;
 }
 
 std::string vr_summary_line(const VrSummary& v) {
@@ -460,6 +501,8 @@ QualitySettings quality_settings(Quality level) noexcept {
         // the 90 Hz budget was tuned at. --render-scale overrides it.
         s.render_scale = 870;
         s.alpha_edge = AlphaEdge::scissor;
+        s.water_fade = 800;  // V3D-12 6.2
+        s.water_glint_soft = true;
     }
     return s;
 }
@@ -490,6 +533,8 @@ ResolvedQuality resolve_quality(Quality level, const QualityOverrides& g) {
     take(g.fog, s.fog, "fog");
     take(g.render_scale, s.render_scale, "render-scale");
     take(g.alpha_edge, s.alpha_edge, "alpha-edge");
+    take(g.water_fade, s.water_fade, "water-fade");
+    take(g.water_glint_soft, s.water_glint_soft, "water-glint");
     return r;
 }
 

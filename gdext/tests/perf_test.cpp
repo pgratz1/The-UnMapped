@@ -124,6 +124,19 @@ TEST_CASE("U124 the camera paths: poses at frames 0, 1, 900 and the last, at 102
                         pitch = -8.0;
                         break;
                     }
+                    case PerfPath::shore:
+                    case PerfPath::river:
+                    case PerfPath::stream: {
+                        // V3D-12 6.4 without the world's places: the map centre, heading 0.
+                        const auto c = cell_xz(l, n / 2, n / 2);
+                        x = c[0];
+                        z = c[1];
+                        y = ground_d(x) + 1.7;
+                        h = wrap(70.0 * std::sin(2.0 * PI * t / 12.0));
+                        pitch = (p == 7 ? -15.0 : -8.0) + 6.0 * std::sin(2.0 * PI * t / 7.0);
+                        CHECK(plan.frames == 1800);
+                        break;
+                    }
                 }
                 CAPTURE(n);
                 CAPTURE(p);
@@ -382,7 +395,7 @@ TEST_CASE("U129 option parsing and refusals of 6.1, 7.1 and 8.1") {
     CHECK(!parse_perf_paths("walk,"));
     CHECK(!parse_perf_paths(""));
     CHECK(!parse_perf_paths("swim"));
-    CHECK(std::string(PERF_PATHS_REFUSAL) == ": all, or a comma list of walk, rough, mountain, far, fly");
+    CHECK(std::string(PERF_PATHS_REFUSAL) == ": all, water, or a comma list of walk, rough, mountain, far, fly, shore, river, stream");  // V3D-12 6.4
     const std::vector<std::string> fine = {"--quality", "--stereo-proxy", "--fog", "--size"};
     CHECK(perf_conflict_refusal(fine).empty());
     const std::vector<std::string> bad = {"--pitch", "--screenshot"};
@@ -590,4 +603,52 @@ TEST_CASE("U145 the VR watchdog: lines, frame log, firing") {
     CHECK(calls.load() == 1);
     const std::lock_guard<std::mutex> lock(m);
     CHECK(report.rfind("TerrainPreview: vr: the OpenXR runtime stopped answering (no frame for 0 s); quitting\nUNMAPPED-VR v1: map 512", 0) == 0);
+}
+
+TEST_CASE("U169 V3D-12 6.4 and 6.2: the water paths, --perf water and the water rows of the quality table") {
+    CHECK(parse_perf_paths("water") == std::vector<PerfPath>{PerfPath::shore, PerfPath::river, PerfPath::stream});
+    CHECK(parse_perf_paths("stream,walk") == std::vector<PerfPath>{PerfPath::walk, PerfPath::stream});
+    CHECK(parse_perf_paths("all") ==
+          std::vector<PerfPath>{PerfPath::walk, PerfPath::rough, PerfPath::mountain, PerfPath::far, PerfPath::fly});  // unchanged
+    CHECK(!parse_perf_paths("water,walk"));
+    CHECK(std::string(PERF_PATHS_REFUSAL) == ": all, water, or a comma list of walk, rough, mountain, far, fly, shore, river, stream");
+    const Layout l = layout_of(1024);
+    PerfWorld w = world_of(l);
+    w.water[0] = std::array<float, 3>{100.0f, -200.0f, 90.0f};
+    w.water[2] = std::array<float, 3>{-50.0f, 30.0f, 200.0f};
+    const PerfPlan shore = plan_path(PerfPath::shore, w);
+    CHECK(shore.x0 == 100.0f);
+    CHECK(shore.z0 == -200.0f);
+    CHECK(shore.heading0 == 90.0f);
+    CHECK(shore.frames == 1800);
+    CHECK(!shore.moved());
+    const PerfPose s0 = path_pose(shore, 0, w);
+    CHECK(s0.y == doctest::Approx(ground(100.0f, -200.0f) + 1.7f));
+    CHECK(s0.pitch_deg == doctest::Approx(-8.0f));
+    const PerfPose s3 = path_pose(shore, 270, w);  // t = 3 s: a quarter of the yaw period
+    CHECK(s3.heading_deg == doctest::Approx(160.0f));
+    CHECK(s3.x == 100.0f);
+    const PerfPlan stream = plan_path(PerfPath::stream, w);
+    CHECK(path_pose(stream, 0, w).pitch_deg == doctest::Approx(-15.0f));
+    CHECK(path_pose(stream, 0, w).heading_deg == doctest::Approx(200.0f));
+    const QualitySettings f = quality_settings(Quality::flat);
+    const QualitySettings v = quality_settings(Quality::vr);
+    CHECK(f.water_fade == 1500);
+    CHECK(!f.water_glint_soft);
+    CHECK(v.water_fade == 800);
+    CHECK(v.water_glint_soft);
+    QualityOverrides o;
+    o.water_fade = 2000;
+    o.water_glint_soft = true;  // equal to vr's: no override
+    const ResolvedQuality r = resolve_quality(Quality::vr, o);
+    CHECK(r.settings.water_fade == 2000);
+    CHECK(r.overrides == std::vector<std::string>{"water-fade"});
+    // A water path counts under V1's bounds at vr.
+    PerfResult wr;
+    wr.path = PerfPath::river;
+    wr.samples.assign(100, PerfSample{12000, 1000, 1000, 1000, 0, 0, 0});
+    const std::vector<PerfResult> rs{wr};
+    CHECK(perf_verdict("vr", rs) == std::vector<std::string>{"V1"});
+    CHECK(perf_summary_line("vr", PerfView{1600, 900, 0, 0, false}, rs).find(", shore p95 -, river p95 12.0, stream p95 -; verdict missed: V1") !=
+          std::string::npos);
 }

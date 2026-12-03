@@ -779,3 +779,86 @@ TEST_CASE("U168 (spec U161): ribbon ends, the entry cross-fade and the bands") {
     CHECK(l1.vertex_count() % 3 == 0);
     CHECK(l1.vertex_count() < r.vertex_count());
 }
+
+TEST_CASE("U170 V3D-12 5.1, 5.3, 6.2: the shader's text, the level values and the wind vector") {
+    const std::string code = water_shader_code();
+    CHECK(code.find("hint_depth_texture") != std::string::npos);
+    CHECK(code.find("hint_screen_texture") == std::string::npos);
+    CHECK(code.find("blend_mix") != std::string::npos);
+    CHECK(code.find("depth_draw_never") != std::string::npos);
+    CHECK(code.find("cull_back") != std::string::npos);
+    CHECK(code.find("unshaded") == std::string::npos);
+    CHECK(code.find("SCREEN_TEXTURE") == std::string::npos);
+    CHECK(code.find("global uniform vec3 unmapped_camera") != std::string::npos);
+    const WaterQuality flat = water_quality(1500, false);
+    const WaterQuality vr = water_quality(800, true);
+    CHECK(flat.fade_end == 1500.0f);
+    CHECK(flat.rough_floor == 0.0f);
+    CHECK(vr.fade_end == 800.0f);
+    CHECK(vr.rough_floor == doctest::Approx(0.10f));
+    const auto e = wind_vector(0);
+    CHECK(e[0] == doctest::Approx(1.0f));
+    CHECK(e[1] == doctest::Approx(0.0f));
+    const auto ne = wind_vector(7);  // NE: x east, z north (negative)
+    CHECK(ne[0] == doctest::Approx(0.7071068f));
+    CHECK(ne[1] == doctest::Approx(-0.7071068f));
+}
+
+TEST_CASE("U171 V3D-12 3.8 rule 6 as built: ribbon_mesh and the buckets give ribbon_tile's data, with each piece's anchor and LOD") {
+    Grid g = straight(2, 6, static_cast<std::uint32_t>(T), 1);
+    const WaterInputs in = g.inputs();
+    const Fine f = fine(16, 4000, [](std::int64_t x, std::int64_t) { return 9000 - x / 20; });
+    const WaterModel m = model(in, f);
+    const auto buckets = ribbon_buckets(m);
+    const int tiles = surface_tiles(m);
+    REQUIRE(buckets.size() == static_cast<std::size_t>(tiles * tiles * 3));
+    std::size_t listed = 0;
+    for (const auto& b : buckets) {
+        listed += b.size();
+    }
+    const auto not_channel = std::count_if(m.net.pieces.begin(), m.net.pieces.end(), [](const Piece& p) { return p.kind != PieceKind::channel; });
+    CHECK(listed == static_cast<std::size_t>(not_channel));
+    CHECK(listed > 0);
+    for (int lod = 0; lod < 2; ++lod) {
+        for (int band = 0; band < 3; ++band) {
+            const WaterMeshData a = ribbon_tile(m, f.drawn, 0, 0, band, lod);
+            WaterMeshData b;
+            ribbon_mesh(m, f.drawn, buckets[static_cast<std::size_t>(band)], lod, b);
+            CHECK(a.positions == b.positions);
+            CHECK(a.indices == b.indices);
+            CHECK(a.alpha == b.alpha);
+            REQUIRE(b.uv.size() == 2 * b.vertex_count());
+            REQUIRE(b.uv2.size() == 2 * b.vertex_count());
+            for (std::size_t k = 0; k < b.vertex_count(); ++k) {
+                CHECK(b.uv2[2 * k] == static_cast<float>(lod));
+                CHECK(b.uv2[2 * k + 1] >= 0.37f);
+            }
+        }
+    }
+}
+
+TEST_CASE("U172 V3D-12 8.3: the HUD's water under a point") {
+    Grid g = straight(2, 6, static_cast<std::uint32_t>(T), 1);
+    const WaterInputs in = g.inputs();
+    const Fine f = fine(16, 4000, [](std::int64_t x, std::int64_t) { return 9000 - x / 20; });
+    const WaterModel m = model(in, f);
+    // On a ribbon's centre line: a stream of its width; far from it: nothing.
+    const Piece* rib = nullptr;
+    for (const Piece& p : m.net.pieces) {
+        if (p.kind == PieceKind::ribbon) {
+            rib = &p;
+            break;
+        }
+    }
+    REQUIRE(rib != nullptr);
+    const float X = static_cast<float>(rib->p[2].x) / 1000.0f;
+    const float Z = static_cast<float>(rib->p[2].z) / 1000.0f;
+    const WaterHere h = water_here(m, f.drawn, X, Z);
+    CHECK(!h.depth);
+    REQUIRE(h.ribbon_width);
+    CHECK(*h.ribbon_width == doctest::Approx(static_cast<float>(width_at(*rib, piece_hit(*rib, rib->p[2]))) / 1000.0f));
+    const WaterHere far = water_here(m, f.drawn, X, Z + 60.0f);
+    CHECK(!far.depth);
+    CHECK(!far.ribbon_width);
+    CHECK(water_hud_text(h.depth, h.what, h.ribbon_width).rfind(", stream ", 0) == 0);
+}

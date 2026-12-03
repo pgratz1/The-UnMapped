@@ -325,6 +325,10 @@ inline constexpr std::uint32_t SILT_STAINED_RGB = 0x4A3F2E;
 inline constexpr std::uint32_t GRAVEL_RGB = 0x7A7264;
 inline constexpr std::uint32_t GRAVEL_STAINED_RGB = 0x5A4C36;
 inline constexpr std::uint32_t BED_ID = 13;
+// Part 2: the bed texture (id 13) under this stage's water is the shore's
+// sand at this linear mean, neutral grey; the colour map's bed colour does
+// the rest (a mean of 1 bared the sand's bright grains as white flecks).
+inline constexpr double BED_TEXTURE_MEAN = 0.55;
 
 // What a fine vertex's ground becomes by the water: none (keep), base 13
 // (channel bed), or overlay 13 at `blend` on the land ground; with the
@@ -357,6 +361,11 @@ struct WaterMeshData {
     std::vector<float> custom0;    // flow x, flow z, speed m/s, kind
     std::vector<float> alpha;      // COLOR.a
     std::vector<std::uint32_t> indices;
+    // Ribbons only (part 2): UV = the piece's anchor P_2 (x, z m), UV2 =
+    // (LOD 0 or 1, v(c) m/s); the shader picks each piece's LOD by the
+    // anchor's distance to the head (3.8 rule 6 per piece, see the scene).
+    std::vector<float> uv;
+    std::vector<float> uv2;
     [[nodiscard]] std::size_t vertex_count() const noexcept { return alpha.size(); }
 };
 // Surface kinds of CUSTOM0.w.
@@ -387,6 +396,12 @@ inline constexpr float RIBBON_SPEED_MAX = 3.0f;
 // or 1. ground(X, Z) is ground_drawn (drawn metres).
 using GroundFn = std::function<float(float, float)>;
 [[nodiscard]] WaterMeshData ribbon_tile(const WaterModel& m, const GroundField& field, int tx, int tz, int band, int lod);
+// The same for a given list of ribbon and entry pieces (ribbon_tile filters
+// every piece of the net, so a whole map through it is quadratic); appends
+// to `out` with UV and UV2 filled.
+void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const std::uint32_t> pieces, int lod, WaterMeshData& out);
+// The ribbon and entry pieces per 512 m tile and band: lists[(tz tiles + tx) 3 + band], in piece order.
+[[nodiscard]] std::vector<std::vector<std::uint32_t>> ribbon_buckets(const WaterModel& m);
 // One ribbon section across (rule 2 to 4), for tests: positions and alpha
 // of the five (lod 0) or three (lod 1) vertices.
 struct RibbonSection {
@@ -456,6 +471,27 @@ extern const std::array<WaterColours, 4> WATER_COLOURS;
 [[nodiscard]] float ribbon_roughness(float speed, float base_speed) noexcept;
 
 inline constexpr int WATER_NORMAL_SIZE = 256;
+// Part 2: the one shader of 5.1 (sea plane, inland meshes and ribbons). Its
+// uniforms: sea (bool), colours as sRGB vec3 (sea_shallow, sea_deep, ...),
+// wind (vec2 toward), fade_end, rough_floor, time_fixed (< 0: TIME),
+// ribbon_lod0 (m), normal_tex; the global unmapped_camera.
+[[nodiscard]] std::string water_shader_code();
+// The level 6.2 values: the normal fade end (m) and the roughness floor.
+struct WaterQuality {
+    float fade_end = 1500.0f;
+    float rough_floor = 0.0f;
+};
+[[nodiscard]] WaterQuality water_quality(int fade_end_m, bool glint_soft) noexcept;
+// The wind (toward) as a unit XZ vector of a D8 code (x east, z south).
+[[nodiscard]] std::array<float, 2> wind_vector(std::uint32_t code) noexcept;
+// The HUD's "<sea|lake|river class c>" at (X, Z) and the depth there, and
+// the width of a ribbon within hw of (X, Z) (8.3).
+struct WaterHere {
+    std::optional<float> depth;
+    std::string what;
+    std::optional<float> ribbon_width;
+};
+[[nodiscard]] WaterHere water_here(const WaterModel& m, const GroundField& field, float X, float Z);
 // 5.3: 256 x 256 RGBA8, periodic.
 [[nodiscard]] std::vector<std::uint8_t> water_normal_texture();
 

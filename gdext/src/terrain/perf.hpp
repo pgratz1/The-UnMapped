@@ -28,9 +28,12 @@ namespace unmapped::terrain {
 
 // --- 5. Camera paths -------------------------------------------------------------------
 
-enum class PerfPath : int { walk = 0, rough = 1, mountain = 2, far = 3, fly = 4 };
-inline constexpr int PERF_PATH_COUNT = 5;
-inline constexpr std::array<const char*, PERF_PATH_COUNT> PERF_PATH_NAMES = {"walk", "rough", "mountain", "far", "fly"};
+// V3D-12 6.4 adds shore, river and stream (after the five of V3D-10; "all"
+// is unchanged, "water" runs the three).
+enum class PerfPath : int { walk = 0, rough = 1, mountain = 2, far = 3, fly = 4, shore = 5, river = 6, stream = 7 };
+inline constexpr int PERF_PATH_COUNT = 8;
+inline constexpr std::array<const char*, PERF_PATH_COUNT> PERF_PATH_NAMES = {"walk", "rough", "mountain", "far", "fly", "shore", "river", "stream"};
+inline constexpr int PERF_WATER_FRAMES = 1800;
 inline constexpr int PERF_STEPS_PER_S = 90;     // the nominal step 1/90 s
 inline constexpr int PERF_WARMUP_FRAMES = 120;  // at the start pose, after the settle
 inline constexpr double PERF_SETTLE_MAX_S = 30.0;
@@ -50,11 +53,12 @@ inline constexpr float PERF_ROUGH_HEADING = 300.0f;
 inline constexpr std::array<int, 2> PERF_MOUNTAIN_CELL = {568, 392};
 inline constexpr std::array<int, 2> PERF_FAR_CELL = {512, 700};
 
-// "all" or a comma list of walk, rough, mountain, far, fly; the paths in the
+// "all", "water" or a comma list of walk, rough, mountain, far, fly, shore,
+// river, stream; the paths in the
 // order of 5 (6.1: "it runs the paths in that order"); nullopt for anything
 // else (an empty item, an unknown or repeated name).
 [[nodiscard]] std::optional<std::vector<PerfPath>> parse_perf_paths(const std::string& text);
-inline constexpr const char* PERF_PATHS_REFUSAL = ": all, or a comma list of walk, rough, mountain, far, fly";
+inline constexpr const char* PERF_PATHS_REFUSAL = ": all, water, or a comma list of walk, rough, mountain, far, fly, shore, river, stream";
 
 // What the paths read of the world.
 struct PerfWorld {
@@ -73,6 +77,9 @@ struct PerfWorld {
     // 5's moves: a cell that may stand (land, not sea, lake or rock). Empty:
     // every cell may.
     std::function<bool(int, int)> usable;
+    // V3D-12 6.4: the --at-water places beach, river and stream (x, z, heading),
+    // when the world has them; a path without its place starts at the map centre.
+    std::array<std::optional<std::array<float, 3>>, 3> water;
 };
 
 // A cell of a 1024 map on a map of n cells (x n / 1024).
@@ -251,6 +258,9 @@ struct QualitySettings {
     bool fog = true;
     int render_scale = 1000;
     AlphaEdge alpha_edge = AlphaEdge::scissor;
+    // V3D-12 6.2: the water's normal fade end (m) and roughness floor (soft 0.10).
+    int water_fade = 1500;
+    bool water_glint_soft = false;
     friend bool operator==(const QualitySettings&, const QualitySettings&) = default;
 };
 
@@ -274,6 +284,8 @@ struct QualityOverrides {
     std::optional<bool> fog;
     std::optional<int> render_scale;
     std::optional<AlphaEdge> alpha_edge;
+    std::optional<int> water_fade;
+    std::optional<bool> water_glint_soft;
 };
 struct ResolvedQuality {
     QualitySettings settings;

@@ -1242,9 +1242,8 @@ std::vector<std::pair<PointMm, PieceHit>> sections_with_hits(const Piece& p, con
 
 WaterMeshData ribbon_tile(const WaterModel& m, const GroundField& field, int tx, int tz, int band, int lod) {
     WaterMeshData out;
-    const GroundFn ground = [&field](float X, float Z) { return ground_drawn(field, X, Z); };
     const std::int64_t tile_mm = SURFACE_TILE_M * 1000;
-    const float lift = lod == 0 ? RIBBON_LIFT_M : RIBBON_LIFT_LOD1_M;
+    std::vector<std::uint32_t> ids;
     for (std::size_t pi = 0; pi < m.net.pieces.size(); ++pi) {
         const Piece& p = m.net.pieces[pi];
         if (p.kind == PieceKind::channel) {
@@ -1255,6 +1254,41 @@ WaterMeshData ribbon_tile(const WaterModel& m, const GroundField& field, int tx,
         if (fdiv(C.x - m.grid.origin_mm, tile_mm) != tx || fdiv(C.z - m.grid.origin_mm, tile_mm) != tz || ribbon_band(p) != band) {
             continue;
         }
+        ids.push_back(static_cast<std::uint32_t>(pi));
+    }
+    ribbon_mesh(m, field, ids, lod, out);
+    return out;
+}
+
+std::vector<std::vector<std::uint32_t>> ribbon_buckets(const WaterModel& m) {
+    const int tiles = surface_tiles(m);
+    std::vector<std::vector<std::uint32_t>> lists(static_cast<std::size_t>(tiles) * static_cast<std::size_t>(tiles) * 3);
+    const std::int64_t tile_mm = SURFACE_TILE_M * 1000;
+    for (std::size_t pi = 0; pi < m.net.pieces.size(); ++pi) {
+        const Piece& p = m.net.pieces[pi];
+        if (p.kind == PieceKind::channel) {
+            continue;
+        }
+        const int k = static_cast<int>(p.cell);
+        const PointMm C = cell_centre_mm(m.n, k % m.n, k / m.n);
+        const std::int64_t tx = fdiv(C.x - m.grid.origin_mm, tile_mm);
+        const std::int64_t tz = fdiv(C.z - m.grid.origin_mm, tile_mm);
+        if (tx < 0 || tz < 0 || tx >= tiles || tz >= tiles) {
+            continue;
+        }
+        lists[static_cast<std::size_t>((tz * tiles + tx) * 3 + ribbon_band(p))].push_back(static_cast<std::uint32_t>(pi));
+    }
+    return lists;
+}
+
+void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const std::uint32_t> pieces, int lod, WaterMeshData& out) {
+    const GroundFn ground = [&field](float X, float Z) { return ground_drawn(field, X, Z); };
+    const float lift = lod == 0 ? RIBBON_LIFT_M : RIBBON_LIFT_LOD1_M;
+    for (const std::uint32_t pi : pieces) {
+        const Piece& p = m.net.pieces[pi];
+        const float anchor_x = static_cast<float>(p.p[2].x) / 1000.0f;
+        const float anchor_z = static_cast<float>(p.p[2].z) / 1000.0f;
+        const float base_speed = static_cast<float>(river_speed_mms(p.cls)) / 1000.0f;
         const bool entry = p.kind == PieceKind::entry;
         auto secs = sections_with_hits(p, m.grid, lod);
         if (entry) {
@@ -1339,6 +1373,8 @@ WaterMeshData ribbon_tile(const WaterModel& m, const GroundField& field, int tx,
                 out.positions.insert(out.positions.end(), {ps[0], ps[1], ps[2]});
                 out.custom0.insert(out.custom0.end(), {t[0], t[1], speed, kind});
                 out.alpha.push_back(rs.alpha[static_cast<std::size_t>(v)]);
+                out.uv.insert(out.uv.end(), {anchor_x, anchor_z});
+                out.uv2.insert(out.uv2.end(), {static_cast<float>(lod), base_speed});
             }
         }
         const std::uint32_t across = lod == 0 ? 5u : 3u;
@@ -1354,7 +1390,6 @@ WaterMeshData ribbon_tile(const WaterModel& m, const GroundField& field, int tx,
             }
         }
     }
-    return out;
 }
 
 // --- Filter -------------------------------------------------------------------------------
@@ -1817,6 +1852,203 @@ std::string water_hud_text(std::optional<float> depth_m, std::string_view what, 
         return ", stream " + one_decimal(static_cast<double>(*ribbon_width_m)) + " m wide";
     }
     return {};
+}
+
+// --- Part 2: the shader, the level values and the HUD's water ---------------------------
+
+std::string water_shader_code() {
+    // 5.1: one lit shader, blend_mix, depth_draw_never, cull_back, the depth
+    // texture only (no screen texture, no SSR, no displacement).
+    return R"(shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_back, specular_schlick_ggx;
+
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
+uniform sampler2D normal_tex : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool sea = false;
+uniform vec3 sea_shallow = vec3(0.357, 0.612, 0.580);
+uniform vec3 sea_deep = vec3(0.1, 0.2, 0.3);
+uniform vec3 lake_shallow = vec3(0.310, 0.518, 0.471);
+uniform vec3 lake_deep = vec3(0.110, 0.204, 0.251);
+uniform vec3 river_shallow = vec3(0.369, 0.541, 0.478);
+uniform vec3 river_deep = vec3(0.141, 0.251, 0.247);
+uniform vec3 stained_shallow = vec3(0.431, 0.408, 0.267);
+uniform vec3 stained_deep = vec3(0.165, 0.133, 0.086);
+uniform vec2 wind = vec2(0.0, -1.0);
+uniform float fade_end = 1500.0;
+uniform float rough_floor = 0.0;
+uniform float time_fixed = -1.0;
+uniform float ribbon_lod0 = 300.0;
+global uniform vec3 unmapped_camera;
+
+varying vec3 w_pos;
+varying vec4 c0;
+varying float v_alpha;
+varying float v_base;
+
+vec3 lin3(vec3 c) {
+    return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+}
+
+vec2 turn30(vec2 d) {
+    return vec2(0.8660254 * d.x - 0.5 * d.y, 0.5 * d.x + 0.8660254 * d.y);
+}
+
+void vertex() {
+    w_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+    if (sea) {
+        c0 = vec4(wind, 0.0, -1.0);
+        v_alpha = 1.0;
+        v_base = 0.0;
+    } else {
+        c0 = CUSTOM0;
+        v_alpha = COLOR.a;
+        v_base = UV2.y;
+        if (CUSTOM0.w > 3.5) {
+            // 3.8 rule 6, per piece: LOD 0 while the piece's anchor is within
+            // ribbon_lod0 of the head (the same for both eyes), LOD 1 beyond;
+            // the other LOD's triangles collapse to a point.
+            bool near_head = distance(UV, unmapped_camera.xz) <= ribbon_lod0;
+            if ((UV2.x < 0.5) != near_head) {
+                VERTEX = vec3(0.0);
+                w_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+            }
+        }
+    }
+}
+
+void fragment() {
+    float kind = c0.w;
+    bool ribbon = kind > 3.5;
+    float dist = length(VERTEX);
+    // Thickness t along the view ray to the opaque surface behind (each eye
+    // reads its own depth layer).
+    float t = 100000.0;
+    if (!ribbon) {
+        float depth = texture(depth_tex, SCREEN_UV).r;
+        if (depth > 0.0) {
+            vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
+            behind.xyz /= behind.w;
+            t = max(length(behind.xyz) - dist, 0.0);
+        }
+    }
+    vec3 sh;
+    vec3 dp;
+    float len;
+    vec2 dir;
+    float sc1;
+    float sp1;
+    float sc2;
+    float sp2;
+    float strength;
+    float rough;
+    if (kind < -0.5) {
+        sh = sea_shallow; dp = sea_deep; len = 3.0;
+        dir = wind; sc1 = 7.0; sp1 = 0.35; sc2 = 19.0; sp2 = 0.20; strength = 0.30; rough = 0.06;
+    } else if (kind < 0.5 || (kind > 1.5 && kind < 2.5)) {
+        bool st = kind > 1.5;
+        sh = st ? stained_shallow : lake_shallow; dp = st ? stained_deep : lake_deep; len = st ? 1.0 : 2.0;
+        dir = wind; sc1 = 7.0; sp1 = 0.05; sc2 = 19.0; sp2 = 0.03; strength = 0.15; rough = 0.04;
+    } else if (!ribbon) {
+        bool st = kind > 2.5;
+        sh = st ? stained_shallow : river_shallow; dp = st ? stained_deep : river_deep; len = st ? 1.0 : 1.5;
+        dir = c0.xy; sc1 = 5.0; sp1 = c0.z; sc2 = 13.0; sp2 = 0.6 * c0.z; strength = 0.25; rough = 0.10;
+    } else {
+        bool st = kind > 4.5;
+        sh = st ? stained_shallow : river_shallow; dp = sh; len = 1.0;
+        dir = c0.xy; sc1 = 1.5; sp1 = c0.z; sc2 = 4.0; sp2 = 0.6 * c0.z; strength = 0.35;
+        rough = 0.10 + 0.12 * clamp((c0.z - v_base) / max(3.0 - v_base, 0.001), 0.0, 1.0);
+    }
+    float a = 1.0 - exp(-t / len);
+    float shore = smoothstep(0.0, 0.4, t);
+    vec3 colour = ribbon ? sh : mix(sh, dp, a);
+    // 5.3: two scrolling samples of the normal texture in world XZ.
+    float time = time_fixed >= 0.0 ? time_fixed : TIME;
+    float dl = length(dir);
+    dir = dl > 0.0001 ? dir / dl : vec2(0.0, -1.0);
+    vec2 p = w_pos.xz;
+    float k = strength * clamp((fade_end - dist) / max(fade_end - 300.0, 1.0), 0.0, 1.0);
+    if (!ribbon) {
+        k *= shore;
+    }
+    vec2 slope = vec2(0.0);
+    if (k > 0.0) {
+        // Past the fade end the surface is flat: no samples (most of the sea).
+        vec2 uv1 = (p - dir * sp1 * time) / sc1;
+        vec2 uv2 = (p - turn30(dir) * sp2 * time) / sc2;
+        vec3 n1 = textureGrad(normal_tex, uv1, dFdx(p) / sc1, dFdy(p) / sc1).rgb * 2.0 - 1.0;
+        vec3 n2 = textureGrad(normal_tex, uv2, dFdx(p) / sc2, dFdy(p) / sc2).rgb * 2.0 - 1.0;
+        slope = (n1.xy / max(n1.z, 0.1) + n2.xy / max(n2.z, 0.1)) * k;
+    }
+    vec3 nw = normalize(vec3(slope.x, 1.0, slope.y));
+    NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
+    float f = 0.02 + 0.98 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
+    float alpha = ribbon ? clamp(0.30 + 0.6 * f, 0.0, 1.0) : clamp(a + 0.6 * f * shore, 0.0, 1.0);
+    ALBEDO = lin3(colour);
+    ROUGHNESS = max(rough, rough_floor);
+    SPECULAR = 0.25;
+    METALLIC = 0.0;
+    if (kind < -0.5) {
+        // Far sea: 4 to 8 km to V3D-04's unlit deep colour.
+        float w = clamp((dist - 4000.0) / 4000.0, 0.0, 1.0);
+        ALBEDO *= 1.0 - w;
+        SPECULAR *= 1.0 - w;
+        EMISSION = lin3(dp) * w;
+        alpha = mix(alpha, 1.0, w);
+    }
+    ALPHA = alpha * v_alpha;
+}
+)";
+}
+
+WaterQuality water_quality(int fade_end_m, bool glint_soft) noexcept {
+    return WaterQuality{static_cast<float>(fade_end_m), glint_soft ? 0.10f : 0.0f};
+}
+
+std::array<float, 2> wind_vector(std::uint32_t code) noexcept {
+    const auto c = static_cast<std::size_t>(code & 7u);
+    const float dx = static_cast<float>(W_D8_DX[c]);
+    const float dz = static_cast<float>(W_D8_DY[c]);
+    const float l = std::sqrt(dx * dx + dz * dz);
+    return {dx / l, dz / l};
+}
+
+WaterHere water_here(const WaterModel& m, const GroundField& field, float X, float Z) {
+    WaterHere h;
+    if (m.grid.v == 0) {
+        return h;
+    }
+    const PointMm v{static_cast<std::int64_t>(std::llround(static_cast<double>(X) * 1000.0)),
+                    static_cast<std::int64_t>(std::llround(static_cast<double>(Z) * 1000.0))};
+    const LevelHit lh = level_query(m, field, X, Z);
+    if (lh.level) {
+        const float d = *lh.level - ground_drawn(field, X, Z);
+        if (d > 0.0f) {
+            h.depth = d;
+            if (lh.sea) {
+                h.what = "sea";
+            } else {
+                const float s = static_cast<float>(m.grid.s_mm) / 1000.0f;
+                const int xf = std::clamp(static_cast<int>(std::lround(X / s)) + m.grid.v / 2, 0, m.grid.v - 1);
+                const int yf = std::clamp(static_cast<int>(std::lround(Z / s)) + m.grid.v / 2, 0, m.grid.v - 1);
+                if (m.lake_of_vertex(xf, yf) >= 0) {
+                    h.what = "lake";
+                } else {
+                    const NearPiece np = m.nearest(v, true, false);
+                    h.what = np.piece >= 0 ? "river class " + std::to_string(m.net.pieces[static_cast<std::size_t>(np.piece)].cls) : "lake";
+                }
+            }
+            return h;
+        }
+    }
+    const NearPiece np = m.nearest(v, false, true);
+    if (np.piece >= 0) {
+        const Piece& p = m.net.pieces[static_cast<std::size_t>(np.piece)];
+        const std::int64_t w = width_at(p, np.hit);
+        if (2 * np.hit.r <= w) {
+            h.ribbon_width = static_cast<float>(w) / 1000.0f;
+        }
+    }
+    return h;
 }
 
 }  // namespace unmapped::terrain
