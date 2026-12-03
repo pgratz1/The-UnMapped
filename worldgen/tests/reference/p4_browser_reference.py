@@ -717,6 +717,17 @@ class Browser:
                 tag = "c%d %s" % (z, w.civ[z][1])
                 assert t_[len(pre):].startswith(tag), t_
                 out.append([lit(pre), ("tg", tag, CIV, z), lit(t_[len(pre) + len(tag):])])
+            elif t_.startswith("  vassals: ") and "; at the end: " in t_ and prr.V16:
+                # FA-01a 4.4 (revises L-V4): each vassal at the end a tagged segment "c<id> <name>", as allies:
+                head = t_.split("; at the end: ", 1)[0]
+                segs = [lit(head)]
+                r = prr.fa_rows(w)
+                now = sorted(q[1] for q in r.vassal_rows() if q[3] == cid and q[6] is None)
+                for k_, z in enumerate(now):
+                    segs.append(lit("; at the end: " if k_ == 0 else ", "))
+                    segs.append(("tg", "c%d %s" % (z, w.civ[z][1]), CIV, z))
+                assert "".join(x[1] for x in segs) == t_, t_
+                out.append(segs)
             elif t_.startswith("  vassals: ") and "; at the end: " in t_:
                 head, tail = t_.split("; at the end: ", 1)
                 segs = [lit(head)]
@@ -1388,8 +1399,12 @@ def main(argv):
             prr.use_version("0.34.0")
             use_groups("0.34.0")
             GENERATOR_VERSION = "0.34.0"
+        elif v == "0.35.0":   # FA-01a 4.2, 4.4: the notes and the named vassals, report v16; the groups unchanged
+            prr.use_version("0.35.0")
+            use_groups("0.34.0")
+            GENERATOR_VERSION = "0.35.0"
         elif v not in ("0.27.0", "0.28.0"):
-            raise SystemExit("--version: 0.23.0 to 0.34.0")
+            raise SystemExit("--version: 0.23.0 to 0.35.0")
     cmd, rest = argv[0], argv[1:]
     if cmd == "dump":
         if rest[1] == "groups":

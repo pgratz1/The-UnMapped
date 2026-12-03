@@ -727,13 +727,35 @@ inline std::vector<std::string> violations(const World& w, const Tuning& t) {
             K += w.val(x, "periods");
             if (I(*r, 5) + K * t.tribute_years > w.end_of.at(x)) out.push_back("6: e" + n(x) + "'s periods run past its year");
         }
+        // FA-01a 7.4 (validation F4, reading T-9 of docs/reviews/fa-01a-tests-notes.md): the count runs from the
+        // last reset the rows show: the bond's 121, the refusal of the last defiant town, the end of a lost
+        // rebellion of the bond (FA-01 5.3); a cession is right when that count is a multiple of defiance_max.
+        std::int64_t reset = I(*r, 7);
         for (const std::int64_t x : w.of("vassal_refused")) {
             if (!w.cites(x, I(*r, 7)) || w.val(x, "counted") != 1) continue;
+            for (const std::int64_t e : w.of("vassal_rebelled")) {
+                if (w.one(e, "rebel") != I(*r, 1) || w.one(e, "overlord") != I(*r, 3) || !(I(*r, 7) < e && e < x)) continue;
+                for (const std::int64_t d : w.of("war_declared")) {
+                    if (rebellion_of_war(w, d) != e) continue;
+                    const std::int64_t end = war_ending(w, d);
+                    if (end != 0 && end < x && ending_winner(w, end) == I(*r, 3) && end > reset) {
+                        reset = end;
+                        counted = 0;
+                    }
+                }
+            }
             ++counted;
+            bool ceded = false;
             for (const std::int64_t z : w.of("settlements_ceded")) {
-                if (w.cites(z, x) && (t.defiance_max == 0 || counted % t.defiance_max != 0)) {
+                if (!w.cites(z, x)) continue;
+                ceded = true;
+                if (t.defiance_max == 0 || counted % t.defiance_max != 0) {
                     out.push_back("7: kind 40 e" + n(z) + " cites refusal e" + n(x) + " at count " + n(counted));
                 }
+            }
+            if (ceded) {
+                reset = x;
+                counted = 0;
             }
         }
     }
@@ -762,8 +784,11 @@ inline std::vector<std::string> violations(const World& w, const Tuning& t) {
         // the pair's 126 only (another bond's 126 how 4 may cite the same ending as its overlord's last war end);
         // a bond that ended during the war (reading T-R26) has none
         std::vector<std::int64_t> freed;
-        for (const std::int64_t z : w.of("vassal_freed")) {
-            if (w.cites(z, end) && w.one(z, "vassal") == v && w.one(z, "overlord") == o) freed.push_back(z);
+        for (const std::int64_t z : w.of("vassal_freed")) {   // FA-01a 7.4 (validation F5): how 0 and 1 only
+            if (w.cites(z, end) && w.one(z, "vassal") == v && w.one(z, "overlord") == o &&
+                (w.val(z, "how") == 0 || w.val(z, "how") == 1)) {
+                freed.push_back(z);
+            }
         }
         bool held = false;
         for (const Row* r : w.vassal) {

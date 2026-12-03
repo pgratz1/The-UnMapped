@@ -2116,8 +2116,8 @@ def check_data(c):
     c.eq("4.1 nine gods in canonical order", [k for k, _ in gods],
          ["conquest", "craft", "death", "harvest", "lore", "oaths", "ruin", "war", "wild"])
     c.eq("4.1 three per camp", sorted(sum(1 for _k, d in gods if d["camp"] == x) for x in CAMPS), [3, 3, 3])
-    monsters = {k: v["wake"] for k, v in pdr.load_root("game/data", kinds=("monster",))["monster"]}
-    cultures = {k for k, _ in pdr.load_root("game/data", kinds=("culture",))["culture"]}
+    monsters = {k: v["wake"] for k, v in pdr.load_root_current("game/data", kinds=("monster",))["monster"]}
+    cultures = {k for k, _ in pdr.load_root_current("game/data", kinds=("culture",))["culture"]}
     for k, d in gods:
         c.eq("4.1 god %s passes its checks" % k, god_messages(k, d, monsters, cultures), [])
     bad = dict(gods[0][1], name_culture="dwarf", domain="creation", title="Red", monsters=["ymrach"],
@@ -2151,7 +2151,7 @@ def check_data(c):
     for cul, forms in sorted(pdr.CULTURE_FORMS_030.items()):
         for f, field in zip(forms, pdr.CULTURE_FORM_FIELDS_030):
             c.ok("4.4 %s.%s 1 to 8 god_forms" % (cul, field), 1 <= len(f) <= 8 and all(god_form_ok(s) for s in f))
-    root = pdr.load_root("game/data", kinds=("history", "culture", "god"))
+    root = pdr.load_root_current("game/data", kinds=("history", "culture", "god"))
     h = dict(root["history"])
     c.eq("4.2 the history root has pantheon and creator_title", ("pantheon" in h, h["chronology"]["creator_title"]),
          (True, "the Maker of {plural}"))
@@ -2164,13 +2164,13 @@ def check_data(c):
 def check_render(c):
     """16 item 9: every new template at each value form, {g:titled}, the changed templates of 12.3 to 12.6."""
     pe.use_version(VERSION)
-    dat = pdr.load_root("game/data")
+    dat = pdr.load_root_current("game/data")
     report = [(e["kind"], e["salience"], e["template"]) for e in dict(dat["history"])["report"]["events"]]
     cat = {k["key"]: k for k in pe.event_catalogue(report)}
     for key in list(KINDS.values()) + ["delving_deepened", "warren_delved", "hold_lost", "ally_aided_hold",
                                        "tower_founded"]:
         c.eq("8.2 %s passes template_problem" % key, pe.template_problem(cat[key], cat[key]["templ"]), None)
-    c.eq("8.1 kinds 100 to 110", [(k["id"], k["key"], k["caused"]) for k in pe.COMPILED if k["id"] >= 100],
+    c.eq("8.1 kinds 100 to 110", [(k["id"], k["key"], k["caused"]) for k in pe.COMPILED if 100 <= k["id"] <= 110],
          [(i, KINDS[i], 0 if i <= 104 else 1) for i in range(100, 111)])
     names = {(GOD, 1): "Saene", (GOD, 12): "Ormala", (GOD, 14): "Thorvald", (GOD, 15): "Hethra", (GOD, 3): "Kruskux",
              (CIV, 1): "The Gub Horde", (CIV, 2): "The Kingdom of Harl", (CIV, 3): "The Hold of Durn",
