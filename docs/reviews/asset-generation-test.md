@@ -129,7 +129,9 @@ Paul looked at and handled all 30 props, their variants and the four references 
 - Some props rejected here are usable in his view; he named the glass bottle in both versions.
 - Texture faults such as the clay jug's are visible but "not really that distracting in practice".
 
-So the acceptance rule used in this report, judged from close still images, was stricter than the headset needs, and the 60% acceptance rate understates what is usable. Faults of shape (a wrong wheel count, a wrong silhouette) still matter; faults of texture at the scale of a seam or a patch matter much less at arm's length. Paul gave no verdict prop by prop beyond the ones named, so no new rate is stated.
+So the acceptance rule used in this report, judged from close still images, was stricter than the headset needs, and the 60% acceptance rate understates what is usable. Faults of shape (a wrong wheel count, a wrong silhouette) still matter; faults of texture at the scale of a seam or a patch matter much less at arm's length. Paul then ruled on the rest of this report's rejects: he rejects the anvil and the bellows and accepts the clay jug, candlestick, trestle table, chest, tongs, grindstone, round shield and glass bottle.
+
+**Paul's count: 25 of 30 usable (83%)**, against 18 of 30 (60%) by this report's rule. Rejected by Paul: broom, hand cart, bed, anvil, bellows. The attempts and times of "Results" are unchanged; the eight props he added are judged on the last attempt made for each, so with his rule fewer attempts would have been spent.
 
 ## Part 2: the sourced kit
 
