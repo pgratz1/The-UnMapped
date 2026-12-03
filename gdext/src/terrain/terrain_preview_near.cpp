@@ -196,6 +196,10 @@ struct Range {
     float margin;
     bool fade;
     bool dither = false;  // real models: begin and end are the nominal switch of the shader's dither
+    // Headset feedback 3 (M): begin or end is the model-to-impostor switch
+    // (scaled by --impostor-scale, not --lod-scale).
+    bool imp_in = false;
+    bool imp_out = false;
 };
 
 Range near_range(int kind, int lod) {
@@ -449,12 +453,12 @@ void TerrainPreview::near_attach(int q, NearResult& result) {
     auto add_node_box = [&](godot::Node3D* parent, std::vector<godot::MultiMeshInstance3D*>& list, const godot::String& name,
                             const godot::Ref<godot::ArrayMesh>& mesh, const godot::PackedFloat32Array& buffer, std::uint32_t n, Range r,
                             bool cast, const godot::AABB& bbox, bool shadows_only = false, bool tile = false) {
-        if (lod_scale_pm_ != 1000) {
+        if (lod_scale_pm_ != 1000 || impostor_scale_pm_ != 1000) {
             // V3D-10 8.2 --lod-scale: every model LOD distance, as the
-            // shaders' unmapped_lod_scale does for the dithered switches.
-            const float s = lod_scale();
-            r.begin *= s;
-            r.end *= s;
+            // shaders' unmapped_lod_scale does for the dithered switches;
+            // headset feedback 3 (M): the impostor's switch by its own scale.
+            r.begin *= r.imp_in ? impostor_scale() : lod_scale();
+            r.end *= r.imp_out ? impostor_scale() : lod_scale();
         }
         if (r.dither && tile) {
             // Headset feedback 2 (K): the shader switches LOD 0 and 1 per
@@ -548,7 +552,7 @@ void TerrainPreview::near_attach(int q, NearResult& result) {
         // LOLIPOP LOD 1 (up to 6,000 triangles) cast 25 M triangles a frame.
         for (int lod = 0; lod < 2 && lod < static_cast<int>(vm.lods.size()); ++lod) {
             const std::array<float, 2> sw = terrain::lod_switch(vm.slot, lod);
-            const Range r{sw[0], sw[1], 0.0f, false, true};
+            const Range r{sw[0], sw[1], 0.0f, false, true, false, lod == 1};
             const godot::String name = "n" + godot::String::num_int64(q) + "s" + godot::String::num_int64(vm.slot) + "v" +
                                        godot::String::num_int64(vm.variant) + "l" + godot::String::num_int64(lod);
             add_tiled(near_root_, nodes, name, vm.lods[static_cast<std::size_t>(lod)], data, r, shadows && lod == 0, terrain::lod_tiles_per_side(lod));
@@ -560,7 +564,7 @@ void TerrainPreview::near_attach(int q, NearResult& result) {
         if (data.empty() || ic.near_mesh.is_null()) {
             continue;
         }
-        const Range r{ic.near_switch[0], ic.near_switch[1], 0.0f, false, true};
+        const Range r{ic.near_switch[0], ic.near_switch[1], 0.0f, false, true, true, false};
         add_node(near_root_, nodes, "n" + godot::String::num_int64(q) + "i" + godot::String::num_int64(c), ic.near_mesh, to_buffer(data),
                  static_cast<std::uint32_t>(data.size() / 16), r, shadows && c < 4);
     }
@@ -572,7 +576,7 @@ void TerrainPreview::near_attach(int q, NearResult& result) {
         }
         const std::array<float, 2> sw = terrain::lod_switch(c == 0 ? 0 : c == 1 ? 3 : c == 2 ? 19 : 8, 1);
         add_node_box(near_root_, nodes, "n" + godot::String::num_int64(q) + "h" + godot::String::num_int64(c), ic.shadow_mesh, to_buffer(data),
-                     static_cast<std::uint32_t>(data.size() / 16), Range{sw[0], sw[1], 0.0f, false, true}, true, aabb, true);
+                     static_cast<std::uint32_t>(data.size() / 16), Range{sw[0], sw[1], 0.0f, false, true, false, true}, true, aabb, true);
     }
     for (int set = 0; set < terrain::DRAW_SETS; ++set) {
         const auto k = static_cast<std::size_t>(set);
@@ -600,7 +604,8 @@ void TerrainPreview::near_attach(int q, NearResult& result) {
             const godot::String name =
                 "n" + godot::String::num_int64(q) + "s" + godot::String::num_int64(set) + "l" + godot::String::num_int64(lod);
             const std::array<float, 2> sw = terrain::lod_switch(set, lod);
-            const Range r{sw[0], sw[1], 0.0f, false, true};
+            const bool imp = sp.kind != terrain::ROCK_KIND;
+            const Range r{sw[0], sw[1], 0.0f, false, true, imp && lod == 2, imp && lod == 1};
             if (lod <= 1) {
                 add_tiled(near_root_, nodes, name, lods[static_cast<std::size_t>(lod)], result.buffers[k], r, cast, terrain::lod_tiles_per_side(lod));
             } else {

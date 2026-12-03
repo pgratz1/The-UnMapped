@@ -226,6 +226,9 @@ void TerrainPreview::_ready() {
             // V3D-10 8.2: the LOD switch scale (--lod-scale), 1 at flat.
             godot::RenderingServer::get_singleton()->global_shader_parameter_add(LOD_SCALE_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_FLOAT,
                                                                                 1.0f);
+            // Headset feedback 3 (M): the model-to-impostor switch's own scale.
+            godot::RenderingServer::get_singleton()->global_shader_parameter_add(IMPOSTOR_SCALE_GLOBAL,
+                                                                                godot::RenderingServer::GLOBAL_VAR_TYPE_FLOAT, 1.0f);
             camera_global_added = true;
         }
     }
@@ -449,7 +452,8 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
                     refuse("--stereo-proxy " + text + terrain::STEREO_SIZE_REFUSAL);
                 }
             }
-        } else if (arg == "--shadow-distance" || arg == "--far-end" || arg == "--lod-scale" || arg == "--render-scale") {
+        } else if (arg == "--shadow-distance" || arg == "--far-end" || arg == "--lod-scale" || arg == "--render-scale" ||
+                   arg == "--impostor-scale") {
             const godot::String text = has_one ? args[++i] : godot::String();
             const std::string t = to_utf8(text);
             if (arg == "--shadow-distance") {
@@ -461,6 +465,11 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
                 qover_.far_end = terrain::parse_int_range(t, 1000, 6000);
                 if (!qover_.far_end) {
                     refuse(arg + godot::String(" ") + text + terrain::FAR_END_REFUSAL);
+                }
+            } else if (arg == "--impostor-scale") {
+                qover_.impostor_scale = terrain::parse_int_range(t, 100, 2000);
+                if (!qover_.impostor_scale) {
+                    refuse(arg + godot::String(" ") + text + terrain::IMPOSTOR_SCALE_REFUSAL);
                 }
             } else if (arg == "--lod-scale") {
                 qover_.lod_scale = terrain::parse_int_range(t, 100, 2000);
@@ -1412,7 +1421,8 @@ bool TerrainPreview::make_terrain() {
                 a->set("visibility_layers", 1);
                 if (real) {
                     // Two LODs (terrain_preview_models.cpp): LOD 1 to 150 m, the impostor to 6,000 (3,000).
-                    a->set("lod0_range", sp.near[1].end);
+                    // Headset feedback 3 (M): LOD 1 drawn as far as the shader may keep it.
+                    a->set("lod0_range", sp.near[1].end * std::max(1.0f, impostor_scale()));
                     a->set("lod1_range", sp.far_last_end);
                     a->set("cast_shadows", veg_shadows_on() ? 1 : 0);
                     if (veg_shadows_on()) {

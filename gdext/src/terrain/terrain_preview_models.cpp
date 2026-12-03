@@ -138,8 +138,11 @@ std::string lod_fade_glsl(Part part) {
         case Part::declarations:
             return R"(global uniform vec3 unmapped_camera;
 global uniform float unmapped_lod_scale;
+global uniform float unmapped_impostor_scale;
 uniform float lod_in = 0.0;
 uniform float lod_out = 0.0;
+uniform bool lod_in_impostor = false;
+uniform bool lod_out_impostor = false;
 uniform float lod_spread = )" + std::to_string(terrain::LOD_SPREAD) + R"(;
 uniform float lod_soft = )" + std::to_string(terrain::LOD_SOFT) + R"(;
 varying flat vec2 lod_fade;
@@ -153,9 +156,9 @@ varying flat vec2 lod_fade;
 		lh *= 668265263u;
 		lh ^= lh >> 16u;
 		float lk = 1.0 + lod_spread * (float(lh & 65535u) / 65535.0 - 0.5);
-		float ld = distance(lo, unmapped_camera) / unmapped_lod_scale;
-		float si = lod_in * lk;
-		float so = lod_out * lk;
+		float ld = distance(lo, unmapped_camera);
+		float si = lod_in * lk * (lod_in_impostor ? unmapped_impostor_scale : unmapped_lod_scale);
+		float so = lod_out * lk * (lod_out_impostor ? unmapped_impostor_scale : unmapped_lod_scale);
 		lod_fade = vec2(lod_in > 0.0 ? smoothstep(si * (1.0 - lod_soft), si * (1.0 + lod_soft), ld) : 1.0,
 		                lod_out > 0.0 ? 1.0 - smoothstep(so * (1.0 - lod_soft), so * (1.0 + lod_soft), ld) : 1.0);
 		if (lod_fade.x <= 0.0 || lod_fade.y <= 0.0) {
@@ -816,20 +819,25 @@ bool TerrainPreview::build_real_models() {
     // Second tuning round: each LOD's mesh is a copy whose materials carry
     // its own switch distances; V3D-09: copies shared by every variant of a
     // pack (one material per pack and switch, D1).
-    std::map<std::tuple<std::uint64_t, float, float>, godot::Ref<godot::ShaderMaterial>> switched;
-    auto with_switch = [&switched](const godot::Ref<godot::ArrayMesh>& src, float in_m, float out_m) {
+    // Headset feedback 3 (M): a switch from or to the impostor scales by
+    // unmapped_impostor_scale instead of unmapped_lod_scale.
+    std::map<std::tuple<std::uint64_t, float, float, bool, bool>, godot::Ref<godot::ShaderMaterial>> switched;
+    auto with_switch = [&switched](const godot::Ref<godot::ArrayMesh>& src, float in_m, float out_m, bool in_imp = false,
+                                   bool out_imp = false) {
         godot::Ref<godot::ArrayMesh> m = src->duplicate();
         for (int32_t si = 0; si < m->get_surface_count(); ++si) {
             const godot::Ref<godot::ShaderMaterial> mat = m->surface_get_material(si);
             if (mat.is_null()) {
                 continue;
             }
-            const auto key = std::make_tuple(static_cast<std::uint64_t>(mat->get_instance_id()), in_m, out_m);
+            const auto key = std::make_tuple(static_cast<std::uint64_t>(mat->get_instance_id()), in_m, out_m, in_imp, out_imp);
             auto it = switched.find(key);
             if (it == switched.end()) {
                 godot::Ref<godot::ShaderMaterial> c = mat->duplicate();
                 c->set_shader_parameter("lod_in", in_m);
                 c->set_shader_parameter("lod_out", out_m);
+                c->set_shader_parameter("lod_in_impostor", in_imp);
+                c->set_shader_parameter("lod_out_impostor", out_imp);
                 it = switched.emplace(key, c).first;
             }
             m->surface_set_material(si, it->second);
@@ -1047,7 +1055,8 @@ bool TerrainPreview::build_real_models() {
         const std::vector<godot::Ref<godot::ArrayMesh>> base = out;
         for (std::size_t l = 0; l < out.size(); ++l) {
             const std::array<float, 2> sw = terrain::lod_tile_switch(a.slot, static_cast<int>(l));  // headset feedback 2 (K)
-            out[l] = with_switch(base[l], sw[0], sw[1]);
+            const bool imp = sp.kind != terrain::ROCK_KIND;  // the LOD 1 to 2 switch is the impostor's
+            out[l] = with_switch(base[l], sw[0], sw[1], imp && l == 2, imp && l == 1);
         }
         // V3D-09: the variant.
         int v = 0;
@@ -1098,7 +1107,8 @@ bool TerrainPreview::build_real_models() {
         if (sp.far_last_end > 0.0f) {
             godot::Node3D* sroot = memnew(godot::Node3D);
             sroot->set_name(to_godot(a.name));
-            models_.far_meshes[slot] = {with_switch(base[1], 0.0f, sp.near[1].end), with_switch(base.back(), sp.near[1].end, 0.0f)};
+            models_.far_meshes[slot] = {with_switch(base[1], 0.0f, sp.near[1].end, false, true),
+                                        with_switch(base.back(), sp.near[1].end, 0.0f, true, false)};
             for (std::size_t l = 0; l < 2; ++l) {
                 godot::MeshInstance3D* mi = memnew(godot::MeshInstance3D);
                 mi->set_name(godot::String("MeshLOD") + godot::String::num_int64(static_cast<int64_t>(l)));

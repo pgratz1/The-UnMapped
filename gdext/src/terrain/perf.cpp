@@ -447,6 +447,12 @@ QualitySettings quality_settings(Quality level) noexcept {
         s.instance_cap = 1000000;
         s.far_end = 4000;
         s.lod_scale = 500;  // reduction round 1 (was 700): the 2048 rough spot, LOD 1 dominated
+        // Headset feedback 3 (M): billboards seen across a clearing; the
+        // model-to-impostor switch at 120 m for trees (was 75 m by
+        // lod_scale), 64 m for shrubs (was 40). Stereo proxy, seed 42 at
+        // 1024 (Xvfb): triangles max +17 % walk, +28 % rough, +42 % fly
+        // against 500; 1000 (150 m) gave +33, +63 and +81 %.
+        s.impostor_scale = 800;
         s.fog = true;
         // Headset feedback 1: the Quest 3 under SteamVR asks for 2368 x 2536
         // per eye (the proxy assumed 2064 x 2208); 0.87 draws the proxy's
@@ -480,6 +486,7 @@ ResolvedQuality resolve_quality(Quality level, const QualityOverrides& g) {
     take(g.instance_cap, s.instance_cap, "instance-cap");
     take(g.far_end, s.far_end, "far-end");
     take(g.lod_scale, s.lod_scale, "lod-scale");
+    take(g.impostor_scale, s.impostor_scale, "impostor-scale");
     take(g.fog, s.fog, "fog");
     take(g.render_scale, s.render_scale, "render-scale");
     take(g.alpha_edge, s.alpha_edge, "alpha-edge");

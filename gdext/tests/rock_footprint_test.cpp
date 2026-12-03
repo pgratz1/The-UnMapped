@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "terrain/perf.hpp"
 #include "terrain/species.hpp"
 #include "terrain/vegetation.hpp"
 
@@ -105,4 +106,16 @@ TEST_CASE("U150 settle_foot: the ground line's ring at the drawn ground") {
     in.scale_pm = 1500;
     instance_floats(in, 0, 0, 1.0f, f);
     CHECK(std::abs(settle_foot(g, f, foot, {}, 1.0f, 20.0f, ring, 0.3f) - (20.0f - 0.45f)) < 1e-4f);
+}
+
+TEST_CASE("U151 quality: the impostor switch's own scale") {
+    CHECK(quality_settings(Quality::flat).impostor_scale == 1000);
+    CHECK(quality_settings(Quality::vr).impostor_scale == 800);
+    CHECK(quality_settings(Quality::vr).lod_scale == 500);
+    QualityOverrides o;
+    o.impostor_scale = 1300;
+    const ResolvedQuality r = resolve_quality(Quality::vr, o);
+    CHECK(r.settings.impostor_scale == 1300);
+    REQUIRE(r.overrides.size() == 1);
+    CHECK(r.overrides[0] == "impostor-scale");
 }

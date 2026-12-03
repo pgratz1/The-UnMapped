@@ -718,6 +718,7 @@ public:
     bool cycle_quality();
     [[nodiscard]] bool veg_shadow_cards() const noexcept { return veg_cards_; }
     [[nodiscard]] float lod_scale() const noexcept { return static_cast<float>(lod_scale_pm_) / 1000.0f; }
+    [[nodiscard]] float impostor_scale() const noexcept { return static_cast<float>(impostor_scale_pm_) / 1000.0f; }
     [[nodiscard]] int far_end() const noexcept { return far_end_; }
     [[nodiscard]] const godot::Ref<StereoProxyInterface>& stereo_interface() const noexcept { return stereo_; }
     // A proxy interface of the given eye size, initialised and added to the
@@ -725,6 +726,7 @@ public:
     static godot::Ref<StereoProxyInterface> make_stereo_interface(int eye_w, int eye_h);
     static void drop_stereo_interface(const godot::Ref<StereoProxyInterface>& iface);
     static constexpr const char* LOD_SCALE_GLOBAL = "unmapped_lod_scale";
+    static constexpr const char* IMPOSTOR_SCALE_GLOBAL = "unmapped_impostor_scale";  // headset feedback 3 (M)
 
     // Key T: vegetation on or off (enabled on every mesh asset). Key G:
     // reopen the world with the other ground, keeping the camera. Both do
@@ -1109,6 +1111,7 @@ private:
     bool veg_cards_ = true;
     int far_end_ = 6000;
     int lod_scale_pm_ = 1000;
+    int impostor_scale_pm_ = 1000;  // headset feedback 3 (M): --impostor-scale
     int render_scale_pm_ = 1000;
     std::optional<std::array<int, 2>> stereo_size_;
     godot::Ref<StereoProxyInterface> stereo_;

@@ -244,6 +244,10 @@ struct QualitySettings {
     std::uint64_t instance_cap = 2000000;
     int far_end = 6000;
     int lod_scale = 1000;
+    // Headset feedback 3 (M): the scale of the switch from model (LOD 1) to
+    // impostor card alone (per mille of the nominal 150 m for trees, 80 m
+    // for shrubs); lod_scale scales the other model switches.
+    int impostor_scale = 1000;
     bool fog = true;
     int render_scale = 1000;
     AlphaEdge alpha_edge = AlphaEdge::scissor;
@@ -266,6 +270,7 @@ struct QualityOverrides {
     std::optional<std::uint64_t> instance_cap;
     std::optional<int> far_end;
     std::optional<int> lod_scale;
+    std::optional<int> impostor_scale;
     std::optional<bool> fog;
     std::optional<int> render_scale;
     std::optional<AlphaEdge> alpha_edge;
@@ -302,6 +307,7 @@ inline constexpr const char* VEG_SHADOWS_REFUSAL = ": on, cards or off";
 inline constexpr const char* ON_OFF_REFUSAL = ": on or off";
 inline constexpr const char* FAR_END_REFUSAL = ": a whole number from 1000 to 6000";
 inline constexpr const char* LOD_SCALE_REFUSAL = ": a whole number from 100 to 2000";
+inline constexpr const char* IMPOSTOR_SCALE_REFUSAL = ": a whole number from 100 to 2000";
 inline constexpr const char* RENDER_SCALE_REFUSAL = ": a whole number from 500 to 1000";
 // a2c is refused in this part (it needs MSAA and the foliage shaders' edge:
 // step 2's ablation builds it).

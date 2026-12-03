@@ -60,6 +60,7 @@ void TerrainPreview::apply_quality_settings(const terrain::QualitySettings& q) {
     }
     far_end_ = q.far_end;
     lod_scale_pm_ = q.lod_scale;
+    impostor_scale_pm_ = q.impostor_scale;
     fog_on_ = q.fog;
     render_scale_pm_ = q.render_scale;
 }
@@ -76,6 +77,7 @@ terrain::QualitySettings TerrainPreview::quality_in_force() const {
     q.instance_cap = instance_cap_;
     q.far_end = far_end_;
     q.lod_scale = lod_scale_pm_;
+    q.impostor_scale = impostor_scale_pm_;
     q.fog = fog_on_;
     q.render_scale = render_scale_pm_;
     q.alpha_edge = terrain::AlphaEdge::scissor;
@@ -94,6 +96,7 @@ void TerrainPreview::apply_quality_runtime() {
     // 8.2: the 3D render scale (bilinear) and the LOD switch scale. At flat
     // both are 1, Godot's and the shaders' defaults.
     godot::RenderingServer::get_singleton()->global_shader_parameter_set(LOD_SCALE_GLOBAL, static_cast<float>(lod_scale_pm_) / 1000.0f);
+    godot::RenderingServer::get_singleton()->global_shader_parameter_set(IMPOSTOR_SCALE_GLOBAL, impostor_scale());
     if (godot::Viewport* vp = get_viewport(); vp != nullptr && render_scale_pm_ != 1000) {
         vp->set_scaling_3d_mode(godot::Viewport::SCALING_3D_MODE_BILINEAR);
         vp->set_scaling_3d_scale(static_cast<float>(render_scale_pm_) / 1000.0f);
