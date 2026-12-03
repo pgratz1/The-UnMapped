@@ -1,0 +1,353 @@
+# V3D-12 Water
+
+Status: **r2, approved by Paul on 2026-12-02** (Q-V3D-12-1 rejected and replaced by the rules of r2; Q2 to Q8 accepted as recommended). r2: narrow streams are ribbons at their true width that start as 0.4 m trickles (3.3, 3.8).
+
+Twelfth stage of the 3D terrain viewer track, on top of V3D-11 r1 and its headset feedback rounds ("V3D-0n m" refers to their sections). It answers Paul in the headset: "right now the water is fully opaque so most of the beach/riverside is just obscured with water color", his earlier "water looks strange in VR without detail", and his ruling on r1: "we'll need some way to show the beginnings of rivers on the mountains as being little trickles not 8m wide rivers."
+
+**No world change.** The stage reads `world.db` through the `worldgen` public API and writes nothing to it or to the source tree. Nothing under `worldgen/`, `tools/worldgen-cli/`, `game/data/` or the schema changes. C++ only; Godot 4.7.2, godot-cpp 10.0.0 and Terrain3D 1.1.0 as vendored, unpatched; no new dependency and no new asset file (the normal texture is generated, 5.3). Owner: viewer engineer.
+
+**Not in this stage:** waterfalls and rapids; foam, surf and breaking waves; caustics; refraction; the view from under water (7); swimming and diving; boats; tides; weather, rain and ice; splashes and sound; standing pools in fen and marsh ground (design: "standing water"); river names; any change to the 2D viewer.
+
+## 1. Purpose
+
+Draw sea, lakes and rivers as water over ground. Today the sea is an opaque unshaded plane at 0 m (V3D-02 7, V3D-04 6), a lake is the height field raised to its surface and painted with the lake colour, and a river is ground paint over whole 16 m cells. After this stage: lake beds and river channels are part of the ground, a transparent water surface lies over them, its opacity grows with the water's thickness so shallows show sand, silt and gravel and the deep reads as solid colour, the shore line has no hard edge, the surface moves (waves with the wind, rivers with their flow) and reflects the sky and the sun, and trees stay out of the water. Streams too narrow for the ground mesh to carve are thin ribbons of clear running water on the ground at their true width, beginning as trickles at their sources. The same techniques serve flat screen and VR, at a cost VR can bear.
+
+## 2. Parts
+
+| Area | Files | Contents |
+| --- | --- | --- |
+| water core (plain C++, `unmapped_terrain_core`) | `gdext/src/terrain/water.hpp`, `.cpp` (new) | tables of 3.3; widths, tracing, levels and carving (3.3 to 3.6); the level grid and its query (3.7); ribbon geometry (3.8); lake rules (3.2); the vegetation filter (4.3); camera floors (7); `water_alpha` and the colour table (5.2); the normal texture (5.3); `--at-water` (8.2); option parsing and status text |
+| ground | `detail.*`, `ground.*`, `terrain_data.*` | lake beds (3.2), carving inside the bands, bed paint and wet band (4.1, 4.2) |
+| scene | `terrain_preview_water.cpp` (new), `terrain_preview.cpp` | the sea material, the inland water and ribbon meshes, the shader, key O, status, bench, HUD |
+| perf | `perf.*`, `gdext/tools/perf_bench.sh` | paths P-shore, P-river and P-stream (6.4) |
+| tests | `gdext/tests/water_test.cpp`; `terrain_check_water.cpp` | U146 to U161, T114 to T122 (9) |
+
+## 3. What is water
+
+### 3.1 Data read
+
+Layers (P1-02 3): `water` (0 dry, 1 river, 2 lake, 3 ocean), `water_depth` (dm), `flow_dir` (D8, 8 on ocean), `flow_accum` A (u32 cells, new to the viewer: order of 3.5 and width of 3.3), `river` (class 1 to 15), `lake` (u32 id, new to the viewer); `elevation` e (dm); the `climate` row's `wind_toward` (D8 code). Every layer is optional as today: without `water` nothing of this stage is drawn but the sea; without `river`, `flow_dir` or `flow_accum` rivers stay painted as V3D-02 5.2; without `lake` lakes are grouped by 4-connected `water` 2 cells of equal e + d (e + d is constant per lake, P1-02 invariant 11). Without the wind, waves move toward NE (code 7) and the status says so.
+
+**River threshold T** (cells; P1-02 4, `river_min_area_m2` 125000 gives 489) is not in the world file. The viewer takes T = the smallest A over cells of `river` class 1 (W81). A river cell has T ≤ A, so this is T or a little above it.
+
+Coordinates in this section are integers: positions in mm (cell (x, y) centre at (16000 (x − N/2), 16000 (y − N/2)), as `cell_to_world` × 1000), heights in mm. Heights are **world heights before `--relief`**; every height written to the field or a mesh is mapped by `Relief::map` last (V3D-11 relief preview), so lakes and rivers scale with their land and every classification reads world heights. s is the fine field spacing in mm (4000 by default, `--ground-detail`).
+
+### 3.2 Sea and lakes
+
+- **Sea:** surface Y = 0 (sea level, never scaled), the existing 800 km plane with the material of 5. Its extent is unchanged; the shore line is where the drawn ground crosses 0.
+- **Lake beds:** coarse heights under lakes become the bed: `hd(c) = e` everywhere (was e + d where e > 0 and d > 0; V3D-06 4, V3D-01 5.2). The lake's level is L = 100 (e + d) mm, one value per lake. Every land cell next to a lake has e ≥ L / 100 (P1-02 H3's flood level), so the upsampled ground crosses L between a lake cell and its land neighbours and gives the shore line. Lake quads keep V3D-06's rule of no detail noise.
+- **Lake surface:** a fine vertex v belongs to lake ℓ when any coarse cell (i + di, j + dj), di, dj ∈ {−1, 0, 1, 2}, with (i, j) = v's upsampling cell (V3D-06 4), is a cell of ℓ (several lakes: lowest id). Its level W(v) = L_ℓ. Lakes win over rivers.
+
+### 3.3 River tables and widths (normative)
+
+| Class c | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 to 15 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| hydraulic width at the class's lower bound A = T 2^(c−1) (dm) | 20 | 28 | 40 | 57 | 80 | 113 | 160 | 226 | 320 | 453 | 640 |
+| centre depth D (mm) = min(2500, 400 + 150 (c − 1)) | 400 | 550 | 700 | 850 | 1000 | 1150 | 1300 | 1450 | 1600 | 1750 | 1900 to 2500 |
+| flow speed v (m/s) = min(1.2, 0.3 + 0.07 c) | 0.37 | 0.44 | 0.51 | 0.58 | 0.65 | 0.72 | 0.79 | 0.86 | 0.93 | 1.0 | 1.07 to 1.2 |
+
+**Width is continuous, not per class** (r2), so it never steps where a class changes:
+
+```
+wA(A)  = min(64000, isqrt(floor(4 000 000 * A / T)))            mm, int64; wA(T) = 2000
+w(node) = 400 + floor((wA(A_node) - 400) * min(U_node, 1 500 000) / 1 500 000)   mm
+```
+
+**Taper.** U is the stream length from its farthest source, in mm, computed in the order of 3.5 pass 1: a source has U(C_k) = 0; U(O_k) = max over k's in-nodes of U(I) + h(in-node → C_k) + h(C_k → O_k), with h = 8000 for an orthogonal half step and 11314 for a diagonal one (a source: U(O_k) = h(C_k → O_k)); an in-node from river cell u has U(O_u), from a lake U = 1 500 000 (lake outlets are full width). A_node: A_u at in-node from river cell u, A_k at O_k and at a source's C_k; a lake in-node uses A_k. So every stream begins as a **0.4 m trickle** and reaches its hydraulic width 1.5 km downstream. On the hydrology data: a source drains A ≥ T, 0.125 km², whose hydraulic width is 2 m; the taper, not a lower table, gives the trickle, so wide rivers keep r1's widths. w never falls downstream (A rises strictly, U never falls). Width along a piece at fraction f = (j b + a) / (4 b) (3.5): w = w(I) + floor((w(O) − w(I)) (j b + a) / (4 b)); half width hw = floor(w / 2).
+
+**Ribbon or channel** (per piece, 3.4): a **channel** (carved, 3.5 to 3.7) when w(I) ≥ 2 s (8 m at the default spacing; the channel then spans two vertices); else a **ribbon** (3.8). Since w never falls, a stream is ribbon down to one node and channel from there on. The first channel piece downstream of a ribbon piece (its in-node from a river cell whose pieces are all ribbons, or a source) is an **entry piece**.
+
+### 3.4 Tracing (normative)
+
+For each river cell k (`water` 1, class c ≥ 1) in index order, with downstream cell d = k + D8[`flow_dir`[k]] and centre C_k:
+
+1. Out-node O_k = (C_k + C_d) / 2.
+2. In-nodes: for each 8-neighbour u in D8 code order whose `flow_dir` points to k and whose `water` is 1 or 2, I = (C_u + C_k) / 2. With none, k is a source and I = C_k.
+3. One **piece** per in-node: the quadratic Bézier I, C_k, O_k flattened to the five points P_j = ((4 − j)² I + 2 j (4 − j) C_k + j² O_k) / 16, j = 0 to 4 (exact: all coordinates are multiples of 8000 mm). Pieces are numbered in (k, u) order. A piece carries c and D of cell k, w(I) and w(O) (3.3), its kind (ribbon, channel, entry), and a **stained** flag (5.2) when the ground type of k is marsh (4) or fen (5).
+4. A piece whose in-node comes from a lake cell starts with opacity 0 and reaches full opacity at P_2; a piece whose d is ocean or lake ends with opacity falling to 0 from P_2 to P_4 (mouths and inlets: the sea or lake surface takes over without two surfaces blending, 3.7).
+
+### 3.5 Levels (normative; channel pieces only)
+
+S_meas(P) = (minimum of the uncarved world field over fine vertices within hc + 2000 mm of P) − 300 mm, hc = w(P) / 2, read from the field function (V3D-06 8 is a pure function of coordinates, so it is computed on the main thread before the bands; pads included).
+
+- **Pass 1**, cells in ascending `flow_accum`, ties ascending index, cells with at least one channel piece: S(O_k) = min(S_meas(O_k), S(I) of each channel piece's in-node), where an in-node from river cell u has S(O_u) when u has a channel piece, S_meas(I) + 300 when not (**entry**: no freeboard, so the channel starts at the ground the ribbon runs on), from lake cell u has L_u; a source has S(C_k) = S_meas(C_k) + 300.
+- **Pass 2**, the reverse order, the same cells: S(O_k) = max(S(O_k), base), base = 0 if d is ocean, L_d if d is a lake cell, else S(O_d); then an in-node level S(I) of k that is not an earlier S(O_u) = max(S(I), S(O_k)).
+
+Result: levels never rise downstream, a mouth is at 0 and an inlet at its lake's level. Level along a piece at segment j (P_j to P_{j+1}) and projection a / b (a = (X − P_j)·(P_{j+1} − P_j), b = |P_{j+1} − P_j|², a clamped to [0, b]): S = S(I) + floor((S(O) − S(I)) (j b + a) / (4 b)).
+
+### 3.6 Carving (normative, integer, inside each band; channel pieces only)
+
+For fine vertex v and piece p: r = the distance in mm from v to p's polyline (for each segment, r² = |v − P_j|² − floor(a² / b) when 0 < a < b, else the squared endpoint distance; r = isqrt of the smallest), j and a of the nearest segment; hc = w / 2 at that point (3.3). Depth: De = D, or on an entry piece De = floor(D · min(2 (j b + a), 4 b) / (4 b)) (0 at I, full from P_2). Target and cut:
+
+```
+bed  (r <= hc):  t = S - floor(De (hc² - r²) / hc²)
+bank (r >  hc):  t = S + (r - hc)                       (45 degree bank)
+taper:  tau = 1024 for r <= hc + 2000;  floor(1024 (hc + 8000 - r) / 6000) up to hc + 8000;  0 beyond
+new_p(v) = up_mm(v) - floor(max(0, up_mm(v) - t) tau / 1024)
+```
+
+up_mm is the field after noise and pads; the carved field is min over every channel piece within hc + 8000 mm of v (a piece index per coarse cell finds them), which does not depend on piece order or band split. Ribbons cut nothing. Carving runs only with ground detail on (f > 1). With `--ground-detail off` rivers stay painted (V3D-02 5.2), no ribbons are drawn, and only lakes and sea change.
+
+### 3.7 Inland water surface
+
+**Level grid.** W(v) for a fine vertex: its lake level (3.2), else, when the nearest channel piece p* (smallest r, ties lower index) has r ≤ hc* + s, S of p* at v (3.5), else none. Stored sparsely, per 64 m tile, int32 mm.
+
+**Meshes.** Tiles of 512 m. LOD 0: every fine quad split along the (i, j)-(i + 1, j + 1) diagonal as Terrain3D's mesher; a triangle is emitted when its three vertices have W and none of them has an uncarved field below 0 (the sea's ground). Vertex Y = Relief::map(W). LOD 1: the same on the 16 m sub-grid (every f-th vertex), drawn beyond 1,200 m (Godot visibility range on the tile nodes, 50 m margin). Mesh edges lie at r ≈ hc + s on banks above the level, so the ground hides them. Vertex data: CUSTOM0 = (flow x, flow z, speed m/s, kind) with kind 0 lake, 1 river, 2 stained lake, 3 stained river, 4 ribbon, 5 stained ribbon, flow the unit tangent of p*'s nearest segment (lakes: the wind direction and 0.05 m/s); COLOR.a = the piece's opacity of 3.4 step 4 (lakes 1).
+
+**Query.** `water_level(X, Z)`: on the triangle of the LOD 0 grid under (X, Z) when all three vertices have W, the plane through them; else 0 when the drawn ground there is below 0 (sea); else none. **Water depth** = level − `ground_drawn` (V3D-11); water exists where it is above 0. Ribbons have no level: they are shallow by definition (4.3 uses their distance instead).
+
+### 3.8 Ribbons: narrow streams (normative)
+
+A ribbon is a strip mesh on the drawn ground along the ribbon pieces' polylines P_0 to P_4, at true width.
+
+1. **Sections along the path.** On each segment P_j to P_{j+1}: a section at P_j, at every point where the segment crosses a fine grid line (X or Z a multiple of s from the field origin, or the mesher's diagonal), and in between so that no two sections are more than 1,000 mm apart (equal parts of each gap); positions in integer mm, rounded toward P_j. Crossing every grid line puts the centreline on the drawn triangles exactly, so it neither floats nor cuts in along its length. P_4 is the next piece's P_0 and is emitted once.
+2. **Across.** Five vertices at offsets −(hw + 150), −hw, 0, +hw, +(hw + 150) mm along the left normal of the segment (the normal of the joint's mean tangent at a P_j). COLOR.a 0, 1, 1, 1, 0 times the opacity of 3.4 step 4 and of rule 5: a soft edge 150 mm wide, no hard line.
+3. **Height.** Each vertex Y = `ground_drawn` at that vertex (drawn metres, relief applied) + **lift 0.03 m**. Cross slope: each vertex follows its own ground, so the ribbon tilts with the bank, except that a vertex higher than the centre by more than 0.5 × its offset is lowered to centre + 0.5 × offset (at most a 1:2 tilt): the strip never climbs a bank as a wall; the part lowered below the ground is hidden by it and reads as the bank. Vertices are never raised above ground + lift, so a ribbon never floats over a hollow.
+4. **Steep ground.** No special case: the ribbon follows the ground as a thin fast run. Speed in CUSTOM0 = min(3.0, v(c) + 4 g) m/s, g = |Δ ground_drawn| / Δ length between the section and the next; roughness rises with it (5.3). Waterfalls are out of the stage.
+5. **Ends.** A section is dropped when its centre lies under another water surface: `water_level` (lake, sea or channel) ≥ its centre Y − 0.03 m. COLOR.a falls linearly to 0 over the last 4 m before a dropped section. So a ribbon runs into a lake, the sea or a channel it joins as a tributary down the bank and ends under that surface. **Into its own channel:** the ribbon continues over the entry piece from P_0 to P_2 with COLOR.a falling from 1 to 0 (cross-fade) while the channel's water deepens from 0 at I (3.6 De, 3.5 entry level): at I the ribbon is w(I) wide at ground + 0.03 m, the channel 2 hc = w(I) wide at level S(I), which is the cut ground there, so neither width nor level steps (T122). Rule 5's drop does not apply on the entry piece.
+6. **LOD and distance.** Tiles of 512 m, one mesh per tile and width band. LOD 0 as above within 300 m of the camera; LOD 1 beyond: sections at P_j only, three vertices (−(hw + 150), 0, +(hw + 150), COLOR.a 0, 1, 0), lift 0.10 m. Visibility (Godot visibility range per node, 50 m margin):
+
+| Band (w at the piece's out-node) | `flat` | `vr` |
+| --- | --- | --- |
+| below 1 m | 600 m | 400 m |
+| 1 to 3 m | 1,500 m | 800 m |
+| 3 m to 2 s | 2,500 m | 1,200 m |
+
+Beyond its range a stream shows as its bed and wet-band paint (4.1, 4.2). A 1 m stream at 800 m is about 2 pixels wide in the `vr` eye; narrower ones would shimmer.
+
+## 4. Ground under and beside water
+
+### 4.1 Beds
+
+| Water | Ground under it | Colour (sRGB) |
+| --- | --- | --- |
+| sea | shore type 14 (sand, as today) | unchanged, 0xB8A878 |
+| lake | type 13, now the silt bed | 0x6B6250; stained lake 0x4A3F2E |
+| channel, r ≤ hc | base id 13 in the fine control, gravel | 0x7A7264; stained 0x5A4C36 |
+| channel bank, hc < r ≤ hc + 2000 | overlay 13 at blend 128 on the land ground | as above |
+| ribbon, r ≤ max(hw, s / 2) | overlay 13 at blend floor(128 min(w, s) / s) on the land ground | as above |
+
+Rivers are no longer painted with the river colour over whole cells when ground detail is on: the coarse `river_paint` is not used by the fine control and colour, and the bed band replaces it. A ribbon's bed paint is a faint gravel line as wide as one field spacing, since the control is per fine vertex; its strength grows with the stream.
+
+### 4.2 Wet band
+
+Fine vertices with an uncarved world height h within 800 mm above a sea (0) or lake level L, or within hc + 2000 mm of a channel, multiply their colour by m / 255: m = 191 at h ≤ level + 300 mm (and every bank vertex), linear to 255 at level + 800 mm; colour byte = (byte · m + 127) / 255. Near a ribbon (r ≤ hw + s / 2): m = 255 − floor(64 min(w, s) / s); several sources: the smallest m. The control image is unchanged by it.
+
+### 4.3 What stays out of the water
+
+At each instance point, with depth = `water_level` − `ground_drawn` (none counts as dry) and r the distance to the nearest channel or ribbon piece:
+
+| Kind | Dropped when |
+| --- | --- |
+| trees, shrubs, snags, dead trees and stumps (every tier and the far impostors) | depth > −500 mm (within 0.5 m above the water), or r < hc + 1500 mm from a channel, or r < hw + 600 mm from a ribbon |
+| cover c0 to c11 but reeds | depth > 0, or r < hw from a ribbon |
+| reeds | depth > 600 mm, or on the sea (unchanged rule), or r < hw / 2 from a ribbon |
+| boulders | never (stones in streams and on beds stay) |
+
+So trees may lean over a trickle and keep 1.5 m back from a river. The filter runs after placement and is the same at `flat` and `vr`, so V3D-10 V9 (every `vr` instance is one of `flat`'s) still holds. Markers stand at max(field at the anchor, `water_level`) so a marker in a channel is not under water.
+
+## 5. The look
+
+### 5.1 Techniques (normative)
+
+One `ShaderMaterial` shader for the sea plane, the inland meshes and the ribbons: `blend_mix`, `depth_draw_never`, `cull_back`, lit (not unshaded), `hint_depth_texture` only. **Not used:** `hint_screen_texture` (refraction), screen-space reflection (the environment's SSR stays off), reflection probes, planar reflections, vertex displacement, tessellation. Thickness t = the distance along the view ray from the surface to the depth buffer's surface behind it, in metres, per pixel and per eye (each eye reads its own depth layer, so both eyes agree on geometry; W75).
+
+### 5.2 Opacity and colour (normative constants; `water_alpha` mirrors them in C++)
+
+a(t) = 1 − exp(−t / L_k); colour = mix(shallow_k, deep_k, a); ALPHA = clamp(a + 0.6 F · smoothstep(0, 0.4, t), 0, 1) · COLOR.a, with F = Schlick Fresnel, F0 0.02 (SPECULAR 0.25). Since a(0) = 0 and the Fresnel term is faded to 0 at t = 0, opacity rises from 0 at the shore line: no hard line. **Ribbons** (kinds 4, 5) are thin by definition and do not read t: colour = shallow_k of river (stained), ALPHA = clamp(0.30 + 0.6 F, 0, 1) · COLOR.a, so they read as clear water over the bed with a sheen.
+
+| Kind | shallow | deep | L_k | a at 0.3 / 1 / 3 m |
+| --- | --- | --- | --- | --- |
+| sea | 0x5B9C94 | the ocean record's colour (`sea_colour`, as today) | 3.0 m | 0.10 / 0.28 / 0.63 |
+| lake | 0x4F8478 | 0x1C3440 | 2.0 m | 0.14 / 0.39 / 0.78 |
+| river | 0x5E8A7A | 0x24403F | 1.5 m | 0.18 / 0.49 / 0.86 |
+| stained (marsh or fen) | 0x6E6844 | 0x2A2216 | 1.0 m | 0.26 / 0.63 / 0.95 |
+
+Stained lake: more than half of the distinct land cells 8-adjacent to its cells are marsh or fen. Beyond the map the sea has no ground behind it, so t is large and the sea is its deep colour. **Far sea:** from 4 km to 8 km from the camera the sea's lit output blends to ALBEDO 0, SPECULAR 0, EMISSION = the deep colour, so beyond 8 km it is exactly the unshaded colour of V3D-04 6 and meets the fog and sky ground with no band.
+
+### 5.3 Surface normals and motion
+
+Normal texture: 256 × 256 RGBA8, generated at load by `water_normal_texture()` (integer hash value noise, three octaves on a 256-periodic lattice, central differences), mipmapped, anisotropic filtering, repeating. Two samples in world XZ:
+
+| Kind | Layer 1 (scale, speed) | Layer 2 | Direction | Strength |
+| --- | --- | --- | --- | --- |
+| sea | 7 m, 0.35 m/s | 19 m, 0.20 m/s, turned 30° | toward `wind_toward` | 0.30 |
+| lake | 7 m, 0.05 m/s | 19 m, 0.03 m/s, turned 30° | toward the wind | 0.15 |
+| river | 5 m, v(c) | 13 m, 0.6 v(c) | along CUSTOM0's flow | 0.25 |
+| ribbon | 1.5 m, CUSTOM0 speed | 4 m, 0.6 × that | along CUSTOM0's flow | 0.35 |
+
+Strength is faded linearly to 0 between 300 m and the fade end (6.2), and multiplied by smoothstep(0, 0.4, t) at the shore (not for ribbons). ROUGHNESS 0.06 sea, 0.04 lake, 0.10 river; ribbon 0.10 rising linearly to 0.22 as the speed goes from v(c) to 3 m/s; all raised to the level's minimum (6.2). Sky reflection is the environment's radiance on a smooth dielectric and the glint is the sun's specular; both are ordinary per-pixel lighting, the same in both eyes. Time: `TIME`, or the fixed `--water-time`.
+
+## 6. VR and cost
+
+### 6.1 Rules
+
+No per-eye mismatch: nothing reads another pixel's colour, every term is a function of the pixel's own view ray, depth and world position. The depth copy Godot makes for `hint_depth_texture` is the one extra pass; its cost is part of the budget. Specular aliasing is the VR risk (sparkle on small normals): handled by the distance fade, the roughness floor and the ribbons' width bands (3.8 rule 6), judged in the headset (HW5, HW8).
+
+### 6.2 Settings per quality level (V3D-10 8.2 gains two rows; ribbon ranges in 3.8)
+
+| Item | Option | `flat` | `vr` |
+| --- | --- | --- | --- |
+| normal fade end | `--water-fade <m>` (300 to 3,000) | 1,500 | 800 |
+| roughness floor | `--water-glint sharp\|soft` | sharp: none | soft: 0.10 |
+
+### 6.3 Budget (normative)
+
+At `vr`, stereo proxy at the default eye (2368 × 2536, render scale 870), seed 42 at 1024 and 2048: P-shore, P-river and P-stream GPU median at most **0.8 ms** above the same path with `--look-v3d11 water`, frame p95 ≤ 9.0 ms and p99 ≤ 11.1 ms (V3D-10 V1); P-walk, P-rough, P-mountain and P-far GPU median within 0.3 ms of before. In the headset: own p99 ≤ 11.1 ms at `--at-water beach`, `river` and `stream` (today's run: own median 5.1, p99 7.0 ms). Load: levels, meshes, ribbons and the extra carving add at most 1.5 s at 1024 on Paul's laptop (bench line, 8.3). Ribbons in view are cheap by construction: about 5 vertices a metre within 300 m and 1.5 a metre beyond, and tiny screen area; their vertices drawn at the P-stream start are printed by the bench line and must stay under 60,000 at `flat`.
+
+### 6.4 Bench paths (V3D-10 5 gains three; `all` is unchanged)
+
+| Id | Start | Motion | Frames |
+| --- | --- | --- | --- |
+| P-shore | `--at-water beach`, eye height | stands; yaw = heading + 70° sin(2π t / 12 s); pitch −8° + 6° sin(2π t / 7 s) | 1,800 |
+| P-river | `--at-water river`, eye height | as P-shore | 1,800 |
+| P-stream | `--at-water stream`, eye height | as P-shore, pitch −15° + 6° sin(2π t / 7 s): a mountain headwater, ribbons near and far, the slope behind | 1,800 |
+
+`--perf shore,river,stream` runs them (also `--perf water`); `perf_bench.sh --water` runs `--perf water` at `vr` and `flat`, mono and stereo, at both sizes.
+
+## 7. Cameras, wading and the view from under water
+
+Under water is not drawn: the surface is single-sided and every camera is kept above it. Flat camera and VR fly: eye ≥ `water_level` + 0.3 m wherever a level exists. VR on foot: the rig stands on max(`ground_drawn`, `water_level` − 1.4 m), so the walker wades up to the chest and in deeper water floats with the eyes about 0.3 m above the surface (Q-V3D-12-2). A head lowered below the surface by crouching sees the bed without water; accepted. Ribbons change no camera rule.
+
+## 8. Options, keys, status
+
+### 8.1 Options
+
+| Option | Meaning |
+| --- | --- |
+| `--look-v3d11 water` | the water of V3D-11 exactly: opaque unshaded sea, lakes at their surface, painted rivers, no carving, no ribbons, no filter |
+| `--at-water beach\|river\|lake\|mouth\|stream\|join` | start place of 8.2, eye height (with `--above`/`--alt` as other starts) |
+| `--water-time <s>` | 0 to 3,600: water motion frozen at that time (screenshots, checks) |
+| `--water-fade <m>`, `--water-glint sharp\|soft` | 6.2 |
+
+Accepted with `--vr` (V3D-11 6.1). Refusals: `--look-v3d11 <v>: water`; `--at-water <v>: beach, river, lake, mouth, stream or join`; `--water-time <v>: 0 to 3600`; `--water-fade <v>: 300 to 3000`; `--water-glint <v>: sharp or soft`; `--at-water cannot be combined with --at, --at-forest, --at-peak, --at-marker, --at-wood or --at-corruption`.
+
+### 8.2 `--at-water` places (normative; ties: smaller row, then smaller column, distance to the map centre squared)
+
+| Place | Cell | Camera |
+| --- | --- | --- |
+| beach | land cell with an ocean 8-neighbour and e ≤ 30 dm, nearest the map centre | cell centre; heading to the first ocean neighbour in D8 order |
+| river | river cell with a channel piece and class ≥ 5 (else of the largest class) nearest the centre | C_k moved hc + 6 m to the left of the flow (looking downstream); heading to C_k |
+| lake | land cell 4-adjacent to the largest lake (most cells, ties lowest id) nearest the centre | cell centre; heading to its first lake neighbour in order E, S, W, N |
+| mouth | river cell with ocean downstream, largest class, then largest `flow_accum`, then lowest index; from it 5 steps upstream (the upstream river neighbour of largest `flow_accum`, ties lower D8 code) | that cell's centre; heading to the mouth cell |
+| stream | source cell of largest e (ties lowest index); from it 6 steps downstream, stopping early at a cell with a channel piece or a non-river downstream cell | that cell's C_k moved hw + 3 m to the left of the flow; heading to the source's centre (looking upstream) |
+| join | cell k holding an entry piece whose in-node is from a river cell u, nearest the centre | C_u moved hw + 6 m to the left of the flow; heading to C_k |
+
+The start line prints `TerrainPreview: at-water <place>: cell (x, y), heading <h>`. Without the needed water: `at-water <place>: none in this world` and the default start.
+
+### 8.3 Key, status, HUD, bench
+
+Key **O**: water of this stage or `--look-v3d11 water`, reopening the world (as keys G, J, X). `HUD_KEYS` gains `, O water`. Status: `water: sea, <l> lakes, <p> river pieces (<q> channel, <r> ribbon; classes <a> to <b>), wind toward <code name>[ (assumed)]`, or `water: v3d11 look`, or `water: rivers painted (ground detail off)`; the existing `no water layer` and `no water_depth layer` lines stay. HUD: the above-ground line gains `, water <d.d> m deep (<sea|lake|river class c>)` when depth > 0 under the camera, else `, stream <w.w> m wide` when within hw of a ribbon. Bench: `UNMAPPED-TERRAIN-BENCH: water: pieces <p>, levels <ms> ms, carve <ms> ms, meshes <ms> ms, ribbons <ms> ms, vertices <v>, triangles <t>, ribbon vertices <rv>`.
+
+## 9. Tests
+
+### 9.1 Unit tests (`gdext-terrain-tests`, no Godot)
+
+| Id | Test |
+| --- | --- |
+| U146 | tables of 3.3 for every class; wA at A = T, 2T, 16T, 1024T, 2^32 − 1; 2 s at s = 2000, 4000, 8000 |
+| U147 | tracing on hand grids: source, straight, bend, confluence, lake outlet and inlet, mouth; nodes and P_j exact; piece order; piece kinds; opacity ends |
+| U148 | levels: both passes on the hand grids, ribbon cells skipped, entry level S_meas + 300; never rising downstream; mouth 0; inlet L; along-piece formula |
+| U149 | carving: bed, bank and taper values at chosen r; entry depth ramp; ribbons cut nothing; min over pieces unchanged by piece order; bands byte-identical for 1, 3 and 16 bands; untouched beyond hc + 8000; FNV-1a 64 of the alpine fixture's field at s = 8 and 4 re-recorded (U57) |
+| U150 | lake beds: hd = e; the shore crossing exists between every lake cell and its land neighbours on a fixture |
+| U151 | level grid, lake over river, triangle rule (sea vertices drop it), `water_level` and depth, LOD 1 sub-grid |
+| U152 | bed and bank control ids and colours, ribbon bed blend; wet band bytes, ribbon m; control image unchanged by the band |
+| U153 | the filter of 4.3 per kind, ribbon set-backs, boulders kept, reeds to 0.6 m, `vr` instances a subset of `flat`'s |
+| U154 | camera floors and the wading support of 7 |
+| U155 | `water_alpha` and colours against 5.2's table (a at 0.3, 1, 3 m to ±0.005), ribbon alpha, stained rule, far-sea blend weights |
+| U156 | options and refusals of 8.1; `--at-water` on hand grids, ties included, `stream` and `join` too; status and HUD texts |
+| U157 | normal texture: periodic edges, unit-length normals ±1/127, FNV-1a 64 recorded |
+| U158 | taper: U on hand grids (orthogonal and diagonal steps, confluence max, lake outlet 1.5 km); w = 400 at a source, wA at U ≥ 1.5 km; w never falls downstream; T from the smallest class 1 A |
+| U159 | ribbon sections on a hand field: one at every grid-line and diagonal crossing, none more than 1,000 mm apart, P_4 once; centre vertices on `ground_drawn` + 0.03 m exactly |
+| U160 | ribbon across: offsets, COLOR.a, the 1:2 high-side cap on a cross slope, no vertex above ground + lift; speed on a 1:1 slope = 3.0 m/s |
+| U161 | ribbon ends: drop under a lake, the sea and a channel with the 4 m fade; entry cross-fade P_0 to P_2; at I ribbon width = 2 hc and ribbon Y − channel level ≤ 0.03 m; LOD 1 and the width bands of 3.8 |
+
+### 9.2 Terrain check (`gdext-terrain-check`, inside existing detail runs; adds at most 20 s on `linux-gcc-debug`, which stays under 250 s)
+
+| Id | Check |
+| --- | --- |
+| T114 | the sea's, the inland meshes' and the ribbons' material is the shader of 5.1 with `hint_depth_texture` and no screen texture; SSR off; mesh tiles and counts match the status line |
+| T115 | at 48 channel points: Terrain3D `get_height` at the centreline ≤ level − De / 2 (entry pieces past P_2), at r = hc + 2 m ≥ level; levels never rise along 20 traced rivers |
+| T116 | each lake's deepest cell: ground = its mapped bed within 2 cm; surface Y = mapped L; at `--relief 0.6` too (replaces T110's lake item) |
+| T117 | every tree, shrub and cover instance of the filled cells passes 4.3 |
+| T118 | stereo proxy screenshot at `--at-water beach --water-time 0`: the two eyes' mean colour over the water pixels of a central 400 × 400 box differ by ≤ 3 of 255 per channel |
+| T119 | `--look-v3d11 water`: field, control and colour hash as built by V3D-11's code path; sea material unshaded and opaque; no ribbon node |
+| T120 | refusals of 8.1; `--at-water` on seed 49 at 512 prints the cell for each place |
+| T121 | headwater, `--at-water stream` on seed 42 at 1024: the source's ribbon is 0.4 m wide; along 20 traced streams width never falls; at 500 ribbon triangle centroids Y − Terrain3D `get_height` is in [−0.06, +0.15] m, also at `--relief 0.6`; no ribbon vertex under a lake, sea or channel level |
+| T122 | at every entry node of the world: ribbon and channel widths equal within 1 mm, ribbon Y and channel surface Y within 0.05 m, ribbon COLOR.a 0 at the entry piece's P_2 |
+
+Earlier checks that change with intent: T7 and T14 (the sea plane: same size and place, new material), T44 (lake quads are now flat beds without noise, not flat surfaces), U54 (lake quad case), U57 (hash), T110 (lake item moves to T116).
+
+### 9.3 Screenshots (engineer, Xvfb, seed 42 at 1024, `--hud off --water-time 0`, 1600 × 900, each also with `--look-v3d11 water`; to `~/.cache/the-unmapped/out/v3d12/`)
+
+`beach-2` (`--at-water beach --pitch -10`), `river-2` (`--at-water river --pitch -15`), `lake-2` (`--at-water lake --pitch -10`), `mouth-40` (`--at-water mouth --above 40 --pitch -25`), `above-300` (`--at-water mouth --above 300 --pitch -60`), `stream-2` (`--at-water stream --pitch -15`), `stream-60` (`--at-water stream --above 60 --pitch -35`), `join-8` (`--at-water join --above 8 --pitch -30`), `far` (V3D-10 9.1), and `beach-2` with `--stereo-proxy`. The engineer states for each: sand, silt or gravel visible under the first metre of water; deep water solid; no hard shore line; no tree in water; no seam where a river meets sea or lake; for `stream-*`: the trickle at the source under a metre wide, no floating or buried stretch on the slope; for `join-8`: no step in width or level where the ribbon becomes a channel.
+
+### 9.4 Headset checklist (Paul, one session)
+
+| Id | Check |
+| --- | --- |
+| HW1 | beach at eye height: the sand shows through the shallows, the sea turns solid further out, no line along the shore |
+| HW2 | river bank: bed and banks show through the water; the flow direction reads |
+| HW3 | lake shore and a river mouth seen from 40 m: they read as water over ground |
+| HW4 | both eyes agree on the water (no flicker, no ghosting, no difference at the view's edges) |
+| HW5 | sky reflection and sun glint look natural and do not sparkle when moving the head |
+| HW6 | wading into a river and a lake keeps the eyes above the surface |
+| HW7 | `UNMAPPED-VR` line at beach, river and stream starts pasted back; own p99 ≤ 11.1 ms |
+| HW8 | mountain headwater (`--at-water stream`): the stream begins as a trickle and widens downhill, lies on the ground (neither floating nor sunk), runs fast on the steep part, trees close beside it; distant streams do not shimmer |
+| HW9 | `--at-water join`: the stream grows into a carved river with no visible step |
+
+Round cap: one headset session; defects go to V3D-12a. No golden hash: nothing reaches a world file.
+
+## 10. Determinism
+
+Nothing reaches a world file. Widths, tracing, levels, carving, the level grid, ribbon section positions, the filter and the normal texture are integer (positions and heights in mm, int64 products; floor division written out for negatives), so the field, control and colour hashes are the same on GCC, Clang and MSVC and for any band split and thread count (U149, T52). Shader terms, ribbon heights (`ground_drawn` is float) and mesh positions are floats, viewer side only. Water motion depends on time; screenshots and checks use `--water-time`.
+
+## 11. To verify (engineer, first, against the running build)
+
+| Id | Assumed |
+| --- | --- |
+| W75 | `hint_depth_texture` in a spatial shader works in Godot 4.7.2 Forward+ under multiview (stereo proxy route A and OpenXR), each eye reading its own layer. **Verify first, in a one-hour spike; if it fails, stop and report to the lead before building the rest** |
+| W76 | the layers `lake` (u32) and `flow_accum` (u32) read through the existing optional-layer path |
+| W77 | the `climate` row's `wind_toward` is reachable through the `worldgen` public API; if not, NE is assumed (3.1) and the lead is told |
+| W78 | transparent surfaces receive the sun's shadows and take the depth fog in Forward+ |
+| W79 | with `blend_mix` the alpha also scales the specular (glint fades in shallows); if not, the shader multiplies SPECULAR by the alpha |
+| W80 | the depth copy's cost at the proxy's eye size is under 0.3 ms GPU (bench diagnosis lines) |
+| W81 | the smallest `flow_accum` over class 1 cells is within 2% of T (489) on seed 42 at 1024 and 2048 (print both in the bench line); the world file holds no tuning value, and `worldgen` exposes `river_threshold_cells` but not the record. If it is further off, the lead is told |
+| W82 | `ground_drawn` matches the triangles Terrain3D draws at LOD 0 (V3D-11), so rule 1 of 3.8 puts the centreline on them; and ribbon meshing of a 1024 world fits the 1.5 s load budget |
+| W83 | beyond 300 m Terrain3D's coarser clipmap differs from `ground_drawn` by less than LOD 1's 0.10 m lift on most of a ribbon; where `stream-60` or `far` shows a buried or floating far ribbon, the engineer lowers the ranges of 3.8 and reports the values |
+| W84 | Godot's back-to-front sort of the ribbon tile and the channel tile at an entry piece gives no visible blending error in the cross-fade (both are thin and nearly clear) |
+
+## 12. Questions for Paul
+
+Decided (Paul, 2026-12-02, on r1):
+
+| Id | Question | Ruling |
+| --- | --- | --- |
+| Q-V3D-12-1 | Rivers narrower than 8 m drawn 8 m wide at the default spacing? | Rejected: "8m is pretty big, we'll need some way to show the beginnings of rivers on the mountains as being little trickles not 8m wide rivers." Replaced by the ribbons and the taper of r2 (3.3, 3.8) |
+| Q-V3D-12-2 | Floating with the eyes 0.3 m above water deeper than 1.4 m | Accepted |
+| Q-V3D-12-3 | Lakes and rivers in marsh and fen peat-brown and darker | Accepted |
+| Q-V3D-12-4 | From 2 km small rivers show as a dark notch, not a blue line | Accepted (r2: streams below 8 m show as a faint bed line beyond their range, Q7) |
+| Q-V3D-12-5 | Sea waves move with the prevailing wind | Accepted |
+| Q-V3D-12-6 | Trees kept 1.5 m back from river channels and 0.5 m above lake and sea level | Accepted (r2: 0.6 m beyond the water's edge for ribbons) |
+
+Open:
+
+| Id | Question | Recommendation |
+| --- | --- | --- |
+| Q-V3D-12-7 | Ribbons are drawn to 600 m (under 1 m wide), 1,500 m (1 to 3 m) and 2,500 m (wider) on flat screen, 400, 800 and 1,200 m in VR; beyond that a stream shows only as its faint gravel and wet line. Accept? | Accept: farther, a thin strip is under a pixel and shimmers in the headset Decided by Paul, 2026-12-02: accepted as recommended. |
+| Q-V3D-12-8 | Every stream starts as a 0.4 m trickle and reaches its full width 1.5 km downstream, lowland springs as well as mountain sources. Right? | Yes: one rule; a lowland source is a spring too Decided by Paul, 2026-12-02: accepted as recommended. |
+
+## 13. Open items (interim readings taken)
+
+- Order of passes uses `flow_accum` (strictly larger downstream), not a graph sort; it is in the world file and equal on every platform.
+- The 0.3 m freeboard and the disc minimum of 3.5 put the water below both banks on a cross slope, so no surface hangs over lower ground; a deep cut on the high bank is accepted.
+- A settlement's pad on a river cell is cut by the channel (carving runs after pads): the river runs through the town. A ribbon crosses a pad on its drawn ground.
+- At `--ground-detail 2` (s = 2000) channels start at 4 m, at 8 (s = 8000) at 16 m: the threshold follows what the mesh can carve.
+
+## Revision notes
+
+- r1 (2026-12-02): first draft for Paul.
+- r2 (2026-12-02): Paul's ruling on r1. Continuous width from `flow_accum` with a 0.4 m start and a 1.5 km taper (3.3); ribbons for streams narrower than 2 s, channels from there with an entry piece that deepens from 0 (3.5, 3.6, 3.8); ribbon bed, wet band and set-backs (4); ribbon look and speed on slopes (5.2, 5.3); P-stream, places `stream` and `join`; U158 to U161, T121, T122, screenshots, HW8, HW9; W81 to W84; questions 1 to 6 decided, 7 and 8 added.
+
+
+Note for the engineer (lead, 2026-12-02): V3D-11 feedback round 3 took the unit test numbers U146 to U151 and the terrain check T114 after this spec was written. Number this stage's tests and checks from the next free numbers and keep their order; the spec's numbers are then names only.
