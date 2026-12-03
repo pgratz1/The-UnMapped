@@ -680,13 +680,15 @@ def data(root="game/data"):
     """The data of a root. FA-01 integration part 3: a 0.34.0 root (it holds history/vassalage.toml) is read at the
     earlier versions without its 0.34.0 items; with the flag `vassalage` on (fa_01_vassalage_reference.use()) it is
     served at 0.34.0: its vassalage tuning, blight fields and report rows of kinds 121 to 128 (data_of_root)."""
+    import fa_01_vassalage_reference as fa
     fa34 = os.path.exists(os.path.join(root, "history", "vassalage.toml"))
-    key = (root, bool(fa34 and FLAGS.get("vassalage")))
+    key = (root, bool(fa34 and FLAGS.get("vassalage")), fa.V035)
     if key not in _DATA:
-        import fa_01_vassalage_reference as fa
         if key[1]:
             base, blight = fa.data_of_root(root)
-            _DATA[key] = fa.data_034(fa.tuning_named("shipped", root), base, blight=blight)
+            # FA-01a 3.1: at 0.35.0 a root without the three new fields takes their starting values
+            t = dict(fa.starts(), **fa.tuning_named("shipped", root)) if fa.V035 else fa.tuning_named("shipped", root)
+            _DATA[key] = fa.data_034(t, base, blight=blight)
         else:
             _DATA[key] = Data(fa.stripped_root(root) if fa34 else root)
     return _DATA[key]
@@ -7890,7 +7892,15 @@ def main(argv):
         global VERSION_EXPLICIT
         VERSION_EXPLICIT = True
         i = argv.index("--version")
-        use_version(argv[i + 1])
+        if argv[i + 1] in ("0.34.0", "0.35.0"):
+            # FA-01 / FA-01a 7.3: 0.34.0 and 0.35.0 are served on the 0.33.0 chain by fa_01_vassalage_reference
+            import fa_01_vassalage_reference as fa
+            if argv[i + 1] == "0.35.0":
+                fa.use_035()
+            else:
+                fa.use()
+        else:
+            use_version(argv[i + 1])
         argv = argv[:i] + argv[i + 2:]
     elif "--legacy" not in sys.argv:
         use_version(GENERATOR_VERSION)   # the default, 0.19.0, in this file and its libraries

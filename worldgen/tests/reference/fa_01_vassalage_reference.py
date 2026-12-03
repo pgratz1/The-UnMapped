@@ -33,6 +33,17 @@ Commands (from the repository root):
   python3 -B worldgen/tests/reference/fa_01_vassalage_reference.py golden [PATH|-] [--geo DIR] [--inputs DIR]
                          [--data ROOT]    --geo: world cases by replay on DIR/geo-<seed>-<size>.db
   python3 -B worldgen/tests/reference/fa_01_vassalage_reference.py readings
+  python3 -B worldgen/tests/reference/fa_01_vassalage_reference.py golden-fa01a [PATH|-]
+                         FA-01a's formula vectors (worldgen/tests/golden/fa-01a-vassalage.txt)
+
+FA-01a "Vassalage follow-ups" (docs/specs/fa-01a-vassalage-followups.md r1, generator 0.35.0, schema 16, report v16) is
+served by use_035() (flag V035; `--version 0.35.0` on any command, and check-world, replay and golden take a world's
+own generator_version): the rules 1.1 to 1.7 in the replay (abandonment bounded and cleared, R2b, f_defy and motive 7,
+the refusal motive 5, the release reasons and their order before tribute, the bond fields refusals, last_refusal and
+last_service), conflict's A1 (already the reference's reading), A2 and A5; the reader checks V9 (amended) and V14; the
+invariants 6.1 to 6.6 on rows; 7.4's fixes of invariants 7 and 8 (at every version); the report pieces of 4.1, 4.3,
+4.4 and 4.5 (pinned, the bond line's ` (lost)`, `vassals:` names, the three stats); the fixture tunings with the three
+fields of 3.1 (`fixtures --version 0.35.0`). The readings of FA-01a are T-1 to T-12 (`readings`).
 """
 
 import hashlib
@@ -124,6 +135,40 @@ STATS_KEYS = ("vassal_submissions", "vassal_submissions_war", "vassal_submission
               "vassals_freed_weak", "vassals_released", "vassals_let_go", "vassals_absorbed",
               "settlements_ceded_submission", "settlements_ceded_defiance", "wars_ended_in_submission_permille",
               "blights_by_strength")   # 16.1, in this order
+# FA-01a (generator 0.35.0, report v16): set by use_035()
+V035 = False
+VERSION_035 = "0.35.0"
+HEADER_035 = "# worldgen history v16"
+SUMMARY_VASSAL_PINNED = 6     # FA-01a 4.1 (digest.hpp)
+FIELDS_035 = (("rebel_defiant_permille", "int", 0, 1000, 300, 0), ("call_resent_years", "int", 0, 1000, 100, 0),
+              ("release_reason_years", "int", 0, 1000, 100, 0))   # 3.1: appended, in this order
+SHIPPED_CHANGES_035 = dict(abandoned_years=50, tribute_years=100, tribute_permille=40, release_permille=3)   # 3.1
+SMALL_035 = dict(rebel_defiant_permille=1000, call_resent_years=200, release_reason_years=300)   # 3.1 vassalage-small
+MOTIVE_RANGE_035 = {124: (0, 5), 125: (0, 7)}   # 3.2
+TEMPLATE_40_035 = ("{@causes:vassal_refused=For refusing the summons,vassal_submitted=In bowing||, }{from} gave up "
+                   "{settlement:all} in {@region} to {to}.")
+TEMPLATES_035 = {
+    122: "{payer} {telling?paid tribute to|sent its due to|rendered tribute to} {payee} in {people} {people?soul|souls}"
+         "{forfeit?, a forfeit for its refusal|}.",
+    124: TEMPLATES[124].replace("|Grown cold toward its overlord}", "|Grown cold toward its overlord|Still bitter at its "
+                                                                     "submission}"),
+    125: TEMPLATES[125].replace("|Abandoned in its hour of need}", "|Abandoned in its hour of need|Long defiant of its "
+                                                                   "overlord's summons}"),
+    126: TEMPLATES[126][:-1] + "{@causes:vassal_joined_war=in reward for its service,war_declared=which had wars enough "
+                               "of its own|, |}.",
+}
+assert TEMPLATES_035[124] != TEMPLATES[124] and TEMPLATES_035[125] != TEMPLATES[125]
+
+
+def fields():
+    """13.2's table, with FA-01a 3.1's three fields appended at 0.35.0."""
+    return FIELDS + (FIELDS_035 if V035 else ())
+
+
+def header():
+    return HEADER_035 if V035 else HEADER
+
+
 DEED_KINDS_V13 = ("artifact_corrupted", "artifact_cast_out", "vassal_submitted", "vassal_rebelled", "vassal_freed",
                   "vassal_absorbed")   # 117, 119, 121, 125, 126, 127
 
@@ -244,6 +289,34 @@ T-R30 (8.1 with P3-06 5.4) The tension skips a stale claim of a bound pair (rais
      before the overlord allied with the claimant's foe); 7.2's candidates skip it too.
 T-R11 (amended at the replay) A 122 of a quiet phase (phase kind 2) is bounded by its phase's end year, since a quiet
      step's dues run to the step's last year, which the rows do not show.
+
+FA-01a (0.35.0) readings, docs/reviews/fa-01a-tests-notes.md:
+T-1  (1.2 R2b, 6.1) "A 128 of the pair written at or before it in the same step" is read on rows as a 128 (overlord O,
+     vassal V) with a smaller id in the 125's year (only T2 writes 125 and the log's 128); "an open joined record" as
+     the war row opened by such a 128 (since_event the 128) in force at the 125 (T-R10).
+T-2  (6.2) "Its war w is open at the 125's year" is read by events: w's principal war row is in force at the 125.
+T-3  (4.1 units) A peace or war_won brings the 121 citing it inside the war's frame (with the cessions and tributes),
+     and the kind 40 citing that 121; a 121 brings the kind 40 citing it.
+T-4  (4.1 S(b)) A bond's closing event is the row's until_event when it is a 126 or 127 of the pair; a row closed by a
+     side's ending takes the pair's 126 citing that ending (T-R6's bond_end), so a 126 `how` 2 is in S(b).
+T-5  (4.2 notes) "<year>" of the threat note is the claim's own year (not the root of a claim chain, 25.8's y_c); the
+     region is the claim's region named at the 121 (region_name_at_event); civilizations in the mid-sentence form.
+T-6  (4.2 crushed note) "The vassal row (V, O) is in force after the ending's year": a row of the pair with since <= the
+     ending's year and (open, or until > that year); its war is the ending's principal war row (T-R29).
+T-7  (6.3) The reason replayed from rows: the last 123 of the pair after the bond's 121 and before the 126, when its
+     year is within release_reason_years; else the largest war_declared with O a principal whose principal war row is
+     in force at the 126.
+T-8  (6.5 on rows) Motive 1 cites the largest war of open_war_events(O) at the 125, read from the war rows in force at
+     it: a principal row's since_event, or the war_declared cited by the 68, 123 or 128 that opened a joined row.
+T-9  (7.4 invariant 7) The count runs from the last reset seen on rows: the bond's 121, the refusal of the last
+     defiant town, or the ending of a lost rebellion of the bond (FA-01 5.3 resets defiance there too); a cession is
+     correct when the count since then is a multiple of defiance_max (a reset at defiance_max without a candidate
+     town is not on rows).
+T-10 (3.1) vassalage-forced is built from vassalage-small (20.3), so it carries 3.1's small values of the three fields.
+T-11 (4.5) `rebellion_motives` and `refusal_motives` print every code of the 0.35.0 ranges (8 and 6 counts) at every
+     world; `vassal_summary_pinned` is |P| of 4.1 (a count of events, not of bonds).
+T-12 (7.3) The command default of p3_data_reference is 0.35.0; its module default stays 0.27.0 (the references that
+     import it choose their version).
 """
 
 
@@ -445,6 +518,71 @@ def rebel_motive(corrupt_event, abandoned, f):
     return best
 
 
+def abandoned_035(ab_war, war_open, Y, ab_until):
+    """FA-01a 1.1: abandoned(Y) = abandoned_war != 0 and (war_open(abandoned_war) or Y <= abandoned_until)."""
+    return ab_war != 0 and (bool(war_open) or Y <= ab_until)
+
+
+def rebel_factors_035(t, Y, fV, fO, open_wars_O, d, abandoned, tauV, tauO, refusals):
+    """FA-01a 1.2: FA-01 5.1's factors with f_aband from abandoned(Y) (1.1) and f_defy = 1000 + rebel_defiant_permille
+    x min(3, refusals)."""
+    f = rebel_factors(t, Y, fV, fO, open_wars_O, d, 0, tauV, tauO)
+    f["f_aband"] = t["rebel_abandoned_permille"] if abandoned else 1000
+    f["f_defy"] = 1000 + t["rebel_defiant_permille"] * min(3, refusals)
+    return f
+
+
+def rebel_p_035(t, I, f):
+    """FA-01a 1.2: f_defy after f_aband; the other factors in their order."""
+    return chain(t["rebel_permille"] * I // 1000, [f["f_str"], f["f_busy"], f["f_hate"], f["f_aband"], f["f_defy"],
+                                                  f["f_temper"], f["f_otemper"]], t["rebel_max_permille"])
+
+
+def rebel_motive_035(corrupt_event, abandoned, f, hatred_event, refusals):
+    """FA-01a 1.2: 5 a dark heart; 6 abandoned; else the largest factor above 1000 among 1 f_busy, 2 f_str, 3 f_hate
+    (only with a recorded hatred), 4 f_temper, 7 f_defy (only with refusals >= 1), the smaller code at a tie; 0."""
+    if corrupt_event:
+        return 5
+    if abandoned:
+        return 6
+    best, bv = 0, 1000
+    cands = [(1, f["f_busy"]), (2, f["f_str"])]
+    if hatred_event:
+        cands.append((3, f["f_hate"]))
+    cands.append((4, f["f_temper"]))
+    if refusals >= 1:
+        cands.append((7, f["f_defy"]))
+    for k, v in cands:
+        if v > bv:
+            best, bv = k, v
+    return best
+
+
+def refusal_motive_035(fs, Y, since, resent_years):
+    """FA-01a 1.4: FA-01 4.2's motive; 4 (cold) within call_resent_years of the bond's since year is 5."""
+    m = refusal_motive(fs)
+    return 5 if m == 4 and Y - since < resent_years else m
+
+
+def release_reason_035(last_service, last_service_year, Y, reason_years, open_principal_wars):
+    """FA-01a 1.3: the reason's event, the first that exists: service (last_service within release_reason_years),
+    then the overlord's own wars (the largest id); 0 none (no release and no draw)."""
+    if last_service and last_service_year >= Y - reason_years:
+        return last_service
+    return max(open_principal_wars) if open_principal_wars else 0
+
+
+def pin_walk(bonds, cap=SUMMARY_VASSAL_PINNED):
+    """FA-01a 4.1 steps 2 and 3: bonds = [(s, length, id121, [story ids])]; ordered by s descending, length
+    descending, the 121's id ascending; a bond whose story fits (|P| + |S(b)| <= cap) is taken whole, else skipped.
+    Returns P ascending."""
+    P = []
+    for _s, _ln, _i, story in sorted(bonds, key=lambda b: (-b[0], -b[1], b[2])):
+        if len(P) + len(story) <= cap:
+            P += story
+    return sorted(P)
+
+
 def rebel_eligible(t, Y, since, barred_until, V_free, O_free, attacking, serving, reaches, goal):
     """5.1 R1 to R4: the first failing (1 to 4), 0 when eligible."""
     if not (Y - since >= t["rebel_min_years"] and Y >= barred_until):
@@ -569,18 +707,18 @@ def edge_permille(u):
 
 def defaults():
     """13.2's code default (every rule off: I0's `zero`)."""
-    return {f: (dict(zip(TEMPERS, (1000,) * 5)) if typ == "rec" else d) for f, typ, _lo, _hi, _s, d in FIELDS}
+    return {f: (dict(zip(TEMPERS, (1000,) * 5)) if typ == "rec" else d) for f, typ, _lo, _hi, _s, d in fields()}
 
 
 def starts():
-    return {f: (dict(zip(TEMPERS, s)) if typ == "rec" else s) for f, typ, _lo, _hi, s, _d in FIELDS}
+    return {f: (dict(zip(TEMPERS, s)) if typ == "rec" else s) for f, typ, _lo, _hi, s, _d in fields()}
 
 
 def tuning_messages(t):
     """13.2 bounds (P3-01's form: `<field> <v> outside [lo, hi]`, a record's `<field>.<key> ...`), then the two data
     checks with their exact messages."""
     out = []
-    for f, typ, lo, hi, _s, _d in FIELDS:
+    for f, typ, lo, hi, _s, _d in fields():
         if f not in t:
             out.append("missing field %s" % f)
             continue
@@ -626,6 +764,8 @@ def fixture_tunings():
                  rebel_bar_years=50, release_permille=20, release_min_years=50, absorb_permille=30,
                  absorb_min_years=100, absorb_force_permille=600, absorb_min_disposition=-2000,
                  weak_force_permille=900, weak_years=50)
+    if V035:   # FA-01a 3.1 (reading T-10: vassalage-forced is built from vassalage-small and carries them too)
+        small.update(SMALL_035)
     forced = dict(small)
     forced.update(rebel_permille=1000, rebel_max_permille=1000, rebel_min_years=100, rebel_force_permille=1,
                   rebel_strength_cap=4000, rebel_temper=dict(zip(TEMPERS, (1000,) * 5)),
@@ -635,10 +775,11 @@ def fixture_tunings():
 
 
 def toml_text(name, t):
-    lines = ["# FA-01 20.3 fixture `%s`: history.vassalage (13.2), every field, in the spec's order." % name,
+    lines = ["# FA-01 20.3 fixture `%s`: history.vassalage (13.2%s), every field, in the spec's order." %
+             (name, " with FA-01a 3.1" if V035 else ""),
              "# Written by worldgen/tests/reference/fa_01_vassalage_reference.py fixtures; read by the reference and by",
              "# worldgen/tests/history/fa_01_api.hpp (lines `key = int` and `key = { steady = .., ... }`)."]
-    for f, typ, _lo, _hi, _s, _d in FIELDS:
+    for f, typ, _lo, _hi, _s, _d in fields():
         v = t[f]
         if typ == "rec":
             lines.append("%s = { %s }" % (f, ", ".join("%s = %d" % (k, v[k]) for k in TEMPERS)))
@@ -924,6 +1065,15 @@ def reader_problems(w):
                 ok = w.ending(o) in cs and w.ending(o) != 0
             elif h == 3:
                 ok = any(w.key(c) == "vassal_submitted" and w.one(c, "vassal") == o for c in cs)
+            elif h == 5 and V035:   # FA-01a 5 V9 (amended): the bond's 121 and exactly one reason
+                r = next((x for x in w.vassal_rows() if (x[1], x[3]) == (v, o) and x[8] == e), None) or \
+                    bond_in_year(w, v, o, w.year(e))
+                others = [c for c in cs if r is None or c != r[7]]
+                ok = r is not None and r[7] in cs and len(others) == 1 and (
+                    (w.key(others[0]) == "vassal_joined_war" and w.one(others[0], "vassal") == v and
+                     w.one(others[0], "overlord") == o) or
+                    (w.key(others[0]) == "war_declared" and o in (w.one(others[0], "attacker"),
+                                                                  w.one(others[0], "defender"))))
             if not ok:
                 out.append(pre % e + "vassal_freed how %d and its cause disagree" % (h if h is not None else -1))
         if k == "vassal_absorbed":   # V10
@@ -943,6 +1093,10 @@ def reader_problems(w):
         if k == "figure_died" and w.val(e, "how") != 2:   # V13
             if any(w.key(c) in DEED_KINDS_V13 for c in w.cause_list(e)):
                 out.append(pre % e + "figure_died cites a deed of its life")
+        if V035 and k == "vassal_rebelled":   # FA-01a 5 V14 (after V13, in event id order)
+            m = w.val(e, "motive")
+            if not v14_ok(w, e):
+                out.append(pre % e + "vassal_rebelled motive %d and its cause disagree" % (m if m is not None else -1))
     for r in w.vassal_rows():
         rk = "corrupt table 'relation': row (%d, %d, %d, %d, %s, %d): " % (r[0], r[1], r[2], r[3], r[4], r[5])
         s = r[7]
@@ -967,6 +1121,206 @@ def reader_problems(w):
                     out.append(rk + "vassal rows overlap for c%d in %d" % (c, y))
                     break
     return out
+
+
+def v14_ok(w, e):
+    """FA-01a 5 V14 on a 125 e: motive 3 cites a disposition_turned; 6 cites a war_declared w with the rebel as
+    defender and the overlord not a principal, and no 128 of the pair (O overlord, V vassal) has an id between w and
+    e; 7 cites a 124 of the pair with counted 1. Other motives: no condition."""
+    m, cs = w.val(e, "motive"), w.cause_list(e)
+    v, o = w.one(e, "rebel"), w.one(e, "overlord")
+    if m == 3:
+        return any(w.key(c) == "disposition_turned" for c in cs)
+    if m == 6:
+        for c in cs:
+            if w.key(c) == "war_declared" and w.one(c, "defender") == v and w.one(c, "attacker") != o:
+                if not any(c < x < e and w.one(x, "overlord") == o and w.one(x, "vassal") == v
+                           for x in w.of("overlord_defended")):
+                    return True
+        return False
+    if m == 7:
+        return any(w.key(c) == "vassal_refused" and w.val(c, "counted") == 1 and w.one(c, "vassal") == v and
+                   w.one(c, "overlord") == o for c in cs)
+    return True
+
+
+def joined_war_of(w, j):
+    """The war_declared a joining event j (68, 123, 128) cites, 0 none."""
+    return next((c for c in w.cause_list(j) if w.key(c) == "war_declared"), 0)
+
+
+def open_war_events_at(w, c, x):
+    """FA-01a 2.3 A5 on rows (reading T-8): the war_declared ids of the wars in which c fights at event x, by the war
+    rows in force at x: a principal row's since_event, or the war cited by the event that opened c's joined row."""
+    out = set()
+    for r in w.rel:
+        if r[4] != "war" or c not in (r[1], r[3]) or not w.in_force_at_event(r, x):
+            continue
+        s = r[7]
+        if w.key(s) == "war_declared":
+            if c in (w.one(s, "attacker"), w.one(s, "defender")):
+                out.add(s)
+            continue
+        z = w.one(s, "vassal") if w.key(s) == "vassal_joined_war" else w.one(s, "overlord") \
+            if w.key(s) == "overlord_defended" else w.one(s, "ally") if w.key(s) == "ally_joined_war" else 0
+        if z == c or w.key(s) == "ally_joined_war":
+            d = joined_war_of(w, s)
+            if d:
+                out.add(d)
+    return sorted(out)
+
+
+def principal_row(w, d):
+    """The principal war row of war_declared d (since_event d), None."""
+    return next((r for r in w.rel if r[4] == "war" and r[7] == d), None)
+
+
+def last_reset(w, r, x):
+    """Reading T-9: the last reset of a bond's defiance count before event x: its 121, the refusal of a defiant town,
+    the ending of a lost rebellion of the bond."""
+    v, o = r[1], r[3]
+    last = r[7]
+    for z in w.of("settlements_ceded"):
+        for c in w.cause_list(z):
+            if w.key(c) == "vassal_refused" and w.one(c, "vassal") == v and w.one(c, "overlord") == o and \
+                    r[7] < c < x:
+                last = max(last, c)
+    for e in w.of("vassal_rebelled"):
+        if (w.one(e, "rebel"), w.one(e, "overlord")) != (v, o) or not r[7] < e < x:
+            continue
+        for d in w.of("war_declared"):
+            if rebellion_of_war(w, d) == e:
+                end = war_ending(w, d)
+                if end and end < x and ending_winner(w, end) == o:
+                    last = max(last, end)
+    return last
+
+
+def story(w, r):
+    """FA-01a 4.1 step 1: S(b) of a vassal row (reading T-4), ascending."""
+    v, o = r[1], r[3]
+    hi = r[6] if r[6] is not None else w.end
+    out = {r[7]}
+    out |= {e for e in w.of("vassal_rebelled") if (w.one(e, "rebel"), w.one(e, "overlord")) == (v, o) and
+            r[5] <= w.year(e) <= hi}
+    be = bond_end(w, r)
+    if be is not None:
+        z = be[1]
+        if w.key(z) == "vassal_absorbed" or (w.key(z) == "vassal_freed" and w.val(z, "how") in (0, 1, 2, 5)):
+            out.add(z)
+    return sorted(out)
+
+
+def pinned(w):
+    """FA-01a 4.1: the pinned vassal events P (ascending)."""
+    bonds = []
+    for r in w.vassal_rows():
+        S = story(w, r)
+        ks = {w.key(x) for x in S}
+        if "vassal_rebelled" in ks or "vassal_absorbed" in ks:
+            sc = 3
+        elif any(w.key(x) == "vassal_freed" and w.val(x, "how") in (2, 5) for x in S):
+            sc = 2
+        elif r[6] is None:
+            sc = 1
+        else:
+            sc = 0
+        bonds.append((sc, (r[6] if r[6] is not None else w.end) - r[5], r[7], S))
+    return pin_walk(bonds)
+
+
+def violations_035(w, t):
+    """FA-01a 6.1 to 6.4, 6.5 (on rows: T-8, the refusal's years, motive 7's last refusal) and 6.6 (|P|)."""
+    out = []
+    ay, rry, crr = t["abandoned_years"], t["release_reason_years"], t["call_resent_years"]
+    defended = w.of("overlord_defended")
+    for e in w.of("vassal_rebelled"):
+        v, o, y = w.one(e, "rebel"), w.one(e, "overlord"), w.year(e)
+        pair128 = [x for x in defended if w.one(x, "overlord") == o and w.one(x, "vassal") == v]
+        # 6.1 (reading T-1)
+        if any(x < e and w.year(x) == y for x in pair128):
+            out.append("6.1: e%d in the year of a 128 of the pair" % e)
+        for x in pair128:
+            row = next((r for r in w.rel if r[4] == "war" and r[7] == x), None)
+            d = joined_war_of(w, x)
+            pr = principal_row(w, d) if d else None
+            if x < e and row is not None and w.in_force_at_event(row, e) and pr is not None and \
+                    w.in_force_at_event(pr, e):
+                out.append("6.1: e%d while c%d fights for c%d (e%d)" % (e, o, v, x))
+        m = w.val(e, "motive")
+        if m == 6:   # 6.2 (reading T-2)
+            ws = [c for c in w.cause_list(e) if w.key(c) == "war_declared"]
+            if len(ws) != 1:
+                out.append("6.2: e%d motive 6 cites %d wars" % (e, len(ws)))
+            else:
+                wd = ws[0]
+                pr = principal_row(w, wd)
+                opened = pr is not None and w.in_force_at_event(pr, e)
+                if not (opened or w.year(wd) >= y - ay):
+                    out.append("6.2: e%d's war e%d neither open nor within %d years" % (e, wd, ay))
+                if any(wd < x < e for x in pair128):
+                    out.append("6.2: e%d: a 128 of the pair after its war e%d" % (e, wd))
+        if m == 1:   # 6.5 on rows (reading T-8)
+            ws = open_war_events_at(w, o, e)
+            cited = [c for c in w.cause_list(e) if w.key(c) == "war_declared"]
+            if not ws or cited != [ws[-1]]:
+                out.append("6.5: e%d motive 1 cites %s, open wars of c%d %s" % (e, cited, o, ws))
+        if m == 7:
+            r = bond_holding(w, v, o, e)
+            if r is None:
+                out.append("6.5: e%d motive 7 outside a bond" % e)
+            else:
+                lr = [x for x in w.of("vassal_refused") if (w.one(x, "vassal"), w.one(x, "overlord")) == (v, o) and
+                      w.val(x, "counted") == 1 and last_lost_end(w, r, e) < x < e]
+                if not lr or lr[-1] not in w.cause_list(e):
+                    out.append("6.5: e%d motive 7 does not cite the bond's last refusal" % e)
+        if m == 3 and not any(w.key(c) == "disposition_turned" for c in w.cause_list(e)):
+            out.append("6.5: e%d motive 3 without a recorded hatred" % e)
+    for x in w.of("vassal_refused"):   # 6.5: motives 4 and 5 by the bond's age
+        r = bond_holding(w, w.one(x, "vassal"), w.one(x, "overlord"), x)
+        m = w.val(x, "motive")
+        if r is None or m not in (4, 5):
+            continue
+        young = w.year(x) - r[5] < crr
+        if (m == 5) != young:
+            out.append("6.5: refusal e%d motive %d at bond age %d" % (x, m, w.year(x) - r[5]))
+    for z in w.of("vassal_freed"):   # 6.3 (reading T-7) and 6.4
+        if w.val(z, "how") != 5:
+            continue
+        v, o, y = w.one(z, "vassal"), w.one(z, "overlord"), w.year(z)
+        r = next((q for q in w.vassal_rows() if (q[1], q[3]) == (v, o) and q[8] == z), None)
+        if r is None:
+            out.append("6.3: e%d closes no bond" % z)
+            continue
+        svc = [j for j in w.of("vassal_joined_war") if (w.one(j, "vassal"), w.one(j, "overlord")) == (v, o) and
+               r[7] < j < z]
+        wars = [d for d in w.of("war_declared") if d < z and o in (w.one(d, "attacker"), w.one(d, "defender")) and
+                principal_row(w, d) is not None and w.in_force_at_event(principal_row(w, d), z)]
+        want = release_reason_035(svc[-1] if svc else 0, w.year(svc[-1]) if svc else 0, y, rry, wars)
+        if not want or want not in w.cause_list(z):
+            out.append("6.3: release e%d: reason e%d not cited (causes %s)" % (z, want, w.cause_list(z)))
+        for x in w.of("vassal_tribute"):
+            if (w.one(x, "payer"), w.one(x, "payee")) == (v, o) and w.year(x) == y and x > z:
+                out.append("6.4: tribute e%d after release e%d in %d" % (x, z, y))
+    P = pinned(w)
+    if len(P) > SUMMARY_VASSAL_PINNED or (w.vassal_rows() and not P):
+        out.append("6.6: |P| = %d" % len(P))
+    return out
+
+
+def last_lost_end(w, r, x):
+    """The ending of the last lost rebellion of bond r before event x (the bond's 121 when none): FA-01a 1.7's reset."""
+    v, o = r[1], r[3]
+    last = r[7]
+    for e in w.of("vassal_rebelled"):
+        if (w.one(e, "rebel"), w.one(e, "overlord")) != (v, o) or not r[7] < e < x:
+            continue
+        for d in w.of("war_declared"):
+            if rebellion_of_war(w, d) == e:
+                end = war_ending(w, d)
+                if end and end < x and ending_winner(w, end) == o:
+                    last = max(last, end)
+    return last
 
 
 def violations(w, t):
@@ -1029,17 +1383,18 @@ def violations(w, t):
                 K += w.val(x, "periods")
                 if r[5] + K * ty > w.bound_year(x):
                     out.append("6: e%d's periods run past its year" % x)
-        if t["defiance_max"] > 0:
-            n = 0
+        if t["defiance_max"] > 0:   # FA-01a 7.4 (validation F4, reading T-9): the count since the last reset
             for x in w.of("vassal_refused"):
                 if bond_holding(w, r[1], r[3], x) is not r or w.val(x, "counted") != 1:
                     continue
-                n += 1
                 cited = [z for z in w.of("settlements_ceded") if x in w.cause_list(z)]
-                if cited and n % t["defiance_max"] != 0:
+                if not cited:
+                    continue
+                lo = last_reset(w, r, x)
+                n = sum(1 for y in w.of("vassal_refused") if lo < y <= x and w.val(y, "counted") == 1 and
+                        bond_holding(w, r[1], r[3], y) is r)
+                if n % t["defiance_max"] != 0:
                     out.append("7: kind 40 e%d cites refusal e%d, count %d" % (cited[0], x, n))
-                for _ in cited:
-                    pass
     # 8 rebellions and their wars; a rebel winner pays and receives no cost
     for e in w.of("vassal_rebelled"):
         v, o = w.one(e, "rebel"), w.one(e, "overlord")
@@ -1053,7 +1408,7 @@ def violations(w, t):
             # the pair's 126 only (a 126 how 4 of another bond may cite the ending as its overlord's last war end);
             # a bond that ended during the war (reading T-R26) has none
             freed = [z for z in w.of("vassal_freed") if end in w.cause_list(z) and w.one(z, "vassal") == v and
-                     w.one(z, "overlord") == o]
+                     w.one(z, "overlord") == o and w.val(z, "how") in (0, 1)]   # FA-01a 7.4 (validation F5)
             if not any(r[1] == v and r[3] == o and r[7] < e and (r[6] is None or r[8] >= end) for r in vr):
                 continue
             if w.key(end) == "truce" or win == v:
@@ -1102,6 +1457,8 @@ def violations(w, t):
     for e in w.of("figure_died"):
         if w.val(e, "how") != 2 and any(w.key(c) in DEED_KINDS_V13 for c in w.cause_list(e)):
             out.append("13: figure_died e%d cites a deed of its life" % e)
+    if V035:
+        out += violations_035(w, t)
     return out
 
 
@@ -1158,7 +1515,23 @@ def stats_of_tables(w):
                                                                   for c in w.cause_list(x)))),
         ("wars_ended_in_submission_permille", (sub_war * 1000 // len(ends)) if ends else "-"),
         ("blights_by_strength", "%d/%d/%d" % tuple(bl)),
-    ]
+    ] + (stats_035(w) if V035 else [])
+
+
+def stats_035(w):
+    """FA-01a 4.5 (reading T-11): appended after blights_by_strength, in this order."""
+    rm = [0] * (MOTIVE_RANGE_035[125][1] + 1)
+    for e in w.of("vassal_rebelled"):
+        m = w.val(e, "motive")
+        if m is not None and 0 <= m < len(rm):
+            rm[m] += 1
+    fm = [0] * (MOTIVE_RANGE_035[124][1] + 1)
+    for e in w.of("vassal_refused"):
+        m = w.val(e, "motive")
+        if m is not None and 0 <= m < len(fm):
+            fm[m] += 1
+    return [("rebellion_motives", "/".join(str(x) for x in rm)), ("refusal_motives", "/".join(str(x) for x in fm)),
+            ("vassal_summary_pinned", len(pinned(w)))]
 
 
 def span(r):
@@ -1177,11 +1550,17 @@ def bond_line(w, r):
         line += "; joined %d, refused %d" % (len(j), len(f))
     rb = [x for x in w.of("vassal_rebelled") if e in w.cause_list(x)]
     if rb:
-        line += "; rebelled " + ", ".join("e%d" % x for x in rb)
+        line += "; rebelled " + ", ".join("e%d%s" % (x, " (lost)" if V035 and rebellion_lost(w, x) else "") for x in rb)
     be = bond_end(w, r)
     if be is not None:
         line += "; %s e%d" % be
     return line
+
+
+def rebellion_lost(w, e):
+    """FA-01a 4.3: the rebellion e counted lost by L-V12 (rebellion_outcome of its war)."""
+    wd = next((d for d in w.of("war_declared") if rebellion_of_war(w, d) == e), 0)
+    return bool(wd) and rebellion_outcome(w, wd) == "lost"
 
 
 def vassalage_block(w, level):
@@ -1229,8 +1608,8 @@ def civ_lines(w, c, level):
     mine = [r for r in rows if r[3] == c]
     line = "  vassals: %d" % len(mine)
     now = sorted(r[1] for r in mine if r[6] is None)
-    if now:
-        line += "; at the end: " + ", ".join("c%d" % z for z in now)
+    if now:   # FA-01a 4.4: names, as allies: (revises L-V4, L-V11)
+        line += "; at the end: " + ", ".join(("c%d %s" % (z, w.name(z))) if V035 else "c%d" % z for z in now)
     out.append(line)
     if level == "full":
         for r in mine:
@@ -1356,6 +1735,26 @@ class Vassalage:
     def serving(self, v, o):
         return any(war["open"] and any(r["open"] and r["z"] == v and r["partner"] == o for r in war.get("allies", ()))
                    for war in self.w.wars)
+
+    def abandoned(self, b, Y):
+        """FA-01a 1.1 (FA-01 5.1 before 0.35.0: abandoned_until != 0 and >= Y, T-R3)."""
+        if not V035:
+            return b["ab_until"] != 0 and b["ab_until"] >= Y
+        return abandoned_035(b["ab_war"], b["ab_war"] and self.w.war_open(b["ab_war"]), Y, b["ab_until"])
+
+    def overlord_serving(self, O, V):
+        """FA-01a 1.2 R2b: O fights, by an open joined record, in an open war in which V is a principal on its side."""
+        return any(war["open"] and V in (war["a"], war["b"]) and
+                   any(r["open"] and r["z"] == O and r["partner"] == V for r in war.get("allies", ()))
+                   for war in self.w.wars)
+
+    def open_war_events(self, c):
+        """FA-01a 2.3 A5: the war_declared ids of the open wars counted by open_wars_of(c), ascending."""
+        return sorted(war["w"] for war in self.w.wars if war["open"] and
+                      (c in (war["a"], war["b"]) or any(r["open"] and r["z"] == c for r in war.get("allies", ()))))
+
+    def open_principal_wars(self, c):
+        return sorted(war["w"] for war in self.w.wars if war["open"] and c in (war["a"], war["b"]))
 
     def corrupt_event(self, c):
         w = self.w
@@ -1495,7 +1894,8 @@ class Vassalage:
         self.yield_footholds(V, O, e)
         self.credit(V, O, -t["submit_memory"], e)
         self.bonds[V] = dict(o=O, since=w.year, event=e, next=w.year + t["tribute_years"], weak_since=0, defiance=0,
-                             ab_until=0, ab_war=0, barred=0, closed=False)
+                             ab_until=0, ab_war=0, barred=0, closed=False, refusals=0, last_refusal=0,
+                             last_service=0)
         self.log.append(("bloc", w.year, e, (before,), (self.bs(O),)))
         return e
 
@@ -1513,6 +1913,10 @@ class Vassalage:
             b["barred"] = self.w.year + self.t["rebel_bar_years"]
             b["defiance"] = 0
             b["ab_until"] = 0
+            if V035:   # FA-01a 1.1 rule 2, 1.7
+                b["ab_war"] = 0
+                b["refusals"] = 0
+                b["last_refusal"] = 0
 
     def q4_budget(self, war, winner):
         """3.3 and 5.3 in Q4: True or False for an ending vassalage bears on, None to leave it to conflict."""
@@ -1614,17 +2018,25 @@ class Vassalage:
         parts = (("vassal", CIV, V), ("overlord", CIV, p), ("enemy", CIV, e))
         if _pcr().chance_pm(u, pch):
             ej = self.emit("vassal_joined_war", parts, (side,), (wd, b["event"]))
+            if V035:   # FA-01a 1.7
+                b["last_service"] = ej
             w.join_war(wd, V, side, ej)
             self.credit(V, p, t["join_memory"], ej)
             self.log.append(("call", Y, wd, V, side, True, ej))
             return
         motive = refusal_motive(fs)
+        if V035:   # FA-01a 1.4
+            motive = refusal_motive_035(fs, Y, b["since"], t["call_resent_years"])
+            self.log.append(("refusal35", Y, wd, V, tuple(fs), b["since"], motive))
         cnt = counted(motive)
         er = self.emit("vassal_refused", parts, (motive, cnt), {wd, b["event"]} | ({lwe[1]} if motive == 1 else set()),
                        tell=False)
         self.log.append(("call", Y, wd, V, side, True, er))
         if not cnt:
             return
+        if V035:   # FA-01a 1.7
+            b["refusals"] += 1
+            b["last_refusal"] = er
         if not w.last_refuge_of(V):
             n = forfeit_n(t, sum(s["population"] for s in w.svis_seen(V)))
             if n > 0:
@@ -1669,6 +2081,9 @@ class Vassalage:
             e = self.emit("overlord_defended", (("overlord", CIV, O), ("vassal", CIV, b), ("enemy", CIV, a)), (),
                           (wd, bb["event"]))
             w.join_war(wd, O, 0, e)
+            if V035:   # FA-01a 1.1 rule 1: any defence of the vassal clears the grievance at once
+                bb["ab_war"] = 0
+                bb["ab_until"] = 0
             self.credit(b, O, t["join_memory"], e)
             self.log.append(("protect", w.year, wd, O, True, e))
         else:
@@ -1720,21 +2135,42 @@ class Vassalage:
                 continue
             if not (self.free(V) and self.free(O)) or self.attacking_now(V) or self.serving(V, O):
                 continue
+            if V035 and self.overlord_serving(O, V):   # FA-01a 1.2 R2b
+                continue
             if not w.reaches(V, O) or not self.rebel_goal(V, O) or t["rebel_permille"] <= 0:
                 continue
             ow = w.open_wars_of(O)
-            fx = rebel_factors(t, Y, self.f(V), self.f(O), ow, self.d(V, O), b["ab_until"], self.tau(V), self.tau(O))
-            p = rebel_p(t, w.intensity, fx)
+            if V035:   # FA-01a 1.2
+                ab = self.abandoned(b, Y)
+                fx = rebel_factors_035(t, Y, self.f(V), self.f(O), ow, self.d(V, O), ab, self.tau(V), self.tau(O),
+                                       b["refusals"])
+                p = rebel_p_035(t, w.intensity, fx)
+            else:
+                fx = rebel_factors(t, Y, self.f(V), self.f(O), ow, self.d(V, O), b["ab_until"], self.tau(V),
+                                   self.tau(O))
+                p = rebel_p(t, w.intensity, fx)
             u = self.draw("hist.vassalage.rebel", V, O, 0)
             yes = _pcr().chance_pm(u, p)
             self.log.append(("rebel", Y, V, O, p, u, yes))
             if not yes:
                 continue
             cev = self.corrupt_event(V)
-            ab = b["ab_until"] != 0 and b["ab_until"] >= Y
-            motive = rebel_motive(cev, ab, fx)
-            causes = {b["event"]}
-            if motive == 1:
+            if V035:   # FA-01a 1.2: the motive and its causes
+                rel = w.race_relations
+                ra, ro = w.race_c(V), w.race_c(O)
+                h = rel.hatred_event(ra, ro) if rel is not None and ra != ro else 0
+                motive = rebel_motive_035(cev, ab, fx, h, b["refusals"])
+                causes = {b["event"]}
+                causes.add({1: (self.open_war_events(O) or [0])[-1], 3: h, 5: cev, 6: b["ab_war"],
+                            7: b["last_refusal"]}.get(motive, 0))
+                self.log.append(("rebel35", Y, V, O, dict(fx), cev, ab, h, b["refusals"], motive))
+            else:
+                ab = b["ab_until"] != 0 and b["ab_until"] >= Y
+                motive = rebel_motive(cev, ab, fx)
+                causes = {b["event"]}
+            if V035:
+                pass   # the causes above
+            elif motive == 1:
                 # reading T-R28: O's open principal wars; none (O fights only as a joined ally): no cause for it
                 ws = [war["w"] for war in w.wars if war["open"] and O in (war["a"], war["b"])]
                 if ws:
@@ -1749,6 +2185,9 @@ class Vassalage:
                 causes.add(cev)
             elif motive == 6:
                 causes.add(b["ab_war"])
+            causes.discard(0)
+            if V035 and motive in (3, 6, 7):   # FA-01a 2.2: the cause of these motives always exists
+                assert {3: h, 6: b["ab_war"], 7: b["last_refusal"]}[motive], (V, O, motive)
             e = self.emit("vassal_rebelled", (("rebel", CIV, V), ("overlord", CIV, O)), (motive,), causes,
                           region=self.seat(V))
             self.credit(V, O, -t["rebel_memory"], e)
@@ -1815,12 +2254,21 @@ class Vassalage:
             O = b["o"]
             if not release_eligible(t, Y, b["since"], self.d(O, V), self.serving(V, O)):
                 continue
+            reason = 0
+            if V035:   # FA-01a 1.3: no reason, no release and no draw
+                ls = b["last_service"]
+                reason = release_reason_035(ls, w.events[ls - 1]["year"] if ls else 0, Y, t["release_reason_years"],
+                                            self.open_principal_wars(O))
+                if not reason:
+                    continue
             p = release_p(t, self.tau(O), w.years if self.quiet() else None)
             if not _pcr().chance_pm(self.draw("hist.vassalage.release", V, O, 0), p):
                 continue
             if self.quiet() and self.qel(V) < 1:
                 continue
-            e = self.free_bond(V, 5, (b["event"],))
+            e = self.free_bond(V, 5, (b["event"], reason) if reason else (b["event"],))
+            if V035:
+                self.log.append(("release35", Y, V, O, reason, e))
             self.credit(V, O, t["release_memory"], e)
 
     def absorb(self):
@@ -1833,7 +2281,11 @@ class Vassalage:
             b = self.bonds[V]
             O = b["o"]
             r = w.race_c(V)
-            last = [c["id"] for c in w.civs if c["ended_year"] is None and c["race"] == r] == [V]
+            if V035:   # FA-01a 2.3 A2: only visible civilizations count
+                last = not [c for c in w.civs if c["ended_year"] is None and c["race"] == r and c["id"] != V and
+                            w.visible(c)]
+            else:
+                last = [c["id"] for c in w.civs if c["ended_year"] is None and c["race"] == r] == [V]
             at_war = any(k[4] == "war" and k[0] == CIV and k[2] == CIV and V in (k[1], k[3]) for k in w.relations)
             if not absorb_eligible(t, Y, b["since"], self.f(V), self.f(O), r == w.race_c(O), self.d(O, V), last,
                                    at_war):
@@ -1914,9 +2366,12 @@ class Vassalage:
         self.housekeeping()
         self.read_log()
         self.rebellions()
+        if V035:   # FA-01a 1.3: releases before tribute dues
+            self.release()
         self.tribute()
         self.weak()
-        self.release()
+        if not V035:
+            self.release()
         self.absorb()
         self.threat()
         self.shed()
@@ -1926,9 +2381,12 @@ class Vassalage:
 
     def q4(self):
         self.housekeeping()
+        if V035:   # FA-01a 1.3
+            self.release()
         self.tribute()
         self.weak()
-        self.release()
+        if not V035:
+            self.release()
         self.absorb()
         self.shed()
 
@@ -1974,6 +2432,18 @@ def use():
     pe.COMPILED = pe.COMPILED_034
 
 
+def use_035():
+    """FA-01a (0.35.0): use() and the flag V035 (the 0.35.0 rules, rows checks and report pieces)."""
+    global V035
+    use()
+    V035 = True
+
+
+def unuse_035():
+    global V035
+    V035 = False
+
+
 def data_034(tuning, base=None, blight=BLIGHT_STARTS):
     """The 0.33.0 data with history.vassalage = tuning and figures' two blight fields."""
     import copy
@@ -1982,7 +2452,11 @@ def data_034(tuning, base=None, blight=BLIGHT_STARTS):
     d.vassalage = dict(tuning)
     d.figures = dict(d.figures, blight_strong_dead=blight[0], blight_great_dead=blight[1])
     have = {x[0] for x in d.report}
-    d.report = list(d.report) + [(KEY[k], SALIENCE[k], TEMPLATES[k]) for k in sorted(KEY) if KEY[k] not in have]
+    tm = {**TEMPLATES, **TEMPLATES_035} if V035 else TEMPLATES
+    d.report = list(d.report) + [(KEY[k], SALIENCE[k], tm[k]) for k in sorted(KEY) if KEY[k] not in have]
+    if V035:   # FA-01a 3.3: kind 40's template (the root's row, when it is the 0.34.0 one, is replaced)
+        d.report = [(k, sl, TEMPLATE_40_035) if k == "settlements_ceded" and "{@causes:" not in tp else (k, sl, tp)
+                    for k, sl, tp in d.report]
     return d
 
 
@@ -2044,7 +2518,12 @@ def tuning_named(name, root=None):
             t.pop("_blight", None)
             return t
         return starts()
-    return read_fixture(os.path.join(DATA_DIR, name + ".toml"))
+    t = read_fixture(os.path.join(DATA_DIR, name + ".toml"))
+    if V035:   # a fixture file of 0.34.0 (before `fixtures --version 0.35.0`): FA-01a 3.1's fixture values
+        ft = fixture_tunings()[name]
+        for f in FIELDS_035:
+            t.setdefault(f[0], ft[f[0]])
+    return t
 
 
 def world_inputs(path, dat):
@@ -2180,6 +2659,12 @@ def replay_problems(res):
             c40 = [z for z in r.of("settlements_ceded") if er in r.cause_list(z)]
             if bool(c40) != bool(sid):
                 out.append("7: defiance at e%d: town %d, kind 40 %s" % (er, sid, c40))
+    if V035:   # FA-01a 6.5: the logged motives replay 1.2 and 1.4
+        for x in va.log:
+            if x[0] == "rebel35" and x[9] != rebel_motive_035(x[5], x[6], x[4], x[7], x[8]):
+                out.append("6.5: rebellion of c%d in %d: motive %d" % (x[2], x[1], x[9]))
+            if x[0] == "refusal35" and x[6] != refusal_motive_035(list(x[4]), x[1], x[5], t["call_resent_years"]):
+                out.append("6.5: refusal of c%d in %d: motive %d" % (x[3], x[1], x[6]))
     # 11 blocs: no 121 or alliance_formed raises a bloc above bloc_share_max
     bmax = va.at["bloc_share_max"]
     for x in va.log:
@@ -2221,7 +2706,7 @@ def tuning_of_root(root):
     with open(p, "rb") as f:
         d = tomllib.load(f)
     t = d.get("history", d).get("vassalage", d)
-    t = {k: v for k, v in t.items() if k in dict((x[0], 1) for x in FIELDS)}
+    t = {k: v for k, v in t.items() if k in dict((x[0], 1) for x in fields())}
     fp = os.path.join(root, "history", "figures.toml")
     if os.path.exists(fp):
         with open(fp, "rb") as f:
@@ -2301,6 +2786,54 @@ def vectors():
     return v
 
 
+def vectors_035():
+    """FA-01a's formula vectors (golden/fa-01a-vassalage.txt; the C++ port is fa_01a_checks.hpp's fa01a_f)."""
+    t = dict(starts(), rebel_defiant_permille=300, call_resent_years=100, release_reason_years=100)
+    v = {}
+    v["abandoned"] = ["%d %d %d %d -> %d" % (aw, op, Y, au, abandoned_035(aw, op, Y, au))
+                      for aw in (0, 7) for op in (0, 1) for Y in (100, 150, 151) for au in (0, 150)]
+    v["rebel_035"] = []
+    for fV in (300, 2000):
+        for ow in (0, 2):
+            for d in (-1500, 0):
+                for ab in (0, 1):
+                    for tv in (-1, 1, 2):
+                        for rf in (0, 1, 3, 5):
+                            for h in (0, 9):
+                                f = rebel_factors_035(t, 1000, fV, 1000, ow, d, ab, tv, 3, rf)
+                                v["rebel_035"].append("%d %d %d %d %d %d %d -> %d %d %d %d" % (
+                                    fV, ow, d, ab, tv, rf, h, f["f_defy"], rebel_p_035(t, 1000, f),
+                                    rebel_motive_035(0, ab, f, h, rf), rebel_motive_035(5, ab, f, h, rf)))
+    v["refusal_035"] = ["%d %d %d %d %d %d -> %d %d" % (side, le if le is not None else -1, ow, tau, d, age,
+                                                        refusal_motive_035(call_factors(t, side, 1000, le, ow, tau, d)[1],
+                                                                           1000, 1000 - age, 100),
+                                                        counted(refusal_motive_035(call_factors(t, side, 1000, le, ow,
+                                                                                                tau, d)[1],
+                                                                                   1000, 1000 - age, 100)))
+                        for side in (0, 1) for le in (None, 960) for ow in (0, 1) for tau in (-1, 2)
+                        for d in (-800, 300) for age in (0, 99, 100, 500)]
+    v["release_reason"] = ["%d %d %d %d %d -> %d" % (ls, ly, Y, ry, len(ws), release_reason_035(ls, ly, Y, ry, ws))
+                           for ls in (0, 40) for ly in (850, 900) for Y in (1000,) for ry in (0, 100, 150)
+                           for ws in ([], [12], [12, 30])]
+    bonds = [(3, 500, 10, [10, 20, 30]), (3, 400, 5, [5, 25, 26, 27]), (2, 900, 40, [40, 41]), (1, 50, 60, [60]),
+             (0, 999, 70, [70, 71]), (3, 500, 8, [8, 9])]
+    v["pin_walk"] = ["%d -> %s" % (n, " ".join(str(x) for x in pin_walk(bonds[:n]))) for n in range(len(bonds) + 1)]
+    return v
+
+
+def golden_035_text():
+    o = ["# FA-01a 7.3: formula vectors of the vassalage follow-ups (generator 0.35.0), written by",
+         "# worldgen/tests/reference/fa_01_vassalage_reference.py golden-fa01a (the test writer's reference, never from C++",
+         "# output). Lines: vector <name> <count> <sha256 of the lines `args -> result`, each followed by LF>."]
+    for name, lines in vectors_035().items():
+        o.append("vector %s %d %s" % (name, len(lines), hashlib.sha256("".join(x + "\n" for x in lines).encode())
+                                      .hexdigest()))
+    return "\n".join(o) + "\n"
+
+
+GOLDEN_035 = os.path.join(REPO, "worldgen", "tests", "golden", "fa-01a-vassalage.txt")
+
+
 GOLDEN_HEADER = """\
 # FA-01 20.3: golden values of vassalage (generator 0.34.0, schema 16), written by
 # worldgen/tests/reference/fa_01_vassalage_reference.py golden (the test writer's reference, never from C++ output).
@@ -2323,7 +2856,8 @@ def golden_text(inputs=None, geo=None, root=None):
     world file of that seed and size with the default parameters), or from C++ world files DIR/<case>.db (--inputs,
     rows only). The shipped case is written only when the data root holds history/vassalage.toml."""
     import time
-    o = [GOLDEN_HEADER.rstrip("\n")]
+    o = [(GOLDEN_HEADER.replace("(generator 0.34.0, schema 16)", "(generator 0.35.0, schema 16; FA-01a)")
+          if V035 else GOLDEN_HEADER).rstrip("\n")]
     for name, lines in vectors().items():
         o.append("vector %s %d %s" % (name, len(lines), hashlib.sha256("".join(x + "\n" for x in lines).encode())
                                       .hexdigest()))
@@ -2340,7 +2874,7 @@ def golden_text(inputs=None, geo=None, root=None):
             use()
             if base is None:
                 base = data_of_root(root)
-            res = run_world(g, data_034(tuning_named(tname, root), base[0], blight=base[1]))
+            res = run_world(g, data_034(dict(starts(), **tuning_named(tname, root)), base[0], blight=base[1]))
             bad = reader_problems(Rows(res)) + violations(Rows(res), dict(res["_world"].vassalage.t)) + \
                 replay_problems(res)
             assert not bad, (name, bad[:5])
@@ -2507,11 +3041,11 @@ def check_units(c):
         c.eq("20.3 fixture %s passes" % name, tuning_messages(ft), [])
 
 
-def check_rows(c):
-    """15.2 and 18 on hand-made rows."""
+def hand_rows():
+    """The hand-made rows of check_rows (a bond 2 under 1, 100 to 200, with every obligation) and their writer."""
     kinds = [(i, "k%d" % i) for i in range(1, 121)]
     named = {20: "claim", 21: "war_declared", 27: "peace", 28: "truce", 30: "civ_conquered", 34: "war_won",
-             40: "settlements_ceded", 80: "figure_died"}
+             40: "settlements_ceded", 58: "disposition_turned", 80: "figure_died"}
     kinds = [(i, named.get(i, k)) for i, k in kinds] + [(k[0], k[1]) for k in KINDS]
     roles = [(20, 1, "claimant", 3, 1, 1), (20, 2, "holder", 3, 1, 1), (21, 1, "attacker", 3, 1, 1),
              (21, 2, "defender", 3, 1, 1), (27, 1, "winner", 3, 1, 1), (27, 2, "loser", 3, 1, 1),
@@ -2545,6 +3079,12 @@ def check_rows(c):
     ev(7, 122, 170, (("payer", 2), ("payee", 1)), (12, 0, 1, 0), (6,))
     ev(8, 126, 200, (("vassal", 2), ("overlord", 1)), (5, 0), (2,))
     res["relation"].append((3, 2, 3, 1, "vassal", 100, 200, 2, 8))
+    return res, ev
+
+
+def check_rows(c):
+    """15.2 and 18 on hand-made rows."""
+    res, _ev = hand_rows()
     w = Rows(res)
     c.eq("15.2 a clean bond", reader_problems(w), [])
     c.eq("18 a clean bond", violations(w, dict(starts(), _blight=(200, 1000))), [])
@@ -2575,10 +3115,151 @@ def check_rows(c):
             "corrupt table 'event': row 2: vassal_submitted how 1 and its cause disagree")
 
 
+def check_units_035(c):
+    """FA-01a's arithmetic (1.1 to 1.4, 4.1) and tuning (3.1) by hand."""
+    t = dict(starts(), rebel_defiant_permille=300, call_resent_years=100, release_reason_years=100)
+    c.eq("3.1 field count", len(fields()), 58)
+    c.eq("3.1 appended in order", [f[0] for f in fields()[-3:]],
+         ["rebel_defiant_permille", "call_resent_years", "release_reason_years"])
+    c.eq("3.1 starts and code defaults", ([starts()[f[0]] for f in FIELDS_035], [defaults()[f[0]] for f in FIELDS_035]),
+         ([300, 100, 100], [0, 0, 0]))
+    c.eq("3.1 bounds", tuning_messages(dict(starts(), call_resent_years=1001)), ["call_resent_years 1001 outside [0, 1000]"])
+    c.eq("3.1 missing", tuning_messages({k: v for k, v in starts().items() if k != "release_reason_years"}),
+         ["missing field release_reason_years"])
+    ft = fixture_tunings()
+    c.eq("3.1 fixtures", ([ft["vassalage-small"][f[0]] for f in FIELDS_035], [ft["zero"][f[0]] for f in FIELDS_035],
+                          [ft["vassalage-forced"][f[0]] for f in FIELDS_035]), ([1000, 200, 300], [0, 0, 0],
+                                                                               [1000, 200, 300]))
+    for name, x in ft.items():
+        c.eq("3.1 fixture %s passes" % name, tuning_messages(x), [])
+    # 1.1
+    c.eq("1.1 abandoned", [abandoned_035(0, 1, 100, 200), abandoned_035(7, 1, 300, 200), abandoned_035(7, 0, 200, 200),
+                           abandoned_035(7, 0, 201, 200), abandoned_035(7, 0, 100, 0)], [False, True, True, False, False])
+    # 1.2
+    f = rebel_factors_035(t, 1000, 700, 2000, 1, -500, False, 1, 3, 2)
+    c.eq("1.2 factors", f, dict(f_str=500, f_busy=1500, f_hate=1500, f_aband=1000, f_temper=1600, f_otemper=1400,
+                                f_defy=1600))
+    c.eq("1.2 f_defy min(3, refusals)", [rebel_factors_035(t, 0, 1, 1, 0, 0, False, -1, -1, r)["f_defy"]
+                                         for r in (0, 1, 3, 4, 9)], [1000, 1300, 1900, 1900, 1900])
+    c.eq("1.2 f_defy at the bound", rebel_factors_035(dict(t, rebel_defiant_permille=1000), 0, 1, 1, 0, 0, False, -1,
+                                                      -1, 3)["f_defy"], 4000)
+    c.eq("1.2 abandoned factor", rebel_factors_035(t, 0, 1, 1, 0, 0, True, -1, -1, 0)["f_aband"], 2000)
+    c.eq("1.2 p: f_defy after f_aband", rebel_p_035(t, 1000, f), chain(4, [500, 1500, 1500, 1000, 1600, 1600, 1400], 300))
+    c.eq("1.2 motive: temper largest without hatred event", rebel_motive_035(0, False, f, 0, 2), 4)
+    c.eq("1.2 motive: f_defy 1900 above temper 1600", rebel_motive_035(0, False, dict(f, f_defy=1900), 0, 3), 7)
+    c.eq("1.2 motive: f_defy not a candidate without refusals", rebel_motive_035(0, False, dict(f, f_defy=1900), 0, 0), 4)
+    c.eq("1.2 motive: hatred only with a recorded hatred", (rebel_motive_035(0, False, dict(f, f_hate=1700), 0, 0),
+                                                           rebel_motive_035(0, False, dict(f, f_hate=1700), 9, 0)), (4, 3))
+    c.eq("1.2 motive: tie to the smaller code", rebel_motive_035(0, False, dict(f, f_temper=1500, f_hate=1500), 9, 0), 1)
+    c.eq("1.2 motive 5 before 6, 6 before the factors", (rebel_motive_035(4, True, f, 9, 3),
+                                                        rebel_motive_035(0, True, f, 9, 3)), (5, 6))
+    c.eq("1.2 motive 0", rebel_motive_035(0, False, dict(f_busy=1000, f_str=900, f_hate=1500, f_temper=800,
+                                                         f_defy=1000), 0, 0), 0)
+    # 1.4
+    fs = [1000, 1000, 1000, 300]
+    c.eq("1.4 cold in the first century is still bitter", [refusal_motive_035(fs, 1000, s0, 100)
+                                                          for s0 in (998, 901, 900, 0)], [5, 5, 4, 4])
+    c.eq("1.4 off at 0", refusal_motive_035(fs, 1000, 1000, 0), 4)
+    c.eq("1.4 only motive 4 turns", refusal_motive_035([300, 1000, 1000, 1000], 1000, 1000, 100), 1)
+    c.eq("1.4 motive 5 is counted", counted(5), 1)
+    # 1.3
+    c.eq("1.3 service within the years", release_reason_035(40, 900, 1000, 100, [12]), 40)
+    c.eq("1.3 service too old: its own wars", release_reason_035(40, 899, 1000, 100, [12, 30]), 30)
+    c.eq("1.3 no reason", release_reason_035(0, 0, 1000, 100, []), 0)
+    c.eq("1.3 years 0: service of the same year only", (release_reason_035(40, 1000, 1000, 0, []),
+                                                        release_reason_035(40, 999, 1000, 0, [])), (40, 0))
+    # 4.1
+    bonds = [(3, 500, 10, [10, 20, 30]), (3, 400, 5, [5, 25, 26, 27]), (2, 900, 40, [40, 41]), (1, 50, 60, [60])]
+    c.eq("4.1 the walk skips a bond that does not fit and goes on", pin_walk(bonds), [10, 20, 30, 40, 41, 60])
+    c.eq("4.1 order: rank, then length, then the 121", pin_walk([(1, 10, 9, [9]), (1, 10, 3, [3]), (1, 20, 7, [7])],
+                                                                cap=2), [3, 7])
+    c.eq("4.1 at most six", len(pin_walk([(3, 1, i, [i, i + 100]) for i in range(1, 9)])), 6)
+    c.eq("3.3 templates", (TEMPLATES_035[124].endswith("|Still bitter at its submission}, {vassal}{vassal:under} would "
+                                                      "not answer the summons of {overlord} against {enemy}{counted?, "
+                                                      "and paid a forfeit for it|}."),
+                           "|Long defiant of its overlord's summons}, {rebel}" in TEMPLATES_035[125],
+                           TEMPLATES_035[126].endswith("{@causes:vassal_joined_war=in reward for its service,war_declared="
+                                                       "which had wars enough of its own|, |}.")), (True, True, True))
+
+
+def check_rows_035(c):
+    """FA-01a 5 (V9 amended, V14), 6 on rows, 4.1, 4.3 to 4.5 on hand-made rows."""
+    res, ev = hand_rows()
+    w = Rows(res)
+    c.eq("5 V9: a release citing only its bond", reader_problems(w)[:1],
+         ["corrupt table 'event': row 8: vassal_freed how 5 and its cause disagree"])
+    res["event_cause"].append((8, 5))   # the 123 e5 of the pair (its service)
+    c.eq("5 V9: a release citing its service", reader_problems(Rows(res)), [])
+    w = Rows(res)
+    t = dict(starts(), _blight=(200, 1000), release_reason_years=100, call_resent_years=50)
+    c.eq("6.3: the service of 160 is 40 years before the release of 200", violations_035(w, t), [])
+    c.eq("6.3: with release_reason_years 30 the reason is missing", violations_035(w, dict(t, release_reason_years=30)),
+         ["6.3: release e8: reason e0 not cited (causes [2, 5])"])
+    c.eq("6.5: a cold refusal 70 years into the bond is motive 5 under call_resent_years 100",
+         violations_035(w, dict(t, call_resent_years=100)), ["6.5: refusal e6 motive 4 at bond age 70"])
+    c.eq("4.1 S(b), pinned", (story(w, w.vassal_rows()[0]), pinned(w)), ([2, 8], [2, 8]))
+    c.eq("4.5 stats", stats_035(w), [("rebellion_motives", "0/0/0/0/0/0/0/0"), ("refusal_motives", "0/0/0/0/1/0"),
+                                     ("vassal_summary_pinned", 2)])
+    c.eq("4.4 names", civ_lines(w, 1, "summary"), ["  vassals: 1"])
+    r2 = {k: (list(v) if isinstance(v, list) else v) for k, v in res.items()}
+    r2["relation"] = [(3, 2, 3, 1, "vassal", 100, None, 2, 0)]
+    r2["event"] = [e for e in r2["event"] if e[0] != 8]
+    c.eq("4.4 names at the end", civ_lines(Rows(r2), 1, "summary"), ["  vassals: 1; at the end: c2 C2"])
+    # V14 and 6.2: a war e11 (c3 on c2, 290), a rebellion e13 (300) of the open bond
+    r3 = {k: (list(v) if isinstance(v, list) else v) for k, v in r2.items()}
+
+    def ev3(eid, kid, year, parts, values=(), causes=()):
+        seq = {}
+        for k, sq, rl, *_x in r3["event_kind_role"]:
+            seq.setdefault(k, {})[rl] = sq
+        r3["event"].append((eid, year, year, kid, 1, 0, 0, 0))
+        for i, (rl, x) in enumerate(parts):
+            r3["event_participant"].append((eid, i + 1, seq[kid][rl], 3, x))
+        for i, v in enumerate(values):
+            r3["event_value"].append((eid, i + 1, v))
+        for x in causes:
+            r3["event_cause"].append((eid, x))
+
+    def v14(r):
+        return [x for x in reader_problems(Rows(dict(r, event_cause=sorted(r["event_cause"])))) if "motive" in x]
+    ev3(11, 21, 290, (("attacker", 3), ("defender", 2)))
+    ev3(13, 125, 300, (("rebel", 2), ("overlord", 1)), (3, 0), (2,))
+    c.eq("5 V14 motive 3", v14(r3), ["corrupt table 'event': row 13: vassal_rebelled motive 3 and its cause disagree"])
+    r3["event_value"] = [v if v[:2] != (13, 1) else (13, 1, 7) for v in r3["event_value"]]
+    c.eq("5 V14 motive 7 without its refusal", v14(r3),
+         ["corrupt table 'event': row 13: vassal_rebelled motive 7 and its cause disagree"])
+    r3["event_cause"].append((13, 6))   # the counted refusal e6 of the pair
+    c.eq("5 V14 motive 7 with its refusal", v14(r3), [])
+    r3["event_value"] = [v if v[:2] != (13, 1) else (13, 1, 6) for v in r3["event_value"]]
+    r3["event_cause"] = [x for x in r3["event_cause"] if x != (13, 6)] + [(13, 11)]
+    c.eq("5 V14 motive 6 with the war that found it alone", v14(r3), [])
+    ev3(12, 128, 295, (("overlord", 1), ("vassal", 2), ("enemy", 3)), (0,), (2, 11))
+    c.eq("5 V14 motive 6 after a defence", v14(r3),
+         ["corrupt table 'event': row 13: vassal_rebelled motive 6 and its cause disagree"])
+    r3["event"] = [e for e in r3["event"] if e[0] != 12]
+    r3["event_participant"] = [x for x in r3["event_participant"] if x[0] != 12]
+    r3["event_value"] = [x for x in r3["event_value"] if x[0] != 12]
+    r3["event_cause"] = [x for x in r3["event_cause"] if x[0] != 12]
+    w3 = Rows(dict(r3, event_cause=sorted(r3["event_cause"])))
+    c.eq("6.2 a war 10 years old is within abandoned_years 50",
+         [x for x in violations_035(w3, dict(t, abandoned_years=50)) if x.startswith("6.2")], [])
+    c.eq("6.2 not within abandoned_years 5 (its war row is not open)",
+         [x for x in violations_035(w3, dict(t, abandoned_years=5)) if x.startswith("6.2")],
+         ["6.2: e13's war e11 neither open nor within 5 years"])
+    c.eq("4.3 a rebellion without its war is not counted lost here", rebellion_lost(w3, 13), False)
+
+
 def cmd_units(argv):
+    global V035
     c = Checker()
+    saved = V035
+    V035 = False
     check_units(c)
     check_rows(c)
+    V035 = True
+    check_units_035(c)
+    check_rows_035(c)
+    V035 = saved
     print("%d checks, %d failures" % (c.count, c.failures))
     return 1 if c.failures else 0
 
@@ -2604,13 +3285,30 @@ def first_difference(a, b):
     return None if len(a) == len(b) else "file %d rows, replay %d rows" % (len(a), len(b))
 
 
+def serve_version_of(paths, argv):
+    """0.35.0 (use_035) for `--version 0.35.0` or a first world whose meta generator_version is 0.35.0; else use()."""
+    v = argv[argv.index("--version") + 1] if "--version" in argv else None
+    if v is None and paths:
+        try:
+            conn = sqlite3.connect("file:%s?mode=ro" % paths[0], uri=True)
+            v = dict(conn.execute("SELECT key, value FROM meta").fetchall()).get("generator_version")
+            conn.close()
+        except sqlite3.Error:
+            v = None
+    if v == VERSION_035:
+        use_035()
+    else:
+        unuse_035()
+        use()
+
+
 def cmd_check_world(argv):
     """Rows: 15.2 and the invariants of 18 that rows show. --replay: the world's history replayed from its geography
     (tuning from --tuning NAME, else the root's vassalage.toml, else 13.2's starts) must equal the file's history
     tables, and invariants 4, 6, 7 and 11 are checked on the replay's decisions. --i0: invariant 14 on the world's
     geography (the zero tuning against the build without the subsystem; streams 133 to 139 never drawn)."""
     import time
-    opts = ("--data", "--tuning")
+    opts = ("--data", "--tuning", "--version")
     root = argv[argv.index("--data") + 1] if "--data" in argv else os.path.join(REPO, "game", "data")
     tname = argv[argv.index("--tuning") + 1] if "--tuning" in argv else None
     skip = {argv[i + 1] for i, a in enumerate(argv) if a in opts and i + 1 < len(argv)}
@@ -2620,20 +3318,22 @@ def cmd_check_world(argv):
     else:
         t = tuning_of_root(root) or starts()
         t.pop("_blight", None)
+    serve_version_of(paths, argv)
     t = dict(starts(), **t)
-    use()
     base, blight = data_of_root(root)
     bad = 0
     for path in paths:
         res = rows_of_db(path)
         c = Checker()
         c.eq("%s schema_version" % path, res["meta"].get("schema_version"), str(SCHEMA))
+        c.eq("%s generator_version served" % path, res["meta"].get("generator_version"),
+             VERSION_035 if V035 else VERSION)
         w = Rows(res)
         for v in reader_problems(w) + violations(w, dict(t, _blight=blight)):
             c.ok("%s %s" % (path, v), False)
         if "--replay" in argv:
             t0 = time.time()
-            use()
+            serve_version_of(paths, argv)
             rp = run_world(path, data_034(t, base, blight=blight))
             for v in replay_problems(rp):
                 c.ok("%s replay %s" % (path, v), False)
@@ -2655,17 +3355,17 @@ def cmd_replay(argv):
     """replay DB... [--tuning NAME] [--data ROOT]: the 0.34.0 history on each world's geography; prints the stats
     and every problem of 15.2 and 18 (rows and replay)."""
     import time
-    opts = ("--data", "--tuning")
+    opts = ("--data", "--tuning", "--version")
     root = argv[argv.index("--data") + 1] if "--data" in argv else os.path.join(REPO, "game", "data")
     tname = argv[argv.index("--tuning") + 1] if "--tuning" in argv else "vassalage-small"
     skip = {argv[i + 1] for i, a in enumerate(argv) if a in opts and i + 1 < len(argv)}
     bad = 0
-    use()
+    serve_version_of([a for a in argv if not a.startswith("--") and a not in skip], argv)
     base, blight = data_of_root(root)
     for path in [a for a in argv if not a.startswith("--") and a not in skip]:
         t0 = time.time()
-        use()
-        t = tuning_named(tname, root)
+        serve_version_of([path], argv)
+        t = dict(starts(), **tuning_named(tname, root))
         res = run_world(path, data_034(t, base, blight=blight))
         w = Rows(res)
         probs = reader_problems(w) + violations(w, dict(t, _blight=blight)) + replay_problems(res)
@@ -2680,9 +3380,23 @@ def main(argv):
     if not argv:
         print(__doc__)
         return 2
+    if "--version" in argv and argv[0] not in ("check-world", "replay"):
+        i = argv.index("--version")
+        if argv[i + 1] == VERSION_035:
+            use_035()
+        argv = argv[:i] + argv[i + 2:]
     cmd, rest = argv[0], argv[1:]
     if cmd == "units":
         return cmd_units(rest)
+    if cmd == "golden-fa01a":
+        text = golden_035_text()
+        if rest and rest[0] == "-":
+            sys.stdout.write(text)
+        else:
+            with open(rest[0] if rest else GOLDEN_035, "w", newline="\n") as f:
+                f.write(text)
+            print("wrote %s" % (rest[0] if rest else GOLDEN_035))
+        return 0
     if cmd == "fixtures":
         return cmd_fixtures(rest)
     if cmd == "check-world":
@@ -2708,4 +3422,6 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    # one module object when run as a script (FA-01a: the flag V035 must be the one the chain's imports read)
+    sys.modules.setdefault("fa_01_vassalage_reference", sys.modules["__main__"])
     sys.exit(main(sys.argv[1:]))

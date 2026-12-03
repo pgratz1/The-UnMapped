@@ -1,0 +1,8 @@
+# FA-01a 7.3: formula vectors of the vassalage follow-ups (generator 0.35.0), written by
+# worldgen/tests/reference/fa_01_vassalage_reference.py golden-fa01a (the test writer's reference, never from C++
+# output). Lines: vector <name> <count> <sha256 of the lines `args -> result`, each followed by LF>.
+vector abandoned 24 895fc43996b3b8cb8456f9b13b13ad97f2521c2f4d2b51a5fc82d0d0c3a9fdaf
+vector rebel_035 384 9f1a5a7808621d846e1c37d4932f24c1d1ae56e9aa1532de78c0bb1973d385a0
+vector refusal_035 128 b1d14aa899318fc45da82a61a898ea966cc1212042b0829b0b2cede7c82f6a0b
+vector release_reason 36 797f1e5bf7f9b680a97dbb9be1651784d88026fd7c07890745f2797ebc2e4f6f
+vector pin_walk 7 dc40763ce7eea6d6af6f85bd70b29de5f7f79337f27c9ef9ea0d7e866d258b03
