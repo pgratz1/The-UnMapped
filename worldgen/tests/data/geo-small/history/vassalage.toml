@@ -1,4 +1,4 @@
-# Vassalage (spec FA-01 13.2). Generator 0.34.0. Interim starting values,
+# Vassalage (spec FA-01 13.2, FA-01a 3.1). Generator 0.35.0. Interim starting values,
 # to calibrate (FA-01 17.3).
 [history.vassalage]
 vassals_max = 3
@@ -12,8 +12,8 @@ submit_temper_vassal = { steady = 1000, warlike = 500, peaceable = 1400, graspin
 submit_max_permille = 900
 threat_permille = 15
 threat_force_permille = 350
-tribute_years = 50
-tribute_permille = 20
+tribute_years = 100
+tribute_permille = 40
 tribute_temper = { steady = 1000, warlike = 1000, peaceable = 700, grasping = 1500, just = 1000 }
 call_defend_permille = 850
 call_attack_permille = 750
@@ -28,7 +28,7 @@ defiance_max = 2
 protect_permille = 600
 protect_temper = { steady = 1000, warlike = 1200, peaceable = 900, grasping = 600, just = 1300 }
 vassal_wars_max = 2
-abandoned_years = 150
+abandoned_years = 50
 rebel_permille = 6
 rebel_max_permille = 300
 rebel_min_years = 50
@@ -42,7 +42,7 @@ rebel_temper = { steady = 1000, warlike = 1600, peaceable = 500, grasping = 1200
 rebel_overlord_temper = { steady = 1000, warlike = 1100, peaceable = 700, grasping = 1400, just = 600 }
 weak_force_permille = 600
 weak_years = 100
-release_permille = 2
+release_permille = 3
 release_min_years = 200
 release_min_disposition = 0
 release_temper = { steady = 300, warlike = 0, peaceable = 1000, grasping = 0, just = 1000 }
@@ -56,3 +56,7 @@ join_memory = 15
 refuse_memory = 30
 rebel_memory = 60
 release_memory = 40
+# FA-01a 3.1 (rebel_defiant_permille to calibrate).
+rebel_defiant_permille = 300
+call_resent_years = 100
+release_reason_years = 100

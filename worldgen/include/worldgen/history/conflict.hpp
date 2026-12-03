@@ -502,6 +502,9 @@ public:
     // visible settlements that are not hidden; c is its race's last refuge.
     [[nodiscard]] std::vector<Pair> claim_pairs() const;
     [[nodiscard]] std::vector<std::int64_t> open_principal_wars(std::int64_t c) const;
+    // FA-01a 2.3 (audit A5): the war_declared ids of the open wars counted by open_wars_of(c)
+    // (c a principal, or c with an open joined record), ascending, without repeats.
+    [[nodiscard]] std::vector<std::int64_t> open_war_events(std::int64_t c) const;
     [[nodiscard]] bool at_war_except(std::int64_t a, std::int64_t b, std::int64_t war) const;
     [[nodiscard]] std::int64_t seen_population(const StepContext& context, std::int64_t c) const;
     [[nodiscard]] bool last_refuge(const StepContext& context, std::int64_t c) const;

@@ -67,6 +67,8 @@ struct VassalageTuning {
     std::int64_t absorb_permille = 0, absorb_min_years = 0, absorb_force_permille = 0, absorb_min_disposition = 0;
     TemperRecord absorb_temper{1000, 1000, 1000, 1000, 1000};
     std::int64_t submit_memory = 0, join_memory = 0, refuse_memory = 0, rebel_memory = 0, release_memory = 0;
+    // FA-01a 3.1 (optional fields, absent = 0).
+    std::int64_t rebel_defiant_permille = 0, call_resent_years = 0, release_reason_years = 0;
 
     friend bool operator==(const VassalageTuning&, const VassalageTuning&) = default;
 };
@@ -142,6 +144,11 @@ private:
     struct Bond {
         std::int64_t overlord = 0, since = 0, event = 0, next_tribute = 0;
         std::int64_t weak_since = 0, defiance = 0, abandoned_until = 0, abandoned_war = 0, barred_until = 0;
+        // FA-01a 1.7: counted refusals since the bond or its last lost rebellion, the last of
+        // them, and the last vassal_joined_war of the bond.
+        std::int64_t refusals = 0, last_refusal = 0, last_service = 0;
+        // The last overlord_defended of the bond (reading R-2 of the FA-01a notes).
+        std::int64_t last_defended = 0;
         bool closed = false;  // 6.1: the overlord fell; the vassal_freed waits for a quiet step's budget
     };
 
@@ -160,6 +167,8 @@ private:
     [[nodiscard]] bool budget(const StepContext& context, std::int64_t civ, std::int64_t n) const;
     [[nodiscard]] std::int64_t vassal_count(std::int64_t c) const;
     [[nodiscard]] bool live_bond(std::int64_t v) const;
+    // FA-01a 1.1: the bond is abandoned at the current year.
+    [[nodiscard]] bool abandoned(const StepContext& context, const Bond& b) const;
     [[nodiscard]] std::int64_t telling(std::size_t kind_index) noexcept;
     void rebuild();
     void open_bond(StepContext& context, std::int64_t v, std::int64_t o, std::int64_t event);

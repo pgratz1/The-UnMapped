@@ -4,6 +4,7 @@
 #include "worldgen/history/digest.hpp"
 
 #include <algorithm>
+#include <initializer_list>
 #include <iterator>
 #include <array>
 #include <compare>
@@ -284,6 +285,142 @@ std::string generations_note(const HistoryView& view, const HistoryView::Event& 
     return out;
 }
 
+// The value `key` of event e of kind `kind`, or -1.
+std::int64_t note_value(const HistoryView::Event& e, const KindDef& kind, std::string_view key) {
+    const std::int64_t seq = kind.value_seq(key);
+    return seq >= 1 && static_cast<std::size_t>(seq) <= e.values.size() ? e.values[static_cast<std::size_t>(seq - 1)]
+                                                                         : -1;
+}
+
+// FA-01a 4.2: a threat submission (121 `how` 1) names the claim it bowed to.
+std::string submission_note(const HistoryView& view, const HistoryView::Event& e, const KindDef& kind,
+                            const ClaimKinds& claims) {
+    if (note_value(e, kind, "how") != 1) {
+        return {};
+    }
+    const HistoryView::Event* c = nullptr;
+    for (const std::int64_t id : e.causes) {
+        const HistoryView::Event* k = view.event(id);
+        if (k != nullptr && claims.holds(*k) && (c == nullptr || k->row.id < c->row.id)) {
+            c = k;
+        }
+    }
+    if (c == nullptr) {
+        return {};
+    }
+    const KindDef& ck = is_kind(*c, claims.settlements) ? *claims.settlements : *claims.claim;
+    std::string out = "The claim of ";
+    if (!append_entity(out, view, EntityType::civilization, participant(*c, ck, "claimant"))) {
+        return {};
+    }
+    out += " to ";
+    if (is_kind(*c, claims.settlements)) {
+        if (!append_settlements(out, view, *c, ck)) {
+            return {};
+        }
+        out += " in ";
+    }
+    if (!append_region(out, view, c->row.region, e.row.id)) {
+        return {};
+    }
+    out += c->row.year == e.row.year ? ", laid the same year" : ", laid in " + int_text(c->row.year);
+    out += ", was not contested.";
+    return out;
+}
+
+// FA-01a 4.2: an abandoned rebellion (125 `motive` 6) names the war it was left alone in.
+std::string abandoned_note(const HistoryView& view, const HistoryView::Event& e, const KindDef& kind,
+                           const KindDef* war) {
+    if (war == nullptr || note_value(e, kind, "motive") != 6) {
+        return {};
+    }
+    const HistoryView::Event* w = nullptr;
+    for (const std::int64_t id : e.causes) {
+        const HistoryView::Event* k = view.event(id);
+        if (k != nullptr && is_kind(*k, war)) {
+            w = k;
+            break;
+        }
+    }
+    if (w == nullptr) {
+        return {};
+    }
+    std::string out = "No help had come from ";
+    if (!append_entity(out, view, EntityType::civilization, participant(e, kind, "overlord"))) {
+        return {};
+    }
+    out += " when ";
+    if (!append_entity(out, view, EntityType::civilization, participant(*w, *war, "attacker"))) {
+        return {};
+    }
+    out += " made war on ";
+    if (!append_entity(out, view, EntityType::civilization, participant(e, kind, "rebel"))) {
+        return {};
+    }
+    out += " in " + int_text(w->row.year) + ".";
+    return out;
+}
+
+// FA-01a 4.2: a peace or war_won that crushed a rebellion: its war's
+// declaration cites a claim citing a 125 of (V, O), the winner is O, and
+// the vassal row (V, O) is in force after the ending's year.
+std::string crushed_note(const HistoryView& view, const HistoryView::Event& e, const KindDef& ending,
+                         const ClaimKinds& claims, const KindDef* war, const KindDef* rebelled) {
+    if (war == nullptr || rebelled == nullptr) {
+        return {};
+    }
+    std::int64_t declared = 0;
+    for (const db::RelationRow& r : view.relation_rows()) {
+        if (r.kind == "war" && r.until && r.until_event == e.row.id) {
+            const HistoryView::Event* d = view.event(r.since_event);
+            if (d != nullptr && is_kind(*d, war)) {
+                declared = d->row.id;
+                break;
+            }
+        }
+    }
+    const HistoryView::Event* d = view.event(declared);
+    if (d == nullptr) {
+        return {};
+    }
+    std::int64_t v = 0;
+    std::int64_t o = 0;
+    for (const std::int64_t id : d->causes) {
+        const HistoryView::Event* c = view.event(id);
+        if (c == nullptr || !claims.holds(*c)) {
+            continue;
+        }
+        for (const std::int64_t x : c->causes) {
+            const HistoryView::Event* r = view.event(x);
+            if (r != nullptr && is_kind(*r, rebelled) && v == 0) {
+                v = participant(*r, *rebelled, "rebel");
+                o = participant(*r, *rebelled, "overlord");
+            }
+        }
+    }
+    if (v == 0 || o == 0 || participant(e, ending, "winner") != o) {
+        return {};
+    }
+    const bool in_force =
+        std::any_of(view.relation_rows().begin(), view.relation_rows().end(), [&](const db::RelationRow& r) {
+            return r.kind == "vassal" && r.a_id == v && r.b_id == o && r.since <= e.row.year &&
+                   (!r.until || *r.until > e.row.year);
+        });
+    if (!in_force) {
+        return {};
+    }
+    std::string out = "The rebellion was crushed; ";
+    if (!append_entity(out, view, EntityType::civilization, v)) {
+        return {};
+    }
+    out += " remained a vassal of ";
+    if (!append_entity(out, view, EntityType::civilization, o)) {
+        return {};
+    }
+    out += ".";
+    return out;
+}
+
 }  // namespace
 
 std::string history_ordinal(std::int64_t n) {
@@ -336,6 +473,22 @@ std::string history_note(const HistoryView& view, std::int64_t event_id, std::in
     const KindDef* quiet = catalogue.find("quiet_stretch");
     if (civilization != 0 && quiet != nullptr && e->row.kind == quiet->id) {
         return generations_note(view, *e, *quiet, civilization);
+    }
+    // FA-01a 4.2.
+    const KindDef* submitted = catalogue.find("vassal_submitted");
+    if (submitted != nullptr && e->row.kind == submitted->id && claims.claim != nullptr &&
+        claims.settlements != nullptr) {
+        return submission_note(view, *e, *submitted, claims);
+    }
+    const KindDef* rebelled = catalogue.find("vassal_rebelled");
+    if (rebelled != nullptr && e->row.kind == rebelled->id) {
+        return abandoned_note(view, *e, *rebelled, war);
+    }
+    for (const std::string_view k : {std::string_view("peace"), std::string_view("war_won")}) {
+        const KindDef* ending = catalogue.find(k);
+        if (ending != nullptr && e->row.kind == ending->id) {
+            return crushed_note(view, *e, *ending, claims, war, rebelled);
+        }
     }
     return {};
 }
@@ -819,6 +972,13 @@ private:
             if (std::find(OWN.begin(), OWN.end(), role) != OWN.end()) {
                 return true;
             }
+            // FA-01a 4.1: the vassal events are their realms' own.
+            const Id kid = e.row.kind;
+            if ((kid == kinds_.vassal_submitted && (role == "vassal" || role == "overlord")) ||
+                (kid == kinds_.vassal_rebelled && role == "rebel") || (kid == kinds_.vassal_freed && role == "vassal") ||
+                (kid == kinds_.vassal_absorbed && role == "overlord")) {
+                return true;
+            }
         }
         return false;
     }
@@ -1244,6 +1404,10 @@ private:
             }
         } else if (k == kinds_.peace || k == kinds_.war_won || k == kinds_.truce) {
             add_effects(e, ceded);
+            // FA-01a 4.1: a peace or war_won brings the submission that replaced its cost.
+            if (k != kinds_.truce && kinds_.vassal_submitted != 0) {
+                add_effects(e, [this](Id x) { return x == kinds_.vassal_submitted; });
+            }
         } else if (kinds_.fall(k)) {
             add_effects(e, [this](Id x) { return kinds_.consequence(x); });
         }
@@ -1284,6 +1448,9 @@ private:
                     add_effects(c, [this](Id x) { return x == kinds_.war_declared; });
                 }
             }
+        } else if (k == kinds_.vassal_submitted && k != 0) {
+            // FA-01a 4.1: a submission brings its footholds (the kind 40 citing it).
+            add_effects(e, [this](Id x) { return x == kinds_.settlements_ceded; });
         } else if (k == kinds_.artifact_corrupted) {
             // FA-01 10 F2: the deed event of a 117 is its companion.
             if (const Id de = deed_event_of(view_, e); de != 0) {
@@ -1463,6 +1630,95 @@ private:
         }
     }
 
+    // FA-01a 4.1: the value `key` of event e, or -1.
+    [[nodiscard]] std::int64_t value_or_none(Id e, std::string_view key) const {
+        const HistoryView::Event& ev = events_[static_cast<std::size_t>(e - 1)];
+        const KindDef* kd = view_.catalogue().find_id(ev.row.kind);
+        const std::int64_t seq = kd != nullptr ? kd->value_seq(key) : 0;
+        return seq >= 1 && static_cast<std::size_t>(seq) <= ev.values.size()
+                   ? ev.values[static_cast<std::size_t>(seq - 1)]
+                   : -1;
+    }
+
+    // FA-01a 4.1: P, the pinned vassal events (ascending id). Each vassal row
+    // b has its story S(b), its rank (s, length, 121 id), and the bonds are
+    // walked in rank order, a story joining P while |P| + |S(b)| <= 6.
+    [[nodiscard]] std::vector<Id> vassal_pinned() const {
+        std::vector<Id> out;
+        if (kinds_.vassal_submitted == 0) {
+            return out;
+        }
+        struct Story {
+            std::int64_t s = 0, length = 0;
+            Id opening = 0;
+            std::vector<Id> events;
+        };
+        std::vector<Story> stories;
+        const auto valid = [this](Id e) { return e >= 1 && static_cast<std::size_t>(e) <= events_.size(); };
+        for (const db::RelationRow& r : t_.relations) {  // key order
+            if (r.kind != "vassal" || !valid(r.since_event)) {
+                continue;
+            }
+            const std::int64_t last_year = r.until ? *r.until : e_;
+            Story st;
+            st.opening = r.since_event;
+            st.length = last_year - r.since;
+            st.events.push_back(r.since_event);
+            bool rebellion = false, absorbed = false, freed = false;
+            for (const HistoryView::Event& e : events_) {
+                if (e.row.kind == kinds_.vassal_rebelled && e.row.year >= r.since && e.row.year <= last_year &&
+                    role_of(e.row.id, "rebel") == r.a_id && role_of(e.row.id, "overlord") == r.b_id) {
+                    st.events.push_back(e.row.id);
+                    rebellion = true;
+                }
+            }
+            // The closing event: the row's until_event when it is a 127 or a 126 of the pair, else
+            // (a row closed by the overlord's ending) the 126 of the pair citing it (reading R-3).
+            Id close = 0;
+            if (r.until && valid(r.until_event)) {
+                const Id u = r.until_event;
+                if (kind(u) == kinds_.vassal_absorbed || kind(u) == kinds_.vassal_freed) {
+                    close = u;
+                } else {
+                    for (const Id x : effects_[static_cast<std::size_t>(u)]) {
+                        if (kind(x) == kinds_.vassal_freed && role_of(x, "vassal") == r.a_id &&
+                            role_of(x, "overlord") == r.b_id) {
+                            close = x;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (close != 0 && kind(close) == kinds_.vassal_absorbed) {
+                st.events.push_back(close);
+                absorbed = true;
+            } else if (close != 0) {
+                const std::int64_t how = value_or_none(close, "how");
+                if (how == 0 || how == 1 || how == 2 || how == 5) {
+                    st.events.push_back(close);
+                    freed = how == 2 || how == 5;
+                }
+            }
+            std::stable_sort(st.events.begin(), st.events.end());
+            st.events.erase(std::unique(st.events.begin(), st.events.end()), st.events.end());
+            st.s = (rebellion || absorbed) ? 3 : freed ? 2 : !r.until ? 1 : 0;
+            stories.push_back(std::move(st));
+        }
+        std::stable_sort(stories.begin(), stories.end(), [](const Story& a, const Story& b) {
+            if (a.s != b.s) return a.s > b.s;
+            if (a.length != b.length) return a.length > b.length;
+            return a.opening < b.opening;
+        });
+        for (const Story& st : stories) {
+            if (out.size() + st.events.size() <= SUMMARY_VASSAL_PINNED) {
+                out.insert(out.end(), st.events.begin(), st.events.end());
+            }
+        }
+        std::stable_sort(out.begin(), out.end());
+        out.erase(std::unique(out.begin(), out.end()), out.end());
+        return out;
+    }
+
     void summary() {
         const std::size_t n = events_.size();
         mixed_candidates();
@@ -1568,6 +1824,14 @@ private:
         }
         // P5-06 25.2 rule 1: and the units of G's members.
         for (const Id e : d_.summary_major) {
+            for (const Id u : unit(e)) {
+                add(u);
+            }
+        }
+        // FA-01a 4.1: the pinned vassal events P, each with its unit.
+        const std::vector<Id> pinned = vassal_pinned();
+        d_.vassal_summary_pinned = static_cast<std::int64_t>(pinned.size());
+        for (const Id e : pinned) {
             for (const Id u : unit(e)) {
                 add(u);
             }
@@ -1764,6 +2028,8 @@ private:
         std::int64_t defended = 0, absorbed = 0, ceded_sub = 0, ceded_def = 0;
         std::array<std::int64_t, 7> freed{};
         std::array<std::int64_t, 4> blights{};  // index strength
+        std::array<std::int64_t, 8> rebel_motives{};    // FA-01a 4.5
+        std::array<std::int64_t, 6> refusal_motives{};
         const KindDef* blight = view_.catalogue().find("blight");
         const auto value = [this](const HistoryView::Event& e, std::string_view key) -> std::int64_t {
             const KindDef* kd = view_.catalogue().find_id(e.row.kind);
@@ -1789,6 +2055,15 @@ private:
             } else if (k == kinds_.vassal_refused) {
                 ++refused;
                 excused += value(e, "counted") == 0 ? 1 : 0;
+                const std::int64_t m = value(e, "motive");
+                if (m >= 0 && m <= 5) {
+                    ++refusal_motives[static_cast<std::size_t>(m)];
+                }
+            } else if (k == kinds_.vassal_rebelled) {
+                const std::int64_t m = value(e, "motive");
+                if (m >= 0 && m <= 7) {
+                    ++rebel_motives[static_cast<std::size_t>(m)];
+                }
             } else if (k == kinds_.overlord_defended) {
                 ++defended;
             } else if (k == kinds_.vassal_freed) {
@@ -1861,6 +2136,16 @@ private:
         put("wars_ended_in_submission_permille", endings == 0 ? STAT_NONE : permille(sub_war, endings));
         // 16.1 lists the key unconditionally: 0/0/0 also for a catalogue without the blight kind (fixtures)
         d_.blights_by_strength = int_text(blights[1]) + "/" + int_text(blights[2]) + "/" + int_text(blights[3]);
+        // FA-01a 4.5: counts by motive, "<m0>/<m1>/...".
+        const auto slashed = [](std::span<const std::int64_t> counts) {
+            std::string s;
+            for (std::size_t i = 0; i < counts.size(); ++i) {
+                s += (i == 0 ? "" : "/") + int_text(counts[i]);
+            }
+            return s;
+        };
+        d_.rebellion_motives = slashed(rebel_motives);
+        d_.refusal_motives = slashed(refusal_motives);
     }
 
     // P5-11 10 item 6: appended at the end, in this order (full only).
@@ -3696,6 +3981,7 @@ RebellionOutcomes rebellion_outcomes(const HistoryView& view, std::span<const db
         }
         if (row == nullptr) {
             ++out.lost;  // reading: a rebellion without its war (never in a checked world)
+            out.lost_events.push_back(r.row.id);
             continue;
         }
         if (!row->until) {
@@ -3706,6 +3992,9 @@ RebellionOutcomes rebellion_outcomes(const HistoryView& view, std::span<const db
         const std::string_view uk = key(u);
         if (uk == "peace" || uk == "war_won") {
             (role(u, "winner") == v ? out.won : out.lost) += 1;
+            if (role(u, "winner") != v) {
+                out.lost_events.push_back(r.row.id);
+            }
         } else if (uk == "truce") {
             ++out.truce;
         } else if (uk == "civ_conquered" || uk == "civ_ended") {
@@ -3714,11 +4003,13 @@ RebellionOutcomes rebellion_outcomes(const HistoryView& view, std::span<const db
             // frees the vassal (`how` 2) and the rebellion is neither won nor lost (counted in the total only).
             if (role(u, "civilization") != o) {
                 ++out.lost;
+                out.lost_events.push_back(r.row.id);
             } else if (uk == "civ_conquered" && role(u, "conqueror") == v) {
                 ++out.won;
             }
         } else {
             ++out.lost;  // search_abandoned: the bond stays
+            out.lost_events.push_back(r.row.id);
         }
     }
     return out;

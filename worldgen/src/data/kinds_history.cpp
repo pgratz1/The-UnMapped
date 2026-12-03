@@ -2488,6 +2488,10 @@ Schema history_vassalage_schema() {
         i("refuse_memory", 0, 1000),
         i("rebel_memory", 0, 1000),
         i("release_memory", 0, 1000),
+        // FA-01a 3.1: appended, optional (absent = 0).
+        Field::optional("rebel_defiant_permille", Type::integer(0, 1000), Value::integer(0)),
+        Field::optional("call_resent_years", Type::integer(0, 1000), Value::integer(0)),
+        Field::optional("release_reason_years", Type::integer(0, 1000), Value::integer(0)),
     };
     std::vector<Check> checks{
         Check{"vassalage_disposition",

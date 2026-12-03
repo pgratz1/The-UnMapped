@@ -1376,10 +1376,10 @@ private:
         }
         std::stable_sort(at_end.begin(), at_end.end());
         for (std::size_t k = 0; k < at_end.size(); ++k) {
-            // 16.1: ids only (`c<id>, c<id>`), as an entity segment with no name, which prints the tag alone and
-            // is still a link in the viewer (P4-05 audit A1); integration ruling L-V4
+            // FA-01a 4.4 (revises L-V4, L-V11): each vassal named, as a tagged segment, as allies: does.
+            const db::CivilizationRow* o = find_civilization(t_, at_end[k]);
             head.push_back(lit(k == 0 ? "; at the end: " : ", "));
-            head.push_back(Segment{SegmentKind::entity, std::string(), 3, at_end[k]});
+            head.push_back(tagged_ref(3, at_end[k], o != nullptr ? o->name : std::string()));
         }
         add(std::move(head));
         if (level_ != HistoryLevel::full) {
@@ -1471,7 +1471,7 @@ public:
         : v_(view), t_(t), d_(d), level_(level), with_chronicle_(with_chronicle) {}
 
     std::string build() {
-        line(std::string(HISTORY_REPORT_HEADER_V15));  // FA-01 16.1
+        line(std::string(HISTORY_REPORT_HEADER_V16));  // FA-01a 4
         line(std::string("level = ") + (level_ == HistoryLevel::full ? "full" : "summary"));
         // r17 24.4: the chronicle before the civilization blocks; [phases]
         // at full only.
@@ -2850,6 +2850,7 @@ private:
              " with the vassal's end");
         const bool full = level_ == HistoryLevel::full;
         const bool counts_only = !full && static_cast<std::int64_t>(t_.civilizations.size()) > history::SUMMARY_LINES_CIVS;
+        const history::RebellionOutcomes ro = history::rebellion_outcomes(v_, t_.relations);
         std::int64_t shown = 0, more = 0;
         for (std::size_t i = 0; i < rows.size() && !counts_only; ++i) {
             const db::RelationRow& r = *rows[i];
@@ -2896,6 +2897,10 @@ private:
             }
             for (std::size_t k = 0; k < rebels.size(); ++k) {
                 l += (k == 0 ? "; rebelled e" : ", e") + num(rebels[k]);
+                // FA-01a 4.3: a rebellion counted lost (L-V12).
+                if (std::binary_search(ro.lost_events.begin(), ro.lost_events.end(), rebels[k])) {
+                    l += " (lost)";
+                }
             }
             if (r.until) {
                 l += "; " + std::string(end.word) + " e" + num(end.event);
@@ -2920,7 +2925,6 @@ private:
         }
         line("calls: " + num(j_all) + " joined (" + num(j_def) + " in defence, " + num(j_all - j_def) +
              " in attack), " + num(n_ref) + " refused (" + num(n_exc) + " excused); overlords came " + num(came));
-        const history::RebellionOutcomes ro = history::rebellion_outcomes(v_, t_.relations);
         line("rebellions: " + num(ro.rebellions) + "; won " + num(ro.won) + ", truce " + num(ro.truce) + ", lost " +
              num(ro.lost) + ", open at E " + num(ro.open));
     }
@@ -3261,6 +3265,12 @@ private:
         // FA-01 16.1: the one text statistic, last (full only).
         if (level_ == HistoryLevel::full && !d_.blights_by_strength.empty()) {
             line("blights_by_strength = " + d_.blights_by_strength);
+        }
+        // FA-01a 4.5: appended after blights_by_strength, in this order (full only).
+        if (level_ == HistoryLevel::full) {
+            line("rebellion_motives = " + d_.rebellion_motives);
+            line("refusal_motives = " + d_.refusal_motives);
+            line("vassal_summary_pinned = " + num(d_.vassal_summary_pinned));
         }
     }
 

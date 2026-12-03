@@ -2032,6 +2032,23 @@ std::vector<std::int64_t> ConflictSubsystem::open_principal_wars(std::int64_t c)
     return out;
 }
 
+std::vector<std::int64_t> ConflictSubsystem::open_war_events(std::int64_t c) const {
+    std::vector<std::int64_t> out;
+    for (const ConflictWar& w : wars_) {
+        if (!w.open) {
+            continue;
+        }
+        const bool joined = std::any_of(w.allies.begin(), w.allies.end(),
+                                        [c](const ConflictAlly& m) { return m.open && m.civ == c; });
+        if (w.attacker == c || w.defender == c || joined) {
+            out.push_back(w.declared);
+        }
+    }
+    std::stable_sort(out.begin(), out.end());
+    out.erase(std::unique(out.begin(), out.end()), out.end());
+    return out;
+}
+
 bool ConflictSubsystem::at_war_except(std::int64_t a, std::int64_t b, std::int64_t war) const {
     return std::any_of(wars_.begin(), wars_.end(), [a, b, war](const ConflictWar& w) {
         if (!w.open || w.declared == war) {

@@ -145,8 +145,8 @@ constexpr Range RANGES[] = {
     {"vassal_tribute", "people", 1, -1},  {"vassal_tribute", "periods", 0, -1},
     {"vassal_tribute", "forfeit", 0, 1},  {"vassal_tribute", "telling", 0, 2},
     {"vassal_joined_war", "side", 0, 1},  {"vassal_joined_war", "telling", 0, 2},
-    {"vassal_refused", "motive", 0, 4},   {"vassal_refused", "counted", 0, 1},
-    {"vassal_rebelled", "motive", 0, 6},  {"vassal_rebelled", "telling", 0, 2},
+    {"vassal_refused", "motive", 0, 5},   {"vassal_refused", "counted", 0, 1},
+    {"vassal_rebelled", "motive", 0, 7},  {"vassal_rebelled", "telling", 0, 2},
     {"vassal_freed", "how", 0, 6},        {"vassal_freed", "telling", 0, 2},
     {"vassal_absorbed", "years", 0, -1},  {"vassal_absorbed", "telling", 0, 2},
     {"overlord_defended", "telling", 0, 2},
@@ -369,6 +369,26 @@ std::optional<std::string> vassal_tables_problem(const VassalTables& t) {
                 ok = cites([&](std::int64_t c) { return c != 0 && c == ending_of(o); });
             } else if (how == 3) {
                 ok = cites([&](std::int64_t c) { return log.key(c) == "vassal_submitted" && log.role(c, "vassal") == o; });
+            } else if (how == 5) {
+                // FA-01a 5 V9: the bond's vassal_submitted and exactly one other event, a
+                // vassal_joined_war of the pair or a war_declared of the overlord.
+                const Bond* b = nullptr;
+                for (const Bond& x : bonds) {
+                    if (x.vassal == v && x.overlord == o && x.row->until && x.row->until_event == e.id) {
+                        b = &x;
+                    }
+                }
+                if (b == nullptr) {
+                    b = bond_at(v, o, e.year);
+                }
+                ok = b != nullptr && causes.size() == 2 &&
+                     std::find(causes.begin(), causes.end(), b->since_event) != causes.end();
+                if (ok) {
+                    const std::int64_t r = causes[0] == b->since_event ? causes[1] : causes[0];
+                    const std::string_view rk = log.key(r);
+                    ok = (rk == "vassal_joined_war" && log.role(r, "vassal") == v && log.role(r, "overlord") == o) ||
+                         (rk == "war_declared" && (log.role(r, "attacker") == o || log.role(r, "defender") == o));
+                }
             }
             if (!ok) {
                 return at + "vassal_freed how " + text(how) + " and its cause disagree";
@@ -385,6 +405,39 @@ std::optional<std::string> vassal_tables_problem(const VassalTables& t) {
             if (!ok) {
                 return at + "settlements_ceded without its cause";
             }
+        }
+    }
+    // V14 (FA-01a 5): the causes of a rebellion's motive, events in id order.
+    for (const db::EventRow& e : t.events) {
+        if (log.key(e.id) != "vassal_rebelled") {
+            continue;
+        }
+        const std::int64_t motive = log.value(e.id, "motive");
+        if (motive != 3 && motive != 6 && motive != 7) {
+            continue;
+        }
+        const std::int64_t v = log.role(e.id, "rebel");
+        const std::int64_t o = log.role(e.id, "overlord");
+        const std::vector<std::int64_t> causes = log.causes(e.id);
+        bool ok = false;
+        for (const std::int64_t c : causes) {
+            const std::string_view ck = log.key(c);
+            if (motive == 3) {
+                ok = ok || ck == "disposition_turned";
+            } else if (motive == 7) {
+                ok = ok || (ck == "vassal_refused" && log.role(c, "vassal") == v && log.role(c, "overlord") == o &&
+                            log.value(c, "counted") == 1);
+            } else if (ck == "war_declared" && log.role(c, "defender") == v && log.role(c, "attacker") != o) {
+                bool defended = false;
+                for (std::int64_t x = c + 1; x < e.id && !defended; ++x) {
+                    defended = log.key(x) == "overlord_defended" && log.role(x, "overlord") == o &&
+                               log.role(x, "vassal") == v;
+                }
+                ok = ok || !defended;
+            }
+        }
+        if (!ok) {
+            return event_at(e.id) + "vassal_rebelled motive " + text(motive) + " and its cause disagree";
         }
     }
     return std::nullopt;
