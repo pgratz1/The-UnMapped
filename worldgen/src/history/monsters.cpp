@@ -642,9 +642,10 @@ void MonstersSubsystem::open_site(const SiteSpec& spec) {
 }
 
 void MonstersSubsystem::end_site_seam(std::int64_t id, std::int64_t year, std::int64_t event, std::int64_t ending) {
-    // P5-04a 21.4: towers too; P5-08 6.9, 6.10: temples.
-    if ((site(id).kind != 3 && site(id).kind != 4 && site(id).kind != 6) || site(id).ended_year) {
-        fail("history: monsters: end_site: site " + int_text(id) + " is not an open mine, tower or temple");
+    // P5-04a 21.4: towers too; P5-08 6.9, 6.10: temples; FA-02 r2 7.1: refuges (kind 7).
+    if ((site(id).kind != 3 && site(id).kind != 4 && site(id).kind != 6 && site(id).kind != 7) ||
+        site(id).ended_year) {
+        fail("history: monsters: end_site: site " + int_text(id) + " is not an open mine, tower, temple or refuge");
     }
     end_site(id, year, event, ending);
 }

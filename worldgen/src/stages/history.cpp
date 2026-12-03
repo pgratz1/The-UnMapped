@@ -126,6 +126,7 @@ HistoryResult history_stage(const data::ContentSet& content, const history::Hist
     pantheon.set_figures(&figures);
     pantheon.set_alliances(&alliances);
     pantheon.set_conflict(&conflict);
+    pantheon.set_vassals(&vassalage);  // FA-02 2.2: vassal bonds are spread links
     peoples.set_divine(&pantheon);
     conflict.set_divine(&pantheon);
     // P5-11 6.10 item 3: the artifacts run last; they are conflict's and the

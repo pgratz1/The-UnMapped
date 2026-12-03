@@ -20,6 +20,9 @@ enum PantheonStream : std::size_t {
     ADOPT,
     SUPPRESS,
     HIDE,
+    GO_UNDER,  // FA-02 10.1 (streams 140 to 142)
+    CONVERT,
+    UNCOVER,
 };
 
 }  // namespace worldgen::history::pantheon_detail

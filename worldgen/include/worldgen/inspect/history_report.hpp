@@ -63,8 +63,11 @@ inline constexpr std::string_view HISTORY_REPORT_HEADER_V14 = "# worldgen histor
 // FA-01 16.1 (generator 0.34.0): format v15; no longer written from
 // generator 0.35.0.
 inline constexpr std::string_view HISTORY_REPORT_HEADER_V15 = "# worldgen history v15";
-// FA-01a 4 (generator 0.35.0): format v16, the one written.
+// FA-01a 4 (generator 0.35.0): format v16; no longer written from
+// generator 0.36.0.
 inline constexpr std::string_view HISTORY_REPORT_HEADER_V16 = "# worldgen history v16";
+// FA-02 13.1 (generator 0.36.0): format v17, the one written.
+inline constexpr std::string_view HISTORY_REPORT_HEADER_V17 = "# worldgen history v17";
 
 enum class HistoryLevel : std::uint8_t { summary = 1, full = 2 };
 
@@ -126,7 +129,8 @@ using BlockLine = std::vector<Segment>;
                                                   HistoryLevel level);
 
 // P5-08 11.1: the lines of god `god` (its [pantheon] line, without the two
-// leading spaces) and of cult `faction` (its [cults] line) for the browser.
+// leading spaces) and of following `faction` (FA-02 13.3: its [faiths] line
+// at the full level) for the browser.
 // FatalError "god_block: no god <g>", "cult_block: no cult <k>".
 [[nodiscard]] std::vector<BlockLine> god_block(const history::HistoryView& view, const history::HistoryTables& tables,
                                                std::int64_t god);

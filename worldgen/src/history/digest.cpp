@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <limits>
 #include <map>
+#include <set>
 #include <optional>
 #include <span>
 #include <utility>
@@ -613,6 +614,8 @@ struct Kinds {
     // FA-01: the vassalage kinds and the corruptions of 10 F2 and F7.
     Id vassal_submitted = 0, vassal_tribute = 0, vassal_joined_war = 0, vassal_refused = 0, vassal_rebelled = 0;
     Id vassal_freed = 0, vassal_absorbed = 0, overlord_defended = 0, artifact_corrupted = 0, bearer_corrupted = 0;
+    // FA-02: the faith kinds (13.1 items 5, 7).
+    Id cult_suppressed = 0, cult_hidden = 0, faith_changed = 0, cult_uncovered = 0;
 
     explicit Kinds(const EventCatalogue& c) {
         const auto id = [&c](std::string_view key) -> Id {
@@ -699,6 +702,10 @@ struct Kinds {
         overlord_defended = id("overlord_defended");
         artifact_corrupted = id("artifact_corrupted");
         bearer_corrupted = id("bearer_corrupted");
+        cult_suppressed = id("cult_suppressed");  // FA-02 13.1
+        cult_hidden = id("cult_hidden");
+        faith_changed = id("faith_changed");
+        cult_uncovered = id("cult_uncovered");
     }
     // P5-08 12.1: the kinds of the deep in F.
     [[nodiscard]] bool deep_pinned(Id k) const noexcept {
@@ -993,6 +1000,10 @@ private:
             if ((kid == kinds_.vassal_submitted && (role == "vassal" || role == "overlord")) ||
                 (kid == kinds_.vassal_rebelled && role == "rebel") || (kid == kinds_.vassal_freed && role == "vassal") ||
                 (kid == kinds_.vassal_absorbed && role == "overlord")) {
+                return true;
+            }
+            // FA-02 13.1 item 7: a change of faith and an uncovering are the realm's own.
+            if ((kid == kinds_.faith_changed || kid == kinds_.cult_uncovered) && role == "civilization") {
                 return true;
             }
         }
@@ -1473,6 +1484,10 @@ private:
                 out.push_back(de);
             }
         }
+        // FA-02 13.1 item 5: a suppression brings the going under it caused.
+        if (k == kinds_.cult_suppressed) {
+            add_effects(e, [this](Id x) { return x == kinds_.cult_hidden; });
+        }
         // r21 26.5 item 1: every renaming e caused.
         add_effects(e, [this](Id x) { return x == kinds_.region_renamed; });
         // P5-11 8.3: the artifacts a fall, a death, a lost hold, a slaying or
@@ -1570,6 +1585,10 @@ private:
         // P5-11 8.2: a taking and a loss are in the summary as companions
         // only, a burial not at all.
         if (k == kinds_.artifact_taken || k == kinds_.artifact_lost || k == kinds_.artifact_buried) {
+            return false;
+        }
+        // FA-02 11.2: going under is a companion of its suppression only.
+        if (k == kinds_.cult_hidden) {
             return false;
         }
         if (k == kinds_.settlement_mixed &&
@@ -2055,6 +2074,115 @@ private:
         pantheon_stats();   // P5-08 10 item 8
         artifact_stats();   // P5-11 10 item 6
         vassal_stats();     // FA-01 16.1
+        faith_stats();      // FA-02 13.1 item 8
+    }
+
+    // FA-02 13.1 item 8: printed after vassal_summary_pinned, in this order
+    // (full only); zero when the catalogue lacks the kinds.
+    void faith_stats() {
+        const Id spread = kind_id("cult_spread"), adopted = kind_id("cult_adopted");
+        const Id suppressed = kind_id("cult_suppressed"), hidden = kind_id("cult_hidden");
+        const Id changed = kind_id("faith_changed"), uncovered = kind_id("cult_uncovered");
+        const Id submitted = kind_id("vassal_submitted");
+        const auto value = [this](const HistoryView::Event& e, std::string_view key) -> std::int64_t {
+            const KindDef* kd = view_.catalogue().find_id(e.row.kind);
+            const std::int64_t seq = kd != nullptr ? kd->value_seq(key) : 0;
+            return seq >= 1 && static_cast<std::size_t>(seq) <= e.values.size()
+                       ? e.values[static_cast<std::size_t>(seq - 1)]
+                       : -1;
+        };
+        const std::span<const db::RelationRow> rel = t_.relations;
+        const auto in_force = [](const db::RelationRow& r, std::int64_t y) {
+            return r.since <= y && (!r.until || y < *r.until);
+        };
+        std::int64_t n_changed = 0, n_changed_ov = 0, n_adopted_ov = 0, n_spread_vassal = 0, n_hidden = 0;
+        std::int64_t n_uncovered = 0;
+        std::array<std::int64_t, 3> by_refuge{};  // r2: 131 by refuge 0, 1, 2
+        std::set<Id> gone_under;  // the 108 cited by a 129
+        std::map<Id, std::int64_t> spreads_of;
+        for (const HistoryView::Event& e : events_) {
+            const Id k = e.row.kind;
+            if (k == changed) {
+                ++n_changed;
+                n_changed_ov += value(e, "overlord") == 1 ? 1 : 0;
+            } else if (k == hidden) {
+                ++n_hidden;
+                for (const Id c : e.causes) {
+                    if (kind(c) == suppressed) {
+                        gone_under.insert(c);
+                    }
+                }
+            } else if (k == uncovered) {
+                ++n_uncovered;
+                const std::int64_t rf = value(e, "refuge");
+                if (rf >= 0 && rf <= 2) {
+                    ++by_refuge[static_cast<std::size_t>(rf)];
+                }
+            } else if (k == spread) {
+                ++spreads_of[role_entity(e, "faction")];
+                bool vassal = false;
+                for (const Id c : e.causes) {
+                    vassal = vassal || kind(c) == submitted;
+                }
+                n_spread_vassal += vassal ? 1 : 0;
+            } else if (k == adopted) {
+                // The civilization had at the year an overlord whose faith in
+                // force was the faction.
+                const Id c = role_entity(e, "civilization");
+                const Id f = role_entity(e, "faction");
+                const std::int64_t y = e.row.year;
+                bool lean = false;
+                for (const db::RelationRow& r : rel) {
+                    if (r.kind != "vassal" || r.a_id != c || !in_force(r, y)) {
+                        continue;
+                    }
+                    for (const db::RelationRow& q : rel) {
+                        lean = lean || (q.kind == "faith_of" && q.a_id == f && q.b_type == 3 && q.b_id == r.b_id &&
+                                        in_force(q, y));
+                    }
+                }
+                n_adopted_ov += lean ? 1 : 0;
+            }
+        }
+        std::int64_t spread_max = 0;
+        for (const auto& [f, n] : spreads_of) {
+            (void)f;
+            spread_max = std::max(spread_max, n);
+        }
+        std::int64_t refuges_open = 0;  // r2: kind 7 sites opened by a 131, open at E
+        for (const db::SiteRow& s : t_.sites) {
+            refuges_open += s.kind == 7 && !s.ended_year && kind(s.origin_event) == uncovered ? 1 : 0;
+        }
+        std::int64_t hidden_open = 0;
+        std::set<Id> religions, faith_realms;
+        for (const db::RelationRow& r : rel) {
+            if (r.until) {
+                continue;
+            }
+            if (r.kind == "hidden_in") {
+                ++hidden_open;
+            } else if (r.kind == "faith_of" && r.b_type == 3) {
+                religions.insert(r.a_id);
+                faith_realms.insert(r.b_id);
+            }
+        }
+        d_.faith_stats = {
+            {"faiths_changed", n_changed},
+            {"faiths_changed_overlord", n_changed_ov},
+            {"faiths_adopted_overlord", n_adopted_ov},
+            {"spreads_by_vassal_link", n_spread_vassal},
+            {"spreads_max_per_faith", spread_max},
+            {"cults_gone_under", n_hidden},
+            {"suppressions_gone_under", static_cast<std::int64_t>(gone_under.size())},
+            {"cults_uncovered", n_uncovered},
+            {"hidden_presences_at_end", hidden_open},
+            {"religions_at_end", static_cast<std::int64_t>(religions.size())},
+            {"realms_with_faith_at_end", static_cast<std::int64_t>(faith_realms.size())},
+            {"uncovered_refuges", by_refuge[1]},
+            {"uncovered_joined", by_refuge[2]},
+            {"uncovered_scattered", by_refuge[0]},
+            {"refuges_at_end", refuges_open},
+        };
     }
 
     // FA-01 16.1: appended at the end, in this order (full only), and the
@@ -2394,8 +2522,9 @@ private:
                 sacks_corrupted += cites ? 1 : 0;
             } else if (e.row.kind == corrupted_kind) {
                 bool faith = false;
+                const Id changed_kind = kind_id("faith_changed");  // FA-02 8: a 107 or a 130
                 for (const Id c : e.causes) {
-                    faith = faith || kind(c) == adopted_kind;
+                    faith = faith || kind(c) == adopted_kind || kind(c) == changed_kind;
                 }
                 by_faith += faith ? 1 : 0;
             }

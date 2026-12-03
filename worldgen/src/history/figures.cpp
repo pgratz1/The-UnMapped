@@ -699,11 +699,11 @@ void FiguresSubsystem::read_log(StepContext& ctx) {
                 ctx.state().open_relation(figure_civ_key(f, c, "ruled"), e);
             }
         } else if (k == "spoils_shared" || k == "spoils_withheld" || k == "deep_woken" || k == "deep_sealed" ||
-                   k == "cult_adopted" || k == "cult_suppressed") {
+                   k == "cult_adopted" || k == "cult_suppressed" || k == "faith_changed") {
             // P5-07 6.9: a waking and a sealing name their ruler (role
             // civilization); P5-08 6.5: so do a faith and a suppression.
             const bool civ_role_kind = k == "deep_woken" || k == "deep_sealed" || k == "cult_adopted" ||
-                                       k == "cult_suppressed";
+                                       k == "cult_suppressed" || k == "faith_changed";  // FA-02 5.2
             const std::int64_t c = ctx.event_participant(e, civ_role_kind ? "civilization" : "principal");
             // P5-08 (reading): the pantheon runs after the figures, so a cult
             // event of a quiet step is read in the next step; a reign that

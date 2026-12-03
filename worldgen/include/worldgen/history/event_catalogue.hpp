@@ -451,6 +451,24 @@ struct VassalTables {
 };
 [[nodiscard]] std::optional<std::string> vassal_tables_problem(const VassalTables& t);
 
+// FA-02 12.2 (schema 17): the reader checks F1 to F8 of the hidden_in and
+// faith_of rows and of kinds 129 to 131 (with the faith exposures of 117),
+// after the vassal checks, one function for both history readers. Spans in
+// primary-key order as read; civ_endings parallel to civ_ids (ascending).
+struct FaithTables {
+    std::span<const db::EventRow> events;
+    std::span<const db::EventParticipantRow> participants;
+    std::span<const db::EventValueRow> values;
+    std::span<const db::EventCauseRow> causes;
+    std::span<const db::RelationRow> relations;
+    std::span<const db::FactionRow> factions;
+    std::span<const db::SiteRow> sites;  // r2: F9, F10 (ids 1, 2, ...)
+    std::span<const std::int64_t> civ_ids;
+    std::span<const std::int64_t> civ_endings;
+    const EventCatalogue* catalogue = nullptr;
+};
+[[nodiscard]] std::optional<std::string> faith_tables_problem(const FaithTables& t);
+
 // P5-06 9.4: the role words ruler, claimant, general, hero, caster (roles 1
 // to 5), "?" otherwise; the temper words steady, warlike, peaceable,
 // grasping, just (0 to 4).
