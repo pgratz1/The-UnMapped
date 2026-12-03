@@ -239,6 +239,17 @@ struct FootStats {
     FootSummary shrub_old, shrub_new;
     FootSummary cover, rocks;            // origin - drawn
     std::array<float, 5> radius_p50{}, radius_p90{};  // needed sink / (scale slope) by V3D-02 kind
+    // Headset feedback 3 (L): models with a ground line: the ring's highest
+    // point above the drawn ground (the trunk must not hover), and the
+    // ground line's height above the drawn ground at the origin (scaled
+    // lift - sink: 0 or less when the roots are buried to the line).
+    FootSummary ring_new, line_new;
+    // Headset feedback 3 (N, O): cover and trees left inside a boulder's
+    // footprint (should be 0), and boulders seen.
+    std::uint64_t cover_in_rock = 0;
+    std::uint64_t trees_in_rock = 0;
+    std::uint64_t rocks_seen = 0;
+    std::uint64_t rooted_models = 0;  // variants with a ground line
 };
 inline constexpr float FOOT_REPORT_RADIUS_M = 300.0f;
 // Headset feedback 2 (K): the near tier's LOD 0 casters round a point
@@ -265,6 +276,17 @@ struct VariantModel {
     // scaled), for --foot-report and T111.
     std::array<std::vector<std::array<float, 3>>, 2> foot;
     float foot_radius = 0.0f;  // the farthest foot point of LOD 0 and 1 from the axis (instance_floats' foot_r)
+    // Headset feedback 3 (L): the ground line of a model with a root flare
+    // (model_ground_line of LOD 0's bark, or the manifest's ground_line_cm):
+    // its lift above the lowest point and the trunk's ring there; lift 0 and
+    // no ring for a model without roots (and every shrub and rock).
+    float lift = 0.0f;
+    std::vector<std::array<float, 3>> ring;
+    float root_base_r = 0.0f;  // diagnosis (--foot-report)
+    float trunk_r = 0.0f;
+    // Headset feedback 3 (N, O): a rock's sample points (rock_samples of
+    // LOD 0) for the boulder footprints.
+    std::vector<std::array<float, 3>> rock_samples;
 };
 struct ImpostorClass {
     int cells = 0;

@@ -218,4 +218,55 @@ inline constexpr int FOOT_BINS = 16;
 inline constexpr float FOOT_BAND_M = 0.1f;
 [[nodiscard]] std::vector<std::array<float, 3>> model_foot(std::span<const std::array<float, 3>> points);
 
+// Headset feedback 3 (item L, trees with roots set too high): a model with
+// modelled roots stands with its ground line, where the roots meet the
+// trunk, at the drawn ground, so the roots are buried and only their tops
+// show. model_ground_line reads it from the bark (`points`, the
+// lower_surface_points of LOD 0, model space, Y up) in horizontal slices of
+// ROOT_SLICE_M: each slice's footprint is the median, over FOOT_BINS
+// directions about the slice's own centre, of the farthest point (a slice
+// with fewer than 8 points or directions is not judged); the trunk's is the
+// least footprint in the reference band (the lower of 1.3 m and 12 % of the
+// height to the lower of 2.0 m and 20 %). The line is the top of the
+// highest slice below the band (and below ROOT_LIFT_MAX_M) wider than
+// ROOT_TRUNK_RATIO times the trunk, where the roots have merged into it;
+// the model stands ROOT_EXPOSE of that height deep, so the roots' tops
+// show above the ground. A model has roots when the line is at
+// least two slices up, the widest slice under it is at least
+// ROOT_FLARE_MIN times the trunk, and (with `vertices`, LOD 0's own
+// vertices) there are at least ROOT_DETAIL_MIN times as many vertices per
+// metre of height under the line as in the reference band: roots are
+// modelled detail, where a tapering trunk of rings (the LOLIPOP oaks and
+// maples) is not. lift 0 and no ring: no roots, the model stands as before.
+// ring: the trunk's outline at the line, the farthest point in each
+// direction within half a slice of it (model coordinates).
+inline constexpr float ROOT_SLICE_M = 0.05f;
+inline constexpr float ROOT_FLARE_MIN = 1.6f;
+inline constexpr float ROOT_TRUNK_RATIO = 1.4f;
+inline constexpr float ROOT_LIFT_MAX_M = 1.0f;
+inline constexpr float ROOT_DETAIL_MIN = 3.0f;
+inline constexpr float ROOT_EXPOSE = 0.8f;
+struct GroundLine {
+    float lift = 0.0f;     // m above the lowest point: ROOT_EXPOSE x the line
+    float base_r = 0.0f;   // the widest slice footprint under the line (diagnosis)
+    float trunk_r = 0.0f;  // the trunk's footprint (diagnosis)
+    float detail = 0.0f;   // the vertex density ratio (diagnosis; 0 untested)
+    std::vector<std::array<float, 3>> ring;
+};
+[[nodiscard]] GroundLine model_ground_line(std::span<const std::array<float, 3>> points,
+                                           std::span<const std::array<float, 3>> vertices = {});
+// The line at a given lift (a manifest's override): the ring at lo + lift;
+// lift <= 0 gives no line.
+[[nodiscard]] GroundLine ground_line_at(std::span<const std::array<float, 3>> points, float lift);
+// The points model_ground_line reads of a triangle mesh (indices in threes;
+// empty: the vertices in threes): its vertices and, for every triangle with
+// a vertex within `height` of the lowest vertex, points along its edges at
+// most `step` apart, so a slice of a coarse trunk still holds its outline.
+inline constexpr float ROOT_SAMPLE_HEIGHT_M = 2.6f;
+inline constexpr float ROOT_SAMPLE_STEP_M = 0.03f;
+[[nodiscard]] std::vector<std::array<float, 3>> lower_surface_points(std::span<const std::array<float, 3>> vertices,
+                                                                     std::span<const std::int32_t> indices,
+                                                                     float height = ROOT_SAMPLE_HEIGHT_M,
+                                                                     float step = ROOT_SAMPLE_STEP_M);
+
 }  // namespace unmapped::terrain

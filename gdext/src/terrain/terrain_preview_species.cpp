@@ -343,7 +343,7 @@ void TerrainPreview::add_vegetation_v9(godot::Object* instancer) {
             Item it;
             terrain::instance_floats(in, p.slot, 0, static_cast<float>(vm->cell) / 31.0f, it.f.data());
             if (veg_inputs_.ground != nullptr) {
-                it.f[7] = terrain::settle_foot(*veg_inputs_.ground, it.f.data(), vm->foot[0], vm->foot[1], vm->foot_radius, in.drawn);
+                it.f[7] = terrain::settle_foot(*veg_inputs_.ground, it.f.data(), vm->foot[0], vm->foot[1], vm->foot_radius, in.drawn, vm->ring, vm->lift);
             }
             for (std::size_t k = 0; k < 3; ++k) {
                 it.f[12 + k] *= vm->tint[k];

@@ -252,6 +252,7 @@ if(UNMAPPED_BUILD_TESTS)
         tests/markers3d_test.cpp
         tests/detail_test.cpp
         tests/boulders_test.cpp
+        tests/rock_footprint_test.cpp
         tests/texture_set_test.cpp
         tests/cover_test.cpp
         tests/species_test.cpp

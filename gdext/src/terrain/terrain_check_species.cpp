@@ -181,7 +181,7 @@ void check_v9_near(TerrainPreview& preview, TerrainChecker& c, const char* label
             }
             terrain::instance_floats(cand.instance, p.slot, 0, 1.0f, f);
             if (in.ground != nullptr) {
-                f[7] = terrain::settle_foot(*in.ground, f, vm->foot[0], vm->foot[1], vm->foot_radius, cand.instance.drawn);
+                f[7] = terrain::settle_foot(*in.ground, f, vm->foot[0], vm->foot[1], vm->foot_radius, cand.instance.drawn, vm->ring, vm->lift);
             }
             for (std::size_t ch = 0; ch < 3; ++ch) {
                 f[12 + ch] *= vm->tint[ch];

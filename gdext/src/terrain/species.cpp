@@ -696,7 +696,7 @@ std::optional<ModelManifest> parse_model_manifest(std::string_view text, std::st
                                       "prep_version", "crown_rgb", "bark_rgb", "set", "statement", "statement_date",
                                       "statement_note", "textures", "source_file", "file", "texture_source", "variant", "weight",
                                       "materials", "group", "cells", "title", "author", "author_url", "attribution", "changes",
-                                      "licence_source", "modified", "ai_generated", "tint"},
+                                      "licence_source", "modified", "ai_generated", "tint", "ground_line_cm"},
                                  where)
                    : r.keys_only(*t, {"name", "slot", "cover", "kind", "source", "page", "licence", "fetched", "height_m", "tris",
                                       "prep_version", "crown_rgb", "bark_rgb", "set", "statement", "statement_date",
@@ -753,6 +753,14 @@ std::optional<ModelManifest> parse_model_manifest(std::string_view text, std::st
                 a.cells = static_cast<int>(cells);
                 if (t->get("tint") != nullptr && !r.rgb(*t, "tint", a.tint, where)) {
                     return std::nullopt;
+                }
+                if (t->get("ground_line_cm") != nullptr) {
+                    std::int64_t g = -1;
+                    if (!r.integer(*t, "ground_line_cm", g, where) || g < 0 || g > 200) {
+                        r.fail(where + ": ground_line_cm must be a whole number from 0 to 200");
+                        return std::nullopt;
+                    }
+                    a.ground_line_cm = static_cast<int>(g);
                 }
                 if (const auto* flag = t->get("modified")) {
                     const auto b = flag->value<bool>();
@@ -1914,10 +1922,14 @@ void instance_floats(const Instance& in, int slot, std::uint8_t tint_mode, float
 }
 
 float settle_foot(const GroundField& field, const float* f, std::span<const std::array<float, 3>> foot0,
-                  std::span<const std::array<float, 3>> foot1, float foot_radius, float drawn) noexcept {
-    const float max_sink = foot_sink_r(foot_radius * std::hypot(f[0], f[8]), FOOT_SLOPE_MAX) + FOOT_CURVE_M;
+                  std::span<const std::array<float, 3>> foot1, float foot_radius, float drawn,
+                  std::span<const std::array<float, 3>> ring, float lift) noexcept {
+    float max_sink = foot_sink_r(foot_radius * std::hypot(f[0], f[8]), FOOT_SLOPE_MAX) + FOOT_CURVE_M;
+    if (!ring.empty() && lift > 0.0f) {
+        max_sink += lift * std::sqrt(f[1] * f[1] + f[5] * f[5] + f[9] * f[9]);
+    }
     float need = 0.0f;
-    for (const std::span<const std::array<float, 3>> foot : {foot0, foot1}) {
+    for (const std::span<const std::array<float, 3>> foot : {foot0, foot1, ring}) {
         for (const auto& q : foot) {
             const float px = f[0] * q[0] + f[1] * q[1] + f[2] * q[2] + f[3];
             const float py = f[4] * q[0] + f[5] * q[1] + f[6] * q[2];

@@ -94,7 +94,7 @@ void compute_slot_v9(NearSlot& s, int i, int j) {
         }
         terrain::instance_floats(c.instance, p.slot, s.tint_mode, 1.0f, f);
         if (s.inputs->ground != nullptr) {
-            f[7] = terrain::settle_foot(*s.inputs->ground, f, vm->foot[0], vm->foot[1], vm->foot_radius, c.instance.drawn);
+            f[7] = terrain::settle_foot(*s.inputs->ground, f, vm->foot[0], vm->foot[1], vm->foot_radius, c.instance.drawn, vm->ring, vm->lift);
         }
         for (std::size_t ch = 0; ch < 3; ++ch) {
             f[12 + ch] *= vm->tint[ch];

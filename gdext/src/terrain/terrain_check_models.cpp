@@ -477,6 +477,20 @@ std::unique_ptr<TerrainCheckRun> start_model_check(TerrainPreview& preview, cons
         c.check(seen > 0 && bad == 0, "T111 placeholders and the V3D-08 far tier stand on foot_y (the models of every tier: settle_foot) (" +
                                           godot::String::num_int64(static_cast<int64_t>(bad)) + " of every 64th differ)");
     }
+    // T114 (headset feedback 3): models with roots stand on their ground
+    // line (the trunk's ring at or under the drawn ground, the line not above
+    // it at the origin); no tree and no cover inside a boulder's footprint.
+    if (preview.models_real() && preview.scene().v9) {
+        const terrain::FlyState fs = preview.forest_start();
+        const FootStats st = preview.foot_stats(fs.x, fs.z, FOOT_REPORT_RADIUS_M);
+        TerrainChecker::info(godot::String::utf8(("T114 " + std::to_string(st.rooted_models) + " model variants with roots; within 300 m of the forest start: ring above drawn " +
+                                                  st.ring_new.text() + "; line - drawn " + st.line_new.text() + "; " + std::to_string(st.rocks_seen) +
+                                                  " boulders, trees inside one " + std::to_string(st.trees_in_rock) + ", cover inside one " +
+                                                  std::to_string(st.cover_in_rock))
+                                                     .c_str()));
+        c.check(st.rooted_models > 0 && st.ring_new.above5 <= 0.01 && st.line_new.p95 <= 0.01f,
+                "T114 models with roots: at most 1 % of trunk rings over 5 cm above the drawn ground, the ground line's 95th percentile within 1 cm of it");
+    }
     // T74: the status lines of 9.2.
     const godot::String status = preview.status_text();
     if (preview.models_real()) {

@@ -942,6 +942,9 @@ bool TerrainPreview::build_real_models() {
         std::vector<godot::Ref<godot::ArrayMesh>> out;
         std::array<float, 4> dims{};
         std::array<std::vector<std::array<float, 3>>, 2> foot_points;
+        // Headset feedback 3 (L): LOD 0's bark as triangles, for the ground line.
+        std::vector<std::array<float, 3>> bark0_v;
+        std::vector<std::int32_t> bark0_i;
         for (int l = 0; l < lods; ++l) {
             const godot::Ref<godot::ImporterMesh>& im = imeshes[static_cast<std::size_t>(l)];
             godot::Ref<godot::ArrayMesh> mesh;
@@ -969,6 +972,22 @@ bool TerrainPreview::build_real_models() {
                     for (int64_t i = 0; i < v.size(); ++i) {
                         const godot::Vector3 p = v[i];
                         foot_points[static_cast<std::size_t>(l)].push_back({p.x, p.y, p.z});
+                    }
+                    if (l == 0) {
+                        const auto base = static_cast<std::int32_t>(bark0_v.size());
+                        for (int64_t i = 0; i < v.size(); ++i) {
+                            const godot::Vector3 p = v[i];
+                            bark0_v.push_back({p.x, p.y, p.z});
+                        }
+                        if (idx.size() > 0) {
+                            for (int64_t i = 0; i < idx.size(); ++i) {
+                                bark0_i.push_back(base + idx[i]);
+                            }
+                        } else {
+                            for (int64_t i = 0; i < v.size(); ++i) {
+                                bark0_i.push_back(base + static_cast<std::int32_t>(i));
+                            }
+                        }
                     }
                 }
                 if (is_impostor && l + 1 == lods && !is_cover) {
@@ -1054,6 +1073,16 @@ bool TerrainPreview::build_real_models() {
                 for (const auto& q : vm.foot[l]) {
                     vm.foot_radius = std::max(vm.foot_radius, std::hypot(q[0], q[2]));
                 }
+            }
+            if (sp.kind != terrain::ROCK_KIND && sp.kind != 2) {
+                // Trees, snags, dead trees and stumps (shrubs stand as before).
+                const std::vector<std::array<float, 3>> pts = terrain::lower_surface_points(bark0_v, bark0_i);
+                const terrain::GroundLine gl = a.ground_line_cm >= 0 ? terrain::ground_line_at(pts, static_cast<float>(a.ground_line_cm) / 100.0f)
+                                                                     : terrain::model_ground_line(pts, bark0_v);
+                vm.lift = gl.lift;
+                vm.ring = gl.ring;
+                vm.root_base_r = gl.base_r;
+                vm.trunk_r = gl.trunk_r;
             }
             if (vm.cls >= 0 && (dims[0] <= 0.0f || dims[1] <= 0.0f)) {
                 return fail(a.name + ": no impostor cards in its last LOD");

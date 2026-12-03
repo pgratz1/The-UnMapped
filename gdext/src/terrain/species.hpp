@@ -270,6 +270,10 @@ struct ModelAsset {
     std::optional<bool> ai_generated;
     // As built (dead derivatives): a linear per-channel bark tint, 1 by default.
     std::array<double, 3> tint = {1.0, 1.0, 1.0};
+    // Headset feedback 3 (L): the ground line in cm above the lowest bark
+    // point at the slot's size, overriding model_ground_line; 0 no roots,
+    // -1 (absent) derived from the mesh.
+    int ground_line_cm = -1;
     [[nodiscard]] const ModelFile* file(ModelRole role) const noexcept;
     [[nodiscard]] bool is_woodland() const noexcept { return licence == "author-statement"; }
     [[nodiscard]] bool is_by() const noexcept { return licence.starts_with("CC-BY-"); }
@@ -462,8 +466,14 @@ void instance_floats(const Instance& in, int slot, std::uint8_t tint_mode, float
 // foot_radius (model space) on a 35 degree slope plus FOOT_CURVE_M (ground
 // bent under the foot); f[7] is not read.
 inline constexpr float FOOT_CURVE_M = 0.25f;
+// Headset feedback 3 (L): a model with a root flare (model_ground_line)
+// also puts every point of its ground line's ring at or under the drawn
+// ground, so on level ground the roots are buried to the line; the cap grows
+// by the line's lift times the instance's vertical scale. With no ring and
+// lift 0 the result is as before.
 [[nodiscard]] float settle_foot(const GroundField& field, const float* f, std::span<const std::array<float, 3>> foot0,
-                                std::span<const std::array<float, 3>> foot1, float foot_radius, float drawn) noexcept;
+                                std::span<const std::array<float, 3>> foot1, float foot_radius, float drawn,
+                                std::span<const std::array<float, 3>> ring = {}, float lift = 0.0f) noexcept;
 
 // One weighted draw of 5.3: the first entry whose running sum exceeds
 // (r x total) >> 32, entries in the given order; -1 when the total is 0.
