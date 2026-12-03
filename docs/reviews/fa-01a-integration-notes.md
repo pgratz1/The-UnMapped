@@ -54,3 +54,58 @@ Every command from the worktree root; the references serve 0.35.0 with `--versio
 ## Files changed in part 1
 
 `worldgen/tests/history/fa_01a_api.hpp`, `fa_01a_api_impl.hpp` (new), `fa_01_api.hpp`, `fa_01_checks.hpp`, `history_vassalage_fa01a_test.cpp`, `history_vassalage_report_test.cpp`, `worldgen/tests/history_report_fixture.hpp`, `worldgen/tests/data/vassalage/*.toml`, `worldgen/tests/reference/fa_01_vassalage_reference.py`, `worldgen/tests/golden/fa-01-vassalage.txt`, these notes.
+
+## Part 2: the whole suite at 0.35.0 after calibration (Opus agent, 2026-12-02, `fa/01a-followups`)
+
+Generator 0.35.0, report v16, with the calibrated `vassalage.toml` of 89e34fd. Nothing was copied from C++ output into a golden; the only values taken from C++ are world bytes (the no-data empty-world and test-pattern hashes, and `p0`/`p1`/`p3-worlds.txt`), each confirmed on a second compiler.
+
+### How the references were run (reproducible)
+
+- New `worldgen/tests/reference/fa_01a_serve.py MODULE ARGS...`: runs a reference written before FA-01 on the 0.35.0 chain (every `use_version` of `p3_conflict_reference` and `p3_engine_reference` serves 0.33.0 with the flags `fa01`, `vassalage`, the 0.34.0 catalogue and `fa.V035`; a root holding `history/vassalage.toml` is read through `fa.stripped_root`, and P3-04's `Data` gets the report rows of kinds 121 to 128 back, as `fa.data_of_root` does). This replaces the uncommitted wrapper of FA-01 part 2.
+- `p3_report_reference.py` serves 0.35.0 by default; `p4_browser_reference.py` defaults to `--version 0.35.0`; `p4_markers_reference.py` gains `--version 0.35.0` (no marker change).
+- Inputs under `~/.cache/the-unmapped/out/fa01a-int2/` (`fa01a-int` is a link to it, the report reference's `DEFAULT_INPUTS_035`): `report-src` (the 13 report worlds, `worldgen-cli` at 0.35.0 with the `world-hashes.sh` command lines, `gen.sh`), `report-inputs` (`p3_report_reference.py --version 0.35.0 build-inputs report-src report-inputs`, four processes; **all 13 equal the C++ worlds in every table**, `hash --detail`), `p5-02-tests/inputs` for the conflict chain, P5-11b's `p511b-int/p2/golden-in` for the geography of the P5-07 to P5-11b goldens, `fa01a-int1/geo` for FA-01's. Scripts `gold1.sh`, `inputs.sh`, `gold3.sh` there.
+
+Commands: `p3_data_reference.py golden`; `p3_chronology_reference.py golden --version 0.33.0 --inputs P2`; through `fa_01a_serve.py`: `p3_engine_reference golden --version 0.33.0`, `p3_peoples_reference golden --version 0.33.0`, `p5_12_renaming_reference golden`, `p5_02_monsters_reference golden`, `p5_03_relations_reference golden` (all `--inputs P2`), `p5_11a_followups_reference golden` and `golden-p511`, `p5_08_pantheon_reference golden`, `p5_07_depths_reference golden`, `p5_11b_dark_deed_reference golden` (all `--inputs golden-in`); `p3_conflict_reference.py --version 0.35.0 golden --inputs P2`; `p3_report_reference.py --version 0.35.0 golden`, `p4_timeline_reference.py golden`, `p5_04_alliances_reference.py golden`, `p5_06_figures_reference.py golden`, `p4_markers_reference.py --version 0.35.0 golden`, `p4_browser_reference.py --version 0.35.0 golden` (all `--inputs report-inputs`); `fa_01_vassalage_reference.py --version 0.35.0 golden --geo fa01a-int1/geo` and `golden-fa01a`.
+
+### Re-recorded, and what did not move
+
+- Moved: `p3-01-data.txt` (`game/data` and `geo` `170060e3...`, `geo-small` `4ecad7b9...`), `p3-04-engine.txt` and `p3-05-peoples.txt` (only their `event_kind` lines: the templates of kinds 40, 122, 124 to 126), `p3-06-conflict.txt`, `p3-07-report.txt`, `p4-01-timeline.txt`, `p4-04-markers.txt`, `p4-05-browser.txt`, and every P5 golden (`p5-02`, `-03`, `-04`, `-06`, `-07`, `-08`, `-11`, `-11a`, `-11b`, `-12`). **The viewer's library goldens `p4-01`, `p4-04` and `p4-05` moved** (world content, not rules): the headless viewer check should be re-run by the viewer side.
+- Did not move: `core_vectors.txt`, `p3-02-names.txt`, `p3-03-chronology.txt`, `fa-01a-vassalage.txt`, `p1-0*` (none carries `game/data`'s hash), and `fa-01-vassalage.txt`: re-run by the reference after the calibration, byte for byte the part 1 file (its 512 cases use the fixture tunings; `shipped-42-1024` is unchanged by the four calibrated values on that seed; the C++ golden case agrees).
+- H24-v16 and H25 hold no shipped data (hand-written rows, templates from the reference); not re-run. The expected files of H22 and H23 carried the header `# worldgen history v15` (cut from the v15 report at FA-01): set to v16, and checked: every expected line of both (297 and 678) is in the reference's v16 report of the fixture.
+- World hashes: `world-hashes.sh local linux-gcc-release linux-clang-debug`: all 16 cases identical (detail, world report, both history reports, territory); `p0-worlds.txt`, `p1-worlds.txt`, `p3-worlds.txt` recorded from them; `expect` passes on `linux-gcc-release`. The no-data hashes of `db_determinism_test.cpp` (five empty worlds) and `stages_pipeline_test.cpp` (empty seed 0 and the test pattern) recorded from `linux-gcc-release` and confirmed by the `linux-clang-debug` run.
+- `check-world --replay` of the vassalage reference on C++ worlds at 1024, shipped data after calibration: see Results.
+
+### Older tests at 0.35.0
+
+Versions (`0.34.0` to `0.35.0`) and headers (`v15` to `v16`) in the adapters `p5_04a`, `p5_06`, `p5_07`, `p5_08`, `p5_11`, `p5_11a`, `p5_11b` and the files of part 1's list; the in-memory `VASSALAGE_TOML` and `REPORT_TOML` of `p3_01_history_data.hpp` now equal `game/data` (calibrated values, the three 0.35.0 fields, templates 40, 122, 124 to 126), with the kind 40 assertions of `data_history_kinds_test.cpp` and `history_engine_r17_test.cpp`; `history_alliances_data_test.cpp`'s content hash from `p3-01-data.txt`; the `[stats]` tail (+3 keys after `blights_by_strength`: `rebellion_motives`, `refusal_motives`, `vassal_summary_pinned`) in `history_report_blocks_test.cpp`, `_v3_test.cpp` and `_v4_test.cpp`; the claim-note hashes of `history_report_v3_test.cpp` (reference text at v16, `fixture h12-v3` with the test's statements: `3744ceb2...`, `aea43445...`).
+
+**Skip count.** Only four adapters guard on the generator version (`p5_11a`'s `engine_is_032`, `p5_11b`'s `engine_is_033`, `fa_01`'s `engine_is_034`, `fa_01a`'s `engine_is_035`); the others guard on a compile-time define only. Before the bump, `p5_11a` and `p5_11b` returned without a check at 0.35.0 (their H22 and H23 report cases failed once switched back on, on the stale header). Counted with doctest's XML reporter, test cases with no assertion in the 24 files that use one of the four guards: **0 in every file at 0.35.0** (`out/fa01a-int2/skips-035.txt`, 108 cases run). The 0.34.0 binary of FA-01 (`build/fa-01`, its source tree since removed) gives 0 in every file but one case each in `history_artifacts_p511a_property_c_test.cpp` and `history_artifacts_p511b_property_c_test.cpp`, cases that end early without their inputs (the removed tree), not a version guard; the FA-01a files are absent there.
+
+### Findings
+
+| # | Where | Found | Wrong side | Resolution |
+| --- | --- | --- | --- | --- |
+| P2-1 | `history_report_checks.hpp` (P3-07 24.10 item 1) on H24-v16 and H25 | a rebel's `war_declared` (e1946; e1935, e1941) is shown at summary without its war's ending (a truce or peace) | **spec, for the lead** | C++ and reference agree. A pinned 125 (FA-01a 4.1) brings its unit; FA-01 14.2 makes the rebel's declaration a companion of the 125, and P3-07 24.2 does not follow companions further, so the declaration enters the floor without its frame; the age walk then skips it as already in the floor. P3-07 24.2's "a shown declaration is never without its ending" no longer holds. The test now exempts a declaration that is the companion of a shown 125 (through the claim citing it, V8); a won or drawn rebellion still shows its 126 (H24 e1948, H25 e1943), but a lost one (H25 e1935, ended by peace e1936 with 4.2's note `The rebellion was crushed`) shows the rebel's declaration and not its end. **Lead's choice:** keep the exemption, or let a pinned 125's declaration bring its frame (a rule change in C++ and the reference, report text only) |
+| P2-2 | `tools/worldgen-cli/cli.cpp` help text | `report --history` help said `format '# worldgen history v15'` | C++ (CLI text only) | `v16`; no library or world byte change |
+| P2-3 | `-slow-history-report`, `civs4-seed-7-1024` | C++ summary 214 events, reference 215: the reference shows e1864 (a 121 `after its defeat`, citing peace e1863), the C++ not. The peace entered the floor in its war's frame (declaration e1790, salience 70, walked first); the age walk then skips the peace as already in the floor, so its own part 2 (which the C++ did give the 121) never applies | **C++** | 4.1: the peace brings the 121 "as it brings its cessions and tributes", and P3-07 24.2's frame brings the ending's cost; reading T-3 (accepted with L-A5) puts the 121 and its kind 40 in the frame. **Minimal fix in `worldgen/src/history/digest.cpp` `append_frame`**: after the ending's cessions and tributes, each 121 citing the ending and the kind 40 citing that 121. Report text only (summary sets), no world byte; the C++ text now equals the reference's at both levels on all 13 report worlds |
+
+**C++ library change: one** (P2-3, `digest.cpp` `append_frame`; report text only). Part 1's "the two sides read 4.1's units the same way" (L-A5) held on its 35 worlds but not on `civs4-seed-7-1024`: only the frame path differed.
+
+### Results
+
+| Check | Result |
+| --- | --- |
+| C++ report against the reference (`p3_report_reference.py compare`) on the 13 report worlds, after P2-3 | equal at both levels on all 13 |
+| `fa_01_vassalage_reference.py check-world --replay`, C++ worlds seeds 0 to 19 at 1024, shipped data after calibration | 20 of 20: replay equal, 22 checks, 0 failures each (`out/fa01a-int2/replay/`) |
+| `world-hashes.sh local linux-gcc-release linux-clang-debug` (after P2-3) | all 16 cases identical; `expect` passes on `linux-gcc-release` |
+| lint | `--self-test` passed; 204 C++ files, 14 CMake files, 0 findings |
+| `ctest --preset linux-gcc-release` | 92 of 92 (before P2-3 and again after it) |
+| `ctest --preset linux-gcc-release-slow` | 25 of 25 (after P2-3; before it `-slow-history-report` failed on `civs4-seed-7-1024`, which led to P2-3) |
+| `ctest --preset linux-clang-debug -j 6` | 92 of 92 (after P2-3; the no-data hashes agree with `linux-gcc-release`) |
+
+### Left
+
+- For the lead: P2-1 (keep the test exemption, or let a pinned 125's declaration bring its war frame; the lost rebellion's end is then shown) and P2-3 (the C++ fix, a report-text change, to be confirmed by the audit). The spec's as-built revision should say that the frame carries the 121 (T-3), with L-A1 to L-A5.
+- `p4-01`, `p4-04`, `p4-05` moved: the viewer's `gdext-headless-check` and the 3D track's `gdext-terrain-check` were not run here.
+- `p3_data_reference.py`'s module default is still 0.27.0 (its command default is 0.35.0); the older references reach 0.35.0 only through `fa_01a_serve.py` (or, for `p3_conflict_reference.py`, `--version 0.35.0`).
+- `linux-gcc-debug`, `linux-clang-asan` and the Windows presets were not run (CI).
