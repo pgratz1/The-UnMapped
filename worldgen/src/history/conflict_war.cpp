@@ -881,8 +881,10 @@ bool ConflictSubsystem::end_war(StepContext& ctx, std::size_t i, std::int64_t wi
         need[p.first] += 1;
         e.participants = {civ_role("parties", p.first), civ_role("parties", p.second)};
     }
-    // FA-01 5.3: an ending that frees the rebel needs its budget too.
-    if (w.independence && terms_ != nullptr && (winner == a || winner == 0)) {
+    // FA-01 5.3: an ending that frees the rebel needs its budget too, while
+    // the bond is still open (FA-01a 2.3, audit A1).
+    if (w.independence && terms_ != nullptr && (winner == a || winner == 0) && vassals_ != nullptr &&
+        vassals_->overlord(a) == b) {
         need[a] += 1;
     }
     if (quiet) {

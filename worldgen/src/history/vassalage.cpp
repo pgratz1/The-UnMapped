@@ -60,6 +60,12 @@ TemperRecord temper_record(const data::Record& r, std::string_view name) {
                         t.get_int("just")};
 }
 
+// FA-01a 3.1: an optional integer field (absent = 0).
+std::int64_t optional_int(const data::Record& r, std::string_view name) {
+    const data::Value* v = r.find(name);
+    return v != nullptr ? v->as_int() : 0;
+}
+
 std::int64_t chain(std::int64_t base, std::initializer_list<std::int64_t> factors, std::int64_t cap) {
     return factor_chain(base, std::span<const std::int64_t>(factors.begin(), factors.size()), cap);
 }
@@ -130,6 +136,9 @@ VassalageTuning vassalage_tuning_from(const data::ContentSet& content) {
     t.refuse_memory = r.get_int("refuse_memory");
     t.rebel_memory = r.get_int("rebel_memory");
     t.release_memory = r.get_int("release_memory");
+    t.rebel_defiant_permille = optional_int(r, "rebel_defiant_permille");
+    t.call_resent_years = optional_int(r, "call_resent_years");
+    t.release_reason_years = optional_int(r, "release_reason_years");
     return t;
 }
 
@@ -253,6 +262,10 @@ std::int64_t VassalageSubsystem::vassal_count(std::int64_t c) const {
 bool VassalageSubsystem::live_bond(std::int64_t v) const {
     const auto it = bonds_.find(v);
     return it != bonds_.end() && !it->second.closed;
+}
+
+bool VassalageSubsystem::abandoned(const StepContext& ctx, const Bond& b) const {
+    return b.abandoned_war != 0 && (conflict_.war_open(b.abandoned_war) || ctx.year() <= b.abandoned_until);
 }
 
 std::int64_t VassalageSubsystem::telling(std::size_t kind_index) noexcept {
@@ -455,6 +468,8 @@ void VassalageSubsystem::rebellion_ended(StepContext& ctx, std::int64_t war, std
         b.defiance = 0;
         b.abandoned_until = 0;
         b.abandoned_war = 0;
+        b.refusals = 0;  // FA-01a 1.7
+        b.last_refusal = 0;
         stats_.rebellions_lost += 1;
     }
 }
@@ -468,9 +483,9 @@ void VassalageSubsystem::run(StepContext& ctx) {
             housekeeping(ctx);
             read_log(ctx);
             rebellions(ctx);
+            releases(ctx);  // FA-01a 1.3: before tribute
             tribute(ctx);
             weak_overlords(ctx);
-            releases(ctx);
             absorptions(ctx);
             threats(ctx);
             shedding(ctx);
@@ -478,9 +493,9 @@ void VassalageSubsystem::run(StepContext& ctx) {
         case Step::t6: housekeeping(ctx); break;
         case Step::q4:
             housekeeping(ctx);
+            releases(ctx);  // FA-01a 1.3: before tribute
             tribute(ctx);
             weak_overlords(ctx);
-            releases(ctx);
             absorptions(ctx);
             shedding(ctx);
             break;
@@ -592,9 +607,19 @@ void VassalageSubsystem::protection(StepContext& ctx, std::int64_t w, std::int64
         conflict_.join_war(ctx, w, o, 0, ev);
         relations_.credit(race_of(ctx, b), race_of(ctx, o), tuning_.join_memory, ev);
         stats_.protected_calls += 1;
+        Bond& defended = bonds_.at(b);  // FA-01a 1.1 rule 1: a defence clears the grievance
+        defended.abandoned_war = 0;
+        defended.abandoned_until = 0;
+        defended.last_defended = ev;
         return;
     }
     Bond& bond = bonds_.at(b);
+    if (bond.last_defended > w) {
+        // Reading R-2: a defence written after w's declaration (for another war answered
+        // earlier in the same log) already stands; no grievance (V14, F1-0).
+        stats_.protection_refused += 1;
+        return;
+    }
     bond.abandoned_until = checked_add(ctx.year(), tuning_.abandoned_years);
     bond.abandoned_war = w;
     stats_.protection_refused += 1;
@@ -630,6 +655,7 @@ void VassalageSubsystem::call(StepContext& ctx, std::int64_t w, std::int64_t v, 
         conflict_.join_war(ctx, w, v, side, ev);
         relations_.credit(race_of(ctx, v), race_of(ctx, partner), tuning_.join_memory, ev);
         stats_.calls_joined += 1;
+        bonds_.at(v).last_service = ev;  // FA-01a 1.7
         return;
     }
     // The motive: the smallest factor below 1000 among codes 1 to 4, the smaller code at a tie.
@@ -639,6 +665,10 @@ void VassalageSubsystem::call(StepContext& ctx, std::int64_t w, std::int64_t v, 
         if (f[k] < 1000 && (motive == 0 || f[k] < f[static_cast<std::size_t>(motive - 1)])) {
             motive = static_cast<std::int64_t>(k) + 1;
         }
+    }
+    // FA-01a 1.4: a cold refusal in a young bond is still bitter at its submission.
+    if (motive == 4 && year - bonds_.at(v).since < tuning_.call_resent_years) {
+        motive = 5;
     }
     refusal(ctx, w, v, partner, enemy, motive, motive == 1 ? war_end.second : 0);
 }
@@ -676,6 +706,8 @@ void VassalageSubsystem::refusal(StepContext& ctx, std::int64_t w, std::int64_t 
     conflict_.add_grudge_seam(partner, v, tuning_.refuse_grudge);
     relations_.credit(race_of(ctx, v), race_of(ctx, partner), -tuning_.refuse_memory, ev);
     Bond& b = bonds_.at(v);
+    b.refusals += 1;  // FA-01a 1.7
+    b.last_refusal = ev;
     b.defiance += 1;
     if (tuning_.defiance_max > 0 && b.defiance >= tuning_.defiance_max) {
         const std::int64_t town = conflict_.defiant_town(ctx, v, partner);
@@ -708,8 +740,9 @@ void VassalageSubsystem::rebellions(StepContext& ctx) {
         if (year - b.since < tuning_.rebel_min_years || year < b.barred_until) {
             continue;
         }
+        // R2b (FA-01a 1.2): not while the overlord fights for the vassal.
         if (!free_civ(ctx, v) || !free_civ(ctx, o) || conflict_.attacking_now(v) || conflict_.serving(v, o) ||
-            conflict_.at_war(v, o)) {
+            conflict_.serving(o, v) || conflict_.at_war(v, o)) {
             continue;
         }
         if (!conflict_.reaches(ctx, v, o) || conflict_.rebel_goal(ctx, v, o) == 0) {
@@ -725,43 +758,54 @@ void VassalageSubsystem::rebellions(StepContext& ctx) {
             1000 + floor_div(checked_mul(tuning_.rebel_hate_permille,
                                          std::min<std::int64_t>(1000, std::max<std::int64_t>(0, -d(ctx, v, o)))),
                              1000);
-        const bool abandoned = b.abandoned_until != 0 && b.abandoned_until >= year;
-        const std::int64_t f_aband = abandoned ? tuning_.rebel_abandoned_permille : 1000;
+        const bool is_abandoned = abandoned(ctx, b);  // FA-01a 1.1
+        const std::int64_t f_aband = is_abandoned ? tuning_.rebel_abandoned_permille : 1000;
+        const std::int64_t f_defy =
+            checked_add(1000, checked_mul(tuning_.rebel_defiant_permille, std::min<std::int64_t>(3, b.refusals)));
         const std::int64_t f_temper = record(tuning_.rebel_temper, temper(v));
         const std::int64_t base = floor_div(checked_mul(tuning_.rebel_permille, intensity_), 1000);
-        const std::int64_t p =
-            chain(base, {f_str, f_busy, f_hate, f_aband, f_temper, record(tuning_.rebel_overlord_temper, temper(o))},
-                  tuning_.rebel_max_permille);
+        const std::int64_t p = chain(
+            base, {f_str, f_busy, f_hate, f_aband, f_defy, f_temper, record(tuning_.rebel_overlord_temper, temper(o))},
+            tuning_.rebel_max_permille);
         if (!chance_pm(ctx.draw(key(ctx, streams::hist_vassalage_rebel), word(v), word(o), 0), p)) {
             continue;
         }
         // The motive, the first that holds.
         const std::int64_t corrupt = figures_ != nullptr ? figures_->reign_brief(v).corrupt_event : 0;
+        const std::int64_t hatred = relations_.hatred_event(race_of(ctx, v), race_of(ctx, o));
         std::int64_t motive = 0;
         if (corrupt != 0) {
             motive = 5;
-        } else if (abandoned) {
+        } else if (is_abandoned) {
             motive = 6;
         } else {
-            const std::array<std::int64_t, 4> f{f_busy, f_str, f_hate, f_temper};
-            for (std::size_t k = 0; k < f.size(); ++k) {
-                if (f[k] > 1000 && (motive == 0 || f[k] > f[static_cast<std::size_t>(motive - 1)])) {
-                    motive = static_cast<std::int64_t>(k) + 1;
+            // FA-01a 1.2: codes 1, 2, 3 (with a recorded hatred), 4 and 7 (with a counted
+            // refusal), the largest factor above 1000, the smaller code at a tie.
+            const std::array<std::pair<std::int64_t, std::int64_t>, 5> f{
+                {{1, f_busy}, {2, f_str}, {3, hatred != 0 ? f_hate : 0}, {4, f_temper},
+                 {7, b.refusals >= 1 ? f_defy : 0}}};
+            std::int64_t best = 1000;
+            for (const auto& [code, factor] : f) {
+                if (factor > best) {
+                    motive = code;
+                    best = factor;
                 }
             }
         }
         std::vector<std::int64_t> causes{b.event};
         if (motive == 1) {
-            const std::vector<std::int64_t> wars = conflict_.open_principal_wars(o);
+            const std::vector<std::int64_t> wars = conflict_.open_war_events(o);  // FA-01a 2.3 (A5)
             if (!wars.empty()) {
                 causes.push_back(wars.back());
             }
         } else if (motive == 3) {
-            causes.push_back(relations_.hatred_event(race_of(ctx, v), race_of(ctx, o)));
+            causes.push_back(hatred);
         } else if (motive == 5) {
             causes.push_back(corrupt);
         } else if (motive == 6) {
             causes.push_back(b.abandoned_war);
+        } else if (motive == 7) {
+            causes.push_back(b.last_refusal);
         }
         EventSpec e = point_event(ctx, "vassal_rebelled", seat_region(ctx, v), 0);
         e.participants = {civ_role("rebel", v), civ_role("overlord", o)};
@@ -876,6 +920,19 @@ void VassalageSubsystem::releases(StepContext& ctx) {
             conflict_.serving(v, o)) {
             continue;
         }
+        // FA-01a 1.3: the reason, service first, then wars of the overlord's own.
+        std::int64_t reason = 0;
+        if (b.last_service != 0 && ctx.event_year(b.last_service) >= year - tuning_.release_reason_years) {
+            reason = b.last_service;
+        } else {
+            const std::vector<std::int64_t> own_wars = conflict_.open_principal_wars(o);
+            if (!own_wars.empty()) {
+                reason = *std::max_element(own_wars.begin(), own_wars.end());
+            }
+        }
+        if (reason == 0) {
+            continue;  // no reason: no release and no draw
+        }
         std::int64_t p = chain(tuning_.release_permille, {record(tuning_.release_temper, temper(o))}, 1000);
         if (ctx.step() == Step::q4) {
             p = std::min<std::int64_t>(1000, checked_mul(p, ctx.years()));
@@ -884,7 +941,7 @@ void VassalageSubsystem::releases(StepContext& ctx) {
             !budget(ctx, v, 1)) {
             continue;
         }
-        const std::int64_t ev = free_vassal(ctx, v, FreedHow::released, {b.event});
+        const std::int64_t ev = free_vassal(ctx, v, FreedHow::released, {b.event, reason});
         relations_.credit(race_of(ctx, v), race_of(ctx, o), tuning_.release_memory, ev);
     }
 }
@@ -917,7 +974,10 @@ void VassalageSubsystem::absorptions(StepContext& ctx) {
         std::int64_t kin = 0;
         const std::int64_t nc = civ_count(state);
         for (std::int64_t c = 1; c <= nc; ++c) {
-            kin += (!state.civ(c).ended_year && state.civ(c).race == race_of(ctx, v)) ? 1 : 0;
+            // FA-01a 2.3 (A2): visible civilizations only.
+            kin += (!state.civ(c).ended_year && ctx.visible(state.civ(c)) && state.civ(c).race == race_of(ctx, v))
+                       ? 1
+                       : 0;
         }
         if (kin <= 1 || conflict_.open_wars_of(v) != 0) {
             continue;
