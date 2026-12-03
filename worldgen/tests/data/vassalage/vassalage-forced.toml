@@ -1,4 +1,4 @@
-# FA-01 20.3 fixture `vassalage-forced`: history.vassalage (13.2), every field, in the spec's order.
+# FA-01 20.3 fixture `vassalage-forced`: history.vassalage (13.2 with FA-01a 3.1), every field, in the spec's order.
 # Written by worldgen/tests/reference/fa_01_vassalage_reference.py fixtures; read by the reference and by
 # worldgen/tests/history/fa_01_api.hpp (lines `key = int` and `key = { steady = .., ... }`).
 vassals_max = 4
@@ -56,3 +56,6 @@ join_memory = 15
 refuse_memory = 30
 rebel_memory = 60
 release_memory = 40
+rebel_defiant_permille = 1000
+call_resent_years = 200
+release_reason_years = 300

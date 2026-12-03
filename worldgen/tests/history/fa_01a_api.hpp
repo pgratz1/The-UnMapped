@@ -23,7 +23,7 @@
 
 #include "fa_01_api.hpp"
 
-// #define UNMAPPED_FA01A_API 1
+#define UNMAPPED_FA01A_API 1
 
 namespace fa01aapi {
 

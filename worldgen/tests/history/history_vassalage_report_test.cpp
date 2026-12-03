@@ -1,6 +1,6 @@
-// Spec FA-01 (docs/specs/fa-01-vassalage.md r2) test 20.2 item 13 on fixture H24 (h24-v15.toml, written by
-// reference/fa_01_h24_fixture.py from H23 with a hand-written vassalage era): the v15 header at both levels; every line
-// of h24-v15.expected.txt in the report of its level (the reference's [vassalage] block with the summary's selection
+// Spec FA-01 (docs/specs/fa-01-vassalage.md r2) test 20.2 item 13 on fixture H24 (h24-v16.toml, written by
+// reference/fa_01_h24_fixture.py from H23 with a hand-written vassalage era): the v16 header at both levels; every line
+// of h24-v16.expected.txt in the report of its level (the reference's [vassalage] block with the summary's selection
 // of more than eight bonds and `and 1 more`, the realm lines `overlord:` and `vassals:`, the stats of 16.1); the stats
 // keys in 16.1's order, appended after P5-11b's; H24's rows pass 15.2 in both readers; and the carried report items
 // of 10 on H24's report: F2 (a deed event printed directly after its event 117 at the summary level), F5 (b) (no
@@ -33,7 +33,7 @@ namespace fs = std::filesystem;
 namespace db = worldgen::db;
 using hrtest::HistoryLevel;
 
-const char* const H24 = "h24-v15";
+const char* const H24 = "h24-v16";
 
 fs::path dir() { return fs::path(UNMAPPED_P3_07_FIXTURE_DIR); }
 const std::string& world() {
@@ -48,7 +48,7 @@ const std::string& text(HistoryLevel level) {
 }
 std::vector<std::string> lines(HistoryLevel level) { return hrtest::lines_of(text(level)); }
 std::vector<std::pair<std::string, std::string>> expected() {
-    std::ifstream in(dir() / "h24-v15.expected.txt", std::ios::binary);
+    std::ifstream in(dir() / "h24-v16.expected.txt", std::ios::binary);
     std::vector<std::pair<std::string, std::string>> out;
     std::string line;
     while (std::getline(in, line)) {
@@ -78,9 +78,9 @@ std::vector<std::int64_t> chronicle_ids(HistoryLevel level) {
 
 TEST_SUITE("history") {
 
-TEST_CASE("FA-01 16.1: the v15 header at both levels (H24)") {
+TEST_CASE("FA-01 16.1: the v16 header at both levels (H24)") {
     FA01_REQUIRE_INTEGRATED();
-    REQUIRE(fs::exists(dir() / "h24-v15.toml"));
+    REQUIRE(fs::exists(dir() / "h24-v16.toml"));
     CHECK(lines(HistoryLevel::summary).at(0) == fa01api::REPORT_HEADER_SPEC);
     CHECK(lines(HistoryLevel::full).at(0) == fa01api::REPORT_HEADER_SPEC);
 }
