@@ -65,6 +65,9 @@ SMITH = 8
 CHAMPION, PROPHET = 6, 7                                                # P5-08 9: figure.role 6 and 7
 
 
+# FA-02 5.2 (generator 0.36.0): faith_changed in P5-06 6.4 rule 3, set by fa_02_faiths_reference.use_036()
+FA02_FAITH_DEED = False
+
 def p508_on():
     """P5-08 (generator 0.30.0): champions and prophets (7.5) and the tower follow-ups (12.6)."""
     return _pcr().FLAGS.get("p508", False)
@@ -1021,7 +1024,8 @@ class Figures:
             elif k in ("deep_woken", "deep_sealed") and _pcr().FLAGS.get("deep", False):
                 # P5-07 6.9: P5-06 6.4 rule 3 gains the deeds deep_woken and deep_sealed (role civilization)
                 self.name_by_deed(_one(w, ev, "civilization"), e)
-            elif k in ("cult_adopted", "cult_suppressed") and p508_on():
+            elif (k in ("cult_adopted", "cult_suppressed") or (k == "faith_changed" and FA02_FAITH_DEED)) and p508_on():
+                # FA-02 5.2: kind 130 (role civilization) joins the deed list (fa_02_faiths_reference sets the flag)
                 # P5-08 6.5: P5-06 6.4 rule 3 gains cult_adopted and cult_suppressed (role civilization). Reading
                 # P-R22 (integration, the engine's): the pantheon runs after the figures, so a cult event of a quiet
                 # step is read in the next step; a reign that began after the event's year is not its ruler.

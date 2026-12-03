@@ -1,0 +1,18 @@
+# FA-02 17.3 fixture `faiths-forced`: history.pantheon edits over pantheon-small.
+# faiths-small with the new chances certain once eligible (reading F-T10).
+# Written by worldgen/tests/reference/fa_02_faiths_reference.py fixtures; read by the reference and by
+# worldgen/tests/history/fa_02_api.hpp (lines `key = int` and `key = { steady = .., ... }`).
+suppress_permille = 600
+spread_step_max = 3
+vassal_faith = 1
+overlord_faith_permille = 2000
+convert_permille = 1000
+convert_regard = 0
+convert_margin = 0
+convert_min_years = 1
+temper_convert_permille = { steady = 600, warlike = 1000, peaceable = 1000, grasping = 1300, just = 800 }
+forsake_points = 80
+hidden_permille = 1000
+hidden_towns_max = 2
+uncover_permille = 1000
+uncover_min_years = 1

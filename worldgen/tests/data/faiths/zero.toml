@@ -1,0 +1,18 @@
+# FA-02 17.3 fixture `zero`: history.pantheon edits over shipped.
+# the shipped data with every new field at its code default and cult_spread_permille 6 (I0, 15 item 10).
+# Written by worldgen/tests/reference/fa_02_faiths_reference.py fixtures; read by the reference and by
+# worldgen/tests/history/fa_02_api.hpp (lines `key = int` and `key = { steady = .., ... }`).
+cult_spread_permille = 6
+spread_step_max = 1
+vassal_faith = 0
+overlord_faith_permille = 1000
+convert_permille = 0
+convert_regard = 0
+convert_margin = 0
+convert_min_years = 0
+temper_convert_permille = { steady = 1000, warlike = 1000, peaceable = 1000, grasping = 1000, just = 1000 }
+forsake_points = 0
+hidden_permille = 0
+hidden_towns_max = 0
+uncover_permille = 0
+uncover_min_years = 50
