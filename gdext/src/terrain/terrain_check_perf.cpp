@@ -93,8 +93,8 @@ void check_stereo(TerrainPreview& preview, TerrainChecker& c) {
     const bool eyes_ok = std::abs(dl.dot(right) + 0.0315f) < 1e-3f && std::abs(dr.dot(right) - 0.0315f) < 1e-3f &&
                          (dl + dr).length() < 1e-3f && l.basis.is_equal_approx(head.basis) && r.basis.is_equal_approx(head.basis);
     bool proj_ok = true;
-    const double zn = preview.camera()->get_near();
-    const double zf = preview.camera()->get_far();
+    const double zn = static_cast<double>(preview.camera()->get_near());
+    const double zf = static_cast<double>(preview.camera()->get_far());
     for (int eye = 0; eye < 2; ++eye) {
         const godot::Projection p = iface->get_projection_for_view(static_cast<uint32_t>(eye), 1.0, zn, zf);
         const std::array<double, 16> m = terrain::eye_projection(eye, zn, zf);

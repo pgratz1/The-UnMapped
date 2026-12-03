@@ -154,8 +154,10 @@ endfunction()
 # with every feature (P5-08). At 0.31.0 (P5-11) every region of the seed
 # 45 world is held at E (no free cell for H6); seed 51 is the smallest seed
 # >= 42 at 512 with every feature, a free region, a pass and a kept, a borne
-# and a placed artifact (50 has no pass).
-set(_real_seed 51)
+# and a placed artifact (50 has no pass). At 0.35.0 (FA-01a) seed 51 has no
+# borne artifact and seed 42 is the smallest seed >= 42 at 512 with every
+# feature again (a ruler's dark deed, a claim, for B19).
+set(_real_seed 42)
 set(_library_seed 61)
 set(_depths_seed 45)
 set(_pantheon_seed 50)
@@ -387,8 +389,10 @@ endif()
 #    (`vassal_bonds_at_end` above 0; seeds 51 and 45 have a submission that
 #    ended before E). The territory image at E is rendered to
 #    composite.territory.png; the viewer run is --expect-history library
-#    --expect-vassal: check V0 only, which must find a bond.
-set(_vassal_seed 53)
+#    --expect-vassal: checks V0 and V1 only, which must find a bond. At 0.35.0
+#    (FA-01a) seed 53 has no bond at E; seed 45 (also the depths world) is the
+#    smallest seed >= 42 at 512 with one.
+set(_vassal_seed 45)
 set(_vassal_dir "${WORK_DIR}/vassal")
 file(MAKE_DIRECTORY "${_vassal_dir}")
 set(_vassal_world "${_vassal_dir}/world.db")

@@ -3202,7 +3202,7 @@ void check_deed(Checker& check, ViewerScreen& screen, const ViewerCheckOptions& 
 // overlord" with its tooltip. (d) The vassal's block has an "overlord:" line
 // whose link c<o> selects the overlord, the overlord's block a "vassals:"
 // line linking the vassal. (e) The kinds 121 to 128 are listed in their
-// groups (alliances, war, realms).
+// groups (alliances, war, realms). V1 (FA-01a 4.4, 4.2) follows (d).
 void check_vassal(Checker& check, ViewerScreen& screen, const ViewerCheckOptions& options) {
     godot::Ref<ViewerModel> model = screen.get_model();
     const godot::Ref<WorldFile> world = model->get_world();
@@ -3369,6 +3369,89 @@ void check_vassal(Checker& check, ViewerScreen& screen, const ViewerCheckOptions
         check.expect(up && down, "V0 c" + num(bond->vassal) + "'s block links its overlord on an 'overlord:' line (" +
                                      (up ? "ok" : "no") + ") and c" + num(bond->overlord) +
                                      "'s links it on a 'vassals:' line (" + (down ? "ok" : "no") + "); each link selects the realm");
+    }
+    // V1 (FA-01a 4.4, 4.2): at both levels the overlord's "vassals:" line
+    // names every vassal at E as a tagged reference: one link c<v> whose text
+    // is "c<v> <name>" and which selects v. And every event of kinds 121, 125,
+    // peace and war_won with a history note shows that note in its detail.
+    {
+        const int64_t o = bond->overlord;
+        const std::vector<int64_t> vassals = h.timeline.vassals_of(o, end);
+        std::string problem;
+        for (const char* level : {"summary", "full"}) {
+            model->set_browser_level(level);
+            model->select_civilization(o);
+            const godot::Array block = model->get_civilization_block(o);
+            bool seen = false;
+            for (int64_t i = 0; i < block.size() && problem.empty(); ++i) {
+                const godot::Dictionary line = block[i];
+                const godot::String text = line["text"];
+                if (!text.strip_edges().begins_with("vassals:")) {
+                    continue;
+                }
+                seen = true;
+                const godot::Array links = line["links"];
+                for (const int64_t v : vassals) {
+                    const godot::String target = "c" + num(v);
+                    const godot::String want = target + godot::String(" ") + to_godot(civ_name(v));
+                    bool ok = false;
+                    for (int64_t j = 0; j < links.size() && !ok; ++j) {
+                        const godot::Dictionary l = links[j];
+                        ok = godot::String(l["target"]) == target &&
+                             text.substr(int64_t(l["start"]), int64_t(l["length"])) == want;
+                    }
+                    if (!ok) {
+                        problem = std::string(level) + ": no link '" + to_utf8(want) + "' on '" + to_utf8(text) + "'";
+                        break;
+                    }
+                    if (!model->follow_link(target) || int64_t(model->get_selection()["entity_id"]) != v) {
+                        problem = std::string(level) + ": link " + to_utf8(target) + " does not select it";
+                        break;
+                    }
+                    model->select_civilization(o);
+                }
+            }
+            if (problem.empty() && !seen) {
+                problem = std::string(level) + ": no 'vassals:' line";
+            }
+            if (!problem.empty()) {
+                break;
+            }
+        }
+        model->clear_selection();
+        model->set_browser_level("summary");
+        int64_t notes = 0;
+        const auto& cat = h.view.catalogue();
+        std::set<int64_t> kinds;
+        for (const char* key : {"vassal_submitted", "vassal_rebelled", "peace", "war_won"}) {
+            if (const auto* k = cat.find(key); k != nullptr) {
+                kinds.insert(k->id);
+            }
+        }
+        for (const auto& e : h.view.events()) {
+            if (!problem.empty()) {
+                break;
+            }
+            if (kinds.count(e.row.kind) == 0) {
+                continue;
+            }
+            const std::string note = worldgen::history::history_note(h.view, e.row.id, 0);
+            const bool vassal_note = note.starts_with("The claim of ") || note.starts_with("No help had come from ") ||
+                                     note.starts_with("The rebellion was crushed;");
+            if (!vassal_note) {
+                continue;
+            }
+            ++notes;
+            const godot::Dictionary d = model->get_event_detail(e.row.id);
+            if (godot::String(d.get("note", "")).is_empty()) {
+                problem = "e" + std::to_string(e.row.id) + ": note '" + note + "' missing from the detail";
+            }
+        }
+        check.expect(problem.empty() && !vassals.empty(),
+                     "V1 c" + num(o) + "'s 'vassals:' line links its " + num(static_cast<int64_t>(vassals.size())) +
+                         " vassals at E as tagged references at both levels; " + num(notes) +
+                         " vassalage notes shown in the event detail" +
+                         (problem.empty() ? godot::String() : ": " + to_godot(problem)));
     }
     // (e) Kinds 121 to 128 in their groups.
     {
