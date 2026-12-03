@@ -44,8 +44,8 @@ cult_return_years = 1500
 # uncovering. Optional fields: absent gives the code default.
 spread_step_max = 2
 vassal_faith = 1
-overlord_faith_permille = 2000
-convert_permille = 8
+overlord_faith_permille = 4000
+convert_permille = 12
 convert_regard = 100
 convert_margin = 50
 convert_min_years = 200
@@ -53,8 +53,8 @@ temper_convert_permille = { steady = 600, warlike = 1000, peaceable = 1000, gras
 forsake_points = 80
 hidden_permille = 500
 hidden_towns_max = 2
-uncover_permille = 3
-uncover_min_years = 50
+uncover_permille = 1
+uncover_min_years = 500
 
 [history.pantheon.creator]
 favour = { bless = 400, champion = 450, mark = 150 }
