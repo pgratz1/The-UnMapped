@@ -1055,6 +1055,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
     }
     veg_inputs_ = terrain::VegetationInputs{};
     veg_inputs_.layout = &*scene_.layout;
+    veg_inputs_.rocks = boulders_on_ ? &rock_exclusion_ : nullptr;
     veg_inputs_.heights = scene_.class_heights();  // slopes of the world (Y from the field)
     veg_inputs_.elevation = scene_.elevation;
     veg_inputs_.timber = scene_.timber;

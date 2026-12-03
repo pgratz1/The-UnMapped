@@ -109,6 +109,7 @@ struct InstancePlace {
     std::uint32_t stand = 0;
 };
 struct VegetationInputs;
+struct RockExclusion;
 [[nodiscard]] InstancePlace instance_place(const VegetationInputs& in, int x, int y);
 
 struct Placement {
@@ -155,6 +156,11 @@ struct VegetationInputs {
     // V3D-06 10: when set, Y = ground_height on this field (heights above
     // then only sizes the inputs); null: ground_low on heights, as before.
     const GroundField* ground = nullptr;
+    // Headset feedback 3 (O): when set, a tree, snag or shrub candidate whose
+    // trunk would stand inside a boulder's footprint (widened by
+    // TREE_ROCK_MARGIN_M at its scale) is left out: the plant gives way to
+    // the boulder (rock_footprint.hpp). Null: none left out.
+    const RockExclusion* rocks = nullptr;
 };
 
 // 6.4's candidates of terrain cells x0 <= x < x1, y0 <= y < y1 (clamped to

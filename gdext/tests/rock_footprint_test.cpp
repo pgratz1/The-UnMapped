@@ -5,10 +5,14 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
+#include <set>
 #include <string>
 #include <vector>
 
 #include "terrain/boulders.hpp"
+#include "terrain/cover.hpp"
+#include "terrain/detail.hpp"
 #include "terrain/perf.hpp"
 #include "terrain/rock_footprint.hpp"
 #include "terrain/species.hpp"
@@ -19,6 +23,106 @@ using namespace unmapped::terrain;
 namespace {
 
 constexpr int N = 512;
+
+std::size_t at(int x, int y) { return static_cast<std::size_t>(y) * N + static_cast<std::size_t>(x); }
+
+// A rough ridge at x = 384 (boulders) with woods and grass on its flanks.
+struct Fixture {
+    Layout layout;
+    std::vector<std::int16_t> e;
+    std::vector<std::uint16_t> depth;
+    std::vector<std::uint8_t> water;
+    std::vector<float> heights;
+    GroundCells cells;
+    std::vector<std::uint32_t> control;
+    std::vector<std::uint8_t> colour;
+    DetailPlan plan;
+    GroundField field;
+    std::vector<std::uint32_t> fine_control;
+    BoulderInputs boulders;
+    RockShapes shapes;
+    RockExclusion ex;
+    VegetationInputs veg;
+    CoverInputs cover;
+
+    Fixture() {
+        std::string problem;
+        layout = *layout_for(N, N, problem);
+        const std::size_t t = static_cast<std::size_t>(N) * N;
+        e.assign(t, 500);
+        depth.assign(t, 0);
+        water.assign(t, 0);
+        cells.type.assign(t, 2);
+        cells.painted.assign(t, 0);
+        cells.rock.assign(t, 0);
+        cells.snow.assign(t, 0);
+        cells.rock_variant.assign(t, 11);
+        cells.snow_line.assign(t, 0);
+        for (int y = 0; y < N; ++y) {
+            for (int x = 0; x < N; ++x) {
+                const int d = std::abs(x - 384);
+                if (d < 60) {
+                    e[at(x, y)] = static_cast<std::int16_t>(500 + (60 - d) * 60);
+                    cells.type[at(x, y)] = d < 12 ? 9 : d < 36 ? 7 : 2;
+                    cells.rock[at(x, y)] = d < 12 ? 255 : 0;
+                }
+                if (y < 20) {
+                    water[at(x, y)] = 3;
+                    e[at(x, y)] = -100;
+                    cells.type[at(x, y)] = 14;
+                }
+            }
+        }
+        heights.resize(t);
+        for (std::size_t i = 0; i < t; ++i) {
+            heights[i] = static_cast<float>(e[i]) / 10.0f;
+        }
+        control = build_control(layout, cells);
+        colour.assign(4 * t, 128);
+        plan = make_detail_plan(layout, 4, 42, e, depth, cells, water, std::vector<PadPlace>{}, control, colour, true, Look{});
+        const DetailBuffers b = build_detail_buffers(plan, 4, true);
+        field.layout = fine_layout(layout, 4);
+        field.heights = b.heights;
+        field.f = 4;
+        fine_control = b.control;
+        boulders.layout = &layout;
+        boulders.elevation = e;
+        boulders.water = water;
+        boulders.cells = &cells;
+        boulders.plan = &plan;
+        boulders.field = &field;
+        boulders.seed = 42;
+        for (int shape = 0; shape < BOULDER_SHAPES; ++shape) {
+            const MeshData m = build_boulder_mesh(shape, 0);
+            std::vector<RockPoint> v;
+            for (std::size_t i = 0; i + 3 <= m.positions.size(); i += 3) {
+                v.push_back({m.positions[i], m.positions[i + 1], m.positions[i + 2]});
+            }
+            shapes.samples[static_cast<std::size_t>(shape)] = rock_samples(v);
+        }
+        ex = RockExclusion{&boulders, &shapes};
+        veg.layout = &layout;
+        veg.heights = heights;
+        veg.elevation = e;
+        veg.water = water;
+        veg.cells = &cells;
+        veg.seed = 42;
+        veg.ground = &field;
+        cover.layout = &layout;
+        cover.elevation = e;
+        cover.water = water;
+        cover.cells = &cells;
+        cover.field = &field;
+        cover.control = fine_control;
+        cover.plan = &plan;
+        cover.seed = 42;
+    }
+};
+
+const Fixture& fixture() {
+    static const Fixture f;
+    return f;
+}
 
 GroundField flat_field(float h) {
     std::string problem;
@@ -108,6 +212,71 @@ TEST_CASE("U147 boulder_footprint: the outline above the ground, as placed") {
     const BoulderFootprint fd = boulder_footprint(deep, s, g);
     CHECK(fd.reach == 0.0f);
     CHECK_FALSE(footprint_covers(fd, b.x, b.z, 0.5f));
+}
+
+TEST_CASE("U148 trees and cover give way to boulders; the rest keep their draws") {
+    const Fixture& f = fixture();
+    // The ridge's flank: woods (2), mountain grass (7) and rock (9).
+    const int x0 = 340;
+    const int x1 = 430;
+    const int y0 = 200;
+    const int y1 = 240;
+    const RockIndex rocks(f.ex, x0 - 1, y0 - 1, x1 + 1, y1 + 1);
+    REQUIRE(rocks.size() > 50);
+    const std::vector<Candidate> all = place_candidates(f.veg, x0, y0, x1, y1);
+    VegetationInputs with = f.veg;
+    with.rocks = &f.ex;
+    const std::vector<Candidate> kept = place_candidates(with, x0, y0, x1, y1);
+    const std::vector<Candidate> again = place_candidates(with, x0, y0, x1, y1);
+    REQUIRE(kept.size() == again.size());
+    for (std::size_t i = 0; i < kept.size(); ++i) {
+        CHECK(kept[i].instance.hash == again[i].instance.hash);
+    }
+    std::set<std::uint64_t> all_h;
+    for (const Candidate& c : all) {
+        all_h.insert(c.instance.hash);
+    }
+    std::uint64_t dropped_trees = 0;
+    for (const Candidate& c : kept) {
+        CHECK(all_h.count(c.instance.hash) == 1);  // the same draws: a subset
+        if (c.kind != 3) {
+            const float m = TREE_ROCK_MARGIN_M[c.kind] * static_cast<float>(c.instance.scale_pm) / 1000.0f;
+            CHECK_FALSE(rocks.covers(c.instance.x, c.instance.z, m));
+        }
+    }
+    for (const Candidate& c : all) {
+        if (c.kind != 3) {
+            const float m = TREE_ROCK_MARGIN_M[c.kind] * static_cast<float>(c.instance.scale_pm) / 1000.0f;
+            dropped_trees += rocks.covers(c.instance.x, c.instance.z, m) ? 1u : 0u;
+        }
+    }
+    CHECK(dropped_trees > 0);
+    CHECK(all.size() - kept.size() == dropped_trees);
+    // Cover: cover cells over the same flank.
+    CoverInputs cw = f.cover;
+    cw.rocks = &f.ex;
+    std::uint64_t dropped = 0;
+    std::uint64_t left = 0;
+    for (int j = 101; j < 119; j += 3) {
+        for (int i = 172; i < 212; i += 3) {
+            const auto a = cover_candidates_v9(f.cover, i, j, CoverV9{});
+            const auto b = cover_candidates_v9(cw, i, j, CoverV9{});
+            const RockIndex r(f.ex, 2 * i - 2, 2 * j - 2, 2 * i + 5, 2 * j + 5);
+            for (std::size_t k = 0; k < a.size(); ++k) {
+                std::uint64_t in_rock = 0;
+                for (const CoverInstance& c : a[k]) {
+                    in_rock += r.covers(c.x, c.z, COVER_ROCK_MARGIN_M) ? 1u : 0u;
+                }
+                for (const CoverInstance& c : b[k]) {
+                    left += r.covers(c.x, c.z, COVER_ROCK_MARGIN_M) ? 1u : 0u;
+                }
+                CHECK(a[k].size() - b[k].size() == in_rock);
+                dropped += in_rock;
+            }
+        }
+    }
+    CHECK(dropped > 0);
+    CHECK(left == 0);
 }
 
 TEST_CASE("U149 model_ground_line: where the roots meet the trunk") {

@@ -1,4 +1,5 @@
 #include "terrain/vegetation.hpp"
+#include "terrain/rock_footprint.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -101,6 +102,27 @@ void for_each_candidate(const VegetationInputs& in, int x0, int y0, int x1, int 
     const std::uint64_t key0 = scatter_key(in.seed);
     const float lo = -8.0f * static_cast<float>(n);
     const float hi = 8.0f * static_cast<float>(n) - 16.0f;
+    // Headset feedback 3 (O): the boulders of rows y - 1 to y + 1 (cells x0 - 1
+    // to x1), one index per row, rolled as y advances and made only for a
+    // row with a candidate.
+    const bool rocks = in.rocks != nullptr && in.rocks->on();
+    std::array<RockIndex, 3> rows;
+    int rows_y = -2;
+    auto rock_rows = [&](int row) {
+        if (rows_y == row) {
+            return;
+        }
+        if (rows_y == row - 1) {
+            rows[0] = std::move(rows[1]);
+            rows[1] = std::move(rows[2]);
+            rows[2] = RockIndex(*in.rocks, x0 - 1, row + 1, x1 + 1, row + 2);
+        } else {
+            for (int k = 0; k < 3; ++k) {
+                rows[static_cast<std::size_t>(k)] = RockIndex(*in.rocks, x0 - 1, row - 1 + k, x1 + 1, row + k);
+            }
+        }
+        rows_y = row;
+    };
     for (int y = y0; y < y1; ++y) {
         for (int x = x0; x < x1; ++x) {
             const std::size_t c = static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x);
@@ -131,6 +153,15 @@ void for_each_candidate(const VegetationInputs& in, int x0, int y0, int x1, int 
                     const float Z = 16.0f * static_cast<float>(y - n / 2) + jz;
                     if (X < lo || X > hi || Z < lo || Z > hi) {
                         continue;
+                    }
+                    if (rocks && TREE_ROCK_MARGIN_M[j] >= 0.0f) {
+                        rock_rows(y);
+                        const std::uint64_t range = static_cast<std::uint64_t>(info.scale_max_pm - info.scale_min_pm);
+                        const auto scale_pm = static_cast<float>(static_cast<std::uint64_t>(info.scale_min_pm) + (range * ((h >> 30) & 0x3FF) + 511) / 1023);
+                        const float margin = TREE_ROCK_MARGIN_M[j] * scale_pm / 1000.0f;
+                        if (rows[0].covers(X, Z, margin) || rows[1].covers(X, Z, margin) || rows[2].covers(X, Z, margin)) {
+                            continue;
+                        }
                     }
                     Candidate cand{};
                     cand.kind = static_cast<std::uint8_t>(j);

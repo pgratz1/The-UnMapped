@@ -113,6 +113,7 @@ FootStats TerrainPreview::foot_stats(float cx, float cz, float radius) const {
             }
             return g;
         };
+        st.trees_in_rock += rocks.covers(X, Z, 0.0f) ? 1u : 0u;
         const bool shrub = c.kind == 2;
         (shrub ? s_old : o_old).push_back(y_old - drawn);
         (shrub ? s_new : o_new).push_back(y_new - drawn);
