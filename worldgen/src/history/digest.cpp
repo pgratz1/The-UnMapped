@@ -1851,6 +1851,26 @@ private:
             for (const Id u : unit(e)) {
                 add(u);
             }
+            // Lead ruling L-A6: a pinned rebellion whose war has ended brings
+            // that war's ending with the ending's own unit (members of the
+            // unit, not of P).
+            if (kind(e) == kinds_.vassal_rebelled) {
+                for (const Id c : effects_[static_cast<std::size_t>(e)]) {
+                    if (!kinds_.is_claim(kind(c))) {
+                        continue;
+                    }
+                    for (const Id d : effects_[static_cast<std::size_t>(c)]) {
+                        if (kind(d) != kinds_.war_declared) {
+                            continue;
+                        }
+                        if (const Id end = war_ending(d); end != 0) {
+                            for (const Id u : unit(end)) {
+                                add(u);
+                            }
+                        }
+                    }
+                }
+            }
         }
         std::vector<std::vector<Id>> by_age(t_.ages.size());
         for (const Id e : ranked) {  // rank order

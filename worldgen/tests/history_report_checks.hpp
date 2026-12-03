@@ -137,7 +137,6 @@ public:
         spread_ = ids({"plague_spread"});
         corrupted_ = ids({"artifact_corrupted"});
         butcher_ = ids({"bearer_corrupted"});   // FA-01 10 F7 (b)
-        rebelled_ = ids({"vassal_rebelled"});   // FA-01a 4.1 (integration part 2, finding P2-1)
         quiet_ = ids({"quiet_stretch"});
         const auto* decl = cat.find("war_declared");
         const auto* search = cat.find("search_abandoned");
@@ -229,20 +228,7 @@ public:
                 const auto lb = last_battle(*d);
                 if (lb && shown.count(*lb) == 0U) bad.push_back(ex + "its war's last battle is not shown");
             }
-            // FA-01a 4.1 with FA-01 14.2 (integration part 2, finding P2-1, for the lead): a rebel's declaration is a
-            // companion of its 125 (via the claim that cites the 125, V8); a pinned 125 brings it to the floor without
-            // its frame (P3-07 24.2: companions are not followed further) and the age walk then skips it as already in
-            // the floor, so its ending may be hidden. C++ and reference agree; the exemption is narrow.
-            const auto rebel_companion = [this, &shown](std::int64_t dx) {
-                for (const std::int64_t c : view_.event(dx)->causes) {
-                    if (claims_.count(kind(c)) == 0U) continue;
-                    for (const std::int64_t y : view_.event(c)->causes) {
-                        if (rebelled_.count(kind(y)) != 0U && shown.count(y) != 0U) return true;
-                    }
-                }
-                return false;
-            };
-            if (rows_.count(x) != 0U && rows_.at(x) != 0 && shown.count(rows_.at(x)) == 0U && !rebel_companion(x)) {
+            if (rows_.count(x) != 0U && rows_.at(x) != 0 && shown.count(rows_.at(x)) == 0U) {
                 bad.push_back(ex + "the declaration's ending is not shown");
             }
             if (falls_.count(k) != 0U && view_.event(x)->row.salience >= 20 && kids_.count(x) != 0U) {
@@ -297,7 +283,7 @@ private:
     }
     worldgen::history::HistoryView view_;
     std::set<std::int64_t> W_, EW_, battles_, renamed_, falls_, conseq_, claims_, spread_, quiet_, excluded_,
-        corrupted_, butcher_, rebelled_;
+        corrupted_, butcher_;
     std::map<std::int64_t, std::int64_t> rows_, ended_by_, war_, last_battle_;
     std::map<std::int64_t, std::vector<std::int64_t>> kids_;
 };

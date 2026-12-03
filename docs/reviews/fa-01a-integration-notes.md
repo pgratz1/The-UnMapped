@@ -109,3 +109,15 @@ Versions (`0.34.0` to `0.35.0`) and headers (`v15` to `v16`) in the adapters `p5
 - `p4-01`, `p4-04`, `p4-05` moved: the viewer's `gdext-headless-check` and the 3D track's `gdext-terrain-check` were not run here.
 - `p3_data_reference.py`'s module default is still 0.27.0 (its command default is 0.35.0); the older references reach 0.35.0 only through `fa_01a_serve.py` (or, for `p3_conflict_reference.py`, `--version 0.35.0`).
 - `linux-gcc-debug`, `linux-clang-asan` and the Windows presets were not run (CI).
+
+## L-A6: a pinned rebellion shows how it ended (2026-12-03, `fa/01a-followups`)
+
+Lead ruling L-A6 on finding P2-1: a pinned 125 whose rebellion war (the declaration citing the claim that cites the 125, FA-01 14.2) has ended at E brings that war's ending (the war row's `until_event`, whatever its kind: `peace`, `war_won`, `truce` or the conquest; L-V12) into the floor with the ending's own unit (its frame, the crushed note's peace, the submission it brings). These are unit members and do not count against `SUMMARY_VASSAL_PINNED`; a rebellion whose war is open at E brings nothing more; a 125 that enters by the age walk or the threshold is unchanged. Spec 4.1 r1a states it. Report text only: no world byte changes.
+
+- C++: `digest.cpp`, the loop over P in `summary()`. Reference: `rebellion_end` and `rebellion_end_unit` in `p3_report_reference.py`, used where P enters the floor.
+- Checks: the exemption that part 2 added to `history_report_checks.hpp` (`rebel_companion`) is removed. A positive check is added to `history_vassalage_fa01a_property_test.cpp` (every pinned 125 with an ended war has the ending in the summary chronicle) and to the reference's `summary_violations`.
+- Reading: a truce is an ending too (L-V12 counts it), so a truce is brought as well; the ruling names `peace`, `war_won` and the conquest only.
+- Re-recorded by the references: `p3-07-report.txt` (cases `civs4-seed-3-1024`, `civs4-seed-12-1024`, `h24-v16`, `h25-v16`: summary hashes, and the full hashes through the stat `summary_events`), `p4-05-browser.txt` (`h24-v16`/`h25-v16` details) and `h25-v16.expected.txt` (two summary lines: the crushed rebellion's peace e1936 and the won rebellion's peace e1942). Every other golden that the references write came out byte-identical (p3-06, p4-01, p4-04, every p5, fa-01, fa-01a). The C++ report equals the reference at both levels on all 13 report worlds.
+- Default summaries at 1024, seeds 0 to 19 (`fa01a-int2/replay`): 5 of 20 changed (seeds 4, 9, 13, 17, 19); median 688.5 lines before and after (bound 720), max 813 before, 820 after.
+- World hashes: `world-hashes.sh expect linux-gcc-release` passes on all 16 cases (no db byte moved); the summary texts of the six history cases compared (`geo-*`, `hist-*` of the report inputs) are unchanged.
+- Results: `ctest --preset linux-gcc-release` 92 of 92; `-slow-history-report` and `-slow-vassalage` 2 of 2; `ctest --preset linux-clang-debug` 92 of 92; lint 0 findings.

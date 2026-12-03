@@ -482,8 +482,8 @@ civs4-seed-0-1024 stats blights_by_strength 1/0/0
 civs4-seed-0-1024 stats rebellion_motives 0/0/0/0/0/0/0/0
 civs4-seed-0-1024 stats refusal_motives 0/0/0/0/2/0
 civs4-seed-0-1024 stats vassal_summary_pinned 4
-civs4-seed-12-1024 full cfe9dc08732d8fccc84b6f2a225d6a783f8358e4030a6b818f83c14ce09e2f73
-civs4-seed-12-1024 summary d9905a1b5138f4ad2c9bff90c716baa415fb133327f543aa96885eb7f2d67766
+civs4-seed-12-1024 full 5cfbdfd1c4ae54277e9015d2930daac34c31d39ef103d5c0b97bbed5d9168f4b
+civs4-seed-12-1024 summary 77f804e1498f9f71b4dd41bb228e030de09d37696a5ea4594170b2caac8993c3
 civs4-seed-12-1024 stats end_year 6000
 civs4-seed-12-1024 stats ages 6
 civs4-seed-12-1024 stats phases 53
@@ -628,7 +628,7 @@ civs4-seed-12-1024 stats events_caused 3241
 civs4-seed-12-1024 stats cause_links 3918
 civs4-seed-12-1024 stats events_per_1000_simulated_years 1787
 civs4-seed-12-1024 stats summary_threshold 76
-civs4-seed-12-1024 stats summary_events 243
+civs4-seed-12-1024 stats summary_events 246
 civs4-seed-12-1024 stats civilizations 30
 civs4-seed-12-1024 stats civilizations_alive 20
 civs4-seed-12-1024 stats civilizations_ended 10
@@ -960,8 +960,8 @@ civs4-seed-12-1024 stats blights_by_strength 0/0/2
 civs4-seed-12-1024 stats rebellion_motives 0/1/0/0/0/0/0/0
 civs4-seed-12-1024 stats refusal_motives 0/0/0/3/8/0
 civs4-seed-12-1024 stats vassal_summary_pinned 6
-civs4-seed-3-1024 full 8aca3214ca8a6cf4211f9b3ea2a17f1e5ccdd97ccc4d5619a670243b8e507cbb
-civs4-seed-3-1024 summary 84480abcde66f48adc8e0300d4a17d4df9d3a4afb902b40804d1585637c4ff63
+civs4-seed-3-1024 full bd0000995c7717044c0782fdfe05b929e71bb9d3e09a57af717c219c875c52d7
+civs4-seed-3-1024 summary 9b5d73f2c05ecedbf6aef399605ade0d121181ee943ea431b8ad95517ebd8aeb
 civs4-seed-3-1024 stats end_year 6000
 civs4-seed-3-1024 stats ages 6
 civs4-seed-3-1024 stats phases 47
@@ -1106,7 +1106,7 @@ civs4-seed-3-1024 stats events_caused 3052
 civs4-seed-3-1024 stats cause_links 3585
 civs4-seed-3-1024 stats events_per_1000_simulated_years 1892
 civs4-seed-3-1024 stats summary_threshold 81
-civs4-seed-3-1024 stats summary_events 200
+civs4-seed-3-1024 stats summary_events 201
 civs4-seed-3-1024 stats civilizations 31
 civs4-seed-3-1024 stats civilizations_alive 19
 civs4-seed-3-1024 stats civilizations_ended 12
@@ -4500,8 +4500,8 @@ h23-v14 table settlement 0414312dea6ca7c5f2f7cd5882d455035d69ac8636ed724d3a35ecd
 h23-v14 table settlement_census 32c0e0104082a7551ff79f5a3ff68ecf32428d2d43224e86cbff35e2e0ffaa4d
 h23-v14 table settlement_race 8c444f78e9de288342e86da28267f8339f516594f6dfd7b1394ac7bf926c5b35
 h23-v14 table site 700b4590b9b39c1af79182f29c7bf93ca63b0a433a1fcc8eee1acb5f0c90f4ac
-h24-v16 full 43cfb7369a728ac34ae5457ffabd88140b0377f9da65d55e959696529e49138a
-h24-v16 summary 43e50e86680d55abfe184b633aa01899f5315d05f40af60e88a27ee59ce7c3d8
+h24-v16 full 325f109cb4b97e3b83e32a4cf50ba45c07125c4d6726faf0964bfc6a244a3ae7
+h24-v16 summary b04d17acc907ed9c105634cf169b9721b97800a5ef0c08805bb28c82a5c98cf6
 h24-v16 table age 52074f67f2f585ac9ff2c597e57951f97c845eb36dd65946e03db3c788c558a7
 h24-v16 table artifact 9ce166cb479fc2bf5847eff1909f069eda77c5856fccab9aea7765ccdcdd1e2e
 h24-v16 table artifact_holding eebd42ffc814971ae72e509a8a30c02bd19f0cb2ec213b993561702c1c806f57
@@ -4542,8 +4542,8 @@ h24-v16 table settlement 686d40c9f6a0ae4a3c5a8f79f448715990aa213bc5f7c2e52c0dede
 h24-v16 table settlement_census 6bdcf8d1c843900a92a900169d78f049ca1239294af4c275eea398cf7ac582f9
 h24-v16 table settlement_race 8c444f78e9de288342e86da28267f8339f516594f6dfd7b1394ac7bf926c5b35
 h24-v16 table site 700b4590b9b39c1af79182f29c7bf93ca63b0a433a1fcc8eee1acb5f0c90f4ac
-h25-v16 full 23b5162b55d7cde6a98f4f99ac19b6afda3beb9cb460c733956cb268ab7abcb6
-h25-v16 summary 6b83760ec9818d73fe389bc989c27947011415eacd488b58bc85c0e9dc4c291f
+h25-v16 full a28d185cca727ee5b8b2170f9509d927789c010d920149ea4646cd0c0742f6c8
+h25-v16 summary 6a63cb1efd21e85139b50dc50513744f9fa5c49a399bff6f9f341e035e318b24
 h25-v16 table age 52074f67f2f585ac9ff2c597e57951f97c845eb36dd65946e03db3c788c558a7
 h25-v16 table artifact 9ce166cb479fc2bf5847eff1909f069eda77c5856fccab9aea7765ccdcdd1e2e
 h25-v16 table artifact_holding eebd42ffc814971ae72e509a8a30c02bd19f0cb2ec213b993561702c1c806f57

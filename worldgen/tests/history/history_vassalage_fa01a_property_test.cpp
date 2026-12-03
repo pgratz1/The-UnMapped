@@ -14,6 +14,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <fstream>
 #include <map>
@@ -73,6 +74,21 @@ void check_world(const std::string& path, const worldgen::data::ContentSet& cont
     for (const std::int64_t x : fa01a_check::pinned(w)) {
         CAPTURE(x);
         CHECK(ids.count(x) == 1U);
+    }
+    // Lead ruling L-A6: every pinned rebellion whose war has ended has that war's ending in the summary set
+    const auto rebellions = w.of("vassal_rebelled");
+    for (const std::int64_t x : fa01a_check::pinned(w)) {
+        if (std::find(rebellions.begin(), rebellions.end(), x) == rebellions.end()) continue;
+        const std::int64_t d = fa01a_check::rebellion_war(w, x);
+        std::int64_t end = 0;   // the war row's until_event, of any kind (peace, war_won, truce, a conquest)
+        for (const auto& rel : w.base.rows("relation")) {
+            if (d != 0 && fa01_check::S(rel, 4) == "war" && fa01_check::I(rel, 7) == d && !fa01_check::null_at(rel, 6)) {
+                end = fa01_check::I(rel, 8);
+            }
+        }
+        CAPTURE(x);
+        CAPTURE(end);
+        if (end != 0) CHECK(ids.count(end) == 1U);
     }
     MESSAGE(label << ":" << stats_line(w));
 }

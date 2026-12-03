@@ -108,7 +108,9 @@ summary 6010 e1908 settlements_ceded/55: In bowing, the Shuugh Horde gave up Bee
 summary 6130 e1926 vassal_submitted/60: After its defeat, the Kingdom of Edod under Cusdeas bent the knee to the Slatch Horde under Grark and became its vassal. {@rg16 vassal=c5 overlord=c3 how=0 telling=2} [causes e1925]
 summary 6260 e1931 vassal_freed/55: The Kingdom of Edod under Cusdeas was released from its oath by the Slatch Horde, which had wars enough of its own. {vassal=c5 overlord=c3 how=5 telling=1} [causes e1926, e1928]
 summary 6300 e1933 vassal_rebelled/70: Long defiant of its overlord's summons, the Shuugh Horde under Azul rose against the Slatch Horde. {@rg2 rebel=c9 overlord=c3 motive=7 telling=0} [causes e1907, e1922]
+summary 6320 e1936 peace/60: The Shuugh Horde sued the Slatch Horde for peace after 20 years of war. (The rebellion was crushed; the Shuugh Horde remained a vassal of the Slatch Horde.) {winner=c3 loser=c9 years=20} [causes e1935]
 summary 6520 e1939 vassal_rebelled/70: Abandoned in its hour of need, the Shuugh Horde under Azul threw off the yoke of the Slatch Horde. (No help had come from the Slatch Horde when the Kark Horde made war on the Shuugh Horde in 6500.) {@rg2 rebel=c9 overlord=c3 motive=6 telling=1} [causes e1907, e1938]
+summary 6530 e1942 peace/60: The Slatch Horde sued the Shuugh Horde for peace after 10 years of war. {winner=c9 loser=c3 years=10} [causes e1941]
 summary 6530 e1943 vassal_freed/55: The Shuugh Horde under Azul won its freedom from the Slatch Horde. {vassal=c9 overlord=c3 how=0 telling=2} [causes e1942]
 summary     6300 e1933 vassal_rebelled: Long defiant of its overlord's summons, the Shuugh Horde under Azul rose against the Slatch Horde.
 pinned e1907 e1926 e1931 e1933 e1939 e1943

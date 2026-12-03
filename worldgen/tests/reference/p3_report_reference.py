@@ -1006,6 +1006,30 @@ def deed_event_of(w, e):
     return 0
 
 
+def rebellion_end(w, fr, x):
+    """Lead ruling L-A6: the ending of the war of rebellion x (kind 125), found as the declaration citing a claim
+    that cites x; None when x is no rebellion, has no such war, or the war is open at E."""
+    if w.ev[x][3] != w.K["vassal_rebelled"]:
+        return None
+    claims = kset(w, ("claim", "claim_settlements"))
+    for c in sorted(fr.kids.get(x, [])):
+        if w.ev[c][3] not in claims:
+            continue
+        for d in sorted(fr.kids.get(c, [])):
+            if w.ev[d][3] != w.K["war_declared"]:
+                continue
+            r = fr.row.get(d)
+            if r is not None and r[6] is not None:
+                return r[8]
+    return None
+
+
+def rebellion_end_unit(w, fr, x):
+    """Lead ruling L-A6: a pinned rebellion brings its ended war's ending with that ending's own unit."""
+    u = rebellion_end(w, fr, x)
+    return set() if u is None else {u} | fr.unit(u)
+
+
 def summary_candidates(w, fr):
     """24.3 item 1's candidates (with 25.2's cap at v2)."""
     return summary24(w, fr, candidates_only=True)
@@ -1098,6 +1122,7 @@ def summary24(w, fr, candidates_only=False, budget=None):
         fr.pinned = fa01().pinned(fa_rows(w))
         for x in fr.pinned:
             floor |= {x} | fr.unit(x)
+            floor |= rebellion_end_unit(w, fr, x)   # lead ruling L-A6
     for a in w.t["age"]:
         y0, y1 = a[2], a[3]
         in_age = sorted((e for e in cands if y0 <= e[1] <= y1), key=lambda e: (-involves(a, e[0]), -e[7], e[0]))
@@ -3152,6 +3177,10 @@ def summary_violations(w, fr, shown):
         renamed_cause = V3 and any(w.ev[y][3] == w.K["region_renamed"] and x in w.causes.get(y, []) for y in shown)
         if k in kset(w, ("battle", "battle_at_pass", "allied_battle")) and fr.last_battle.get(d) != x and not renamed_cause:
             bad.append("e%d: a battle that is not its war's last is shown" % x)
+    for x in getattr(fr, "pinned", []):   # lead ruling L-A6: a pinned rebellion's ended war shows its ending
+        u = rebellion_end(w, fr, x)
+        if u is not None and u not in shown:
+            bad.append("e%d: pinned rebellion's war ending e%d not shown" % (x, u))
     for e in w.t["event"]:
         if e[3] == K["quiet_stretch"] and e[0] not in shown:
             bad.append("e%d: quiet stretch not shown" % e[0])
