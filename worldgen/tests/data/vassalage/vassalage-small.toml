@@ -56,3 +56,6 @@ join_memory = 15
 refuse_memory = 30
 rebel_memory = 60
 release_memory = 40
+rebel_defiant_permille = 1000
+call_resent_years = 200
+release_reason_years = 300

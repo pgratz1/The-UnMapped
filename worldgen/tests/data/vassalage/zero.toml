@@ -56,3 +56,6 @@ join_memory = 0
 refuse_memory = 0
 rebel_memory = 0
 release_memory = 0
+rebel_defiant_permille = 0
+call_resent_years = 0
+release_reason_years = 0
