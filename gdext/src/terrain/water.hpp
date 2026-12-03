@@ -1,0 +1,497 @@
+#pragma once
+
+// Water of the 3D terrain preview (spec V3D-12, part 1: the core).
+//
+// ---------------------------------------------------------------------------
+// HAND-OVER NOTE FOR PART 2 (V3D-12 part 1, 2026-12-02)
+//
+// What exists (plain C++, no Godot types, in unmapped_terrain_core; tests in
+// gdext/tests/water_test.cpp, U153 to U168 = the spec's U146 to U161 in order):
+//   * Tables of 3.3 (river_depth_mm, river_speed_mms, hydraulic_width_mm,
+//     node_width_mm), river_threshold (T, W81), trace_rivers (3.3, 3.4: U,
+//     widths, pieces, kinds, stained, opacity ends), lake grouping and levels
+//     (3.2: build_lakes), the levels of 3.5 (compute_levels; the scene runs
+//     the per-node measure in parallel through measure_node_level), carving
+//     (3.6: carve_mm, WaterModel::carve), the piece index, the level grid and
+//     water_level (3.7), the nearest-piece query, the inland surface as plain
+//     vertex data per 512 m tile (inland_tile, 3.7 meshes incl. CUSTOM0 and
+//     COLOR.a), ribbons as plain vertex data per tile and width band
+//     (ribbon_tile, 3.8 rules 1 to 6), the vegetation filter (4.3:
+//     WaterFilter), the bed paint and wet band (4.1, 4.2: bed_paint,
+//     wet_band_m, applied in detail.cpp's bands), the camera floors (7),
+//     water_alpha and the colour table (5.2), the normal texture (5.3),
+//     --at-water places (8.2), option parsing, refusals and the status and
+//     HUD texts (8.1, 8.3).
+//   * Scene side already wired (terrain_preview_water.cpp, terrain_preview.cpp):
+//     the options of 8.1 are parsed (all of them; --water-time, --water-fade
+//     and --water-glint are only stored for part 2), --look-v3d11 water
+//     restores V3D-11's water, --at-water picks the start, the world's water
+//     model is built in open_world (build_water_model) before the detail
+//     bands, the bands carve and paint, trees and cover are filtered, the
+//     camera floors read water_level, markers stand on max(field, level), and
+//     the status line of 8.3 is printed. An INTERIM inland surface is drawn
+//     (lakes and channels, LOD 0 only, StandardMaterial alpha 0.8, no
+//     ribbons), node "InlandWater" under the preview: part 2 replaces it
+//     with the shader of 5.1 and the LOD 1 meshes and adds the ribbon nodes
+//     (ribbon_tile gives the vertex data). The sea plane is unchanged (part 2
+//     gives it the shader).
+// Entry points the scene needs: build_water_model (once per world, after the
+//   DetailPlan exists), WaterModel::water_level / nearest / level_at_vertex,
+//   inland_tile, ribbon_tile, ribbon_band_range, WaterFilter, camera floors,
+//   water_status_text, water_hud_text, at_water_place, water_alpha and
+//   friends, water_normal_texture.
+// Not built in part 1: the shader and its look (5), key O, HUD wiring of
+//   water_hud_text, bench line and paths (6.4, 8.3), terrain checks (9.2),
+//   ribbon and LOD 1 nodes in the scene, the sea material.
+// Deviations (each also in the stage report):
+//   * River cells (water 1) admit tree and cover candidates when the new
+//     water is on (the 4.3 filter then keeps them out of the water); before,
+//     every river cell was empty of trees and cover. Lake and sea cells stay
+//     excluded as before.
+//   * Bank and ribbon bed colours: the colour map is mixed toward the
+//     gravel colour by the overlay's blend (128/255 on banks), not replaced.
+//   * The bank and ribbon overlay 13 replaces the vertex's overlay only when
+//     its blend is larger (the control has one overlay slot; replacing a
+//     rock overlay of blend 255 by a faint bed bared the base type on every
+//     steep stream as a pale band).
+//   * The texture of id 13 is still V3D-02's near-white "water" tile, so
+//     beds read pale grey rather than 0x7A7264 gravel / 0x6B6250 silt; the
+//     colour map carries the bed colours. Part 2 (look) should give id 13
+//     a gravel/silt texture or a darker albedo_color.
+//   * VR: vr_step reads one ground for foot and fly; it gets
+//     max(ground_drawn, level - 1.4), so in VR fly mode the floor over deep
+//     water is the wading support, not level + 0.3 (7).
+//   * Markers: only Y and top are raised to the water level; the marker
+//     meshes still sit on the field.
+//   * Ribbon strips are emitted per piece with both end sections (the
+//     shared node section has identical vertices in both strips); "P_4
+//     emitted once" holds for the geometry, not the vertex count.
+//   * The level grid is a dense int32 per vertex only inside 64 m tiles that
+//     hold water (as 3.7), stored as a tile table plus pool.
+//   * With --ground-detail off the level grid lives on the coarse field
+//     (s = 16000, lakes only, no channels).
+// ---------------------------------------------------------------------------
+//
+// Integer and keyed where spec 10 says so: positions and heights in mm, int64
+// products, floor division written out. Floats only for what is drawn
+// (ribbon heights on the float ground, shader constants, mesh positions).
+
+#include <array>
+#include <cstdint>
+#include <functional>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "terrain/terrain_data.hpp"
+
+namespace unmapped::terrain {
+
+// --- Tables (3.3) ------------------------------------------------------------------
+
+inline constexpr std::array<int, 8> W_D8_DX = {1, 1, 0, -1, -1, -1, 0, 1};
+inline constexpr std::array<int, 8> W_D8_DY = {0, 1, 1, 1, 0, -1, -1, -1};
+inline constexpr std::int64_t HALF_ORTH_MM = 8000;
+inline constexpr std::int64_t HALF_DIAG_MM = 11314;
+inline constexpr std::int64_t TAPER_MM = 1500000;
+inline constexpr std::int64_t TRICKLE_MM = 400;
+inline constexpr std::int64_t WIDTH_MAX_MM = 64000;
+inline constexpr std::int64_t FREEBOARD_MM = 300;
+inline constexpr std::int64_t MEASURE_PAD_MM = 2000;
+inline constexpr std::int64_t CARVE_FULL_MM = 2000;  // tau 1024 up to hc + this
+inline constexpr std::int64_t CARVE_REACH_MM = 8000; // tau 0 from hc + this
+inline constexpr std::int64_t BANK_MM = 2000;        // bank paint and wet band beyond hc
+
+// D (mm) of class c >= 1: min(2500, 400 + 150 (c - 1)).
+[[nodiscard]] std::int32_t river_depth_mm(int c) noexcept;
+// v (mm/s) of class c >= 1: min(1200, 300 + 70 c).
+[[nodiscard]] std::int32_t river_speed_mms(int c) noexcept;
+// wA(A) = min(64000, isqrt(floor(4 000 000 A / T))) mm.
+[[nodiscard]] std::int64_t hydraulic_width_mm(std::int64_t a, std::int64_t t) noexcept;
+// w(node) = 400 + floor((wA - 400) min(U, 1.5e6) / 1.5e6) mm.
+[[nodiscard]] std::int64_t node_width_mm(std::int64_t a, std::int64_t t, std::int64_t u) noexcept;
+// 2 s: the narrowest channel at fine spacing s (mm).
+[[nodiscard]] constexpr std::int64_t channel_min_width_mm(std::int64_t s_mm) noexcept { return 2 * s_mm; }
+
+// --- Inputs (3.1) --------------------------------------------------------------------
+
+// The layers read; a span is empty when its layer is absent (all n * n).
+struct WaterInputs {
+    int n = 0;
+    std::span<const std::uint8_t> water;        // 0 dry, 1 river, 2 lake, 3 ocean
+    std::span<const std::uint16_t> water_depth; // dm
+    std::span<const std::uint8_t> flow_dir;     // D8, 8 on ocean
+    std::span<const std::uint32_t> flow_accum;  // cells
+    std::span<const std::uint8_t> river;        // class 1 to 15
+    std::span<const std::uint32_t> lake;        // lake id
+    std::span<const std::int16_t> elevation;    // dm
+    std::span<const std::uint8_t> ground_type;  // GroundCells::type, empty: none stained
+    std::optional<std::int64_t> wind_toward;    // D8 code of the climate row
+};
+
+// W81: the smallest flow_accum over cells of river class 1 (else over every
+// river cell); nullopt without river cells or the layers.
+[[nodiscard]] std::optional<std::int64_t> river_threshold(const WaterInputs& in);
+
+// --- Lakes (3.2) ---------------------------------------------------------------------
+
+struct Lake {
+    std::uint32_t id = 0;      // the lake layer's id, or 1 + the group's order
+    std::int64_t level_mm = 0; // L = 100 (e + d)
+    std::uint32_t cells = 0;
+    bool stained = false;      // 5.2: more than half the distinct 8-adjacent land cells marsh or fen
+};
+struct Lakes {
+    std::vector<Lake> lakes;          // by id ascending
+    std::vector<std::int32_t> of_cell; // index into lakes per cell, -1 none
+};
+[[nodiscard]] Lakes build_lakes(const WaterInputs& in);
+
+// --- Tracing (3.3, 3.4) --------------------------------------------------------------
+
+struct PointMm {
+    std::int64_t x = 0;
+    std::int64_t z = 0;
+    friend bool operator==(const PointMm&, const PointMm&) = default;
+};
+// Cell (x, y)'s centre: (16000 (x - n/2), 16000 (y - n/2)).
+[[nodiscard]] PointMm cell_centre_mm(int n, int x, int y) noexcept;
+
+enum class PieceKind : std::uint8_t { ribbon = 0, channel = 1, entry = 2 };
+enum class InKind : std::uint8_t { source = 0, river = 1, lake = 2 };
+
+struct Piece {
+    std::uint32_t cell = 0;   // k
+    std::int32_t from = -1;   // in-node cell u, -1 for a source
+    InKind in = InKind::source;
+    std::int32_t down = -1;   // d (may be off the map: -1)
+    std::array<PointMm, 5> p{};
+    std::uint8_t cls = 0;
+    std::int32_t depth_mm = 0;  // D
+    std::int64_t w_in = 0;      // w(I) mm
+    std::int64_t w_out = 0;     // w(O) mm
+    PieceKind kind = PieceKind::ribbon;
+    bool stained = false;
+    bool fade_in = false;   // from a lake: opacity 0 at P0, 1 from P2
+    bool fade_out = false;  // into the sea or a lake: 1 to P2, 0 at P4
+    std::int64_t s_in = 0;  // levels (mm), channel and entry pieces only
+    std::int64_t s_out = 0;
+    [[nodiscard]] bool is_channel() const noexcept { return kind != PieceKind::ribbon; }
+};
+
+struct RiverNet {
+    int n = 0;
+    std::int64_t s_mm = 4000;
+    std::int64_t threshold = 0;          // T
+    std::vector<Piece> pieces;           // in (k, u) order
+    std::vector<std::int64_t> u_out;     // U(O_k) per cell, -1 off the net
+    std::vector<std::uint32_t> first;    // per cell: first piece, then one past the end (n*n + 1)
+    std::vector<std::uint8_t> has_channel; // per cell
+    std::vector<std::int64_t> s_out;     // S(O_k) per cell with a channel piece
+    std::vector<std::uint32_t> order;    // traced river cells by (flow_accum, index): 3.5's order
+    std::vector<std::int32_t> down;      // d per cell, -1 off the net
+    std::vector<std::uint8_t> down_water; // the water code of d per cell
+    std::uint8_t class_min = 0;
+    std::uint8_t class_max = 0;
+    [[nodiscard]] std::size_t channel_count() const noexcept;
+    [[nodiscard]] std::size_t ribbon_count() const noexcept;
+};
+
+// 3.3 and 3.4 for fine spacing s_mm. Empty when the river, flow_dir,
+// flow_accum or water layer is absent or there is no river cell.
+[[nodiscard]] RiverNet trace_rivers(const WaterInputs& in, const Lakes& lakes, std::int64_t s_mm);
+
+// Along a piece: the nearest segment j, a and b of 3.5 (a clamped to
+// [0, b]), the squared distance and the fraction numerator q = j b + a over
+// 4 b.
+struct PieceHit {
+    int j = 0;
+    std::int64_t a = 0;
+    std::int64_t b = 1;
+    std::int64_t r2 = 0;
+    std::int64_t r = 0;
+};
+[[nodiscard]] PieceHit piece_hit(const Piece& p, PointMm v) noexcept;
+// x0 + floor((x1 - x0) (j b + a) / (4 b)).
+[[nodiscard]] std::int64_t along(std::int64_t x0, std::int64_t x1, const PieceHit& h) noexcept;
+[[nodiscard]] std::int64_t width_at(const Piece& p, const PieceHit& h) noexcept;
+[[nodiscard]] std::int64_t level_at(const Piece& p, const PieceHit& h) noexcept;
+// Opacity of 3.4 step 4 at a hit, 0 to 1.
+[[nodiscard]] float piece_opacity(const Piece& p, const PieceHit& h) noexcept;
+
+// --- Levels (3.5) -------------------------------------------------------------------
+
+// The uncarved world field at fine vertex (xf, yf), mm (detail.hpp's field_mm).
+using FieldMm = std::function<std::int64_t(int xf, int yf)>;
+struct FieldGrid {
+    int v = 0;               // vertices per side
+    std::int64_t s_mm = 4000;
+    std::int64_t origin_mm = 0; // X and Z of vertex 0: -8000 n
+};
+// S_meas(P) of 3.5: min of the field over vertices within hc + 2000 mm of P, - 300.
+[[nodiscard]] std::int64_t measure_node_level(const FieldGrid& grid, const FieldMm& field, PointMm p, std::int64_t hc);
+
+// The nodes whose S_meas pass 1 reads, in a fixed order; the scene may
+// measure them in parallel (each a pure function) and hand the results to
+// compute_levels.
+struct LevelNode {
+    PointMm p;
+    std::int64_t hc = 0;
+};
+[[nodiscard]] std::vector<LevelNode> level_nodes(const RiverNet& net);
+// Passes 1 and 2 with the measured values of level_nodes (same order); fills
+// net.s_out and every channel piece's s_in and s_out.
+void compute_levels(RiverNet& net, const Lakes& lakes, std::span<const std::int64_t> measured);
+// Both in one, serially (the tests' path).
+void compute_levels(RiverNet& net, const Lakes& lakes, const FieldGrid& grid, const FieldMm& field);
+
+// --- Carving (3.6) -----------------------------------------------------------------
+
+// new_p of one channel piece at a vertex v of uncarved height up_mm.
+[[nodiscard]] std::int64_t carve_piece_mm(const Piece& p, PointMm v, std::int64_t up_mm) noexcept;
+
+// --- The model (3.7) ----------------------------------------------------------------
+
+struct NearPiece {
+    std::int32_t piece = -1;
+    PieceHit hit;
+    std::int64_t half = 0;  // hc or hw at the hit (mm)
+};
+
+struct LevelTiles {
+    int tiles = 0;                    // per side
+    int per = 16;                     // vertices per tile side
+    std::vector<std::int32_t> slot;   // tile -> pool offset / (per*per), -1 none
+    std::vector<std::int32_t> pool;   // mm, NO_LEVEL where none
+};
+inline constexpr std::int32_t NO_LEVEL = INT32_MIN;
+inline constexpr std::int32_t LEVEL_TILE_M = 64;
+
+struct WaterModel {
+    int n = 0;
+    FieldGrid grid;
+    Relief relief;
+    Lakes lakes;
+    RiverNet net;
+    bool carve = false;  // channels carved (ground detail on)
+    // Piece index per coarse cell: every piece whose polyline comes within
+    // w/2 + 8000 mm of the cell's square (CSR).
+    std::vector<std::uint32_t> index_first;
+    std::vector<std::uint32_t> index_ids;
+    LevelTiles levels;
+    std::uint32_t wind = 7;
+    bool wind_assumed = true;
+
+    [[nodiscard]] PointMm vertex_mm(int xf, int yf) const noexcept {
+        return {grid.origin_mm + xf * grid.s_mm, grid.origin_mm + yf * grid.s_mm};
+    }
+    // The pieces listed at the coarse cell under (x, z) mm.
+    [[nodiscard]] std::span<const std::uint32_t> pieces_near(PointMm v) const noexcept;
+    // Nearest piece of the wanted kinds (channels: channel and entry).
+    [[nodiscard]] NearPiece nearest(PointMm v, bool channels, bool ribbons) const noexcept;
+    // 3.6: the carved height of a vertex of uncarved height up_mm.
+    [[nodiscard]] std::int64_t carve_mm(PointMm v, std::int64_t up_mm) const noexcept;
+    // 3.2: the lake index of a fine vertex (-1 none; lowest id when several).
+    [[nodiscard]] std::int32_t lake_of_vertex(int xf, int yf) const noexcept;
+    // W(v) in world mm, NO_LEVEL for none.
+    [[nodiscard]] std::int32_t level_at_vertex(int xf, int yf) const noexcept;
+    // 3.7's query on drawn metres: the plane of the LOD 0 triangle when its
+    // three vertices have W (relief applied), else 0 when ground_drawn there
+    // is below 0, else none.
+    [[nodiscard]] std::optional<float> water_level(const GroundField& field, float X, float Z) const;
+};
+
+// Builds lakes, the net, the levels (serially unless `measured` is given for
+// level_nodes), the piece index and the level grid. s_mm the fine spacing
+// (16000 with ground detail off: no channels, no ribbons).
+struct WaterBuild {
+    const WaterInputs* in = nullptr;
+    FieldGrid grid;
+    FieldMm field;                 // uncarved world field, mm
+    Relief relief;
+    bool detail = true;            // ground detail on
+    const std::vector<std::int64_t>* measured = nullptr;
+};
+[[nodiscard]] WaterModel build_water_model(const WaterBuild& b);
+// The net with T and widths and kinds only (for level_nodes before the build).
+[[nodiscard]] RiverNet water_net_only(const WaterInputs& in, const Lakes& lakes, std::int64_t s_mm, bool detail);
+
+// --- Bed paint and wet band (4.1, 4.2) --------------------------------------------------
+
+inline constexpr std::uint32_t SILT_RGB = 0x6B6250;
+inline constexpr std::uint32_t SILT_STAINED_RGB = 0x4A3F2E;
+inline constexpr std::uint32_t GRAVEL_RGB = 0x7A7264;
+inline constexpr std::uint32_t GRAVEL_STAINED_RGB = 0x5A4C36;
+inline constexpr std::uint32_t BED_ID = 13;
+
+// What a fine vertex's ground becomes by the water: none (keep), base 13
+// (channel bed), or overlay 13 at `blend` on the land ground; with the
+// colour to mix toward.
+struct BedPaint {
+    enum class Kind : std::uint8_t { none, base, overlay } kind = Kind::none;
+    std::uint32_t blend = 0;   // 0 to 255
+    std::uint32_t rgb = 0;
+};
+[[nodiscard]] BedPaint bed_paint(const WaterModel& m, PointMm v) noexcept;
+// m of 4.2 (191 to 255) at a vertex of uncarved world height h_mm.
+[[nodiscard]] std::uint32_t wet_band_m(const WaterModel& m, int xf, int yf, std::int64_t h_mm) noexcept;
+// (byte m + 127) / 255.
+[[nodiscard]] constexpr std::uint8_t wet_byte(std::uint32_t byte, std::uint32_t m) noexcept {
+    return static_cast<std::uint8_t>((byte * m + 127) / 255);
+}
+// Applies bed and band to one vertex's control and colour (detail.cpp's bands).
+void apply_water_ground(const WaterModel& m, int xf, int yf, std::int64_t h_uncarved_mm, std::uint32_t* control,
+                        std::uint8_t* rgba) noexcept;
+
+// 4.1: the coarse colours (RGBA, n * n) of lake cells become the silt bed.
+void lake_bed_colours(const WaterInputs& in, const Lakes& lakes, std::span<std::uint8_t> rgba);
+
+// --- Inland surface (3.7 meshes) ---------------------------------------------------------
+
+inline constexpr int SURFACE_TILE_M = 512;
+inline constexpr float INLAND_LOD1_FROM_M = 1200.0f;
+struct WaterMeshData {
+    std::vector<float> positions;  // x, y, z
+    std::vector<float> custom0;    // flow x, flow z, speed m/s, kind
+    std::vector<float> alpha;      // COLOR.a
+    std::vector<std::uint32_t> indices;
+    [[nodiscard]] std::size_t vertex_count() const noexcept { return alpha.size(); }
+};
+// Surface kinds of CUSTOM0.w.
+enum class SurfaceKind : std::uint8_t { lake = 0, river = 1, stained_lake = 2, stained_river = 3, ribbon = 4, stained_ribbon = 5 };
+// The inland mesh of 512 m tile (tx, tz) (0-based from the map corner), LOD 0
+// (every vertex) or 1 (every f-th). `field` is the drawn field (the sea test
+// reads its uncarved heights through `uncarved`, world mm).
+[[nodiscard]] WaterMeshData inland_tile(const WaterModel& m, const FieldMm& uncarved, int tx, int tz, int lod);
+[[nodiscard]] int surface_tiles(const WaterModel& m) noexcept;
+
+// --- Ribbons (3.8) ------------------------------------------------------------------
+
+inline constexpr float RIBBON_LIFT_M = 0.03f;
+inline constexpr float RIBBON_LIFT_LOD1_M = 0.10f;
+inline constexpr std::int64_t RIBBON_EDGE_MM = 150;
+inline constexpr std::int64_t RIBBON_STEP_MM = 1000;
+inline constexpr float RIBBON_FADE_M = 4.0f;
+inline constexpr float RIBBON_LOD0_M = 300.0f;
+inline constexpr float RIBBON_SPEED_MAX = 3.0f;
+// Rule 1: the section positions of one piece from P0 to P4 (both ends),
+// grid lines X, Z and X - Z multiples of s from the field origin.
+[[nodiscard]] std::vector<PointMm> ribbon_sections(const Piece& p, const FieldGrid& grid);
+// The width band of a piece: 0 below 1 m, 1 to 3 m, 2 above (at w(O)).
+[[nodiscard]] int ribbon_band(const Piece& p) noexcept;
+// Visibility range of a band (m) at flat (vr false) or vr.
+[[nodiscard]] float ribbon_band_range(int band, bool vr) noexcept;
+// The ribbon mesh of a 512 m tile (pieces by the tile of C_k) and band; lod 0
+// or 1. ground(X, Z) is ground_drawn (drawn metres).
+using GroundFn = std::function<float(float, float)>;
+[[nodiscard]] WaterMeshData ribbon_tile(const WaterModel& m, const GroundField& field, int tx, int tz, int band, int lod);
+// One ribbon section across (rule 2 to 4), for tests: positions and alpha
+// of the five (lod 0) or three (lod 1) vertices.
+struct RibbonSection {
+    std::array<std::array<float, 3>, 5> pos{};
+    std::array<float, 5> alpha{};
+    int count = 5;
+    float speed = 0.0f;
+};
+[[nodiscard]] RibbonSection ribbon_across(PointMm c, std::array<float, 2> normal, std::int64_t hw, float opacity,
+                                          const GroundFn& ground, int lod);
+[[nodiscard]] float ribbon_speed(int cls, float dh, float dl) noexcept;
+
+// --- What stays out of the water (4.3) -----------------------------------------------------
+
+enum class FilterKind : std::uint8_t { tree, cover, reed, boulder };
+struct WaterFilter {
+    const WaterModel* model = nullptr;
+    const GroundField* field = nullptr;
+    [[nodiscard]] bool on() const noexcept { return model != nullptr && field != nullptr; }
+    // True when an instance of `kind` at (X, Z) is kept.
+    [[nodiscard]] bool keep(FilterKind kind, float X, float Z) const;
+};
+// The pure rule: depth (level - drawn, m; nullopt dry) and the distances
+// (mm) to the nearest channel (with its hc) and ribbon (with its hw).
+struct FilterPoint {
+    std::optional<float> depth;
+    bool on_sea = false;
+    std::optional<std::array<std::int64_t, 2>> channel;  // r, hc
+    std::optional<std::array<std::int64_t, 2>> ribbon;   // r, hw
+};
+[[nodiscard]] bool filter_keeps(FilterKind kind, const FilterPoint& p) noexcept;
+
+// --- Cameras (7) ------------------------------------------------------------------
+
+inline constexpr float EYE_ABOVE_WATER_M = 0.3f;
+inline constexpr float WADE_DEPTH_M = 1.4f;
+// The ground a flying camera's floor reads: max(ground, level + 0.3 - margin).
+[[nodiscard]] float fly_floor_ground(float ground, std::optional<float> level, float margin) noexcept;
+// What the VR rig stands on: max(ground_drawn, level - 1.4).
+[[nodiscard]] float wade_support(float ground, std::optional<float> level) noexcept;
+// Markers stand at max(field, level).
+[[nodiscard]] float marker_ground(float ground, std::optional<float> level) noexcept;
+
+// --- The look (5.2, 5.3) ------------------------------------------------------------
+
+enum class WaterLook : std::uint8_t { sea = 0, lake = 1, river = 2, stained = 3 };
+struct WaterColours {
+    std::uint32_t shallow;
+    std::uint32_t deep;  // sea: 0 means the sea colour of the ocean record
+    float length_m;
+};
+extern const std::array<WaterColours, 4> WATER_COLOURS;
+// a(t) = 1 - exp(-t / L_k).
+[[nodiscard]] float water_absorb(WaterLook k, float t) noexcept;
+// Schlick Fresnel, F0 0.02.
+[[nodiscard]] float water_fresnel(float cos_theta) noexcept;
+[[nodiscard]] float smoothstep01(float e0, float e1, float x) noexcept;
+// ALPHA of 5.2: clamp(a + 0.6 F smoothstep(0, 0.4, t), 0, 1) COLOR.a.
+[[nodiscard]] float water_alpha(WaterLook k, float t, float fresnel, float colour_a) noexcept;
+// Ribbons: clamp(0.30 + 0.6 F, 0, 1) COLOR.a.
+[[nodiscard]] float ribbon_alpha(float fresnel, float colour_a) noexcept;
+// The colour mix(shallow, deep, a) as linear-free sRGB bytes interpolation (C++ mirror).
+[[nodiscard]] std::array<float, 3> water_colour(WaterLook k, float t, std::uint32_t sea_rgb) noexcept;
+// Far sea: the weight of the unshaded deep colour, 0 to 4 km, 1 from 8 km.
+[[nodiscard]] float far_sea_weight(float distance_m) noexcept;
+// Ribbon roughness: 0.10 at v(c) rising to 0.22 at 3 m/s.
+[[nodiscard]] float ribbon_roughness(float speed, float base_speed) noexcept;
+
+inline constexpr int WATER_NORMAL_SIZE = 256;
+// 5.3: 256 x 256 RGBA8, periodic.
+[[nodiscard]] std::vector<std::uint8_t> water_normal_texture();
+
+// --- Options and texts (8) ----------------------------------------------------------------
+
+enum class AtWater : std::uint8_t { beach, river, lake, mouth, stream, join };
+[[nodiscard]] std::optional<AtWater> parse_at_water(std::string_view v);
+[[nodiscard]] const char* at_water_name(AtWater a) noexcept;
+[[nodiscard]] bool parse_look_v3d11(std::string_view v);  // true for "water"
+[[nodiscard]] std::optional<float> parse_water_time(std::string_view v);
+[[nodiscard]] std::optional<float> parse_water_fade(std::string_view v);
+[[nodiscard]] std::optional<bool> parse_water_glint_soft(std::string_view v);  // sharp false, soft true
+[[nodiscard]] std::string look_v3d11_refusal(std::string_view v);
+[[nodiscard]] std::string at_water_refusal(std::string_view v);
+[[nodiscard]] std::string water_time_refusal(std::string_view v);
+[[nodiscard]] std::string water_fade_refusal(std::string_view v);
+[[nodiscard]] std::string water_glint_refusal(std::string_view v);
+inline constexpr const char* AT_WATER_CONFLICT =
+    "--at-water cannot be combined with --at, --at-forest, --at-peak, --at-marker, --at-wood or --at-corruption";
+
+struct WaterPlace {
+    int x = 0;
+    int y = 0;
+    float cam_x = 0.0f;  // metres
+    float cam_z = 0.0f;
+    float heading_deg = 0.0f;  // the preview's heading: 0 looks toward -Z
+};
+// 8.2; nullopt when the world has none.
+[[nodiscard]] std::optional<WaterPlace> at_water_place(AtWater a, const WaterInputs& in, const WaterModel& m);
+[[nodiscard]] std::string at_water_line(AtWater a, const std::optional<WaterPlace>& p);
+
+[[nodiscard]] std::string water_status_text(const WaterModel& m);
+inline constexpr const char* WATER_STATUS_V3D11 = "water: v3d11 look";
+inline constexpr const char* WATER_STATUS_PAINTED = "water: rivers painted (ground detail off)";
+// The HUD's addition of 8.3 ("" when none).
+[[nodiscard]] std::string water_hud_text(std::optional<float> depth_m, std::string_view what,
+                                         std::optional<float> ribbon_width_m);
+
+}  // namespace unmapped::terrain

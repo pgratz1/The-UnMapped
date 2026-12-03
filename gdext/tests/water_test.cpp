@@ -1,0 +1,781 @@
+// V3D-12 water, part 1 (the core). The spec's U146 to U161 are numbered
+// U153 to U168 here, in the same order (lead's note at the end of the spec).
+#include <doctest/doctest.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <functional>
+#include <set>
+#include <vector>
+
+#include "terrain/detail.hpp"
+#include "terrain/ground.hpp"
+#include "terrain/terrain_data.hpp"
+#include "terrain/water.hpp"
+
+using namespace unmapped::terrain;
+
+namespace {
+
+constexpr std::int64_t T = 489;
+
+// A hand grid of n x n cells, all land at e0 (dm), no water.
+struct Grid {
+    int n = 16;
+    std::vector<std::uint8_t> water, flow_dir, river, type;
+    std::vector<std::uint32_t> accum, lake;
+    std::vector<std::int16_t> e;
+    std::vector<std::uint16_t> depth;
+    explicit Grid(int n_ = 16, std::int16_t e0 = 100) : n(n_) {
+        const std::size_t c = static_cast<std::size_t>(n) * static_cast<std::size_t>(n);
+        water.assign(c, 0);
+        flow_dir.assign(c, 8);
+        river.assign(c, 0);
+        type.assign(c, 1);
+        accum.assign(c, 1);
+        lake.assign(c, 0);
+        e.assign(c, e0);
+        depth.assign(c, 0);
+    }
+    std::size_t at(int x, int y) const { return static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x); }
+    void riv(int x, int y, int dir, std::uint8_t cls, std::uint32_t a) {
+        water[at(x, y)] = 1;
+        flow_dir[at(x, y)] = static_cast<std::uint8_t>(dir);
+        river[at(x, y)] = cls;
+        accum[at(x, y)] = a;
+    }
+    void ocean(int x, int y) {
+        water[at(x, y)] = 3;
+        e[at(x, y)] = -50;
+    }
+    void lakec(int x, int y, std::uint32_t id, std::int16_t ee, std::uint16_t d, int dir = 8) {
+        water[at(x, y)] = 2;
+        lake[at(x, y)] = id;
+        e[at(x, y)] = ee;
+        depth[at(x, y)] = d;
+        flow_dir[at(x, y)] = static_cast<std::uint8_t>(dir);
+        type[at(x, y)] = 13;
+    }
+    WaterInputs inputs() const {
+        WaterInputs in;
+        in.n = n;
+        in.water = water;
+        in.water_depth = depth;
+        in.flow_dir = flow_dir;
+        in.flow_accum = accum;
+        in.river = river;
+        in.lake = lake;
+        in.elevation = e;
+        in.ground_type = type;
+        return in;
+    }
+};
+
+// A field on fine vertices: height (mm) as a function of (X, Z) mm, and the drawn field.
+struct Fine {
+    FieldGrid grid;
+    FieldMm field;
+    GroundField drawn;
+};
+Fine fine(int n, std::int64_t s_mm, const std::function<std::int64_t(std::int64_t, std::int64_t)>& h) {
+    Fine f;
+    f.grid.v = n * static_cast<int>(16000 / s_mm);
+    f.grid.s_mm = s_mm;
+    f.grid.origin_mm = -8000 * static_cast<std::int64_t>(n);
+    const FieldGrid g = f.grid;
+    f.field = [g, h](int x, int y) { return h(g.origin_mm + x * g.s_mm, g.origin_mm + y * g.s_mm); };
+    f.drawn.layout.n = g.v;
+    f.drawn.layout.spacing = static_cast<float>(s_mm) / 1000.0f;
+    f.drawn.layout.origin = static_cast<float>(g.origin_mm) / 1000.0f;
+    f.drawn.f = static_cast<int>(16000 / s_mm);
+    f.drawn.heights.resize(static_cast<std::size_t>(g.v) * static_cast<std::size_t>(g.v));
+    for (int y = 0; y < g.v; ++y) {
+        for (int x = 0; x < g.v; ++x) {
+            f.drawn.heights[static_cast<std::size_t>(y) * static_cast<std::size_t>(g.v) + static_cast<std::size_t>(x)] =
+                static_cast<float>(f.field(x, y)) / 1000.0f;
+        }
+    }
+    return f;
+}
+
+WaterModel model(const WaterInputs& in, const Fine& f, bool detail = true) {
+    WaterBuild b;
+    b.in = &in;
+    b.grid = f.grid;
+    b.field = f.field;
+    b.detail = detail;
+    return build_water_model(b);
+}
+
+// A straight river along row 8 from x0 (source) to x1, east, into the sea beyond.
+Grid straight(int x0, int x1, std::uint32_t a0, std::uint32_t step) {
+    Grid g;
+    for (int x = x0; x <= x1; ++x) {
+        g.riv(x, 8, 0, 1, a0 + step * static_cast<std::uint32_t>(x - x0));
+    }
+    for (int x = x1 + 1; x < g.n; ++x) {
+        for (int y = 0; y < g.n; ++y) {
+            g.ocean(x, y);
+        }
+    }
+    return g;
+}
+
+const Piece& piece_of(const RiverNet& net, std::size_t cell, std::uint32_t k = 0) { return net.pieces[net.first[cell] + k]; }
+
+// A river from a lake (channels from the lake on) at s = 4000, on a field
+// falling 2 cm per metre to the east, into the sea at x >= 12; a class 1
+// cell elsewhere gives T.
+struct LakeRiver {
+    Grid g;
+    WaterInputs in;
+    Fine f;
+    WaterModel m;
+    LakeRiver() : f(fine(16, 4000, [](std::int64_t x, std::int64_t) { return 20000 - x / 50; })) {
+        g.lakec(1, 8, 3, 150, 20, 0);
+        for (int x = 2; x <= 11; ++x) {
+            g.riv(x, 8, 0, 6, static_cast<std::uint32_t>(T * 64 + x));
+            g.e[g.at(x, 8)] = static_cast<std::int16_t>(200 - 5 * x);
+        }
+        for (int x = 12; x < 16; ++x) {
+            for (int y = 0; y < 16; ++y) {
+                g.ocean(x, y);
+            }
+        }
+        g.riv(11, 2, 0, 1, static_cast<std::uint32_t>(T));
+        in = g.inputs();
+        m = model(in, f);
+    }
+};
+
+}  // namespace
+
+TEST_CASE("U153 (spec U146): tables of 3.3") {
+    constexpr int widths_dm[11] = {20, 28, 40, 57, 80, 113, 160, 226, 320, 453, 640};
+    for (int c = 1; c <= 15; ++c) {
+        CHECK(river_depth_mm(c) == std::min(2500, 400 + 150 * (c - 1)));
+        CHECK(river_speed_mms(c) == std::min(1200, 300 + 70 * c));
+        const std::int64_t w = hydraulic_width_mm(T << (c - 1), T);
+        CHECK((w + 50) / 100 == widths_dm[std::min(c, 11) - 1]);
+    }
+    CHECK(river_depth_mm(15) == 2500);
+    CHECK(hydraulic_width_mm(T, T) == 2000);
+    CHECK(hydraulic_width_mm(2 * T, T) == 2828);
+    CHECK(hydraulic_width_mm(16 * T, T) == 8000);
+    CHECK(hydraulic_width_mm(1024 * T, T) == 64000);
+    CHECK(hydraulic_width_mm(4294967295LL, T) == 64000);
+    CHECK(channel_min_width_mm(2000) == 4000);
+    CHECK(channel_min_width_mm(4000) == 8000);
+    CHECK(channel_min_width_mm(8000) == 16000);
+}
+
+TEST_CASE("U154 (spec U147): tracing on hand grids") {
+    SUBCASE("source, straight and mouth") {
+        Grid g = straight(2, 6, 489, 10);
+        const WaterInputs in = g.inputs();
+        const RiverNet net = trace_rivers(in, build_lakes(in), 4000);
+        REQUIRE(net.pieces.size() == 5);
+        const Piece& src = piece_of(net, g.at(2, 8));
+        CHECK(src.in == InKind::source);
+        CHECK(src.p[0] == cell_centre_mm(16, 2, 8));
+        CHECK(src.p[4] == PointMm{(cell_centre_mm(16, 2, 8).x + cell_centre_mm(16, 3, 8).x) / 2, cell_centre_mm(16, 2, 8).z});
+        CHECK(src.kind == PieceKind::ribbon);
+        CHECK(src.w_in == TRICKLE_MM);
+        const Piece& mouth = piece_of(net, g.at(6, 8));
+        CHECK(mouth.fade_out);
+        CHECK_FALSE(src.fade_out);
+        CHECK(mouth.from == static_cast<std::int32_t>(g.at(5, 8)));
+        for (std::size_t i = 1; i < net.pieces.size(); ++i) {
+            CHECK(net.pieces[i - 1].cell <= net.pieces[i].cell);
+        }
+        CHECK(piece_opacity(mouth, piece_hit(mouth, mouth.p[2])) == doctest::Approx(1.0f));
+        CHECK(piece_opacity(mouth, piece_hit(mouth, mouth.p[4])) == doctest::Approx(0.0f));
+    }
+    SUBCASE("bend: the five points exact") {
+        Grid g;
+        g.riv(4, 4, 0, 1, 489);  // east to (5, 4)
+        g.riv(5, 4, 2, 1, 500);  // south to (5, 5)
+        g.riv(5, 5, 2, 1, 510);
+        g.ocean(5, 6);
+        const WaterInputs in = g.inputs();
+        const RiverNet net = trace_rivers(in, build_lakes(in), 4000);
+        const Piece& p = piece_of(net, g.at(5, 4));
+        const PointMm I{(cell_centre_mm(16, 4, 4).x + cell_centre_mm(16, 5, 4).x) / 2, cell_centre_mm(16, 4, 4).z};
+        const PointMm C = cell_centre_mm(16, 5, 4);
+        const PointMm O{C.x, (C.z + cell_centre_mm(16, 5, 5).z) / 2};
+        for (int j = 0; j <= 4; ++j) {
+            const std::int64_t a = (4 - j) * (4 - j), b = 2 * j * (4 - j), c = j * j;
+            CHECK(p.p[static_cast<std::size_t>(j)] == PointMm{(a * I.x + b * C.x + c * O.x) / 16, (a * I.z + b * C.z + c * O.z) / 16});
+            CHECK((a * I.x + b * C.x + c * O.x) % 16 == 0);
+            CHECK((a * I.z + b * C.z + c * O.z) % 16 == 0);
+        }
+    }
+    SUBCASE("confluence, lake outlet and inlet") {
+        Grid g;
+        g.lakec(2, 8, 7, 80, 30, 0);  // the lake cell drains east into (3, 8)
+        g.riv(3, 8, 0, 2, 3000);
+        g.riv(4, 7, 2, 1, 489);       // a tributary from the north into (4, 8)
+        g.riv(4, 8, 0, 2, 3600);
+        g.riv(5, 8, 0, 2, 3700);
+        g.lakec(6, 8, 9, 40, 10);     // inlet
+        const WaterInputs in = g.inputs();
+        const RiverNet net = trace_rivers(in, build_lakes(in), 4000);
+        const Piece& out = piece_of(net, g.at(3, 8));
+        CHECK(out.in == InKind::lake);
+        CHECK(out.fade_in);
+        CHECK(out.w_in == node_width_mm(3000, net.threshold, TAPER_MM));
+        // (4, 8): in-nodes in D8 code order of the neighbour: W (4) before N (6).
+        const std::size_t k = g.at(4, 8);
+        REQUIRE(net.first[k + 1] - net.first[k] == 2);
+        CHECK(piece_of(net, k, 0).from == static_cast<std::int32_t>(g.at(3, 8)));
+        CHECK(piece_of(net, k, 1).from == static_cast<std::int32_t>(g.at(4, 7)));
+        CHECK(piece_of(net, g.at(5, 8)).fade_out);
+        CHECK(net.threshold == 489);
+    }
+}
+
+TEST_CASE("U155 (spec U148): levels") {
+    LakeRiver lr;
+    const RiverNet& net = lr.m.net;
+    const std::int64_t L = 100 * (150 + 20);
+    const Piece& first = piece_of(net, lr.g.at(2, 8));
+    REQUIRE(first.is_channel());
+    CHECK(first.s_in == L);
+    std::int64_t prev = L;
+    for (int x = 2; x <= 11; ++x) {
+        const Piece& p = piece_of(net, lr.g.at(x, 8));
+        CHECK(p.is_channel());
+        CHECK(p.s_in <= prev);
+        CHECK(p.s_out <= p.s_in);
+        CHECK(p.s_out >= 0);
+        prev = p.s_out;
+        const PieceHit h = piece_hit(p, p.p[2]);
+        CHECK(level_at(p, h) == p.s_in + fdiv((p.s_out - p.s_in) * (h.j * h.b + h.a), 4 * h.b));
+    }
+    // The measured level: the field minimum within hc + 2 m, less 300.
+    const Piece& p5 = piece_of(net, lr.g.at(5, 8));
+    const std::int64_t m5 = measure_node_level(lr.f.grid, lr.f.field, p5.p[4], p5.w_out / 2);
+    const std::int64_t R = p5.w_out / 2 + MEASURE_PAD_MM;
+    const std::int64_t xmax = fdiv(p5.p[4].x + R - lr.f.grid.origin_mm, 4000) * 4000 + lr.f.grid.origin_mm;
+    CHECK(m5 == 20000 - xmax / 50 - FREEBOARD_MM);
+    SUBCASE("ribbon cells are skipped; an entry piece starts at S_meas + 300") {
+        Grid g;
+        for (int x = 0; x <= 13; ++x) {
+            g.riv(x, 8, 0, 1, static_cast<std::uint32_t>(1024 * T + x));
+        }
+        g.accum[g.at(0, 8)] = static_cast<std::uint32_t>(T);
+        g.ocean(14, 8);
+        g.ocean(15, 8);
+        const WaterInputs in = g.inputs();
+        const Fine f = fine(16, 2000, [](std::int64_t, std::int64_t) { return 5000; });
+        const WaterModel m = model(in, f);
+        int entries = 0;
+        for (const Piece& p : m.net.pieces) {
+            if (p.kind == PieceKind::entry) {
+                ++entries;
+                CHECK(p.in == InKind::river);
+                CHECK(m.net.has_channel[static_cast<std::size_t>(p.from)] == 0);
+                CHECK(p.s_in == 5000);  // S_meas + 300 = (5000 - 300) + 300
+            }
+        }
+        CHECK(entries == 1);
+        std::size_t channel_cells = 0;
+        for (std::uint8_t c : m.net.has_channel) {
+            channel_cells += c;
+        }
+        CHECK(level_nodes(m.net).size() == channel_cells + 1);  // each channel cell's O and the entry's I
+    }
+}
+
+TEST_CASE("U156 (spec U149): carving") {
+    Piece p;
+    p.kind = PieceKind::channel;
+    p.depth_mm = 1000;
+    p.w_in = p.w_out = 10000;
+    p.s_in = p.s_out = 5000;
+    for (int j = 0; j <= 4; ++j) {
+        p.p[static_cast<std::size_t>(j)] = {4000 * j, 0};
+    }
+    const std::int64_t hc = 5000;
+    CHECK(carve_piece_mm(p, {8000, 0}, 9000) == 4000);  // S - D at the centre
+    CHECK(carve_piece_mm(p, {8000, 2500}, 9000) == 5000 - 1000 * (hc * hc - 2500 * 2500) / (hc * hc));
+    CHECK(carve_piece_mm(p, {8000, hc + 1000}, 9000) == 6000);  // the 45 degree bank
+    CHECK(carve_piece_mm(p, {8000, hc + 5000}, 20000) == 20000 - 10000 * 512 / 1024);  // tau 512
+    CHECK(carve_piece_mm(p, {8000, hc + 3000}, 20000) == 20000 - 12000 * fdiv(std::int64_t{1024 * 5000}, std::int64_t{6000}) / 1024);
+    CHECK(carve_piece_mm(p, {8000, hc + 8000}, 20000) == 20000);  // untouched beyond hc + 8 m
+    CHECK(carve_piece_mm(p, {8000, 0}, 3000) == 3000);            // never raises
+    Piece rib = p;
+    rib.kind = PieceKind::ribbon;
+    CHECK(carve_piece_mm(rib, {8000, 0}, 9000) == 9000);
+    Piece entry = p;
+    entry.kind = PieceKind::entry;
+    CHECK(carve_piece_mm(entry, {0, 0}, 9000) == 5000);         // De 0 at I
+    CHECK(carve_piece_mm(entry, {4000, 0}, 9000) == 4500);      // half at P1
+    CHECK(carve_piece_mm(entry, {8000, 0}, 9000) == 4000);      // full from P2
+    SUBCASE("the min over pieces is independent of their order; the model's index finds them all") {
+        LakeRiver lr;
+        const WaterModel& m = lr.m;
+        for (int y = 0; y < m.grid.v; y += 3) {
+            for (int x = 0; x < m.grid.v; x += 3) {
+                const PointMm v = m.vertex_mm(x, y);
+                const std::int64_t u = lr.f.field(x, y);
+                std::int64_t a = u;
+                for (const Piece& q : m.net.pieces) {
+                    a = std::min(a, carve_piece_mm(q, v, u));
+                }
+                std::int64_t b = u;
+                for (auto it = m.net.pieces.rbegin(); it != m.net.pieces.rend(); ++it) {
+                    b = std::min(b, carve_piece_mm(*it, v, u));
+                }
+                CHECK(a == b);
+                CHECK(m.carve_mm(v, u) == a);
+            }
+        }
+    }
+}
+
+TEST_CASE("U157 (spec U150): lake beds") {
+    Grid g(16, 120);
+    g.lakec(7, 7, 1, 60, 40);
+    g.lakec(8, 7, 1, 60, 40);
+    const WaterInputs in = g.inputs();
+    const Lakes lakes = build_lakes(in);
+    REQUIRE(lakes.lakes.size() == 1);
+    CHECK(lakes.lakes[0].level_mm == 10000);
+    const std::vector<std::int32_t> hd = coarse_decimetres(g.e, std::span<const std::uint16_t>());
+    CHECK(hd[g.at(7, 7)] == 60);
+    for (int dir : {-1, 1}) {
+        constexpr int f = 4;
+        bool below = false;
+        bool above = false;
+        for (int k = 0; k <= 2 * f; ++k) {
+            const int xf = (dir < 0 ? 7 : 8) * f + dir * k;
+            const std::int64_t h = upsample_mm(hd, 16, f, xf, 7 * f);
+            below = below || h < lakes.lakes[0].level_mm;
+            above = above || h > lakes.lakes[0].level_mm;
+        }
+        CHECK(below);
+        CHECK(above);
+    }
+    SUBCASE("grouping without the lake layer; stained") {
+        Grid h(16, 120);
+        h.lakec(3, 3, 0, 50, 10);
+        h.lakec(4, 3, 0, 50, 10);
+        h.lakec(9, 9, 0, 50, 10);
+        for (int y = 2; y <= 4; ++y) {
+            for (int x = 2; x <= 5; ++x) {
+                if (h.water[h.at(x, y)] == 0) {
+                    h.type[h.at(x, y)] = 4;  // marsh
+                }
+            }
+        }
+        WaterInputs hi = h.inputs();
+        hi.lake = {};
+        const Lakes l2 = build_lakes(hi);
+        REQUIRE(l2.lakes.size() == 2);
+        CHECK(l2.lakes[0].cells == 2);
+        CHECK(l2.lakes[0].stained);
+        CHECK_FALSE(l2.lakes[1].stained);
+    }
+}
+
+TEST_CASE("U158 (spec U151): the level grid and water_level") {
+    LakeRiver lr;
+    const WaterModel& m = lr.m;
+    const std::int64_t L = 100 * (150 + 20);
+    CHECK(m.level_at_vertex(1 * 4, 8 * 4) == L);
+    CHECK(m.level_at_vertex(2 * 4, 8 * 4) == L);  // lakes win over rivers
+    const Piece& p = piece_of(m.net, lr.g.at(6, 8));
+    const PointMm C = p.p[2];
+    const int xf = static_cast<int>((C.x - m.grid.origin_mm) / m.grid.s_mm);
+    const int yf = static_cast<int>((C.z - m.grid.origin_mm) / m.grid.s_mm);
+    CHECK(m.level_at_vertex(xf, yf) == level_at(p, piece_hit(p, m.vertex_mm(xf, yf))));
+    CHECK(m.level_at_vertex(xf, 1) == NO_LEVEL);
+    const float X = static_cast<float>(C.x) / 1000.0f;
+    const float Z = static_cast<float>(C.z) / 1000.0f;
+    const std::optional<float> wl = m.water_level(lr.f.drawn, X, Z);
+    REQUIRE(wl);
+    CHECK(*wl == doctest::Approx(static_cast<float>(m.level_at_vertex(xf, yf)) / 1000.0f));
+    CHECK_FALSE(m.water_level(lr.f.drawn, X, -40.0f));
+    const Fine low = fine(16, 4000, [](std::int64_t, std::int64_t) { return -3000; });
+    const std::optional<float> sea = m.water_level(low.drawn, X, -40.0f);
+    REQUIRE(sea);
+    CHECK(*sea == 0.0f);
+    // The triangle rule: vertices whose uncarved field is below 0 drop it.
+    const WaterMeshData a = inland_tile(m, lr.f.field, 0, 0, 0);
+    const WaterMeshData b = inland_tile(m, [](int, int) { return std::int64_t{-1}; }, 0, 0, 0);
+    CHECK_FALSE(a.indices.empty());
+    CHECK(b.indices.empty());
+    const WaterMeshData c = inland_tile(m, lr.f.field, 0, 0, 1);
+    CHECK(c.vertex_count() < a.vertex_count());
+    for (std::size_t k = 0; k < c.vertex_count(); ++k) {
+        const double x = (static_cast<double>(c.positions[3 * k]) * 1000.0 - static_cast<double>(m.grid.origin_mm)) / 16000.0;
+        CHECK(std::fabs(x - std::round(x)) < 1e-6);
+    }
+}
+
+TEST_CASE("U159 (spec U152): bed paint and the wet band") {
+    LakeRiver lr;
+    const WaterModel& m = lr.m;
+    const Piece& p = piece_of(m.net, lr.g.at(6, 8));
+    const std::int64_t hc = width_at(p, piece_hit(p, p.p[2])) / 2;
+    BedPaint b = bed_paint(m, p.p[2]);
+    CHECK(b.kind == BedPaint::Kind::base);
+    CHECK(b.rgb == GRAVEL_RGB);
+    b = bed_paint(m, {p.p[2].x, p.p[2].z + hc + 1000});
+    CHECK(b.kind == BedPaint::Kind::overlay);
+    CHECK(b.blend == 128);
+    CHECK(bed_paint(m, {p.p[2].x, p.p[2].z + hc + 3000}).kind == BedPaint::Kind::none);
+    std::uint32_t control = (2u << 27) | (2u << 22);
+    std::uint8_t rgba[4] = {200, 200, 200, 128};
+    const int xf = static_cast<int>((p.p[2].x - m.grid.origin_mm) / m.grid.s_mm);
+    const int yf = static_cast<int>((p.p[2].z - m.grid.origin_mm) / m.grid.s_mm);
+    apply_water_ground(m, xf, yf, 50000, &control, rgba);
+    CHECK(control == ((13u << 27) | (13u << 22)));
+    CHECK(rgba[0] == wet_byte(0x7A, 191));
+    CHECK(rgba[3] == 128);
+    Grid dry;
+    const WaterInputs di = dry.inputs();
+    const Fine f = fine(16, 4000, [](std::int64_t, std::int64_t) { return 5000; });
+    const WaterModel dm = model(di, f);
+    CHECK(wet_band_m(dm, 3, 3, 300) == 191);
+    CHECK(wet_band_m(dm, 3, 3, 550) == 191 + 32);
+    CHECK(wet_band_m(dm, 3, 3, 800) == 255);
+    CHECK(wet_band_m(dm, 3, 3, 801) == 255);
+    std::uint32_t c2 = 0x12345678u;
+    std::uint8_t px[4] = {100, 100, 100, 7};
+    apply_water_ground(dm, 3, 3, 400, &c2, px);
+    CHECK(c2 == 0x12345678u);  // the control is unchanged by the band
+    CHECK(px[0] == wet_byte(100, wet_band_m(dm, 3, 3, 400)));
+    SUBCASE("ribbon bed blend") {
+        Grid g = straight(1, 9, static_cast<std::uint32_t>(T), 1);
+        const WaterInputs in = g.inputs();
+        const WaterModel rm = model(in, f);
+        const Piece& rp = piece_of(rm.net, g.at(1, 8));
+        REQUIRE(rp.kind == PieceKind::ribbon);
+        const BedPaint rb = bed_paint(rm, rp.p[0]);
+        CHECK(rb.kind == BedPaint::Kind::overlay);
+        CHECK(rb.blend == static_cast<std::uint32_t>(128 * 400 / 4000));
+        const int rx = static_cast<int>((rp.p[0].x - rm.grid.origin_mm) / 4000);
+        const int ry = static_cast<int>((rp.p[0].z - rm.grid.origin_mm) / 4000);
+        std::uint32_t rock = (9u << 27) | (11u << 22) | (255u << 14);
+        apply_water_ground(rm, rx, ry, 50000, &rock, nullptr);
+        CHECK(rock == ((9u << 27) | (11u << 22) | (255u << 14)));  // a stronger overlay keeps its slot
+        std::uint32_t plain = (2u << 27) | (2u << 22);
+        apply_water_ground(rm, rx, ry, 50000, &plain, nullptr);
+        CHECK(plain == ((2u << 27) | (13u << 22) | (12u << 14)));
+        CHECK(wet_band_m(rm, rx, ry, 50000) == static_cast<std::uint32_t>(255 - 64 * 400 / 4000));
+    }
+}
+
+TEST_CASE("U160 (spec U153): what stays out of the water") {
+    CHECK(filter_keeps(FilterKind::tree, FilterPoint{}));
+    FilterPoint p;
+    p.depth = -0.4f;
+    CHECK_FALSE(filter_keeps(FilterKind::tree, p));
+    CHECK(filter_keeps(FilterKind::cover, p));
+    p.depth = -0.6f;
+    CHECK(filter_keeps(FilterKind::tree, p));
+    p.depth = 0.5f;
+    CHECK_FALSE(filter_keeps(FilterKind::cover, p));
+    CHECK(filter_keeps(FilterKind::reed, p));
+    p.depth = 0.61f;
+    CHECK_FALSE(filter_keeps(FilterKind::reed, p));
+    CHECK(filter_keeps(FilterKind::boulder, p));
+    FilterPoint sea;
+    sea.depth = 0.1f;
+    sea.on_sea = true;
+    CHECK_FALSE(filter_keeps(FilterKind::reed, sea));
+    FilterPoint ch;
+    ch.channel = std::array<std::int64_t, 2>{5000 + 1499, 5000};
+    CHECK_FALSE(filter_keeps(FilterKind::tree, ch));
+    ch.channel = std::array<std::int64_t, 2>{5000 + 1500, 5000};
+    CHECK(filter_keeps(FilterKind::tree, ch));
+    FilterPoint rb;
+    rb.ribbon = std::array<std::int64_t, 2>{200 + 599, 200};
+    CHECK_FALSE(filter_keeps(FilterKind::tree, rb));
+    rb.ribbon = std::array<std::int64_t, 2>{200 + 600, 200};
+    CHECK(filter_keeps(FilterKind::tree, rb));
+    rb.ribbon = std::array<std::int64_t, 2>{199, 200};
+    CHECK_FALSE(filter_keeps(FilterKind::cover, rb));
+    rb.ribbon = std::array<std::int64_t, 2>{99, 200};
+    CHECK_FALSE(filter_keeps(FilterKind::reed, rb));
+    rb.ribbon = std::array<std::int64_t, 2>{100, 200};
+    CHECK(filter_keeps(FilterKind::reed, rb));
+    LakeRiver lr;
+    const WaterFilter wf{&lr.m, &lr.f.drawn};
+    const Piece& q = piece_of(lr.m.net, lr.g.at(6, 8));
+    const float X = static_cast<float>(q.p[2].x) / 1000.0f;
+    const float Z = static_cast<float>(q.p[2].z) / 1000.0f;
+    CHECK_FALSE(wf.keep(FilterKind::tree, X, Z));
+    CHECK(wf.keep(FilterKind::boulder, X, Z));
+    CHECK(wf.keep(FilterKind::tree, X, Z - 40.0f));
+}
+
+TEST_CASE("U161 (spec U154): camera floors and wading") {
+    CHECK(fly_floor_ground(10.0f, std::nullopt, 2.0f) == 10.0f);
+    CHECK(fly_floor_ground(10.0f, 12.0f, 2.0f) == doctest::Approx(10.3f));
+    CHECK(fly_floor_ground(10.0f, 10.5f, 2.0f) == 10.0f);
+    CHECK(wade_support(10.0f, 11.0f) == 10.0f);
+    CHECK(wade_support(10.0f, 12.0f) == doctest::Approx(10.6f));
+    CHECK(wade_support(10.0f, std::nullopt) == 10.0f);
+    CHECK(marker_ground(10.0f, 10.5f) == 10.5f);
+    CHECK(marker_ground(10.0f, 9.0f) == 10.0f);
+}
+
+TEST_CASE("U162 (spec U155): water_alpha and colours") {
+    const float want[4][3] = {{0.10f, 0.28f, 0.63f}, {0.14f, 0.39f, 0.78f}, {0.18f, 0.49f, 0.86f}, {0.26f, 0.63f, 0.95f}};
+    const float t[3] = {0.3f, 1.0f, 3.0f};
+    for (int k = 0; k < 4; ++k) {
+        for (int i = 0; i < 3; ++i) {
+            CHECK(std::fabs(water_absorb(static_cast<WaterLook>(k), t[i]) - want[k][i]) <= 0.005f);
+        }
+    }
+    CHECK(water_alpha(WaterLook::lake, 0.0f, 1.0f, 1.0f) == 0.0f);
+    CHECK(water_alpha(WaterLook::sea, 10.0f, 0.02f, 0.5f) == doctest::Approx(0.5f * std::min(1.0f, water_absorb(WaterLook::sea, 10.0f) + 0.012f)));
+    CHECK(ribbon_alpha(0.02f, 1.0f) == doctest::Approx(0.312f));
+    CHECK(ribbon_alpha(1.0f, 1.0f) == doctest::Approx(0.9f));
+    CHECK(water_fresnel(1.0f) == doctest::Approx(0.02f));
+    CHECK(water_colour(WaterLook::river, 0.0f, 0)[0] == doctest::Approx(0x5E / 255.0f));
+    CHECK(water_colour(WaterLook::sea, 1000.0f, 0x183878)[2] == doctest::Approx(0x78 / 255.0f));
+    CHECK(far_sea_weight(3000.0f) == 0.0f);
+    CHECK(far_sea_weight(6000.0f) == doctest::Approx(0.5f));
+    CHECK(far_sea_weight(9000.0f) == 1.0f);
+    CHECK(ribbon_roughness(0.37f, 0.37f) == doctest::Approx(0.10f));
+    CHECK(ribbon_roughness(3.0f, 0.37f) == doctest::Approx(0.22f));
+    CHECK(WATER_COLOURS[3].shallow == 0x6E6844u);
+    CHECK(WATER_COLOURS[1].deep == 0x1C3440u);
+}
+
+TEST_CASE("U163 (spec U156): options, places and texts") {
+    CHECK(parse_look_v3d11("water"));
+    CHECK_FALSE(parse_look_v3d11("sea"));
+    CHECK(look_v3d11_refusal("sea") == "--look-v3d11 sea: water");
+    CHECK(parse_at_water("join") == AtWater::join);
+    CHECK_FALSE(parse_at_water("pond"));
+    CHECK(at_water_refusal("pond") == "--at-water pond: beach, river, lake, mouth, stream or join");
+    CHECK(parse_water_time("0"));
+    CHECK(parse_water_time("3600"));
+    CHECK_FALSE(parse_water_time("3601"));
+    CHECK(water_time_refusal("x") == "--water-time x: 0 to 3600");
+    CHECK_FALSE(parse_water_fade("299"));
+    CHECK(*parse_water_fade("800") == 800.0f);
+    CHECK(water_fade_refusal("1") == "--water-fade 1: 300 to 3000");
+    CHECK(parse_water_glint_soft("soft") == true);
+    CHECK(parse_water_glint_soft("sharp") == false);
+    CHECK_FALSE(parse_water_glint_soft("dull"));
+    CHECK(water_glint_refusal("dull") == "--water-glint dull: sharp or soft");
+    CHECK(std::string(AT_WATER_CONFLICT).find("--at-water cannot be combined with --at,") == 0);
+    CHECK(water_hud_text(1.25f, "river class 6", std::nullopt) == ", water 1.2 m deep (river class 6)");
+    CHECK(water_hud_text(std::nullopt, "", 0.4f) == ", stream 0.4 m wide");
+    CHECK(water_hud_text(-1.0f, "", std::nullopt).empty());
+    SUBCASE("places") {
+        LakeRiver lr;
+        lr.g.e[lr.g.at(11, 7)] = 20;
+        const WaterInputs in = lr.g.inputs();
+        const std::optional<WaterPlace> beach = at_water_place(AtWater::beach, in, lr.m);
+        REQUIRE(beach);
+        CHECK(beach->x == 11);
+        CHECK(beach->y == 7);
+        CHECK(beach->heading_deg == doctest::Approx(90.0f));
+        const std::optional<WaterPlace> river = at_water_place(AtWater::river, in, lr.m);
+        REQUIRE(river);
+        CHECK(river->x == 8);
+        CHECK(river->y == 8);
+        CHECK(river->cam_z < static_cast<float>(cell_centre_mm(16, 8, 8).z) / 1000.0f);  // left of an eastward flow: north
+        CHECK(river->heading_deg == doctest::Approx(180.0f));
+        const std::optional<WaterPlace> mouth = at_water_place(AtWater::mouth, in, lr.m);
+        REQUIRE(mouth);
+        CHECK(mouth->x == 6);
+        CHECK(mouth->heading_deg == doctest::Approx(90.0f));
+        const std::optional<WaterPlace> lake = at_water_place(AtWater::lake, in, lr.m);
+        REQUIRE(lake);
+        CHECK(lake->x == 1);
+        CHECK(lake->y == 7);  // (1, 7) and (1, 9) tie on distance; the smaller row
+        CHECK(lake->heading_deg == doctest::Approx(180.0f));
+        CHECK_FALSE(at_water_place(AtWater::join, in, lr.m));
+        CHECK(at_water_line(AtWater::stream, std::nullopt) == "at-water stream: none in this world");
+        CHECK(at_water_line(AtWater::river, river) == "at-water river: cell (8, 8), heading 180");
+        CHECK(water_status_text(lr.m) ==
+              "water: sea, 1 lakes, 11 river pieces (10 channel, 1 ribbon; classes 1 to 6), wind toward NE (assumed)");
+    }
+}
+
+TEST_CASE("U164 (spec U157): the normal texture") {
+    const std::vector<std::uint8_t> tex = water_normal_texture();
+    REQUIRE(tex.size() == 4u * 256u * 256u);
+    for (std::size_t k = 0; k < tex.size(); k += 4) {
+        const double x = (tex[k] - 128) / 127.0, y = (tex[k + 1] - 128) / 127.0, z = (tex[k + 2] - 128) / 127.0;
+        CHECK(std::fabs(std::sqrt(x * x + y * y + z * z) - 1.0) <= 3.0 / 127.0);
+        CHECK(tex[k + 3] == 255);
+    }
+    int edge = 0;
+    int inner = 0;
+    for (int x = 0; x < 256; ++x) {
+        edge = std::max(edge, std::abs(tex[static_cast<std::size_t>(4 * x)] - tex[static_cast<std::size_t>(4 * (255 * 256 + x))]));
+        for (int y = 1; y < 256; ++y) {
+            inner = std::max(inner, std::abs(tex[static_cast<std::size_t>(4 * (y * 256 + x))] - tex[static_cast<std::size_t>(4 * ((y - 1) * 256 + x))]));
+        }
+    }
+    CHECK(edge <= inner);
+    MESSAGE("water normal texture FNV-1a 64: " << fnv1a64(tex.data(), tex.size()));
+}
+
+TEST_CASE("U165 (spec U158): the taper") {
+    Grid g;
+    g.riv(2, 2, 0, 1, 489);  // a source, east
+    g.riv(3, 2, 1, 1, 500);  // south-east (diagonal)
+    g.riv(4, 3, 0, 1, 520);
+    g.riv(4, 2, 2, 1, 490);  // a second source, south into (4, 3)
+    g.ocean(5, 3);
+    const WaterInputs in = g.inputs();
+    const RiverNet net = trace_rivers(in, build_lakes(in), 4000);
+    CHECK(net.threshold == 489);
+    CHECK(net.u_out[g.at(2, 2)] == HALF_ORTH_MM);
+    CHECK(net.u_out[g.at(3, 2)] == HALF_ORTH_MM + HALF_ORTH_MM + HALF_DIAG_MM);
+    const std::int64_t via_diag = net.u_out[g.at(3, 2)] + HALF_DIAG_MM + HALF_ORTH_MM;
+    const std::int64_t via_north = net.u_out[g.at(4, 2)] + HALF_ORTH_MM + HALF_ORTH_MM;
+    CHECK(net.u_out[g.at(4, 3)] == std::max(via_diag, via_north));
+    CHECK(piece_of(net, g.at(2, 2)).w_in == 400);
+    CHECK(node_width_mm(489, 489, TAPER_MM) == 2000);
+    CHECK(node_width_mm(489, 489, 10 * TAPER_MM) == 2000);
+    for (const Piece& p : net.pieces) {
+        CHECK(p.w_out >= p.w_in);
+    }
+    LakeRiver lr;
+    CHECK(piece_of(lr.m.net, lr.g.at(2, 8)).w_in == node_width_mm(T * 64 + 2, T, TAPER_MM));
+}
+
+TEST_CASE("U166 (spec U159): ribbon sections") {
+    Piece p;
+    p.p = {PointMm{0, 0}, PointMm{5500, 1500}, PointMm{11000, 3000}, PointMm{16500, 6000}, PointMm{22000, 9500}};
+    FieldGrid grid;
+    grid.v = 64;
+    grid.s_mm = 4000;
+    grid.origin_mm = -128000;
+    const std::vector<PointMm> s = ribbon_sections(p, grid);
+    CHECK(s.front() == p.p[0]);
+    CHECK(s.back() == p.p[4]);
+    CHECK(std::count(s.begin(), s.end(), p.p[4]) == 1);
+    for (std::size_t i = 1; i < s.size(); ++i) {
+        CHECK(std::hypot(static_cast<double>(s[i].x - s[i - 1].x), static_cast<double>(s[i].z - s[i - 1].z)) <= 1000.0);
+    }
+    std::set<std::int64_t> xs;
+    for (const PointMm& q : s) {
+        if ((q.x - grid.origin_mm) % 4000 == 0) {
+            xs.insert(q.x);
+        }
+    }
+    for (std::int64_t x = 4000; x < 22000; x += 4000) {
+        CHECK(xs.count(x) == 1);
+    }
+    int diag = 0;
+    for (const PointMm& q : s) {
+        diag += ((q.x - q.z) % 4000 == 0) ? 1 : 0;
+    }
+    CHECK(diag >= 3);
+    const Fine f = fine(16, 4000, [](std::int64_t x, std::int64_t z) { return 3000 + x / 7 + z / 11; });
+    const GroundFn ground = [&f](float X, float Z) { return ground_drawn(f.drawn, X, Z); };
+    for (const PointMm& q : s) {
+        const RibbonSection rs = ribbon_across(q, {0.0f, -1.0f}, 200, 1.0f, ground, 0);
+        CHECK(rs.pos[2][1] == doctest::Approx(ground(rs.pos[2][0], rs.pos[2][2]) + RIBBON_LIFT_M));
+    }
+}
+
+TEST_CASE("U167 (spec U160): ribbon across") {
+    const GroundFn slope = [](float X, float) { return X; };  // 1:1 across, rising with the normal
+    const RibbonSection rs = ribbon_across({0, 0}, {1.0f, 0.0f}, 300, 0.8f, slope, 0);
+    const float offs[5] = {-0.45f, -0.30f, 0.0f, 0.30f, 0.45f};
+    const float alpha[5] = {0.0f, 0.8f, 0.8f, 0.8f, 0.0f};
+    for (std::size_t i = 0; i < 5; ++i) {
+        CHECK(rs.pos[i][0] == doctest::Approx(offs[i]));
+        CHECK(rs.alpha[i] == doctest::Approx(alpha[i]));
+        CHECK(rs.pos[i][1] <= slope(rs.pos[i][0], 0.0f) + RIBBON_LIFT_M + 1e-6f);
+    }
+    CHECK(rs.pos[4][1] == doctest::Approx(rs.pos[2][1] + 0.5f * 0.45f));
+    CHECK(rs.pos[0][1] == doctest::Approx(-0.45f + RIBBON_LIFT_M));
+    CHECK(ribbon_speed(1, 1.0f, 1.0f) == doctest::Approx(3.0f));
+    CHECK(ribbon_speed(1, 0.0f, 1.0f) == doctest::Approx(0.37f));
+    const RibbonSection l1 = ribbon_across({0, 0}, {1.0f, 0.0f}, 300, 1.0f, slope, 1);
+    CHECK(l1.count == 3);
+    CHECK(l1.alpha[1] == 1.0f);
+    CHECK(l1.alpha[0] == 0.0f);
+    CHECK(l1.pos[1][1] == doctest::Approx(RIBBON_LIFT_LOD1_M));
+}
+
+TEST_CASE("U168 (spec U161): ribbon ends, the entry cross-fade and the bands") {
+    Grid g;
+    for (int x = 0; x <= 13; ++x) {
+        g.riv(x, 8, 0, 1, static_cast<std::uint32_t>(1024 * T + x));
+    }
+    g.accum[g.at(0, 8)] = static_cast<std::uint32_t>(T);
+    g.ocean(14, 8);
+    g.ocean(15, 8);
+    const WaterInputs in = g.inputs();
+    const Fine f = fine(16, 2000, [](std::int64_t x, std::int64_t) { return 9000 - x / 20; });
+    const WaterModel m = model(in, f);
+    const Piece* entry = nullptr;
+    for (const Piece& p : m.net.pieces) {
+        if (p.kind == PieceKind::entry) {
+            entry = &p;
+        }
+    }
+    REQUIRE(entry != nullptr);
+    const PieceHit hi = piece_hit(*entry, entry->p[0]);
+    CHECK(entry->w_in == width_at(*entry, hi));
+    CHECK(2 * (width_at(*entry, hi) / 2) >= entry->w_in - 1);  // ribbon w(I) and channel 2 hc agree within 1 mm
+    // The upstream ribbon ends at the same node: its w_out is the entry's w_in.
+    const Piece& up = piece_of(m.net, static_cast<std::size_t>(entry->from));
+    CHECK(up.w_out == entry->w_in);
+    CHECK(up.p[4] == entry->p[0]);
+    // The entry's strip: alpha 1 at P0 falling to 0 at P2.
+    const WaterMeshData d = ribbon_tile(m, f.drawn, 0, 0, 2, 0);
+    REQUIRE_FALSE(d.indices.empty());
+    bool zero_at_p2 = false;
+    bool one_at_p0 = false;
+    const float p2x = static_cast<float>(entry->p[2].x) / 1000.0f;
+    const float p0x = static_cast<float>(entry->p[0].x) / 1000.0f;
+    for (std::size_t k = 0; k < d.vertex_count(); k += 5) {
+        if (std::fabs(d.positions[3 * (k + 2)] - p2x) < 1e-3f) {
+            zero_at_p2 = zero_at_p2 || d.alpha[k + 2] == 0.0f;
+        }
+        if (std::fabs(d.positions[3 * (k + 2)] - p0x) < 1e-3f) {
+            one_at_p0 = one_at_p0 || d.alpha[k + 2] == 1.0f;
+        }
+    }
+    CHECK(zero_at_p2);
+    CHECK(one_at_p0);
+    // Under the sea: no ribbon centre where the water level reaches the ground.
+    Grid sg = straight(2, 6, static_cast<std::uint32_t>(T), 1);
+    const WaterInputs sin = sg.inputs();
+    const Fine sf = fine(16, 4000, [](std::int64_t x, std::int64_t) { return x < -36000 ? 4000 : -2000; });
+    const WaterModel sm = model(sin, sf);
+    const WaterMeshData r = ribbon_tile(sm, sf.drawn, 0, 0, 0, 0);
+    REQUIRE_FALSE(r.indices.empty());
+    bool faded = false;
+    for (std::size_t k = 0; k + 4 < r.vertex_count(); k += 5) {
+        const float X = r.positions[3 * (k + 2)];
+        const float Z = r.positions[3 * (k + 2) + 2];
+        const std::optional<float> lv = sm.water_level(sf.drawn, X, Z);
+        CHECK_FALSE((lv && *lv >= ground_drawn(sf.drawn, X, Z)));
+        faded = faded || (r.alpha[k + 2] > 0.0f && r.alpha[k + 2] < 1.0f);
+    }
+    CHECK(faded);  // the 4 m fade before the drop
+    Piece bp;
+    bp.w_out = 999;
+    CHECK(ribbon_band(bp) == 0);
+    bp.w_out = 1000;
+    CHECK(ribbon_band(bp) == 1);
+    bp.w_out = 3000;
+    CHECK(ribbon_band(bp) == 2);
+    CHECK(ribbon_band_range(0, false) == 600.0f);
+    CHECK(ribbon_band_range(1, false) == 1500.0f);
+    CHECK(ribbon_band_range(2, false) == 2500.0f);
+    CHECK(ribbon_band_range(0, true) == 400.0f);
+    CHECK(ribbon_band_range(1, true) == 800.0f);
+    CHECK(ribbon_band_range(2, true) == 1200.0f);
+    const WaterMeshData l1 = ribbon_tile(sm, sf.drawn, 0, 0, 0, 1);
+    CHECK(l1.vertex_count() % 3 == 0);
+    CHECK(l1.vertex_count() < r.vertex_count());
+}
