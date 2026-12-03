@@ -612,6 +612,16 @@ target_sources(worldgen-tests PRIVATE
     history/history_vassalage_property_a_test.cpp
     history/history_vassalage_property_b_test.cpp
 )
+# Vassalage follow-ups (spec FA-01a r1, generator 0.35.0, schema 16, report v16): data, templates, notes, reader
+# checks V9 (amended) and V14, report v16 on fixtures H24 at v16 and H25 (reference/fa_01a_h25_fixture.py) in the
+# fa01a file; the formula vectors (golden/fa-01a-vassalage.txt, run before integration) and the invariants of 6 with
+# FA-01 18 on vassalage-small and shipped worlds, I0, determinism and resume in the property file. Names and the
+# switch are in history/fa_01a_api.hpp (UNMAPPED_FA01A_API and generator 0.35.0; until then the cases that need
+# 0.35.0 return at their start). Slow cases in the suite "vassalage-fa01a-slow" (run by slow-vassalage).
+target_sources(worldgen-tests PRIVATE
+    history/history_vassalage_fa01a_test.cpp
+    history/history_vassalage_fa01a_property_test.cpp
+)
 # Conflict balance (spec P3-09, generator 0.18.0; P3-06 r9 20, P3-05 r8 21,
 # P3-01 r9 3.2, P3-07 r8 21): the 0.18.0 data and kinds 32 and 33, the [stats]
 # keys of P3-07 r8 21.5 and the weariness check on hand-made logs, the seams
@@ -806,6 +816,8 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD vassalage-golden 40 "*history_vassalage_golden_test.cpp"
     SHARD vassalage-property-a 80 "*history_vassalage_property_a_test.cpp"
     SHARD vassalage-property-b 80 "*history_vassalage_property_b_test.cpp"
+    SHARD vassalage-fa01a 60 "*history_vassalage_fa01a_test.cpp"
+    SHARD vassalage-fa01a-property 80 "*history_vassalage_fa01a_property_test.cpp"
     REST other 13
     # The *-slow suites (label slow; ctest --preset <p>-slow). Costs: seconds
     # per file group under linux-gcc-release, measured 2026-11-21 at 0.18.0
