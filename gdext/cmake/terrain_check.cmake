@@ -152,9 +152,13 @@ endif()
 # 12.2: and every run of V3D-01 to V3D-06 V3D-06's textures and light.
 set(_old --textures generated --look-v3d06 all)
 set(_off --ground-detail off --no-boulders ${_old})
+# V3D-12 (part 1): every run of V3D-01 to V3D-11 shows V3D-11's water
+# (--look-v3d11 water: the coarse heights with lake depths, the painted water
+# and no carving, filter or floors), so its items stand as written; the water
+# checks of V3D-12 come with part 2.
 function(detail_check label dir expect)
     run_step("terrain check, ${label}" "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn
-        -- "${WORK_DIR}/${dir}/world.db" --check "${WORK_DIR}/${dir}" --expect-terrain3d ${expect} ${ARGN})
+        -- "${WORK_DIR}/${dir}/world.db" --check "${WORK_DIR}/${dir}" --expect-terrain3d ${expect} --look-v3d11 water ${ARGN})
     if(NOT STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: PASS")
         message(FATAL_ERROR "terrain check: the preview did not report UNMAPPED-TERRAIN-CHECK: PASS for the ${label}")
     endif()
