@@ -215,6 +215,7 @@ struct VrSummary {
     std::string adapter;
     std::string runtime;
     std::vector<VrFrame> frames;
+    int shots = 0;  // headset feedback 4 (Q): pictures saved with the Y button
 };
 // own = max(main + render cpu, gpu).
 [[nodiscard]] constexpr std::uint64_t vr_own_us(const VrFrame& f) noexcept {

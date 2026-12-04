@@ -427,7 +427,7 @@ std::string vr_summary_line(const VrSummary& v) {
     s += "; main median " + m(percentile(main, 50)) + ", p95 " + m(percentile(main, 95)) + " ms";
     s += "; render cpu median " + m(percentile(render, 50)) + ", p95 " + m(percentile(render, 95)) + " ms";
     s += "; own over 11.1 " + num(own_over) + "; interval over 16.7 " + num(over_16_7) + ", over 22.2 " + num(over_22_2) + " (excused " +
-         num(excused) + ")";
+         num(excused) + "); shots " + std::to_string(v.shots);
     return s;
 }
 

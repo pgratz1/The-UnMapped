@@ -14,7 +14,8 @@
 # fix and exits 2; it never changes the setting itself); the NVIDIA GPU
 # when nvidia-smi exists; then the run, its output to the terminal and to
 # ~/.cache/the-unmapped/out/vr/<date>-<time>.log (under UNMAPPED_BUILD_ROOT
-# when set). --dry-run does the checks and prints the command instead of
+# when set); pictures taken with the left controller's Y button go to
+# out/vr/shots/ beside the logs. --dry-run does the checks and prints the command instead of
 # running it, and writes nothing. Exit status: Godot's, or 2 for a check.
 #
 # Started from a Steam shortcut, Steam's LD_PRELOAD (its overlay) and the
@@ -36,7 +37,7 @@ while [ $# -gt 0 ]; do
         --preset) preset=$2; shift 2 ;;
         --build-dir) build_dir=$2; shift 2 ;;
         --dry-run) dry=1; shift ;;
-        -h|--help) sed -n '2,27p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,28p' "$0"; exit 0 ;;
         --) shift; break ;;
         -*) echo "vr_view.sh: unknown option $1 (the world file comes before the viewer options)" >&2; exit 2 ;;
         *) break ;;
@@ -108,7 +109,9 @@ if command -v pgrep >/dev/null 2>&1 && ! pgrep -x vrserver >/dev/null 2>&1; then
 fi
 
 # 4. The GPU, and Steam's environment (W73).
-set -- "$godot" --xr-mode on --resolution 960x540 --path "$game" res://viewer3d/terrain_preview.tscn -- "$world" --vr "$@"
+# Headset feedback 4 (Q): the left controller's Y button saves a picture into
+# <root>/out/vr/shots/ (made on the first press).
+set -- "$godot" --xr-mode on --resolution 960x540 --path "$game" res://viewer3d/terrain_preview.tscn -- "$world" --vr --vr-shot-dir "$root/out/vr/shots" "$@"
 if command -v nvidia-smi >/dev/null 2>&1; then
     set -- env __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia __VK_LAYER_NV_optimus=NVIDIA_only "$@"
 fi

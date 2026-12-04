@@ -386,11 +386,64 @@ TEST_CASE("U140 vr_summary_line") {
           "UNMAPPED-VR v1: map 1024 quality vr eye 2016x2240 refresh 90 gpu \"GPU X\" runtime \"SteamVR/OpenXR 2.7.4\": frames 100, "
           "seconds 1.1; interval median 11.1, p95 11.1, p99 30.0, max 30.0 ms; own median 4.4, p95 4.9, p99 12.0 ms; gpu median 4.4, "
           "p95 4.9 ms; main median 2.0, p95 2.0 ms; render cpu median 1.0, p95 1.0 ms; own over 11.1 3; interval over 16.7 4, "
-          "over 22.2 3 (excused 1)");
+          "over 22.2 3 (excused 1); shots 0");
     // No counted frame.
     VrSummary e = v;
     e.frames = {frame(30000, 0, 0, 0, false)};
     CHECK(vr_summary_line(e).find(": frames 0, seconds 0.0; interval median 0.0") != std::string::npos);
     CHECK(vr_own_us(frame(1, 3, 4, 6)) == 7);
     CHECK(vr_own_us(frame(1, 3, 4, 8)) == 8);
+}
+
+// Headset feedback 4 (Q): the screenshot button's plain rules.
+TEST_CASE("U154 the VR screenshot button: edge, rate, file name, line, option") {
+    VrShotGate g;
+    CHECK(!vr_shot_press(g, false, 0.0));
+    CHECK(vr_shot_press(g, true, 0.1));    // the press edge
+    CHECK(!vr_shot_press(g, true, 0.2));   // held: no edge
+    CHECK(!vr_shot_press(g, false, 0.3));
+    CHECK(!vr_shot_press(g, true, 0.6));   // an edge within 1 s: dropped
+    CHECK(!vr_shot_press(g, false, 1.2));
+    CHECK(vr_shot_press(g, true, 1.7));    // 1.6 s after the first
+    CHECK(!vr_shot_press(g, false, 1.8));
+    CHECK(!vr_shot_press(g, true, 2.69));  // 0.99 s after the last shot
+    CHECK(!vr_shot_press(g, false, 2.8));
+    CHECK(vr_shot_press(g, true, 2.71 + 0.1));
+
+    CHECK(vr_shot_file_name(2026, 12, 3, 9, 5, 7, 1) == "20261203-090507-01.png");
+    CHECK(vr_shot_file_name(2026, 1, 31, 23, 59, 59, 123) == "20260131-235959-123.png");
+    CHECK(vr_shot_height(2368, 2536) == 1372);  // 1370.8 rounded, then even
+    CHECK(vr_shot_height(1024, 1024) == 1280);
+    CHECK(vr_shot_height(0, 0) == 720);
+
+    CHECK(vr_heading_deg({0.0, 0.0, -1.0}) == doctest::Approx(0.0));
+    CHECK(vr_heading_deg({1.0, 0.0, 0.0}) == doctest::Approx(90.0));
+    CHECK(vr_heading_deg({0.0, 0.0, 1.0}) == doctest::Approx(180.0));
+    CHECK(vr_heading_deg({-1.0, 0.0, 0.0}) == doctest::Approx(270.0));
+    CHECK(vr_pitch_deg({0.0, 1.0, -1.0}) == doctest::Approx(45.0));
+    CHECK(vr_pitch_deg({0.0, -0.5, -0.866025}) == doctest::Approx(-30.0).epsilon(1e-4));
+
+    VrShotPlace p;
+    p.head = {123.44, 56.75, -890.06};
+    p.forward = {0.0, -0.5, -0.866025};  // north, 30 degrees down
+    p.cell_x = 263;
+    p.cell_y = 200;
+    p.above = 1.73;
+    CHECK(vr_shot_line("/r/out/vr/shots/20261203-090507-01.png", p) ==
+          "vr: shot /r/out/vr/shots/20261203-090507-01.png: head 123.4 56.8 -890.1 m, cell 263 200, heading 0, pitch -30; return with "
+          "--at 263 200 --heading 0 --above 1.7 (flat: also --pitch -30)");
+    p.forward = {-0.0001, 0.0, -1.0};  // 359.99 rounds to 0
+    CHECK(vr_shot_line("f.png", p).find("heading 0, pitch 0;") != std::string::npos);
+
+    VrOptions o = parse_vr_options({"/w.db", "--vr", "--vr-shot-dir", "/r/out/vr/shots"});
+    CHECK(o.shot_dir == "/r/out/vr/shots");
+    CHECK(o.lines.empty());
+    CHECK(std::find(o.args.begin(), o.args.end(), std::string("--vr-shot-dir")) == o.args.end());
+    o = parse_vr_options({"/w.db", "--vr", "--vr-shot-dir"});
+    CHECK(o.shot_dir.empty());
+    REQUIRE(o.lines.size() == 1);
+    CHECK(o.lines[0] == "--vr-shot-dir needs a directory");
+    o = parse_vr_options({"/w.db", "--vr-shot-dir", "/d"});
+    REQUIRE(o.lines.size() == 1);
+    CHECK(o.lines[0] == "--vr-shot-dir needs --vr");
 }

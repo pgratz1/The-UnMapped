@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <numbers>
 
@@ -209,6 +210,19 @@ VrOptions parse_vr_options(const std::vector<std::string>& args) {
         if (a == "--vr") {
             continue;
         }
+        if (a == "--vr-shot-dir") {
+            if (has_one) {
+                ++i;
+            }
+            if (!o.vr) {
+                o.lines.push_back(a + " needs --vr");
+            } else if (next.empty()) {
+                o.lines.push_back("--vr-shot-dir needs a directory");
+            } else {
+                o.shot_dir = next;
+            }
+            continue;
+        }
         if (a == "--vr-move" || a == "--vr-lift" || a == "--vr-eye" || a == "--vr-test-frames") {
             if (has_one) {
                 ++i;
@@ -299,6 +313,65 @@ VrOptions parse_vr_options(const std::vector<std::string>& args) {
         }
     }
     return o;
+}
+
+bool vr_shot_press(VrShotGate& gate, bool held, double now_s) noexcept {
+    const bool edge = held && !gate.was;
+    gate.was = held;
+    if (!edge || now_s - gate.last_s < VR_SHOT_MIN_SECONDS) {
+        return false;
+    }
+    gate.last_s = now_s;
+    return true;
+}
+
+std::string vr_shot_file_name(int year, int month, int day, int hour, int minute, int second, int nn) {
+    char buf[64];
+    std::snprintf(buf, sizeof buf, "%04d%02d%02d-%02d%02d%02d-%02d.png", year, month, day, hour, minute, second, nn);
+    return buf;
+}
+
+int vr_shot_height(int eye_w, int eye_h) noexcept {
+    if (eye_w <= 0 || eye_h <= 0) {
+        return 720;
+    }
+    const long long h = (static_cast<long long>(VR_SHOT_WIDTH) * eye_h + eye_w / 2) / eye_w;
+    return static_cast<int>(std::clamp<long long>(h + (h & 1), 2, 4096));
+}
+
+double vr_heading_deg(const VrVec3& f) noexcept {
+    if (std::abs(f.x) < 1e-12 && std::abs(f.z) < 1e-12) {
+        return 0.0;
+    }
+    double h = std::atan2(f.x, -f.z) / DEG;
+    if (h < 0.0) {
+        h += 360.0;
+    }
+    return h >= 360.0 ? h - 360.0 : h;
+}
+
+double vr_pitch_deg(const VrVec3& f) noexcept {
+    const double len = std::sqrt(f.x * f.x + f.y * f.y + f.z * f.z);
+    if (!(len > 0.0)) {
+        return 0.0;
+    }
+    return std::asin(std::clamp(f.y / len, -1.0, 1.0)) / DEG;
+}
+
+std::string vr_shot_line(const std::string& file, const VrShotPlace& p) {
+    // Whole degrees; heading 360 after rounding is 0.
+    long heading = std::lround(vr_heading_deg(p.forward));
+    if (heading >= 360) {
+        heading -= 360;
+    }
+    const long pitch = std::lround(vr_pitch_deg(p.forward));
+    char buf[512];
+    std::snprintf(buf, sizeof buf,
+                  "vr: shot %s: head %.1f %.1f %.1f m, cell %d %d, heading %ld, pitch %ld; return with --at %d %d --heading %ld --above %.1f "
+                  "(flat: also --pitch %ld)",
+                  file.c_str(), p.head.x, p.head.y, p.head.z, p.cell_x, p.cell_y, heading, pitch, p.cell_x, p.cell_y, heading,
+                  std::max(p.above, 0.0), pitch);
+    return buf;
 }
 
 }  // namespace unmapped::terrain

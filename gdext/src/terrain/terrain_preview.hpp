@@ -100,9 +100,12 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <span>
 #include <string>
+#include <thread>
+#include <utility>
 #include <vector>
 
 #include <godot_cpp/classes/array_mesh.hpp>
@@ -117,6 +120,7 @@
 #include <godot_cpp/classes/material.hpp>
 #include <godot_cpp/classes/texture2d.hpp>
 #include <godot_cpp/classes/standard_material3d.hpp>
+#include <godot_cpp/classes/sub_viewport.hpp>
 #include <godot_cpp/classes/mesh_instance3d.hpp>
 #include <godot_cpp/classes/multi_mesh_instance3d.hpp>
 #include <godot_cpp/classes/image_texture.hpp>
@@ -128,6 +132,7 @@
 #include <godot_cpp/classes/xr_interface.hpp>
 #include <godot_cpp/classes/xr_origin3d.hpp>
 #include <godot_cpp/variant/aabb.hpp>
+#include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
 #include <godot_cpp/variant/string.hpp>
@@ -969,6 +974,34 @@ private:
     int vr_process_seen_ = 0;                  // S: headless, the second process marks the first frame rendered
     std::atomic<bool> vr_first_rendered_{false};  // S: the watchdog's allowance is 10 s from then, 60 s before
     void vr_mark_first_rendered();
+    // Headset feedback 4 (Q): the screenshot button (left Y). A press puts a
+    // 1280-wide SubViewport camera at the head and renders it once; the next
+    // frame asks for its pixels without a stall (texture_get_data_async);
+    // when they arrive the PNG is written on a worker thread and the frame
+    // loop prints the line and pulses the controller.
+    void vr_shot_button(bool held);
+    void vr_shot_frame();
+    void vr_shot_data(const godot::PackedByteArray& data);  // the async readback's callback
+    void vr_shot_finish(const std::string& error, godot::Ref<godot::Image> image);
+    void vr_shot_drain(bool wait);
+    terrain::VrShotGate vr_shot_gate_;
+    std::atomic<int> vr_shots_{0};      // saved
+    int vr_shot_seq_ = 0;               // asked for (the file's nn)
+    std::vector<int> vr_test_shot_frames_;  // UNMAPPED_VR_TEST_SHOT (test only): frames the button is held
+    godot::SubViewport* vr_shot_vp_ = nullptr;
+    godot::Camera3D* vr_shot_cam_ = nullptr;
+    int vr_shot_stage_ = 0;             // 0 idle, 1 rendering, 2 reading back
+    int vr_shot_wait_ = 0;              // frames in the current stage
+    std::string vr_shot_path_;          // the pending shot's file
+    std::string vr_shot_text_;          // and its line
+    std::uint64_t vr_shot_t0_ = 0;
+    std::uint64_t vr_shot_main_us_ = 0; // main-thread time spent on the pending shot
+    std::mutex vr_shot_m_;
+    bool vr_shot_arrived_ = false;      // under vr_shot_m_
+    godot::PackedByteArray vr_shot_bytes_;  // under vr_shot_m_
+    std::vector<std::thread> vr_shot_workers_;
+    std::size_t vr_shot_drained_ = 0;   // results collected from vr_shot_workers_
+    std::vector<std::pair<std::string, std::string>> vr_shot_done_;  // under vr_shot_m_: (line, error)
     godot::Ref<godot::XRInterface> vr_iface_;
     godot::XROrigin3D* vr_origin_ = nullptr;
     godot::XRCamera3D* vr_head_ = nullptr;

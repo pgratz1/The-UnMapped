@@ -183,6 +183,11 @@ godot::String TerrainPreview::status_text() const {
 }
 
 TerrainPreview::~TerrainPreview() {
+    for (std::thread& t : vr_shot_workers_) {  // headset feedback 4 (Q)
+        if (t.joinable()) {
+            t.join();
+        }
+    }
     // _exit_tree has waited for every task; this is a last guard for a
     // preview freed outside the tree.
     for (NearSlot& slot : near_slots_) {
@@ -199,7 +204,9 @@ void TerrainPreview::_exit_tree() {
     exiting_ = true;
     perf_watchdog_.reset();
     stereo_close();
-    // V3D-11 10: the summary line also when the window is closed.
+    // V3D-11 10: the summary line also when the window is closed (after
+    // the screenshot workers, whose count it holds).
+    vr_shot_drain(true);
     vr_print_summary();
     vr_measure_close();
     if (vr_iface_.is_valid() && vr_iface_->is_initialized()) {
