@@ -157,7 +157,7 @@ TEST_CASE("cli P3-04 15: world-hashes.sh lists sixteen cases, hist-dense-1024 wi
             i = sp + 1;
         }
     }
-    CHECK(cases.size() == 16U);
+    CHECK(cases.size() == 17U);
     CHECK(std::find(cases.begin(), cases.end(), "hist-dense-1024") != cases.end());
 }
 
