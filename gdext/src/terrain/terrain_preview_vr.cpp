@@ -181,7 +181,9 @@ void TerrainPreview::vr_start() {
         const godot::String stall = godot::OS::get_singleton()->get_environment("UNMAPPED_VR_TEST_STALL");
         vr_stall_after_ = stall.is_valid_int() ? static_cast<int>(stall.to_int()) : 0;
     }
-    vr_watchdog_ = std::make_unique<terrain::PerfWatchdog>(terrain::VR_HANG_TIMEOUT_MS, [this](const std::string&) {
+    // Headset feedback 4 (S): 60 s until the first frame is rendered, then 10 s.
+    vr_first_rendered_.store(false);
+    vr_watchdog_ = std::make_unique<terrain::PerfWatchdog>(terrain::VR_FIRST_FRAME_TIMEOUT_MS, [this](const std::string&) {
         std::string summary;
         if (!vr_summary_done_.load()) {
             if (std::optional<std::vector<terrain::VrFrame>> frames = vr_log_.try_copy(500)) {
@@ -191,7 +193,8 @@ void TerrainPreview::vr_start() {
                 summary = terrain::vr_summary_line(s);
             }
         }
-        const std::string report = terrain::vr_hang_report(terrain::VR_HANG_TIMEOUT_MS, summary, vr_log_.size());
+        const bool first = vr_first_rendered_.load();
+        const std::string report = terrain::vr_hang_report(terrain::vr_watchdog_timeout_ms(first), summary, vr_log_.size(), first);
         std::fputs(report.c_str(), stdout);
         std::fflush(stdout);
         std::fflush(stderr);
@@ -286,6 +289,12 @@ void TerrainPreview::vr_process(float dt) {
     // and fed by every frame (a runtime that stops answering blocks the main
     // thread in its frame wait, before the next frame's process).
     if (vr_watchdog_) {
+        // Headset feedback 4 (S): the first frame counts as rendered at its
+        // frame_post_draw (vr_drawn) or, headless (no draw signal), when the
+        // second frame's process starts.
+        if (++vr_process_seen_ >= 2 && headless()) {
+            vr_mark_first_rendered();
+        }
         vr_watchdog_->arm();
         if (vr_stall_after_ > 0 && ++vr_stall_seen_ >= vr_stall_after_) {
             // Test only (T112): UNMAPPED_VR_TEST_STALL=<n> blocks the main
@@ -398,7 +407,16 @@ void TerrainPreview::vr_measure_close() {
     vr_measuring_ = false;
 }
 
+void TerrainPreview::vr_mark_first_rendered() {
+    if (vr_watchdog_ && vr_process_seen_ >= 1 && !vr_first_rendered_.load()) {  // armed: a frame was processed
+        vr_first_rendered_.store(true);
+        vr_watchdog_->set_timeout_ms(terrain::vr_watchdog_timeout_ms(true));
+        vr_watchdog_->beat();
+    }
+}
+
 void TerrainPreview::vr_drawn() {
+    vr_mark_first_rendered();
     const std::uint64_t now = now_usec();
     if (vr_last_draw_ == 0) {
         vr_last_draw_ = now;

@@ -965,6 +965,9 @@ private:
     std::atomic<int> vr_map_n_{0};  // the summary's map for the watchdog's thread
     int vr_stall_after_ = 0;  // UNMAPPED_VR_TEST_STALL (T112, test only)
     int vr_stall_seen_ = 0;
+    int vr_process_seen_ = 0;                  // S: headless, the second process marks the first frame rendered
+    std::atomic<bool> vr_first_rendered_{false};  // S: the watchdog's allowance is 10 s from then, 60 s before
+    void vr_mark_first_rendered();
     godot::Ref<godot::XRInterface> vr_iface_;
     godot::XROrigin3D* vr_origin_ = nullptr;
     godot::XRCamera3D* vr_head_ = nullptr;

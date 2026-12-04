@@ -364,6 +364,10 @@ public:
     void stage(const char* what) noexcept;  // "process", "draw", "between frames"
     void arm() noexcept;                    // also a beat
     void beat() noexcept;                   // a frame completed
+    // Any thread: a new allowance, in force from the next check (headset
+    // feedback 4: the VR watchdog's longer first-frame allowance).
+    void set_timeout_ms(int timeout_ms) noexcept { timeout_ms_.store(timeout_ms); }
+    [[nodiscard]] int timeout_ms() const noexcept { return timeout_ms_.load(); }
     [[nodiscard]] bool fired() const noexcept { return fired_.load(); }
 
 private:
@@ -377,6 +381,7 @@ private:
     std::atomic<bool> armed_{false};
     std::atomic<std::int64_t> last_ms_{0};
     std::atomic<bool> fired_{false};
+    std::atomic<int> timeout_ms_{PERF_HANG_TIMEOUT_MS};
 };
 
 // --- The VR watchdog (headset feedback 2) --------------------------------------
@@ -389,6 +394,13 @@ private:
 // VrFrameLog, which the watchdog thread may copy when the main thread does
 // not hold it within half a second (a short form otherwise).
 inline constexpr int VR_HANG_TIMEOUT_MS = 10000;
+// Headset feedback 4 (S): until the session's first frame is rendered the
+// allowance is 60 s (a heavy scene's first frame on a laptop in a low power
+// state took longer than 10 s); 10 s from then on.
+inline constexpr int VR_FIRST_FRAME_TIMEOUT_MS = 60000;
+[[nodiscard]] constexpr int vr_watchdog_timeout_ms(bool first_frame_rendered) noexcept {
+    return first_frame_rendered ? VR_HANG_TIMEOUT_MS : VR_FIRST_FRAME_TIMEOUT_MS;
+}
 inline constexpr int VR_HANG_EXIT = 4;
 inline constexpr int VR_LOST_EXIT = 5;  // the runtime reported the session lost
 
@@ -408,10 +420,15 @@ private:
 
 // "TerrainPreview: vr: the OpenXR runtime stopped answering (no frame for 10 s); quitting"
 [[nodiscard]] std::string vr_hang_line(int timeout_ms);
+// Before the first rendered frame (S):
+// "TerrainPreview: vr: no first frame was rendered in 60 s; quitting"
+[[nodiscard]] std::string vr_first_frame_line(int timeout_ms);
 // The watchdog's lines (each ending in a newline): the hang line, then the
 // summary line when given (non-empty), else the short form
 // "UNMAPPED-VR v1: watchdog: <frames> frames recorded, no summary".
-[[nodiscard]] std::string vr_hang_report(int timeout_ms, const std::string& summary_line, std::size_t frames);
+// With first_frame_rendered false the first line is vr_first_frame_line.
+[[nodiscard]] std::string vr_hang_report(int timeout_ms, const std::string& summary_line, std::size_t frames,
+                                         bool first_frame_rendered = true);
 // The line of an orderly end the runtime reports: "session loss pending",
 // "instance exiting" or "session stopping".
 [[nodiscard]] std::string vr_end_line(const char* what);

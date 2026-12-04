@@ -901,6 +901,10 @@ over the frames after the near tier and cover first settled, while focussed (als
 - **P, impostor cards by view angle.** The class impostor shader draws an instance's top card only when the head centre (`unmapped_camera`) looks down on the instance's centre by more than 12 degrees (dithered to full at 30) and its side cards only below 75 degrees (full at or below 55), per instance, hidden cards collapsed in the vertex stage, the shadow pass casting with the side cards alone; constants `IMPOSTOR_*_DEG` and `impostor_card_weights` (`species.hpp`), unit test U152.
 - **N and O, grass and trees in boulders.** `rock_footprint.hpp`: a boulder's footprint is the outline of the part of its mesh above the drawn ground, as placed (yaw, tilt, diameter; per draw set the placeholder shape or the real rock model, sampled in 16 directions by 8 height bands), per direction the farthest point. Cover (`cover_candidates`, `cover_candidates_v9`) drops every instance within 10 cm of a footprint; trees, snags and shrubs (`place_candidates`, so the near tier, the far tier, the reed canopy and the pick alike) drop a candidate within its trunk radius (0.45, 0.40, 0.25 and 0.35 m by kind, times its scale). The boulder stays and the plant gives way: every other candidate keeps its own keyed draws, so the result is the same on every run. The far tier's whole-map placement rolls one boulder index per row. Unit tests U146 to U148; check T114 (no tree and no cover inside a footprint round the forest start).
 
+**Headset feedback 4** (2026-12-03):
+
+- **S, the watchdog and a slow first frame.** The watchdog's allowance is 60 s (`VR_FIRST_FRAME_TIMEOUT_MS`) until the session's first frame is rendered (its `frame_post_draw`; headless, the second frame's process), then 10 s as before. When the first allowance runs out the line is `TerrainPreview: vr: no first frame was rendered in 60 s; quitting` (then the summary, exit 4), not the runtime line of J. `PerfWatchdog::set_timeout_ms`. Unit test U153; T112 (a stall after 20 frames) is unchanged.
+
 **The to-verify points (14)** as settled here:
 
 | Id | Outcome |
