@@ -973,6 +973,21 @@ private:
     int vr_stall_seen_ = 0;
     int vr_process_seen_ = 0;                  // S: headless, the second process marks the first frame rendered
     std::atomic<bool> vr_first_rendered_{false};  // S: the watchdog's allowance is 10 s from then, 60 s before
+    // The tour (--tour <file>): right B steps through its places in VR, keys
+    // B and Shift+B in the flat viewer (and in VR from the laptop).
+    std::vector<terrain::TourPlace> tour_;
+    godot::String tour_path_;
+    int tour_pos_ = -1;                  // the place shown last, -1 before the first
+    terrain::TourGate tour_gate_;
+    int tour_key_pending_ = 0;           // VR: +1 or -1 from the keys, taken by the next frame
+    std::vector<int> vr_test_tour_frames_;  // UNMAPPED_VR_TEST_TOUR (test only): frames B is held
+    godot::Label3D* tour_panel_ = nullptr;
+    std::uint64_t tour_panel_until_us_ = 0;
+    void tour_load();                    // at the options: read and parse the file (refusals)
+    void tour_check_cells();             // at the world's opening: every place on the map
+    bool tour_step_flat(int direction);  // keys B / Shift+B without VR
+    void vr_tour_step(terrain::TourStep step, const terrain::VrPose& head);
+    void vr_tour_panel(const std::string& text);
     void vr_mark_first_rendered();
     // Headset feedback 4 (Q): the screenshot button (left Y). A press puts a
     // 1280-wide SubViewport camera at the head and renders it once; the next

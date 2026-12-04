@@ -529,3 +529,37 @@ foreach(_case "vr;UNMAPPED_VR_PROXY_TEST=1;--vr" "flat;UNMAPPED_VR_TEST_NONE=1")
     endif()
     message("---- T115 (${_label}) a refused option ended the run: status 1 after ${_secs} s")
 endforeach()
+# T125 (the tour): --tour with a two-place file through the stereo proxy test
+# path; UNMAPPED_VR_TEST_TOUR presses the right B in frames 5 and 10 (each a
+# short press: next at the release). Two tour lines, the head at the second
+# place (its cell and heading as placed), the summary line as before. Then a
+# malformed file is refused at the start with its line number and status 1.
+file(WRITE "${WORK_DIR}/tour.txt" "# T125\n\nFirst: --at 100 100\nSecond place: --at 300 200 --heading 90 --above 50\n")
+execute_process(COMMAND "${CMAKE_COMMAND}" -E env "XR_RUNTIME_JSON=${WORK_DIR}/none.json" UNMAPPED_VR_PROXY_TEST=1 UNMAPPED_VR_TEST_TOUR=5,10
+    "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr_world} --vr --vr-test-frames 20
+    --tour "${WORK_DIR}/tour.txt"
+    RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 60)
+foreach(_re "TerrainPreview: tour of 2 places from "
+            "TerrainPreview: vr: tour 1/2 First: cell 100 100, heading 0\n"
+            "TerrainPreview: vr: tour 2/2 Second place: cell 300 200, heading 90\n"
+            "\nUNMAPPED-VR v1: map 512 quality vr [^\n]*; shots 0\n")
+    if(NOT _rc EQUAL 0 OR NOT _out MATCHES "${_re}")
+        message("exit ${_rc}\n${_out}\n[stderr]\n${_err}")
+        message(FATAL_ERROR "terrain check: T125 the tour did not step to both places: no '${_re}'")
+    endif()
+endforeach()
+string(REGEX MATCHALL "TerrainPreview: vr: tour [0-9]" _tours "${_out}")
+list(LENGTH _tours _ntours)
+if(NOT _ntours EQUAL 2 OR _out MATCHES "back to the start")
+    message("${_out}")
+    message(FATAL_ERROR "terrain check: T125 expected exactly two tour moves and no 'back to the start'")
+endif()
+file(WRITE "${WORK_DIR}/tour-bad.txt" "Good: --at 1 1\n\nBad: --at 1\n")
+execute_process(COMMAND "${CMAKE_COMMAND}" -E env "XR_RUNTIME_JSON=${WORK_DIR}/none.json" UNMAPPED_VR_PROXY_TEST=1
+    "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr_world} --vr --tour "${WORK_DIR}/tour-bad.txt"
+    RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 60)
+if(NOT _rc EQUAL 1 OR NOT "${_out}\n${_err}" MATCHES "--tour [^\n]*tour-bad.txt: line 3: --at needs two cells")
+    message("exit ${_rc}\n${_out}\n[stderr]\n${_err}")
+    message(FATAL_ERROR "terrain check: T125 a malformed tour file was not refused with its line and status 1")
+endif()
+message("---- T125 the tour: two B presses through the stereo proxy test path, the head at each place; a malformed file refused")
