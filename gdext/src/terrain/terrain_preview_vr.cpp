@@ -16,17 +16,24 @@
 #include <string>
 #include <vector>
 
+#include <godot_cpp/classes/camera3d.hpp>
+#include <godot_cpp/classes/dir_access.hpp>
 #include <godot_cpp/classes/display_server.hpp>
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/os.hpp>
+#include <godot_cpp/classes/rd_texture_format.hpp>
+#include <godot_cpp/classes/rendering_device.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
 #include <godot_cpp/classes/scene_tree.hpp>
+#include <godot_cpp/classes/sub_viewport.hpp>
+#include <godot_cpp/classes/viewport_texture.hpp>
 #include <godot_cpp/classes/time.hpp>
 #include <godot_cpp/classes/viewport.hpp>
 #include <godot_cpp/classes/window.hpp>
 #include <godot_cpp/classes/xr_server.hpp>
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
+#include <godot_cpp/variant/projection.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
 #include "terrain/terrain_preview.hpp"
@@ -180,18 +187,32 @@ void TerrainPreview::vr_start() {
     {
         const godot::String stall = godot::OS::get_singleton()->get_environment("UNMAPPED_VR_TEST_STALL");
         vr_stall_after_ = stall.is_valid_int() ? static_cast<int>(stall.to_int()) : 0;
+        // Test only (headset feedback 4, Q): UNMAPPED_VR_TEST_SHOT=<n>[,<m>...]
+        // holds the screenshot button in those frames (the proxy has no
+        // controllers).
+        vr_test_shot_frames_.clear();
+        const godot::PackedStringArray shots = godot::OS::get_singleton()->get_environment("UNMAPPED_VR_TEST_SHOT").split(",", false);
+        for (int64_t i = 0; i < shots.size(); ++i) {
+            if (shots[i].is_valid_int()) {
+                vr_test_shot_frames_.push_back(static_cast<int>(shots[i].to_int()));
+            }
+        }
     }
-    vr_watchdog_ = std::make_unique<terrain::PerfWatchdog>(terrain::VR_HANG_TIMEOUT_MS, [this](const std::string&) {
+    // Headset feedback 4 (S): 60 s until the first frame is rendered, then 10 s.
+    vr_first_rendered_.store(false);
+    vr_watchdog_ = std::make_unique<terrain::PerfWatchdog>(terrain::VR_FIRST_FRAME_TIMEOUT_MS, [this](const std::string&) {
         std::string summary;
         if (!vr_summary_done_.load()) {
             if (std::optional<std::vector<terrain::VrFrame>> frames = vr_log_.try_copy(500)) {
                 terrain::VrSummary s = vr_fields_;
                 s.map = vr_map_n_.load();
                 s.frames = std::move(*frames);
+                s.shots = vr_shots_.load();
                 summary = terrain::vr_summary_line(s);
             }
         }
-        const std::string report = terrain::vr_hang_report(terrain::VR_HANG_TIMEOUT_MS, summary, vr_log_.size());
+        const bool first = vr_first_rendered_.load();
+        const std::string report = terrain::vr_hang_report(terrain::vr_watchdog_timeout_ms(first), summary, vr_log_.size(), first);
         std::fputs(report.c_str(), stdout);
         std::fflush(stdout);
         std::fflush(stderr);
@@ -286,6 +307,12 @@ void TerrainPreview::vr_process(float dt) {
     // and fed by every frame (a runtime that stops answering blocks the main
     // thread in its frame wait, before the next frame's process).
     if (vr_watchdog_) {
+        // Headset feedback 4 (S): the first frame counts as rendered at its
+        // frame_post_draw (vr_drawn) or, headless (no draw signal), when the
+        // second frame's process starts.
+        if (++vr_process_seen_ >= 2 && headless()) {
+            vr_mark_first_rendered();
+        }
         vr_watchdog_->arm();
         if (vr_stall_after_ > 0 && ++vr_stall_seen_ >= vr_stall_after_) {
             // Test only (T112): UNMAPPED_VR_TEST_STALL=<n> blocks the main
@@ -306,6 +333,14 @@ void TerrainPreview::vr_process(float dt) {
         in.grip = static_cast<double>(vr_left_->get_float("grip"));
         in.a = vr_right_->is_button_pressed("ax_button");
         in.b = vr_right_->is_button_pressed("by_button");
+    }
+    // Headset feedback 4 (Q): the left Y button takes a picture.
+    {
+        bool shot_held = vr_focused_ && vr_left_->is_button_pressed("by_button");
+        shot_held = shot_held || std::find(vr_test_shot_frames_.begin(), vr_test_shot_frames_.end(), vr_process_seen_) != vr_test_shot_frames_.end();
+        vr_shot_drain(false);
+        vr_shot_frame();
+        vr_shot_button(shot_held);
     }
     terrain::VrConfig cfg = vr_.config;
     cfg.bound = 16.0 * static_cast<double>(scene_.layout->n);
@@ -398,7 +433,16 @@ void TerrainPreview::vr_measure_close() {
     vr_measuring_ = false;
 }
 
+void TerrainPreview::vr_mark_first_rendered() {
+    if (vr_watchdog_ && vr_process_seen_ >= 1 && !vr_first_rendered_.load()) {  // armed: a frame was processed
+        vr_first_rendered_.store(true);
+        vr_watchdog_->set_timeout_ms(terrain::vr_watchdog_timeout_ms(true));
+        vr_watchdog_->beat();
+    }
+}
+
 void TerrainPreview::vr_drawn() {
+    vr_mark_first_rendered();
     const std::uint64_t now = now_usec();
     if (vr_last_draw_ == 0) {
         vr_last_draw_ = now;
@@ -441,6 +485,7 @@ void TerrainPreview::vr_print_summary() {
     s.adapter = to_utf8(godot::RenderingServer::get_singleton()->get_video_adapter_name());
     s.runtime = vr_runtime_;
     s.frames = vr_log_.take();
+    s.shots = vr_shots_.load();
     vr_summary_done_.store(true);
     godot::UtilityFunctions::print(to_godot(terrain::vr_summary_line(s)));
 }
@@ -450,6 +495,7 @@ void TerrainPreview::vr_quit() {
         return;
     }
     vr_quitting_ = true;
+    vr_shot_drain(true);
     vr_print_summary();
     vr_measure_close();
     if (vr_iface_.is_valid()) {
@@ -489,6 +535,221 @@ void TerrainPreview::vr_test_frame() {
                                    "; interfaces ", names.is_empty() ? godot::String("none") : names, "; camera ",
                                    view_node() != nullptr ? view_node()->get_name() : godot::StringName("none"));
     vr_quit();
+}
+
+// --- Headset feedback 4 (Q): the screenshot button ----------------------------------------
+
+void TerrainPreview::vr_shot_button(bool held) {
+    if (!terrain::vr_shot_press(vr_shot_gate_, held, static_cast<double>(now_usec()) * 1.0e-6)) {
+        return;
+    }
+    if (vr_.shot_dir.empty()) {
+        godot::UtilityFunctions::print("TerrainPreview: vr: the screenshot button needs --vr-shot-dir <dir> (vr_view.sh passes it); no picture");
+        return;
+    }
+    if (vr_shot_stage_ != 0) {
+        godot::UtilityFunctions::print("TerrainPreview: vr: the last picture is still being taken; press again");
+        return;
+    }
+    const std::uint64_t t0 = now_usec();
+    std::string dir = vr_.shot_dir;
+    while (dir.size() > 1 && dir.back() == '/') {
+        dir.pop_back();
+    }
+    if (godot::DirAccess::make_dir_recursive_absolute(to_godot(dir)) != godot::OK) {
+        godot::UtilityFunctions::printerr("TerrainPreview: vr: cannot make the screenshot directory ", to_godot(dir));
+        return;
+    }
+    const godot::Dictionary t = godot::Time::get_singleton()->get_datetime_dict_from_system(false);
+    auto field = [&t](const char* key) { return static_cast<int>(static_cast<int64_t>(t.get(key, 0))); };
+    ++vr_shot_seq_;
+    vr_shot_path_ = dir + "/" +
+                    terrain::vr_shot_file_name(field("year"), field("month"), field("day"), field("hour"), field("minute"), field("second"),
+                                               vr_shot_seq_);
+
+    const godot::Transform3D head = vr_head_->get_global_transform();
+    terrain::VrShotPlace place;
+    place.head = vec(head.origin);
+    place.forward = vec(-head.basis.get_column(2));
+    if (scene_.layout) {
+        const terrain::CellHit cell = terrain::world_to_cell(*scene_.layout, head.origin.x, head.origin.z);
+        place.cell_x = cell.x;
+        place.cell_y = cell.y;
+    }
+    place.above = static_cast<double>(head.origin.y - terrain::ground_drawn(scene_.field, head.origin.x, head.origin.z));
+    vr_shot_text_ = terrain::vr_shot_line(vr_shot_path_, place);
+
+    if (vr_shot_vp_ == nullptr) {
+        // A plain (not XR) viewport in the same world, about 1280 wide at the
+        // eye's aspect, with the eye's horizontal field of view.
+        const int w = terrain::VR_SHOT_WIDTH;
+        const int h = terrain::vr_shot_height(vr_eye_[0], vr_eye_[1]);
+        vr_shot_vp_ = memnew(godot::SubViewport);
+        vr_shot_vp_->set_name("VrShot");
+        vr_shot_vp_->set_size(godot::Vector2i(w, h));
+        vr_shot_vp_->set_update_mode(godot::SubViewport::UPDATE_DISABLED);
+        vr_shot_vp_->set_msaa_3d(get_viewport()->get_msaa_3d());
+        vr_shot_vp_->set_screen_space_aa(get_viewport()->get_screen_space_aa());
+        add_child(vr_shot_vp_);
+        vr_shot_cam_ = memnew(godot::Camera3D);
+        vr_shot_cam_->set_name("VrShotCamera");
+        vr_shot_cam_->set_near(vr_head_->get_near());
+        vr_shot_cam_->set_far(vr_head_->get_far());
+        vr_shot_cam_->set_environment(vr_head_->get_environment());
+        vr_shot_cam_->set_attributes(vr_head_->get_attributes());
+        vr_shot_cam_->set_keep_aspect_mode(godot::Camera3D::KEEP_WIDTH);
+        float fov = 100.0f;
+        if (vr_iface_.is_valid()) {
+            const godot::Projection p = vr_iface_->get_projection_for_view(0, static_cast<double>(w) / static_cast<double>(h),
+                                                                         static_cast<double>(vr_head_->get_near()), static_cast<double>(vr_head_->get_far()));
+            const float f = static_cast<float>(p.get_fov());
+            if (f > 20.0f && f < 170.0f) {
+                fov = f;
+            }
+        }
+        vr_shot_cam_->set_fov(fov);
+        vr_shot_vp_->add_child(vr_shot_cam_);
+        vr_shot_cam_->set_current(true);
+    }
+    vr_shot_cam_->set_global_transform(head);
+    vr_shot_vp_->set_update_mode(godot::SubViewport::UPDATE_ONCE);  // drawn in this frame's draw
+    vr_shot_stage_ = 1;
+    vr_shot_wait_ = 0;
+    vr_shot_t0_ = t0;
+    vr_shot_main_us_ = now_usec() - t0;
+}
+
+void TerrainPreview::vr_shot_frame() {
+    if (vr_shot_stage_ == 0) {
+        return;
+    }
+    const std::uint64_t t0 = now_usec();
+    ++vr_shot_wait_;
+    if (vr_shot_stage_ == 1) {
+        // The picture was drawn in the last frame's draw: ask for its pixels.
+        // texture_get_data_async queues the copy behind that frame's work
+        // and calls back when it is done, so the frame loop never waits.
+        godot::RenderingServer* rs = godot::RenderingServer::get_singleton();
+        godot::RenderingDevice* rd = rs->get_rendering_device();
+        if (rd == nullptr) {
+            vr_shot_finish("no rendering device (headless)", {});
+            return;
+        }
+        const godot::RID rdt = rs->texture_get_rd_texture(vr_shot_vp_->get_texture()->get_rid());
+        const godot::Ref<godot::RDTextureFormat> fmt = rdt.is_valid() ? rd->texture_get_format(rdt) : godot::Ref<godot::RDTextureFormat>();
+        const bool rgba8 = fmt.is_valid() && (fmt->get_format() == godot::RenderingDevice::DATA_FORMAT_R8G8B8A8_UNORM ||
+                                              fmt->get_format() == godot::RenderingDevice::DATA_FORMAT_R8G8B8A8_SRGB);
+        if (rgba8 && rd->texture_get_data_async(rdt, 0, callable_mp(this, &TerrainPreview::vr_shot_data)) == godot::OK) {
+            vr_shot_stage_ = 2;
+            vr_shot_wait_ = 0;
+            vr_shot_main_us_ += now_usec() - t0;
+            return;
+        }
+        // Another format: the plain read (it waits for the GPU).
+        godot::UtilityFunctions::print("TerrainPreview: vr: the shot's texture is not RGBA8; reading it back the slow way");
+        const godot::Ref<godot::Image> image = vr_shot_vp_->get_texture()->get_image();
+        vr_shot_main_us_ += now_usec() - t0;
+        vr_shot_finish(image.is_valid() ? "" : "no image from the viewport", image);
+        return;
+    }
+    godot::PackedByteArray bytes;
+    bool arrived = false;
+    {
+        const std::lock_guard<std::mutex> lock(vr_shot_m_);
+        if (vr_shot_arrived_) {
+            arrived = true;
+            vr_shot_arrived_ = false;
+            bytes = vr_shot_bytes_;
+            vr_shot_bytes_ = godot::PackedByteArray();
+        }
+    }
+    if (!arrived) {
+        if (vr_shot_wait_ > 300) {
+            vr_shot_finish("the picture did not come back from the GPU in 300 frames", {});
+        }
+        return;
+    }
+    const godot::Vector2i size = vr_shot_vp_->get_size();
+    if (bytes.size() != static_cast<int64_t>(size.x) * size.y * 4) {
+        vr_shot_finish("the picture came back with " + std::to_string(bytes.size()) + " bytes", {});
+        return;
+    }
+    const godot::Ref<godot::Image> image = godot::Image::create_from_data(size.x, size.y, false, godot::Image::FORMAT_RGBA8, bytes);
+    vr_shot_main_us_ += now_usec() - t0;
+    vr_shot_finish(image.is_valid() ? "" : "cannot make an image of the picture", image);
+}
+
+void TerrainPreview::vr_shot_data(const godot::PackedByteArray& data) {
+    const std::lock_guard<std::mutex> lock(vr_shot_m_);
+    vr_shot_bytes_ = data;
+    vr_shot_arrived_ = true;
+}
+
+void TerrainPreview::vr_shot_finish(const std::string& error, godot::Ref<godot::Image> image) {
+    vr_shot_stage_ = 0;
+    if (!error.empty()) {
+        godot::UtilityFunctions::printerr("TerrainPreview: vr: the picture ", to_godot(vr_shot_path_), " was not saved: ", to_godot(error));
+        return;
+    }
+    std::string text = vr_shot_text_;
+    if (!vr_test_shot_frames_.empty()) {
+        // Test only: what the shot cost the frame loop.
+        char buf[128];
+        std::snprintf(buf, sizeof buf, " [test: main thread %.2f ms over %d frames, %.0f ms to the hand-off]",
+                      static_cast<double>(vr_shot_main_us_) / 1000.0, vr_shot_wait_ + 1, static_cast<double>(now_usec() - vr_shot_t0_) / 1000.0);
+        text += buf;
+    }
+    // The encode and the write on a worker thread: the frame loop only
+    // collects the result (vr_shot_drain).
+    vr_shot_workers_.emplace_back([this, image, path = vr_shot_path_, text]() mutable {
+        image->convert(godot::Image::FORMAT_RGB8);  // opaque, and a smaller file
+        const godot::Error e = image->save_png(to_godot(path));
+        image.unref();
+        const std::lock_guard<std::mutex> lock(vr_shot_m_);
+        vr_shot_done_.emplace_back(text, e == godot::OK ? std::string() : "cannot write " + path);
+    });
+}
+
+void TerrainPreview::vr_shot_drain(bool wait) {
+    if (wait) {
+        for (std::thread& t : vr_shot_workers_) {
+            if (t.joinable()) {
+                t.join();
+            }
+        }
+        if (vr_shot_stage_ != 0) {
+            godot::UtilityFunctions::printerr("TerrainPreview: vr: the picture ", to_godot(vr_shot_path_), " was not finished at the end");
+            vr_shot_stage_ = 0;
+        }
+    }
+    std::vector<std::pair<std::string, std::string>> done;
+    {
+        const std::lock_guard<std::mutex> lock(vr_shot_m_);
+        done.swap(vr_shot_done_);
+    }
+    for (const auto& [line, error] : done) {
+        if (!error.empty()) {
+            godot::UtilityFunctions::printerr("TerrainPreview: vr: the picture was not saved: ", to_godot(error));
+            continue;
+        }
+        vr_shots_.fetch_add(1);
+        godot::UtilityFunctions::print("TerrainPreview: ", to_godot(line));
+        if (vr_left_ != nullptr && vr_left_->is_inside_tree()) {
+            vr_left_->trigger_haptic_pulse("haptic", 0.0, 0.6, 0.12, 0.0);  // a short pulse on the left controller
+        }
+    }
+    vr_shot_drained_ += done.size();
+    if (vr_shot_drained_ == vr_shot_workers_.size()) {
+        // Every worker has handed in its result: join them (each is past its
+        // last statement or about to be).
+        for (std::thread& t : vr_shot_workers_) {
+            if (t.joinable()) {
+                t.join();
+            }
+        }
+        vr_shot_workers_.clear();
+        vr_shot_drained_ = 0;
+    }
 }
 
 }  // namespace unmapped

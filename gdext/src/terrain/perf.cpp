@@ -468,7 +468,7 @@ std::string vr_summary_line(const VrSummary& v) {
     s += "; main median " + m(percentile(main, 50)) + ", p95 " + m(percentile(main, 95)) + " ms";
     s += "; render cpu median " + m(percentile(render, 50)) + ", p95 " + m(percentile(render, 95)) + " ms";
     s += "; own over 11.1 " + num(own_over) + "; interval over 16.7 " + num(over_16_7) + ", over 22.2 " + num(over_22_2) + " (excused " +
-         num(excused) + ")";
+         num(excused) + "); shots " + std::to_string(v.shots);
     return s;
 }
 
@@ -691,6 +691,7 @@ struct PerfWatchdog::Impl {
 
 PerfWatchdog::PerfWatchdog(int timeout_ms, OnHang on_hang) : impl_(std::make_unique<Impl>()) {
     impl_->timeout_ms = timeout_ms;
+    timeout_ms_.store(timeout_ms);
     impl_->on_hang = std::move(on_hang);
     impl_->thread = std::thread([this] { loop(); });
 }
@@ -722,10 +723,14 @@ void PerfWatchdog::beat() noexcept { last_ms_.store(steady_ms()); }
 void PerfWatchdog::loop() {
     // Wakes a few times a second at most; a hang is reported within a
     // quarter of the timeout (capped at 1 s) after it is due.
-    const auto step = std::chrono::milliseconds(std::clamp(impl_->timeout_ms / 4, 1, 1000));
+    // The allowance may change (set_timeout_ms), so the step is taken anew.
     std::unique_lock<std::mutex> lock(impl_->m);
-    while (!impl_->cv.wait_for(lock, step, [this] { return impl_->stop; })) {
-        if (!armed_.load() || steady_ms() - last_ms_.load() < impl_->timeout_ms) {
+    for (;;) {
+        const auto step = std::chrono::milliseconds(std::clamp(timeout_ms_.load() / 4, 1, 1000));
+        if (impl_->cv.wait_for(lock, step, [this] { return impl_->stop; })) {
+            return;
+        }
+        if (!armed_.load() || steady_ms() - last_ms_.load() < timeout_ms_.load()) {
             continue;
         }
         const std::string line = perf_hang_line(path_.load(), phase_.load(), stage_.load(), frame_.load());
@@ -767,8 +772,12 @@ std::string vr_hang_line(int timeout_ms) {
     return "TerrainPreview: vr: the OpenXR runtime stopped answering (no frame for " + std::to_string(timeout_ms / 1000) + " s); quitting";
 }
 
-std::string vr_hang_report(int timeout_ms, const std::string& summary_line, std::size_t frames) {
-    std::string out = vr_hang_line(timeout_ms) + "\n";
+std::string vr_first_frame_line(int timeout_ms) {
+    return "TerrainPreview: vr: no first frame was rendered in " + std::to_string(timeout_ms / 1000) + " s; quitting";
+}
+
+std::string vr_hang_report(int timeout_ms, const std::string& summary_line, std::size_t frames, bool first_frame_rendered) {
+    std::string out = (first_frame_rendered ? vr_hang_line(timeout_ms) : vr_first_frame_line(timeout_ms)) + "\n";
     out += summary_line.empty() ? std::string(VR_PREFIX) + "watchdog: " + std::to_string(frames) + " frames recorded, no summary" : summary_line;
     return out + "\n";
 }

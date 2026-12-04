@@ -652,3 +652,44 @@ TEST_CASE("U169 V3D-12 6.4 and 6.2: the water paths, --perf water and the water 
     CHECK(perf_summary_line("vr", PerfView{1600, 900, 0, 0, false}, rs).find(", shore p95 -, river p95 12.0, stream p95 -; verdict missed: V1") !=
           std::string::npos);
 }
+
+// Headset feedback 4 (S): the first rendered frame has its own allowance of
+// 60 s, then 10 s; the line says which ran out.
+TEST_CASE("U177 the VR watchdog: first-frame allowance") {
+    using namespace std::chrono_literals;
+    CHECK(VR_FIRST_FRAME_TIMEOUT_MS == 60000);
+    CHECK(vr_watchdog_timeout_ms(false) == 60000);
+    CHECK(vr_watchdog_timeout_ms(true) == 10000);
+    CHECK(vr_first_frame_line(VR_FIRST_FRAME_TIMEOUT_MS) == "TerrainPreview: vr: no first frame was rendered in 60 s; quitting");
+    CHECK(vr_hang_report(60000, "", 0, false) ==
+          "TerrainPreview: vr: no first frame was rendered in 60 s; quitting\nUNMAPPED-VR v1: watchdog: 0 frames recorded, no summary\n");
+    CHECK(vr_hang_report(10000, "", 3, true) ==
+          "TerrainPreview: vr: the OpenXR runtime stopped answering (no frame for 10 s); quitting\nUNMAPPED-VR v1: watchdog: 3 frames recorded, no summary\n");
+
+    // The long allowance holds a first frame that is late but within it; once
+    // the first frame is in, the short one applies (scaled: 400 ms and 40 ms).
+    std::atomic<int> calls{0};
+    {
+        PerfWatchdog wd(400, [&](const std::string&) { ++calls; });
+        wd.arm();
+        std::this_thread::sleep_for(150ms);  // a slow first frame, inside 400 ms
+        CHECK(calls.load() == 0);
+        wd.set_timeout_ms(40);
+        CHECK(wd.timeout_ms() == 40);
+        wd.beat();
+        for (int i = 0; i < 100 && calls.load() == 0; ++i) {
+            std::this_thread::sleep_for(10ms);
+        }
+        CHECK(calls.load() == 1);
+    }
+    // No first frame within the long allowance: it fires.
+    calls = 0;
+    {
+        PerfWatchdog wd(60, [&](const std::string&) { ++calls; });
+        wd.arm();
+        for (int i = 0; i < 100 && calls.load() == 0; ++i) {
+            std::this_thread::sleep_for(10ms);
+        }
+        CHECK(calls.load() == 1);
+    }
+}

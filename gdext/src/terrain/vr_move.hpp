@@ -166,11 +166,43 @@ struct VrOptions {
     std::vector<std::string> args;       // for the flat parser: refused options and the --vr ones removed,
                                          // --quality vr and --hud off added as implied
     std::vector<std::string> lines;      // to print, in order, each after "TerrainPreview: "
+    std::string shot_dir;                // --vr-shot-dir <dir> (headset feedback 4, Q; vr_view.sh passes it)
 };
 // Without --vr and --vr-* options the arguments come back unchanged.
 [[nodiscard]] VrOptions parse_vr_options(const std::vector<std::string>& args);
 // 6.2's refused options, in the spec's order.
 inline constexpr const char* VR_REFUSED[] = {"--stereo-proxy", "--perf", "--perf-frames", "--screenshot", "--shot-sequence", "--bench",
                                             "--check", "--gpu-view", "--picture-diff", "--pitch", "--hud on"};
+
+// --- Headset feedback 4 (Q): the screenshot button --------------------------------------
+//
+// The left controller's Y (by_button) saves a picture of the view. A shot is
+// taken on the press edge, at most one a second (an edge sooner is dropped).
+inline constexpr double VR_SHOT_MIN_SECONDS = 1.0;
+inline constexpr int VR_SHOT_WIDTH = 1280;
+struct VrShotGate {
+    bool was = false;
+    double last_s = -1.0e9;
+};
+[[nodiscard]] bool vr_shot_press(VrShotGate& gate, bool held, double now_s) noexcept;
+// "<yyyymmdd-hhmmss>-<nn>.png" (nn: the run's shot number, two digits or more).
+[[nodiscard]] std::string vr_shot_file_name(int year, int month, int day, int hour, int minute, int second, int nn);
+// The picture's height for VR_SHOT_WIDTH at an eye's aspect (eye_w x eye_h;
+// 720 when either is 0), even.
+[[nodiscard]] int vr_shot_height(int eye_w, int eye_h) noexcept;
+// The flat camera's angles of a world direction: heading 0 north (-Z), 90
+// east (+X), in [0, 360); pitch positive up, -90 to 90.
+[[nodiscard]] double vr_heading_deg(const VrVec3& forward) noexcept;
+[[nodiscard]] double vr_pitch_deg(const VrVec3& forward) noexcept;
+struct VrShotPlace {
+    VrVec3 head;          // world metres
+    VrVec3 forward;       // the head's -Z in the world
+    int cell_x = 0;
+    int cell_y = 0;
+    double above = 0.0;   // the head above the drawn ground, m
+};
+// "vr: shot <file>: head <x> <y> <z> m, cell <cx> <cy>, heading <h>, pitch <p>;
+//  return with --at <cx> <cy> --heading <h> --above <a> (flat: also --pitch <p>)"
+[[nodiscard]] std::string vr_shot_line(const std::string& file, const VrShotPlace& place);
 
 }  // namespace unmapped::terrain

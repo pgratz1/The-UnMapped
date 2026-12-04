@@ -183,6 +183,11 @@ godot::String TerrainPreview::status_text() const {
 }
 
 TerrainPreview::~TerrainPreview() {
+    for (std::thread& t : vr_shot_workers_) {  // headset feedback 4 (Q)
+        if (t.joinable()) {
+            t.join();
+        }
+    }
     // _exit_tree has waited for every task; this is a last guard for a
     // preview freed outside the tree.
     for (NearSlot& slot : near_slots_) {
@@ -199,7 +204,9 @@ void TerrainPreview::_exit_tree() {
     exiting_ = true;
     perf_watchdog_.reset();
     stereo_close();
-    // V3D-11 10: the summary line also when the window is closed.
+    // V3D-11 10: the summary line also when the window is closed (after
+    // the screenshot workers, whose count it holds).
+    vr_shot_drain(true);
     vr_print_summary();
     vr_measure_close();
     if (vr_iface_.is_valid() && vr_iface_->is_initialized()) {
@@ -262,25 +269,27 @@ void TerrainPreview::_ready() {
             vr_start();  // V3D-11 3.3, before the world loads
         }
     }
+    // Headset feedback 4 (R): a refusal at the start ends every run with
+    // status 1 (it used to leave an interactive run open, which under
+    // --xr-mode on meant OpenXR running with no XR viewport); with --vr so
+    // does a run with no world or one that cannot be shown.
     if (refused_) {
         show_status();
-        if (scripted_) {
-            get_tree()->quit(1);
-        }
+        start_failed();
         return;
     }
     if (world_path_.is_empty()) {
         status_lines_ = {NO_WORLD_TEXT};
         show_status();
-        if (scripted_) {
+        if (scripted_ || vr_.vr) {
             godot::UtilityFunctions::printerr(NO_WORLD_TEXT);
-            get_tree()->quit(1);
+            start_failed();
         }
         return;
     }
     const bool shown = open_world(world_path_);
-    if (refused_ && scripted_) {
-        get_tree()->quit(1);
+    if (refused_) {
+        start_failed();
         return;
     }
     if (!check_dir_.is_empty()) {
@@ -289,10 +298,19 @@ void TerrainPreview::_ready() {
         get_tree()->create_timer(0.25)->connect("timeout", callable_mp(this, &TerrainPreview::run_check_deferred));
         return;
     }
-    if (!shown && scripted_) {
+    if (!shown && (scripted_ || vr_.vr)) {
         godot::UtilityFunctions::printerr(status_text());
-        get_tree()->quit(1);
+        start_failed();
     }
+}
+
+void TerrainPreview::start_failed() {
+    if (vr_iface_.is_valid()) {
+        vr_exit_code_ = 1;
+        vr_quit();  // uninitialises the XR interface
+        return;
+    }
+    get_tree()->quit(1);
 }
 
 void TerrainPreview::refuse(const godot::String& text) {
