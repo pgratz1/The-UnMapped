@@ -20,6 +20,8 @@
 #include <godot_cpp/classes/dir_access.hpp>
 #include <godot_cpp/classes/display_server.hpp>
 #include <godot_cpp/classes/engine.hpp>
+#include <godot_cpp/classes/file_access.hpp>
+#include <godot_cpp/classes/label3d.hpp>
 #include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/rd_texture_format.hpp>
 #include <godot_cpp/classes/rendering_device.hpp>
@@ -54,6 +56,10 @@ std::uint64_t now_usec() { return godot::Time::get_singleton()->get_ticks_usec()
 bool headless() { return godot::DisplayServer::get_singleton()->get_name() == "headless"; }
 
 std::uint64_t ms_to_us(double ms) { return ms > 0.0 ? static_cast<std::uint64_t>(std::llround(ms * 1000.0)) : 0u; }
+
+// The tour's label panel draws on render layer 20 only, so the screenshot
+// camera can leave it out.
+constexpr std::uint32_t TOUR_PANEL_LAYER = 1u << 19;
 
 constexpr const char* NO_INTERFACE = "no OpenXR interface (start Godot with --xr-mode on)";
 // W66 as found: Godot registers its OpenXR interface whether or not OpenXR
@@ -190,6 +196,15 @@ void TerrainPreview::vr_start() {
         // Test only (headset feedback 4, Q): UNMAPPED_VR_TEST_SHOT=<n>[,<m>...]
         // holds the screenshot button in those frames (the proxy has no
         // controllers).
+        // Test only (the tour): UNMAPPED_VR_TEST_TOUR=<n>[,<m>...] holds
+        // the right B in those frames.
+        vr_test_tour_frames_.clear();
+        const godot::PackedStringArray tours = godot::OS::get_singleton()->get_environment("UNMAPPED_VR_TEST_TOUR").split(",", false);
+        for (int64_t i = 0; i < tours.size(); ++i) {
+            if (tours[i].is_valid_int()) {
+                vr_test_tour_frames_.push_back(static_cast<int>(tours[i].to_int()));
+            }
+        }
         vr_test_shot_frames_.clear();
         const godot::PackedStringArray shots = godot::OS::get_singleton()->get_environment("UNMAPPED_VR_TEST_SHOT").split(",", false);
         for (int64_t i = 0; i < shots.size(); ++i) {
@@ -347,7 +362,29 @@ void TerrainPreview::vr_process(float dt) {
     const auto ground = [this](double X, double Z) {
         return wade_ground(X, Z);  // V3D-12 7
     };
+    // The tour: with --tour the right B steps through its places (and B
+    // is no longer "back to the start").
+    terrain::TourStep tour_step = terrain::TourStep::none;
+    if (!tour_.empty()) {
+        bool b_held = in.b;
+        b_held = b_held || std::find(vr_test_tour_frames_.begin(), vr_test_tour_frames_.end(), vr_process_seen_) != vr_test_tour_frames_.end();
+        in.b = false;
+        tour_step = terrain::tour_button(tour_gate_, vr_focused_ && b_held, static_cast<double>(now_usec()) * 1.0e-6);
+        if (tour_key_pending_ != 0) {
+            tour_step = tour_key_pending_ > 0 ? terrain::TourStep::next : terrain::TourStep::previous;
+            tour_key_pending_ = 0;
+        }
+    }
     const terrain::VrEvents ev = terrain::vr_step(vr_state_, in, static_cast<double>(dt), ground, cfg, vr_start_);
+    if (tour_step != terrain::TourStep::none) {
+        vr_tour_step(tour_step, in.head);
+    }
+    if (tour_panel_ != nullptr && tour_panel_->is_visible() && now_usec() >= tour_panel_until_us_) {
+        tour_panel_->set_visible(false);
+        if (!vr_test_tour_frames_.empty()) {
+            godot::UtilityFunctions::print("TerrainPreview: vr: [test: frame ", vr_process_seen_, ", the panel hidden]");
+        }
+    }
     if (ev.fly_entered || ev.fly_left || ev.back_to_start) {
         godot::UtilityFunctions::print("TerrainPreview: vr: ", ev.back_to_start ? "back to the start" : ev.fly_entered ? "fly mode" : "on foot");
     }
@@ -598,6 +635,11 @@ void TerrainPreview::vr_shot_button(bool held) {
         vr_shot_cam_->set_environment(vr_head_->get_environment());
         vr_shot_cam_->set_attributes(vr_head_->get_attributes());
         vr_shot_cam_->set_keep_aspect_mode(godot::Camera3D::KEEP_WIDTH);
+        if (vr_test_tour_frames_.empty()) {
+            // The tour's label panel stays out of the pictures (but for the
+            // tour's test hook, whose picture shows it).
+            vr_shot_cam_->set_cull_mask(vr_shot_cam_->get_cull_mask() & ~TOUR_PANEL_LAYER);
+        }
         float fov = 100.0f;
         if (vr_iface_.is_valid()) {
             const godot::Projection p = vr_iface_->get_projection_for_view(0, static_cast<double>(w) / static_cast<double>(h),
@@ -749,6 +791,148 @@ void TerrainPreview::vr_shot_drain(bool wait) {
         }
         vr_shot_workers_.clear();
         vr_shot_drained_ = 0;
+    }
+}
+
+// --- The tour (--tour <file>) ------------------------------------------------------------------
+
+void TerrainPreview::tour_load() {
+    if (tour_path_.is_empty()) {
+        return;
+    }
+    const godot::String where = godot::String("--tour ") + tour_path_;
+    if (!godot::FileAccess::file_exists(tour_path_)) {
+        refuse(where + godot::String(": no such file"));
+        return;
+    }
+    const godot::String text = godot::FileAccess::get_file_as_string(tour_path_);
+    const terrain::TourParse parsed = terrain::parse_tour(to_utf8(text));
+    if (!parsed.error.empty()) {
+        refuse(where + godot::String(": ") + to_godot(parsed.error));
+        return;
+    }
+    tour_ = parsed.places;
+    godot::UtilityFunctions::print("TerrainPreview: tour of ", static_cast<int64_t>(tour_.size()), " places from ", tour_path_,
+                                   vr_.vr ? "; the right B steps through them (held 1 s: back one)" : "; keys B and Shift+B step through them");
+}
+
+void TerrainPreview::tour_check_cells() {
+    if (tour_.empty() || !scene_.layout) {
+        return;
+    }
+    const int n = scene_.layout->n;
+    for (const terrain::TourPlace& p : tour_) {
+        if (p.cx < 0 || p.cy < 0 || p.cx >= n || p.cy >= n) {
+            refuse(godot::String("--tour ") + tour_path_ + godot::String(": line ") + godot::String::num_int64(p.line) + ": --at " + godot::String::num_int64(p.cx) + " " +
+                   godot::String::num_int64(p.cy) + ": not a cell of this map (0 to " + godot::String::num_int64(n - 1) + ")");
+            return;
+        }
+    }
+}
+
+bool TerrainPreview::tour_step_flat(int direction) {
+    if (tour_.empty() || !scene_.layout) {
+        return false;
+    }
+    const int count = static_cast<int>(tour_.size());
+    tour_pos_ = terrain::tour_index(tour_pos_, count, direction >= 0 ? terrain::TourStep::next : terrain::TourStep::previous);
+    const terrain::TourPlace& p = tour_[static_cast<std::size_t>(tour_pos_)];
+    const terrain::Vec2 w = terrain::cell_to_world(*scene_.layout, p.cx, p.cy);
+    const float g = terrain::ground_top(scene_.field, w.x, w.z);
+    const int speed = fly_.speed_index;
+    fly_ = terrain::FlyState{};
+    fly_.x = w.x;
+    fly_.z = w.z;
+    // On foot: the fallback's eye above the ground (the fly camera's floor
+    // still applies); above: as given, looking a little down.
+    fly_.y = g + static_cast<float>(p.above ? *p.above : terrain::VR_FALLBACK_EYE);
+    fly_.heading_deg = static_cast<float>(p.heading.value_or(0.0));
+    fly_.pitch_deg = p.above ? -20.0f : 0.0f;
+    fly_.speed_index = speed;
+    terrain::step(fly_, terrain::FlyInput{}, 0.0f, [this](float X, float Z) { return terrain::ground_top(scene_.field, X, Z); },
+                  16.0f * static_cast<float>(scene_.layout->n));
+    apply_camera();
+    const std::string line = terrain::tour_line(tour_pos_, count, p.label, p.cx, p.cy, static_cast<double>(fly_.heading_deg));
+    godot::UtilityFunctions::print("TerrainPreview: ", to_godot(line));
+    status_lines_.push_back(to_godot(terrain::tour_panel_text(tour_pos_, count, p.label)));
+    show_status();
+    update_hud();
+    return true;
+}
+
+void TerrainPreview::vr_tour_step(terrain::TourStep step, const terrain::VrPose& head) {
+    if (tour_.empty() || !scene_.layout) {
+        return;
+    }
+    const int count = static_cast<int>(tour_.size());
+    tour_pos_ = terrain::tour_index(tour_pos_, count, step);
+    const terrain::TourPlace& p = tour_[static_cast<std::size_t>(tour_pos_)];
+    const terrain::Vec2 w = terrain::cell_to_world(*scene_.layout, p.cx, p.cy);
+    const terrain::VrStart start = terrain::tour_start(p, static_cast<double>(w.x), static_cast<double>(w.z));
+    terrain::VrConfig cfg = vr_.config;
+    cfg.bound = 16.0 * static_cast<double>(scene_.layout->n);
+    const auto ground = [this](double X, double Z) {
+        return static_cast<double>(terrain::ground_drawn(scene_.field, static_cast<float>(X), static_cast<float>(Z)));
+    };
+    // As "back to the start" does (vr_step): the start pose of the place
+    // under the head, the buttons' edges kept.
+    const bool a_was = vr_state_.a_was;
+    const bool b_was = vr_state_.b_was;
+    vr_state_ = terrain::vr_start_state(start, head, ground, cfg);
+    vr_state_.a_was = a_was;
+    vr_state_.b_was = b_was;
+    // The line from the head as placed.
+    const terrain::VrVec3 h = terrain::origin_point(vr_state_.origin, head.position);
+    const terrain::VrVec3 f = terrain::origin_direction(vr_state_.origin, head.forward);
+    const terrain::CellHit cell = terrain::world_to_cell(*scene_.layout, static_cast<float>(h.x), static_cast<float>(h.z));
+    godot::UtilityFunctions::print("TerrainPreview: vr: ", to_godot(terrain::tour_line(tour_pos_, count, p.label, cell.x, cell.y,
+                                                                                     terrain::vr_heading_deg(f))));
+    if (vr_right_ != nullptr && vr_right_->is_inside_tree()) {
+        vr_right_->trigger_haptic_pulse("haptic", 0.0, 0.5, 0.08, 0.0);  // a short pulse on the right controller
+    }
+    vr_tour_panel(terrain::tour_panel_text(tour_pos_, count, p.label));
+}
+
+void TerrainPreview::vr_tour_panel(const std::string& text) {
+    if (tour_panel_ == nullptr) {
+        tour_panel_ = memnew(godot::Label3D);
+        tour_panel_->set_name("TourPanel");
+        tour_panel_->set_font_size(64);
+        tour_panel_->set_pixel_size(0.0012f);  // letters about 6 cm high at 1.5 m
+        tour_panel_->set_outline_size(16);
+        tour_panel_->set_modulate(godot::Color(1.0f, 0.96f, 0.85f));
+        tour_panel_->set_outline_modulate(godot::Color(0.0f, 0.0f, 0.0f, 0.85f));
+        tour_panel_->set_draw_flag(godot::Label3D::FLAG_DISABLE_DEPTH_TEST, true);  // not hidden by a tree or a slope
+        tour_panel_->set_draw_flag(godot::Label3D::FLAG_DOUBLE_SIDED, false);
+        tour_panel_->set_render_priority(100);
+        tour_panel_->set_outline_render_priority(99);
+        tour_panel_->set_layer_mask(TOUR_PANEL_LAYER);
+        add_child(tour_panel_);
+    }
+    // Placed once in the world: 1.5 m ahead of the head along its level
+    // view, 0.25 m below the eye, its face turned to the head.
+    const terrain::VrOrigin& o = vr_state_.origin;
+    const godot::Transform3D local = vr_head_->get_transform();
+    const terrain::VrVec3 h = terrain::origin_point(o, vec(local.origin));
+    const terrain::VrVec3 fw = terrain::origin_direction(o, vec(-local.basis.get_column(2)));
+    const terrain::VrVec3 up = terrain::origin_direction(o, vec(local.basis.get_column(1)));
+    const terrain::VrVec3 f = terrain::walk_direction(fw, up);
+    const godot::Vector3 at(static_cast<float>(h.x + 1.5 * f.x), static_cast<float>(h.y - 0.25), static_cast<float>(h.z + 1.5 * f.z));
+    const double yaw = std::atan2(-f.x, -f.z);  // the label's +Z (its readable side) towards the head
+    tour_panel_->set_global_transform(godot::Transform3D(godot::Basis(godot::Vector3(0.0f, 1.0f, 0.0f), static_cast<float>(yaw)), at));
+    tour_panel_->set_text(to_godot(text));
+    tour_panel_->set_visible(true);
+    tour_panel_until_us_ = now_usec() + static_cast<std::uint64_t>(terrain::VR_TOUR_PANEL_SECONDS * 1.0e6);
+    if (!vr_test_tour_frames_.empty()) {
+        // Test only: where the panel stands against the head.
+        const godot::Vector3 head = vr_head_->get_global_transform().origin;
+        char buf[200];
+        std::snprintf(buf, sizeof buf, "TerrainPreview: vr: [test: frame %d, panel %.2f m ahead of the head, %.2f m below, facing it %.2f]",
+                      vr_process_seen_, std::hypot(static_cast<double>(at.x) - h.x, static_cast<double>(at.z) - h.z),
+                      h.y - static_cast<double>(at.y),
+                      static_cast<double>(tour_panel_->get_global_transform().basis.get_column(2).dot(
+                          (godot::Vector3(static_cast<float>(h.x), static_cast<float>(h.y), static_cast<float>(h.z)) - at).normalized())));
+        godot::UtilityFunctions::print(buf, " head node ", head);
     }
 }
 
