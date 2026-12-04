@@ -931,6 +931,7 @@ private:
     void vr_place_start();           // 5.3 step 7 (from place_start)
     void vr_process(float dt);       // a frame of movement
     void vr_quit();                  // Escape, session stopping: the summary, uninitialise, quit
+    void start_failed();             // R: a start-up refusal or failure: quit with status 1
     void vr_print_summary();
     void vr_measure_open();          // 10: the frame measures
     void vr_measure_close();

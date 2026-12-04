@@ -510,3 +510,22 @@ foreach(_re "TerrainPreview: vr: the OpenXR runtime stopped answering \\(no fram
     endif()
 endforeach()
 message("---- T112 the VR watchdog ended a stalled --vr run: exit 4, its line and the summary")
+# T115 (headset feedback 4, R): a refused option ends an interactive run at
+# once with its line and status 1 (it used to leave Godot running, under
+# --xr-mode on with no XR viewport): --at without its cells, once with --vr
+# through the stereo proxy test path and once flat. Neither run is scripted
+# (no --vr-test-frames, --check or --screenshot).
+foreach(_case "vr;UNMAPPED_VR_PROXY_TEST=1;--vr" "flat;UNMAPPED_VR_TEST_NONE=1")
+    list(POP_FRONT _case _label _env)
+    string(TIMESTAMP _t0 "%s" UTC)
+    execute_process(COMMAND "${CMAKE_COMMAND}" -E env "XR_RUNTIME_JSON=${WORK_DIR}/none.json" ${_env}
+        "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr_world} ${_case} --at
+        RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 60)
+    string(TIMESTAMP _t1 "%s" UTC)
+    math(EXPR _secs "${_t1} - ${_t0}")
+    if(NOT _rc EQUAL 1 OR NOT "${_out}\n${_err}" MATCHES "--at needs two cells" OR _secs GREATER 15)
+        message("exit ${_rc} after ${_secs} s\n${_out}\n[stderr]\n${_err}")
+        message(FATAL_ERROR "terrain check: T115 (${_label}) a refused option did not end the run with its line and status 1 within 15 s")
+    endif()
+    message("---- T115 (${_label}) a refused option ended the run: status 1 after ${_secs} s")
+endforeach()

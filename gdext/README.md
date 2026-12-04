@@ -903,6 +903,7 @@ over the frames after the near tier and cover first settled, while focussed (als
 
 **Headset feedback 4** (2026-12-03):
 
+- **R, a refused option ends the run.** `vr_view.sh ... --at-water` (missing its value) printed its refusal and left Godot running under `--xr-mode on` with no XR viewport. Every refusal of the preview's options (`refuse()`, in `parse_options` and at the world's opening, such as `--at` outside the map) now ends the run with status 1 at once, interactive or not, with or without `--vr`; with `--vr` so do a missing world and a world that cannot be shown (`start_failed`, which also uninitialises the XR interface). The flat viewer without a world still opens with its Open button. Unchanged: the combinations of 6.2 and the `--vr-*` value errors, which the spec drops with their line while the run continues (T107). Check T115: `--at` without its cells, with `--vr` through the stereo proxy test path and flat, ends within 15 s (about 1 s) with `--at needs two cells` and status 1.
 - **S, the watchdog and a slow first frame.** The watchdog's allowance is 60 s (`VR_FIRST_FRAME_TIMEOUT_MS`) until the session's first frame is rendered (its `frame_post_draw`; headless, the second frame's process), then 10 s as before. When the first allowance runs out the line is `TerrainPreview: vr: no first frame was rendered in 60 s; quitting` (then the summary, exit 4), not the runtime line of J. `PerfWatchdog::set_timeout_ms`. Unit test U153; T112 (a stall after 20 frames) is unchanged.
 
 **The to-verify points (14)** as settled here:
