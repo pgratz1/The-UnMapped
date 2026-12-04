@@ -403,6 +403,27 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse("--shot-sequence " + a1 + " " + a2 + ": a count from 2 to 64 and a positive step in metres");
             }
+        } else if (arg == "--sway") {
+            // V3D-12 headset feedback 2: <n> consecutive frames with a small
+            // head sway (files <screenshot>-sway-<k>.png), to measure the sea.
+            const godot::String a1 = i + 1 < args.size() ? args[i + 1] : godot::String();
+            const int64_t n = a1.is_valid_int() ? a1.to_int() : -1;
+            if (n >= 2 && n <= 600) {
+                sway_count_ = static_cast<int>(n);
+                ++i;
+            } else {
+                refuse("--sway " + a1 + ": a count from 2 to 600");
+            }
+        } else if (arg == "--at-m") {
+            // V3D-12 headset feedback 2: the start in metres (a headset shot's head).
+            const godot::String a1 = i + 1 < args.size() ? args[i + 1] : godot::String();
+            const godot::String a2 = i + 2 < args.size() ? args[i + 2] : godot::String();
+            if (a1.is_valid_float() && a2.is_valid_float()) {
+                opt_at_m_ = std::array<float, 2>{static_cast<float>(a1.to_float()), static_cast<float>(a2.to_float())};
+                i += 2;
+            } else {
+                refuse("--at-m " + a1 + " " + a2 + ": two numbers in metres");
+            }
         } else if (arg == "--bench") {
             bench_ = true;
         } else if (arg == "--foot-report") {
@@ -1708,9 +1729,36 @@ void TerrainPreview::place_sea() {
     material->set_albedo(rgb_colour(scene_.sea_rgb));
     if (water_new_) {
         // V3D-12 5.1: the water shader (its far sea blends to the unshaded
-        // deep colour from 4 to 8 km, as V3D-04 6 below).
+        // deep colour from 4 to 8 km, as V3D-04 6 below). r4 (finding 6): a
+        // fixed grid, fine over the map (see sea_grid), not two triangles.
         water_make_materials();
-        plane->set_material(sea_mat_);
+        const terrain::SeaGrid g = terrain::sea_grid(16.0f * static_cast<float>(scene_.layout ? scene_.layout->n : 1024), 0.5f * side);
+        godot::PackedVector3Array vertices;
+        godot::PackedVector3Array normals;
+        godot::PackedInt32Array indices;
+        const auto nv = static_cast<int64_t>(g.positions.size() / 3);
+        vertices.resize(nv);
+        normals.resize(nv);
+        for (int64_t k = 0; k < nv; ++k) {
+            const auto u = static_cast<std::size_t>(k);
+            vertices.set(k, godot::Vector3(g.positions[3 * u], 0.0f, g.positions[3 * u + 2]));
+            normals.set(k, godot::Vector3(0.0f, 1.0f, 0.0f));
+        }
+        indices.resize(static_cast<int64_t>(g.indices.size()));
+        for (std::size_t k = 0; k < g.indices.size(); ++k) {
+            indices.set(static_cast<int64_t>(k), static_cast<int32_t>(g.indices[k]));
+        }
+        godot::Array arrays;
+        arrays.resize(godot::Mesh::ARRAY_MAX);
+        arrays[godot::Mesh::ARRAY_VERTEX] = vertices;
+        arrays[godot::Mesh::ARRAY_NORMAL] = normals;
+        arrays[godot::Mesh::ARRAY_INDEX] = indices;
+        godot::Ref<godot::ArrayMesh> grid;
+        grid.instantiate();
+        grid->add_surface_from_arrays(godot::Mesh::PRIMITIVE_TRIANGLES, arrays);
+        grid->surface_set_material(0, sea_mat_);
+        sea_->set_mesh(grid);
+        sea_->set_position(godot::Vector3(0.0f, 0.0f, 0.0f));
     } else if (look_.sea) {
         // V3D-04 6: unshaded, so the sea, the fog and the sky below the
         // horizon are one colour and no lighter band can form.
@@ -1720,9 +1768,9 @@ void TerrainPreview::place_sea() {
     }
     if (!water_new_) {
         plane->set_material(material);
+        sea_->set_mesh(plane);
+        sea_->set_position(godot::Vector3(0.0f, 0.0f, 0.0f));
     }
-    sea_->set_mesh(plane);
-    sea_->set_position(godot::Vector3(0.0f, 0.0f, 0.0f));
     camera_->set_far(CAMERA_FAR);
     // Beyond the plane the sky's ground shows below the horizon; give it the
     // sea's colour so the sea reads as reaching the horizon (9.3 G1).
@@ -2026,7 +2074,8 @@ void TerrainPreview::place_start() {
         }
     }
     const terrain::Vec2 w0 = terrain::cell_to_world(layout, cx, cy);
-    const terrain::Vec2 w = water_cam ? terrain::Vec2{(*water_cam)[0], (*water_cam)[1]} : w0;
+    const terrain::Vec2 w = opt_at_m_ ? terrain::Vec2{(*opt_at_m_)[0], (*opt_at_m_)[1]}
+                            : water_cam ? terrain::Vec2{(*water_cam)[0], (*water_cam)[1]} : w0;
     start_ = terrain::FlyState{};
     start_.x = w.x;
     start_.z = w.z;
@@ -2725,6 +2774,17 @@ void TerrainPreview::take_screenshot() {
         rs->connect("frame_post_draw", callable_mp(this, &TerrainPreview::gpu_view_frame));
         return;
     }
+    if (sway_count_ > 0) {
+        sway_base_ = fly_;
+        sway_index_ = 0;
+        godot::RenderingServer::get_singleton()->connect("frame_post_draw", callable_mp(this, &TerrainPreview::sway_frame));
+        return;
+    }
+    const godot::Ref<godot::Image> image = capture_image();
+    finish_screenshot(image);
+}
+
+godot::Ref<godot::Image> TerrainPreview::capture_image() {
     // V3D-10 7.1: with the stereo proxy the viewport's texture is a layered
     // (multiview) target; the screenshot is its two eye layers side by side
     // at full size.
@@ -2745,6 +2805,48 @@ void TerrainPreview::take_screenshot() {
     } else {
         image = get_viewport()->get_texture()->get_image();
     }
+    return image;
+}
+
+void TerrainPreview::sway_frame() {
+    // Frame k shows pose k; the next pose is set for the next frame. The sway:
+    // a few centimetres across and up, a degree or two of heading and pitch.
+    const godot::Ref<godot::Image> image = capture_image();
+    const godot::String path = screenshot_path_.get_basename() + "-sway-" + godot::String::num_int64(sway_index_) + ".png";
+    if (!image.is_valid() || image->save_png(path) != godot::OK) {
+        godot::UtilityFunctions::printerr("TerrainPreview: cannot save a screenshot to ", path);
+        godot::RenderingServer::get_singleton()->disconnect("frame_post_draw", callable_mp(this, &TerrainPreview::sway_frame));
+        get_tree()->quit(1);
+        return;
+    }
+    if (++sway_index_ >= sway_count_) {
+        godot::RenderingServer::get_singleton()->disconnect("frame_post_draw", callable_mp(this, &TerrainPreview::sway_frame));
+        godot::UtilityFunctions::print("TerrainPreview: sway frames saved: ", static_cast<int64_t>(sway_count_));
+        get_tree()->quit(0);
+        return;
+    }
+    const float k = static_cast<float>(sway_index_);
+    const float tau = 6.2831853f;
+    const float h = sway_base_.heading_deg * 0.0174532925f;
+    const float across = 0.04f * std::sin(tau * k / 40.0f);
+    fly_ = sway_base_;
+    fly_.x += std::cos(h) * across;
+    fly_.z += std::sin(h) * across;
+    fly_.y += 0.02f * std::sin(tau * k / 27.0f);
+    fly_.heading_deg += 1.5f * std::sin(tau * k / 60.0f);
+    fly_.pitch_deg += 0.8f * std::sin(tau * k / 45.0f);
+    apply_camera();
+    if (water_time_) {
+        const float t = *water_time_ + k / 90.0f;
+        for (godot::Ref<godot::ShaderMaterial>* m : {&water_mat_, &sea_mat_}) {
+            if (m->is_valid()) {
+                (*m)->set_shader_parameter("time_fixed", t);
+            }
+        }
+    }
+}
+
+void TerrainPreview::finish_screenshot(const godot::Ref<godot::Image>& image) {
     godot::String path = screenshot_path_;
     if (shot_count_ > 0) {
         path = path.get_basename() + "-" + godot::String::num_int64(shot_index_) + ".png";

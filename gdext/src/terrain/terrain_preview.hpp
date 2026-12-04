@@ -579,6 +579,7 @@ public:
     // Inland tiles (LOD 0 and 1) and ribbon tiles drawn; vertices and triangles.
     struct WaterCounts {
         std::uint64_t inland_nodes = 0, ribbon_nodes = 0, vertices = 0, triangles = 0, ribbon_vertices = 0;
+        std::uint64_t sea_triangles = 0, spring_stones = 0, spring_nodes = 0, atlas_tiles = 0;
         std::uint64_t mesh_usec = 0, ribbon_usec = 0;
     };
     [[nodiscard]] const WaterCounts& water_counts() const noexcept { return water_counts_; }
@@ -822,6 +823,11 @@ private:
     void on_open_pressed();
     void on_file_selected(const godot::String& path);
     void take_screenshot();
+    // V3D-12 headset feedback 2: --sway <n>, n consecutive frames with a small
+    // head sway (and, with --water-time, the water's clock at 90 Hz).
+    void sway_frame();
+    godot::Ref<godot::Image> capture_image();
+    void finish_screenshot(const godot::Ref<godot::Image>& image);
     void gpu_view_frame();  // V3D-08 9.3
     void run_check_deferred();
     void bench_first_frame();
@@ -895,6 +901,9 @@ private:
     godot::Ref<godot::ShaderMaterial> sea_mat_;
     godot::Ref<godot::ImageTexture> water_normal_;
     godot::Ref<godot::ImageTexture> sea_tex_;  // V3D-12 r3 A: the sea's thickness and weight
+    godot::Ref<godot::ImageTexture> gnd_index_tex_;  // V3D-12 r4: the ground atlas
+    godot::Ref<godot::ImageTexture> gnd_atlas_tex_;
+    void water_place_springs();
     struct RibbonNode {
         godot::MeshInstance3D* node = nullptr;
         int band = 0;
@@ -1129,6 +1138,10 @@ private:
     std::optional<int> opt_speed_index_;
     godot::String screenshot_path_;
     int shot_count_ = 0;  // --shot-sequence
+    int sway_count_ = 0;  // --sway
+    int sway_index_ = 0;
+    terrain::FlyState sway_base_{};
+    std::optional<std::array<float, 2>> opt_at_m_;  // --at-m X Z (metres)
     int shot_index_ = 0;
     float shot_step_ = 0.0f;
     bool bench_ = false;

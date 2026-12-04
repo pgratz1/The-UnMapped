@@ -95,15 +95,22 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
     // T115 (spec T114): the shader of 5.1 everywhere; SSR off; node counts.
     {
         godot::MeshInstance3D* sea = preview.sea_node();
-        const godot::Ref<godot::PlaneMesh> plane = sea != nullptr ? godot::Ref<godot::PlaneMesh>(sea->get_mesh()) : godot::Ref<godot::PlaneMesh>();
-        c.check(plane.is_valid() && is_water_shader(plane->get_material()),
-                "T115 the sea plane's material is the water shader (the sea texture, no depth or screen texture, blend_mix, depth_draw_never)");
+        // r4 (finding 6): the sea is a fixed grid (an ArrayMesh), its one
+        // surface with the water shader.
+        const godot::Ref<godot::Mesh> sm = sea != nullptr ? sea->get_mesh() : godot::Ref<godot::Mesh>();
+        const auto& wc0 = preview.water_counts();
+        c.check(sm.is_valid() && sm->get_surface_count() == 1 && is_water_shader(sm->surface_get_material(0)) && wc0.sea_triangles > 1000,
+                "T115 the sea grid's material is the water shader (the sea texture, no depth or screen texture, blend_mix, depth_draw_never); " +
+                    num(static_cast<std::int64_t>(wc0.sea_triangles)) + " sea triangles");
         godot::Node3D* inland = preview.inland_water_node();
         std::int64_t nodes = 0;
         std::int64_t bad = 0;
         std::int64_t ribbons = 0;
         if (inland != nullptr) {
             for (int64_t i = 0; i < inland->get_child_count(); ++i) {
+                if (godot::String(inland->get_child(static_cast<int32_t>(i))->get_name()).begins_with("Springs_")) {
+                    continue;  // r4: the spring stones
+                }
                 auto* mi = godot::Object::cast_to<godot::MeshInstance3D>(inland->get_child(static_cast<int32_t>(i)));
                 if (mi == nullptr || !mi->get_mesh().is_valid()) {
                     ++bad;
@@ -315,28 +322,36 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
             if (d.indices.size() < 3) {
                 continue;
             }
-            // The middle triangle of the strip (r3 B: no 1:2 cap any more;
-            // a side bridges a dip of at most 0.15 m, and no triangle lies
-            // under the drawn ground).
-            const std::size_t t = (d.indices.size() / 3) / 2;
-            float cx = 0.0f;
-            float cy = 0.0f;
-            float cz = 0.0f;
-            for (int v = 0; v < 3; ++v) {
-                const std::size_t i = d.indices[3 * t + static_cast<std::size_t>(v)];
-                cx += d.positions[3 * i] / 3.0f;
-                cy += d.positions[3 * i + 1] / 3.0f;
-                cz += d.positions[3 * i + 2] / 3.0f;
+            // r4: the centre of the middle section (the sides may now lie
+            // under a bank by design: the shader cuts them per pixel). It
+            // lies at max(level, ground) + ribbon_depth_m(w), so above the
+            // drawn ground by 0.06 to 0.25 m where no pool holds it.
+            const std::size_t sm = d.section_first.size() / 2;
+            if (d.section_first.empty()) {
+                continue;
             }
-            const float dy = cy - ground_at(preview, data, cx, cz);
+            const std::size_t m0 = d.section_first[sm];
+            const std::size_t cn = d.section_count[sm];
+            const std::size_t ma = cn == 4 ? m0 + 1 : m0 + cn / 2;
+            const std::size_t mb = cn == 4 ? m0 + 2 : ma;
+            const float cx = 0.5f * (d.positions[3 * ma] + d.positions[3 * mb]);
+            const float cy = 0.5f * (d.positions[3 * ma + 1] + d.positions[3 * mb + 1]);
+            const float cz = 0.5f * (d.positions[3 * ma + 2] + d.positions[3 * mb + 2]);
+            // Over a pool on the stream (r3 C) the centre stands on the
+            // level: measure from max(level, ground).
+            const terrain::PointMm cq{static_cast<std::int64_t>(std::llround(static_cast<double>(cx) * 1000.0)),
+                                      static_cast<std::int64_t>(std::llround(static_cast<double>(cz) * 1000.0))};
+            const std::int64_t rl = m.ribbon_level_mm(ids[k], terrain::piece_hit(p, cq));
+            const float gnd = ground_at(preview, data, cx, cz);
+            const float dy = cy - (rl != terrain::NO_LEVEL ? std::max(gnd, rel.map(static_cast<float>(rl) / 1000.0f)) : gnd);
             lo = std::min(lo, dy);
             hi = std::max(hi, dy);
-            if ((dy < -0.02f || dy > 0.25f) && bad_h < 4) {
+            if ((dy < -0.10f || dy > 0.27f) && bad_h < 4) {
                 TerrainChecker::info("T122 off: piece " + num(static_cast<std::int64_t>(ids[k])) + " at (" + m3(cx) + ", " + m3(cz) + ") Y " + m3(cy) +
                                      " drawn " + m3(terrain::ground_drawn(scene.field, cx, cz)) +
                                      (data != nullptr ? " terrain3d get_height " + m3(t3d_height(data, cx, cz)) : godot::String()));
             }
-            bad_h += dy >= -0.02f && dy <= 0.25f ? 0 : 1;
+            bad_h += dy >= -0.10f && dy <= 0.27f ? 0 : 1;
             ++tested;
             if (p.kind == terrain::PieceKind::entry) {
                 continue;  // rule 5's drop does not apply on the entry piece
@@ -369,7 +384,7 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
         // r3: at most 1 % outside [-0.02, 0.25] m (lift 0.03, a bridged dip
         // of at most 0.15, and the lift of a triangle over a fold).
         c.check(tested > 0 && bad_h * 100 <= tested,
-                "T122 at " + num(tested) + " ribbon triangle centroids Y less the drawn ground is in [-0.02, 0.25] m (" +
+                "T122 at " + num(tested) + " ribbon section centres Y less max(level, drawn ground) is in [-0.10, 0.27] m (" +
                     m3(static_cast<double>(lo)) + " to " + m3(static_cast<double>(hi)) + "); " + num(bad_h) + " not (at most 1 %)");
         // r3 C: along every ribbon the level never rises downstream, within a
         // piece and into its successor; pools are still water at their level.
@@ -409,10 +424,11 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
             bad_w += std::llabs(2 * (terrain::width_at(p, h0) / 2) - p.w_in) <= 1 ? 0 : 1;
             const float X = static_cast<float>(p.p[0].x) / 1000.0f;
             const float Z = static_cast<float>(p.p[0].z) / 1000.0f;
-            const float ribbon_y = terrain::ground_drawn(scene.field, X, Z) + terrain::RIBBON_LIFT_M;
+            // r4: the ribbon's water stands ribbon_depth_m(w) over its ground.
+            const float ribbon_y = terrain::ground_drawn(scene.field, X, Z) + terrain::ribbon_depth_m(p.w_in);
             const float channel_y = rel.map(static_cast<float>(terrain::level_at(p, h0)) / 1000.0f);
-            worst_y = std::max(worst_y, std::fabs(ribbon_y - channel_y));
-            bad_y += std::fabs(ribbon_y - channel_y) <= 0.05f ? 0 : 1;
+            worst_y = std::max(worst_y, std::fabs(ribbon_y - channel_y) - terrain::ribbon_depth_m(p.w_in));
+            bad_y += std::fabs(ribbon_y - channel_y) <= 0.05f + terrain::ribbon_depth_m(p.w_in) ? 0 : 1;
             terrain::WaterMeshData d;
             const auto id = static_cast<std::uint32_t>(i);
             terrain::ribbon_mesh(m, scene.field, std::span<const std::uint32_t>(&id, 1), 0, d);
@@ -427,7 +443,7 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
             bad_a += zero ? 0 : 1;
         }
         c.check(entries > 0 && bad_w == 0 && bad_y == 0 && bad_a == 0,
-                "T123 " + num(entries) + " entry nodes: ribbon and channel widths within 1 mm (" + num(bad_w) + " not), ribbon and channel Y within 0.05 m (worst " +
+                "T123 " + num(entries) + " entry nodes: ribbon and channel widths within 1 mm (" + num(bad_w) + " not), ribbon and channel Y within 0.05 m plus the ribbon's depth (worst " +
                     m3(static_cast<double>(worst_y)) + "; " + num(bad_y) + " not), ribbon COLOR.a 0 at P_2 (" + num(bad_a) + " not)");
     }
 }

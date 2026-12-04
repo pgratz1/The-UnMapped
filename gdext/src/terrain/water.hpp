@@ -104,6 +104,18 @@ inline constexpr std::int64_t CARVE_FULL_MM = 2000;  // tau 1024 up to hc + this
 inline constexpr std::int64_t CARVE_REACH_MM = 8000; // tau 0 from hc + this
 inline constexpr std::int64_t BANK_MM = 2000;        // bank paint and wet band beyond hc
 
+// r4 (headset feedback 2, finding 3): carving removes at most CUT_MAX_MM of
+// ground above the water's level (and the water's own depth below it); the
+// allowance falls 1:1 to nothing past the cut's full width, so a carved face
+// is never more than 1:1 steeper than the ground it was cut from. A river's
+// bed (r <= hc) is still cut to its full profile, so a deeper cut is a short
+// steep run at the bed's edge; a ribbon's section whose ground stays above
+// its level is not drawn (WaterModel::dry_sections).
+inline constexpr std::int64_t CUT_MAX_MM = 2000;
+// The allowance at a target t, water level S and a distance `beyond` (mm)
+// past the full width: max(0, CUT_MAX + max(0, S - t) - max(0, beyond)).
+[[nodiscard]] std::int64_t cut_allowance_mm(std::int64_t t, std::int64_t level, std::int64_t beyond) noexcept;
+
 // D (mm) of class c >= 1: min(2500, 400 + 150 (c - 1)).
 [[nodiscard]] std::int32_t river_depth_mm(int c) noexcept;
 // v (mm/s) of class c >= 1: min(1200, 300 + 70 c).
@@ -255,7 +267,7 @@ void compute_levels(RiverNet& net, const Lakes& lakes, const FieldGrid& grid, co
 // --- Stream levels and pools (r3: headset feedback 1, C) ---------------------------------
 
 inline constexpr std::int64_t POOL_MIN_DEPTH_MM = 150;  // a hollow deeper than this is a pool
-inline constexpr std::int64_t POOL_CAP_MM = 40000;      // a pool's box at most this across
+inline constexpr std::int64_t POOL_CAP_MM = 96000;      // a pool's box at most this across (r4: 40 m before)
 inline constexpr std::int64_t RIBBON_CUT_BED_MM = 50;   // a cut lays the ground this far under the level
 inline constexpr std::int64_t RIBBON_CUT_FALL_MM = 2000;
 // The level never rises downstream: L_i = max(g_i, L_{i+1}), the last
@@ -356,6 +368,13 @@ struct WaterModel {
     // D: per cell, the distance along the net from O_k to the river's mouth
     // into the sea (mm); -1 none.
     std::vector<std::int64_t> to_mouth_mm;
+    // r4 (finding 1): the flow coordinate s (m) at each piece's P_0 and the
+    // length (m, along the slope) of its four segments; s runs on unbroken
+    // from a piece into its successor (it is negative, 0 at the net's end).
+    std::vector<float> piece_s0;
+    std::vector<std::array<float, 4>> piece_seg;
+    // r4: dry sections of ribbons (a cut that would pass CUT_MAX_MM).
+    std::int64_t dry_sections = 0;
 
     [[nodiscard]] PointMm vertex_mm(int xf, int yf) const noexcept {
         return {grid.origin_mm + xf * grid.s_mm, grid.origin_mm + yf * grid.s_mm};
@@ -459,6 +478,10 @@ enum class SurfaceKind : std::uint8_t { lake = 0, river = 1, stained_lake = 2, s
 [[nodiscard]] WaterMeshData inland_tile(const WaterModel& m, const FieldMm& uncarved, int tx, int tz, int lod);
 [[nodiscard]] int surface_tiles(const WaterModel& m) noexcept;
 
+// r4 (finding 2): a vertex on the edge of the inland mesh (a neighbour of
+// one with no surface) never lies above its ground, so the water's
+// thickness is 0 along every edge of the mesh and no edge can show.
+[[nodiscard]] float inland_edge_level(float level, float ground, bool edge) noexcept;
 // r3 (A, D, E): one fine vertex of the inland surface. thickness is the
 // level less the drawn ground there (m; the opacity's t from data, not the
 // depth texture), sea the weight of the sea's look (D: 1 within
@@ -477,6 +500,34 @@ struct InlandVertex {
     std::array<float, 4> custom0{};
 };
 [[nodiscard]] InlandVertex inland_vertex(const WaterModel& m, const FieldMm& uncarved, int xf, int zf);
+// r4 (finding 2): the drawn ground under every inland surface, per pixel.
+// Tiles of `per` fine cells (64 m) that hold a level or a ribbon; each
+// stores its (per + 1)^2 vertex heights (drawn m) in an atlas `cols` tiles
+// wide; `index` (tiles^2) holds the tile's slot + 1, 0 none. The shader
+// interpolates on the drawn triangulation (diagonal (i, j)-(i+1, j+1)).
+struct GroundAtlas {
+    int tiles = 0;
+    int per = 16;
+    int cols = 64;
+    int rows = 0;
+    std::vector<float> index;
+    std::vector<float> atlas;  // (cols (per + 1)) x (rows (per + 1))
+    [[nodiscard]] int width() const noexcept { return cols * (per + 1); }
+    [[nodiscard]] int height() const noexcept { return rows * (per + 1); }
+};
+[[nodiscard]] GroundAtlas ground_atlas(const WaterModel& m, const GroundField& drawn);
+// The atlas's height at (X, Z) as the shader reads it; nullopt outside.
+[[nodiscard]] std::optional<float> atlas_ground(const GroundAtlas& a, const GroundField& drawn, float X, float Z);
+// r4 (finding 6): the sea as a fixed mesh (never moved), fine over the map
+// and growing outward to SEA_SIDE / 2: an 800 km two-triangle plane gave
+// interpolated positions centimetres off near the camera, and the waves and
+// the shallows jumped as the head moved.
+struct SeaGrid {
+    std::vector<float> xs;  // the coordinates of the grid lines (both axes)
+    std::vector<float> positions;
+    std::vector<std::uint32_t> indices;
+};
+[[nodiscard]] SeaGrid sea_grid(float map_side_m, float outer_half_m);
 // A: the sea's data texture, RG8 over the map at every `step`-th fine vertex
 // (size = v / step, at most 4096): R = sqrt(depth / SEA_DEPTH_MAX_M) of the
 // drawn ground under 0 m, G = the sea's weight (0 under drawn inland water,
@@ -529,15 +580,38 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
 // three (lod 1) vertices. `level` (drawn m, r3 C) is the water's level at
 // the centre: the centre lies at max(level, ground) + lift, each side at
 // max(ground, min(that, ground + RIBBON_DIP_M)) + lift (r3 B: no 1:2 cap).
+// r4 (finding 2): the water's surface at the centre is L = max(level, ground)
+// + ribbon_depth_m(w); a vertex at offset o lies at its ground plus
+// min(L - ground_o, (L - ground_c) taper_o), taper 1 at the centre, 0.5 at
+// +-hw (1 on a narrow strip) and -0.3 at the soft edge: water fills a hollow
+// across the strip and thins out toward its edges on a bank or a crown, and
+// the shader fades it with the thickness over the drawn ground per pixel.
 struct RibbonSection {
     std::array<std::array<float, 3>, 5> pos{};
     std::array<float, 5> alpha{};
+    std::array<float, 5> off{};    // offset across (m, along the left normal)
+    std::array<float, 5> thick{};  // r4: the water over the ground at the vertex (m, signed)
     int count = 5;
     float speed = 0.0f;
 };
 [[nodiscard]] RibbonSection ribbon_across(PointMm c, std::array<float, 2> normal, std::int64_t hw, float opacity,
                                           const GroundFn& ground, int lod, std::optional<float> level = std::nullopt,
                                           bool narrow = false);
+// r4: the depth of a stream of width w (mm) at its centre (m).
+[[nodiscard]] float ribbon_depth_m(std::int64_t w_mm) noexcept;
+// r4 (finding 4): a source's strip grows from nothing over SPRING_M.
+inline constexpr float SPRING_M = 3.0f;
+// r4 (finding 4): the spring's stones, keyed by the source's cell.
+struct SpringStone {
+    float x = 0.0f;
+    float y = 0.0f;
+    float z = 0.0f;
+    float d = 0.0f;  // diameter, m
+    std::uint8_t shape = 0;
+    float yaw = 0.0f;  // radians
+};
+[[nodiscard]] std::vector<SpringStone> spring_stones(const WaterModel& m, const GroundField& field, std::uint64_t seed);
+inline constexpr std::int64_t SPRING_WET_MM = 2500;
 // r3 F: a piece is narrow (four vertices across) below 1 m (band 0).
 [[nodiscard]] bool ribbon_narrow(const Piece& p) noexcept;
 // r3 B: Terrain3D's LOD k surface (k >= 1) at (X, Z) as the terrain checks
