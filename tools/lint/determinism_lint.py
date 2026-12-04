@@ -433,7 +433,11 @@ _MEMBER_ACCESSORS = {"monster": "monsters_", "site": "sites_", "place": "places_
 # submit, the endings and shedding), so a span kept across such a call reads
 # freed memory. Accessor -> the member it points into; the declaration is a
 # std::span<...> or a plain auto (or auto&) initialized by a call of it.
-_SPAN_ACCESSORS = {"vassals": "vassals_of_"}
+# The FA-02 faiths audit added PantheonSubsystem::hidden_in(u) (DivineView), a
+# std::span into hidden_by_settlement_[u], which rebuild_hidden_index() clears
+# at every change of a hidden row (go_under, close_hidden and so hidden_endings,
+# uncoverings and, in pantheon_faiths.cpp, every caller of close_hidden).
+_SPAN_ACCESSORS = {"vassals": "vassals_of_", "hidden_in": "hidden_by_settlement_"}
 _MEMBER_GROW = r"\s*(?:\.|->)\s*(?:push_back|emplace_back|emplace|insert|resize|assign|clear|erase|reserve)\s*\("
 _member_proxy_cache: dict = {}
 
