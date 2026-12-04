@@ -2010,3 +2010,21 @@ Consequence for the design's art policy: generated props carry a condition the s
 - Lead rulings at integration (L-A1 to L-A6, `docs/reviews/fa-01a-integration-notes.md`) and on targets: a release in 3% of worlds pooled; the largest bloc accepted at 640 per mille in one sample for this stage (hard bound 800 holds), to the FA-05 census; tribute lines not grouped (the world critic's judgment).
 - Interim choice: built as above. No schema change (schema 16; the `motive` code ranges of kinds 124 and 125 widen).
 - Status: open (for the design conversation)
+
+### Factions: Paul's answers to Q-FA-02-1 to 4 (2026-12-03)
+
+- Q-FA-02-1 (may a realm change its faith): yes ("this is interesting I think it can happen").
+- Q-FA-02-2 (hidden worship in towns keeps a following alive): agreed with the recommendation.
+- Q-FA-02-3 (what an uncovering does): "Maybe they are exiled from the town, maybe they become enemies of the town/realm living in hiding in the wilderness? Is that feasible?" Built as: the faithful leave the town for the following's open sanctum in the region, or found a refuge in the wilds (a hidden site that lasts while the following does), or scatter; the god's regard for the realm falls. The exiles do not yet act against the realm; that is offered to FA-05 or P6's quest hooks.
+- Q-FA-02-4 (the viewer shows hidden cults): agreed; always shown.
+- Proposal for the design doc (sections 5 and 9): faiths are religions (a realm's open faith), cults and hidden cults; a realm may change its religion; a suppressed cult may hide in towns and be uncovered, its faithful fleeing to a refuge.
+
+### Factions: FA-02 faiths as built (generator 0.36.0, schema 17)
+
+- Schema change (hard rule 7): schema version 17 adds the `relation.kind` key `hidden_in` (a = following, b = settlement, by year). No table or column changes. Spec `docs/specs/fa-02-faiths.md` r3.
+- Event kinds 129 `cult_hidden`, 130 `faith_changed`, 131 `cult_uncovered`; streams 140 to 142; history report format v17 (`[faiths]` replaces `[cults]`).
+- Lead rulings (in the spec): L-F1 a `faith_changed` is the former faith's latest cult event, so a later suppression cites it; L-F2 the `[sites]` wording; L-F3 the bookkeeping-date exception of invariant 1; L-F4 a hidden row may close after its following's end year as the engine writes it; F-T11 a temple opened by a faith change is valid; F-T14 to F-T16 accepted as built.
+- Calibrated values: `uncover_permille` 1, `uncover_min_years` 500, `convert_permille` 12, `overlord_faith_permille` 4000.
+- Targets missed, lead rulings: betrayals 20.5% of ended alliances pooled against 20%, carried to the FA-05 census with no restatement; rebellions won or ended by truce 29.8% on seeds 100 to 199 against 30% (34.8% pooled), accepted; evil gods act in 83.5% of default worlds against P5's 90%, measured already below at 0.35.0, to FA-05.
+- Open with Paul: the rarity census band for a vassal taking its overlord's faith (2% to 30%; measured 42.5%). The lead and the world critic read it as natural background and recommend removing it from the rarity census.
+- Proposal for FA-05: the world critic's notes (a faith change states no reason; every suppression and hiding falls in the last third of history; uncoverings are 3 against 42 hidings in 16 worlds; faith changes and uncoverings are missing from the summary), the fixture witnesses dropped in integration, and exiles of an uncovered cult acting against the realm (Paul's Q-FA-02-3).

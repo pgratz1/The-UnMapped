@@ -4,6 +4,20 @@ This file holds the detail of every merged stage of The Unmapped, newest first. 
 
 Entries are headed by the generator version where the stage changed the world, or by the date and stage name where it did not. The text of each entry is the stage's record from the README's former Status and Timeline sections.
 
+## 0.36.0 (2026-12-04): FA-02 faiths
+
+- FA-02 merged on 2026-12-04 (generator 0.36.0, schema 17, history report format v17). It is the second sub-stage of the factions stage, with the rules Paul decided on 2026-12-03 (Q-FA-02-1 to 4).
+- Words: a realm's open faith is its religion, a following without a realm is a cult, and one that worships in secret is a hidden cult. The report block `[cults]` is now `[faiths]`.
+- Faith travels further: followings spread more readily and along vassal bonds, and a vassal may take up its overlord's faith.
+- A realm may change its religion (event `faith_changed`): after long years under one god whose regard has soured, it may forsake that god for another following already present in it. The forsaken god remembers.
+- A suppressed cult may go into hiding in up to two towns (`cult_hidden`). Centuries later a hostile ruler may uncover it (`cult_uncovered`): the faithful flee to the cult's sanctum, found a refuge in the wilds, or scatter, and the god's regard for the realm falls. A hidden cult that is never found lasts to the present, where P6's quest hooks can use it.
+- A faith change can be the occasion for an evil relic, and a ruler can be corrupted through a faith.
+- Schema 17 adds only the relation kind `hidden_in`. Event kinds 129 to 131, three new streams (142). The cross-compiler check gains a seventeenth case, `fa-faith-corruption-1024` (seed 105).
+- On 200 default worlds: a faith change in 19% and 22% of worlds, a cult gone into hiding in 38% and 54%, a hidden cult at the end in 31% and 48%, an uncovering in 14% and 24%; worlds with a cult suppression are back at 56% and 68% (34% and 46% at 0.33.0). Wars (median 25 and 25.5), standing settlements and generation time are unchanged.
+- Viewer: the Gods tab lists religions, cults, hidden cults and ended followings with links to their realms, towns and refuges; a settlement's hover text names a hidden cult at any year; sanctums and refuges say what they are; headless checks G0 to G2.
+- Missed and carried to FA-05: betrayals at 20.5% of ended alliances (bound 20%); a vassal taking its overlord's faith in 42.5% of worlds against a census band of 2% to 30% (the lead recommends dropping it from the census; Paul's view is open); evil gods act in 83.5% of worlds against 90% (already so at 0.35.0).
+- Reviews: `docs/reviews/fa-02-faiths-audit.md` (pass, three advisories), `-validation.md` (pass), `-world-critic.md` (pass with notes: a faith change states no reason, suppressions and hidings all fall after year 4000, uncoverings are rare and always found a refuge, faith changes and uncoverings are missing from the summary).
+
 ## 0.35.0 (2026-12-03): FA-01a vassalage follow-ups
 
 - FA-01a merged on 2026-12-03 (generator 0.35.0, schema 16 unchanged, history report format v16). It fixes the two faults the world critic found in vassalage, which Paul chose to fix before faiths (Q-FA-01-10), with the cheap wording notes.
