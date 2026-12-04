@@ -474,7 +474,7 @@ Variants (20 worlds each, 5 at 2048; `--map-size 512`, `--monster-pressure high`
 | Item | Definition | Band | r3: worlds of 200 (A, B; pooled) |
 | --- | --- | --- | --- |
 | `faith_changed` | a 130 | 5% to 40% | 19, 22; 20.5% |
-| `faith_to_overlord` | a 130 with `overlord` 1, or a 107 counted by `faiths_adopted_overlord` | 2% to 30% (open, see below) | 43, 42; **42.5%** |
+| `faith_to_overlord` | a 130 with `overlord` 1, or a 107 counted by `faiths_adopted_overlord` | 2% to 30% (removed from the census by Paul, 2026-12-04, Q-FA-02-5) | 43, 42; **42.5%** |
 | `hidden_in_homeland` | a 129 whose `civilization` is the faction's `civ` (a religion driven into hiding in its own homeland) | 2% to 30% | 15, 18; 16.5% |
 | `cult_uncovered` | a 131 | 2% to 20% | 14, 24; 19.0% |
 | `faith_corruption` | a 117 citing a 107 or a 130 | at least 2% | 1, 6; 3.5% |
@@ -676,7 +676,7 @@ For FA-03, FA-04, FA-05 or the next change that alters world bytes:
 | 6 | `fa_02_faiths_reference.py check-world --replay` needs `--tuning shipped` on a shipped world (its default tuning is `faiths-small`; without it every table differs at row 0); the usage line does not say so. Its replay also runs at `--divine-activity normal` whatever the world's setting | validation F9, integration notes | test writer, next stage |
 | 7 | Three debug test entries above 600 s (`worldgen-tests-vassalage-carried-b`, `-vassalage-property-b`, `-artifacts-p511a-property-c`; about 2,000 s on Windows debug against 3,600 s): split before FA-03 adds tests to them. `-faiths` and `-faiths-golden` are near 500 s on `linux-gcc-debug` | validation F8 | before FA-03 |
 | 8 | Betrayals of ended alliances 20.5% pooled against 20% (14.1): carried to the FA-05 census, no restatement | validation F2, lead | FA-05 |
-| 9 | Census item `faith_to_overlord` 42.5% against 2% to 30% (14.2): the lead recommends removing it from the rarity census; open with Paul | validation F1, lead | Paul |
+| 9 | Census item `faith_to_overlord` 42.5% against 2% to 30% (14.2): removed from the rarity census by Paul's decision of 2026-12-04 (Q-FA-02-5); FA-05's census script drops the item | validation F1, lead | FA-05 |
 | 10 | VS6 won-or-truce 29.8% on B against 30%: accepted (14.1) | validation F3, lead | none |
 | 11 | Evil gods act in 83.5% of default worlds against P5's 90% (not this stage's doing) and `meddling` sent monsters alive 22.7% | validation F5, F6 | FA-05 |
 | 12 | `faiths_changed_overlord` in 3 of 200 worlds only, none on seeds 0 to 99, even at the cap of `overlord_faith_permille` | calibration note 3 | FA-05 census |

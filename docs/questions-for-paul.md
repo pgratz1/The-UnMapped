@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 2, decided 336, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 1, decided 337, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -21,7 +21,6 @@ None.
 | # | Question | Recommendation / what the build does now | Source | Answer |
 | --- | --- | --- | --- | --- |
 | Q-V3D-08-11 | Written confirmation from the WOODLAND author that the permission for the model shapes covers this use (three vegetation sets keep WOODLAND geometry; no WOODLAND texture is used). | Not needed for the merge; wanted before a public release. The sets can be replaced if it does not come. | `docs/specs/v3d-08-ground-cover-and-models.md` 20, `v3d-09-vegetation-variety.md` 17 | open; Paul will ask the author (2026-11-30; the repository is already public) |
-| Q-FA-02-5 | A vassal taking its overlord's faith happens in 42.5% of default worlds; the rarity census listed it as a rare happening with a band of 2% to 30%. Drop it from the rarity census, or tune it down into the band? | Drop it from the census: the lead and the world critic read it as natural background (a vassal following its overlord's god), not a rare happening. The build keeps the rule as calibrated. | `docs/reviews/fa-02-faiths-validation.md` F1, spec FA-02 14 | |
 
 (2026-11-30: Paul answered Q-P5-11a-5 to -8 and Q-P5-11b-1 to -5; the rows are in section 2.)
 
@@ -42,7 +41,7 @@ Work the lead took from the answers (not questions): record a famine or plague i
 
 ## 2. Decided
 
-### FA-02 faiths (answered by Paul on 2026-12-03)
+### FA-02 faiths (answered by Paul on 2026-12-03; Q-FA-02-5 on 2026-12-04)
 
 | # | Question | Recommendation / what the build does now | Source | Answer |
 | --- | --- | --- | --- | --- |
@@ -50,6 +49,7 @@ Work the lead took from the answers (not questions): record a famine or plague i
 | Q-FA-02-2 | Does hidden worship in towns keep a following alive? As specified, a following put down in its last realm hides at a sanctum or ends, as in P5, and its hidden town presences end with it. | As specified: hidden town worship exists only while the following lives on somewhere. The alternative needs a new status and ending code. | [FA-02 section 24](specs/fa-02-faiths.md) | Agreed with the recommendation. |
 | Q-FA-02-3 | What does uncovering a hidden cult do? As specified, a hostile ruler rarely (2% to 20% of worlds) roots out the hidden faithful of one town, and nothing else follows. | No consequences for now; the god's wrath or a martyr can come later if the critic finds it flat. | [FA-02 section 24](specs/fa-02-faiths.md) | "Maybe they are exiled from the town, maybe they become enemies of the town/realm living in hiding in the wilderness? Is that feasible?" Built so in spec r2 (7.2): the exiles open or join a refuge (a sanctum site) in the wild of the town's region and the god's regard for the realm falls as for a suppression. |
 | Q-FA-02-4 | Does the viewer show hidden cults? It would name a hidden cult in a settlement's hover text at any year. | Always shown: the viewer is a map of the world file, and the runtime keeps them from the player. Alternative: a `Hidden cults` box, off by default. | [FA-02 section 24](specs/fa-02-faiths.md) | Agreed: always shown. |
+| Q-FA-02-5 | A vassal taking its overlord's faith happens in 42.5% of default worlds; the rarity census listed it as a rare happening with a band of 2% to 30%. Drop it from the rarity census, or tune it down into the band? | Drop it from the census: the lead and the world critic read it as natural background (a vassal following its overlord's god), not a rare happening. The build keeps the rule as calibrated. | `docs/reviews/fa-02-faiths-validation.md` F1, spec FA-02 14 | Dropped from the rarity census ("I accept the recommendation on that question", 2026-12-04). |
 
 ### Asset generation test: licences (decided by Paul on 2026-12-02)
 
