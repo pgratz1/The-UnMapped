@@ -229,9 +229,25 @@ inline wd::ContentSet small_with(const std::map<std::string, wd::Value>& more) {
 // A generated world (cached per process). `activity` is --divine-activity.
 // Integration aid: with the environment variable UNMAPPED_FA02_KEEP_WORLDS set to a directory, each generated world is
 // also copied there as <tag>-<seed>-<size>[-t<threads>][-<activity>].db, for the reference's check-world --replay.
+// An environment variable, portably (MSVC deprecates std::getenv, C4996); empty when unset.
+inline std::string keep_worlds_dir() {
+#if defined(_MSC_VER)
+    char* value = nullptr;
+    std::size_t len = 0;
+    if (_dupenv_s(&value, &len, "UNMAPPED_FA02_KEEP_WORLDS") != 0 || value == nullptr) {
+        return {};
+    }
+    std::string out(value);
+    std::free(value);
+    return out;
+#else
+    const char* value = std::getenv("UNMAPPED_FA02_KEEP_WORLDS");
+    return value == nullptr ? std::string() : std::string(value);
+#endif
+}
 inline std::string kept(const std::string& path, const std::string& name) {
-    const char* dir = std::getenv("UNMAPPED_FA02_KEEP_WORLDS");
-    if (dir != nullptr && *dir != '\0') {
+    const std::string dir = keep_worlds_dir();
+    if (!dir.empty()) {
         std::error_code ec;
         std::filesystem::create_directories(dir, ec);
         std::filesystem::copy_file(path, std::filesystem::path(dir) / (name + ".db"),
