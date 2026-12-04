@@ -94,7 +94,7 @@ void ViewerScreen::wire_browser() {
     // P5-08 11.2: the Gods tab, gods then cults.
     god_list_->set_column_title(0, "Name");
     god_list_->set_column_title(1, "Kind");
-    god_list_->set_column_title(2, "Title or god");
+    god_list_->set_column_title(2, "Title or god");  // FA-02 13.4: the Kind of a following is its word
     god_list_->set_column_title(3, "Years");
     god_list_->set_column_expand_ratio(0, 3);
     god_list_->set_column_expand_ratio(1, 1);
@@ -206,21 +206,10 @@ void ViewerScreen::browser_world_opened() {
         row->set_text(3, years_text(f["born"], f["died"]));
         row->set_metadata(0, f["id"]);
     }
-    // P5-08 11.2: the god and cult list; metadata the link target.
-    god_list_->clear();
-    const godot::Array gods = model_->get_god_list();
-    godot::TreeItem* god_root = gods.is_empty() ? nullptr : god_list_->create_item();
-    for (int64_t i = 0; i < gods.size(); ++i) {
-        const godot::Dictionary g = gods[i];
-        godot::TreeItem* row = god_list_->create_item(god_root);
-        const bool cult = godot::String(g["kind"]) == "cult";
-        row->set_text(0, g["name"]);
-        row->set_tooltip_text(0, godot::String(g["target"]) + " " + godot::String(g["name"]));
-        row->set_text(1, cult ? godot::String("cult, ") + godot::String(g["status"]) : godot::String("god"));
-        row->set_text(2, g["detail"]);
-        row->set_text(3, cult ? years_text(g["founded_year"], g["ended_year"]) : godot::String());
-        row->set_metadata(0, g["target"]);
-    }
+    // P5-08 11.2: the god list; FA-02 13.4: the followings at the shown
+    // year in four sections (update_god_list).
+    gods_shown_ = godot::String();
+    update_god_list();
     // P5-11 11.2: the artifact list, ascending id; metadata the id. The
     // State column follows the year (update_artifact_states).
     artifact_list_->clear();
@@ -249,6 +238,7 @@ void ViewerScreen::browser_world_closed() {
     civ_list_->clear();
     figure_list_->clear();
     god_list_->clear();
+    gods_shown_ = godot::String();
     artifact_list_->clear();
     swatches_.clear();
     search_results_->clear();
@@ -348,8 +338,9 @@ void ViewerScreen::update_browser_controls() {
             entity_type == 2 ? "g" + godot::String::num_int64(entity_id)
                              : entity_type == 7 ? "fa" + godot::String::num_int64(entity_id) : godot::String();
         godot::TreeItem* want = nullptr;
+        // FA-02 13.4: followings sit under their section headings.
         for (godot::TreeItem* row = root->get_first_child(); row != nullptr && !want_target.is_empty();
-             row = row->get_next()) {
+             row = row->get_next_in_tree()) {
             if (godot::String(row->get_metadata(0)) == want_target) {
                 want = row;
                 break;
@@ -689,7 +680,8 @@ void ViewerScreen::on_god_list_selected() {
         return;
     }
     godot::TreeItem* row = god_list_->get_selected();
-    if (row != nullptr) {
+    // FA-02 13.4: a section heading has no target.
+    if (row != nullptr && !godot::String(row->get_metadata(0)).is_empty()) {
         model_->follow_link(row->get_metadata(0));
     }
 }
@@ -702,6 +694,78 @@ void ViewerScreen::on_artifact_list_selected() {
     if (row != nullptr) {
         model_->select_artifact(row->get_metadata(0));
     }
+}
+
+void ViewerScreen::update_god_list() {
+    if (god_list_ == nullptr || !model_->get_browser_available()) {
+        return;
+    }
+    const godot::Array gods = model_->get_god_list();
+    const godot::Array followings = model_->get_followings();
+    // Rebuilt only when what it shows changed (a year change usually
+    // changes nothing here).
+    const godot::String shown = godot::Variant(followings).stringify();
+    if (god_list_->get_root() != nullptr && shown == gods_shown_) {
+        return;
+    }
+    gods_shown_ = shown;
+    const bool was_updating = updating_browser_;
+    updating_browser_ = true;
+    god_list_->clear();
+    godot::TreeItem* root = god_list_->create_item();
+    // The gods, ascending id; metadata the link target.
+    for (int64_t i = 0; i < gods.size(); ++i) {
+        const godot::Dictionary g = gods[i];
+        if (godot::String(g["kind"]) != "god") {
+            continue;
+        }
+        godot::TreeItem* row = god_list_->create_item(root);
+        row->set_text(0, g["name"]);
+        row->set_tooltip_text(0, godot::String(g["target"]) + " " + godot::String(g["name"]));
+        row->set_text(1, "god");
+        row->set_text(2, g["detail"]);
+        row->set_metadata(0, g["target"]);
+    }
+    // The followings: a heading per section with entries (no metadata),
+    // each following under it with its realms, hidden towns and refuges.
+    static const char* const HEADINGS[5] = {"", "Religions", "Cults", "Hidden cults", "Ended"};
+    godot::TreeItem* heading = nullptr;
+    int64_t heading_section = 0;
+    for (int64_t i = 0; i < followings.size(); ++i) {
+        const godot::Dictionary f = followings[i];
+        const int64_t section = f["section"];
+        if (section < 1 || section > 4) {
+            continue;
+        }
+        if (heading == nullptr || heading_section != section) {
+            heading = god_list_->create_item(root);
+            heading_section = section;
+            heading->set_text(0, HEADINGS[section]);
+            heading->set_selectable(0, false);
+            heading->set_selectable(1, false);
+            heading->set_selectable(2, false);
+            heading->set_selectable(3, false);
+            heading->set_metadata(0, godot::String());
+        }
+        godot::TreeItem* row = god_list_->create_item(heading);
+        row->set_text(0, f["name"]);
+        row->set_tooltip_text(0, godot::String(f["target"]) + " " + godot::String(f["name"]) + ", " +
+                                     godot::String(f["word"]) + " of " + godot::String(f["god"]));
+        row->set_text(1, f["word"]);
+        row->set_text(2, f["god"]);
+        row->set_text(3, years_text(f["founded_year"], f["ended_year"]));
+        row->set_metadata(0, f["target"]);
+        const godot::Array places = f["places"];
+        for (int64_t j = 0; j < places.size(); ++j) {
+            const godot::Dictionary p = places[j];
+            godot::TreeItem* place = god_list_->create_item(row);
+            place->set_text(0, p["name"]);
+            place->set_tooltip_text(0, godot::String(p["target"]) + " " + godot::String(p["name"]));
+            place->set_text(1, p["role"]);
+            place->set_metadata(0, p["target"]);
+        }
+    }
+    updating_browser_ = was_updating;
 }
 
 void ViewerScreen::update_artifact_states() {

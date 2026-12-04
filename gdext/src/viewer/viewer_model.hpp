@@ -228,6 +228,16 @@ public:
     // "present", "hidden", "ended"; empty for a god)}: the gods ascending id,
     // then the cults ascending id.
     [[nodiscard]] godot::Array get_god_list() const;
+    // FA-02 13.4: the followings at the current year, for the Gods tab's
+    // four sections: Array of {target ("fa<id>"), id, name, god (its god's
+    // name), section (Timeline::following_word_at: 1 religion, 2 cult, 3
+    // hidden cult, 4 ended), word (following_word), founded_year, ended_year
+    // (-1 open), places: Array of {target ("c<id>", "s<id>" or "si<id>"),
+    // name, role ("held by" a realm holding it as its faith, "hidden in" a
+    // town of Timeline::hidden_places_at, "refuge" a kind 7 site opened by a
+    // cult_uncovered of it and open at Y)}}, by section then ascending id;
+    // followings not yet founded are left out.
+    [[nodiscard]] godot::Array get_followings() const;
     // god_block's and cult_block's lines, as get_civilization_block; empty
     // for an id the world lacks.
     [[nodiscard]] godot::Array get_god_block(int64_t god) const;

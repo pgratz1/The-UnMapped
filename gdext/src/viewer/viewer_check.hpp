@@ -83,6 +83,14 @@ struct ViewerCheckOptions {
     // FA-01 16.4: --expect-vassal: the world must have a vassal bond at the
     // present (check V0); without it V0 runs on what it has.
     bool expect_vassal = false;
+    // FA-02 13.4: --expect-hidden-cult: the world must have a cult_hidden
+    // whose town still hides the following at the present (check G0);
+    // --expect-faith-change: a faith_changed whose realm holds a region in its
+    // year (G1); --expect-refuge: a refuge, a kind 7 site opened by a
+    // cult_uncovered (G2). Without them the checks run on what the world has.
+    bool expect_hidden_cult = false;
+    bool expect_faith_change = false;
+    bool expect_refuge = false;
     bool wired = false;
 };
 

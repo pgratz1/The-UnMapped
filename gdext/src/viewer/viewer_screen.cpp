@@ -363,6 +363,12 @@ void ViewerScreen::_ready() {
             check_expect_deed_ = true;
         } else if (arg == "--expect-vassal") {
             check_expect_vassal_ = true;
+        } else if (arg == "--expect-hidden-cult") {  // FA-02 13.4
+            check_expect_hidden_cult_ = true;
+        } else if (arg == "--expect-faith-change") {
+            check_expect_faith_change_ = true;
+        } else if (arg == "--expect-refuge") {
+            check_expect_refuge_ = true;
         } else if (arg == "--history-summary" && i + 1 < args.size()) {
             check_history_summary_ = args[++i];
         } else if (arg == "--select" && i + 1 < args.size()) {
@@ -528,6 +534,9 @@ void ViewerScreen::run_check_deferred() {
     options.expect_cast_out = check_expect_cast_out_;
     options.expect_deed = check_expect_deed_;
     options.expect_vassal = check_expect_vassal_;
+    options.expect_hidden_cult = check_expect_hidden_cult_;
+    options.expect_faith_change = check_expect_faith_change_;
+    options.expect_refuge = check_expect_refuge_;
     options.history_summary = check_history_summary_;
     options.wired = wired_;
     const int exit_code = run_viewer_check(*this, options);
@@ -979,6 +988,7 @@ void ViewerScreen::on_year_changed(int64_t /*year*/) {
         on_cell_hovered(hover_x_, hover_y_);  // its text depends on the year
     }
     update_artifact_states();  // P5-11 11.2: the Artifacts tab's State column
+    update_god_list();  // FA-02 13.4: the Gods tab's sections follow the year
     year_steps_.hover = now_nsec() - legend;
 }
 

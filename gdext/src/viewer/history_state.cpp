@@ -308,9 +308,21 @@ std::string HistoryState::faith_site_text(std::int64_t site) const {
         const std::string* god_name = god != 0 ? view.name(EntityType::god, god) : nullptr;
         text += " (" + std::string(worldgen::inspect::shrine_word(profane)) + " " +
                 (god_name != nullptr ? *god_name : "god " + std::to_string(god)) + ")";
+    } else if (row->kind == 6) {
+        text += " (temple of " + cult_name(participant(EntityType::faction)) + ")";
     } else {
-        text += (row->kind == 6 ? " (temple of " : " (hidden sanctum of ") + cult_name(participant(EntityType::faction)) +
-                ")";
+        // FA-02 13.4: a kind 7 site opened by a cult_uncovered (131) is a
+        // refuge of the faithful driven from the 131's settlement; one opened
+        // by a cult_suppressed (108) is a sanctum.
+        const auto* uncovered = view.catalogue().find("cult_uncovered");
+        if (uncovered != nullptr && origin != nullptr && origin->row.kind == uncovered->id) {
+            const std::int64_t town = participant(EntityType::settlement);
+            const std::string* town_name = view.name(EntityType::settlement, town);
+            text += " (refuge of the faithful of " + cult_name(participant(EntityType::faction)) + ", driven from " +
+                    (town_name != nullptr ? *town_name : "settlement " + std::to_string(town)) + ")";
+        } else {
+            text += " (sanctum of the hidden cult " + cult_name(participant(EntityType::faction)) + ")";
+        }
     }
     text += ", since " + std::to_string(row->origin_year);
     if (row->kind == 6 && row->ended_year && *row->ended_year <= year_) {
@@ -329,6 +341,17 @@ std::string HistoryState::settlement_faith_text(std::int64_t settlement) const {
         if (row.settlement == settlement && (row.kind == 5 || row.kind == 6) && row.origin_year <= year_) {
             text += "; " + faith_site_text(row.id);
         }
+    }
+    return text;
+}
+
+std::string HistoryState::hidden_cult_text(std::int64_t settlement) const {
+    if (!loaded() || settlement == 0) {
+        return {};
+    }
+    std::string text;
+    for (const std::int64_t k : history_->timeline.hidden_at(settlement, year_)) {
+        text += (text.empty() ? ", hidden cult: " : ", ") + cult_name(k);
     }
     return text;
 }

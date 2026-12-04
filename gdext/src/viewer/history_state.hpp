@@ -195,8 +195,10 @@ public:
     // --- Pantheon and cults (spec P5-08 11.2) ----------------------------------
     // The hover text of a shrine, temple or sanctum (site kinds 5 to 7):
     // "<name> (<shrine_word> <god name>), since <year>", "<name> (temple of
-    // <cult name>), since <year>", "<name> (hidden sanctum of <cult name>),
-    // since <year>"; a temple ended by Y gains ", <ending> in <year>"
+    // <cult name>), since <year>", "<name> (sanctum of the hidden cult <cult
+    // name>), since <year>", and (FA-02 13.4) for a kind 7 site opened by a
+    // cult_uncovered "<name> (refuge of the faithful of <cult name>, driven
+    // from <settlement name>), since <year>"; a temple ended by Y gains ", <ending> in <year>"
     // (ending 4 lost, 7 abandoned, 8 suppressed). Empty for a site of
     // another kind or an id the world lacks. The god is the `god` participant
     // of the shrine's divine_mark, the cult the `faction` participant of the
@@ -206,6 +208,11 @@ public:
     // for each shrine and temple of the settlement founded by Y, ascending
     // site id (a temple ended by Y with its ending and year).
     [[nodiscard]] std::string settlement_faith_text(std::int64_t settlement) const;
+    // FA-02 13.4: the text a standing settlement's hover gains at Y,
+    // ", hidden cult: <name>[, <name>]" for the followings of
+    // Timeline::hidden_at(settlement, Y) (always shown: the viewer is a map of
+    // the world file, Q-FA-02-4); empty when none.
+    [[nodiscard]] std::string hidden_cult_text(std::int64_t settlement) const;
     // The name of cult (faction) `id`, "cult <id>" when the world lacks it.
     [[nodiscard]] std::string cult_name(std::int64_t id) const;
 

@@ -1978,7 +1978,18 @@ std::string expected_faith_text(const worldgen::history::LoadedHistory& h, const
         for (const auto& k : h.tables.factions) {
             cult_name = k.id == cult ? k.name : cult_name;
         }
-        text += std::string(row.kind == 6 ? " (temple of " : " (hidden sanctum of ") + cult_name + ")";
+        const auto* uncovered = v.catalogue().find("cult_uncovered");
+        if (row.kind == 6) {
+            text += " (temple of " + cult_name + ")";
+        } else if (uncovered != nullptr && origin != nullptr && origin->row.kind == uncovered->id) {
+            // FA-02 13.4: a refuge, named with the 131's settlement.
+            const int64_t town = role_entity(v, origin, "settlement");
+            const std::string* town_name = v.name(worldgen::history::EntityType::settlement, town);
+            text += " (refuge of the faithful of " + cult_name + ", driven from " +
+                    (town_name != nullptr ? *town_name : "?") + ")";
+        } else {
+            text += " (sanctum of the hidden cult " + cult_name + ")";  // FA-02 13.4
+        }
     }
     text += ", since " + std::to_string(row.origin_year);
     if (row.kind == 6 && row.ended_year && *row.ended_year <= year) {
@@ -2259,7 +2270,9 @@ void check_pantheon_browser(Checker& check, ViewerScreen& screen, const ViewerCh
     {
         std::set<int64_t> kinds;
         for (const char* key : {"divine_bless", "divine_curse", "divine_champion", "divine_monster", "divine_mark",
-                                "cult_founded", "cult_spread", "cult_adopted", "cult_suppressed"}) {
+                                "cult_founded", "cult_spread", "cult_adopted", "cult_suppressed",
+                                // FA-02 11.1: kinds 129 to 131
+                                "cult_hidden", "faith_changed", "cult_uncovered"}) {
             if (const auto* k = v.catalogue().find(key)) {
                 kinds.insert(k->id);
             }
@@ -2276,18 +2289,34 @@ void check_pantheon_browser(Checker& check, ViewerScreen& screen, const ViewerCh
             listed = listed || screen.event_group()->get_item_text(i) == "gods";
         }
         const std::vector<int64_t> got = ids_of();
-        check.expect(set && listed && kinds.size() == 9 && got == want && !want.empty() &&
+        check.expect(set && listed && kinds.size() == 12 && got == want && !want.empty() &&
                          godot::String(model->get_selection()["group"]) == "gods",
                      "B16 the group 'gods' is offered and lists the " + num(static_cast<int64_t>(want.size())) +
-                         " events of kinds 100 to 108 at full (got " + num(static_cast<int64_t>(got.size())) + ")");
+                         " events of kinds 100 to 108 and 129 to 131 at full (got " +
+                         num(static_cast<int64_t>(got.size())) + ")");
         model->set_browser_group("all");
     }
-    // The Gods tab: every god, then every cult.
+    // The Gods tab: every god, then (FA-02 13.4) the followings of the shown
+    // year under their section headings.
     const godot::Array gods = model->get_god_list();
-    check.expect(gods.size() == static_cast<int64_t>(h.tables.gods.size() + h.tables.factions.size()) &&
-                     tree_row_count(screen.god_list()) == gods.size(),
-                 "B16 the Gods tab lists the " + num(static_cast<int64_t>(h.tables.gods.size())) + " gods and " +
-                     num(static_cast<int64_t>(h.tables.factions.size())) + " cults");
+    {
+        const godot::Array followings = model->get_followings();
+        int64_t god_rows = 0;
+        int64_t following_rows = 0;
+        godot::TreeItem* root = screen.god_list()->get_root();
+        for (godot::TreeItem* row = root != nullptr ? root->get_first_child() : nullptr; row != nullptr;
+             row = row->get_next_in_tree()) {
+            const godot::String target = row->get_metadata(0);
+            god_rows += target.begins_with("g") ? 1 : 0;
+            following_rows += target.begins_with("fa") ? 1 : 0;
+        }
+        check.expect(gods.size() == static_cast<int64_t>(h.tables.gods.size() + h.tables.factions.size()) &&
+                         god_rows == static_cast<int64_t>(h.tables.gods.size()) &&
+                         following_rows == followings.size(),
+                     "B16 the Gods tab lists the " + num(static_cast<int64_t>(h.tables.gods.size())) + " gods and the " +
+                         num(followings.size()) + " followings of " + num(model->get_year()) + " (got " + num(god_rows) +
+                         " and " + num(following_rows) + ")");
+    }
     if (h.tables.factions.empty()) {
         check.expect(!options.expect_pantheon, godot::String("B16 a cult to select: none") +
                                                    (options.expect_pantheon ? " (--expect-pantheon)" : ""));
@@ -2341,7 +2370,7 @@ void check_pantheon_browser(Checker& check, ViewerScreen& screen, const ViewerCh
                         detail.find(first) != std::string::npos && screen.entity_tabs()->get_current_tab() == 2 &&
                         ids_of() == want && !want.empty();
         check.expect(ok, "B16 selecting cult fa" + num(cult.id) + " (" + to_godot(cult.name) +
-                             ") shows its [cults] line with a link to g" + num(cult.god) + ", brings the Gods tab "
+                             ") shows its [faiths] line with a link to g" + num(cult.god) + ", brings the Gods tab "
                              "forward and lists the " + num(static_cast<int64_t>(want.size())) + " events naming it (got " +
                              num(model->get_event_ids().size()) + ")");
         // The god of the cult, through the block's link.
@@ -2429,6 +2458,307 @@ void check_pantheon(Checker& check, ViewerScreen& screen, const ViewerCheckOptio
     check_pantheon_markers(check, screen, options, lib);
     check_pantheon_browser(check, screen, options, lib);
     model->set_year(year);
+}
+
+// --- Faiths (FA-02 13.4): G0 to G2 -------------------------------------------
+
+// The first participant of event e with role key `role`, as role_entity.
+int64_t event_role(const worldgen::history::HistoryView& v, int64_t event, const char* role) {
+    return role_entity(v, v.event(event), role);
+}
+
+// The Gods tab row whose metadata is `target`, null none.
+godot::TreeItem* god_tab_row(ViewerScreen& screen, const godot::String& target) {
+    godot::TreeItem* root = screen.god_list()->get_root();
+    for (godot::TreeItem* row = root != nullptr ? root->get_first_child() : nullptr; row != nullptr;
+         row = row->get_next_in_tree()) {
+        if (godot::String(row->get_metadata(0)) == target) {
+            return row;
+        }
+    }
+    return nullptr;
+}
+
+// The hover of standing settlement u at the model's year, "(no entry)" none;
+// also through the mouse when the marker is on screen ("" when they agree).
+std::string standing_hover(ViewerScreen& screen, int64_t settlement, std::string& mouse_problem) {
+    godot::Ref<ViewerModel> model = screen.get_model();
+    const int64_t i = marker_entry(model, "standing", settlement);
+    if (i < 0) {
+        return "(no entry)";
+    }
+    const std::string text = to_utf8(model->describe_marker(i));
+    const godot::Vector2i at = screen.map_view()->get_marker_screen_position(i);
+    if (at.x >= 0) {
+        send_motion(screen, godot::Vector2(static_cast<float>(at.x), static_cast<float>(at.y)));
+        const int64_t got = screen.map_view()->get_hovered_marker();
+        const std::string label = to_utf8(screen.cell_label()->get_text());
+        screen.hover_cell(-1, -1);
+        // Another marker drawn above it (a site or an artifact) may take the
+        // mouse; only a disagreement on this marker is a problem.
+        if (got == i && label != text) {
+            mouse_problem = "the mouse over it shows '" + label + "'";
+        }
+    }
+    return text;
+}
+
+// G0: a cult_hidden (129) whose hidden_in row is open at E: following the
+// event's link selects the following, whose Gods tab row lists the town as
+// "hidden in"; the town's hover names it at E and not before the row's
+// since; the Gods tab lists a religion at E. G1: a faith_changed (130): the
+// realm's territory hover names the new faith in its year and the former
+// one the year before. G2: a refuge (a kind 7 site opened by a
+// cult_uncovered, 131): its marker's glyph and hover, and the following's
+// Gods tab row lists it as "refuge".
+void check_faiths(Checker& check, ViewerScreen& screen, const ViewerCheckOptions& options) {
+    using worldgen::history::EntityType;
+    godot::Ref<ViewerModel> model = screen.get_model();
+    const LibraryWorld lib = open_library_world(model->get_world_path());
+    if (!lib.problem.empty()) {
+        check.expect(false, "G0 the check reads the world: " + to_godot(lib.problem));
+        return;
+    }
+    const auto& h = *lib.history;
+    const auto& v = h.view;
+    const int64_t start_year = model->get_year();
+    const int64_t end = model->get_end_year();
+    const auto kind_id = [&v](const char* key) -> int64_t {
+        const auto* k = v.catalogue().find(key);
+        return k != nullptr ? k->id : -1;
+    };
+    const auto faction_name = [&v](int64_t k) {
+        const std::string* name = v.name(EntityType::faction, k);
+        return name != nullptr && !name->empty() ? *name : "cult " + std::to_string(k);
+    };
+    const auto hidden_text = [&](int64_t u, int64_t y) {
+        std::string text;
+        for (const int64_t k : h.timeline.hidden_at(u, y)) {
+            text += (text.empty() ? ", hidden cult: " : ", ") + faction_name(k);
+        }
+        return text;
+    };
+
+    // G0.
+    {
+        const int64_t hidden = kind_id("cult_hidden");
+        int64_t event = 0, faction = 0, town = 0, since = 0;
+        for (const auto& e : v.events()) {
+            if (event != 0 || e.row.kind != hidden) {
+                continue;
+            }
+            const int64_t k = event_role(v, e.row.id, "faction");
+            const int64_t u = event_role(v, e.row.id, "settlement");
+            const auto open = h.timeline.hidden_at(u, end);
+            if (std::find(open.begin(), open.end(), k) != open.end() && standing_at(h, u, end)) {
+                event = e.row.id;
+                faction = k;
+                town = u;
+                since = e.row.year;
+            }
+        }
+        if (event == 0) {
+            check.expect(!options.expect_hidden_cult,
+                         godot::String("G0 a cult_hidden whose town still hides it at the present: none") +
+                             (options.expect_hidden_cult ? " (--expect-hidden-cult)" : ""));
+        } else {
+            model->set_year(end);
+            const godot::String cult_target = "fa" + num(faction);
+            const godot::String town_target = "s" + num(town);
+            // The event's sentence links the following; following it selects it.
+            model->clear_selection();
+            bool links_cult = false;
+            {
+                const godot::Dictionary d = model->get_event_detail(event);
+                const godot::Array links =
+                    godot::Dictionary(d.get("sentence", godot::Dictionary())).get("links", godot::Array());
+                for (int64_t j = 0; j < links.size(); ++j) {
+                    links_cult = links_cult || godot::String(godot::Dictionary(links[j])["target"]) == cult_target;
+                }
+            }
+            const bool followed = links_cult && model->select_event(event) && model->follow_link(cult_target);
+            const godot::Dictionary sel = model->get_selection();
+            model->set_year(end);  // selecting the event moves to its year
+            const bool selected = followed && int64_t(sel["entity_type"]) == 7 && int64_t(sel["entity_id"]) == faction &&
+                                  screen.entity_tabs()->get_current_tab() == 2;
+            // Its Gods tab row, under a section heading, lists the town.
+            std::string wrong;
+            godot::TreeItem* row = god_tab_row(screen, cult_target);
+            if (row == nullptr) {
+                wrong = "no Gods tab row " + to_utf8(cult_target);
+            } else {
+                const godot::String heading = row->get_parent() != nullptr ? row->get_parent()->get_text(0) : "";
+                bool lists_town = false;
+                for (godot::TreeItem* c = row->get_first_child(); c != nullptr; c = c->get_next()) {
+                    lists_town = lists_town ||
+                                 (godot::String(c->get_metadata(0)) == town_target && c->get_text(1) == "hidden in");
+                }
+                const std::string word(worldgen::history::following_word(h.timeline.following_word_at(faction, end)));
+                if (heading != "Religions" && heading != "Cults" && heading != "Hidden cults") {
+                    wrong = "row under '" + to_utf8(heading) + "'";
+                } else if (to_utf8(row->get_text(1)) != word) {
+                    wrong = "row word '" + to_utf8(row->get_text(1)) + "', expected '" + word + "'";
+                } else if (!lists_town) {
+                    wrong = "row lacks the child '" + to_utf8(town_target) + "' (hidden in)";
+                }
+            }
+            // A religion at E.
+            bool religion = false;
+            {
+                godot::TreeItem* root = screen.god_list()->get_root();
+                for (godot::TreeItem* r = root != nullptr ? root->get_first_child() : nullptr; r != nullptr;
+                     r = r->get_next()) {
+                    religion = religion || (r->get_text(0) == "Religions" && r->get_child_count() > 0);
+                }
+            }
+            // The town's hover at E and before since.
+            std::string mouse;
+            const std::string at_end = standing_hover(screen, town, mouse);
+            const std::string want_end = hidden_text(town, end);
+            if (wrong.empty() && (want_end.find(faction_name(faction)) == std::string::npos ||
+                                  at_end.find(want_end) == std::string::npos)) {
+                wrong = "in " + std::to_string(end) + " the hover '" + at_end + "' lacks '" + want_end + "'";
+            }
+            if (wrong.empty() && !mouse.empty()) {
+                wrong = "in " + std::to_string(end) + " " + mouse;
+            }
+            if (wrong.empty() && since > 0) {
+                model->set_year(since - 1);
+                const auto before = h.timeline.hidden_at(town, since - 1);
+                if (std::find(before.begin(), before.end(), faction) != before.end()) {
+                    wrong = "the timeline has it hidden there before the event";
+                } else if (standing_at(h, town, since - 1)) {
+                    const std::string text = standing_hover(screen, town, mouse);
+                    const std::string want = hidden_text(town, since - 1);
+                    const bool ok = want.empty() ? text.find(", hidden cult: ") == std::string::npos
+                                                 : text.find(want) != std::string::npos;
+                    if (!ok || text == "(no entry)") {
+                        wrong = "in " + std::to_string(since - 1) + " the hover '" + text + "'" +
+                                (want.empty() ? " names a hidden cult" : " lacks '" + want + "'");
+                    }
+                }
+            }
+            check.expect(selected && religion && wrong.empty(),
+                         "G0 cult_hidden e" + num(event) + ": its link " + cult_target + " (" +
+                             to_godot(faction_name(faction)) + ") selects the following on the Gods tab, whose row lists " +
+                             town_target + " as hidden in; the town's hover names it in " + num(end) + " and not in " +
+                             num(since - 1) + "; the tab lists a religion" +
+                             (!selected ? godot::String(": not selected") : godot::String()) +
+                             (!religion ? godot::String(": no religion") : godot::String()) +
+                             (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
+            model->clear_selection();
+        }
+    }
+
+    // G1.
+    {
+        const int64_t changed = kind_id("faith_changed");
+        int64_t event = 0, civ = 0, faith = 0, former = 0, year = 0, region = 0;
+        for (const auto& e : v.events()) {
+            if (region != 0 || e.row.kind != changed) {
+                continue;
+            }
+            model->set_year(e.row.year);
+            const int64_t c = event_role(v, e.row.id, "civilization");
+            for (const auto& r : lib.regions) {
+                const auto holding = model->history_state().holding(r.id);
+                if (holding && holding->civ == c) {
+                    region = r.id;
+                    break;
+                }
+            }
+            event = e.row.id;
+            civ = c;
+            faith = event_role(v, e.row.id, "faction");
+            former = event_role(v, e.row.id, "former");
+            year = e.row.year;
+        }
+        if (region == 0) {
+            check.expect(!options.expect_faith_change,
+                         godot::String("G1 a faith_changed whose realm holds a region in its year: none") +
+                             (options.expect_faith_change ? " (--expect-faith-change)" : ""));
+        } else {
+            std::string wrong;
+            const auto ends_with = [](const std::string& text, const std::string& suffix) {
+                return text.size() >= suffix.size() &&
+                       text.compare(text.size() - suffix.size(), suffix.size(), suffix) == 0;
+            };
+            model->set_year(year);
+            const std::string now = model->history_state().holding_text(region);
+            if (!ends_with(now, ", faith: " + faction_name(faith))) {
+                wrong = "in " + std::to_string(year) + " the hover '" + now + "'";
+            }
+            if (wrong.empty() && year > 0 && h.timeline.faith_at(civ, year - 1) == former) {
+                model->set_year(year - 1);
+                const auto holding = model->history_state().holding(region);
+                const std::string before = model->history_state().holding_text(region);
+                if (holding && holding->civ == civ && !ends_with(before, ", faith: " + faction_name(former))) {
+                    wrong = "in " + std::to_string(year - 1) + " the hover '" + before + "'";
+                }
+            }
+            check.expect(wrong.empty(), "G1 faith_changed e" + num(event) + ": region " + num(region) + " of c" +
+                                            num(civ) + " reads ', faith: " + to_godot(faction_name(faith)) + "' in " +
+                                            num(year) + " and ', faith: " + to_godot(faction_name(former)) +
+                                            "' the year before" +
+                                            (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
+        }
+    }
+
+    // G2.
+    {
+        const int64_t uncovered = kind_id("cult_uncovered");
+        const worldgen::db::SiteRow* refuge = nullptr;
+        for (const auto& site : h.tables.sites) {
+            const auto* origin = v.event(site.origin_event);
+            if (refuge == nullptr && site.kind == 7 && origin != nullptr && origin->row.kind == uncovered) {
+                refuge = &site;
+            }
+        }
+        if (refuge == nullptr) {
+            check.expect(!options.expect_refuge, godot::String("G2 a refuge (kind 7 site opened by a cult_uncovered): none") +
+                                                     (options.expect_refuge ? " (--expect-refuge)" : ""));
+        } else {
+            const int64_t y = refuge->origin_year;
+            const int64_t faction = event_role(v, refuge->origin_event, "faction");
+            model->set_year(y);
+            const std::string want = expected_faith_text(h, *refuge, y);
+            const int64_t i = marker_entry(model, "site", refuge->id);
+            std::string wrong;
+            if (i < 0) {
+                wrong = "no marker entry in " + std::to_string(y);
+            } else {
+                const godot::Dictionary m = model->get_markers()[i];
+                if (godot::String(m["glyph"]) != "sanctum") {
+                    wrong = "glyph '" + to_utf8(godot::String(m["glyph"])) + "'";
+                } else if (to_utf8(model->describe_marker(i)) != want) {
+                    wrong = "hover '" + to_utf8(model->describe_marker(i)) + "'";
+                }
+            }
+            if (wrong.empty()) {
+                godot::TreeItem* row = god_tab_row(screen, "fa" + num(faction));
+                bool listed = false;
+                for (godot::TreeItem* c = row != nullptr ? row->get_first_child() : nullptr; c != nullptr;
+                     c = c->get_next()) {
+                    listed = listed ||
+                             (godot::String(c->get_metadata(0)) == "si" + num(refuge->id) && c->get_text(1) == "refuge");
+                }
+                if (!listed) {
+                    wrong = "the Gods tab row fa" + std::to_string(faction) + " does not list it as refuge";
+                }
+            }
+            if (wrong.empty() && refuge->ended_year) {
+                model->set_year(*refuge->ended_year);
+                if (marker_entry(model, "site", refuge->id) >= 0) {
+                    wrong = "an entry in its end year " + std::to_string(*refuge->ended_year);
+                }
+            }
+            check.expect(wrong.empty(), "G2 refuge si" + num(refuge->id) + " in " + num(y) +
+                                            ": glyph sanctum, hover '" + to_godot(want) +
+                                            "', listed under fa" + num(faction) + " on the Gods tab, gone after its end" +
+                                            (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
+        }
+    }
+    model->set_year(start_year);
 }
 
 // --- Artifacts (P5-11 11.2): M19 to M21 and B17 -----------------------------
@@ -3875,6 +4205,18 @@ void check_markers(Checker& check, ViewerScreen& screen, const ViewerCheckOption
             }
             return out;
         };
+        // FA-02 13.4: the followings hidden in the settlement, from the
+        // check's own timeline.
+        const auto hidden_suffix = [&lib, &model](int64_t id) {
+            std::string out;
+            if (lib.history) {
+                for (const int64_t k : lib.history->timeline.hidden_at(id, model->get_year())) {
+                    const std::string* name = lib.history->view.name(worldgen::history::EntityType::faction, k);
+                    out += (out.empty() ? ", hidden cult: " : ", ") + (name != nullptr ? *name : std::string("?"));
+                }
+            }
+            return out;
+        };
         const auto expected_text = [&](int64_t id) -> std::string {
             const auto it = by_id.find(id);
             const auto* m = model_settlement(*model.ptr(), id);
@@ -3889,7 +4231,8 @@ void check_markers(Checker& check, ViewerScreen& screen, const ViewerCheckOption
             const bool is_capital = m->capital;
             return r.name + ", " + r.kind + (is_capital ? " (capital)" : "") + " of " + civ_name(r.owner) + ", " +
                    r.status + ", population " + std::to_string(r.population) + " recorded in " +
-                   std::to_string(m->since) + ", founded in " + std::to_string(r.founded) + faith_suffix(id);
+                   std::to_string(m->since) + ", founded in " + std::to_string(r.founded) + hidden_suffix(id) +
+                   faith_suffix(id);
         };
         const std::array<std::pair<const char*, int64_t>, 3> cases{
             {{"standing", standing}, {"standing", capital}, {"ruin", ruin}}};
@@ -3902,9 +4245,19 @@ void check_markers(Checker& check, ViewerScreen& screen, const ViewerCheckOption
                              (to_utf8(text) == want ? godot::String() : ", expected " + to_godot(want)));
             const godot::Vector2i at = screen.map_view()->get_marker_screen_position(index);
             send_motion(screen, godot::Vector2(static_cast<float>(at.x), static_cast<float>(at.y)));
-            check.expect(at.x >= 0 && screen.cell_label()->get_text() == text,
+            // An artifact or a tower is drawn, and hit, above a settlement
+            // (P5-04a, P5-11 11.1): then the mouse shows that entry.
+            const int64_t got = screen.map_view()->get_hovered_marker();
+            const godot::String got_type =
+                got >= 0 && got < markers.size() ? godot::String(godot::Dictionary(markers[got])["type"]) : godot::String();
+            const bool above = got != index && (got_type == "artifact" ||
+                                                (got_type == "site" && int64_t(godot::Dictionary(markers[got]).get(
+                                                                           "site_kind", int64_t{0})) == 4));
+            check.expect(at.x >= 0 && (screen.cell_label()->get_text() == text ||
+                                       (above && screen.cell_label()->get_text() == model->describe_marker(got))),
                          "M7 the mouse over s" + num(id) + " at " + godot::String(godot::Variant(at)) +
-                             " shows it: " + screen.cell_label()->get_text());
+                             " shows it" + (above ? godot::String(" (or the ") + got_type + " drawn above it)" : "") +
+                             ": " + screen.cell_label()->get_text());
         }
         // A ring around a drawn settlement: the first year, from E down,
         // whose places share a cell with a drawn settlement entry.
@@ -4425,6 +4778,11 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
     }
     if ((options.expect_vassal || options.expect_history == "loaded") && model->has_history()) {
         check_vassal(check, screen, options);  // FA-01 16.4: V0
+    }
+    if ((options.expect_hidden_cult || options.expect_faith_change || options.expect_refuge ||
+         options.expect_history == "loaded") &&
+        model->has_history()) {
+        check_faiths(check, screen, options);  // FA-02 13.4: G0 to G2
     }
 
     // The reader's distinct errors reach Godot as code and message.

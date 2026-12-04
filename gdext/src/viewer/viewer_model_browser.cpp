@@ -21,6 +21,7 @@
 
 #include "viewer/viewer_model.hpp"
 #include "worldgen/history/event_catalogue.hpp"
+#include "worldgen/history/timeline.hpp"
 #include "worldgen/inspect/layer_catalogue.hpp"
 
 namespace unmapped {
@@ -347,6 +348,83 @@ godot::Array ViewerModel::get_god_list() const {
         row["ended_year"] = k.ended_year ? *k.ended_year : int64_t{-1};
         row["status"] = k.status == 3 ? "ended" : k.status == 2 ? "hidden" : "present";
         out.push_back(row);
+    }
+    return out;
+}
+
+godot::Array ViewerModel::get_followings() const {
+    using worldgen::history::EntityType;
+    godot::Array out;
+    if (!get_browser_available()) {
+        return out;
+    }
+    const worldgen::history::LoadedHistory& h = history_.history();
+    const worldgen::history::HistoryView& view = h.view;
+    const int64_t year = history_.year();
+    const auto name_of = [&view](EntityType type, int64_t id, const char* fallback) {
+        const std::string* name = view.name(type, id);
+        return name != nullptr && !name->empty() ? to_godot(*name) : godot::String(fallback) + godot::String::num_int64(id);
+    };
+    const auto* uncovered = view.catalogue().find("cult_uncovered");
+    try {
+        for (int64_t section = 1; section <= 4; ++section) {
+            for (const auto& k : view.faction_rows()) {
+                if (h.timeline.following_word_at(k.id, year) != section) {
+                    continue;
+                }
+                godot::Dictionary row;
+                row["target"] = to_godot(browser_target(BROWSER_CULT, k.id));
+                row["id"] = k.id;
+                row["name"] = to_godot(k.name);
+                row["god"] = name_of(EntityType::god, k.god, "god ");
+                row["section"] = section;
+                row["word"] = to_godot(std::string(worldgen::history::following_word(section)));
+                row["founded_year"] = k.founded_year;
+                row["ended_year"] = k.ended_year ? *k.ended_year : int64_t{-1};
+                godot::Array places;
+                const auto place = [&places](const std::string& target, const godot::String& name, const char* role) {
+                    godot::Dictionary p;
+                    p["target"] = to_godot(target);
+                    p["name"] = name;
+                    p["role"] = role;
+                    places.push_back(p);
+                };
+                for (const auto& c : h.tables.civilizations) {
+                    if (h.timeline.worship_at(k.id, c.id, year) == 2) {
+                        place(browser_target(BROWSER_CIVILIZATION, c.id), to_godot(c.name), "held by");
+                    }
+                }
+                for (const int64_t u : h.timeline.hidden_places_at(k.id, year)) {
+                    place(browser_target(BROWSER_SETTLEMENT, u), name_of(EntityType::settlement, u, "settlement "),
+                          "hidden in");
+                }
+                for (const auto& site : h.tables.sites) {
+                    if (site.kind != 7 || uncovered == nullptr || site.origin_year > year ||
+                        (site.ended_year && *site.ended_year <= year)) {
+                        continue;
+                    }
+                    const auto* origin = view.event(site.origin_event);
+                    if (origin == nullptr || origin->row.kind != uncovered->id) {
+                        continue;
+                    }
+                    bool of_k = false;
+                    for (const auto& p : origin->participants) {
+                        of_k = of_k || (p.entity_type == static_cast<int64_t>(EntityType::faction) && p.entity_id == k.id);
+                    }
+                    if (of_k) {
+                        place(browser_target(BROWSER_SITE, site.id),
+                              site.name.empty() ? godot::String("site ") + godot::String::num_int64(site.id)
+                                                : to_godot(site.name),
+                              "refuge");
+                    }
+                }
+                row["places"] = places;
+                out.push_back(row);
+            }
+        }
+    } catch (const std::exception& e) {
+        godot::UtilityFunctions::push_error(godot::String("ViewerModel.get_followings: ") + e.what());
+        return {};
     }
     return out;
 }
@@ -944,6 +1022,7 @@ void ViewerModel::bind_browser_methods() {
     ClassDB::bind_method(D_METHOD("select_god", "god"), &ViewerModel::select_god);
     ClassDB::bind_method(D_METHOD("select_cult", "cult"), &ViewerModel::select_cult);
     ClassDB::bind_method(D_METHOD("get_god_list"), &ViewerModel::get_god_list);
+    ClassDB::bind_method(D_METHOD("get_followings"), &ViewerModel::get_followings);
     ClassDB::bind_method(D_METHOD("get_god_block", "god"), &ViewerModel::get_god_block);
     ClassDB::bind_method(D_METHOD("get_cult_block", "cult"), &ViewerModel::get_cult_block);
     ClassDB::bind_method(D_METHOD("select_artifact", "artifact"), &ViewerModel::select_artifact);

@@ -260,6 +260,7 @@ private:
     void on_artifact_list_selected();
     // P5-11 11.2: the State column of %ArtifactList at the shown year.
     void update_artifact_states();
+    void update_god_list();  // FA-02 13.4
     void on_entity_tab_changed(int64_t tab);
     // Shows the list of the current entity tab (or the search results).
     void show_entity_list();
@@ -359,7 +360,8 @@ private:
     godot::TabBar* entity_tabs_ = nullptr;
     godot::Tree* civ_list_ = nullptr;
     godot::Tree* figure_list_ = nullptr;  // P5-06 11.3: the Figures tab of %EntityTabs
-    godot::Tree* god_list_ = nullptr;     // P5-08 11.2: the Gods tab (gods, then cults)
+    godot::Tree* god_list_ = nullptr;     // P5-08 11.2: the Gods tab (gods, then FA-02 13.4's four sections)
+    godot::String gods_shown_;            // FA-02 13.4: the followings the Gods tab shows (rebuilt on change)
     godot::Tree* artifact_list_ = nullptr;  // P5-11 11.2: the Artifacts tab
     godot::ItemList* search_results_ = nullptr;
     godot::OptionButton* event_scope_ = nullptr;
@@ -440,6 +442,9 @@ private:
     bool check_expect_cast_out_ = false;  // P5-11a 10.1: check B18 must find a casting-out
     bool check_expect_deed_ = false;  // P5-11b 14: check B19 must find a ruler's dark deed
     bool check_expect_vassal_ = false;  // FA-01 16.4: check V0 must find a vassal bond at the present
+    bool check_expect_hidden_cult_ = false;   // FA-02 13.4: check G0 must find a hidden cult at the present
+    bool check_expect_faith_change_ = false;  // FA-02 13.4: check G1 must find a faith_changed
+    bool check_expect_refuge_ = false;        // FA-02 13.4: check G2 must find a refuge
     bool check_expect_artifacts_ = false;  // P5-11 11.2: checks M19 to M21 and B17 must find their cases
     double start_zoom_ = 0.0;
     int64_t start_centre_x_ = -1;

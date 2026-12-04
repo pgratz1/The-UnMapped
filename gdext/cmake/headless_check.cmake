@@ -49,6 +49,12 @@
 #    --expect-pantheon (checks M16 to M18 and B16 only).
 #    At 0.31.0 seed 44 has no sanctum; seed 50 is the smallest seed >= 42 at
 #    512 with all four and a realm with a faith (48 has none).
+#    At 0.36.0 (FA-02) seed 50 has no temple; seed 99 is the smallest seed
+#    >= 42 at 512 with the four, a hidden cult at the present and a
+#    faith_changed (42 has the four but neither; 57 no faith_changed; 60 no
+#    hidden cult); its run adds --expect-hidden-cult --expect-faith-change
+#    (checks G0 and G1). The depths world, seed 45, has two refuges and adds
+#    --expect-refuge (check G2).
 # The real world also serves as the artifacts world (P5-11 11.2): at 0.31.0
 # seed 51 has artifacts kept, borne, buried and enshrined at E; the script
 # asserts a kept, a borne and a placed one in [artifacts], and the viewer
@@ -156,11 +162,14 @@ endfunction()
 # >= 42 at 512 with every feature, a free region, a pass and a kept, a borne
 # and a placed artifact (50 has no pass). At 0.35.0 (FA-01a) seed 51 has no
 # borne artifact and seed 42 is the smallest seed >= 42 at 512 with every
-# feature again (a ruler's dark deed, a claim, for B19).
-set(_real_seed 42)
+# feature again (a ruler's dark deed, a claim, for B19). At 0.36.0 (FA-02)
+# seed 42 has no dark deed other than tyranny; seed 47 is the smallest seed
+# >= 42 at 512 with every feature the script asserts (55, 71 and 80 also
+# qualify in 42 to 101).
+set(_real_seed 47)
 set(_library_seed 61)
 set(_depths_seed 45)
-set(_pantheon_seed 50)
+set(_pantheon_seed 99)
 set(_real_dir "${WORK_DIR}/real")
 set(_real_world "${_real_dir}/world.db")
 run_step("generate seed ${_real_seed}, map size 512" "${WORLDGEN_CLI}" generate --seed ${_real_seed} --map-size 512 --data "${DATA_DIR}"
@@ -341,6 +350,14 @@ file(MAKE_DIRECTORY "${_depths_dir}")
 set(_depths_world "${_depths_dir}/world.db")
 run_step("generate seed ${_depths_seed}, map size 512" "${WORLDGEN_CLI}" generate --seed ${_depths_seed} --map-size 512
     --data "${DATA_DIR}" --out "${_depths_world}")
+# FA-02 13.4: the depths world also holds a refuge (check G2).
+run_step("report --history, depths world" "${WORLDGEN_CLI}" report --db "${_depths_world}" --history --level full
+    --out "${_depths_dir}/history.txt" QUIET)
+file(STRINGS "${_depths_dir}/history.txt" _refuge_lines REGEX "^  si[0-9]+ [^:]*: refuge of the faithful of ")
+if(NOT _refuge_lines)
+    message(FATAL_ERROR "headless check: the seed ${_depths_seed} world has no refuge in [sites] (FA-02 13.4, check "
+        "G2); choose another seed and record it here and in gdext/README.md")
+endif()
 
 set(_pantheon_dir "${WORK_DIR}/pantheon")
 file(MAKE_DIRECTORY "${_pantheon_dir}")
@@ -349,19 +366,29 @@ run_step("generate seed ${_pantheon_seed}, map size 512" "${WORLDGEN_CLI}" gener
     --data "${DATA_DIR}" --out "${_pantheon_world}")
 run_step("report --history, pantheon world" "${WORLDGEN_CLI}" report --db "${_pantheon_world}" --history --level full
     --out "${_pantheon_dir}/history.txt" QUIET)
-foreach(_what "shrine" "temple" "sanctum")
-    file(STRINGS "${_pantheon_dir}/history.txt" _pantheon_lines REGEX "^  si[0-9]+ .*: ${_what} in ")
+# FA-02 13.1 item 4: [sites] reads "shrine in", "temple of <following>" and
+# "sanctum of the hidden cult <following>"; 13.4: the world also needs an
+# open hidden_in row at E and a faith_changed (checks G0 and G1).
+foreach(_what "shrine in" "temple of" "sanctum of the hidden cult")
+    file(STRINGS "${_pantheon_dir}/history.txt" _pantheon_lines REGEX "^  si[0-9]+ [^:]*: ${_what} ")
     if(NOT _pantheon_lines)
-        message(FATAL_ERROR "headless check: the seed ${_pantheon_seed} world has no ${_what} line in [sites]; choose "
-            "the smallest seed >= 42 at 512 with a shrine, a temple, a sanctum and a temple abandoned or suppressed, "
-            "and record it here and in gdext/README.md")
+        message(FATAL_ERROR "headless check: the seed ${_pantheon_seed} world has no '${_what}' line in [sites]; "
+            "choose the smallest seed >= 42 at 512 with a shrine, a temple, a sanctum, a temple abandoned or "
+            "suppressed, a hidden cult at the present and a faith_changed, and record it here and in gdext/README.md")
     endif()
 endforeach()
-file(STRINGS "${_pantheon_dir}/history.txt" _pantheon_lines REGEX "^  si[0-9]+ .*: temple in .*(abandoned|suppressed)")
+file(STRINGS "${_pantheon_dir}/history.txt" _pantheon_lines REGEX "^  si[0-9]+ [^:]*: temple of .*(abandoned|suppressed)")
 if(NOT _pantheon_lines)
     message(FATAL_ERROR "headless check: the seed ${_pantheon_seed} world has no temple abandoned or suppressed; choose "
         "another seed and record it here and in gdext/README.md")
 endif()
+foreach(_stat "hidden_presences_at_end" "faiths_changed")
+    file(STRINGS "${_pantheon_dir}/history.txt" _pantheon_lines REGEX "^${_stat} = [1-9][0-9]*$")
+    if(NOT _pantheon_lines)
+        message(FATAL_ERROR "headless check: the seed ${_pantheon_seed} world has ${_stat} 0 (FA-02 13.4, checks G0 "
+            "and G1); choose another seed and record it here and in gdext/README.md")
+    endif()
+endforeach()
 
 # --- 3. Import, 4. viewer checks ----------------------------------------------
 # 4e. Cast-out world (P5-11a 10.1): --seed 43 --map-size 512, the smallest
@@ -426,8 +453,10 @@ viewer_check("512 world" "${_real_world}" "${_real_dir}" ${_real_count} ${_real_
     --expect-artifacts --expect-deed)
 viewer_check("library world" "${_library_world}" "${_library_dir}" -1 -1 --expect-history library
     --expect-library ${_library_site})
-viewer_check("depths world" "${_depths_world}" "${_depths_dir}" -1 -1 --expect-history library --expect-depths)
-viewer_check("pantheon world" "${_pantheon_world}" "${_pantheon_dir}" -1 -1 --expect-history library --expect-pantheon)
+viewer_check("depths world" "${_depths_world}" "${_depths_dir}" -1 -1 --expect-history library --expect-depths
+    --expect-refuge)
+viewer_check("pantheon world" "${_pantheon_world}" "${_pantheon_dir}" -1 -1 --expect-history library --expect-pantheon
+    --expect-hidden-cult --expect-faith-change)
 viewer_check("cast-out world" "${_cast_world}" "${_cast_dir}" -1 -1 --expect-history library --expect-cast-out)
 viewer_check("vassal world" "${_vassal_world}" "${_vassal_dir}" -1 -1 --expect-history library --expect-vassal)
 

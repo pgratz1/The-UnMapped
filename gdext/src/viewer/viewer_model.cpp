@@ -1184,6 +1184,7 @@ godot::String ViewerModel::describe_marker(int64_t index) const {
                     std::to_string(s.population) + " recorded in " + std::to_string(s.since) + ", founded in " +
                     std::to_string(s.founded);
             text += history_.warren_text(s.settlement);  // P5-07 11.2 item 4
+            text += history_.hidden_cult_text(s.settlement);  // FA-02 13.4
             text += history_.settlement_faith_text(s.settlement);  // P5-08: its shrines and temples
         } else {
             // P5-06 25.1 (e): a status 3 entry of type faded is an old ruin.
