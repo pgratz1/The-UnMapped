@@ -57,7 +57,7 @@ bool is_water_shader(const godot::Ref<godot::Material>& m) {
         return false;
     }
     const godot::String code = sm->get_shader()->get_code();
-    return code.contains("hint_depth_texture") && !code.contains("hint_screen_texture") && !code.contains("SCREEN_TEXTURE") &&
+    return !code.contains("hint_depth_texture") && code.contains("sea_tex") && !code.contains("hint_screen_texture") && !code.contains("SCREEN_TEXTURE") &&
            code.contains("blend_mix") && code.contains("depth_draw_never");
 }
 
@@ -97,7 +97,7 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
         godot::MeshInstance3D* sea = preview.sea_node();
         const godot::Ref<godot::PlaneMesh> plane = sea != nullptr ? godot::Ref<godot::PlaneMesh>(sea->get_mesh()) : godot::Ref<godot::PlaneMesh>();
         c.check(plane.is_valid() && is_water_shader(plane->get_material()),
-                "T115 the sea plane's material is the water shader (hint_depth_texture, no screen texture, blend_mix, depth_draw_never)");
+                "T115 the sea plane's material is the water shader (the sea texture, no depth or screen texture, blend_mix, depth_draw_never)");
         godot::Node3D* inland = preview.inland_water_node();
         std::int64_t nodes = 0;
         std::int64_t bad = 0;
@@ -302,7 +302,6 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
         }
         std::sort(ids.begin(), ids.end());
         std::int64_t tested = 0;
-        std::int64_t capped = 0;
         std::int64_t bad_h = 0;
         std::int64_t under = 0;
         std::int64_t centres = 0;
@@ -316,56 +315,71 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
             if (d.indices.size() < 3) {
                 continue;
             }
-            // The middle triangle of the strip. A triangle with a vertex
-            // lowered by rule 3's 1:2 cap lies partly under the ground by
-            // design and is counted apart.
+            // The middle triangle of the strip (r3 B: no 1:2 cap any more;
+            // a side bridges a dip of at most 0.15 m, and no triangle lies
+            // under the drawn ground).
             const std::size_t t = (d.indices.size() / 3) / 2;
             float cx = 0.0f;
             float cy = 0.0f;
             float cz = 0.0f;
-            bool lowered = false;
             for (int v = 0; v < 3; ++v) {
                 const std::size_t i = d.indices[3 * t + static_cast<std::size_t>(v)];
                 cx += d.positions[3 * i] / 3.0f;
                 cy += d.positions[3 * i + 1] / 3.0f;
                 cz += d.positions[3 * i + 2] / 3.0f;
-                lowered = lowered || d.positions[3 * i + 1] < terrain::ground_drawn(scene.field, d.positions[3 * i], d.positions[3 * i + 2]) +
-                                                                     terrain::RIBBON_LIFT_M - 0.002f;
-            }
-            if (lowered) {
-                ++capped;
-                continue;
             }
             const float dy = cy - ground_at(preview, data, cx, cz);
             lo = std::min(lo, dy);
             hi = std::max(hi, dy);
-            if ((dy < -0.06f || dy > 0.15f) && bad_h < 4) {
+            if ((dy < -0.02f || dy > 0.25f) && bad_h < 4) {
                 TerrainChecker::info("T122 off: piece " + num(static_cast<std::int64_t>(ids[k])) + " at (" + m3(cx) + ", " + m3(cz) + ") Y " + m3(cy) +
                                      " drawn " + m3(terrain::ground_drawn(scene.field, cx, cz)) +
                                      (data != nullptr ? " terrain3d get_height " + m3(t3d_height(data, cx, cz)) : godot::String()));
             }
-            bad_h += dy >= -0.06f && dy <= 0.15f ? 0 : 1;
+            bad_h += dy >= -0.02f && dy <= 0.25f ? 0 : 1;
             ++tested;
             if (p.kind == terrain::PieceKind::entry) {
                 continue;  // rule 5's drop does not apply on the entry piece
             }
-            for (std::size_t v = 2; v < d.vertex_count(); v += 5) {
-                if (d.alpha[v] <= 0.0f) {
+            for (std::size_t sct = 0; sct < d.section_first.size(); ++sct) {
+                // The section's centre: its middle vertex, or the middle of the inner pair.
+                const std::size_t f0 = d.section_first[sct];
+                const std::size_t cnt = d.section_count[sct];
+                const std::size_t va = cnt == 4 ? f0 + 1 : f0 + cnt / 2;
+                const std::size_t vb = cnt == 4 ? f0 + 2 : va;
+                if (d.alpha[va] <= 0.0f) {
                     continue;
                 }
                 ++centres;
-                const float X = d.positions[3 * v];
-                const float Y = d.positions[3 * v + 1];
-                const float Z = d.positions[3 * v + 2];
+                const float X = 0.5f * (d.positions[3 * va] + d.positions[3 * vb]);
+                const float Y = 0.5f * (d.positions[3 * va + 1] + d.positions[3 * vb + 1]);
+                const float Z = 0.5f * (d.positions[3 * va + 2] + d.positions[3 * vb + 2]);
                 const std::optional<float> lv = m.water_level(scene.field, X, Z);
                 under += lv && *lv >= Y - terrain::RIBBON_LIFT_M + 0.001f ? 1 : 0;
             }
         }
-        // As built: at most 1 % outside (a flat strip bridging a sharp fold
-        // of the ground under it floats a little; measured 0.16 m).
+        // r3: at most 1 % outside [-0.02, 0.25] m (lift 0.03, a bridged dip
+        // of at most 0.15, and the lift of a triangle over a fold).
         c.check(tested > 0 && bad_h * 100 <= tested,
-                "T122 at " + num(tested) + " ribbon triangle centroids (and " + num(capped) + " with a vertex lowered by the 1:2 cap) Y less the drawn ground is in [-0.06, 0.15] m (" +
+                "T122 at " + num(tested) + " ribbon triangle centroids Y less the drawn ground is in [-0.02, 0.25] m (" +
                     m3(static_cast<double>(lo)) + " to " + m3(static_cast<double>(hi)) + "); " + num(bad_h) + " not (at most 1 %)");
+        // r3 C: along every ribbon the level never rises downstream, within a
+        // piece and into its successor; pools are still water at their level.
+        std::int64_t rising = 0;
+        std::int64_t pieces_l = 0;
+        for (std::size_t i = 0; i + 1 < m.rl_first.size(); ++i) {
+            const std::uint32_t a = m.rl_first[i];
+            const std::uint32_t b = m.rl_first[i + 1];
+            if (a == b) {
+                continue;
+            }
+            ++pieces_l;
+            for (std::uint32_t k = a + 1; k < b; ++k) {
+                rising += m.rl_level[k] > m.rl_level[k - 1] ? 1 : 0;
+            }
+        }
+        c.check(pieces_l > 0 && rising == 0, "T122 ribbon levels never rise downstream (" + num(pieces_l) + " pieces; " + num(rising) +
+                                                  " rises); pools " + num(m.pools) + ", hollows cut " + num(m.hollows_cut));
         c.check(under == 0, "T122 no drawn ribbon centre vertex under a lake, the sea or a channel (" + num(centres) + " tested; " + num(under) +
                                 " under)");
     }

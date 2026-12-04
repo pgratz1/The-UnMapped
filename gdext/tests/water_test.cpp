@@ -402,11 +402,16 @@ TEST_CASE("U158 (spec U151): the level grid and water_level") {
     const std::optional<float> sea = m.water_level(low.drawn, X, -40.0f);
     REQUIRE(sea);
     CHECK(*sea == 0.0f);
-    // The triangle rule: vertices whose uncarved field is below 0 drop it.
+    // The triangle rule: vertices whose uncarved field is below 0 drop it,
+    // but for the mouth's cross-fade (r3 D), where the river fades out.
     const WaterMeshData a = inland_tile(m, lr.f.field, 0, 0, 0);
     const WaterMeshData b = inland_tile(m, [](int, int) { return std::int64_t{-1}; }, 0, 0, 0);
     CHECK_FALSE(a.indices.empty());
-    CHECK(b.indices.empty());
+    CHECK(b.vertex_count() < a.vertex_count() / 4);
+    for (std::size_t k = 0; k < b.vertex_count(); ++k) {
+        CHECK(b.alpha[k] < 1.0f);
+        CHECK(b.uv[2 * k + 1] == doctest::Approx(1.0f));  // the sea's look
+    }
     const WaterMeshData c = inland_tile(m, lr.f.field, 0, 0, 1);
     CHECK(c.vertex_count() < a.vertex_count());
     for (std::size_t k = 0; k < c.vertex_count(); ++k) {
@@ -691,10 +696,24 @@ TEST_CASE("U167 (spec U160): ribbon across") {
     for (std::size_t i = 0; i < 5; ++i) {
         CHECK(rs.pos[i][0] == doctest::Approx(offs[i]));
         CHECK(rs.alpha[i] == doctest::Approx(alpha[i]));
-        CHECK(rs.pos[i][1] <= slope(rs.pos[i][0], 0.0f) + RIBBON_LIFT_M + 1e-6f);
+        CHECK(rs.pos[i][1] >= slope(rs.pos[i][0], 0.0f) + RIBBON_LIFT_M - 1e-6f);  // r3 B: never under the ground
     }
-    CHECK(rs.pos[4][1] == doctest::Approx(rs.pos[2][1] + 0.5f * 0.45f));
-    CHECK(rs.pos[0][1] == doctest::Approx(-0.45f + RIBBON_LIFT_M));
+    CHECK(rs.pos[4][1] == doctest::Approx(0.45f + RIBBON_LIFT_M));          // the bank is followed, not cut
+    CHECK(rs.pos[0][1] == doctest::Approx(-0.45f + RIBBON_DIP_M + RIBBON_LIFT_M));  // a dip bridged up to 0.15 m
+    // r3 C: at a level above the ground the centre lies on it, a side at most 0.15 m over its ground.
+    const RibbonSection lv = ribbon_across({0, 0}, {1.0f, 0.0f}, 300, 1.0f, slope, 0, 0.1f);
+    CHECK(lv.pos[2][1] == doctest::Approx(0.1f + RIBBON_LIFT_M));
+    CHECK(lv.pos[3][1] == doctest::Approx(0.30f + RIBBON_LIFT_M));
+    CHECK(lv.pos[1][1] == doctest::Approx(-0.30f + RIBBON_DIP_M + RIBBON_LIFT_M));
+    // r3 F: narrow strips have four vertices across, no centre.
+    const RibbonSection nr = ribbon_across({0, 0}, {1.0f, 0.0f}, 300, 1.0f, slope, 0, std::nullopt, true);
+    CHECK(nr.count == 4);
+    CHECK(nr.pos[1][0] == doctest::Approx(-0.30f));
+    CHECK(nr.pos[2][0] == doctest::Approx(0.30f));
+    CHECK(nr.alpha[0] == 0.0f);
+    CHECK(nr.alpha[1] == 1.0f);
+    CHECK(nr.alpha[2] == 1.0f);
+    CHECK(nr.alpha[3] == 0.0f);
     CHECK(ribbon_speed(1, 1.0f, 1.0f) == doctest::Approx(3.0f));
     CHECK(ribbon_speed(1, 0.0f, 1.0f) == doctest::Approx(0.37f));
     const RibbonSection l1 = ribbon_across({0, 0}, {1.0f, 0.0f}, 300, 1.0f, slope, 1);
@@ -754,12 +773,15 @@ TEST_CASE("U168 (spec U161): ribbon ends, the entry cross-fade and the bands") {
     const WaterMeshData r = ribbon_tile(sm, sf.drawn, 0, 0, 0, 0);
     REQUIRE_FALSE(r.indices.empty());
     bool faded = false;
-    for (std::size_t k = 0; k + 4 < r.vertex_count(); k += 5) {
-        const float X = r.positions[3 * (k + 2)];
-        const float Z = r.positions[3 * (k + 2) + 2];
+    REQUIRE(r.section_first.size() == r.section_count.size());
+    for (std::size_t sct = 0; sct < r.section_first.size(); ++sct) {
+        const std::size_t k = r.section_first[sct] + 1;  // an inner vertex (narrow: four across)
+        CHECK(r.section_count[sct] == 4);
+        const float X = 0.5f * (r.positions[3 * k] + r.positions[3 * (k + 1)]);
+        const float Z = 0.5f * (r.positions[3 * k + 2] + r.positions[3 * (k + 1) + 2]);
         const std::optional<float> lv = sm.water_level(sf.drawn, X, Z);
         CHECK_FALSE((lv && *lv >= ground_drawn(sf.drawn, X, Z)));
-        faded = faded || (r.alpha[k + 2] > 0.0f && r.alpha[k + 2] < 1.0f);
+        faded = faded || (r.alpha[k] > 0.0f && r.alpha[k] < 1.0f);
     }
     CHECK(faded);  // the 4 m fade before the drop
     Piece bp;
@@ -777,12 +799,19 @@ TEST_CASE("U168 (spec U161): ribbon ends, the entry cross-fade and the bands") {
     CHECK(ribbon_band_range(2, true) == 1200.0f);
     const WaterMeshData l1 = ribbon_tile(sm, sf.drawn, 0, 0, 0, 1);
     CHECK(l1.vertex_count() % 3 == 0);
-    CHECK(l1.vertex_count() < r.vertex_count());
+    // r3 F: LOD 0 keeps only the sections a straight strip would miss, so on
+    // this plane it is no larger than LOD 1's five sections a piece.
+    CHECK(r.vertex_count() <= 4 * l1.vertex_count() / 3);
+    for (const std::uint8_t c : l1.section_count) {
+        CHECK(c == 3);
+    }
 }
 
 TEST_CASE("U170 V3D-12 5.1, 5.3, 6.2: the shader's text, the level values and the wind vector") {
     const std::string code = water_shader_code();
-    CHECK(code.find("hint_depth_texture") != std::string::npos);
+    CHECK(code.find("hint_depth_texture") == std::string::npos);  // r3 A: thickness from data
+    CHECK(code.find("uniform sampler2D sea_tex") != std::string::npos);
+    CHECK(code.find("CUSTOM1") != std::string::npos);
     CHECK(code.find("hint_screen_texture") == std::string::npos);
     CHECK(code.find("blend_mix") != std::string::npos);
     CHECK(code.find("depth_draw_never") != std::string::npos);
@@ -861,4 +890,289 @@ TEST_CASE("U172 V3D-12 8.3: the HUD's water under a point") {
     CHECK(!far.depth);
     CHECK(!far.ribbon_width);
     CHECK(water_hud_text(h.depth, h.what, h.ribbon_width).rfind(", stream ", 0) == 0);
+}
+
+// --- r3 (headset feedback 1) ------------------------------------------------------------
+
+namespace {
+
+// A stream of ribbons (class 1, near T) along row 8 from x = 2 to 12 on a
+// plane falling east 1 in 20, with a round pit of `depth` mm and radius
+// `radius` mm centred on cell (7, 8).
+struct PitStream {
+    Grid g;
+    WaterInputs in;
+    Fine f;
+    WaterModel m;
+    PitStream(std::int64_t depth, std::int64_t radius, int n = 16)
+        : g(n), f(fine(n, 4000, [depth, radius, n](std::int64_t x, std::int64_t z) {
+              const std::int64_t cx = 16000 * (7 - n / 2);
+              const std::int64_t r2 = (x - cx) * (x - cx) + z * z;
+              const std::int64_t pit = r2 < radius * radius ? depth * (radius * radius - r2) / (radius * radius) : 0;
+              return 50000 - x / 20 - pit;
+          })) {
+        for (int x = 2; x <= 12; ++x) {
+            g.riv(x, 8, 0, 1, static_cast<std::uint32_t>(T + static_cast<std::int64_t>(x)));
+        }
+        in = g.inputs();
+        m = model(in, f);
+    }
+    // The levels of the pieces of row 8, downstream order, as one path.
+    std::vector<std::int64_t> path() const {
+        std::vector<std::int64_t> out;
+        for (int x = 2; x <= 12; ++x) {
+            const std::size_t k = g.at(x, 8);
+            for (std::uint32_t pi = m.net.first[k]; pi < m.net.first[k + 1]; ++pi) {
+                for (std::uint32_t i = m.rl_first[pi]; i < m.rl_first[pi + 1]; ++i) {
+                    out.push_back(m.rl_level[i]);
+                }
+            }
+        }
+        return out;
+    }
+};
+
+}  // namespace
+
+TEST_CASE("U173 V3D-12 r3 C: never rising, hollows and the drained path") {
+    // A flat (falling) path is unchanged.
+    const std::vector<std::int64_t> fall = {9000, 8800, 8500, 8100, 8000};
+    CHECK(never_rising(fall, std::nullopt) == fall);
+    CHECK(find_hollows(fall, never_rising(fall, std::nullopt), POOL_MIN_DEPTH_MM).empty());
+    // A path through a pit: the level is the highest ground still ahead.
+    const std::vector<std::int64_t> g = {5000, 4800, 4000, 3900, 4300, 4700, 4500, 4200};
+    const std::vector<std::int64_t> L = never_rising(g, std::nullopt);
+    CHECK(L == std::vector<std::int64_t>{5000, 4800, 4700, 4700, 4700, 4700, 4500, 4200});
+    CHECK(never_rising(g, std::int64_t{4600}).back() == 4600);
+    const std::vector<Hollow> hs = find_hollows(g, L, POOL_MIN_DEPTH_MM);
+    REQUIRE(hs.size() == 1);
+    CHECK(hs[0].a == 2);
+    CHECK(hs[0].b == 5);
+    CHECK(hs[0].deepest == 3);
+    CHECK(hs[0].level == 4700);
+    CHECK(hs[0].depth == 800);
+    // A dip of 0.15 m or less is no hollow (the strip bridges it).
+    const std::vector<std::int64_t> dip = {5000, 4900, 4760, 4800, 4700};
+    CHECK(find_hollows(dip, never_rising(dip, std::nullopt), POOL_MIN_DEPTH_MM).empty());
+    // A pool at the path's own level: no cut, the level is L.
+    std::vector<std::uint8_t> none(g.size(), 0);
+    std::vector<std::int64_t> seed(g.size(), NO_SEED);
+    for (std::size_t i = 2; i < 5; ++i) {
+        seed[i] = 4700;
+    }
+    std::vector<std::int64_t> level;
+    std::vector<std::uint8_t> cut;
+    CHECK_FALSE(drain_path(g, L, none, seed, std::nullopt, level, cut));
+    CHECK(level == L);
+    CHECK(std::count(cut.begin(), cut.end(), 1) == 0);
+    // A pool whose 2D spill (4400) is under the path's rim: the rim is cut.
+    for (std::size_t i = 2; i < 5; ++i) {
+        seed[i] = 4400;
+    }
+    CHECK_FALSE(drain_path(g, L, none, seed, std::nullopt, level, cut));
+    CHECK(level == std::vector<std::int64_t>{5000, 4800, 4400, 4400, 4400, 4400, 4400, 4200});
+    CHECK(cut == std::vector<std::uint8_t>{0, 0, 0, 0, 0, 1, 1, 0});
+    // Past the cap: the least ground so far, cut until the ground falls to it.
+    std::vector<std::uint8_t> cap(g.size(), 0);
+    for (std::size_t i = 2; i < 5; ++i) {
+        cap[i] = 1;
+    }
+    std::fill(seed.begin(), seed.end(), NO_SEED);
+    const std::optional<std::int64_t> still = drain_path(g, L, cap, seed, std::nullopt, level, cut);
+    REQUIRE(still);
+    CHECK(*still == 3900);  // still draining at the path's end
+    CHECK(level == std::vector<std::int64_t>{5000, 4800, 4000, 3900, 3900, 3900, 3900, 3900});
+    for (std::size_t i = 1; i < level.size(); ++i) {
+        CHECK(level[i] <= level[i - 1]);
+        CHECK(cut[i] == (g[i] > level[i] ? 1 : 0));
+    }
+    // Still draining at the end: D is carried on.
+    const std::optional<std::int64_t> carry = drain_path(std::vector<std::int64_t>{5000, 4000, 4500}, std::vector<std::int64_t>{5000, 4500, 4500},
+                                                         std::vector<std::uint8_t>{0, 1, 0}, std::vector<std::int64_t>(3, NO_SEED), std::nullopt, level, cut);
+    REQUIRE(carry);
+    CHECK(*carry == 4000);
+}
+
+TEST_CASE("U174 V3D-12 r3 C: the pool's priority flood") {
+    // A 9 x 9 bowl, lowest at (4, 4), its rim at height 10 but for a saddle
+    // at (4, 1) of height 6 that falls to 3 at (4, 0).
+    const int v = 9;
+    auto bowl = [](int x, int y) -> std::int64_t {
+        if (x == 4 && y == 0) {
+            return 3;  // beyond the saddle the ground falls away
+        }
+        if (x == 0 || y == 0 || x == 8 || y == 8) {
+            return 20;
+        }
+        if (x == 4 && y == 1) {
+            return 6;
+        }
+        if (x == 1 || y == 1 || x == 7 || y == 7) {
+            return 10;
+        }
+        return std::max(std::abs(x - 4), std::abs(y - 4));  // 0 at the centre, 3 at the inner ring
+    };
+    auto free_ = [](int, int) { return false; };
+    const Flood f = flood_pool(v, bowl, free_, 4, 4, 100, 8);
+    REQUIRE(f.kind == Flood::Kind::pool);
+    CHECK(f.level == 6);  // the saddle, not the rim
+    CHECK(f.bottom == 0);
+    CHECK(f.vertices.size() == 25);  // the 5 x 5 inside under 6
+    CHECK(std::is_sorted(f.vertices.begin(), f.vertices.end()));
+    // The stream's own spill caps the level.
+    CHECK(flood_pool(v, bowl, free_, 4, 4, 2, 8).level == 2);
+    // Past the cap (2 vertices across) and at other water.
+    CHECK(flood_pool(v, bowl, free_, 4, 4, 100, 2).kind == Flood::Kind::capped);
+    CHECK(flood_pool(v, bowl, [](int x, int) { return x == 6; }, 4, 4, 100, 8).kind == Flood::Kind::blocked);
+}
+
+TEST_CASE("U175 V3D-12 r3 C: a pool on a stream, a pit past the cap, a plain path") {
+    // A pit 2 m deep and 20 m across: a pool at its spill, still water.
+    PitStream pit(2000, 10000);
+    CHECK(pit.m.pools == 1);
+    CHECK(pit.m.hollows_cut == 0);
+    REQUIRE(pit.m.deepest_pool);
+    const std::int64_t cx = 16000 * (7 - 8);
+    const int xf = static_cast<int>((cx - pit.m.grid.origin_mm) / pit.m.grid.s_mm);
+    const int yf = static_cast<int>((0 - pit.m.grid.origin_mm) / pit.m.grid.s_mm);
+    CHECK(pit.m.pool_at_vertex(xf, yf));
+    const std::int32_t P = pit.m.level_at_vertex(xf, yf);
+    CHECK(P > pit.f.field(xf, yf) + POOL_MIN_DEPTH_MM);
+    const std::optional<float> wl = pit.m.water_level(pit.f.drawn, static_cast<float>(cx) / 1000.0f, 0.0f);
+    REQUIRE(wl);
+    CHECK(*wl == doctest::Approx(static_cast<float>(P) / 1000.0f));
+    const InlandVertex iv = inland_vertex(pit.m, pit.f.field, xf, yf);
+    CHECK(iv.drawn);
+    CHECK(iv.custom0[3] == static_cast<float>(SurfaceKind::lake));  // still water
+    CHECK(iv.thickness == doctest::Approx(static_cast<float>(P - pit.f.field(xf, yf)) / 1000.0f));
+    const std::vector<std::int64_t> lv = pit.path();
+    REQUIRE(lv.size() > 20);
+    for (std::size_t i = 1; i < lv.size(); ++i) {
+        CHECK(lv[i] <= lv[i - 1]);
+    }
+    // No ribbon section is drawn in the pool.
+    const WaterMeshData r = ribbon_tile(pit.m, pit.f.drawn, 0, 0, 0, 0);
+    for (std::size_t sct = 0; sct < r.section_first.size(); ++sct) {
+        const std::size_t k = r.section_first[sct] + 1;
+        const float X = r.positions[3 * k];
+        const float Z = r.positions[3 * k + 2];
+        CHECK(std::hypot(static_cast<double>(X) - static_cast<double>(cx) / 1000.0, static_cast<double>(Z)) > 4.0);
+    }
+    // No triangle of the strips under the drawn ground (sampled at centroids).
+    for (std::size_t t = 0; t + 2 < r.indices.size(); t += 3) {
+        float x = 0.0f, y = 0.0f, z = 0.0f;
+        for (int c = 0; c < 3; ++c) {
+            x += r.positions[3 * r.indices[t + static_cast<std::size_t>(c)]] / 3.0f;
+            y += r.positions[3 * r.indices[t + static_cast<std::size_t>(c)] + 1] / 3.0f;
+            z += r.positions[3 * r.indices[t + static_cast<std::size_t>(c)] + 2] / 3.0f;
+        }
+        CHECK(y >= ground_drawn(pit.f.drawn, x, z));
+    }
+    // A pit 3 m deep and 80 m across, past the 40 m cap: at most the basin
+    // that fits the cap stays a pool, and the outlet is cut down to it.
+    PitStream big(3000, 40000);
+    CHECK(big.m.pools == big.m.hollows_capped_pool);
+    CHECK(big.m.hollows_cut >= 1);
+    CHECK(big.m.cut_depth_max_mm > 0);
+    const std::vector<std::int64_t> bl = big.path();
+    for (std::size_t i = 1; i < bl.size(); ++i) {
+        CHECK(bl[i] <= bl[i - 1]);
+    }
+    // Where cut, the carved ground under the ribbon is at or under its level.
+    std::int64_t cut_vertices = 0;
+    for (std::size_t pi = 0; pi < big.m.net.pieces.size(); ++pi) {
+        if (big.m.piece_cut[pi] == 0) {
+            continue;
+        }
+        const Piece& p = big.m.net.pieces[pi];
+        for (std::uint32_t i = big.m.rl_first[pi]; i < big.m.rl_first[pi + 1]; ++i) {
+            if (big.m.rl_cut[i] == 0) {
+                continue;
+            }
+            const int j = std::min(3, static_cast<int>(big.m.rl_u[i]));
+            const PointMm A = p.p[static_cast<std::size_t>(j)];
+            const PointMm B = p.p[static_cast<std::size_t>(j + 1)];
+            const double f = static_cast<double>(big.m.rl_u[i]) - j;
+            const PointMm q{A.x + static_cast<std::int64_t>(std::llround(f * static_cast<double>(B.x - A.x))),
+                            A.z + static_cast<std::int64_t>(std::llround(f * static_cast<double>(B.z - A.z)))};
+            const int vx = static_cast<int>(fdiv(q.x - big.m.grid.origin_mm + big.m.grid.s_mm / 2, big.m.grid.s_mm));
+            const int vy = static_cast<int>(fdiv(q.z - big.m.grid.origin_mm + big.m.grid.s_mm / 2, big.m.grid.s_mm));
+            const std::int64_t carved = big.m.carve_mm(big.m.vertex_mm(vx, vy), big.f.field(vx, vy));
+            CHECK(carved <= big.m.rl_level[i] + 30);
+            ++cut_vertices;
+        }
+    }
+    CHECK(cut_vertices > 0);
+    // A plain path: no pools, no cuts, the level is the ground.
+    PitStream plain(0, 1);
+    CHECK(plain.m.pools == 0);
+    CHECK(plain.m.hollows_cut == 0);
+    CHECK(plain.m.cut_depth_max_mm == 0);
+    const std::vector<std::int64_t> pl = plain.path();
+    for (std::size_t i = 1; i < pl.size(); ++i) {
+        CHECK(pl[i] <= pl[i - 1]);
+    }
+}
+
+TEST_CASE("U176 V3D-12 r3 A, D, E: the inland vertex's thickness, the mouth and the entry") {
+    LakeRiver lr;
+    const WaterModel& m = lr.m;
+    // Upstream on the river: thickness from data, no sea, the sea hidden under it.
+    const Piece& p = piece_of(m.net, lr.g.at(5, 8));
+    const int xf = static_cast<int>((p.p[2].x - m.grid.origin_mm) / m.grid.s_mm);
+    const int yf = static_cast<int>((p.p[2].z - m.grid.origin_mm) / m.grid.s_mm);
+    const InlandVertex up = inland_vertex(m, lr.f.field, xf, yf);
+    REQUIRE(up.drawn);
+    CHECK(up.thickness == doctest::Approx(up.level - static_cast<float>(m.carve_mm(m.vertex_mm(xf, yf), lr.f.field(xf, yf))) / 1000.0f));
+    CHECK(up.sea == 0.0f);
+    CHECK(up.sea_w == 0.0f);
+    // Toward the mouth (cell 11 flows into the sea at 12): the sea's look
+    // grows, then the cross-fade, river alpha and the sea's weight summing to 1.
+    float last_sea = -1.0f;
+    bool crossed = false;
+    for (int x = (5 - 8 + 8) * 4; x < 12 * 4 + 2; ++x) {
+        const InlandVertex iv = inland_vertex(m, lr.f.field, x, yf);
+        if (!iv.drawn) {
+            continue;
+        }
+        CHECK(iv.sea >= last_sea - 1e-6f);
+        last_sea = iv.sea;
+        CHECK(iv.alpha + iv.sea_w == doctest::Approx(1.0f));
+        crossed = crossed || (iv.sea_w > 0.0f && iv.sea_w < 1.0f);
+    }
+    CHECK(crossed);
+    CHECK(last_sea == doctest::Approx(1.0f));
+    // The sea's texture: hidden (G 0) under the river away from the mouth.
+    const SeaTexture st = sea_texture(m, lr.f.field, lr.f.drawn);
+    REQUIRE(st.size == m.grid.v);
+    CHECK(st.rg[2 * (static_cast<std::size_t>(yf) * static_cast<std::size_t>(st.size) + static_cast<std::size_t>(xf)) + 1] == 0);
+    CHECK(st.rg[2 * (1 * static_cast<std::size_t>(st.size) + 1) + 1] == 255);
+    // E: the channel fades in along an entry piece from its P_0.
+    Grid g;
+    for (int x = 0; x <= 13; ++x) {
+        g.riv(x, 8, 0, 1, static_cast<std::uint32_t>(1024 * T + x));
+    }
+    g.accum[g.at(0, 8)] = static_cast<std::uint32_t>(T);
+    g.ocean(14, 8);
+    g.ocean(15, 8);
+    const WaterInputs in = g.inputs();
+    const Fine f = fine(16, 2000, [](std::int64_t x, std::int64_t) { return 9000 - x / 20; });
+    const WaterModel em = model(in, f);
+    const Piece* entry = nullptr;
+    for (const Piece& q : em.net.pieces) {
+        if (q.kind == PieceKind::entry) {
+            entry = &q;
+        }
+    }
+    REQUIRE(entry != nullptr);
+    const int ex = static_cast<int>((entry->p[0].x - em.grid.origin_mm) / em.grid.s_mm);
+    const int ey = static_cast<int>((entry->p[0].z - em.grid.origin_mm) / em.grid.s_mm);
+    const InlandVertex e0 = inland_vertex(em, f.field, ex, ey);
+    if (e0.drawn) {
+        CHECK(e0.alpha < 0.2f);
+    }
+    const int ex2 = static_cast<int>((entry->p[3].x - em.grid.origin_mm) / em.grid.s_mm);
+    const InlandVertex e3 = inland_vertex(em, f.field, ex2, ey);
+    REQUIRE(e3.drawn);
+    CHECK(e3.alpha == doctest::Approx(1.0f));
 }

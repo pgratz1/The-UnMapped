@@ -252,6 +252,57 @@ void compute_levels(RiverNet& net, const Lakes& lakes, const FieldGrid& grid, co
 // new_p of one channel piece at a vertex v of uncarved height up_mm.
 [[nodiscard]] std::int64_t carve_piece_mm(const Piece& p, PointMm v, std::int64_t up_mm) noexcept;
 
+// --- Stream levels and pools (r3: headset feedback 1, C) ---------------------------------
+
+inline constexpr std::int64_t POOL_MIN_DEPTH_MM = 150;  // a hollow deeper than this is a pool
+inline constexpr std::int64_t POOL_CAP_MM = 40000;      // a pool's box at most this across
+inline constexpr std::int64_t RIBBON_CUT_BED_MM = 50;   // a cut lays the ground this far under the level
+inline constexpr std::int64_t RIBBON_CUT_FALL_MM = 2000;
+// The level never rises downstream: L_i = max(g_i, L_{i+1}), the last
+// max(g_last, after). g the ground at the sections, downstream order.
+[[nodiscard]] std::vector<std::int64_t> never_rising(std::span<const std::int64_t> g, std::optional<std::int64_t> after);
+// The hollows of a path: runs [a, b) of sections with L - g > 0 whose
+// deepest point is more than min_depth under L (L is constant over a run).
+struct Hollow {
+    std::size_t a = 0;
+    std::size_t b = 0;
+    std::size_t deepest = 0;
+    std::int64_t level = 0;
+    std::int64_t depth = 0;
+};
+[[nodiscard]] std::vector<Hollow> find_hollows(std::span<const std::int64_t> g, std::span<const std::int64_t> L, std::int64_t min_depth);
+// The flood of a pool (a priority flood from (sx, sy)): the region grows by
+// its lowest neighbour; its level W is the highest height taken so far, and
+// the pool spills when the next vertex is lower than W (the saddle), or
+// when W reaches max_level (the spill on the stream's own path). The pool
+// is the vertices under W, ascending. Refused as capped when the region's
+// box grows past cap vertices across (then level and vertices are the
+// basin under the level reached before: a pool whose outlet is cut down to
+// it), as blocked at a vertex `blocked` names (other water, the sea) or the
+// map's edge.
+using HeightAt = std::function<std::int64_t(int, int)>;
+using BlockedAt = std::function<bool(int, int)>;
+struct Flood {
+    enum class Kind : std::uint8_t { pool, capped, blocked } kind = Kind::capped;
+    std::int64_t level = 0;
+    std::int64_t bottom = 0;
+    std::vector<std::uint32_t> vertices;
+};
+[[nodiscard]] Flood flood_pool(int v, const HeightAt& h, const BlockedAt& blocked, int sx, int sy, std::int64_t max_level, int cap);
+// The levels of a path through its hollows: going downstream, from the
+// first section of a hollow the level is D, the pool's level (seed[i] set,
+// a pool or a dip whose 2D spill is lower than the path's own) or, past
+// the cap (cap[i] = 1), the least ground so far; it stays D until the
+// ground falls to D or below, never above L and never rising. carry_in is D
+// from upstream. Fills level and cut (1 where the ground is above the
+// level: the ground is cut down there) and returns D at the end while
+// still draining.
+inline constexpr std::int64_t NO_SEED = INT64_MAX;
+[[nodiscard]] std::optional<std::int64_t> drain_path(std::span<const std::int64_t> g, std::span<const std::int64_t> L,
+                                                     std::span<const std::uint8_t> cap, std::span<const std::int64_t> seed,
+                                                     std::optional<std::int64_t> carry_in, std::vector<std::int64_t>& level,
+                                                     std::vector<std::uint8_t>& cut);
+
 // --- The model (3.7) ----------------------------------------------------------------
 
 struct NearPiece {
@@ -265,6 +316,7 @@ struct LevelTiles {
     int per = 16;                     // vertices per tile side
     std::vector<std::int32_t> slot;   // tile -> pool offset / (per*per), -1 none
     std::vector<std::int32_t> pool;   // mm, NO_LEVEL where none
+    std::vector<std::uint8_t> flag;   // parallel to pool: 1 a pool of r3 C (still water)
 };
 inline constexpr std::int32_t NO_LEVEL = INT32_MIN;
 inline constexpr std::int32_t LEVEL_TILE_M = 64;
@@ -283,6 +335,27 @@ struct WaterModel {
     LevelTiles levels;
     std::uint32_t wind = 7;
     bool wind_assumed = true;
+    // r3 (headset feedback 1). C: the surface level (world mm) of every ribbon
+    // and entry piece at each of its LOD 0 sections (ribbon_sections order),
+    // never rising downstream; rl_u the section's place along the piece (j +
+    // a / b); rl_cut 1 where the drawn ground is cut under the ribbon (a
+    // hollow past the pool cap). Empty for channel pieces.
+    std::vector<std::uint32_t> rl_first;  // pieces + 1
+    std::vector<std::int32_t> rl_level;
+    std::vector<float> rl_u;
+    std::vector<std::uint8_t> rl_cut;
+    std::vector<std::uint8_t> piece_cut;  // per piece: any rl_cut
+    std::int64_t pools = 0;               // pools drawn
+    std::int64_t pool_vertices = 0;
+    std::int64_t hollows_cut = 0;         // hollows past the cap or at other water: cut instead
+    std::int64_t hollows_capped_pool = 0; // of those cut, how many keep a pool under the cap
+    std::int64_t hollows_shallow = 0;     // hollows whose 2D spill leaves no pool deeper than POOL_MIN_DEPTH_MM
+    std::int64_t cut_depth_max_mm = 0;
+    std::optional<PointMm> deepest_pool;  // the centre of the deepest pool's hollow
+    std::int64_t deepest_pool_mm = 0;
+    // D: per cell, the distance along the net from O_k to the river's mouth
+    // into the sea (mm); -1 none.
+    std::vector<std::int64_t> to_mouth_mm;
 
     [[nodiscard]] PointMm vertex_mm(int xf, int yf) const noexcept {
         return {grid.origin_mm + xf * grid.s_mm, grid.origin_mm + yf * grid.s_mm};
@@ -297,6 +370,10 @@ struct WaterModel {
     [[nodiscard]] std::int32_t lake_of_vertex(int xf, int yf) const noexcept;
     // W(v) in world mm, NO_LEVEL for none.
     [[nodiscard]] std::int32_t level_at_vertex(int xf, int yf) const noexcept;
+    // True when W(v) is a pool's (r3 C).
+    [[nodiscard]] bool pool_at_vertex(int xf, int yf) const noexcept;
+    // r3 C: a ribbon or entry piece's surface level (world mm) at a point on it.
+    [[nodiscard]] std::int64_t ribbon_level_mm(std::uint32_t piece, const PieceHit& h, bool* cut = nullptr) const noexcept;
     // 3.7's query on drawn metres: the plane of the LOD 0 triangle when its
     // three vertices have W (relief applied), else 0 when ground_drawn there
     // is below 0, else none.
@@ -366,6 +443,12 @@ struct WaterMeshData {
     // anchor's distance to the head (3.8 rule 6 per piece, see the scene).
     std::vector<float> uv;
     std::vector<float> uv2;
+    // Ribbons (r3 B): CUSTOM1, how far the vertex lies under Terrain3D's LOD
+    // 1 to 4 surfaces (m, 0 when above); the shader lifts it by its LOD's.
+    std::vector<float> custom1;
+    // Ribbons: the first vertex of each section drawn, and the count across.
+    std::vector<std::uint32_t> section_first;
+    std::vector<std::uint8_t> section_count;
     [[nodiscard]] std::size_t vertex_count() const noexcept { return alpha.size(); }
 };
 // Surface kinds of CUSTOM0.w.
@@ -376,6 +459,36 @@ enum class SurfaceKind : std::uint8_t { lake = 0, river = 1, stained_lake = 2, s
 [[nodiscard]] WaterMeshData inland_tile(const WaterModel& m, const FieldMm& uncarved, int tx, int tz, int lod);
 [[nodiscard]] int surface_tiles(const WaterModel& m) noexcept;
 
+// r3 (A, D, E): one fine vertex of the inland surface. thickness is the
+// level less the drawn ground there (m; the opacity's t from data, not the
+// depth texture), sea the weight of the sea's look (D: 1 within
+// MOUTH_CROSS_M of the mouth, falling to 0 MOUTH_BLEND_M further up), sea_w
+// the sea's own weight at the vertex in the cross-fade (0 where the inland
+// surface alone is drawn), alpha COLOR.a.
+inline constexpr float MOUTH_CROSS_M = 24.0f;
+inline constexpr float MOUTH_BLEND_M = 64.0f;
+struct InlandVertex {
+    bool drawn = false;
+    float level = 0.0f;      // drawn metres
+    float thickness = 0.0f;  // m
+    float sea = 0.0f;
+    float sea_w = 1.0f;
+    float alpha = 1.0f;
+    std::array<float, 4> custom0{};
+};
+[[nodiscard]] InlandVertex inland_vertex(const WaterModel& m, const FieldMm& uncarved, int xf, int zf);
+// A: the sea's data texture, RG8 over the map at every `step`-th fine vertex
+// (size = v / step, at most 4096): R = sqrt(depth / SEA_DEPTH_MAX_M) of the
+// drawn ground under 0 m, G = the sea's weight (0 under drawn inland water,
+// the cross-fade at mouths, else 1; the least over a step's block).
+inline constexpr float SEA_DEPTH_MAX_M = 16.0f;
+struct SeaTexture {
+    int size = 0;
+    int step = 1;
+    std::vector<std::uint8_t> rg;
+};
+[[nodiscard]] SeaTexture sea_texture(const WaterModel& m, const FieldMm& uncarved, const GroundField& drawn);
+
 // --- Ribbons (3.8) ------------------------------------------------------------------
 
 inline constexpr float RIBBON_LIFT_M = 0.03f;
@@ -385,6 +498,15 @@ inline constexpr std::int64_t RIBBON_STEP_MM = 1000;
 inline constexpr float RIBBON_FADE_M = 4.0f;
 inline constexpr float RIBBON_LOD0_M = 300.0f;
 inline constexpr float RIBBON_SPEED_MAX = 3.0f;
+// r3 (B, C, F): a side of a ribbon lies on max(ground, min(level, ground + DIP)),
+// so a dip shallower than a pool is bridged and a bank is never cut; no
+// triangle lies under the drawn ground by more than CLEAR (sampled inside);
+// sections kept only where a straight strip would miss by more than SIMPLIFY;
+// after a drop the strip fades back in over REFADE.
+inline constexpr float RIBBON_DIP_M = 0.15f;
+inline constexpr float RIBBON_CLEAR_M = 0.01f;
+inline constexpr float RIBBON_SIMPLIFY_M = 0.02f;
+inline constexpr float RIBBON_REFADE_M = 2.0f;
 // Rule 1: the section positions of one piece from P0 to P4 (both ends),
 // grid lines X, Z and X - Z multiples of s from the field origin.
 [[nodiscard]] std::vector<PointMm> ribbon_sections(const Piece& p, const FieldGrid& grid);
@@ -403,7 +525,10 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
 // The ribbon and entry pieces per 512 m tile and band: lists[(tz tiles + tx) 3 + band], in piece order.
 [[nodiscard]] std::vector<std::vector<std::uint32_t>> ribbon_buckets(const WaterModel& m);
 // One ribbon section across (rule 2 to 4), for tests: positions and alpha
-// of the five (lod 0) or three (lod 1) vertices.
+// of the five (lod 0), four (lod 0, narrow: no centre vertex, r3 F) or
+// three (lod 1) vertices. `level` (drawn m, r3 C) is the water's level at
+// the centre: the centre lies at max(level, ground) + lift, each side at
+// max(ground, min(that, ground + RIBBON_DIP_M)) + lift (r3 B: no 1:2 cap).
 struct RibbonSection {
     std::array<std::array<float, 3>, 5> pos{};
     std::array<float, 5> alpha{};
@@ -411,7 +536,13 @@ struct RibbonSection {
     float speed = 0.0f;
 };
 [[nodiscard]] RibbonSection ribbon_across(PointMm c, std::array<float, 2> normal, std::int64_t hw, float opacity,
-                                          const GroundFn& ground, int lod);
+                                          const GroundFn& ground, int lod, std::optional<float> level = std::nullopt,
+                                          bool narrow = false);
+// r3 F: a piece is narrow (four vertices across) below 1 m (band 0).
+[[nodiscard]] bool ribbon_narrow(const Piece& p) noexcept;
+// r3 B: Terrain3D's LOD k surface (k >= 1) at (X, Z) as the terrain checks
+// estimate it: bilinear over every 2^k-th vertex of the drawn field.
+[[nodiscard]] float lod_surface(const GroundField& field, float X, float Z, int k);
 [[nodiscard]] float ribbon_speed(int cls, float dh, float dl) noexcept;
 
 // --- What stays out of the water (4.3) -----------------------------------------------------
@@ -474,7 +605,10 @@ inline constexpr int WATER_NORMAL_SIZE = 256;
 // Part 2: the one shader of 5.1 (sea plane, inland meshes and ribbons). Its
 // uniforms: sea (bool), colours as sRGB vec3 (sea_shallow, sea_deep, ...),
 // wind (vec2 toward), fade_end, rough_floor, time_fixed (< 0: TIME),
-// ribbon_lod0 (m), normal_tex; the global unmapped_camera.
+// ribbon_lod0 (m), normal_tex; the global unmapped_camera. r3: no depth
+// texture; sea_tex (SeaTexture), sea_rect (origin X, Z and 1 / side),
+// sea_depth_max, ground_spacing (Terrain3D's vertex spacing, for the
+// ribbons' LOD lift).
 [[nodiscard]] std::string water_shader_code();
 // The level 6.2 values: the normal fade end (m) and the roughness floor.
 struct WaterQuality {

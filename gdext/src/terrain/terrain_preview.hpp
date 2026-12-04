@@ -889,6 +889,7 @@ private:
     godot::Ref<godot::ShaderMaterial> water_mat_;
     godot::Ref<godot::ShaderMaterial> sea_mat_;
     godot::Ref<godot::ImageTexture> water_normal_;
+    godot::Ref<godot::ImageTexture> sea_tex_;  // V3D-12 r3 A: the sea's thickness and weight
     struct RibbonNode {
         godot::MeshInstance3D* node = nullptr;
         int band = 0;

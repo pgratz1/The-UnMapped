@@ -101,6 +101,13 @@ godot::Ref<godot::ArrayMesh> to_mesh(const terrain::WaterMeshData& d) {
     arrays[godot::Mesh::ARRAY_NORMAL] = normals;
     arrays[godot::Mesh::ARRAY_COLOR] = colours;
     arrays[godot::Mesh::ARRAY_CUSTOM0] = custom;
+    godot::PackedFloat32Array custom1;
+    const bool has_c1 = d.custom1.size() == 4 * count && count > 0;
+    if (has_c1) {
+        custom1.resize(4 * n);
+        std::copy(d.custom1.begin(), d.custom1.end(), custom1.ptrw());
+        arrays[godot::Mesh::ARRAY_CUSTOM1] = custom1;
+    }
     if (d.uv.size() == 2 * count && d.uv2.size() == 2 * count) {
         godot::PackedVector2Array uv;
         godot::PackedVector2Array uv2;
@@ -118,7 +125,10 @@ godot::Ref<godot::ArrayMesh> to_mesh(const terrain::WaterMeshData& d) {
     arrays[godot::Mesh::ARRAY_INDEX] = indices;
     godot::Ref<godot::ArrayMesh> mesh;
     mesh.instantiate();
-    const auto flags = static_cast<int64_t>(godot::Mesh::ARRAY_CUSTOM_RGBA_FLOAT) << static_cast<int64_t>(godot::Mesh::ARRAY_FORMAT_CUSTOM0_SHIFT);
+    auto flags = static_cast<int64_t>(godot::Mesh::ARRAY_CUSTOM_RGBA_FLOAT) << static_cast<int64_t>(godot::Mesh::ARRAY_FORMAT_CUSTOM0_SHIFT);
+    if (has_c1) {
+        flags |= static_cast<int64_t>(godot::Mesh::ARRAY_CUSTOM_RGBA_FLOAT) << static_cast<int64_t>(godot::Mesh::ARRAY_FORMAT_CUSTOM1_SHIFT);
+    }
     mesh->add_surface_from_arrays(godot::Mesh::PRIMITIVE_TRIANGLES, arrays, godot::TypedArray<godot::Array>(), godot::Dictionary(),
                                   godot::BitField<godot::Mesh::ArrayFormat>(flags));
     return mesh;
@@ -300,6 +310,23 @@ void TerrainPreview::water_build(const terrain::Layout& layout, int s) {
                                    static_cast<int64_t>(water_.lakes.lakes.size()), ", wind ",
                                    scene_.wind_toward ? godot::String::num_int64(*scene_.wind_toward) : godot::String("assumed"),
                                    "; model ", godot::String::num(static_cast<double>(water_usec_) / 1000.0, 1), " ms");
+    {
+        // r3 C: the pools of the ribbons, and where the deepest is (cell).
+        std::string line = "water: pools " + std::to_string(water_.pools) + " (" + std::to_string(water_.pool_vertices) +
+                            " vertices), hollows past the cap " + std::to_string(water_.hollows_cut) + " (" + std::to_string(water_.hollows_capped_pool) +
+                           " with a pool under the cap; deepest cut " +
+                           terrain::one_decimal(static_cast<double>(water_.cut_depth_max_mm) / 1000.0) + " m), hollows with a shallow 2D pool " +
+                           std::to_string(water_.hollows_shallow);
+        if (water_.deepest_pool) {
+            const int cx = static_cast<int>(terrain::fdiv(water_.deepest_pool->x + 8000 * static_cast<std::int64_t>(n), 16000));
+            const int cy = static_cast<int>(terrain::fdiv(water_.deepest_pool->z + 8000 * static_cast<std::int64_t>(n), 16000));
+            line += "; deepest pool " + terrain::one_decimal(static_cast<double>(water_.deepest_pool_mm) / 1000.0) + " m at cell (" +
+                    std::to_string(cx) + ", " + std::to_string(cy) + "), X " +
+                    terrain::one_decimal(static_cast<double>(water_.deepest_pool->x) / 1000.0) + " Z " +
+                    terrain::one_decimal(static_cast<double>(water_.deepest_pool->z) / 1000.0);
+        }
+        godot::UtilityFunctions::print("TerrainPreview: ", to_godot(line));
+    }
 }
 
 void TerrainPreview::water_surface_close() {
@@ -337,6 +364,9 @@ void TerrainPreview::water_make_materials() {
         (*m)->set_shader_parameter("normal_tex", water_normal_);
     }
     sea_mat_->set_shader_parameter("sea", true);
+    // r3 D: the sea is drawn before the inland water, so at a mouth the river
+    // composes over it.
+    sea_mat_->set_render_priority(-1);
     water_apply_quality();
 }
 
@@ -363,6 +393,7 @@ void TerrainPreview::water_apply_quality() {
         (*m)->set_shader_parameter("rough_floor", wq.rough_floor);
         (*m)->set_shader_parameter("time_fixed", water_time_ ? *water_time_ : -1.0f);
         (*m)->set_shader_parameter("ribbon_lod0", terrain::RIBBON_LOD0_M);
+        (*m)->set_shader_parameter("ground_spacing", scene_.field.layout.spacing > 0.0f ? scene_.field.layout.spacing : 16.0f);
     }
     for (const RibbonNode& r : ribbon_nodes_) {
         r.node->set_visibility_range_end(terrain::ribbon_band_range(r.band, vr));
@@ -389,6 +420,25 @@ void TerrainPreview::water_surface_open() {
         }
         return 100 * static_cast<std::int64_t>(e[static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x)]);
     };
+    {
+        // r3 A: the sea's thickness (and D: its weight under inland water) from data.
+        const terrain::SeaTexture st = terrain::sea_texture(water_, uncarved, scene_.field);
+        if (st.size > 0) {
+            godot::PackedByteArray bytes;
+            bytes.resize(static_cast<int64_t>(st.rg.size()));
+            std::copy(st.rg.begin(), st.rg.end(), bytes.ptrw());
+            godot::Ref<godot::Image> image = godot::Image::create_from_data(st.size, st.size, false, godot::Image::FORMAT_RG8, bytes);
+            image->generate_mipmaps();
+            sea_tex_ = godot::ImageTexture::create_from_image(image);
+            const float side = static_cast<float>(st.size * st.step) * scene_.field.layout.spacing;
+            // Texel centres on the vertices: the texture spans one step past the last.
+            const float half_step = 0.5f * static_cast<float>(st.step) * scene_.field.layout.spacing;
+            sea_mat_->set_shader_parameter("sea_tex", sea_tex_);
+            sea_mat_->set_shader_parameter("sea_rect", godot::Vector4(scene_.field.layout.origin - half_step, scene_.field.layout.origin - half_step,
+                                                                       1.0f / side, 1.0f / side));
+            sea_mat_->set_shader_parameter("sea_depth_max", terrain::SEA_DEPTH_MAX_M);
+        }
+    }
     const int tiles = terrain::surface_tiles(water_);
     const std::vector<std::vector<std::uint32_t>> buckets = detail ? terrain::ribbon_buckets(water_) : std::vector<std::vector<std::uint32_t>>();
     std::vector<TileWork> work(static_cast<std::size_t>(tiles) * static_cast<std::size_t>(tiles));
