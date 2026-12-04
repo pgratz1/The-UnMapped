@@ -205,4 +205,49 @@ struct VrShotPlace {
 //  return with --at <cx> <cy> --heading <h> --above <a> (flat: also --pitch <p>)"
 [[nodiscard]] std::string vr_shot_line(const std::string& file, const VrShotPlace& place);
 
+// --- The tour (--tour <file>): places stepped through with the right B ----------------------
+//
+// One place per line, `<label>: --at <cx> <cy> [--heading <deg>] [--above <m>]`
+// (the start options' forms; without --above on foot at the ground). Blank
+// lines and lines whose first non-blank character is '#' are ignored. The
+// label is the text before the first ':' that is followed (after blanks) by
+// "--". At most VR_TOUR_MAX places.
+inline constexpr int VR_TOUR_MAX = 64;
+inline constexpr double VR_TOUR_HOLD_SECONDS = 1.0;   // B held this long: back one place
+inline constexpr double VR_TOUR_PANEL_SECONDS = 4.0;  // the label panel's time in view
+struct TourPlace {
+    std::string label;
+    int cx = 0;
+    int cy = 0;
+    std::optional<double> heading;  // degrees, 0 north, 90 east; none: 0
+    std::optional<double> above;    // m above the ground (fly mode); none: on foot
+    int line = 0;                   // in the file, from 1
+};
+struct TourParse {
+    std::vector<TourPlace> places;
+    std::string error;  // "line <n>: <why>", or "no places"; empty when parsed
+};
+[[nodiscard]] TourParse parse_tour(const std::string& text);
+
+// The B button with a tour: a press shorter than VR_TOUR_HOLD_SECONDS moves
+// on at its release; a press held that long moves back once, at that moment
+// (the release then does nothing).
+enum class TourStep { none, next, previous };
+struct TourGate {
+    bool was = false;
+    double down_s = 0.0;
+    bool back_done = false;
+};
+[[nodiscard]] TourStep tour_button(TourGate& gate, bool held, double now_s) noexcept;
+// The index after a step, wrapping; current -1 (no place yet) gives 0 for
+// next and count - 1 for previous.
+[[nodiscard]] int tour_index(int current, int count, TourStep step) noexcept;
+// The start a place gives (x, z: the cell's centre in metres).
+[[nodiscard]] VrStart tour_start(const TourPlace& place, double x, double z) noexcept;
+// "tour <i>/<n> <label>: cell <cx> <cy>, heading <h>" (i from 1; the head's
+// cell and whole-degree heading as found after the move).
+[[nodiscard]] std::string tour_line(int index, int count, const std::string& label, int cell_x, int cell_y, double heading_deg);
+// The panel's text, "<i>/<n> <label>".
+[[nodiscard]] std::string tour_panel_text(int index, int count, const std::string& label);
+
 }  // namespace unmapped::terrain

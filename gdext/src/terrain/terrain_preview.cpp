@@ -549,6 +549,12 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse(to_godot(problem));
             }
+        } else if (arg == "--tour") {
+            if (!has_one || args[i + 1].begins_with("--")) {
+                refuse("--tour needs a file");
+            } else {
+                tour_path_ = args[++i];
+            }
         } else if (arg == "--above" && has_one) {
             float v = 0.0f;
             const godot::String text = args[++i];
@@ -799,6 +805,7 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
     if (opt_above_ && opt_alt_) {
         refuse("--above cannot be combined with --alt");
     }
+    tour_load();
     if (veg_whole_map_ && veg_radius_given_) {
         refuse("--veg-whole-map cannot be combined with --veg-radius");
     }
@@ -1135,6 +1142,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
     cover_open();  // V3D-08 5
     prewarm_open();  // V3D-10 round 2
 
+    tour_check_cells();
     if (opt_at_) {
         const auto [x, y] = *opt_at_;
         if (x < 0 || y < 0 || x >= n || y >= n) {
@@ -2535,6 +2543,17 @@ void TerrainPreview::_unhandled_input(const godot::Ref<godot::InputEvent>& event
                 break;
             case godot::KEY_N:
                 jump_marker(key->is_shift_pressed() ? -1 : 1);
+                break;
+            case godot::KEY_B:
+                // The tour (--tour): B the next place, Shift+B the one before.
+                if (tour_.empty()) {
+                    status_lines_.push_back("key B: no tour (--tour <file>)");
+                    show_status();
+                } else if (vr_active_) {
+                    tour_key_pending_ = key->is_shift_pressed() ? -1 : 1;
+                } else {
+                    tour_step_flat(key->is_shift_pressed() ? -1 : 1);
+                }
                 break;
             case godot::KEY_H:
                 if (hud_ != nullptr) {
