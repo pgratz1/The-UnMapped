@@ -61,6 +61,7 @@ uniform float lean = 0.0;
 uniform float stretch = 0.0;
 uniform vec2 atlas_grid = vec2(1.0, 1.0);
 uniform float cell_gain[8];
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
 varying vec3 tint;
 varying float hfrac;
 varying flat vec2 atlas_offset;
@@ -97,6 +98,14 @@ void fragment() {
 			discard;
 		}
 	}
+#ifdef STONE
+	// Headset feedback 5 (T): a stone is a closed boulder mesh, opaque, lit
+	// by its own normals and the boulder's normal map.
+	ALBEDO = texture(albedo_tex, UV).rgb * tint;
+	NORMAL_MAP = texture(normal_tex, UV).rgb;
+	ROUGHNESS = 0.9;
+	SPECULAR = 0.3;
+#else
 	vec4 a = texture(albedo_tex, UV + atlas_offset);
 	ALBEDO = a.rgb * tint * mix(base_dark, 1.0, smoothstep(0.0, 0.7, hfrac));
 	ALPHA = a.a;
@@ -105,6 +114,7 @@ void fragment() {
 	NORMAL = normalize(mix(n, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, up_bend));
 	ROUGHNESS = 0.92;
 	SPECULAR = 0.2;
+#endif
 }
 )";
 
@@ -203,6 +213,7 @@ void TerrainPreview::cover_open() {
     cover_inputs_.reeds_open = !look_v3d09_ && !look_v3d09_reeds_;
     cover_inputs_.trees = scene_.vegetation && veg_inputs_.layout != nullptr ? &veg_inputs_ : nullptr;
     cover_inputs_.rocks = boulders_on_ ? &rock_exclusion_ : nullptr;  // headset feedback 3 (N)
+    cover_inputs_.rock_look = look_.rock;  // headset feedback 5 (T): a stone's rock patch, as the boulders'
     const float full = static_cast<float>(cover_radius_ * static_cast<double>(terrain::COVER_FULL) / terrain::COVER_RADIUS_DEFAULT);
     const float end = static_cast<float>(cover_radius_ * static_cast<double>(terrain::COVER_END) / terrain::COVER_RADIUS_DEFAULT);
     godot::Ref<godot::Shader> shader;
@@ -214,11 +225,23 @@ void TerrainPreview::cover_open() {
     code.replace(code.find("LOD_VERTEX"), 10, lod_fade_glsl(Part::vertex));
     code.replace(code.find("LOD_FRAGMENT"), 12, lod_fade_glsl(Part::fragment));
     shader->set_code(godot::String::utf8(code.c_str(), static_cast<int64_t>(code.size())));
+    // Headset feedback 5 (T): stones drawn with a boulder model get the
+    // STONE variant (culled back faces, normal map).
+    godot::Ref<godot::Shader> stone_shader;
+    if (models_.stone_slot >= 0) {
+        std::string sc = code;
+        sc.replace(0, std::string(COVER_SHADER_HEAD).size(), "shader_type spatial;\nrender_mode cull_back, depth_draw_opaque;\n#define STONE\n");
+        stone_shader.instantiate();
+        stone_shader->set_code(godot::String::utf8(sc.c_str(), static_cast<int64_t>(sc.size())));
+    }
     for (int c = 0; c < (cover_v9_ ? terrain::COVER_KIND_COUNT_V9 : terrain::COVER_KIND_COUNT); ++c) {
         godot::Ref<godot::ShaderMaterial> m;
         m.instantiate();
-        m->set_shader(shader);
+        m->set_shader(c == 5 && stone_shader.is_valid() ? stone_shader : shader);
         m->set_shader_parameter("albedo_tex", models_.cover_albedo[static_cast<std::size_t>(c)]);
+        if (c == 5 && stone_shader.is_valid()) {
+            m->set_shader_parameter("normal_tex", models_.cover_normal[5]);
+        }
         m->set_shader_parameter("cover_full", full);
         m->set_shader_parameter("cover_end", end);
         const auto& look = COVER_LOOK[static_cast<std::size_t>(c)];

@@ -280,12 +280,29 @@ private:
                 const auto& lods = a.slot >= 0 ? models.slot_lods[static_cast<std::size_t>(a.slot)]
                                                : models.cover_lods[static_cast<std::size_t>(a.cover)];
                 species += a.slot >= 0 ? 1 : 0;
+                // Headset feedback 5 (T): stones drawn with a boulder carry
+                // its LOD 2 near and the clustered copy (stone_tris) beyond.
+                const bool stone = a.slot < 0 && a.cover == 5 && models.stone_slot >= 0;
                 for (std::size_t l = 0; l < lods.size() && l < a.tris.size(); ++l) {
                     int64_t tris = 0;
                     for (int32_t s = 0; s < lods[l]->get_surface_count(); ++s) {
                         tris += lods[l]->surface_get_array_index_len(s) / 3;
                     }
-                    bad += tris == a.tris[l] ? 0 : 1;
+                    const int64_t want = stone ? static_cast<int64_t>(models.stone_tris[l]) : static_cast<int64_t>(a.tris[l]);
+                    bad += tris == want ? 0 : 1;
+                }
+                if (stone) {
+                    const terrain::ModelAsset* rock = nullptr;
+                    for (const terrain::ModelAsset& r : models.manifest.assets) {
+                        if (r.slot == models.stone_slot) {
+                            rock = &r;
+                            break;
+                        }
+                    }
+                    bad += rock != nullptr && rock->tris.size() >= 3 && models.stone_tris[0] == static_cast<std::uint64_t>(rock->tris[2]) &&
+                                   models.stone_tris[1] >= 4 && models.stone_tris[1] <= terrain::STONE_FAR_TRIS
+                               ? 0
+                               : 1;
                 }
                 if (a.slot >= 0 && static_cast<int>(lods.size()) != terrain::SPECIES[static_cast<std::size_t>(a.slot)].lods) {
                     ++bad;

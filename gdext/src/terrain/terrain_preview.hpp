@@ -465,6 +465,14 @@ struct RealModelSet {
     // far tier's switch: LOD 1 to 150 m, then the impostor).
     std::array<std::array<godot::Ref<godot::ArrayMesh>, 2>, terrain::SPECIES_SLOTS> far_meshes;
     std::array<std::array<double, 3>, terrain::SPECIES_SLOTS> rock_mean{};          // rock colour means (linear)
+    // Headset feedback 5 (T): each rock slot's maps, and the boulder slot the
+    // stones (c5) are drawn with (-1: stone_01 as loaded), their triangles
+    // per LOD and the mesh's largest half width at scale 1000.
+    std::array<godot::Ref<godot::Texture2D>, terrain::SPECIES_SLOTS> rock_albedo;
+    std::array<godot::Ref<godot::Texture2D>, terrain::SPECIES_SLOTS> rock_normal;
+    int stone_slot = -1;
+    std::array<std::uint64_t, 2> stone_tris{};
+    float stone_half_width = 0.0f;
     std::array<std::vector<godot::Ref<godot::ArrayMesh>>, terrain::COVER_KIND_COUNT_V9> cover_lods;
     std::array<godot::Ref<godot::Texture2D>, terrain::COVER_KIND_COUNT_V9> cover_albedo;
     std::array<godot::Ref<godot::Texture2D>, terrain::COVER_KIND_COUNT_V9> cover_normal;
@@ -856,6 +864,7 @@ private:
     void compute_cover_slot(int slot);
     void finish_cover_slot(CoverSlot& slot);
     void compute_open_tints();
+    void use_boulder_for_stones();  // headset feedback 5 (T)
     void near_attach(int q, NearResult& result);
     void near_free_nodes(int q);
     void compute_near_slot(int slot);

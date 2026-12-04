@@ -86,6 +86,7 @@ struct CoverGround {
     std::int32_t mw = 0;        // mountain weight, per mille
     std::int32_t calm = 0;      // pad calm, per mille (1000: a pad's calm core)
     bool land = false;          // E > 0
+    std::uint8_t rock = 11;     // headset feedback 5 (T): the coarse cell's rock patch (11, 15 or 16; 11 without look.rock)
 };
 
 // The inputs of cover placement. Pointers and spans must outlive every use;
@@ -112,6 +113,7 @@ struct CoverInputs {
     // Headset feedback 3 (N): when set, no instance inside a boulder's
     // footprint (rock_footprint.hpp); null: none left out.
     const RockExclusion* rocks = nullptr;
+    bool rock_look = true;  // headset feedback 5 (T): stones take the cell's rock variant (as boulders), else 11
 };
 inline constexpr float REED_CANOPY_M = 5.0f;
 // The reed rule's wood types.
@@ -136,6 +138,7 @@ struct CoverInstance {
     std::uint8_t cell = 0;    // V3D-09 3.4: the atlas cell (0 for every V3D-08 kind)
     std::uint8_t blight = 0;  // tune 2: the tile's corruption c / 4 (row 7's colour factor in cover_buffer)
     std::uint8_t brown = 0;   // c8 to c11: the dry share x 255 / 1000 (towards brown in cover_buffer)
+    std::uint8_t rock = 0;    // headset feedback 5 (T): c5 the rock patch id its tint is read by, 0 the ground
 };
 
 // 4.3 for cover cell (i, j) (tiles 16 i to 16 i + 15 by 16 j to 16 j + 15),
@@ -149,6 +152,7 @@ struct CoverInstance {
 // ground's tint for this kind times 0.9 + 0.2 tint/255) and the custom
 // data (fade / 255, tint / 255, cell / 8, 0; V3D-09 3.4: the atlas cell in
 // z, 0 for V3D-08's instances). tints: linear RGB per ground id.
+// The colour of an instance is tints[rock] for a stone (rock != 0), else tints[ground].
 using CoverTints = std::array<std::array<float, 3>, GROUND_TYPE_COUNT>;
 [[nodiscard]] std::vector<float> cover_buffer(std::span<const CoverInstance> instances, const CoverTints& tints);
 
@@ -253,5 +257,38 @@ struct CoverV9 {
 // with 1 - its keep share. With no corruption c0 to c5 equal cover_candidates.
 [[nodiscard]] std::array<std::vector<CoverInstance>, COVER_KIND_COUNT_V9> cover_candidates_v9(const CoverInputs& in, int i, int j,
                                                                                              const CoverV9& v9);
+
+
+// Headset feedback 5 (T, small rocks): stones (c5) are drawn with a boulder
+// model scaled to STONE_WIDTH_M across (its largest horizontal extent, base
+// at y = 0), not the decimated pebble set of stone_01 (80 triangles for
+// about ten pebbles). A stone lies on the lowest ground under its outline
+// (the centre and four points STONE_FOOT_R_M x scale away, as boulders do)
+// and sinks STONE_SINK_M x scale into it (about a quarter of its height), so
+// no side floats on a slope.
+inline constexpr float STONE_WIDTH_M = 0.30f;
+inline constexpr float STONE_FOOT_R_M = 0.14f;
+inline constexpr float STONE_SINK_M = 0.035f;
+[[nodiscard]] float stone_settle_y(const GroundField& field, float X, float Z, std::uint16_t scale_pm);
+
+// A plain indexed triangle mesh (positions, normals, UVs, tangents optional:
+// empty or one per vertex).
+struct PlainMesh {
+    std::vector<std::array<float, 3>> pos;
+    std::vector<std::array<float, 3>> nrm;
+    std::vector<std::array<float, 2>> uv;
+    std::vector<std::array<float, 4>> tan;
+    std::vector<std::int32_t> idx;
+};
+// Vertex clustering on grid^3 cells of the mesh's bounding box: one vertex
+// per occupied cell (position, UV and tangent the mean of its vertices,
+// normal the normalised sum), cells numbered in order of first use by the
+// index list; a triangle is kept when its three cells differ and no earlier
+// kept triangle has the same three cells in the same turn. Deterministic.
+[[nodiscard]] PlainMesh cluster_mesh(const PlainMesh& in, int grid);
+// The largest grid of 2 to 8 whose clustered mesh has at most max_tris
+// triangles (and at least 4), clustered; grid 2's when none.
+[[nodiscard]] PlainMesh cluster_mesh_to(const PlainMesh& in, std::size_t max_tris);
+inline constexpr std::size_t STONE_FAR_TRIS = 32;
 
 }  // namespace unmapped::terrain
