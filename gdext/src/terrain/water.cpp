@@ -800,13 +800,15 @@ std::int64_t WaterModel::carve_mm(PointMm v, std::int64_t up) const noexcept {
             if (!is_cut) {
                 continue;
             }
-            const std::int64_t full = width_at(p, h) / 2 + 3 * grid.s_mm / 2;
-            if (h.r >= full + CUT_MAX_MM) {
+            // r5 (finding 4): the floor to hw + s, then sides of 1:CUT_SIDE_RUN
+            // (r4: to hw + 1.5 s with 1:1 sides, a sharp V notch).
+            const std::int64_t full = width_at(p, h) / 2 + grid.s_mm;
+            if (h.r >= full + CUT_SIDE_RUN * CUT_MAX_MM) {
                 continue;
             }
-            // r4: at most CUT_MAX_MM deep, falling 1:1 past the full width.
+            // r4: at most CUT_MAX_MM deep.
             const std::int64_t t = lv - RIBBON_CUT_BED_MM;
-            out = std::min(out, up - std::min(std::max<std::int64_t>(0, up - t), cut_allowance_mm(t, t, h.r - full)));
+            out = std::min(out, up - std::min(std::max<std::int64_t>(0, up - t), cut_allowance_mm(t, t, (h.r - full) / CUT_SIDE_RUN)));
         }
     }
     return out;
@@ -887,8 +889,22 @@ bool WaterModel::pool_at_vertex(int xf, int yf) const noexcept {
     if (slot < 0) {
         return false;
     }
-    return levels.flag[static_cast<std::size_t>(slot) * static_cast<std::size_t>(levels.per * levels.per) +
-                       static_cast<std::size_t>((yf - ty * levels.per) * levels.per + (xf - tx * levels.per))] != 0;
+    return (levels.flag[static_cast<std::size_t>(slot) * static_cast<std::size_t>(levels.per * levels.per) +
+                        static_cast<std::size_t>((yf - ty * levels.per) * levels.per + (xf - tx * levels.per))] & 1u) != 0;
+}
+
+bool WaterModel::pool_outlet_at_vertex(int xf, int yf) const noexcept {
+    if (xf < 0 || yf < 0 || xf >= grid.v || yf >= grid.v || levels.tiles == 0 || levels.flag.empty()) {
+        return false;
+    }
+    const int tx = xf / levels.per;
+    const int ty = yf / levels.per;
+    const std::int32_t slot = levels.slot[at(levels.tiles, tx, ty)];
+    if (slot < 0) {
+        return false;
+    }
+    return (levels.flag[static_cast<std::size_t>(slot) * static_cast<std::size_t>(levels.per * levels.per) +
+                        static_cast<std::size_t>((yf - ty * levels.per) * levels.per + (xf - tx * levels.per))] & 2u) != 0;
 }
 
 namespace {
@@ -896,6 +912,7 @@ namespace {
 struct LevelHit {
     std::optional<float> level;
     bool sea = false;
+    float vis = 0.0f;  // r5: how much of the inland surface is drawn there
 };
 
 LevelHit level_query(const WaterModel& m, const GroundField& field, float X, float Z) {
@@ -913,7 +930,17 @@ LevelHit level_query(const WaterModel& m, const GroundField& field, float X, flo
         const std::int32_t w00 = m.level_at_vertex(i, j);
         const std::int32_t w11 = m.level_at_vertex(i + 1, j + 1);
         const std::int32_t wc = fu >= fv ? m.level_at_vertex(i + 1, j) : m.level_at_vertex(i, j + 1);
-        if (w00 != NO_LEVEL && w11 != NO_LEVEL && wc != NO_LEVEL) {
+        // r5 (finding 4): a triangle that mixes a pool's level with another
+        // level is not drawn, so it has no level.
+        const int ci = fu >= fv ? i + 1 : i;
+        const int cj = fu >= fv ? j : j + 1;
+        const bool p00 = m.pool_at_vertex(i, j), p11 = m.pool_at_vertex(i + 1, j + 1), pc = m.pool_at_vertex(ci, cj);
+        const bool mixed = (p00 || p11 || pc) && !(w00 == w11 && w11 == wc);
+        if (w00 != NO_LEVEL && w11 != NO_LEVEL && wc != NO_LEVEL && !mixed) {
+            const float o00 = m.pool_outlet_at_vertex(i, j) ? 0.0f : 1.0f;
+            const float o11 = m.pool_outlet_at_vertex(i + 1, j + 1) ? 0.0f : 1.0f;
+            const float oc = m.pool_outlet_at_vertex(ci, cj) ? 0.0f : 1.0f;
+            out.vis = fu >= fv ? o00 + fu * (oc - o00) + fv * (o11 - oc) : o00 + fv * (oc - o00) + fu * (o11 - oc);
             const float h00 = m.relief.map(static_cast<float>(w00) / 1000.0f);
             const float h11 = m.relief.map(static_cast<float>(w11) / 1000.0f);
             const float hc = m.relief.map(static_cast<float>(wc) / 1000.0f);
@@ -924,6 +951,7 @@ LevelHit level_query(const WaterModel& m, const GroundField& field, float X, flo
     if (!field.heights.empty() && ground_drawn(field, X, Z) < 0.0f) {
         out.level = 0.0f;
         out.sea = true;
+        out.vis = 1.0f;
     }
     return out;
 }
@@ -934,12 +962,22 @@ std::optional<float> WaterModel::water_level(const GroundField& field, float X, 
     return level_query(*this, field, X, Z).level;
 }
 
+WaterModel::Cover WaterModel::water_cover(const GroundField& field, float X, float Z) const {
+    const LevelHit h = level_query(*this, field, X, Z);
+    return Cover{h.level, h.level ? h.vis : 0.0f};
+}
+
 namespace {
 
 PieceHit hit_on(const Piece& p, int j, PointMm q);
 std::int32_t successor(const RiverNet& net, const Piece& p);
 
-using PoolVertices = std::vector<std::pair<std::uint32_t, std::int32_t>>;  // (vertex, level mm), ascending vertex
+struct PoolVertex {
+    std::uint32_t vertex = 0;
+    std::int32_t level = 0;  // mm
+    bool outlet = false;     // r5
+};
+using PoolVertices = std::vector<PoolVertex>;  // ascending vertex
 
 // r3 C and D, after the levels and the index: the distance of each river cell
 // to its mouth, the ribbons' never-rising levels, the pools and the cuts.
@@ -1049,7 +1087,14 @@ void stream_levels(WaterModel& m, const WaterBuild& b, PoolVertices& pool_out) {
     }
     // Pools: each hollow deeper than POOL_MIN_DEPTH_MM floods at its level;
     // past the cap (or touching other water) it does not.
-    std::unordered_map<std::uint32_t, std::int32_t> pool_level;  // membership and level only
+    // r5: per vertex its pool's level, whether it lies in the pool (its
+    // ground under the level) and whether it is an outlet (in the ring round
+    // the pool, its ground under the level: where the water leaves).
+    struct PoolMark {
+        std::int32_t level = 0;
+        bool member = false;
+    };
+    std::unordered_map<std::uint32_t, PoolMark> pool_level;  // membership and level only
     auto blocked = [&](int x, int y) {
         if (b.field(x, y) < 0 || m.lake_of_vertex(x, y) >= 0) {
             return true;
@@ -1081,17 +1126,23 @@ void stream_levels(WaterModel& m, const WaterBuild& b, PoolVertices& pool_out) {
             std::optional<std::int64_t> P;
             const auto known = pool_level.find(static_cast<std::uint32_t>(sy * v + sx));
             if (known != pool_level.end()) {
-                P = known->second;  // this hollow's pool is flooded already (from another piece)
+                P = known->second.level;  // this hollow's pool is flooded already (from another piece)
             } else {
                 const Flood fl = flood_pool(v, vh, blocked, sx, sy, h.level, cap_v);
                 if (fl.kind == Flood::Kind::capped && fl.level - fl.bottom > POOL_MIN_DEPTH_MM && !fl.vertices.empty()) {
                     ++m.hollows_capped_pool;
                     ++m.hollows_cut;
                 }
-                if (fl.kind == Flood::Kind::pool ||
+                // r5 (finding 1): a pool between POOL_MIN_DEPTH_MM and
+                // POOL_KEEP_MM deep is drained through a cut instead.
+                const bool keep = fl.level - fl.bottom > POOL_KEEP_MM && !fl.vertices.empty();
+                const bool middling = fl.level - fl.bottom > POOL_MIN_DEPTH_MM && !keep;
+                if (middling) {
+                    ++m.hollows_shallow;
+                } else if (fl.kind == Flood::Kind::pool ||
                     (fl.kind == Flood::Kind::capped && fl.level - fl.bottom > POOL_MIN_DEPTH_MM && !fl.vertices.empty())) {
                     P = fl.level;
-                    if (fl.level - fl.bottom > POOL_MIN_DEPTH_MM && !fl.vertices.empty()) {
+                    if (keep) {
                         ++m.pools;
                         m.pool_vertices += static_cast<std::int64_t>(fl.vertices.size());
                         if (fl.level - fl.bottom > m.deepest_pool_mm) {
@@ -1100,15 +1151,24 @@ void stream_levels(WaterModel& m, const WaterBuild& b, PoolVertices& pool_out) {
                         }
                         // The flooded vertices and the ring round them (under
                         // the ground that rises above the level: the shore).
+                        // r5: a member keeps its own pool's level over any
+                        // ring; two rings (or two members) take the higher.
+                        const auto W = static_cast<std::int32_t>(fl.level);
+                        for (const std::uint32_t c : fl.vertices) {
+                            auto [itp, fresh] = pool_level.emplace(c, PoolMark{W, true});
+                            if (!fresh && (!itp->second.member || itp->second.level < W)) {
+                                itp->second = PoolMark{W, true};
+                            }
+                        }
                         for (const std::uint32_t c : fl.vertices) {
                             const int x = static_cast<int>(c % static_cast<std::uint32_t>(v));
                             const int y = static_cast<int>(c / static_cast<std::uint32_t>(v));
                             for (int dy = -1; dy <= 1; ++dy) {
                                 for (int dx = -1; dx <= 1; ++dx) {
                                     const auto a = static_cast<std::uint32_t>((y + dy) * v + (x + dx));
-                                    auto [itp, fresh] = pool_level.emplace(a, static_cast<std::int32_t>(fl.level));
-                                    if (!fresh) {
-                                        itp->second = std::max(itp->second, static_cast<std::int32_t>(fl.level));
+                                    auto [itp, fresh] = pool_level.emplace(a, PoolMark{W, false});
+                                    if (!fresh && !itp->second.member) {
+                                        itp->second.level = std::max(itp->second.level, W);
                                     }
                                 }
                             }
@@ -1130,8 +1190,17 @@ void stream_levels(WaterModel& m, const WaterBuild& b, PoolVertices& pool_out) {
             }
         }
     }
-    pool_out.assign(pool_level.begin(), pool_level.end());
-    std::sort(pool_out.begin(), pool_out.end());
+    pool_out.clear();
+    pool_out.reserve(pool_level.size());
+    for (const auto& [c, mk] : pool_level) {
+        // r5: bit 31 of the level marks an outlet: a ring vertex whose ground
+        // lies under its pool's level.
+        const int x = static_cast<int>(c % static_cast<std::uint32_t>(v));
+        const int y = static_cast<int>(c / static_cast<std::uint32_t>(v));
+        const bool outlet = !mk.member && vh(x, y) < mk.level;
+        pool_out.push_back({c, mk.level, outlet});
+    }
+    std::sort(pool_out.begin(), pool_out.end(), [](const PoolVertex& x, const PoolVertex& y) { return x.vertex < y.vertex; });
     // Levels through the hollows, upstream first (a drained level carried down the net).
     std::vector<std::optional<std::int64_t>> carry(cells);
     std::vector<std::vector<std::int64_t>> level(np);
@@ -1179,6 +1248,19 @@ void stream_levels(WaterModel& m, const WaterBuild& b, PoolVertices& pool_out) {
     }
     for (std::size_t pi = 0; pi < np; ++pi) {
         m.rl_first[pi] = static_cast<std::uint32_t>(m.rl_level.size());
+        // r5 (finding 1): a stream 1 m or wider has its bed cut to its level
+        // less RIBBON_CUT_BED_MM out to hw + s (sides 1:CUT_SIDE_RUN, at most
+        // CUT_MAX_MM): its surface then lies over the ground across its whole
+        // width and ends at its soft edge, not where a level plane meets the
+        // 4 m ground triangles (zigzag edges and pinched necks on a slope).
+        const bool bed = net.pieces[pi].kind == PieceKind::ribbon && ribbon_band(net.pieces[pi]) >= 1;
+        if (bed) {
+            for (std::size_t i = 0; i < level[pi].size(); ++i) {
+                if (g[pi][i] - level[pi][i] <= CUT_MAX_MM) {
+                    cut[pi][i] = 1;
+                }
+            }
+        }
         for (std::size_t i = 0; i < level[pi].size(); ++i) {
             m.rl_level.push_back(static_cast<std::int32_t>(level[pi][i]));
             m.rl_u.push_back(u[pi][i]);
@@ -1331,11 +1413,10 @@ WaterModel build_water_model(const WaterBuild& b) {
             mark_cells(x0, y0, x1, y1);
         }
     }
-    for (const auto& [c, lv] : pool_v) {
-        const int x = static_cast<int>(c % static_cast<std::uint32_t>(b.grid.v));
-        const int y = static_cast<int>(c / static_cast<std::uint32_t>(b.grid.v));
+    for (const PoolVertex& pv : pool_v) {
+        const int x = static_cast<int>(pv.vertex % static_cast<std::uint32_t>(b.grid.v));
+        const int y = static_cast<int>(pv.vertex / static_cast<std::uint32_t>(b.grid.v));
         want[at(lt.tiles, std::min(lt.tiles - 1, x / lt.per), std::min(lt.tiles - 1, y / lt.per))] = 1;
-        (void)lv;
     }
     const std::size_t per2 = static_cast<std::size_t>(lt.per) * static_cast<std::size_t>(lt.per);
     std::vector<std::int32_t> tile(per2);
@@ -1362,10 +1443,13 @@ WaterModel build_water_model(const WaterBuild& b) {
                     }
                     std::uint8_t fl = 0;
                     if (w == NO_LEVEL && !pool_v.empty()) {
-                        const auto key = std::pair<std::uint32_t, std::int32_t>(static_cast<std::uint32_t>(yf * b.grid.v + xf), INT32_MIN);
-                        const auto itp = std::lower_bound(pool_v.begin(), pool_v.end(), key);
-                        if (itp != pool_v.end() && itp->first == key.first) {
-                            w = itp->second;
+                        const auto key = static_cast<std::uint32_t>(yf * b.grid.v + xf);
+                        const auto itp = std::lower_bound(pool_v.begin(), pool_v.end(), key,
+                                                          [](const PoolVertex& a, std::uint32_t k) { return a.vertex < k; });
+                        // r5: an outlet (ground under the pool's level outside
+                        // it) is not drawn: the surface would hang over it.
+                        if (itp != pool_v.end() && itp->vertex == key && !itp->outlet) {
+                            w = itp->level;
                             fl = 1;
                         }
                     }
@@ -1379,6 +1463,39 @@ WaterModel build_water_model(const WaterBuild& b) {
                 lt.pool.insert(lt.pool.end(), tile.begin(), tile.end());
                 lt.flag.insert(lt.flag.end(), tflag.begin(), tflag.end());
             }
+        }
+    }
+    // r5 (finding 4): a pool vertex whose ground lies under its level and
+    // that has a neighbour without that level (an outlet, another pool, a
+    // channel) is drawn with alpha 0: the pool fades out over its last
+    // triangle where its water leaves instead of ending at a hard edge.
+    if (!lt.flag.empty()) {
+        std::vector<std::size_t> fade;
+        for (const PoolVertex& pv : pool_v) {
+            if (pv.outlet) {
+                continue;
+            }
+            const int x = static_cast<int>(pv.vertex % static_cast<std::uint32_t>(b.grid.v));
+            const int y = static_cast<int>(pv.vertex / static_cast<std::uint32_t>(b.grid.v));
+            const std::int32_t W = m.level_at_vertex(x, y);
+            if (W == NO_LEVEL || !m.pool_at_vertex(x, y) || !b.field || m.carve_mm(m.vertex_mm(x, y), b.field(x, y)) >= W) {
+                continue;
+            }
+            bool edge = false;
+            for (int dy = -1; dy <= 1 && !edge; ++dy) {
+                for (int dx = -1; dx <= 1 && !edge; ++dx) {
+                    edge = m.level_at_vertex(x + dx, y + dy) != W;
+                }
+            }
+            if (edge) {
+                const int tx = x / lt.per;
+                const int ty = y / lt.per;
+                fade.push_back(static_cast<std::size_t>(lt.slot[at(lt.tiles, tx, ty)]) * per2 +
+                               static_cast<std::size_t>((y - ty * lt.per) * lt.per + (x - tx * lt.per)));
+            }
+        }
+        for (const std::size_t i : fade) {
+            lt.flag[i] |= 2u;
         }
     }
     return m;
@@ -1537,6 +1654,9 @@ InlandVertex inland_vertex(const WaterModel& m, const FieldMm& uncarved, int xf,
         if (uncarved && up < 0) {
             return out;  // sea (3.7)
         }
+        out.pool = li < 0;
+        out.outlet = out.pool && m.pool_outlet_at_vertex(xf, zf);
+        out.alpha = out.outlet ? 0.0f : 1.0f;
         const bool st = li >= 0 && m.lakes.lakes[static_cast<std::size_t>(li)].stained;
         out.custom0 = {wind[0], wind[1], 0.05f, static_cast<float>(st ? SurfaceKind::stained_lake : SurfaceKind::lake)};
         out.drawn = true;
@@ -1645,7 +1765,9 @@ WaterMeshData inland_tile(const WaterModel& m, const FieldMm& uncarved, int tx, 
             }
         }
         const float ground = w.level - w.thickness;
-        const float level = inland_edge_level(w.level, ground, edge);
+        // r5 (finding 4): a pool's surface is one flat level, never lowered
+        // at its edge (its outlet fades out instead).
+        const float level = w.pool ? w.level : inland_edge_level(w.level, ground, edge);
         id = static_cast<std::int32_t>(out.alpha.size());
         const PointMm v = m.vertex_mm(x0 + c * step, z0 + r * step);
         out.positions.push_back(static_cast<float>(v.x) / 1000.0f);
@@ -1664,10 +1786,19 @@ WaterMeshData inland_tile(const WaterModel& m, const FieldMm& uncarved, int tx, 
             const std::int32_t b = vertex(c + 1, r);
             const std::int32_t d = vertex(c + 1, r + 1);
             const std::int32_t e = vertex(c, r + 1);
-            if (a >= 0 && b >= 0 && d >= 0) {
+            // r5 (finding 4): no triangle mixes a pool's level with another
+            // level (two pools, or a pool and a channel): it stood as a
+            // sheet up a rock face or bulged the pool's surface.
+            auto flat_ok = [&](int c1, int r1, int c2, int r2, int c3, int r3) {
+                const InlandVertex& v1 = at_iv(c1, r1);
+                const InlandVertex& v2 = at_iv(c2, r2);
+                const InlandVertex& v3 = at_iv(c3, r3);
+                return !(v1.pool || v2.pool || v3.pool) || (v1.level == v2.level && v2.level == v3.level);
+            };
+            if (a >= 0 && b >= 0 && d >= 0 && flat_ok(c, r, c + 1, r, c + 1, r + 1)) {
                 tri(out.indices, out.positions, static_cast<std::uint32_t>(a), static_cast<std::uint32_t>(b), static_cast<std::uint32_t>(d));
             }
-            if (a >= 0 && d >= 0 && e >= 0) {
+            if (a >= 0 && d >= 0 && e >= 0 && flat_ok(c, r, c + 1, r + 1, c, r + 1)) {
                 tri(out.indices, out.positions, static_cast<std::uint32_t>(a), static_cast<std::uint32_t>(d), static_cast<std::uint32_t>(e));
             }
         }
@@ -1954,8 +2085,16 @@ float ribbon_depth_m(std::int64_t w_mm) noexcept {
     return std::clamp(0.06f + 0.03f * static_cast<float>(w_mm) / 1000.0f, 0.06f, 0.25f);
 }
 
+float trickle_wobble_m(float s) noexcept {
+    return RIBBON_WOBBLE_M * (0.65f * std::sin(0.61f * s) + 0.35f * std::sin(1.73f * s + 1.1f));
+}
+
+float trickle_width_factor(float s) noexcept {
+    return RIBBON_TRICKLE_WIDTH * (1.0f + RIBBON_TRICKLE_VARY * (0.6f * std::sin(0.43f * s + 0.7f) + 0.4f * std::sin(1.31f * s + 2.3f)));
+}
+
 RibbonSection ribbon_across(PointMm c, std::array<float, 2> normal, std::int64_t hw, float opacity, const GroundFn& ground,
-                            int lod, std::optional<float> level, bool narrow) {
+                            int lod, std::optional<float> level, bool narrow, float depth_factor) {
     RibbonSection s;
     const float cx = static_cast<float>(c.x) / 1000.0f;
     const float cz = static_cast<float>(c.z) / 1000.0f;
@@ -1970,7 +2109,9 @@ RibbonSection ribbon_across(PointMm c, std::array<float, 2> normal, std::int64_t
     } else if (lod == 0) {
         offs = {-(hw + RIBBON_EDGE_MM), -hw, 0, hw, hw + RIBBON_EDGE_MM};
         a = {0.0f, 1.0f, 1.0f, 1.0f, 0.0f};
-        taper = {-0.3f, 0.5f, 1.0f, 0.5f, -0.3f};
+        // r5 (finding 3): level across the stream to +-hw (0.5 there before:
+        // the surface stood as a crown across a wide stream).
+        taper = {-0.3f, 1.0f, 1.0f, 1.0f, -0.3f};
         s.count = 5;
     } else {
         offs = {-(hw + RIBBON_EDGE_MM), 0, hw + RIBBON_EDGE_MM, 0, 0};
@@ -1979,7 +2120,8 @@ RibbonSection ribbon_across(PointMm c, std::array<float, 2> normal, std::int64_t
         s.count = 3;
     }
     const float gc = ground(cx, cz);
-    const float depth = lod == 0 ? ribbon_depth_m(2 * hw) : std::max(ribbon_depth_m(2 * hw), RIBBON_LIFT_LOD1_M);
+    float depth = lod == 0 ? ribbon_depth_m(2 * hw) : std::max(ribbon_depth_m(2 * hw), RIBBON_LIFT_LOD1_M);
+    depth = RIBBON_MEET_M + (depth - RIBBON_MEET_M) * std::clamp(depth_factor, 0.0f, 1.0f);  // r5: over other water
     const float L = (level ? std::max(*level, gc) : gc) + depth;  // the water at the centre (r3 C, r4)
     for (int i = 0; i < s.count; ++i) {
         const float o = static_cast<float>(offs[static_cast<std::size_t>(i)]) / 1000.0f;
@@ -2132,6 +2274,8 @@ WaterMeshData ribbon_tile(const WaterModel& m, const GroundField& field, int tx,
     return out;
 }
 
+std::int32_t ribbon_successor(const RiverNet& net, const Piece& p) { return successor(net, p); }
+
 std::vector<std::vector<std::uint32_t>> ribbon_buckets(const WaterModel& m) {
     const int tiles = surface_tiles(m);
     std::vector<std::vector<std::uint32_t>> lists(static_cast<std::size_t>(tiles) * static_cast<std::size_t>(tiles) * 3);
@@ -2177,17 +2321,34 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
         const std::size_t ns = secs.size();
         std::vector<char> dropped(ns, 0);
         std::vector<float> dist(ns, 0.0f);  // along the path from the first section, m
+        // r5 (finding 2): how much of other water covers each section's
+        // centre (0 to 1): the water under it deepening from 0 to
+        // RIBBON_XFADE_M, times how much of that water is drawn there (a
+        // pool's outlet fades out). The ribbon fades out over it and its depth
+        // shrinks to meet that surface; it is dropped only where fully
+        // covered. Before, it faded over 4 m before the water's edge and back
+        // in over 2 m after a pool, while the other water was still thin and
+        // clear there: a gap at every join and pool outlet.
+        std::vector<float> cover(ns, 0.0f);
+        std::vector<float> wlev(ns, 0.0f);
         for (std::size_t i = 0; i < ns; ++i) {
             const PointMm q = secs[i].first;
             const float X = static_cast<float>(q.x) / 1000.0f;
             const float Z = static_cast<float>(q.z) / 1000.0f;
             if (!entry) {
-                const std::optional<float> lv = m.water_level(field, X, Z);
-                dropped[i] = lv && *lv >= ground(X, Z) + lift - RIBBON_LIFT_M ? 1 : 0;
+                const WaterModel::Cover wc = m.water_cover(field, X, Z);
+                if (wc.level) {
+                    const float under = *wc.level - (ground(X, Z) + lift - RIBBON_LIFT_M);
+                    cover[i] = wc.vis * std::clamp(under / RIBBON_XFADE_M, 0.0f, 1.0f);
+                    wlev[i] = *wc.level;
+                }
+                if (cover[i] >= 0.999f) {
+                    dropped[i] = 1;
+                }
                 // r4: where the cut stopped at CUT_MAX_MM the stream's level
                 // lies under the ground: not drawn (it would climb the hump).
                 const std::int64_t rl = m.ribbon_level_mm(pi, secs[i].second);
-                if (rl != NO_LEVEL && ground(X, Z) > m.relief.map(static_cast<float>(rl) / 1000.0f) + 0.10f) {
+                if (cover[i] <= 0.0f && rl != NO_LEVEL && ground(X, Z) > m.relief.map(static_cast<float>(rl) / 1000.0f) + 0.10f) {
                     dropped[i] = 1;
                 }
                 if (dropped[i] != 0) {
@@ -2205,58 +2366,73 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
                 dist[i] = dist[i - 1] + static_cast<float>(std::sqrt(static_cast<double>(sq(q.x - r.x) + sq(q.z - r.z)))) / 1000.0f;
             }
         }
-        // Look ahead into the successor for a drop within 4 m.
-        float ahead_drop = -1.0f;
-        if (!entry && !tributary) {
-            const std::int32_t sp = successor(m.net, p);
-            if (sp >= 0 && m.net.pieces[static_cast<std::size_t>(sp)].kind == PieceKind::ribbon) {
-                const auto next = sections_with_hits(m.net.pieces[static_cast<std::size_t>(sp)], m.grid, lod);
-                float d = dist.empty() ? 0.0f : dist.back();
-                for (std::size_t i = 1; i < next.size(); ++i) {
-                    const PointMm q = next[i].first;
-                    const PointMm r = next[i - 1].first;
-                    d += static_cast<float>(std::sqrt(static_cast<double>(sq(q.x - r.x) + sq(q.z - r.z)))) / 1000.0f;
-                    if (d - dist.back() > RIBBON_FADE_M) {
-                        break;
-                    }
-                    const float X = static_cast<float>(q.x) / 1000.0f;
-                    const float Z = static_cast<float>(q.z) / 1000.0f;
-                    const std::optional<float> lv = m.water_level(field, X, Z);
-                    if (lv && *lv >= ground(X, Z) + lift - RIBBON_LIFT_M) {
-                        ahead_drop = d;
-                        break;
+        // r5 (finding 6): a narrow stream's centre seeks the lowest ground
+        // within RIBBON_SEEK_M across (a small cost per metre off the line),
+        // smoothed along, 0 within 2 m of the piece's ends so pieces still
+        // join; plus a wobble continuous along the net (s).
+        std::vector<float> shift(ns, 0.0f);
+        std::vector<float> s_at(ns, 0.0f);
+        for (std::size_t i = 0; i < ns; ++i) {
+            float sa = pi < m.piece_s0.size() ? m.piece_s0[pi] : 0.0f;
+            const PieceHit& h = secs[i].second;
+            for (int j = 0; j < h.j && pi < m.piece_seg.size(); ++j) {
+                sa += m.piece_seg[pi][static_cast<std::size_t>(j)];
+            }
+            if (pi < m.piece_seg.size()) {
+                sa += m.piece_seg[pi][static_cast<std::size_t>(h.j)] * static_cast<float>(static_cast<double>(h.a) / static_cast<double>(h.b));
+            }
+            s_at[i] = sa;
+        }
+        if (narrow && lod == 0 && ns > 2) {
+            std::vector<float> best(ns, 0.0f);
+            for (std::size_t i = 0; i < ns; ++i) {
+                const auto t = section_dir(m.net, p, secs[i].second);
+                const float X = static_cast<float>(secs[i].first.x) / 1000.0f;
+                const float Z = static_cast<float>(secs[i].first.z) / 1000.0f;
+                float bo = 0.0f;
+                float bh = ground(X, Z);
+                for (int k = -6; k <= 6; ++k) {
+                    const float o = RIBBON_SEEK_M * static_cast<float>(k) / 6.0f;
+                    const float hgt = ground(X + t[1] * o, Z - t[0] * o) + 0.05f * std::fabs(o);
+                    if (hgt < bh) {
+                        bh = hgt;
+                        bo = o;
                     }
                 }
+                best[i] = bo;
+            }
+            for (int pass = 0; pass < 3; ++pass) {
+                std::vector<float> sm(best);
+                for (std::size_t i = 1; i + 1 < ns; ++i) {
+                    sm[i] = 0.25f * best[i - 1] + 0.5f * best[i] + 0.25f * best[i + 1];
+                }
+                best.swap(sm);
+            }
+            const float total = dist.back();
+            for (std::size_t i = 0; i < ns; ++i) {
+                const float end = std::clamp(std::min(dist[i], total - dist[i]) / 2.0f, 0.0f, 1.0f);
+                // Not over other water: there the strip keeps to its line and meets it.
+                shift[i] = (best[i] * end + trickle_wobble_m(s_at[i])) * (1.0f - std::min(1.0f, 4.0f * cover[i]));
             }
         }
         // Every section across (not yet emitted).
         const float kind = static_cast<float>(p.stained ? SurfaceKind::stained_ribbon : SurfaceKind::ribbon);
         std::vector<RibbonSection> rs(ns);
         std::vector<std::array<float, 2>> tang(ns);
-        float last_drop = -1e9f;
         for (std::size_t i = 0; i < ns; ++i) {
             if (dropped[i] != 0) {
-                last_drop = dist[i];
                 continue;
             }
             const PieceHit& h = secs[i].second;
             float op = piece_opacity(p, h);
+            float depth_factor = 1.0f;
             if (entry) {
                 const float q = static_cast<float>(static_cast<double>(h.j * h.b + h.a) / static_cast<double>(4 * h.b));
                 op = std::clamp(1.0f - 2.0f * q, 0.0f, 1.0f);
+                depth_factor = op;  // r5 (finding 3): meets the channel's level as it fades
             } else {
-                float next_drop = ahead_drop;
-                for (std::size_t k2 = i + 1; k2 < ns; ++k2) {
-                    if (dropped[k2] != 0) {
-                        next_drop = dist[k2];
-                        break;
-                    }
-                }
-                if (next_drop >= 0.0f) {
-                    op *= std::clamp((next_drop - dist[i]) / RIBBON_FADE_M, 0.0f, 1.0f);
-                }
-                // r3 C: out of a pool the strip fades back in.
-                op *= std::clamp((dist[i] - last_drop) / RIBBON_REFADE_M, 0.0f, 1.0f);
+                op *= 1.0f - cover[i];
+                depth_factor = 1.0f - cover[i];
                 if (tributary && !dist.empty()) {
                     op *= std::clamp((dist.back() - dist[i]) / RIBBON_FADE_M, 0.0f, 1.0f);
                 }
@@ -2266,12 +2442,33 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
                 grow = std::clamp(dist[i] / SPRING_M, 0.0f, 1.0f);  // r4: the spring
                 op *= grow;
             }
+            if (narrow) {
+                op *= RIBBON_TRICKLE_ALPHA;  // r5 (finding 6): a trickle
+                grow *= trickle_width_factor(s_at[i]);
+            }
             tang[i] = section_dir(m.net, p, h);
             const std::array<float, 2> left = {tang[i][1], -tang[i][0]};
             const std::int64_t hw = static_cast<std::int64_t>(static_cast<float>((tributary ? p.w_in : width_at(p, h)) / 2) * grow);
             const std::int64_t lv = m.ribbon_level_mm(pi, h);
-            const std::optional<float> level = lv == NO_LEVEL ? std::nullopt : std::optional<float>(m.relief.map(static_cast<float>(lv) / 1000.0f));
-            rs[i] = ribbon_across(secs[i].first, left, hw, op, ground, lod, level, narrow);
+            std::optional<float> level = lv == NO_LEVEL ? std::nullopt : std::optional<float>(m.relief.map(static_cast<float>(lv) / 1000.0f));
+            PointMm c = secs[i].first;
+            if (shift[i] != 0.0f) {
+                // The water's thickness over the ground is kept where the line moves.
+                const float X = static_cast<float>(c.x) / 1000.0f;
+                const float Z = static_cast<float>(c.z) / 1000.0f;
+                const float g0 = ground(X, Z);
+                c.x += static_cast<std::int64_t>(std::lround(left[0] * shift[i] * 1000.0f));
+                c.z += static_cast<std::int64_t>(std::lround(left[1] * shift[i] * 1000.0f));
+                const float g1 = ground(static_cast<float>(c.x) / 1000.0f, static_cast<float>(c.z) / 1000.0f);
+                if (level) {
+                    level = std::max(*level, g0) - g0 + g1;
+                }
+            }
+            if (cover[i] > 0.0f) {
+                // r5: over other water the strip's level meets that surface.
+                level = level ? *level + (wlev[i] - *level) * cover[i] : wlev[i];
+            }
+            rs[i] = ribbon_across(c, left, hw, op, ground, lod, level, narrow, depth_factor);
         }
         // r3 F: keep a section only where a straight strip from the last kept
         // one would miss it by more than RIBBON_SIMPLIFY_M (heights; 5 cm
@@ -2335,20 +2532,13 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
             const float speed = ribbon_speed(p.cls, ground(X1, Z1) - ground(X0, Z0), std::fabs(dist[o] - dist[i]));
             base[i] = static_cast<std::int32_t>(out.alpha.size());
             out.section_first.push_back(static_cast<std::uint32_t>(out.alpha.size()));
+            out.section_piece.push_back(pi);
+            out.section_u.push_back(static_cast<float>(secs[i].second.j) +
+                                    static_cast<float>(static_cast<double>(secs[i].second.a) / static_cast<double>(secs[i].second.b)));
             out.section_count.push_back(static_cast<std::uint8_t>(rs[i].count));
             // r4 (finding 1): CUSTOM0.xy = the flow coordinates (offset across,
             // s along the slope) in metres, s unbroken from piece to piece.
-            float s_along = pi < m.piece_s0.size() ? m.piece_s0[pi] : 0.0f;
-            {
-                const PieceHit& h = secs[i].second;
-                for (int j = 0; j < h.j && pi < m.piece_seg.size(); ++j) {
-                    s_along += m.piece_seg[pi][static_cast<std::size_t>(j)];
-                }
-                if (pi < m.piece_seg.size()) {
-                    s_along += m.piece_seg[pi][static_cast<std::size_t>(h.j)] *
-                               static_cast<float>(static_cast<double>(h.a) / static_cast<double>(h.b));
-                }
-            }
+            const float s_along = s_at[i];
             for (int v = 0; v < rs[i].count; ++v) {
                 const auto& ps = rs[i].pos[static_cast<std::size_t>(v)];
                 out.positions.insert(out.positions.end(), {ps[0], ps[1], ps[2]});
@@ -2401,7 +2591,7 @@ std::vector<SpringStone> spring_stones(const WaterModel& m, const GroundField& f
         const std::uint64_t h = mix64(seed ^ 0x5350524E47ull ^ (static_cast<std::uint64_t>(p.cell) * 0x9E3779B97F4A7C15ull));
         const std::array<float, 2> dir = seg_dir(p, 0);
         const float back = std::atan2(-dir[1], -dir[0]);
-        const int count = 3 + static_cast<int>(h % 3u);
+        const int count = 3 + static_cast<int>(h % 2u);  // r5 (finding 5): 3 or 4, 0.2 to 0.5 m
         const float x0 = static_cast<float>(p.p[0].x) / 1000.0f;
         const float z0 = static_cast<float>(p.p[0].z) / 1000.0f;
         for (int i = 0; i < count; ++i) {
@@ -2409,8 +2599,8 @@ std::vector<SpringStone> spring_stones(const WaterModel& m, const GroundField& f
             auto u = [k](int sh) { return static_cast<float>((k >> sh) & 0xFFFFu) / 65535.0f; };
             const float spread = 1.9f;  // radians either side of uphill
             const float ang = back - spread + 2.0f * spread * (static_cast<float>(i) + 0.2f + 0.6f * u(0)) / static_cast<float>(count);
-            const float d = 0.3f + 0.7f * u(16);
-            const float r = 0.25f + 0.5f * d + 0.4f * u(32);
+            const float d = 0.2f + 0.3f * u(16);
+            const float r = 0.2f + 0.5f * d + 0.3f * u(32);
             SpringStone st;
             st.x = x0 + r * std::cos(ang);
             st.z = z0 + r * std::sin(ang);
@@ -2487,6 +2677,10 @@ float fly_floor_ground(float ground, std::optional<float> level, float margin) n
 
 float wade_support(float ground, std::optional<float> level) noexcept {
     return level ? std::max(ground, *level - WADE_DEPTH_M) : ground;
+}
+
+float swim_support(float ground, std::optional<float> level, float eye) noexcept {
+    return level ? std::max({ground, *level - WADE_DEPTH_M, *level + SWIM_EYE_M - eye}) : ground;
 }
 
 float marker_ground(float ground, std::optional<float> level) noexcept { return level ? std::max(ground, *level) : ground; }
@@ -3108,6 +3302,15 @@ void fragment() {
         k *= shore;
     }
     vec2 slope = vec2(0.0);
+    // r5 (finding 8): a layer of waves fades out as a pixel grows past a
+    // small share of its period (the pixel's footprint on the water, from
+    // the derivatives, so it grows with distance and at grazing angles), and
+    // the roughness takes over what it hid: minified waves under-sampled in
+    // the middle distance sparkled as noise.
+    float pix = sqrt(length(gx) * length(gy));
+    float wf1 = 1.0 - smoothstep(sc1 / 120.0, sc1 / 30.0, pix);
+    float wf2 = 1.0 - smoothstep(sc2 / 120.0, sc2 / 30.0, pix);
+    float lost = 0.0;
     if (k > 0.0) {
         // Past the fade end the surface is flat: no samples (most of the sea).
         if (ms < 1.0 && (kind > 0.5 && (kind < 1.5 || kind > 2.5))) {
@@ -3124,15 +3327,19 @@ void fragment() {
             vec2 uv2 = fract(p / sc2) - fract(turn30(dir) * (sp2 * time / sc2));
             vec3 n1 = textureGrad(normal_tex, uv1, gx / sc1, gy / sc1).rgb * 2.0 - 1.0;
             vec3 n2 = textureGrad(normal_tex, uv2, gx / sc2, gy / sc2).rgb * 2.0 - 1.0;
-            slope = (n1.xy / max(n1.z, 0.1) + n2.xy / max(n2.z, 0.1)) * (1.0 - ms);
+            slope = (wf1 * n1.xy / max(n1.z, 0.1) + wf2 * n2.xy / max(n2.z, 0.1)) * (1.0 - ms);
+            lost = (2.0 - wf1 - wf2) * 0.5 * (1.0 - ms);
         }
         if (ms > 0.0) {
             vec2 wd = length(wind) > 0.0001 ? normalize(wind) : vec2(0.0, -1.0);
+            float w7 = 1.0 - smoothstep(7.0 / 120.0, 7.0 / 30.0, pix);
+            float w19 = 1.0 - smoothstep(19.0 / 120.0, 19.0 / 30.0, pix);
             vec2 uv1 = fract(p / 7.0) - fract(wd * (0.35 * time / 7.0));
             vec2 uv2 = fract(p / 19.0) - fract(turn30(wd) * (0.20 * time / 19.0));
             vec3 n1 = textureGrad(normal_tex, uv1, gx / 7.0, gy / 7.0).rgb * 2.0 - 1.0;
             vec3 n2 = textureGrad(normal_tex, uv2, gx / 19.0, gy / 19.0).rgb * 2.0 - 1.0;
-            slope += (n1.xy / max(n1.z, 0.1) + n2.xy / max(n2.z, 0.1)) * ms;
+            slope += (w7 * n1.xy / max(n1.z, 0.1) + w19 * n2.xy / max(n2.z, 0.1)) * ms;
+            lost += (2.0 - w7 - w19) * 0.5 * ms;
         }
         slope *= k;
     }
@@ -3146,6 +3353,7 @@ void fragment() {
     // change across a pixel, so a minified wave does not sparkle.
     vec2 sw = fwidth(slope);
     rough = mix(rough, 0.06, ms);
+    rough = mix(rough, 0.16, lost * clamp(k / 0.3, 0.0, 1.0));  // r5: the hidden waves as roughness
     ROUGHNESS = clamp(sqrt(rough * rough + min(2.0 * dot(sw, sw), 0.12)), max(rough, rough_floor), 0.5);
     SPECULAR = 0.25;
     METALLIC = 0.0;
@@ -3161,7 +3369,10 @@ void fragment() {
         // surface: alpha_sea = a w / (1 - a + a w).
         alpha = alpha * sea_w / max(1.0 - alpha + alpha * sea_w, 0.0001);
     }
-    ALPHA = alpha * v_alpha;
+    // r5 (finding 4): a pool fades out at its outlet over the last triangle;
+    // the square keeps the flat surface from hanging over the falling ground.
+    float va = (!ribbon && kind > -0.5 && (kind < 0.5 || (kind > 1.5 && kind < 2.5))) ? v_alpha * v_alpha : v_alpha;
+    ALPHA = alpha * va;
 }
 )";
 }

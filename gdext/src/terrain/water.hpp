@@ -267,6 +267,13 @@ void compute_levels(RiverNet& net, const Lakes& lakes, const FieldGrid& grid, co
 // --- Stream levels and pools (r3: headset feedback 1, C) ---------------------------------
 
 inline constexpr std::int64_t POOL_MIN_DEPTH_MM = 150;  // a hollow deeper than this is a pool
+// r5 (headset feedback 3, finding 1): a pool is kept only when its flood is
+// deeper than this; a shallower hollow is drained through a cut, so a
+// stream on a slope is one strip rather than a chain of small pools.
+inline constexpr std::int64_t POOL_KEEP_MM = 400;
+// r5 (finding 4): a ribbon's cut has a flat floor to hw + s and sides of
+// 1:CUT_SIDE_RUN past it (a V notch with 1:1 sides before).
+inline constexpr std::int64_t CUT_SIDE_RUN = 2;
 inline constexpr std::int64_t POOL_CAP_MM = 96000;      // a pool's box at most this across (r4: 40 m before)
 inline constexpr std::int64_t RIBBON_CUT_BED_MM = 50;   // a cut lays the ground this far under the level
 inline constexpr std::int64_t RIBBON_CUT_FALL_MM = 2000;
@@ -328,7 +335,7 @@ struct LevelTiles {
     int per = 16;                     // vertices per tile side
     std::vector<std::int32_t> slot;   // tile -> pool offset / (per*per), -1 none
     std::vector<std::int32_t> pool;   // mm, NO_LEVEL where none
-    std::vector<std::uint8_t> flag;   // parallel to pool: 1 a pool of r3 C (still water)
+    std::vector<std::uint8_t> flag;   // parallel to pool: bit 0 a pool of r3 C (still water), bit 1 its outlet (r5: drawn at the level, alpha 0)
 };
 inline constexpr std::int32_t NO_LEVEL = INT32_MIN;
 inline constexpr std::int32_t LEVEL_TILE_M = 64;
@@ -391,12 +398,25 @@ struct WaterModel {
     [[nodiscard]] std::int32_t level_at_vertex(int xf, int yf) const noexcept;
     // True when W(v) is a pool's (r3 C).
     [[nodiscard]] bool pool_at_vertex(int xf, int yf) const noexcept;
+    // r5: a pool's outlet vertex (the ground below the pool's level beside
+    // its edge): drawn at the level with alpha 0, so the pool stays flat and
+    // fades out where its water leaves.
+    [[nodiscard]] bool pool_outlet_at_vertex(int xf, int yf) const noexcept;
     // r3 C: a ribbon or entry piece's surface level (world mm) at a point on it.
     [[nodiscard]] std::int64_t ribbon_level_mm(std::uint32_t piece, const PieceHit& h, bool* cut = nullptr) const noexcept;
     // 3.7's query on drawn metres: the plane of the LOD 0 triangle when its
     // three vertices have W (relief applied), else 0 when ground_drawn there
     // is below 0, else none.
     [[nodiscard]] std::optional<float> water_level(const GroundField& field, float X, float Z) const;
+    // r5 (finding 2): the level as water_level, with how much of the inland
+    // surface is drawn there (1, falling to 0 toward a pool's outlet). A
+    // triangle that mixes a pool's level with any other level is not drawn
+    // (r5, finding 4) and has no level.
+    struct Cover {
+        std::optional<float> level;
+        float vis = 0.0f;
+    };
+    [[nodiscard]] Cover water_cover(const GroundField& field, float X, float Z) const;
 };
 
 // Builds lakes, the net, the levels (serially unless `measured` is given for
@@ -468,6 +488,8 @@ struct WaterMeshData {
     // Ribbons: the first vertex of each section drawn, and the count across.
     std::vector<std::uint32_t> section_first;
     std::vector<std::uint8_t> section_count;
+    std::vector<std::uint32_t> section_piece;  // r5: the piece of each section (checks)
+    std::vector<float> section_u;              // r5: its place along the piece, j + a / b
     [[nodiscard]] std::size_t vertex_count() const noexcept { return alpha.size(); }
 };
 // Surface kinds of CUSTOM0.w.
@@ -492,6 +514,8 @@ inline constexpr float MOUTH_CROSS_M = 24.0f;
 inline constexpr float MOUTH_BLEND_M = 64.0f;
 struct InlandVertex {
     bool drawn = false;
+    bool pool = false;    // r5: still water of a pool: never lowered at an edge
+    bool outlet = false;  // r5: a pool's outlet (alpha 0)
     float level = 0.0f;      // drawn metres
     float thickness = 0.0f;  // m
     float sea = 0.0f;
@@ -558,6 +582,27 @@ inline constexpr float RIBBON_DIP_M = 0.15f;
 inline constexpr float RIBBON_CLEAR_M = 0.01f;
 inline constexpr float RIBBON_SIMPLIFY_M = 0.02f;
 inline constexpr float RIBBON_REFADE_M = 2.0f;
+// r5 (finding 2): where a ribbon runs into other water (a pool, a channel, a
+// lake, the sea) it fades out as the water under it deepens from 0 to this,
+// and its own depth shrinks to RIBBON_MEET_M over that water, so the two
+// surfaces meet with no gap (it faded over RIBBON_FADE_M before the water's
+// edge, and back in over RIBBON_REFADE_M after a pool, which left gaps).
+inline constexpr float RIBBON_XFADE_M = 0.30f;
+inline constexpr float RIBBON_MEET_M = 0.01f;
+// r5 (finding 6): a narrow stream (band 0) is drawn at this share of its
+// width, varied along it by +-RIBBON_TRICKLE_VARY, at RIBBON_TRICKLE_ALPHA
+// of the opacity, and its centre line seeks the lowest ground within
+// RIBBON_SEEK_M across (smoothed, 0 at the piece's ends) plus a small wobble.
+inline constexpr float RIBBON_TRICKLE_WIDTH = 0.70f;
+inline constexpr float RIBBON_TRICKLE_VARY = 0.25f;
+inline constexpr float RIBBON_TRICKLE_ALPHA = 0.70f;
+inline constexpr float RIBBON_SEEK_M = 1.5f;
+inline constexpr float RIBBON_WOBBLE_M = 0.30f;
+// r5: the lateral shift of a narrow stream's centre at s (m along the net),
+// given the best offset toward low ground (already smoothed and tapered).
+[[nodiscard]] float trickle_wobble_m(float s) noexcept;
+// r5: the width factor of a narrow stream at s.
+[[nodiscard]] float trickle_width_factor(float s) noexcept;
 // Rule 1: the section positions of one piece from P0 to P4 (both ends),
 // grid lines X, Z and X - Z multiples of s from the field origin.
 [[nodiscard]] std::vector<PointMm> ribbon_sections(const Piece& p, const FieldGrid& grid);
@@ -573,6 +618,8 @@ using GroundFn = std::function<float(float, float)>;
 // every piece of the net, so a whole map through it is quadratic); appends
 // to `out` with UV and UV2 filled.
 void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const std::uint32_t> pieces, int lod, WaterMeshData& out);
+// The piece of cell d whose in-node is p's cell (its successor); -1 none.
+[[nodiscard]] std::int32_t ribbon_successor(const RiverNet& net, const Piece& p);
 // The ribbon and entry pieces per 512 m tile and band: lists[(tz tiles + tx) 3 + band], in piece order.
 [[nodiscard]] std::vector<std::vector<std::uint32_t>> ribbon_buckets(const WaterModel& m);
 // One ribbon section across (rule 2 to 4), for tests: positions and alpha
@@ -596,7 +643,7 @@ struct RibbonSection {
 };
 [[nodiscard]] RibbonSection ribbon_across(PointMm c, std::array<float, 2> normal, std::int64_t hw, float opacity,
                                           const GroundFn& ground, int lod, std::optional<float> level = std::nullopt,
-                                          bool narrow = false);
+                                          bool narrow = false, float depth_factor = 1.0f);
 // r4: the depth of a stream of width w (mm) at its centre (m).
 [[nodiscard]] float ribbon_depth_m(std::int64_t w_mm) noexcept;
 // r4 (finding 4): a source's strip grows from nothing over SPRING_M.
@@ -647,6 +694,11 @@ inline constexpr float WADE_DEPTH_M = 1.4f;
 [[nodiscard]] float fly_floor_ground(float ground, std::optional<float> level, float margin) noexcept;
 // What the VR rig stands on: max(ground_drawn, level - 1.4).
 [[nodiscard]] float wade_support(float ground, std::optional<float> level) noexcept;
+// r5 (finding 7): on foot the eye stays SWIM_EYE_M above the surface where
+// the water is deeper than standing depth: the support is also at least
+// level + SWIM_EYE_M - eye (eye: the eye's height above the support).
+inline constexpr float SWIM_EYE_M = 0.25f;
+[[nodiscard]] float swim_support(float ground, std::optional<float> level, float eye) noexcept;
 // Markers stand at max(field, level).
 [[nodiscard]] float marker_ground(float ground, std::optional<float> level) noexcept;
 

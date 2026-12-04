@@ -15,6 +15,9 @@
 #include <godot_cpp/classes/array_mesh.hpp>
 #include <godot_cpp/classes/base_material3d.hpp>
 #include <godot_cpp/classes/mesh.hpp>
+#include <godot_cpp/classes/standard_material3d.hpp>
+#include <godot_cpp/classes/shader_material.hpp>
+#include <godot_cpp/classes/xr_camera3d.hpp>
 #include <godot_cpp/classes/mesh_instance3d.hpp>
 #include <godot_cpp/classes/multi_mesh.hpp>
 #include <godot_cpp/classes/multi_mesh_instance3d.hpp>
@@ -564,7 +567,44 @@ void TerrainPreview::water_place_springs() {
     if (stones.empty()) {
         return;
     }
-    build_boulder_meshes();
+    // r5 (finding 5): the boulder model of the rock slots (as the small
+    // stones of headset feedback 5 T: slot 10, else 12, else 11), its LOD 1
+    // with its own rock material and no LOD switch; the placeholder boulder
+    // (white, faceted) only when no model is loaded, then with a grey rock
+    // material.
+    godot::Ref<godot::ArrayMesh> mesh;
+    for (const int sl : {10, 12, 11}) {
+        const auto k = static_cast<std::size_t>(sl);
+        if ((models_.mask & (1u << static_cast<unsigned>(sl))) != 0 && models_.slot_lods[k].size() >= 2) {
+            mesh = models_.slot_lods[k][1]->duplicate();
+            for (int32_t si = 0; si < mesh->get_surface_count(); ++si) {
+                const godot::Ref<godot::ShaderMaterial> mat = mesh->surface_get_material(si);
+                if (mat.is_valid()) {
+                    godot::Ref<godot::ShaderMaterial> c = mat->duplicate();
+                    c->set_shader_parameter("lod_in", 0.0f);
+                    c->set_shader_parameter("lod_out", 0.0f);
+                    mesh->surface_set_material(si, c);
+                }
+            }
+            break;
+        }
+    }
+    if (mesh.is_null()) {
+        build_boulder_meshes();
+        mesh = boulder_mesh(0, 0)->duplicate();
+        godot::Ref<godot::StandardMaterial3D> rock;
+        rock.instantiate();
+        rock->set_albedo(godot::Color(0.34f, 0.33f, 0.31f));
+        rock->set_roughness(0.95f);
+        for (int32_t si = 0; si < mesh->get_surface_count(); ++si) {
+            mesh->surface_set_material(si, rock);
+        }
+    }
+    // Scaled so the model is 1 m across, its base at y = 0.
+    const godot::AABB box = mesh->get_aabb();
+    const float across = std::max({box.size.x, box.size.z, 1e-4f});
+    const float unit = 1.0f / across;
+    const godot::Vector3 centre(box.position.x + 0.5f * box.size.x, box.position.y, box.position.z + 0.5f * box.size.z);
     constexpr float TILE_M = 1024.0f;
     const float origin = static_cast<float>(water_.grid.origin_mm) / 1000.0f;
     std::map<int, std::vector<const terrain::SpringStone*>> groups;
@@ -577,13 +617,16 @@ void TerrainPreview::water_place_springs() {
         godot::Ref<godot::MultiMesh> mm;
         mm.instantiate();
         mm->set_transform_format(godot::MultiMesh::TRANSFORM_3D);
-        mm->set_mesh(boulder_mesh(static_cast<int>(static_cast<unsigned>(key) % static_cast<unsigned>(terrain::BOULDER_SHAPES)), 0));
+        mm->set_mesh(mesh);
         mm->set_instance_count(static_cast<int32_t>(list.size()));
         for (std::size_t i = 0; i < list.size(); ++i) {
             const terrain::SpringStone& st = *list[i];
-            const float sx = st.d * (0.85f + 0.15f * static_cast<float>(st.shape));
-            const godot::Basis basis = godot::Basis(godot::Vector3(0.0f, 1.0f, 0.0f), st.yaw).scaled(godot::Vector3(sx, 0.8f * st.d, st.d));
-            mm->set_instance_transform(static_cast<int32_t>(i), godot::Transform3D(basis, godot::Vector3(st.x, st.y, st.z)));
+            const float sx = st.d * unit * (0.85f + 0.15f * static_cast<float>(st.shape));
+            const float sy = st.d * unit * 0.8f;
+            const float sz = st.d * unit;
+            const godot::Basis basis = godot::Basis(godot::Vector3(0.0f, 1.0f, 0.0f), st.yaw).scaled_local(godot::Vector3(sx, sy, sz));
+            const godot::Vector3 pos = godot::Vector3(st.x, st.y, st.z) - basis.xform(centre);
+            mm->set_instance_transform(static_cast<int32_t>(i), godot::Transform3D(basis, pos));
         }
         auto* node = memnew(godot::MultiMeshInstance3D);
         node->set_name("Springs_" + godot::String::num_int64(key));
@@ -676,7 +719,11 @@ float TerrainPreview::floor_ground(float X, float Z) const {
 double TerrainPreview::wade_ground(double X, double Z) const {
     const auto x = static_cast<float>(X);
     const auto z = static_cast<float>(Z);
-    return static_cast<double>(terrain::wade_support(terrain::ground_drawn(scene_.field, x, z), water_level_at(x, z)));
+    // r5 (finding 7): the eye's height above the support (foot_height's
+    // terms), so a swimmer's eye stays SWIM_EYE_M above the surface.
+    const double head_y = vr_head_ != nullptr ? static_cast<double>(vr_head_->get_transform().origin.y) : 0.0;
+    const double eye = vr_.config.eye ? *vr_.config.eye : vr_.config.lift + head_y;
+    return static_cast<double>(terrain::swim_support(terrain::ground_drawn(scene_.field, x, z), water_level_at(x, z), static_cast<float>(eye)));
 }
 
 }  // namespace unmapped

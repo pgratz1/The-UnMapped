@@ -25,6 +25,7 @@
 # Viewer options after the world: --vr-move head|hand, --vr-lift <m>,
 # --vr-eye <m>, --at x y, --at-forest, --at-peak, --at-marker <v>,
 # --heading <deg>, --above <m>, --alt <m>, --quality, --lod-scale, ...
+# Without --relief the script adds --relief 0.4 (the owner's choice).
 # (gdext/README.md, "V3D-11 VR viewer").
 
 set -eu
@@ -37,7 +38,7 @@ while [ $# -gt 0 ]; do
         --preset) preset=$2; shift 2 ;;
         --build-dir) build_dir=$2; shift 2 ;;
         --dry-run) dry=1; shift ;;
-        -h|--help) sed -n '2,28p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,29p' "$0"; exit 0 ;;
         --) shift; break ;;
         -*) echo "vr_view.sh: unknown option $1 (the world file comes before the viewer options)" >&2; exit 2 ;;
         *) break ;;
@@ -111,6 +112,13 @@ fi
 # 4. The GPU, and Steam's environment (W73).
 # Headset feedback 4 (Q): the left controller's Y button saves a picture into
 # <root>/out/vr/shots/ (made on the first press).
+# Headset feedback 3 (V3D-12, finding 9): the relief preview at 0.4 unless
+# the caller gives --relief.
+has_relief=0
+for a in "$@"; do
+    [ "$a" = --relief ] && has_relief=1
+done
+[ "$has_relief" -eq 1 ] || set -- "$@" --relief 0.4
 set -- "$godot" --xr-mode on --resolution 960x540 --path "$game" res://viewer3d/terrain_preview.tscn -- "$world" --vr --vr-shot-dir "$root/out/vr/shots" "$@"
 if command -v nvidia-smi >/dev/null 2>&1; then
     set -- env __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia __VK_LAYER_NV_optimus=NVIDIA_only "$@"

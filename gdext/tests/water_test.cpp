@@ -716,13 +716,13 @@ TEST_CASE("U167 (spec U160): ribbon across") {
         CHECK(rs.pos[i][0] == doctest::Approx(offs[i]));
         CHECK(rs.alpha[i] == doctest::Approx(alpha[i]));
     }
-    check(rs, std::nullopt, {-0.3f, 0.5f, 1.0f, 0.5f, -0.3f});
+    check(rs, std::nullopt, {-0.3f, 1.0f, 1.0f, 1.0f, -0.3f});  // r5: level to +-hw
     CHECK(rs.thick[3] < 0.0f);  // up the bank the water lies under the ground (cut off per pixel)
     CHECK(rs.thick[0] < 0.0f);  // the soft edge just under it
     // r3 C: at a level above the ground the centre lies on it plus the depth.
     const RibbonSection lv = ribbon_across({0, 0}, {1.0f, 0.0f}, 300, 1.0f, slope, 0, 0.1f);
     CHECK(lv.pos[2][1] == doctest::Approx(0.1f + depth));
-    check(lv, 0.1f, {-0.3f, 0.5f, 1.0f, 0.5f, -0.3f});
+    check(lv, 0.1f, {-0.3f, 1.0f, 1.0f, 1.0f, -0.3f});
     // r3 F: narrow strips have four vertices across, no centre.
     const RibbonSection nr = ribbon_across({0, 0}, {1.0f, 0.0f}, 300, 1.0f, slope, 0, std::nullopt, true);
     CHECK(nr.count == 4);
@@ -819,9 +819,9 @@ TEST_CASE("U168 (spec U161): ribbon ends, the entry cross-fade and the bands") {
     CHECK(ribbon_band_range(2, true) == 1200.0f);
     const WaterMeshData l1 = ribbon_tile(sm, sf.drawn, 0, 0, 0, 1);
     CHECK(l1.vertex_count() % 3 == 0);
-    // r3 F: LOD 0 keeps only the sections a straight strip would miss, so on
-    // this plane it is no larger than LOD 1's five sections a piece.
-    CHECK(r.vertex_count() <= 4 * l1.vertex_count() / 3);
+    // r3 F: LOD 0 keeps only the sections a straight strip would miss; r5:
+    // a narrow stream's wobble and width keep more of them.
+    CHECK(r.vertex_count() <= 4 * l1.vertex_count());
     for (const std::uint8_t c : l1.section_count) {
         CHECK(c == 3);
     }
@@ -1375,13 +1375,13 @@ TEST_CASE("U184 V3D-12 r4 (finding 4): the spring: stones, the strip from nothin
     }
     REQUIRE(sources > 0);
     CHECK(a.size() >= 3 * sources);
-    CHECK(a.size() <= 5 * sources);
+    CHECK(a.size() <= 4 * sources);  // r5: 3 or 4
     REQUIRE(a.size() == b.size());
     for (std::size_t i = 0; i < a.size(); ++i) {
         CHECK(a[i].x == b[i].x);
         CHECK(a[i].z == b[i].z);
-        CHECK(a[i].d >= 0.3f);
-        CHECK(a[i].d <= 1.0f);
+        CHECK(a[i].d >= 0.2f);  // r5 (finding 5): 0.2 to 0.5 m
+        CHECK(a[i].d <= 0.5f);
         CHECK(a[i].y < ground_drawn(f.drawn, a[i].x, a[i].z));  // bedded
     }
     for (std::uint32_t i = 0; i < m.net.pieces.size(); ++i) {
@@ -1406,4 +1406,75 @@ TEST_CASE("U184 V3D-12 r4 (finding 4): the spring: stones, the strip from nothin
         const int yf = static_cast<int>((p.p[0].z - m.grid.origin_mm) / m.grid.s_mm);
         CHECK(wet_band_m(m, xf, yf, f.field(xf, yf)) <= 200);
     }
+}
+
+TEST_CASE("U185 V3D-12 r5 (finding 7): a swimmer's eye stays above the surface") {
+    // Eye 1.2 m above the support (seated): in 3 m of water the support is
+    // level + 0.25 - 1.2, so the eye is 0.25 m above the surface.
+    CHECK(swim_support(10.0f, 13.0f, 1.2f) == doctest::Approx(12.05f));
+    CHECK(swim_support(10.0f, 13.0f, 1.2f) + 1.2f == doctest::Approx(13.0f + SWIM_EYE_M));
+    // A tall standing eye: the wading support of r1 still holds.
+    CHECK(swim_support(10.0f, 13.0f, 2.0f) == doctest::Approx(13.0f - WADE_DEPTH_M));
+    // Shallow water: the ground.
+    CHECK(swim_support(10.0f, 10.5f, 1.2f) == 10.0f);
+    CHECK(swim_support(10.0f, std::nullopt, 1.2f) == 10.0f);
+}
+
+TEST_CASE("U186 V3D-12 r5 (finding 4): a pool's surface is one flat level") {
+    PitStream pit(2000, 10000);
+    REQUIRE(pit.m.pools == 1);
+    std::int64_t pool_tris = 0;
+    const int tiles = surface_tiles(pit.m);
+    for (int tz = 0; tz < tiles; ++tz) {
+        for (int tx = 0; tx < tiles; ++tx) {
+            const WaterMeshData d = inland_tile(pit.m, pit.f.field, tx, tz, 0);
+            for (std::size_t t = 0; t + 2 < d.indices.size(); t += 3) {
+                const float ya = d.positions[3 * d.indices[t] + 1];
+                const float yb = d.positions[3 * d.indices[t + 1] + 1];
+                const float yc = d.positions[3 * d.indices[t + 2] + 1];
+                ++pool_tris;
+                CHECK(ya == yb);
+                CHECK(yb == yc);
+            }
+        }
+    }
+    CHECK(pool_tris > 0);
+    // The cover query: the level where drawn, how much is drawn in [0, 1].
+    const std::int64_t cx = 16000 * (7 - 8);
+    const WaterModel::Cover c = pit.m.water_cover(pit.f.drawn, static_cast<float>(cx) / 1000.0f, 0.0f);
+    REQUIRE(c.level);
+    CHECK(c.vis == doctest::Approx(1.0f));
+}
+
+TEST_CASE("U187 V3D-12 r5 (finding 2): a stream runs into and out of its pool with no gap") {
+    PitStream pit(2000, 10000);
+    std::vector<std::uint32_t> ids;
+    for (std::uint32_t i = 0; i < pit.m.net.pieces.size(); ++i) {
+        if (pit.m.net.pieces[i].kind == PieceKind::ribbon) {
+            ids.push_back(i);
+        }
+    }
+    WaterMeshData d;
+    ribbon_mesh(pit.m, pit.f.drawn, ids, 0, d);
+    REQUIRE(d.section_piece.size() == d.section_first.size());
+    REQUIRE(d.section_u.size() == d.section_first.size());
+    std::int64_t overlap = 0;
+    std::int64_t full = 0;
+    for (std::size_t k = 0; k < d.section_first.size(); ++k) {
+        const std::size_t f0 = d.section_first[k];
+        const std::size_t cnt = d.section_count[k];
+        const std::size_t va = cnt == 4 ? f0 + 1 : f0 + cnt / 2;
+        const float X = d.positions[3 * va];
+        const float Z = d.positions[3 * va + 2];
+        const WaterModel::Cover c = pit.m.water_cover(pit.f.drawn, X, Z);
+        if (!c.level || d.alpha[va] <= 0.0f) {
+            continue;
+        }
+        const float under = *c.level - ground_drawn(pit.f.drawn, X, Z);
+        const float cov = c.vis * std::clamp(under / RIBBON_XFADE_M, 0.0f, 1.0f);
+        overlap += cov > 0.0f ? 1 : 0;  // the strip runs on over thin water: no gap
+        full += cov >= 0.999f ? 1 : 0;  // never where the pool is fully there
+    }
+    CHECK(overlap > 0);
+    CHECK(full == 0);
 }

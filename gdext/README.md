@@ -871,6 +871,18 @@ Spec `docs/specs/v3d-12-water.md` r2. Part 1 (the plain-C++ water core in `src/t
 - *Sea jumping* (F): the 800 km two-triangle plane lost precision in its interpolation; the sea is a fixed grid (`sea_grid`, 76,832 triangles).
 - Options added for these measurements: `--at-m X Z` (start at metres), `--sway <n>` (n frames of a small head sway, files `<screenshot>-sway-<k>.png`, with `--water-time` the time steps 1/90 s a frame). Pictures: `~/.cache/the-unmapped/out/v3d-12/fb2/` (`before-*`, `after-*`, `sway-*`).
 
+**Headset feedback 3** (spec r5; Paul's third water session, shots 1 to 11 at relief 0.4; pictures `~/.cache/the-unmapped/out/v3d-12/fb3/`, `before-*` and `r3-*`; tour `~/.cache/the-unmapped/out/vr/tours/water-fb3.txt`):
+
+- *Streams broken on slopes* (A): the beds of ribbons of band 1 or more are carved under the strip, and a section is level across.
+- *Gaps at joins and outlets* (B): a section's alpha, depth and level follow the cover of the water beneath it (`water_cover`); the 4 m fade ahead and the refade after a pool are gone.
+- *Pools: dome, water up the rock, flat level* (C): two pools no longer share ring vertices, outlets get no level, edge members fade, no triangle mixes a pool's level with another (checks T127); hollows under 0.4 m are no pools (344 to 158). Angular shores are the 4 m ground triangles: open.
+- *Spring stones* (D): three or four boulder models of 0.2 to 0.5 m.
+- *Trickle* (E): narrow ribbons seek the low ground, waver, vary in width and are 0.7 as opaque.
+- *Swimming* (F): `swim_support`, the eye 0.25 m above deep water.
+- *Sea noise* (G): wave layers fade by pixel footprint.
+- *Relief* (H): `gdext/tools/vr_view.sh` passes `--relief 0.4` unless the caller gives `--relief` (T126).
+- Checks T127 to T129 new; T128 and T129 hold their residue (at most 7 gaps of 4.5 m, 7 rises of at most 0.15 m on the check world) as bounds. Cost: ribbon vertices +34 %, water triangles +18 %.
+
 **Headset checklist for Paul** (spec 9.4; one session; `gdext/tools/vr_view.sh <world> --at-water <place>`):
 
 - HW1 `--at-water beach`: sand shows through the shallows, the sea turns solid further out, no line along the shore.
@@ -893,6 +905,8 @@ Spec `docs/specs/v3d-11-vr-viewer.md` r1. `--vr` shows the 3D preview in the hea
 gdext/tools/vr_view.sh --dry-run ~/.cache/the-unmapped/out/perf/seed42-1024.db --at-forest   # the checks and the command only
 gdext/tools/vr_view.sh ~/.cache/the-unmapped/out/perf/seed42-1024.db --at-forest             # the run
 ```
+
+Without `--relief` the script adds `--relief 0.4` (headset feedback 3); a `--relief` given wins.
 
 The script checks the build tree (editor, extension, Terrain3D), the world file (a relative path is made absolute), that the active OpenXR runtime (the first that exists of `$XR_RUNTIME_JSON`, `~/.config/openxr/1/active_runtime.json`, `/etc/xdg/openxr/1/active_runtime.json`) is SteamVR (else it prints the fix and exits 2; it never sets the runtime itself), notes when no `vrserver` runs, adds the NVIDIA PRIME variables when `nvidia-smi` exists, and runs
 

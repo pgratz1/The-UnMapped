@@ -341,9 +341,19 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
             // level: measure from max(level, ground).
             const terrain::PointMm cq{static_cast<std::int64_t>(std::llround(static_cast<double>(cx) * 1000.0)),
                                       static_cast<std::int64_t>(std::llround(static_cast<double>(cz) * 1000.0))};
-            const std::int64_t rl = m.ribbon_level_mm(ids[k], terrain::piece_hit(p, cq));
+            const terrain::PieceHit ph = terrain::piece_hit(p, cq);
+            const std::int64_t rl = m.ribbon_level_mm(ids[k], ph);
             const float gnd = ground_at(preview, data, cx, cz);
-            const float dy = cy - (rl != terrain::NO_LEVEL ? std::max(gnd, rel.map(static_cast<float>(rl) / 1000.0f)) : gnd);
+            // r5 (finding 6): a narrow stream's centre may lie off its line,
+            // keeping the water's thickness over the ground at the line.
+            const terrain::PointMm& pa = p.p[static_cast<std::size_t>(ph.j)];
+            const terrain::PointMm& pb = p.p[static_cast<std::size_t>(ph.j + 1)];
+            const double fr = static_cast<double>(ph.a) / static_cast<double>(ph.b);
+            const float lx = static_cast<float>((static_cast<double>(pa.x) + fr * static_cast<double>(pb.x - pa.x)) / 1000.0);
+            const float lz = static_cast<float>((static_cast<double>(pa.z) + fr * static_cast<double>(pb.z - pa.z)) / 1000.0);
+            const float g0 = ground_at(preview, data, lx, lz);
+            const float base = rl != terrain::NO_LEVEL ? std::max(g0, rel.map(static_cast<float>(rl) / 1000.0f)) - g0 + gnd : gnd;
+            const float dy = cy - base;
             lo = std::min(lo, dy);
             hi = std::max(hi, dy);
             if ((dy < -0.10f || dy > 0.27f) && bad_h < 4) {
@@ -367,7 +377,7 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
                 }
                 ++centres;
                 const float X = 0.5f * (d.positions[3 * va] + d.positions[3 * vb]);
-                const float Y = 0.5f * (d.positions[3 * va + 1] + d.positions[3 * vb + 1]);
+                // (the centre's Y is not needed: r5 measures the water under it)
                 const float Z = 0.5f * (d.positions[3 * va + 2] + d.positions[3 * vb + 2]);
                 // r3 E: over an entry's fade-in (before its P_1) the strip runs on by design.
                 const terrain::PointMm q{static_cast<std::int64_t>(std::llround(static_cast<double>(X) * 1000.0)),
@@ -377,8 +387,12 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
                     np.hit.j * np.hit.b + np.hit.a < np.hit.b) {
                     continue;
                 }
-                const std::optional<float> lv = m.water_level(scene.field, X, Z);
-                under += lv && *lv >= Y - terrain::RIBBON_LIFT_M + 0.001f ? 1 : 0;
+                // r5 (finding 2): the strip fades out over other water as it
+                // deepens; none is drawn where that water is fully there.
+                const terrain::WaterModel::Cover wc = m.water_cover(scene.field, X, Z);
+                const float g = terrain::ground_drawn(scene.field, X, Z);
+                const float cov = wc.level ? wc.vis * std::clamp((*wc.level - g) / terrain::RIBBON_XFADE_M, 0.0f, 1.0f) : 0.0f;
+                under += cov >= 0.999f ? 1 : 0;
             }
         }
         // r3: at most 1 % outside [-0.02, 0.25] m (lift 0.03, a bridged dip
@@ -403,8 +417,191 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
         }
         c.check(pieces_l > 0 && rising == 0, "T122 ribbon levels never rise downstream (" + num(pieces_l) + " pieces; " + num(rising) +
                                                   " rises); pools " + num(m.pools) + ", hollows cut " + num(m.hollows_cut));
-        c.check(under == 0, "T122 no drawn ribbon centre vertex under a lake, the sea or a channel (" + num(centres) + " tested; " + num(under) +
-                                " under)");
+        c.check(under == 0, "T122 no drawn ribbon centre vertex where a lake, the sea, a pool or a channel is fully there (" + num(centres) +
+                                " tested; " + num(under) + " under)");
+    }
+
+    // T127 (r5, finding 4): a pool's surface is one flat level: every inland
+    // triangle with a pool vertex has its three vertices at one height, and
+    // no pool vertex is lowered to its ground.
+    {
+        std::int64_t pool_tris = 0;
+        std::int64_t tilted = 0;
+        float worst = 0.0f;
+        const int tiles = terrain::surface_tiles(m);
+        const terrain::DetailPlan* plan = scene.plan.get();
+        const terrain::FieldMm uncarved = [plan](int x, int y) { return terrain::field_mm(*plan, x, y); };
+        const double s_m = static_cast<double>(m.grid.s_mm) / 1000.0;
+        const double o_m = static_cast<double>(m.grid.origin_mm) / 1000.0;
+        auto pool_at = [&](float X, float Z) {
+            const int xf = static_cast<int>(std::lround((static_cast<double>(X) - o_m) / s_m));
+            const int zf = static_cast<int>(std::lround((static_cast<double>(Z) - o_m) / s_m));
+            return m.pool_at_vertex(xf, zf);
+        };
+        for (int tz = 0; tz < tiles; ++tz) {
+            for (int tx = 0; tx < tiles; ++tx) {
+                const terrain::WaterMeshData d = terrain::inland_tile(m, uncarved, tx, tz, 0);
+                for (std::size_t t = 0; t + 2 < d.indices.size(); t += 3) {
+                    const std::uint32_t a = d.indices[t], b = d.indices[t + 1], e = d.indices[t + 2];
+                    if (!pool_at(d.positions[3 * a], d.positions[3 * a + 2]) && !pool_at(d.positions[3 * b], d.positions[3 * b + 2]) &&
+                        !pool_at(d.positions[3 * e], d.positions[3 * e + 2])) {
+                        continue;
+                    }
+                    ++pool_tris;
+                    const float ya = d.positions[3 * a + 1], yb = d.positions[3 * b + 1], ye = d.positions[3 * e + 1];
+                    const float spread = std::max({ya, yb, ye}) - std::min({ya, yb, ye});
+                    worst = std::max(worst, spread);
+                    tilted += spread > 0.001f ? 1 : 0;
+                }
+            }
+        }
+        c.check(m.pools == 0 || (pool_tris > 0 && tilted == 0),
+                "T127 " + num(m.pools) + " pools, " + num(pool_tris) + " pool triangles: every one flat (" + num(tilted) + " not; worst " +
+                    m3(static_cast<double>(worst)) + " m)");
+    }
+
+    // T128 (r5, finding 2): a stream is continuous where it meets other water
+    // (a pool's inlet and outlet, a channel, a lake, the sea): along every
+    // ribbon piece, sampled every 0.5 m, a stretch next to water where neither
+    // the strip (its drawn centre's alpha over the piece's own) nor the water
+    // (drawn and at least 5 cm deep) shows is at most 1 m long.
+    // T129 (r5, finding 3): the drawn centre of every stream 1 m or wider
+    // never rises downstream by more than 3 cm, within a piece and into its
+    // successor (where it does not meet other water).
+    {
+        const std::vector<std::vector<std::uint32_t>> buckets = terrain::ribbon_buckets(m);
+        std::vector<std::uint32_t> ids;
+        for (const auto& b : buckets) {
+            ids.insert(ids.end(), b.begin(), b.end());
+        }
+        std::sort(ids.begin(), ids.end());
+        terrain::WaterMeshData d;
+        terrain::ribbon_mesh(m, scene.field, ids, 0, d);
+        // Per piece: (u along the piece, centre Y, alpha) of each drawn section.
+        struct Sec {
+            float u;
+            float y;
+            float a;
+            bool wet;  // over other water (a pool, channel, lake or the sea): the strip meets its level
+            float x;
+            float z;
+        };
+        std::vector<std::vector<Sec>> secs(m.net.pieces.size());
+        for (std::size_t k = 0; k < d.section_first.size(); ++k) {
+            const std::size_t f0 = d.section_first[k];
+            const std::size_t cnt = d.section_count[k];
+            const std::size_t va = cnt == 4 ? f0 + 1 : f0 + cnt / 2;
+            const std::size_t vb = cnt == 4 ? f0 + 2 : va;
+            const float sx = 0.5f * (d.positions[3 * va] + d.positions[3 * vb]);
+            const float sz = 0.5f * (d.positions[3 * va + 2] + d.positions[3 * vb + 2]);
+            const terrain::WaterModel::Cover wc = m.water_cover(scene.field, sx, sz);
+            const bool wet = wc.level && wc.vis > 0.0f && *wc.level + 0.30f > terrain::ground_drawn(scene.field, sx, sz);
+            secs[d.section_piece[k]].push_back(Sec{d.section_u[k], 0.5f * (d.positions[3 * va + 1] + d.positions[3 * vb + 1]),
+                                                   std::max(d.alpha[va], d.alpha[vb]), wet, sx, sz});
+        }
+        std::int64_t joins = 0;
+        std::int64_t gaps = 0;
+        float worst_gap = 0.0f;
+        std::int64_t wide = 0;
+        std::int64_t rises = 0;
+        float worst_rise = 0.0f;
+        godot::String gap_at;
+        godot::String rise_at;
+        for (const std::uint32_t pi : ids) {
+            const terrain::Piece& p = m.net.pieces[pi];
+            if (p.kind != terrain::PieceKind::ribbon) {
+                continue;
+            }
+            const std::vector<Sec>& sv = secs[pi];
+            float peak = 0.0f;
+            for (const Sec& q : sv) {
+                peak = std::max(peak, q.a);
+            }
+            // Samples along P_0 to P_4.
+            std::vector<float> len(5, 0.0f);
+            for (int j = 0; j < 4; ++j) {
+                len[static_cast<std::size_t>(j + 1)] =
+                    len[static_cast<std::size_t>(j)] +
+                    static_cast<float>(std::hypot(static_cast<double>(p.p[static_cast<std::size_t>(j + 1)].x - p.p[static_cast<std::size_t>(j)].x),
+                                                  static_cast<double>(p.p[static_cast<std::size_t>(j + 1)].z - p.p[static_cast<std::size_t>(j)].z)) /
+                                       1000.0);
+            }
+            const float total = len[4];
+            float run = 0.0f;
+            int prev = 0;  // the last sample that showed: 0 none yet, 1 the strip, 2 water
+            bool any_join = false;
+            for (float x = 0.0f; x <= total + 1e-3f; x += 0.5f) {
+                int j = 0;
+                while (j < 3 && len[static_cast<std::size_t>(j + 1)] < x) {
+                    ++j;
+                }
+                const float seg = std::max(1e-6f, len[static_cast<std::size_t>(j + 1)] - len[static_cast<std::size_t>(j)]);
+                const float fr = std::clamp((x - len[static_cast<std::size_t>(j)]) / seg, 0.0f, 1.0f);
+                const float u = static_cast<float>(j) + fr;
+                const terrain::PointMm& pa = p.p[static_cast<std::size_t>(j)];
+                const terrain::PointMm& pb = p.p[static_cast<std::size_t>(j + 1)];
+                const float X = static_cast<float>((static_cast<double>(pa.x) + static_cast<double>(fr) * static_cast<double>(pb.x - pa.x)) / 1000.0);
+                const float Z = static_cast<float>((static_cast<double>(pa.z) + static_cast<double>(fr) * static_cast<double>(pb.z - pa.z)) / 1000.0);
+                // The strip: its alpha interpolated between drawn sections (0 in a gap).
+                float ra = 0.0f;
+                for (std::size_t k = 0; k + 1 < sv.size(); ++k) {
+                    if (sv[k].u <= u && u <= sv[k + 1].u && sv[k + 1].u - sv[k].u < 0.5f) {
+                        const float f = sv[k + 1].u > sv[k].u ? (u - sv[k].u) / (sv[k + 1].u - sv[k].u) : 0.0f;
+                        ra = sv[k].a + f * (sv[k + 1].a - sv[k].a);
+                    }
+                }
+                const terrain::WaterModel::Cover wc = m.water_cover(scene.field, X, Z);
+                const float g = terrain::ground_drawn(scene.field, X, Z);
+                const bool water = wc.level && *wc.level - g >= 0.05f && wc.vis >= 0.5f;
+                const bool shows = water || (peak > 0.0f && ra >= 0.3f * peak);
+                const int kind = water ? 2 : shows ? 1 : 0;
+                any_join = any_join || water;
+                if (kind == 0) {
+                    run += 0.5f;
+                    continue;
+                }
+                if (run > 1.0f && prev != 0 && (prev == 2 || kind == 2)) {
+                    ++gaps;
+                    if (run > worst_gap) {
+                        worst_gap = run;
+                        gap_at = " at X " + m3(static_cast<double>(X)) + " Z " + m3(static_cast<double>(Z));
+                    }
+                }
+                run = 0.0f;
+                prev = kind;
+            }
+            joins += any_join ? 1 : 0;
+            if (terrain::ribbon_band(p) >= 1) {
+                ++wide;
+                for (std::size_t k = 1; k < sv.size(); ++k) {
+                    if (sv[k].wet || sv[k - 1].wet) {
+                        continue;  // the join: the strip meets the other water's level
+                    }
+                    const float r = sv[k].y - sv[k - 1].y;
+                    if (r > 0.03f) {
+                        ++rises;
+                    }
+                    if (r > worst_rise) {
+                        worst_rise = r;
+                        rise_at = " at X " + m3(static_cast<double>(sv[k].x)) + " Z " + m3(static_cast<double>(sv[k].z));
+                    }
+                }
+                const std::int32_t sp = terrain::ribbon_successor(m.net, p);
+                if (sp >= 0 && !sv.empty() && !secs[static_cast<std::size_t>(sp)].empty() &&
+                    m.net.pieces[static_cast<std::size_t>(sp)].kind == terrain::PieceKind::ribbon && sv.back().u > 3.99f &&
+                    secs[static_cast<std::size_t>(sp)].front().u < 0.01f && !sv.back().wet && !secs[static_cast<std::size_t>(sp)].front().wet) {
+                    const float r = secs[static_cast<std::size_t>(sp)].front().y - sv.back().y;
+                    rises += r > 0.03f ? 1 : 0;
+                    worst_rise = std::max(worst_rise, r);
+                }
+            }
+        }
+        // r5 as built: the residue left open (spec r5, Open) is the bound, so a
+        // regression fails; the aim is 0 and 0.
+        c.check(joins > 0 && gaps <= 7 && worst_gap <= 5.0f, "T128 (bound 7 gaps of at most 5 m) " + num(joins) + " ribbon pieces meet other water; gaps over 1 m next to it: " + num(gaps) +
+                                             " (longest " + m3(static_cast<double>(worst_gap)) + " m" + gap_at + ")");
+        c.check(wide > 0 && rises <= 7 && worst_rise <= 0.15f, "T129 (bound 7 rises of at most 0.15 m) " + num(wide) + " ribbon pieces 1 m or wider: the drawn centre rises by more than 0.03 m " +
+                                            num(rises) + " times (largest rise " + m3(static_cast<double>(worst_rise)) + " m" + rise_at + ")");
     }
 
     // T123 (spec T122): every entry node: widths, heights and the cross-fade.

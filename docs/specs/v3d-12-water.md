@@ -392,3 +392,28 @@ Paul's second session (shots 1 to 15) found six faults. These rules replace the 
 
 - r4 (2026-12-03): headset feedback 2 (A to F above).
 
+## r5: headset feedback 3
+
+Paul's third session (shots 1 to 11, relief 0.4) found nine faults. These rules replace the text above where they differ; constants are in `water.hpp`. Seed 42 at 1024, relief 0.4.
+
+**A. Streams on slopes (finding 1).** Cause: a ribbon about 4.7 m wide on a diagonal path down a V gully; its level sections meet Terrain3D's 4 m triangles in a run of diamonds, and the depth test hides the water wherever the ground stands above it (the pinched necks and zigzags). Every section of a ribbon of band 1 or more is now marked cut where its ground is at most `CUT_MAX_MM` above its level, so its bed is carved under the strip (`carve_mm`: the cut reaches width/2 + one spacing and falls over `CUT_SIDE_RUN` times the allowance beyond). A section's cross profile is level (taper 1 at ±hw, −0.3 at the soft edge).
+
+**B. Joins and outlets (finding 2).** The ribbon no longer fades over 4 m ahead of other water nor refades after a pool. Each section takes its cover from the water beneath (`water_cover`: the level and a visibility, 0 at a pool's fade vertices): cover = vis · clamp(under / `RIBBON_XFADE_M` 0.30 m). Its alpha and depth fall by (1 − cover) and its level blends to the water's; a section with cover at least 0.999 is dropped; the dry rule applies only to uncovered sections.
+
+**C. Pools (findings 3 and 4).** Cause of the dome and the water up the rock (shots 10, 11): two pools at different levels (235.8 and 215.9 m) shared ring vertices; a vertex took the higher level and the edge rule lowered the spill vertex to the ground, so triangles sloped. Now a pool's member wins over another pool's ring, two rings take the higher, a ring vertex whose ground is under the level (an outlet) gets no level, and a member at the pool's edge is a fade vertex (level flag bit 1, alpha 0). A pool vertex is never lowered to the ground, and no triangle mixes a pool's level with another (`inland_tile`, `level_query`): every pool triangle is flat. A hollow shallower than `POOL_KEEP_MM` 0.4 m is no pool (its ribbon is cut through it). Angular edges (shot 2): the shore of a level surface on the 4 m ground triangles is a chain of straight 4 m segments; not changed (see Open).
+
+**D. Spring stones (finding 5).** Three or four stones of 0.2 to 0.5 m, drawn with the boulder rock model (the model slots' LOD 1 with its own material copy) scaled by its box to the size; the grey placeholder only without models.
+
+**E. The trickle (finding 6).** A narrow ribbon (fewer than five vertices across) at LOD 0 seeks the low ground within ±`RIBBON_SEEK_M` 1.5 m (13 samples, a cost of 0.05 per metre off the line, smoothed three times, zero within 2 m of a piece's ends) plus a wobble of up to 0.30 m (`trickle_wobble_m`); its width is 0.70 of the ribbon's and varies by ±25 % along s (`trickle_width_factor`); its alpha is 0.70 times.
+
+**F. Swimming (finding 7).** `swim_support(ground, level, eye)` = max(ground, level − `WADE_DEPTH_M`, level + `SWIM_EYE_M` − eye) with `SWIM_EYE_M` 0.25 m: the eye stays 0.25 m above the water where it is deeper than standing depth.
+
+**G. The sea in the middle distance (finding 8).** Each wave layer fades by the pixel's footprint: weight 1 − smoothstep(scale/120, scale/30, footprint), footprint sqrt(|dX/dx| |dX/dy|); the lost detail moves the roughness toward 0.16.
+
+**H. Relief (finding 9).** `vr_view.sh` appends `--relief 0.4` when no `--relief` is given; an explicit one wins (check T126).
+
+**Checks.** T122 measured from the level kept over the ground at the line; T127 every pool triangle is flat; T128 no gap over 1 m next to water along a ribbon (sampled every 0.5 m); T129 the drawn centre of a band ≥ 1 ribbon never rises more than 0.03 m along a piece and into its successor. Unit tests U167, U168 and U184 adjusted, U185 to U187 new.
+
+**Open.** On the check world (seed 49 at 512) T128 finds 4 and 7 gaps over 1 m next to other water in its two runs (longest 4.5 m, at X 766.7 Z −1083.7) and T129 7 rises of the drawn centre of more than 3 cm (largest 0.149 m, at X −394.1 Z −1286.1; 26 and 0.634 m before the joins were excluded and the trickle kept to its line over water); both checks hold these as bounds until they are found. Angular pool shores follow the 4 m ground triangles (C); a finer ground mesh near still water would be the remedy, a Terrain3D question. The trickle's line and width are drawn only: its carved bed and wet band still follow the piece's centre; over other water it keeps to its line. A trickle's vertices cost: ribbon vertices 364,122 to 488,305 (+34 %), water triangles 1.02 M to 1.21 M (+18 %), pools 344 to 158 (seed 42 at 1024, relief 0.4); the frame cost was not measured on the real display. 
+
+- r5 (2026-12-04): headset feedback 3 (A to H of r5).
