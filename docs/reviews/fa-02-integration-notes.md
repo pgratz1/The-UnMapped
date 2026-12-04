@@ -129,3 +129,77 @@ All on `linux-gcc-release` (build tree `~/.cache/the-unmapped/build/fa-02/linux-
 | `golden` (reference, `--geo out/fa01a-int1/geo`) and `golden - --inputs` (C++ worlds) | the same file byte for byte, `shipped-42-1024` included |
 | `fa_02_h26_fixture.py` | 0 problems; H26 rewritten (D2, D7) |
 | `tools/lint/determinism_lint.py` | clean |
+
+## Part 2: older tests and goldens at 0.36.0 (2026-12-03)
+
+Generator 0.36.0, schema 17, report v17, 142 streams, 131 kinds, calibrated data of 4317daf. Nothing was copied from
+C++ output into a golden; the only values taken from C++ are the no-data world hashes of `db_determinism_test.cpp`
+(five empty worlds) and `stages_pipeline_test.cpp` (empty seed 0, test pattern), recorded from `linux-gcc-release` and
+confirmed by `linux-clang-debug`. `p0`/`p1`/`p3-worlds.txt` are not recorded (validation's step).
+
+### What each reference learned
+
+- `p3_data_reference.py`: data version 0.36.0 (the thirteen optional fields of 10.2 appended to `history.pantheon`,
+  an absent one filled with its code default as the C++ loader does; `content_hash_036`; command default 0.36.0).
+  Content hashes `45dc378e...` (game/data, geo) and `3f18d1d4...` (geo-small) equal the `meta.content_hash` of C++
+  worlds generated on those roots.
+- New `fa_02_serve.py MODULE ARGS...`: as `fa_01a_serve.py` one version on. Every `use_version` of
+  `p3_conflict_reference` and `p3_engine_reference` (and `fa_01_vassalage_reference.use()`, which set the 0.34.0
+  catalogue after it) serves the 0.33.0 chain with the flags `fa01`, `vassalage`, `fa.V035` and FA-02's pieces
+  (catalogue 131, `FaithPantheon`, the figures' deed); a 0.36.0 root is read through `fa_02_faiths_reference.
+  stripped_root` and the run data get back the 10.2 values, report rows 121 to 131 with the cause words, and occasion
+  row 15 when the root holds it (`pcr.data`, `pe.Data`, `fa.data_of_root` patched).
+- `p3_report_reference.py`: `V17` (`use_version("0.36.0")`, the default): header v17, `[faiths]` in place of
+  `[cults]` (`p5_08_pantheon_reference.faiths_block_v17`, lists read as 0.35.0's `in` list), `faith:` with `, then`,
+  `[sites]` kind phrases (L-F2), 129 excluded as a candidate and brought by its 108, own roles of 130 and 131, groups
+  of 106 (by the realm reached) and 129 (by the town), the 15 stats and the redefined `rulers_corrupted_by_faith`,
+  schema 17, build-inputs on the 0.36.0 data, H26 among the fixtures.
+- `p4_browser_reference.py` (0.36.0 default: 129 to 131 in `gods`, the `then` faith line), `p4_markers_reference.py`
+  (0.36.0, no marker change), `p4_timeline_reference.py` and the C++ `timeline_support.hpp` (13.2: D(Y) gains
+  `hidden <k> <u> <since>` lines; neither side had them), `p3_chronology_reference.py` (strips a 0.36.0 root at older
+  versions; its golden did not move).
+- `p5_08_pantheon_reference.py` invariants 2 and 6 aligned with FA-02 15 item 11 as part 1 did for the C++ port (D3):
+  130 and 131 as deeds, vassal links, `spread_step_max`.
+
+### Re-recorded and what did not move
+
+Moved: `p3-01`, `p3-04`, `p3-05` (event_kind lines and the three `events_*` report lines), `p3-06`, `p3-07`, `p4-01`,
+`p4-04`, `p4-05`, every p5 golden, `fa-01-vassalage.txt`, `fa-02-faiths.txt` (shipped case after calibration). Did
+not move: `core_vectors.txt`, `p3-02-names.txt`, `p3-03-chronology.txt`, `fa-01a-vassalage.txt`, `p1-0*`. The 13 report
+inputs replayed by the reference equal the C++ worlds table for table, and the C++ report equals the reference's at
+both levels on all 13. The viewer's library goldens `p4-01`, `p4-04`, `p4-05` moved (world content): the headless
+check is for the viewer side. Expected files: H22 to H25 headers set to v17 and H20's `[cults]` lines replaced by the
+reference's `[faiths]` lines; every expected line of H20, H22, H23, H24-v16, H25 is in the reference's v17 report.
+
+### Findings
+
+| # | Where | Found | Resolution |
+| --- | --- | --- | --- |
+| P2-1 | `fa_02_h26_fixture.py` | the alliances of H26 had basis 1 (common enemy) and no `foe`; the reference's alliance line fails on it | fixture: basis 3 (friendship); H26 rewritten, its expected file unchanged |
+| P2-2 | `p5_12_renaming_support.hpp` (C++ invariants 2, 5) | rule 8 `deep` (P5-07) missing, and the weight guessed from the cause kind; seed 7 of rename-small renames after a lost hold | rule 8 added; the weight read from the `rule` value (FA-01 9.1), as the reference reads it |
+| P2-3 | `p5_04a_checks.hpp` invariant 19 | a wild tower raised in another realm's region ended (4) by the sack that left the region to no one (figures-small 3) | the reference does the same (`tower_endings`, integration reading of P5-04a); check widened to that reading |
+| P2-4 | `timeline_colours_p403a_test.cpp` | its two-step path had no overlords since FA-01 16.4; a vassal border now shows at the tested years | overlords passed |
+| P2-5 | `p4_05_engineer_test.cpp` | the bare figure form of 119 (P5-11b 5.4) not accepted; seed 42 at 512 now has a casting out | `figure_plain_name` accepted |
+| P2-6 | coverage moved with the content (category C) | `alliances-small`: no `spoils_withheld`, `alliance_spurned` on any stress seed (0 to 14 tried); `pantheon-report` seed 19: no `certain act`, `stir`, `ended suppressed`; `artifacts-h21` seed 17: no `claim cited` | left out of those fixtures' promises; each still happens in other golden cases (civs4 report worlds; pantheon-activity, -cults, -flare, -followups; artifacts-small, artifacts-deep) |
+| P2-7 | `p3_07_engineer_test.cpp`, `history_relations_partb_test.cpp` | c1 of seed 42 at 512 has ended (no home line at summary) and no ruler at E - 1 (no `under`) | summary check skipped for a short block; the `under` part read apart |
+| P2-8 | `cli.cpp` help | `format '# worldgen history v16'` | v17 (CLI text only) |
+
+No C++ library change.
+
+### Results
+
+| Check | Result |
+| --- | --- |
+| `ctest --preset linux-gcc-release` | 96 of 97: `worldgen-cli-tests-other` fails only on `p0-worlds.txt`/`p1-worlds.txt` (cli_golden, cli_p1_generate), owed to validation |
+| `ctest --preset linux-gcc-release-slow` | 26 of 26 |
+| `ctest --preset linux-clang-debug` | 96 of 97, the same entry for the same reason; no-data hashes equal gcc's |
+| partition entries | pass |
+| `world-hashes.sh compare linux-gcc-release linux-clang-debug` | all 16 cases identical (detail, world report, both history reports, territory) |
+| lint | 206 C++ files, 14 CMake files, 0 findings |
+
+Five slowest entries on `linux-clang-debug` (four jobs, with a `world-hashes.sh generate` running beside it):
+`-vassalage-property-b` 915 s, `-artifacts-p511a-property-c` 803 s, `-artifacts-property-b` 727 s,
+`-vassalage-fa01a-property-b` 696 s, `-vassalage-carried-b` 678 s; all far inside the 3600 s timeout.
+
+Scripts and logs: `~/.cache/the-unmapped/out/fa02-int2/` (`gold1.sh`, `gold1b.sh`, `inputs.sh`, `gold3.sh`, `gold3b.sh`,
+`cmp.sh`, `report-src`, `report-inputs`, `logs/`); `fa02-int` links to it (the report reference's `DEFAULT_INPUTS_036`).
