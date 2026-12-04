@@ -354,6 +354,14 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
                 const float X = 0.5f * (d.positions[3 * va] + d.positions[3 * vb]);
                 const float Y = 0.5f * (d.positions[3 * va + 1] + d.positions[3 * vb + 1]);
                 const float Z = 0.5f * (d.positions[3 * va + 2] + d.positions[3 * vb + 2]);
+                // r3 E: over an entry's fade-in (before its P_1) the strip runs on by design.
+                const terrain::PointMm q{static_cast<std::int64_t>(std::llround(static_cast<double>(X) * 1000.0)),
+                                         static_cast<std::int64_t>(std::llround(static_cast<double>(Z) * 1000.0))};
+                const terrain::NearPiece np = m.nearest(q, true, false);
+                if (np.piece >= 0 && m.net.pieces[static_cast<std::size_t>(np.piece)].kind == terrain::PieceKind::entry &&
+                    np.hit.j * np.hit.b + np.hit.a < np.hit.b) {
+                    continue;
+                }
                 const std::optional<float> lv = m.water_level(scene.field, X, Z);
                 under += lv && *lv >= Y - terrain::RIBBON_LIFT_M + 0.001f ? 1 : 0;
             }

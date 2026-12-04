@@ -1136,6 +1136,34 @@ void stream_levels(WaterModel& m, const WaterBuild& b, PoolVertices& pool_out) {
             }
         }
     }
+    // A stream that flows into a channel is never drained below the
+    // channel's level where it joins (F, carried up the ribbons from the
+    // join, downstream first): level = max(level, min(L, F)).
+    std::vector<std::optional<std::int64_t>> floor_of(np);
+    for (auto it = net.order.rbegin(); it != net.order.rend(); ++it) {
+        const std::size_t k = *it;
+        for (std::uint32_t pi = net.first[k]; pi < net.first[k + 1]; ++pi) {
+            const Piece& p = net.pieces[pi];
+            if (g[pi].empty()) {
+                continue;
+            }
+            if (p.kind == PieceKind::entry) {
+                floor_of[pi] = p.s_in;
+            } else {
+                const std::int32_t sp = successor(net, p);
+                if (sp >= 0) {
+                    const Piece& q = net.pieces[static_cast<std::size_t>(sp)];
+                    floor_of[pi] = q.kind == PieceKind::channel ? std::optional<std::int64_t>(q.s_in) : floor_of[static_cast<std::size_t>(sp)];
+                }
+            }
+            if (floor_of[pi]) {
+                for (std::size_t i = 0; i < level[pi].size(); ++i) {
+                    level[pi][i] = std::max(level[pi][i], std::min(L[pi][i], *floor_of[pi]));
+                    cut[pi][i] = g[pi][i] > level[pi][i] ? 1 : 0;
+                }
+            }
+        }
+    }
     for (std::size_t pi = 0; pi < np; ++pi) {
         m.rl_first[pi] = static_cast<std::uint32_t>(m.rl_level.size());
         for (std::size_t i = 0; i < level[pi].size(); ++i) {
