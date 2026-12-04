@@ -862,6 +862,15 @@ Spec `docs/specs/v3d-12-water.md` r2. Part 1 (the plain-C++ water core in `src/t
 - *Cost* (F): LOD 0 sections only where a straight strip misses by 2 cm (5 cm across); strips under 1 m have four vertices across. Seed 42 at 1024: water vertices 1,173,602 to 668,744 (ribbons 885,809 to 373,599), triangles 1,851,268 to 1,038,281; nodes 647 to 725 (pools add 78 inland tiles); surface data 44 to about 270 ms (the sea texture and the ribbons' ground sampling), still inside the load budget.
 - Checks: T115 checks the shader has no depth texture; T122's centroid band is [-0.02, 0.25] m and it checks that ribbon levels never rise; unit tests U173 to U176. Pictures: `~/.cache/the-unmapped/out/v3d-12/fb1/`.
 
+**Headset feedback 2** (spec r4; Paul's second water session, shots 1 to 15):
+
+- *Hard pool edges, sheets on hillsides, water over a mound, the tile seam* (A): the thickness is taken per pixel from the drawn ground (a ground atlas of 64 m tiles, RF textures `gnd_index` and `gnd_atlas`, interpolated on Terrain3D's triangles), signed; inland mesh edges lie at min(level, ground); a ribbon section stands at max(level, ground) + 0.06 to 0.25 m at its centre and thins toward its edges (taper 1, 0.5, −0.3), cut per pixel; the per-triangle raise is gone; tributaries end at P_2.
+- *Chevrons* (B): a two-phase flow map (1.5 s) in metres; ribbons flow along s (arc length, `piece_s0`/`piece_seg`) with the offset across as the other coordinate.
+- *Stretched carved walls* (C): banks cut at most 2 m above the level, falling 1:1 past the bank's top; a river's bed is still cut in full; a ribbon section whose ground stays above its level is not drawn; pool cap 96 m.
+- *Spring* (D): width and alpha from 0 over 3 m, three to five placeholder boulders round each source (`spring_stones`), a wet patch of 2.5 m.
+- *Sea jumping* (F): the 800 km two-triangle plane lost precision in its interpolation; the sea is a fixed grid (`sea_grid`, 76,832 triangles).
+- Options added for these measurements: `--at-m X Z` (start at metres), `--sway <n>` (n frames of a small head sway, files `<screenshot>-sway-<k>.png`, with `--water-time` the time steps 1/90 s a frame). Pictures: `~/.cache/the-unmapped/out/v3d-12/fb2/` (`before-*`, `after-*`, `sway-*`).
+
 **Headset checklist for Paul** (spec 9.4; one session; `gdext/tools/vr_view.sh <world> --at-water <place>`):
 
 - HW1 `--at-water beach`: sand shows through the shallows, the sea turns solid further out, no line along the shore.
