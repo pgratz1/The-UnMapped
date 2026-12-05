@@ -802,6 +802,15 @@ struct World {
         }
         return o;
     }
+    // 5.1's closing event of a chapter in settlement u (G6, invariant 5; integration L-G2): e names u among its
+    // participants or as its settlement, is u's ruin event, or is of a year in which u's owner changed.
+    [[nodiscard]] bool closes(std::int64_t e, std::int64_t u) const {
+        const auto it = w.ev.find(e);
+        if (it == w.ev.end()) return false;
+        const auto st = w.stl.find(u);
+        if (names(e, u) || it->second.settlement == u || (st != w.stl.end() && I(*st->second, 13) == e)) return true;
+        return owner_at(u, it->second.year) != owner_at(u, it->second.year - 1);
+    }
     [[nodiscard]] bool owned_in(std::int64_t u, std::int64_t y, std::int64_t c) const {
         return owner_at(u, y) == c || owner_at(u, y - 1) == c;
     }
@@ -814,6 +823,11 @@ struct World {
         return it == w.stl.end() ? nullptr : it->second;
     }
     [[nodiscard]] bool live_at_end(std::int64_t c) const { return civ(c) != nullptr && null_at(*civ(c), 8); }
+    // c is live when event e is written (a realm ended later in e's year is still live at e; integration L-G7).
+    [[nodiscard]] bool live_at_event(std::int64_t c, std::int64_t e) const {
+        const Row* x = civ(c);
+        return x != nullptr && I(*x, 7) < e && (null_at(*x, 8) || I(*x, 9) > e);
+    }
     [[nodiscard]] bool live_at(std::int64_t c, std::int64_t y) const {
         const Row* x = civ(c);
         return x != nullptr && I(*x, 6) <= y && (null_at(*x, 8) || I(*x, 8) > y);
@@ -967,7 +981,8 @@ inline std::vector<std::string> reader_problems(const World& w, bool first = fal
         }
         if (!open(q)) {
             const std::int64_t u = I(q, 8);
-            const bool ok6 = w.names(u, b) || (w.key(u) == "guild_driven_out" && w.one(u, "guild") == a &&
+            const bool ok6 = (w.key(u) != "guild_driven_out" && w.closes(u, b)) ||
+                             (w.key(u) == "guild_driven_out" && w.one(u, "guild") == a &&
                                                w.owned_in(b, w.year(u), w.one(u, "civilization")));
             if (!ok6) out.push_back(rel_at(q) + "chapter until_event " + d(u) + " does not close it");
         }
@@ -1250,10 +1265,9 @@ inline std::vector<std::string> violations(const World& w, const Limits& l) {
     }
     for (const Row* qp : ch) {   // 5
         const Row& q = *qp;
-        const Row* st = w.stl(I(q, 3));
         if (!open(q)) {
             const std::int64_t u = I(q, 8);
-            if (!(st != nullptr && u == I(*st, 13)) && !w.names(u, I(q, 3)) && w.key(u) != "guild_driven_out") {
+            if (!w.closes(u, I(q, 3)) && w.key(u) != "guild_driven_out") {
                 out.push_back("5: chapter fa" + d(I(q, 1)) + " s" + d(I(q, 3)) + " closed by e" + d(u));
             }
         } else {
@@ -1328,7 +1342,7 @@ inline std::vector<std::string> violations(const World& w, const Limits& l) {
         if (m == 2) {
             const auto fa = w.w.faction.find(g);
             const std::int64_t fc = fa == w.w.faction.end() ? 0 : I(*fa->second, 3);
-            if (!(fc != c && w.live_at(fc, y) && cites("war_declared"))) {
+            if (!(fc != c && w.live_at_event(fc, e) && cites("war_declared"))) {
                 out.push_back("7: e" + d(e) + " motive 2 without a war of the founders' realm");
             }
         }
@@ -1354,7 +1368,8 @@ inline std::vector<std::string> violations(const World& w, const Limits& l) {
         if (fa03_f::repeats_word(nm)) out.push_back("9: name '" + nm + "' repeats a word");
     }
     const std::int64_t n = static_cast<std::int64_t>(w.guild_events().size());   // 10
-    if (n > fa03api::GUILD_EVENTS_MAX) out.push_back("10: " + d(n) + " guild events");
+    const fa03api::Tuning sh = fa03api::shipped_tuning();   // 15 item 10: a default world (integration L-G6)
+    if (n > fa03api::GUILD_EVENTS_MAX && l.t.i == sh.i && l.t.r == sh.r) out.push_back("10: " + d(n) + " guild events");
     return out;
 }
 

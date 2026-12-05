@@ -4,6 +4,7 @@
 // (docs/specs/fa-03-guilds.md r1, 13.2, 13.3, 3.2, 15 item 12). Compiled only with UNMAPPED_FA03_API. A compile error
 // here names a signature that differs from the spec: report it, then adapt this file only.
 
+#include <array>
 #include <cstdint>
 #include <map>
 #include <string>
@@ -51,18 +52,48 @@ inline std::string guild_block(const std::string& path, std::int64_t guild) {
     auto idx = worldgen::inspect::BrowserIndex::build(h);
     REQUIRE(idx.ok());
     std::string s;
-    for (const auto& t : idx.value().guild_block(h, guild)) s += t.text + "\n";   // 13.3: the [guilds] line
+    // 13.3: the [guilds] line with its chapter lines. The implementation serves a guild faction through cult_block
+    // (impl notes F-I15), not a separate guild_block.
+    for (const auto& t : idx.value().cult_block(h, guild)) s += t.text + "\n";
     return s;
+}
+// 13.3, P4-05 4.4: (event id, kind, group code) of every browser entry, and the browser's search.
+inline std::vector<std::array<std::int64_t, 3>> browser_groups(const std::string& path) {
+    const auto& h = impl::loaded(path);
+    auto idx = worldgen::inspect::BrowserIndex::build(h);
+    REQUIRE(idx.ok());
+    std::vector<std::array<std::int64_t, 3>> out;
+    for (const auto& e : idx.value().events()) out.push_back({e.id, e.kind, static_cast<std::int64_t>(e.group)});
+    return out;
+}
+inline std::string group_word(std::int64_t group) {
+    return std::string(worldgen::inspect::event_group_word(static_cast<worldgen::inspect::EventGroup>(group)));
+}
+inline std::vector<std::pair<std::int64_t, std::int64_t>> search(const std::string& path, const std::string& query) {
+    const auto& h = impl::loaded(path);
+    auto idx = worldgen::inspect::BrowserIndex::build(h);
+    REQUIRE(idx.ok());
+    std::vector<std::pair<std::int64_t, std::int64_t>> out;
+    for (const auto& m : idx.value().search(h, query, 1000)) out.emplace_back(m.type, m.id);
+    return out;
+}
+// (id, kind, name) of every faction row.
+inline std::vector<std::pair<std::pair<std::int64_t, std::int64_t>, std::string>> factions(const std::string& path) {
+    std::vector<std::pair<std::pair<std::int64_t, std::int64_t>, std::string>> out;
+    for (const auto& f : impl::loaded(path).tables.factions) out.push_back({{f.id, f.kind}, f.name});
+    return out;
 }
 inline std::string world_without_guilds(std::uint64_t seed, std::int64_t size, const wd::ContentSet& content,
                                         const std::string& tag) {
-    // 15 item 12: the history stage with GuildsSubsystem not installed. The engineer gives the seam (as
-    // fa01api::world_without_vassalage does for the vassalage); until then the case reports it.
-    (void)seed;
-    (void)size;
-    (void)content;
-    (void)tag;
-    return {};
+    // 15 item 12: the history stage with GuildsSubsystem not installed, through FA-01's stage wiring (Config::guilds).
+    static std::map<std::string, std::string> cache;
+    const std::string key = tag + "-" + std::to_string(seed) + "-" + std::to_string(size);
+    if (const auto it = cache.find(key); it != cache.end()) return it->second;
+    fa01api::impl::Config cfg;
+    cfg.guilds = false;
+    const std::string path = fa01api::impl::generate_with(seed, size, content, "fa03-off-" + key + ".db", cfg, "");
+    cache[key] = path;
+    return path;
 }
 inline std::vector<std::string> seam_problems(const wd::ContentSet&) {
     // 3.2: raise_founder, add_faction_seam, open_site and end_site_seam for kind 8, living_figures and standing are

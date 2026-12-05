@@ -464,6 +464,7 @@ inline std::vector<std::string> violations(const World& w, const Tuning& t) {
     // 5: cults
     std::map<std::int64_t, std::vector<std::pair<std::int64_t, std::optional<std::int64_t>>>> live;
     for (const auto& [k, f] : w.faction) {
+        if (I(*f, 2) != 1) continue;   // FA-03 12.1: the pantheon's rules act on cults (kind 1) only
         const std::int64_t ev = I(*f, 8);
         if (w.kind_of(ev) != "cult_founded" || w.one(ev, "faction") != k) {
             out.push_back("5: faction " + n(k) + " founding event");
@@ -558,6 +559,7 @@ inline std::vector<std::string> violations(const World& w, const Tuning& t) {
     }
     // 8, 9: endings and temples at E
     for (const auto& [k, f] : w.faction) {
+        if (I(*f, 2) != 1) continue;   // FA-03 12.1: the pantheon's rules act on cults (kind 1) only
         const std::int64_t st = I(*f, 12);
         if (st == p508api::STATUS_HIDDEN) {
             std::int64_t sanct = 0;
@@ -674,6 +676,7 @@ inline std::vector<std::pair<std::string, std::int64_t>> stats(const World& w) {
     st.emplace_back("divine_dead", dead);
     std::int64_t hidden = 0, present = 0, prophets = 0, sacred = 0, profane = 0, temples = 0;
     for (const auto& [k, f] : w.faction) {
+        if (I(*f, 2) != 1) continue;   // FA-03 12.1: the pantheon's rules act on cults (kind 1) only
         hidden += I(*f, 12) == p508api::STATUS_HIDDEN ? 1 : 0;
         present += I(*f, 12) == p508api::STATUS_PRESENT ? 1 : 0;
         const auto fig = w.figure.find(I(*f, 5));
@@ -683,7 +686,9 @@ inline std::vector<std::pair<std::string, std::int64_t>> stats(const World& w) {
         if (I(*s, 2) == p508api::SITE_SHRINE) (w.v(I(*s, 10), "profane") == 1 ? profane : sacred) += 1;
         temples += I(*s, 2) == p508api::SITE_TEMPLE ? 1 : 0;
     }
-    st.emplace_back("cults_founded", static_cast<std::int64_t>(w.faction.size()));
+    std::int64_t cults = 0;   // FA-03 12.1: factions of kind 1 only
+    for (const auto& [k, f] : w.faction) cults += I(*f, 2) == 1 ? 1 : 0;
+    st.emplace_back("cults_founded", cults);
     st.emplace_back("cults_spread", static_cast<std::int64_t>(w.of("cult_spread").size()));
     st.emplace_back("cults_adopted", static_cast<std::int64_t>(w.of("cult_adopted").size()));
     st.emplace_back("cults_suppressed", static_cast<std::int64_t>(w.of("cult_suppressed").size()));
@@ -706,8 +711,11 @@ inline std::set<std::string> paths_of(const World& w) {
         if (!w.of(act_keys()[i]).empty()) out.insert(words[i]);
     }
     for (const std::int64_t e : w.of("divine_mark")) out.insert(w.v(e, "profane") == 1 ? "profane mark" : "sacred mark");
-    if (!w.faction.empty()) out.insert("founded");
     for (const auto& [k, f] : w.faction) {
+        if (I(*f, 2) == 1) out.insert("founded");   // FA-03 12.1: cults only
+    }
+    for (const auto& [k, f] : w.faction) {
+        if (I(*f, 2) != 1) continue;   // FA-03 12.1: the pantheon's rules act on cults (kind 1) only
         const auto fig = w.figure.find(I(*f, 5));
         if (fig != w.figure.end() && I(*fig->second, 3) == p508api::ROLE_PROPHET) out.insert("prophet founder");
         if (I(*f, 12) == p508api::STATUS_HIDDEN) out.insert("hidden");

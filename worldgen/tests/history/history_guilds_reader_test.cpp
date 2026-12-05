@@ -183,7 +183,13 @@ TEST_CASE("FA-03 12.2 G7, G8: guild houses and founders of record") {
     const std::int64_t other = I(*b.w.w.stl.begin()->second, 0) != I(*b.w.w.site.at(s), 6)
                                    ? I(*b.w.w.stl.begin()->second, 0)
                                    : I(*std::next(b.w.w.stl.begin())->second, 0);
-    refused("G7", "UPDATE site SET settlement = " + d(other) + " WHERE id = " + d(s) + ";",
+    // The house moved with its cell and region to the other settlement, so that P5-02's shared site check (a site
+    // stands at its settlement's cell), which runs before G7, passes (integration L-G4).
+    const std::string os = d(other);
+    refused("G7",
+            "UPDATE site SET settlement = " + os + ", x = (SELECT x FROM settlement WHERE id = " + os +
+                "), y = (SELECT y FROM settlement WHERE id = " + os +
+                "), region = (SELECT region FROM settlement WHERE id = " + os + ") WHERE id = " + d(s) + ";",
             "corrupt table 'site': row " + d(s) + ": guild house si" + d(s) + " does not fit its events");
     if (!absent(b.fit8 == 0, "founder of record")) {
         const std::int64_t f = b.fit8;

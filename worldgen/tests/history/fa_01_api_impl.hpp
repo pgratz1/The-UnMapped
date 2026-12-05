@@ -24,6 +24,7 @@
 #include "worldgen/history/engine.hpp"
 #include "worldgen/history/event_catalogue.hpp"
 #include "worldgen/history/figures.hpp"
+#include "worldgen/history/guilds.hpp"
 #include "worldgen/history/inputs.hpp"
 #include "worldgen/history/monsters.hpp"
 #include "worldgen/history/pantheon.hpp"
@@ -50,6 +51,7 @@ struct Config {
     bool vassal_view = true;      // conflict.set_vassals (with vassalage)
     bool vassalage_set = true;    // artifacts.set_vassalage
     bool stop_after_artifacts = false;
+    bool guilds = true;           // FA-03: GuildsSubsystem installed (as stages/history.cpp); off for FA-03's I0
 };
 
 struct Stop {};
@@ -109,6 +111,15 @@ inline wh::HistoryResult stage(const wd::ContentSet& content, const wh::HistoryI
     if (vassalage) pantheon.set_vassals(&*vassalage);   // FA-02 2.2, as stages/history.cpp
     peoples.set_divine(&pantheon);
     conflict.set_divine(&pantheon);
+    // FA-03 3.1, 3.2, as stages/history.cpp. With cfg.guilds false the subsystem is built (its guild_kind rows are
+    // written, 12.1) but not installed, so it never runs (FA-03 15 item 12).
+    wh::GuildsSubsystem guilds(peoples, content);
+    guilds.set_figures(&figures);
+    guilds.set_pantheon(&pantheon);
+    guilds.set_sites(&monsters);
+    guilds.set_alliances(&alliances);
+    if (vassalage) guilds.set_vassals(&*vassalage);
+    guilds.set_conflict(&conflict);
     wh::ArtifactsSubsystem artifacts(peoples, content);
     conflict.set_artifacts(&artifacts);
     monsters.set_artifacts(&artifacts);
@@ -131,6 +142,7 @@ inline wh::HistoryResult stage(const wd::ContentSet& content, const wh::HistoryI
     if (vassalage) config.subsystems.push_back(&*vassalage);
     config.subsystems.push_back(&figures);
     config.subsystems.push_back(&pantheon);
+    if (cfg.guilds) config.subsystems.push_back(&guilds);
     config.subsystems.push_back(&artifacts);
     if (cfg.stop_after_artifacts) config.subsystems.push_back(&stop);
     config.tension = {&conflict, &monsters, &pantheon};
@@ -154,6 +166,7 @@ inline wh::HistoryResult stage(const wd::ContentSet& content, const wh::HistoryI
     result.artifact_kinds = artifacts.artifact_kind_rows();
     result.artifacts = artifacts.artifact_rows();
     result.artifact_holdings = artifacts.artifact_holding_rows();
+    result.guild_kinds = guilds.guild_kind_rows();
     return result;
 }
 

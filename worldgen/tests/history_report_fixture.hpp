@@ -74,7 +74,8 @@ inline const std::vector<std::string>& fixture_names() {
                                                "h23-v14",         // P5-11b 14 item 6 (format v14, schema 15)
                                                "h24-v16",         // FA-01 20.2 item 13, at v16 (FA-01a 7.2 item 4, reading T-13)
                                                "h25-v16",         // FA-01a 7.2 item 4 (format v16, schema 16)
-                                               "h26-v17"};        // FA-02 17.2 items 9 and 12 (format v17, schema 17)
+                                               "h26-v17",         // FA-02 17.2 items 9 and 12 (format v17, schema 17)
+                                               "h27-v18"};        // FA-03 18.2 item 12 (format v18, schema 18)
     return v;
 }
 
@@ -118,6 +119,7 @@ struct Fixture {
     // schema 12 (P5-06 9.1, 9.3; H17): the rows as given, in id order (figure.died -1 is NULL)
     std::vector<db::FigureRow> figures;
     std::vector<db::BookRow> books;
+    std::vector<db::GuildKindRow> guild_kinds;   // schema 18 (FA-03 12.1; H27)
     std::vector<db::FactionRow> factions;   // schema 14 (P5-08 9; H20): the rows as given, in id order
     // schema 15 (P5-11 9; H21): the rows as given, in key order (artifact_holding.to_year -1 is NULL)
     std::vector<db::ArtifactKindRow> artifact_kinds;
@@ -342,7 +344,20 @@ inline Fixture load_fixture(const std::string& name) {
         f.ending_event = i64(*r->get(10));
         f.ending = i64(*r->get(11));
         f.status = i64(*r->get(12));
+        if (r->size() > 13U) f.subkind = i64(*r->get(13));   // FA-03 12.1 (schema 18)
         fx.factions.push_back(std::move(f));
+    }
+    for (const toml::array* r : detail::rows(doc, "guild_kind")) {   // FA-03 12.1 (schema 18)
+        db::GuildKindRow k;
+        k.id = i64(*r->get(0));
+        k.key = str(*r->get(1));
+        k.title = str(*r->get(2));
+        k.noun = str(*r->get(3));
+        k.side = i64(*r->get(4));
+        k.hidden = i64(*r->get(5));
+        k.min_kind = i64(*r->get(6));
+        k.work = str(*r->get(7));
+        fx.guild_kinds.push_back(std::move(k));
     }
     for (const toml::array* r : detail::rows(doc, "artifact_kind")) {   // P5-11 9
         db::ArtifactKindRow k;
@@ -631,6 +646,7 @@ inline void stage_history(worldgen::stages::StageContext& ctx) {
     for (const auto& r : f.artifact_kinds) ctx.write_artifact_kind(r);   // P5-11 9
     for (const auto& r : f.artifacts) ctx.write_artifact(r);
     for (const auto& r : f.artifact_holdings) ctx.write_artifact_holding(r);
+    for (const auto& r : f.guild_kinds) ctx.write_guild_kind(r);   // FA-03 12.1
 }
 
 inline const dbtest::TempDir& fixture_dir() {

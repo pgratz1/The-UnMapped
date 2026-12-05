@@ -758,6 +758,17 @@ class Rows:
                 break
         return o
 
+    def closes(self, e, u):
+        """5.1's closing event of a chapter in settlement u (G6, invariant 5; integration L-G2): e names u among its
+        participants or as its settlement, is u's ruin event, or is an event of a year in which u's owner changed (a
+        cession or a conquest names a region or a realm, not the settlement)."""
+        if e not in self.ev:
+            return False
+        if self.names(e, u) or self.ev[e][6] == u or (u in self.stl and self.stl[u][13] == e):
+            return True
+        y = self.ev[e][1]
+        return self.owner_at(u, y) != self.owner_at(u, y - 1)
+
     def owned_in(self, u, y, c):
         """c held u during year y (the census row of a change in y is written at the year's bookkeeping; FA-02 F-T16)."""
         return self.owner_at(u, y) == c or self.owner_at(u, y - 1) == c
@@ -774,6 +785,12 @@ class Rows:
     def live_at(self, c, y):
         x = self.civ.get(c)
         return x is not None and x[6] <= y and (x[8] is None or x[8] > y)
+
+    def live_at_event(self, c, e):
+        """c is live when event e is written: founded by an earlier event, not yet ended by an earlier one (a realm
+        ended later in e's year is still live at e; integration L-G7)."""
+        x = self.civ.get(c)
+        return x is not None and x[7] < e and (x[8] is None or x[9] > e)
 
     def live_at_end(self, c):
         x = self.civ.get(c)
@@ -877,7 +894,7 @@ def reader_problems(w, first=False):
                 break
         if q[6] is not None:
             u = q[8]
-            ok = bool(w.names(u, b)) or (w.key(u) == "guild_driven_out" and w.one(u, "guild") == a and
+            ok = (w.key(u) != "guild_driven_out" and w.closes(u, b)) or (w.key(u) == "guild_driven_out" and w.one(u, "guild") == a and
                                          w.owned_in(b, w.year(u), w.one(u, "civilization")))
             if not ok:
                 out.append(rel_at(q) + "chapter until_event %d does not close it" % u)
@@ -1114,8 +1131,7 @@ def violations(w, t, defs=None):
     for q in w.chapters():
         if q[6] is not None:
             u = q[8]
-            if not (u == w.stl[q[3]][13] if q[3] in w.stl else False) and not w.names(u, q[3]) and \
-                    w.key(u) != "guild_driven_out":
+            if not w.closes(u, q[3]) and w.key(u) != "guild_driven_out":
                 out.append("5: chapter fa%d s%d closed by e%d" % (q[1], q[3], u))
         else:
             Kp, _r = w.guild_Kp(q[1])
@@ -1165,7 +1181,7 @@ def violations(w, t, defs=None):
             out.append("7: e%d motive 1 without a corruption (or the assassins)" % e)
         if m == 2:
             fc = w.faction[g][3] if g in w.faction else 0
-            if not (fc != c and w.live_at(fc, y) and any(w.key(x) == "war_declared" for x in cs)):
+            if not (fc != c and w.live_at_event(fc, e) and any(w.key(x) == "war_declared" for x in cs)):
                 out.append("7: e%d motive 2 without a war of the founders' realm" % e)
         if m == 0 and s not in (5, 6):
             out.append("7: e%d motive 0 for a guild that is not hidden" % e)
@@ -1188,7 +1204,7 @@ def violations(w, t, defs=None):
             out.append("9: name %r repeats a word" % nm)
     # 10
     n = len(w.of(*KEY.values()))
-    if n > 400:
+    if n > 400 and dict(t) == dict(shipped()):   # 15 item 10: a default world (integration L-G6)
         out.append("10: %d guild events" % n)
     return out
 

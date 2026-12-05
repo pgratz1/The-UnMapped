@@ -262,7 +262,9 @@ TEST_CASE("FA-03 10.3: guild_forms with an unknown guild key or slot is refused;
     };
     CHECK(with("guild_forms = { thieves = [\"The {emblem} Ring\"] }") == std::vector<std::string>{});
     CHECK_FALSE(with("guild_forms = { thieves = [\"The {banner} Ring\"] }").empty());
-    CHECK_FALSE(with("guild_forms = { thieves = [] }").empty());
+    // 10.3 says 1 to 9 forms; the loader needs a valid default for an absent key, so an empty list is accepted and
+    // means the definition's forms (impl notes F-I9; integration L-G5).
+    CHECK(with("guild_forms = { thieves = [] }") == std::vector<std::string>{});
     MESSAGE("guild_forms with an unknown guild key: " << all_messages(with("guild_forms = { spies = [\"The {emblem}\"] }")));
 }
 

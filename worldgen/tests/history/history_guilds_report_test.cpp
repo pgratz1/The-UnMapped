@@ -179,6 +179,28 @@ TEST_CASE("FA-03 13.3, 18.2 item 15: the browser's block of a guild is its [guil
     }
 }
 
+TEST_CASE("FA-03 11.1, 13.3, 18.2 item 15: browser group 11 holds kinds 132 to 135; search finds guilds by name") {
+    FA03_REQUIRE_INTEGRATED();
+    CHECK(fa03api::group_word(fa03api::GROUP_FACTIONS) == "factions");
+    std::size_t guild_events = 0;
+    for (const auto& [id, kind, group] : fa03api::browser_groups(fixture())) {
+        CAPTURE(id);
+        const bool guild = kind >= fa03api::K_FOUNDED && kind <= fa03api::K_MOVED;
+        CHECK(guild == (group == fa03api::GROUP_FACTIONS));
+        guild_events += guild ? 1U : 0U;
+    }
+    CHECK(guild_events > 0U);
+    std::size_t guilds = 0;
+    for (const auto& [ik, name] : fa03api::factions(fixture())) {
+        if (ik.second != fa03api::FACTION_GUILD) continue;
+        CAPTURE(name);
+        ++guilds;
+        const auto ms = fa03api::search(fixture(), name);
+        CHECK(std::find(ms.begin(), ms.end(), std::pair<std::int64_t, std::int64_t>{7, ik.first}) != ms.end());
+    }
+    CHECK(guilds == 6U);
+}
+
 TEST_CASE("FA-03 13.1 item 2: the renegade mark on a generated renegade world") {
     FA03_REQUIRE_INTEGRATED();
     const std::string path = fa03api::generated_races(0, 512, fa03api::small_content(), "renegade", "human,elf");

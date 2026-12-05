@@ -31,6 +31,7 @@
 // case that needs 0.37.0 starts with FA03_REQUIRE_INTEGRATED(), which returns with a MESSAGE; the cases that check the
 // spec's arithmetic against the reference's vectors (fa_03_checks.hpp's fa03_f) run either way.
 
+#include <array>
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
@@ -51,7 +52,7 @@
 #include "p5_11a_api.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_FA03_API 1
+#define UNMAPPED_FA03_API 1
 
 namespace fa03api {
 
@@ -449,6 +450,12 @@ inline std::string guild_block(const std::string& path, std::int64_t guild);
 inline std::string world_without_guilds(std::uint64_t seed, std::int64_t size, const wd::ContentSet& content,
                                         const std::string& tag);
 inline std::vector<std::string> seam_problems(const wd::ContentSet& content);
+// Added at integration (13.3, P4-05 4.4): (event, kind, group) per browser entry, a group's word, the browser's
+// search as (type, id), and (id, kind, name) per faction row.
+inline std::vector<std::array<std::int64_t, 3>> browser_groups(const std::string& path);
+inline std::string group_word(std::int64_t group);
+inline std::vector<std::pair<std::int64_t, std::int64_t>> search(const std::string& path, const std::string& query);
+inline std::vector<std::pair<std::pair<std::int64_t, std::int64_t>, std::string>> factions(const std::string& path);
 
 }  // namespace fa03api
 
@@ -468,6 +475,12 @@ inline std::string world_without_guilds(std::uint64_t, std::int64_t, const wd::C
     return {};
 }
 inline std::vector<std::string> seam_problems(const wd::ContentSet&) { return {}; }
+inline std::vector<std::array<std::int64_t, 3>> browser_groups(const std::string&) { return {}; }
+inline std::string group_word(std::int64_t) { return {}; }
+inline std::vector<std::pair<std::int64_t, std::int64_t>> search(const std::string&, const std::string&) { return {}; }
+inline std::vector<std::pair<std::pair<std::int64_t, std::int64_t>, std::string>> factions(const std::string&) {
+    return {};
+}
 }  // namespace fa03api
 #endif
 

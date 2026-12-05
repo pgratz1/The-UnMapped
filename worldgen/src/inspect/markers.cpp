@@ -993,7 +993,8 @@ public:
     }
 
 private:
-    // 1..5 x declining x capital at 0..19, then 8..11 at 20..23; anything
+    // 1..5 x declining x capital at 0..19, then 8..11 at 20..23, mine 24,
+    // tower 25, shrine to sanctum 26..28, artifact 29, guild house 30; anything
     // else is refused by marker_glyph before a slot is needed.
     static std::size_t slot_of(GlyphKey key) {
         if (key.base >= 1 && key.base <= 5) {
@@ -1014,10 +1015,13 @@ private:
         if (key.base == GLYPH_ARTIFACT && !key.declining && !key.capital) {
             return 29U;  // P5-11 11.1
         }
+        if (key.base == GLYPH_GUILD_HOUSE && !key.declining && !key.capital) {
+            return 30U;  // FA-03 13.4: the guild house
+        }
         (void)marker_glyph(key);  // throws its FatalError
         draw_fatal("no glyph for base " + num(key.base));
     }
-    std::array<std::optional<Glyph>, 30> glyphs_;
+    std::array<std::optional<Glyph>, 31> glyphs_;
 };
 
 class Canvas {
