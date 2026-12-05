@@ -766,6 +766,11 @@ def year_dump(h, y):
     for r in sorted((r for r in h.relations if r[4] == "hidden_in" and r[5] <= y and (r[6] is None or y < r[6])),
                     key=lambda r: (r[1], r[3], r[5])):
         out.append("hidden %d %d %d" % (r[1], r[3], r[5]))
+    # FA-03 13.2 (after every earlier line of D(Y)): `chapter <g> <u> <since>` per chapter row in force, ascending
+    # (g, u); no such row exists before 0.37.0
+    for r in sorted((r for r in h.relations if r[4] == "chapter" and r[5] <= y and (r[6] is None or y < r[6])),
+                    key=lambda r: (r[1], r[3], r[5])):
+        out.append("chapter %d %d %d" % (r[1], r[3], r[5]))
     return ("\n".join(out) + "\n").encode("ascii")
 
 
@@ -1206,7 +1211,7 @@ def fixture_ddl():
 def fixture_meta(meta):
     """READINGS F5: a 0.27.0 fixture is the 0.26.0 one with meta generator_version 0.27.0 and schema_version 12."""
     if r7():
-        meta = dict(meta, generator_version=prr.GENERATOR_VERSION, schema_version="17" if prr.V17 else "16" if prr.V15 else "15" if prr.V12 else "14" if prr.V11 else "13" if prr.V10 else "12")
+        meta = dict(meta, generator_version=prr.GENERATOR_VERSION, schema_version="18" if prr.V18 else "17" if prr.V17 else "16" if prr.V15 else "15" if prr.V12 else "14" if prr.V11 else "13" if prr.V10 else "12")
     return meta
 
 

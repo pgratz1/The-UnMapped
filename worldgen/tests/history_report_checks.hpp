@@ -527,10 +527,10 @@ inline void check_invariants(const db::WorldReader& r, const std::string& summar
     // P5-02 12.4, 12.5 (v4): [monsters] and [sites] after [present]; P5-03 17.2 (v5): [peoples] after [sites]
     const std::vector<std::string> heads_s = {"[settings]", "[ages]",     "[chronicle]", "[civilizations]",
                                               "[present]",  "[monsters]", "[sites]",     "[peoples]", "[alliances]",
-                                              "[vassalage]", "[figures]", "[pantheon]", "[faiths]", "[artifacts]", "[stats]"};   // P5-04 10.2; FA-01 16.1, P5-06 10.2
+                                              "[vassalage]", "[figures]", "[pantheon]", "[faiths]", "[guilds]", "[artifacts]", "[stats]"};   // P5-04 10.2; FA-01 16.1, P5-06 10.2
     const std::vector<std::string> heads_f = {"[settings]", "[ages]",    "[phases]", "[chronicle]", "[civilizations]",
                                               "[present]",  "[monsters]", "[sites]",  "[peoples]", "[alliances]",
-                                              "[vassalage]", "[figures]", "[pantheon]", "[faiths]", "[artifacts]", "[stats]"};
+                                              "[vassalage]", "[figures]", "[pantheon]", "[faiths]", "[guilds]", "[artifacts]", "[stats]"};
     for (const std::string* text : {&summary, &full}) {
         const bool is_full = text == &full;
         CAPTURE(is_full);
@@ -543,7 +543,7 @@ inline void check_invariants(const db::WorldReader& r, const std::string& summar
         const std::vector<std::string> lines = lines_of(*text);
         REQUIRE(lines.size() >= 2U);
         // r19 25.1: the header is v2 (tested on the text: the spec names no library constant for it)
-        CHECK(lines[0] == "# worldgen history v17");   // P5-02 12.1; P5-03 17.1; P5-03a 9.1
+        CHECK(lines[0] == "# worldgen history v18");   // P5-02 12.1; P5-03 17.1; P5-03a 9.1
         CHECK(lines[1] == (is_full ? "level = full" : "level = summary"));
         std::vector<std::string> got_heads;
         for (const std::string& l : lines) {

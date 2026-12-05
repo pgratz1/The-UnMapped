@@ -1,9 +1,9 @@
-# The six guilds (spec FA-03 10.4). Generator 0.37.0. Interim starting values,
-# to calibrate (FA-03 16.3).
+# The six guilds (spec FA-03 10.4). Generator 0.37.0. Calibrated values (FA-03 16.3;
+# docs/reviews/fa-03-calibration.md).
 [history.guilds]
 enabled = 1
-found_permille = 4
-founder_skill_min = 780
+found_permille = 200
+founder_skill_min = 600
 founder_battles_min = 3
 founder_slain_min = 1
 grow_permille = 8
@@ -13,6 +13,6 @@ spread_permille = 12
 spread_step_max = 2
 word_permille = 2
 word_years = 300
-drive_permille = 2
-drive_motive_permille = { just = 1000, dark = 2000, war = 1500 }
+drive_permille = 1
+drive_motive_permille = { just = 0, dark = 3000, war = 1000 }
 return_years = 300

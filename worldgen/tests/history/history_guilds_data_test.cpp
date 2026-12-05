@@ -200,8 +200,8 @@ TEST_CASE("FA-03 10.2: the data checks of the guild kind, with their messages") 
     // guilds_sides: three dark
     CHECK(any_has(one("company", "side", "side = \"dark\""), "guild sides are not two bright, two dark and two both"));
     // guild_window
-    CHECK(any_has(one("coven", "open_permille", "open_permille = 700"),
-                  "guild coven open_permille 700 is not below late_permille 700"));
+    CHECK(any_has(one("coven", "open_permille", "open_permille = 920"),   // the calibrated late_permille (16.3)
+                  "guild coven open_permille 920 is not below late_permille 920"));
     // guild_founder (an unknown word, and `recorded`, which no definition may list)
     CHECK(any_has(one("thieves", "founders", "founders = [\"exile\", \"spy\"]"), "guild thieves founder spy is unknown"));
     CHECK(any_has(one("assassins", "founders", "founders = [\"recorded\"]"), "guild assassins founder recorded is unknown"));

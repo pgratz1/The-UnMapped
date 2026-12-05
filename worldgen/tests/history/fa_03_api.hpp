@@ -355,7 +355,7 @@ inline std::map<std::int64_t, std::pair<std::int64_t, std::int64_t>> windows_of(
 }
 
 // Contents (cached): the shipped content (0.37.0 game/data), guilds-small, guilds-forced and zero over it.
-inline const wd::ContentSet& shipped() { return conflict_test::shipped(); }
+inline const wd::ContentSet& shipped() { return chrono_test::shipped_guilds(); }   // guilds on (integration part 2)
 inline const wd::ContentSet& small_content() {
     static const wd::ContentSet c = guild_content(shipped(), fixture("guilds-small"));
     return c;

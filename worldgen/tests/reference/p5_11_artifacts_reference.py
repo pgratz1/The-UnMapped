@@ -2273,7 +2273,7 @@ def split_e3(res, problems):
 
 def table_hash(name, rows):
     pchr = __import__("p3_chronology_reference")
-    cols = dict(_pcr().COLUMNS, artifact_kind=8, artifact=14, artifact_holding=14, figure=19, god=6, faction=13)
+    cols = dict(_pcr().COLUMNS, artifact_kind=8, artifact=14, artifact_holding=14, figure=19, god=6, faction=getattr(_pcr().pe, "FACTION_COLUMNS", 13))   # 14 at 0.37.0
     n = cols.get(name, len(rows[0]) if rows else 1)
     return pchr.table_hash(n, [tuple(r) for r in rows])
 

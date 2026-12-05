@@ -100,22 +100,32 @@ OLD_RUIN_YEARS = 1500   # P5-06 25.1 (e)
 
 
 def v027():
-    return GENERATOR_VERSION in ("0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0")
+    return GENERATOR_VERSION in ("0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0")
 
 
 def v030():
     """P5-08 11.1: shrines (kind 5), temples (6) and sanctums (7) are marker entries (the options are all on)."""
-    return GENERATOR_VERSION in ("0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0")
+    return GENERATOR_VERSION in ("0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0")
 
 
 def v031():
     """P5-11 11.1: glyph 24, the artifacts of artifacts_placed(Y), drawn last (the options are all on)."""
-    return GENERATOR_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0")
+    return GENERATOR_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0")
+
+
+def v037():
+    """FA-03 9 item 1, 13.4: glyph 25 (guild houses, site kind 8, at (+7, -7) of their settlement) and the viewer's
+    draw order (towers on top)."""
+    return GENERATOR_VERSION == "0.37.0"
+
+
+HOUSE_GLYPH = 25   # FA-03 13.4
+HOUSE_FILL = (190, 120, 50)   # MARKER_GUILD_HOUSE (reading K10: the spec gives no colour or cells)
 
 
 def site_kinds():
     """The site kinds that are marker entries: none before 0.26.0, mines at 0.26.0, mines and towers at 0.27.0."""
-    return (3, 4, 5, 6, 7) if v030() else (3, 4) if v027() else (3,) if GENERATOR_VERSION == "0.26.0" else ()
+    return (3, 4, 5, 6, 7, 8) if v037() else (3, 4, 5, 6, 7) if v030() else (3, 4) if v027() else (3,) if GENERATOR_VERSION == "0.26.0" else ()
 # Glyph and colour rules: "p4-05" (default) is P4-05 r1 12.1 F3 (ruin radius 4, a thick X; faded radius 3 with a
 # halo around its fill) and F5 (plague ring (0, 190, 120)); "p4-04" is P4-04 r2 5.3 and 3.4 as first recorded
 # (`--rules p4-04 golden -` reproduces the 0.23.0 file of P5-02 byte for byte).
@@ -171,6 +181,9 @@ def use_version(v):
     elif v == "0.35.0":   # FA-01a: no marker change (kinds 121 to 128 plain, no glyph), report v16
         GENERATOR_VERSION = "0.35.0"
         prr.use_version("0.35.0")
+    elif v == "0.37.0":   # FA-03 9 item 1, 13.4: glyph 25 and the draw order (towers on top), report v18
+        GENERATOR_VERSION = "0.37.0"
+        prr.use_version("0.37.0")
     elif v == "0.36.0":   # FA-02 13.4: no marker change (kinds 129 to 131 plain; a refuge is a kind 7 site), report v17
         GENERATOR_VERSION = "0.36.0"
         prr.use_version("0.36.0")
@@ -178,7 +191,7 @@ def use_version(v):
         GENERATOR_VERSION = "0.30.0"
         prr.use_version("0.30.0")
     elif v not in ("0.27.0", "0.28.0"):
-        raise SystemExit("--version: 0.22.0 to 0.36.0")
+        raise SystemExit("--version: 0.22.0 to 0.37.0")
 WORLD_CASES = tl.WORLD_CASES
 
 READINGS = """
@@ -230,6 +243,10 @@ K6  P5-06 25.1 (e): an old ruin is an entry with status 3 at Y, R(s) != -1 (3.3)
     `faded` (the dump's type word), its status, ruined year and ruin event stay a ruin's; the option `faded` and
     draw position (3) apply as to a status 4 entry. Invariant 3 accordingly.
 K8  P5-08 11.1: the grids of glyphs 21 to 23 are read from the engine (cross, house, diamond: the spec gives no cells).
+K10 FA-03 13.4: glyph 25's grid and fill colour are read from the engine (the spec names neither).
+K11 FA-03 9 item 1 lists, from the bottom, "settlements and their existing glyphs, temples and shrines, guild houses,
+    artifacts, towers"; mines and sanctums are read as existing glyphs that keep their place (pass 5, between ruins
+    and standing settlements), and shrines and temples move above the standing settlements (the engine's reading).
 K7  P5-06 25.1 (e) "the year list gains the years R(s) + 1500 <= E of every ruin": R(s) of every settlement ever
     ruined (M11), the fixtures' faded rows included.
 """
@@ -258,7 +275,7 @@ def event_symbol(key):
     """key: bytes. P5-06 11.1: battle_led is a battle at 0.27.0."""
     if key == b"battle_led" and v027():
         return BATTLE
-    if key == b"hold_lost" and GENERATOR_VERSION in ("0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0"):   # P5-07 11.1: a lost hold is a sack's symbol
+    if key == b"hold_lost" and GENERATOR_VERSION in ("0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0"):   # P5-07 11.1: a lost hold is a sack's symbol
         return SACK
     return SYMBOL_KEYS.get(key, PLAIN)
 
@@ -565,6 +582,17 @@ def glyph(base, declining=False, capital=False):
                 elif d < 2:
                     put(dx, dy, 2)
         return radius, halo(radius, cells)
+    if base == HOUSE_GLYPH and v037() and not declining and not capital:
+        # FA-03 13.4, reading K10 (the grid is the engine's: a banner on a pole): ink at dx = -1, -2 <= dy <= 2; fill
+        # at dx 0 and 1, -2 <= dy <= 0; ink at (2, -2 .. 0); then the halo rule; radius 3
+        radius, n = 3, 7
+        cells = [0] * (n * n)
+        for dy in range(-2, 3):
+            cells[(dy + radius) * n - 1 + radius] = 3
+        for dy in range(-2, 1):
+            for dx, c in ((0, 2), (1, 2), (2, 3)):
+                cells[(dy + radius) * n + dx + radius] = c
+        return radius, halo(radius, cells)
     if base == ARTIFACT_GLYPH and v031() and not declining and not capital:   # P5-11 11.1
         radius, n = 3, 7
         cells = [0] * (n * n)
@@ -687,18 +715,32 @@ def draw_list(m, colours):
     out += [(s["x"], s["y"], (8, False, False), None) for s in ss if s["type"] == "ruin"]
     # P5-04 r3 11.3: the mines between ruins and standing settlements, ascending site id
     # P5-06 11.4: the towers among them (ascending site id), each at its offset
-    for x in sorted(m.get("sites", ()), key=lambda x: x["site"]):
-        dx, dy = site_offset(x)
-        key, col = {4: ((TOWER_GLYPH, False, False), TOWER_FILL), 5: ((SHRINE_GLYPH, False, False), SHRINE_FILL),
-                    6: ((TEMPLE_GLYPH, False, False), TEMPLE_FILL),
-                    7: ((SANCTUM_GLYPH, False, False), SANCTUM_FILL)}.get(x["kind"], ((MINE_GLYPH, False, False),
-                                                                                       MINE_FILL))
-        out.append((x["x"] + dx, x["y"] + dy, key, col))
+    def sites(kinds):
+        o = []
+        for x in sorted(m.get("sites", ()), key=lambda x: x["site"]):
+            if kinds is not None and x["kind"] not in kinds:
+                continue
+            dx, dy = site_offset(x)
+            key, col = {4: ((TOWER_GLYPH, False, False), TOWER_FILL), 5: ((SHRINE_GLYPH, False, False), SHRINE_FILL),
+                        6: ((TEMPLE_GLYPH, False, False), TEMPLE_FILL),
+                        7: ((SANCTUM_GLYPH, False, False), SANCTUM_FILL),
+                        8: ((HOUSE_GLYPH, False, False), HOUSE_FILL)}.get(x["kind"], ((MINE_GLYPH, False, False),
+                                                                                      MINE_FILL))
+            o.append((x["x"] + dx, x["y"] + dy, key, col))
+        return o
+    # FA-03 9 item 1 (reading K11): from the bottom, the settlements with their existing glyphs (mines and sanctums
+    # keep their place between ruins and standing settlements), then shrines and temples, guild houses, artifacts and
+    # the towers on top; before 0.37.0 every site there and the artifacts last
+    out += sites((3, 7) if v037() else None)
     out += [(s["x"], s["y"], glyph_of(s), fill(s)) for s in ss if s["type"] == "standing" and not s["capital"]]
     out += [(s["x"], s["y"], glyph_of(s), fill(s)) for s in ss if s["type"] == "standing" and s["capital"]]
+    if v037():
+        out += sites((5, 6)) + sites((8,))
     for a in m.get("artifacts", ()):   # P5-11 11.1: above everything else; one glyph cell above a place with a settlement
         out.append((a["x"], a["y"] - (SITE_OFFSET if a["settlement"] else 0), (ARTIFACT_GLYPH, False, False),
                     ARTIFACT_FILL))
+    if v037():
+        out += sites((4,))
     return out
 
 

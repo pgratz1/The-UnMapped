@@ -79,7 +79,7 @@ std::vector<GCase> golden() {
 
 std::size_t columns(const std::string& t) {
     if (t == "god") return 6U;
-    if (t == "faction") return 13U;
+    if (t == "faction") return 14U;   // schema 18: subkind (FA-03 12.1)
     if (t == "figure") return 19U;
     return engine_test::columns_of(t);
 }

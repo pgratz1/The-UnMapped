@@ -139,9 +139,9 @@ geo-seed-0-512 table beast_population 6ec28b68c2e05629d8301e0403a489d91ef1d74cc8
 geo-seed-0-512 table civilization 9e1542429de07bac083e45a621b46bc7a3940d72c4c8943b66cdc681b7d0641c
 geo-seed-0-512 table event 72983e9f80e2ea3df6fe0ee3d4e0ca4edb88e5aea6c6cb98510e3ec732863022
 geo-seed-0-512 table event_cause 2ee0dfec4e1d6fd975f8669600643e1218a8c8d36950bd5b6ac94b54c8047bd6
-geo-seed-0-512 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-geo-seed-0-512 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-geo-seed-0-512 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+geo-seed-0-512 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+geo-seed-0-512 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+geo-seed-0-512 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 geo-seed-0-512 table event_participant 3556cc2c350e02a8f0b1bd8a74c66bbfe37430c6e61301de20e63683e0d64b29
 geo-seed-0-512 table event_value 55aaafca94003db1548786ffc2951230a3f9658a28c267ee082b5d9e6d59ea95
 geo-seed-0-512 table monster c94d1e097e06e4bc1899bfa46f92b376091a7876ebcd8e1197691b9b6cd320f2
@@ -294,6 +294,10 @@ geo-seed-0-512 report events_overlord_defended = 0
 geo-seed-0-512 report events_cult_hidden = 0
 geo-seed-0-512 report events_faith_changed = 0
 geo-seed-0-512 report events_cult_uncovered = 0
+geo-seed-0-512 report events_guild_founded = 0
+geo-seed-0-512 report events_chapter_opened = 0
+geo-seed-0-512 report events_guild_driven_out = 0
+geo-seed-0-512 report events_guild_house_moved = 0
 geo-seed-0-512 report civilizations = 6
 geo-seed-0-512 report civilizations_alive = 6
 geo-seed-0-512 report settlements = 41
@@ -1040,9 +1044,9 @@ geo-seed-42-512 table beast_population f63addaf4462047998c076016137acd64cf211aec
 geo-seed-42-512 table civilization 0e8a0311bfe24ae590ea257a35398165f7660e04b2d0afdc36532d0a5e7622b5
 geo-seed-42-512 table event 55d6a5eb9aa38392471cd895633f65053c0fe1e21f2d7d2df4c6c2118730ec8d
 geo-seed-42-512 table event_cause 01cf48eaead15778fdb2020f00c29483ef97d9ef9c60a4d3871ae8e41a02963d
-geo-seed-42-512 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-geo-seed-42-512 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-geo-seed-42-512 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+geo-seed-42-512 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+geo-seed-42-512 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+geo-seed-42-512 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 geo-seed-42-512 table event_participant 4358b3df68c92aafa4b3992f76c3362e9af9e79d90a3005f860416ff84ff9b7c
 geo-seed-42-512 table event_value f7f2234abdcfc5b116a12aa3a6b2c0eda5b6f38f9bd6f6f67985918a7d83de1f
 geo-seed-42-512 table monster 23f2c101243938de418d136b621d5eeaa6eb21daf1503474b1c5d82429ebd602
@@ -1195,6 +1199,10 @@ geo-seed-42-512 report events_overlord_defended = 1
 geo-seed-42-512 report events_cult_hidden = 0
 geo-seed-42-512 report events_faith_changed = 0
 geo-seed-42-512 report events_cult_uncovered = 0
+geo-seed-42-512 report events_guild_founded = 0
+geo-seed-42-512 report events_chapter_opened = 0
+geo-seed-42-512 report events_guild_driven_out = 0
+geo-seed-42-512 report events_guild_house_moved = 0
 geo-seed-42-512 report civilizations = 11
 geo-seed-42-512 report civilizations_alive = 10
 geo-seed-42-512 report settlements = 69
@@ -2558,9 +2566,9 @@ geo-phrase-512 table beast_population b0557fa13e7530334cdbd1a6c73b7689b59661b940
 geo-phrase-512 table civilization dec8c06c8cdf15fec1465216f529890769f806c080f75d06593228cb0336f919
 geo-phrase-512 table event 1b045de3cef04c55f4260220c3d6aa7c52c416d8719fea3689a3af36cd20c3d6
 geo-phrase-512 table event_cause 5ec37e5f7c5f57bbb3adea98ed5386480f21d803499120f7a559c9bacb29e7c7
-geo-phrase-512 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-geo-phrase-512 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-geo-phrase-512 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+geo-phrase-512 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+geo-phrase-512 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+geo-phrase-512 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 geo-phrase-512 table event_participant a2b73ebdc47aa37b34d0a5152714bb32bfc76a6a328814c33ed91d0e3fbd8193
 geo-phrase-512 table event_value b25f75312c485b045c0b731bfaac2a3d77708a1a26a12cffe823f4cb1a4dac82
 geo-phrase-512 table monster b41951dc8699b7a540dc558f442f312e0dfd31c5f68f2f722915d50161615944
@@ -2713,6 +2721,10 @@ geo-phrase-512 report events_overlord_defended = 0
 geo-phrase-512 report events_cult_hidden = 4
 geo-phrase-512 report events_faith_changed = 0
 geo-phrase-512 report events_cult_uncovered = 2
+geo-phrase-512 report events_guild_founded = 0
+geo-phrase-512 report events_chapter_opened = 0
+geo-phrase-512 report events_guild_driven_out = 0
+geo-phrase-512 report events_guild_house_moved = 0
 geo-phrase-512 report civilizations = 7
 geo-phrase-512 report civilizations_alive = 7
 geo-phrase-512 report settlements = 44
@@ -3670,9 +3682,9 @@ geo-seed-1-1024 table beast_population 4e211042b7d3528f468964d07a7b74aac0ea738b0
 geo-seed-1-1024 table civilization 0b155b0e97a876fe4b0096b96ba887b7fc9c8e4166b5d1f5e11e23432a3fe949
 geo-seed-1-1024 table event a2f52c3b4b5818abb20deda0f52cdc4804799799a50535bd772f23da5d8d9630
 geo-seed-1-1024 table event_cause 46add3a96c656da5489a56c64e21b6490b6bd42782332c656fd6fd8331c64e76
-geo-seed-1-1024 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-geo-seed-1-1024 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-geo-seed-1-1024 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+geo-seed-1-1024 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+geo-seed-1-1024 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+geo-seed-1-1024 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 geo-seed-1-1024 table event_participant cd4ee331d093a62f23ffbd9a7ae228a809616ec859205337c9590b2daae25c66
 geo-seed-1-1024 table event_value 5808b6d2632b683baa1dff7c2314d27b17963c44055c7afbabcf916066a17cff
 geo-seed-1-1024 table monster e3a5dc15e411cc35c5f43f3a86fcea2e57aaeea65bb8d6a10ec6abffaa6eaa0c
@@ -3825,6 +3837,10 @@ geo-seed-1-1024 report events_overlord_defended = 0
 geo-seed-1-1024 report events_cult_hidden = 1
 geo-seed-1-1024 report events_faith_changed = 0
 geo-seed-1-1024 report events_cult_uncovered = 0
+geo-seed-1-1024 report events_guild_founded = 0
+geo-seed-1-1024 report events_chapter_opened = 0
+geo-seed-1-1024 report events_guild_driven_out = 0
+geo-seed-1-1024 report events_guild_house_moved = 0
 geo-seed-1-1024 report civilizations = 12
 geo-seed-1-1024 report civilizations_alive = 10
 geo-seed-1-1024 report settlements = 112
@@ -4961,9 +4977,9 @@ hist-span-2000-512 table beast_population 78666b1c4dd82889536a9fbb1b403f92f1c46a
 hist-span-2000-512 table civilization 3571025f74b4ec1aaef76e2c18728bf065e3abb580205815763ad1e431361f98
 hist-span-2000-512 table event c7115e0d2d91129fa6b7e56ff6980aebe5ec3cda32f9e5e49b3498a32c34df25
 hist-span-2000-512 table event_cause b536abf31506a4758f1755254cc88649e90112567352aa74f89242221e9e803d
-hist-span-2000-512 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-hist-span-2000-512 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-hist-span-2000-512 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+hist-span-2000-512 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+hist-span-2000-512 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+hist-span-2000-512 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 hist-span-2000-512 table event_participant d7504a0773c43421520fe6562f7b347ce17d4433f54a1ebb23f3f36818208de1
 hist-span-2000-512 table event_value 9ff82d590d609922ef7fbb89c3fc8217cc63bcb3d93b32989b521194ddf8ce95
 hist-span-2000-512 table monster 87be96e858d81d1433d4757b7ee14d30819f5265adb019c42d5bf62ed4d59f24
@@ -5116,6 +5132,10 @@ hist-span-2000-512 report events_overlord_defended = 0
 hist-span-2000-512 report events_cult_hidden = 0
 hist-span-2000-512 report events_faith_changed = 0
 hist-span-2000-512 report events_cult_uncovered = 0
+hist-span-2000-512 report events_guild_founded = 0
+hist-span-2000-512 report events_chapter_opened = 0
+hist-span-2000-512 report events_guild_driven_out = 0
+hist-span-2000-512 report events_guild_house_moved = 0
 hist-span-2000-512 report civilizations = 7
 hist-span-2000-512 report civilizations_alive = 6
 hist-span-2000-512 report settlements = 34
@@ -5557,9 +5577,9 @@ hist-races-elf-orc-1024 table beast_population 155ccffa90d05fbf16ce4c8393cc97c90
 hist-races-elf-orc-1024 table civilization 75dab90c7789f87553df38ff1f233e56dc55db0339d73588eee474acbaf405ba
 hist-races-elf-orc-1024 table event 78cbfc88923c5d914becc072008bb29b659f8a724be5de15e9bb08d282e8e5a8
 hist-races-elf-orc-1024 table event_cause ce3c58b6df56d4debe59bfcf8b0de8f687ec9cb383317de3345193b4c79770d0
-hist-races-elf-orc-1024 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-hist-races-elf-orc-1024 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-hist-races-elf-orc-1024 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+hist-races-elf-orc-1024 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+hist-races-elf-orc-1024 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+hist-races-elf-orc-1024 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 hist-races-elf-orc-1024 table event_participant 0f2f407123ecbf07190037acbf7b8fc0841809ef0e51e606bb2305ca602eb62c
 hist-races-elf-orc-1024 table event_value 08bda2c05dfb03e42a2023cbf4f9ca452c278e1b6d5720ec1ee1a954c3d57cfc
 hist-races-elf-orc-1024 table monster 52253450a1baeb45db5b2d084cab5ea81ac3694b801e09e8814957cb848b35eb
@@ -5712,6 +5732,10 @@ hist-races-elf-orc-1024 report events_overlord_defended = 0
 hist-races-elf-orc-1024 report events_cult_hidden = 0
 hist-races-elf-orc-1024 report events_faith_changed = 0
 hist-races-elf-orc-1024 report events_cult_uncovered = 0
+hist-races-elf-orc-1024 report events_guild_founded = 0
+hist-races-elf-orc-1024 report events_chapter_opened = 0
+hist-races-elf-orc-1024 report events_guild_driven_out = 0
+hist-races-elf-orc-1024 report events_guild_house_moved = 0
 hist-races-elf-orc-1024 report civilizations = 3
 hist-races-elf-orc-1024 report civilizations_alive = 3
 hist-races-elf-orc-1024 report settlements = 50
@@ -6143,9 +6167,9 @@ hist-dense-1024 table beast_population a64e59fc820aa66dc2c5143bb219a6fcb919b1e31
 hist-dense-1024 table civilization c0758ba014e6aaa75593f9f4ac10dfc66a811da8e87eeaae0eb4cfff5d80fe0c
 hist-dense-1024 table event 71cd641c6f5ea90c9b1f65051f9d30a8f8bb2e2660df43f2ab0d4055a9502512
 hist-dense-1024 table event_cause 4d3cca9de1c742287d16c775f620e99eea4e461d2cc48b5aea2b025b1c2f114e
-hist-dense-1024 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-hist-dense-1024 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-hist-dense-1024 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+hist-dense-1024 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+hist-dense-1024 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+hist-dense-1024 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 hist-dense-1024 table event_participant bac6d3777a86546729d955b736af7373aea452731521ef74c2bc482c575f4b23
 hist-dense-1024 table event_value a082ff3207cac14c0bc9c98a2f6ea7491fd84bf3bae2ae7c75d5fb0258eeb0ac
 hist-dense-1024 table monster eaef3f7fde55e43880ac71696900d0bb36180029994161f9755688a3f975e245
@@ -6298,6 +6322,10 @@ hist-dense-1024 report events_overlord_defended = 0
 hist-dense-1024 report events_cult_hidden = 1
 hist-dense-1024 report events_faith_changed = 0
 hist-dense-1024 report events_cult_uncovered = 1
+hist-dense-1024 report events_guild_founded = 0
+hist-dense-1024 report events_chapter_opened = 0
+hist-dense-1024 report events_guild_driven_out = 0
+hist-dense-1024 report events_guild_house_moved = 0
 hist-dense-1024 report civilizations = 9
 hist-dense-1024 report civilizations_alive = 7
 hist-dense-1024 report settlements = 108
@@ -7547,9 +7575,9 @@ hist-conflict-42-1024 table beast_population e55480ea683ff6ac392f8845428aab9cd9b
 hist-conflict-42-1024 table civilization 56d6ad8e8578357f12e3f3a8645ffe2a55cf6e778335548c59a04207e19ebc7e
 hist-conflict-42-1024 table event 3b4cedf2bb99a842b61eaf9eed2a4206124d92130610484d634650e71e69070a
 hist-conflict-42-1024 table event_cause 0879f4028866fed1a1d93305f9886059a9f450f2ef99a91e7737346ce423db54
-hist-conflict-42-1024 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-hist-conflict-42-1024 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-hist-conflict-42-1024 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+hist-conflict-42-1024 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+hist-conflict-42-1024 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+hist-conflict-42-1024 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 hist-conflict-42-1024 table event_participant 7b79a8208839c4c9278439e6e53cc71b0b04d3645d905898be8d16131d6e3261
 hist-conflict-42-1024 table event_value d278855bc17d7daec77537a1f240b2fb7a5491f226054789975114047a408efd
 hist-conflict-42-1024 table monster 826763759ef767e7ed41d4093ad598e7c82ccc50162bf3c88a12931665f0f29a
@@ -7702,6 +7730,10 @@ hist-conflict-42-1024 report events_overlord_defended = 0
 hist-conflict-42-1024 report events_cult_hidden = 0
 hist-conflict-42-1024 report events_faith_changed = 0
 hist-conflict-42-1024 report events_cult_uncovered = 0
+hist-conflict-42-1024 report events_guild_founded = 0
+hist-conflict-42-1024 report events_chapter_opened = 0
+hist-conflict-42-1024 report events_guild_driven_out = 0
+hist-conflict-42-1024 report events_guild_house_moved = 0
 hist-conflict-42-1024 report civilizations = 12
 hist-conflict-42-1024 report civilizations_alive = 11
 hist-conflict-42-1024 report settlements = 92
@@ -8666,9 +8698,9 @@ hist-conflict-turbulent-512 table beast_population ec3ae3bc5ff0f87f63254a2bad34d
 hist-conflict-turbulent-512 table civilization c9920ace4c5c3d7ec3732cf33822581254fc4ecb77383cbea832bb05b126d1b9
 hist-conflict-turbulent-512 table event f38d729a70b69e9702d94c90b0ae2f9421e847449c8cf115f143f11e1341f9e4
 hist-conflict-turbulent-512 table event_cause f3d612cbc2a0d9a07f3e56bc1d82fe240d0918c3dc51d66ca912d6fd9470df09
-hist-conflict-turbulent-512 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-hist-conflict-turbulent-512 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-hist-conflict-turbulent-512 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+hist-conflict-turbulent-512 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+hist-conflict-turbulent-512 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+hist-conflict-turbulent-512 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 hist-conflict-turbulent-512 table event_participant 04dc6289532df8bf26087b5f98a4b2ecb7f4212f43d0cf95ca89d82582c34692
 hist-conflict-turbulent-512 table event_value 176223fe0166a1311893b0279ca5916c737111cadd247364684e78995e78d4c5
 hist-conflict-turbulent-512 table monster b83a863db64b320eeb529c39d378701eb4248662e7b9e15a5c4e251277820c19
@@ -8821,6 +8853,10 @@ hist-conflict-turbulent-512 report events_overlord_defended = 0
 hist-conflict-turbulent-512 report events_cult_hidden = 2
 hist-conflict-turbulent-512 report events_faith_changed = 1
 hist-conflict-turbulent-512 report events_cult_uncovered = 0
+hist-conflict-turbulent-512 report events_guild_founded = 0
+hist-conflict-turbulent-512 report events_chapter_opened = 0
+hist-conflict-turbulent-512 report events_guild_driven_out = 0
+hist-conflict-turbulent-512 report events_guild_house_moved = 0
 hist-conflict-turbulent-512 report civilizations = 11
 hist-conflict-turbulent-512 report civilizations_alive = 10
 hist-conflict-turbulent-512 report settlements = 77
@@ -10899,9 +10935,9 @@ hist-conflict-civs4-512 table beast_population 2a64c41335771527ccfcbb92a95b718e9
 hist-conflict-civs4-512 table civilization 886225c5a9ad40d21e0ebb090935107fe0841d4f2085ce2dbff0386b74fd5c91
 hist-conflict-civs4-512 table event c3f6eff74dad009651b7f530a47ce5585defd2eb064454d2444de003e4272cd6
 hist-conflict-civs4-512 table event_cause 3439eee55af95c50be0c5097bf15f521e2e9901da62697ea86141129a064f964
-hist-conflict-civs4-512 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-hist-conflict-civs4-512 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-hist-conflict-civs4-512 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+hist-conflict-civs4-512 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+hist-conflict-civs4-512 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+hist-conflict-civs4-512 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 hist-conflict-civs4-512 table event_participant 0325ef5ac2ee9bfbd7da9edb6f4071c2ed85b7043a3b9c42354a827f018c7c06
 hist-conflict-civs4-512 table event_value 5cbd99c9a68da10830f09779b7929948f0e7ad61906a70a5f98e620bbf8fda44
 hist-conflict-civs4-512 table monster 46bcff899d63b45a5dbf953843e729300f2841761cfa7fcd8e34d7d484329aaf
@@ -11054,6 +11090,10 @@ hist-conflict-civs4-512 report events_overlord_defended = 2
 hist-conflict-civs4-512 report events_cult_hidden = 5
 hist-conflict-civs4-512 report events_faith_changed = 0
 hist-conflict-civs4-512 report events_cult_uncovered = 0
+hist-conflict-civs4-512 report events_guild_founded = 0
+hist-conflict-civs4-512 report events_chapter_opened = 0
+hist-conflict-civs4-512 report events_guild_driven_out = 0
+hist-conflict-civs4-512 report events_guild_house_moved = 0
 hist-conflict-civs4-512 report civilizations = 14
 hist-conflict-civs4-512 report civilizations_alive = 9
 hist-conflict-civs4-512 report settlements = 71
@@ -12993,9 +13033,9 @@ hist-conflict-flight table beast_population 6cf9031cd8366dd83689601b42b2b4cbddad
 hist-conflict-flight table civilization 1865d5fcb171dfbf9d80767793a968871666c4675cf89f4a0cb2f2a6ca777f8b
 hist-conflict-flight table event 41f411326e68dbc61c415698538448868aa3f08c956ecd1057774ebf21aca47e
 hist-conflict-flight table event_cause b89995cfabd19d500357b1e90d635993b932d99c590e02aa5212ffb637c95660
-hist-conflict-flight table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-hist-conflict-flight table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-hist-conflict-flight table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+hist-conflict-flight table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+hist-conflict-flight table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+hist-conflict-flight table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 hist-conflict-flight table event_participant a4f66c225b5cc183082b1c216e6bc6e5e597c06fc6ba06145ac5e8bbf58f364d
 hist-conflict-flight table event_value 5cee1894e7a7d1d93be1510133e7cda6a2058abb907e4ca490387aa81ce5d979
 hist-conflict-flight table monster fa0c438f8c9bc52d7a57dc981621408bf558e92e2ba5ced8b3e2c6a6bcd94b37
@@ -13148,6 +13188,10 @@ hist-conflict-flight report events_overlord_defended = 0
 hist-conflict-flight report events_cult_hidden = 4
 hist-conflict-flight report events_faith_changed = 0
 hist-conflict-flight report events_cult_uncovered = 2
+hist-conflict-flight report events_guild_founded = 0
+hist-conflict-flight report events_chapter_opened = 0
+hist-conflict-flight report events_guild_driven_out = 0
+hist-conflict-flight report events_guild_house_moved = 0
 hist-conflict-flight report civilizations = 9
 hist-conflict-flight report civilizations_alive = 6
 hist-conflict-flight report settlements = 51
@@ -14580,9 +14624,9 @@ hist-conflict-73-1024 table beast_population 9067926cc74d0bda7222b1e28239aaf893b
 hist-conflict-73-1024 table civilization 7bec974b28239302a0ea2e5c57a23e266473f97297599feb0c95cfce7f6383fd
 hist-conflict-73-1024 table event e21d6c2040de0bcb5ec0bc288a27af6d04dc9cada2bb935b7a4982171aa735be
 hist-conflict-73-1024 table event_cause b5cb161545bd6d891c25a50fd402adcd99419065aff09f46dd891474c252eb0b
-hist-conflict-73-1024 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-hist-conflict-73-1024 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-hist-conflict-73-1024 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+hist-conflict-73-1024 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+hist-conflict-73-1024 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+hist-conflict-73-1024 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 hist-conflict-73-1024 table event_participant 3e2a27ffac44f75c551aa9b57c89a09ee594073ef653ce6a5f5125cdd5d77278
 hist-conflict-73-1024 table event_value 08c7ab3991543932d1a20760ab837e3801935dc25698331ca5013fd1de680741
 hist-conflict-73-1024 table monster 67253940068e7b0ccc054dc3fcb040eecc3439c3ee7843ca97571d086d822960
@@ -14735,6 +14779,10 @@ hist-conflict-73-1024 report events_overlord_defended = 2
 hist-conflict-73-1024 report events_cult_hidden = 6
 hist-conflict-73-1024 report events_faith_changed = 2
 hist-conflict-73-1024 report events_cult_uncovered = 0
+hist-conflict-73-1024 report events_guild_founded = 0
+hist-conflict-73-1024 report events_chapter_opened = 0
+hist-conflict-73-1024 report events_guild_driven_out = 0
+hist-conflict-73-1024 report events_guild_house_moved = 0
 hist-conflict-73-1024 report civilizations = 19
 hist-conflict-73-1024 report civilizations_alive = 14
 hist-conflict-73-1024 report settlements = 188
@@ -17414,9 +17462,9 @@ syn-0 table beast_population 669c288f466f91bebe2d0bd33b9199ed35aaafbad30cca779ac
 syn-0 table civilization d1284d3ed4a72de5f03065e80a9bc4d3304f46a5bb8355d6f8423ee77aa861f2
 syn-0 table event 1ccf36b3d64e4645e8cf8967095dcc60de9ea224f1a5f3494e14a221d91e5a3f
 syn-0 table event_cause 63b9b8a20722044142b8939a28e8b3799fe722c505d065f346e208847170d31c
-syn-0 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-syn-0 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-syn-0 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+syn-0 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+syn-0 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+syn-0 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 syn-0 table event_participant b717c7ee393343bb3828999b3c76e4ca2adb614164d370d0f4093cb78a94b5ff
 syn-0 table event_value 55a15f5fb047177f59a8e7c1c749d26cbef5c69ffbff9aa3912fc4d7712ab63c
 syn-0 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
@@ -17569,6 +17617,10 @@ syn-0 report events_overlord_defended = 0
 syn-0 report events_cult_hidden = 0
 syn-0 report events_faith_changed = 0
 syn-0 report events_cult_uncovered = 0
+syn-0 report events_guild_founded = 0
+syn-0 report events_chapter_opened = 0
+syn-0 report events_guild_driven_out = 0
+syn-0 report events_guild_house_moved = 0
 syn-0 report civilizations = 6
 syn-0 report civilizations_alive = 6
 syn-0 report settlements = 15
@@ -17840,9 +17892,9 @@ syn-1 table beast_population eda880e9faf0341e0708e25eba9f4740d493d3054280446fa8f
 syn-1 table civilization 5669b841f0d2d47b48705022f61cbec1168eba7824cc09db3cd8c22a458c8783
 syn-1 table event 4b1a8e4672b070f32f9faf7a34e8920f6676f79c5f23e3e3a0c40a6fa5994c66
 syn-1 table event_cause b8adfb0dbd8f79507049144d832c483f857f8dcaf286d5ee87d64d4f0dc9f547
-syn-1 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-syn-1 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-syn-1 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+syn-1 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+syn-1 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+syn-1 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 syn-1 table event_participant 787960e4e55cf11196847df67a12b47ea6eb66e180a1c66c84234d6a83b81640
 syn-1 table event_value 548527d5d0bb0345b3fd82b99bad02f81cbe9e2eb6aa6b2c808879cf7a06628a
 syn-1 table monster 6de68e4e593dbe3fb0fbbcfafa31c468f746364a3b5048e1cd2b73ca26b29daa
@@ -17995,6 +18047,10 @@ syn-1 report events_overlord_defended = 0
 syn-1 report events_cult_hidden = 1
 syn-1 report events_faith_changed = 0
 syn-1 report events_cult_uncovered = 0
+syn-1 report events_guild_founded = 0
+syn-1 report events_chapter_opened = 0
+syn-1 report events_guild_driven_out = 0
+syn-1 report events_guild_house_moved = 0
 syn-1 report civilizations = 6
 syn-1 report civilizations_alive = 6
 syn-1 report settlements = 9
@@ -18582,9 +18638,9 @@ syn-2 table beast_population 8052c22ab6e767e14476e3c4184aaa6208570574854afe0226d
 syn-2 table civilization ce6284bb9b76fe409254f7c2f1cae88ebdd29f95e361266d787e94777b3b497e
 syn-2 table event c56ca5da0604bac00d3da4ad7e4e8f77955aed73ced016f7ef51b3056b43a6b2
 syn-2 table event_cause 01156baa6209d02fb8a5787b560ff2f2a28891cffbe0a9b7d861a8dbe01ea357
-syn-2 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-syn-2 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-syn-2 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+syn-2 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+syn-2 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+syn-2 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 syn-2 table event_participant 8d659950482ab62e9271e5a86f0e2fcf69bd89090700047ad4c873dd54dda115
 syn-2 table event_value 522fa77c9c2cfa5a80ee63cec1b856c9db6ad07407c4b5e50ec05048642e0d61
 syn-2 table monster 077fcc4e369ddd31e44cf927c0cf102e6f91e251635b33dfe62d1b17c7c720a8
@@ -18737,6 +18793,10 @@ syn-2 report events_overlord_defended = 0
 syn-2 report events_cult_hidden = 0
 syn-2 report events_faith_changed = 0
 syn-2 report events_cult_uncovered = 0
+syn-2 report events_guild_founded = 0
+syn-2 report events_chapter_opened = 0
+syn-2 report events_guild_driven_out = 0
+syn-2 report events_guild_house_moved = 0
 syn-2 report civilizations = 3
 syn-2 report civilizations_alive = 3
 syn-2 report settlements = 16
@@ -19046,9 +19106,9 @@ syn-3 table beast_population 0f9215e5d8334c962103bdfa017f71b80cd42f720f84e64567e
 syn-3 table civilization 98137cb8b29953d5e669425e544e0c466e98ace86f0dd98f8810ad5639f71f6e
 syn-3 table event 748373c463f609d141fa6c31c290c3c808402805199db2f0814dd80c1ccacbc1
 syn-3 table event_cause 42400e7583e8dd27cb68a29f24d9731c791ca0b8d810640559eb0625cb84ba4a
-syn-3 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-syn-3 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-syn-3 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+syn-3 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+syn-3 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+syn-3 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 syn-3 table event_participant dd97e4ed93b63d83d9d8f0f03dc3facc28cc80182cc7720efd754588c12993fd
 syn-3 table event_value 80f8aefad02bdd2cf1badb7fc0dfb764fcd03e3520548bc8eb4aaa2d916a6d66
 syn-3 table monster ca0056b77901b2d7bd5291a3169c20cffbf9f61419c25d042c30e53e127e6f2b
@@ -19201,6 +19261,10 @@ syn-3 report events_overlord_defended = 0
 syn-3 report events_cult_hidden = 0
 syn-3 report events_faith_changed = 0
 syn-3 report events_cult_uncovered = 0
+syn-3 report events_guild_founded = 0
+syn-3 report events_chapter_opened = 0
+syn-3 report events_guild_driven_out = 0
+syn-3 report events_guild_house_moved = 0
 syn-3 report civilizations = 2
 syn-3 report civilizations_alive = 2
 syn-3 report settlements = 5
@@ -19524,9 +19588,9 @@ syn-4 table beast_population 70ce1b4d0390f679ff15cbb80cf22bb297f582c54519c78ca7a
 syn-4 table civilization 2512eecfe879d8129abd87c2f027153ffb3f6f803d4e358d41c656ab1fae80c7
 syn-4 table event 471df7d7d8ac1ddfb93a65299dfda98929508b0d48e25a04a79ff420d8cb270d
 syn-4 table event_cause b7db5aae7c958135cf7161c1ed6e4a22d7afec6ce8f560b44bf624b40a017b42
-syn-4 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-syn-4 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-syn-4 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+syn-4 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+syn-4 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+syn-4 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 syn-4 table event_participant bbc29902cbdffac9421889e89ef84de2f637d5088de620d39e0fcad6ddb8a843
 syn-4 table event_value efb687b3405401f16a49baf1cf5f5564c8d27ae9832bbfab8f9c0cefa30d586e
 syn-4 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
@@ -19679,6 +19743,10 @@ syn-4 report events_overlord_defended = 0
 syn-4 report events_cult_hidden = 0
 syn-4 report events_faith_changed = 0
 syn-4 report events_cult_uncovered = 0
+syn-4 report events_guild_founded = 0
+syn-4 report events_chapter_opened = 0
+syn-4 report events_guild_driven_out = 0
+syn-4 report events_guild_house_moved = 0
 syn-4 report civilizations = 2
 syn-4 report civilizations_alive = 2
 syn-4 report settlements = 4
@@ -19849,9 +19917,9 @@ syn-5 table beast_population 1b135595de2510d4e1a053a5689464e8b8d937c7c04bc5a575a
 syn-5 table civilization 31fbb1009289240ae6c40cb4a9700e7b0d4ce541ce23746f57da4ea7b481a549
 syn-5 table event 3a80f69ad7a25b364d50cabc3f491a1ed914a42126aa11d695e44192b09b088f
 syn-5 table event_cause d3ebe6f23afb28971fe1c67ef52ccd6bb8a2882ade7321006485392cc740e79d
-syn-5 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-syn-5 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-syn-5 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+syn-5 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+syn-5 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+syn-5 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 syn-5 table event_participant d4d4b69c5425d181cda6f0791aa0c32b66a12cbc32156c628828dcf9e313eadf
 syn-5 table event_value 40c43234b8fea2515f335819ef1d6901f340857754728312646c3b93245e2eaf
 syn-5 table monster 0f9dc154b01ba089f57b8b92cb76c533332f069663aa6a691555164a47026ec1
@@ -20004,6 +20072,10 @@ syn-5 report events_overlord_defended = 0
 syn-5 report events_cult_hidden = 0
 syn-5 report events_faith_changed = 0
 syn-5 report events_cult_uncovered = 0
+syn-5 report events_guild_founded = 0
+syn-5 report events_chapter_opened = 0
+syn-5 report events_guild_driven_out = 0
+syn-5 report events_guild_house_moved = 0
 syn-5 report civilizations = 2
 syn-5 report civilizations_alive = 2
 syn-5 report settlements = 6
@@ -20328,9 +20400,9 @@ syn-6 table beast_population 2fd4b3c9f5e167e7ab9f9116027d313f4139f11d32c4c6b0275
 syn-6 table civilization a5fa0965404fa0f792911a3c93fcbfc3cdf9aa40a596756987a3ae294691fb98
 syn-6 table event 807768c84687263b6931adfdc7228852d2fa2f533b7f82cf853dd00e84cad251
 syn-6 table event_cause e20f46d2e0d91f7213d0e28dc24a6ae7046a5d2e8c73b7c04a4882c19f7f2463
-syn-6 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-syn-6 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-syn-6 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+syn-6 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+syn-6 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+syn-6 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 syn-6 table event_participant d6dd1b67289e411e8467afa56bc4f48e4af62310df1d1172a675d64ef55905d5
 syn-6 table event_value 544e5b83cf2e8559c82584ed7af8ee8992dc447c0e6b2d11aa745bc32c511032
 syn-6 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
@@ -20483,6 +20555,10 @@ syn-6 report events_overlord_defended = 0
 syn-6 report events_cult_hidden = 0
 syn-6 report events_faith_changed = 0
 syn-6 report events_cult_uncovered = 0
+syn-6 report events_guild_founded = 0
+syn-6 report events_chapter_opened = 0
+syn-6 report events_guild_driven_out = 0
+syn-6 report events_guild_house_moved = 0
 syn-6 report civilizations = 3
 syn-6 report civilizations_alive = 3
 syn-6 report settlements = 6
@@ -20666,9 +20742,9 @@ syn-7 table beast_population a672f8801cecbd14680dd81efc5415b38f5ac265c6826f3bccf
 syn-7 table civilization 9591f097282fe9761581e700f75281cd89ee71d127be752ffb18af2f0389bdef
 syn-7 table event 2ae7bf437683b70b16c1b4119bc6182949ac09bdbbc517c526f4b057cde060aa
 syn-7 table event_cause 24098c01b3937eda82ba764e4f7e334cdad918a1895892485654a43caeb2a5c1
-syn-7 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-syn-7 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-syn-7 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+syn-7 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+syn-7 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+syn-7 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 syn-7 table event_participant c40b1d31d8463bc5de90c25332dddf31e655faf4b6dc9b459e5130754fae7f52
 syn-7 table event_value d694d928679e8ad3a893cad13eec764aced6662d6159c372486665d5d845bca5
 syn-7 table monster dedc8af665df470a483497d4c31cfbafa16b9a971afbd60ce8e9c6fcbe2058db
@@ -20821,6 +20897,10 @@ syn-7 report events_overlord_defended = 0
 syn-7 report events_cult_hidden = 0
 syn-7 report events_faith_changed = 0
 syn-7 report events_cult_uncovered = 0
+syn-7 report events_guild_founded = 0
+syn-7 report events_chapter_opened = 0
+syn-7 report events_guild_driven_out = 0
+syn-7 report events_guild_house_moved = 0
 syn-7 report civilizations = 2
 syn-7 report civilizations_alive = 2
 syn-7 report settlements = 9
@@ -21202,9 +21282,9 @@ syn-8 table beast_population b6478568a3462302d10f4d07a671fd2f8afb3641f135c4fcd5b
 syn-8 table civilization 07db1aef681d5930fc9b730e9dfb71fd622ddace6ab71026f17dc4d0bf701f7f
 syn-8 table event d0b0c35ff2e070985240068500e7a5a4b93fec37d813c12bd16e4b4a821b7c9c
 syn-8 table event_cause 7aab6354c53abc382459bc0286a3556b8ca0293e839065f13dc429d27d98a3c3
-syn-8 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-syn-8 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-syn-8 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+syn-8 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+syn-8 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+syn-8 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 syn-8 table event_participant e7cdf2d1aa1c55682f44020779d0d8c44f9fb74f87c8eecdc8fbe5a941888d35
 syn-8 table event_value c4a62c0f2a4369bf0db11400d8c67938bf9b0b5835fdb603919af77a77ff1e5e
 syn-8 table monster b4f25e83171a227120996a0df889481941c0cd79b8fcfee46664e43b52571e62
@@ -21357,6 +21437,10 @@ syn-8 report events_overlord_defended = 0
 syn-8 report events_cult_hidden = 0
 syn-8 report events_faith_changed = 0
 syn-8 report events_cult_uncovered = 0
+syn-8 report events_guild_founded = 0
+syn-8 report events_chapter_opened = 0
+syn-8 report events_guild_driven_out = 0
+syn-8 report events_guild_house_moved = 0
 syn-8 report civilizations = 7
 syn-8 report civilizations_alive = 7
 syn-8 report settlements = 25
@@ -21862,9 +21946,9 @@ syn-9 table beast_population 2cf0cee264af316dee3cfc3f0297696cc21a46b812d0161b3f1
 syn-9 table civilization b6cb6bfa8715e6886ec0e95434bfee9b1b4ca8f9051b90ca18a870ff1b9fb89a
 syn-9 table event c0848b371ccf98d80bf4bd65e512cf96bbfa43115f541fc76be07e4e41d5edef
 syn-9 table event_cause edcf8158039331d49e13cd893b4147fc3722ce4d4cad431e57160b1849730a1d
-syn-9 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-syn-9 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-syn-9 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+syn-9 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+syn-9 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+syn-9 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 syn-9 table event_participant 2bafd461308aecab176186a4559d9485da6cf2c0f5d393104f2ef60f2787ccd9
 syn-9 table event_value 9af5c81e21e7616ca266299420e7fd80c04347e85774a0ddb8c427f788fd0f39
 syn-9 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
@@ -22017,6 +22101,10 @@ syn-9 report events_overlord_defended = 0
 syn-9 report events_cult_hidden = 0
 syn-9 report events_faith_changed = 0
 syn-9 report events_cult_uncovered = 0
+syn-9 report events_guild_founded = 0
+syn-9 report events_chapter_opened = 0
+syn-9 report events_guild_driven_out = 0
+syn-9 report events_guild_house_moved = 0
 syn-9 report civilizations = 6
 syn-9 report civilizations_alive = 6
 syn-9 report settlements = 9
@@ -22487,9 +22575,9 @@ syn-10 table beast_population 8c32594aed6577b84d536e4de8fca322835dcbcafa3280cdcf
 syn-10 table civilization 152b8661615c9b342685fd8f93da8633f9f5a50722813879064d9e292001b4e7
 syn-10 table event 7a85c016e82b0306b3f79228f755a007b2b89aa0dd1b2296fdc7e19b55ac2ca1
 syn-10 table event_cause 3dc71957d33ae7f834e660ea57f1bdbfb27973aa68c53c8d70baa049a9d763b8
-syn-10 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-syn-10 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-syn-10 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+syn-10 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+syn-10 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+syn-10 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 syn-10 table event_participant 8f9ae6d891f8c8324658e7cc344245b33196d4b5598168075e59a3ab15798321
 syn-10 table event_value c30f265ec918344b646782dbc1cb8013135e544cb7960f8f9e98052887118fc7
 syn-10 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
@@ -22642,6 +22730,10 @@ syn-10 report events_overlord_defended = 0
 syn-10 report events_cult_hidden = 0
 syn-10 report events_faith_changed = 0
 syn-10 report events_cult_uncovered = 0
+syn-10 report events_guild_founded = 0
+syn-10 report events_chapter_opened = 0
+syn-10 report events_guild_driven_out = 0
+syn-10 report events_guild_house_moved = 0
 syn-10 report civilizations = 2
 syn-10 report civilizations_alive = 2
 syn-10 report settlements = 10
@@ -22848,9 +22940,9 @@ syn-11 table beast_population 76bc85bd22a7a2988871eb1c3a9d2843f68dd4545064874762
 syn-11 table civilization a9ceeee27b587ed308e49acac18c60144d60fc818dab18e5ba21d0f8f7695a8d
 syn-11 table event ebf9d86cb4f415dd94b39df9c2ec4befc41dd324fd2938902bdbcb6e761b23a5
 syn-11 table event_cause 673353ef29086fe3d9003ae96c6509395195424717f0ff0c1ba67051b7209de8
-syn-11 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-syn-11 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-syn-11 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+syn-11 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+syn-11 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+syn-11 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 syn-11 table event_participant ce70b2e66d4f5388c58b0427d896cec308692020d2b79f590abd7dbee9d8a3fd
 syn-11 table event_value 94ac184079eb735135a30e01a390be35f71c24a1808fd25aee2f98ad9b971441
 syn-11 table monster e51467971942fbb193acec9da0ab915c7bba166e74e02e092c10edd8d653c50c
@@ -23003,6 +23095,10 @@ syn-11 report events_overlord_defended = 0
 syn-11 report events_cult_hidden = 0
 syn-11 report events_faith_changed = 0
 syn-11 report events_cult_uncovered = 0
+syn-11 report events_guild_founded = 0
+syn-11 report events_chapter_opened = 0
+syn-11 report events_guild_driven_out = 0
+syn-11 report events_guild_house_moved = 0
 syn-11 report civilizations = 2
 syn-11 report civilizations_alive = 2
 syn-11 report settlements = 13
@@ -23441,9 +23537,9 @@ syn-12 table beast_population a9ff7f4db3d835156add004780aab9d313be07366761ebdc42
 syn-12 table civilization 2699bcc187a48bd152793d11ecf885bf72a5f4d8ee5a99dab68f42737bc9d887
 syn-12 table event ad1352db3cecce22feb0b6c20a74ec42954ac3e4f70c778410de0d8b041ea618
 syn-12 table event_cause 9969b42225e85006d0e5d2d8734037926d1419a324c982fd078f0eb0214a87cd
-syn-12 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-syn-12 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-syn-12 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+syn-12 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+syn-12 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+syn-12 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 syn-12 table event_participant 34cdb5fa27ba19b23e432e7f62010e0958c9efd2b184042ac99bf831a9b3f946
 syn-12 table event_value a10b2483d4a63d14cdb39573cebc8fe3e05db71ad73ab0e39f27c059bff006a1
 syn-12 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
@@ -23596,6 +23692,10 @@ syn-12 report events_overlord_defended = 0
 syn-12 report events_cult_hidden = 0
 syn-12 report events_faith_changed = 0
 syn-12 report events_cult_uncovered = 0
+syn-12 report events_guild_founded = 0
+syn-12 report events_chapter_opened = 0
+syn-12 report events_guild_driven_out = 0
+syn-12 report events_guild_house_moved = 0
 syn-12 report civilizations = 3
 syn-12 report civilizations_alive = 3
 syn-12 report settlements = 11
@@ -23774,9 +23874,9 @@ syn-13 table beast_population 0a79ce5dbb8443954ec5d070090751265d58073d2551e89f17
 syn-13 table civilization 96d85c414003d16dbf0cab9b5efba8d999ca0bf37e3e6cc28ac1151bcddd1b9c
 syn-13 table event 6b2c1654498908d316633724fd033f6896fa6b80eb33737899de7801f40c58a6
 syn-13 table event_cause 3c62786f5ab3ef6ff58f92f00475162ce42b9a590a6b9ca5a38bbffab41206ae
-syn-13 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-syn-13 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-syn-13 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+syn-13 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+syn-13 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+syn-13 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 syn-13 table event_participant 99aab41c5f9158d137c54d9ad2f3fefaf533ec3a702c0cb4567bcdc428c86969
 syn-13 table event_value 822f0a8636b5f1979e9f3ad725d3b31951baa8b7221423dec9bfabd69d80f991
 syn-13 table monster d747a158049c4f51a9833d5d2b735dddc0caac1981ba6d1412bf950ecd63a76c
@@ -23929,6 +24029,10 @@ syn-13 report events_overlord_defended = 0
 syn-13 report events_cult_hidden = 0
 syn-13 report events_faith_changed = 0
 syn-13 report events_cult_uncovered = 0
+syn-13 report events_guild_founded = 0
+syn-13 report events_chapter_opened = 0
+syn-13 report events_guild_driven_out = 0
+syn-13 report events_guild_house_moved = 0
 syn-13 report civilizations = 5
 syn-13 report civilizations_alive = 5
 syn-13 report settlements = 16
@@ -24307,9 +24411,9 @@ syn-14 table beast_population 21389ab77317959c72fc66b8cdb169a872bc6ef78e2f28243f
 syn-14 table civilization ddbd10a8dd04f929f64687333b52d3fea59dbd8fe67866cc60463e7b0fc959a2
 syn-14 table event 5cd912858d7fcd76675e307cc612f7cf4ff899a99ec9c6d24453c403fca31994
 syn-14 table event_cause ed4f9a6566b799915430edb6e1d889a92d54a02b3a7baff0565b694986c179a3
-syn-14 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-syn-14 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-syn-14 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+syn-14 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+syn-14 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+syn-14 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 syn-14 table event_participant eb913bb74c082607b19f2321343c769a6790179db267b16933106ec95a465d14
 syn-14 table event_value c0b603d95368a274d3a3ea79a0aa4916d51e70f48e41ae124b7196f885f31b2a
 syn-14 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
@@ -24462,6 +24566,10 @@ syn-14 report events_overlord_defended = 0
 syn-14 report events_cult_hidden = 0
 syn-14 report events_faith_changed = 0
 syn-14 report events_cult_uncovered = 0
+syn-14 report events_guild_founded = 0
+syn-14 report events_chapter_opened = 0
+syn-14 report events_guild_driven_out = 0
+syn-14 report events_guild_house_moved = 0
 syn-14 report civilizations = 5
 syn-14 report civilizations_alive = 5
 syn-14 report settlements = 17
@@ -24720,9 +24828,9 @@ syn-15 table beast_population 61c1e83b8244b4f7b2cc8ba04365648ae06cef6761016683c9
 syn-15 table civilization 8a1a49d4f329067e3e5365bb9374a4fb5fbb7dffd8a0e3a744aa01ea75b3d573
 syn-15 table event 5309a1b84ecc5084e95a4e7d748df4b490a62691a859a0d6f2887eb3c33e7b7c
 syn-15 table event_cause 2742b50021be9426f5be624aa436c55222c01f55e740b8c8813afe110d8ad940
-syn-15 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-syn-15 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-syn-15 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+syn-15 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+syn-15 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+syn-15 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 syn-15 table event_participant 5af28e7789d1e062ca64423c4003d630c90b7515b9eda59a9b07debc82a4220d
 syn-15 table event_value 1ea5624002cc758247dc732269a76bf59633b8fc0e4d7b242302cb4b5d1f58b1
 syn-15 table monster 38d910c221f26d0f330c411e453f8396581303566e747aadcc74b67d7824fd42
@@ -24875,6 +24983,10 @@ syn-15 report events_overlord_defended = 0
 syn-15 report events_cult_hidden = 0
 syn-15 report events_faith_changed = 0
 syn-15 report events_cult_uncovered = 0
+syn-15 report events_guild_founded = 0
+syn-15 report events_chapter_opened = 0
+syn-15 report events_guild_driven_out = 0
+syn-15 report events_guild_house_moved = 0
 syn-15 report civilizations = 2
 syn-15 report civilizations_alive = 2
 syn-15 report settlements = 5
@@ -25232,9 +25344,9 @@ stress-0 table beast_population 3a2e81855b670ecc2755bd4d1904a45a9bff437b752bd24b
 stress-0 table civilization 4630e68c97ab78475d79d243a1584fa2293785500e136410464858060061836d
 stress-0 table event 7f7332a59200a67cb28418115816b64fe282f41c43b20a03812b659d407c7e8f
 stress-0 table event_cause cdc9ce33f3568005a936ea2a727e17e66bd98bcb69a670ddac8c8c55e2aff8cb
-stress-0 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-stress-0 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-stress-0 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+stress-0 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+stress-0 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+stress-0 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 stress-0 table event_participant 0386f8493913a7a731b8f138e4e360fc5e13bdfe4ba5e81be35fa6801a8e75a5
 stress-0 table event_value 954cf5ab6163989b230ce194c4038fd7ced3560bf59b11bc4fb77328b7ece5f4
 stress-0 table monster 596a33f30be22b1f5fb63727ded7acfefd62a98ecce8ff63486d139a1933518a
@@ -25387,6 +25499,10 @@ stress-0 report events_overlord_defended = 0
 stress-0 report events_cult_hidden = 0
 stress-0 report events_faith_changed = 0
 stress-0 report events_cult_uncovered = 0
+stress-0 report events_guild_founded = 0
+stress-0 report events_chapter_opened = 0
+stress-0 report events_guild_driven_out = 0
+stress-0 report events_guild_house_moved = 0
 stress-0 report civilizations = 8
 stress-0 report civilizations_alive = 6
 stress-0 report settlements = 17
@@ -25536,9 +25652,9 @@ stress-1 table beast_population 32a5c96af48fda54dd23af35f18729b9ca786e1af70310c0
 stress-1 table civilization a28dbd2f11ffc1f0d98a3eb01588ce00440782ff3a246b55a16efc9d119d81a3
 stress-1 table event 5bf2fdcb3d55486996e803f28da8bdf123ec5a4bc281d0a80a05b3905242d70d
 stress-1 table event_cause b956acaa78f01e9a66e860b292dbb2f178f89996b8e2afdc8a76fdb8f34fc72c
-stress-1 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-stress-1 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-stress-1 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+stress-1 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+stress-1 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+stress-1 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 stress-1 table event_participant 060867d8dc7820c82e6f008ca0400f3f3ea5d039d99265ba696f0f4f1efa6f2a
 stress-1 table event_value 7a459a0b248d3b1964e5bcfbdb938ba71865eab7f7ad501a5ac9197ef40da230
 stress-1 table monster 9b2130ca935b9f1e6c10e24a8686a9145901178bf945e16afebe7b98868f93d3
@@ -25691,6 +25807,10 @@ stress-1 report events_overlord_defended = 2
 stress-1 report events_cult_hidden = 2
 stress-1 report events_faith_changed = 2
 stress-1 report events_cult_uncovered = 0
+stress-1 report events_guild_founded = 0
+stress-1 report events_chapter_opened = 0
+stress-1 report events_guild_driven_out = 0
+stress-1 report events_guild_house_moved = 0
 stress-1 report civilizations = 6
 stress-1 report civilizations_alive = 6
 stress-1 report settlements = 9
@@ -25958,9 +26078,9 @@ stress-2 table beast_population ed454a295a9fd4064f9f07f95474db90e1263bdf0cac9d01
 stress-2 table civilization a8fd42123506f0191d33e8c32f6499372778cce02eb58f1746b94ea948aaef66
 stress-2 table event a3193e7d39e5d5b0ad5adf24ad282192b1ca740c0c20a93ce2896fb1d221bf45
 stress-2 table event_cause adc0448575c66bf4fe0db2c7065b7c0595cf70efa768dc8538b22db6d3c07c76
-stress-2 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-stress-2 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-stress-2 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+stress-2 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+stress-2 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+stress-2 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 stress-2 table event_participant cfe03392995aaec707e20dd91dd99c98b7027629009e2753f8d6e9dc906760d3
 stress-2 table event_value 5d29594cfb51b17dc65b1f66ccf4a36d561580d91d476b41f18cc3b2a3f3cc04
 stress-2 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
@@ -26113,6 +26233,10 @@ stress-2 report events_overlord_defended = 0
 stress-2 report events_cult_hidden = 0
 stress-2 report events_faith_changed = 0
 stress-2 report events_cult_uncovered = 0
+stress-2 report events_guild_founded = 0
+stress-2 report events_chapter_opened = 0
+stress-2 report events_guild_driven_out = 0
+stress-2 report events_guild_house_moved = 0
 stress-2 report civilizations = 3
 stress-2 report civilizations_alive = 3
 stress-2 report settlements = 15
@@ -26261,9 +26385,9 @@ stress-3 table beast_population 0f9215e5d8334c962103bdfa017f71b80cd42f720f84e645
 stress-3 table civilization 11f00c77eeeb997bc7c2edd1ae2a201f41a0eb9a34ac3d22a57ead3727600b68
 stress-3 table event 39e93bdb16a8b9eb2f2e8205b22cb512d7798d8c3bcf407ae7b43e1cbccc94e4
 stress-3 table event_cause 2d95f499f2a0545877f08ac88675b208af752e8ea2997e764e6038a7122ae43a
-stress-3 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-stress-3 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-stress-3 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+stress-3 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+stress-3 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+stress-3 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 stress-3 table event_participant ed5f14b2cab2fa5fd41ad01f651863b867ea89287871f1b371194e3850ae5b13
 stress-3 table event_value caa6135544813bf65a578fc35e4fe61876e8b6579f55607fd5083dd8df943843
 stress-3 table monster 698bfb57be7dead5b858b8c4f11623a5fd6fc04c51aff4ac4f22e8cd819587ea
@@ -26416,6 +26540,10 @@ stress-3 report events_overlord_defended = 0
 stress-3 report events_cult_hidden = 0
 stress-3 report events_faith_changed = 0
 stress-3 report events_cult_uncovered = 0
+stress-3 report events_guild_founded = 0
+stress-3 report events_chapter_opened = 0
+stress-3 report events_guild_driven_out = 0
+stress-3 report events_guild_house_moved = 0
 stress-3 report civilizations = 2
 stress-3 report civilizations_alive = 2
 stress-3 report settlements = 5
@@ -26701,9 +26829,9 @@ stress-4 table beast_population c9194b1bff458bf31c5d58b2e8a4038c71e76e94b933916e
 stress-4 table civilization e028be2e7dad141b8a084cf7d8a678aae334a4d3c1154ca4ddfdc557b0bcaa6f
 stress-4 table event 2a3cb38e0586fee25b3efc053e578dbf7f6b12bd08ea7008b5050b740fc2a9b4
 stress-4 table event_cause 561d5efbdfb3386d464213fca91372c396e20d686afd97cf5c9b9b37ff802885
-stress-4 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-stress-4 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-stress-4 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+stress-4 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+stress-4 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+stress-4 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 stress-4 table event_participant ebf25da1bbd6d6351468826975e6f20211cb48b579111c41c16cf66b7b673cae
 stress-4 table event_value b03f278c46cff35fc72c17a49f7575a924d49efe569b6b409d977808ee31c3c8
 stress-4 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
@@ -26856,6 +26984,10 @@ stress-4 report events_overlord_defended = 0
 stress-4 report events_cult_hidden = 0
 stress-4 report events_faith_changed = 0
 stress-4 report events_cult_uncovered = 0
+stress-4 report events_guild_founded = 0
+stress-4 report events_chapter_opened = 0
+stress-4 report events_guild_driven_out = 0
+stress-4 report events_guild_house_moved = 0
 stress-4 report civilizations = 3
 stress-4 report civilizations_alive = 3
 stress-4 report settlements = 5
@@ -26998,9 +27130,9 @@ stress-5 table beast_population 21b80a1f2f399b2198aafdf097a775c74933a6b2f52c456c
 stress-5 table civilization 6509c71f8c1c4978664fe402db4fad3bf335ba3fbe521e63a14835b19e9fc7e6
 stress-5 table event b8ca3d2cb094adfaf9af966704f8fc9de3fb90355d673e4222fdb2687ba7b306
 stress-5 table event_cause d158563bb036a201278f0c621e840b7929da0ca7e2a473f8c1d690b941079b8f
-stress-5 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-stress-5 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-stress-5 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+stress-5 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+stress-5 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+stress-5 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 stress-5 table event_participant 02131f22c0514ed3d06f62d71eaa979e7e2787a83d4881f187a1c411b5a21a0a
 stress-5 table event_value 6e39cef0221d8c20a093d71df3984e89ee7a4eb889eb2b3cc2836fd2f6ecb8ee
 stress-5 table monster ee282ce22f8ae8938a55cdb14afd130d4c58e97576f8a51be4953c4d60c6d3b9
@@ -27153,6 +27285,10 @@ stress-5 report events_overlord_defended = 0
 stress-5 report events_cult_hidden = 0
 stress-5 report events_faith_changed = 0
 stress-5 report events_cult_uncovered = 0
+stress-5 report events_guild_founded = 0
+stress-5 report events_chapter_opened = 0
+stress-5 report events_guild_driven_out = 0
+stress-5 report events_guild_house_moved = 0
 stress-5 report civilizations = 11
 stress-5 report civilizations_alive = 5
 stress-5 report settlements = 22
@@ -27444,9 +27580,9 @@ stress-6 table beast_population db34c7203801900cec42653919490eaf5a0e72b203d1211a
 stress-6 table civilization f9a52197c2ca14873b2393d58867000744c567c488257016fddacb79d2254d26
 stress-6 table event 2067d68e6b1e5e865e205c426637ac00664050c71ce10b45892c7aebd2f95970
 stress-6 table event_cause 624a32ea9a40a1901b8eee9ea7349502a2c86f230ddef2d7aa564bd7596def9b
-stress-6 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-stress-6 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-stress-6 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+stress-6 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+stress-6 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+stress-6 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 stress-6 table event_participant 2f9426125b787463589f462c08b1118545084d33df1262907a34635736650310
 stress-6 table event_value c4a319509193d1ad5c2574a51d1422d1a87eebffe9e2d73d4afbf42652b1c281
 stress-6 table monster 6fb96452c581f6be163c20d16eaacc4ea8e53e0433f7b672ad02510fed5d691f
@@ -27599,6 +27735,10 @@ stress-6 report events_overlord_defended = 0
 stress-6 report events_cult_hidden = 0
 stress-6 report events_faith_changed = 0
 stress-6 report events_cult_uncovered = 0
+stress-6 report events_guild_founded = 0
+stress-6 report events_chapter_opened = 0
+stress-6 report events_guild_driven_out = 0
+stress-6 report events_guild_house_moved = 0
 stress-6 report civilizations = 16
 stress-6 report civilizations_alive = 9
 stress-6 report settlements = 23
@@ -27753,9 +27893,9 @@ stress-7 table beast_population 8237085210c2e1a8639e13dd143dcb34e4499ba6a60d0fcf
 stress-7 table civilization c670022666c598e0226e71a05f8380a63084ef3e48ee39e1c7a69af95f363b46
 stress-7 table event 6c1d21f063c33ba6d32c22d534fb024ff48ae1c0d6872f0e631603ac8da9470f
 stress-7 table event_cause bbbb0a82c0eabbe77b046f821216038e901a0f0ce4234e071a63997367ca0006
-stress-7 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-stress-7 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-stress-7 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+stress-7 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+stress-7 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+stress-7 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 stress-7 table event_participant fb326f96d66af4ba3c1672e08e7e1ebf6986d30c0a3f342ea02b0086d36d74f6
 stress-7 table event_value 7a6e28a98e5273200542ffa3b6a9922881591e6f64c8fdcdcfada346af93c478
 stress-7 table monster d37209ff401b03a53f8676830622db64c84c00bc87ebcd0e0f5316b7050dad58
@@ -27908,6 +28048,10 @@ stress-7 report events_overlord_defended = 1
 stress-7 report events_cult_hidden = 0
 stress-7 report events_faith_changed = 0
 stress-7 report events_cult_uncovered = 0
+stress-7 report events_guild_founded = 0
+stress-7 report events_chapter_opened = 0
+stress-7 report events_guild_driven_out = 0
+stress-7 report events_guild_house_moved = 0
 stress-7 report civilizations = 42
 stress-7 report civilizations_alive = 7
 stress-7 report settlements = 36
@@ -28227,9 +28371,9 @@ stress-9 table beast_population 2cf0cee264af316dee3cfc3f0297696cc21a46b812d0161b
 stress-9 table civilization ad42d86c3aa4618b9f843852945f313746cb39f90544dca6c40bf9b6c79f59af
 stress-9 table event b81a1556ae08ed92192459419c48bc24b2716929e0a13e7bd9be086686ae3034
 stress-9 table event_cause fb816d9a35fb0152aaed2eb54b07774a17a31ff133837e94a872b074af5d8171
-stress-9 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-stress-9 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-stress-9 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+stress-9 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+stress-9 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+stress-9 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 stress-9 table event_participant e3eb19741f2a0e4db065fa293e5ec57a92e2b6f341d75fb8cf2d1e9d012c63c5
 stress-9 table event_value bb6e603b3be7ff0a8dc3c2bdb60a1af4026214c0e8d127b2ab453c0de4dda787
 stress-9 table monster ebf86dbe77fe5cac77e9ff6f66b5f71fd34aae0b325dc7f8e454ede8c0b84814
@@ -28382,6 +28526,10 @@ stress-9 report events_overlord_defended = 0
 stress-9 report events_cult_hidden = 0
 stress-9 report events_faith_changed = 0
 stress-9 report events_cult_uncovered = 0
+stress-9 report events_guild_founded = 0
+stress-9 report events_chapter_opened = 0
+stress-9 report events_guild_driven_out = 0
+stress-9 report events_guild_house_moved = 0
 stress-9 report civilizations = 6
 stress-9 report civilizations_alive = 6
 stress-9 report settlements = 9
@@ -28650,9 +28798,9 @@ stress-12 table beast_population 26eb9ac69d0f027358b8ce79f104eebabc031837a3c1566
 stress-12 table civilization 6a545fbfdd88479fe2c5faf20d9b5be0d8b6d3c5d8e971619fee99af3647c0bf
 stress-12 table event 9da997591a211ea7c6fd261bb5a0fc51bb20f252fcdd421de35cca6158e9922b
 stress-12 table event_cause 1977055ba5bf4c88957f43a6301a75dd2afd447e9efddbad6e77d27cf9097943
-stress-12 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-stress-12 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-stress-12 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+stress-12 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+stress-12 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+stress-12 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 stress-12 table event_participant 3191346554275134d77da7155348dff734fbd6b0a108c74cab4d803d1d2d5098
 stress-12 table event_value df1b29d08972d3ddf0e7069a2803539bb74f49e95e8f57176d78e5834372cd78
 stress-12 table monster d3b93befc9d5f5ddd3c0745a418543c6831d1811aaf58887bde2bad49f7b8e87
@@ -28805,6 +28953,10 @@ stress-12 report events_overlord_defended = 3
 stress-12 report events_cult_hidden = 0
 stress-12 report events_faith_changed = 0
 stress-12 report events_cult_uncovered = 0
+stress-12 report events_guild_founded = 0
+stress-12 report events_chapter_opened = 0
+stress-12 report events_guild_driven_out = 0
+stress-12 report events_guild_house_moved = 0
 stress-12 report civilizations = 12
 stress-12 report civilizations_alive = 6
 stress-12 report settlements = 27
@@ -28975,9 +29127,9 @@ stress-13 table beast_population 8ef79c6aa0ba1882641bed2c28be6755720482674b20cbf
 stress-13 table civilization 424106a8b70d48792470de3aaab6bb307840a84837e8b01e71d6dab680d39cbb
 stress-13 table event 1ac6d250b8be0970481d97879d5ee7f03dfa432b9db1623fe2a9abc9620efb5c
 stress-13 table event_cause 4c41c7732bf4c77290f11d6b36e021fb0938ff77726b3eae724ce78e1a538480
-stress-13 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-stress-13 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-stress-13 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+stress-13 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+stress-13 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+stress-13 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 stress-13 table event_participant 45a27266e4857002aaa7afc7d4333d157d1b27864cc18f766ed4d672b242d9ad
 stress-13 table event_value f093ca2e0ffc0aafb80e873e1e638804eae5637fd5af04ea4824713484dd8e88
 stress-13 table monster 98fe0edce95848f6df8e328e240236f0ca9095545b4e3f2e20bfbf3f1d2593e0
@@ -29130,6 +29282,10 @@ stress-13 report events_overlord_defended = 0
 stress-13 report events_cult_hidden = 0
 stress-13 report events_faith_changed = 0
 stress-13 report events_cult_uncovered = 0
+stress-13 report events_guild_founded = 0
+stress-13 report events_chapter_opened = 0
+stress-13 report events_guild_driven_out = 0
+stress-13 report events_guild_house_moved = 0
 stress-13 report civilizations = 30
 stress-13 report civilizations_alive = 8
 stress-13 report settlements = 23
@@ -29437,9 +29593,9 @@ stress-14 table beast_population fd16fa750c470f8d98c4860b9e86171400f687fd6a3dbc3
 stress-14 table civilization ae86e5b22974b6d1f852f3a5d6ae228f6e397023f36db4a964121a141ad0ec4f
 stress-14 table event 9a677f295ba5fe767fe2ac37ab4525a02e7bcf58ad0080787cf2d76c49963c53
 stress-14 table event_cause 2f87d051165845044649633d36d5eedb8ec52c6ca7455e521224e4273a20412e
-stress-14 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-stress-14 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-stress-14 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+stress-14 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+stress-14 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+stress-14 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 stress-14 table event_participant ca78c34329b2d6277f5a143b60d20383a3cf6cce417af80ab6bdebd0d7cc3132
 stress-14 table event_value 3be7678cdbd86ee3b69055eee13efb9b3fefca09711f479954d9a732793ccd79
 stress-14 table monster fb570475a2a175f9976cb1b21d333c88d51cc926b2450a230e662d4a58c9f850
@@ -29592,6 +29748,10 @@ stress-14 report events_overlord_defended = 1
 stress-14 report events_cult_hidden = 0
 stress-14 report events_faith_changed = 0
 stress-14 report events_cult_uncovered = 0
+stress-14 report events_guild_founded = 0
+stress-14 report events_chapter_opened = 0
+stress-14 report events_guild_driven_out = 0
+stress-14 report events_guild_house_moved = 0
 stress-14 report civilizations = 21
 stress-14 report civilizations_alive = 11
 stress-14 report settlements = 33
@@ -29776,9 +29936,9 @@ norefuge-5 table beast_population 6b551433dc5cf1e3008da075f723248ddf8fe17d26544a
 norefuge-5 table civilization 3a3eedd7b624811caddecee2f41db431acc1125aedbb367c7c7b6286afab25a9
 norefuge-5 table event 9baeb675c646c4644f591513efb7b61603c901dcf86a82b4ab8c0831aba71ce3
 norefuge-5 table event_cause 14ebe2aa2116c91d94487cae72daf3212609c7e851208311e68c61349d34de66
-norefuge-5 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-norefuge-5 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-norefuge-5 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+norefuge-5 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+norefuge-5 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+norefuge-5 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 norefuge-5 table event_participant 3bd7ae0fbacc424f142564792b6e71e049ef00a29c4e6dff8115bfcb13c1a854
 norefuge-5 table event_value 10ba26602fb7d9362343bdf071a22855170bf2235db6f6ae0247b96dbe8a203d
 norefuge-5 table monster 08c18167cf0f9f5d1aae88c7472f4c10c5f89649fd635d10ccda8b6a89bb2e3e
@@ -29931,6 +30091,10 @@ norefuge-5 report events_overlord_defended = 0
 norefuge-5 report events_cult_hidden = 0
 norefuge-5 report events_faith_changed = 0
 norefuge-5 report events_cult_uncovered = 0
+norefuge-5 report events_guild_founded = 0
+norefuge-5 report events_chapter_opened = 0
+norefuge-5 report events_guild_driven_out = 0
+norefuge-5 report events_guild_house_moved = 0
 norefuge-5 report civilizations = 15
 norefuge-5 report civilizations_alive = 5
 norefuge-5 report settlements = 16
@@ -30227,9 +30391,9 @@ norefuge-12 table beast_population d95878fbc7abd4a71d9234955b3ad1af96b268f213f43
 norefuge-12 table civilization e96ccfb89ff3281fb82b494a3523bbed6c425c783c56804b09ded97afd2e386e
 norefuge-12 table event e5b1bc114b5d6f3a276b33eff159bfcdf7c27e5f2e534138f4c1bb28314ed5ef
 norefuge-12 table event_cause 7313290db474df5d615dc28cb846e113f2d7efcc17cda67fd0934752ecc8bd5e
-norefuge-12 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-norefuge-12 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-norefuge-12 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+norefuge-12 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+norefuge-12 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+norefuge-12 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 norefuge-12 table event_participant edc4c98e5f587be92ff6d6800b03a00a5060124379569120e3774e94c9bfe223
 norefuge-12 table event_value b96aa599023f992c16f84c6f98913d744ff7d6a23fa811f423b012738d1cf0ed
 norefuge-12 table monster c188200f3bf0d3c255bb287bcdfff3413d956eb92ae972ddeb4d690c40b22cfc
@@ -30382,6 +30546,10 @@ norefuge-12 report events_overlord_defended = 0
 norefuge-12 report events_cult_hidden = 0
 norefuge-12 report events_faith_changed = 0
 norefuge-12 report events_cult_uncovered = 0
+norefuge-12 report events_guild_founded = 0
+norefuge-12 report events_chapter_opened = 0
+norefuge-12 report events_guild_driven_out = 0
+norefuge-12 report events_guild_house_moved = 0
 norefuge-12 report civilizations = 12
 norefuge-12 report civilizations_alive = 3
 norefuge-12 report settlements = 25
@@ -30532,9 +30700,9 @@ norefuge-13 table beast_population d40964ed7632e0c00680f598bff800b747fd37edeacf4
 norefuge-13 table civilization 6d7e5b56ec9d6923d047ed17c77b52a3f7050377cb8021a0d3c4dc590f13fbd8
 norefuge-13 table event 228cba90978400eee94b49a9171fe5ac64a0c259ef43485938565316e544a15d
 norefuge-13 table event_cause 404ee1ace093767353e3d59aafe32d6ace9260b75f7832af4fcd120301ce1eb1
-norefuge-13 table event_kind 89c48dc007ea126c40aff4606038d458d7e8e28a4b0c3447064fd67454bd7de4
-norefuge-13 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7504c4ed5e5a5e7
-norefuge-13 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
+norefuge-13 table event_kind 0f91974e1ed39f270dbe7114fcde62cb8b97f3301d26e0d9c29aa4cad48bc3bf
+norefuge-13 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+norefuge-13 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
 norefuge-13 table event_participant 1880cb327170c2ff94a5ae7ea2d440bec380a3781fdc80d574fafadd9c70bec3
 norefuge-13 table event_value 769ff2f68755ebfab76ff5d69762307b1de24425c6b2bdc52b2de439843c33b2
 norefuge-13 table monster f7e12c2e6af7dd0af7325f4c663ee6c3aaf7c5d4162da57009c7a5740c4c854e
@@ -30687,6 +30855,10 @@ norefuge-13 report events_overlord_defended = 0
 norefuge-13 report events_cult_hidden = 0
 norefuge-13 report events_faith_changed = 0
 norefuge-13 report events_cult_uncovered = 0
+norefuge-13 report events_guild_founded = 0
+norefuge-13 report events_chapter_opened = 0
+norefuge-13 report events_guild_driven_out = 0
+norefuge-13 report events_guild_house_moved = 0
 norefuge-13 report civilizations = 20
 norefuge-13 report civilizations_alive = 6
 norefuge-13 report settlements = 26

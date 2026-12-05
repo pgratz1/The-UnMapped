@@ -190,12 +190,23 @@ GROUP_KEYS_034.update({7: GROUP_KEYS_033[7] + ("vassal_submitted", "vassal_tribu
 # FA-02 13.3 (0.36.0): 129 to 131 in `gods` (9) beside 100 to 108; no new group, ALL_GROUPS unchanged
 GROUP_KEYS_036 = dict(GROUP_KEYS_034)
 GROUP_KEYS_036[9] = GROUP_KEYS_034[9] + ("cult_hidden", "faith_changed", "cult_uncovered")
+# FA-03 11.1, 13.3 (0.37.0): the twelfth group `factions` = 11 for kinds 132 to 135; ALL_GROUPS 0xFFF
+GROUP_KEYS_037 = dict(GROUP_KEYS_036)
+GROUP_KEYS_037[11] = ("guild_founded", "chapter_opened", "guild_driven_out", "guild_house_moved")
 GROUP_VERSION = "0.27.0"
 
 
 def use_groups(v):
     global GROUP_KEYS, GROUP_OF, ALL_GROUPS, GROUP_VERSION, GROUP_WORDS
     GROUP_VERSION = v
+    if v == "0.37.0":
+        GROUP_KEYS = GROUP_KEYS_037
+        GROUP_WORDS = ("realms", "settlements", "war", "calamity", "other", "monsters", "peoples", "alliances",
+                       "figures", "gods", "artifacts", "factions")
+        GROUP_OF = {k: g for g, ks in GROUP_KEYS.items() for k in ks}
+        ALL_GROUPS = 0xFFF
+        assert sum(len(x) for x in GROUP_KEYS.values()) == 135 and len(GROUP_OF) == 135
+        return
     if v in ("0.32.0", "0.33.0", "0.34.0", "0.36.0"):
         GROUP_KEYS = GROUP_KEYS_036 if v == "0.36.0" else GROUP_KEYS_034 if v == "0.34.0" else GROUP_KEYS_033 if v == "0.33.0" else GROUP_KEYS_032
         GROUP_WORDS = ("realms", "settlements", "war", "calamity", "other", "monsters", "peoples", "alliances",
@@ -623,6 +634,18 @@ class Browser:
                     o.append([lit(t_)])
         if prr.V15:   # FA-01 16.1, 16.3: the overlord and vassals lines after the allies lines
             o += self.vassal_lines(cid, level)
+        if prr.V18:   # FA-03 13.1 item 3, 13.3: `guilds:` after `vassals:`, each guild a tagged segment
+            ln = prr.f03().realm_guilds_line(prr.f03_rows(w), cid)
+            if ln is not None:
+                segs = [lit("  guilds: ")]
+                for k_, part in enumerate(ln[len("  guilds: "):].split(", fa")):
+                    part = part if k_ == 0 else "fa" + part
+                    gid = int(part[2:part.index(" ")])
+                    if k_:
+                        segs.append(lit(", "))
+                    head, cnt = part.rsplit(" ", 1)
+                    segs += [("tg", head, FACTION, gid), lit(" " + cnt)]
+                o.append(segs)
         if prr.V11 and (level == "full" or len(w.t["civilization"]) <= prr.SUMMARY_LINES_CIVS):
             # P5-08 10 item 4 and 12.1 item 2: the gods, faith and deep lines, after the allies and before the rulers;
             # the entities named in them are tagged segments (links), the event ids event segments
@@ -1354,8 +1377,8 @@ def main(argv):
         print(__doc__)
         return 2
     global INPUTS, GENERATOR_VERSION
-    if "--version" not in argv:   # FA-02 integration part 2: 0.36.0 by default
-        argv = list(argv) + ["--version", "0.36.0"]
+    if "--version" not in argv:   # FA-03 integration part 2: 0.37.0 by default (FA-02: 0.36.0)
+        argv = list(argv) + ["--version", "0.37.0"]
     if "--version" in argv:   # 0.23.0: the committed P4-05 file (P5-02 rules, groups of 55 kinds, its inputs)
         i = argv.index("--version")
         v = argv[i + 1]
@@ -1408,12 +1431,16 @@ def main(argv):
             prr.use_version("0.35.0")
             use_groups("0.34.0")
             GENERATOR_VERSION = "0.35.0"
+        elif v == "0.37.0":   # FA-03 13.3: group 11 `factions` for 132 to 135, report v18
+            prr.use_version("0.37.0")
+            use_groups("0.37.0")
+            GENERATOR_VERSION = "0.37.0"
         elif v == "0.36.0":   # FA-02 13.3: 129 to 131 in `gods`, report v17 (the faith line with `then`)
             prr.use_version("0.36.0")
             use_groups("0.36.0")
             GENERATOR_VERSION = "0.36.0"
         elif v not in ("0.27.0", "0.28.0"):
-            raise SystemExit("--version: 0.23.0 to 0.36.0")
+            raise SystemExit("--version: 0.23.0 to 0.37.0")
     cmd, rest = argv[0], argv[1:]
     if cmd == "dump":
         if rest[1] == "groups":

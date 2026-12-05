@@ -117,14 +117,14 @@ TEST_CASE("P3-07 6.2, 6.3, 6.4, 6.5, r17 24.4 and 24.6 on H1: header, [settings]
     const std::string s = summary("h1-war-and-ruin");
     const std::vector<std::string> lines = hrtest::lines_of(s);
     REQUIRE(lines.size() > 3U);
-    CHECK(lines[0] == "# worldgen history v17");   // r19 25.1; v6 since P5-03a 9.1
+    CHECK(lines[0] == "# worldgen history v18");   // r19 25.1; v6 since P5-03a 9.1
     CHECK(lines[1] == "level = summary");
     CHECK(lines[2] == "[settings]");
     CHECK(block(s, "[settings]") == std::vector<std::string>{
                                         "seed = 101", "seed_phrase =", "map_size = 512", "history_span = 3000",
                                         "history_detail = normal", "races = elf,goblin", "civs_per_race = auto",
                                         "event_intensity = normal", "monster_pressure = normal",
-                                        "divine_activity = normal", "divine_script =", "generator_version = 0.36.0"});
+                                        "divine_activity = normal", "divine_script =", "generator_version = 0.37.0"});
     CHECK(block(s, "[ages]") ==
           std::vector<std::string>{
               "a1 The Age of Elves: 0-1499, 1500 years; Elves (ra1) made by Fielie (g1, good); 1 civilization founded: "
@@ -680,14 +680,15 @@ TEST_CASE("P3-07 5.1: digest_history on H1 (peaks, counts, milestones, relations
     // vassal_summary_pinned close the block; none of the four is in d.stats
     // FA-02 13.1 item 8: the fifteen faith statistics follow (d.faith_stats, not in d.stats)
     auto listed = hrtest::stats_list(full("h1-war-and-ruin"));
-    REQUIRE(listed.size() >= 19U);
-    CHECK(listed[listed.size() - 19U].first == "blights_by_strength");
-    CHECK(listed[listed.size() - 18U].first == "rebellion_motives");
-    CHECK(listed[listed.size() - 17U].first == "refusal_motives");
-    CHECK(listed[listed.size() - 16U].first == "vassal_summary_pinned");
-    CHECK(listed[listed.size() - 15U].first == "faiths_changed");
-    CHECK(listed.back().first == "refuges_at_end");
-    listed.resize(listed.size() - 19U);
+    REQUIRE(listed.size() >= 31U);   // FA-03 13.1 item 7: the twelve guild statistics close [stats]
+    CHECK(listed[listed.size() - 31U].first == "blights_by_strength");
+    CHECK(listed[listed.size() - 30U].first == "rebellion_motives");
+    CHECK(listed[listed.size() - 29U].first == "refusal_motives");
+    CHECK(listed[listed.size() - 28U].first == "vassal_summary_pinned");
+    CHECK(listed[listed.size() - 27U].first == "faiths_changed");
+    CHECK(listed[listed.size() - 13U].first == "refuges_at_end");
+    CHECK(listed.back().first == "guild_events");
+    listed.resize(listed.size() - 31U);
     CHECK(stats == listed);   // r19 25.7 item 4: full's block
     // H2: fewer than six events of the civilization, and none of the peaks
     const auto r2 = hrtest::open_world(hrtest::fixture_world("h2-minimal"));

@@ -27,6 +27,7 @@
 #include <utility>
 #include <vector>
 
+#include "../guilds_off.hpp"
 #include "../db_test_support.hpp"
 #include "../p3_01_history_data.hpp"
 #include "p3_02_names_api.hpp"
@@ -74,7 +75,7 @@ inline constexpr std::int64_t ONE_RAW = std::int64_t{1} << 32;
 // and running VACUUM INTO with the vendored 3.54.1 amalgamation (page size
 // 4096, the defines of extern/CMakeLists.txt); the engineer's confirmation
 // on the real writer is still due. Every test reads the figure from here.
-inline constexpr std::int64_t EMPTY_WORLD_PAGES = 52;   // P5-11 (schema 15: three tables);   // 45 at schema 10 (P5-03 16.1: two tables);  // 18 at schema 6; 34 from schema 7 (P3-04 9.6); 43 at schema 9 (P5-02 11.1 r1)
+inline constexpr std::int64_t EMPTY_WORLD_PAGES = 55;   // FA-03 L-G1 (schema 18: guild_kind and its index);   // P5-11 (schema 15: three tables);   // 45 at schema 10 (P5-03 16.1: two tables);  // 18 at schema 6; 34 from schema 7 (P3-04 9.6); 43 at schema 9 (P5-02 11.1 r1)
 inline constexpr std::int64_t EMPTY_WORLD_BYTES = EMPTY_WORLD_PAGES * 4096;
 
 inline const std::vector<std::string>& six() {
@@ -108,7 +109,18 @@ inline wd::ContentSet load_root(const fs::path& root) {
     return std::move(*r.value);
 }
 
+// FA-03 integration part 2: the tests of the stages before FA-03 and their golden files run with
+// history.guilds.enabled = 0, so that their references (which have no whole-chain replay of the guilds, FA-03 tests
+// notes F-T1) replay the worlds they compare against; the guilds' interplay with the earlier stages is tested by
+// FA-03's own tests on the real data (shipped_guilds()). Only the record's `enabled` changes (the content hash is the
+// one of the same root with `enabled = 0` on disk).
+inline wd::ContentSet guilds_off(wd::ContentSet c) { return fa03_off::guilds_off(std::move(c)); }
 inline const wd::ContentSet& shipped() {
+    static const wd::ContentSet c = guilds_off(load_root(source_root() / "game" / "data"));
+    return c;
+}
+// game/data as it is (guilds on): FA-03's tests.
+inline const wd::ContentSet& shipped_guilds() {
     static const wd::ContentSet c = load_root(source_root() / "game" / "data");
     return c;
 }

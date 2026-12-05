@@ -209,7 +209,7 @@ void check_shipped_values(const wd::ContentSet& c) {
     }
     const wd::KindContent* history = c.find_kind("history");
     REQUIRE(history != nullptr);
-    REQUIRE(history->definitions.size() == 13U);   // vassalage (FA-01 13.2);   // pantheon (P5-08 4.2); figures (P5-06);   // alliances (P5-04 4.2);  // relations (P5-03 4.2); chronology, conflict (P3-06 12.1), engine, monsters (P5-02 4.3), peoples (P3-05 12.1), renaming (P5-12 4), report (P3-04 4)
+    REQUIRE(history->definitions.size() == 14U);   // guilds (FA-03 10.4);   // vassalage (FA-01 13.2);   // pantheon (P5-08 4.2); figures (P5-06);   // alliances (P5-04 4.2);  // relations (P5-03 4.2); chronology, conflict (P3-06 12.1), engine, monsters (P5-02 4.3), peoples (P3-05 12.1), renaming (P5-12 4), report (P3-04 4)
     CHECK(history->definitions[0].id == "alliances");   // P5-04 4.2: ids in byte order
     CHECK(history->definitions[1].id == "artifacts");   // P5-11 4.3
     const wd::Definition& chrono = history->definitions[2];
@@ -230,7 +230,7 @@ void check_shipped_values(const wd::ContentSet& c) {
 TEST_CASE("P3-01 3-5: the production registry holds race, culture and history beside biome and worldgen") {
     const wd::KindRegistry r = wd::builtin_kinds();
     const auto& kinds = r.kinds();
-    REQUIRE(kinds.size() == 11U);
+    REQUIRE(kinds.size() == 12U);   // FA-03 10.2: guild
     // Ascending name (P0-03 7.1): the encoding order of P3-01 7; from
     // generator 0.17.0 name_filter (P3-02 r5 11.2) and placename (P1-06 r3
     // 4.1) between history and race (P3-01 r8 (4)); from 0.23.0 beast (first)
@@ -240,38 +240,39 @@ TEST_CASE("P3-01 3-5: the production registry holds race, culture and history be
     CHECK(kinds[2].name == "biome");
     CHECK(kinds[3].name == "culture");
     CHECK(kinds[4].name == "god");
-    CHECK(kinds[5].name == "history");
-    CHECK(kinds[6].name == "monster");
-    CHECK(kinds[7].name == "name_filter");
-    CHECK(kinds[8].name == "placename");
-    CHECK(kinds[9].name == "race");
-    CHECK(kinds[10].name == "worldgen");
+    CHECK(kinds[5].name == "guild");   // FA-03 10.2
+    CHECK(kinds[6].name == "history");
+    CHECK(kinds[7].name == "monster");
+    CHECK(kinds[8].name == "name_filter");
+    CHECK(kinds[9].name == "placename");
+    CHECK(kinds[10].name == "race");
+    CHECK(kinds[11].name == "worldgen");
     CHECK(kinds[0].directory == "artifacts");
     CHECK(kinds[0].required);
     CHECK_FALSE(kinds[0].has_fixed_ids());
     CHECK(kinds[1].directory == "beasts");
     CHECK(kinds[1].required);
     CHECK_FALSE(kinds[1].has_fixed_ids());
-    CHECK(kinds[6].directory == "monsters");
-    CHECK(kinds[6].required);
-    CHECK_FALSE(kinds[6].has_fixed_ids());
-    CHECK(kinds[7].directory == "name_filters");
+    CHECK(kinds[7].directory == "monsters");
     CHECK(kinds[7].required);
     CHECK_FALSE(kinds[7].has_fixed_ids());
-    CHECK(kinds[8].directory == "placenames");
+    CHECK(kinds[8].directory == "name_filters");
     CHECK(kinds[8].required);
     CHECK_FALSE(kinds[8].has_fixed_ids());
+    CHECK(kinds[9].directory == "placenames");
+    CHECK(kinds[9].required);
+    CHECK_FALSE(kinds[9].has_fixed_ids());
 
     const wd::Kind& culture = kinds[3];
     CHECK(culture.directory == "cultures");
     CHECK(culture.required);
     CHECK_FALSE(culture.has_fixed_ids());
 
-    const wd::Kind& history = kinds[5];
+    const wd::Kind& history = kinds[6];
     CHECK(history.directory == "history");
     CHECK(history.required);
     REQUIRE(history.has_fixed_ids());
-    REQUIRE(history.id_schemas.size() == 13U);   // FA-01 13.2: vassalage   // P5-11 4.3: artifacts   // P5-08: pantheon;   // P5-06: figures;   // P5-04 4.2: alliances  // P3-01 5: chronology; engine and report from P3-04; peoples P3-05; conflict P3-06;
+    REQUIRE(history.id_schemas.size() == 14U);   // FA-03 10.4: guilds   // FA-01 13.2: vassalage   // P5-11 4.3: artifacts   // P5-08: pantheon;   // P5-06: figures;   // P5-04 4.2: alliances  // P3-01 5: chronology; engine and report from P3-04; peoples P3-05; conflict P3-06;
                                                // renaming P5-12 (r16 5.4); monsters P5-02 4.3; relations P5-03 4.2
     CHECK(history.id_schemas[0].id == "alliances");   // P5-04 4.2
     CHECK(history.id_schemas[1].id == "artifacts");   // P5-11 4.3
@@ -279,13 +280,14 @@ TEST_CASE("P3-01 3-5: the production registry holds race, culture and history be
     CHECK(history.id_schemas[3].id == "conflict");
     CHECK(history.id_schemas[4].id == "engine");
     CHECK(history.id_schemas[5].id == "figures");   // P5-06
-    CHECK(history.id_schemas[6].id == "monsters");
-    CHECK(history.id_schemas[7].id == "pantheon");   // P5-08 4.2
-    CHECK(history.id_schemas[8].id == "peoples");
-    CHECK(history.id_schemas[9].id == "relations");   // P5-03 4.2
-    CHECK(history.id_schemas[10].id == "renaming");
-    CHECK(history.id_schemas[11].id == "report");
-    CHECK(history.id_schemas[12].id == "vassalage");   // FA-01 13.2
+    CHECK(history.id_schemas[6].id == "guilds");   // FA-03 10.4
+    CHECK(history.id_schemas[7].id == "monsters");
+    CHECK(history.id_schemas[8].id == "pantheon");   // P5-08 4.2
+    CHECK(history.id_schemas[9].id == "peoples");
+    CHECK(history.id_schemas[10].id == "relations");   // P5-03 4.2
+    CHECK(history.id_schemas[11].id == "renaming");
+    CHECK(history.id_schemas[12].id == "report");
+    CHECK(history.id_schemas[13].id == "vassalage");   // FA-01 13.2
     const wd::Schema* chrono = history.schema_for("chronology");
     REQUIRE(chrono != nullptr);
     REQUIRE(chrono->checks().size() == 1U);
@@ -307,7 +309,7 @@ TEST_CASE("P3-01 3-5: the production registry holds race, culture and history be
     CHECK(history.schema_for("engine")->checks()[2].name == "engine_flare_min");
     CHECK(history.schema_for("engine")->checks()[3].name == "engine_phase_budget");
 
-    const wd::Kind& race = kinds[9];
+    const wd::Kind& race = kinds[10];
     CHECK(race.directory == "races");
     CHECK(race.required);
     CHECK_FALSE(race.has_fixed_ids());
@@ -404,7 +406,7 @@ TEST_CASE("P3-01 8.1 test 1: game/data and the two fixture roots hold the listin
         CHECK(std::filesystem::is_regular_file(data / f));
     }
     // P3-01 5: "a file for a future id must not be committed early".
-    CHECK(directory_from_disk(data, "history").entries.size() == 13U);  // vassalage.toml from 0.34.0 (FA-01 13.2); pantheon.toml from 0.30.0 (P5-08 4.2); figures.toml from 0.27.0 (P5-06); alliances.toml from 0.26.0 (P5-04 4.2),
+    CHECK(directory_from_disk(data, "history").entries.size() == 14U);  // guilds.toml from 0.37.0 (FA-03 10.4);  // vassalage.toml from 0.34.0 (FA-01 13.2); pantheon.toml from 0.30.0 (P5-08 4.2); figures.toml from 0.27.0 (P5-06); alliances.toml from 0.26.0 (P5-04 4.2),
                                                                          // relations.toml from 0.24.0 (P5-03 4.2),
                                                                          // conflict.toml from 0.16.0 (P3-06 12.1),
                                                                          // renaming.toml from 0.22.0 (P5-12 4),
@@ -737,8 +739,8 @@ TEST_CASE("P3-01 5: a history file for an unregistered id is an error at its hea
     CHECK(e.column == 1U);
     // P3-01 5 (revised): the registered ids, each in single quotes.
     CHECK(e.message ==
-          "unknown id 'deities' for kind 'history'; expected one of 'alliances', 'artifacts', 'chronology', 'conflict', 'engine', 'figures', 'monsters', 'pantheon', "
-          "'peoples', 'relations', 'renaming', 'report', 'vassalage'");   // relations: P5-03 4.2; vassalage: FA-01
+          "unknown id 'deities' for kind 'history'; expected one of 'alliances', 'artifacts', 'chronology', 'conflict', 'engine', 'figures', 'guilds', 'monsters', 'pantheon', "
+          "'peoples', 'relations', 'renaming', 'report', 'vassalage'");   // guilds: FA-03 10.4   // relations: P5-03 4.2; vassalage: FA-01
 }
 
 TEST_CASE("P3-01 5: history/ without chronology.toml is a missing definition against the directory") {

@@ -1285,7 +1285,8 @@ class X:
         self.r = p502.Rows(res, [(b[0], b[1]) for b in res.get("region_border", [])] or None)
         r = self.r
         self.year = {e: r.ev[e][1] for e in r.ev}
-        self.factions = {f[0]: f for f in res.get("faction", [])}
+        # FA-03 3.2: the cult rules and blocks act on kind 1 only (a guild, kind 2, is never a following)
+        self.factions = {f[0]: f for f in res.get("faction", []) if f[2] == 1}
         self.figures = {f[0]: f for f in res.get("figure", [])}
         self.sites = {s[0]: s for s in res.get("site", [])}
         self.monsters = {m[0]: m for m in res.get("monster", [])}
@@ -2539,6 +2540,8 @@ def reader_problems(rows):
         out.append("corrupt table 'faction': ids not dense")
     hidden_by = {x.one(e, "faction") for e in x.of("cult_suppressed") if x.val(e, "hidden") == 1}
     for f in fs:
+        if f[2] == 2 and len(f) > 13:   # FA-03 12.2: a guild row is checked by the guild checks (G1 to G12)
+            continue
         k = f[0]
         pre = "corrupt table 'faction': row %d: " % k
         if f[2] != 1:
@@ -2630,7 +2633,7 @@ def case_lines(name, seed, size, what, res):
     pcr = _pcr()
     w = res["_world"]
     o = ["case %s %d %d %s" % (name, seed, size, what)]
-    cols = dict(pcr.COLUMNS, god=6, faction=13)
+    cols = dict(pcr.COLUMNS, god=6, faction=getattr(pe, "FACTION_COLUMNS", 13))   # 14 at 0.37.0 (FA-03 12.1)
     for t in GOLDEN_TABLES:
         o.append("table %s %s" % (t, pchr.table_hash(cols.get(t, len(res[t][0]) if res.get(t) else 1),
                                                      res.get(t, []))))

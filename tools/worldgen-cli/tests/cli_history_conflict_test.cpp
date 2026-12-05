@@ -37,7 +37,7 @@ namespace {
 
 using namespace clitest;
 
-fs::path source_root() { return fs::path(UNMAPPED_TEST_SOURCE_ROOT); }
+[[maybe_unused]] fs::path source_root() { return fs::path(UNMAPPED_TEST_SOURCE_ROOT); }
 
 std::vector<std::pair<std::string, std::string>> golden_items(const std::string& name) {
     static const std::string text = read_text(fs::path(UNMAPPED_P3_06_GOLDEN_PATH));
@@ -77,7 +77,8 @@ std::string meta_of(const fs::path& db, const std::string& key) {
 }
 
 fs::path generate_case(const Sandbox& sb, const std::string& name, const std::vector<std::string>& args) {
-    std::vector<std::string> full = {"--data", u8(source_root() / "game" / "data"), "--out", u8(sb.file(name + ".db"))};
+    std::vector<std::string> full = {"--data", u8(guilds_off_data(sb)),   // FA-03 integration part 2
+                                      "--out", u8(sb.file(name + ".db"))};
     full.insert(full.end(), args.begin(), args.end());
     return sb.generate(full);
 }
@@ -119,8 +120,8 @@ TEST_SUITE("history") {
 TEST_CASE("cli P3-06 16.3, 16.2 item 18: the golden world geo-seed-42-512, --until history, --threads 5") {
     Sandbox sb;
     const fs::path a = generate_case(sb, "geo-seed-42-512", {"--seed", "42", "--map-size", "512"});
-    CHECK(meta_of(a, "generator_version") == "0.36.0");  // P5-03; P5-03a; P5-04
-    CHECK(meta_of(a, "schema_version") == "17");
+    CHECK(meta_of(a, "generator_version") == "0.37.0");  // P5-03; P5-03a; P5-04
+    CHECK(meta_of(a, "schema_version") == "18");
     check_golden_db(sb, "geo-seed-42-512", a);
     const fs::path b = generate_case(sb, "threads", {"--seed", "42", "--map-size", "512", "--threads", "5"});
     CHECK(read_bytes(a) == read_bytes(b));

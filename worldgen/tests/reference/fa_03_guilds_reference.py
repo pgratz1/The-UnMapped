@@ -626,9 +626,27 @@ def read_fixture(path):
     return out
 
 
+def root_values(root=None):
+    """FA-03 integration part 2: the history.guilds values and each definition's (open, late) windows of a data root
+    (default game/data), which calibration changed after 10.2 and 10.4's interim values were transcribed."""
+    import tomllib
+    root = root or os.path.join(REPO, "game", "data")
+    with open(os.path.join(root, "history", "guilds.toml"), "rb") as f:
+        t = dict(tomllib.load(f)["history"]["guilds"])
+    win = {}
+    for fn in sorted(os.listdir(os.path.join(root, "guilds"))):
+        with open(os.path.join(root, "guilds", fn), "rb") as f:
+            for _k, g in tomllib.load(f)["guild"].items():
+                win[g["order"]] = (g["open_permille"], g["late_permille"])
+    return t, win
+
+
 def tuning_named(name):
-    """The history.guilds values of a fixture or `shipped`, and the definitions' windows (None: as shipped)."""
+    """The history.guilds values of a fixture or `shipped` (game/data's, read from the root), and the definitions'
+    windows (None: as 10.2 transcribes them; a dict {order: (open, late)}: per definition)."""
     if name == "shipped":
+        return root_values()
+    if name == "spec":   # 10.4's interim values as transcribed (the golden vectors' `shipped`)
         return shipped(), None
     p = os.path.join(DATA_DIR, name + ".toml")
     t = read_fixture(p) if os.path.exists(p) else fixture_tunings()[name]
@@ -642,7 +660,9 @@ def defs_with(windows_override=None):
     out = []
     for d in GUILDS:
         d = dict(d)
-        if windows_override:
+        if isinstance(windows_override, dict):
+            d["open_permille"], d["late_permille"] = windows_override[d["order"]]
+        elif windows_override:
             d["open_permille"], d["late_permille"] = windows_override
         out.append(d)
     return out
@@ -1031,6 +1051,8 @@ def violations(w, t, defs=None):
         u = cr[5]
         if not (w.live_at_end(c) and w.standing_at_end(u)) or cr[6] >= E - 1:
             continue   # F-T9: a realm created in the last step
+        if u in w.stl and w.stl[u][6] >= E - 1:
+            continue   # lead ruling (integration part 2): a capital not visible at E - 1 (created in the last step)
         held = {q[1] for q in w.chapters() if q[3] == u and q[6] is None}
         for f in gs:
             g = f[0]

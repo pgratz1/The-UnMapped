@@ -49,11 +49,11 @@ namespace h = worldgen::history;
 namespace db = worldgen::db;
 using p503api::V;
 
-inline constexpr const char* GENERATOR_SPEC = "0.36.0";                     // header
+inline constexpr const char* GENERATOR_SPEC = "0.37.0";                     // header
 inline constexpr std::int64_t SCHEMA_SPEC = 14;                             // 9
 inline constexpr std::int64_t STREAMS_SPEC = 120;                           // 3: thirteen after hist.deep.warren_kind
 inline constexpr std::int64_t KINDS_SPEC = 110;                             // 8.1: 100 to 110
-inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v17";  // 10 item 1
+inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v18";  // 10 item 1
 inline constexpr std::int64_t K_BLESS = 100, K_CURSE = 101, K_CHAMPION = 102, K_MONSTER = 103, K_MARK = 104;
 inline constexpr std::int64_t K_FOUNDED = 105, K_SPREAD = 106, K_ADOPTED = 107, K_SUPPRESSED = 108;
 inline constexpr std::int64_t K_TAKEN_UP = 109, K_ABANDONED = 110;
@@ -63,7 +63,7 @@ inline constexpr std::int64_t ROLE_CHAMPION = 6, ROLE_PROPHET = 7, ROLE_CASTER =
 inline constexpr std::int64_t STATUS_PRESENT = 1, STATUS_HIDDEN = 2, STATUS_ENDED = 3;   // faction.status
 inline constexpr std::int64_t CULT_SUPPRESSED = 1, CULT_FELL = 2;                         // faction.ending
 inline constexpr std::int64_t ENTITY_GOD = 2, ENTITY_CIV = 3, ENTITY_FIGURE = 6, ENTITY_FACTION = 7;
-inline constexpr std::int64_t GROUP_GODS = 9, ALL_GROUPS = 0x7FF;                         // 11.1
+inline constexpr std::int64_t GROUP_GODS = 9, ALL_GROUPS = 0xFFF;                         // 11.1
 inline constexpr std::int64_t GLYPH_SHRINE = 21, GLYPH_TEMPLE = 22, GLYPH_SANCTUM = 23;   // 11.1
 
 #if defined(UNMAPPED_P508_API)

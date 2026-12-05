@@ -1580,6 +1580,7 @@ sanctum_forms = ["The Sealed Hall of {god}"]
 sacred_forms = ["The Hallowed Stone of {god}"]
 profane_forms = ["The Shunned Delving of {god}"]
 artifact_forms = ["{root}", "The {title} of {root}", "{root}'s Rune-{title}"]
+guild_forms = { company = ["The {emblem} Hammers", "The Company of the {emblem}"] }
 )";
     }
     if (id == "elven") {
@@ -1589,6 +1590,7 @@ sanctum_forms = ["The Hidden Fane of {god}"]
 sacred_forms = ["The Blessed Grove of {god}"]
 profane_forms = ["The Withered Grove of {god}"]
 artifact_forms = ["{root}", "The {title} of {root}", "The Silver {title} of {root}"]
+guild_forms = { college = ["The {emblem} Conclave", "The College of the {emblem}"] }
 )";
     }
     if (id == "faerie") {
@@ -2221,12 +2223,12 @@ call_resent_years = 100
 release_reason_years = 100
 )";
 // FA-03 10.2, 10.4 (generator 0.37.0): the six guild definitions and history.guilds, copies of game/data.
-inline constexpr std::string_view GUILDS_TOML = R"(# The six guilds (spec FA-03 10.4). Generator 0.37.0. Interim starting values,
-# to calibrate (FA-03 16.3).
+inline constexpr std::string_view GUILDS_TOML = R"(# The six guilds (spec FA-03 10.4). Generator 0.37.0. Calibrated values (FA-03 16.3;
+# docs/reviews/fa-03-calibration.md).
 [history.guilds]
 enabled = 1
-found_permille = 4
-founder_skill_min = 780
+found_permille = 200
+founder_skill_min = 600
 founder_battles_min = 3
 founder_slain_min = 1
 grow_permille = 8
@@ -2236,8 +2238,8 @@ spread_permille = 12
 spread_step_max = 2
 word_permille = 2
 word_years = 300
-drive_permille = 2
-drive_motive_permille = { just = 1000, dark = 2000, war = 1500 }
+drive_permille = 1
+drive_motive_permille = { just = 0, dark = 3000, war = 1000 }
 return_years = 300
 )";
 inline constexpr std::string_view GUILD_ASSASSINS_TOML = R"(# FA-03 10.2 (generator 0.37.0): one of the six guilds. Interim values; the
@@ -2252,8 +2254,8 @@ hidden = 1
 founders = ["forsworn", "butcher", "deed_exile"]
 founder_ages = "hero"
 min_kind = 4
-open_permille = 350
-late_permille = 800
+open_permille = 150
+late_permille = 920
 forms = ["The {emblem}", "The House of the {emblem}", "The {emblem} Brotherhood"]
 emblems = ["Black Lily", "Silent Blade", "Last Breath", "Red Thread", "Pale Hand", "Hidden Thorn", "Cold Kiss", "Long Night"]
 house_forms = ["The {emblem} Hall", "The Quiet House of the {emblem}"]
@@ -2270,8 +2272,8 @@ hidden = 0
 founders = ["tower_caster"]
 founder_ages = "caster"
 min_kind = 4
-open_permille = 250
-late_permille = 700
+open_permille = 150
+late_permille = 920
 forms = ["The College of the {emblem}", "The {emblem} College", "The Collegium of {place}"]
 emblems = ["Seventh Star", "Silver Key", "Open Eye", "Azure Flame", "Quiet Lamp", "Ninefold Ring", "White Quill", "Moon Gate"]
 house_forms = ["The House of the {emblem}", "The {emblem} Schola"]
@@ -2288,8 +2290,8 @@ hidden = 0
 founders = ["general", "hero"]
 founder_ages = "general"
 min_kind = 3
-open_permille = 200
-late_permille = 650
+open_permille = 150
+late_permille = 920
 forms = ["The Company of the {emblem}", "The {emblem} Company", "The Free Company of {place}"]
 emblems = ["Grey Shield", "Iron Banner", "Red Lance", "Silver Spur", "Broken Spear", "White Hart", "Black Boar", "Golden Helm"]
 house_forms = ["The Hall of the {emblem}", "The {emblem} Hall"]
@@ -2306,8 +2308,8 @@ hidden = 0
 founders = ["tower_caster"]
 founder_ages = "caster"
 min_kind = 4
-open_permille = 250
-late_permille = 700
+open_permille = 150
+late_permille = 920
 forms = ["The Coven of the {emblem}", "The {emblem} Circle", "The Black School of {place}"]
 emblems = ["Withered Hand", "Green Flame", "Hollow Moon", "Bone Crown", "Weeping Eye", "Seventh Curse", "Smoking Mirror", "Grey Rot"]
 house_forms = ["The {emblem} Hollow", "The Den of the {emblem}"]
@@ -2324,8 +2326,8 @@ hidden = 1
 founders = ["exiled_claimant", "exile"]
 founder_ages = "hero"
 min_kind = 3
-open_permille = 300
-late_permille = 750
+open_permille = 150
+late_permille = 920
 forms = ["The {emblem}", "The Brotherhood of the {emblem}", "The {emblem} of {place}"]
 emblems = ["Velvet Glove", "Quiet Feet", "Open Door", "Grey Cloak", "Silent Key", "Crooked Coin", "Night Market", "Soft Step"]
 house_forms = ["The {emblem} Cellar", "The Back Room of the {emblem}"]
@@ -2342,8 +2344,8 @@ hidden = 0
 founders = ["general", "hero"]
 founder_ages = "general"
 min_kind = 3
-open_permille = 200
-late_permille = 650
+open_permille = 150
+late_permille = 920
 forms = ["The {emblem} Band", "The Horde of the {emblem}", "The {emblem} Warband"]
 emblems = ["Red Fang", "Broken Skull", "Black Hand", "Bloody Axe", "Iron Tusk", "Burning Eye", "Crow Banner", "Gnawed Bone"]
 house_forms = ["The {emblem} Pit", "The Camp of the {emblem}"]

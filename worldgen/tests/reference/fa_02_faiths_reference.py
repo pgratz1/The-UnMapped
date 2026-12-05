@@ -24,8 +24,10 @@ Commands (from the repository root):
   python3 -B worldgen/tests/reference/fa_02_faiths_reference.py units          formulas, tuning, rows checks by hand
   python3 -B worldgen/tests/reference/fa_02_faiths_reference.py fixtures       writes and checks the tuning fixtures
   python3 -B worldgen/tests/reference/fa_02_faiths_reference.py check-world DB [DB ...] [--tuning NAME] [--data ROOT]
-                         [--replay] [--i0]   rows (F1 to F8, 15); --replay: the file's history equals the replay's;
-                         --i0: invariant 10 on the world's geography
+                         [--replay] [--i0]   rows (F1 to F8, 15); --replay: the file's history equals the replay's
+                         (the world's param.divine_activity is read from its meta); --i0: invariant 10 on the world's
+                         geography. NAME defaults to faiths-small: a world generated with game/data needs
+                         `--tuning shipped` (FA-03 9 item 4)
   python3 -B worldgen/tests/reference/fa_02_faiths_reference.py replay DB [DB ...] [--tuning NAME] [--data ROOT]
   python3 -B worldgen/tests/reference/fa_02_faiths_reference.py golden [PATH|-] [--geo DIR] [--inputs DIR]
                          [--data ROOT]   --geo: world cases by replay on DIR/geo-<seed>-<size>.db
@@ -901,8 +903,18 @@ def unuse_036():
 
 
 def run_world(path, dat):
-    """The history at 0.36.0 (or 0.35.0 after unuse_036) on the geography of `path`."""
-    return fa.run_world(path, dat)
+    """The history at 0.36.0 (or 0.35.0 after unuse_036) on the geography of `path`, with the world's
+    param.divine_activity (FA-03 9 item 4: the replay read `normal` whatever the file held)."""
+    inp, _seed, _size = fa.world_inputs(path, dat)
+    conn = sqlite3.connect("file:%s?mode=ro" % path, uri=True)
+    try:
+        row = conn.execute("SELECT value FROM meta WHERE key = 'param.divine_activity'").fetchone()
+    finally:
+        conn.close()
+    inp.params["activity"] = row[0] if row and row[0] else "normal"
+    res = fa._pcr().history_stage(dat, inp)
+    res["_end"] = inp.params["span"]
+    return res
 
 
 # ---------------------------------------------------------------------------
@@ -914,7 +926,7 @@ class Rows(fa.Rows):
 
     def __init__(self, res):
         super().__init__(res)
-        self.faction = {f[0]: f for f in res.get("faction", [])}
+        self.faction = {f[0]: f for f in res.get("faction", []) if f[2] == 1}   # FA-03 3.2: followings only
         self.site = {s[0]: s for s in res.get("site", [])}
         self.god = {g[0]: g for g in res.get("god", [])}
         self.race = {r[0]: r for r in res.get("race", [])}

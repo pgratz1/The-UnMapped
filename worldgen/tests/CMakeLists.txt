@@ -641,7 +641,7 @@ target_sources(worldgen-tests PRIVATE
 # FA-03 the six guilds (docs/specs/fa-03-guilds.md r1, 18): data, unit (items 2 to 11), reader (G1 to G12), report
 # (H27, timeline, browser, markers), the golden file fa-03-guilds.txt (formula vectors run now) and the property files
 # in four parts. Names and the switch are in history/fa_03_api.hpp (UNMAPPED_FA03_API and generator 0.37.0; until then
-# the cases that need 0.37.0 return at their start). Slow cases in the suite "guilds-slow" (run by slow-guilds).
+# the cases that need 0.37.0 return at their start). Slow cases in the suites "guilds-slow" and "guilds-b-slow" (run by slow-guilds and slow-guilds-b).
 target_sources(worldgen-tests PRIVATE
     history/history_guilds_data_test.cpp
     history/history_guilds_unit_test.cpp
@@ -890,6 +890,7 @@ unmapped_add_doctest_shards(worldgen-tests
     SLOW slow-artifacts 600 "*-slow" "*history_artifacts_*"
     SLOW slow-vassalage 600 "*-slow" "*history_vassalage_*"
     SLOW slow-faiths 600 "*-slow" "*history_faiths_*"
-    SLOW slow-guilds 900 "*-slow" "*history_guilds_*"
+    SLOW slow-guilds 500 "guilds-slow" "*history_guilds_*"
+    SLOW slow-guilds-b 450 "guilds-b-slow" "*history_guilds_*"
     SLOW_REST slow-other 10 "*-slow"
 )

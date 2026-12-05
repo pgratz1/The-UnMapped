@@ -1126,6 +1126,8 @@ inline std::vector<std::string> violations(const World& w, const Limits& l) {
     for (const auto& [c, cr] : w.w.civ) {   // 2
         const std::int64_t u = I(*cr, 5);
         if (!(w.live_at_end(c) && w.standing_at_end(u)) || I(*cr, 6) >= E - 1) continue;
+        // lead ruling (integration part 2): a capital not visible at E - 1 (created in the last step) is exempt
+        if (const auto su = w.w.stl.find(u); su != w.w.stl.end() && I(*su->second, 6) >= E - 1) continue;
         std::set<std::int64_t> held;
         for (const Row* q : ch) {
             if (I(*q, 3) == u && open(*q)) held.insert(I(*q, 1));

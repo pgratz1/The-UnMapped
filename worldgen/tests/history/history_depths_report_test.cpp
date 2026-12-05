@@ -287,7 +287,7 @@ TEST_CASE("P5-07 11.1, 16 item 12: the timeline's mine_depth_at and sealed_year,
     CHECK(in::event_group("warren_delved") == in::EventGroup::settlements);   // r2
     CHECK(in::event_group("warren_sealed") == in::EventGroup::monsters);
     CHECK(in::event_group("ally_aided_hold") == in::EventGroup::alliances);
-    CHECK(in::ALL_GROUPS == 0x7FFU);   // P5-08 11.1: gods = 9
+    CHECK(in::ALL_GROUPS == 0xFFFU);   // P5-08 11.1: gods = 9
     CHECK(in::event_symbol("hold_lost") == in::EventSymbol::sack);
     CHECK(in::event_symbol("deep_woken") == in::EventSymbol::plain);
     CHECK(in::event_symbol("deep_sealed") == in::EventSymbol::plain);

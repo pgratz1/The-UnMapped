@@ -63,7 +63,8 @@ std::string run_ok(const Sandbox& sb, const std::vector<std::string>& args) {
 }
 
 fs::path generate_case(const Sandbox& sb, const std::string& name, const std::vector<std::string>& args) {
-    std::vector<std::string> full = {"--data", u8(source_root() / "game" / "data"), "--out", u8(sb.file(name + ".db"))};
+    std::vector<std::string> full = {"--data", u8(guilds_off_data(sb)),   // FA-03 integration part 2
+                                      "--out", u8(sb.file(name + ".db"))};
     full.insert(full.end(), args.begin(), args.end());
     return sb.generate(full);
 }
@@ -81,7 +82,7 @@ TEST_CASE("cli P3-04 9.5, 11.1, 16.1 item 14, 16.4 (Y1): default run, --until hi
     CHECK(read_bytes(a) == read_bytes(b));
     CHECK(meta_of(a, "stages") == ALL_STAGES);
     CHECK(meta_of(a, "history_end_year") == "6000");
-    CHECK(meta_of(a, "schema_version") == "17");   // P5-03 16.1; FA-02 12.1
+    CHECK(meta_of(a, "schema_version") == "18");   // P5-03 16.1; FA-02 12.1
     // The shipped history stage is peoples since 0.15.0: the golden comparison of this world is
     // cli_history_peoples_test.cpp's (p3-05-peoples.txt); p3-04-engine.txt describes stub worlds, which the
     // CLI cannot generate.
@@ -93,7 +94,7 @@ TEST_CASE("cli P3-04 9.5, 11.1, 16.1 item 14, 16.4 (Y1): default run, --until hi
         {"UPDATE phase SET kind = 7 WHERE id = 2", "corrupt table 'phase': row 2: kind 7"},
         {"UPDATE phase SET end_year = 5998 WHERE id = (SELECT max(id) FROM phase)",
          "corrupt table 'phase': the last phase ends in 5998, expected 5999"},
-        {"UPDATE event SET kind = 132 WHERE id = 1", "corrupt table 'event': row 1: kind 132 is not an event kind"},
+        {"UPDATE event SET kind = 136 WHERE id = 1", "corrupt table 'event': row 1: kind 136 is not an event kind"},
         {"INSERT INTO event_cause VALUES (2, 5)", "corrupt table 'event_cause': row (2, 5): cause not below event"},
     };
     int k = 0;

@@ -97,6 +97,12 @@ TEST_CASE("FA-03 18.2 item 17 (slow): shipped at 1024, seeds 10 to 19") {
     }
 }
 
+}  // TEST_SUITE
+
+// FA-03 integration part 2: a suite of its own, so that the slow cases run as two CTest entries (slow-guilds took
+// 906 s under load; worldgen/tests/CMakeLists.txt, slow-guilds and slow-guilds-b).
+TEST_SUITE("guilds-b-slow" * doctest::skip()) {
+
 TEST_CASE("FA-03 18.2 item 17 (slow): civs4 and the two one-sided race sets at 1024, seeds 0 to 4") {
     FA03_REQUIRE_INTEGRATED();
     for (std::uint64_t seed = 0; seed < 5; ++seed) {

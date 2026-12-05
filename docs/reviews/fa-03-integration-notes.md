@@ -102,3 +102,92 @@ data). Their remaining failures are the golden, count and version items above.
 - 18.3's fourteen golden world cases stay `PENDING` (F-T1: draw-level replay only, no whole-chain replay).
 - 13.2's static dump has no guild lines (the spec names D(Y) only).
 - The viewer (K0, M22, B20), calibration, older goldens and references, the spec revision.
+
+## Part 2: older tests and goldens at 0.37.0 (2026-12-05)
+
+Generator 0.37.0, schema 18, report v18, 150 streams, 135 kinds, calibrated data of ad64ebb. Scripts and logs:
+`~/.cache/the-unmapped/out/fa-03-int2/` (`gen.sh`, `inputs.sh`, `cmp.sh`, `gold1.sh`, `gold3.sh`, `guildworlds.sh`,
+`round.sh`, `final.sh`, `logs/`).
+
+### The decision this part rests on (needs lead ruling, P2-R1)
+
+The references of the stages before FA-03 replay whole worlds, and none of them can replay a guild (F-T1: no
+whole-chain replay of the guilds; the brief rules one out). With guilds on, every shipped or fixture world moves (event,
+faction, figure and site ids shift), so no older golden could be re-recorded from its reference. I therefore ran **the
+older stages' tests and goldens on content with `history.guilds.enabled = 0`**, as part 1 already did for the I0
+configurations:
+
+- C++: `worldgen/tests/guilds_off.hpp` (`fa03_off::guilds_off`, the record's `enabled` set to 0 in memory); used by
+  `chrono_test::shipped()` (so by `conflict_test`, FA-01, FA-02 and every older support header),
+  `timeline_support.hpp`, `history_report_worlds_test.cpp` and `inspect_layer_catalogue_worlds_test.cpp`.
+  `chrono_test::shipped_guilds()` is the data as it is; `fa03api::shipped()` uses it, so FA-03's own tests (property,
+  golden, report, reader, slow) run on real guild worlds.
+- CLI tests (`cli_history_test`, `-conflict`, `-report`, `cli_markers_test`, `cli_territory_test`) generate with
+  `guilds_off_data(sb)`, a sandbox copy of game/data with `enabled = 0` (`cli_test_support.hpp`).
+- Python: `fa_03_serve.guilds_off_root` (the content hash of such a world), the report inputs generated on such a copy.
+
+Consequences: the older tests no longer see guilds in their worlds (coverage of the interplay rests on FA-03's tests and
+on the cross-compiler world hashes, which use the real data); the witnesses that moved in part 1 (`-alliances-property`,
+`-depths`, `-figures-p504a-b`) are back on 0.36.0-equal worlds and pass unchanged, so no new witness seed was needed.
+The alternative is a Python guild chain piece (F-T1's estimate: the size of FA-02's reference), after which the older
+tests could return to the real data.
+
+### What each reference learned
+
+- `p3_data_reference.py`: data version 0.37.0 (default): kind `guild` (10.2's fields), `naming.guild_forms` (a record of
+  the six keys, absent = `[]`, L-G5 read as 0 to 9), `history.guilds`; `content_hash_037`; an earlier version reads a
+  0.37.0 root through `strip_037` (no guilds directory, `history/guilds.toml`, `guild_forms` or report rows 132 to 135),
+  which reproduces every 0.36.0 content hash.
+- New `fa_03_serve.py MODULE ARGS...` (as `fa_02_serve.py` one version on): the 0.36.0 chain plus the catalogue with
+  132 to 135 (11.1, templates of 11.2 checked equal to game/data by `self-test`), `faction.subkind` 0 and the
+  `guild_kind` rows on every `history_stage` result (conflict, peoples, engine), `pe.FACTION_COLUMNS` 14.
+- `p3_report_reference.py` v18 (default 0.37.0): header, `[guilds]` after `[faiths]` (`fa_03_guilds_reference`'s
+  block), the realm `guilds:` line, the house head in `[sites]`, role 9 `founder` with a summary pick, the 12 stats,
+  133 never a candidate and grouped as P5-04a 12.4's kinds, 132 and 134 own milestones, `guild_kind` written by
+  `build-inputs` and the fixture writer, H27 among the fixtures. Reading **R-1** (spec silent): the `[figures]` count
+  line gains `, founders N` after the smiths, as every role before (the C++ does the same).
+- `p5_08_pantheon_reference.py`, `fa_02_faiths_reference.py`: factions of kind 1 only in the cult model, blocks and
+  stats (3.2); the faction reader check skips kind 2 rows (G1 to G12 check them).
+- `p4_timeline_reference.py` (`chapter` lines, schema 18), `p4_markers_reference.py` (0.37.0: site kind 8, glyph 25 read
+  from the engine as K8 was, reading K10; reading **K11**: mines and sanctums keep their place, shrines and temples move
+  above the settlements, then houses, artifacts, towers on top, the engine's reading of 9 item 1), `p4_browser_reference.py`
+  (group 11 `factions`, `ALL_GROUPS` 0xFFF, the `guilds:` line as tagged segments).
+- `fa_03_guilds_reference.py`: `check-world --tuning shipped` reads game/data's calibrated values and windows (`--tuning
+  spec` is 10.4's transcription, the golden's `shipped`); invariant 2 exempts a capital created in the last step (the
+  lead's ruling), also in the C++ port `fa_03_checks.hpp`.
+- `fa_02_faiths_reference.py` (spec 9 item 4): the replay reads `param.divine_activity` from the world's meta; the usage
+  line says a shipped world needs `--tuning shipped`.
+
+### Re-recorded and what did not move
+
+Moved (from their references): `p3-01-data`, `p3-04-engine`, `p3-05-peoples`, `p3-06-conflict`, `p3-07-report`,
+`p4-01-timeline`, `p4-04-markers`, `p4-05-browser`, `p5-08-pantheon`. Re-run and unchanged: `p3-03-chronology`,
+`p5-12-renaming`, `p5-02-monsters`, `p5-03-relations`, `p5-04-alliances`, `p5-06-figures`, `p5-07-depths`, `p5-11*`,
+`fa-01*`, `fa-02-faiths` (their lines hash no catalogue or faction table), and `fa-03-guilds` (formula vectors).
+The 13 report inputs replayed at 0.37.0 equal the C++ worlds (generated on the guild-off copy) table for table, and the
+C++ report equals the reference's at both levels on all 13 and on H27. From C++ after the cross-compiler compare:
+`p0-worlds.txt`, `p1-worlds.txt`, `p3-worlds.txt`; from C++ (precedent of FA-02 part 2): the no-data world hashes of
+`db_determinism_test.cpp` and `stages_pipeline_test.cpp`. `h12-v3`'s claim-note hashes in `history_report_v3_test.cpp`
+come from the reference.
+
+### Other changes
+
+- Test data: `worldgen/tests/data/geo` and `geo-small` take the calibrated guild files of game/data (they mirror it);
+  the in-memory listings of `p3_01_history_data.hpp` likewise, and the dwarven and elven cultures gain `guild_forms`.
+- Mechanical: schema 18 (DDL lists, `guild_kind` and its index, 55 pages, 225,280 bytes), 135 kinds (the test kind is
+  136), 150 streams, 12 data kinds, 14 history ids, `ALL_GROUPS` 0xFFF, `0.37.0`, `v18`, `[guilds]` in the heading
+  lists, the twelve stats closing `[stats]`, site kind 9 and figure role 10 as the invalid codes of older reader
+  tests, the calibrated coven window in `history_guilds_data_test.cpp`; CLI help text `v18` (`tools/worldgen-cli/cli.cpp`,
+  text only).
+- `-slow-guilds` split: the civs4 and race-set case moved to suite `guilds-b-slow`, entries `-slow-guilds` and
+  `-slow-guilds-b`.
+- `fa_03_guilds_reference.py check-world --tuning shipped --replay` on game/data seeds 0 to 19 at 1024: 0 problems in
+  all 20 (with the interim values it reported windows and found draws as failures; the calibrated values clear them).
+
+### Left
+
+- 18.3's fourteen golden world cases stay pending (no whole-chain replay).
+- 18.3's `p5_06_figures_reference.py` items (role 9, kind 134 in the deed list) and the browser's guild `block` and
+  `search` are not in any reference: no guild-off world exercises them (H27 is not in the browser's cases).
+- Glyph 25's pixels are referenced only by reading K10 (the spec gives no cells or colour).
+- `world-hashes.sh` has no `fa-guilds-renegade-1024` case yet (19: validation chooses the seed).

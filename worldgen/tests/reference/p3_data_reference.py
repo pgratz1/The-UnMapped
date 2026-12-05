@@ -69,6 +69,7 @@ Never regenerate the golden file to make a C++ test pass.
 """
 
 import copy
+import re
 import hashlib
 import os
 import struct
@@ -4403,7 +4404,102 @@ PANTHEON_NEW_036 = (("spread_step_max", 1), ("vassal_faith", 0), ("overlord_fait
 KINDS_036 = dict(KINDS_035)
 KINDS_036["history"] = ("history", dict(KINDS_035["history"][1], pantheon=KINDS_035["history"][1]["pantheon"] + tuple(
     (n, REC(tuple((t, INT) for t in TEMPERS_027)) if isinstance(v, dict) else INT) for n, v in PANTHEON_NEW_036)))
-CURRENT = "0.36.0"   # FA-02: the data version of the current generator (and this module's command default)
+# ---------------------------------------------------------------------------
+# FA-03 (generator 0.37.0, docs/specs/fa-03-guilds.md r1, 10.2 to 10.4): the required kind `guild` (directory guilds,
+# one file per guild, fields in 10.2's order), the culture field naming.guild_forms (optional: a record of the six
+# guild keys, each an optional list of 0 to 9 forms, absent = []; lead ruling L-G5 accepts 0 to 9), appended after
+# artifact_forms, and the fixed id history.guilds (10.4, every field required, drive_motive_permille a record of
+# just, dark and war). A root read at an earlier version is read without these items (strip_037).
+# ---------------------------------------------------------------------------
+GUILD_KEYS_037 = ("company", "college", "warband", "coven", "thieves", "assassins")
+GUILD_037 = (("order", INT), ("title", STR), ("noun", STR), ("side", STR), ("work", STR), ("hidden", INT),
+             ("founders", ARR(STR)), ("founder_ages", STR), ("min_kind", INT), ("open_permille", INT),
+             ("late_permille", INT), ("forms", ARR(STR)), ("emblems", ARR(STR)), ("house_forms", ARR(STR)))
+GUILDS_SCHEMA_037 = tuple((n, INT) for n in (
+    "enabled", "found_permille", "founder_skill_min", "founder_battles_min", "founder_slain_min", "grow_permille",
+    "realm_chapters_max", "reopen_years", "spread_permille", "spread_step_max", "word_permille", "word_years",
+    "drive_permille")) + (("drive_motive_permille", REC((("just", INT), ("dark", INT), ("war", INT)))),
+                          ("return_years", INT))
+GUILD_FORMS_037 = REC(tuple((k, ARR(STR)) for k in GUILD_KEYS_037))
+KINDS_037 = dict(KINDS_036)
+KINDS_037["guild"] = ("guilds", GUILD_037)
+KINDS_037["culture"] = ("cultures", (("race", STR), ("name", STR), ("naming", REC(
+    KINDS_036["culture"][1][2][1][1] + (("guild_forms", GUILD_FORMS_037),)))))
+KINDS_037["history"] = ("history", dict(KINDS_036["history"][1], guilds=GUILDS_SCHEMA_037))
+_STRIPPED_037 = {}
+
+
+def is_037_root(root):
+    return os.path.exists(os.path.join(root, "history", "guilds.toml"))
+
+
+def strip_037(root):
+    """A 0.37.0 root without its 0.37.0 items (the guilds directory, history/guilds.toml, the culture tables
+    naming.guild_forms and the history.report rows of kinds 132 to 135), which an earlier version's reader refuses; a
+    copy in the system temp directory, cached per root. An older root is returned as is."""
+    import atexit
+    import shutil
+    import tempfile
+    if not is_037_root(root):
+        return root
+    key = os.path.abspath(root)
+    if key not in _STRIPPED_037:
+        tmp = tempfile.mkdtemp(prefix="fa03-root-")
+        atexit.register(shutil.rmtree, tmp, True)
+        shutil.copytree(root, tmp, dirs_exist_ok=True)
+        shutil.rmtree(os.path.join(tmp, "guilds"), True)
+        os.remove(os.path.join(tmp, "history", "guilds.toml"))
+        cdir = os.path.join(tmp, "cultures")
+        for fn in sorted(os.listdir(cdir)) if os.path.isdir(cdir) else ():
+            fp = os.path.join(cdir, fn)
+            with open(fp, encoding="utf-8") as f:
+                lines = f.read().split("\n")
+            out, skip = [], False
+            for x in lines:
+                if re.match(r"^\s*\[.*\.naming\.guild_forms\]\s*$", x):
+                    skip = True
+                    continue
+                if skip and re.match(r"^\s*\[", x):
+                    skip = False
+                if skip or re.match(r"^\s*guild_forms\s*=", x):
+                    continue
+                out.append(x)
+            with open(fp, "w", encoding="utf-8", newline="\n") as f:
+                f.write("\n".join(out))
+        fp = os.path.join(tmp, "history", "report.toml")
+        if os.path.exists(fp):
+            with open(fp, encoding="utf-8") as f:
+                txt = f.read()
+            txt = strip_report_rows(txt, ("guild_founded", "chapter_opened", "guild_driven_out", "guild_house_moved"))
+            with open(fp, "w", encoding="utf-8", newline="\n") as f:
+                f.write(txt)
+        _STRIPPED_037[key] = tmp
+    return _STRIPPED_037[key]
+
+
+def strip_report_rows(txt, keys):
+    """history/report.toml without the event rows (one inline table a line) of the given kinds."""
+    pat = re.compile(r'kind\s*=\s*"(%s)"' % "|".join(keys))
+    return "\n".join(x for x in txt.split("\n") if not pat.search(x))
+
+
+def guild_forms_default_037(nm):
+    """10.3 (L-G5): naming.guild_forms with every key present (absent = []), as the C++ loader writes it."""
+    g = nm.get("guild_forms", {}) if isinstance(nm, dict) else {}
+    return {k: list(g.get(k, [])) for k in GUILD_KEYS_037}
+
+
+CURRENT = "0.37.0"   # FA-03: the data version of the current generator (and this module's command default)
+
+
+def content_hash_037(root):
+    """The content hash of a 0.37.0 root, whatever version the module serves (restored afterwards)."""
+    old = DATA_VERSION
+    use_version("0.37.0")
+    try:
+        return content_hash(root)
+    finally:
+        use_version(old)
 
 
 def content_hash_036(root):
@@ -4652,7 +4748,7 @@ def prune_later(schema, defs, kind):
 
 DATA_VERSION = None
 VERSIONS = ("0.16.0", "0.17.0", "0.18.0", "0.19.0", "0.20.0", "0.21.0", "0.22.0", "0.23.0", "0.24.0", "0.25.0",
-            "0.26.0", "0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0")
+            "0.26.0", "0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0")
 
 
 def at_least(v):
@@ -4662,8 +4758,10 @@ def at_least(v):
 
 def use_version(v):
     global DATA_VERSION, KINDS, SPEC_FILES, NEW_KINDS
-    NEW_KINDS = ("beast", "culture", "history", "monster", "race") if v in ("0.23.0", "0.24.0", "0.25.0", "0.26.0", "0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0") else ("culture", "history", "race")
-    if v == "0.36.0":   # FA-02 10.2: thirteen optional fields appended to history.pantheon
+    NEW_KINDS = ("beast", "culture", "history", "monster", "race") if v in ("0.23.0", "0.24.0", "0.25.0", "0.26.0", "0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0") else ("culture", "history", "race")
+    if v == "0.37.0":   # FA-03 10.2 to 10.4: kind guild, naming.guild_forms, history.guilds
+        KINDS, SPEC_FILES = KINDS_037, SPEC_FILES_027
+    elif v == "0.36.0":   # FA-02 10.2: thirteen optional fields appended to history.pantheon
         KINDS, SPEC_FILES = KINDS_036, SPEC_FILES_027
     elif v == "0.35.0":   # FA-01a 3.1: three fields appended to history.vassalage
         KINDS, SPEC_FILES = KINDS_035, SPEC_FILES_027
@@ -4835,7 +4933,7 @@ def same_version(kind, a, b):
     """Whether two data versions have the same files of a kind (cultures did not change at 0.18.0)."""
     # P5-07 adds to the history and monster files only; a 0.28.0 directory is read at 0.29.0 with the listings filled in
     # (load_root), so 0.29.0 and 0.28.0 count as the same files of every kind
-    a, b = ("0.28.0" if x in ("0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0") else x for x in (a, b))   # P5-08, P5-11 likewise
+    a, b = ("0.28.0" if x in ("0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0") else x for x in (a, b))   # P5-08, P5-11 likewise
     if kind in ("race", "culture", "beast", "monster"):   # P5-04a changes the history files (and dragon's values)
         a, b = ("0.27.0" if x == "0.28.0" else x for x in (a, b))
     if kind == "culture":   # cultures did not change at 0.18.0 and 0.19.0 (0.20.0: the faerie lists)
@@ -4986,15 +5084,17 @@ def check_record(schema, table, key):
 def load_root(root, kinds=None, from_spec=False):
     """{kind: [(id, table)] ascending id} for the given kinds (all by default)."""
     kinds = sorted(kinds if kinds is not None else KINDS)
+    if DATA_VERSION != "0.37.0" and is_037_root(root):
+        root = strip_037(root)   # FA-03 integration part 2: an earlier version reads a 0.37.0 root without its items
     content = {}
     for kind in kinds:
         files = read_kind_files(root, kind, from_spec)
-        if files is None and kind == "artifact" and DATA_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0"):
+        if files is None and kind == "artifact" and DATA_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0"):
             # P5-11 4.1: a root without game/data/artifacts is read with the test writer's fixture files of the spec's
             # listing (FALLBACK_031_USED); a root with the directory is read as it is (also an empty one)
             FALLBACK_031_USED.add(os.path.join(root, "artifacts"))
             files = read_dir_files(os.path.join(ARTIFACTS_SPEC_DIR, "artifacts"), "artifacts")
-        if files is None and kind == "god" and DATA_VERSION in ("0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0"):
+        if files is None and kind == "god" and DATA_VERSION in ("0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0"):
             # P5-08 4.1: the nine shipped gods (the engineer writes game/data/gods and both fixture roots); a root
             # without the directory is read with the spec's listing (FALLBACK_030_USED)
             FALLBACK_030_USED.add(os.path.join(root, "gods"))
@@ -5032,45 +5132,45 @@ def load_root(root, kinds=None, from_spec=False):
         if DATA_VERSION == "0.16.0" and kind == "worldgen" and "regions" in defs:
             # 0.17.0 regions.toml on disk: the two r3 records are not 0.16.0 fields.
             defs["regions"] = {k: v for k, v in defs["regions"].items() if k not in REGIONS_017_VALUES}
-        if DATA_VERSION in ("0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0") and kind == "history":
+        if DATA_VERSION in ("0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0") and kind == "history":
             # P5-04a: a root without the 0.28.0 fields (the 0.27.0 data on disk before integration) is read with the
             # shipped values of 14 filled in; recorded in FALLBACK_028_USED (the C++ loader refuses such a root)
             for did, new in NEW_FIELDS_028.items():
                 if did in defs and any(n not in defs[did] for n, _, _, _ in new):
                     FALLBACK_028_USED.add(os.path.join(root, "history", did))
                     defs[did] = dict(defs[did], **{n: v for n, _, _, v in new if n not in defs[did]})
-        if DATA_VERSION in ("0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0") and kind == "history" and history_029(defs):
+        if DATA_VERSION in ("0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0") and kind == "history" and history_029(defs):
             FALLBACK_029_USED.add(os.path.join(root, "history"))
-        if DATA_VERSION in ("0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0") and kind == "history" and history_030(defs):
+        if DATA_VERSION in ("0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0") and kind == "history" and history_030(defs):
             FALLBACK_030_USED.add(os.path.join(root, "history"))
-        if DATA_VERSION in ("0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0") and kind == "culture" and culture_030(defs):
+        if DATA_VERSION in ("0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0") and kind == "culture" and culture_030(defs):
             FALLBACK_030_USED.add(os.path.join(root, "cultures"))
-        if DATA_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0") and kind == "history" and history_031(defs):
+        if DATA_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0") and kind == "history" and history_031(defs):
             FALLBACK_031_USED.add(os.path.join(root, "history"))
-        if DATA_VERSION in ("0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0") and kind == "history" and history_032(defs):
+        if DATA_VERSION in ("0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0") and kind == "history" and history_032(defs):
             FALLBACK_032_USED.add(os.path.join(root, "history"))
-        if DATA_VERSION in ("0.33.0", "0.34.0", "0.35.0", "0.36.0") and kind == "history" and history_033(defs):
+        if DATA_VERSION in ("0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0") and kind == "history" and history_033(defs):
             FALLBACK_033_USED.add(os.path.join(root, "history"))
-        if DATA_VERSION in ("0.35.0", "0.36.0") and kind == "history" and isinstance(defs.get("vassalage"), dict) and \
+        if DATA_VERSION in ("0.35.0", "0.36.0", "0.37.0") and kind == "history" and isinstance(defs.get("vassalage"), dict) and \
                 any(n not in defs["vassalage"] for n, _l, _h, _v in VASSALAGE_NEW_035):
             FALLBACK_035_USED.add(os.path.join(root, "history", "vassalage"))
             defs["vassalage"] = dict(defs["vassalage"], **{n: v for n, _l, _h, v in VASSALAGE_NEW_035
                                                            if n not in defs["vassalage"]})
-        if DATA_VERSION == "0.36.0" and kind == "history" and isinstance(defs.get("pantheon"), dict):
+        if DATA_VERSION in ("0.36.0", "0.37.0") and kind == "history" and isinstance(defs.get("pantheon"), dict):
             # FA-02 10.2: an absent optional field is its code default (the loader adds it to the record)
             defs["pantheon"] = dict(defs["pantheon"], **{n: copy.deepcopy(v) for n, v in PANTHEON_NEW_036
                                                          if n not in defs["pantheon"]})
-        if DATA_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0") and kind == "history" and "artifacts" in defs:
+        if DATA_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0") and kind == "history" and "artifacts" in defs:
             # r4 4.4a: an occasion's god_camp is optional, absent = any (the loader's default value)
             a = defs["artifacts"]
             if isinstance(a, dict) and isinstance(a.get("occasions"), list):
                 defs["artifacts"] = dict(a, occasions=[dict(o, god_camp=o.get("god_camp", "any"))
                                                        if isinstance(o, dict) else o for o in a["occasions"]])
-        if DATA_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0") and kind == "culture" and culture_031(defs):
+        if DATA_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0") and kind == "culture" and culture_031(defs):
             FALLBACK_031_USED.add(os.path.join(root, "cultures"))
-        if DATA_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0") and kind == "god" and god_031(defs):
+        if DATA_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0") and kind == "god" and god_031(defs):
             FALLBACK_031_USED.add(os.path.join(root, "gods"))
-        if DATA_VERSION in ("0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0") and kind == "race":
+        if DATA_VERSION in ("0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0") and kind == "race":
             # r2 4.5: delving_permille is optional (absent counts 0). The shipped root before the engineer's data
             # (no deep_years in its monsters.toml) is read with 4.5's shipped values; the fixture roots leave it out (0)
             shipped = os.path.normpath(os.path.abspath(root)).endswith(os.path.join("game", "data")) and \
@@ -5081,10 +5181,16 @@ def load_root(root, kinds=None, from_spec=False):
                     if shipped and v:
                         FALLBACK_029_USED.add(os.path.join(root, "races", did))
                     defs[did] = dict(defs[did], delving_permille=v)
-        if DATA_VERSION in ("0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0") and kind == "monster" and not any(k in defs for k in DEEP_IDS_029) and defs:
+        if DATA_VERSION in ("0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0") and kind == "monster" and not any(k in defs for k in DEEP_IDS_029) and defs:
             FALLBACK_029_USED.add(os.path.join(root, "monsters"))
             for k in DEEP_IDS_029:
                 defs[k] = copy.deepcopy(DEEP_KINDS_029[k])
+        if DATA_VERSION == "0.37.0" and kind == "culture":
+            # FA-03 10.3: naming.guild_forms is optional, each key optional (the loader writes the defaults)
+            for did in list(defs):
+                nm = defs[did].get("naming")
+                if isinstance(nm, dict):
+                    defs[did] = dict(defs[did], naming=dict(nm, guild_forms=guild_forms_default_037(nm)))
         for did, table in defs.items():
             if isinstance(schema, dict):
                 if did not in schema:

@@ -133,8 +133,8 @@ TEST_CASE("P5-08 9: the faction rows") {
 TEST_CASE("P5-08 9: the site, figure and monster rows") {
     P508_REQUIRE_INTEGRATED();
     const Base& b = base();
-    refused("S1", "UPDATE site SET kind = 8 WHERE id = " + n(b.shrine) + ";",
-            "corrupt table 'site': row " + n(b.shrine) + ": kind 8 not 1 to 7");
+    refused("S1", "UPDATE site SET kind = 9 WHERE id = " + n(b.shrine) + ";",
+            "corrupt table 'site': row " + n(b.shrine) + ": kind 9 not 1 to 8");
     refused_prefix("S2", "UPDATE site SET ending = 4, ending_event = origin_event, ended_year = origin_year WHERE id = " +
                              n(b.shrine) + ";",
                    "corrupt table 'site': row " + n(b.shrine) + ": ending 4 is not ");
@@ -149,7 +149,7 @@ TEST_CASE("P5-08 9: the site, figure and monster rows") {
         refused_prefix("S6", "UPDATE site SET origin_event = 1 WHERE id = " + n(b.sanctum) + ";",
                        "corrupt table 'site': row " + n(b.sanctum) + ": ");
     }
-    refused_prefix("R1", "UPDATE figure SET role = 9 WHERE id = " + n(b.champion) + ";",
+    refused_prefix("R1", "UPDATE figure SET role = 10 WHERE id = " + n(b.champion) + ";",
                    "corrupt table 'figure': row " + n(b.champion) + ": ");
     refused_prefix("R2", "UPDATE figure SET start_event = 1 WHERE id = " + n(b.champion) + ";",
                    "corrupt table 'figure': row " + n(b.champion) + ": ");
@@ -181,7 +181,7 @@ TEST_CASE("P5-08 9: a schema 13 world (as 0.29.0 writes) is refused with the ver
                                            "'schema_version';");
     auto r = db::WorldReader::open(p13);
     REQUIRE_FALSE(r.ok());
-    CHECK(r.error().message.find("world schema version 13, this build reads 17") != std::string::npos);
+    CHECK(r.error().message.find("world schema version 13, this build reads 18") != std::string::npos);
 }
 
 }  // TEST_SUITE

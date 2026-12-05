@@ -1,11 +1,11 @@
-# P3-07 history report golden values (docs/specs/p3-07-history-report.md 14.4), generator 0.36.0.
+# P3-07 history report golden values (docs/specs/p3-07-history-report.md 14.4), generator 0.37.0.
 # Written by worldgen/tests/reference/p3_report_reference.py golden; never edited by hand.
 #   <case> <level> <sha256 of report --history --level <level>>   (sample-42-1024: summary only)
 #   <case> stats <key> <value>     the [stats] lines of each world case, in block order
 #   <fixture> table <name> <hex>   hash --detail's table lines of the reference's copy of a fixture
 # Cases ascending; per case: levels (full, summary), stats, tables.
-civs4-seed-0-1024 full 46c25120eb3e7ee113a15ee75564ee44c15dc5bc3b63f9db7253e15e471a4cd4
-civs4-seed-0-1024 summary 678b613f00223b1297071dcf070e257283e3b0e1795da294efed41933a0a6712
+civs4-seed-0-1024 full 111172458b4f176caf3d94f8a8e21e3570741cb5cdc61176ee6fe528f4d7fb93
+civs4-seed-0-1024 summary f6d649dfd7659e883f8aa299eb3d42d4844d748206c4a91f25561a484e00144b
 civs4-seed-0-1024 stats end_year 6000
 civs4-seed-0-1024 stats ages 6
 civs4-seed-0-1024 stats phases 38
@@ -149,6 +149,10 @@ civs4-seed-0-1024 stats events_overlord_defended 1
 civs4-seed-0-1024 stats events_cult_hidden 2
 civs4-seed-0-1024 stats events_faith_changed 4
 civs4-seed-0-1024 stats events_cult_uncovered 0
+civs4-seed-0-1024 stats events_guild_founded 0
+civs4-seed-0-1024 stats events_chapter_opened 0
+civs4-seed-0-1024 stats events_guild_driven_out 0
+civs4-seed-0-1024 stats events_guild_house_moved 0
 civs4-seed-0-1024 stats events_caused 2531
 civs4-seed-0-1024 stats cause_links 3085
 civs4-seed-0-1024 stats events_per_1000_simulated_years 1693
@@ -500,8 +504,20 @@ civs4-seed-0-1024 stats uncovered_refuges 0
 civs4-seed-0-1024 stats uncovered_joined 0
 civs4-seed-0-1024 stats uncovered_scattered 0
 civs4-seed-0-1024 stats refuges_at_end 0
-civs4-seed-12-1024 full b65b611756aec7071f86cf01ee0f475a9970cc6ea8e2eeff25105579ef4bb178
-civs4-seed-12-1024 summary 65716ee8d16ab20e2d309f9d894c16ccaa37c4900e1d6de77d44f27bde0f15fc
+civs4-seed-0-1024 stats guilds_founded 0
+civs4-seed-0-1024 stats guilds_by_fit 0/0/0/0/0/0/0/0/0
+civs4-seed-0-1024 stats guilds_renegade 0
+civs4-seed-0-1024 stats guild_founding_last_500 0
+civs4-seed-0-1024 stats guild_chapters_opened 0
+civs4-seed-0-1024 stats chapters_by_how 0/0/0/0/0
+civs4-seed-0-1024 stats guild_chapters_at_end 0
+civs4-seed-0-1024 stats guild_realms_at_end 0
+civs4-seed-0-1024 stats guild_capitals_held 19/19
+civs4-seed-0-1024 stats guilds_driven_out 0
+civs4-seed-0-1024 stats guild_houses_moved 0
+civs4-seed-0-1024 stats guild_events 0
+civs4-seed-12-1024 full dc33b496b1b9eab37201062f2ab7eda834f7ef9b2c51a3b4c9debc8c91050777
+civs4-seed-12-1024 summary 66afb04721a0eab2a8c67007675caf433da411746f142efb55d4fa16c32686a7
 civs4-seed-12-1024 stats end_year 6000
 civs4-seed-12-1024 stats ages 6
 civs4-seed-12-1024 stats phases 52
@@ -645,6 +661,10 @@ civs4-seed-12-1024 stats events_overlord_defended 0
 civs4-seed-12-1024 stats events_cult_hidden 2
 civs4-seed-12-1024 stats events_faith_changed 1
 civs4-seed-12-1024 stats events_cult_uncovered 1
+civs4-seed-12-1024 stats events_guild_founded 0
+civs4-seed-12-1024 stats events_chapter_opened 0
+civs4-seed-12-1024 stats events_guild_driven_out 0
+civs4-seed-12-1024 stats events_guild_house_moved 0
 civs4-seed-12-1024 stats events_caused 3208
 civs4-seed-12-1024 stats cause_links 3868
 civs4-seed-12-1024 stats events_per_1000_simulated_years 1748
@@ -996,8 +1016,20 @@ civs4-seed-12-1024 stats uncovered_refuges 1
 civs4-seed-12-1024 stats uncovered_joined 0
 civs4-seed-12-1024 stats uncovered_scattered 0
 civs4-seed-12-1024 stats refuges_at_end 1
-civs4-seed-3-1024 full 6c56bf99bb27ea4da52abfeb8f8517be136226c83f485492d80f252b3b313ae1
-civs4-seed-3-1024 summary 0d3955f2e27d65ce61480d148fdeb3f9fc8623fdb220b8be22e0a8390990e71f
+civs4-seed-12-1024 stats guilds_founded 0
+civs4-seed-12-1024 stats guilds_by_fit 0/0/0/0/0/0/0/0/0
+civs4-seed-12-1024 stats guilds_renegade 0
+civs4-seed-12-1024 stats guild_founding_last_500 0
+civs4-seed-12-1024 stats guild_chapters_opened 0
+civs4-seed-12-1024 stats chapters_by_how 0/0/0/0/0
+civs4-seed-12-1024 stats guild_chapters_at_end 0
+civs4-seed-12-1024 stats guild_realms_at_end 0
+civs4-seed-12-1024 stats guild_capitals_held 19/19
+civs4-seed-12-1024 stats guilds_driven_out 0
+civs4-seed-12-1024 stats guild_houses_moved 0
+civs4-seed-12-1024 stats guild_events 0
+civs4-seed-3-1024 full ea183e318e92dae5f97023ffe26712bf0ad339559732c425236d2bcf15185181
+civs4-seed-3-1024 summary 561caec33e64fcd4bbe0b607fa1ff3e99db11e40ea1c3e9932d063a8f0b831fc
 civs4-seed-3-1024 stats end_year 6000
 civs4-seed-3-1024 stats ages 6
 civs4-seed-3-1024 stats phases 45
@@ -1141,6 +1173,10 @@ civs4-seed-3-1024 stats events_overlord_defended 2
 civs4-seed-3-1024 stats events_cult_hidden 6
 civs4-seed-3-1024 stats events_faith_changed 4
 civs4-seed-3-1024 stats events_cult_uncovered 1
+civs4-seed-3-1024 stats events_guild_founded 0
+civs4-seed-3-1024 stats events_chapter_opened 0
+civs4-seed-3-1024 stats events_guild_driven_out 0
+civs4-seed-3-1024 stats events_guild_house_moved 0
 civs4-seed-3-1024 stats events_caused 3367
 civs4-seed-3-1024 stats cause_links 3901
 civs4-seed-3-1024 stats events_per_1000_simulated_years 2098
@@ -1492,8 +1528,20 @@ civs4-seed-3-1024 stats uncovered_refuges 1
 civs4-seed-3-1024 stats uncovered_joined 0
 civs4-seed-3-1024 stats uncovered_scattered 0
 civs4-seed-3-1024 stats refuges_at_end 1
-civs4-seed-7-1024 full ebecf4b8d91644b50a28c02f90e1665be0a4a81b5ffbbd6ea4a620bab9d181ae
-civs4-seed-7-1024 summary bed4038d314015b7cebd42c6ce42563e063b38f3884a60e892443b65fb7ab73a
+civs4-seed-3-1024 stats guilds_founded 0
+civs4-seed-3-1024 stats guilds_by_fit 0/0/0/0/0/0/0/0/0
+civs4-seed-3-1024 stats guilds_renegade 0
+civs4-seed-3-1024 stats guild_founding_last_500 0
+civs4-seed-3-1024 stats guild_chapters_opened 0
+civs4-seed-3-1024 stats chapters_by_how 0/0/0/0/0
+civs4-seed-3-1024 stats guild_chapters_at_end 0
+civs4-seed-3-1024 stats guild_realms_at_end 0
+civs4-seed-3-1024 stats guild_capitals_held 20/20
+civs4-seed-3-1024 stats guilds_driven_out 0
+civs4-seed-3-1024 stats guild_houses_moved 0
+civs4-seed-3-1024 stats guild_events 0
+civs4-seed-7-1024 full c80292f40df3cee56ae0c6c7d72ede1bbff4d509f0fe05d0849881cf33c55519
+civs4-seed-7-1024 summary 8e654960a117010a3d1c3856f78c9cfcac14a9d4a220b9664651462df93f6075
 civs4-seed-7-1024 stats end_year 6000
 civs4-seed-7-1024 stats ages 6
 civs4-seed-7-1024 stats phases 45
@@ -1637,6 +1685,10 @@ civs4-seed-7-1024 stats events_overlord_defended 0
 civs4-seed-7-1024 stats events_cult_hidden 7
 civs4-seed-7-1024 stats events_faith_changed 4
 civs4-seed-7-1024 stats events_cult_uncovered 3
+civs4-seed-7-1024 stats events_guild_founded 0
+civs4-seed-7-1024 stats events_chapter_opened 0
+civs4-seed-7-1024 stats events_guild_driven_out 0
+civs4-seed-7-1024 stats events_guild_house_moved 0
 civs4-seed-7-1024 stats events_caused 3106
 civs4-seed-7-1024 stats cause_links 3779
 civs4-seed-7-1024 stats events_per_1000_simulated_years 1852
@@ -1988,8 +2040,20 @@ civs4-seed-7-1024 stats uncovered_refuges 2
 civs4-seed-7-1024 stats uncovered_joined 1
 civs4-seed-7-1024 stats uncovered_scattered 0
 civs4-seed-7-1024 stats refuges_at_end 2
-geo-phrase-512 full dd198531d3c0c83c45e04e8e95e78b536b2afa25094069e3f854c8e97646a154
-geo-phrase-512 summary 95951ed203e41e24fffee1f0ee1bcd18a0de6d4a8bf7964f83e5f5e189167049
+civs4-seed-7-1024 stats guilds_founded 0
+civs4-seed-7-1024 stats guilds_by_fit 0/0/0/0/0/0/0/0/0
+civs4-seed-7-1024 stats guilds_renegade 0
+civs4-seed-7-1024 stats guild_founding_last_500 0
+civs4-seed-7-1024 stats guild_chapters_opened 0
+civs4-seed-7-1024 stats chapters_by_how 0/0/0/0/0
+civs4-seed-7-1024 stats guild_chapters_at_end 0
+civs4-seed-7-1024 stats guild_realms_at_end 0
+civs4-seed-7-1024 stats guild_capitals_held 19/19
+civs4-seed-7-1024 stats guilds_driven_out 0
+civs4-seed-7-1024 stats guild_houses_moved 0
+civs4-seed-7-1024 stats guild_events 0
+geo-phrase-512 full 9a05168d9807d376ac827713a0ebc979d02008bd5633fb1492f30318c54272c6
+geo-phrase-512 summary 1f6b0c22266bdf5f79b65561ab8b45a42d3ad90866bbfd6c24c2029c91c4df22
 geo-phrase-512 stats end_year 6000
 geo-phrase-512 stats ages 6
 geo-phrase-512 stats phases 27
@@ -2133,6 +2197,10 @@ geo-phrase-512 stats events_overlord_defended 0
 geo-phrase-512 stats events_cult_hidden 4
 geo-phrase-512 stats events_faith_changed 0
 geo-phrase-512 stats events_cult_uncovered 2
+geo-phrase-512 stats events_guild_founded 0
+geo-phrase-512 stats events_chapter_opened 0
+geo-phrase-512 stats events_guild_driven_out 0
+geo-phrase-512 stats events_guild_house_moved 0
 geo-phrase-512 stats events_caused 550
 geo-phrase-512 stats cause_links 628
 geo-phrase-512 stats events_per_1000_simulated_years 448
@@ -2484,8 +2552,20 @@ geo-phrase-512 stats uncovered_refuges 1
 geo-phrase-512 stats uncovered_joined 1
 geo-phrase-512 stats uncovered_scattered 0
 geo-phrase-512 stats refuges_at_end 1
-geo-seed-0-512 full d527afb0564ea75e6978ac3347a43f346c98dcda2a6303bff2c74fccc635c7ad
-geo-seed-0-512 summary ebeedb8a4f1be675a98ece85a31b29abd447b3b04ddbbaadeb21fd658f243f6d
+geo-phrase-512 stats guilds_founded 0
+geo-phrase-512 stats guilds_by_fit 0/0/0/0/0/0/0/0/0
+geo-phrase-512 stats guilds_renegade 0
+geo-phrase-512 stats guild_founding_last_500 0
+geo-phrase-512 stats guild_chapters_opened 0
+geo-phrase-512 stats chapters_by_how 0/0/0/0/0
+geo-phrase-512 stats guild_chapters_at_end 0
+geo-phrase-512 stats guild_realms_at_end 0
+geo-phrase-512 stats guild_capitals_held 7/7
+geo-phrase-512 stats guilds_driven_out 0
+geo-phrase-512 stats guild_houses_moved 0
+geo-phrase-512 stats guild_events 0
+geo-seed-0-512 full 3ab9c290e466c399d983937452b673ec0a9ce584b29bb7a7caa2b9c68b88d7f3
+geo-seed-0-512 summary 427ae828467e99c6cf0d45215c61567557672c3a7116fa1bf9ab9b25e3bdfc00
 geo-seed-0-512 stats end_year 6000
 geo-seed-0-512 stats ages 6
 geo-seed-0-512 stats phases 17
@@ -2629,6 +2709,10 @@ geo-seed-0-512 stats events_overlord_defended 0
 geo-seed-0-512 stats events_cult_hidden 0
 geo-seed-0-512 stats events_faith_changed 0
 geo-seed-0-512 stats events_cult_uncovered 0
+geo-seed-0-512 stats events_guild_founded 0
+geo-seed-0-512 stats events_chapter_opened 0
+geo-seed-0-512 stats events_guild_driven_out 0
+geo-seed-0-512 stats events_guild_house_moved 0
 geo-seed-0-512 stats events_caused 373
 geo-seed-0-512 stats cause_links 441
 geo-seed-0-512 stats events_per_1000_simulated_years 359
@@ -2980,8 +3064,20 @@ geo-seed-0-512 stats uncovered_refuges 0
 geo-seed-0-512 stats uncovered_joined 0
 geo-seed-0-512 stats uncovered_scattered 0
 geo-seed-0-512 stats refuges_at_end 0
-geo-seed-1-1024 full e80dcb62339e4d6607765742201aa852df5209b22ece44acbefa79deaedcbebf
-geo-seed-1-1024 summary f3a38d77111585b88ff7ba46482fdf69ec1bae82368893574a9a21272422fb20
+geo-seed-0-512 stats guilds_founded 0
+geo-seed-0-512 stats guilds_by_fit 0/0/0/0/0/0/0/0/0
+geo-seed-0-512 stats guilds_renegade 0
+geo-seed-0-512 stats guild_founding_last_500 0
+geo-seed-0-512 stats guild_chapters_opened 0
+geo-seed-0-512 stats chapters_by_how 0/0/0/0/0
+geo-seed-0-512 stats guild_chapters_at_end 0
+geo-seed-0-512 stats guild_realms_at_end 0
+geo-seed-0-512 stats guild_capitals_held 6/6
+geo-seed-0-512 stats guilds_driven_out 0
+geo-seed-0-512 stats guild_houses_moved 0
+geo-seed-0-512 stats guild_events 0
+geo-seed-1-1024 full 3d5b8bd140e87eec7b481590e0a420bf39caed9fc1fc10c1fb4385acddcbdec8
+geo-seed-1-1024 summary 2d1d3302f30f64c5def95e0c20e197a06dffa394bd2915c35be205f090fbad34
 geo-seed-1-1024 stats end_year 6000
 geo-seed-1-1024 stats ages 6
 geo-seed-1-1024 stats phases 26
@@ -3125,6 +3221,10 @@ geo-seed-1-1024 stats events_overlord_defended 0
 geo-seed-1-1024 stats events_cult_hidden 1
 geo-seed-1-1024 stats events_faith_changed 0
 geo-seed-1-1024 stats events_cult_uncovered 0
+geo-seed-1-1024 stats events_guild_founded 0
+geo-seed-1-1024 stats events_chapter_opened 0
+geo-seed-1-1024 stats events_guild_driven_out 0
+geo-seed-1-1024 stats events_guild_house_moved 0
 geo-seed-1-1024 stats events_caused 954
 geo-seed-1-1024 stats cause_links 1081
 geo-seed-1-1024 stats events_per_1000_simulated_years 835
@@ -3476,8 +3576,20 @@ geo-seed-1-1024 stats uncovered_refuges 0
 geo-seed-1-1024 stats uncovered_joined 0
 geo-seed-1-1024 stats uncovered_scattered 0
 geo-seed-1-1024 stats refuges_at_end 0
-geo-seed-42-512 full 3afeac0e6199e7705dc802234f4a69e9bfea13fb7de4b9b9e5fe9dcfe82a3b9a
-geo-seed-42-512 summary 38d7d72e004e92aba1d6d6bba896effcec76bd9c5c6f8e9f8e666684c7857b7f
+geo-seed-1-1024 stats guilds_founded 0
+geo-seed-1-1024 stats guilds_by_fit 0/0/0/0/0/0/0/0/0
+geo-seed-1-1024 stats guilds_renegade 0
+geo-seed-1-1024 stats guild_founding_last_500 0
+geo-seed-1-1024 stats guild_chapters_opened 0
+geo-seed-1-1024 stats chapters_by_how 0/0/0/0/0
+geo-seed-1-1024 stats guild_chapters_at_end 0
+geo-seed-1-1024 stats guild_realms_at_end 0
+geo-seed-1-1024 stats guild_capitals_held 10/10
+geo-seed-1-1024 stats guilds_driven_out 0
+geo-seed-1-1024 stats guild_houses_moved 0
+geo-seed-1-1024 stats guild_events 0
+geo-seed-42-512 full 1d244d91b878dd7d7529c14fce6e6c3ab8501fcb480e2ae8002b7a257d7a8bf5
+geo-seed-42-512 summary e2216888251c1783f44320c29eddde6f0ee2971687e11d08f5073f51f442478d
 geo-seed-42-512 stats end_year 6000
 geo-seed-42-512 stats ages 6
 geo-seed-42-512 stats phases 30
@@ -3621,6 +3733,10 @@ geo-seed-42-512 stats events_overlord_defended 1
 geo-seed-42-512 stats events_cult_hidden 0
 geo-seed-42-512 stats events_faith_changed 0
 geo-seed-42-512 stats events_cult_uncovered 0
+geo-seed-42-512 stats events_guild_founded 0
+geo-seed-42-512 stats events_chapter_opened 0
+geo-seed-42-512 stats events_guild_driven_out 0
+geo-seed-42-512 stats events_guild_house_moved 0
 geo-seed-42-512 stats events_caused 860
 geo-seed-42-512 stats cause_links 1035
 geo-seed-42-512 stats events_per_1000_simulated_years 658
@@ -3972,8 +4088,20 @@ geo-seed-42-512 stats uncovered_refuges 0
 geo-seed-42-512 stats uncovered_joined 0
 geo-seed-42-512 stats uncovered_scattered 0
 geo-seed-42-512 stats refuges_at_end 0
-h1-war-and-ruin full d9fbc6e1b0bbcd2f2a4a077351df206cefc459b73525eade4989c1e97f685471
-h1-war-and-ruin summary 061d12627acc316f2e5ad90c44e1fd90e83bdf2534dee880081b88f95b819147
+geo-seed-42-512 stats guilds_founded 0
+geo-seed-42-512 stats guilds_by_fit 0/0/0/0/0/0/0/0/0
+geo-seed-42-512 stats guilds_renegade 0
+geo-seed-42-512 stats guild_founding_last_500 0
+geo-seed-42-512 stats guild_chapters_opened 0
+geo-seed-42-512 stats chapters_by_how 0/0/0/0/0
+geo-seed-42-512 stats guild_chapters_at_end 0
+geo-seed-42-512 stats guild_realms_at_end 0
+geo-seed-42-512 stats guild_capitals_held 10/10
+geo-seed-42-512 stats guilds_driven_out 0
+geo-seed-42-512 stats guild_houses_moved 0
+geo-seed-42-512 stats guild_events 0
+h1-war-and-ruin full 708a594ef31c67a901e9af1e3fb44930b7165b7077001eca5309d6bb9ffd9451
+h1-war-and-ruin summary ec560cfae6a618a4224ab4b7e35d7be2fd2ed97843b2faf10adf5c8f256c3f40
 h1-war-and-ruin table age 9116eb4919a98390f67a008d1f8ab54982a9f1eee385ac647f62554001223567
 h1-war-and-ruin table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h1-war-and-ruin table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -3992,11 +4120,12 @@ h1-war-and-ruin table event_kind_role ffe6e0395adb94f4f5491301e0c7f0cea5eaf9b13d
 h1-war-and-ruin table event_kind_value 673fe7e7ba735bd40e36dc6c6cbf9d8eb4b16a0654fd553d3a2e59dfdff793fb
 h1-war-and-ruin table event_participant 65616f81e0483371944341e956f02c0c0b5ed3de6b8e5e5f2f770a4985e2a78c
 h1-war-and-ruin table event_value d6d42bf97c7974f2879b886560cd07a2500893644c34bec19f4e677c24d14d29
-h1-war-and-ruin table faction b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
+h1-war-and-ruin table faction 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h1-war-and-ruin table figure 1023cd53096fa66c8a605b9cd21f77cb3f8cd12f855482b27c01e85c95b9515f
 h1-war-and-ruin table god e5a9c7e67e3024d0e1da98a9d8f9d6e419af33f287cab0efb36fa7fdd8ce4234
+h1-war-and-ruin table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h1-war-and-ruin table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h1-war-and-ruin table meta 0b6a65e060ab29947455461a60829dd7128ff389137ed710a3f0423cdae7afe6
+h1-war-and-ruin table meta 82416bd56409a259c8fb4d0ce10da7137ea13756231036dd43fef546ed3c95cf
 h1-war-and-ruin table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h1-war-and-ruin table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h1-war-and-ruin table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4014,8 +4143,8 @@ h1-war-and-ruin table settlement 234a8661ca783792f05f81eb1e9a1419ef9f6ad27d0fb9a
 h1-war-and-ruin table settlement_census 41e6374b29a07996d62f7341bccc4b17a173853a1ac1971b065a88a28222c8bb
 h1-war-and-ruin table settlement_race f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h1-war-and-ruin table site 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
-h10-floor full 11bb525fee49eb23986706b8ee83384d7fc1f7c8948b5fc1f65d618abf38be56
-h10-floor summary cc42c1c48b26cf0ab6a2c206fe49751dcb2f24c33149caf42bdb9082893d3a96
+h10-floor full e036b116289ebaf8850ee072d964243dabdd8a3648deadd9faf62c1bc150916e
+h10-floor summary e2eae5ccd994699b453bc5577dd62adbffe596af298134db7b8b7f9dab5b53db
 h10-floor table age f38659b36e583295c6509d4c11e14d27cd384fe7e14f805cf3fc786322779c83
 h10-floor table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h10-floor table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -4034,11 +4163,12 @@ h10-floor table event_kind_role eaeb39412abc9f2059c54ffc0fc9e791788c79be6c0ec0d8
 h10-floor table event_kind_value 35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b586b549f28b
 h10-floor table event_participant 9b9168e1c9f2f438fd69c0d421f1480d01fdc09bc71da73081676e6382e40dec
 h10-floor table event_value 35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b586b549f28b
-h10-floor table faction b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
+h10-floor table faction 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h10-floor table figure 1023cd53096fa66c8a605b9cd21f77cb3f8cd12f855482b27c01e85c95b9515f
 h10-floor table god 4bdbad4325c79c34ef09b6589fe6466bb76f5313fad7a8822f2d85b2d1394374
+h10-floor table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h10-floor table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h10-floor table meta 940b4d1e83e227f3a486870695d1c0af7b6c10377d3394bc572e6923c43ffb56
+h10-floor table meta fc6b938d182f9b7b8457dc3b5c742d195d60cec5116f8c2bc537563373383ab4
 h10-floor table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h10-floor table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h10-floor table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4056,8 +4186,8 @@ h10-floor table settlement a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee
 h10-floor table settlement_census 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
 h10-floor table settlement_race f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h10-floor table site 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
-h11-v2 full d4430df1784fcd311c71fa0b402369929d2ee38790bf4c1085f2b5bec8a56b2a
-h11-v2 summary baae76cbdd46dac9970005e267658bbaee02fca110af872b1d2cfc0a8a22b8b3
+h11-v2 full 10edf7d94dc561510e88441b2db68d5aeb6c6e25654b6fab9f714728a0e983f5
+h11-v2 summary 03e9b374fc7087e30ee9a0189befb9612065e5b76a59958f8a3d666db2e11760
 h11-v2 table age 63103b78e261cd4bff1c3f58546cedea9d4e5d97e180b6fe53e1c5bc78f5386e
 h11-v2 table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h11-v2 table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -4076,11 +4206,12 @@ h11-v2 table event_kind_role ac84b46b4ef76ce86e4694a0be8d5b4174eab3c2b8b425ab48a
 h11-v2 table event_kind_value babbadd30833779ad3f319f958aa35dc37002b40314fa7f6c71e7caf0f9e021f
 h11-v2 table event_participant ea3781edcc07cffb7a31bbcc29a4b9e35ba10c9506d6a25912c295d2b64333e1
 h11-v2 table event_value 9f86da1450529bb8abe06667c480c5c7f5bd8e3adcbfb750fb21f310274e3f60
-h11-v2 table faction b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
+h11-v2 table faction 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h11-v2 table figure 1023cd53096fa66c8a605b9cd21f77cb3f8cd12f855482b27c01e85c95b9515f
 h11-v2 table god 4bdbad4325c79c34ef09b6589fe6466bb76f5313fad7a8822f2d85b2d1394374
+h11-v2 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h11-v2 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h11-v2 table meta aa19fb61a7b11ac0446fb8986616fdee5f6e50794387c464160bd9327f813574
+h11-v2 table meta 06369f4cc98a1162738fc17b763be3c54c126d9a5b8eb311b5ad76a4ef2ec928
 h11-v2 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h11-v2 table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h11-v2 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4098,8 +4229,8 @@ h11-v2 table settlement fe01d117b52b5db6339d00da0ef5ab0fa93205df4e5b1c42d319a98e
 h11-v2 table settlement_census 69d5bf1bf753fdc2397f0a12e3e47531ba73e4df1c55610b2449c138e94962bb
 h11-v2 table settlement_race f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h11-v2 table site 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
-h12-v3 full 373f3b49c211a3494b393de98def88b10c1074b2edd160d4b3c010ece22998de
-h12-v3 summary 1ae56bb16b2fd6c8fd5545c528ff444e4c35376a4955a3a0eee11ec1bf83c1e6
+h12-v3 full 0ec2d469443d579e5ec3987f2a8384cc7e879a02d2ccb0c234a3966466e15e1b
+h12-v3 summary c56a76506d888ed2b8d4757420f30065da804166a45f828a17dc179771807b41
 h12-v3 table age 76aefe94b99fc9556878069bf1d90f04db3d8898ddef5aa1dee71b81e482b1df
 h12-v3 table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h12-v3 table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -4118,11 +4249,12 @@ h12-v3 table event_kind_role b626da2daee55aadf16f892261c46f7b47511c6c155f7ddc357
 h12-v3 table event_kind_value 998e8ce1cf0108e5e86738dd47a883e7268897e7533e57cdfad0130f54ae374d
 h12-v3 table event_participant 03ad6b702c2fcbd6557b7032735ce502b2b0df9831b09f9b45fb54fe7b2bcd4f
 h12-v3 table event_value ed5e87d9a52a2ea48f4b722361db5061503d713948fe47b1919237e27605df3d
-h12-v3 table faction b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
+h12-v3 table faction 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h12-v3 table figure 1023cd53096fa66c8a605b9cd21f77cb3f8cd12f855482b27c01e85c95b9515f
 h12-v3 table god a7f92998b77e8235cb07ad6fffbefa39581058ea6d31810dff906d8861dad1bb
+h12-v3 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h12-v3 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h12-v3 table meta f7be8e90288f63bcfb68282e437c1a88242ac3d07482ab65ed9d22bcfa240e15
+h12-v3 table meta 719c8befa92cb0ecaacb686aa7280ea496f2bb00e692562736b8ff6710c6b4b6
 h12-v3 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h12-v3 table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h12-v3 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4140,8 +4272,8 @@ h12-v3 table settlement 76da4f39dbb7a37049a95afb075e3a2dd30c3068bc577fbe5bf23231
 h12-v3 table settlement_census f5006ca4b8d68ea119e4f79c206287fcfa150f6e8def90815b1b75d4e8fa8dfe
 h12-v3 table settlement_race f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h12-v3 table site 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
-h13-v4 full 8184f668cc0c8283f212f51728f9ae30afcfbe0acb60f93b2e25d9548385896a
-h13-v4 summary 1e38b2968c82ad84dd474019484ceb113573526868ecd833947165fed40973ab
+h13-v4 full f860684ec12078462effd8939eb31930649250f628f217283d3e9731f80e74c2
+h13-v4 summary 4ab418dfbf0a088ea7552472de3693ca4883edece34209acd27b145918afd476
 h13-v4 table age 76aefe94b99fc9556878069bf1d90f04db3d8898ddef5aa1dee71b81e482b1df
 h13-v4 table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h13-v4 table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -4160,11 +4292,12 @@ h13-v4 table event_kind_role 93675bc525a0e819537c9d210396987f4a8131f961c588f5294
 h13-v4 table event_kind_value f2e7c02be7fbdadd67c5ae8fc9e51009e85a39c8e43b4508c7876e9040a7050e
 h13-v4 table event_participant 09fd490c71dddd1fb4231b49b1f22e4566ab673ce845bace201b0a7ac58c0914
 h13-v4 table event_value 0d567e3c0322de41997b406b6c3406f73369abbf549c25c4425a8b8c6d9b6c78
-h13-v4 table faction b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
+h13-v4 table faction 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h13-v4 table figure 1023cd53096fa66c8a605b9cd21f77cb3f8cd12f855482b27c01e85c95b9515f
 h13-v4 table god a7f92998b77e8235cb07ad6fffbefa39581058ea6d31810dff906d8861dad1bb
+h13-v4 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h13-v4 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h13-v4 table meta 5740e6d62f31448eac2b974afa29003525e33373bba410d654de8c515b56249b
+h13-v4 table meta 635b2284818b67cac8b330d9151a97f42e207f82a2ca9a7627faa2c622a6b856
 h13-v4 table monster e6d7aff6e112702ad21e6eff825a9928abeef1bd24e8b49a68bb419aed53dfb7
 h13-v4 table monster_kind c6dbd86cf085ccb9d68481bfbf486b27071771c5e7120fa260c3a6e85422eda6
 h13-v4 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4182,8 +4315,8 @@ h13-v4 table settlement 7c17dcc5bfb7953467913815099b362c94b7c1cd79cbd69da0f439e2
 h13-v4 table settlement_census d4ad96e93ec7f2ca1bb0cb2ee98eed8a5f9a240afceef5bf218d55589bacff5a
 h13-v4 table settlement_race f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h13-v4 table site 52d3506c595f41c92c5a43550d8f48877d836ca804fe1200fdf9c47e19e97fad
-h14-v5 full 308cbaaa7453a8cc1018f5a209d30bb3c0a8ff1040b35c8d8dee95da8c8d1695
-h14-v5 summary 769a6cba08ecdd0b8104e9be5c1783e53d80c967fb8564dbb3121f2f48e488e5
+h14-v5 full 085fa275d5ddd13abe7236ada2a0c9da803928bf580f229d02757482a474b8ef
+h14-v5 summary 89566150a06a88f798f8fe154f02d3d02895ed0a91f754dff3111d4368c80011
 h14-v5 table age 2144dd58a78262847933b7e86083c0cf2a7365d7811eabcd86445c3d2b8be7a8
 h14-v5 table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h14-v5 table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -4202,11 +4335,12 @@ h14-v5 table event_kind_role 5890bc0b2e0d31c2c2876538493c0f13465724d3116b2ce5d22
 h14-v5 table event_kind_value c250c30d68f6de9a06f69e16232bd1a9d50e44da5008829fd14273484e76fe93
 h14-v5 table event_participant 8b0e9eecf14ba9181851c1890c7602acc8cd3539d7507c18b00b1fd41b927a88
 h14-v5 table event_value e42a8402e1b4121ec9a9adedc742461a299f659cd2ca54a78702429719911f9a
-h14-v5 table faction b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
+h14-v5 table faction 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h14-v5 table figure 1023cd53096fa66c8a605b9cd21f77cb3f8cd12f855482b27c01e85c95b9515f
 h14-v5 table god 363c8a6af0845d4dbe6066b0eb0894dc89d13e2e73a9b5fc40635ce362c30f40
+h14-v5 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h14-v5 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h14-v5 table meta ba12f38b89b1108d00ef94978ab9c764e162533bc9c00866ca716afd65b2beee
+h14-v5 table meta f37458b2c5a58c37ee3fa41a511e348634cec4a578aca087afae7216b9b6de23
 h14-v5 table monster 2e2ac3eee9fbbe5d953e7367638d7ba5c22208c0fb47631b3202221422146966
 h14-v5 table monster_kind 797f5b052a267d4c02f53d2fa5eda608444825b68b7e11c44ab0079d02b14c0c
 h14-v5 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4224,8 +4358,8 @@ h14-v5 table settlement 175c080a419efb7a40c09dba83256a198efdeaf9c790c8e96d54398e
 h14-v5 table settlement_census b5724aadd1f00e32f21c7d0aecb9e20d8a2286f262386014c8056682314de3d6
 h14-v5 table settlement_race 984b32ecf6be91bb07b199819a6e20baf067e7e099572b41c79f22149c8aa32a
 h14-v5 table site 2378613cfa1dfc93022dfeea283a5dec01c66136a17cbc1dadb0ebc77fcc3c0d
-h15-v6 full 227a7fbef710ad51b40fd40275704285a447df284f63eb7263ac1cfe785020b7
-h15-v6 summary cca94a462bdafb2a94a0273aa9b2643a15eef778e8c927a404ebdf98d24e4308
+h15-v6 full dd1b7be56b535b3a54b3d53a2654d792043664ed25ba553180830360b50a21ef
+h15-v6 summary 2bfd336c348b81ef21d598aa078681a535ca7e1ef0d6833268bea0ad013d12dc
 h15-v6 table age 87c6d1e5d330fa9f54145fedef8de36c75bda6c85e8d0a8ebf06799a4937265c
 h15-v6 table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h15-v6 table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -4244,11 +4378,12 @@ h15-v6 table event_kind_role 685fb43ad8a17a01beba425f44da1ec0f6d83cad6b923c3328f
 h15-v6 table event_kind_value 45461efa0a538e2e987b7c0b9fdd8c359826e245560cd8fd20c889e93ac2a8cf
 h15-v6 table event_participant f2664c3e772fd65c3d6055eb18c7c4a7830fe612f9f3424e43a562f43a24af66
 h15-v6 table event_value 7befec66809d435642a6843fceee2d848882c1c6d3fd75d02f12365ba5447b5b
-h15-v6 table faction b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
+h15-v6 table faction 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h15-v6 table figure 1023cd53096fa66c8a605b9cd21f77cb3f8cd12f855482b27c01e85c95b9515f
 h15-v6 table god bd60e108c1b95f1e15d9692a1860ae152550eead8ad06ea333a6febcd9de69d3
+h15-v6 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h15-v6 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h15-v6 table meta 8c80c6acd26174be1977d7e997c6333e172e601c145e82e19d531d0f40c7bc7f
+h15-v6 table meta 12ff9877c367ddb5086e3ce32ba90150ac9f6f6912827320b0b960735b575089
 h15-v6 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h15-v6 table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h15-v6 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4266,8 +4401,8 @@ h15-v6 table settlement 6d94cc2ab554b58afdf4fc8b25bf8290deaa24abf44ae13ab2f18abb
 h15-v6 table settlement_census 4b0ed7c6345c0d163406b8836621e49c9b9c766395542bc243280ef25f4bde11
 h15-v6 table settlement_race e1287e07d187bfa57acebcbf088b5b0a91e31c1152d212c4456b5995eb6bd8be
 h15-v6 table site 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
-h16-alliances full 8372662b79055ec6155eea3c63a6f4c50e4a5d3312cc62e58608ca4b43fce7c9
-h16-alliances summary 2b54e975a1ebbee420f530efbc70dddfe15b3ed3d35f7b94010586359f4af655
+h16-alliances full 11b56e620e21d39dda80c9a491e30cfa458c9aabbe5941c57dad725321050c5e
+h16-alliances summary 3a059cc10104a4a02e017c9f083b4e16da06e76164cc85e91ce08440252ebea4
 h16-alliances table age dbb5fee7b2586a1f36bf648410a60cb8514e71fa9b8601cebd96cc593e7932e4
 h16-alliances table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h16-alliances table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -4286,11 +4421,12 @@ h16-alliances table event_kind_role dd5d203213276412e65ff9769a96ee384327d168cb30
 h16-alliances table event_kind_value 8d19f88105ef64acac9fc26ff38e9a7bd40e8d59a7dbbb3475554b6ff183851d
 h16-alliances table event_participant aae86b0ec623a17865dc7b5ee3fe2024d60fdf140b4a1e1eaf79dc4d0d9c4172
 h16-alliances table event_value 970f2a21e8c51119cf36974331df9d5e31bbea5517d1eb6e9083c76958c57a09
-h16-alliances table faction b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
+h16-alliances table faction 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h16-alliances table figure 1023cd53096fa66c8a605b9cd21f77cb3f8cd12f855482b27c01e85c95b9515f
 h16-alliances table god 2ea77c03f94e0f96f2f3910cabac246f16f3ed8b6d96e426c09bb061efa39864
+h16-alliances table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h16-alliances table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h16-alliances table meta 69aa1a5d9c5c5ea08831cb6b92661a322a3e29b88d05f57b5449516d285a72f3
+h16-alliances table meta a5add81d5ad35365e36de24d89d00f4bca5bfb64aa5cb374beb1f769384e3fdf
 h16-alliances table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h16-alliances table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h16-alliances table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4308,8 +4444,8 @@ h16-alliances table settlement b99e1bbc71551cfa22f99bf91e0bd1e89dde499f0da68f8e7
 h16-alliances table settlement_census 2c08ec3e673ad1936109a70d03297160b3132423244e71ca6447ab048cd44727
 h16-alliances table settlement_race 770a68327e5c843dfd29671b8f96d67f4d24fba55378b1698ab47a133ea3c91c
 h16-alliances table site f0bb61536c9dc525e8fd95c2a78101d3b3dcf0f205c7d89d24061f0b93ef2818
-h17-figures full 14d47b21918b1b1e99953f85f5a1756d9021b45f205db6f4c3468da1a9c16695
-h17-figures summary 59dea6e127392471e8054328b8e341210df3349720b4279db289bb52cfa80903
+h17-figures full cfb6f2b404ef69ec4974df49dc36db0782bbb6edc28e8509bc33163ec89bc49a
+h17-figures summary 1d7ddf24cc53918e5148b998db109de67938e3cd1c9a2a67015f0c69e56e2996
 h17-figures table age dbb5fee7b2586a1f36bf648410a60cb8514e71fa9b8601cebd96cc593e7932e4
 h17-figures table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h17-figures table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -4328,11 +4464,12 @@ h17-figures table event_kind_role 1e597a0feadd78c751636705ba52b3597b93923e035920
 h17-figures table event_kind_value 99b37a9538b46d03f34365f744f8838b824040479fc02c81b8dafa345966c16c
 h17-figures table event_participant c529910151170f1641f04010a4bb88b6fffaf0f2930f08f29613afc628c4d4c5
 h17-figures table event_value 701989cb0cbc6a2f3b9a8d57393cb416785c1f29561267a36394350bf6a0f3d0
-h17-figures table faction b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
+h17-figures table faction 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h17-figures table figure 51bfce986ebd7714fea518781292c154359f763aa334a39230b52ea72966e602
 h17-figures table god 2ea77c03f94e0f96f2f3910cabac246f16f3ed8b6d96e426c09bb061efa39864
+h17-figures table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h17-figures table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h17-figures table meta 69aa1a5d9c5c5ea08831cb6b92661a322a3e29b88d05f57b5449516d285a72f3
+h17-figures table meta a5add81d5ad35365e36de24d89d00f4bca5bfb64aa5cb374beb1f769384e3fdf
 h17-figures table monster d409525b590ba6fed063b2e191c59131ccb72b77579327af7519e5e0689d1238
 h17-figures table monster_kind 7f78dddb8714810d32f129a4e57922ab1426910d9a988c82c7dce36a61f1cdde
 h17-figures table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4350,8 +4487,8 @@ h17-figures table settlement 7954e49de74c14d9e214fb03615311547f8bd413ccf9c6c1b58
 h17-figures table settlement_census abd147a815a47b970a525192d1a6f61ea13772cc3ee85c777513871b2050db33
 h17-figures table settlement_race 28ef15303695b3da89850330c015c5fb1e4c64483c964ab73c26d13de58e8905
 h17-figures table site dd492ea8028e79ee0053ffe896bdf019751a87465512ec669902f07732cdbab3
-h18-v9 full f85dd0018f1dc0a46558650f7c9cbddf2ad20d5dd0367599d7b03359ea457110
-h18-v9 summary 43020d9cd569eb92ed2346153e0e0889ba7563dc02e60cdd88aab97a205e08fe
+h18-v9 full 8c5fbbb8c68c12008a0ad3c7be5e949435686dad9d04ae88e1d29bdc12490e34
+h18-v9 summary 727a3806831bedcad01232661844449cc34f77ca9289fc385097d5944b16cd26
 h18-v9 table age dbb5fee7b2586a1f36bf648410a60cb8514e71fa9b8601cebd96cc593e7932e4
 h18-v9 table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h18-v9 table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -4370,11 +4507,12 @@ h18-v9 table event_kind_role 82a93e2a95db60db04356d2d3602ddc8c215fb622ee7a0be2d9
 h18-v9 table event_kind_value dc0787b6cb77b51fe8e9321516d7d738c432696978c46ba81cd76a3fa2a4d7dc
 h18-v9 table event_participant d1c3291958cea800908af720ba9609822a8fa0c5768d98dfe2d3993804b3f0b6
 h18-v9 table event_value e31437bd6759244a78704ce7bddcdfd46fdde4829ddf79ff768d18b1b74e5b5d
-h18-v9 table faction b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
+h18-v9 table faction 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h18-v9 table figure 1023cd53096fa66c8a605b9cd21f77cb3f8cd12f855482b27c01e85c95b9515f
 h18-v9 table god 2ea77c03f94e0f96f2f3910cabac246f16f3ed8b6d96e426c09bb061efa39864
+h18-v9 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h18-v9 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h18-v9 table meta 529424aaa8aab98026d38d2d028d97962df970079e7b008255c65b962e8fcb34
+h18-v9 table meta 81c4afc73afe010ccda63c570d7dc2dd17757d89ae4dfeb0fa355ad365422d81
 h18-v9 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h18-v9 table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h18-v9 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4392,8 +4530,8 @@ h18-v9 table settlement f1995348f5ee65b628660921d5a68afffe20524f9dfb3025e988587b
 h18-v9 table settlement_census 891c553f4d7af9a3a458731b90a2a9d34688e4c8a199760b65a2a29122933861
 h18-v9 table settlement_race 23b5ee6ff61101046b308bf0df9bb1f891d55dfa56e0dabefa265079450816e0
 h18-v9 table site 707efae74e8e1a69a25728d29cf4a2ae8f6c1103b60d585ab0766704b37765f9
-h19-v10 full 433b583396b44fedaf097b90c8d39d6037856cfb0d852af71f0b9f78c159c34d
-h19-v10 summary 3d2efafd03973922244b003613608b52cae20487eb7a24eb1c7ebcfb4e8c51f3
+h19-v10 full 283402816513c2aec4aa6e99cbbd26350e6026997145097ebe0e3d4f4ef10d30
+h19-v10 summary 986f03e55906e668891885d2ba97f8c266520afc4214aea55a38e93be37d384f
 h19-v10 table age 7433531ffd69165eecc8bdcc646013ad24648375088f7a342bc1a4aed13efd3b
 h19-v10 table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h19-v10 table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -4412,11 +4550,12 @@ h19-v10 table event_kind_role 5fbdb4e88d83fa43636dc66a50a9e4d1cd2cc4105df282cff5
 h19-v10 table event_kind_value 2b7a9d2a8005474ac68e27a5d344c1cd040b6d7746622d15fc12e8eeeda5de1f
 h19-v10 table event_participant 8054ff45828cf7726a6854f5cf4dadd207003eb9539f76d1fa42d9b729cc9d09
 h19-v10 table event_value fe914cbb374feb7caebfa4cad9648f6bcf96c8c3e2dbbed4f4a30f9e3c0a24c1
-h19-v10 table faction b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
+h19-v10 table faction 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h19-v10 table figure 1023cd53096fa66c8a605b9cd21f77cb3f8cd12f855482b27c01e85c95b9515f
 h19-v10 table god 81fc413da76d384d9dd1538c54707394ca122f05237c77a1057ee820a109b561
+h19-v10 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h19-v10 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h19-v10 table meta 0d492528b0ec5476a95a2506d56b0e233379ee90c51c29be4562d677a7ad454c
+h19-v10 table meta 81fbb83bf1d612d9ee9793c32a5276d2d5f80bac855d9178644a2f2386926210
 h19-v10 table monster 05dccce0f1519d74ea83363bc45c4591fa4428774c90f7d8738efa95124c5ed3
 h19-v10 table monster_kind 6c288b23227411fc6e3ce7e04d40c6b988aba209d3748eda7dc554066510dec4
 h19-v10 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4434,8 +4573,8 @@ h19-v10 table settlement 922ea7ff39bdc3624a362f7581b79e14529273f0d908a5b112bbc61
 h19-v10 table settlement_census 08e99e874e0da6b9f2b684d2e391209dc2a82760975b06207e6794bb4683ee85
 h19-v10 table settlement_race d4830a96aa0359c3227aefd05343deefb639a10a1db37f51399f880c6e91a6a7
 h19-v10 table site fa14172a016be2dec97125fa862f9950e43ca731c89dac60783f9b1a4934b665
-h2-minimal full 3c8ba60d113cb1ed4fa887ad996472bfc76a7fa1be7540ae0cb7729705cefc1b
-h2-minimal summary cb42ebf1501a989fc4ecf8f65916e9657d581682df4fc12a490a1d08e31ce41e
+h2-minimal full 8220ca8eb46f3c0f09e0c61a3776a27322e883b0806ff2763f58eff24676412d
+h2-minimal summary f7bd58bde488fefc3bdb19e3ad4282f2d53bcc9a081a649cb6e077303338fe26
 h2-minimal table age 76aefe94b99fc9556878069bf1d90f04db3d8898ddef5aa1dee71b81e482b1df
 h2-minimal table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h2-minimal table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -4454,11 +4593,12 @@ h2-minimal table event_kind_role 1599de3ce3f83fea25224a39cb09b123a3facb49f34937c
 h2-minimal table event_kind_value 35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b586b549f28b
 h2-minimal table event_participant c90a856c742bcd3615e002d6561287a0203103e9d3b874e357f8382b0c17673e
 h2-minimal table event_value 35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b586b549f28b
-h2-minimal table faction b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
+h2-minimal table faction 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h2-minimal table figure 1023cd53096fa66c8a605b9cd21f77cb3f8cd12f855482b27c01e85c95b9515f
 h2-minimal table god a7f92998b77e8235cb07ad6fffbefa39581058ea6d31810dff906d8861dad1bb
+h2-minimal table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h2-minimal table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h2-minimal table meta 218a23e89b1dc08e447eaa5dd837321d1ae1a1a1868174a03551c1bee29b85cd
+h2-minimal table meta 655d65367a3b50013d36450c9de6410456c111d3b8e7de86e033a6a5850031ad
 h2-minimal table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h2-minimal table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h2-minimal table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4476,8 +4616,8 @@ h2-minimal table settlement a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5e
 h2-minimal table settlement_census 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
 h2-minimal table settlement_race f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h2-minimal table site 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
-h20-v11 full b70fa7cfd6f4bffcf55d5357963d123796d4da2858075a7053a29e1e74d6d3bf
-h20-v11 summary 971eba52e05f7abdb3284321c830fefcc1fb7328ce2eae7c3e2683fa1a421f7d
+h20-v11 full dd37e7c32e32c1969fd2ed642795203b0642a597b5ecdefd9fb3025866d93a37
+h20-v11 summary 0bc9ec3ee2a99a0a3874a34ff1fd098f30fb233515c26c0f0e3818954ead4bd5
 h20-v11 table age 13a318017a0205cb3efb8712755e152a2b0965155cf11141613e419c06cc5962
 h20-v11 table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h20-v11 table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -4496,11 +4636,12 @@ h20-v11 table event_kind_role 9221cd5123409aab8178df95ef0077b261da1a44009990e32f
 h20-v11 table event_kind_value e459f537871bb9e8cdacca18d150b7d04f577163b2a09856840fbef897405924
 h20-v11 table event_participant 6ad1a4f64e2afaece0edea81b652cd0d374861f0cd13711f9491103ae96ea0ec
 h20-v11 table event_value 13823047c3df60cdc8223862d4542d3c706893c7c025417da450a89b0165c9cc
-h20-v11 table faction 960d43827a76f0fd09d979b8f49311af6d377878b0756fc1c0839f4c2238af7d
+h20-v11 table faction 3682942d1f3058119cb5778b69d60cd7be3f0551bc11e2fee1f952302b17ab7f
 h20-v11 table figure ad1060f203dea4bd9fe125137d857bf0ebed5f700900af4e9b938b247c98961b
 h20-v11 table god fd38998757d8003b4daa66cccc32a5bc2d25842cc7ef66f53b2d33b6dda6edcc
+h20-v11 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h20-v11 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h20-v11 table meta 9fdeef2049d140b6ff99d919186ece203cda277fbe78d6a713e2531e061dd6b1
+h20-v11 table meta ea62ecd3a2cf9712c0e4d7ac422d290738840106b465034eb7df36c00878435c
 h20-v11 table monster 46588f2214c17ec502a1398b5b0e90eb38600dbb5448435851008300b3b4e18f
 h20-v11 table monster_kind 6c288b23227411fc6e3ce7e04d40c6b988aba209d3748eda7dc554066510dec4
 h20-v11 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4518,8 +4659,8 @@ h20-v11 table settlement 87a8ab1fb1a0a0e5a530c25487a0e6e205a0c5b68f70568d2bbc2cc
 h20-v11 table settlement_census 7d1c38941336c306f8ba22fb8429df9dfbac6f0659dbdffb4d067c9fd3d30eaf
 h20-v11 table settlement_race 42ce3714c2124c8d2bda230211a6d39c2e61826b28f29e29ef64b13f6d92104c
 h20-v11 table site 4cc757ee32072ea6efba9f3882b18d794c68b459e47333e0d65d48251e192bb6
-h21-v12 full cd6ccd19297c1100f35526b4448e6022f798fbaf7e1b9a048ad35a1dc9e4ed70
-h21-v12 summary 685bb5a58ab10c8b18b5f27eb5c9f286dacb4418a5ffb13967000de23951c9a9
+h21-v12 full dad02cb2dd73921ad8a98b9098d5cf23651b9895a5a46ae590d4ce3dddbe1184
+h21-v12 summary b7e1c93bf7dc5b480ecc0b1d391be56b439490146686df39b859f8345ef6aacb
 h21-v12 table age 3fce9703264e73cdbd19a387074dbca8bd98b576c8245f8aa37d1c3e4996a5a3
 h21-v12 table artifact a45a7840088ce44f8c72c25f985e9900016933bd028d8fb3cdc624e1545d8e6f
 h21-v12 table artifact_holding c431ca7cf034420d51b84af4f8341d0ebdc87c3fbf8fe5a99c4a0ed0381f66a1
@@ -4538,11 +4679,12 @@ h21-v12 table event_kind_role f8b0c058e4be6cf5b65dca8e19866ab169588ccbfb8b0fa901
 h21-v12 table event_kind_value 2e9c674731b45c8d09f0fac70797181afa82829adf7f3a7735a9005a6cf2803d
 h21-v12 table event_participant 4cf1c8c012219c097413f240e8525bf7348f28473c16ce07e0ae3a787b85477a
 h21-v12 table event_value 7f287c97e0e87582ca0dd57091031d1bfc012a24e59e5ef8aeed00f33c429ac9
-h21-v12 table faction fb130c347a43329b23ce7e8ee9e0386f63b566b59d14ad9ef73d32f350fe1858
+h21-v12 table faction d6f006f5e997de7567a008f239330b084148561fdd30eea1d94db8550c281054
 h21-v12 table figure d98cf014b42ef8d8b2b8ac4562f808c9814a74866702130b5a1a0413c1134dbd
 h21-v12 table god 8a5d48237f831a4850a9c1d5344d6527daa3487cbee9dea63df6ec3937559411
+h21-v12 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h21-v12 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h21-v12 table meta 713c65fdc7752d29b2d2ffb104acaf65bb1c5c8be660dc9cef8a32a3fbad8340
+h21-v12 table meta b5ae0a5919dc9ada47b545ee3e1b1abc58d2d1b78f0ab2e06d851b2ab1833a5f
 h21-v12 table monster 1b4a14cb043026d3540c2c5eb3c8fce399378ac532d469514122e03daa357903
 h21-v12 table monster_kind 6c288b23227411fc6e3ce7e04d40c6b988aba209d3748eda7dc554066510dec4
 h21-v12 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4560,8 +4702,8 @@ h21-v12 table settlement 9afbedf324fd170319ac8e527bd6012cf0075c6669e6432f224cc07
 h21-v12 table settlement_census 69fa64a1b60421d8f2dd9e9b23634d3d4d9d4bd4d85edd87e03a899359a193cc
 h21-v12 table settlement_race 0a28868c57903a242855c2c88efe36634fcfc1e53d49e7f75aea16f86ffdaf7a
 h21-v12 table site acd2a5afd4a100b56606c9e0707a8ff6b8f455cbb357125292883e1dce1e254e
-h22-v13 full d60023469527b5e5d391b87de02d0c38d865c8bc0d7ceaf2dc24b3376aee4690
-h22-v13 summary 084d001b13ff41ea854e013efc3b96f1877703517b93c7334d7895cb02c69c00
+h22-v13 full be9e07d5944ed5a128efea569ae03cae322e9292826a66a64a6094d319f14a3f
+h22-v13 summary 63a9ce68295e05bea7a5f56a0f9b76806a61a0842384c548b01b43ce68810538
 h22-v13 table age 3c57ce6f10bb25298cbeabd11360b82d4c2ba970d8bc20e57ba05bd6eff488f8
 h22-v13 table artifact 881c5928495cc0ebf393338a407f4c61af542f52fe4a27bf4a3598feaa409cce
 h22-v13 table artifact_holding d730a6c094b1e52c51b39fb13cf99b614c6f5099ca6d70f8e46ffa5459dabe15
@@ -4580,11 +4722,12 @@ h22-v13 table event_kind_role f8b0c058e4be6cf5b65dca8e19866ab169588ccbfb8b0fa901
 h22-v13 table event_kind_value 2e9c674731b45c8d09f0fac70797181afa82829adf7f3a7735a9005a6cf2803d
 h22-v13 table event_participant c9238c29bf23eb7e1cae16611fe39016bebcf06025dd639a2303f2bc0f9a11c6
 h22-v13 table event_value 3d00f52206e9d43f27e3b9844e5938ddf4f2c6ec4e1b2682d72c80df5bb0e3b4
-h22-v13 table faction 2d6ef6d657f0f8abe3b7758583677181e494eb425259f2a3c0b8333c1da36c67
+h22-v13 table faction 556db48ea13e6b578ba80115cf39d3c5359383913877fadcee60c6f68d911a01
 h22-v13 table figure 6a8049857d10187653f37c844d37191a115b67b9301b7a3d3717dbbd17cbdfbc
 h22-v13 table god 6d056d1ad33ea0f360780c9e3851008ca3b7aac3dd591c506540d7543089d160
+h22-v13 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h22-v13 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h22-v13 table meta 42cf90ea60b09cefabd313e936792c86253094356562bf3009bbe44bce9f3353
+h22-v13 table meta b3f5246f763e901357281f3b425a3b2547018b40933cb21771ecc501ad99cc35
 h22-v13 table monster 1726618ec4d52e30814f744b324ec62b6d82ba23bd0c14279b50a422695cbced
 h22-v13 table monster_kind 6c288b23227411fc6e3ce7e04d40c6b988aba209d3748eda7dc554066510dec4
 h22-v13 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4602,8 +4745,8 @@ h22-v13 table settlement b76e9c7ee3b1a442d67fb4a1ed86963af8062f765b3ddf7b2d21b7f
 h22-v13 table settlement_census 95cb2f8a9dfec1da4254a9ca56b732a40910782217f889383c1f56fdacdc2cc3
 h22-v13 table settlement_race a599f52e82839674d60b6d6ed3bc49f0edf6109aa60b7b382146c1f4f8e28200
 h22-v13 table site 4e8f58711d4baa0b0944ccc0d86b7a1ff39a4c049ce80e32c877313d03eb7ff3
-h23-v14 full 0187e94379eba242f9c4d4215dceda212ccb28cd78a8c86c48f6cb70092587b2
-h23-v14 summary f1ce18a84e2072df818e62af8dfb00eab8ecb0af220f788323bad342a26237b1
+h23-v14 full 2277e871c159ba589bb1c5c16630170ae95af31985a1678eb145d5661839838f
+h23-v14 summary 91d070498704517655a58af39e3a4639166341271bc16c9c077263819f87c0fb
 h23-v14 table age 1daca784c97cb60fede5cab79e56b77412b7bfdb764d40ba24d65cc9cb160d3b
 h23-v14 table artifact 9ce166cb479fc2bf5847eff1909f069eda77c5856fccab9aea7765ccdcdd1e2e
 h23-v14 table artifact_holding eebd42ffc814971ae72e509a8a30c02bd19f0cb2ec213b993561702c1c806f57
@@ -4622,11 +4765,12 @@ h23-v14 table event_kind_role f8b0c058e4be6cf5b65dca8e19866ab169588ccbfb8b0fa901
 h23-v14 table event_kind_value 2e9c674731b45c8d09f0fac70797181afa82829adf7f3a7735a9005a6cf2803d
 h23-v14 table event_participant 8031b7deb395a715def4049db362dea59df398341f6c3b214ca99e63f9d97b65
 h23-v14 table event_value 93cc09203e8faf413dcb157a3d5f9d00ef48c4accaa8afc4c856d606394ff7a0
-h23-v14 table faction ca5209adf91f75b8d5dfde753281e2728c2f95e9f334b05f8d8a7f3474001346
+h23-v14 table faction 68afbd44fc01d7d71f0a0ea7b8c67d963e28f4007816b05c04cd69021b24670b
 h23-v14 table figure fcdf33925bd0857ea6ef7f796ce507c5bf583b7c1edf370047478e85529a3f77
 h23-v14 table god c0ce893a3ab569077f965209ab651ecff981d0b361ff8bd9b1afb13a17cc61fa
+h23-v14 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h23-v14 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h23-v14 table meta 8697754a012964a9a948efcb6b3b443ff52146dd9d3460c33c1df27c7baaa483
+h23-v14 table meta 50f177a740ad367571ea1e46863807eed26cb5d9584e6733f9d9e088a4bcb658
 h23-v14 table monster 6532cc90d8691fb1fadba6f36d9a337681a07a3029fdecb7b938ffd0a5a5909e
 h23-v14 table monster_kind 6c288b23227411fc6e3ce7e04d40c6b988aba209d3748eda7dc554066510dec4
 h23-v14 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4644,8 +4788,8 @@ h23-v14 table settlement 0414312dea6ca7c5f2f7cd5882d455035d69ac8636ed724d3a35ecd
 h23-v14 table settlement_census 32c0e0104082a7551ff79f5a3ff68ecf32428d2d43224e86cbff35e2e0ffaa4d
 h23-v14 table settlement_race 8c444f78e9de288342e86da28267f8339f516594f6dfd7b1394ac7bf926c5b35
 h23-v14 table site 700b4590b9b39c1af79182f29c7bf93ca63b0a433a1fcc8eee1acb5f0c90f4ac
-h24-v16 full a59a22f05f2f5392f7d02e10b7eee067ef885b6df37e56c11d61fb3860922a0c
-h24-v16 summary b1446d0b160897a0859ab83c272fdc99f949b6d1757f1427a0c98cef923dbfe3
+h24-v16 full 04c8fea9f8b46df3d045c73ca60e61711653d3baabe6cc89677591e63c77ab0e
+h24-v16 summary be26297be4518ffa8f110a0568385cdeff7a2eb39b68344cde70a08ebea595df
 h24-v16 table age 52074f67f2f585ac9ff2c597e57951f97c845eb36dd65946e03db3c788c558a7
 h24-v16 table artifact 9ce166cb479fc2bf5847eff1909f069eda77c5856fccab9aea7765ccdcdd1e2e
 h24-v16 table artifact_holding eebd42ffc814971ae72e509a8a30c02bd19f0cb2ec213b993561702c1c806f57
@@ -4664,11 +4808,12 @@ h24-v16 table event_kind_role b2f5a7a2bc8f64ca1ef4018080a2326ee8cb88675fa28648a7
 h24-v16 table event_kind_value 9128087743a3cd6a1736102d523e060a1e172393a355e290350620eb21bac9a1
 h24-v16 table event_participant f2db0f11cbd294c4226f508220d47b6b70472ebc5c0aaff8f352462974e1142d
 h24-v16 table event_value 43884fa115a7fde798eee9e118bc8bd8f124fee7f5c952efa005a43e7c8551a8
-h24-v16 table faction ca5209adf91f75b8d5dfde753281e2728c2f95e9f334b05f8d8a7f3474001346
+h24-v16 table faction 68afbd44fc01d7d71f0a0ea7b8c67d963e28f4007816b05c04cd69021b24670b
 h24-v16 table figure fcdf33925bd0857ea6ef7f796ce507c5bf583b7c1edf370047478e85529a3f77
 h24-v16 table god c0ce893a3ab569077f965209ab651ecff981d0b361ff8bd9b1afb13a17cc61fa
+h24-v16 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h24-v16 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h24-v16 table meta 251790e270b2df752d75919d87f776fd151aedaa48c1647610e8769bc538f185
+h24-v16 table meta ae31a024dcdcd0efebae7181bed741d803d1fc07a4649ea2800904a426718f2c
 h24-v16 table monster 6532cc90d8691fb1fadba6f36d9a337681a07a3029fdecb7b938ffd0a5a5909e
 h24-v16 table monster_kind 6c288b23227411fc6e3ce7e04d40c6b988aba209d3748eda7dc554066510dec4
 h24-v16 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4686,8 +4831,8 @@ h24-v16 table settlement 686d40c9f6a0ae4a3c5a8f79f448715990aa213bc5f7c2e52c0dede
 h24-v16 table settlement_census 6bdcf8d1c843900a92a900169d78f049ca1239294af4c275eea398cf7ac582f9
 h24-v16 table settlement_race 8c444f78e9de288342e86da28267f8339f516594f6dfd7b1394ac7bf926c5b35
 h24-v16 table site 700b4590b9b39c1af79182f29c7bf93ca63b0a433a1fcc8eee1acb5f0c90f4ac
-h25-v16 full 91b5da2d7630b862d4baca9aeb282408ce353af052080eada30462ee7421e4bf
-h25-v16 summary 6a8271c4e33bb9a252f945277e3bed03e77cac8959bb1689f03dfdc1e55efee9
+h25-v16 full d98706c6bc3a5a8b213bba00965cd6d3ebcf619e3e2ef578e7c1957bc107e2ee
+h25-v16 summary bbde5da73564f5edecdb2dfdcbb6f4a552b4e6b7c331670a4dc3ff2c12b1f574
 h25-v16 table age 52074f67f2f585ac9ff2c597e57951f97c845eb36dd65946e03db3c788c558a7
 h25-v16 table artifact 9ce166cb479fc2bf5847eff1909f069eda77c5856fccab9aea7765ccdcdd1e2e
 h25-v16 table artifact_holding eebd42ffc814971ae72e509a8a30c02bd19f0cb2ec213b993561702c1c806f57
@@ -4706,11 +4851,12 @@ h25-v16 table event_kind_role b2f5a7a2bc8f64ca1ef4018080a2326ee8cb88675fa28648a7
 h25-v16 table event_kind_value 9128087743a3cd6a1736102d523e060a1e172393a355e290350620eb21bac9a1
 h25-v16 table event_participant d7c327236d0e565268631a01f3e0a9206a8fd7eb2215d1f284afeac6ce61cb63
 h25-v16 table event_value 819c6711bb411052f710c3b1e9c3301e5cf64c147eabab082713482b88e3b7b8
-h25-v16 table faction ca5209adf91f75b8d5dfde753281e2728c2f95e9f334b05f8d8a7f3474001346
+h25-v16 table faction 68afbd44fc01d7d71f0a0ea7b8c67d963e28f4007816b05c04cd69021b24670b
 h25-v16 table figure fcdf33925bd0857ea6ef7f796ce507c5bf583b7c1edf370047478e85529a3f77
 h25-v16 table god c0ce893a3ab569077f965209ab651ecff981d0b361ff8bd9b1afb13a17cc61fa
+h25-v16 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h25-v16 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h25-v16 table meta 251790e270b2df752d75919d87f776fd151aedaa48c1647610e8769bc538f185
+h25-v16 table meta ae31a024dcdcd0efebae7181bed741d803d1fc07a4649ea2800904a426718f2c
 h25-v16 table monster 6532cc90d8691fb1fadba6f36d9a337681a07a3029fdecb7b938ffd0a5a5909e
 h25-v16 table monster_kind 6c288b23227411fc6e3ce7e04d40c6b988aba209d3748eda7dc554066510dec4
 h25-v16 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4728,8 +4874,8 @@ h25-v16 table settlement 254303b5dc1ea5087e10a0634ef356a2e319749060d9755c8194e88
 h25-v16 table settlement_census 00b8ba888133d5287a5873065cc4f7e578c3aa298a641fe5e09c2afe673db1d8
 h25-v16 table settlement_race 8c444f78e9de288342e86da28267f8339f516594f6dfd7b1394ac7bf926c5b35
 h25-v16 table site 700b4590b9b39c1af79182f29c7bf93ca63b0a433a1fcc8eee1acb5f0c90f4ac
-h26-v17 full 10f16848bb0c075e0087957ffae255517b9cc78885e6e499d661d17ea2f8295e
-h26-v17 summary bc3c5b717cafcf35cc3e0853f8dd28bb3f36396b3f5be7431cc1dff94a5210cc
+h26-v17 full 04bb8e480a77047d7ab5d379133236a645de87c9298f2b77e2c43d1120d24bf1
+h26-v17 summary 0a2792f8f2ea57cab1620691e20e5423a8cd887b72854e2ad36a35482689b688
 h26-v17 table age 91ba603f493748e7d98c2b82ef9fb22d85babc02251a627529cff5985004a3ab
 h26-v17 table artifact 9ce166cb479fc2bf5847eff1909f069eda77c5856fccab9aea7765ccdcdd1e2e
 h26-v17 table artifact_holding eebd42ffc814971ae72e509a8a30c02bd19f0cb2ec213b993561702c1c806f57
@@ -4748,11 +4894,12 @@ h26-v17 table event_kind_role 2ea44981d13b17f33e37865de7880ad8e4ad384146a63167a7
 h26-v17 table event_kind_value 3abd13c5a3e2647dbaec669a16e370d2e596d3f261f588e34a2fc537e18e42f4
 h26-v17 table event_participant 18b980675747d373828432af612127a7ded3deeb39efaf286a106f2554a5fa55
 h26-v17 table event_value 2cc8227e34416cfb60e7e30b11f22940296994207bccf76b6933bf4b582e231b
-h26-v17 table faction 7e069b7c47cfee6b9972c1f47155436475f3ed9f004f30e18effc4e1d33e2bee
+h26-v17 table faction 548ce1c4ed408ecf4cb4558b6d9aa3d2d5dc881216f4ba24752993740b77b088
 h26-v17 table figure fcdf33925bd0857ea6ef7f796ce507c5bf583b7c1edf370047478e85529a3f77
 h26-v17 table god c0ce893a3ab569077f965209ab651ecff981d0b361ff8bd9b1afb13a17cc61fa
+h26-v17 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h26-v17 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h26-v17 table meta d73a1f4b54a60b6b16f1ff7cf32cbd7925318caf30b3fe5aa1c4768ec90ec604
+h26-v17 table meta 68f4c27c6087975c5f00bdf631d4c2815b153a32a6f0f47c4b95585869a35cc1
 h26-v17 table monster 6532cc90d8691fb1fadba6f36d9a337681a07a3029fdecb7b938ffd0a5a5909e
 h26-v17 table monster_kind 6c288b23227411fc6e3ce7e04d40c6b988aba209d3748eda7dc554066510dec4
 h26-v17 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4770,8 +4917,51 @@ h26-v17 table settlement 254303b5dc1ea5087e10a0634ef356a2e319749060d9755c8194e88
 h26-v17 table settlement_census 00b8ba888133d5287a5873065cc4f7e578c3aa298a641fe5e09c2afe673db1d8
 h26-v17 table settlement_race 8c444f78e9de288342e86da28267f8339f516594f6dfd7b1394ac7bf926c5b35
 h26-v17 table site c162a7f825becb60b7271f3c267a1c7499b6b39935d71190dd0e28e21b22c5ca
-h3-runaway full 5899208f25001e72f198299a13e6b34596d5a36ef4e18a8bfe3a21dc5fe41ec3
-h3-runaway summary ef541e84d4a0639f8d45f9ef5217ef10995e88d729937d4f1161d74b681b51ab
+h27-v18 full 7687a8756bbe6be7509c2d4d226583aa642104dec0fe8c0f0b71d76863971ed9
+h27-v18 summary cdf63b46a6922c44768f4594b0f71e96b72cddbbcd46654f441ed67ddcf47276
+h27-v18 table age 91ba603f493748e7d98c2b82ef9fb22d85babc02251a627529cff5985004a3ab
+h27-v18 table artifact 9ce166cb479fc2bf5847eff1909f069eda77c5856fccab9aea7765ccdcdd1e2e
+h27-v18 table artifact_holding eebd42ffc814971ae72e509a8a30c02bd19f0cb2ec213b993561702c1c806f57
+h27-v18 table artifact_kind 21e977bb570c30675c8daa086cd942cff5c3b1d80b9e7621e284e0c8a3eae12d
+h27-v18 table beast c25e2e4a197b47019e76356208b3f8661a616f157f30dc5973016ebdab6108da
+h27-v18 table beast_population ad7d8ff6004f25d5a5c85d1a864410378a3aa38328ab3d280b74881ce22e0137
+h27-v18 table biome cc4fdf74804fdb6bc0658e1881e11c96c6e421b339de09da0b498e5046d776ac
+h27-v18 table book 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
+h27-v18 table civilization 996d650d9eff26ef8361095f21c9851f093ca426a290cf2aa9763cfa2d2701d4
+h27-v18 table climate 35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b586b549f28b
+h27-v18 table culture 4baeca8a6b5289022be301e62e42b0ae2f2b3a29f143b53d19476594a8df8eca
+h27-v18 table event 8afdaa4bf5017207a294ec58acd8dfc05a7767b5bfb71d2dfc2d869b2e8b051c
+h27-v18 table event_cause 048322f142a47aa087f5294ddad9b8d3a628aad8a96b864d8f6799994a316538
+h27-v18 table event_kind 010b73b5afaebc7cb07987b0f515a4de4588ec4c664495e59f293ec288f108bc
+h27-v18 table event_kind_role 8ec464826846c149a00310981287191f514f85aa34ad022a721728b05923b90b
+h27-v18 table event_kind_value 64bc528cb71702fd425bdb9793ab5499bf5e704ce674d5662b8cd832e05ab730
+h27-v18 table event_participant 7fdaf623315d6494634008f4b7da806f1ec1502a7992132954913f96ceef47dd
+h27-v18 table event_value db901c8e010e9e42dd2ddcb7b5d63e457fd0f8d13c890a03d431c01dd573ecf4
+h27-v18 table faction ecd83f1a2e369079667ad02925ac4f01e04c58fb34cd71ce0d65068dfe157a68
+h27-v18 table figure 50e718e9ca2edf9322563655ae911a417189a8cf5d79ed3a817e0f001da1c678
+h27-v18 table god c0ce893a3ab569077f965209ab651ecff981d0b361ff8bd9b1afb13a17cc61fa
+h27-v18 table guild_kind 4e1c50c39f1cf11b46494cd3967f26f0d72e72d77c517d92401e788edf588179
+h27-v18 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
+h27-v18 table meta 68f4c27c6087975c5f00bdf631d4c2815b153a32a6f0f47c4b95585869a35cc1
+h27-v18 table monster 6532cc90d8691fb1fadba6f36d9a337681a07a3029fdecb7b938ffd0a5a5909e
+h27-v18 table monster_kind 6c288b23227411fc6e3ce7e04d40c6b988aba209d3748eda7dc554066510dec4
+h27-v18 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
+h27-v18 table phase a7e205a801abb61f98dc1ae13a632ae9fc49e1d9c27609f8e700c7b80f73110e
+h27-v18 table race 051dbe3e2b371410f31909152d4752dd9428faff63c5eb8518e3b0c9b558ce90
+h27-v18 table race_biome 35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b586b549f28b
+h27-v18 table race_relation f9f7760f784bfaad860d742c14acd7ec03eae217d276175e0330d3df4fe49a42
+h27-v18 table region d9912007ff6270e6cbaf685cf69c20fd83a5dd37d63772f92a375064bc90b90d
+h27-v18 table region_biome 35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b586b549f28b
+h27-v18 table region_border 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
+h27-v18 table region_control 96b73c38b8611a52945e0223dcf80d1f02ef7f0f0823f3d7193d21b81d1d4da3
+h27-v18 table region_name 11cfef82be6f6145bde1c9f944ac86fe377da4cd9cf369ecb5362ebfdc9ab300
+h27-v18 table relation 4cd7f5d6c877d480e78d02f46d9392f3476af4e0d657403a103c9bc339582565
+h27-v18 table settlement 254303b5dc1ea5087e10a0634ef356a2e319749060d9755c8194e888c5da6085
+h27-v18 table settlement_census 00b8ba888133d5287a5873065cc4f7e578c3aa298a641fe5e09c2afe673db1d8
+h27-v18 table settlement_race 8c444f78e9de288342e86da28267f8339f516594f6dfd7b1394ac7bf926c5b35
+h27-v18 table site f7756e54704bbdc831eca3a74bc1b4a98ced1ab247d91a1b90e6a5d588981cf5
+h3-runaway full 8bc7e15ec0ede38eddbc58e88ca801ad6d86edfacd08dc3b2529473499ec23e6
+h3-runaway summary 5ac787a051f267e2fa8168dc08c642730e8c1249e58d50883ef79056c43f152f
 h3-runaway table age 4692c4e364190e2c0f12563ebdfe210bb76c387b9b12e63111e617b69eae5de7
 h3-runaway table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h3-runaway table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -4790,11 +4980,12 @@ h3-runaway table event_kind_role 9ea29a6fc4cc9431855ae449d4b1a4d19ea5c7d6d19a654
 h3-runaway table event_kind_value 35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b586b549f28b
 h3-runaway table event_participant 203e92626e43d4f9a7b184ffe38460ff4919a5e848f932bc71d38fea23124083
 h3-runaway table event_value 35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b586b549f28b
-h3-runaway table faction b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
+h3-runaway table faction 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h3-runaway table figure 1023cd53096fa66c8a605b9cd21f77cb3f8cd12f855482b27c01e85c95b9515f
 h3-runaway table god a7f92998b77e8235cb07ad6fffbefa39581058ea6d31810dff906d8861dad1bb
+h3-runaway table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h3-runaway table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h3-runaway table meta 965ed43e2222fea61e2d2813575f479a85dc99942fb4fb28dea4ad1d8b75b831
+h3-runaway table meta 9d519eb42cc49e3dc8586a1e2bad93bfe1f833b768a0c763583e34276ebf2743
 h3-runaway table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h3-runaway table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h3-runaway table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4812,8 +5003,8 @@ h3-runaway table settlement a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5e
 h3-runaway table settlement_census 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
 h3-runaway table settlement_race f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h3-runaway table site 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
-h3b-runaway-1000 full ada69c0c87c8af0a306b69f4e6d13b849710d60a0d7527718a04459f9c7e37e3
-h3b-runaway-1000 summary 89af1774d86b37b3b30ce2b5944997584a7e3201ef45df14158e5c5b5a306bbf
+h3b-runaway-1000 full f48fa44888f41c8243669d960c546f5cca6c591dc7480dc4b01263a7b5958e3c
+h3b-runaway-1000 summary 94a7d160b773306079522e4e3b31dde3135007b786fe395715a6f21d6c3b65e0
 h3b-runaway-1000 table age 4692c4e364190e2c0f12563ebdfe210bb76c387b9b12e63111e617b69eae5de7
 h3b-runaway-1000 table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h3b-runaway-1000 table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -4832,11 +5023,12 @@ h3b-runaway-1000 table event_kind_role 9ea29a6fc4cc9431855ae449d4b1a4d19ea5c7d6d
 h3b-runaway-1000 table event_kind_value 35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b586b549f28b
 h3b-runaway-1000 table event_participant 203e92626e43d4f9a7b184ffe38460ff4919a5e848f932bc71d38fea23124083
 h3b-runaway-1000 table event_value 35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b586b549f28b
-h3b-runaway-1000 table faction b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
+h3b-runaway-1000 table faction 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h3b-runaway-1000 table figure 1023cd53096fa66c8a605b9cd21f77cb3f8cd12f855482b27c01e85c95b9515f
 h3b-runaway-1000 table god a7f92998b77e8235cb07ad6fffbefa39581058ea6d31810dff906d8861dad1bb
+h3b-runaway-1000 table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h3b-runaway-1000 table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h3b-runaway-1000 table meta f71b059cce17c22dbd6ef8bd6be5ab09260288e82c27ad7215834ee3d398d18b
+h3b-runaway-1000 table meta cd88ee8bb09d5eb424ebc530f182b70743f1acba78c126493c46f773cd6dc922
 h3b-runaway-1000 table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h3b-runaway-1000 table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h3b-runaway-1000 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4854,8 +5046,8 @@ h3b-runaway-1000 table settlement a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447
 h3b-runaway-1000 table settlement_census 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
 h3b-runaway-1000 table settlement_race f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h3b-runaway-1000 table site 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
-h3c-share-ties full 3ae9142858eddc299a97b7c9a26aa4075fdbbe0a28ad7e5e2a60116ea8f2b238
-h3c-share-ties summary 7c24fce200404ea237f5c5299a6ff3468b8e648f1b7a1bfe07bbb2af09a07941
+h3c-share-ties full 1cf0cdb500d17966e377fc05b636f71418ca3fb836da1fe0a1761249a69cf6cd
+h3c-share-ties summary 665bad9b8d4f3ded69d4e0d02357c564fa2a77a217bcee11766a4999a03d1dae
 h3c-share-ties table age 76aefe94b99fc9556878069bf1d90f04db3d8898ddef5aa1dee71b81e482b1df
 h3c-share-ties table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h3c-share-ties table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -4874,11 +5066,12 @@ h3c-share-ties table event_kind_role 9ea29a6fc4cc9431855ae449d4b1a4d19ea5c7d6d19
 h3c-share-ties table event_kind_value 35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b586b549f28b
 h3c-share-ties table event_participant dac6555ad618a5496a60be01275d8cdbd6d7dbcbbd67b5d18f27f84293e30175
 h3c-share-ties table event_value 35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b586b549f28b
-h3c-share-ties table faction b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
+h3c-share-ties table faction 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h3c-share-ties table figure 1023cd53096fa66c8a605b9cd21f77cb3f8cd12f855482b27c01e85c95b9515f
 h3c-share-ties table god a7f92998b77e8235cb07ad6fffbefa39581058ea6d31810dff906d8861dad1bb
+h3c-share-ties table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h3c-share-ties table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h3c-share-ties table meta 77a994544384a6f80015c7774e98c935530c357c7134dc6812634b9eb42e97e8
+h3c-share-ties table meta f3bd310770b75ff1884c96af07a3bd0e6025b22da0a9789e771d3cc1d777d088
 h3c-share-ties table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h3c-share-ties table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h3c-share-ties table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4896,8 +5089,8 @@ h3c-share-ties table settlement a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac80844745
 h3c-share-ties table settlement_census 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
 h3c-share-ties table settlement_race f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h3c-share-ties table site 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
-h4-budget full a227294689f553c20e251c98dc039fee455f781b8dc999e302e756c7e31ae38d
-h4-budget summary 9425aa78b8cbb2bd8db1154d1c2cc34e91b9b58dfd26fdc757fdc9fe293811d7
+h4-budget full fabc04de8617e4bfeb53edddc62a27b66f9f645ac53e77f8c88eb842774f5850
+h4-budget summary 4f5ed31f9bfbb58f218c605b32c0d194748da3518b44be90409115fcbe294d61
 h4-budget table age 76aefe94b99fc9556878069bf1d90f04db3d8898ddef5aa1dee71b81e482b1df
 h4-budget table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h4-budget table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -4916,11 +5109,12 @@ h4-budget table event_kind_role df5b1b977096729e83f63a4c8b29f9548676c93926630a6d
 h4-budget table event_kind_value 5693a8208ffdf94c2cf1cab7d83f40fe2e53830dd1e1686950101f3ff1513ecc
 h4-budget table event_participant b42816253f0a97b0c6aa162d01404154fa667402413cf5fd511332642129d27f
 h4-budget table event_value 054fd973c9d23b577ef9319f9bfde97d872cafb9f163a39207ffac853e62c3f9
-h4-budget table faction b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
+h4-budget table faction 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h4-budget table figure 1023cd53096fa66c8a605b9cd21f77cb3f8cd12f855482b27c01e85c95b9515f
 h4-budget table god a7f92998b77e8235cb07ad6fffbefa39581058ea6d31810dff906d8861dad1bb
+h4-budget table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h4-budget table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h4-budget table meta 7e2994c2f6c93cb23da9a98c46d48953ee24162a5278bf360f37e89325741ffe
+h4-budget table meta 7fe1a0c59e606098f64cff90d931f183fb30670201ac3ce82d991a3be080a812
 h4-budget table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h4-budget table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h4-budget table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4938,8 +5132,8 @@ h4-budget table settlement a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee
 h4-budget table settlement_census 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
 h4-budget table settlement_race f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h4-budget table site 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
-h5-saturated full 9e2c25d64c2a69193f099b3f73b9b3f94ede743510be847bc3ef4c41f37c813a
-h5-saturated summary b011f083f0325ee07966888621f7568d02fce5a9ba5e623bcc39e97da48800a7
+h5-saturated full 142cd22dcc974bab8d06b1edd85b0f3417142de9a52f072c43ab2532ae000c10
+h5-saturated summary 3089741d2c1cb4ed4add5977a62cf1b0822c573ad8d00b8b5110a37e9fd92497
 h5-saturated table age 76aefe94b99fc9556878069bf1d90f04db3d8898ddef5aa1dee71b81e482b1df
 h5-saturated table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h5-saturated table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -4958,11 +5152,12 @@ h5-saturated table event_kind_role df5b1b977096729e83f63a4c8b29f9548676c93926630
 h5-saturated table event_kind_value 1cb4ff63f1fe87d5573ec7d55fb9e5121f0111078bad650f09eb8db1af9b1d39
 h5-saturated table event_participant b42816253f0a97b0c6aa162d01404154fa667402413cf5fd511332642129d27f
 h5-saturated table event_value 5473364dd3be28c1a486d3987d7a5cb13b2295c97db0cb6a40dd24517fef2af5
-h5-saturated table faction b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
+h5-saturated table faction 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h5-saturated table figure 1023cd53096fa66c8a605b9cd21f77cb3f8cd12f855482b27c01e85c95b9515f
 h5-saturated table god a7f92998b77e8235cb07ad6fffbefa39581058ea6d31810dff906d8861dad1bb
+h5-saturated table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h5-saturated table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h5-saturated table meta 9fa01dad807a7bfc3dd52225d5d874b7b6e97953d4afc21a9b78bbecf977f51e
+h5-saturated table meta dc0827d8cf262f2c059402296009b1b4ef9d80ec82987748a7c686ce55538f1c
 h5-saturated table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h5-saturated table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h5-saturated table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -4980,8 +5175,8 @@ h5-saturated table settlement a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e
 h5-saturated table settlement_census 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
 h5-saturated table settlement_race f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h5-saturated table site 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
-h6-notes full 92c50bf69c4ed8caf8f7af025736b39fd229ff18c00775264afd955a805a70fe
-h6-notes summary 17205d8cf2c643c94238f1aa7f09f439bb132d203300a5646f08e08bb71c26da
+h6-notes full 30f85d2dc5986cde73ca3e89ddd155d44ccafd83929d2960d1123cc34612d40f
+h6-notes summary 594f3d7cf07babdc76b7c83781625c59b405a2d35061d04a483fb291cea9d607
 h6-notes table age f38659b36e583295c6509d4c11e14d27cd384fe7e14f805cf3fc786322779c83
 h6-notes table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h6-notes table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -5000,11 +5195,12 @@ h6-notes table event_kind_role ac21a9b95e3a389c778e7b5a748f8bc4571002c489fbf5cc1
 h6-notes table event_kind_value 5101b3a74572fe65cc816dcf4bb35a5cb619024535f2a13393e47c6f6e6ce68b
 h6-notes table event_participant 6319c1f44cbe24bde8170b6db34d078ebe6155eb71543e106b0b25e9cf9361c3
 h6-notes table event_value 114d8d6e50d7632e345cb2d77c33b5e3b9d9624644ac45dd7eb8379cf5c9067e
-h6-notes table faction b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
+h6-notes table faction 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h6-notes table figure 1023cd53096fa66c8a605b9cd21f77cb3f8cd12f855482b27c01e85c95b9515f
 h6-notes table god 4bdbad4325c79c34ef09b6589fe6466bb76f5313fad7a8822f2d85b2d1394374
+h6-notes table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h6-notes table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h6-notes table meta c54e9209847561499620ebd1227e51b09303464e3900fd95f1bb90b29913c76b
+h6-notes table meta f897d86a4e674731245c8e5e57f55a056d307f5b0570853d67a82fb5a42621c9
 h6-notes table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h6-notes table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h6-notes table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -5022,8 +5218,8 @@ h6-notes table settlement 355f99ceef6262d6df3b8c982567c8578efb649925c9ef12bf5fd3
 h6-notes table settlement_census fa8fcbbe07c4e45d752dcb5831df98e581d148b51a54a34995cb952fd32badda
 h6-notes table settlement_race f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h6-notes table site 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
-h7-runs full 3a5c123dfda9985a06ff99cf955ee138d7f0da8de9028e8786a0fa9d9f20866e
-h7-runs summary 8036922112ba2d30afa107824b6ab151e202611bd07b2fafe55b837f4a9163b5
+h7-runs full 5b4bff28ccacde428e7079dc7268c13e06ebe1862b4a0462ffb357f18d0c972a
+h7-runs summary 9ecd427c810d23c2512be155648348b75983dfea02abcf49577cfd4523030282
 h7-runs table age 76aefe94b99fc9556878069bf1d90f04db3d8898ddef5aa1dee71b81e482b1df
 h7-runs table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h7-runs table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -5042,11 +5238,12 @@ h7-runs table event_kind_role 1d1976bda12f87247b03e1ee7b8df273e370d69cc5bd3ba5d2
 h7-runs table event_kind_value 8318d3f2eac6f559f017340d09cd7312cc2af8de25373068f3e23c4f96dfdb10
 h7-runs table event_participant 3bd769d0f282aab4da1f6d26b859545f1d880bb5984f00d0817ac8a985b1b0a4
 h7-runs table event_value 7d763a150e6ae2614a01003e64b319ec77986c4ab8eae0ad22c704a6f6d32c4e
-h7-runs table faction b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
+h7-runs table faction 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h7-runs table figure 1023cd53096fa66c8a605b9cd21f77cb3f8cd12f855482b27c01e85c95b9515f
 h7-runs table god a7f92998b77e8235cb07ad6fffbefa39581058ea6d31810dff906d8861dad1bb
+h7-runs table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h7-runs table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h7-runs table meta 494611cc84e0e42194dbf7a8dd3db10d5bf29f426899498b458645391ffd74cb
+h7-runs table meta 9f21b6029ffef366f6f793ea43f2513779c15d80d69605331a406f3ac372a792
 h7-runs table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h7-runs table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h7-runs table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -5064,8 +5261,8 @@ h7-runs table settlement a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f
 h7-runs table settlement_census 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
 h7-runs table settlement_race f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h7-runs table site 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
-h8-frames full 0d285ff254c36fc5663eb71f0dc460763102d9ceb877015e0c041f18328102cb
-h8-frames summary 4545aebad259bbe6ef532c2dfed779a120a0b22122b03aae80825f3635a04742
+h8-frames full 945c84d1b8cbb0b3f2596d9c73ebbab042e6a2e19ae99043b2d060db053e8f4e
+h8-frames summary 4f2a7eb58cd0254414cf09f098d19bb6a1a447c516874541c9f9cbd89971173b
 h8-frames table age 4692c4e364190e2c0f12563ebdfe210bb76c387b9b12e63111e617b69eae5de7
 h8-frames table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h8-frames table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -5084,11 +5281,12 @@ h8-frames table event_kind_role 44ae917ac697d4a82c9ae3e0d90757c0e5e107a634a07623
 h8-frames table event_kind_value c5e0c6e358d622684894c880816416bc1ef895a02cca9573504595955d844482
 h8-frames table event_participant 07a318c56f8f259fdb273987a6e03df3a3f3eec4bef25c67be672b858558a321
 h8-frames table event_value a29e71f4a49e379cc2e9f1c04936024426d85754df35acca989237478d359f78
-h8-frames table faction b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
+h8-frames table faction 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h8-frames table figure 1023cd53096fa66c8a605b9cd21f77cb3f8cd12f855482b27c01e85c95b9515f
 h8-frames table god a7f92998b77e8235cb07ad6fffbefa39581058ea6d31810dff906d8861dad1bb
+h8-frames table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h8-frames table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h8-frames table meta e021744347a9973b9088a23160a349475362528c9def4564575b094a6741e31f
+h8-frames table meta e5cca62ed0f5faf4128b52aea937c4187a39e13a587818334df2b4ac17c590a5
 h8-frames table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h8-frames table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h8-frames table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -5106,8 +5304,8 @@ h8-frames table settlement fe915e5c049c61728145928db4944cccce0c02e37b575a94e9da1
 h8-frames table settlement_census 72a788a4f36734ee0aab2552d12536911d74de42b740cb0afd5da1e6a53f63e6
 h8-frames table settlement_race f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h8-frames table site 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
-h9-realms full 5881c039cc7619776b2a9fc4642deff74afd5fd7377103cb8f648ebcc7183df0
-h9-realms summary 80d68a9395fc9f80fc22ed886d3f961802d116da0826d3c0348110f989b74d27
+h9-realms full 48aaaef5fcd044b1185463cc8774fe97eea96600636b90160acd61c4c0c6f5ab
+h9-realms summary 8676a7022247a18807b9212c50ad87c8a7af07ccc60c2286c28739a1fdb30277
 h9-realms table age 63103b78e261cd4bff1c3f58546cedea9d4e5d97e180b6fe53e1c5bc78f5386e
 h9-realms table artifact 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h9-realms table artifact_holding 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
@@ -5126,11 +5324,12 @@ h9-realms table event_kind_role c9c68baa9c2b9c62b01f814f35dbe202dc68d2abffca40b0
 h9-realms table event_kind_value a003b076e4ba5977894060879a22d5a54a0a7228a5bd1d64364a9f0061c9e406
 h9-realms table event_participant 7d2aa3ff7dceeb69729276d8e23538c7ce9a56248d2beae812f586f80ddca7c6
 h9-realms table event_value 7d6d1c48cb90793061c49be9f3a73960c59f6b9dd27b04fa856f26fe8de68337
-h9-realms table faction b0bd73e6922c0d2496dbcb99eac08eb5870090e59f6e06b1eb477d540002a5cd
+h9-realms table faction 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 h9-realms table figure 1023cd53096fa66c8a605b9cd21f77cb3f8cd12f855482b27c01e85c95b9515f
 h9-realms table god 4bdbad4325c79c34ef09b6589fe6466bb76f5313fad7a8822f2d85b2d1394374
+h9-realms table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h9-realms table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-h9-realms table meta 395349b970b411fd6b1f51ca6869dfd817781ff7f301dc5ce9e1445b92ae53fb
+h9-realms table meta fafa74ff55e1bf623290d913a1d66e3e3e3eb2e29cdbe9f21df1f5a3f22bcd8d
 h9-realms table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 h9-realms table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 h9-realms table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -5148,8 +5347,8 @@ h9-realms table settlement 1fac75c342cc9bf02237b92e2af22d9d2b3f804948f46decb6843
 h9-realms table settlement_census c263d8b0202a57f95c6e876ad604c9610b33098e951ba06e59d9d4ba58ba9aae
 h9-realms table settlement_race f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 h9-realms table site 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
-hist-dense-1024 full bfe36ceb75c1b640fe959a3d0eb45e6d938d655f2b4b9ec4878313e22fa9e472
-hist-dense-1024 summary e5da5431a8556432fbb1afabb4d01ba64a0b361983531838c8114a48a500f7a9
+hist-dense-1024 full 777fab0839f48eb137c9bc3fd11ec925370e112c85057ac7e18a59a5765bc064
+hist-dense-1024 summary 305100c7573929ee29b3d7abab5a65863ab5a34602842b256d1f0df818ae6c75
 hist-dense-1024 stats end_year 6000
 hist-dense-1024 stats ages 6
 hist-dense-1024 stats phases 18
@@ -5293,6 +5492,10 @@ hist-dense-1024 stats events_overlord_defended 0
 hist-dense-1024 stats events_cult_hidden 1
 hist-dense-1024 stats events_faith_changed 0
 hist-dense-1024 stats events_cult_uncovered 1
+hist-dense-1024 stats events_guild_founded 0
+hist-dense-1024 stats events_chapter_opened 0
+hist-dense-1024 stats events_guild_driven_out 0
+hist-dense-1024 stats events_guild_house_moved 0
 hist-dense-1024 stats events_caused 1044
 hist-dense-1024 stats cause_links 1246
 hist-dense-1024 stats events_per_1000_simulated_years 702
@@ -5644,8 +5847,20 @@ hist-dense-1024 stats uncovered_refuges 0
 hist-dense-1024 stats uncovered_joined 1
 hist-dense-1024 stats uncovered_scattered 0
 hist-dense-1024 stats refuges_at_end 0
-hist-races-elf-orc-1024 full 0e9bce449460e1ddda99fcaa697487305ec6b9ca1509e45fe48627957abb0ddb
-hist-races-elf-orc-1024 summary df64e6e83136e0bb84cc891bbac61e5f2793cfaf0ce2e7da4fb8442981e8a9d2
+hist-dense-1024 stats guilds_founded 0
+hist-dense-1024 stats guilds_by_fit 0/0/0/0/0/0/0/0/0
+hist-dense-1024 stats guilds_renegade 0
+hist-dense-1024 stats guild_founding_last_500 0
+hist-dense-1024 stats guild_chapters_opened 0
+hist-dense-1024 stats chapters_by_how 0/0/0/0/0
+hist-dense-1024 stats guild_chapters_at_end 0
+hist-dense-1024 stats guild_realms_at_end 0
+hist-dense-1024 stats guild_capitals_held 7/7
+hist-dense-1024 stats guilds_driven_out 0
+hist-dense-1024 stats guild_houses_moved 0
+hist-dense-1024 stats guild_events 0
+hist-races-elf-orc-1024 full 43b88b9cf2f20769f307342000ce45e07030b23f8ab652f0278327c083a2498f
+hist-races-elf-orc-1024 summary ad94f32067a9de937be41855464980723e47f25b71ac67c22131676faccc4c05
 hist-races-elf-orc-1024 stats end_year 6000
 hist-races-elf-orc-1024 stats ages 2
 hist-races-elf-orc-1024 stats phases 4
@@ -5789,6 +6004,10 @@ hist-races-elf-orc-1024 stats events_overlord_defended 0
 hist-races-elf-orc-1024 stats events_cult_hidden 0
 hist-races-elf-orc-1024 stats events_faith_changed 0
 hist-races-elf-orc-1024 stats events_cult_uncovered 0
+hist-races-elf-orc-1024 stats events_guild_founded 0
+hist-races-elf-orc-1024 stats events_chapter_opened 0
+hist-races-elf-orc-1024 stats events_guild_driven_out 0
+hist-races-elf-orc-1024 stats events_guild_house_moved 0
 hist-races-elf-orc-1024 stats events_caused 189
 hist-races-elf-orc-1024 stats cause_links 217
 hist-races-elf-orc-1024 stats events_per_1000_simulated_years 450
@@ -6140,8 +6359,20 @@ hist-races-elf-orc-1024 stats uncovered_refuges 0
 hist-races-elf-orc-1024 stats uncovered_joined 0
 hist-races-elf-orc-1024 stats uncovered_scattered 0
 hist-races-elf-orc-1024 stats refuges_at_end 0
-hist-span-2000-512 full ea3d106aa8c90959e7cde6ad35e8f113a7d53b8d01ff9d252f6fa0dee095d657
-hist-span-2000-512 summary 2a89f195e2b7b42df1192df3d4f636b71e06ce1dee71945719433b33b9b8268b
+hist-races-elf-orc-1024 stats guilds_founded 0
+hist-races-elf-orc-1024 stats guilds_by_fit 0/0/0/0/0/0/0/0/0
+hist-races-elf-orc-1024 stats guilds_renegade 0
+hist-races-elf-orc-1024 stats guild_founding_last_500 0
+hist-races-elf-orc-1024 stats guild_chapters_opened 0
+hist-races-elf-orc-1024 stats chapters_by_how 0/0/0/0/0
+hist-races-elf-orc-1024 stats guild_chapters_at_end 0
+hist-races-elf-orc-1024 stats guild_realms_at_end 0
+hist-races-elf-orc-1024 stats guild_capitals_held 3/3
+hist-races-elf-orc-1024 stats guilds_driven_out 0
+hist-races-elf-orc-1024 stats guild_houses_moved 0
+hist-races-elf-orc-1024 stats guild_events 0
+hist-span-2000-512 full 3d90880206c58ad3fa75608c82a690afaa0502c336d5267a0fbcc6ccdf49658b
+hist-span-2000-512 summary 22d5f8844035af6c724c59c4fcc7fa19b713d7ff27449778974f78067d77bc98
 hist-span-2000-512 stats end_year 2000
 hist-span-2000-512 stats ages 6
 hist-span-2000-512 stats phases 18
@@ -6285,6 +6516,10 @@ hist-span-2000-512 stats events_overlord_defended 0
 hist-span-2000-512 stats events_cult_hidden 0
 hist-span-2000-512 stats events_faith_changed 0
 hist-span-2000-512 stats events_cult_uncovered 0
+hist-span-2000-512 stats events_guild_founded 0
+hist-span-2000-512 stats events_chapter_opened 0
+hist-span-2000-512 stats events_guild_driven_out 0
+hist-span-2000-512 stats events_guild_house_moved 0
 hist-span-2000-512 stats events_caused 231
 hist-span-2000-512 stats cause_links 285
 hist-span-2000-512 stats events_per_1000_simulated_years 689
@@ -6636,9 +6871,21 @@ hist-span-2000-512 stats uncovered_refuges 0
 hist-span-2000-512 stats uncovered_joined 0
 hist-span-2000-512 stats uncovered_scattered 0
 hist-span-2000-512 stats refuges_at_end 0
-sample-42-1024 summary 5d46836325bdc983fffbb23ceb378025829338df9851ba7b2c38949f08db4ad4
-seed-0-1024 full d48b4ff6dc8bd808e523e1ea9e2609f0fe94ebc541433465ea314efcd1b9c1e3
-seed-0-1024 summary 20a1dd325c54c5d04c8c111f6ed9cb5a47d3129cce414a0edb2c6ff7a41f3e9b
+hist-span-2000-512 stats guilds_founded 0
+hist-span-2000-512 stats guilds_by_fit 0/0/0/0/0/0/0/0/0
+hist-span-2000-512 stats guilds_renegade 0
+hist-span-2000-512 stats guild_founding_last_500 0
+hist-span-2000-512 stats guild_chapters_opened 0
+hist-span-2000-512 stats chapters_by_how 0/0/0/0/0
+hist-span-2000-512 stats guild_chapters_at_end 0
+hist-span-2000-512 stats guild_realms_at_end 0
+hist-span-2000-512 stats guild_capitals_held 6/6
+hist-span-2000-512 stats guilds_driven_out 0
+hist-span-2000-512 stats guild_houses_moved 0
+hist-span-2000-512 stats guild_events 0
+sample-42-1024 summary 56d1ac8062deae29f66e188ff5c1c74cfc11ed71c787a2d20ddb0864d006619e
+seed-0-1024 full e138087bb46ebabf176b08f1f62361edad25909ff288105dadffd765eebc3256
+seed-0-1024 summary 2cae443886677ea8d488bfcf7fdff00a801e5e466b3f3dcdd4ba5375810fa02a
 seed-0-1024 stats end_year 6000
 seed-0-1024 stats ages 6
 seed-0-1024 stats phases 19
@@ -6782,6 +7029,10 @@ seed-0-1024 stats events_overlord_defended 0
 seed-0-1024 stats events_cult_hidden 2
 seed-0-1024 stats events_faith_changed 0
 seed-0-1024 stats events_cult_uncovered 0
+seed-0-1024 stats events_guild_founded 0
+seed-0-1024 stats events_chapter_opened 0
+seed-0-1024 stats events_guild_driven_out 0
+seed-0-1024 stats events_guild_house_moved 0
 seed-0-1024 stats events_caused 642
 seed-0-1024 stats cause_links 768
 seed-0-1024 stats events_per_1000_simulated_years 608
@@ -7133,3 +7384,15 @@ seed-0-1024 stats uncovered_refuges 0
 seed-0-1024 stats uncovered_joined 0
 seed-0-1024 stats uncovered_scattered 0
 seed-0-1024 stats refuges_at_end 0
+seed-0-1024 stats guilds_founded 0
+seed-0-1024 stats guilds_by_fit 0/0/0/0/0/0/0/0/0
+seed-0-1024 stats guilds_renegade 0
+seed-0-1024 stats guild_founding_last_500 0
+seed-0-1024 stats guild_chapters_opened 0
+seed-0-1024 stats chapters_by_how 0/0/0/0/0
+seed-0-1024 stats guild_chapters_at_end 0
+seed-0-1024 stats guild_realms_at_end 0
+seed-0-1024 stats guild_capitals_held 9/9
+seed-0-1024 stats guilds_driven_out 0
+seed-0-1024 stats guild_houses_moved 0
+seed-0-1024 stats guild_events 0

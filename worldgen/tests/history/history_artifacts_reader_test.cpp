@@ -228,7 +228,7 @@ TEST_CASE("P5-11 9: the artifact_holding rows") {
 TEST_CASE("P5-11 9: the figure rows (role 8 smith) and the event values and participants of 111 to 116") {
     P511_REQUIRE_INTEGRATED();
     const Base& b = base();
-    refused_prefix("R1", "UPDATE figure SET role = 9 WHERE id = " + n(b.smith) + ";",
+    refused_prefix("R1", "UPDATE figure SET role = 10 WHERE id = " + n(b.smith) + ";",
                    "corrupt table 'figure': row " + n(b.smith) + ": ");
     refused_prefix("R2", "UPDATE figure SET start_event = 1 WHERE id = " + n(b.smith) + ";",
                    "corrupt table 'figure': row " + n(b.smith) + ": ");
@@ -303,7 +303,7 @@ TEST_CASE("P5-11 9: a schema 14 world (as 0.30.0 writes) is refused with the ver
                                            "'schema_version';");
     auto r = db::WorldReader::open(p14);
     REQUIRE_FALSE(r.ok());
-    CHECK(r.error().message.find("world schema version 14, this build reads 17") != std::string::npos);
+    CHECK(r.error().message.find("world schema version 14, this build reads 18") != std::string::npos);
 }
 
 }  // TEST_SUITE
