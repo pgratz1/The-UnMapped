@@ -300,6 +300,9 @@ struct HistoryDigest {
     // FA-02 13.1 item 8: the faith statistics, printed after
     // vassal_summary_pinned in this order (full only).
     std::vector<std::pair<std::string, std::int64_t>> faith_stats;
+    // FA-03 13.1 item 7: the guild statistics, printed after refuges_at_end
+    // in this order (full only); some are texts ("<a>/<b>/...").
+    std::vector<std::pair<std::string, std::string>> guild_stats;
 };
 
 // FA-01 16.1: the rebellions (events vassal_rebelled) and how their wars

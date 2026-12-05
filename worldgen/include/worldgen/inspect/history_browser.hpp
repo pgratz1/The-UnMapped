@@ -38,9 +38,10 @@ enum class EventGroup : std::uint8_t {
     alliances = 7,
     figures = 8,
     gods = 9,       // P5-08 11.1: kinds 100 to 108
-    artifacts = 10  // P5-11 11.1: kinds 111 to 117
+    artifacts = 10,  // P5-11 11.1: kinds 111 to 117
+    factions = 11    // FA-03 11.1: kinds 132 to 135
 };
-inline constexpr std::uint32_t ALL_GROUPS = 0x7FF;
+inline constexpr std::uint32_t ALL_GROUPS = 0xFFF;
 
 // The group of a kind key, compared as bytes; other for a key 4.4 does not
 // name. P5-02's kinds 44 to 55 are in monsters (section 9).
@@ -157,7 +158,8 @@ public:
     // folded only): civilizations by id, settlements by id, then regions by
     // id (name at E, geographic name, then its region_name rows by ascending
     // from_year; the first that matches), then (P5-06 11.3) figures by id
-    // (display name), then (P5-11 11.1) artifacts by id (name). One match
+    // (display name), then (P5-11 11.1) artifacts by id (name), then (FA-03
+    // 13.3) guilds by faction id (name). One match
     // per (type, id), at most
     // `limit`; none for an empty query.
     [[nodiscard]] std::vector<NameMatch> search(const history::LoadedHistory& history, std::string_view query,

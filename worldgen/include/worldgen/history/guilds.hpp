@@ -29,6 +29,9 @@
 #include "worldgen/data/content.hpp"
 #include "worldgen/db/writer.hpp"
 #include "worldgen/history/engine.hpp"
+#include "worldgen/history/names.hpp"
+#include "worldgen/history/renaming.hpp"
+#include <optional>
 
 namespace worldgen::history {
 
@@ -164,6 +167,9 @@ private:
     };
     [[nodiscard]] NameResult guild_name(const StepContext& context, std::int64_t kind, std::int64_t culture,
                                         std::int64_t place, std::int64_t founder);
+    [[nodiscard]] std::optional<std::size_t> fallback_name(
+        NameRegistry& registry, const std::vector<std::pair<RenamedName, std::string>>& attempts,
+        const std::string& place);
     [[nodiscard]] std::string house_name(const StepContext& context, const Guild& g, std::int64_t site,
                                          std::int64_t settlement);
     // 5.
@@ -204,6 +210,7 @@ private:
     std::map<std::pair<std::int64_t, std::int64_t>, std::int64_t> closed_by_;  // (guild, settlement) -> closing event
     std::set<std::int64_t> founders_;
     bool swept_ = false;
+    std::string fallback_text_;  // the last name fallback_name chose
     GuildsStats stats_;
 };
 

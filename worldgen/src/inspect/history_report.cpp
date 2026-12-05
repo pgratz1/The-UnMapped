@@ -14,6 +14,7 @@
 #include <limits>
 #include <new>
 #include <optional>
+#include <map>
 #include <set>
 #include <span>
 #include <utility>
@@ -857,6 +858,184 @@ void append_part(BlockLine& l, bool& first, std::string_view head, const std::ve
     }
 }
 
+// --- FA-03 13.1: the guilds ---------------------------------------------------------------------------
+
+// The owner of settlement u at year y from its census rows (the latest row
+// at or before y; the settlement row's owner when it has none).
+Id owner_at(const history::HistoryTables& t, Id u, std::int64_t y) {
+    Id owner = -1;
+    const auto lo = std::lower_bound(t.census.begin(), t.census.end(), u,
+                                     [](const db::SettlementCensusRow& r, Id s) { return r.settlement < s; });
+    for (auto it = lo; it != t.census.end() && it->settlement == u && it->year <= y; ++it) {
+        owner = it->owner_civ;
+    }
+    if (owner < 0) {
+        for (const db::SettlementRow& s : t.settlements) {
+            owner = s.id == u ? s.founder_civ : owner;
+        }
+    }
+    return owner;
+}
+
+const db::GuildKindRow* guild_kind_row(const history::HistoryTables& t, Id kind) {
+    for (const db::GuildKindRow& g : t.guild_kinds) {
+        if (g.id == kind) {
+            return &g;
+        }
+    }
+    return nullptr;
+}
+
+// The open chapter rows of guild g at E, ascending settlement.
+std::vector<const db::RelationRow*> open_chapters(const history::HistoryTables& t, Id g) {
+    std::vector<const db::RelationRow*> out;
+    for (const db::RelationRow& r : t.relations) {
+        if (r.kind == "chapter" && r.a_id == g && !r.until) {
+            out.push_back(&r);
+        }
+    }
+    std::stable_sort(out.begin(), out.end(),
+                     [](const db::RelationRow* a, const db::RelationRow* b) { return a->b_id < b->b_id; });
+    return out;
+}
+
+Id settlement_owner(const history::HistoryTables& t, Id u) {
+    for (const db::SettlementRow& s : t.settlements) {
+        if (s.id == u) {
+            return s.owner_civ;
+        }
+    }
+    return 0;
+}
+
+constexpr std::array<std::string_view, 9> FIT_WORDS = {
+    "a general",   "a hero",          "a caster of a tower", "a claimant in exile",     "an exile",
+    "a forsworn hero", "a butcher", "an exile of a dark deed", "a founder of record"};
+
+// 13.1 item 2: "fa<id> <name>, <title>[, hidden][, renegade]: founded <year>
+// e<id> by f<id> <name> (<fit word>) in s<id> <name> of c<id> <name>; house
+// si<id> <name> in s<id> <name>; chapters at E <k> in <j> realms[: c<id>
+// <name> <k1>[, ...][ and <q> more]][; driven out of c<id> <name> <year>[,
+// ...]][; houses moved <h>]".
+BlockLine guild_line(const HistoryView& v, const history::HistoryTables& t, const db::FactionRow& f,
+                     HistoryLevel level) {
+    const db::GuildKindRow* gk = guild_kind_row(t, f.subkind);
+    const HistoryView::Event* founding = v.event(f.founding_event);
+    const std::int64_t fit = founding != nullptr ? event_value(v, *founding, "fit", 0) : 0;
+    const bool renegade = founding != nullptr && event_value(v, *founding, "renegade", 0) == 1;
+    std::string head = ", " + (gk != nullptr ? gk->title : std::string("?"));
+    head += gk != nullptr && gk->hidden == 1 ? ", hidden" : "";
+    head += renegade ? ", renegade" : "";
+    BlockLine l{tagged_ref(7, f.id, f.name), txt(head), lit(": founded " + num(f.founded_year) + " "),
+                event_ref(f.founding_event), lit(" by "), named(v, 6, f.founder),
+                lit(" (" + std::string(FIT_WORDS[static_cast<std::size_t>(std::clamp<std::int64_t>(fit, 0, 8))]) +
+                    ") in ")};
+    const Id place = founding != nullptr ? founding->row.settlement : 0;
+    l.push_back(named(v, 4, place));
+    l.push_back(lit(" of "));
+    l.push_back(named(v, 3, f.civ));
+    // The open house (a kind 8 site of the guild, open at E).
+    for (const db::SiteRow& s : t.sites) {
+        const HistoryView::Event* o = s.kind == 8 && !s.ended_year ? v.event(s.origin_event) : nullptr;
+        if (o != nullptr && event_role(v, *o, "guild") == f.id) {
+            l.push_back(lit("; house "));
+            l.push_back(named(v, 9, s.id));
+            l.push_back(lit(" in "));
+            l.push_back(named(v, 4, s.settlement));
+        }
+    }
+    const std::vector<const db::RelationRow*> open = open_chapters(t, f.id);
+    std::map<Id, std::int64_t> by_realm;
+    for (const db::RelationRow* r : open) {
+        const Id o = settlement_owner(t, r->b_id);
+        if (o != 0) {
+            ++by_realm[o];
+        }
+    }
+    std::vector<std::pair<Id, std::int64_t>> realms(by_realm.begin(), by_realm.end());
+    std::stable_sort(realms.begin(), realms.end(),
+                     [](const auto& a, const auto& b) { return a.second != b.second ? a.second > b.second : a.first < b.first; });
+    l.push_back(lit("; chapters at E " + num(static_cast<std::int64_t>(open.size())) + " in " +
+                    num(static_cast<std::int64_t>(realms.size())) + " realms"));
+    const std::size_t shown = level == HistoryLevel::full ? realms.size() : std::min<std::size_t>(realms.size(), 4);
+    for (std::size_t k = 0; k < shown; ++k) {
+        l.push_back(lit(k == 0 ? ": " : ", "));
+        l.push_back(named(v, 3, realms[k].first));
+        l.push_back(lit(" " + num(realms[k].second)));
+    }
+    if (shown < realms.size()) {
+        l.push_back(lit(" and " + num(static_cast<std::int64_t>(realms.size() - shown)) + " more"));
+    }
+    const Id driven = kind_id_of(v, "guild_driven_out");
+    const Id moved = kind_id_of(v, "guild_house_moved");
+    bool first = true;
+    std::int64_t moves = 0;
+    for (const HistoryView::Event& e : v.events()) {
+        if (e.row.kind == driven && event_role(v, e, "guild") == f.id) {
+            l.push_back(lit(first ? "; driven out of " : ", "));
+            l.push_back(named(v, 3, event_role(v, e, "civilization")));
+            l.push_back(lit(" " + num(e.row.year)));
+            first = false;
+        } else if (e.row.kind == moved && event_role(v, e, "guild") == f.id) {
+            ++moves;
+        }
+    }
+    if (moves > 0) {
+        l.push_back(lit("; houses moved " + num(moves)));
+    }
+    return l;
+}
+
+// 13.1 item 2 (full): "    s<id> <name> (c<id> <name>) since <year> e<id>".
+std::vector<BlockLine> guild_chapter_lines(const HistoryView& v, const history::HistoryTables& t, Id g) {
+    std::vector<BlockLine> out;
+    for (const db::RelationRow* r : open_chapters(t, g)) {
+        out.push_back({lit("    "), named(v, 4, r->b_id), lit(" ("), named(v, 3, settlement_owner(t, r->b_id)),
+                       lit(") since " + num(r->since) + " "), event_ref(r->since_event)});
+    }
+    return out;
+}
+
+// 13.1 item 3: "  guilds: fa<id> <name> <k>[, ...]": the guilds with open
+// chapters in the realm's settlements at E, or at its end (the rows in force
+// in its last year in the settlements it owned then); empty when none.
+BlockLine realm_guilds_line(const HistoryView& /*v*/, const history::HistoryTables& t, const db::CivilizationRow& c) {
+    std::map<Id, std::int64_t> count;
+    for (const db::RelationRow& r : t.relations) {
+        if (r.kind != "chapter") {
+            continue;
+        }
+        bool held = false;
+        if (!c.ended_year) {
+            held = !r.until && settlement_owner(t, r.b_id) == c.id;
+        } else {
+            const std::int64_t y = std::max<std::int64_t>(0, *c.ended_year - 1);
+            held = r.since <= y && (!r.until || y < *r.until) && owner_at(t, r.b_id, y) == c.id;
+        }
+        if (held) {
+            ++count[r.a_id];
+        }
+    }
+    if (count.empty()) {
+        return {};
+    }
+    BlockLine l{lit("  guilds: ")};
+    bool first = true;
+    for (const auto& [g, k] : count) {  // ascending faction id
+        if (!first) {
+            l.push_back(lit(", "));
+        }
+        first = false;
+        std::string name;
+        for (const db::FactionRow& f : t.factions) {
+            name = f.id == g ? f.name : name;
+        }
+        l.push_back(tagged_ref(7, g, name));
+        l.push_back(lit(" " + num(k)));
+    }
+    return l;
+}
+
 // 10 item 4: "  gods: blessed by ...; cursed by ...; champion ...; sent ...;
 // marked ..."; empty when no act names the realm.
 BlockLine realm_gods_line(const HistoryView& v, Id c) {
@@ -1335,6 +1514,9 @@ public:
         }
         allies(c);  // P5-04 10.3
         vassal_lines(c);  // FA-01 16.1
+        if (BlockLine l = realm_guilds_line(v_, t_, c); !l.empty()) {  // FA-03 13.1 item 3
+            add(std::move(l));
+        }
         // P5-08 10 item 4, 12.1 item 2: gods, faith and the deep; at summary
         // not with more than SUMMARY_LINES_CIVS civilizations.
         if (!summary || static_cast<std::int64_t>(t_.civilizations.size()) <= history::SUMMARY_LINES_CIVS) {
@@ -1541,7 +1723,7 @@ public:
         : v_(view), t_(t), d_(d), level_(level), with_chronicle_(with_chronicle) {}
 
     std::string build() {
-        line(std::string(HISTORY_REPORT_HEADER_V17));  // FA-02 13.1 item 1
+        line(std::string(HISTORY_REPORT_HEADER_V18));  // FA-03 13.1 item 1
         line(std::string("level = ") + (level_ == HistoryLevel::full ? "full" : "summary"));
         // r17 24.4: the chronicle before the civilization blocks; [phases]
         // at full only.
@@ -1566,6 +1748,7 @@ public:
         figures();    // P5-06 10.2
         pantheon();   // P5-08 10 item 2
         faiths();     // FA-02 13.1 item 2 (P5-08 10 item 3's [cults])
+        guilds();     // FA-03 13.1 item 2
         artifacts();  // P5-11 10 item 2
         stats();
         return std::move(out_);
@@ -1768,8 +1951,10 @@ private:
         }
         // FA-02 13.1 item 6: a following's spreads grouped by the realm
         // reached, its going under by the town.
+        // FA-03 11.2: a guild's chapters of one year grouped by the town.
         const bool spread = k == "cult_spread";
-        if (k != "settlement_mixed" && k != "standing_changed" && !spread && k != "cult_hidden") {
+        if (k != "settlement_mixed" && k != "standing_changed" && !spread && k != "cult_hidden" &&
+            k != "chapter_opened") {
             return {};
         }
         const Id s = role_of(e, spread ? "civilization" : "settlement");
@@ -2183,6 +2368,8 @@ private:
             if (const HistoryView::Event* o = x.kind >= 5 ? v_.event(x.origin_event) : nullptr) {
                 if (x.kind == 5) {
                     after = value_of(*o, "profane", 0) == 1 ? ", profane" : ", sacred";
+                } else if (x.kind == 8) {
+                    what = "house of " + ref(7, role_of(*o, "guild"));  // FA-03 13.1 item 4
                 } else if (x.kind == 6) {
                     what = "temple of " + ref(7, role_of(*o, "faction"));
                 } else if (kind_of(*o).key == "cult_uncovered") {
@@ -3014,10 +3201,10 @@ private:
 
     void figures() {
         line("[figures]");
-        std::array<std::int64_t, 9> by_role{};
+        std::array<std::int64_t, 10> by_role{};
         std::int64_t alive = 0;
         for (const db::FigureRow& f : t_.figures) {
-            if (f.role >= 1 && f.role <= 8) {  // P5-08 10 item 7; P5-11 10 item 4: smiths
+            if (f.role >= 1 && f.role <= 9) {  // P5-08 10 item 7; P5-11 10 item 4: smiths; FA-03: founders
                 ++by_role[static_cast<std::size_t>(f.role)];
             }
             alive += (f.status == 1 || f.status == 2) ? 1 : 0;
@@ -3025,7 +3212,8 @@ private:
         const auto n = static_cast<std::int64_t>(t_.figures.size());
         line("figures: " + num(n) + "; rulers " + num(by_role[1]) + ", claimants " + num(by_role[2]) + ", generals " +
              num(by_role[3]) + ", heroes " + num(by_role[4]) + ", casters " + num(by_role[5]) + ", champions " +
-             num(by_role[6]) + ", prophets " + num(by_role[7]) + ", smiths " + num(by_role[8]) + "; alive at the end " +
+             num(by_role[6]) + ", prophets " + num(by_role[7]) + ", smiths " + num(by_role[8]) + ", founders " +
+             num(by_role[9]) + "; alive at the end " +
              num(alive));
         const bool full = level_ == HistoryLevel::full;
         if (!full && static_cast<std::int64_t>(t_.civilizations.size()) > history::SUMMARY_LINES_CIVS) {
@@ -3075,7 +3263,9 @@ private:
             return f->role == 5 && i < d_.figures.size() ? d_.figures[i].books : 0;
         };
         std::vector<const db::FigureRow*> chosen;
-        for (const std::int64_t role : {std::int64_t{1}, std::int64_t{4}, std::int64_t{5}, std::int64_t{3}}) {
+        // FA-03 13.1 item 5: and a pick for the founders of record (role 9).
+        for (const std::int64_t role :
+             {std::int64_t{1}, std::int64_t{4}, std::int64_t{5}, std::int64_t{3}, std::int64_t{9}}) {
             const db::FigureRow* best = nullptr;
             for (const db::FigureRow& f : t_.figures) {  // ascending id: the smaller id keeps a tie
                 if (f.role != role) {
@@ -3159,16 +3349,83 @@ private:
         }
     }
 
+    // FA-03 13.1 item 2: [guilds], after [faiths].
+    void guilds() {
+        line("[guilds]");
+        std::vector<const db::FactionRow*> guilds;
+        for (const db::FactionRow& f : t_.factions) {
+            if (f.kind == 2) {
+                guilds.push_back(&f);
+            }
+        }
+        if (guilds.empty()) {
+            line("guilds: none");
+            return;
+        }
+        const Id founded = kind_id_of(v_, "guild_founded"), opened = kind_id_of(v_, "chapter_opened");
+        const Id driven = kind_id_of(v_, "guild_driven_out"), moved = kind_id_of(v_, "guild_house_moved");
+        std::int64_t by_figure = 0, recorded = 0, renegade = 0, n_opened = 0, n_driven = 0, n_moved = 0;
+        std::array<std::int64_t, 5> by_how{};
+        for (const HistoryView::Event& e : v_.events()) {
+            if (e.row.kind == founded) {
+                const bool rec = value_of(e, "fit", 0) == 8;
+                recorded += rec ? 1 : 0;
+                by_figure += rec ? 0 : 1;
+                renegade += value_of(e, "renegade", 0) == 1 ? 1 : 0;
+            } else if (e.row.kind == opened) {
+                ++n_opened;
+                const std::int64_t how = value_of(e, "how", 0);
+                if (how >= 0 && how <= 4) {
+                    ++by_how[static_cast<std::size_t>(how)];
+                }
+            } else if (e.row.kind == driven) {
+                ++n_driven;
+            } else if (e.row.kind == moved) {
+                ++n_moved;
+            }
+        }
+        std::int64_t at_end = 0;
+        std::set<Id> realms;
+        for (const db::RelationRow& r : t_.relations) {
+            if (r.kind == "chapter" && !r.until) {
+                ++at_end;
+                if (const Id o = settlement_owner(t_, r.b_id); o != 0) {
+                    realms.insert(o);
+                }
+            }
+        }
+        line("guilds: " + num(static_cast<std::int64_t>(guilds.size())) + " (by a figure of the chronicle " +
+             num(by_figure) + ", by a founder of record " + num(recorded) + ", renegade " + num(renegade) +
+             "); chapters at E " + num(at_end) + " in " + num(static_cast<std::int64_t>(realms.size())) +
+             " realms; opened " + num(n_opened) + " (by link " + num(by_how[1]) + ", by word " + num(by_how[2]) +
+             ", at the end " + num(by_how[4]) + "); driven out " + num(n_driven) + "; houses moved " + num(n_moved));
+        for (const db::FactionRow* f : guilds) {
+            line("  " + block_line_report_text(v_, guild_line(v_, t_, *f, level_)));
+            if (level_ == HistoryLevel::full) {
+                for (const BlockLine& l : guild_chapter_lines(v_, t_, f->id)) {
+                    line(block_line_report_text(v_, l));
+                }
+            }
+        }
+    }
+
     // FA-02 13.1 item 2: [faiths], in the place of [cults].
     void faiths() {
         line("[faiths]");
-        if (t_.factions.empty()) {
+        // FA-03 3.2: the followings are the factions of kind 1.
+        std::vector<const db::FactionRow*> cults;
+        for (const db::FactionRow& f : t_.factions) {
+            if (f.kind == 1) {
+                cults.push_back(&f);
+            }
+        }
+        if (cults.empty()) {
             line("faiths: none");
             return;
         }
         std::array<std::int64_t, 4> by_word{};
-        for (const db::FactionRow& f : t_.factions) {
-            ++by_word[static_cast<std::size_t>(following_rank(t_, f))];
+        for (const db::FactionRow* f : cults) {
+            ++by_word[static_cast<std::size_t>(following_rank(t_, *f))];
         }
         std::set<Id> faith_realms;
         std::int64_t hidden_rows = 0;
@@ -3188,15 +3445,12 @@ private:
             n_changed += e.row.kind == changed ? 1 : 0;
             n_uncovered += e.row.kind == uncovered ? 1 : 0;
         }
-        line("faiths: " + num(static_cast<std::int64_t>(t_.factions.size())) + " (religions " + num(by_word[0]) +
+        line("faiths: " + num(static_cast<std::int64_t>(cults.size())) + " (religions " + num(by_word[0]) +
              ", cults " + num(by_word[1]) + ", hidden " + num(by_word[2]) + ", ended " + num(by_word[3]) +
              "); realms with a faith at E " + num(static_cast<std::int64_t>(faith_realms.size())) + "; hidden in " +
              num(hidden_rows) + " settlements at E; faiths changed " + num(n_changed) + "; uncovered " +
              num(n_uncovered));
-        std::vector<const db::FactionRow*> shown;
-        for (const db::FactionRow& f : t_.factions) {
-            shown.push_back(&f);
-        }
+        std::vector<const db::FactionRow*> shown = cults;
         std::int64_t more = 0;
         if (level_ == HistoryLevel::summary) {
             std::stable_sort(shown.begin(), shown.end(), [this](const db::FactionRow* a, const db::FactionRow* b) {
@@ -3382,6 +3636,10 @@ private:
             for (const auto& [key, value] : d_.faith_stats) {
                 line(escape_history_text(key) + " = " + num(value));
             }
+            // FA-03 13.1 item 7: appended after refuges_at_end.
+            for (const auto& [key, value] : d_.guild_stats) {
+                line(escape_history_text(key) + " = " + escape_history_text(value));
+            }
         }
     }
 
@@ -3481,6 +3739,13 @@ std::vector<BlockLine> god_block(const HistoryView& view, const history::History
 
 std::vector<BlockLine> cult_block(const HistoryView& view, const history::HistoryTables& tables, std::int64_t faction) {
     for (const db::FactionRow& f : tables.factions) {
+        if (f.id == faction && f.kind == 2) {  // FA-03 13.3: a guild's [guilds] line at full, with its chapters
+            std::vector<BlockLine> out{guild_line(view, tables, f, HistoryLevel::full)};
+            for (BlockLine& l : guild_chapter_lines(view, tables, f.id)) {
+                out.push_back(std::move(l));
+            }
+            return out;
+        }
         if (f.id == faction) {
             return {cult_line(view, tables, f, HistoryLevel::full)};
         }

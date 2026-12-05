@@ -39,7 +39,7 @@ struct GroupRow {
 };
 
 // 4.4, by key; P5-02's kinds 44 to 55 in group monsters (section 9).
-constexpr std::array<GroupRow, 131> GROUPS = {{
+constexpr std::array<GroupRow, 135> GROUPS = {{
     {"awakening", EventGroup::realms},
     {"civ_founded", EventGroup::realms},
     {"civ_seceded", EventGroup::realms},
@@ -187,6 +187,11 @@ constexpr std::array<GroupRow, 131> GROUPS = {{
     {"cult_hidden", EventGroup::gods},
     {"faith_changed", EventGroup::gods},
     {"cult_uncovered", EventGroup::gods},
+    // FA-03 11.1: kinds 132 to 135 in the new group factions (code 11).
+    {"guild_founded", EventGroup::factions},
+    {"chapter_opened", EventGroup::factions},
+    {"guild_driven_out", EventGroup::factions},
+    {"guild_house_moved", EventGroup::factions},
 }};
 
 std::string span_text(std::int64_t year, std::int64_t end_year) {
@@ -245,6 +250,7 @@ std::string_view event_group_word(EventGroup group) noexcept {
         case EventGroup::figures: return "figures";
         case EventGroup::gods: return "gods";
         case EventGroup::artifacts: return "artifacts";
+        case EventGroup::factions: return "factions";
     }
     return "other";
 }
@@ -590,6 +596,12 @@ std::vector<NameMatch> BrowserIndex::search(const LoadedHistory& history, std::s
     // P5-11 11.1: artifacts by name, after the figures.
     for (const db::ArtifactRow& a : view.artifact_rows()) {
         if (matches(a.name, q) && add(EntityType::artifact, a.id, a.name)) {
+            return out;
+        }
+    }
+    // FA-03 13.3: guilds by name, after the artifacts.
+    for (const db::FactionRow& f : view.faction_rows()) {
+        if (f.kind == 2 && matches(f.name, q) && add(EntityType::faction, f.id, f.name)) {
             return out;
         }
     }

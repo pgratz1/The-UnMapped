@@ -226,6 +226,20 @@ public:
     [[nodiscard]] std::vector<std::int64_t> hidden_places_at(std::int64_t faction, std::int64_t year) const;
     [[nodiscard]] std::int64_t worship_at(std::int64_t faction, std::int64_t civ, std::int64_t year) const;
     [[nodiscard]] std::int64_t following_word_at(std::int64_t faction, std::int64_t year) const;
+    // FA-03 13.2, from the faction, site, guild_kind and relation rows (in
+    // force: since <= Y < until, or open): the guilds founded by Y,
+    // ascending; a faction's guild kind (its subkind; 0 not a guild); the
+    // guilds with a chapter in force at settlement u, ascending; the
+    // settlements of guild g's chapters in force, ascending; g's open house
+    // at Y (a kind 8 site, 0 none). FatalError "timeline: no faction <k>"
+    // for an id the world does not have, and the year check.
+    [[nodiscard]] std::vector<std::int64_t> guilds_at(std::int64_t year) const;
+    [[nodiscard]] std::int64_t guild_kind_of(std::int64_t faction) const;
+    [[nodiscard]] std::vector<std::int64_t> chapters_at(std::int64_t settlement, std::int64_t year) const;
+    [[nodiscard]] std::vector<std::int64_t> chapter_places_at(std::int64_t guild, std::int64_t year) const;
+    [[nodiscard]] std::int64_t guild_house_at(std::int64_t guild, std::int64_t year) const;
+    // FA-03 13.2: the guild_kind rows, ascending id (title, noun, hidden).
+    [[nodiscard]] std::span<const db::GuildKindRow> guild_kinds() const noexcept { return guild_kinds_; }
     // P5-11 11.1: an artifact at Y (ArtifactPlace); the artifacts whose
     // holding at Y has that holder (type and id), ascending; the artifacts in
     // states 3 to 6 at Y, ascending. FatalError "timeline: no artifact <a>"
@@ -348,6 +362,9 @@ private:
     // until exclusive, bit) in event order.
     std::vector<db::FactionRow> factions_;
     std::vector<std::int64_t> faction_hidden_;
+    // FA-03 13.2: the guild kinds and, per site (index id - 1), the guild of a house (0 otherwise).
+    std::vector<db::GuildKindRow> guild_kinds_;
+    std::vector<std::int64_t> site_guild_;
     // P5-11 11.1: the artifact rows (index id - 1) and their holdings in
     // (artifact, seq) order, artifact a's at holding_offsets_[a - 1] ..
     // holding_offsets_[a] - 1.
@@ -379,5 +396,9 @@ struct LoadedHistory {
 // FA-02 13.2: the word of a following_word_at code: "", "religion",
 // "cult", "hidden cult", "ended" (codes 0 to 4; "" otherwise).
 [[nodiscard]] std::string_view following_word(std::int64_t code) noexcept;
+
+// FA-03 13.2: the word of a guild_kind side: "both", "bright", "dark"
+// (codes 0 to 2; "" otherwise).
+[[nodiscard]] std::string_view guild_side_word(std::int64_t side) noexcept;
 
 }  // namespace worldgen::history

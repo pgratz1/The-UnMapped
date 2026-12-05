@@ -616,6 +616,8 @@ struct Kinds {
     Id vassal_freed = 0, vassal_absorbed = 0, overlord_defended = 0, artifact_corrupted = 0, bearer_corrupted = 0;
     // FA-02: the faith kinds (13.1 items 5, 7).
     Id cult_suppressed = 0, cult_hidden = 0, faith_changed = 0, cult_uncovered = 0;
+    // FA-03: the guild kinds of the milestones (11.2).
+    Id guild_founded = 0, guild_driven_out = 0;
 
     explicit Kinds(const EventCatalogue& c) {
         const auto id = [&c](std::string_view key) -> Id {
@@ -706,6 +708,8 @@ struct Kinds {
         cult_hidden = id("cult_hidden");
         faith_changed = id("faith_changed");
         cult_uncovered = id("cult_uncovered");
+        guild_founded = id("guild_founded");  // FA-03 11.2
+        guild_driven_out = id("guild_driven_out");
     }
     // P5-08 12.1: the kinds of the deep in F.
     [[nodiscard]] bool deep_pinned(Id k) const noexcept {
@@ -1004,6 +1008,10 @@ private:
             }
             // FA-02 13.1 item 7: a change of faith and an uncovering are the realm's own.
             if ((kid == kinds_.faith_changed || kid == kinds_.cult_uncovered) && role == "civilization") {
+                return true;
+            }
+            // FA-03 11.2: a guild's founding and a driving out are the realm's own.
+            if ((kid == kinds_.guild_founded || kid == kinds_.guild_driven_out) && role == "civilization") {
                 return true;
             }
         }
@@ -2075,6 +2083,126 @@ private:
         artifact_stats();   // P5-11 10 item 6
         vassal_stats();     // FA-01 16.1
         faith_stats();      // FA-02 13.1 item 8
+        guild_stats();      // FA-03 13.1 item 7
+    }
+
+    // FA-03 13.1 item 7: printed after refuges_at_end, in this order (full
+    // only); zero when the catalogue lacks the kinds.
+    void guild_stats() {
+        const Id founded = kind_id("guild_founded"), opened = kind_id("chapter_opened");
+        const Id driven = kind_id("guild_driven_out"), moved = kind_id("guild_house_moved");
+        const auto value = [this](const HistoryView::Event& e, std::string_view key) -> std::int64_t {
+            const KindDef* kd = view_.catalogue().find_id(e.row.kind);
+            const std::int64_t seq = kd != nullptr ? kd->value_seq(key) : 0;
+            return seq >= 1 && static_cast<std::size_t>(seq) <= e.values.size()
+                       ? e.values[static_cast<std::size_t>(seq - 1)]
+                       : -1;
+        };
+        std::int64_t n_founded = 0, n_renegade = 0, n_late = 0, n_opened = 0, n_driven = 0, n_moved = 0;
+        std::array<std::int64_t, 9> by_fit{};
+        std::array<std::int64_t, 5> by_how{};
+        std::map<Id, Id> renegade_of;  // guild -> 1 renegade
+        for (const HistoryView::Event& e : events_) {
+            const Id k = e.row.kind;
+            if (k == founded) {
+                ++n_founded;
+                const std::int64_t fit = value(e, "fit");
+                if (fit >= 0 && fit <= 8) {
+                    ++by_fit[static_cast<std::size_t>(fit)];
+                }
+                const bool ren = value(e, "renegade") == 1;
+                n_renegade += ren ? 1 : 0;
+                renegade_of[role_entity(e, "guild")] = ren ? 1 : 0;
+                n_late += e.row.year >= e_ - 500 ? 1 : 0;
+            } else if (k == opened) {
+                ++n_opened;
+                const std::int64_t how = value(e, "how");
+                if (how >= 0 && how <= 4) {
+                    ++by_how[static_cast<std::size_t>(how)];
+                }
+            } else if (k == driven) {
+                ++n_driven;
+            } else if (k == moved) {
+                ++n_moved;
+            }
+        }
+        // The open chapter rows at E and the realms they reach.
+        std::int64_t at_end = 0;
+        std::set<Id> realms;
+        std::set<std::pair<Id, Id>> held;  // (settlement, guild)
+        for (const db::RelationRow& r : t_.relations) {
+            if (r.kind != "chapter" || r.until) {
+                continue;
+            }
+            ++at_end;
+            held.insert({r.b_id, r.a_id});
+            for (const db::SettlementRow& s : t_.settlements) {
+                if (s.id == r.b_id && s.owner_civ != 0) {
+                    realms.insert(s.owner_civ);
+                }
+            }
+        }
+        // Standing capitals at E holding every guild of their side (the
+        // non-renegade sided guilds and the guilds of both sides).
+        std::map<Id, std::int64_t> race_side;
+        for (const db::RaceRow& r : t_.races) {
+            race_side[r.id] = r.camp == 2 ? 2 : 1;
+        }
+        std::vector<std::pair<Id, std::int64_t>> guild_sides;  // (guild, side)
+        for (const db::FactionRow& f : t_.factions) {
+            if (f.kind != 2 || renegade_of[f.id] == 1) {
+                continue;
+            }
+            std::int64_t side = 0;
+            for (const db::GuildKindRow& g : t_.guild_kinds) {
+                side = g.id == f.subkind ? g.side : side;
+            }
+            guild_sides.emplace_back(f.id, side);
+        }
+        std::int64_t capitals = 0, capitals_held = 0;
+        for (const db::CivilizationRow& c : t_.civilizations) {
+            if (c.ended_year || c.capital == 0) {
+                continue;
+            }
+            bool standing = false;
+            for (const db::SettlementRow& s : t_.settlements) {
+                standing = standing || (s.id == c.capital && (s.status == 1 || s.status == 2));
+            }
+            if (!standing) {
+                continue;
+            }
+            ++capitals;
+            const std::int64_t side = race_side[c.race];
+            bool all = true;
+            for (const auto& [g, gs] : guild_sides) {
+                if ((gs == 0 || gs == side) && held.count({c.capital, g}) == 0) {
+                    all = false;
+                }
+            }
+            capitals_held += all ? 1 : 0;
+        }
+        const auto joined = [](const auto& a) {
+            std::string out;
+            for (std::size_t i = 0; i < a.size(); ++i) {
+                out += (i == 0 ? "" : "/") + db::format_i64(a[i]);
+            }
+            return out;
+        };
+        const auto n = [](std::int64_t x) { return db::format_i64(x); };
+        d_.guild_stats = {
+            {"guilds_founded", n(n_founded)},
+            {"guilds_by_fit", joined(by_fit)},
+            {"guilds_renegade", n(n_renegade)},
+            {"guild_founding_last_500", n(n_late)},
+            {"guild_chapters_opened", n(n_opened)},
+            {"chapters_by_how", joined(by_how)},
+            {"guild_chapters_at_end", n(at_end)},
+            {"guild_realms_at_end", n(static_cast<std::int64_t>(realms.size()))},
+            {"guild_capitals_held", n(capitals_held) + "/" + n(capitals)},
+            {"guilds_driven_out", n(n_driven)},
+            {"guild_houses_moved", n(n_moved)},
+            {"guild_events", n(n_founded + n_opened + n_driven + n_moved)},
+        };
     }
 
     // FA-02 13.1 item 8: printed after vassal_summary_pinned, in this order
@@ -2795,6 +2923,9 @@ private:
         }
         std::int64_t hidden = 0, present = 0, prophets = 0;
         for (const db::FactionRow& f : t_.factions) {
+            if (f.kind != 1) {
+                continue;  // FA-03 3.2: a guild is no following
+            }
             hidden += f.status == 2 ? 1 : 0;
             present += f.status == 1 ? 1 : 0;
             for (const db::FigureRow& r : t_.figures) {

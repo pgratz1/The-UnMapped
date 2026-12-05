@@ -542,6 +542,27 @@ Timeline Timeline::build(const HistoryView& view, const HistoryTables& tables) {
         }
     }
     t.faction_hidden_.assign(t.factions_.size(), -1);
+    // FA-03 13.2: the guild kinds and the guild of each house.
+    t.guild_kinds_ = tables.guild_kinds;
+    t.site_guild_.assign(t.sites_.size(), 0);
+    if (const KindDef* gf = view.catalogue().find("guild_founded"); gf != nullptr) {
+        const KindDef* gm = view.catalogue().find("guild_house_moved");
+        const RoleDef* rf = gf->find_role("guild");
+        const RoleDef* rm = gm != nullptr ? gm->find_role("guild") : nullptr;
+        for (std::size_t i = 0; i < t.sites_.size(); ++i) {
+            const db::SiteRow& x = t.sites_[i];
+            const HistoryView::Event* o = x.kind == 8 ? view.event(x.origin_event) : nullptr;
+            if (o == nullptr) {
+                continue;
+            }
+            const RoleDef* r = o->row.kind == gf->id ? rf : (gm != nullptr && o->row.kind == gm->id ? rm : nullptr);
+            for (const db::EventParticipantRow& p : o->participants) {
+                if (r != nullptr && p.role == r->seq) {
+                    t.site_guild_[i] = p.entity_id;
+                }
+            }
+        }
+    }
     t.divine_effects_.assign(t.civ_founded_.size(), {});
     {
         const EventCatalogue& catalogue = view.catalogue();
@@ -783,7 +804,7 @@ std::int64_t Timeline::worship_at(std::int64_t faction, std::int64_t civ, std::i
 
 std::int64_t Timeline::following_word_at(std::int64_t faction, std::int64_t year) const {
     const std::int64_t status = cult_status_at(faction, year);  // the year and faction checks
-    if (status == 0) {
+    if (status == 0 || factions_[static_cast<std::size_t>(faction - 1)].kind != 1) {  // FA-03 13.2: a guild
         return 0;
     }
     for (const db::RelationRow& r : relations_) {
@@ -792,6 +813,79 @@ std::int64_t Timeline::following_word_at(std::int64_t faction, std::int64_t year
         }
     }
     return status == 1 ? 2 : status == 2 ? 3 : 4;
+}
+
+// --- Guilds (FA-03 13.2) ------------------------------------------------------------
+
+std::vector<std::int64_t> Timeline::guilds_at(std::int64_t year) const {
+    require_year(year);
+    std::vector<std::int64_t> out;
+    for (const db::FactionRow& f : factions_) {  // ascending id
+        if (f.kind == 2 && f.founded_year <= year) {
+            out.push_back(f.id);
+        }
+    }
+    return out;
+}
+
+std::int64_t Timeline::guild_kind_of(std::int64_t faction) const {
+    const std::optional<std::size_t> i = index_of(faction, factions_.size());
+    if (!i) {
+        timeline_fatal("no faction " + num(faction));
+    }
+    return factions_[*i].kind == 2 ? factions_[*i].subkind : 0;
+}
+
+std::vector<std::int64_t> Timeline::chapters_at(std::int64_t settlement, std::int64_t year) const {
+    require_year(year);
+    std::vector<std::int64_t> out;
+    for (const db::RelationRow& r : relations_) {
+        if (r.kind == "chapter" && r.b_id == settlement && r.since <= year && (!r.until || year < *r.until)) {
+            out.push_back(r.a_id);
+        }
+    }
+    std::stable_sort(out.begin(), out.end());
+    out.erase(std::unique(out.begin(), out.end()), out.end());
+    return out;
+}
+
+std::vector<std::int64_t> Timeline::chapter_places_at(std::int64_t guild, std::int64_t year) const {
+    require_year(year);
+    if (!index_of(guild, factions_.size())) {
+        timeline_fatal("no faction " + num(guild));
+    }
+    std::vector<std::int64_t> out;
+    for (const db::RelationRow& r : relations_) {
+        if (r.kind == "chapter" && r.a_id == guild && r.since <= year && (!r.until || year < *r.until)) {
+            out.push_back(r.b_id);
+        }
+    }
+    std::stable_sort(out.begin(), out.end());
+    out.erase(std::unique(out.begin(), out.end()), out.end());
+    return out;
+}
+
+std::int64_t Timeline::guild_house_at(std::int64_t guild, std::int64_t year) const {
+    require_year(year);
+    if (!index_of(guild, factions_.size())) {
+        timeline_fatal("no faction " + num(guild));
+    }
+    for (std::size_t i = 0; i < sites_.size(); ++i) {
+        const db::SiteRow& x = sites_[i];
+        if (site_guild_[i] == guild && x.origin_year <= year && (!x.ended_year || year < *x.ended_year)) {
+            return x.id;
+        }
+    }
+    return 0;
+}
+
+std::string_view guild_side_word(std::int64_t side) noexcept {
+    switch (side) {
+        case 0: return "both";
+        case 1: return "bright";
+        case 2: return "dark";
+        default: return {};
+    }
 }
 
 std::string_view following_word(std::int64_t code) noexcept {
