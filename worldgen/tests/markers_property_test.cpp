@@ -218,7 +218,8 @@ void check_world(const tltest::WorldSpec& spec) {
     const std::vector<std::uint8_t> one = overlay(base, h, ix, mid, 1);
     std::set<std::tuple<int, int, int>> allowed = {{0, 0, 0}, {240, 240, 240}, {150, 150, 150}, {128, 128, 128}, {120, 60, 180},
                                                     {215, 180, 40}, {225, 215, 190}, {120, 20, 40},
-                                                    {70, 200, 220}};   // P5-11 11.1: the artifact glyph's fill (reading K9 of the markers reference: the spec names no colour)   // P5-06 11.4: the tower's fill; P5-08 11.1: the shrine, temple and sanctum fills (SHRINE_FILL, TEMPLE_FILL, SANCTUM_FILL of p4_markers_reference.py)
+                                                    {70, 200, 220},
+                                                    {190, 120, 50}};   // FA-03 13.4 (K10): the guild house's fill   // P5-11 11.1: the artifact glyph's fill (reading K9 of the markers reference: the spec names no colour)   // P5-06 11.4: the tower's fill; P5-08 11.1: the shrine, temple and sanctum fills (SHRINE_FILL, TEMPLE_FILL, SANCTUM_FILL of p4_markers_reference.py)
     for (const wi::Rgb& c : colours) allowed.insert({c.r, c.g, c.b});
     for (const wi::EventSymbol sy : {wi::EventSymbol::plain, wi::EventSymbol::plague, wi::EventSymbol::battle,
                                      wi::EventSymbol::siege, wi::EventSymbol::sack}) {

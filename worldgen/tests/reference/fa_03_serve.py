@@ -1,29 +1,28 @@
 #!/usr/bin/env python3
-"""Runs an older reference at generator 0.37.0 (FA-03 integration part 2), and the 0.37.0 pieces it adds.
+"""Runs an older reference at generator 0.37.0 (FA-03 integration parts 2 and 3), and the 0.37.0 pieces it adds.
 
     python3 -B worldgen/tests/reference/fa_03_serve.py MODULE [ARGS...]
 
-As fa_02_serve.py one version on. The references written before FA-03 have no whole-chain replay of the guilds (FA-03
-tests notes F-T1), so the tests of the earlier stages and their golden files run on worlds with history.guilds
-`enabled = 0` (worldgen/tests/guilds_off.hpp; docs/reviews/fa-03-integration-notes.md, part 2). Such a world is the
-0.36.0 world with FA-03's items that do not depend on a guild being founded:
+As fa_02_serve.py one version on. A 0.37.0 world is the 0.36.0 world with FA-03's items:
 
 - the catalogue with kinds 132 to 135 (11.1; salience and template of 11.2, which equal the shipped history.report rows,
   checked by `self-test`);
 - table `guild_kind` (12.1: the six rows echoing the root's guild data, side 0 both, 1 bright, 2 dark) and the column
-  `faction.subkind` (0 for a cult);
-- meta content_hash: the 0.37.0 content hash of the root with `enabled = 0` (guilds_off_root).
+  `faction.subkind` (0 for a cult, the guild kind for a guild);
+- (integration part 3) the guilds subsystem: every history run of the chain gets the guild data of its root
+  (attach_guilds; fa_03_guilds_reference.GUILD_OVERRIDE for a fixture tuning), so p3_conflict_reference.World installs
+  fa_03_guilds_reference.Guilds after the pantheon; kind 134 joins P5-06 6.4 rule 3; the faction rows hold the guilds;
+- meta content_hash: the 0.37.0 content hash of the root (content_hash_on).
 
-This driver makes every use_version call of p3_conflict_reference and p3_engine_reference serve that chain (through
-fa_02_serve, whose 0.36.0 chain it extends), then runs MODULE.main(ARGS). p3_report_reference's `--version 0.37.0` uses
-use_037() directly. The data: a 0.37.0 root is read at the earlier versions without its 0.37.0 items
-(p3_data_reference.strip_037, applied in load_root). Nothing is copied from C++ output.
+Part 2 ran the older stages on a guild-off copy of the data (no Python replay of a guild existed); part 3 replaces that
+with the replay, so the older stages' tests and golden files run on worlds with guilds. This driver makes every
+use_version call of p3_conflict_reference and p3_engine_reference serve that chain (through fa_02_serve, whose 0.36.0
+chain it extends), then runs MODULE.main(ARGS). p3_report_reference's `--version 0.37.0` uses use_037() directly. The
+data: a 0.37.0 root is read at the earlier versions without its 0.37.0 items (p3_data_reference.strip_037, applied in
+load_root). Nothing is copied from C++ output.
 """
-import atexit
 import os
-import shutil
 import sys
-import tempfile
 import tomllib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -38,37 +37,41 @@ import p3_peoples_reference as pp  # noqa: E402
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
 ON = False
 SIDE_CODE = {"both": 0, "bright": 1, "dark": 2}
-_OFF = {}
 
 
 # ---------------------------------------------------------------------------
 # Data
 # ---------------------------------------------------------------------------
 
-def guilds_off_root(root):
-    """A copy of a 0.37.0 root with history/guilds.toml `enabled = 0` (the content the older stages' tests use), in the
-    system temp directory, cached per root. A root without the file is returned as is."""
-    p = os.path.join(root, "history", "guilds.toml")
-    if not os.path.exists(p):
-        return root
-    key = os.path.abspath(root)
-    if key not in _OFF:
-        tmp = tempfile.mkdtemp(prefix="fa03-off-")
-        atexit.register(shutil.rmtree, tmp, True)
-        shutil.copytree(root, tmp, dirs_exist_ok=True)
-        q = os.path.join(tmp, "history", "guilds.toml")
-        with open(q, encoding="utf-8") as f:
-            txt = f.read()
-        assert "\nenabled = 1\n" in txt, "history/guilds.toml without 'enabled = 1'"
-        with open(q, "w", encoding="utf-8", newline="\n") as f:
-            f.write(txt.replace("\nenabled = 1\n", "\nenabled = 0\n", 1))
-        _OFF[key] = tmp
-    return _OFF[key]
+def content_hash_on(root=None):
+    """meta.content_hash of a 0.37.0 world generated on `root` (default game/data), guilds as the root has them
+    (integration part 3)."""
+    return pdr.content_hash_037(root or os.path.join(REPO, "game", "data"))
 
 
-def content_hash_off(root=None):
-    """meta.content_hash of a guild-off world generated on `root` (default game/data)."""
-    return pdr.content_hash_037(guilds_off_root(root or os.path.join(REPO, "game", "data")))
+def _root_of(dat):
+    for x in (dat, getattr(dat, "base", None), getattr(getattr(dat, "base", None), "base", None)):
+        r = getattr(x, "root", None) if x is not None else None
+        if r:
+            return r
+    return os.path.join(REPO, "game", "data")
+
+
+_GD = {}
+
+
+def attach_guilds(dat):
+    """Integration part 3: the guild data of the run's root (fa_03_guilds_reference.guild_data_of_root, with
+    GUILD_OVERRIDE for a fixture tuning) on dat, so p3_conflict_reference.World installs the guilds."""
+    root = _root_of(dat)
+    key = (os.path.abspath(root), repr(f3.GUILD_OVERRIDE))
+    if key not in _GD:
+        gd = f3.guild_data_of_root(root, f3.GUILD_OVERRIDE)
+        if gd is None:
+            raise RuntimeError("fa_03_serve: the data root %s has no guild data" % root)
+        _GD[key] = gd
+    dat.guilds = _GD[key]
+    return dat
 
 
 def guild_kind_rows(root=None):
@@ -137,11 +140,17 @@ def _wrap(orig):
     def history_stage(*a, **k):
         if ON and a:
             with_report_037(a[0])
+            attach_guilds(a[0])
+        elif a and getattr(a[0], "guilds", None) is not None:
+            a[0].guilds = None
             if k.get("report") is not None:
                 k["report"] = with_report_037(type("D", (), {"report": k["report"]})()).report
         res = orig(*a, **k)
         if ON:
-            if "faction" in res:
+            w = res.get("_world")
+            if w is not None and getattr(w, "pantheon", None) is not None:
+                res["faction"] = f3.faction_rows_with_guilds(w.pantheon)
+            elif "faction" in res:
                 res["faction"] = [tuple(r) + (0,) if len(r) == 13 else tuple(r) for r in res["faction"]]
             res["guild_kind"] = guild_kind_rows()
         return res
@@ -161,8 +170,12 @@ def _patch_once():
 
 
 def use_037():
-    """0.37.0 on whatever 0.36.0 chain is served: the catalogue with 132 to 135, faction.subkind, guild_kind."""
+    """0.37.0 on whatever 0.36.0 chain is served: the catalogue with 132 to 135, faction.subkind, guild_kind, and
+    (integration part 3) the guilds subsystem, installed on every history run (attach_guilds), kind 134 in P5-06 6.4
+    rule 3."""
     global ON
+    import p5_06_figures_reference as p506
+    p506.FA03_GUILD_DEED = True
     _patch_once()
     pe.COMPILED_037 = compiled_037()
     pe.COMPILED = pe.COMPILED_037
@@ -172,6 +185,8 @@ def use_037():
 
 def unuse_037():
     global ON
+    import p5_06_figures_reference as p506
+    p506.FA03_GUILD_DEED = False
     if ON:
         pe.COMPILED = pe.COMPILED_036
     pe.FACTION_COLUMNS = 13
@@ -187,6 +202,14 @@ _serve_036 = s2._serve_036
 
 def _serve_037():
     _serve_036()
+    use_037()
+
+
+def use_guilds_chain():
+    """The whole 0.37.0 chain for fa_03_guilds_reference.run_named: fa_02_faiths_reference.use_036 (the 0.36.0
+    chain), then use_037."""
+    import fa_02_faiths_reference as f2
+    f2.use_036()
     use_037()
 
 

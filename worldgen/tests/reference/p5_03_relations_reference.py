@@ -1244,6 +1244,10 @@ def zero_data(dat=None):
     import p3_conflict_reference as pcr
     d = pcr.edited(dat or pcr.data())
     d.relations = dict(pdr.RELATIONS_ZERO_025 if r25() else pdr.RELATIONS_ZERO_024)
+    if pcr.FLAGS.get("p504a"):
+        # P5-04a 8 (FA-03 integration part 3): the C++ zero is edits over the shipped values, so the two expulsion
+        # gates take theirs (they only gate a draw at expel_permille 0; reached once guild ids moved a zero world)
+        d.relations.update({k: v for k, _lo, _hi, v in pdr.RELATIONS_NEW_RANGES_028 if k.startswith("expel_")})
     d.race = copy.deepcopy(d.race)
     for r in d.race:
         d.race[r]["stances"] = []

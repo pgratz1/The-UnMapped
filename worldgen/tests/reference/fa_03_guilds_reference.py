@@ -19,17 +19,21 @@ What it holds (section numbers of the spec in the comments):
   - `check-world --replay`: the draw-level replay (reading F-T1): every event of 132 to 135 whose rule draws is
     checked against its keyed draw at its year with the world's seed and the spec's chance (4.1 before the late year,
     5.3, 5.4 spread and word, 7 with the motive's factor), and every rule that must not draw (late founding, 5.2, 8,
-    6) is checked for its preconditions on the rows. A whole-chain replay (the guild rows recomputed from the
-    geography, as fa_02_faiths_reference.py does for the faiths) is not part of this reference: see the notes
-    (docs/reviews/fa-03-tests-notes.md, F-T1).
+    6) is checked for its preconditions on the rows;
+  - (integration part 3) the whole-world replay: `Guilds`, the rules of 3 to 8 as a subsystem of the Python chain
+    (p3_conflict_reference.World, after the pantheon), installed on every 0.37.0 history run by fa_03_serve; with
+    it `check-world --replay` recomputes every history table from the geography and compares it with the file, and
+    `golden --inputs DIR` records 18.3's world cases (readings F-T28 to F-T39 of docs/reviews/fa-03-tests-notes.md).
 
 Commands (from the repository root):
   python3 -B worldgen/tests/reference/fa_03_guilds_reference.py self-test       formulas, data, rows checks by hand
   python3 -B worldgen/tests/reference/fa_03_guilds_reference.py fixtures        writes and checks the tuning fixtures
   python3 -B worldgen/tests/reference/fa_03_guilds_reference.py check-world DB [DB ...] [--tuning NAME]
-                         [--replay]   rows (G1 to G12, 15); --replay: the draw-level replay of F-T1. NAME is the
+                         [--replay] [--data ROOT]   rows (G1 to G12, 15); --replay: the draw-level checks of F-T1
+                         and the whole-world replay, table for table. NAME is the
                          tuning the world was generated with: shipped (default), guilds-small, guilds-forced or zero
-  python3 -B worldgen/tests/reference/fa_03_guilds_reference.py golden [PATH|-]
+  python3 -B worldgen/tests/reference/fa_03_guilds_reference.py golden [PATH|-] [--inputs DIR]
+                         DIR/<case>.db: the worlds of 18.3's cases (geography and params; the history is replayed)
   python3 -B worldgen/tests/reference/fa_03_guilds_reference.py vectors NAME    prints one vector's lines
 """
 
@@ -186,9 +190,13 @@ SMALL_EDITS = dict(found_permille=200, grow_permille=200, spread_permille=300, w
 SMALL_WINDOWS = (50, 300)
 FORCED_EDITS = dict(found_permille=1000, drive_permille=1000, founder_skill_min=0)
 
-# 18.3 golden world cases (computed only by a whole-chain replay, which this reference does not hold: F-T1)
+# 18.3 golden world cases, computed by the whole-world replay (integration part 3; F-T1's draw-level replay before)
 GOLDEN_CASES = [("guilds-small-%d-512" % s) for s in range(10)] + \
     ["guilds-forced-0-512", "zero-0-512", "renegade-0-512", "shipped-42-1024"]
+# name -> (tuning, races or None): renegade is guilds-small with --races human,elf (18.3)
+CASE_TUNING = dict({n: ("guilds-small", None) for n in GOLDEN_CASES if n.startswith("guilds-small")},
+                   **{"guilds-forced-0-512": ("guilds-forced", None), "zero-0-512": ("zero", None),
+                      "renegade-0-512": ("guilds-small", "human,elf"), "shipped-42-1024": ("shipped", None)})
 
 
 # ---------------------------------------------------------------------------
@@ -580,10 +588,12 @@ def tuning_messages(t):
 
 
 def fixture_tunings():
-    sm = dict(shipped(), **SMALL_EDITS)
+    """10.4's fixture tunings over the shipped values; integration part 3: over game/data's calibrated history.guilds
+    (root_values), not 10.4's interim transcription, so that the fixtures follow a recalibration."""
+    sm = dict(root_values()[0], **SMALL_EDITS)
     sm["guild_open_permille"], sm["guild_late_permille"] = SMALL_WINDOWS
     forced = dict(sm, **FORCED_EDITS)
-    zero = dict(shipped(), enabled=0)
+    zero = dict(root_values()[0], enabled=0)
     return {"guilds-small": sm, "guilds-forced": forced, "zero": zero}
 
 
@@ -654,6 +664,15 @@ def tuning_named(name):
     if "guild_open_permille" in t:
         w = (t.pop("guild_open_permille"), t.pop("guild_late_permille"))
     return t, w
+
+
+def defs_for(tname, root=None):
+    """The definitions a world of tuning `tname` was generated with (integration part 3): the root's own (game/data by
+    default; calibration changed founders and windows after 10.2's transcription in GUILDS), with a fixture's windows."""
+    root = root or os.path.join(REPO, "game", "data")
+    gd = guild_data_of_root(root, None if tname in ("shipped", "spec") else tuning_named(tname))
+    return [dict(d, founders=tuple(d["founders"]), forms=tuple(d["forms"]), emblems=tuple(d["emblems"]),
+                 house_forms=tuple(d["house_forms"])) for d in gd["defs"]]
 
 
 def defs_with(windows_override=None):
@@ -1406,9 +1425,9 @@ def realm_guilds_line(w, c):
             if q[6] is None and q[3] in w.stl and w.stl[q[3]][8] == c:
                 per[q[1]] = per.get(q[1], 0) + 1
     else:
-        y = cr[8]
+        y = cr[8] - 1   # r2 (F-I13, F-T12): the rows in force in its last year, in the settlements it owned then
         for q in w.chapters():
-            if q[5] <= y and (q[6] is None or q[6] >= y) and w.owned_in(q[3], y, c):
+            if q[5] <= y and (q[6] is None or y < q[6]) and w.owner_at(q[3], y) == c:
                 per[q[1]] = per.get(q[1], 0) + 1
     if not per:
         return None
@@ -1653,12 +1672,45 @@ GOLDEN_HEADER = """\
 # Lines: vector <name> <count> <sha256 of the lines `args -> result`, each followed by LF> (formulas and decisions of
 # 1, 2, 4.1 to 4.6, 5.1 to 5.4, 6, 7, 10.2, 10.4 and 11.1 with 10.4's shipped values and seed 42 for the draws);
 # streams <the eight names of 10.1>; kinds <132 to 135 keys>; fixture <name> <sha256 of its file>;
-# guilds <order> <key> <side> <hidden> <min_kind> <open> <late> (10.2 shipped); then the world cases of 18.3, each
-# `case <name> PENDING`: their table hashes need a whole-chain replay, which this reference does not hold (notes F-T1).
+# guilds <order> <key> <side> <hidden> <min_kind> <open> <late> (10.2 as r1 transcribes it); then the world cases of
+# 18.3 from the whole-world replay (integration part 3): `case <name>`, `table <what> <sha256 of the rows' repr>` for
+# the kind 2 factions, guild_kind, chapter rows, kind 8 sites, role 9 figures and the events 132 to 135 with their
+# participants, values and causes, `table history <sha256>` over every history table, and `stat <key> <value>` (13.1
+# item 7); `case <name> PENDING` when its world was not given (`golden PATH --inputs DIR`, DIR/<name>.db).
 """
 
 
-def golden_text():
+def table_hash(rows):
+    h = hashlib.sha256()
+    for r in rows:
+        h.update(repr(tuple(r)).encode("ascii", "backslashreplace"))
+        h.update(b"\n")
+    return h.hexdigest()
+
+
+def world_case_lines(name, res):
+    """18.3's per-case lines of a replayed world."""
+    w = Rows(res)
+    o = ["case %s" % name]
+    o.append("table factions_2 %s" % table_hash([x for x in res.get("faction", []) if x[2] == GUILD_KIND]))
+    o.append("table guild_kind %s" % table_hash(res.get("guild_kind", [])))
+    o.append("table chapter %s" % table_hash([q for q in res.get("relation", []) if q[4] == "chapter"]))
+    o.append("table sites_8 %s" % table_hash([x for x in res.get("site", []) if x[2] == HOUSE_KIND]))
+    o.append("table figures_9 %s" % table_hash([x for x in res.get("figure", []) if x[3] == FOUNDER_ROLE]))
+    ids = set(w.of(*KEY.values()))
+    o.append("table events_132_135 %s" % table_hash(
+        [w.ev[e] for e in sorted(ids)] + [p for p in res.get("event_participant", []) if p[0] in ids] +
+        [v for v in res.get("event_value", []) if v[0] in ids] + [c for c in res.get("event_cause", []) if c[0] in ids]))
+    h = hashlib.sha256()
+    for tb in REPLAY_TABLES:
+        h.update(("%s %s\n" % (tb, table_hash(res.get(tb, [])))).encode())
+    o.append("table history %s" % h.hexdigest())
+    o += ["stat %s %s" % kv for kv in stats_of_tables(w)]
+    return o
+
+
+def golden_text(inputs=None):
+    import time
     o = [GOLDEN_HEADER.rstrip("\n")]
     for name, lines in vectors().items():
         o.append("vector %s %d %s" % (name, len(lines), hashlib.sha256("".join(x + "\n" for x in lines).encode())
@@ -1671,7 +1723,20 @@ def golden_text():
         o.append("guilds %d %s %s %d %d %d %d" % (d["order"], d["key"], d["side"], d["hidden"], d["min_kind"],
                                                  d["open_permille"], d["late_permille"]))
     for name in GOLDEN_CASES:
-        o.append("case %s PENDING" % name)
+        p = os.path.join(inputs, name + ".db") if inputs else None
+        if not (p and os.path.exists(p)):
+            o.append("case %s PENDING" % name)
+            continue
+        tname = CASE_TUNING[name][0]
+        t0 = time.time()
+        res = run_named(p, tname)
+        res["race"] = rows_of_db(p)["race"]   # the chronology's race rows (with_chronology zeroes `present`)
+        w = Rows(res)
+        t, win = tuning_named(tname)
+        bad = reader_problems(w) + violations(w, dict(defaults(), **t), defs_for(tname))
+        assert not bad, (name, bad[:5])
+        o += world_case_lines(name, res)
+        print("%s: %d events, %.1fs" % (name, len(res["event"]), time.time() - t0), file=sys.stderr)
     return "\n".join(o) + "\n"
 
 
@@ -1947,6 +2012,731 @@ def self_test():
 
 
 # ---------------------------------------------------------------------------
+# The whole-world replay (FA-03 integration part 3): GuildsSubsystem in the Python chain
+# ---------------------------------------------------------------------------
+#
+# The guild rules of 3 to 8 as a subsystem of p3_conflict_reference.World, run after the pantheon and before the
+# artifacts in T4, Q4 and (in E - 1) T6, on the live state of the other subsystems of the chain that
+# fa_02_faiths_reference.py serves at 0.36.0 (fa_03_serve.py adds 0.37.0's catalogue and tables). It takes faction ids
+# from the pantheon's sequence, site ids from the monsters' and figure ids from the figures' (17, "Shared id
+# sequences"), so every later id of the chain moves as the engine's does. Written from the spec (r2) and the rulings
+# of docs/reviews/fa-03-integration-notes.md; where the spec is silent the readings are F-T28 onwards in
+# docs/reviews/fa-03-tests-notes.md.
+
+GUILD_OVERRIDE = None   # (tuning, windows) of a fixture tuning for the next runs (run_named); None: the root's values
+NEW_GUILD_WAITS = True  # 3.1: a guild founded in a step takes part in no rule until the next step (E - 1's T6 too)
+
+
+def _toml(path):
+    import tomllib
+    with open(path, "rb") as f:
+        return tomllib.load(f)
+
+
+def guild_data_of_root(root, override=None):
+    """10.2 to 10.4 of a data root: dict(t=history.guilds, defs=[the definitions by order], cforms={culture key:
+    {guild key: [forms]}}); None when the root has no guild data. override (tuning, windows) replaces the tuning and
+    the windows (a fixture: tuning_named)."""
+    hp = os.path.join(root, "history", "guilds.toml")
+    gd = os.path.join(root, "guilds")
+    if not os.path.exists(hp) or not os.path.isdir(gd):
+        return None
+    t = dict(_toml(hp)["history"]["guilds"])
+    defs = []
+    for fn in sorted(os.listdir(gd)):
+        if fn.endswith(".toml"):
+            for key, g in _toml(os.path.join(gd, fn))["guild"].items():
+                d = dict(g)
+                d["key"] = key
+                defs.append(d)
+    defs.sort(key=lambda d: d["order"])
+    cforms = {}
+    cd = os.path.join(root, "cultures")
+    for fn in sorted(os.listdir(cd)) if os.path.isdir(cd) else ():
+        if fn.endswith(".toml"):
+            for ck, c in _toml(os.path.join(cd, fn)).get("culture", {}).items():
+                gf = c.get("naming", {}).get("guild_forms")
+                if gf:
+                    cforms[ck] = {k: list(v) for k, v in gf.items()}
+    if override is not None:
+        ot, win = override
+        t = dict(t, **{k: v for k, v in ot.items() if k in FIELD_NAMES})
+        for d in defs:
+            if isinstance(win, dict):
+                d["open_permille"], d["late_permille"] = win[d["order"]]
+            elif win:
+                d["open_permille"], d["late_permille"] = win
+    return dict(t=t, defs=defs, cforms=cforms)
+
+
+def fill_parts(form, emblem="", place="", founder=""):
+    """A form with its slots filled: (name, parts), parts the literal runs and the slot values in form order (the
+    joins of name_filtered_at_joins)."""
+    vals = {"{emblem}": emblem, "{place}": place, "{founder}": founder}
+    parts = []
+    rest = form
+    while rest:
+        i = min([rest.find(k) for k in vals if rest.find(k) >= 0] or [-1])
+        if i < 0:
+            parts.append(rest)
+            break
+        if i > 0:
+            parts.append(rest[:i])
+        k = next(k for k in vals if rest.startswith(k, i))
+        parts.append(vals[k])
+        rest = rest[i + len(k):]
+    parts = [x for x in parts if x]
+    return "".join(parts), parts
+
+
+def repeats_word_r2(name):
+    """4.6 (r2): a word is a run split at spaces, of which only the ASCII letters count, lower-cased; a word of four
+    letters or more appearing twice."""
+    seen = set()
+    for run in name.split(" "):
+        wd = "".join(ch for ch in run if ("a" <= ch <= "z") or ("A" <= ch <= "Z")).lower()
+        if len(wd) < 4:
+            continue
+        if wd in seen:
+            return True
+        seen.add(wd)
+    return False
+
+
+def _filtered(parts):
+    import p1_regions_reference as rg
+    return bool(rg.v8_spans(parts, rg.v8_filter()))
+
+
+def pick_name(attempts, place, registry, what):
+    """4.6's acceptance and fallbacks (r2, F-I8) over the attempts [(name, parts, emblem)] in order: (name, emblem)."""
+    for nm, parts, em in attempts:
+        if nm not in registry and not _filtered(parts) and not repeats_word_r2(nm):
+            return nm, em
+    ofs = [(nm + " of " + place, parts + [" of ", place], em) for nm, parts, em in attempts]
+    for nm, parts, em in ofs:
+        if nm not in registry and not _filtered(parts) and not repeats_word_r2(nm):
+            return nm, em
+    base = next(((nm, em) for nm, parts, em in ofs if not _filtered(parts) and not repeats_word_r2(nm)), None)
+    if base is None:
+        base = (ofs[0][0], ofs[0][2])
+    for k in range(2, 101):
+        nm = base[0] + " " + pnr.roman(k)
+        if nm not in registry:
+            return nm, base[1]
+    raise ValueError("history: guilds: no name for %s" % what)
+
+
+class Guilds:
+    """GuildsSubsystem (3 to 8) for a conflict World w (installed by p3_conflict_reference.World when dat.guilds is
+    set: fa_03_serve.use_037 with use_guilds())."""
+
+    def __init__(self, w, dat, inp):
+        import core_reference as cr
+        self.w = w
+        gd = dat.guilds
+        self.t = dict(defaults(), **gd["t"])
+        self.defs = {d["order"]: d for d in gd["defs"]}
+        self.cforms = gd["cforms"]
+        self.on = bool(self.t["enabled"])
+        for s in STREAMS:
+            w.keys[s] = cr.stream_key(inp.seed, s)
+        self.E = inp.params["span"]
+        self.present = {side_of_camp(r[5]) for r in inp.races if r[9] == 1}
+        self.kind_g = {}         # guild kind s -> faction id
+        self.g = {}              # faction id -> dict(s, K, Kp, ren, civ, house, emblem, event, year, step)
+        self.chapters = {}       # (g, u) -> opening event (chapters_)
+        self.closed_by = {}      # (g, u) -> the event that closed the last row
+        self.closed_at = {}      # (g, u) -> its year (closed_at_)
+        self.bars = {}           # (g, c) -> B
+        self.founders = set()
+        self.deed, self.exile = {}, {}
+        self.cursor = 1
+        self.step_no = 0
+        self.draws = {s: 0 for s in STREAMS}
+        self.log = []
+
+    # --- reads
+    def civ(self, c):
+        return self.w.civ(c)
+
+    def live(self, c):
+        cv = self.civ(c)
+        return cv["ended_year"] is None and self.w.visible(cv)
+
+    def side(self, c):
+        return side_of_camp(self.w.race[self.civ(c)["race"]][5])
+
+    def of_side(self, Kp, c):
+        return Kp == 0 or self.side(c) == Kp
+
+    def stl(self, u):
+        return self.w.stl(u)
+
+    def sok(self, u):
+        s = self.stl(u)
+        return self.w.standing(s) and self.w.visible(s)
+
+    def owner(self, u):
+        return self.stl(u)["owner_civ"]
+
+    def cap(self, c):
+        u = self.civ(c)["capital"]
+        return u if u and self.sok(u) and self.owner(u) == c else 0
+
+    def most_pop(self, us):
+        us = [u for u in us if self.sok(u)]
+        return min(us, key=lambda u: (-self.stl(u)["population"], u)) if us else 0
+
+    def towns_of(self, c):
+        return [s["id"] for s in self.w.settlements if s["owner_civ"] == c]
+
+    def realm_place(self, c):
+        return self.cap(c) or self.most_pop(self.towns_of(c))
+
+    def reach(self, g):
+        return sorted({self.owner(u) for (h, u) in self.chapters if h == g and self.owner(u)})
+
+    def chapters_in(self, g, c):
+        return sorted(u for (h, u) in self.chapters if h == g and self.owner(u) == c)
+
+    def barred(self, g, c):
+        return self.w.year < self.bars.get((g, c), 0)
+
+    def L(self):
+        return self.w.years if self.w.quiet_used is not None else None
+
+    def blocked(self, c):
+        return self.w.quiet_used is not None and self.w.quiet_events_left(c) <= 0
+
+    def D(self, s, a, b, k):
+        self.draws[s] += 1
+        return self.w.draw(s, a, b, k)
+
+    def guild_ids(self):
+        return sorted(g for g, x in self.g.items() if not (NEW_GUILD_WAITS and x["step"] == self.step_no))
+
+    # --- the steps (3.1)
+    def t4(self):
+        self.step_no += 1
+        if self.on:
+            self.run()
+
+    def q4(self):
+        self.step_no += 1
+        if self.on:
+            self.run()
+
+    def t6(self):
+        if not self.on or self.w.year != self.E - 1:
+            return
+        self.closings()
+        self.house_moves()
+        self.founding(late=True)
+        self.sweep()
+
+    def run(self):
+        self.closings()
+        self.driven_out()
+        self.house_moves()
+        self.capital_rule()
+        self.growth()
+        self.spread()
+        self.founding()
+
+    # --- events and rows
+    def open_chapter(self, g, u, e):
+        self.w.open_rel((FACTION, g, SETTLEMENT, u, "chapter"), e)
+        self.chapters[(g, u)] = e
+
+    def close_chapter(self, g, u, e):
+        self.w.close_rel((FACTION, g, SETTLEMENT, u, "chapter"), e)
+        del self.chapters[(g, u)]
+        self.closed_by[(g, u)] = e
+        self.closed_at[(g, u)] = self.w.year
+
+    def chapter_opened(self, g, u, how, frm=0, link=0, causes=()):
+        w = self.w
+        ps = (("guild", FACTION, g), ("civilization", CIV, self.owner(u)), ("settlement", SETTLEMENT, u))
+        if how == 1:
+            ps += (("from", CIV, frm),)
+        e = w.append("chapter_opened", region=self.stl(u)["region"], settlement=u, participants=ps,
+                     values=(how, link, (g + u) % 3), causes=tuple(sorted(set(x for x in causes if x))))
+        self.open_chapter(g, u, e)
+        self.log.append((w.year, "chapter", g, u, how, e))
+        return e
+
+    def first_opening(self, g, c):
+        """The opening event of g's chapter in c with the smallest settlement id."""
+        us = self.chapters_in(g, c)
+        return self.chapters[(g, us[0])] if us else 0
+
+    # --- 5.1 closings
+    def closings(self):
+        live_g = set(self.guild_ids())
+        for (g, u) in sorted(self.chapters):
+            if g not in live_g:
+                continue
+            s = self.stl(u)
+            if not self.w.standing(s):
+                ev = s["ruin_event"] or s["owner_event"]
+            elif s["owner_civ"] == 0:
+                ev = s["owner_event"]
+            elif self.g[g]["Kp"] != 0 and not self.of_side(self.g[g]["Kp"], s["owner_civ"]):
+                ev = s["owner_event"]
+            else:
+                continue
+            if ev < self.chapters[(g, u)]:
+                continue   # an ending event older than the row's opening waits
+            self.close_chapter(g, u, ev)
+            self.log.append((self.w.year, "closed", g, u, ev))
+
+    # --- 7 driven out
+    def motive(self, g, c):
+        w = self.w
+        x = self.g[g]
+        fv = w.figures
+        rb = fv.reign_brief(c)
+        if rb["corrupt_event"] and x["s"] != 6:
+            return 1, rb["corrupt_event"]
+        G = x["civ"]
+        if G != c and self.live(G):
+            best = 0
+            for war in w.wars:
+                if not war["open"] or G not in (war["a"], war["b"]):
+                    continue
+                other = war["b"] if G == war["a"] else war["a"]
+                side = 0 if G == war["a"] else 1   # P5-04 7.6: an ally's side, 0 the defender's, 1 the attacker's
+                if c == other or any(r["open"] and r["z"] == c and r["side"] == side for r in war.get("allies", ())):
+                    if not best or war["w"] < best:
+                        best = war["w"]
+            if best:
+                return 2, best
+        if self.defs[x["s"]]["hidden"] and fv.temper(c) == 4:
+            f = fv.ruler_figure(c)
+            se = fv.fig(f)["start_event"] if f else 0
+            return 0, (se if se and w.events[se - 1]["key"] == "came_to_rule" else 0)
+        return -1, 0
+
+    def driven_out(self):
+        w, t = self.w, self.t
+        for g in self.guild_ids():
+            R = self.reach(g)
+            if len(R) < 2:
+                continue
+            for c in R:
+                if not self.live(c):
+                    continue
+                m, mc = self.motive(g, c)
+                if m < 0:
+                    continue
+                f = t["drive_motive_permille"][MOTIVE_KEYS[m]]
+                p = quiet_p(min(1000, min(1000000, t["drive_permille"] * f // 1000)), self.L())
+                if self.blocked(c):
+                    continue
+                if not chance_pm(self.D("hist.guilds.drive", g, c, 0), p):
+                    continue
+                us = self.chapters_in(g, c)
+                causes = sorted({self.chapters[(g, us[0])], mc} - {0})
+                e = w.append("guild_driven_out", participants=(("civilization", CIV, c), ("guild", FACTION, g)),
+                             values=(m, len(us), (g + c) % 3), causes=tuple(causes))
+                for u in us:
+                    self.close_chapter(g, u, e)
+                self.bars[(g, c)] = w.year + t["return_years"]
+                self.log.append((w.year, "driven", g, c, m, e))
+                break
+
+    # --- 6 the mother house
+    def house_moves(self):
+        w = self.w
+        m = w.monsters
+        for g in self.guild_ids():
+            x = self.g[g]
+            v = m.site(x["house"])["settlement"]
+            if (g, v) in self.chapters:
+                continue
+            ce = self.closed_by[(g, v)]
+            how = 2 if w.events[ce - 1]["key"] == "guild_driven_out" else (0 if ce == self.stl(v)["ruin_event"] else 1)
+            Kp = x["Kp"]
+            U = [u for (h, u) in self.chapters if h == g and self.sok(u) and self.owner(u) and
+                 self.live(self.owner(u)) and self.of_side(Kp, self.owner(u))]
+            opened = 0
+            u = self.most_pop(U)
+            if not u:
+                opened = 1
+                al = [s["id"] for s in w.settlements if s["owner_civ"] and self.live(s["owner_civ"])]
+                u = self.most_pop([y for y in al if self.of_side(Kp, self.owner(y)) and
+                                   not self.barred(g, self.owner(y))])
+                if not u:
+                    u = self.most_pop(al)
+                if not u:
+                    continue   # none at all: the rule waits
+                if (g, u) in self.chapters:
+                    opened = 0   # L-G9: into a chapter whose closing waits
+            c = self.owner(u)
+            if self.blocked(c):
+                continue
+            h2 = m.next_site_id() if hasattr(m, "next_site_id") else len(m.sites) + 1
+            name = self.house_name(g, h2, u)
+            st = self.stl(u)
+            e = w.append("guild_house_moved", region=st["region"], settlement=u,
+                         participants=(("guild", FACTION, g), ("civilization", CIV, c), ("settlement", SETTLEMENT, u),
+                                       ("site", SITE, h2), ("former", SITE, x["house"]),
+                                       ("from_settlement", SETTLEMENT, v)),
+                         values=(how, opened, (g + h2) % 3), causes=(ce,))
+            m.end_site(x["house"], e, ABANDONED, year=w.year)
+            self.open_house(h2, name, u, c, e)
+            x["house"] = h2
+            if opened:
+                self.open_chapter(g, u, e)
+            self.log.append((w.year, "moved", g, v, u, how, opened, e))
+
+    def open_house(self, h, name, u, c, e):
+        m = self.w.monsters
+        st = self.stl(u)
+        if h != len(m.sites) + 1:
+            _pcr().fatal("history: monsters: open_site: site %d of kind 8 is not the next site" % h)
+        m.sites.append(dict(id=h, name=name, kind=HOUSE_KIND, region=st["region"], x=st["x"], y=st["y"], settlement=u,
+                            founder=c, monster=0, origin_year=self.w.year, origin_event=e, ended_year=None,
+                            ending_event=0, ending=0, hostile=None))
+
+    # --- 5.2 the capital rule
+    def capital_rule(self):
+        for g in self.guild_ids():
+            for c in self.reach(g):
+                if not self.live(c) or self.barred(g, c):
+                    continue
+                k = self.cap(c)
+                if not k or (g, k) in self.chapters or self.blocked(c):
+                    continue
+                self.chapter_opened(g, k, 3, causes=(self.first_opening(g, c),))
+
+    # --- 5.3 growth
+    def growth(self):
+        t = self.t
+        Y = self.w.year
+        for g in self.guild_ids():
+            mk = self.defs[self.g[g]["s"]]["min_kind"]
+            for c in self.reach(g):
+                if not self.live(c) or self.barred(g, c):
+                    continue
+                if len(self.chapters_in(g, c)) >= t["realm_chapters_max"]:
+                    continue
+                T = [u for u in self.towns_of(c) if self.sok(u) and self.stl(u)["kind"] >= mk and
+                     (g, u) not in self.chapters and
+                     not ((g, u) in self.closed_at and self.closed_at[(g, u)] > Y - t["reopen_years"])]
+                if not T or self.blocked(c):
+                    continue
+                if not chance_pm(self.D("hist.guilds.grow", g, c, 0), quiet_p(t["grow_permille"], self.L())):
+                    continue
+                self.chapter_opened(g, self.most_pop(T), 0, causes=(self.first_opening(g, c),))
+
+    # --- 5.4 spread and word
+    def links(self, a):
+        w = self.w
+        al = w.alliances
+        partners = al.partners(a) if al is not None else []
+        v = getattr(w, "vassalage", None)
+        if v is None:
+            return sorted(dict(partners).items())
+        d = dict(partners)
+        o = v.overlord(a)
+        if o and o not in d:
+            d[o] = v.bond_event(a)
+        for z in v.vassals(a):
+            if z not in d:
+                d[z] = v.bond_event(z)
+        return sorted(d.items())
+
+    def spread(self):
+        w, t = self.w, self.t
+        Y = w.year
+        for g in self.guild_ids():
+            x = self.g[g]
+            S = set(self.reach(g))
+            n = 0
+            for a in w.avc():
+                if n >= t["spread_step_max"]:
+                    break
+                if a in S or not self.of_side(x["Kp"], a) or self.barred(g, a):
+                    continue
+                tt = self.realm_place(a)
+                if not tt:
+                    continue
+                src = next(((c, e) for c, e in self.links(a) if c in S), None)
+                if src is not None:
+                    if self.blocked(a):
+                        continue
+                    if chance_pm(self.D("hist.guilds.spread", g, a, 0), quiet_p(t["spread_permille"], self.L())):
+                        c, e = src
+                        code = 1 if not e else {"alliance_formed": 1, "trade_opened": 2,
+                                                "vassal_submitted": 3}[w.events[e - 1]["key"]]
+                        self.chapter_opened(g, tt, 1, frm=c, link=code, causes=(self.first_opening(g, c), e))
+                        n += 1
+                elif Y - x["year"] >= t["word_years"]:
+                    if self.blocked(a):
+                        continue
+                    if chance_pm(self.D("hist.guilds.word", g, a, 0), quiet_p(t["word_permille"], self.L())):
+                        self.chapter_opened(g, tt, 2, causes=(x["event"],))
+                        n += 1
+
+    # --- 8 the end sweep
+    def sweep(self):
+        w = self.w
+        for g in self.guild_ids():
+            x = self.g[g]
+            if x["ren"]:
+                continue
+            for c in w.avc():
+                if not self.of_side(x["Kp"], c) or self.barred(g, c):
+                    continue
+                k = self.cap(c)
+                if not k or (g, k) in self.chapters:
+                    continue
+                self.chapter_opened(g, k, 4, causes=(x["event"],))
+
+    # --- 3.2 the figures' standing (sync_deeds) and 4.1 founding
+    def sync_deeds(self):
+        w = self.w
+        kinds = ("exiled", "battle_led", "hero_rose", "monster_slain_by_hero", "tower_founded", "bearer_corrupted")
+        roles = ("figure", "winner_general", "loser_general", "hero")
+        for e in range(self.cursor, len(w.events) + 1):
+            ev = w.events[e - 1]
+            if ev["key"] not in kinds:
+                continue
+            seqs = {q["seq"]: q["role"] for q in w.cat_by_key[ev["key"]]["roles"]}
+            for _i, sq, typ, f in ev["participants"]:
+                role = seqs[sq]
+                if typ == FIGURE and role in roles:
+                    self.deed[f] = max(self.deed.get(f, 0), e)
+                    if ev["key"] == "exiled" and role == "figure":
+                        self.exile[f] = e
+        self.cursor = len(w.events) + 1
+
+    def standing(self, fid):
+        fv = self.w.figures
+        f = fv.fig(fid)
+        st = dict(role=f["role"], civ=f["civ"], status=f["status"], skill=f["skill"] if f["role"] == 3 else 0,
+                  battles_won=f["battles_won"], slain=len(f["slain"]), tower=0, host=0, place_region=0,
+                  deed_event=self.deed.get(fid, f["start_event"]), exile_event=self.exile.get(fid, 0),
+                  bearer_corrupted=bool(f.get("corrupted")) and f["role"] in (3, 4))
+        if f["role"] == 5 and f["status"] == 1:
+            st["tower"] = fv.caster_site(fid)
+        if f["status"] == 2:
+            st["host"], st["place_region"] = f["host"], f["place"]
+        ee = st["exile_event"]
+        st["exile_cites_117"] = bool(ee) and any(self.w.events[x - 1]["key"] == "artifact_corrupted"
+                                                 for x in self.w.events[ee - 1]["causes"])
+        if st["tower"]:
+            st["tower_settlement"] = self.w.monsters.site(st["tower"])["settlement"]
+        return st
+
+    def wild(self, region):
+        return self.most_pop([s["id"] for s in self.w.settlements if s["region"] == region and s["owner_civ"] and
+                              self.live(s["owner_civ"])])
+
+    def place(self, fit, st, Kp):
+        """4.2: P(f), 0 none or not owned by a live realm of the side."""
+        if fit in (0, 1, 6):
+            u = self.realm_place(st["civ"])
+        elif fit == 2:
+            ts = st.get("tower_settlement", 0)
+            u = ts if ts and self.sok(ts) else self.realm_place(st["civ"])
+        elif fit in (3, 4):
+            u = self.realm_place(st["host"]) if st["host"] else self.wild(st["place_region"])
+        elif fit == 5:
+            u = self.wild(st["place_region"])
+        elif fit == 7:
+            u = self.realm_place(st["host"]) if st["host"] else 0
+            if not u:
+                u = self.wild(st["place_region"])
+        else:
+            u = 0
+        if not u:
+            return 0
+        o = self.owner(u)
+        return u if o and self.live(o) and self.of_side(Kp, o) else 0
+
+    def candidate(self, defn, figs, stand, Kp, tried):
+        for word in defn["founders"]:
+            fit = FIT[word]
+            ids = [f for f in figs if f not in self.founders and f not in tried and is_candidate(fit, stand[f], self.t)]
+            if fit in (0, 1, 2, 6):
+                ids = [f for f in ids if self.live(stand[f]["civ"]) and self.of_side(Kp, stand[f]["civ"])]
+            for f in candidate_order(fit, ids, stand):
+                P = self.place(fit, stand[f], Kp)
+                if P:
+                    return f, fit, P
+        return None
+
+    def founding(self, late=False):
+        w, t = self.w, self.t
+        fv = w.figures
+        self.sync_deeds()
+        figs = [f["id"] for f in fv.figs if f["status"] in (1, 2)]
+        stand = {f: self.standing(f) for f in figs}
+        tried = set()
+        Y = w.year
+        for s in range(1, 7):
+            if s in self.kind_g or s not in self.defs:
+                continue
+            defn = self.defs[s]
+            K = SIDE_CODE[defn["side"]]
+            Kp, ren = effective_side(K, self.present)
+            yo, yl = self.E * defn["open_permille"] // 1000, self.E * defn["late_permille"] // 1000
+            if Y < yo:
+                continue
+            F = self.candidate(defn, figs, stand, Kp, tried)
+            if F is not None:
+                tried.add(F[0])
+            if late and F is None and K != 0 and not any(self.live(c) and self.of_side(Kp, c) for c in w.avc()):
+                Kp, ren = 0, 1   # 4.4: no live realm of its side: renegade for life
+                F = self.candidate(defn, figs, stand, Kp, tried)
+                if F is not None:
+                    tried.add(F[0])
+            if Y < yl and not late:
+                if F is None:
+                    continue
+                f, fit, P = F
+                if self.blocked(self.owner(P)):
+                    continue
+                if chance_pm(self.D("hist.guilds.found", s, 0, 0), quiet_p(t["found_permille"], self.L())):
+                    self.found(s, f, fit, P, Kp, ren)
+                continue
+            if F is not None:
+                f, fit, P = F
+                if self.blocked(self.owner(P)):
+                    continue
+                self.found(s, f, fit, P, Kp, ren)
+                continue
+            C = [c for c in w.avc() if self.of_side(Kp, c) and self.cap(c)]
+            if not C:
+                continue
+            pop = {c: sum(self.stl(u)["population"] for u in self.towns_of(c) if self.sok(u)) for c in C}
+            c = weighted_realm(C, pop, self.D("hist.guilds.place", s, 0, 0))
+            if self.blocked(c):
+                continue
+            self.found(s, 0, 8, self.cap(c), Kp, ren)
+
+    def found(self, s, f, fit, P, Kp, ren):
+        """4.5's writes."""
+        w = self.w
+        fv, pan, m = w.figures, w.pantheon, w.monsters
+        defn = self.defs[s]
+        g = len(pan.cults) + 1
+        h = len(m.sites) + 1
+        if fit == 8:
+            f = fv.next_figure_id()
+        st = self.stl(P)
+        c = st["owner_civ"]
+        cause = st["founding_event"] if fit == 8 else self.deed.get(f, fv.fig(f)["start_event"])
+        e = w.append("guild_founded", region=st["region"], settlement=P,
+                     participants=(("guild", FACTION, g), ("founder", FIGURE, f), ("civilization", CIV, c),
+                                   ("settlement", SETTLEMENT, P), ("site", SITE, h)),
+                     values=(fit, ren, s, g % 3), causes=(cause,))
+        if fit == 8:
+            fv.raise_founder(f, c, defn["founder_ages"], e)
+        ck = w.culture[self.civ(c)["culture"]][1]
+        forms = self.cforms.get(ck, {}).get(defn["key"]) or defn["forms"]
+        fr = fv.fig(f)
+        bare = fr["name"] + (" " + pnr.roman(fr["regnal"]) if fr.get("regnal") else "")
+        att = []
+        for tt in range(16):
+            form = forms[self.D("hist.guilds.name", s, tt, 0) % len(forms)]
+            em = defn["emblems"][self.D("hist.guilds.name", s, tt, 1) % len(defn["emblems"])]
+            nm, parts = fill_parts(form, em, st["name"], bare)
+            att.append((nm, parts, em))
+            if nm not in w.registry and not _filtered(parts) and not repeats_word_r2(nm):
+                break
+        name, emblem = pick_name(att, st["name"], w.registry, "guild %s" % defn["key"])
+        w.registry.add(name)
+        x = dict(s=s, K=SIDE_CODE[defn["side"]], Kp=Kp, ren=ren, civ=c, house=h, emblem=emblem, event=e, year=w.year,
+                 step=self.step_no, name=name, founder=f)
+        self.g[g] = x
+        self.kind_g[s] = g
+        hname = self.house_name(g, h, P)
+        self.open_house(h, hname, P, c, e)
+        # a guild entry in the pantheon's faction list (shared ids, 3.2): status 0 so the cult loops (status 1) skip it
+        pan.cults.append(dict(id=g, kind=GUILD_KIND, name=name, god=0, civ=c, founder=f, seat=h, founded=w.year,
+                              event=e, status=0, ended=None, ending_event=0, ending=0, sanctum=0, serial=w.serial,
+                              prophet=False, row=(g, name, GUILD_KIND, c, 0, f, h, w.year, e, None, 0, 0, 1, s)))
+        self.open_chapter(g, P, e)
+        self.founders.add(f)
+        self.log.append((w.year, "founded", s, g, f, fit, P, c, e))
+
+    def house_name(self, g, h, u):
+        w = self.w
+        x = self.g[g]
+        defn = self.defs[x["s"]]
+        place = self.stl(u)["name"]
+        att = []
+        for tt in range(16):
+            form = defn["house_forms"][self.D("hist.guilds.house_name", h, tt, 0) % len(defn["house_forms"])]
+            nm, parts = fill_parts(form, x["emblem"], place)
+            att.append((nm, parts, x["emblem"]))
+            if nm not in w.registry and not _filtered(parts) and not repeats_word_r2(nm):
+                break
+        name, _em = pick_name(att, place, w.registry, "house of guild %s" % defn["key"])
+        w.registry.add(name)
+        return name
+
+
+def _pcr():
+    import p3_conflict_reference as pcr
+    return pcr
+
+
+def faction_rows_with_guilds(pan):
+    """P5-08 9's faction rows with the guild rows (kind 2, subkind s) in id order; a cult row gains subkind 0."""
+    out = []
+    for k in pan.cults:
+        if k.get("kind") == GUILD_KIND:
+            out.append(k["row"])
+        else:
+            out.append((k["id"], k["name"], 1, k["civ"], k["god"], k["founder"], k["seat"], k["founded"], k["event"],
+                        k["ended"], k["ending_event"], k["ending"], k["status"], 0))
+    return out
+
+
+def run_named(path, tname="shipped", root=None):
+    """The 0.37.0 history (the fa_03_serve chain with the guilds) on the geography of `path`, with the guild tuning
+    `tname` (shipped: the root's own; a fixture: its values and windows over the root's)."""
+    global GUILD_OVERRIDE
+    import fa_03_serve as s3
+    import fa_02_faiths_reference as f2
+    root = root or os.path.join(REPO, "game", "data")
+    s3.use_guilds_chain()
+    GUILD_OVERRIDE = None if tname == "shipped" else tuning_named(tname)
+    try:
+        base, blight, rv = f2.data_of_root(root)
+        res = f2.run_world(path, f2.data_036("shipped", base, blight, rv, vassal_root=f2.stripped_root(root)))
+    finally:
+        GUILD_OVERRIDE = None
+    return f2.with_chronology(res)
+
+
+REPLAY_TABLES = ("event", "event_participant", "event_cause", "event_value", "civilization", "settlement",
+                 "settlement_census", "region_control", "relation", "region_name", "beast_population", "monster",
+                 "site", "race_relation", "settlement_race", "faction", "figure", "book", "artifact",
+                 "artifact_holding", "guild_kind")
+
+
+def replay_differences(path, tname="shipped", root=None, file_rows=None):
+    """Every history table of the replay against the world file: ["table T differs at row i: file ..., replay ..."]."""
+    res = file_rows or rows_of_db(path)
+    rep = run_named(path, tname, root)
+    out = []
+    for tb in REPLAY_TABLES:
+        a = [tuple(None if x == -1 else x for x in r) for r in res.get(tb, [])]
+        b = [tuple(None if x == -1 else x for x in r) for r in rep.get(tb, [])]
+        if a != b:
+            i = next((j for j in range(min(len(a), len(b))) if a[j] != b[j]), min(len(a), len(b)))
+            out.append("replay: table %s differs at row %d of %d/%d: file %s, replay %s" % (
+                tb, i, len(a), len(b), a[i] if i < len(a) else None, b[i] if i < len(b) else None))
+    return out, rep
+
+
+# ---------------------------------------------------------------------------
 # Commands
 # ---------------------------------------------------------------------------
 
@@ -1955,7 +2745,7 @@ def _opt(argv, name, default=None):
 
 
 def _paths(argv):
-    skip = {i + 1 for i, a in enumerate(argv) if a in ("--tuning",)}
+    skip = {i + 1 for i, a in enumerate(argv) if a in ("--tuning", "--data")}
     return [a for i, a in enumerate(argv) if not a.startswith("--") and i not in skip]
 
 
@@ -1982,7 +2772,7 @@ def cmd_check_world(argv):
     tname = _opt(argv, "--tuning", "shipped")
     t, win = tuning_named(tname)
     t = dict(defaults(), **t)
-    defs = defs_with(win)
+    defs = defs_for(tname, _opt(argv, "--data"))
     bad = 0
     for path in _paths(argv):
         w = Rows(rows_of_db(path))
@@ -1991,6 +2781,11 @@ def cmd_check_world(argv):
         if "--replay" in argv:
             dp, drawn = draw_problems(w, t, defs)
             probs += dp
+            import time
+            t0 = time.time()
+            rd, _rep = replay_differences(path, tname, _opt(argv, "--data"))
+            probs += rd
+            print("%s: whole-world replay in %.1fs, %d differences" % (path, time.time() - t0, len(rd)))
         print("%s %s: %d problems; %s%s" % (path, tname, len(probs), " ".join("%s=%s" % kv for kv in stats_of_tables(w)),
                                             (" draws " + " ".join("%s=%d" % kv for kv in sorted(drawn.items())))
                                             if drawn else ""))
@@ -2001,8 +2796,8 @@ def cmd_check_world(argv):
 
 
 def cmd_golden(argv):
-    path = argv[0] if argv else GOLDEN
-    text = golden_text()
+    path = argv[0] if argv and not argv[0].startswith("--") else GOLDEN
+    text = golden_text(_opt(argv, "--inputs"))
     if path == "-":
         sys.stdout.write(text)
     else:
@@ -2034,4 +2829,5 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    sys.modules.setdefault("fa_03_guilds_reference", sys.modules["__main__"])
     sys.exit(main(sys.argv[1:]))

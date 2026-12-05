@@ -619,7 +619,7 @@ target_sources(worldgen-tests PRIVATE
 # fa01a file; the formula vectors (golden/fa-01a-vassalage.txt, run before integration) and the invariants of 6 with
 # FA-01 18 on vassalage-small and shipped worlds, I0, determinism and resume in the property file. Names and the
 # switch are in history/fa_01a_api.hpp (UNMAPPED_FA01A_API and generator 0.35.0; until then the cases that need
-# 0.35.0 return at their start). Slow cases in the suite "vassalage-fa01a-slow" (run by slow-vassalage).
+# 0.35.0 return at their start). Slow cases in the suite "vassalage-fa01a-slow" (run by slow-vassalage-c).
 target_sources(worldgen-tests PRIVATE
     history/history_vassalage_fa01a_test.cpp
     history/history_vassalage_fa01a_property_test.cpp
@@ -882,13 +882,16 @@ unmapped_add_doctest_shards(worldgen-tests
     SLOW slow-monsters 600 "*-slow" "*history_monsters_*"
     SLOW slow-markers 1250 "*-slow" "*markers_*"
     SLOW slow-browser 300 "*-slow" "*browser_*"
-    SLOW slow-relations 300 "*-slow" "*history_relations_*"
+    SLOW slow-relations 300 "relations-slow" "*history_relations_*"
+    SLOW slow-relations-b 250 "relations-b-slow" "*history_relations_*"
     SLOW slow-alliances 300 "*-slow" "*history_alliances_*"
     SLOW slow-figures 300 "*-slow" "*history_figures_*"
     SLOW slow-depths 600 "*-slow" "*depths_*"
     SLOW slow-pantheon 600 "*-slow" "*pantheon_*"
     SLOW slow-artifacts 600 "*-slow" "*history_artifacts_*"
-    SLOW slow-vassalage 600 "*-slow" "*history_vassalage_*"
+    SLOW slow-vassalage 600 "vassalage-slow" "*history_vassalage_*"
+    SLOW slow-vassalage-c 600 "vassalage-fa01a-slow" "*history_vassalage_*"
+    SLOW slow-vassalage-b 500 "vassalage-b-slow" "*history_vassalage_*"
     SLOW slow-faiths 600 "*-slow" "*history_faiths_*"
     SLOW slow-guilds 500 "guilds-slow" "*history_guilds_*"
     SLOW slow-guilds-b 450 "guilds-b-slow" "*history_guilds_*"

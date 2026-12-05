@@ -267,6 +267,12 @@ TEST_CASE("P5-03 24.2: invariants on seeds 0 to 9 at 512, 0 to 19 at 1024 and hi
     }
 }
 
+}  // TEST_SUITE
+
+// FA-03 integration part 3: a suite of its own, so that the slow cases run as two CTest entries (slow-relations took
+// 1,005 s under load with the guilds on; worldgen/tests/CMakeLists.txt, slow-relations and slow-relations-b).
+TEST_SUITE("relations-b-slow" * doctest::skip()) {
+
 TEST_CASE("P5-03 7.4 I0 on seeds 2 to 4 at 512 and 0 to 4 at 1024") {
     for (const std::uint64_t seed : {2U, 3U, 4U}) {
         CAPTURE(seed);

@@ -380,8 +380,12 @@ TEST_CASE("P3-06 21.6 order (Q4, 7.8): aim before the quiet ending by the score;
     Tally aim, lost;
     for (const char* name : order_cases()) {
         CAPTURE(std::string(name));
-        const Result ra = probe_run(conflict_test::stress_content(), stress_inputs(name, conflict_test::stress_content()), h::Step::q4, Mode::aim);
-        aim.add(check_endings(ra, Mode::aim, h::Step::q4));
+        // FA-03 integration part 3: the guilds moved the stress worlds and the shipped content's Q4 aim checks fell to
+        // one; the worn and bled contents of the T6 case are searched for further witnesses
+        for (const wd::ContentSet* content : {&conflict_test::stress_content(), &worn_content(), &bled_content()}) {
+            const Result ra = probe_run(*content, stress_inputs(name, *content), h::Step::q4, Mode::aim);
+            aim.add(check_endings(ra, Mode::aim, h::Step::q4));
+        }
         const Result rl = probe_run(conflict_test::stress_content(), stress_inputs(name, conflict_test::stress_content()), h::Step::q4, Mode::lost);
         lost.checked += check_endings(rl, Mode::lost, h::Step::q4).checked;
     }

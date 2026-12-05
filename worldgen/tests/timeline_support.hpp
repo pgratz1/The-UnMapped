@@ -25,7 +25,6 @@
 
 #include <toml.hpp>
 
-#include "guilds_off.hpp"
 #include "db_test_support.hpp"
 #include "history_report_fixture.hpp"
 #include "worldgen/core/hash.hpp"
@@ -229,7 +228,7 @@ inline const wd::ContentSet& shipped() {
     static const wd::ContentSet c = [] {
         auto r = wd::load_content(wd::builtin_kinds(), fs::path(UNMAPPED_TEST_SOURCE_ROOT) / "game" / "data");
         REQUIRE_MESSAGE(r.ok(), "game/data does not load");
-        return fa03_off::guilds_off(std::move(*r.value));   // FA-03 integration part 2
+        return std::move(*r.value);
     }();
     return c;
 }

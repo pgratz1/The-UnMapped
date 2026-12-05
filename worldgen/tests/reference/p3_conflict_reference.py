@@ -936,6 +936,12 @@ class World(pp.World):
             import p5_08_pantheon_reference as p508
             self.pantheon = p508.Pantheon(self, dat, inp)
             self.divine = self.pantheon
+        # FA-03 3.1: the guilds after the pantheon, before the artifacts (fa_03_guilds_reference.Guilds), when the run's
+        # data carry the guild data (fa_03_serve.attach_guilds at 0.37.0)
+        self.guilds = None
+        if conflict and self.pantheon is not None and getattr(dat, "guilds", None) is not None:
+            import fa_03_guilds_reference as f03
+            self.guilds = f03.Guilds(self, dat, inp)
         # P5-11: the artifacts subsystem, installed last (p5_11_artifacts_reference.Artifacts); its ArtifactView read
         # by conflict and the monsters (7.1, 7.2); None: no view (every read 0)
         self.artifacts = None
@@ -974,6 +980,8 @@ class World(pp.World):
             self.figures.t4()                # T4: figures (after relations; alliances has no T4)
         if self.pantheon is not None:
             self.pantheon.t4()               # T4: pantheon (P5-08 6.12 item 3: last)
+        if self.guilds is not None:
+            self.guilds.t4()                 # T4: guilds (FA-03 3.1: after the pantheon)
         if self.artifacts is not None:
             self.artifacts.step("T4")        # T4: artifacts (P5-11 6.1: last)
         self.begin()                         # T5
@@ -996,6 +1004,8 @@ class World(pp.World):
             self.figures.t6()                # T6: figures (after alliances)
         if self.pantheon is not None:
             self.pantheon.t6()               # T6: pantheon, the finish (P5-08 6.10, integration E3)
+        if self.guilds is not None:
+            self.guilds.t6()                 # T6: guilds (FA-03 3.1: only in E - 1)
         if self.artifacts is not None:
             self.artifacts.step("T6")        # T6: artifacts (P5-11 6.1: last)
         self.begin()                         # T7
@@ -1033,6 +1043,8 @@ class World(pp.World):
             self.figures.q4()               # Q4: figures (after alliances)
         if self.pantheon is not None:
             self.pantheon.q4()              # Q4: pantheon (after figures)
+        if self.guilds is not None:
+            self.guilds.q4()                # Q4: guilds (FA-03 3.1)
         if self.artifacts is not None:
             self.artifacts.step("Q4")       # Q4: artifacts (P5-11 6.1: last)
 

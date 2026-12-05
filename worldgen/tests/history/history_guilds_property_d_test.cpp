@@ -28,10 +28,12 @@ TEST_CASE("FA-03 18.3: guilds-forced seed 0 and the renegade case at 512") {
     const auto f = fa03_prop::check_world(fa03api::generated(0, 512, fa03api::forced_content(), "forced"),
                                           fa03api::forced_content(), "guilds-forced seed 0");
     MESSAGE("forced paths:" << fa03_prop::joined(fa03_prop::paths_of(f)));
+    fa03_prop::golden_case("guilds-forced-0-512", f);   // 18.3
     // 18.3 `renegade`: no dark race present, so the war band and the coven are renegade (G-R2): founded with renegade
     // 1 among bright realms, and never in the end sweep (8; violations() checks both)
     const std::string path = fa03api::generated_races(0, 512, fa03api::small_content(), "renegade", "human,elf");
     const auto w = fa03_prop::check_world(path, fa03api::small_content(), "renegade seed 0");
+    fa03_prop::golden_case("renegade-0-512", w);   // 18.3
     std::int64_t ren = 0;
     for (const std::int64_t e : w.of("guild_founded")) {
         const std::int64_t s = w.val(e, "guild_kind");
@@ -69,6 +71,7 @@ TEST_CASE("FA-03 15 item 12 (I0): with `zero` the guilds write nothing and the h
     for (const auto& [fid, fr] : w.w.figure) CHECK(fa03_check::I(*fr, 3) != fa03_check::FOUNDER);
     // the guild_kind rows are written whenever the stage runs (12.1)
     CHECK(w.gkind.size() == 6U);
+    fa03_prop::golden_case("zero-0-512", w);   // 18.3
     const std::string without = fa03api::world_without_guilds(0, 512, fa03api::zero_content(), "zero-without");
     if (without.empty()) {
         MESSAGE("I0: no world without GuildsSubsystem (integration seam world_without_guilds): comparison not run");
@@ -87,6 +90,13 @@ TEST_CASE("FA-03 18.2 item 17 (slow): shipped at 1024, seeds 0 to 9") {
         fa03_prop::check_world(fa03api::generated(seed, 1024, fa03api::shipped(), "shipped"), fa03api::shipped(),
                                "shipped 1024 seed " + std::to_string(seed));
     }
+}
+
+TEST_CASE("FA-03 18.3 (slow): the golden case shipped-42-1024") {
+    FA03_REQUIRE_INTEGRATED();
+    const auto w = fa03_prop::check_world(fa03api::generated(42, 1024, fa03api::shipped(), "shipped"),
+                                          fa03api::shipped(), "shipped 1024 seed 42");
+    fa03_prop::golden_case("shipped-42-1024", w);
 }
 
 TEST_CASE("FA-03 18.2 item 17 (slow): shipped at 1024, seeds 10 to 19") {

@@ -4,7 +4,9 @@
 //   - the streams and kinds lines against the spec's names, the fixture files' hashes and the six definitions of
 //     10.2 (run before integration);
 //   - the shipped data's definitions against 10.2 (after integration; a calibrated window is reported, not failed).
-// The world cases of the golden file are PENDING (they need a whole-chain replay, notes F-T1).
+// The world cases of the golden file are recorded by the reference's whole-world replay (integration part 3); their
+// stat lines are compared with the C++ worlds by fa_03_property_common.hpp's golden_case (property parts a, b, d and
+// the slow suite), their table hashes by the reference itself (`check-world --replay`, `golden - --inputs DIR`).
 
 #include <doctest/doctest.h>
 

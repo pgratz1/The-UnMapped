@@ -290,9 +290,13 @@ TEST_CASE("P5-11 14 I2 (r3): with corrupt_bearer_permille 0 no kind 118, no M15 
         CHECK(p511_check::stat(w, "evil_taken_up_by_heroes") == 0);
         CHECK(p511_check::stat(w, "sacks_by_corrupted") == 0);
         CHECK(p511_check::violations(w, p511_check::tuning_of(c)) == std::vector<std::string>{});
+        // no outlaw: a hero in the wilds needs a 118; FA-03 integration part 3: a hero exiled by a ruler's dark deed
+        // (P5-11b deed 6, kind 82 `driven`) is also of status 2, and the moved worlds hold one
+        std::set<std::int64_t> exiled;
+        for (const std::int64_t e : w.of("exiled")) exiled.insert(w.one(e, "figure"));
         for (const auto& [f, r] : w.base.figure) {
             CAPTURE(f);
-            if (I(*r, 3) == 4) CHECK(I(*r, 14) != 2);   // no outlaw: a hero in the wilds needs a 118
+            if (I(*r, 3) == 4 && exiled.count(f) == 0U) CHECK(I(*r, 14) != 2);
         }
     }
 }

@@ -83,7 +83,11 @@ const Base& base() {
             }
             for (const auto& [c, row] : w.base.civ) {
                 (void)row;
-                if (x.other_civ == 0 && c != x.row_v && c != x.row_o) x.other_civ = c;
+                // a realm that is never a vassal (FA-03 integration part 3: with guilds the first realm not of the
+                // closed row's pair could itself be a vassal of the tribute's receiver, so V5 found it in a bond)
+                bool vassal = false;
+                for (const auto* r : w.vassal) vassal = vassal || I(*r, 1) == c;
+                if (x.other_civ == 0 && c != x.row_v && c != x.row_o && !vassal) x.other_civ = c;
             }
             const std::int64_t k = (x.sub0 != 0) + (x.sub1 != 0) + (x.trib != 0) + (x.joined != 0) +
                                    (x.refused_counted != 0) + (x.rebelled != 0) + (x.freed2 != 0) + (x.absorbed != 0) +

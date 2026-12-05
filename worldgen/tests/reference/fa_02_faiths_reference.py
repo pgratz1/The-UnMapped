@@ -1345,7 +1345,7 @@ def rulers_corrupted_by_faith(w):
 def following_word_at(w, k, y):
     """13.2: 0 none, 1 religion, 2 cult, 3 hidden cult, 4 ended."""
     f = w.faction.get(k)
-    if f is None or y < f[7]:
+    if f is None or y < f[7] or (len(f) > 13 and f[2] != 1):   # FA-03 13.2: a guild (kind 2) is no following
         return 0
     if f[12] == ENDED and f[9] is not None and y >= f[9]:
         return 4

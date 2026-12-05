@@ -36,7 +36,7 @@ const Base& base() {
             const p508_check::World w = pantheon_prop::rows_of(path);
             Base x;
             for (const auto& [k, f] : w.faction) {
-                if (x.faction == 0) x.faction = k;
+                if (x.faction == 0 && I(*f, 2) == 1) x.faction = k;   // a cult (FA-03: guilds are factions of kind 2)
                 if (I(*f, 12) == p508api::STATUS_HIDDEN && x.hidden_faction == 0) x.hidden_faction = k;
             }
             for (const auto& [s, r] : w.site) {

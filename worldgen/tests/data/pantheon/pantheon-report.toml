@@ -6,7 +6,9 @@ base = "pantheon-small"
 # FA-02 integration part 2 (0.36.0): "certain act", "stir" and "ended suppressed" no longer happen on seed 19 (the
 # faith rules move the world); they stay covered by pantheon-activity-7, pantheon-cults-0, pantheon-flare and
 # pantheon-followups-13.
-paths = ["flare", "tower_taken_up", "tower_abandoned", "hidden", "ended fell", "cult_spread", "cult_adopted"]
+# FA-03 integration part 3 (0.37.0 with guilds): "flare" no longer happens on seed 19; it stays covered by
+# pantheon-flare.
+paths = ["tower_taken_up", "tower_abandoned", "hidden", "ended fell", "cult_spread", "cult_adopted"]
 
 [monsters]
 deep_years = [5, 10, 20]

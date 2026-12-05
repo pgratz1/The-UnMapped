@@ -117,7 +117,10 @@ TEST_SUITE("history-slow" * doctest::skip()) {
 // P5-11 (generator 0.31.0, integration part 2): seed 24 has none any more; of the 1024 turbulent seeds 0 to 39, seeds 6,
 // 12, 19 and 20 have one each (CLI worlds, searched by this rule); seed 6's is region_ceded e614 of region 41 in 4947,
 // colony e612.
-TEST_CASE("P3-06 r13 20.27 items 7, 8: 1024 turbulent seed 6, a colony founded in the step of a cession passes to the winner") {
+// FA-03 (generator 0.37.0, integration part 3: guilds on): seed 6 has none any more; of the 1024 turbulent seeds 0 to
+// 39, seeds 12, 19 and 23 have one or two (CLI worlds on game/data, found by scanning the history tables by this rule);
+// seed 19's is region_ceded e146 of region 14 in 2448, colony e144.
+TEST_CASE("P3-06 r13 20.27 items 7, 8: 1024 turbulent seed 19, a colony founded in the step of a cession passes to the winner") {
     // 20.27 item 7 at 0.19.0 (the 0.18.0 case, 2048 seed 3's s240, no longer occurs; P3-10 integration; the first
     // round's 1024 seed 36 case, e310, no longer occurs with the second round's rules, and no 1024 default world
     // of seeds 0 to 160 has one): the reference (p3_conflict_reference.py check-world, table for table on this
@@ -143,11 +146,11 @@ TEST_CASE("P3-06 r13 20.27 items 7, 8: 1024 turbulent seed 6, a colony founded i
     // to 30, seed 12 has two (region_ceded e1986 of region 9 in 5108, colony e1984, s127; e2403 of region 9 in 5308,
     // colony e2401, s134) and seed 24 one (e1356 of region 14 in 5109, colony e1354, s95) (C++ worlds, searched by
     // this test's rule).
-    static dbtest::TempDir dir("balance-golden-1024-turbulent-6");
+    static dbtest::TempDir dir("balance-golden-1024-turbulent-19");
     chrono_api::Params hp;
     hp.intensity = "turbulent";
-    const std::string path = dir.file("turbulent-6-1024.db");
-    REQUIRE(worldgen::generate_world(chrono_test::world_params(6, 1024, hp, shipped()), shipped(), path,
+    const std::string path = dir.file("turbulent-19-1024.db");
+    REQUIRE(worldgen::generate_world(chrono_test::world_params(19, 1024, hp, shipped()), shipped(), path,
                                      worldgen::db::Overwrite::refuse)
                 .ok());
     const db::WorldReader r = open_world(path);
