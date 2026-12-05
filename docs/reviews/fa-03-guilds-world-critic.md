@@ -70,3 +70,23 @@ Connections exist but are thin. Founders connect (exile, tower, general). Drivin
 7. **Data.** Raise the weight of the exile, forsworn and butcher founders, and define the `renegade` header so it counts them (F2).
 8. **Rule.** Let guilds be causes: assassination, a suppressed cult's hiding, a figure's rise (F8).
 9. **Data.** Cut the hidden guilds' link spread so that they are in about half the realms, not all (F6).
+
+## Second read after recalibration (2026-12-05)
+
+Same 16 worlds (seeds 0 to 11, 120, 137, 158, 171 at 1024, default), final tuning, replay build. Output in `~/.cache/the-unmapped/out/fa-03-critic2/` (`s<seed>.summary.txt`, `.full.txt`).
+
+**Verdict: acceptable to merge.** The guilds now read as institutions of the middle and late ages instead of a late afterthought. What is left is wording and thin consequences, for FA-03a.
+
+**1. F1, founding years (96 guilds).** Min / median / max per kind: Company 2290 / 3096 / 3924; College 2124 / 3384 / 4822; Warband 2302 / 3679 / 4215; Coven 3734 / 4662 / 4691; Thieves 2143 / 4502 / 4524; Assassins 3472 / 4802 / 4824. None after 5000 (was 31 founders in 5520 to 5580). 20 of 96 before 3000. Founders of record are still 47 of 96 and still bunch, now on six clean years: 3920 to 3924 (4), 4200 to 4215 (7), 4500 to 4524 (9), 4650 to 4691 (14), 4800 to 4824 (13). One per kind, as designed, so the clusters follow the kind, not the world. A guild founded in 4800 is 1,200 years old at the end, which reads as old. The pair Coven and Assassins in the same few decades still happens.
+
+**2. Founders.** Fits: record 47, general 21, caster 15, exile 7, butcher 5, forsworn 1. Companies: 12 general, 4 record. Warbands 9 general, 7 record. Sameness is visible: 10 of 16 Company lines are "gathering the veterans of its campaigns", and three of four sampled Warbands too. Record founders still get a bare line ("Snaneenk founded the Gnawed Bone Warband.", "Gogeek founded the Black School of Zixnub."). Thieves: 9 record, 7 exile. Assassins: 10 record, 5 butcher, 1 forsworn.
+
+**3. Notes.**
+- F2: better. 7 exile-founded thieves (was 16 of 16), 1 forsworn, 5 butchers. The header still reads "renegade 0" in 16 of 16 summaries, and every `guild_founded` carries `renegade=0`: same bug.
+- F3: 46 `how=4` chapter lines in 5999 (was 60); seed 8 has 10, seed 2 6, seed 9 6, seed 7 5. Slightly better, same problem.
+- F4: worse in reach, same in wording: 5 drivings-out in 5 of 16 worlds (was 3 in 3), motives 1 (2) and 2 (3), no "just". No line names a town (no `settlement` value). 0 returns; one early (2874, seed 171) had time to return and did not.
+- F5: 23 moves in 9 worlds (was 36 in 11); 15 "left the ruins of". Worst chain: seed 137, 8 moves in 5462 to 5474 (four pairs, two guilds moving together within 12 years). Better, but that chain stays.
+
+**4. New.** Summary coverage of `guild_founded` is lumpy: 6 lines in 12 worlds, 0 in seeds 5 and 9, 1 in seeds 7 and 10; only 12 move and driving-out lines in all 16 summaries. Company, Warband and Assassin names repeat across worlds ("Black Boar Company" twice, "Silent Blade" three times). Nothing wrong with the new windows themselves.
+
+**Still standing for FA-03a:** the `renegade` header and field (F2), end-of-age batching (F3), a town on the driving-out line and a returns path (F4), chains of house moves (F5), F6 to F9 unchanged by the retuning (chapter reach of thieves and assassins, name pools, guild events with no later consequences, summary salience). Founding-line variety for records is new.
