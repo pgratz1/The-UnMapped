@@ -369,7 +369,8 @@ TEST_CASE("P3-01 8.1 test 1: game/data and the two fixture roots hold the listin
         // worldgen/tests/data/geo-small/": byte for byte, file by file.
         // P3-08 (0.17.0): name_filters/ and placenames/ too (P3-02 r5 11.2, P1-06 r3 4.1).
         // P5-02 4.1, 4.2 (0.23.0): beasts/ and monsters/ too.
-        for (const char* d : {"races", "cultures", "history", "name_filters", "placenames", "beasts", "monsters", "gods", "artifacts"}) {
+        for (const char* d : {"races", "cultures", "history", "name_filters", "placenames", "beasts", "monsters", "gods", "artifacts",
+                              "guilds"}) {   // FA-03 10.2: guilds/ too
             const wd::MemoryDirectory shipped = directory_from_disk(source_root() / "game" / "data", d);
             const wd::MemoryDirectory copy = directory_from_disk(source_root() / base, d);
             REQUIRE(copy.entries.size() == shipped.entries.size());
@@ -604,6 +605,7 @@ TEST_CASE("P3-01 3 race_order_dense: against the directory, naming the smallest 
         history_data::add_pantheon_files(f);   // P5-08 4.1, 4.2: the kind god and history.pantheon
         history_data::add_artifact_files(f);   // P5-11: the kind artifact and history.artifacts
         f["history/vassalage.toml"] = std::string(history_data::VASSALAGE_TOML);   // FA-01 13.2
+        history_data::add_guild_files(f);   // FA-03 10.2, 10.4: the kind guild and history.guilds
         at_directory(only_error(load(f)), "races", "race_order_dense", "race",
                      "orders must be 1 to 1 without gaps; 1 is missing");
     }
@@ -635,6 +637,7 @@ TEST_CASE("P3-01 3 race_order_dense: against the directory, naming the smallest 
         history_data::add_pantheon_files(f);   // P5-08 4.1, 4.2: the kind god and history.pantheon
         history_data::add_artifact_files(f);   // P5-11: the kind artifact and history.artifacts
         f["history/vassalage.toml"] = std::string(history_data::VASSALAGE_TOML);   // FA-01 13.2
+        history_data::add_guild_files(f);   // FA-03 10.2, 10.4: the kind guild and history.guilds
         const Load l = load(f);
         INFO(dump(l));
         CHECK(l.ok());
@@ -1405,6 +1408,7 @@ TEST_CASE("P3-01 4, P3-02 3: the culture_naming record's grammars, lengths and n
     // Every naming field is required; no other key; reported at the naming table.
     for (const std::string_view field : history_data::naming_fields()) {
         CAPTURE(std::string(field));
+        if (field == "guild_forms") continue;   // FA-03 10.3: optional (absent: the definitions' forms)
         std::string text = history_data::culture_toml(history_data::culture_listings()[1]);
         const std::size_t at = text.find("\n" + std::string(field) + " = ") + 1;
         REQUIRE(at != 0U);

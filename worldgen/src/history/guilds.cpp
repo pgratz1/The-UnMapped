@@ -910,6 +910,12 @@ void GuildsSubsystem::house_moves(StepContext& ctx) {
             if (best == 0) {
                 continue;  // no live realm at all: the rule waits
             }
+            // Integration L-G9: the fallback may land on a town that already holds an open chapter of g (one 5.1
+            // has not closed, U having refused it: not visible, an owner that is not live or not of the side, a
+            // closing that waits); the house then moves into that chapter and opens none (opened 0), as G12 reads.
+            if (chapters_.count({g, best}) != 0) {
+                opened = 0;
+            }
         }
         const std::int64_t owner = state.settlement(best).owner_civ;
         if (!budget(ctx, owner)) {

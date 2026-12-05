@@ -13,6 +13,7 @@
 #include "worldgen/history/artifacts.hpp"
 #include "worldgen/history/vassalage.hpp"
 #include "worldgen/history/figures.hpp"
+#include "worldgen/history/guilds.hpp"
 #include "worldgen/history/monsters.hpp"
 #include "worldgen/history/pantheon.hpp"
 #include "worldgen/history/renaming.hpp"
@@ -1977,6 +1978,9 @@ struct ConflictConfig {
     // FA-01 2.1, 2.3 (0.34.0): vassalage after the alliances, in the full configuration only, as the history stage
     // installs it (its seams in conflict, the alliances, the figures and the artifacts)
     std::unique_ptr<worldgen::history::VassalageSubsystem> vassalage;
+    // FA-03 3.1, 3.2 (0.37.0): the guilds after the pantheon and before the artifacts, in the full configuration
+    // only, as the history stage installs them
+    std::unique_ptr<worldgen::history::GuildsSubsystem> guilds;
     bool default_interventions = true;
 
     // with_relations defaults to with_monsters: the full configuration of the history stage (0.24.0), or P5-02's
@@ -2024,6 +2028,14 @@ struct ConflictConfig {
                 pantheon->set_conflict(pair->sub.get());
                 pair->peoples.sub->set_divine(pantheon.get());
                 pair->sub->set_divine(pantheon.get());
+                pantheon->set_vassals(vassalage.get());   // FA-02 2.2, as the history stage sets it
+                guilds = std::make_unique<worldgen::history::GuildsSubsystem>(*pair->peoples.sub, c);
+                guilds->set_figures(figures.get());
+                guilds->set_pantheon(pantheon.get());
+                guilds->set_sites(monsters.get());
+                guilds->set_alliances(alliances.get());
+                guilds->set_vassals(vassalage.get());
+                guilds->set_conflict(pair->sub.get());
                 artifacts = std::make_unique<worldgen::history::ArtifactsSubsystem>(*pair->peoples.sub, c);
                 pair->sub->set_artifacts(artifacts.get());
                 monsters->set_artifacts(artifacts.get());
@@ -2062,6 +2074,7 @@ struct ConflictConfig {
         if (vassalage) c.subsystems.push_back(vassalage.get());   // FA-01 2.1
         if (figures) c.subsystems.push_back(figures.get());
         if (pantheon) c.subsystems.push_back(pantheon.get());
+        if (guilds) c.subsystems.push_back(guilds.get());   // FA-03 3.1
         if (artifacts) c.subsystems.push_back(artifacts.get());   // P5-11 6.10 item 3
         for (const auto& s : after) c.subsystems.push_back(s.get());
         c.tension.push_back(pair->tension());
@@ -2104,6 +2117,7 @@ struct ConflictConfig {
             r.artifacts = artifacts->artifact_rows();
             r.artifact_holdings = artifacts->artifact_holding_rows();
         }
+        if (guilds) r.guild_kinds = guilds->guild_kind_rows();   // FA-03 12.1
         return eng::tables_of(r);
     }
 };

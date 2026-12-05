@@ -37,7 +37,8 @@ TEST_CASE("P5-08 14 I0: act_permille 0 and flare_permille 0: no act, no cult, no
             CAPTURE(key);
             if (id <= p508api::K_SUPPRESSED) CHECK(w.of(key).empty());
         }
-        CHECK(w.rows("faction").empty());
+        // FA-03 12.1, 15 item 11: the guilds (faction kind 2) are not the pantheon's; no cult (kind 1) is founded
+        for (const auto& f : w.rows("faction")) CHECK(p508_check::I(f, 2) != 1);
         for (const auto& [k, v] : p508_check::stats(w)) {
             if (k == "divine_flares" || k == "cults_founded" || k == "divine_acts") CHECK(v == 0);
         }

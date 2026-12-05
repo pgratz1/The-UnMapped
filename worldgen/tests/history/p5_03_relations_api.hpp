@@ -309,10 +309,14 @@ inline wd::ContentSet figures_zero_of(const wd::ContentSet& base0) {
     const wd::ContentSet art = with_history(pan, "artifacts", {{"occasions", wd::Value::array({})}});
     // FA-01 (0.34.0), 13.2 and I0 of 18: vassalage with every rule off (the gates of 3.1 A6, 3.2 B5, 5.1 R4, 6.2,
     // 6.3 and 6.4 at 0; no bond is ever made), since the configurations "without" a subsystem install no vassalage.
-    return with_history(art, "vassalage",
-                        {{"vassals_max", V(0)}, {"submit_permille", V(0)}, {"threat_permille", V(0)},
-                         {"rebel_permille", V(0)}, {"weak_force_permille", V(0)}, {"release_permille", V(0)},
-                         {"absorb_permille", V(0)}});
+    const wd::ContentSet vas =
+        with_history(art, "vassalage",
+                     {{"vassals_max", V(0)}, {"submit_permille", V(0)}, {"threat_permille", V(0)},
+                      {"rebel_permille", V(0)}, {"weak_force_permille", V(0)}, {"release_permille", V(0)},
+                      {"absorb_permille", V(0)}});
+    // FA-03 (0.37.0), 10.4 and I0 of 15 item 12: the guilds off, since the configurations "without" a subsystem
+    // install no guilds.
+    return with_history(vas, "guilds", {{"enabled", V(0)}});
 }
 inline wd::ContentSet alliances_zero_of(const wd::ContentSet& base) {
     return figures_zero_of(without_origin_allies(

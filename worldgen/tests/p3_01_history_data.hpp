@@ -658,6 +658,11 @@ events = [
   { kind = "cult_hidden", salience = 20, template = "{telling?Driven from the temples of|Put down by|Outlawed by} {civilization}, the faithful of {faction} {telling?went into hiding in|kept their rites in secret in|gathered in hidden rooms of} {settlement}." },
   { kind = "faith_changed", salience = 50, template = "{civilization}{civilization:under} {telling?turned from|forsook|put aside} {former} and took {faction} as the faith of the realm{overlord?, as its overlord had|}." },
   { kind = "cult_uncovered", salience = 40, template = "{civilization}{civilization:under} {telling?uncovered|rooted out|broke} the hidden faithful of {faction} in {settlement} and drove them out{refuge?; they scattered into the wild|; they fled into the wild and made a hidden camp there|; they fled to their brethren hidden in the wild}." },
+  # FA-03 11.2: kinds 132 to 135, the guilds.
+  { kind = "guild_founded", salience = 60, template = "{telling?In|At|Within} {settlement} of {civilization}{civilization:under}, {founder} founded {guild}{fit?, gathering the veterans of its campaigns|, gathering the hunters of monsters|, from among the students of its tower|, in the bitterness of exile|, far from home|, an outlaw with blood on its hands|, with the butchers of its wars|, cast out by a dark ruler|}{renegade?, a renegade among its own people|}." },
+  { kind = "chapter_opened", salience = 10, template = "{guild} {how?opened a further house|came|was heard of by word and came|followed the court and opened a house|had a house by the end of the age} in {settlement} of {civilization}{@causes:trade_opened=the roads of trade,alliance_formed=the bonds of alliance,vassal_submitted=the bonds of fealty| along |}." },
+  { kind = "guild_driven_out", salience = 55, template = "{motive?Under a just ruler|Its ruler's heart darkened|At war with the realm that founded it}, {civilization}{civilization:under} {telling?drove out|banished|closed the houses of} {guild}." },
+  { kind = "guild_house_moved", salience = 45, template = "{guild} {how?left the ruins of|left|was driven from} {from_settlement} and {telling?raised a new house|moved its house|made its seat} in {settlement} of {civilization}." },
 ]
 )";
 
@@ -2215,6 +2220,144 @@ rebel_defiant_permille = 700
 call_resent_years = 100
 release_reason_years = 100
 )";
+// FA-03 10.2, 10.4 (generator 0.37.0): the six guild definitions and history.guilds, copies of game/data.
+inline constexpr std::string_view GUILDS_TOML = R"(# The six guilds (spec FA-03 10.4). Generator 0.37.0. Interim starting values,
+# to calibrate (FA-03 16.3).
+[history.guilds]
+enabled = 1
+found_permille = 4
+founder_skill_min = 780
+founder_battles_min = 3
+founder_slain_min = 1
+grow_permille = 8
+realm_chapters_max = 3
+reopen_years = 100
+spread_permille = 12
+spread_step_max = 2
+word_permille = 2
+word_years = 300
+drive_permille = 2
+drive_motive_permille = { just = 1000, dark = 2000, war = 1500 }
+return_years = 300
+)";
+inline constexpr std::string_view GUILD_ASSASSINS_TOML = R"(# FA-03 10.2 (generator 0.37.0): one of the six guilds. Interim values; the
+# windows are to calibrate (FA-03 16.3).
+[guild.assassins]
+order = 6
+title = "Assassins' guild"
+noun = "guild"
+side = "both"
+work = "Killing for pay"
+hidden = 1
+founders = ["forsworn", "butcher", "deed_exile"]
+founder_ages = "hero"
+min_kind = 4
+open_permille = 350
+late_permille = 800
+forms = ["The {emblem}", "The House of the {emblem}", "The {emblem} Brotherhood"]
+emblems = ["Black Lily", "Silent Blade", "Last Breath", "Red Thread", "Pale Hand", "Hidden Thorn", "Cold Kiss", "Long Night"]
+house_forms = ["The {emblem} Hall", "The Quiet House of the {emblem}"]
+)";
+inline constexpr std::string_view GUILD_COLLEGE_TOML = R"(# FA-03 10.2 (generator 0.37.0): one of the six guilds. Interim values; the
+# windows are to calibrate (FA-03 16.3).
+[guild.college]
+order = 2
+title = "College of mages"
+noun = "college"
+side = "bright"
+work = "Study and teaching of magic, spell research"
+hidden = 0
+founders = ["tower_caster"]
+founder_ages = "caster"
+min_kind = 4
+open_permille = 250
+late_permille = 700
+forms = ["The College of the {emblem}", "The {emblem} College", "The Collegium of {place}"]
+emblems = ["Seventh Star", "Silver Key", "Open Eye", "Azure Flame", "Quiet Lamp", "Ninefold Ring", "White Quill", "Moon Gate"]
+house_forms = ["The House of the {emblem}", "The {emblem} Schola"]
+)";
+inline constexpr std::string_view GUILD_COMPANY_TOML = R"(# FA-03 10.2 (generator 0.37.0): one of the six guilds. Interim values; the
+# windows are to calibrate (FA-03 16.3).
+[guild.company]
+order = 1
+title = "Company of arms"
+noun = "company"
+side = "bright"
+work = "Fighting for hire, guarding, hunting monsters"
+hidden = 0
+founders = ["general", "hero"]
+founder_ages = "general"
+min_kind = 3
+open_permille = 200
+late_permille = 650
+forms = ["The Company of the {emblem}", "The {emblem} Company", "The Free Company of {place}"]
+emblems = ["Grey Shield", "Iron Banner", "Red Lance", "Silver Spur", "Broken Spear", "White Hart", "Black Boar", "Golden Helm"]
+house_forms = ["The Hall of the {emblem}", "The {emblem} Hall"]
+)";
+inline constexpr std::string_view GUILD_COVEN_TOML = R"(# FA-03 10.2 (generator 0.37.0): one of the six guilds. Interim values; the
+# windows are to calibrate (FA-03 16.3).
+[guild.coven]
+order = 4
+title = "Dark college"
+noun = "coven"
+side = "dark"
+work = "Study of dark magic, curses and binding"
+hidden = 0
+founders = ["tower_caster"]
+founder_ages = "caster"
+min_kind = 4
+open_permille = 250
+late_permille = 700
+forms = ["The Coven of the {emblem}", "The {emblem} Circle", "The Black School of {place}"]
+emblems = ["Withered Hand", "Green Flame", "Hollow Moon", "Bone Crown", "Weeping Eye", "Seventh Curse", "Smoking Mirror", "Grey Rot"]
+house_forms = ["The {emblem} Hollow", "The Den of the {emblem}"]
+)";
+inline constexpr std::string_view GUILD_THIEVES_TOML = R"(# FA-03 10.2 (generator 0.37.0): one of the six guilds. Interim values; the
+# windows are to calibrate (FA-03 16.3).
+[guild.thieves]
+order = 5
+title = "Thieves' guild"
+noun = "guild"
+side = "both"
+work = "Theft, smuggling, information"
+hidden = 1
+founders = ["exiled_claimant", "exile"]
+founder_ages = "hero"
+min_kind = 3
+open_permille = 300
+late_permille = 750
+forms = ["The {emblem}", "The Brotherhood of the {emblem}", "The {emblem} of {place}"]
+emblems = ["Velvet Glove", "Quiet Feet", "Open Door", "Grey Cloak", "Silent Key", "Crooked Coin", "Night Market", "Soft Step"]
+house_forms = ["The {emblem} Cellar", "The Back Room of the {emblem}"]
+)";
+inline constexpr std::string_view GUILD_WARBAND_TOML = R"(# FA-03 10.2 (generator 0.37.0): one of the six guilds. Interim values; the
+# windows are to calibrate (FA-03 16.3).
+[guild.warband]
+order = 3
+title = "War band"
+noun = "band"
+side = "dark"
+work = "Fighting for hire, raiding, hunting monsters"
+hidden = 0
+founders = ["general", "hero"]
+founder_ages = "general"
+min_kind = 3
+open_permille = 200
+late_permille = 650
+forms = ["The {emblem} Band", "The Horde of the {emblem}", "The {emblem} Warband"]
+emblems = ["Red Fang", "Broken Skull", "Black Hand", "Bloody Axe", "Iron Tusk", "Burning Eye", "Crow Banner", "Gnawed Bone"]
+house_forms = ["The {emblem} Pit", "The Camp of the {emblem}"]
+)";
+inline void add_guild_files(std::map<std::string, std::string>& f) {
+    f["history/guilds.toml"] = std::string(GUILDS_TOML);
+    f["guilds/assassins.toml"] = std::string(GUILD_ASSASSINS_TOML);
+    f["guilds/college.toml"] = std::string(GUILD_COLLEGE_TOML);
+    f["guilds/company.toml"] = std::string(GUILD_COMPANY_TOML);
+    f["guilds/coven.toml"] = std::string(GUILD_COVEN_TOML);
+    f["guilds/thieves.toml"] = std::string(GUILD_THIEVES_TOML);
+    f["guilds/warband.toml"] = std::string(GUILD_WARBAND_TOML);
+}
+
 inline void add_artifact_files(std::map<std::string, std::string>& f) {
     f["history/artifacts.toml"] = std::string(ARTIFACTS_TOML);
     f["artifacts/axe.toml"] = std::string(ARTIFACT_AXE_TOML);
@@ -2271,6 +2414,7 @@ inline Files shipped_files() {
     add_monster_files(f);   // P5-02 4.1 to 4.3
     add_pantheon_files(f);   // P5-08 4.1, 4.2
     add_artifact_files(f);   // P5-11 4.1, 4.3
+    add_guild_files(f);   // FA-03 10.2, 10.4
     return f;
 }
 
@@ -2283,6 +2427,7 @@ inline std::string_view kind_of_directory(std::string_view directory) {
     if (directory == "monsters") return "monster";  // P5-02 4.2
     if (directory == "gods") return "god";          // P5-08 4.1
     if (directory == "artifacts") return "artifact";   // P5-11 4.1
+    if (directory == "guilds") return "guild";   // FA-03 10.2
     return {};
 }
 
@@ -2417,7 +2562,8 @@ inline const std::vector<std::string_view>& naming_fields() {
                                                      "regnal_permille",   // P5-06 (generator 0.27.0)
                                                      "cult_forms", "temple_forms", "sanctum_forms", "sacred_forms",
                                                      "profane_forms",   // P5-08 6.7 (generator 0.30.0)
-                                                     "artifact_forms"};   // P5-11 6.9 (generator 0.31.0)
+                                                     "artifact_forms",   // P5-11 6.9 (generator 0.31.0)
+                                                     "guild_forms"};   // FA-03 10.3 (generator 0.37.0)
     return v;
 }
 inline const std::vector<std::string_view>& chronology_fields() {

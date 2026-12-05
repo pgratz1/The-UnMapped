@@ -186,6 +186,7 @@ TEST_CASE("P3-01 8.2 test 8: \"all\" is every race of the loaded data, in race o
     history_data::add_pantheon_files(f);   // P5-08 4.1, 4.2: the kind god and history.pantheon
     history_data::add_artifact_files(f);   // P5-11: the kind artifact and history.artifacts
     f["history/vassalage.toml"] = std::string(history_data::VASSALAGE_TOML);   // FA-01 13.2: a required fixed id
+    history_data::add_guild_files(f);   // FA-03 10.2, 10.4: the kind guild and history.guilds
     const Load l = load(f);
     INFO(dump(l));
     REQUIRE(l.ok());
