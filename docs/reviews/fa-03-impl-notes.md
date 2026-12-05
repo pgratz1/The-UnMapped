@@ -24,3 +24,14 @@ Generator engineer, branch `fa/03-impl`, from `docs/specs/fa-03-guilds.md` r1. G
 ## Not done here
 
 Tests, references and goldens (test writer); calibration; the viewer (`gdext/`); the Factions tab and checks K0, M22, B20; the `world-hashes.sh` case.
+
+## Capital rule trace
+
+Calibration miss 3 (`fa-03-calibration.md`): `guild_capitals_held` 984/993 on default seeds 0 to 99 and 1026/1039 on 100 to 199 at 1024. All 20 worlds with a shortfall (seeds 1, 12, 20, 66, 80, 90, 96, 99, 100, 112, 124, 128, 138, 142, 147, 152, 169, 175, 184, 196) were regenerated at ad64ebb and every missing (capital, guild) pair classified from the database. The stats reproduce the sweep exactly. 25 pairs, two causes, both permitted by the spec; **verdict (b), no code change, no world byte changed.**
+
+1. **Barred realm (21 pairs, 19 worlds).** The capital's chapter of g was closed by a `guild_driven_out` (134) of g against c less than `return_years` (300) before E, so B(g, c) > E - 1 and the sweep (8) and the capital rule (5.2) skip c. Examples: seed 1, civ 10, guild 8, driven out 5935 (event 1320), barred to 6235; seed 12, civ 11, guild 3, driven out 5732 (event 2194), barred to 6032; seed 20, civ 2, guild 2, driven out 5724 (event 1064), barred to 6024; seed 99 has two (civs 2 and 11, guild 3). Spec: G-R9 "a barred realm's capital is exempt from the capital rule", invariant 2 "unless c is barred from that guild at E", section 8 "not barred".
+2. **Capital created in the last step (4 pairs, seed 142).** Civ 8 (Clan Ghuurk) lost its capital 62 to a sack in 5999 (event 677, which closed its chapters) and fled to a hidden refuge, settlement 73, founded in 5999 (events 678 to 680, `capital_moved` to 73). Settlement 73 is not visible in the step of the sweep (`created_step` is the current step), so section 8's "with cap(c) standing and visible" skips it for all four guilds of its side.
+
+**The stat** follows its definition in spec 7 item 7 ("standing capitals at E holding every guild of their side, of all standing capitals"), which does not apply the rule's exemptions, so it is not a miscount; it simply is not a measure of the hard rule. Exempt capitals counted by it: 9 of 993 and 13 of 1039. With them removed the rule holds in every capital of the 200 worlds.
+
+**Spec gap for the as-built revision:** invariant 2 of the validation list exempts "c was created in the last step", but section 8 also skips a realm whose *capital* was created (or moved to a settlement created) in the last step; invariant 2 should add "or cap(c) is not visible at E - 1". Optionally the stat could count only non-exempt capitals (a report-text change, so a spec decision). Nothing here touches `fa_03_guilds_reference.py`.
