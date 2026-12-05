@@ -91,3 +91,15 @@ Split by whole `TEST_CASE`s (helpers copied into the new file; the slow cases st
 Times on `linux-gcc-debug` in one `ctest` run at four jobs plus other entries (loaded; seconds): figures-property-a 307, -b 169; figures-p504a-a 306, -b 99; relations-p504a-a 406, -b 139; engineer-a 190, -b 160, -c 123; other 47. The `-a` halves hold the 10-world case and stay the heaviest, since splitting that case would change a test body. Case counts unchanged (`worldgen-tests-partition` passes). `.github/workflows/ci.yml` needs no change: the three Windows shards use `ctest -I k,,3` over whatever entries exist, with the `ctest -N` completeness guard.
 
 `gdext-terrain-check` timeout raised from 300 to 900 s (464 s measured on `linux-clang-debug`).
+
+## 2026-12-04: vassalage-property-b, artifacts-p511a-property-c, vassalage-carried-b
+
+On the debug presets these three entries took 610 to 680 s under load (about 2,000 s on `windows-msvc-debug`). Times below are `linux-gcc-release`, one entry alone.
+
+| Entry before | s | Now |
+| --- | --- | --- |
+| `vassalage-property-b` | 138 | `-property-b` (zero, threads, resume and the slow cases) 78 under load, and new `-property-c` (the shipped tuning on seeds 0 to 9, new file `history_vassalage_property_c_test.cpp`) 71 |
+| `artifacts-p511a-property-c` | 117 | `-property-c` (I3, I4) 50, and new `-property-d` (the golden-file case, new file `history_artifacts_p511a_property_d_test.cpp`) 73 |
+| `vassalage-carried-b` | 143 | not split |
+
+Cases were moved whole into new files; none was added, removed or changed, and `worldgen-tests-partition` passes. `vassalage-carried-b` holds one test case. Splitting its loop over deeds gave 139 s for deed 0 alone and 76 s for deeds 1 to 3 (each process pays about 65 s to generate the worlds it searches), so a split gains nothing; it stays at 143 s and needs its case rewritten (a cheaper world search for deed 0), which is test content and was not done.

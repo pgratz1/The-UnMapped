@@ -51,14 +51,6 @@ void same_tables(const std::string& a, const std::string& b) {
 
 TEST_SUITE("history") {
 
-TEST_CASE("FA-01 18, 20.2 item 14: the shipped tuning on seeds 0 to 9 at 512") {
-    FA01_REQUIRE_INTEGRATED();
-    for (std::uint64_t seed = 0; seed < 10; ++seed) {
-        check_world(fa01api::generated(seed, 512, fa01api::shipped(), "shipped"), fa01api::shipped(),
-                    "shipped seed " + std::to_string(seed));
-    }
-}
-
 TEST_CASE("FA-01 18 invariant 14 (I0): zero equals the build without the subsystem") {
     FA01_REQUIRE_INTEGRATED();
     for (std::uint64_t seed = 0; seed < 3; ++seed) {

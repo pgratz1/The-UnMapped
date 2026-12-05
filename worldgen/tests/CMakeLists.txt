@@ -573,6 +573,7 @@ target_sources(worldgen-tests PRIVATE
     history/history_artifacts_p511a_property_a_test.cpp
     history/history_artifacts_p511a_property_b_test.cpp
     history/history_artifacts_p511a_property_c_test.cpp
+    history/history_artifacts_p511a_property_d_test.cpp
 )
 # The dark deed (spec P5-11b r1, generator 0.33.0, schema 15, report v14): the spec's arithmetic by hand
 # (history_artifacts_p511b_unit_test.cpp's formula cases run before integration) and the data of 5.1, 5.2, 6.2 and 7 on
@@ -611,6 +612,7 @@ target_sources(worldgen-tests PRIVATE
     history/history_vassalage_golden_test.cpp
     history/history_vassalage_property_a_test.cpp
     history/history_vassalage_property_b_test.cpp
+    history/history_vassalage_property_c_test.cpp
 )
 # Vassalage follow-ups (spec FA-01a r1, generator 0.35.0, schema 16, report v16): data, templates, notes, reader
 # checks V9 (amended) and V14, report v16 on fixtures H24 at v16 and H25 (reference/fa_01a_h25_fixture.py) in the
@@ -816,7 +818,8 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD artifacts-p511a 40 "*history_artifacts_p511a_unit_test.cpp,*history_artifacts_p511a_report_test.cpp"
     SHARD artifacts-p511a-property-a 80 "*history_artifacts_p511a_property_a_test.cpp,*history_artifacts_p511a_reader_test.cpp"
     SHARD artifacts-p511a-property-b 80 "*history_artifacts_p511a_property_b_test.cpp"
-    SHARD artifacts-p511a-property-c 80 "*history_artifacts_p511a_property_c_test.cpp"
+    SHARD artifacts-p511a-property-c 50 "*history_artifacts_p511a_property_c_test.cpp"
+    SHARD artifacts-p511a-property-d 70 "*history_artifacts_p511a_property_d_test.cpp"
     SHARD artifacts-p511b 40 "*history_artifacts_p511b_unit_test.cpp,*history_artifacts_p511b_report_test.cpp"
     SHARD artifacts-p511b-reader 60 "*history_artifacts_p511b_reader_test.cpp"
     SHARD artifacts-p511b-property-a 80 "*history_artifacts_p511b_property_a_test.cpp"
@@ -829,7 +832,8 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD vassalage-reader 60 "*history_vassalage_reader_test.cpp,*history_vassalage_report_test.cpp"
     SHARD vassalage-golden 40 "*history_vassalage_golden_test.cpp"
     SHARD vassalage-property-a 80 "*history_vassalage_property_a_test.cpp"
-    SHARD vassalage-property-b 80 "*history_vassalage_property_b_test.cpp"
+    SHARD vassalage-property-b 70 "*history_vassalage_property_b_test.cpp"
+    SHARD vassalage-property-c 70 "*history_vassalage_property_c_test.cpp"
     SHARD vassalage-fa01a 60 "*history_vassalage_fa01a_test.cpp"
     SHARD vassalage-fa01a-property 80 "*history_vassalage_fa01a_property_test.cpp"
     SHARD vassalage-fa01a-property-b 80 "*history_vassalage_fa01a_property_b_test.cpp"
