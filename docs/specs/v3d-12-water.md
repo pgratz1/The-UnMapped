@@ -565,3 +565,38 @@ Built on `v3d/12-water` (2026-12-05), seed 42 at 1024, relief 0.4. Pictures: `~/
 - Item 4: up close the foam still reads as streaks stretched along the flow, not as layered patches.
 - Item 7: the faint straight line across the river was not traced; it is probably where a strip meets another surface at a cross line.
 - On flat ground the water of the shot-8 stream is pale and shallow-looking from above.
+
+## r10: headset feedback 6
+
+Built on `v3d/12-water` (2026-12-05), seed 42 at 1024, relief 0.4. Paul: "the water should be more or less horizontal, not have edges (except where it is tumbling down the mountain)". Pictures: `~/.cache/the-unmapped/out/v3d-12/fb6/` (`b0-*` before, `r5-*` after; `fin2-*` the further places); tour `out/vr/tours/water-fb6.txt`.
+
+**What changed.**
+- **No visible mesh edge (item 1).**
+  - The white sheet reaches under a pool or lake: a section fully covered by other water keeps its centre and q for the sheet, and the whiteness carries upstream into the clear water for a few metres (`rl_white_up`, decay `SHEET_UP_DECAY_PER_M` 0.12 per m; sheet weight from smoothstep(`SHEET_UNDER_Q0` 0.05, `SHEET_UNDER_Q1` 0.5)). The sheet's end caps are sampled in the end section's frame and are no longer cut out of the cells. Sheet nodes draw first (`sorting_offset` -10000), so a pool lies over them.
+  - A ribbon strip ends on its first fully covered section, drawn at alpha 0, never on a cut edge at the last partly covered one.
+  - The soft edge vertices of a draped section (alpha 0) always lie `RIBBON_EDGE_UNDER_M` under the ground.
+  - Every edge vertex of a channel or lake has alpha 0 (`inland_edge_alpha`); a pool's outlet ring is marked in COLOR.b and the shader thins it there.
+- **Slow streams sink into their bed (items 2 and 3).** A ribbon section of band 1 or more (1 m wide or more) with q under 0.5, not in a pool's hollow and not where the ground stands more than half `CUT_MAX_MM` over the level, sinks by sigma = 1 - drape_weight(q): its surface lies `SINK_FREEBOARD_M` 0.15 m under the lower of its level and its banks (the lowest ground at the half width plus `SINK_BANK_MM` 1.5 m). The lowering is kept apart from the level (`rl_sink_mm`, so the level still never rises downstream, T122). The bed is carved `sink_depth_m(w)` = clamp(0.3 + 0.075 (w - 1 m), 0.3, 0.6) m under the surface out to max(hw, 0.6 s) and rises at 1:2 to sloped banks (`WaterModel::sunk_bed`). A stream into other water (an entry, channel, lake or the sea) rises out of its bed over its last `SINK_END_M` 8 m. The bed is painted silt within the floor and wet to its wet half width plus 1 m; opacity follows the real depth (the shader blends the ribbon's alpha to the inland one by sigma, carried in the kind's fraction).
+
+**Measured.**
+- Visible boundary edges (T135) on seed 42 at 1024: 12,358 before (channel 1,532, pool/lake 214, ribbon 4,722, sheet 5,890), 1,037 after of 256,021 (pool/lake 182, ribbon 644, sheet 211); none within 40 m of Paul's four poses but two sheet-end fades at shot 3.
+- Water: 938,320 vertices (855,995 before), 1,455,195 triangles (1,319,495 before); ribbon vertices 533,016 (467,048).
+- Bench (`perf_bench.sh --water --virtual --quality vr --size 1024`, GPU median and p95):
+
+  | Path | Before | After |
+  | --- | --- | --- |
+  | P-river mono | 9.5 / 10.3 ms | 9.5 / 10.4 ms |
+  | P-river stereo | 11.5 / 12.5 ms | 11.5 / 12.4 ms |
+  | P-stream mono | 8.8 / 9.2 ms | 8.9 / 9.3 ms |
+  | P-stream stereo | 10.2 / 10.7 ms | 10.1 / 10.5 ms |
+
+**Checks.**
+- T135 (new, `water_edges.hpp`): every boundary edge of the LOD 0 water (inland, ribbon and sheet meshes together) lies under the ground, has alpha 0, or meets another surface within 3 cm, at three samples. The aim is 0; the bound as built is at most 1 in 200 boundary edges. The residue: pool outlets and sheet ends whose fade spans a bank rising within one 4 m cell, and soft ribbon edges whose two ends lie under a convex bank with the middle above it.
+- T122: the centre check skips a strip's alpha-0 end section over other water and allows a sunk section its sink depth.
+- U168 skips that end section; `inland_edge_alpha` is 0 on every edge vertex.
+- Unit tests U195 (the edge report) and U196 (`sink_depth_m`).
+
+**Open.**
+- The T135 residue above.
+- At shot 3 the wide clear stream on flat sand is sunk and fainter, but its bed paint and the shallow wash still spread wider than the water reads.
+- T134 still fails on seed 42 at 1024 in one section (X -1848, Z -2776, 0.26 m), as before this round; the check world passes.

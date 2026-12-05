@@ -8,12 +8,14 @@
 #include <functional>
 #include <map>
 #include <set>
+#include <string>
 #include <vector>
 
 #include "terrain/detail.hpp"
 #include "terrain/ground.hpp"
 #include "terrain/terrain_data.hpp"
 #include "terrain/water.hpp"
+#include "terrain/water_edges.hpp"
 
 using namespace unmapped::terrain;
 
@@ -812,6 +814,11 @@ TEST_CASE("U168 (spec U161): ribbon ends, the entry cross-fade and the bands") {
         CHECK(r.section_count[sct] == 4);
         const float X = 0.5f * (r.positions[3 * k] + r.positions[3 * (k + 1)]);
         const float Z = 0.5f * (r.positions[3 * k + 2] + r.positions[3 * (k + 1) + 2]);
+        // r10 (headset feedback 6): the strip ends on the first covered
+        // section, drawn at alpha 0 on the other water's level.
+        if (r.alpha[k] == 0.0f && r.alpha[k + 1] == 0.0f) {
+            continue;
+        }
         const std::optional<float> lv = sm.water_level(sf.drawn, X, Z);
         CHECK_FALSE((lv && *lv >= ground_drawn(sf.drawn, X, Z)));
         faded = faded || (r.alpha[k] > 0.0f && r.alpha[k] < 1.0f);
@@ -1256,7 +1263,7 @@ TEST_CASE("U179 V3D-12 r4 (finding 3): banks cut at most 2 m above the water and
 TEST_CASE("U180 V3D-12 r4 (finding 2), r6 (feedback 4 A): every edge of the inland mesh is under its ground or fully faded") {
     CHECK(inland_edge_alpha(5.0f, 4.0f, true) == 0.0f);
     CHECK(inland_edge_alpha(5.0f, 4.0f, false) == 1.0f);
-    CHECK(inland_edge_alpha(3.0f, 4.0f, true) == 1.0f);
+    CHECK(inland_edge_alpha(3.0f, 4.0f, true) == 0.0f);  // r10: every edge vertex fades
     LakeRiver lr;
     const WaterModel& m = lr.m;
     for (int lod = 0; lod < 2; ++lod) {
@@ -1840,4 +1847,55 @@ TEST_CASE("U194 V3D-12 r9: the white sheet lies on its ground and passes under i
     CHECK(stone_size(0.5f, 2.0f, 0.0f) == doctest::Approx(0.5f));
     CHECK(stone_size(0.5f, 2.0f, 1.0f) == doctest::Approx(2.0f));
     CHECK(stone_size(0.5f, 2.0f, 0.5f) == doctest::Approx(0.5f + 0.25f * 1.5f));
+}
+
+TEST_CASE("U195 V3D-12 r10: a water edge is visible only above the ground, with alpha, and with no surface beside it") {
+    using namespace unmapped::terrain;
+    // Two triangles making a 2 m square at height y, alpha a on every vertex.
+    auto square = [](float x0, float y, float a, EdgeMeshKind k) {
+        EdgeMesh m;
+        m.kind = k;
+        m.positions = {x0, y, 0.0f, x0 + 2.0f, y, 0.0f, x0 + 2.0f, y, 2.0f, x0, y, 2.0f};
+        m.alpha = {a, a, a, a};
+        m.indices = {0, 1, 2, 0, 2, 3};
+        return m;
+    };
+    const EdgeGroundFn flat = [](float, float) { return 0.0f; };
+    // Above the ground with alpha: all four outer edges show; the diagonal is shared.
+    std::vector<EdgeMesh> one{square(0.0f, 0.5f, 1.0f, EdgeMeshKind::pool)};
+    EdgeReport r = water_edge_report(one, flat);
+    CHECK(r.triangles == 2);
+    CHECK(r.boundary == 4);
+    CHECK(r.bad.size() == 4);
+    // Under the ground, or at alpha 0: none.
+    std::vector<EdgeMesh> under{square(0.0f, -0.1f, 1.0f, EdgeMeshKind::pool)};
+    CHECK(water_edge_report(under, flat).bad.empty());
+    std::vector<EdgeMesh> clear{square(0.0f, 0.5f, 0.0f, EdgeMeshKind::ribbon)};
+    CHECK(water_edge_report(clear, flat).bad.empty());
+    // A second surface at the same height beyond one edge (overlapping it by
+    // 0.5 m) hides that edge only; one 0.1 m lower hides nothing.
+    std::vector<EdgeMesh> two{square(0.0f, 0.5f, 1.0f, EdgeMeshKind::sheet), square(1.5f, 0.51f, 1.0f, EdgeMeshKind::pool)};
+    r = water_edge_report(two, flat);
+    CHECK(r.boundary == 8);
+    std::size_t sheet_bad = 0;
+    for (const EdgeViolation& v : r.bad) {
+        sheet_bad += v.kind == EdgeMeshKind::sheet ? 1 : 0;
+    }
+    CHECK(sheet_bad == 3);  // its x = 2 edge lies over the pool
+    std::vector<EdgeMesh> lower{square(0.0f, 0.5f, 1.0f, EdgeMeshKind::sheet), square(1.5f, 0.4f, 1.0f, EdgeMeshKind::pool)};
+    CHECK(water_edge_report(lower, flat).bad.size() == 8);
+    CHECK(std::string(edge_mesh_kind_word(EdgeMeshKind::inland)) == "channel");
+}
+
+TEST_CASE("U196 V3D-12 r10: a slow stream sinks 0.3 to 0.6 m into its bed by width") {
+    using namespace unmapped::terrain;
+    CHECK(sink_depth_m(500) == doctest::Approx(0.3f));
+    CHECK(sink_depth_m(1000) == doctest::Approx(0.3f));
+    CHECK(sink_depth_m(3000) == doctest::Approx(0.45f));
+    CHECK(sink_depth_m(8000) == doctest::Approx(0.6f));
+    float last = 0.0f;
+    for (std::int64_t w = 0; w <= 10000; w += 250) {
+        CHECK(sink_depth_m(w) >= last);
+        last = sink_depth_m(w);
+    }
 }

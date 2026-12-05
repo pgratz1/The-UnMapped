@@ -27,6 +27,7 @@ add_library(unmapped_terrain_core STATIC
     src/terrain/boulders.cpp
     src/terrain/rock_footprint.cpp
     src/terrain/water.cpp
+    src/terrain/water_edges.cpp
     src/terrain/texture_set.cpp
     src/terrain/species.cpp
     src/terrain/cover.cpp

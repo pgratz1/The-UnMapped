@@ -71,5 +71,6 @@ void run_relief_check(TerrainPreview& preview, const TerrainCheckOptions& option
 bool water_run(const TerrainPreview& preview);
 void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& options, TerrainChecker& c);
 void run_water_v3d11_check(TerrainPreview& preview, TerrainChecker& c);
+void run_water_edge_check(TerrainPreview& preview, const TerrainCheckOptions& options, TerrainChecker& c);  // T135
 
 }  // namespace unmapped

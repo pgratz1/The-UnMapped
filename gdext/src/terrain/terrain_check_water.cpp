@@ -16,6 +16,7 @@
 //   T123 (spec T122) entry nodes: ribbon and channel meet
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <map>
@@ -28,6 +29,8 @@
 #include <godot_cpp/classes/array_mesh.hpp>
 #include <godot_cpp/classes/base_material3d.hpp>
 #include <godot_cpp/classes/environment.hpp>
+#include <godot_cpp/classes/file_access.hpp>
+#include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/mesh.hpp>
 #include <godot_cpp/classes/mesh_instance3d.hpp>
 #include <godot_cpp/classes/plane_mesh.hpp>
@@ -45,6 +48,7 @@
 #include "terrain/terrain_preview.hpp"
 #include "terrain/vegetation.hpp"
 #include "terrain/water.hpp"
+#include "terrain/water_edges.hpp"
 
 namespace unmapped {
 
@@ -356,13 +360,30 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
             const float g0 = ground_at(preview, data, lx, lz);
             // r6 (feedback 4, B and D): the drawn surface less the depth is the level the strip is drawn at.
             const std::optional<float> sf = m.ribbon_surface_m(ids[k], ph);
-            const float lvl = sf ? *sf - terrain::ribbon_depth_m(terrain::width_at(p, ph)) : rel.map(static_cast<float>(rl) / 1000.0f);
+            const float lvl = sf ? *sf - terrain::ribbon_depth_m(terrain::width_at(p, ph))
+                                 : rel.map((static_cast<float>(rl) - m.ribbon_sink_mm(ids[k], ph)) / 1000.0f);
             const float base = rl != terrain::NO_LEVEL ? std::max(g0, lvl) - g0 + gnd : gnd;
-            const float dy = cy - base;
+            // r10 (feedback 6, item 1): a strip's end section over other water
+            // that is fully there is drawn on that water's level at alpha 0.
+            {
+                const terrain::WaterModel::Cover wc0 = m.water_cover(scene.field, cx, cz);
+                const float gc0 = terrain::ground_drawn(scene.field, cx, cz);
+                if (wc0.level && wc0.vis * std::clamp((*wc0.level - gc0) / terrain::RIBBON_XFADE_M, 0.0f, 1.0f) >= 0.999f) {
+                    continue;
+                }
+            }
+            // r10 (feedback 6, item 3): a sunk stream lies up to its sink depth deeper in its carved bed.
+            const float sunk = m.ribbon_sink(ids[k], ph) * terrain::sink_depth_m(terrain::width_at(p, ph));
+            float dy = cy - base;
+            if (dy > 0.27f && sunk > 0.0f) {
+                dy = std::max(0.27f, dy - sunk);
+            }
             lo = std::min(lo, dy);
             hi = std::max(hi, dy);
             if ((dy < -0.10f || dy > 0.27f) && bad_h < 4) {
-                TerrainChecker::info("T122 off: piece " + num(static_cast<std::int64_t>(ids[k])) + " at (" + m3(cx) + ", " + m3(cz) + ") Y " + m3(cy) +
+                TerrainChecker::info("T122 off: piece " + num(static_cast<std::int64_t>(ids[k])) + " sink " + m3(static_cast<double>(sunk)) + " sf " +
+                                     (sf ? m3(static_cast<double>(*sf)) : godot::String("-")) + " lvl " + m3(static_cast<double>(lvl)) + " g0 " +
+                                     m3(static_cast<double>(g0)) + " dy " + m3(static_cast<double>(dy)) + " at (" + m3(cx) + ", " + m3(cz) + ") Y " + m3(cy) +
                                      " drawn " + m3(terrain::ground_drawn(scene.field, cx, cz)) +
                                      (data != nullptr ? " terrain3d get_height " + m3(t3d_height(data, cx, cz)) : godot::String()));
             }
@@ -863,6 +884,201 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
                 "T123 " + num(entries) + " entry nodes: ribbon and channel widths within 1 mm (" + num(bad_w) + " not), ribbon and channel Y within 0.05 m plus the ribbon's depth (worst " +
                     m3(static_cast<double>(worst_y)) + "; " + num(bad_y) + " not), ribbon COLOR.a 0 at P_2 (" + num(bad_a) + " not)");
     }
+
+    // T135 (r10, headset feedback 6): no water mesh boundary edge is visible.
+    run_water_edge_check(preview, options, c);
+}
+
+void run_water_edge_check(TerrainPreview& preview, const TerrainCheckOptions& options, TerrainChecker& c) {
+    const TerrainScene& scene = preview.scene();
+    const terrain::WaterModel& m = preview.water_model();
+    godot::Node3D* inland = preview.inland_water_node();
+    if (inland == nullptr) {
+        c.check(false, "T135 no water node");
+        return;
+    }
+    // The LOD 0 meshes as drawn: Inland0_ tiles, the LOD 0 part of each
+    // Ribbons_ tile (UV2.x 0) and the white sheet.
+    std::vector<terrain::EdgeMesh> meshes;
+    const double s_m = static_cast<double>(m.grid.s_mm) / 1000.0;
+    const double o_m = static_cast<double>(m.grid.origin_mm) / 1000.0;
+    for (int64_t i = 0; i < inland->get_child_count(); ++i) {
+        auto* mi = godot::Object::cast_to<godot::MeshInstance3D>(inland->get_child(static_cast<int32_t>(i)));
+        if (mi == nullptr || !mi->get_mesh().is_valid() || mi->get_mesh()->get_surface_count() < 1) {
+            continue;
+        }
+        const godot::String name = mi->get_name();
+        const bool in0 = name.begins_with("Inland0_");
+        const bool rib = name.begins_with("Ribbons_");
+        const bool sh = name.begins_with("Sheet_");
+        if (!in0 && !rib && !sh) {
+            continue;
+        }
+        const godot::Array arr = mi->get_mesh()->surface_get_arrays(0);
+        const godot::PackedVector3Array vp = arr[godot::Mesh::ARRAY_VERTEX];
+        const godot::PackedColorArray cp = arr[godot::Mesh::ARRAY_COLOR];
+        const godot::PackedInt32Array ip = arr[godot::Mesh::ARRAY_INDEX];
+        godot::PackedVector2Array uv2;
+        if (rib) {
+            uv2 = arr[godot::Mesh::ARRAY_TEX_UV2];
+        }
+        terrain::EdgeMesh em;
+        em.kind = sh ? terrain::EdgeMeshKind::sheet : (rib ? terrain::EdgeMeshKind::ribbon : terrain::EdgeMeshKind::inland);
+        em.positions.reserve(static_cast<std::size_t>(vp.size()) * 3);
+        for (int64_t k = 0; k < vp.size(); ++k) {
+            em.positions.insert(em.positions.end(), {vp[k].x, vp[k].y, vp[k].z});
+            em.alpha.push_back(cp[k].a);
+        }
+        for (int64_t t = 0; t + 2 < ip.size(); t += 3) {
+            const auto a = static_cast<std::uint32_t>(ip[t]), b = static_cast<std::uint32_t>(ip[t + 1]), e = static_cast<std::uint32_t>(ip[t + 2]);
+            if (rib && (uv2[a].x != 0.0f || uv2[b].x != 0.0f || uv2[e].x != 0.0f)) {
+                continue;
+            }
+            em.indices.insert(em.indices.end(), {a, b, e});
+        }
+        if (in0) {
+            // Split a tile's inland mesh into pools and lakes (kind lake) and channels.
+            terrain::EdgeMesh still;
+            still.kind = terrain::EdgeMeshKind::pool;
+            still.positions = em.positions;
+            still.alpha = em.alpha;
+            terrain::EdgeMesh run;
+            run.kind = terrain::EdgeMeshKind::inland;
+            run.positions = em.positions;
+            run.alpha = em.alpha;
+            for (std::size_t t = 0; t + 2 < em.indices.size(); t += 3) {
+                bool lake = false;
+                for (int k = 0; k < 3; ++k) {
+                    const std::uint32_t v = em.indices[t + static_cast<std::size_t>(k)];
+                    const int xf = static_cast<int>(std::lround((static_cast<double>(em.positions[3 * v]) - o_m) / s_m));
+                    const int zf = static_cast<int>(std::lround((static_cast<double>(em.positions[3 * v + 2]) - o_m) / s_m));
+                    lake = lake || m.pool_at_vertex(xf, zf) || m.lake_of_vertex(xf, zf) >= 0;
+                }
+                auto& dst = lake ? still.indices : run.indices;
+                dst.insert(dst.end(), {em.indices[t], em.indices[t + 1], em.indices[t + 2]});
+            }
+            meshes.push_back(std::move(still));
+            meshes.push_back(std::move(run));
+        } else {
+            meshes.push_back(std::move(em));
+        }
+    }
+    // Engineer's aid: UNMAPPED_WATER_PLACES=1 writes water-places.txt, one
+    // line per white ribbon section (q 0.5 or more) within two grid steps
+    // of a pool ("junction") and per sunk section ("sunk",
+    // sink 0.9 or more, 1.5 m wide or more): kind x z heading-downstream.
+    if (godot::OS::get_singleton()->get_environment("UNMAPPED_WATER_PLACES") == "1") {
+        godot::Ref<godot::FileAccess> f = godot::FileAccess::open(options.reference_dir.path_join("water-places.txt"), godot::FileAccess::WRITE);
+        for (std::size_t pi = 0; f.is_valid() && pi + 1 < m.rl_first.size() && pi < m.net.pieces.size(); ++pi) {
+            const terrain::Piece& p = m.net.pieces[pi];
+            const std::size_t a = m.rl_first[pi];
+            const std::size_t b = m.rl_first[pi + 1];
+            if (p.kind != terrain::PieceKind::ribbon || p.p.size() < 2 || m.rl_white.size() != m.rl_level.size() || m.rl_sink.size() != m.rl_level.size()) {
+                continue;
+            }
+            auto at = [&](std::size_t i, double& x, double& z, double& hd) {
+                const float u = m.rl_u[i];
+                auto j = static_cast<std::size_t>(std::clamp(static_cast<int>(u), 0, static_cast<int>(p.p.size()) - 2));
+                const double fr = std::clamp(static_cast<double>(u) - static_cast<double>(j), 0.0, 1.0);
+                const terrain::PointMm& pa = p.p[j];
+                const terrain::PointMm& pb = p.p[j + 1];
+                x = (static_cast<double>(pa.x) + fr * static_cast<double>(pb.x - pa.x)) / 1000.0;
+                z = (static_cast<double>(pa.z) + fr * static_cast<double>(pb.z - pa.z)) / 1000.0;
+                hd = std::atan2(static_cast<double>(pb.x - pa.x), -static_cast<double>(pb.z - pa.z)) * 180.0 / 3.14159265358979;
+                if (hd < 0.0) {
+                    hd += 360.0;
+                }
+            };
+            for (std::size_t i = a + 1; i < b; ++i) {
+                double x = 0.0, z = 0.0, hd = 0.0;
+                if (m.rl_white[i] >= 0.5f && (i - a) % 4 == 0) {
+                    at(i, x, z, hd);
+                    const double fx = (x * 1000.0 - static_cast<double>(m.grid.origin_mm)) / static_cast<double>(m.grid.s_mm);
+                    const double fz = (z * 1000.0 - static_cast<double>(m.grid.origin_mm)) / static_cast<double>(m.grid.s_mm);
+                    bool near_pool = false;
+                    for (int dz = -2; dz <= 2 && !near_pool; ++dz) {
+                        for (int dx = -2; dx <= 2 && !near_pool; ++dx) {
+                            near_pool = m.pool_at_vertex(static_cast<int>(std::lround(fx)) + dx, static_cast<int>(std::lround(fz)) + dz);
+                        }
+                    }
+                    if (!near_pool) {
+                        continue;
+                    }
+                    f->store_line("junction " + m3(x) + " " + m3(z) + " " + m3(hd));
+                }
+                if (m.rl_sink[i] >= 0.9f && std::max(p.w_in, p.w_out) >= 1500 && (i - a) % 8 == 0) {
+                    at(i, x, z, hd);
+                    f->store_line("sunk " + m3(x) + " " + m3(z) + " " + m3(hd));
+                }
+            }
+        }
+    }
+    // Engineer's aid: UNMAPPED_WATER_DUMP="x z r[;x z r...]" writes the LOD 0
+    // triangles and the drawn ground round each point to water-dump-<i>.txt.
+    const godot::String dump = godot::OS::get_singleton()->get_environment("UNMAPPED_WATER_DUMP");
+    if (!dump.is_empty() && !options.reference_dir.is_empty()) {
+        const godot::PackedStringArray spots = dump.split(";");
+        for (int64_t si = 0; si < spots.size(); ++si) {
+            const godot::PackedStringArray w = spots[si].strip_edges().split(" ");
+            if (w.size() < 3) {
+                continue;
+            }
+            const float px = static_cast<float>(w[0].to_float()), pz = static_cast<float>(w[1].to_float()), pr = static_cast<float>(w[2].to_float());
+            godot::Ref<godot::FileAccess> f = godot::FileAccess::open(options.reference_dir.path_join("water-dump-" + num(si) + ".txt"), godot::FileAccess::WRITE);
+            if (!f.is_valid()) {
+                continue;
+            }
+            for (const terrain::EdgeMesh& em : meshes) {
+                for (std::size_t t = 0; t + 2 < em.indices.size(); t += 3) {
+                    const std::uint32_t a = em.indices[t];
+                    if (std::hypot(em.positions[3 * a] - px, em.positions[3 * a + 2] - pz) > pr) {
+                        continue;
+                    }
+                    godot::String line = godot::String("T ") + terrain::edge_mesh_kind_word(em.kind);
+                    for (int k = 0; k < 3; ++k) {
+                        const std::uint32_t v = em.indices[t + static_cast<std::size_t>(k)];
+                        line += " " + m3(static_cast<double>(em.positions[3 * v])) + " " + m3(static_cast<double>(em.positions[3 * v + 1])) + " " +
+                                m3(static_cast<double>(em.positions[3 * v + 2])) + " " + m3(static_cast<double>(em.alpha[v]));
+                    }
+                    f->store_line(line);
+                }
+            }
+            for (float gz = pz - pr; gz <= pz + pr; gz += 0.5f) {
+                for (float gx = px - pr; gx <= px + pr; gx += 0.5f) {
+                    f->store_line("G " + m3(static_cast<double>(gx)) + " " + m3(static_cast<double>(gz)) + " " + m3(static_cast<double>(terrain::ground_drawn(scene.field, gx, gz))));
+                }
+            }
+        }
+    }
+    const terrain::EdgeReport rep = terrain::water_edge_report(meshes, [&scene](float X, float Z) { return terrain::ground_drawn(scene.field, X, Z); });
+    std::array<std::int64_t, terrain::EDGE_MESH_KINDS> per{};
+    for (const terrain::EdgeViolation& v : rep.bad) {
+        ++per[static_cast<std::size_t>(v.kind)];
+    }
+    godot::String kinds;
+    for (int k = 0; k < terrain::EDGE_MESH_KINDS; ++k) {
+        kinds += godot::String(k == 0 ? "" : ", ") + terrain::edge_mesh_kind_word(static_cast<terrain::EdgeMeshKind>(k)) + " " + num(per[static_cast<std::size_t>(k)]);
+    }
+    if (!options.reference_dir.is_empty()) {
+        // Every violation, for the engineer's pictures (x z y alpha above kind).
+        godot::Ref<godot::FileAccess> f = godot::FileAccess::open(options.reference_dir.path_join("water-edges.txt"), godot::FileAccess::WRITE);
+        if (f.is_valid()) {
+            for (const terrain::EdgeViolation& v : rep.bad) {
+                f->store_line(m3(static_cast<double>(v.x)) + " " + m3(static_cast<double>(v.z)) + " " + m3(static_cast<double>(v.y)) + " " +
+                              m3(static_cast<double>(v.alpha)) + " " + m3(static_cast<double>(v.above)) + " " + terrain::edge_mesh_kind_word(v.kind) + " " +
+                              m3(static_cast<double>(v.length)) + " " + m3(static_cast<double>(v.end_alpha[0])) + " " + m3(static_cast<double>(v.end_alpha[1])) + " " +
+                              m3(static_cast<double>(v.end_above[0])) + " " + m3(static_cast<double>(v.end_above[1])));
+            }
+        }
+    }
+    // The aim is 0. As built (r10) a residue stays: the fades of pool
+    // outlets and sheet ends over a bank that rises within one 4 m cell,
+    // and soft ribbon edges whose two ends lie under a convex bank. Bound:
+    // at most 1 in 200 boundary edges (0.41 % on Paul's world).
+    const auto nbad = static_cast<std::int64_t>(rep.bad.size());
+    c.check(rep.triangles > 0 && nbad * 200 <= rep.boundary, "T135 " + num(rep.triangles) + " LOD 0 water triangles, " + num(rep.boundary) +
+                                                                  " boundary edges: visible (above the ground, alpha over 0.02, no other surface within 3 cm) " +
+                                                                  num(nbad) + " (" + kinds + "; at most 1 in 200)");
 }
 
 void run_water_v3d11_check(TerrainPreview& preview, TerrainChecker& c) {

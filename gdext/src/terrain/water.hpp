@@ -384,6 +384,15 @@ struct WaterModel {
     // draped section so the stream still never rises) and 2 where r5 A cuts a
     // bed under a level section (never where q >= 0.5).
     std::vector<float> rl_white;
+    // r10 (headset feedback 6, items 2 and 3): the sink weight of each rl
+    // section (0 to 1; 1 - drape_weight(q) where a slow stream 1 m or wider
+    // lies sunk in a carved bed, rl_cut 3; 0 elsewhere), and q carried
+    // upstream (the larger of q and the next section's less
+    // SHEET_UP_DECAY_PER_M a metre), so the white sheet runs on under a
+    // pool's surface above its outlet as it does below an inflow.
+    std::vector<float> rl_sink;
+    std::vector<std::int32_t> rl_sink_mm;  // r10: how far (world mm) the surface lies under the level
+    std::vector<float> rl_white_up;
     // r6: a channel's q at its in-node and out-node (index by piece; 0 for ribbons).
     std::vector<float> piece_white_in;
     std::vector<float> piece_white_out;
@@ -437,6 +446,21 @@ struct WaterModel {
     [[nodiscard]] std::optional<float> ribbon_surface_m(std::uint32_t piece, const PieceHit& h) const noexcept;
     // r6: q of a ribbon or entry piece at h (rl_white interpolated; 0 without levels).
     [[nodiscard]] float ribbon_white(std::uint32_t piece, const PieceHit& h) const noexcept;
+    // r10: rl_sink and rl_white_up at h (interpolated; 0 without levels).
+    [[nodiscard]] float ribbon_sink(std::uint32_t piece, const PieceHit& h) const noexcept;
+    [[nodiscard]] float ribbon_sink_mm(std::uint32_t piece, const PieceHit& h) const noexcept;  // r10: surface under the level, world mm
+    [[nodiscard]] float ribbon_white_up(std::uint32_t piece, const PieceHit& h) const noexcept;
+    // r10: the sunk bed of a ribbon piece at h: its sink weight, the bed's
+    // floor (world mm), the floor's half width and the run of its banks
+    // (world mm across per mm up). sigma 0: none.
+    struct SunkBed {
+        float sigma = 0.0f;
+        std::int64_t bed_mm = 0;
+        std::int64_t surf_mm = 0;    // the water's surface (world mm)
+        std::int64_t floor_mm = 0;   // the floor reaches this far from the centre line
+        float run = 1.0f;
+    };
+    [[nodiscard]] SunkBed sunk_bed(std::uint32_t piece, const PieceHit& h) const noexcept;
     // r6: q of a channel piece at h (in-node to out-node along the piece).
     [[nodiscard]] float channel_white(std::uint32_t piece, const PieceHit& h) const noexcept;
     // r6.4: rock, scree or alpine ground under (X, Z) m.
@@ -766,7 +790,29 @@ struct RibbonSection {
 };
 [[nodiscard]] RibbonSection ribbon_across(PointMm c, std::array<float, 2> normal, std::int64_t hw, float opacity,
                                           const GroundFn& ground, int lod, std::optional<float> level = std::nullopt,
-                                          bool narrow = false, float depth_factor = 1.0f);
+                                          bool narrow = false, float depth_factor = 1.0f, float reach_min_m = 0.0f);
+// --- r10 (headset feedback 6) -------------------------------------------------------------
+//
+// Item 3: a slow stream (q < DRAPE_FULL_Q, sink weight 1 - drape_weight(q))
+// 1 m or wider lies sunk in a carved bed: its surface SINK_FREEBOARD_M below
+// the lower of its never-rising level and its banks (at hw + SINK_BANK_MM),
+// its bed sink_depth_m(w) below the surface out to max(hw, SINK_FLOOR_FRAC s)
+// from the centre line, then banks of 1:1 (world) up to the ground. The
+// strip runs level to its banks (the ground's own contour); the bed is
+// painted silt; the shader reads its colour and opacity from the real depth
+// (5.2's river) by the sink weight, passed in the fraction of CUSTOM0.w
+// (kind 4 + SINK_KIND_SPAN sigma; 5 + ... stained).
+inline constexpr float SINK_FREEBOARD_M = 0.15f;
+inline constexpr std::int64_t SINK_BANK_MM = 1500;
+inline constexpr float SINK_FLOOR_FRAC = 0.6f;
+inline constexpr float SINK_KIND_SPAN = 0.4f;
+inline constexpr float SINK_END_M = 8.0f;  // a stream into other water rises out of its bed over this much
+[[nodiscard]] float sink_depth_m(std::int64_t w_mm) noexcept;  // clamp(0.3 + 0.075 (w - 1 m), 0.3, 0.6)
+// Item 1: q carried upstream under a pool falls this much a metre; under
+// other water the sheet's weight is smoothstep(SHEET_UNDER_Q0, SHEET_UNDER_Q1, q).
+inline constexpr float SHEET_UP_DECAY_PER_M = 0.12f;
+inline constexpr float SHEET_UNDER_Q0 = 0.05f;
+inline constexpr float SHEET_UNDER_Q1 = 0.5f;
 // r4: the depth of a stream of width w (mm) at its centre (m).
 [[nodiscard]] float ribbon_depth_m(std::int64_t w_mm) noexcept;
 // r4 (finding 4): a source's strip grows from nothing over SPRING_M.

@@ -670,6 +670,9 @@ void TerrainPreview::water_surface_open() {
                 continue;
             }
             godot::MeshInstance3D* node = add_node(sheets[t], "Sheet_" + godot::String::num_int64(static_cast<int64_t>(t)));
+            // r10 (item 1): the sheet lies on the ground, under every other
+            // surface (it runs on under pools): drawn first of the water.
+            node->set_sorting_offset(-10000.0f);
             node->set_visibility_range_end(terrain::RIBBON_LOD0_M + 0.7072f * tile_m);
             node->set_visibility_range_end_margin(50.0f);
             water_counts_.sheet_vertices += sheets[t].vertex_count();
