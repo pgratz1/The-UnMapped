@@ -337,6 +337,9 @@ godot::Array ViewerModel::get_god_list() const {
         out.push_back(row);
     }
     for (const auto& k : view.faction_rows()) {
+        if (k.kind == 2) {  // FA-03: guilds are in the Factions tab
+            continue;
+        }
         godot::Dictionary row;
         row["target"] = to_godot(browser_target(BROWSER_CULT, k.id));
         row["kind"] = "cult";
@@ -424,6 +427,90 @@ godot::Array ViewerModel::get_followings() const {
         }
     } catch (const std::exception& e) {
         godot::UtilityFunctions::push_error(godot::String("ViewerModel.get_followings: ") + e.what());
+        return {};
+    }
+    return out;
+}
+
+bool ViewerModel::is_guild(int64_t id) const {
+    if (!get_browser_available()) {
+        return false;
+    }
+    const auto* row = row_by_id(history_.history().view.faction_rows(), id);
+    return row != nullptr && row->kind == 2;
+}
+
+godot::Array ViewerModel::get_guilds() const {
+    using worldgen::history::EntityType;
+    godot::Array out;
+    if (!get_browser_available()) {
+        return out;
+    }
+    const worldgen::history::LoadedHistory& h = history_.history();
+    const worldgen::history::HistoryView& view = h.view;
+    const int64_t year = history_.year();
+    const auto name_of = [&view](EntityType type, int64_t id, const char* fallback) {
+        const std::string* name = view.name(type, id);
+        return name != nullptr && !name->empty() ? to_godot(*name) : godot::String(fallback) + godot::String::num_int64(id);
+    };
+    const auto& settlements = history_.state().settlements;
+    try {
+        for (const int64_t g : h.timeline.guilds_at(year)) {
+            const auto* f = row_by_id(view.faction_rows(), g);
+            if (f == nullptr) {
+                continue;
+            }
+            godot::Dictionary row;
+            row["target"] = to_godot(browser_target(BROWSER_CULT, g));
+            row["id"] = g;
+            row["name"] = to_godot(f->name);
+            const auto* kind = row_by_id(h.timeline.guild_kinds(), h.timeline.guild_kind_of(g));
+            row["title"] = kind != nullptr ? to_godot(kind->title) : godot::String();
+            row["side"] = kind != nullptr ? to_godot(worldgen::history::guild_side_word(kind->side)) : godot::String();
+            row["hidden"] = kind != nullptr && kind->hidden != 0;
+            row["founder_target"] = f->founder != 0 ? to_godot(browser_target(BROWSER_FIGURE, f->founder)) : godot::String();
+            row["founder_name"] = f->founder != 0 ? to_godot(figure_display_name(h, f->founder)) : godot::String();
+            row["founded_year"] = f->founded_year;
+            const int64_t house = h.timeline.guild_house_at(g, year);
+            row["house_target"] = house != 0 ? to_godot(browser_target(BROWSER_SITE, house)) : godot::String();
+            row["house_name"] = house != 0 ? name_of(EntityType::site, house, "site ") : godot::String();
+            // The chapter towns by their owner at Y.
+            const std::vector<int64_t> places = h.timeline.chapter_places_at(g, year);
+            row["chapters"] = static_cast<int64_t>(places.size());
+            std::vector<std::pair<int64_t, std::vector<int64_t>>> by_owner;  // (owner, towns)
+            for (const int64_t u : places) {
+                const auto i = static_cast<std::size_t>(u - 1);
+                const int64_t owner = u >= 1 && i < settlements.size() ? settlements[i].owner : 0;
+                auto it = std::find_if(by_owner.begin(), by_owner.end(), [owner](const auto& e) { return e.first == owner; });
+                if (it == by_owner.end()) {
+                    by_owner.emplace_back(owner, std::vector<int64_t>{});
+                    it = by_owner.end() - 1;
+                }
+                it->second.push_back(u);
+            }
+            std::stable_sort(by_owner.begin(), by_owner.end(), [](const auto& a, const auto& b) {
+                return a.second.size() != b.second.size() ? a.second.size() > b.second.size() : a.first < b.first;
+            });
+            godot::Array realms;
+            for (const auto& [owner, towns] : by_owner) {
+                godot::Dictionary r;
+                r["target"] = owner != 0 ? to_godot(browser_target(BROWSER_CIVILIZATION, owner)) : godot::String();
+                r["name"] = owner != 0 ? name_of(EntityType::civilization, owner, "civilization ") : godot::String("no realm");
+                godot::Array towns_out;
+                for (const int64_t u : towns) {
+                    godot::Dictionary t;
+                    t["target"] = to_godot(browser_target(BROWSER_SETTLEMENT, u));
+                    t["name"] = name_of(EntityType::settlement, u, "settlement ");
+                    towns_out.push_back(t);
+                }
+                r["places"] = towns_out;
+                realms.push_back(r);
+            }
+            row["realms"] = realms;
+            out.push_back(row);
+        }
+    } catch (const std::exception& e) {
+        godot::UtilityFunctions::push_error(godot::String("ViewerModel.get_guilds: ") + e.what());
         return {};
     }
     return out;
@@ -895,7 +982,7 @@ godot::Array ViewerModel::search_names(const godot::String& query) const {
             godot::Dictionary row;
             row["target"] = to_godot(browser_target(m.type, m.id));
             row["name"] = to_godot(m.name);
-            row["kind"] = match_kind_word(m.type);
+            row["kind"] = m.type == BROWSER_CULT && is_guild(m.id) ? "guild" : match_kind_word(m.type);  // FA-03 13.3
             out.push_back(row);
         }
     } catch (const std::exception& e) {
@@ -1023,6 +1110,8 @@ void ViewerModel::bind_browser_methods() {
     ClassDB::bind_method(D_METHOD("select_cult", "cult"), &ViewerModel::select_cult);
     ClassDB::bind_method(D_METHOD("get_god_list"), &ViewerModel::get_god_list);
     ClassDB::bind_method(D_METHOD("get_followings"), &ViewerModel::get_followings);
+    ClassDB::bind_method(D_METHOD("get_guilds"), &ViewerModel::get_guilds);
+    ClassDB::bind_method(D_METHOD("is_guild", "id"), &ViewerModel::is_guild);
     ClassDB::bind_method(D_METHOD("get_god_block", "god"), &ViewerModel::get_god_block);
     ClassDB::bind_method(D_METHOD("get_cult_block", "cult"), &ViewerModel::get_cult_block);
     ClassDB::bind_method(D_METHOD("select_artifact", "artifact"), &ViewerModel::select_artifact);

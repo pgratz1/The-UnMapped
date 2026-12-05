@@ -216,6 +216,19 @@ public:
     // The name of cult (faction) `id`, "cult <id>" when the world lacks it.
     [[nodiscard]] std::string cult_name(std::int64_t id) const;
 
+    // --- Guilds (spec FA-03 13.4) ----------------------------------------------
+    // The hover text of a guild house (site kind 8): "<name> (house of <guild
+    // name>), since <year>"; the guild is the one whose Timeline::
+    // guild_house_at(g, Y) is the site, else the `faction` participant of the
+    // site's origin event. Empty for a site of another kind or an id the
+    // world lacks.
+    [[nodiscard]] std::string guild_house_text(std::int64_t site) const;
+    // The text a standing settlement's hover gains at Y: ", guilds: <name>[,
+    // <name>]" for the guilds of Timeline::chapters_at(settlement, Y),
+    // ascending faction id (hidden guilds shown, as hidden cults are; reading
+    // G-R5); empty when none.
+    [[nodiscard]] std::string guilds_text(std::int64_t settlement) const;
+
     // --- Artifacts (spec P5-11 11.2) -----------------------------------------
     // The hover text of artifact `id` at Y (11.2 item 2): "<name>, <kind
     // form> (<state word>[ by <holder name>]), since <year>": " by <monster

@@ -829,6 +829,9 @@ std::string site_marker_text(const HistoryState& history, const worldgen::inspec
     if (m.kind >= 5 && m.kind <= 7) {  // P5-08 11.2 item 2: shrine, temple, sanctum
         return history.faith_site_text(m.site);
     }
+    if (m.kind == 8) {  // FA-03 13.4: a guild house
+        return history.guild_house_text(m.site);
+    }
     const worldgen::history::LoadedHistory& loaded = history.history();
     const worldgen::history::HistoryView& view = loaded.view;
     const std::string* name = view.name(EntityType::site, m.site);
@@ -872,6 +875,7 @@ worldgen::inspect::Rgb site_fill(std::uint8_t base) {
         case worldgen::inspect::GLYPH_SHRINE: return worldgen::inspect::MARKER_SHRINE;
         case worldgen::inspect::GLYPH_TEMPLE: return worldgen::inspect::MARKER_TEMPLE;
         case worldgen::inspect::GLYPH_SANCTUM: return worldgen::inspect::MARKER_SANCTUM;
+        case worldgen::inspect::GLYPH_GUILD_HOUSE: return worldgen::inspect::MARKER_GUILD_HOUSE;  // FA-03 13.4
         default: break;
     }
     return worldgen::inspect::MARKER_MINE;
@@ -892,6 +896,8 @@ bool option_ref(worldgen::inspect::MarkerOptions& options, const godot::String& 
         out = &options.temples;
     } else if (name == "artifacts") {  // P5-11 11.2 item 1
         out = &options.artifacts;
+    } else if (name == "guild_houses") {  // FA-03 13.4 (drawn only with "sites" on)
+        out = &options.guild_houses;
     } else {
         return false;
     }
@@ -1185,6 +1191,7 @@ godot::String ViewerModel::describe_marker(int64_t index) const {
                     std::to_string(s.founded);
             text += history_.warren_text(s.settlement);  // P5-07 11.2 item 4
             text += history_.hidden_cult_text(s.settlement);  // FA-02 13.4
+            text += history_.guilds_text(s.settlement);       // FA-03 13.4
             text += history_.settlement_faith_text(s.settlement);  // P5-08: its shrines and temples
         } else {
             // P5-06 25.1 (e): a status 3 entry of type faded is an old ruin.
@@ -1248,6 +1255,9 @@ godot::Array ViewerModel::get_marker_legend() const {
         if (options.temples) {
             row("temple", "temple", rgb_of(worldgen::inspect::MARKER_TEMPLE));
             row("hidden sanctum", "sanctum", rgb_of(worldgen::inspect::MARKER_SANCTUM));
+        }
+        if (options.guild_houses) {  // FA-03 13.4
+            row("guild house", "guild house", rgb_of(worldgen::inspect::MARKER_GUILD_HOUSE));
         }
     }
     if (options.artifacts) {  // P5-11 11.2 item 1

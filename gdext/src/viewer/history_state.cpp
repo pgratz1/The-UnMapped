@@ -62,6 +62,8 @@ std::string marker_glyph_name(worldgen::inspect::GlyphKey key) {
             return key.declining || key.capital ? std::string() : std::string("sanctum");
         case worldgen::inspect::GLYPH_ARTIFACT:  // P5-11 11.1
             return key.declining || key.capital ? std::string() : std::string("artifact");
+        case worldgen::inspect::GLYPH_GUILD_HOUSE:  // FA-03 13.4
+            return key.declining || key.capital ? std::string() : std::string("guild house");
         default: break;
     }
     const std::string_view word = worldgen::history::settlement_kind_word(key.base);
@@ -89,7 +91,7 @@ std::optional<worldgen::inspect::GlyphKey> marker_glyph_key(std::string_view nam
     for (const std::uint8_t base : {GLYPH_RUIN, GLYPH_FADED, GLYPH_PASS, GLYPH_RING, worldgen::inspect::GLYPH_MINE,
                                     worldgen::inspect::GLYPH_TOWER, worldgen::inspect::GLYPH_SHRINE,
                                     worldgen::inspect::GLYPH_TEMPLE, worldgen::inspect::GLYPH_SANCTUM,
-                                    worldgen::inspect::GLYPH_ARTIFACT}) {
+                                    worldgen::inspect::GLYPH_ARTIFACT, worldgen::inspect::GLYPH_GUILD_HOUSE}) {
         if (name == marker_glyph_name(worldgen::inspect::GlyphKey{base, false, false})) {
             return worldgen::inspect::GlyphKey{base, false, false};
         }
@@ -352,6 +354,52 @@ std::string HistoryState::hidden_cult_text(std::int64_t settlement) const {
     std::string text;
     for (const std::int64_t k : history_->timeline.hidden_at(settlement, year_)) {
         text += (text.empty() ? ", hidden cult: " : ", ") + cult_name(k);
+    }
+    return text;
+}
+
+std::string HistoryState::guild_house_text(std::int64_t site) const {
+    using worldgen::history::EntityType;
+    if (!loaded()) {
+        return {};
+    }
+    const worldgen::db::SiteRow* row = find_row(history_->tables.sites, site);
+    if (row == nullptr || row->kind != 8) {
+        return {};
+    }
+    const auto& timeline = history_->timeline;
+    std::int64_t guild = 0;
+    for (const std::int64_t g : timeline.guilds_at(year_)) {
+        if (timeline.guild_house_at(g, year_) == site) {
+            guild = g;
+            break;
+        }
+    }
+    if (guild == 0) {
+        if (const auto* origin = history_->view.event(row->origin_event)) {
+            for (const auto& p : origin->participants) {
+                if (p.entity_type == static_cast<std::int64_t>(EntityType::faction)) {
+                    guild = p.entity_id;
+                    break;
+                }
+            }
+        }
+    }
+    const std::string* name = guild != 0 ? history_->view.name(EntityType::faction, guild) : nullptr;
+    return (row->name.empty() ? "site " + std::to_string(row->id) : row->name) + " (house of " +
+           (name != nullptr && !name->empty() ? *name : "guild " + std::to_string(guild)) + "), since " +
+           std::to_string(row->origin_year);
+}
+
+std::string HistoryState::guilds_text(std::int64_t settlement) const {
+    if (!loaded() || settlement == 0) {
+        return {};
+    }
+    std::string text;
+    for (const std::int64_t g : history_->timeline.chapters_at(settlement, year_)) {
+        const std::string* name = history_->view.name(worldgen::history::EntityType::faction, g);
+        text += (text.empty() ? ", guilds: " : ", ") +
+                (name != nullptr && !name->empty() ? *name : "guild " + std::to_string(g));
     }
     return text;
 }

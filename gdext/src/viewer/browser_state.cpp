@@ -287,6 +287,15 @@ bool BrowserState::refresh_highlight(const HistoryState& history, bool& regions_
             }
             std::sort(h.settlements.begin(), h.settlements.end());
         }
+        // FA-03 13.4: a selected guild frames its chapter towns at Y.
+        if (selection.entity_type == BROWSER_CULT && selection.entity_id != 0) {
+            const auto rows = history.history().view.faction_rows();
+            const auto it = std::lower_bound(rows.begin(), rows.end(), selection.entity_id,
+                                             [](const auto& row, std::int64_t key) { return row.id < key; });
+            if (it != rows.end() && it->id == selection.entity_id && it->kind == 2) {
+                h.settlements = history.history().timeline.chapter_places_at(selection.entity_id, year);
+            }
+        }
         if (selection.place_type == BROWSER_REGION && selection.place_id != 0) {
             // 5.4: a region's land is drawn as a held set of one region.
             h.regions.assign(1, selection.place_id);

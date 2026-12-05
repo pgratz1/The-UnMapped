@@ -1205,13 +1205,15 @@ void check_browser(ViewerScreen& screen, const ViewerCheckOptions& options, cons
         }
         godot::OptionButton* menu = screen.event_group();
         // P5-06 11.3: alliances (7) before figures; P5-08 11.1: gods after
-        // figures; P5-11 11.1: eleven groups, artifacts the last.
+        // figures; P5-11 11.1: artifacts after gods; FA-03 11.1: twelve
+        // groups, factions the last.
         const int32_t last = 8;
-        const bool listed = got_groups == want_groups && got_groups.size() == 11 && got_groups[7] == "alliances" &&
-                            got_groups[8] == "figures" && got_groups[9] == "gods" && got_groups.back() == "artifacts" &&
-                            menu->get_item_count() == groups.size() + 1 && menu->get_item_text(last) == "alliances" &&
-                            menu->get_item_text(9) == "figures" && menu->get_item_text(10) == "gods" &&
-                            menu->get_item_text(11) == "artifacts";
+        const bool listed = got_groups == want_groups && got_groups.size() == 12 && got_groups[7] == "alliances" &&
+                            got_groups[8] == "figures" && got_groups[9] == "gods" && got_groups[10] == "artifacts" &&
+                            got_groups.back() == "factions" && menu->get_item_count() == groups.size() + 1 &&
+                            menu->get_item_text(last) == "alliances" && menu->get_item_text(9) == "figures" &&
+                            menu->get_item_text(10) == "gods" && menu->get_item_text(11) == "artifacts" &&
+                            menu->get_item_text(12) == "factions";
         menu->select(last);
         menu->emit_signal("item_selected", last);  // as a pick in the menu
         std::vector<int64_t> want;
@@ -1309,9 +1311,10 @@ void check_browser(ViewerScreen& screen, const ViewerCheckOptions& options, cons
                 problem = problem.empty() ? "row " + std::to_string(rows) + " '" + to_utf8(row->get_text(0)) + "'" : problem;
             }
         }
-        const bool tabs = screen.entity_tabs()->get_tab_count() == 4 && screen.entity_tabs()->get_tab_title(1) == "Figures" &&
+        const bool tabs = screen.entity_tabs()->get_tab_count() == 5 && screen.entity_tabs()->get_tab_title(1) == "Figures" &&
                           screen.entity_tabs()->get_tab_title(2) == "Gods" &&  // P5-08 11.2
-                          screen.entity_tabs()->get_tab_title(3) == "Artifacts";  // P5-11 11.2
+                          screen.entity_tabs()->get_tab_title(3) == "Artifacts" &&  // P5-11 11.2
+                          screen.entity_tabs()->get_tab_title(4) == "Factions";  // FA-03 13.4
         expect(problem.empty() && rows == static_cast<int64_t>(figures.size()) && rows > 0 && tabs,
                "B14 the Figures tab lists the " + num(rows) + " figures of the index (" +
                    num(static_cast<int64_t>(figures.size())) + "), ascending id, by display name" +

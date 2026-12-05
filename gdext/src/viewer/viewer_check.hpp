@@ -91,6 +91,17 @@ struct ViewerCheckOptions {
     bool expect_hidden_cult = false;
     bool expect_faith_change = false;
     bool expect_refuge = false;
+    // FA-03 13.4: --expect-guilds: check K0 (the Factions tab lists the six
+    // guilds at the present and none before the first founding, a chapter
+    // town names its guilds in the hover, the house glyph's pixels equal
+    // draw_markers'); --expect-guild-driven-out: K1 must find a
+    // guild_driven_out (its detail shows the motive, its guild's events list
+    // it); --expect-house-move: K2 must find a guild_house_moved (the old
+    // house's entry goes, the new one's comes). Without them the checks run
+    // on what the world has.
+    bool expect_guilds = false;
+    bool expect_guild_driven_out = false;
+    bool expect_house_move = false;
     bool wired = false;
 };
 

@@ -115,6 +115,18 @@ void ViewerScreen::wire_browser() {
     for (int32_t c = 0; c < 4; ++c) {
         artifact_list_->set_column_clip_content(c, true);
     }
+    // FA-03 13.4: the Factions tab.
+    faction_list_->set_column_title(0, "Name");
+    faction_list_->set_column_title(1, "Kind");
+    faction_list_->set_column_title(2, "Side");
+    faction_list_->set_column_title(3, "Founded");
+    faction_list_->set_column_expand_ratio(0, 3);
+    faction_list_->set_column_expand_ratio(1, 2);
+    faction_list_->set_column_expand_ratio(2, 1);
+    faction_list_->set_column_expand_ratio(3, 1);
+    for (int32_t c = 0; c < 4; ++c) {
+        faction_list_->set_column_clip_content(c, true);
+    }
     for (std::size_t i = 0; i < 3; ++i) {
         event_scope_->add_item(SCOPE_LABELS[i], static_cast<int32_t>(i));
     }
@@ -131,6 +143,7 @@ void ViewerScreen::wire_browser() {
     figure_list_->connect("item_selected", callable_mp(this, &ViewerScreen::on_figure_list_selected));
     god_list_->connect("item_selected", callable_mp(this, &ViewerScreen::on_god_list_selected));
     artifact_list_->connect("item_selected", callable_mp(this, &ViewerScreen::on_artifact_list_selected));
+    faction_list_->connect("item_selected", callable_mp(this, &ViewerScreen::on_faction_list_selected));
     entity_tabs_->connect("tab_changed", callable_mp(this, &ViewerScreen::on_entity_tab_changed));
     event_list_->connect("item_selected", callable_mp(this, &ViewerScreen::on_event_row_selected));
     event_scope_->connect("item_selected", callable_mp(this, &ViewerScreen::on_scope_selected));
@@ -210,6 +223,9 @@ void ViewerScreen::browser_world_opened() {
     // year in four sections (update_god_list).
     gods_shown_ = godot::String();
     update_god_list();
+    // FA-03 13.4: the guilds at the shown year (update_faction_list).
+    factions_shown_ = godot::String();
+    update_faction_list();
     // P5-11 11.2: the artifact list, ascending id; metadata the id. The
     // State column follows the year (update_artifact_states).
     artifact_list_->clear();
@@ -239,6 +255,8 @@ void ViewerScreen::browser_world_closed() {
     figure_list_->clear();
     god_list_->clear();
     gods_shown_ = godot::String();
+    faction_list_->clear();
+    factions_shown_ = godot::String();
     artifact_list_->clear();
     swatches_.clear();
     search_results_->clear();
@@ -298,6 +316,11 @@ void ViewerScreen::update_browser_controls() {
     if (entity_type == 6 && entity_tabs_->get_current_tab() != 1) {
         entity_tabs_->set_current_tab(1);
         show_entity_list();
+    } else if (entity_type == 7 && model_->is_guild(entity_id)) {
+        if (entity_tabs_->get_current_tab() != 4) {
+            entity_tabs_->set_current_tab(4);  // FA-03 13.4: a guild brings the Factions tab forward
+            show_entity_list();
+        }
     } else if ((entity_type == 2 || entity_type == 7) && entity_tabs_->get_current_tab() != 2) {
         entity_tabs_->set_current_tab(2);  // P5-08 11.2
         show_entity_list();
@@ -332,27 +355,33 @@ void ViewerScreen::update_browser_controls() {
             list->scroll_to_item(want);
         }
     }
-    // The god list's rows carry their link target (P5-08 11.2).
-    if (godot::TreeItem* root = god_list_->get_root()) {
-        const godot::String want_target =
-            entity_type == 2 ? "g" + godot::String::num_int64(entity_id)
-                             : entity_type == 7 ? "fa" + godot::String::num_int64(entity_id) : godot::String();
+    // The god list's and (FA-03 13.4) the faction list's rows carry their
+    // link target (P5-08 11.2).
+    const godot::String want_target =
+        entity_type == 2 ? "g" + godot::String::num_int64(entity_id)
+                         : entity_type == 7 ? "fa" + godot::String::num_int64(entity_id) : godot::String();
+    for (godot::Tree* list : {god_list_, faction_list_}) {
+        godot::TreeItem* root = list->get_root();
+        if (root == nullptr) {
+            continue;
+        }
         godot::TreeItem* want = nullptr;
-        // FA-02 13.4: followings sit under their section headings.
+        // FA-02 13.4: followings sit under their section headings; FA-03:
+        // a guild row is a top row (its children link elsewhere).
         for (godot::TreeItem* row = root->get_first_child(); row != nullptr && !want_target.is_empty();
-             row = row->get_next_in_tree()) {
+             row = list == god_list_ ? row->get_next_in_tree() : row->get_next()) {
             if (godot::String(row->get_metadata(0)) == want_target) {
                 want = row;
                 break;
             }
         }
         if (want == nullptr) {
-            if (god_list_->get_selected() != nullptr) {
-                god_list_->deselect_all();
+            if (list->get_selected() != nullptr) {
+                list->deselect_all();
             }
-        } else if (want != god_list_->get_selected()) {
+        } else if (want != list->get_selected()) {
             want->select(0);
-            god_list_->scroll_to_item(want);
+            list->scroll_to_item(want);
         }
     }
     // The event list shows the selected event.
@@ -686,6 +715,76 @@ void ViewerScreen::on_god_list_selected() {
     }
 }
 
+void ViewerScreen::on_faction_list_selected() {
+    if (updating_browser_) {
+        return;
+    }
+    godot::TreeItem* row = faction_list_->get_selected();
+    // A realm row of unowned towns has no target.
+    if (row != nullptr && !godot::String(row->get_metadata(0)).is_empty()) {
+        model_->follow_link(row->get_metadata(0));
+    }
+}
+
+void ViewerScreen::update_faction_list() {
+    if (faction_list_ == nullptr || !model_->get_browser_available()) {
+        return;
+    }
+    const godot::Array guilds = model_->get_guilds();
+    // Rebuilt only when what it shows changed.
+    const godot::String shown = godot::Variant(guilds).stringify();
+    if (faction_list_->get_root() != nullptr && shown == factions_shown_) {
+        return;
+    }
+    factions_shown_ = shown;
+    const bool was_updating = updating_browser_;
+    updating_browser_ = true;
+    faction_list_->clear();
+    godot::TreeItem* root = faction_list_->create_item();
+    const auto child = [this](godot::TreeItem* parent, const godot::String& target, const godot::String& name,
+                              const godot::String& role) {
+        godot::TreeItem* row = faction_list_->create_item(parent);
+        row->set_text(0, name);
+        row->set_tooltip_text(0, target.is_empty() ? name : target + godot::String(" ") + name);
+        row->set_text(1, role);
+        row->set_metadata(0, target);
+        return row;
+    };
+    for (int64_t i = 0; i < guilds.size(); ++i) {
+        const godot::Dictionary g = guilds[i];
+        godot::TreeItem* row = faction_list_->create_item(root);
+        const godot::String side = godot::String(g["side"]) + (bool(g["hidden"]) ? ", hidden" : "");
+        row->set_text(0, g["name"]);
+        row->set_tooltip_text(0, godot::String(g["target"]) + " " + godot::String(g["name"]) + ", " +
+                                     godot::String(g["title"]) + " (" + side + "), founded " +
+                                     godot::String::num_int64(g["founded_year"]) + ", chapters " +
+                                     godot::String::num_int64(g["chapters"]));
+        row->set_text(1, g["title"]);
+        row->set_text(2, side);
+        row->set_text(3, godot::String::num_int64(g["founded_year"]));
+        row->set_metadata(0, g["target"]);
+        row->set_collapsed(true);
+        if (!godot::String(g["founder_target"]).is_empty()) {
+            child(row, g["founder_target"], g["founder_name"], "founded by");
+        }
+        if (!godot::String(g["house_target"]).is_empty()) {
+            child(row, g["house_target"], g["house_name"], "house");
+        }
+        const godot::Array realms = g["realms"];
+        for (int64_t j = 0; j < realms.size(); ++j) {
+            const godot::Dictionary r = realms[j];
+            const godot::Array places = r["places"];
+            godot::TreeItem* realm = child(row, r["target"], r["name"], "chapters");
+            realm->set_text(2, godot::String::num_int64(places.size()));
+            for (int64_t k = 0; k < places.size(); ++k) {
+                const godot::Dictionary p = places[k];
+                child(realm, p["target"], p["name"], "chapter");
+            }
+        }
+    }
+    updating_browser_ = was_updating;
+}
+
 void ViewerScreen::on_artifact_list_selected() {
     if (updating_browser_) {
         return;
@@ -797,6 +896,7 @@ void ViewerScreen::show_entity_list() {
     figure_list_->set_visible(!searching && tab == 1);
     god_list_->set_visible(!searching && tab == 2);  // P5-08 11.2
     artifact_list_->set_visible(!searching && tab == 3);  // P5-11 11.2
+    faction_list_->set_visible(!searching && tab == 4);  // FA-03 13.4
 }
 
 void ViewerScreen::on_event_row_selected(int64_t index) {

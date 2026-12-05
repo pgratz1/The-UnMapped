@@ -8,7 +8,7 @@
 # 1. Test pattern: worldgen-cli generate --seed 42 --test-pattern into
 #    WORK_DIR/pattern/, and render each layer to <layer>.png with the default
 #    palette (auto) and scale (1).
-# 2. Real world: worldgen-cli generate --seed 51 --map-size 512 into
+# 2. Real world: worldgen-cli generate --seed 85 --map-size 512 into
 #    WORK_DIR/real/; its layers are listed from `worldgen-cli report`
 #    ([layers]), the layers biome, elevation, rainfall and region must be
 #    among them,
@@ -63,6 +63,23 @@
 # corruption whose deed is a suppression (seeds 42 and 45 have a claim); the
 # script asserts a deed other than tyranny in [figures] and the viewer gets
 # --expect-deed (check B19).
+# FA-03 (generator 0.37.0) re-picks the worlds, fewest first (each adds about
+# ten seconds), from seeds 42 to 120 at 512:
+# - the real world is seed 85, the smallest with every feature above (47 has
+#   no dark deed other than tyranny; 50 and 59 have them but no
+#   guild_driven_out) and also a guild_driven_out and a guild_house_moved
+#   (checks K0 to K2, M22, B20: --expect-guilds --expect-guild-driven-out
+#   --expect-house-move), a cast-out artifact (B18, --expect-cast-out; so the
+#   separate cast-out world, seed 43, is gone) and a refuge (G2,
+#   --expect-refuge);
+# - the library world stays seed 61;
+# - the depths and pantheon world is seed 46, the smallest with a deepened
+#   and a sealed mine, a delved warren, a shrine, a temple, a sanctum, an
+#   ended temple and a hidden cult at the present (45 lost its refuge and
+#   bond, 99 its sanctum, ended temple, hidden cult and faith change): checks
+#   M13, M14, M16 to M18, B16 and G0;
+# - the vassal world is seed 53, the smallest with a bond at the present and
+#   a faith_changed (checks V0, V1 and G1).
 # Fails unless every step exits 0 and each step 4 prints UNMAPPED-CHECK: PASS.
 
 cmake_minimum_required(VERSION 3.25)
@@ -166,10 +183,10 @@ endfunction()
 # seed 42 has no dark deed other than tyranny; seed 47 is the smallest seed
 # >= 42 at 512 with every feature the script asserts (55, 71 and 80 also
 # qualify in 42 to 101).
-set(_real_seed 47)
+set(_real_seed 85)
 set(_library_seed 61)
-set(_depths_seed 45)
-set(_pantheon_seed 99)
+set(_depths_seed 46)
+set(_pantheon_seed 46)
 set(_real_dir "${WORK_DIR}/real")
 set(_real_world "${_real_dir}/world.db")
 run_step("generate seed ${_real_seed}, map size 512" "${WORLDGEN_CLI}" generate --seed ${_real_seed} --map-size 512 --data "${DATA_DIR}"
@@ -200,6 +217,19 @@ if(NOT _deed_lines)
     message(FATAL_ERROR "headless check: the seed ${_real_seed} world has no ruler's dark deed other than tyranny "
         "(P5-11b 14); choose a world with one and record it here and in gdext/README.md")
 endif()
+# FA-03 13.4: a cast-out artifact (B18), a refuge (G2), a guild driven out
+# (K1) and a house moved (K2) in the real world.
+function(require_line regex what)
+    file(STRINGS "${_history_report}" _lines REGEX "${regex}")
+    if(NOT _lines)
+        message(FATAL_ERROR "headless check: the seed ${_real_seed} world has no ${what}; choose another seed and "
+            "record it here and in gdext/README.md")
+    endif()
+endfunction()
+require_line("cast out by f[0-9]+ " "cast-out artifact in [artifacts] (B18)")
+require_line("^  si[0-9]+ [^:]*: refuge of the faithful of " "refuge in [sites] (G2)")
+require_line("^guilds_driven_out = [1-9][0-9]*$" "guild_driven_out (K1)")
+require_line("^guild_houses_moved = [1-9][0-9]*$" "guild_house_moved (K2)")
 file(READ "${_history_report}" _history_text)
 string(REPLACE ";" "\\;" _history_text "${_history_text}")
 string(REPLACE "\n" ";" _history_lines "${_history_text}")
@@ -350,25 +380,15 @@ file(MAKE_DIRECTORY "${_depths_dir}")
 set(_depths_world "${_depths_dir}/world.db")
 run_step("generate seed ${_depths_seed}, map size 512" "${WORLDGEN_CLI}" generate --seed ${_depths_seed} --map-size 512
     --data "${DATA_DIR}" --out "${_depths_world}")
-# FA-02 13.4: the depths world also holds a refuge (check G2).
-run_step("report --history, depths world" "${WORLDGEN_CLI}" report --db "${_depths_world}" --history --level full
-    --out "${_depths_dir}/history.txt" QUIET)
-file(STRINGS "${_depths_dir}/history.txt" _refuge_lines REGEX "^  si[0-9]+ [^:]*: refuge of the faithful of ")
-if(NOT _refuge_lines)
-    message(FATAL_ERROR "headless check: the seed ${_depths_seed} world has no refuge in [sites] (FA-02 13.4, check "
-        "G2); choose another seed and record it here and in gdext/README.md")
-endif()
-
-set(_pantheon_dir "${WORK_DIR}/pantheon")
-file(MAKE_DIRECTORY "${_pantheon_dir}")
-set(_pantheon_world "${_pantheon_dir}/world.db")
-run_step("generate seed ${_pantheon_seed}, map size 512" "${WORLDGEN_CLI}" generate --seed ${_pantheon_seed} --map-size 512
-    --data "${DATA_DIR}" --out "${_pantheon_world}")
-run_step("report --history, pantheon world" "${WORLDGEN_CLI}" report --db "${_pantheon_world}" --history --level full
-    --out "${_pantheon_dir}/history.txt" QUIET)
+# FA-03: the depths world is also the pantheon world (one world, one run).
+set(_pantheon_dir "${_depths_dir}")
+set(_pantheon_world "${_depths_world}")
+run_step("report --history, depths and pantheon world" "${WORLDGEN_CLI}" report --db "${_pantheon_world}" --history
+    --level full --out "${_pantheon_dir}/history.txt" QUIET)
 # FA-02 13.1 item 4: [sites] reads "shrine in", "temple of <following>" and
 # "sanctum of the hidden cult <following>"; 13.4: the world also needs an
-# open hidden_in row at E and a faith_changed (checks G0 and G1).
+# open hidden_in row at E (check G0; the faith_changed of G1 is the vassal
+# world's since FA-03).
 foreach(_what "shrine in" "temple of" "sanctum of the hidden cult")
     file(STRINGS "${_pantheon_dir}/history.txt" _pantheon_lines REGEX "^  si[0-9]+ [^:]*: ${_what} ")
     if(NOT _pantheon_lines)
@@ -382,34 +402,15 @@ if(NOT _pantheon_lines)
     message(FATAL_ERROR "headless check: the seed ${_pantheon_seed} world has no temple abandoned or suppressed; choose "
         "another seed and record it here and in gdext/README.md")
 endif()
-foreach(_stat "hidden_presences_at_end" "faiths_changed")
-    file(STRINGS "${_pantheon_dir}/history.txt" _pantheon_lines REGEX "^${_stat} = [1-9][0-9]*$")
-    if(NOT _pantheon_lines)
-        message(FATAL_ERROR "headless check: the seed ${_pantheon_seed} world has ${_stat} 0 (FA-02 13.4, checks G0 "
-            "and G1); choose another seed and record it here and in gdext/README.md")
-    endif()
-endforeach()
+file(STRINGS "${_pantheon_dir}/history.txt" _pantheon_lines REGEX "^hidden_presences_at_end = [1-9][0-9]*$")
+if(NOT _pantheon_lines)
+    message(FATAL_ERROR "headless check: the seed ${_pantheon_seed} world has hidden_presences_at_end 0 (FA-02 13.4, "
+        "check G0); choose another seed and record it here and in gdext/README.md")
+endif()
 
 # --- 3. Import, 4. viewer checks ----------------------------------------------
-# 4e. Cast-out world (P5-11a 10.1): --seed 43 --map-size 512, the smallest
-#    seed >= 42 at 512 (at 0.33.0) whose history has an artifact_cast_out
-#    event (seed 42 until 0.32.0; at 0.33.0 it has none, nor do seeds 51,
-#    61, 45 and 50; seed 54 also has one).
-#    Its viewer run is --expect-history library --expect-cast-out: check
-#    B18 only, which must find its case.
-set(_cast_seed 43)
-set(_cast_dir "${WORK_DIR}/cast-out")
-file(MAKE_DIRECTORY "${_cast_dir}")
-set(_cast_world "${_cast_dir}/world.db")
-run_step("generate seed ${_cast_seed}, map size 512" "${WORLDGEN_CLI}" generate --seed ${_cast_seed} --map-size 512
-    --data "${DATA_DIR}" --out "${_cast_world}")
-run_step("report --history, cast-out world" "${WORLDGEN_CLI}" report --db "${_cast_world}" --history --level full
-    --out "${_cast_dir}/history.txt" QUIET)
-file(STRINGS "${_cast_dir}/history.txt" _cast_lines REGEX "; cast out by f[0-9]+ ")
-if(NOT _cast_lines)
-    message(FATAL_ERROR "headless check: the seed ${_cast_seed} world has no cast-out artifact in [artifacts]; choose "
-        "the smallest seed >= 42 at 512 with one and record it here and in gdext/README.md")
-endif()
+# 4e. Cast-out world (P5-11a 10.1): seed 43 until 0.36.0; since FA-03 the
+#    real world holds the cast-out artifact (B18 runs there).
 
 # 4f. Vassal world (FA-01 16.4): --seed 53 --map-size 512, the smallest seed
 #    >= 42 at 512 (at 0.34.0) with a vassal bond standing at the present
@@ -418,8 +419,10 @@ endif()
 #    composite.territory.png; the viewer run is --expect-history library
 #    --expect-vassal: checks V0 and V1 only, which must find a bond. At 0.35.0
 #    (FA-01a) seed 53 has no bond at E; seed 45 (also the depths world) is the
-#    smallest seed >= 42 at 512 with one.
-set(_vassal_seed 45)
+#    smallest seed >= 42 at 512 with one. At 0.37.0 (FA-03) seed 45 has none;
+#    seed 53 has one again and also a faith_changed (check G1,
+#    --expect-faith-change).
+set(_vassal_seed 53)
 set(_vassal_dir "${WORK_DIR}/vassal")
 file(MAKE_DIRECTORY "${_vassal_dir}")
 set(_vassal_world "${_vassal_dir}/world.db")
@@ -431,6 +434,11 @@ file(STRINGS "${_vassal_dir}/history.txt" _vassal_lines REGEX "^vassal_bonds_at_
 if(NOT _vassal_lines)
     message(FATAL_ERROR "headless check: the seed ${_vassal_seed} world has no vassal bond at the present; choose the "
         "smallest seed >= 42 at 512 with one and record it here and in gdext/README.md")
+endif()
+file(STRINGS "${_vassal_dir}/history.txt" _vassal_lines REGEX "^faiths_changed = [1-9][0-9]*$")
+if(NOT _vassal_lines)
+    message(FATAL_ERROR "headless check: the seed ${_vassal_seed} world has faiths_changed 0 (FA-02 13.4, check G1); "
+        "choose another seed and record it here and in gdext/README.md")
 endif()
 run_step("render composite territory, vassal world" "${WORLDGEN_CLI}" render --db "${_vassal_world}" --composite territory
     --out "${_vassal_dir}/composite.territory.png")
@@ -450,15 +458,14 @@ viewer_check("512 world" "${_real_world}" "${_real_dir}" ${_real_count} ${_real_
     --expect-history loaded --expect-end-year ${_end_year} --expect-years ${_years_arg}
     --history-report "${_history_report}" --history-summary "${_history_summary}"
     --expect-marker-years ${_marker_years_arg} --expect-passes ${_passes} --expect-mines ${_mines_opened}
-    --expect-artifacts --expect-deed)
+    --expect-artifacts --expect-deed --expect-cast-out --expect-refuge --expect-guilds --expect-guild-driven-out
+    --expect-house-move)
 viewer_check("library world" "${_library_world}" "${_library_dir}" -1 -1 --expect-history library
     --expect-library ${_library_site})
-viewer_check("depths world" "${_depths_world}" "${_depths_dir}" -1 -1 --expect-history library --expect-depths
-    --expect-refuge)
-viewer_check("pantheon world" "${_pantheon_world}" "${_pantheon_dir}" -1 -1 --expect-history library --expect-pantheon
-    --expect-hidden-cult --expect-faith-change)
-viewer_check("cast-out world" "${_cast_world}" "${_cast_dir}" -1 -1 --expect-history library --expect-cast-out)
-viewer_check("vassal world" "${_vassal_world}" "${_vassal_dir}" -1 -1 --expect-history library --expect-vassal)
+viewer_check("depths and pantheon world" "${_depths_world}" "${_depths_dir}" -1 -1 --expect-history library
+    --expect-depths --expect-pantheon --expect-hidden-cult)
+viewer_check("vassal world" "${_vassal_world}" "${_vassal_dir}" -1 -1 --expect-history library --expect-vassal
+    --expect-faith-change)
 
 # --- 5. Playback runs (P4-06 11.1) ---------------------------------------------
 # R1: a short movie with --play-log at a fixed frame step: the year lines

@@ -268,7 +268,7 @@ void LayerMapView::_draw() {
         // Towers last, above every other entry (P5-04a: a tower in the wild
         // one cell from a town was hidden under the town's glyph); the
         // tower glyph is narrow, so the town stays visible around it.
-        for (const int layer : {0, 1, 2}) {
+        for (int layer = 0; layer < DRAW_LAYERS; ++layer) {
         for (const Marker& marker : markers_) {
             if (!marker_drawn(marker) || on_top(marker) != layer) {
                 continue;
@@ -582,9 +582,10 @@ int64_t LayerMapView::marker_at(godot::Vector2 position) const {
     const auto cell_of = [g](int64_t d) {
         return d >= 0 ? d / g : -((-d + g - 1) / g);
     };
-    // The topmost first: the towers (drawn last), then the artifacts, then
-    // the rest, each in reverse list order.
-    for (std::size_t k = 3 * markers_.size(); k-- > 0;) {
+    // The topmost first: the towers (drawn last), then the artifacts, the
+    // guild houses, the shrines and temples, then the rest, each in reverse
+    // list order (draw_layer).
+    for (std::size_t k = static_cast<std::size_t>(DRAW_LAYERS) * markers_.size(); k-- > 0;) {
         const std::size_t i = k % markers_.size();
         const Marker& marker = markers_[i];
         if (!marker_drawn(marker) || on_top(marker) != static_cast<int>(k / markers_.size())) {

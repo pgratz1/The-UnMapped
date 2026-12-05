@@ -182,7 +182,8 @@ public:
     // is accepted as its former name), and (P5-08 11.1) "shrines" and
     // "temples" (temples and hidden sanctums), drawn only with "sites" on,
     // and (P5-11 11.2) "artifacts" (the artifacts in states 3 to 6 at their
-    // place); false for any other name or when not available.
+    // place), and (FA-03 13.4) "guild_houses" (drawn only with "sites" on);
+    // false for any other name or when not available.
     [[nodiscard]] bool get_marker_option(const godot::String& name) const;
     bool set_marker_option(const godot::String& name, bool on);
     // Array of Dictionary in draw order (P4-04 6.1): {type, id, x, y, glyph,
@@ -238,6 +239,18 @@ public:
     // cult_uncovered of it and open at Y)}}, by section then ascending id;
     // followings not yet founded are left out.
     [[nodiscard]] godot::Array get_followings() const;
+    // FA-03 13.4: the guilds founded by the current year (Timeline::
+    // guilds_at), for the Factions tab: Array of {target ("fa<id>"), id,
+    // name, title (its guild kind's title), side ("both", "bright", "dark"),
+    // hidden (bool), founder_target ("f<id>", empty for none), founder_name,
+    // founded_year, house_target ("si<id>", empty when none at Y),
+    // house_name, chapters (the number at Y), realms: Array of {target
+    // ("c<id>"; empty for an unowned town), name, places: Array of {target
+    // ("s<id>"), name}} (the chapter towns at Y by their owner at Y, realms
+    // by chapters descending then id, towns ascending)}, ascending id.
+    [[nodiscard]] godot::Array get_guilds() const;
+    // FA-03: true when faction `id` is a guild (kind 2).
+    [[nodiscard]] bool is_guild(int64_t id) const;
     // god_block's and cult_block's lines, as get_civilization_block; empty
     // for an id the world lacks.
     [[nodiscard]] godot::Array get_god_block(int64_t god) const;

@@ -21,7 +21,7 @@
 // present. Without history the year bar is disabled.
 //
 // Markers (spec P4-04 8.2): %MarkersToggle, %MarkFaded, %MarkEvents,
-// %MarkPasses, %MarkSites, %MarkShrines, %MarkTemples, %MarkArtifacts call the model; %MarkerLegend is the key list. On
+// %MarkPasses, %MarkSites, %MarkShrines, %MarkTemples, %MarkArtifacts, %MarkGuildHouses call the model; %MarkerLegend is the key list. On
 // markers_changed and view_selected the screen hands the model's markers and
 // their glyphs to %MapView. Key M toggles the markers. While the mouse is on
 // a marker, %CellLabel shows its description instead of the cell's.
@@ -173,6 +173,8 @@ public:
     [[nodiscard]] godot::Tree* figure_list() const noexcept { return figure_list_; }
     [[nodiscard]] godot::Tree* god_list() const noexcept { return god_list_; }  // P5-08 11.2
     [[nodiscard]] godot::Tree* artifact_list() const noexcept { return artifact_list_; }  // P5-11 11.2
+    [[nodiscard]] godot::Tree* faction_list() const noexcept { return faction_list_; }    // FA-03 13.4
+    [[nodiscard]] godot::CheckBox* mark_guild_houses() const noexcept { return mark_guild_houses_; }  // FA-03 13.4
     [[nodiscard]] godot::TabBar* entity_tabs() const noexcept { return entity_tabs_; }
     [[nodiscard]] godot::ItemList* search_results() const noexcept { return search_results_; }
     [[nodiscard]] godot::OptionButton* event_scope() const noexcept { return event_scope_; }
@@ -258,9 +260,11 @@ private:
     void on_figure_list_selected();
     void on_god_list_selected();
     void on_artifact_list_selected();
+    void on_faction_list_selected();  // FA-03 13.4
     // P5-11 11.2: the State column of %ArtifactList at the shown year.
     void update_artifact_states();
     void update_god_list();  // FA-02 13.4
+    void update_faction_list();  // FA-03 13.4: the guilds at the shown year (rebuilt on change)
     void on_entity_tab_changed(int64_t tab);
     // Shows the list of the current entity tab (or the search results).
     void show_entity_list();
@@ -352,6 +356,7 @@ private:
     godot::CheckBox* mark_shrines_ = nullptr;  // P5-08 11.2: shrines (with Sites on)
     godot::CheckBox* mark_temples_ = nullptr;  // temples and hidden sanctums (with Sites on)
     godot::CheckBox* mark_artifacts_ = nullptr;  // P5-11 11.2: artifacts at their place
+    godot::CheckBox* mark_guild_houses_ = nullptr;  // FA-03 13.4: guild houses (with Sites on)
     godot::ItemList* marker_legend_ = nullptr;
     godot::TabContainer* right_pane_ = nullptr;
     godot::Button* browser_back_ = nullptr;
@@ -363,6 +368,8 @@ private:
     godot::Tree* god_list_ = nullptr;     // P5-08 11.2: the Gods tab (gods, then FA-02 13.4's four sections)
     godot::String gods_shown_;            // FA-02 13.4: the followings the Gods tab shows (rebuilt on change)
     godot::Tree* artifact_list_ = nullptr;  // P5-11 11.2: the Artifacts tab
+    godot::Tree* faction_list_ = nullptr;   // FA-03 13.4: the Factions tab (the guilds at the shown year)
+    godot::String factions_shown_;          // FA-03 13.4: what the Factions tab shows (rebuilt on change)
     godot::ItemList* search_results_ = nullptr;
     godot::OptionButton* event_scope_ = nullptr;
     godot::OptionButton* event_group_ = nullptr;
@@ -445,6 +452,9 @@ private:
     bool check_expect_hidden_cult_ = false;   // FA-02 13.4: check G0 must find a hidden cult at the present
     bool check_expect_faith_change_ = false;  // FA-02 13.4: check G1 must find a faith_changed
     bool check_expect_refuge_ = false;        // FA-02 13.4: check G2 must find a refuge
+    bool check_expect_guilds_ = false;             // FA-03 13.4: check K0 runs on the six guilds
+    bool check_expect_guild_driven_out_ = false;   // FA-03: check K1 must find a guild_driven_out
+    bool check_expect_house_move_ = false;         // FA-03: check K2 must find a guild_house_moved
     bool check_expect_artifacts_ = false;  // P5-11 11.2: checks M19 to M21 and B17 must find their cases
     double start_zoom_ = 0.0;
     int64_t start_centre_x_ = -1;

@@ -206,6 +206,7 @@ void ViewerScreen::_ready() {
     mark_shrines_ = require<godot::CheckBox>("MarkShrines");
     mark_temples_ = require<godot::CheckBox>("MarkTemples");
     mark_artifacts_ = require<godot::CheckBox>("MarkArtifacts");
+    mark_guild_houses_ = require<godot::CheckBox>("MarkGuildHouses");  // FA-03 13.4
     marker_legend_ = require<godot::ItemList>("MarkerLegend");
     right_pane_ = require<godot::TabContainer>("RightPane");
     browser_back_ = require<godot::Button>("BrowserBack");
@@ -216,6 +217,7 @@ void ViewerScreen::_ready() {
     figure_list_ = require<godot::Tree>("FigureList");
     god_list_ = require<godot::Tree>("GodList");
     artifact_list_ = require<godot::Tree>("ArtifactList");
+    faction_list_ = require<godot::Tree>("FactionList");  // FA-03 13.4
     search_results_ = require<godot::ItemList>("SearchResults");
     event_scope_ = require<godot::OptionButton>("EventScope");
     event_group_ = require<godot::OptionButton>("EventGroup");
@@ -241,7 +243,7 @@ void ViewerScreen::_ready() {
              play_speed_ != nullptr && play_skip_quiet_ != nullptr && ticker_ != nullptr && ticker_lines_ != nullptr &&
              markers_toggle_ != nullptr && mark_faded_ != nullptr && mark_events_ != nullptr &&
              mark_passes_ != nullptr && mark_sites_ != nullptr && mark_shrines_ != nullptr &&
-             mark_temples_ != nullptr && mark_artifacts_ != nullptr && marker_legend_ != nullptr && open_button_ != nullptr && open_dialog_ != nullptr && file_label_ != nullptr && layer_list_ != nullptr &&
+             mark_temples_ != nullptr && mark_artifacts_ != nullptr && mark_guild_houses_ != nullptr && faction_list_ != nullptr && marker_legend_ != nullptr && open_button_ != nullptr && open_dialog_ != nullptr && file_label_ != nullptr && layer_list_ != nullptr &&
              meta_tree_ != nullptr && map_view_ != nullptr && status_label_ != nullptr && cell_label_ != nullptr &&
              legend_title_ != nullptr && legend_list_ != nullptr && year_slider_ != nullptr &&
              year_marks_ != nullptr && year_field_ != nullptr && year_label_ != nullptr && year_counts_ != nullptr;
@@ -281,6 +283,8 @@ void ViewerScreen::_ready() {
                                callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("temples")));
         mark_artifacts_->connect(
             "toggled", callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("artifacts")));
+        mark_guild_houses_->connect(
+            "toggled", callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("guild_houses")));
         update_marker_controls();
         year_slider_->connect("value_changed", callable_mp(this, &ViewerScreen::on_year_slider_changed));
         year_field_->connect("value_changed", callable_mp(this, &ViewerScreen::on_year_field_changed));
@@ -369,6 +373,12 @@ void ViewerScreen::_ready() {
             check_expect_faith_change_ = true;
         } else if (arg == "--expect-refuge") {
             check_expect_refuge_ = true;
+        } else if (arg == "--expect-guilds") {  // FA-03 13.4
+            check_expect_guilds_ = true;
+        } else if (arg == "--expect-guild-driven-out") {
+            check_expect_guild_driven_out_ = true;
+        } else if (arg == "--expect-house-move") {
+            check_expect_house_move_ = true;
         } else if (arg == "--history-summary" && i + 1 < args.size()) {
             check_history_summary_ = args[++i];
         } else if (arg == "--select" && i + 1 < args.size()) {
@@ -537,6 +547,9 @@ void ViewerScreen::run_check_deferred() {
     options.expect_hidden_cult = check_expect_hidden_cult_;
     options.expect_faith_change = check_expect_faith_change_;
     options.expect_refuge = check_expect_refuge_;
+    options.expect_guilds = check_expect_guilds_;
+    options.expect_guild_driven_out = check_expect_guild_driven_out_;
+    options.expect_house_move = check_expect_house_move_;
     options.history_summary = check_history_summary_;
     options.wired = wired_;
     const int exit_code = run_viewer_check(*this, options);
@@ -667,21 +680,23 @@ void ViewerScreen::update_marker_controls() {
     const bool enabled = available && model_->get_markers_enabled();
     markers_toggle_->set_pressed_no_signal(enabled);
     markers_toggle_->set_disabled(!available);
-    const std::array<std::pair<godot::CheckBox*, const char*>, 7> boxes{
+    const std::array<std::pair<godot::CheckBox*, const char*>, 8> boxes{
         {{mark_faded_, "faded"},
          {mark_events_, "events"},
          {mark_passes_, "passes"},
          {mark_sites_, "sites"},
          {mark_shrines_, "shrines"},
          {mark_temples_, "temples"},
-         {mark_artifacts_, "artifacts"}}};
+         {mark_artifacts_, "artifacts"},
+         {mark_guild_houses_, "guild_houses"}}};
     const bool sites = enabled && model_->get_marker_option("sites");
     for (const auto& [box, name] : boxes) {
         // Without markers the boxes show the defaults (8.2: faded off).
         box->set_pressed_no_signal(available ? model_->get_marker_option(name) : godot::String(name) != "faded");
         // P5-08 11.2: shrines and temples are kinds of site, so their boxes
         // follow Sites.
-        const bool sub = box == mark_shrines_ || box == mark_temples_;
+        // FA-03 13.4: guild houses too.
+        const bool sub = box == mark_shrines_ || box == mark_temples_ || box == mark_guild_houses_;
         box->set_disabled(sub ? !sites : !enabled);
     }
     const godot::Array legend = model_->get_marker_legend();
@@ -989,6 +1004,7 @@ void ViewerScreen::on_year_changed(int64_t /*year*/) {
     }
     update_artifact_states();  // P5-11 11.2: the Artifacts tab's State column
     update_god_list();  // FA-02 13.4: the Gods tab's sections follow the year
+    update_faction_list();  // FA-03 13.4: the Factions tab follows the year
     year_steps_.hover = now_nsec() - legend;
 }
 
