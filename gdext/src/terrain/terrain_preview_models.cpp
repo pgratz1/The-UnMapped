@@ -1334,6 +1334,10 @@ void TerrainPreview::compute_open_tints() {
         }
         return m;
     };
+    for (int id = 0; id < terrain::GROUND_TYPE_COUNT; ++id) {
+        const std::array<double, 3> g = ground_lin(id);
+        ground_lin_[static_cast<std::size_t>(id)] = {static_cast<float>(g[0]), static_cast<float>(g[1]), static_cast<float>(g[2])};
+    }
     // Rocks: the mean of the rock models' rock maps (any rock slot).
     std::array<double, 3> rock_model{0.0, 0.0, 0.0};
     int rocks = 0;

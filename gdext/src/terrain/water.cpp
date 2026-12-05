@@ -2721,6 +2721,8 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
         std::vector<float> wlev;
         std::vector<RibbonSection> rs;
         std::vector<WaterStone> stones;  // r6.4 (LOD 0)
+        std::vector<char> sheet;         // r9: drawn by the white sheet, not the strip (LOD 0)
+        std::vector<WhiteSec> white;     // r9: the sections handed to the sheet (LOD 0)
     };
     auto build = [&](const std::uint32_t pi) -> PieceSecs {
         const Piece& p = m.net.pieces[pi];
@@ -2839,6 +2841,7 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
         }
         // Every section across (not yet emitted).
         std::vector<RibbonSection> rs(ns);
+        std::vector<float> ops(ns, 0.0f);  // r9: each section's opacity
         std::vector<std::array<float, 2>> tang(ns);
         std::vector<std::array<float, 5>> centre(ns);  // r6.4: x, z, left x, left z, half width (m)
         for (std::size_t i = 0; i < ns; ++i) {
@@ -2904,6 +2907,7 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
                 // r5: over other water the strip's level meets that surface.
                 level = level ? *level + (wlev[i] - *level) * cover[i] : wlev[i];
             }
+            ops[i] = op;
             rs[i] = ribbon_across(c, left, hw, op, ground, lod, level, narrow, depth_factor);
             // r6 (6.1, 6.2): the white share and, from q 0.2 to 0.5, the
             // draped form: on the ground, not level (none over other water).
@@ -2973,8 +2977,65 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
             }
             flush();
         }
+        // r9: at LOD 0 a white strip 1 m or wider is drawn by the sheet: the
+        // strip fades out as the sheet fades in, and draws no section where
+        // the sheet is full. The sections around the white part go to the sheet.
+        std::vector<char> sheet(ns, 0);
+        std::vector<WhiteSec> white;
+        if (lod == 0 && !narrow && m.white_sheet) {
+            std::vector<float> wf(ns, 0.0f);
+            for (std::size_t i = 0; i < ns; ++i) {
+                if (dropped[i] == 0) {
+                    wf[i] = sheet_weight(rs[i].drape);
+                }
+            }
+            const float anchor_x = static_cast<float>(p.p[2].x) / 1000.0f;
+            const float anchor_z = static_cast<float>(p.p[2].z) / 1000.0f;
+            const float base_speed = static_cast<float>(river_speed_mms(p.cls)) / 1000.0f;
+            const float kind = static_cast<float>(p.stained ? SurfaceKind::stained_ribbon : SurfaceKind::ribbon);
+            std::size_t last = ns;
+            for (std::size_t i = 0; i < ns; ++i) {
+                if (dropped[i] != 0) {
+                    continue;
+                }
+                const bool near_white = wf[i] > 0.0f || (i > 0 && dropped[i - 1] == 0 && wf[i - 1] > 0.0f) ||
+                                        (i + 1 < ns && dropped[i + 1] == 0 && wf[i + 1] > 0.0f);
+                if (!near_white) {
+                    continue;
+                }
+                WhiteSec w;
+                w.x = centre[i][0];
+                w.z = centre[i][1];
+                w.lx = centre[i][2];
+                w.lz = centre[i][3];
+                const float hwm = centre[i][4];
+                const float wd = rs[i].drape;
+                w.hl = hwm * (1.0f + wd * (drape_width_factor(s_at[i], -1) - 1.0f));
+                w.hr = hwm * (1.0f + wd * (drape_width_factor(s_at[i], 1) - 1.0f));
+                w.extra = (static_cast<float>(RIBBON_EDGE_MM) + static_cast<float>(WHITE_EDGE_MM) * std::clamp(rs[i].q, 0.0f, 1.0f)) / 1000.0f;
+                w.q = rs[i].q;
+                w.w = wf[i] * ops[i];
+                w.s = s_at[i];
+                std::size_t o = i + 1 < ns && dropped[i + 1] == 0 ? i + 1 : (i > 0 && dropped[i - 1] == 0 ? i - 1 : i);
+                w.speed = ribbon_speed(p.cls, ground(centre[o][0], centre[o][1]) - ground(w.x, w.z), std::fabs(dist[o] - dist[i]));
+                w.ax = anchor_x;
+                w.az = anchor_z;
+                w.base_speed = base_speed;
+                w.kind = kind;
+                w.piece = pi;
+                w.brk = last == ns || last + 1 != i;
+                white.push_back(w);
+                last = i;
+                if (wf[i] >= 0.999f) {
+                    sheet[i] = 1;
+                }
+                for (int v = 0; v < rs[i].count; ++v) {
+                    rs[i].alpha[static_cast<std::size_t>(v)] *= 1.0f - wf[i];
+                }
+            }
+        }
         return PieceSecs{std::move(secs), std::move(dropped), std::move(dist), std::move(s_at), std::move(cover), std::move(wlev), std::move(rs),
-                         std::move(stones)};
+                         std::move(stones), std::move(sheet), std::move(white)};
     };
     for (const std::uint32_t pi : pieces) {
         PieceSecs built = build(pi);
@@ -2991,6 +3052,13 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
         auto& rs = built.rs;
         const std::size_t ns = secs.size();
         out.stones.insert(out.stones.end(), built.stones.begin(), built.stones.end());
+        out.white_secs.insert(out.white_secs.end(), built.white.begin(), built.white.end());
+        // r9: sections the sheet draws break the strip like dropped ones.
+        for (std::size_t i = 0; i < ns; ++i) {
+            if (built.sheet[i] != 0) {
+                dropped[i] = 1;
+            }
+        }
         const float kind = static_cast<float>(p.stained ? SurfaceKind::stained_ribbon : SurfaceKind::ribbon);
         // r6 (headset feedback 4, C): the last section (at P_4) is the
         // successor's first, computed once from the successor: the two were
@@ -3132,6 +3200,28 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
     }
 }
 
+namespace {
+
+float key_u(std::uint64_t h, int sh) { return static_cast<float>((h >> sh) & 0xFFFFu) / 65535.0f; }
+
+WaterStone make_stone(std::uint64_t h, float x, float z, float d, float sink, StoneKind kind, const GroundFn& ground) {
+    WaterStone st;
+    st.x = x;
+    st.z = z;
+    st.d = d;
+    const StoneRest rest = stone_rest(ground, x, z, d, sink);
+    st.y = rest.y;
+    st.gx = rest.gx;
+    st.gz = rest.gz;
+    st.shape = static_cast<std::uint8_t>((h >> 60) % 3u);
+    st.yaw = 6.2831853f * key_u(h, 44);
+    st.kind = kind;
+    st.keep = static_cast<float>(mix64(h ^ 0x4B454550ull) & 0xFFFFFFu) / 16777216.0f;
+    return st;
+}
+
+}  // namespace
+
 std::vector<SpringStone> spring_stones(const WaterModel& m, const GroundField& field, std::uint64_t seed) {
     // r4 (finding 4): stones round each source, on the uphill side and a
     // little to each side, bedded in the ground. r6.4: six to nine of 0.2 to
@@ -3156,7 +3246,7 @@ std::vector<SpringStone> spring_stones(const WaterModel& m, const GroundField& f
             const std::uint64_t k = mix64(h + static_cast<std::uint64_t>(i) + 1u);
             auto u = [k](int sh) { return static_cast<float>((k >> sh) & 0xFFFFu) / 65535.0f; };
             SpringStone st;
-            st.d = 0.2f + 0.4f * u(16);
+            st.d = 0.3f + 0.6f * u(16);  // r9: 1.5 times r6.4's footprint
             if (i < around) {
                 const float spread = 1.9f;  // radians either side of uphill
                 const float ang = back - spread + 2.0f * spread * (static_cast<float>(i) + 0.2f + 0.6f * u(0)) / static_cast<float>(around);
@@ -3169,7 +3259,7 @@ std::vector<SpringStone> spring_stones(const WaterModel& m, const GroundField& f
                 const float side = (u(0) - 0.5f) * 0.3f;
                 st.x = x0 + dir[0] * r - dir[1] * side;
                 st.z = z0 + dir[1] * r + dir[0] * side;
-                st.d = std::min(st.d, 0.45f);
+                st.d = std::min(st.d, 0.65f);
             }
             const StoneRest rest = stone_rest(ground, st.x, st.z, st.d, 0.4f * STONE_HEIGHT * st.d);
             st.y = rest.y;
@@ -3180,6 +3270,24 @@ std::vector<SpringStone> spring_stones(const WaterModel& m, const GroundField& f
             st.kind = StoneKind::spring;
             st.keep = static_cast<float>(mix64(k ^ 0x4B454550ull) & 0xFFFFFFu) / 16777216.0f;
             out.push_back(st);
+        }
+        // r9 (headset feedback 5, item 5): on rocky ground the stones go on
+        // up and round the spring, thinning out over SCATTER_M.
+        if (m.rocky_at(x0, z0)) {
+            const int more = 10 + static_cast<int>((h >> 8) % 6u);
+            for (int i = 0; i < more; ++i) {
+                const std::uint64_t k = mix64(h ^ 0x5343415454ull ^ (static_cast<std::uint64_t>(i) + 1u));
+                const float ang = 6.2831853f * key_u(k, 0);
+                const float r = 2.0f + (SCATTER_M - 2.0f) * (1.0f - std::cbrt(1.0f - 0.999f * key_u(k, 16)));
+                const float X = x0 + r * std::cos(ang);
+                const float Z = z0 + r * std::sin(ang);
+                if (!m.rocky_at(X, Z)) {
+                    continue;
+                }
+                const float u = key_u(k, 32);
+                const float d = u > 0.95f ? 1.6f + 20.0f * (u - 0.95f) : stone_size(0.4f, 1.6f, u / 0.95f);
+                out.push_back(make_stone(k, X, Z, d, STONE_HEIGHT * d / 3.0f, StoneKind::scatter, ground));
+            }
         }
     }
     return out;
@@ -3227,7 +3335,7 @@ float foam_amount(float q, float f) noexcept {
     if (q <= 0.0f) {
         return 0.0f;
     }
-    return smoothstep01(1.0f - q, 1.0f - q + std::max(0.4f * q, 0.15f), f);  // as the shader (r8)
+    return smoothstep01(1.0f - 1.15f * q, 1.0f - q + std::max(0.5f * q, 0.3f), f);  // as the shader's coarse band (r9)
 }
 
 std::vector<std::uint8_t> water_foam_texture() {
@@ -3266,18 +3374,26 @@ std::vector<std::uint8_t> water_foam_texture() {
     std::vector<std::uint8_t> out(v.size());
     for (std::size_t i = 0; i < v.size(); ++i) {
         const float t = (v[i] - lo) / std::max(hi - lo, 1e-6f);
-        const float f = smoothstep01(0.2f, 0.8f, t);
-        out[i] = static_cast<std::uint8_t>(std::lround(255.0f * f));
+        // r9 (headset feedback 5, item 4): no threshold into streaks (hard
+        // white flecks up close): the noise itself, soft-edged.
+        out[i] = static_cast<std::uint8_t>(std::lround(255.0f * t));
     }
     return out;
 }
 
 float bank_stone_rate(bool rocky, float q) noexcept {
     q = std::clamp(q, 0.0f, 1.0f);
-    return rocky ? 0.10f + 0.60f * q : 0.02f + 0.40f * q;
+    return rocky ? 0.15f + 0.90f * q : 0.03f + 0.50f * q;
 }
 
-float stream_stone_rate(float q, float width_m) noexcept { return q >= 0.3f && width_m >= 1.0f ? 0.12f * std::min(q, 1.0f) : 0.0f; }
+float stream_stone_rate(float q, float width_m) noexcept { return q >= 0.3f && width_m >= 1.0f ? 0.45f * std::min(q, 1.0f) : 0.0f; }
+
+float scatter_stone_rate(float q) noexcept { return 0.8f + 0.8f * std::clamp(q, 0.0f, 1.0f); }
+
+float stone_size(float lo, float hi, float u) noexcept {
+    const float c = std::clamp(u, 0.0f, 1.0f);
+    return lo + (hi - lo) * c * c;  // r9 look round 4: u^2 (u^2.5 left too few large ones)
+}
 
 StoneRest stone_rest(const GroundFn& ground, float x, float z, float d, float sink) {
     StoneRest out;
@@ -3314,40 +3430,16 @@ StoneRest stone_rest(const GroundFn& ground, float x, float z, float d, float si
 float stone_base(const GroundFn& ground, float x, float z, float d, float sink) { return stone_rest(ground, x, z, d, sink).y; }
 
 float drape_side_y(const GroundFn& ground, float cx, float cz, std::array<float, 2> normal, float o, float surface, float lift, float fill) {
-    const std::array<float, 2> t = {-normal[1], normal[0]};
-    const float x = cx + normal[0] * o;
-    const float z = cz + normal[1] * o;
-    float g = ground(x, z);
-    g = std::max(g, ground(x + 0.5f * t[0], z + 0.5f * t[1]));
-    g = std::max(g, ground(x - 0.5f * t[0], z - 0.5f * t[1]));
-    float y = g + lift + fill;
-    // The middle of the line from the centre clears the ground by the lift.
-    const float gm = ground(cx + 0.5f * normal[0] * o, cz + 0.5f * normal[1] * o);
-    y = std::max(y, 2.0f * (gm + lift + fill) - surface);
+    // r9 (headset feedback 5, item 1): on its own ground + lift, at most 1:2
+    // above the centre. Before, the side took the highest ground of three
+    // points along the path, the fill of a surface standing above the
+    // ground and a lift so the line from the centre cleared the ground half
+    // way: on a bank falling away it stood in the air as a flap.
+    (void)fill;
+    const float y = ground(cx + normal[0] * o, cz + normal[1] * o) + lift;
     return std::min(y, surface + 0.5f * std::fabs(o));
 }
 
-namespace {
-
-float key_u(std::uint64_t h, int sh) { return static_cast<float>((h >> sh) & 0xFFFFu) / 65535.0f; }
-
-WaterStone make_stone(std::uint64_t h, float x, float z, float d, float sink, StoneKind kind, const GroundFn& ground) {
-    WaterStone st;
-    st.x = x;
-    st.z = z;
-    st.d = d;
-    const StoneRest rest = stone_rest(ground, x, z, d, sink);
-    st.y = rest.y;
-    st.gx = rest.gx;
-    st.gz = rest.gz;
-    st.shape = static_cast<std::uint8_t>((h >> 60) % 3u);
-    st.yaw = 6.2831853f * key_u(h, 44);
-    st.kind = kind;
-    st.keep = static_cast<float>(mix64(h ^ 0x4B454550ull) & 0xFFFFFFu) / 16777216.0f;
-    return st;
-}
-
-}  // namespace
 
 void stones_along(std::span<const StonePoint> line, std::uint64_t key, bool in_stream, const GroundFn& ground, const RockyFn& rocky,
                   std::vector<WaterStone>& out, std::vector<StoneFoam>* foam) {
@@ -3356,6 +3448,7 @@ void stones_along(std::span<const StonePoint> line, std::uint64_t key, bool in_s
     }
     std::array<float, 2> acc = {key_u(mix64(key ^ 0xB1ull), 0), key_u(mix64(key ^ 0xB2ull), 0)};
     float acc_s = key_u(mix64(key ^ 0xB3ull), 0);
+    std::array<float, 2> acc_r = {key_u(mix64(key ^ 0xB4ull), 0), key_u(mix64(key ^ 0xB5ull), 0)};
     std::uint64_t idx = 0;
     for (std::size_t i = 0; i + 1 < line.size(); ++i) {
         const StonePoint& A = line[i];
@@ -3390,10 +3483,11 @@ void stones_along(std::span<const StonePoint> line, std::uint64_t key, bool in_s
                     acc[static_cast<std::size_t>(b)] -= 1.0f;
                     const std::uint64_t h = mix64(key + (++idx) * 0x9E3779B97F4A7C15ull);
                     const StonePoint P = at(f0 + (f1 - f0) * key_u(h, 0));
-                    const float d = rk ? 0.3f + 0.9f * key_u(h, 16) : 0.2f + 0.6f * key_u(h, 16);
+                    // r9: 1.6 times the footprint of r6.4, a few large ones where white.
+                    const float d = rk ? stone_size(0.5f, 2.0f + 1.0f * std::clamp(P.q, 0.0f, 1.0f), key_u(h, 16)) : stone_size(0.3f, 1.3f, key_u(h, 16));
                     const float side = b == 0 ? -1.0f : 1.0f;
                     const float off = side * (P.half + (2.0f * key_u(h, 32) - 1.0f) * STONE_EDGE_M);
-                    out.push_back(make_stone(h, P.x + P.left[0] * off, P.z + P.left[1] * off, d, STONE_HEIGHT * d / 5.0f, StoneKind::bank, ground));
+                    out.push_back(make_stone(h, P.x + P.left[0] * off, P.z + P.left[1] * off, d, STONE_HEIGHT * d / 3.0f, StoneKind::bank, ground));
                 }
             }
             if (in_stream) {
@@ -3402,13 +3496,36 @@ void stones_along(std::span<const StonePoint> line, std::uint64_t key, bool in_s
                     acc_s -= 1.0f;
                     const std::uint64_t h = mix64(key + (++idx) * 0x9E3779B97F4A7C15ull);
                     const StonePoint P = at(f0 + (f1 - f0) * key_u(h, 0));
-                    const float top = std::clamp(0.25f * 2.0f * P.half, 0.3f, 2.0f);
-                    const float d = 0.3f + (top - 0.3f) * key_u(h, 16);
+                    const float top = std::clamp(0.4f * 2.0f * P.half, 0.5f, 3.0f);
+                    const float d = stone_size(0.4f, top, key_u(h, 16));
                     const float off = (key_u(h, 32) - 0.5f) * P.half;  // the middle half
-                    out.push_back(make_stone(h, P.x + P.left[0] * off, P.z + P.left[1] * off, d, STONE_HEIGHT * d / 3.0f, StoneKind::stream, ground));
+                    out.push_back(make_stone(h, P.x + P.left[0] * off, P.z + P.left[1] * off, d, 0.4f * STONE_HEIGHT * d, StoneKind::stream, ground));
                     if (foam != nullptr) {
                         foam->push_back(StoneFoam{P.s, P.s + d, off, 0.5f * d});
                     }
+                }
+            }
+            // r9 (headset feedback 5, item 5): the scatter on rocky ground,
+            // thinning out over SCATTER_M from the water's edge, so stones
+            // are not a line along the water.
+            for (int b = 0; b < 2; ++b) {
+                acc_r[static_cast<std::size_t>(b)] += (rk ? scatter_stone_rate(mid.q) : 0.0f) * dl;
+                while (acc_r[static_cast<std::size_t>(b)] >= 1.0f) {
+                    acc_r[static_cast<std::size_t>(b)] -= 1.0f;
+                    const std::uint64_t h = mix64(key + (++idx) * 0x9E3779B97F4A7C15ull);
+                    const StonePoint P = at(f0 + (f1 - f0) * key_u(h, 0));
+                    // Density (1 - x / SCATTER_M)^2: x = SCATTER_M (1 - (1 - u)^(1/3)).
+                    const float x = SCATTER_M * (1.0f - std::cbrt(1.0f - 0.999f * key_u(h, 32)));
+                    const float side = b == 0 ? -1.0f : 1.0f;
+                    const float off = side * (P.half + STONE_EDGE_M + x);
+                    const float X = P.x + P.left[0] * off;
+                    const float Z = P.z + P.left[1] * off;
+                    if (rocky && !rocky(X, Z)) {
+                        continue;
+                    }
+                    const float u = key_u(h, 48);
+                    const float d = u > 0.95f ? 1.6f + 20.0f * (u - 0.95f) : stone_size(0.4f, 1.6f, u / 0.95f);
+                    out.push_back(make_stone(h, X, Z, d, STONE_HEIGHT * d / 3.0f, StoneKind::scatter, ground));
                 }
             }
         }
@@ -3624,8 +3741,8 @@ void pool_stones(const WaterModel& m, const PoolShore& shore, const GroundField&
             continue;
         }
         const std::uint64_t h = mix64(key + idx * 0x9E3779B97F4A7C15ull);
-        const float d = 0.5f + 1.3f * key_u(h, 16);
-        out.push_back(make_stone(h, c.x, c.z, d, STONE_HEIGHT * d / 3.0f, StoneKind::pool, ground));
+        const float d = stone_size(0.8f, 2.8f, key_u(h, 16));
+        out.push_back(make_stone(h, c.x, c.z, d, 0.4f * STONE_HEIGHT * d, StoneKind::pool, ground));
     }
     // And one more each POOL_ROCK_STEP_M on rock, scree or alpine ground
     // (the segments' own phase, keyed).
@@ -3639,8 +3756,8 @@ void pool_stones(const WaterModel& m, const PoolShore& shore, const GroundField&
         for (float t = POOL_ROCK_STEP_M * key_u(hs, 0); t < len; t += POOL_ROCK_STEP_M) {
             const std::uint64_t h = mix64(hs + (++idx));
             const float f = len > 0.0f ? t / len : 0.0f;
-            const float d = 0.5f + 1.3f * key_u(h, 16);
-            out.push_back(make_stone(h, sg[0] + f * (sg[2] - sg[0]), sg[1] + f * (sg[3] - sg[1]), d, STONE_HEIGHT * d / 3.0f, StoneKind::pool, ground));
+            const float d = stone_size(0.8f, 2.8f, key_u(h, 16));
+            out.push_back(make_stone(h, sg[0] + f * (sg[2] - sg[0]), sg[1] + f * (sg[3] - sg[1]), d, 0.4f * STONE_HEIGHT * d, StoneKind::pool, ground));
         }
     }
 }
@@ -3712,6 +3829,318 @@ bool StoneIndex::covers(float X, float Z, float margin) const {
     return false;
 }
 
+// --- r9: the white sheet ----------------------------------------------------------------
+
+float sheet_weight(float drape) noexcept { return smoothstep01(SHEET_FROM_WD, SHEET_FULL_WD, drape); }
+
+float sheet_offset(float a, float h, float e) noexcept {
+    // One straight fall from the lift at h - SHEET_FALL_IN_M to the ground at
+    // h + SHEET_MEET e and on down to -SHEET_DIVE_M: linear across the sub-
+    // cells where the sheet meets the ground, so the line where it passes
+    // under is straight, not toothed by the grid.
+    const float a0 = h - SHEET_FALL_IN_M;
+    const float a1 = h + SHEET_MEET * e;
+    if (a <= a0) {
+        return SHEET_LIFT_M;
+    }
+    return std::max(-SHEET_DIVE_M, SHEET_LIFT_M * (1.0f - (a - a0) / std::max(a1 - a0, 0.05f)));
+}
+
+SheetSample sheet_sample(std::span<const WhiteSec> secs, std::uint32_t k, float X, float Z) {
+    SheetSample o;
+    if (static_cast<std::size_t>(k) + 1 >= secs.size()) {
+        return o;
+    }
+    const WhiteSec& A = secs[k];
+    const WhiteSec& B = secs[k + 1];
+    // The point's place in the quad the strip would draw between the two
+    // cross lines (centre + offset along the interpolated left normal):
+    // the t where P lies on the cross line at t, found by bisection. A
+    // point between no two cross lines of the segment is not its.
+    const float dx = B.x - A.x;
+    const float dz = B.z - A.z;
+    auto side = [&](float t) {
+        const float cx0 = A.x + t * dx;
+        const float cz0 = A.z + t * dz;
+        const float lx0 = A.lx + t * (B.lx - A.lx);
+        const float lz0 = A.lz + t * (B.lz - A.lz);
+        return (X - cx0) * lz0 - (Z - cz0) * lx0;
+    };
+    const float f0 = side(0.0f);
+    const float f1 = side(1.0f);
+    float t = 0.0f;
+    if ((f0 > 0.0f && f1 > 0.0f) || (f0 < 0.0f && f1 < 0.0f)) {
+        // Past an end, or where the cross lines of a bend cross: measured
+        // from the nearer end, so the vertex still has a height (the cell
+        // beside a covered vertex keeps its four corners), never a cell of its own.
+        o.cap = true;
+        t = std::fabs(f0) <= std::fabs(f1) ? 0.0f : 1.0f;
+    } else {
+        float t0 = 0.0f;
+        float t1 = 1.0f;
+        float fa = f0;
+        for (int it = 0; it < 24; ++it) {
+            const float tm = 0.5f * (t0 + t1);
+            const float fm = side(tm);
+            if ((fm <= 0.0f) == (fa <= 0.0f)) {
+                t0 = tm;
+                fa = fm;
+            } else {
+                t1 = tm;
+            }
+        }
+        t = 0.5f * (t0 + t1);
+    }
+    const float cx = A.x + t * dx;
+    const float cz = A.z + t * dz;
+    float lx = A.lx + t * (B.lx - A.lx);
+    float lz = A.lz + t * (B.lz - A.lz);
+    const float ll = std::hypot(lx, lz);
+    if (ll > 1e-6f) {
+        lx /= ll;
+        lz /= ll;
+    }
+    const float px = X - cx;
+    const float pz = Z - cz;
+    o.a = std::hypot(px, pz);
+    o.off = px * lx + pz * lz >= 0.0f ? o.a : -o.a;
+    o.h = std::max(0.05f, o.off < 0.0f ? A.hl + t * (B.hl - A.hl) : A.hr + t * (B.hr - A.hr));
+    o.e = std::max(0.05f, A.extra + t * (B.extra - A.extra));
+    o.cov = o.a <= o.h ? 1.0f : std::clamp(1.0f - (o.a - o.h) / o.e, 0.0f, 1.0f);
+    o.edge = o.a <= o.h ? 0.5f * o.a / o.h : 0.5f + 0.5f * std::min(1.0f, (o.a - o.h) / o.e);
+    o.q = A.q + t * (B.q - A.q);
+    o.w = A.w + t * (B.w - A.w);
+    o.s = A.s + t * (B.s - A.s);
+    o.speed = A.speed + t * (B.speed - A.speed);
+    o.sec = k;
+    o.hit = o.a <= o.h + o.e + SHEET_REACH_M;
+    if (o.cap) {
+        // Shape only: its flow coordinates are an end's (look round 4: drawn
+        // they gave streaked fans), so the sheet fades out to it.
+        o.w = 0.0f;
+    }
+    return o;
+}
+
+namespace {
+
+// Strictly better: nearer (a / h), then stronger (cov w), then the smaller
+// segment. Nearest first: a segment's end cap that won by a little more
+// weight gave its flow coordinates (s fixed, the offset radial) to the
+// vertices round it, which drew the foam as rings.
+bool sheet_better(const SheetSample& x, const SheetSample& y) {
+    if (x.cap != y.cap) {
+        return !x.cap;
+    }
+    const float nx = x.a / x.h;
+    const float ny = y.a / y.h;
+    if (std::fabs(nx - ny) > 1e-4f) {
+        return nx < ny;
+    }
+    const float sx = x.cov * x.w;
+    const float sy = y.cov * y.w;
+    if (std::fabs(sx - sy) > 1e-6f) {
+        return sx > sy;
+    }
+    return x.sec < y.sec;
+}
+
+}  // namespace
+
+SheetSample sheet_best(std::span<const WhiteSec> secs, std::span<const std::uint32_t> segs, float X, float Z) {
+    SheetSample best;
+    for (const std::uint32_t k : segs) {
+        const SheetSample sm = sheet_sample(secs, k, X, Z);
+        if (sm.hit && (!best.hit || sheet_better(sm, best))) {
+            best = sm;
+        }
+    }
+    return best;
+}
+
+std::vector<std::vector<std::uint32_t>> white_sheet_buckets(std::span<const WhiteSec> secs, float origin, int tiles) {
+    std::vector<std::vector<std::uint32_t>> out(static_cast<std::size_t>(std::max(tiles, 0)) * static_cast<std::size_t>(std::max(tiles, 0)));
+    const float T = static_cast<float>(SURFACE_TILE_M);
+    for (std::size_t k = 0; k + 1 < secs.size(); ++k) {
+        const WhiteSec& A = secs[k];
+        const WhiteSec& B = secs[k + 1];
+        if (B.brk || (A.w <= 0.0f && B.w <= 0.0f)) {
+            continue;
+        }
+        const float R = std::max({A.hl, A.hr, B.hl, B.hr}) + std::max(A.extra, B.extra) + SHEET_REACH_M;
+        const int x0 = std::clamp(static_cast<int>(std::floor((std::min(A.x, B.x) - R - origin) / T)), 0, tiles - 1);
+        const int x1 = std::clamp(static_cast<int>(std::floor((std::max(A.x, B.x) + R - origin) / T)), 0, tiles - 1);
+        const int z0 = std::clamp(static_cast<int>(std::floor((std::min(A.z, B.z) - R - origin) / T)), 0, tiles - 1);
+        const int z1 = std::clamp(static_cast<int>(std::floor((std::max(A.z, B.z) + R - origin) / T)), 0, tiles - 1);
+        for (int tz = z0; tz <= z1; ++tz) {
+            for (int tx = x0; tx <= x1; ++tx) {
+                out[static_cast<std::size_t>(tz) * static_cast<std::size_t>(tiles) + static_cast<std::size_t>(tx)].push_back(static_cast<std::uint32_t>(k));
+            }
+        }
+    }
+    return out;
+}
+
+WaterMeshData white_sheet_tile(const GroundField& field, std::span<const WhiteSec> secs, std::span<const std::uint32_t> segs,
+                               std::span<const WaterStone> stones, int tx, int tz, float origin) {
+    WaterMeshData out;
+    const Layout& L = field.layout;
+    if (segs.empty() || field.heights.empty() || L.n < 2 || !(L.spacing > 0.0f)) {
+        return out;
+    }
+    const int n = std::max(1, static_cast<int>(std::lround(L.spacing / WHITE_SUB_M)));
+    const float sub = L.spacing / static_cast<float>(n);
+    const std::int64_t cells = static_cast<std::int64_t>(L.n - 1) * n;  // sub-cells per side
+    const std::int64_t kw = cells + 2;
+    const float T = static_cast<float>(SURFACE_TILE_M);
+    const float x0 = origin + static_cast<float>(tx) * T;
+    const float z0 = origin + static_cast<float>(tz) * T;
+    // The tile's sub-cells (by their lower-left vertex).
+    const std::int64_t ci0 = std::max<std::int64_t>(0, static_cast<std::int64_t>(std::ceil((x0 - L.origin) / sub - 1e-4f)));
+    const std::int64_t ci1 = std::min<std::int64_t>(cells - 1, static_cast<std::int64_t>(std::ceil((x0 + T - L.origin) / sub - 1e-4f)) - 1);
+    const std::int64_t cj0 = std::max<std::int64_t>(0, static_cast<std::int64_t>(std::ceil((z0 - L.origin) / sub - 1e-4f)));
+    const std::int64_t cj1 = std::min<std::int64_t>(cells - 1, static_cast<std::int64_t>(std::ceil((z0 + T - L.origin) / sub - 1e-4f)) - 1);
+    if (ci0 > ci1 || cj0 > cj1) {
+        return out;
+    }
+    // Every sub-vertex a segment reaches, with its sample.
+    std::vector<std::pair<std::uint64_t, SheetSample>> found;
+    for (const std::uint32_t k : segs) {
+        const WhiteSec& A = secs[k];
+        const WhiteSec& B = secs[k + 1];
+        const float R = std::max({A.hl, A.hr, B.hl, B.hr}) + std::max(A.extra, B.extra) + SHEET_REACH_M;
+        const std::int64_t i0 = std::max(ci0, static_cast<std::int64_t>(std::floor((std::min(A.x, B.x) - R - L.origin) / sub)));
+        const std::int64_t i1 = std::min(ci1 + 1, static_cast<std::int64_t>(std::ceil((std::max(A.x, B.x) + R - L.origin) / sub)));
+        const std::int64_t j0 = std::max(cj0, static_cast<std::int64_t>(std::floor((std::min(A.z, B.z) - R - L.origin) / sub)));
+        const std::int64_t j1 = std::min(cj1 + 1, static_cast<std::int64_t>(std::ceil((std::max(A.z, B.z) + R - L.origin) / sub)));
+        for (std::int64_t j = j0; j <= j1; ++j) {
+            for (std::int64_t i = i0; i <= i1; ++i) {
+                const float X = L.origin + static_cast<float>(i) * sub;
+                const float Z = L.origin + static_cast<float>(j) * sub;
+                const SheetSample sm = sheet_sample(secs, k, X, Z);
+                if (sm.hit) {
+                    found.emplace_back(static_cast<std::uint64_t>(j * kw + i), sm);
+                }
+            }
+        }
+    }
+    if (found.empty()) {
+        return out;
+    }
+    std::sort(found.begin(), found.end(), [](const auto& a, const auto& b) {
+        if (a.first != b.first) {
+            return a.first < b.first;
+        }
+        return sheet_better(a.second, b.second);
+    });
+    std::vector<std::uint64_t> keys;
+    std::vector<SheetSample> best;
+    for (const auto& [key, sm] : found) {
+        if (keys.empty() || keys.back() != key) {
+            keys.push_back(key);
+            best.push_back(sm);
+        }
+    }
+    // The cells touching a covered vertex.
+    std::vector<std::uint64_t> cellv;
+    for (std::size_t v = 0; v < keys.size(); ++v) {
+        if (best[v].cap || !(best[v].cov > 0.0f && best[v].w > 0.0f)) {
+            continue;
+        }
+        const auto i = static_cast<std::int64_t>(keys[v] % static_cast<std::uint64_t>(kw));
+        const auto j = static_cast<std::int64_t>(keys[v] / static_cast<std::uint64_t>(kw));
+        for (std::int64_t cj = j - 1; cj <= j; ++cj) {
+            for (std::int64_t ci = i - 1; ci <= i; ++ci) {
+                if (ci >= ci0 && ci <= ci1 && cj >= cj0 && cj <= cj1) {
+                    cellv.push_back(static_cast<std::uint64_t>(cj * kw + ci));
+                }
+            }
+        }
+    }
+    std::sort(cellv.begin(), cellv.end());
+    cellv.erase(std::unique(cellv.begin(), cellv.end()), cellv.end());
+    // Stones in the stream: foam round them (a grid of 8 m cells over the tile).
+    constexpr float SC = 8.0f;
+    constexpr int SG = SURFACE_TILE_M / 8 + 2;
+    std::vector<std::vector<std::uint32_t>> sgrid(static_cast<std::size_t>(SG) * SG);
+    for (std::size_t i = 0; i < stones.size(); ++i) {
+        const WaterStone& st = stones[i];
+        const float r = 0.5f * st.d + SHEET_STONE_RIM_M;
+        const int a0 = static_cast<int>(std::floor((st.x - r - x0) / SC)) + 1, a1 = static_cast<int>(std::floor((st.x + r - x0) / SC)) + 1;
+        const int b0 = static_cast<int>(std::floor((st.z - r - z0) / SC)) + 1, b1 = static_cast<int>(std::floor((st.z + r - z0) / SC)) + 1;
+        for (int b = std::max(b0, 0); b <= std::min(b1, SG - 1); ++b) {
+            for (int a = std::max(a0, 0); a <= std::min(a1, SG - 1); ++a) {
+                sgrid[static_cast<std::size_t>(b) * SG + static_cast<std::size_t>(a)].push_back(static_cast<std::uint32_t>(i));
+            }
+        }
+    }
+    auto stone_rim = [&](float X, float Z) {
+        const int a = static_cast<int>(std::floor((X - x0) / SC)) + 1;
+        const int b = static_cast<int>(std::floor((Z - z0) / SC)) + 1;
+        if (a < 0 || b < 0 || a >= SG || b >= SG) {
+            return 0.0f;
+        }
+        float r = 0.0f;
+        for (const std::uint32_t i : sgrid[static_cast<std::size_t>(b) * SG + static_cast<std::size_t>(a)]) {
+            const WaterStone& st = stones[i];
+            const float dd = std::hypot(X - st.x, Z - st.z);
+            r = std::max(r, 1.0f - smoothstep01(0.4f * st.d, 0.5f * st.d + SHEET_STONE_RIM_M, dd));
+        }
+        return r;
+    };
+    std::vector<std::int32_t> vid(keys.size(), -1);
+    auto vertex = [&](std::uint64_t key) -> std::int32_t {
+        const auto it = std::lower_bound(keys.begin(), keys.end(), key);
+        if (it == keys.end() || *it != key) {
+            return -1;
+        }
+        const auto v = static_cast<std::size_t>(it - keys.begin());
+        if (best[v].cap) {
+            // Look round 5: a cell with an end-measured corner drew a streaked
+            // fan where a rapid meets a pool; such cells are left out (r3's look).
+            return -1;
+        }
+        if (vid[v] >= 0) {
+            return vid[v];
+        }
+        const SheetSample& sm = best[v];
+        const WhiteSec& S = secs[sm.sec];
+        const auto i = static_cast<std::int64_t>(key % static_cast<std::uint64_t>(kw));
+        const auto j = static_cast<std::int64_t>(key / static_cast<std::uint64_t>(kw));
+        const float X = L.origin + static_cast<float>(i) * sub;
+        const float Z = L.origin + static_cast<float>(j) * sub;
+        const float g = ground_drawn(field, X, Z);
+        const float Y = g + sheet_offset(sm.a, sm.h, sm.e);
+        vid[v] = static_cast<std::int32_t>(out.alpha.size());
+        out.positions.insert(out.positions.end(), {X, Y, Z});
+        out.custom0.insert(out.custom0.end(), {sm.off, sm.s, sm.speed, S.kind});
+        out.alpha.push_back(std::clamp(sm.w, 0.0f, 1.0f));
+        out.white.push_back(sm.q);
+        out.edge.push_back(sm.edge);
+        out.rim.push_back(sm.cov > 0.0f ? stone_rim(X, Z) : 0.0f);
+        out.uv.insert(out.uv.end(), {S.ax, S.az});
+        out.uv2.insert(out.uv2.end(), {2.0f, S.base_speed});
+        for (int l = 1; l <= 4; ++l) {
+            const float margin = 0.03f * static_cast<float>(1 << l);
+            out.custom1.push_back(std::max(0.0f, lod_surface(field, X, Z, l) + margin - std::max(Y, g)));
+        }
+        return vid[v];
+    };
+    for (const std::uint64_t c : cellv) {
+        const std::int32_t v00 = vertex(c);
+        const std::int32_t v10 = vertex(c + 1);
+        const std::int32_t v01 = vertex(c + static_cast<std::uint64_t>(kw));
+        const std::int32_t v11 = vertex(c + static_cast<std::uint64_t>(kw) + 1);
+        if (v00 < 0 || v10 < 0 || v01 < 0 || v11 < 0) {
+            continue;
+        }
+        // The ground's own diagonal, (i, j) to (i + 1, j + 1).
+        tri(out.indices, out.positions, static_cast<std::uint32_t>(v00), static_cast<std::uint32_t>(v10), static_cast<std::uint32_t>(v11));
+        tri(out.indices, out.positions, static_cast<std::uint32_t>(v00), static_cast<std::uint32_t>(v11), static_cast<std::uint32_t>(v01));
+    }
+    return out;
+}
+
 // --- Filter -------------------------------------------------------------------------------
 
 bool filter_keeps(FilterKind kind, const FilterPoint& p) noexcept {
@@ -3731,12 +4160,13 @@ bool filter_keeps(FilterKind kind, const FilterPoint& p) noexcept {
         if (p.depth && *p.depth > 0.0f) {
             return false;
         }
-        return !(p.ribbon && (*p.ribbon)[0] < (*p.ribbon)[1]);
+        return !(p.ribbon && (*p.ribbon)[0] < (*p.ribbon)[1] + COVER_RIBBON_CLEAR_MM);
     case FilterKind::reed:
         if ((p.depth && *p.depth > 0.6f) || p.on_sea) {
             return false;
         }
-        return !(p.ribbon && 2 * (*p.ribbon)[0] < (*p.ribbon)[1]);
+        // r9 (headset feedback 5, item 6): reeds on the bank, none in a stream.
+        return !(p.ribbon && (*p.ribbon)[0] < (*p.ribbon)[1] + REED_RIBBON_CLEAR_MM);
     case FilterKind::boulder:
         return true;
     }
@@ -3770,6 +4200,26 @@ bool WaterFilter::keep(FilterKind kind, float X, float Z) const {
         }
     }
     return filter_keeps(kind, fp);
+}
+
+float WaterFilter::bank_band(float X, float Z) const {
+    if (!on() || !model->carve || model->rocky_at(X, Z)) {
+        return 0.0f;
+    }
+    const PointMm v{std::llround(static_cast<double>(X) * 1000.0), std::llround(static_cast<double>(Z) * 1000.0)};
+    const NearPiece r = model->nearest(v, false, true);
+    if (r.piece < 0) {
+        return 0.0f;
+    }
+    const Piece& p = model->net.pieces[static_cast<std::size_t>(r.piece)];
+    if (p.kind != PieceKind::ribbon || 2 * r.half > 6000 || model->ribbon_white(static_cast<std::uint32_t>(r.piece), r.hit) >= 0.15f) {
+        return 0.0f;
+    }
+    if (ground_drawn_slope(*field, X, Z) > 0.20f) {
+        return 0.0f;
+    }
+    const float past = static_cast<float>(r.hit.r - r.half) / 1000.0f;
+    return 1.0f - smoothstep01(BANK_BAND_FULL_M, BANK_BAND_END_M, past);
 }
 
 // --- Cameras ---------------------------------------------------------------------------------
@@ -4232,6 +4682,8 @@ varying float v_sea;
 varying float v_lift;
 varying float v_white;
 varying float v_edge;
+varying float v_rim;
+varying float v_far;
 
 // r4: the ground on the drawn triangulation at world XZ; ok false outside the atlas.
 float ground_px(vec2 xz, out bool ok) {
@@ -4315,6 +4767,8 @@ void vertex() {
     v_lift = 0.0;
     v_white = 0.0;
     v_edge = 0.0;
+    v_rim = 0.0;
+    v_far = 1.0;
     if (sea) {
         c0 = vec4(wind, 0.0, -1.0);
         v_alpha = 1.0;
@@ -4324,13 +4778,20 @@ void vertex() {
         // r6: COLOR.r the white share q, COLOR.g a ribbon's soft edge.
         v_white = COLOR.r;
         v_edge = COLOR.g;
+        v_rim = COLOR.b;
         if (CUSTOM0.w > 3.5) {
             v_base = UV2.y;
             // 3.8 rule 6, per piece: LOD 0 while the piece's anchor is within
             // ribbon_lod0 of the head (the same for both eyes), LOD 1 beyond;
-            // the other LOD's triangles collapse to a point.
+            // the other LOD's triangles collapse to a point. r9: the white
+            // sheet (UV2.x 2) is LOD 0 only and fades out by its own distance
+            // over the last 20 m (its triangles may join several pieces).
+            bool sheet = UV2.x > 1.5;
             bool near_head = distance(UV, unmapped_camera.xz) <= ribbon_lod0;
-            if ((UV2.x < 0.5) != near_head) {
+            if (sheet) {
+                v_far = 1.0 - smoothstep(ribbon_lod0 - 20.0, ribbon_lod0, distance(w_pos.xz, unmapped_camera.xz));
+            }
+            if (!sheet && ((UV2.x < 0.5) != near_head)) {
                 VERTEX = vec3(0.0);
             } else {
                 // r3 B: Terrain3D's clipmap round the head: ring k to 96 2^k
@@ -4503,28 +4964,31 @@ void fragment() {
         fy = dFdy(fp);
         float f1 = foam_layer(fp, 1.2, fs, time, fx, fy);
         float f2 = foam_layer(fp + vec2(3.7, 1.9), 3.1, 0.6 * fs, time, fx, fy);
-        float fv = clamp(0.5 * (f1 + f2) * 1.3 - 0.15, 0.0, 1.0);
         // The far detail fades into an even share (no sparkle of streaks).
         float far = smoothstep(1.2 / 60.0, 1.2 / 12.0, pix);
-        fv = mix(fv, 0.5, far);
-        // r8: a band at least 0.15 wide, so that sparse foam at a low q
-        // fades in rather than showing as hard white flecks.
-        foam = smoothstep(1.0 - q, 1.0 - q + max(0.4 * q, 0.15), fv);
+        float coarse = mix(f2, 0.5, far);
+        float fine = mix(f1, 0.5, far);
+        // r9 (headset feedback 5, items 2 and 4): the rim (1 from near a
+        // strip's or sheet's half width out, and round a stone in the stream)
+        // holds dense, opaque foam; toward the middle the foam thins. The
+        // foam is soft, layered patches: the coarse sample says where foam
+        // gathers (a wide band, no hard edge), the fine one shades it.
+        float rim = ribbon ? max(smoothstep(0.30, 0.50, v_edge), clamp(v_rim, 0.0, 1.0)) : 0.0;
+        float qe = q * mix(0.80, 1.0, rim);
+        foam = smoothstep(1.0 - 1.15 * qe, 1.0 - qe + max(0.5 * qe, 0.3), coarse) * mix(0.6, 1.0, smoothstep(0.2, 0.8, fine));
+        foam = max(foam, rim * smoothstep(0.2, 0.5, q) * (0.85 + 0.15 * fine));
         if (ribbon && v_edge > 0.001) {
-            // r8: v_edge is 0 at the centre, 0.5 at +-hw, 1 at the soft
-            // edge. The foam ends raggedly between half way to hw and the
-            // middle of the soft edge (the 3.1 m sample), and the water's
-            // own soft edge is cut by a third sample.
+            // The water's own soft edge is cut by a third sample, so the
+            // edge of white water is ragged.
             float x = 1.0 - v_edge;
-            foam *= smoothstep(0.0, 0.15, x - 0.25 + 0.7 * (f2 - 0.5));
             float f3 = textureGrad(foam_tex, fract(fp / 0.7), fx / 0.7, fy / 0.7).r;
-            float keep = smoothstep(0.0, 0.15, 2.0 * x + f3 - 0.85);
+            float keep = smoothstep(0.0, 0.2, 2.0 * x + f3 - 0.85);
             ragged = mix(1.0, keep, q);
         }
         // r8: not one flat white: the troughs of the foam a little grey-green.
-        vec3 white = mix(vec3(0.70, 0.76, 0.75), vec3(0.902, 0.925, 0.910), smoothstep(0.2, 0.8, fv));
+        vec3 white = mix(vec3(0.70, 0.76, 0.75), vec3(0.902, 0.925, 0.910), max(smoothstep(0.15, 0.85, fine), 0.6 * rim));
         colour = mix(colour, white, foam);
-        alpha = max(alpha, 0.92 * foam);
+        alpha = max(alpha, mix(0.92, 1.0, rim) * foam);
         rough = mix(rough, 0.65, foam);
     }
     ALBEDO = lin3(colour);
@@ -4551,7 +5015,7 @@ void fragment() {
     // r5 (finding 4): a pool fades out at its outlet over the last triangle;
     // the square keeps the flat surface from hanging over the falling ground.
     float va = (!ribbon && kind > -0.5 && (kind < 0.5 || (kind > 1.5 && kind < 2.5))) ? v_alpha * v_alpha : v_alpha;
-    ALPHA = alpha * va * ragged;
+    ALPHA = alpha * va * ragged * v_far;
 }
 )";
 }

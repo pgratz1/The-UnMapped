@@ -390,6 +390,7 @@ struct WaterModel {
     // r6.4: per coarse cell, 1 where the ground is rock, scree or alpine.
     std::vector<std::uint8_t> rocky;
     std::uint64_t seed = 0;
+    bool white_sheet = true;  // r9: LOD 0 draws white strips 1 m or wider as the sheet (white_sheet_tile)
     std::int64_t drape_sections = 0;  // rl sections with q >= 0.5
     std::int64_t drape_cut = 0;       // of those, cut because the ground rose along the path
     std::int64_t pools = 0;               // pools drawn
@@ -511,7 +512,8 @@ inline constexpr int SURFACE_TILE_M = 512;
 inline constexpr float INLAND_LOD1_FROM_M = 1200.0f;
 // r6.4: a stone along water (the boulder model, scaled to d across and
 // STONE_HEIGHT d high), its base (lowest point) at y.
-enum class StoneKind : std::uint8_t { bank = 0, stream = 1, pool = 2, spring = 3 };
+// r9: scatter, the stones spread over rocky ground beside a stream, thinning out over SCATTER_M.
+enum class StoneKind : std::uint8_t { bank = 0, stream = 1, pool = 2, spring = 3, scatter = 4 };
 struct WaterStone {
     float x = 0.0f;
     float y = 0.0f;  // the base: never above the drawn ground under the stone
@@ -527,6 +529,31 @@ struct WaterStone {
     float gz = 0.0f;
 };
 using SpringStone = WaterStone;
+
+// r9 (headset feedback 5): one section of a strip's white part at LOD 0,
+// for the white sheet (white_sheet_tile): the centre, the left normal, the
+// half widths to each side and the soft edge beyond (m), q, the sheet's
+// weight w (0 to 1), s along the net, the speed, the piece's anchor and
+// base speed, the surface kind; brk: no segment from the section before.
+struct WhiteSec {
+    float x = 0.0f;
+    float z = 0.0f;
+    float lx = 0.0f;
+    float lz = 0.0f;
+    float hl = 0.0f;
+    float hr = 0.0f;
+    float extra = 0.0f;
+    float q = 0.0f;
+    float w = 0.0f;
+    float s = 0.0f;
+    float speed = 0.0f;
+    float ax = 0.0f;
+    float az = 0.0f;
+    float base_speed = 0.0f;
+    float kind = 4.0f;
+    std::uint32_t piece = 0;
+    bool brk = true;
+};
 
 struct WaterMeshData {
     std::vector<float> positions;  // x, y, z
@@ -555,6 +582,11 @@ struct WaterMeshData {
     std::vector<float> section_drape;
     // r6.4: the stones along the pieces of a LOD 0 mesh (banks and in-stream).
     std::vector<WaterStone> stones;
+    // r9: COLOR.b, the rim foam (1 along a white sheet's edges and round a
+    // stone in it); empty: 0. And the white sections a LOD 0 ribbon mesh
+    // hands to the sheet (white_sheet_tile) instead of drawing them.
+    std::vector<float> rim;
+    std::vector<WhiteSec> white_secs;
     [[nodiscard]] std::size_t vertex_count() const noexcept { return alpha.size(); }
 };
 // Surface kinds of CUSTOM0.w.
@@ -794,8 +826,13 @@ inline constexpr int WATER_FOAM_SIZE = 256;
 
 // 6.4: stones along water.
 inline constexpr std::size_t STONE_CAP = 60000;
-inline constexpr float STONE_HEIGHT = 0.9f;  // drawn height per metre across (r8: 0.5 read as flat specks)
-inline constexpr float STONE_EDGE_M = 0.5f;  // a bank stone within this of the water's edge
+// r9 (headset feedback 5, item 5): wider and lower, bedded boulders: drawn
+// 0.5 to 0.6 of their width high (r8: 0.9, read as spikes up close), sunk
+// by a third of their height on banks and in scatter, 0.4 in the stream and
+// at pools; sizes skewed to the small end with a few large ones.
+inline constexpr float STONE_HEIGHT = 0.55f;  // drawn height per metre across (+-0.05 per stone)
+inline constexpr float STONE_EDGE_M = 0.7f;   // a bank stone within this of the water's edge
+inline constexpr float SCATTER_M = 30.0f;     // r9: the scatter thins out to nothing over this from the water's edge
 inline constexpr float STONE_RANGE_VR_M = 150.0f;
 inline constexpr float STONE_RANGE_FLAT_M = 300.0f;
 inline constexpr float POOL_CORNER_DEG = 20.0f;
@@ -812,8 +849,13 @@ struct StonePoint {
     float s = 0.0f;
 };
 // The table's counts per metre of path (each bank; in the stream).
-[[nodiscard]] float bank_stone_rate(bool rocky, float q) noexcept;   // (0.10 + 0.60 q) or (0.02 + 0.40 q)
-[[nodiscard]] float stream_stone_rate(float q, float width_m) noexcept;  // 0.12 q where q >= 0.3 and w >= 1 m
+[[nodiscard]] float bank_stone_rate(bool rocky, float q) noexcept;   // r9: (0.15 + 0.90 q) or (0.03 + 0.50 q)
+[[nodiscard]] float stream_stone_rate(float q, float width_m) noexcept;  // r9: 0.45 q where q >= 0.3 and w >= 1 m
+// r9: the scatter on rocky ground, per metre of path and side: 0.8 + 0.8 q,
+// at a distance x past the edge with density (1 - x / SCATTER_M)^2.
+[[nodiscard]] float scatter_stone_rate(float q) noexcept;
+// r9: a size between lo and hi skewed to the small end (u^2) by the keyed value u.
+[[nodiscard]] float stone_size(float lo, float hi, float u) noexcept;
 // How a stone of size d at (x, z) rests: its base plane fitted to the
 // ground under it (centre and eight points at 0.4 d, least squares, the
 // slope at most STONE_TILT_MAX), sunk by `sink` (m) at its centre and never
@@ -886,6 +928,66 @@ private:
     int w_ = 0, h_ = 0;
 };
 
+// --- r9 (headset feedback 5): the white sheet ------------------------------------------
+//
+// Where a strip 1 m or wider is white, LOD 0 no longer drapes the strip's
+// five vertices across over 4 m ground triangles (a flap over a falling
+// bank, ground poking through between them, creases where strips overlap):
+// the white part is a sheet laid on the drawn ground's own triangles,
+// subdivided n x n (n = round(spacing / WHITE_SUB_M)) so that every sheet
+// triangle lies in one ground triangle, at SHEET_LIFT_M over it inside the
+// white water's width and passing under the ground beyond it (its edge
+// vertices SHEET_DIVE_M under), so no side gap can show. One sheet per tile
+// for every strip: where strips overlap, each vertex takes the strongest.
+// A strip fades out where its sheet fades in (drape weight SHEET_FROM_WD to
+// SHEET_FULL_WD) and draws no section where the sheet is full. LOD 1 (the
+// far strips) is unchanged.
+inline constexpr float WHITE_SUB_M = 1.0f;
+inline constexpr float SHEET_LIFT_M = 0.06f;
+inline constexpr float SHEET_DIVE_M = 0.12f;
+inline constexpr float SHEET_MEET = 0.35f;  // meets the ground at hw + this share of the soft edge
+inline constexpr float SHEET_FALL_IN_M = 0.4f;  // the fall to the ground starts this far inside hw
+inline constexpr float SHEET_REACH_M = 2.5f;    // vertices sampled this far past the soft edge
+inline constexpr float SHEET_FROM_WD = 0.6f;
+inline constexpr float SHEET_FULL_WD = 0.9f;
+inline constexpr float SHEET_STONE_RIM_M = 0.7f;  // foam round a stone in the stream, beyond its radius
+[[nodiscard]] float sheet_weight(float drape) noexcept;
+// The sheet's height over its ground at distance a from the centre line (m),
+// half width h and soft edge e: SHEET_LIFT_M out to h - SHEET_FALL_IN_M,
+// falling linearly to meet the ground at h + SHEET_MEET e, then on down to
+// -SHEET_DIVE_M.
+[[nodiscard]] float sheet_offset(float a, float h, float e) noexcept;
+// A point's place against one segment (sections k, k + 1): the coverage
+// (1 inside the half width, 0 at the soft edge's end), the signed offset
+// (negative to the left side's half width hl), the edge value (0 centre,
+// 0.5 at the half width, 1 at the soft edge's end), the half width and
+// soft edge there, and the section values interpolated.
+struct SheetSample {
+    float cov = 0.0f;
+    float off = 0.0f;
+    float a = 0.0f;
+    float h = 1.0f;
+    float e = 0.5f;
+    float edge = 1.0f;
+    float q = 0.0f;
+    float w = 0.0f;
+    float s = 0.0f;
+    float speed = 0.0f;
+    std::uint32_t sec = 0;  // the segment's first section
+    bool hit = false;
+    bool cap = false;  // between no two cross lines: measured from the nearer end (shape only, never marks a cell)
+};
+[[nodiscard]] SheetSample sheet_sample(std::span<const WhiteSec> secs, std::uint32_t k, float X, float Z);
+// The strongest sample over the segments given (cov * w; ties: the nearer by a / h).
+[[nodiscard]] SheetSample sheet_best(std::span<const WhiteSec> secs, std::span<const std::uint32_t> segs, float X, float Z);
+// The segments (first sections) reaching into each 512 m surface tile.
+[[nodiscard]] std::vector<std::vector<std::uint32_t>> white_sheet_buckets(std::span<const WhiteSec> secs, float origin, int tiles);
+// The sheet of 512 m tile (tx, tz): its cells are the sub-cells whose
+// lower-left vertex lies in the tile and that touch a covered vertex.
+// stones: the stones in the stream (foam round them, COLOR.b).
+[[nodiscard]] WaterMeshData white_sheet_tile(const GroundField& field, std::span<const WhiteSec> secs, std::span<const std::uint32_t> segs,
+                                             std::span<const WaterStone> stones, int tx, int tz, float origin);
+
 // --- What stays out of the water (4.3) -----------------------------------------------------
 
 enum class FilterKind : std::uint8_t { tree, cover, reed, boulder };
@@ -896,7 +998,23 @@ struct WaterFilter {
     [[nodiscard]] bool on() const noexcept { return model != nullptr && field != nullptr; }
     // True when an instance of `kind` at (X, Z) is kept.
     [[nodiscard]] bool keep(FilterKind kind, float X, float Z) const;
+    // r9 (headset feedback 5, item 6): the bank band of a slow stream (a
+    // strip 6 m wide or less, q under 0.15) across open, gentle ground (not
+    // rocky): 1 up to BANK_BAND_FULL_M past the water's edge, falling
+    // smoothly to 0 at BANK_BAND_END_M; 0 elsewhere. Reeds and tall grass
+    // thicken there by this share (cover.cpp).
+    [[nodiscard]] float bank_band(float X, float Z) const;
 };
+inline constexpr float BANK_BAND_FULL_M = 1.5f;
+inline constexpr float BANK_BAND_END_M = 13.0f;
+inline constexpr std::uint32_t BANK_REED_Q8 = 256;  // 1 reed clump per 2 m tile at full band
+inline constexpr std::uint32_t BANK_TALL_Q8 = 230;  // 0.9 tall grass per tile
+// r9: cover (not reeds) stays this far out of a strip past its half width
+// (a plant stood in the visible water on flat ground, shot 8).
+inline constexpr std::int64_t COVER_RIBBON_CLEAR_MM = 900;
+// r9: a reed clump's centre this far past a strip's half width (its leaves
+// reached into the stream).
+inline constexpr std::int64_t REED_RIBBON_CLEAR_MM = 400;
 // The pure rule: depth (level - drawn, m; nullopt dry) and the distances
 // (mm) to the nearest channel (with its hc) and ribbon (with its hw).
 struct FilterPoint {

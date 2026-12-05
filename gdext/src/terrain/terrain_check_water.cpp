@@ -127,10 +127,10 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
             }
         }
         const auto& wc = preview.water_counts();
-        c.check(inland != nullptr && bad == 0 && nodes == static_cast<std::int64_t>(wc.inland_nodes + wc.ribbon_nodes) &&
+        c.check(inland != nullptr && bad == 0 && nodes == static_cast<std::int64_t>(wc.inland_nodes + wc.ribbon_nodes + wc.sheet_nodes) &&
                     ribbons == static_cast<std::int64_t>(wc.ribbon_nodes),
                 "T115 " + num(nodes) + " water nodes (" + num(static_cast<std::int64_t>(wc.inland_nodes)) + " inland, " +
-                    num(ribbons) + " ribbon tiles), each with the water shader and no shadow; " + num(bad) + " not");
+                    num(ribbons) + " ribbon tiles, " + num(static_cast<std::int64_t>(wc.sheet_nodes)) + " white sheet tiles), each with the water shader and no shadow; " + num(bad) + " not");
         bool ssr_off = true;
         if (auto* env_node = godot::Object::cast_to<godot::WorldEnvironment>(preview.get_node_or_null("WorldEnvironment"))) {
             const godot::Ref<godot::Environment> env = env_node->get_environment();
@@ -521,6 +521,13 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
             secs[d.section_piece[k]].push_back(Sec{d.section_u[k], 0.5f * (d.positions[3 * va + 1] + d.positions[3 * vb + 1]),
                                                    std::max(d.alpha[va], d.alpha[vb]), wet, sx, sz, joined[k] != 0});
         }
+        // r9: the white sheet's segments per piece (it draws the fully white sections).
+        std::vector<std::vector<std::uint32_t>> sheet_segs(m.net.pieces.size());
+        for (std::size_t k = 0; k + 1 < d.white_secs.size(); ++k) {
+            if (!d.white_secs[k + 1].brk && d.white_secs[k].piece == d.white_secs[k + 1].piece) {
+                sheet_segs[d.white_secs[k].piece].push_back(static_cast<std::uint32_t>(k));
+            }
+        }
         std::int64_t joins = 0;
         std::int64_t gaps = 0;
         float worst_gap = 0.0f;
@@ -578,7 +585,11 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
                 const terrain::WaterModel::Cover wc = m.water_cover(scene.field, X, Z);
                 const float g = terrain::ground_drawn(scene.field, X, Z);
                 const bool water = wc.level && *wc.level - g >= 0.05f && wc.vis >= 0.5f;
-                const bool shows = water || (peak > 0.0f && ra >= 0.3f * peak);
+                bool shows = water || (peak > 0.0f && ra >= 0.3f * peak);
+                if (!shows && !sheet_segs[pi].empty()) {
+                    const terrain::SheetSample sm = terrain::sheet_best(d.white_secs, sheet_segs[pi], X, Z);
+                    shows = sm.hit && sm.cov * sm.w >= 0.3f;
+                }
                 const int kind = water ? 2 : shows ? 1 : 0;
                 any_join = any_join || water;
                 if (kind == 0) {
@@ -657,42 +668,80 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
                 bed_cut += m.rl_cut[i] == 2 ? 1 : 0;
             }
         }
-        std::int64_t draped = 0;
-        std::int64_t level_like = 0;
-        float worst_side = 0.0f;
-        godot::String side_at;
+        // r9 (headset feedback 5, item 1): the fully white sections are drawn
+        // by the sheet, which lies on the drawn ground: no vertex more than
+        // the lift above its ground, every vertex past the meeting point
+        // (edge value 0.75 or more) under it, and no fully white section left
+        // in the LOD 0 strips.
+        std::int64_t strip_white = 0;
         for (std::size_t k = 0; k < d.section_first.size(); ++k) {
-            if (d.section_drape[k] < 0.999f || d.section_count[k] != 5) {
-                continue;
-            }
-            ++draped;
-            const std::size_t f0 = d.section_first[k];
-            const float yc = d.positions[3 * (f0 + 2) + 1];
-            const float gc = terrain::ground_drawn(scene.field, d.positions[3 * (f0 + 2)], d.positions[3 * (f0 + 2) + 2]);
-            const float fill = std::max(0.0f, yc - (gc + terrain::DRAPE_LIFT_M));
-            const terrain::GroundFn gfn = [&scene](float X, float Z) { return terrain::ground_drawn(scene.field, X, Z); };
-            for (const std::size_t v : {f0 + 1, f0 + 3}) {
-                const float X = d.positions[3 * v];
-                const float Z = d.positions[3 * v + 2];
-                const float cx = d.positions[3 * (f0 + 2)];
-                const float cz = d.positions[3 * (f0 + 2) + 2];
-                const float o = std::hypot(X - cx, Z - cz);
-                const std::array<float, 2> nrm = o > 1e-4f ? std::array<float, 2>{(X - cx) / o, (Z - cz) / o} : std::array<float, 2>{1.0f, 0.0f};
-                const float want = terrain::drape_side_y(gfn, cx, cz, nrm, o, yc, terrain::DRAPE_LIFT_M, fill);
-                const float err = std::fabs(d.positions[3 * v + 1] - want);
-                if (err > 0.01f) {
-                    ++level_like;
+            strip_white += d.section_drape[k] >= terrain::SHEET_FULL_WD + 0.01f && d.section_count[k] == 5 ? 1 : 0;
+        }
+        const int tiles = terrain::surface_tiles(m);
+        const float origin = static_cast<float>(m.grid.origin_mm) / 1000.0f;
+        const auto sb = terrain::white_sheet_buckets(d.white_secs, origin, tiles);
+        std::int64_t sheet_v = 0;
+        std::int64_t above = 0;
+        std::int64_t edge_out = 0;
+        std::int64_t edge_up = 0;
+        float worst_above = 0.0f;
+        godot::String above_at;
+        for (int t = 0; t < tiles * tiles; ++t) {
+            const terrain::WaterMeshData sh =
+                terrain::white_sheet_tile(scene.field, d.white_secs, sb[static_cast<std::size_t>(t)], {}, t % tiles, t / tiles, origin);
+            for (std::size_t v = 0; v < sh.vertex_count(); ++v) {
+                ++sheet_v;
+                const float X = sh.positions[3 * v];
+                const float Z = sh.positions[3 * v + 2];
+                const float up = sh.positions[3 * v + 1] - terrain::ground_drawn(scene.field, X, Z);
+                if (up > terrain::SHEET_LIFT_M + 0.001f) {
+                    ++above;
                 }
-                if (err > worst_side) {
-                    worst_side = err;
-                    side_at = " at X " + m3(static_cast<double>(X)) + " Z " + m3(static_cast<double>(Z));
+                if (up - terrain::SHEET_LIFT_M > worst_above) {
+                    worst_above = up - terrain::SHEET_LIFT_M;
+                    above_at = " at X " + m3(static_cast<double>(X)) + " Z " + m3(static_cast<double>(Z));
+                }
+                if (sh.edge[v] >= 0.75f) {
+                    ++edge_out;
+                    edge_up += up >= 0.0f ? 1 : 0;
                 }
             }
         }
-        c.check(white_secs > 0 && bed_cut == 0 && draped > 0 && level_like == 0,
+        c.check(white_secs > 0 && bed_cut == 0 && sheet_v > 0 && above == 0 && edge_out > 0 && edge_up == 0,
                 "T130 " + num(white_secs) + " stream sections with q >= 0.5: " + num(bed_cut) + " with a bed cut (" + num(m.drape_cut) +
-                    " cut where the ground rises along the path); " + num(draped) + " draped sections drawn, sides off their ground: " +
-                    num(level_like) + " (worst " + m3(static_cast<double>(worst_side)) + " m" + side_at + ")");
+                    " cut where the ground rises along the path); white sheet " + num(sheet_v) + " vertices from " +
+                    num(static_cast<std::int64_t>(d.white_secs.size())) + " sections: above their ground by more than the lift " + num(above) +
+                    " (worst " + m3(static_cast<double>(worst_above)) + " m" + above_at + "), edge vertices " + num(edge_out) + " of which not under the ground " +
+                    num(edge_up) + "; fully white sections still in the strips " + num(strip_white));
+        // T134 (r9, headset feedback 5, item 3): a clear stretch beside a
+        // rapid lies flat: no vertex of an undraped LOD 0 section stands
+        // more than 5 cm above the section's centre (the drawn strip only).
+        std::int64_t clear_secs = 0;
+        std::int64_t peaked = 0;
+        float worst_peak = 0.0f;
+        godot::String peak_at;
+        for (std::size_t k = 0; k < d.section_first.size(); ++k) {
+            if (d.section_drape[k] > 0.0f || d.section_count[k] < 3) {
+                continue;
+            }
+            ++clear_secs;
+            const std::uint32_t f = d.section_first[k];
+            const std::uint32_t n = d.section_count[k];
+            const float yc = d.positions[3 * (f + n / 2) + 1];
+            float hi = 0.0f;
+            for (std::uint32_t v = f; v < f + n; ++v) {
+                hi = std::max(hi, d.positions[3 * v + 1] - yc);
+            }
+            if (hi > 0.05f) {
+                ++peaked;
+            }
+            if (hi > worst_peak) {
+                worst_peak = hi;
+                peak_at = " at X " + m3(static_cast<double>(d.positions[3 * (f + n / 2)])) + " Z " + m3(static_cast<double>(d.positions[3 * (f + n / 2) + 2]));
+            }
+        }
+        c.check(clear_secs > 0 && peaked == 0, "T134 " + num(clear_secs) + " undraped ribbon sections: a vertex more than 0.05 m above the centre in " +
+                                                   num(peaked) + " (worst " + m3(static_cast<double>(worst_peak)) + " m" + peak_at + ")");
     }
 
     // T131 to T133 (spec r6.6, r6.4): the stones along water.
@@ -724,7 +773,7 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
                 "T132 stones " + num(static_cast<std::int64_t>(st.size())) + " of " + num(static_cast<std::int64_t>(wc.stones_wanted)) + " wanted, cap " +
                     num(static_cast<std::int64_t>(terrain::STONE_CAP)) + " (bank " + num(static_cast<std::int64_t>(wc.stone_kinds[0])) + ", stream " +
                     num(static_cast<std::int64_t>(wc.stone_kinds[1])) + ", pool " + num(static_cast<std::int64_t>(wc.stone_kinds[2])) + ", spring " +
-                    num(static_cast<std::int64_t>(wc.stone_kinds[3])) + ")");
+                    num(static_cast<std::int64_t>(wc.stone_kinds[3])) + ", scatter " + num(static_cast<std::int64_t>(wc.stone_kinds[4])) + ")");
         const terrain::PoolShore shore = terrain::pool_shore(m, scene.field);
         std::map<std::pair<std::int64_t, std::int64_t>, std::vector<std::size_t>> pool_at;  // 2 m buckets
         for (std::size_t i = 0; i < st.size(); ++i) {
@@ -800,6 +849,12 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
             for (std::size_t v = 2; v < d.vertex_count(); v += 5) {
                 if (std::fabs(d.positions[3 * v] - p2x) < 0.002f && std::fabs(d.positions[3 * v + 2] - p2z) < 0.002f) {
                     zero = d.alpha[v] == 0.0f;
+                }
+            }
+            // r9: a white entry's last section is the sheet's: its weight there is 0.
+            for (const terrain::WhiteSec& w : d.white_secs) {
+                if (std::fabs(w.x - p2x) < 0.002f && std::fabs(w.z - p2z) < 0.002f) {
+                    zero = w.w == 0.0f;
                 }
             }
             bad_a += zero ? 0 : 1;

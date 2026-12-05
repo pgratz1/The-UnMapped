@@ -520,3 +520,48 @@ Built on `v3d/12-water` (2026-12-04). r6 stands as written but for these deviati
 - The stone models are brown against grey rock.
 - The near part of the white water is opaque enough to hide a sunk in-stream stone's base.
 - The stone density is still a first guess (Q-V3D-12-11), to set in the headset.
+
+## r9: headset feedback 5
+
+Built on `v3d/12-water` (2026-12-05), seed 42 at 1024, relief 0.4. Pictures: `~/.cache/the-unmapped/out/v3d-12/fb5/` (`b0-*` before, `r5-*` after, `v-s06*` the last fix); tour `out/vr/tours/water-fb5.txt`.
+
+**What changed.**
+- **White sheet (items 1, 2).** At LOD 0 a white strip 1 m or wider is no longer a draped ribbon. Its sections (`WhiteSec`) are drawn as a sheet on a 1 m subdivision of the ground's own triangles, with the ground's diagonal (`white_sheet_tile`). The sheet lies `SHEET_LIFT_M` 0.06 m above the drawn ground inside the water and falls linearly from 0.4 m inside the half width to 0 at h + 0.35 e. Past that it goes down to `SHEET_DIVE_M` 0.12 m under the ground, so its edges go into the ground. Each vertex takes the nearest segment whose two cross lines bracket it (found by bisection). A vertex that no segment brackets gives no cell: such vertices drew rings in look round 2 and streaked fans in round 4. The strip fades out as the sheet fades in (`sheet_weight`, drape 0.6 to 0.9). The sheet never collapses; it fades from 280 to 300 m. `drape_side_y` is now the vertex's own ground plus the lift, without fill.
+- **Foam (items 2, 4).** The foam is a coarse band times a soft fine layer (no threshold in the texture). It is densest and opaque along both edges (COLOR.g) and round stones in the stream (COLOR.b, `SHEET_STONE_RIM_M` 0.7 m).
+- **Stones (item 5).**
+  - Height: 0.55 of the width.
+  - Sizes, u²-skewed: bank 0.5 to 2 + q m on rock, 0.3 to 1.3 m elsewhere; stream 0.4 to 0.8 of the half width (at most 3 m); pool 0.8 to 2.8 m.
+  - Sinking: bank stones sink a third of their height, stream and pool stones 0.4 of it.
+  - In-stream rate: 0.45 q.
+  - A new `scatter` kind on rock, scree and alpine ground, thinning over `SCATTER_M` 30 m (density falls with the cube root), 5 % of them 1.6 to 2.6 m; also 10 to 15 round a rocky spring.
+  - Tint: each stone takes the hue of the ground under it, with its brightness moved by at most 25 % (per-instance colour).
+- **Lowland stream (item 6).**
+  - `WaterFilter::bank_band`: on non-rock ground beside a ribbon 6 m wide or less with q < 0.15, reeds and tall grass reach a floor density. The floor is full to 1.5 m past the edge and falls by smoothstep to the ground's own cover at 13 m.
+  - Clearance from a strip: cover keeps 0.9 m past its half width, reeds 0.4 m (reeds no longer stand in the outer half of a stream).
+
+**Measured.**
+- Stones: 51,549 of the 60,000 cap, before 31,414 (bank 36,833, stream 5,958, pool 430, spring 1,663, scatter 6,665).
+- White sheet: 97,761 vertices and 145,574 triangles, from 19,917 sections.
+- Water: 863,375 vertices (842,668 before) and 1,334,005 triangles (1,306,369 before), measured before the last fix, which removed about 7,400 sheet vertices. Ribbon vertices: 467,048 (551,482 before).
+- Bench (`perf_bench.sh --water --virtual --quality vr --size 1024`, GPU median and p95, mono then stereo):
+
+  | Path | Before | After |
+  | --- | --- | --- |
+  | P-river mono | 9.3 / 10.1 ms | 9.4 / 10.2 ms |
+  | P-river stereo | 11.6 / 12.4 ms | 11.9 / 12.5 ms |
+  | P-stream mono | 7.9 / 8.3 ms | 8.9 / 9.3 ms |
+  | P-stream stereo | 10.1 / 10.6 ms | 10.2 / 10.7 ms |
+
+**Checks.**
+- T130: no sheet vertex above its ground by more than the lift, and every edge vertex under the ground.
+- T134 (new): no undraped section has a vertex more than 5 cm above its centre.
+- T115 counts the sheet's nodes.
+- T123 accepts a white entry whose last section is the sheet's (weight 0).
+- Unit tests U193 (with a stream 2 m wide) and U194 (the sheet's profile, sampling and sizes).
+
+**Open.**
+- Item 3: the pool at shot 6 is flat (T127, T134). The peak was the draped ribbon climbing beside it, which the sheet replaced. Where a rapid runs into that pool, the sheet's end is a straight cut.
+- The sheet's edge is notched by the 1 m cells where no segment brackets a vertex (inside bends, at the ends of white runs).
+- Item 4: up close the foam still reads as streaks stretched along the flow, not as layered patches.
+- Item 7: the faint straight line across the river was not traced; it is probably where a strip meets another surface at a cross line.
+- On flat ground the water of the shot-8 stream is pale and shallow-looking from above.

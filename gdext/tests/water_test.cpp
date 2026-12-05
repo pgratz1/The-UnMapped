@@ -509,10 +509,12 @@ TEST_CASE("U160 (spec U153): what stays out of the water") {
     CHECK(filter_keeps(FilterKind::tree, rb));
     rb.ribbon = std::array<std::int64_t, 2>{199, 200};
     CHECK_FALSE(filter_keeps(FilterKind::cover, rb));
-    rb.ribbon = std::array<std::int64_t, 2>{99, 200};
+    rb.ribbon = std::array<std::int64_t, 2>{200 + REED_RIBBON_CLEAR_MM - 1, 200};
     CHECK_FALSE(filter_keeps(FilterKind::reed, rb));
-    rb.ribbon = std::array<std::int64_t, 2>{100, 200};
+    rb.ribbon = std::array<std::int64_t, 2>{200 + REED_RIBBON_CLEAR_MM, 200};
     CHECK(filter_keeps(FilterKind::reed, rb));
+    rb.ribbon = std::array<std::int64_t, 2>{200 + COVER_RIBBON_CLEAR_MM - 1, 200};
+    CHECK_FALSE(filter_keeps(FilterKind::cover, rb));
     LakeRiver lr;
     const WaterFilter wf{&lr.m, &lr.f.drawn};
     const Piece& q = piece_of(lr.m.net, lr.g.at(6, 8));
@@ -1386,14 +1388,18 @@ TEST_CASE("U184 V3D-12 r4 (finding 4): the spring: stones, the strip from nothin
         sources += p.kind == PieceKind::ribbon && p.in == InKind::source ? 1u : 0u;
     }
     REQUIRE(sources > 0);
-    CHECK(a.size() >= 6 * sources);
-    CHECK(a.size() <= 9 * sources);  // r6.4: 6 to 9
+    const auto springs = static_cast<std::size_t>(std::count_if(a.begin(), a.end(), [](const SpringStone& st) { return st.kind == StoneKind::spring; }));
+    CHECK(springs >= 6 * sources);
+    CHECK(springs <= 9 * sources);  // r6.4: 6 to 9
     REQUIRE(a.size() == b.size());
     for (std::size_t i = 0; i < a.size(); ++i) {
         CHECK(a[i].x == b[i].x);
         CHECK(a[i].z == b[i].z);
-        CHECK(a[i].d >= 0.2f);  // r6.4: 0.2 to 0.6 m
-        CHECK(a[i].d <= 0.6f);
+        if (a[i].kind == StoneKind::scatter) {
+            continue;  // r9: round a spring on rock
+        }
+        CHECK(a[i].d >= 0.3f);  // r9: 0.3 to 0.9 m
+        CHECK(a[i].d <= 0.9f);
         CHECK(a[i].y < ground_drawn(f.drawn, a[i].x, a[i].z));  // bedded
     }
     for (std::uint32_t i = 0; i < m.net.pieces.size(); ++i) {
@@ -1623,14 +1629,21 @@ TEST_CASE("U191 V3D-12 r6.4: stones along a line: repeatable, inside their offse
                     ++bank[off > 0.0f ? 1 : 0];
                     CHECK(std::fabs(off) >= 1.5f - STONE_EDGE_M - 1e-4f);
                     CHECK(std::fabs(off) <= 1.5f + STONE_EDGE_M + 1e-4f);
-                    CHECK(st.d >= (rocky ? 0.3f : 0.2f) - 1e-5f);
-                    CHECK(st.d <= (rocky ? 1.2f : 0.8f) + 1e-5f);
+                    CHECK(st.d >= (rocky ? 0.5f : 0.3f) - 1e-5f);  // r9
+                    CHECK(st.d <= (rocky ? 2.0f + q : 1.3f) + 1e-5f);
+                } else if (st.kind == StoneKind::scatter) {
+                    // r9: only on rocky ground, past the edge and within SCATTER_M of it.
+                    CHECK(rocky);
+                    CHECK(std::fabs(off) >= 1.5f + STONE_EDGE_M - 1e-3f);
+                    CHECK(std::fabs(off) <= 1.5f + STONE_EDGE_M + SCATTER_M + 1e-3f);
+                    CHECK(st.d >= 0.4f - 1e-5f);
+                    CHECK(st.d <= 2.6f + 1e-4f);
                 } else {
                     REQUIRE(st.kind == StoneKind::stream);
                     ++stream;
                     CHECK(std::fabs(off) <= 0.75f + 1e-4f);  // the middle half
-                    CHECK(st.d >= 0.3f - 1e-5f);
-                    CHECK(st.d <= std::max(0.3f, 0.25f * 3.0f) + 1e-5f);
+                    CHECK(st.d >= 0.4f - 1e-5f);
+                    CHECK(st.d <= 1.2f + 1e-5f);  // r9: 0.4 of the width
                 }
             }
             const float per_bank = 100.0f * bank_stone_rate(rocky, q);
@@ -1656,7 +1669,7 @@ TEST_CASE("U191 V3D-12 r6.4: stones along a line: repeatable, inside their offse
     std::vector<WaterStone> n;
     stones_along(line_of(0.4f, 1.0f), 5, true, ground, rock, n);
     for (const WaterStone& st : n) {
-        CHECK(st.kind == StoneKind::bank);
+        CHECK(st.kind != StoneKind::stream);  // banks and (r9) the scatter
     }
     // Plants give way to the stones.
     StoneIndex idx;
@@ -1706,11 +1719,21 @@ TEST_CASE("U192 V3D-12 r6.2: a draped section lies on its ground, at most 1:2 ab
 }
 
 TEST_CASE("U193 V3D-12 r6.1, r6.2: a steep stream is white, draped and has no bed cut; a gentle one is clear") {
-    for (const bool steep : {true, false}) {
+    bool wide_seen = false;
+    for (const int run : {0, 1, 2}) {
+        const bool steep = run != 2;
         Grid g = straight(2, 9, static_cast<std::uint32_t>(T * 64), 1);
         const WaterInputs in = g.inputs();
         const Fine f = fine(16, 4000, [steep](std::int64_t x, std::int64_t) { return 90000 - x / (steep ? 3 : 50); });
-        const WaterModel m = model(in, f);
+        WaterModel m = model(in, f);
+        if (run == 1) {
+            // The same stream drawn 2 m wide: past the narrow band, so the sheet draws it.
+            for (Piece& p : m.net.pieces) {
+                if (p.kind == PieceKind::ribbon) {
+                    p.w_out = std::max<std::int64_t>(p.w_out, 2000);
+                }
+            }
+        }
         std::int64_t white = 0, clear = 0, bed = 0;
         for (std::size_t i = 0; i < m.rl_white.size(); ++i) {
             white += m.rl_white[i] >= 0.5f ? 1 : 0;
@@ -1739,9 +1762,82 @@ TEST_CASE("U193 V3D-12 r6.1, r6.2: a steep stream is white, draped and has no be
         for (const float w : d.section_drape) {
             draped += w >= 0.999f ? 1 : 0;
         }
-        CHECK((steep ? draped > 0 : draped == 0));
+        // r9: a fully white strip 1 m or wider is drawn by the sheet at LOD 0;
+        // a narrower one stays a draped strip.
+        bool wide = false;
+        for (const std::uint32_t i : ids) {
+            wide = wide || !ribbon_narrow(m.net.pieces[i]);
+        }
+        if (steep && wide) {
+            wide_seen = true;
+            CHECK(draped == 0);
+            CHECK(!d.white_secs.empty());
+        } else {
+            CHECK(d.white_secs.empty());
+            CHECK((steep ? draped > 0 : draped == 0));
+        }
         if (steep) {
             CHECK(!d.stones.empty());  // banks of a white stream
+            const int tiles = surface_tiles(m);
+            const float origin = static_cast<float>(m.grid.origin_mm) / 1000.0f;
+            const auto buckets = white_sheet_buckets(d.white_secs, origin, tiles);
+            std::size_t verts = 0;
+            for (int t = 0; t < tiles * tiles; ++t) {
+                const WaterMeshData sh = white_sheet_tile(f.drawn, d.white_secs, buckets[static_cast<std::size_t>(t)], {}, t % tiles, t / tiles, origin);
+                verts += sh.vertex_count();
+                for (std::size_t v = 0; v < sh.vertex_count(); ++v) {
+                    const float gv = ground_drawn(f.drawn, sh.positions[3 * v], sh.positions[3 * v + 2]);
+                    CHECK(sh.positions[3 * v + 1] <= gv + SHEET_LIFT_M + 1e-3f);
+                    CHECK(sh.positions[3 * v + 1] >= gv - SHEET_DIVE_M - 1e-3f);
+                }
+            }
+            CHECK((wide ? verts > 0 : verts == 0));
         }
     }
+    CHECK(wide_seen);
+}
+
+TEST_CASE("U194 V3D-12 r9: the white sheet lies on its ground and passes under it at the edge") {
+    // Height profile: the lift out to the half width, under the ground past the meeting point.
+    CHECK(sheet_offset(0.0f, 1.0f, 0.5f) == doctest::Approx(SHEET_LIFT_M));
+    CHECK(sheet_offset(1.0f - SHEET_FALL_IN_M, 1.0f, 0.5f) == doctest::Approx(SHEET_LIFT_M));
+    CHECK(sheet_offset(1.0f + SHEET_MEET * 0.5f, 1.0f, 0.5f) == doctest::Approx(0.0f).epsilon(1e-4));
+    CHECK(sheet_offset(3.0f, 1.0f, 0.5f) == doctest::Approx(-SHEET_DIVE_M));
+    for (int i = 1; i < 40; ++i) {
+        CHECK(sheet_offset(0.05f * static_cast<float>(i), 1.0f, 0.5f) <= sheet_offset(0.05f * static_cast<float>(i - 1), 1.0f, 0.5f));
+    }
+    CHECK(sheet_weight(0.0f) == 0.0f);
+    CHECK(sheet_weight(SHEET_FROM_WD) == 0.0f);
+    CHECK(sheet_weight(SHEET_FULL_WD) == doctest::Approx(1.0f));
+    // A straight segment along +X, left normal -Z: inside, at the edge, past it.
+    std::vector<WhiteSec> secs(2);
+    for (int k = 0; k < 2; ++k) {
+        WhiteSec& w = secs[static_cast<std::size_t>(k)];
+        w.x = 10.0f * static_cast<float>(k);
+        w.lz = -1.0f;
+        w.hl = 1.0f;
+        w.hr = 2.0f;
+        w.extra = 0.5f;
+        w.q = 1.0f;
+        w.w = 1.0f;
+        w.s = 10.0f * static_cast<float>(k);
+        w.brk = k == 0;
+    }
+    const SheetSample a = sheet_sample(secs, 0, 5.0f, 0.0f);
+    CHECK(a.cov == 1.0f);
+    CHECK(a.edge == 0.0f);
+    CHECK(a.s == doctest::Approx(5.0f));
+    const SheetSample b = sheet_sample(secs, 0, 5.0f, 1.0f);  // negative offset: hl
+    CHECK(b.off < 0.0f);
+    CHECK(b.edge == doctest::Approx(0.5f));
+    const SheetSample c = sheet_sample(secs, 0, 5.0f, -2.25f);  // positive offset: hr 2 + half the edge
+    CHECK(c.cov == doctest::Approx(0.5f));
+    CHECK(c.edge == doctest::Approx(0.75f));
+    CHECK(!sheet_sample(secs, 0, 5.0f, 9.0f).hit);
+    CHECK(!a.cap);
+    CHECK(sheet_sample(secs, 0, -1.0f, 0.0f).cap);  // past the first cross line
+    // r9: sizes skewed to the small end.
+    CHECK(stone_size(0.5f, 2.0f, 0.0f) == doctest::Approx(0.5f));
+    CHECK(stone_size(0.5f, 2.0f, 1.0f) == doctest::Approx(2.0f));
+    CHECK(stone_size(0.5f, 2.0f, 0.5f) == doctest::Approx(0.5f + 0.25f * 1.5f));
 }

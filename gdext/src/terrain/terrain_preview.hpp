@@ -590,13 +590,19 @@ public:
         std::uint64_t sea_triangles = 0, spring_stones = 0, spring_nodes = 0, atlas_tiles = 0;
         // r6.4: the stones along water (placed, before the cap, their nodes) and per kind.
         std::uint64_t stones = 0, stones_wanted = 0, stone_nodes = 0;
-        std::array<std::uint64_t, 4> stone_kinds{};
+        std::array<std::uint64_t, 5> stone_kinds{};  // r9: bank, stream, pool, spring, scatter
+        std::uint64_t stones_tinted = 0;  // r9: stones given the ground's colour
+        double stone_tint_mean = 0.0;
         std::uint64_t mesh_usec = 0, ribbon_usec = 0;
+        // r9: the white sheet (vertices, triangles, nodes, white sections handed to it).
+        std::uint64_t sheet_vertices = 0, sheet_triangles = 0, sheet_nodes = 0, sheet_sections = 0;
     };
     [[nodiscard]] const WaterCounts& water_counts() const noexcept { return water_counts_; }
     // r6.4: the stones along water as placed (after the cap) and the cap's scale.
     [[nodiscard]] const std::vector<terrain::WaterStone>& water_stones() const noexcept { return water_stones_; }
     [[nodiscard]] float water_stone_scale() const noexcept { return stone_scale_; }
+    // r9: the white sections the LOD 0 strips handed to the sheet (checks).
+    [[nodiscard]] const std::vector<terrain::WhiteSec>& water_white_secs() const noexcept { return white_secs_; }
     // Key O: this stage's water or --look-v3d11 water, reopening the world.
     bool toggle_water();
     [[nodiscard]] std::string water_bench_line() const;
@@ -941,6 +947,7 @@ private:
     };
     std::vector<RibbonDraw> ribbon_draws_;
     WaterCounts water_counts_;
+    std::vector<terrain::WhiteSec> white_secs_;  // r9
     std::atomic<std::uint64_t> carve_usec_{0};
     void water_make_materials();
     void water_apply_quality();
@@ -1239,6 +1246,8 @@ private:
     terrain::CoverV9 cover9_;
     godot::PackedByteArray cover_control_;  // the fine control, shared with control_image_ (copy on write, never written)
     std::array<terrain::CoverTints, terrain::COVER_KIND_COUNT_V9> cover_tints_{};
+    // r9: each ground type's tinted texture mean (linear; compute_open_tints), for the stones along water.
+    std::array<std::array<float, 3>, terrain::GROUND_TYPE_COUNT> ground_lin_{};
     std::array<float, 8> c6_cell_gain_{1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
     std::array<godot::Ref<godot::Material>, terrain::COVER_KIND_COUNT_V9> cover_materials_;
     std::array<CoverSlot, 8> cover_slots_;

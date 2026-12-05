@@ -566,7 +566,9 @@ std::array<std::vector<CoverInstance>, COVER_KIND_COUNT_V9> cover_candidates_v9(
             const float Zc = 2.0f * static_cast<float>(v) + 1.0f + lo;
             const CoverGround g = cover_ground_at(in, static_cast<double>(Xc), static_cast<double>(Zc));
             std::array<std::uint32_t, COVER_KIND_COUNT_V9> e{};
-            bool any = false;
+            std::uint32_t band7 = 0;
+            std::uint32_t band10 = 0;
+            bool any = band7 != 0;
             for (int k = 0; k < COVER_KIND_COUNT_V9; ++k) {
                 e[static_cast<std::size_t>(k)] = cover_expected_v9(g, k, in.density_pm);
             }
@@ -599,10 +601,21 @@ std::array<std::vector<CoverInstance>, COVER_KIND_COUNT_V9> cover_candidates_v9(
                 if (e[11] != 0) {
                     e[11] = scale(e[11], silver_patch_factor(cover_patch_keyed(in.seed, SILVER_PATCH_KEY, SILVER_PATCH_M, Xc, Zc)));
                 }
+                // r9 (headset feedback 5, item 6): reeds and tall grass line a
+                // slow stream across open ground, thinning smoothly to the
+                // ground's own cover over BANK_BAND_END_M.
+                if (in.water_filter != nullptr && in.water_filter->on() && !reed_wood_type(g.base)) {
+                    const float bw = in.water_filter->bank_band(Xc, Zc);
+                    if (bw > 0.0f) {
+                        band7 = scale(static_cast<std::uint32_t>(std::lround(bw * static_cast<float>(BANK_TALL_Q8))), in.density_pm);
+                        band10 = scale(static_cast<std::uint32_t>(std::lround(bw * static_cast<float>(BANK_REED_Q8))), in.density_pm);
+                    }
+                }
             }
             for (int k = 0; k < COVER_KIND_COUNT_V9; ++k) {
                 any = any || e[static_cast<std::size_t>(k)] != 0;
             }
+            any = any || band7 != 0 || band10 != 0;
             if (!any) {
                 continue;
             }
@@ -630,6 +643,8 @@ std::array<std::vector<CoverInstance>, COVER_KIND_COUNT_V9> cover_candidates_v9(
                 } else if (k == 7 && g.base == 1 && patch < COVER_TALL_PATCH) {
                     ek = 0;
                 }
+                // r9: the bank band, whatever the patches say.
+                ek = std::max(ek, k == 7 ? band7 : (k == 10 ? band10 : 0u));
                 if (ek == 0) {
                     continue;
                 }

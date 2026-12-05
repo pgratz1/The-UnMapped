@@ -97,7 +97,9 @@ godot::Ref<godot::ArrayMesh> to_mesh(const terrain::WaterMeshData& d) {
         vp[k] = godot::Vector3(d.positions[3 * k], d.positions[3 * k + 1], d.positions[3 * k + 2]);
         np[k] = godot::Vector3(0.0f, 1.0f, 0.0f);
         // r6: COLOR.r the white share q, COLOR.g a ribbon's soft edge.
-        cp[k] = godot::Color(k < d.white.size() ? d.white[k] : 0.0f, k < d.edge.size() ? d.edge[k] : 0.0f, 0.0f, d.alpha[k]);
+        // r9: COLOR.b the rim foam (the white sheet).
+        cp[k] = godot::Color(k < d.white.size() ? d.white[k] : 0.0f, k < d.edge.size() ? d.edge[k] : 0.0f, k < d.rim.size() ? d.rim[k] : 0.0f,
+                             d.alpha[k]);
     }
     std::copy(d.custom0.begin(), d.custom0.end(), up);
     int32_t* ip = indices.ptrw();
@@ -380,6 +382,7 @@ void TerrainPreview::water_surface_close() {
     stone_nodes_.clear();
     stone_mats_.clear();
     water_stones_.clear();
+    white_secs_.clear();
     stone_index_ = terrain::StoneIndex{};
     stone_scale_ = 1.0f;
     water_filter_.stones = nullptr;
@@ -610,6 +613,69 @@ void TerrainPreview::water_surface_open() {
         }
         terrain::pool_stones(water_, terrain::pool_shore(water_, scene_.field), scene_.field, stones);
         water_place_stones(std::move(stones));
+        // r9: the white sheet, from every tile's white sections (strips 1 m
+        // or wider at LOD 0), with foam round the stones in the stream.
+        for (TileWork& w : work) {
+            for (int band = 0; band < 3; ++band) {
+                white_secs_.insert(white_secs_.end(), w.ribbon[band].white_secs.begin(), w.ribbon[band].white_secs.end());
+            }
+        }
+        water_counts_.sheet_sections = white_secs_.size();
+        std::vector<terrain::WaterStone> in_stream;
+        for (const terrain::WaterStone& st : water_stones_) {
+            if (st.kind == terrain::StoneKind::stream) {
+                in_stream.push_back(st);
+            }
+        }
+        const std::vector<std::vector<std::uint32_t>> sb = terrain::white_sheet_buckets(white_secs_, origin, tiles);
+        std::vector<std::vector<terrain::WaterStone>> stone_bins(sb.size());
+        for (const terrain::WaterStone& st : in_stream) {
+            const auto stx = static_cast<std::int64_t>(std::floor((st.x - origin) / tile_m));
+            const auto stz = static_cast<std::int64_t>(std::floor((st.z - origin) / tile_m));
+            for (std::int64_t bz = stz - 1; bz <= stz + 1; ++bz) {
+                for (std::int64_t bx = stx - 1; bx <= stx + 1; ++bx) {
+                    if (bx >= 0 && bz >= 0 && bx < tiles && bz < tiles) {
+                        stone_bins[static_cast<std::size_t>(bz * tiles + bx)].push_back(st);
+                    }
+                }
+            }
+        }
+        std::vector<terrain::WaterMeshData> sheets(sb.size());
+        struct SheetJob {
+            const terrain::GroundField* field;
+            const std::vector<terrain::WhiteSec>* secs;
+            const std::vector<std::vector<std::uint32_t>>* buckets;
+            const std::vector<std::vector<terrain::WaterStone>>* stones;
+            std::vector<terrain::WaterMeshData>* out;
+            int tiles;
+            float origin;
+        };
+        SheetJob sj{&scene_.field, &white_secs_, &sb, &stone_bins, &sheets, tiles, origin};
+        auto sheet_task = [](void* user, uint32_t index) {
+            const auto* j = static_cast<const SheetJob*>(user);
+            (*j->out)[index] = terrain::white_sheet_tile(*j->field, *j->secs, (*j->buckets)[index], (*j->stones)[index], static_cast<int>(index) % j->tiles,
+                                                         static_cast<int>(index) / j->tiles, j->origin);
+        };
+        if (detail_threads_ == 0) {
+            for (std::size_t t = 0; t < sheets.size(); ++t) {
+                sheet_task(&sj, static_cast<uint32_t>(t));
+            }
+        } else {
+            godot::WorkerThreadPool* pool = godot::WorkerThreadPool::get_singleton();
+            const int64_t id = pool->add_native_group_task(sheet_task, &sj, static_cast<int>(sheets.size()), detail_threads_, true, "white sheet");
+            pool->wait_for_group_task_completion(id);
+        }
+        for (std::size_t t = 0; t < sheets.size(); ++t) {
+            if (sheets[t].indices.empty()) {
+                continue;
+            }
+            godot::MeshInstance3D* node = add_node(sheets[t], "Sheet_" + godot::String::num_int64(static_cast<int64_t>(t)));
+            node->set_visibility_range_end(terrain::RIBBON_LOD0_M + 0.7072f * tile_m);
+            node->set_visibility_range_end_margin(50.0f);
+            water_counts_.sheet_vertices += sheets[t].vertex_count();
+            water_counts_.sheet_triangles += sheets[t].indices.size() / 3;
+            ++water_counts_.sheet_nodes;
+        }
     }
     if (sea_ != nullptr) {
         const godot::Ref<godot::ArrayMesh> sm = sea_->get_mesh();
@@ -627,8 +693,13 @@ void TerrainPreview::water_surface_open() {
                                    " nodes, stones ", static_cast<int64_t>(water_counts_.stones), " of ", static_cast<int64_t>(water_counts_.stones_wanted),
                                    " (bank ", static_cast<int64_t>(water_counts_.stone_kinds[0]), ", stream ", static_cast<int64_t>(water_counts_.stone_kinds[1]),
                                    ", pool ", static_cast<int64_t>(water_counts_.stone_kinds[2]), ", spring ", static_cast<int64_t>(water_counts_.stone_kinds[3]),
+                                   ", scatter ", static_cast<int64_t>(water_counts_.stone_kinds[4]), ", tinted ",
+                                   static_cast<int64_t>(water_counts_.stones_tinted), " mean ", godot::String::num(water_counts_.stone_tint_mean, 2),
                                    ") in ", static_cast<int64_t>(water_counts_.stone_nodes),
-                                   " nodes, ground atlas ", static_cast<int64_t>(water_counts_.atlas_tiles), " tiles; dry ribbon sections ",
+                                   " nodes, white sheet ", static_cast<int64_t>(water_counts_.sheet_vertices), " vertices ",
+                                   static_cast<int64_t>(water_counts_.sheet_triangles), " triangles in ", static_cast<int64_t>(water_counts_.sheet_nodes),
+                                   " nodes from ", static_cast<int64_t>(water_counts_.sheet_sections), " sections, ground atlas ",
+                                   static_cast<int64_t>(water_counts_.atlas_tiles), " tiles; dry ribbon sections ",
                                    static_cast<int64_t>(water_.dry_sections), "; data ",
                                    godot::String::num(static_cast<double>(t1 - t0) / 1000.0, 1), " ms, nodes ",
                                    godot::String::num(static_cast<double>(water_counts_.ribbon_usec) / 1000.0, 1), " ms");
@@ -671,6 +742,7 @@ void TerrainPreview::water_place_stones(std::vector<terrain::WaterStone> stones)
     // their own rock material; the placeholder boulders (grey) only when no
     // model is loaded. r6.4: each stone's shape picks one of them.
     std::vector<godot::Ref<godot::ArrayMesh>> meshes;
+    std::vector<std::array<double, 3>> mesh_mean;  // r9: each model's rock colour mean (linear)
     for (const int sl : {10, 12, 11}) {
         const auto k = static_cast<std::size_t>(sl);
         if ((models_.mask & (1u << static_cast<unsigned>(sl))) != 0 && models_.slot_lods[k].size() >= 2) {
@@ -686,8 +758,57 @@ void TerrainPreview::water_place_stones(std::vector<terrain::WaterStone> stones)
                 }
             }
             meshes.push_back(mesh);
+            mesh_mean.push_back(models_.rock_mean[k]);
         }
     }
+    // r9 (headset feedback 5, item 5): each stone toward the colour of the
+    // ground under it (its base and overlay texture by the blend, from the
+    // fine control map), over its model's own mean: brown boulders stood
+    // out on grey rock and white scree.
+    godot::PackedByteArray ctl;
+    if (control_image_.is_valid()) {
+        ctl = control_image_->get_data();
+    } else {
+        ctl = cover_control_;
+    }
+    const int cv = scene_.field.layout.n;
+    const bool have_ctl = static_cast<std::size_t>(ctl.size()) == static_cast<std::size_t>(cv) * static_cast<std::size_t>(cv) * sizeof(std::uint32_t) && cv > 0;
+    water_counts_.stones_tinted = 0;
+    double tint_sum = 0.0;
+    auto stone_tint = [&](const terrain::WaterStone& st, std::size_t mi) {
+        if (!have_ctl || mi >= mesh_mean.size()) {
+            return godot::Color(1.0f, 1.0f, 1.0f, 1.0f);
+        }
+        const terrain::Layout& L = scene_.field.layout;
+        const int xf = std::clamp(static_cast<int>(std::floor((st.x - L.origin) / L.spacing + 0.5f)), 0, cv - 1);
+        const int yf = std::clamp(static_cast<int>(std::floor((st.z - L.origin) / L.spacing + 0.5f)), 0, cv - 1);
+        std::uint32_t c = 0;
+        std::memcpy(&c, ctl.ptr() + (static_cast<std::size_t>(yf) * static_cast<std::size_t>(cv) + static_cast<std::size_t>(xf)) * sizeof(std::uint32_t),
+                    sizeof c);
+        const auto base = static_cast<std::size_t>(std::min<std::uint32_t>((c >> 27) & 0x1Fu, terrain::GROUND_TYPE_COUNT - 1));
+        const auto over = static_cast<std::size_t>(std::min<std::uint32_t>((c >> 22) & 0x1Fu, terrain::GROUND_TYPE_COUNT - 1));
+        const float bl = static_cast<float>((c >> 14) & 0xFFu) / 255.0f;
+        std::array<float, 3> g{};
+        std::array<float, 3> mm3{};
+        for (std::size_t k = 0; k < 3; ++k) {
+            g[k] = ground_lin_[base][k] + bl * (ground_lin_[over][k] - ground_lin_[base][k]);
+            mm3[k] = std::max(static_cast<float>(mesh_mean[mi][k]), 1e-4f);
+        }
+        // Look round 4: the hue of the ground over the model's own, its
+        // brightness moved only a little (the plain ratio, 3.35 on average,
+        // washed the stones out: the material's own tint is not in the mean).
+        const auto lum = [](const std::array<float, 3>& v) { return std::max(0.2126f * v[0] + 0.7152f * v[1] + 0.0722f * v[2], 1e-4f); };
+        const float lg = lum(g);
+        const float lm = lum(mm3);
+        const float bright = std::clamp(0.85f * lg / lm, 0.75f, 1.25f);
+        std::array<float, 3> t{};
+        for (std::size_t k = 0; k < 3; ++k) {
+            t[k] = std::clamp(bright * (g[k] / lg) / (mm3[k] / lm), 0.3f, 3.0f);
+        }
+        ++water_counts_.stones_tinted;
+        tint_sum += static_cast<double>(t[0] + t[1] + t[2]) / 3.0;
+        return godot::Color(t[0], t[1], t[2], 1.0f);
+    };
     if (meshes.empty()) {
         build_boulder_meshes();
         godot::Ref<godot::StandardMaterial3D> rock;
@@ -724,13 +845,15 @@ void TerrainPreview::water_place_stones(std::vector<terrain::WaterStone> stones)
         godot::Ref<godot::MultiMesh> mm;
         mm.instantiate();
         mm->set_transform_format(godot::MultiMesh::TRANSFORM_3D);
+        mm->set_use_colors(true);
         mm->set_mesh(mesh);
         mm->set_instance_count(static_cast<int32_t>(list.size()));
+        const auto mi = static_cast<std::size_t>((key >> 1) & 3);
         for (std::size_t i = 0; i < list.size(); ++i) {
             const terrain::WaterStone& st = *list[i];
             const float stretch = 0.85f + 0.3f * std::fmod(st.yaw * 7.31f, 1.0f);
             const float sx = st.d * unit * stretch;
-            const float sy = terrain::STONE_HEIGHT * st.d * unit_y * (0.8f + 0.4f * std::fmod(st.yaw * 3.17f, 1.0f));
+            const float sy = terrain::STONE_HEIGHT * st.d * unit_y * (0.91f + 0.18f * std::fmod(st.yaw * 3.17f, 1.0f));
             const float sz = st.d * unit;
             godot::Basis basis = godot::Basis(godot::Vector3(0.0f, 1.0f, 0.0f), st.yaw).scaled_local(godot::Vector3(sx, sy, sz));
             // r8: the base follows the ground's slope under the stone (it lay
@@ -743,6 +866,7 @@ void TerrainPreview::water_place_stones(std::vector<terrain::WaterStone> stones)
             }
             const godot::Vector3 pos = godot::Vector3(st.x, st.y, st.z) - basis.xform(centre);
             mm->set_instance_transform(static_cast<int32_t>(i), godot::Transform3D(basis, pos));
+            mm->set_instance_color(static_cast<int32_t>(i), stone_tint(st, mi));
         }
         auto* node = memnew(godot::MultiMeshInstance3D);
         node->set_name((spring ? "Springs_" : "Stones_") + godot::String::num_int64(key));
@@ -757,6 +881,9 @@ void TerrainPreview::water_place_stones(std::vector<terrain::WaterStone> stones)
         }
         node->set_visibility_range_end_margin(50.0f);
         inland_water_->add_child(node);
+    }
+    if (water_counts_.stones_tinted > 0) {
+        water_counts_.stone_tint_mean = tint_sum / static_cast<double>(water_counts_.stones_tinted);
     }
     water_apply_quality();
 }
