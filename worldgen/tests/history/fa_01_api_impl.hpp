@@ -5,6 +5,7 @@
 // World-level functions (render, artifacts_fatal, world_without_vassalage, resumed, generated_civs4) run the 0.34.0
 // library. The scene cases were retired (lead ruling L-V6).
 
+#include <algorithm>
 #include <cstdint>
 #include <map>
 #include <optional>
@@ -230,10 +231,12 @@ inline std::string artifacts_fatal(bool alliance_view, bool alliance_seams, bool
 // artifacts-small, seeds 0 to 9 at 512: the first holding an event of every cause kind): the kind's roles by name with entity types from event_kind_role, the values
 // in seq order, the latest event of each cause kind as a cause; year, phase and region those of the last event.
 inline std::string render(const std::string& key, const std::vector<std::pair<std::string, std::int64_t>>& parts,
-                          const std::vector<std::int64_t>& values, const std::vector<std::string>& cause_keys) {
+                          const std::vector<std::int64_t>& values, const std::vector<std::string>& cause_keys,
+                          std::uint64_t first_try, std::uint64_t tries) {
     namespace db = worldgen::db;
     using impl::q;
-    for (std::uint64_t n_try = 0; n_try < 20; ++n_try) {
+    for (std::uint64_t k_try = 0; k_try < std::min<std::uint64_t>(tries, 20U); ++k_try) {
+        const std::uint64_t n_try = (first_try + k_try) % 20U;   // the search starts at the hint and wraps around
         // shipped seeds 0 to 9, then P5-11b's artifacts-small (every deed weight 1000) seeds 0 to 9
         const std::uint64_t seed = n_try % 10U;
         const std::string base = n_try < 10U ? generated(seed, 512, shipped(), "shipped")
@@ -363,7 +366,8 @@ inline std::string render(const std::string& key, const std::vector<std::pair<st
         }
         return worldgen::history::render_event(view.value(), id);
     }
-    MESSAGE("render " << key << ": no shipped or artifacts-small world of seeds 0 to 9 at 512 can hold it");
+    MESSAGE("render " << key << ": none of the " << std::min<std::uint64_t>(tries, 20U)
+                      << " shipped or artifacts-small worlds searched (seeds 0 to 9 at 512) can hold it");
     return {};
 }
 
