@@ -806,7 +806,19 @@ std::int64_t WaterModel::carve_mm(PointMm v, std::int64_t up) const noexcept {
             if (sb.sigma > 0.0f) {
                 const std::int64_t beyond = std::max<std::int64_t>(0, h.r - sb.floor_mm);
                 const std::int64_t target = sb.bed_mm + static_cast<std::int64_t>(std::lround(static_cast<float>(beyond) / sb.run));
-                out = std::min(out, target);
+                // r11 (headset feedback 7, item 1): the sunk bed removes at
+                // most CUT_MAX_MM above its surface, the allowance falling 1:1
+                // past its wet edge (as r4's cuts). Unbounded, its 1:run banks
+                // reached up a steep hillside and stopped at the edge of the
+                // piece index (CARVE_REACH_MM): walls of 60 to 70 degrees
+                // whose ground texture Terrain3D's projection streaked.
+                const std::int64_t wet = sb.floor_mm + static_cast<std::int64_t>(std::lround(sb.run * static_cast<float>(sb.surf_mm - sb.bed_mm)));
+                if (h.r <= wet) {
+                    out = std::min(out, target);  // the wet bed is always cut to its profile
+                    continue;
+                }
+                const std::int64_t allow = cut_allowance_mm(target, sb.surf_mm, h.r - wet);
+                out = std::min(out, up - std::min(std::max<std::int64_t>(0, up - target), allow));
                 continue;
             }
             // r5 (finding 4): the floor to hw + s, then sides of 1:CUT_SIDE_RUN
@@ -1250,12 +1262,16 @@ void stream_levels(WaterModel& m, const WaterBuild& b, PoolVertices& pool_out) {
     const int cap_v = static_cast<int>(POOL_CAP_MM / s);
     std::vector<std::vector<std::uint8_t>> cap(np);
     std::vector<std::vector<std::int64_t>> seed(np);
+    // r11 (item 4): 1 where the seed's pool is drawn (kept); a shallow hollow
+    // drained through a cut keeps its seed level but draws no pool.
+    std::vector<std::vector<std::uint8_t>> kept(np);
     for (std::size_t pi = 0; pi < np; ++pi) {
         if (g[pi].empty()) {
             continue;
         }
         cap[pi].assign(g[pi].size(), 0);
         seed[pi].assign(g[pi].size(), NO_SEED);
+        kept[pi].assign(g[pi].size(), 0);
         for (const Hollow& h : find_hollows(g[pi], L[pi], POOL_MIN_DEPTH_MM)) {
             const PointMm q = pts[pi][h.deepest];
             const int i0 = std::clamp(static_cast<int>(fdiv(q.x - o, s)), 0, v - 2);
@@ -1269,9 +1285,11 @@ void stream_levels(WaterModel& m, const WaterBuild& b, PoolVertices& pool_out) {
                 }
             }
             std::optional<std::int64_t> P;
+            bool drawn = false;
             const auto known = pool_level.find(static_cast<std::uint32_t>(sy * v + sx));
             if (known != pool_level.end()) {
                 P = known->second.level;  // this hollow's pool is flooded already (from another piece)
+                drawn = true;
             } else {
                 const Flood fl = flood_pool(v, vh, blocked, sx, sy, h.level, cap_v);
                 if (fl.kind == Flood::Kind::capped && fl.level - fl.bottom > POOL_MIN_DEPTH_MM && !fl.vertices.empty()) {
@@ -1288,6 +1306,7 @@ void stream_levels(WaterModel& m, const WaterBuild& b, PoolVertices& pool_out) {
                     (fl.kind == Flood::Kind::capped && fl.level - fl.bottom > POOL_MIN_DEPTH_MM && !fl.vertices.empty())) {
                     P = fl.level;
                     if (keep) {
+                        drawn = true;
                         ++m.pools;
                         m.pool_vertices += static_cast<std::int64_t>(fl.vertices.size());
                         if (fl.level - fl.bottom > m.deepest_pool_mm) {
@@ -1326,6 +1345,7 @@ void stream_levels(WaterModel& m, const WaterBuild& b, PoolVertices& pool_out) {
             if (P) {
                 for (std::size_t i = h.a; i < h.b; ++i) {
                     seed[pi][i] = std::min(*P, h.level);
+                    kept[pi][i] = drawn ? 1 : 0;
                 }
             } else {
                 ++m.hollows_cut;
@@ -1473,7 +1493,7 @@ void stream_levels(WaterModel& m, const WaterBuild& b, PoolVertices& pool_out) {
     }
     // r10 (items 2 and 3): a slow stream 1 m or wider lies sunk in its bed:
     // its surface SINK_FREEBOARD_M under the lower of its level and its
-    // banks, blended by 1 - drape_weight(q). Not in a pool's hollow, nor
+    // banks, blended by 1 - drape_weight(q). Not in a drawn pool's hollow, nor
     // where the ground stands far over the level; computed for
     // every piece before any is marked, so no piece's bed reads another's.
     std::vector<std::vector<float>> sink(np);
@@ -1494,7 +1514,7 @@ void stream_levels(WaterModel& m, const WaterBuild& b, PoolVertices& pool_out) {
             const std::int32_t sp = successor(net, p);
             const bool open_end = p.fade_out || sp < 0 || net.pieces[static_cast<std::size_t>(sp)].kind != PieceKind::ribbon;
             for (std::size_t i = 0; i < ns; ++i) {
-                if (seed[pi][i] != NO_SEED || white[pi][i] >= DRAPE_FULL_Q || g[pi][i] - level[pi][i] > CUT_MAX_MM / 2) {
+                if (kept[pi][i] != 0 || white[pi][i] >= DRAPE_FULL_Q || g[pi][i] - level[pi][i] > CUT_MAX_MM / 2) {
                     continue;
                 }
                 float sg = 1.0f - drape_weight(white[pi][i]);
@@ -1526,6 +1546,57 @@ void stream_levels(WaterModel& m, const WaterBuild& b, PoolVertices& pool_out) {
                 sink_mm[pi][i] = static_cast<std::int32_t>(plain - surf);
                 sink[pi][i] = sg;
                 cut[pi][i] = 3;
+            }
+        }
+        // r11 (headset feedback 7, item 4): a sunk surface never rises
+        // downstream. The never-rising surface (stream_surfaces) is a running
+        // maximum from the mouth up, so a sunk reach above a reach that was
+        // not sunk (its ground over the level) was lifted back to the lower
+        // reach's plain surface and stood over its own lowered banks: a hump,
+        // with a straight line where the two pieces met. Instead the sunk
+        // surface runs on downstream (upstream first) and lowers each
+        // later section to it, its bed carved, until the section's own
+        // surface is lower anyway, or white water, a pool's hollow or a piece
+        // that is no ribbon ends the run.
+        std::vector<std::optional<std::pair<std::int64_t, float>>> inbound(np);
+        for (const std::uint32_t k : net.order) {
+            for (std::uint32_t pi = net.first[k]; pi < net.first[k + 1]; ++pi) {
+                const Piece& p = net.pieces[pi];
+                const std::size_t ns = level[pi].size();
+                if (p.kind != PieceKind::ribbon || ribbon_band(p) < 1 || ns < 2 || pts[pi].size() != ns) {
+                    continue;
+                }
+                std::optional<std::pair<std::int64_t, float>> run = inbound[pi];
+                const std::int32_t sp = successor(net, p);
+                const bool into_ribbon = sp >= 0 && net.pieces[static_cast<std::size_t>(sp)].kind == PieceKind::ribbon;
+                for (std::size_t i = 0; i < ns; ++i) {
+                    // The last section of a piece that ends in a channel or a
+                    // lake keeps its own level (T123: it meets the channel).
+                    if (kept[pi][i] != 0 || white[pi][i] >= DRAPE_FULL_Q || (!into_ribbon && i + 1 == ns)) {
+                        run.reset();
+                        continue;
+                    }
+                    const std::int64_t w = width_at(p, piece_hit(p, pts[pi][i]));
+                    const auto depth_w = static_cast<std::int64_t>(std::lround(ribbon_depth_m(w) / kr * 1000.0f));
+                    const std::int64_t plain = level[pi][i] + depth_w;
+                    const std::int64_t own = plain - sink_mm[pi][i];
+                    if (run && run->first < own) {
+                        sink_mm[pi][i] = static_cast<std::int32_t>(plain - run->first);
+                        sink[pi][i] = std::max(sink[pi][i], run->second);
+                        cut[pi][i] = 3;
+                        ++m.sink_carried;
+                    } else if (sink[pi][i] > 0.0f) {
+                        run = std::make_pair(own, sink[pi][i]);
+                    } else {
+                        run.reset();
+                    }
+                }
+                if (run && into_ribbon) {
+                    auto& in = inbound[static_cast<std::size_t>(sp)];
+                    if (!in || run->first < in->first) {
+                        in = run;
+                    }
+                }
             }
         }
     }
@@ -4197,6 +4268,12 @@ SheetSample sheet_sample(std::span<const WhiteSec> secs, std::uint32_t k, float 
     o.s = A.s + t * (B.s - A.s);
     o.speed = A.speed + t * (B.speed - A.speed);
     o.sec = k;
+    o.cx = cx;
+    o.cz = cz;
+    o.nx = lx;
+    o.nz = lz;
+    o.hl = std::max(0.05f, A.hl + t * (B.hl - A.hl));
+    o.hr = std::max(0.05f, A.hr + t * (B.hr - A.hr));
     o.hit = o.a <= o.h + o.e + SHEET_REACH_M;
     if (o.cap) {
         // r10 (headset feedback 6, item 1): past an end (or inside a bend)
@@ -4213,6 +4290,59 @@ SheetSample sheet_sample(std::span<const WhiteSec> secs, std::uint32_t k, float 
         o.s = (t < 0.5f ? A.s : B.s) + along;
     }
     return o;
+}
+
+SheetFill sheet_fill(const GroundField& field, const SheetSample& sm) {
+    SheetFill f;
+    // The left side is the one of negative offset (sheet_sample: hl there).
+    const float gl = ground_drawn(field, sm.cx - sm.nx * sm.hl, sm.cz - sm.nz * sm.hl);
+    const float gr = ground_drawn(field, sm.cx + sm.nx * sm.hr, sm.cz + sm.nz * sm.hr);
+    float gmin = std::min(gl, gr);
+    const int n = std::max(1, static_cast<int>(std::ceil((sm.hl + sm.hr) / SHEET_FILL_STEP_M)));
+    for (int i = 1; i < n; ++i) {
+        const float o = -sm.hl + (sm.hl + sm.hr) * static_cast<float>(i) / static_cast<float>(n);
+        gmin = std::min(gmin, ground_drawn(field, sm.cx + sm.nx * o, sm.cz + sm.nz * o));
+    }
+    f.gmin = gmin;
+    const float cap = std::min(SHEET_FILL_SHARE * (sm.hl + sm.hr), SHEET_FILL_MAX_M);
+    f.d = std::clamp(std::min(gl, gr) - gmin, 0.0f, cap);
+    if (f.d < SHEET_FILL_MIN_M) {
+        f.d = 0.0f;
+    }
+    return f;
+}
+
+SheetVertex sheet_vertex(const GroundField& field, const SheetSample& sm, float X, float Z) {
+    SheetVertex v;
+    const float g = ground_drawn(field, X, Z);
+    v.y = g + sheet_offset(sm.a, sm.h, sm.e);
+    v.edge = sm.edge;
+    const SheetFill f = sheet_fill(field, sm);
+    if (!(f.d > 0.0f)) {
+        return v;
+    }
+    const float a0 = sm.h - SHEET_FALL_IN_M;
+    const float a1 = sm.h + SHEET_MEET * sm.e;
+    const float phi = sm.a <= a0 ? 1.0f : std::clamp(1.0f - (sm.a - a0) / std::max(a1 - a0, 0.05f), 0.0f, 1.0f);
+    // The fill's level: d over the V's floor. A vertex between sections whose
+    // ground lies below the section's floor (the path falls) takes its own
+    // ground as the floor, so the surface follows the fall instead of
+    // standing over it; up the V's sides the level stays and the edge dives.
+    const float top = std::min(g, f.gmin) + f.d + SHEET_LIFT_M;
+    const float local = std::clamp(top - SHEET_LIFT_M - g, 0.0f, f.d);
+    float y = v.y + phi * std::max(0.0f, top - v.y);
+    // Never over the top where the ground stands over it: the edge goes
+    // into the bank at the fill's level instead of climbing it.
+    y = std::min(y, std::max(top, g - SHEET_DIVE_M));
+    v.y = y;
+    v.fill = phi * local;
+    if (phi > 0.0f) {
+        // Where the fill meets a bank the water's edge is ragged and foamy
+        // (below 0.75, the edge of the strip proper).
+        const float r = g - f.gmin;
+        v.edge = std::max(v.edge, 0.72f * smoothstep01(0.6f * f.d, f.d + SHEET_LIFT_M, r));
+    }
+    return v;
 }
 
 namespace {
@@ -4398,13 +4528,15 @@ WaterMeshData white_sheet_tile(const GroundField& field, std::span<const WhiteSe
         const float X = L.origin + static_cast<float>(i) * sub;
         const float Z = L.origin + static_cast<float>(j) * sub;
         const float g = ground_drawn(field, X, Z);
-        const float Y = g + sheet_offset(sm.a, sm.h, sm.e);
+        const SheetVertex sv = sheet_vertex(field, sm, X, Z);  // r11: the V filled
+        const float Y = sv.y;
         vid[v] = static_cast<std::int32_t>(out.alpha.size());
         out.positions.insert(out.positions.end(), {X, Y, Z});
         out.custom0.insert(out.custom0.end(), {sm.off, sm.s, sm.speed, S.kind});
         out.alpha.push_back(std::clamp(sm.w, 0.0f, 1.0f));
         out.white.push_back(sm.q);
-        out.edge.push_back(sm.edge);
+        out.edge.push_back(sv.edge);
+        out.fill.push_back(sv.fill);
         out.rim.push_back(sm.cov > 0.0f ? stone_rim(X, Z) : 0.0f);
         out.uv.insert(out.uv.end(), {S.ax, S.az});
         out.uv2.insert(out.uv2.end(), {2.0f, S.base_speed});
@@ -5146,6 +5278,7 @@ void fragment() {
     float sp2;
     float strength;
     float rough;
+    float mud = 0.0;
     if (kind < -0.5) {
         sh = sea_shallow; dp = sea_deep; len = 3.0;
         dir = wind; sc1 = 7.0; sp1 = 0.35; sc2 = 19.0; sp2 = 0.20; strength = 0.30; rough = 0.06;
@@ -5160,6 +5293,12 @@ void fragment() {
     } else {
         bool st = kind > 4.5;
         sh = st ? stained_shallow : river_shallow; dp = mix(sh, st ? stained_deep : river_deep, sink); len = mix(1.0, st ? 1.0 : 1.5, sink);
+        // r11 (headset feedback 7, item 4): slow water sunk in its silt bed
+        // is muddy: the stained colours, darker, and more opaque (len).
+        mud = sink * (1.0 - smoothstep(0.05, 0.25, clamp(v_white, 0.0, 1.0)));
+        sh = mix(sh, stained_shallow * 0.8, mud);
+        dp = mix(dp, stained_deep, mud);
+        len = mix(len, 0.6, mud);
         dir = c0.xy; sc1 = 1.5; sp1 = c0.z; sc2 = 4.0; sp2 = 0.6 * c0.z; strength = mix(0.35, 0.6, clamp(v_white, 0.0, 1.0));
         rough = 0.10 + 0.12 * clamp((c0.z - v_base) / max(3.0 - v_base, 0.001), 0.0, 1.0);
     }
@@ -5237,6 +5376,7 @@ void fragment() {
     // 0.3 m of clear river was about 0.27 opaque).
     float alpha_in = clamp(max(a, 0.30 * smoothstep(0.0, 0.10, t)) + 0.6 * f * shore, 0.0, 1.0);
     float alpha = ribbon ? mix(clamp(0.30 + 0.6 * f, 0.0, 1.0) * smoothstep(0.0, 0.04, t), alpha_in, sink) : alpha_in;
+    alpha = max(alpha, mud * 0.55 * smoothstep(0.0, 0.08, t));  // r11: muddy water is not clear
     // r6 (6.3): white water. Two foam samples along the flow (1.2 m at the
     // speed, 3.1 m at 0.6 of it); foam = smoothstep(1 - q, 1 - 0.6 q, f);
     // colour toward 0xE6ECE8, opacity at least 0.92 foam, rougher; a

@@ -596,6 +596,7 @@ public:
         std::uint64_t mesh_usec = 0, ribbon_usec = 0;
         // r9: the white sheet (vertices, triangles, nodes, white sections handed to it).
         std::uint64_t sheet_vertices = 0, sheet_triangles = 0, sheet_nodes = 0, sheet_sections = 0;
+        std::uint64_t stones_filled = 0;  // r11: stream stones raised with the white water's fill
     };
     [[nodiscard]] const WaterCounts& water_counts() const noexcept { return water_counts_; }
     // r6.4: the stones along water as placed (after the cap) and the cap's scale.
@@ -1250,6 +1251,7 @@ private:
     std::array<std::array<float, 3>, terrain::GROUND_TYPE_COUNT> ground_lin_{};
     std::array<float, 8> c6_cell_gain_{1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
     std::array<godot::Ref<godot::Material>, terrain::COVER_KIND_COUNT_V9> cover_materials_;
+    std::array<godot::Ref<godot::Material>, terrain::COVER_KIND_COUNT_V9> cover_materials_far_;  // r11: LOD 1, switched per instance
     std::array<CoverSlot, 8> cover_slots_;
     std::uint64_t cover_generation_ = 0;
     std::map<int, CoverResult> cover_results_;

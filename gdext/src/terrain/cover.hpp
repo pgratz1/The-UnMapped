@@ -45,6 +45,12 @@ inline constexpr int COVER_CELL_TILES = 16; // tiles per cover cell side (32 m)
 inline constexpr double COVER_CELL_M = 32.0;
 inline constexpr double COVER_RADIUS_DEFAULT = 128.0;
 inline constexpr float COVER_LOD1_FROM = 24.0f;
+// V3D-12 r11 (headset feedback 7, item 3): cover's LOD switch is per
+// instance with a dither band of +-COVER_LOD_SOFT of its distance (the
+// models' block), and these kinds draw their LOD 0 at both: c6 meadow herbs,
+// c7 tall grass, c10 reeds, c11 silver grass.
+inline constexpr float COVER_LOD_SOFT = 0.2f;
+[[nodiscard]] constexpr bool cover_keeps_lod0(int kind) noexcept { return kind == 6 || kind == 7 || kind == 10 || kind == 11; }
 // The model size each cover kind is scaled to (m: the prep's height, for
 // flat litter and ferns the card width); the grass tuft's 0.6 m since the
 // V3D-08 tuning round (was 0.75 with the low clumps).

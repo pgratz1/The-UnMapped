@@ -237,6 +237,12 @@ terrain::PerfWorld TerrainPreview::perf_world() const {
                 w.water[k] = std::array<float, 3>{p->cam_x, p->cam_z, p->heading_deg};
             }
         }
+        // Engineer's aid (V3D-12 r11, item 5): UNMAPPED_PERF_STREAM_AT="x z
+        // heading" stands the stream path at another place (m, degrees).
+        const godot::PackedStringArray at = godot::OS::get_singleton()->get_environment("UNMAPPED_PERF_STREAM_AT").split(" ", false);
+        if (at.size() == 3) {
+            w.water[2] = std::array<float, 3>{static_cast<float>(at[0].to_float()), static_cast<float>(at[1].to_float()), static_cast<float>(at[2].to_float())};
+        }
     }
     return w;
 }
@@ -482,6 +488,24 @@ void TerrainPreview::perf_print_diag() const {
         std::snprintf(line, sizeof line, "TerrainPreview: perf diag %s: main + render cpu max %llu us, over 8 ms %llu, over 11.1 ms %llu",
                       terrain::PERF_PATH_NAMES[static_cast<std::size_t>(perf_plan_.path)], static_cast<unsigned long long>(mx),
                       static_cast<unsigned long long>(o8), static_cast<unsigned long long>(o11));
+        godot::UtilityFunctions::print(line);
+        // V3D-12 r11 (item 5): the GPU tail, which the v1 line leaves out.
+        std::vector<std::uint64_t> gv;
+        gv.reserve(n);
+        std::uint64_t g_over = 0;
+        std::uint64_t g_jump = 0;
+        for (std::size_t i = 0; i < n; ++i) {
+            gv.push_back(perf_samples_[i].gpu_us);
+        }
+        const std::uint64_t gmed = terrain::percentile(gv, 50);
+        for (std::size_t i = 0; i < n; ++i) {
+            g_over += gv[i] > 11100 ? 1u : 0u;
+            g_jump += gv[i] > gmed + 3000 ? 1u : 0u;
+        }
+        std::snprintf(line, sizeof line, "TerrainPreview: perf diag %s: gpu median %llu us, p99 %llu us, max %llu us, over 11.1 ms %llu, over median + 3 ms %llu",
+                      terrain::PERF_PATH_NAMES[static_cast<std::size_t>(perf_plan_.path)], static_cast<unsigned long long>(gmed),
+                      static_cast<unsigned long long>(terrain::percentile(gv, 99)), static_cast<unsigned long long>(terrain::percentile(gv, 100)),
+                      static_cast<unsigned long long>(g_over), static_cast<unsigned long long>(g_jump));
         godot::UtilityFunctions::print(line);
     }
     std::snprintf(line, sizeof line,

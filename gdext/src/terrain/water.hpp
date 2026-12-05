@@ -420,6 +420,7 @@ struct WaterModel {
     std::vector<std::array<float, 4>> piece_seg;
     // r4: dry sections of ribbons (a cut that would pass CUT_MAX_MM).
     std::int64_t dry_sections = 0;
+    std::int64_t sink_carried = 0;  // r11: sections lowered to a sunk surface upstream (never rising)
 
     [[nodiscard]] PointMm vertex_mm(int xf, int yf) const noexcept {
         return {grid.origin_mm + xf * grid.s_mm, grid.origin_mm + yf * grid.s_mm};
@@ -540,7 +541,7 @@ inline constexpr float INLAND_LOD1_FROM_M = 1200.0f;
 enum class StoneKind : std::uint8_t { bank = 0, stream = 1, pool = 2, spring = 3, scatter = 4 };
 struct WaterStone {
     float x = 0.0f;
-    float y = 0.0f;  // the base: never above the drawn ground under the stone
+    float y = 0.0f;  // the base: never above the drawn ground under the stone (but by fill)
     float z = 0.0f;
     float d = 0.0f;  // across, m
     std::uint8_t shape = 0;
@@ -551,6 +552,9 @@ struct WaterStone {
     // STONE_TILT_MAX): its base at (x + a, z + b) lies at y + gx a + gz b.
     float gx = 0.0f;
     float gz = 0.0f;
+    // r11: how far a stone in the stream was raised with the white water's
+    // fill of its V (its base then lies under the opaque white surface).
+    float fill = 0.0f;
 };
 using SpringStone = WaterStone;
 
@@ -611,6 +615,7 @@ struct WaterMeshData {
     // hands to the sheet (white_sheet_tile) instead of drawing them.
     std::vector<float> rim;
     std::vector<WhiteSec> white_secs;
+    std::vector<float> fill;  // r11: the sheet's fill depth allowed at each vertex (m; empty for other meshes)
     [[nodiscard]] std::size_t vertex_count() const noexcept { return alpha.size(); }
 };
 // Surface kinds of CUSTOM0.w.
@@ -1020,10 +1025,45 @@ struct SheetSample {
     float s = 0.0f;
     float speed = 0.0f;
     std::uint32_t sec = 0;  // the segment's first section
+    // r11: the centre point, the unit left normal and both half widths at t.
+    float cx = 0.0f;
+    float cz = 0.0f;
+    float nx = 0.0f;
+    float nz = 0.0f;
+    float hl = 0.0f;
+    float hr = 0.0f;
     bool hit = false;
     bool cap = false;  // between no two cross lines: measured from the nearer end (shape only, never marks a cell)
 };
 [[nodiscard]] SheetSample sheet_sample(std::span<const WhiteSec> secs, std::uint32_t k, float X, float Z);
+// r11 (headset feedback 7, item 2): white water fills the V of its bed. At
+// a cross line (the sample's centre and normal), the bed's low point gmin
+// (the lowest drawn ground across the width, sampled every SHEET_FILL_STEP_M)
+// and the lower bank at the two half widths give the fill depth d =
+// clamp(bank - gmin, 0, min(SHEET_FILL_SHARE (hl + hr), SHEET_FILL_MAX_M)); the
+// sheet's top is gmin + d + SHEET_LIFT_M, level across. d 0: no fill.
+inline constexpr float SHEET_FILL_SHARE = 0.3f;
+inline constexpr float SHEET_FILL_MAX_M = 1.0f;
+inline constexpr float SHEET_FILL_MIN_M = 0.05f;
+inline constexpr float SHEET_FILL_STEP_M = 0.5f;
+struct SheetFill {
+    float gmin = 0.0f;
+    float d = 0.0f;
+    [[nodiscard]] float top() const noexcept { return gmin + d + SHEET_LIFT_M; }
+};
+[[nodiscard]] SheetFill sheet_fill(const GroundField& field, const SheetSample& sm);
+// The sheet vertex at (X, Z) for its sample: its height and edge value. The
+// r9 profile (ground + sheet_offset) is raised to the fill's top inside the
+// width (full to h - SHEET_FALL_IN_M, none from h + SHEET_MEET e) and never
+// stands over the top where the ground does (there it goes under the
+// ground), so its edges do not climb the banks. fill_out: the depth the
+// vertex may stand over its ground beyond the lift (0 outside the fill).
+struct SheetVertex {
+    float y = 0.0f;
+    float edge = 0.0f;
+    float fill = 0.0f;
+};
+[[nodiscard]] SheetVertex sheet_vertex(const GroundField& field, const SheetSample& sm, float X, float Z);
 // The strongest sample over the segments given (cov * w; ties: the nearer by a / h).
 [[nodiscard]] SheetSample sheet_best(std::span<const WhiteSec> secs, std::span<const std::uint32_t> segs, float X, float Z);
 // The segments (first sections) reaching into each 512 m surface tile.

@@ -21,6 +21,7 @@
 #include <godot_cpp/classes/mesh_instance3d.hpp>
 #include <godot_cpp/classes/multi_mesh.hpp>
 #include <godot_cpp/classes/multi_mesh_instance3d.hpp>
+#include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/image.hpp>
 #include <godot_cpp/classes/image_texture.hpp>
 #include <godot_cpp/classes/shader.hpp>
@@ -612,7 +613,6 @@ void TerrainPreview::water_surface_open() {
             stones.insert(stones.end(), w.stones.begin(), w.stones.end());
         }
         terrain::pool_stones(water_, terrain::pool_shore(water_, scene_.field), scene_.field, stones);
-        water_place_stones(std::move(stones));
         // r9: the white sheet, from every tile's white sections (strips 1 m
         // or wider at LOD 0), with foam round the stones in the stream.
         for (TileWork& w : work) {
@@ -621,13 +621,37 @@ void TerrainPreview::water_surface_open() {
             }
         }
         water_counts_.sheet_sections = white_secs_.size();
+        const std::vector<std::vector<std::uint32_t>> sb = terrain::white_sheet_buckets(white_secs_, origin, tiles);
+        // r11 (item 2): white water fills the V of its bed, so a stone in the
+        // stream stands up by the fill there and shows above it as before.
+        for (terrain::WaterStone& st : stones) {
+            if (st.kind != terrain::StoneKind::stream) {
+                continue;
+            }
+            const auto stx = static_cast<std::int64_t>(std::floor((st.x - origin) / tile_m));
+            const auto stz = static_cast<std::int64_t>(std::floor((st.z - origin) / tile_m));
+            if (stx < 0 || stz < 0 || stx >= tiles || stz >= tiles) {
+                continue;
+            }
+            const terrain::SheetSample sm = terrain::sheet_best(white_secs_, sb[static_cast<std::size_t>(stz * tiles + stx)], st.x, st.z);
+            if (!sm.hit || !(sm.cov > 0.0f)) {
+                continue;
+            }
+            const terrain::SheetVertex sv = terrain::sheet_vertex(scene_.field, sm, st.x, st.z);
+            const float raise = sv.y - (terrain::ground_drawn(scene_.field, st.x, st.z) + terrain::SHEET_LIFT_M);
+            if (raise > 0.0f) {
+                st.y += raise;
+                st.fill = raise;
+                ++water_counts_.stones_filled;
+            }
+        }
+        water_place_stones(std::move(stones));
         std::vector<terrain::WaterStone> in_stream;
         for (const terrain::WaterStone& st : water_stones_) {
             if (st.kind == terrain::StoneKind::stream) {
                 in_stream.push_back(st);
             }
         }
-        const std::vector<std::vector<std::uint32_t>> sb = terrain::white_sheet_buckets(white_secs_, origin, tiles);
         std::vector<std::vector<terrain::WaterStone>> stone_bins(sb.size());
         for (const terrain::WaterStone& st : in_stream) {
             const auto stx = static_cast<std::int64_t>(std::floor((st.x - origin) / tile_m));
@@ -687,6 +711,84 @@ void TerrainPreview::water_surface_open() {
     }
     water_counts_.mesh_usec = t1 - t0;
     water_counts_.ribbon_usec = now_usec() - t1;
+    // Engineer's aid (r11): UNMAPPED_GROUND_PROBE="x0 z0 x1 z1 n" prints the
+    // drawn ground along a line with the nearest ribbon and channel there.
+    const godot::PackedStringArray gps = godot::OS::get_singleton()->get_environment("UNMAPPED_GROUND_PROBE").split(";", false);
+    for (int64_t gi = 0; gi < gps.size(); ++gi) {
+        const godot::PackedStringArray w = gps[gi].split(" ", false);
+        if (w.size() >= 5) {
+            const double x0 = w[0].to_float(), z0 = w[1].to_float(), x1 = w[2].to_float(), z1 = w[3].to_float();
+            const int64_t gn = std::max<int64_t>(2, w[4].to_int());
+            for (int64_t k = 0; k < gn; ++k) {
+                const double f = static_cast<double>(k) / static_cast<double>(gn - 1);
+                const auto X = static_cast<float>(x0 + f * (x1 - x0));
+                const auto Z = static_cast<float>(z0 + f * (z1 - z0));
+                const terrain::PointMm v{std::llround(static_cast<double>(X) * 1000.0), std::llround(static_cast<double>(Z) * 1000.0)};
+                const terrain::NearPiece r = water_.nearest(v, false, true);
+                const terrain::NearPiece c = water_.nearest(v, true, false);
+                godot::String line = "GPROBE " + godot::String::num(X, 2) + " " + godot::String::num(Z, 2) + " g " +
+                                     godot::String::num(terrain::ground_drawn(scene_.field, X, Z), 3);
+                if (scene_.plan && water_.grid.s_mm > 0) {
+                    const int xf = static_cast<int>(std::lround(static_cast<double>(v.x - water_.grid.origin_mm) / static_cast<double>(water_.grid.s_mm)));
+                    const int yf = static_cast<int>(std::lround(static_cast<double>(v.z - water_.grid.origin_mm) / static_cast<double>(water_.grid.s_mm)));
+                    const std::int64_t up = terrain::field_mm(*scene_.plan, xf, yf);
+                    const std::int64_t cv = water_.carve_mm(water_.vertex_mm(xf, yf), up);
+                    line += " vtx up " + godot::String::num(water_.relief.map(static_cast<float>(up) / 1000.0f), 2) + " carved " +
+                            godot::String::num(water_.relief.map(static_cast<float>(cv) / 1000.0f), 2);
+                }
+                if (r.piece >= 0) {
+                    bool cut = false;
+                    (void)water_.ribbon_level_mm(static_cast<std::uint32_t>(r.piece), r.hit, &cut);
+                    line += " ribbon " + godot::String::num_int64(r.piece) + " r " + godot::String::num(static_cast<double>(r.hit.r) / 1000.0, 2) + " half " +
+                            godot::String::num(static_cast<double>(r.half) / 1000.0, 2) + " cut " + godot::String::num_int64(cut ? 1 : 0) + " q " +
+                            godot::String::num(water_.ribbon_white(static_cast<std::uint32_t>(r.piece), r.hit), 2) + " sigma " +
+                            godot::String::num(water_.ribbon_sink(static_cast<std::uint32_t>(r.piece), r.hit), 2);
+                }
+                if (c.piece >= 0) {
+                    line += " channel " + godot::String::num_int64(c.piece) + " r " + godot::String::num(static_cast<double>(c.hit.r) / 1000.0, 2) + " half " +
+                            godot::String::num(static_cast<double>(c.half) / 1000.0, 2);
+                }
+                godot::UtilityFunctions::print(line);
+            }
+        }
+    }
+    // Engineer's aid (r11): UNMAPPED_WATER_PROBE="x z r" prints every ribbon
+    // and channel piece within r m of (x, z) with its rl sections.
+    if (const godot::String probe = godot::OS::get_singleton()->get_environment("UNMAPPED_WATER_PROBE"); !probe.is_empty()) {
+        const godot::PackedStringArray w = probe.split(" ", false);
+        if (w.size() >= 3) {
+            const double px = w[0].to_float(), pz = w[1].to_float(), pr = w[2].to_float();
+            const float kr = water_.relief.identity() ? 1.0f : water_.relief.k;
+            for (std::size_t pi = 0; pi < water_.net.pieces.size(); ++pi) {
+                const terrain::Piece& p = water_.net.pieces[pi];
+                bool near = false;
+                for (const auto& q : p.p) {
+                    near = near || std::hypot(static_cast<double>(q.x) / 1000.0 - px, static_cast<double>(q.z) / 1000.0 - pz) < pr;
+                }
+                if (!near) {
+                    continue;
+                }
+                const std::int32_t sp = terrain::ribbon_successor(water_.net, p);
+                godot::String line = "PROBE piece " + godot::String::num_int64(static_cast<int64_t>(pi)) + " kind " +
+                                     godot::String::num_int64(static_cast<int64_t>(p.kind)) + " stained " + godot::String::num_int64(p.stained ? 1 : 0) +
+                                     " fade_out " + godot::String::num_int64(p.fade_out ? 1 : 0) + " w " + godot::String::num_int64(p.w_in) + ".." +
+                                     godot::String::num_int64(p.w_out) + " succ " + godot::String::num_int64(sp) +
+                                     (sp >= 0 ? " succ_kind " + godot::String::num_int64(static_cast<int64_t>(water_.net.pieces[static_cast<std::size_t>(sp)].kind)) : godot::String()) +
+                                     " P0 " + godot::String::num(static_cast<double>(p.p[0].x) / 1000.0, 1) + " " + godot::String::num(static_cast<double>(p.p[0].z) / 1000.0, 1) +
+                                     " P4 " + godot::String::num(static_cast<double>(p.p[4].x) / 1000.0, 1) + " " + godot::String::num(static_cast<double>(p.p[4].z) / 1000.0, 1);
+                godot::UtilityFunctions::print(line);
+                if (pi + 1 < water_.rl_first.size()) {
+                    for (std::uint32_t i = water_.rl_first[pi]; i < water_.rl_first[pi + 1]; ++i) {
+                        godot::UtilityFunctions::print("PROBE   u ", godot::String::num(water_.rl_u[i], 2), " level ",
+                                                       godot::String::num(static_cast<double>(water_.rl_level[i]) * static_cast<double>(kr) / 1000.0, 2), " surf ",
+                                                       i < water_.rl_surf.size() ? godot::String::num(water_.rl_surf[i], 2) : godot::String("-"), " sink_mm ",
+                                                       godot::String::num_int64(water_.rl_sink_mm[i]), " sigma ", godot::String::num(water_.rl_sink[i], 2), " q ",
+                                                       godot::String::num(water_.rl_white[i], 2), " cut ", godot::String::num_int64(water_.rl_cut[i]));
+                    }
+                }
+            }
+        }
+    }
     godot::UtilityFunctions::print("TerrainPreview: water surfaces: ", static_cast<int64_t>(water_counts_.inland_nodes), " inland and ",
                                    static_cast<int64_t>(water_counts_.ribbon_nodes), " ribbon tiles, vertices ",
                                    static_cast<int64_t>(water_counts_.vertices), " (ribbons ", static_cast<int64_t>(water_counts_.ribbon_vertices),
@@ -705,7 +807,8 @@ void TerrainPreview::water_surface_open() {
                                    static_cast<int64_t>(water_counts_.atlas_tiles), " tiles; dry ribbon sections ",
                                    static_cast<int64_t>(water_.dry_sections), "; data ",
                                    godot::String::num(static_cast<double>(t1 - t0) / 1000.0, 1), " ms, nodes ",
-                                   godot::String::num(static_cast<double>(water_counts_.ribbon_usec) / 1000.0, 1), " ms");
+                                   godot::String::num(static_cast<double>(water_counts_.ribbon_usec) / 1000.0, 1), " ms; sunk sections carried ",
+                                   static_cast<int64_t>(water_.sink_carried), ", stones raised with the fill ", static_cast<int64_t>(water_counts_.stones_filled));
 }
 
 void TerrainPreview::water_place_stones(std::vector<terrain::WaterStone> stones) {

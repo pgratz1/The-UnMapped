@@ -706,6 +706,8 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
         std::int64_t edge_out = 0;
         std::int64_t edge_up = 0;
         float worst_above = 0.0f;
+        std::int64_t fill_v = 0;
+        float fill_max = 0.0f;
         godot::String above_at;
         for (int t = 0; t < tiles * tiles; ++t) {
             const terrain::WaterMeshData sh =
@@ -715,11 +717,18 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
                 const float X = sh.positions[3 * v];
                 const float Z = sh.positions[3 * v + 2];
                 const float up = sh.positions[3 * v + 1] - terrain::ground_drawn(scene.field, X, Z);
-                if (up > terrain::SHEET_LIFT_M + 0.001f) {
+                // r11 (item 2): inside the stream's width the white water fills
+                // the V of its bed: a vertex may stand over its ground by the
+                // lift and the fill allowed there (at most the fill depth of
+                // its cross line, which is at most 0.3 of the width and 1 m).
+                const float allow = terrain::SHEET_LIFT_M + (v < sh.fill.size() ? sh.fill[v] : 0.0f);
+                fill_v += v < sh.fill.size() && sh.fill[v] > 0.0f ? 1 : 0;
+                fill_max = std::max(fill_max, v < sh.fill.size() ? sh.fill[v] : 0.0f);
+                if (up > allow + 0.001f) {
                     ++above;
                 }
-                if (up - terrain::SHEET_LIFT_M > worst_above) {
-                    worst_above = up - terrain::SHEET_LIFT_M;
+                if (up - allow > worst_above) {
+                    worst_above = up - allow;
                     above_at = " at X " + m3(static_cast<double>(X)) + " Z " + m3(static_cast<double>(Z));
                 }
                 if (sh.edge[v] >= 0.75f) {
@@ -731,7 +740,8 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
         c.check(white_secs > 0 && bed_cut == 0 && sheet_v > 0 && above == 0 && edge_out > 0 && edge_up == 0,
                 "T130 " + num(white_secs) + " stream sections with q >= 0.5: " + num(bed_cut) + " with a bed cut (" + num(m.drape_cut) +
                     " cut where the ground rises along the path); white sheet " + num(sheet_v) + " vertices from " +
-                    num(static_cast<std::int64_t>(d.white_secs.size())) + " sections: above their ground by more than the lift " + num(above) +
+                    num(static_cast<std::int64_t>(d.white_secs.size())) + " sections (" + num(fill_v) + " filling a V, deepest fill " + m3(static_cast<double>(fill_max)) +
+                    " m): above their ground by more than the lift and the fill " + num(above) +
                     " (worst " + m3(static_cast<double>(worst_above)) + " m" + above_at + "), edge vertices " + num(edge_out) + " of which not under the ground " +
                     num(edge_up) + "; fully white sections still in the strips " + num(strip_white));
         // T134 (r9, headset feedback 5, item 3): a clear stretch beside a
@@ -782,6 +792,9 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
                 const float dz = 0.4f * s.d * std::sin(a);
                 above = std::max(above, s.y + s.gx * dx + s.gz * dz - terrain::ground_drawn(scene.field, s.x + dx, s.z + dz));
             }
+            // r11 (item 2): a stone in white water was raised with the fill
+            // of its V; its base lies under the white surface, by the fill.
+            above -= s.fill;
             floating += above > 0.005f ? 1 : 0;
             if (above > worst) {
                 worst = above;
