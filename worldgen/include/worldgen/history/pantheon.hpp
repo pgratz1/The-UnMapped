@@ -240,8 +240,16 @@ public:
     [[nodiscard]] std::int64_t suppress_target(const StepContext& context, std::int64_t civ) const;
     std::int64_t deed_suppress(StepContext& context, std::int64_t faction, std::int64_t civ, std::int64_t cause);
 
-    // The rows of table faction (9), ascending id.
+    // The rows of table faction (9), ascending id: the cults and, from
+    // FA-03, the guilds (kind 2).
     [[nodiscard]] std::vector<db::FactionRow> faction_rows() const;
+    // FA-03 3.2: the id the next faction of any kind takes, and a guild row
+    // appended with it (fatal unless row.id is that id and row.kind is 2).
+    // Every rule of the pantheon acts on factions of kind 1 only.
+    [[nodiscard]] std::int64_t next_faction_id() const noexcept {
+        return static_cast<std::int64_t>(cults_.size()) + 1;
+    }
+    void add_faction_seam(const db::FactionRow& row);
     // 8.1: the stage's write check.
     [[nodiscard]] bool faction_exists(std::int64_t faction) const noexcept;
 
@@ -294,6 +302,8 @@ private:
         std::optional<std::int64_t> ended_year;
         std::int64_t ending_event = 0, ending = 0;
         std::int64_t sanctum = 0;
+        // FA-03 3.2: 1 a cult, 2 a guild (a row the guilds own; no pantheon rule reads it).
+        std::int64_t kind = 1, subkind = 0;
     };
     struct Temple {
         std::int64_t site = 0, cult = 0, settlement = 0, civ = 0, origin_event = 0;

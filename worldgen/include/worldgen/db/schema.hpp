@@ -25,7 +25,7 @@ namespace worldgen::db {
 
 // The schema version (P0-02 5.2 rule 1). Written to PRAGMA user_version
 // and meta.schema_version; a reader supports exactly this version.
-inline constexpr std::int64_t SCHEMA_VERSION = 17;
+inline constexpr std::int64_t SCHEMA_VERSION = 18;
 
 // PRAGMA application_id of every world file: 0x554E4D50, ASCII "UNMP"
 // (P0-02 4.2, header offset 68 in 6.1).
@@ -284,7 +284,7 @@ inline constexpr std::string_view DDL_FACTION =
     "CREATE TABLE faction (id INTEGER PRIMARY KEY, name TEXT NOT NULL, kind INTEGER NOT NULL, civ INTEGER NOT NULL, "
     "god INTEGER NOT NULL, founder INTEGER NOT NULL, seat INTEGER NOT NULL, founded_year INTEGER NOT NULL, "
     "founding_event INTEGER NOT NULL, ended_year INTEGER, ending_event INTEGER NOT NULL, ending INTEGER NOT NULL, "
-    "status INTEGER NOT NULL) STRICT";
+    "status INTEGER NOT NULL, subkind INTEGER NOT NULL) STRICT";  // schema 18 (FA-03 12.1): subkind
 inline constexpr std::string_view FACTION_TABLE = "faction";
 
 // DDL of the tables of P5-11 9 (schema version 15), executed after faction:
@@ -310,14 +310,23 @@ inline constexpr std::string_view ARTIFACT_KIND_TABLE = "artifact_kind";
 inline constexpr std::string_view ARTIFACT_TABLE = "artifact";
 inline constexpr std::string_view ARTIFACT_HOLDING_TABLE = "artifact_holding";
 
+// DDL of table guild_kind (FA-03 12.1, schema version 18), executed after
+// artifact_holding: an echo of the guild data, written by the history stage
+// in id order whenever it runs.
+inline constexpr std::string_view DDL_GUILD_KIND =
+    "CREATE TABLE guild_kind (id INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, title TEXT NOT NULL, noun TEXT NOT "
+    "NULL, side INTEGER NOT NULL, hidden INTEGER NOT NULL, min_kind INTEGER NOT NULL, work TEXT NOT NULL) STRICT";
+inline constexpr std::string_view GUILD_KIND_TABLE = "guild_kind";
+
 // The DDL statements in execution order (P0-02 5.4, section 6 step 2;
 // schema 7: meta, layer, pass, biome, climate, region, region_border,
 // region_biome, race, race_biome, culture, god, age, then the thirteen
 // history tables of P3-04 9.1; schema 8: then region_name; schema 9: then
 // beast, monster_kind, beast_population, monster, site; schema 10: then
 // race_relation, settlement_race; schema 12: then figure, book; schema 14:
-// then faction; schema 15: then artifact_kind, artifact, artifact_holding).
-inline constexpr std::array<std::string_view, 40> DDL_STATEMENTS = {
+// then faction; schema 15: then artifact_kind, artifact, artifact_holding;
+// schema 18: then guild_kind).
+inline constexpr std::array<std::string_view, 41> DDL_STATEMENTS = {
     DDL_META,           DDL_LAYER,           DDL_PASS,
     DDL_BIOME,          DDL_CLIMATE,         DDL_REGION,
     DDL_REGION_BORDER,  DDL_REGION_BIOME,    DDL_RACE,
@@ -331,7 +340,7 @@ inline constexpr std::array<std::string_view, 40> DDL_STATEMENTS = {
     DDL_MONSTER,        DDL_SITE,            DDL_RACE_RELATION,
     DDL_SETTLEMENT_RACE, DDL_FIGURE,         DDL_BOOK,
     DDL_FACTION,        DDL_ARTIFACT_KIND,   DDL_ARTIFACT,
-    DDL_ARTIFACT_HOLDING};
+    DDL_ARTIFACT_HOLDING, DDL_GUILD_KIND};
 
 
 // --- meta keys (P0-02 5.5) --------------------------------------------------

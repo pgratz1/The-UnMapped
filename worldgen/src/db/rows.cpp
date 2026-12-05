@@ -597,6 +597,23 @@ Result<std::vector<FactionRow>> read_faction_rows(const WorldReader& world) {
         r.ending_event = c.integer();
         r.ending = c.integer();
         r.status = c.integer();
+        r.subkind = c.integer();  // schema 18 (FA-03 12.1)
+        return r;
+    });
+}
+
+// Schema 18 (FA-03 12.1).
+Result<std::vector<GuildKindRow>> read_guild_kind_rows(const WorldReader& world) {
+    return read_rows<GuildKindRow>(world, GUILD_KIND_TABLE, [](Columns& c) {
+        GuildKindRow r;
+        r.id = c.integer();
+        r.key = c.text();
+        r.title = c.text();
+        r.noun = c.text();
+        r.side = c.integer();
+        r.hidden = c.integer();
+        r.min_kind = c.integer();
+        r.work = c.text();
         return r;
     });
 }

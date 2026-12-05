@@ -530,8 +530,21 @@ struct FactionRow {
     std::int64_t ending_event = 0;
     std::int64_t ending = 0;  // 0 not ended, 1 suppressed, 2 its realms fell
     std::int64_t status = 1;  // 1 present, 2 hidden, 3 ended
+    // FA-03 12.1 (schema 18): 0 for a cult, the guild_kind id for a guild.
+    std::int64_t subkind = 0;
 
     friend bool operator==(const FactionRow&, const FactionRow&) = default;
+};
+
+// One row of table guild_kind (FA-03 12.1, schema 18): an echo of the guild data.
+struct GuildKindRow {
+    std::int64_t id = 0;
+    std::string key, title, noun;
+    std::int64_t side = 0;  // 0 both, 1 bright, 2 dark
+    std::int64_t hidden = 0, min_kind = 1;
+    std::string work;
+
+    friend bool operator==(const GuildKindRow&, const GuildKindRow&) = default;
 };
 
 // The rows of the tables of P5-11 9 (schema 15).
@@ -695,6 +708,8 @@ public:
     void write_artifact_kind(const ArtifactKindRow& row);
     void write_artifact(const ArtifactRow& row);
     void write_artifact_holding(const ArtifactHoldingRow& row);
+    // Table guild_kind (FA-03, schema 18): rows in ascending id.
+    void write_guild_kind(const GuildKindRow& row);
 
     // COMMIT, and append the stage name to meta.stages (P0-02 5.5, 6 step 3).
     // FatalError if already committed or SQLite fails.

@@ -153,6 +153,24 @@ public:
     // role 8 (smith: smith ages, no epithet) for civ, start_event `event`
     // (its artifact_made), with its name and life.
     void raise_maker(StepContext& context, std::int64_t figure, std::int64_t civ, std::int64_t event);
+    // FA-03 3.2: creates figure `figure` (fatal unless it is the next id) of
+    // role 9 (founder) for civ, start_event `event` (its guild_founded), with
+    // its name and its life drawn with the age record `ages` (3 general, 4
+    // hero, 5 caster). No epithet.
+    void raise_founder(StepContext& context, std::int64_t figure, std::int64_t civ, std::int64_t ages,
+                       std::int64_t event);
+    // FA-03 3.2 (FigureView).
+    [[nodiscard]] std::vector<std::int64_t> living_figures() const override;
+    [[nodiscard]] Standing standing(std::int64_t figure) const override;
+    // FA-03 3.2: reads the log appended since the last call for the deed
+    // events of Standing::deed_event and exile_event (kinds 82, 85, 87, 88,
+    // 90, 118). The guilds call it before they read standings, so that the
+    // events of the current step are seen.
+    void sync_deeds(const StepContext& context);
+    // FA-03: a figure's bare person name and its start_event (empty and 0
+    // for an unknown id).
+    [[nodiscard]] std::string_view figure_name(std::int64_t figure) const;
+    [[nodiscard]] std::int64_t figure_start_event(std::int64_t figure) const;
     // P5-11 r2 7.7 (for ArtifactsSubsystem only).
     [[nodiscard]] ReignBrief reign_brief(std::int64_t civ) const override;
     // The reign of civ is corrupted by `artifact` to `temper` (1 or 3) with
@@ -224,6 +242,8 @@ private:
         bool exiled = false, realm_fell = false, regnal_fallback = false;
         bool bearer_corrupted = false;  // P5-11 r3 4.3: the deed `corrupted` of a general or hero
         bool bearer_cast_out = false;   // P5-11a 5.4: the deed `cast_out` of a general or hero
+        // FA-03 3.2: the largest deed event naming it (kinds 82, 85, 87, 88, 90, 118) and its last exiled.
+        std::int64_t deed_event = 0, exile_event = 0;
         // Places and offices.
         std::int64_t host = 0;           // an exile's host (0 the wilds)
         std::int64_t host_region = 0;    // the host's capital region at the exile
@@ -372,6 +392,7 @@ private:
     std::set<std::int64_t> answered_;              // P5-11b 4.2: deed wars read already
     stages::PlacenameData placenames_;             // tower names (P5-12 5.2)
     std::int64_t cursor_ = 1;
+    std::int64_t deed_cursor_ = 1;                 // FA-03 3.2: sync_deeds
     bool ended_ = false;                           // 6.12 and 6.10 done
     FiguresStats stats_;
     std::vector<ReignRecord> reign_log_;

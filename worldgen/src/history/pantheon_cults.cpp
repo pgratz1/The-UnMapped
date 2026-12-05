@@ -343,8 +343,8 @@ void PantheonSubsystem::spreads(StepContext& ctx) {
     const std::int64_t nk = settled_cults_;  // E4: not the cults founded in this step
     const std::int64_t nc = civ_count(ctx.state());
     for (std::int64_t k = 1; k <= nk; ++k) {
-        if (cults_[static_cast<std::size_t>(k - 1)].status != 1) {
-            continue;
+        if (cults_[static_cast<std::size_t>(k - 1)].kind != 1 || cults_[static_cast<std::size_t>(k - 1)].status != 1) {
+            continue;  // FA-03 3.2: a guild is never a following
         }
         const std::int64_t g = cults_[static_cast<std::size_t>(k - 1)].god;
         // FA-02 4: the sources are the realms holding k at the start of the
@@ -631,7 +631,8 @@ DivineView::Faith PantheonSubsystem::faith(std::int64_t civ) const {
 }
 
 std::int64_t PantheonSubsystem::faction_god(std::int64_t faction) const {
-    if (faction < 1 || static_cast<std::size_t>(faction) > cults_.size()) {
+    if (faction < 1 || static_cast<std::size_t>(faction) > cults_.size() ||
+        cults_[static_cast<std::size_t>(faction - 1)].kind != 1) {  // FA-03 3.2: a guild's god is 0
         return 0;
     }
     return cults_[static_cast<std::size_t>(faction - 1)].god;

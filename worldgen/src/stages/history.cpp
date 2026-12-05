@@ -13,6 +13,7 @@
 #include "worldgen/history/conflict.hpp"
 #include "worldgen/history/event_catalogue.hpp"
 #include "worldgen/history/figures.hpp"
+#include "worldgen/history/guilds.hpp"
 #include "worldgen/history/monsters.hpp"
 #include "worldgen/history/names.hpp"
 #include "worldgen/history/pantheon.hpp"
@@ -129,6 +130,15 @@ HistoryResult history_stage(const data::ContentSet& content, const history::Hist
     pantheon.set_vassals(&vassalage);  // FA-02 2.2: vassal bonds are spread links
     peoples.set_divine(&pantheon);
     conflict.set_divine(&pantheon);
+    // FA-03 3.1, 3.2: the guilds run after the pantheon and before the
+    // artifacts.
+    history::GuildsSubsystem guilds(peoples, content);
+    guilds.set_figures(&figures);
+    guilds.set_pantheon(&pantheon);
+    guilds.set_sites(&monsters);
+    guilds.set_alliances(&alliances);
+    guilds.set_vassals(&vassalage);
+    guilds.set_conflict(&conflict);
     // P5-11 6.10 item 3: the artifacts run last; they are conflict's and the
     // monsters' artifact view.
     history::ArtifactsSubsystem artifacts(peoples, content);
@@ -145,8 +155,8 @@ HistoryResult history_stage(const data::ContentSet& content, const history::Hist
     artifacts.set_pantheon(&pantheon);
     history::EngineConfig config;
     config.awakening = &awakening;
-    config.subsystems = {&peoples,   &conflict,  &renaming, &monsters, &relations,
-                         &alliances, &vassalage, &figures,  &pantheon, &artifacts};
+    config.subsystems = {&peoples,   &conflict,  &renaming, &monsters, &relations, &alliances,
+                         &vassalage, &figures,   &pantheon, &guilds,   &artifacts};
     config.tension = {&conflict, &monsters, &pantheon};
     config.interventions = &pantheon;
     config.applier = &pantheon;
@@ -168,6 +178,7 @@ HistoryResult history_stage(const data::ContentSet& content, const history::Hist
     result.artifact_kinds = artifacts.artifact_kind_rows();  // P5-11 9
     result.artifacts = artifacts.artifact_rows();
     result.artifact_holdings = artifacts.artifact_holding_rows();
+    result.guild_kinds = guilds.guild_kind_rows();  // FA-03 12.1
     check_monster_participants(result);  // P5-02 10.4, P5-06 8.5
     return result;
 }
@@ -204,6 +215,7 @@ void write_history_result(StageContext& context, const HistoryResult& r) {
     for (const db::ArtifactKindRow& row : r.artifact_kinds) context.write_artifact_kind(row);
     for (const db::ArtifactRow& row : r.artifacts) context.write_artifact(row);
     for (const db::ArtifactHoldingRow& row : r.artifact_holdings) context.write_artifact_holding(row);
+    for (const db::GuildKindRow& row : r.guild_kinds) context.write_guild_kind(row);  // schema 18 (FA-03 12.1)
 }
 
 void run_history(StageContext& context) {

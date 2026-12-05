@@ -401,6 +401,8 @@ struct HistoryResult {
     std::vector<db::ArtifactKindRow> artifact_kinds;
     std::vector<db::ArtifactRow> artifacts;
     std::vector<db::ArtifactHoldingRow> artifact_holdings;
+    // FA-03 12.1 (schema 18): the guild data's echo.
+    std::vector<db::GuildKindRow> guild_kinds;
 
     friend bool operator==(const HistoryResult&, const HistoryResult&) = default;
 };

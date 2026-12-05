@@ -26,3 +26,7 @@ sanctum_forms = ["The Hidden Fane of {god}"]
 sacred_forms = ["The Blessed Grove of {god}"]
 profane_forms = ["The Withered Grove of {god}"]
 artifact_forms = ["{root}", "The {title} of {root}", "The Silver {title} of {root}"]
+
+# FA-03 10.3 (generator 0.37.0).
+[culture.elven.naming.guild_forms]
+college = ["The {emblem} Conclave", "The College of the {emblem}"]

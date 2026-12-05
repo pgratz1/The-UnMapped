@@ -492,6 +492,24 @@ inline constexpr std::string_view HISTORY_ARTIFACTS_ID = "artifacts";
 [[nodiscard]] Schema history_artifacts_schema();
 [[nodiscard]] StringGrammar artifact_form_string_grammar() noexcept;
 
+// FA-03 10.2 to 10.4 (generator 0.37.0): kind guild (guilds/), required,
+// open ids, with the kind checks guilds_six, guilds_sides, guild_window and
+// guild_founder; the optional culture field naming.guild_forms (a record of
+// the six shipped guild keys, each a list of 0 to 9 forms, empty = the
+// definition's forms); definition history.guilds with the check
+// guilds_spread. The founder words in fit order (0 to 7) and the keys of
+// guild_forms.
+inline constexpr std::string_view GUILD_KIND = "guild";
+inline constexpr std::string_view GUILD_DIRECTORY = "guilds";
+inline constexpr std::string_view HISTORY_GUILDS_ID = "guilds";
+[[nodiscard]] Schema guild_schema();
+[[nodiscard]] std::vector<KindCheck> guild_kind_checks();
+[[nodiscard]] Schema culture_guild_forms_schema();
+[[nodiscard]] Value culture_guild_forms_default();
+[[nodiscard]] Schema history_guilds_schema();
+[[nodiscard]] std::span<const std::string_view> guild_founder_words() noexcept;
+[[nodiscard]] std::span<const std::string_view> guild_form_keys() noexcept;
+
 // The schema of a race definition (P3-01 3): order int(1, 6); name, plural,
 // adjective string(32, word); camp enum(good, neutral, evil);
 // awakening_share fx(0, 1); lifespan_years int(1, 10000); generation_years

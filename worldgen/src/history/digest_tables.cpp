@@ -218,7 +218,8 @@ void read_history_rows(HistoryTables& t, const inspect::HistoryTables& h) {
     // Schema 14 (P5-08 9).
     for (const Row& r : h.rows[23]) {
         t.factions.push_back(db::FactionRow{i64(r, 0), r[1].bytes, i64(r, 2), i64(r, 3), i64(r, 4), i64(r, 5), i64(r, 6),
-                                            i64(r, 7), i64(r, 8), opt(r, 9), i64(r, 10), i64(r, 11), i64(r, 12)});
+                                            i64(r, 7), i64(r, 8), opt(r, 9), i64(r, 10), i64(r, 11), i64(r, 12),
+                                            i64(r, 13)});
     }
     // Schema 15 (P5-11 9).
     for (const Row& r : h.rows[24]) {
@@ -781,6 +782,23 @@ private:
         if (std::optional<std::string> why = faith_tables_problem(fat)) {
             throw Corrupt{*why};
         }
+        // FA-03 12.2 (schema 18), after the faith checks.
+        GuildTables gt;
+        gt.events = events;
+        gt.participants = participants;
+        gt.values = values;
+        gt.causes = causes;
+        gt.relations = t_.relations;
+        gt.factions = t_.factions;
+        gt.sites = t_.sites;
+        gt.figures = t_.figures;
+        gt.settlements = t_.settlements;
+        gt.census = t_.census;
+        gt.guild_kinds = t_.guild_kinds;
+        gt.catalogue = &cat;
+        if (std::optional<std::string> why = guild_tables_problem(gt)) {
+            throw Corrupt{*why};
+        }
     }
 
     void gods_and_races() const {
@@ -903,6 +921,13 @@ HistoryTables read_and_check(const db::WorldReader& world) {
     read_gods(t, gods);
     read_regions(t, read.rows(db::REGION_TABLE));
     const Rows cultures = read.rows(db::CULTURE_TABLE);
+    {  // FA-03 12.1 (schema 18)
+        db::Result<std::vector<db::GuildKindRow>> gk = db::read_guild_kind_rows(world);
+        if (!gk.ok()) {
+            throw gk.error();
+        }
+        t.guild_kinds = std::move(gk.value());
+    }
     Checks(t, h, cultures, meta_integer(world, db::META_PARAM_MAP_SIZE)).run(h.rows[4]);
     return t;
 }

@@ -223,8 +223,18 @@ inline constexpr std::string_view hist_vassalage_absorb = "hist.vassalage.absorb
 inline constexpr std::string_view hist_pantheon_go_under = "hist.pantheon.go_under";
 inline constexpr std::string_view hist_pantheon_convert = "hist.pantheon.convert";
 inline constexpr std::string_view hist_pantheon_uncover = "hist.pantheon.uncover";
+// FA-03 10.1 (streams 143 to 150): the guilds' founding, the founder of
+// record's realm, guild and house names, growth, spread, word and driving out.
+inline constexpr std::string_view hist_guilds_found = "hist.guilds.found";
+inline constexpr std::string_view hist_guilds_place = "hist.guilds.place";
+inline constexpr std::string_view hist_guilds_name = "hist.guilds.name";
+inline constexpr std::string_view hist_guilds_house_name = "hist.guilds.house_name";
+inline constexpr std::string_view hist_guilds_grow = "hist.guilds.grow";
+inline constexpr std::string_view hist_guilds_spread = "hist.guilds.spread";
+inline constexpr std::string_view hist_guilds_word = "hist.guilds.word";
+inline constexpr std::string_view hist_guilds_drive = "hist.guilds.drive";
 // Every registered name, in registration order.
-inline constexpr std::array<std::string_view, 142> all_stream_names = {
+inline constexpr std::array<std::string_view, 150> all_stream_names = {
     test_hash,
     test_noise,
     test_wide,
@@ -367,6 +377,14 @@ inline constexpr std::array<std::string_view, 142> all_stream_names = {
     hist_pantheon_go_under,
     hist_pantheon_convert,
     hist_pantheon_uncover,
+    hist_guilds_found,
+    hist_guilds_place,
+    hist_guilds_name,
+    hist_guilds_house_name,
+    hist_guilds_grow,
+    hist_guilds_spread,
+    hist_guilds_word,
+    hist_guilds_drive,
 };
 
 }  // namespace worldgen::streams

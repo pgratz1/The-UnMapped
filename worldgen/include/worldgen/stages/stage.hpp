@@ -160,6 +160,7 @@ public:
     void write_artifact_kind(const db::ArtifactKindRow& row);  // schema 15 (P5-11)
     void write_artifact(const db::ArtifactRow& row);
     void write_artifact_holding(const db::ArtifactHoldingRow& row);
+    void write_guild_kind(const db::GuildKindRow& row);  // schema 18 (FA-03)
 
 private:
     friend class detail::Pipeline;

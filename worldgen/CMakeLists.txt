@@ -32,6 +32,7 @@ add_library(worldgen STATIC
     src/data/content.cpp
     src/data/encoding.cpp
     src/data/kinds.cpp
+    src/data/kinds_guilds.cpp
     src/data/kinds_history.cpp
     src/data/kinds_names.cpp
     src/data/load_error.cpp
@@ -92,6 +93,9 @@ add_library(worldgen STATIC
     src/history/artifacts_corrupt.cpp
     src/history/artifacts_deed.cpp
     src/history/artifact_checks.cpp
+    src/history/guild_checks.cpp
+    src/history/guilds.cpp
+    src/history/guilds_names.cpp
     src/history/vassalage.cpp
     src/history/vassalage_checks.cpp
     src/history/faith_checks.cpp

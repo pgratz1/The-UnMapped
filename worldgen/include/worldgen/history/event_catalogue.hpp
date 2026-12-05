@@ -235,6 +235,8 @@ public:
     // title (nullptr when the god does not exist).
     [[nodiscard]] std::span<const db::GodRow> god_rows() const noexcept { return god_rows_; }
     [[nodiscard]] std::span<const db::FactionRow> faction_rows() const noexcept { return faction_rows_; }
+    // FA-03 12.1 (schema 18): the guild_kind rows, ascending id.
+    [[nodiscard]] std::span<const db::GuildKindRow> guild_kind_rows() const noexcept { return guild_kind_rows_; }
     [[nodiscard]] const std::string* god_title(std::int64_t id) const noexcept;
 
     // P5-11 9 (schema 15): the artifact_kind and artifact rows as read; the
@@ -304,6 +306,7 @@ private:
     std::vector<db::GodRow> god_rows_;
     std::vector<std::pair<std::int64_t, std::string>> god_titles_;  // ascending id
     std::vector<db::FactionRow> faction_rows_;
+    std::vector<db::GuildKindRow> guild_kind_rows_;
     std::vector<std::pair<std::int64_t, std::string>> factions_;     // ascending id
     // P5-11 (schema 15).
     std::vector<db::ArtifactKindRow> artifact_kind_rows_;
@@ -468,6 +471,26 @@ struct FaithTables {
     const EventCatalogue* catalogue = nullptr;
 };
 [[nodiscard]] std::optional<std::string> faith_tables_problem(const FaithTables& t);
+
+// FA-03 12.2 (schema 18): the reader checks G1 to G12 of the guild_kind
+// rows, the guild factions, the chapter rows, the guild houses, the founders
+// of record and kinds 132 to 135, after the faith checks, one function for
+// both history readers. Spans in primary-key order as read.
+struct GuildTables {
+    std::span<const db::EventRow> events;
+    std::span<const db::EventParticipantRow> participants;
+    std::span<const db::EventValueRow> values;
+    std::span<const db::EventCauseRow> causes;
+    std::span<const db::RelationRow> relations;
+    std::span<const db::FactionRow> factions;
+    std::span<const db::SiteRow> sites;
+    std::span<const db::FigureRow> figures;
+    std::span<const db::SettlementRow> settlements;
+    std::span<const db::SettlementCensusRow> census;
+    std::span<const db::GuildKindRow> guild_kinds;
+    const EventCatalogue* catalogue = nullptr;
+};
+[[nodiscard]] std::optional<std::string> guild_tables_problem(const GuildTables& t);
 
 // P5-06 9.4: the role words ruler, claimant, general, hero, caster (roles 1
 // to 5), "?" otherwise; the temper words steady, warlike, peaceable,

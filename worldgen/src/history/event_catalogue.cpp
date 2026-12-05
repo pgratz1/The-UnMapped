@@ -459,6 +459,20 @@ EventCatalogue build_compiled() {
     c.kinds.push_back(KindDef{131, "cult_uncovered", true, 1, 1,
                               {faction(1), god(2, "god"), civ(3, "civilization"), town(4), site_role(5, "site", 0, 1)},
                               {"telling", "refuge"}, 0, {}});  // r2: the refuge
+    // FA-03 11.1 (generator 0.37.0): kinds 132 to 135, the guilds.
+    const auto guild = [](std::int64_t seq) { return role(seq, "guild", EntityType::faction, 1, 1); };
+    c.kinds.push_back(KindDef{132, "guild_founded", true, 1, 1,
+                              {guild(1), fig(2, "founder"), civ(3, "civilization"), town(4), site_role(5, "site")},
+                              {"fit", "renegade", "guild_kind", "telling"}, 0, {}});
+    c.kinds.push_back(KindDef{133, "chapter_opened", true, 1, 1,
+                              {guild(1), civ(2, "civilization"), town(3), civ(4, "from", 0, 1)},
+                              {"how", "link", "telling"}, 0, {}});
+    c.kinds.push_back(KindDef{134, "guild_driven_out", true, 0, 0, {civ(1, "civilization"), guild(2)},
+                              {"motive", "chapters", "telling"}, 0, {}});
+    c.kinds.push_back(KindDef{135, "guild_house_moved", true, 1, 1,
+                              {guild(1), civ(2, "civilization"), town(3), site_role(4, "site"), site_role(5, "former"),
+                               role(6, "from_settlement", EntityType::settlement, 1, 1)},
+                              {"how", "opened", "telling"}, 0, {}});
     return c;
 }
 
@@ -1572,6 +1586,28 @@ db::Result<HistoryView> HistoryView::load(const db::WorldReader& world) {
             fat.catalogue = &v.catalogue_;
             if (std::optional<std::string> why = faith_tables_problem(fat)) {
                 view_fail(*why);
+            }
+            // FA-03 12.2 (schema 18), after the faith checks.
+            {
+                const std::vector<db::SettlementCensusRow> census =
+                    read(db::read_settlement_census_rows(world), db::SETTLEMENT_CENSUS_TABLE);
+                v.guild_kind_rows_ = read(db::read_guild_kind_rows(world), db::GUILD_KIND_TABLE);
+                GuildTables gt;
+                gt.events = event_rows;
+                gt.participants = participants;
+                gt.values = values;
+                gt.causes = causes;
+                gt.relations = relation_rows;
+                gt.factions = v.faction_rows_;
+                gt.sites = v.site_rows_;
+                gt.figures = v.figure_rows_;
+                gt.settlements = settlement_rows;
+                gt.census = census;
+                gt.guild_kinds = v.guild_kind_rows_;
+                gt.catalogue = &v.catalogue_;
+                if (std::optional<std::string> why = guild_tables_problem(gt)) {
+                    view_fail(*why);
+                }
             }
             v.relation_rows_ = relation_rows;  // FA-01a 4.2
             for (const db::RelationRow& r : relation_rows) {
@@ -2780,7 +2816,7 @@ std::optional<std::string> monster_tables_problem(const MonsterTables& t) {
         if (r.id != static_cast<std::int64_t>(i) + 1) {
             return at + "id " + int_text(r.id) + " is not " + int_text(static_cast<std::int64_t>(i) + 1);
         }
-        if (r.kind < 1 || r.kind > 7) return at + "kind " + int_text(r.kind) + " not 1 to 7";  // P5-08 9
+        if (r.kind < 1 || r.kind > 8) return at + "kind " + int_text(r.kind) + " not 1 to 8";  // P5-08 9; FA-03: 8
         if (!sorted_has(t.region_ids, r.region)) return at + "unknown region " + int_text(r.region);
         if (r.x < 0 || r.y < 0 || r.x >= t.map_size || r.y >= t.map_size) {
             return at + "cell " + int_text(r.x) + " " + int_text(r.y) + " outside the map";
@@ -2805,6 +2841,10 @@ std::optional<std::string> monster_tables_problem(const MonsterTables& t) {
         } else if (r.kind == 4) {  // P5-06 9.4: a tower
             if (!sorted_has(t.civ_ids, r.founder_civ)) return at + "unknown civilization " + int_text(r.founder_civ);
             if (r.monster != 0) return at + "tower with a monster";
+        } else if (r.kind == 8) {  // FA-03 12.2: a guild house
+            if (!sorted_has(t.civ_ids, r.founder_civ)) return at + "unknown civilization " + int_text(r.founder_civ);
+            if (r.monster != 0) return at + "guild house with a monster";
+            if (r.settlement == 0) return at + "guild house without a settlement";
         } else {  // P5-08 9: a shrine, temple or sanctum
             if (!sorted_has(t.civ_ids, r.founder_civ)) return at + "unknown civilization " + int_text(r.founder_civ);
             if (r.monster != 0) return at + "shrine, temple or sanctum with a monster";
@@ -2820,6 +2860,7 @@ std::optional<std::string> monster_tables_problem(const MonsterTables& t) {
             r.kind == 5   ? ok == "divine_mark"
             : r.kind == 6 ? (ok == "cult_founded" || ok == "cult_adopted" || ok == "faith_changed")
             : r.kind == 7 ? (ok == "cult_suppressed" || ok == "cult_uncovered")  // FA-02 r2: a refuge
+            : r.kind == 8 ? (ok == "guild_founded" || ok == "guild_house_moved")  // FA-03 12.2
                           : (ok == "monster_appeared" || ok == "undead_rose" || ok == "settlement_overrun" ||
                              ok == "deep_woken" || ok == "outpost_built" || ok == "mine_opened" ||
                              ok == "tower_founded" || (r.kind == 1 && ok == "divine_monster"));
@@ -2851,6 +2892,9 @@ std::optional<std::string> monster_tables_problem(const MonsterTables& t) {
         const bool refuge = r.kind == 7 && kind_key(r.origin_event) == "cult_uncovered";
         if ((r.kind == 5 || r.kind == 7) && r.ending != 0 && !(refuge && r.ending == 7)) {
             return at + "ending " + int_text(r.ending) + " is not 0 for a " + (r.kind == 5 ? "shrine" : "sanctum");
+        }
+        if (r.kind == 8 && r.ending != 0 && r.ending != 7) {  // FA-03 12.2
+            return at + "ending " + int_text(r.ending) + " is not 0 or 7 for a guild house";
         }
         if (r.kind == 6 && r.ending != 0 && r.ending != 4 && r.ending != 7 && r.ending != 8) {
             return at + "ending " + int_text(r.ending) + " is not 0, 4, 7 or 8 for a temple";
@@ -2983,6 +3027,7 @@ std::string_view figure_role_word(std::int64_t role) noexcept {
         case 6: return "champion";  // P5-08 9
         case 7: return "prophet";
         case 8: return "smith";  // P5-11 9
+        case 9: return "founder";  // FA-03 13.1 item 5
         default: return "?";
     }
 }
@@ -3125,7 +3170,7 @@ std::optional<std::string> figure_tables_problem(const FigureTables& t) {
         }
         if (!is_entity_name(r.name)) return at + "name is not a name";
         if (!is_epithet_text(r.epithet)) return at + "epithet is not an epithet";
-        if (r.role < 1 || r.role > 8) return at + "role " + int_text(r.role) + " outside 1 to 8";  // P5-11 9: 8 smith
+        if (r.role < 1 || r.role > 9) return at + "role " + int_text(r.role) + " outside 1 to 9";  // P5-11 9: 8 smith; FA-03: 9 founder
         const db::RaceRow* race = nullptr;
         for (const db::RaceRow& x : t.races) {
             race = x.id == r.race ? &x : race;
@@ -3544,7 +3589,7 @@ std::optional<std::string> pantheon_tables_problem(const PantheonTables& t) {
             return at + "id " + int_text(r.id) + " is not " + int_text(static_cast<std::int64_t>(i) + 1);
         }
         if (!is_entity_name(r.name)) return at + "name is not a name";
-        if (r.kind != 1) return at + "kind " + int_text(r.kind) + " is not 1";
+        if (r.kind != 1) continue;  // FA-03 12.2: the cult checks apply to kind 1; G3 checks the kind
         if (r.god < 1 || r.god > n_gods) return at + "god " + int_text(r.god) + " is not a god";
         if (!sorted_has(t.civ_ids, r.civ)) return at + "unknown civilization " + int_text(r.civ);
         if (r.founder < 1 || r.founder > n_figures) return at + "founder " + int_text(r.founder) + " is not a figure";

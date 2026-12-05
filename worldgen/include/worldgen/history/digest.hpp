@@ -151,6 +151,8 @@ struct HistoryTables {
     std::vector<db::ArtifactKindRow> artifact_kinds;
     std::vector<db::ArtifactRow> artifacts;
     std::vector<db::ArtifactHoldingRow> artifact_holdings;
+    // Schema 18 (FA-03 12.1): table guild_kind.
+    std::vector<db::GuildKindRow> guild_kinds;
     std::int64_t event_rows = 0;
     std::int64_t cause_rows = 0;
 };

@@ -1,0 +1,17 @@
+# FA-03 10.2 (generator 0.37.0): one of the six guilds. Interim values; the
+# windows are to calibrate (FA-03 16.3).
+[guild.assassins]
+order = 6
+title = "Assassins' guild"
+noun = "guild"
+side = "both"
+work = "Killing for pay"
+hidden = 1
+founders = ["forsworn", "butcher", "deed_exile"]
+founder_ages = "hero"
+min_kind = 4
+open_permille = 350
+late_permille = 800
+forms = ["The {emblem}", "The House of the {emblem}", "The {emblem} Brotherhood"]
+emblems = ["Black Lily", "Silent Blade", "Last Breath", "Red Thread", "Pale Hand", "Hidden Thorn", "Cold Kiss", "Long Night"]
+house_forms = ["The {emblem} Hall", "The Quiet House of the {emblem}"]

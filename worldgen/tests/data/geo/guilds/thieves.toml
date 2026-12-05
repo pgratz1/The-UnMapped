@@ -1,0 +1,17 @@
+# FA-03 10.2 (generator 0.37.0): one of the six guilds. Interim values; the
+# windows are to calibrate (FA-03 16.3).
+[guild.thieves]
+order = 5
+title = "Thieves' guild"
+noun = "guild"
+side = "both"
+work = "Theft, smuggling, information"
+hidden = 1
+founders = ["exiled_claimant", "exile"]
+founder_ages = "hero"
+min_kind = 3
+open_permille = 300
+late_permille = 750
+forms = ["The {emblem}", "The Brotherhood of the {emblem}", "The {emblem} of {place}"]
+emblems = ["Velvet Glove", "Quiet Feet", "Open Door", "Grey Cloak", "Silent Key", "Crooked Coin", "Night Market", "Soft Step"]
+house_forms = ["The {emblem} Cellar", "The Back Room of the {emblem}"]

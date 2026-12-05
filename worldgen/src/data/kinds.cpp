@@ -625,6 +625,7 @@ KindRegistry builtin_kinds() {
                                             IdSchema{std::string(HISTORY_CONFLICT_ID), history_conflict_schema()},
                                             IdSchema{std::string(HISTORY_ENGINE_ID), history_engine_schema()},
                                             IdSchema{std::string(HISTORY_FIGURES_ID), history_figures_schema()},
+                                            IdSchema{std::string(HISTORY_GUILDS_ID), history_guilds_schema()},
                                             IdSchema{std::string(HISTORY_MONSTERS_ID), history_monsters_schema()},
                                             IdSchema{std::string(HISTORY_PANTHEON_ID), history_pantheon_schema()},
                                             IdSchema{std::string(HISTORY_PEOPLES_ID), history_peoples_schema()},
@@ -654,6 +655,11 @@ KindRegistry builtin_kinds() {
     // P5-11 4.1 (generator 0.31.0): kind artifact, required, open ids; its
     // directory may hold no definition.
     registry.add(Kind{std::string(ARTIFACT_KIND), std::string(ARTIFACT_DIRECTORY), true, artifact_schema()});
+    // FA-03 10.2 (generator 0.37.0): kind guild, required, open ids, with its
+    // kind checks.
+    Kind guild{std::string(GUILD_KIND), std::string(GUILD_DIRECTORY), true, guild_schema()};
+    guild.kind_checks = guild_kind_checks();
+    registry.add(std::move(guild));
     return registry;
 }
 

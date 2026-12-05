@@ -50,6 +50,7 @@ struct HistoryKeys {
     std::int64_t artifact_kind = 0;
     std::int64_t artifact = 0;
     Pair artifact_holding{0, 0};
+    std::int64_t guild_kind = 0;  // schema 18 (FA-03)
 };
 
 struct WriterState {

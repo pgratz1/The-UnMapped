@@ -6,6 +6,7 @@
 // including the subsystem.
 
 #include <cstdint>
+#include <vector>
 
 namespace worldgen::history {
 
@@ -106,6 +107,23 @@ public:
     [[nodiscard]] virtual std::int64_t spoils_permille_drawn(std::int64_t civ) const {
         (void)civ;
         return 0;
+    }
+    // FA-03 3.2: the living figures (status 1 or 2), ascending id, and a
+    // figure's standing (all 0 for an unknown id). Defaults for views that
+    // keep no figures.
+    struct Standing {
+        std::int64_t role = 0, civ = 0, status = 0;          // status as figure.status
+        std::int64_t skill = 0, battles_won = 0, slain = 0;  // a general's skill and battles won; monsters slain
+        std::int64_t tower = 0;                              // the open kind 4 site whose master it is, 0 none
+        std::int64_t host = 0, place_region = 0;             // an exile's host (0 the wilds) and the region it is in
+        std::int64_t deed_event = 0;                         // FA-03 3.2
+        std::int64_t exile_event = 0;                        // its kind 82 `exiled`, 0 none
+        bool bearer_corrupted = false;
+    };
+    [[nodiscard]] virtual std::vector<std::int64_t> living_figures() const { return {}; }
+    [[nodiscard]] virtual Standing standing(std::int64_t figure) const {
+        (void)figure;
+        return {};
     }
 };
 

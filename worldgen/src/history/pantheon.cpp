@@ -1034,13 +1034,40 @@ std::string PantheonSubsystem::place_name(const StepContext& ctx, std::int64_t c
 
 // --- Rows (9) ------------------------------------------------------------------------------------------------------
 
+void PantheonSubsystem::add_faction_seam(const db::FactionRow& row) {
+    if (row.id != next_faction_id() || row.kind != 2) {
+        fail("history: pantheon: add_faction_seam: faction " + int_text(row.id) + " of kind " + int_text(row.kind) +
+             " is not the next guild");
+    }
+    if (row.id > MAX_FACTIONS) {
+        fail("history: bound: factions exceed 100000");
+    }
+    Cult g;
+    g.id = row.id;
+    g.name = row.name;
+    g.god = row.god;
+    g.civ = row.civ;
+    g.founder = row.founder;
+    g.seat = row.seat;
+    g.founded_year = row.founded_year;
+    g.founding_event = row.founding_event;
+    g.status = row.status;
+    g.ended_year = row.ended_year;
+    g.ending_event = row.ending_event;
+    g.ending = row.ending;
+    g.kind = 2;
+    g.subkind = row.subkind;
+    cults_.push_back(std::move(g));
+}
+
 std::vector<db::FactionRow> PantheonSubsystem::faction_rows() const {
     std::vector<db::FactionRow> out;
     for (const Cult& k : cults_) {
         db::FactionRow r;
         r.id = k.id;
         r.name = k.name;
-        r.kind = 1;
+        r.kind = k.kind;
+        r.subkind = k.subkind;
         r.civ = k.civ;
         r.god = k.god;
         r.founder = k.founder;

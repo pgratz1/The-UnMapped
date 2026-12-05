@@ -1,0 +1,17 @@
+# FA-03 10.2 (generator 0.37.0): one of the six guilds. Interim values; the
+# windows are to calibrate (FA-03 16.3).
+[guild.warband]
+order = 3
+title = "War band"
+noun = "band"
+side = "dark"
+work = "Fighting for hire, raiding, hunting monsters"
+hidden = 0
+founders = ["general", "hero"]
+founder_ages = "general"
+min_kind = 3
+open_permille = 200
+late_permille = 650
+forms = ["The {emblem} Band", "The Horde of the {emblem}", "The {emblem} Warband"]
+emblems = ["Red Fang", "Broken Skull", "Black Hand", "Bloody Axe", "Iron Tusk", "Burning Eye", "Crow Banner", "Gnawed Bone"]
+house_forms = ["The {emblem} Pit", "The Camp of the {emblem}"]

@@ -279,6 +279,10 @@ void StageContext::write_artifact_holding(const db::ArtifactHoldingRow& row) {
     state_->stage.write_artifact_holding(row);
 }
 
+void StageContext::write_guild_kind(const db::GuildKindRow& row) {
+    state_->stage.write_guild_kind(row);
+}
+
 // --- Pipeline ------------------------------------------------------------------------
 
 namespace detail {

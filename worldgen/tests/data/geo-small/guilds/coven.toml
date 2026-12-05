@@ -1,0 +1,17 @@
+# FA-03 10.2 (generator 0.37.0): one of the six guilds. Interim values; the
+# windows are to calibrate (FA-03 16.3).
+[guild.coven]
+order = 4
+title = "Dark college"
+noun = "coven"
+side = "dark"
+work = "Study of dark magic, curses and binding"
+hidden = 0
+founders = ["tower_caster"]
+founder_ages = "caster"
+min_kind = 4
+open_permille = 250
+late_permille = 700
+forms = ["The Coven of the {emblem}", "The {emblem} Circle", "The Black School of {place}"]
+emblems = ["Withered Hand", "Green Flame", "Hollow Moon", "Bone Crown", "Weeping Eye", "Seventh Curse", "Smoking Mirror", "Grey Rot"]
+house_forms = ["The {emblem} Hollow", "The Den of the {emblem}"]

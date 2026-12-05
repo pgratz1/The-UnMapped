@@ -1142,6 +1142,8 @@ Schema culture_naming_schema() {
         Field::required("profane_forms", god_forms()),
         // P5-11 4.2 (generator 0.31.0).
         Field::required("artifact_forms", Type::array(Type::string(48, artifact_form_string_grammar()), 1, 8)),
+        // FA-03 10.3 (generator 0.37.0).
+        Field::optional("guild_forms", Type::record(culture_guild_forms_schema()), culture_guild_forms_default()),
     });
 }
 
