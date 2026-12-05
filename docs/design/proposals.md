@@ -2028,3 +2028,17 @@ Consequence for the design's art policy: generated props carry a condition the s
 - Targets missed, lead rulings: betrayals 20.5% of ended alliances pooled against 20%, carried to the FA-05 census with no restatement; rebellions won or ended by truce 29.8% on seeds 100 to 199 against 30% (34.8% pooled), accepted; evil gods act in 83.5% of default worlds against P5's 90%, measured already below at 0.35.0, to FA-05.
 - Q-FA-02-5, decided by Paul on 2026-12-04 ("I accept the recommendation on that question"): a vassal taking its overlord's faith (42.5% of default worlds against the band of 2% to 30%) is natural background and is removed from the rarity census; the rule stays as calibrated. FA-05's census script drops the item `faith_to_overlord`.
 - Proposal for FA-05: the world critic's notes (a faith change states no reason; every suppression and hiding falls in the last third of history; uncoverings are 3 against 42 hidings in 16 worlds; faith changes and uncoverings are missing from the summary), the fixture witnesses dropped in integration, and exiles of an uncovered cult acting against the realm (Paul's Q-FA-02-3).
+
+### Factions: Paul's answers to Q-FA-03-1 to 7 (2026-12-04)
+
+Paul accepted every recommendation of the FA-03 guilds spec (`docs/specs/fa-03-guilds.md` r1), which is thereby approved:
+
+- Q-FA-03-1: every standing capital holds all four guilds of its side at the end of history as a hard rule, with a rare last-year top-up ("I agree").
+- Q-FA-03-2: the thieves are founded by a claimant in exile or another exile, the assassins by a forsworn hero, a Butcher general or a figure exiled by a dark deed, and a new founder figure is created where none fits ("That is fine").
+- Q-FA-03-3: guilds never end in history; a guild that loses its mother house moves it ("Agree").
+- Q-FA-03-4: guilds record history and change no other rule in this stage ("OK").
+- Q-FA-03-5: a realm may rarely drive a guild out, with a bar of 300 years ("I like it as a quest hook"). Proposal: P6's quest hooks read a realm's barred guilds (a guild driven out and wanting back in, or working there in secret).
+- Q-FA-03-6: guild names are built from emblem lists ("Good").
+- Q-FA-03-7: founding windows from 20% to 35% up to 65% to 80% of history ("OK").
+- Proposal for the design doc (sections 5 and 9): the six guilds are the company of arms and the college of mages (good and neutral races), the war band and the coven (evil races), and the thieves and the assassins (both sides); a capital has its side's two and the last two.
+

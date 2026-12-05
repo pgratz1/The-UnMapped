@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 8, decided 337, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 1, decided 344, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -21,13 +21,6 @@ None.
 | # | Question | Recommendation / what the build does now | Source | Answer |
 | --- | --- | --- | --- | --- |
 | Q-V3D-08-11 | Written confirmation from the WOODLAND author that the permission for the model shapes covers this use (three vegetation sets keep WOODLAND geometry; no WOODLAND texture is used). | Not needed for the merge; wanted before a public release. The sets can be replaced if it does not come. | `docs/specs/v3d-08-ground-cover-and-models.md` 20, `v3d-09-vegetation-variety.md` 17 | open; Paul will ask the author (2026-11-30; the repository is already public) |
-| Q-FA-03-1 | Must every standing capital hold all the guilds of its side (two for its races' side, plus thieves and assassins) at the end of history, as a hard rule? Where spread has not reached a capital, a top-up in the last year founds the missing chapter (kept under 10% of all chapters). | Yes: the design says a realm's capital has all four guilds, and the game needs it. The spec does this. | `docs/specs/fa-03-guilds.md` r1 | |
-| Q-FA-03-2 | Who founds the thieves and the assassins? Thieves: a claimant in exile, else any exile. Assassins: a forsworn hero, a Butcher general or a figure exiled by a dark deed. Such figures are rare, so most assassins' guilds get a newly created founder (figure role `founder`). | Accept: a recorded figure where one fits, as the design asks, and a new founder otherwise. | `docs/specs/fa-03-guilds.md` r1 | |
-| Q-FA-03-3 | Do guilds ever end? As specified a guild never ends; one that loses its mother house moves it to another chapter town. | Yes, guilds last to the present: the game needs all six in every world. | `docs/specs/fa-03-guilds.md` r1 | |
-| Q-FA-03-4 | Do guilds change history, or only record it? As specified they are founded, spread and are driven out, and change no other rule (no effect on wars, trade or figures). | Record only for now; effects can come with P6 or the runtime. | `docs/specs/fa-03-guilds.md` r1 | |
-| Q-FA-03-5 | May a realm drive a guild out? As specified, rarely: the chapter closes, the guild is barred from that realm for 300 years, and the realm's capital is exempt from the all-guilds rule meanwhile. | Accept: it gives guilds a few stories without a stream of events. | `docs/specs/fa-03-guilds.md` r1 | |
-| Q-FA-03-6 | Guild names are built from emblem lists per culture, for example "the Company of the Grey Shield". | Accept. | `docs/specs/fa-03-guilds.md` r1 | |
-| Q-FA-03-7 | When are guilds founded? Each guild's founding window opens at 20% to 35% and closes at 65% to 80% of history, so guilds are old institutions by the present. | Accept. | `docs/specs/fa-03-guilds.md` r1 | |
 
 (2026-11-30: Paul answered Q-P5-11a-5 to -8 and Q-P5-11b-1 to -5; the rows are in section 2.)
 
@@ -47,6 +40,18 @@ Work the lead took from the answers (not questions): record a famine or plague i
 
 
 ## 2. Decided
+
+### FA-03 guilds (answered by Paul on 2026-12-04)
+
+| # | Question | Recommendation / what the build does now | Source | Answer |
+| --- | --- | --- | --- | --- |
+| Q-FA-03-1 | Must every standing capital hold all the guilds of its side (two for its races' side, plus thieves and assassins) at the end of history, as a hard rule? Where spread has not reached a capital, a top-up in the last year founds the missing chapter (kept under 10% of all chapters). | Yes: the design says a realm's capital has all four guilds, and the game needs it. The spec does this. | `docs/specs/fa-03-guilds.md` r1 | As recommended: "I agree" (2026-12-04). |
+| Q-FA-03-2 | Who founds the thieves and the assassins? Thieves: a claimant in exile, else any exile. Assassins: a forsworn hero, a Butcher general or a figure exiled by a dark deed. Such figures are rare, so most assassins' guilds get a newly created founder (figure role `founder`). | Accept: a recorded figure where one fits, as the design asks, and a new founder otherwise. | `docs/specs/fa-03-guilds.md` r1 | As recommended: "That is fine" (2026-12-04). |
+| Q-FA-03-3 | Do guilds ever end? As specified a guild never ends; one that loses its mother house moves it to another chapter town. | Yes, guilds last to the present: the game needs all six in every world. | `docs/specs/fa-03-guilds.md` r1 | As recommended: "Agree" (2026-12-04). |
+| Q-FA-03-4 | Do guilds change history, or only record it? As specified they are founded, spread and are driven out, and change no other rule (no effect on wars, trade or figures). | Record only for now; effects can come with P6 or the runtime. | `docs/specs/fa-03-guilds.md` r1 | As recommended: "OK" (2026-12-04). |
+| Q-FA-03-5 | May a realm drive a guild out? As specified, rarely: the chapter closes, the guild is barred from that realm for 300 years, and the realm's capital is exempt from the all-guilds rule meanwhile. | Accept: it gives guilds a few stories without a stream of events. | `docs/specs/fa-03-guilds.md` r1 | As recommended: "I like it as a quest hook" (2026-12-04). |
+| Q-FA-03-6 | Guild names are built from emblem lists per culture, for example "the Company of the Grey Shield". | Accept. | `docs/specs/fa-03-guilds.md` r1 | As recommended: "Good" (2026-12-04). |
+| Q-FA-03-7 | When are guilds founded? Each guild's founding window opens at 20% to 35% and closes at 65% to 80% of history, so guilds are old institutions by the present. | Accept. | `docs/specs/fa-03-guilds.md` r1 | As recommended: "OK" (2026-12-04). |
 
 ### FA-02 faiths (answered by Paul on 2026-12-03; Q-FA-02-5 on 2026-12-04)
 
