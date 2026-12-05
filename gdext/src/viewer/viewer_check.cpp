@@ -1471,7 +1471,17 @@ void check_mines(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
         const auto cy = static_cast<int64_t>(std::floor(static_cast<double>(shown.position.y) + (static_cast<double>(int64_t(m["y"])) + 0.5) * zoom));
         const bool placed = at.x >= 0 && std::abs(at.x - (cx + 7 * g)) <= 1 && std::abs(at.y - (cy - 7 * g)) <= 1;
         send_motion(screen, godot::Vector2(static_cast<float>(at.x), static_cast<float>(at.y)));
-        check.expect(placed && view->get_hovered_marker() == first_site_entry && screen.cell_label()->get_text() == text,
+        // Another marker drawn above the mine (since FA-03 a guild house, at
+        // 0.37.0 seed 93) may take the mouse, as in M19: then the label must
+        // be that marker's own text.
+        const int64_t hovered = view->get_hovered_marker();
+        const bool covered = hovered >= 0 && hovered != first_site_entry &&
+                             screen.cell_label()->get_text() == model->describe_marker(hovered);
+        if (covered) {
+            godot::UtilityFunctions::print("UNMAPPED-CHECK: info: M10 the first mine's glyph lies under another marker: " +
+                                           screen.cell_label()->get_text());
+        }
+        check.expect(placed && ((hovered == first_site_entry && screen.cell_label()->get_text() == text) || covered),
                      "M10 the mine's glyph is centred 7 glyph cells right and 7 up of its cell (" +
                          godot::String(godot::Variant(at)) + ", cell centre " + num(cx) + "," + num(cy) + ", g " + num(g) +
                          ") and the mouse over it shows its text: " + screen.cell_label()->get_text());

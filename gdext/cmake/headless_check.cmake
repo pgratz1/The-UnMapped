@@ -8,7 +8,7 @@
 # 1. Test pattern: worldgen-cli generate --seed 42 --test-pattern into
 #    WORK_DIR/pattern/, and render each layer to <layer>.png with the default
 #    palette (auto) and scale (1).
-# 2. Real world: worldgen-cli generate --seed 85 --map-size 512 into
+# 2. Real world: worldgen-cli generate --seed 93 --map-size 512 into
 #    WORK_DIR/real/; its layers are listed from `worldgen-cli report`
 #    ([layers]), the layers biome, elevation, rainfall and region must be
 #    among them,
@@ -72,14 +72,21 @@
 #   --expect-house-move), a cast-out artifact (B18, --expect-cast-out; so the
 #   separate cast-out world, seed 43, is gone) and a refuge (G2,
 #   --expect-refuge);
+#   after the FA-03 recalibration (0.37.0 as merged) seed 85 has no borne
+#   artifact, casting out, refuge or guild driven out, and seed 93 is the
+#   smallest seed >= 42 with all of them (43: no borne artifact or refuge;
+#   59: no pass);
 # - the library world stays seed 61;
 # - the depths and pantheon world is seed 46, the smallest with a deepened
 #   and a sealed mine, a delved warren, a shrine, a temple, a sanctum, an
 #   ended temple and a hidden cult at the present (45 lost its refuge and
 #   bond, 99 its sanctum, ended temple, hidden cult and faith change): checks
-#   M13, M14, M16 to M18, B16 and G0;
+#   M13, M14, M16 to M18, B16 and G0; after the recalibration seed 46 has
+#   no temple, sanctum or hidden cult, and seed 90 is the smallest with all
+#   of them (64: no warren or sanctum; 88: no sanctum or ended temple);
 # - the vassal world is seed 53, the smallest with a bond at the present and
-#   a faith_changed (checks V0, V1 and G1).
+#   a faith_changed (checks V0, V1 and G1); after the recalibration seed 53
+#   has neither, and seed 54 is the smallest with both.
 # Fails unless every step exits 0 and each step 4 prints UNMAPPED-CHECK: PASS.
 
 cmake_minimum_required(VERSION 3.25)
@@ -183,10 +190,10 @@ endfunction()
 # seed 42 has no dark deed other than tyranny; seed 47 is the smallest seed
 # >= 42 at 512 with every feature the script asserts (55, 71 and 80 also
 # qualify in 42 to 101).
-set(_real_seed 85)
+set(_real_seed 93)
 set(_library_seed 61)
-set(_depths_seed 46)
-set(_pantheon_seed 46)
+set(_depths_seed 90)
+set(_pantheon_seed 90)
 set(_real_dir "${WORK_DIR}/real")
 set(_real_world "${_real_dir}/world.db")
 run_step("generate seed ${_real_seed}, map size 512" "${WORLDGEN_CLI}" generate --seed ${_real_seed} --map-size 512 --data "${DATA_DIR}"
@@ -421,8 +428,9 @@ endif()
 #    (FA-01a) seed 53 has no bond at E; seed 45 (also the depths world) is the
 #    smallest seed >= 42 at 512 with one. At 0.37.0 (FA-03) seed 45 has none;
 #    seed 53 has one again and also a faith_changed (check G1,
-#    --expect-faith-change).
-set(_vassal_seed 53)
+#    --expect-faith-change). After the FA-03 recalibration seed 53 has neither;
+#    seed 54 is the smallest with both.
+set(_vassal_seed 54)
 set(_vassal_dir "${WORK_DIR}/vassal")
 file(MAKE_DIRECTORY "${_vassal_dir}")
 set(_vassal_world "${_vassal_dir}/world.db")
