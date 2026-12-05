@@ -543,6 +543,10 @@ TEST_CASE("U162 (spec U155): water_alpha and colours") {
         }
     }
     CHECK(water_alpha(WaterLook::lake, 0.0f, 1.0f, 1.0f) == 0.0f);
+    // r6 (headset feedback 4, D): shallow water at least 0.30 opaque from 0.10 m.
+    CHECK(water_alpha(WaterLook::river, 0.10f, 0.0f, 1.0f) == doctest::Approx(0.30f));
+    CHECK(water_alpha(WaterLook::river, 0.30f, 0.0f, 1.0f) == doctest::Approx(0.30f));
+    CHECK(water_alpha(WaterLook::river, 0.05f, 0.0f, 1.0f) == doctest::Approx(std::max(water_absorb(WaterLook::river, 0.05f), 0.15f)));
     CHECK(water_alpha(WaterLook::sea, 10.0f, 0.02f, 0.5f) == doctest::Approx(0.5f * std::min(1.0f, water_absorb(WaterLook::sea, 10.0f) + 0.012f)));
     CHECK(ribbon_alpha(0.02f, 1.0f) == doctest::Approx(0.312f));
     CHECK(ribbon_alpha(1.0f, 1.0f) == doctest::Approx(0.9f));
@@ -697,42 +701,49 @@ TEST_CASE("U167 (spec U160): ribbon across") {
     const GroundFn slope = [](float X, float) { return X; };  // 1:1 across, rising with the normal
     const float depth = ribbon_depth_m(600);
     CHECK(depth == doctest::Approx(0.078f));
-    // r4: L = max(level, ground) + depth at the centre; a vertex lies at its
-    // ground plus min(L - ground, (L - ground_c) taper), taper -0.3, 0.5, 1.
-    auto check = [&](const RibbonSection& rs, std::optional<float> level, const std::array<float, 5>& taper) {
-        const float L = (level ? std::max(*level, 0.0f) : 0.0f) + (rs.count == 3 ? std::max(depth, RIBBON_LIFT_LOD1_M) : depth);
-        for (std::size_t i = 0; i < static_cast<std::size_t>(rs.count); ++i) {
-            const float g = slope(rs.pos[i][0], 0.0f);
-            const float th = std::min(L - g, L * taper[i]);
-            CHECK(rs.thick[i] == doctest::Approx(th));
-            CHECK(rs.pos[i][1] == doctest::Approx(g + th));
+    // r6 (headset feedback 4, A and B): L = max(level, ground) + depth at the
+    // centre, level across to +-hw; each soft edge lies one step past the
+    // first sample where the ground reaches L (at L, alpha 1: under the bank),
+    // else at the reach (RIBBON_EDGE_RUN depth) on the ground less
+    // RIBBON_EDGE_UNDER_M with alpha 0 (the water thins out on a low bank).
+    auto check = [&](const RibbonSection& rs, float L, float dep, float op, float hw) {
+        const float reach = std::clamp(RIBBON_EDGE_RUN * dep, 0.15f, 2.5f);
+        const float step = reach / static_cast<float>(RIBBON_EDGE_STEPS);
+        const auto last = static_cast<std::size_t>(rs.count - 1);
+        // The bank side (+): the first sample hw + step is above L.
+        CHECK(rs.pos[last][0] == doctest::Approx(hw + 2.0f * step));
+        CHECK(rs.pos[last][1] == doctest::Approx(L));
+        CHECK(rs.alpha[last] == doctest::Approx(op));
+        // The low side (-): no bank, the water thins to the ground at the reach.
+        CHECK(rs.pos[0][0] == doctest::Approx(-(hw + reach)));
+        CHECK(rs.pos[0][1] == doctest::Approx(-(hw + reach) - RIBBON_EDGE_UNDER_M));
+        CHECK(rs.alpha[0] == 0.0f);
+        for (std::size_t i = 1; i < last; ++i) {
+            CHECK(rs.pos[i][1] == doctest::Approx(L));  // level across
+            CHECK(rs.alpha[i] == doctest::Approx(op));
+            CHECK(rs.thick[i] == doctest::Approx(L - rs.pos[i][0]));
+        }
+        for (std::size_t i = 0; i <= last; ++i) {
             CHECK(rs.off[i] == doctest::Approx(rs.pos[i][0]));
         }
+        CHECK(rs.thick[last] < 0.0f);  // the edge under the bank
     };
     const RibbonSection rs = ribbon_across({0, 0}, {1.0f, 0.0f}, 300, 0.8f, slope, 0);
-    const float offs[5] = {-0.45f, -0.30f, 0.0f, 0.30f, 0.45f};
-    const float alpha[5] = {0.0f, 0.8f, 0.8f, 0.8f, 0.0f};
-    for (std::size_t i = 0; i < 5; ++i) {
-        CHECK(rs.pos[i][0] == doctest::Approx(offs[i]));
-        CHECK(rs.alpha[i] == doctest::Approx(alpha[i]));
-    }
-    check(rs, std::nullopt, {-0.3f, 1.0f, 1.0f, 1.0f, -0.3f});  // r5: level to +-hw
-    CHECK(rs.thick[3] < 0.0f);  // up the bank the water lies under the ground (cut off per pixel)
-    CHECK(rs.thick[0] < 0.0f);  // the soft edge just under it
+    CHECK(rs.count == 5);
+    CHECK(rs.pos[1][0] == doctest::Approx(-0.30f));
+    CHECK(rs.pos[2][0] == doctest::Approx(0.0f));
+    CHECK(rs.pos[3][0] == doctest::Approx(0.30f));
+    check(rs, depth, depth, 0.8f, 0.3f);
     // r3 C: at a level above the ground the centre lies on it plus the depth.
     const RibbonSection lv = ribbon_across({0, 0}, {1.0f, 0.0f}, 300, 1.0f, slope, 0, 0.1f);
     CHECK(lv.pos[2][1] == doctest::Approx(0.1f + depth));
-    check(lv, 0.1f, {-0.3f, 1.0f, 1.0f, 1.0f, -0.3f});
+    check(lv, 0.1f + depth, depth, 1.0f, 0.3f);
     // r3 F: narrow strips have four vertices across, no centre.
     const RibbonSection nr = ribbon_across({0, 0}, {1.0f, 0.0f}, 300, 1.0f, slope, 0, std::nullopt, true);
     CHECK(nr.count == 4);
     CHECK(nr.pos[1][0] == doctest::Approx(-0.30f));
     CHECK(nr.pos[2][0] == doctest::Approx(0.30f));
-    CHECK(nr.alpha[0] == 0.0f);
-    CHECK(nr.alpha[1] == 1.0f);
-    CHECK(nr.alpha[2] == 1.0f);
-    CHECK(nr.alpha[3] == 0.0f);
-    check(nr, std::nullopt, {-0.3f, 1.0f, 1.0f, -0.3f, 0.0f});
+    check(nr, depth, depth, 1.0f, 0.3f);
     CHECK(ribbon_speed(1, 1.0f, 1.0f) == doctest::Approx(3.0f));
     CHECK(ribbon_speed(1, 0.0f, 1.0f) == doctest::Approx(0.37f));
     const RibbonSection l1 = ribbon_across({0, 0}, {1.0f, 0.0f}, 300, 1.0f, slope, 1);
@@ -740,7 +751,7 @@ TEST_CASE("U167 (spec U160): ribbon across") {
     CHECK(l1.alpha[1] == 1.0f);
     CHECK(l1.alpha[0] == 0.0f);
     CHECK(l1.pos[1][1] == doctest::Approx(RIBBON_LIFT_LOD1_M));
-    check(l1, std::nullopt, {-0.3f, 1.0f, -0.3f, 0.0f, 0.0f});
+    check(l1, RIBBON_LIFT_LOD1_M, RIBBON_LIFT_LOD1_M, 1.0f, 0.3f);
 }
 
 TEST_CASE("U168 (spec U161): ribbon ends, the entry cross-fade and the bands") {
@@ -1240,10 +1251,10 @@ TEST_CASE("U179 V3D-12 r4 (finding 3): banks cut at most 2 m above the water and
     }
 }
 
-TEST_CASE("U180 V3D-12 r4 (finding 2): no edge of the inland mesh lies above its ground") {
-    CHECK(inland_edge_level(5.0f, 4.0f, true) == 4.0f);
-    CHECK(inland_edge_level(5.0f, 4.0f, false) == 5.0f);
-    CHECK(inland_edge_level(3.0f, 4.0f, true) == 3.0f);
+TEST_CASE("U180 V3D-12 r4 (finding 2), r6 (feedback 4 A): every edge of the inland mesh is under its ground or fully faded") {
+    CHECK(inland_edge_alpha(5.0f, 4.0f, true) == 0.0f);
+    CHECK(inland_edge_alpha(5.0f, 4.0f, false) == 1.0f);
+    CHECK(inland_edge_alpha(3.0f, 4.0f, true) == 1.0f);
     LakeRiver lr;
     const WaterModel& m = lr.m;
     for (int lod = 0; lod < 2; ++lod) {
@@ -1264,8 +1275,9 @@ TEST_CASE("U180 V3D-12 r4 (finding 2): no edge of the inland mesh lies above its
         for (const auto& [e, count] : edges) {
             if (count == 1) {
                 ++outer;
-                CHECK(d.uv[2 * e.first] <= 1e-4f);  // UV.x: the signed thickness
-                CHECK(d.uv[2 * e.second] <= 1e-4f);
+                // UV.x: the signed thickness; r6: or alpha 0 (it fades out there)
+                CHECK((d.uv[2 * e.first] <= 1e-4f || d.alpha[e.first] == 0.0f));
+                CHECK((d.uv[2 * e.second] <= 1e-4f || d.alpha[e.second] == 0.0f));
             }
         }
         CHECK(outer > 0);

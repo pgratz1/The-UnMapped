@@ -70,6 +70,13 @@
 //     hold water (as 3.7), stored as a tile table plus pool.
 //   * With --ground-detail off the level grid lives on the coarse field
 //     (s = 16000, lakes only, no channels).
+// r6 (headset feedback 4, 2026-12-04): ribbons are drawn at rl_surf (the
+//   drawn surface, never rising, never under the ground; stream_surfaces)
+//   with no dry rule; their soft edges run level to under a bank or thin out
+//   (ribbon_across); the last section of a strip is its successor's first;
+//   ribbons fade with the other water's cover, not the piece's opacity;
+//   inland edge vertices keep their level and fade (inland_edge_alpha);
+//   shallow inland water has an alpha floor of 0.30 (shader, water_alpha).
 // ---------------------------------------------------------------------------
 //
 // Integer and keyed where spec 10 says so: positions and heights in mm, int64
@@ -364,6 +371,13 @@ struct WaterModel {
     std::vector<float> rl_u;
     std::vector<std::uint8_t> rl_cut;
     std::vector<std::uint8_t> piece_cut;  // per piece: any rl_cut
+    // r6 (headset feedback 4, B and D): the drawn surface at each rl section's
+    // centre (drawn m): max(level, drawn ground after every cut) + the
+    // stream's depth, then never rising downstream along the net (a running
+    // maximum from the mouth up, into the successor; a tributary into its
+    // main strip at P_2). So the strip is never under the ground (no dry
+    // gap) and never rises. Empty without levels.
+    std::vector<float> rl_surf;
     std::int64_t pools = 0;               // pools drawn
     std::int64_t pool_vertices = 0;
     std::int64_t hollows_cut = 0;         // hollows past the cap or at other water: cut instead
@@ -404,6 +418,8 @@ struct WaterModel {
     [[nodiscard]] bool pool_outlet_at_vertex(int xf, int yf) const noexcept;
     // r3 C: a ribbon or entry piece's surface level (world mm) at a point on it.
     [[nodiscard]] std::int64_t ribbon_level_mm(std::uint32_t piece, const PieceHit& h, bool* cut = nullptr) const noexcept;
+    // r6: rl_surf at h (interpolated along u); nullopt where the piece has no levels.
+    [[nodiscard]] std::optional<float> ribbon_surface_m(std::uint32_t piece, const PieceHit& h) const noexcept;
     // 3.7's query on drawn metres: the plane of the LOD 0 triangle when its
     // three vertices have W (relief applied), else 0 when ground_drawn there
     // is below 0, else none.
@@ -500,10 +516,13 @@ enum class SurfaceKind : std::uint8_t { lake = 0, river = 1, stained_lake = 2, s
 [[nodiscard]] WaterMeshData inland_tile(const WaterModel& m, const FieldMm& uncarved, int tx, int tz, int lod);
 [[nodiscard]] int surface_tiles(const WaterModel& m) noexcept;
 
-// r4 (finding 2): a vertex on the edge of the inland mesh (a neighbour of
-// one with no surface) never lies above its ground, so the water's
-// thickness is 0 along every edge of the mesh and no edge can show.
-[[nodiscard]] float inland_edge_level(float level, float ground, bool edge) noexcept;
+// r6 (headset feedback 4, A and B; r4 lowered such a vertex to its ground,
+// which on a channel two or three vertices wide made a crown across the
+// river and a sloping skirt at its edge): a vertex on the edge of the inland
+// mesh (a neighbour of one with no surface) stays at its level; where its
+// ground lies under that level its alpha is 0, so the surface ends either
+// under a bank or by fading out, never with a visible side.
+[[nodiscard]] float inland_edge_alpha(float level, float ground, bool edge) noexcept;
 // r3 (A, D, E): one fine vertex of the inland surface. thickness is the
 // level less the drawn ground there (m; the opacity's t from data, not the
 // depth texture), sea the weight of the sea's look (D: 1 within
@@ -598,6 +617,20 @@ inline constexpr float RIBBON_TRICKLE_VARY = 0.25f;
 inline constexpr float RIBBON_TRICKLE_ALPHA = 0.70f;
 inline constexpr float RIBBON_SEEK_M = 1.5f;
 inline constexpr float RIBBON_WOBBLE_M = 0.30f;
+// r6 (headset feedback 4, A): a ribbon's surface is level across and ends by
+// passing under the ground: each soft edge lies one step past the first
+// offset (sampled every reach / RIBBON_EDGE_STEPS from +-hw) where the
+// ground reaches the surface, at the surface (alpha 1; the shader fades the
+// last centimetres by thickness). Where no bank rises within the reach (a low
+// bank), the edge lies at the reach on the ground less RIBBON_EDGE_UNDER_M
+// with alpha 0, so the water thins out at about 1:RIBBON_EDGE_RUN. The reach
+// is RIBBON_EDGE_RUN times the stream's depth, at least RIBBON_EDGE_MM and at
+// most RIBBON_REACH_MM. Before: the edge lay 0.15 m past +-hw, under the
+// ground by 0.3 of the depth, a visible 15 to 25 cm wall over a flat bank.
+inline constexpr float RIBBON_EDGE_RUN = 10.0f;
+inline constexpr int RIBBON_EDGE_STEPS = 8;
+inline constexpr std::int64_t RIBBON_REACH_MM = 2500;
+inline constexpr float RIBBON_EDGE_UNDER_M = 0.02f;
 // r5: the lateral shift of a narrow stream's centre at s (m along the net),
 // given the best offset toward low ground (already smoothed and tapered).
 [[nodiscard]] float trickle_wobble_m(float s) noexcept;
@@ -620,6 +653,8 @@ using GroundFn = std::function<float(float, float)>;
 void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const std::uint32_t> pieces, int lod, WaterMeshData& out);
 // The piece of cell d whose in-node is p's cell (its successor); -1 none.
 [[nodiscard]] std::int32_t ribbon_successor(const RiverNet& net, const Piece& p);
+// The main piece of cell k (the largest w_in, ties lowest index); -1 none.
+[[nodiscard]] std::int32_t ribbon_main_piece(const RiverNet& net, std::uint32_t k);
 // The ribbon and entry pieces per 512 m tile and band: lists[(tz tiles + tx) 3 + band], in piece order.
 [[nodiscard]] std::vector<std::vector<std::uint32_t>> ribbon_buckets(const WaterModel& m);
 // One ribbon section across (rule 2 to 4), for tests: positions and alpha

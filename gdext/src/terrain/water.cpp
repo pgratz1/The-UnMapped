@@ -841,6 +841,24 @@ std::int64_t WaterModel::ribbon_level_mm(std::uint32_t piece, const PieceHit& h,
     return rl_level[i] + static_cast<std::int64_t>(std::lround(static_cast<double>(f) * static_cast<double>(rl_level[i + 1] - rl_level[i])));
 }
 
+std::optional<float> WaterModel::ribbon_surface_m(std::uint32_t piece, const PieceHit& h) const noexcept {
+    if (piece + 1 >= rl_first.size() || rl_first[piece] == rl_first[piece + 1] || rl_surf.size() != rl_level.size()) {
+        return std::nullopt;
+    }
+    const std::size_t a = rl_first[piece];
+    const std::size_t b = rl_first[piece + 1];
+    const float u = static_cast<float>(h.j) + static_cast<float>(static_cast<double>(h.a) / static_cast<double>(h.b));
+    std::size_t i = a;
+    while (i + 1 < b && rl_u[i + 1] <= u) {
+        ++i;
+    }
+    if (i + 1 >= b || rl_u[i + 1] <= rl_u[i]) {
+        return rl_surf[i];
+    }
+    const float f = std::clamp((u - rl_u[i]) / (rl_u[i + 1] - rl_u[i]), 0.0f, 1.0f);
+    return rl_surf[i] + f * (rl_surf[i + 1] - rl_surf[i]);
+}
+
 std::int32_t WaterModel::lake_of_vertex(int xf, int yf) const noexcept {
     if (lakes.lakes.empty()) {
         return -1;
@@ -971,6 +989,7 @@ namespace {
 
 PieceHit hit_on(const Piece& p, int j, PointMm q);
 std::int32_t successor(const RiverNet& net, const Piece& p);
+std::int32_t main_piece(const RiverNet& net, std::size_t k);
 
 struct PoolVertex {
     std::uint32_t vertex = 0;
@@ -1277,6 +1296,128 @@ void stream_levels(WaterModel& m, const WaterBuild& b, PoolVertices& pool_out) {
     m.rl_first[np] = static_cast<std::uint32_t>(m.rl_level.size());
 }
 
+// r6 (headset feedback 4, B and D): the drawn surface along every ribbon,
+// from the drawn ground after every cut (the ribbons' own included): the
+// level or the ground, whichever is higher, plus the stream's depth, as a
+// running maximum from downstream (into the successor's first section; a
+// tributary into its main strip at P_2), so it never rises downstream and
+// never lies under the ground. Before, a section whose ground stood more than
+// 0.10 m over its level (a cut that stopped, or a level drained down to a pool
+// below while the 4 m triangles between the cut vertices stayed higher) was
+// not drawn (a dry gap), and one less high lifted the water over the ground
+// (a rise).
+void stream_surfaces(WaterModel& m, const WaterBuild& b) {
+    const RiverNet& net = m.net;
+    const std::size_t np = net.pieces.size();
+    m.rl_surf.assign(m.rl_level.size(), 0.0f);
+    if (np == 0 || !b.field || b.grid.v < 2 || m.rl_first.size() != np + 1) {
+        return;
+    }
+    const int v = b.grid.v;
+    const std::int64_t s = b.grid.s_mm;
+    const std::int64_t o = b.grid.origin_mm;
+    auto vh = [&](int x, int y) -> std::int64_t {
+        x = std::clamp(x, 0, v - 1);
+        y = std::clamp(y, 0, v - 1);
+        return m.carve_mm(m.vertex_mm(x, y), b.field(x, y));
+    };
+    auto ground_m = [&](PointMm q) -> float {
+        const double fx = static_cast<double>(q.x - o) / static_cast<double>(s);
+        const double fz = static_cast<double>(q.z - o) / static_cast<double>(s);
+        const int i = std::clamp(static_cast<int>(std::floor(fx)), 0, v - 2);
+        const int j = std::clamp(static_cast<int>(std::floor(fz)), 0, v - 2);
+        const double fu = std::clamp(fx - i, 0.0, 1.0);
+        const double fv = std::clamp(fz - j, 0.0, 1.0);
+        const float h00 = m.relief.map(static_cast<float>(vh(i, j)) / 1000.0f);
+        const float h10 = m.relief.map(static_cast<float>(vh(i + 1, j)) / 1000.0f);
+        const float h01 = m.relief.map(static_cast<float>(vh(i, j + 1)) / 1000.0f);
+        const float h11 = m.relief.map(static_cast<float>(vh(i + 1, j + 1)) / 1000.0f);
+        const auto u = static_cast<float>(fu);
+        const auto w = static_cast<float>(fv);
+        return u >= w ? h00 + u * (h10 - h00) + w * (h11 - h10) : h00 + w * (h01 - h00) + u * (h11 - h01);
+    };
+    std::vector<std::optional<float>> start(np);
+    auto surface_at = [&](std::size_t pi, float u) -> std::optional<float> {
+        const std::size_t a = m.rl_first[pi];
+        const std::size_t e = m.rl_first[pi + 1];
+        if (a == e) {
+            return std::nullopt;
+        }
+        std::size_t i = a;
+        while (i + 1 < e && m.rl_u[i + 1] <= u) {
+            ++i;
+        }
+        if (i + 1 >= e || m.rl_u[i + 1] <= m.rl_u[i]) {
+            return m.rl_surf[i];
+        }
+        const float f = std::clamp((u - m.rl_u[i]) / (m.rl_u[i + 1] - m.rl_u[i]), 0.0f, 1.0f);
+        return m.rl_surf[i] + f * (m.rl_surf[i + 1] - m.rl_surf[i]);
+    };
+    for (auto it = net.order.rbegin(); it != net.order.rend(); ++it) {
+        const std::size_t k = *it;
+        const std::int32_t mp = main_piece(net, k);
+        // The main piece of the cell first: a tributary ends on it at P_2.
+        std::vector<std::uint32_t> order;
+        if (mp >= 0) {
+            order.push_back(static_cast<std::uint32_t>(mp));
+        }
+        for (std::uint32_t pi = net.first[k]; pi < net.first[k + 1]; ++pi) {
+            if (static_cast<std::int32_t>(pi) != mp) {
+                order.push_back(pi);
+            }
+        }
+        for (const std::uint32_t pi : order) {
+            const Piece& p = net.pieces[pi];
+            const std::size_t a = m.rl_first[pi];
+            const std::size_t e = m.rl_first[pi + 1];
+            if (p.kind == PieceKind::channel || a == e) {
+                continue;
+            }
+            // The section points, as stream_levels laid them out.
+            std::vector<std::pair<PointMm, PieceHit>> pts;
+            int j = 0;
+            for (const PointMm& q : ribbon_sections(p, b.grid)) {
+                while (j < 3 && q == p.p[static_cast<std::size_t>(j + 1)]) {
+                    ++j;
+                }
+                if (p.kind == PieceKind::entry && j >= 2) {
+                    break;
+                }
+                pts.emplace_back(q, hit_on(p, j, q));
+            }
+            if (p.kind == PieceKind::entry) {
+                pts.emplace_back(p.p[2], hit_on(p, 2, p.p[2]));
+            }
+            if (pts.size() != e - a) {
+                continue;  // (never: the same layout as stream_levels)
+            }
+            const bool tributary = p.kind == PieceKind::ribbon && mp != static_cast<std::int32_t>(pi);
+            std::optional<float> run;
+            if (tributary && mp >= 0) {
+                run = surface_at(static_cast<std::size_t>(mp), 2.0f);
+            } else if (p.kind == PieceKind::ribbon) {
+                const std::int32_t sp = successor(net, p);
+                if (sp >= 0) {
+                    run = start[static_cast<std::size_t>(sp)];
+                }
+            }
+            for (std::size_t i = pts.size(); i-- > 0;) {
+                const PieceHit& h = pts[i].second;
+                const float u = static_cast<float>(h.j) + static_cast<float>(static_cast<double>(h.a) / static_cast<double>(h.b));
+                const std::int64_t w = tributary ? p.w_in : width_at(p, h);
+                const float val = std::max(m.relief.map(static_cast<float>(m.rl_level[a + i]) / 1000.0f), ground_m(pts[i].first)) + ribbon_depth_m(w);
+                if (tributary && u > 2.0f + 1e-4f) {
+                    m.rl_surf[a + i] = val;  // past P_2 a tributary is not drawn
+                    continue;
+                }
+                run = run ? std::max(*run, val) : val;
+                m.rl_surf[a + i] = *run;
+            }
+            start[pi] = m.rl_surf[a];
+        }
+    }
+}
+
 }  // namespace
 
 WaterModel build_water_model(const WaterBuild& b) {
@@ -1347,6 +1488,7 @@ WaterModel build_water_model(const WaterBuild& b) {
     PoolVertices pool_v;
     if (b.detail) {
         stream_levels(m, b, pool_v);
+        stream_surfaces(m, b);
     }
     // r4 (finding 1): the flow coordinate along the net, downstream first.
     {
@@ -1713,7 +1855,7 @@ InlandVertex inland_vertex(const WaterModel& m, const FieldMm& uncarved, int xf,
     return out;
 }
 
-float inland_edge_level(float level, float ground, bool edge) noexcept { return edge ? std::min(level, ground) : level; }
+float inland_edge_alpha(float level, float ground, bool edge) noexcept { return edge && ground < level ? 0.0f : 1.0f; }
 
 WaterMeshData inland_tile(const WaterModel& m, const FieldMm& uncarved, int tx, int tz, int lod) {
     WaterMeshData out;
@@ -1767,14 +1909,14 @@ WaterMeshData inland_tile(const WaterModel& m, const FieldMm& uncarved, int tx, 
         const float ground = w.level - w.thickness;
         // r5 (finding 4): a pool's surface is one flat level, never lowered
         // at its edge (its outlet fades out instead).
-        const float level = w.pool ? w.level : inland_edge_level(w.level, ground, edge);
+        const float level = w.level;
         id = static_cast<std::int32_t>(out.alpha.size());
         const PointMm v = m.vertex_mm(x0 + c * step, z0 + r * step);
         out.positions.push_back(static_cast<float>(v.x) / 1000.0f);
         out.positions.push_back(level);
         out.positions.push_back(static_cast<float>(v.z) / 1000.0f);
         out.custom0.insert(out.custom0.end(), w.custom0.begin(), w.custom0.end());
-        out.alpha.push_back(w.alpha);
+        out.alpha.push_back(w.pool ? w.alpha : w.alpha * inland_edge_alpha(level, ground, edge));
         // r3 A and D: UV = (thickness, the sea's look); r4: signed.
         out.uv.insert(out.uv.end(), {level - ground, w.sea});
         out.uv2.insert(out.uv2.end(), {0.0f, 0.0f});
@@ -1841,7 +1983,7 @@ GroundAtlas ground_atlas(const WaterModel& m, const GroundField& drawn) {
         if (p.kind == PieceKind::channel) {
             continue;
         }
-        const std::int64_t reach = std::max(p.w_in, p.w_out) / 2 + RIBBON_EDGE_MM + m.grid.s_mm;
+        const std::int64_t reach = std::max(p.w_in, p.w_out) / 2 + RIBBON_REACH_MM + m.grid.s_mm;
         std::int64_t lx = p.p[0].x, hx = p.p[0].x, lz = p.p[0].z, hz = p.p[0].z;
         for (const PointMm& q : p.p) {
             lx = std::min(lx, q.x);
@@ -2123,16 +2265,41 @@ RibbonSection ribbon_across(PointMm c, std::array<float, 2> normal, std::int64_t
     float depth = lod == 0 ? ribbon_depth_m(2 * hw) : std::max(ribbon_depth_m(2 * hw), RIBBON_LIFT_LOD1_M);
     depth = RIBBON_MEET_M + (depth - RIBBON_MEET_M) * std::clamp(depth_factor, 0.0f, 1.0f);  // r5: over other water
     const float L = (level ? std::max(*level, gc) : gc) + depth;  // the water at the centre (r3 C, r4)
+    // r6 (headset feedback 4, A): the soft edges. Level across to +-hw, then
+    // on to where a bank reaches the surface and one step under it; where no
+    // bank rises within the reach the surface thins to the ground there.
+    const float reach = std::clamp(RIBBON_EDGE_RUN * depth, static_cast<float>(RIBBON_EDGE_MM) / 1000.0f,
+                                   static_cast<float>(RIBBON_REACH_MM) / 1000.0f);
+    const float hwm = static_cast<float>(hw) / 1000.0f;
     for (int i = 0; i < s.count; ++i) {
-        const float o = static_cast<float>(offs[static_cast<std::size_t>(i)]) / 1000.0f;
+        float o = static_cast<float>(offs[static_cast<std::size_t>(i)]) / 1000.0f;
+        float y = L;
+        float al = a[static_cast<std::size_t>(i)];
+        if (taper[static_cast<std::size_t>(i)] < 0.0f) {
+            const float sg = o < 0.0f ? -1.0f : 1.0f;
+            const float step = reach / static_cast<float>(RIBBON_EDGE_STEPS);
+            float edge = hwm + reach;
+            bool bank = false;
+            for (int k = 1; k <= RIBBON_EDGE_STEPS; ++k) {
+                const float ok = hwm + step * static_cast<float>(k);
+                if (ground(cx + normal[0] * sg * ok, cz + normal[1] * sg * ok) >= L) {
+                    edge = std::min(hwm + reach, ok + step);
+                    bank = true;
+                    break;
+                }
+            }
+            o = sg * edge;
+            const float ge = ground(cx + normal[0] * o, cz + normal[1] * o);
+            y = std::min(L, ge - RIBBON_EDGE_UNDER_M);
+            al = bank ? 1.0f : 0.0f;
+        }
         const float x = cx + normal[0] * o;
         const float z = cz + normal[1] * o;
         const float gs = o == 0.0f ? gc : ground(x, z);
-        const float th = std::min(L - gs, (L - gc) * taper[static_cast<std::size_t>(i)]);
-        s.pos[static_cast<std::size_t>(i)] = {x, gs + th, z};
-        s.alpha[static_cast<std::size_t>(i)] = a[static_cast<std::size_t>(i)] * opacity;
+        s.pos[static_cast<std::size_t>(i)] = {x, y, z};
+        s.alpha[static_cast<std::size_t>(i)] = al * opacity;
         s.off[static_cast<std::size_t>(i)] = o;
-        s.thick[static_cast<std::size_t>(i)] = th;
+        s.thick[static_cast<std::size_t>(i)] = y - gs;
     }
     return s;
 }
@@ -2276,6 +2443,8 @@ WaterMeshData ribbon_tile(const WaterModel& m, const GroundField& field, int tx,
 
 std::int32_t ribbon_successor(const RiverNet& net, const Piece& p) { return successor(net, p); }
 
+std::int32_t ribbon_main_piece(const RiverNet& net, std::uint32_t k) { return main_piece(net, k); }
+
 std::vector<std::vector<std::uint32_t>> ribbon_buckets(const WaterModel& m) {
     const int tiles = surface_tiles(m);
     std::vector<std::vector<std::uint32_t>> lists(static_cast<std::size_t>(tiles) * static_cast<std::size_t>(tiles) * 3);
@@ -2300,11 +2469,18 @@ std::vector<std::vector<std::uint32_t>> ribbon_buckets(const WaterModel& m) {
 void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const std::uint32_t> pieces, int lod, WaterMeshData& out) {
     const GroundFn ground = [&field](float X, float Z) { return ground_drawn(field, X, Z); };
     const float lift = lod == 0 ? RIBBON_LIFT_M : RIBBON_LIFT_LOD1_M;
-    for (const std::uint32_t pi : pieces) {
+    // One piece's sections across, not yet simplified or emitted.
+    struct PieceSecs {
+        std::vector<std::pair<PointMm, PieceHit>> secs;
+        std::vector<char> dropped;
+        std::vector<float> dist;
+        std::vector<float> s_at;
+        std::vector<float> cover;
+        std::vector<float> wlev;
+        std::vector<RibbonSection> rs;
+    };
+    auto build = [&](const std::uint32_t pi) -> PieceSecs {
         const Piece& p = m.net.pieces[pi];
-        const float anchor_x = static_cast<float>(p.p[2].x) / 1000.0f;
-        const float anchor_z = static_cast<float>(p.p[2].z) / 1000.0f;
-        const float base_speed = static_cast<float>(river_speed_mms(p.cls)) / 1000.0f;
         const bool entry = p.kind == PieceKind::entry;
         const bool narrow = ribbon_narrow(p);
         // r4: a tributary's piece (not its cell's main piece) ends at the
@@ -2347,8 +2523,11 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
                 }
                 // r4: where the cut stopped at CUT_MAX_MM the stream's level
                 // lies under the ground: not drawn (it would climb the hump).
+                // r6 (headset feedback 4, D): not with the drawn surface
+                // (rl_surf), which is never under the ground.
                 const std::int64_t rl = m.ribbon_level_mm(pi, secs[i].second);
-                if (cover[i] <= 0.0f && rl != NO_LEVEL && ground(X, Z) > m.relief.map(static_cast<float>(rl) / 1000.0f) + 0.10f) {
+                if (cover[i] <= 0.0f && rl != NO_LEVEL && !m.ribbon_surface_m(pi, secs[i].second) &&
+                    ground(X, Z) > m.relief.map(static_cast<float>(rl) / 1000.0f) + 0.10f) {
                     dropped[i] = 1;
                 }
                 if (dropped[i] != 0) {
@@ -2416,7 +2595,6 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
             }
         }
         // Every section across (not yet emitted).
-        const float kind = static_cast<float>(p.stained ? SurfaceKind::stained_ribbon : SurfaceKind::ribbon);
         std::vector<RibbonSection> rs(ns);
         std::vector<std::array<float, 2>> tang(ns);
         for (std::size_t i = 0; i < ns; ++i) {
@@ -2431,6 +2609,15 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
                 op = std::clamp(1.0f - 2.0f * q, 0.0f, 1.0f);
                 depth_factor = op;  // r5 (finding 3): meets the channel's level as it fades
             } else {
+                // r6 (headset feedback 4, D): a stream into (or out of) a lake
+                // or the sea no longer fades over half its piece before the
+                // water is there (a dry gap at shallow mouths); it fades with
+                // the water's cover, and only its end section, where that
+                // water does not cover it, is clear.
+                op = 1.0f;
+                if (cover[i] < 0.5f && ((p.fade_out && i + 1 == ns) || (p.fade_in && i == 0))) {
+                    op = 0.0f;
+                }
                 op *= 1.0f - cover[i];
                 depth_factor = 1.0f - cover[i];
                 if (tributary && !dist.empty()) {
@@ -2451,6 +2638,11 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
             const std::int64_t hw = static_cast<std::int64_t>(static_cast<float>((tributary ? p.w_in : width_at(p, h)) / 2) * grow);
             const std::int64_t lv = m.ribbon_level_mm(pi, h);
             std::optional<float> level = lv == NO_LEVEL ? std::nullopt : std::optional<float>(m.relief.map(static_cast<float>(lv) / 1000.0f));
+            // r6 (headset feedback 4, B and D): the drawn surface less the
+            // depth ribbon_across adds back: never rising, never under the ground.
+            if (const std::optional<float> sf = m.ribbon_surface_m(pi, h)) {
+                level = *sf - ribbon_depth_m(tributary ? p.w_in : width_at(p, h));
+            }
             PointMm c = secs[i].first;
             if (shift[i] != 0.0f) {
                 // The water's thickness over the ground is kept where the line moves.
@@ -2469,6 +2661,48 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
                 level = level ? *level + (wlev[i] - *level) * cover[i] : wlev[i];
             }
             rs[i] = ribbon_across(c, left, hw, op, ground, lod, level, narrow, depth_factor);
+        }
+        return PieceSecs{std::move(secs), std::move(dropped), std::move(dist), std::move(s_at), std::move(cover), std::move(wlev), std::move(rs)};
+    };
+    for (const std::uint32_t pi : pieces) {
+        PieceSecs built = build(pi);
+        const Piece& p = m.net.pieces[pi];
+        const float anchor_x = static_cast<float>(p.p[2].x) / 1000.0f;
+        const float anchor_z = static_cast<float>(p.p[2].z) / 1000.0f;
+        const float base_speed = static_cast<float>(river_speed_mms(p.cls)) / 1000.0f;
+        const bool entry = p.kind == PieceKind::entry;
+        const bool tributary = p.kind == PieceKind::ribbon && main_piece(m.net, p.cell) != static_cast<std::int32_t>(pi);
+        auto& secs = built.secs;
+        auto& dropped = built.dropped;
+        auto& dist = built.dist;
+        auto& s_at = built.s_at;
+        auto& rs = built.rs;
+        const std::size_t ns = secs.size();
+        const float kind = static_cast<float>(p.stained ? SurfaceKind::stained_ribbon : SurfaceKind::ribbon);
+        // r6 (headset feedback 4, C): the last section (at P_4) is the
+        // successor's first, computed once from the successor: the two were
+        // computed apart and could differ (the cover, the entry's depth, the
+        // level carried down, float rounding), so a hairline of ground showed
+        // dead straight across the stream where two strips met.
+        if (ns > 0 && !entry && !tributary && dropped[ns - 1] == 0 && secs[ns - 1].first == p.p[4]) {
+            const std::int32_t sp = successor(m.net, p);
+            if (sp >= 0 && m.net.pieces[static_cast<std::size_t>(sp)].kind != PieceKind::channel) {
+                const PieceSecs nx = build(static_cast<std::uint32_t>(sp));
+                if (!nx.secs.empty() && nx.dropped[0] == 0 && nx.secs[0].first == p.p[4]) {
+                    RibbonSection& a = rs[ns - 1];
+                    const RibbonSection& b = nx.rs[0];
+                    if (a.count == b.count) {
+                        a = b;
+                    } else if (a.count == 4 && b.count == 5) {
+                        for (const auto [ia, ib] : {std::pair<int, int>{0, 0}, {1, 1}, {2, 3}, {3, 4}}) {
+                            a.pos[static_cast<std::size_t>(ia)] = b.pos[static_cast<std::size_t>(ib)];
+                            a.alpha[static_cast<std::size_t>(ia)] = b.alpha[static_cast<std::size_t>(ib)];
+                            a.off[static_cast<std::size_t>(ia)] = b.off[static_cast<std::size_t>(ib)];
+                            a.thick[static_cast<std::size_t>(ia)] = b.thick[static_cast<std::size_t>(ib)];
+                        }
+                    }
+                }
+            }
         }
         // r3 F: keep a section only where a straight strip from the last kept
         // one would miss it by more than RIBBON_SIMPLIFY_M (heights; 5 cm
@@ -2709,7 +2943,9 @@ float smoothstep01(float e0, float e1, float x) noexcept {
 }
 
 float water_alpha(WaterLook k, float t, float fresnel, float colour_a) noexcept {
-    return std::clamp(water_absorb(k, t) + 0.6f * fresnel * smoothstep01(0.0f, 0.4f, t), 0.0f, 1.0f) * colour_a;
+    // r6: the floor of 0.30 from 0.10 m (the shader's).
+    return std::clamp(std::max(water_absorb(k, t), 0.30f * smoothstep01(0.0f, 0.10f, t)) + 0.6f * fresnel * smoothstep01(0.0f, 0.4f, t), 0.0f, 1.0f) *
+           colour_a;
 }
 
 float ribbon_alpha(float fresnel, float colour_a) noexcept { return std::clamp(0.30f + 0.6f * fresnel, 0.0f, 1.0f) * colour_a; }
@@ -3347,7 +3583,10 @@ void fragment() {
     NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
     float f = 0.02 + 0.98 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
     // r4: a ribbon fades out where its water thins to nothing on the ground.
-    float alpha = ribbon ? clamp(0.30 + 0.6 * f, 0.0, 1.0) * smoothstep(0.0, 0.04, t) : clamp(a + 0.6 * f * shore, 0.0, 1.0);
+    // r6 (headset feedback 4, D): shallow inland water keeps the ribbons'
+    // floor of 0.30 once 0.10 m thick (it read as bare ground from above:
+    // 0.3 m of clear river was about 0.27 opaque).
+    float alpha = ribbon ? clamp(0.30 + 0.6 * f, 0.0, 1.0) * smoothstep(0.0, 0.04, t) : clamp(max(a, 0.30 * smoothstep(0.0, 0.10, t)) + 0.6 * f * shore, 0.0, 1.0);
     ALBEDO = lin3(colour);
     // r3 A: specular anti-aliasing: the roughness grows with the slope's
     // change across a pixel, so a minified wave does not sparkle.
