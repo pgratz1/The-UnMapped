@@ -354,6 +354,24 @@ inline std::map<std::int64_t, std::pair<std::int64_t, std::int64_t>> windows_of(
     return out;
 }
 
+// The founder words of a content set's guild definitions (order -> words); integration part 3: calibration changed
+// the founder lists after 10.2's transcription (guild_defs), so the checks read the content's own.
+inline std::map<std::int64_t, std::vector<std::string>> founders_of(const wd::ContentSet& c) {
+    std::map<std::int64_t, std::vector<std::string>> out;
+    for (const wd::KindContent& k : c.kinds) {
+        if (k.kind != "guild") continue;
+        for (const wd::Definition& d : k.definitions) {
+            std::vector<std::string> ws;
+            const wd::Value* v = d.record.find("founders");
+            if (v != nullptr) {
+                for (const wd::Value& x : v->as_array()) ws.push_back(x.as_string());
+            }
+            out[d.record.get_int("order")] = ws;
+        }
+    }
+    return out;
+}
+
 // Contents (cached): the shipped content (0.37.0 game/data), guilds-small, guilds-forced and zero over it.
 inline const wd::ContentSet& shipped() { return chrono_test::shipped_guilds(); }   // guilds on (integration part 2)
 inline const wd::ContentSet& small_content() {

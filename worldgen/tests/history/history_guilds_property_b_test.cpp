@@ -18,6 +18,7 @@ TEST_CASE("FA-03 15, 18.2 item 17: guilds-small on seeds 5 to 9 at 512") {
     for (std::uint64_t seed = 5; seed <= 9; ++seed) {
         const std::string path = fa03api::generated(seed, 512, fa03api::small_content(), "small");
         const auto w = fa03_prop::check_world(path, fa03api::small_content(), "guilds-small seed " + std::to_string(seed));
+        fa03_prop::golden_case("guilds-small-" + std::to_string(seed) + "-512", w);   // 18.3
         for (const std::string& p : fa03_prop::paths_of(w)) seen.insert(p);
     }
     // 10.4: guilds-small is made "so that every kind and path occurs in a 512 world": the commonest are required

@@ -63,8 +63,7 @@ std::string run_ok(const Sandbox& sb, const std::vector<std::string>& args) {
 }
 
 fs::path generate_case(const Sandbox& sb, const std::string& name, const std::vector<std::string>& args) {
-    std::vector<std::string> full = {"--data", u8(guilds_off_data(sb)),   // FA-03 integration part 2
-                                      "--out", u8(sb.file(name + ".db"))};
+    std::vector<std::string> full = {"--data", u8(source_root() / "game" / "data"), "--out", u8(sb.file(name + ".db"))};
     full.insert(full.end(), args.begin(), args.end());
     return sb.generate(full);
 }

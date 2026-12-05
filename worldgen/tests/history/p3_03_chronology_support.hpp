@@ -27,7 +27,6 @@
 #include <utility>
 #include <vector>
 
-#include "../guilds_off.hpp"
 #include "../db_test_support.hpp"
 #include "../p3_01_history_data.hpp"
 #include "p3_02_names_api.hpp"
@@ -109,21 +108,13 @@ inline wd::ContentSet load_root(const fs::path& root) {
     return std::move(*r.value);
 }
 
-// FA-03 integration part 2: the tests of the stages before FA-03 and their golden files run with
-// history.guilds.enabled = 0, so that their references (which have no whole-chain replay of the guilds, FA-03 tests
-// notes F-T1) replay the worlds they compare against; the guilds' interplay with the earlier stages is tested by
-// FA-03's own tests on the real data (shipped_guilds()). Only the record's `enabled` changes (the content hash is the
-// one of the same root with `enabled = 0` on disk).
-inline wd::ContentSet guilds_off(wd::ContentSet c) { return fa03_off::guilds_off(std::move(c)); }
+// game/data as it is. FA-03 integration part 3: the tests of every stage run on it, guilds on (the references
+// replay the guilds: fa_03_guilds_reference.Guilds); shipped_guilds() is the same content, kept for FA-03's tests.
 inline const wd::ContentSet& shipped() {
-    static const wd::ContentSet c = guilds_off(load_root(source_root() / "game" / "data"));
-    return c;
-}
-// game/data as it is (guilds on): FA-03's tests.
-inline const wd::ContentSet& shipped_guilds() {
     static const wd::ContentSet c = load_root(source_root() / "game" / "data");
     return c;
 }
+inline const wd::ContentSet& shipped_guilds() { return shipped(); }
 inline const wd::ContentSet& fixture_geo() {
     static const wd::ContentSet c = load_root(source_root() / "worldgen" / "tests" / "data" / "geo");
     return c;

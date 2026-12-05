@@ -102,12 +102,22 @@ TEST_CASE("FA-01 20.2 item 14: resume with a bond, an independence war and a due
 
 TEST_SUITE("vassalage-slow" * doctest::skip()) {
 
-TEST_CASE("FA-01 20.2 item 14 (slow): shipped seeds 0 to 19 at 1024, turbulent 0 to 4") {
+TEST_CASE("FA-01 20.2 item 14 (slow): shipped seeds 0 to 19 at 1024") {
     FA01_REQUIRE_INTEGRATED();
     for (std::uint64_t seed = 0; seed < 20; ++seed) {
         check_world(fa01api::generated(seed, 1024, fa01api::shipped(), "shipped"), fa01api::shipped(),
                     "shipped 1024 seed " + std::to_string(seed));
     }
+}
+
+}  // TEST_SUITE
+
+// FA-03 integration part 3: a suite of its own, so that the slow cases run as two CTest entries (slow-vassalage took
+// 1,313 s under load with the guilds on; worldgen/tests/CMakeLists.txt, slow-vassalage and slow-vassalage-b).
+TEST_SUITE("vassalage-b-slow" * doctest::skip()) {
+
+TEST_CASE("FA-01 20.2 item 14 (slow): turbulent seeds 0 to 4 at 1024") {
+    FA01_REQUIRE_INTEGRATED();
     for (std::uint64_t seed = 0; seed < 5; ++seed) {
         check_world(fa01api::generated(seed, 1024, fa01api::shipped(), "turbulent", 1, "", "turbulent"), fa01api::shipped(),
                     "turbulent 1024 seed " + std::to_string(seed));

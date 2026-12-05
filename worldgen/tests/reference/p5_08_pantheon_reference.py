@@ -1258,7 +1258,8 @@ class Pantheon:
 
     # --- rows (9)
     def faction_rows(self):
-        return [(k["id"], k["name"], 1, k["civ"], k["god"], k["founder"], k["seat"], k["founded"], k["event"],
+        return [k["row"][:13] if k.get("kind") == 2 else   # FA-03 3.2: a guild row (fa_03_guilds_reference)
+                (k["id"], k["name"], 1, k["civ"], k["god"], k["founder"], k["seat"], k["founded"], k["event"],
                  k["ended"], k["ending_event"], k["ending"], k["status"]) for k in self.cults]
 
 

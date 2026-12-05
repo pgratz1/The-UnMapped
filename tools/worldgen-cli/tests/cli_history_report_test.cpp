@@ -48,8 +48,7 @@ std::string golden(const std::string& name, const std::string& level) {
 std::string sha(std::string_view s) { return worldgen::sha256_hex(Bytes(s.begin(), s.end())); }
 
 fs::path generate(const Sandbox& sb, const std::string& name, std::vector<std::string> args) {
-    std::vector<std::string> full = {"--data", u8(guilds_off_data(sb)),   // FA-03 integration part 2
-                                      "--out", u8(sb.file(name + ".db"))};
+    std::vector<std::string> full = {"--data", u8(source_root() / "game" / "data"), "--out", u8(sb.file(name + ".db"))};
     full.insert(full.end(), args.begin(), args.end());
     return sb.generate(full);
 }

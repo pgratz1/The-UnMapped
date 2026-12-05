@@ -836,6 +836,7 @@ inline std::int64_t worship_at(const World& w, std::int64_t k, std::int64_t c, s
 inline std::int64_t following_word_at(const World& w, std::int64_t k, std::int64_t y) {
     const auto f = w.w.faction.find(k);
     if (f == w.w.faction.end() || y < I(*f->second, 7)) return 0;
+    if (I(*f->second, 2) != 1) return 0;   // FA-03 13.2: a guild (kind 2) is no following
     if (I(*f->second, 12) == ENDED && !null_at(*f->second, 9) && y >= I(*f->second, 9)) return 4;
     for (const Row* q : w.rows("faith_of")) {
         if (I(*q, 1) == k && in_force_year(*q, y)) return 1;

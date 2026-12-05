@@ -1067,6 +1067,7 @@ inline Limits limits_of(const worldgen::data::ContentSet& c) {
     l.t = fa03api::tuning_of(c);
     l.win = fa03api::windows_of(c);
     for (const auto& g : fa03api::guild_defs()) l.founders[g.order] = g.founders;
+    for (const auto& [order, ws] : fa03api::founders_of(c)) l.founders[order] = ws;   // the content's own (part 3)
     return l;
 }
 inline bool barred(const World& w, const Limits& l, std::int64_t g, std::int64_t c, std::int64_t y) {

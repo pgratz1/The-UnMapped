@@ -201,3 +201,92 @@ come from the reference.
 | `ctest --preset linux-clang-debug` | 106 of 106; slowest `-artifacts-property-b` 523 s, none above 600 s, so no split |
 | `world-hashes.sh local linux-gcc-release linux-clang-debug` | all 17 cases identical; `expect` passes after recording |
 | lint | 211 C++ files, 14 CMake files, 0 findings; self-test passes |
+
+## Part 3: the whole-world replay, older tests back on guild worlds (2026-12-05)
+
+Branch `fa/03-replay`, generator 0.37.0 with the recalibrated guild data of 286056e3. Scripts and logs:
+`~/.cache/the-unmapped/out/fa-03-replay/` (`rep.sh`, `gen.sh`, `inputs.sh`, `cmp.sh`, `gold1.sh`, `gold3.sh`,
+`mkdata.py`, `round.sh`, `logs/`). This part replaces P2-R1 (older stages on guild-off data), as the project owner
+asked.
+
+### What the replay covers
+
+`fa_03_guilds_reference.Guilds` is the guild subsystem in the Python chain (3 to 8 of the spec r2: closings, driving
+out, house moves, the capital rule, growth, spread and word, founding with the founder candidates and places, the
+founder of record, names, the end sweep in E - 1), installed by `p3_conflict_reference.World` after the pantheon on
+every 0.37.0 history run (`fa_03_serve.attach_guilds` reads the run's data root; a fixture tuning through
+`GUILD_OVERRIDE`). It takes faction ids from the pantheon's list, site ids from the monsters' and figure ids from the
+figures' (`raise_founder`, role 9, in `p5_06_figures_reference.py`, with kind 134 in P5-06 6.4 rule 3), so every later
+id moves as the engine's. It was written from the spec and these notes; the C++ was not read. Readings F-T28 to
+F-T39 are in `fa-03-tests-notes.md` (four of them are not exercised by any world below).
+
+`check-world --replay` now replays the whole world and compares every history table with the file (the draw-level
+checks of F-T1 still run). **0 differences** on: shipped seeds 0 to 9 at 512, shipped seeds 0 to 19 at 1024,
+guilds-small seeds 0 to 9 at 512, guilds-forced 0, zero 0 and renegade 0 at 512. The 13 report inputs
+(`build-inputs` at 0.37.0 on CLI worlds of game/data, four civs4 worlds among them) equal the C++ worlds table for
+table, and the C++ report equals the reference's at both levels on all 13. Time of one replay: 6 to 40 s at 512, 25 s
+(quiet machine) to 200 s (loaded) at 1024.
+
+No disagreement between the replay and the engine needing a ruling was found.
+
+### Re-recorded (from the references, on guild worlds)
+
+`p3-01-data` (game/data's content hash after the recalibration), `p3-06-conflict`, `p3-07-report`, `p4-01-timeline`,
+`p4-04-markers`, `p4-05-browser`, `p5-02-monsters`, `p5-03-relations`, `p5-04-alliances`, `p5-06-figures`,
+`p5-07-depths`, `p5-08-pantheon`, `p5-11-artifacts`, `p5-11a-followups`, `p5-11b-dark-deed`, `p5-12-renaming`,
+`fa-01-vassalage`, `fa-02-faiths`, and `fa-03-guilds` with **the fourteen world cases of 18.3** (tables of the guild
+rows, `table history` over every history table, the stats; the C++ property parts a, b, d and the slow suite compare
+the stats with their worlds through `fa03_prop::golden_case`) and the fixture files of 10.4 over the calibrated
+values. Unchanged on re-run: `p3-03-chronology`, `p3-04-engine`, `p3-05-peoples` (no pantheon, so no guilds),
+`fa-01a-vassalage` (formula vectors). From C++ after `world-hashes.sh local linux-gcc-release linux-clang-debug`
+compared all 17 cases equal: `p0-worlds.txt`, `p1-worlds.txt`, `p3-worlds.txt` (`expect` passes).
+
+### Removed
+
+`worldgen/tests/guilds_off.hpp`, `guilds_off_data` of the CLI tests, `fa_03_serve.guilds_off_root` and
+`content_hash_off`: every older test and golden runs on game/data or its fixture roots as they are. The one guild-off
+left is `p503api::figures_zero_of` (the I0 configurations "without" a subsystem install no guilds, and a guild
+founding without the figures is fatal).
+
+### Reference and test fixes
+
+- References: `realm_guilds_line` of an ended realm reads r2's rule (rows in force in its last year, owner by census;
+  the reference had r1's reading, which differed on two report inputs); `fa_02_faiths_reference.following_word_at`
+  and its port return 0 for a guild (13.2); `p5_03_relations_reference.zero_data` gives the two P5-04a expulsion gates
+  their shipped values, as the C++ `zero` (edits over shipped) has them (reached once the ids moved; no golden line
+  depends on them); the browser reference searches guilds after the artifacts (13.3, F-I15); `defs_for` reads the
+  founder lists and windows from the root (calibration added founders), also in the port (`fa03api::founders_of`).
+- Witnesses that moved: P3-07 24.11 item 8 (seed-0-1024's milestones: c1's sack e813 and peace e120); P3-06 20.27
+  items 7 and 8 and the engineer's same-step colony cession (1024 turbulent seed 6 to seed 19, e146); P5-02's
+  `beasts_bold` count on geo-seed-0-512 (2, from p3-06-conflict.txt); the conflict order test's Q4 aim checks search
+  the worn and bled contents too; P5-08's pantheon-report fixture no longer promises `flare` (covered by
+  pantheon-flare); the pantheon and vassalage reader bases pick a cult and a realm that is never a vassal; P5-11's
+  I2 accepts a hero exiled by a dark deed. **Dropped**: `standing_changed` from P5-03's relations-small coverage set
+  (no golden seed holds one; covered by monsters-small-fear-6 and -7 and the world cases). P5-04's AL4 (seeds 0 to 9
+  at 512) now requires the origin alliance in at least one world and reports at most one refusal (seed 3 since the
+  guilds; 6.4 may refuse one, as the test's comment said). `spoils_withheld` and `alliance_spurned` are required
+  again in alliances-small (they happen once more).
+- Other: the in-memory guild listings of `p3_01_history_data.hpp`, `data/geo` and `data/geo-small` take the
+  recalibrated files; the listing hash of `history_alliances_data_test.cpp` is p3-01's new game/data value; the guild
+  window data test uses the calibrated coven window; the markers property test allows the guild house's fill.
+- Splits: `-slow-relations` (1,005 s under load) gains `-slow-relations-b` (suite `relations-b-slow`: the I0 case);
+  `-slow-vassalage` (1,313 s) gains `-slow-vassalage-b` (suite `vassalage-b-slow`: turbulent and civs4) and
+  `-slow-vassalage-c` (FA-01a's suite `vassalage-fa01a-slow`). The golden case shipped-42-1024 joins `guilds-slow`.
+
+### Left
+
+- The browser's guild `block` has no reference dump (the browser golden dumps civilization blocks only; a guild dump
+  needs a new dump name on both sides). Glyph 25's pixels stay referenced only by K10.
+- Readings F-T30, F-T32, F-T35 and F-T36 are not exercised by any world of this part.
+- The eighteenth `world-hashes.sh` case (`fa-guilds-renegade-1024`) is the sibling branch's.
+
+### Results
+
+| Check | Result |
+| --- | --- |
+| `ctest --preset linux-gcc-release` | 106 of 106 (three rounds) |
+| `ctest -L slow` (`linux-gcc-release`, four jobs) | 30 of 30; slowest `-slow-relations` 852 s, `-slow-pantheon` 798 s; after the last split `-slow-vassalage` 516 s, `-c` 519 s, `-b` 267 s |
+| `ctest --preset linux-clang-debug` | 106 of 106, no build warning; slowest `-artifacts-property-b` 527 s |
+| `world-hashes.sh local linux-gcc-release linux-clang-debug` | all 17 cases identical; `expect` passes after recording |
+| lint | 211 C++ files, 14 CMake files, 0 findings; self-test passes |
+| `fa_03_guilds_reference.py self-test` | 118 checks, 0 failed |

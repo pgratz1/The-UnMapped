@@ -27,7 +27,6 @@
 #include <variant>
 #include <vector>
 
-#include "guilds_off.hpp"
 #include "db_test_support.hpp"
 #include "worldgen/core/sha256.hpp"
 #include "worldgen/data/content.hpp"
@@ -54,7 +53,7 @@ const wd::ContentSet& shipped() {
         auto r = wd::load_content(wd::builtin_kinds(),
                                   std::filesystem::path(UNMAPPED_TEST_SOURCE_ROOT) / "game" / "data");
         REQUIRE_MESSAGE(r.ok(), "game/data does not load");
-        return fa03_off::guilds_off(std::move(*r.value));   // FA-03 integration part 2
+        return std::move(*r.value);
     }();
     return c;
 }

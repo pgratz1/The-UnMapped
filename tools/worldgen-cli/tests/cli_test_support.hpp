@@ -320,20 +320,4 @@ private:
     fs::path files_;
 };
 
-// FA-03 integration part 2 (worldgen/tests/guilds_off.hpp): a copy of game/data under the sandbox with
-// history.guilds `enabled = 0`, for the tests whose golden files come from the references of the stages before FA-03.
-inline fs::path guilds_off_data(const Sandbox& sb) {
-    const fs::path dst = sb.file("data-guilds-off");
-    if (!fs::exists(dst)) {
-        fs::copy(fs::path(UNMAPPED_TEST_SOURCE_ROOT) / "game" / "data", dst, fs::copy_options::recursive);
-        const fs::path f = dst / "history" / "guilds.toml";
-        std::string text = read_text(f);
-        const std::size_t at = text.find("\nenabled = 1\n");
-        REQUIRE_MESSAGE(at != std::string::npos, "history/guilds.toml has no 'enabled = 1'");
-        text.replace(at, 13, "\nenabled = 0\n");
-        write_text(f, text);
-    }
-    return dst;
-}
-
 }  // namespace clitest

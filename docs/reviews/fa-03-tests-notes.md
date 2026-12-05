@@ -118,3 +118,43 @@ Time on `linux-gcc-release` (the machine shared with another build): before 143 
 here under load), after 29.2 s, 43 assertions passing. Note: running this case with doctest's `-s` aborts
 (`REQUIRE_MESSAGE(view.ok(), view.error().message)` in `fa_01_api_impl.hpp` evaluates `error()` on success); without
 `-s` it is fine.
+
+## Integration part 3: the whole-world replay (2026-12-05)
+
+`fa_03_guilds_reference.py` gains `Guilds`, the guild rules of 3 to 8 as a subsystem of
+`p3_conflict_reference.World` (installed after the pantheon when the run's data carry guild data, which
+`fa_03_serve.attach_guilds` gives every 0.37.0 history run), `guild_data_of_root` (10.2 to 10.4 read from a data
+root, with a fixture's tuning and windows over it), `run_named`, `replay_differences` and the golden world cases.
+`check-world --replay` now replays the whole world through the 0.37.0 chain and compares every history table with
+the file (the draw-level checks of F-T1 still run). It was written from r2 of the spec and the rulings of the
+integration notes; the C++ was not read. Where the spec left a choice the reading below was taken; every one is
+consistent with the engine on the worlds of part 3 (0 differences), but those marked *not exercised* never occurred
+in them.
+
+- **F-T28 Rule order.** "Every rule runs over the guilds in ascending faction id" is read rule by rule: each rule of
+  3.1's order runs over every guild before the next rule starts.
+- **F-T29 Shared faction list.** A guild takes `next_faction_id()` from the pantheon's list; in the Python chain the
+  guild is appended to that list with status 0, so the cult loops (status 1) skip it, and `faction_rows` writes its
+  14 columns (P5-08's reference learned the entry).
+- **F-T30 A guild founded in E - 1.** 3.1's "a guild founded in a step takes part in no rule until the next step"
+  is read as covering the T6 pass of the same year: a guild founded in the T4 of E - 1 takes no part in its T6
+  (closings, house move, sweep). *Not exercised*: every shipped and fixture window closes before E - 1.
+- **F-T31 Motive 2 and allies.** "c joined on the other side" reads the joined record as open; a withdrawn ally
+  does not qualify.
+- **F-T32 Motive 0's cause** is the reigning ruler's `start_event` when it is a `came_to_rule`, else none.
+  *Not exercised* at the calibrated tuning (factor `just` 0).
+- **F-T33 Standing.** `deed_event` reads the roles `figure`, `winner_general`, `loser_general` and `hero` of 3.2's
+  kinds; `exile_event` is the latest `exiled` naming the figure as `figure`; `place_region` is the figure's place of
+  exile (P5-06's `place`) for status 2, else 0; `tower` is P5-11's `caster_site` for a living caster; fit 7's "cites
+  a kind 117" reads the exile event's causes.
+- **F-T34 `{founder}`** is the person name with its regnal number (P5-11b's `bare`); no shipped form uses it.
+- **F-T35 Name joins.** A filled form's joins are the slot boundaries (P1-06 V8); the " of <place>" fallback adds the
+  joins of " of " and the place. *Not exercised* (no fallback name in the worlds of part 3).
+- **F-T36 4.4's renegade fallback** is taken in E - 1 when no founder fits and no live realm of the side exists.
+  *Not exercised.*
+- **F-T37 A founder of record** dies of age by P5-06 6.9's place rule for a non-ruler (its realm's capital region,
+  else its start event's region) and takes no epithet in 6.10 (as a smith).
+- **F-T38 Kind 134 in P5-06 6.4 rule 3** is read as the cult events are (reading P-R22: the guilds run after the
+  figures, so a 134 of a quiet step is read in the next step, and a reign begun after its year is not its ruler).
+- **F-T39 Fixture tunings** are built over the root's calibrated `history.guilds` values (game/data), not 10.4's
+  interim transcription, so the fixture files follow a recalibration.

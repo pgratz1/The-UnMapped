@@ -8,7 +8,9 @@
 #include <doctest/doctest.h>
 
 #include <cstdint>
+#include <fstream>
 #include <map>
+#include <sstream>
 #include <set>
 #include <string>
 #include <vector>
@@ -66,6 +68,40 @@ inline fa03_check::World check_world(const std::string& path, const worldgen::da
     for (const auto& [k, n] : drawn) ds += " " + k + "=" + std::to_string(n);
     MESSAGE(label << ":" << stats_line(w) << " draws checked:" << ds);
     return w;
+}
+// 18.3 (integration part 3): the stat lines the reference's whole-world replay recorded for golden case `name` in
+// golden/fa-03-guilds.txt against the C++ world's stats (the table hashes are compared by the reference itself:
+// `fa_03_guilds_reference.py golden - --inputs DIR` on the C++ worlds, or `check-world --replay`).
+inline void golden_case(const std::string& name, const fa03_check::World& w) {
+    CAPTURE(name);
+    std::ifstream in(history_test::source_root() / "worldgen" / "tests" / "golden" / "fa-03-guilds.txt",
+                     std::ios::binary);
+    REQUIRE_MESSAGE(in.good(), "missing golden/fa-03-guilds.txt");
+    std::map<std::string, std::string> want;
+    bool found = false, pending = false;
+    std::string line, cur;
+    while (std::getline(in, line)) {
+        std::istringstream l(line);
+        std::string tag, a, b;
+        l >> tag >> a >> b;
+        if (tag == "case") {
+            cur = a;
+            if (a == name) {
+                found = true;
+                pending = b == "PENDING";
+            }
+        }
+        if (tag == "stat" && cur == name) want[a] = b;
+    }
+    REQUIRE_MESSAGE(found, "golden/fa-03-guilds.txt has no case " << name);
+    REQUIRE_FALSE_MESSAGE(pending, "golden case " << name << " is PENDING");
+    const auto got = fa03_check::stats(w);
+    CHECK(got.size() == want.size());
+    for (const auto& [k, v] : got) {
+        CAPTURE(k);
+        REQUIRE(want.count(k) == 1U);
+        CHECK(want.at(k) == v);
+    }
 }
 inline void same_tables(const std::string& a, const std::string& b) {
     for (const char* t : p511b_prop::HISTORY_TABLES) {

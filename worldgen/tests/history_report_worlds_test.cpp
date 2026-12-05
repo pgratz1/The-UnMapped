@@ -23,7 +23,6 @@
 #include <string>
 #include <vector>
 
-#include "guilds_off.hpp"
 #include "history_report_checks.hpp"
 #include "history_report_fixture.hpp"
 #include "worldgen/core/hash.hpp"
@@ -56,7 +55,7 @@ const wd::ContentSet& shipped() {
     static const wd::ContentSet c = [] {
         auto r = wd::load_content(wd::builtin_kinds(), std::filesystem::path(UNMAPPED_TEST_SOURCE_ROOT) / "game" / "data");
         REQUIRE_MESSAGE(r.ok(), "game/data does not load");
-        return fa03_off::guilds_off(std::move(*r.value));   // FA-03 integration part 2
+        return std::move(*r.value);
     }();
     return c;
 }
@@ -236,8 +235,12 @@ TEST_CASE("P3-07 r17 24.11 item 8: the seed 0 pair (c1, c2) has different milest
     // holds its sack e252 of 3993 and its won war e255 of 3994 (with the cession e256), the Baskeeb Mob (c2) its two
     // declarations e106 of 2522 and e160 of 3222 (the full report text of p3_report_reference.py on the 0.31.0 input
     // seed-0-1024, the text of the golden file p3-07-report.txt).
-    CHECK(std::find(a.begin(), a.end(), "    3993 e252 sacked") != a.end());
-    CHECK(std::find(a.begin(), a.end(), "    3994 e255 war_won") != a.end());
+    // FA-03 (generator 0.37.0, integration part 3: guilds on): the House of Nife (c1) holds its sack e813 of 5683 and
+    // its won war, the peace e120 of 2557 that the Mob sued for, beside two guild foundings; the Baskeeb Mob (c2) its
+    // two declarations e105 of 2522 and e148 of 3193 (the full report text of p3_report_reference.py on the 0.37.0
+    // input seed-0-1024, equal to the engine's).
+    CHECK(std::find(a.begin(), a.end(), "    5683 e813 sacked") != a.end());
+    CHECK(std::find(a.begin(), a.end(), "    2557 e120 peace") != a.end());
     std::int64_t declarations = 0;
     for (const std::string& x : b) declarations += x.find(" war_declared") != std::string::npos ? 1 : 0;
     CHECK(declarations == 2);

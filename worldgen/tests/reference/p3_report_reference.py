@@ -2073,9 +2073,10 @@ def fa_rows(w):
 
 
 def s3_hash_off(root):
-    """FA-03 integration part 2: the content hash of a guild-off world generated on root."""
+    """The content hash of a 0.37.0 world generated on root (FA-03 integration part 3: guilds on, the root as it is;
+    part 2 used a guild-off copy)."""
     import fa_03_serve as s3
-    return s3.content_hash_off(root)
+    return s3.content_hash_on(root)
 
 
 def f03():

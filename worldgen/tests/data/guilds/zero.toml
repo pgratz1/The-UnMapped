@@ -3,10 +3,10 @@
 # worldgen/tests/history/fa_03_api.hpp (lines `key = int` and `key = { just = .., dark = .., war = .. }`;
 # guild_open_permille and guild_late_permille are applied to every `guild` definition).
 enabled = 0
-found_permille = 4
-founder_skill_min = 780
-founder_battles_min = 3
-founder_slain_min = 1
+found_permille = 1000
+founder_skill_min = 0
+founder_battles_min = 1
+founder_slain_min = 0
 grow_permille = 8
 realm_chapters_max = 3
 reopen_years = 100
@@ -14,6 +14,6 @@ spread_permille = 12
 spread_step_max = 2
 word_permille = 2
 word_years = 300
-drive_permille = 2
-drive_motive_permille = { just = 1000, dark = 2000, war = 1500 }
+drive_permille = 1
+drive_motive_permille = { just = 0, dark = 3000, war = 1000 }
 return_years = 300

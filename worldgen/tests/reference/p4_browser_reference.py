@@ -503,6 +503,10 @@ class Browser:
             for a in sorted(w.t.get("artifact", ())):
                 if fq in fold(a[1]):
                     out.append((ARTIFACT, a[0], a[1]))
+        if prr.V18:   # FA-03 13.3 (r2, F-I15): guilds (factions of kind 2) by name after the artifacts, ascending id
+            for k in sorted(w.t.get("faction", ())):
+                if k[2] == 2 and fq in fold(k[1]):
+                    out.append((7, k[0], k[1]))
         return out[:limit]
 
     # --- 4.2 block lines ----------------------------------------------------------------------------------

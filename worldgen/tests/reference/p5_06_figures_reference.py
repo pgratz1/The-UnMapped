@@ -60,13 +60,16 @@ FIGURE_KIND_KEYS = tuple(k for _i, k in KINDS)
 CIV, SETTLEMENT, REGION, FIGURE, MONSTER, SITE = 3, 4, 5, 6, 8, 9
 RULER, CLAIMANT, GENERAL, HERO, CASTER = 1, 2, 3, 4, 5                  # 9.1 role
 ROLE_WORDS = {1: "ruler", 2: "claimant", 3: "general", 4: "hero", 5: "caster", 6: "champion", 7: "prophet",
-              8: "smith"}   # 8: P5-11 9 (generator 0.31.0)
+              8: "smith", 9: "founder"}   # 8: P5-11 9 (generator 0.31.0); 9: FA-03 3.2 (0.37.0)
 SMITH = 8
+FOUNDER = 9   # FA-03 3.2: a founder of record (raise_founder)
 CHAMPION, PROPHET = 6, 7                                                # P5-08 9: figure.role 6 and 7
 
 
 # FA-02 5.2 (generator 0.36.0): faith_changed in P5-06 6.4 rule 3, set by fa_02_faiths_reference.use_036()
 FA02_FAITH_DEED = False
+# FA-03 7 (generator 0.37.0): guild_driven_out in P5-06 6.4 rule 3, set by fa_03_guilds_reference.use_guilds()
+FA03_GUILD_DEED = False
 
 def p508_on():
     """P5-08 (generator 0.30.0): champions and prophets (7.5) and the tower follow-ups (12.6)."""
@@ -704,6 +707,18 @@ class Figures:
         self.log.append((self.w.year, "smith", c, fid, event))
         return f
 
+    def raise_founder(self, fid, c, ages, event):
+        """FA-03 3.2: the founder of record (role 9) with id fid of realm c, entering now with the age record `ages`
+        (general, hero or caster: <ages>_age_permille and <ages>_age_span_permille), its start_event the
+        guild_founded; no epithet."""
+        t = self.t
+        if fid != self.next_figure_id():
+            _pcr().fatal("history: figures: raise_founder: figure %d is not the next id" % fid)
+        f = self.non_ruler(FOUNDER, c, t["%s_age_permille" % ages], t["%s_age_span_permille" % ages])
+        f["start_event"] = event
+        self.log.append((self.w.year, "founder", c, fid, event))
+        return f
+
     def brief(self, fid):
         """P5-11 7.3: FigureView::brief (role, civ, alive, death_region, death_settlement); all 0 for no figure."""
         if not self.figure_exists(fid):
@@ -1024,7 +1039,10 @@ class Figures:
             elif k in ("deep_woken", "deep_sealed") and _pcr().FLAGS.get("deep", False):
                 # P5-07 6.9: P5-06 6.4 rule 3 gains the deeds deep_woken and deep_sealed (role civilization)
                 self.name_by_deed(_one(w, ev, "civilization"), e)
-            elif (k in ("cult_adopted", "cult_suppressed") or (k == "faith_changed" and FA02_FAITH_DEED)) and p508_on():
+            elif (k in ("cult_adopted", "cult_suppressed") or (k == "faith_changed" and FA02_FAITH_DEED) or
+                  (k == "guild_driven_out" and FA03_GUILD_DEED)) and p508_on():
+                # FA-03 7: kind 134 (role civilization) joins the deed list; the guilds run after the figures, so a
+                # 134 is read as the cult events are (reading P-R22)
                 # FA-02 5.2: kind 130 (role civilization) joins the deed list (fa_02_faiths_reference sets the flag)
                 # P5-08 6.5: P5-06 6.4 rule 3 gains cult_adopted and cult_suppressed (role civilization). Reading
                 # P-R22 (integration, the engine's): the pantheon runs after the figures, so a cult event of a quiet
@@ -1691,8 +1709,8 @@ class Figures:
         for f in order:
             if f["role"] in (CHAMPION, PROPHET) and p508_on():
                 continue   # P5-08 6.5: 6.10's epithets skip champions and prophets
-            if f["role"] == SMITH:
-                continue   # P5-11 6.4, 7.3: a smith has no epithet
+            if f["role"] in (SMITH, FOUNDER):
+                continue   # FA-03 3.2: a founder of record has no epithet   # P5-11 6.4, 7.3: a smith has no epithet
             text, how = epithet_of(ROLE_WORDS[f["role"]], self.deed_values(f), self.slayer_text(f),
                                    self.t["epithets"], borne, self.t["epithet_repeat_max"])
             f["epithet"] = text

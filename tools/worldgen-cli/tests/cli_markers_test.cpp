@@ -44,8 +44,7 @@ constexpr std::string_view RENDER_HINT = "worldgen-cli: run 'worldgen-cli render
 [[maybe_unused]] fs::path source_root() { return fs::path(UNMAPPED_TEST_SOURCE_ROOT); }
 
 fs::path generate(const Sandbox& sb, const std::string& name, std::vector<std::string> args) {
-    std::vector<std::string> full = {"--data", u8(guilds_off_data(sb)),   // FA-03 integration part 2
-                                      "--out", u8(sb.file(name + ".db"))};
+    std::vector<std::string> full = {"--data", u8(source_root() / "game" / "data"), "--out", u8(sb.file(name + ".db"))};
     full.insert(full.end(), args.begin(), args.end());
     return sb.generate(full);
 }
