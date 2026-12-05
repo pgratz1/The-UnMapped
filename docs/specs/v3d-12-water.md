@@ -417,3 +417,74 @@ Paul's third session (shots 1 to 11, relief 0.4) found nine faults. These rules 
 **Open.** On the check world (seed 49 at 512) T128 finds 4 and 7 gaps over 1 m next to other water in its two runs (longest 4.5 m, at X 766.7 Z −1083.7) and T129 7 rises of the drawn centre of more than 3 cm (largest 0.149 m, at X −394.1 Z −1286.1; 26 and 0.634 m before the joins were excluded and the trickle kept to its line over water); both checks hold these as bounds until they are found. Angular pool shores follow the 4 m ground triangles (C); a finer ground mesh near still water would be the remedy, a Terrain3D question. The trickle's line and width are drawn only: its carved bed and wet band still follow the piece's centre; over other water it keeps to its line. A trickle's vertices cost: ribbon vertices 364,122 to 488,305 (+34 %), water triangles 1.02 M to 1.21 M (+18 %), pools 344 to 158 (seed 42 at 1024, relief 0.4); the frame cost was not measured on the real display. 
 
 - r5 (2026-12-04): headset feedback 3 (A to H of r5).
+
+## r6: rapids and rocks (approved by Paul, 2026-12-04)
+
+Paul's fourth session (2026-12-04, evening; shots 1 to 10) and three rounds of fixes showed the limit of the design for steep streams: a clear, level sheet laid against 4 m ground triangles shows every joint, and clear water shows every fault in it. Paul: water coming down a mountain "should be like a rapids"; and the ground needs roughness where water meets it. This section changes how steep water is drawn and adds stones along water. It replaces r5 A for steep sections and adds to 3.8, 4.3, 5.2 and 5.3. The four plain bugs of that session (vertical water edge, rise in mid-river, seam line, dry gaps) are fixed separately (r7) and are not excused by this section.
+
+### r6.1 White share (normative)
+
+Every ribbon section and every channel node has a drawn gradient g = fall of the drawn water line per metre of path to the next section (relief applied; 0 when it does not fall). Its **white share** is
+
+```
+q = smoothstep(0.05, 0.22, g)        ribbons   (0 below 1 in 20, 1 above about 1 in 4.5)
+q = 0.5 * smoothstep(0.03, 0.12, g)  channels  (riffles only: a wide river never turns wholly white)
+```
+
+smoothed along the path with weights 1, 2, 1 twice, so white water starts and ends over a few metres. Downstream of a section with q ≥ 0.5, q decays by 0.15 per metre instead of falling at once: foam runs out into the pool or slow reach below a rapid. q goes to the shader in CUSTOM0.
+
+### r6.2 A steep section lies on the ground (normative; replaces r5 A where q ≥ 0.5)
+
+Where q ≥ 0.5 a ribbon section is **draped**, not level: each of its vertices takes its own drawn ground + lift 0.06 m (3.8 rule 3 with the 1:2 limit), and no bed is carved under it. Between q 0.2 and 0.5 the section blends from r5 A's level, carved form to the draped one. A draped section has no waterline against the ground, so the 4 m triangles cannot cut it into diamonds or pinch it. Level, clear water is kept for pools, lakes, the sea and reaches with q < 0.2.
+
+### r6.3 The look of white water (normative)
+
+A foam texture, 256 × 256 R8, generated at load beside the normal texture (integer hash noise, stretched 1 : 4 along the flow, thresholded into streaks), sampled twice along the flow at 1.2 m and 3.1 m scales, scrolling at the section's speed and 0.6 of it. With f its value in 0 to 1:
+
+- foam = smoothstep(1 − q, 1 − 0.6 q, f): no foam at q 0, nearly all foam at q 1;
+- colour = mix(water colour of 5.2, 0xE6ECE8, foam); ALPHA = max(ALPHA of 5.2, 0.92 foam) · COLOR.a; ROUGHNESS = mix(as 5.3, 0.65, foam); normal strength 0.35 rising to 0.6 with q;
+- the soft edge of 3.8 rule 2 widens from 150 mm to 150 + 350 q mm, and COLOR.a there is multiplied by a second foam sample, so the edge of white water is ragged, not a straight line.
+
+White water does not show the bed. No screen texture, no particles, no vertex motion: the rules of 5.1 and 6.1 stand, and both eyes see the same surface.
+
+### r6.4 Stones along water (normative; viewer placement, keyed and repeatable)
+
+Stones use the boulder models (as the spring stones of r5 D), as MultiMesh instances per 512 m tile, keyed by the world seed, the piece and an index, so two runs agree.
+
+| Where | Count | Size | Position |
+| --- | --- | --- | --- |
+| banks of a ribbon or channel on rock, scree or alpine ground | (0.10 + 0.60 q) per metre of path, each bank | 0.3 to 1.2 m | on the water's edge ± 0.5 m, sunk by a third |
+| banks on other ground (soil, grass, forest) | (0.02 + 0.40 q) per metre, each bank | 0.2 to 0.8 m | as above |
+| in the stream, where q ≥ 0.3 and the width ≥ 1 m | 0.12 q per metre | 0.3 to 0.25 × width | within the middle half, sunk by half; foam = 1 for one stone length downstream |
+| shore of a pool | one at every corner of the shore line (the 4 m ground vertices where it turns by more than 20°), and one more each 3 m on rock, scree or alpine ground | 0.5 to 1.8 m | on the shore, sunk by a third |
+| springs | 6 to 9 instead of 3 to 4, two of them in the line of the trickle | 0.2 to 0.6 m | as r5 D |
+
+Stones at the corners are the point: they cover the angular joints the coarse ground makes. Plants give way to them by the footprint rule of V3D-11 feedback 3. Shown within 150 m at `vr`, 300 m at `flat`. Cap: 60,000 stones in a world of 1024; when over, the count columns are scaled down together and the status line says so.
+
+### r6.5 Cost
+
+The frame budget of 6.3 is unchanged. Measured in the headset on 2026-12-04: own median 3.8 ms, p99 6.1 ms of 11.1 ms. The engineer reports stone count, vertices and the bench paths P-river and P-stream before and after.
+
+### r6.6 Tests
+
+Unit: q for both forms at the four bounds; decay below a rapid; foam(q, f) monotone in both; stone placement repeatable, inside its offsets, counts within the table for a fixed piece. Terrain check: no ribbon section with q ≥ 0.5 is level or carved; no stone's lowest point is above its ground; stone count under the cap; every pool shore corner over 20° has a stone within 1 m.
+
+### r6.7 Questions for Paul (all three decided 2026-12-04: the recommendation taken)
+
+- **Q-V3D-12-9 Spray.** Paul asked for foam and spray. Spray means particles or mist cards, which cost in VR and need care to look the same in both eyes. Recommended: foam and stones first; judge in the headset; add mist at the steepest drops in a later round if it is still missed.
+- **Q-V3D-12-10 Riffles on wide rivers.** Channels get at most half white (r6.1). Recommended: yes, light riffles; a wholly white wide river would read as a flood.
+- **Q-V3D-12-11 Stone density.** The counts of r6.4 are a first guess. Recommended: build them, then set by eye in the headset.
+
+## r7: headset feedback 4, four bugs (built, commit 146faea4)
+
+Paul's fourth session found four plain faults beside the design change of r6. As built:
+
+- **Edge wall (shots 2, 3).** A water surface never ends with a visible side face. A ribbon's edge reaches one step past the bank and lies under the ground, or thins to alpha 0 where there is no bank; pool and lake edges stay at the water level and fade out where the ground is lower.
+- **Rise in mid-river (shot 5).** The ribbon surface (`rl_surf`, per section) is level across, never rises downstream and is never under the ground. T129 allows no rise above 1 cm; channel levels none above 10 mm.
+- **Seam line (shot 4).** A piece ends on its successor's first section, so joined pieces share their meeting vertices.
+- **Dry gaps (shots 1, 6 to 9).** No dry rule where a surface exists; a ribbon fades only where other water covers it; pool and lake water is at least 0.30 opaque. T128 allows no gap anywhere along a stream.
+
+Open: a faint line at the pose of shot 3 (unconfirmed, possibly grass); the brown stained colour at the pose of shot 5.
+
+- r6 (2026-12-04): rapids and rocks, approved by Paul with Q-V3D-12-9 to 11 decided as recommended.
+- r7 (2026-12-04): headset feedback 4, four bugs.
