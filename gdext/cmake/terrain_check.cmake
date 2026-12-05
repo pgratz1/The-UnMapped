@@ -5,13 +5,13 @@
 #         -DDATA_DIR=<repo>/game/data -DPROJECT_DIR=<build>/game
 #         -DWORK_DIR=<scratch dir> -DTERRAIN3D=ON|OFF -P terrain_check.cmake
 #
-# 1. --seed 49 --map-size 512 with every stage (V3D-05 12.2: a history, so
+# 1. --seed 43 --map-size 512 with every stage (V3D-05 12.2: a history, so
 #    markers; its layers are the bytes of the --until regions world, W25)
 #    into WORK_DIR/w512/ and the geography-only --seed 1 --map-size 1024
 #    --until regions into WORK_DIR/w1024/ (no history: no markers), each
 #    with `render --layer biome` as biome.png and `render --composite map`
 #    as map.png.
-# 2. --seed 49 --map-size 512 --until elevation into WORK_DIR/elev/ (no
+# 2. --seed 43 --map-size 512 --until elevation into WORK_DIR/elev/ (no
 #    biome layer) and --seed 42 --test-pattern into WORK_DIR/pattern/ (no
 #    elevation layer).
 # 3. godot --headless --path PROJECT_DIR --import.
@@ -101,16 +101,16 @@ function(gen_command out world)
     set(${out} COMMAND "${CMAKE_COMMAND}" "-DWORLDGEN_CLI=${WORLDGEN_CLI}" "-DGEN_ARGS=${_a}"
         "-DGEN_LOG=${WORK_DIR}/${world}/generate.log" -P "${WORK_DIR}/generate_one.cmake" PARENT_SCOPE)
 endfunction()
-gen_command(_c1 w512 generate --seed 49 --map-size 512 --data "${DATA_DIR}" --out "${WORK_DIR}/w512/world.db")
+gen_command(_c1 w512 generate --seed 43 --map-size 512 --data "${DATA_DIR}" --out "${WORK_DIR}/w512/world.db")
 gen_command(_c2 w1024 generate --seed 1 --map-size 1024 --until regions --data "${DATA_DIR}" --out "${WORK_DIR}/w1024/world.db")
-gen_command(_c3 elev generate --seed 49 --map-size 512 --until elevation --data "${DATA_DIR}" --out "${WORK_DIR}/elev/world.db")
+gen_command(_c3 elev generate --seed 43 --map-size 512 --until elevation --data "${DATA_DIR}" --out "${WORK_DIR}/elev/world.db")
 gen_command(_c4 pattern generate --seed 42 --test-pattern --out "${WORK_DIR}/pattern/world.db")
 string(TIMESTAMP _g0 "%s" UTC)
 execute_process(${_c1} ${_c2} ${_c3} ${_c4}
     RESULTS_VARIABLE _gen_rc OUTPUT_VARIABLE _gen_out ERROR_VARIABLE _gen_err TIMEOUT 150)
 string(TIMESTAMP _g1 "%s" UTC)
 math(EXPR _gsecs "${_g1} - ${_g0}")
-message("---- generate seed 49 512 every stage, seed 1 1024 until regions, seed 49 512 until elevation, test pattern: exit ${_gen_rc} (${_gsecs} s)")
+message("---- generate seed 43 512 every stage, seed 1 1024 until regions, seed 43 512 until elevation, test pattern: exit ${_gen_rc} (${_gsecs} s)")
 foreach(_w w512 w1024 elev pattern)
     if(EXISTS "${WORK_DIR}/${_w}/generate.log")
         file(READ "${WORK_DIR}/${_w}/generate.log" _log)
