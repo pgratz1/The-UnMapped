@@ -283,14 +283,18 @@ inline std::uint64_t draw(std::uint64_t seed, const std::string& stream, std::in
 // --- Integration: the functions fa_01_api_impl.hpp defines -------------------------------------------------------
 //
 // artifacts_fatal: the message of ArtifactsSubsystem's first step (12) with the setters called as given.
-// render:      the chronicle text of one event of the 0.34.0 catalogue (event_catalogue.hpp's render_event).
+// render:      the chronicle text of one event of the 0.34.0 catalogue (event_catalogue.hpp's render_event). It
+//              searches up to twenty generated worlds (try n: shipped seed n for n < 10, P5-11b's artifacts-small seed
+//              n - 10 after); first_try says where the search starts (it wraps around), so a hint never weakens the
+//              search, it only spares the worlds before the hint; tries (at most 20) bounds the worlds searched.
 // world_without_vassalage: a generated world whose history ran with VassalageSubsystem not installed (I0, invariant 14).
 // resumed:     a generated world resumed from chronology (P3-04 16.3).
 
 inline std::string artifacts_fatal(bool alliance_view, bool alliance_seams, bool vassal_view, bool vassalage_set,
                             std::int64_t war_weight, std::int64_t betray_weight);
 inline std::string render(const std::string& key, const std::vector<std::pair<std::string, std::int64_t>>& parts,
-                   const std::vector<std::int64_t>& values, const std::vector<std::string>& cause_keys);
+                   const std::vector<std::int64_t>& values, const std::vector<std::string>& cause_keys,
+                   std::uint64_t first_try = 0, std::uint64_t tries = 20);
 inline std::string world_without_vassalage(std::uint64_t seed, std::int64_t size, const wd::ContentSet& content,
                                     const std::string& tag);
 inline std::string resumed(std::uint64_t seed, std::int64_t size, const wd::ContentSet& content, const std::string& tag,
@@ -308,7 +312,8 @@ namespace fa01api {
 // Stubs until integration (never called: every caller starts with FA01_REQUIRE_INTEGRATED()).
 inline std::string artifacts_fatal(bool, bool, bool, bool, std::int64_t, std::int64_t) { return {}; }
 inline std::string render(const std::string&, const std::vector<std::pair<std::string, std::int64_t>>&,
-                          const std::vector<std::int64_t>&, const std::vector<std::string>&) {
+                          const std::vector<std::int64_t>&, const std::vector<std::string>&, std::uint64_t,
+                          std::uint64_t) {
     return {};
 }
 inline std::string world_without_vassalage(std::uint64_t, std::int64_t, const wd::ContentSet&, const std::string&) {

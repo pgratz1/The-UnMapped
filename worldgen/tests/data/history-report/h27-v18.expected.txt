@@ -1,0 +1,85 @@
+# FA-03 18.2 item 14: lines the v18 report of H27 (h27-v18.toml) must contain, `<level> <line>`;
+# `sitehead <text>`: a [sites] line starts with it; `sentence <level> <text>`: a chronicle line contains
+# it. Written by worldgen/tests/reference/fa_03_h27_fixture.py from fa_03_guilds_reference.py and
+# p3_report_reference.py's renderer on the fixture (never C++ output).
+full # worldgen history v18
+full [guilds]
+full guilds: 6 (by a figure of the chronicle 2, by a founder of record 4, renegade 0); chapters at E 17 in 4 realms; opened 12 (by link 2, by word 0, at the end 8); driven out 1; houses moved 1
+full   fa18 The Company of the Grey Shield, Company of arms: founded 9850 e1988 by f255 Aldred (a founder of record) in s21 Reamcarstead of c5 The Kingdom of Edod; house si84 The Hall of the Grey Shield in s21 Reamcarstead; chapters at E 1 in 1 realms: c5 The Kingdom of Edod 1
+full     s21 Reamcarstead (c5 The Kingdom of Edod) since 9850 e1988
+full   fa19 The Iron Tusk Band, War band: founded 9850 e1989 by f247 Ugum'thugh (a hero) in s12 Gridreeg of c9 The Shuugh Horde; house si85 The Iron Tusk Pit in s12 Gridreeg; chapters at E 5 in 3 realms: c3 The Slatch Horde 3, c2 The Kark Horde 1, c9 The Shuugh Horde 1
+full     s2 Gnagdruz Hole (c2 The Kark Horde) since 9999 e2002
+full     s3 Zig-Sleet Pit (c3 The Slatch Horde) since 9900 e1995
+full     s9 Gnaz-Kax Pit (c3 The Slatch Horde) since 9910 e1996
+full     s10 Beesnox (c3 The Slatch Horde) since 9910 e1997
+full     s12 Gridreeg (c9 The Shuugh Horde) since 9850 e1989
+full   fa20 The Velvet Glove, Thieves' guild, hidden: founded 9860 e1990 by f250 Skrorkbok (a claimant in exile) in s3 Zig-Sleet Pit of c3 The Slatch Horde; house si90 The Back Room of the Velvet Glove in s2 Gnagdruz Hole; chapters at E 3 in 3 realms: c2 The Kark Horde 1, c5 The Kingdom of Edod 1, c9 The Shuugh Horde 1; driven out of c3 The Slatch Horde 9920; houses moved 1
+full     s2 Gnagdruz Hole (c2 The Kark Horde) since 9900 e1994
+full     s12 Gridreeg (c9 The Shuugh Horde) since 9999 e2007
+full     s21 Reamcarstead (c5 The Kingdom of Edod) since 9999 e2000
+full   fa21 The College of the Open Eye, College of mages: founded 9870 e1991 by f256 Berenice (a founder of record) in s21 Reamcarstead of c5 The Kingdom of Edod; house si87 The House of the Open Eye in s21 Reamcarstead; chapters at E 1 in 1 realms: c5 The Kingdom of Edod 1
+full     s21 Reamcarstead (c5 The Kingdom of Edod) since 9870 e1991
+full   fa22 The Coven of the Grey Rot, Dark college: founded 9870 e1992 by f257 Snagrot (a founder of record) in s3 Zig-Sleet Pit of c3 The Slatch Horde; house si88 The Grey Rot Hollow in s3 Zig-Sleet Pit; chapters at E 3 in 3 realms: c2 The Kark Horde 1, c3 The Slatch Horde 1, c9 The Shuugh Horde 1
+full     s2 Gnagdruz Hole (c2 The Kark Horde) since 9999 e2003
+full     s3 Zig-Sleet Pit (c3 The Slatch Horde) since 9870 e1992
+full     s12 Gridreeg (c9 The Shuugh Horde) since 9999 e2006
+full   fa23 The Black Lily, Assassins' guild, hidden: founded 9880 e1993 by f258 Ughash (a founder of record) in s12 Gridreeg of c9 The Shuugh Horde; house si89 The Black Lily Hall in s12 Gridreeg; chapters at E 4 in 4 realms: c2 The Kark Horde 1, c3 The Slatch Horde 1, c5 The Kingdom of Edod 1, c9 The Shuugh Horde 1
+full     s2 Gnagdruz Hole (c2 The Kark Horde) since 9999 e2004
+full     s3 Zig-Sleet Pit (c3 The Slatch Horde) since 9999 e2005
+full     s12 Gridreeg (c9 The Shuugh Horde) since 9880 e1993
+full     s21 Reamcarstead (c5 The Kingdom of Edod) since 9999 e2001
+full   guilds: fa19 The Iron Tusk Band 1, fa20 The Velvet Glove 1, fa22 The Coven of the Grey Rot 1, fa23 The Black Lily 1
+full   guilds: fa19 The Iron Tusk Band 3, fa22 The Coven of the Grey Rot 1, fa23 The Black Lily 1
+full   guilds: fa18 The Company of the Grey Shield 1, fa20 The Velvet Glove 1, fa21 The College of the Open Eye 1, fa23 The Black Lily 1
+full   guilds: fa19 The Iron Tusk Band 1, fa20 The Velvet Glove 1, fa22 The Coven of the Grey Rot 1, fa23 The Black Lily 1
+summary # worldgen history v18
+summary [guilds]
+summary guilds: 6 (by a figure of the chronicle 2, by a founder of record 4, renegade 0); chapters at E 17 in 4 realms; opened 12 (by link 2, by word 0, at the end 8); driven out 1; houses moved 1
+summary   fa18 The Company of the Grey Shield, Company of arms: founded 9850 e1988 by f255 Aldred (a founder of record) in s21 Reamcarstead of c5 The Kingdom of Edod; house si84 The Hall of the Grey Shield in s21 Reamcarstead; chapters at E 1 in 1 realms: c5 The Kingdom of Edod 1
+summary   fa19 The Iron Tusk Band, War band: founded 9850 e1989 by f247 Ugum'thugh (a hero) in s12 Gridreeg of c9 The Shuugh Horde; house si85 The Iron Tusk Pit in s12 Gridreeg; chapters at E 5 in 3 realms: c3 The Slatch Horde 3, c2 The Kark Horde 1, c9 The Shuugh Horde 1
+summary   fa20 The Velvet Glove, Thieves' guild, hidden: founded 9860 e1990 by f250 Skrorkbok (a claimant in exile) in s3 Zig-Sleet Pit of c3 The Slatch Horde; house si90 The Back Room of the Velvet Glove in s2 Gnagdruz Hole; chapters at E 3 in 3 realms: c2 The Kark Horde 1, c5 The Kingdom of Edod 1, c9 The Shuugh Horde 1; driven out of c3 The Slatch Horde 9920; houses moved 1
+summary   fa21 The College of the Open Eye, College of mages: founded 9870 e1991 by f256 Berenice (a founder of record) in s21 Reamcarstead of c5 The Kingdom of Edod; house si87 The House of the Open Eye in s21 Reamcarstead; chapters at E 1 in 1 realms: c5 The Kingdom of Edod 1
+summary   fa22 The Coven of the Grey Rot, Dark college: founded 9870 e1992 by f257 Snagrot (a founder of record) in s3 Zig-Sleet Pit of c3 The Slatch Horde; house si88 The Grey Rot Hollow in s3 Zig-Sleet Pit; chapters at E 3 in 3 realms: c2 The Kark Horde 1, c3 The Slatch Horde 1, c9 The Shuugh Horde 1
+summary   fa23 The Black Lily, Assassins' guild, hidden: founded 9880 e1993 by f258 Ughash (a founder of record) in s12 Gridreeg of c9 The Shuugh Horde; house si89 The Black Lily Hall in s12 Gridreeg; chapters at E 4 in 4 realms: c2 The Kark Horde 1, c3 The Slatch Horde 1, c5 The Kingdom of Edod 1, c9 The Shuugh Horde 1
+summary   guilds: fa19 The Iron Tusk Band 1, fa20 The Velvet Glove 1, fa22 The Coven of the Grey Rot 1, fa23 The Black Lily 1
+summary   guilds: fa19 The Iron Tusk Band 3, fa22 The Coven of the Grey Rot 1, fa23 The Black Lily 1
+summary   guilds: fa18 The Company of the Grey Shield 1, fa20 The Velvet Glove 1, fa21 The College of the Open Eye 1, fa23 The Black Lily 1
+summary   guilds: fa19 The Iron Tusk Band 1, fa20 The Velvet Glove 1, fa22 The Coven of the Grey Rot 1, fa23 The Black Lily 1
+full guilds_founded = 6
+full guilds_by_fit = 0/1/0/1/0/0/0/0/4
+full guilds_renegade = 0
+full guild_founding_last_500 = 6
+full guild_chapters_opened = 12
+full chapters_by_how = 2/2/0/0/8
+full guild_chapters_at_end = 17
+full guild_realms_at_end = 4
+full guild_capitals_held = 3/4
+full guilds_driven_out = 1
+full guild_houses_moved = 1
+full guild_events = 20
+sitehead si84 The Hall of the Grey Shield: house of The Company of the Grey Shield (fa18)
+sitehead si85 The Iron Tusk Pit: house of The Iron Tusk Band (fa19)
+sitehead si86 The Velvet Glove Cellar: house of The Velvet Glove (fa20)
+sitehead si87 The House of the Open Eye: house of The College of the Open Eye (fa21)
+sitehead si88 The Grey Rot Hollow: house of The Coven of the Grey Rot (fa22)
+sitehead si89 The Black Lily Hall: house of The Black Lily (fa23)
+sitehead si90 The Back Room of the Velvet Glove: house of The Velvet Glove (fa20)
+sentence full In Reamcarstead of the Kingdom of Edod under Cusdeas, Aldred founded the Company of the Grey Shield.
+sentence full At Gridreeg of the Shuugh Horde under Azul, Ugum'thugh founded the Iron Tusk Band, gathering the hunters of monsters.
+sentence full Within Zig-Sleet Pit of the Slatch Horde under Grark, Skrorkbok founded the Velvet Glove, in the bitterness of exile.
+sentence full In Reamcarstead of the Kingdom of Edod under Cusdeas, Berenice founded the College of the Open Eye.
+sentence full At Zig-Sleet Pit of the Slatch Horde under Grark, Snagrot founded the Coven of the Grey Rot.
+sentence full Within Gridreeg of the Shuugh Horde under Azul, Ughash founded the Black Lily.
+sentence full The Velvet Glove came in Gnagdruz Hole of the Kark Horde along the bonds of alliance.
+sentence full The Iron Tusk Band came in Zig-Sleet Pit of the Slatch Horde along the bonds of alliance.
+sentence full The Iron Tusk Band opened a further house in Gnaz-Kax Pit and Beesnox of the Slatch Horde.
+sentence full Under a just ruler, the Slatch Horde under Grark closed the houses of the Velvet Glove.
+sentence full The Velvet Glove was driven from Zig-Sleet Pit and made its seat in Gnagdruz Hole of the Kark Horde.
+sentence full The Velvet Glove had a house by the end of the age in Reamcarstead of the Kingdom of Edod.
+sentence full The Black Lily had a house by the end of the age in Reamcarstead of the Kingdom of Edod.
+sentence full The Iron Tusk Band had a house by the end of the age in Gnagdruz Hole of the Kark Horde.
+sentence full The Coven of the Grey Rot had a house by the end of the age in Gnagdruz Hole of the Kark Horde.
+sentence full The Black Lily had a house by the end of the age in Gnagdruz Hole of the Kark Horde.
+sentence full The Black Lily had a house by the end of the age in Zig-Sleet Pit of the Slatch Horde.
+sentence full The Coven of the Grey Rot had a house by the end of the age in Gridreeg of the Shuugh Horde.
+sentence full The Velvet Glove had a house by the end of the age in Gridreeg of the Shuugh Horde.
