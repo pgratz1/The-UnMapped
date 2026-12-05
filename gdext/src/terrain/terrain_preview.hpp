@@ -588,9 +588,15 @@ public:
     struct WaterCounts {
         std::uint64_t inland_nodes = 0, ribbon_nodes = 0, vertices = 0, triangles = 0, ribbon_vertices = 0;
         std::uint64_t sea_triangles = 0, spring_stones = 0, spring_nodes = 0, atlas_tiles = 0;
+        // r6.4: the stones along water (placed, before the cap, their nodes) and per kind.
+        std::uint64_t stones = 0, stones_wanted = 0, stone_nodes = 0;
+        std::array<std::uint64_t, 4> stone_kinds{};
         std::uint64_t mesh_usec = 0, ribbon_usec = 0;
     };
     [[nodiscard]] const WaterCounts& water_counts() const noexcept { return water_counts_; }
+    // r6.4: the stones along water as placed (after the cap) and the cap's scale.
+    [[nodiscard]] const std::vector<terrain::WaterStone>& water_stones() const noexcept { return water_stones_; }
+    [[nodiscard]] float water_stone_scale() const noexcept { return stone_scale_; }
     // Key O: this stage's water or --look-v3d11 water, reopening the world.
     bool toggle_water();
     [[nodiscard]] std::string water_bench_line() const;
@@ -911,7 +917,16 @@ private:
     godot::Ref<godot::ImageTexture> sea_tex_;  // V3D-12 r3 A: the sea's thickness and weight
     godot::Ref<godot::ImageTexture> gnd_index_tex_;  // V3D-12 r4: the ground atlas
     godot::Ref<godot::ImageTexture> gnd_atlas_tex_;
-    void water_place_springs();
+    void water_place_stones(std::vector<terrain::WaterStone> stones);
+    std::vector<terrain::WaterStone> water_stones_;
+    terrain::StoneIndex stone_index_;
+    float stone_scale_ = 1.0f;
+    struct StoneNode {
+        godot::MultiMeshInstance3D* node = nullptr;
+    };
+    std::vector<StoneNode> stone_nodes_;
+    std::vector<godot::Ref<godot::ShaderMaterial>> stone_mats_;  // lod_out = the range in force
+    godot::Ref<godot::ImageTexture> water_foam_;
     struct RibbonNode {
         godot::MeshInstance3D* node = nullptr;
         int band = 0;

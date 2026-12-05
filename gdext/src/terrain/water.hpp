@@ -378,6 +378,20 @@ struct WaterModel {
     // main strip at P_2). So the strip is never under the ground (no dry
     // gap) and never rises. Empty without levels.
     std::vector<float> rl_surf;
+    // r6 (rapids and rocks, 6.1): the white share q at each rl section
+    // (smoothed, with the decay below a rapid); rl_cut is 1 where the ground
+    // stands above the never-rising level (the cut of r3 C, kept for a
+    // draped section so the stream still never rises) and 2 where r5 A cuts a
+    // bed under a level section (never where q >= 0.5).
+    std::vector<float> rl_white;
+    // r6: a channel's q at its in-node and out-node (index by piece; 0 for ribbons).
+    std::vector<float> piece_white_in;
+    std::vector<float> piece_white_out;
+    // r6.4: per coarse cell, 1 where the ground is rock, scree or alpine.
+    std::vector<std::uint8_t> rocky;
+    std::uint64_t seed = 0;
+    std::int64_t drape_sections = 0;  // rl sections with q >= 0.5
+    std::int64_t drape_cut = 0;       // of those, cut because the ground rose along the path
     std::int64_t pools = 0;               // pools drawn
     std::int64_t pool_vertices = 0;
     std::int64_t hollows_cut = 0;         // hollows past the cap or at other water: cut instead
@@ -420,6 +434,12 @@ struct WaterModel {
     [[nodiscard]] std::int64_t ribbon_level_mm(std::uint32_t piece, const PieceHit& h, bool* cut = nullptr) const noexcept;
     // r6: rl_surf at h (interpolated along u); nullopt where the piece has no levels.
     [[nodiscard]] std::optional<float> ribbon_surface_m(std::uint32_t piece, const PieceHit& h) const noexcept;
+    // r6: q of a ribbon or entry piece at h (rl_white interpolated; 0 without levels).
+    [[nodiscard]] float ribbon_white(std::uint32_t piece, const PieceHit& h) const noexcept;
+    // r6: q of a channel piece at h (in-node to out-node along the piece).
+    [[nodiscard]] float channel_white(std::uint32_t piece, const PieceHit& h) const noexcept;
+    // r6.4: rock, scree or alpine ground under (X, Z) m.
+    [[nodiscard]] bool rocky_at(float X, float Z) const noexcept;
     // 3.7's query on drawn metres: the plane of the LOD 0 triangle when its
     // three vertices have W (relief applied), else 0 when ground_drawn there
     // is below 0, else none.
@@ -445,6 +465,7 @@ struct WaterBuild {
     Relief relief;
     bool detail = true;            // ground detail on
     const std::vector<std::int64_t>* measured = nullptr;
+    std::uint64_t seed = 0;        // r6: the world seed (stones are keyed by it)
 };
 [[nodiscard]] WaterModel build_water_model(const WaterBuild& b);
 // The net with T and widths and kinds only (for level_nodes before the build).
@@ -488,6 +509,25 @@ void lake_bed_colours(const WaterInputs& in, const Lakes& lakes, std::span<std::
 
 inline constexpr int SURFACE_TILE_M = 512;
 inline constexpr float INLAND_LOD1_FROM_M = 1200.0f;
+// r6.4: a stone along water (the boulder model, scaled to d across and
+// STONE_HEIGHT d high), its base (lowest point) at y.
+enum class StoneKind : std::uint8_t { bank = 0, stream = 1, pool = 2, spring = 3 };
+struct WaterStone {
+    float x = 0.0f;
+    float y = 0.0f;  // the base: never above the drawn ground under the stone
+    float z = 0.0f;
+    float d = 0.0f;  // across, m
+    std::uint8_t shape = 0;
+    float yaw = 0.0f;  // radians
+    StoneKind kind = StoneKind::bank;
+    float keep = 0.0f;  // keyed, 0 to 1: kept under the cap when below the cap's scale
+    // The plane of its base follows the ground (slope dy/dx, dy/dz, at most
+    // STONE_TILT_MAX): its base at (x + a, z + b) lies at y + gx a + gz b.
+    float gx = 0.0f;
+    float gz = 0.0f;
+};
+using SpringStone = WaterStone;
+
 struct WaterMeshData {
     std::vector<float> positions;  // x, y, z
     std::vector<float> custom0;    // flow x, flow z, speed m/s, kind
@@ -506,6 +546,15 @@ struct WaterMeshData {
     std::vector<std::uint8_t> section_count;
     std::vector<std::uint32_t> section_piece;  // r5: the piece of each section (checks)
     std::vector<float> section_u;              // r5: its place along the piece, j + a / b
+    // r6: COLOR.r = the white share q per vertex (in-stream stones' foam
+    // included), COLOR.g = 1 at a ribbon's soft edge vertices (the shader's
+    // ragged edge); empty: 0. Per section: its q and whether it is draped.
+    std::vector<float> white;
+    std::vector<float> edge;
+    std::vector<float> section_white;
+    std::vector<float> section_drape;
+    // r6.4: the stones along the pieces of a LOD 0 mesh (banks and in-stream).
+    std::vector<WaterStone> stones;
     [[nodiscard]] std::size_t vertex_count() const noexcept { return alpha.size(); }
 };
 // Surface kinds of CUSTOM0.w.
@@ -541,6 +590,7 @@ struct InlandVertex {
     float sea_w = 1.0f;
     float alpha = 1.0f;
     std::array<float, 4> custom0{};
+    float white = 0.0f;  // r6: q (channels; pools and lakes from the stream that runs in)
 };
 [[nodiscard]] InlandVertex inland_vertex(const WaterModel& m, const FieldMm& uncarved, int xf, int zf);
 // r4 (finding 2): the drawn ground under every inland surface, per pixel.
@@ -673,8 +723,14 @@ struct RibbonSection {
     std::array<float, 5> alpha{};
     std::array<float, 5> off{};    // offset across (m, along the left normal)
     std::array<float, 5> thick{};  // r4: the water over the ground at the vertex (m, signed)
+    std::array<float, 5> edge{};   // r6: 1 at a soft edge vertex, 0.5 at +-hw, 0 at the centre
     int count = 5;
     float speed = 0.0f;
+    float surface = 0.0f;  // r6: the water's surface at the centre (L)
+    float depth = 0.0f;    // r6: the depth ribbon_across used
+    std::array<float, 5> white{};  // r6: q per vertex (foam behind an in-stream stone: 1)
+    float q = 0.0f;        // r6: the section's white share
+    float drape = 0.0f;    // r6: its drape weight
 };
 [[nodiscard]] RibbonSection ribbon_across(PointMm c, std::array<float, 2> normal, std::int64_t hw, float opacity,
                                           const GroundFn& ground, int lod, std::optional<float> level = std::nullopt,
@@ -683,15 +739,8 @@ struct RibbonSection {
 [[nodiscard]] float ribbon_depth_m(std::int64_t w_mm) noexcept;
 // r4 (finding 4): a source's strip grows from nothing over SPRING_M.
 inline constexpr float SPRING_M = 3.0f;
-// r4 (finding 4): the spring's stones, keyed by the source's cell.
-struct SpringStone {
-    float x = 0.0f;
-    float y = 0.0f;
-    float z = 0.0f;
-    float d = 0.0f;  // diameter, m
-    std::uint8_t shape = 0;
-    float yaw = 0.0f;  // radians
-};
+// r4 (finding 4): the spring's stones, keyed by the source's cell. r6.4:
+// six to nine of 0.2 to 0.6 m, two of them in the line of the trickle.
 [[nodiscard]] std::vector<SpringStone> spring_stones(const WaterModel& m, const GroundField& field, std::uint64_t seed);
 inline constexpr std::int64_t SPRING_WET_MM = 2500;
 // r3 F: a piece is narrow (four vertices across) below 1 m (band 0).
@@ -701,12 +750,149 @@ inline constexpr std::int64_t SPRING_WET_MM = 2500;
 [[nodiscard]] float lod_surface(const GroundField& field, float X, float Z, int k);
 [[nodiscard]] float ribbon_speed(int cls, float dh, float dl) noexcept;
 
+// --- r6: rapids and rocks --------------------------------------------------------------
+
+// 6.1: the white share of a drawn gradient g (fall per metre, relief applied).
+[[nodiscard]] float white_share_ribbon(float g) noexcept;  // smoothstep(0.05, 0.22, g)
+[[nodiscard]] float white_share_channel(float g) noexcept; // 0.5 smoothstep(0.03, 0.12, g)
+// The gradient is taken over at least this much path downstream (or up,
+// at a path's end): sections are often centimetres apart.
+inline constexpr float WHITE_RUN_M = 2.0f;
+inline constexpr float WHITE_DECAY_PER_M = 0.15f;
+// Weights 1, 2, 1 twice along a path (the ends keep their weight on themselves).
+void white_smooth(std::vector<float>& q);
+// Below a section with q >= 0.5, q decays by WHITE_DECAY_PER_M a metre
+// instead of falling at once. dist: metres along the path; carry: the
+// decaying value at the path's first point (from upstream), or < 0 none.
+// Returns the carry at the path's last point.
+float white_decay(std::span<float> q, std::span<const float> dist, float carry);
+// 6.2: a section is draped from q 0.2 (weight 0) to q 0.5 (weight 1).
+inline constexpr float DRAPE_LIFT_M = 0.06f;
+inline constexpr float DRAPE_FROM_Q = 0.2f;
+inline constexpr float DRAPE_FULL_Q = 0.5f;
+[[nodiscard]] float drape_weight(float q) noexcept;
+// 6.3: the soft edge widens by this much times q.
+inline constexpr std::int64_t WHITE_EDGE_MM = 350;
+// 6.2: the draped form of a section, blended by wd into the level form
+// `level` (same vertex layout): each vertex on its own ground + lift (+ the
+// fill e = surface - (ground at the centre + lift) where the never-rising
+// surface stands above it), at most 1:2 above the centre; the soft edge at
+// hw + 150 + 350 q mm with alpha 0. The centre lies at `surface` when wd > 0.
+[[nodiscard]] RibbonSection ribbon_drape(const RibbonSection& level, PointMm c, std::array<float, 2> normal, std::int64_t hw,
+                                         float opacity, const GroundFn& ground, int lod, bool narrow, float q, float wd, float surface,
+                                         float s_along = 0.0f);
+// r8: a draped side's half width varies along the stream (s, m) by up to
+// DRAPE_WIDTH_VARY times the drape weight, each side on its own, so white
+// water has no straight edge (side -1 left, +1 right).
+inline constexpr float DRAPE_WIDTH_VARY = 0.25f;
+[[nodiscard]] float drape_width_factor(float s_along, int side) noexcept;
+// 6.3: foam = smoothstep(1 - q, 1 - 0.6 q, f) (the shader's rule).
+[[nodiscard]] float foam_amount(float q, float f) noexcept;
+// 6.3: 256 x 256 R8, periodic, streaks stretched 1:4 along v (the flow).
+inline constexpr int WATER_FOAM_SIZE = 256;
+[[nodiscard]] std::vector<std::uint8_t> water_foam_texture();
+
+// 6.4: stones along water.
+inline constexpr std::size_t STONE_CAP = 60000;
+inline constexpr float STONE_HEIGHT = 0.9f;  // drawn height per metre across (r8: 0.5 read as flat specks)
+inline constexpr float STONE_EDGE_M = 0.5f;  // a bank stone within this of the water's edge
+inline constexpr float STONE_RANGE_VR_M = 150.0f;
+inline constexpr float STONE_RANGE_FLAT_M = 300.0f;
+inline constexpr float POOL_CORNER_DEG = 20.0f;
+inline constexpr float POOL_ROCK_STEP_M = 3.0f;
+using RockyFn = std::function<bool(float, float)>;
+// One point of a line of water for the stones: the centre, the left normal,
+// the half width to the water's edge, q and the distance along (m).
+struct StonePoint {
+    float x = 0.0f;
+    float z = 0.0f;
+    std::array<float, 2> left{};
+    float half = 0.0f;
+    float q = 0.0f;
+    float s = 0.0f;
+};
+// The table's counts per metre of path (each bank; in the stream).
+[[nodiscard]] float bank_stone_rate(bool rocky, float q) noexcept;   // (0.10 + 0.60 q) or (0.02 + 0.40 q)
+[[nodiscard]] float stream_stone_rate(float q, float width_m) noexcept;  // 0.12 q where q >= 0.3 and w >= 1 m
+// How a stone of size d at (x, z) rests: its base plane fitted to the
+// ground under it (centre and eight points at 0.4 d, least squares, the
+// slope at most STONE_TILT_MAX), sunk by `sink` (m) at its centre and never
+// above the ground at any of the nine points.
+inline constexpr float STONE_TILT_MAX = 0.40f;
+struct StoneRest {
+    float y = 0.0f;
+    float gx = 0.0f;
+    float gz = 0.0f;
+};
+[[nodiscard]] StoneRest stone_rest(const GroundFn& ground, float x, float z, float d, float sink);
+[[nodiscard]] float stone_base(const GroundFn& ground, float x, float z, float d, float sink);
+// 6.2: the height of a draped vertex at offset o: its own ground (the
+// highest of three points 0.5 m apart along the path, and high enough that
+// the line from the centre clears the ground half way) + lift + fill, at
+// most 1:2 above the centre. tangent: along the path.
+[[nodiscard]] float drape_side_y(const GroundFn& ground, float cx, float cz, std::array<float, 2> normal, float o, float surface, float lift,
+                                 float fill);
+// The stones along a line (downstream order): both banks and, when
+// in_stream, the stones in the stream; keyed by `key` and the index. An
+// in-stream stone's foam: `foam` receives (s from, s to, offset across,
+// half its size) for each.
+struct StoneFoam {
+    float s0 = 0.0f;
+    float s1 = 0.0f;
+    float off = 0.0f;
+    float r = 0.0f;
+};
+void stones_along(std::span<const StonePoint> line, std::uint64_t key, bool in_stream, const GroundFn& ground, const RockyFn& rocky,
+                  std::vector<WaterStone>& out, std::vector<StoneFoam>* foam = nullptr);
+// The line of a channel piece (every metre along P_0 to P_4).
+[[nodiscard]] std::vector<StonePoint> channel_stone_line(const WaterModel& m, std::uint32_t piece);
+// The channel stones of the pieces given (banks and in-stream), keyed by the world seed.
+void channel_stones(const WaterModel& m, const GroundField& field, std::span<const std::uint32_t> pieces, std::vector<WaterStone>& out);
+// The channel and entry pieces per 512 m tile (by C_k), in piece order.
+[[nodiscard]] std::vector<std::vector<std::uint32_t>> channel_buckets(const WaterModel& m);
+// The shore of the pools on the drawn triangulation (where the ground
+// meets the pool's level): its crossing points with two neighbours, the
+// turn there (degrees) and whether it lies at a stream (an outlet or an
+// inflow: no stone), and its segments (x0, z0, x1, z1).
+struct ShoreCorner {
+    float x = 0.0f;
+    float z = 0.0f;
+    float turn_deg = 0.0f;
+    bool stream = false;
+};
+struct PoolShore {
+    std::vector<ShoreCorner> points;
+    std::vector<std::array<float, 4>> segments;
+    std::vector<std::uint8_t> segment_stream;
+};
+[[nodiscard]] PoolShore pool_shore(const WaterModel& m, const GroundField& field);
+void pool_stones(const WaterModel& m, const PoolShore& shore, const GroundField& field, std::vector<WaterStone>& out);
+// The cap: the share of stones kept (each keeps when its `keep` is below it).
+[[nodiscard]] float stone_cap_scale(std::size_t wanted, std::size_t cap) noexcept;
+// Plants give way to the stones: a grid index of their footprints.
+class StoneIndex {
+public:
+    void build(std::span<const WaterStone> stones);
+    // (X, Z) within a stone's radius (0.5 d) widened by margin.
+    [[nodiscard]] bool covers(float X, float Z, float margin) const;
+    [[nodiscard]] bool empty() const noexcept { return xs_.empty(); }
+
+private:
+    static constexpr float CELL_M = 8.0f;
+    std::vector<float> xs_, zs_, rs_;
+    std::vector<std::uint32_t> first_;
+    std::vector<std::uint32_t> ids_;
+    float ox_ = 0.0f, oz_ = 0.0f;
+    int w_ = 0, h_ = 0;
+};
+
 // --- What stays out of the water (4.3) -----------------------------------------------------
 
 enum class FilterKind : std::uint8_t { tree, cover, reed, boulder };
 struct WaterFilter {
     const WaterModel* model = nullptr;
     const GroundField* field = nullptr;
+    const StoneIndex* stones = nullptr;  // r6.4: plants give way to the stones along water
     [[nodiscard]] bool on() const noexcept { return model != nullptr && field != nullptr; }
     // True when an instance of `kind` at (X, Z) is kept.
     [[nodiscard]] bool keep(FilterKind kind, float X, float Z) const;

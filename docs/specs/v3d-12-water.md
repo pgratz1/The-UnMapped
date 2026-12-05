@@ -488,3 +488,35 @@ Open: a faint line at the pose of shot 3 (unconfirmed, possibly grass); the brow
 
 - r6 (2026-12-04): rapids and rocks, approved by Paul with Q-V3D-12-9 to 11 decided as recommended.
 - r7 (2026-12-04): headset feedback 4, four bugs.
+- r8 (2026-12-04): r6 as built.
+
+## r8: r6 as built
+
+Built on `v3d/12-water` (2026-12-04). r6 stands as written but for these deviations:
+
+- **q's channel.** q reaches the shader in COLOR.r, not CUSTOM0: CUSTOM0's four slots are taken, and packing q into one of them would mix between kinds in a triangle that joins two kinds. COLOR.g marks a ribbon's soft edge (1), its ±hw vertices (0.5) and its centre (0).
+- **q's gradient** is the fall of the never-rising level (relief applied) over at least 2 m of path. The decay is carried across pieces through the net's order. Channels get no decay, and their foam is aligned to the flow only by swapping axes.
+- **Draping.** A draped section's centre lies exactly on the never-rising surface (`rl_surf`), so T129 holds unchanged. The cut of r3 C, where the ground rises above the never-rising level along the path, is kept under draped sections. Without it the line would rise. On the check world 43 and 71 of the white sections keep that cut; on seed 42 at 1024 it is 326 of 30,727. No bed of r5 A is carved where q ≥ 0.5. A draped side takes the highest ground of three points 0.5 m apart along the path, and lies high enough that the line from the centre clears the ground half way. Each side's half width varies along the path by up to ±25 % of the drape weight (`drape_width_factor`), so white water has no straight edge.
+- **Look.** The foam's band is smoothstep(1 − q, 1 − q + max(0.4 q, 0.15), f), not (1 − q, 1 − 0.6 q): at a low q the 0.4 q band gave hard white flecks. Foam ends raggedly between half way to hw and the middle of the soft edge. The troughs of the foam are grey-green (0.70, 0.76, 0.75), not one flat white.
+- **Stones.**
+  - Size and height: in-stream stones are at most 2 m. A stone is drawn 0.9 d high: at 0.5 d they read as flat specks.
+  - Sinking: bank stones sink by a fifth of their height, stream and pool stones by a third.
+  - Base: the base plane follows the ground's slope up to 0.4 (`stone_rest`).
+  - Drawing: per 512 m tile, one MultiMesh per shape, with the model shader's own distance fade (150 m at `vr`, 300 m at `flat`).
+  - Cap: spring stones count inside it.
+  - Foam: channel stones get no foam behind them.
+  - Plants: only the near tier of plants gives way. The far tier is placed before the stones exist.
+
+**Measured** (seed 42, 1024, relief 0.4):
+- Sections and pieces: 30,727 of 157,334 stream sections are white (q ≥ 0.5); 39 channel pieces have riffles (q ≥ 0.1, the most 0.34).
+- Stones: 31,414 of the 60,000 cap (27,743 bank, 1,578 stream, 430 pool, 1,663 spring) in 852 nodes.
+- Water vertices: 818,710 before, 842,668 after. Ribbon vertices: 527,524 before, 551,482 after.
+- Triangles: 1,267,951 before, 1,306,369 after.
+
+**Checks.** T130 to T133 as r6.6 asks; T131 measures each stone's base plane against the drawn ground. Unit tests U188 to U193.
+
+**Open.**
+- Clear pools and slow reaches still meet the ground along the 4 m triangles (the angular shores open since r5): stones cover the sharper corners, not the straight runs between them.
+- The stone models are brown against grey rock.
+- The near part of the white water is opaque enough to hide a sunk in-stream stone's base.
+- The stone density is still a first guess (Q-V3D-12-11), to set in the headset.

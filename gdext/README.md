@@ -883,6 +883,14 @@ Spec `docs/specs/v3d-12-water.md` r2. Part 1 (the plain-C++ water core in `src/t
 - *Relief* (H): `gdext/tools/vr_view.sh` passes `--relief 0.4` unless the caller gives `--relief` (T126).
 - Checks T127 to T129 new; T128 and T129 hold their residue (at most 7 gaps of 4.5 m, 7 rises of at most 0.15 m on the check world) as bounds. Cost: ribbon vertices +34 %, water triangles +18 %.
 
+**Rapids and rocks** (spec r6, as built r8; pictures `~/.cache/the-unmapped/out/v3d-12/r6/`, `before-*` and `a<n>-*`; tour `~/.cache/the-unmapped/out/vr/tours/water-r6.txt`):
+
+- *White share* (6.1): q per ribbon section from the fall of the never-rising level over at least 2 m (`white_share_ribbon`, smoothed, `white_decay` 0.15 a metre below q >= 0.5, carried down the net), per channel node from the fall of its level (`white_share_channel`, at most 0.5); in `WaterModel::rl_white`, `piece_white_in/out`; to the shader in COLOR.r (CUSTOM0 is full).
+- *Draping* (6.2): from q 0.2 to 0.5 a section blends into `ribbon_drape` (each vertex on its ground + 0.06 m, at most 1:2 above the centre, the centre on the never-rising surface); no r5 A bed cut where q >= 0.5 (`rl_cut` 2 marks that cut); the cut of r3 C where the ground rises above the level stays, so T129 still holds.
+- *Look* (6.3): `water_foam_texture` (256² R8, streaks 1:4 along v), two flow-phase samples at 1.2 and 3.1 m; foam colour, opacity and roughness; a ribbon's soft edge (COLOR.g) is cut by a third sample (ragged).
+- *Stones* (6.4): `stones_along` (banks and in-stream, keyed per piece) from the drawn ribbon sections inside `ribbon_mesh` (in-stream stones mark the foam behind them) and from `channel_stone_line`; `pool_shore` and `pool_stones` (every corner over 20 degrees, every 3 m on rock); `spring_stones` six to nine; cap 60,000 by a keyed share; the rock models of slots 10, 12 and 11 per 512 m tile, `lod_out` 150 m (`vr`) or 300 m (`flat`); plants give way through `WaterFilter::stones` (`StoneIndex`).
+- Checks T130 to T133; unit tests U188 to U193.
+
 **Headset checklist for Paul** (spec 9.4; one session; `gdext/tools/vr_view.sh <world> --at-water <place>`):
 
 - HW1 `--at-water beach`: sand shows through the shallows, the sea turns solid further out, no line along the shore.

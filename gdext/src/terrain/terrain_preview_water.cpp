@@ -96,7 +96,8 @@ godot::Ref<godot::ArrayMesh> to_mesh(const terrain::WaterMeshData& d) {
     for (std::size_t k = 0; k < count; ++k) {
         vp[k] = godot::Vector3(d.positions[3 * k], d.positions[3 * k + 1], d.positions[3 * k + 2]);
         np[k] = godot::Vector3(0.0f, 1.0f, 0.0f);
-        cp[k] = godot::Color(1.0f, 1.0f, 1.0f, d.alpha[k]);
+        // r6: COLOR.r the white share q, COLOR.g a ribbon's soft edge.
+        cp[k] = godot::Color(k < d.white.size() ? d.white[k] : 0.0f, k < d.edge.size() ? d.edge[k] : 0.0f, 0.0f, d.alpha[k]);
     }
     std::copy(d.custom0.begin(), d.custom0.end(), up);
     int32_t* ip = indices.ptrw();
@@ -146,6 +147,7 @@ godot::Ref<godot::ArrayMesh> to_mesh(const terrain::WaterMeshData& d) {
 struct TileWork {
     terrain::WaterMeshData inland[2];            // LOD 0, 1
     terrain::WaterMeshData ribbon[3];            // per band, LOD 0 then LOD 1 vertices
+    std::vector<terrain::WaterStone> stones;     // r6.4: the channel stones of the tile's pieces
     std::array<std::vector<std::array<std::uint32_t, 2>>, 3> piece_counts;  // per band and piece: LOD 0, LOD 1 vertices
 };
 
@@ -154,6 +156,7 @@ struct SurfaceJob {
     const terrain::GroundField* field = nullptr;
     const terrain::FieldMm* uncarved = nullptr;
     const std::vector<std::vector<std::uint32_t>>* buckets = nullptr;
+    const std::vector<std::vector<std::uint32_t>>* channels = nullptr;  // r6.4
     std::vector<TileWork>* out = nullptr;
     int tiles = 0;
     bool ribbons = false;
@@ -168,6 +171,9 @@ void surface_task(void* user, uint32_t index) {
     w.inland[1] = terrain::inland_tile(*job->model, *job->uncarved, tx, tz, 1);
     if (!job->ribbons) {
         return;
+    }
+    if (job->channels != nullptr) {
+        terrain::channel_stones(*job->model, *job->field, (*job->channels)[index], w.stones);
     }
     for (int band = 0; band < 3; ++band) {
         const std::vector<std::uint32_t>& ids = (*job->buckets)[static_cast<std::size_t>(index) * 3 + static_cast<std::size_t>(band)];
@@ -269,6 +275,7 @@ void TerrainPreview::water_build(const terrain::Layout& layout, int s) {
     b.in = &in;
     b.relief = relief_;
     b.detail = s != 0;
+    b.seed = scene_.seed;  // r6.4: the stones
     std::vector<std::int64_t> measured;
     if (s != 0) {
         b.grid.v = n * (16 / s);
@@ -335,6 +342,32 @@ void TerrainPreview::water_build(const terrain::Layout& layout, int s) {
         }
         godot::UtilityFunctions::print("TerrainPreview: ", to_godot(line));
     }
+    if (!water_.rl_white.empty() || !water_.piece_white_in.empty()) {
+        // r6 (6.1): how much of the streams is white, and the whitest channel (riffles).
+        std::int64_t white = 0;
+        for (const float q : water_.rl_white) {
+            white += q >= terrain::DRAPE_FULL_Q ? 1 : 0;
+        }
+        float best = 0.0f;
+        std::int64_t best_cell = -1;
+        std::int64_t riffles = 0;
+        for (std::size_t i = 0; i < water_.piece_white_in.size(); ++i) {
+            const float q = std::max(water_.piece_white_in[i], water_.piece_white_out[i]);
+            riffles += q >= 0.1f ? 1 : 0;
+            if (q > best) {
+                best = q;
+                best_cell = static_cast<std::int64_t>(water_.net.pieces[i].cell);
+            }
+        }
+        std::string line = "water: white: stream sections with q >= 0.5 " + std::to_string(white) + " of " + std::to_string(water_.rl_white.size()) +
+                           " (" + std::to_string(water_.drape_cut) + " cut where the ground rises), channel pieces with riffles (q >= 0.1) " +
+                           std::to_string(riffles);
+        if (best_cell >= 0) {
+            line += "; whitest channel q " + terrain::one_decimal(static_cast<double>(best) * 10.0) + "/10 at cell (" +
+                    std::to_string(best_cell % n) + ", " + std::to_string(best_cell / n) + ")";
+        }
+        godot::UtilityFunctions::print("TerrainPreview: ", to_godot(line));
+    }
 }
 
 void TerrainPreview::water_surface_close() {
@@ -344,6 +377,12 @@ void TerrainPreview::water_surface_close() {
     }
     ribbon_nodes_.clear();
     ribbon_draws_.clear();
+    stone_nodes_.clear();
+    stone_mats_.clear();
+    water_stones_.clear();
+    stone_index_ = terrain::StoneIndex{};
+    stone_scale_ = 1.0f;
+    water_filter_.stones = nullptr;
     water_counts_ = WaterCounts{};
 }
 
@@ -366,10 +405,22 @@ void TerrainPreview::water_make_materials() {
         image->generate_mipmaps();
         water_normal_ = godot::ImageTexture::create_from_image(image);
     }
+    if (!water_foam_.is_valid()) {
+        // r6 (6.3): the foam texture.
+        const std::vector<std::uint8_t> bytes = terrain::water_foam_texture();
+        godot::PackedByteArray data;
+        data.resize(static_cast<int64_t>(bytes.size()));
+        std::copy(bytes.begin(), bytes.end(), data.ptrw());
+        godot::Ref<godot::Image> image =
+            godot::Image::create_from_data(terrain::WATER_FOAM_SIZE, terrain::WATER_FOAM_SIZE, false, godot::Image::FORMAT_R8, data);
+        image->generate_mipmaps();
+        water_foam_ = godot::ImageTexture::create_from_image(image);
+    }
     for (godot::Ref<godot::ShaderMaterial>* m : {&water_mat_, &sea_mat_}) {
         m->instantiate();
         (*m)->set_shader(shader);
         (*m)->set_shader_parameter("normal_tex", water_normal_);
+        (*m)->set_shader_parameter("foam_tex", water_foam_);
     }
     sea_mat_->set_shader_parameter("sea", true);
     // r3 D: the sea is drawn before the inland water, so at a mouth the river
@@ -405,6 +456,16 @@ void TerrainPreview::water_apply_quality() {
     }
     for (const RibbonNode& r : ribbon_nodes_) {
         r.node->set_visibility_range_end(terrain::ribbon_band_range(r.band, vr));
+    }
+    // r6.4: stones within 150 m at vr, 300 m at flat: per stone in the rock
+    // shader (lod_out, which the shader scales by the LOD scale), per 512 m
+    // tile by the node's range (the tile's half diagonal beyond it).
+    const float range = vr ? terrain::STONE_RANGE_VR_M : terrain::STONE_RANGE_FLAT_M;
+    for (const godot::Ref<godot::ShaderMaterial>& m : stone_mats_) {
+        m->set_shader_parameter("lod_out", range / std::max(0.05f, lod_scale()));
+    }
+    for (const StoneNode& sn : stone_nodes_) {
+        sn.node->set_visibility_range_end(range + 0.7072f * static_cast<float>(terrain::SURFACE_TILE_M));
     }
 }
 
@@ -469,8 +530,9 @@ void TerrainPreview::water_surface_open() {
     }
     const int tiles = terrain::surface_tiles(water_);
     const std::vector<std::vector<std::uint32_t>> buckets = detail ? terrain::ribbon_buckets(water_) : std::vector<std::vector<std::uint32_t>>();
+    const std::vector<std::vector<std::uint32_t>> chans = detail ? terrain::channel_buckets(water_) : std::vector<std::vector<std::uint32_t>>();
     std::vector<TileWork> work(static_cast<std::size_t>(tiles) * static_cast<std::size_t>(tiles));
-    SurfaceJob job{&water_, &scene_.field, &uncarved, &buckets, &work, tiles, detail};
+    SurfaceJob job{&water_, &scene_.field, &uncarved, &buckets, detail ? &chans : nullptr, &work, tiles, detail};
     if (detail_threads_ == 0) {
         for (std::size_t t = 0; t < work.size(); ++t) {
             surface_task(&job, static_cast<uint32_t>(t));
@@ -536,7 +598,18 @@ void TerrainPreview::water_surface_open() {
         }
     }
     if (detail) {
-        water_place_springs();
+        // r6.4: every stone along water (the ribbons' and channels' from the
+        // tiles, the pools', the springs'), under the cap, then drawn.
+        std::vector<terrain::WaterStone> stones = terrain::spring_stones(water_, scene_.field, scene_.seed);
+        water_counts_.spring_stones = stones.size();
+        for (TileWork& w : work) {
+            for (int band = 0; band < 3; ++band) {
+                stones.insert(stones.end(), w.ribbon[band].stones.begin(), w.ribbon[band].stones.end());
+            }
+            stones.insert(stones.end(), w.stones.begin(), w.stones.end());
+        }
+        terrain::pool_stones(water_, terrain::pool_shore(water_, scene_.field), scene_.field, stones);
+        water_place_stones(std::move(stones));
     }
     if (sea_ != nullptr) {
         const godot::Ref<godot::ArrayMesh> sm = sea_->get_mesh();
@@ -551,32 +624,57 @@ void TerrainPreview::water_surface_open() {
                                    "), triangles ", static_cast<int64_t>(water_counts_.triangles), ", sea triangles ",
                                    static_cast<int64_t>(water_counts_.sea_triangles), ", spring stones ",
                                    static_cast<int64_t>(water_counts_.spring_stones), " in ", static_cast<int64_t>(water_counts_.spring_nodes),
+                                   " nodes, stones ", static_cast<int64_t>(water_counts_.stones), " of ", static_cast<int64_t>(water_counts_.stones_wanted),
+                                   " (bank ", static_cast<int64_t>(water_counts_.stone_kinds[0]), ", stream ", static_cast<int64_t>(water_counts_.stone_kinds[1]),
+                                   ", pool ", static_cast<int64_t>(water_counts_.stone_kinds[2]), ", spring ", static_cast<int64_t>(water_counts_.stone_kinds[3]),
+                                   ") in ", static_cast<int64_t>(water_counts_.stone_nodes),
                                    " nodes, ground atlas ", static_cast<int64_t>(water_counts_.atlas_tiles), " tiles; dry ribbon sections ",
                                    static_cast<int64_t>(water_.dry_sections), "; data ",
                                    godot::String::num(static_cast<double>(t1 - t0) / 1000.0, 1), " ms, nodes ",
                                    godot::String::num(static_cast<double>(water_counts_.ribbon_usec) / 1000.0, 1), " ms");
 }
 
-void TerrainPreview::water_place_springs() {
-    // r4 (finding 4): the spring stones, one MultiMesh per 1,024 m tile (the
-    // placeholder boulder meshes, one shape per tile, each stone stretched
-    // by its own shape value), drawn within 800 m of the stones' bounds'
-    // centre, so within at least 76 m of any stone (the tile's half
-    // diagonal is 724 m).
-    const std::vector<terrain::SpringStone> stones = terrain::spring_stones(water_, scene_.field, scene_.seed);
-    if (stones.empty()) {
+void TerrainPreview::water_place_stones(std::vector<terrain::WaterStone> stones) {
+    // r6.4: the stones along water and at the springs. The cap: when more are
+    // wanted than STONE_CAP, every count is scaled down together (each stone
+    // is kept when its keyed value lies under the scale) and the status line
+    // says so. Plants give way to them (WaterFilter::stones).
+    water_counts_.stones_wanted = stones.size();
+    stone_scale_ = terrain::stone_cap_scale(stones.size(), terrain::STONE_CAP);
+    if (stone_scale_ < 1.0f) {
+        // The cap's keyed share: the STONE_CAP stones of smallest keyed value
+        // (ties: all of that value go), the same subset on every run.
+        std::vector<float> keys;
+        keys.reserve(stones.size());
+        for (const terrain::WaterStone& st : stones) {
+            keys.push_back(st.keep);
+        }
+        std::nth_element(keys.begin(), keys.begin() + static_cast<std::ptrdiff_t>(terrain::STONE_CAP), keys.end());
+        const float sc = keys[terrain::STONE_CAP];
+        std::erase_if(stones, [sc](const terrain::WaterStone& st) { return st.keep >= sc; });
+        status_lines_.push_back(to_godot("water stones: " + std::to_string(water_counts_.stones_wanted) + " wanted, scaled by " +
+                                         terrain::one_decimal(100.0 * static_cast<double>(sc)) + " % to " + std::to_string(stones.size()) +
+                                         " (cap " + std::to_string(terrain::STONE_CAP) + ")"));
+    }
+    water_stones_ = std::move(stones);
+    for (const terrain::WaterStone& st : water_stones_) {
+        ++water_counts_.stone_kinds[static_cast<std::size_t>(st.kind)];
+    }
+    water_counts_.stones = water_stones_.size();
+    stone_index_.build(water_stones_);
+    water_filter_.stones = &stone_index_;
+    if (water_stones_.empty()) {
         return;
     }
-    // r5 (finding 5): the boulder model of the rock slots (as the small
-    // stones of headset feedback 5 T: slot 10, else 12, else 11), its LOD 1
-    // with its own rock material and no LOD switch; the placeholder boulder
-    // (white, faceted) only when no model is loaded, then with a grey rock
-    // material.
-    godot::Ref<godot::ArrayMesh> mesh;
+    // r5 (finding 5): the boulder models of the rock slots (as the small
+    // stones of headset feedback 5 T: slots 10, 12, 11), their LOD 1 with
+    // their own rock material; the placeholder boulders (grey) only when no
+    // model is loaded. r6.4: each stone's shape picks one of them.
+    std::vector<godot::Ref<godot::ArrayMesh>> meshes;
     for (const int sl : {10, 12, 11}) {
         const auto k = static_cast<std::size_t>(sl);
         if ((models_.mask & (1u << static_cast<unsigned>(sl))) != 0 && models_.slot_lods[k].size() >= 2) {
-            mesh = models_.slot_lods[k][1]->duplicate();
+            godot::Ref<godot::ArrayMesh> mesh = models_.slot_lods[k][1]->duplicate();
             for (int32_t si = 0; si < mesh->get_surface_count(); ++si) {
                 const godot::Ref<godot::ShaderMaterial> mat = mesh->surface_get_material(si);
                 if (mat.is_valid()) {
@@ -584,59 +682,83 @@ void TerrainPreview::water_place_springs() {
                     c->set_shader_parameter("lod_in", 0.0f);
                     c->set_shader_parameter("lod_out", 0.0f);
                     mesh->surface_set_material(si, c);
+                    stone_mats_.push_back(c);
                 }
             }
-            break;
+            meshes.push_back(mesh);
         }
     }
-    if (mesh.is_null()) {
+    if (meshes.empty()) {
         build_boulder_meshes();
-        mesh = boulder_mesh(0, 0)->duplicate();
         godot::Ref<godot::StandardMaterial3D> rock;
         rock.instantiate();
         rock->set_albedo(godot::Color(0.34f, 0.33f, 0.31f));
         rock->set_roughness(0.95f);
-        for (int32_t si = 0; si < mesh->get_surface_count(); ++si) {
-            mesh->surface_set_material(si, rock);
+        for (int sh = 0; sh < 3; ++sh) {
+            godot::Ref<godot::ArrayMesh> mesh = boulder_mesh(sh % terrain::BOULDER_SHAPES, 0)->duplicate();
+            for (int32_t si = 0; si < mesh->get_surface_count(); ++si) {
+                mesh->surface_set_material(si, rock);
+            }
+            meshes.push_back(mesh);
         }
     }
-    // Scaled so the model is 1 m across, its base at y = 0.
-    const godot::AABB box = mesh->get_aabb();
-    const float across = std::max({box.size.x, box.size.z, 1e-4f});
-    const float unit = 1.0f / across;
-    const godot::Vector3 centre(box.position.x + 0.5f * box.size.x, box.position.y, box.position.z + 0.5f * box.size.z);
-    constexpr float TILE_M = 1024.0f;
+    constexpr float TILE_M = static_cast<float>(terrain::SURFACE_TILE_M);
     const float origin = static_cast<float>(water_.grid.origin_mm) / 1000.0f;
-    std::map<int, std::vector<const terrain::SpringStone*>> groups;
-    for (const terrain::SpringStone& st : stones) {
-        const int tx = static_cast<int>(std::floor((st.x - origin) / TILE_M));
-        const int tz = static_cast<int>(std::floor((st.z - origin) / TILE_M));
-        groups[tz * 4096 + tx].push_back(&st);
+    // (tile, shape) -> stones; springs keep their own wider range (800 m).
+    std::map<std::int64_t, std::vector<const terrain::WaterStone*>> groups;
+    for (const terrain::WaterStone& st : water_stones_) {
+        const auto tx = static_cast<std::int64_t>(std::floor((st.x - origin) / TILE_M));
+        const auto tz = static_cast<std::int64_t>(std::floor((st.z - origin) / TILE_M));
+        const std::int64_t shape = static_cast<std::int64_t>(st.shape % meshes.size());
+        const std::int64_t spring = st.kind == terrain::StoneKind::spring ? 1 : 0;
+        groups[((tz * 4096 + tx) * 4 + shape) * 2 + spring].push_back(&st);
     }
     for (const auto& [key, list] : groups) {
+        const bool spring = (key & 1) != 0;
+        const godot::Ref<godot::ArrayMesh>& mesh = meshes[static_cast<std::size_t>((key >> 1) & 3)];
+        const godot::AABB box = mesh->get_aabb();
+        const float across = std::max({box.size.x, box.size.z, 1e-4f});
+        const float unit = 1.0f / across;
+        const float unit_y = 1.0f / std::max(box.size.y, 1e-4f);
+        const godot::Vector3 centre(box.position.x + 0.5f * box.size.x, box.position.y, box.position.z + 0.5f * box.size.z);
         godot::Ref<godot::MultiMesh> mm;
         mm.instantiate();
         mm->set_transform_format(godot::MultiMesh::TRANSFORM_3D);
         mm->set_mesh(mesh);
         mm->set_instance_count(static_cast<int32_t>(list.size()));
         for (std::size_t i = 0; i < list.size(); ++i) {
-            const terrain::SpringStone& st = *list[i];
-            const float sx = st.d * unit * (0.85f + 0.15f * static_cast<float>(st.shape));
-            const float sy = st.d * unit * 0.8f;
+            const terrain::WaterStone& st = *list[i];
+            const float stretch = 0.85f + 0.3f * std::fmod(st.yaw * 7.31f, 1.0f);
+            const float sx = st.d * unit * stretch;
+            const float sy = terrain::STONE_HEIGHT * st.d * unit_y * (0.8f + 0.4f * std::fmod(st.yaw * 3.17f, 1.0f));
             const float sz = st.d * unit;
-            const godot::Basis basis = godot::Basis(godot::Vector3(0.0f, 1.0f, 0.0f), st.yaw).scaled_local(godot::Vector3(sx, sy, sz));
+            godot::Basis basis = godot::Basis(godot::Vector3(0.0f, 1.0f, 0.0f), st.yaw).scaled_local(godot::Vector3(sx, sy, sz));
+            // r8: the base follows the ground's slope under the stone (it lay
+            // flat, buried on its uphill side or floating on the other).
+            const godot::Vector3 up(-st.gx, 1.0f, -st.gz);
+            const godot::Vector3 nrm = up.normalized();
+            const godot::Vector3 axis = godot::Vector3(0.0f, 1.0f, 0.0f).cross(nrm);
+            if (axis.length() > 1e-5f) {
+                basis = godot::Basis(axis.normalized(), std::acos(std::clamp(nrm.y, -1.0f, 1.0f))) * basis;
+            }
             const godot::Vector3 pos = godot::Vector3(st.x, st.y, st.z) - basis.xform(centre);
             mm->set_instance_transform(static_cast<int32_t>(i), godot::Transform3D(basis, pos));
         }
         auto* node = memnew(godot::MultiMeshInstance3D);
-        node->set_name("Springs_" + godot::String::num_int64(key));
+        node->set_name((spring ? "Springs_" : "Stones_") + godot::String::num_int64(key));
         node->set_multimesh(mm);
-        node->set_visibility_range_end(800.0f);
+        node->set_cast_shadows_setting(godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
+        if (spring) {
+            node->set_visibility_range_end(800.0f);
+            ++water_counts_.spring_nodes;
+        } else {
+            stone_nodes_.push_back(StoneNode{node});
+            ++water_counts_.stone_nodes;
+        }
         node->set_visibility_range_end_margin(50.0f);
         inland_water_->add_child(node);
-        ++water_counts_.spring_nodes;
     }
-    water_counts_.spring_stones = stones.size();
+    water_apply_quality();
 }
 
 std::uint64_t TerrainPreview::ribbon_vertices_drawn(float X, float Z) const {

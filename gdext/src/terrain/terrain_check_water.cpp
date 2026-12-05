@@ -18,6 +18,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <map>
+#include <utility>
 #include <optional>
 #include <span>
 #include <string>
@@ -108,8 +110,8 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
         std::int64_t ribbons = 0;
         if (inland != nullptr) {
             for (int64_t i = 0; i < inland->get_child_count(); ++i) {
-                if (godot::String(inland->get_child(static_cast<int32_t>(i))->get_name()).begins_with("Springs_")) {
-                    continue;  // r4: the spring stones
+                if (godot::String(inland->get_child(static_cast<int32_t>(i))->get_name()).begins_with("Springs_") || godot::String(inland->get_child(static_cast<int32_t>(i))->get_name()).begins_with("Stones_")) {
+                    continue;  // r4: the spring stones; r6.4: the stones along water
                 }
                 auto* mi = godot::Object::cast_to<godot::MeshInstance3D>(inland->get_child(static_cast<int32_t>(i)));
                 if (mi == nullptr || !mi->get_mesh().is_valid()) {
@@ -640,6 +642,131 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
         c.check(ch_rises == 0, "T129 channel levels never rise by more than 0.01 m downstream (" + num(ch_rises) + " rises)");
         c.check(wide > 0 && rises == 0, "T129 " + num(wide) + " ribbon pieces 1 m or wider: the drawn centre rises by more than 0.01 m " +
                                             num(rises) + " times (largest rise " + m3(static_cast<double>(worst_rise)) + " m" + rise_at + ")");
+
+        // T130 (spec r6.6, r6.2): no ribbon section with q >= 0.5 is level or
+        // carved. Carved: no such rl section has the bed cut of r5 A (the cut
+        // of r3 C where the ground rises above the never-rising level stays;
+        // counted). Level: in the drawn strips every fully draped section's
+        // sides lie on their own ground + lift (+ the fill where the surface
+        // stands above it), at most 1:2 above the centre, within 1 cm.
+        std::int64_t white_secs = 0;
+        std::int64_t bed_cut = 0;
+        for (std::size_t i = 0; i < m.rl_white.size(); ++i) {
+            if (m.rl_white[i] >= terrain::DRAPE_FULL_Q) {
+                ++white_secs;
+                bed_cut += m.rl_cut[i] == 2 ? 1 : 0;
+            }
+        }
+        std::int64_t draped = 0;
+        std::int64_t level_like = 0;
+        float worst_side = 0.0f;
+        godot::String side_at;
+        for (std::size_t k = 0; k < d.section_first.size(); ++k) {
+            if (d.section_drape[k] < 0.999f || d.section_count[k] != 5) {
+                continue;
+            }
+            ++draped;
+            const std::size_t f0 = d.section_first[k];
+            const float yc = d.positions[3 * (f0 + 2) + 1];
+            const float gc = terrain::ground_drawn(scene.field, d.positions[3 * (f0 + 2)], d.positions[3 * (f0 + 2) + 2]);
+            const float fill = std::max(0.0f, yc - (gc + terrain::DRAPE_LIFT_M));
+            const terrain::GroundFn gfn = [&scene](float X, float Z) { return terrain::ground_drawn(scene.field, X, Z); };
+            for (const std::size_t v : {f0 + 1, f0 + 3}) {
+                const float X = d.positions[3 * v];
+                const float Z = d.positions[3 * v + 2];
+                const float cx = d.positions[3 * (f0 + 2)];
+                const float cz = d.positions[3 * (f0 + 2) + 2];
+                const float o = std::hypot(X - cx, Z - cz);
+                const std::array<float, 2> nrm = o > 1e-4f ? std::array<float, 2>{(X - cx) / o, (Z - cz) / o} : std::array<float, 2>{1.0f, 0.0f};
+                const float want = terrain::drape_side_y(gfn, cx, cz, nrm, o, yc, terrain::DRAPE_LIFT_M, fill);
+                const float err = std::fabs(d.positions[3 * v + 1] - want);
+                if (err > 0.01f) {
+                    ++level_like;
+                }
+                if (err > worst_side) {
+                    worst_side = err;
+                    side_at = " at X " + m3(static_cast<double>(X)) + " Z " + m3(static_cast<double>(Z));
+                }
+            }
+        }
+        c.check(white_secs > 0 && bed_cut == 0 && draped > 0 && level_like == 0,
+                "T130 " + num(white_secs) + " stream sections with q >= 0.5: " + num(bed_cut) + " with a bed cut (" + num(m.drape_cut) +
+                    " cut where the ground rises along the path); " + num(draped) + " draped sections drawn, sides off their ground: " +
+                    num(level_like) + " (worst " + m3(static_cast<double>(worst_side)) + " m" + side_at + ")");
+    }
+
+    // T131 to T133 (spec r6.6, r6.4): the stones along water.
+    {
+        const std::vector<terrain::WaterStone>& st = preview.water_stones();
+        const auto& wc = preview.water_counts();
+        std::int64_t floating = 0;
+        float worst = 0.0f;
+        godot::String worst_at;
+        for (const terrain::WaterStone& s : st) {
+            // The base plane (it follows the slope) against the drawn ground
+            // at the centre and eight points at 0.4 d.
+            float above = s.y - terrain::ground_drawn(scene.field, s.x, s.z);
+            for (int k = 0; k < 8; ++k) {
+                const float a = 0.7853982f * static_cast<float>(k);
+                const float dx = 0.4f * s.d * std::cos(a);
+                const float dz = 0.4f * s.d * std::sin(a);
+                above = std::max(above, s.y + s.gx * dx + s.gz * dz - terrain::ground_drawn(scene.field, s.x + dx, s.z + dz));
+            }
+            floating += above > 0.005f ? 1 : 0;
+            if (above > worst) {
+                worst = above;
+                worst_at = " at X " + m3(static_cast<double>(s.x)) + " Z " + m3(static_cast<double>(s.z));
+            }
+        }
+        c.check(!st.empty() && floating == 0, "T131 " + num(static_cast<std::int64_t>(st.size())) + " stones: lowest point above the drawn ground under it: " +
+                                                  num(floating) + " (worst " + m3(static_cast<double>(worst)) + " m" + worst_at + ")");
+        c.check(st.size() <= terrain::STONE_CAP && st.size() == wc.stones && (wc.stones_wanted <= terrain::STONE_CAP) == (preview.water_stone_scale() >= 1.0f),
+                "T132 stones " + num(static_cast<std::int64_t>(st.size())) + " of " + num(static_cast<std::int64_t>(wc.stones_wanted)) + " wanted, cap " +
+                    num(static_cast<std::int64_t>(terrain::STONE_CAP)) + " (bank " + num(static_cast<std::int64_t>(wc.stone_kinds[0])) + ", stream " +
+                    num(static_cast<std::int64_t>(wc.stone_kinds[1])) + ", pool " + num(static_cast<std::int64_t>(wc.stone_kinds[2])) + ", spring " +
+                    num(static_cast<std::int64_t>(wc.stone_kinds[3])) + ")");
+        const terrain::PoolShore shore = terrain::pool_shore(m, scene.field);
+        std::map<std::pair<std::int64_t, std::int64_t>, std::vector<std::size_t>> pool_at;  // 2 m buckets
+        for (std::size_t i = 0; i < st.size(); ++i) {
+            if (st[i].kind == terrain::StoneKind::pool) {
+                pool_at[{static_cast<std::int64_t>(std::floor(st[i].x / 2.0f)), static_cast<std::int64_t>(std::floor(st[i].z / 2.0f))}].push_back(i);
+            }
+        }
+        std::int64_t corners = 0;
+        std::int64_t bare = 0;
+        godot::String bare_at;
+        for (const terrain::ShoreCorner& k : shore.points) {
+            if (k.stream || k.turn_deg <= terrain::POOL_CORNER_DEG) {
+                continue;
+            }
+            ++corners;
+            bool near = false;
+            const auto bx = static_cast<std::int64_t>(std::floor(k.x / 2.0f));
+            const auto bz = static_cast<std::int64_t>(std::floor(k.z / 2.0f));
+            for (std::int64_t dz = -1; dz <= 1 && !near; ++dz) {
+                for (std::int64_t dx = -1; dx <= 1 && !near; ++dx) {
+                    const auto it = pool_at.find({bx + dx, bz + dz});
+                    if (it == pool_at.end()) {
+                        continue;
+                    }
+                    for (const std::size_t i : it->second) {
+                        if ((st[i].x - k.x) * (st[i].x - k.x) + (st[i].z - k.z) * (st[i].z - k.z) <= 1.0f) {
+                            near = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (!near) {
+                ++bare;
+                bare_at = " at X " + m3(static_cast<double>(k.x)) + " Z " + m3(static_cast<double>(k.z));
+            }
+        }
+        // Under the cap a corner's stone may be thinned out with the others.
+        const bool capped = preview.water_stone_scale() < 1.0f;
+        c.check(m.pools == 0 || (corners > 0 && (bare == 0 || capped)),
+                "T133 " + num(m.pools) + " pools, " + num(corners) + " shore corners over 20 degrees: without a stone within 1 m " + num(bare) +
+                    (capped ? godot::String(" (thinned by the cap)") : godot::String()) + bare_at);
     }
 
     // T123 (spec T122): every entry node: widths, heights and the cross-fade.
