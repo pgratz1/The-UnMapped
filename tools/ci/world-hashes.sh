@@ -71,7 +71,7 @@ set -u
 # are given in run_generate below.
 P0_CASES='empty-phrase empty-seed-0 empty-seed-0-512 empty-seed-1 empty-seed-42 empty-seed-max pattern-seed-0 pattern-seed-42'
 GEO_CASES='geo-phrase-512 geo-seed-0-512 geo-seed-1-1024 geo-seed-42-512'
-HIST_CASES='fa-faith-corruption-1024 hist-dense-1024 hist-races-elf-orc-1024 hist-span-2000-512 p5-monsters-high-1024'
+HIST_CASES='fa-faith-corruption-1024 fa-guilds-renegade-1024 hist-dense-1024 hist-races-elf-orc-1024 hist-span-2000-512 p5-monsters-high-1024'
 CASES="$P0_CASES $GEO_CASES $HIST_CASES"
 
 # The cases whose world has a history (P3-07 18.6: every case except empty-*
@@ -125,6 +125,11 @@ run_generate() {
         # corrupted through a faith (kind 117 citing a 107), with cult_hidden (129)
         # and cult_uncovered (131) events; seed 105 (found by a sweep of seeds 0 to 199).
         fa-faith-corruption-1024) "$cli" generate --out "$2" --data "$data_dir" --seed 105 --map-size 1024 ;;
+        # FA-03 18.3: a default world whose guilds hold a founder who is an
+        # outlaw (kind 132 with fit 7, an exile of a dark deed), a guild driven out
+        # of realms (134, five of them) and moved houses (135, three); seed 66 (found
+        # by a sweep of seeds 0 to 199).
+        fa-guilds-renegade-1024) "$cli" generate --out "$2" --data "$data_dir" --seed 66 --map-size 1024 ;;
         *) echo "world-hashes: internal error: unknown case $1" >&2; return 1 ;;
     esac
 }
