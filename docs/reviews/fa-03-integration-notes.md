@@ -191,3 +191,13 @@ come from the reference.
   `search` are not in any reference: no guild-off world exercises them (H27 is not in the browser's cases).
 - Glyph 25's pixels are referenced only by reading K10 (the spec gives no cells or colour).
 - `world-hashes.sh` has no `fa-guilds-renegade-1024` case yet (19: validation chooses the seed).
+
+### Results
+
+| Check | Result |
+| --- | --- |
+| `ctest --preset linux-gcc-release` | 106 of 106 (four rounds) |
+| `ctest -L slow` (`linux-gcc-release`) | 28 of 28; `-slow-guilds` 520 s, `-slow-guilds-b` 395 s under load |
+| `ctest --preset linux-clang-debug` | 106 of 106; slowest `-artifacts-property-b` 523 s, none above 600 s, so no split |
+| `world-hashes.sh local linux-gcc-release linux-clang-debug` | all 17 cases identical; `expect` passes after recording |
+| lint | 211 C++ files, 14 CMake files, 0 findings; self-test passes |
