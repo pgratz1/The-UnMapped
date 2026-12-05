@@ -638,6 +638,21 @@ target_sources(worldgen-tests PRIVATE
     history/history_faiths_property_a_test.cpp
     history/history_faiths_property_b_test.cpp
 )
+# FA-03 the six guilds (docs/specs/fa-03-guilds.md r1, 18): data, unit (items 2 to 11), reader (G1 to G12), report
+# (H27, timeline, browser, markers), the golden file fa-03-guilds.txt (formula vectors run now) and the property files
+# in four parts. Names and the switch are in history/fa_03_api.hpp (UNMAPPED_FA03_API and generator 0.37.0; until then
+# the cases that need 0.37.0 return at their start). Slow cases in the suite "guilds-slow" (run by slow-guilds).
+target_sources(worldgen-tests PRIVATE
+    history/history_guilds_data_test.cpp
+    history/history_guilds_unit_test.cpp
+    history/history_guilds_reader_test.cpp
+    history/history_guilds_report_test.cpp
+    history/history_guilds_golden_test.cpp
+    history/history_guilds_property_a_test.cpp
+    history/history_guilds_property_b_test.cpp
+    history/history_guilds_property_c_test.cpp
+    history/history_guilds_property_d_test.cpp
+)
 # Conflict balance (spec P3-09, generator 0.18.0; P3-06 r9 20, P3-05 r8 21,
 # P3-01 r9 3.2, P3-07 r8 21): the 0.18.0 data and kinds 32 and 33, the [stats]
 # keys of P3-07 r8 21.5 and the weariness check on hand-made logs, the seams
@@ -841,6 +856,13 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD faiths-golden 40 "*history_faiths_golden_test.cpp"
     SHARD faiths-property-a 80 "*history_faiths_property_a_test.cpp"
     SHARD faiths-property-b 80 "*history_faiths_property_b_test.cpp"
+    SHARD guilds 60 "*history_guilds_data_test.cpp,*history_guilds_reader_test.cpp,*history_guilds_report_test.cpp"
+    SHARD guilds-unit 60 "*history_guilds_unit_test.cpp"
+    SHARD guilds-golden 10 "*history_guilds_golden_test.cpp"
+    SHARD guilds-property-a 60 "*history_guilds_property_a_test.cpp"
+    SHARD guilds-property-b 60 "*history_guilds_property_b_test.cpp"
+    SHARD guilds-property-c 60 "*history_guilds_property_c_test.cpp"
+    SHARD guilds-property-d 60 "*history_guilds_property_d_test.cpp"
     REST other 13
     # The *-slow suites (label slow; ctest --preset <p>-slow). Costs: seconds
     # per file group under linux-gcc-release, measured 2026-11-21 at 0.18.0
@@ -868,5 +890,6 @@ unmapped_add_doctest_shards(worldgen-tests
     SLOW slow-artifacts 600 "*-slow" "*history_artifacts_*"
     SLOW slow-vassalage 600 "*-slow" "*history_vassalage_*"
     SLOW slow-faiths 600 "*-slow" "*history_faiths_*"
+    SLOW slow-guilds 900 "*-slow" "*history_guilds_*"
     SLOW_REST slow-other 10 "*-slow"
 )
