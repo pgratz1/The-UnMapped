@@ -1,4 +1,4 @@
-# FA-03 10.4 fixture `guilds-small`: the shipped history.guilds with 10.4's `guilds-small` edits and every guild definition's windows at 50 and 300 (guild_open_permille, guild_late_permille), so that every kind and path occurs in a 512 world.
+# FA-03 (FA-03a 0.38.0) 10.4 fixture `guilds-small`: the shipped history.guilds with 10.4's `guilds-small` edits and every guild definition's windows at 50 and 300 (guild_open_permille, guild_late_permille), so that every kind and path occurs in a 512 world; FA-03a 3.1: drive_ppm 300000, return_permille 500, occasion_years 200, record_span_permille 500, record_margin_years 10.
 # Written by worldgen/tests/reference/fa_03_guilds_reference.py fixtures; read by the reference and by
 # worldgen/tests/history/fa_03_api.hpp (lines `key = int` and `key = { just = .., dark = .., war = .. }`;
 # guild_open_permille and guild_late_permille are applied to every `guild` definition).
@@ -6,7 +6,7 @@ enabled = 1
 found_permille = 200
 founder_skill_min = 0
 founder_battles_min = 1
-founder_slain_min = 0
+founder_slain_min = 1
 grow_permille = 200
 realm_chapters_max = 3
 reopen_years = 10
@@ -14,8 +14,12 @@ spread_permille = 300
 spread_step_max = 2
 word_permille = 100
 word_years = 20
-drive_permille = 300
-drive_motive_permille = { just = 0, dark = 3000, war = 1000 }
+drive_motive_permille = { just = 30, dark = 2000, war = 600 }
 return_years = 50
+drive_ppm = 300000
+record_span_permille = 500
+record_margin_years = 10
+occasion_years = 200
+return_permille = 500
 guild_open_permille = 50
 guild_late_permille = 300

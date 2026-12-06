@@ -56,6 +56,66 @@ inline bool chance_pm(U u, std::int64_t p) {
 }
 inline std::int64_t quiet_p(std::int64_t p, std::int64_t L) { return L == NONE_L ? p : std::min<std::int64_t>(1000, p * L); }
 
+// FA-03a (docs/specs/fa-03a-guild-followups.md r1) 1.2 and 1.4, used by the 0.38.0 branches of the checks below.
+struct RecordYear {
+    std::int64_t to = 0, from = 0, rec = 0;
+};
+inline RecordYear record_year(std::int64_t yo, std::int64_t yl, std::int64_t span, std::int64_t margin, U u) {
+    RecordYear r;
+    r.to = std::max(yo, yl - margin);
+    r.from = std::max(yo, r.to - (yl - yo) * span / 1000);
+    r.rec = r.from + static_cast<std::int64_t>(u % static_cast<U>(r.to - r.from + 1));
+    return r;
+}
+inline bool chance_ppm(U u, std::int64_t p) {
+    return static_cast<std::int64_t>(u >> 32U) < std::min(ONE, p * ONE / 1000000);
+}
+inline std::int64_t drive_ppm_p(std::int64_t ppm, std::int64_t factor, std::int64_t L) {
+    const std::int64_t p = std::min<std::int64_t>(1000000, ppm * factor / 1000);
+    return L == NONE_L ? p : std::min<std::int64_t>(1000000, p * L);
+}
+// FA-03a 1.1: the occasion classes (kind key, kind id, class, the roles that must name c), in key order.
+struct OccKind {
+    std::string key;
+    std::int64_t id = 0, cls = 0;
+    std::vector<std::string> roles;
+};
+inline const std::vector<OccKind>& occ_kinds() {
+    static const std::vector<OccKind> v = {
+        {"artifact_corrupted", 117, 7, {"civilization"}},  {"cult_suppressed", 108, 5, {"civilization"}},
+        {"divine_monster", 103, 4, {"civilization"}},      {"famine", 11, 3, {"civilization"}},
+        {"monster_raid", 48, 4, {"civilization"}},         {"peace", 27, 1, {"winner", "loser"}},
+        {"plague_outbreak", 37, 3, {"civilization"}},      {"sacked", 25, 2, {"attacker", "defender"}},
+        {"settlement_captured", 26, 2, {"attacker", "defender"}}, {"settlement_overrun", 49, 4, {"civilization"}},
+        {"succession_disputed", 81, 8, {"civilization"}},  {"trade_opened", 72, 6, {"partner_a", "partner_b"}},
+        {"truce", 28, 1, {"parties"}},                     {"tyranny", 120, 7, {"civilization"}},
+        {"war_won", 34, 1, {"winner", "loser"}}};
+    return v;
+}
+inline const OccKind* occ_kind(const std::string& key) {
+    for (const OccKind& k : occ_kinds()) {
+        if (k.key == key) return &k;
+    }
+    return nullptr;
+}
+inline const std::vector<std::string>& occ_words() {
+    static const std::vector<std::string> v = {"war_end", "fallen_city",   "pestilence", "monsters",
+                                               "cult_put_down", "trade", "dark_reign", "throne_disputed"};
+    return v;
+}
+inline std::int64_t band_of(std::int64_t fit, std::int64_t s, std::int64_t side) {
+    if (fit == 0) return side == 2 ? 2 : 1;
+    if (fit == 8) return 2 + s;
+    return 0;
+}
+// G13 on values (reading R-T1): `classes` the classes of the 132's causes naming its civilization in the class's
+// role, of a year not after it; side < 0: no guild_kind row.
+inline bool g13_ok(std::int64_t o, std::int64_t b, std::int64_t fit, std::int64_t s, std::int64_t side,
+                   const std::vector<std::int64_t>& classes) {
+    const bool ok = o == 0 ? classes.empty() : std::count(classes.begin(), classes.end(), o) == 1;
+    return ok && side >= 0 && b == band_of(fit, s, side);
+}
+
 // 1: sides
 inline std::int64_t side_of_camp(std::int64_t camp) { return camp == 2 ? 2 : 1; }
 inline std::pair<std::int64_t, std::int64_t> effective_side(std::int64_t K, const std::set<std::int64_t>& present) {
@@ -883,6 +943,12 @@ struct World {
 };
 
 inline bool open(const Row& q) { return null_at(q, 6); }
+// FA-03a: the world's catalogue is 0.38.0's (kind 132 has the value `occasion`): the checks below take the 0.38.0
+// branches (G10 how 5, G11 towns, G13, the record year, the drive per million, the returns, report v19's stats).
+inline bool rows_038(const World& w) {
+    const auto it = w.w.value_seq.find(132);
+    return it != w.w.value_seq.end() && it->second.count("occasion") != 0U;
+}
 inline bool in_force_event(const Row& q, std::int64_t x) { return I(q, 7) < x && (I(q, 8) == 0 || I(q, 8) > x); }
 
 inline World rows_of(const std::string& path) {
@@ -922,6 +988,24 @@ inline bool fit_role_ok(std::int64_t fit, std::int64_t role) {
                                                                         {8, {9}}};
     const auto it = m.find(fit);
     return it != m.end() && std::find(it->second.begin(), it->second.end(), role) != it->second.end();
+}
+
+// FA-03a G13 (reading R-T1): the classes of 132 e's causes of a class kind naming its civilization in the class's role,
+// of a year not after e's.
+inline std::vector<std::int64_t> occasion_classes(const World& w, std::int64_t e) {
+    std::vector<std::int64_t> out;
+    const std::int64_t c = w.one(e, "civilization"), y = w.year(e);
+    for (const std::int64_t x : w.causes(e)) {
+        const fa03_f::OccKind* k = fa03_f::occ_kind(w.key(x));
+        if (k == nullptr || w.w.ev.count(x) == 0U || w.year(x) > y) continue;
+        bool names = false;
+        for (const std::string& r : k->roles) {
+            const auto ids = w.w.role(x, r);
+            names = names || std::find(ids.begin(), ids.end(), c) != ids.end();
+        }
+        if (names) out.push_back(k->cls);
+    }
+    return out;
 }
 
 // 12.2 G1 to G12, every message in full, in the spec's order; `first`: only the first.
@@ -1016,6 +1100,8 @@ inline std::vector<std::string> reader_problems(const World& w, bool first = fal
             if (done()) return {out[0]};
         }
     }
+    const bool v038 = rows_038(w);
+    std::set<std::int64_t> returned;   // FA-03a G10: the 134s a 133 how 5 cited
     for (const std::int64_t e : w.guild_events()) {   // G9 to G12
         const std::string k = w.key(e);
         std::vector<const Row*> opened, closed;
@@ -1033,14 +1119,28 @@ inline std::vector<std::string> reader_problems(const World& w, bool first = fal
             if (!ok) out.push_back(ev_at(e) + "guild_founded e" + d(e) + " and its guild disagree");
         } else if (k == "chapter_opened") {
             const std::int64_t how = w.val(e, "how"), link = w.val(e, "link");
-            const bool ok = opened.size() == 1U && I(*opened[0], 1) == w.one(e, "guild") &&
-                            I(*opened[0], 3) == w.one(e, "settlement") && w.has_role(e, "from") == (how == 1) &&
-                            (link == 0) == (how != 1);
+            bool ok = opened.size() == 1U && I(*opened[0], 1) == w.one(e, "guild") &&
+                      I(*opened[0], 3) == w.one(e, "settlement") && w.has_role(e, "from") == (how == 1) &&
+                      (link == 0) == (how != 1);
+            if (ok && how == 5) {   // FA-03a 5 G10
+                const auto cs = w.causes(e);
+                const std::int64_t x = cs.size() == 1U ? cs[0] : 0;
+                ok = cs.size() == 1U && w.key(x) == "guild_driven_out" && w.year(x) < w.year(e) &&
+                     w.one(x, "guild") == w.one(e, "guild") && w.one(x, "civilization") == w.one(e, "civilization") &&
+                     returned.count(x) == 0U;
+                returned.insert(x);
+            }
             if (!ok) out.push_back(ev_at(e) + "chapter_opened e" + d(e) + " and its row disagree");
         } else if (k == "guild_driven_out") {
             const std::int64_t g = w.one(e, "guild"), c = w.one(e, "civilization"), y = w.year(e);
             bool ok = static_cast<std::int64_t>(closed.size()) == w.val(e, "chapters");
             for (const Row* q : closed) ok = ok && I(*q, 1) == g && w.owned_in(I(*q, 3), y, c);
+            if (ok && v038) {   // FA-03a 5 G11: its settlements are the closed rows', ascending
+                std::vector<std::int64_t> us;
+                for (const Row* q : closed) us.push_back(I(*q, 3));
+                std::sort(us.begin(), us.end());
+                ok = w.w.role(e, "settlement") == us;
+            }
             if (!ok) out.push_back(ev_at(e) + "guild_driven_out e" + d(e) + " and its rows disagree");
         } else if (k == "guild_house_moved") {
             const auto st = w.w.site.find(w.one(e, "site"));
@@ -1053,6 +1153,18 @@ inline std::vector<std::string> reader_problems(const World& w, bool first = fal
         }
         if (done()) return {out[0]};
     }
+    if (v038) {   // FA-03a 5 G13: after G12, every 132 in event id order
+        for (const std::int64_t e : w.of("guild_founded")) {
+            const std::int64_t o = w.val(e, "occasion"), b = w.val(e, "band"), s = w.val(e, "guild_kind");
+            const auto gk = w.gkind.find(s);
+            if (!fa03_f::g13_ok(o, b, w.val(e, "fit"), s, gk == w.gkind.end() ? -1 : I(*gk->second, 4),
+                                occasion_classes(w, e))) {
+                out.push_back(ev_at(e) + "guild_founded e" + d(e) + " occasion " + d(o) + " band " + d(b) +
+                              " and its causes disagree");
+                if (done()) return {out[0]};
+            }
+        }
+    }
     return out;
 }
 
@@ -1061,6 +1173,16 @@ struct Limits {
     fa03api::Tuning t;
     std::map<std::int64_t, std::pair<std::int64_t, std::int64_t>> win;
     std::map<std::int64_t, std::vector<std::string>> founders;   // order -> founder words (10.2)
+    std::map<std::int64_t, std::vector<std::string>> occasions;  // FA-03a 3.2: order -> occasion words
+    // FA-03a 1.2: the record year of kind s in a world of seed `seed` and end E (Y_late when the fields are 0)
+    [[nodiscard]] std::int64_t rec_year(std::uint64_t seed, std::int64_t s, std::int64_t E) const {
+        const auto it = win.find(s);
+        if (it == win.end()) return 0;
+        const auto [yo, yl] = fa03_f::windows(E, it->second.first, it->second.second);
+        const auto f = [&](const char* k) { const auto x = t.i.find(k); return x == t.i.end() ? std::int64_t{0} : x->second; };
+        return fa03_f::record_year(yo, yl, f("record_span_permille"), f("record_margin_years"),
+                                   fa03_f::D(seed, "hist.guilds.record_year", yo, s, 0, 0)).rec;
+    }
 };
 inline Limits limits_of(const worldgen::data::ContentSet& c) {
     Limits l;
@@ -1068,6 +1190,20 @@ inline Limits limits_of(const worldgen::data::ContentSet& c) {
     l.win = fa03api::windows_of(c);
     for (const auto& g : fa03api::guild_defs()) l.founders[g.order] = g.founders;
     for (const auto& [order, ws] : fa03api::founders_of(c)) l.founders[order] = ws;   // the content's own (part 3)
+    // FA-03a 3.1, 3.2: the new fields (absent: 0) and each definition's occasions
+    for (const char* k : {"drive_ppm", "record_span_permille", "record_margin_years", "occasion_years", "return_permille"}) {
+        l.t.i[k] = p508api::tuning_or(c, "guilds", k, 0);
+    }
+    for (const worldgen::data::KindContent& k : c.kinds) {
+        if (k.kind != "guild") continue;
+        for (const worldgen::data::Definition& def : k.definitions) {
+            std::vector<std::string> ws;
+            if (const worldgen::data::Value* v = def.record.find("occasions"); v != nullptr) {
+                for (const worldgen::data::Value& x : v->as_array()) ws.push_back(x.as_string());
+            }
+            l.occasions[def.record.get_int("order")] = ws;
+        }
+    }
     return l;
 }
 inline bool barred(const World& w, const Limits& l, std::int64_t g, std::int64_t c, std::int64_t y) {
@@ -1159,7 +1295,8 @@ inline std::vector<std::string> violations(const World& w, const Limits& l) {
                 out.push_back("3: e" + d(e) + " fit " + fa03api::fit_keys().at(static_cast<std::size_t>(fit)) +
                               " is not a founder kind of " + fa03api::guild_defs().at(static_cast<std::size_t>(s - 1)).key);
             }
-            if (fit == 8 && w.year(e) < yl) out.push_back("3: e" + d(e) + " a founder of record before Y_late " + d(yl));
+            const std::int64_t yr = rows_038(w) ? l.rec_year(w.seed, s, E) : yl;   // FA-03a 1.2
+            if (fit == 8 && w.year(e) < yr) out.push_back("3: e" + d(e) + " a founder of record before Y_late " + d(yr));
         }
         const auto [Kp, ren] = w.Kp(g);
         if (w.val(e, "renegade") != ren) {
@@ -1395,7 +1532,8 @@ inline std::vector<std::string> draw_problems(const World& w, const Limits& l, s
         const std::int64_t s = w.val(e, "guild_kind"), fit = w.val(e, "fit");
         const auto win = l.win.find(s);
         if (win == l.win.end()) continue;
-        const std::int64_t yl = fa03_f::windows(w.E(), win->second.first, win->second.second).second;
+        const std::int64_t yl = rows_038(w) ? l.rec_year(w.seed, s, w.E())   // FA-03a 1.2
+                                            : fa03_f::windows(w.E(), win->second.first, win->second.second).second;
         if (w.year(e) < yl && fit != 8 && !passes(e, 0, s, 0, l.t.at("found_permille"))) {
             out.push_back("replay 4.1: e" + d(e) + " (kind " + d(s) + ") founded although its draw fails");
         }
@@ -1405,13 +1543,52 @@ inline std::vector<std::string> draw_problems(const World& w, const Limits& l, s
         if (how == 0 && !passes(e, 4, g, c, l.t.at("grow_permille"))) out.push_back("replay 5.3: e" + d(e) + " grown although its draw fails");
         if (how == 1 && !passes(e, 5, g, c, l.t.at("spread_permille"))) out.push_back("replay 5.4: e" + d(e) + " spread although its draw fails");
         if (how == 2 && !passes(e, 6, g, c, l.t.at("word_permille"))) out.push_back("replay 5.4: e" + d(e) + " by word although its draw fails");
+        if (how == 5) {   // FA-03a 1.3: stream 152
+            const fa03_f::U u = fa03_f::D(w.seed, "hist.guilds.return", w.year(e), g, c, 0);
+            if (checked != nullptr) ++(*checked)["hist.guilds.return"];
+            bool ok = fa03_f::chance_pm(u, l.t.at("return_permille"));
+            for (std::int64_t L = 1; !ok && w.quiet(e) && L <= w.phase_end(e) - w.year(e) + 1; ++L) {
+                ok = fa03_f::chance_pm(u, std::min<std::int64_t>(1000, l.t.at("return_permille") * L));
+            }
+            if (!ok) out.push_back("replay 1.3: e" + d(e) + " returned although its draw fails");
+        }
     }
     for (const std::int64_t e : w.of("guild_driven_out")) {
         const std::int64_t g = w.one(e, "guild"), c = w.one(e, "civilization"), m = w.val(e, "motive");
+        if (rows_038(w)) {   // FA-03a 1.4: per million
+            const fa03_f::U u = fa03_f::D(w.seed, fa03_f::stream(7), w.year(e), g, c, 0);
+            if (checked != nullptr) ++(*checked)[fa03_f::stream(7)];
+            bool ok = !w.quiet(e) && fa03_f::chance_ppm(u, fa03_f::drive_ppm_p(l.t.at("drive_ppm"), l.t.motive(m), fa03_f::NONE_L));
+            for (std::int64_t L = 1; !ok && w.quiet(e) && L <= w.phase_end(e) - w.year(e) + 1; ++L) {
+                ok = fa03_f::chance_ppm(u, fa03_f::drive_ppm_p(l.t.at("drive_ppm"), l.t.motive(m), L));
+            }
+            if (!ok) out.push_back("replay 7: e" + d(e) + " driven out although its draw fails");
+            continue;
+        }
         const std::int64_t p = std::min<std::int64_t>(1000, std::min<std::int64_t>(1000000, l.t.at("drive_permille") * l.t.motive(m) / 1000));
         if (!passes(e, 7, g, c, p)) out.push_back("replay 7: e" + d(e) + " driven out although its draw fails");
     }
     return out;
+}
+
+// FA-03a 4.2: P_G, the pinned guild events in walk order (every 132, every 134, every 133 how 5, each guild's first
+// 135), at most 12.
+inline std::vector<std::int64_t> summary_pins(const World& w) {
+    std::vector<std::int64_t> walk = w.of("guild_founded");
+    for (const std::int64_t e : w.of("guild_driven_out")) walk.push_back(e);
+    for (const std::int64_t e : w.of("chapter_opened")) {
+        if (w.val(e, "how") == 5) walk.push_back(e);
+    }
+    for (const Row* f : w.guilds()) {
+        for (const std::int64_t e : w.of("guild_house_moved")) {
+            if (w.one(e, "guild") == I(*f, 0)) {
+                walk.push_back(e);
+                break;
+            }
+        }
+    }
+    if (walk.size() > 12U) walk.resize(12U);
+    return walk;
 }
 
 // 13.1 item 7 (readings F-T10, F-T11): key -> value text, in stats_keys() order.
@@ -1419,7 +1596,8 @@ inline std::vector<std::pair<std::string, std::string>> stats(const World& w) {
     const std::int64_t E = w.E();
     const auto f132 = w.of("guild_founded");
     const auto f133 = w.of("chapter_opened");
-    std::vector<std::int64_t> fits(9, 0), hows(5, 0);
+    const bool v038 = rows_038(w);
+    std::vector<std::int64_t> fits(9, 0), hows(v038 ? 6U : 5U, 0);
     std::int64_t ren = 0, last500 = 0;
     for (const std::int64_t e : f132) {
         ++fits.at(static_cast<std::size_t>(w.val(e, "fit")));
@@ -1455,7 +1633,7 @@ inline std::vector<std::pair<std::string, std::string>> stats(const World& w) {
         for (std::size_t i = 0; i < xs.size(); ++i) s += (i != 0U ? "/" : "") + std::to_string(xs[i]);
         return s;
     };
-    return {{"guilds_founded", d(static_cast<std::int64_t>(f132.size()))},
+    std::vector<std::pair<std::string, std::string>> out = {{"guilds_founded", d(static_cast<std::int64_t>(f132.size()))},
             {"guilds_by_fit", slash(fits)},
             {"guilds_renegade", d(ren)},
             {"guild_founding_last_500", d(last500)},
@@ -1467,6 +1645,32 @@ inline std::vector<std::pair<std::string, std::string>> stats(const World& w) {
             {"guilds_driven_out", d(static_cast<std::int64_t>(w.of("guild_driven_out").size()))},
             {"guild_houses_moved", d(static_cast<std::int64_t>(w.of("guild_house_moved").size()))},
             {"guild_events", d(static_cast<std::int64_t>(w.guild_events().size()))}};
+    if (!v038) return out;
+    // FA-03a 4.5 (reading R-T8 for guild_returns_by_other)
+    std::vector<std::int64_t> occ(9, 0), mot(3, 0);
+    for (const std::int64_t e : f132) ++occ.at(static_cast<std::size_t>(std::max<std::int64_t>(0, w.val(e, "occasion"))));
+    for (const std::int64_t e : w.of("guild_driven_out")) ++mot.at(static_cast<std::size_t>(w.val(e, "motive")));
+    std::int64_t by_other = 0;
+    for (const std::int64_t x : w.of("guild_driven_out")) {
+        const std::int64_t g = w.one(x, "guild"), c = w.one(x, "civilization");
+        std::int64_t first = 0;
+        for (const Row* q : ch) {
+            if (I(*q, 1) == g && I(*q, 7) > x && w.owner_at(I(*q, 3), w.year(I(*q, 7))) == c && (first == 0 || I(*q, 7) < first)) {
+                first = I(*q, 7);
+            }
+        }
+        if (first == 0) continue;
+        if (w.key(first) == "guild_house_moved" ||
+            (w.key(first) == "chapter_opened" && !(w.val(first, "how") == 5 && w.causes(first) == std::vector<std::int64_t>{x}))) {
+            ++by_other;
+        }
+    }
+    out.emplace_back("guild_occasions", slash(occ));
+    out.emplace_back("guild_returns", d(hows.at(5)));
+    out.emplace_back("guild_returns_by_other", d(by_other));
+    out.emplace_back("guilds_driven_by_motive", slash(mot));
+    out.emplace_back("guild_summary_pinned", d(static_cast<std::int64_t>(summary_pins(w).size())));
+    return out;
 }
 
 // 13.2's reads as the reference computes them (in force: since <= Y < until).
