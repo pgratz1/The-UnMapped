@@ -503,6 +503,7 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
         std::sort(ids.begin(), ids.end());
         terrain::WaterMeshData d;
         terrain::ribbon_mesh(m, scene.field, ids, 0, d);
+        terrain::white_sheet_levels(scene.field, d.white_secs);  // r12: as the scene does
         // Per piece: (u along the piece, centre Y, alpha) of each drawn section.
         struct Sec {
             float u;
@@ -709,9 +710,11 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
         std::int64_t fill_v = 0;
         float fill_max = 0.0f;
         godot::String above_at;
+        std::vector<terrain::WaterMeshData> sheets(static_cast<std::size_t>(tiles) * static_cast<std::size_t>(tiles));
         for (int t = 0; t < tiles * tiles; ++t) {
-            const terrain::WaterMeshData sh =
+            sheets[static_cast<std::size_t>(t)] =
                 terrain::white_sheet_tile(scene.field, d.white_secs, sb[static_cast<std::size_t>(t)], {}, t % tiles, t / tiles, origin);
+            const terrain::WaterMeshData& sh = sheets[static_cast<std::size_t>(t)];
             for (std::size_t v = 0; v < sh.vertex_count(); ++v) {
                 ++sheet_v;
                 const float X = sh.positions[3 * v];
@@ -744,6 +747,85 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
                     " m): above their ground by more than the lift and the fill " + num(above) +
                     " (worst " + m3(static_cast<double>(worst_above)) + " m" + above_at + "), edge vertices " + num(edge_out) + " of which not under the ground " +
                     num(edge_up) + "; fully white sections still in the strips " + num(strip_white));
+        // T136 (r12, headset feedback 8): the white sheet is one sheet along
+        // each run: no hole and no step along the centre line, and no ground
+        // of the middle half of the width above the surface.
+        const terrain::SheetJoinReport jr = terrain::sheet_join_report(scene.field, d.white_secs, sheets);
+        // Gated: holes and bare ground (bound 0). The steps (the surface's
+        // depth changing by more than SHEET_STEP_TOL_M over 0.5 m, a water
+        // lip or ramp rather than a gap) are reported, not gated.
+        c.check(jr.points > 0 && jr.holes == 0 && jr.bare == 0,
+                "T136 white sheet along its runs: " + num(jr.points) + " centre points, holes " + num(jr.holes) +
+                    (jr.holes > 0 ? " (first at X " + m3(static_cast<double>(jr.hole_x)) + " Z " + m3(static_cast<double>(jr.hole_z)) + ")" : godot::String()) +
+                    ", (reported) steps over the ground's change + " + m3(static_cast<double>(terrain::SHEET_STEP_TOL_M)) + " m " + num(jr.steps) + " (worst " +
+                    m3(static_cast<double>(jr.worst_step)) + " at X " + m3(static_cast<double>(jr.step_x)) + " Z " + m3(static_cast<double>(jr.step_z)) +
+                    "); middle-half points " + num(jr.mid_points) + " with the ground above the surface " + num(jr.bare) + " (worst " +
+                    m3(static_cast<double>(jr.worst_bare)) + " m at X " + m3(static_cast<double>(jr.bare_x)) + " Z " + m3(static_cast<double>(jr.bare_z)) + ")");
+        // Engineer's aid (r12): UNMAPPED_SHEET_RANK=N prints the N white
+        // places with the steepest fall times the roughest ground across the
+        // width (at least 150 m apart), with a side view at eye height.
+        if (const godot::String rank = godot::OS::get_singleton()->get_environment("UNMAPPED_SHEET_RANK"); !rank.is_empty()) {
+            const auto& ws = d.white_secs;
+            struct Cand {
+                float score, fall, rough, x, z, heading, cam_x, cam_z, cam_h;
+            };
+            std::vector<Cand> cands;
+            for (std::size_t k = 5; k + 5 < ws.size(); ++k) {
+                bool run = ws[k].w >= 0.5f;
+                for (std::size_t j = k - 4; j <= k + 5 && run; ++j) {
+                    run = !ws[j].brk;
+                }
+                if (!run) {
+                    continue;
+                }
+                const struct { const terrain::WhiteSec& s; } a{ws[k - 5]}, b{ws[k + 5]};
+                const float dist = std::hypot(b.s.x - a.s.x, b.s.z - a.s.z);
+                if (dist < 2.0f) {
+                    continue;
+                }
+                const float fall = (terrain::ground_drawn(scene.field, a.s.x, a.s.z) - terrain::ground_drawn(scene.field, b.s.x, b.s.z)) / dist;
+                float lo = 1e30f, hi = -1e30f;
+                const terrain::WhiteSec& S = ws[k];
+                for (int i = 0; i <= 16; ++i) {
+                    const float o = -S.hl + (S.hl + S.hr) * static_cast<float>(i) / 16.0f;
+                    const float g = terrain::ground_drawn(scene.field, S.x + S.lx * o, S.z + S.lz * o);
+                    lo = std::min(lo, g);
+                    hi = std::max(hi, g);
+                }
+                const float rough = hi - lo;
+                const float dx = b.s.x - a.s.x, dz = b.s.z - a.s.z;
+                float hd = std::atan2(dx, -dz) * 57.29578f;
+                // From the lower side, 18 m off (a hillside would hide the stream).
+                const float sd = terrain::ground_drawn(scene.field, S.x + S.lx * 18.0f, S.z + S.lz * 18.0f) <=
+                                         terrain::ground_drawn(scene.field, S.x - S.lx * 18.0f, S.z - S.lz * 18.0f)
+                                     ? 18.0f
+                                     : -18.0f;
+                const float cx = S.x + S.lx * sd, cz = S.z + S.lz * sd;
+                float ch = std::atan2(S.x - cx, -(S.z - cz)) * 57.29578f;
+                cands.push_back(Cand{fall * rough, fall, rough, S.x, S.z, hd < 0.0f ? hd + 360.0f : hd, cx, cz, ch < 0.0f ? ch + 360.0f : ch});
+            }
+            std::sort(cands.begin(), cands.end(), [](const Cand& p, const Cand& q) { return p.score > q.score; });
+            std::vector<Cand> pick;
+            const int want = static_cast<int>(rank.to_int());
+            for (const Cand& cd : cands) {
+                bool far = true;
+                for (const Cand& p : pick) {
+                    far = far && std::hypot(p.x - cd.x, p.z - cd.z) >= 150.0f;
+                }
+                if (far) {
+                    pick.push_back(cd);
+                }
+                if (static_cast<int>(pick.size()) >= want) {
+                    break;
+                }
+            }
+            for (const Cand& p : pick) {
+                TerrainChecker::info("SHEETRANK fall " + m3(static_cast<double>(p.fall)) + " rough " + m3(static_cast<double>(p.rough)) + " at " +
+                                     m3(static_cast<double>(p.x)) + " " + m3(static_cast<double>(p.z)) + " flow " + m3(static_cast<double>(p.heading)) +
+                                     " side --at-m " + m3(static_cast<double>(p.cam_x)) + " " + m3(static_cast<double>(p.cam_z)) + " --heading " +
+                                     m3(static_cast<double>(p.cam_h)));
+            }
+        }
         // T134 (r9, headset feedback 5, item 3): a clear stretch beside a
         // rapid lies flat: no vertex of an undraped LOD 0 section stands
         // more than 5 cm above the section's centre (the drawn strip only).
@@ -1056,6 +1138,17 @@ void run_water_edge_check(TerrainPreview& preview, const TerrainCheckOptions& op
                     f->store_line(line);
                 }
             }
+            // r12: the white sections there (centre, normal, half widths, soft edge, q, weight, s, piece, break).
+            for (const terrain::WhiteSec& ws : preview.water_white_secs()) {
+                if (std::hypot(ws.x - px, ws.z - pz) <= pr) {
+                    f->store_line("W " + m3(static_cast<double>(ws.x)) + " " + m3(static_cast<double>(ws.z)) + " " + m3(static_cast<double>(ws.lx)) + " " +
+                                  m3(static_cast<double>(ws.lz)) + " " + m3(static_cast<double>(ws.hl)) + " " + m3(static_cast<double>(ws.hr)) + " " +
+                                  m3(static_cast<double>(ws.extra)) + " " + m3(static_cast<double>(ws.q)) + " " + m3(static_cast<double>(ws.w)) + " " +
+                                  m3(static_cast<double>(ws.s)) + " " + num(static_cast<std::int64_t>(ws.piece)) + " " + num(ws.brk ? 1 : 0) + " " + m3(static_cast<double>(ws.lv)) + " " +
+                                  m3(static_cast<double>(ws.hgl)) + " " + m3(static_cast<double>(ws.hgr)) + " " +
+                                  m3(static_cast<double>(terrain::ground_drawn(scene.field, ws.x, ws.z))));
+                }
+            }
             for (float gz = pz - pr; gz <= pz + pr; gz += 0.5f) {
                 for (float gx = px - pr; gx <= px + pr; gx += 0.5f) {
                     f->store_line("G " + m3(static_cast<double>(gx)) + " " + m3(static_cast<double>(gz)) + " " + m3(static_cast<double>(terrain::ground_drawn(scene.field, gx, gz))));
@@ -1092,6 +1185,26 @@ void run_water_edge_check(TerrainPreview& preview, const TerrainCheckOptions& op
     c.check(rep.triangles > 0 && nbad * 200 <= rep.boundary, "T135 " + num(rep.triangles) + " LOD 0 water triangles, " + num(rep.boundary) +
                                                                   " boundary edges: visible (above the ground, alpha over 0.02, no other surface within 3 cm) " +
                                                                   num(nbad) + " (" + kinds + "; at most 1 in 200)");
+    // T137 (r12, headset feedback 8): no boundary edge of the white sheet
+    // stands in the open (its sides, ends and corners go under the ground).
+    // Under other water (a pool, lake or the sea over it) is not in the open.
+    std::int64_t nsheet = 0;
+    std::int64_t sheet_under = 0;
+    godot::String sheet_at;
+    for (const terrain::EdgeViolation& v : rep.bad) {
+        if (v.kind != terrain::EdgeMeshKind::sheet) {
+            continue;
+        }
+        const terrain::WaterModel::Cover wc = m.water_cover(scene.field, v.x, v.z);
+        if (wc.level && *wc.level > v.y && wc.vis > 0.0f) {
+            ++sheet_under;
+            continue;
+        }
+        if (nsheet++ < 6) {
+            sheet_at += " (" + m3(static_cast<double>(v.x)) + " " + m3(static_cast<double>(v.z)) + " " + m3(static_cast<double>(v.above)) + ")";
+        }
+    }
+    c.check(nsheet == 0, "T137 white sheet boundary edges visible in the open: " + num(nsheet) + sheet_at + " (bound 0; under other water " + num(sheet_under) + ")");
 }
 
 void run_water_v3d11_check(TerrainPreview& preview, TerrainChecker& c) {

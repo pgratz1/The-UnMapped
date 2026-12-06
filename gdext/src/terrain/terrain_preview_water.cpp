@@ -621,6 +621,7 @@ void TerrainPreview::water_surface_open() {
             }
         }
         water_counts_.sheet_sections = white_secs_.size();
+        terrain::white_sheet_levels(scene_.field, white_secs_);  // r12: the level of each section, smoothed along the path
         const std::vector<std::vector<std::uint32_t>> sb = terrain::white_sheet_buckets(white_secs_, origin, tiles);
         // r11 (item 2): white water fills the V of its bed, so a stone in the
         // stream stands up by the fill there and shows above it as before.

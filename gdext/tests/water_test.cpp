@@ -1762,6 +1762,7 @@ TEST_CASE("U193 V3D-12 r6.1, r6.2: a steep stream is white, draped and has no be
         }
         WaterMeshData d;
         ribbon_mesh(m, f.drawn, ids, 0, d);
+        white_sheet_levels(f.drawn, d.white_secs);
         REQUIRE(d.section_drape.size() == d.section_first.size());
         REQUIRE(d.white.size() == d.vertex_count());
         REQUIRE(d.edge.size() == d.vertex_count());
@@ -1794,7 +1795,7 @@ TEST_CASE("U193 V3D-12 r6.1, r6.2: a steep stream is white, draped and has no be
                 verts += sh.vertex_count();
                 for (std::size_t v = 0; v < sh.vertex_count(); ++v) {
                     const float gv = ground_drawn(f.drawn, sh.positions[3 * v], sh.positions[3 * v + 2]);
-                    CHECK(sh.positions[3 * v + 1] <= gv + SHEET_LIFT_M + 1e-3f);
+                    CHECK(sh.positions[3 * v + 1] <= gv + SHEET_LIFT_M + sh.fill[v] + 1e-3f);
                     CHECK(sh.positions[3 * v + 1] >= gv - SHEET_DIVE_M - 1e-3f);
                 }
             }
@@ -1847,6 +1848,72 @@ TEST_CASE("U194 V3D-12 r9: the white sheet lies on its ground and passes under i
     CHECK(stone_size(0.5f, 2.0f, 0.0f) == doctest::Approx(0.5f));
     CHECK(stone_size(0.5f, 2.0f, 1.0f) == doctest::Approx(2.0f));
     CHECK(stone_size(0.5f, 2.0f, 0.5f) == doctest::Approx(0.5f + 0.25f * 1.5f));
+}
+
+TEST_CASE("U197 V3D-12 r12: the white sheet is one sheet down a steep, rugged gully") {
+    // A gully falling 0.6 m a metre along +X, with a rugged floor (steps of
+    // up to 1.5 m between the field's vertices) and banks rising 1:1.
+    std::string problem;
+    const Layout L = *layout_for(512, 512, problem);
+    const auto n = static_cast<std::size_t>(L.n);
+    std::vector<float> h(n * n, 0.0f);
+    for (std::size_t j = 0; j < n; ++j) {
+        for (std::size_t i = 0; i < n; ++i) {
+            const float X = L.origin + static_cast<float>(i) * L.spacing;
+            const float Z = L.origin + static_cast<float>(j) * L.spacing;
+            const float rug = static_cast<float>((i * 7 + j * 3) % 4) * 0.5f;
+            h[j * n + i] = 500.0f - 0.6f * X + std::fabs(Z) + rug;
+        }
+    }
+    const GroundField f = coarse_field(L, std::move(h));
+    // Two pieces' runs along it, the second starting on the first's last cross line.
+    std::vector<WhiteSec> secs;
+    for (int part = 0; part < 2; ++part) {
+        for (int k = 0; k <= 40; ++k) {
+            WhiteSec w;
+            w.x = -40.0f + 40.0f * static_cast<float>(part) + static_cast<float>(k);
+            w.lz = -1.0f;
+            w.hl = 2.0f;
+            w.hr = 2.0f;
+            w.extra = 0.5f;
+            w.q = 1.0f;
+            w.w = k == 0 && part == 0 ? 0.0f : 1.0f;
+            w.s = w.x;
+            w.piece = static_cast<std::uint32_t>(part);
+            w.brk = k == 0;
+            secs.push_back(w);
+        }
+    }
+    white_sheet_levels(f, secs);
+    CHECK(secs[40].lv == secs[41].lv);  // the join: one level
+    for (std::size_t k = 1; k < secs.size(); ++k) {
+        if (!secs[k].brk) {
+            CHECK(secs[k].lv < secs[k - 1].lv + 0.5f);  // it falls with the path, no shelf
+        }
+    }
+    const int tiles = static_cast<int>(std::lround(static_cast<float>(L.n) * L.spacing / static_cast<float>(SURFACE_TILE_M)));
+    const auto buckets = white_sheet_buckets(secs, L.origin, tiles);
+    std::vector<WaterMeshData> sheets(buckets.size());
+    std::size_t verts = 0;
+    for (int t = 0; t < tiles * tiles; ++t) {
+        sheets[static_cast<std::size_t>(t)] = white_sheet_tile(f, secs, buckets[static_cast<std::size_t>(t)], {}, t % tiles, t / tiles, L.origin);
+        const WaterMeshData& sh = sheets[static_cast<std::size_t>(t)];
+        verts += sh.vertex_count();
+        for (std::size_t v = 0; v < sh.vertex_count(); ++v) {
+            const float gv = ground_drawn(f, sh.positions[3 * v], sh.positions[3 * v + 2]);
+            CHECK(sh.positions[3 * v + 1] <= gv + SHEET_LIFT_M + sh.fill[v] + 1e-3f);
+            if (sh.edge[v] >= 0.75f) {
+                CHECK(sh.positions[3 * v + 1] < gv);  // the outline goes under the ground
+            }
+        }
+    }
+    CHECK(verts > 0);
+    const SheetJoinReport r = sheet_join_report(f, secs, sheets);
+    CHECK(r.points > 100);
+    CHECK(r.holes == 0);
+    CHECK(r.steps == 0);  // a straight gully: no lip either
+    CHECK(r.mid_points > 0);
+    CHECK(r.bare == 0);
 }
 
 TEST_CASE("U195 V3D-12 r10: a water edge is visible only above the ground, with alpha, and with no surface beside it") {

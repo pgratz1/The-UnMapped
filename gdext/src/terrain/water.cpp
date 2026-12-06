@@ -4,6 +4,7 @@
 #include <charconv>
 #include <cmath>
 #include <cstdio>
+#include <iterator>
 #include <limits>
 #include <map>
 #include <queue>
@@ -3339,6 +3340,31 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
                 }
             }
             auto has = [&](std::size_t i) { return dropped[i] == 0 || under[i] != 0; };
+            // r12 (headset feedback 8): a short clear stretch between two
+            // white ones (a flatter step of a steep gully) is drawn by the
+            // sheet too, so the white water is one sheet along the path, not
+            // two with a strip at its own level, showing the bed, between them.
+            for (std::size_t i = 0, a = ns; i < ns; ++i) {
+                if (!has(i)) {
+                    a = ns;
+                    continue;
+                }
+                if (ws[i] < 0.5f) {
+                    continue;
+                }
+                if (a != ns && i > a + 1 && dist[i] - dist[a] <= SHEET_BRIDGE_M) {
+                    const float bw = std::min(ws[a], ws[i]);
+                    const float bq = SHEET_BRIDGE_Q * std::min(qs[a], qs[i]);
+                    for (std::size_t k = a + 1; k < i; ++k) {
+                        ws[k] = std::max(ws[k], bw);
+                        qs[k] = std::max(qs[k], bq);
+                        if (dropped[k] == 0) {
+                            wf[k] = std::max(wf[k], bw);
+                        }
+                    }
+                }
+                a = i;
+            }
             const float anchor_x = static_cast<float>(p.p[2].x) / 1000.0f;
             const float anchor_z = static_cast<float>(p.p[2].z) / 1000.0f;
             const float base_speed = static_cast<float>(river_speed_mms(p.cls)) / 1000.0f;
@@ -4275,6 +4301,11 @@ SheetSample sheet_sample(std::span<const WhiteSec> secs, std::uint32_t k, float 
     o.hl = std::max(0.05f, A.hl + t * (B.hl - A.hl));
     o.hr = std::max(0.05f, A.hr + t * (B.hr - A.hr));
     o.hit = o.a <= o.h + o.e + SHEET_REACH_M;
+    // r12: the level and the hang on this side.
+    if (A.lv > -1.0e29f && B.lv > -1.0e29f) {
+        o.lv = A.lv + t * (B.lv - A.lv);
+        o.hang = o.off < 0.0f ? A.hgl + t * (B.hgl - A.hgl) : A.hgr + t * (B.hgr - A.hgr);
+    }
     if (o.cap) {
         // r10 (headset feedback 6, item 1): past an end (or inside a bend)
         // the flow coordinates run on in the end's own frame, across and
@@ -4288,59 +4319,193 @@ SheetSample sheet_sample(std::span<const WhiteSec> secs, std::uint32_t k, float 
         const float across = px * lx + pz * lz;
         o.off = across;
         o.s = (t < 0.5f ? A.s : B.s) + along;
+        // r12: past a run's end (not inside a bend) the sheet comes down to
+        // its ground along the path as it does across.
+        const bool run_start = t < 0.5f && A.brk && along < 0.0f;
+        const bool run_end = t >= 0.5f && (static_cast<std::size_t>(k) + 2 >= secs.size() || secs[k + 2].brk) && along > 0.0f;
+        if (run_start || run_end) {
+            o.past = std::fabs(along);
+        }
     }
     return o;
 }
 
-SheetFill sheet_fill(const GroundField& field, const SheetSample& sm) {
-    SheetFill f;
-    // The left side is the one of negative offset (sheet_sample: hl there).
-    const float gl = ground_drawn(field, sm.cx - sm.nx * sm.hl, sm.cz - sm.nz * sm.hl);
-    const float gr = ground_drawn(field, sm.cx + sm.nx * sm.hr, sm.cz + sm.nz * sm.hr);
-    float gmin = std::min(gl, gr);
-    const int n = std::max(1, static_cast<int>(std::ceil((sm.hl + sm.hr) / SHEET_FILL_STEP_M)));
-    for (int i = 1; i < n; ++i) {
-        const float o = -sm.hl + (sm.hl + sm.hr) * static_cast<float>(i) / static_cast<float>(n);
-        gmin = std::min(gmin, ground_drawn(field, sm.cx + sm.nx * o, sm.cz + sm.nz * o));
+void white_sheet_levels(const GroundField& field, std::span<WhiteSec> secs) {
+    const std::size_t n = secs.size();
+    std::vector<float> gmin(n, 0.0f), lraw(n, 0.0f), bank(n, 0.0f), gl(n, 0.0f), gr(n, 0.0f);
+    for (std::size_t k = 0; k < n; ++k) {
+        const WhiteSec& S = secs[k];
+        const float hl = std::max(S.hl, 0.05f);
+        const float hr = std::max(S.hr, 0.05f);
+        const float W = hl + hr;
+        // The left side is the one of negative offset (sheet_sample: hl there).
+        gl[k] = ground_drawn(field, S.x - S.lx * hl, S.z - S.lz * hl);
+        gr[k] = ground_drawn(field, S.x + S.lx * hr, S.z + S.lz * hr);
+        float lo = std::min(gl[k], gr[k]);
+        float mid = -1.0e30f;
+        const int m = std::max(2, static_cast<int>(std::ceil(W / SHEET_FILL_STEP_M)));
+        for (int i = 0; i <= m; ++i) {
+            const float o = -hl + W * static_cast<float>(i) / static_cast<float>(m);
+            const float g = ground_drawn(field, S.x + S.lx * o, S.z + S.lz * o);
+            lo = std::min(lo, g);
+            if (o >= -0.5f * hl && o <= 0.5f * hr) {
+                mid = std::max(mid, g);
+            }
+        }
+        mid = std::max(mid, ground_drawn(field, S.x, S.z));
+        const float bk = std::min(gl[k], gr[k]);
+        const float d11 = std::clamp(bk - lo, 0.0f, std::min(SHEET_FILL_SHARE * W, SHEET_FILL_MAX_M));
+        float L = lo + d11;
+        L = std::max(L, std::min(mid + SHEET_COVER_M, bk + SHEET_HANG_MAX_M));
+        L = std::min(L, lo + std::min(SHEET_DEPTH_MAX_SHARE * W, SHEET_DEPTH_MAX_M));
+        gmin[k] = lo;
+        lraw[k] = L;
+        bank[k] = bk;
     }
-    f.gmin = gmin;
-    const float cap = std::min(SHEET_FILL_SHARE * (sm.hl + sm.hr), SHEET_FILL_MAX_M);
-    f.d = std::clamp(std::min(gl, gr) - gmin, 0.0f, cap);
-    if (f.d < SHEET_FILL_MIN_M) {
-        f.d = 0.0f;
+    // Neighbours along each run; a run that ends where another piece's run
+    // starts (the same cross line) runs on into it.
+    constexpr std::size_t NONE = static_cast<std::size_t>(-1);
+    std::vector<std::size_t> prev(n, NONE), next(n, NONE), twin(n, NONE);
+    auto key = [&](std::size_t k) { return std::make_pair(std::llround(static_cast<double>(secs[k].x) * 50.0), std::llround(static_cast<double>(secs[k].z) * 50.0)); };
+    std::vector<std::pair<std::pair<long long, long long>, std::size_t>> starts;
+    for (std::size_t k = 0; k < n; ++k) {
+        if (k > 0 && !secs[k].brk) {
+            prev[k] = k - 1;
+            next[k - 1] = k;
+        }
+        if (secs[k].brk) {
+            starts.emplace_back(key(k), k);
+        }
     }
-    return f;
+    std::sort(starts.begin(), starts.end());
+    for (std::size_t k = 0; k < n; ++k) {
+        if (k + 1 < n && !secs[k + 1].brk) {
+            continue;  // not a run's end
+        }
+        const auto kk = key(k);
+        const auto it = std::lower_bound(starts.begin(), starts.end(), std::make_pair(kk, std::size_t{0}));
+        if (it == starts.end() || it->first != kk || it->second == k) {
+            continue;
+        }
+        const std::size_t j = it->second;
+        twin[k] = j;
+        if (twin[j] == NONE) {
+            twin[j] = k;
+        }
+        if (k > 0 && prev[k] != NONE && prev[j] == NONE) {
+            prev[j] = prev[k];
+        }
+        if (next[j] != NONE && next[k] == NONE) {
+            next[k] = next[j];
+        }
+    }
+    std::vector<float> D(n), M(n);
+    for (std::size_t k = 0; k < n; ++k) {
+        D[k] = lraw[k] - gmin[k];
+    }
+    // Smoothed along the run: the extreme over five sections, then 1-2-1
+    // twice, so the result is never on the wrong side of the section's own.
+    auto smooth = [&](const std::vector<float>& in, bool up) {
+        std::vector<float> out(n);
+        for (std::size_t k = 0; k < n; ++k) {
+            float v = in[k];
+            for (std::size_t j = prev[k], c = 0; j != NONE && c < 2; j = prev[j], ++c) {
+                v = up ? std::max(v, in[j]) : std::min(v, in[j]);
+            }
+            for (std::size_t j = next[k], c = 0; j != NONE && c < 2; j = next[j], ++c) {
+                v = up ? std::max(v, in[j]) : std::min(v, in[j]);
+            }
+            out[k] = v;
+        }
+        for (int pass = 0; pass < 2; ++pass) {
+            std::vector<float> S(n);
+            for (std::size_t k = 0; k < n; ++k) {
+                const float mp = prev[k] != NONE ? out[prev[k]] : out[k];
+                const float mn = next[k] != NONE ? out[next[k]] : out[k];
+                S[k] = 0.25f * (mp + 2.0f * out[k] + mn);
+            }
+            out.swap(S);
+        }
+        return out;
+    };
+    // The depth over the low point, smoothed up; the ceiling (the lower
+    // bank + the hang, or the section's own level where that is higher) as
+    // a level, smoothed down.
+    std::vector<float> C(n);
+    for (std::size_t k = 0; k < n; ++k) {
+        C[k] = std::max(lraw[k], bank[k] + SHEET_HANG_MAX_M);
+    }
+    M = smooth(D, true);
+    C = smooth(C, false);
+    std::vector<float> lv(n);
+    for (std::size_t k = 0; k < n; ++k) {
+        lv[k] = std::max(std::min(gmin[k] + M[k], C[k]), lraw[k]);
+    }
+    // No hump: a level more than SHEET_HUMP_M over the mean of its two
+    // neighbours comes down to it (the middle's floor still covers the bed).
+    for (int pass = 0; pass < 2; ++pass) {
+        std::vector<float> o = lv;
+        for (std::size_t k = 0; k < n; ++k) {
+            if (prev[k] != NONE && next[k] != NONE) {
+                o[k] = std::min(lv[k], 0.5f * (lv[prev[k]] + lv[next[k]]) + SHEET_HUMP_M);
+            }
+        }
+        lv.swap(o);
+    }
+    for (std::size_t k = 0; k < n; ++k) {
+        if (twin[k] != NONE) {
+            const float L = std::max(lv[k], lv[twin[k]]);
+            lv[k] = L;
+            lv[twin[k]] = L;
+        }
+    }
+    for (std::size_t k = 0; k < n; ++k) {
+        secs[k].lv = lv[k];
+        secs[k].hgl = std::max(0.0f, lv[k] - gl[k]);
+        secs[k].hgr = std::max(0.0f, lv[k] - gr[k]);
+    }
 }
 
 SheetVertex sheet_vertex(const GroundField& field, const SheetSample& sm, float X, float Z) {
     SheetVertex v;
     const float g = ground_drawn(field, X, Z);
-    v.y = g + sheet_offset(sm.a, sm.h, sm.e);
     v.edge = sm.edge;
-    const SheetFill f = sheet_fill(field, sm);
-    if (!(f.d > 0.0f)) {
+    if (!(sm.lv > -1.0e29f)) {
+        v.y = g + sheet_offset(sm.a, sm.h, sm.e);
         return v;
     }
+    // The level over this vertex's ground; under its ground at 1:2.
+    const float u = sm.lv - g;
+    float t = u >= 0.0f ? u + SHEET_LIFT_M : std::max(-SHEET_DIVE_M, SHEET_LIFT_M + 2.0f * u);
+    // The middle half of the width is never bare.
+    const float m0 = 0.5f * sm.h + SHEET_FLOOR_OUT_M;
+    const float m1 = m0 + 0.5f;
+    const float floor_t = sm.a <= m0 ? SHEET_LIFT_M : SHEET_LIFT_M - (SHEET_LIFT_M + SHEET_DIVE_M) * (sm.a - m0) / std::max(m1 - m0, 0.05f);
+    t = std::max(t, floor_t);
+    // Down to the ground past the width, further where the level hangs over the bank.
+    const float hang = std::clamp(sm.hang, 0.0f, SHEET_HANG_MAX_M + 0.15f);
     const float a0 = sm.h - SHEET_FALL_IN_M;
-    const float a1 = sm.h + SHEET_MEET * sm.e;
-    const float phi = sm.a <= a0 ? 1.0f : std::clamp(1.0f - (sm.a - a0) / std::max(a1 - a0, 0.05f), 0.0f, 1.0f);
-    // The fill's level: d over the V's floor. A vertex between sections whose
-    // ground lies below the section's floor (the path falls) takes its own
-    // ground as the floor, so the surface follows the fall instead of
-    // standing over it; up the V's sides the level stays and the edge dives.
-    const float top = std::min(g, f.gmin) + f.d + SHEET_LIFT_M;
-    const float local = std::clamp(top - SHEET_LIFT_M - g, 0.0f, f.d);
-    float y = v.y + phi * std::max(0.0f, top - v.y);
-    // Never over the top where the ground stands over it: the edge goes
-    // into the bank at the fill's level instead of climbing it.
-    y = std::min(y, std::max(top, g - SHEET_DIVE_M));
-    v.y = y;
-    v.fill = phi * local;
-    if (phi > 0.0f) {
-        // Where the fill meets a bank the water's edge is ragged and foamy
-        // (below 0.75, the edge of the strip proper).
-        const float r = g - f.gmin;
-        v.edge = std::max(v.edge, 0.72f * smoothstep01(0.6f * f.d, f.d + SHEET_LIFT_M, r));
+    const float base = SHEET_FALL_IN_M + SHEET_MEET * sm.e;
+    const float span = std::max(base, SHEET_FALL_SLOPE * hang);
+    if (sm.a > a0) {
+        t = std::min(t, std::max(-SHEET_DIVE_M, (SHEET_LIFT_M + hang) * (1.0f - (sm.a - a0) / span)));
+    }
+    if (sm.past > 0.0f) {
+        // Past a run's end, along the path the same way.
+        const float he = std::clamp(sm.lv - ground_drawn(field, sm.cx, sm.cz), 0.0f, SHEET_HANG_MAX_M + 0.15f);
+        const float span_e = std::max(base, SHEET_FALL_SLOPE * he);
+        t = std::min(t, std::max(-SHEET_DIVE_M, (SHEET_LIFT_M + he) * (1.0f - sm.past / span_e)));
+    }
+    v.y = g + t;
+    v.fill = std::max(0.0f, t - SHEET_LIFT_M);
+    if (sm.a > sm.h) {
+        // The edge value reaches 0.75 only past where the sheet meets the ground.
+        const float e_eff = std::max(sm.e, 2.0f * (a0 + span - sm.h) + 0.05f);
+        v.edge = 0.5f + 0.5f * std::min(1.0f, (sm.a - sm.h) / e_eff);
+    } else {
+        // Where the water meets a bank or runs thin over a rock: ragged and
+        // foamy (below 0.75, the edge of the strip proper).
+        v.edge = std::max(v.edge, 0.72f * (1.0f - smoothstep01(0.0f, 0.25f, u)));
     }
     return v;
 }
@@ -4482,6 +4647,62 @@ WaterMeshData white_sheet_tile(const GroundField& field, std::span<const WhiteSe
     }
     std::sort(cellv.begin(), cellv.end());
     cellv.erase(std::unique(cellv.begin(), cellv.end()), cellv.end());
+    // r12 (headset feedback 8): the outline never stands in the open: a
+    // cell is also drawn beside a corner that stands over its ground (a run's
+    // end at weight 0, a level hanging over a bank), up to three rings out.
+    {
+        std::vector<float> above(keys.size(), std::numeric_limits<float>::quiet_NaN());
+        auto stands = [&](std::uint64_t key) {
+            const auto it = std::lower_bound(keys.begin(), keys.end(), key);
+            if (it == keys.end() || *it != key) {
+                return false;
+            }
+            const auto v = static_cast<std::size_t>(it - keys.begin());
+            if (std::isnan(above[v])) {
+                const auto i = static_cast<std::int64_t>(key % static_cast<std::uint64_t>(kw));
+                const auto j = static_cast<std::int64_t>(key / static_cast<std::uint64_t>(kw));
+                const float X = L.origin + static_cast<float>(i) * sub;
+                const float Z = L.origin + static_cast<float>(j) * sub;
+                above[v] = sheet_vertex(field, best[v], X, Z).y - ground_drawn(field, X, Z);
+            }
+            return above[v] > 0.0f;
+        };
+        auto has_all = [&](std::uint64_t c) {
+            for (const std::uint64_t k : {c, c + 1, c + static_cast<std::uint64_t>(kw), c + static_cast<std::uint64_t>(kw) + 1}) {
+                if (!std::binary_search(keys.begin(), keys.end(), k)) {
+                    return false;
+                }
+            }
+            return true;
+        };
+        std::vector<std::uint64_t> ring = cellv;
+        for (int pass = 0; pass < 3 && !ring.empty(); ++pass) {
+            std::vector<std::uint64_t> add;
+            for (const std::uint64_t c : ring) {
+                for (const std::uint64_t k : {c, c + 1, c + static_cast<std::uint64_t>(kw), c + static_cast<std::uint64_t>(kw) + 1}) {
+                    if (!stands(k)) {
+                        continue;
+                    }
+                    const auto i = static_cast<std::int64_t>(k % static_cast<std::uint64_t>(kw));
+                    const auto j = static_cast<std::int64_t>(k / static_cast<std::uint64_t>(kw));
+                    for (std::int64_t cj = j - 1; cj <= j; ++cj) {
+                        for (std::int64_t ci = i - 1; ci <= i; ++ci) {
+                            const auto nc = static_cast<std::uint64_t>(cj * kw + ci);
+                            if (ci >= ci0 && ci <= ci1 && cj >= cj0 && cj <= cj1 && !std::binary_search(cellv.begin(), cellv.end(), nc) && has_all(nc)) {
+                                add.push_back(nc);
+                            }
+                        }
+                    }
+                }
+            }
+            std::sort(add.begin(), add.end());
+            add.erase(std::unique(add.begin(), add.end()), add.end());
+            std::vector<std::uint64_t> merged;
+            std::merge(cellv.begin(), cellv.end(), add.begin(), add.end(), std::back_inserter(merged));
+            cellv.swap(merged);
+            ring.swap(add);
+        }
+    }
     // Stones in the stream: foam round them (a grid of 8 m cells over the tile).
     constexpr float SC = 8.0f;
     constexpr int SG = SURFACE_TILE_M / 8 + 2;
@@ -4559,6 +4780,144 @@ WaterMeshData white_sheet_tile(const GroundField& field, std::span<const WhiteSe
         tri(out.indices, out.positions, static_cast<std::uint32_t>(v00), static_cast<std::uint32_t>(v11), static_cast<std::uint32_t>(v01));
     }
     return out;
+}
+
+SheetJoinReport sheet_join_report(const GroundField& field, std::span<const WhiteSec> secs, std::span<const WaterMeshData> sheets) {
+    SheetJoinReport r;
+    const Layout& L = field.layout;
+    if (field.heights.empty() || L.n < 2 || !(L.spacing > 0.0f)) {
+        return r;
+    }
+    const int n = std::max(1, static_cast<int>(std::lround(L.spacing / WHITE_SUB_M)));
+    const float sub = L.spacing / static_cast<float>(n);
+    auto ij = [&](float X, float Z) {
+        return std::make_pair(static_cast<std::int64_t>(std::lround((X - L.origin) / sub)), static_cast<std::int64_t>(std::lround((Z - L.origin) / sub)));
+    };
+    auto pack = [](std::int64_t i, std::int64_t j) { return (static_cast<std::uint64_t>(j) << 32) | static_cast<std::uint64_t>(i); };
+    // Every sheet vertex (the highest where tiles share one) and every cell drawn.
+    std::vector<std::pair<std::uint64_t, float>> verts;
+    std::vector<std::uint64_t> cells;
+    for (const WaterMeshData& sh : sheets) {
+        for (std::size_t v = 0; v < sh.vertex_count(); ++v) {
+            const auto [i, j] = ij(sh.positions[3 * v], sh.positions[3 * v + 2]);
+            verts.emplace_back(pack(i, j), sh.positions[3 * v + 1]);
+        }
+        for (std::size_t t = 0; t + 2 < sh.indices.size(); t += 3) {
+            std::int64_t i0 = INT64_MAX, j0 = INT64_MAX;
+            for (int e = 0; e < 3; ++e) {
+                const std::uint32_t v = sh.indices[t + static_cast<std::size_t>(e)];
+                const auto [i, j] = ij(sh.positions[3 * v], sh.positions[3 * v + 2]);
+                i0 = std::min(i0, i);
+                j0 = std::min(j0, j);
+            }
+            cells.push_back(pack(i0, j0));
+        }
+    }
+    std::sort(verts.begin(), verts.end());
+    std::sort(cells.begin(), cells.end());
+    cells.erase(std::unique(cells.begin(), cells.end()), cells.end());
+    auto vy = [&](std::int64_t i, std::int64_t j) -> std::optional<float> {
+        const std::uint64_t k = pack(i, j);
+        auto it = std::lower_bound(verts.begin(), verts.end(), std::make_pair(k, -1.0e30f));
+        if (it == verts.end() || it->first != k) {
+            return std::nullopt;
+        }
+        return it->second;
+    };
+    // The surface at (X, Z) on the drawn triangle (diagonal (i, j) to (i + 1, j + 1)).
+    auto surface = [&](float X, float Z) -> std::optional<float> {
+        const float fx = (X - L.origin) / sub;
+        const float fz = (Z - L.origin) / sub;
+        const auto i = static_cast<std::int64_t>(std::floor(fx));
+        const auto j = static_cast<std::int64_t>(std::floor(fz));
+        if (!std::binary_search(cells.begin(), cells.end(), pack(i, j))) {
+            return std::nullopt;
+        }
+        const auto y00 = vy(i, j), y10 = vy(i + 1, j), y01 = vy(i, j + 1), y11 = vy(i + 1, j + 1);
+        if (!y00 || !y10 || !y01 || !y11) {
+            return std::nullopt;
+        }
+        const float a = fx - static_cast<float>(i);
+        const float b = fz - static_cast<float>(j);
+        return a >= b ? *y00 + a * (*y10 - *y00) + b * (*y11 - *y10) : *y00 + b * (*y01 - *y00) + a * (*y11 - *y01);
+    };
+    for (std::size_t k = 0; k + 1 < secs.size(); ++k) {
+        const WhiteSec& A = secs[k];
+        const WhiteSec& B = secs[k + 1];
+        if (B.brk) {
+            continue;
+        }
+        const float len = std::hypot(B.x - A.x, B.z - A.z);
+        const int steps = std::max(1, static_cast<int>(std::ceil(len / 0.5f)));
+        bool have = false;
+        float py = 0.0f, pg = 0.0f;
+        for (int s = 0; s <= steps; ++s) {
+            const float t = static_cast<float>(s) / static_cast<float>(steps);
+            const float w = A.w + t * (B.w - A.w);
+            if (w < 0.5f) {
+                have = false;
+                continue;
+            }
+            const float cx = A.x + t * (B.x - A.x);
+            const float cz = A.z + t * (B.z - A.z);
+            float lx = A.lx + t * (B.lx - A.lx);
+            float lz = A.lz + t * (B.lz - A.lz);
+            const float ll = std::hypot(lx, lz);
+            if (ll > 1e-6f) {
+                lx /= ll;
+                lz /= ll;
+            }
+            ++r.points;
+            const std::optional<float> y = surface(cx, cz);
+            const float g = ground_drawn(field, cx, cz);
+            if (!y) {
+                if (r.holes++ == 0) {
+                    r.hole_x = cx;
+                    r.hole_z = cz;
+                }
+                have = false;
+                continue;
+            }
+            if (have) {
+                const float st = std::fabs(*y - py) - std::fabs(g - pg);
+                if (st > SHEET_STEP_TOL_M) {
+                    ++r.steps;
+                }
+                if (st > r.worst_step) {
+                    r.worst_step = st;
+                    r.step_x = cx;
+                    r.step_z = cz;
+                }
+            }
+            have = true;
+            py = *y;
+            pg = g;
+            // The middle half of the width.
+            const float hl = A.hl + t * (B.hl - A.hl);
+            const float hr = A.hr + t * (B.hr - A.hr);
+            const int m = std::max(1, static_cast<int>(std::ceil(0.5f * (hl + hr) / 0.25f)));
+            for (int i = 0; i <= m; ++i) {
+                const float o = -0.5f * hl + 0.5f * (hl + hr) * static_cast<float>(i) / static_cast<float>(m);
+                if ((o < 0.0f ? hl : hr) < 1.0f) {
+                    continue;  // narrower than the mesh resolves
+                }
+                const float X = cx + lx * o;
+                const float Z = cz + lz * o;
+                ++r.mid_points;
+                const std::optional<float> ys = surface(X, Z);
+                const float gm = ground_drawn(field, X, Z);
+                const float under = ys ? gm - *ys : 1.0f;
+                if (under > 0.0f) {
+                    if (r.bare++ == 0 || under > r.worst_bare) {
+                        r.worst_bare = under;
+                        r.bare_x = X;
+                        r.bare_z = Z;
+                    }
+                }
+            }
+        }
+    }
+    return r;
 }
 
 // --- Filter -------------------------------------------------------------------------------

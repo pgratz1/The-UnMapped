@@ -581,6 +581,12 @@ struct WhiteSec {
     float kind = 4.0f;
     std::uint32_t piece = 0;
     bool brk = true;
+    // r12 (headset feedback 8): the sheet's water level at this cross line
+    // and how far it stands over the ground at each half width (m), set by
+    // white_sheet_levels; lv -inf: no level (the sheet lies on its ground).
+    float lv = -1.0e30f;
+    float hgl = 0.0f;
+    float hgr = 0.0f;
 };
 
 struct WaterMeshData {
@@ -1034,30 +1040,53 @@ struct SheetSample {
     float hr = 0.0f;
     bool hit = false;
     bool cap = false;  // between no two cross lines: measured from the nearer end (shape only, never marks a cell)
+    // r12: the level at t, the hang over the ground at this side's half
+    // width, and past a run's end how far beyond its cross line (else 0)
+    // with the end's depth over its low point.
+    float lv = -1.0e30f;
+    float hang = 0.0f;
+    float past = 0.0f;
+    float end_d = 0.0f;
 };
 [[nodiscard]] SheetSample sheet_sample(std::span<const WhiteSec> secs, std::uint32_t k, float X, float Z);
-// r11 (headset feedback 7, item 2): white water fills the V of its bed. At
-// a cross line (the sample's centre and normal), the bed's low point gmin
-// (the lowest drawn ground across the width, sampled every SHEET_FILL_STEP_M)
-// and the lower bank at the two half widths give the fill depth d =
-// clamp(bank - gmin, 0, min(SHEET_FILL_SHARE (hl + hr), SHEET_FILL_MAX_M)); the
-// sheet's top is gmin + d + SHEET_LIFT_M, level across. d 0: no fill.
+// r12 (headset feedback 8; r11 item 2 filled each cross line level on its
+// own, so along a steep, rugged path the stretches stood as shelves with the
+// bed showing between them, and the level edge stood out of uneven banks).
+// The level of each white section (white_sheet_levels): over the bed's low
+// point gmin by the r11 fill d (the lower bank, at most 0.3 of the width and
+// 1 m), raised to cover the highest ground of the middle half of the width
+// by SHEET_COVER_M, but not more than SHEET_HANG_MAX_M over the lower bank;
+// at most SHEET_DEPTH_MAX_SHARE of the width and SHEET_DEPTH_MAX_M over
+// gmin. The depth over gmin is smoothed along each run (a maximum over three
+// sections, then 1-2-1), so it is never less than the section's own; the
+// sections where one piece's run meets the next take the higher level of the
+// two; a level more than SHEET_HUMP_M over the mean of its neighbours is
+// lowered to that (twice). Between cross lines the level is interpolated, so
+// the surface slopes with the path and never forms a step.
 inline constexpr float SHEET_FILL_SHARE = 0.3f;
 inline constexpr float SHEET_FILL_MAX_M = 1.0f;
-inline constexpr float SHEET_FILL_MIN_M = 0.05f;
-inline constexpr float SHEET_FILL_STEP_M = 0.5f;
-struct SheetFill {
-    float gmin = 0.0f;
-    float d = 0.0f;
-    [[nodiscard]] float top() const noexcept { return gmin + d + SHEET_LIFT_M; }
-};
-[[nodiscard]] SheetFill sheet_fill(const GroundField& field, const SheetSample& sm);
-// The sheet vertex at (X, Z) for its sample: its height and edge value. The
-// r9 profile (ground + sheet_offset) is raised to the fill's top inside the
-// width (full to h - SHEET_FALL_IN_M, none from h + SHEET_MEET e) and never
-// stands over the top where the ground does (there it goes under the
-// ground), so its edges do not climb the banks. fill_out: the depth the
-// vertex may stand over its ground beyond the lift (0 outside the fill).
+inline constexpr float SHEET_FILL_STEP_M = 0.25f;
+inline constexpr float SHEET_COVER_M = 0.12f;
+inline constexpr float SHEET_HANG_MAX_M = 0.45f;
+inline constexpr float SHEET_DEPTH_MAX_SHARE = 0.6f;
+inline constexpr float SHEET_DEPTH_MAX_M = 1.6f;
+inline constexpr float SHEET_FALL_SLOPE = 1.5f;  // past the width the sheet falls to the ground at 1:this over its hang
+inline constexpr float SHEET_FLOOR_OUT_M = 0.75f;  // the floor reaches this far past the middle half (a cell's reach), then falls to the dive over 0.5 m
+inline constexpr float SHEET_HUMP_M = 0.12f;      // a level at most this over the mean of its neighbours along the run
+inline constexpr float SHEET_BRIDGE_M = 24.0f;   // a clear stretch this long or shorter between two white ones is sheet
+inline constexpr float SHEET_BRIDGE_Q = 0.7f;    // the bridged stretch's white share: this times the lower of the two
+void white_sheet_levels(const GroundField& field, std::span<WhiteSec> secs);
+// The sheet vertex at (X, Z) for its sample: its height and edge value. With
+// u = level - ground: where u >= 0 the surface is the level (+ the lift);
+// where the ground stands over the level the sheet goes under it at 1:2, so
+// the water's edge follows the ground's contour, except in the middle half
+// of the width and SHEET_FLOOR_OUT_M beyond, where it never lies under its
+// ground + the lift (the floor then falls off to the dive over 0.5 m). From h -
+// SHEET_FALL_IN_M it comes down to its ground linearly, reaching it at h +
+// SHEET_MEET e or, where the level hangs over the bank, SHEET_FALL_SLOPE
+// times the hang further in, and on down to -SHEET_DIVE_M; past a run's end
+// it comes down the same way along the path. fill: how far the vertex
+// stands over its ground beyond the lift.
 struct SheetVertex {
     float y = 0.0f;
     float edge = 0.0f;
@@ -1073,6 +1102,27 @@ struct SheetVertex {
 // stones: the stones in the stream (foam round them, COLOR.b).
 [[nodiscard]] WaterMeshData white_sheet_tile(const GroundField& field, std::span<const WhiteSec> secs, std::span<const std::uint32_t> segs,
                                              std::span<const WaterStone> stones, int tx, int tz, float origin);
+
+// r12 (T136): the white sheet along its runs. Along the centre line of every
+// segment where the weight is 0.5 or more, every 0.5 m: a point no sheet cell
+// covers (a hole), a step (the surface changes by more than the ground does
+// plus SHEET_STEP_TOL_M between two such points), and across the middle half
+// of the width every 0.25 m, a point whose ground stands over the surface
+// (where that half width is 1 m or more: the sheet is a 1 m mesh). T136
+// gates holes and bare points at 0 and reports the steps.
+// sheets: the meshes of every surface tile (white_sheet_tile).
+inline constexpr float SHEET_STEP_TOL_M = 0.25f;
+struct SheetJoinReport {
+    std::int64_t points = 0;
+    std::int64_t holes = 0;
+    std::int64_t steps = 0;
+    std::int64_t mid_points = 0;
+    std::int64_t bare = 0;
+    float worst_step = 0.0f;
+    float worst_bare = 0.0f;
+    float hole_x = 0.0f, hole_z = 0.0f, step_x = 0.0f, step_z = 0.0f, bare_x = 0.0f, bare_z = 0.0f;
+};
+[[nodiscard]] SheetJoinReport sheet_join_report(const GroundField& field, std::span<const WhiteSec> secs, std::span<const WaterMeshData> sheets);
 
 // --- What stays out of the water (4.3) -----------------------------------------------------
 
