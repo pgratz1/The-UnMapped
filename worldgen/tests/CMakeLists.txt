@@ -653,6 +653,16 @@ target_sources(worldgen-tests PRIVATE
     history/history_guilds_property_c_test.cpp
     history/history_guilds_property_d_test.cpp
 )
+# FA-03a guild follow-ups (docs/specs/fa-03a-guild-followups.md r1, 7): data, templates, reader (G10, G11, G13), report
+# (H28) and the golden file fa-03a-guilds.txt (formula vectors run now) in one file; the property file in two parts by
+# seed range (a: guilds-small, guilds-forced, the neutral and resume cases; b: shipped, threads, I0). Names and the
+# switch are in history/fa_03a_api.hpp (UNMAPPED_FA03A_API and generator 0.38.0; until then the cases that need 0.38.0
+# return at their start). Slow cases in the suite "guilds-fa03a-slow" (run by slow-guilds-fa03a).
+target_sources(worldgen-tests PRIVATE
+    history/history_guilds_fa03a_test.cpp
+    history/history_guilds_fa03a_property_test.cpp
+    history/history_guilds_fa03a_property_b_test.cpp
+)
 # Conflict balance (spec P3-09, generator 0.18.0; P3-06 r9 20, P3-05 r8 21,
 # P3-01 r9 3.2, P3-07 r8 21): the 0.18.0 data and kinds 32 and 33, the [stats]
 # keys of P3-07 r8 21.5 and the weariness check on hand-made logs, the seams
@@ -863,6 +873,9 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD guilds-property-b 60 "*history_guilds_property_b_test.cpp"
     SHARD guilds-property-c 60 "*history_guilds_property_c_test.cpp"
     SHARD guilds-property-d 60 "*history_guilds_property_d_test.cpp"
+    SHARD guilds-fa03a 60 "*history_guilds_fa03a_test.cpp"
+    SHARD guilds-fa03a-property-a 80 "*history_guilds_fa03a_property_test.cpp"
+    SHARD guilds-fa03a-property-b 80 "*history_guilds_fa03a_property_b_test.cpp"
     REST other 13
     # The *-slow suites (label slow; ctest --preset <p>-slow). Costs: seconds
     # per file group under linux-gcc-release, measured 2026-11-21 at 0.18.0
@@ -895,5 +908,6 @@ unmapped_add_doctest_shards(worldgen-tests
     SLOW slow-faiths 600 "*-slow" "*history_faiths_*"
     SLOW slow-guilds 500 "guilds-slow" "*history_guilds_*"
     SLOW slow-guilds-b 450 "guilds-b-slow" "*history_guilds_*"
+    SLOW slow-guilds-fa03a 600 "guilds-fa03a-slow" "*history_guilds_fa03a_*"
     SLOW_REST slow-other 10 "*-slow"
 )

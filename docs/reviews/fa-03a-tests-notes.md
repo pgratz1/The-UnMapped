@@ -84,6 +84,9 @@ files (R-T11).
 
 ## For integration (in this order)
 
+On this branch alone (0.37.0 engine) the fixture files are already 0.38.0's, so FA-03's fixture-based cases fail by
+design (the 0.37.0 loader meets `drive_ppm`; `fa-03-guilds.txt`'s fixture lines are 0.37.0's until re-recorded).
+
 1. game/data at 0.38.0 (3.1 to 3.3; mind R-T13). Re-run `fa_03_guilds_reference.py fixtures` (follows a
    recalibration) and `golden-038`; define `UNMAPPED_FA03A_API`; add "h27-v19" and "h28-v19" to
    `hrtest::fixture_names()`; bind `six_definitions_problem()` (1.8).
