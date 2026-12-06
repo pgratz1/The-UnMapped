@@ -4,6 +4,21 @@ This file holds the detail of every merged stage of The Unmapped, newest first. 
 
 Entries are headed by the generator version where the stage changed the world, or by the date and stage name where it did not. The text of each entry is the stage's record from the README's former Status and Timeline sections.
 
+## 0.37.0 (2026-12-06): FA-03 the six guilds
+
+- FA-03 merged on 2026-12-06 (generator 0.37.0, schema 18, history report format v18). It is the third sub-stage of the factions stage, with the rules Paul decided on 2026-12-04 (Q-FA-03-1 to 7).
+- Every world now founds six guilds in its history: a company of arms and a college of mages (good and neutral peoples), a war band and a dark college (evil peoples), and a thieves' guild and an assassins' guild (both sides, hidden). Each is founded by a figure already in the chronicle where one fits (a general, a tower's caster, an exile, a forsworn hero, a Butcher) and otherwise by a new founder of record. Names come from emblem lists per culture ("The White Hart Company", "The House of the Black Lily").
+- A guild has a mother house (a site on the map) and opens chapters: in its own realm, along trade, alliance and vassal links, by word, and at a court's capital. Every standing capital holds the guilds of its side at the end of history.
+- A realm may, rarely, drive a guild out (`guild_driven_out`); the guild is barred from it for 300 years, which P6's quest hooks can use. A guild that loses its mother house moves it (`guild_house_moved`). Guilds never end and change no other rule of history.
+- Founding windows are those Paul accepted: each opens at 20% of history and closes at 65% to 80%, so guilds are old institutions by the present and none is founded after about year 4825 of 6000.
+- Schema 18 adds the table `guild_kind`, the column `faction.subkind`, site kind 8 (guild house), figure role 9 (founder) and the relation kind `chapter`. Event kinds 132 to 135, eight new streams (150). The report gains the `[guilds]` block and `guilds:` lines per realm. The cross-compiler check gains an eighteenth case, `fa-guilds-renegade-1024` (seed 6).
+- Tests: the guild reference replays a whole world with guilds on (0 differences on 60 worlds), so every older test and golden runs on worlds with guilds, as Paul decided on 2026-12-05.
+- On 200 default worlds: six guilds in every world; a general founds 68% of the martial guilds and a caster 55% of the colleges; 41% of guilds have a founder of record; chapters median 78 and 75.5; guild events median 97 and 95.5 (at most 214); a driving-out in 29% and 35% of worlds; a house move in 65% and 68%. Wars (median 25 and 27), standing settlements and generation time are unchanged; repeated battles are down to 0.82 per thousand.
+- Viewer: a Factions tab listing each guild with its founder, house and chapters; guild houses as markers with their own box and hover text; a settlement's hover text names its guilds; headless checks K0 to K2, M22 and B20. The check worlds were re-picked (seeds 93, 61, 90 and 54), and the terrain check uses seed 43.
+- Missed and carried to FA-05: betrayals at 22.1% of ended alliances (bound 20%); a largest bloc of 700 per mille in one world of 200 (soft bound 620; the hard bound 800 holds).
+- Open for a follow-up stage FA-03a: foundings by a founder of record read bare and bunch near four years; a driving-out names no town; whether heroes should found the martial guilds again (Q-FA-03-8).
+- Reviews: `docs/reviews/fa-03-guilds-audit.md` (pass, four advisories), `-validation.md` (pass on both passes), `-world-critic.md` (acceptable to merge, with notes), `fa-03-calibration.md` (with the recalibration inside Paul's windows).
+
 ## 0.36.0 (2026-12-04): FA-02 faiths
 
 - FA-02 merged on 2026-12-04 (generator 0.36.0, schema 17, history report format v17). It is the second sub-stage of the factions stage, with the rules Paul decided on 2026-12-03 (Q-FA-02-1 to 4).
