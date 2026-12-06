@@ -96,6 +96,16 @@ string(FIND "${_cmd2}" "--relief 0.4" _at2)
 if(_at LESS 0 OR NOT _at2 LESS 0)
     message(FATAL_ERROR "T126 an explicit --relief must win: '${_cmd2}'")
 endif()
+# The frame trace: on by default, beside the log (out/vr/<stamp>.trace, the
+# log's stem), after the caller's options; --no-trace leaves it out.
+if(NOT _cmd MATCHES " --relief 0\\.4 --trace [^ ]*/out/vr/[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9]\\.trace$")
+    message(FATAL_ERROR "trace: the command '${_cmd}' lacks --trace <root>/out/vr/<stamp>.trace at its end")
+endif()
+dry_run("no trace" 0 "XR_RUNTIME_JSON=${WORK_DIR}/active_runtime.json" "${SCRIPT}" --build-dir "${BUILD_DIR}" --dry-run --no-trace
+    "${WORK_DIR}/world.db")
+if(NOT RUN_TEXT MATCHES "vr_view.sh: command:[^\n]* --vr " OR RUN_TEXT MATCHES " --trace ")
+    message(FATAL_ERROR "trace: --no-trace must leave --trace out: ${RUN_TEXT}")
+endif()
 find_program(_smi nvidia-smi)
 string(FIND "${_cmd}" "__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia __VK_LAYER_NV_optimus=NVIDIA_only" _nv)
 if(_smi AND _nv LESS 0)

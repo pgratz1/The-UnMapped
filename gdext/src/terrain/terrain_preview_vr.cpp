@@ -205,6 +205,13 @@ void TerrainPreview::vr_start() {
                 vr_test_tour_frames_.push_back(static_cast<int>(tours[i].to_int()));
             }
         }
+        // Test only (the frame trace): UNMAPPED_VR_TEST_LOOK=<amplitude deg>,<deg/s>.
+        const godot::PackedStringArray look = godot::OS::get_singleton()->get_environment("UNMAPPED_VR_TEST_LOOK").split(",", false);
+        if (look.size() == 2 && look[0].is_valid_float() && look[1].is_valid_float()) {
+            vr_test_look_amp_ = std::clamp(look[0].to_float(), 0.0, 180.0);
+            vr_test_look_rate_ = std::clamp(look[1].to_float(), 0.0, 1000.0);
+            godot::UtilityFunctions::print("TerrainPreview: vr: [test: the view swings +-", vr_test_look_amp_, " deg at ", vr_test_look_rate_, " deg/s]");
+        }
         vr_test_shot_frames_.clear();
         const godot::PackedStringArray shots = godot::OS::get_singleton()->get_environment("UNMAPPED_VR_TEST_SHOT").split(",", false);
         for (int64_t i = 0; i < shots.size(); ++i) {
@@ -227,6 +234,9 @@ void TerrainPreview::vr_start() {
             }
         }
         const bool first = vr_first_rendered_.load();
+        if (trace_) {
+            trace_->emergency_flush(500);  // the trace so far, before the process ends
+        }
         const std::string report = terrain::vr_hang_report(terrain::vr_watchdog_timeout_ms(first), summary, vr_log_.size(), first);
         std::fputs(report.c_str(), stdout);
         std::fflush(stdout);
@@ -390,7 +400,16 @@ void TerrainPreview::vr_process(float dt) {
     }
     const terrain::VrOrigin& o = vr_state_.origin;
     vr_origin_->set_position(godot::Vector3(static_cast<float>(o.x), static_cast<float>(o.y), static_cast<float>(o.z)));
-    vr_origin_->set_rotation(godot::Vector3(0.0f, static_cast<float>(o.yaw), 0.0f));
+    double look_yaw = 0.0;
+    if (vr_test_look_amp_ > 0.0 && vr_test_look_rate_ > 0.0) {
+        // Test only: a triangle wave about the origin's yaw (the proxy's head
+        // is at the origin, so this turns the view as a head would).
+        vr_test_look_t_ += static_cast<double>(dt);
+        const double a = vr_test_look_amp_;
+        const double u = std::fmod(vr_test_look_rate_ * vr_test_look_t_, 4.0 * a);
+        look_yaw = (u < 2.0 * a ? u - a : 3.0 * a - u) * 3.14159265358979323846 / 180.0;
+    }
+    vr_origin_->set_rotation(godot::Vector3(0.0f, static_cast<float>(o.yaw + look_yaw), 0.0f));
     // V3D-10 7.2's head centre: every distance rule reads the head.
     const terrain::VrVec3 h = terrain::origin_point(o, in.head.position);
     fly_.x = static_cast<float>(h.x);
@@ -499,6 +518,10 @@ void TerrainPreview::vr_drawn() {
     f.settled = vr_settled_;
     f.focused = vr_active_ ? vr_focused_ : true;
     vr_log_.add(f);
+    trace_frame(f, true);  // the frame trace (terrain_preview_trace.cpp)
+    if (replay_phase_ == ReplayPhase::run) {
+        replay_sample(f.interval_us);
+    }
 }
 
 void TerrainPreview::vr_print_summary() {
@@ -525,6 +548,7 @@ void TerrainPreview::vr_print_summary() {
     s.shots = vr_shots_.load();
     vr_summary_done_.store(true);
     godot::UtilityFunctions::print(to_godot(terrain::vr_summary_line(s)));
+    trace_finish();  // the trace's file and summary after the line
 }
 
 void TerrainPreview::vr_quit() {

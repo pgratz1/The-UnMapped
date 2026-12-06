@@ -208,6 +208,7 @@ void TerrainPreview::_exit_tree() {
     // the screenshot workers, whose count it holds).
     vr_shot_drain(true);
     vr_print_summary();
+    trace_finish();  // a flat run's trace (a VR run's is finished with its summary)
     vr_measure_close();
     if (vr_iface_.is_valid() && vr_iface_->is_initialized()) {
         vr_iface_->uninitialize();
@@ -298,7 +299,7 @@ void TerrainPreview::_ready() {
         get_tree()->create_timer(0.25)->connect("timeout", callable_mp(this, &TerrainPreview::run_check_deferred));
         return;
     }
-    if (!shown && (scripted_ || vr_.vr)) {
+    if (!shown && (scripted_ || vr_.vr || !replay_path_.empty())) {
         godot::UtilityFunctions::printerr(status_text());
         start_failed();
     }
@@ -573,6 +574,32 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse(to_godot(problem));
             }
+        } else if (arg == "--trace" || arg == "--replay" || arg == "--replay-log") {
+            // The frame trace (terrain_preview_trace.cpp).
+            if (!has_one || args[i + 1].begins_with("--")) {
+                refuse(arg + godot::String(" needs a file"));
+            } else {
+                const std::string file = to_utf8(args[++i]);
+                (arg == "--trace" ? trace_path_ : arg == "--replay" ? replay_path_ : replay_log_path_) = file;
+            }
+        } else if (arg == "--replay-speed") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (text == "frames") {
+                replay_speed_ = 0.0;
+            } else if (text.is_valid_float() && text.to_float() > 0.0 && text.to_float() <= 100.0) {
+                replay_speed_ = text.to_float();
+            } else {
+                refuse("--replay-speed " + text + ": a number above 0 and up to 100, or frames (one record a frame)");
+            }
+        } else if (arg == "--replay-window") {
+            if (i + 2 >= args.size() || !args[i + 1].is_valid_float() || !args[i + 2].is_valid_float() ||
+                args[i + 2].to_float() < args[i + 1].to_float()) {
+                refuse("--replay-window needs two times in seconds, the first not after the second");
+                i = std::min<int64_t>(i + 2, args.size());
+                continue;
+            }
+            replay_window_ = std::array<double, 2>{args[i + 1].to_float(), args[i + 2].to_float()};
+            i += 2;
         } else if (arg == "--tour") {
             if (!has_one || args[i + 1].begins_with("--")) {
                 refuse("--tour needs a file");
@@ -833,6 +860,15 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
         refuse(terrain::AT_WATER_CONFLICT);  // V3D-12 8.1
     }
     tour_load();
+    if (!replay_path_.empty()) {
+        if (vr_.vr) {
+            refuse("--replay cannot be combined with --vr (replay flat, or with --stereo-proxy and --quality vr)");
+        } else if (perf_ || bench_ || !check_dir_.is_empty() || !screenshot_path_.is_empty()) {
+            refuse("--replay cannot be combined with --perf, --bench, --check, --screenshot or --gpu-view");
+        }
+    } else if (replay_window_ || !replay_log_path_.empty() || replay_speed_ != 1.0) {
+        refuse("--replay-speed, --replay-window and --replay-log need --replay");
+    }
     if (veg_whole_map_ && veg_radius_given_) {
         refuse("--veg-whole-map cannot be combined with --veg-radius");
     }
@@ -2198,6 +2234,10 @@ void TerrainPreview::after_load() {
     if (perf_ && !refused_ && perf_index_ < 0) {
         perf_start();  // V3D-10 6
     }
+    if (!refused_) {
+        trace_open();    // --trace
+        replay_start();  // --replay
+    }
     if (hud_off_) {
         hud_->set_visible(false);
         status_->set_visible(false);
@@ -2510,6 +2550,10 @@ void TerrainPreview::_process(double delta) {
     }
     if (vr_active_) {
         vr_process(dt);  // V3D-11 5: the rig moves; the flat keys move nothing
+        return;
+    }
+    if (replay_phase_ != ReplayPhase::off) {
+        replay_process();  // --replay: the recorded poses; the keys move nothing
         return;
     }
     if (flying_) {

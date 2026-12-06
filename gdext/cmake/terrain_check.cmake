@@ -595,3 +595,47 @@ if(NOT _rc EQUAL 1 OR NOT "${_out}\n${_err}" MATCHES "--tour [^\n]*tour-bad.txt:
     message(FATAL_ERROR "terrain check: T125 a malformed tour file was not refused with its line and status 1")
 endif()
 message("---- T125 the tour: two B presses through the stereo proxy test path, the head at each place; a malformed file refused")
+
+# The frame trace: a stereo proxy run (the view swinging +-60 deg at 90 deg/s
+# by UNMAPPED_VR_TEST_LOOK) with --trace writes one record a frame (headless:
+# a process frame), every record written; gdext-trace reads the same count
+# back without Godot; then --replay of it with --replay-speed frames visits
+# every record's pose (within 1 cm and 0.1 deg) and exits 0.
+set(_trace "${WORK_DIR}/vr.trace")
+file(REMOVE "${_trace}")
+execute_process(COMMAND "${CMAKE_COMMAND}" -E env "XR_RUNTIME_JSON=${WORK_DIR}/none.json" UNMAPPED_VR_PROXY_TEST=1 UNMAPPED_VR_TEST_LOOK=60,90
+    "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr_world} --vr --vr-test-frames 40 --vr-eye 1.7
+    --trace "${_trace}"
+    RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 60)
+if(NOT _rc EQUAL 0 OR NOT _out MATCHES "\nUNMAPPED-VR v1: [^\n]*\nUNMAPPED-VR-TRACE: file [^\n]*vr.trace: records ([0-9]+) of ([0-9]+) frames, dropped 0; recording cost mean [0-9.]+ us a frame, max [0-9.]+ us\n")
+    message("exit ${_rc}\n${_out}\n[stderr]\n${_err}")
+    message(FATAL_ERROR "terrain check: trace: no 'records N of N frames, dropped 0' line after the summary line")
+endif()
+set(_records "${CMAKE_MATCH_1}")
+if(NOT _records EQUAL CMAKE_MATCH_2 OR _records LESS 30 OR NOT EXISTS "${_trace}")
+    message("${_out}")
+    message(FATAL_ERROR "terrain check: trace: ${_records} records of ${CMAKE_MATCH_2} frames (expected all, at least 30)")
+endif()
+foreach(_re "UNMAPPED-VR-TRACE: records ${_records}, counted [0-9]+, " "UNMAPPED-VR-TRACE: by turn rate \\(deg/s\\): 0-15 late "
+            "UNMAPPED-VR-TRACE: by speed \\(m/s\\): ")
+    if(NOT _out MATCHES "${_re}")
+        message("${_out}")
+        message(FATAL_ERROR "terrain check: trace: the run's summary lacks '${_re}'")
+    endif()
+endforeach()
+if(GDEXT_TRACE)
+    execute_process(COMMAND "${GDEXT_TRACE}" summary "${_trace}" RESULT_VARIABLE _rc OUTPUT_VARIABLE _tout ERROR_VARIABLE _terr TIMEOUT 60)
+    if(NOT _rc EQUAL 0 OR NOT _tout MATCHES "UNMAPPED-VR-TRACE: records ${_records}, ")
+        message("exit ${_rc}\n${_tout}\n${_terr}")
+        message(FATAL_ERROR "terrain check: trace: gdext-trace summary does not read ${_records} records")
+    endif()
+endif()
+execute_process(COMMAND "${CMAKE_COMMAND}" -E env "XR_RUNTIME_JSON=${WORK_DIR}/none.json"
+    "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr_world} --quality vr --hud off
+    --replay "${_trace}" --replay-speed frames
+    RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 120)
+if(NOT _rc EQUAL 0 OR NOT _out MATCHES "UNMAPPED-REPLAY: [^\n]*vr.trace: window [^\n]*; records ${_records}, frames [0-9]+; poses visited ${_records} of ${_records}; max pose error 0\\.00[0-9] m, heading 0\\.0[0-9] deg, pitch 0\\.0[0-9] deg; ")
+    message("exit ${_rc}\n${_out}\n[stderr]\n${_err}")
+    message(FATAL_ERROR "terrain check: trace: --replay did not visit all ${_records} poses within 1 cm and 0.1 deg, or did not exit 0")
+endif()
+message("---- the frame trace: ${_records} records of ${_records} frames, read back by gdext-trace; --replay visited every pose")

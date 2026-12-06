@@ -1,7 +1,7 @@
 #!/bin/sh
 # V3D-11 8: the owner's one command for the VR viewer (Linux only).
 #
-#   gdext/tools/vr_view.sh [--preset linux-gcc-release] [--build-dir DIR] [--dry-run] <world.db> [viewer options]
+#   gdext/tools/vr_view.sh [--preset linux-gcc-release] [--build-dir DIR] [--dry-run] [--no-trace] <world.db> [viewer options]
 #
 # Starts the 3D preview in VR through OpenXR with SteamVR as the runtime
 # (spec docs/specs/v3d-11-vr-viewer.md): Godot's --xr-mode on, the
@@ -15,8 +15,13 @@
 # when nvidia-smi exists; then the run, its output to the terminal and to
 # ~/.cache/the-unmapped/out/vr/<date>-<time>.log (under UNMAPPED_BUILD_ROOT
 # when set); pictures taken with the left controller's Y button go to
-# out/vr/shots/ beside the logs. --dry-run does the checks and prints the command instead of
-# running it, and writes nothing. Exit status: Godot's, or 2 for a check.
+# out/vr/shots/ beside the logs. The frame trace (one record a frame: the
+# head's pose and the frame's times) goes beside the log as <date>-<time>.trace
+# and its summary follows the UNMAPPED-VR line; --no-trace leaves it out
+# (read an old trace with gdext-trace summary <file>, replay it with
+# --replay; gdext/README.md, "The frame trace"). --dry-run does the checks and
+# prints the command instead of running it, and writes nothing. Exit status:
+# Godot's, or 2 for a check.
 #
 # Started from a Steam shortcut, Steam's LD_PRELOAD (its overlay) and the
 # Steam runtime's LD_LIBRARY_PATH entries are removed before Godot starts,
@@ -33,12 +38,14 @@ set -eu
 preset=linux-gcc-release
 build_dir=
 dry=0
+trace=1
 while [ $# -gt 0 ]; do
     case "$1" in
         --preset) preset=$2; shift 2 ;;
         --build-dir) build_dir=$2; shift 2 ;;
         --dry-run) dry=1; shift ;;
-        -h|--help) sed -n '2,29p' "$0"; exit 0 ;;
+        --no-trace) trace=0; shift ;;
+        -h|--help) sed -n '2,34p' "$0"; exit 0 ;;
         --) shift; break ;;
         -*) echo "vr_view.sh: unknown option $1 (the world file comes before the viewer options)" >&2; exit 2 ;;
         *) break ;;
@@ -119,6 +126,12 @@ for a in "$@"; do
     [ "$a" = --relief ] && has_relief=1
 done
 [ "$has_relief" -eq 1 ] || set -- "$@" --relief 0.4
+# The run's log and trace share a stem (step 5 writes the log).
+out=$root/out/vr
+stamp=$(date +%Y%m%d-%H%M%S)
+if [ "$trace" -eq 1 ]; then
+    set -- "$@" --trace "$out/$stamp.trace"
+fi
 set -- "$godot" --xr-mode on --resolution 960x540 --path "$game" res://viewer3d/terrain_preview.tscn -- "$world" --vr --vr-shot-dir "$root/out/vr/shots" "$@"
 if command -v nvidia-smi >/dev/null 2>&1; then
     set -- env __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia __VK_LAYER_NV_optimus=NVIDIA_only "$@"
@@ -161,12 +174,11 @@ if [ "$dry" -eq 1 ]; then
 fi
 
 # 5. The run.
-out=$root/out/vr
 case "$out/" in
     "$src"/*) echo "vr_view.sh: $out is inside the source tree" >&2; exit 2 ;;
 esac
 mkdir -p "$out"
-log=$out/$(date +%Y%m%d-%H%M%S).log
+log=$out/$stamp.log
 status=$log.status
 echo "vr_view.sh: log $log"
 cd "$out"

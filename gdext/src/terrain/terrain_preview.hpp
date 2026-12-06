@@ -145,6 +145,7 @@
 #include "terrain/species.hpp"
 #include "terrain/detail.hpp"
 #include "terrain/fly_state.hpp"
+#include "terrain/frame_trace.hpp"
 #include "terrain/ground.hpp"
 #include "terrain/look.hpp"
 #include "terrain/markers3d.hpp"
@@ -1136,6 +1137,55 @@ private:
     godot::XRCamera3D* vr_head_ = nullptr;
     godot::XRController3D* vr_left_ = nullptr;
     godot::XRController3D* vr_right_ = nullptr;
+
+    // The frame trace and its replay (terrain_preview_trace.cpp,
+    // frame_trace.hpp). --trace <file>: one record per drawn frame (headless:
+    // per process frame), buffered and written by a worker thread; at the
+    // end its summary after the UNMAPPED-VR line. --replay <trace>: the
+    // camera along the recorded poses, then what was drawn near the bad
+    // moments.
+    std::string trace_path_;
+    std::unique_ptr<terrain::TraceWriter> trace_;
+    std::uint64_t trace_t0_ = 0;
+    std::uint64_t trace_last_process_ = 0;
+    std::uint32_t trace_frame_ = 0;
+    bool trace_finished_ = false;
+    std::uint64_t trace_cost_ns_ = 0;      // the recording's own time in the frame path, summed
+    std::uint64_t trace_cost_max_ns_ = 0;  // and its largest frame
+    void trace_open();
+    void trace_frame(const terrain::VrFrame& f, bool drawn);
+    void trace_finish();
+    // UNMAPPED_VR_TEST_LOOK=<amplitude deg>,<deg per s> (test only, the
+    // stereo proxy has no tracked head): the view swings left and right
+    // about the origin's yaw as a turning head would.
+    double vr_test_look_amp_ = 0.0;
+    double vr_test_look_rate_ = 0.0;
+    double vr_test_look_t_ = 0.0;
+    std::string replay_path_;
+    double replay_speed_ = 1.0;  // 0: one record a frame
+    std::optional<std::array<double, 2>> replay_window_;
+    std::string replay_log_path_;
+    enum class ReplayPhase { off, settle, warm, run, done };
+    ReplayPhase replay_phase_ = ReplayPhase::off;
+    terrain::TraceFile replay_file_;
+    terrain::ReplayRun replay_run_;
+    std::vector<terrain::TraceRecord> replay_recs_;  // the window's records
+    std::vector<double> replay_census_at_;           // trace times to take a census at, ascending
+    std::size_t replay_census_next_ = 0;
+    std::size_t replay_index_ = 0;  // speed 0: the next record; else the pose search's hint
+    std::uint64_t replay_start_us_ = 0;
+    std::uint64_t replay_last_us_ = 0;
+    int replay_count_ = 0;
+    double replay_t_ = 0.0;  // the trace time of the pose applied this frame
+    int replay_pending_census_ = -1;
+    bool replay_drawn_pending_ = false;  // a run frame's pose applied, its draw not yet sampled
+    std::uint64_t replay_pipelines_last_ = 0;
+    void replay_start();
+    void replay_process();
+    void replay_apply(const terrain::TraceRecord& r);
+    void replay_sample(std::uint64_t interval_us);
+    [[nodiscard]] terrain::ReplayCensus replay_census() const;
+    void replay_finish();
 
     // Bench additions (12).
     void bench_phases(float dt);

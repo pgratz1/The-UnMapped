@@ -351,6 +351,23 @@ void TerrainPreview::perf_watch_state() {
 }
 
 void TerrainPreview::perf_frame_begin() {
+    if ((trace_ || replay_phase_ == ReplayPhase::run) && headless()) {
+        // Headless nothing is drawn: the process frames stand in for the
+        // trace and the replay (interval only; the first one 0).
+        const std::uint64_t now = now_usec();
+        terrain::VrFrame f;
+        f.interval_us = trace_last_process_ > 0 ? now - trace_last_process_ : 0;
+        trace_last_process_ = now;
+        if (!vr_settled_ && scene_.layout && near_settled() && cover_settled()) {
+            vr_settled_ = true;
+        }
+        f.settled = vr_settled_;
+        f.focused = vr_active_ ? vr_focused_ : true;
+        trace_frame(f, false);
+        if (replay_phase_ == ReplayPhase::run) {
+            replay_sample(f.interval_us);
+        }
+    }
     if (perf_watchdog_) {
         perf_watchdog_->stage("process");
     }
