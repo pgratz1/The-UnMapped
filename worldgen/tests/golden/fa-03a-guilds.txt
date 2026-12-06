@@ -1,0 +1,31 @@
+# FA-03a (docs/specs/fa-03a-guild-followups.md r1, 7.3): golden formula vectors of the guild follow-ups (generator
+# 0.38.0), written by worldgen/tests/reference/fa_03_guilds_reference.py golden-038 (the test writer's reference,
+# never from C++ output). Lines: vector <name> <count> <sha256 of the lines `args -> result`, each followed by LF>
+# (1.1 occasion classes, search and band; 1.2 the record year with stream 151 at seed 42; 1.3 the return's town; 1.4
+# the drive per million and chance_ppm; 1.5 the house choice; 1.6 the joiner; 3.1 the tuning and its messages; 3.2 the
+# data checks and the shipped lists; 4.2 the pins walk; 5 G13 on values); streams <151 and 152>; templates
+# <kind> <sha256 of the 3.3 template> and salience <kind> <value>.
+vector record_year 192 fc4e5bba3a6ecd7d489b4af71ba98a0676fb0f1d37551ff06d931a4fd8ba3ead
+vector occasion_kinds 15 bc1d02220b82a489a5d133a9a84e21bb5c10859ecd60504d25c3f23d10cde14d
+vector occasion_search 700 88a80dcb3842f8d6e753a4654b170c318bf3e23a3fde74a48fb4f895bf708c7b
+vector band 162 4efa7b180323e1169c3694e7a1d033680b76cc4bf5c98291ea7ff51ab5c43402
+vector drive_ppm 144 b5359058bfb7376607a53226e0b0a267ba0f8145f93f38dfa3ab0ba53b2da969
+vector chance_ppm 24 d95b77bcb3149ed505eae7da699d43c41f2efccfbe4b7d0ace09eb0e1913871e
+vector return_town 6 5e52c3427c458a020a128da375aedb6a3ac160669d96717165036336bb7cf6db
+vector house_choice 6 9e7277ba0d6d496a6a8ba5c26152ea39212dcb72ac2e19181e9e252e9b69e416
+vector joiner 10 4ddf454e6b9fc802b82152bac51ae28a2488f442a9e062772952652f1c802cb2
+vector g13 378 c22b813d40e45426262e7e3e022bf4399f89b135f6910a47e4fb417b1dd59e6a
+vector pins 5 04282c468f444fb4be9e100f2fd7b8d92f3d0b11a88eba359d9f88f0cba11914
+vector tuning_messages 9 e6df57f17a3110d378e88677f44c816b5853a482348e0cfed9aa21ddbdbaf6b5
+vector defaults 19 98daa39ddbb0b53f80310a18eddfb75eb1faaed165c2460f2502f2cfb0c14984
+vector data_messages 6 69f3f1cf9336175e720d00cb8e5cbe85d351f582ad3bed0ab850211600e4bcf2
+vector shipped_lists 6 dbeafa07ac577d6ceb13d2e2cfb9941b92c8c7d4aa379608e60e5798ffa95aca
+streams hist.guilds.record_year hist.guilds.return
+template 132 6a36699520b886fd67e0c5cc1c6034b22c8da3f21bbacab8cab9a09d4d5ba0f4
+template 133 205529912d0d92e07404200229174ed9df24b9b3a4e36d0b05281748396d37b6
+template 134 be72d9d9dc94ed8ae683e6e7c86e207e22d461b4c78b92f864a36978375591a3
+template 135 a9d118a1ba306f18abd408f19b8df88f00fd586bc4eb7f9cbe82aded07db31ba
+salience 132 60
+salience 133 10
+salience 134 65
+salience 135 45

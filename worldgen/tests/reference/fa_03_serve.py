@@ -213,7 +213,19 @@ def use_guilds_chain():
     use_037()
 
 
+def use_038():
+    """FA-03a (docs/specs/fa-03a-guild-followups.md r1, 7.3): 0.38.0 on the served chain: fa_03_guilds_reference's
+    0.38.0 constants and rules (use_038), then use_037 (which compiles the catalogue from them: 132 values occasion and
+    band, 133 how 0-5, 134 role settlement)."""
+    f3.use_038()
+    use_037()
+
+
 def main(argv):
+    """`fa_03_serve.py [--038] MODULE ARGS`: with --038 (FA-03a) the served chain is 0.38.0's."""
+    if argv[:1] == ["--038"]:
+        argv = argv[1:]
+        f3.use_038()
     s2._serve_036 = _serve_037
     import fa_02_faiths_reference as f2
     f2_use = f2.use_036
