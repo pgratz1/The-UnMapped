@@ -1,7 +1,7 @@
 # P5-11a 16 item 7: lines the v13 report of H22 (h22-v13.toml) must contain, `<level> <line>`; cut by
 # worldgen/tests/reference/p5_11a_h22_fixture.py from p3_report_reference.py's v13 report of the
 # fixture (the reference's rows; never C++ output).
-full # worldgen history v18
+full # worldgen history v19
 full 16 e11 artifact_made/45: In answer to a hunt begun, Saerigle forged the Spear of Emisa, a spear, for the House of Nife. {@rg14 artifact=ar1 civilization=c1 maker=f3 maker_kind=1 deep=0 gift=1} [causes e10]
 full 818 e78 artifact_made/45: In answer to a champion raised, Hungan the Shield of Battles bestowed Siesi, a hauberk, upon the House of Nife. {@rg14 artifact=ar3 civilization=c1 god=g14 maker_kind=4 deep=0 gift=2} [causes e76]
 full 822 e95 artifact_made/45: Kruskux the Maker of Goblins offered the Sceptre of Alvo, a sceptre, to the House of Nife under the mark it had set. {@rg14 artifact=ar6 civilization=c1 god=g2 maker_kind=4 deep=0 gift=3} [causes e93]
@@ -274,7 +274,7 @@ full sacks_by_corrupted_rulers = 2
 full spoils_by_corrupted = 0
 full betrayals_by_corrupted = 1
 full battles_by_butchers = 6
-summary # worldgen history v18
+summary # worldgen history v19
 summary 1811 e403, e404, e405, e406, e407, e408 artifact_taken/40: After the taking of a city, Clan Durgarin took Shotwiesk, Lyglae and 4 more from the Wosk Ring.
 summary 1814 e440, e441 artifact_taken/40: After the taking of a city, the Duchy of Circon took the Black Ring of Gnasneeb and Bax's Sword from the Baskeeb Mob.
 summary 1821 e504, e505 artifact_recovered/50: After the slaying of its keeper, Clan Durgarin recovered the Silver Axe of Thaellfi and the Silver Sword of Femen from the hoard of Grurk the Gaunt.

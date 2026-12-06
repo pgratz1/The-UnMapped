@@ -1,7 +1,7 @@
 # P5-11b 14 item 6: lines the v14 report of H23 (h23-v14.toml) must contain, `<level> <line>`; cut by
 # worldgen/tests/reference/p5_11b_h23_fixture.py from p3_report_reference.py's v14 report of the
 # fixture (the reference's rows; never C++ output).
-full # worldgen history v18
+full # worldgen history v19
 full 90 e123 artifact_corrupted/50: Skeegbux, a chalice of Zok-Krurk the Burner of Halls, turned the heart of the Kig Mob under Keekreex to cruelty. {@rg10 @s4 artifact=ar8 civilization=c4 god=g13 temper=3 deed=7} [causes e114, e115]
 full 90 e124 tyranny/45: With its heart turned dark, the Kig Mob under Keekreex the Dark seized the treasures of its lords and temples. {@rg10 @s4 civilization=c4 ruler=f13 artifact=ar8 act=4} [causes e123]
 full 110 e136 artifact_corrupted/50: Skeegbux, a chalice of Zok-Krurk the Burner of Halls, turned the heart of the Kig Mob under Snadreet to cruelty. {@rg10 @s4 artifact=ar8 civilization=c4 god=g13 temper=1 deed=7} [causes e114, e115]
@@ -667,7 +667,7 @@ full corruptions_aftermath = 83
 full corruptions_beyond_deed = 11
 full deed_wars_fought = 1
 full deed_claims_pursued = 2
-summary # worldgen history v18
+summary # worldgen history v19
 summary   f214 Ghuuk'zam the Dark: ruler of The Burz'bokh Horde (c7), Orcish, 5792-5826, reigned 5805-5826 (steady, grasping from 5806); corrupted by ar137 Kut, then betrayal e1650, cast out ar140 Krush's Shield, cast out ar144 Kuurkdog, cast out ar134 Ghugh's Shield, cast out ar142 Uraa'kold's Sword; died 5826 e1705
 summary artifacts: 171 (kept 50, borne 1, hoarded 9, lost 71, buried 27, enshrined 13); made by smiths 63 (for other realms 0), casters 0, gods 108; of deep iron 0; changed hands 81; evil 75, rulers corrupted 82, bearers corrupted 5, cast out 56, dark deeds 82
 summary   ar55 Dreetch's Sword, a sword: made 5334 e614 by g2 Batgnax for c1 The Skizz Horde; lost in rg4 Synthetic e since 5684 e1362; evil, corrupted 1

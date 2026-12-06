@@ -543,7 +543,7 @@ inline void check_invariants(const db::WorldReader& r, const std::string& summar
         const std::vector<std::string> lines = lines_of(*text);
         REQUIRE(lines.size() >= 2U);
         // r19 25.1: the header is v2 (tested on the text: the spec names no library constant for it)
-        CHECK(lines[0] == "# worldgen history v18");   // P5-02 12.1; P5-03 17.1; P5-03a 9.1
+        CHECK(lines[0] == "# worldgen history v19");   // P5-02 12.1; P5-03 17.1; P5-03a 9.1
         CHECK(lines[1] == (is_full ? "level = full" : "level = summary"));
         std::vector<std::string> got_heads;
         for (const std::string& l : lines) {
@@ -573,6 +573,9 @@ inline void check_invariants(const db::WorldReader& r, const std::string& summar
     }
     std::vector<std::int64_t> all;
     for (std::int64_t i = 1; i <= events; ++i) all.push_back(i);
+    // FA-03a 4.3: the end chapters (133 `how` 4) of one guild and year are one line at the first of them, whatever
+    // their realms, so a later id can come before an earlier one: every event exactly once, not in id order
+    std::sort(ids_f.begin(), ids_f.end());
     CHECK(ids_f == all);
     CHECK(contains_line(chron_f, "threshold = 0"));
     CHECK(contains_line(chron_f, "shown = " + std::to_string(events)));

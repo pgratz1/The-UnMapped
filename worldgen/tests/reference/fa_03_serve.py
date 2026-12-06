@@ -46,7 +46,9 @@ SIDE_CODE = {"both": 0, "bright": 1, "dark": 2}
 def content_hash_on(root=None):
     """meta.content_hash of a 0.37.0 world generated on `root` (default game/data), guilds as the root has them
     (integration part 3)."""
-    return pdr.content_hash_037(root or os.path.join(REPO, "game", "data"))
+    root = root or os.path.join(REPO, "game", "data")
+    # FA-03a integration part 2: a 0.38.0 world carries the 0.38.0 content hash (fa_03_guilds_reference.use_038 on)
+    return pdr.content_hash_038(root) if f3.FA03A else pdr.content_hash_037(root)
 
 
 def _root_of(dat):
@@ -106,7 +108,7 @@ def compiled_037():
     """The 0.36.0 catalogue (pe.COMPILED_036) with kinds 132 to 135 (11.1)."""
     out = list(pe.COMPILED_036)
     for kid, key, ru, su, roles, values in f3.KINDS:
-        k = pe.kind_def(kid, key, 1, ru, su, tuple((r, t, lo, 2 ** 31 - 1 if hi is None else hi)
+        k = pe.kind_def(kid, key, 1, ru, su, tuple((r, t, lo, 0 if hi is None else hi)   # unbounded: max_count 0 (P3-04, as kinds 38 to 40)
                                                    for r, t, lo, hi in roles), tuple(v[0] for v in values))
         k["salience"] = f3.SALIENCE[kid]
         out.append(k)
@@ -238,7 +240,9 @@ def main(argv):
 
 
 def self_test():
-    """11.2's transcription equals the shipped history.report rows; the catalogue and guild_kind of game/data."""
+    """11.2's transcription equals the shipped history.report rows; the catalogue and guild_kind of game/data.
+    FA-03a integration part 2: game/data is 0.38.0's, so the rows are compared with FA-03a 3.3's (use_038)."""
+    f3.use_038()
     bad = 0
     rows = root_report_rows_037()
     for kid, key in f3.KEY.items():

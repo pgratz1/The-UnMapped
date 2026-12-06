@@ -658,10 +658,10 @@ events = [
   { kind = "cult_hidden", salience = 20, template = "{telling?Driven from the temples of|Put down by|Outlawed by} {civilization}, the faithful of {faction} {telling?went into hiding in|kept their rites in secret in|gathered in hidden rooms of} {settlement}." },
   { kind = "faith_changed", salience = 50, template = "{civilization}{civilization:under} {telling?turned from|forsook|put aside} {former} and took {faction} as the faith of the realm{overlord?, as its overlord had|}." },
   { kind = "cult_uncovered", salience = 40, template = "{civilization}{civilization:under} {telling?uncovered|rooted out|broke} the hidden faithful of {faction} in {settlement} and drove them out{refuge?; they scattered into the wild|; they fled into the wild and made a hidden camp there|; they fled to their brethren hidden in the wild}." },
-  # FA-03 11.2: kinds 132 to 135, the guilds.
-  { kind = "guild_founded", salience = 60, template = "{telling?In|At|Within} {settlement} of {civilization}{civilization:under}, {founder} founded {guild}{fit?, gathering the veterans of its campaigns|, gathering the hunters of monsters|, from among the students of its tower|, in the bitterness of exile|, far from home|, an outlaw with blood on its hands|, with the butchers of its wars|, cast out by a dark ruler|}{renegade?, a renegade among its own people|}." },
-  { kind = "chapter_opened", salience = 10, template = "{guild} {how?opened a further house|came|was heard of by word and came|followed the court and opened a house|had a house by the end of the age} in {settlement} of {civilization}{@causes:trade_opened=the roads of trade,alliance_formed=the bonds of alliance,vassal_submitted=the bonds of fealty| along |}." },
-  { kind = "guild_driven_out", salience = 55, template = "{motive?Under a just ruler|Its ruler's heart darkened|At war with the realm that founded it}, {civilization}{civilization:under} {telling?drove out|banished|closed the houses of} {guild}." },
+  # FA-03 11.2: kinds 132 to 135, the guilds; FA-03a 3.3 (v19): 132 to 134 rewritten, 134 salience 65.
+  { kind = "guild_founded", salience = 60, template = "{occasion?|When the war was done, |After a city fell, |As plague and hunger walked the land, |With monsters preying on the land, |As a cult was put down, |On the new roads of trade, |Under a darkened reign, |While the throne stood in dispute, }{telling?in|at|within} {settlement} of {civilization}{civilization:under}, {founder} founded {guild}{fit?|, gathering the hunters of monsters|, from among the students of its tower|, in the bitterness of exile|, far from home|, an outlaw with blood on its hands|, with the butchers of its wars|, cast out by a dark ruler|}{band?|, gathering the veterans of its campaigns|, gathering the reavers of its war-host|, gathering sellswords and wardens of the roads|, gathering scholars of the art|, gathering raiders who would follow no chief|, gathering those who dabbled in curses|, gathering cutpurses and fences|, gathering knives for hire}{renegade?, a renegade among its own people|}." },
+  { kind = "chapter_opened", salience = 10, template = "{guild} {how?opened a further house in|came to|was heard of by word and came to|followed the court and opened a house in|had a house by the end of the age in|returned to} {settlement} of {civilization}{@causes:trade_opened=the roads of trade,alliance_formed=the bonds of alliance,vassal_submitted=the bonds of fealty| along |}{how?|||||, long after it was driven out}." },
+  { kind = "guild_driven_out", salience = 65, template = "{motive?Under a just ruler|Its ruler's heart darkened|At war with the realm that founded it}, {civilization}{civilization:under} {telling?drove out|banished|closed the houses of} {guild} {telling?from|from|in} {settlement:all}." },
   { kind = "guild_house_moved", salience = 45, template = "{guild} {how?left the ruins of|left|was driven from} {from_settlement} and {telling?raised a new house|moved its house|made its seat} in {settlement} of {civilization}." },
 ]
 )";
@@ -2222,9 +2222,10 @@ rebel_defiant_permille = 700
 call_resent_years = 100
 release_reason_years = 100
 )";
-// FA-03 10.2, 10.4 (generator 0.37.0): the six guild definitions and history.guilds, copies of game/data.
+// FA-03 10.2, 10.4 (generator 0.37.0; FA-03a, 0.38.0): the six guild definitions and history.guilds, copies of game/data.
 inline constexpr std::string_view GUILDS_TOML = R"(# The six guilds (spec FA-03 10.4). Generator 0.37.0. Calibrated values (FA-03 16.3;
-# docs/reviews/fa-03-calibration.md).
+# docs/reviews/fa-03-calibration.md). FA-03a 3.1 (generator 0.38.0): drive_permille
+# replaced by drive_ppm; record year, occasions and returns; interim values (FA-03a 8.2).
 [history.guilds]
 enabled = 1
 found_permille = 1000
@@ -2238,12 +2239,17 @@ spread_permille = 12
 spread_step_max = 2
 word_permille = 2
 word_years = 300
-drive_permille = 1
-drive_motive_permille = { just = 0, dark = 3000, war = 1000 }
+drive_motive_permille = { just = 30, dark = 2000, war = 600 }
 return_years = 300
+drive_ppm = 800
+record_span_permille = 150
+record_margin_years = 30
+occasion_years = 200
+return_permille = 100
 )";
 inline constexpr std::string_view GUILD_ASSASSINS_TOML = R"(# FA-03 10.2 (generator 0.37.0): one of the six guilds. Interim values; the
-# windows are to calibrate (FA-03 16.3).
+# windows are to calibrate (FA-03 16.3). FA-03a 3.2 (generator 0.38.0): forms
+# with {emblem}, 20 emblems, 4 forms and 4 house forms, occasions.
 [guild.assassins]
 order = 6
 title = "Assassins' guild"
@@ -2256,12 +2262,14 @@ founder_ages = "hero"
 min_kind = 4
 open_permille = 200
 late_permille = 800
-forms = ["The {emblem}", "The House of the {emblem}", "The {emblem} Brotherhood"]
-emblems = ["Black Lily", "Silent Blade", "Last Breath", "Red Thread", "Pale Hand", "Hidden Thorn", "Cold Kiss", "Long Night"]
-house_forms = ["The {emblem} Hall", "The Quiet House of the {emblem}"]
+forms = ["The {emblem}", "The Brethren of the {emblem}", "The {emblem} Brotherhood", "The Hand of the {emblem}"]
+emblems = ["Black Lily", "Silent Blade", "Last Breath", "Red Thread", "Pale Hand", "Hidden Thorn", "Cold Kiss", "Long Night", "Velvet Noose", "Final Hour", "Silver Needle", "Nightshade", "Grey Widow", "Still Water", "Bitter Cup", "Folded Knife", "Quiet Mercy", "Black Feather", "Crimson Silk", "Hollow Bell"]
+house_forms = ["The {emblem} Hall", "The Quiet House of the {emblem}", "The {emblem} Garden", "The Shuttered House of the {emblem}"]
+occasions = ["throne_disputed", "dark_reign", "war_end", "cult_put_down"]
 )";
 inline constexpr std::string_view GUILD_COLLEGE_TOML = R"(# FA-03 10.2 (generator 0.37.0): one of the six guilds. Interim values; the
-# windows are to calibrate (FA-03 16.3).
+# windows are to calibrate (FA-03 16.3). FA-03a 3.2 (generator 0.38.0): forms
+# with {emblem}, 20 emblems, 4 forms and 4 house forms, occasions.
 [guild.college]
 order = 2
 title = "College of mages"
@@ -2274,12 +2282,14 @@ founder_ages = "caster"
 min_kind = 4
 open_permille = 200
 late_permille = 800
-forms = ["The College of the {emblem}", "The {emblem} College", "The Collegium of {place}"]
-emblems = ["Seventh Star", "Silver Key", "Open Eye", "Azure Flame", "Quiet Lamp", "Ninefold Ring", "White Quill", "Moon Gate"]
-house_forms = ["The House of the {emblem}", "The {emblem} Schola"]
+forms = ["The College of the {emblem}", "The {emblem} College", "The Collegium of the {emblem}", "The {emblem} Academy"]
+emblems = ["Seventh Star", "Silver Key", "Open Eye", "Azure Flame", "Quiet Lamp", "Ninefold Ring", "White Quill", "Moon Gate", "Hidden Sun", "Crystal Sphere", "Golden Compass", "Endless Scroll", "Starry Veil", "Iron Astrolabe", "Second Sight", "Silver Thread", "Burning Glass", "Pale Comet", "Twelve Keys", "Green Lantern"]
+house_forms = ["The Library of the {emblem}", "The {emblem} Schola", "The Reading Hall of the {emblem}", "The {emblem} Lyceum"]
+occasions = ["pestilence", "trade", "war_end", "monsters"]
 )";
 inline constexpr std::string_view GUILD_COMPANY_TOML = R"(# FA-03 10.2 (generator 0.37.0): one of the six guilds. Interim values; the
-# windows are to calibrate (FA-03 16.3).
+# windows are to calibrate (FA-03 16.3). FA-03a 3.2 (generator 0.38.0): forms
+# with {emblem}, 20 emblems, 4 forms and 4 house forms, occasions.
 [guild.company]
 order = 1
 title = "Company of arms"
@@ -2292,12 +2302,14 @@ founder_ages = "general"
 min_kind = 3
 open_permille = 200
 late_permille = 650
-forms = ["The Company of the {emblem}", "The {emblem} Company", "The Free Company of {place}"]
-emblems = ["Grey Shield", "Iron Banner", "Red Lance", "Silver Spur", "Broken Spear", "White Hart", "Black Boar", "Golden Helm"]
-house_forms = ["The Hall of the {emblem}", "The {emblem} Hall"]
+forms = ["The Company of the {emblem}", "The {emblem} Company", "The Free Company of the {emblem}", "The Sworn Swords of the {emblem}"]
+emblems = ["Grey Shield", "Iron Banner", "Red Lance", "Silver Spur", "Broken Spear", "White Hart", "Black Boar", "Golden Helm", "Oaken Shield", "Blue Pennon", "Steel Gauntlet", "Hunting Horn", "Red Lion", "Crossed Swords", "Green Mantle", "Bronze Bell", "Swift Arrow", "Stone Tower", "Morning Star", "Wolf's Head"]
+house_forms = ["The Hall of the {emblem}", "The {emblem} Hall", "The {emblem} Barracks", "The Mustering Yard of the {emblem}"]
+occasions = ["war_end", "fallen_city", "monsters", "trade"]
 )";
 inline constexpr std::string_view GUILD_COVEN_TOML = R"(# FA-03 10.2 (generator 0.37.0): one of the six guilds. Interim values; the
-# windows are to calibrate (FA-03 16.3).
+# windows are to calibrate (FA-03 16.3). FA-03a 3.2 (generator 0.38.0): forms
+# with {emblem}, 20 emblems, 4 forms and 4 house forms, occasions.
 [guild.coven]
 order = 4
 title = "Dark college"
@@ -2310,12 +2322,14 @@ founder_ages = "caster"
 min_kind = 4
 open_permille = 200
 late_permille = 775
-forms = ["The Coven of the {emblem}", "The {emblem} Circle", "The Black School of {place}"]
-emblems = ["Withered Hand", "Green Flame", "Hollow Moon", "Bone Crown", "Weeping Eye", "Seventh Curse", "Smoking Mirror", "Grey Rot"]
-house_forms = ["The {emblem} Hollow", "The Den of the {emblem}"]
+forms = ["The Coven of the {emblem}", "The {emblem} Circle", "The Black School of the {emblem}", "The Covenant of the {emblem}"]
+emblems = ["Withered Hand", "Green Flame", "Hollow Moon", "Bone Crown", "Weeping Eye", "Seventh Curse", "Smoking Mirror", "Grey Rot", "Black Candle", "Thorned Heart", "Drowned Bell", "Ashen Veil", "Nailed Tongue", "Silent Raven", "Seven Knots", "Ninth Shadow", "Bleeding Star", "Rotting Rose", "Cold Cauldron", "Hanged Man"]
+house_forms = ["The {emblem} Hollow", "The Den of the {emblem}", "The {emblem} Crypt", "The Undercroft of the {emblem}"]
+occasions = ["cult_put_down", "pestilence", "dark_reign", "fallen_city"]
 )";
 inline constexpr std::string_view GUILD_THIEVES_TOML = R"(# FA-03 10.2 (generator 0.37.0): one of the six guilds. Interim values; the
-# windows are to calibrate (FA-03 16.3).
+# windows are to calibrate (FA-03 16.3). FA-03a 3.2 (generator 0.38.0): forms
+# with {emblem}, 20 emblems, 4 forms and 4 house forms, occasions.
 [guild.thieves]
 order = 5
 title = "Thieves' guild"
@@ -2328,12 +2342,14 @@ founder_ages = "hero"
 min_kind = 3
 open_permille = 200
 late_permille = 750
-forms = ["The {emblem}", "The Brotherhood of the {emblem}", "The {emblem} of {place}"]
-emblems = ["Velvet Glove", "Quiet Feet", "Open Door", "Grey Cloak", "Silent Key", "Crooked Coin", "Night Market", "Soft Step"]
-house_forms = ["The {emblem} Cellar", "The Back Room of the {emblem}"]
+forms = ["The {emblem}", "The Brotherhood of the {emblem}", "The {emblem} of {place}", "The Fellowship of the {emblem}"]
+emblems = ["Velvet Glove", "Quiet Feet", "Open Door", "Grey Cloak", "Silent Key", "Crooked Coin", "Night Market", "Soft Step", "Loaded Dice", "Empty Purse", "Hooded Lantern", "Painted Mask", "Black Cat", "Lifted Latch", "Golden Sparrow", "Narrow Stair", "Whispering Wall", "Sly Fox", "Copper Ring", "Shuttered Window"]
+house_forms = ["The {emblem} Cellar", "The Back Room of the {emblem}", "The {emblem} Tavern", "The Counting Room of the {emblem}"]
+occasions = ["trade", "fallen_city", "pestilence", "throne_disputed"]
 )";
 inline constexpr std::string_view GUILD_WARBAND_TOML = R"(# FA-03 10.2 (generator 0.37.0): one of the six guilds. Interim values; the
-# windows are to calibrate (FA-03 16.3).
+# windows are to calibrate (FA-03 16.3). FA-03a 3.2 (generator 0.38.0): forms
+# with {emblem}, 20 emblems, 4 forms and 4 house forms, occasions.
 [guild.warband]
 order = 3
 title = "War band"
@@ -2346,9 +2362,10 @@ founder_ages = "general"
 min_kind = 3
 open_permille = 200
 late_permille = 700
-forms = ["The {emblem} Band", "The Horde of the {emblem}", "The {emblem} Warband"]
-emblems = ["Red Fang", "Broken Skull", "Black Hand", "Bloody Axe", "Iron Tusk", "Burning Eye", "Crow Banner", "Gnawed Bone"]
-house_forms = ["The {emblem} Pit", "The Camp of the {emblem}"]
+forms = ["The {emblem} Band", "The Horde of the {emblem}", "The {emblem} Warband", "The Reavers of the {emblem}"]
+emblems = ["Red Fang", "Broken Skull", "Black Hand", "Bloody Axe", "Iron Tusk", "Burning Eye", "Crow Banner", "Gnawed Bone", "Split Tongue", "Rusted Blade", "Howling Wolf", "Spiked Club", "Severed Ear", "Torn Hide", "Blood Moon", "Cracked Shield", "Red Maw", "Bone Drum", "Black Spear", "Iron Jaw"]
+house_forms = ["The {emblem} Pit", "The Camp of the {emblem}", "The {emblem} Stockade", "The Fighting Ring of the {emblem}"]
+occasions = ["fallen_city", "war_end", "monsters", "dark_reign"]
 )";
 inline void add_guild_files(std::map<std::string, std::string>& f) {
     f["history/guilds.toml"] = std::string(GUILDS_TOML);

@@ -178,7 +178,10 @@ void check_case(const std::string& name, const std::string& path, bool p307_gold
         } else {
             std::vector<std::int64_t> all;
             for (std::int64_t e = 1; e <= n; ++e) all.push_back(e);
-            CHECK(chronicle_ids(text) == all);
+            // FA-03a 4.3: a grouped end-chapter line lists later ids at the first of them: every event once
+            std::vector<std::int64_t> listed = chronicle_ids(text);
+            std::sort(listed.begin(), listed.end());
+            CHECK(listed == all);
             CHECK(select(o, full_filter()) == all);
         }
     }

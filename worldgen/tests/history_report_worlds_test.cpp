@@ -239,7 +239,11 @@ TEST_CASE("P3-07 r17 24.11 item 8: the seed 0 pair (c1, c2) has different milest
     // its won war, the peace e120 of 2557 that the Mob sued for, beside two guild foundings; the Baskeeb Mob (c2) its
     // two declarations e105 of 2522 and e148 of 3193 (the full report text of p3_report_reference.py on the 0.37.0
     // input seed-0-1024, equal to the engine's).
-    CHECK(std::find(a.begin(), a.end(), "    5683 e813 sacked") != a.end());
+    // FA-03a (generator 0.38.0, integration part 2): the House of Nife (c1) holds the peace e120 of 2557 and its war
+    // won over the Mob, e443 of 4996 (no sack among its milestones any more), beside two guild foundings; the Baskeeb
+    // Mob (c2) still its declarations e105 of 2522 and e148 of 3193 (the full report text of p3_report_reference.py
+    // on the 0.38.0 input seed-0-1024, equal to the engine's).
+    CHECK(std::find(a.begin(), a.end(), "    4996 e443 war_won") != a.end());
     CHECK(std::find(a.begin(), a.end(), "    2557 e120 peace") != a.end());
     std::int64_t declarations = 0;
     for (const std::string& x : b) declarations += x.find(" war_declared") != std::string::npos ? 1 : 0;

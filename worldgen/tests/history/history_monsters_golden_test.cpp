@@ -468,7 +468,7 @@ TEST_CASE("P5-02 18: the golden file lists the world cases of p3-06-conflict.txt
     // 1024's m6 and three more); at 0.25.0 (P5-03a 6: the threshold follows the world's population) a host rises
     // on the monsters-small fixtures too
     CHECK(monsters_golden().kinds_seen ==
-          std::vector<std::string>{"dragon", "giant", "ogre", "troll", "undead", "wyvern", "ymrach"});   // 0.32.0: the golden (p5_02_monsters_reference.py, recorded at 0.32.0) has no zhakul (0.31.0: it did)
+          std::vector<std::string>{"dragon", "giant", "ogre", "troll", "undead", "wyvern"});   // 0.38.0: no ymrach in the monsters-small golden any more (p5_02_monsters_reference.py at 0.38.0; the deep horrors are covered by the depths tests); 0.32.0: the golden (p5_02_monsters_reference.py, recorded at 0.32.0) has no zhakul (0.31.0: it did)
     CHECK(monsters_golden().events_seen.size() >= 10U);
     std::size_t undead = 0;
     for (const MCase& c : monsters_golden().cases) {
@@ -561,7 +561,7 @@ TEST_CASE("P5-02 6.2.3: beasts_bold on geo-seed-0-512: settlement, owner, beast,
         CHECK(menace[beast] > 0);   // P5-03 13: drawn by B x menace, so a species of menace 0 is never chosen
         CHECK(dead >= 0);
     }
-    CHECK(n == 2);   // 0.37.0 with guilds: two (p3-06-conflict.txt, geo-seed-0-512 events_beasts_bold = 2); one at 0.29.0; two at 0.28.0; one at 0.24.0 to 0.27.0
+    CHECK(n == 1);   // 0.38.0: one (p3-06-conflict.txt, geo-seed-0-512 events_beasts_bold = 1); 0.37.0 with guilds: two (p3-06-conflict.txt, geo-seed-0-512 events_beasts_bold = 2); one at 0.29.0; two at 0.28.0; one at 0.24.0 to 0.27.0
 }
 
 // 19.2 resume (P3-04 16.3 item 21): a world generated --until chronology and resumed through the history stage
