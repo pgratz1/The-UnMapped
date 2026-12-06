@@ -771,7 +771,7 @@ void TerrainPreview::water_surface_open() {
                 }
                 const std::int32_t sp = terrain::ribbon_successor(water_.net, p);
                 godot::String line = "PROBE piece " + godot::String::num_int64(static_cast<int64_t>(pi)) + " kind " +
-                                     godot::String::num_int64(static_cast<int64_t>(p.kind)) + " stained " + godot::String::num_int64(p.stained ? 1 : 0) +
+                                     godot::String::num_int64(static_cast<int64_t>(p.kind)) + " stained " + godot::String::num_int64(p.stained ? 1 : 0) + " ground " + godot::String::num_int64(p.ground) +
                                      " fade_out " + godot::String::num_int64(p.fade_out ? 1 : 0) + " w " + godot::String::num_int64(p.w_in) + ".." +
                                      godot::String::num_int64(p.w_out) + " succ " + godot::String::num_int64(sp) +
                                      (sp >= 0 ? " succ_kind " + godot::String::num_int64(static_cast<int64_t>(water_.net.pieces[static_cast<std::size_t>(sp)].kind)) : godot::String()) +
@@ -780,7 +780,13 @@ void TerrainPreview::water_surface_open() {
                 godot::UtilityFunctions::print(line);
                 if (pi + 1 < water_.rl_first.size()) {
                     for (std::uint32_t i = water_.rl_first[pi]; i < water_.rl_first[pi + 1]; ++i) {
-                        godot::UtilityFunctions::print("PROBE   u ", godot::String::num(water_.rl_u[i], 2), " level ",
+                        const float pu = water_.rl_u[i];
+                        const auto pj = static_cast<std::size_t>(std::clamp(static_cast<int>(pu), 0, static_cast<int>(p.p.size()) - 2));
+                        const float pf = std::clamp(pu - static_cast<float>(pj), 0.0f, 1.0f);
+                        const float PX = (static_cast<float>(p.p[pj].x) + pf * static_cast<float>(p.p[pj + 1].x - p.p[pj].x)) / 1000.0f;
+                        const float PZ = (static_cast<float>(p.p[pj].z) + pf * static_cast<float>(p.p[pj + 1].z - p.p[pj].z)) / 1000.0f;
+                        godot::UtilityFunctions::print("PROBE   u ", godot::String::num(water_.rl_u[i], 2), " at ", godot::String::num(PX, 1), " ",
+                                                       godot::String::num(PZ, 1), " ground ", godot::String::num(terrain::ground_drawn(scene_.field, PX, PZ), 2), " level ",
                                                        godot::String::num(static_cast<double>(water_.rl_level[i]) * static_cast<double>(kr) / 1000.0, 2), " surf ",
                                                        i < water_.rl_surf.size() ? godot::String::num(water_.rl_surf[i], 2) : godot::String("-"), " sink_mm ",
                                                        godot::String::num_int64(water_.rl_sink_mm[i]), " sigma ", godot::String::num(water_.rl_sink[i], 2), " q ",
@@ -788,6 +794,65 @@ void TerrainPreview::water_surface_open() {
                     }
                 }
             }
+        }
+    }
+    // Engineer's aid (r13): UNMAPPED_WATER_LIFT=1 prints how far the drawn
+    // surface of slow ribbon sections stands over their own surface (the
+    // level, sunk, or the ground, plus the depth), and the worst places.
+    if (godot::OS::get_singleton()->get_environment("UNMAPPED_WATER_LIFT") == "1") {
+        struct Lift {
+            float lift, x, z, g, surf;
+            std::size_t piece;
+        };
+        std::vector<Lift> all;
+        std::int64_t secs = 0;
+        for (std::size_t pi = 0; pi + 1 < water_.rl_first.size() && pi < water_.net.pieces.size(); ++pi) {
+            const terrain::Piece& p = water_.net.pieces[pi];
+            if (p.kind != terrain::PieceKind::ribbon || std::max(p.w_in, p.w_out) < 1000 || water_.rl_surf.size() != water_.rl_level.size()) {
+                continue;
+            }
+            for (std::uint32_t i = water_.rl_first[pi]; i < water_.rl_first[pi + 1]; ++i) {
+                if (water_.rl_white[i] >= terrain::DRAPE_FROM_Q) {
+                    continue;
+                }
+                const float pu = water_.rl_u[i];
+                const auto pj = static_cast<std::size_t>(std::clamp(static_cast<int>(pu), 0, static_cast<int>(p.p.size()) - 2));
+                const float pf = std::clamp(pu - static_cast<float>(pj), 0.0f, 1.0f);
+                const terrain::PointMm q{p.p[pj].x + static_cast<std::int64_t>(std::lround(pf * static_cast<float>(p.p[pj + 1].x - p.p[pj].x))),
+                                         p.p[pj].z + static_cast<std::int64_t>(std::lround(pf * static_cast<float>(p.p[pj + 1].z - p.p[pj].z)))};
+                const float X = static_cast<float>(q.x) / 1000.0f, Z = static_cast<float>(q.z) / 1000.0f;
+                const float g = terrain::ground_drawn(scene_.field, X, Z);
+                const std::int64_t w = terrain::width_at(p, terrain::piece_hit(p, q));
+                const float own = std::max(water_.relief.map(static_cast<float>(water_.rl_level[i] - water_.rl_sink_mm[i]) / 1000.0f), g) + terrain::ribbon_depth_m(w);
+                ++secs;
+                all.push_back(Lift{water_.rl_surf[i] - own, X, Z, g, water_.rl_surf[i], pi});
+            }
+        }
+        std::int64_t over[4] = {0, 0, 0, 0};
+        const float bounds[4] = {0.05f, 0.15f, 0.5f, 1.0f};
+        for (const Lift& l : all) {
+            for (int k = 0; k < 4; ++k) {
+                over[k] += l.lift > bounds[k] ? 1 : 0;
+            }
+        }
+        godot::UtilityFunctions::print("LIFT slow sections ", secs, " lifted over own surface by >0.05 ", over[0], " >0.15 ", over[1], " >0.5 ", over[2], " >1.0 ", over[3]);
+        std::sort(all.begin(), all.end(), [](const Lift& a, const Lift& b) { return a.lift > b.lift; });
+        std::vector<Lift> pick;
+        for (const Lift& l : all) {
+            bool far = l.lift > 0.15f;
+            for (const Lift& o : pick) {
+                far = far && std::hypot(o.x - l.x, o.z - l.z) > 150.0f;
+            }
+            if (far) {
+                pick.push_back(l);
+            }
+            if (pick.size() >= 15) {
+                break;
+            }
+        }
+        for (const Lift& l : pick) {
+            godot::UtilityFunctions::print("LIFT at ", godot::String::num(l.x, 1), " ", godot::String::num(l.z, 1), " lift ", godot::String::num(l.lift, 2), " ground ",
+                                           godot::String::num(l.g, 2), " surf ", godot::String::num(l.surf, 2), " piece ", static_cast<int64_t>(l.piece));
         }
     }
     godot::UtilityFunctions::print("TerrainPreview: water surfaces: ", static_cast<int64_t>(water_counts_.inland_nodes), " inland and ",
@@ -809,7 +874,7 @@ void TerrainPreview::water_surface_open() {
                                    static_cast<int64_t>(water_.dry_sections), "; data ",
                                    godot::String::num(static_cast<double>(t1 - t0) / 1000.0, 1), " ms, nodes ",
                                    godot::String::num(static_cast<double>(water_counts_.ribbon_usec) / 1000.0, 1), " ms; sunk sections carried ",
-                                   static_cast<int64_t>(water_.sink_carried), ", stones raised with the fill ", static_cast<int64_t>(water_counts_.stones_filled));
+                                   static_cast<int64_t>(water_.sink_carried), ", capped at the banks ", static_cast<int64_t>(water_.surf_capped), ", lowered to them ", static_cast<int64_t>(water_.surf_lowered), ", stones raised with the fill ", static_cast<int64_t>(water_counts_.stones_filled));
 }
 
 void TerrainPreview::water_place_stones(std::vector<terrain::WaterStone> stones) {

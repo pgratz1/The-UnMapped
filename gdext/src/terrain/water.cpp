@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <charconv>
 #include <cmath>
-#include <cstdio>
 #include <iterator>
 #include <limits>
 #include <map>
@@ -331,6 +330,7 @@ RiverNet water_net_only(const WaterInputs& in, const Lakes& lakes, std::int64_t 
             p.w_out = w_out;
             p.kind = w_in >= channel_min_width_mm(s_mm) ? PieceKind::channel : PieceKind::ribbon;
             p.stained = !in.ground_type.empty() && (in.ground_type[k] == 4 || in.ground_type[k] == 5);
+            p.ground = in.ground_type.empty() ? std::uint8_t{0} : in.ground_type[k];
             p.fade_in = kind == InKind::lake;
             p.fade_out = in.water[d] == 2 || in.water[d] == 3;
             net.pieces.push_back(p);
@@ -945,6 +945,15 @@ float WaterModel::ribbon_sink_mm(std::uint32_t piece, const PieceHit& h) const n
 float WaterModel::ribbon_sink(std::uint32_t piece, const PieceHit& h) const noexcept { return rl_interp(*this, rl_sink, piece, h); }
 
 float WaterModel::ribbon_white_up(std::uint32_t piece, const PieceHit& h) const noexcept { return rl_interp(*this, rl_white_up, piece, h); }
+
+SurfaceKind ribbon_surface_kind(const Piece& p) noexcept {
+    if (p.stained) {
+        return SurfaceKind::stained_ribbon;
+    }
+    const auto g = static_cast<GroundType>(p.ground);
+    const bool soft = g == GroundType::grassland || g == GroundType::carr || g == GroundType::marsh || g == GroundType::fen || g == GroundType::shore;
+    return soft ? SurfaceKind::muddy_ribbon : SurfaceKind::ribbon;
+}
 
 float sink_depth_m(std::int64_t w_mm) noexcept {
     return std::clamp(0.3f + 0.075f * (static_cast<float>(w_mm) / 1000.0f - 1.0f), 0.3f, 0.6f);
@@ -1657,6 +1666,7 @@ void stream_surfaces(WaterModel& m, const WaterBuild& b) {
     const RiverNet& net = m.net;
     const std::size_t np = net.pieces.size();
     m.rl_surf.assign(m.rl_level.size(), 0.0f);
+    m.rl_capped.assign(m.rl_level.size(), 0);
     if (np == 0 || !b.field || b.grid.v < 2 || m.rl_first.size() != np + 1) {
         return;
     }
@@ -1739,6 +1749,36 @@ void stream_surfaces(WaterModel& m, const WaterBuild& b) {
                 continue;  // (never: the same layout as stream_levels)
             }
             const bool tributary = p.kind == PieceKind::ribbon && mp != static_cast<std::int32_t>(pi);
+            // r13: the height a slow section's surface may stand at and still
+            // meet a bank on both sides within its soft edge's reach (as
+            // ribbon_across searches it): the lower side's highest ground.
+            auto bank_cap = [&](std::size_t si, std::int64_t w, const PieceHit& h) -> float {
+                const PointMm q = pts[si].first;
+                const PointMm qa = pts[si > 0 ? si - 1 : si].first;
+                const PointMm qb = pts[si + 1 < pts.size() ? si + 1 : si].first;
+                const auto tn = unit(qb.x - qa.x, qb.z - qa.z);
+                const float hwm = static_cast<float>(w / 2) / 1000.0f;
+                const float depth = ribbon_depth_m(w);
+                float reach = std::clamp(RIBBON_EDGE_RUN * depth, static_cast<float>(RIBBON_EDGE_MM) / 1000.0f, static_cast<float>(RIBBON_REACH_MM) / 1000.0f);
+                const WaterModel::SunkBed sb = m.sunk_bed(static_cast<std::uint32_t>(pi), h);
+                if (sb.sigma > 0.0f) {
+                    const float kr = m.relief.identity() ? 1.0f : m.relief.k;
+                    const float up_mm = static_cast<float>(sb.surf_mm - sb.bed_mm) + SINK_FREEBOARD_M / kr * 1000.0f;
+                    reach = std::max(reach, (static_cast<float>(sb.floor_mm - w / 2) + sb.run * up_mm) / 1000.0f + 0.5f);
+                }
+                float cap = std::numeric_limits<float>::max();
+                for (const float sg : {1.0f, -1.0f}) {
+                    float hi = std::numeric_limits<float>::lowest();
+                    for (int st = 1; st <= RIBBON_EDGE_STEPS; ++st) {
+                        const double od = static_cast<double>(sg * (hwm + reach * static_cast<float>(st) / static_cast<float>(RIBBON_EDGE_STEPS))) * 1000.0;
+                        const PointMm pe{q.x + static_cast<std::int64_t>(std::llround(static_cast<double>(tn[1]) * od)),
+                                         q.z - static_cast<std::int64_t>(std::llround(static_cast<double>(tn[0]) * od))};
+                        hi = std::max(hi, ground_m(pe));
+                    }
+                    cap = std::min(cap, hi);
+                }
+                return cap;
+            };
             std::optional<float> run;
             if (tributary && mp >= 0) {
                 run = surface_at(static_cast<std::size_t>(mp), 2.0f);
@@ -1760,10 +1800,46 @@ void stream_surfaces(WaterModel& m, const WaterBuild& b) {
                 const std::int32_t sunk = a + i < m.rl_sink_mm.size() ? m.rl_sink_mm[a + i] : 0;
                 const float level_form = std::max(m.relief.map(static_cast<float>(m.rl_level[a + i] - sunk) / 1000.0f), gm) + ribbon_depth_m(w);
                 const float wd = a + i < m.rl_white.size() ? drape_weight(m.rl_white[a + i]) : 0.0f;
-                const float val = level_form + wd * (gm + DRAPE_LIFT_M - level_form);
+                float val = level_form + wd * (gm + DRAPE_LIFT_M - level_form);
+                // r13: a clear section whose own surface stands over its banks
+                // (its level above ground that a neighbour's bed or a cross
+                // slope left lower: a tributary's end in the main stream's
+                // sunk bed stood 0.4 m over it) is lowered to its lower bank,
+                // never under the water below it nor under its own ground +
+                // depth (ribbon_across's floor).
+                if (p.kind == PieceKind::ribbon && sunk == 0 && wd <= 0.0f && val > gm + ribbon_depth_m(w) + 0.05f && !(tributary && u > 2.0f + 1e-4f)) {
+                    const float cap = bank_cap(i, w, h);
+                    if (val > cap) {
+                        const float lowered = std::max({cap, gm + ribbon_depth_m(w), run ? *run : cap});
+                        if (lowered < val) {
+                            val = lowered;
+                            ++m.surf_lowered;
+                        }
+                    }
+                }
                 if (tributary && u > 2.0f + 1e-4f) {
                     m.rl_surf[a + i] = val;  // past P_2 a tributary is not drawn
                     continue;
+                }
+                // r13 (headset feedback 9): a slow section is never lifted
+                // over its banks. The running maximum carried a higher surface
+                // from downstream (a pool perched on a ridge, a reach whose
+                // ground stands over the level) up a reach whose banks are
+                // lower, and the strip hung over its bed as a ridge whose soft
+                // edges ran down to the ground on both sides (2.6 m at Paul's
+                // shot, X -3696 Z -2512). The lift stops where either bank
+                // (the highest ground within the soft edge's reach) is lower;
+                // the section keeps its own surface and the run starts again
+                // from it. Any width: a trickle hung 0.65 m over flat ground
+                // the same way. The drawn centre then rises from here to the
+                // section below (a sill; T129 counts it apart).
+                if (run && *run > val + 0.01f && p.kind == PieceKind::ribbon && a + i < m.rl_white.size() && m.rl_white[a + i] < DRAPE_FULL_Q) {
+                    const float cap = bank_cap(i, w, h);
+                    if (*run > cap) {
+                        run = std::max(val, cap);
+                        m.rl_capped[a + i] = 1;
+                        ++m.surf_capped;
+                    }
                 }
                 run = run ? std::max(*run, val) : val;
                 m.rl_surf[a + i] = *run;
@@ -2080,7 +2156,7 @@ std::int64_t ribbon_wet_half(const WaterModel& m, const NearPiece& r) noexcept {
 
 }  // namespace
 
-BedPaint bed_paint(const WaterModel& m, PointMm v) noexcept {
+BedPaint bed_paint(const WaterModel& m, PointMm v, std::optional<std::int64_t> h_carved) noexcept {
     BedPaint out;
     if (!m.carve) {
         return out;
@@ -2107,7 +2183,7 @@ BedPaint bed_paint(const WaterModel& m, PointMm v) noexcept {
             if (r.hit.r <= sb.floor_mm) {
                 return BedPaint{BedPaint::Kind::base, 0, rgb};
             }
-            if (r.hit.r <= ribbon_wet_half(m, r) + 1000) {
+            if (r.hit.r <= ribbon_wet_half(m, r) + 1000 && (!h_carved || *h_carved <= sb.surf_mm + SINK_PAINT_OVER_MM)) {
                 return BedPaint{BedPaint::Kind::overlay, 160, rgb};
             }
         }
@@ -2147,7 +2223,11 @@ std::uint32_t wet_band_m(const WaterModel& m, int xf, int yf, std::int64_t h) no
         }
         const NearPiece r = m.nearest(v, false, true);
         if (r.piece >= 0 && r.hit.r <= ribbon_wet_half(m, r) + 1000 && r.hit.r > r.half + m.grid.s_mm / 2) {
-            best = std::min<std::uint32_t>(best, 191);  // r10: a sunk stream's banks
+            // r10: a sunk stream's banks; r13: by the bank's height over the
+            // water (4.2's grading), not out to a fixed distance, so the
+            // dark band stays at the waterline.
+            const WaterModel::SunkBed sb = m.sunk_bed(static_cast<std::uint32_t>(r.piece), r.hit);
+            band(sb.surf_mm, m.carve_mm(v, h));
         }
         if (r.piece >= 0 && r.hit.r <= r.half + m.grid.s_mm / 2) {
             const std::int64_t w = width_at(m.net.pieces[static_cast<std::size_t>(r.piece)], r.hit);
@@ -2170,7 +2250,7 @@ std::uint32_t wet_band_m(const WaterModel& m, int xf, int yf, std::int64_t h) no
 
 void apply_water_ground(const WaterModel& m, int xf, int yf, std::int64_t h_uncarved, std::uint32_t* control,
                         std::uint8_t* rgba) noexcept {
-    const BedPaint bp = bed_paint(m, m.vertex_mm(xf, yf));
+    const BedPaint bp = bed_paint(m, m.vertex_mm(xf, yf), m.carve_mm(m.vertex_mm(xf, yf), h_uncarved));
     if (bp.kind != BedPaint::Kind::none) {
         if (control != nullptr) {
             if (bp.kind == BedPaint::Kind::base) {
@@ -3368,7 +3448,7 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
             const float anchor_x = static_cast<float>(p.p[2].x) / 1000.0f;
             const float anchor_z = static_cast<float>(p.p[2].z) / 1000.0f;
             const float base_speed = static_cast<float>(river_speed_mms(p.cls)) / 1000.0f;
-            const float kind = static_cast<float>(p.stained ? SurfaceKind::stained_ribbon : SurfaceKind::ribbon);
+            const float kind = static_cast<float>(ribbon_surface_kind(p));
             std::size_t last = ns;
             for (std::size_t i = 0; i < ns; ++i) {
                 if (!has(i)) {
@@ -3440,7 +3520,7 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
                 dropped[i] = 1;
             }
         }
-        const float kind = static_cast<float>(p.stained ? SurfaceKind::stained_ribbon : SurfaceKind::ribbon);
+        const float kind = static_cast<float>(ribbon_surface_kind(p));
         // r6 (headset feedback 4, C): the last section (at P_4) is the
         // successor's first, computed once from the successor: the two were
         // computed apart and could differ (the cover, the entry's depth, the
@@ -5626,7 +5706,9 @@ void fragment() {
     }
     // r10 (headset feedback 6, item 3): a sunk stream's weight, in the
     // fraction of its kind (4 + 0.4 sink, stained 5 + 0.4 sink).
-    float sink = ribbon ? clamp((kind - (kind > 4.7 ? 5.0 : 4.0)) / 0.4, 0.0, 1.0) : 0.0;
+    // r13: muddy ribbons (soft lowland ground) are 6 + 0.4 sink.
+    float kbase = kind > 5.7 ? 6.0 : (kind > 4.7 ? 5.0 : 4.0);
+    float sink = ribbon ? clamp((kind - kbase) / 0.4, 0.0, 1.0) : 0.0;
     vec3 sh;
     vec3 dp;
     float len;
@@ -5650,11 +5732,14 @@ void fragment() {
         sh = st ? stained_shallow : river_shallow; dp = st ? stained_deep : river_deep; len = st ? 1.0 : 1.5;
         dir = c0.xy; sc1 = 5.0; sp1 = c0.z; sc2 = 13.0; sp2 = 0.6 * c0.z; strength = 0.25; rough = 0.10;
     } else {
-        bool st = kind > 4.5;
+        bool st = kbase > 4.5 && kbase < 5.5;
         sh = st ? stained_shallow : river_shallow; dp = mix(sh, st ? stained_deep : river_deep, sink); len = mix(1.0, st ? 1.0 : 1.5, sink);
         // r11 (headset feedback 7, item 4): slow water sunk in its silt bed
         // is muddy: the stained colours, darker, and more opaque (len).
-        mud = sink * (1.0 - smoothstep(0.05, 0.25, clamp(v_white, 0.0, 1.0)));
+        // r13 (headset feedback 9): only over soft lowland ground or marsh
+        // and fen (kinds 5 and 6); an upland stream on heath, moor, forest
+        // floor or rock stays clear (it read as a dark trench).
+        mud = (kbase > 4.5 ? 1.0 : 0.0) * sink * (1.0 - smoothstep(0.05, 0.25, clamp(v_white, 0.0, 1.0)));
         sh = mix(sh, stained_shallow * 0.8, mud);
         dp = mix(dp, stained_deep, mud);
         len = mix(len, 0.6, mud);

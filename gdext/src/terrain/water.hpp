@@ -193,6 +193,7 @@ struct Piece {
     std::int64_t w_out = 0;     // w(O) mm
     PieceKind kind = PieceKind::ribbon;
     bool stained = false;
+    std::uint8_t ground = 0;  // r13: GroundType of cell k (0: none known)
     bool fade_in = false;   // from a lake: opacity 0 at P0, 1 from P2
     bool fade_out = false;  // into the sea or a lake: 1 to P2, 0 at P4
     std::int64_t s_in = 0;  // levels (mm), channel and entry pieces only
@@ -421,6 +422,11 @@ struct WaterModel {
     // r4: dry sections of ribbons (a cut that would pass CUT_MAX_MM).
     std::int64_t dry_sections = 0;
     std::int64_t sink_carried = 0;  // r11: sections lowered to a sunk surface upstream (never rising)
+    std::int64_t surf_capped = 0;   // r13: slow sections where the never-rising surface stopped at the banks
+    std::int64_t surf_lowered = 0;  // r13: clear sections lowered from over their banks to them
+    // r13: 1 at an rl section where the never-rising surface stopped at the
+    // banks (the drawn centre may rise from it to the next: a sill).
+    std::vector<std::uint8_t> rl_capped;
 
     [[nodiscard]] PointMm vertex_mm(int xf, int yf) const noexcept {
         return {grid.origin_mm + xf * grid.s_mm, grid.origin_mm + yf * grid.s_mm};
@@ -517,7 +523,11 @@ struct BedPaint {
     std::uint32_t blend = 0;   // 0 to 255
     std::uint32_t rgb = 0;
 };
-[[nodiscard]] BedPaint bed_paint(const WaterModel& m, PointMm v) noexcept;
+// r13: with the vertex's carved height (world mm), a sunk stream's bank
+// paint stops where the ground stands more than SINK_PAINT_OVER_MM over the
+// water's surface (it spread as a pale scalloped rim wider than the water).
+inline constexpr std::int64_t SINK_PAINT_OVER_MM = 100;
+[[nodiscard]] BedPaint bed_paint(const WaterModel& m, PointMm v, std::optional<std::int64_t> h_carved = std::nullopt) noexcept;
 // m of 4.2 (191 to 255) at a vertex of uncarved world height h_mm.
 [[nodiscard]] std::uint32_t wet_band_m(const WaterModel& m, int xf, int yf, std::int64_t h_mm) noexcept;
 // (byte m + 127) / 255.
@@ -625,7 +635,12 @@ struct WaterMeshData {
     [[nodiscard]] std::size_t vertex_count() const noexcept { return alpha.size(); }
 };
 // Surface kinds of CUSTOM0.w.
-enum class SurfaceKind : std::uint8_t { lake = 0, river = 1, stained_lake = 2, stained_river = 3, ribbon = 4, stained_ribbon = 5 };
+// r13: muddy_ribbon, a ribbon over soft lowland ground (grassland, carr,
+// marsh, fen, shore): clear while it runs, muddy where it lies sunk in its
+// bed; a plain ribbon (heath, moor, forest floor, rock...) stays clear sunk.
+enum class SurfaceKind : std::uint8_t { lake = 0, river = 1, stained_lake = 2, stained_river = 3, ribbon = 4, stained_ribbon = 5, muddy_ribbon = 6 };
+// r13: the surface kind of a ribbon piece (stained, muddy or plain).
+[[nodiscard]] SurfaceKind ribbon_surface_kind(const Piece& p) noexcept;
 // The inland mesh of 512 m tile (tx, tz) (0-based from the map corner), LOD 0
 // (every vertex) or 1 (every f-th). `field` is the drawn field (the sea test
 // reads its uncarved heights through `uncarved`, world mm).
