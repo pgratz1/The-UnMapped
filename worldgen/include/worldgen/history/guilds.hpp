@@ -55,6 +55,7 @@ struct GuildDef {
     std::int64_t founder_ages = 3;
     std::int64_t min_kind = 3, open_permille = 0, late_permille = 1000;
     std::vector<std::string> forms, emblems, house_forms;
+    std::vector<std::int64_t> occasions;  // FA-03a 3.2: occasion classes 1 to 8, data order
 
     friend bool operator==(const GuildDef&, const GuildDef&) = default;
 };
@@ -66,9 +67,11 @@ struct GuildsTuning {
     std::int64_t found_permille = 0, founder_skill_min = 0, founder_battles_min = 0, founder_slain_min = 0;
     std::int64_t grow_permille = 0, realm_chapters_max = 1, reopen_years = 0;
     std::int64_t spread_permille = 0, spread_step_max = 1, word_permille = 0, word_years = 0;
-    std::int64_t drive_permille = 0;
     std::array<std::int64_t, 3> drive_motive_permille{1000, 1000, 1000};  // just, dark, war (motives 0 to 2)
     std::int64_t return_years = 0;
+    // FA-03a 3.1 (generator 0.38.0): drive_permille is replaced by drive_ppm.
+    std::int64_t drive_ppm = 0, record_span_permille = 0, record_margin_years = 0, occasion_years = 0;
+    std::int64_t return_permille = 0;
 
     friend bool operator==(const GuildsTuning&, const GuildsTuning&) = default;
 };
@@ -84,8 +87,10 @@ struct GuildsStats {
     std::int64_t founded = 0, renegade = 0;
     std::array<std::int64_t, 9> by_fit{};
     std::int64_t chapters_opened = 0;
-    std::array<std::int64_t, 5> by_how{};
+    std::array<std::int64_t, 6> by_how{};
     std::int64_t driven_out = 0, houses_moved = 0, chapters_closed = 0;
+    std::array<std::int64_t, 9> by_occasion{};               // FA-03a 1.1
+    std::int64_t returns = 0, returns_dropped = 0;           // FA-03a 1.3
 };
 
 class GuildsSubsystem final : public Subsystem {
@@ -150,6 +155,14 @@ private:
     [[nodiscard]] std::vector<Link> links(std::int64_t a) const;
     [[nodiscard]] bool budget(const StepContext& context, std::int64_t civ) const;
     [[nodiscard]] std::int64_t over_step(const StepContext& context, std::int64_t p) const;
+    // FA-03a 1.1: occ(s, c, Y), the latest event of a class of guild kind s
+    // naming c in the year window; (class, event), (0, 0) when none.
+    struct Occasion {
+        std::int64_t occasion = 0, event = 0;
+    };
+    [[nodiscard]] Occasion occasion(const StepContext& context, std::int64_t kind, std::int64_t civ) const;
+    // FA-03a 1.2: Y_rec(s), computed once per guild kind in prepare.
+    void record_years(const StepContext& context);
 
     // 4.
     void foundings(StepContext& context, bool last_year);
@@ -160,7 +173,7 @@ private:
                                         std::int64_t figure) const;
     [[nodiscard]] std::int64_t wild_place(const StepContext& context, std::int64_t side, std::int64_t region) const;
     void found(StepContext& context, std::int64_t kind, std::int64_t figure, std::int64_t fit, std::int64_t place,
-               std::int64_t side);
+               std::int64_t side, Occasion occasion);
     // 4.6 (guilds_names.cpp).
     struct NameResult {
         std::string name, emblem;
@@ -183,6 +196,7 @@ private:
     // 6, 7, 8.
     void house_moves(StepContext& context);
     void driving_out(StepContext& context);
+    void returns(StepContext& context);  // FA-03a 1.3
     void end_sweep(StepContext& context);
 
     PeoplesSubsystem& peoples_;
@@ -196,7 +210,7 @@ private:
     const ConflictSubsystem* conflict_ = nullptr;
 
     bool prepared_ = false;
-    std::array<std::uint64_t, 8> keys_{};
+    std::array<std::uint64_t, 10> keys_{};
     std::int64_t end_year_ = 0;
     std::vector<std::pair<std::int64_t, std::int64_t>> race_sides_;  // (race id, side), ascending
     std::array<bool, 3> side_present_{};                             // by side 1, 2
@@ -209,6 +223,9 @@ private:
     std::map<std::pair<std::int64_t, std::int64_t>, std::int64_t> closed_at_;  // (guild, settlement) -> year
     std::map<std::pair<std::int64_t, std::int64_t>, std::int64_t> closed_by_;  // (guild, settlement) -> closing event
     std::set<std::int64_t> founders_;
+    std::array<std::int64_t, 7> record_year_{};  // FA-03a 1.2: Y_rec(s), index s
+    // FA-03a 1.3: (guild, civ) -> the guild_driven_out awaiting a return.
+    std::map<std::pair<std::int64_t, std::int64_t>, std::int64_t> pending_;
     bool swept_ = false;
     std::string fallback_text_;  // the last name fallback_name chose
     GuildsStats stats_;

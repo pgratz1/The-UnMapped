@@ -1,9 +1,11 @@
 // FA-03 12.2 (schema 18): the reader checks G1 to G12 of the guilds, one
 // function for both history readers (HistoryView::load and the digest's
 // read_history_tables), called after the faith checks, so both give the
-// same first error.
+// same first error. FA-03a 5 (generator 0.38.0): G10 and G11 amended, G13.
 
 #include <algorithm>
+#include <array>
+#include <span>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -79,6 +81,42 @@ public:
         }
         return 0;
     }
+    // Every entity of role `name`, in participant order.
+    [[nodiscard]] std::vector<std::int64_t> roles(std::int64_t e, std::string_view name) const {
+        std::vector<std::int64_t> out;
+        const db::EventRow* er = row(e);
+        const KindDef* k = er != nullptr ? t_.catalogue->find_id(er->kind) : nullptr;
+        const RoleDef* r = k != nullptr ? k->find_role(name) : nullptr;
+        if (r == nullptr) {
+            return out;
+        }
+        const auto [a, b] = parts_[static_cast<std::size_t>(e - 1)];
+        for (std::size_t i = a; i < b; ++i) {
+            if (t_.participants[i].role == r->seq) {
+                out.push_back(t_.participants[i].entity_id);
+            }
+        }
+        return out;
+    }
+    [[nodiscard]] bool role_names(std::int64_t e, std::string_view name, std::int64_t id) const {
+        if (name.empty()) {
+            return false;
+        }
+        const std::vector<std::int64_t> v = roles(e, name);
+        return std::find(v.begin(), v.end(), id) != v.end();
+    }
+    // The causes of e, in stored order (ascending).
+    [[nodiscard]] std::vector<std::int64_t> causes(std::int64_t e) const {
+        std::vector<std::int64_t> out;
+        if (row(e) == nullptr) {
+            return out;
+        }
+        const auto [a, b] = causes_[static_cast<std::size_t>(e - 1)];
+        for (std::size_t i = a; i < b; ++i) {
+            out.push_back(t_.causes[i].cause);
+        }
+        return out;
+    }
     [[nodiscard]] bool names_settlement(std::int64_t e, std::int64_t u) const noexcept {
         const db::EventRow* er = row(e);
         if (er == nullptr) {
@@ -134,7 +172,9 @@ constexpr Range RANGES[] = {
     {"guild_founded", "renegade", 0, 1},
     {"guild_founded", "guild_kind", 1, 6},
     {"guild_founded", "telling", 0, 2},
-    {"chapter_opened", "how", 0, 4},
+    {"guild_founded", "occasion", 0, 8},  // FA-03a 3.3
+    {"guild_founded", "band", 0, 8},
+    {"chapter_opened", "how", 0, 5},
     {"chapter_opened", "link", 0, 3},
     {"chapter_opened", "telling", 0, 2},
     {"guild_driven_out", "motive", 0, 2},
@@ -166,6 +206,44 @@ bool fit_role(std::int64_t fit, std::int64_t role) {
 }
 
 }  // namespace
+
+// FA-03a 1.1: the occasion classes, in class order, then kind id.
+std::span<const GuildOccasionKind> guild_occasion_kinds() noexcept {
+    static constexpr std::array<GuildOccasionKind, 15> KINDS = {{
+        {"peace", 1, "winner", "loser"},
+        {"truce", 1, "parties", ""},
+        {"war_won", 1, "winner", "loser"},
+        {"sacked", 2, "attacker", "defender"},
+        {"settlement_captured", 2, "attacker", "defender"},
+        {"famine", 3, "civilization", ""},
+        {"plague_outbreak", 3, "civilization", ""},
+        {"monster_raid", 4, "civilization", ""},
+        {"settlement_overrun", 4, "civilization", ""},
+        {"divine_monster", 4, "civilization", ""},
+        {"cult_suppressed", 5, "civilization", ""},
+        {"trade_opened", 6, "partner_a", "partner_b"},
+        {"artifact_corrupted", 7, "civilization", ""},
+        {"tyranny", 7, "civilization", ""},
+        {"succession_disputed", 8, "civilization", ""},
+    }};
+    return KINDS;
+}
+
+std::int64_t guild_occasion_of(std::string_view kind) noexcept {
+    for (const GuildOccasionKind& k : guild_occasion_kinds()) {
+        if (k.kind == kind) {
+            return k.occasion;
+        }
+    }
+    return 0;
+}
+
+std::int64_t guild_band(std::int64_t fit, std::int64_t guild_kind, std::int64_t side) noexcept {
+    if (fit == 0) {
+        return side == 2 ? 2 : 1;
+    }
+    return fit == 8 ? 2 + guild_kind : 0;
+}
 
 std::optional<std::string> guild_tables_problem(const GuildTables& t) {
     if (t.catalogue == nullptr) {
@@ -340,6 +418,7 @@ std::optional<std::string> guild_tables_problem(const GuildTables& t) {
         }
     }
     // G9 to G12: the events in id order.
+    std::set<std::int64_t> returned;  // FA-03a G10: the 134 cited by a return
     for (const db::EventRow& e : t.events) {
         const std::string_view k = log.key(e.id);
         if (k != "guild_founded" && k != "chapter_opened" && k != "guild_driven_out" && k != "guild_house_moved") {
@@ -370,19 +449,32 @@ std::optional<std::string> guild_tables_problem(const GuildTables& t) {
         } else if (k == "chapter_opened") {
             const std::int64_t how = log.value(e.id, "how");
             const bool from = log.role(e.id, "from") != 0;
-            const bool ok = opened == 1 && opened_fit == 1 && from == (how == 1) &&
-                            (log.value(e.id, "link") == 0) == (how != 1);
+            bool ok = opened == 1 && opened_fit == 1 && from == (how == 1) &&
+                      (log.value(e.id, "link") == 0) == (how != 1);
+            // FA-03a 5 G10: a return cites exactly its 134, of an earlier year, of the same guild and realm, and
+            // no other return cites it.
+            if (ok && how == 5) {
+                const std::vector<std::int64_t> cs = log.causes(e.id);
+                const std::int64_t d = cs.size() == 1 ? cs.front() : 0;
+                ok = d != 0 && log.key(d) == "guild_driven_out" && log.year(d) < e.year && log.role(d, "guild") == g &&
+                     log.role(d, "civilization") == log.role(e.id, "civilization") && returned.insert(d).second;
+            }
             if (!ok) {
                 return at + "chapter_opened e" + text(e.id) + " and its row disagree";
             }
         } else if (k == "guild_driven_out") {
             const std::int64_t c = log.role(e.id, "civilization");
             bool ok = closed == log.value(e.id, "chapters") && closed_fit == closed;
+            std::vector<std::int64_t> towns;
             for (const db::RelationRow* r : chapters) {
                 if (ok && r->until && r->until_event == e.id) {
                     ok = owned_at(r->b_id, e.year, c);
+                    towns.push_back(r->b_id);
                 }
             }
+            // FA-03a 5 G11: its settlement participants are the closed rows' towns, ascending.
+            std::stable_sort(towns.begin(), towns.end());
+            ok = ok && log.roles(e.id, "settlement") == towns;
             if (!ok) {
                 return at + "guild_driven_out e" + text(e.id) + " and its rows disagree";
             }
@@ -397,6 +489,40 @@ std::optional<std::string> guild_tables_problem(const GuildTables& t) {
             if (!ok) {
                 return at + "guild_house_moved e" + text(e.id) + " and its houses disagree";
             }
+        }
+    }
+    // FA-03a 5 G13: every founding's occasion and band, in event id order.
+    for (const db::EventRow& e : t.events) {
+        if (log.key(e.id) != "guild_founded") {
+            continue;
+        }
+        const std::int64_t o = log.value(e.id, "occasion");
+        const std::int64_t b = log.value(e.id, "band");
+        const std::int64_t c = log.role(e.id, "civilization");
+        std::int64_t matching = 0;
+        bool any_class = false;
+        for (const std::int64_t x : log.causes(e.id)) {
+            const std::string_view xk = log.key(x);
+            for (const GuildOccasionKind& k : guild_occasion_kinds()) {
+                if (k.kind != xk) {
+                    continue;
+                }
+                any_class = true;
+                if (k.occasion == o && log.year(x) <= e.year &&
+                    (log.role_names(x, k.role_a, c) || log.role_names(x, k.role_b, c))) {
+                    ++matching;
+                }
+            }
+        }
+        const std::int64_t kind = log.value(e.id, "guild_kind");
+        std::int64_t side = -1;
+        for (const db::GuildKindRow& r : t.guild_kinds) {
+            side = r.id == kind ? r.side : side;
+        }
+        const bool occasion_ok = o == 0 ? !any_class : matching == 1;
+        if (!occasion_ok || b != guild_band(log.value(e.id, "fit"), kind, side)) {
+            return event_at(e.id) + "guild_founded e" + text(e.id) + " occasion " + text(o) + " band " + text(b) +
+                   " and its causes disagree";
         }
     }
     return std::nullopt;

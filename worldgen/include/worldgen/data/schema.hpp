@@ -509,6 +509,10 @@ inline constexpr std::string_view HISTORY_GUILDS_ID = "guilds";
 [[nodiscard]] Schema history_guilds_schema();
 [[nodiscard]] std::span<const std::string_view> guild_founder_words() noexcept;
 [[nodiscard]] std::span<const std::string_view> guild_form_keys() noexcept;
+// FA-03a 3.2 (generator 0.38.0): the occasion words in class order (1 to 8),
+// and the culture kind's check guild_form_emblem.
+[[nodiscard]] std::span<const std::string_view> guild_occasion_words() noexcept;
+[[nodiscard]] std::vector<KindCheck> culture_guild_kind_checks();
 
 // The schema of a race definition (P3-01 3): order int(1, 6); name, plural,
 // adjective string(32, word); camp enum(good, neutral, evil);

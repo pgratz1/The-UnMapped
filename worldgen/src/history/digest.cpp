@@ -618,6 +618,7 @@ struct Kinds {
     Id cult_suppressed = 0, cult_hidden = 0, faith_changed = 0, cult_uncovered = 0;
     // FA-03: the guild kinds of the milestones (11.2).
     Id guild_founded = 0, guild_driven_out = 0;
+    Id chapter_opened = 0, guild_house_moved = 0;  // FA-03a 4.2
 
     explicit Kinds(const EventCatalogue& c) {
         const auto id = [&c](std::string_view key) -> Id {
@@ -710,6 +711,8 @@ struct Kinds {
         cult_uncovered = id("cult_uncovered");
         guild_founded = id("guild_founded");  // FA-03 11.2
         guild_driven_out = id("guild_driven_out");
+        chapter_opened = id("chapter_opened");  // FA-03a 4.2
+        guild_house_moved = id("guild_house_moved");
     }
     // P5-08 12.1: the kinds of the deep in F.
     [[nodiscard]] bool deep_pinned(Id k) const noexcept {
@@ -1012,6 +1015,10 @@ private:
             }
             // FA-03 11.2: a guild's founding and a driving out are the realm's own.
             if ((kid == kinds_.guild_founded || kid == kinds_.guild_driven_out) && role == "civilization") {
+                return true;
+            }
+            // FA-03a 4.2: a guild's return is its realm's own.
+            if (kid == kinds_.chapter_opened && role == "civilization" && value_of(e, "how") == 5) {
                 return true;
             }
         }
@@ -1762,6 +1769,44 @@ private:
         return out;
     }
 
+    // FA-03a 4.2: P_G, the pinned guild events: every 132, every 134, every
+    // 133 with how 5 (each ascending id), then each guild's first 135 (guilds
+    // ascending), each added while |P_G| < SUMMARY_GUILD_PINNED. No units.
+    [[nodiscard]] std::vector<Id> guild_pinned() const {
+        std::vector<Id> out;
+        const auto take = [&out](Id e) {
+            if (out.size() < SUMMARY_GUILD_PINNED) {
+                out.push_back(e);
+            }
+        };
+        for (const HistoryView::Event& e : events_) {
+            if (e.row.kind == kinds_.guild_founded) {
+                take(e.row.id);
+            }
+        }
+        for (const HistoryView::Event& e : events_) {
+            if (e.row.kind == kinds_.guild_driven_out) {
+                take(e.row.id);
+            }
+        }
+        for (const HistoryView::Event& e : events_) {
+            if (e.row.kind == kinds_.chapter_opened && value_of(e, "how") == 5) {
+                take(e.row.id);
+            }
+        }
+        std::map<Id, Id> first_move;  // guild -> its first 135
+        for (const HistoryView::Event& e : events_) {
+            if (e.row.kind == kinds_.guild_house_moved) {
+                first_move.emplace(role_of(e.row.id, "guild"), e.row.id);
+            }
+        }
+        for (const auto& [g, e] : first_move) {  // ascending guild
+            (void)g;
+            take(e);
+        }
+        return out;
+    }
+
     void summary() {
         const std::size_t n = events_.size();
         mixed_candidates();
@@ -1898,6 +1943,12 @@ private:
                     }
                 }
             }
+        }
+        // FA-03a 4.2: the pinned guild events P_G, each alone (no units).
+        const std::vector<Id> guild_pins = guild_pinned();
+        d_.guild_summary_pinned = static_cast<std::int64_t>(guild_pins.size());
+        for (const Id e : guild_pins) {
+            add(e);
         }
         std::vector<std::vector<Id>> by_age(t_.ages.size());
         for (const Id e : ranked) {  // rank order
@@ -2100,7 +2151,9 @@ private:
         };
         std::int64_t n_founded = 0, n_renegade = 0, n_late = 0, n_opened = 0, n_driven = 0, n_moved = 0;
         std::array<std::int64_t, 9> by_fit{};
-        std::array<std::int64_t, 5> by_how{};
+        std::array<std::int64_t, 6> by_how{};
+        std::array<std::int64_t, 9> by_occasion{};  // FA-03a 4.5
+        std::array<std::int64_t, 3> by_motive{};
         std::map<Id, Id> renegade_of;  // guild -> 1 renegade
         for (const HistoryView::Event& e : events_) {
             const Id k = e.row.kind;
@@ -2114,14 +2167,22 @@ private:
                 n_renegade += ren ? 1 : 0;
                 renegade_of[role_entity(e, "guild")] = ren ? 1 : 0;
                 n_late += e.row.year >= e_ - 500 ? 1 : 0;
+                const std::int64_t o = value(e, "occasion");
+                if (o >= 0 && o <= 8) {
+                    ++by_occasion[static_cast<std::size_t>(o)];
+                }
             } else if (k == opened) {
                 ++n_opened;
                 const std::int64_t how = value(e, "how");
-                if (how >= 0 && how <= 4) {
+                if (how >= 0 && how <= 5) {
                     ++by_how[static_cast<std::size_t>(how)];
                 }
             } else if (k == driven) {
                 ++n_driven;
+                const std::int64_t m = value(e, "motive");
+                if (m >= 0 && m <= 2) {
+                    ++by_motive[static_cast<std::size_t>(m)];
+                }
             } else if (k == moved) {
                 ++n_moved;
             }
@@ -2188,6 +2249,33 @@ private:
             }
             return out;
         };
+        // FA-03a 4.5: guild_returns_by_other: a 134 (g, c) whose guild came back to c by a 133 of how other
+        // than 5 or by a 135 opening a chapter, before any return citing it.
+        std::int64_t by_other = 0;
+        for (const HistoryView::Event& d : events_) {
+            if (d.row.kind != driven) {
+                continue;
+            }
+            const Id g = role_entity(d, "guild"), c = role_entity(d, "civilization");
+            for (std::size_t i = static_cast<std::size_t>(d.row.id); i < events_.size(); ++i) {
+                const HistoryView::Event& x = events_[i];
+                if ((x.row.kind != opened && x.row.kind != moved) || role_entity(x, "guild") != g ||
+                    role_entity(x, "civilization") != c) {
+                    continue;
+                }
+                if (x.row.kind == moved && value(x, "opened") != 1) {
+                    continue;
+                }
+                if (x.row.kind == opened && value(x, "how") == 5) {
+                    if (std::find(x.causes.begin(), x.causes.end(), d.row.id) != x.causes.end()) {
+                        break;  // returned
+                    }
+                    continue;
+                }
+                ++by_other;
+                break;
+            }
+        }
         const auto n = [](std::int64_t x) { return db::format_i64(x); };
         d_.guild_stats = {
             {"guilds_founded", n(n_founded)},
@@ -2202,6 +2290,11 @@ private:
             {"guilds_driven_out", n(n_driven)},
             {"guild_houses_moved", n(n_moved)},
             {"guild_events", n(n_founded + n_opened + n_driven + n_moved)},
+            {"guild_occasions", joined(by_occasion)},  // FA-03a 4.5
+            {"guild_returns", n(by_how[5])},
+            {"guild_returns_by_other", n(by_other)},
+            {"guilds_driven_by_motive", joined(by_motive)},
+            {"guild_summary_pinned", n(d_.guild_summary_pinned)},
         };
     }
 

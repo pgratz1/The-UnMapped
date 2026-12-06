@@ -70,6 +70,8 @@ inline constexpr std::int64_t SUMMARY_ALLIANCES_MAX = 10;
 inline constexpr std::int64_t SUMMARY_VASSALS_MAX = 8;
 // FA-01a 4.1: at most this many vassal events pinned to the summary floor.
 inline constexpr std::size_t SUMMARY_VASSAL_PINNED = 6;
+// FA-03a 4.2: at most this many guild events pinned to the summary floor.
+inline constexpr std::size_t SUMMARY_GUILD_PINNED = 12;
 // FA-01 10 F7 (b): a battle that cites a bearer_corrupted is a summary
 // candidate ranked at max(its salience, this).
 inline constexpr std::int64_t SUMMARY_BUTCHER_SALIENCE = 55;
@@ -303,6 +305,8 @@ struct HistoryDigest {
     // FA-03 13.1 item 7: the guild statistics, printed after refuges_at_end
     // in this order (full only); some are texts ("<a>/<b>/...").
     std::vector<std::pair<std::string, std::string>> guild_stats;
+    // FA-03a 4.2: |P_G|, the pinned guild events (guild_summary_pinned).
+    std::int64_t guild_summary_pinned = 0;
 };
 
 // FA-01 16.1: the rebellions (events vassal_rebelled) and how their wars

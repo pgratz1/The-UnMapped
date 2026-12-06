@@ -73,8 +73,11 @@ namespace worldgen {
 // hidden worship in towns, kinds 129 to 131, streams 140 to 142, schema 17
 // with the relation kind hidden_in); 0.36.0 until FA-03 (the six guilds,
 // kinds 132 to 135, streams 143 to 150, schema 18 with table guild_kind,
-// column faction.subkind and the relation kind chapter); now 0.37.0.
-inline constexpr std::string_view GENERATOR_VERSION = "0.37.0";
+// column faction.subkind and the relation kind chapter); 0.37.0 until
+// FA-03a (guild follow-ups: occasions, the record year, towns and returns on
+// a driving-out, the drive rate per million, streams 151 and 152, schema 18
+// unchanged); now 0.38.0.
+inline constexpr std::string_view GENERATOR_VERSION = "0.38.0";
 
 // Returns GENERATOR_VERSION (P0-02 5.5). A world is only guaranteed
 // reproducible under the same generator version (design doc section 4).

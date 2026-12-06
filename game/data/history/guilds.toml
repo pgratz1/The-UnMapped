@@ -1,11 +1,12 @@
 # The six guilds (spec FA-03 10.4). Generator 0.37.0. Calibrated values (FA-03 16.3;
-# docs/reviews/fa-03-calibration.md).
+# docs/reviews/fa-03-calibration.md). FA-03a 3.1 (generator 0.38.0): drive_permille
+# replaced by drive_ppm; record year, occasions and returns; interim values (FA-03a 8.2).
 [history.guilds]
 enabled = 1
 found_permille = 1000
 founder_skill_min = 0
 founder_battles_min = 1
-founder_slain_min = 0
+founder_slain_min = 1
 grow_permille = 8
 realm_chapters_max = 3
 reopen_years = 100
@@ -13,6 +14,10 @@ spread_permille = 12
 spread_step_max = 2
 word_permille = 2
 word_years = 300
-drive_permille = 1
-drive_motive_permille = { just = 0, dark = 3000, war = 1000 }
+drive_motive_permille = { just = 30, dark = 2000, war = 600 }
 return_years = 300
+drive_ppm = 1000
+record_span_permille = 300
+record_margin_years = 50
+occasion_years = 100
+return_permille = 100

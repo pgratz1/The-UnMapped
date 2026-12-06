@@ -463,11 +463,13 @@ EventCatalogue build_compiled() {
     const auto guild = [](std::int64_t seq) { return role(seq, "guild", EntityType::faction, 1, 1); };
     c.kinds.push_back(KindDef{132, "guild_founded", true, 1, 1,
                               {guild(1), fig(2, "founder"), civ(3, "civilization"), town(4), site_role(5, "site")},
-                              {"fit", "renegade", "guild_kind", "telling"}, 0, {}});
+                              {"fit", "renegade", "guild_kind", "telling", "occasion", "band"}, 0, {}});  // FA-03a 3.3
     c.kinds.push_back(KindDef{133, "chapter_opened", true, 1, 1,
                               {guild(1), civ(2, "civilization"), town(3), civ(4, "from", 0, 1)},
                               {"how", "link", "telling"}, 0, {}});
-    c.kinds.push_back(KindDef{134, "guild_driven_out", true, 0, 0, {civ(1, "civilization"), guild(2)},
+    // FA-03a 1.3, 3.3 (generator 0.38.0): role 3 settlement, one per closed chapter.
+    c.kinds.push_back(KindDef{134, "guild_driven_out", true, 0, 0,
+                              {civ(1, "civilization"), guild(2), role(3, "settlement", EntityType::settlement, 1, 0)},
                               {"motive", "chapters", "telling"}, 0, {}});
     c.kinds.push_back(KindDef{135, "guild_house_moved", true, 1, 1,
                               {guild(1), civ(2, "civilization"), town(3), site_role(4, "site"), site_role(5, "former"),
