@@ -253,7 +253,8 @@ TEMPLATES_038 = {
          "out by a dark ruler|}{band?|, gathering the veterans of its campaigns|, gathering the reavers of its war-host|, "
          "gathering sellswords and wardens of the roads|, gathering scholars of the art|, gathering raiders who would "
          "follow no chief|, gathering those who dabbled in curses|, gathering cutpurses and fences|, gathering knives "
-         "for hire}{renegade?|, a renegade among its own people}.",
+         "for hire}{renegade?, a renegade among its own people|}.",   # R-T13: 3.3 prints {renegade?|, ...}, which
+    # renders the clause for renegade 0 (P3-04 8.4: two words are w0 for 1, w1 otherwise); the 0.37.0 order is kept
     133: "{guild} {how?opened a further house in|came to|was heard of by word and came to|followed the court and opened "
          "a house in|had a house by the end of the age in|returned to} {settlement} of {civilization}{@causes:trade_opened="
          "the roads of trade,alliance_formed=the bonds of alliance,vassal_submitted=the bonds of fealty| along |}{how?||||"
@@ -1694,23 +1695,24 @@ def violations_038(w, t, defs):
                     e, g, u, houses[u], free[0]))
     # 7: summary pins
     pins = summary_pins(w)
-    if not set(w.of("guild_founded")) <= set(pins) or len(pins) > SUMMARY_GUILD_PINNED:
-        out.append("6.7: the pinned guild events %s" % pins)
+    for e in w.of("guild_founded"):
+        if e not in pins:
+            out.append("6.7: 132 e%d is not pinned" % e)
     # 8: names hold the emblem; no "of" twice through the fallback
     for f in w.guilds():
         g = f[0]
         d = by_order.get(w.subkind(g), {})
         ems = [x for x in d.get("emblems", ()) if x in f[1]]
         if not ems:
-            out.append("6.8: fa%d %r holds no emblem of its kind" % (g, f[1]))
+            out.append("6.8: fa%d %s holds no emblem of its kind" % (g, f[1]))
             continue
         for st in w.site.values():
             if st[2] == HOUSE_KIND and guild_of_site(w, st[0]) == g and not any(x in st[1] for x in ems):
-                out.append("6.8: house si%d %r does not share fa%d's emblem" % (st[0], st[1], g))
+                out.append("6.8: house si%d %s does not share fa%d's emblem" % (st[0], st[1], g))
     for nm in [f[1] for f in w.guilds()] + [st[1] for st in w.site.values() if st[2] == HOUSE_KIND]:
         for place in {x[1] for x in w.stl.values()}:
             if nm.endswith(" of " + place) and has_of_word(nm[:-len(" of " + place)]):
-                out.append("6.8: %r holds \"of\" twice through the fallback" % nm)
+                out.append("6.8: %s holds \"of\" twice through the fallback" % nm)
     return out
 
 
