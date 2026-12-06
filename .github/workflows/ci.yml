@@ -50,7 +50,7 @@ jobs:
 
 
   # windows-msvc-debug runs as four jobs (matrix shards 1 to 4 of 4): each
-  # builds the preset, then runs the CTest entries k, k+3, k+6, ... of the
+  # builds the preset, then runs the CTest entries k, k+4, k+8, ... of the
   # preset's list (ctest -I k,,4). Shard 1 alone also generates and uploads
   # the world hashes. Every other preset is one job (shards 1, shard 1).
   build:
