@@ -162,3 +162,131 @@ Seeds 47 and 61 still have a house standing, and a house move is in 47 (1 move, 
 Changed here: `tools/ci/world-hashes.sh`, `tools/worldgen-cli/tests/cli_history_test.cpp`, `worldgen/tests/golden/p3-worlds.txt`, this file. No golden other than `p3-worlds.txt` was touched, and only the one line for the new case.
 
 Owed by the lead (not edited here): `CLAUDE.md` says "seventeen cases" and lists the cases in the `world-hashes.sh` paragraph ("generates the seventeen cases", "all seventeen cases ... identical", "sixteen cases of `world-hashes.sh expect`" in the asan note and the fa-faith-corruption sentence) and the `world-hashes.sh`/FA-02 line "(seventeen cases)": add `fa-guilds-renegade-1024` (seed 66, 1024, defaults) and read eighteen; `CHANGELOG.md` (0.37.0 entry: the eighteenth case) and, if it counts cases, `README.md`; `docs/specs/fa-03-guilds.md` 18.3 and 19 (name the case with seed 66) and `docs/reviews/fa-03-integration-notes.md` line 193 ("no case yet"); the headless check's seeds (`gdext/cmake/headless_check.cmake` and the viewer notes: seed 45, 99 and 43 as in section 8); the debug-preset split candidates of F5 in the CLAUDE.md open list.
+
+## 10. Second pass (final tuning)
+
+Head 95cb1f65 (the merge of the recalibrated tuning and the whole-world guild replay into `fa/03-guilds`), plus this pass's changes: the seed of the hash case in `tools/ci/world-hashes.sh`, its line in `worldgen/tests/golden/p3-worlds.txt` and this section. No production code, no test logic and no CMake test group changed. Everything below is from `~/.cache/the-unmapped/out/fa-03-validation2/` (sweep files `A.jsonl` and `B.jsonl`, `viewer/results.json`, `small/`, `rw/`, the ctest logs `ctest-<preset>.log`, `compare5.log`, `viewer-seeds.txt`). Sections 1 to 9 describe the first tuning and are kept as they were; where they disagree with this section, this section holds. The machine was shared with a viewer build for the first hours (load 5 to 20), quiet for the debug presets and the sweeps' end (load 3 to 5); times are wall times of one `ctest -j 4` run each.
+
+**Verdict: pass, with three findings outside their bounds** (F7 betrayals 22.1% against 20%, F8 largest bloc 700 against the soft 620, F9 no guild founded after year 4825). Nothing needs a defect report to the engineer.
+
+### 10.1 Presets and tests (item 2)
+
+| Preset | Build | `ctest` | Wall | Five slowest entries (s) |
+| --- | --- | --- | --- | --- |
+| `linux-gcc-release` | pass | 106/106 | 1298 s | `-vassalage-fa01a-property-b` 116, `-depths-property-b` 114, `-alliances-property` 113, `-artifacts-property-b` 112, `-faiths-golden` 111 |
+| `linux-gcc-release` slow (`-L slow` via `linux-gcc-release-slow`) | | **31/31** | 3305 s | `-slow-relations` 876, `-slow-alliances` 798, `-slow-pantheon` 798, `-slow-faiths` 794, `-slow-figures` 742 (`-slow-guilds` 551) |
+| `linux-clang-debug` | pass | 106/106 | 5566 s | `-artifacts-property-b` 523, `-vassalage-fa01a-property-b` 510, `-faiths-golden` 510, `-vassalage-golden` 494, `-artifacts-p511b-property-c` 478 |
+| `linux-gcc-debug` | pass | 106/106 | 5298 s | `-artifacts-property-b` 497, `-vassalage-fa01a-property-b` 482, `-faiths-golden` 479, `-vassalage-golden` 468, `-artifacts-p511b-property-c` 452 |
+| `linux-clang-release` | pass | 106/106 | 1199 s | `-artifacts-property-b` 113, `-vassalage-fa01a-property-b` 109, `-faiths-golden` 108, `-vassalage-golden` 106, `-artifacts-p511b-property-c` 102 |
+| `linux-clang-asan` | pass | 106/106 | 2340 s | `-artifacts-property-b` 209, `-faiths-golden` 202, `-vassalage-fa01a-property-b` 201, `-faiths` 195, `-artifacts-p511b-property-c` 194 |
+
+The slow suite is 31 entries (the merge added `-slow-relations-b`, `-slow-vassalage-b` and `-c`). No debug entry passes 523 s and no slow entry passes 900 s (the largest, `-slow-relations`, is 876 s with the viewer build still loading the machine in the first hour), so **no split was made and no entry was added**. The four entries above 900 s of the first pass (`-artifacts-property-b` 1278 s and the others) were load: the same entries are 497 s, 482 s, 479 s and 468 s here, which is the clang-debug figure of the integration run; at the 2.5 times slowdown the first pass saw on `windows-msvc-debug` they would reach 1200 s, well under the 3600 s CTest timeout. The slowest guild entry is `-slow-guilds` at 551 s.
+
+### 10.2 The hash case and the hashes (items 1 and 3)
+
+Seed 66 no longer qualifies at the final tuning (one house move, no driving-out, no outlaw founder; founders by fit 2, 1, 5, 3, 6, 4). The sweep of the 200 default 1024 worlds finds 29 worlds with an outlaw founder (fit 4 to 7), a `guild_driven_out` (134) and a `guild_house_moved` (135); the lowest is **seed 6** (an exile founder of fit 4, 1 driving-out, 2 house moves), then 10, 34, 40, 46, 65, 76, 82, 83, 92, 96, 98. Fit 4 is the only outlaw fit that is common now (42 and 39 founders in the two samples); a forsworn hero (fit 5) is in 1 and 1 worlds, a butcher (6) in 2 and 3, a dark-deed exile (7) in none of the 200 default 1024 worlds apart from seed 92 and seed 112 and 152 for fits 5 or 7 (the case therefore holds an exile, not a deed exile). `world-hashes.sh` now generates `fa-guilds-renegade-1024` with `--seed 6 --map-size 1024`.
+
+`tools/ci/world-hashes.sh generate` for the five Linux presets and `compare`: **all 18 cases identical across 5 presets** (6 files per case: detail lines, world report, both history reports, territory and markers hashes). Recorded in `p3-worlds.txt` after the comparison: `fa-guilds-renegade-1024 fe18413f6a6222091b9d32dfeea7b08339ac6499232c6135ddaf089a93ccd8f8` (the line sits between `fa-faith-corruption-1024` and `hist-dense-1024`; the five other lines are unchanged). `expect linux-gcc-release` passes for all six history cases. No other place in the scripts or the tests counts seventeen cases (the `cli_history_test.cpp` check is 18U since the first pass); two stale words remain in `tools/worldgen-cli/tests/cli_history_test.cpp`, the file comment line 7 and the title of the test case at line 135 say "sixteen cases" (a test name, not a check; not changed here). Windows is not available.
+
+### 10.3 Sweep at the final tuning (item 4; 1024, defaults; A = seeds 0 to 99, B = 100 to 199)
+
+| Item | Bound | A | B | Pooled | First pass (A / B) | Mark |
+| --- | --- | --- | --- | --- | --- | --- |
+| GU1 general-founded companies and war bands | >= 60% pooled | 68.5% | 67.0% | 67.8% | 72.0 / 68.5 | pass |
+| GU2 caster-founded colleges and covens | >= 50% pooled (restated) | 54.0% | 55.5% | 54.8% | 60.0 / 70.5 | pass |
+| GU3 guilds founded in the last 500 years | <= 50% pooled | 0.0% | 0.0% | 0.0% | 32.7 / 31.3 | pass, see F9 |
+| GU4 guilds in two or more realms | >= 90% | 100% | 100% | | 99.8 / 99.8 | pass |
+| GU5 chapters per world, median (min, max) | per guild 4 to 15 | 78 (45, 136) | 75.5 (39, 156) | | 71.5 / 73.5 | pass |
+| GU6 chapters by the end sweep | <= 10% | 2.9% | 2.6% | | 4.7 / 4.3 | pass |
+| GU7 guild events, median / max | median <= 120, max <= 400 | 97 / 167 | 95.5 / 214 | | 87 / 157, 87.5 / 162 | pass |
+| GU9 every race holds a chapter | >= 90% | 100% | 100% | | 100 / 100 | pass |
+| GU10 processor time, seed 0 (user + sys), 2 runs each | <= 25.8 + 3 s | 26.0 s with guilds, 26.0 s off (26.0, 26.0 and 25.9, 26.0) | | | 26.1 / 25.9 | pass |
+| GU11 summary median lines | <= 770 | 704.5 | 706.5 | 705 | 700.5 / 710.5 | pass |
+| Census driven out (a 134 in a world) | 5 to 35% (restated) | 29% | 35% | 32% | 27 / 22 | pass (B at the edge) |
+| Census `guild_dark_heart` | >= 2% | 11% | 17% | | 13 / 10 | pass |
+| Census outlaw founder, fit 5 to 7 in a world | 2 to 30% | 3 worlds | 5 worlds | 4% | 13 / 15 | pass (low; see F10) |
+| Census outlaw founder incl. fit 4 (exile), worlds | | 42 | 39 | 40.5% | 13 / 15 | informational |
+| Census `guild_house_moved` | out of the census (restated) | 65% | 68% | | 71 / 62 | not judged |
+| Capitals holding every guild of their side at E (stat) | hard rule 8 | 1012 of 1031 | 1024 of 1039 | 98.4% | 984 / 993, 1026 / 1039 | see 10.4 |
+| Founders of record (fit 8) share of the 1200 guilds | | 41.2% | 41.5% | 41.4% | | informational |
+| Founding years, all guilds: min / p10 / median / p90 / max | | 1200 / 2421 / 3924 / 4800 / 4824 | 1200 / 2297 / 3912 / 4801 / 4825 | | | informational |
+| Founding years of the founders of record (fit 8) | | 3900 / 3924 / 4653 / 4811 / 4824 (min, p10, median, p90, max) | 3900 / 3923 / 4655 / 4814 / 4825 | | | informational |
+| Worlds with every guild founded by a record | | 3 | 3 | | | informational |
+| Wars, median | 22 to 28 | 25.0 | 27.0 | 26.0 | 25.0 / 24.0 | pass |
+| Standing settlements, median | >= 81 | 83.5 | 87.0 | 85.0 | 84.0 / 86.5 | pass |
+| T16 repeated battles per thousand | <= 2 pooled | 0.86 | 0.79 | 0.82 | 3.73 / 1.60 | pass |
+| Largest bloc, max (soft 620) | hard 800 | 593 | **700** | 700 | 590 / 600 | B over the soft bound, F8; `bloc_over_800_years` 0 in 200 |
+| Worlds with a living monster at the end | >= 85 each | 99 | 97 | | 95 / 98 | pass |
+| Worlds with a lair on a former settlement | average >= 65, neither < 60 | 83 | 69 | 76 | 83 / 79 | pass |
+| Betrayals of ended alliances, betrayed / (betrayed + broken + lapsed + ended with the realm) | <= 20% pooled | 21.9% | 22.3% | **22.1%** | 20.3 / 19.6 (20.0) | **over**, F7 (without the "ended" term 29.7 / 31.2) |
+| Corruptions cited (`corruptions_aftermath` / (117 + 118)) | >= 60% pooled | 82.7% | 74.3% | 77.9% | 87.8 / 84.5 | pass |
+| Worlds with a faith change | | 22 | 18 | | 22 / 18 | in range |
+| Worlds with a cult gone under (`events_cult_hidden`) | | 43 | 45 | | 51 / 49 | in range |
+| Worlds with a hidden cult at the end | | 35 | 36 | | 43 / 42 | in range |
+| Worlds with an uncovering | | 18 | 13 | | 22 / 16 | in range |
+| Worlds with a submission | 40 to 85 | 69 | 70 | | 72 / 69 | pass |
+| Worlds with a bond at the end | 25 to 70 | 59 | 55 | | 61 / 57 | pass |
+| Worlds with a rebellion | 20 to 60 | 33 | 35 | | 33 / 37 | pass |
+| Most figures in a world | <= 320 | 253 | 305 | | 226 / 238 | pass |
+
+Guilds founded per world: 6 in all 200. Driving-out motives (0 / 1 / 2): A 0 / 14 / 27, B 0 / 22 / 33. Chapters by how (0 to 4): A 4263 / 3375 / 695 / 333 / 259, B 4292 / 3501 / 699 / 351 / 240. Guild founders by fit (0 to 8, both samples): 271, 0, 219, 125, 81, 2, 5, 1, 496.
+
+### 10.4 Findings of the second pass
+
+**F7 (outside its bound): betrayals are 22.1% of ended alliances against 20% pooled** (A 21.9, B 22.3; 0.36.0: 20.5; first pass 20.0). The reading is the first pass's, so the three figures are comparable. FA-02's pooled 20.5% was already over and was accepted; this is 1.6 points further. The guilds do not touch alliances, so the excess is the shifted draws again (the tuning moved faction and site ids once more). Left to the lead: restate the bound as 23% or accept as before.
+
+**F8 (soft bound): largest bloc 700 per mille in sample B** (A 593; soft 620, hard 800). `bloc_over_800_years` is 0 in all 200 worlds, so the hard bound holds. FA-01a accepted 640 as a soft overshoot; 700 is a new high. It is one world of 100, the median of the per-world maxima is 378.5 (A) and 406 (B).
+
+**F9 (statistical oddity, not a defect of a bound): no guild is founded after year 4825 in any of the 200 worlds** (history end 6000; `guild_founding_last_500` is 0 in every world; the first pass had 32% there). The recalibration put the founding windows inside the owner's decision (Q-FA-03-7), which ends the founding season at about 4825; the founders of record all fall between 3900 and 4825. The bound GU3 (at most 50% in the last 500 years) is met trivially. No guild event of kind 132 falls in the last 1175 years, so the last stretch of every history has chapter spreading and moves but no new guild. Flag for the world critic; spec 5 and the tuning's `late_*` values decide whether that is intended.
+
+**F10: outlaw founders by fit.** Fit 4 (exile) is now in 40% of worlds (42 and 39), fits 5 to 7 together in 4% (3 and 5 worlds: forsworn 1 and 1, butcher 2 and 3, dark-deed exile 0 and 1 per sample in the founds of the 1024 worlds). The census item (fit 5 to 7, 2 to 30%) holds at 4%. The hash case therefore uses an exile (10.2).
+
+**F11: capital rule.** 19 and 15 capitals of about 1,030 lack a chapter in the raw stat (1.8% and 1.4%); the reference's replay (10.6) accepts every one of its 50 worlds, so this is the accepted exceptions of spec 14 item 2 as before.
+
+### 10.5 Variant worlds (item 5; `--data` the shipped root)
+
+| Set | Worlds | `generate` and `report --history` (full and summary) | Guild events, max / median | Capitals missing (raw) | `renegade` guilds, max | `bloc_over_800_years`, max |
+| --- | --- | --- | --- | --- | --- | --- |
+| `--map-size 512` | 10 | exit 0 | 88 / 60 | 1 of 71 | 0 | 0 |
+| `--map-size 2048` | 5 | exit 0 | 334 / 252 | 0 of 132 | 0 | 0 |
+| `--monster-pressure high` | 10 | exit 0 | 137 / 89 | 1 of 96 | 0 | 0 |
+| `--event-intensity turbulent` | 10 | exit 0 | 177 / 120.5 | 1 of 119 | 0 | 0 |
+| `--divine-activity meddling` | 10 | exit 0 | 138 / 93 | 1 of 97 | 0 | 0 |
+| `--civs-per-race 4` (the maximum) | 10 | exit 0 | 299 / 245 | 7 of 219 | 0 | 0 |
+| `--history-span 2000` (the minimum) | 5 | exit 0 | 57 / 49 | 0 of 46 | 0 | 0 |
+| `--history-span 12000` (the maximum) | 3 | exit 0 | 130 / 120 | 3 of 29 | 0 | 0 |
+
+43 worlds, no failure, six guilds founded in every one, all under the 400 event bound (the 2048 maximum is 334). The three 12000-year worlds miss 3 capitals of 29 in the raw stat (10%); the replay of section 10.6 does not cover 12000. Not judged as a defect (the exceptions of spec 14 item 2), but it is the highest raw rate of any set.
+
+### 10.6 The guild reference's whole-world replay (item 6)
+
+`fa_03_guilds_reference.py check-world --tuning shipped --replay`, worlds generated with `worldgen-cli generate --data game/data` (the shipped root): **seeds 20 to 39 at 1024: 20 of 20 worlds, 0 differences (16 to 71 s each); seeds 10 to 19 at 512: 10 of 10, 0 differences.** With the first pass's seeds 0 to 19 at 1024 (integration notes, part 3), the replay now covers 40 worlds at 1024 and 10 at 512 with no difference.
+
+### 10.7 Viewer check worlds (item 7; 512, defaults, seeds 0 to 199, final tuning)
+
+The list was written first to `~/.cache/the-unmapped/out/fa-03-validation2/viewer-seeds.txt`. Lowest seeds (count of 200):
+
+| Feature | Lowest seeds (of 200) |
+| --- | --- |
+| A guild driven out of a realm (134) | **4**, 6, 17, 24, 29 (48) |
+| A house move (135) | 0, 1, 3, 4, 7 (157) |
+| An outlaw founder (fit 4 to 7) | 1, 3, 6, 9, 12 (68) |
+| An exile (fit 4) / forsworn hero (5) / butcher (6) / dark-deed exile (7) | 1, 3, 6, 9, 12 / 166, 171, 197 / 22, 34, 53, 60, 85 / 81, 173 |
+| Driven out, a house move and an outlaw founder in one world | **34**, 60, 73, 82, 93, 109, 110, 118 (16) |
+
+The current check worlds at the final tuning:
+
+| Seed | Feature expected | Now | Replacement (lowest seed with the feature) |
+| --- | --- | --- | --- |
+| 85 | dark deed, casting out, a refuge, guilds with a driving-out and a house move | **lost**: a dark deed and 9 house moves, no casting out, no refuge site, no driving-out | **4** has all five (also a bond and a hidden cult at the end); then 43, 59, 93, 118, 119. With an outlaw founder as well: 93, 118, 119, 156, 169 |
+| 61 | a library tower | **kept** (library, 4 house moves) | |
+| 46 | a depth-3 mine with a seal, a pantheon world with a hidden cult | **partly lost**: 2 deep seals kept, no cult went under, no hidden cult | a seal and a hidden cult at the end: **22**, 27, 40, 64, 88, 90 |
+| 53 | a vassal bond at the end, a faith change | **lost**: neither (a refuge site and 2 cult hidings) | a bond at the end and a faith change: **26**, 54, 118, 160 (54, 118, 160 also with a hidden cult at the end) |
+
+Seed 43 (the viewer's cast-out world) holds a casting out, a refuge, a deed and a driving-out.
+
+### 10.8 Files and what the lead has to change
+
+Changed here: `tools/ci/world-hashes.sh` (the case's seed 66 to 6 and its comment), `worldgen/tests/golden/p3-worlds.txt` (one line added), this section. The viewer's `gdext/` files in the working tree are the viewer agent's and not part of this pass.
+
+Owed by the lead (not edited here): `CLAUDE.md`: eighteen cases in the `world-hashes.sh` paragraph (`fa-guilds-renegade-1024`, seed 6, 1024, defaults; the hash recorded above), the slow suite is 31 entries (30 before the merge's `-slow-relations-b`, `-slow-vassalage-b` and `-c`), and the measured figures of 10.3; `CHANGELOG.md` (0.37.0 entry) and `docs/specs/fa-03-guilds.md` 18.3 and 19, `docs/reviews/fa-03-integration-notes.md` line 193 (name the case with seed 6, not 66); the viewer's check seeds (10.7); the `cli_history_test.cpp` words "sixteen cases" (file comment and test title, text only).
