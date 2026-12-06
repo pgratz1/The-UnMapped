@@ -455,6 +455,7 @@ private:
     bool check_expect_guilds_ = false;             // FA-03 13.4: check K0 runs on the six guilds
     bool check_expect_guild_driven_out_ = false;   // FA-03: check K1 must find a guild_driven_out
     bool check_expect_house_move_ = false;         // FA-03: check K2 must find a guild_house_moved
+    bool check_expect_guild_return_ = false;       // FA-03a: check K3 must find a guild's return
     bool check_expect_artifacts_ = false;  // P5-11 11.2: checks M19 to M21 and B17 must find their cases
     double start_zoom_ = 0.0;
     int64_t start_centre_x_ = -1;

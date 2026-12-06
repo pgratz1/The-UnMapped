@@ -379,6 +379,8 @@ void ViewerScreen::_ready() {
             check_expect_guild_driven_out_ = true;
         } else if (arg == "--expect-house-move") {
             check_expect_house_move_ = true;
+        } else if (arg == "--expect-guild-return") {  // FA-03a 7.2 item 12
+            check_expect_guild_return_ = true;
         } else if (arg == "--history-summary" && i + 1 < args.size()) {
             check_history_summary_ = args[++i];
         } else if (arg == "--select" && i + 1 < args.size()) {
@@ -550,6 +552,7 @@ void ViewerScreen::run_check_deferred() {
     options.expect_guilds = check_expect_guilds_;
     options.expect_guild_driven_out = check_expect_guild_driven_out_;
     options.expect_house_move = check_expect_house_move_;
+    options.expect_guild_return = check_expect_guild_return_;
     options.history_summary = check_history_summary_;
     options.wired = wired_;
     const int exit_code = run_viewer_check(*this, options);
