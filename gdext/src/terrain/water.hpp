@@ -475,6 +475,8 @@ struct WaterModel {
     std::int64_t pools_lowered = 0;  // r14: perched pools lowered to the stream coming in
     std::int64_t pools_dropped = 0;  // r14: of those, left with no water over their ground
     std::vector<std::uint8_t> piece_into_higher;  // r14: per piece, 1 when its run is not held (it ends in higher water)
+    std::vector<std::array<float, 3>> canyon_spots;  // engineer's aid: x, z, depth (world m) at each canyon run's deepest section
+    std::int64_t surf_backed = 0;  // r14 (round 10b): sections drowned by the channel, lake or sea a stream ends in
     std::int64_t rises_into_higher = 0;  // r14: rises left on a run into a channel, lake or sea above the stream coming in
     std::int64_t rises_kept = 0;     // r14: rises left (into an entry, a channel or a lake)
     // r14: the canyon floor (world mm) of a ribbon piece at h; NO_LEVEL none.
@@ -818,6 +820,7 @@ inline constexpr float RIBBON_EDGE_RUN = 10.0f;
 inline constexpr int RIBBON_EDGE_STEPS = 8;
 inline constexpr std::int64_t RIBBON_REACH_MM = 2500;
 inline constexpr float RIBBON_EDGE_UNDER_M = 0.02f;
+inline constexpr float RIBBON_TOP_MIN_M = 0.01f;  // r14 (round 10b): the least water over the ground under the ceiling
 // r5: the lateral shift of a narrow stream's centre at s (m along the net),
 // given the best offset toward low ground (already smoothed and tapered).
 [[nodiscard]] float trickle_wobble_m(float s) noexcept;
@@ -871,7 +874,8 @@ struct RibbonSection {
 };
 [[nodiscard]] RibbonSection ribbon_across(PointMm c, std::array<float, 2> normal, std::int64_t hw, float opacity,
                                           const GroundFn& ground, int lod, std::optional<float> level = std::nullopt,
-                                          bool narrow = false, float depth_factor = 1.0f, float reach_min_m = 0.0f);
+                                          bool narrow = false, float depth_factor = 1.0f, float reach_min_m = 0.0f,
+                                          std::optional<float> top_m = std::nullopt);
 // --- r10 (headset feedback 6) -------------------------------------------------------------
 //
 // Item 3: a slow stream (q < DRAPE_FULL_Q, sink weight 1 - drape_weight(q))

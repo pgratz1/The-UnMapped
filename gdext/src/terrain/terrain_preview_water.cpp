@@ -737,11 +737,15 @@ void TerrainPreview::water_surface_open() {
                     const std::int64_t cv = water_.carve_mm(water_.vertex_mm(xf, yf), up);
                     line += " vtx up " + godot::String::num(water_.relief.map(static_cast<float>(up) / 1000.0f), 2) + " carved " +
                             godot::String::num(water_.relief.map(static_cast<float>(cv) / 1000.0f), 2);
+                    const terrain::BedPaint bp = terrain::bed_paint(water_, water_.vertex_mm(xf, yf), cv);
+                    line += " paint " + godot::String::num_int64(static_cast<int64_t>(bp.kind)) + "/" + godot::String::num_int64(bp.blend) + " vxz " +
+                            godot::String::num(static_cast<double>(water_.vertex_mm(xf, yf).x) / 1000.0, 1) + " " +
+                            godot::String::num(static_cast<double>(water_.vertex_mm(xf, yf).z) / 1000.0, 1);
                 }
                 if (r.piece >= 0) {
                     bool cut = false;
                     (void)water_.ribbon_level_mm(static_cast<std::uint32_t>(r.piece), r.hit, &cut);
-                    line += " ribbon " + godot::String::num_int64(r.piece) + " r " + godot::String::num(static_cast<double>(r.hit.r) / 1000.0, 2) + " half " +
+                    line += " ribbon " + godot::String::num_int64(r.piece) + " u " + godot::String::num(static_cast<double>(r.hit.j) + static_cast<double>(r.hit.a) / static_cast<double>(r.hit.b), 2) + " r " + godot::String::num(static_cast<double>(r.hit.r) / 1000.0, 2) + " half " +
                             godot::String::num(static_cast<double>(r.half) / 1000.0, 2) + " cut " + godot::String::num_int64(cut ? 1 : 0) + " q " +
                             godot::String::num(water_.ribbon_white(static_cast<std::uint32_t>(r.piece), r.hit), 2) + " sigma " +
                             godot::String::num(water_.ribbon_sink(static_cast<std::uint32_t>(r.piece), r.hit), 2);

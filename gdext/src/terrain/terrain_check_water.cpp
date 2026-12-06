@@ -387,6 +387,13 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
                                      m3(static_cast<double>(g0)) + " dy " + m3(static_cast<double>(dy)) + " at (" + m3(cx) + ", " + m3(cz) + ") Y " + m3(cy) +
                                      " drawn " + m3(terrain::ground_drawn(scene.field, cx, cz)) +
                                      (data != nullptr ? " terrain3d get_height " + m3(t3d_height(data, cx, cz)) : godot::String()));
+                godot::String vs = "T122 off section: count " + num(static_cast<std::int64_t>(cn)) + " sections " + num(static_cast<std::int64_t>(d.section_first.size())) + " u " +
+                                   m3(static_cast<double>(d.section_u[sm])) + " white " + m3(static_cast<double>(d.section_white[sm])) + " drape " + m3(static_cast<double>(d.section_drape[sm]));
+                for (std::size_t q = 0; q < cn; ++q) {
+                    vs += " [" + m3(static_cast<double>(d.positions[3 * (m0 + q)])) + " " + m3(static_cast<double>(d.positions[3 * (m0 + q) + 1])) + " " +
+                          m3(static_cast<double>(d.positions[3 * (m0 + q) + 2])) + " a " + m3(static_cast<double>(d.alpha[m0 + q])) + "]";
+                }
+                TerrainChecker::info(vs);
             }
             bad_h += dy >= -0.10f && dy <= 0.27f ? 0 : 1;
             ++tested;
@@ -562,6 +569,10 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
         const auto into_higher = [&](std::size_t q) { return q < m.piece_into_higher.size() && m.piece_into_higher[q] != 0; };
         godot::String gap_at;
         godot::String rise_at;
+        godot::Ref<godot::FileAccess> t129_out;
+        if (!options.reference_dir.is_empty()) {
+            t129_out = godot::FileAccess::open(options.reference_dir.path_join("t129-rises.txt"), godot::FileAccess::WRITE);
+        }
         for (const std::uint32_t pi : ids) {
             const terrain::Piece& p = m.net.pieces[pi];
             if (p.kind != terrain::PieceKind::ribbon) {
@@ -647,6 +658,14 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
                     }
                     if (r > 0.01f) {
                         ++rises;
+                        if (t129_out.is_valid()) {
+                            t129_out->store_line("rise piece " + num(pi) + " u " + m3(static_cast<double>(sv[k - 1].u)) + " " + m3(static_cast<double>(sv[k].u)) + " y " +
+                                                 m3(static_cast<double>(sv[k - 1].y)) + " " + m3(static_cast<double>(sv[k].y)) + " at " + m3(static_cast<double>(sv[k].x)) +
+                                                 " " + m3(static_cast<double>(sv[k].z)) + " g " + m3(static_cast<double>(terrain::ground_drawn(scene.field, sv[k].x, sv[k].z))) +
+                                                 " sf " + m3(static_cast<double>(m.ribbon_surface_m(pi, terrain::piece_hit(p, terrain::PointMm{std::llround(static_cast<double>(sv[k - 1].x) * 1000.0), std::llround(static_cast<double>(sv[k - 1].z) * 1000.0)})).value_or(-1.0f))) +
+                                                 " " + m3(static_cast<double>(m.ribbon_surface_m(pi, terrain::piece_hit(p, terrain::PointMm{std::llround(static_cast<double>(sv[k].x) * 1000.0), std::llround(static_cast<double>(sv[k].z) * 1000.0)})).value_or(-1.0f))) +
+                                                 (trib ? " trib" : "") + " a " + m3(static_cast<double>(sv[k - 1].a)) + " " + m3(static_cast<double>(sv[k].a)));
+                        }
                     }
                     if (r > worst_rise) {
                         worst_rise = r;
@@ -700,7 +719,7 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
                                             "), perched pools lowered " +
                                             num(m.pools_lowered) + ", rises kept into other water " + num(m.rises_kept) +
                                             "; into higher water (reported: the stream coming in lies under the channel, lake or sea it ends in) " +
-                                            num(higher) + " on " + num(m.rises_into_higher) + " sections, largest " + m3(static_cast<double>(worst_higher)) + " m)");
+                                            num(higher) + " on " + num(m.rises_into_higher) + " sections, largest " + m3(static_cast<double>(worst_higher)) + " m; drowned by it (backwater) " + num(m.surf_backed) + " sections)");
 
         // T130 (spec r6.6, r6.2): no ribbon section with q >= 0.5 is level or
         // carved. Carved: no such rl section has the bed cut of r5 A (the cut
@@ -882,6 +901,36 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
             }
             return false;
         };
+        // Engineer's aid (r14 round 10b): places to look at: canyons (deepest
+        // section of each run), white joints, and mud-to-clear changes.
+        if (!options.reference_dir.is_empty()) {
+            godot::Ref<godot::FileAccess> pf = godot::FileAccess::open(options.reference_dir.path_join("r14-places.txt"), godot::FileAccess::WRITE);
+            if (pf.is_valid()) {
+                for (const auto& cs : m.canyon_spots) {
+                    pf->store_line("canyon " + m3(static_cast<double>(cs[0])) + " " + m3(static_cast<double>(cs[1])) + " " + m3(static_cast<double>(cs[2])));
+                }
+                for (const auto& wj : m.white_joints) {
+                    pf->store_line("joint " + m3(static_cast<double>(wj.x)) + " " + m3(static_cast<double>(wj.z)) + " " + m3(static_cast<double>(wj.q)) + " " + m3(static_cast<double>(wj.half)));
+                }
+                for (std::size_t pi = 0; pi + 1 < m.rl_first.size() && m.rl_mud.size() == m.rl_level.size(); ++pi) {
+                    const terrain::Piece& p = m.net.pieces[pi];
+                    if (p.kind != terrain::PieceKind::ribbon || std::max(p.w_in, p.w_out) < 1500) {
+                        continue;
+                    }
+                    for (std::uint32_t i = m.rl_first[pi] + 1; i < m.rl_first[pi + 1]; ++i) {
+                        if ((m.rl_mud[i - 1] >= 0.5f) != (m.rl_mud[i] >= 0.5f)) {
+                            const float u = m.rl_u[i];
+                            const auto j = static_cast<std::size_t>(std::clamp(static_cast<int>(u), 0, 3));
+                            const float f = std::clamp(u - static_cast<float>(j), 0.0f, 1.0f);
+                            const double X = (static_cast<double>(p.p[j].x) + static_cast<double>(f) * static_cast<double>(p.p[j + 1].x - p.p[j].x)) / 1000.0;
+                            const double Z = (static_cast<double>(p.p[j].z) + static_cast<double>(f) * static_cast<double>(p.p[j + 1].z - p.p[j].z)) / 1000.0;
+                            pf->store_line("mud " + m3(X) + " " + m3(Z) + " " + m3(static_cast<double>(m.rl_mud[i - 1])) + " " + m3(static_cast<double>(m.rl_mud[i])) +
+                                           " piece " + num(static_cast<std::int64_t>(pi)) + " w " + num(p.w_in));
+                        }
+                    }
+                }
+            }
+        }
         // Every section off level, for the engineer (x z worst kind).
         godot::Ref<godot::FileAccess> t134_out;
         if (!options.reference_dir.is_empty()) {
@@ -912,6 +961,7 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
             const float hw = std::hypot(d.positions[3 * vb] - d.positions[3 * va], d.positions[3 * vb + 2] - d.positions[3 * va + 2]) * (n == 5 ? 1.0f : 0.5f);
             const float below = terrain::ribbon_depth_m(static_cast<std::int64_t>(std::lround(2000.0f * hw)));
             float hi = 0.0f;
+            godot::String diag;
             for (std::uint32_t v = f; v + 1 < f + n; ++v) {
                 // A narrow strip's fifth slot is unused (count 4); n = 5 runs
                 // edge, hw, centre, hw, edge.
@@ -929,11 +979,29 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
                         continue;
                     }
                     hi = off;
+                    // Diagnostics for the dump: where the worst point lies.
+                    diag = " w " + godot::String::num(static_cast<double>(v - f) + static_cast<double>(ft), 3) + (Y > yc ? " up" : " down") + " a " + m3(static_cast<double>(al)) +
+                           " y " + m3(static_cast<double>(Y - yc)) + " g " + m3(static_cast<double>(terrain::ground_drawn(scene.field, X, Z) - yc)) +
+                           " ea " + m3(static_cast<double>(d.alpha[v + 1])) + " eg " +
+                           m3(static_cast<double>(terrain::ground_drawn(scene.field, d.positions[3 * (v + 1)], d.positions[3 * (v + 1) + 2]) - yc)) +
+                           " ey " + m3(static_cast<double>(d.positions[3 * (v + 1) + 1] - yc));
                 }
             }
             if (hi > 0.05f && t134_out.is_valid()) {
-                t134_out->store_line(m3(static_cast<double>(d.positions[3 * (f + n / 2)])) + " " + m3(static_cast<double>(d.positions[3 * (f + n / 2) + 2])) + " " +
-                                     m3(static_cast<double>(hi)) + (draped ? " draped" : narrow ? " narrow" : " clear"));
+                const std::uint32_t own = d.section_piece[k];
+                const float cX = d.positions[3 * (f + n / 2)];
+                const float cZ = d.positions[3 * (f + n / 2) + 2];
+                const terrain::PointMm cq{static_cast<std::int64_t>(std::llround(static_cast<double>(cX) * 1000.0)),
+                                          static_cast<std::int64_t>(std::llround(static_cast<double>(cZ) * 1000.0))};
+                const terrain::PieceHit ch = terrain::piece_hit(m.net.pieces[own], cq);
+                const std::int32_t cf = m.canyon_floor_mm(own, ch);
+                const terrain::WaterModel::SunkBed csb = m.sunk_bed(own, ch);
+                const bool hl = own < m.piece_into_higher.size() && m.piece_into_higher[own] != 0;
+                t134_out->store_line(m3(static_cast<double>(cX)) + " " + m3(static_cast<double>(cZ)) + " " +
+                                     m3(static_cast<double>(hi)) + (draped ? " draped" : narrow ? " narrow" : " clear") + diag + " gc " +
+                                     m3(static_cast<double>(terrain::ground_drawn(scene.field, cX, cZ) - yc)) + " piece " + num(own) + " canyon " +
+                                     (cf == terrain::NO_LEVEL ? godot::String("-") : m3(static_cast<double>(m.relief.map(static_cast<float>(cf) / 1000.0f) - yc))) +
+                                     " sink " + m3(static_cast<double>(csb.sigma)) + (hl ? " higher" : ""));
             }
             if (draped) {
                 ++draped_secs;
