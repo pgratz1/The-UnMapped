@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 3, decided 345, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 4, decided 345, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -21,7 +21,8 @@ None.
 | # | Question | Recommendation / what the build does now | Source | Answer |
 | --- | --- | --- | --- | --- |
 | Q-V3D-08-11 | Written confirmation from the WOODLAND author that the permission for the model shapes covers this use (three vegetation sets keep WOODLAND geometry; no WOODLAND texture is used). | Not needed for the merge; wanted before a public release. The sets can be replaced if it does not come. | `docs/specs/v3d-08-ground-cover-and-models.md` 20, `v3d-09-vegetation-variety.md` 17 | open; Paul will ask the author (2026-11-30; the repository is already public) |
-| Q-FA-03-8 | Who founds the company of arms and the war band? The final tuning lets only a general found them (68% of them have one; the rest get a new founder of record). Heroes were founders too in the first tuning and were removed in the recalibration. | Keep generals only for now; FA-03a can let a hero who has slain a monster found one if you prefer. | `docs/specs/fa-03-guilds.md` r3 section 25, `docs/reviews/fa-03-calibration.md` | open |
+| Q-FA-03-8 | Who founds the company of arms and the war band? The final tuning lets only a general found them (68% of them have one; the rest get a new founder of record). Heroes were founders too in the first tuning and were removed in the recalibration. | Let a hero who has slain a monster found the guild when no general is at hand (heroes then replace made-up founders of record, never generals). FA-03a builds this unless you say otherwise (its Q-FA-03a-1). | `docs/specs/fa-03-guilds.md` r3 section 25, `docs/specs/fa-03a-guild-followups.md` 1.7 and 11 | open |
+| Q-FA-03a-2 | Hidden guilds in every capital: by the rule of Q-FA-03-1 every capital holds the thieves and the assassins at the end, so the two hidden guilds are the widest in every world (7 to 13 realms). Exempt them from the capital rule, so that they reach about half the realms and finding one is a discovery? | Keep as is: the design says a capital has all four, and hiding them is the runtime's work. | `docs/specs/fa-03a-guild-followups.md` 11, world critic F6 | open |
 | Q-FA-03-9 | FA-03 is merged with the world critic's notes open (foundings by a founder of record read bare and bunch near four years; a driving-out names no town; a `renegade 0` header). Fix them in a short follow-up stage FA-03a before FA-04 Knightly orders? | Yes, as with FA-01a: a short FA-03a first. The lead proceeds this way unless told otherwise. | `docs/reviews/fa-03-guilds-world-critic.md` | open |
 
 (2026-11-30: Paul answered Q-P5-11a-5 to -8 and Q-P5-11b-1 to -5; the rows are in section 2.)
