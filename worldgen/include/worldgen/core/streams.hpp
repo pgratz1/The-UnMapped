@@ -233,8 +233,12 @@ inline constexpr std::string_view hist_guilds_grow = "hist.guilds.grow";
 inline constexpr std::string_view hist_guilds_spread = "hist.guilds.spread";
 inline constexpr std::string_view hist_guilds_word = "hist.guilds.word";
 inline constexpr std::string_view hist_guilds_drive = "hist.guilds.drive";
+// FA-03a 2.2 (streams 151 and 152): the guild kinds' record years and the
+// returns after a driving-out.
+inline constexpr std::string_view hist_guilds_record_year = "hist.guilds.record_year";
+inline constexpr std::string_view hist_guilds_return = "hist.guilds.return";
 // Every registered name, in registration order.
-inline constexpr std::array<std::string_view, 150> all_stream_names = {
+inline constexpr std::array<std::string_view, 152> all_stream_names = {
     test_hash,
     test_noise,
     test_wide,
@@ -385,6 +389,8 @@ inline constexpr std::array<std::string_view, 150> all_stream_names = {
     hist_guilds_spread,
     hist_guilds_word,
     hist_guilds_drive,
+    hist_guilds_record_year,
+    hist_guilds_return,
 };
 
 }  // namespace worldgen::streams

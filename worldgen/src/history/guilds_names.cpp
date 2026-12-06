@@ -1,6 +1,7 @@
 // The names of the guilds and their houses (spec docs/specs/fa-03-guilds.md
 // 4.6): forms with the slots {emblem}, {place} and {founder}, keyed draws of
-// streams 145 and 146, the world's name registry and the name filter.
+// streams 145 and 146, the world's name registry and the name filter; the
+// fallback's joiner of FA-03a 1.6.
 
 #include <array>
 #include <optional>
@@ -58,11 +59,36 @@ bool repeats_word(std::string_view name) {
     return false;
 }
 
-// " of " + place appended to a filled name, with the joins of the new parts.
+// FA-03a 1.6 item 2: the name holds the word "of" (a run between spaces,
+// its ASCII letters compared lower-case).
+bool holds_of(std::string_view name) {
+    std::size_t i = 0;
+    while (i <= name.size()) {
+        const std::size_t j = name.find(' ', i);
+        const std::string_view w = name.substr(i, j == std::string_view::npos ? std::string_view::npos : j - i);
+        std::string letters;
+        for (const char c : w) {
+            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {
+                letters.push_back(lower(c));
+            }
+        }
+        if (letters == "of") {
+            return true;
+        }
+        if (j == std::string_view::npos) {
+            break;
+        }
+        i = j + 1;
+    }
+    return false;
+}
+
+// " of " + place appended to a filled name, with the joins of the new parts;
+// " at " when the name already holds "of" (FA-03a 1.6 item 2).
 RenamedName with_of(const RenamedName& base, std::string_view place) {
     RenamedName out = base;
     out.joins.push_back(out.name.size());
-    out.name += " of ";
+    out.name += holds_of(base.name) ? " at " : " of ";
     out.joins.push_back(out.name.size());
     out.name += std::string(place);
     return out;

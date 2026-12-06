@@ -1,5 +1,6 @@
 # FA-03 10.2 (generator 0.37.0): one of the six guilds. Interim values; the
-# windows are to calibrate (FA-03 16.3).
+# windows are to calibrate (FA-03 16.3). FA-03a 3.2 (generator 0.38.0): forms
+# with {emblem}, 20 emblems, 4 forms and 4 house forms, occasions.
 [guild.thieves]
 order = 5
 title = "Thieves' guild"
@@ -12,6 +13,7 @@ founder_ages = "hero"
 min_kind = 3
 open_permille = 200
 late_permille = 750
-forms = ["The {emblem}", "The Brotherhood of the {emblem}", "The {emblem} of {place}"]
-emblems = ["Velvet Glove", "Quiet Feet", "Open Door", "Grey Cloak", "Silent Key", "Crooked Coin", "Night Market", "Soft Step"]
-house_forms = ["The {emblem} Cellar", "The Back Room of the {emblem}"]
+forms = ["The {emblem}", "The Brotherhood of the {emblem}", "The {emblem} of {place}", "The Fellowship of the {emblem}"]
+emblems = ["Velvet Glove", "Quiet Feet", "Open Door", "Grey Cloak", "Silent Key", "Crooked Coin", "Night Market", "Soft Step", "Loaded Dice", "Empty Purse", "Hooded Lantern", "Painted Mask", "Black Cat", "Lifted Latch", "Golden Sparrow", "Narrow Stair", "Whispering Wall", "Sly Fox", "Copper Ring", "Shuttered Window"]
+house_forms = ["The {emblem} Cellar", "The Back Room of the {emblem}", "The {emblem} Tavern", "The Counting Room of the {emblem}"]
+occasions = ["trade", "fallen_city", "pestilence", "throne_disputed"]

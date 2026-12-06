@@ -614,7 +614,9 @@ KindRegistry builtin_kinds() {
     registry.add(std::move(race));
     // P3-01 4: kind `culture`, directory `cultures`, required; the naming
     // record of P3-02 3.
-    registry.add(Kind{std::string(CULTURE_KIND), std::string(CULTURE_DIRECTORY), true, culture_schema()});
+    Kind culture{std::string(CULTURE_KIND), std::string(CULTURE_DIRECTORY), true, culture_schema()};
+    culture.kind_checks = culture_guild_kind_checks();  // FA-03a 3.2
+    registry.add(std::move(culture));
     // P3-01 5: kind `history`, directory `history`, required, fixed ids;
     // later P3 specs add their ids.
     Kind history = Kind::with_fixed_ids(std::string(HISTORY_KIND), std::string(HISTORY_DIRECTORY), true,

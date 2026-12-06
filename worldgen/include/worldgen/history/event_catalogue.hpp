@@ -492,6 +492,21 @@ struct GuildTables {
 };
 [[nodiscard]] std::optional<std::string> guild_tables_problem(const GuildTables& t);
 
+// FA-03a 1.1 (generator 0.38.0): the kinds of the eight occasion classes,
+// with the roles (one or two) that must name the founding realm; role_b
+// empty when one. In class order, then kind id.
+struct GuildOccasionKind {
+    std::string_view kind;
+    std::int64_t occasion = 0;
+    std::string_view role_a, role_b;
+};
+[[nodiscard]] std::span<const GuildOccasionKind> guild_occasion_kinds() noexcept;
+// The class of kind key `kind`, 0 when it is none.
+[[nodiscard]] std::int64_t guild_occasion_of(std::string_view kind) noexcept;
+// FA-03a 1.1: the band of a founding from its fit, guild kind and that
+// kind's side (2 dark).
+[[nodiscard]] std::int64_t guild_band(std::int64_t fit, std::int64_t guild_kind, std::int64_t side) noexcept;
+
 // P5-06 9.4: the role words ruler, claimant, general, hero, caster (roles 1
 // to 5), "?" otherwise; the temper words steady, warlike, peaceable,
 // grasping, just (0 to 4).

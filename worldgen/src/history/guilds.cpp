@@ -1,5 +1,8 @@
 // The six guilds (spec docs/specs/fa-03-guilds.md 1 to 8): founding,
-// chapters, the mother house, driving out and the end of history.
+// chapters, the mother house, driving out and the end of history; with the
+// follow-ups of docs/specs/fa-03a-guild-followups.md 1 (occasions, the record
+// year, towns and returns on a driving-out, the drive rate per million, the
+// new house town).
 //
 // The open chapter rows are mirrored in chapters_, so no loop runs over
 // State::relations(); keys are copied before a relation is closed. Loops
@@ -21,6 +24,8 @@
 #include "worldgen/core/streams.hpp"
 #include "worldgen/data/schema.hpp"
 #include "worldgen/history/conflict.hpp"
+#include "worldgen/history/draw.hpp"
+#include "worldgen/history/event_catalogue.hpp"
 #include "worldgen/history/figures.hpp"
 #include "worldgen/history/monsters.hpp"
 #include "worldgen/history/pantheon.hpp"
@@ -35,13 +40,23 @@ namespace {
 // T6 only for the last year E - 1 (3.1).
 constexpr std::array<Step, 3> STEPS = {Step::t4, Step::t6, Step::q4};
 
-// The streams of 10.1 (143 to 150), index into keys_.
-enum GuildStream : std::size_t { FOUND = 0, PLACE, NAME, HOUSE_NAME, GROW, SPREAD, WORD, DRIVE };
-constexpr std::array<std::string_view, 8> STREAM_NAMES = {
+// The streams of 10.1 (143 to 150) and FA-03a 2.2 (151, 152), index into keys_.
+enum GuildStream : std::size_t { FOUND = 0, PLACE, NAME, HOUSE_NAME, GROW, SPREAD, WORD, DRIVE, RECORD_YEAR, RETURN };
+constexpr std::array<std::string_view, 10> STREAM_NAMES = {
     streams::hist_guilds_found, streams::hist_guilds_place,  streams::hist_guilds_name,
     streams::hist_guilds_house_name, streams::hist_guilds_grow, streams::hist_guilds_spread,
-    streams::hist_guilds_word,  streams::hist_guilds_drive,
+    streams::hist_guilds_word,  streams::hist_guilds_drive, streams::hist_guilds_record_year,
+    streams::hist_guilds_return,
 };
+
+constexpr std::int64_t ONE_RAW = std::int64_t{1} << 32;
+constexpr std::int64_t PPM = 1000000;
+
+// FA-03a 1.4: chance_ppm, the project's chance_scaled(u, p, 1000000).
+bool chance_ppm(std::uint64_t u, std::int64_t p) {
+    const std::int64_t raw = std::min(ONE_RAW, floor_div(checked_mul(std::max<std::int64_t>(0, p), ONE_RAW), PPM));
+    return chance(u, Fx::from_raw(raw));
+}
 
 constexpr std::int64_t FACTION_TYPE = static_cast<std::int64_t>(EntityType::faction);
 constexpr std::int64_t SETTLEMENT_TYPE = static_cast<std::int64_t>(EntityType::settlement);
@@ -85,6 +100,16 @@ std::int64_t fit_code(std::string_view word) {
     fail("history: guilds: founder kind '" + std::string(word) + "' is unknown");
 }
 
+std::int64_t occasion_code(std::string_view word) {
+    const std::span<const std::string_view> words = data::guild_occasion_words();
+    for (std::size_t i = 0; i < words.size(); ++i) {
+        if (words[i] == word) {
+            return static_cast<std::int64_t>(i) + 1;
+        }
+    }
+    fail("history: guilds: occasion '" + std::string(word) + "' is unknown");
+}
+
 }  // namespace
 
 // --- Data (10.2, 10.4) ------------------------------------------------------------------------------------
@@ -108,10 +133,14 @@ GuildsTuning guilds_tuning_from(const data::ContentSet& content) {
     t.spread_step_max = r.get_int("spread_step_max");
     t.word_permille = r.get_int("word_permille");
     t.word_years = r.get_int("word_years");
-    t.drive_permille = r.get_int("drive_permille");
     const data::Record& m = r.get_record("drive_motive_permille");
     t.drive_motive_permille = {m.get_int("just"), m.get_int("dark"), m.get_int("war")};
     t.return_years = r.get_int("return_years");
+    t.drive_ppm = r.get_int("drive_ppm");  // FA-03a 3.1
+    t.record_span_permille = r.get_int("record_span_permille");
+    t.record_margin_years = r.get_int("record_margin_years");
+    t.occasion_years = r.get_int("occasion_years");
+    t.return_permille = r.get_int("return_permille");
     return t;
 }
 
@@ -149,6 +178,9 @@ std::vector<GuildDef> guild_defs_from(const data::ContentSet& content) {
         g.forms = strings(r, "forms");
         g.emblems = strings(r, "emblems");
         g.house_forms = strings(r, "house_forms");
+        for (const std::string& w : strings(r, "occasions")) {  // FA-03a 3.2
+            g.occasions.push_back(occasion_code(w));
+        }
         out.push_back(std::move(g));
     }
     std::stable_sort(out.begin(), out.end(), [](const GuildDef& a, const GuildDef& b) { return a.order < b.order; });
@@ -182,6 +214,9 @@ void GuildsSubsystem::prepare(const StepContext& ctx) {
         return;
     }
     prepared_ = true;
+    if (defs_.size() > 6) {  // FA-03a 1.8 (FA-03 audit A3)
+        fail("history: guilds: more than six guild definitions");
+    }
     const HistoryInputs& in = ctx.inputs();
     for (std::size_t i = 0; i < STREAM_NAMES.size(); ++i) {
         keys_[i] = stream_key(in.seed, STREAM_NAMES[i]);
@@ -218,6 +253,26 @@ void GuildsSubsystem::prepare(const StepContext& ctx) {
         if (defs_[i].order != static_cast<std::int64_t>(i) + 1) {
             fail("history: guilds: guild definitions are not six with order 1 to 6");
         }
+    }
+    record_years(ctx);
+}
+
+// FA-03a 1.2: Y_rec(s) = Y_from + D(151; s, 0, 0 at year Y_open) mod (Y_to - Y_from + 1), a pure function of
+// the seed, s and Y_open, so a resumed world computes the same.
+void GuildsSubsystem::record_years(const StepContext& ctx) {
+    (void)ctx;
+    const std::int64_t e = end_year_;
+    for (std::int64_t s = 1; s <= static_cast<std::int64_t>(defs_.size()); ++s) {
+        const GuildDef& d = def(s);
+        const std::int64_t y_open = floor_div(checked_mul(e, d.open_permille), 1000);
+        const std::int64_t y_late = floor_div(checked_mul(e, d.late_permille), 1000);
+        const std::int64_t y_to = std::max(y_open, y_late - tuning_.record_margin_years);
+        const std::int64_t width = std::max<std::int64_t>(0, y_late - y_open);
+        const std::int64_t y_from =
+            std::max(y_open, y_to - floor_div(checked_mul(width, tuning_.record_span_permille), 1000));
+        const auto n = static_cast<std::uint64_t>(y_to - y_from + 1);
+        const std::uint64_t u = history::draw(keys_[RECORD_YEAR], word(y_open), word(s), 0, 0);
+        record_year_[static_cast<std::size_t>(s)] = y_from + static_cast<std::int64_t>(u % n);
     }
 }
 
@@ -350,6 +405,56 @@ std::int64_t GuildsSubsystem::over_step(const StepContext& ctx, std::int64_t p) 
     return ctx.step() == Step::q4 ? std::min<std::int64_t>(1000, checked_mul(p, ctx.years())) : p;
 }
 
+// FA-03a 1.1: among the events of the log with year in [Y - occasion_years, Y] whose kind is of a class listed
+// in the guild kind's occasions and that name civ in that class's role, the one with the largest id. The log
+// is in year order: a binary search finds the window's first event; the scan runs down from the last.
+GuildsSubsystem::Occasion GuildsSubsystem::occasion(const StepContext& ctx, std::int64_t kind,
+                                                    std::int64_t civ) const {
+    const std::vector<std::int64_t>& listed = def(kind).occasions;
+    if (tuning_.occasion_years == 0 || listed.empty() || civ == 0) {
+        return {};
+    }
+    const std::int64_t y = ctx.year();
+    const std::int64_t lo = y - tuning_.occasion_years;
+    const std::int64_t last = ctx.last_event_id();
+    std::int64_t a = 1, b = last + 1;
+    while (a < b) {
+        const std::int64_t m = a + (b - a) / 2;
+        if (ctx.event_year(m) < lo) {
+            a = m + 1;
+        } else {
+            b = m;
+        }
+    }
+    const auto names = [&ctx, civ](std::int64_t ev, std::string_view role) {
+        if (role.empty()) {
+            return false;
+        }
+        const std::vector<std::int64_t> ids = ctx.event_participants(ev, role);
+        return std::find(ids.begin(), ids.end(), civ) != ids.end();
+    };
+    for (std::int64_t id = last; id >= a; --id) {
+        const std::int64_t year = ctx.event_year(id);
+        if (year > y || year < lo) {
+            continue;
+        }
+        const std::string_view key = ctx.event_kind(id);
+        for (const GuildOccasionKind& k : guild_occasion_kinds()) {
+            if (k.kind != key) {
+                continue;
+            }
+            if (std::find(listed.begin(), listed.end(), k.occasion) == listed.end()) {
+                break;
+            }
+            if (names(id, k.role_a) || names(id, k.role_b)) {
+                return Occasion{k.occasion, id};
+            }
+            break;
+        }
+    }
+    return {};
+}
+
 // --- The run (3.1) ----------------------------------------------------------------------------------------
 
 void GuildsSubsystem::run(StepContext& ctx) {
@@ -374,6 +479,7 @@ void GuildsSubsystem::run(StepContext& ctx) {
     closings(ctx);
     driving_out(ctx);
     house_moves(ctx);
+    returns(ctx);  // FA-03a 1.3
     capitals(ctx);
     growth(ctx);
     spread(ctx);
@@ -523,7 +629,6 @@ void GuildsSubsystem::foundings(StepContext& ctx, bool last_year) {
         }
         const GuildDef& d = def(s);
         const std::int64_t y_open = floor_div(checked_mul(e, d.open_permille), 1000);
-        const std::int64_t y_late = floor_div(checked_mul(e, d.late_permille), 1000);
         if (!last_year && y < y_open) {
             continue;
         }
@@ -534,7 +639,7 @@ void GuildsSubsystem::foundings(StepContext& ctx, bool last_year) {
         if (cand) {
             tried.insert(cand->figure);  // a figure is a candidate for at most one guild in a step
         }
-        if (!last_year && y < y_late) {
+        if (!last_year && y < record_year_[static_cast<std::size_t>(s)]) {  // FA-03a 1.2
             if (!cand) {
                 continue;
             }
@@ -544,15 +649,16 @@ void GuildsSubsystem::foundings(StepContext& ctx, bool last_year) {
             }
             const std::int64_t p = over_step(ctx, tuning_.found_permille);
             if (chance_pm(ctx.draw(keys_[FOUND], word(s), 0, 0), p)) {
-                found(ctx, s, cand->figure, cand->fit, cand->place, side);
+                found(ctx, s, cand->figure, cand->fit, cand->place, side, occasion(ctx, s, owner));
             }
             continue;
         }
         if (cand) {
-            if (!budget(ctx, ctx.state().settlement(cand->place).owner_civ)) {
+            const std::int64_t owner = ctx.state().settlement(cand->place).owner_civ;
+            if (!budget(ctx, owner)) {
                 continue;
             }
-            found(ctx, s, cand->figure, cand->fit, cand->place, side);
+            found(ctx, s, cand->figure, cand->fit, cand->place, side, occasion(ctx, s, owner));
             continue;
         }
         // 4.3: a founder of record.
@@ -573,6 +679,19 @@ void GuildsSubsystem::foundings(StepContext& ctx, bool last_year) {
         }
         if (realms.empty()) {
             continue;  // waits for a later step
+        }
+        // FA-03a 1.1: the draw runs over C_occ, the realms with an occasion, when it is not empty.
+        std::vector<std::int64_t> with_occasion;
+        std::map<std::int64_t, Occasion> occasions;
+        for (const std::int64_t c : realms) {
+            const Occasion o = occasion(ctx, s, c);
+            if (o.occasion != 0) {
+                with_occasion.push_back(c);
+                occasions[c] = o;
+            }
+        }
+        if (!with_occasion.empty()) {
+            realms = std::move(with_occasion);
         }
         std::vector<std::int64_t> weights;
         std::int64_t total = 0;
@@ -602,12 +721,13 @@ void GuildsSubsystem::foundings(StepContext& ctx, bool last_year) {
         if (!budget(ctx, chosen)) {
             continue;
         }
-        found(ctx, s, 0, RECORDED, capital_ok(ctx, chosen), side);
+        const auto oc = occasions.find(chosen);
+        found(ctx, s, 0, RECORDED, capital_ok(ctx, chosen), side, oc != occasions.end() ? oc->second : Occasion{});
     }
 }
 
 void GuildsSubsystem::found(StepContext& ctx, std::int64_t s, std::int64_t f, std::int64_t fit, std::int64_t place,
-                            std::int64_t side) {
+                            std::int64_t side, Occasion occ) {
     const GuildDef& d = def(s);
     const std::int64_t y = ctx.year();
     const std::int64_t g = pantheon_->next_faction_id();
@@ -625,8 +745,17 @@ void GuildsSubsystem::found(StepContext& ctx, std::int64_t s, std::int64_t f, st
     e.participants = {guild_role(g), Participant{"founder", EntityType::figure, f}, civ_role("civilization", c),
                       Participant{"settlement", EntityType::settlement, place},
                       Participant{"site", EntityType::site, h}};
-    e.values = {fit, renegade ? 1 : 0, s, g % 3};
-    e.causes = {cause};
+    // FA-03a 1.1: the values occasion and band; the occasion joins the causes (fit 8: in place of P's founding).
+    e.values = {fit, renegade ? 1 : 0, s, g % 3, occ.occasion, guild_band(fit, s, d.side)};
+    if (occ.occasion == 0) {
+        e.causes = {cause};
+    } else {
+        std::vector<std::int64_t> causes = {fit == RECORDED ? occ.event : cause, occ.event};
+        causes.erase(std::remove(causes.begin(), causes.end(), std::int64_t{0}), causes.end());
+        std::stable_sort(causes.begin(), causes.end());
+        causes.erase(std::unique(causes.begin(), causes.end()), causes.end());
+        e.causes = std::move(causes);
+    }
     const std::int64_t ev = ctx.append(e);
     if (fit == RECORDED) {
         figures_->raise_founder(ctx, f, c, d.founder_ages, ev);
@@ -682,6 +811,7 @@ void GuildsSubsystem::found(StepContext& ctx, std::int64_t s, std::int64_t f, st
     stats_.founded += 1;
     stats_.renegade += renegade ? 1 : 0;
     stats_.by_fit[static_cast<std::size_t>(fit)] += 1;
+    stats_.by_occasion[static_cast<std::size_t>(occ.occasion)] += 1;
 }
 
 // --- 5. Chapters --------------------------------------------------------------------------------------------
@@ -879,20 +1009,43 @@ void GuildsSubsystem::house_moves(StepContext& ctx) {
         const std::int64_t how = ctx.event_kind(closing) == "guild_driven_out"
                                      ? 2
                                      : (closing == state.settlement(v).ruin_event ? 0 : 1);
-        std::int64_t best = 0, best_pop = -1;
-        for (auto it = chapters_.lower_bound({g, 0}); it != chapters_.end() && it->first.first == g; ++it) {
-            const Settlement& s = state.settlement(it->first.second);
-            if (standing(s) && ctx.visible(s) && live(ctx, s.owner_civ) && of_side(ctx, side, s.owner_civ) &&
-                s.population > best_pop) {
-                best = s.id;
-                best_pop = s.population;
+        // FA-03a 1.5: the most populous member of the set that holds no open house of another guild, else of
+        // the set as before.
+        std::set<std::int64_t> other_houses;
+        for (const auto& [h, hr] : guilds_) {
+            if (h != g) {
+                other_houses.insert(hr.house_settlement);
             }
         }
+        const auto choose = [&state, &other_houses](const std::vector<std::int64_t>& set) {
+            std::int64_t any = 0, any_pop = -1, vacant = 0, vacant_pop = -1;
+            for (const std::int64_t id : set) {  // ascending settlement id
+                const std::int64_t pop = state.settlement(id).population;
+                if (pop > any_pop) {
+                    any = id;
+                    any_pop = pop;
+                }
+                if (other_houses.count(id) == 0 && pop > vacant_pop) {
+                    vacant = id;
+                    vacant_pop = pop;
+                }
+            }
+            return vacant != 0 ? vacant : any;
+        };
+        std::vector<std::int64_t> u_set;
+        for (auto it = chapters_.lower_bound({g, 0}); it != chapters_.end() && it->first.first == g; ++it) {
+            const Settlement& s = state.settlement(it->first.second);
+            if (standing(s) && ctx.visible(s) && live(ctx, s.owner_civ) && of_side(ctx, side, s.owner_civ)) {
+                u_set.push_back(s.id);
+            }
+        }
+        std::int64_t best = choose(u_set);
         std::int64_t opened = 0;
         if (best == 0) {
             opened = 1;
             const std::int64_t ns = settlement_count(state);
             for (int pass = 0; pass < 2 && best == 0; ++pass) {
+                std::vector<std::int64_t> fallback;
                 for (std::int64_t id = 1; id <= ns; ++id) {
                     const Settlement& s = state.settlement(id);
                     if (!standing(s) || !ctx.visible(s) || !live(ctx, s.owner_civ)) {
@@ -901,11 +1054,9 @@ void GuildsSubsystem::house_moves(StepContext& ctx) {
                     if (pass == 0 && (!of_side(ctx, side, s.owner_civ) || barred(g, s.owner_civ, y))) {
                         continue;
                     }
-                    if (s.population > best_pop) {
-                        best = id;
-                        best_pop = s.population;
-                    }
+                    fallback.push_back(id);
                 }
+                best = choose(fallback);
             }
             if (best == 0) {
                 continue;  // no live realm at all: the rule waits
@@ -1023,12 +1174,14 @@ void GuildsSubsystem::driving_out(StepContext& ctx) {
             if (m < 0 || !budget(ctx, c)) {
                 continue;  // no motive: no draw
             }
+            // FA-03a 1.4: per million per guild, realm and step; Q4: min(1000000, p x L).
             std::int64_t p = std::min<std::int64_t>(
-                1000000,
-                floor_div(checked_mul(tuning_.drive_permille, tuning_.drive_motive_permille[static_cast<std::size_t>(m)]),
-                          1000));
-            p = over_step(ctx, std::min<std::int64_t>(p, 1000));
-            if (!chance_pm(ctx.draw(keys_[DRIVE], word(g), word(c), 0), p)) {
+                PPM, floor_div(checked_mul(tuning_.drive_ppm, tuning_.drive_motive_permille[static_cast<std::size_t>(m)]),
+                               1000));
+            if (ctx.step() == Step::q4) {
+                p = std::min<std::int64_t>(PPM, checked_mul(p, ctx.years()));
+            }
+            if (!chance_ppm(ctx.draw(keys_[DRIVE], word(g), word(c), 0), p)) {
                 continue;
             }
             std::vector<std::int64_t> towns;
@@ -1043,6 +1196,9 @@ void GuildsSubsystem::driving_out(StepContext& ctx) {
             causes.erase(std::unique(causes.begin(), causes.end()), causes.end());
             EventSpec e = point_event(ctx, "guild_driven_out", 0, 0);
             e.participants = {civ_role("civilization", c), guild_role(g)};
+            for (const std::int64_t u : towns) {  // FA-03a 1.3: the towns, ascending
+                e.participants.push_back(Participant{"settlement", EntityType::settlement, u});
+            }
             e.values = {m, static_cast<std::int64_t>(towns.size()), (g + c) % 3};
             e.causes = std::move(causes);
             const std::int64_t ev = ctx.append(e);
@@ -1050,8 +1206,55 @@ void GuildsSubsystem::driving_out(StepContext& ctx) {
                 close_chapter(ctx, g, u, ev);
             }
             bars_[{g, c}] = y + tuning_.return_years;
+            pending_[{g, c}] = ev;  // FA-03a 1.3
             stats_.driven_out += 1;
             break;  // at most one per guild and step
+        }
+    }
+}
+
+// --- FA-03a 1.3: returns ------------------------------------------------------------------------------------
+
+void GuildsSubsystem::returns(StepContext& ctx) {
+    const std::int64_t y = ctx.year();
+    const std::vector<std::pair<std::pair<std::int64_t, std::int64_t>, std::int64_t>> entries(pending_.begin(),
+                                                                                             pending_.end());
+    const State& state = ctx.state();
+    for (const auto& [key, driven] : entries) {  // ascending (g, c)
+        const auto [g, c] = key;
+        if (barred(g, c, y)) {
+            continue;
+        }
+        const std::vector<std::int64_t> r = reach(ctx, g);
+        const bool reached = std::find(r.begin(), r.end(), c) != r.end();
+        const std::int64_t side = guilds_.at(g).side;
+        if (!live(ctx, c) || reached || !of_side(ctx, side, c)) {
+            stats_.returns_dropped += reached ? 1 : 0;
+            pending_.erase(key);  // no event, no draw
+            continue;
+        }
+        if (ctx.event_year(driven) >= y) {
+            continue;  // reading: a return comes in a later year than its driving-out (G10)
+        }
+        // t: the most populous of c's standing visible towns the 134 named, else cap(c), else c's most populous.
+        std::int64_t t = 0, t_pop = -1;
+        for (const std::int64_t u : ctx.event_participants(driven, "settlement")) {
+            if (standing_visible(ctx, u) && state.settlement(u).owner_civ == c && state.settlement(u).population > t_pop) {
+                t = u;
+                t_pop = state.settlement(u).population;
+            }
+        }
+        if (t == 0) {
+            t = seat_of(ctx, c);
+        }
+        if (t == 0 || !budget(ctx, c)) {
+            continue;  // waits
+        }
+        const std::int64_t p = over_step(ctx, tuning_.return_permille);
+        if (chance_pm(ctx.draw(keys_[RETURN], word(g), word(c), 0), p)) {
+            open_chapter(ctx, g, t, 5, 0, 0, {driven});
+            pending_.erase(key);
+            stats_.returns += 1;
         }
     }
 }
