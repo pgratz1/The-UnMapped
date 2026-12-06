@@ -49,9 +49,9 @@ jobs:
         run: python3 -B tools/lint/determinism_lint.py
 
 
-  # windows-msvc-debug runs as three jobs (matrix shards 1 to 3 of 3): each
+  # windows-msvc-debug runs as four jobs (matrix shards 1 to 4 of 4): each
   # builds the preset, then runs the CTest entries k, k+3, k+6, ... of the
-  # preset's list (ctest -I k,,3). Shard 1 alone also generates and uploads
+  # preset's list (ctest -I k,,4). Shard 1 alone also generates and uploads
   # the world hashes. Every other preset is one job (shards 1, shard 1).
   build:
     name: ${{ matrix.shards > 1 && format('{0} ({1}/{2})', matrix.preset, matrix.shard, matrix.shards) || matrix.preset }}
@@ -72,9 +72,10 @@ jobs:
           - { os: ubuntu-latest, preset: linux-clang-debug, shard: 1, shards: 1 }
           - { os: ubuntu-latest, preset: linux-clang-release, shard: 1, shards: 1 }
           - { os: ubuntu-latest, preset: linux-clang-asan, shard: 1, shards: 1 }
-          - { os: windows-latest, preset: windows-msvc-debug, shard: 1, shards: 3 }
-          - { os: windows-latest, preset: windows-msvc-debug, shard: 2, shards: 3 }
-          - { os: windows-latest, preset: windows-msvc-debug, shard: 3, shards: 3 }
+          - { os: windows-latest, preset: windows-msvc-debug, shard: 1, shards: 4 }
+          - { os: windows-latest, preset: windows-msvc-debug, shard: 2, shards: 4 }
+          - { os: windows-latest, preset: windows-msvc-debug, shard: 3, shards: 4 }
+          - { os: windows-latest, preset: windows-msvc-debug, shard: 4, shards: 4 }
           - { os: windows-latest, preset: windows-msvc-release, shard: 1, shards: 1 }
     defaults:
       run:
