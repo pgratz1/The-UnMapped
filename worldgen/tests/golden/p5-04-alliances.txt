@@ -4,44 +4,44 @@
 # <case> events <n> <sha256 of the event rows of kinds 63 to 78>; participants, causes, values of those events
 # <case> sites mine <n> <sha256 of the kind 3 site rows>
 # <case> stat <key> <value>   (P5-04 10.5's [stats] keys)
-civs4-seed-0-1024 rows alliance 44 24551485609a477a46cc890150a8d645c86d8a0e86ff2b8e9af31fd2329b04c2
-civs4-seed-0-1024 rows trade 54 5f4306c3fba44a0aea2215b533363c53454a3815a6ecb921158a91d4c4a9b9ca
-civs4-seed-0-1024 rows war_joined 42 a079f363192d6fb50b837afafa6dcfa71f9d2600c5074cbb1f23d0297bcb36de
-civs4-seed-0-1024 events 290 72c1be43c96983e2f0e10b9e991585d732cee0bbab127cadc03c41d58a93e351
-civs4-seed-0-1024 participants 3122f9ca009977a6ca53d4d13cfbedfabb3756bf2a536b128201f7be0f262179
-civs4-seed-0-1024 causes a83b0201bcc7541f15468c0e2fe2547d2bb50707440e00cc4a9ab7a8d96f62fb
-civs4-seed-0-1024 values 79da8adf5c9c39bca9f3fd17e9c8ae117c24bcd4059eea612bb6d92272e24726
-civs4-seed-0-1024 sites mine 5 27e9334b64b11e38fc7884f3fe87bbeda391221450b960b074f845be4db5ec01
-civs4-seed-0-1024 stat alliances_formed 44
-civs4-seed-0-1024 stat alliances_standing 27
-civs4-seed-0-1024 stat alliances_cross_race 18
-civs4-seed-0-1024 stat alliances_origin 7
+civs4-seed-0-1024 rows alliance 65 2efc926906245f7328070982b404dd5fcd28e0abcf35c6fdef8e0f9c98c9aa60
+civs4-seed-0-1024 rows trade 73 59e56fc4867a2c045e004bae6be2ba1f76eb1b557d426109d5d218abde26334a
+civs4-seed-0-1024 rows war_joined 50 d1c00f2871ee73e080cab0142f53a2e7e43345fab1a81d938b70aa2dae244a65
+civs4-seed-0-1024 events 422 efd18c29f32a64ca93d7c40d505919d564da519c4f470d436680e4a13570bff4
+civs4-seed-0-1024 participants abeaff9ce1d2f592268b9ec158fb1b47a1bb14a6ec3ef170647b272ed1843b04
+civs4-seed-0-1024 causes 038e05aa74d4cbe277dc75a0578810674110c1510a203ec9425290138cc94372
+civs4-seed-0-1024 values cc084610c562868e3dafb58d26d1199ee336ce5323513d4e4fd5d6287d89ec4c
+civs4-seed-0-1024 sites mine 9 dfc1a03dc5e4b3aa3542138a38fe708710265989e2ec84e0577fd7dad9ddcae8
+civs4-seed-0-1024 stat alliances_formed 65
+civs4-seed-0-1024 stat alliances_standing 26
+civs4-seed-0-1024 stat alliances_cross_race 39
+civs4-seed-0-1024 stat alliances_origin 12
 civs4-seed-0-1024 stat alliances_lapsed 1
-civs4-seed-0-1024 stat alliances_broken 6
-civs4-seed-0-1024 stat alliances_betrayed 1
-civs4-seed-0-1024 stat alliances_ended_with_realm 8
-civs4-seed-0-1024 stat alliances_years_median 729
-civs4-seed-0-1024 stat allies_joined 42
-civs4-seed-0-1024 stat allies_joined_defence 31
-civs4-seed-0-1024 stat allies_refused 28
-civs4-seed-0-1024 stat allies_withdrew 2
-civs4-seed-0-1024 stat wars_with_ally 36
-civs4-seed-0-1024 stat allied_battles 78
-civs4-seed-0-1024 stat bloc_share_max_permille 448
+civs4-seed-0-1024 stat alliances_broken 15
+civs4-seed-0-1024 stat alliances_betrayed 4
+civs4-seed-0-1024 stat alliances_ended_with_realm 17
+civs4-seed-0-1024 stat alliances_years_median 179
+civs4-seed-0-1024 stat allies_joined 50
+civs4-seed-0-1024 stat allies_joined_defence 41
+civs4-seed-0-1024 stat allies_refused 46
+civs4-seed-0-1024 stat allies_withdrew 18
+civs4-seed-0-1024 stat wars_with_ally 42
+civs4-seed-0-1024 stat allied_battles 125
+civs4-seed-0-1024 stat bloc_share_max_permille 449
 civs4-seed-0-1024 stat bloc_over_800_years 0
-civs4-seed-0-1024 stat trade_opened 54
-civs4-seed-0-1024 stat trade_standing 28
-civs4-seed-0-1024 stat trade_broken 19
-civs4-seed-0-1024 stat alliances_spurned 1
-civs4-seed-0-1024 stat spoils_owed 5
-civs4-seed-0-1024 stat spoils_granted 4
-civs4-seed-0-1024 stat spoils_withheld 1
-civs4-seed-0-1024 stat spoils_granted_permille 800
-civs4-seed-0-1024 stat spoils_people_owed 1283
-civs4-seed-0-1024 stat mines_opened 5
-civs4-seed-0-1024 stat mines_open 2
-civs4-seed-0-1024 stat arms_sold 10
-civs4-seed-0-1024 stat arms_buyers_at_end 5
+civs4-seed-0-1024 stat trade_opened 73
+civs4-seed-0-1024 stat trade_standing 37
+civs4-seed-0-1024 stat trade_broken 13
+civs4-seed-0-1024 stat alliances_spurned 2
+civs4-seed-0-1024 stat spoils_owed 12
+civs4-seed-0-1024 stat spoils_granted 9
+civs4-seed-0-1024 stat spoils_withheld 3
+civs4-seed-0-1024 stat spoils_granted_permille 750
+civs4-seed-0-1024 stat spoils_people_owed 2408
+civs4-seed-0-1024 stat mines_opened 9
+civs4-seed-0-1024 stat mines_open 4
+civs4-seed-0-1024 stat arms_sold 17
+civs4-seed-0-1024 stat arms_buyers_at_end 6
 civs4-seed-12-1024 rows alliance 94 f5adb98e02575b67f1dadb46b1b5d1d88e581505018fedd13f27742a9289b8c5
 civs4-seed-12-1024 rows trade 79 2a949845d456068e6b00569a8526b0335abfa7bc83391a8e92a9ded4e0b2cd50
 civs4-seed-12-1024 rows war_joined 94 67a8dbb3cd4a64cc97f612d66d8132ab95d7ca1e0867a8ff4a038990f25738ae
@@ -308,44 +308,44 @@ geo-seed-42-512 stat mines_opened 2
 geo-seed-42-512 stat mines_open 1
 geo-seed-42-512 stat arms_sold 5
 geo-seed-42-512 stat arms_buyers_at_end 4
-hist-dense-1024 rows alliance 26 b8afb83826984b7cd3851256fbf06ae737175fed9935497f4c7849c45908e65b
-hist-dense-1024 rows trade 27 677b3f78edfd9037c3de118d0f8fd5e08a57e2404a2e670dbc284cb04e414a27
-hist-dense-1024 rows war_joined 20 303b0889ab0dcf44f9c506ad28ffcfbc4992f036d6c20039ea4bbc6852d2e1fd
-hist-dense-1024 events 150 241372dc20eb4dd81e502f05cfd8c4708de2c4165011ab1ed620545f3390483a
-hist-dense-1024 participants 03ed95b26322a6bf94476286b64e6c483e5ffda4447efab297116f7c0fe6066e
-hist-dense-1024 causes bf5b6f88cd2222594bdb43b18b8b3bf022e2436035e962160dba86f0415b1766
-hist-dense-1024 values f9c21ea21b450834bdb0599c031abfd766c45a09a3ee10288ef4c05a9844fd1c
-hist-dense-1024 sites mine 2 3692f92dcc10bf7190d780e16e1cd83ea6d2c5c5037f53d5c032978e81c79c3b
-hist-dense-1024 stat alliances_formed 26
-hist-dense-1024 stat alliances_standing 10
-hist-dense-1024 stat alliances_cross_race 16
-hist-dense-1024 stat alliances_origin 4
-hist-dense-1024 stat alliances_lapsed 2
+hist-dense-1024 rows alliance 16 6f422a8f79dbf0b082f1807a32656dbc59c5df2a1b8c49c0296750ecc6338722
+hist-dense-1024 rows trade 18 4a28bfd4d85590627aa64730c17f3c2d48f039bee469818ee53904d28a36972b
+hist-dense-1024 rows war_joined 8 e1a4074c6cf95e57f10ff056fd268d63201632328d29a5d735dcaad1dde38684
+hist-dense-1024 events 76 bf081992a967000bad28ed0f3127abf9a12880bc8790b8fccbbdccf6f1da4a50
+hist-dense-1024 participants 26e8f10e67ebbc6e4458ca5d83f3c8a8b1c8ee98c24fb82d1d27d6a26943b28e
+hist-dense-1024 causes 165979eeb8e571d68366ef474a216fecfad536fe115a7dbd07eb816ae8126bd0
+hist-dense-1024 values d40f54fafbee04b8ed30eea8f8d6c40d8b2b497f76821cd675a50682c2465588
+hist-dense-1024 sites mine 2 83f82d568adb6deda8477d9718c2d406f26dd368dfdc90e68cf86d48f3b69070
+hist-dense-1024 stat alliances_formed 16
+hist-dense-1024 stat alliances_standing 12
+hist-dense-1024 stat alliances_cross_race 10
+hist-dense-1024 stat alliances_origin 3
+hist-dense-1024 stat alliances_lapsed 0
 hist-dense-1024 stat alliances_broken 2
-hist-dense-1024 stat alliances_betrayed 3
-hist-dense-1024 stat alliances_ended_with_realm 8
-hist-dense-1024 stat alliances_years_median 308
-hist-dense-1024 stat allies_joined 20
-hist-dense-1024 stat allies_joined_defence 16
-hist-dense-1024 stat allies_refused 17
-hist-dense-1024 stat allies_withdrew 5
-hist-dense-1024 stat wars_with_ally 15
-hist-dense-1024 stat allied_battles 42
-hist-dense-1024 stat bloc_share_max_permille 381
+hist-dense-1024 stat alliances_betrayed 1
+hist-dense-1024 stat alliances_ended_with_realm 1
+hist-dense-1024 stat alliances_years_median 346
+hist-dense-1024 stat allies_joined 8
+hist-dense-1024 stat allies_joined_defence 7
+hist-dense-1024 stat allies_refused 7
+hist-dense-1024 stat allies_withdrew 2
+hist-dense-1024 stat wars_with_ally 8
+hist-dense-1024 stat allied_battles 17
+hist-dense-1024 stat bloc_share_max_permille 479
 hist-dense-1024 stat bloc_over_800_years 0
-hist-dense-1024 stat trade_opened 27
-hist-dense-1024 stat trade_standing 11
-hist-dense-1024 stat trade_broken 7
-hist-dense-1024 stat alliances_spurned 1
-hist-dense-1024 stat spoils_owed 3
-hist-dense-1024 stat spoils_granted 2
-hist-dense-1024 stat spoils_withheld 1
-hist-dense-1024 stat spoils_granted_permille 666
-hist-dense-1024 stat spoils_people_owed 1179
+hist-dense-1024 stat trade_opened 18
+hist-dense-1024 stat trade_standing 14
+hist-dense-1024 stat trade_broken 4
+hist-dense-1024 stat alliances_spurned 0
+hist-dense-1024 stat spoils_owed 1
+hist-dense-1024 stat spoils_granted 1
+hist-dense-1024 stat spoils_withheld 0
+hist-dense-1024 stat spoils_granted_permille 1000
+hist-dense-1024 stat spoils_people_owed 46
 hist-dense-1024 stat mines_opened 2
 hist-dense-1024 stat mines_open 2
 hist-dense-1024 stat arms_sold 4
-hist-dense-1024 stat arms_buyers_at_end 3
+hist-dense-1024 stat arms_buyers_at_end 4
 hist-races-elf-orc-1024 rows alliance 1 f2294a349a40bb8f8c7c416c62cd591fc4f485e7255459bfc5b4bdda0a759183
 hist-races-elf-orc-1024 rows trade 1 09a93c36bd0daed0131ec9b357c22e895567f47bffcce1fd1d4becc92e23c9e4
 hist-races-elf-orc-1024 rows war_joined 1 11f66829e8f6c823a6dfd4a47f62ed9259167de2b1fb3fcb39b86055c27d785f
@@ -422,34 +422,34 @@ hist-span-2000-512 stat mines_opened 1
 hist-span-2000-512 stat mines_open 1
 hist-span-2000-512 stat arms_sold 4
 hist-span-2000-512 stat arms_buyers_at_end 4
-sample-42-1024 rows alliance 11 70df87c63a6ada986c3973feeede423b986d8a282fce389b864ef7bfd0aa618d
-sample-42-1024 rows trade 17 73b385c00b941e1f38a958f336bfe8382979594d8dd09f7548abbb2b37bb6f93
-sample-42-1024 rows war_joined 3 7b14f781da6b7c08bbd5ba8b9a289fee9d17a8af531964f8346e49ef95c150dd
-sample-42-1024 events 51 d9cd43170b4fbb18b179d061b2a06edb9c91ce502ebaea733394815d6720a028
-sample-42-1024 participants 2925389a8dac4e4567fa61ab3172ae0ddfa5fb8c7f440c0ba44378b87fd18f69
-sample-42-1024 causes 20a47471c50db357d65dec59dc27e0fabcf7c54b816cce4da69252d6320c04f7
-sample-42-1024 values f9c6dad1c1cabea92822a867b271ee877580f0d35295aaffe153f5cc2f62d8a8
-sample-42-1024 sites mine 1 a58aaffd10b82afba7402def7416c93ebd512aad2d3f193c22997cc7b36b5769
+sample-42-1024 rows alliance 11 e35d8a32c8268fb7d1728ca6e5f65a88387095cdc61f1dc088ad569c991de22d
+sample-42-1024 rows trade 16 98b7a64dcb4628cd46feacf1f2328a167a94b82821bd3fcaa941fd2efea5712f
+sample-42-1024 rows war_joined 4 9085992c8d62cbf8566d633b0af95da27147f3ea42d5a1e322c094850e5e46c5
+sample-42-1024 events 58 e3a0b5f1eb9cfdefe7d12050e12fe5fc9cda2e639413e6a87dd7c2c65fd8e636
+sample-42-1024 participants 47f6661f61e05689ea57409973584d1154f6a5dd16a0bdc2a2ce83c4a2b19621
+sample-42-1024 causes 8555c41303a44ee955a20300d84b6a816659421f861d5adcb1f7bc192374f8c9
+sample-42-1024 values c67154a5c51f9acfbad466bf018167f2fe3ad513403a82541139cbf15195a409
+sample-42-1024 sites mine 1 cbb7a5ce027bb3a4e0fb9c3304a3fdd1c30426276560957ed90ddb000ee0b0ff
 sample-42-1024 stat alliances_formed 11
-sample-42-1024 stat alliances_standing 8
-sample-42-1024 stat alliances_cross_race 4
+sample-42-1024 stat alliances_standing 7
+sample-42-1024 stat alliances_cross_race 5
 sample-42-1024 stat alliances_origin 2
 sample-42-1024 stat alliances_lapsed 1
-sample-42-1024 stat alliances_broken 1
-sample-42-1024 stat alliances_betrayed 1
+sample-42-1024 stat alliances_broken 0
+sample-42-1024 stat alliances_betrayed 3
 sample-42-1024 stat alliances_ended_with_realm 0
-sample-42-1024 stat alliances_years_median 341
-sample-42-1024 stat allies_joined 3
-sample-42-1024 stat allies_joined_defence 2
-sample-42-1024 stat allies_refused 4
-sample-42-1024 stat allies_withdrew 2
-sample-42-1024 stat wars_with_ally 3
-sample-42-1024 stat allied_battles 14
-sample-42-1024 stat bloc_share_max_permille 260
+sample-42-1024 stat alliances_years_median 295
+sample-42-1024 stat allies_joined 4
+sample-42-1024 stat allies_joined_defence 3
+sample-42-1024 stat allies_refused 2
+sample-42-1024 stat allies_withdrew 0
+sample-42-1024 stat wars_with_ally 4
+sample-42-1024 stat allied_battles 7
+sample-42-1024 stat bloc_share_max_permille 360
 sample-42-1024 stat bloc_over_800_years 0
-sample-42-1024 stat trade_opened 17
-sample-42-1024 stat trade_standing 12
-sample-42-1024 stat trade_broken 4
+sample-42-1024 stat trade_opened 16
+sample-42-1024 stat trade_standing 8
+sample-42-1024 stat trade_broken 7
 sample-42-1024 stat alliances_spurned 0
 sample-42-1024 stat spoils_owed 0
 sample-42-1024 stat spoils_granted 0
@@ -460,33 +460,33 @@ sample-42-1024 stat mines_opened 1
 sample-42-1024 stat mines_open 0
 sample-42-1024 stat arms_sold 1
 sample-42-1024 stat arms_buyers_at_end 0
-seed-0-1024 rows alliance 10 de9e9b7a8191854390f0977462ab942c25f6677df5d90ff10c81d5aae78df668
-seed-0-1024 rows trade 10 2ef4e148860fca516d9bcb0967a0e71a4917048f29e0ea8c244973f18ca7acf8
-seed-0-1024 rows war_joined 2 05b1cd37d958d70e7d4e73ba93ea04e7555ff09008a5c869599767a38addd407
-seed-0-1024 events 47 89cc186eb5fd772638070e48a20e77b275e4c27a2e2306ef3ee5c26203707fef
-seed-0-1024 participants cc5e341a195acdadd1b80fbc9fc6f373d5a16ba680a9e8de976327516873e2d5
-seed-0-1024 causes b034c24a0eaca034c7900d82f2ad024aa04de399556cf7c584626015fa5e5dcb
-seed-0-1024 values 11c6f0c0f22cce18097eaea7e64332a80bc329953ad15d508a4b17a04190a840
-seed-0-1024 sites mine 6 a57635df800294948ab02976e298f168be62070cd7f23b1b899fed289b932f30
+seed-0-1024 rows alliance 10 78c6135ea1c25080e55537c4f2f0947bb4ff397f925447d1c37d8b843718c863
+seed-0-1024 rows trade 9 39f6aff68a86bd23cc2567e8f2cd91543a0e2bedc44f1f480be7f245bac572c0
+seed-0-1024 rows war_joined 3 99d2aaac3ef9e06dc1e8c6145ebdedf3a829bed4bc867e9983ad3067ab697c9f
+seed-0-1024 events 49 daf80051382acf88573a0a472d8f788ab10e0dbff48ae97dcb0aabbdfb49cde4
+seed-0-1024 participants b46a9a27a37259ae6da7147d41da7f8d743e628a5969491f7a69dd93f8197520
+seed-0-1024 causes a18bbe34cb141656fd38977a12ead01654f10975e8a541738b47168c729485d1
+seed-0-1024 values 0c77bce5a83c6f5403689c8a55a84bf906601f293a56030ca6df93f4cc4a26c6
+seed-0-1024 sites mine 8 a1c9598d61b102354352ac82f34f2a297c05308faad8c5bb40fba456fd213dac
 seed-0-1024 stat alliances_formed 10
 seed-0-1024 stat alliances_standing 7
-seed-0-1024 stat alliances_cross_race 8
+seed-0-1024 stat alliances_cross_race 9
 seed-0-1024 stat alliances_origin 2
 seed-0-1024 stat alliances_lapsed 0
-seed-0-1024 stat alliances_broken 1
+seed-0-1024 stat alliances_broken 2
 seed-0-1024 stat alliances_betrayed 0
-seed-0-1024 stat alliances_ended_with_realm 2
-seed-0-1024 stat alliances_years_median 74
-seed-0-1024 stat allies_joined 2
-seed-0-1024 stat allies_joined_defence 2
-seed-0-1024 stat allies_refused 6
+seed-0-1024 stat alliances_ended_with_realm 1
+seed-0-1024 stat alliances_years_median 448
+seed-0-1024 stat allies_joined 3
+seed-0-1024 stat allies_joined_defence 3
+seed-0-1024 stat allies_refused 4
 seed-0-1024 stat allies_withdrew 2
-seed-0-1024 stat wars_with_ally 2
-seed-0-1024 stat allied_battles 2
-seed-0-1024 stat bloc_share_max_permille 254
+seed-0-1024 stat wars_with_ally 3
+seed-0-1024 stat allied_battles 3
+seed-0-1024 stat bloc_share_max_permille 293
 seed-0-1024 stat bloc_over_800_years 0
-seed-0-1024 stat trade_opened 10
-seed-0-1024 stat trade_standing 5
+seed-0-1024 stat trade_opened 9
+seed-0-1024 stat trade_standing 4
 seed-0-1024 stat trade_broken 3
 seed-0-1024 stat alliances_spurned 0
 seed-0-1024 stat spoils_owed 0
@@ -494,7 +494,7 @@ seed-0-1024 stat spoils_granted 0
 seed-0-1024 stat spoils_withheld 0
 seed-0-1024 stat spoils_granted_permille -
 seed-0-1024 stat spoils_people_owed 0
-seed-0-1024 stat mines_opened 6
-seed-0-1024 stat mines_open 2
-seed-0-1024 stat arms_sold 3
+seed-0-1024 stat mines_opened 8
+seed-0-1024 stat mines_open 3
+seed-0-1024 stat arms_sold 4
 seed-0-1024 stat arms_buyers_at_end 1

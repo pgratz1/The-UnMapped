@@ -153,3 +153,63 @@ the old values). Not mine: `p0-worlds.txt`, `p1-worlds.txt`, `p3-worlds.txt`.
 | `check-world --tuning shipped --replay` | 0 differences, 0 problems: default seeds 0 to 9 at 512 and 0 to 9 at 1024 |
 | report inputs (13) | equal to the C++ worlds table for table; C++ report equal to the reference's at both levels |
 | `fa_03_serve.py self-test` | 0 failures |
+
+## Part 3 (option B): heroes as martial founders (2026-12-06)
+
+ab1d0ba1 shipped option B of spec 1.7 (`company` and `warband` `founders = ["general", "hero"]`,
+`history.guilds` `founder_slain_min` 1; data only). The part 2 procedure was repeated on it. Scripts and logs:
+`~/.cache/the-unmapped/out/fa-03a-int3/` (`all.sh` runs `fixtures`, the build, `gen.sh`, `gold1.sh`, `inputs.sh`,
+`gold3.sh`, `golden-038`, `cmp.sh` and `replay.sh`).
+
+### The reference and option B
+
+The guild reference already held option B for 0.38.0 (`GUILDS_038`, `SHIPPED_CHANGES_038`; fit 1 = a living hero
+not corrupted with `slain >= founder_slain_min`, ordered by most slain, kinds taken in data order), and its replay
+reads the definitions and `history.guilds` from the data root, so it follows the shipped data. The C++ and the
+reference agree: `check-world --tuning shipped --replay` gives **0 differences and 0 problems** on default seeds 0 to
+9 at 512 and 0 to 9 at 1024 (5 to 69 s a world). No reference change and no C++ defect. Seed 0 at 1024 shows a fit 1
+founding (e61 of 2116: the hero Saerigle Wyrmbane founds the Sworn Swords of the Bronze Bell).
+
+### Re-recorded (from the references, on guild worlds)
+
+`p3-01-data` (game/data and geo `cdc4517b...`, geo-small `c3eb1e15...`), `p3-06-conflict`, `p3-07-report`,
+`p4-01-timeline`, `p4-04-markers`, `p4-05-browser`, `p5-02-monsters`, `p5-03-relations`, `p5-04-alliances`,
+`p5-06-figures`, `p5-07-depths`, `p5-08-pantheon`, `p5-11-artifacts`, `p5-11a-followups`, `p5-11b-dark-deed`,
+`p5-12-renaming`, `fa-01-vassalage`, `fa-02-faiths`, `fa-03-guilds`, and the fixture tunings `guilds-small`,
+`guilds-forced` and `zero` (`founder_slain_min` 1, from game/data). Unchanged on re-run: `p3-03-chronology`,
+`p3-04-engine`, `p3-05-peoples`, `fa-01a-vassalage`, `fa-03a-guilds`. The 13 report inputs equal the C++ worlds table
+for table and the C++ report equals the reference's at both levels on all 13.
+
+### Other changes
+
+- Test data: `worldgen/tests/data/geo` and `geo-small` take game/data's `company.toml`, `warband.toml` and
+  `history/guilds.toml`; the in-memory listings of `p3_01_history_data.hpp` the same three edits.
+- The listing hash of `history_alliances_data_test.cpp` takes p3-01's new game/data value.
+- No test pinned option A: the FA-03 and FA-03a adapters and checks already expected option B (`fa_03a_api.hpp`,
+  `history_guilds_fa03a_test.cpp` 1.7, `fa_03_api.hpp`'s `founder_slain_min` 1).
+
+### Witnesses changed
+
+- P3-07 24.11 item 8 (slow, `history_report_worlds_test.cpp`): seed-0-1024's c1 milestones no longer hold the peace
+  e120 or the war won e443; they hold the battle led e165 of 3223 and the hero's founding e61 of 2116; c2 keeps two
+  declarations (e111 of 2522, e161 of 3222). From the reference's full report of the 0.38.0 input.
+
+### Expectations loosened
+
+None.
+
+### Left
+
+As in part 2: `worldgen-cli-tests-other` fails only in its 5 cases that compare with `p0-worlds.txt`
+(`cli_golden_test.cpp` and `cli_p1_generate_test.cpp`, `golden("empty-...")` and `golden("pattern-...")`), and
+`world-hashes.sh expect`, until validation records the three world-hash files. T18's soft check on civs4-seed-0-1024
+(1,107 summary lines against 1,100) is a `WARN`, reported only.
+
+### Results
+
+| Check | Result |
+| --- | --- |
+| `ctest --preset linux-gcc-release` | 108 of 109; the one failure is `worldgen-cli-tests-other` (Left) |
+| `ctest --preset linux-gcc-release-slow` | 31 of 32 in the run, then `-slow-history-report` passes after its witness (243 s); slowest `-slow-relations` 877 s, `-slow-pantheon` 851 s, `-slow-faiths` 819 s |
+| `check-world --tuning shipped --replay` | 0 differences, 0 problems: default seeds 0 to 9 at 512 and 0 to 9 at 1024 |
+| report inputs (13) | equal to the C++ worlds table for table; C++ report equal to the reference's at both levels |

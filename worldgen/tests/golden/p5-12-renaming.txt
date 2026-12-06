@@ -50,25 +50,25 @@ world hist-races-elf-orc-1024 3 1024 6000 elf,orc normal auto normal
 hist-races-elf-orc-1024 region_name 0 f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 hist-races-elf-orc-1024 rename_stats candidates 0 taken 0 dropped -
 world hist-dense-1024 11 1024 6000 all dense auto normal
-hist-dense-1024 region_name 7 9f8432418b6227d6c94dc3c62638001b96625a0d588a1d919f31c20ddd891a0e
-hist-dense-1024 rename 10 5626 conquest culture 4 e1245 cause e1244 Siese's Barrow
-hist-dense-1024 rename 14 5851 capital_sack culture 5 e1609 cause e1604 The Ashes of Shuug'muum Camp
-hist-dense-1024 rename 17 5348 great_sack culture 2 e989 cause e988 Gragg-Grix's Pyre
-hist-dense-1024 rename 18 5823 plague culture 5 e1551 cause e1550 The Pale Downs
-hist-dense-1024 rename 20 4877 ravage culture 4 e505 cause e504 The Forsaken Steppe
-hist-dense-1024 rename 26 5335 capital_sack culture 4 e938 cause e936 Skonk-Skiz's Fall
-hist-dense-1024 rename 34 5643 capital_sack culture 4 e1296 cause e1294 The Fallen Steppe
-hist-dense-1024 rename_stats candidates 19 taken 7 dropped century:2,gap:4,world:3
+hist-dense-1024 region_name 7 0240618218c0303fdeab99a8a5178579409462374601b60d7be9ac1536a8f282
+hist-dense-1024 rename 8 5158 ravage culture 3 e530 cause e529 The Haunt of Sleerk
+hist-dense-1024 rename 14 5640 ravage culture 6 e788 cause e784 Skruzz-Gruz's Shadow
+hist-dense-1024 rename 15 5879 capital_sack culture 6 e1220 cause e1218 The Ruin of Aesrae
+hist-dense-1024 rename 18 5892 slaughter culture 6 e1254 cause e1249 The Downs of the Slain
+hist-dense-1024 rename 27 4369 ravage culture 4 e278 cause e276 Kreeg's Waste
+hist-dense-1024 rename 35 5165 capital_sack culture 4 e543 cause e538 The Ashes of Brackbury
+hist-dense-1024 rename 42 5016 conquest culture 4 e456 cause e455 Twoll's Barrow
+hist-dense-1024 rename_stats candidates 11 taken 7 dropped century:1,gap:1
 world hist-conflict-42-1024 42 1024 6000 all normal auto normal
-hist-conflict-42-1024 region_name 7 1cdb584cd2a791c76699bb7429a752a4a38ddc17f4affab857017b6f614cc17e
-hist-conflict-42-1024 rename 4 5269 heartland culture 5 e581 cause e576 Dant's Hearth
-hist-conflict-42-1024 rename 10 5244 heartland culture 5 e574 cause e571 The Brel Reach
-hist-conflict-42-1024 rename 17 5735 plague culture 5 e807 cause e805 The Fever Wood
+hist-conflict-42-1024 region_name 7 adb6da35c06fd5856b78a89735284e14a1297d2af174ec3fcc0358209e55d812
+hist-conflict-42-1024 rename 14 5799 plague culture 5 e926 cause e921 The Pale Wood
 hist-conflict-42-1024 rename 22 2074 ravage culture 2 e41 cause e38 Neezz's Waste
-hist-conflict-42-1024 rename 23 2874 ravage culture 4 e183 cause e181 Gneerk's Shadow
-hist-conflict-42-1024 rename 35 2362 ravage culture 2 e127 cause e126 The Forsaken Wood
-hist-conflict-42-1024 rename 44 3418 conquest culture 4 e272 cause e271 The End of Dulimin
-hist-conflict-42-1024 rename_stats candidates 16 taken 7 dropped world:8
+hist-conflict-42-1024 rename 23 2874 ravage culture 4 e184 cause e182 Gneerk's Shadow
+hist-conflict-42-1024 rename 24 5720 ravage culture 3 e836 cause e833 Geenkgnik's Waste
+hist-conflict-42-1024 rename 26 5877 ravage culture 3 e996 cause e994 Gnizzeezz's Shadow
+hist-conflict-42-1024 rename 28 5635 slaughter culture 4 e693 cause e691 The Red Downs
+hist-conflict-42-1024 rename 44 3420 conquest culture 4 e268 cause e267 The End of Dulimin
+hist-conflict-42-1024 rename_stats candidates 9 taken 7 dropped world:2
 world hist-conflict-turbulent-512 42 512 6000 all normal auto turbulent
 hist-conflict-turbulent-512 region_name 2 3f3744a12dffda10138ada09abf632fd8c959c976fc63603aa7edfcfa1458870
 hist-conflict-turbulent-512 rename 8 3172 ravage culture 4 e227 cause e226 Gogg's Waste
@@ -84,15 +84,15 @@ hist-conflict-flight region_name 1 fcd7581863868a7e89a66c96de027970cac1858321a57
 hist-conflict-flight rename 1 3381 capital_sack culture 4 e192 cause e190 Elomaell's Fall
 hist-conflict-flight rename_stats candidates 13 taken 1 dropped gap:1,world:10
 world hist-conflict-73-1024 73 1024 6000 all normal auto normal
-hist-conflict-73-1024 region_name 7 d4d32e8386ccdc1ae2c8415546ecbf1910065611711f2338ef7d898fd2be9050
-hist-conflict-73-1024 rename 13 5428 deep culture 1 e1487 cause e1480 The Lost Peaks
-hist-conflict-73-1024 rename 29 5953 capital_sack culture 4 e1945 cause e1943 Liaetwae's Fall
-hist-conflict-73-1024 rename 33 3669 ravage culture 4 e624 cause e623 The Forsaken Downs
-hist-conflict-73-1024 rename 36 4337 capital_sack culture 4 e973 cause e971 The Ruin of Krob
-hist-conflict-73-1024 rename 39 5938 plague culture 4 e1925 cause e1919 The Fever Steppe
-hist-conflict-73-1024 rename 46 5728 slaughter culture 4 e1746 cause e1745 The Rout of Droz
-hist-conflict-73-1024 rename 49 4258 slaughter culture 4 e870 cause e868 The Bloody Downs
-hist-conflict-73-1024 rename_stats candidates 12 taken 7 dropped gap:3,name:1,weight:1
+hist-conflict-73-1024 region_name 7 6260c3ff77215a476a503f4a6468cd29c45afebc68f2703fc68156979dc1849f
+hist-conflict-73-1024 rename 13 3572 capital_sack culture 4 e581 cause e576 The Fallen Peaks
+hist-conflict-73-1024 rename 25 4809 ravage culture 4 e1159 cause e1157 The Forsaken Downs
+hist-conflict-73-1024 rename 27 4796 slaughter culture 4 e1132 cause e1129 The Rout of Snonugg
+hist-conflict-73-1024 rename 28 4252 slaughter culture 4 e873 cause e870 The Rout of Droz
+hist-conflict-73-1024 rename 46 3410 ravage culture 4 e464 cause e463 The Haunt of Drig-Nozz
+hist-conflict-73-1024 rename 48 4397 capital_sack culture 4 e1012 cause e1007 The Fallen Wood
+hist-conflict-73-1024 rename 49 3870 slaughter culture 4 e743 cause e740 The Weeping Downs
+hist-conflict-73-1024 rename_stats candidates 30 taken 7 dropped gap:1,weight:3,world:16
 fixture rename-small-0 0 2000 all auto normal rename-small
 rename-small-0 region_name 9 6af0890e489efc6187beaa6d9f89ffdc03c154fc992b859268d88c3b673efa83
 rename-small-0 rename 4 1861 slaughter culture 6 e346 cause e340 The Weeping Fen
