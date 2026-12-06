@@ -75,7 +75,8 @@ inline const std::vector<std::string>& fixture_names() {
                                                "h24-v16",         // FA-01 20.2 item 13, at v16 (FA-01a 7.2 item 4, reading T-13)
                                                "h25-v16",         // FA-01a 7.2 item 4 (format v16, schema 16)
                                                "h26-v17",         // FA-02 17.2 items 9 and 12 (format v17, schema 17)
-                                               "h27-v18"};        // FA-03 18.2 item 12 (format v18, schema 18)
+                                               "h27-v19",         // FA-03 18.2 item 12, at v19 (FA-03a 7.2 item 10; h27-v18 stays for the 0.37.0 references)
+                                               "h28-v19"};        // FA-03a 7.2 item 10 (format v19, schema 18)
     return v;
 }
 

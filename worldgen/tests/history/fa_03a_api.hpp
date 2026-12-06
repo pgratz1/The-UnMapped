@@ -33,9 +33,13 @@
 #include <doctest/doctest.h>
 
 #include "fa_03_api.hpp"
+#include "p3_04_engine_support.hpp"
+#include "worldgen/core/error.hpp"
+#include "worldgen/history/guilds.hpp"
+#include "worldgen/history/peoples.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_FA03A_API 1
+#define UNMAPPED_FA03A_API 1
 
 namespace fa03aapi {
 
@@ -222,9 +226,34 @@ inline std::string resumed(std::uint64_t seed, std::int64_t size, const wd::Cont
 // --- Integration: 1.8 (audit A3 of FA-03) -------------------------------------------------------------------------
 // The test seam of GuildsSubsystem's constructor with seven definitions: the fatal message, or "not testable: ..." while
 // no seam is named. Expected: "history: guilds: more than six guild definitions".
+#if defined(UNMAPPED_FA03A_API)
+// Bound at integration: the seam constructor with seven definitions and the guilds enabled, run alone by the engine
+// on P3-04's two-region inputs; prepare() (the first T4) is fatal.
+inline std::string six_definitions_problem() {
+    worldgen::history::PeoplesSubsystem peoples;
+    worldgen::history::GuildsTuning t;
+    t.enabled = 1;
+    std::vector<worldgen::history::GuildDef> defs(7);
+    for (std::size_t i = 0; i < defs.size(); ++i) {
+        defs[i].key = "g" + std::to_string(i + 1);
+        defs[i].order = static_cast<std::int64_t>(i) + 1;
+    }
+    worldgen::history::GuildsSubsystem g(peoples, t, defs);
+    const eng::HistoryInputs in = engine_test::inputs_for({0, 2074}, 6000);
+    engine_test::Config cfg;
+    cfg.subsystems = {&g};
+    try {
+        (void)eng::run_engine(engine_test::shipped(), in, cfg.get());
+    } catch (const worldgen::FatalError& e) {
+        return e.what();
+    }
+    return "<no error>";
+}
+#else
 inline std::string six_definitions_problem() {
     return "not testable: GuildsSubsystem's test-seam constructor is not bound in fa_03a_api.hpp (1.8)";
 }
+#endif
 
 }  // namespace fa03aapi
 

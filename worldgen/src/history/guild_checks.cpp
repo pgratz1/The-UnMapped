@@ -507,9 +507,14 @@ std::optional<std::string> guild_tables_problem(const GuildTables& t) {
                 if (k.kind != xk) {
                     continue;
                 }
+                // Integration reading 1 (tests reading R-T1): only a cause of a class kind that names the founding
+                // realm in the class's role, of a year not after the founding, counts; a founder's deed of a class
+                // kind naming another realm is allowed beside o = 0 (1.1's fallback clause).
+                if (log.year(x) > e.year || !(log.role_names(x, k.role_a, c) || log.role_names(x, k.role_b, c))) {
+                    continue;
+                }
                 any_class = true;
-                if (k.occasion == o && log.year(x) <= e.year &&
-                    (log.role_names(x, k.role_a, c) || log.role_names(x, k.role_b, c))) {
+                if (k.occasion == o) {
                     ++matching;
                 }
             }

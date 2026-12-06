@@ -648,7 +648,11 @@ class Browser:
                     if k_:
                         segs.append(lit(", "))
                     head, cnt = part.rsplit(" ", 1)
-                    segs += [("tg", head, FACTION, gid), lit(" " + cnt)]
+                    if prr.V19:   # FA-03a 4.4: `fa<id> <name> (<title>) <k>`; the tag covers the name only
+                        head, title = head.rsplit(" (", 1)
+                        segs += [("tg", head, FACTION, gid), lit(" ("), txt(title[:-1]), lit(") " + cnt)]
+                    else:
+                        segs += [("tg", head, FACTION, gid), lit(" " + cnt)]
                 o.append(segs)
         if prr.V11 and (level == "full" or len(w.t["civilization"]) <= prr.SUMMARY_LINES_CIVS):
             # P5-08 10 item 4 and 12.1 item 2: the gods, faith and deep lines, after the allies and before the rulers;
@@ -1123,8 +1127,15 @@ def check_case(c, name, b, every=True):
         c.eq("%s [civilizations] %s from block lines" % (name, level), got, want)
         if level == "summary":   # the summary flag: the ids of the summary chronicle
             chron = report_block(rep, "[chronicle]", "[civilizations]")
-            shown = sorted(int(ln.split(" ")[1][1:]) for ln in chron
-                           if ln[:1].isdigit() and " e" in ln and ln.split(" ")[1][:1] == "e")
+            shown = []   # a grouped line lists every id: `<year> e<id>, e<id> <key>/<salience>: ...`
+            for ln in chron:
+                if not (ln[:1].isdigit() and " e" in ln and ln.split(" ")[1][:1] == "e"):
+                    continue
+                for tok in ln.split(" ")[1:]:
+                    shown.append(int(tok[1:].rstrip(",")))
+                    if not tok.endswith(","):
+                        break
+            shown.sort()
             c.eq("%s summary flag = summary chronicle" % name, sorted(b.summary), shown)
     # 4.5 select against a brute-force filter
     E = b.E
@@ -1165,7 +1176,7 @@ def check_case(c, name, b, every=True):
     full = b.search("a", 10 ** 9)
     c.eq("%s search limit" % name, b.search("a", 3), full[:3])
     c.eq("%s search order" % name, [(t, i) for t, i, _ in full],
-         sorted({(t, i) for t, i, _ in full}, key=lambda x: ({CIV: 0, SETTLEMENT: 1, REGION: 2, FIGURE: 3}[x[0]], x[1])))
+         sorted({(t, i) for t, i, _ in full}, key=lambda x: ({CIV: 0, SETTLEMENT: 1, REGION: 2, FIGURE: 3, ARTIFACT: 4, 7: 5}[x[0]], x[1])))
     c.eq("%s search THE = the" % name, b.search("THE", 50), b.search("the", 50))
     # event_place against the places of P4-04 3.4 (every year of each event's span)
     if every:
@@ -1381,8 +1392,8 @@ def main(argv):
         print(__doc__)
         return 2
     global INPUTS, GENERATOR_VERSION
-    if "--version" not in argv:   # FA-03 integration part 2: 0.37.0 by default (FA-02: 0.36.0)
-        argv = list(argv) + ["--version", "0.37.0"]
+    if "--version" not in argv:   # FA-03a integration part 1: 0.38.0 by default (FA-03: 0.37.0)
+        argv = list(argv) + ["--version", "0.38.0"]
     if "--version" in argv:   # 0.23.0: the committed P4-05 file (P5-02 rules, groups of 55 kinds, its inputs)
         i = argv.index("--version")
         v = argv[i + 1]
@@ -1435,6 +1446,10 @@ def main(argv):
             prr.use_version("0.35.0")
             use_groups("0.34.0")
             GENERATOR_VERSION = "0.35.0"
+        elif v == "0.38.0":   # FA-03a 4.4: report v19 (the guilds line with titles); the groups unchanged
+            prr.use_version("0.38.0")
+            use_groups("0.37.0")
+            GENERATOR_VERSION = "0.38.0"
         elif v == "0.37.0":   # FA-03 13.3: group 11 `factions` for 132 to 135, report v18
             prr.use_version("0.37.0")
             use_groups("0.37.0")
@@ -1444,7 +1459,7 @@ def main(argv):
             use_groups("0.36.0")
             GENERATOR_VERSION = "0.36.0"
         elif v not in ("0.27.0", "0.28.0"):
-            raise SystemExit("--version: 0.23.0 to 0.37.0")
+            raise SystemExit("--version: 0.23.0 to 0.38.0")
     cmd, rest = argv[0], argv[1:]
     if cmd == "dump":
         if rest[1] == "groups":

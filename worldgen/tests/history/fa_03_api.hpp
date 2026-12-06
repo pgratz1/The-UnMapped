@@ -77,7 +77,11 @@ inline constexpr bool INTEGRATED = true;
 #else
 inline constexpr bool INTEGRATED = false;
 #endif
-inline bool engine_is_037() { return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC); }
+// FA-03a integration: FA-03's cases also run at 0.38.0 (fa_03_checks.hpp takes the 0.38.0 branches).
+inline bool engine_is_037() {
+    return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC) ||
+           worldgen::GENERATOR_VERSION == std::string_view("0.38.0");
+}
 
 inline const std::vector<std::string>& streams() {   // 10.1: 143 to 150, in this order
     static const std::vector<std::string> v = {"hist.guilds.found", "hist.guilds.place",      "hist.guilds.name",
@@ -213,7 +217,7 @@ inline const std::vector<Field>& fields() {
         {"spread_step_max", false, 1, 16, {2}, {1}},
         {"word_permille", false, 0, 1000, {2}, {0}},
         {"word_years", false, 0, 10000, {300}, {0}},
-        {"drive_permille", false, 0, 1000, {2}, {0}},
+        {"drive_permille", false, 0, 1000, {2}, {0}},   // 0.37.0 only (FA-03a 3.1: replaced by drive_ppm)
         {"drive_motive_permille", true, 0, 4000, {1000, 2000, 1500}, {1000, 1000, 1000}},
         {"return_years", false, 0, 10000, {300}, {0}}};
     return v;

@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "fa_03_checks.hpp"
+#include "fa_03a_checks.hpp"
 
 namespace {
 
@@ -157,7 +158,16 @@ TEST_CASE("FA-03 18.2 item 5: guild and house names come from their forms, emble
         for (const std::string& v : only(fa03_check::violations(w, fa03_check::limits_of(*c)), "9:")) FAIL_CHECK(v);
         for (const Row* fr : w.guilds()) {
             const std::int64_t g = I(*fr, 0), e = I(*fr, 8), s = w.subkind(g);
-            const auto& def = fa03api::guild_defs().at(static_cast<std::size_t>(s - 1));
+            // FA-03a (0.38.0): 3.2's forms, house forms and twenty emblems, and 1.6's " at " joiner.
+            const bool v038 = fa03aapi::engine_is_038();
+            fa03api::GuildDef def = fa03api::guild_defs().at(static_cast<std::size_t>(s - 1));
+            if (v038) {
+                const auto& d8 = fa03aapi::guild_defs_038().at(static_cast<std::size_t>(s - 1));
+                def.forms = d8.forms;
+                def.house_forms = d8.house_forms;
+                def.emblems = d8.emblems;
+            }
+            const auto join = [&](const std::string& n) { return v038 ? fa03a_f::joiner(n) : std::string(" of "); };
             const std::string place = stl_name(w, w.one(e, "settlement"));
             const auto fig = w.w.figure.find(I(*fr, 5));
             const std::string founder = fig == w.w.figure.end() ? "" : S(*fig->second, 1);
@@ -171,12 +181,13 @@ TEST_CASE("FA-03 18.2 item 5: guild and house names come from their forms, emble
                 for (const auto& em : def.emblems) {
                     const std::string n = fa03_f::fill(f, em, place, founder);
                     ok.insert(n);
-                    ok.insert(n + " of " + place);
+                    ok.insert(n + join(n) + place);
                 }
             }
             CAPTURE(S(*fr, 1));
             CHECK(ok.count(S(*fr, 1)) == 1U);
-            fallback = fallback || S(*fr, 1).find(" of " + place) != std::string::npos;
+            fallback = fallback || S(*fr, 1).find(" of " + place) != std::string::npos ||
+                       S(*fr, 1).find(" at " + place) != std::string::npos;
             // the houses of g: a house form with an emblem of the definition and the house's settlement
             for (const auto& [sid, sp] : w.w.site) {
                 if (I(*sp, 2) != fa03_check::HOUSE || w.guild_of_site(sid) != g) continue;
@@ -185,7 +196,7 @@ TEST_CASE("FA-03 18.2 item 5: guild and house names come from their forms, emble
                 for (const auto& f : def.house_forms) {
                     for (const auto& em : def.emblems) {
                         const std::string n = fa03_f::fill(f, em, hp);
-                        any = any || S(*sp, 1) == n || S(*sp, 1) == n + " of " + hp;
+                        any = any || S(*sp, 1) == n || S(*sp, 1) == n + join(n) + hp;
                     }
                 }
                 CAPTURE(S(*sp, 1));

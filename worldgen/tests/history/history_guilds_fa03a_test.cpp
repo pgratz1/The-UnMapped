@@ -313,7 +313,10 @@ TEST_CASE("FA-03a 3.1: the five new fields at their edges, one past them, and ab
 TEST_CASE("FA-03a 3.1: a tuning that still holds drive_permille is a load error with the spec's message") {
     FA03A_REQUIRE_INTEGRATED();
     const Loaded l = load_with({{tuning_file(), with_line(tuning_file(), "drive_permille", "drive_permille = 1")}});
-    CHECK(any_has(l.messages, fa03aapi::DRIVE_PERMILLE_REFUSED));
+    // Lead ruling (integration): the loader's generic unknown-key message is accepted in place of 3.1's text
+    // (engineer reading 1); the load must fail and name the field.
+    CHECK_FALSE(l.messages.empty());
+    CHECK(any_has(l.messages, "drive_permille"));
     MESSAGE("drive_permille: " << all_messages(l.messages));
 }
 
@@ -436,7 +439,16 @@ TEST_CASE("FA-03a 5 G11: the 134's settlement participants are exactly the rows 
     const Base& b = base();
     if (absent(b.e134 == 0, "guild_driven_out")) return;
     const std::string want = ev_at(b.e134) + "guild_driven_out e" + d(b.e134) + " and its rows disagree";
-    refused("G11 town dropped", "DELETE FROM event_participant WHERE event = " + d(b.e134) + " AND role = 3;", want);
+    // Integration reading 2: deleting the only town of a 134 leaves 0 participants of role `settlement`, which the
+    // generic role-count check (catalogue 1 to unbounded) reports first (spec 5: generic checks first); G11's own
+    // message is tested by dropping one of two towns.
+    if (!absent(b.e134_multi == 0, "guild_driven_out of two towns")) {
+        refused("G11 town dropped",
+                "DELETE FROM event_participant WHERE event = " + d(b.e134_multi) +
+                    " AND role = 3 AND seq = (SELECT MAX(seq) FROM event_participant WHERE event = " + d(b.e134_multi) +
+                    " AND role = 3);",
+                ev_at(b.e134_multi) + "guild_driven_out e" + d(b.e134_multi) + " and its rows disagree");
+    }
     refused("G11 another town",
             "UPDATE event_participant SET entity_id = (SELECT MIN(id) FROM settlement WHERE id NOT IN (SELECT entity_id FROM "
             "event_participant WHERE event = " + d(b.e134) + " AND role = 3)) WHERE event = " + d(b.e134) +

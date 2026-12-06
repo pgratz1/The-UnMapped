@@ -130,6 +130,9 @@ V15 = False  # FA-01 16 (format v15, generator 0.34.0, schema 16); V15 implies V
 V16 = False  # FA-01a 4 (format v16, generator 0.35.0, schema 16); V16 implies V15 (use_version("0.35.0"))
 V17 = False  # FA-02 13 (format v17, generator 0.36.0, schema 17); V17 implies V16 (use_version("0.36.0"))
 V18 = False  # FA-03 13.1 (format v18, generator 0.37.0, schema 18); V18 implies V17 (use_version("0.37.0"))
+V19 = False  # FA-03a 4 (format v19, generator 0.38.0, schema 18); V19 implies V18 (use_version("0.38.0"))
+DEFAULT_INPUTS_038 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "fa-03a-int2",
+                                  "report-inputs")   # 0.38.0 histories (FA-03a integration part 2: build-inputs)
 DEFAULT_INPUTS_037 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "fa-03-int2",
                                   "report-inputs")   # 0.37.0 histories (FA-03 integration part 2: build-inputs)
 DEFAULT_INPUTS_036 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "fa02-int",
@@ -286,7 +289,23 @@ assert (pcr.SUMMARY_MIN_SALIENCE, pcr.SUMMARY_AGE_FLOOR, pcr.SUMMARY_BUDGET) == 
 def use_version(v):
     """v2 at "0.21.0" (default), v1 at "0.20.0"; the conflict, peoples, engine, names and data references follow."""
     global GENERATOR_VERSION, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, DEFAULT_INPUTS, SUMMARY_STATS
-    global V16, V17, V18
+    global V16, V17, V18, V19
+    if v == "0.38.0":
+        # FA-03a: the 0.37.0 rules and text with FA-03a's (fa_03_serve.use_038: fa_03_guilds_reference.use_038 and
+        # the catalogue compiled from it) and v19 (4)
+        use_version("0.37.0")
+        import fa_03_serve as s3
+        s3.use_038()
+        GENERATOR_VERSION = v
+        DEFAULT_INPUTS = DEFAULT_INPUTS_038
+        V19 = True
+        return
+    V19 = False
+    try:
+        import fa_03_guilds_reference as f3m
+        f3m.unuse_038()
+    except ImportError:
+        pass
     if v == "0.37.0":
         # FA-03: the 0.36.0 rules and text with FA-03's items (fa_03_serve.use_037: the catalogue with 132 to 135,
         # faction.subkind, guild_kind) and v18 (13.1)
@@ -370,7 +389,7 @@ def use_version(v):
     assert pe.GENERATOR_VERSION == GENERATOR_VERSION and pcr.FLAGS["note_019"] and pcr.FLAGS["claim39"]
 
 
-use_version("0.37.0")   # FA-03 integration part 2: 0.37.0 by default (FA-02: 0.36.0)
+use_version("0.38.0")   # FA-03a integration part 1: 0.38.0 by default (FA-03: 0.37.0)
 # use_version("0.35.0")   # FA-01a integration part 2: 0.35.0 by default
 # use_version("0.34.0")   # FA-01 integration part 3: 0.34.0 by default
 # use_version("0.33.0")   # P5-11b integration part 2: 0.33.0 by default (--version 0.32.0 serves the 0.32.0 text)
@@ -1169,6 +1188,8 @@ def summary24(w, fr, candidates_only=False, budget=None):
         for x in fr.pinned:
             floor |= {x} | fr.unit(x)
             floor |= rebellion_end_unit(w, fr, x)   # lead ruling L-A6
+    if V19:   # FA-03a 4.2: the pinned guild events P_G after the vassal events, no units
+        floor |= set(f03().summary_pins(f03_rows(w)))
     for a in w.t["age"]:
         y0, y1 = a[2], a[3]
         in_age = sorted((e for e in cands if y0 <= e[1] <= y1), key=lambda e: (-involves(a, e[0]), -e[7], e[0]))
@@ -1581,9 +1602,11 @@ def flare_ups_with_war(w):
     return {e[0] for e in w.t["event"] if e[3] == w.K["flare_up"] and e[4] in decl_phases}
 
 
-def own_role_seqs(w, kind):
+def own_role_seqs(w, kind, eid=None):
     """P3-07 24.5's own roles of a kind (OWN_ROLES), with FA-01a 4.1's vassal roles at v16."""
     extra = OWN_V16.get(w.kind_key[kind], ()) if V16 else ()
+    if V19 and eid is not None and w.kind_key[kind] == "chapter_opened" and f03_rows(w).val(eid, "how") == 5:
+        return {r[1] for r in w.roles.get(kind, []) if r[2] in OWN_ROLES or r[2] == "civilization"}   # FA-03a 4.2
     if V17 and w.kind_key[kind] in ("faith_changed", "cult_uncovered"):   # FA-02 13.1 item 7
         extra = ("civilization",)
     if V18 and w.kind_key[kind] in ("guild_founded", "guild_driven_out"):   # FA-03 11.2: milestones of its realm
@@ -1597,7 +1620,7 @@ def milestones_v9(w, c):
     quiet = w.K["quiet_stretch"]
 
     def own(x):
-        own_seqs = own_role_seqs(w, w.ev[x][3])
+        own_seqs = own_role_seqs(w, w.ev[x][3], x)
         return any(p[3] == CIV and p[4] == c and p[2] in own_seqs for p in w.parts.get(x, []))
 
     return [x for x in w.civ_events.get(c, []) if w.ev[x][3] != quiet and w.ev[x][7] >= SUMMARY_MILESTONE_SALIENCE
@@ -1621,7 +1644,7 @@ def milestones(w, c, limit=MILESTONES):
             chosen.append(q)
 
     def own(x):
-        own_seqs = own_role_seqs(w, w.ev[x][3])
+        own_seqs = own_role_seqs(w, w.ev[x][3], x)
         return 1 if any(p[3] == CIV and p[4] == c and p[2] in own_seqs for p in w.parts.get(x, [])) else 0
 
     cal = kset(w, MILESTONE_CAL_KINDS) if V2 else set()   # 25.7 item 3: colonies before death tolls
@@ -1710,7 +1733,7 @@ def report(w, level):
 def outside_lines(w, d, level):
     """The report's lines before [chronicle] and from [civilizations] on (12.9's O at level summary)."""
     t = w.t
-    o = ["# worldgen history v18" if V18 else "# worldgen history v17" if V17 else "# worldgen history v16" if V16 else "# worldgen history v15" if V15 else "# worldgen history v14" if V14 else "# worldgen history v13" if V13 else "# worldgen history v12" if V12 else "# worldgen history v11" if V11 else "# worldgen history v10" if V10 else "# worldgen history v9" if V9 else "# worldgen history v8" if V8 else "# worldgen history v7" if V7 else "# worldgen history v6" if V6 else "# worldgen history v5" if V5 else "# worldgen history v4" if V4 else "# worldgen history v3" if V3 else
+    o = ["# worldgen history v19" if V19 else "# worldgen history v18" if V18 else "# worldgen history v17" if V17 else "# worldgen history v16" if V16 else "# worldgen history v15" if V15 else "# worldgen history v14" if V14 else "# worldgen history v13" if V13 else "# worldgen history v12" if V12 else "# worldgen history v11" if V11 else "# worldgen history v10" if V10 else "# worldgen history v9" if V9 else "# worldgen history v8" if V8 else "# worldgen history v7" if V7 else "# worldgen history v6" if V6 else "# worldgen history v5" if V5 else "# worldgen history v4" if V4 else "# worldgen history v3" if V3 else
          "# worldgen history v2" if V2 else "# worldgen history v1", "level = %s" % level]
     m = w.meta
     o.append("[settings]")
@@ -1813,7 +1836,7 @@ def chronicle_lines(w, d, level):
                     hidden += 1
                     continue
                 listed.append(e)
-            o += group_lines(w, listed) if V9 else [event_line(w, e) for e in listed]
+            o += group_lines(w, listed, level) if V9 else [event_line(w, e) for e in listed]
             if hidden:
                 o.append("(%s not shown)" % pl(hidden, "more event"))
     return o
@@ -1879,14 +1902,53 @@ def join_and(xs):
     return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
 
 
-def group_lines(w, listed):
+def end_chapter_key(w, e):
+    """FA-03a 4.3: (guild, year, the sentence with the span from the settlement's link to the end of the
+    civilization's link replaced by a marker and "had a house by" by "had houses by", that span) of a 133 how 4, or
+    None (the engineer's reading 10)."""
+    if w.kind_key[e[3]] != "chapter_opened" or f03_rows(w).val(e[0], "how") != 4:
+        return None
+    s_ids, c_ids = role_ids(w, e[0], "settlement"), role_ids(w, e[0], "civilization")
+    links = []
+    text = pe.render(w.view, e[0], links)
+    town = realm = None
+    for st, ln, t, i in links:
+        if town is None and t == SETTLEMENT and s_ids and i == s_ids[0]:
+            town = (st, ln)
+        elif town is not None and realm is None and t == CIV and c_ids and i == c_ids[0]:
+            realm = (st, ln)
+    if town is None or realm is None:
+        return None
+    end = realm[0] + realm[1]
+    before = text[:town[0]].replace("had a house by", "had houses by", 1)
+    return (role_ids(w, e[0], "guild")[0], e[1], before + "\x00" + text[end:], text[town[0]:end])
+
+
+def group_lines(w, listed, level="full"):
     """P5-04a 12.4: consecutive listed events of kind settlement_mixed or standing_changed of one year whose sentences
     are equal with the settlement's text replaced form one group (two or more events), printed as
     `<year> e<id>, e<id> <key>/<salience>: <sentence>`; no refs, causes or note."""
     out = []
+    taken = set()
     i = 0
     while i < len(listed):
         e = listed[i]
+        if e[0] in taken:
+            i += 1
+            continue
+        ek = end_chapter_key(w, e) if V19 and level == "full" else None
+        if ek is not None:   # FA-03a 4.3: every 133 how 4 of the guild and year, adjacent or not, at the first
+            grp = [x for x in listed[i:] if x[0] not in taken and x[1] == e[1] and
+                   (end_chapter_key(w, x) or (None, None, None))[:3] == ek[:3]]
+            if len(grp) >= 2:
+                taken |= {x[0] for x in grp}
+                out.append("%d %s %s/%d: %s" % (e[1], ", ".join("e%d" % x[0] for x in grp), w.kind_key[e[3]], e[7],
+                                                ek[2].replace("\x00", join_and([end_chapter_key(w, x)[3] for x in grp]))))
+                i += 1
+                continue
+            out.append(event_line(w, e))
+            i += 1
+            continue
         k = group_key(w, e)
         j = i + 1
         if k is not None:
@@ -3002,10 +3064,11 @@ FIXTURE_NAMES_V15 = FIXTURE_NAMES_V14 + ("h24-v15",)   # FA-01 20.2 item 13
 FIXTURE_NAMES_V16 = FIXTURE_NAMES_V14 + ("h24-v16", "h25-v16")
 FIXTURE_NAMES_V17 = FIXTURE_NAMES_V16 + ("h26-v17",)   # FA-02 17.2 item 12
 FIXTURE_NAMES_V18 = FIXTURE_NAMES_V17 + ("h27-v18",)   # FA-03 18.2 item 14
+FIXTURE_NAMES_V19 = FIXTURE_NAMES_V17 + ("h27-v19", "h28-v19")   # FA-03a 7.2 item 10 (h27-v18 for 0.37.0 only)
 
 
 def fixture_names():
-    return FIXTURE_NAMES_V18 if V18 else FIXTURE_NAMES_V17 if V17 else FIXTURE_NAMES_V16 if V16 else FIXTURE_NAMES_V15 if V15 else FIXTURE_NAMES_V14 if V14 else FIXTURE_NAMES_V13 if V13 else FIXTURE_NAMES_V12 if V12 else FIXTURE_NAMES_V11 if V11 else FIXTURE_NAMES_V10 if V10 else FIXTURE_NAMES_V9 if V9 else FIXTURE_NAMES_V8 if V8 else FIXTURE_NAMES_V7 if V7 else FIXTURE_NAMES_V6 if V6 else FIXTURE_NAMES_V5 if V5 else FIXTURE_NAMES_V4 if V4 else FIXTURE_NAMES_V3 if V3 else FIXTURE_NAMES_V2 if V2 else FIXTURE_NAMES
+    return FIXTURE_NAMES_V19 if V19 else FIXTURE_NAMES_V18 if V18 else FIXTURE_NAMES_V17 if V17 else FIXTURE_NAMES_V16 if V16 else FIXTURE_NAMES_V15 if V15 else FIXTURE_NAMES_V14 if V14 else FIXTURE_NAMES_V13 if V13 else FIXTURE_NAMES_V12 if V12 else FIXTURE_NAMES_V11 if V11 else FIXTURE_NAMES_V10 if V10 else FIXTURE_NAMES_V9 if V9 else FIXTURE_NAMES_V8 if V8 else FIXTURE_NAMES_V7 if V7 else FIXTURE_NAMES_V6 if V6 else FIXTURE_NAMES_V5 if V5 else FIXTURE_NAMES_V4 if V4 else FIXTURE_NAMES_V3 if V3 else FIXTURE_NAMES_V2 if V2 else FIXTURE_NAMES
 NULLABLE = {"race": 10, "civilization": 8, "settlement": 12, "region_control": 2, "relation": 6}
 PK_LEN = {"biome": 1, "region": 1, "race": 1, "culture": 1, "god": 1, "age": 1, "phase": 1, "civilization": 1,
           "settlement": 1, "settlement_census": 2, "region_control": 2, "relation": 6}

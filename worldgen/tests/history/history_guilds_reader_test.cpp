@@ -197,7 +197,13 @@ TEST_CASE("FA-03 12.2 G7, G8: guild houses and founders of record") {
         std::int64_t o = 0;   // another 132 below the founding
         for (const std::int64_t x : b.w.of("guild_founded")) o = x < e ? x : o;
         if (!absent(o == 0, "earlier guild_founded than a founder of record's")) {
-            refused("G8", "UPDATE figure SET start_event = " + d(o) + " WHERE id = " + d(f) + ";",
+            // FA-03a integration: office_from follows the new start_event, so that the figure table's own check
+            // (office_from not after the year of start_event), which runs before G8, passes.
+            refused("G8",
+                    "UPDATE figure SET start_event = " + d(o) + ", office_from = (SELECT year FROM event WHERE id = " +
+                        d(o) + "), born = MIN(born, (SELECT year FROM event WHERE id = " + d(o) + ")) WHERE id = " +
+                        d(f) + " AND office_from IS NOT NULL; UPDATE figure SET start_event = " + d(o) +
+                        " WHERE id = " + d(f) + " AND office_from IS NULL;",
                     "corrupt table 'figure': row " + d(f) + ": founder f" + d(f) + " was not recorded by its founding");
         }
     }

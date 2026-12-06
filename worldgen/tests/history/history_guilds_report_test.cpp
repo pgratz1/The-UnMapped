@@ -1,5 +1,5 @@
 // Spec FA-03 (docs/specs/fa-03-guilds.md r1) tests 18.2 items 12, 14, 15 and 16:
-//   - item 14 on fixture H27 (worldgen/tests/data/history-report/h27-v18.toml and .expected.txt, from
+//   - item 14 on fixture H27 (worldgen/tests/data/history-report/h27-v19.toml and .expected.txt, from
 //     reference/fa_03_h27_fixture.py, built from H26): the v18 header at both levels; every expected line of the
 //     reference (the [guilds] block with its chapter lines at full and without them at summary, the realm `guilds:`
 //     lines, the stats of 13.1 item 7, the [sites] heads of the houses); the [figures] word `founder`; kind 133 never
@@ -14,7 +14,7 @@
 //     houses, artifacts, towers).
 // Every case starts with FA03_REQUIRE_INTEGRATED().
 //
-// Integration: add "h27-v18" to hrtest::fixture_names() (history_report_fixture.hpp).
+// Integration: add "h27-v19" to hrtest::fixture_names() (history_report_fixture.hpp).
 
 #include <doctest/doctest.h>
 
@@ -31,6 +31,7 @@
 #include "../history_report_checks.hpp"
 #include "../history_report_fixture.hpp"
 #include "fa_03_checks.hpp"
+#include "fa_03a_api.hpp"
 #include "p3_04_engine_api.hpp"
 #include "worldgen/history/digest.hpp"
 #include "worldgen/inspect/markers.hpp"
@@ -42,7 +43,7 @@ namespace wi = worldgen::inspect;
 using hrtest::HistoryLevel;
 
 const std::string& fixture() {
-    static const std::string path = hrtest::fixture_world("h27-v18");
+    static const std::string path = hrtest::fixture_world("h27-v19");
     return path;
 }
 std::vector<std::string> report_lines(HistoryLevel level) {
@@ -52,8 +53,8 @@ std::vector<std::string> report_lines(HistoryLevel level) {
     return cache[k] = hrtest::lines_of(hrtest::report_of(fixture(), level));
 }
 std::vector<std::pair<std::string, std::string>> expected() {
-    std::ifstream in(fs::path(UNMAPPED_P3_07_FIXTURE_DIR) / "h27-v18.expected.txt", std::ios::binary);
-    REQUIRE_MESSAGE(in.good(), "missing h27-v18.expected.txt");
+    std::ifstream in(fs::path(UNMAPPED_P3_07_FIXTURE_DIR) / "h27-v19.expected.txt", std::ios::binary);
+    REQUIRE_MESSAGE(in.good(), "missing h27-v19.expected.txt");
     std::vector<std::pair<std::string, std::string>> out;
     std::string line;
     while (std::getline(in, line)) {
@@ -80,8 +81,10 @@ TEST_SUITE("history") {
 
 TEST_CASE("FA-03 13.1, 18.2 items 12 and 14: H27's v18 report holds the reference's lines at both levels") {
     FA03_REQUIRE_INTEGRATED();
-    CHECK(report_lines(HistoryLevel::full).at(0) == fa03api::REPORT_HEADER_SPEC);
-    CHECK(report_lines(HistoryLevel::summary).at(0) == fa03api::REPORT_HEADER_SPEC);
+    // FA-03a: H27 at v19 (h27-v19); the header is v19's at 0.38.0.
+    const std::string header = fa03aapi::engine_is_038() ? fa03aapi::REPORT_HEADER_SPEC : fa03api::REPORT_HEADER_SPEC;
+    CHECK(report_lines(HistoryLevel::full).at(0) == header);
+    CHECK(report_lines(HistoryLevel::summary).at(0) == header);
     const auto x = expected();
     REQUIRE(x.size() > 60U);
     for (const auto& [head, rest] : x) {

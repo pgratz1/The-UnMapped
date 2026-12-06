@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "fa_03_checks.hpp"
+#include "fa_03a_api.hpp"
 #include "worldgen/core/sha256.hpp"
 
 namespace {
@@ -87,6 +88,7 @@ TEST_CASE("FA-03 10.4: the fixture files are the reference's and read back") {
         CHECK(worldgen::sha256_hex(file_text(fa03api::guilds_dir() / (name + ".toml"))) == sha);
         const fa03api::Tuning t = fa03api::fixture(name);
         for (const fa03api::Field& f : fa03api::fields()) {
+            if (f.name == "drive_permille" && fa03aapi::engine_is_038()) continue;   // FA-03a 3.1: replaced by drive_ppm
             CAPTURE(f.name);
             if (f.record) {
                 CHECK(t.r.count(f.name) == 1U);
@@ -102,7 +104,7 @@ TEST_CASE("FA-03 10.4: the fixture files are the reference's and read back") {
     const fa03api::Tuning small = fa03api::fixture("guilds-small");
     for (const auto& [k, v] : std::map<std::string, std::int64_t>{{"found_permille", 200}, {"grow_permille", 200},
                                                                   {"spread_permille", 300}, {"word_permille", 100},
-                                                                  {"word_years", 20},      {"drive_permille", 300},
+                                                                  {"word_years", 20},      {"drive_ppm", 300000},
                                                                   {"return_years", 50},    {"reopen_years", 10},
                                                                   {"guild_open_permille", 50},
                                                                   {"guild_late_permille", 300}}) {
@@ -111,7 +113,7 @@ TEST_CASE("FA-03 10.4: the fixture files are the reference's and read back") {
     }
     const fa03api::Tuning forced = fa03api::fixture("guilds-forced");
     CHECK(forced.at("found_permille") == 1000);
-    CHECK(forced.at("drive_permille") == 1000);
+    CHECK(forced.at("drive_ppm") == 1000000);
     CHECK(forced.at("founder_skill_min") == 0);
     CHECK(fa03api::fixture("zero").at("enabled") == 0);
 }

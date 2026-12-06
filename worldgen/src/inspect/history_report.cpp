@@ -1978,6 +1978,7 @@ private:
         std::string key;   // the sentence with the settlement's text as MARK; empty: not groupable
         std::string name;  // the settlement's text
         bool artifact = false;  // P5-11a 8.3: names joined as "A, B and <n> more"
+        bool end_chapter = false;  // FA-03a 4.3: every 133 how 4 of the guild and year, adjacent or not
     };
     [[nodiscard]] Grouped grouped(const HistoryView::Event& e) const {
         const std::string& k = kind_of(e).key;
@@ -2037,6 +2038,7 @@ private:
         Grouped g;
         g.name = t.text.substr(town->start, end - town->start);
         g.key = before + MARK + t.text.substr(end);
+        g.end_chapter = true;
         return g;
     }
 
@@ -2067,13 +2069,42 @@ private:
     }
 
     void listed_lines(const std::vector<const HistoryView::Event*>& listed) {
+        std::vector<std::uint8_t> taken(listed.size(), 0);  // FA-03a 4.3: end chapters already joined to an earlier line
         std::size_t i = 0;
         while (i < listed.size()) {
+            if (taken[i] != 0) {
+                ++i;
+                continue;
+            }
             const HistoryView::Event& e = *listed[i];
             const Grouped g = grouped(e);
             std::size_t j = i + 1;
             std::vector<std::string> names{g.name};
-            if (!g.key.empty()) {
+            if (g.end_chapter) {
+                // FA-03a 4.3: one line for every 133 how 4 of one guild and one year, in id order, whatever lies
+                // between them; the line stands at the first.
+                std::vector<std::size_t> members{i};
+                for (std::size_t x = i + 1; x < listed.size() && listed[x]->row.year == e.row.year; ++x) {
+                    if (taken[x] != 0 || listed[x]->row.kind != e.row.kind) {
+                        continue;
+                    }
+                    Grouped h = grouped(*listed[x]);
+                    if (h.end_chapter && h.key == g.key) {
+                        names.push_back(std::move(h.name));
+                        members.push_back(x);
+                    }
+                }
+                if (members.size() >= 2) {
+                    std::string ids;
+                    for (std::size_t x = 0; x < members.size(); ++x) {
+                        ids += (x > 0 ? ", e" : "e") + num(listed[members[x]]->row.id);
+                        taken[members[x]] = 1;
+                    }
+                    grouped_line(e, g, names, ids);
+                    ++i;
+                    continue;
+                }
+            } else if (!g.key.empty()) {
                 while (j < listed.size() && listed[j]->row.kind == e.row.kind && listed[j]->row.year == e.row.year) {
                     Grouped h = grouped(*listed[j]);
                     if (h.key != g.key) {
@@ -2092,21 +2123,26 @@ private:
             for (std::size_t x = i; x < j; ++x) {
                 ids += (x > i ? ", e" : "e") + num(listed[x]->row.id);
             }
-            std::string joined;
-            if (g.artifact && names.size() >= 4) {  // P5-11a 8.3: the first two, then a count
-                joined = names[0] + ", " + names[1] + " and " + num(static_cast<std::int64_t>(names.size() - 2)) + " more";
-            } else {
-                for (std::size_t x = 0; x < names.size(); ++x) {
-                    joined += x == 0 ? "" : (x + 1 == names.size() ? " and " : ", ");
-                    joined += names[x];
-                }
-            }
-            const std::size_t at = g.key.find(MARK);
-            const std::string text = g.key.substr(0, at) + joined + g.key.substr(at + 1);
-            line(event_span(e.row) + " " + ids + " " + escape_history_text(kind_of(e).key) + "/" +
-                 num(e.row.salience) + ": " + escape_history_text(text));
+            grouped_line(e, g, names, ids);
             i = j;
         }
+    }
+
+    void grouped_line(const HistoryView::Event& e, const Grouped& g, const std::vector<std::string>& names,
+                      const std::string& ids) {
+        std::string joined;
+        if (g.artifact && names.size() >= 4) {  // P5-11a 8.3: the first two, then a count
+            joined = names[0] + ", " + names[1] + " and " + num(static_cast<std::int64_t>(names.size() - 2)) + " more";
+        } else {
+            for (std::size_t x = 0; x < names.size(); ++x) {
+                joined += x == 0 ? "" : (x + 1 == names.size() ? " and " : ", ");
+                joined += names[x];
+            }
+        }
+        const std::size_t at = g.key.find(MARK);
+        const std::string text = g.key.substr(0, at) + joined + g.key.substr(at + 1);
+        line(event_span(e.row) + " " + ids + " " + escape_history_text(kind_of(e).key) + "/" +
+             num(e.row.salience) + ": " + escape_history_text(text));
     }
 
     void event_line(const HistoryView::Event& e) {

@@ -2286,6 +2286,8 @@ def golden_text(inputs=None):
         t0 = time.time()
         res = run_named(p, tname)
         res["race"] = rows_of_db(p)["race"]   # the chronology's race rows (with_chronology zeroes `present`)
+        if not res.get("meta"):   # FA-03a integration reading 3: the record year of invariant 3 needs the world's seed
+            res["meta"] = rows_of_db(p).get("meta", {})
         w = Rows(res)
         t, win = tuning_named(tname)
         bad = reader_problems(w) + violations(w, dict(defaults(), **t), defs_for(tname))

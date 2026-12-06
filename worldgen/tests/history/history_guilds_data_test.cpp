@@ -23,6 +23,7 @@
 #include "../db_test_support.hpp"
 #include "../p3_01_history_support.hpp"
 #include "fa_03_checks.hpp"
+#include "fa_03a_api.hpp"
 #include "worldgen/history/data_checks.hpp"
 
 namespace {
@@ -119,6 +120,7 @@ TEST_CASE("FA-03 10.4: the shipped root loads; every field holds a value in its 
     REQUIRE(l.content.has_value());
     const fa03api::Tuning t = fa03api::tuning_of(*l.content);
     for (const fa03api::Field& f : fa03api::fields()) {
+        if (f.name == "drive_permille" && fa03aapi::engine_is_038()) continue;   // FA-03a 3.1: replaced by drive_ppm
         CAPTURE(f.name);
         if (f.record) {
             const auto& xs = t.r.at(f.name);
@@ -140,6 +142,7 @@ TEST_CASE("FA-03 10.4: the shipped root loads; every field holds a value in its 
 TEST_CASE("FA-03 10.4: each int field at its bounds, one past them, and absent") {
     FA03_REQUIRE_INTEGRATED();
     for (const fa03api::Field& f : fa03api::fields()) {
+        if (f.name == "drive_permille" && fa03aapi::engine_is_038()) continue;   // FA-03a 3.1: replaced by drive_ppm
         if (f.record) continue;
         CAPTURE(f.name);
         // keep guilds_spread quiet: word_permille follows spread_permille's low edge
@@ -276,7 +279,7 @@ TEST_CASE("FA-03 11.2: the catalogue rows of kinds 132 to 135 in history.report"
         const std::size_t a = report.find("kind = \"" + key + "\"");
         REQUIRE(a != std::string::npos);
         const std::string line = report.substr(a, report.find('\n', a) - a);
-        CHECK(line.find("salience = " + std::to_string(fa03api::salience().at(kid))) != std::string::npos);
+        CHECK(line.find("salience = " + std::to_string((fa03aapi::engine_is_038() ? fa03aapi::salience() : fa03api::salience()).at(kid))) != std::string::npos);
         // the structure is normative (placeholders and choices), the words are taste: report a difference in words
         CHECK(line.find("{guild}") != std::string::npos);
         if (kid == 132) {
