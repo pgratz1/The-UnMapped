@@ -899,7 +899,9 @@ TEST_CASE("U171 V3D-12 3.8 rule 6 as built: ribbon_mesh and the buckets give rib
             REQUIRE(b.uv.size() == 2 * b.vertex_count());
             REQUIRE(b.uv2.size() == 2 * b.vertex_count());
             for (std::size_t k = 0; k < b.vertex_count(); ++k) {
-                CHECK(b.uv2[2 * k] == static_cast<float>(lod));
+                // r14: the LOD flag + MUD_UV_SPAN times the mud weight.
+                CHECK(b.uv2[2 * k] >= static_cast<float>(lod));
+                CHECK(b.uv2[2 * k] <= static_cast<float>(lod) + MUD_UV_SPAN + 1e-5f);
                 CHECK(b.uv2[2 * k + 1] >= 0.37f);
             }
         }

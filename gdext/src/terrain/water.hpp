@@ -285,6 +285,11 @@ inline constexpr std::int64_t CUT_SIDE_RUN = 2;
 inline constexpr std::int64_t POOL_CAP_MM = 96000;      // a pool's box at most this across (r4: 40 m before)
 inline constexpr std::int64_t RIBBON_CUT_BED_MM = 50;   // a cut lays the ground this far under the level
 inline constexpr std::int64_t RIBBON_CUT_FALL_MM = 2000;
+// r14 (headset feedback 10, item 1): a canyon's floor reaches at least this
+// far past the stream's half width (and 1.5 s); its cut ends this far past
+// the floor.
+inline constexpr std::int64_t CANYON_FLOOR_MM = 600;
+inline constexpr std::int64_t CANYON_REACH_MM = 9000;
 // The level never rises downstream: L_i = max(g_i, L_{i+1}), the last
 // max(g_last, after). g the ground at the sections, downstream order.
 [[nodiscard]] std::vector<std::int64_t> never_rising(std::span<const std::int64_t> g, std::optional<std::int64_t> after);
@@ -427,6 +432,53 @@ struct WaterModel {
     // r13: 1 at an rl section where the never-rising surface stopped at the
     // banks (the drawn centre may rise from it to the next: a sill).
     std::vector<std::uint8_t> rl_capped;
+    // r14 (headset feedback 10, item 1): water never flows uphill. After the
+    // never-rising surface of r6 (with r13's cap at the banks), a second pass
+    // from the sources down holds every section at or under the surface above
+    // it (a running minimum, into the successor). Where the ground then
+    // stands over that surface less the stream's depth, a small canyon is cut
+    // (rl_canyon_mm: the floor's height in world mm at the section,
+    // NO_LEVEL none): floor to the half width + max(CANYON_FLOOR_MM, 1.5 s), walls 1:1 as
+    // drawn, the allowance falling 1:1 (drawn) to nothing at CANYON_REACH_MM
+    // past the floor. A drawn pool standing over the stream that comes into
+    // it is lowered to that stream (rl_pool: 1 at a section in a drawn pool's
+    // hollow).
+    std::vector<std::int32_t> rl_canyon_mm;
+    // r14 (item 3): the muddy share of each rl section: 1 where a stained or
+    // muddy ribbon lies sunk (its sink weight), smoothed along the stream
+    // both ways over MUD_SMOOTH_M (into the successor and back), so the
+    // colour of muddy and clear water blends over tens of metres.
+    std::vector<float> rl_mud;
+    // r14 (item 2): where white water (q >= DRAPE_FULL_Q) meets clear water
+    // (a drawn pool, a channel or a lake at the next section, or a pool's
+    // outlet above it): the point, its q and the stream's half width (m),
+    // at least JOINT_MERGE_M apart; joint_index lists them per coarse cell.
+    struct WhiteJoint {
+        float x = 0.0f;
+        float z = 0.0f;
+        float q = 0.0f;
+        float half = 0.0f;
+    };
+    std::vector<WhiteJoint> white_joints;
+    std::vector<std::uint32_t> joint_first;  // per coarse cell (n * n + 1)
+    std::vector<std::uint32_t> joint_ids;
+    // r14: the foam a joint spreads over the clear water round it at (X, Z):
+    // its q falling to 0 at JOINT_FOAM_M past the stream's half width.
+    [[nodiscard]] float joint_foam(float X, float Z) const noexcept;
+    std::vector<std::uint8_t> rl_pool;
+    std::vector<std::uint8_t> piece_canyon;  // per piece: 1 when any section has a canyon
+    std::int64_t surf_held = 0;            // r14: sections lowered to the surface above them
+    std::int64_t canyon_sections = 0;      // r14: sections with a canyon
+    std::int64_t canyon_runs = 0;          // r14: canyons (runs of consecutive sections)
+    std::int64_t canyon_depth_max_mm = 0;  // r14: the deepest (world mm, centre ground over the floor)
+    std::optional<PointMm> canyon_deepest;
+    std::int64_t pools_lowered = 0;  // r14: perched pools lowered to the stream coming in
+    std::int64_t pools_dropped = 0;  // r14: of those, left with no water over their ground
+    std::vector<std::uint8_t> piece_into_higher;  // r14: per piece, 1 when its run is not held (it ends in higher water)
+    std::int64_t rises_into_higher = 0;  // r14: rises left on a run into a channel, lake or sea above the stream coming in
+    std::int64_t rises_kept = 0;     // r14: rises left (into an entry, a channel or a lake)
+    // r14: the canyon floor (world mm) of a ribbon piece at h; NO_LEVEL none.
+    [[nodiscard]] std::int32_t canyon_floor_mm(std::uint32_t piece, const PieceHit& h) const noexcept;
 
     [[nodiscard]] PointMm vertex_mm(int xf, int yf) const noexcept {
         return {grid.origin_mm + xf * grid.s_mm, grid.origin_mm + yf * grid.s_mm};
@@ -457,6 +509,9 @@ struct WaterModel {
     [[nodiscard]] float ribbon_sink(std::uint32_t piece, const PieceHit& h) const noexcept;
     [[nodiscard]] float ribbon_sink_mm(std::uint32_t piece, const PieceHit& h) const noexcept;  // r10: surface under the level, world mm
     [[nodiscard]] float ribbon_white_up(std::uint32_t piece, const PieceHit& h) const noexcept;
+    // r14 (headset feedback 10, item 3): the mud weight at h (rl_mud
+    // interpolated; 0 without levels).
+    [[nodiscard]] float ribbon_mud(std::uint32_t piece, const PieceHit& h) const noexcept;
     // r10: the sunk bed of a ribbon piece at h: its sink weight, the bed's
     // floor (world mm), the floor's half width and the run of its banks
     // (world mm across per mm up). sigma 0: none.
@@ -832,6 +887,10 @@ inline constexpr float SINK_FREEBOARD_M = 0.15f;
 inline constexpr std::int64_t SINK_BANK_MM = 1500;
 inline constexpr float SINK_FLOOR_FRAC = 0.6f;
 inline constexpr float SINK_KIND_SPAN = 0.4f;
+// r14 (item 3): the mud weight's smoothing length (m, each way), and its
+// span in a ribbon vertex's UV2.x (the LOD flag + MUD_UV_SPAN mud).
+inline constexpr float MUD_SMOOTH_M = 14.0f;
+inline constexpr float MUD_UV_SPAN = 0.4f;
 inline constexpr float SINK_END_M = 8.0f;  // a stream into other water rises out of its bed over this much
 [[nodiscard]] float sink_depth_m(std::int64_t w_mm) noexcept;  // clamp(0.3 + 0.075 (w - 1 m), 0.3, 0.6)
 // Item 1: q carried upstream under a pool falls this much a metre; under
@@ -981,6 +1040,13 @@ struct PoolShore {
 };
 [[nodiscard]] PoolShore pool_shore(const WaterModel& m, const GroundField& field);
 void pool_stones(const WaterModel& m, const PoolShore& shore, const GroundField& field, std::vector<WaterStone>& out);
+// r14 (headset feedback 10, item 2b): a cluster of stones round every joint
+// of white and clear water (JOINT_STONES of them, keyed), bedded in the bank
+// and standing in the water, so the white edge there is broken up.
+inline constexpr float JOINT_FOAM_M = 6.0f;
+inline constexpr float JOINT_MERGE_M = 3.0f;
+inline constexpr int JOINT_STONES = 7;
+void joint_stones(const WaterModel& m, const GroundField& field, std::vector<WaterStone>& out);
 // The cap: the share of stones kept (each keeps when its `keep` is below it).
 [[nodiscard]] float stone_cap_scale(std::size_t wanted, std::size_t cap) noexcept;
 // Plants give way to the stones: a grid index of their footprints.

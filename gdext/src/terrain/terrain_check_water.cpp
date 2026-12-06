@@ -15,6 +15,8 @@
 //   T122 (spec T121) headwater ribbons: widths and heights
 //   T123 (spec T122) entry nodes: ribbon and channel meet
 
+#include <godot_cpp/variant/utility_functions.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -38,7 +40,6 @@
 #include <godot_cpp/classes/shader_material.hpp>
 #include <godot_cpp/classes/standard_material3d.hpp>
 #include <godot_cpp/classes/world_environment.hpp>
-#include <godot_cpp/variant/utility_functions.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 
 #include "terrain/detail.hpp"
@@ -556,20 +557,9 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
         std::int64_t wide = 0;
         std::int64_t rises = 0;
         float worst_rise = 0.0f;
-        // r13: a rise from a section where the surface stopped at its banks.
-        std::int64_t sill_rises = 0;
-        float sill_worst = 0.0f;
-        auto capped_between = [&m](std::uint32_t piece, float u0, float u1) {
-            if (piece + 1 >= m.rl_first.size() || m.rl_capped.size() != m.rl_level.size()) {
-                return false;
-            }
-            for (std::uint32_t i = m.rl_first[piece]; i < m.rl_first[piece + 1]; ++i) {
-                if (m.rl_capped[i] != 0 && m.rl_u[i] >= u0 - 0.02f && m.rl_u[i] <= u1 + 0.02f) {
-                    return true;
-                }
-            }
-            return false;
-        };
+        std::int64_t higher = 0;  // r14: rises on a run into higher water (reported)
+        float worst_higher = 0.0f;
+        const auto into_higher = [&](std::size_t q) { return q < m.piece_into_higher.size() && m.piece_into_higher[q] != 0; };
         godot::String gap_at;
         godot::String rise_at;
         for (const std::uint32_t pi : ids) {
@@ -650,9 +640,9 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
                         continue;  // the join: the strip meets the other water's level
                     }
                     const float r = sv[k].y - sv[k - 1].y;
-                    if (r > 0.01f && capped_between(pi, sv[k - 1].u, sv[k].u)) {
-                        ++sill_rises;
-                        sill_worst = std::max(sill_worst, r);
+                    if (into_higher(pi)) {
+                        higher += r > 0.01f ? 1 : 0;
+                        worst_higher = std::max(worst_higher, r);
                         continue;
                     }
                     if (r > 0.01f) {
@@ -668,12 +658,16 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
                     m.net.pieces[static_cast<std::size_t>(sp)].kind == terrain::PieceKind::ribbon && sv.back().u > 3.99f &&
                     secs[static_cast<std::size_t>(sp)].front().u < 0.01f && !sv.back().wet && !secs[static_cast<std::size_t>(sp)].front().wet) {
                     const float r = secs[static_cast<std::size_t>(sp)].front().y - sv.back().y;
-                    if (r > 0.01f && (capped_between(pi, sv.back().u, 4.0f) || capped_between(static_cast<std::uint32_t>(sp), 0.0f, secs[static_cast<std::size_t>(sp)].front().u))) {
-                        ++sill_rises;
-                        sill_worst = std::max(sill_worst, r);
-                    } else {
-                        rises += r > 0.01f ? 1 : 0;
-                        worst_rise = std::max(worst_rise, r);
+                    if (into_higher(pi) || into_higher(static_cast<std::size_t>(sp))) {
+                        higher += r > 0.01f ? 1 : 0;
+                        worst_higher = std::max(worst_higher, r);
+                        continue;
+                    }
+                    rises += r > 0.01f ? 1 : 0;
+                    if (r > worst_rise) {
+                        worst_rise = r;
+                        rise_at = " at X " + m3(static_cast<double>(secs[static_cast<std::size_t>(sp)].front().x)) + " Z " +
+                                  m3(static_cast<double>(secs[static_cast<std::size_t>(sp)].front().z));
                     }
                 }
             }
@@ -699,8 +693,14 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
         c.check(ch_rises == 0, "T129 channel levels never rise by more than 0.01 m downstream (" + num(ch_rises) + " rises)");
         c.check(wide > 0 && rises == 0, "T129 " + num(wide) + " ribbon pieces 1 m or wider: the drawn centre rises by more than 0.01 m " +
                                             num(rises) + " times (largest rise " + m3(static_cast<double>(worst_rise)) + " m" + rise_at +
-                                            "); at a sill (r13: the surface stopped at its banks above it; reported) " + num(sill_rises) +
-                                            " (largest " + m3(static_cast<double>(sill_worst)) + " m)");
+                                            "); r14: no sill class, held surfaces " + num(m.surf_held) + ", canyons " + num(m.canyon_runs) +
+                                            " (" + num(m.canyon_sections) + " sections, deepest " +
+                                            m3(static_cast<double>(m.canyon_depth_max_mm) / 1000.0) + " m world" +
+                                            (m.canyon_deepest ? " at X " + m3(static_cast<double>(m.canyon_deepest->x) / 1000.0) + " Z " + m3(static_cast<double>(m.canyon_deepest->z) / 1000.0) : godot::String()) +
+                                            "), perched pools lowered " +
+                                            num(m.pools_lowered) + ", rises kept into other water " + num(m.rises_kept) +
+                                            "; into higher water (reported: the stream coming in lies under the channel, lake or sea it ends in) " +
+                                            num(higher) + " on " + num(m.rises_into_higher) + " sections, largest " + m3(static_cast<double>(worst_higher)) + " m)");
 
         // T130 (spec r6.6, r6.2): no ribbon section with q >= 0.5 is level or
         // carved. Carved: no such rl section has the bed cut of r5 A (the cut
@@ -1131,7 +1131,7 @@ void run_water_edge_check(TerrainPreview& preview, const TerrainCheckOptions& op
         }
         for (int64_t t = 0; t + 2 < ip.size(); t += 3) {
             const auto a = static_cast<std::uint32_t>(ip[t]), b = static_cast<std::uint32_t>(ip[t + 1]), e = static_cast<std::uint32_t>(ip[t + 2]);
-            if (rib && (uv2[a].x != 0.0f || uv2[b].x != 0.0f || uv2[e].x != 0.0f)) {
+            if (rib && (uv2[a].x > 0.5f || uv2[b].x > 0.5f || uv2[e].x > 0.5f)) {  // r14: LOD 1 (the fraction is the mud weight)
                 continue;
             }
             em.indices.insert(em.indices.end(), {a, b, e});

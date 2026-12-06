@@ -613,6 +613,7 @@ void TerrainPreview::water_surface_open() {
             stones.insert(stones.end(), w.stones.begin(), w.stones.end());
         }
         terrain::pool_stones(water_, terrain::pool_shore(water_, scene_.field), scene_.field, stones);
+        terrain::joint_stones(water_, scene_.field, stones);  // r14 (item 2b)
         // r9: the white sheet, from every tile's white sections (strips 1 m
         // or wider at LOD 0), with foam round the stones in the stream.
         for (TileWork& w : work) {

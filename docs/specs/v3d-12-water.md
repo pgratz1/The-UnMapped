@@ -648,3 +648,18 @@ Seed 42 at 1024, relief 0.4. Paul: a slow stream across open upland ground "hump
 **Frame trace** (recorded here for the tour's last place). Every `vr_view.sh` run writes `<root>/out/vr/<date>-<time>.trace` beside its log; `--no-trace` leaves it out.
 `--replay <file.trace>` replays the recorded head poses in the flat or stereo-proxy viewer; `gdext-trace summary|dump <file>` reads a trace without Godot.
 See `gdext/README.md`, the paragraph "The frame trace".
+
+## r14: headset feedback 10
+
+Seed 42 at 1024, relief 0.4. Pictures and scripts in `~/.cache/the-unmapped/out/v3d-12/fb10/` (`b0-*` before, `f-*` and `fx-*` after); tour `out/vr/tours/water-fb10.txt`.
+
+**1. Water never runs uphill.** r13's sills are gone: T129 has no sill class. After the never-rising surface, `hold_surfaces` walks each stream from its source and holds every section at or under the surface coming in (`surf_held`). Where the ground stands over a held section, a small canyon is cut (`rl_canyon_mm`, `piece_canyon`): a floor the strip's depth under the surface, at least `CANYON_FLOOR_MM` or 1.5 ground spacings beyond the half width, and walls of about 1:1 (steeper only past `CANYON_REACH_MM`). Each canyon reaches two sections past its run. A pool above the held stream is perched: it is lowered to the stream's level and its outlet recomputed (`pools_lowered`). A pool counts as not perched when it lies at or within 1 cm over the stream coming in, or over that stream's held surface within 8 m upstream. A run into a channel, lake or sea is not held, because it meets that water at its level (T123). Where the stream coming in already lies under that water, the rise is left and reported (`rises_into_higher`, `piece_into_higher`). This is a reported class of T129, not a bound.
+
+**2. White meets clear.** Joints where white water (q at least `DRAPE_FULL_Q`) meets a pool or clear running water (`white_joints`) give foam on the pool or channel within `JOINT_FOAM_M` (6 m) with a noisy front, and seven keyed stones each (`joint_stones`). The strip's white is the larger of its own q and the white coming from upstream. A tributary past P_2 paints no bed, and a sunk floor is painted only up to `SINK_PAINT_OVER_MM` over the water.
+
+**3. Mud blends.** Each ribbon section carries a mud weight (`rl_mud`): stained or muddy ground times the sink, faded out with the white. It is smoothed along the path by a forward and a backward exponential filter over `MUD_SMOOTH_M` (14 m), and passed to the shader in UV2.x (LOD flag + `MUD_UV_SPAN` times mud). The straight line in Paul's shot 4 was a jump in q at a piece joint (0 to 0.22) that switched the mud off. The tilt was the same edge seen at an angle. A sunk stream rises out of its bed over `SINK_END_M` before a drawn pool.
+
+**Open.**
+- The check world (seed 49 at 512, relief 1) fails T129 and T134. T129 has 5 rises of at most 0.13 m, and T134 has 920 of 6,076 sections, against at most 1 in 20 (r13: 294). Held sunk streams on a sub-grid bed meet the interpolated drawn ground.
+- Seed 42 has 4 rises (0.046 m at most).
+- The grey triangle in shot 3 is still there. Its ground there is carved in steps across ribbons 2640 and 2666, which is not yet understood.
