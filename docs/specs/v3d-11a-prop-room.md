@@ -60,3 +60,11 @@ Code in `gdext/src/props/` (`PropRoom`, the plain C++ model `prop_room_core`, un
 3. A row of tables or furniture longer than the room wraps to a second row.
 4. The sun's shadow distance is 30 m; `--screenshot` lets physics run for 2 s before the shot; `--check` uses the given folder as its scratch folder.
 5. Open: the mass rule of 4.2 is too heavy for thin props (a sword 15 kg, a broom 80 kg), since it uses the bounding box. It does not change how a prop is held; it matters only for how props knock each other about. Not corrected.
+
+### 8.1 Merged with V3D-12 water (2026-12-07)
+
+The water branch had added to the terrain viewer's own VR start-up after this stage moved it into `VrSession`. In the merge those additions went onto the shared class, not back into the viewer:
+
+1. `VrSession::start_watchdog` takes a third argument, `VrWatchdogOptions`: `first_frame_allowance` (headset feedback 4, S: 60 s until the owner calls `mark_first_rendered()`, 10 s after, and the hang report says which allowance ran out) and `before_exit` (run on the watchdog's thread before the report is printed and the process ends; the terrain viewer flushes its frame trace there). Both are off by default, so `PropRoom` keeps the plain 10 s watchdog and the same report text. `watchdog_running()` and `first_rendered()` are new accessors.
+2. The viewer's screenshot button, tour, frame trace and water code read the rig, the interface, the eye size and the refresh rate through the session.
+3. `vr_common.sh`'s `vr_launch` names the log `<stem><vr_stamp>.log` when the caller sets `vr_stamp`, so `vr_view.sh`'s log and frame trace share a stem as on the water branch.
