@@ -29,6 +29,7 @@ Generator engineer, branch `fa/04-impl`, from `docs/specs/fa-04-knightly-orders.
 - **I-18** `found_order` names an unnamed reign whatever the figures tuning's `name_rulers` (the deed always records).
 - **I-19** A rebuilt or exiled seat is named with the order's founding culture's seat forms.
 - **I-20** The test seam's culture forms are keyed by culture key (`OrderCultureForms::culture`), mapped to culture ids at the first pass.
+- **I-22 A ruler founder's reign must have begun by the pass's year** (`reign_brief(c).start <= Y`); in a quiet step a reign begun later in the step would give the founder an `office_from` after its 136 (P5-06 invariant 4). The record founding waits likewise.
 - **I-21 6.1's budget.** "Waits for a later step" applies in Q4 only; in T6 of E - 1 no budget is read (as the spec).
 
 ## Spec defects
@@ -38,6 +39,12 @@ Generator engineer, branch `fa/04-impl`, from `docs/specs/fa-04-knightly-orders.
 - **D-3** 12.2's templates place roles inside choice words (O-R7) and glue `{master:all}` and `{taker:all}` to the preceding name (I-1).
 - **D-4** 136's `{civilization:under}` repeats the founder when it is the ruler (I-1).
 - **D-5** The record founding's two openers both start with a capital letter in the spec's text (I-1).
+
+- **D-6** 13.1 forgets that the generic relation check (`digest_tables.cpp`, types 1 to 9) must admit `b_type` 10 for a relic order's `sworn` row; widened to 10.
+
+## First numbers (20 default 1024 worlds, seeds 0 to 19, before calibration)
+
+Orders per world 1 / 1 / 3 (min, median, max); founders ruler 30, hero 0, champion 1; record foundings 6; by charge border 26, pass 0, holy 3, horror 1, relic 1; at E serving 28, in exile 3, watch 0, disbanded 0; 139 outcomes 0/3/0, 138 rebuilt 22, disbanded 0; events 136: 31, 137: 114, 138: 22, 139: 3, 140: 8, 141: 3 (median 7 a world, max 43); summary median 700 lines. Only 5 battles at a pass fall in the founding window in the 20 worlds, so `pass` orders need a much higher `found_permille.pass` or a wider occasion; heroes rarely exist when an occasion comes. All 20 worlds pass both readers. Processor time seed 0 at 1024: 25.87 s against 25.64 s at 0.38.0 (three runs each, user time).
 
 ## Seams added to other subsystems
 
