@@ -829,7 +829,7 @@ void OrdersSubsystem::found(StepContext& ctx, const Entry& x, const Founder& f, 
     }
     stats_.founded += 1;
     stats_.record += record ? 1 : 0;
-    stats_.by_charge[static_cast<std::size_t>(x.charge)] += 1;
+    stats_.by_charge[static_cast<std::size_t>(x.charge - 1)] += 1;
     stats_.by_fit[static_cast<std::size_t>(f.fit)] += 1;
 }
 
