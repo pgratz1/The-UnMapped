@@ -881,10 +881,7 @@ bool TerrainPreview::build_real_models() {
         }
         return m;
     };
-    models_.variant_index = {};
-    for (auto& row : models_.variant_index) {
-        row.fill(-1);
-    }
+    models_.variant_index = RealModelSet::no_variants();
     std::vector<std::array<godot::Ref<godot::Image>, 2>> impostor_images(manifest->assets.size());
     std::set<std::string> packs;
     for (std::size_t ai = 0; ai < manifest->assets.size(); ++ai) {
