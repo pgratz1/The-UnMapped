@@ -280,3 +280,4 @@ Teleport; a comfort vignette while moving; controller and hand models; smooth tu
 ## Revision notes
 
 - r1 (2026-11-30): first draft for Paul.
+- As built (2026-12-07): `RealModelSet::variant_index` was zero-initialised and only the model loader set it to -1, so in a run without real models `variant()` (reached from `rock_shapes_open`) indexed the empty `variants`, an abort in the debug build and in release a pointer into the empty list (null there, so unnoticed); every entry now starts at -1 where it is declared (`RealModelSet::no_variants()`).

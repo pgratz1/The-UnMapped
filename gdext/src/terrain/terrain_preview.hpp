@@ -488,7 +488,19 @@ struct RealModelSet {
     // V3D-09: every (slot, variant), the stand draw's table, the classes.
     std::vector<VariantModel> variants;
     terrain::VariantTable vtable;
-    std::array<std::array<std::int16_t, terrain::MAX_VARIANTS>, terrain::SPECIES_SLOTS> variant_index{};
+    // Every entry starts at -1 (no model), so variant() finds nothing in a
+    // set the loader never filled; zero would name variants[0] of an empty list.
+    using VariantIndex = std::array<std::array<std::int16_t, terrain::MAX_VARIANTS>, terrain::SPECIES_SLOTS>;
+    static constexpr VariantIndex no_variants() noexcept {
+        VariantIndex t{};
+        for (auto& row : t) {
+            for (auto& e : row) {
+                e = -1;
+            }
+        }
+        return t;
+    }
+    VariantIndex variant_index = no_variants();
     std::array<ImpostorClass, IMPOSTOR_CLASSES> classes;
     int packs = 0;
     std::string v9_problem;  // why the V3D-09 set cannot be drawn (empty: it can)
