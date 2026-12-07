@@ -397,6 +397,28 @@ std::int64_t rock_omega(const RockPlan& rp, const DetailPlan& dp, int xf, int yf
     return rk * pad / 1000 * tau / 1000;
 }
 
+GullyFrames gully_frames(std::int64_t ax, std::int64_t az) noexcept {
+    std::size_t q = 0;
+    std::int64_t best = 0;
+    for (std::size_t i = 0; i < DIR16.size(); ++i) {
+        const std::int64_t d = DIR16[i][0] * ax + DIR16[i][1] * az;
+        if (i == 0 || d > best) {
+            best = d;
+            q = i;
+        }
+    }
+    const auto cross = [ax, az](std::size_t i) { return DIR16[i][0] * az - DIR16[i][1] * ax; };
+    const std::int64_t c1 = cross(q);
+    const std::size_t q2 = c1 >= 0 ? (q + 1) % 16 : (q + 15) % 16;
+    const std::int64_t s1 = abs64(c1);
+    const std::int64_t s2 = abs64(cross(q2));
+    GullyFrames f;
+    f.q = {q, q2};
+    const std::int64_t w2 = s1 + s2 > 0 ? s1 * 1000 / (s1 + s2) : 0;
+    f.w = {1000 - w2, w2};
+    return f;
+}
+
 RockParts rock_terms(const RockPlan& rp, std::int64_t w, std::int64_t gdv, std::int64_t ax, std::int64_t az, std::int64_t xm,
                      std::int64_t zm, std::int64_t b_mm) noexcept {
     RockParts out;
@@ -415,14 +437,25 @@ RockParts rock_terms(const RockPlan& rp, std::int64_t w, std::int64_t gdv, std::
     const std::int64_t ul = hs * lv / 1000;
     const std::int64_t d_st = strata_d(u, lv);
     const std::int64_t w_st = gate_st(gdv);
-    // Gullies, long down the fall line.
+    // Gullies, long down the fall line. r3 (as built): the noise is read in
+    // the two DIR16 frames either side of the aspect and blended by angle
+    // (the spec's rotation by the vertex's own aspect turns the whole world's
+    // coordinates, so on a curved slope neighbouring vertices 4 m apart read
+    // the noise up to a wavelength apart: spikes, not gullies).
     const std::int64_t xd = 10 * xm;
     const std::int64_t zd = 10 * zm;
-    const std::int64_t a = fdiv(-az * xd + ax * zd, 1024) + (std::int64_t{1} << 20);
-    const std::int64_t b = fdiv(fdiv(ax * xd + az * zd, 1024), GUL_STRETCH) + (std::int64_t{1} << 20);
+    const GullyFrames fr = gully_frames(ax, az);
     std::array<std::int64_t, 2> c{};
     for (std::size_t i = 0; i < 2; ++i) {
-        c[i] = 2 * abs64(noise_octave(rp.gul_keys[i], GUL_LAMBDA_DM[i], a, b)) - 32768;
+        std::int64_t acc = 0;
+        for (std::size_t f = 0; f < 2; ++f) {
+            const std::int64_t dx = DIR16[fr.q[f]][0];
+            const std::int64_t dz = DIR16[fr.q[f]][1];
+            const std::int64_t a = fdiv(-dz * xd + dx * zd, 1024) + (std::int64_t{1} << 20);
+            const std::int64_t b = fdiv(fdiv(dx * xd + dz * zd, 1024), GUL_STRETCH) + (std::int64_t{1} << 20);
+            acc += fr.w[f] * (2 * abs64(noise_octave(rp.gul_keys[i], GUL_LAMBDA_DM[i], a, b)) - 32768);
+        }
+        c[i] = fdiv(acc, 1000);
     }
     const std::int64_t gul = fdiv(GUL_AMP_MM[0] * c[0] + GUL_AMP_MM[1] * c[1], 32768);
     const std::int64_t w_g = gate_g(gdv);

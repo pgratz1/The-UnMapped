@@ -78,16 +78,16 @@ inline constexpr std::int64_t ST_LEDGE_MIN_PM = 350;
 inline constexpr std::int64_t ST_LEDGE_MAX_PM = 950;
 inline constexpr std::int64_t ST_LEDGE_RISE_PM = 150;  // E
 inline constexpr std::int64_t ST_DIP_PM = 60;
-inline constexpr std::int64_t ST_WARP_MM = 6000;
+inline constexpr std::int64_t ST_WARP_MM = 9000;
 inline constexpr std::int32_t ST_WARP_LAMBDA_M = 384;
 inline constexpr std::array<std::int32_t, 4> GATE_ST = {68, 116, 381, 554};
 inline constexpr std::array<std::int32_t, 2> GATE_G = {45, 86};
 // Gullies and knobs.
 inline constexpr std::array<std::int32_t, 2> GUL_LAMBDA_DM = {960, 400};
-inline constexpr std::array<std::int64_t, 2> GUL_AMP_MM = {6000, 2500};
+inline constexpr std::array<std::int64_t, 2> GUL_AMP_MM = {9000, 2500};
 inline constexpr std::int64_t GUL_STRETCH = 4;
 inline constexpr std::array<std::int32_t, 2> KN_LAMBDA_DM = {640, 240};
-inline constexpr std::array<std::int64_t, 2> KN_AMP_MM = {3000, 1500};
+inline constexpr std::array<std::int64_t, 2> KN_AMP_MM = {1800, 900};
 inline constexpr std::int64_t ROCK_MAX_MM = 12000;
 // 4.6 darkening.
 inline constexpr std::int64_t GUL_DARK = 60;
@@ -214,6 +214,13 @@ struct RockParts {
 // 4.3 at fine vertex (xf, yf) of world height B (mm, the V3D-12 field).
 [[nodiscard]] RockParts rock_at(const RockPlan& rp, const DetailPlan& dp, int xf, int yf, std::int64_t b_mm) noexcept;
 // R alone from omega and the drawn base: the arithmetic of 4.3 (U200, U201).
+// r3: the two DIR16 frames either side of the unit aspect (ax, az) x 1024
+// and their weights (per mille, summing to 1000; continuous in the aspect).
+struct GullyFrames {
+    std::array<std::size_t, 2> q{};
+    std::array<std::int64_t, 2> w{};
+};
+[[nodiscard]] GullyFrames gully_frames(std::int64_t ax, std::int64_t az) noexcept;
 [[nodiscard]] RockParts rock_terms(const RockPlan& rp, std::int64_t w, std::int64_t gdv, std::int64_t ax, std::int64_t az,
                                    std::int64_t xm, std::int64_t zm, std::int64_t b_mm) noexcept;
 // Hc of 4.4 (world-equivalent mm).

@@ -159,18 +159,39 @@ OwnR own_r(std::uint64_t seed, std::int64_t kq, std::int64_t w, std::int64_t gdv
     const auto q = static_cast<std::size_t>(mix64(seed ^ 0x7374726174613133ull) >> 60);
     const std::int64_t bd = b > 0 ? own_floor(b * kq, 1000) : b;
     const std::int64_t sigma = bd + own_floor(60 * (dir[q][0] * 1000 * xm + dir[q][1] * 1000 * zm), 1024000) +
-                               own_floor(6000 * own_octave(own_key(seed, 21), 384, xm, zm), 32768);
+                               own_floor(ST_WARP_MM * own_octave(own_key(seed, 21), 384, xm, zm), 32768);
     const std::int64_t u = sigma - 16000 * own_floor(sigma, 16000);
     const std::int64_t lv = own_lv(gdv);
     const std::int64_t dst = own_dst(u, lv);
     const std::int64_t xd = 10 * xm, zd = 10 * zm;
-    const std::int64_t a = own_floor(-az * xd + ax * zd, 1024) + (1 << 20);
-    const std::int64_t bb = own_floor(own_floor(ax * xd + az * zd, 1024), 4) + (1 << 20);
-    const std::int64_t c0 = 2 * abs64(own_octave(own_key(seed, 22), 960, a, bb)) - 32768;
-    const std::int64_t c1 = 2 * abs64(own_octave(own_key(seed, 23), 400, a, bb)) - 32768;
-    const std::int64_t gul = own_floor(6000 * c0 + 2500 * c1, 32768);
-    const std::int64_t kn = own_floor(3000 * (32767 - 2 * abs64(own_octave(own_key(seed, 24), 640, xd, zd))) +
-                                          1500 * (32767 - 2 * abs64(own_octave(own_key(seed, 25), 240, xd, zd))),
+    // r3: blended over the two DIR16 frames either side of the aspect.
+    std::int64_t best = -1, q1 = 0;
+    for (std::int64_t i = 0; i < 16; ++i) {
+        const std::int64_t d = dir[i][0] * ax + dir[i][1] * az;
+        if (i == 0 || d > best) {
+            best = d;
+            q1 = i;
+        }
+    }
+    const std::int64_t cr1 = dir[q1][0] * az - dir[q1][1] * ax;
+    const std::int64_t q2 = cr1 >= 0 ? (q1 + 1) % 16 : (q1 + 15) % 16;
+    const std::int64_t cr2 = abs64(dir[q2][0] * az - dir[q2][1] * ax);
+    const std::int64_t w2 = abs64(cr1) + cr2 > 0 ? abs64(cr1) * 1000 / (abs64(cr1) + cr2) : 0;
+    const std::int64_t fq[2] = {q1, q2}, fw[2] = {1000 - w2, w2};
+    std::int64_t cc[2] = {0, 0};
+    for (int i = 0; i < 2; ++i) {
+        for (int f = 0; f < 2; ++f) {
+            const std::int64_t dx = dir[fq[f]][0], dz = dir[fq[f]][1];
+            const std::int64_t a = own_floor(-dz * xd + dx * zd, 1024) + (1 << 20);
+            const std::int64_t bb = own_floor(own_floor(dx * xd + dz * zd, 1024), 4) + (1 << 20);
+            cc[i] += fw[f] * (2 * abs64(own_octave(own_key(seed, 22 + i), i == 0 ? 960 : 400, a, bb)) - 32768);
+        }
+        cc[i] = own_floor(cc[i], 1000);
+    }
+    const std::int64_t c0 = cc[0], c1 = cc[1];
+    const std::int64_t gul = own_floor(GUL_AMP_MM[0] * c0 + GUL_AMP_MM[1] * c1, 32768);
+    const std::int64_t kn = own_floor(KN_AMP_MM[0] * (32767 - 2 * abs64(own_octave(own_key(seed, 24), 640, xd, zd))) +
+                                          KN_AMP_MM[1] * (32767 - 2 * abs64(own_octave(own_key(seed, 25), 240, xd, zd))),
                                       32768);
     const std::int64_t wst = own_gate(gdv, 68, 116, 381, 554);
     const std::int64_t wg = gdv <= 45 ? 0 : gdv < 86 ? (gdv - 45) * 1000 / 41 : 1000;
@@ -358,7 +379,7 @@ TEST_CASE("U201 R: bounds, zeros, recorded hashes") {
         CHECK(nonzero > 10000);
         MESSAGE("U201 kq ", kq, ": FNV ", h, ", ", nonzero, " vertices with R != 0");
         // Recorded with GCC 2026-12-07 (integer only: the same on every compiler).
-        CHECK(h == (kq == 1000 ? 6767216321327018536ull : 5633197153974483001ull));
+        CHECK(h == (kq == 1000 ? 6873335942762038644ull : 17493099360745375655ull));
     }
     // omega 0 gives R = 0 (tau 0 and pad 0 enter through omega).
     RockCells rc;
