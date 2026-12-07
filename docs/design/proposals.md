@@ -1761,3 +1761,9 @@ Status: decided by Paul; a generator change for the lead session to schedule. Fo
 - A generator change is therefore not the same picture. Lower land moves temperature by height, the snow line, rain shadow, biomes, passes, river slopes, and through them resources, regions and history. It changes every world's bytes: generator version bump, spec change (P1-01 elevation and what follows from it), new golden values.
 - For the lead to decide with Paul: whether "40 %" means land heights scaled linearly (what the preview shows), a lower ceiling, or a flatter upland curve; and whether the rules that read height (snow line, tree line, temperature lapse) are rescaled with it so that the map keeps its present snow and alpine share, or left as they are so that the world becomes milder.
 - On the 3D side: once worlds carry the lower heights, the viewer's `--relief` default returns to 1 and `vr_view.sh` stops adding `--relief 0.4`. The mountains stage (V3D-13) is specified to hold at both.
+
+### Mountain height: the height rules scale with it (Paul, 2026-12-07)
+
+Status: decided by Paul with the lead session; answers the two open points of the entry above.
+
+- Paul, 2026-12-07: "We scaled the temperature etc rules with the height map scaling." And: "(and it is linear)". So the heights are scaled linearly to 40 % of what the generator produces today, and the rules that read height are rescaled with them; the map keeps its snow, rock and forest where the viewer's preview showed them.
