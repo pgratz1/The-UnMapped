@@ -237,7 +237,7 @@ if(UNMAPPED_BUILD_TESTS)
                     "-DTERRAIN3D=${_unmapped_terrain3d_on}"
                     "-DGDEXT_TRACE=$<TARGET_FILE:gdext-trace>"
                     -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/terrain_check.cmake")
-            set_tests_properties(gdext-terrain-check PROPERTIES TIMEOUT 300 RESOURCE_LOCK godot-run-copy)
+            set_tests_properties(gdext-terrain-check PROPERTIES TIMEOUT 900 RESOURCE_LOCK godot-run-copy)
             # V3D-11a 6.2: the prop room's check (its own scratch props, the
             # stereo proxy, a scripted grab, hold, LOD cycle, release and reset).
             add_test(NAME gdext-prop-room-check

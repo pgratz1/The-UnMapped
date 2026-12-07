@@ -210,6 +210,12 @@ namespace unmapped {
 
 namespace {
 
+// T144's bounds at the target (r4, measured on seed 42 at 1024 and seed 49 at 512).
+// Seed 42 at 1024: strata 897, ledges 480; seed 49 at 512: strata 853, ledges 425 permille.
+constexpr std::int64_t ST_COVER_MIN = 650;
+constexpr std::int64_t LEDGE_COVER_MIN = 350;
+constexpr std::int64_t LEDGE_COVER_MAX = 650;
+
 // The check's own copy of 4.1's rock weight and 4.3's gates (T144).
 std::int64_t own_gate(std::int64_t x, std::int64_t a, std::int64_t b, std::int64_t c, std::int64_t d) {
     if (x <= a) {
@@ -387,7 +393,13 @@ void run_rock_checks(TerrainPreview& preview, const TerrainCheckOptions& options
         };
         std::uint64_t count = 0;
         std::uint64_t st = 0;
+        std::uint64_t le = 0;
         std::uint64_t gu = 0;
+        const terrain::RockPlan* rplan = scene.rock.get();
+        // r4: p, the beds' uphill rise, from the world's dip and the cell's aspect (own copy).
+        const std::uint64_t dh = terrain::mix64(scene.seed ^ terrain::STRATA_KEY);
+        const auto& dir = terrain::DIR16[static_cast<std::size_t>(dh >> 60)];
+        const std::int64_t dipg = 320 * (141 + static_cast<std::int64_t>((dh & 0xFFFFFFFFull) % 225u)) / 1000;
         for (int y = 0; y < n; ++y) {
             for (int x = 0; x < n; ++x) {
                 const std::size_t k = static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x);
@@ -409,21 +421,35 @@ void run_rock_checks(TerrainPreview& preview, const TerrainCheckOptions& options
                 }
                 const std::int64_t gd = std::min<std::int64_t>(g, 32767) * kq / 1000;
                 ++count;
-                st += own_gate(gd, 68, 116, 381, 554) >= 500 ? 1u : 0u;
+                const std::int64_t ax = rplan != nullptr ? rplan->cells.ax[k] : 1024;
+                const std::int64_t az = rplan != nullptr ? rplan->cells.az[k] : 0;
+                const std::int64_t pd = dipg * (dir[0] * ax + dir[1] * az);
+                const std::int64_t p = gd - (pd >= 0 ? pd / (1024 * 1024) : -((-pd + 1024 * 1024 - 1) / (1024 * 1024)));
+                const std::int64_t ws = std::min(own_gate(gd, 68, 116, 381, 554), own_gate(p, 45, 86, 1 << 30, 1 << 30));
+                st += ws >= 500 ? 1u : 0u;
+                if (ws >= 500 && rplan != nullptr) {
+                    le += ws * terrain::ledge_noise(*rplan, 16 * x, 16 * y) / 1000 >= 500 ? 1u : 0u;
+                }
                 gu += own_gate(gd, 45, 86, 1 << 30, 1 << 30) >= 500 ? 1u : 0u;
             }
         }
         const std::int64_t spm = count > 0 ? static_cast<std::int64_t>(st * 1000 / count) : 0;
+        const std::int64_t lpm = count > 0 ? static_cast<std::int64_t>(le * 1000 / count) : 0;
         const std::int64_t gpm = count > 0 ? static_cast<std::int64_t>(gu * 1000 / count) : 0;
         const godot::String line = "rock cover: " + godot::String::num_int64(static_cast<int64_t>(count)) + " cells, strata " +
-                                   godot::String::num_int64(spm) + " permille, gullies " + godot::String::num_int64(gpm) +
-                                   " permille at relief " + godot::String(terrain::relief_label(rel.k).c_str());
-        c.check(count == scene.rock_cover.cells && spm == scene.rock_cover.strata_pm && gpm == scene.rock_cover.gullies_pm,
+                                   godot::String::num_int64(spm) + " permille, ledges " + godot::String::num_int64(lpm) +
+                                   " permille, gullies " + godot::String::num_int64(gpm) + " permille at relief " +
+                                   godot::String(terrain::relief_label(rel.k).c_str());
+        c.check(count == scene.rock_cover.cells && spm == scene.rock_cover.strata_pm && lpm == scene.rock_cover.ledges_pm &&
+                    gpm == scene.rock_cover.gullies_pm,
                 "T144 the check's own " + line + " equals the status's");
         if (kq == 400) {
             c.check(count >= 200, "T144 at least 200 cells with rk >= 500 (" + godot::String::num_int64(static_cast<int64_t>(count)) +
                                       "; fewer: this world is unfit for the check)");
-            c.check(spm >= 650 && gpm >= 800, "T144 at the target, strata >= 650 and gullies >= 800 permille (" + line + ")");
+            c.check(spm >= ST_COVER_MIN && lpm >= LEDGE_COVER_MIN && lpm <= LEDGE_COVER_MAX && gpm >= 800,
+                    "T144 at the target, strata >= " + godot::String::num_int64(ST_COVER_MIN) + ", ledges " +
+                        godot::String::num_int64(LEDGE_COVER_MIN) + " to " + godot::String::num_int64(LEDGE_COVER_MAX) +
+                        " and gullies >= 800 permille (" + line + ")");
         } else {
             TerrainChecker::info("T144 printed, not checked: " + line);
         }

@@ -99,25 +99,67 @@ std::int64_t gate_g(std::int64_t gd) noexcept {
     return gd < GATE_G[1] ? (gd - GATE_G[0]) * 1000 / (GATE_G[1] - GATE_G[0]) : 1000;
 }
 
-std::int64_t ledge_share(std::int64_t gd) noexcept {
+std::int64_t gate_p(std::int64_t p) noexcept {
+    if (p <= GATE_P[0]) {
+        return 0;
+    }
+    return p < GATE_P[1] ? (p - GATE_P[0]) * 1000 / (GATE_P[1] - GATE_P[0]) : 1000;
+}
+
+std::int64_t ledge_share_h(std::int64_t p, std::int64_t h) noexcept {
     // Rounded to the nearest (r3; the spec's floor left the riser at gdv 56
     // 57 mm short of its 6 m, outside U199's 50).
-    const std::int64_t q = 320 * ST_STEP_MM;
-    return std::clamp<std::int64_t>(1000 - fdiv(ST_RISER_MM * gd * 1000 + q / 2, q), ST_LEDGE_MIN_PM, ST_LEDGE_MAX_PM);
+    const std::int64_t q = 320 * std::max<std::int64_t>(1, h);
+    return std::clamp<std::int64_t>(1000 - fdiv(ST_RISER_MM * std::max<std::int64_t>(0, p) * 1000 + q / 2, q), ST_LEDGE_MIN_PM,
+                                    ST_LEDGE_MAX_PM);
 }
 
-std::int64_t strata_t(std::int64_t u, std::int64_t lv) noexcept {
-    const std::int64_t hs = ST_STEP_MM;
-    const std::int64_t e = ST_LEDGE_RISE_PM;
-    const std::int64_t ul = hs * lv / 1000;
-    return u <= ul ? fdiv(u * e, lv) : fdiv(hs * e, 1000) + fdiv((u - ul) * (1000 - e), 1000 - lv);
+std::int64_t ledge_share(std::int64_t gd) noexcept { return ledge_share_h(gd, ST_STEP_MM); }
+
+std::int64_t bed_rise_pm(std::int64_t h) noexcept {
+    return std::max<std::int64_t>(ST_LEDGE_RISE_PM, 1000 - ST_RISE_MAX_MM * 1000 / std::max<std::int64_t>(1, h));
 }
 
-std::int64_t strata_d(std::int64_t u, std::int64_t lv) noexcept {
-    return strata_t(u, lv) - u + fdiv(ST_STEP_MM * (lv - ST_LEDGE_RISE_PM), 2000);
+std::int64_t strata_t(std::int64_t u, std::int64_t h, std::int64_t e, std::int64_t lv) noexcept {
+    const std::int64_t ul = h * lv / 1000;
+    if (u <= ul) {
+        return fdiv(u * e, lv);
+    }
+    const std::int64_t base = fdiv(h * e, 1000);
+    return base + fdiv((u - ul) * (h - base), std::max<std::int64_t>(1, h - ul));
 }
+
+std::int64_t strata_d(std::int64_t u, std::int64_t h, std::int64_t e, std::int64_t lv) noexcept { return strata_t(u, h, e, lv) - u; }
 
 int strata_dip(std::uint64_t seed) noexcept { return static_cast<int>(mix64(seed ^ STRATA_KEY) >> 60); }
+
+std::int64_t strata_dip_pm(std::uint64_t seed) noexcept {
+    return ST_DIP_LO_PM + static_cast<std::int64_t>((mix64(seed ^ STRATA_KEY) & 0xFFFFFFFFull) % static_cast<std::uint64_t>(ST_DIP_SPAN_PM + 1));
+}
+
+BedBlock bed_block(std::uint64_t seed, std::int64_t j) noexcept {
+    const std::uint64_t base = mix64(seed ^ BEDS_KEY ^ (static_cast<std::uint64_t>(j) * 0x9E3779B97F4A7C15ull));
+    std::array<std::int64_t, ST_BEDS> wgt{};
+    std::int64_t sum = 0;
+    BedBlock b;
+    for (int k = 0; k < ST_BEDS; ++k) {
+        const std::uint64_t h = mix64(base + static_cast<std::uint64_t>(k) + 1);
+        const std::int64_t q = static_cast<std::int64_t>(h % 1000);
+        wgt[static_cast<std::size_t>(k)] = 100 + 900 * q * q / 1000000;
+        sum += wgt[static_cast<std::size_t>(k)];
+        if (((h >> 32) % static_cast<std::uint64_t>(ST_WEAK_IN)) == 0) {
+            b.weak |= 1u << k;
+        }
+    }
+    const std::int64_t extra = ST_BLOCK_MM - ST_BEDS * ST_BED_MIN_MM;
+    std::int64_t acc = 0;
+    b.start[0] = 0;
+    for (int k = 0; k < ST_BEDS; ++k) {
+        acc += wgt[static_cast<std::size_t>(k)];
+        b.start[static_cast<std::size_t>(k) + 1] = static_cast<std::int32_t>((k + 1) * ST_BED_MIN_MM + extra * acc / sum);
+    }
+    return b;
+}
 
 int slope_degrees(std::int64_t g) noexcept {
     int d = 0;
@@ -366,12 +408,52 @@ RockPlan make_rock_plan(RockCells cells, const WaterModel* water, std::uint64_t 
     rp.dip = strata_dip(seed);
     rp.dx = DIR16[static_cast<std::size_t>(rp.dip)][0];
     rp.dz = DIR16[static_cast<std::size_t>(rp.dip)][1];
-    rp.warp_key = patch_key(seed, 21);
+    rp.dip_pm = strata_dip_pm(seed);
+    rp.warp_keys = {patch_key(seed, 21), patch_key(seed, 26)};
+    rp.ledge_keys = {patch_key(seed, 27), patch_key(seed, 28)};
     for (std::size_t i = 0; i < 2; ++i) {
         rp.gul_keys[i] = patch_key(seed, 22 + static_cast<int>(i));
         rp.kn_keys[i] = patch_key(seed, 24 + static_cast<int>(i));
     }
+    // Bedding heights within about +-33 km: every sigma of a 2048 map at 20 deg dip and k 1.
+    rp.bed_j0 = -256;
+    rp.beds.reserve(512);
+    for (std::int64_t j = rp.bed_j0; j < rp.bed_j0 + 512; ++j) {
+        rp.beds.push_back(bed_block(seed, j));
+    }
     return rp;
+}
+
+BedAt bed_at(const RockPlan& rp, std::int64_t sigma) noexcept {
+    const std::int64_t j = fdiv(sigma, ST_BLOCK_MM);
+    const std::int64_t off = sigma - j * ST_BLOCK_MM;
+    const std::int64_t i = j - rp.bed_j0;
+    const BedBlock blk = i >= 0 && i < static_cast<std::int64_t>(rp.beds.size()) ? rp.beds[static_cast<std::size_t>(i)] : bed_block(rp.seed, j);
+    int k = 0;
+    while (k + 1 < ST_BEDS && blk.start[static_cast<std::size_t>(k) + 1] <= off) {
+        ++k;
+    }
+    BedAt out;
+    out.h = blk.start[static_cast<std::size_t>(k) + 1] - blk.start[static_cast<std::size_t>(k)];
+    out.u = off - blk.start[static_cast<std::size_t>(k)];
+    out.weak = ((blk.weak >> k) & 1u) != 0;
+    return out;
+}
+
+std::int64_t strata_rise(const RockPlan& rp, std::int64_t gd, std::int64_t ax, std::int64_t az) noexcept {
+    const std::int64_t dipg = 320 * rp.dip_pm / 1000;
+    return gd - fdiv(dipg * (rp.dx * ax + rp.dz * az), 1024 * 1024);
+}
+
+std::int64_t ledge_noise(const RockPlan& rp, std::int64_t xm, std::int64_t zm) noexcept {
+    const std::int64_t n = fdiv(2 * static_cast<std::int64_t>(noise_octave(rp.ledge_keys[0], LEDGE_LAMBDA_M[0], xm, zm)) +
+                                    noise_octave(rp.ledge_keys[1], LEDGE_LAMBDA_M[1], xm, zm),
+                                3);
+    return std::clamp<std::int64_t>((n - LEDGE_T0) * 1000 / (LEDGE_T1 - LEDGE_T0), 0, 1000);
+}
+
+std::int64_t ledge_gully_fade(std::int64_t c0) noexcept {
+    return std::clamp<std::int64_t>((c0 - LEDGE_GUL_LO) * 1000 / LEDGE_GUL_SPAN, 0, 1000);
 }
 
 std::int64_t rock_omega(const RockPlan& rp, const DetailPlan& dp, int xf, int yf) noexcept {
@@ -425,18 +507,22 @@ RockParts rock_terms(const RockPlan& rp, std::int64_t w, std::int64_t gdv, std::
     if (w <= 0) {
         return out;
     }
-    const std::int64_t hs = ST_STEP_MM;
     const std::int64_t bd = b_mm > 0 ? fdiv(b_mm * rp.kq, 1000) : b_mm;
-    // Strata ledges.
+    // Strata ledges (r4): tilted, warped beds of the world's thickness sequence.
     const std::int64_t x_mm = 1000 * xm;
     const std::int64_t z_mm = 1000 * zm;
-    const std::int64_t sigma = bd + fdiv(ST_DIP_PM * (rp.dx * x_mm + rp.dz * z_mm), 1024 * 1000) +
-                               fdiv(ST_WARP_MM * noise_octave(rp.warp_key, ST_WARP_LAMBDA_M, xm, zm), 32768);
-    const std::int64_t u = sigma - hs * fdiv(sigma, hs);
-    const std::int64_t lv = ledge_share(gdv);
-    const std::int64_t ul = hs * lv / 1000;
-    const std::int64_t d_st = strata_d(u, lv);
-    const std::int64_t w_st = gate_st(gdv);
+    const std::int64_t sigma = bd + fdiv(rp.dip_pm * (rp.dx * x_mm + rp.dz * z_mm), 1024 * 1000) +
+                               fdiv(ST_WARP_MM[0] * noise_octave(rp.warp_keys[0], ST_WARP_LAMBDA_M[0], xm, zm) +
+                                        ST_WARP_MM[1] * noise_octave(rp.warp_keys[1], ST_WARP_LAMBDA_M[1], xm, zm),
+                                    32768);
+    const BedAt bed = bed_at(rp, sigma);
+    const std::int64_t p = strata_rise(rp, gdv, ax, az);
+    const std::int64_t e = bed_rise_pm(bed.h);
+    const std::int64_t lv = std::max(ledge_share_h(p, bed.h), e + 100);
+    const std::int64_t ul = bed.h * lv / 1000;
+    const std::int64_t c_off = fdiv(ST_STEP_MM * (ledge_share(std::max<std::int64_t>(0, p)) - ST_LEDGE_RISE_PM), 2000);
+    const std::int64_t d_bed = bed.weak ? 0 : strata_d(bed.u, bed.h, e, lv);
+    const std::int64_t w_st = std::min(gate_st(gdv), gate_p(p));
     // Gullies, long down the fall line. r3 (as built): the noise is read in
     // the two DIR16 frames either side of the aspect and blended by angle
     // (the spec's rotation by the vertex's own aspect turns the whole world's
@@ -465,13 +551,18 @@ RockParts rock_terms(const RockPlan& rp, std::int64_t w, std::int64_t gdv, std::
         ks += KN_AMP_MM[i] * (32767 - 2 * abs64(noise_octave(rp.kn_keys[i], KN_LAMBDA_DM[i], xd, zd)));
     }
     const std::int64_t kn = fdiv(ks, 32768);
+    // Ledges start and stop (noise), and die out in gully floors.
+    const std::int64_t ls = w_st > 0 ? ledge_noise(rp, xm, zm) * ledge_gully_fade(c[0]) / 1000 : 0;
+    const std::int64_t d_st = fdiv(ls * (d_bed + c_off), 1000);
     const std::int64_t sum = fdiv(w_st * d_st, 1000) + fdiv(w_g * gul, 1000) + kn;
     out.r = static_cast<std::int32_t>(std::clamp<std::int64_t>(fdiv(w * sum, 1000), -ROCK_MAX_MM, ROCK_MAX_MM));
     out.w = static_cast<std::int32_t>(w);
     out.w_st = static_cast<std::int32_t>(w_st);
     out.w_g = static_cast<std::int32_t>(w_g);
     out.c0 = static_cast<std::int32_t>(c[0]);
-    out.riser = u > ul;
+    out.ls = static_cast<std::int32_t>(ls);
+    out.weak = bed.weak;
+    out.riser = !bed.weak && bed.u > ul;
     return out;
 }
 
@@ -506,7 +597,7 @@ std::int64_t rock_dark(const RockParts& p) noexcept {
     }
     const std::int64_t m = std::max<std::int64_t>(0, -static_cast<std::int64_t>(p.c0));
     const std::int64_t gully = GUL_DARK * m * p.w_g / (32768 * 1000);
-    const std::int64_t riser = p.riser ? RISER_DARK * p.w_st / 1000 : 0;
+    const std::int64_t riser = p.riser ? RISER_DARK * p.w_st / 1000 * p.ls / 1000 : 0;
     return static_cast<std::int64_t>(p.w) * (gully + riser) / 1000;
 }
 
@@ -618,11 +709,13 @@ std::string rock_relief_status_text(const RockReliefStats& s) {
     return buffer;
 }
 
-RockCover rock_cover(const RockCells& rc, const GroundCells& cells) {
+RockCover rock_cover(const RockPlan& rp, const GroundCells& cells) {
+    const RockCells& rc = rp.cells;
     RockCover out;
     const std::size_t total = static_cast<std::size_t>(rc.n) * static_cast<std::size_t>(rc.n);
     std::vector<std::int16_t> gds;
     std::uint64_t st = 0;
+    std::uint64_t le = 0;
     std::uint64_t gu = 0;
     for (std::size_t k = 0; k < total && k < rc.rk.size(); ++k) {
         const std::uint8_t t = cells.type.size() == total ? cells.type[k] : 0;
@@ -630,7 +723,13 @@ RockCover rock_cover(const RockCells& rc, const GroundCells& cells) {
             continue;
         }
         gds.push_back(rc.gd[k]);
-        st += gate_st(rc.gd[k]) >= 500 ? 1u : 0u;
+        const std::int64_t ws = std::min(gate_st(rc.gd[k]), gate_p(strata_rise(rp, rc.gd[k], rc.ax[k], rc.az[k])));
+        st += ws >= 500 ? 1u : 0u;
+        if (ws >= 500) {
+            const std::int64_t xm = 16 * static_cast<std::int64_t>(k % static_cast<std::size_t>(rc.n));
+            const std::int64_t zm = 16 * static_cast<std::int64_t>(k / static_cast<std::size_t>(rc.n));
+            le += ws * ledge_noise(rp, xm, zm) / 1000 >= 500 ? 1u : 0u;
+        }
         gu += gate_g(rc.gd[k]) >= 500 ? 1u : 0u;
     }
     out.cells = gds.size();
@@ -638,6 +737,7 @@ RockCover rock_cover(const RockCells& rc, const GroundCells& cells) {
         return out;
     }
     out.strata_pm = static_cast<std::int64_t>(st * 1000 / gds.size());
+    out.ledges_pm = static_cast<std::int64_t>(le * 1000 / gds.size());
     out.gullies_pm = static_cast<std::int64_t>(gu * 1000 / gds.size());
     std::sort(gds.begin(), gds.end());
     for (std::size_t d = 1; d <= 9; ++d) {
@@ -648,7 +748,8 @@ RockCover rock_cover(const RockCells& rc, const GroundCells& cells) {
 
 std::string rock_cover_text(const RockCover& c) {
     std::string s = "rock cover: " + std::to_string(c.cells) + " cells with rk >= " + std::to_string(COVER_RK_MIN) + "; strata " +
-                    std::to_string(c.strata_pm) + " permille, gullies " + std::to_string(c.gullies_pm) + " permille; drawn slope deciles";
+                    std::to_string(c.strata_pm) + " permille, ledges " + std::to_string(c.ledges_pm) + " permille, gullies " +
+                    std::to_string(c.gullies_pm) + " permille; drawn slope deciles";
     for (const int d : c.deciles) {
         s += " " + std::to_string(d);
     }
@@ -656,7 +757,8 @@ std::string rock_cover_text(const RockCover& c) {
 }
 
 std::string rock_cover_status_text(const RockCover& c) {
-    return "rock cover: strata " + std::to_string(c.strata_pm) + " permille, gullies " + std::to_string(c.gullies_pm) + " permille";
+    return "rock cover: strata " + std::to_string(c.strata_pm) + " permille, ledges " + std::to_string(c.ledges_pm) + " permille, gullies " +
+           std::to_string(c.gullies_pm) + " permille";
 }
 
 }  // namespace unmapped::terrain

@@ -3237,7 +3237,7 @@ void TerrainPreview::build_rock_plan(const terrain::Layout& layout, int s) {
     in.cal_pm = terrain::height_cal_pm_for({});
     scene_.rock = std::make_unique<terrain::RockPlan>(
         terrain::make_rock_plan(terrain::build_rock_cells(in), scene_.plan->water, scene_.seed, relief_));
-    scene_.rock_cover = terrain::rock_cover(scene_.rock->cells, scene_.ground);
+    scene_.rock_cover = terrain::rock_cover(*scene_.rock, scene_.ground);
     scene_.plan->rock = scene_.rock.get();
     godot::UtilityFunctions::print("TerrainPreview: ", to_godot(terrain::rock_cover_text(scene_.rock_cover)), " (relief ",
                                    to_godot(terrain::relief_label(relief_.k)), ")");

@@ -71,30 +71,47 @@ inline constexpr std::int64_t GAP_LOD_SLACK_MM = 8000;
 [[nodiscard]] constexpr std::int64_t ribbon_gap_mm(std::int64_t s_mm) noexcept {
     return std::max<std::int64_t>(GAP_MM, 16 * s_mm * 1415 / 1000 + GAP_LOD_SLACK_MM);
 }
-// 4.3 strata (shape rules: the drawn base slope gd).
-inline constexpr std::int64_t ST_STEP_MM = 16000;
+// 4.3 strata (shape rules: the drawn base slope gd, and p, its rise across the beds).
+// r4: beds of a per-world thickness sequence, eight to a 128 m block (mean 16 m,
+// each at least 6 m), a third of them weak (no riser).
+inline constexpr std::int64_t ST_STEP_MM = 16000;      // the mean bed (and the reference bed of the offset C)
+inline constexpr std::int64_t ST_BLOCK_MM = 128000;
+inline constexpr int ST_BEDS = 8;                      // beds a block
+inline constexpr std::int64_t ST_BED_MIN_MM = 6000;
+inline constexpr std::int64_t ST_WEAK_IN = 3;          // one bed in ST_WEAK_IN is weak
 inline constexpr std::int64_t ST_RISER_MM = 6000;
+inline constexpr std::int64_t ST_RISE_MAX_MM = 13600;  // a riser rises at most this; a thick bed's ledge takes the rest
 inline constexpr std::int64_t ST_LEDGE_MIN_PM = 350;
 inline constexpr std::int64_t ST_LEDGE_MAX_PM = 950;
-inline constexpr std::int64_t ST_LEDGE_RISE_PM = 150;  // E
-inline constexpr std::int64_t ST_DIP_PM = 60;
-inline constexpr std::int64_t ST_WARP_MM = 9000;
-inline constexpr std::int32_t ST_WARP_LAMBDA_M = 384;
+inline constexpr std::int64_t ST_LEDGE_RISE_PM = 150;  // E (at least; see bed_rise_pm)
+inline constexpr std::int64_t ST_DIP_LO_PM = 141;      // tan 8 deg
+inline constexpr std::int64_t ST_DIP_SPAN_PM = 224;    // to tan 20 deg (364)
+inline constexpr std::array<std::int64_t, 2> ST_WARP_MM = {16000, 8000};
+inline constexpr std::array<std::int32_t, 2> ST_WARP_LAMBDA_M = {640, 416};
 inline constexpr std::array<std::int32_t, 4> GATE_ST = {68, 116, 381, 554};
 inline constexpr std::array<std::int32_t, 2> GATE_G = {45, 86};
+inline constexpr std::array<std::int32_t, 2> GATE_P = {45, 86};  // p: beds that barely rise across the slope show none
+// Ledge strength: noise at 160 and 64 m, 0 at or below LEDGE_T0, full from LEDGE_T1;
+// faded to 0 in gully floors (c0 from LEDGE_GUL_LO up over LEDGE_GUL_SPAN).
+inline constexpr std::array<std::int32_t, 2> LEDGE_LAMBDA_M = {160, 64};
+inline constexpr std::int64_t LEDGE_T0 = -4000;
+inline constexpr std::int64_t LEDGE_T1 = 2000;
+inline constexpr std::int64_t LEDGE_GUL_LO = -26000;
+inline constexpr std::int64_t LEDGE_GUL_SPAN = 14000;
 // Gullies and knobs.
-inline constexpr std::array<std::int32_t, 2> GUL_LAMBDA_DM = {960, 400};
-inline constexpr std::array<std::int64_t, 2> GUL_AMP_MM = {9000, 2500};
-inline constexpr std::int64_t GUL_STRETCH = 4;
+inline constexpr std::array<std::int32_t, 2> GUL_LAMBDA_DM = {1600, 560};
+inline constexpr std::array<std::int64_t, 2> GUL_AMP_MM = {16000, 4000};
+inline constexpr std::int64_t GUL_STRETCH = 6;
 inline constexpr std::array<std::int32_t, 2> KN_LAMBDA_DM = {640, 240};
 inline constexpr std::array<std::int64_t, 2> KN_AMP_MM = {1800, 900};
 inline constexpr std::int64_t ROCK_MAX_MM = 12000;
 // 4.6 darkening.
-inline constexpr std::int64_t GUL_DARK = 60;
+inline constexpr std::int64_t GUL_DARK = 110;
 inline constexpr std::int64_t RISER_DARK = 28;
 // 6 the coverage line.
 inline constexpr std::int32_t COVER_RK_MIN = 500;
 inline constexpr std::uint64_t STRATA_KEY = 0x7374726174613133ull;  // "strata13"
+inline constexpr std::uint64_t BEDS_KEY = 0x6265647331336134ull;    // "beds13a4"
 // Unit vectors x 1024 at 22.5 deg steps.
 inline constexpr std::array<std::array<std::int32_t, 2>, 16> DIR16 = {{{1024, 0},
                                                                       {946, 392},
@@ -118,13 +135,26 @@ inline constexpr std::array<std::array<std::int32_t, 2>, 16> DIR16 = {{{1024, 0}
 [[nodiscard]] std::int64_t gate_st(std::int64_t gd) noexcept;
 // w_g: 0 to 45, 1000 from 86 on (the spec's upper points 2000, 2000 read as "never falls").
 [[nodiscard]] std::int64_t gate_g(std::int64_t gd) noexcept;
-// The ledge share Lv (per mille) at a drawn base slope gd.
+// w_st's rise gate on p: 0 to 45, 1000 from 86 on.
+[[nodiscard]] std::int64_t gate_p(std::int64_t p) noexcept;
+// The ledge share Lv (per mille) of a bed h mm thick at rise p (r4: 4.3), and
+// of the 16 m reference bed at a drawn base slope gd (the offset C).
+[[nodiscard]] std::int64_t ledge_share_h(std::int64_t p, std::int64_t h) noexcept;
 [[nodiscard]] std::int64_t ledge_share(std::int64_t gd) noexcept;
-// T(u) and d_st of 4.3 at u (0 <= u < ST_STEP_MM) for a ledge share Lv.
-[[nodiscard]] std::int64_t strata_t(std::int64_t u, std::int64_t lv) noexcept;
-[[nodiscard]] std::int64_t strata_d(std::int64_t u, std::int64_t lv) noexcept;
-// The world's dip direction index q (0 to 15).
+// E of a bed h mm thick (per mille): max(ST_LEDGE_RISE_PM, 1000 - ST_RISE_MAX_MM 1000 / h).
+[[nodiscard]] std::int64_t bed_rise_pm(std::int64_t h) noexcept;
+// T(u) of a bed h thick with ledge rise e and ledge share lv (0 <= u <= h), and T(u) - u.
+[[nodiscard]] std::int64_t strata_t(std::int64_t u, std::int64_t h, std::int64_t e, std::int64_t lv) noexcept;
+[[nodiscard]] std::int64_t strata_d(std::int64_t u, std::int64_t h, std::int64_t e, std::int64_t lv) noexcept;
+// The world's dip direction index q (0 to 15) and dip (per mille, tan 8 to 20 deg).
 [[nodiscard]] int strata_dip(std::uint64_t seed) noexcept;
+[[nodiscard]] std::int64_t strata_dip_pm(std::uint64_t seed) noexcept;
+// One block of beds: start[k] (mm from the block's base) of bed k, start[8] = ST_BLOCK_MM; bit k of weak: bed k is weak.
+struct BedBlock {
+    std::array<std::int32_t, ST_BEDS + 1> start{};
+    std::uint32_t weak = 0;
+};
+[[nodiscard]] BedBlock bed_block(std::uint64_t seed, std::int64_t j) noexcept;
 // The largest whole degree d with 320 tan d <= g (0 to 89).
 [[nodiscard]] int slope_degrees(std::int64_t g) noexcept;
 // L_wet of a chamfer distance D.
@@ -192,12 +222,31 @@ struct RockPlan {
     std::int32_t kq = 1000;
     int dip = 0;
     std::int32_t dx = 1024, dz = 0;
-    std::uint32_t warp_key = 0;
+    std::int64_t dip_pm = ST_DIP_LO_PM;
+    std::array<std::uint32_t, 2> warp_keys{};
+    std::array<std::uint32_t, 2> ledge_keys{};
+    std::int64_t bed_j0 = 0;          // the first cached block
+    std::vector<BedBlock> beds;       // blocks bed_j0 .. (others computed on demand)
     std::array<std::uint32_t, 2> gul_keys{};
     std::array<std::uint32_t, 2> kn_keys{};
 };
 
 [[nodiscard]] RockPlan make_rock_plan(RockCells cells, const WaterModel* water, std::uint64_t seed, Relief relief);
+
+// The bed holding bedding height sigma (mm): its thickness h, u = sigma - its base (0 <= u < h), weak.
+struct BedAt {
+    std::int64_t h = ST_STEP_MM;
+    std::int64_t u = 0;
+    bool weak = false;
+};
+[[nodiscard]] BedAt bed_at(const RockPlan& rp, std::int64_t sigma) noexcept;
+// p of 4.3: the uphill rise of the bedding across a slope of drawn base gd
+// and unit downslope (ax, az) x 1024 (320 = 45 deg).
+[[nodiscard]] std::int64_t strata_rise(const RockPlan& rp, std::int64_t gd, std::int64_t ax, std::int64_t az) noexcept;
+// The ledge-strength noise at (xm, zm) metres (per mille, before the gully fade).
+[[nodiscard]] std::int64_t ledge_noise(const RockPlan& rp, std::int64_t xm, std::int64_t zm) noexcept;
+// The gully fade of the ledges at first-octave gully value c0 (per mille).
+[[nodiscard]] std::int64_t ledge_gully_fade(std::int64_t c0) noexcept;
 
 // R and the parts the shading reads, at one fine vertex.
 struct RockParts {
@@ -206,7 +255,9 @@ struct RockParts {
     std::int32_t w_st = 0;
     std::int32_t w_g = 0;
     std::int32_t c0 = 0;    // the first gully octave (-32768 to 32768)
-    bool riser = false;     // u > uL
+    std::int32_t ls = 0;    // ledge strength (per mille, gully fade included)
+    bool riser = false;     // u > uL on a bed that is not weak
+    bool weak = false;
 };
 // omega of 4.3 at fine vertex (xf, yf) (pads, water gap and rock weight only:
 // independent of k).
@@ -283,14 +334,17 @@ struct RockReliefStats {
 struct RockCover {
     std::uint64_t cells = 0;
     std::int64_t strata_pm = 0;
+    std::int64_t ledges_pm = 0;
     std::int64_t gullies_pm = 0;
     std::array<int, 9> deciles{};  // d10 .. d90, whole degrees
 };
-// Over the land cells with rk >= COVER_RK_MIN (types from `cells`, empty: all land).
-[[nodiscard]] RockCover rock_cover(const RockCells& rc, const GroundCells& cells);
-// "rock cover: <n> cells with rk >= 500; strata <a> permille, gullies <b> permille; drawn slope deciles <d10> .. <d90> deg".
+// Over the land cells with rk >= COVER_RK_MIN (types from `cells`, empty: all land):
+// strata min(gate_st(gd), gate_p(p)) >= 500; ledges that and its product with
+// ledge_noise at the cell's vertex >= 500 (r4); gullies gate_g(gd) >= 500.
+[[nodiscard]] RockCover rock_cover(const RockPlan& rp, const GroundCells& cells);
+// "rock cover: <n> cells with rk >= 500; strata <a> permille, ledges <l> permille, gullies <b> permille; drawn slope deciles <d10> .. <d90> deg".
 [[nodiscard]] std::string rock_cover_text(const RockCover& c);
-// The status's short form: "rock cover: strata <a> permille, gullies <b> permille".
+// The status's short form: "rock cover: strata <a> permille, ledges <l> permille, gullies <b> permille".
 [[nodiscard]] std::string rock_cover_status_text(const RockCover& c);
 
 }  // namespace unmapped::terrain

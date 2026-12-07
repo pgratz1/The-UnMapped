@@ -1,6 +1,6 @@
 # V3D-13 Mountains: rock with form
 
-Status: **r3, part 13a as built** (2026-12-07). Thirteenth stage of the 3D terrain viewer track, on top of V3D-01 to V3D-12 as built ("V3D-0n m" refers to their sections). It answers Paul's headset verdict on mountains: too big, and they "read as pretty much large flat textures"; they must become "much rougher and more interesting". The size is decided: land heights scaled **linearly to 40 %** of today's, with the generator's rules that read height rescaled with them (`proposals.md`, "Mountain height: Paul's decision, 40 %" and "the height rules scale with it", 2026-12-07). That is the lead session's generator change, not yet merged and not this stage; until it lands the viewer previews it with `--relief 0.4` (the default of `gdext/tools/vr_view.sh`). This stage is the roughness, tuned for the 40 % shape (3).
+Status: **r4, part 13a second round** (2026-12-07). Thirteenth stage of the 3D terrain viewer track, on top of V3D-01 to V3D-12 as built ("V3D-0n m" refers to their sections). It answers Paul's headset verdict on mountains: too big, and they "read as pretty much large flat textures"; they must become "much rougher and more interesting". The size is decided: land heights scaled **linearly to 40 %** of today's, with the generator's rules that read height rescaled with them (`proposals.md`, "Mountain height: Paul's decision, 40 %" and "the height rules scale with it", 2026-12-07). That is the lead session's generator change, not yet merged and not this stage; until it lands the viewer previews it with `--relief 0.4` (the default of `gdext/tools/vr_view.sh`). This stage is the roughness, tuned for the 40 % shape (3).
 
 **No world change.** Viewer only: `gdext/` and `game/` (not `game/data/`). Nothing under `worldgen/`, `tools/worldgen-cli/`, `game/data/` or `extern/` changes; no schema, golden file or `world-hashes.sh` change; no new dependency; no new downloaded asset (Q-V3D-13-4). Owner: viewer engineer.
 
@@ -31,7 +31,7 @@ The stage adds three things, each named by a letter in what follows: **A**, a ro
 
 | Means | At 2 m | At 50 m | At 1 km | Cost |
 | --- | --- | --- | --- | --- |
-| A: field layer at 4 m | ground under foot tilts into ledges and gully walls | ledges, gullies, spurs | gullies and spurs (wavelengths ≥ 96 m) and the 16 m strata as bands of light and shade; past about 1.5 km the clipmap samples the 16 m grid (V3D-06 3.2), so forms under 32 m vanish there | 0 frame time (same vertex count); load +25 % on rock vertices |
+| A: field layer at 4 m | ground under foot tilts into ledges and gully walls | ledges, gullies, spurs | gullies and spurs (wavelengths ≥ 160 m) and the strata (beds of 6 to 43 m, r4) as broken bands of light and shade; past about 1.5 km the clipmap samples the 16 m grid (V3D-06 3.2), so forms under 32 m vanish there | 0 frame time (same vertex count); load +25 % on rock vertices |
 | B: placed rock | jointed faces, edges, joints, something to stand on | crags, cliff bands, slab fields, trees in the gaps | crag silhouettes on ridges and their shadows | instances, triangles, draw calls (7) |
 | C: shading | no smearing on faces (meshes triplanar; terrain keeps V3D-07's projection); snow on top faces | dark gullies, lighter ledges, snow on ledges | the snow pattern breaks the cone | colour map bytes; three projections on rock pixels |
 
@@ -91,36 +91,43 @@ Xd, Zd = 10 X_m, 10 Z_m                             decimetres from the map corn
 X_mm, Z_mm = 1000 X_m, 1000 Z_m
 ```
 
-**Strata ledges.** One dip per world: index q = (mix64(seed ^ STRATA_KEY) >> 60) (0 to 15), (dx, dz) = `DIR16[q]` (unit vectors ×1024 at 22.5° steps, an integer table in the header).
+**Strata ledges (r4: irregular, tilted, broken).** r3's single 16 m step on bedding parallel to the base read, at the target, as a stack of even level terraces (a ziggurat). r4 keeps the step's shape (a ledge, then a riser 6 m across) and takes away every regularity: the beds differ in thickness and a third have no riser, the bedding dips 8° to 20° and is warped, so bands cross a face obliquely and never follow the contours round a hill, ledges start and stop, and gullies cut them.
+
+*Dip and warp.* One dip per world from h_d = mix64(seed ^ `STRATA_KEY`): direction q = h_d >> 60, (dx, dz) = `DIR16[q]`; dip_pm = `ST_DIP_LO_PM` **141** + (h_d & 0xFFFFFFFF) mod (`ST_DIP_SPAN_PM` **224** + 1) (tan 8° to tan 20°).
 
 ```
-sigma = Bd + fdiv(ST_DIP_PM * (dx * X_mm + dz * Z_mm), 1024 * 1000)
-           + fdiv(ST_WARP_MM * noise_octave(patch_key(seed, 21), 384, X_m, Z_m), 32768)
-u     = sigma - hs * fdiv(sigma, hs)                                       (0 <= u < hs)
-Lv    = clamp(1000 - fdiv(ST_RISER_MM * gdv * 1000, 320 * hs), ST_LEDGE_MIN_PM, ST_LEDGE_MAX_PM)
-uL    = hs * Lv / 1000
-T(u)  = u <= uL ? fdiv(u * E, Lv) : fdiv(hs * E, 1000) + fdiv((u - uL) * (1000 - E), 1000 - Lv)
-d_st  = T(u) - u + fdiv(hs * (Lv - E), 2000)               (mean 0 over a band; within ±hs(950 - E)/2000 = ±6400 mm)
-w_st  = gate(gdv; 68, 116, 381, 554)        0 below 12 deg drawn, full 20 to 50 deg, 0 from 60 deg (trapezoid, linear)
+sigma = Bd + fdiv(dip_pm * (dx * X_mm + dz * Z_mm), 1024 * 1000)
+           + fdiv(ST_WARP_MM[0] * noise_octave(patch_key(seed, 21), 640, X_m, Z_m)
+                + ST_WARP_MM[1] * noise_octave(patch_key(seed, 26), 416, X_m, Z_m), 32768)      ST_WARP_MM {16000, 8000}
 ```
 
-hs = `ST_STEP_MM` **16000**, `ST_RISER_MM` **6000**, `ST_LEDGE_MIN_PM` **350**, `ST_LEDGE_MAX_PM` **950**, E = `ST_LEDGE_RISE_PM` **150**, `ST_DIP_PM` **60**, `ST_WARP_MM` **9000** (r3; r2: 6000). T(0) = 0 and T(hs) = hs, so d_st is continuous across bands, and continuous in space because Lv follows the bilinear gdv.
+*Beds.* The bedding height sigma is cut into blocks of `ST_BLOCK_MM` **128,000** mm, block j = fdiv(sigma, 128000), each of eight beds. For bed k (0 to 7) of block j: h_k = mix64(mix64(seed ^ `BEDS_KEY` ^ j·0x9E3779B97F4A7C15) + k + 1) (wrapping uint64), q_k = h_k mod 1000, weight w_k = 100 + 900·q_k²/10⁶, weak when (h_k >> 32) mod `ST_WEAK_IN` **3** = 0. The beds start at s_0 = 0 and s_{k+1} = 6000·(k + 1) + 80000·(w_0 + .. + w_k) / (w_0 + .. + w_7), so s_8 = 128,000, every bed is at least `ST_BED_MIN_MM` 6 m and the mean is 16 m. Measured over 512 blocks (seeds 0 and 42): 7.5 to 43 m, about 2.5 % over 30 m and 9 % under 9 m, 32 to 33 % weak. A vertex's bed is the k with s_k ≤ sigma − 128000 j < s_{k+1}: thickness h = s_{k+1} − s_k, u = sigma − 128000 j − s_k. `make_rock_plan` caches blocks −256 to 255 (sigma within ±32.8 km); others are computed on demand by the same function.
 
-**Forms on gentle bases.** r1's fixed ledge share (650) made the riser a fixed share of a band, so on a gentle base it became a wide, gentle bank: a farm terrace. r2 fixes the riser's **width** instead: Lv is chosen so that every riser is `ST_RISER_MM` 6 m across (1.5 quads, above the one-quad floor) and rises (1 − E)·hs = 13.6 m, a 66° rock step at every base slope; the ledge takes the rest of the band. Lv reaches `ST_LEDGE_MIN_PM` at gdv 554, exactly where w_st reaches 0, so the riser never falls below 6 m where strata show. Band width hs/t, t = tan of the drawn base:
+*The rise across the beds.* p = gdv − fdiv(⌊320·dip_pm/1000⌋·(dx·ax + dz·az), 1024²): the uphill rise of sigma on a face of drawn base gdv falling along (ax, az), in V3D-02's units (320 = 45°). On a face that falls the way the beds rise (a dip slope) p is small and the face shows no strata (smooth slabs); on the opposite face (a scarp) p is larger and the beds closer.
 
-| Drawn base (gdv) | 10° (56) | 20° (116) | 30° (185) | 45° (320) |
-| --- | --- | --- | --- | --- |
-| band across | 90.7 m | 44.0 m | 27.7 m | 16.0 m |
-| Lv | 934 | 865 | 783 | 625 |
-| riser | 6.0 m, 13.6 m up, 66° | same | same | same |
-| ledge | 84.7 m at 1.6° | 38.0 m at 3.6° | 21.7 m at 6.3° | 10.0 m at 13.5° |
-| w_st, w_g | 0, 268 | 1000, 1000 | 1000, 1000 | 1000, 1000 |
-| r1's riser (L 650) | 31.8 m at 23° | 15.4 m at 41° | 9.7 m at 55° | 5.6 m at 68° |
+*The step of one bed.* E = max(`ST_LEDGE_RISE_PM` **150**, 1000 − `ST_RISE_MAX_MM` **13600**·1000/h): a riser rises at most 13.6 m, and a thick bed's ledge takes the rest (a sloping bench, not a level shelf). Lv = max(clamp(1000 − round(`ST_RISER_MM` 6000·max(0, p)·1000 / (320 h)), 350, 950), E + 100), uL = h·Lv/1000, rise = fdiv(h E, 1000):
 
-- **Step height stays 16 m.** A 13.6 m riser is a cliff at human scale; a smaller step gives a smaller cliff, a larger one wider ledges, and W87's aliasing argument is unchanged.
-- **Ledge rise E stays 150**: ledges tilt 2° to 6° outwards at the target, never back.
-- **Below 12° no strata:** ledges would pass 60 m and the slope would read as a staircase of fields.
-- **Amplitude does not grow with slope.** At the target bases are gentle, so a fixed 6 m gully or 3 m knob is relatively larger there, which is what makes it read; on steep bases `ROCK_MAX_MM` and the strata's 60° gate already bound it.
+```
+T(u)   = u <= uL ? fdiv(u * E, Lv) : rise + fdiv((u - uL) * (h - rise), h - uL)       T(0) = 0, T(h) = h
+d_bed  = weak ? 0 : T(u) - u                                                           (<= 0; 0 at both bed edges)
+C      = fdiv(16000 * (Lv16(p) - 150), 2000)        Lv16 = Lv of a 16 m bed (r3's ledge_share): r3's mean offset, continuous in p
+```
+
+d_bed is 0 at every bed edge whatever the beds' thickness or weakness, so the surface has no step between beds; C depends only on p, so it is continuous.
+
+*Ledges that start and stop.* ls = ls_n · fade / 1000, with
+
+```
+n      = fdiv(2 noise_octave(patch_key(seed, 27), 160, X_m, Z_m) + noise_octave(patch_key(seed, 28), 64, X_m, Z_m), 3)
+ls_n   = clamp((n - LEDGE_T0) * 1000 / (LEDGE_T1 - LEDGE_T0), 0, 1000)                   LEDGE_T0 -4000, LEDGE_T1 2000
+fade   = clamp((c_0 - LEDGE_GUL_LO) * 1000 / LEDGE_GUL_SPAN, 0, 1000)                     LEDGE_GUL_LO -26000, SPAN 14000
+d_st   = fdiv(ls * (d_bed + C), 1000)
+w_st   = min(gate(gdv; 68, 116, 381, 554), gate_p(p))      gate_p: 0 to 45, 1000 from 86 (8 and 15 deg)
+```
+
+(ls = 0 where w_st = 0.) A ledge runs 50 to 250 m along the noise and dies out; gully floors (c_0 the first gully octave below) carry none, so gullies cut through the bands. On seed 42 at 1024 (relief 0.4) about half the strata-eligible rock cells carry a ledge (6, T144); on the alpine fixture 51 % of strata vertices have ls = 0 (U212).
+
+Riser for the shading (4.6): `riser` = not weak and u > uL.
 
 **Gullies** (anisotropic, long down the fall line):
 
@@ -131,7 +138,7 @@ gul = fdiv(GUL_AMP_MM[0] c_0 + GUL_AMP_MM[1] c_1, 32768)
 w_g = gate(gdv; 45, 86, 2000, 2000)         0 below 8 deg drawn, full from 15 deg
 ```
 
-`GUL_LAMBDA_DM` {**960**, **400**}, `GUL_AMP_MM` {**9000**, **2500**} (r3; r2: 6000), `GUL_STRETCH` **4**. r3: the noise is read in the two `DIR16` frames either side of the aspect and blended by angle (8 below). Along the fall line the gully floor undulates with wavelengths 384 and 160 m, a gradient of roughly 2·6/192 + 2·2.5/80 ≈ 0.125 (7°) at most; the 8° start keeps gullies to bases steeper than that, so their floors keep falling and do not read as pits.
+`GUL_LAMBDA_DM` {**1600**, **560**}, `GUL_AMP_MM` {**16000**, **4000**}, `GUL_STRETCH` **6** (r4; r3: {960, 400}, {9000, 2500}, 4): gullies 160 m apart and up to 16 m deep (the ±12 m clamp of R bounds them where the slope allows), running about 1 km down the fall line, as visible as the ledges at 1 km. The noise is read in the two `DIR16` frames either side of the aspect and blended by angle (r3, 8 below).
 
 **Knobs** (broken rock surface): kn = fdiv(Σ_i KN_AMP_MM[i]·(32767 − 2|n_i|), 32768), n_i = noise_octave(patch_key(seed, 24 + i), λ_i, Xd, Zd), λ {**640**, **240**} dm, `KN_AMP_MM` {**1800**, **900**} (r3; r2: 3000, 1500).
 
@@ -162,7 +169,7 @@ With `--rock-relief off`, `--ground-detail off` or `--look-v3d12 mountains`, R =
 ### 4.6 Terrain shading (C on the ground)
 
 - **Rock and snow.** V3D-06 9's g_f, rock_f and snow hold run on Hc instead of H. At the target (k 0.4) on a 20° drawn base a ledge (3.6° drawn) has Hc tan 0.158, g ≈ 51 (9°: snow holds fully under the snow line) and a riser (66° drawn) Hc tan 5.7, g ≈ 1,810 (80°: past `SNOW_HOLD_NONE_G` 627 and rock_f's full point, bare rock); on a 30° base the ledge has g ≈ 89 (15.5°), the riser the same. g_f's 8 m window spans a 6 m riser and 2 m of ledge, still g_f ≥ D. This is the snow on ledges of ref1, with no new rule.
-- **Darkening** (colour map, after `macro_rgb`, land bases only, not where the final overlay is snow with blend ≥ 128): dk = w·(`GUL_DARK` **60**·max(0, −c_0)/32768·w_g/1000 + `RISER_DARK` **28**·[u > uL]·w_st/1000)/1000; byte = (byte·(255 − dk) + 127)/255. Gully floors darken by up to 24 %, risers by up to 11 %. Bands come from the geometry, not from colour stripes (Q-V3D-04-6).
+- **Darkening** (colour map, after `macro_rgb`, land bases only, not where the final overlay is snow with blend ≥ 128): dk = w·(`GUL_DARK` **110** (r4; r3: 60)·max(0, −c_0)/32768·w_g/1000 + `RISER_DARK` **28**·[riser]·w_st/1000·ls/1000)/1000; byte = (byte·(255 − dk) + 127)/255. Gully floors darken by up to 43 %, risers by up to 11 % where the ledge is full. Bands come from the geometry, not from colour stripes (Q-V3D-04-6).
 - Terrain3D's projection on steep faces stays on (V3D-07 7.2). No Terrain3D shader override.
 
 ## 5. B: placed rock (plain C++ `gdext/src/terrain/crags.hpp`, `.cpp`; scene `terrain_preview_crags.cpp`)
@@ -269,10 +276,10 @@ Below each crag and band: coarse cells whose centre lies within 2·h_c of the ro
 Refusals (exit 1): `--rock-relief <v>: on or off`, `--crag-density <v>: a whole number from 0 to 2000`, `--crag-far-end <v>: a whole number from 1200 to 6000`, `--look-v3d12 <v>: mountains`. Status: `rock relief: <n> vertices (<p>%), rms <m> m; built in <ms> ms` or `rock relief: off`; `rock: <c> crags, <b> bands, <s> slabs; <t> far tiles; placed in <ms> ms` or `rock: off`. Bench: `UNMAPPED-TERRAIN-BENCH: rock: relief +<ms> ms, place <ms> ms, far meshes <ms> ms; triangles LOD0 <a> LOD1 <b> far <c>; video <MB> MB; given way: trees <t>, cover <v>, boulders <o>`, and the coverage line
 
 ```
-UNMAPPED-TERRAIN-BENCH: rock cover: <n> cells with rk >= 500; strata <a> permille, gullies <b> permille; drawn slope deciles <d10> <d20> .. <d90> deg
+UNMAPPED-TERRAIN-BENCH: rock cover: <n> cells with rk >= 500; strata <a> permille, ledges <l> permille, gullies <b> permille; drawn slope deciles <d10> <d20> .. <d90> deg
 ```
 
-over the coarse land cells with rk ≥ `COVER_RK_MIN` **500**: a = per mille with gate_st(gd) ≥ 500, b = per mille with gate_g(gd) ≥ 500 (the gates of 4.3 on the cell's own gd, no τ_w or pad factor); deciles of gd as whole degrees (the largest d with 320·tan d ≤ gd, from an integer table), the d-th decile the value at index ⌊d·n/10⌋ of the cells sorted by gd. Also printed in the status as `rock cover: strata <a>‰, gullies <b>‰`. V3D-10's `--perf` lines unchanged.
+over the coarse land cells with rk ≥ `COVER_RK_MIN` **500**: a = per mille with w_st = min(gate_st(gd), gate_p(p)) ≥ 500 (r4: p of 4.3 from the cell's own gd and aspect), l = per mille with w_st ≥ 500 and w_st·ls_n/1000 ≥ 500, ls_n of 4.3 at the cell's vertex (X, Z = 16 i, 16 j m; no gully fade), b = per mille with gate_g(gd) ≥ 500 (the gates of 4.3, no τ_w or pad factor); deciles of gd as whole degrees (the largest d with 320·tan d ≤ gd, from an integer table), the d-th decile the value at index ⌊d·n/10⌋ of the cells sorted by gd. Also printed in the status as `rock cover: strata <a> permille, ledges <l> permille, gullies <b> permille`. V3D-10's `--perf` lines unchanged.
 
 ## 7. Budget (reference machine: RTX 4090 Laptop, eye 2368 × 2536, 90 Hz; today 4.2 ms median, 6 to 7.5 ms p99)
 
@@ -296,19 +303,20 @@ Numbers continue the series (next free; if V3D-12a takes some first, renumber an
 | Id | Test |
 | --- | --- |
 | U198 | rock weight of 4.1 against the test's own copy on hand grids: rk at g 223, 224, 340, 457; m_t floor; 0 on wet, painted, low and non-land cells; L_wet at D 12, 18, 24; aspect at flat (1024, 0) and on four slopes |
-| U199 | strata: Lv at gdv 0, 56, 116, 185, 320, 554, 2000 (clamps at both ends); T and d_st at u = 0, uL − 1, uL, hs − 1 for each; d_st continuous across band edges (|d_st(hs − 1) − d_st(0)| ≤ 2 mm) and between neighbouring vertices of a gdv ramp; range [−6400, 6400]; the riser of 4.3's table 6,000 ± 50 mm wide at gdv 56 to 554; gates at 68, 116, 381, 554 and 45, 86; `DIR16` unit length ±2 |
-| U200 | gullies and knobs: own copy at 64 points, seeds 0 and 42, kq 1000 and 400 |
+| U199 | strata (r4): Lv of the 16 m bed at gdv 0, 56, 116, 185, 320, 554, 2000; E at 6, 16 and 36 m (150, 150, 623); for beds of 6, 11, 16, 36 and 53 m at each p: T and d_bed at u = 0, uL − 1, uL, h − 1 against own copy, T(0) = 0, T(h) = h, d_bed ≤ 0 and ≥ −13,600; the 16 m riser 6,000 ± 50 mm wide at p 56 to 554; bed blocks of seeds 0 and 42 (blocks −256 to 255): 128 m, every bed ≥ 6 m, some under 9 m and over 30 m, 28 to 39 % weak, equal to own copy; dip 141 to 365 per mille on seeds 0 to 199; gates st, g and p; the gully fade at −26000, −19000, −12000; `DIR16` unit length ±2 |
+| U200 | R, c_0, ls and riser: own copy (r4: beds, dip, warp, p, ledge strength) at 64 points, seeds 0 and 42, kq 1000 and 400 |
 | U201 | R: |R| ≤ 12000; R = 0 where w = 0, τ_w = 0 or the pad factor is 0; FNV-1a 64 of R on the alpine fixture at s = 4, k = 1 and 0.4, recorded |
 | U202 | water untouched: on the V3D-12 water fixtures (channel, ribbon, entry, lake, pool, canyon) the water model's bytes (levels, pieces, pools, level grid, ribbon and stone buffers) equal those with `--rock-relief off`; every vertex within 24 m of a piece, pool or level vertex has R = 0; drawn = V3D-12's drawn where R = 0 |
-| U203 | slope: on the mixed and alpine fixtures, the drawn step between 4-neighbours ≤ 16,000 mm (76°) and R alone changes it by at most 10,000 mm |
+| U203 | slope: on the alpine fixture at k 0.4, the drawn step between 4-neighbours ≤ 16,000 mm (76°) and R alone changes it by at most 10,000 mm (r4: at k 1 R alone ≤ 12,000 mm, measured 11,472) |
 | U204 | relief: drawn = map(B) + R within 1 mm and Hc = B + R·1000/kq exactly; at k 0.4 and 1 the control equals on every vertex whose 3 × 3 has R = 0 |
 | U205 | placement against own copy (accept, size, kind, proto, frame, priority); overlap order-free (the list equals for 1, 3 and 16 bands, and with squares visited in reverse); every exclusion of 5.2; density at w = 1000 on a 4 km² flat-rock fixture 391 ± 10 % before overlap; XZ, yaw and kind the same at k 0.4 and 1 |
 | U206 | prototypes: FNV-1a 64 of every LOD's vertex bytes for seed 42 recorded; caps of 5.1; closed; no triangle of area < 1e−6; radius ≤ 1, height ≤ 1.2 |
 | U207 | give way: on a fixture with one crag, trees, cover and boulders inside its footprint are dropped and outside kept; far set equal to near; `vr` a subset of `flat` |
 | U208 | `rock_surface` on a box crag; step 0.59 m climbs, 0.61 m blocks; slide along X then Z; fly never blocked; flat camera above rock |
 | U209 | options, refusals, status and bench texts of 6; `--look-v3d12 mountains` |
-| U210 | shading: on two fixtures under the snow line whose drawn base at k 0.4 is 20° and 30° (world tan 0.910 and 1.443, 42.3° and 55.3°), ledge vertices have snow ≥ 128 and riser vertices rock ≥ 128, at k 0.4 and 1; darkening bytes against own copy; no darkening under snow |
+| U210 | shading: on two fixtures under the snow line whose drawn base at k 0.4 is 20° and 30° (world tan 0.910 and 1.443, 42.3° and 55.3°), with a seed whose beds rise across the face (dip direction x ≥ 724), counting vertices with w_st = ls = 1000: ledge vertices (and their 4 neighbours) snow ≥ 128 on at least 85 % at k 0.4 and 1, riser vertices rock ≥ 128 on at least 70 % (20°) and 82 % (30°) at k 0.4 (r4: thick beds have sloping ledges that shed snow and thin beds 5 m risers; measured 99 % and 88 % ledges, 75 % and 93 % risers); darkening bytes against own copy; no darkening under snow |
 | U211 | height calibration: the alpine fixture at k 0.4 with `HEIGHT_CAL_PM` 1000 against the same fixture with every height above sea set to fdiv(400·B, 1000) (world elevation layer likewise) at k 1 with `HEIGHT_CAL_PM` 400: gd within ±1, rk, w_st, w_g and Lv within ±15 per mille on every cell or vertex (slope quantisation only), R within ±100 mm, the rock list's kinds and positions equal except candidates whose accept or kind test lies within 1 % of its threshold |
+| U212 | regularity (r4): on the alpine fixture at k 0.4, along 20 fall lines of the east flank, every line with three or more riser feet (riser, ls ≥ 500, w_st ≥ 500) has a largest spacing more than 1.2 times its smallest; of the strata vertices (w_st ≥ 500) at least 10 % carry no ledge (ls = 0) and at least 10 % a full one (measured 16 of 16 lines; 51 % and 20 %) |
 
 ### 8.2 Terrain check (`gdext-terrain-check`; inside existing detail runs, adds ≤ 20 s on `linux-gcc-debug`)
 
@@ -320,7 +328,7 @@ Numbers continue the series (next free; if V3D-12a takes some first, renumber an
 | T141 | given way: of 5,000 tree trunks of every tier and 5,000 cover instances near rock, none inside a footprint; no boulder centre inside a crag or band |
 | T142 | relief 0.4: the same rock list (XZ, yaw, size, kind) as at 1; every rock's Y equals 5.2's on the drawn ground; T110 restated: control and colour equal at 0.6 and 1 on vertices whose 3 × 3 has R = 0 |
 | T143 | status, bench, refusals; `--look-v3d12 mountains` gives V3D-12's field, control and colour hashes |
-| T144 | **coverage at the target**: w512 (seed 49) at `--relief 0.4`, the coverage of 6 recomputed by the check: at least 200 cells with rk ≥ 500 (fewer: the check fails naming the world as unfit), strata ≥ **650** per mille, gullies ≥ **800** per mille; equal to the status line. The same numbers are the bench's pass line on seed 42 at 1024. At relief 1 printed, not checked |
+| T144 | **coverage at the target**: w512 (seed 49) at `--relief 0.4`, the coverage of 6 recomputed by the check: at least 200 cells with rk ≥ 500 (fewer: the check fails naming the world as unfit), strata ≥ **650** per mille, ledges **350** to **650** per mille (r4), gullies ≥ **800** per mille (measured r4: seed 49 at 512 strata 853, ledges 425, gullies 995; seed 42 at 1024 strata 897, ledges 480, gullies 984); equal to the status line. The same numbers are the bench's pass line on seed 42 at 1024. At relief 1 printed, not checked |
 
 Earlier checks that change with intent: U57 and U149's field hash (only when the fixture has rock weight; else equal), T110 (restated in T142), T45 and T47 (trees and boulders give way), T117 (passes unchanged: rock never reaches water).
 
@@ -362,7 +370,7 @@ Round cap: one session per part; defects go to V3D-13a.
 5. The field, R, the rock list and the prototypes are pure functions of (world, s, pads, seed, k), identical for any band split and thread count; the rock list's XZ, yaw, size and kind do not depend on k.
 6. Every rock, tree, cover instance, boulder and marker stands on `ground_drawn` or `ground_height` of the field Terrain3D draws; no plant stands inside a rock footprint.
 7. Control values keep V3D-06 invariant 6.
-8. Where-rules read world slopes and heights through c(x) only; shape rules read gd only (3). Wherever strata weight is above 0 a riser is at least 6 m across (Lv ≤ 1000 − 6000·gdv·1000/(320·hs), unclamped below gdv 554).
+8. Where-rules read world slopes and heights through c(x) only; shape rules read gd only (3). Wherever strata weight is above 0 a riser is 6 m across where Lv is not clamped (Lv = 1000 − 6000·p·1000/(320·h)); a thin bed on a steep face (clamped at 350) has a riser of 0.65·h·320/p, at least 3.9 m (r4). No riser rises more than 13.6 m; R has no step at a bed edge.
 
 ## 10. Determinism notes
 
@@ -417,3 +425,4 @@ Done in the change that lands the generator's 40 % heights (or the viewer change
 - r1 (2026-12-07): first draft.
 - r2 (2026-12-07), after Paul's decision (linear 40 %, height rules rescaled) and the lead's review (r1's ledges and gullies barely showed at relief 0.4): the 40 % shape is the design target, with its slope table (3); one rule for which slope each gate reads (where: world slope through c(x) and `HEIGHT_CAL_PM`; shape: drawn gd; colour: Hc); strata with a fixed 6 m riser width instead of a fixed ledge share (`ST_RISER_MM`, `ST_LEDGE_MIN_PM`, `ST_LEDGE_MAX_PM` replace `ST_LEDGE_PM`), with the arithmetic at 10°, 20°, 30° drawn; gates w_st (68, 116, 381, 554) and w_g (45, 86); h_c reads gd; 4.6's example, U199, U210, the `ledges` pose and the roughness metric restated for the target; coverage line and deciles in the bench and status, check T144, test U211, to-verify W89 (first); invariant 8; Q-V3D-13-5 settled; 13 item 2 updated; new section 15.
 - r3 (2026-12-07), part 13a as built (viewer engineer). **W89:** coverage passes with r2's gates, no fallback: seed 42 at 1024, relief 0.4: 81,127 cells with rk >= 500, strata 965 per mille, gullies 984, drawn-slope deciles 23 25 27 29 32 34 37 41 45 deg (relief 1: strata 413, gullies 996); w512 (seed 49) at 0.4: 35,817 cells, strata 853, gullies 995, deciles 25 29 32 36 40 44 48 52 57. **Changes:** (1) gullies blended over the two fixed `DIR16` frames either side of the aspect (`gully_frames`: the nearest frame by dot product, its neighbour on the aspect's side, weights from the two cross products, continuous): r2's rotation by each vertex's own aspect turns world coordinates about the origin, so on a curved slope vertices 4 m apart read the noise up to a wavelength apart, and the first pictures showed spikes; (2) three tuning rounds on the pictures: knobs {1800, 900}, gullies 9000, warp 9000; (3) `ledge_share` rounds to the nearest (the floor left the riser at gdv 56 57 mm short, outside U199's 50); U199's continuity bound reads (1000 − E)/(1000 − Lv) + 2 mm at the band edge (the riser's own slope over 1 mm); (4) `gate_g` is one-sided (0 at 45, 1000 from 86 on, no upper ramp); (5) the water gap of pieces other than channels is max(`GAP_MM`, 16 s · 1.415 + 8 m) (98.6 m at s 4), because the ribbons and the white sheet read the drawn ground through Terrain3D's LOD 1 to 4 surfaces (V3D-12 r3 B, `lod_surface`), whose lattice reaches 16 s from the vertex; level boxes are kept per level tile; (6) status and bench texts say `permille` (ASCII only); (7) `world_equiv` follows `ground_height`'s triangle (exactly the old reader where R = 0); (8) the existing detail checks run with `--look-v3d12 mountains`, T143 compares that run's field hashes with recorded V3D-12 values, T142 compares control and colour with a rock-off copy of the same band; (9) U203 checks the 16 m drawn step at 0.4 only (the fixture's base alone steps 11 m at k 1), U210 checks riser rock at 80 % on the 20 deg base (a_t 600 leaves some 8 m risers under snow) and 95 % on the 30 deg base, at 0.4. **Judgement** (pictures `~/.cache/the-unmapped/out/v3d13/a/final/`): the cone is gone at every distance and snow lies on ledges with bare risers (HM1 in part), but the strata dominate: from the foothills the range reads as regular terraces, and gullies and spurs are faint; a following round should vary the step (a second strata frequency or a step height drawn per band) and strengthen gullies against strata, which the three rounds here did not reach.
+- r4 (2026-12-07), part 13a second round (viewer engineer, the lead's decisions after r3's pictures: every mountain read as even level terraces). 4.3: beds of a per-world thickness sequence (eight to a 128 m block, 6 m minimum, mean 16 m, about 7.5 to 43 m, a third weak with no riser); a riser rises at most 13.6 m, a thick bed's ledge takes the rest; dip 8° to 20° per world (r3: 3.4°) and a warp of 640 and 416 m (±24 m at most; r3: 384 m, 9 m); p, the beds' uphill rise, replaces gdv in Lv and gates w_st (no strata on dip slopes); ledge strength from noise at 160 and 64 m, faded in gully floors; gullies {1600, 560} dm, {16, 4} m, stretch 6. 4.6: `GUL_DARK` 110, riser darkening scaled by ls. 6: the cover line gains `ledges`. 8: U199, U200, U203, U210 restated, U212 new, T144's ledges bound. Riser texture smear (walk pose): Terrain3D's projection is already on (V3D-07 7.2) and the vendored v1.1.0 has no per-texture vertical projection or threshold (its shader projects every texture on normals steeper than 45°); left for part 13c. Pictures `~/.cache/the-unmapped/out/v3d13/a2/final/` (before: `--rock-relief off`, in `a2/before/`); new pose `ledges3` (`--at 392 377 --above 12 --heading 272 --pitch 14`), tour stop 6.
