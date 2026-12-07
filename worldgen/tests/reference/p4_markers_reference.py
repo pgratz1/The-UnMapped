@@ -195,10 +195,10 @@ def use_version(v):
     elif v == "0.38.0":   # FA-03a: no marker change (houses and glyph 25 as at 0.37.0), report v19
         GENERATOR_VERSION = "0.38.0"
         prr.use_version("0.38.0")
-    elif v == "0.39.0":   # FA-04 14.4: glyph 26 and order seats (kinds 136 to 141 plain); the report stays at the
-        # 0.38.0 reference's text (its v20 blocks are fa_04_orders_reference's; no marker reads them)
+    elif v == "0.39.0":   # FA-04 14.4: glyph 26 and order seats (kinds 136 to 141 plain), report v20 (integration
+        # part 2: p3_report_reference serves 0.39.0)
         GENERATOR_VERSION = "0.39.0"
-        prr.use_version("0.38.0")
+        prr.use_version("0.39.0")
     elif v == "0.36.0":   # FA-02 13.4: no marker change (kinds 129 to 131 plain; a refuge is a kind 7 site), report v17
         GENERATOR_VERSION = "0.36.0"
         prr.use_version("0.36.0")

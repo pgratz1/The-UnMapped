@@ -197,7 +197,7 @@ FIELDS = (
     ("close_permille", "int", 0, 1000, 800, 1000),
     ("great_war_battles", "int", 1, 1000, 3, 1),
     ("great_war_years", "int", 1, 10000, 40, 1),
-    ("found_permille", "rec", 0, 1000, dict(border=450, **{"pass": 1000}, holy=400, horror=1000, relic=600, hunt=900),
+    ("found_permille", "rec", 0, 1000, dict(border=250, **{"pass": 1000}, holy=400, horror=1000, relic=600, hunt=1000),
      dict.fromkeys(CHARGES, 0)),
     ("founders", "founders", 1, 3, dict(border=["hero", "champion", "ruler"], **{"pass": ["hero", "ruler"]},
                                         holy=["champion", "hero", "ruler"], horror=["hero", "ruler"],
@@ -1964,13 +1964,7 @@ def orders_block(w, level="full"):
 
 def realm_orders_line(w, c):
     """14.1 item 3: `  orders: ...` (None when empty); the orders serving c at E (or in its last year)."""
-    cv = w.civ[c]
-    y = w.end if cv[8] is None else cv[8] - 1
-    serving = sorted(o for o in w.orders if w.serves_at(o, y) == c)
-    sworn = sorted(o for o in w.orders if w.orders[o][13] in (1, HUNT) and   # r2: charges 1 and 6
-                   o not in serving and   # L-O9: an order serving c in its last year is listed once, not twice
-                   any(q[2] == CIV and q[3] == c for q in w.order_rows("sworn", o)) and
-                   w.orders[o][12] in (EXILE, WATCH))
+    serving, sworn = realm_orders(w, c)
     if not serving and not sworn:
         return None
     ln = "  orders:" + "".join((" " if i == 0 else ", ") + "fa%d %s (%s)" % (o, w.orders[o][1], CHARGES[w.orders[o][13] - 1])
@@ -1979,6 +1973,18 @@ def realm_orders_line(w, c):
         ln += ("; " if serving else " ") + "sworn to it: " + ", ".join("fa%d %s (%s)" % (o, w.orders[o][1], STATE_WORDS[w.orders[o][12]])
                                            for o in sworn)
     return ln
+
+
+def realm_orders(w, c):
+    """14.1 item 3's two lists (serving, sworn to it) of realm c (integration part 2: shared with the browser)."""
+    cv = w.civ[c]
+    y = w.end if cv[8] is None else cv[8] - 1
+    serving = sorted(o for o in w.orders if w.serves_at(o, y) == c)
+    sworn = sorted(o for o in w.orders if w.orders[o][13] in (1, HUNT) and   # r2: charges 1 and 6
+                   o not in serving and   # L-O9: an order serving c in its last year is listed once, not twice
+                   any(q[2] == CIV and q[3] == c for q in w.order_rows("sworn", o)) and
+                   w.orders[o][12] in (EXILE, WATCH))
+    return serving, sworn
 
 
 def seat_site_head(w, sid):

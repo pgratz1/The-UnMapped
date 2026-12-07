@@ -6,7 +6,7 @@ open_permille = 200
 close_permille = 800
 great_war_battles = 3
 great_war_years = 40
-found_permille = { border = 450, pass = 1000, holy = 400, horror = 1000, relic = 600, hunt = 900 }
+found_permille = { border = 250, pass = 1000, holy = 400, horror = 1000, relic = 600, hunt = 1000 }
 realm_orders_max = 2
 world_orders_max = 12
 seat_spacing = 30
