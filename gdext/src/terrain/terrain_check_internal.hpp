@@ -61,5 +61,16 @@ void run_corruption_key_check(TerrainPreview& preview, TerrainChecker& c);
 // A run that checks the markers alone (--year or --at-marker): the checks of
 // V3D-01 to V3D-04 are left to the other runs.
 bool markers_only_run(const TerrainPreview& preview);
+// V3D-11 relief preview (terrain_check_relief.cpp): a run with --relief other
+// than 1 checks T110 alone; the other checks pin the k = 1 heights.
+bool relief_run(const TerrainPreview& preview);
+void run_relief_check(TerrainPreview& preview, const TerrainCheckOptions& options, TerrainChecker& c);
+// V3D-12 part 2 (terrain_check_water.cpp): a run with this stage's water and
+// ground detail checks T115 to T118 and T121 to T123 alone (the other checks
+// pin V3D-11's uncarved ground); every --look-v3d11 water run checks T120.
+bool water_run(const TerrainPreview& preview);
+void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& options, TerrainChecker& c);
+void run_water_v3d11_check(TerrainPreview& preview, TerrainChecker& c);
+void run_water_edge_check(TerrainPreview& preview, const TerrainCheckOptions& options, TerrainChecker& c);  // T135
 
 }  // namespace unmapped

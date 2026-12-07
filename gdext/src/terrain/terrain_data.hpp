@@ -17,6 +17,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "worldgen/inspect/geography.hpp"
@@ -85,6 +86,47 @@ struct CellHit {
 // surface Terrain3D draws.
 [[nodiscard]] float ground_low(const Layout& layout, std::span<const float> heights, float X, float Z);
 
+// The surface Terrain3D draws near its clipmap target (LOD 0, no geomorph):
+// each cell square split along its (i, j)-(i + 1, j + 1) diagonal. The
+// one of the two triangulations that ground_low takes the lower of.
+[[nodiscard]] float ground_drawn_on(const Layout& layout, std::span<const float> heights, float X, float Z);
+
+// --- Relief preview (V3D-11, headset feedback 1) -------------------------------------
+
+// --relief k: a drawing-time preview of lower mountains; the world file is
+// unchanged. Heights above sea level (0 m, the sea plane) are drawn at
+// sea + (h - sea) k; heights at or below it (the sea floor, the shore line)
+// are unscaled. Lakes and rivers are part of the height field (a lake's
+// surface is e + depth), so they scale with the land they lie on. k = 1 is
+// the identity, exactly. Rules that classify by height or slope read the
+// world's own heights (unmap, or the elevation layer), so the same places
+// are snow, rock and forest at every k.
+inline constexpr float SEA_LEVEL_M = 0.0f;
+inline constexpr double RELIEF_MIN = 0.3;
+inline constexpr double RELIEF_MAX = 1.0;
+
+struct Relief {
+    float k = 1.0f;
+    [[nodiscard]] bool identity() const noexcept { return k == 1.0f; }
+    [[nodiscard]] float map(float h) const noexcept {
+        return identity() || h <= SEA_LEVEL_M ? h : SEA_LEVEL_M + (h - SEA_LEVEL_M) * k;
+    }
+    // The world's height of a drawn height (map's inverse; exact at k = 1).
+    [[nodiscard]] float unmap(float h) const noexcept {
+        return identity() || h <= SEA_LEVEL_M ? h : SEA_LEVEL_M + (h - SEA_LEVEL_M) / k;
+    }
+};
+
+// The value of --relief: a number from 0.3 to 1.0; nullopt with problem set
+// to "--relief <text>: a number from 0.3 to 1.0" otherwise.
+[[nodiscard]] std::optional<float> parse_relief(std::string_view text, std::string& problem);
+
+// k as printed: at most two decimals, no trailing zeros ("0.6", "0.35", "1").
+[[nodiscard]] std::string relief_label(float k);
+
+// map() over every height (nothing at k = 1).
+void apply_relief(const Relief& relief, std::span<float> heights) noexcept;
+
 // --- The ground field (spec V3D-06 8) ----------------------------------------------
 
 // The heights Terrain3D draws: with ground detail the fine field at spacing
@@ -96,6 +138,9 @@ struct GroundField {
     Layout layout;
     std::vector<float> heights;
     int f = 1;
+    // The relief the heights are drawn at (already applied to them); rules
+    // that classify by slope or by height read relief.unmap of them.
+    Relief relief;
 };
 
 // A field of f = 1 over the coarse buffer (--ground-detail off).
@@ -105,6 +150,14 @@ struct GroundField {
 // on the field (the camera). Thread-safe readers of an immutable field.
 [[nodiscard]] float ground_height(const GroundField& field, float X, float Z);
 [[nodiscard]] float ground_top(const GroundField& field, float X, float Z);
+// V3D-11 (headset feedback 1): the drawn surface on the field, continuous
+// across cells; what the VR rig stands on. ground_top (the largest corner)
+// stood the rig up to a cell's corner spread above the drawn ground and
+// stepped at every cell edge.
+[[nodiscard]] float ground_drawn(const GroundField& field, float X, float Z);
+// Headset feedback 2: the steepest rise per metre of the drawn triangle
+// under (X, Z) (the triangle of ground_drawn).
+[[nodiscard]] float ground_drawn_slope(const GroundField& field, float X, float Z);
 // The field at coarse cell (cx, cy): fine vertex (cx f, cy f).
 [[nodiscard]] float field_at_cell(const GroundField& field, int cx, int cy);
 
@@ -131,7 +184,7 @@ struct HudWorld {
 
 // The key line under it.
 inline constexpr const char* HUD_KEYS =
-    "WASD move, E/Q up/down, Ctrl fast, wheel speed, R start, T trees, G ground, J detail, H hide, K textures, L light, V models, C cover, F fog, X corruption, P quality";
+    "WASD move, E/Q up/down, Ctrl fast, wheel speed, R start, T trees, G ground, J detail, H hide, K textures, L light, V models, C cover, F fog, X corruption, P quality, O water";
 // The mouse line under it (Paul, 2026-11-29).
 inline constexpr const char* HUD_MOUSE =
     "mouse looks (Esc frees the cursor, a click in the view captures it); hold the right button and left-click to show what is under the pointer";

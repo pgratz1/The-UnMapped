@@ -375,6 +375,16 @@ std::array<float, 2> lod_dither_switch(int slot, int lod) noexcept {
     return s;
 }
 
+std::array<float, 2> lod_tile_switch(int slot, int lod) noexcept {
+    return lod < LOD_TILES ? lod_switch(slot, lod) : lod_dither_switch(slot, lod);
+}
+
+std::array<float, 2> lod_tile_node_range(float in_m, float out_m, float slack) noexcept {
+    const float lo = 1.0f - 0.5f * LOD_SPREAD;
+    const float hi = 1.0f + 0.5f * LOD_SPREAD;
+    return {in_m > 0.0f ? std::max(0.0f, in_m * lo * (1.0f - LOD_SOFT) - slack) : 0.0f, out_m > 0.0f ? out_m * hi * (1.0f + LOD_SOFT) + slack : 0.0f};
+}
+
 double species_box_top() noexcept {
     double top = 0.0;
     for (std::size_t i = 0; i < V3D08_HEIGHT_M.size(); ++i) {
@@ -686,7 +696,7 @@ std::optional<ModelManifest> parse_model_manifest(std::string_view text, std::st
                                       "prep_version", "crown_rgb", "bark_rgb", "set", "statement", "statement_date",
                                       "statement_note", "textures", "source_file", "file", "texture_source", "variant", "weight",
                                       "materials", "group", "cells", "title", "author", "author_url", "attribution", "changes",
-                                      "licence_source", "modified", "ai_generated", "tint"},
+                                      "licence_source", "modified", "ai_generated", "tint", "ground_line_cm"},
                                  where)
                    : r.keys_only(*t, {"name", "slot", "cover", "kind", "source", "page", "licence", "fetched", "height_m", "tris",
                                       "prep_version", "crown_rgb", "bark_rgb", "set", "statement", "statement_date",
@@ -743,6 +753,14 @@ std::optional<ModelManifest> parse_model_manifest(std::string_view text, std::st
                 a.cells = static_cast<int>(cells);
                 if (t->get("tint") != nullptr && !r.rgb(*t, "tint", a.tint, where)) {
                     return std::nullopt;
+                }
+                if (t->get("ground_line_cm") != nullptr) {
+                    std::int64_t g = -1;
+                    if (!r.integer(*t, "ground_line_cm", g, where) || g < 0 || g > 200) {
+                        r.fail(where + ": ground_line_cm must be a whole number from 0 to 200");
+                        return std::nullopt;
+                    }
+                    a.ground_line_cm = static_cast<int>(g);
                 }
                 if (const auto* flag = t->get("modified")) {
                     const auto b = flag->value<bool>();
@@ -1835,7 +1853,7 @@ bool varied_slot(int slot) noexcept {
     return k == DEAD_KIND || k == STUMP_KIND || k == 4;
 }
 
-void instance_floats(const Instance& in, int slot, std::uint8_t tint_mode, float alpha, float* p) noexcept {
+void instance_floats(const Instance& in, int slot, std::uint8_t tint_mode, float alpha, float* p, float foot_r) noexcept {
     const float s = static_cast<float>(in.scale_pm) / 1000.0f;
     float yaw = static_cast<float>(in.yaw1024) * (6.28318530717958647692f / 1024.0f);
     const float v = static_cast<float>(200 + static_cast<int>(in.tint) * 55 / 255) / 255.0f;
@@ -1892,7 +1910,7 @@ void instance_floats(const Instance& in, int slot, std::uint8_t tint_mode, float
     p[4] = m[1][0];
     p[5] = m[1][1];
     p[6] = m[1][2];
-    p[7] = in.y;
+    p[7] = foot_r >= 0.0f ? in.drawn - foot_sink_r(foot_r * std::max(std::abs(sx), std::abs(sz)), in.slope) : in.y;
     p[8] = m[2][0];
     p[9] = m[2][1];
     p[10] = m[2][2];
@@ -1901,6 +1919,25 @@ void instance_floats(const Instance& in, int slot, std::uint8_t tint_mode, float
     p[13] = rgb[1];
     p[14] = rgb[2];
     p[15] = alpha;
+}
+
+float settle_foot(const GroundField& field, const float* f, std::span<const std::array<float, 3>> foot0,
+                  std::span<const std::array<float, 3>> foot1, float foot_radius, float drawn,
+                  std::span<const std::array<float, 3>> ring, float lift) noexcept {
+    float max_sink = foot_sink_r(foot_radius * std::hypot(f[0], f[8]), FOOT_SLOPE_MAX) + FOOT_CURVE_M;
+    if (!ring.empty() && lift > 0.0f) {
+        max_sink += lift * std::sqrt(f[1] * f[1] + f[5] * f[5] + f[9] * f[9]);
+    }
+    float need = 0.0f;
+    for (const std::span<const std::array<float, 3>> foot : {foot0, foot1, ring}) {
+        for (const auto& q : foot) {
+            const float px = f[0] * q[0] + f[1] * q[1] + f[2] * q[2] + f[3];
+            const float py = f[4] * q[0] + f[5] * q[1] + f[6] * q[2];
+            const float pz = f[8] * q[0] + f[9] * q[1] + f[10] * q[2] + f[11];
+            need = std::max(need, drawn + py - ground_drawn(field, px, pz));
+        }
+    }
+    return drawn - std::min(need, max_sink);
 }
 
 int cap_group(int slot) noexcept {

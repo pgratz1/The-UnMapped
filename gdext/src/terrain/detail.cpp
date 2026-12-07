@@ -1,7 +1,9 @@
 #include "terrain/detail.hpp"
+#include "terrain/water.hpp"
 #include "terrain/texture_set.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -905,6 +907,24 @@ void build_detail_band(const DetailPlan& p, int y0, int y1, std::span<float> hei
             rows[at(v, x, y - r0)] = static_cast<std::int32_t>(field_mm(p, x, y));
         }
     }
+    std::vector<std::int32_t> raw;
+    if (p.water != nullptr) {
+        // V3D-12 3.6: the carved field; the wet band reads the uncarved one.
+        if (maps) {
+            raw = rows;
+        }
+        const auto c0 = std::chrono::steady_clock::now();
+        for (int y = r0; y < r1; ++y) {
+            for (int x = 0; x < v; ++x) {
+                std::int32_t& h = rows[at(v, x, y - r0)];
+                h = static_cast<std::int32_t>(p.water->carve_mm(p.water->vertex_mm(x, y), h));
+            }
+        }
+        if (p.carve_usec != nullptr) {
+            const auto us = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - c0).count();
+            p.carve_usec->fetch_add(static_cast<std::uint64_t>(us), std::memory_order_relaxed);
+        }
+    }
     for (int y = y0; y < y1; ++y) {
         for (int x = 0; x < v; ++x) {
             heights[at(v, x, y)] = static_cast<float>(rows[at(v, x, y - r0)]) / 1000.0f;
@@ -940,6 +960,10 @@ void build_detail_band(const DetailPlan& p, int y0, int y1, std::span<float> hei
                 for (std::size_t ch = 0; ch < 4; ++ch) {
                     colour[4 * k + ch] = rgba[ch];
                 }
+            }
+            if (p.water != nullptr) {
+                apply_water_ground(*p.water, x, y, raw[at(v, x, y - r0)], control.empty() ? nullptr : &control[k],
+                                   colour.empty() ? nullptr : &colour[4 * k]);
             }
         }
     }

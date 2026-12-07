@@ -155,6 +155,50 @@ inline constexpr float LOD_DITHER_MIN = 60.0f;
 // The switch the shader dithers: lod_switch with each side below
 // LOD_DITHER_MIN set to 0 (the node's range switches there).
 [[nodiscard]] std::array<float, 2> lod_dither_switch(int slot, int lod) noexcept;
+// Headset feedback 2 (K): Godot measures a node's visibility range from the
+// camera to the centre of the node's box, not to the box, so a hard switch
+// per 64 m tile drew a tile's LOD 0 (in vr the only tree shadow casters)
+// only once the camera came within 15 to 20 m of the tile's centre: tree
+// shadows came on and off a tile at a time. LOD 0 and 1 of a model slot are
+// drawn in tiles and switch per instance in the shader at every distance:
+// lod_tile_switch is lod_switch for LOD 0 and 1 (lod_dither_switch above),
+// and a tile node's range is lod_tile_node_range (lod_node_range widened on
+// both sides at every distance).
+inline constexpr int LOD_TILES = 2;
+[[nodiscard]] std::array<float, 2> lod_tile_switch(int slot, int lod) noexcept;
+[[nodiscard]] std::array<float, 2> lod_tile_node_range(float in_m, float out_m, float slack) noexcept;
+// The tiles per side of a near cell for LOD `lod` (< LOD_TILES): LOD 0 in
+// 32 m tiles, so that its widened range draws LOD 0 over about twice the
+// area its instances need; LOD 1 in 64 m tiles as before.
+[[nodiscard]] constexpr int lod_tiles_per_side(int lod) noexcept { return lod == 0 ? 8 : 4; }
+
+// Headset feedback 3 (P): an impostor's cards chosen by view angle. e is the
+// elevation of the line from the camera (unmapped_camera, the head centre,
+// so both eyes agree) down to the instance's centre: 0 at the horizon, 90
+// looking straight down. The top (horizontal) card is drawn on a fraction
+// top of its pixels, 0 at or below TOP_HIDE and 1 at or above TOP_FULL; the
+// side (vertical) cards on a fraction side, 1 at or below SIDE_FULL and 0 at
+// or above SIDE_HIDE; linear between, by a screen-door dither. The two bands
+// do not overlap, so top + side >= 1 at every angle: the top card keeps a
+// pixel where t < top, the sides where t >= 1 - side, and every t is kept by
+// one. The shadow pass draws the side cards only, at every angle. The
+// class shader holds the same rule (impostor_class_shader_code).
+inline constexpr float IMPOSTOR_TOP_HIDE_DEG = 12.0f;
+inline constexpr float IMPOSTOR_TOP_FULL_DEG = 30.0f;
+inline constexpr float IMPOSTOR_SIDE_FULL_DEG = 55.0f;
+inline constexpr float IMPOSTOR_SIDE_HIDE_DEG = 75.0f;
+struct ImpostorCardWeights {
+    float top = 0.0f;
+    float side = 1.0f;
+};
+[[nodiscard]] constexpr ImpostorCardWeights impostor_card_weights(float elevation_deg) noexcept {
+    const auto ramp = [](float a, float b, float x) {
+        const float t = (x - a) / (b - a);
+        return t < 0.0f ? 0.0f : t > 1.0f ? 1.0f : t;
+    };
+    return {ramp(IMPOSTOR_TOP_HIDE_DEG, IMPOSTOR_TOP_FULL_DEG, elevation_deg),
+            1.0f - ramp(IMPOSTOR_SIDE_FULL_DEG, IMPOSTOR_SIDE_HIDE_DEG, elevation_deg)};
+}
 
 // --- 7.6 WOODLAND ------------------------------------------------------------------------
 
@@ -254,6 +298,10 @@ struct ModelAsset {
     std::optional<bool> ai_generated;
     // As built (dead derivatives): a linear per-channel bark tint, 1 by default.
     std::array<double, 3> tint = {1.0, 1.0, 1.0};
+    // Headset feedback 3 (L): the ground line in cm above the lowest bark
+    // point at the slot's size, overriding model_ground_line; 0 no roots,
+    // -1 (absent) derived from the mesh.
+    int ground_line_cm = -1;
     [[nodiscard]] const ModelFile* file(ModelRole role) const noexcept;
     [[nodiscard]] bool is_woodland() const noexcept { return licence == "author-statement"; }
     [[nodiscard]] bool is_by() const noexcept { return licence.starts_with("CC-BY-"); }
@@ -435,7 +483,25 @@ inline constexpr int DEAD_TINT_PM = 100;
 [[nodiscard]] bool varied_slot(int slot) noexcept;
 // 16 floats (the 3 x 4 rows, then RGBA with A = alpha) for an instance drawn
 // as `slot`; tint_mode as instance_buffer.
-void instance_floats(const Instance& in, int slot, std::uint8_t tint_mode, float alpha, float* out16) noexcept;
+// foot_r >= 0 (headset feedback 2): the model's foot radius at scale 1 (root
+// flare included); Y is then the drawn ground less foot_sink_r of it at the
+// instance's horizontal scale, instead of Instance::y.
+void instance_floats(const Instance& in, int slot, std::uint8_t tint_mode, float alpha, float* out16, float foot_r = -1.0f) noexcept;
+// Headset feedback 2: Y for the 16 floats f of an instance whose model's foot
+// points (model space, the lowest of each direction; LOD 0 and 1) are feet:
+// the drawn ground at the origin less the least sink that puts every foot
+// point at or under the drawn ground at its own place, at most the sink of
+// foot_radius (model space) on a 35 degree slope plus FOOT_CURVE_M (ground
+// bent under the foot); f[7] is not read.
+inline constexpr float FOOT_CURVE_M = 0.25f;
+// Headset feedback 3 (L): a model with a root flare (model_ground_line)
+// also puts every point of its ground line's ring at or under the drawn
+// ground, so on level ground the roots are buried to the line; the cap grows
+// by the line's lift times the instance's vertical scale. With no ring and
+// lift 0 the result is as before.
+[[nodiscard]] float settle_foot(const GroundField& field, const float* f, std::span<const std::array<float, 3>> foot0,
+                                std::span<const std::array<float, 3>> foot1, float foot_radius, float drawn,
+                                std::span<const std::array<float, 3>> ring = {}, float lift = 0.0f) noexcept;
 
 // One weighted draw of 5.3: the first entry whose running sum exceeds
 // (r x total) >> 32, entries in the given order; -1 when the total is 0.

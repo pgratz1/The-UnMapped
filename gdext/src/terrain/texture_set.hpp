@@ -43,6 +43,11 @@ struct TextureSlot {
 // 3.1 as built (with the substitutions recorded in the manifest), by id.
 extern const std::array<TextureSlot, GROUND_TYPE_COUNT> TEXTURE_SLOTS;
 
+// Terrain3D's UV scale of control-map scale bits 0 (main.glsl DECODE_SCALE).
+inline constexpr float TERRAIN3D_CONTROL_UV = 0.5f;
+// The texture asset's uv_scale that repeats the slot every uv_m metres.
+[[nodiscard]] constexpr float slot_uv_scale(const TextureSlot& slot) noexcept { return 1.0f / (slot.uv_m * TERRAIN3D_CONTROL_UV); }
+
 // --- 4.2 Manifest -----------------------------------------------------------------------
 
 inline constexpr std::uint64_t MAX_FILE_BYTES = 50ull * 1024ull * 1024ull;  // 50 MiB

@@ -33,6 +33,7 @@
 #include "terrain/terrain_preview.hpp"
 #include "terrain/texture_set.hpp"
 #include "terrain/vegetation.hpp"
+#include "terrain/vr_move.hpp"
 
 namespace unmapped {
 
@@ -202,6 +203,149 @@ std::uint32_t own_control(const terrain::DetailPlan& p, const std::vector<float>
         }
     }
     return (static_cast<std::uint32_t>(k1) << 27) | (overlay << 22) | (static_cast<std::uint32_t>(blend) << 14);
+}
+
+// V3D-11 headset feedback 1, T109: the ground the VR rig stands on against
+// the surface Terrain3D draws. Terrain3D's heights are read back at every
+// fine vertex of a square of 2 HALF_M around the forest start and
+// triangulated as its LOD 0 mesher does (terrain_3d_mesher.cpp: "standard"
+// grids, every quad split from (i, j) to (i + 1, j + 1)); the rig's height
+// (ground_drawn, and the former ground_top) is compared on a 0.5 m grid, and
+// the steps between samples 0.25 m apart along eight lines where the drawn
+// slope is gentle. Printed as well: what the walker met before the clipmap
+// followed the head (a coarse estimate: the 2^k-subsampled grid of LOD k,
+// target left at the start) and the origin's smoothing lag on these lines.
+void run_ground_follow_check(TerrainPreview& preview, godot::Object* data, TerrainChecker& c) {
+    const terrain::GroundField& field = preview.scene().field;
+    const terrain::Layout& fl = field.layout;
+    const float sp = fl.spacing;
+    constexpr float HALF_M = 300.0f;
+    const terrain::FlyState fs = preview.forest_start();
+    // The vertex square read back.
+    const terrain::CellHit c0 = terrain::world_to_cell(fl, fs.x - HALF_M, fs.z - HALF_M);
+    const int x0 = std::clamp(c0.x - 2, 0, fl.n - 2);
+    const int y0 = std::clamp(c0.y - 2, 0, fl.n - 2);
+    const int m = std::min(static_cast<int>(2.0f * HALF_M / sp) + 6, std::min(fl.n - x0, fl.n - y0));
+    std::vector<float> t3d(static_cast<std::size_t>(m) * static_cast<std::size_t>(m));
+    for (int y = 0; y < m; ++y) {
+        for (int x = 0; x < m; ++x) {
+            const terrain::Vec2 w = terrain::cell_to_world(fl, x0 + x, y0 + y);
+            t3d[static_cast<std::size_t>(y) * static_cast<std::size_t>(m) + static_cast<std::size_t>(x)] =
+                static_cast<float>(static_cast<double>(data->call("get_height", godot::Vector3(w.x, 0.0f, w.z))));
+        }
+    }
+    const float half = static_cast<float>(fl.n / 2);
+    // Terrain3D's LOD 0 surface from the read-back heights; NaN outside.
+    auto drawn = [&](float X, float Z) -> float {
+        const float u = X / sp + half - static_cast<float>(x0);
+        const float v = Z / sp + half - static_cast<float>(y0);
+        const int i = static_cast<int>(std::floor(u));
+        const int j = static_cast<int>(std::floor(v));
+        if (i < 0 || j < 0 || i + 1 >= m || j + 1 >= m) {
+            return std::nanf("");
+        }
+        const float fu = u - static_cast<float>(i);
+        const float fv = v - static_cast<float>(j);
+        auto h = [&](int a, int b) { return t3d[static_cast<std::size_t>(b) * static_cast<std::size_t>(m) + static_cast<std::size_t>(a)]; };
+        const float h00 = h(i, j), h10 = h(i + 1, j), h01 = h(i, j + 1), h11 = h(i + 1, j + 1);
+        if (fu >= fv) {  // triangle (i,j) (i+1,j) (i+1,j+1)
+            return h00 + fu * (h10 - h00) + fv * (h11 - h10);
+        }
+        return h00 + fv * (h01 - h00) + fu * (h11 - h01);  // triangle (i,j) (i,j+1) (i+1,j+1)
+    };
+    // The LOD k estimate with the clipmap left at the start (mesh_size 48:
+    // LOD 0 reaches 96 vertices from the target, LOD k 96 2^k).
+    auto lod_surface = [&](float X, float Z, int k) -> float {
+        if (k == 0) {
+            return drawn(X, Z);
+        }
+        const float st = static_cast<float>(1 << k);
+        const float u = (X / sp + half) / st;
+        const float v = (Z / sp + half) / st;
+        const int i = static_cast<int>(std::floor(u));
+        const int j = static_cast<int>(std::floor(v));
+        const float fu = u - static_cast<float>(i);
+        const float fv = v - static_cast<float>(j);
+        auto h = [&](int a, int b) {
+            const terrain::Vec2 w = terrain::cell_to_world(fl, std::clamp(static_cast<int>(static_cast<float>(a) * st), 0, fl.n - 1),
+                                                           std::clamp(static_cast<int>(static_cast<float>(b) * st), 0, fl.n - 1));
+            return terrain::ground_drawn(field, w.x, w.z);
+        };
+        const float h00 = h(i, j), h10 = h(i + 1, j), h01 = h(i, j + 1), h11 = h(i + 1, j + 1);
+        return (h00 + (h10 - h00) * fu) * (1.0f - fv) + (h01 + (h11 - h01) * fu) * fv;
+    };
+    // The level k whose ring holds the point and its geomorph towards k + 1
+    // (main.glsl: smoothstep of (d / 2^k - 52) / 44 vertices, mesh_size 48).
+    auto lod_estimate = [&](float X, float Z) -> float {
+        const float cheb = std::max(std::abs(X - fs.x), std::abs(Z - fs.z)) / sp;
+        int k = 0;
+        while (cheb > 96.0f * static_cast<float>(1 << k) && k < 6) {
+            ++k;
+        }
+        const float t = std::clamp((cheb / static_cast<float>(1 << k) - 52.0f) / 44.0f, 0.0f, 1.0f);
+        const float lerp = t * t * (3.0f - 2.0f * t);
+        const float a = lod_surface(X, Z, k);
+        return lerp > 0.0f ? a + (lod_surface(X, Z, k + 1) - a) * lerp : a;
+    };
+    double worst_new = 0.0, worst_old = 0.0, worst_lod = 0.0;
+    std::uint64_t samples = 0;
+    for (float dz = -HALF_M; dz <= HALF_M; dz += 0.5f) {
+        for (float dx = -HALF_M; dx <= HALF_M; dx += 0.5f) {
+            const float X = fs.x + dx;
+            const float Z = fs.z + dz;
+            const float d = drawn(X, Z);
+            if (std::isnan(d) || d <= 0.0f) {
+                continue;  // outside the read-back square, or sea
+            }
+            ++samples;
+            worst_new = std::max(worst_new, static_cast<double>(std::abs(terrain::ground_drawn(field, X, Z) - d)));
+            worst_old = std::max(worst_old, static_cast<double>(terrain::ground_top(field, X, Z) - d));
+            if ((samples & 15u) == 0) {
+                worst_lod = std::max(worst_lod, static_cast<double>(std::abs(lod_estimate(X, Z) - d)));
+            }
+        }
+    }
+    // Steps along eight lines through the start (0.25 m apart, drawn slope
+    // under 20 %), and the smoothing lag of follow_ground at walk and run.
+    double step_new = 0.0, step_old = 0.0, lag_walk = 0.0, lag_run = 0.0;
+    for (int a = 0; a < 8; ++a) {
+        const double ang = static_cast<double>(a) * 0.392699 + 0.1;
+        const float ux = static_cast<float>(std::cos(ang));
+        const float uz = static_cast<float>(std::sin(ang));
+        float pn = 0.0f, po = 0.0f, pd = 0.0f;
+        bool first = true;
+        for (float t = -HALF_M + 1.0f; t <= HALF_M - 1.0f; t += 0.25f) {
+            const float X = fs.x + ux * t, Z = fs.z + uz * t;
+            const float d = drawn(X, Z);
+            const float n = terrain::ground_drawn(field, X, Z);
+            const float o = terrain::ground_top(field, X, Z);
+            if (!first && !std::isnan(d) && !std::isnan(pd) && d > 0.0f && std::abs(d - pd) < 0.05f) {
+                step_new = std::max(step_new, static_cast<double>(std::abs(n - pn)));
+                step_old = std::max(step_old, static_cast<double>(std::abs(o - po)));
+            }
+            pn = n, po = o, pd = d;
+            first = false;
+        }
+        for (const double speed : {terrain::VR_WALK_MPS, terrain::VR_RUN_MPS}) {
+            const double dt = 1.0 / 90.0;
+            double y = static_cast<double>(terrain::ground_drawn(field, fs.x - ux * (HALF_M - 1.0f), fs.z - uz * (HALF_M - 1.0f)));
+            double lag = 0.0;
+            for (double t = -static_cast<double>(HALF_M) + 1.0; t <= static_cast<double>(HALF_M) - 1.0; t += speed * dt) {
+                const double g = static_cast<double>(terrain::ground_drawn(field, fs.x + ux * static_cast<float>(t), fs.z + uz * static_cast<float>(t)));
+                y = terrain::follow_ground(y, g, dt);
+                lag = std::max(lag, std::abs(y - g));
+            }
+            (speed == terrain::VR_WALK_MPS ? lag_walk : lag_run) = std::max(speed == terrain::VR_WALK_MPS ? lag_walk : lag_run, lag);
+        }
+    }
+    auto cm = [](double v) { return godot::String::num(v * 100.0, 1); };
+    TerrainChecker::info("T109 ground follow at the forest start (" + godot::String::num_int64(static_cast<int64_t>(samples)) +
+                         " land samples, spacing " + godot::String::num(static_cast<double>(sp)) + " m): rig - drawn worst " + cm(worst_new) +
+                         " cm (ground_top before: up to " + cm(worst_old) + " cm above; clipmap left at the start: about " +
+                         cm(worst_lod) + " cm); steps at 0.25 m on gentle ground " + cm(step_new) + " cm (before " + cm(step_old) +
+                         " cm); smoothing lag walk " + cm(lag_walk) + " cm, run " + cm(lag_run) + " cm");
+    c.check(samples > 0 && worst_new < 0.05 && step_new < 0.05,
+            "T109 the VR rig's ground equals Terrain3D's drawn LOD 0 surface within 5 cm, no step over 5 cm at 0.25 m on gentle ground");
 }
 
 }  // namespace
@@ -418,6 +562,7 @@ void run_detail_checks(TerrainPreview& preview, const TerrainCheckOptions& optio
                 }
                 c.check(bad == 0, "T42 get_height at " + num(pts.size()) + " fine vertices equals the field within 0.001 m (worst " +
                                       godot::String::num(static_cast<double>(worst), 4) + ")");
+                run_ground_follow_check(preview, data, c);
             }
         }
 
@@ -585,13 +730,13 @@ void run_detail_checks(TerrainPreview& preview, const TerrainCheckOptions& optio
                                a[i].scale_pm == b[i].scale_pm && a[i].tint == b[i].tint)
                                   ? 0u
                                   : 1u;
-                    ybad += a[i].y == terrain::ground_height(field, a[i].x, a[i].z) ? 0u : 1u;
+                    ybad += a[i].y == terrain::foot_y(field, static_cast<int>(k), a[i].scale_pm, a[i].x, a[i].z) ? 0u : 1u;
                 }
             }
             c.check(differ == 0 && ybad == 0 && coarse.threshold == scene.far_threshold &&
                         coarse.far_candidates == scene.far_candidates,
                     "T45 far tier: X, Z, yaw, scale, tint, T and S_far equal the 16 m placement (" + num(differ) +
-                        " differ), Y on ground_height of the field (" + num(ybad) + " differ)");
+                        " differ), Y on foot_y of the field (" + num(ybad) + " differ)");
             // Near cells: counts equal at 16 cells.
             const int m = n / 16;
             std::size_t cell_bad = 0;

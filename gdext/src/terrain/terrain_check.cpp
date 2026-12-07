@@ -195,6 +195,17 @@ int run_terrain_check(TerrainPreview& preview, const TerrainCheckOptions& option
     const int n = own.n;
     const std::size_t cells = static_cast<std::size_t>(n) * static_cast<std::size_t>(n);
     const terrain::Layout& layout = *scene.layout;
+    if (water_run(preview)) {
+        run_water_checks(preview, options, c);  // V3D-12 part 2
+        godot::UtilityFunctions::print(c.all ? "UNMAPPED-TERRAIN-CHECK: PASS" : "UNMAPPED-TERRAIN-CHECK: FAIL");
+        return c.all ? 0 : 1;
+    }
+    run_water_v3d11_check(preview, c);  // V3D-12 T120
+    if (relief_run(preview)) {
+        run_relief_check(preview, options, c);
+        godot::UtilityFunctions::print(c.all ? "UNMAPPED-TERRAIN-CHECK: PASS" : "UNMAPPED-TERRAIN-CHECK: FAIL");
+        return c.all ? 0 : 1;
+    }
     if (markers_only_run(preview)) {
         // V3D-05 12.2: --year and --at-marker runs check the markers only.
         run_marker_checks(preview, options, c);

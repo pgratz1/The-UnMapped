@@ -15,6 +15,7 @@
 
 #include "terrain/ground.hpp"
 #include "terrain/terrain_data.hpp"
+#include "terrain/water.hpp"
 
 namespace unmapped::terrain {
 
@@ -77,6 +78,10 @@ struct Instance {
     // read only by the species choice.
     std::uint8_t ground = 0;
     std::uint64_t hash = 0;
+    // Headset feedback 2: the drawn ground at (x, z) and its slope (rise per
+    // metre), from which instance_floats sinks a model by its own foot.
+    float drawn = 0.0f;
+    float slope = 0.0f;
     // V3D-08 second tuning round: the instance's place, read only by the
     // species choice (species_draw_at), all from its terrain cell: the
     // elevation (dm), how much the cell faces north (0 to 255: the uphill
@@ -105,6 +110,7 @@ struct InstancePlace {
     std::uint32_t stand = 0;
 };
 struct VegetationInputs;
+struct RockExclusion;
 [[nodiscard]] InstancePlace instance_place(const VegetationInputs& in, int x, int y);
 
 struct Placement {
@@ -151,6 +157,17 @@ struct VegetationInputs {
     // V3D-06 10: when set, Y = ground_height on this field (heights above
     // then only sizes the inputs); null: ground_low on heights, as before.
     const GroundField* ground = nullptr;
+    // Headset feedback 3 (O): when set, a tree, snag or shrub candidate whose
+    // trunk would stand inside a boulder's footprint (widened by
+    // TREE_ROCK_MARGIN_M at its scale) is left out: the plant gives way to
+    // the boulder (rock_footprint.hpp). Null: none left out.
+    const RockExclusion* rocks = nullptr;
+    // V3D-12 4.3: when set, a candidate the water filter drops is left out
+    // (trees, shrubs and snags by the tree rule, reed clumps by the reed
+    // rule); null: none. river_cells: river cells (water 1) admit candidates
+    // (the filter keeps them out of the water).
+    const WaterFilter* water_filter = nullptr;
+    bool river_cells = false;
 };
 
 // 6.4's candidates of terrain cells x0 <= x < x1, y0 <= y < y1 (clamped to
@@ -189,5 +206,80 @@ struct FarTier {
 // component) then RGBA. tint_mode 0 grey (v, v, v), 1 the tier colours
 // (v, 0.45 v, 0.45 v).
 [[nodiscard]] std::vector<float> instance_buffer(std::span<const Instance> instances, std::uint8_t tint_mode);
+
+// Headset feedback 2 (trees above the ground on slopes): an instance on the
+// field stands on the drawn surface (ground_drawn), sunk by its foot's
+// radius (root flare included) times its scale times the drawn slope, the
+// slope taken at most FOOT_SLOPE_MAX (35 degrees), so that the downhill side
+// of the foot is not in the air on slopes up to 35 degrees. With a model
+// (instance_floats with the variant's foot radius) the radius is the
+// model's; Instance::y (placeholders, the V3D-08 look, the pick) uses the
+// kind's FOOT_RADIUS_M. Every tier of a model reads instance_floats, so the
+// near models, the impostor cards and the far tier stand alike.
+inline constexpr float FOOT_SLOPE_MAX = 0.7002f;  // tan 35 degrees
+inline constexpr std::array<float, VEGETATION_KINDS> FOOT_RADIUS_M = {1.5f, 1.5f, 0.3f, 0.0f, 1.0f};
+// radius_m: at the instance's scale.
+[[nodiscard]] float foot_sink_r(float radius_m, float slope) noexcept;
+[[nodiscard]] float foot_sink(int kind, std::uint16_t scale_pm, float slope) noexcept;
+// The instance's Y on the field: ground_drawn less foot_sink.
+[[nodiscard]] float foot_y(const GroundField& field, int kind, std::uint16_t scale_pm, float X, float Z);
+
+// The foot of a model (x, y, z, Y up), for measuring: of the points within
+// FOOT_BAND_M of the lowest, the lowest in each of FOOT_BINS directions about
+// the vertical axis (empty directions left out), in direction order.
+inline constexpr int FOOT_BINS = 16;
+inline constexpr float FOOT_BAND_M = 0.1f;
+[[nodiscard]] std::vector<std::array<float, 3>> model_foot(std::span<const std::array<float, 3>> points);
+
+// Headset feedback 3 (item L, trees with roots set too high): a model with
+// modelled roots stands with its ground line, where the roots meet the
+// trunk, at the drawn ground, so the roots are buried and only their tops
+// show. model_ground_line reads it from the bark (`points`, the
+// lower_surface_points of LOD 0, model space, Y up) in horizontal slices of
+// ROOT_SLICE_M: each slice's footprint is the median, over FOOT_BINS
+// directions about the slice's own centre, of the farthest point (a slice
+// with fewer than 8 points or directions is not judged); the trunk's is the
+// least footprint in the reference band (the lower of 1.3 m and 12 % of the
+// height to the lower of 2.0 m and 20 %). The line is the top of the
+// highest slice below the band (and below ROOT_LIFT_MAX_M) wider than
+// ROOT_TRUNK_RATIO times the trunk, where the roots have merged into it;
+// the model stands ROOT_EXPOSE of that height deep, so the roots' tops
+// show above the ground. A model has roots when the line is at
+// least two slices up, the widest slice under it is at least
+// ROOT_FLARE_MIN times the trunk, and (with `vertices`, LOD 0's own
+// vertices) there are at least ROOT_DETAIL_MIN times as many vertices per
+// metre of height under the line as in the reference band: roots are
+// modelled detail, where a tapering trunk of rings (the LOLIPOP oaks and
+// maples) is not. lift 0 and no ring: no roots, the model stands as before.
+// ring: the trunk's outline at the line, the farthest point in each
+// direction within half a slice of it (model coordinates).
+inline constexpr float ROOT_SLICE_M = 0.05f;
+inline constexpr float ROOT_FLARE_MIN = 1.6f;
+inline constexpr float ROOT_TRUNK_RATIO = 1.4f;
+inline constexpr float ROOT_LIFT_MAX_M = 1.0f;
+inline constexpr float ROOT_DETAIL_MIN = 3.0f;
+inline constexpr float ROOT_EXPOSE = 0.8f;
+struct GroundLine {
+    float lift = 0.0f;     // m above the lowest point: ROOT_EXPOSE x the line
+    float base_r = 0.0f;   // the widest slice footprint under the line (diagnosis)
+    float trunk_r = 0.0f;  // the trunk's footprint (diagnosis)
+    float detail = 0.0f;   // the vertex density ratio (diagnosis; 0 untested)
+    std::vector<std::array<float, 3>> ring;
+};
+[[nodiscard]] GroundLine model_ground_line(std::span<const std::array<float, 3>> points,
+                                           std::span<const std::array<float, 3>> vertices = {});
+// The line at a given lift (a manifest's override): the ring at lo + lift;
+// lift <= 0 gives no line.
+[[nodiscard]] GroundLine ground_line_at(std::span<const std::array<float, 3>> points, float lift);
+// The points model_ground_line reads of a triangle mesh (indices in threes;
+// empty: the vertices in threes): its vertices and, for every triangle with
+// a vertex within `height` of the lowest vertex, points along its edges at
+// most `step` apart, so a slice of a coarse trunk still holds its outline.
+inline constexpr float ROOT_SAMPLE_HEIGHT_M = 2.6f;
+inline constexpr float ROOT_SAMPLE_STEP_M = 0.03f;
+[[nodiscard]] std::vector<std::array<float, 3>> lower_surface_points(std::span<const std::array<float, 3>> vertices,
+                                                                     std::span<const std::int32_t> indices,
+                                                                     float height = ROOT_SAMPLE_HEIGHT_M,
+                                                                     float step = ROOT_SAMPLE_STEP_M);
 
 }  // namespace unmapped::terrain
