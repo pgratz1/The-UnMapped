@@ -282,3 +282,20 @@ kinds 136 to 141 in the browser's group table, the seat fill (80, 110, 170) amon
   carry until 3031 with event 930), so the cult ends "its realms fell" dated 3030 after its temples were already
   suppressed in 3031. P5-08 6 (a realm's end) says the temples end with code 7 and that event. Reproduce: the
   test, or `p5_11a_followups_reference` world case `artifacts-small-a-1-512` through `fa_04_serve.py`.
+- **Stale check, both sides** (`worldgen-tests-slow-alliances`, P5-04a 16 item 13 on civs4 seed 6 at 1024): `4.2:
+  e3078 motive 1 against f2 700`. The refusal's ally c6 has the war row of c24's declaration (closed by e3082, after
+  the refusal's id) and the row of c28's `vassal_joined_war` against it; the check counts busy wars from the rows
+  open at the event id, while the rule (C++ and the reference's simulation, which agree: the replay finds no
+  difference) counts the wars open in the conflict state when the call is judged. `p5_04_alliances_reference.py
+  check-world` flags the same event (and its reader check still refuses site kinds above 4). Left for the lead: the
+  check (`p5_04a_checks.hpp` `open_wars_at`, the reference's) should read the state, not loosened here.
+
+### Results
+
+| Check | Result |
+| --- | --- |
+| `ctest --preset linux-gcc-release` | 114 of 117 (four rounds); left: `worldgen-cli-tests-other` (`p0-worlds.txt`), `worldgen-tests-other` (the no-data world hashes), `worldgen-tests-artifacts-p511a-property-a` (the pantheon defect above) |
+| `ctest --preset linux-gcc-release-slow` | 32 of 34 in the run, then `-slow-history-report` passes after its witness; left: `-slow-alliances` (the stale check above). Slowest `-slow-relations` 852 s, `-slow-alliances` 772 s, `-slow-figures` 715 s |
+| `check-world --tuning shipped --replay` | 0 differences, 0 problems: default seeds 0 to 9 at 512 and 0 to 9 at 1024 |
+| report inputs (13) | equal to the C++ worlds table for table; C++ report equal to the reference's at both levels |
+| `fa_04_serve.py self-test`, `fa_04_orders_reference.py self-test`, determinism lint | 0 failures, 66 checks 0 failures, 0 findings |
