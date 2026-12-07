@@ -182,7 +182,8 @@ public:
     // is accepted as its former name), and (P5-08 11.1) "shrines" and
     // "temples" (temples and hidden sanctums), drawn only with "sites" on,
     // and (P5-11 11.2) "artifacts" (the artifacts in states 3 to 6 at their
-    // place), and (FA-03 13.4) "guild_houses" (drawn only with "sites" on);
+    // place), and (FA-03 13.4) "guild_houses" and (FA-04 14.4) "order_seats"
+    // (drawn only with "sites" on);
     // false for any other name or when not available.
     [[nodiscard]] bool get_marker_option(const godot::String& name) const;
     bool set_marker_option(const godot::String& name, bool on);
@@ -251,6 +252,21 @@ public:
     [[nodiscard]] godot::Array get_guilds() const;
     // FA-03: true when faction `id` is a guild (kind 2).
     [[nodiscard]] bool is_guild(int64_t id) const;
+    // FA-04 14.4: the orders founded by the current year (disbanded ones
+    // too), for the Factions tab's Orders section: Array of {target
+    // ("fa<id>"), id, name, charge (order_charge_word), state ("serving",
+    // "in exile", "keeping watch", "disbanded"), founder_target ("f<id>",
+    // empty for none), founder_name, founded_year, oath_target (the sworn
+    // row's b: "c<id>", "si<id>", "g<id>" or "ar<id>"; empty for none),
+    // oath_name, seat_target ("si<id>", empty when none at Y), seat_name,
+    // seat_town_target ("s<id>", empty for a wild seat), seat_town_name,
+    // serves_target ("c<id>", empty when none at Y), serves_name,
+    // master_target ("f<id>", empty when none at Y), master_name, chapters:
+    // Array of {target ("s<id>"), name} (Timeline::order_chapters_at)},
+    // ascending id.
+    [[nodiscard]] godot::Array get_orders() const;
+    // FA-04: true when faction `id` is a knightly order (kind 3).
+    [[nodiscard]] bool is_order(int64_t id) const;
     // god_block's and cult_block's lines, as get_civilization_block; empty
     // for an id the world lacks.
     [[nodiscard]] godot::Array get_god_block(int64_t god) const;

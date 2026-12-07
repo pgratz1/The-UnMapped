@@ -96,7 +96,7 @@ struct OrderCultureForms {
 // Counts for the calibration sweep: not stored in the world.
 struct OrdersStats {
     std::int64_t founded = 0, record = 0;
-    std::array<std::int64_t, 6> by_charge{};  // index charge
+    std::array<std::int64_t, 6> by_charge{};  // index charge - 1 (charges 1 to 6)
     std::array<std::int64_t, 3> by_fit{};
     std::array<std::int64_t, 3> fates{};      // 139 outcomes watch, exile, disbanded
     std::array<std::int64_t, 2> seats_lost{};  // 138 outcomes rebuilt, disbanded

@@ -64,6 +64,8 @@ std::string marker_glyph_name(worldgen::inspect::GlyphKey key) {
             return key.declining || key.capital ? std::string() : std::string("artifact");
         case worldgen::inspect::GLYPH_GUILD_HOUSE:  // FA-03 13.4
             return key.declining || key.capital ? std::string() : std::string("guild house");
+        case worldgen::inspect::GLYPH_ORDER_SEAT:  // FA-04 14.4
+            return key.declining || key.capital ? std::string() : std::string("order seat");
         default: break;
     }
     const std::string_view word = worldgen::history::settlement_kind_word(key.base);
@@ -91,7 +93,8 @@ std::optional<worldgen::inspect::GlyphKey> marker_glyph_key(std::string_view nam
     for (const std::uint8_t base : {GLYPH_RUIN, GLYPH_FADED, GLYPH_PASS, GLYPH_RING, worldgen::inspect::GLYPH_MINE,
                                     worldgen::inspect::GLYPH_TOWER, worldgen::inspect::GLYPH_SHRINE,
                                     worldgen::inspect::GLYPH_TEMPLE, worldgen::inspect::GLYPH_SANCTUM,
-                                    worldgen::inspect::GLYPH_ARTIFACT, worldgen::inspect::GLYPH_GUILD_HOUSE}) {
+                                    worldgen::inspect::GLYPH_ARTIFACT, worldgen::inspect::GLYPH_GUILD_HOUSE,
+                                    worldgen::inspect::GLYPH_ORDER_SEAT}) {
         if (name == marker_glyph_name(worldgen::inspect::GlyphKey{base, false, false})) {
             return worldgen::inspect::GlyphKey{base, false, false};
         }
@@ -400,6 +403,75 @@ std::string HistoryState::guilds_text(std::int64_t settlement) const {
         const std::string* name = history_->view.name(worldgen::history::EntityType::faction, g);
         text += (text.empty() ? ", guilds: " : ", ") +
                 (name != nullptr && !name->empty() ? *name : "guild " + std::to_string(g));
+    }
+    return text;
+}
+
+std::string HistoryState::faction_name(std::int64_t id, const char* fallback) const {
+    const std::string* name = loaded() ? history_->view.name(worldgen::history::EntityType::faction, id) : nullptr;
+    return name != nullptr && !name->empty() ? *name : std::string(fallback) + " " + std::to_string(id);
+}
+
+std::string HistoryState::order_state_at(std::int64_t id) const {
+    if (!loaded()) {
+        return {};
+    }
+    const worldgen::db::FactionRow* f = find_row(history_->tables.factions, id);
+    if (f == nullptr || f->kind != 3) {
+        return {};
+    }
+    if (f->ended_year && *f->ended_year <= year_) {
+        return "disbanded";
+    }
+    const std::int64_t serves = history_->timeline.order_serves_at(id, year_);
+    return serves == 0 ? "keeping watch" : serves == f->civ ? "serving" : "in exile";
+}
+
+std::string HistoryState::order_seat_text(std::int64_t site) const {
+    using worldgen::history::EntityType;
+    if (!loaded()) {
+        return {};
+    }
+    const worldgen::db::SiteRow* row = find_row(history_->tables.sites, site);
+    if (row == nullptr || row->kind != 9) {
+        return {};
+    }
+    const auto& timeline = history_->timeline;
+    std::int64_t order = 0;
+    for (const std::int64_t o : timeline.orders_at(year_)) {
+        if (timeline.order_seat_at(o, year_) == site) {
+            order = o;
+            break;
+        }
+    }
+    if (order == 0) {
+        if (const auto* origin = history_->view.event(row->origin_event)) {
+            for (const auto& p : origin->participants) {
+                if (p.entity_type == static_cast<std::int64_t>(EntityType::faction)) {
+                    order = p.entity_id;
+                    break;
+                }
+            }
+        }
+    }
+    std::string text = (row->name.empty() ? "site " + std::to_string(row->id) : row->name) + " (seat of " +
+                       faction_name(order, "order") + "), since " + std::to_string(row->origin_year);
+    if (row->ended_year && *row->ended_year <= year_) {
+        text += (row->ending == 9 ? ", taken in " : row->ending == 7 ? ", abandoned in " : ", ended in ") +
+                std::to_string(*row->ended_year);
+    } else if (order != 0 && order_state_at(order) == "keeping watch") {
+        text += ", keeping watch";
+    }
+    return text;
+}
+
+std::string HistoryState::orders_text(std::int64_t settlement) const {
+    if (!loaded() || settlement == 0) {
+        return {};
+    }
+    std::string text;
+    for (const std::int64_t o : history_->timeline.orders_in(settlement, year_)) {
+        text += (text.empty() ? ", orders: " : ", ") + faction_name(o, "order");
     }
     return text;
 }
