@@ -337,8 +337,8 @@ TEST_CASE("P3-06 3.3, 18.2, r10 20.17: the hist.conflict streams follow hist.peo
         "hist.figures.blight", "hist.figures.tower_name", "hist.names.person", "hist.names.book",
         "hist.monsters.hero_fall"};
     // P5-04a 3 (generator 0.28.0): hist.alliances.renew last
-    REQUIRE(at + 9 + p502.size() + p503.size() + p504.size() + p506.size() == names.size() - 56);   // FA-03a 2.2: two more last; FA-03 10.1: eight more last; FA-02 10.1: three more
-    CHECK(names[names.size() - 55] == "hist.alliances.renew");
+    REQUIRE(at + 9 + p502.size() + p503.size() + p504.size() + p506.size() == names.size() - 62);   // FA-04 11.1: six more last; FA-03a 2.2: two more last; FA-03 10.1: eight more last; FA-02 10.1: three more
+    CHECK(names[names.size() - 61] == "hist.alliances.renew");
     for (std::size_t i = 0; i < p502.size(); ++i) CHECK(names[at + 10 + i] == p502[i]);
     for (std::size_t i = 0; i < p503.size(); ++i) CHECK(names[at + 10 + p502.size() + i] == p503[i]);
     for (std::size_t i = 0; i < p504.size(); ++i) CHECK(names[at + 10 + p502.size() + p503.size() + i] == p504[i]);

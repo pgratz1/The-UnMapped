@@ -234,7 +234,7 @@ TEST_CASE("P3-04 9.4, 9.5: meta.history_end_year in every world kind; refused wh
         const std::string path = generated(dir, "none-" + std::to_string(span) + ".db", "none", span);
         const db::WorldReader r = open_world(path);
         CHECK(r.meta("history_end_year").value_or("<absent>") == std::to_string(span));
-        CHECK(r.meta("schema_version").value_or("") == "18");   // P5-03 16.1 (9 at P5-02, 8 at P5-12)
+        CHECK(r.meta("schema_version").value_or("") == "19");   // P5-03 16.1 (9 at P5-02, 8 at P5-12)
         for (const std::string& t : ddl_tables()) {
             CHECK_MESSAGE(rows_of(r, t).empty(), t);
         }

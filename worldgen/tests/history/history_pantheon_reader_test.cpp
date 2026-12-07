@@ -133,8 +133,8 @@ TEST_CASE("P5-08 9: the faction rows") {
 TEST_CASE("P5-08 9: the site, figure and monster rows") {
     P508_REQUIRE_INTEGRATED();
     const Base& b = base();
-    refused("S1", "UPDATE site SET kind = 9 WHERE id = " + n(b.shrine) + ";",
-            "corrupt table 'site': row " + n(b.shrine) + ": kind 9 not 1 to 8");
+    refused("S1", "UPDATE site SET kind = 10 WHERE id = " + n(b.shrine) + ";",
+            "corrupt table 'site': row " + n(b.shrine) + ": kind 10 not 1 to 9");
     refused_prefix("S2", "UPDATE site SET ending = 4, ending_event = origin_event, ended_year = origin_year WHERE id = " +
                              n(b.shrine) + ";",
                    "corrupt table 'site': row " + n(b.shrine) + ": ending 4 is not ");

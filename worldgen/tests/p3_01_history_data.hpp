@@ -2438,6 +2438,11 @@ inline void add_guild_files(std::map<std::string, std::string>& f) {
     f["guilds/warband.toml"] = std::string(GUILD_WARBAND_TOML);
 }
 
+// FA-04 11.3 (0.39.0): the required fixed id history.orders.
+inline void add_order_files(std::map<std::string, std::string>& f) {
+    f["history/orders.toml"] = std::string(ORDERS_TOML);
+}
+
 inline void add_artifact_files(std::map<std::string, std::string>& f) {
     f["history/artifacts.toml"] = std::string(ARTIFACTS_TOML);
     f["artifacts/axe.toml"] = std::string(ARTIFACT_AXE_TOML);
@@ -2495,7 +2500,7 @@ inline Files shipped_files() {
     add_pantheon_files(f);   // P5-08 4.1, 4.2
     add_artifact_files(f);   // P5-11 4.1, 4.3
     add_guild_files(f);   // FA-03 10.2, 10.4
-    f["history/orders.toml"] = std::string(ORDERS_TOML);   // FA-04 11.3
+    add_order_files(f);   // FA-04 11.3
     return f;
 }
 

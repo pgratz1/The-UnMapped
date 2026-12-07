@@ -236,6 +236,7 @@ TEST_CASE("FA-01a 3.3: template 40 by its cause") {
         if (s->empty()) MESSAGE("render_bond: no vassalage-small world holds this kind 40 (reported)");
     }
     if (!a.empty()) CHECK(a.rfind("For refusing the summons, the ", 0) == 0);
+    CAPTURE(b);
     if (!b.empty()) CHECK(b.rfind("In bowing, the ", 0) == 0);
     if (!c.empty()) {
         CHECK(c.rfind("For refusing", 0) != 0);
@@ -268,6 +269,7 @@ TEST_CASE("FA-01a 3.3: templates 124 motive 5 and 125 motive 7") {
     const std::string r = fa01aapi::render_bond("vassal_refused", {5, 1}, {"war_declared"});
     const std::string b = fa01aapi::render_bond("vassal_rebelled", {7, 0}, {"vassal_refused"});
     if (r.empty() || b.empty()) MESSAGE("render_bond: no vassalage-small world holds the event (reported)");
+    CAPTURE(r);
     if (!r.empty()) CHECK(r.rfind("Still bitter at its submission, the ", 0) == 0);
     if (!b.empty()) CHECK(b.rfind("Long defiant of its overlord's summons, the ", 0) == 0);
 }

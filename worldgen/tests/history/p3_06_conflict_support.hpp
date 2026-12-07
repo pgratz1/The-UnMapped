@@ -763,7 +763,9 @@ inline void check_invariants_06(const Tables& t, const eng::HistoryInputs& in, s
     for (const Row& c : t.civilization) {
         if (is_null(c[8])) continue;
         for (const Row& r : t.relation) {
-            // by entity type (P5-06: a figure's id may equal the civilization's)
+            // by entity type (P5-06: a figure's id may equal the civilization's). FA-04 13.1: an order's `sworn` row
+            // stays open at E after its realm fell (an order keeping watch or in exile is still sworn to it)
+            if (r[4].bytes == "sworn") continue;
             CHECK_FALSE((is_null(r[6]) && ((at(r, 0) == 3 && at(r, 1) == at(c, 0)) ||
                                            (at(r, 2) == 3 && at(r, 3) == at(c, 0)))));
         }

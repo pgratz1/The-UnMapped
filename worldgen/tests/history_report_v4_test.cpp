@@ -106,9 +106,9 @@ TEST_CASE("P5-02 12.4: [monsters] after [present]: every monster at full; the li
     for (const std::string& l : lines) {
         if (!l.empty() && l[0] == '[') heads.push_back(l);
     }
-    REQUIRE(heads.size() >= 12U);   // P5-03 17.2 (v5): [peoples] after [sites]; P5-04 10.2 (v7): [alliances]; P5-06 10.1 (v8): [figures]
-    CHECK(std::vector<std::string>(heads.end() - 12, heads.end()) ==
-          std::vector<std::string>{"[present]", "[monsters]", "[sites]", "[peoples]", "[alliances]", "[vassalage]", "[figures]", "[pantheon]", "[faiths]", "[guilds]", "[artifacts]", "[stats]"});   // FA-03 13.1 item 2   // P5-11 10 item 2: [artifacts] after [cults]
+    REQUIRE(heads.size() >= 13U);   // FA-04 14.1 item 2: [orders] after [guilds];   // P5-03 17.2 (v5): [peoples] after [sites]; P5-04 10.2 (v7): [alliances]; P5-06 10.1 (v8): [figures]
+    CHECK(std::vector<std::string>(heads.end() - 13, heads.end()) ==
+          std::vector<std::string>{"[present]", "[monsters]", "[sites]", "[peoples]", "[alliances]", "[vassalage]", "[figures]", "[pantheon]", "[faiths]", "[guilds]", "[orders]", "[artifacts]", "[stats]"});   // FA-03 13.1 item 2   // P5-11 10 item 2: [artifacts] after [cults]
 }
 
 TEST_CASE("P5-02 12.5: [sites] after [monsters]: every site at full, the count line only at summary") {

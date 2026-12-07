@@ -210,6 +210,9 @@ TEST_CASE("P4-05 10.2 item 2: event_group for every key of 4.4, every compiled k
         {EventGroup::gods, {"cult_hidden", "faith_changed", "cult_uncovered"}},
         // FA-03 11.1: 132 to 135 in the twelfth group factions (code 11)
         {EventGroup::factions, {"guild_founded", "chapter_opened", "guild_driven_out", "guild_house_moved"}},
+        // FA-04 12.1: 136 to 141 in factions
+        {EventGroup::factions,
+         {"order_founded", "order_fought", "order_seat_lost", "order_bereft", "order_master", "order_chapter"}},
     };
     std::size_t n = 0;
     for (const auto& [g, keys] : table) {

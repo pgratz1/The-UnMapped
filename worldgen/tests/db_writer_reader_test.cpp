@@ -274,7 +274,7 @@ TEST_CASE("empty world for seed 0: tables, meta rows and values as in section 8 
     CHECK(db.rows("SELECT count(*) FROM layer") == Rows{{"0"}});
     // Pragmas agree with the header.
     CHECK(db.rows("PRAGMA application_id") == Rows{{"1431194960"}});
-    CHECK(db.rows("PRAGMA user_version") == Rows{{"18"}});
+    CHECK(db.rows("PRAGMA user_version") == Rows{{"19"}});
     CHECK(db.rows("PRAGMA page_size") == Rows{{"4096"}});
     CHECK(db.rows("PRAGMA encoding") == Rows{{"UTF-8"}});
     CHECK(db.rows("PRAGMA auto_vacuum") == Rows{{"0"}});
@@ -813,12 +813,12 @@ TEST_CASE("reader errors are distinct and in the order of section 9 (12.2, 14.2)
         CHECK(open_code(path) == name(ErrorCode::not_world));
         CHECK(dbtest::dir_entries(dir.path()) == before);
     }
-    SUBCASE("user_version 19") {   // a version above this build's (18)
-        const auto r = WorldReader::open(variant("uv19.db", "PRAGMA user_version = 19"));
+    SUBCASE("user_version 20") {   // a version above this build's (19)
+        const auto r = WorldReader::open(variant("uv20.db", "PRAGMA user_version = 20"));
         REQUIRE_FALSE(r.ok());
         CHECK(r.code() == ErrorCode::unsupported_schema_version);
         // "world schema version X, this build reads Y"
-        CHECK(r.error().message == "world schema version 19, this build reads 19");
+        CHECK(r.error().message == "world schema version 20, this build reads 19");
     }
     SUBCASE("user_version 8: a schema-8 (0.22.0) world is refused (P5-02 11.1)") {
         const auto r = WorldReader::open(variant("uv8.db", "PRAGMA user_version = 8"));

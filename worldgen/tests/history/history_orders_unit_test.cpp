@@ -138,7 +138,7 @@ TEST_CASE("FA-04 2.2 r2, 19.2 item 3: the hunt order's founder is the slayer onl
 TEST_CASE("FA-04 11.3 r2: the port's data checks of the hunt fields (run now)") {
     fa04_f::OT t = fa04_f::shipped_ot();
     CHECK(t.founders.at("hunt") == std::vector<std::string>{"hero", "champion"});
-    CHECK(t.rec.at("found_permille").at("hunt") == 900);
+    CHECK(t.rec.at("found_permille").at("hunt") == 1000);   // calibration round 2 (900 interim)
     t.founders["hunt"] = {"ruler"};
     CHECK(fa04_f::tuning_messages(t) == std::vector<std::string>{"orders founders hunt word ruler is unknown"});
     t.founders["hunt"] = {"hero", "hero"};

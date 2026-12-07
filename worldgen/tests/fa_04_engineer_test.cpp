@@ -146,7 +146,9 @@ std::int64_t value_of(const wh::HistoryView::Event& e, const wh::KindDef& k, std
 // to the realm, and its founder was the realm's hero (fit 1) or champion (fit 2).
 TEST_CASE("fa-04 engineer: a hunt founding") {
     std::int64_t hunts = 0;
-    for (const std::uint64_t seed : {1U, 2U, 3U}) {
+    // Integration part 2 (calibration round 2: hunt 1000, border 250): seeds 1 to 3 hold no hunt order any more; the
+    // default 512 seeds with one are 0 and 4 (fa_04_orders_reference.py check-world on seeds 0 to 9).
+    for (const std::uint64_t seed : {0U, 4U}) {
         WorldSpec spec;
         spec.name = "fa04-engineer-hunt-s" + std::to_string(seed) + "-512";
         spec.seed = seed;

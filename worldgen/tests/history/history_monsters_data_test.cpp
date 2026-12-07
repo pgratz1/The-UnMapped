@@ -367,7 +367,7 @@ TEST_CASE("P5-02 4.3, 4.4, 4.5: history.monsters, site_forms and ghost_* shipped
     for (const auto& [cid, forms] : site) {
         CAPTURE(cid);
         const wd::Record& n = definition(*l.content, "culture", cid).record.get_record("naming");
-        REQUIRE(n.size() == 24U);   // FA-03 10.3: guild_forms; P5-11 6.9: artifact_forms
+        REQUIRE(n.size() == 27U);   // FA-04 11.4: order_forms, order_holy_forms, order_seat_forms; FA-03 10.3: guild_forms; P5-11 6.9: artifact_forms
         CHECK(n.name_at(10) == "settlement_forms");
         CHECK(n.name_at(11) == "site_forms");
         CHECK(strings(n.value_at(11)) == forms);
