@@ -5604,6 +5604,13 @@ SheetVertex sheet_vertex(const GroundField& field, const SheetSample& sm, float 
         // Where the water meets a bank or runs thin over a rock: ragged and
         // foamy (below 0.75, the edge of the strip proper).
         v.edge = std::max(v.edge, 0.72f * (1.0f - smoothstep01(0.0f, 0.25f, u)));
+        if (u < 0.0f) {
+            // r17 (headset feedback 13): above the waterline it grows on
+            // with the height over the level (0.745 at 0.5 m, still below
+            // 0.75), so the shader's fringe can thin to flecks and stop
+            // within a few decimetres instead of lying on the wall as a slab.
+            v.edge = std::max(v.edge, 0.72f + 0.025f * smoothstep01(0.0f, 0.5f, -u));
+        }
     }
     return v;
 }
@@ -6660,6 +6667,41 @@ float foam_mixed(vec2 bp, float sc, float sp, float time, vec2 bx, vec2 by, floa
     return clamp((mix(fa, fb, w) - 0.5) / n + 0.5, 0.0, 1.0);
 }
 
+// r17 (headset feedback 13): the edge fringe of white water. Its mask was
+// the foam texture at a fixed 0.7 m tile in the ribbon's flow coordinates,
+// so the same clumps of holes recurred every 0.7 m down the stream, and it
+// only reached nothing at an edge value of 1, which the white sheet never
+// has where it lies on a bank or wall (0.72 to 0.75): a flat white slab with
+// holes, cut off by the mesh's straight line. Now value noise on world XZ
+// at three unrelated scales (0.29, 0.83 and 2.7 m, each turned), on an
+// integer lattice hash (exact at any world coordinate), thresholded by the
+// edge value: whole from 0.5 (the half width), scattered flecks past 0.62,
+// nothing from 0.69 (before the waterline on a bank, 0.72, and the ground
+// meet past the width, 0.75).
+float edge_hash(vec2 c) {
+    uvec2 u = uvec2(ivec2(c) + ivec2(1048576));
+    uint h = (u.x * 1597334677u) ^ (u.y * 3812015801u);
+    h = (h ^ (h >> 16u)) * 2246822519u;
+    h = (h ^ (h >> 13u)) * 3266489917u;
+    h ^= h >> 16u;
+    return float(h >> 8u) / 16777216.0;
+}
+float edge_noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = p - i;
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(edge_hash(i), edge_hash(i + vec2(1.0, 0.0)), u.x), mix(edge_hash(i + vec2(0.0, 1.0)), edge_hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float edge_mask(vec2 p, float pix, float e) {
+    const mat2 R1 = mat2(vec2(0.7986, 0.6018), vec2(-0.6018, 0.7986));
+    const mat2 R2 = mat2(vec2(0.4848, -0.8746), vec2(0.8746, 0.4848));
+    const mat2 R3 = mat2(vec2(-0.2588, 0.9659), vec2(-0.9659, -0.2588));
+    float coarse = 0.55 * edge_noise(p / 0.83) + 0.45 * edge_noise(R2 * p / 2.7 + vec2(-7.1, 53.9));
+    float w4 = 0.4 * (1.0 - smoothstep(0.11 / 4.0, 0.11 / 1.5, pix));  // flecks, faded before they alias
+    float fine = (0.6 * edge_noise(R1 * p / 0.29 + vec2(31.7, 11.3)) + w4 * edge_noise(R3 * p / 0.11 + vec2(13.9, -27.4))) / (0.6 + w4);
+    return clamp(0.5 + 2.4 * (mix(coarse, fine, e) - 0.5), 0.0, 1.0);
+}
+
 // r4 (finding 1): one layer of a flow map with two phases half a period
 // apart, so the offsets stay within a period and never shear the pattern.
 vec2 flow_layer(vec2 bp, vec2 fd, float sc, float sp, float time, vec2 bx, vec2 by) {
@@ -6937,13 +6979,14 @@ void fragment() {
         float qe = q * mix(0.80, 1.0, rim);
         foam = smoothstep(1.0 - 1.15 * qe, 1.0 - qe + max(0.5 * qe, 0.3), coarse) * mix(0.6, 1.0, smoothstep(0.2, 0.8, fine));
         foam = max(foam, rim * smoothstep(0.2, 0.5, q) * (0.85 + 0.15 * fine));
-        if (ribbon && v_edge > 0.001) {
-            // The water's own soft edge is cut by a third sample, so the
-            // edge of white water is ragged.
-            float x = 1.0 - v_edge;
-            float f3 = textureGrad(foam_tex, fract(fp / 0.7), fx / 0.7, fy / 0.7).r;
-            float keep = smoothstep(0.0, 0.2, 2.0 * x + f3 - 0.85);
-            ragged = mix(1.0, keep, q);
+        if (ribbon && v_edge > 0.5) {
+            // The water's own soft edge is cut by a world-anchored noise
+            // (r17, edge_mask), so the edge of white water is ragged, thins
+            // to flecks and ends before the waterline.
+            float e = v_edge < 0.72 ? 0.8 * smoothstep(0.44, 0.72, v_edge) : 0.8 + 0.2 * clamp((v_edge - 0.72) / 0.015, 0.0, 1.0);
+            float lo = 1.2 * e - 0.12;
+            float keep = smoothstep(lo, lo + 0.08, edge_mask(w_pos.xz, pix, e));
+            ragged = mix(1.0, keep, smoothstep(0.0, 0.3, q));
         }
         // r8: not one flat white: the troughs of the foam a little grey-green.
         vec3 white = mix(vec3(0.70, 0.76, 0.75), vec3(0.902, 0.925, 0.910), max(smoothstep(0.15, 0.85, fine), 0.6 * rim));

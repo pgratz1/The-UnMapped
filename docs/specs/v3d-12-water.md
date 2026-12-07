@@ -706,3 +706,17 @@ Paul's shot 20261207-062759-02 on ade3aefb (`--at 276 422 --heading 160 --above 
 2. A third, much larger scale: value noise over 9 m across and 23 m along the flow varies the fine layer's contrast (0.75 to 1.15) and the even share it fades to far away (0.38 to 0.62), so far white water is patchy, never a grid.
 
 The near look, the coarse layer, the ragged edge, `far`, colours and every geometry are unchanged.
+
+## r17: headset feedback 13 (the edge fringe on the canyon walls)
+
+Paul, on r16: "I'm talking about the foam on the side of the river going up the canyon edges. That foam pattern on the rock is repeating." His shots 20261207-065742-01 (`--at 275 422 --heading 111 --above 1.4`, pitch -34) and 20261207-062759-02 (`--at 276 422 --heading 160 --above 1.1`, pitch -28). Pictures in `~/.cache/the-unmapped/out/v3d-12/fb13/` (`b0-*` before, `r1-*` to `r4-*` the rounds, `after-s1`, `after-s2` a side view from about 20 m with `b0-s*` before, `cmp-*` before above after, `dbg-r2.png` the edge value painted: red 0.44 to 0.70, yellow 0.70 to 0.745, white from 0.745).
+
+**What the fringe is.** The ragged cut of a ribbon's or the white sheet's soft edge (`ragged` in the water shader, which multiplies ALPHA). It was the foam texture sampled at a fixed 0.7 m tile in the ribbon's flow coordinates (`fract(fp / 0.7)`), with no offset, and the cut reached nothing only at an edge value of 1.
+
+**Why it repeated, and the slab.** (1) A line along the bank keeps one offset across, so it read the same texture row every 0.7 m along the stream: the same clumps of holes at even spacing. (2) The white sheet's edge value is 0.72 where the sheet lies on a bank or wall inside its half width (ground above its level) and 0.75 where it meets the ground past the width, so the cut kept most of the white there: a flat white slab with holes on the wall, ending at the sheet's straight dive into the ground.
+
+**Change** (`gdext/src/terrain/water.cpp`):
+1. Shader: `edge_mask`, value noise on world XZ on an integer lattice hash (`edge_hash`, exact at any world coordinate), at 0.83 and 2.7 m (the shape of the edge) and 0.29 and 0.11 m (the flecks; the 0.11 m one fades out before it aliases, by the pixel footprint), each turned and shifted; the mix moves from the coarse to the fine noise as the edge value grows. The threshold rises with the edge value: whole up to 0.44 (88% of the half width), about 15% left at 0.72 (the waterline), nothing from 0.735. The cut applies at full strength from q 0.3 (it was scaled by q). The interior foam of r16 is unchanged.
+2. `sheet_vertex`: above the waterline (ground over the level, u < 0) the edge value grows with the height over the level, 0.72 at the waterline to 0.745 at 0.5 m (`0.72 + 0.025 smoothstep(0, 0.5, -u)`), still below 0.75 so T130 and the sheet tests read it as before. So the white thins to flecks within about 0.3 m above the water and stops, instead of lying on the wall.
+
+Frame cost unchanged (`perf_bench --water --virtual`, stereo VR quality: frame median before/after shore 29.5/29.4, river 32.7/32.4, stream 29.9/30.0 ms; GPU 10.0/10.0, 11.5/11.3, 10.2/10.2 ms). Still visible: where a white run ends across the stream (a run's cap at a joint, `a3` upper right) the white still stops at a straight cross line; that is the run's end, not this fringe.
