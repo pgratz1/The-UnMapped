@@ -25,6 +25,7 @@
 #include "worldgen/history/event_catalogue.hpp"
 #include "worldgen/history/figures.hpp"
 #include "worldgen/history/guilds.hpp"
+#include "worldgen/history/orders.hpp"
 #include "worldgen/history/inputs.hpp"
 #include "worldgen/history/monsters.hpp"
 #include "worldgen/history/pantheon.hpp"
@@ -52,6 +53,7 @@ struct Config {
     bool vassalage_set = true;    // artifacts.set_vassalage
     bool stop_after_artifacts = false;
     bool guilds = true;           // FA-03: GuildsSubsystem installed (as stages/history.cpp); off for FA-03's I0
+    bool orders = true;           // FA-04: OrdersSubsystem installed (as stages/history.cpp); off for FA-04's I0
 };
 
 struct Stop {};
@@ -120,6 +122,14 @@ inline wh::HistoryResult stage(const wd::ContentSet& content, const wh::HistoryI
     guilds.set_alliances(&alliances);
     if (vassalage) guilds.set_vassals(&*vassalage);
     guilds.set_conflict(&conflict);
+    // FA-04 3.1, 3.4, as stages/history.cpp; with cfg.orders false it is built but not installed (16 item 14).
+    wh::OrdersSubsystem orders(peoples, content);
+    orders.set_figures(&figures);
+    orders.set_pantheon(&pantheon);
+    orders.set_sites(&monsters);
+    orders.set_conflict(&conflict);
+    orders.set_relations(&relations);
+    orders.set_renaming(&renaming);
     wh::ArtifactsSubsystem artifacts(peoples, content);
     conflict.set_artifacts(&artifacts);
     monsters.set_artifacts(&artifacts);
@@ -135,6 +145,7 @@ inline wh::HistoryResult stage(const wd::ContentSet& content, const wh::HistoryI
     artifacts.set_conflict(&conflict);
     artifacts.set_relations(&relations);
     artifacts.set_pantheon(&pantheon);
+    orders.set_artifacts(&artifacts);
     StopAfter stop(artifacts.steps());
     wh::EngineConfig config;
     config.awakening = &awakening;
@@ -143,6 +154,7 @@ inline wh::HistoryResult stage(const wd::ContentSet& content, const wh::HistoryI
     config.subsystems.push_back(&figures);
     config.subsystems.push_back(&pantheon);
     if (cfg.guilds) config.subsystems.push_back(&guilds);
+    if (cfg.orders) config.subsystems.push_back(&orders);
     config.subsystems.push_back(&artifacts);
     if (cfg.stop_after_artifacts) config.subsystems.push_back(&stop);
     config.tension = {&conflict, &monsters, &pantheon};

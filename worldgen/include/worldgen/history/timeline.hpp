@@ -243,7 +243,7 @@ public:
     [[nodiscard]] std::span<const db::GuildKindRow> guild_kinds() const noexcept { return guild_kinds_; }
     // FA-04 14.2, from the faction, site and relation rows and the events
     // (in force: since <= Y < until, or open): the orders founded by Y and
-    // not ended by it, ascending; an order's charge (0 not an order); its
+    // not ended before it (an order ending in Y is listed at Y; 14.2), ascending; an order's charge (0 not an order); its
     // open seat at Y (0 none); the realm it serves at Y (0 none); its master
     // at Y (the founder of its 136 or the figure of its latest 140 at or
     // before Y while alive at Y; 0 none); the settlements of its chapters in

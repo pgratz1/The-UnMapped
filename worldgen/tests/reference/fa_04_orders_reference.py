@@ -79,7 +79,7 @@ END_KEYS = ("peace", "truce", "war_won")                                    # 3.
 # 12.1: kinds 136 to 141 (caused 1): id, key, region_use, settlement_use, roles (role, type, min, max), values
 KINDS = (
     (136, "order_founded", 1, 2, (("order", FACTION, 1, 1), ("founder", FIGURE, 1, 1), ("civilization", CIV, 1, 1),
-                                  ("site", SITE, 1, 1), ("god", GOD, 0, 1), ("charge", SITE, 0, 1),
+                                  ("site", SITE, 1, 1), ("god", GOD, 0, 1), ("guarded", SITE, 0, 1),
                                   ("artifact", ARTIFACT, 0, 1), ("foe", CIV, 0, 1)),
      (("charge", 1, 5), ("fit", 0, 2), ("record", 0, 1), ("telling", 0, 2))),
     (137, "order_fought", 1, 0, (("order", FACTION, 1, 1), ("civilization", CIV, 1, 1), ("enemy", CIV, 1, 1),
@@ -123,22 +123,19 @@ TEMPLATES = {
 # no longer names the seat. The chain and the verification root use these; TEMPLATES keeps 12.2's text.
 TEMPLATES_SPEC = dict(TEMPLATES)
 TEMPLATES_O_R7 = dict(TEMPLATES)
-TEMPLATES_O_R7[136] = ("{record?At the close of an age of wars, |}{charge?|After the long war, |Where its people had held "
-                       "the pass, |Hallowed by the favour of its god, |Above the sealed deep, |To keep a treasure of the "
-                       "realm, }{founder} of {civilization}{civilization:under} founded {order}{charge?|, sworn to the "
-                       "realm|, sworn to hold the pass|, sworn to |, sworn to keep the horror bound|, sworn to guard }"
-                       "{god:all}{artifact:all}, {telling?with its seat at|raising its hall at|and raised} {site}.")
-TEMPLATES_O_R7[138] = ("{order} lost {former}{how? to ruin| to the enemy| with its land}{taker:all}{outcome?, and was "
-                       "disbanded|, and raised a new seat at }{site:all}.")
-TEMPLATES_O_R7[139] = ("When {civilization} fell, {order} {outcome?kept its watch at its seat|went into exile with |was "
-                       "disbanded}{host:all}.")
+# Lead ruling L-O4 (FA-04 integration): roles stand outside choice words (the engineer's form); no names glued, no
+# founder named twice, one opening clause, no capital mid-sentence, and 139's watch names the seat.
+TEMPLATES_O_R7[136] = '{record?At the close of an age of wars, |}{charge?||where its people had held the pass, |hallowed by the favour of its god, |above the sealed deep, |to keep a treasure of the realm, }{founder} of {civilization} founded {order}{charge?|, sworn to the realm|, sworn to hold the pass|, sworn to |, sworn to keep the horror bound|, sworn to guard }{god:all}{artifact:all}{foe:against}, {telling?with its seat at|raising its hall at|and raised} {site}.'
+TEMPLATES_O_R7[137] = '{order} {won?fought beside|stood in vain with} {civilization} against {enemy}{master:under}{at_seat?, beneath the walls of its seat|}.'
+TEMPLATES_O_R7[138] = '{order} lost {former}{how? to ruin| to the enemy| with its land}{outcome?, and was disbanded|, and raised a new seat at }{site:all}.'
+TEMPLATES_O_R7[139] = 'When {civilization} fell, {order} {outcome?kept its watch at|left|was disbanded at} {former}{outcome?| for exile with |}{host:all}.'
 TEMPLATES = TEMPLATES_O_R7
 # 12.2: the choice counts and placeholders a template of each kind must hold (the structure; the words are taste)
 STRUCTURE = {136: (("record", 2), ("charge", 6), ("telling", 3)), 137: (("won", 2), ("at_seat", 2)),
              138: (("how", 3), ("outcome", 2)), 139: (("outcome", 3),), 140: (("fit", 2),), 141: (("telling", 3),)}
 PLACEHOLDERS = {136: ("{founder}", "{civilization}", "{order}", "{site}", "{god:all}", "{artifact:all}"),
-                137: ("{order}", "{civilization}", "{enemy}", "{master:all}"),
-                138: ("{order}", "{former}", "{taker:all}", "{site:all}"), 139: ("{civilization}", "{order}", "{host:all}"),
+                137: ("{order}", "{civilization}", "{enemy}", "{master:under}"),
+                138: ("{order}", "{former}", "{site:all}"), 139: ("{civilization}", "{order}", "{former}", "{host:all}"),
                 140: ("{figure}", "{order}", "{@causes:"), 141: ("{order}", "{settlement}", "{civilization}", "{god}")}
 
 # 14.1 item 7: the stats, in order (appended after FA-03a's guild stats)
@@ -562,6 +559,7 @@ def summary_pins_of(events):
 # ---------------------------------------------------------------------------
 
 ORDER_OVERRIDE = None     # a full tuning (tuning_named) for the next runs; None: the root's values
+PASS_COL_CELL = False     # L-O5 (O-R9): the col cell is not readable in history; a wild seat uses height_cell
 HERO_ROLE_ONLY = True     # R-T5: the hero candidate is the realm's living hero of role 4 (not hero_of's champion)
 
 
@@ -720,7 +718,7 @@ class Orders:
         for word in self.t["founders"][CHARGES[ch - 1]]:
             if word == "ruler":
                 L = fv.lines.get(c)
-                if L is not None:
+                if L is not None and L["s"] <= self.w.year:   # L-O8: the reign has begun by the founding year
                     return 0, (L["f"] or 0)
             elif word == "hero":
                 f = self.hero_cand(c)
@@ -1115,7 +1113,7 @@ class Orders:
                 return None
             m = w.monsters
             seats = [(s["x"], s["y"]) for s in m.sites if s["kind"] == SEAT_KIND and s["ending"] == 0]
-            pc = self.passes.get(en["pass_id"])
+            pc = self.passes.get(en["pass_id"]) if PASS_COL_CELL else None
             if pc is not None:
                 n = self.inp.map_size
                 reg = self.inp.peoples_layers()["region"]
@@ -1185,7 +1183,7 @@ class Orders:
         if self.o:
             return
         fv = w.figures
-        C = [c for c in w.avc() if self.cap(c) and fv.lines.get(c) is not None]
+        C = [c for c in w.avc() if self.cap(c) and fv.lines.get(c) is not None and fv.lines[c]["s"] <= w.year]
         if not C:
             return
         c = min(C, key=lambda c: (-self.pop(c), c))
@@ -1220,9 +1218,9 @@ class Orders:
         if ch == 3:
             ps.append(("god", GOD, god))
             if en.get("site"):
-                ps.append(("charge", SITE, en["site"]))
+                ps.append(("guarded", SITE, en["site"]))
         if ch == 4:
-            ps.append(("charge", SITE, en["lair"]))
+            ps.append(("guarded", SITE, en["lair"]))
         if ch == 5:
             ps.append(("artifact", ARTIFACT, en["artifact"]))
         if ch == 1 and en.get("foe"):
@@ -1441,7 +1439,7 @@ def reader_problems(w, first=False):
         if ok:
             fe = f[8]
             want = {1: (CIV, w.one(fe, "civilization")), 2: (SITE, w.one(fe, "site")), 3: (GOD, w.one(fe, "god")),
-                    4: (SITE, w.one(fe, "charge")), 5: (ARTIFACT, w.one(fe, "artifact"))}.get(f[13])
+                    4: (SITE, w.one(fe, "guarded")), 5: (ARTIFACT, w.one(fe, "artifact"))}.get(f[13])
             ok = q[7] == fe and (q[2], q[3]) == want and (q[8] == 0 or q[8] == f[10])
         if not ok:
             out.append(rel_at(q) + "sworn row of fa%d does not fit its oath" % o)
@@ -2369,6 +2367,8 @@ def write_root_039(src, dst):
     if os.path.exists(dst):
         shutil.rmtree(dst)
     shutil.copytree(src, dst)
+    if os.path.exists(os.path.join(src, "history", "orders.toml")):
+        return dst   # already a 0.39.0 root (game/data after the FA-04 integration): copied as it is
     t = shipped()
     with open(os.path.join(dst, "history", "orders.toml"), "w", encoding="ascii", newline="\n") as f:
         f.write("# FA-04 verification root (fa_04_orders_reference.py root-039): 11.3's shipped values\n"

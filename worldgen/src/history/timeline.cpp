@@ -917,7 +917,7 @@ std::vector<std::int64_t> Timeline::orders_at(std::int64_t year) const {
     require_year(year);
     std::vector<std::int64_t> out;
     for (const db::FactionRow& f : factions_) {  // ascending id
-        if (f.kind == 3 && f.founded_year <= year && (!f.ended_year || year < *f.ended_year)) {
+        if (f.kind == 3 && f.founded_year <= year && (!f.ended_year || year <= *f.ended_year)) {
             out.push_back(f.id);
         }
     }

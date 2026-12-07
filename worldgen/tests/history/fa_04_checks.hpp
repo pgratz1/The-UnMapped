@@ -647,7 +647,7 @@ inline std::vector<std::string> reader_problems(const World& w, bool first = fal
                 case 1: want = {CIV, w.one(fe, "civilization")}; break;
                 case 2: want = {SITE, w.one(fe, "site")}; break;
                 case 3: want = {GOD, w.one(fe, "god")}; break;
-                case 4: want = {SITE, w.one(fe, "charge")}; break;
+                case 4: want = {SITE, w.one(fe, "guarded")}; break;  // L-O1
                 case 5: want = {ARTIFACT, w.one(fe, "artifact")}; break;
                 default: want = {-1, -1};
             }

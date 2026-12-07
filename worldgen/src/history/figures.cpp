@@ -1500,12 +1500,13 @@ void FiguresSubsystem::die(StepContext& ctx, std::int64_t id, std::int64_t how) 
     e.values = {f0.status == IN_EXILE ? 2 : how, std::max<std::int64_t>(0, y - f0.born)};
     e.causes = {f0.start_event};
     // P5-11b 5.5 (L-B6) as FA-01 10 F3 amends it: a figure named by a deed of
-    // its life (kinds 117, 119, 121, 125, 126, 127) that dies other than in
+    // its life (kinds 117, 119, 121, 125, 126, 127, and 136 by L-O7) that dies other than in
     // exile cites its realm's founding, not the deed.
     if (f0.status != IN_EXILE && civ.founding_event != 0 && f0.start_event != 0) {
         const std::string_view sk = ctx.event_kind(f0.start_event);
         if (sk == "artifact_corrupted" || sk == "artifact_cast_out" || sk == "vassal_submitted" ||
-            sk == "vassal_rebelled" || sk == "vassal_freed" || sk == "vassal_absorbed") {
+            sk == "vassal_rebelled" || sk == "vassal_freed" || sk == "vassal_absorbed" ||
+            sk == "order_founded") {  // FA-04 lead ruling L-O7: a ruler recorded by found_order
             e.causes = {civ.founding_event};
         }
     }

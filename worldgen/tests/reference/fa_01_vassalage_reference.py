@@ -170,7 +170,7 @@ def header():
 
 
 DEED_KINDS_V13 = ("artifact_corrupted", "artifact_cast_out", "vassal_submitted", "vassal_rebelled", "vassal_freed",
-                  "vassal_absorbed")   # 117, 119, 121, 125, 126, 127
+                  "vassal_absorbed", "order_founded")   # FA-04 L-O7: 136; 117, 119, 121, 125, 126, 127
 
 # 13.2: field, type ("int" or "rec"), lo, hi, start, code default. A record's default is all 1000.
 FIELDS = (

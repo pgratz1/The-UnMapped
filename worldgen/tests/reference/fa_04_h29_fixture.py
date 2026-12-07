@@ -109,7 +109,7 @@ class Era:
         if god:
             ps.append(("god", god))
         if charge:
-            ps.append(("charge", charge))
+            ps.append(("guarded", charge))
         if art:
             ps.append(("artifact", art))
         if foe:

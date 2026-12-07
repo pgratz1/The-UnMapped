@@ -476,7 +476,7 @@ inline std::int64_t ending_winner(const World& w, std::int64_t e) {
 }
 inline bool is_deed_v13(const std::string& k) {
     return k == "artifact_corrupted" || k == "artifact_cast_out" || k == "vassal_submitted" || k == "vassal_rebelled" ||
-           k == "vassal_freed" || k == "vassal_absorbed";
+           k == "vassal_freed" || k == "vassal_absorbed" || k == "order_founded";   // FA-04 lead ruling L-O7: 136
 }
 
 // 15.2 V1 to V13 (reading T-R9: events in id order, then the vassal rows in key order), every message in full.

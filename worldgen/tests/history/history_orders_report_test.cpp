@@ -69,7 +69,7 @@ TEST_CASE("FA-04 14.1, 19.2 item 13: H29's v20 report holds the reference's line
         if (head == "full" || head == "summary") {
             CHECK(has_line(report_lines(head == "full" ? HistoryLevel::full : HistoryLevel::summary), rest));
         } else if (head == "sitehead") {
-            CHECK(has_start(report_lines(HistoryLevel::full), rest));
+            CHECK(has_start(report_lines(HistoryLevel::full), "  " + rest));   // a [sites] line, indented as the block
         } else if (head == "sentence") {
             const std::size_t s2 = rest.find(' ');
             const std::string level = rest.substr(0, s2), text = rest.substr(s2 + 1);

@@ -46,7 +46,7 @@
 #include "fa_03_api.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_FA04_API 1
+#define UNMAPPED_FA04_API 1
 
 namespace fa04api {
 
@@ -124,7 +124,7 @@ inline const std::vector<KindDef>& kind_defs() {
     static const std::vector<KindDef> v = {
         {136, "order_founded", 1, 2,
          {{"order", 7, 1, 1}, {"founder", 6, 1, 1}, {"civilization", 3, 1, 1}, {"site", 9, 1, 1}, {"god", 2, 0, 1},
-          {"charge", 9, 0, 1}, {"artifact", 10, 0, 1}, {"foe", 3, 0, 1}},
+          {"guarded", 9, 0, 1}, {"artifact", 10, 0, 1}, {"foe", 3, 0, 1}},
          {{"charge", 1, 5}, {"fit", 0, 2}, {"record", 0, 1}, {"telling", 0, 2}}},
         {137, "order_fought", 1, 0,
          {{"order", 7, 1, 1}, {"civilization", 3, 1, 1}, {"enemy", 3, 1, 1}, {"master", 6, 0, 1}},
@@ -168,15 +168,11 @@ inline const std::map<std::int64_t, std::string>& templates_spec() {
 inline const std::map<std::int64_t, std::string>& templates() {   // reading R-T4
     static const std::map<std::int64_t, std::string> v = [] {
         std::map<std::int64_t, std::string> m = templates_spec();
-        m[136] = "{record?At the close of an age of wars, |}{charge?|After the long war, |Where its people had held the "
-                 "pass, |Hallowed by the favour of its god, |Above the sealed deep, |To keep a treasure of the realm, }"
-                 "{founder} of {civilization}{civilization:under} founded {order}{charge?|, sworn to the realm|, sworn "
-                 "to hold the pass|, sworn to |, sworn to keep the horror bound|, sworn to guard }{god:all}"
-                 "{artifact:all}, {telling?with its seat at|raising its hall at|and raised} {site}.";
-        m[138] = "{order} lost {former}{how? to ruin| to the enemy| with its land}{taker:all}{outcome?, and was "
-                 "disbanded|, and raised a new seat at }{site:all}.";
-        m[139] = "When {civilization} fell, {order} {outcome?kept its watch at its seat|went into exile with |was "
-                 "disbanded}{host:all}.";
+        // lead ruling L-O4: roles outside choice words, no glued names, one opener, 139's watch names the seat
+        m[136] = "{record?At the close of an age of wars, |}{charge?||where its people had held the pass, |hallowed by the favour of its god, |above the sealed deep, |to keep a treasure of the realm, }{founder} of {civilization} founded {order}{charge?|, sworn to the realm|, sworn to hold the pass|, sworn to |, sworn to keep the horror bound|, sworn to guard }{god:all}{artifact:all}{foe:against}, {telling?with its seat at|raising its hall at|and raised} {site}.";
+        m[137] = "{order} {won?fought beside|stood in vain with} {civilization} against {enemy}{master:under}{at_seat?, beneath the walls of its seat|}.";
+        m[138] = "{order} lost {former}{how? to ruin| to the enemy| with its land}{outcome?, and was disbanded|, and raised a new seat at }{site:all}.";
+        m[139] = "When {civilization} fell, {order} {outcome?kept its watch at|left|was disbanded at} {former}{outcome?| for exile with |}{host:all}.";
         return m;
     }();
     return v;
@@ -197,8 +193,8 @@ inline const std::map<std::int64_t, std::vector<std::string>>& placeholders() {
     static const std::map<std::int64_t, std::vector<std::string>> v = {
         {136, {"{founder}", "{civilization}", "{order}", "{site}", "god", "artifact"}},
         {137, {"{order}", "{civilization}", "{enemy}", "master"}},
-        {138, {"{order}", "{former}", "taker", "site"}},
-        {139, {"{civilization}", "{order}", "host"}},
+        {138, {"{order}", "{former}", "site"}},
+        {139, {"{civilization}", "{order}", "{former}", "host"}},
         {140, {"{figure}", "{order}", "{@causes:"}},
         {141, {"{order}", "{settlement}", "{civilization}", "{god}"}}};
     return v;

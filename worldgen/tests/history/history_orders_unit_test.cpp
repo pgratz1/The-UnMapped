@@ -8,12 +8,14 @@
 
 #include <doctest/doctest.h>
 
+#include <array>
 #include <cstdint>
 #include <set>
 #include <string>
 #include <vector>
 
 #include "fa_04_checks.hpp"
+#include "worldgen/inspect/markers.hpp"
 
 namespace {
 using fa04_f::Fate;
@@ -127,6 +129,44 @@ TEST_CASE("FA-04 19.2 item 10: the seams (integration)") {
         return;
     }
     CHECK(ps == std::vector<std::string>{});
+}
+
+TEST_CASE("FA-04 14.4, 19.2 item 15: glyph 26, the seat's corner and the draw order") {
+    namespace wi = worldgen::inspect;
+    // The grid of p4_markers_reference.py glyph(26) at --version 0.39.0 (reading I-10: a shield filled from dx -1 to 1
+    // and dy -2 to 1 with the point (0, 2), inked around it, then the halo rule).
+    const std::vector<std::string> want = {"1333331", "1322231", "1322231", "1322231",
+                                           "1322231", "1332331", "1133311"};
+    const wi::Glyph g = wi::marker_glyph(wi::GlyphKey{wi::GLYPH_ORDER_SEAT, false, false});
+    REQUIRE(g.radius == 3);
+    std::vector<std::string> got;
+    for (std::size_t j = 0; j < 7; ++j) {
+        std::string row;
+        for (std::size_t i = 0; i < 7; ++i) row += static_cast<char>('0' + g.cells[j * 7 + i]);
+        got.push_back(row);
+    }
+    CHECK(got == want);
+    CHECK_THROWS((void)wi::marker_glyph(wi::GlyphKey{wi::GLYPH_ORDER_SEAT, true, false}));
+    // A town seat at the free corner (+7, +7) of its settlement, a wild seat on its own cell.
+    const wi::SiteMarker town{1, 10, 10, 9, 1, 5}, wild{2, 10, 10, 9, 1, 0};
+    CHECK(wi::site_glyph_base(town) == wi::GLYPH_ORDER_SEAT);
+    CHECK(wi::site_glyph_offset(town) == std::array<std::int64_t, 2>{7, 7});
+    CHECK(wi::site_glyph_offset(wild) == std::array<std::int64_t, 2>{0, 0});
+    // Draw order: a seat over a guild house, an artifact over a seat (14.4).
+    const auto centre = [](const wi::YearMarkers& m) {
+        std::vector<std::uint8_t> rgb(3U * 64U * 64U, 0);
+        wi::draw_markers(rgb, 64, 64, 1, m, {});
+        const std::size_t i = 3U * (20U * 64U + 27U);
+        return std::array<std::uint8_t, 3>{rgb[i], rgb[i + 1], rgb[i + 2]};
+    };
+    const auto rgb_of = [](wi::Rgb c) { return std::array<std::uint8_t, 3>{c.r, c.g, c.b}; };
+    wi::YearMarkers m;
+    m.sites.push_back(wi::SiteMarker{1, 20, 27, 8, 1, 3});   // a guild house of the town at (20, 27): drawn at (27, 20)
+    CHECK(centre(m) == rgb_of(wi::MARKER_GUILD_HOUSE));
+    m.sites.push_back(wi::SiteMarker{2, 27, 20, 9, 1, 0});   // a wild seat at (27, 20)
+    CHECK(centre(m) == rgb_of(wi::MARKER_ORDER_SEAT));
+    m.artifacts.push_back(wi::ArtifactMarker{1, 27, 20, 4, 0, 0});   // a lost artifact in the wild at (27, 20)
+    CHECK(centre(m) == rgb_of(wi::MARKER_ARTIFACT));
 }
 
 }  // TEST_SUITE

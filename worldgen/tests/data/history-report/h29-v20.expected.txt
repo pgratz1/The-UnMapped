@@ -74,19 +74,19 @@ pinned 2028
 pinned 2015
 pinned 2025
 absent summary     si
-sentence full At the close of an age of wars, After the long war, Grark of the Slatch Horde under Grark founded the Sworn Band of the Iron Gate, sworn to the realm, with its seat at the Iron Gate Redoubt.
-sentence full Where its people had held the pass, Ugum'thugh of the Shuugh Horde under Azul founded the Sworn Band of the Cold Col, sworn to hold the pass, raising its hall at the Cold Col Stockade.
-sentence full Hallowed by the favour of its god, Cusdeas of the Kingdom of Edod under Cusdeas founded the Knights of Gnugnank, sworn to Gnugnank, and raised the Commandery of the Golden Bell.
-sentence full Above the sealed deep, Beekruz of the Kark Horde under Beekruz founded the Sworn Band of the Sealed Gate, sworn to keep the horror bound, with its seat at the Sealed Gate Redoubt.
-sentence full To keep a treasure of the realm, Azul of the Shuugh Horde under Azul founded the Chief's Blades of the Kept Flame, sworn to guard the Black Spear of Snib, raising its hall at the Kept Flame Stockade.
-sentence full After the long war, Slib-Zink the Last of the Beeg Mob founded the Sworn of the Last Stand, sworn to the realm, and raised the Hall of the Last Stand.
-sentence full After the long war, Azul'azom the Dark of the Burz'bokh Horde founded the Sworn Band of the Watchfire, sworn to the realm, with its seat at the Watchfire Stockade.
+sentence full At the close of an age of wars, Grark of the Slatch Horde founded the Sworn Band of the Iron Gate, sworn to the realm against the Kingdom of Edod, with its seat at the Iron Gate Redoubt.
+sentence full Where its people had held the pass, Ugum'thugh of the Shuugh Horde founded the Sworn Band of the Cold Col, sworn to hold the pass, raising its hall at the Cold Col Stockade.
+sentence full Hallowed by the favour of its god, Cusdeas of the Kingdom of Edod founded the Knights of Gnugnank, sworn to Gnugnank, and raised the Commandery of the Golden Bell.
+sentence full Above the sealed deep, Beekruz of the Kark Horde founded the Sworn Band of the Sealed Gate, sworn to keep the horror bound, with its seat at the Sealed Gate Redoubt.
+sentence full To keep a treasure of the realm, Azul of the Shuugh Horde founded the Chief's Blades of the Kept Flame, sworn to guard the Black Spear of Snib, raising its hall at the Kept Flame Stockade.
+sentence full Slib-Zink the Last of the Beeg Mob founded the Sworn of the Last Stand, sworn to the realm, and raised the Hall of the Last Stand.
+sentence full Azul'azom the Dark of the Burz'bokh Horde founded the Sworn Band of the Watchfire, sworn to the realm, with its seat at the Watchfire Stockade.
 sentence full To keep a treasure of the realm, Krit the Last of the Warrens of Kot founded the Sworn of the Silver Casket, sworn to guard the Black Sword of Nobig, raising its hall at the Hall of the Silver Casket.
 sentence full The Sworn Band of the Iron Gate fought beside the Slatch Horde against the Kingdom of Edod, beneath the walls of its seat.
 sentence full The Sworn Band of the Iron Gate stood in vain with the Slatch Horde against the Burz'bokh Horde.
-sentence full The Sworn Band of the Iron Gate lost the Iron Gate Redoubt to the enemythe Kark Horde, and raised a new seat at the Iron Gate Den.
+sentence full The Sworn Band of the Iron Gate lost the Iron Gate Redoubt to the enemy, and raised a new seat at the Iron Gate Den.
 sentence full The Sworn Band of the Sealed Gate lost the Sealed Gate Redoubt to ruin, and was disbanded.
-sentence full When the Beeg Mob fell, the Sworn of the Last Stand went into exile with the Slatch Horde.
-sentence full When the Burz'bokh Horde fell, the Sworn Band of the Watchfire kept its watch at its seat.
-sentence full When the Warrens of Kot fell, the Sworn of the Silver Casket was disbanded.
+sentence full When the Beeg Mob fell, the Sworn of the Last Stand left the Hall of the Last Stand for exile with the Slatch Horde.
+sentence full When the Burz'bokh Horde fell, the Sworn Band of the Watchfire kept its watch at the Watchfire Stockade.
+sentence full When the Warrens of Kot fell, the Sworn of the Silver Casket was disbanded at the Hall of the Silver Casket.
 sentence full The Knights of Gnugnank was welcomed in Gnagdruz Hole of the Kark Horde, where Gnugnank was worshipped.

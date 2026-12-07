@@ -532,8 +532,8 @@ std::optional<OrdersSubsystem::Place> OrdersSubsystem::seat_place(const StepCont
             if (u == 0) {
                 u = cap_free();
             }
-            if (u == 0 && x.war != 0) {
-                u = most_populous_free(ctx, c, 0);
+            if (u == 0) {
+                u = most_populous_free(ctx, c, 0);  // also for the record founding with no war (4.4, reading R-T8)
             }
             break;
         }
@@ -640,14 +640,18 @@ void OrdersSubsystem::record_founding(StepContext& ctx) {
         if (!live(ctx, id) || cap_of(ctx, id) == 0) {
             continue;
         }
+        // 2.2 "a realm with no reign is skipped" (reading R-T8), and L-O8: the reign has begun by the founding year.
+        if (const FigureView::ReignBrief rb = figures_->reign_brief(id); rb.number == 0 || rb.start > ctx.year()) {
+            continue;
+        }
         const std::int64_t pop = population(ctx, id);
         if (pop > best_pop) {
             c = id;
             best_pop = pop;
         }
     }
-    if (c == 0 || figures_->reign_brief(c).number == 0 || figures_->reign_brief(c).start > ctx.year()) {
-        return;  // waits (readings I-5, I-22: a realm with no reign, or a reign begun later in the step)
+    if (c == 0) {
+        return;  // waits: no live realm with a standing capital and a reign
     }
     if (ctx.step() != Step::t6 && !budget(ctx, c)) {
         return;
