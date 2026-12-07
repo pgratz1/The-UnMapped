@@ -3,8 +3,9 @@
 // The knightly orders (spec docs/specs/fa-04-knightly-orders.md): an order
 // is founded by a ruler, a hero or a god's champion on an occasion of the
 // chronicle (the end of a great war, a battle won at a pass, a champion,
-// mark or faith of its god, a horror sealed, a relic made), is sworn to a
-// realm, a fortress, a god, a sealed lair or an artifact by its charge,
+// mark or faith of its god, a horror sealed, a relic made, a monster slain
+// by the realm's hero or champion), is sworn to a realm, a fortress, a god,
+// a sealed lair or an artifact by its charge,
 // keeps a seat (a site of kind 9), serves its founding realm, fights beside
 // it (a record only), takes masters, opens chapters in realms of its god's
 // faith, and when its realm falls keeps watch, goes into exile or is
@@ -45,9 +46,16 @@ class PantheonSubsystem;
 class PeoplesSubsystem;
 class RenamingSubsystem;
 
-// Charges (2.1), codes 1 to 5 (faction.subkind of an order).
-inline constexpr std::int64_t ORDER_CHARGES = 5;
-enum OrderCharge : std::int64_t { BORDER_ORDER = 1, PASS_ORDER = 2, HOLY_ORDER = 3, HORROR_ORDER = 4, RELIC_ORDER = 5 };
+// Charges (2.1), codes 1 to 6 (faction.subkind of an order; 6 hunt from r2).
+inline constexpr std::int64_t ORDER_CHARGES = 6;
+enum OrderCharge : std::int64_t {
+    BORDER_ORDER = 1,
+    PASS_ORDER = 2,
+    HOLY_ORDER = 3,
+    HORROR_ORDER = 4,
+    RELIC_ORDER = 5,
+    HUNT_ORDER = 6
+};
 
 // Definition history.orders (11.3), field for field; arrays by charge - 1.
 // The defaults are the code default of a hand-made tuning: nothing happens
@@ -56,14 +64,15 @@ struct OrdersTuning {
     std::int64_t enabled = 0;
     std::int64_t open_permille = 0, close_permille = 1000;
     std::int64_t great_war_battles = 1, great_war_years = 1;
-    std::array<std::int64_t, 5> found_permille{};
-    std::array<std::vector<std::int64_t>, 5> founders{std::vector<std::int64_t>{0}, std::vector<std::int64_t>{0},
+    std::array<std::int64_t, 6> found_permille{};
+    std::array<std::vector<std::int64_t>, 6> founders{std::vector<std::int64_t>{0}, std::vector<std::int64_t>{0},
                                                       std::vector<std::int64_t>{0}, std::vector<std::int64_t>{0},
-                                                      std::vector<std::int64_t>{0}};  // fit codes 0 to 2
+                                                      std::vector<std::int64_t>{0},
+                                                      std::vector<std::int64_t>{1}};  // fit codes 0 to 2; hunt [hero]
     std::int64_t realm_orders_max = 1, world_orders_max = 1, seat_spacing = 0;
     std::int64_t fate_watch = 0, fate_exile = 0, fate_end = 1000;
     std::int64_t master_permille = 0, chapter_permille = 0, chapter_max = 0;
-    std::array<std::vector<std::string>, 5> emblems;
+    std::array<std::vector<std::string>, 6> emblems;
     std::vector<std::string> default_forms, default_holy_forms, default_seat_forms;
 
     friend bool operator==(const OrdersTuning&, const OrdersTuning&) = default;
@@ -141,6 +150,7 @@ private:
         std::int64_t god = 0, site = 0;        // ch 3: the god and the shrine or temple (0 none)
         std::int64_t lair = 0, settlement = 0; // ch 4
         std::int64_t artifact = 0;             // ch 5
+        std::int64_t slayer = 0, monster = 0;  // ch 6: the 88's hero and monster (r2)
     };
     // A seat place (5): a town (settlement != 0) or a wild cell.
     struct Place {
@@ -175,6 +185,8 @@ private:
     void record_founding(StepContext& context);
     [[nodiscard]] std::optional<Founder> founder_for(const StepContext& context, std::int64_t charge,
                                                      std::int64_t civ) const;
+    [[nodiscard]] std::optional<Founder> hunt_founder(const Entry& entry) const;  // 2.2 "Charge 6"
+    [[nodiscard]] bool fit_ok(std::int64_t figure, std::int64_t fit) const;       // 2.2 rows 1 and 2
     [[nodiscard]] std::optional<Place> seat_place(const StepContext& context, const Entry& entry) const;  // 5.1
     void found(StepContext& context, const Entry& entry, const Founder& founder, const Place& place, bool record,
                std::int64_t cause);

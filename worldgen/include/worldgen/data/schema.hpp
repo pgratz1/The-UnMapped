@@ -519,7 +519,7 @@ inline constexpr std::string_view HISTORY_GUILDS_ID = "guilds";
 // and orders_fate; the optional culture fields naming.order_forms,
 // order_holy_forms and order_seat_forms (lists of 0 to 9 forms) with the
 // culture kind's checks order_form_emblem, order_holy_form_god and
-// order_seat_form_emblem. The charge words in charge order (1 to 5), the
+// order_seat_form_emblem. The charge words in charge order (1 to 6), the
 // founder words in fit order (0 to 2).
 inline constexpr std::string_view HISTORY_ORDERS_ID = "orders";
 [[nodiscard]] Schema history_orders_schema();

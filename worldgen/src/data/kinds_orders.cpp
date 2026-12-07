@@ -133,7 +133,7 @@ std::vector<KindCheckFailure> check_culture_order_forms(std::span<const Definiti
 }  // namespace
 
 std::span<const std::string_view> order_charge_words() noexcept {
-    static constexpr std::array<std::string_view, 5> WORDS = {"border", "pass", "holy", "horror", "relic"};
+    static constexpr std::array<std::string_view, 6> WORDS = {"border", "pass", "holy", "horror", "relic", "hunt"};
     return WORDS;
 }
 
@@ -214,7 +214,9 @@ Schema history_orders_schema() {
                       std::set<std::string> seen;
                       for (const Value& v : f.get_array(charge)) {
                           const std::string& w = v.as_string();
-                          if (std::find(known.begin(), known.end(), w) == known.end() || !seen.insert(w).second) {
+                          // FA-04 r2 11.3: a hunt order is founded by its slayer only, never a ruler.
+                          if (std::find(known.begin(), known.end(), w) == known.end() || !seen.insert(w).second ||
+                              (charge == "hunt" && w == "ruler")) {
                               return "orders founders " + std::string(charge) + " word " + w + " is unknown";
                           }
                       }

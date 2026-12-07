@@ -1228,7 +1228,7 @@ std::vector<BlockLine> order_seat_lines(const HistoryView& v, const history::His
 }
 
 // 14.1 item 3: "  orders: fa<id> <name> (<charge word>)[, ...]" for the orders serving the realm at E (or in its
-// last year), then " sworn to it: fa<id> <name> (<state word>)[, ...]" for the orders of charge 1 sworn to it that
+// last year), then " sworn to it: fa<id> <name> (<state word>)[, ...]" for the orders of charge 1 or 6 sworn to it that
 // serve elsewhere or keep watch; empty when both are.
 BlockLine realm_orders_line(const history::HistoryTables& t, const db::CivilizationRow& c) {
     std::vector<Id> serving;
@@ -1255,7 +1255,7 @@ BlockLine realm_orders_line(const history::HistoryTables& t, const db::Civilizat
             std::find(serving.begin(), serving.end(), r.a_id) == serving.end()) {
             const db::RelationRow* s = order_serves_at_end(t, r.a_id);
             for (const db::FactionRow& f : t.factions) {
-                if (f.id == r.a_id && f.kind == 3 && f.subkind == 1 && (f.status == 5 || (s != nullptr && s->b_id != c.id))) {
+                if (f.id == r.a_id && f.kind == 3 && (f.subkind == 1 || f.subkind == 6) && (f.status == 5 || (s != nullptr && s->b_id != c.id))) {
                     sworn.push_back(f.id);
                 }
             }

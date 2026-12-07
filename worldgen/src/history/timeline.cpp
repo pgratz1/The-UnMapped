@@ -1028,6 +1028,7 @@ std::string_view order_charge_word(std::int64_t charge) noexcept {
         case 3: return "holy";
         case 4: return "horror";
         case 5: return "relic";
+        case 6: return "hunt";  // FA-04 r2
         default: return "?";
     }
 }

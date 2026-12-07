@@ -58,3 +58,17 @@ Orders per world 1 / 1 / 3 (min, median, max); founders ruler 30, hero 0, champi
 ## Not done here
 
 Tests other than the engineer's small file (`worldgen/tests/fa_04_engineer_test.cpp`, CTest entry `worldgen-tests-orders-engineer`), references and goldens (test writer); calibration; the viewer (`gdext/`); the `world-hashes.sh` case; CLAUDE.md, README, CHANGELOG, proposals.
+
+## Hunt charge (r2)
+
+Charge 6 `hunt` as spec r2 gives it: `order_charge_words()` gains `hunt` (so `found_permille`, `founders` and `emblems` require it); `orders_founder` refuses `ruler` in `founders.hunt` with the existing message; `OrdersTuning` arrays hold six charges (code default `founders.hunt` = [`hero`]); the scan adds an entry per 88 in the window (c = its `slayer`, the slayer H = its `hero`, the monster); `hunt_founder` replaces the founder list for charge 6; the seat is 5.1's relic rule; the 136 gains role 9 `monster`; the `sworn` row points to the realm; kind 136 `charge` 1 to 6 and the template's seventh choice words with `{monster:all}`; O1, O3, O7 and FA-03 G3 widened; `orders_by_charge` six counts; the realm's "sworn to it" list covers charges 1 and 6; `order_charge_word(6)` = `hunt`; `schema.md`.
+
+Readings:
+- **H-1** "alive by `brief`" is tested for the slayer (`FigureView::brief(H).alive`) before the fit tests; the fit tests (role, standing status 1, not `bearer_corrupted`, not a master of an order not ended) are the same function as for charges 1 to 5 (`fit_ok`). A champion is never `bearer_corrupted`, so the corruption test is harmless for fit 2.
+- **H-2** "H = `realm_hero(c)`" and "H = `champion_of(c)`" are read at the pass, in the order of `founders.hunt`; a slayer who is no longer the realm's hero or champion (replaced, outlawed, dead) founds nothing.
+- **H-3** The `monster` participant is appended after `foe` (seq 9), so participants stay in seq order.
+- **H-4** The engineer test `fa-04 engineer: a hunt founding` reads seeds 1 to 3 at 512 with the shipped data.
+
+Checks: with `enabled = 0`, seeds 0 to 2 at 512 equal 0.38.0 (a `main` data root, the `fa04base` build) in all 37 tables but `meta` and the three catalogue tables. 20 default 1024 worlds (seeds 0 to 19, interim `found_permille.hunt` 900): every world generates and gives both report levels (both readers pass); orders per world median 4, max 8 (89 in all); founders ruler 73, hero 14, champion 2 (18.0% by a hero or champion); by charge border 55, pass 0, holy 15, horror 3, relic 3, hunt 13; hunt orders in 11 worlds, median 1, max 2 per world, all 13 by the realm's hero (fit 1); summary median 705 lines.
+
+Fixture data roots that need the `hunt` fields of `found_permille`, `founders` and `emblems` before they load: `worldgen/tests/data/geo/history/orders.toml`, `worldgen/tests/data/geo-small/history/orders.toml`, and the fixture tunings `worldgen/tests/data/orders/orders-small.toml` and `orders-forced.toml` (their inline `found_permille` replaces the whole record); also the tuning strings in `worldgen/tests/history/fa_04_api.hpp` and `history_orders_data_test.cpp` (test writer).

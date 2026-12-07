@@ -468,6 +468,15 @@ void OrdersSubsystem::scan(const StepContext& ctx) {
             x.charge = RELIC_ORDER;
             x.artifact = a;
             entries_.push_back(x);
+        } else if (k == "monster_slain_by_hero") {
+            // r2 4.1: a monster slain by the realm's hero or champion; the slayer realm, its hero and the monster.
+            Entry x;
+            x.event = e;
+            x.civ = ctx.event_participant(e, "slayer");
+            x.charge = HUNT_ORDER;
+            x.slayer = ctx.event_participant(e, "hero");
+            x.monster = ctx.event_participant(e, "monster");
+            entries_.push_back(x);
         }
     }
     scanned_ = last;
@@ -493,15 +502,39 @@ std::optional<OrdersSubsystem::Founder> OrdersSubsystem::founder_for(const StepC
             return Founder{figures_->next_figure_id(), RULER_FIT, true};
         }
         const std::int64_t f = fit == HERO_FIT ? figures_->realm_hero(civ) : figures_->champion_of(civ);
-        if (f == 0) {
-            continue;
-        }
-        const FigureView::Standing st = figures_->standing(f);
-        const std::int64_t role = fit == HERO_FIT ? HERO_ROLE : CHAMPION_ROLE;
-        if (st.role != role || st.status != ALIVE || st.bearer_corrupted || is_master(f)) {
+        if (!fit_ok(f, fit)) {
             continue;
         }
         return Founder{f, fit, false};
+    }
+    return std::nullopt;
+}
+
+// 2.2 rows 1 and 2: a hero (role 4) or champion (role 6) of standing status 1, not bearer_corrupted, and master of
+// no order not ended.
+bool OrdersSubsystem::fit_ok(std::int64_t f, std::int64_t fit) const {
+    if (f == 0) {
+        return false;
+    }
+    const FigureView::Standing st = figures_->standing(f);
+    const std::int64_t role = fit == HERO_FIT ? HERO_ROLE : CHAMPION_ROLE;
+    return st.role == role && st.status == ALIVE && !st.bearer_corrupted && !is_master(f);
+}
+
+// 2.2 "Charge 6" (r2): the only possible founder is the 88's slayer H, as the realm's hero (fit 1) or its champion
+// (fit 2) at the pass, in the order of founders.hunt, alive by brief and passing that row's tests (no draw).
+std::optional<OrdersSubsystem::Founder> OrdersSubsystem::hunt_founder(const Entry& x) const {
+    const std::int64_t h = x.slayer;
+    if (h == 0 || !figures_->brief(h).alive) {
+        return std::nullopt;
+    }
+    for (const std::int64_t fit : tuning_.founders[static_cast<std::size_t>(HUNT_ORDER - 1)]) {
+        const std::int64_t now = fit == HERO_FIT       ? figures_->realm_hero(x.civ)
+                                 : fit == CHAMPION_FIT ? figures_->champion_of(x.civ)
+                                                       : 0;  // a ruler never founds a hunt order (11.3)
+        if (now == h && fit_ok(h, fit)) {
+            return Founder{h, fit, false};
+        }
     }
     return std::nullopt;
 }
@@ -574,12 +607,13 @@ std::optional<OrdersSubsystem::Place> OrdersSubsystem::seat_place(const StepCont
             u = x.settlement != 0 && free_town(ctx, x.settlement, c) ? x.settlement : 0;
             break;
         case RELIC_ORDER:
+        case HUNT_ORDER:  // r2 5.1: as 5
             u = cap_free();
             if (u == 0) {
                 u = most_populous_free(ctx, c, 0);
             }
             break;
-        default: fail("history: orders: charge " + int_text(x.charge) + " is not 1 to 5");
+        default: fail("history: orders: charge " + int_text(x.charge) + " is not 1 to 6");
     }
     if (u == 0) {
         return std::nullopt;
@@ -614,7 +648,7 @@ void OrdersSubsystem::foundings(StepContext& ctx) {
             (x.charge == RELIC_ORDER && sworn_artifacts_.count(x.artifact) != 0)) {
             continue;
         }
-        const std::optional<Founder> f = founder_for(ctx, x.charge, c);
+        const std::optional<Founder> f = x.charge == HUNT_ORDER ? hunt_founder(x) : founder_for(ctx, x.charge, c);
         if (!f) {
             continue;
         }
@@ -713,6 +747,9 @@ void OrdersSubsystem::found(StepContext& ctx, const Entry& x, const Founder& f, 
     if (x.charge == BORDER_ORDER && x.foe != 0) {
         e.participants.push_back(civ_role("foe", x.foe));
     }
+    if (x.charge == HUNT_ORDER) {
+        e.participants.push_back(Participant{"monster", EntityType::monster, x.monster});  // r2 role 9
+    }
     e.values = {x.charge, f.fit, record ? 1 : 0, o % 3};
     e.causes = sorted_unique({cause});
     const std::int64_t ev = ctx.append(e);
@@ -740,7 +777,9 @@ void OrdersSubsystem::found(StepContext& ctx, const Entry& x, const Founder& f, 
         case PASS_ORDER: ord.oath_type = SITE_TYPE; ord.oath = h; break;
         case HOLY_ORDER: ord.oath_type = GOD_TYPE; ord.oath = x.god; break;
         case HORROR_ORDER: ord.oath_type = SITE_TYPE; ord.oath = x.lair; break;
-        default: ord.oath_type = ARTIFACT_TYPE; ord.oath = x.artifact; break;
+        case RELIC_ORDER: ord.oath_type = ARTIFACT_TYPE; ord.oath = x.artifact; break;
+        case HUNT_ORDER: ord.oath_type = CIV_TYPE; ord.oath = c; break;  // r2 2.1: sworn to the realm
+        default: fail("history: orders: charge " + int_text(x.charge) + " is not 1 to 6");
     }
     orders_[o] = ord;
     MonstersSubsystem::SiteSpec spec;
