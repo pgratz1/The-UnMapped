@@ -441,6 +441,24 @@ inline std::string year_dump(const wh::YearState& st, const wh::Timeline* t = nu
         for (const auto& x : chapters) {
             out += "chapter " + num(x[0]) + " " + num(x[1]) + " " + num(x[2]) + "\n";
         }
+        // FA-04 14.2 (after every earlier line of D(Y)): `order <o> <seat> <serves> <master>` per order in force,
+        // then `ochapter <o> <u> <since>` per chapter row of an order in force, ascending; none before 0.39.0
+        const std::vector<std::int64_t> orders = t->orders_at(st.year);
+        for (const std::int64_t o : orders) {
+            out += "order " + num(o) + " " + num(t->order_seat_at(o, st.year)) + " " + num(t->order_serves_at(o, st.year)) +
+                   " " + num(t->order_master_at(o, st.year)) + "\n";
+        }
+        std::vector<std::array<std::int64_t, 3>> ochapters;
+        for (const db::RelationRow& r : t->relations()) {
+            if (r.kind == "chapter" && std::binary_search(orders.begin(), orders.end(), r.a_id) && r.since <= st.year &&
+                (!r.until || st.year < *r.until)) {
+                ochapters.push_back({r.a_id, r.b_id, r.since});
+            }
+        }
+        std::sort(ochapters.begin(), ochapters.end());
+        for (const auto& x : ochapters) {
+            out += "ochapter " + num(x[0]) + " " + num(x[1]) + " " + num(x[2]) + "\n";
+        }
     }
     return out;
 }

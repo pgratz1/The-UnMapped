@@ -1349,7 +1349,8 @@ def violations(res, tuning):
                     trig_k = r.key(trig[0]) if trig else ""
                 else:
                     trig_k = xk
-                    if xk not in QUIET_MOVE_KEYS and not (r.quiet(x) and xk in MOVE_KEYS):
+                    # FA-04 integration part 2: an absorption is M11 by the overlord (FA-01 6.4), quiet in a quiet step
+                    if xk not in QUIET_MOVE_KEYS and not (r.quiet(x) and xk in MOVE_KEYS + ("vassal_absorbed",)):
                         out.append(pre + "5: holding %d opened by %s e%d, no quiet move" % (h[1], xk, x))
                 mv = move_matches(r, prev, h, trig_k, xk)
                 if mv:
@@ -1605,6 +1606,7 @@ MOVE_STATES = {
     "sacked": [(KEPT, KEPT), (KEPT, LOST)],
     "settlement_captured": [(KEPT, KEPT)],
     "civ_conquered": [(KEPT, KEPT), (KEPT, LOST)],
+    "vassal_absorbed": [(KEPT, KEPT), (KEPT, LOST)],   # FA-01 6.4: M11 by the overlord (FA-04 integration part 2)
     "civ_ended": [(KEPT, KEPT), (KEPT, LOST)],
     "peace": [(KEPT, KEPT), (BORNE, KEPT)],
     "war_won": [(KEPT, KEPT), (BORNE, KEPT)],

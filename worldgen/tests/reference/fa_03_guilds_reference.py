@@ -3597,7 +3597,11 @@ def run_named(path, tname="shipped", root=None):
     import fa_03_serve as s3
     import fa_02_faiths_reference as f2
     root = root or os.path.join(REPO, "game", "data")
-    s3.use_guilds_chain()
+    import fa_04_serve as s4
+    if s4.SERVING:   # FA-04 integration part 2: run through fa_04_serve, the guild worlds are 0.39.0 worlds (orders on)
+        s4.use_orders_chain()
+    else:
+        s3.use_guilds_chain()
     GUILD_OVERRIDE = None if tname == "shipped" else tuning_named(tname)
     try:
         base, blight, rv = f2.data_of_root(root)

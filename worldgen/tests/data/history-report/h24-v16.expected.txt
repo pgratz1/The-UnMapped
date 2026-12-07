@@ -1,7 +1,7 @@
 # FA-01a 7.2 item 4: lines the v16 report of H24 (h24-v16.toml) must contain, `<level> <line>`; written
 # by worldgen/tests/reference/fa_01a_h25_fixture.py from fa_01_vassalage_reference.py on the fixture's
 # rows (never C++ output).
-full # worldgen history v19
+full # worldgen history v20
 full [vassalage]
 full vassalage: 14 submitted (1 after a war, 13 under threat), 1 standing at E; ended: 4 won in war, 3 by a truce, 1 at the overlord's fall, 1 by the overlord's submission, 1 by weakness, 1 released, 1 let go, 1 absorbed, 0 with the vassal's end
 full   c2 The Kark Horde under c3 The Slatch Horde: 6010-6100, under threat, e1907; tribute 1 times, 40 people; joined 1, refused 0; released e1917
@@ -52,7 +52,7 @@ full   vassals: 3
 full     c5 The Kingdom of Edod: 6020-6200, outgrew
 full     c2 The Kark Horde: 6500-6600, overlord bowed
 full     c5 The Kingdom of Edod: 6705-6720, truce
-summary # worldgen history v19
+summary # worldgen history v20
 summary [vassalage]
 summary vassalage: 14 submitted (1 after a war, 13 under threat), 1 standing at E; ended: 4 won in war, 3 by a truce, 1 at the overlord's fall, 1 by the overlord's submission, 1 by weakness, 1 released, 1 let go, 1 absorbed, 0 with the vassal's end
 summary   c2 The Kark Horde under c5 The Kingdom of Edod: 6210-6320, under threat, e1924; rebelled e1928; won e1932

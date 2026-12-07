@@ -2202,7 +2202,7 @@ def fr_role(w, f):
 def order_deeds(w, f):
     """FA-04 14.1 item 5: `founded fa<id> <name>` for each 136 with fit 0 founded by ruler f, ascending id."""
     r = f04_rows(w)
-    return ["founded %s" % w.ref(pe.FACTION, r.one(e, "order")) for e in r.of("order_founded")
+    return ["founded fa%d %s" % (r.one(e, "order"), r.orders[r.one(e, "order")][1]) for e in r.of("order_founded")
             if r.one(e, "founder") == f and r.val(e, "fit") == 0]
 
 

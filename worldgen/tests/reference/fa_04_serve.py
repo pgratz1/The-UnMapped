@@ -33,6 +33,7 @@ import p3_peoples_reference as pp  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
 ON = False
+SERVING = False   # main(): an older reference served the 0.39.0 chain (fa_03_guilds_reference.run_named reads it)
 _ORIG = {}
 _OD = {}
 
@@ -165,6 +166,8 @@ def use_orders_chain():
 
 def main(argv):
     """`fa_04_serve.py MODULE ARGS`: the older reference MODULE served the 0.39.0 chain."""
+    global SERVING
+    SERVING = True
     f3.use_038()
     orig_serve = s3._serve_036
 
@@ -221,6 +224,8 @@ def self_test():
 
 
 if __name__ == "__main__":
+    # one module state (ON, SERVING, the patches): the served references import `fa_04_serve` by name
+    import fa_04_serve as _m
     if sys.argv[1:2] == ["self-test"]:
-        sys.exit(self_test())
-    sys.exit(main(sys.argv[1:]) or 0)
+        sys.exit(_m.self_test())
+    sys.exit(_m.main(sys.argv[1:]) or 0)

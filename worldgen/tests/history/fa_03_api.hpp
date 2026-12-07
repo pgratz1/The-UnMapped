@@ -80,7 +80,8 @@ inline constexpr bool INTEGRATED = false;
 // FA-03a integration: FA-03's cases also run at 0.38.0 (fa_03_checks.hpp takes the 0.38.0 branches).
 inline bool engine_is_037() {
     return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC) ||
-           worldgen::GENERATOR_VERSION == std::string_view("0.38.0");
+           worldgen::GENERATOR_VERSION == std::string_view("0.38.0") ||
+           worldgen::GENERATOR_VERSION == std::string_view("0.39.0");   // FA-04 integration part 2
 }
 
 inline const std::vector<std::string>& streams() {   // 10.1: 143 to 150, in this order

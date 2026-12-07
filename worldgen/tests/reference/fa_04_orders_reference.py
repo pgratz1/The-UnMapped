@@ -1931,7 +1931,9 @@ def order_line(w, o):
         ln += "; masters " + ", ".join(_fig(w, m) for m in ms)
     ch = sorted(q[3] for q in w.order_rows("chapter", o) if q[6] is None)
     if ch:
-        owners = sorted({w.stl[u][8] for u in ch})
+        # integration part 2, reading for the lead: the owner of each open chapter, in settlement order (a realm with
+        # two chapters is named twice), as the C++ (14.1 item 2 does not say distinct or ascending realms)
+        owners = [w.stl[u][8] for u in ch]
         ln += "; chapters at E %d: %s" % (len(ch), ", ".join(_civ(w, c) for c in owners))
     return ln
 

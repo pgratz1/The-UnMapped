@@ -663,6 +663,13 @@ events = [
   { kind = "chapter_opened", salience = 10, template = "{guild} {how?opened a further house in|came to|was heard of by word and came to|followed the court and opened a house in|had a house by the end of the age in|returned to} {settlement} of {civilization}{@causes:trade_opened=the roads of trade,alliance_formed=the bonds of alliance,vassal_submitted=the bonds of fealty| along |}{how?|||||, long after it was driven out}." },
   { kind = "guild_driven_out", salience = 65, template = "{motive?Under a just ruler|Its ruler's heart darkened|At war with the realm that founded it}, {civilization}{civilization:under} {telling?drove out|banished|closed the houses of} {guild} {telling?from|from|in} {settlement:all}." },
   { kind = "guild_house_moved", salience = 45, template = "{guild} {how?left the ruins of|left|was driven from} {from_settlement} and {telling?raised a new house|moved its house|made its seat} in {settlement} of {civilization}." },
+  # FA-04 12.2: kinds 136 to 141, the knightly orders (reading O-R7: no role inside a choice word).
+  { kind = "order_founded", salience = 60, template = "{record?At the close of an age of wars, |}{charge?||where its people had held the pass, |hallowed by the favour of its god, |above the sealed deep, |to keep a treasure of the realm, |}{founder} of {civilization} founded {order}{charge?|, sworn to the realm|, sworn to hold the pass|, sworn to |, sworn to keep the horror bound|, sworn to guard |, sworn to hunt what preys on the realm, having slain }{god:all}{artifact:all}{monster:all}{foe:against}, {telling?with its seat at|raising its hall at|and raised} {site}." },
+  { kind = "order_fought", salience = 15, template = "{order} {won?fought beside|stood in vain with} {civilization} against {enemy}{master:under}{at_seat?, beneath the walls of its seat|}." },
+  { kind = "order_seat_lost", salience = 45, template = "{order} lost {former}{how? to ruin| to the enemy| with its land}{outcome?, and was disbanded|, and raised a new seat at }{site:all}." },
+  { kind = "order_bereft", salience = 55, template = "When {civilization} fell, {order} {outcome?kept its watch at|left|was disbanded at} {former}{outcome?| for exile with |}{host:all}." },
+  { kind = "order_master", salience = 25, template = "{@causes:figure_died=the death of its master,fell_in_battle=the fall of its master,hero_slain=the fall of its master|After |, }{figure} {fit?the hero|the champion} took up the mastery of {order}." },
+  { kind = "order_chapter", salience = 20, template = "{order} {telling?opened a chapter house in|was welcomed in|came to} {settlement} of {civilization}, where {god} was worshipped." },
 ]
 )";
 
@@ -1581,6 +1588,9 @@ sacred_forms = ["The Hallowed Stone of {god}"]
 profane_forms = ["The Shunned Delving of {god}"]
 artifact_forms = ["{root}", "The {title} of {root}", "{root}'s Rune-{title}"]
 guild_forms = { company = ["The {emblem} Hammers", "The Company of the {emblem}"] }
+order_forms = ["The Oath-Guard of the {emblem}", "The {emblem} Oathguard"]
+order_holy_forms = ["The Oath-Guard of {god}"]
+order_seat_forms = ["The {emblem} Gatehall", "The Oathhall of the {emblem}"]
 )";
     }
     if (id == "elven") {
@@ -1591,6 +1601,9 @@ sacred_forms = ["The Blessed Grove of {god}"]
 profane_forms = ["The Withered Grove of {god}"]
 artifact_forms = ["{root}", "The {title} of {root}", "The Silver {title} of {root}"]
 guild_forms = { college = ["The {emblem} Conclave", "The College of the {emblem}"] }
+order_forms = ["The {emblem} Wardens", "The Wardens of the {emblem}"]
+order_holy_forms = ["The Wardens of {god}"]
+order_seat_forms = ["The {emblem} Watch", "The Bower of the {emblem}"]
 )";
     }
     if (id == "faerie") {
@@ -1600,6 +1613,9 @@ sanctum_forms = ["The Lost Bower of {god}"]
 sacred_forms = ["The Shining Ring of {god}"]
 profane_forms = ["The Black Ring of {god}"]
 artifact_forms = ["{root}", "The Moon-{title} of {root}", "The {title} of {root}"]
+order_forms = ["The Thorn Wardens of the {emblem}", "The {emblem} Briarguard"]
+order_holy_forms = ["The Thorn Wardens of {god}"]
+order_seat_forms = ["The {emblem} Thicket", "The Hollow of the {emblem}"]
 )";
     }
     if (id == "goblin") {
@@ -1609,6 +1625,9 @@ sanctum_forms = ["The Secret Pit of {god}"]
 sacred_forms = ["The Fat Stone of {god}"]
 profane_forms = ["The Stinking Ground of {god}"]
 artifact_forms = ["{root}", "{root}'s {title}", "The Black {title} of {root}"]
+order_forms = ["The Sworn Band of the {emblem}", "The {emblem} Sworn"]
+order_holy_forms = ["The Sworn of {god}"]
+order_seat_forms = ["The {emblem} Redoubt", "The Den of the {emblem}"]
 )";
     }
     if (id == "human") {
@@ -1618,6 +1637,9 @@ sanctum_forms = ["The Hidden Sanctum of {god}"]
 sacred_forms = ["The Holy Ground of {god}"]
 profane_forms = ["The Cursed Ground of {god}"]
 artifact_forms = ["{root}", "The {title} of {root}", "{root}'s {title}"]
+order_forms = ["The Order of the {emblem}", "The Knights of the {emblem}", "The Brotherhood of the {emblem}"]
+order_holy_forms = ["The Knights of {god}", "The Order of {god}"]
+order_seat_forms = ["The Commandery of the {emblem}", "{emblem} Keep"]
 )";
     }
     if (id == "orcish") {
@@ -1627,6 +1649,9 @@ sanctum_forms = ["The Black Cave of {god}"]
 sacred_forms = ["The Red Stone of {god}"]
 profane_forms = ["The Ashen Field of {god}"]
 artifact_forms = ["{root}", "The Red {title} of {root}", "{root}'s {title}"]
+order_forms = ["The Sworn Band of the {emblem}", "The Chief's Blades of the {emblem}"]
+order_holy_forms = ["The Blades of {god}"]
+order_seat_forms = ["The {emblem} Stockade", "The War Hall of the {emblem}"]
 )";
     }
     return "";
@@ -2367,6 +2392,42 @@ emblems = ["Red Fang", "Broken Skull", "Black Hand", "Bloody Axe", "Iron Tusk", 
 house_forms = ["The {emblem} Pit", "The Camp of the {emblem}", "The {emblem} Stockade", "The Fighting Ring of the {emblem}"]
 occasions = ["fallen_city", "war_end", "monsters", "dark_reign"]
 )";
+inline constexpr std::string_view ORDERS_TOML = R"(# The knightly orders (spec FA-04 11.3). Generator 0.39.0. Values marked
+# "to calibrate" in the spec are interim (FA-04 17.4).
+[history.orders]
+enabled = 1
+open_permille = 200
+close_permille = 800
+great_war_battles = 3
+great_war_years = 40
+found_permille = { border = 250, pass = 1000, holy = 400, horror = 1000, relic = 600, hunt = 1000 }
+realm_orders_max = 2
+world_orders_max = 12
+seat_spacing = 30
+fate = { watch = 600, exile = 300, end = 100 }
+master_permille = 100
+chapter_permille = 5
+chapter_max = 3
+default_forms = ["The Order of the {emblem}", "The Sworn of the {emblem}"]
+default_holy_forms = ["The Order of {god}"]
+default_seat_forms = ["The Hall of the {emblem}", "{emblem} Keep"]
+
+[history.orders.founders]
+border = ["hero", "champion", "ruler"]
+pass = ["hero", "ruler"]
+holy = ["champion", "hero", "ruler"]
+horror = ["hero", "ruler"]
+relic = ["hero", "champion", "ruler"]
+hunt = ["hero", "champion"]
+
+[history.orders.emblems]
+border = ["Grey Tower", "Iron Gate", "Long Wall", "Red Rampart", "Watchfire", "Shield Wall", "Broken Lance", "Silver Bastion", "Last Stand", "Stone March", "High Beacon", "Sable Hound"]
+pass = ["Cold Col", "High Road", "Narrow Way", "Eagle Gate", "Snow Crown", "Stone Stair", "Windward Path", "Hidden Saddle", "Grey Notch", "Iron Pass", "White Ridge", "Mountain Door"]
+holy = ["Sacred Flame", "White Lamp", "Golden Bell", "Seventh Seal", "Open Hand", "Holy Spring", "Silver Chalice", "Morning Hymn", "Blessed Shield", "Bright Altar", "Kneeling Knight", "Pilgrim Staff"]
+horror = ["Sealed Gate", "Deep Watch", "Iron Seal", "Last Door", "Black Chain", "Unsleeping Eye", "Buried Dark", "Stone Ward", "Barred Deep", "Silent Lock", "Ninth Bolt", "Long Vigil"]
+relic = ["Kept Flame", "Golden Key", "Hidden Crown", "Silver Casket", "Holy Relic", "Ancient Oath", "Sleeping King", "Guarded Hoard", "Bright Gem", "First Blade", "Old Charter", "Faithful Hand"]
+hunt = ["Hunting Horn", "Black Arrow", "Slain Wyrm", "Broken Fang", "Red Spear", "Silver Boar", "Grey Falcon", "Long Bow", "Watchful Hound", "Iron Snare", "Burning Lair", "Wolfsbane"]
+)";
 inline void add_guild_files(std::map<std::string, std::string>& f) {
     f["history/guilds.toml"] = std::string(GUILDS_TOML);
     f["guilds/assassins.toml"] = std::string(GUILD_ASSASSINS_TOML);
@@ -2434,6 +2495,7 @@ inline Files shipped_files() {
     add_pantheon_files(f);   // P5-08 4.1, 4.2
     add_artifact_files(f);   // P5-11 4.1, 4.3
     add_guild_files(f);   // FA-03 10.2, 10.4
+    f["history/orders.toml"] = std::string(ORDERS_TOML);   // FA-04 11.3
     return f;
 }
 
@@ -2582,7 +2644,9 @@ inline const std::vector<std::string_view>& naming_fields() {
                                                      "cult_forms", "temple_forms", "sanctum_forms", "sacred_forms",
                                                      "profane_forms",   // P5-08 6.7 (generator 0.30.0)
                                                      "artifact_forms",   // P5-11 6.9 (generator 0.31.0)
-                                                     "guild_forms"};   // FA-03 10.3 (generator 0.37.0)
+                                                     "guild_forms",   // FA-03 10.3 (generator 0.37.0)
+                                                     "order_forms", "order_holy_forms",
+                                                     "order_seat_forms"};   // FA-04 11.4 (generator 0.39.0)
     return v;
 }
 inline const std::vector<std::string_view>& chronology_fields() {

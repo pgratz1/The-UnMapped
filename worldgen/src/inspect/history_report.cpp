@@ -685,7 +685,7 @@ std::int64_t total_of(const std::array<std::int64_t, 5>& a) {
 const db::FactionRow* cult_of_god(const history::HistoryTables& t, Id g) {
     const db::FactionRow* out = nullptr;
     for (const db::FactionRow& f : t.factions) {
-        out = f.god == g ? &f : out;
+        out = f.god == g && f.kind == 1 ? &f : out;  // FA-04 19.3: a cult (kind 1), never a holy order's god
     }
     return out;
 }

@@ -267,7 +267,7 @@ inline const std::vector<IntField>& int_fields() {
 }
 inline const std::map<std::string, std::int64_t>& found_permille_shipped() {
     static const std::map<std::string, std::int64_t> v = {
-        {"border", 450}, {"pass", 1000}, {"holy", 400}, {"horror", 1000}, {"relic", 600}, {"hunt", 900}};
+        {"border", 250}, {"pass", 1000}, {"holy", 400}, {"horror", 1000}, {"relic", 600}, {"hunt", 1000}};
     return v;
 }
 inline const std::vector<std::string>& fate_keys() {
