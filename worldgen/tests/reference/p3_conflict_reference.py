@@ -942,6 +942,12 @@ class World(pp.World):
         if conflict and self.pantheon is not None and getattr(dat, "guilds", None) is not None:
             import fa_03_guilds_reference as f03
             self.guilds = f03.Guilds(self, dat, inp)
+        # FA-04 3.1: the orders after the guilds, before the artifacts (fa_04_orders_reference.Orders), when the run's
+        # data carry the order data (fa_04_serve.attach_orders at 0.39.0)
+        self.orders = None
+        if conflict and self.pantheon is not None and getattr(dat, "orders", None) is not None:
+            import fa_04_orders_reference as f04
+            self.orders = f04.Orders(self, dat, inp)
         # P5-11: the artifacts subsystem, installed last (p5_11_artifacts_reference.Artifacts); its ArtifactView read
         # by conflict and the monsters (7.1, 7.2); None: no view (every read 0)
         self.artifacts = None
@@ -982,6 +988,8 @@ class World(pp.World):
             self.pantheon.t4()               # T4: pantheon (P5-08 6.12 item 3: last)
         if self.guilds is not None:
             self.guilds.t4()                 # T4: guilds (FA-03 3.1: after the pantheon)
+        if self.orders is not None:
+            self.orders.t4()                 # T4: orders (FA-04 3.1: after the guilds)
         if self.artifacts is not None:
             self.artifacts.step("T4")        # T4: artifacts (P5-11 6.1: last)
         self.begin()                         # T5
@@ -1006,6 +1014,8 @@ class World(pp.World):
             self.pantheon.t6()               # T6: pantheon, the finish (P5-08 6.10, integration E3)
         if self.guilds is not None:
             self.guilds.t6()                 # T6: guilds (FA-03 3.1: only in E - 1)
+        if self.orders is not None:
+            self.orders.t6()                 # T6: orders (FA-04 3.1: after the guilds)
         if self.artifacts is not None:
             self.artifacts.step("T6")        # T6: artifacts (P5-11 6.1: last)
         self.begin()                         # T7
@@ -1045,6 +1055,8 @@ class World(pp.World):
             self.pantheon.q4()              # Q4: pantheon (after figures)
         if self.guilds is not None:
             self.guilds.q4()                # Q4: guilds (FA-03 3.1)
+        if self.orders is not None:
+            self.orders.q4()                # Q4: orders (FA-04 3.1: after the guilds)
         if self.artifacts is not None:
             self.artifacts.step("Q4")       # Q4: artifacts (P5-11 6.1: last)
 

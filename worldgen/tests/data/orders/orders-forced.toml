@@ -1,0 +1,12 @@
+# FA-04 11.3 orders-forced: orders-small with every found_permille 1000 and fate {1000, 1000, 1}.
+# Edits over game/data/history/orders.toml (history.orders); written by
+# worldgen/tests/reference/fa_04_orders_reference.py fixtures (never from C++ output).
+open_permille = 50
+close_permille = 900
+great_war_battles = 1
+great_war_years = 1
+found_permille = { border = 1000, pass = 1000, holy = 1000, horror = 1000, relic = 1000 }
+world_orders_max = 24
+fate = { watch = 1000, exile = 1000, end = 1 }
+master_permille = 500
+chapter_permille = 300

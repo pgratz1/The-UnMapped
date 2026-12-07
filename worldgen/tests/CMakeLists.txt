@@ -663,6 +663,22 @@ target_sources(worldgen-tests PRIVATE
     history/history_guilds_fa03a_property_test.cpp
     history/history_guilds_fa03a_property_b_test.cpp
 )
+# FA-04 knightly orders (docs/specs/fa-04-knightly-orders.md r1, 19): data, catalogue and templates, reader (O1 to
+# O13), report (H29, timeline, browser), the unit cases and the golden file fa-04-orders.txt (formula vectors run
+# now), and the property file in four parts (19.1). Names and the switch are in history/fa_04_api.hpp
+# (UNMAPPED_FA04_API and generator 0.39.0; until then the cases that need 0.39.0 return at their start). Slow cases in
+# the suites "orders-slow" and "orders-b-slow" (run by slow-orders and slow-orders-b).
+target_sources(worldgen-tests PRIVATE
+    history/history_orders_data_test.cpp
+    history/history_orders_reader_test.cpp
+    history/history_orders_report_test.cpp
+    history/history_orders_unit_test.cpp
+    history/history_orders_golden_test.cpp
+    history/history_orders_property_a_test.cpp
+    history/history_orders_property_b_test.cpp
+    history/history_orders_property_c_test.cpp
+    history/history_orders_property_d_test.cpp
+)
 # Conflict balance (spec P3-09, generator 0.18.0; P3-06 r9 20, P3-05 r8 21,
 # P3-01 r9 3.2, P3-07 r8 21): the 0.18.0 data and kinds 32 and 33, the [stats]
 # keys of P3-07 r8 21.5 and the weariness check on hand-made logs, the seams
@@ -878,6 +894,13 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD orders-engineer 30 "*fa_04_engineer_test.cpp"
     SHARD guilds-fa03a-property-a 80 "*history_guilds_fa03a_property_test.cpp"
     SHARD guilds-fa03a-property-b 80 "*history_guilds_fa03a_property_b_test.cpp"
+    SHARD orders 60 "*history_orders_data_test.cpp,*history_orders_reader_test.cpp,*history_orders_report_test.cpp"
+    SHARD orders-unit 10 "*history_orders_unit_test.cpp"
+    SHARD orders-golden 10 "*history_orders_golden_test.cpp"
+    SHARD orders-property-a 80 "*history_orders_property_a_test.cpp"
+    SHARD orders-property-b 80 "*history_orders_property_b_test.cpp"
+    SHARD orders-property-c 80 "*history_orders_property_c_test.cpp"
+    SHARD orders-property-d 80 "*history_orders_property_d_test.cpp"
     REST other 13
     # The *-slow suites (label slow; ctest --preset <p>-slow). Costs: seconds
     # per file group under linux-gcc-release, measured 2026-11-21 at 0.18.0
@@ -911,5 +934,7 @@ unmapped_add_doctest_shards(worldgen-tests
     SLOW slow-guilds 500 "guilds-slow" "*history_guilds_*"
     SLOW slow-guilds-b 450 "guilds-b-slow" "*history_guilds_*"
     SLOW slow-guilds-fa03a 600 "guilds-fa03a-slow" "*history_guilds_fa03a_*"
+    SLOW slow-orders 600 "orders-slow" "*history_orders_*"
+    SLOW slow-orders-b 600 "orders-b-slow" "*history_orders_*"
     SLOW_REST slow-other 10 "*-slow"
 )
