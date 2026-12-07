@@ -1,0 +1,252 @@
+# FA-04 20: golden values of the knightly orders (generator 0.39.0, schema 19), written by
+# worldgen/tests/reference/fa_04_orders_reference.py golden (the test writer's reference, never from C++ output).
+# Lines: vector <name> <count> <sha256 of the lines, each followed by LF> (the formulas of 1, 4.6, 5.1, 5.2, 6.1,
+# 6.3, 11.3 and 12.2 with seed 42 for the draws; `vectors NAME` prints them); streams <the six names of 11.1>;
+# kinds <136 to 141 keys>; salience <id>=<salience>; template <id> <sha256 of 12.2's template>; fixture <name>
+# <sha256 of its file>; then the world cases of 20 from the whole-world replay: `case <name> <tuning> <seed> <size>`,
+# `table <what> <rows> <sha256 of the rows' repr>` for the kind 3 factions, the sworn, serves and order chapter rows,
+# the kind 9 sites, the events 136 to 141 with their participants, values and causes, `table history <sha256>` over
+# every history table, and `stat <key> <value>` (14.1 item 7); `case <name> PENDING` when its world was not given
+# (`golden PATH --inputs DIR`, DIR/<name>.db: a world of that seed and size whose geography is replayed).
+vector chance_pm 24 bffa5ac6dd5e771114310198588913fb3b441f1f9de1a677ed22f7de212d9344
+vector col 7 23cd47221d707c9341fd13235779c66db4ae8b9110fc77232cc1d3606cb7db22
+vector culture_messages 1 f4aa3a07839e7c84f5dc9b3cc4a77e6406e4fb981be35f6cbcb51096ace45934
+vector draws 24 902302c4f3baaf168bf81e0535eed7a196dbad30616bca71571f6de1c50d19e7
+vector fate 192 e8b5b586691c3027e3e5c0faf4cb5f7918858a48bfdbe1fb6970baff4e0b4b32
+vector great_war 48 ae20063a72b73b346dcc9b4fe2c579ad98ad3c96c3d8abd8f1dbbf21520571cb
+vector host 6 eea233272377496034b84f6d18ea60b21d1058bb4183126fb96049289451325e
+vector names 4 b37c022140224dbf61c2357ac8df303cfb5769341a97e4d2a7da7200fb230296
+vector pins 4 a3f17a3121ed10132fd92c52c239831942389665a51310b0a82f72e9ec88ebf3
+vector places 17 8fb79e8f28286f6a5b4942f3ff1f947f2d8d74f72788584adbae4510d26be44a
+vector quiet_p 20 dfe9310834d12c4a2b457c2cf917b37aed017d3e38568ac953296ffefaad7dee
+vector tellings 20 12bf5b7a98a695c9fce884eeb6d6c0bc5aa27f3b7c153315633ae778debb74ba
+vector tuning_messages 12 5f90470c9960646ac81b49a245d2162107973c7c97d78be7541932801fce0ab4
+vector windows 12 5b72888e52f436047e8413c9a806a5e5131ab8fc3dcc6c6c2132da733520d143
+streams hist.orders.found hist.orders.name hist.orders.seat_name hist.orders.fate hist.orders.master hist.orders.chapter
+kinds 136=order_founded 137=order_fought 138=order_seat_lost 139=order_bereft 140=order_master 141=order_chapter
+salience 136=60 137=15 138=45 139=55 140=25 141=20
+template 136 e8a1625334d50aef48aa3c0cf4e33e51d6243e14657d6cae534c142291d0ffbc
+template 137 e3103b930a6bd48b6eb83ad70b1eb08a86d24fd7f0b5944366c7bbb7857aea96
+template 138 d8870d33877bbb13acfb31a647b563d90daf07cdcb4b1fcec25344a2821e9b0e
+template 139 a428054287f4dc63e90fdcf9a3764075c75e635a780c7102e75bdec6260ecd1e
+template 140 bbadee7cd094c96c1f872d5c72869eb829a2689ff95c305304faa0949fae1622
+template 141 2ea2295497cde66a8fbf214e078b3c463905cdb24dfe5072399e607948430c8a
+fixture orders-small aae0d749f4f177325a5611ccb144fba2470223d38ea873dec4eae7251b5846a1
+fixture orders-forced 9761bab3058566939f1b6b716d8e867caefdc62dadbcfc98954200b5ae88d8ac
+fixture zero ea6ed4de8e274896b17a7e4c98b40b62418e33ace991a3c73e4c1e64bd68b3d3
+case orders-small-0-512 orders-small 0 512
+table factions 1 c2dacc508395125a9631be8d1ca48e203ed5b5ec4f0756d60b4843b41771bf6a
+table sworn 1 f04b82b0bed95b744aefe0eecc4c2f75fc77ab3386c0b50caa49a7432b022190
+table serves 1 995270c65e99af31c9b17f8f032a3d546811214c63ba6a14c2b5d8d0345f17e0
+table chapters 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+table seats 2 cadf2239491c9fc789629af6864d6e4771255eff14a3c47015a258d27507e1ab
+table events 5 8dcc279a69a1856f71cd9fd76a70c4fc68242b7c9b9233fdc8a83c6fc6ae1d98
+table participants 19 eea296c210b9f2ae2bb656fba9f646295da6f579118f83d0cdd2945901c8a492
+table values 15 6ae9970881fbef890c9610040d68fc4e0b392d4f2924c73a133815efca6605a0
+table causes 5 e6b870585da7c2fcee405958f84f36738fb6103d6e649ed9fd62a2f680501d55
+table history 155a3e0c867b645f20287498684bd731b6ce54107459eb0324c896863b5c1079
+stat orders_founded 1
+stat orders_by_charge 0/0/0/0/1
+stat orders_by_fit 1/0/0
+stat orders_record 0
+stat orders_at_end 1/0/0/0
+stat order_fates 0/0/0
+stat order_seats_lost 1/0
+stat orders_fought 2
+stat order_masters 1
+stat order_chapters_opened 0
+stat order_chapters_at_end 0
+stat order_events 5
+stat order_summary_pinned 0
+case orders-small-1-512 orders-small 1 512
+table factions 7 8c6db24d5f61ffb1ee60f83e13a79d095238f5cbc158031f949403ee1ca142c8
+table sworn 7 e626f4d69c0cc61f1cbf61ff7643059514bc7062cbf4efbbedd338335d1f1b00
+table serves 8 43f2277a4d383a1cdc9852de80745e06f8b664c1d3f65ffd810f905334a41dc2
+table chapters 5 9fb1a9d1a36fa7cef7799080e17352578babfa33beddccf2bfaf3269b0df3fa7
+table seats 13 017f73a0db546891d79c03c4af1fb8e3a706effb096f19b2a8305acabf4c78f1
+table events 42 baff403577c75ab27fecd355439c9a6ee8405fd410bd254cadd4febe0703fa34
+table participants 155 7680e2d4da4415467acebf8fac227419c1b8ddb1e095459c0f5a514b18a02934
+table values 119 8b667cdae0cd88ab3f22468d54fb3a049f74ed97742df26a3e444c8d1c4ce937
+table causes 47 087628c40dc7afce0e6a46d04e2cbe575ae7c6fb4470629dd25a30bc1afe7b0a
+table history 92649882b73b6ce7a0bfe9be9c8e79f76786a05ace286877cb2ad3473f418ddb
+stat orders_founded 7
+stat orders_by_charge 5/0/2/0/0
+stat orders_by_fit 6/0/1
+stat orders_record 0
+stat orders_at_end 5/0/1/1
+stat order_fates 1/1/0
+stat order_seats_lost 5/1
+stat orders_fought 20
+stat order_masters 2
+stat order_chapters_opened 5
+stat order_chapters_at_end 1
+stat order_events 42
+stat order_summary_pinned 4
+case orders-small-2-512 orders-small 2 512
+table factions 2 a127213550df6d60da2561f8e3e8e8476e47e57c7125e847ad9f345c2b86de70
+table sworn 2 4908a8ddc875f12bbd3c235ddbf94897e63d1c18231570941fe1bd7a5c7a93c3
+table serves 2 76e320b37c343122f9afc51bfe8abd38e11347fb0a99840bf12776860b20db67
+table chapters 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+table seats 2 c1dd0d85e10cea653548d253a8adaa8442eb5b01bba03d72b8c217ad913eb8b8
+table events 7 fd2eda7b2943d6bc55311bf007ce0ce46719e20777666acfcb905ce4dd28f668
+table participants 25 ce38ff532082d1e251fd4ed96ebb36004f8951bdcf085ba4d4a2511bac740fe6
+table values 22 903f0843ea05696b05b39ee3ffc0dff3fe4d5ff03ce1d736cb0ad3ee89d5a257
+table causes 7 aaed9ff528e3d0ddcdfbc66cf06ee5f0a03ff7d306c3a15318312f9e75e35593
+table history 2766506fcb69d4769fb32e0e3cb9c1645a3e93b0d8d11211eedabc0a2a1c2135
+stat orders_founded 2
+stat orders_by_charge 1/0/0/1/0
+stat orders_by_fit 2/0/0
+stat orders_record 0
+stat orders_at_end 2/0/0/0
+stat order_fates 0/0/0
+stat order_seats_lost 0/0
+stat orders_fought 4
+stat order_masters 1
+stat order_chapters_opened 0
+stat order_chapters_at_end 0
+stat order_events 7
+stat order_summary_pinned 0
+case orders-small-3-512 orders-small 3 512
+table factions 5 8a9c8beff83fbdf0174033737d05275e185da16632e2cd00b3f861f7c477825f
+table sworn 5 8b74e8fab685e0137f7a0bce0603403147988b571fda775f4693c09ab5ecfee2
+table serves 5 a9f2e49e3b047401539f7c37d56aeb115e1cf768bb08ab85111052f8d10c0d7d
+table chapters 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+table seats 9 930afdae3b4ffc179f2779744bb50c23b16a23e73227bc974d41c49850519d4c
+table events 40 40d0f14557fbde0978d6d36025bd7889f665735b604cc97503ca3f8d93d88e13
+table participants 135 10cd707943dba0ff648e395b97b0353f59ed7a90274c6c169b7a45b0e7f63a65
+table values 122 a4c381779c1871e008982f3eb19a183dfe5890274fdcf247a2fd903b5c127152
+table causes 40 9f295a1db90d18a3b32c4d489e44fdb8195271abad4f9034cbd3568263f0f9c9
+table history 516f6de21eda5d20eccf9434d69bcecc0156f4a97025fd2a6309c245b5993533
+stat orders_founded 5
+stat orders_by_charge 4/0/0/0/1
+stat orders_by_fit 5/0/0
+stat orders_record 0
+stat orders_at_end 5/0/0/0
+stat order_fates 0/0/0
+stat order_seats_lost 4/0
+stat orders_fought 28
+stat order_masters 3
+stat order_chapters_opened 0
+stat order_chapters_at_end 0
+stat order_events 40
+stat order_summary_pinned 0
+case orders-small-4-512 orders-small 4 512
+table factions 8 a340f6351f549e4109a34aece0a0dfa19d62aa03f6d34f8ead44b3fbd472ec0f
+table sworn 8 f6e0eb31c015a4c0a8f7a95a705a91373a9583881979632d59fec00f4f35305b
+table serves 9 543a7caa9660a41e011f89461d67da7acfbb0ff8bd25c89dba8773388ff699cc
+table chapters 3 48b8fe4bfe4e54f53bb08987ad528f6e7537fd165da3846915386d2f8e975632
+table seats 13 129d7e9fe7fad8dfb9ceee50efcbdeeeb5e4dee5aa7dfbb483d153d47fceda93
+table events 63 b1e06691e1b446edbb19d0964eeddb5b6a1bf4bbb6624299ad24da1b0d2a63b2
+table participants 219 2ee38ac34082658fdeab3e32dc92f07f3344f2b1d204835acc346a7ddd766b3f
+table values 189 66c2a151d6f29ff83bfa82042fe1c7cdec8fdcce7d1956c3cc5989340390e31e
+table causes 66 09adc8fdfa29752c24dfd011cec41883b9775cd7e700cb1bc2707c3540d41ded
+table history 24a6a5e83db93c70e40a10bb25c824231406473c8e3614bb53894848f3388e64
+stat orders_founded 8
+stat orders_by_charge 7/0/1/0/0
+stat orders_by_fit 7/0/1
+stat orders_record 0
+stat orders_at_end 7/1/0/0
+stat order_fates 0/1/0
+stat order_seats_lost 4/0
+stat orders_fought 46
+stat order_masters 1
+stat order_chapters_opened 3
+stat order_chapters_at_end 3
+stat order_events 63
+stat order_summary_pinned 2
+case orders-forced-0-512 orders-forced 0 512
+table factions 6 8f3ea369a3c82fd31c7a388df84c4c870521a58f77168303538fff0330d65902
+table sworn 6 cb3cd2b135574deae0967f4459389784f0ba0372f163919922ac20635a2680b0
+table serves 6 b7c1e4b3df2636e3ae366a0efc953abfbdf7b4c5d6a4e666f558e19badf76a89
+table chapters 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+table seats 7 365e9d2bf8843fc304fb283d0efa515cc6e57381c1fc542d97e149458b04cb88
+table events 21 bf3eb524f2010d1a107d9cfd8144e87dfb3e320ce6e581da1d8358a3a2d1458d
+table participants 77 a834dc6e005d2f4f0348a4a61830d6858d4146b2057131880d0d61607ff095a3
+table values 69 adc9a6ef2dbe87c037ecbec07dcdd3db31b3ebe5f14f8b46f4338a3949b3db1a
+table causes 21 9cc045b02f03cb98474210eb76c795130811e97bf006f05d33c40a905ee54cd3
+table history b6751be5a31b8b76155b9977a75b02ad28610e8a05288e454f543356bb3dadbb
+stat orders_founded 6
+stat orders_by_charge 4/0/1/1/0
+stat orders_by_fit 6/0/0
+stat orders_record 0
+stat orders_at_end 6/0/0/0
+stat order_fates 0/0/0
+stat order_seats_lost 1/0
+stat orders_fought 14
+stat order_masters 0
+stat order_chapters_opened 0
+stat order_chapters_at_end 0
+stat order_events 21
+stat order_summary_pinned 0
+case zero-0-512 zero 0 512
+table factions 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+table sworn 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+table serves 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+table chapters 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+table seats 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+table events 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+table participants 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+table values 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+table causes 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+table history 604b9d0086306a9185d8b9ecbbbe5beb08b8516e60b5501b74dee0cb8c099d82
+stat orders_founded 0
+stat orders_by_charge 0/0/0/0/0
+stat orders_by_fit 0/0/0
+stat orders_record 0
+stat orders_at_end 0/0/0/0
+stat order_fates 0/0/0
+stat order_seats_lost 0/0
+stat orders_fought 0
+stat order_masters 0
+stat order_chapters_opened 0
+stat order_chapters_at_end 0
+stat order_events 0
+stat order_summary_pinned 0
+case shipped-0-1024 shipped 0 1024
+table factions 1 82a44e0e1cd0a0d613a8faef3cf042e0322318b7872d4ce5912ff9f37c108241
+table sworn 1 6eb9847cf791415b656b63e0d1f0d8cdfb07e0d5784364f041e9df974ac0e1a2
+table serves 1 bb7cce916c3693b90a7b1478253a2c05ed83343edda6a48937491983c625eaf8
+table chapters 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+table seats 2 82bf8698ecf1c0cb1ae83aa442a85ed960ba0b6ea3eb79216b29e5296698b0aa
+table events 4 d7a33845d7cc197ec1e329ddc031baa5d00731c85732eb9141f7b1bf85849417
+table participants 16 f367c0c54ce837f085dcc4e7b0e8e8cc3fcc0a03b572c13c2cfde37b9d3900b2
+table values 13 488b1609f0e056b949f5894871918d1264a654d89d221962c9996491c6fbc40b
+table causes 4 1b890e54282497d18e754971a77bd21c7f0dba3c27860306272b794eeac5e333
+table history 5b0b78ecf069f9e70251096d78b7ba8cd3d519e437fb8d17609676b3518e2b3e
+stat orders_founded 1
+stat orders_by_charge 1/0/0/0/0
+stat orders_by_fit 1/0/0
+stat orders_record 1
+stat orders_at_end 1/0/0/0
+stat order_fates 0/0/0
+stat order_seats_lost 1/0
+stat orders_fought 2
+stat order_masters 0
+stat order_chapters_opened 0
+stat order_chapters_at_end 0
+stat order_events 4
+stat order_summary_pinned 0
+case shipped-1-1024 shipped 1 1024
+table factions 2 3eb13d136097807087ced47a71593fbf5454745956bdf7bd52835ff1db179f93
+table sworn 2 362e64bec6bcb057e8c1f4d3655f64b6437fbb753968e944296aa9a75a7420df
+table serves 2 b23aa7644137f41267720405baa49c05794b3cb5d55934ccf786f1cf12df847f
+table chapters 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+table seats 2 c6cb8887057df276ddf9ce842be540050484eb20c33062098e031918e078c868
+table events 6 96dabb774e1ef6530c92bbc18dc0fe43e2993a4f537e5c3efa9753b34eac66b8
+table participants 22 96cc438cebb24c1a613ae668d919edac27f6e21fac799ccb425eaa3ab8c1ed76
+table values 19 8ffcb17fad41238256794fecc6bdd609464c4c0669d7042c546e9f948a0ac888
+table causes 6 99f0cca6429275257e766dacb42e746308c7da828d3baa1bf11f60720bbb90ee
+table history 0659d1390b8ba5031c52c17b4955ae077559b87e8c2900fc5f3c5860890d38cf
+stat orders_founded 2
+stat orders_by_charge 2/0/0/0/0
+stat orders_by_fit 2/0/0
+stat orders_record 0
+stat orders_at_end 2/0/0/0
+stat order_fates 0/0/0
+stat order_seats_lost 0/0
+stat orders_fought 3
+stat order_masters 1
+stat order_chapters_opened 0
+stat order_chapters_at_end 0
+stat order_events 6
+stat order_summary_pinned 0
