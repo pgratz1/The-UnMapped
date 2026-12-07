@@ -1113,6 +1113,10 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
         std::int64_t bad_y = 0;
         std::int64_t bad_a = 0;
         float worst_y = 0.0f;
+        godot::Ref<godot::FileAccess> t123_out;
+        if (!options.reference_dir.is_empty()) {
+            t123_out = godot::FileAccess::open(options.reference_dir.path_join("t123-entries.txt"), godot::FileAccess::WRITE);
+        }
         for (std::size_t i = 0; i < m.net.pieces.size(); ++i) {
             const terrain::Piece& p = m.net.pieces[i];
             if (p.kind != terrain::PieceKind::entry) {
@@ -1127,7 +1131,23 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
             const float ribbon_y = terrain::ground_drawn(scene.field, X, Z) + terrain::ribbon_depth_m(p.w_in);
             const float channel_y = rel.map(static_cast<float>(terrain::level_at(p, h0)) / 1000.0f);
             worst_y = std::max(worst_y, std::fabs(ribbon_y - channel_y) - terrain::ribbon_depth_m(p.w_in));
-            bad_y += std::fabs(ribbon_y - channel_y) <= 0.05f + terrain::ribbon_depth_m(p.w_in) ? 0 : 1;
+            const bool off_y = std::fabs(ribbon_y - channel_y) > 0.05f + terrain::ribbon_depth_m(p.w_in);
+            bad_y += off_y ? 1 : 0;
+            if (off_y && t123_out.is_valid()) {
+                // Engineer's aid: what stands at an entry node off the channel's level.
+                const terrain::NearPiece nr = m.nearest(p.p[0], false, true);
+                godot::String up = " no ribbon";
+                if (nr.piece >= 0) {
+                    const auto np = static_cast<std::uint32_t>(nr.piece);
+                    const terrain::WaterModel::SunkBed sb = m.sunk_bed(np, nr.hit);
+                    up = " ribbon " + num(nr.piece) + " r " + m3(static_cast<double>(nr.hit.r) / 1000.0) + " surf " +
+                         m3(static_cast<double>(m.ribbon_surface_m(np, nr.hit).value_or(-1.0f))) + " canyon " + num(m.canyon_floor_mm(np, nr.hit)) +
+                         " sink " + m3(static_cast<double>(sb.sigma)) + " bed " + num(sb.bed_mm);
+                }
+                t123_out->store_line("entry " + num(static_cast<std::int64_t>(i)) + " at " + m3(static_cast<double>(X)) + " " + m3(static_cast<double>(Z)) + " g " +
+                                     m3(static_cast<double>(terrain::ground_drawn(scene.field, X, Z))) + " ch " + m3(static_cast<double>(channel_y)) + " depth " +
+                                     m3(static_cast<double>(terrain::ribbon_depth_m(p.w_in))) + " w " + num(p.w_in) + " from " + num(p.from) + up);
+            }
             terrain::WaterMeshData d;
             const auto id = static_cast<std::uint32_t>(i);
             terrain::ribbon_mesh(m, scene.field, std::span<const std::uint32_t>(&id, 1), 0, d);

@@ -4267,6 +4267,14 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
                 if (level) {
                     yc = std::max(yc, *level + rs[i].depth);
                 }
+                if (top) {
+                    // r15 (round 2): the never-rising surface is the draped
+                    // form's ceiling too: where the ground under a held run
+                    // stands within the lift of its surface (a perched pool's
+                    // rim, the check world's piece 110), the sheet thins
+                    // rather than standing over the surface (T129).
+                    yc = std::min(yc, std::max(*top, gc + RIBBON_TOP_MIN_M));
+                }
                 rs[i] = ribbon_drape(rs[i], c, left, hw, op, ground, lod, narrow, q, wd, yc, s_at[i]);
             }
 
