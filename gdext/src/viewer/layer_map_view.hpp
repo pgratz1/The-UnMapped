@@ -60,13 +60,13 @@ class LayerMapView : public godot::Control {
 public:
     // The draw layer of a glyph (FA-03 9 item 1, the order of draw_markers):
     // 0 most (passes, places, ruins, mines, sanctums, settlements); 1
-    // shrines and temples; 2 guild houses; 3 (P5-11 11.1) the artifacts; 4
-    // the towers, above everything (P5-04a: a tower is drawn and hit first,
+    // shrines and temples; 2 guild houses; 3 (FA-04 14.4) order seats; 4
+    // (P5-11 11.1) the artifacts; 5 the towers, above everything (P5-04a: a tower is drawn and hit first,
     // so a library beside its town stays reachable). Higher layers are drawn
     // later and hit first.
-    static constexpr int DRAW_LAYERS = 5;
+    static constexpr int DRAW_LAYERS = 6;
     [[nodiscard]] static int draw_layer(std::string_view glyph) {
-        return glyph == "tower" ? 4 : glyph == "artifact" ? 3 : glyph == "guild house" ? 2
+        return glyph == "tower" ? 5 : glyph == "artifact" ? 4 : glyph == "order seat" ? 3 : glyph == "guild house" ? 2
                : glyph == "shrine" || glyph == "temple" ? 1 : 0;
     }
     LayerMapView() = default;

@@ -1,0 +1,57 @@
+#!/bin/bash
+# Scans seeds at map size 512 for the witnesses the headless check's worlds
+# need (gdext/cmake/headless_check.cmake, gdext/README.md "Headless check"),
+# so that the check worlds can be re-picked after a generator change.
+#
+# usage: gdext/scripts/scan_check_worlds.sh <worldgen-cli> <data dir> <first seed> <last seed> <out dir> [jobs]
+#
+# Prints one line per seed, ascending: the seed, then the witness words it
+# has, then "|" and the order stats. Witnesses:
+#   MAIN      every requirement of the real world (step 2 of the script)
+#   library   a library line in [sites] (M12)
+#   DEPTHS    deep_sealed and warrens_delved above 0 (M13 to M15)
+#   PANTHEON  shrine, temple, hidden sanctum and an ended temple (M16 to M18)
+#   hidden faithchg refuge vassal   G0, G1, G2, V0
+#   exile watch seatlost chapter    O1, O2, O3, O4 (orders: O0)
+# World files and reports go to <out dir>/s<seed>/ (the world file is
+# deleted after its reports are read). Never writes into the source tree.
+set -u
+CLI=$1; DATA=$2; FIRST=$3; LAST=$4; OUT=$5; JOBS=${6:-4}
+mkdir -p "$OUT"
+one() {
+  s=$1; d=$OUT/s$s; mkdir -p "$d"
+  "$CLI" generate --seed "$s" --map-size 512 --data "$DATA" --out "$d/world.db" --force >/dev/null 2>&1 || { echo "$s generate-failed"; return; }
+  "$CLI" report --db "$d/world.db" --history --level full --out "$d/h.txt" --force >/dev/null 2>&1
+  passes=$("$CLI" report --db "$d/world.db" | sed -n 's/^passes = //p' | head -1)
+  rm -f "$d/world.db"
+  r=$d/h.txt; f=""
+  has() { grep -qE "$1" "$r"; }
+  st() { sed -n "s/^$1 = //p" "$r" | head -1; }
+  main=1
+  for k in civilizations_ended events_region_ceded settlements_ruined wars guilds_driven_out guild_houses_moved guild_returns; do
+    has "^$k = [1-9]" || main=0
+  done
+  for p in "^[0-9]+(-[0-9]+)? e[0-9]+ tower_founded/" "^[0-9]+(-[0-9]+)? e[0-9]+ mine_opened/" \
+           "^  ar[0-9]+ .*; kept by " "^  ar[0-9]+ .*; borne by " "^  ar[0-9]+ .*; (in the hoard of|lost in|buried with|at si[0-9]+) " \
+           ", then (war|claim|betrayal|expulsion|suppression|exile) e[0-9]+" "cast out by f[0-9]+ " "^orders_at_end = [1-9]"; do
+    has "$p" || main=0
+  done
+  has "^[0-9]+(-[0-9]+)? e[0-9]+ ruin_faded/" && main=0
+  [ "${passes:-0}" -ge 1 ] 2>/dev/null || main=0
+  [ $main = 1 ] && f="$f MAIN"
+  has "^  si[0-9]+ .*: library in " && f="$f library"
+  has "^deep_sealed = [1-9]" && has "^warrens_delved = [1-9]" && f="$f DEPTHS"
+  has "^  si[0-9]+ [^:]*: shrine in " && has "^  si[0-9]+ [^:]*: temple of " && has "^  si[0-9]+ [^:]*: sanctum of the hidden cult" &&
+    has "^  si[0-9]+ [^:]*: temple of .*(abandoned|suppressed)" && f="$f PANTHEON"
+  has "^hidden_presences_at_end = [1-9]" && f="$f hidden"
+  has "^faiths_changed = [1-9]" && f="$f faithchg"
+  has "^  si[0-9]+ [^:]*: refuge of the faithful of " && f="$f refuge"
+  has "^vassal_bonds_at_end = [1-9]" && f="$f vassal"
+  has "^order_fates = [0-9]+/[1-9]" && f="$f exile"
+  has "^orders_at_end = [0-9]+/[0-9]+/[1-9]" && f="$f watch"
+  has "^order_seats_lost = ([1-9]|[0-9]+/[1-9])" && f="$f seatlost"
+  has "^order_chapters_opened = [1-9]" && f="$f chapter"
+  echo "$s$f | passes ${passes:-?} orders_at_end $(st orders_at_end) order_fates $(st order_fates) order_seats_lost $(st order_seats_lost)"
+}
+export -f one; export CLI DATA OUT
+seq "$FIRST" "$LAST" | xargs -P "$JOBS" -I{} bash -c 'one {}' | sort -n

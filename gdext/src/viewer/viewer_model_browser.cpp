@@ -337,7 +337,7 @@ godot::Array ViewerModel::get_god_list() const {
         out.push_back(row);
     }
     for (const auto& k : view.faction_rows()) {
-        if (k.kind == 2) {  // FA-03: guilds are in the Factions tab
+        if (k.kind != 1) {  // FA-03, FA-04: guilds and orders are in the Factions tab
             continue;
         }
         godot::Dictionary row;
@@ -511,6 +511,79 @@ godot::Array ViewerModel::get_guilds() const {
         }
     } catch (const std::exception& e) {
         godot::UtilityFunctions::push_error(godot::String("ViewerModel.get_guilds: ") + e.what());
+        return {};
+    }
+    return out;
+}
+
+bool ViewerModel::is_order(int64_t id) const {
+    if (!get_browser_available()) {
+        return false;
+    }
+    const auto* row = row_by_id(history_.history().view.faction_rows(), id);
+    return row != nullptr && row->kind == 3;
+}
+
+godot::Array ViewerModel::get_orders() const {
+    using worldgen::history::EntityType;
+    godot::Array out;
+    if (!get_browser_available()) {
+        return out;
+    }
+    const worldgen::history::LoadedHistory& h = history_.history();
+    const worldgen::history::HistoryView& view = h.view;
+    const int64_t year = history_.year();
+    const auto name_of = [&view](EntityType type, int64_t id, const char* fallback) {
+        const std::string* name = view.name(type, id);
+        return name != nullptr && !name->empty() ? to_godot(*name) : godot::String(fallback) + godot::String::num_int64(id);
+    };
+    const auto link = [&](godot::Dictionary& row, const char* key, int64_t type, int64_t id, const char* fallback) {
+        const godot::String k(key);
+        row[k + godot::String("_target")] = id != 0 ? to_godot(browser_target(type, id)) : godot::String();
+        row[k + godot::String("_name")] = id == 0                   ? godot::String()
+                           : type == BROWSER_FIGURE ? to_godot(figure_display_name(h, id))
+                                                    : name_of(static_cast<EntityType>(type), id, fallback);
+    };
+    try {
+        for (const auto& f : view.faction_rows()) {
+            if (f.kind != 3 || f.founded_year > year) {
+                continue;
+            }
+            godot::Dictionary row;
+            row["target"] = to_godot(browser_target(BROWSER_CULT, f.id));
+            row["id"] = f.id;
+            row["name"] = to_godot(f.name);
+            row["charge"] = to_godot(worldgen::history::order_charge_word(f.subkind));
+            row["state"] = to_godot(history_.order_state_at(f.id));
+            link(row, "founder", BROWSER_FIGURE, f.founder, "figure ");
+            row["founded_year"] = f.founded_year;
+            int64_t oath_type = 0, oath = 0;
+            for (const auto& r : h.tables.relations) {
+                if (r.a_type == static_cast<int64_t>(EntityType::faction) && r.a_id == f.id && r.kind == "sworn") {
+                    oath_type = r.b_type;
+                    oath = r.b_id;
+                    break;
+                }
+            }
+            link(row, "oath", oath_type, oath, "");
+            const int64_t seat = h.timeline.order_seat_at(f.id, year);
+            link(row, "seat", BROWSER_SITE, seat, "site ");
+            const auto* seat_row = seat != 0 ? row_by_id(std::span<const worldgen::db::SiteRow>(h.tables.sites), seat) : nullptr;
+            link(row, "seat_town", BROWSER_SETTLEMENT, seat_row != nullptr ? seat_row->settlement : 0, "settlement ");
+            link(row, "serves", BROWSER_CIVILIZATION, h.timeline.order_serves_at(f.id, year), "civilization ");
+            link(row, "master", BROWSER_FIGURE, h.timeline.order_master_at(f.id, year), "figure ");
+            godot::Array chapters;
+            for (const int64_t u : h.timeline.order_chapters_at(f.id, year)) {
+                godot::Dictionary t;
+                t["target"] = to_godot(browser_target(BROWSER_SETTLEMENT, u));
+                t["name"] = name_of(EntityType::settlement, u, "settlement ");
+                chapters.push_back(t);
+            }
+            row["chapters"] = chapters;
+            out.push_back(row);
+        }
+    } catch (const std::exception& e) {
+        godot::UtilityFunctions::push_error(godot::String("ViewerModel.get_orders: ") + e.what());
         return {};
     }
     return out;
@@ -982,7 +1055,9 @@ godot::Array ViewerModel::search_names(const godot::String& query) const {
             godot::Dictionary row;
             row["target"] = to_godot(browser_target(m.type, m.id));
             row["name"] = to_godot(m.name);
-            row["kind"] = m.type == BROWSER_CULT && is_guild(m.id) ? "guild" : match_kind_word(m.type);  // FA-03 13.3
+            row["kind"] = m.type == BROWSER_CULT && is_guild(m.id)   ? "guild"   // FA-03 13.3
+                          : m.type == BROWSER_CULT && is_order(m.id) ? "order"   // FA-04 14.3
+                                                                     : match_kind_word(m.type);
             out.push_back(row);
         }
     } catch (const std::exception& e) {
@@ -1112,6 +1187,8 @@ void ViewerModel::bind_browser_methods() {
     ClassDB::bind_method(D_METHOD("get_followings"), &ViewerModel::get_followings);
     ClassDB::bind_method(D_METHOD("get_guilds"), &ViewerModel::get_guilds);
     ClassDB::bind_method(D_METHOD("is_guild", "id"), &ViewerModel::is_guild);
+    ClassDB::bind_method(D_METHOD("get_orders"), &ViewerModel::get_orders);
+    ClassDB::bind_method(D_METHOD("is_order", "id"), &ViewerModel::is_order);
     ClassDB::bind_method(D_METHOD("get_god_block", "god"), &ViewerModel::get_god_block);
     ClassDB::bind_method(D_METHOD("get_cult_block", "cult"), &ViewerModel::get_cult_block);
     ClassDB::bind_method(D_METHOD("select_artifact", "artifact"), &ViewerModel::select_artifact);

@@ -116,6 +116,14 @@ button_pressed = true
 tooltip_text = "The mother houses of the guilds (with Sites on)"
 text = "Guild houses"
 
+[node name="MarkOrderSeats" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+button_pressed = true
+tooltip_text = "The seats of the knightly orders, in a town or in the wild (with Sites on)"
+text = "Order seats"
+
 [node name="MarkArtifacts" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
 unique_name_in_owner = true
 layout_mode = 2

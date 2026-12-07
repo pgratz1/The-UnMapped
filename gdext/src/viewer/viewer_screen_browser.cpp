@@ -316,9 +316,9 @@ void ViewerScreen::update_browser_controls() {
     if (entity_type == 6 && entity_tabs_->get_current_tab() != 1) {
         entity_tabs_->set_current_tab(1);
         show_entity_list();
-    } else if (entity_type == 7 && model_->is_guild(entity_id)) {
+    } else if (entity_type == 7 && (model_->is_guild(entity_id) || model_->is_order(entity_id))) {
         if (entity_tabs_->get_current_tab() != 4) {
-            entity_tabs_->set_current_tab(4);  // FA-03 13.4: a guild brings the Factions tab forward
+            entity_tabs_->set_current_tab(4);  // FA-03 13.4, FA-04 14.4: a guild or order brings the Factions tab forward
             show_entity_list();
         }
     } else if ((entity_type == 2 || entity_type == 7) && entity_tabs_->get_current_tab() != 2) {
@@ -366,10 +366,24 @@ void ViewerScreen::update_browser_controls() {
             continue;
         }
         godot::TreeItem* want = nullptr;
-        // FA-02 13.4: followings sit under their section headings; FA-03:
-        // a guild row is a top row (its children link elsewhere).
+        // FA-02 13.4: followings sit under their section headings; FA-04:
+        // so do guilds and orders (their children link elsewhere, so only
+        // the rows directly under a heading are looked at).
+        const auto next = [this, list](godot::TreeItem* row) -> godot::TreeItem* {
+            if (list == god_list_) {
+                return row->get_next_in_tree();
+            }
+            if (row->get_parent() == list->get_root() && row->get_first_child() != nullptr) {
+                return row->get_first_child();  // a heading: into its section
+            }
+            if (row->get_next() != nullptr) {
+                return row->get_next();
+            }
+            godot::TreeItem* parent = row->get_parent();
+            return parent != nullptr && parent != list->get_root() ? parent->get_next() : nullptr;
+        };
         for (godot::TreeItem* row = root->get_first_child(); row != nullptr && !want_target.is_empty();
-             row = list == god_list_ ? row->get_next_in_tree() : row->get_next()) {
+             row = next(row)) {
             if (godot::String(row->get_metadata(0)) == want_target) {
                 want = row;
                 break;
@@ -731,8 +745,9 @@ void ViewerScreen::update_faction_list() {
         return;
     }
     const godot::Array guilds = model_->get_guilds();
+    const godot::Array orders = model_->get_orders();  // FA-04 14.4
     // Rebuilt only when what it shows changed.
-    const godot::String shown = godot::Variant(guilds).stringify();
+    const godot::String shown = godot::Variant(guilds).stringify() + godot::Variant(orders).stringify();
     if (faction_list_->get_root() != nullptr && shown == factions_shown_) {
         return;
     }
@@ -750,9 +765,26 @@ void ViewerScreen::update_faction_list() {
         row->set_metadata(0, target);
         return row;
     };
+    // FA-04 14.4: two sections, Guilds then Orders, each shown only when
+    // it has a row; a heading row has no target.
+    const auto section = [this, root](const char* title, int64_t count) -> godot::TreeItem* {
+        if (count == 0) {
+            return nullptr;
+        }
+        godot::TreeItem* heading = faction_list_->create_item(root);
+        heading->set_text(0, title);
+        heading->set_text(1, godot::String::num_int64(count));
+        heading->set_metadata(0, godot::String());
+        heading->set_selectable(0, false);
+        heading->set_selectable(1, false);
+        heading->set_selectable(2, false);
+        heading->set_selectable(3, false);
+        return heading;
+    };
+    godot::TreeItem* guild_section = section("Guilds", guilds.size());
     for (int64_t i = 0; i < guilds.size(); ++i) {
         const godot::Dictionary g = guilds[i];
-        godot::TreeItem* row = faction_list_->create_item(root);
+        godot::TreeItem* row = faction_list_->create_item(guild_section);
         const godot::String side = godot::String(g["side"]) + (bool(g["hidden"]) ? ", hidden" : "");
         row->set_text(0, g["name"]);
         row->set_tooltip_text(0, godot::String(g["target"]) + " " + godot::String(g["name"]) + ", " +
@@ -779,6 +811,43 @@ void ViewerScreen::update_faction_list() {
             for (int64_t k = 0; k < places.size(); ++k) {
                 const godot::Dictionary p = places[k];
                 child(realm, p["target"], p["name"], "chapter");
+            }
+        }
+    }
+    godot::TreeItem* order_section = section("Orders", orders.size());
+    for (int64_t i = 0; i < orders.size(); ++i) {
+        const godot::Dictionary o = orders[i];
+        godot::TreeItem* row = faction_list_->create_item(order_section);
+        const godot::String charge = godot::String(o["charge"]) + " order";
+        row->set_text(0, o["name"]);
+        row->set_tooltip_text(0, godot::String(o["target"]) + " " + godot::String(o["name"]) + ", " + charge + ", " +
+                                     godot::String(o["state"]) + ", founded " +
+                                     godot::String::num_int64(o["founded_year"]));
+        row->set_text(1, charge);
+        row->set_text(2, o["state"]);
+        row->set_text(3, godot::String::num_int64(o["founded_year"]));
+        row->set_metadata(0, o["target"]);
+        row->set_collapsed(true);
+        const auto link_child = [&](godot::TreeItem* parent, const char* key, const char* role) -> godot::TreeItem* {
+            const godot::String target = o[godot::String(key) + godot::String("_target")];
+            return target.is_empty() ? nullptr : child(parent, target, o[godot::String(key) + godot::String("_name")], role);
+        };
+        link_child(row, "founder", "founded by");
+        link_child(row, "oath", "sworn to");
+        if (godot::TreeItem* seat = link_child(row, "seat", "seat")) {
+            link_child(seat, "seat_town", "in");
+        }
+        if (godot::TreeItem* serves = link_child(row, "serves", "serves")) {
+            serves->set_text(2, o["state"]);
+        }
+        link_child(row, "master", "master");
+        const godot::Array chapters = o["chapters"];
+        if (!chapters.is_empty()) {
+            godot::TreeItem* group = child(row, godot::String(), "chapters", "chapters");
+            group->set_text(2, godot::String::num_int64(chapters.size()));
+            for (int64_t k = 0; k < chapters.size(); ++k) {
+                const godot::Dictionary p = chapters[k];
+                child(group, p["target"], p["name"], "chapter");
             }
         }
     }
