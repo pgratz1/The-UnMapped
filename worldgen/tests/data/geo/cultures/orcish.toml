@@ -26,3 +26,7 @@ sanctum_forms = ["The Black Cave of {god}"]
 sacred_forms = ["The Red Stone of {god}"]
 profane_forms = ["The Ashen Field of {god}"]
 artifact_forms = ["{root}", "The Red {title} of {root}", "{root}'s {title}"]
+# FA-04 11.5 (generator 0.39.0): the names of knightly orders and their seats.
+order_forms = ["The Sworn Band of the {emblem}", "The Chief's Blades of the {emblem}"]
+order_holy_forms = ["The Blades of {god}"]
+order_seat_forms = ["The {emblem} Stockade", "The War Hall of the {emblem}"]

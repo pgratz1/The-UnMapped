@@ -799,6 +799,24 @@ private:
         if (std::optional<std::string> why = guild_tables_problem(gt)) {
             throw Corrupt{*why};
         }
+        // FA-04 13.2 (schema 19), after the guild checks.
+        OrderTables ot;
+        ot.events = events;
+        ot.participants = participants;
+        ot.values = values;
+        ot.causes = causes;
+        ot.relations = t_.relations;
+        ot.factions = t_.factions;
+        ot.sites = t_.sites;
+        ot.figures = t_.figures;
+        ot.settlements = t_.settlements;
+        ot.census = t_.census;
+        ot.civilizations = t_.civilizations;
+        ot.end_year = e_;
+        ot.catalogue = &cat;
+        if (std::optional<std::string> why = order_tables_problem(ot)) {
+            throw Corrupt{*why};
+        }
     }
 
     void gods_and_races() const {
