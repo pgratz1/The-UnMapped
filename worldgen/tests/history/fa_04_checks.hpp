@@ -11,6 +11,8 @@
 //     item 7.
 
 #include <algorithm>
+#include <array>
+#include <cstdlib>
 #include <cstdint>
 #include <map>
 #include <optional>
