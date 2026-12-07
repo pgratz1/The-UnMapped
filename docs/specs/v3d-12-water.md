@@ -649,7 +649,7 @@ Seed 42 at 1024, relief 0.4. Paul: a slow stream across open upland ground "hump
 `--replay <file.trace>` replays the recorded head poses in the flat or stereo-proxy viewer; `gdext-trace summary|dump <file>` reads a trace without Godot.
 See `gdext/README.md`, the paragraph "The frame trace".
 
-## r14: headset feedback 10
+## r14: headset feedback 10 (as built; the open items of round 10b are closed or changed by r15)
 
 Seed 42 at 1024, relief 0.4. Pictures and scripts in `~/.cache/the-unmapped/out/v3d-12/fb10/` (`b0-*` before, `f-*` and `fx-*` after); tour `out/vr/tours/water-fb10.txt`.
 
@@ -671,3 +671,24 @@ Seed 42 at 1024, relief 0.4. Pictures and scripts in `~/.cache/the-unmapped/out/
 - Seed 42: T129 2 rises (pieces 929, 0.046 m, and 1466, 0.030 m), both at strip sections inside a drawn pool (alpha 0.1 and 0) where the pool was kept up to the held surface within 8 m upstream (`POOL_LOOK_M`) rather than lowered; T136 3 points 0.005 m (unchanged by this round). T134 957 of 43,635.
 - Shot 3: the grey triangle stays. It is not a boulder (still there with `--no-boulders`) and not the gravel paint of the vertex at X -3808 Z -1504 (faded). The stepped white edge where the sunk reach of ribbon 2666 (surface 199.49) meets the rapid of 2686 (198.95) is a 0.54 m drop: the rapid's sheet comes out from under the reach's level along 4 m ground triangles.
 - The accepted place "rapid into the pool" (`--at 551 413 --heading 127`): the white front at the pool is sharper than in `b0-a3`; not traced to one r14 change.
+
+## r15: headset feedback 11
+
+Seed 42 at 1024, relief 0.4. Paul's run 20261206-075440 on r14 (efbe2615). Pictures and scripts in `~/.cache/the-unmapped/out/v3d-12/fb11/` (`b0-*` before, `r1-*` to `r5-*` the rounds, `t*`/`e*` further places), tour `out/vr/tours/water-fb11.txt`.
+
+**1. A stream joining a larger one comes down to it** (shot 1). Cause: a tributary's last piece runs from its last node beside the receiver to the join; its level is measured at its nodes on the uncarved ground, so where the receiver's bed or canyon had cut the ground away (seed 42: 2 m), the tributary's strip hung over the river's floor at its own level, widening toward the receiver's width at the join: a dome of water standing on the river. r14's hold kept it there. Now (`drop_tributaries`, after the surfaces and canyons): walking up from each join, every section whose surface stands more than its depth, its sink and `DROP_HANG_M` (0.1 m) over its drawn ground is lowered to D, the never-rising surface of the drawn ground from the receiver's surface up (D_i = max(g_i + depth_i, D_{i+1}), D at the join the receiver's surface); the walk stops at the first section that does not hang. Lowered sections leave their sunk bed and take the white share of their new fall (6.1), so the drop is a short rapid into the river. Seed 42: 9 tributaries, 49 sections. The strip keeps its own width (`w_in`) to P_2 as before. Plants are kept out of a held stream's canyon floor (its water reaches the walls, round 10b), so no grass stands in it.
+
+**2. Stones never float** (shot 2). r11 raised every stream stone in white water by the sheet's fill of its V, so with the eye at the waterline the stones hung in the water over the bed. The raise is removed: every stone rests on the drawn ground, bedded by its sink; T131 no longer excuses the fill (seed 42: 0 of 53,716 stones above the ground; the check world 0 of 11,486).
+
+**3. Foam without a repeat** (shot 3). Each foam layer (1.2 m and 3.1 m) is now two samples, the second at 1.37 times the scale, turned 14 degrees and shifted, blended by value noise over 3 to 4 periods with the contrast kept (divided by the weights' norm), on coordinates warped by noise of 2.3 periods (`foam_mixed` in the shader). The streaks still run with the flow.
+
+**4. White water into a lake, the sea or a pool fades within a few metres** (shots 4 and 5). Cause: over the other water the white sheet ran on at full white (q 1, weight 1) on the bed under the surface, and on a bar at its own level over the water: a white slab with a hard outline. Now over other water the sheet carries the white arriving at the shore (the larger of its own q and the last q before the water) and fades it with the path run over the water (`JOINT_FADE_M`, 4 m) and the water's depth (0.3 to 1.2 m); the shader's foam noise gives the front. A sheet vertex the other water covers never stands above that water's surface (`WhiteSec::top`, 2 cm under it).
+
+**5. Checks.**
+- T122 (6 of 500 on the check world): strips under a higher water that is only partly drawn (a pool's outlet fading, cover about 0.5) were lifted toward that water's level by the cover, up to 1 m into the air. A strip now meets other water's level only downward; under a higher water it keeps its own surface, full depth, and its draped form is capped at that surface.
+- T129: the rises came from a perched pool lowered in r14 while its outlet sections kept the old level, and from pools kept up to the stream within 8 m upstream. A last never-rising pass (`surfaces_settle`) lowers any such section to the surface above it; where the drawn ground stands over the lowered surface (a pool's rim) a canyon is cut to the stream's depth under it, as r14's hold does. A run into a channel, lake or sea is left (T123).
+
+**6. Windows build.** `frame_trace.cpp` opens the trace with `_fsopen(path, "wb", _SH_DENYWR)` under MSVC (C4996 on `fopen`; `fopen_s` would lock out the trace's own reader) and `std::fopen` elsewhere; its test appends with `std::ofstream`. `world_fixture.hpp`'s `getenv` was already guarded by `_dupenv_s`.
+
+**7. `gdext-vr-script-check` on Linux CI** (run 47265144868, branch `v3d/11-terrain` at 786ecd6b): `vr_view.sh` adds `--vr-shot-dir` after `--vr` since V3D-11 feedback 4, and the check there still expected `--vr --at-forest` adjoining (T108). This branch has the fix since r5 (54e58b59: the parts are checked apart); it reaches `v3d/11-terrain` with the merge.
+

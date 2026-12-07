@@ -712,7 +712,7 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
         c.check(ch_rises == 0, "T129 channel levels never rise by more than 0.01 m downstream (" + num(ch_rises) + " rises)");
         c.check(wide > 0 && rises == 0, "T129 " + num(wide) + " ribbon pieces 1 m or wider: the drawn centre rises by more than 0.01 m " +
                                             num(rises) + " times (largest rise " + m3(static_cast<double>(worst_rise)) + " m" + rise_at +
-                                            "); r14: no sill class, held surfaces " + num(m.surf_held) + ", canyons " + num(m.canyon_runs) +
+                                            "); r15: tributaries dropped " + num(m.drops) + " (" + num(m.surf_dropped) + " sections), settled " + num(m.surf_settled) + "; r14: no sill class, held surfaces " + num(m.surf_held) + ", canyons " + num(m.canyon_runs) +
                                             " (" + num(m.canyon_sections) + " sections, deepest " +
                                             m3(static_cast<double>(m.canyon_depth_max_mm) / 1000.0) + " m world" +
                                             (m.canyon_deepest ? " at X " + m3(static_cast<double>(m.canyon_deepest->x) / 1000.0) + " Z " + m3(static_cast<double>(m.canyon_deepest->z) / 1000.0) : godot::String()) +
@@ -1047,9 +1047,8 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
                 const float dz = 0.4f * s.d * std::sin(a);
                 above = std::max(above, s.y + s.gx * dx + s.gz * dz - terrain::ground_drawn(scene.field, s.x + dx, s.z + dz));
             }
-            // r11 (item 2): a stone in white water was raised with the fill
-            // of its V; its base lies under the white surface, by the fill.
-            above -= s.fill;
+            // r15 (headset feedback 11, item 2): no exception for the white
+            // water's fill any more (r11 raised stones with it; they floated).
             floating += above > 0.005f ? 1 : 0;
             if (above > worst) {
                 worst = above;

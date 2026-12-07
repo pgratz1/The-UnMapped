@@ -624,29 +624,44 @@ void TerrainPreview::water_surface_open() {
         water_counts_.sheet_sections = white_secs_.size();
         terrain::white_sheet_levels(scene_.field, white_secs_);  // r12: the level of each section, smoothed along the path
         const std::vector<std::vector<std::uint32_t>> sb = terrain::white_sheet_buckets(white_secs_, origin, tiles);
-        // r11 (item 2): white water fills the V of its bed, so a stone in the
-        // stream stands up by the fill there and shows above it as before.
-        for (terrain::WaterStone& st : stones) {
-            if (st.kind != terrain::StoneKind::stream) {
-                continue;
+        // Engineer's aid (r15): UNMAPPED_SPOTS=1 lists the dropped tributaries'
+        // joins and the white joints with the other water there.
+        if (godot::OS::get_singleton()->get_environment("UNMAPPED_SPOTS") == "1") {
+            for (const auto& d : water_.drop_spots) {
+                godot::UtilityFunctions::print("SPOT drop ", godot::String::num(d[0], 1), " ", godot::String::num(d[1], 1));
             }
-            const auto stx = static_cast<std::int64_t>(std::floor((st.x - origin) / tile_m));
-            const auto stz = static_cast<std::int64_t>(std::floor((st.z - origin) / tile_m));
-            if (stx < 0 || stz < 0 || stx >= tiles || stz >= tiles) {
-                continue;
-            }
-            const terrain::SheetSample sm = terrain::sheet_best(white_secs_, sb[static_cast<std::size_t>(stz * tiles + stx)], st.x, st.z);
-            if (!sm.hit || !(sm.cov > 0.0f)) {
-                continue;
-            }
-            const terrain::SheetVertex sv = terrain::sheet_vertex(scene_.field, sm, st.x, st.z);
-            const float raise = sv.y - (terrain::ground_drawn(scene_.field, st.x, st.z) + terrain::SHEET_LIFT_M);
-            if (raise > 0.0f) {
-                st.y += raise;
-                st.fill = raise;
-                ++water_counts_.stones_filled;
+            for (const auto& j : water_.white_joints) {
+                const terrain::WaterModel::Cover wc = water_.water_cover(scene_.field, j.x, j.z);
+                godot::UtilityFunctions::print("SPOT joint ", godot::String::num(j.x, 1), " ", godot::String::num(j.z, 1), " q ", godot::String::num(j.q, 2), " half ",
+                                               godot::String::num(j.half, 2), " level ", wc.level ? godot::String::num(*wc.level, 2) : godot::String("-"), " ground ",
+                                               godot::String::num(terrain::ground_drawn(scene_.field, j.x, j.z), 2));
             }
         }
+        // Engineer's aid (r15): UNMAPPED_SHEET_PROBE="x z r" prints the white
+        // sheet's sections within r m of (x, z) with the other water there.
+        if (const godot::String sp = godot::OS::get_singleton()->get_environment("UNMAPPED_SHEET_PROBE"); !sp.is_empty()) {
+            const godot::PackedStringArray w = sp.split(" ", false);
+            if (w.size() >= 3) {
+                const double px = w[0].to_float(), pz = w[1].to_float(), pr = w[2].to_float();
+                for (std::size_t k = 0; k < white_secs_.size(); ++k) {
+                    const terrain::WhiteSec& S = white_secs_[k];
+                    if (std::hypot(static_cast<double>(S.x) - px, static_cast<double>(S.z) - pz) > pr) {
+                        continue;
+                    }
+                    const terrain::WaterModel::Cover wc = water_.water_cover(scene_.field, S.x, S.z);
+                    godot::UtilityFunctions::print("SPROBE ", static_cast<int64_t>(k), " piece ", static_cast<int64_t>(S.piece), " brk ", S.brk ? 1 : 0, " at ",
+                                                   godot::String::num(S.x, 1), " ", godot::String::num(S.z, 1), " hw ", godot::String::num(S.hl, 2), " ",
+                                                   godot::String::num(S.hr, 2), " q ", godot::String::num(S.q, 2), " w ", godot::String::num(S.w, 2), " lv ",
+                                                   godot::String::num(S.lv, 2), " ground ", godot::String::num(terrain::ground_drawn(scene_.field, S.x, S.z), 2),
+                                                   " other ", wc.level ? godot::String::num(*wc.level, 2) : godot::String("-"), " vis ", godot::String::num(wc.vis, 2));
+                }
+            }
+        }
+        // r15 (headset feedback 11, item 2): stones never float. r11 raised a
+        // stream stone with the white water's fill of its V, so it hung in the
+        // sheet over the bed (Paul's shot 2, eye at the waterline): every
+        // stone now rests on the drawn ground (bedded by its sink), and the
+        // sheet's foam round it (stone_rim) still marks it where it is covered.
         water_place_stones(std::move(stones));
         std::vector<terrain::WaterStone> in_stream;
         for (const terrain::WaterStone& st : water_stones_) {
@@ -795,7 +810,11 @@ void TerrainPreview::water_surface_open() {
                                                        godot::String::num(static_cast<double>(water_.rl_level[i]) * static_cast<double>(kr) / 1000.0, 2), " surf ",
                                                        i < water_.rl_surf.size() ? godot::String::num(water_.rl_surf[i], 2) : godot::String("-"), " sink_mm ",
                                                        godot::String::num_int64(water_.rl_sink_mm[i]), " sigma ", godot::String::num(water_.rl_sink[i], 2), " q ",
-                                                       godot::String::num(water_.rl_white[i], 2), " cut ", godot::String::num_int64(water_.rl_cut[i]));
+                                                       godot::String::num(water_.rl_white[i], 2), " cut ", godot::String::num_int64(water_.rl_cut[i]), " canyon ",
+                                                       i < water_.rl_canyon_mm.size() && water_.rl_canyon_mm[i] != terrain::NO_LEVEL
+                                                           ? godot::String::num(static_cast<double>(water_.rl_canyon_mm[i]) * static_cast<double>(kr) / 1000.0, 2)
+                                                           : godot::String("-"),
+                                                       " pool ", godot::String::num_int64(i < water_.rl_pool.size() ? water_.rl_pool[i] : 0));
                     }
                 }
             }
@@ -879,7 +898,7 @@ void TerrainPreview::water_surface_open() {
                                    static_cast<int64_t>(water_.dry_sections), "; data ",
                                    godot::String::num(static_cast<double>(t1 - t0) / 1000.0, 1), " ms, nodes ",
                                    godot::String::num(static_cast<double>(water_counts_.ribbon_usec) / 1000.0, 1), " ms; sunk sections carried ",
-                                   static_cast<int64_t>(water_.sink_carried), ", capped at the banks ", static_cast<int64_t>(water_.surf_capped), ", lowered to them ", static_cast<int64_t>(water_.surf_lowered), ", stones raised with the fill ", static_cast<int64_t>(water_counts_.stones_filled));
+                                   static_cast<int64_t>(water_.sink_carried), ", capped at the banks ", static_cast<int64_t>(water_.surf_capped), ", lowered to them ", static_cast<int64_t>(water_.surf_lowered), ", tributaries dropped to the receiver ", static_cast<int64_t>(water_.drops), " (", static_cast<int64_t>(water_.surf_dropped), " sections), settled ", static_cast<int64_t>(water_.surf_settled));
 }
 
 void TerrainPreview::water_place_stones(std::vector<terrain::WaterStone> stones) {

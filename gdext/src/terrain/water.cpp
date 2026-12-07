@@ -2414,6 +2414,204 @@ void hold_surfaces(WaterModel& m, const WaterBuild& b, PoolVertices& pool_v) {
     pool_v = std::move(kept_v);
 }
 
+// r15: the drawn ground (carved, relief applied) at q, on the grid's triangles.
+float carved_ground_m(const WaterModel& m, const WaterBuild& b, PointMm q) {
+    const int v = b.grid.v;
+    const std::int64_t s = b.grid.s_mm;
+    const std::int64_t o = b.grid.origin_mm;
+    auto vh = [&](int x, int y) -> std::int64_t {
+        x = std::clamp(x, 0, v - 1);
+        y = std::clamp(y, 0, v - 1);
+        return m.carve_mm(m.vertex_mm(x, y), b.field(x, y));
+    };
+    const double fx = static_cast<double>(q.x - o) / static_cast<double>(s);
+    const double fz = static_cast<double>(q.z - o) / static_cast<double>(s);
+    const int i = std::clamp(static_cast<int>(std::floor(fx)), 0, v - 2);
+    const int j = std::clamp(static_cast<int>(std::floor(fz)), 0, v - 2);
+    const auto u = static_cast<float>(std::clamp(fx - i, 0.0, 1.0));
+    const auto w = static_cast<float>(std::clamp(fz - j, 0.0, 1.0));
+    const float h00 = m.relief.map(static_cast<float>(vh(i, j)) / 1000.0f);
+    const float h10 = m.relief.map(static_cast<float>(vh(i + 1, j)) / 1000.0f);
+    const float h01 = m.relief.map(static_cast<float>(vh(i, j + 1)) / 1000.0f);
+    const float h11 = m.relief.map(static_cast<float>(vh(i + 1, j + 1)) / 1000.0f);
+    return u >= w ? h00 + u * (h10 - h00) + w * (h11 - h10) : h00 + w * (h01 - h00) + u * (h11 - h01);
+}
+
+// r15 (headset feedback 11, item 1): a stream joining a larger one comes
+// down to the receiver's level at the join. Its own level (measured at its
+// nodes on the uncarved ground) stood up to 2 m over the receiver where the
+// receiver's bed or canyon had cut the ground under its last piece away: the
+// tributary's strip hung over the river's floor, widening, a dome of water
+// on the river (Paul's shot 1). Walking up from the join, every section that
+// hangs over its drawn ground (by more than its depth, its sink and
+// DROP_HANG_M) is lowered to D, the never-rising surface of that ground from
+// the receiver's level up: D_i = max(g_i + depth_i, D_{i+1}), D_join = the
+// receiver's surface. The walk stops at the first section that does not
+// hang. Lowered sections leave their sunk bed (they lie over lower ground)
+// and take the white share of their new fall: a short rapid into the river.
+void drop_tributaries(WaterModel& m, const WaterBuild& b) {
+    const RiverNet& net = m.net;
+    const std::size_t np = net.pieces.size();
+    m.surf_dropped = 0;
+    m.drops = 0;
+    m.drop_spots.clear();
+    if (np == 0 || !b.field || b.grid.v < 2 || m.rl_first.size() != np + 1 || m.rl_surf.size() != m.rl_level.size()) {
+        return;
+    }
+    auto ground_m = [&](PointMm q) { return carved_ground_m(m, b, q); };
+    const float kr = m.relief.identity() ? 1.0f : m.relief.k;
+    struct Sec {
+        std::size_t i;  // rl index
+        PointMm q;
+    };
+    for (std::size_t ti = 0; ti < np; ++ti) {
+        const Piece& tp = net.pieces[ti];
+        if (tp.kind != PieceKind::ribbon || main_piece(net, tp.cell) == static_cast<std::int32_t>(ti) || m.rl_first[ti] == m.rl_first[ti + 1]) {
+            continue;  // tributaries only: a ribbon that is not its node's main piece
+        }
+        const std::int32_t sp = successor(net, tp);
+        if (sp < 0 || net.pieces[static_cast<std::size_t>(sp)].kind != PieceKind::ribbon || m.rl_first[static_cast<std::size_t>(sp)] == m.rl_first[static_cast<std::size_t>(sp) + 1]) {
+            continue;
+        }
+        const float R = m.rl_surf[m.rl_first[static_cast<std::size_t>(sp)]];
+        // The sections from the join up: this piece, then up its main chain.
+        std::vector<Sec> walk;
+        std::int32_t cur = static_cast<std::int32_t>(ti);
+        bool stop = false;
+        float D = R;
+        std::size_t lowered = 0;
+        for (int guard = 0; cur >= 0 && !stop && guard < 64; ++guard) {
+            const auto c = static_cast<std::size_t>(cur);
+            const Piece& p = net.pieces[c];
+            const std::size_t a = m.rl_first[c];
+            const std::size_t e = m.rl_first[c + 1];
+            if (p.kind != PieceKind::ribbon || a == e) {
+                break;
+            }
+            const std::vector<std::pair<PointMm, PieceHit>> pts = rl_section_points(p, b.grid);
+            if (pts.size() != e - a) {
+                break;
+            }
+            const bool trib = c == ti;
+            for (std::size_t k = e - a; k-- > 0;) {
+                const std::size_t i = a + k;
+                const std::int64_t wmm = trib ? p.w_in : width_at(p, pts[k].second);
+                const float wd = drape_weight(m.rl_white[i]);
+                const float dep = wd * DRAPE_LIFT_M + (1.0f - wd) * ribbon_depth_m(wmm);
+                const float g = ground_m(pts[k].first);
+                const float sink = static_cast<float>(m.rl_sink_mm[i]) * kr / 1000.0f;
+                if (!(m.rl_surf[i] > g + dep + sink + DROP_HANG_M)) {
+                    stop = true;
+                    break;
+                }
+                D = std::max(D, g + dep);
+                if (m.rl_surf[i] > D) {
+                    m.rl_surf[i] = D;
+                    m.rl_sink[i] = 0.0f;
+                    m.rl_sink_mm[i] = 0;
+                    ++lowered;
+                }
+                walk.push_back({i, pts[k].first});
+            }
+            if (p.in != InKind::river || p.from < 0) {
+                break;
+            }
+            cur = main_piece(net, static_cast<std::size_t>(p.from));
+        }
+        if (lowered == 0) {
+            continue;
+        }
+        ++m.drops;
+        m.surf_dropped += static_cast<std::int64_t>(lowered);
+        m.drop_spots.push_back({static_cast<float>(tp.p[2].x) / 1000.0f, static_cast<float>(tp.p[2].z) / 1000.0f});
+        // The white share of the new fall (walk runs upstream): the fall over
+        // at least WHITE_RUN_M downstream of each section, the last one the
+        // fall into the receiver.
+        for (std::size_t k = 0; k < walk.size(); ++k) {
+            float run = 0.0f;
+            std::size_t j = k;
+            while (j > 0 && run < WHITE_RUN_M) {
+                run += static_cast<float>(std::hypot(static_cast<double>(walk[j].q.x - walk[j - 1].q.x), static_cast<double>(walk[j].q.z - walk[j - 1].q.z)) / 1000.0);
+                --j;
+            }
+            const float below = j == 0 && run < WHITE_RUN_M ? std::min(R, m.rl_surf[walk[0].i]) : m.rl_surf[walk[j].i];
+            const float fall = m.rl_surf[walk[k].i] - below;
+            const float q = white_share_ribbon(fall / std::max(run, WHITE_RUN_M));
+            m.rl_white[walk[k].i] = std::max(m.rl_white[walk[k].i], q);
+        }
+    }
+}
+
+// r15 (T129): the surface never rises downstream, after every pass. Three
+// rises of 1 to 5 cm were left by r14: a drawn pool kept up to the stream's
+// surface within POOL_LOOK_M upstream (seed 42, pieces 929 and 1466) and a
+// piece's first section (the check world, piece 727). A last running minimum
+// from the sources down, through each main chain and into tributaries, as
+// hold_surfaces walks it; a run into higher water is left (reported apart).
+void surfaces_settle(WaterModel& m, const WaterBuild& b) {
+    const RiverNet& net = m.net;
+    const std::size_t np = net.pieces.size();
+    m.surf_settled = 0;
+    m.settle_canyons = 0;
+    if (np == 0 || !b.field || b.grid.v < 2 || m.rl_first.size() != np + 1 || m.rl_surf.size() != m.rl_level.size()) {
+        return;
+    }
+    std::vector<std::optional<float>> end_surf(np);
+    for (const std::uint32_t k : net.order) {
+        for (std::uint32_t pi = net.first[k]; pi < net.first[k + 1]; ++pi) {
+            const Piece& p = net.pieces[pi];
+            const std::size_t a = m.rl_first[pi];
+            const std::size_t e = m.rl_first[pi + 1];
+            if (a == e) {
+                continue;
+            }
+            std::optional<float> run;
+            if (p.in == InKind::river && p.from >= 0) {
+                const std::int32_t up = main_piece(net, static_cast<std::size_t>(p.from));
+                if (up >= 0) {
+                    run = end_surf[static_cast<std::size_t>(up)];
+                }
+            }
+            const bool skip = p.kind != PieceKind::ribbon || (pi < m.piece_into_higher.size() && m.piece_into_higher[pi] != 0);
+            std::vector<std::pair<PointMm, PieceHit>> pts;
+            for (std::size_t i = a; i < e; ++i) {
+                float& val = m.rl_surf[i];
+                if (!skip && run && val > *run + 0.0005f) {
+                    // Only where the water stays over its drawn ground: the
+                    // strip is drawn at max(surface, ground + 1 cm), so a
+                    // surface lowered under the ground would rise again there.
+                    if (pts.empty()) {
+                        pts = rl_section_points(p, b.grid);
+                    }
+                    if (pts.size() == e - a) {
+                        // Where the drawn ground stands over the lowered
+                        // surface (a perched pool's rim, lowered in r14 while
+                        // its outlet sections kept the old level), a canyon is
+                        // cut to the stream's depth under it, as hold_surfaces
+                        // does: the stream runs through the rim.
+                        const float g = carved_ground_m(m, b, pts[i - a].first);
+                        const std::int64_t wmm = width_at(p, pts[i - a].second);
+                        const float wd = drape_weight(m.rl_white[i]);
+                        const float dep = wd * DRAPE_LIFT_M + (1.0f - wd) * ribbon_depth_m(wmm);
+                        if (g > *run - dep + 0.01f) {
+                            const auto T = static_cast<std::int32_t>(std::lround(m.relief.unmap(*run - dep) * 1000.0f));
+                            for (std::size_t j = i > a ? i - 1 : i; j <= std::min(i + 1, e - 1); ++j) {
+                                m.rl_canyon_mm[j] = m.rl_canyon_mm[j] == NO_LEVEL ? T : std::min(m.rl_canyon_mm[j], T);
+                            }
+                            m.piece_canyon[pi] = 1;
+                            ++m.settle_canyons;
+                        }
+                        ++m.surf_settled;
+                        val = *run;
+                    }
+                }
+                run = run ? std::min(*run, val) : val;
+            }
+            end_surf[pi] = skip ? std::nullopt : run;
+        }
+    }
+}
+
 // r14 (headset feedback 10, item 2): the joints of white and clear water.
 void find_white_joints(WaterModel& m) {
     const RiverNet& net = m.net;
@@ -2600,10 +2798,15 @@ WaterModel build_water_model(const WaterBuild& b) {
     if (b.detail) {
         stream_levels(m, b, pool_v);
         stream_surfaces(m, b, pool_v);
-        find_white_joints(m);
         if (std::any_of(m.piece_canyon.begin(), m.piece_canyon.end(), [](std::uint8_t c) { return c != 0; })) {
             build_index();
         }
+        drop_tributaries(m, b);  // r15 (headset feedback 11, item 1)
+        surfaces_settle(m, b);      // r15: no rise left by the pools kept up or the backwater
+        if (m.settle_canyons > 0) {
+            build_index();  // r15: the canyons cut by the settling reach past their floors
+        }
+        find_white_joints(m);
     }
     // r6 (6.1): a channel's white share from the fall of its level along
     // the piece, smoothed 1, 2, 1 twice with the pieces above and below;
@@ -4017,9 +4220,16 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
                     level = std::max(*level, g0) - g0 + g1;
                 }
             }
-            if (cover[i] > 0.0f) {
+            if (cover[i] > 0.0f && (!level || wlev[i] <= *level)) {
                 // r5: over other water the strip's level meets that surface.
+                // r15: only down to it. A strip lifted toward a higher water
+                // that is only partly drawn (a pool's outlet fading, cover
+                // about 0.5) stood up to 1 m over its own bed in the air (T122,
+                // the check world's pieces 244, 361, 368, 388); under a higher
+                // water the strip keeps its own level and fades with the cover.
                 level = level ? *level + (wlev[i] - *level) * cover[i] : wlev[i];
+            } else if (cover[i] > 0.0f) {
+                depth_factor = 1.0f;  // r15: and its full depth, so its centre stays on its surface
             }
             ops[i] = op;
             // r10 (item 3): a sunk stream's strip runs level to its banks.
@@ -4059,6 +4269,7 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
                 }
                 rs[i] = ribbon_drape(rs[i], c, left, hw, op, ground, lod, narrow, q, wd, yc, s_at[i]);
             }
+
             // r14 (headset feedback 10, item 2): the foam the strip shows
             // runs up into the clear water above a rapid (q carried upstream,
             // rl_white_up), so clear and white water meet over several metres
@@ -4153,6 +4364,41 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
                     ws[i] = std::max(dropped[i] == 0 ? wf[i] * ops[i] : 0.0f, cv * smoothstep01(SHEET_UNDER_Q0, SHEET_UNDER_Q1, qu));
                 }
             }
+            // r15 (headset feedback 11, item 4): white water into a lake, the
+            // sea or a pool fades to that water within a few metres. Over
+            // other water the sheet's whiteness and weight fall with the
+            // distance run over it (JOINT_FADE_M) and with its depth there
+            // (SHEET_FADE_DEPTH0_M to _1_M); the shader's foam noise breaks
+            // the front up. The sheet never stands over that water's surface
+            // (top, sheet_vertex). Before, it ran on at full white under the
+            // water or over a bar's level: a white block with a hard outline.
+            std::vector<float> top(ns, 1.0e30f);
+            {
+                float into = ns > 0 && (cover[0] >= 0.5f || under[0] != 0) ? JOINT_FADE_M : 0.0f;
+                float q_in = 0.0f;  // the white arriving at the other water
+                for (std::size_t i = 0; i < ns; ++i) {
+                    const bool over = cover[i] > 0.0f || under[i] != 0;
+                    if (!over) {
+                        q_in = qs[i];
+                        into = 0.0f;
+                        continue;
+                    }
+                    if (i > 0) {
+                        into += std::fabs(dist[i] - dist[i - 1]);
+                    }
+                    const float X = static_cast<float>(secs[i].first.x) / 1000.0f;
+                    const float Z = static_cast<float>(secs[i].first.z) / 1000.0f;
+                    const float depth = wlev[i] - ground(X, Z);
+                    const float f = (1.0f - smoothstep01(0.0f, JOINT_FADE_M, into)) * (1.0f - smoothstep01(SHEET_FADE_DEPTH0_M, SHEET_FADE_DEPTH1_M, depth));
+                    // The foam arriving runs on over the water as it fades
+                    // (the accepted "rapid into the pool"), never a block.
+                    const float base = std::max(qs[i], q_in);
+                    const float cvv = under[i] != 0 ? 1.0f : cover[i];
+                    qs[i] = base * f;
+                    ws[i] = std::max(ws[i], cvv * smoothstep01(SHEET_UNDER_Q0, SHEET_UNDER_Q1, base)) * f;
+                    top[i] = wlev[i];
+                }
+            }
             auto has = [&](std::size_t i) { return dropped[i] == 0 || under[i] != 0; };
             // r12 (headset feedback 8): a short clear stretch between two
             // white ones (a flatter step of a steep gully) is drawn by the
@@ -4204,6 +4450,7 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
                 w.extra = (static_cast<float>(RIBBON_EDGE_MM) + static_cast<float>(WHITE_EDGE_MM) * std::clamp(qs[i], 0.0f, 1.0f)) / 1000.0f;
                 w.q = qs[i];
                 w.w = ws[i];
+                w.top = top[i];
                 w.s = s_at[i];
                 std::size_t o = i + 1 < ns && has(i + 1) ? i + 1 : (i > 0 && has(i - 1) ? i - 1 : i);
                 w.speed = ribbon_speed(p.cls, ground(centre[o][0], centre[o][1]) - ground(w.x, w.z), std::fabs(dist[o] - dist[i]));
@@ -5127,6 +5374,7 @@ SheetSample sheet_sample(std::span<const WhiteSec> secs, std::uint32_t k, float 
     o.q = A.q + t * (B.q - A.q);
     o.w = A.w + t * (B.w - A.w);
     o.s = A.s + t * (B.s - A.s);
+    o.top = std::min(A.top, B.top);  // r15
     o.speed = A.speed + t * (B.speed - A.speed);
     o.sec = k;
     o.cx = cx;
@@ -5332,6 +5580,13 @@ SheetVertex sheet_vertex(const GroundField& field, const SheetSample& sm, float 
         t = std::min(t, std::max(-SHEET_DIVE_M, (SHEET_LIFT_M + he) * (1.0f - sm.past / span_e)));
     }
     v.y = g + t;
+    if (sm.top < 1.0e29f && g < sm.top - SHEET_UNDER_TOP_M) {
+        // r15 (headset feedback 11, item 4): where the other water covers
+        // this vertex the sheet never stands above that water's surface (on
+        // a bar or bank over it the sheet keeps its own height).
+        v.y = std::min(v.y, std::max(sm.top - SHEET_UNDER_TOP_M, g + 0.01f));
+        t = v.y - g;
+    }
     v.fill = std::max(0.0f, t - SHEET_LIFT_M);
     if (sm.a > sm.h) {
         // The edge value reaches 0.75 only past where the sheet meets the ground.
@@ -5810,7 +6065,14 @@ bool WaterFilter::keep(FilterKind kind, float X, float Z) const {
         }
         const NearPiece r = model->nearest(v, false, true);
         if (r.piece >= 0) {
-            fp.ribbon = std::array<std::int64_t, 2>{r.hit.r, ribbon_wet_half(*model, r)};  // r10: a sunk stream's water
+            std::int64_t wet = ribbon_wet_half(*model, r);  // r10: a sunk stream's water
+            if (model->canyon_floor_mm(static_cast<std::uint32_t>(r.piece), r.hit) != NO_LEVEL) {
+                // r15 (headset feedback 11, item 1): a held stream fills its
+                // canyon's floor to the walls; no grass stands in that water.
+                const Piece& rp = model->net.pieces[static_cast<std::size_t>(r.piece)];
+                wet = std::max(wet, width_at(rp, r.hit) / 2 + std::max(CANYON_FLOOR_MM, 3 * model->grid.s_mm / 2));
+            }
+            fp.ribbon = std::array<std::int64_t, 2>{r.hit.r, wet};
         }
     }
     return filter_keeps(kind, fp);
@@ -6347,6 +6609,36 @@ float foam_layer(vec2 bp, float sc, float sp, float time, vec2 bx, vec2 by) {
     return mix(f0, f1, w);
 }
 
+// r15 (headset feedback 11, item 3): the foam texture repeats every 1.2
+// and 3.1 m, which read as a tiled pattern down a long rapid. Value noise
+// (hashed lattice, not periodic) drives a warp of the coordinates and the
+// blend of two samples of each layer, the second at 1.37 times the scale,
+// turned by 14 degrees (the streaks still run with the flow) and shifted;
+// the blend keeps the contrast (divided by the weights' norm), so no repeat
+// reads from 1 to 30 m.
+float foam_hash(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+float foam_noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(foam_hash(i), foam_hash(i + vec2(1.0, 0.0)), u.x), mix(foam_hash(i + vec2(0.0, 1.0)), foam_hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float foam_mixed(vec2 bp, float sc, float sp, float time, vec2 bx, vec2 by, float seed) {
+    vec2 q = bp / (2.3 * sc) + vec2(seed, 2.0 * seed);
+    vec2 warp = vec2(foam_noise(q), foam_noise(q + vec2(17.3, 5.1))) - 0.5;
+    vec2 a = bp + warp * (0.8 * sc);
+    float fa = foam_layer(a, sc, sp, time, bx, by);
+    const mat2 R = mat2(vec2(0.9703, 0.2419), vec2(-0.2419, 0.9703));
+    float fb = foam_layer(R * a + vec2(11.3 + seed, 5.7), 1.37 * sc, sp, time, R * bx, R * by);
+    float w = smoothstep(0.2, 0.8, foam_noise(bp / (3.1 * sc) + vec2(7.3 + seed, 1.9)));
+    float n = sqrt(w * w + (1.0 - w) * (1.0 - w));
+    return clamp((mix(fa, fb, w) - 0.5) / n + 0.5, 0.0, 1.0);
+}
+
 // r4 (finding 1): one layer of a flow map with two phases half a period
 // apart, so the offsets stay within a period and never shear the pattern.
 vec2 flow_layer(vec2 bp, vec2 fd, float sc, float sp, float time, vec2 bx, vec2 by) {
@@ -6605,8 +6897,8 @@ void fragment() {
         }
         fx = dFdx(fp);
         fy = dFdy(fp);
-        float f1 = foam_layer(fp, 1.2, fs, time, fx, fy);
-        float f2 = foam_layer(fp + vec2(3.7, 1.9), 3.1, 0.6 * fs, time, fx, fy);
+        float f1 = foam_mixed(fp, 1.2, fs, time, fx, fy, 0.0);
+        float f2 = foam_mixed(fp + vec2(3.7, 1.9), 3.1, 0.6 * fs, time, fx, fy, 41.0);
         // The far detail fades into an even share (no sparkle of streaks).
         float far = smoothstep(1.2 / 60.0, 1.2 / 12.0, pix);
         float coarse = mix(f2, 0.5, far);

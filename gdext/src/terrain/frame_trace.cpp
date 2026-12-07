@@ -9,6 +9,10 @@
 #include <iterator>
 #include <sstream>
 
+#ifdef _MSC_VER
+#include <share.h>  // _SH_DENYWR for _fsopen
+#endif
+
 #include "terrain/species.hpp"
 
 namespace unmapped::terrain {
@@ -234,6 +238,22 @@ TraceFile read_trace_file(const std::string& path) {
 
 TraceWriter::TraceWriter() = default;
 
+namespace {
+
+// MSVC deprecates std::fopen (C4996, an error under /W4 /WX); its fopen_s
+// opens the file unshared, which would stop a reader (the trace's own
+// emergency read) while the writer holds it. _fsopen with _SH_DENYWR lets
+// readers in and is not deprecated.
+std::FILE* open_for_writing(const std::string& path) noexcept {
+#ifdef _MSC_VER
+    return _fsopen(path.c_str(), "wb", _SH_DENYWR);
+#else
+    return std::fopen(path.c_str(), "wb");
+#endif
+}
+
+}  // namespace
+
 TraceWriter::~TraceWriter() {
     if (worker_.joinable() || file_ != nullptr) {
         finish();
@@ -245,7 +265,7 @@ bool TraceWriter::open(const std::string& path, const TraceHeader& header, std::
         error = "the trace is already open";
         return false;
     }
-    file_ = std::fopen(path.c_str(), "wb");
+    file_ = open_for_writing(path);
     if (file_ == nullptr) {
         error = "cannot write " + path;
         return false;

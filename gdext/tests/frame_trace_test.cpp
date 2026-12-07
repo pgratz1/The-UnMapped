@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -145,10 +146,11 @@ TEST_CASE("trace: the watchdog's flush writes what was added, and a cut record i
     }
     (void)w.finish();
     // A file cut inside a record: the whole records, and the rest counted.
-    std::FILE* fp = std::fopen(path.string().c_str(), "ab");
-    REQUIRE(fp != nullptr);
-    std::fputs("abc", fp);
-    std::fclose(fp);
+    {
+        std::ofstream fp(path, std::ios::binary | std::ios::app);
+        REQUIRE(fp.good());
+        fp << "abc";
+    }
     const TraceFile f = read_trace_file(path.string());
     CHECK(f.records.size() == 100);
     CHECK(f.trailing_bytes == 3);

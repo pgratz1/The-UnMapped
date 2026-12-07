@@ -290,6 +290,9 @@ inline constexpr std::int64_t RIBBON_CUT_FALL_MM = 2000;
 // the floor.
 inline constexpr std::int64_t CANYON_FLOOR_MM = 600;
 inline constexpr std::int64_t CANYON_REACH_MM = 9000;
+// r15 (headset feedback 11, item 1): a section hangs when its surface stands
+// more than its depth, its sink and this over its drawn ground.
+inline constexpr float DROP_HANG_M = 0.10f;
 // The level never rises downstream: L_i = max(g_i, L_{i+1}), the last
 // max(g_last, after). g the ground at the sections, downstream order.
 [[nodiscard]] std::vector<std::int64_t> never_rising(std::span<const std::int64_t> g, std::optional<std::int64_t> after);
@@ -476,6 +479,11 @@ struct WaterModel {
     std::int64_t pools_dropped = 0;  // r14: of those, left with no water over their ground
     std::vector<std::uint8_t> piece_into_higher;  // r14: per piece, 1 when its run is not held (it ends in higher water)
     std::vector<std::array<float, 3>> canyon_spots;  // engineer's aid: x, z, depth (world m) at each canyon run's deepest section
+    std::int64_t surf_dropped = 0;  // r15 (headset feedback 11, item 1): sections lowered toward the receiver at a join
+    std::int64_t drops = 0;         // r15: tributaries so lowered
+    std::vector<std::array<float, 2>> drop_spots;  // r15, engineer's aid: each dropped tributary's join (x, z m)
+    std::int64_t surf_settled = 0;
+    std::int64_t settle_canyons = 0;  // r15: of those, sections whose rim was cut (a canyon)  // r15 (T129): sections lowered by the last never-rising pass
     std::int64_t surf_backed = 0;  // r14 (round 10b): sections drowned by the channel, lake or sea a stream ends in
     std::int64_t rises_into_higher = 0;  // r14: rises left on a run into a channel, lake or sea above the stream coming in
     std::int64_t rises_kept = 0;     // r14: rises left (into an entry, a channel or a lake)
@@ -654,6 +662,9 @@ struct WhiteSec {
     float lv = -1.0e30f;
     float hgl = 0.0f;
     float hgr = 0.0f;
+    // r15 (headset feedback 11, item 4): the surface of the other water this
+    // cross line lies over (a lake, the sea, a pool), 1e30 none.
+    float top = 1.0e30f;
 };
 
 struct WaterMeshData {
@@ -1049,6 +1060,13 @@ void pool_stones(const WaterModel& m, const PoolShore& shore, const GroundField&
 // and standing in the water, so the white edge there is broken up.
 inline constexpr float JOINT_FOAM_M = 6.0f;
 inline constexpr float JOINT_MERGE_M = 3.0f;
+// r15 (headset feedback 11, item 4): over other water the white sheet fades
+// over this much path and between these depths of that water, and stays
+// this far under its surface.
+inline constexpr float JOINT_FADE_M = 4.0f;
+inline constexpr float SHEET_FADE_DEPTH0_M = 0.30f;
+inline constexpr float SHEET_FADE_DEPTH1_M = 1.20f;
+inline constexpr float SHEET_UNDER_TOP_M = 0.02f;
 inline constexpr int JOINT_STONES = 7;
 void joint_stones(const WaterModel& m, const GroundField& field, std::vector<WaterStone>& out);
 // The cap: the share of stones kept (each keeps when its `keep` is below it).
@@ -1132,6 +1150,7 @@ struct SheetSample {
     float hang = 0.0f;
     float past = 0.0f;
     float end_d = 0.0f;
+    float top = 1.0e30f;  // r15: the other water's surface (the lower of the segment's two)
 };
 [[nodiscard]] SheetSample sheet_sample(std::span<const WhiteSec> secs, std::uint32_t k, float X, float Z);
 // r12 (headset feedback 8; r11 item 2 filled each cross line level on its
