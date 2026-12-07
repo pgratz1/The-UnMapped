@@ -154,7 +154,8 @@ TEST_CASE("P5-02 12.6: the [stats] keys appended at the end, full only; the summ
     CHECK(st[st.size() - 46U].first == "vassal_summary_pinned");   // FA-02 13.1 item 8: 15 faith keys close [stats]
     CHECK(st[st.size() - 31U].first == "refuges_at_end");   // FA-03 13.1 item 7: 12 guild keys close [stats]
     CHECK(st[st.size() - 19U].first == "guild_events");
-    CHECK(st.back().first == "guild_summary_pinned");   // FA-03a 4.5: five guild keys close [stats]   // FA-01a 4.5: rebellion_motives, refusal_motives, vassal_summary_pinned
+    CHECK(st[st.size() - 14U].first == "guild_summary_pinned");
+    CHECK(st.back().first == "order_summary_pinned");   // FA-04 14.1 item 7   // FA-03a 4.5: five guild keys close [stats]   // FA-01a 4.5: rebellion_motives, refusal_motives, vassal_summary_pinned
     const auto m = hrtest::stats_of(text(HistoryLevel::full));
     CHECK(m.at("events_monster_appeared") == 2);
     CHECK(m.at("events_outpost_abandoned") == 1);
