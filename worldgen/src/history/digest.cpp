@@ -2197,7 +2197,7 @@ private:
         const Id lost = kind_id("order_seat_lost"), bereft = kind_id("order_bereft");
         const Id master = kind_id("order_master"), chapter = kind_id("order_chapter");
         std::int64_t n_founded = 0, n_record = 0, n_fought = 0, n_masters = 0, n_chapters = 0, events = 0;
-        std::array<std::int64_t, 5> by_charge{};
+        std::array<std::int64_t, 6> by_charge{};  // FA-04 r2: six charges
         std::array<std::int64_t, 3> by_fit{}, fates{};
         std::array<std::int64_t, 2> seats_lost{};
         for (const HistoryView::Event& e : events_) {
@@ -2205,7 +2205,7 @@ private:
             if (k == founded) {
                 ++n_founded;
                 const std::int64_t ch = value_of(e, "charge"), fit = value_of(e, "fit");
-                if (ch >= 1 && ch <= 5) {
+                if (ch >= 1 && ch <= 6) {
                     ++by_charge[static_cast<std::size_t>(ch - 1)];
                 }
                 if (fit >= 0 && fit <= 2) {

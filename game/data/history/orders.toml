@@ -6,7 +6,7 @@ open_permille = 200
 close_permille = 800
 great_war_battles = 3
 great_war_years = 40
-found_permille = { border = 450, pass = 1000, holy = 400, horror = 1000, relic = 600 }
+found_permille = { border = 450, pass = 1000, holy = 400, horror = 1000, relic = 600, hunt = 900 }
 realm_orders_max = 2
 world_orders_max = 12
 seat_spacing = 30
@@ -24,6 +24,7 @@ pass = ["hero", "ruler"]
 holy = ["champion", "hero", "ruler"]
 horror = ["hero", "ruler"]
 relic = ["hero", "champion", "ruler"]
+hunt = ["hero", "champion"]
 
 [history.orders.emblems]
 border = ["Grey Tower", "Iron Gate", "Long Wall", "Red Rampart", "Watchfire", "Shield Wall", "Broken Lance", "Silver Bastion", "Last Stand", "Stone March", "High Beacon", "Sable Hound"]
@@ -31,3 +32,4 @@ pass = ["Cold Col", "High Road", "Narrow Way", "Eagle Gate", "Snow Crown", "Ston
 holy = ["Sacred Flame", "White Lamp", "Golden Bell", "Seventh Seal", "Open Hand", "Holy Spring", "Silver Chalice", "Morning Hymn", "Blessed Shield", "Bright Altar", "Kneeling Knight", "Pilgrim Staff"]
 horror = ["Sealed Gate", "Deep Watch", "Iron Seal", "Last Door", "Black Chain", "Unsleeping Eye", "Buried Dark", "Stone Ward", "Barred Deep", "Silent Lock", "Ninth Bolt", "Long Vigil"]
 relic = ["Kept Flame", "Golden Key", "Hidden Crown", "Silver Casket", "Holy Relic", "Ancient Oath", "Sleeping King", "Guarded Hoard", "Bright Gem", "First Blade", "Old Charter", "Faithful Hand"]
+hunt = ["Hunting Horn", "Black Arrow", "Slain Wyrm", "Broken Fang", "Red Spear", "Silver Boar", "Grey Falcon", "Long Bow", "Watchful Hound", "Iron Snare", "Burning Lair", "Wolfsbane"]

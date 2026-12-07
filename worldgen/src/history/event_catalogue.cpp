@@ -480,7 +480,8 @@ EventCatalogue build_compiled() {
     c.kinds.push_back(KindDef{136, "order_founded", true, 1, 2,
                               {order(1), fig(2, "founder"), civ(3, "civilization"), site_role(4, "site"),
                                role(5, "god", EntityType::god, 0, 1), site_role(6, "guarded", 0, 1),
-                               role(7, "artifact", EntityType::artifact, 0, 1), civ(8, "foe", 0, 1)},
+                               role(7, "artifact", EntityType::artifact, 0, 1), civ(8, "foe", 0, 1),
+                               role(9, "monster", EntityType::monster, 0, 1)},  // FA-04 r2: the hunt's monster
                               {"charge", "fit", "record", "telling"}, 0, {}});
     c.kinds.push_back(KindDef{137, "order_fought", true, 1, 0,
                               {order(1), civ(2, "civilization"), civ(3, "enemy"), fig(4, "master", 0, 1)},

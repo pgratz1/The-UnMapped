@@ -422,7 +422,7 @@ struct LoadedHistory {
 // (codes 0 to 2; "" otherwise).
 [[nodiscard]] std::string_view guild_side_word(std::int64_t side) noexcept;
 // FA-04 14.2: the word of an order's charge ("border", "pass", "holy",
-// "horror", "relic" for 1 to 5) and of its faction status ("serving" 1,
+// "horror", "relic", "hunt" for 1 to 6) and of its faction status ("serving" 1,
 // "disbanded" 3, "in exile" 4, "keeping watch" 5); "?" otherwise.
 [[nodiscard]] std::string_view order_charge_word(std::int64_t charge) noexcept;
 [[nodiscard]] std::string_view order_state_word(std::int64_t status) noexcept;

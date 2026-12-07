@@ -148,7 +148,7 @@ struct Range {
     std::int64_t lo, hi;
 };
 constexpr Range RANGES[] = {
-    {"order_founded", "charge", 1, 5},   {"order_founded", "fit", 0, 2},    {"order_founded", "record", 0, 1},
+    {"order_founded", "charge", 1, 6},   {"order_founded", "fit", 0, 2},    {"order_founded", "record", 0, 1},
     {"order_founded", "telling", 0, 2},  {"order_fought", "won", 0, 1},     {"order_fought", "at_seat", 0, 1},
     {"order_fought", "telling", 0, 2},   {"order_seat_lost", "how", 0, 2},  {"order_seat_lost", "outcome", 0, 1},
     {"order_seat_lost", "telling", 0, 2}, {"order_bereft", "outcome", 0, 2}, {"order_bereft", "telling", 0, 2},
@@ -251,7 +251,7 @@ std::optional<std::string> order_tables_problem(const OrderTables& t) {
         const std::string at = "corrupt table 'faction': row " + text(r.id) + ": ";
         const std::int64_t fe = r.founding_event;
         const db::SiteRow* seat = site(r.seat);
-        const bool o1 = r.subkind >= 1 && r.subkind <= 5 && (r.god != 0) == (r.subkind == 3) &&
+        const bool o1 = r.subkind >= 1 && r.subkind <= 6 && (r.god != 0) == (r.subkind == 3) &&
                         log.key(fe) == "order_founded" && log.role(fe, "order") == r.id &&
                         log.year(fe) == r.founded_year && log.value(fe, "charge") == r.subkind &&
                         log.role(fe, "founder") == r.founder && figure(r.founder) != nullptr && seat != nullptr &&
@@ -288,6 +288,7 @@ std::optional<std::string> order_tables_problem(const OrderTables& t) {
                 case 2: ok = r.b_type == SITE_TYPE && r.b_id == log.role(fe, "site"); break;
                 case 3: ok = r.b_type == GOD_TYPE && r.b_id == log.role(fe, "god"); break;
                 case 4: ok = r.b_type == SITE_TYPE && r.b_id == log.role(fe, "guarded"); break;
+                case 6: ok = r.b_type == CIV_TYPE && r.b_id == log.role(fe, "civilization"); break;  // r2 hunt
                 default: ok = r.b_type == ARTIFACT_TYPE && r.b_id == log.role(fe, "artifact"); break;
             }
             ok = ok && (!r.until || (f->status == 3 && r.until_event == f->ending_event));
@@ -412,10 +413,17 @@ std::optional<std::string> order_tables_problem(const OrderTables& t) {
             const std::int64_t fit = log.value(e.id, "fit");
             const std::int64_t ch = log.value(e.id, "charge");
             const std::int64_t want_role = fit == 0 ? 1 : (fit == 1 ? 4 : 6);
-            const bool ok = f != nullptr && fig != nullptr && fig->role == want_role && fig->civ == c &&
-                            (log.role(e.id, "god") != 0) == (ch == 3) &&
-                            (log.role(e.id, "artifact") != 0) == (ch == 5) &&
-                            (log.role(e.id, "foe") == 0 || ch == 1) && log.causes(e.id).size() == 1;
+            const std::int64_t mon = log.role(e.id, "monster");
+            bool ok = f != nullptr && fig != nullptr && fig->role == want_role && fig->civ == c &&
+                      (log.role(e.id, "god") != 0) == (ch == 3) && (log.role(e.id, "artifact") != 0) == (ch == 5) &&
+                      (mon != 0) == (ch == 6) && (log.role(e.id, "foe") == 0 || ch == 1) &&
+                      log.causes(e.id).size() == 1;
+            if (ok && ch == 6) {  // r2: the cause is the slaying by the founder, for the realm, of the monster
+                const std::int64_t x = log.causes(e.id).front();
+                ok = (fit == 1 || fit == 2) && log.key(x) == "monster_slain_by_hero" &&
+                     log.role(x, "hero") == log.role(e.id, "founder") && log.role(x, "slayer") == c &&
+                     log.role(x, "monster") == mon;
+            }
             if (!ok) {
                 return at + "order_founded e" + text(e.id) + " and its order disagree";
             }
