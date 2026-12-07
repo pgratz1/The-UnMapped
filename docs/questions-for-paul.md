@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 1, decided 348, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 9, decided 348, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -21,6 +21,14 @@ None.
 | # | Question | Recommendation / what the build does now | Source | Answer |
 | --- | --- | --- | --- | --- |
 | Q-V3D-08-11 | Written confirmation from the WOODLAND author that the permission for the model shapes covers this use (three vegetation sets keep WOODLAND geometry; no WOODLAND texture is used). | Not needed for the merge; wanted before a public release. The sets can be replaced if it does not come. | `docs/specs/v3d-08-ground-cover-and-models.md` 20, `v3d-09-vegetation-variety.md` 17 | open; Paul will ask the author (2026-11-30; the repository is already public) |
+| Q-FA-04-1 | Do knightly orders change other history? As specified an order is recorded at battles near its seat, but no battle, siege or war turns on it. The alternative is a small battle bonus near an order's seat, which moves wars and blocs and needs a recalibration. | Records only in this stage, as for guilds (Q-FA-03-4). The build does this meanwhile. | `docs/specs/fa-04-knightly-orders.md` r1 section 25 | open |
+| Q-FA-04-2 | Can an order end? As specified, an order that loses its realm or seat keeps watch at its seat, goes into exile with a host realm, or (about one fate in five) is disbanded. The alternative: orders never end. | Yes, they may end; a disbanded order is a rare happening and a quest hook. The build does this meanwhile. | `docs/specs/fa-04-knightly-orders.md` r1 section 25 | open |
+| Q-FA-04-3 | Who founds an order? As specified: a ruler, a hero or a god's champion, by a list per charge (a hero first for a pass or a sealed horror, a champion first for a holy order, a ruler for a border or a relic). The alternative adds the general who led a great war. | Rulers, heroes and champions. The build does this meanwhile. | `docs/specs/fa-04-knightly-orders.md` r1 section 25 | open |
+| Q-FA-04-4 | An order in every world? As specified, a world that founds none by the close of the window gets one, founded by the ruler of its most populous realm (target: at most 10% of worlds rely on it). The alternative: a world may have no order. | Yes, at least one, so every world has an order to join. The build does this meanwhile. | `docs/specs/fa-04-knightly-orders.md` r1 section 25 | open |
+| Q-FA-04-5 | Founding window for orders: 20% to 80% of history, as the guilds' windows (Q-FA-03-7), so every order is old at the present? The alternative: open to the end, so orders also follow the last great wars and seals. | 20% to 80%. The build does this meanwhile. | `docs/specs/fa-04-knightly-orders.md` r1 section 25 | open |
+| Q-FA-04-6 | Dark orders: goblins and orcs found sworn bands by the same rules, and an order may be sworn to any god a realm favours, an evil one included. The alternative: no holy orders of evil gods. | Accept; the design names "a chieftain's sworn band". The build does this meanwhile. | `docs/specs/fa-04-knightly-orders.md` r1 section 25 | open |
+| Q-FA-04-7 | How many orders: at most two serve a realm at once, at most twelve are founded in a world, calibration aims at a median of three to eight per world. The alternative: one per realm. | Accept. The build does this meanwhile. | `docs/specs/fa-04-knightly-orders.md` r1 section 25 | open |
+| Q-FA-04-8 | Masters after the founder: when an order's master dies, its realm's champion or hero may take up the mastery; a ruler is master only as founder. The alternative: record only the founder. | Accept; it ties heroes and champions into orders. The build does this meanwhile. | `docs/specs/fa-04-knightly-orders.md` r1 section 25 | open |
 
 (2026-11-30: Paul answered Q-P5-11a-5 to -8 and Q-P5-11b-1 to -5; the rows are in section 2.)
 
