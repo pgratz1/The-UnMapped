@@ -6635,14 +6635,27 @@ float foam_noise(vec2 p) {
     vec2 u = f * f * (3.0 - 2.0 * f);
     return mix(mix(foam_hash(i), foam_hash(i + vec2(1.0, 0.0)), u.x), mix(foam_hash(i + vec2(0.0, 1.0)), foam_hash(i + vec2(1.0, 1.0)), u.x), u.y);
 }
+// r16 (headset feedback 12): the two samples still repeated their tile
+// (1.2 m, the fine layer that shades the white) down a long rapid, seen 5
+// to 25 m away along the stream: the warp and the blend vary over 2 to 4
+// periods, so neighbouring tiles looked alike. Each sample is now shifted
+// by a hashed offset chosen per index of a value noise over 2 periods (7
+// indices), the second sample taking the next index's offset, and the two
+// are blended by the index's fraction: neighbouring tiles never show the
+// same part of the texture, and the change between offsets is a blend.
+vec2 foam_offset(float i, float seed) {
+    return vec2(foam_hash(vec2(i + 0.37, seed + 3.1)), foam_hash(vec2(seed + 7.7, i + 0.61)));
+}
 float foam_mixed(vec2 bp, float sc, float sp, float time, vec2 bx, vec2 by, float seed) {
     vec2 q = bp / (2.3 * sc) + vec2(seed, 2.0 * seed);
     vec2 warp = vec2(foam_noise(q), foam_noise(q + vec2(17.3, 5.1))) - 0.5;
     vec2 a = bp + warp * (0.8 * sc);
-    float fa = foam_layer(a, sc, sp, time, bx, by);
+    float k = 7.0 * foam_noise(bp / (2.0 * sc) + vec2(3.1 + seed, 8.3));
+    float i = floor(k);
+    float fa = foam_layer(a + foam_offset(i, seed) * sc, sc, sp, time, bx, by);
     const mat2 R = mat2(vec2(0.9703, 0.2419), vec2(-0.2419, 0.9703));
-    float fb = foam_layer(R * a + vec2(11.3 + seed, 5.7), 1.37 * sc, sp, time, R * bx, R * by);
-    float w = smoothstep(0.2, 0.8, foam_noise(bp / (3.1 * sc) + vec2(7.3 + seed, 1.9)));
+    float fb = foam_layer(R * a + foam_offset(i + 1.0, seed) * (1.37 * sc), 1.37 * sc, sp, time, R * bx, R * by);
+    float w = smoothstep(0.2, 0.8, k - i);
     float n = sqrt(w * w + (1.0 - w) * (1.0 - w));
     return clamp((mix(fa, fb, w) - 0.5) / n + 0.5, 0.0, 1.0);
 }
@@ -6909,8 +6922,12 @@ void fragment() {
         float f2 = foam_mixed(fp + vec2(3.7, 1.9), 3.1, 0.6 * fs, time, fx, fy, 41.0);
         // The far detail fades into an even share (no sparkle of streaks).
         float far = smoothstep(1.2 / 60.0, 1.2 / 12.0, pix);
+        // r16: a third, much larger scale (value noise over 9 m across and
+        // 23 m along the flow) varies the fine layer's contrast and the even
+        // share it fades to, so far white water is patchy, never a grid.
+        float big = smoothstep(0.15, 0.85, foam_noise(fp / vec2(9.0, 23.0) + vec2(5.3, 2.9)));
         float coarse = mix(f2, 0.5, far);
-        float fine = mix(f1, 0.5, far);
+        float fine = mix(clamp(0.5 + (f1 - 0.5) * mix(0.75, 1.15, big), 0.0, 1.0), 0.38 + 0.24 * big, far);
         // r9 (headset feedback 5, items 2 and 4): the rim (1 from near a
         // strip's or sheet's half width out, and round a stone in the stream)
         // holds dense, opaque foam; toward the middle the foam thins. The

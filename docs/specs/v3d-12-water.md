@@ -694,3 +694,15 @@ Seed 42 at 1024, relief 0.4. Paul's run 20261206-075440 on r14 (efbe2615). Pictu
 
 
 **8. Round 2 (finishing).** T129's last rise (check world, piece 110, 0.011 m) was the draped form of a white section (q 0.4) standing at its ground plus the drape lift over the held surface at a perched pool's rim; `top` capped only the level strip. The held surface (at least 1 cm over the centre's ground) is now the draped centre's ceiling too. All four release entries pass; Paul's five poses are pixel-identical. Open on seed 42: T123's two entry nodes (4182, 5769; 0.088 m) come from `surfaces_settle` settling and cutting a canyon in a tributary's sections past P_2 (not drawn), down to the channel's entry node; the fix (stop at P_2, as `hold_surfaces` does) is not yet built. T136's 3 points of 0.001 m are curvature between sheet and ground triangles, not a snap; left.
+
+## r16: headset feedback 12 (foam repeat at distance)
+
+Paul's shot 20261207-062759-02 on ade3aefb (`--at 276 422 --heading 160 --above 1.1`, a steep white tributary seen along its length): the foam repeated in a pattern from 20 to 100 m. Pictures in `~/.cache/the-unmapped/out/v3d-12/fb12/` (`b0-*` before, `r1-*`, `r2-*` the rounds, `after-*`; `*x-*` with the far fade off, the headset's worst case).
+
+**Cause.** The pattern that reads is the fine foam layer (1.2 m tile), which shades the white (`fine`, 0.6 to 1 of the foam and the grey-green to white of its colour). r15's warp (noise over 2.3 periods) and blend (over 3.1 periods) vary slowly against the tile, so neighbouring tiles showed nearly the same part of the texture: a lattice of alike dabs down the stream, resolved until the pixel footprint reaches a tenth of the period (`far`), which in the headset's eye resolution lies 25 to 50 m out and further than on the flat screen.
+
+**Change** (`foam_mixed` and the foam block of the water shader in `gdext/src/terrain/water.cpp`):
+1. Each of a layer's two samples is shifted by a hashed offset (`foam_offset`) picked per index of a value noise over 2 periods times 7; the second (rotated, 1.37 times the scale) takes the next index's offset, and the two are blended by the index's fraction, contrast kept as in r15. Neighbouring tiles never show the same part of the texture; where the index changes, the samples blend. Texture reads per pixel are unchanged (the old fixed shift is replaced).
+2. A third, much larger scale: value noise over 9 m across and 23 m along the flow varies the fine layer's contrast (0.75 to 1.15) and the even share it fades to far away (0.38 to 0.62), so far white water is patchy, never a grid.
+
+The near look, the coarse layer, the ragged edge, `far`, colours and every geometry are unchanged.
