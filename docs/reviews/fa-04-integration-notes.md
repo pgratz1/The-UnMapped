@@ -299,3 +299,25 @@ kinds 136 to 141 in the browser's group table, the seat fill (80, 110, 170) amon
 | `check-world --tuning shipped --replay` | 0 differences, 0 problems: default seeds 0 to 9 at 512 and 0 to 9 at 1024 |
 | report inputs (13) | equal to the C++ worlds table for table; C++ report equal to the reference's at both levels |
 | `fa_04_serve.py self-test`, `fa_04_orders_reference.py self-test`, determinism lint | 0 failures, 66 checks 0 failures, 0 findings |
+
+## Part 2c
+
+The two checks left by part 2, fixed by the lead's rulings; no generator code and no golden file changed.
+
+- **Busy count (P5-04a 16 item 13, civs4 seed 6 at 1024, e3078).** The difference was not one of timing within a step:
+  at e3078 c6 had two open war rows, c24's declaration (e3044) and c28's `vassal_joined_war` against it (e3047), and
+  the check counted both (f2 = 700) where conflict's `open_wars_of` counts one war (a joined record belongs to its
+  joiner, here the vassal c28). The exact count is derivable from the tables, so `open_wars_at` in
+  `p5_04a_checks.hpp` and `p5_04_alliances_reference.py` now counts a joined row only for its joiner: the `ally` of an
+  `ally_joined_war` (as before), the `vassal` of a `vassal_joined_war` and the `overlord` of an `overlord_defended`.
+  The reference's reader check accepts the site kinds of the world's schema (up to 9 at schema 19).
+- **L-O10 (P5-08 invariant 8, artifacts-small-a seed 1 at 512, fa12 and si44, si47).** Invariant 8 exempts a temple
+  ended with code 8 by a `cult_suppressed` of the same cult, after the cult's ending event and at most one year after
+  the cult's ending year, when the cult ended by its realms' fall (`p5_08_checks.hpp`, `p5_08_pantheon_reference.py`;
+  the only copies). Marked L-O10, to be removed in FA-04a with the pantheon's ordering fix.
+
+Results: `worldgen-tests-artifacts-p511a-property-a` passes (268 s); `worldgen-tests-slow-alliances` passes
+(1,314 s, run alongside the other); the served `p5_11a_followups_reference` run problems on artifacts-small-a seed 1
+at 512: 0. The served `p5_04_alliances_reference.py check-world` on civs4 seed 6 no longer flags e3078 or any site; it
+still reports two stale items outside these rulings: its schema check wants 12, and its relation reader check refuses
+21 war rows opened by `vassal_joined_war` or `overlord_defended` (FA-01's joined rows).

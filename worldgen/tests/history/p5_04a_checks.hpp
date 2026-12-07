@@ -211,14 +211,19 @@ inline std::pair<std::int64_t, std::int64_t> last_war_end_at(const Rows& r, std:
 }
 
 // open_wars_of(c) when e is appended (P5-04 7.6: the open wars with c as a side and c's open joined records): the
-// open war rows of declarations with c as a side, and the open joined rows whose ally_joined_war has c as the ally (a
-// row opened by another realm joining against c is that realm's record; integration, turbulent seed 3 e1678).
+// open war rows of declarations with c as a side, and the open joined rows whose joiner is c. A joined row belongs to
+// its joiner only: an ally_joined_war's ally (integration, turbulent seed 3 e1678), a vassal_joined_war's vassal and
+// an overlord_defended's overlord (FA-01's joined rows; FA-04 integration part 2c, civs4 seed 6 at 1024 e3078: a
+// vassal's row joined against c is the vassal's record, not a second war of c, as conflict's open_wars_of counts).
 inline std::int64_t open_wars_at(const Rows& r, std::int64_t c, std::int64_t e) {
     std::int64_t n = 0;
     for (const Row* row : r.rows("war")) {
         if ((at(*row, 1) != c && at(*row, 3) != c) || !Rows::open_at_event(*row, e)) continue;
         const std::int64_t opened = at(*row, 7);
-        if (r.kind(opened) == "ally_joined_war" && r.one(opened, "ally") != c) continue;
+        const std::string k = r.kind(opened);
+        if (k == "ally_joined_war" && r.one(opened, "ally") != c) continue;
+        if (k == "vassal_joined_war" && r.one(opened, "vassal") != c) continue;
+        if (k == "overlord_defended" && r.one(opened, "overlord") != c) continue;
         ++n;
     }
     return n;

@@ -1288,11 +1288,13 @@ def reader_problems(w):
         if k == "allied_battle":
             if not w.role(e, "winner_ally") and not w.role(e, "loser_ally"):
                 out.append("event %d: allied_battle without an ally" % e)
-    four = int(w.meta.get("schema_version", "11")) >= 12   # P5-06 9.4: site kind 4 tower
+    # the site kinds of the world's schema: 4 tower (P5-06 9.4, schema 12), 5 to 7 shrine, temple, sanctum (P5-08,
+    # schema 14), 8 guild house (FA-03, schema 18), 9 an order's seat (FA-04, schema 19; integration part 2c)
+    sv = int(w.meta.get("schema_version", "11"))
+    top = 9 if sv >= 19 else 8 if sv >= 18 else 7 if sv >= 14 else 4 if sv >= 12 else 3
     for x in w.t["site"]:
-        if x[2] not in ((1, 2, 3, 4) if four else (1, 2, 3)):
-            out.append("corrupt table 'site': row %d: kind %d is not %s" % (x[0], x[2],
-                                                                           "1, 2, 3 or 4" if four else "1, 2 or 3"))
+        if not 1 <= x[2] <= top:
+            out.append("corrupt table 'site': row %d: kind %d is not 1 to %d" % (x[0], x[2], top))
         elif x[2] == SITE_MINE:
             if x[7] not in w.civ:
                 out.append("corrupt table 'site': row %d: unknown civilization %d" % (x[0], x[7]))
@@ -2807,8 +2809,11 @@ def open_wars_at(w, c, e):
     c): the open war rows of c's declarations, and the open joined rows whose ally_joined_war has c as the ally (a
     row opened by another realm joining against c is that realm's record, not one of c's wars; integration, turb-3
     e1678)."""
+    # a joined row belongs to its joiner only: also a vassal_joined_war's vassal and an overlord_defended's overlord
+    # (FA-01's joined rows; FA-04 integration part 2c, civs4 seed 6 at 1024 e3078)
+    joiner = {"ally_joined_war": "ally", "vassal_joined_war": "vassal", "overlord_defended": "overlord"}
     return sum(1 for r in w.rows.get("war", ()) if c in (r[1], r[3]) and w.open_at_event(r, e) and
-               (w.kind(r[7]) != "ally_joined_war" or w.one(r[7], "ally") == c))
+               (w.kind(r[7]) not in joiner or w.one(r[7], joiner[w.kind(r[7])]) == c))
 
 
 def alliance_row_at(w, a, b, e):
