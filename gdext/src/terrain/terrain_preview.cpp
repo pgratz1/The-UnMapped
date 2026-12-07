@@ -563,6 +563,20 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse("--instance-cap " + text + ": not a whole number from 0 to 4000000");
             }
+        } else if (arg == "--rock-relief" && has_one) {
+            const std::string v = to_utf8(args[++i]);
+            if (const std::optional<bool> on = terrain::parse_rock_relief(v)) {
+                rock_relief_ = *on;
+            } else {
+                refuse(to_godot(terrain::rock_relief_refusal(v)));
+            }
+        } else if (arg == "--look-v3d12" && has_one) {
+            const std::string v = to_utf8(args[++i]);
+            if (terrain::parse_look_v3d12(v)) {
+                look_v3d12_mountains_ = true;
+            } else {
+                refuse(to_godot(terrain::look_v3d12_refusal(v)));
+            }
         } else if (arg == "--relief" && has_one) {
             const godot::String text = args[++i];
             std::string problem;
@@ -1259,6 +1273,13 @@ bool TerrainPreview::open_world(const godot::String& path) {
         }
     } else {
         status_lines_.push_back(terrain::DETAIL_OFF_STATUS);
+    }
+    // V3D-13 6.
+    if (scene_.rock) {
+        status_lines_.push_back(to_godot(terrain::rock_relief_status_text(scene_.rock_stats)));
+        status_lines_.push_back(to_godot(terrain::rock_cover_status_text(scene_.rock_cover)));
+    } else {
+        status_lines_.push_back(terrain::ROCK_RELIEF_OFF_STATUS);
     }
     if (boulders_on_) {
         std::uint32_t qmax = 0;
@@ -2334,6 +2355,13 @@ void TerrainPreview::bench_first_frame() {
     if (const std::string line = water_bench_line(); !line.empty()) {
         godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: ", to_godot(line));  // V3D-12 8.3
     }
+    if (scene_.rock) {
+        // V3D-13 6 (13a: the relief layer's figures; placed rock comes with 13b).
+        godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: rock: relief +", to_godot(terrain::one_decimal(scene_.rock_stats.build_ms)),
+                                       " ms, tiles ", to_godot(terrain::one_decimal(static_cast<double>(scene_.field.rock.bytes()) / (1024.0 * 1024.0))),
+                                       " MB; ", to_godot(terrain::rock_relief_status_text(scene_.rock_stats)));
+        godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: ", to_godot(terrain::rock_cover_text(scene_.rock_cover)));
+    }
     // V3D-02 12: the view at the centre cell, 150 m above the ground,
     // heading 0, pitch -10, vsync off: 60 warm-up frames, then 300. V3D-03
     // 12.2: the near tier's settling is timed from here.
@@ -3002,6 +3030,7 @@ struct BandJob {
     int rows = 0;
     int v = 0;                // vertices per side
     terrain::Relief relief;   // --relief, applied to the band's own rows
+    std::vector<terrain::RockBandOut>* rock = nullptr;  // V3D-13: per band (null without rock relief)
 };
 
 void band_task(void* user, uint32_t index) {
@@ -3009,8 +3038,10 @@ void band_task(void* user, uint32_t index) {
     const int y0 = static_cast<int>(index) * job->rows;
     terrain::build_detail_band(*job->plan, y0, y0 + job->rows, std::span<float>(job->heights, job->total),
                                std::span<std::uint32_t>(job->control, job->total),
-                               std::span<std::uint8_t>(job->colour, 4 * job->total));
-    if (!job->relief.identity()) {
+                               std::span<std::uint8_t>(job->colour, 4 * job->total),
+                               job->rock != nullptr ? &(*job->rock)[index] : nullptr);
+    // V3D-13 4.5: with the rock relief the band writes drawn heights itself.
+    if (!job->relief.identity() && job->plan->rock == nullptr) {
         // After the band's control and colour, which classify on the
         // world's heights (the band computes its own rows and halo).
         const std::size_t v = static_cast<std::size_t>(job->v);
@@ -3060,6 +3091,7 @@ void TerrainPreview::build_detail() {
     scene_.plan->macro = scene_.real_textures && look7().macro;
     timings_.factors = now_usec() - t0;
     water_build(layout, s);  // V3D-12: levels before the bands; plan->water set with detail
+    build_rock_plan(layout, s);  // V3D-13 4.1, 4.2: after the water model, before the bands
     if (s == 0) {
         scene_.field = terrain::coarse_field(layout, scene_.heights);
         scene_.field.relief = relief_;
@@ -3095,6 +3127,10 @@ void TerrainPreview::build_detail() {
     job.v = v;
     job.relief = relief_;
     const int bands = (v + job.rows - 1) / job.rows;
+    std::vector<terrain::RockBandOut> rock_bands(scene_.rock ? static_cast<std::size_t>(bands) : 0);
+    if (scene_.rock) {
+        job.rock = &rock_bands;
+    }
     scene_.detail_threads = detail_threads_;
     if (detail_threads_ == 0) {
         for (int b = 0; b < bands; ++b) {
@@ -3106,6 +3142,22 @@ void TerrainPreview::build_detail() {
         pool->wait_for_group_task_completion(id);
     }
     timings_.field = now_usec() - t0;
+    scene_.field.rock = {};
+    if (scene_.rock) {
+        // V3D-13 4.4: R per vertex in 64 m tiles, and the status's figures.
+        scene_.field.rock = terrain::rock_tiles_for(v, s);
+        terrain::merge_rock_bands(rock_bands, scene_.field.rock);
+        double sum_sq = 0.0;
+        std::uint64_t usec = 0;
+        for (const terrain::RockBandOut& b : rock_bands) {
+            scene_.rock_stats.vertices += b.nonzero;
+            sum_sq += b.sum_sq_m;
+            usec += b.usec;
+        }
+        scene_.rock_stats.total = total;
+        scene_.rock_stats.rms_m = scene_.rock_stats.vertices > 0 ? std::sqrt(sum_sq / static_cast<double>(scene_.rock_stats.vertices)) : 0.0;
+        scene_.rock_stats.build_ms += static_cast<double>(usec) / 1000.0;
+    }
     if (bench_) {
         count_rock_overlays(std::span<const std::uint32_t>(reinterpret_cast<const std::uint32_t*>(control.ptr()), total));
     }
@@ -3164,6 +3216,32 @@ godot::Ref<godot::ArrayMesh> TerrainPreview::boulder_mesh(int shape, int lod) co
         return {};
     }
     return boulder_meshes_[static_cast<std::size_t>(shape)][static_cast<std::size_t>(lod)];
+}
+
+void TerrainPreview::build_rock_plan(const terrain::Layout& layout, int s) {
+    scene_.rock.reset();
+    scene_.rock_stats = {};
+    scene_.rock_cover = {};
+    if (s == 0 || !rock_relief_ || look_v3d12_mountains_ || !scene_.plan) {
+        return;
+    }
+    const std::uint64_t t0 = now_usec();
+    terrain::RockCellInputs in;
+    in.n = layout.n;
+    in.elevation = scene_.elevation;
+    in.hd = scene_.plan->hd;
+    in.cells = &scene_.ground;
+    in.water = scene_.water;
+    in.mw = scene_.plan->factors.mw;
+    in.kq = terrain::relief_kq(relief_.k);
+    in.cal_pm = terrain::height_cal_pm_for({});
+    scene_.rock = std::make_unique<terrain::RockPlan>(
+        terrain::make_rock_plan(terrain::build_rock_cells(in), scene_.plan->water, scene_.seed, relief_));
+    scene_.rock_cover = terrain::rock_cover(scene_.rock->cells, scene_.ground);
+    scene_.plan->rock = scene_.rock.get();
+    godot::UtilityFunctions::print("TerrainPreview: ", to_godot(terrain::rock_cover_text(scene_.rock_cover)), " (relief ",
+                                   to_godot(terrain::relief_label(relief_.k)), ")");
+    scene_.rock_stats.build_ms = static_cast<double>(now_usec() - t0) / 1000.0;
 }
 
 std::string TerrainPreview::detail_bench_line() const {

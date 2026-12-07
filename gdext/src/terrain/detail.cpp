@@ -10,6 +10,7 @@
 #include <stdexcept>
 #include <utility>
 
+#include "terrain/rock_relief.hpp"
 #include "terrain/vegetation.hpp"
 
 namespace unmapped::terrain {
@@ -891,7 +892,7 @@ std::array<std::uint8_t, 4> fine_colour(const DetailPlan& p, int xf, int yf) noe
 }
 
 void build_detail_band(const DetailPlan& p, int y0, int y1, std::span<float> heights, std::span<std::uint32_t> control,
-                       std::span<std::uint8_t> colour) {
+                       std::span<std::uint8_t> colour, RockBandOut* rock_out) {
     const int v = p.v;
     y0 = std::clamp(y0, 0, v);
     y1 = std::clamp(y1, y0, v);
@@ -925,16 +926,68 @@ void build_detail_band(const DetailPlan& p, int y0, int y1, std::span<float> hei
             p.carve_usec->fetch_add(static_cast<std::uint64_t>(us), std::memory_order_relaxed);
         }
     }
+    // V3D-13 4.5 step 2: R on the band's rows and its extra rows; the
+    // darkening of 4.6 on its own rows.
+    std::vector<std::int32_t> rr;
+    std::vector<std::uint8_t> dk;
+    if (p.rock != nullptr) {
+        const auto t0 = std::chrono::steady_clock::now();
+        rr.assign(rows.size(), 0);
+        if (!colour.empty()) {
+            dk.assign(static_cast<std::size_t>(y1 - y0) * static_cast<std::size_t>(v), 0);
+        }
+        for (int y = r0; y < r1; ++y) {
+            for (int x = 0; x < v; ++x) {
+                const RockParts parts = rock_at(*p.rock, p, x, y, rows[at(v, x, y - r0)]);
+                rr[at(v, x, y - r0)] = parts.r;
+                if (!dk.empty() && y >= y0 && y < y1) {
+                    dk[at(v, x, y - y0)] = static_cast<std::uint8_t>(rock_dark(parts));
+                }
+            }
+        }
+        if (rock_out != nullptr) {
+            const int per = std::max(1, 64 / p.s);
+            const int tiles = (v + per - 1) / per;
+            const int ty0 = y0 / per;
+            const int ty1 = (y1 - 1) / per;
+            std::vector<std::int32_t> local(static_cast<std::size_t>(ty1 - ty0 + 1) * static_cast<std::size_t>(tiles), -1);
+            const std::size_t pp = static_cast<std::size_t>(per) * static_cast<std::size_t>(per);
+            for (int y = y0; y < y1; ++y) {
+                for (int x = 0; x < v; ++x) {
+                    const std::int32_t r = rr[at(v, x, y - r0)];
+                    if (r == 0) {
+                        continue;
+                    }
+                    ++rock_out->nonzero;
+                    const double rm = static_cast<double>(r) / 1000.0;
+                    rock_out->sum_sq_m += rm * rm;
+                    const std::size_t li = static_cast<std::size_t>(y / per - ty0) * static_cast<std::size_t>(tiles) + static_cast<std::size_t>(x / per);
+                    if (local[li] < 0) {
+                        local[li] = static_cast<std::int32_t>(rock_out->tile_ids.size());
+                        rock_out->tile_ids.push_back(static_cast<std::uint32_t>((y / per) * tiles + x / per));
+                        rock_out->values.resize(rock_out->values.size() + pp, 0);
+                    }
+                    rock_out->values[static_cast<std::size_t>(local[li]) * pp + static_cast<std::size_t>(y % per) * static_cast<std::size_t>(per) +
+                                     static_cast<std::size_t>(x % per)] = r;
+                }
+            }
+            rock_out->usec += static_cast<std::uint64_t>(
+                std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - t0).count());
+        }
+    }
     for (int y = y0; y < y1; ++y) {
         for (int x = 0; x < v; ++x) {
-            heights[at(v, x, y)] = static_cast<float>(rows[at(v, x, y - r0)]) / 1000.0f;
+            heights[at(v, x, y)] = p.rock != nullptr ? rock_drawn(p.rock->relief, rows[at(v, x, y - r0)], rr[at(v, x, y - r0)])
+                                                     : static_cast<float>(rows[at(v, x, y - r0)]) / 1000.0f;
         }
     }
     if (!maps) {
         return;
     }
+    // Control and colour read Hc (4.4, 4.6): B where R = 0.
     auto H = [&](int x, int y) -> std::int64_t {
-        return rows[at(v, clampi(x, 0, v - 1), clampi(y, r0, r1 - 1) - r0)];
+        const std::size_t k = at(v, clampi(x, 0, v - 1), clampi(y, r0, r1 - 1) - r0);
+        return p.rock != nullptr ? rock_hc(rows[k], rr[k], p.rock->kq) : rows[k];
     };
     for (int y = y0; y < y1; ++y) {
         for (int x = 0; x < v; ++x) {
@@ -955,6 +1008,17 @@ void build_detail_band(const DetailPlan& p, int y0, int y1, std::span<float> hei
                     const auto mb = macro_rgb(p.seed, mp);
                     for (std::size_t ch = 0; ch < 3; ++ch) {
                         rgba[ch] = macro_scale(rgba[ch], mb[ch]);
+                    }
+                }
+                if (!dk.empty() && !control.empty()) {
+                    // 4.6: gully floors and risers darkened, land bases only, never under snow.
+                    const std::int64_t d = dk[at(v, x, y - y0)];
+                    const std::uint32_t cc = control[k];
+                    const bool snow = ((cc >> 22) & 0x1Fu) == 12 && ((cc >> 14) & 0xFFu) >= 128;
+                    if (d > 0 && (cc >> 27) <= 10 && !snow) {
+                        for (std::size_t ch = 0; ch < 3; ++ch) {
+                            rgba[ch] = rock_dark_byte(rgba[ch], d);
+                        }
                     }
                 }
                 for (std::size_t ch = 0; ch < 4; ++ch) {
@@ -979,8 +1043,14 @@ DetailBuffers build_detail_buffers(const DetailPlan& plan, int bands, bool with_
     }
     bands = std::max(1, bands);
     const int rows = (plan.v + bands - 1) / bands;
+    std::vector<RockBandOut> rock(plan.rock != nullptr ? static_cast<std::size_t>(bands) : 0);
     for (int b = 0; b < bands; ++b) {
-        build_detail_band(plan, b * rows, (b + 1) * rows, out.heights, out.control, out.colour);
+        build_detail_band(plan, b * rows, (b + 1) * rows, out.heights, out.control, out.colour,
+                          rock.empty() ? nullptr : &rock[static_cast<std::size_t>(b)]);
+    }
+    if (plan.rock != nullptr) {
+        out.rock = rock_tiles_for(plan.v, plan.s);
+        merge_rock_bands(rock, out.rock);
     }
     return out;
 }
@@ -994,7 +1064,12 @@ GroundField build_ground_field(const DetailPlan& plan) {
     GroundField field;
     field.layout = fine_layout(*coarse, plan.s);
     field.f = plan.f;
-    field.heights = build_detail_buffers(plan, 1, false).heights;
+    DetailBuffers b = build_detail_buffers(plan, 1, false);
+    field.heights = std::move(b.heights);
+    if (plan.rock != nullptr) {
+        field.rock = std::move(b.rock);
+        field.relief = plan.rock->relief;
+    }
     return field;
 }
 

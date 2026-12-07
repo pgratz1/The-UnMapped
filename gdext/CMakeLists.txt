@@ -24,6 +24,7 @@ add_library(unmapped_terrain_core STATIC
     src/terrain/look.cpp
     src/terrain/markers3d.cpp
     src/terrain/detail.cpp
+    src/terrain/rock_relief.cpp
     src/terrain/boulders.cpp
     src/terrain/rock_footprint.cpp
     src/terrain/water.cpp
@@ -292,6 +293,7 @@ if(UNMAPPED_BUILD_TESTS)
         tests/vr_move_test.cpp
         tests/prop_room_test.cpp
         tests/water_test.cpp
+        tests/rock_relief_test.cpp
         tests/frame_trace_test.cpp
     )
     target_link_libraries(gdext-terrain-tests PRIVATE unmapped_terrain_core worldgen::worldgen unmapped::doctest)

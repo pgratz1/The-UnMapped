@@ -127,6 +127,21 @@ struct Relief {
 // map() over every height (nothing at k = 1).
 void apply_relief(const Relief& relief, std::span<float> heights) noexcept;
 
+// --- Rock relief (spec V3D-13 4.4) -------------------------------------------------
+
+// R (drawn mm) per fine vertex in tiles of 64 m (per x per vertices; absent
+// tile: 0). Built by rock_relief.cpp; empty without the rock relief layer.
+struct RockTiles {
+    int v = 0;       // vertices per side of the field
+    int per = 16;    // vertices per tile side
+    int tiles = 0;   // per side
+    std::vector<std::int32_t> slot;  // tile -> offset / (per per), -1 none
+    std::vector<std::int32_t> pool;  // mm
+    [[nodiscard]] bool empty() const noexcept { return pool.empty(); }
+    [[nodiscard]] std::int32_t at(int xf, int yf) const noexcept;
+    [[nodiscard]] std::size_t bytes() const noexcept { return slot.size() * 4 + pool.size() * 4; }
+};
+
 // --- The ground field (spec V3D-06 8) ----------------------------------------------
 
 // The heights Terrain3D draws: with ground detail the fine field at spacing
@@ -139,8 +154,11 @@ struct GroundField {
     std::vector<float> heights;
     int f = 1;
     // The relief the heights are drawn at (already applied to them); rules
-    // that classify by slope or by height read relief.unmap of them.
+    // that classify by slope or by height read relief.unmap of them, or
+    // world_equiv (rock_relief.hpp) where the rock relief layer is on.
     Relief relief;
+    // V3D-13: R per fine vertex (empty: no rock relief).
+    RockTiles rock;
 };
 
 // A field of f = 1 over the coarse buffer (--ground-detail off).

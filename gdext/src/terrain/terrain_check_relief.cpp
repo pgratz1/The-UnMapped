@@ -7,6 +7,7 @@
 // left to the other runs.
 
 #include <algorithm>
+#include <cstring>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -19,6 +20,8 @@
 #include <godot_cpp/variant/vector3.hpp>
 
 #include "terrain/detail.hpp"
+#include "terrain/rock_relief.hpp"
+#include "terrain/water.hpp"
 #include "terrain/terrain_check.hpp"
 #include "terrain/terrain_check_internal.hpp"
 #include "terrain/terrain_data.hpp"
@@ -39,7 +42,8 @@ godot::String cm(double metres) { return godot::String::num(metres * 100.0, 2) +
 
 }  // namespace
 
-bool relief_run(const TerrainPreview& preview) { return !preview.relief_option().identity(); }
+// V3D-13: with the rock relief on, the relief runs are T142's (run_rock_checks).
+bool relief_run(const TerrainPreview& preview) { return !preview.relief_option().identity() && !preview.rock_relief_on(); }
 
 void run_relief_check(TerrainPreview& preview, const TerrainCheckOptions& options, TerrainChecker& c) {
     const TerrainScene& scene = preview.scene();
@@ -197,6 +201,232 @@ void run_relief_check(TerrainPreview& preview, const TerrainCheckOptions& option
                              hex16(terrain::fnv1a64(ob.ptr(), static_cast<std::size_t>(ob.size()))));
     } else {
         c.check(false, "T110 control and colour images");
+    }
+}
+
+}  // namespace unmapped
+
+namespace unmapped {
+
+namespace {
+
+// The check's own copy of 4.1's rock weight and 4.3's gates (T144).
+std::int64_t own_gate(std::int64_t x, std::int64_t a, std::int64_t b, std::int64_t c, std::int64_t d) {
+    if (x <= a) {
+        return 0;
+    }
+    if (x < b) {
+        return (x - a) * 1000 / (b - a);
+    }
+    if (x <= c) {
+        return 1000;
+    }
+    return x < d ? (d - x) * 1000 / (d - c) : 0;
+}
+
+std::int64_t own_isqrt(std::int64_t v) {
+    std::int64_t r = static_cast<std::int64_t>(std::sqrt(static_cast<double>(v)));
+    while (r * r > v) {
+        --r;
+    }
+    while ((r + 1) * (r + 1) <= v) {
+        ++r;
+    }
+    return r;
+}
+
+}  // namespace
+
+void run_rock_checks(TerrainPreview& preview, const TerrainCheckOptions& options, TerrainChecker& c) {
+    const TerrainScene& scene = preview.scene();
+    const terrain::GroundField& field = scene.field;
+    const terrain::Layout& fl = field.layout;
+    const int v = fl.n;
+    // T139: the water's bytes; the CMake check compares them with a
+    // --look-v3d12 mountains run of the same options. T143: the field,
+    // control and colour hashes of the run (V3D-12's with --look-v3d12 mountains).
+    TerrainChecker::info("water hash " + hex16(preview.water_bytes_hash()));
+    {
+        const godot::Ref<godot::Image> ci = preview.control_image();
+        const godot::Ref<godot::Image> co = preview.colour_image();
+        if (ci.is_valid() && co.is_valid()) {
+            const godot::PackedByteArray cb = ci->get_data();
+            const godot::PackedByteArray ob = co->get_data();
+            TerrainChecker::info("field hashes " + hex16(terrain::fnv1a64(field.heights.data(), field.heights.size() * sizeof(float))) + " " +
+                                 hex16(terrain::fnv1a64(cb.ptr(), static_cast<std::size_t>(cb.size()))) + " " +
+                                 hex16(terrain::fnv1a64(ob.ptr(), static_cast<std::size_t>(ob.size()))));
+        }
+    }
+    const godot::String status = preview.status_text();
+    if (!preview.rock_relief_on()) {
+        c.check(status.find(terrain::ROCK_RELIEF_OFF_STATUS) >= 0 && field.rock.empty(),
+                "T143 rock relief off: the status says so and the field holds no R");
+        return;
+    }
+    const terrain::DetailPlan& plan = *scene.plan;
+    const terrain::RockPlan& rp = *scene.rock;
+    const terrain::Relief& rel = rp.relief;
+    // T143: the status lines of 6.
+    c.check(status.find(godot::String(terrain::rock_relief_status_text(scene.rock_stats).c_str())) >= 0 &&
+                status.find(godot::String(terrain::rock_cover_status_text(scene.rock_cover).c_str())) >= 0,
+            "T143 the status holds '" + godot::String(terrain::rock_relief_status_text(scene.rock_stats).c_str()) + "' and '" +
+                godot::String(terrain::rock_cover_status_text(scene.rock_cover).c_str()) + "'");
+    c.check(field.relief.k == preview.relief_option().k && plan.rock == &rp, "T138 the field and plan carry the rock relief at the run's k");
+
+    // T138: 288 vertices, at least 96 with R != 0, against the check's own
+    // drawn height (4.4) and Terrain3D's get_height.
+    auto own_b = [&plan](int x, int y) {
+        std::int64_t h = terrain::field_mm(plan, x, y);
+        if (plan.water != nullptr) {
+            h = plan.water->carve_mm(plan.water->vertex_mm(x, y), h);
+        }
+        return h;
+    };
+    godot::Object* data = nullptr;
+    if (options.expect_terrain3d == "present" && preview.terrain_node() != nullptr) {
+        data = static_cast<godot::Object*>(preview.terrain_node()->call("get_data"));
+    }
+    std::vector<std::pair<int, int>> rocky;
+    std::vector<std::pair<int, int>> other;
+    for (std::int64_t k = 0; k < 4000000 && (rocky.size() < 96 || other.size() < 192); ++k) {
+        const int x = static_cast<int>((97 * k + 13) % v);
+        const int y = static_cast<int>((89 * k + 7 + k / v) % v);
+        if (field.rock.at(x, y) != 0) {
+            if (rocky.size() < 96) {
+                rocky.emplace_back(x, y);
+            }
+        } else if (other.size() < 192 && k % 7 == 0) {
+            other.emplace_back(x, y);
+        }
+    }
+    double worst_field = 0.0;
+    double worst_t3d = 0.0;
+    std::size_t r_same = 0;
+    std::size_t nonzero = 0;
+    std::vector<std::pair<int, int>> all = rocky;
+    all.insert(all.end(), other.begin(), other.end());
+    for (const auto& [x, y] : all) {
+        const std::int64_t b = own_b(x, y);
+        const terrain::RockParts parts = terrain::rock_at(rp, plan, x, y, b);
+        const float want = rel.map(static_cast<float>(b) / 1000.0f) + static_cast<float>(parts.r) / 1000.0f;
+        const float got = field.heights[static_cast<std::size_t>(y) * static_cast<std::size_t>(v) + static_cast<std::size_t>(x)];
+        worst_field = std::max(worst_field, static_cast<double>(std::abs(got - want)));
+        r_same += parts.r == field.rock.at(x, y) ? 1u : 0u;
+        nonzero += parts.r != 0 ? 1u : 0u;
+        if (data != nullptr) {
+            const terrain::Vec2 w = terrain::cell_to_world(fl, x, y);
+            const double g = static_cast<double>(data->call("get_height", godot::Vector3(w.x, 0.0f, w.z)));
+            worst_t3d = std::max(worst_t3d, std::abs(g - static_cast<double>(want)));
+        }
+    }
+    c.check(all.size() == 288 && nonzero >= 96 && r_same == all.size() && worst_field <= 0.01 && worst_t3d <= 0.01,
+            "T138 at " + godot::String::num_int64(static_cast<int64_t>(all.size())) + " vertices (" +
+                godot::String::num_int64(static_cast<int64_t>(nonzero)) + " with R != 0) R equals the field's R (" +
+                godot::String::num_int64(static_cast<int64_t>(r_same)) + "), and the field (worst " + cm(worst_field) +
+                ") and Terrain3D's get_height (worst " + cm(worst_t3d) + (data == nullptr ? ", not read" : "") +
+                ") equal the own drawn height map(B) + R within 1 cm");
+
+    // T142 (field part): control and colour equal the same bands built
+    // without the rock relief (which do not depend on k: T110) on every
+    // vertex whose 3 x 3 has omega = 0, on three bands of 16 rows.
+    {
+        terrain::DetailPlan off = plan;
+        off.rock = nullptr;
+        off.carve_usec = nullptr;
+        const godot::Ref<godot::Image> ci = preview.control_image();
+        const godot::Ref<godot::Image> co = preview.colour_image();
+        std::size_t compared = 0;
+        std::size_t differ = 0;
+        if (ci.is_valid() && co.is_valid()) {
+            const godot::PackedByteArray cb = ci->get_data();
+            const godot::PackedByteArray ob = co->get_data();
+            const std::size_t total = static_cast<std::size_t>(v) * static_cast<std::size_t>(v);
+            std::vector<float> hh(total);
+            std::vector<std::uint32_t> cc(total);
+            std::vector<std::uint8_t> oo(4 * total);
+            for (const int y0 : {v / 4, v / 2, 3 * v / 4}) {
+                terrain::build_detail_band(off, y0, y0 + 16, hh, cc, oo);
+                for (int y = y0 + 1; y < y0 + 15; ++y) {
+                    for (int x = 1; x + 1 < v; ++x) {
+                        bool calm = true;
+                        for (int dy = -1; dy <= 1 && calm; ++dy) {
+                            for (int dx = -1; dx <= 1 && calm; ++dx) {
+                                calm = terrain::rock_omega(rp, plan, x + dx, y + dy) == 0;
+                            }
+                        }
+                        if (!calm) {
+                            continue;
+                        }
+                        const std::size_t k = static_cast<std::size_t>(y) * static_cast<std::size_t>(v) + static_cast<std::size_t>(x);
+                        std::uint32_t ctl = 0;
+                        std::memcpy(&ctl, cb.ptr() + 4 * k, 4);
+                        ++compared;
+                        if (ctl != cc[k] || std::memcmp(ob.ptr() + 4 * k, &oo[4 * k], 4) != 0) {
+                            ++differ;
+                        }
+                    }
+                }
+            }
+        }
+        c.check(compared > 1000 && differ == 0, "T142 control and colour equal the ground without rock relief on " +
+                                                    godot::String::num_int64(static_cast<int64_t>(compared)) +
+                                                    " vertices whose 3 x 3 has omega 0 (" +
+                                                    godot::String::num_int64(static_cast<int64_t>(differ)) + " differ)");
+    }
+
+    // T144: the coverage of 6 recomputed (own copy of 4.1 and the gates).
+    {
+        const terrain::Layout& layout = *scene.layout;
+        const int n = layout.n;
+        const std::size_t cells = static_cast<std::size_t>(n) * static_cast<std::size_t>(n);
+        const std::int64_t kq = terrain::relief_kq(rel.k);
+        auto E = [&](int x, int y) {
+            x = std::clamp(x, 0, n - 1);
+            y = std::clamp(y, 0, n - 1);
+            return static_cast<std::int64_t>(scene.elevation[static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x)]);
+        };
+        std::uint64_t count = 0;
+        std::uint64_t st = 0;
+        std::uint64_t gu = 0;
+        for (int y = 0; y < n; ++y) {
+            for (int x = 0; x < n; ++x) {
+                const std::size_t k = static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x);
+                const std::uint8_t t = scene.ground.type.size() == cells ? scene.ground.type[k] : 0;
+                const bool painted = scene.ground.painted.size() == cells && scene.ground.painted[k] != 0;
+                const std::uint8_t w = scene.water.size() == cells ? scene.water[k] : 0;
+                if (t > 10 || painted || w != 0 || E(x, y) <= 200) {
+                    continue;
+                }
+                const std::int64_t dx = E(x + 1, y) - E(x - 1, y);
+                const std::int64_t dz = E(x, y + 1) - E(x, y - 1);
+                const std::int64_t g = own_isqrt(dx * dx + dz * dz);
+                const std::int64_t s_t = std::clamp<std::int64_t>((g - 224) * 1000 / (457 - 224), 0, 1000);
+                const std::int64_t a_t = t == 9 ? 600 : 0;
+                const std::int64_t mw = plan.factors.mw[k];
+                const std::int64_t m_t = std::max<std::int64_t>(300, std::clamp<std::int64_t>((mw - 150) * 1000 / 350, 0, 1000));
+                if (std::max(s_t, a_t) * m_t / 1000 < 500) {
+                    continue;
+                }
+                const std::int64_t gd = std::min<std::int64_t>(g, 32767) * kq / 1000;
+                ++count;
+                st += own_gate(gd, 68, 116, 381, 554) >= 500 ? 1u : 0u;
+                gu += own_gate(gd, 45, 86, 1 << 30, 1 << 30) >= 500 ? 1u : 0u;
+            }
+        }
+        const std::int64_t spm = count > 0 ? static_cast<std::int64_t>(st * 1000 / count) : 0;
+        const std::int64_t gpm = count > 0 ? static_cast<std::int64_t>(gu * 1000 / count) : 0;
+        const godot::String line = "rock cover: " + godot::String::num_int64(static_cast<int64_t>(count)) + " cells, strata " +
+                                   godot::String::num_int64(spm) + " permille, gullies " + godot::String::num_int64(gpm) +
+                                   " permille at relief " + godot::String(terrain::relief_label(rel.k).c_str());
+        c.check(count == scene.rock_cover.cells && spm == scene.rock_cover.strata_pm && gpm == scene.rock_cover.gullies_pm,
+                "T144 the check's own " + line + " equals the status's");
+        if (kq == 400) {
+            c.check(count >= 200, "T144 at least 200 cells with rk >= 500 (" + godot::String::num_int64(static_cast<int64_t>(count)) +
+                                      "; fewer: this world is unfit for the check)");
+            c.check(spm >= 650 && gpm >= 800, "T144 at the target, strata >= 650 and gullies >= 800 permille (" + line + ")");
+        } else {
+            TerrainChecker::info("T144 printed, not checked: " + line);
+        }
     }
 }
 

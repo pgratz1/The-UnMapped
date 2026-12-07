@@ -29,6 +29,8 @@
 namespace unmapped::terrain {
 
 struct WaterModel;  // water.hpp (V3D-12)
+struct RockPlan;    // rock_relief.hpp (V3D-13)
+struct RockBandOut;
 
 // --- Constants (5 to 7) ---------------------------------------------------------------
 
@@ -262,6 +264,11 @@ struct DetailPlan {
     const WaterModel* water = nullptr;
     // V3D-12 8.3: microseconds spent carving, summed over the band threads (optional).
     std::atomic<std::uint64_t>* carve_usec = nullptr;
+    // V3D-13 4.5: when set, the bands add the rock relief R to the V3D-12
+    // field, read control and colour from Hc and write the drawn heights
+    // (Relief::map(B) + R, the relief applied in the band); null: V3D-12's
+    // ground exactly (heights in world metres, the caller applies relief).
+    const RockPlan* rock = nullptr;
 };
 
 // The plan of a world: factors, pads and keys; spans in `plan` point into
@@ -287,17 +294,20 @@ struct DetailPlan {
 
 // Rows y0 <= y < y1 of the outputs, each v * v long (control and colour
 // may be empty: not built). Writes only those rows.
+// With plan.rock, `rock_out` (optional) receives the band's R tiles.
 void build_detail_band(const DetailPlan& plan, int y0, int y1, std::span<float> heights,
-                       std::span<std::uint32_t> control, std::span<std::uint8_t> colour);
+                       std::span<std::uint32_t> control, std::span<std::uint8_t> colour, RockBandOut* rock_out = nullptr);
 
 // The whole field, control and colour, in `bands` bands in order (U66).
 struct DetailBuffers {
     std::vector<float> heights;
     std::vector<std::uint32_t> control;
     std::vector<std::uint8_t> colour;
+    RockTiles rock;  // V3D-13: R per vertex (empty without plan.rock)
 };
 [[nodiscard]] DetailBuffers build_detail_buffers(const DetailPlan& plan, int bands, bool with_maps);
-// The plain build of the field alone (the check's path).
+// The plain build of the field alone (the check's path); with plan.rock the
+// drawn field with its R tiles and relief.
 [[nodiscard]] GroundField build_ground_field(const DetailPlan& plan);
 
 // 9's rock_f for a slope g_f (mm over 2 s m) at spacing s.

@@ -1172,3 +1172,72 @@ double TerrainPreview::wade_ground(double X, double Z) const {
 }
 
 }  // namespace unmapped
+
+namespace unmapped {
+
+namespace {
+
+void hash_bytes(std::uint64_t& h, const void* data, std::size_t bytes) {
+    const auto* p = static_cast<const std::uint8_t*>(data);
+    for (std::size_t i = 0; i < bytes; ++i) {
+        h ^= p[i];
+        h *= 0x100000001B3ull;
+    }
+}
+
+void hash_meshes(std::uint64_t& h, godot::Node* node) {
+    if (node == nullptr) {
+        return;
+    }
+    if (auto* mi = godot::Object::cast_to<godot::MeshInstance3D>(node)) {
+        const godot::Ref<godot::Mesh> mesh = mi->get_mesh();
+        if (mesh.is_valid()) {
+            for (int32_t sfc = 0; sfc < mesh->get_surface_count(); ++sfc) {
+                const godot::Array arrays = mesh->surface_get_arrays(sfc);
+                const godot::PackedVector3Array pos = arrays[godot::Mesh::ARRAY_VERTEX];
+                hash_bytes(h, pos.ptr(), static_cast<std::size_t>(pos.size()) * sizeof(godot::Vector3));
+                if (arrays[godot::Mesh::ARRAY_INDEX].get_type() == godot::Variant::PACKED_INT32_ARRAY) {
+                    const godot::PackedInt32Array idx = arrays[godot::Mesh::ARRAY_INDEX];
+                    hash_bytes(h, idx.ptr(), static_cast<std::size_t>(idx.size()) * sizeof(int32_t));
+                }
+                if (arrays[godot::Mesh::ARRAY_CUSTOM0].get_type() == godot::Variant::PACKED_FLOAT32_ARRAY) {
+                    const godot::PackedFloat32Array c0 = arrays[godot::Mesh::ARRAY_CUSTOM0];
+                    hash_bytes(h, c0.ptr(), static_cast<std::size_t>(c0.size()) * sizeof(float));
+                }
+                if (arrays[godot::Mesh::ARRAY_COLOR].get_type() == godot::Variant::PACKED_COLOR_ARRAY) {
+                    const godot::PackedColorArray col = arrays[godot::Mesh::ARRAY_COLOR];
+                    hash_bytes(h, col.ptr(), static_cast<std::size_t>(col.size()) * sizeof(godot::Color));
+                }
+            }
+        }
+    }
+    for (int32_t i = 0; i < node->get_child_count(); ++i) {
+        hash_meshes(h, node->get_child(i));
+    }
+}
+
+}  // namespace
+
+// V3D-13 T139: the water's bytes as drawn: every mesh under the water's
+// node (inland surfaces, ribbons, the white sheet), the sea texture and the
+// stones (each field in order, no padding).
+std::uint64_t TerrainPreview::water_bytes_hash() const {
+    std::uint64_t h = 0xCBF29CE484222325ull;
+    hash_meshes(h, inland_water_);
+    if (sea_tex_.is_valid()) {
+        const godot::Ref<godot::Image> img = sea_tex_->get_image();
+        if (img.is_valid()) {
+            const godot::PackedByteArray b = img->get_data();
+            hash_bytes(h, b.ptr(), static_cast<std::size_t>(b.size()));
+        }
+    }
+    for (const terrain::WaterStone& st : water_stones_) {
+        const float f[9] = {st.x, st.y, st.z, st.d, st.yaw, st.keep, st.gx, st.gz, st.fill};
+        hash_bytes(h, f, sizeof f);
+        const std::uint8_t b[2] = {st.shape, static_cast<std::uint8_t>(st.kind)};
+        hash_bytes(h, b, sizeof b);
+    }
+    return h;
+}
+
+}  // namespace unmapped

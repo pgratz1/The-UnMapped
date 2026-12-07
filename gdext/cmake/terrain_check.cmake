@@ -156,9 +156,12 @@ set(_off --ground-detail off --no-boulders ${_old})
 # (--look-v3d11 water: the coarse heights with lake depths, the painted water
 # and no carving, filter or floors), so its items stand as written; the water
 # checks of V3D-12 come with part 2.
+# V3D-13 (13a): and V3D-12's mountains (--look-v3d12 mountains: no rock
+# relief), so the field items of V3D-06 to V3D-11 stand as written; the
+# water runs below draw the rock relief.
 function(detail_check label dir expect)
     run_step("terrain check, ${label}" "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn
-        -- "${WORK_DIR}/${dir}/world.db" --check "${WORK_DIR}/${dir}" --expect-terrain3d ${expect} --look-v3d11 water ${ARGN})
+        -- "${WORK_DIR}/${dir}/world.db" --check "${WORK_DIR}/${dir}" --expect-terrain3d ${expect} --look-v3d11 water --look-v3d12 mountains ${ARGN})
     if(NOT STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: PASS")
         message(FATAL_ERROR "terrain check: the preview did not report UNMAPPED-TERRAIN-CHECK: PASS for the ${label}")
     endif()
@@ -295,6 +298,36 @@ if(NOT STEP_OUTPUT MATCHES "TerrainPreview: at-water stream: cell \\([0-9]+, [0-
 endif()
 water_check("512 world, V3D-12 water, --relief 0.6" w512 ${_expect} --relief 0.6 --no-trees --textures generated)
 terrain_refusal("--look-v3d11 sea" "--look-v3d11 sea: water" --look-v3d11 sea)
+# V3D-13 13a: the rock relief (spec docs/specs/v3d-13-mountains.md 8.2). The
+# water runs above draw it (T114 to T137 with rock on; T138, T142, T143 and
+# T144 ride in them). At the target, --relief 0.4: T138, T142, T144 checked;
+# then the same run with --look-v3d12 mountains, whose water bytes must
+# equal the rock run's (T139) and whose field, control and colour hashes
+# must be V3D-12's (T143; recorded with the build before V3D-13 on this
+# world and these options, 2026-12-07).
+water_check("512 world, V3D-13 rock relief, --relief 0.4 (T138, T139, T142 to T144)" w512 ${_expect} --relief 0.4 --no-trees --textures generated)
+foreach(_item "water hash" "field hashes")
+    if(NOT STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: ${_item} ([0-9a-f ]+)\n")
+        message(FATAL_ERROR "terrain check: T139 the rock run printed no ${_item} line")
+    endif()
+endforeach()
+string(REGEX MATCH "UNMAPPED-TERRAIN-CHECK: water hash ([0-9a-f]+)" _m "${STEP_OUTPUT}")
+set(_rock_water "${CMAKE_MATCH_1}")
+water_check("512 world, --look-v3d12 mountains, --relief 0.4 (T139, T143)" w512 ${_expect} --relief 0.4 --no-trees --textures generated
+    --look-v3d12 mountains)
+string(REGEX MATCH "UNMAPPED-TERRAIN-CHECK: water hash ([0-9a-f]+)" _m "${STEP_OUTPUT}")
+if(NOT CMAKE_MATCH_1 STREQUAL _rock_water OR _rock_water STREQUAL "")
+    message(FATAL_ERROR "terrain check: T139 the water's bytes differ with the rock relief on ('${_rock_water}') and off ('${CMAKE_MATCH_1}')")
+endif()
+message("---- T139 the water's meshes, sea texture and stones are byte-identical with the rock relief on and off (${_rock_water})")
+set(_v3d12_fields "e186edf746435620 fef6e112dde44b47 fc014f91fdb7883d")
+if(NOT STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: field hashes ${_v3d12_fields}\n")
+    string(REGEX MATCH "UNMAPPED-TERRAIN-CHECK: field hashes [^\n]*" _m "${STEP_OUTPUT}")
+    message(FATAL_ERROR "terrain check: T143 --look-v3d12 mountains did not give V3D-12's field, control and colour ('${_m}', want '${_v3d12_fields}')")
+endif()
+message("---- T143 --look-v3d12 mountains: V3D-12's field, control and colour (${_v3d12_fields})")
+terrain_refusal("--rock-relief maybe" "--rock-relief maybe: on or off" --rock-relief maybe)
+terrain_refusal("--look-v3d12 water" "--look-v3d12 water: mountains" --look-v3d12 water)
 terrain_refusal("--at-water pond" "--at-water pond: beach, river, lake, mouth, stream or join" --at-water pond)
 terrain_refusal("--water-time 4000" "--water-time 4000: 0 to 3600" --water-time 4000)
 terrain_refusal("--water-fade 100" "--water-fade 100: 300 to 3000" --water-fade 100)

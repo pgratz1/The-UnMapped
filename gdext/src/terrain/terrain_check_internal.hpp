@@ -64,6 +64,9 @@ bool markers_only_run(const TerrainPreview& preview);
 // V3D-11 relief preview (terrain_check_relief.cpp): a run with --relief other
 // than 1 checks T110 alone; the other checks pin the k = 1 heights.
 bool relief_run(const TerrainPreview& preview);
+// V3D-13 13a (terrain_check_relief.cpp): in every water run, the water and
+// field hashes (T139, T143); with the rock relief on T138, T142, T143, T144.
+void run_rock_checks(TerrainPreview& preview, const TerrainCheckOptions& options, TerrainChecker& c);
 void run_relief_check(TerrainPreview& preview, const TerrainCheckOptions& options, TerrainChecker& c);
 // V3D-12 part 2 (terrain_check_water.cpp): a run with this stage's water and
 // ground detail checks T115 to T118 and T121 to T123 alone (the other checks

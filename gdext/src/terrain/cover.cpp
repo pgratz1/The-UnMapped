@@ -9,6 +9,7 @@
 #include "terrain/corruption.hpp"
 #include "terrain/detail.hpp"
 #include "terrain/rock_footprint.hpp"
+#include "terrain/rock_relief.hpp"
 #include "terrain/vegetation.hpp"
 
 namespace unmapped::terrain {
@@ -90,14 +91,14 @@ CoverGround cover_ground_at(const CoverInputs& in, double X, double Z) {
     }
     g.rock = in.rock_look && !in.cells->rock_variant.empty() ? in.cells->rock_variant[c] : 11;
     // Slope: the larger |dh| to the four neighbours, cm per m; on the
-    // world's heights (--relief changes the shape drawn, not the cover).
-    const Relief& rel = field.relief;
-    const float h = rel.unmap(field.heights[at(v, xf, yf)]);
+    // world's heights (--relief changes the shape drawn, not the cover); with
+    // the rock relief (V3D-13 4.4) the world-equivalent field.
+    const float h = world_equiv_vertex(field, xf, yf);
     float dmax = 0.0f;
     const int nx[4] = {std::max(xf - 1, 0), std::min(xf + 1, v - 1), xf, xf};
     const int ny[4] = {yf, yf, std::max(yf - 1, 0), std::min(yf + 1, v - 1)};
     for (int k = 0; k < 4; ++k) {
-        dmax = std::max(dmax, std::fabs(rel.unmap(field.heights[at(v, nx[k], ny[k])]) - h));
+        dmax = std::max(dmax, std::fabs(world_equiv_vertex(field, nx[k], ny[k]) - h));
     }
     g.slope_cm = static_cast<std::int32_t>(std::lround(static_cast<double>(dmax) * 100.0 / s));
     if (in.plan != nullptr) {
@@ -589,7 +590,7 @@ std::array<std::vector<CoverInstance>, COVER_KIND_COUNT_V9> cover_candidates_v9(
                                  fern_patch_factor(cover_patch_keyed(in.seed, FERN_PATCH_KEY, FERN_PATCH_M, Xc, Zc)));
                 }
                 const std::uint32_t edge =
-                    fw.ring > 0 ? reed_edge_q8(g, fw.ring, in.field->relief.unmap(ground_height(*in.field, Xc, Zc)) - fw.level, in.reeds_open) : 0u;
+                    fw.ring > 0 ? reed_edge_q8(g, fw.ring, world_equiv(*in.field, Xc, Zc) - fw.level, in.reeds_open) : 0u;
                 std::uint32_t reed = std::max(COVER_DENSITY_V9[g.base][10], edge);
                 if (in.reeds_open && reed != 0 &&
                     (reed_wood_type(g.base) || reed_wood_type(in.cells->type[cc]) || under_canopy(Xc, Zc))) {

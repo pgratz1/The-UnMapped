@@ -197,6 +197,7 @@ int run_terrain_check(TerrainPreview& preview, const TerrainCheckOptions& option
     const terrain::Layout& layout = *scene.layout;
     if (water_run(preview)) {
         run_water_checks(preview, options, c);  // V3D-12 part 2
+        run_rock_checks(preview, options, c);   // V3D-13 13a
         godot::UtilityFunctions::print(c.all ? "UNMAPPED-TERRAIN-CHECK: PASS" : "UNMAPPED-TERRAIN-CHECK: FAIL");
         return c.all ? 0 : 1;
     }

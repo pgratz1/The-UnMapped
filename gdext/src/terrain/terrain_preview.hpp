@@ -144,6 +144,7 @@
 #include "terrain/cover.hpp"
 #include "terrain/species.hpp"
 #include "terrain/detail.hpp"
+#include "terrain/rock_relief.hpp"
 #include "terrain/fly_state.hpp"
 #include "terrain/frame_trace.hpp"
 #include "terrain/ground.hpp"
@@ -209,6 +210,11 @@ struct TerrainScene {
     int detail_spacing = 0;   // 0: off
     bool detail_limited = false;  // --ground-detail 2 on a 2048 map
     std::unique_ptr<terrain::DetailPlan> plan;
+    // V3D-13 (part 13a): the rock relief layer's plan (null when off), its
+    // statistics and coverage.
+    std::unique_ptr<terrain::RockPlan> rock;
+    terrain::RockReliefStats rock_stats;
+    terrain::RockCover rock_cover;
     int detail_threads = 0;   // as run
     std::uint64_t far_instancer_cells = 0;  // instancer cells holding far instances
     // V3D-07: the real textures drawn (textured, --textures real and the set loaded).
@@ -597,6 +603,11 @@ public:
     [[nodiscard]] godot::Ref<godot::Material> water_material() const { return water_mat_; }
     [[nodiscard]] godot::Ref<godot::Material> sea_water_material() const { return sea_mat_; }
     [[nodiscard]] bool look_v3d11_water() const noexcept { return look_v3d11_water_; }
+    // V3D-13: the rock relief is drawn (on, not --look-v3d12 mountains, ground detail on).
+    [[nodiscard]] bool rock_relief_on() const noexcept { return scene_.rock != nullptr; }
+    [[nodiscard]] bool look_v3d12_mountains() const noexcept { return look_v3d12_mountains_; }
+    // T139: FNV-1a 64 over the water's meshes (inland, ribbons, sheet, sea), stones and sea texture.
+    [[nodiscard]] std::uint64_t water_bytes_hash() const;
     [[nodiscard]] const terrain::WaterInputs& water_inputs() const noexcept { return water_inputs_; }
     // Inland tiles (LOD 0 and 1) and ribbon tiles drawn; vertices and triangles.
     struct WaterCounts {
@@ -682,6 +693,7 @@ public:
     [[nodiscard]] godot::Ref<godot::ArrayMesh> boulder_mesh(int shape, int lod) const;
     // The bench's detail lines (without the prefix); empty when off.
     [[nodiscard]] std::string detail_bench_line() const;
+    void build_rock_plan(const terrain::Layout& layout, int s);
     [[nodiscard]] std::string detail_stats_line() const;
     // Key J: ground detail on or off, reopening the world as key G does.
     bool toggle_detail();
@@ -918,6 +930,9 @@ private:
     std::optional<terrain::PlaceClass> at_wood_;
     bool at_corruption_ = false;
     terrain::SpeciesWorld species_world_;
+    // V3D-13: --rock-relief, --look-v3d12 mountains (rock relief off).
+    bool rock_relief_ = true;
+    bool look_v3d12_mountains_ = false;
     // V3D-12 (terrain_preview_water.cpp).
     bool look_v3d11_water_ = false;
     std::optional<terrain::AtWater> at_water_;
