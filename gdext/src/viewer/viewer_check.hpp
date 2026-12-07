@@ -102,6 +102,9 @@ struct ViewerCheckOptions {
     bool expect_guilds = false;
     bool expect_guild_driven_out = false;
     bool expect_house_move = false;
+    // FA-03a 7.2 item 12: --expect-guild-return: K3 must find a return (a
+    // chapter_opened with how 5 after a guild_driven_out of its guild and realm).
+    bool expect_guild_return = false;
     bool wired = false;
 };
 

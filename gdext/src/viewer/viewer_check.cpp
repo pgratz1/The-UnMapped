@@ -4607,7 +4607,11 @@ bool faction_row_has(godot::TreeItem* row, const godot::String& target) {
 // house's entry the year before, the new house's entry and hover in its
 // year, and the tab's house row follows. M22: towers above artifacts in the
 // viewer's draw and hit order and in draw_markers. B20: the group factions
-// lists the events of kinds 132 to 135.
+// lists the events of kinds 132 to 135. K3 (--expect-guild-return, FA-03a
+// 7.2 item 12): a return (133 with how 5) after a 134 of its guild and realm:
+// the 134's towns are links that select them, both sentences are
+// render_event's, the returned town is on the guild's Factions row in its
+// year and not the year before, the guild's and the realm's events list it.
 void check_guilds(Checker& check, ViewerScreen& screen, const ViewerCheckOptions& options) {
     using worldgen::history::EntityType;
     godot::Ref<ViewerModel> model = screen.get_model();
@@ -4977,6 +4981,17 @@ void check_guilds(Checker& check, ViewerScreen& screen, const ViewerCheckOptions
                 links_civ = links_civ || t == "c" + num(civ);
             }
             const std::string sentence = to_utf8(godot::Dictionary(d.get("sentence", godot::Dictionary())).get("text", ""));
+            // FA-03a 7.2 item 12: every town of the 134 (role settlement) is a link.
+            for (const auto& p : v.event(event)->participants) {
+                if (p.entity_type != static_cast<int64_t>(EntityType::settlement)) {
+                    continue;
+                }
+                bool linked = false;
+                for (int64_t j = 0; j < links.size(); ++j) {
+                    linked = linked || godot::String(godot::Dictionary(links[j])["target"]) == "s" + num(p.entity_id);
+                }
+                links_civ = links_civ && linked;
+            }
             // Following the guild's link selects it; its events list e.
             const bool followed = model->select_event(event) && model->follow_link("fa" + num(g));
             const std::vector<int64_t> got = ids_of();
@@ -5012,7 +5027,7 @@ void check_guilds(Checker& check, ViewerScreen& screen, const ViewerCheckOptions
             check.expect(kind != nullptr && kind->value_seq("motive") >= 1 && motive && links_guild && links_civ &&
                              !sentence.empty() && listed && wrong.empty(),
                          "K1 guild_driven_out e" + num(event) + " (" + num(year) + "): its detail has the motive and links fa" +
-                             num(g) + " and c" + num(civ) + " ('" + to_godot(sentence) + "'); following fa" + num(g) +
+                             num(g) + ", c" + num(civ) + " and its towns ('" + to_godot(sentence) + "'); following fa" + num(g) +
                              " lists it; chapter town s" + num(u) + " is listed and named in " + num(year - 1) +
                              " and not in " + num(year) +
                              (motive ? godot::String() : godot::String(": no motive value")) +
@@ -5063,6 +5078,132 @@ void check_guilds(Checker& check, ViewerScreen& screen, const ViewerCheckOptions
                              num(former) + " drawn in " + num(year - 1) + ", si" + num(site) + " in " + num(year) +
                              " with hover '" + to_godot(want) + "'" +
                              (text == want ? godot::String() : ": hover '" + to_godot(text) + "'") +
+                             (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
+        }
+    }
+
+    // K3 (FA-03a 7.2 item 12): a return, a chapter_opened (133) with how 5
+    // after a guild_driven_out (134) of the same guild and realm.
+    {
+        const auto* opened = v.catalogue().find("chapter_opened");
+        const auto* driven = v.catalogue().find("guild_driven_out");
+        const int64_t how_seq = opened != nullptr ? opened->value_seq("how") : 0;
+        int64_t ret = 0, drive = 0, g = 0, civ = 0, town = 0, year = 0;
+        for (const auto& e : v.events()) {
+            if (ret != 0 || opened == nullptr || driven == nullptr || e.row.kind != opened->id || how_seq < 1 ||
+                static_cast<std::size_t>(how_seq) > e.values.size() || e.values[static_cast<std::size_t>(how_seq - 1)] != 5) {
+                continue;
+            }
+            const int64_t k = event_role(v, e.row.id, "guild");
+            const int64_t c = event_role(v, e.row.id, "civilization");
+            int64_t before = 0;  // the latest 134 of (k, c) before the return
+            for (const auto& d : v.events()) {
+                if (d.row.id < e.row.id && d.row.kind == driven->id && event_role(v, d.row.id, "guild") == k &&
+                    event_role(v, d.row.id, "civilization") == c) {
+                    before = d.row.id;
+                }
+            }
+            if (before != 0 && e.row.year >= 1) {
+                ret = e.row.id;
+                drive = before;
+                g = k;
+                civ = c;
+                town = event_role(v, e.row.id, "settlement");
+                year = e.row.year;
+            }
+        }
+        if (ret == 0) {
+            check.expect(!options.expect_guild_return,
+                         godot::String("K3 a chapter_opened with how 5 after a guild_driven_out of its guild and realm: none") +
+                             (options.expect_guild_return ? " (--expect-guild-return)" : ""));
+        } else {
+            std::string wrong;
+            // The driving-out: its towns are links that select them.
+            std::vector<int64_t> towns;
+            for (const auto& p : v.event(drive)->participants) {
+                if (p.entity_type == static_cast<int64_t>(EntityType::settlement)) {
+                    towns.push_back(p.entity_id);
+                }
+            }
+            model->clear_selection();
+            const bool drive_selected = model->select_event(drive);
+            const godot::Dictionary dd = model->get_event_detail(drive);
+            const godot::Array dlinks = godot::Dictionary(dd.get("sentence", godot::Dictionary())).get("links", godot::Array());
+            const std::string dsentence = to_utf8(godot::Dictionary(dd.get("sentence", godot::Dictionary())).get("text", ""));
+            std::string drive_want;
+            try {
+                drive_want = worldgen::history::render_event(v, drive);
+            } catch (const std::exception& ex) {
+                drive_want = std::string("(render_event: ") + ex.what() + ")";
+            }
+            if (!drive_selected || dsentence != drive_want) {
+                wrong = "e" + std::to_string(drive) + "'s sentence '" + dsentence + "', render_event '" + drive_want + "'";
+            }
+            if (towns.empty() && wrong.empty()) {
+                wrong = "e" + std::to_string(drive) + " has no settlement participant";
+            }
+            for (const int64_t u : towns) {
+                bool linked = false;
+                for (int64_t j = 0; j < dlinks.size(); ++j) {
+                    linked = linked || godot::String(godot::Dictionary(dlinks[j])["target"]) == "s" + num(u);
+                }
+                model->select_event(drive);
+                const bool followed = model->follow_link("s" + num(u));
+                const godot::Dictionary sel = model->get_selection();
+                if (wrong.empty() && (!linked || !followed || int64_t(sel.get("place_type", 0)) != 4 ||
+                                      int64_t(sel.get("place_id", 0)) != u)) {
+                    wrong = "s" + std::to_string(u) + " of e" + std::to_string(drive) + (linked ? "" : " is no link") +
+                            (followed ? "" : ", not followed") + ", selection " + to_utf8(godot::Variant(sel).stringify());
+                }
+            }
+            model->clear_selection();
+            // The return: its sentence is render_event's.
+            const godot::Dictionary rd = model->get_event_detail(ret);
+            const std::string rsentence = to_utf8(godot::Dictionary(rd.get("sentence", godot::Dictionary())).get("text", ""));
+            std::string ret_want;
+            try {
+                ret_want = worldgen::history::render_event(v, ret);
+            } catch (const std::exception& ex) {
+                ret_want = std::string("(render_event: ") + ex.what() + ")";
+            }
+            if (wrong.empty() && (rsentence.empty() || rsentence != ret_want)) {
+                wrong = "e" + std::to_string(ret) + "'s sentence '" + rsentence + "', render_event '" + ret_want + "'";
+            }
+            // The guild's Factions entry: the returned town in its year, not the year before.
+            model->set_year(year - 1);
+            godot::TreeItem* row = faction_tab_row(screen, "fa" + num(g));
+            const auto then = h.timeline.chapter_places_at(g, year - 1);
+            const bool was_there = std::find(then.begin(), then.end(), town) != then.end();
+            if (wrong.empty() && (was_there || (row != nullptr && faction_row_has(row, "s" + num(town))))) {
+                wrong = "in " + std::to_string(year - 1) + " fa" + std::to_string(g) + " already lists s" + std::to_string(town);
+            }
+            model->set_year(year);
+            row = faction_tab_row(screen, "fa" + num(g));
+            if (wrong.empty() && (row == nullptr || !faction_row_has(row, "s" + num(town)))) {
+                wrong = "in " + std::to_string(year) + " the Factions tab does not list s" + std::to_string(town) + " under fa" +
+                        std::to_string(g);
+            }
+            // The guild's events and the realm's events list the return.
+            model->set_year(end);
+            const bool guild_followed = model->select_event(ret) && model->follow_link("fa" + num(g));
+            std::vector<int64_t> got = ids_of();
+            const bool in_guild = guild_followed && std::find(got.begin(), got.end(), ret) != got.end() &&
+                                  std::find(got.begin(), got.end(), drive) != got.end();
+            model->clear_selection();
+            const bool civ_selected = model->select_civilization(civ);
+            got = ids_of();
+            const bool in_realm = civ_selected && std::find(got.begin(), got.end(), ret) != got.end();
+            model->clear_selection();
+            if (wrong.empty() && !(in_guild && in_realm)) {
+                wrong = std::string("the return is ") + (in_guild ? "" : "not in the guild's events ") +
+                        (in_realm ? "" : "not in the realm's events");
+            }
+            check.expect(wrong.empty(),
+                         "K3 guild_driven_out e" + num(drive) + " (" + num(static_cast<int64_t>(towns.size())) +
+                             " towns as links that select them) and the return e" + num(ret) + " (" + num(year) + ") of fa" +
+                             num(g) + " to s" + num(town) + " of c" + num(civ) + ": '" + to_godot(rsentence) +
+                             "' as render_event, listed on the Factions tab in " + num(year) + " and not in " +
+                             num(year - 1) + ", in the guild's and the realm's events" +
                              (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
         }
     }
@@ -5424,9 +5565,9 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
         check_faiths(check, screen, options);  // FA-02 13.4: G0 to G2
     }
     if ((options.expect_guilds || options.expect_guild_driven_out || options.expect_house_move ||
-         options.expect_history == "loaded") &&
+         options.expect_guild_return || options.expect_history == "loaded") &&
         model->has_history()) {
-        check_guilds(check, screen, options);  // FA-03 13.4: K0 to K2, M22, B20
+        check_guilds(check, screen, options);  // FA-03 13.4: K0 to K2, M22, B20; FA-03a: K3
     }
 
     // The reader's distinct errors reach Godot as code and message.
