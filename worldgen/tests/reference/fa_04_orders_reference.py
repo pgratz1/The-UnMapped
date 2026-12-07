@@ -521,6 +521,25 @@ def pick_name(attempts, place, registry, fatal_text):
     raise ValueError(fatal_text)
 
 
+def pick_plain(attempts, place, registry):
+    """pick_name without the name filter (the vectors; the C++ port has no filter data): registry and repeat tests,
+    the " of " / " at " joiner (FA-03a 1.6 item 2: " at " when the attempt holds the word "of"), the numerals."""
+    def ok(nm):
+        return nm not in registry and not f3.repeats_word_r2(nm)
+    for nm, _parts, em in attempts:
+        if ok(nm):
+            return nm, em
+    ofs = [(nm + (" at " if f3.has_of_word(nm) else " of ") + place, em) for nm, _p, em in attempts]
+    for nm, em in ofs:
+        if ok(nm):
+            return nm, em
+    base = next(((nm, em) for nm, em in ofs if not f3.repeats_word_r2(nm)), ofs[0])
+    for k in range(2, 101):
+        if base[0] + " " + pnr.roman(k) not in registry:
+            return base[0] + " " + pnr.roman(k), base[1]
+    return "", ""
+
+
 def summary_pins_of(events):
     """12.2: P_O over [(id, key, fit, outcome)] ascending: every 139, then every 136 with fit 1 or 2, then every 138
     with outcome 1, each added while |P_O| < 6."""
@@ -1456,7 +1475,7 @@ def reader_problems(w, first=False):
             out.append(rel_at(q) + "serves row of fa%d does not fit its events" % o)
             if done():
                 return out
-    for q in sorted(w.chapters()):
+    for q in sorted(w.rows("chapter")):
         o = q[1]
         if q[0] != FACTION or o not in w.orders:
             continue
@@ -1898,7 +1917,8 @@ def vectors():
     v["quiet_p"] = ["%d %s -> %d" % (p, L, quiet_p(p, L)) for p in (0, 10, 100, 500, 1000) for L in (None, 1, 7, 100)]
     v["chance_pm"] = []
     for p in (0, 1, 60, 500, 999, 1000):
-        for u in (0, (p * ONE // 1000) << 32, ((p * ONE // 1000) - 1) << 32 if p else 0, (ONE - 1) << 32):
+        q = min(p * ONE // 1000, ONE - 1)
+        for u in (0, q << 32, (q - 1) << 32 if q else 0, (ONE - 1) << 32):
             v["chance_pm"].append("%d %d -> %d" % (u, p, chance_pm(u, p)))
     fates = (dict(watch=400, exile=400, end=200), dict(watch=1000, exile=1000, end=1), dict(watch=0, exile=0, end=1000),
              dict(watch=0, exile=500, end=1))
@@ -1946,7 +1966,11 @@ def vectors():
     for o, form_set, ems, place, god in ((3, DEFAULT_FORMS, EMBLEMS["border"], "Harl", ""),
                                          (4, DEFAULT_HOLY_FORMS, EMBLEMS["holy"], "Esk", "Aumar"),
                                          (5, CULTURE_FORMS["dwarven"]["order_forms"], EMBLEMS["pass"], "Durn", ""),
-                                         (6, ("The {emblem}",), ("Grey Tower",), "Harl", "")):
+                                         (6, ("The {emblem}",), ("Grey Tower",), "Harl", ""),
+                                         (7, ("The {emblem}",), ("Grey Tower",), "Harl", ""),
+                                         (8, ("The {emblem}",), ("Grey Tower",), "Harl", ""),
+                                         (9, DEFAULT_HOLY_FORMS, ("Open Hand",), "Esk", "Aumar"),
+                                         (10, ("The {emblem} of the {emblem}",), ("Grey Tower",), "Harl", "")):
         att = []
         for tt in range(16):
             form = form_set[f3.D(VEC_SEED, "hist.orders.name", 4000, o, tt, 0) % len(form_set)]
@@ -1955,10 +1979,8 @@ def vectors():
             att.append((nm, parts, em))
             if nm not in reg and not f3.repeats_word_r2(nm):
                 break
-        try:
-            nm, em = pick_name(att, place, reg, "history: orders: no name for order %d" % o)
-        except ValueError as ex:
-            nm, em = str(ex), ""
+        nm, em = pick_plain(att, place, reg)
+        reg.add(nm)
         v["names"].append("%d %s -> %s | %s" % (o, place, nm, em))
     t = shipped()
     v["tuning_messages"] = []

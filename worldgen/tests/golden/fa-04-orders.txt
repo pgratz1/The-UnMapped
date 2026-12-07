@@ -8,14 +8,14 @@
 # the kind 9 sites, the events 136 to 141 with their participants, values and causes, `table history <sha256>` over
 # every history table, and `stat <key> <value>` (14.1 item 7); `case <name> PENDING` when its world was not given
 # (`golden PATH --inputs DIR`, DIR/<name>.db: a world of that seed and size whose geography is replayed).
-vector chance_pm 24 bffa5ac6dd5e771114310198588913fb3b441f1f9de1a677ed22f7de212d9344
+vector chance_pm 24 64e0fbb09c30f5c23e88d847f26d256bac2fe60c753ca0696055ee7f9eeddb3b
 vector col 7 23cd47221d707c9341fd13235779c66db4ae8b9110fc77232cc1d3606cb7db22
 vector culture_messages 1 f4aa3a07839e7c84f5dc9b3cc4a77e6406e4fb981be35f6cbcb51096ace45934
 vector draws 24 902302c4f3baaf168bf81e0535eed7a196dbad30616bca71571f6de1c50d19e7
 vector fate 192 e8b5b586691c3027e3e5c0faf4cb5f7918858a48bfdbe1fb6970baff4e0b4b32
 vector great_war 48 ae20063a72b73b346dcc9b4fe2c579ad98ad3c96c3d8abd8f1dbbf21520571cb
 vector host 6 eea233272377496034b84f6d18ea60b21d1058bb4183126fb96049289451325e
-vector names 4 b37c022140224dbf61c2357ac8df303cfb5769341a97e4d2a7da7200fb230296
+vector names 8 2f3b97dbe077c486fe5b898c0c60da9669797e15b6c7c833e5e822abc32cbbad
 vector pins 4 a3f17a3121ed10132fd92c52c239831942389665a51310b0a82f72e9ec88ebf3
 vector places 17 8fb79e8f28286f6a5b4942f3ff1f947f2d8d74f72788584adbae4510d26be44a
 vector quiet_p 20 dfe9310834d12c4a2b457c2cf917b37aed017d3e38568ac953296ffefaad7dee

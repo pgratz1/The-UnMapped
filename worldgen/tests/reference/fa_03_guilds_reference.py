@@ -1111,7 +1111,8 @@ class Rows:
         return [q for q in self.rel if q[4] == kind]
 
     def chapters(self):
-        return self.rows("chapter")
+        # FA-04 13.2: the guilds' chapter rows only (a row of an order, faction kind 3, is the orders' O5)
+        return [q for q in self.rows("chapter") if not (q[0] == FACTION and self.faction.get(q[1], (0, 0, 0))[2] == 3)]
 
     def owner_at(self, u, y):
         o = 0
@@ -1234,7 +1235,7 @@ def reader_problems(w, first=False):
             if sub in seen_sub:
                 out.append(row_at("faction", k) + "faction fa%d kind %d subkind %d is not allowed" % (k, kind, sub))
             seen_sub.add(sub)
-        elif not (kind == 1 and sub == 0):
+        elif not (kind == 1 and sub == 0) and kind != 3:   # FA-04 13.2: G3 amended, an order (kind 3) is O1's
             out.append(row_at("faction", k) + "faction fa%d kind %d subkind %d is not allowed" % (k, kind, sub))
         if done():
             return out[:1]
@@ -1243,6 +1244,8 @@ def reader_problems(w, first=False):
     for q in ch:
         a, b, s = q[1], q[3], q[7]
         fa = w.faction.get(a)
+        if q[0] == FACTION and fa is not None and fa[2] == 3:
+            continue   # FA-04 13.2: an order's chapter row is O5's (G4 to G6 apply to guilds only)
         sk = w.key(s)
         ok = (q[0] == FACTION and fa is not None and fa[2] == GUILD_KIND and q[2] == SETTLEMENT and
               sk in ("guild_founded", "chapter_opened", "guild_house_moved") and w.one(s, "guild") == a and
