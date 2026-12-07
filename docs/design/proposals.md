@@ -2062,3 +2062,13 @@ PLACEHOLDER- Proposal for the design doc (sections 5 and 9): the six guilds are 
 - Targets restated by the lead: foundings by a founder of record that cite an occasion, from at least 70% to at least 50% pooled (55.9% measured); the world critic advised that a wider occasion window would make the opening clauses more alike, and that the lack is variety of openers, not more citations.
 - Accepted for this stage and left to FA-05: betrayals 20.9% of ended alliances against 20% pooled; a largest bloc of 640 per mille (soft bound 620; the hard bound 800 holds); renegade founders 35.3% on seeds 0 to 99 alone (21.4% pooled against 25%).
 - Proposal, for FA-05 or the next change to guilds (world critic): more occasion classes and wording for old occasions; no death of a founder of record that cites the founding as its cause, and no fixed 25 years to it; a return that cites what changed in the realm; an aftermath for a just ruler's driving-out.
+
+### Mountain height at 0.4 (P1-07)
+
+- Date: 2026-12-07
+- Raised by: Paul (decision), spec writer (P1-07 r1)
+- Design doc section: 4 (World generation: geography: "natural passes ... The cut is capped at 500 m"; "A cool, northern land ... falling 6.5 °C per kilometre of height, so alpine ground starts near 1,000 m")
+- Problem: Paul decided, after headset sessions with `--relief 0.4`, that mountains should be 40% of their height: heights above sea level scale by 0.4, the sea floor and shore are unchanged, and every rule that reads height is rescaled with it so the world keeps its snow, biomes, rivers, regions and history (Q1, Q2, 2026-12-07). The design doc's figures are in the former heights.
+- Proposal: in true metres the pass cut cap is 200 m, temperature falls 16.25 °C per kilometre of height, alpine ground starts near 400 m, peaks reach about 600 to 1,050 m on a 1024 map (at most 1,200 m), and walkable ground (`walk_area`) is ground up to a true slope of 15.6°. P1-07 r1 recommends doing it by a change of unit, not of stored values: one stored height unit above sea level is 4 cm (10 cm below), every stored value and tuning number is unchanged and read as a relief value, so every world is byte-identical to 0.39.0 but for `meta` (schema 19 → 20, the unit of a catalogued layer changes, no DDL). Height columns keep their `_dm` names.
+- Interim choice: P1-07 r1 specifies the unit change (its section 2.2); the alternative of rescaled stored values is its section 15. Open questions Q-P1-07-1 (mechanism, tuning read as relief values) and Q-P1-07-2 (the true walk limit of 15.6°).
+- Status: open
