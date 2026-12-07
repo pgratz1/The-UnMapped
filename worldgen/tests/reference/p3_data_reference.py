@@ -4514,6 +4514,55 @@ def is_038_root(root):
         return re.search(r"^\s*drive_permille\s*=", f.read(), re.M) is None
 
 
+_STRIPPED_039 = {}
+ORDER_KEYS_039 = ("order_founded", "order_fought", "order_seat_lost", "order_bereft", "order_master", "order_chapter")
+
+
+def is_039_root(root):
+    """FA-04: a root with history/orders.toml (11.3) or a culture's naming.order_* field (11.4)."""
+    if os.path.exists(os.path.join(root, "history", "orders.toml")):
+        return True
+    cdir = os.path.join(root, "cultures")
+    for fn in sorted(os.listdir(cdir)) if os.path.isdir(cdir) else ():
+        with open(os.path.join(cdir, fn), encoding="utf-8") as f:
+            if re.search(r"^\s*order_(forms|holy_forms|seat_forms)\s*=", f.read(), re.M):
+                return True
+    return False
+
+
+def strip_039(root):
+    """FA-04 (test writer, reading R-T20): a 0.39.0 root without its 0.39.0 items (history/orders.toml, the cultures'
+    naming.order_* lines, the history.report rows of kinds 136 to 141), which the 0.38.0 reader of this module refuses;
+    the orders reference reads them itself (fa_04_orders_reference.order_data_of_root). A copy in the system temp
+    directory, cached per root; an older root is returned as is."""
+    import atexit
+    import shutil
+    import tempfile
+    if not is_039_root(root):
+        return root
+    key = os.path.abspath(root)
+    if key not in _STRIPPED_039:
+        tmp = tempfile.mkdtemp(prefix="fa04-root-")
+        atexit.register(shutil.rmtree, tmp, True)
+        shutil.copytree(root, tmp, dirs_exist_ok=True)
+        op = os.path.join(tmp, "history", "orders.toml")
+        if os.path.exists(op):
+            os.remove(op)
+        pats = [(os.path.join(tmp, "history", "report.toml"), r'kind\s*=\s*"(%s)"' % "|".join(ORDER_KEYS_039))]
+        cdir = os.path.join(tmp, "cultures")
+        for fn in sorted(os.listdir(cdir)) if os.path.isdir(cdir) else ():
+            pats.append((os.path.join(cdir, fn), r"^\s*order_(forms|holy_forms|seat_forms)\s*="))
+        for fp, pat in pats:
+            if not os.path.exists(fp):
+                continue
+            with open(fp, encoding="utf-8") as f:
+                lines = f.read().split("\n")
+            with open(fp, "w", encoding="utf-8", newline="\n") as f:
+                f.write("\n".join(x for x in lines if not re.search(pat, x)))
+        _STRIPPED_039[key] = tmp
+    return _STRIPPED_039[key]
+
+
 def strip_038(root):
     """A 0.38.0 root with 0.37.0's guild items (a copy in the system temp directory, cached per root); an older root
     is returned as is."""
@@ -5156,6 +5205,7 @@ def check_record(schema, table, key):
 def load_root(root, kinds=None, from_spec=False):
     """{kind: [(id, table)] ascending id} for the given kinds (all by default)."""
     kinds = sorted(kinds if kinds is not None else KINDS)
+    root = strip_039(root)   # FA-04: the 0.39.0 items are read by fa_04_orders_reference, not here
     if DATA_VERSION == "0.37.0" and is_038_root(root):
         root = strip_038(root)   # FA-03a: 0.37.0 reads a 0.38.0 root with 0.37.0's guild items
     if DATA_VERSION not in ("0.37.0", "0.38.0") and is_037_root(root):
