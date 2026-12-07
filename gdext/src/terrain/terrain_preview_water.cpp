@@ -1166,7 +1166,7 @@ double TerrainPreview::wade_ground(double X, double Z) const {
     const auto z = static_cast<float>(Z);
     // r5 (finding 7): the eye's height above the support (foot_height's
     // terms), so a swimmer's eye stays SWIM_EYE_M above the surface.
-    const double head_y = vr_head_ != nullptr ? static_cast<double>(vr_head_->get_transform().origin.y) : 0.0;
+    const double head_y = vr_session_.head() != nullptr ? static_cast<double>(vr_session_.head()->get_transform().origin.y) : 0.0;
     const double eye = vr_.config.eye ? *vr_.config.eye : vr_.config.lift + head_y;
     return static_cast<double>(terrain::swim_support(terrain::ground_drawn(scene_.field, x, z), water_level_at(x, z), static_cast<float>(eye)));
 }

@@ -109,11 +109,11 @@ void TerrainPreview::trace_open() {
     h.relief = static_cast<double>(relief_.k);
     h.quality = terrain::quality_name(quality_);
     if (vr_active_) {
-        h.view = vr_iface_.is_valid() && vr_iface_->get_name() != godot::StringName("OpenXR") ? "vr proxy" : "vr";
+        h.view = vr_session_.iface().is_valid() && vr_session_.iface()->get_name() != godot::StringName("OpenXR") ? "vr proxy" : "vr";
     } else {
         h.view = stereo_.is_valid() ? "flat, stereo proxy" : "flat";
     }
-    h.refresh = vr_hz_;
+    h.refresh = vr_session_.hz();
     const godot::PackedStringArray args = godot::OS::get_singleton()->get_cmdline_user_args();
     for (int64_t i = 0; i < args.size(); ++i) {
         h.options += (i > 0 ? " " : "") + to_utf8(args[i]);

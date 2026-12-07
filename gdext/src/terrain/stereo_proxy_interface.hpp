@@ -60,4 +60,9 @@ private:
     int blits_ = 0;
 };
 
+// A proxy interface of that eye size, added to the XR server and initialised
+// (null when the server refuses it). Shared by the preview's --stereo-proxy
+// and the VR session's UNMAPPED_VR_PROXY_TEST.
+[[nodiscard]] godot::Ref<StereoProxyInterface> make_stereo_proxy(int eye_w, int eye_h);
+
 }  // namespace unmapped

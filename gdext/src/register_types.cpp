@@ -7,6 +7,7 @@
 #include <godot_cpp/core/defs.hpp>
 #include <godot_cpp/godot.hpp>
 
+#include "props/prop_room.hpp"
 #include "terrain/terrain_preview.hpp"
 #include "viewer/layer_map_view.hpp"
 #include "viewer/viewer_model.hpp"
@@ -34,6 +35,8 @@ void initialize_unmapped(godot::ModuleInitializationLevel level) {
     GDREGISTER_CLASS(unmapped::TerrainPreview);
     // V3D-10 7.3 route A: the stereo proxy's XR interface.
     GDREGISTER_CLASS(unmapped::StereoProxyInterface);
+    // V3D-11a: the prop room.
+    GDREGISTER_CLASS(unmapped::PropRoom);
 }
 
 void uninitialize_unmapped(godot::ModuleInitializationLevel /*level*/) {}

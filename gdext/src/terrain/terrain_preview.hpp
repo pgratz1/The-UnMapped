@@ -159,6 +159,7 @@
 #include "terrain/texture_set.hpp"
 #include "terrain/vegetation.hpp"
 #include "terrain/vr_move.hpp"
+#include "terrain/vr_session.hpp"
 #include "world_file.hpp"
 
 namespace unmapped {
@@ -1085,21 +1086,18 @@ private:
     bool vr_measuring_ = false;
     bool vr_settled_ = false;
     bool vr_quitting_ = false;
-    int vr_hz_ = 0;
-    std::array<int, 2> vr_eye_{};
-    std::string vr_runtime_ = "none";
     std::uint64_t vr_last_draw_ = 0;
     int vr_test_seen_ = 0;
     terrain::VrFrameLog vr_log_;                          // the frames (shared with the watchdog)
     terrain::VrSummary vr_fields_;                          // the summary's fields but the frames, set at the start
-    std::unique_ptr<terrain::PerfWatchdog> vr_watchdog_;  // headset feedback 2: no frame for 10 s
     std::atomic<bool> vr_summary_done_{false};
     int vr_exit_code_ = 0;
     std::atomic<int> vr_map_n_{0};  // the summary's map for the watchdog's thread
     int vr_stall_after_ = 0;  // UNMAPPED_VR_TEST_STALL (T112, test only)
     int vr_stall_seen_ = 0;
+    // V3D-11a 5.5: the interface, the rig and the watchdog (shared with PropRoom).
+    VrSession vr_session_{"TerrainPreview"};
     int vr_process_seen_ = 0;                  // S: headless, the second process marks the first frame rendered
-    std::atomic<bool> vr_first_rendered_{false};  // S: the watchdog's allowance is 10 s from then, 60 s before
     // The tour (--tour <file>): right B steps through its places in VR, keys
     // B and Shift+B in the flat viewer (and in VR from the laptop).
     std::vector<terrain::TourPlace> tour_;
@@ -1144,11 +1142,6 @@ private:
     std::vector<std::thread> vr_shot_workers_;
     std::size_t vr_shot_drained_ = 0;   // results collected from vr_shot_workers_
     std::vector<std::pair<std::string, std::string>> vr_shot_done_;  // under vr_shot_m_: (line, error)
-    godot::Ref<godot::XRInterface> vr_iface_;
-    godot::XROrigin3D* vr_origin_ = nullptr;
-    godot::XRCamera3D* vr_head_ = nullptr;
-    godot::XRController3D* vr_left_ = nullptr;
-    godot::XRController3D* vr_right_ = nullptr;
 
     // The frame trace and its replay (terrain_preview_trace.cpp,
     // frame_trace.hpp). --trace <file>: one record per drawn frame (headless:

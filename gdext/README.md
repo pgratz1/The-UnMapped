@@ -1071,3 +1071,38 @@ over the frames after the near tier and cover first settled, while focussed (als
 4. Start it from the Steam library on the laptop, or from the SteamVR dashboard's library in the headset if it lists it (if not, start it from the laptop before putting the headset on). Changing the world means editing the launch options. The log is in `~/.cache/the-unmapped/out/vr/`.
 
 Before the first run, SteamVR must be the active OpenXR runtime (SteamVR > Settings > OpenXR or Developer > "Set SteamVR as OpenXR runtime"); the script names the file it found and stops otherwise.
+
+### V3D-11a prop room
+
+Spec `docs/specs/v3d-11a-prop-room.md` r1. A 16 m x 12 m room in which the props of the asset generation test stand at their real size, to be picked up, turned, dropped and thrown in the headset. Code: `PropRoom` (`src/props/prop_room.cpp`: room, light, hands, frames; `prop_room_load.cpp`: the run-time glTF load; `prop_room_check.cpp`: `--check`), the plain-C++ model `src/props/prop_room_core.*` (layout, grab choice, LOD cycle, mass, release velocity, options, summary line; unit tests U1 to U7 in `tests/prop_room_test.cpp`), the scene `game/terrain/prop_room.tscn`, and the VR start-up shared with the preview in `src/terrain/vr_session.*` (interface, refresh and physics rate, rig, watchdog, signals, teardown). The launch scripts share `gdext/tools/vr_common.sh`.
+
+**Paul's command** (Linux; the normal `linux-gcc-release` tree with the extension, built; Terrain3D is not needed):
+
+```
+gdext/tools/vr_props.sh --dry-run    # the checks and the command only
+gdext/tools/vr_props.sh              # the default folder ~/.cache/the-unmapped/out/asset-test/clean
+gdext/tools/vr_props.sh /abs/folder --refs /abs/refs
+```
+
+The checks, GPU selection, Steam environment clean-up and mirror window are `vr_view.sh`'s; the log is `~/.cache/the-unmapped/out/vr/props-<date>-<time>.log`. When no `--refs` is given and `~/.cache/the-unmapped/tools/asset-test/polyhaven` exists, it is added. Each `<name>/<name>.glb` of the folder is a prop (`.gltf` too in a `--refs` folder); other folders and files are skipped. Props are loaded at run time with `GLTFDocument` (nothing is imported, copied or written). The console lists each prop's place, class, box, mass and hull count; a prop that fails prints Godot's error and is left out.
+
+**Controls in the headset:** left stick walks, right stick snap-turns (V3D-11's movement; no flying, no fast walk). Each hand shows a 2 cm sphere at the grip and a short aim line. Grip takes the nearest prop within 12 cm of the hand, else the prop the aim ray hits within 6 m, which then keeps its distance along the ray (furniture, props that rolled away); the prop a grip would take is tinted. A held prop keeps its pose in the hand and turns with it; a prop marked `held` in its JSON snaps its origin to the grip pose (+Y along the hand's up), which tests the grip origins. Taking a prop the other hand holds passes it over. Letting go drops or throws it with the hand's mean velocity of the last 5 frames. A or X cycles LOD0, LOD1, LOD2 of the held or tinted prop (the label follows); B or Y held one second puts every prop back. Escape in the mirror window quits. Exit prints
+
+```
+UNMAPPED-PROPS v1 props=<n> refs=<n> failed=<n> grabs=<n> frames=<n> fps_avg=<x> fps_p1=<x> runtime="<name>"
+```
+
+(`fps_p1`: the 1 % low, one over the 99th percentile frame interval.)
+
+**Flat** (no `--vr`): WASD walk, Q/E down and up, Ctrl fast, right click toggles mouse look, the left button held takes the prop under the cursor (along the view ray), L cycles the LOD, R held one second resets, Escape quits. `--screenshot <png> [--at x y z --look-at x y z]` (display needed: `xvfb-run`) lets the physics run 2 s, then saves one frame and quits:
+
+```
+B=~/.cache/the-unmapped/build/$(basename "$PWD")/linux-gcc-release
+xvfb-run -a -s "-screen 0 1920x1200x24" "$GODOT" --path "$B/game" --resolution 1920x1080 res://terrain/prop_room.tscn -- \
+    ~/.cache/the-unmapped/out/asset-test/clean --refs ~/.cache/the-unmapped/tools/asset-test/polyhaven \
+    --screenshot ~/.cache/the-unmapped/out/prop-room/tables.png --at 0 2.6 1.0 --look-at 0 0.9 -4.8
+```
+
+**Physics as built:** each prop is a `RigidBody3D` whose shapes are its `-convcolonly` hull nodes (`ConvexPolygonShape3D` of the hull's vertices), or one hull of LOD 0; mass 400 kg/m3 of LOD 0's box, 0.1 to 80 kg. The centre of mass is set to the centre of LOD 0's box: Godot's automatic centre is the mean of the shapes' origins, here the file's origin, which for a held prop is its grip (a jug stood on its handle and tipped over).
+
+**Check** `gdext-prop-room-check` (`cmake/prop_room_check.cmake`, about 5 s): the room writes three props into its scratch folder itself (`box_a` with three LOD nodes, a hull node and a JSON with `held`; `box_b` with neither; a broken file), runs headless on the stereo proxy (`UNMAPPED_VR_PROXY_TEST=1 --vr --check`, `--fixed-fps 60`) and checks C1 to C11: two props and one failure, levels, labels, the hull node's shape and the fallback hull, masses; at rest after 1 s; a scripted grab and hold that follows the hand; the held prop snapped to the grip pose; the LOD cycle and label; release with the hand's mean velocity; at rest on the table or floor within 3 s; passing between hands; a grab along the ray that keeps its distance; the one-second reset. Then the refusals of a missing and an empty folder (exit 2).

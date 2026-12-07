@@ -34,6 +34,8 @@
 # (gdext/README.md, "V3D-11 VR viewer").
 
 set -eu
+vr_tag=vr_view.sh
+. "$(dirname "$0")/vr_common.sh"
 
 preset=linux-gcc-release
 build_dir=
@@ -58,23 +60,9 @@ fi
 world=$1
 shift
 
-src=$(cd "$(dirname "$0")/../.." && pwd -P)
-root=${UNMAPPED_BUILD_ROOT:-$HOME/.cache/the-unmapped}
-if [ -z "$build_dir" ]; then
-    build_dir=$HOME/.cache/the-unmapped/build/$(basename "$src")/$preset
-fi
-godot=${GODOT:-$HOME/.cache/the-unmapped/tools/godot-4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64}
-game=$build_dir/game
+vr_paths
 
-# 1. The build tree (as perf_bench.sh).
-missing=
-[ -x "$godot" ] || missing="$missing the pinned editor ($godot; tools/ci/fetch-godot.sh);"
-ls "$game"/bin/*unmapped* >/dev/null 2>&1 || missing="$missing the extension ($game/bin);"
-[ -e "$game/addons/terrain_3d/bin/libterrain3d.so" ] || missing="$missing Terrain3D ($game/addons/terrain_3d/bin);"
-if [ -n "$missing" ]; then
-    echo "vr_view.sh: the build tree $build_dir lacks:$missing build it with -DUNMAPPED_BUILD_GDEXT=ON -DUNMAPPED_BUILD_TERRAIN3D=ON" >&2
-    exit 2
-fi
+vr_check_build 1
 
 # 2. The world.
 case "$world" in
@@ -86,37 +74,9 @@ if [ ! -f "$world" ] || [ ! -r "$world" ]; then
     exit 2
 fi
 
-# 3. The active OpenXR runtime must be SteamVR.
-runtime=
-for f in "${XR_RUNTIME_JSON:-}" "${XDG_CONFIG_HOME:-$HOME/.config}/openxr/1/active_runtime.json" /etc/xdg/openxr/1/active_runtime.json; do
-    if [ -n "$f" ] && [ -e "$f" ]; then
-        runtime=$f
-        break
-    fi
-done
-steamvr=0
-shown='not set'
-if [ -n "$runtime" ]; then
-    resolved=$(readlink -f "$runtime" 2>/dev/null || echo "$runtime")
-    shown=$runtime
-    [ "$resolved" != "$runtime" ] && shown="$runtime -> $resolved"
-    name=$(grep -o '"name"[[:space:]]*:[[:space:]]*"[^"]*"' "$resolved" 2>/dev/null | head -n 1 || true)
-    if printf '%s\n%s\n%s\n' "$runtime" "$resolved" "$name" | grep -qi steamvr; then
-        steamvr=1
-    fi
-fi
-if [ "$steamvr" -ne 1 ]; then
-    echo "vr_view.sh: the active OpenXR runtime is $shown, not SteamVR." >&2
-    echo "Fix: SteamVR > Settings > OpenXR (or Developer) > \"Set SteamVR as OpenXR runtime\"," >&2
-    echo "or: mkdir -p ~/.config/openxr/1 && ln -sf ~/.steam/steam/steamapps/common/SteamVR/steamxr_linux64.json ~/.config/openxr/1/active_runtime.json" >&2
-    exit 2
-fi
-echo "vr_view.sh: OpenXR runtime $shown"
-if command -v pgrep >/dev/null 2>&1 && ! pgrep -x vrserver >/dev/null 2>&1; then
-    echo "vr_view.sh: SteamVR is not running; it will be started by the runtime. Connect Steam Link on the headset first."
-fi
+vr_check_runtime
 
-# 4. The GPU, and Steam's environment (W73).
+# 4, 5: the GPU, Steam's environment, the run (vr_common.sh).
 # Headset feedback 4 (Q): the left controller's Y button saves a picture into
 # <root>/out/vr/shots/ (made on the first press).
 # Headset feedback 3 (V3D-12, finding 9): the relief preview at 0.4 unless
@@ -126,74 +86,9 @@ for a in "$@"; do
     [ "$a" = --relief ] && has_relief=1
 done
 [ "$has_relief" -eq 1 ] || set -- "$@" --relief 0.4
-# The run's log and trace share a stem (step 5 writes the log).
-out=$root/out/vr
-stamp=$(date +%Y%m%d-%H%M%S)
+# The run's log and trace share a stem (vr_launch writes the log under vr_stamp).
+vr_stamp=$(date +%Y%m%d-%H%M%S)
 if [ "$trace" -eq 1 ]; then
-    set -- "$@" --trace "$out/$stamp.trace"
+    set -- "$@" --trace "$root/out/vr/$vr_stamp.trace"
 fi
-set -- "$godot" --xr-mode on --resolution 960x540 --path "$game" res://viewer3d/terrain_preview.tscn -- "$world" --vr --vr-shot-dir "$root/out/vr/shots" "$@"
-if command -v nvidia-smi >/dev/null 2>&1; then
-    set -- env __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia __VK_LAYER_NV_optimus=NVIDIA_only "$@"
-fi
-if [ "${UNMAPPED_VR_KEEP_STEAM_ENV:-0}" != 1 ]; then
-    if [ -n "${LD_PRELOAD:-}" ]; then
-        echo "vr_view.sh: removed LD_PRELOAD ($LD_PRELOAD) for Godot (UNMAPPED_VR_KEEP_STEAM_ENV=1 keeps it)"
-        unset LD_PRELOAD
-    fi
-    if [ -n "${LD_LIBRARY_PATH:-}" ]; then
-        kept=
-        dropped=
-        old_ifs=$IFS
-        IFS=:
-        for p in $LD_LIBRARY_PATH; do
-            case "$p" in
-                *[Ss]team*) dropped="$dropped${dropped:+:}$p" ;;
-                *) kept="$kept${kept:+:}$p" ;;
-            esac
-        done
-        IFS=$old_ifs
-        if [ -n "$dropped" ]; then
-            echo "vr_view.sh: removed Steam's entries from LD_LIBRARY_PATH for Godot ($dropped)"
-            if [ -n "$kept" ]; then
-                export LD_LIBRARY_PATH="$kept"
-            else
-                unset LD_LIBRARY_PATH
-            fi
-        fi
-    fi
-fi
-
-if [ "$dry" -eq 1 ]; then
-    printf 'vr_view.sh: command:'
-    for a in "$@"; do
-        printf ' %s' "$a"
-    done
-    printf '\n'
-    exit 0
-fi
-
-# 5. The run.
-case "$out/" in
-    "$src"/*) echo "vr_view.sh: $out is inside the source tree" >&2; exit 2 ;;
-esac
-mkdir -p "$out"
-log=$out/$stamp.log
-status=$log.status
-echo "vr_view.sh: log $log"
-cd "$out"
-{
-    rc=0
-    "$@" 2>&1 || rc=$?
-    echo "$rc" > "$status"
-} | tee "$log"
-rc=$(cat "$status" 2>/dev/null || echo 1)
-rm -f "$status"
-if [ "$rc" -ne 0 ]; then
-    # Headset feedback 2: exit 4 is the viewer's VR watchdog (no frame for
-    # 10 s), 5 a session the runtime reported lost; both mean SteamVR went
-    # away more likely than the viewer.
-    echo "vr_view.sh: the viewer exited with $rc (log $log)." >&2
-    echo "vr_view.sh: if SteamVR stopped or crashed, quit and restart SteamVR before the next run; its own logs are in the Steam 'logs' directory (~/.steam/steam/logs/, for example vrserver.txt and vrcompositor.txt)." >&2
-fi
-exit "$rc"
+vr_launch "" "$godot" --xr-mode on --resolution 960x540 --path "$game" res://viewer3d/terrain_preview.tscn -- "$world" --vr --vr-shot-dir "$root/out/vr/shots" "$@"

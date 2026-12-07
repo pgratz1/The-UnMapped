@@ -210,10 +210,7 @@ void TerrainPreview::_exit_tree() {
     vr_print_summary();
     trace_finish();  // a flat run's trace (a VR run's is finished with its summary)
     vr_measure_close();
-    if (vr_iface_.is_valid() && vr_iface_->is_initialized()) {
-        vr_iface_->uninitialize();
-    }
-    vr_iface_.unref();
+    vr_session_.drop();
     cover_close();
     near_close();
 }
@@ -306,7 +303,7 @@ void TerrainPreview::_ready() {
 }
 
 void TerrainPreview::start_failed() {
-    if (vr_iface_.is_valid()) {
+    if (vr_session_.iface().is_valid()) {
         vr_exit_code_ = 1;
         vr_quit();  // uninitialises the XR interface
         return;
@@ -1632,7 +1629,7 @@ bool TerrainPreview::make_terrain() {
     // V10. V3D-11 headset feedback 1: in VR the clipmap follows the head;
     // following the idle flat camera left the walker on LOD 1+ geometry a
     // hundred metres from the start, which the rig's ground did not match.
-    node->call("set_camera", vr_active_ && vr_head_ != nullptr ? static_cast<godot::Camera3D*>(vr_head_) : camera_);
+    node->call("set_camera", vr_active_ && vr_session_.head() != nullptr ? static_cast<godot::Camera3D*>(vr_session_.head()) : camera_);
 
     godot::Object* data = node->call("get_data");
     if (data == nullptr) {
