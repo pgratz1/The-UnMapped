@@ -1,10 +1,12 @@
 # FA-04 Knightly orders
 
-Status: **r1 (2026-12-07), for approval by the lead and Paul.** Factions stage, sub-stage 4 (`fa-00-factions-overview.md` 3.1, the FA-04 paragraph; 4.1 to 4.7; 5.1's FA-04 row; 6's FA-04 bands; 7.1's order row; 8's FA-04 row). Design doc section 9 ("Knightly orders and faiths": sworn where the company of arms is hired; founded in history by a ruler or a recorded hero, usually after a great war or to guard something, a pass, a border, a holy place; reach follows the founding story; a seat of its own; orders can outlive their realm; each people's own form; a road to the ruler) and section 5 ("Rare happenings"; the decisions of November 24 to December 1). **Base: FA-03a as built and merged** (`docs/specs/fa-03a-guild-followups.md` r2 on `fa-03-guilds.md` r3): generator 0.38.0, schema 18, history report format v19, event kinds 1 to 135, 152 streams, browser groups 0 to 11, marker glyphs to 25, `faction.kind` 1 and 2, `site.kind` to 8, `site.ending` to 8, `faction.status` to 3, `faction.ending` to 2, `figure.role` to 9.
+Status: **r2 (2026-12-07), for approval by the lead.** r1 is implemented and integrated (part 1); r2 adds the hunt charge and records the build. Factions stage, sub-stage 4 (`fa-00-factions-overview.md` 3.1, the FA-04 paragraph; 4.1 to 4.7; 5.1's FA-04 row; 6's FA-04 bands; 7.1's order row; 8's FA-04 row). Design doc section 9 ("Knightly orders and faiths": sworn where the company of arms is hired; founded in history by a ruler or a recorded hero, usually after a great war or to guard something, a pass, a border, a holy place; reach follows the founding story; a seat of its own; orders can outlive their realm; each people's own form; a road to the ruler) and section 5 ("Rare happenings"; the decisions of November 24 to December 1). **Base: FA-03a as built and merged** (`docs/specs/fa-03a-guild-followups.md` r2 on `fa-03-guilds.md` r3): generator 0.38.0, schema 18, history report format v19, event kinds 1 to 135, 152 streams, browser groups 0 to 11, marker glyphs to 25, `faction.kind` 1 and 2, `site.kind` to 8, `site.ending` to 8, `faction.status` to 3, `faction.ending` to 2, `figure.role` to 9.
 
-This sub-stage gives generator **0.39.0**, schema **19** (codes only, no DDL: `faction.kind` 3, `faction.status` 4 and 5, `faction.ending` 3, `site.kind` 9, `site.ending` 9, relation keys `sworn` and `serves`, the key `chapter` widened to orders), history report format **v20**, event kinds **136 to 141** (catalogue rows), streams **153 to 158**, marker glyph **26**, no new browser group (orders join group 11 `factions`), no new figure role, and one new subsystem, `orders` (tuning id `history.orders`; no new data kind: the people's forms are a culture field). The numbers are the next free ones at 0.38.0; the lead fixes them at merge (FA-00 4.3).
+This sub-stage gives generator **0.39.0**, schema **19** (codes only, no DDL: `faction.kind` 3, `faction.subkind` 1 to 6 under kind 3, `faction.status` 4 and 5, `faction.ending` 3, `site.kind` 9, `site.ending` 9, relation keys `sworn` and `serves`, the key `chapter` widened to orders), history report format **v20**, event kinds **136 to 141** (catalogue rows), streams **153 to 158**, marker glyph **26**, no new browser group (orders join group 11 `factions`), no new figure role, and one new subsystem, `orders` (tuning id `history.orders`; no new data kind: the people's forms are a culture field). The numbers are the next free ones at 0.38.0; the lead fixes them at merge (FA-00 4.3).
 
 Arithmetic is int64 with `div` floor division of non-negative values; no floating point anywhere; keyed draws only; ordered containers only. Values marked *to calibrate* are interim and set by the calibration of 17.4 inside the bounds given; every other number is normative. Where the design is silent this spec takes the simpler reading and marks it **simpler**; readings the lead can rule on are listed in 24, questions for Paul in 25. The spec is implementable with every recommendation of 25 as written.
+
+**What changed from r1.** (1) A hero's own deed is an occasion (lead decision): a sixth charge, 6 `hunt`, founded when a realm's hero or champion slays a monster (kind 88) inside the founding window, by that slayer (2.1, 2.2, 4.1 to 4.3, 5.1, 11.3 to 11.5, 12, 13, 14.1, 14.2, 16 item 16, 19). Still schema 19, generator 0.39.0, no new stream, kind or table. (2) Targets: OR3 is tuned first through `found_permille.hunt`; OR5's pass line is restated to 5% and a hunt line added; OR1 counts hunt orders (17.1, 17.4). (3) `order_seat_taken` leaves the rarity census and is reported (17.2). (4) The lead rulings L-O1 to L-O8 and the integration readings of `docs/reviews/fa-04-integration-notes.md` (with the engineer's readings I-1 to I-22 and spec defects D-1 to D-6 of `fa-04-impl-notes.md`) are written into the sections they concern, and 11.3 holds the calibrated values of `docs/reviews/fa-04-calibration.md` as the current values, to be re-tuned once after this change.
 
 ## 0. Contents
 
@@ -22,7 +24,7 @@ Arithmetic is int64 with `div` floor division of non-negative values; no floatin
 
 Terms of FA-03 1 and FA-03a 1 hold: D, `chance_pm`, L, Q4, E, live, standing, visible, cap(c), most populous, `quiet_events_left`. In addition:
 
-- **Order** o: a `faction` row of kind 3. Its **charge** ch(o) = `faction.subkind`, 1 to 5 (2.1). Its founding realm `civ`(o); its god `god`(o) (charge 3 only, else 0).
+- **Order** o: a `faction` row of kind 3. Its **charge** ch(o) = `faction.subkind`, 1 to 6 (2.1). Its founding realm `civ`(o); its god `god`(o) (charge 3 only, else 0).
 - **Served realm** S(o, Y): the civilization b of o's `serves` row in force at Y; 0 none. o is **serving** when S(o) = `civ`(o), **in exile** when S(o) is another realm, **keeping watch** when S(o) = 0 and o has not ended, **ended** after its ending event.
 - **Seat** H(o): o's open site of kind 9 (5); at most one. A **town seat** has `site.settlement` != 0; a **wild seat** has settlement 0. `faction.seat` is the first seat.
 - **Master** M(o, Y): the figure named as `founder` by o's 136 or as `figure` by o's latest 140 at or before Y, while that figure is alive at Y (`FigureView::brief(f).alive`); 0 otherwise. Derived from events; not stored.
@@ -40,23 +42,28 @@ Design 9: an order is sworn to a realm, a god or a cause, and is founded after a
 
 | ch | Word | Founded on (occasion, 4.1) | Oath: the `sworn` row's b | Seat (5) | Founders, in order (fit codes 2.2) |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `border` | the end of a great war in which the realm was a principal | the realm (type 3) | a town of the realm in a region the war fought over, else its capital | ruler |
-| 2 | `pass` | a battle won by the realm at a pass in a region it holds | the seat itself (type 9) | a wild fortress at the pass | hero, ruler |
+| 1 | `border` | the end of a great war in which the realm was a principal | the realm (type 3) | a town of the realm in a region the war fought over, else its capital | hero, champion, ruler |
+| 2 | `pass` | a battle won by the realm at a pass in a region it holds | the seat itself (type 9) | a wild fortress in the pass's region | hero, ruler |
 | 3 | `holy` | a champion raised for the realm (102), a sacred mark for it (104, `profane` 0), or a faith taken up (107) | the god (type 2) | the town of the shrine or temple, else the capital | champion, hero, ruler |
 | 4 | `horror` | a horror sealed by the realm at a hold's gate (95) or under a warren (99) | the lair beneath (type 9) | the sealed town | hero, ruler |
-| 5 | `relic` | an artifact of class 3 regalia or 4 relic made for the realm (111) | the artifact (type 10) | the capital | ruler, champion |
+| 5 | `relic` | an artifact of class 3 regalia or 4 relic made for the realm (111) | the artifact (type 10) | the capital | hero, champion, ruler |
+| 6 | `hunt` | a monster slain by the realm's hero or champion (88 `monster_slain_by_hero`) | the realm (type 3): "sworn to the realm, to hunt what preys on it" | the capital, else the most populous free town | the slayer only: hero, champion |
 
-The founder lists are tuning (11.3); a list holds fit words 0 to 2, 1 to 3 of them, distinct. Every order also **serves** its founding realm from its founding (the `serves` row), whatever its oath: "most orders belong to one realm" (design 9).
+The founder lists are tuning (11.3); a list holds fit words 0 to 2, 1 to 3 of them, distinct; the list of charge 6 holds only `hero` and `champion` (11.3). The lists above are the current shipped values (the calibration of r1 put the hero first for border and relic).
+
+**Why a sixth charge for the hunt** (and not a second occasion row of charge 1): every rule that ties a charge to its occasion stays a one-to-one table (4.1, O7); the hunt order's founder is fixed by the occasion, which no other charge has; a realm's border order (the most common) would otherwise block a hunt order by the one-order-per-charge rule of 4.2; the report, the census and the names keep one word and one emblem list per charge; and the border's foe and war have no meaning for a hunt. Every order also **serves** its founding realm from its founding (the `serves` row), whatever its oath: "most orders belong to one realm" (design 9).
 
 ### 2.2 Founders (fit codes, the value `fit` of kind 136)
 
 | fit | Word | Candidate for realm c | Who becomes the founder |
 | --- | --- | --- | --- |
-| 0 | `ruler` | always (every live realm has a reign; a realm with no reign is skipped) | `FigureView::ruler_figure(c)` when the reign is recorded; else the reign is recorded by this deed with the id `next_figure_id()` (3.2, `found_order`) |
-| 1 | `hero` | `FigureView::hero_of(c).figure` != 0, its `standing` status 1, not `bearer_corrupted`, and not M(o') of any order o' not ended | that hero |
+| 0 | `ruler` | c has a reign whose start is at or before Y (`reign_brief(c).start <= Y`; L-O8: in a quiet step a reign begun later in the step would give the founder an office after its 136); a realm with no begun reign is skipped | `FigureView::ruler_figure(c)` when the reign is recorded; else the reign is recorded by this deed with the id `next_figure_id()` (3.2, `found_order`) |
+| 1 | `hero` | `FiguresSubsystem::realm_hero(c)` != 0 (the realm's hero proper, role 4; L-O6: not `FigureView::hero_of`, which gives a living champion first, P5-08 PN5), its `standing` status 1, not `bearer_corrupted`, and not M(o') of any order o' not ended | that hero |
 | 2 | `champion` | `FigureView::champion_of(c)` != 0, status 1, and not M(o') of any order o' not ended | that champion |
 
-The founder is the first candidate of the charge's list that exists. Every order therefore has a recorded figure as founder, and no founder of record is needed (figure role 9 is not used here; reading O-R2). A ruler who founds an order enters the record by that deed, as a ruler who casts out a relic does (P5-11a 5.4).
+The founder is the first candidate of the charge's list that exists.
+
+**Charge 6.** The only possible founder is the entry's slayer H, the 88's `hero` participant (which may be the realm's champion, since a champion hunts ahead of the hero, P5-08). H is a fit 1 candidate when `hero` is in `founders.hunt` and H = `realm_hero(c)`, a fit 2 candidate when `champion` is in the list and H = `champion_of(c)`; in both cases H must pass that row's other tests at the pass (alive by `brief`, status 1, not corrupted, not a master of an order not ended). A slayer who died, was exiled or was corrupted later in the step founds nothing. No ruler founds a hunt order. Every order therefore has a recorded figure as founder, and no founder of record is needed (figure role 9 is not used here; reading O-R2). A ruler who founds an order enters the record by that deed, as a ruler who casts out a relic does (P5-11a 5.4).
 
 ### 2.3 Each people's own form
 
@@ -118,10 +125,11 @@ const OrdersTuning& tuning() const; const OrdersStats& stats() const;
 `stages/history.cpp` constructs it after the guilds and sets each pointer to the stage's subsystem. A founding or a fate with `enabled` 1 and a required pointer null is fatal (`history: orders: ... is not set`).
 
 **`FiguresSubsystem`** (amends P5-06 7.1, P5-11a 5.4):
-- `void found_order(StepContext&, std::int64_t figure, std::int64_t civ, std::int64_t event)` (new): for fit 0 only. When civ's reign is recorded, `figure` must be its figure (fatal otherwise) and the deed `order` is added to it; when it is not, `figure` must be `next_figure_id()` and the reign is recorded by the deed with `start_event` = `event` (the 136), exactly as `cast_out` records a ruler (P5-11a 5.4), with no epithet. Fatal when civ has no reign or has ended. The deed key `order` is appended to `figure_deed_keys()`.
+- `void found_order(StepContext&, std::int64_t figure, std::int64_t civ, std::int64_t event)` (new): for fit 0 only. When civ's reign is recorded, `figure` must be its figure (fatal otherwise) and the deed `order` is added to it; when it is not, `figure` must be `next_figure_id()` and the reign is recorded by the deed with `start_event` = `event` (the 136), exactly as `cast_out` records a ruler (P5-11a 5.4), with no epithet, and names it whatever the figures tuning's `name_rulers` (the deed always records). Fatal when civ has no reign or has ended. The deed key `order` is appended to `figure_deed_keys()` (deed 14, counted in the reign's tally) and not to the epithet data's enumeration, so no epithet uses it.
 - `std::int64_t figure_death_event(std::int64_t figure) const` (new; the figure's `death_event`, 0 alive or unknown).
+- `std::int64_t realm_hero(std::int64_t civ) const` (new; the realm's living hero of role 4, 0 none; L-O6). Used by 2.2 fit 1 and by 8's hero candidate.
 - `champion_of`, `hero_of`, `ruler_figure`, `standing`, `brief`, `next_figure_id`: unchanged.
-- Kind 136 is **not** added to P5-06 6.4 rule 3's deed list (the seam records the ruler at once; reading O-R3).
+- Kind 136 **joins** the deed list of P5-11b L-B6 and of the V13 check (L-O7; replaces reading O-R3 of r1): a ruler recorded by `found_order`, whose `start_event` is a 136, dies citing its realm's founding, not the 136, and no death may cite a 136.
 
 **`PantheonSubsystem`** (amends FA-03 3.2):
 - `add_faction_seam` accepts kind **3** (fatal unless `row.id == next_faction_id()` and `row.kind` is 2 or 3).
@@ -151,8 +159,9 @@ For each new event e, in ascending id, the entries (e, c, ch):
 | 3 | 102 `divine_champion`, 104 `divine_mark` with `profane` 0, 107 `cult_adopted` | its `civilization` | the god (`actor` of 102 and 104, `god` of 107); the site (104's `site`, 107's `site` when present; 0 for 102) |
 | 4 | 95 `deep_sealed`, 99 `warren_sealed` | its `civilization` | the `lair`, the event's settlement |
 | 5 | 111 `artifact_made` whose artifact has `artifact_class` 3 or 4 | its `civilization` | the artifact |
+| 6 | 88 `monster_slain_by_hero` | its `slayer` | the slayer H (its `hero`), the monster (its `monster`) |
 
-Only events with year >= Y_open are entries.
+Only events with year >= Y_open are entries. A kind 88 gives no entry of another charge, so the key (e, c, 6) of stream 153 is distinct from every other entry's key.
 
 ### 4.2 The founding test (step 8; each entry in list order)
 
@@ -165,6 +174,7 @@ skip if an order not ended with charge ch already serves c
 skip (ch 3) if an order not ended is sworn to that god and serves c
 skip (ch 4) if an order is sworn to that lair; (ch 5) if an order is sworn to that artifact
 F = the first candidate of founders(ch) (2.2) for c;  skip if none           // no draw
+    (ch 6: the slayer H only, by 2.2's paragraph "Charge 6")
 P = the seat place (5.1);                              skip if none           // no draw
 skip if Q4 and quiet_events_left(c) = 0                                        // no draw
 p = found_permille[ch]
@@ -173,20 +183,22 @@ if chance_pm(D(hist.orders.found; e, c, ch), p): found(ch, F, c, P, the entry)
 
 The draw is per occasion, not per year: a quiet step does not scale p (an occasion is an event). (e, c, ch) is unique per world and each entry is drawn at most once, since each event is scanned once.
 
+The caps and the one-order-per-charge rule are judged at a founding only (L-O3): an exile (6.1) may give a host a third order, or a second of one charge, and no rule forbids it.
+
 ### 4.3 found(ch, F, c, P, entry): the writes, in this order
 
 1. o = `pantheon.next_faction_id()`; h = `monsters.next_site_id()` (when the seat is new, always at a founding); for fit 0 with no recorded reign, f = `figures.next_figure_id()`, else f = F's figure.
 2. Names (4.6): the order's name and emblem, then the seat's name.
-3. Append **`order_founded`** (136): year Y; region the seat's region; settlement the seat's settlement (0 for a wild seat); participants `order` o, `founder` f, `civilization` c, `site` h, `god` (ch 3), `charge` (the shrine or temple of ch 3 when the entry has one; the lair of ch 4), `artifact` (ch 5), `foe` (ch 1, when not 0); values `charge` ch, `fit`, `record` 0 (1 for 4.4), `telling` = o mod 3; causes: e.
+3. Append **`order_founded`** (136): year Y; region the seat's region; settlement the seat's settlement (0 for a wild seat); participants `order` o, `founder` f, `civilization` c, `site` h, `god` (ch 3), `guarded` (the shrine or temple of ch 3 when the entry has one; the lair of ch 4; role 6, named `guarded` by L-O1 since a role and a value may not share the key `charge`), `artifact` (ch 5), `foe` (ch 1, when not 0), `monster` (ch 6, the monster slain); values `charge` ch, `fit`, `record` 0 (1 for 4.4), `telling` = o mod 3; causes: e.
 4. fit 0: `figures.found_order(ctx, f, c, the 136)`.
 5. `monsters.open_site`: id h, kind 9, the seat's name, region, cell, settlement, `founder_civ` c, origin Y and the 136.
 6. `pantheon.add_faction_seam`: id o, the name, kind 3, `subkind` ch, civ c, god (ch 3, else 0), founder f, seat h, `founded_year` Y, `founding_event` the 136, ending 0, status 1.
-7. Open `sworn`(o, target) and `serves`(o, c), both with the 136. The target: c (ch 1), h (ch 2), the god (ch 3), the lair (ch 4), the artifact (ch 5).
+7. Open `sworn`(o, target) and `serves`(o, c), both with the 136. The target: c (ch 1 and 6), h (ch 2), the god (ch 3), the lair (ch 4), the artifact (ch 5).
 8. `masters_[o]` = f; H(o) = h.
 
 ### 4.4 The record founding (step 8, after the entries; no draw)
 
-At the first T4 or Q4 pass with Y >= Y_close in which the world has founded no order: c = the live visible civilization with a standing visible capital whose population (sum of its standing visible settlements) is largest, then smallest id; none: wait. Then found(1, the ruler of c, c, P, entry) with w = c's ended war as a principal with the largest `end_event` (0 none), the seat by 5.1 for ch 1 (with w = 0: cap(c) when free), value `record` 1, cause: w's `end_event`, else c's founding event. Q4's budget applies (wait when it is 0). In T6 of E - 1 the record founding runs too when none was made, so every world with a live realm ends with at least one order (16 item 1). (Q-FA-04-4.)
+At the first T4 or Q4 pass with Y >= Y_close in which the world has founded no order: c = among the live visible civilizations with a standing visible capital and a reign begun by Y (2.2 fit 0; integration reading 1: a realm without a begun reign is no candidate), the one whose population (sum of its standing visible settlements) is largest, then smallest id; none: wait. Then found(1, the ruler of c, c, P, entry) with w = c's ended war as a principal with the largest `end_event` (0 none; its other principal is the 136's `foe`), the seat by 5.1's whole chain for ch 1 (with w = 0 there is no region to try: cap(c) when free, else the most populous free town of c; integration reading 2), value `record` 1, cause: w's `end_event`, else c's founding event. Q4's budget applies (wait when it is 0). In T6 of E - 1 the record founding runs too when none was made, so every world with a live realm ends with at least one order (16 item 1). (Q-FA-04-4.)
 
 ### 4.5 Caps
 
@@ -196,7 +208,7 @@ At the first T4 or Q4 pass with Y >= Y_close in which the world has founded no o
 
 Forms: for ch 3 the founding culture's `naming.order_holy_forms`, else its `naming.order_forms`; absent or empty, the tuning's `default_holy_forms` or `default_forms` (11.3, 11.4). Slots: `{emblem}` (an emblem of `emblems.<charge word>`), `{place}` (the seat's settlement name, or for a wild seat the region's name now through `RenamingSubsystem::name_now`), `{god}` (the god's name; holy forms only). The loop, the word-repeat test, the " of " / " at " fallback, the Roman numerals and the fatal message are FA-03 4.6 with FA-03a 1.6 item 2, with stream 154 and keys (o, t, 0) for the form and (o, t, 1) for the emblem, t = 0 .. 15. The order's emblem is the accepted attempt's emblem, drawn even when the form has no `{emblem}` slot. Fatal text: `history: orders: no name for order <o>`.
 
-Seats: the culture's `naming.order_seat_forms`, else `default_seat_forms`, slots `{emblem}` (the order's emblem) and `{place}`; stream 155, keys (h, t, 0); the same fallbacks; fatal text `history: orders: no name for seat <h>`. Rebuilt and exiled seats are named the same way with their own site ids.
+Seats: the culture's `naming.order_seat_forms`, else `default_seat_forms`, slots `{emblem}` (the order's emblem) and `{place}`; stream 155, keys (h, t, 0); the same fallbacks; fatal text `history: orders: no name for seat <h>`. Rebuilt and exiled seats are named the same way with their own site ids and the order's founding culture's seat forms (I-19). The test seam's culture forms are keyed by culture key (`OrderCultureForms::culture`) and mapped to culture ids at the first pass (I-20). Charge 6 uses `order_forms` (or `default_forms`) and `emblems.hunt`.
 
 ## 5. Seats
 
@@ -205,10 +217,11 @@ Seats: the culture's `naming.order_seat_forms`, else `default_seat_forms`, slots
 | ch | P |
 | --- | --- |
 | 1 | over the regions of `w.fought` in ascending id, the first whose owner is c and that holds a free town of c: the most populous free town of c in it; else cap(c) when it is a free town; else the most populous free town of c; else none |
-| 2 | a wild seat in the battle's region r, which must be owned by c (else none): the pass's col cell (`pass.col_x`, `col_y`, read from the geography the conflict reads for `pass_defense`) when that cell lies in r and is free under P5-02 6.6.1's taken test and is farther than `seat_spacing` (Chebyshev) from every open kind 9 site; else `height_cell(ctx, r, the cells of the open kind 9 sites, seat_spacing)`; else none |
+| 2 | a wild seat in the battle's region r, which must be owned by c (else none): `height_cell(ctx, r, the cells of the open kind 9 sites, seat_spacing)`; else none (L-O5: history holds no `pass` table, so the pass's col cell is not read) |
 | 3 | the settlement of the entry's site when it is not 0, owned by c and a free town; else cap(c) when it is a free town; else none |
 | 4 | the entry's settlement when it is standing, visible, owned by c and a free town; else none |
 | 5 | cap(c) when it is a free town; else the most populous free town of c; else none |
+| 6 | as 5 |
 
 A town seat stands on its settlement's cell (as temples and guild houses do), region the settlement's region. "Free town" (1) keeps at most one open order seat per settlement.
 
@@ -290,10 +303,10 @@ No draw. At most one 137 per order and war, so a long war near a seat gives one 
 
 ## 8. Masters (step 6)
 
-For each order o not ended and not keeping watch, ascending, with served realm s, whose master is dead (`masters_[o]` is not alive by `brief`) or was exiled (`standing` status 2):
+For each order o not ended and not keeping watch, ascending, with served realm s, whose master is dead (`masters_[o]` is 0 or not alive by `brief`) or was exiled (alive with `standing` status 2):
 
 ```
-C = in this order: champion_of(s) (ch 3 only), then the hero of s (2.2's fit 1 test);
+C = in this order: champion_of(s) (ch 3 only), then realm_hero(s) (2.2's fit 1 test);
     a figure that is M(o') of an order o' not ended is no candidate
 skip if C is empty                                                             // no draw
 skip if Q4 and quiet_events_left(s) = 0
@@ -354,7 +367,7 @@ FA-00 3.4 assigns no item to FA-04 by name. Taken here:
 
 | # | Stream | Key (a, b, k) | Year | Drawn |
 | --- | --- | --- | --- | --- |
-| 153 | `hist.orders.found` | (e, c, ch) | Y | once per occasion entry that passes 4.2's tests (4.2) |
+| 153 | `hist.orders.found` | (e, c, ch), ch 1 to 6 | Y | once per occasion entry that passes 4.2's tests (4.2); a hunt entry is keyed (the 88, its slayer, 6) |
 | 154 | `hist.orders.name` | (o, t, 0), (o, t, 1) | Y | at the founding, t = 0 .. 15 as needed (4.6) |
 | 155 | `hist.orders.seat_name` | (h, t, 0) | Y | per seat, h its site id (4.6) |
 | 156 | `hist.orders.fate` | (o, x, 0) | Y | once per order whose served realm fell, when more than the end is possible (6.1) |
@@ -369,35 +382,35 @@ No new data kind. Culture field (11.4) and tuning (11.3) only. `p3_data_referenc
 
 ### 11.3 `history.orders` (new fixed id of kind `history`; `game/data/history/orders.toml` and both fixture roots)
 
-Every field required unless marked optional. "Default" is the code default of a hand-made tuning; with `enabled` 0 nothing happens (I0, 16 item 14).
+Every field required unless marked optional. "Default" is the code default of a hand-made tuning; with `enabled` 0 nothing happens (I0, 16 item 14). The "Shipped" column holds the values of the r1 calibration (`docs/reviews/fa-04-calibration.md`), which are the current values; every value marked *to calibrate* is tuned once more after r2 (17.4).
 
 | Field | Type | Shipped | Default | Rule |
 | --- | --- | --- | --- | --- |
 | `enabled` | int(0, 1) | 1 | 0 | all |
 | `open_permille`, `close_permille` | int(0, 1000), open < close | 200, 800 (Paul's guild windows, Q-FA-03-7; Q-FA-04-5) | 0, 1000 | 4.2, 4.4 |
-| `great_war_battles` | int(1, 1000) | 4 *to calibrate*, 3 to 8 | 1 | 1 |
-| `great_war_years` | int(1, 10000) | 25 *to calibrate*, 15 to 60 | 1 | 1 |
-| `found_permille` | record {border, pass, holy, horror, relic} int(0, 1000) | 120, 60, 60, 600, 250 *to calibrate* | all 0 | 4.2 |
-| `founders` | record {border, pass, holy, horror, relic}, each a list of 1 to 3 distinct words of `ruler`, `hero`, `champion` | as 2.1 | all [`ruler`] | 2.2 |
+| `great_war_battles` | int(1, 1000) | 3 *to calibrate*, 3 to 8 | 1 | 1 |
+| `great_war_years` | int(1, 10000) | 40 *to calibrate*, 15 to 60 | 1 | 1 |
+| `found_permille` | record {border, pass, holy, horror, relic, hunt} int(0, 1000) | 450, 1000, 400, 1000, 600, **900** (hunt interim) *to calibrate* | all 0 | 4.2 |
+| `founders` | record {border, pass, holy, horror, relic, hunt}, each a list of 1 to 3 distinct words of `ruler`, `hero`, `champion`; `hunt` 1 or 2 words of `hero`, `champion` | as 2.1: border [`hero`, `champion`, `ruler`], pass [`hero`, `ruler`], holy [`champion`, `hero`, `ruler`], horror [`hero`, `ruler`], relic [`hero`, `champion`, `ruler`], hunt [`hero`, `champion`] | all [`ruler`], hunt [`hero`] | 2.2 |
 | `realm_orders_max` | int(1, 8) | 2 | 1 | 4.2 |
 | `world_orders_max` | int(1, 64) | 12 | 1 | 4.2 |
 | `seat_spacing` | int(0, 200) | 30 (as towers, P5-04a) | 0 | 5.1 |
-| `fate` | record {watch, exile, end} int(0, 1000) | 400, 400, 200 *to calibrate* | 0, 0, 1000 | 6.1 |
+| `fate` | record {watch, exile, end} int(0, 1000) | 600, 300, 100 *to calibrate* | 0, 0, 1000 | 6.1 |
 | `master_permille` | int(0, 1000) | 100 *to calibrate* | 0 | 8 |
-| `chapter_permille` | int(0, 1000) | 10 *to calibrate* | 0 | 9.1 |
+| `chapter_permille` | int(0, 1000) | 5 *to calibrate* | 0 | 9.1 |
 | `chapter_max` | int(0, 16) | 3 | 0 | 9.1 |
-| `emblems` | record {border, pass, holy, horror, relic}, each a list of 4 to 32 strings | 11.5 | none (required) | 4.6 |
+| `emblems` | record {border, pass, holy, horror, relic, hunt}, each a list of 4 to 32 strings | 11.5 | none (required) | 4.6 |
 | `default_forms`, `default_holy_forms`, `default_seat_forms` | lists of 1 to 9 strings | 11.5 | none (required) | 4.6 |
 
-Data checks (P3-01's form, messages exact): `orders_window`: `orders open_permille <a> is not below close_permille <b>`; `orders_founder`: `orders founders <charge> word <w> is unknown` (also for a repeated word); `orders_form_emblem`: `orders default form "<form>" has no {emblem}` (each of `default_forms` and `default_seat_forms`); `orders_form_god`: `orders default holy form "<form>" has no {god}`; `orders_fate`: `orders fate end is 0` (when `enabled` is 1; O-R6). Forms follow FA-03 10.2's grammar with the slots `{emblem}`, `{place}`, `{god}` (`{god}` only in holy forms), each at most once.
+Data checks (P3-01's form, messages exact): `orders_window`: `orders open_permille <a> is not below close_permille <b>`; `orders_founder`: `orders founders <charge> word <w> is unknown` (also for a repeated word, and for `ruler` in `founders.hunt`); `orders_form_emblem`: `orders default form "<form>" has no {emblem}` (each of `default_forms` and `default_seat_forms`); `orders_form_god`: `orders default holy form "<form>" has no {god}`; `orders_fate`: `orders fate end is 0` (when `enabled` is 1; O-R6). Forms follow FA-03 10.2's grammar with the slots `{emblem}`, `{place}`, `{god}` (`{god}` only in holy forms), each at most once.
 
-**Fixture tunings** (in memory and under `worldgen/tests/data/orders/`, written by the reference's `fixtures` command): **`orders-small`**: shipped with `open_permille` 50, `close_permille` 900, `great_war_battles` 1, `great_war_years` 1, every `found_permille` 500, `master_permille` 500, `chapter_permille` 300, `world_orders_max` 24, so that every charge, fate, master and chapter path occurs in a 512 world; **`orders-forced`**: `orders-small` with every `found_permille` 1000 and `fate` {watch 1000, exile 1000, end 1}; **`zero`**: shipped with `enabled` 0.
+**Fixture tunings** (in memory and under `worldgen/tests/data/orders/`, written by the reference's `fixtures` command): **`orders-small`**: shipped with `open_permille` 50, `close_permille` 900, `great_war_battles` 1, `great_war_years` 1, every `found_permille` 500 (`hunt` included), `master_permille` 500, `chapter_permille` 300, `world_orders_max` 24, so that every charge, fate, master and chapter path occurs in a 512 world; **`orders-forced`**: `orders-small` with every `found_permille` 1000 and `fate` {watch 1000, exile 1000, end 1}; **`zero`**: shipped with `enabled` 0.
 
 ### 11.4 Culture fields (optional; `naming`)
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `order_forms` | list of 0 to 9 strings, each with `{emblem}` | names of orders of charges 1, 2, 4 and 5 |
+| `order_forms` | list of 0 to 9 strings, each with `{emblem}` | names of orders of charges 1, 2, 4, 5 and 6 |
 | `order_holy_forms` | list of 0 to 9 strings, each with `{god}` | names of orders of charge 3 |
 | `order_seat_forms` | list of 0 to 9 strings, each with `{emblem}` | seat names |
 
@@ -416,7 +429,7 @@ Absent or empty: the tuning's defaults. Checks: `culture <key> order form "<form
 
 Tuning defaults: `default_forms` = `The Order of the {emblem}`, `The Sworn of the {emblem}`; `default_holy_forms` = `The Order of {god}`; `default_seat_forms` = `The Hall of the {emblem}`, `{emblem} Keep`.
 
-Emblems (twelve each): border `Grey Tower`, `Iron Gate`, `Long Wall`, `Red Rampart`, `Watchfire`, `Shield Wall`, `Broken Lance`, `Silver Bastion`, `Last Stand`, `Stone March`, `High Beacon`, `Sable Hound`; pass `Cold Col`, `High Road`, `Narrow Way`, `Eagle Gate`, `Snow Crown`, `Stone Stair`, `Windward Path`, `Hidden Saddle`, `Grey Notch`, `Iron Pass`, `White Ridge`, `Mountain Door`; holy `Sacred Flame`, `White Lamp`, `Golden Bell`, `Seventh Seal`, `Open Hand`, `Holy Spring`, `Silver Chalice`, `Morning Hymn`, `Blessed Shield`, `Bright Altar`, `Kneeling Knight`, `Pilgrim Staff`; horror `Sealed Gate`, `Deep Watch`, `Iron Seal`, `Last Door`, `Black Chain`, `Unsleeping Eye`, `Buried Dark`, `Stone Ward`, `Barred Deep`, `Silent Lock`, `Ninth Bolt`, `Long Vigil`; relic `Kept Flame`, `Golden Key`, `Hidden Crown`, `Silver Casket`, `Holy Relic`, `Ancient Oath`, `Sleeping King`, `Guarded Hoard`, `Bright Gem`, `First Blade`, `Old Charter`, `Faithful Hand`.
+Emblems (twelve each): border `Grey Tower`, `Iron Gate`, `Long Wall`, `Red Rampart`, `Watchfire`, `Shield Wall`, `Broken Lance`, `Silver Bastion`, `Last Stand`, `Stone March`, `High Beacon`, `Sable Hound`; pass `Cold Col`, `High Road`, `Narrow Way`, `Eagle Gate`, `Snow Crown`, `Stone Stair`, `Windward Path`, `Hidden Saddle`, `Grey Notch`, `Iron Pass`, `White Ridge`, `Mountain Door`; holy `Sacred Flame`, `White Lamp`, `Golden Bell`, `Seventh Seal`, `Open Hand`, `Holy Spring`, `Silver Chalice`, `Morning Hymn`, `Blessed Shield`, `Bright Altar`, `Kneeling Knight`, `Pilgrim Staff`; horror `Sealed Gate`, `Deep Watch`, `Iron Seal`, `Last Door`, `Black Chain`, `Unsleeping Eye`, `Buried Dark`, `Stone Ward`, `Barred Deep`, `Silent Lock`, `Ninth Bolt`, `Long Vigil`; relic `Kept Flame`, `Golden Key`, `Hidden Crown`, `Silver Casket`, `Holy Relic`, `Ancient Oath`, `Sleeping King`, `Guarded Hoard`, `Bright Gem`, `First Blade`, `Old Charter`, `Faithful Hand`; hunt `Hunting Horn`, `Black Arrow`, `Slain Wyrm`, `Broken Fang`, `Red Spear`, `Silver Boar`, `Grey Falcon`, `Long Bow`, `Watchful Hound`, `Iron Snare`, `Burning Lair`, `Wolfsbane`. (The fixture roots and the test seam's tuning gain the same `hunt` lists.)
 
 ## 12. Event kinds and templates
 
@@ -424,7 +437,7 @@ Emblems (twelve each): border `Grey Tower`, `Iron Gate`, `Long Wall`, `Red Rampa
 
 | id | key | region | settlement | roles (seq: role, type, min-max) | values (seq: key, range) |
 | --- | --- | --- | --- | --- | --- |
-| 136 | `order_founded` | 1 | 2 | 1 `order` faction 1-1; 2 `founder` figure 1-1; 3 `civilization` civ 1-1; 4 `site` site 1-1; 5 `god` god 0-1; 6 `charge` site 0-1; 7 `artifact` artifact 0-1; 8 `foe` civ 0-1 | 1 `charge` 1-5; 2 `fit` 0-2; 3 `record` 0-1; 4 `telling` 0-2 |
+| 136 | `order_founded` | 1 | 2 | 1 `order` faction 1-1; 2 `founder` figure 1-1; 3 `civilization` civ 1-1; 4 `site` site 1-1; 5 `god` god 0-1; 6 `guarded` site 0-1 (L-O1); 7 `artifact` artifact 0-1; 8 `foe` civ 0-1; 9 `monster` monster 0-1 (r2) | 1 `charge` 1-6; 2 `fit` 0-2; 3 `record` 0-1; 4 `telling` 0-2 |
 | 137 | `order_fought` | 1 | 0 | 1 `order` faction 1-1; 2 `civilization` civ 1-1; 3 `enemy` civ 1-1; 4 `master` figure 0-1 | 1 `won` 0-1; 2 `at_seat` 0-1; 3 `telling` 0-2 |
 | 138 | `order_seat_lost` | 1 | 2 | 1 `order` faction 1-1; 2 `civilization` civ 1-1; 3 `former` site 1-1; 4 `site` site 0-1; 5 `taker` civ 0-1 | 1 `how` 0-2; 2 `outcome` 0-1; 3 `telling` 0-2 |
 | 139 | `order_bereft` | 1 | 2 | 1 `order` faction 1-1; 2 `civilization` civ 1-1; 3 `former` site 1-1; 4 `host` civ 0-1; 5 `site` site 0-1 | 1 `outcome` 0-2; 2 `telling` 0-2 |
@@ -439,27 +452,27 @@ Settlement flag 2 means the event's settlement may be 0 (a wild seat), as kind 9
 
 | Kind | Sal. | Summary? | Template |
 | --- | --- | --- | --- |
-| 136 | 60 | yes | `{record?At the close of an age of wars, \|}{charge?\|After the long war, \|Where its people had held the pass, \|Hallowed by the favour of its god, \|Above the sealed deep, \|To keep a treasure of the realm, }{founder} of {civilization}{civilization:under} founded {order}{charge?\|, sworn to the realm\|, sworn to hold the pass\|, sworn to {god:all}\|, sworn to keep the horror bound\|, sworn to guard {artifact:all}}, {telling?with its seat at\|raising its hall at\|and raised} {site}.` |
-| 137 | 15 | no | `{order} {won?fought beside\|stood in vain with} {civilization} against {enemy}{master:all}{at_seat?, beneath the walls of its seat\|}.` |
-| 138 | 45 | yes | `{order} lost {former}{how? to ruin\| to the enemy\| with its land}{taker:all}{outcome?, and was disbanded\|, and raised a new seat at {site:all}}.` |
-| 139 | 55 | yes | `When {civilization} fell, {order} {outcome?kept its watch at {former}\|went into exile with {host:all}\|was disbanded}.` |
+| 136 | 60 | yes | `{record?At the close of an age of wars, \|}{charge?\|\|where its people had held the pass, \|hallowed by the favour of its god, \|above the sealed deep, \|to keep a treasure of the realm, \|}{founder} of {civilization} founded {order}{charge?\|, sworn to the realm\|, sworn to hold the pass\|, sworn to \|, sworn to keep the horror bound\|, sworn to guard \|, sworn to hunt what preys on the realm, having slain }{god:all}{artifact:all}{monster:all}{foe:against}, {telling?with its seat at\|raising its hall at\|and raised} {site}.` |
+| 137 | 15 | no | `{order} {won?fought beside\|stood in vain with} {civilization} against {enemy}{master:under}{at_seat?, beneath the walls of its seat\|}.` |
+| 138 | 45 | yes | `{order} lost {former}{how? to ruin\| to the enemy\| with its land}{outcome?, and was disbanded\|, and raised a new seat at }{site:all}.` |
+| 139 | 55 | yes | `When {civilization} fell, {order} {outcome?kept its watch at\|left\|was disbanded at} {former}{outcome?\| for exile with \|}{host:all}.` |
 | 140 | 25 | no | `{@causes:figure_died=the death of its master,fell_in_battle=the fall of its master,hero_slain=the fall of its master\|After \|, }{figure} {fit?the hero\|the champion} took up the mastery of {order}.` |
 | 141 | 20 | no | `{order} {telling?opened a chapter house in\|was welcomed in\|came to} {settlement} of {civilization}, where {god} was worshipped.` |
 
-(The two-word `outcome` choice of 138 renders word 1 for value 1, disbanded. The engineer confirms that the renderer accepts a role inside a choice word, as `{god:all}` in 136 and `{site:all}` in 138; where it does not, the clause moves outside the choice and the role renders empty when absent. Reading O-R7.) **No dull stream**: 137 at most once per order and war; 140 and 141 are not summary candidates and not companions.
+(These are the templates as built, L-O4. The renderer refuses a role inside a choice word, so every role stands outside the choice, an optional role in the form `all`, which renders nothing when absent, and the choice words carry the spacing (reading O-R7, settled). The `charge` choices have seven words, index 0 unused. The two-word `outcome` choice of 138 renders word 1 for value 1, disbanded; the three-word `outcome` choices of 139 index from 0. The openers are lower case, since the renderer capitalises a sentence's first letter. A record founding is always of charge 1, so the border opener is empty and the war is named by its foe (`, sworn to the realm against the Kingdom of Edod`); `{civilization:under}` is dropped, since it repeated a ruler founder; 137 uses `{master:under}` (" under <master>") and 138 leaves the taker out of the text (it stays a participant and a link). Charge 6 names the monster slain; its slaying (88) stands in the chronicle just before.) **No dull stream**: 137 at most once per order and war; 140 and 141 are not summary candidates and not companions.
 
 **Summary pins** (amends FA-03a 4.2): after the pinned guild events, the floor gains P_O, each added while |P_O| < `SUMMARY_ORDER_PINNED` (6, `digest.hpp`): every 139, ascending id; every 136 with `fit` 1 or 2, ascending; every 138 with `outcome` 1, ascending. Other 136 and 138 compete by salience. No units; the budget B is unchanged and the floor counts toward it.
 
-Samples (illustrative names): `After the long war, Aldred II of the Kingdom of Harl founded the Order of the Grey Tower, sworn to the realm, with its seat at Harl March Commandery.` / `Where its people had held the pass, Thrain Wyrmbane of the Hold of Durn founded the Oath-Guard of the Cold Col, sworn to hold the pass, and raised The Cold Col Gatehall.` / `When the Kingdom of Harl fell, the Order of the Grey Tower went into exile with the Duchy of Esk.` / `When the Hold of Durn fell, the Oath-Guard of the Cold Col kept its watch at The Cold Col Gatehall.`
+Samples (illustrative names): `Aldred II of the Kingdom of Harl founded the Order of the Grey Tower, sworn to the realm against the Duchy of Esk, with its seat at Harl March Commandery.` / `Where its people had held the pass, Thrain Wyrmbane of the Hold of Durn founded the Oath-Guard of the Cold Col, sworn to hold the pass, and raised The Cold Col Gatehall.` / `Ulric of the Kingdom of Harl founded the Order of the Black Arrow, sworn to hunt what preys on the realm, having slain Grimtooth, raising its hall at Harl.` / `When the Kingdom of Harl fell, the Order of the Grey Tower left Harl March Commandery for exile with the Duchy of Esk.` / `When the Hold of Durn fell, the Oath-Guard of the Cold Col kept its watch at The Cold Col Gatehall.`
 
 ## 13. Schema 19 and reader checks
 
 ### 13.1 Schema 19 (hard rule 7)
 
 - **No DDL change.** No table or column is added; the empty world stays **55 pages**, and its bytes change (`PRAGMA user_version`, `meta.schema_version`), so `p0-worlds.txt` is re-recorded.
-- **Codes**: `faction.kind` **3** order; `faction.subkind` for kind 3 the charge 1 to 5; `faction.status` **4** in exile, **5** keeping watch (kind 3 only); `faction.ending` **3** disbanded (kind 3 only); `site.kind` **9** order seat (`settlement` its town or 0 in the wild, `founder_civ` the realm it served at the opening, `monster` 0, `origin_event` a 136, 138 or 139; `ending` 0 open, 7 abandoned by a 139 with `outcome` 1 or 2, **9** taken by a 138 whatever its outcome); `relation.kind` **`sworn`** (a = a faction of kind 3, type 7; b = a civilization 3, god 2, site 9 or artifact 10 by charge (2.1); opened by its 136; closed by the order's disbanding event, else open at E) and **`serves`** (a = a faction of kind 3, type 7; b = a civilization, type 3; opened by a 136 or a 139 with `outcome` 1; closed by a 138 with `outcome` 1 or a 139); **`chapter`** (FA-03) also admits a = a faction of kind 3, opened by a 141 and closed as 9.2 or by the disbanding event.
+- **Codes**: `faction.kind` **3** order; `faction.subkind` for kind 3 the charge 1 to 6 (6 `hunt`, r2); `faction.status` **4** in exile, **5** keeping watch (kind 3 only); `faction.ending` **3** disbanded (kind 3 only); `site.kind` **9** order seat (`settlement` its town or 0 in the wild, `founder_civ` the realm it served at the opening, `monster` 0, `origin_event` a 136, 138 or 139; `ending` 0 open, 7 abandoned by a 139 with `outcome` 1 or 2, **9** taken by a 138 whatever its outcome); `relation.kind` **`sworn`** (a = a faction of kind 3, type 7; b = a civilization 3 (charges 1 and 6), god 2, site 9 or artifact 10 by charge (2.1; the generic relation check of `digest_tables.cpp` admits `b_type` 10, D-6); opened by its 136; closed by the order's disbanding event, else open at E) and **`serves`** (a = a faction of kind 3, type 7; b = a civilization, type 3; opened by a 136 or a 139 with `outcome` 1; closed by a 138 with `outcome` 1 or a 139); **`chapter`** (FA-03) also admits a = a faction of kind 3, opened by a 141 and closed as 9.2 or by the disbanding event.
 - `SCHEMA_VERSION`, `PRAGMA user_version` and `meta.schema_version` become **19**; readers refuse 18 (`world schema version 18, this build reads 19`).
-- `docs/specs/schema.md`: section 5's row "18 -> 19 with generator 0.39.0 (FA-04): faction.kind 3 order; faction.status 4 in exile, 5 keeping watch; faction.ending 3 disbanded; site.kind 9 order seat; site.ending 9 taken; relation kinds sworn and serves; relation chapter admits orders; event kinds 136 to 141; no DDL change; the empty world stays 55 pages; readers refuse 18. Proposals 'Schema 19: knightly orders (FA-04)'"; the text on `faction` and `site`; section 6's rows of 136 to 141. The proposals entry is added by the lead at merge.
+- `docs/specs/schema.md`: section 5's row "18 -> 19 with generator 0.39.0 (FA-04): faction.kind 3 order with subkind the charge 1 to 6; faction.status 4 in exile, 5 keeping watch; faction.ending 3 disbanded; site.kind 9 order seat; site.ending 9 taken; relation kinds sworn and serves; relation chapter admits orders; event kinds 136 to 141; no DDL change; the empty world stays 55 pages; readers refuse 18. Proposals 'Schema 19: knightly orders (FA-04)'"; the text on `faction` and `site`; section 6's rows of 136 to 141. The proposals entry is added by the lead at merge.
 
 ### 13.2 Checks (one function `order_tables_problem` in `worldgen/src/history/order_checks.cpp`, called by both readers after `guild_tables_problem`, so both give the same first error; forms and message prefixes as FA-03 12.2; value ranges and role counts first by the generic checks)
 
@@ -467,13 +480,13 @@ Order: the faction rows of kind 3 in id order (O1, O2), the `sworn` rows in key 
 
 | # | Check | Reason text |
 | --- | --- | --- |
-| O1 | a faction of kind 3: subkind 1 to 5; god != 0 exactly when subkind is 3; founder the 136's `founder`; seat a kind 9 site whose `origin_event` is the `founding_event`; `founding_event` a 136 naming it as `order`, of year `founded_year`, with `charge` = subkind | `order fa<k> columns do not fit its founding` |
+| O1 | a faction of kind 3: subkind 1 to 6; god != 0 exactly when subkind is 3; founder the 136's `founder`; seat a kind 9 site whose `origin_event` is the `founding_event`; `founding_event` a 136 naming it as `order`, of year `founded_year`, with `charge` = subkind | `order fa<k> columns do not fit its founding` |
 | O2 | status 1, 3, 4 or 5; status 3 exactly when ending 3, with `ending_event` a 138 (`outcome` 1) or 139 (`outcome` 2) naming it and `ended_year` its year; else ending 0, `ended_year` NULL, `ending_event` 0. FA-03's G3 amended: kinds 1 to 3 allowed, two orders may share a subkind | `order fa<k> state does not fit its events` |
-| O3 | a `sworn` row: a a faction of kind 3, exactly one per order; `since_event` its 136; b of the type and id 2.1 gives (the 136's `civilization`, `site`, `god`, `charge` or `artifact`); open, or closed by the order's ending event | `sworn row of fa<k> does not fit its oath` |
-| O4 | a `serves` row: b_type 3; `since_event` a 136 naming a and b as `civilization`, or a 139 with `outcome` 1 naming a and b as `host`; closed only by a 139 naming a and b as `civilization` or a 138 with `outcome` 1; rows of one order never overlap | `serves row of fa<k> does not fit its events` |
-| O5 | a `chapter` row of an order: a of charge 3; `since_event` a 141 naming a and b; `until_event` as FA-03 G6 (amended for orders: or the event that opened the owner's faith, or the order's ending event) | `order chapter since_event <e> does not open it` |
-| O6 | a kind 9 site: `origin_event` a 136, 138 or 139 naming it as `site`; `settlement` that event's settlement; ending 0, or 7 with `ending_event` a 139 with `outcome` 1 or 2 naming it as `former`, or 9 with `ending_event` a 138 naming it as `former`; `ended_year` that event's year | `order seat si<id> does not fit its events` |
-| O7 | every 136: `fit` 0 with a founder of role 1, 1 with role 4, 2 with role 6, the founder's `civ` = `civilization`; `god` present exactly when `charge` is 3; `artifact` present exactly when 5; `foe` only when 1; exactly one cause | `order_founded e<id> and its order disagree` |
+| O3 | a `sworn` row: a a faction of kind 3, exactly one per order; `since_event` its 136; b of the type and id 2.1 gives (the 136's `civilization` for charges 1 and 6, `site`, `god`, `guarded` or `artifact`); open, or closed by the order's ending event | `sworn row of fa<k> does not fit its oath` |
+| O4 | a `serves` row: b_type 3; `since_event` a 136 naming a and b as `civilization`, or a 139 with `outcome` 1 naming a and b as `host`; closed only by a 139 naming a and b as `civilization` or a 138 with `outcome` 1; rows of one order never overlap, judged by event ids (`since_event <= e < until_event`), since in E - 1 the T4 and T6 passes share a year (I-9; so also O8 and O11's "in force at its year") | `serves row of fa<k> does not fit its events` |
+| O5 | a `chapter` row of an order: a of charge 3; `since_event` a 141 naming a and b; `until_event` as FA-03 G6 (amended for orders: or the event that opened the owner's faith, a `cult_founded`, `cult_adopted` or `faith_changed`, or the order's ending event; I-8) | `order chapter since_event <e> does not open it`; a bad `until_event`: `order chapter until_event <e> does not close it` |
+| O6 | a kind 9 site: `origin_event` a 136, 138 or 139 naming it as `site`; for a seat opened by a 136, `settlement` that event's settlement; for one opened by a 138 or 139 (which stand at the former seat), `settlement` != 0 (5.2 places it in a town; L-O2); ending 0, or 7 with `ending_event` a 139 with `outcome` 1 or 2 naming it as `former`, or 9 with `ending_event` a 138 naming it as `former`; `ended_year` that event's year | `order seat si<id> does not fit its events` |
+| O7 | every 136: `fit` 0 with a founder of role 1, 1 with role 4, 2 with role 6, the founder's `civ` = `civilization`; `god` present exactly when `charge` is 3; `artifact` present exactly when 5; `monster` present exactly when 6; `foe` only when 1; exactly one cause; with `charge` 6: `fit` 1 or 2, and the cause a 88 whose `hero` is the `founder`, whose `slayer` is the `civilization` and whose `monster` is the `monster` | `order_founded e<id> and its order disagree` |
 | O8 | every 137: a `serves` row of the order to `civilization` in force at its year; its cause a battle naming `civilization` and `enemy` as `winner` and `loser` (`won` 1 when `civilization` is the winner); no other 137 of the order cites a battle of the same war | `order_fought e<id> and its battle disagree` |
 | O9 | every 138: its `former` is a kind 9 site ended with 9 by it; `site` present and opened by it exactly when `outcome` is 0; with `outcome` 1 the order ends by it | `order_seat_lost e<id> and its seat disagree` |
 | O10 | every 139: `civilization` has `ended_year` <= its year and a `serves` row of the order to it closes by it; `outcome` 1: `host` and `site` present, the site opened by it, a `serves` row to the host opened by it; `outcome` 0: neither, and `former` is open at E; `outcome` 2: the order ends by it | `order_bereft e<id> and its rows disagree` |
@@ -481,7 +494,7 @@ Order: the faction rows of kind 3 in id order (O1, O2), the `sworn` rows in key 
 | O12 | every 141: the order is of charge 3 and `god` is its god; `settlement` owned by `civilization` at its year (census, as FA-03 F-I10); it opens exactly one `chapter` row | `order_chapter e<id> and its row disagree` |
 | O13 | status at E agrees with 6.4: 1 with a `serves` row in force at E to `civ`, 4 to another realm, 5 with none and the seat open | `order fa<k> status <s> does not fit its rows at the end` |
 
-**Amended existing checks**: P5-06 8.5 accepts a ruler's `start_event` of kind 136 (as 119); P5-02 11.4's site checks and the shared site check of `monster_tables_problem` accept kind 9 (origin kinds 136, 138, 139; ending 0, 7 or 9); FA-03 G3 as O2 says; FA-03 G4 to G6 apply to `chapter` rows of guilds only (a of kind 2).
+**Amended existing checks**: P5-06 8.5 accepts a ruler's `start_event` of kind 136 (as 119); V13 (`artifact_checks.cpp`) refuses a death that cites a 136, and kind 136 joins its deed list (L-O7); the generic relation check admits `b_type` 10 (D-6); the guild counts of FA-03 (the `[guilds]` count, the realm `guilds:` line, the digest's guild statistics, `Timeline::chapters_at`) read `chapter` rows of guilds (faction kind 2) only (I-15); P5-02 11.4's site checks and the shared site check of `monster_tables_problem` accept kind 9 (origin kinds 136, 138, 139; ending 0, 7 or 9); FA-03 G3 as O2 says; FA-03 G4 to G6 apply to `chapter` rows of guilds only (a of kind 2).
 
 # Part 4. Report and viewers
 
@@ -496,12 +509,12 @@ Order: the faction rows of kind 3 in id order (O1, O2), the `sworn` rows in key 
    orders: <n> (by rulers <a>, heroes <b>, champions <c>[; at the close of the age <r>]); at E serving <s>, in exile <x>, keeping watch <w>, disbanded <d>; seats lost <l>; masters <m>; chapters at E <k>
      fa<id> <name> (<charge word>): founded <year> e<id> by f<id> <name> (<fit word>) for c<id> <name>; sworn to <tag> <name>; seat si<id> <name>[ in s<id> <name>]; <state>[; masters f<id> <name>[, ...]][; chapters at E <k>: c<id> <name>[, ...]]
    ```
-   Charge words: `border`, `pass`, `holy`, `horror`, `relic`. Fit words: `a ruler`, `a hero`, `a champion`. `<tag>` is `c<id>`, `si<id>`, `g<id>` or `ar<id>`. `<state>`: `serving c<id> <name>`, `in exile with c<id> <name> since <year>`, `keeping watch since <year>`, `disbanded <year> e<id>`. `[; at the close of the age <r>]` only when r > 0. **Full**: every order in faction id order, and after each order line one line per seat it held, `    si<id> <name> <from>-<to or E> (<ending word or open>)`. **Summary**: every order line, without the seat lines. `orders: none` when no order exists. All references are segments (P4-05).
-3. **`[civilizations]`**: after `guilds:`, `  orders: fa<id> <name> (<charge word>)[, ...]`: the orders serving the realm at E (or in its last year), ascending; then, when any exists, ` sworn to it: fa<id> <name> (<state word>)[, ...]` for orders of charge 1 sworn to it that serve elsewhere or keep watch. Printed only when not empty; tagged segments.
-4. **`[sites]`**: a seat line `si<id> <name>: seat of <order> (fa<k>)` with the block's usual tail; ending words `abandoned` (7) and `taken` (9, new).
-5. **`[figures]`**: a ruler recorded by the deed `order` shows it in its deed list.
+   Charge words: `border`, `pass`, `holy`, `horror`, `relic`, `hunt`. The seat named is the order's open seat at E, else its last one (I-13). A hunt order's line has the same form (sworn to `c<id>`); its monster is named in its founding sentence only. Fit words: `a ruler`, `a hero`, `a champion`. `<tag>` is `c<id>`, `si<id>`, `g<id>` or `ar<id>`. `<state>`: `serving c<id> <name>`, `in exile with c<id> <name> since <year>`, `keeping watch since <year>`, `disbanded <year> e<id>`. `[; at the close of the age <r>]` only when r > 0. **Full**: every order in faction id order, and after each order line one line per seat it held, `    si<id> <name> <from>-<to or E> (<ending word or open>)`. **Summary**: every order line, without the seat lines. `orders: none` when no order exists. All references are segments (P4-05).
+3. **`[civilizations]`**: after `guilds:`, `  orders: fa<id> <name> (<charge word>)[, ...][; sworn to it: fa<id> <name> (<state word>)[, ...]]`: the orders serving the realm at E (or in its last year), ascending; then, when any exists, the orders of charge 1 or 6 sworn to it that serve elsewhere or keep watch; with no serving order the line reads `  orders: sworn to it: ...` (I-11). Printed only when not empty; tagged segments.
+4. **`[sites]`**: a seat line, indented as the block's other lines, `si<id> <name>: seat of <order name> (fa<k>)` with the block's usual tail; ending words `abandoned` (7) and `taken` (9, new).
+5. **`[figures]`**: a ruler who founded an order with fit 0 shows `founded fa<id> <name>` in its deed list (I-12).
 6. **Chronicle**: the templates of 12.2; summary candidates 136, 138, 139; pins as 12.2.
-7. **`[stats]`** (full; appended after FA-03a's guild stats, in this order): `orders_founded`, `orders_by_charge` (`<c1>/.../<c5>`), `orders_by_fit` (`<f0>/<f1>/<f2>`), `orders_record`, `orders_at_end` (`<serving>/<exile>/<watch>/<disbanded>`), `order_fates` (`<watch>/<exile>/<disbanded>` of 139), `order_seats_lost` (`<rebuilt>/<disbanded>` of 138), `orders_fought`, `order_masters`, `order_chapters_opened`, `order_chapters_at_end`, `order_events` (136 to 141), `order_summary_pinned`. Printed always, zero when the catalogue lacks the kinds.
+7. **`[stats]`** (full; appended after FA-03a's guild stats, in this order): `orders_founded`, `orders_by_charge` (`<c1>/.../<c6>`), `orders_by_fit` (`<f0>/<f1>/<f2>`), `orders_record`, `orders_at_end` (`<serving>/<exile>/<watch>/<disbanded>`), `order_fates` (`<watch>/<exile>/<disbanded>` of 139), `order_seats_lost` (`<rebuilt>/<disbanded>` of 138), `orders_fought`, `order_masters`, `order_chapters_opened`, `order_chapters_at_end`, `order_events` (136 to 141), `order_summary_pinned`. Printed always, zero when the catalogue lacks the kinds.
 8. **Length**: the default summary median at most **770** lines on each sample (FA-03a: 699, 699).
 
 ### 14.2 Timeline (amends P4-01)
@@ -509,16 +522,16 @@ Order: the faction rows of kind 3 in id order (O1, O2), the `sworn` rows in key 
 From the `faction`, `site` and `relation` rows and the events (in force: since <= Y < until):
 
 ```cpp
-std::vector<std::int64_t> orders_at(std::int64_t year) const;                          // founded by year, not ended before it; ascending
+std::vector<std::int64_t> orders_at(std::int64_t year) const;                          // founded by year, not ended before it (an order is listed in its ending year); ascending
 std::int64_t order_charge_of(std::int64_t faction) const;                              // subkind; 0 not an order
 std::int64_t order_seat_at(std::int64_t order, std::int64_t year) const;               // site, 0 none
 std::int64_t order_serves_at(std::int64_t order, std::int64_t year) const;             // civilization, 0 none
-std::int64_t order_master_at(std::int64_t order, std::int64_t year) const;             // figure, 0 none (1's M)
+std::int64_t order_master_at(std::int64_t order, std::int64_t year) const;             // figure, 0 none (1's M; alive as born <= Y < died, as figures_alive)
 std::vector<std::int64_t> order_chapters_at(std::int64_t order, std::int64_t year) const;  // settlements
 std::vector<std::int64_t> orders_in(std::int64_t settlement, std::int64_t year) const;  // orders with a seat or chapter there
 ```
 
-Library: `std::string_view order_charge_word(std::int64_t)`, `order_state_word(std::int64_t status)` (`serving`, `in exile`, `keeping watch`, `disbanded`). `following_word_at` returns nothing for kind 3; `sites_existing` and `site_at` include kind 9. Dumps D(Y) gain `order <o> <seat> <serves> <master>` per order in force and `ochapter <o> <u> <since>`, ascending.
+Library: `std::string_view order_charge_word(std::int64_t)` (1 to 6: `border`, `pass`, `holy`, `horror`, `relic`, `hunt`; the browser, the Factions tab and the hover text take the word from it, so the viewer needs no change for charge 6), `order_state_word(std::int64_t status)` (`serving`, `in exile`, `keeping watch`, `disbanded`). `following_word_at` returns nothing for kind 3; `sites_existing` and `site_at` include kind 9. Dumps D(Y) gain `order <o> <seat> <serves> <master>` per order in force and `ochapter <o> <u> <since>`, ascending.
 
 ### 14.3 Browser (amends P4-05)
 
@@ -526,7 +539,7 @@ Group 11 as 12.1. An order (type 7, kind 3) is selectable; its block is its `[or
 
 ### 14.4 Markers and viewer (viewer engineer)
 
-- **Markers** (amends P4-04): glyph **26 `order seat`** (`MarkerOptions::order_seats`, the Markers group's `Order seats` box, on by default). A town seat at the free corner (+7, +7) of its settlement; a wild seat on its own cell. Draw order from the bottom as FA-03 9 item 1 with order seats between guild houses and artifacts: ... shrines and temples, guild houses (25), **order seats (26)**, artifacts, towers. The glyph: a shield on a 3-cell grid (filled from dx -1 to 1, dy -2 to 1, the point at (0, 2), inked at its edge, then the halo rule); fill `MARKER_ORDER_SEAT` (80, 110, 170). Glyph cache slot 31 (the viewer engineer widens the cache when it is full). `SiteMarker` gains kind 9; `markers_at` returns it; a seat ended with 9 or 7 is not drawn after its ending year.
+- **Markers** (amends P4-04): glyph **26 `order seat`** (`MarkerOptions::order_seats`, the Markers group's `Order seats` box, on by default). A town seat at the free corner (+7, +7) of its settlement; a wild seat on its own cell. Draw order from the bottom as FA-03 9 item 1 with order seats between guild houses and artifacts: ... shrines and temples, guild houses (25), **order seats (26)**, artifacts, towers. The glyph: a shield on a 3-cell grid (filled from dx -1 to 1, dy -2 to 1, the point at (0, 2); inked at its edge, read as: every cell outside the shield at Chebyshev distance 1 is ink (I-10); then the halo rule; `p4_markers_reference.py --version 0.39.0` holds the same reading); fill `MARKER_ORDER_SEAT` (80, 110, 170). Glyph cache slot 31 (the viewer engineer widens the cache when it is full). `SiteMarker` gains kind 9; `markers_at` returns it; a seat ended with 9 or 7 is not drawn after its ending year.
 - **Hover**: seat `<name> (seat of <order>), since <year>`; for a watch `, keeping watch`; settlement hover appends `, orders: <name>[, <name>]` from `orders_in`; territory hover unchanged.
 - **Factions tab**: an `Orders` section below the guilds, following the shown year: each order founded by then with its charge, founder (link), founding year, oath (link), seat, served realm or state, master (link) and chapters; selecting an order frames its seat and chapter towns in gold.
 - **Headless checks**: **O0** (`--expect-orders`): the tab lists the orders at the present and none before the first founding; a seat's hover; glyph 26's pixels equal `worldgen-cli render --markers`'s. **O1** (`--expect-order-exile`): for a 139 with `outcome` 1, the order's served realm and seat the year before and in its year (tab and hover), and its sentence links the host. **O2** (`--expect-order-watch`): an order keeping watch at the present shows `keeping watch` and its seat is drawn. **M23**: where a seat and a guild house share a pixel the seat is drawn; where a seat and an artifact share one the artifact is. **B21**: kinds 136 to 141 in `factions`.
@@ -550,8 +563,8 @@ Each is a query on rows and the log; nothing needs a replay.
 
 1. **An order in every world**: every world generated with `enabled` 1 that has a live realm at Y_close has at least one order founded by E - 1 (4.4).
 2. **Founder, oath, seat** (FA-00 7.1, hard): every order has a founder who is a participant of its 136, exactly one `sworn` row, and a first seat.
-3. **Founding**: every 136 with `record` 0 satisfies 4.2 at its year (replayed: the entry, every skip, the founder, the place, the draw of 153); its year is in [Y_open, Y_close). Every 136 with `record` 1 satisfies 4.4.
-4. **Caps**: at every year at most `realm_orders_max` orders serve one realm; at most `world_orders_max` orders are founded in a world; no realm has two orders of one charge serving it at once.
+3. **Founding**: every 136 with `record` 0 satisfies 4.2 at its year (replayed: the entry, every skip, the founder, the place, the draw of 153); its year is in [Y_open, Y_close). Every 136 with `record` 1 satisfies 4.4. A ruler founder's reign began at or before the 136's year (L-O8).
+4. **Caps** (judged at a founding, L-O3): at each founding, fewer than `realm_orders_max` orders served the realm and no order of its charge served it; at most `world_orders_max` orders are founded in a world. An exile may later exceed the realm's cap (the property tests print `exile_over_cap`).
 5. **Seats**: every order not ended has exactly one open kind 9 site at every year after its founding; no settlement holds two open kind 9 sites at once; wild seats are more than `seat_spacing` apart when opened.
 6. **Service**: at most one `serves` row of an order in force at a year; none in force to a realm after its `ended_year` beyond the step's bookkeeping; a 139 for each order whose served realm fell before E - 1 ended.
 7. **Fates**: every 139 and 138 is replayed (6.1 to 6.3, the draw of 156); a watching order's seat is open at E.
@@ -562,7 +575,8 @@ Each is a query on rows and the log; nothing needs a replay.
 12. **States at E** agree with 6.4 (O13).
 13. **Budget** (hard): order events (136 to 141) at most 150 in any default world (shipped tuning only, as FA-03 L-G6).
 14. **I0** (proof obligation): with `zero`, the orders write no row, event or relation and draw none of streams 153 to 158, and every history table equals the same build with `OrdersSubsystem` not installed, except the catalogue rows of kinds 136 to 141 and the content hash.
-15. Every invariant of P5-02 to FA-03a holds as amended (22).
+15. Every invariant of P5-02 to FA-03a holds as amended (22); no death cites a 136 (V13, L-O7).
+16. **Hunt** (r2): every 136 of charge 6 has `fit` 1 or 2 and cites exactly one 88 of year at least Y_open, whose `slayer` is its `civilization`, whose `hero` is its `founder` and whose `monster` is its `monster`; the founder was alive at the 136, of standing status 1, had no `bearer_corrupted` before it, and was master of no order not ended; its `sworn` row's b is its `civilization`.
 
 ## 17. Targets, census and calibration
 
@@ -571,11 +585,11 @@ Each is a query on rows and the log; nothing needs a replay.
 | Target | Definition | Bound |
 | --- | --- | --- |
 | OR0 (hard) | invariants 1, 2, 4, 5, 6, 12 | every world, defaults and every variant of 17.5 |
-| OR1 | orders founded per world | median 3 to 8 on each sample (FA-00 7.1); max at most 12 (hard by the cap) |
+| OR1 | orders founded per world, hunt orders included | median 3 to 8 on each sample (FA-00 7.1); max at most 12 (hard by the cap) |
 | OR2 | worlds whose only order is the record founding | at most 10% pooled |
-| OR3 | orders founded by a hero or a champion (fit 1 or 2) | at least 25% pooled (Paul: heroes tied into the story) |
+| OR3 | orders founded by a hero or a champion (fit 1 or 2), hunt orders included | at least 25% pooled (Paul: heroes tied into the story; 5.9% at r1, where a hero was present at about 6% of the occasions; the hunt charge makes it reachable) |
 | OR4 | orders founded by a ruler | at least 30% pooled (design 9: "by a ruler or a recorded hero") |
-| OR5 | worlds with an order of each charge | border, pass, holy, relic at least 10% each; horror at least 2% (FA-00 6) |
+| OR5 | worlds with an order of each charge | border, holy, relic at least 10% each; pass at least 5% (restated in r2: 7.5% measured with `found_permille.pass` at 1000, since eligible pass battles average 0.28 per world in the window); horror at least 2% (FA-00 6); hunt at least 20% pooled (r2; about 1.5 slayings by a hero fall in the window per world) |
 | OR6 | 136 with `record` 0 after Y_close | 0 in 200 worlds (hard) |
 | OR7 | order events per world | median at most 40; max at most 150 (hard, 16 item 13) |
 | OR8 | 137 per world | median at most 15 |
@@ -593,9 +607,10 @@ Each is a query on rows and the log; nothing needs a replay.
 | `order_keeps_watch_at_end` | an order with status 5 | 2% to 30% |
 | `order_guards_horror` | an order of charge 4 | at least 2%, at most 30% (FA-00) |
 | `order_god_across_realms` | a 141 | 5% to 40% (FA-00) |
-| `order_seat_taken` | a 138 | 5% to 40% (FA-00) |
 | `order_disbanded` | an order with status 3 | 2% to 40% |
 | `order_relic` | an order of charge 5 whose artifact is not kept by its founding realm at E | 2% to 30% |
+
+**Reported, not in the census** (r2): `order_seat_taken`, worlds with a 138 (75% pooled at r1's calibration), is natural background, not a rare happening: seats in towns are lost whenever the town falls or changes hands. It leaves the census script's item list, as FA-03 did for guild house moves, and is reported with its split by `how` (0, 1, 2). The seat rule of 6.2 is unchanged.
 
 ### 17.3 Held targets (FA-03a 8.1 and earlier; each measured and reported A / B)
 
@@ -618,7 +633,7 @@ Betrayals (22.1% pooled at FA-03, against 20%) and the largest bloc's soft bound
 
 ### 17.4 Calibration (data only; a separate Sonnet agent; at most 8 sweeps on seeds 0-49, then A and B once; a miss is reported, not looped on)
 
-In order: OR1, OR3 and OR5 by `found_permille` per charge and `great_war_battles`, `great_war_years` (inside 11.3's ranges); the census bands of 17.2 by `fate`; OR9 by `master_permille`; `order_god_across_realms` by `chapter_permille`. After each step every held target of 17.3 is checked; a step that breaks one is undone and reported. The windows 200 and 800 are not tuned (Q-FA-04-5).
+r1 was calibrated once (`docs/reviews/fa-04-calibration.md`; its values are 11.3's). After r2 it is calibrated once more, from those values. **First OR3 by `found_permille.hunt`** (interim 900, range 0 to 1000); should OR3 still miss with `hunt` at 1000, `realm_orders_max` may go to 3 (inside its range) so that a realm's border order and another do not shut out a hunt, provided OR1's median stays at most 8; a miss is reported. Then, in order: OR1 and OR5 by `found_permille` per charge and `great_war_battles`, `great_war_years` (inside 11.3's ranges), with OR3 checked after each step; the census bands of 17.2 by `fate`; OR9 by `master_permille`; `order_god_across_realms` by `chapter_permille`. After each step every held target of 17.3 is checked; a step that breaks one is undone and reported. The windows 200 and 800 are not tuned (Q-FA-04-5).
 
 ### 17.5 Variants
 
@@ -633,7 +648,8 @@ Twenty worlds each (five at 2048): `--map-size 512`, `--map-size 2048`, `--civs-
 - The fate draw: u = D mod W with W >= `fate.end` >= 1 (the data check requires `fate.end` >= 1 when `enabled`; reading O-R6). The host and the founder are chosen without a draw.
 - The quiet-step budget changes whether an event is written, never a draw's value: budget checks come before draws.
 - Integer arithmetic only; `checked_mul` on products of two non-constant terms; E * permille < 2^63 (E <= 12,000). `static_cast` between `std::size_t` and `std::int64_t` everywhere (MSVC `/W4`).
-- The pass's col cell is an integer read from the world's geography; Chebyshev distances are integer.
+- A pass seat is placed by `height_cell` (no col cell is read, L-O5); Chebyshev distances are integer.
+- The hunt entry (r2) reads only the 88's participants and the figures' state at the pass; its key (the 88, its slayer, 6) is distinct from every other key of stream 153.
 - Report, timeline and browser changes are text from stored rows, integers and ordered lists only, and part of the cross-platform contract.
 
 ## 19. Tests required
@@ -655,31 +671,31 @@ Adapter `worldgen/tests/history/fa_04_api.hpp` (switch `UNMAPPED_FA04_API`), che
 ### 19.2 Required tests (numbered)
 
 1. **Data**: every field of 11.3 and 11.4 (bounds, absence, defaults, record shapes), each data check with its exact message, the culture fields and their fallback, the shipped lists (11.5).
-2. **Scan and occasions**: each charge's event kinds found; a great war by battles and by years, and a war that is neither; a mark with `profane` 1 refused; an artifact of each class; events before Y_open dropped; each event scanned once across steps.
-3. **Founding test**: every skip of 4.2 in turn; the founder list order for each charge (a hero that is corrupted, a champion that is a master, a ruler with and without a recorded reign); u = p - 1 and u = p; Q4 with and without budget; one founding per realm per pass; the record founding (4.4) with and without an ended war, and in T6 of E - 1.
-4. **Seat places**: each row of 5.1 and 5.2; a town already holding a seat; the pass col cell taken or outside the region; `seat_spacing`.
+2. **Scan and occasions**: each charge's event kinds found; a great war by battles and by years, and a war that is neither; a mark with `profane` 1 refused; an artifact of each class; a 88 whose `hero` is the realm's hero and one whose `hero` is its champion; events before Y_open dropped; each event scanned once across steps.
+3. **Founding test**: every skip of 4.2 in turn; the founder list order for each charge (a hero that is corrupted, a champion that is a master, a ruler with and without a recorded reign, a reign begun later in a quiet step); charge 6: the slayer as hero (fit 1) and as champion (fit 2), a slayer dead, exiled or corrupted by the pass, a slayer already a master, a slayer whose role is not in `founders.hunt`, a realm already served by a hunt order, the realm at its cap; the founding sentence naming the monster; u = p - 1 and u = p; Q4 with and without budget; one founding per realm per pass; the record founding (4.4) with and without an ended war, and in T6 of E - 1.
+4. **Seat places**: each row of 5.1 and 5.2; a town already holding a seat; a pass seat by `height_cell` with `seat_spacing`; the record founding's seat with and without a war.
 5. **Writes of 4.3** in order: ids, participants, values, the cause, the site, the faction row, the two relations; `found_order` recording an unnamed reign with the right id, and fatal with a wrong one.
 6. **Names**: the attempt loop, the culture forms and defaults, holy forms with the god's name, the fallbacks and the fatal messages; seats keyed by site id.
 7. **Realm fallen**: watch_ok in each case; each host class and the exclusions; W with each combination and the draw at the class edges; the writes of each outcome; Q4 waiting and T6 not waiting.
 8. **Seat lost**: each `how`; rebuilt and disbanded; the site ended with 9; a waiting ending event.
 9. **Fought, masters, chapters**: 7 (region and neighbour, one per war, no war cause); 8 (each candidate, exiled master, a master of another order refused, the cause chain); 9.1 and 9.2 (faith match, `chapter_max`, closing by ruin, owner and faith change).
 10. **Seams**: `add_faction_seam` kind 3, `order_state_seam` (fatal cases), `open_site` and `end_site_seam` for kind 9, `artifact_class`, `figure_death_event`, the pantheon's loops ignoring an order row, the shared `chance.hpp` (10 item 2: equal results at the old call sites).
-11. **Templates**: 136 at each charge, fit and `record`; 137 at each `won` and `at_seat`; 138 at each `how` and `outcome`; 139 at each `outcome`; 140 at each `fit` and cause; 141.
-12. **Reader**: O1 to O13 and the amended checks on corrupt copies of an `orders-forced` world, exact messages, both readers the same first error; a schema 18 world refused.
-13. **Report v20** on fixture **H29** (`worldgen/tests/data/history-report/h29-v20.toml` and `.expected.txt`, from `fa_04_h29_fixture.py`, built from H28): orders of every charge and fit, a record founding, each fate, a seat lost of each `outcome`, a master, a chapter, the realm lines, the `[sites]` and `[figures]` lines, the pins, the stats; both levels.
+11. **Templates**: 136 at each charge (6 included), fit and `record`; 137 at each `won` and `at_seat`; 138 at each `how` and `outcome`; 139 at each `outcome`; 140 at each `fit` and cause; 141.
+12. **Reader**: O1 to O13 and the amended checks on corrupt copies of an `orders-forced` world, exact messages, both readers the same first error; O7's charge 6 rules (a hunt order without `monster`, with fit 0, citing a 88 of another hero or monster); V13 refusing a death that cites a 136; a schema 18 world refused.
+13. **Report v20** on fixture **H29** (`worldgen/tests/data/history-report/h29-v20.toml` and `.expected.txt`, from `fa_04_h29_fixture.py`, built from H28): orders of every charge (6 included) and fit, a record founding, each fate, a seat lost of each `outcome`, a master, a chapter, the realm lines, the `[sites]` and `[figures]` lines, the pins, the stats; both levels.
 14. **Timeline and browser**: the reads of 14.2 at row edges; dumps; group 11 with 136 to 141; `faction_block` for a cult, a guild and an order; `search`.
 15. **Markers**: glyph 26, the town corner and the wild cell, the draw order of 14.4.
 16. **Property** (19.1's seeds): invariants 1 to 15, and resume (P3-04 16.3) with an order founded, an exile and a pending master across the resume point.
 
 ### 19.3 Reference
 
-An independent `worldgen/tests/reference/fa_04_orders_reference.py`: the orders subsystem in the Python chain, installed by `p3_conflict_reference.World` after the guilds on every 0.39.0 history run (`fa_04_serve.attach_orders`; a fixture tuning through `ORDER_OVERRIDE`), taking faction, site and figure ids from the same sequences as the engine (with `found_order` in `p5_06_figures_reference.py`). Commands: `golden`, `vectors`, `fixtures`, `check-world [--tuning shipped|small|forced|zero] [--replay]` and `selfcheck`. `check-world --tuning shipped --replay` replays a whole world and compares **every history table** with the file; it must give 0 differences on shipped seeds 0-19 at 1024, 0-9 at 512 and the fixture worlds before the merge (validation widens it to seeds 0-39 at 1024). `fa_04_serve.py` runs the older references at 0.39.0. References learned: `p3_data_reference.py` (0.39.0, the tuning and culture fields, `strip_039`), `p3_report_reference.py` (v20), `p4_timeline_reference.py`, `p4_browser_reference.py`, `p4_markers_reference.py` (glyph 26, draw order), `p5_08_pantheon_reference.py` and `fa_02_faiths_reference.py` (kind 1 only), `fa_03_guilds_reference.py` (G3 and the chapter checks amended).
+An independent `worldgen/tests/reference/fa_04_orders_reference.py`: the orders subsystem in the Python chain, installed by `p3_conflict_reference.World` after the guilds on every 0.39.0 history run (`fa_04_serve.attach_orders`; a fixture tuning through `ORDER_OVERRIDE`), taking faction, site and figure ids from the same sequences as the engine (with `found_order` in `p5_06_figures_reference.py`). Commands: `golden`, `vectors`, `fixtures`, `check-world [--tuning shipped|small|forced|zero] [--replay]` and `selfcheck`. `check-world --tuning shipped --replay` replays a whole world and compares **every history table** with the file; it must give 0 differences on shipped seeds 0-19 at 1024, 0-9 at 512 and the fixture worlds before the merge (validation widens it to seeds 0-39 at 1024). `fa_04_serve.py` runs the older references at 0.39.0. For r2 the reference learns charge 6 (the 88 entry, the slayer as founder, the seat row, the role `monster`, the template, O7 and invariant 16), the `hunt` fields of `found_permille`, `founders` and `emblems`, and the census without `order_seat_taken`; `fa-04-orders.txt` and H29 are re-recorded from it. References learned: `p3_data_reference.py` (0.39.0, the tuning and culture fields, `strip_039`), `p3_report_reference.py` (v20), `p4_timeline_reference.py`, `p4_browser_reference.py`, `p4_markers_reference.py` (glyph 26, draw order), `p5_08_pantheon_reference.py` and `fa_02_faiths_reference.py` (kind 1 only), `fa_03_guilds_reference.py` (G3 and the chapter checks amended).
 
 ## 20. Golden values and CI
 
 - **Golden file** `worldgen/tests/golden/fa-04-orders.txt` from the reference: the formula vectors (fate weights, record founding, seat places), the streams and kinds lines, the v20 templates' hashes and salience, and the world cases `orders-small` seeds 0-4, `orders-forced` 0, `zero` 0 at 512 and shipped seeds 0 and 1 at 1024, each with the kind 3 faction rows, the `sworn`, `serves` and order `chapter` rows, the kind 9 sites, the events 136 to 141 with values and causes, the stats of 14.1 item 7, and `table history` over every history table.
 - Every world file and history golden is re-recorded once, after the cross-preset comparison, by their references, never from C++ output (generator 0.39.0, schema 19, report v20). Must not move: `core_vectors.txt`, `p3-02-names.txt`, `p3-03-chronology.txt`, `fa-01a-vassalage.txt`, `fa-03a-guilds.txt`'s formula vectors. `p4-04-markers.txt` and the `markers.txt` hashes move (glyph 26).
-- **Hash case** `world-hashes.sh` gains **`fa-orders-exile-1024`**: the lowest default seed at 1024 whose history holds a 139 with `outcome` 1, a 139 with `outcome` 0, a 138, a 141, an order of charge 4 if any seed up to 199 has one, and a 136 with `fit` 1 or 2; nineteen cases. Validation reports which cases hold each of 136 to 141 and each charge, fit and outcome. The line is recorded in `p3-worlds.txt` after the compare.
+- **Hash case** `world-hashes.sh` gains **`fa-orders-exile-1024`**: the lowest default seed at 1024 whose history holds a 139 with `outcome` 1, a 139 with `outcome` 0, a 138, a 141, an order of charge 4 if any seed up to 199 has one, and a 136 with `fit` 1 or 2 (a hunt order if one of the candidates has one); nineteen cases. Validation reports which cases hold each of 136 to 141 and each charge, fit and outcome. The line is recorded in `p3-worlds.txt` after the compare.
 
 ## 21. Work split
 
@@ -703,7 +719,8 @@ For the agent writing the as-built revisions.
 | --- | --- | --- |
 | P3-04 | 6.4's subsystem list | orders after the guilds (3.1) |
 | P5-08, FA-03 | faction rows (kind 3 through `add_faction_seam`, `order_state_seam`; the G3 change) | 3.4, 13.2 |
-| P5-06 | 7.1 (`found_order`, `figure_death_event`), the deed keys, 8.5 | 3.4, 13.2 |
+| P5-06 | 7.1 (`found_order`, `figure_death_event`, `realm_hero`), the deed keys, 8.5 | 3.4, 13.2 |
+| P5-11b | L-B6's list of deeds whose ruler dies citing the realm's founding, and V13: kind 136 joins (L-O7) | 3.4, 13.2 |
 | P5-02, P5-04a | 11.4, 21.4 (site kind 9 in `open_site`, `end_site_seam`, the site checks) | 3.4, 13.2 |
 | P5-11 | 7 (`artifact_class`) | 3.4 |
 | FA-03 | 12.2 (G3, G4 to G6 for guilds only), 13.3 (`faction_block`) | 13.2, 14.3 |
@@ -719,7 +736,7 @@ For the agent writing the as-built revisions.
 | Item | Why | To |
 | --- | --- | --- |
 | An order's weight in battles, sieges of its seat or the defence of its realm | 2.4; Q-FA-04-1 | a later stage if Paul wishes |
-| Orders hunting monsters, slaying a horror, or guarding a relic against theft | would move the monster and artifact calibrations (M4, AR targets) | a later stage |
+| Orders hunting monsters, slaying a horror, or guarding a relic against theft (a hunt order of r2 is founded by a slaying but hunts nothing in history) | would move the monster and artifact calibrations (M4, AR targets) | a later stage |
 | An order returning from exile to a refounded realm, or a watch ending | no refounding of realms exists | none |
 | Orders uncovering hidden cults (FA-02 audit A2; FA-03 22) | not needed by any rule here | FA-05 |
 | An artifact made for an order (an occasion row) | artifacts unchanged here | FA-05 if the critic asks |
@@ -734,17 +751,20 @@ To be recorded in `proposals.md`, "Factions: FA-04 knightly orders readings", ea
 
 - **O-R1** Orders run after the guilds and before artifacts; guilds and orders do not read each other (seat spacing does not avoid guild houses; the two use different corners of a town).
 - **O-R2** Founders are rulers, heroes and champions only; a ruler enters the record by the founding deed, so no founder of record (role 9) is ever made for an order.
-- **O-R3** Kind 136 is not in P5-06 6.4 rule 3's deed list; `found_order` records the ruler at once, as `cast_out` does.
+- **O-R3** (superseded by L-O7) Kind 136 joins the deed list of P5-11b L-B6 and V13: a ruler recorded by `found_order` dies citing its realm's founding, and no death cites a 136.
 - **O-R4** The charge decides the oath (2.1), so `faction.subkind` holds one code; a pass order is sworn to its own fortress, a horror order to the lair beneath.
 - **O-R5** An order in exile has status 4 even when its oath is to a god; an order can never return to its founding realm, since that realm has fallen.
 - **O-R6** `fate.end` must be at least 1 when the orders are enabled (a data check), so the fate draw always has a non-empty range; an order with no watch and no host is always disbanded.
-- **O-R7** The renderer's support for a role inside a choice word is confirmed by the engineer; else the clause moves outside the choice with an empty optional role (12.2).
+- **O-R7** (settled) The renderer refuses a role inside a choice word, so every role stands outside the choice (12.2, L-O4).
 - **O-R8** A great war is read from `ConflictSubsystem::wars()` (battles won by both sides, or its length), not from the log.
-- **O-R9** The pass fortress stands on the pass's col cell when it is free and in the battle's region, else on the region's highest free cell; P6 places the building.
+- **O-R9** (settled by L-O5) The pass fortress stands on the battle region's highest free cell by `height_cell`, since history holds no `pass` table; P6 places the building.
 - **O-R10** The host is chosen by faith, kin and race friendship, not by alliance rows, which close when the served realm falls.
 - **O-R11** Battles fought by an order are recorded only for principals, once per war, near its seat (its region or a neighbouring one).
 - **O-R12** A watching order keeps its seat to the end of history and takes no master; its chapters close only by 9.2.
 - **O-R13** Schema 19 has no DDL; status and ending codes of kind 3 and the relation keys `sworn` and `serves` are the schema change; `chapter` admitting orders is counted in it.
+- **O-R14** (r2, lead decision) A hero's own deed is an occasion: charge 6 `hunt`, founded on a 88 by its slayer (the realm's hero, or its champion hunting ahead of the hero), sworn to the realm, seated as a relic order. A sixth charge rather than a second occasion of charge 1, for the reasons in 2.1.
+
+The lead rulings on r1, as applied in integration part 1 and written into this revision: L-O1 (role `guarded`, 4.3, 12.1, O3), L-O2 (O6), L-O3 (caps at a founding, 4.2, 16 item 4), L-O4 (templates, 12.2), L-O5 (pass seat by `height_cell`, 5.1), L-O6 (`realm_hero`, 2.2, 3.4, 8), L-O7 (kind 136 in the deed list, 3.4, 13.2), L-O8 (a begun reign, 2.2, 4.4, 16 item 3). Integration readings 1 (the record founding among realms with a begun reign) and 2 (its seat with no war) are in 4.4, reading 3 (`orders_at` in the ending year) in 14.2.
 
 ## 25. Questions for Paul
 
@@ -752,7 +772,7 @@ Each with the options, the recommendation, and what the build does meanwhile (th
 
 - **Q-FA-04-1. Do orders change other history?** As specified, an order fights beside its realm as a record only: the chronicle shows it at battles near its seat, but no battle, siege or war turns on it. **Recommendation:** records only in this stage, as for guilds (Q-FA-03-4), so FA-01's conflict calibration holds. Alternative: a small battle bonus for the realm near an order's seat, which moves wars, T16 and blocs and needs a recalibration. *Meanwhile: records only.*
 - **Q-FA-04-2. Can an order end?** As specified, an order that loses its realm or its seat with no watch to keep, no host and no free town is disbanded (about one fate in five). **Recommendation:** yes; a disbanded order is a rare happening and a quest hook, and orders are not an exit-check count as guilds are. Alternative: orders never end (always exile or watch). *Meanwhile: they may end.*
-- **Q-FA-04-3. Who founds an order?** As specified: a ruler (recorded by the deed), a hero, or a god's champion, by a list per charge (a hero first for a pass or a sealed horror, a champion first for a holy order, a ruler for a border or a relic). **Recommendation:** accept. Alternative: also the general who led a great war. *Meanwhile: rulers, heroes and champions.*
+- **Q-FA-04-3. Who founds an order?** As specified: a ruler (recorded by the deed), a hero, or a god's champion, by a list per charge (as calibrated: a champion first for a holy order, a hero first for every other charge, a ruler last), and from r2 a hero or champion who slays a monster may found a hunt order. **Recommendation:** accept. Alternative: also the general who led a great war. *Meanwhile: rulers, heroes and champions.*
 - **Q-FA-04-4. An order in every world.** As specified, a world that founds no order by the close of the founding window gets one, founded by the ruler of its most populous realm "at the close of an age of wars". **Recommendation:** yes, so every world has an order to join (target: at most 10% of worlds rely on it). Alternative: a world may have no order. *Meanwhile: at least one.*
 - **Q-FA-04-5. Founding window.** As specified, orders are founded between 20% and 80% of history, as the guilds' windows you approved (Q-FA-03-7), so every order is old at the present. **Recommendation:** accept. Alternative: open to the end, so orders also follow the last great wars and seals. *Meanwhile: 200 to 800 per mille.*
 - **Q-FA-04-6. Dark orders.** As specified, goblins and orcs found sworn bands by the same rules, and an order may be sworn to any god a realm favours, an evil one included. **Recommendation:** accept; design 9 names "a chieftain's sworn band". Alternative: no holy orders of evil gods. *Meanwhile: as specified.*
@@ -762,3 +782,4 @@ Each with the options, the recommendation, and what the build does meanwhile (th
 ## Revision notes
 
 - r1 (2026-12-07): first text, from FA-00 r2 (3.1's FA-04 paragraph, 3.4, 4.1 to 4.7, 5.1, 6, 7.1, 8), design 9 ("Knightly orders and faiths") and 5 ("Rare happenings"), FA-03 r3 and FA-03a r2 as the model and base (faction rows, seats as sites, names, windows, report forms, reader-check form, tests and references), FA-02 r3 (faiths, `DivineView`), FA-01 r3 (realm links), the open items of `CLAUDE.md` after FA-03a, and the headers at 0.38.0 (`guilds.hpp`, `figures.hpp`, `figures_view.hpp`, `pantheon.hpp`, `monsters.hpp`, `conflict.hpp`).
+- r2 (2026-12-07): after implementation, integration part 1 and calibration. Adds charge 6 `hunt` (a hero's or champion's slaying of a monster, kind 88, as an occasion; role 9 `monster` on kind 136; `found_permille`, `founders` and `emblems` gain `hunt`; O7 and invariant 16; no new stream, kind or table; still schema 19 and generator 0.39.0). Restates OR5 (pass at least 5%, hunt at least 20%), has calibration tune OR3 first through `found_permille.hunt`, and moves `order_seat_taken` out of the rarity census. Writes in the lead rulings L-O1 to L-O8, integration readings 1 to 3, the engineer's readings I-1 to I-22 that the integration kept and spec defects D-1 to D-6, and the calibrated values of `docs/reviews/fa-04-calibration.md` as current values.
