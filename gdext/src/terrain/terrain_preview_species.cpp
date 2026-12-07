@@ -245,10 +245,12 @@ void TerrainPreview::build_impostor_classes(const std::vector<std::array<godot::
         mat->set_shader_parameter("up_bend", 0.45f);
         const float R = std::max(maxd[0], maxd[3]);
         const godot::AABB box(godot::Vector3(-R, 0.0f, -R), godot::Vector3(2.0f * R, std::max(maxd[1], maxd[2]) + 1.0f, 2.0f * R));
-        auto make = [&](float in_m, float out_m) {
+        auto make = [&](float in_m, float out_m, bool in_imp, bool out_imp) {
             godot::Ref<godot::ShaderMaterial> m = mat->duplicate();
             m->set_shader_parameter("lod_in", in_m);
             m->set_shader_parameter("lod_out", out_m);
+            m->set_shader_parameter("lod_in_impostor", in_imp);  // headset feedback 3 (M)
+            m->set_shader_parameter("lod_out_impostor", out_imp);
             godot::Ref<godot::ArrayMesh> mesh;
             mesh.instantiate();
             mesh->add_surface_from_arrays(godot::Mesh::PRIMITIVE_TRIANGLES, arrays);
@@ -260,12 +262,12 @@ void TerrainPreview::build_impostor_classes(const std::vector<std::array<godot::
         const terrain::SpeciesInfo& sp = terrain::SPECIES[static_cast<std::size_t>(rep)];
         ic.cells = static_cast<int>(members.size());
         ic.near_switch = {terrain::lod_switch(rep, 2)[0], terrain::lod_switch(rep, sp.lods - 1)[1]};
-        ic.near_mesh = make(ic.near_switch[0], ic.near_switch[1]);
+        ic.near_mesh = make(ic.near_switch[0], ic.near_switch[1], true, false);
         if (c < terrain::FAR_CLASSES) {
             const std::array<float, 2> l1 = terrain::lod_dither_switch(rep, 1);
-            ic.shadow_mesh = make(terrain::lod_switch(rep, 1)[0], l1[1]);
+            ic.shadow_mesh = make(terrain::lod_switch(rep, 1)[0], l1[1], false, true);
             ic.far_end = sp.far_last_end;
-            ic.far_mesh = make(sp.near[1].end, 0.0f);
+            ic.far_mesh = make(sp.near[1].end, 0.0f, true, false);
             godot::Node3D* sroot = memnew(godot::Node3D);
             sroot->set_name(godot::String("far class ") + godot::String::num_int64(c));
             godot::MeshInstance3D* mi = memnew(godot::MeshInstance3D);
@@ -343,7 +345,7 @@ void TerrainPreview::add_vegetation_v9(godot::Object* instancer) {
             Item it;
             terrain::instance_floats(in, p.slot, 0, static_cast<float>(vm->cell) / 31.0f, it.f.data());
             if (veg_inputs_.ground != nullptr) {
-                it.f[7] = terrain::settle_foot(*veg_inputs_.ground, it.f.data(), vm->foot[0], vm->foot[1], vm->foot_radius, in.drawn);
+                it.f[7] = terrain::settle_foot(*veg_inputs_.ground, it.f.data(), vm->foot[0], vm->foot[1], vm->foot_radius, in.drawn, vm->ring, vm->lift);
             }
             for (std::size_t k = 0; k < 3; ++k) {
                 it.f[12 + k] *= vm->tint[k];

@@ -152,9 +152,13 @@ endif()
 # 12.2: and every run of V3D-01 to V3D-06 V3D-06's textures and light.
 set(_old --textures generated --look-v3d06 all)
 set(_off --ground-detail off --no-boulders ${_old})
+# V3D-12 (part 1): every run of V3D-01 to V3D-11 shows V3D-11's water
+# (--look-v3d11 water: the coarse heights with lake depths, the painted water
+# and no carving, filter or floors), so its items stand as written; the water
+# checks of V3D-12 come with part 2.
 function(detail_check label dir expect)
     run_step("terrain check, ${label}" "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn
-        -- "${WORK_DIR}/${dir}/world.db" --check "${WORK_DIR}/${dir}" --expect-terrain3d ${expect} ${ARGN})
+        -- "${WORK_DIR}/${dir}/world.db" --check "${WORK_DIR}/${dir}" --expect-terrain3d ${expect} --look-v3d11 water ${ARGN})
     if(NOT STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: PASS")
         message(FATAL_ERROR "terrain check: the preview did not report UNMAPPED-TERRAIN-CHECK: PASS for the ${label}")
     endif()
@@ -271,6 +275,33 @@ if(_hash)
 endif()
 message("---- T110 --relief 0.6: ground, rig, tree and lake on the mapped heights; control and colour as at 1 (${_rh})")
 terrain_refusal("--relief 1.5" "--relief 1.5: a number from 0.3 to 1.0" --relief 1.5)
+
+# V3D-12 part 2: the water checks T115 to T118 and T121 to T123 on this
+# stage's water (no --look-v3d11 water), and at --relief 0.6 (T117, T122);
+# T120 rides in every run above (all with --look-v3d11 water). T119 (the
+# spec's T118, the stereo proxy's two eyes) needs a drawn frame: see
+# gdext/README.md, "V3D-12 water".
+function(water_check label dir expect)
+    run_step("terrain check, ${label}" "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn
+        -- "${WORK_DIR}/${dir}/world.db" --check "${WORK_DIR}/${dir}" --expect-terrain3d ${expect} ${ARGN})
+    if(NOT STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: PASS")
+        message(FATAL_ERROR "terrain check: the preview did not report UNMAPPED-TERRAIN-CHECK: PASS for the ${label}")
+    endif()
+    set(STEP_OUTPUT "${STEP_OUTPUT}" PARENT_SCOPE)
+endfunction()
+water_check("512 world, V3D-12 water, --at-water stream" w512 ${_expect} --at-water stream --textures generated)
+if(NOT STEP_OUTPUT MATCHES "TerrainPreview: at-water stream: cell \\([0-9]+, [0-9]+\\), heading [0-9]+")
+    message(FATAL_ERROR "terrain check: T121 --at-water stream printed no start cell")
+endif()
+water_check("512 world, V3D-12 water, --relief 0.6" w512 ${_expect} --relief 0.6 --no-trees --textures generated)
+terrain_refusal("--look-v3d11 sea" "--look-v3d11 sea: water" --look-v3d11 sea)
+terrain_refusal("--at-water pond" "--at-water pond: beach, river, lake, mouth, stream or join" --at-water pond)
+terrain_refusal("--water-time 4000" "--water-time 4000: 0 to 3600" --water-time 4000)
+terrain_refusal("--water-fade 100" "--water-fade 100: 300 to 3000" --water-fade 100)
+terrain_refusal("--water-glint dull" "--water-glint dull: sharp or soft" --water-glint dull)
+terrain_refusal("--at-water beach --at" "--at-water cannot be combined with --at, --at-forest, --at-peak, --at-marker, --at-wood or --at-corruption"
+    --at-water beach --at 10 10)
+message("---- T121 the refusals of V3D-12 8.1")
 detail_check("512 world, --ground-detail 8" w512 ${_expect} --ground-detail 8 ${_old})
 # V3D-09 trim: the detail run without markers (no pads) rides with 2 m.
 detail_check("512 world, --ground-detail 2 --no-markers --no-trees" w512 ${_expect} --ground-detail 2 --no-markers --no-trees ${_old})
@@ -282,7 +313,8 @@ if(TERRAIN3D)
     run_step("bench, 512 world, ground detail" "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn
         -- "${WORK_DIR}/w512/world.db" --bench --look-v3d07 all)
     foreach(_line "UNMAPPED-TERRAIN-BENCH: ground detail: 4 m, 2048^2 vertices" "UNMAPPED-TERRAIN-BENCH: ground detail stats: "
-                  "UNMAPPED-TERRAIN-BENCH: textures: real 15 at 2048 BC3; files " "UNMAPPED-TERRAIN-BENCH: rock patches: 11 ")
+                  "UNMAPPED-TERRAIN-BENCH: textures: real 15 at 2048 BC3; files " "UNMAPPED-TERRAIN-BENCH: rock patches: 11 "
+                  "UNMAPPED-TERRAIN-BENCH: water: pieces ")
         string(FIND "${STEP_OUTPUT}" "${_line}" _at)
         if(_at LESS 0)
             message(FATAL_ERROR "terrain check: T51 / T61 the bench printed no '${_line}'")
@@ -389,7 +421,7 @@ execute_process(COMMAND "${GODOT}" --headless --path "${PROJECT_DIR}" res://view
     RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 120)
 message("---- T105 refusals of V3D-10: exit ${_rc}")
 foreach(_text
-        "--perf swim: all, or a comma list of walk, rough, mountain, far, fly"
+        "--perf swim: all, water, or a comma list of walk, rough, mountain, far, fly, shore, river, stream"
         "--perf cannot be combined with --check"
         "--quality high: flat or vr"
         "--look-v3d09 x: all"
@@ -510,3 +542,100 @@ foreach(_re "TerrainPreview: vr: the OpenXR runtime stopped answering \\(no fram
     endif()
 endforeach()
 message("---- T112 the VR watchdog ended a stalled --vr run: exit 4, its line and the summary")
+# T124 (headset feedback 4, R): a refused option ends an interactive run at
+# once with its line and status 1 (it used to leave Godot running, under
+# --xr-mode on with no XR viewport): --at without its cells, once with --vr
+# through the stereo proxy test path and once flat. Neither run is scripted
+# (no --vr-test-frames, --check or --screenshot).
+foreach(_case "vr;UNMAPPED_VR_PROXY_TEST=1;--vr" "flat;UNMAPPED_VR_TEST_NONE=1")
+    list(POP_FRONT _case _label _env)
+    string(TIMESTAMP _t0 "%s" UTC)
+    execute_process(COMMAND "${CMAKE_COMMAND}" -E env "XR_RUNTIME_JSON=${WORK_DIR}/none.json" ${_env}
+        "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr_world} ${_case} --at
+        RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 60)
+    string(TIMESTAMP _t1 "%s" UTC)
+    math(EXPR _secs "${_t1} - ${_t0}")
+    if(NOT _rc EQUAL 1 OR NOT "${_out}\n${_err}" MATCHES "--at needs two cells" OR _secs GREATER 15)
+        message("exit ${_rc} after ${_secs} s\n${_out}\n[stderr]\n${_err}")
+        message(FATAL_ERROR "terrain check: T124 (${_label}) a refused option did not end the run with its line and status 1 within 15 s")
+    endif()
+    message("---- T124 (${_label}) a refused option ended the run: status 1 after ${_secs} s")
+endforeach()
+# T125 (the tour): --tour with a two-place file through the stereo proxy test
+# path; UNMAPPED_VR_TEST_TOUR presses the right B in frames 5 and 10 (each a
+# short press: next at the release). Two tour lines, the head at the second
+# place (its cell and heading as placed), the summary line as before. Then a
+# malformed file is refused at the start with its line number and status 1.
+file(WRITE "${WORK_DIR}/tour.txt" "# T125\n\nFirst: --at 100 100\nSecond place: --at 300 200 --heading 90 --above 50\n")
+execute_process(COMMAND "${CMAKE_COMMAND}" -E env "XR_RUNTIME_JSON=${WORK_DIR}/none.json" UNMAPPED_VR_PROXY_TEST=1 UNMAPPED_VR_TEST_TOUR=5,10
+    "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr_world} --vr --vr-test-frames 20
+    --tour "${WORK_DIR}/tour.txt"
+    RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 60)
+foreach(_re "TerrainPreview: tour of 2 places from "
+            "TerrainPreview: vr: tour 1/2 First: cell 100 100, heading 0\n"
+            "TerrainPreview: vr: tour 2/2 Second place: cell 300 200, heading 90\n"
+            "\nUNMAPPED-VR v1: map 512 quality vr [^\n]*; shots 0\n")
+    if(NOT _rc EQUAL 0 OR NOT _out MATCHES "${_re}")
+        message("exit ${_rc}\n${_out}\n[stderr]\n${_err}")
+        message(FATAL_ERROR "terrain check: T125 the tour did not step to both places: no '${_re}'")
+    endif()
+endforeach()
+string(REGEX MATCHALL "TerrainPreview: vr: tour [0-9]" _tours "${_out}")
+list(LENGTH _tours _ntours)
+if(NOT _ntours EQUAL 2 OR _out MATCHES "back to the start")
+    message("${_out}")
+    message(FATAL_ERROR "terrain check: T125 expected exactly two tour moves and no 'back to the start'")
+endif()
+file(WRITE "${WORK_DIR}/tour-bad.txt" "Good: --at 1 1\n\nBad: --at 1\n")
+execute_process(COMMAND "${CMAKE_COMMAND}" -E env "XR_RUNTIME_JSON=${WORK_DIR}/none.json" UNMAPPED_VR_PROXY_TEST=1
+    "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr_world} --vr --tour "${WORK_DIR}/tour-bad.txt"
+    RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 60)
+if(NOT _rc EQUAL 1 OR NOT "${_out}\n${_err}" MATCHES "--tour [^\n]*tour-bad.txt: line 3: --at needs two cells")
+    message("exit ${_rc}\n${_out}\n[stderr]\n${_err}")
+    message(FATAL_ERROR "terrain check: T125 a malformed tour file was not refused with its line and status 1")
+endif()
+message("---- T125 the tour: two B presses through the stereo proxy test path, the head at each place; a malformed file refused")
+
+# The frame trace: a stereo proxy run (the view swinging +-60 deg at 90 deg/s
+# by UNMAPPED_VR_TEST_LOOK) with --trace writes one record a frame (headless:
+# a process frame), every record written; gdext-trace reads the same count
+# back without Godot; then --replay of it with --replay-speed frames visits
+# every record's pose (within 1 cm and 0.1 deg) and exits 0.
+set(_trace "${WORK_DIR}/vr.trace")
+file(REMOVE "${_trace}")
+execute_process(COMMAND "${CMAKE_COMMAND}" -E env "XR_RUNTIME_JSON=${WORK_DIR}/none.json" UNMAPPED_VR_PROXY_TEST=1 UNMAPPED_VR_TEST_LOOK=60,90
+    "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr_world} --vr --vr-test-frames 40 --vr-eye 1.7
+    --trace "${_trace}"
+    RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 60)
+if(NOT _rc EQUAL 0 OR NOT _out MATCHES "\nUNMAPPED-VR v1: [^\n]*\nUNMAPPED-VR-TRACE: file [^\n]*vr.trace: records ([0-9]+) of ([0-9]+) frames, dropped 0; recording cost mean [0-9.]+ us a frame, max [0-9.]+ us\n")
+    message("exit ${_rc}\n${_out}\n[stderr]\n${_err}")
+    message(FATAL_ERROR "terrain check: trace: no 'records N of N frames, dropped 0' line after the summary line")
+endif()
+set(_records "${CMAKE_MATCH_1}")
+if(NOT _records EQUAL CMAKE_MATCH_2 OR _records LESS 30 OR NOT EXISTS "${_trace}")
+    message("${_out}")
+    message(FATAL_ERROR "terrain check: trace: ${_records} records of ${CMAKE_MATCH_2} frames (expected all, at least 30)")
+endif()
+foreach(_re "UNMAPPED-VR-TRACE: records ${_records}, counted [0-9]+, " "UNMAPPED-VR-TRACE: by turn rate \\(deg/s\\): 0-15 late "
+            "UNMAPPED-VR-TRACE: by speed \\(m/s\\): ")
+    if(NOT _out MATCHES "${_re}")
+        message("${_out}")
+        message(FATAL_ERROR "terrain check: trace: the run's summary lacks '${_re}'")
+    endif()
+endforeach()
+if(GDEXT_TRACE)
+    execute_process(COMMAND "${GDEXT_TRACE}" summary "${_trace}" RESULT_VARIABLE _rc OUTPUT_VARIABLE _tout ERROR_VARIABLE _terr TIMEOUT 60)
+    if(NOT _rc EQUAL 0 OR NOT _tout MATCHES "UNMAPPED-VR-TRACE: records ${_records}, ")
+        message("exit ${_rc}\n${_tout}\n${_terr}")
+        message(FATAL_ERROR "terrain check: trace: gdext-trace summary does not read ${_records} records")
+    endif()
+endif()
+execute_process(COMMAND "${CMAKE_COMMAND}" -E env "XR_RUNTIME_JSON=${WORK_DIR}/none.json"
+    "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr_world} --quality vr --hud off
+    --replay "${_trace}" --replay-speed frames
+    RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 120)
+if(NOT _rc EQUAL 0 OR NOT _out MATCHES "UNMAPPED-REPLAY: [^\n]*vr.trace: window [^\n]*; records ${_records}, frames [0-9]+; poses visited ${_records} of ${_records}; max pose error 0\\.00[0-9] m, heading 0\\.0[0-9] deg, pitch 0\\.0[0-9] deg; ")
+    message("exit ${_rc}\n${_out}\n[stderr]\n${_err}")
+    message(FATAL_ERROR "terrain check: trace: --replay did not visit all ${_records} poses within 1 cm and 0.1 deg, or did not exit 0")
+endif()
+message("---- the frame trace: ${_records} records of ${_records} frames, read back by gdext-trace; --replay visited every pose")

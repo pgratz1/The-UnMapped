@@ -183,6 +183,11 @@ godot::String TerrainPreview::status_text() const {
 }
 
 TerrainPreview::~TerrainPreview() {
+    for (std::thread& t : vr_shot_workers_) {  // headset feedback 4 (Q)
+        if (t.joinable()) {
+            t.join();
+        }
+    }
     // _exit_tree has waited for every task; this is a last guard for a
     // preview freed outside the tree.
     for (NearSlot& slot : near_slots_) {
@@ -199,8 +204,11 @@ void TerrainPreview::_exit_tree() {
     exiting_ = true;
     perf_watchdog_.reset();
     stereo_close();
-    // V3D-11 10: the summary line also when the window is closed.
+    // V3D-11 10: the summary line also when the window is closed (after
+    // the screenshot workers, whose count it holds).
+    vr_shot_drain(true);
     vr_print_summary();
+    trace_finish();  // a flat run's trace (a VR run's is finished with its summary)
     vr_measure_close();
     vr_session_.drop();
     cover_close();
@@ -223,6 +231,9 @@ void TerrainPreview::_ready() {
             // V3D-10 8.2: the LOD switch scale (--lod-scale), 1 at flat.
             godot::RenderingServer::get_singleton()->global_shader_parameter_add(LOD_SCALE_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_FLOAT,
                                                                                 1.0f);
+            // Headset feedback 3 (M): the model-to-impostor switch's own scale.
+            godot::RenderingServer::get_singleton()->global_shader_parameter_add(IMPOSTOR_SCALE_GLOBAL,
+                                                                                godot::RenderingServer::GLOBAL_VAR_TYPE_FLOAT, 1.0f);
             camera_global_added = true;
         }
     }
@@ -256,25 +267,27 @@ void TerrainPreview::_ready() {
             vr_start();  // V3D-11 3.3, before the world loads
         }
     }
+    // Headset feedback 4 (R): a refusal at the start ends every run with
+    // status 1 (it used to leave an interactive run open, which under
+    // --xr-mode on meant OpenXR running with no XR viewport); with --vr so
+    // does a run with no world or one that cannot be shown.
     if (refused_) {
         show_status();
-        if (scripted_) {
-            get_tree()->quit(1);
-        }
+        start_failed();
         return;
     }
     if (world_path_.is_empty()) {
         status_lines_ = {NO_WORLD_TEXT};
         show_status();
-        if (scripted_) {
+        if (scripted_ || vr_.vr) {
             godot::UtilityFunctions::printerr(NO_WORLD_TEXT);
-            get_tree()->quit(1);
+            start_failed();
         }
         return;
     }
     const bool shown = open_world(world_path_);
-    if (refused_ && scripted_) {
-        get_tree()->quit(1);
+    if (refused_) {
+        start_failed();
         return;
     }
     if (!check_dir_.is_empty()) {
@@ -283,10 +296,19 @@ void TerrainPreview::_ready() {
         get_tree()->create_timer(0.25)->connect("timeout", callable_mp(this, &TerrainPreview::run_check_deferred));
         return;
     }
-    if (!shown && scripted_) {
+    if (!shown && (scripted_ || vr_.vr || !replay_path_.empty())) {
         godot::UtilityFunctions::printerr(status_text());
-        get_tree()->quit(1);
+        start_failed();
     }
+}
+
+void TerrainPreview::start_failed() {
+    if (vr_session_.iface().is_valid()) {
+        vr_exit_code_ = 1;
+        vr_quit();  // uninitialises the XR interface
+        return;
+    }
+    get_tree()->quit(1);
 }
 
 void TerrainPreview::refuse(const godot::String& text) {
@@ -308,6 +330,9 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
     for (int64_t i = 0; i < args.size(); ++i) {
         const godot::String arg = args[i];
         const bool has_one = i + 1 < args.size();
+        if (parse_water_option(args, i)) {
+            continue;  // V3D-12 8.1
+        }
         if (arg == "--at") {
             if (i + 2 >= args.size() || !args[i + 1].is_valid_int() || !args[i + 2].is_valid_int()) {
                 refuse("--at needs two cells");
@@ -375,6 +400,27 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
                 i += 2;
             } else {
                 refuse("--shot-sequence " + a1 + " " + a2 + ": a count from 2 to 64 and a positive step in metres");
+            }
+        } else if (arg == "--sway") {
+            // V3D-12 headset feedback 2: <n> consecutive frames with a small
+            // head sway (files <screenshot>-sway-<k>.png), to measure the sea.
+            const godot::String a1 = i + 1 < args.size() ? args[i + 1] : godot::String();
+            const int64_t n = a1.is_valid_int() ? a1.to_int() : -1;
+            if (n >= 2 && n <= 600) {
+                sway_count_ = static_cast<int>(n);
+                ++i;
+            } else {
+                refuse("--sway " + a1 + ": a count from 2 to 600");
+            }
+        } else if (arg == "--at-m") {
+            // V3D-12 headset feedback 2: the start in metres (a headset shot's head).
+            const godot::String a1 = i + 1 < args.size() ? args[i + 1] : godot::String();
+            const godot::String a2 = i + 2 < args.size() ? args[i + 2] : godot::String();
+            if (a1.is_valid_float() && a2.is_valid_float()) {
+                opt_at_m_ = std::array<float, 2>{static_cast<float>(a1.to_float()), static_cast<float>(a2.to_float())};
+                i += 2;
+            } else {
+                refuse("--at-m " + a1 + " " + a2 + ": two numbers in metres");
             }
         } else if (arg == "--bench") {
             bench_ = true;
@@ -446,7 +492,8 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
                     refuse("--stereo-proxy " + text + terrain::STEREO_SIZE_REFUSAL);
                 }
             }
-        } else if (arg == "--shadow-distance" || arg == "--far-end" || arg == "--lod-scale" || arg == "--render-scale") {
+        } else if (arg == "--shadow-distance" || arg == "--far-end" || arg == "--lod-scale" || arg == "--render-scale" ||
+                   arg == "--impostor-scale") {
             const godot::String text = has_one ? args[++i] : godot::String();
             const std::string t = to_utf8(text);
             if (arg == "--shadow-distance") {
@@ -458,6 +505,11 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
                 qover_.far_end = terrain::parse_int_range(t, 1000, 6000);
                 if (!qover_.far_end) {
                     refuse(arg + godot::String(" ") + text + terrain::FAR_END_REFUSAL);
+                }
+            } else if (arg == "--impostor-scale") {
+                qover_.impostor_scale = terrain::parse_int_range(t, 100, 2000);
+                if (!qover_.impostor_scale) {
+                    refuse(arg + godot::String(" ") + text + terrain::IMPOSTOR_SCALE_REFUSAL);
                 }
             } else if (arg == "--lod-scale") {
                 qover_.lod_scale = terrain::parse_int_range(t, 100, 2000);
@@ -518,6 +570,38 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
                 relief_.k = *k;
             } else {
                 refuse(to_godot(problem));
+            }
+        } else if (arg == "--trace" || arg == "--replay" || arg == "--replay-log") {
+            // The frame trace (terrain_preview_trace.cpp).
+            if (!has_one || args[i + 1].begins_with("--")) {
+                refuse(arg + godot::String(" needs a file"));
+            } else {
+                const std::string file = to_utf8(args[++i]);
+                (arg == "--trace" ? trace_path_ : arg == "--replay" ? replay_path_ : replay_log_path_) = file;
+            }
+        } else if (arg == "--replay-speed") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (text == "frames") {
+                replay_speed_ = 0.0;
+            } else if (text.is_valid_float() && text.to_float() > 0.0 && text.to_float() <= 100.0) {
+                replay_speed_ = text.to_float();
+            } else {
+                refuse("--replay-speed " + text + ": a number above 0 and up to 100, or frames (one record a frame)");
+            }
+        } else if (arg == "--replay-window") {
+            if (i + 2 >= args.size() || !args[i + 1].is_valid_float() || !args[i + 2].is_valid_float() ||
+                args[i + 2].to_float() < args[i + 1].to_float()) {
+                refuse("--replay-window needs two times in seconds, the first not after the second");
+                i = std::min<int64_t>(i + 2, args.size());
+                continue;
+            }
+            replay_window_ = std::array<double, 2>{args[i + 1].to_float(), args[i + 2].to_float()};
+            i += 2;
+        } else if (arg == "--tour") {
+            if (!has_one || args[i + 1].begins_with("--")) {
+                refuse("--tour needs a file");
+            } else {
+                tour_path_ = args[++i];
             }
         } else if (arg == "--above" && has_one) {
             float v = 0.0f;
@@ -769,6 +853,19 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
     if (opt_above_ && opt_alt_) {
         refuse("--above cannot be combined with --alt");
     }
+    if (at_water_ && (opt_at_ || at_forest_ || at_peak_ || !at_marker_.is_empty() || at_wood_ || at_corruption_)) {
+        refuse(terrain::AT_WATER_CONFLICT);  // V3D-12 8.1
+    }
+    tour_load();
+    if (!replay_path_.empty()) {
+        if (vr_.vr) {
+            refuse("--replay cannot be combined with --vr (replay flat, or with --stereo-proxy and --quality vr)");
+        } else if (perf_ || bench_ || !check_dir_.is_empty() || !screenshot_path_.is_empty()) {
+            refuse("--replay cannot be combined with --perf, --bench, --check, --screenshot or --gpu-view");
+        }
+    } else if (replay_window_ || !replay_log_path_.empty() || replay_speed_ != 1.0) {
+        refuse("--replay-speed, --replay-window and --replay-log need --replay");
+    }
     if (veg_whole_map_ && veg_radius_given_) {
         refuse("--veg-whole-map cannot be combined with --veg-radius");
     }
@@ -804,6 +901,9 @@ void TerrainPreview::clear_world() {
     cover_close();
     near_close();
     markers_close();
+    water_surface_close();  // V3D-12
+    water_ = terrain::WaterModel{};
+    water_filter_ = terrain::WaterFilter{};
     if (terrain_ != nullptr) {
         remove_child(terrain_);
         terrain_->queue_free();
@@ -858,6 +958,10 @@ void TerrainPreview::read_optional_layer(const char* name, const char* type, std
         scene_.timber = *grid.get_if<std::uint8_t>();
     } else if (key == "temperature") {
         scene_.temperature = *grid.get_if<std::int16_t>();
+    } else if (key == "flow_accum") {
+        scene_.flow_accum = *grid.get_if<std::uint32_t>();
+    } else if (key == "lake") {
+        scene_.lake = *grid.get_if<std::uint32_t>();
     }
 }
 
@@ -915,6 +1019,9 @@ bool TerrainPreview::open_world(const godot::String& path) {
     read_optional_layer("flow_dir", "u8", notes);
     read_optional_layer("timber", "u8", notes);
     read_optional_layer("temperature", "i16", notes);
+    read_optional_layer("flow_accum", "u32", notes);  // V3D-12 3.1 (W76)
+    read_optional_layer("lake", "u32", notes);
+    water_read_wind();  // W77
     {
         // The placement key (V3D-02 2): meta seed, an unsigned decimal.
         const godot::String seed = world_->get_meta_value("seed");
@@ -939,7 +1046,10 @@ bool TerrainPreview::open_world(const godot::String& path) {
     timings_.layers = now_usec() - t0;
 
     t0 = now_usec();
-    scene_.heights = terrain::build_heights(layout, scene_.elevation, scene_.water_depth);
+    // V3D-12 3.2: lakes are beds (hd = e) with this stage's water.
+    water_new_ = !look_v3d11_water_ && !scene_.water.empty();
+    scene_.heights = terrain::build_heights(layout, scene_.elevation,
+                                            water_new_ ? std::span<const std::uint16_t>() : std::span<const std::uint16_t>(scene_.water_depth));
     scene_.world_heights.clear();
     if (!relief_.identity()) {
         // The one place heights enter the preview (with the detail bands'
@@ -978,6 +1088,10 @@ bool TerrainPreview::open_world(const godot::String& path) {
         in.temperature = scene_.temperature;
         in.records = records;
         scene_.ground = terrain::build_ground_cells(in);
+        if (water_new_ && ground_detail_ != 0) {
+            // V3D-12 4.1: no river paint over whole cells; the bed band replaces it.
+            std::fill(scene_.ground.painted.begin(), scene_.ground.painted.end(), std::uint8_t{0});
+        }
     }
     timings_.cells = now_usec() - t0;
     // V3D-07 5.4 and 8: the real texture set (once per process) and the rock
@@ -997,6 +1111,17 @@ bool TerrainPreview::open_world(const godot::String& path) {
     } else {
         scene_.control.assign(cells, 0u);
         scene_.colours = terrain::build_colours(layout, scene_.biome, records);
+    }
+    if (water_new_) {
+        // V3D-12 4.1: lake cells' colour is the silt bed (lakes grouped once more in water_build).
+        terrain::WaterInputs wi;
+        wi.n = n;
+        wi.water = scene_.water;
+        wi.water_depth = scene_.water_depth;
+        wi.lake = scene_.lake;
+        wi.elevation = scene_.elevation;
+        wi.ground_type = scene_.ground.type;
+        terrain::lake_bed_colours(wi, terrain::build_lakes(wi), scene_.colours);
     }
     timings_.control = now_usec() - t0;
     markers_load();  // V3D-06 13.1 step 2: the records and the pads' places
@@ -1024,8 +1149,26 @@ bool TerrainPreview::open_world(const godot::String& path) {
         }
         compute_open_tints();
     }
+    // V3D-06 11: boulders with the near tier. Headset feedback 3 (N, O):
+    // set before the vegetation, which gives way to them (rock_footprint.hpp).
+    boulders_on_ = !no_boulders_ && scene_.tiers && veg_radius_ > 0.0 && have_biome;
+    boulder_inputs_ = terrain::BoulderInputs{};
+    boulder_inputs_.layout = &*scene_.layout;
+    boulder_inputs_.elevation = scene_.elevation;
+    boulder_inputs_.water = scene_.water;
+    boulder_inputs_.cells = &scene_.ground;
+    boulder_inputs_.plan = scene_.plan.get();
+    boulder_inputs_.field = &scene_.field;
+    boulder_inputs_.seed = scene_.seed;
+    boulder_inputs_.rock_look = look_.rock;
+    rock_shapes_open();
+    rock_exclusion_ = terrain::RockExclusion{};
+    if (boulders_on_) {
+        rock_exclusion_ = terrain::RockExclusion{&boulder_inputs_, &rock_shapes_};
+    }
     veg_inputs_ = terrain::VegetationInputs{};
     veg_inputs_.layout = &*scene_.layout;
+    veg_inputs_.rocks = boulders_on_ ? &rock_exclusion_ : nullptr;
     veg_inputs_.heights = scene_.class_heights();  // slopes of the world (Y from the field)
     veg_inputs_.elevation = scene_.elevation;
     veg_inputs_.timber = scene_.timber;
@@ -1033,6 +1176,10 @@ bool TerrainPreview::open_world(const godot::String& path) {
     veg_inputs_.cells = &scene_.ground;
     veg_inputs_.seed = scene_.seed;
     veg_inputs_.ground = &scene_.field;  // V3D-06 10: Y on the field
+    if (water_new_) {
+        veg_inputs_.water_filter = &water_filter_;  // V3D-12 4.3
+        veg_inputs_.river_cells = scene_.detail_spacing != 0;
+    }
     if (scene_.tiers) {
         // V3D-03 7.1: the far tier; the near tier follows the camera.
         terrain::FarTier far = terrain::place_far_tier(veg_inputs_, instance_cap_);
@@ -1068,17 +1215,6 @@ bool TerrainPreview::open_world(const godot::String& path) {
         colour_image_ = godot::Image::create_from_data(n, n, false, godot::Image::FORMAT_RGBA8, rgba);
         timings_.images = now_usec() - t0;
     }
-    // V3D-06 11: boulders with the near tier.
-    boulders_on_ = !no_boulders_ && scene_.tiers && veg_radius_ > 0.0 && have_biome;
-    boulder_inputs_ = terrain::BoulderInputs{};
-    boulder_inputs_.layout = &*scene_.layout;
-    boulder_inputs_.elevation = scene_.elevation;
-    boulder_inputs_.water = scene_.water;
-    boulder_inputs_.cells = &scene_.ground;
-    boulder_inputs_.plan = scene_.plan.get();
-    boulder_inputs_.field = &scene_.field;
-    boulder_inputs_.seed = scene_.seed;
-    boulder_inputs_.rock_look = look_.rock;
 
     corruption_colours();  // V3D-09 7.4 row 7
     const bool have_class = godot::ClassDBSingleton::get_singleton()->class_exists("Terrain3D");
@@ -1091,6 +1227,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
     }
 
     place_sea();
+    water_surface_open();  // V3D-12 (interim surface of part 1)
     apply_light();
     markers_open();  // V3D-05 10: after the vegetation, before place_start
     place_start();
@@ -1098,6 +1235,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
     cover_open();  // V3D-08 5
     prewarm_open();  // V3D-10 round 2
 
+    tour_check_cells();
     if (opt_at_) {
         const auto [x, y] = *opt_at_;
         if (x < 0 || y < 0 || x >= n || y >= n) {
@@ -1265,6 +1403,11 @@ bool TerrainPreview::open_world(const godot::String& path) {
     if (scene_.water_depth.empty()) {
         status_lines_.push_back("no water_depth layer: lakes drawn at their beds");
     }
+    if (!scene_.water.empty()) {
+        status_lines_.push_back(to_godot(look_v3d11_water_        ? std::string(terrain::WATER_STATUS_V3D11)
+                                         : scene_.detail_spacing == 0 ? std::string(terrain::WATER_STATUS_PAINTED)
+                                                                      : terrain::water_status_text(water_)));
+    }
     const std::size_t unknown = terrain::unknown_biome_cells(scene_.biome, records);
     if (unknown > 0) {
         status_lines_.push_back(godot::String::num_int64(static_cast<int64_t>(unknown)) + " cells of unknown biome drawn magenta");
@@ -1343,10 +1486,19 @@ bool TerrainPreview::make_terrain() {
                 }
                 terrain::GroundTexture mean;
                 mean.mean_grey = mean_grey_[static_cast<std::size_t>(id)];
-                const auto c = terrain::albedo_colour(type, mean, records);
+                auto c = terrain::albedo_colour(type, mean, records);
+                // V3D-12 4.1: the bed (id 13) under this stage's water takes the
+                // shore's grain at a neutral mean; the colour map gives it the
+                // silt or gravel colour (V3D-02's near-white water tile read pale).
+                const std::size_t src = water_new_ && id == static_cast<int>(terrain::BED_ID) ? 14u : static_cast<std::size_t>(id);
+                if (src != static_cast<std::size_t>(id)) {
+                    const double m = std::max(std::pow((mean_grey_[src] / 255.0 + 0.055) / 1.055, 2.4), 1e-4);
+                    const auto k = static_cast<float>(terrain::BED_TEXTURE_MEAN / m);
+                    c = {k, k, k};
+                }
                 a->set("name", godot::String("ground ") + godot::String::num_int64(id));
-                a->set("albedo_texture", albedo_textures_[static_cast<std::size_t>(id)]);
-                a->set("normal_texture", normal_textures_[static_cast<std::size_t>(id)]);
+                a->set("albedo_texture", albedo_textures_[src]);
+                a->set("normal_texture", normal_textures_[src]);
                 // albedo_color passes through an sRGB-to-linear conversion on its
                 // way to the shader, so 3.3's linear value is encoded first.
                 a->set("albedo_color", godot::Color(terrain::srgb_encode(c[0]), terrain::srgb_encode(c[1]),
@@ -1409,7 +1561,8 @@ bool TerrainPreview::make_terrain() {
                 a->set("visibility_layers", 1);
                 if (real) {
                     // Two LODs (terrain_preview_models.cpp): LOD 1 to 150 m, the impostor to 6,000 (3,000).
-                    a->set("lod0_range", sp.near[1].end);
+                    // Headset feedback 3 (M): LOD 1 drawn as far as the shader may keep it.
+                    a->set("lod0_range", sp.near[1].end * std::max(1.0f, impostor_scale()));
                     a->set("lod1_range", sp.far_last_end);
                     a->set("cast_shadows", veg_shadows_on() ? 1 : 0);
                     if (veg_shadows_on()) {
@@ -1615,16 +1768,50 @@ void TerrainPreview::place_sea() {
     godot::Ref<godot::StandardMaterial3D> material;
     material.instantiate();
     material->set_albedo(rgb_colour(scene_.sea_rgb));
-    if (look_.sea) {
+    if (water_new_) {
+        // V3D-12 5.1: the water shader (its far sea blends to the unshaded
+        // deep colour from 4 to 8 km, as V3D-04 6 below). r4 (finding 6): a
+        // fixed grid, fine over the map (see sea_grid), not two triangles.
+        water_make_materials();
+        const terrain::SeaGrid g = terrain::sea_grid(16.0f * static_cast<float>(scene_.layout ? scene_.layout->n : 1024), 0.5f * side);
+        godot::PackedVector3Array vertices;
+        godot::PackedVector3Array normals;
+        godot::PackedInt32Array indices;
+        const auto nv = static_cast<int64_t>(g.positions.size() / 3);
+        vertices.resize(nv);
+        normals.resize(nv);
+        for (int64_t k = 0; k < nv; ++k) {
+            const auto u = static_cast<std::size_t>(k);
+            vertices.set(k, godot::Vector3(g.positions[3 * u], 0.0f, g.positions[3 * u + 2]));
+            normals.set(k, godot::Vector3(0.0f, 1.0f, 0.0f));
+        }
+        indices.resize(static_cast<int64_t>(g.indices.size()));
+        for (std::size_t k = 0; k < g.indices.size(); ++k) {
+            indices.set(static_cast<int64_t>(k), static_cast<int32_t>(g.indices[k]));
+        }
+        godot::Array arrays;
+        arrays.resize(godot::Mesh::ARRAY_MAX);
+        arrays[godot::Mesh::ARRAY_VERTEX] = vertices;
+        arrays[godot::Mesh::ARRAY_NORMAL] = normals;
+        arrays[godot::Mesh::ARRAY_INDEX] = indices;
+        godot::Ref<godot::ArrayMesh> grid;
+        grid.instantiate();
+        grid->add_surface_from_arrays(godot::Mesh::PRIMITIVE_TRIANGLES, arrays);
+        grid->surface_set_material(0, sea_mat_);
+        sea_->set_mesh(grid);
+        sea_->set_position(godot::Vector3(0.0f, 0.0f, 0.0f));
+    } else if (look_.sea) {
         // V3D-04 6: unshaded, so the sea, the fog and the sky below the
         // horizon are one colour and no lighter band can form.
         material->set_shading_mode(godot::BaseMaterial3D::SHADING_MODE_UNSHADED);
     } else {
         material->set_roughness(0.2f);
     }
-    plane->set_material(material);
-    sea_->set_mesh(plane);
-    sea_->set_position(godot::Vector3(0.0f, 0.0f, 0.0f));
+    if (!water_new_) {
+        plane->set_material(material);
+        sea_->set_mesh(plane);
+        sea_->set_position(godot::Vector3(0.0f, 0.0f, 0.0f));
+    }
     camera_->set_far(CAMERA_FAR);
     // Beyond the plane the sky's ground shows below the horizon; give it the
     // sea's colour so the sea reads as reaching the horizon (9.3 G1).
@@ -1845,7 +2032,7 @@ void TerrainPreview::place_start() {
             vr_place_start();  // V3D-11 5.3 step 7
         }
         terrain::step(start_, terrain::FlyInput{}, 0.0f,
-                      [this](float X, float Z) { return terrain::ground_top(scene_.field, X, Z); },
+                      [this](float X, float Z) { return floor_ground(X, Z); },
                       16.0f * static_cast<float>(n));
         fly_ = start_;
         apply_camera();
@@ -1917,11 +2104,26 @@ void TerrainPreview::place_start() {
                                        peak ? godot::String("cell ") + godot::String::num_int64((*peak)[0]) + " " + godot::String::num_int64((*peak)[1]) + how
                                             : godot::String("no corruption, the default start"));
     }
-    const terrain::Vec2 w = terrain::cell_to_world(layout, cx, cy);
+    // V3D-12 8.2: --at-water's place (camera point and heading), eye height.
+    std::optional<std::array<float, 3>> water_cam;
+    if (at_water_) {
+        float wx = 0.0f, wz = 0.0f, wh = 0.0f;
+        bool found = false;
+        water_place_start(wx, wz, wh, found);
+        if (found) {
+            water_cam = std::array<float, 3>{wx, wz, wh};
+        }
+    }
+    const terrain::Vec2 w0 = terrain::cell_to_world(layout, cx, cy);
+    const terrain::Vec2 w = opt_at_m_ ? terrain::Vec2{(*opt_at_m_)[0], (*opt_at_m_)[1]}
+                            : water_cam ? terrain::Vec2{(*water_cam)[0], (*water_cam)[1]} : w0;
     start_ = terrain::FlyState{};
     start_.x = w.x;
     start_.z = w.z;
     start_.y = opt_alt_.value_or(scene_.h_max + 300.0f);
+    if (water_cam && !opt_alt_) {
+        start_.y = floor_ground(w.x, w.z);  // the floor's margin lifts it to eye height
+    }
     if (opt_above_) {
         start_.y = terrain::ground_top(scene_.field, w.x, w.z) + *opt_above_;
     } else if (v9_above && !opt_alt_) {
@@ -1932,7 +2134,7 @@ void TerrainPreview::place_start() {
         // V3D-04 9.1: 200 m above the peak vertex (V3D-06 10: of the field).
         start_.y = terrain::field_at_cell(scene_.field, scene_.peak.x, scene_.peak.y) + 200.0f;
     }
-    const float default_heading = at_forest_ && !scene_.forest.north ? 180.0f : 0.0f;
+    const float default_heading = water_cam ? (*water_cam)[2] : at_forest_ && !scene_.forest.north ? 180.0f : 0.0f;
     start_.heading_deg = opt_heading_.value_or(default_heading);
     start_.pitch_deg = opt_pitch_.value_or(at_peak_ ? -8.0f : -25.0f);
     start_.speed_index = opt_speed_index_.value_or(terrain::DEFAULT_SPEED_INDEX);
@@ -1941,7 +2143,7 @@ void TerrainPreview::place_start() {
     }
     // The heading wrap and the floor of 8.2, without moving.
     terrain::step(start_, terrain::FlyInput{}, 0.0f,
-                  [this](float X, float Z) { return terrain::ground_top(scene_.field, X, Z); },
+                  [this](float X, float Z) { return floor_ground(X, Z); },
                   16.0f * static_cast<float>(n));
     fly_ = start_;
     apply_camera();
@@ -1990,7 +2192,16 @@ std::string TerrainPreview::hud_at(float X, float Y, float Z, int fps) const {
         return record != nullptr ? record->name : std::string();
     };
     hud.region_name = [world](std::int64_t id) { return to_utf8(world->get_region_name(id)); };
-    return terrain::hud_line(hud, X, Y, Z, terrain::speed_of(fly_, boost_), fps);
+    std::string line = terrain::hud_line(hud, X, Y, Z, terrain::speed_of(fly_, boost_), fps);
+    if (water_new_ && water_.grid.v != 0) {
+        // V3D-12 8.3: the above-ground item gains the water under the camera.
+        const terrain::WaterHere h = terrain::water_here(water_, scene_.field, X, Z);
+        const std::string add = terrain::water_hud_text(h.depth, h.what, h.ribbon_width);
+        if (const std::size_t at = line.find(" above ground"); !add.empty() && at != std::string::npos) {
+            line.insert(at + 13, add);
+        }
+    }
+    return line;
 }
 
 godot::String TerrainPreview::relief_hud() const {
@@ -2019,6 +2230,10 @@ void TerrainPreview::after_load() {
     }
     if (perf_ && !refused_ && perf_index_ < 0) {
         perf_start();  // V3D-10 6
+    }
+    if (!refused_) {
+        trace_open();    // --trace
+        replay_start();  // --replay
     }
     if (hud_off_) {
         hud_->set_visible(false);
@@ -2115,6 +2330,9 @@ void TerrainPreview::bench_first_frame() {
     }
     if (const std::string line = models_bench_line(); !line.empty()) {
         godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: ", to_godot(line));  // V3D-08 9.3
+    }
+    if (const std::string line = water_bench_line(); !line.empty()) {
+        godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: ", to_godot(line));  // V3D-12 8.3
     }
     // V3D-02 12: the view at the centre cell, 150 m above the ground,
     // heading 0, pitch -10, vsync off: 60 warm-up frames, then 300. V3D-03
@@ -2310,7 +2528,7 @@ void TerrainPreview::_process(double delta) {
     const auto dt = static_cast<float>(delta);
     const float bound = 16.0f * static_cast<float>(scene_.layout->n);
     const auto ground = [this](float X, float Z) {
-        return terrain::ground_top(scene_.field, X, Z);
+        return floor_ground(X, Z);  // V3D-12 7: above the water too
     };
     if (check_run_) {
         // The check's path: the check places the camera, the near tier
@@ -2329,6 +2547,10 @@ void TerrainPreview::_process(double delta) {
     }
     if (vr_active_) {
         vr_process(dt);  // V3D-11 5: the rig moves; the flat keys move nothing
+        return;
+    }
+    if (replay_phase_ != ReplayPhase::off) {
+        replay_process();  // --replay: the recorded poses; the keys move nothing
         return;
     }
     if (flying_) {
@@ -2483,6 +2705,12 @@ void TerrainPreview::_unhandled_input(const godot::Ref<godot::InputEvent>& event
             case godot::KEY_C:
                 toggle_cover();
                 break;
+            case godot::KEY_O:
+                if (!toggle_water()) {
+                    status_lines_.push_back("key O: no water layer in this world");  // V3D-12 8.3
+                    show_status();
+                }
+                break;
             case godot::KEY_F:
                 toggle_fog();  // V3D-08 second tuning round
                 break;
@@ -2497,6 +2725,17 @@ void TerrainPreview::_unhandled_input(const godot::Ref<godot::InputEvent>& event
                 break;
             case godot::KEY_N:
                 jump_marker(key->is_shift_pressed() ? -1 : 1);
+                break;
+            case godot::KEY_B:
+                // The tour (--tour): B the next place, Shift+B the one before.
+                if (tour_.empty()) {
+                    status_lines_.push_back("key B: no tour (--tour <file>)");
+                    show_status();
+                } else if (vr_active_) {
+                    tour_key_pending_ = key->is_shift_pressed() ? -1 : 1;
+                } else {
+                    tour_step_flat(key->is_shift_pressed() ? -1 : 1);
+                }
                 break;
             case godot::KEY_H:
                 if (hud_ != nullptr) {
@@ -2595,6 +2834,17 @@ void TerrainPreview::take_screenshot() {
         rs->connect("frame_post_draw", callable_mp(this, &TerrainPreview::gpu_view_frame));
         return;
     }
+    if (sway_count_ > 0) {
+        sway_base_ = fly_;
+        sway_index_ = 0;
+        godot::RenderingServer::get_singleton()->connect("frame_post_draw", callable_mp(this, &TerrainPreview::sway_frame));
+        return;
+    }
+    const godot::Ref<godot::Image> image = capture_image();
+    finish_screenshot(image);
+}
+
+godot::Ref<godot::Image> TerrainPreview::capture_image() {
     // V3D-10 7.1: with the stereo proxy the viewport's texture is a layered
     // (multiview) target; the screenshot is its two eye layers side by side
     // at full size.
@@ -2615,6 +2865,48 @@ void TerrainPreview::take_screenshot() {
     } else {
         image = get_viewport()->get_texture()->get_image();
     }
+    return image;
+}
+
+void TerrainPreview::sway_frame() {
+    // Frame k shows pose k; the next pose is set for the next frame. The sway:
+    // a few centimetres across and up, a degree or two of heading and pitch.
+    const godot::Ref<godot::Image> image = capture_image();
+    const godot::String path = screenshot_path_.get_basename() + "-sway-" + godot::String::num_int64(sway_index_) + ".png";
+    if (!image.is_valid() || image->save_png(path) != godot::OK) {
+        godot::UtilityFunctions::printerr("TerrainPreview: cannot save a screenshot to ", path);
+        godot::RenderingServer::get_singleton()->disconnect("frame_post_draw", callable_mp(this, &TerrainPreview::sway_frame));
+        get_tree()->quit(1);
+        return;
+    }
+    if (++sway_index_ >= sway_count_) {
+        godot::RenderingServer::get_singleton()->disconnect("frame_post_draw", callable_mp(this, &TerrainPreview::sway_frame));
+        godot::UtilityFunctions::print("TerrainPreview: sway frames saved: ", static_cast<int64_t>(sway_count_));
+        get_tree()->quit(0);
+        return;
+    }
+    const float k = static_cast<float>(sway_index_);
+    const float tau = 6.2831853f;
+    const float h = sway_base_.heading_deg * 0.0174532925f;
+    const float across = 0.04f * std::sin(tau * k / 40.0f);
+    fly_ = sway_base_;
+    fly_.x += std::cos(h) * across;
+    fly_.z += std::sin(h) * across;
+    fly_.y += 0.02f * std::sin(tau * k / 27.0f);
+    fly_.heading_deg += 1.5f * std::sin(tau * k / 60.0f);
+    fly_.pitch_deg += 0.8f * std::sin(tau * k / 45.0f);
+    apply_camera();
+    if (water_time_) {
+        const float t = *water_time_ + k / 90.0f;
+        for (godot::Ref<godot::ShaderMaterial>* m : {&water_mat_, &sea_mat_}) {
+            if (m->is_valid()) {
+                (*m)->set_shader_parameter("time_fixed", t);
+            }
+        }
+    }
+}
+
+void TerrainPreview::finish_screenshot(const godot::Ref<godot::Image>& image) {
     godot::String path = screenshot_path_;
     if (shot_count_ > 0) {
         path = path.get_basename() + "-" + godot::String::num_int64(shot_index_) + ".png";
@@ -2759,13 +3051,15 @@ void TerrainPreview::build_detail() {
     const bool pads = s != 0 && marker_load_.status == terrain::MarkerStatus::loaded;
     const std::vector<terrain::PadPlace> none;
     scene_.plan = std::make_unique<terrain::DetailPlan>(terrain::make_detail_plan(
-        layout, s != 0 ? s : terrain::DETAIL_DEFAULT_SPACING, scene_.seed, scene_.elevation, scene_.water_depth,
+        layout, s != 0 ? s : terrain::DETAIL_DEFAULT_SPACING, scene_.seed, scene_.elevation,
+        water_new_ ? std::span<const std::uint16_t>() : std::span<const std::uint16_t>(scene_.water_depth),
         scene_.ground, scene_.water, pads ? std::span<const terrain::PadPlace>(marker_load_.pad_places) : std::span<const terrain::PadPlace>(none),
         scene_.control, scene_.colours, scene_.textured, look_));
     // V3D-07 7.3 and 8.
     scene_.plan->rock_patches = scene_.real_textures;
     scene_.plan->macro = scene_.real_textures && look7().macro;
     timings_.factors = now_usec() - t0;
+    water_build(layout, s);  // V3D-12: levels before the bands; plan->water set with detail
     if (s == 0) {
         scene_.field = terrain::coarse_field(layout, scene_.heights);
         scene_.field.relief = relief_;

@@ -2,7 +2,12 @@
 # V3D-10 6.4: the owner's one command for the 3D terrain viewer's bench.
 #
 #   gdext/tools/perf_bench.sh [--preset linux-gcc-release] [--quality flat|vr|all] [--virtual] [--build-dir DIR]
+#                             [--water] [--view mono|stereo|all] [--size 1024|2048|all] [--extra "<viewer options>"]
 #
+# --water runs the water paths of V3D-12 6.4 (--perf water: P-shore,
+# P-river, P-stream) instead of --perf all; --extra appends viewer options to
+# every run (for example --extra "--look-v3d11 water" for the before
+# figures); --view and --size pick the runs (default all).
 # Runs the preview's uncapped bench (--perf all: the five camera paths of
 # spec docs/specs/v3d-10-performance.md 5) on seed 42 at 1024 and 2048, for
 # each requested quality level, once in the 1600 x 900 window (mono) and
@@ -27,13 +32,21 @@ preset=linux-gcc-release
 quality=all
 virtual=0
 build_dir=
+paths=all
+views="mono stereo"
+sizes="1024 2048"
+extra=
 while [ $# -gt 0 ]; do
     case "$1" in
         --preset) preset=$2; shift 2 ;;
         --quality) quality=$2; shift 2 ;;
         --virtual) virtual=1; shift ;;
         --build-dir) build_dir=$2; shift 2 ;;
-        -h|--help) sed -n '2,24p' "$0"; exit 0 ;;
+        --water) paths=water; shift ;;
+        --view) case "$2" in all) views="mono stereo" ;; mono|stereo) views=$2 ;; *) echo "perf_bench.sh: --view $2: mono, stereo or all" >&2; exit 2 ;; esac; shift 2 ;;
+        --size) case "$2" in all) sizes="1024 2048" ;; 1024|2048) sizes=$2 ;; *) echo "perf_bench.sh: --size $2: 1024, 2048 or all" >&2; exit 2 ;; esac; shift 2 ;;
+        --extra) extra=$2; shift 2 ;;
+        -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
         *) echo "perf_bench.sh: unknown argument $1" >&2; exit 2 ;;
     esac
 done
@@ -99,9 +112,9 @@ display=real
 [ "$virtual" -eq 1 ] && display=virtual
 start=$(date +%s)
 failed=0
-for n in 1024 2048; do
+for n in $sizes; do
     for level in $levels; do
-        for view in mono stereo; do
+        for view in $views; do
             label="$level $view map $n"
             set -- "$godot"
             if [ "$virtual" -eq 1 ]; then
@@ -110,8 +123,10 @@ for n in 1024 2048; do
                 set -- env __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia __VK_LAYER_NV_optimus=NVIDIA_only "$@"
             fi
             set -- "$@" --resolution 1600x900 --path "$game" res://viewer3d/terrain_preview.tscn -- "$out/seed42-$n.db" \
-                --perf all --perf-display "$display" --hud off --quality "$level"
+                --perf "$paths" --perf-display "$display" --hud off --quality "$level"
             [ "$view" = stereo ] && set -- "$@" --stereo-proxy
+            # shellcheck disable=SC2086 # --extra is a list of options
+            [ -n "$extra" ] && set -- "$@" $extra
             before=$(gpu_mem)
             echo "==== $label: $*" >> "$log"
             t0=$(date +%s)
@@ -140,7 +155,7 @@ for n in 1024 2048; do
             # Among them the watchdog's line when frames stopped for 60 s
             # (UNMAPPED-PERF v1: hang path <name> phase <what> in <stage>
             # frame <n>, exit 3); the next run then goes on.
-            grep -a '^UNMAPPED-PERF' "$part" || true
+            grep -a -e '^UNMAPPED-PERF' -e 'ribbon vertices drawn' -e '^UNMAPPED-TERRAIN-BENCH: water' "$part" || true
             rm -f "$part"
             echo "UNMAPPED-PERF v1: gpu memory $label: before $before; peak while running $peak MiB; after $after; run $((t1 - t0)) s, exit $rc"
             [ "$rc" -eq 0 ] || failed=1

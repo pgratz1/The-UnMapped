@@ -43,6 +43,7 @@
 
 #include "terrain/boulders.hpp"
 #include "terrain/near_cells.hpp"
+#include "terrain/rock_footprint.hpp"
 #include "terrain/species.hpp"
 #include "terrain/terrain_preview.hpp"
 
@@ -138,8 +139,11 @@ std::string lod_fade_glsl(Part part) {
         case Part::declarations:
             return R"(global uniform vec3 unmapped_camera;
 global uniform float unmapped_lod_scale;
+global uniform float unmapped_impostor_scale;
 uniform float lod_in = 0.0;
 uniform float lod_out = 0.0;
+uniform bool lod_in_impostor = false;
+uniform bool lod_out_impostor = false;
 uniform float lod_spread = )" + std::to_string(terrain::LOD_SPREAD) + R"(;
 uniform float lod_soft = )" + std::to_string(terrain::LOD_SOFT) + R"(;
 varying flat vec2 lod_fade;
@@ -153,9 +157,9 @@ varying flat vec2 lod_fade;
 		lh *= 668265263u;
 		lh ^= lh >> 16u;
 		float lk = 1.0 + lod_spread * (float(lh & 65535u) / 65535.0 - 0.5);
-		float ld = distance(lo, unmapped_camera) / unmapped_lod_scale;
-		float si = lod_in * lk;
-		float so = lod_out * lk;
+		float ld = distance(lo, unmapped_camera);
+		float si = lod_in * lk * (lod_in_impostor ? unmapped_impostor_scale : unmapped_lod_scale);
+		float so = lod_out * lk * (lod_out_impostor ? unmapped_impostor_scale : unmapped_lod_scale);
 		lod_fade = vec2(lod_in > 0.0 ? smoothstep(si * (1.0 - lod_soft), si * (1.0 + lod_soft), ld) : 1.0,
 		                lod_out > 0.0 ? 1.0 - smoothstep(so * (1.0 - lod_soft), so * (1.0 + lod_soft), ld) : 1.0);
 		if (lod_fade.x <= 0.0 || lod_fade.y <= 0.0) {
@@ -293,12 +297,33 @@ uniform float up_bend = 0.45;
 uniform float crown_shade = 0.94;
 uniform float jitter = 0.10;
 uniform vec3 down_tint = vec3(1.06, 0.84, 1.12);
+uniform float card_top_hide = )" + std::to_string(terrain::IMPOSTOR_TOP_HIDE_DEG) + R"(;
+uniform float card_top_full = )" + std::to_string(terrain::IMPOSTOR_TOP_FULL_DEG) + R"(;
+uniform float card_side_full = )" + std::to_string(terrain::IMPOSTOR_SIDE_FULL_DEG) + R"(;
+uniform float card_side_hide = )" + std::to_string(terrain::IMPOSTOR_SIDE_HIDE_DEG) + R"(;
 varying vec3 vary;
 varying vec3 ctint;
 varying vec3 cbark;
+varying flat vec2 card_band;
 void vertex() {
 	int cell = clamp(int(COLOR.a * 31.0 + 0.5), 0, 31);
 	vec4 d = cell_dims[cell];
+	// Headset feedback 3 (P): the cards by view angle (species.hpp,
+	// impostor_card_weights), per instance from the head centre to the
+	// instance's centre; a card keeps the pixels whose dither is in
+	// card_band. The shadow pass casts with the side cards only.
+	{
+		bool top_card = NORMAL.y > 0.9;
+		vec3 cv = unmapped_camera - (MODEL_MATRIX * vec4(0.0, 0.5 * d.y, 0.0, 1.0)).xyz;
+		float ce = degrees(asin(clamp(cv.y / max(length(cv), 0.001), -1.0, 1.0)));
+		float wt = clamp((ce - card_top_hide) / (card_top_full - card_top_hide), 0.0, 1.0);
+		float ws = 1.0 - clamp((ce - card_side_full) / (card_side_hide - card_side_full), 0.0, 1.0);
+		if (IN_SHADOW_PASS) {
+			wt = 0.0;
+			ws = 1.0;
+		}
+		card_band = top_card ? vec2(0.0, wt) : vec2(1.0 - ws, 1.0);
+	}
 	if (NORMAL.y > 0.9) {
 		VERTEX = vec3(VERTEX.x * d.w, d.z, VERTEX.z * d.w);
 		vec4 t = cell_top[cell];
@@ -318,13 +343,24 @@ void vertex() {
 	float h1 = float(hx & 65535u) / 65535.0 - 0.5;
 	float h2 = float(hx >> 16u) / 65535.0 - 0.5;
 	vary = vec3(1.0 + jitter * h1 + 0.5 * jitter * h2, 1.0 + 0.5 * jitter * h2, 1.0 - jitter * h1 + 0.5 * jitter * h2);
+	if (card_band.y <= card_band.x) {
+		VERTEX = vec3(0.0);  // the card is hidden at this angle: no triangles
+	}
 )";
     code += lod_fade_glsl(Part::vertex);
     code += R"(}
 void fragment() {
 )";
     code += lod_fade_glsl(Part::fragment);
-    code += R"(	vec4 a = texture(albedo_tex, UV);
+    code += R"(	{
+		// The LOD switch's dither pattern, shifted so that it does not
+		// line up with the LOD crossfade's.
+		float ct = fract(52.9829189 * fract(dot(FRAGCOORD.xy + vec2(113.0, 71.0), vec2(0.06711056, 0.00583715))));
+		if (ct < card_band.x || ct >= card_band.y) {
+			discard;
+		}
+	}
+	vec4 a = texture(albedo_tex, UV);
 	// Headset feedback 1: the foliage tint only on foliage texels; bark
 	// in a leaf atlas (LOLIPOP's trunk bases) or an impostor (the trunk)
 	// takes the bark's tint, as the model's bark does.
@@ -797,6 +833,10 @@ bool TerrainPreview::build_real_models() {
                 models_.cover_mean[static_cast<std::size_t>(a.cover)] = a.bark_rgb;
             } else {
                 models_.rock_mean[static_cast<std::size_t>(a.slot)] = a.bark_rgb;
+                if (models_.rock_albedo[static_cast<std::size_t>(a.slot)].is_null()) {
+                    models_.rock_albedo[static_cast<std::size_t>(a.slot)] = rt;
+                    models_.rock_normal[static_cast<std::size_t>(a.slot)] = rn;
+                }
             }
         }
         if (m.hull_bark.is_null()) {
@@ -816,20 +856,25 @@ bool TerrainPreview::build_real_models() {
     // Second tuning round: each LOD's mesh is a copy whose materials carry
     // its own switch distances; V3D-09: copies shared by every variant of a
     // pack (one material per pack and switch, D1).
-    std::map<std::tuple<std::uint64_t, float, float>, godot::Ref<godot::ShaderMaterial>> switched;
-    auto with_switch = [&switched](const godot::Ref<godot::ArrayMesh>& src, float in_m, float out_m) {
+    // Headset feedback 3 (M): a switch from or to the impostor scales by
+    // unmapped_impostor_scale instead of unmapped_lod_scale.
+    std::map<std::tuple<std::uint64_t, float, float, bool, bool>, godot::Ref<godot::ShaderMaterial>> switched;
+    auto with_switch = [&switched](const godot::Ref<godot::ArrayMesh>& src, float in_m, float out_m, bool in_imp = false,
+                                   bool out_imp = false) {
         godot::Ref<godot::ArrayMesh> m = src->duplicate();
         for (int32_t si = 0; si < m->get_surface_count(); ++si) {
             const godot::Ref<godot::ShaderMaterial> mat = m->surface_get_material(si);
             if (mat.is_null()) {
                 continue;
             }
-            const auto key = std::make_tuple(static_cast<std::uint64_t>(mat->get_instance_id()), in_m, out_m);
+            const auto key = std::make_tuple(static_cast<std::uint64_t>(mat->get_instance_id()), in_m, out_m, in_imp, out_imp);
             auto it = switched.find(key);
             if (it == switched.end()) {
                 godot::Ref<godot::ShaderMaterial> c = mat->duplicate();
                 c->set_shader_parameter("lod_in", in_m);
                 c->set_shader_parameter("lod_out", out_m);
+                c->set_shader_parameter("lod_in_impostor", in_imp);
+                c->set_shader_parameter("lod_out_impostor", out_imp);
                 it = switched.emplace(key, c).first;
             }
             m->surface_set_material(si, it->second);
@@ -942,6 +987,9 @@ bool TerrainPreview::build_real_models() {
         std::vector<godot::Ref<godot::ArrayMesh>> out;
         std::array<float, 4> dims{};
         std::array<std::vector<std::array<float, 3>>, 2> foot_points;
+        // Headset feedback 3 (L): LOD 0's bark as triangles, for the ground line.
+        std::vector<std::array<float, 3>> bark0_v;
+        std::vector<std::int32_t> bark0_i;
         for (int l = 0; l < lods; ++l) {
             const godot::Ref<godot::ImporterMesh>& im = imeshes[static_cast<std::size_t>(l)];
             godot::Ref<godot::ArrayMesh> mesh;
@@ -969,6 +1017,22 @@ bool TerrainPreview::build_real_models() {
                     for (int64_t i = 0; i < v.size(); ++i) {
                         const godot::Vector3 p = v[i];
                         foot_points[static_cast<std::size_t>(l)].push_back({p.x, p.y, p.z});
+                    }
+                    if (l == 0) {
+                        const auto base = static_cast<std::int32_t>(bark0_v.size());
+                        for (int64_t i = 0; i < v.size(); ++i) {
+                            const godot::Vector3 p = v[i];
+                            bark0_v.push_back({p.x, p.y, p.z});
+                        }
+                        if (idx.size() > 0) {
+                            for (int64_t i = 0; i < idx.size(); ++i) {
+                                bark0_i.push_back(base + idx[i]);
+                            }
+                        } else {
+                            for (int64_t i = 0; i < v.size(); ++i) {
+                                bark0_i.push_back(base + static_cast<std::int32_t>(i));
+                            }
+                        }
                     }
                 }
                 if (is_impostor && l + 1 == lods && !is_cover) {
@@ -1028,7 +1092,8 @@ bool TerrainPreview::build_real_models() {
         const std::vector<godot::Ref<godot::ArrayMesh>> base = out;
         for (std::size_t l = 0; l < out.size(); ++l) {
             const std::array<float, 2> sw = terrain::lod_tile_switch(a.slot, static_cast<int>(l));  // headset feedback 2 (K)
-            out[l] = with_switch(base[l], sw[0], sw[1]);
+            const bool imp = sp.kind != terrain::ROCK_KIND;  // the LOD 1 to 2 switch is the impostor's
+            out[l] = with_switch(base[l], sw[0], sw[1], imp && l == 2, imp && l == 1);
         }
         // V3D-09: the variant.
         int v = 0;
@@ -1055,6 +1120,18 @@ bool TerrainPreview::build_real_models() {
                     vm.foot_radius = std::max(vm.foot_radius, std::hypot(q[0], q[2]));
                 }
             }
+            if (sp.kind == terrain::ROCK_KIND) {
+                vm.rock_samples = terrain::rock_samples(foot_points[0]);
+            } else if (sp.kind != 2) {
+                // Trees, snags, dead trees and stumps (shrubs stand as before).
+                const std::vector<std::array<float, 3>> pts = terrain::lower_surface_points(bark0_v, bark0_i);
+                const terrain::GroundLine gl = a.ground_line_cm >= 0 ? terrain::ground_line_at(pts, static_cast<float>(a.ground_line_cm) / 100.0f)
+                                                                     : terrain::model_ground_line(pts, bark0_v);
+                vm.lift = gl.lift;
+                vm.ring = gl.ring;
+                vm.root_base_r = gl.base_r;
+                vm.trunk_r = gl.trunk_r;
+            }
             if (vm.cls >= 0 && (dims[0] <= 0.0f || dims[1] <= 0.0f)) {
                 return fail(a.name + ": no impostor cards in its last LOD");
             }
@@ -1069,7 +1146,8 @@ bool TerrainPreview::build_real_models() {
         if (sp.far_last_end > 0.0f) {
             godot::Node3D* sroot = memnew(godot::Node3D);
             sroot->set_name(to_godot(a.name));
-            models_.far_meshes[slot] = {with_switch(base[1], 0.0f, sp.near[1].end), with_switch(base.back(), sp.near[1].end, 0.0f)};
+            models_.far_meshes[slot] = {with_switch(base[1], 0.0f, sp.near[1].end, false, true),
+                                        with_switch(base.back(), sp.near[1].end, 0.0f, true, false)};
             for (std::size_t l = 0; l < 2; ++l) {
                 godot::MeshInstance3D* mi = memnew(godot::MeshInstance3D);
                 mi->set_name(godot::String("MeshLOD") + godot::String::num_int64(static_cast<int64_t>(l)));
@@ -1087,6 +1165,7 @@ bool TerrainPreview::build_real_models() {
         models_.mask |= 1u << static_cast<unsigned>(a.slot);
         ++models_.species;
     }
+    use_boulder_for_stones();
     models_.packs = static_cast<int>(packs.size());
     models_.vtable = terrain::variant_table(*manifest);
     {
@@ -1101,6 +1180,140 @@ bool TerrainPreview::build_real_models() {
     models_.ok = true;
     models_.total_usec = now_usec() - t_start;
     return true;
+}
+
+void TerrainPreview::use_boulder_for_stones() {
+    // Headset feedback 5 (T): stone_01 as prepared is a set of about ten
+    // pebbles decimated to 80 and 16 triangles, so each pebble is a shard of
+    // a few flat facets, and its map is orange and white quartz. The stones
+    // take a boulder model instead (slot 10, else 12, else 11): its LOD 2
+    // (120 triangles) near, a vertex clustering of it to at most
+    // STONE_FAR_TRIS beyond COVER_LOD1_FROM, scaled to STONE_WIDTH_M across
+    // with the base at y = 0, with the boulder's colour and normal maps.
+    if (models_.cover_lods[5].empty()) {
+        return;
+    }
+    int slot = -1;
+    for (const int s : {10, 12, 11}) {
+        const auto k = static_cast<std::size_t>(s);
+        if ((models_.mask & (1u << static_cast<unsigned>(s))) != 0 && models_.slot_lods[k].size() >= 3 && models_.rock_albedo[k].is_valid()) {
+            slot = s;
+            break;
+        }
+    }
+    if (slot < 0) {
+        return;
+    }
+    const godot::Ref<godot::ArrayMesh> src = models_.slot_lods[static_cast<std::size_t>(slot)][2];
+    // The source as one plain mesh (its surfaces joined).
+    terrain::PlainMesh plain;
+    bool tangents = true;
+    for (int32_t s = 0; s < src->get_surface_count(); ++s) {
+        const godot::Array arrays = src->surface_get_arrays(s);
+        const godot::PackedVector3Array v = arrays[godot::Mesh::ARRAY_VERTEX];
+        const godot::PackedVector3Array n = arrays[godot::Mesh::ARRAY_NORMAL];
+        const godot::PackedVector2Array uv = arrays[godot::Mesh::ARRAY_TEX_UV];
+        const godot::PackedFloat32Array t = arrays[godot::Mesh::ARRAY_TANGENT];
+        const godot::PackedInt32Array ix = arrays[godot::Mesh::ARRAY_INDEX];
+        const auto base = static_cast<std::int32_t>(plain.pos.size());
+        tangents = tangents && t.size() == 4 * v.size();
+        for (int64_t i = 0; i < v.size(); ++i) {
+            plain.pos.push_back({v[i].x, v[i].y, v[i].z});
+            plain.nrm.push_back(i < n.size() ? std::array<float, 3>{n[i].x, n[i].y, n[i].z} : std::array<float, 3>{0.0f, 1.0f, 0.0f});
+            plain.uv.push_back(i < uv.size() ? std::array<float, 2>{uv[i].x, uv[i].y} : std::array<float, 2>{0.0f, 0.0f});
+            if (t.size() == 4 * v.size()) {
+                plain.tan.push_back({t[4 * i], t[4 * i + 1], t[4 * i + 2], t[4 * i + 3]});
+            }
+        }
+        if (ix.is_empty()) {
+            for (int64_t i = 0; i < v.size(); ++i) {
+                plain.idx.push_back(base + static_cast<std::int32_t>(i));
+            }
+        } else {
+            for (int64_t i = 0; i < ix.size(); ++i) {
+                plain.idx.push_back(base + ix[i]);
+            }
+        }
+    }
+    if (!tangents) {
+        plain.tan.clear();
+    }
+    if (plain.pos.empty() || plain.idx.size() < 3) {
+        return;
+    }
+    // Scaled to the stone's width, centred, base at y = 0.
+    std::array<float, 3> lo = plain.pos[0];
+    std::array<float, 3> hi = plain.pos[0];
+    for (const auto& p : plain.pos) {
+        for (std::size_t a = 0; a < 3; ++a) {
+            lo[a] = std::min(lo[a], p[a]);
+            hi[a] = std::max(hi[a], p[a]);
+        }
+    }
+    const float cx = 0.5f * (lo[0] + hi[0]);
+    const float cz = 0.5f * (lo[2] + hi[2]);
+    float reach = 0.0f;
+    for (const auto& p : plain.pos) {
+        reach = std::max(reach, std::hypot(p[0] - cx, p[2] - cz));
+    }
+    const float k = 0.5f * terrain::STONE_WIDTH_M / std::max(reach, 1e-4f);
+    float half = 0.0f;
+    for (auto& p : plain.pos) {
+        p = {(p[0] - cx) * k, (p[1] - lo[1]) * k, (p[2] - cz) * k};
+        half = std::max(half, std::hypot(p[0], p[2]));
+    }
+    auto to_mesh = [](const terrain::PlainMesh& m) {
+        godot::PackedVector3Array v;
+        godot::PackedVector3Array n;
+        godot::PackedVector2Array uv;
+        godot::PackedFloat32Array t;
+        godot::PackedInt32Array ix;
+        for (std::size_t i = 0; i < m.pos.size(); ++i) {
+            v.push_back(godot::Vector3(m.pos[i][0], m.pos[i][1], m.pos[i][2]));
+            n.push_back(godot::Vector3(m.nrm[i][0], m.nrm[i][1], m.nrm[i][2]));
+            uv.push_back(godot::Vector2(m.uv[i][0], m.uv[i][1]));
+            if (!m.tan.empty()) {
+                for (std::size_t a = 0; a < 4; ++a) {
+                    t.push_back(m.tan[i][a]);
+                }
+            }
+        }
+        for (const std::int32_t i : m.idx) {
+            ix.push_back(i);
+        }
+        godot::Array arrays;
+        arrays.resize(godot::Mesh::ARRAY_MAX);
+        arrays[godot::Mesh::ARRAY_VERTEX] = v;
+        arrays[godot::Mesh::ARRAY_NORMAL] = n;
+        arrays[godot::Mesh::ARRAY_TEX_UV] = uv;
+        if (!m.tan.empty()) {
+            arrays[godot::Mesh::ARRAY_TANGENT] = t;
+        }
+        arrays[godot::Mesh::ARRAY_INDEX] = ix;
+        godot::Ref<godot::ArrayMesh> mesh;
+        mesh.instantiate();
+        mesh->add_surface_from_arrays(godot::Mesh::PRIMITIVE_TRIANGLES, arrays);
+        return mesh;
+    };
+    const terrain::PlainMesh far = terrain::cluster_mesh_to(plain, terrain::STONE_FAR_TRIS);
+    const godot::Ref<godot::ArrayMesh> near_mesh = to_mesh(plain);
+    const godot::Ref<godot::ArrayMesh> far_mesh = to_mesh(far);
+    if (near_mesh->get_surface_count() != 1 || far_mesh->get_surface_count() != 1) {
+        return;
+    }
+    const auto s = static_cast<std::size_t>(slot);
+    models_.cover_lods[5] = {near_mesh, far_mesh};
+    models_.cover_albedo[5] = models_.rock_albedo[s];
+    models_.cover_normal[5] = models_.rock_normal[s];
+    models_.cover_mean[5] = models_.rock_mean[s];
+    models_.stone_slot = slot;
+    models_.stone_tris = {plain.idx.size() / 3, far.idx.size() / 3};
+    models_.stone_half_width = half;
+    if (bench_) {
+        godot::UtilityFunctions::print(("TerrainPreview: stones: boulder slot " + std::to_string(slot) + ", triangles " + std::to_string(models_.stone_tris[0]) +
+                                        " and " + std::to_string(models_.stone_tris[1]) + ", half width " + terrain::one_decimal(100.0 * static_cast<double>(half)) + " cm, height " + terrain::one_decimal(100.0 * static_cast<double>(k * (hi[1] - lo[1]))) + " cm")
+                                           .c_str());
+    }
 }
 
 void TerrainPreview::compute_open_tints() {
@@ -1121,6 +1334,10 @@ void TerrainPreview::compute_open_tints() {
         }
         return m;
     };
+    for (int id = 0; id < terrain::GROUND_TYPE_COUNT; ++id) {
+        const std::array<double, 3> g = ground_lin(id);
+        ground_lin_[static_cast<std::size_t>(id)] = {static_cast<float>(g[0]), static_cast<float>(g[1]), static_cast<float>(g[2])};
+    }
     // Rocks: the mean of the rock models' rock maps (any rock slot).
     std::array<double, 3> rock_model{0.0, 0.0, 0.0};
     int rocks = 0;
@@ -1161,6 +1378,19 @@ void TerrainPreview::compute_open_tints() {
             for (std::size_t k = 0; k < 8; ++k) {
                 const double l = models_.c6_cell_luma[k] * 1.2;
                 c6_cell_gain_[k] = l > 0.0 ? static_cast<float>(std::clamp(target / l, 1.0, C6_CELL_GAIN_MAX)) : 1.0f;
+            }
+            continue;
+        }
+        if (c == 5 && models_.stone_slot >= 0) {
+            // Headset feedback 5 (T): stones as the boulders, towards the rock
+            // patch's colour (rock ids 11, 15, 16; the instance carries its
+            // cell's rock id) over the boulder model's own mean.
+            for (int id = 0; id < terrain::GROUND_TYPE_COUNT; ++id) {
+                const std::array<double, 3> g = ground_lin(id == 11 || id == 15 || id == 16 ? id : 11);
+                for (std::size_t k = 0; k < 3; ++k) {
+                    cover_tints_[5][static_cast<std::size_t>(id)][k] =
+                        static_cast<float>(std::clamp(g[k] / std::max(mean[k], 1e-4), 0.25, 4.0));
+                }
             }
             continue;
         }

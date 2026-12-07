@@ -135,16 +135,31 @@ void VrSession::build_rig(godot::Node* parent, float far, float near, godot::Cam
     head_->set_current(true);
 }
 
-void VrSession::start_watchdog(std::function<std::string()> summary, std::function<std::size_t()> frames) {
+void VrSession::start_watchdog(std::function<std::string()> summary, std::function<std::size_t()> frames, VrWatchdogOptions options) {
+    first_frame_allowance_ = options.first_frame_allowance;
+    first_rendered_.store(!first_frame_allowance_);  // without the allowance the report is the plain one
     watchdog_ = std::make_unique<terrain::PerfWatchdog>(
-        terrain::VR_HANG_TIMEOUT_MS, [summary = std::move(summary), frames = std::move(frames)](const std::string&) {
+        terrain::vr_watchdog_timeout_ms(first_rendered_.load()),
+        [this, summary = std::move(summary), frames = std::move(frames), before_exit = std::move(options.before_exit)](const std::string&) {
             const std::string line = summary ? summary() : std::string();
-            const std::string report = terrain::vr_hang_report(terrain::VR_HANG_TIMEOUT_MS, line, frames ? frames() : 0);
+            const bool first = first_rendered_.load();
+            if (before_exit) {
+                before_exit();
+            }
+            const std::string report = terrain::vr_hang_report(terrain::vr_watchdog_timeout_ms(first), line, frames ? frames() : 0, first);
             std::fputs(report.c_str(), stdout);
             std::fflush(stdout);
             std::fflush(stderr);
             std::_Exit(terrain::VR_HANG_EXIT);
         });
+}
+
+void VrSession::mark_first_rendered() noexcept {
+    if (watchdog_ && first_frame_allowance_ && !first_rendered_.load()) {
+        first_rendered_.store(true);
+        watchdog_->set_timeout_ms(terrain::vr_watchdog_timeout_ms(true));
+        watchdog_->beat();
+    }
 }
 
 void VrSession::connect_signals(const godot::Callable& stopping, const godot::Callable& exiting, const godot::Callable& loss,

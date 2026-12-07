@@ -28,9 +28,12 @@ namespace unmapped::terrain {
 
 // --- 5. Camera paths -------------------------------------------------------------------
 
-enum class PerfPath : int { walk = 0, rough = 1, mountain = 2, far = 3, fly = 4 };
-inline constexpr int PERF_PATH_COUNT = 5;
-inline constexpr std::array<const char*, PERF_PATH_COUNT> PERF_PATH_NAMES = {"walk", "rough", "mountain", "far", "fly"};
+// V3D-12 6.4 adds shore, river and stream (after the five of V3D-10; "all"
+// is unchanged, "water" runs the three).
+enum class PerfPath : int { walk = 0, rough = 1, mountain = 2, far = 3, fly = 4, shore = 5, river = 6, stream = 7 };
+inline constexpr int PERF_PATH_COUNT = 8;
+inline constexpr std::array<const char*, PERF_PATH_COUNT> PERF_PATH_NAMES = {"walk", "rough", "mountain", "far", "fly", "shore", "river", "stream"};
+inline constexpr int PERF_WATER_FRAMES = 1800;
 inline constexpr int PERF_STEPS_PER_S = 90;     // the nominal step 1/90 s
 inline constexpr int PERF_WARMUP_FRAMES = 120;  // at the start pose, after the settle
 inline constexpr double PERF_SETTLE_MAX_S = 30.0;
@@ -50,11 +53,12 @@ inline constexpr float PERF_ROUGH_HEADING = 300.0f;
 inline constexpr std::array<int, 2> PERF_MOUNTAIN_CELL = {568, 392};
 inline constexpr std::array<int, 2> PERF_FAR_CELL = {512, 700};
 
-// "all" or a comma list of walk, rough, mountain, far, fly; the paths in the
+// "all", "water" or a comma list of walk, rough, mountain, far, fly, shore,
+// river, stream; the paths in the
 // order of 5 (6.1: "it runs the paths in that order"); nullopt for anything
 // else (an empty item, an unknown or repeated name).
 [[nodiscard]] std::optional<std::vector<PerfPath>> parse_perf_paths(const std::string& text);
-inline constexpr const char* PERF_PATHS_REFUSAL = ": all, or a comma list of walk, rough, mountain, far, fly";
+inline constexpr const char* PERF_PATHS_REFUSAL = ": all, water, or a comma list of walk, rough, mountain, far, fly, shore, river, stream";
 
 // What the paths read of the world.
 struct PerfWorld {
@@ -73,6 +77,9 @@ struct PerfWorld {
     // 5's moves: a cell that may stand (land, not sea, lake or rock). Empty:
     // every cell may.
     std::function<bool(int, int)> usable;
+    // V3D-12 6.4: the --at-water places beach, river and stream (x, z, heading),
+    // when the world has them; a path without its place starts at the map centre.
+    std::array<std::optional<std::array<float, 3>>, 3> water;
 };
 
 // A cell of a 1024 map on a map of n cells (x n / 1024).
@@ -215,6 +222,7 @@ struct VrSummary {
     std::string adapter;
     std::string runtime;
     std::vector<VrFrame> frames;
+    int shots = 0;  // headset feedback 4 (Q): pictures saved with the Y button
 };
 // own = max(main + render cpu, gpu).
 [[nodiscard]] constexpr std::uint64_t vr_own_us(const VrFrame& f) noexcept {
@@ -244,9 +252,16 @@ struct QualitySettings {
     std::uint64_t instance_cap = 2000000;
     int far_end = 6000;
     int lod_scale = 1000;
+    // Headset feedback 3 (M): the scale of the switch from model (LOD 1) to
+    // impostor card alone (per mille of the nominal 150 m for trees, 80 m
+    // for shrubs); lod_scale scales the other model switches.
+    int impostor_scale = 1000;
     bool fog = true;
     int render_scale = 1000;
     AlphaEdge alpha_edge = AlphaEdge::scissor;
+    // V3D-12 6.2: the water's normal fade end (m) and roughness floor (soft 0.10).
+    int water_fade = 1500;
+    bool water_glint_soft = false;
     friend bool operator==(const QualitySettings&, const QualitySettings&) = default;
 };
 
@@ -266,9 +281,12 @@ struct QualityOverrides {
     std::optional<std::uint64_t> instance_cap;
     std::optional<int> far_end;
     std::optional<int> lod_scale;
+    std::optional<int> impostor_scale;
     std::optional<bool> fog;
     std::optional<int> render_scale;
     std::optional<AlphaEdge> alpha_edge;
+    std::optional<int> water_fade;
+    std::optional<bool> water_glint_soft;
 };
 struct ResolvedQuality {
     QualitySettings settings;
@@ -302,6 +320,7 @@ inline constexpr const char* VEG_SHADOWS_REFUSAL = ": on, cards or off";
 inline constexpr const char* ON_OFF_REFUSAL = ": on or off";
 inline constexpr const char* FAR_END_REFUSAL = ": a whole number from 1000 to 6000";
 inline constexpr const char* LOD_SCALE_REFUSAL = ": a whole number from 100 to 2000";
+inline constexpr const char* IMPOSTOR_SCALE_REFUSAL = ": a whole number from 100 to 2000";
 inline constexpr const char* RENDER_SCALE_REFUSAL = ": a whole number from 500 to 1000";
 // a2c is refused in this part (it needs MSAA and the foliage shaders' edge:
 // step 2's ablation builds it).
@@ -358,6 +377,10 @@ public:
     void stage(const char* what) noexcept;  // "process", "draw", "between frames"
     void arm() noexcept;                    // also a beat
     void beat() noexcept;                   // a frame completed
+    // Any thread: a new allowance, in force from the next check (headset
+    // feedback 4: the VR watchdog's longer first-frame allowance).
+    void set_timeout_ms(int timeout_ms) noexcept { timeout_ms_.store(timeout_ms); }
+    [[nodiscard]] int timeout_ms() const noexcept { return timeout_ms_.load(); }
     [[nodiscard]] bool fired() const noexcept { return fired_.load(); }
 
 private:
@@ -371,6 +394,7 @@ private:
     std::atomic<bool> armed_{false};
     std::atomic<std::int64_t> last_ms_{0};
     std::atomic<bool> fired_{false};
+    std::atomic<int> timeout_ms_{PERF_HANG_TIMEOUT_MS};
 };
 
 // --- The VR watchdog (headset feedback 2) --------------------------------------
@@ -383,6 +407,13 @@ private:
 // VrFrameLog, which the watchdog thread may copy when the main thread does
 // not hold it within half a second (a short form otherwise).
 inline constexpr int VR_HANG_TIMEOUT_MS = 10000;
+// Headset feedback 4 (S): until the session's first frame is rendered the
+// allowance is 60 s (a heavy scene's first frame on a laptop in a low power
+// state took longer than 10 s); 10 s from then on.
+inline constexpr int VR_FIRST_FRAME_TIMEOUT_MS = 60000;
+[[nodiscard]] constexpr int vr_watchdog_timeout_ms(bool first_frame_rendered) noexcept {
+    return first_frame_rendered ? VR_HANG_TIMEOUT_MS : VR_FIRST_FRAME_TIMEOUT_MS;
+}
 inline constexpr int VR_HANG_EXIT = 4;
 inline constexpr int VR_LOST_EXIT = 5;  // the runtime reported the session lost
 
@@ -402,10 +433,15 @@ private:
 
 // "TerrainPreview: vr: the OpenXR runtime stopped answering (no frame for 10 s); quitting"
 [[nodiscard]] std::string vr_hang_line(int timeout_ms);
+// Before the first rendered frame (S):
+// "TerrainPreview: vr: no first frame was rendered in 60 s; quitting"
+[[nodiscard]] std::string vr_first_frame_line(int timeout_ms);
 // The watchdog's lines (each ending in a newline): the hang line, then the
 // summary line when given (non-empty), else the short form
 // "UNMAPPED-VR v1: watchdog: <frames> frames recorded, no summary".
-[[nodiscard]] std::string vr_hang_report(int timeout_ms, const std::string& summary_line, std::size_t frames);
+// With first_frame_rendered false the first line is vr_first_frame_line.
+[[nodiscard]] std::string vr_hang_report(int timeout_ms, const std::string& summary_line, std::size_t frames,
+                                         bool first_frame_rendered = true);
 // The line of an orderly end the runtime reports: "session loss pending",
 // "instance exiting" or "session stopping".
 [[nodiscard]] std::string vr_end_line(const char* what);

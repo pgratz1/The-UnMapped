@@ -280,12 +280,29 @@ private:
                 const auto& lods = a.slot >= 0 ? models.slot_lods[static_cast<std::size_t>(a.slot)]
                                                : models.cover_lods[static_cast<std::size_t>(a.cover)];
                 species += a.slot >= 0 ? 1 : 0;
+                // Headset feedback 5 (T): stones drawn with a boulder carry
+                // its LOD 2 near and the clustered copy (stone_tris) beyond.
+                const bool stone = a.slot < 0 && a.cover == 5 && models.stone_slot >= 0;
                 for (std::size_t l = 0; l < lods.size() && l < a.tris.size(); ++l) {
                     int64_t tris = 0;
                     for (int32_t s = 0; s < lods[l]->get_surface_count(); ++s) {
                         tris += lods[l]->surface_get_array_index_len(s) / 3;
                     }
-                    bad += tris == a.tris[l] ? 0 : 1;
+                    const int64_t want = stone ? static_cast<int64_t>(models.stone_tris[l]) : static_cast<int64_t>(a.tris[l]);
+                    bad += tris == want ? 0 : 1;
+                }
+                if (stone) {
+                    const terrain::ModelAsset* rock = nullptr;
+                    for (const terrain::ModelAsset& r : models.manifest.assets) {
+                        if (r.slot == models.stone_slot) {
+                            rock = &r;
+                            break;
+                        }
+                    }
+                    bad += rock != nullptr && rock->tris.size() >= 3 && models.stone_tris[0] == static_cast<std::uint64_t>(rock->tris[2]) &&
+                                   models.stone_tris[1] >= 4 && models.stone_tris[1] <= terrain::STONE_FAR_TRIS
+                               ? 0
+                               : 1;
                 }
                 if (a.slot >= 0 && static_cast<int>(lods.size()) != terrain::SPECIES[static_cast<std::size_t>(a.slot)].lods) {
                     ++bad;
@@ -370,6 +387,11 @@ private:
                 ++cells;
                 const int m = cover.grid().m;
                 const auto old = terrain::cover_candidates(preview.cover_inputs(), q % m, q / m);
+                // T70 compares runs with and without boulders: the placement
+                // before headset feedback 3's boulder exclusion (N).
+                terrain::CoverInputs bare = preview.cover_inputs();
+                bare.rocks = nullptr;
+                const auto t70 = terrain::cover_candidates(bare, q % m, q / m);
                 // V3D-09 (T89): kinds c6, c7, atlas cells and corruption.
                 std::array<std::vector<terrain::CoverInstance>, terrain::COVER_KIND_COUNT_V9> list;
                 if (preview.cover_v9()) {
@@ -418,7 +440,7 @@ private:
                     if (k >= terrain::COVER_KIND_COUNT) {
                         continue;
                     }
-                    for (const terrain::CoverInstance& ci : old[static_cast<std::size_t>(k)]) {
+                    for (const terrain::CoverInstance& ci : t70[static_cast<std::size_t>(k)]) {
                         hash.update(std::span<const std::uint8_t>(reinterpret_cast<const std::uint8_t*>(&ci.x), 3 * sizeof(float)));
                         const std::uint8_t b[5] = {static_cast<std::uint8_t>(ci.yaw1024 & 0xFF), static_cast<std::uint8_t>(ci.scale_pm & 0xFF),
                                                    ci.tint, ci.fade, ci.ground};
@@ -476,6 +498,21 @@ std::unique_ptr<TerrainCheckRun> start_model_check(TerrainPreview& preview, cons
         }
         c.check(seen > 0 && bad == 0, "T111 placeholders and the V3D-08 far tier stand on foot_y (the models of every tier: settle_foot) (" +
                                           godot::String::num_int64(static_cast<int64_t>(bad)) + " of every 64th differ)");
+    }
+    // T114 (headset feedback 3): models with roots stand on their ground
+    // line (the trunk's ring at or under the drawn ground, the line not above
+    // it at the origin); no tree and no cover inside a boulder's footprint.
+    if (preview.models_real() && preview.scene().v9) {
+        const terrain::FlyState fs = preview.forest_start();
+        const FootStats st = preview.foot_stats(fs.x, fs.z, FOOT_REPORT_RADIUS_M);
+        TerrainChecker::info(godot::String::utf8(("T114 " + std::to_string(st.rooted_models) + " model variants with roots; within 300 m of the forest start: ring above drawn " +
+                                                  st.ring_new.text() + "; line - drawn " + st.line_new.text() + "; " + std::to_string(st.rocks_seen) +
+                                                  " boulders, trees inside one " + std::to_string(st.trees_in_rock) + ", cover inside one " +
+                                                  std::to_string(st.cover_in_rock))
+                                                     .c_str()));
+        c.check(st.rooted_models > 0 && st.ring_new.above5 <= 0.01 && st.line_new.p95 <= 0.01f,
+                "T114 models with roots: at most 1 % of trunk rings over 5 cm above the drawn ground, the ground line's 95th percentile within 1 cm of it");
+        c.check(st.trees_in_rock == 0 && st.cover_in_rock == 0, "T114 no tree and no cover inside a boulder's footprint");
     }
     // T74: the status lines of 9.2.
     const godot::String status = preview.status_text();

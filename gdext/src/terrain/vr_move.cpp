@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <numbers>
 
@@ -209,6 +210,19 @@ VrOptions parse_vr_options(const std::vector<std::string>& args) {
         if (a == "--vr") {
             continue;
         }
+        if (a == "--vr-shot-dir") {
+            if (has_one) {
+                ++i;
+            }
+            if (!o.vr) {
+                o.lines.push_back(a + " needs --vr");
+            } else if (next.empty()) {
+                o.lines.push_back("--vr-shot-dir needs a directory");
+            } else {
+                o.shot_dir = next;
+            }
+            continue;
+        }
         if (a == "--vr-move" || a == "--vr-lift" || a == "--vr-eye" || a == "--vr-test-frames") {
             if (has_one) {
                 ++i;
@@ -299,6 +313,259 @@ VrOptions parse_vr_options(const std::vector<std::string>& args) {
         }
     }
     return o;
+}
+
+bool vr_shot_press(VrShotGate& gate, bool held, double now_s) noexcept {
+    const bool edge = held && !gate.was;
+    gate.was = held;
+    if (!edge || now_s - gate.last_s < VR_SHOT_MIN_SECONDS) {
+        return false;
+    }
+    gate.last_s = now_s;
+    return true;
+}
+
+std::string vr_shot_file_name(int year, int month, int day, int hour, int minute, int second, int nn) {
+    char buf[64];
+    std::snprintf(buf, sizeof buf, "%04d%02d%02d-%02d%02d%02d-%02d.png", year, month, day, hour, minute, second, nn);
+    return buf;
+}
+
+int vr_shot_height(int eye_w, int eye_h) noexcept {
+    if (eye_w <= 0 || eye_h <= 0) {
+        return 720;
+    }
+    const long long h = (static_cast<long long>(VR_SHOT_WIDTH) * eye_h + eye_w / 2) / eye_w;
+    return static_cast<int>(std::clamp<long long>(h + (h & 1), 2, 4096));
+}
+
+double vr_heading_deg(const VrVec3& f) noexcept {
+    if (std::abs(f.x) < 1e-12 && std::abs(f.z) < 1e-12) {
+        return 0.0;
+    }
+    double h = std::atan2(f.x, -f.z) / DEG;
+    if (h < 0.0) {
+        h += 360.0;
+    }
+    return h >= 360.0 ? h - 360.0 : h;
+}
+
+double vr_pitch_deg(const VrVec3& f) noexcept {
+    const double len = std::sqrt(f.x * f.x + f.y * f.y + f.z * f.z);
+    if (!(len > 0.0)) {
+        return 0.0;
+    }
+    return std::asin(std::clamp(f.y / len, -1.0, 1.0)) / DEG;
+}
+
+std::string vr_shot_line(const std::string& file, const VrShotPlace& p) {
+    // Whole degrees; heading 360 after rounding is 0.
+    long heading = std::lround(vr_heading_deg(p.forward));
+    if (heading >= 360) {
+        heading -= 360;
+    }
+    const long pitch = std::lround(vr_pitch_deg(p.forward));
+    char buf[512];
+    std::snprintf(buf, sizeof buf,
+                  "vr: shot %s: head %.1f %.1f %.1f m, cell %d %d, heading %ld, pitch %ld; return with --at %d %d --heading %ld --above %.1f "
+                  "(flat: also --pitch %ld)",
+                  file.c_str(), p.head.x, p.head.y, p.head.z, p.cell_x, p.cell_y, heading, pitch, p.cell_x, p.cell_y, heading,
+                  std::max(p.above, 0.0), pitch);
+    return buf;
+}
+
+// --- The tour ---------------------------------------------------------------------------------
+
+namespace {
+
+bool is_blank(char c) noexcept { return c == ' ' || c == '\t' || c == '\r' || c == '\f' || c == '\v'; }
+
+std::string trim(const std::string& s) {
+    std::size_t a = 0;
+    std::size_t b = s.size();
+    while (a < b && is_blank(s[a])) {
+        ++a;
+    }
+    while (b > a && is_blank(s[b - 1])) {
+        --b;
+    }
+    return s.substr(a, b - a);
+}
+
+std::vector<std::string> words(const std::string& s) {
+    std::vector<std::string> out;
+    std::size_t i = 0;
+    while (i < s.size()) {
+        while (i < s.size() && is_blank(s[i])) {
+            ++i;
+        }
+        std::size_t j = i;
+        while (j < s.size() && !is_blank(s[j])) {
+            ++j;
+        }
+        if (j > i) {
+            out.push_back(s.substr(i, j - i));
+        }
+        i = j;
+    }
+    return out;
+}
+
+bool is_int(const std::string& t, int& out) {
+    if (t.empty() || t.size() > 9) {
+        return false;
+    }
+    std::size_t k = t[0] == '-' ? 1 : 0;
+    if (k == t.size()) {
+        return false;
+    }
+    for (std::size_t i = k; i < t.size(); ++i) {
+        if (t[i] < '0' || t[i] > '9') {
+            return false;
+        }
+    }
+    out = std::atoi(t.c_str());
+    return true;
+}
+
+}  // namespace
+
+TourParse parse_tour(const std::string& text) {
+    TourParse r;
+    int line_no = 0;
+    std::size_t pos = 0;
+    auto fail = [&r, &line_no](const std::string& why) {
+        r.places.clear();
+        r.error = "line " + std::to_string(line_no) + ": " + why;
+        return r;
+    };
+    while (pos <= text.size()) {
+        std::size_t end = text.find('\n', pos);
+        if (end == std::string::npos) {
+            end = text.size();
+        }
+        const std::string line = trim(text.substr(pos, end - pos));
+        ++line_no;
+        pos = end + 1;
+        if (line.empty() || line[0] == '#') {
+            continue;
+        }
+        // The label ends at the first ':' followed by "--".
+        std::size_t colon = std::string::npos;
+        for (std::size_t c = line.find(':'); c != std::string::npos; c = line.find(':', c + 1)) {
+            if (trim(line.substr(c + 1)).rfind("--", 0) == 0) {
+                colon = c;
+                break;
+            }
+        }
+        if (colon == std::string::npos) {
+            return fail("not '<label>: --at <cx> <cy> [--heading <deg>] [--above <m>]'");
+        }
+        TourPlace p;
+        p.line = line_no;
+        p.label = trim(line.substr(0, colon));
+        if (p.label.empty()) {
+            return fail("no label before ':'");
+        }
+        const std::vector<std::string> w = words(line.substr(colon + 1));
+        bool at = false;
+        for (std::size_t i = 0; i < w.size(); ++i) {
+            const std::string& o = w[i];
+            if (o == "--at") {
+                if (at) {
+                    return fail("--at given twice");
+                }
+                if (i + 2 >= w.size() || !is_int(w[i + 1], p.cx) || !is_int(w[i + 2], p.cy)) {
+                    return fail("--at needs two cells");
+                }
+                at = true;
+                i += 2;
+            } else if (o == "--heading" || o == "--above") {
+                double v = 0.0;
+                if (i + 1 >= w.size() || !is_number(w[i + 1], v)) {
+                    return fail(o + " needs a number");
+                }
+                std::optional<double>& slot = o == "--heading" ? p.heading : p.above;
+                if (slot) {
+                    return fail(o + " given twice");
+                }
+                if (o == "--above" && (v < 0.0 || v > VR_FLY_MAX_ABOVE)) {
+                    return fail("--above " + w[i + 1] + ": 0 to 2000");
+                }
+                slot = v;
+                ++i;
+            } else {
+                return fail("'" + o + "' is not --at, --heading or --above");
+            }
+        }
+        if (!at) {
+            return fail("no --at <cx> <cy>");
+        }
+        if (static_cast<int>(r.places.size()) == VR_TOUR_MAX) {
+            return fail("more than 64 places");
+        }
+        r.places.push_back(std::move(p));
+        if (end == text.size()) {
+            break;
+        }
+    }
+    if (r.places.empty()) {
+        r.error = "no places";
+    }
+    return r;
+}
+
+TourStep tour_button(TourGate& gate, bool held, double now_s) noexcept {
+    TourStep step = TourStep::none;
+    if (held && !gate.was) {
+        gate.down_s = now_s;
+        gate.back_done = false;
+    } else if (held && !gate.back_done && now_s - gate.down_s >= VR_TOUR_HOLD_SECONDS) {
+        gate.back_done = true;
+        step = TourStep::previous;
+    } else if (!held && gate.was && !gate.back_done) {
+        step = TourStep::next;
+    }
+    gate.was = held;
+    return step;
+}
+
+int tour_index(int current, int count, TourStep step) noexcept {
+    if (count <= 0) {
+        return -1;
+    }
+    switch (step) {
+        case TourStep::next:
+            return current < 0 ? 0 : (current + 1) % count;
+        case TourStep::previous:
+            return current <= 0 ? count - 1 : current - 1;
+        case TourStep::none:
+            break;
+    }
+    return current;
+}
+
+VrStart tour_start(const TourPlace& place, double x, double z) noexcept {
+    VrStart s;
+    s.x = x;
+    s.z = z;
+    s.heading_deg = place.heading.value_or(0.0);
+    if (place.above) {
+        s.kind = VrStart::Kind::above;
+        s.value = *place.above;
+    }
+    return s;
+}
+
+std::string tour_line(int index, int count, const std::string& label, int cell_x, int cell_y, double heading_deg) {
+    long h = std::lround(heading_deg);
+    h = ((h % 360) + 360) % 360;
+    return "tour " + std::to_string(index + 1) + "/" + std::to_string(count) + " " + label + ": cell " + std::to_string(cell_x) + " " +
+           std::to_string(cell_y) + ", heading " + std::to_string(h);
+}
+
+std::string tour_panel_text(int index, int count, const std::string& label) {
+    return std::to_string(index + 1) + "/" + std::to_string(count) + " " + label;
 }
 
 }  // namespace unmapped::terrain

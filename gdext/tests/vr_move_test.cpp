@@ -386,11 +386,170 @@ TEST_CASE("U140 vr_summary_line") {
           "UNMAPPED-VR v1: map 1024 quality vr eye 2016x2240 refresh 90 gpu \"GPU X\" runtime \"SteamVR/OpenXR 2.7.4\": frames 100, "
           "seconds 1.1; interval median 11.1, p95 11.1, p99 30.0, max 30.0 ms; own median 4.4, p95 4.9, p99 12.0 ms; gpu median 4.4, "
           "p95 4.9 ms; main median 2.0, p95 2.0 ms; render cpu median 1.0, p95 1.0 ms; own over 11.1 3; interval over 16.7 4, "
-          "over 22.2 3 (excused 1)");
+          "over 22.2 3 (excused 1); shots 0");
     // No counted frame.
     VrSummary e = v;
     e.frames = {frame(30000, 0, 0, 0, false)};
     CHECK(vr_summary_line(e).find(": frames 0, seconds 0.0; interval median 0.0") != std::string::npos);
     CHECK(vr_own_us(frame(1, 3, 4, 6)) == 7);
     CHECK(vr_own_us(frame(1, 3, 4, 8)) == 8);
+}
+
+// Headset feedback 4 (Q): the screenshot button's plain rules.
+TEST_CASE("U178 the VR screenshot button: edge, rate, file name, line, option") {
+    VrShotGate g;
+    CHECK(!vr_shot_press(g, false, 0.0));
+    CHECK(vr_shot_press(g, true, 0.1));    // the press edge
+    CHECK(!vr_shot_press(g, true, 0.2));   // held: no edge
+    CHECK(!vr_shot_press(g, false, 0.3));
+    CHECK(!vr_shot_press(g, true, 0.6));   // an edge within 1 s: dropped
+    CHECK(!vr_shot_press(g, false, 1.2));
+    CHECK(vr_shot_press(g, true, 1.7));    // 1.6 s after the first
+    CHECK(!vr_shot_press(g, false, 1.8));
+    CHECK(!vr_shot_press(g, true, 2.69));  // 0.99 s after the last shot
+    CHECK(!vr_shot_press(g, false, 2.8));
+    CHECK(vr_shot_press(g, true, 2.71 + 0.1));
+
+    CHECK(vr_shot_file_name(2026, 12, 3, 9, 5, 7, 1) == "20261203-090507-01.png");
+    CHECK(vr_shot_file_name(2026, 1, 31, 23, 59, 59, 123) == "20260131-235959-123.png");
+    CHECK(vr_shot_height(2368, 2536) == 1372);  // 1370.8 rounded, then even
+    CHECK(vr_shot_height(1024, 1024) == 1280);
+    CHECK(vr_shot_height(0, 0) == 720);
+
+    CHECK(vr_heading_deg({0.0, 0.0, -1.0}) == doctest::Approx(0.0));
+    CHECK(vr_heading_deg({1.0, 0.0, 0.0}) == doctest::Approx(90.0));
+    CHECK(vr_heading_deg({0.0, 0.0, 1.0}) == doctest::Approx(180.0));
+    CHECK(vr_heading_deg({-1.0, 0.0, 0.0}) == doctest::Approx(270.0));
+    CHECK(vr_pitch_deg({0.0, 1.0, -1.0}) == doctest::Approx(45.0));
+    CHECK(vr_pitch_deg({0.0, -0.5, -0.866025}) == doctest::Approx(-30.0).epsilon(1e-4));
+
+    VrShotPlace p;
+    p.head = {123.44, 56.75, -890.06};
+    p.forward = {0.0, -0.5, -0.866025};  // north, 30 degrees down
+    p.cell_x = 263;
+    p.cell_y = 200;
+    p.above = 1.73;
+    CHECK(vr_shot_line("/r/out/vr/shots/20261203-090507-01.png", p) ==
+          "vr: shot /r/out/vr/shots/20261203-090507-01.png: head 123.4 56.8 -890.1 m, cell 263 200, heading 0, pitch -30; return with "
+          "--at 263 200 --heading 0 --above 1.7 (flat: also --pitch -30)");
+    p.forward = {-0.0001, 0.0, -1.0};  // 359.99 rounds to 0
+    CHECK(vr_shot_line("f.png", p).find("heading 0, pitch 0;") != std::string::npos);
+
+    VrOptions o = parse_vr_options({"/w.db", "--vr", "--vr-shot-dir", "/r/out/vr/shots"});
+    CHECK(o.shot_dir == "/r/out/vr/shots");
+    CHECK(o.lines.empty());
+    CHECK(std::find(o.args.begin(), o.args.end(), std::string("--vr-shot-dir")) == o.args.end());
+    o = parse_vr_options({"/w.db", "--vr", "--vr-shot-dir"});
+    CHECK(o.shot_dir.empty());
+    REQUIRE(o.lines.size() == 1);
+    CHECK(o.lines[0] == "--vr-shot-dir needs a directory");
+    o = parse_vr_options({"/w.db", "--vr-shot-dir", "/d"});
+    REQUIRE(o.lines.size() == 1);
+    CHECK(o.lines[0] == "--vr-shot-dir needs --vr");
+}
+
+// --- The tour (--tour <file>): U179 to U181 ----------------------------------------------------
+
+TEST_CASE("U179 parse_tour: the file's forms and its refusals") {
+    const std::string text =
+        "# a tour\n"
+        "\n"
+        "Forest edge: --at 120 340\n"
+        "  Peak: north face : --at 5 6 --heading 270 --above 40.5  \r\n"
+        "Lake: --heading -30 --at 0 0 --above 0";  // no newline at the end
+    const TourParse t = parse_tour(text);
+    REQUIRE(t.error.empty());
+    REQUIRE(t.places.size() == 3);
+    CHECK(t.places[0].label == "Forest edge");
+    CHECK(t.places[0].cx == 120);
+    CHECK(t.places[0].cy == 340);
+    CHECK_FALSE(t.places[0].heading.has_value());
+    CHECK_FALSE(t.places[0].above.has_value());
+    CHECK(t.places[0].line == 3);
+    CHECK(t.places[1].label == "Peak: north face");
+    CHECK(*t.places[1].heading == 270.0);
+    CHECK(*t.places[1].above == 40.5);
+    CHECK(t.places[1].line == 4);
+    CHECK(t.places[2].label == "Lake");
+    CHECK(*t.places[2].heading == -30.0);
+    CHECK(*t.places[2].above == 0.0);
+    CHECK(t.places[2].line == 5);
+
+    auto error_of = [](const std::string& s) { return parse_tour(s).error; };
+    CHECK(error_of("") == "no places");
+    CHECK(error_of("# only\n\n") == "no places");
+    CHECK(error_of("A: --at 1 2\nB --at 1 2\n") == "line 2: not '<label>: --at <cx> <cy> [--heading <deg>] [--above <m>]'");
+    CHECK(error_of(": --at 1 2") == "line 1: no label before ':'");
+    CHECK(error_of("A: --at 1") == "line 1: --at needs two cells");
+    CHECK(error_of("A: --at 1 x") == "line 1: --at needs two cells");
+    CHECK(error_of("A: --at 1 2 --at 3 4") == "line 1: --at given twice");
+    CHECK(error_of("A: --heading 10") == "line 1: no --at <cx> <cy>");
+    CHECK(error_of("A: --at 1 2 --heading") == "line 1: --heading needs a number");
+    CHECK(error_of("A: --at 1 2 --above x") == "line 1: --above needs a number");
+    CHECK(error_of("A: --at 1 2 --above -1") == "line 1: --above -1: 0 to 2000");
+    CHECK(error_of("A: --at 1 2 --above 5 --above 6") == "line 1: --above given twice");
+    CHECK(error_of("A: --at 1 2 --pitch 5") == "line 1: '--pitch' is not --at, --heading or --above");
+    CHECK(parse_tour("A: --at 1 2\n").places.size() == 1);
+    // At most 64 places.
+    std::string many;
+    for (int i = 0; i < 64; ++i) {
+        many += "P" + std::to_string(i) + ": --at " + std::to_string(i) + " 0\n";
+    }
+    CHECK(parse_tour(many).places.size() == 64);
+    CHECK(error_of(many + "# c\nP64: --at 1 1\n") == "line 66: more than 64 places");
+}
+
+TEST_CASE("U180 tour_button and tour_index: press, hold one second, wrap") {
+    TourGate g;
+    CHECK(tour_button(g, false, 0.0) == TourStep::none);
+    CHECK(tour_button(g, true, 1.0) == TourStep::none);   // down
+    CHECK(tour_button(g, true, 1.5) == TourStep::none);   // still short
+    CHECK(tour_button(g, false, 1.6) == TourStep::next);  // a short press: next at the release
+    CHECK(tour_button(g, false, 1.7) == TourStep::none);
+    CHECK(tour_button(g, true, 2.0) == TourStep::none);
+    CHECK(tour_button(g, true, 2.99) == TourStep::none);
+    CHECK(tour_button(g, true, 3.0) == TourStep::previous);  // held one second: back, at once
+    CHECK(tour_button(g, true, 5.0) == TourStep::none);      // once per press
+    CHECK(tour_button(g, false, 5.1) == TourStep::none);     // and nothing at the release
+    CHECK(tour_button(g, true, 5.2) == TourStep::none);
+    CHECK(tour_button(g, false, 5.25) == TourStep::next);
+
+    CHECK(tour_index(-1, 3, TourStep::next) == 0);
+    CHECK(tour_index(0, 3, TourStep::next) == 1);
+    CHECK(tour_index(2, 3, TourStep::next) == 0);
+    CHECK(tour_index(-1, 3, TourStep::previous) == 2);
+    CHECK(tour_index(0, 3, TourStep::previous) == 2);
+    CHECK(tour_index(2, 3, TourStep::previous) == 1);
+    CHECK(tour_index(1, 3, TourStep::none) == 1);
+    CHECK(tour_index(-1, 0, TourStep::next) == -1);
+}
+
+TEST_CASE("U181 tour_start, tour_line and the panel's text") {
+    TourPlace foot;
+    foot.label = "Ford";
+    foot.cx = 3;
+    foot.cy = 4;
+    const VrStart a = tour_start(foot, 100.0, -50.0);
+    CHECK(a.x == 100.0);
+    CHECK(a.z == -50.0);
+    CHECK(a.heading_deg == 0.0);
+    CHECK(a.kind == VrStart::Kind::foot);
+    TourPlace high = foot;
+    high.heading = 135.0;
+    high.above = 60.0;
+    const VrStart b = tour_start(high, 1.0, 2.0);
+    CHECK(b.kind == VrStart::Kind::above);
+    CHECK(b.value == 60.0);
+    CHECK(b.heading_deg == 135.0);
+    // The start state of a place above the ground is in fly mode, on foot not.
+    const VrGround flat = [](double, double) { return 10.0; };
+    const VrConfig cfg;
+    CHECK(vr_start_state(b, VrPose{}, flat, cfg).fly);
+    CHECK(vr_start_state(b, VrPose{}, flat, cfg).origin.y == doctest::Approx(70.0));
+    CHECK_FALSE(vr_start_state(a, VrPose{}, flat, cfg).fly);
+
+    CHECK(tour_line(1, 7, "North cliffs", 120, 340, 269.6) == "tour 2/7 North cliffs: cell 120 340, heading 270");
+    CHECK(tour_line(0, 1, "A", 0, 0, 359.7) == "tour 1/1 A: cell 0 0, heading 0");
+    CHECK(tour_line(0, 1, "A", 0, 0, -90.0) == "tour 1/1 A: cell 0 0, heading 270");
+    CHECK(tour_panel_text(6, 7, "North cliffs") == "7/7 North cliffs");
 }

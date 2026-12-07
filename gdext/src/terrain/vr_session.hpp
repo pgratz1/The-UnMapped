@@ -9,6 +9,7 @@
 // session prints starts with the owner's name ("TerrainPreview: vr: ...").
 
 #include <array>
+#include <atomic>
 #include <functional>
 #include <memory>
 #include <string>
@@ -30,6 +31,18 @@ class Viewport;
 
 namespace unmapped {
 
+// What a watchdog adds to the plain one (V3D-12 merge).
+struct VrWatchdogOptions {
+    // Headset feedback 4 (S): VR_FIRST_FRAME_TIMEOUT_MS until the owner
+    // calls mark_first_rendered(), VR_HANG_TIMEOUT_MS from then on, and
+    // the report names which allowance ran out. Off: VR_HANG_TIMEOUT_MS
+    // throughout, as before.
+    bool first_frame_allowance = false;
+    // Run on the watchdog's thread after summary() and before the report
+    // is printed and the process ends (the terrain viewer's trace flush).
+    std::function<void()> before_exit;
+};
+
 class VrSession {
 public:
     // who: the prefix of every line ("TerrainPreview", "PropRoom").
@@ -46,16 +59,21 @@ public:
     // XRCamera3D "VrHead" made current (flat, when given, no longer is),
     // the aim controllers "VrLeft" and "VrRight".
     void build_rig(godot::Node* parent, float far, float near, godot::Camera3D* flat);
-    // Headset feedback 2: a watchdog that, when no frame came for
-    // VR_HANG_TIMEOUT_MS, prints the hang report with summary() (built on
-    // the watchdog's thread; "" for the short form) and frames() and ends the
+    // Headset feedback 2: a watchdog that, when no frame came for its
+    // allowance, prints the hang report with summary() (built on the
+    // watchdog's thread; "" for the short form) and frames() and ends the
     // process with VR_HANG_EXIT. Fed by arm() once a frame.
-    void start_watchdog(std::function<std::string()> summary, std::function<std::size_t()> frames);
+    void start_watchdog(std::function<std::string()> summary, std::function<std::size_t()> frames, VrWatchdogOptions options = {});
     void arm() noexcept {
         if (watchdog_) {
             watchdog_->arm();
         }
     }
+    [[nodiscard]] bool watchdog_running() const noexcept { return watchdog_ != nullptr; }
+    // The first frame was rendered: the allowance falls to VR_HANG_TIMEOUT_MS
+    // (once; nothing without a watchdog or without first_frame_allowance).
+    void mark_first_rendered() noexcept;
+    [[nodiscard]] bool first_rendered() const noexcept { return first_rendered_.load(); }
     // The OpenXR session's signals (not for the proxy).
     void connect_signals(const godot::Callable& stopping, const godot::Callable& exiting, const godot::Callable& loss,
                          const godot::Callable& focussed, const godot::Callable& visible);
@@ -82,6 +100,8 @@ private:
     std::string runtime_ = "none";
     godot::Ref<godot::XRInterface> iface_;
     std::unique_ptr<terrain::PerfWatchdog> watchdog_;
+    bool first_frame_allowance_ = false;
+    std::atomic<bool> first_rendered_{false};
     godot::XROrigin3D* origin_ = nullptr;
     godot::XRCamera3D* head_ = nullptr;
     godot::XRController3D* left_ = nullptr;

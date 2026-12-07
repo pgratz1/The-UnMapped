@@ -23,6 +23,7 @@
 
 #include "terrain/boulders.hpp"
 #include "terrain/cover.hpp"
+#include "terrain/rock_footprint.hpp"
 #include "terrain/species.hpp"
 #include "terrain/terrain_preview.hpp"
 
@@ -74,7 +75,13 @@ FootStats TerrainPreview::foot_stats(float cx, float cz, float radius) const {
     const terrain::CellHit b = terrain::world_to_cell(layout, cx + radius, cz + radius);
     const int x0 = std::clamp(a.x - 1, 0, n), y0 = std::clamp(a.y - 1, 0, n);
     const int x1 = std::clamp(b.x + 2, 0, n), y1 = std::clamp(b.y + 2, 0, n);
-    std::vector<float> o_old, o_new, f0_old, f0_new, f1_new, s_old, s_new, sink;
+    std::vector<float> o_old, o_new, f0_old, f0_new, f1_new, s_old, s_new, sink, ring_new, line_new;
+    // Feedback 3 (N, O): an independent index over the same square.
+    const terrain::RockIndex rocks = boulders_on_ ? terrain::RockIndex(rock_exclusion_, x0 - 1, y0 - 1, x1 + 1, y1 + 1) : terrain::RockIndex();
+    st.rocks_seen = rocks.size();
+    for (const VariantModel& vm : models_.variants) {
+        st.rooted_models += vm.lift > 0.0f ? 1u : 0u;
+    }
     std::vector<float> ratio_k[terrain::VEGETATION_KINDS];
     float f[16];
     for (const terrain::Candidate& c : terrain::place_candidates(veg_inputs_, x0, y0, x1, y1)) {
@@ -91,7 +98,7 @@ FootStats TerrainPreview::foot_stats(float cx, float cz, float radius) const {
             continue;
         }
         terrain::instance_floats(c.instance, p.slot, 0, 1.0f, f);
-        f[7] = terrain::settle_foot(field, f, vm->foot[0], vm->foot[1], vm->foot_radius, c.instance.drawn);
+        f[7] = terrain::settle_foot(field, f, vm->foot[0], vm->foot[1], vm->foot_radius, c.instance.drawn, vm->ring, vm->lift);
         const float drawn = terrain::ground_drawn(field, X, Z);
         const float y_old = terrain::ground_height(field, X, Z);
         const float y_new = f[7];
@@ -106,6 +113,7 @@ FootStats TerrainPreview::foot_stats(float cx, float cz, float radius) const {
             }
             return g;
         };
+        st.trees_in_rock += rocks.covers(X, Z, 0.0f) ? 1u : 0u;
         const bool shrub = c.kind == 2;
         (shrub ? s_old : o_old).push_back(y_old - drawn);
         (shrub ? s_new : o_new).push_back(y_new - drawn);
@@ -118,6 +126,10 @@ FootStats TerrainPreview::foot_stats(float cx, float cz, float radius) const {
             f1_new.push_back(gap(vm->foot[1], y_new));
         }
         sink.push_back(drawn - y_new);
+        if (!vm->ring.empty()) {
+            ring_new.push_back(gap(vm->ring, y_new));
+            line_new.push_back(y_new + vm->ring.front()[1] * f[5] - drawn);
+        }
         const float slope = terrain::ground_drawn_slope(field, X, Z);
         if (slope > 0.05f) {
             ratio_k[c.kind].push_back(gap(vm->foot[0], drawn) / (slope * static_cast<float>(c.instance.scale_pm) / 1000.0f));
@@ -131,6 +143,8 @@ FootStats TerrainPreview::foot_stats(float cx, float cz, float radius) const {
     st.shrub_old = FootSummary::of(s_old);
     st.shrub_new = FootSummary::of(s_new);
     st.sink = FootSummary::of(sink);
+    st.ring_new = FootSummary::of(ring_new);
+    st.line_new = FootSummary::of(line_new);
     for (int k = 0; k < terrain::VEGETATION_KINDS; ++k) {
         std::vector<float>& r = ratio_k[k];
         if (!r.empty()) {
@@ -155,6 +169,9 @@ FootStats TerrainPreview::foot_stats(float cx, float cz, float radius) const {
                     for (const terrain::CoverInstance& ci : list) {
                         if ((k++ & 7u) == 0 && in_r(ci.x, ci.z)) {
                             cv.push_back(ci.y - terrain::ground_drawn(field, ci.x, ci.z));
+                        }
+                        if (in_r(ci.x, ci.z) && rocks.covers(ci.x, ci.z, 0.0f)) {
+                            ++st.cover_in_rock;
                         }
                     }
                 }
@@ -188,6 +205,20 @@ void TerrainPreview::print_foot_report() {
     line("shrub origin - drawn, before " + s.shrub_old.text() + "; now " + s.shrub_new.text());
     line("cover origin - drawn (every 8th) " + s.cover.text());
     line("boulder origin - drawn " + s.rocks.text());
+    line("tree ground line ring above drawn, now " + s.ring_new.text());
+    line("tree ground line - drawn at the origin, now " + s.line_new.text());
+    line("boulders " + std::to_string(s.rocks_seen) + "; trees in a boulder's footprint " + std::to_string(s.trees_in_rock) +
+         "; cover in a boulder's footprint " + std::to_string(s.cover_in_rock));
+    for (const VariantModel& vm : models_.variants) {
+        if (vm.trunk_r <= 0.0f && vm.lift <= 0.0f) {
+            continue;
+        }
+        const std::string name = vm.asset < models_.manifest.assets.size() ? models_.manifest.assets[vm.asset].name : "?";
+        char b[160];
+        std::snprintf(b, sizeof b, "model %s slot %d: ground line %s cm, base %s cm, trunk %s cm, ring %zu", name.c_str(), vm.slot,
+                      cm(vm.lift).c_str(), cm(vm.root_base_r).c_str(), cm(vm.trunk_r).c_str(), vm.ring.size());
+        line(b);
+    }
     std::string r = "foot radius needed per unit scale and slope, by kind (p50/p90 m):";
     for (int k = 0; k < terrain::VEGETATION_KINDS; ++k) {
         char b[64];

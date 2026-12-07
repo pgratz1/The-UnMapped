@@ -100,9 +100,12 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <span>
 #include <string>
+#include <thread>
+#include <utility>
 #include <vector>
 
 #include <godot_cpp/classes/array_mesh.hpp>
@@ -117,27 +120,32 @@
 #include <godot_cpp/classes/material.hpp>
 #include <godot_cpp/classes/texture2d.hpp>
 #include <godot_cpp/classes/standard_material3d.hpp>
+#include <godot_cpp/classes/sub_viewport.hpp>
 #include <godot_cpp/classes/mesh_instance3d.hpp>
 #include <godot_cpp/classes/multi_mesh_instance3d.hpp>
 #include <godot_cpp/classes/image_texture.hpp>
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/packed_scene.hpp>
+#include <godot_cpp/classes/shader_material.hpp>
 #include <godot_cpp/classes/ref.hpp>
 #include <godot_cpp/classes/xr_camera3d.hpp>
 #include <godot_cpp/classes/xr_controller3d.hpp>
 #include <godot_cpp/classes/xr_interface.hpp>
 #include <godot_cpp/classes/xr_origin3d.hpp>
 #include <godot_cpp/variant/aabb.hpp>
+#include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
 #include <godot_cpp/variant/string.hpp>
 
 #include "terrain/boulders.hpp"
+#include "terrain/rock_footprint.hpp"
 #include "terrain/corruption.hpp"
 #include "terrain/cover.hpp"
 #include "terrain/species.hpp"
 #include "terrain/detail.hpp"
 #include "terrain/fly_state.hpp"
+#include "terrain/frame_trace.hpp"
 #include "terrain/ground.hpp"
 #include "terrain/look.hpp"
 #include "terrain/markers3d.hpp"
@@ -145,6 +153,7 @@
 #include "terrain/perf.hpp"
 #include "terrain/pick.hpp"
 #include "terrain/stereo_proxy_interface.hpp"
+#include "terrain/water.hpp"
 #include "terrain/terrain_check.hpp"
 #include "terrain/terrain_data.hpp"
 #include "terrain/texture_set.hpp"
@@ -167,6 +176,9 @@ struct TerrainScene {
     std::vector<std::uint8_t> flow_dir;      // empty when absent
     std::vector<std::uint8_t> timber;        // empty when absent
     std::vector<std::int16_t> temperature;   // empty when absent
+    std::vector<std::uint32_t> flow_accum;   // empty when absent (V3D-12 3.1)
+    std::vector<std::uint32_t> lake;         // empty when absent (V3D-12 3.1)
+    std::optional<std::int64_t> wind_toward; // the climate row's code (V3D-12 3.1, W77)
     std::uint64_t seed = 0;                  // meta seed, 0 when absent
     bool seed_known = false;
     std::vector<float> heights;              // as drawn: with --relief applied
@@ -240,6 +252,17 @@ struct FootStats {
     FootSummary shrub_old, shrub_new;
     FootSummary cover, rocks;            // origin - drawn
     std::array<float, 5> radius_p50{}, radius_p90{};  // needed sink / (scale slope) by V3D-02 kind
+    // Headset feedback 3 (L): models with a ground line: the ring's highest
+    // point above the drawn ground (the trunk must not hover), and the
+    // ground line's height above the drawn ground at the origin (scaled
+    // lift - sink: 0 or less when the roots are buried to the line).
+    FootSummary ring_new, line_new;
+    // Headset feedback 3 (N, O): cover and trees left inside a boulder's
+    // footprint (should be 0), and boulders seen.
+    std::uint64_t cover_in_rock = 0;
+    std::uint64_t trees_in_rock = 0;
+    std::uint64_t rocks_seen = 0;
+    std::uint64_t rooted_models = 0;  // variants with a ground line
 };
 inline constexpr float FOOT_REPORT_RADIUS_M = 300.0f;
 // Headset feedback 2 (K): the near tier's LOD 0 casters round a point
@@ -266,6 +289,17 @@ struct VariantModel {
     // scaled), for --foot-report and T111.
     std::array<std::vector<std::array<float, 3>>, 2> foot;
     float foot_radius = 0.0f;  // the farthest foot point of LOD 0 and 1 from the axis (instance_floats' foot_r)
+    // Headset feedback 3 (L): the ground line of a model with a root flare
+    // (model_ground_line of LOD 0's bark, or the manifest's ground_line_cm):
+    // its lift above the lowest point and the trunk's ring there; lift 0 and
+    // no ring for a model without roots (and every shrub and rock).
+    float lift = 0.0f;
+    std::vector<std::array<float, 3>> ring;
+    float root_base_r = 0.0f;  // diagnosis (--foot-report)
+    float trunk_r = 0.0f;
+    // Headset feedback 3 (N, O): a rock's sample points (rock_samples of
+    // LOD 0) for the boulder footprints.
+    std::vector<std::array<float, 3>> rock_samples;
 };
 struct ImpostorClass {
     int cells = 0;
@@ -438,6 +472,14 @@ struct RealModelSet {
     // far tier's switch: LOD 1 to 150 m, then the impostor).
     std::array<std::array<godot::Ref<godot::ArrayMesh>, 2>, terrain::SPECIES_SLOTS> far_meshes;
     std::array<std::array<double, 3>, terrain::SPECIES_SLOTS> rock_mean{};          // rock colour means (linear)
+    // Headset feedback 5 (T): each rock slot's maps, and the boulder slot the
+    // stones (c5) are drawn with (-1: stone_01 as loaded), their triangles
+    // per LOD and the mesh's largest half width at scale 1000.
+    std::array<godot::Ref<godot::Texture2D>, terrain::SPECIES_SLOTS> rock_albedo;
+    std::array<godot::Ref<godot::Texture2D>, terrain::SPECIES_SLOTS> rock_normal;
+    int stone_slot = -1;
+    std::array<std::uint64_t, 2> stone_tris{};
+    float stone_half_width = 0.0f;
     std::array<std::vector<godot::Ref<godot::ArrayMesh>>, terrain::COVER_KIND_COUNT_V9> cover_lods;
     std::array<godot::Ref<godot::Texture2D>, terrain::COVER_KIND_COUNT_V9> cover_albedo;
     std::array<godot::Ref<godot::Texture2D>, terrain::COVER_KIND_COUNT_V9> cover_normal;
@@ -531,6 +573,44 @@ public:
     // V3D-04.
     [[nodiscard]] const terrain::Look& look() const noexcept { return look_; }
     [[nodiscard]] bool at_peak_option() const noexcept { return at_peak_; }
+    // V3D-12: the water model (empty with --look-v3d11 water) and whether
+    // this stage's water is drawn.
+    [[nodiscard]] const terrain::WaterModel& water_model() const noexcept { return water_; }
+    [[nodiscard]] bool water_new() const noexcept { return water_new_; }
+    // 3.7's water_level on the drawn field (none without the new water).
+    [[nodiscard]] std::optional<float> water_level_at(float X, float Z) const;
+    // V3D-12 part 2: the water's nodes and material (null with the v3d11 look).
+    [[nodiscard]] godot::Node3D* inland_water_node() const noexcept { return inland_water_; }
+    [[nodiscard]] godot::MeshInstance3D* sea_node() const noexcept { return sea_; }
+    [[nodiscard]] godot::Ref<godot::Material> water_material() const { return water_mat_; }
+    [[nodiscard]] godot::Ref<godot::Material> sea_water_material() const { return sea_mat_; }
+    [[nodiscard]] bool look_v3d11_water() const noexcept { return look_v3d11_water_; }
+    [[nodiscard]] const terrain::WaterInputs& water_inputs() const noexcept { return water_inputs_; }
+    // Inland tiles (LOD 0 and 1) and ribbon tiles drawn; vertices and triangles.
+    struct WaterCounts {
+        std::uint64_t inland_nodes = 0, ribbon_nodes = 0, vertices = 0, triangles = 0, ribbon_vertices = 0;
+        std::uint64_t sea_triangles = 0, spring_stones = 0, spring_nodes = 0, atlas_tiles = 0;
+        // r6.4: the stones along water (placed, before the cap, their nodes) and per kind.
+        std::uint64_t stones = 0, stones_wanted = 0, stone_nodes = 0;
+        std::array<std::uint64_t, 5> stone_kinds{};  // r9: bank, stream, pool, spring, scatter
+        std::uint64_t stones_tinted = 0;  // r9: stones given the ground's colour
+        double stone_tint_mean = 0.0;
+        std::uint64_t mesh_usec = 0, ribbon_usec = 0;
+        // r9: the white sheet (vertices, triangles, nodes, white sections handed to it).
+        std::uint64_t sheet_vertices = 0, sheet_triangles = 0, sheet_nodes = 0, sheet_sections = 0;
+        std::uint64_t stones_filled = 0;  // r11: stream stones raised with the white water's fill
+    };
+    [[nodiscard]] const WaterCounts& water_counts() const noexcept { return water_counts_; }
+    // r6.4: the stones along water as placed (after the cap) and the cap's scale.
+    [[nodiscard]] const std::vector<terrain::WaterStone>& water_stones() const noexcept { return water_stones_; }
+    [[nodiscard]] float water_stone_scale() const noexcept { return stone_scale_; }
+    // r9: the white sections the LOD 0 strips handed to the sheet (checks).
+    [[nodiscard]] const std::vector<terrain::WhiteSec>& water_white_secs() const noexcept { return white_secs_; }
+    // Key O: this stage's water or --look-v3d11 water, reopening the world.
+    bool toggle_water();
+    [[nodiscard]] std::string water_bench_line() const;
+    // Ribbon vertices drawn from (X, Z) at the level in force (6.3).
+    [[nodiscard]] std::uint64_t ribbon_vertices_drawn(float X, float Z) const;
     [[nodiscard]] godot::DirectionalLight3D* sun() const noexcept { return sun_; }
     // The mesh of a vegetation kind and LOD as built (shared by Terrain3D's
     // mesh asset and the near tier's nodes); null before it is built.
@@ -697,6 +777,7 @@ public:
     bool cycle_quality();
     [[nodiscard]] bool veg_shadow_cards() const noexcept { return veg_cards_; }
     [[nodiscard]] float lod_scale() const noexcept { return static_cast<float>(lod_scale_pm_) / 1000.0f; }
+    [[nodiscard]] float impostor_scale() const noexcept { return static_cast<float>(impostor_scale_pm_) / 1000.0f; }
     [[nodiscard]] int far_end() const noexcept { return far_end_; }
     [[nodiscard]] const godot::Ref<StereoProxyInterface>& stereo_interface() const noexcept { return stereo_; }
     // A proxy interface of the given eye size, initialised and added to the
@@ -704,6 +785,7 @@ public:
     static godot::Ref<StereoProxyInterface> make_stereo_interface(int eye_w, int eye_h);
     static void drop_stereo_interface(const godot::Ref<StereoProxyInterface>& iface);
     static constexpr const char* LOD_SCALE_GLOBAL = "unmapped_lod_scale";
+    static constexpr const char* IMPOSTOR_SCALE_GLOBAL = "unmapped_impostor_scale";  // headset feedback 3 (M)
 
     // Key T: vegetation on or off (enabled on every mesh asset). Key G:
     // reopen the world with the other ground, keeping the camera. Both do
@@ -764,6 +846,11 @@ private:
     void on_open_pressed();
     void on_file_selected(const godot::String& path);
     void take_screenshot();
+    // V3D-12 headset feedback 2: --sway <n>, n consecutive frames with a small
+    // head sway (and, with --water-time, the water's clock at 90 Hz).
+    void sway_frame();
+    godot::Ref<godot::Image> capture_image();
+    void finish_screenshot(const godot::Ref<godot::Image>& image);
     void gpu_view_frame();  // V3D-08 9.3
     void run_check_deferred();
     void bench_first_frame();
@@ -819,6 +906,63 @@ private:
     std::optional<terrain::PlaceClass> at_wood_;
     bool at_corruption_ = false;
     terrain::SpeciesWorld species_world_;
+    // V3D-12 (terrain_preview_water.cpp).
+    bool look_v3d11_water_ = false;
+    std::optional<terrain::AtWater> at_water_;
+    std::optional<float> water_time_;
+    std::optional<float> water_fade_;
+    std::optional<bool> water_glint_soft_;
+    bool water_new_ = false;
+    terrain::WaterInputs water_inputs_;
+    terrain::WaterModel water_;
+    terrain::WaterFilter water_filter_;
+    std::uint64_t water_usec_ = 0;
+    godot::Node3D* inland_water_ = nullptr;
+    int water_fade_q_ = 1500;       // 6.2 in force
+    bool water_glint_q_ = false;
+    godot::Ref<godot::ShaderMaterial> water_mat_;
+    godot::Ref<godot::ShaderMaterial> sea_mat_;
+    godot::Ref<godot::ImageTexture> water_normal_;
+    godot::Ref<godot::ImageTexture> sea_tex_;  // V3D-12 r3 A: the sea's thickness and weight
+    godot::Ref<godot::ImageTexture> gnd_index_tex_;  // V3D-12 r4: the ground atlas
+    godot::Ref<godot::ImageTexture> gnd_atlas_tex_;
+    void water_place_stones(std::vector<terrain::WaterStone> stones);
+    std::vector<terrain::WaterStone> water_stones_;
+    terrain::StoneIndex stone_index_;
+    float stone_scale_ = 1.0f;
+    struct StoneNode {
+        godot::MultiMeshInstance3D* node = nullptr;
+    };
+    std::vector<StoneNode> stone_nodes_;
+    std::vector<godot::Ref<godot::ShaderMaterial>> stone_mats_;  // lod_out = the range in force
+    godot::Ref<godot::ImageTexture> water_foam_;
+    struct RibbonNode {
+        godot::MeshInstance3D* node = nullptr;
+        int band = 0;
+    };
+    std::vector<RibbonNode> ribbon_nodes_;
+    // Per ribbon piece drawn: anchor x, z, band, LOD 0 and LOD 1 vertex counts, tile centre x, z.
+    struct RibbonDraw {
+        float x = 0.0f, z = 0.0f;
+        int band = 0;
+        std::uint32_t v0 = 0, v1 = 0;
+        float cx = 0.0f, cz = 0.0f;
+    };
+    std::vector<RibbonDraw> ribbon_draws_;
+    WaterCounts water_counts_;
+    std::vector<terrain::WhiteSec> white_secs_;  // r9
+    std::atomic<std::uint64_t> carve_usec_{0};
+    void water_make_materials();
+    void water_apply_quality();
+    // Parses one V3D-12 option at args[i]; true when it was one (i advanced).
+    bool parse_water_option(const godot::PackedStringArray& args, int64_t& i);
+    void water_read_wind();
+    void water_build(const terrain::Layout& layout, int s);
+    void water_surface_open();
+    void water_surface_close();
+    void water_place_start(float& x, float& z, float& heading, bool& found);
+    [[nodiscard]] float floor_ground(float X, float Z) const;
+    [[nodiscard]] double wade_ground(double X, double Z) const;
     void cover_open();
     void cover_close();
     void cover_frame();
@@ -827,6 +971,7 @@ private:
     void compute_cover_slot(int slot);
     void finish_cover_slot(CoverSlot& slot);
     void compute_open_tints();
+    void use_boulder_for_stones();  // headset feedback 5 (T)
     void near_attach(int q, NearResult& result);
     void near_free_nodes(int q);
     void compute_near_slot(int slot);
@@ -907,6 +1052,7 @@ private:
     void vr_place_start();           // 5.3 step 7 (from place_start)
     void vr_process(float dt);       // a frame of movement
     void vr_quit();                  // Escape, session stopping: the summary, uninitialise, quit
+    void start_failed();             // R: a start-up refusal or failure: quit with status 1
     void vr_print_summary();
     void vr_measure_open();          // 10: the frame measures
     void vr_measure_close();
@@ -939,6 +1085,100 @@ private:
     int vr_stall_seen_ = 0;
     // V3D-11a 5.5: the interface, the rig and the watchdog (shared with PropRoom).
     VrSession vr_session_{"TerrainPreview"};
+    int vr_process_seen_ = 0;                  // S: headless, the second process marks the first frame rendered
+    // The tour (--tour <file>): right B steps through its places in VR, keys
+    // B and Shift+B in the flat viewer (and in VR from the laptop).
+    std::vector<terrain::TourPlace> tour_;
+    godot::String tour_path_;
+    int tour_pos_ = -1;                  // the place shown last, -1 before the first
+    terrain::TourGate tour_gate_;
+    int tour_key_pending_ = 0;           // VR: +1 or -1 from the keys, taken by the next frame
+    std::vector<int> vr_test_tour_frames_;  // UNMAPPED_VR_TEST_TOUR (test only): frames B is held
+    godot::Label3D* tour_panel_ = nullptr;
+    std::uint64_t tour_panel_until_us_ = 0;
+    void tour_load();                    // at the options: read and parse the file (refusals)
+    void tour_check_cells();             // at the world's opening: every place on the map
+    bool tour_step_flat(int direction);  // keys B / Shift+B without VR
+    void vr_tour_step(terrain::TourStep step, const terrain::VrPose& head);
+    void vr_tour_panel(const std::string& text);
+    void vr_mark_first_rendered();
+    // Headset feedback 4 (Q): the screenshot button (left Y). A press puts a
+    // 1280-wide SubViewport camera at the head and renders it once; the next
+    // frame asks for its pixels without a stall (texture_get_data_async);
+    // when they arrive the PNG is written on a worker thread and the frame
+    // loop prints the line and pulses the controller.
+    void vr_shot_button(bool held);
+    void vr_shot_frame();
+    void vr_shot_data(const godot::PackedByteArray& data);  // the async readback's callback
+    void vr_shot_finish(const std::string& error, godot::Ref<godot::Image> image);
+    void vr_shot_drain(bool wait);
+    terrain::VrShotGate vr_shot_gate_;
+    std::atomic<int> vr_shots_{0};      // saved
+    int vr_shot_seq_ = 0;               // asked for (the file's nn)
+    std::vector<int> vr_test_shot_frames_;  // UNMAPPED_VR_TEST_SHOT (test only): frames the button is held
+    godot::SubViewport* vr_shot_vp_ = nullptr;
+    godot::Camera3D* vr_shot_cam_ = nullptr;
+    int vr_shot_stage_ = 0;             // 0 idle, 1 rendering, 2 reading back
+    int vr_shot_wait_ = 0;              // frames in the current stage
+    std::string vr_shot_path_;          // the pending shot's file
+    std::string vr_shot_text_;          // and its line
+    std::uint64_t vr_shot_t0_ = 0;
+    std::uint64_t vr_shot_main_us_ = 0; // main-thread time spent on the pending shot
+    std::mutex vr_shot_m_;
+    bool vr_shot_arrived_ = false;      // under vr_shot_m_
+    godot::PackedByteArray vr_shot_bytes_;  // under vr_shot_m_
+    std::vector<std::thread> vr_shot_workers_;
+    std::size_t vr_shot_drained_ = 0;   // results collected from vr_shot_workers_
+    std::vector<std::pair<std::string, std::string>> vr_shot_done_;  // under vr_shot_m_: (line, error)
+
+    // The frame trace and its replay (terrain_preview_trace.cpp,
+    // frame_trace.hpp). --trace <file>: one record per drawn frame (headless:
+    // per process frame), buffered and written by a worker thread; at the
+    // end its summary after the UNMAPPED-VR line. --replay <trace>: the
+    // camera along the recorded poses, then what was drawn near the bad
+    // moments.
+    std::string trace_path_;
+    std::unique_ptr<terrain::TraceWriter> trace_;
+    std::uint64_t trace_t0_ = 0;
+    std::uint64_t trace_last_process_ = 0;
+    std::uint32_t trace_frame_ = 0;
+    bool trace_finished_ = false;
+    std::uint64_t trace_cost_ns_ = 0;      // the recording's own time in the frame path, summed
+    std::uint64_t trace_cost_max_ns_ = 0;  // and its largest frame
+    void trace_open();
+    void trace_frame(const terrain::VrFrame& f, bool drawn);
+    void trace_finish();
+    // UNMAPPED_VR_TEST_LOOK=<amplitude deg>,<deg per s> (test only, the
+    // stereo proxy has no tracked head): the view swings left and right
+    // about the origin's yaw as a turning head would.
+    double vr_test_look_amp_ = 0.0;
+    double vr_test_look_rate_ = 0.0;
+    double vr_test_look_t_ = 0.0;
+    std::string replay_path_;
+    double replay_speed_ = 1.0;  // 0: one record a frame
+    std::optional<std::array<double, 2>> replay_window_;
+    std::string replay_log_path_;
+    enum class ReplayPhase { off, settle, warm, run, done };
+    ReplayPhase replay_phase_ = ReplayPhase::off;
+    terrain::TraceFile replay_file_;
+    terrain::ReplayRun replay_run_;
+    std::vector<terrain::TraceRecord> replay_recs_;  // the window's records
+    std::vector<double> replay_census_at_;           // trace times to take a census at, ascending
+    std::size_t replay_census_next_ = 0;
+    std::size_t replay_index_ = 0;  // speed 0: the next record; else the pose search's hint
+    std::uint64_t replay_start_us_ = 0;
+    std::uint64_t replay_last_us_ = 0;
+    int replay_count_ = 0;
+    double replay_t_ = 0.0;  // the trace time of the pose applied this frame
+    int replay_pending_census_ = -1;
+    bool replay_drawn_pending_ = false;  // a run frame's pose applied, its draw not yet sampled
+    std::uint64_t replay_pipelines_last_ = 0;
+    void replay_start();
+    void replay_process();
+    void replay_apply(const terrain::TraceRecord& r);
+    void replay_sample(std::uint64_t interval_us);
+    [[nodiscard]] terrain::ReplayCensus replay_census() const;
+    void replay_finish();
 
     // Bench additions (12).
     void bench_phases(float dt);
@@ -988,6 +1228,10 @@ private:
     std::optional<int> opt_speed_index_;
     godot::String screenshot_path_;
     int shot_count_ = 0;  // --shot-sequence
+    int sway_count_ = 0;  // --sway
+    int sway_index_ = 0;
+    terrain::FlyState sway_base_{};
+    std::optional<std::array<float, 2>> opt_at_m_;  // --at-m X Z (metres)
     int shot_index_ = 0;
     float shot_step_ = 0.0f;
     bool bench_ = false;
@@ -1046,8 +1290,11 @@ private:
     terrain::CoverV9 cover9_;
     godot::PackedByteArray cover_control_;  // the fine control, shared with control_image_ (copy on write, never written)
     std::array<terrain::CoverTints, terrain::COVER_KIND_COUNT_V9> cover_tints_{};
+    // r9: each ground type's tinted texture mean (linear; compute_open_tints), for the stones along water.
+    std::array<std::array<float, 3>, terrain::GROUND_TYPE_COUNT> ground_lin_{};
     std::array<float, 8> c6_cell_gain_{1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
     std::array<godot::Ref<godot::Material>, terrain::COVER_KIND_COUNT_V9> cover_materials_;
+    std::array<godot::Ref<godot::Material>, terrain::COVER_KIND_COUNT_V9> cover_materials_far_;  // r11: LOD 1, switched per instance
     std::array<CoverSlot, 8> cover_slots_;
     std::uint64_t cover_generation_ = 0;
     std::map<int, CoverResult> cover_results_;
@@ -1081,6 +1328,7 @@ private:
     bool veg_cards_ = true;
     int far_end_ = 6000;
     int lod_scale_pm_ = 1000;
+    int impostor_scale_pm_ = 1000;  // headset feedback 3 (M): --impostor-scale
     int render_scale_pm_ = 1000;
     std::optional<std::array<int, 2>> stereo_size_;
     godot::Ref<StereoProxyInterface> stereo_;
@@ -1172,6 +1420,11 @@ private:
     int detail_threads_ = terrain::DETAIL_DEFAULT_THREADS;
     bool boulders_on_ = false;
     terrain::BoulderInputs boulder_inputs_;
+    // Headset feedback 3 (N, O): the boulder draw sets' sample points and the
+    // exclusion read by veg_inputs_ and cover_inputs_ (when boulders are on).
+    terrain::RockShapes rock_shapes_;
+    terrain::RockExclusion rock_exclusion_;
+    void rock_shapes_open();
     godot::Node3D* boulders_root_ = nullptr;
     std::map<int, std::vector<godot::MultiMeshInstance3D*>> boulder_nodes_;
     std::array<std::array<godot::Ref<godot::ArrayMesh>, 2>, terrain::BOULDER_SHAPES> boulder_meshes_;

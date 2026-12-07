@@ -8,6 +8,7 @@
 
 #include "terrain/corruption.hpp"
 #include "terrain/detail.hpp"
+#include "terrain/rock_footprint.hpp"
 #include "terrain/vegetation.hpp"
 
 namespace unmapped::terrain {
@@ -80,10 +81,14 @@ CoverGround cover_ground_at(const CoverInputs& in, double X, double Z) {
     const std::size_t c = at(n, cx, cy);
     g.painted = in.cells->painted[c];
     g.water = in.water.empty() ? 0 : in.water[c];
+    if (in.river_cells && g.water == 1) {
+        g.water = 0;  // V3D-12: river cells hold cover; the water filter keeps it out of the stream
+    }
     g.land = in.elevation[c] > 0;
     if (!fine_control) {
         g.base = in.cells->type[c];
     }
+    g.rock = in.rock_look && !in.cells->rock_variant.empty() ? in.cells->rock_variant[c] : 11;
     // Slope: the larger |dh| to the four neighbours, cm per m; on the
     // world's heights (--relief changes the shape drawn, not the cover).
     const Relief& rel = field.relief;
@@ -363,6 +368,35 @@ std::uint32_t reed_edge_q8(const CoverGround& g, int ring, float dh, bool open) 
 
 float cover_jitter(std::uint64_t draw) noexcept { return static_cast<float>(2 * (draw >> 57) + 1) / 128.0f - 1.0f; }
 
+namespace {
+
+// Headset feedback 3 (N): no cover instance stands where a boulder's body
+// covers the ground (rock_footprint.hpp); the others keep their draws.
+template <class Lists>
+void drop_under_rocks(const CoverInputs& in, int i, int j, Lists& out) {
+    if (in.water_filter != nullptr && in.water_filter->on()) {
+        // V3D-12 4.3.
+        for (std::size_t k = 0; k < out.size(); ++k) {
+            const FilterKind kind = k == 10 ? FilterKind::reed : FilterKind::cover;
+            std::erase_if(out[k], [&in, kind](const CoverInstance& c) { return !in.water_filter->keep(kind, c.x, c.z); });
+        }
+    }
+    if (in.rocks == nullptr || !in.rocks->on()) {
+        return;
+    }
+    // Cover cell (i, j) spans terrain cells 2i to 2i + 2 (by nearest centre);
+    // a boulder reaches one cell beyond its own.
+    const RockIndex rocks(*in.rocks, 2 * i - 1, 2 * j - 1, 2 * i + 4, 2 * j + 4);
+    if (rocks.size() == 0) {
+        return;
+    }
+    for (auto& list : out) {
+        std::erase_if(list, [&rocks](const CoverInstance& c) { return rocks.covers(c.x, c.z, COVER_ROCK_MARGIN_M); });
+    }
+}
+
+}  // namespace
+
 std::array<std::vector<CoverInstance>, COVER_KIND_COUNT> cover_candidates(const CoverInputs& in, int i, int j) {
     std::array<std::vector<CoverInstance>, COVER_KIND_COUNT> out;
     const int N = in.layout->n;
@@ -419,12 +453,14 @@ std::array<std::vector<CoverInstance>, COVER_KIND_COUNT> cover_candidates(const 
                     c.tint = static_cast<std::uint8_t>((h >> 40) & 0xFF);
                     c.fade = static_cast<std::uint8_t>((h >> 48) & 0xFF);
                     c.ground = g.base;
-                    c.y = ground_height(*in.field, X, Z) - 0.05f;
+                    c.y = k == 5 ? stone_settle_y(*in.field, X, Z, c.scale_pm) : ground_height(*in.field, X, Z) - 0.05f;
+                    c.rock = k == 5 ? g.rock : 0;
                     out[k].push_back(c);
                 }
             }
         }
     }
+    drop_under_rocks(in, i, j, out);
     return out;
 }
 
@@ -437,7 +473,7 @@ std::vector<float> cover_buffer(std::span<const CoverInstance> instances, const 
         const float c = std::cos(a);
         const float sn = std::sin(a);
         const float t = 0.8f + 0.4f * static_cast<float>(in.tint) / 255.0f;  // as built (spec 0.9 + 0.2 t)
-        const auto& rgb = tints[std::min<std::size_t>(in.ground, GROUND_TYPE_COUNT - 1)];
+        const auto& rgb = tints[std::min<std::size_t>(in.rock != 0 ? in.rock : in.ground, GROUND_TYPE_COUNT - 1)];
         // Tune 2: corrupted ground's cover darkens and greys as the colour map.
         const std::array<int, 3> bf = in.blight > 0 ? corruption_colour_factor(4 * static_cast<int>(in.blight)) : std::array<int, 3>{1000, 1000, 1000};
         p[0] = s * c;
@@ -530,7 +566,9 @@ std::array<std::vector<CoverInstance>, COVER_KIND_COUNT_V9> cover_candidates_v9(
             const float Zc = 2.0f * static_cast<float>(v) + 1.0f + lo;
             const CoverGround g = cover_ground_at(in, static_cast<double>(Xc), static_cast<double>(Zc));
             std::array<std::uint32_t, COVER_KIND_COUNT_V9> e{};
-            bool any = false;
+            std::uint32_t band7 = 0;
+            std::uint32_t band10 = 0;
+            bool any = band7 != 0;
             for (int k = 0; k < COVER_KIND_COUNT_V9; ++k) {
                 e[static_cast<std::size_t>(k)] = cover_expected_v9(g, k, in.density_pm);
             }
@@ -563,10 +601,21 @@ std::array<std::vector<CoverInstance>, COVER_KIND_COUNT_V9> cover_candidates_v9(
                 if (e[11] != 0) {
                     e[11] = scale(e[11], silver_patch_factor(cover_patch_keyed(in.seed, SILVER_PATCH_KEY, SILVER_PATCH_M, Xc, Zc)));
                 }
+                // r9 (headset feedback 5, item 6): reeds and tall grass line a
+                // slow stream across open ground, thinning smoothly to the
+                // ground's own cover over BANK_BAND_END_M.
+                if (in.water_filter != nullptr && in.water_filter->on() && !reed_wood_type(g.base)) {
+                    const float bw = in.water_filter->bank_band(Xc, Zc);
+                    if (bw > 0.0f) {
+                        band7 = scale(static_cast<std::uint32_t>(std::lround(bw * static_cast<float>(BANK_TALL_Q8))), in.density_pm);
+                        band10 = scale(static_cast<std::uint32_t>(std::lround(bw * static_cast<float>(BANK_REED_Q8))), in.density_pm);
+                    }
+                }
             }
             for (int k = 0; k < COVER_KIND_COUNT_V9; ++k) {
                 any = any || e[static_cast<std::size_t>(k)] != 0;
             }
+            any = any || band7 != 0 || band10 != 0;
             if (!any) {
                 continue;
             }
@@ -594,6 +643,8 @@ std::array<std::vector<CoverInstance>, COVER_KIND_COUNT_V9> cover_candidates_v9(
                 } else if (k == 7 && g.base == 1 && patch < COVER_TALL_PATCH) {
                     ek = 0;
                 }
+                // r9: the bank band, whatever the patches say.
+                ek = std::max(ek, k == 7 ? band7 : (k == 10 ? band10 : 0u));
                 if (ek == 0) {
                     continue;
                 }
@@ -627,7 +678,8 @@ std::array<std::vector<CoverInstance>, COVER_KIND_COUNT_V9> cover_candidates_v9(
                     if (!allowed.empty()) {
                         ci.cell = static_cast<std::uint8_t>(allowed[static_cast<std::size_t>((h >> 56) % allowed.size())]);
                     }
-                    ci.y = ground_height(*in.field, X, Z) - 0.05f;
+                    ci.y = k == 5 ? stone_settle_y(*in.field, X, Z, ci.scale_pm) : ground_height(*in.field, X, Z) - 0.05f;
+                    ci.rock = k == 5 ? g.rock : 0;
                     std::size_t kind = k;
                     if (c > 0 && k == 0 && corruption_draw(h, CORRUPT_DRY) < static_cast<std::uint32_t>(corruption_dry_share(c))) {
                         kind = 1;  // dry grass, at the same place and size
@@ -648,6 +700,7 @@ std::array<std::vector<CoverInstance>, COVER_KIND_COUNT_V9> cover_candidates_v9(
             }
         }
     }
+    drop_under_rocks(in, i, j, out);
     return out;
 }
 
@@ -685,6 +738,135 @@ NearGrid build_cover_grid(const Layout& coarse, const GroundField& field) {
         }
     }
     return grid;
+}
+
+
+float stone_settle_y(const GroundField& field, float X, float Z, std::uint16_t scale_pm) {
+    const float s = static_cast<float>(scale_pm) / 1000.0f;
+    const float r = STONE_FOOT_R_M * s;
+    float g = ground_height(field, X, Z);
+    g = std::min(g, ground_height(field, X + r, Z));
+    g = std::min(g, ground_height(field, X - r, Z));
+    g = std::min(g, ground_height(field, X, Z + r));
+    g = std::min(g, ground_height(field, X, Z - r));
+    return g - STONE_SINK_M * s;
+}
+
+PlainMesh cluster_mesh(const PlainMesh& in, int grid) {
+    PlainMesh out;
+    if (in.pos.empty() || grid < 1) {
+        return out;
+    }
+    std::array<float, 3> lo = in.pos[0];
+    std::array<float, 3> hi = in.pos[0];
+    for (const auto& p : in.pos) {
+        for (std::size_t a = 0; a < 3; ++a) {
+            lo[a] = std::min(lo[a], p[a]);
+            hi[a] = std::max(hi[a], p[a]);
+        }
+    }
+    auto cell_of = [&](const std::array<float, 3>& p) {
+        int c = 0;
+        for (std::size_t a = 0; a < 3; ++a) {
+            const float span = hi[a] - lo[a];
+            const int q = span > 0.0f ? std::clamp(static_cast<int>((p[a] - lo[a]) / span * static_cast<float>(grid)), 0, grid - 1) : 0;
+            c = c * grid + q;
+        }
+        return c;
+    };
+    const bool has_n = in.nrm.size() == in.pos.size();
+    const bool has_uv = in.uv.size() == in.pos.size();
+    const bool has_t = in.tan.size() == in.pos.size();
+    std::vector<int> slot(static_cast<std::size_t>(grid * grid * grid), -1);
+    std::vector<int> count;
+    std::vector<int> remap(in.pos.size(), -1);
+    // Cells numbered in order of first use by the index list.
+    for (const std::int32_t i : in.idx) {
+        const auto v = static_cast<std::size_t>(i);
+        if (remap[v] >= 0) {
+            continue;
+        }
+        const auto c = static_cast<std::size_t>(cell_of(in.pos[v]));
+        if (slot[c] < 0) {
+            slot[c] = static_cast<int>(out.pos.size());
+            out.pos.push_back({0.0f, 0.0f, 0.0f});
+            out.nrm.push_back({0.0f, 0.0f, 0.0f});
+            out.uv.push_back({0.0f, 0.0f});
+            out.tan.push_back({0.0f, 0.0f, 0.0f, has_t ? in.tan[v][3] : 1.0f});
+            count.push_back(0);
+        }
+        remap[v] = slot[c];
+        const auto o = static_cast<std::size_t>(slot[c]);
+        ++count[o];
+        for (std::size_t a = 0; a < 3; ++a) {
+            out.pos[o][a] += in.pos[v][a];
+            out.nrm[o][a] += has_n ? in.nrm[v][a] : 0.0f;
+            out.tan[o][a] += has_t ? in.tan[v][a] : 0.0f;
+        }
+        for (std::size_t a = 0; a < 2; ++a) {
+            out.uv[o][a] += has_uv ? in.uv[v][a] : 0.0f;
+        }
+    }
+    auto unit = [](auto& v) {
+        const float l = std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+        if (l > 0.0f) {
+            v[0] /= l;
+            v[1] /= l;
+            v[2] /= l;
+        }
+    };
+    for (std::size_t o = 0; o < out.pos.size(); ++o) {
+        const float n = static_cast<float>(count[o]);
+        for (std::size_t a = 0; a < 3; ++a) {
+            out.pos[o][a] /= n;
+        }
+        for (std::size_t a = 0; a < 2; ++a) {
+            out.uv[o][a] /= n;
+        }
+        unit(out.nrm[o]);
+        unit(out.tan[o]);
+    }
+    if (!has_n) {
+        out.nrm.clear();
+    }
+    if (!has_uv) {
+        out.uv.clear();
+    }
+    if (!has_t) {
+        out.tan.clear();
+    }
+    std::vector<std::array<int, 3>> seen;
+    for (std::size_t t = 0; t + 2 < in.idx.size(); t += 3) {
+        const int a = remap[static_cast<std::size_t>(in.idx[t])];
+        const int b = remap[static_cast<std::size_t>(in.idx[t + 1])];
+        const int c = remap[static_cast<std::size_t>(in.idx[t + 2])];
+        if (a == b || b == c || a == c) {
+            continue;
+        }
+        // The same turn: rotated so that the smallest comes first.
+        std::array<int, 3> key = {a, b, c};
+        while (key[0] != std::min({a, b, c})) {
+            key = {key[1], key[2], key[0]};
+        }
+        if (std::find(seen.begin(), seen.end(), key) != seen.end()) {
+            continue;
+        }
+        seen.push_back(key);
+        out.idx.push_back(a);
+        out.idx.push_back(b);
+        out.idx.push_back(c);
+    }
+    return out;
+}
+
+PlainMesh cluster_mesh_to(const PlainMesh& in, std::size_t max_tris) {
+    for (int grid = 8; grid >= 3; --grid) {
+        PlainMesh m = cluster_mesh(in, grid);
+        if (m.idx.size() / 3 <= max_tris && m.idx.size() / 3 >= 4) {
+            return m;
+        }
+    }
+    return cluster_mesh(in, 2);
 }
 
 }  // namespace unmapped::terrain

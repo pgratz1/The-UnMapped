@@ -166,11 +166,88 @@ struct VrOptions {
     std::vector<std::string> args;       // for the flat parser: refused options and the --vr ones removed,
                                          // --quality vr and --hud off added as implied
     std::vector<std::string> lines;      // to print, in order, each after "TerrainPreview: "
+    std::string shot_dir;                // --vr-shot-dir <dir> (headset feedback 4, Q; vr_view.sh passes it)
 };
 // Without --vr and --vr-* options the arguments come back unchanged.
 [[nodiscard]] VrOptions parse_vr_options(const std::vector<std::string>& args);
 // 6.2's refused options, in the spec's order.
 inline constexpr const char* VR_REFUSED[] = {"--stereo-proxy", "--perf", "--perf-frames", "--screenshot", "--shot-sequence", "--bench",
                                             "--check", "--gpu-view", "--picture-diff", "--pitch", "--hud on"};
+
+// --- Headset feedback 4 (Q): the screenshot button --------------------------------------
+//
+// The left controller's Y (by_button) saves a picture of the view. A shot is
+// taken on the press edge, at most one a second (an edge sooner is dropped).
+inline constexpr double VR_SHOT_MIN_SECONDS = 1.0;
+inline constexpr int VR_SHOT_WIDTH = 1280;
+struct VrShotGate {
+    bool was = false;
+    double last_s = -1.0e9;
+};
+[[nodiscard]] bool vr_shot_press(VrShotGate& gate, bool held, double now_s) noexcept;
+// "<yyyymmdd-hhmmss>-<nn>.png" (nn: the run's shot number, two digits or more).
+[[nodiscard]] std::string vr_shot_file_name(int year, int month, int day, int hour, int minute, int second, int nn);
+// The picture's height for VR_SHOT_WIDTH at an eye's aspect (eye_w x eye_h;
+// 720 when either is 0), even.
+[[nodiscard]] int vr_shot_height(int eye_w, int eye_h) noexcept;
+// The flat camera's angles of a world direction: heading 0 north (-Z), 90
+// east (+X), in [0, 360); pitch positive up, -90 to 90.
+[[nodiscard]] double vr_heading_deg(const VrVec3& forward) noexcept;
+[[nodiscard]] double vr_pitch_deg(const VrVec3& forward) noexcept;
+struct VrShotPlace {
+    VrVec3 head;          // world metres
+    VrVec3 forward;       // the head's -Z in the world
+    int cell_x = 0;
+    int cell_y = 0;
+    double above = 0.0;   // the head above the drawn ground, m
+};
+// "vr: shot <file>: head <x> <y> <z> m, cell <cx> <cy>, heading <h>, pitch <p>;
+//  return with --at <cx> <cy> --heading <h> --above <a> (flat: also --pitch <p>)"
+[[nodiscard]] std::string vr_shot_line(const std::string& file, const VrShotPlace& place);
+
+// --- The tour (--tour <file>): places stepped through with the right B ----------------------
+//
+// One place per line, `<label>: --at <cx> <cy> [--heading <deg>] [--above <m>]`
+// (the start options' forms; without --above on foot at the ground). Blank
+// lines and lines whose first non-blank character is '#' are ignored. The
+// label is the text before the first ':' that is followed (after blanks) by
+// "--". At most VR_TOUR_MAX places.
+inline constexpr int VR_TOUR_MAX = 64;
+inline constexpr double VR_TOUR_HOLD_SECONDS = 1.0;   // B held this long: back one place
+inline constexpr double VR_TOUR_PANEL_SECONDS = 4.0;  // the label panel's time in view
+struct TourPlace {
+    std::string label;
+    int cx = 0;
+    int cy = 0;
+    std::optional<double> heading;  // degrees, 0 north, 90 east; none: 0
+    std::optional<double> above;    // m above the ground (fly mode); none: on foot
+    int line = 0;                   // in the file, from 1
+};
+struct TourParse {
+    std::vector<TourPlace> places;
+    std::string error;  // "line <n>: <why>", or "no places"; empty when parsed
+};
+[[nodiscard]] TourParse parse_tour(const std::string& text);
+
+// The B button with a tour: a press shorter than VR_TOUR_HOLD_SECONDS moves
+// on at its release; a press held that long moves back once, at that moment
+// (the release then does nothing).
+enum class TourStep { none, next, previous };
+struct TourGate {
+    bool was = false;
+    double down_s = 0.0;
+    bool back_done = false;
+};
+[[nodiscard]] TourStep tour_button(TourGate& gate, bool held, double now_s) noexcept;
+// The index after a step, wrapping; current -1 (no place yet) gives 0 for
+// next and count - 1 for previous.
+[[nodiscard]] int tour_index(int current, int count, TourStep step) noexcept;
+// The start a place gives (x, z: the cell's centre in metres).
+[[nodiscard]] VrStart tour_start(const TourPlace& place, double x, double z) noexcept;
+// "tour <i>/<n> <label>: cell <cx> <cy>, heading <h>" (i from 1; the head's
+// cell and whole-degree heading as found after the move).
+[[nodiscard]] std::string tour_line(int index, int count, const std::string& label, int cell_x, int cell_y, double heading_deg);
+// The panel's text, "<i>/<n> <label>".
+[[nodiscard]] std::string tour_panel_text(int index, int count, const std::string& label);
 
 }  // namespace unmapped::terrain

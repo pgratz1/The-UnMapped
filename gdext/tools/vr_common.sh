@@ -8,7 +8,10 @@
 #   vr_launch <log stem> <command...>
 #                             the NVIDIA GPU, Steam's environment removed,
 #                             --dry-run's print (dry=1), or the run with its
-#                             log; exits with Godot's status
+#                             log; exits with Godot's status. When the
+#                             caller sets vr_stamp, the log is
+#                             <log stem><vr_stamp>.log (vr_view.sh: the
+#                             trace's stem)
 
 vr_paths() {
     src=$(cd "$(dirname "$0")/../.." && pwd -P)
@@ -115,7 +118,7 @@ vr_launch() {
         "$src"/*) echo "$vr_tag: $out is inside the source tree" >&2; exit 2 ;;
     esac
     mkdir -p "$out"
-    log=$out/$log_stem$(date +%Y%m%d-%H%M%S).log
+    log=$out/$log_stem${vr_stamp:-$(date +%Y%m%d-%H%M%S)}.log
     status=$log.status
     echo "$vr_tag: log $log"
     cd "$out"
