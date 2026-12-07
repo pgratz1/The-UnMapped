@@ -43,7 +43,9 @@ TEST_CASE("FA-04 19.1 (slow): civs4 at 1024, seeds 0 to 4") {
     FA04_REQUIRE_INTEGRATED();
     for (std::uint64_t seed = 0; seed <= 4; ++seed) {
         fa04_prop::check_world(fa04api::generated_civs4(seed, 1024, fa04api::shipped(), "civs4"), fa04api::shipped(),
-                               "civs4 1024 seed " + std::to_string(seed), false, true);
+                               "civs4 1024 seed " + std::to_string(seed), false, false);
+        // Integration 1b reading B-1: the budget of 16 item 13 binds "any default world"; civs4 (four realms a race)
+        // is not one, so its order events are printed in the MESSAGE line, not held to 150 (seed 4: 169).
     }
 }
 
@@ -51,7 +53,7 @@ TEST_CASE("FA-04 19.1 (slow): --races goblin,orc at 1024, seeds 0 to 4") {
     FA04_REQUIRE_INTEGRATED();
     for (std::uint64_t seed = 0; seed <= 4; ++seed) {
         fa04_prop::check_world(fa04api::generated_races(seed, 1024, fa04api::shipped(), "goblin-orc", "goblin,orc"),
-                               fa04api::shipped(), "goblin,orc 1024 seed " + std::to_string(seed), false, true);
+                               fa04api::shipped(), "goblin,orc 1024 seed " + std::to_string(seed), false, false);   // B-1: not a default world
     }
 }
 

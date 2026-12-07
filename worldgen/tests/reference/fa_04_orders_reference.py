@@ -1968,6 +1968,7 @@ def realm_orders_line(w, c):
     y = w.end if cv[8] is None else cv[8] - 1
     serving = sorted(o for o in w.orders if w.serves_at(o, y) == c)
     sworn = sorted(o for o in w.orders if w.orders[o][13] in (1, HUNT) and   # r2: charges 1 and 6
+                   o not in serving and   # L-O9: an order serving c in its last year is listed once, not twice
                    any(q[2] == CIV and q[3] == c for q in w.order_rows("sworn", o)) and
                    w.orders[o][12] in (EXILE, WATCH))
     if not serving and not sworn:
@@ -2434,8 +2435,9 @@ def self_test():
     c.eq("16 hunt slaying before Y_open", hunt_violations(Rows(dict(hres, event=hres["event"])), 1400),
          ["16: e9 (hunt) does not cite its slaying"])
     c.eq("14.1 item 3 sworn to it: charge 6", realm_orders_line(Rows(corrupt(hand_res_hunt(), "faction", 1, 12, 5)), 1),
-         "  orders: fa1 The Order of the Grey Tower (border), fa2 The Order of the Black Arrow (hunt); sworn to it: fa2 The "
-         "Order of the Black Arrow (keeping watch)")   # R-T27: an ended realm's line is read at its last year
+         "  orders: fa1 The Order of the Grey Tower (border), fa2 The Order of the Black Arrow (hunt)")
+    # R-T27 and L-O9: an ended realm's line is read at its last year, so fa2 (serving then, keeping watch at E) is
+    # listed once, among the orders serving it, and not again after "sworn to it"
     v = vectors()
     c.eq("vectors nonempty", all(v.values()), True)
     print("fa_04_orders_reference self-test: %d checks, %d failures" % (c.n, c.bad))
