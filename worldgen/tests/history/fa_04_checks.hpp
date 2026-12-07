@@ -1,13 +1,14 @@
 #pragma once
 
-// FA-04 (docs/specs/fa-04-knightly-orders.md r1): the C++ port of the test writer's reference
+// FA-04 (docs/specs/fa-04-knightly-orders.md r2, with the hunt charge 6): the C++ port of the test writer's reference
 // (worldgen/tests/reference/fa_04_orders_reference.py):
 //   - fa04_f: the formula vectors of golden/fa-04-orders.txt (windows, the great war, the quiet chance, chance_pm, the
 //     fate of 6.1, the host of 6.3, the seat places of 5.1 and 5.2, the col cell, the tellings, the keyed draws of
-//     streams 153 to 158, the names of 4.6 without the name filter, the data checks of 11.3 and 11.4, the pins of 12.2),
+//     streams 153 to 158, the names of 4.6 without the name filter, the data checks of 11.3 and 11.4, the pins of 12.2,
+//     the hunt founder of 2.2 "Charge 6"),
 //     each line exactly as the reference prints it;
 //   - fa04_check: on a world's rows, the reader checks O1 to O13 of 13.2 (the reference's messages, in its order), the
-//     invariants of 16 that rows show, the draw-level checks of streams 153, 156, 157 and 158, and the stats of 14.1
+//     invariants of 16 that rows show (item 16, the hunt, from r2), the draw-level checks of streams 153, 156, 157 and 158, and the stats of 14.1
 //     item 7.
 
 #include <algorithm>
@@ -256,7 +257,7 @@ inline std::vector<std::string> tuning_messages(const OT& t) {
         const auto it = t.founders.find(c);
         if (it == t.founders.end()) continue;
         for (const std::string& w : it->second) {
-            const bool known = w == "ruler" || w == "hero" || w == "champion";
+            const bool known = (w == "ruler" && c != "hunt") || w == "hero" || w == "champion";   // r2: no ruler for hunt
             if (!known || seen.count(w) != 0U) out.push_back("orders founders " + c + " word " + w + " is unknown");
             seen.insert(w);
         }
@@ -271,6 +272,25 @@ inline std::vector<std::string> tuning_messages(const OT& t) {
     }
     if (t.i.at("enabled") == 1 && t.rec.at("fate").at("end") == 0) out.push_back("orders fate end is 0");
     return out;
+}
+
+// 2.2 "Charge 6" (r2): the fit of the slayer H as a hunt order's founder (1 the realm's hero, 2 its champion), -1 when
+// H founds nothing: the words in list order; H alive, of status 1, uncorrupted and master of no order not ended.
+inline std::int64_t hunt_founder(const std::vector<std::string>& words, std::int64_t H, std::int64_t realm_hero,
+                                 std::int64_t champion, bool alive, std::int64_t status, bool corrupted, bool master) {
+    if (H == 0) return -1;
+    for (const std::string& w : words) {
+        std::int64_t fit = -1;
+        if (w == "hero" && H == realm_hero) {
+            fit = 1;
+        } else if (w == "champion" && H == champion) {
+            fit = 2;
+        } else {
+            continue;
+        }
+        if (alive && status == 1 && !corrupted && !master) return fit;
+    }
+    return -1;
 }
 
 // 12.2's pins over (id, key, fit, outcome).
@@ -426,7 +446,8 @@ inline std::map<std::string, std::vector<std::string>> vectors() {
             {7, {"The {emblem}"}, {"Grey Tower"}, "Harl", ""},
             {8, {"The {emblem}"}, {"Grey Tower"}, "Harl", ""},
             {9, fa04api::default_holy_forms(), {"Open Hand"}, "Esk", "Aumar"},
-            {10, {"The {emblem} of the {emblem}"}, {"Grey Tower"}, "Harl", ""}};
+            {10, {"The {emblem} of the {emblem}"}, {"Grey Tower"}, "Harl", ""},
+            {11, fa04api::default_forms(), E.at("hunt"), "Harl", ""}};   // r2: emblems.hunt
         for (const NameCase& nc : ncs) {
             std::vector<std::pair<std::string, std::string>> att;
             for (std::int64_t t = 0; t < 16; ++t) {
@@ -483,6 +504,30 @@ inline std::map<std::string, std::vector<std::string>> vectors() {
         x = t;
         x.i["seat_spacing"] = -1;
         line({"seat_spacing"}, x);
+        // r2: founders.hunt refuses `ruler` and a repeated word; found_permille and founders need `hunt`
+        for (const std::vector<std::string>& hw : std::vector<std::vector<std::string>>{
+                 {"ruler"}, {"hero", "champion", "ruler"}, {"hero", "hero"}, {}}) {
+            x = t;
+            x.founders["hunt"] = hw;
+            line({"founders"}, x);
+        }
+        x = t;
+        x.rec["found_permille"].erase("hunt");
+        line({"found_permille"}, x);
+    }
+    for (const std::vector<std::string>& words : std::vector<std::vector<std::string>>{
+             {"hero", "champion"}, {"champion", "hero"}, {"hero"}, {"champion"}}) {
+        std::string ws;
+        for (std::size_t i = 0; i < words.size(); ++i) ws += (i != 0U ? "," : "") + words[i];
+        for (const auto& c : std::vector<std::array<std::int64_t, 7>>{{7, 7, 0, 1, 1, 0, 0}, {7, 0, 7, 1, 1, 0, 0},
+                                                                     {7, 7, 0, 0, 1, 0, 0}, {7, 0, 7, 1, 2, 0, 0},
+                                                                     {7, 7, 0, 1, 1, 1, 0}, {7, 0, 7, 1, 1, 0, 1},
+                                                                     {7, 3, 5, 1, 1, 0, 0}, {0, 0, 0, 1, 1, 0, 0}}) {
+            const std::int64_t fit = hunt_founder(words, c[0], c[1], c[2], c[3] != 0, c[4], c[5] != 0, c[6] != 0);
+            std::string l = ws;
+            for (const std::int64_t x : c) l += " " + d(x);
+            v["hunt_founder"].push_back(l + " -> " + (fit < 0 ? std::string("-") : d(fit)));
+        }
     }
     v["culture_messages"] = {"culture elven order holy form \"The Wardens\" has no {god} | culture elven order seat form "
                              "\"{place} Watch\" has no {emblem} | culture human order form \"The Knights\" has no {emblem}"};
@@ -608,7 +653,7 @@ inline std::vector<std::string> reader_problems(const World& w, bool first = fal
     const auto done = [&] { return first && !out.empty(); };
     for (const auto& [o, f] : w.orders) {
         const std::int64_t sub = I(*f, 13), god = I(*f, 4), fd = I(*f, 5), seat = I(*f, 6), fy = I(*f, 7), fe = I(*f, 8);
-        const bool ok = sub >= 1 && sub <= 5 && (god != 0) == (sub == 3) && w.key(fe) == "order_founded" &&
+        const bool ok = sub >= 1 && sub <= 6 && (god != 0) == (sub == 3) && w.key(fe) == "order_founded" &&
                         w.one(fe, "order") == o && w.year(fe) == fy && w.val(fe, "charge") == sub &&
                         w.one(fe, "founder") == fd && w.seats.count(seat) != 0U && I(*w.seats.at(seat), 10) == fe;
         if (!ok) {
@@ -649,6 +694,7 @@ inline std::vector<std::string> reader_problems(const World& w, bool first = fal
                 case 3: want = {GOD, w.one(fe, "god")}; break;
                 case 4: want = {SITE, w.one(fe, "guarded")}; break;  // L-O1
                 case 5: want = {ARTIFACT, w.one(fe, "artifact")}; break;
+                case 6: want = {CIV, w.one(fe, "civilization")}; break;   // r2: the hunt order is sworn to its realm
                 default: want = {-1, -1};
             }
             ok = I(*q, 7) == fe && std::make_pair(I(*q, 2), I(*q, 3)) == want && (I(*q, 8) == 0 || I(*q, 8) == I(f, 10));
@@ -735,9 +781,14 @@ inline std::vector<std::string> reader_problems(const World& w, bool first = fal
         const std::int64_t ch = w.v(e, "charge"), fit = w.v(e, "fit"), fd = w.one(e, "founder"), c = w.one(e, "civilization");
         const Row* fr = w.fig(fd);
         const std::int64_t role = fit == 0 ? 1 : fit == 1 ? 4 : fit == 2 ? 6 : -1;
-        const bool ok = fr != nullptr && I(*fr, 3) == role && I(*fr, 6) == c && (w.one(e, "god") != 0) == (ch == 3) &&
-                        (w.one(e, "artifact") != 0) == (ch == 5) && (w.one(e, "foe") == 0 || ch == 1) &&
-                        w.causes(e).size() == 1U;
+        bool ok = fr != nullptr && I(*fr, 3) == role && I(*fr, 6) == c && (w.one(e, "god") != 0) == (ch == 3) &&
+                  (w.one(e, "artifact") != 0) == (ch == 5) && (w.one(e, "monster") != 0) == (ch == fa04api::HUNT) &&
+                  (w.one(e, "foe") == 0 || ch == 1) && w.causes(e).size() == 1U;
+        if (ok && ch == fa04api::HUNT) {   // r2: fit 1 or 2; the cause a 88 of this hero, realm and monster
+            const std::int64_t x = w.causes(e)[0];
+            ok = (fit == 1 || fit == 2) && w.key(x) == "monster_slain_by_hero" && w.one(x, "hero") == fd &&
+                 w.one(x, "slayer") == c && w.one(x, "monster") == w.one(e, "monster");
+        }
         if (!ok) {
             out.push_back(ev_at(e) + "order_founded e" + d(e) + " and its order disagree");
             if (done()) return out;
@@ -867,6 +918,53 @@ inline std::vector<std::string> reader_problems(const World& w, bool first = fal
     return out;
 }
 
+// 16 item 16 (r2) on rows (the reference's hunt_violations; reading R-T25 for "status 1" and "uncorrupted").
+inline std::vector<std::string> hunt_violations(const World& w, std::int64_t yo) {
+    std::vector<std::string> out;
+    for (const std::int64_t e : w.of("order_founded")) {
+        if (w.v(e, "charge") != fa04api::HUNT) continue;
+        const std::int64_t o = w.one(e, "order"), fd = w.one(e, "founder"), c = w.one(e, "civilization"), m = w.one(e, "monster");
+        const std::int64_t y = w.year(e).value_or(0);
+        const auto cs = w.causes(e);
+        const std::int64_t x = cs.size() == 1U ? cs[0] : 0;
+        if (w.v(e, "fit") != 1 && w.v(e, "fit") != 2) out.push_back("16: e" + d(e) + " (hunt) has fit " + d(w.v(e, "fit")));
+        if (x == 0 || w.key(x) != "monster_slain_by_hero" || w.year(x).value_or(-1) < yo || w.one(x, "slayer") != c ||
+            w.one(x, "hero") != fd || w.one(x, "monster") != m) {
+            out.push_back("16: e" + d(e) + " (hunt) does not cite its slaying");
+        }
+        const Row* fr = w.fig(fd);
+        if (fr == nullptr ||
+            (!null_at(*fr, 10) && (I(*fr, 10) < y || (I(*fr, 10) == y && I(*fr, 11) > 0 && I(*fr, 11) < e)))) {
+            out.push_back("16: e" + d(e) + " (hunt) founder f" + d(fd) + " was not alive");
+        }
+        for (const char* k : {"exiled", "bearer_corrupted"}) {
+            for (const std::int64_t q : w.of(k)) {
+                if (q < e && w.one(q, "figure") == fd) {
+                    out.push_back("16: e" + d(e) + " (hunt) founder f" + d(fd) + " was " + k + " before it");
+                    break;
+                }
+            }
+        }
+        for (const auto& [o2, f2] : w.orders) {
+            if (o2 == o || I(*f2, 8) > e || (I(*f2, 10) != 0 && I(*f2, 10) < e)) continue;
+            std::int64_t q = 0;
+            for (const char* k : {"order_founded", "order_master"}) {
+                for (const std::int64_t z : w.of(k)) {
+                    if (z < e && w.one(z, "order") == o2 && z > q) q = z;
+                }
+            }
+            if (q != 0 && w.one(q, w.key(q) == "order_founded" ? "founder" : "figure") == fd) {
+                out.push_back("16: e" + d(e) + " (hunt) founder f" + d(fd) + " is master of fa" + d(o2));
+            }
+        }
+        const auto sw = w.order_rows("sworn", o);
+        if (sw.size() != 1U || I(*sw[0], 2) != CIV || I(*sw[0], 3) != c) {
+            out.push_back("16: fa" + d(o) + " (hunt) is not sworn to c" + d(c));
+        }
+    }
+    return out;
+}
+
 // 16 on rows (the reference's `violations`; reading R-T7 for item 4).
 inline std::vector<std::string> violations(const World& w, const fa04api::Tuning& t) {
     std::vector<std::string> out;
@@ -966,6 +1064,7 @@ inline std::vector<std::string> violations(const World& w, const fa04api::Tuning
             if (!any) out.push_back("7: fa" + d(o) + " keeps watch with no open seat");
         }
     }
+    for (const std::string& h : hunt_violations(w, yo)) out.push_back(h);
     std::vector<const Row*> wild;
     for (const auto& [sid, s] : w.seats) {
         if (I(*s, 6) == 0) wild.push_back(s);
@@ -1092,7 +1191,7 @@ inline std::vector<std::pair<std::string, std::string>> stats(const World& w) {
     for (const Row* q : w.order_rows("chapter")) ch_end += null_at(*q, 6) ? 1 : 0;
     return {{"orders_founded", d(static_cast<std::int64_t>(f136.size()))},
             {"orders_by_charge", slash({cnt(f136, "charge", 1), cnt(f136, "charge", 2), cnt(f136, "charge", 3),
-                                        cnt(f136, "charge", 4), cnt(f136, "charge", 5)})},
+                                        cnt(f136, "charge", 4), cnt(f136, "charge", 5), cnt(f136, "charge", 6)})},
             {"orders_by_fit", slash({cnt(f136, "fit", 0), cnt(f136, "fit", 1), cnt(f136, "fit", 2)})},
             {"orders_record", d(cnt(f136, "record", 1))},
             {"orders_at_end", slash(st)},

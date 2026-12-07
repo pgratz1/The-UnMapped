@@ -1,4 +1,4 @@
-// Spec FA-04 (docs/specs/fa-04-knightly-orders.md r1) 19.2 items 1 and 11 on the data root: every field of 11.3 (both
+// Spec FA-04 (docs/specs/fa-04-knightly-orders.md r2) 19.2 items 1 and 11 on the data root: every field of 11.3 (both
 // edges, one past them, absence: every field is required), the records found_permille, founders and fate, each data
 // check of 11.3 with its exact message (orders_window, orders_founder, orders_form_emblem, orders_form_god,
 // orders_fate), the culture fields of 11.4 with their messages and their fallback, the shipped lists of 11.5, the
@@ -283,6 +283,73 @@ TEST_CASE("FA-04 11.3: the data checks with their exact messages") {
         std::string t = fl;
         t.replace(a, t.find(']', a) - a + 1, "relic = [" + bad + "]");
         has(load_with({{tuning_file(), t}}), msg);
+    }
+}
+
+TEST_CASE("FA-04 11.3, 11.5 r2: the hunt fields (found_permille.hunt, founders.hunt, emblems.hunt) and their checks") {
+    FA04_REQUIRE_INTEGRATED();
+    const Loaded l = load_with({});
+    REQUIRE_MESSAGE(l.messages.empty(), all_messages(l.messages));
+    REQUIRE(l.content.has_value());
+    const wd::Record* r = orders_record(*l.content);
+    REQUIRE(r != nullptr);
+    const wd::Value* fp = r->find("found_permille");
+    REQUIRE(fp != nullptr);
+    REQUIRE(fp->as_record().find("hunt") != nullptr);
+    const std::int64_t hunt = fp->as_record().get_int("hunt");
+    CHECK(hunt >= 0);
+    CHECK(hunt <= 1000);
+    if (hunt != fa04api::found_permille_shipped().at("hunt")) MESSAGE("found_permille.hunt " << hunt << " (interim 900, to calibrate)");
+    const auto words = [&](const char* table, const char* charge) {
+        std::vector<std::string> out;
+        const wd::Value* t = r->find(table);
+        if (t == nullptr) return out;
+        const wd::Value* v = t->as_record().find(charge);
+        if (v == nullptr) return out;
+        for (const wd::Value& x : v->as_array()) out.push_back(x.as_string());
+        return out;
+    };
+    const std::vector<std::string> fh = words("founders", "hunt");
+    CHECK(!fh.empty());
+    CHECK(fh.size() <= 2U);
+    for (const std::string& w : fh) CHECK((w == "hero" || w == "champion"));
+    CHECK(words("emblems", "hunt") == fa04api::emblems().at("hunt"));
+    // the checks: `ruler` refused in founders.hunt (11.3 r2), a repeated word, no `hunt` in found_permille, founders or
+    // emblems
+    const auto has = [](const Loaded& x, const std::string& m) {
+        CAPTURE(m);
+        CHECK_MESSAGE(any_has(x.messages, m), all_messages(x.messages));
+    };
+    const std::string fl = file_text(data_root() / tuning_file());
+    const std::size_t fo = fl.find("founders");
+    const std::size_t a = fo == std::string::npos ? std::string::npos : fl.find("hunt = [", fo);
+    if (a == std::string::npos) {
+        MESSAGE("founders is not written with a line `hunt = [...]` after `founders`: founders.hunt not edited");
+    } else {
+        for (const auto& [bad, msg] : std::vector<std::pair<std::string, std::string>>{
+                 {"\"ruler\"", "orders founders hunt word ruler is unknown"},
+                 {"\"hero\", \"ruler\"", "orders founders hunt word ruler is unknown"},
+                 {"\"hero\", \"hero\"", "orders founders hunt word hero is unknown"}}) {
+            std::string t = fl;
+            t.replace(a, t.find(']', a) - a + 1, "hunt = [" + bad + "]");
+            has(load_with({{tuning_file(), t}}), msg);
+        }
+        std::string t = fl;
+        t.erase(a, t.find('\n', a) - a + 1);
+        CHECK_FALSE(load_with({{tuning_file(), t}}).messages.empty());   // founders without hunt
+    }
+    std::vector<std::pair<std::string, std::int64_t>> no_hunt;
+    for (const std::string& c : fa04api::charges()) {
+        if (c != "hunt") no_hunt.emplace_back(c, 500);
+    }
+    CHECK(any_has(load_with({{tuning_file(), with_line(tuning_file(), "found_permille", rec_line("found_permille", no_hunt))}}).messages,
+                  "found_permille"));
+    const std::size_t eo = fl.find("emblems");
+    const std::size_t ea = eo == std::string::npos ? std::string::npos : fl.find("hunt = [", eo);
+    if (ea != std::string::npos) {
+        std::string t = fl;
+        t.erase(ea, t.find('\n', ea) - ea + 1);
+        CHECK_FALSE(load_with({{tuning_file(), t}}).messages.empty());   // emblems without hunt
     }
 }
 

@@ -30,6 +30,11 @@ TEST_CASE("FA-04 16, 20: orders-forced seed 0 at 512, with the golden stats") {
     const std::string path = fa04api::generated(0, 512, fa04api::forced_content(), "forced");
     const auto w = fa04_prop::check_world(path, fa04api::forced_content(), "orders-forced seed 0", false);
     fa04_prop::golden_case("orders-forced-0-512", w);
+    // r2: the forced tuning founds a hunt order here (the reference's replay: one, fit 1); invariant 16 is checked by
+    // check_world's violations
+    std::int64_t hunts = 0;
+    for (const std::int64_t e : w.of("order_founded")) hunts += w.v(e, "charge") == fa04api::HUNT ? 1 : 0;
+    CHECK(hunts >= 1);
     MESSAGE("paths:" << fa04_prop::joined(fa04_prop::paths_of(w)));
 }
 

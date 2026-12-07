@@ -5,44 +5,47 @@
 # p3_report_reference.py's renderer on the fixture (never C++ output).
 full # worldgen history v20
 full [orders]
-full orders: 8 (by rulers 7, heroes 1, champions 0; at the close of the age 1); at E serving 4, in exile 1, keeping watch 1, disbanded 2; seats lost 2; masters 0; chapters at E 1
-full   fa24 The Sworn Band of the Iron Gate (border): founded 9999 e2014 by f252 Grark (a ruler) for c3 The Slatch Horde; sworn to c3 The Slatch Horde; seat si100 The Iron Gate Den in s9 Gnaz-Kax Pit; serving c3 The Slatch Horde
+full orders: 9 (by rulers 7, heroes 1, champions 1; at the close of the age 1); at E serving 4, in exile 1, keeping watch 2, disbanded 2; seats lost 2; masters 0; chapters at E 1
+full   fa24 The Sworn Band of the Iron Gate (border): founded 9999 e2014 by f252 Grark (a ruler) for c3 The Slatch Horde; sworn to c3 The Slatch Horde; seat si101 The Iron Gate Den in s9 Gnaz-Kax Pit; serving c3 The Slatch Horde
 full     si92 The Iron Gate Redoubt 9999-9999 (taken)
-full     si100 The Iron Gate Den 9999-E (open)
+full     si101 The Iron Gate Den 9999-E (open)
 full   fa25 The Sworn Band of the Cold Col (pass): founded 9999 e2015 by f247 Ugum'thugh (a hero) for c9 The Shuugh Horde; sworn to si93 The Cold Col Stockade; seat si93 The Cold Col Stockade; serving c9 The Shuugh Horde
 full     si93 The Cold Col Stockade 9999-E (open)
 full   fa26 The Knights of Gnugnank (holy): founded 9999 e2016 by f253 Cusdeas (a ruler) for c5 The Kingdom of Edod; sworn to g9 Gnugnank; seat si94 The Commandery of the Golden Bell in s21 Reamcarstead; serving c5 The Kingdom of Edod; chapters at E 1: c2 The Kark Horde
 full     si94 The Commandery of the Golden Bell 9999-E (open)
-full   fa27 The Sworn Band of the Sealed Gate (horror): founded 9999 e2017 by f249 Beekruz (a ruler) for c2 The Kark Horde; sworn to si8 Thievo's Deep; seat si95 The Sealed Gate Redoubt in s2 Gnagdruz Hole; disbanded 9999 e2025
+full   fa27 The Sworn Band of the Sealed Gate (horror): founded 9999 e2017 by f249 Beekruz (a ruler) for c2 The Kark Horde; sworn to si8 Thievo's Deep; seat si95 The Sealed Gate Redoubt in s2 Gnagdruz Hole; disbanded 9999 e2026
 full     si95 The Sealed Gate Redoubt 9999-9999 (taken)
 full   fa28 The Chief's Blades of the Kept Flame (relic): founded 9999 e2018 by f254 Azul (a ruler) for c9 The Shuugh Horde; sworn to ar1 The Black Spear of Snib; seat si96 The Kept Flame Stockade in s12 Gridreeg; serving c9 The Shuugh Horde
 full     si96 The Kept Flame Stockade 9999-E (open)
-full   fa29 The Sworn of the Last Stand (border): founded 9999 e2019 by f174 Slib-Zink the Last (a ruler) for c6 The Beeg Mob; sworn to c6 The Beeg Mob; seat si101 The Den of the Last Stand in s10 Beesnox; in exile with c3 The Slatch Horde since 9999
+full   fa29 The Sworn of the Last Stand (border): founded 9999 e2019 by f174 Slib-Zink the Last (a ruler) for c6 The Beeg Mob; sworn to c6 The Beeg Mob; seat si102 The Den of the Last Stand in s10 Beesnox; in exile with c3 The Slatch Horde since 9999
 full     si97 The Hall of the Last Stand 9999-9999 (abandoned)
-full     si101 The Den of the Last Stand 9999-E (open)
+full     si102 The Den of the Last Stand 9999-E (open)
 full   fa30 The Sworn Band of the Watchfire (border): founded 9999 e2020 by f235 Azul'azom the Dark (a ruler) for c7 The Burz'bokh Horde; sworn to c7 The Burz'bokh Horde; seat si98 The Watchfire Stockade; keeping watch since 9999
 full     si98 The Watchfire Stockade 9999-E (open)
-full   fa31 The Sworn of the Silver Casket (relic): founded 9999 e2021 by f189 Krit the Last (a ruler) for c8 The Warrens of Kot; sworn to ar2 The Black Sword of Nobig; seat si99 The Hall of the Silver Casket; disbanded 9999 e2028
+full   fa31 The Sworn of the Silver Casket (relic): founded 9999 e2021 by f189 Krit the Last (a ruler) for c8 The Warrens of Kot; sworn to ar2 The Black Sword of Nobig; seat si99 The Hall of the Silver Casket; disbanded 9999 e2030
 full     si99 The Hall of the Silver Casket 9999-9999 (abandoned)
+full   fa32 The Sworn of the Black Arrow (hunt): founded 9999 e2022 by f96 Slizz Chosen of Sisstus (a champion) for c6 The Beeg Mob; sworn to c6 The Beeg Mob; seat si100 The Hall of the Black Arrow; keeping watch since 9999
+full     si100 The Hall of the Black Arrow 9999-E (open)
 full   orders: fa24 The Sworn Band of the Iron Gate (border), fa29 The Sworn of the Last Stand (border)
 full   orders: fa26 The Knights of Gnugnank (holy)
-full   orders: sworn to it: fa29 The Sworn of the Last Stand (in exile)
+full   orders: sworn to it: fa29 The Sworn of the Last Stand (in exile), fa32 The Sworn of the Black Arrow (keeping watch)
 full   orders: sworn to it: fa30 The Sworn Band of the Watchfire (keeping watch)
 full   orders: fa25 The Sworn Band of the Cold Col (pass), fa28 The Chief's Blades of the Kept Flame (relic)
 summary # worldgen history v20
 summary [orders]
-summary orders: 8 (by rulers 7, heroes 1, champions 0; at the close of the age 1); at E serving 4, in exile 1, keeping watch 1, disbanded 2; seats lost 2; masters 0; chapters at E 1
-summary   fa24 The Sworn Band of the Iron Gate (border): founded 9999 e2014 by f252 Grark (a ruler) for c3 The Slatch Horde; sworn to c3 The Slatch Horde; seat si100 The Iron Gate Den in s9 Gnaz-Kax Pit; serving c3 The Slatch Horde
+summary orders: 9 (by rulers 7, heroes 1, champions 1; at the close of the age 1); at E serving 4, in exile 1, keeping watch 2, disbanded 2; seats lost 2; masters 0; chapters at E 1
+summary   fa24 The Sworn Band of the Iron Gate (border): founded 9999 e2014 by f252 Grark (a ruler) for c3 The Slatch Horde; sworn to c3 The Slatch Horde; seat si101 The Iron Gate Den in s9 Gnaz-Kax Pit; serving c3 The Slatch Horde
 summary   fa25 The Sworn Band of the Cold Col (pass): founded 9999 e2015 by f247 Ugum'thugh (a hero) for c9 The Shuugh Horde; sworn to si93 The Cold Col Stockade; seat si93 The Cold Col Stockade; serving c9 The Shuugh Horde
 summary   fa26 The Knights of Gnugnank (holy): founded 9999 e2016 by f253 Cusdeas (a ruler) for c5 The Kingdom of Edod; sworn to g9 Gnugnank; seat si94 The Commandery of the Golden Bell in s21 Reamcarstead; serving c5 The Kingdom of Edod; chapters at E 1: c2 The Kark Horde
-summary   fa27 The Sworn Band of the Sealed Gate (horror): founded 9999 e2017 by f249 Beekruz (a ruler) for c2 The Kark Horde; sworn to si8 Thievo's Deep; seat si95 The Sealed Gate Redoubt in s2 Gnagdruz Hole; disbanded 9999 e2025
+summary   fa27 The Sworn Band of the Sealed Gate (horror): founded 9999 e2017 by f249 Beekruz (a ruler) for c2 The Kark Horde; sworn to si8 Thievo's Deep; seat si95 The Sealed Gate Redoubt in s2 Gnagdruz Hole; disbanded 9999 e2026
 summary   fa28 The Chief's Blades of the Kept Flame (relic): founded 9999 e2018 by f254 Azul (a ruler) for c9 The Shuugh Horde; sworn to ar1 The Black Spear of Snib; seat si96 The Kept Flame Stockade in s12 Gridreeg; serving c9 The Shuugh Horde
-summary   fa29 The Sworn of the Last Stand (border): founded 9999 e2019 by f174 Slib-Zink the Last (a ruler) for c6 The Beeg Mob; sworn to c6 The Beeg Mob; seat si101 The Den of the Last Stand in s10 Beesnox; in exile with c3 The Slatch Horde since 9999
+summary   fa29 The Sworn of the Last Stand (border): founded 9999 e2019 by f174 Slib-Zink the Last (a ruler) for c6 The Beeg Mob; sworn to c6 The Beeg Mob; seat si102 The Den of the Last Stand in s10 Beesnox; in exile with c3 The Slatch Horde since 9999
 summary   fa30 The Sworn Band of the Watchfire (border): founded 9999 e2020 by f235 Azul'azom the Dark (a ruler) for c7 The Burz'bokh Horde; sworn to c7 The Burz'bokh Horde; seat si98 The Watchfire Stockade; keeping watch since 9999
-summary   fa31 The Sworn of the Silver Casket (relic): founded 9999 e2021 by f189 Krit the Last (a ruler) for c8 The Warrens of Kot; sworn to ar2 The Black Sword of Nobig; seat si99 The Hall of the Silver Casket; disbanded 9999 e2028
+summary   fa31 The Sworn of the Silver Casket (relic): founded 9999 e2021 by f189 Krit the Last (a ruler) for c8 The Warrens of Kot; sworn to ar2 The Black Sword of Nobig; seat si99 The Hall of the Silver Casket; disbanded 9999 e2030
+summary   fa32 The Sworn of the Black Arrow (hunt): founded 9999 e2022 by f96 Slizz Chosen of Sisstus (a champion) for c6 The Beeg Mob; sworn to c6 The Beeg Mob; seat si100 The Hall of the Black Arrow; keeping watch since 9999
 summary   orders: fa24 The Sworn Band of the Iron Gate (border), fa29 The Sworn of the Last Stand (border)
 summary   orders: fa26 The Knights of Gnugnank (holy)
-summary   orders: sworn to it: fa29 The Sworn of the Last Stand (in exile)
+summary   orders: sworn to it: fa29 The Sworn of the Last Stand (in exile), fa32 The Sworn of the Black Arrow (keeping watch)
 summary   orders: sworn to it: fa30 The Sworn Band of the Watchfire (keeping watch)
 summary   orders: fa25 The Sworn Band of the Cold Col (pass), fa28 The Chief's Blades of the Kept Flame (relic)
 sitehead si92 The Iron Gate Redoubt: seat of The Sworn Band of the Iron Gate (fa24)
@@ -53,26 +56,28 @@ sitehead si96 The Kept Flame Stockade: seat of The Chief's Blades of the Kept Fl
 sitehead si97 The Hall of the Last Stand: seat of The Sworn of the Last Stand (fa29)
 sitehead si98 The Watchfire Stockade: seat of The Sworn Band of the Watchfire (fa30)
 sitehead si99 The Hall of the Silver Casket: seat of The Sworn of the Silver Casket (fa31)
-sitehead si100 The Iron Gate Den: seat of The Sworn Band of the Iron Gate (fa24)
-sitehead si101 The Den of the Last Stand: seat of The Sworn of the Last Stand (fa29)
-full orders_founded = 8
-full orders_by_charge = 3/1/1/1/2
-full orders_by_fit = 7/1/0
+sitehead si100 The Hall of the Black Arrow: seat of The Sworn of the Black Arrow (fa32)
+sitehead si101 The Iron Gate Den: seat of The Sworn Band of the Iron Gate (fa24)
+sitehead si102 The Den of the Last Stand: seat of The Sworn of the Last Stand (fa29)
+full orders_founded = 9
+full orders_by_charge = 3/1/1/1/2/1
+full orders_by_fit = 7/1/1
 full orders_record = 1
-full orders_at_end = 4/1/1/2
-full order_fates = 1/1/1
+full orders_at_end = 4/1/2/2
+full order_fates = 2/1/1
 full order_seats_lost = 1/1
 full orders_fought = 2
 full order_masters = 0
 full order_chapters_opened = 1
 full order_chapters_at_end = 1
-full order_events = 16
-full order_summary_pinned = 5
-pinned 2026
+full order_events = 18
+full order_summary_pinned = 6
 pinned 2027
 pinned 2028
+pinned 2029
+pinned 2030
 pinned 2015
-pinned 2025
+pinned 2022
 absent summary     si
 sentence full At the close of an age of wars, Grark of the Slatch Horde founded the Sworn Band of the Iron Gate, sworn to the realm against the Kingdom of Edod, with its seat at the Iron Gate Redoubt.
 sentence full Where its people had held the pass, Ugum'thugh of the Shuugh Horde founded the Sworn Band of the Cold Col, sworn to hold the pass, raising its hall at the Cold Col Stockade.
@@ -82,11 +87,13 @@ sentence full To keep a treasure of the realm, Azul of the Shuugh Horde founded 
 sentence full Slib-Zink the Last of the Beeg Mob founded the Sworn of the Last Stand, sworn to the realm, and raised the Hall of the Last Stand.
 sentence full Azul'azom the Dark of the Burz'bokh Horde founded the Sworn Band of the Watchfire, sworn to the realm, with its seat at the Watchfire Stockade.
 sentence full To keep a treasure of the realm, Krit the Last of the Warrens of Kot founded the Sworn of the Silver Casket, sworn to guard the Black Sword of Nobig, raising its hall at the Hall of the Silver Casket.
+sentence full Slizz Chosen of Sisstus of the Beeg Mob founded the Sworn of the Black Arrow, sworn to hunt what preys on the realm, having slain Shuul, and raised the Hall of the Black Arrow.
 sentence full The Sworn Band of the Iron Gate fought beside the Slatch Horde against the Kingdom of Edod, beneath the walls of its seat.
 sentence full The Sworn Band of the Iron Gate stood in vain with the Slatch Horde against the Burz'bokh Horde.
 sentence full The Sworn Band of the Iron Gate lost the Iron Gate Redoubt to the enemy, and raised a new seat at the Iron Gate Den.
 sentence full The Sworn Band of the Sealed Gate lost the Sealed Gate Redoubt to ruin, and was disbanded.
 sentence full When the Beeg Mob fell, the Sworn of the Last Stand left the Hall of the Last Stand for exile with the Slatch Horde.
+sentence full When the Beeg Mob fell, the Sworn of the Black Arrow kept its watch at the Hall of the Black Arrow.
 sentence full When the Burz'bokh Horde fell, the Sworn Band of the Watchfire kept its watch at the Watchfire Stockade.
 sentence full When the Warrens of Kot fell, the Sworn of the Silver Casket was disbanded at the Hall of the Silver Casket.
 sentence full The Knights of Gnugnank was welcomed in Gnagdruz Hole of the Kark Horde, where Gnugnank was worshipped.
