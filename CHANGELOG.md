@@ -4,6 +4,22 @@ This file holds the detail of every merged stage of The Unmapped, newest first. 
 
 Entries are headed by the generator version where the stage changed the world, or by the date and stage name where it did not. The text of each entry is the stage's record from the README's former Status and Timeline sections.
 
+## 0.38.0 (2026-12-07): FA-03a guild follow-ups
+
+- FA-03a merged on 2026-12-07 (generator 0.38.0, schema 18 unchanged, history report format v19). It closes the world critic's notes on FA-03 and takes Paul's answers of 2026-12-06 (Q-FA-03-8, Q-FA-03a-2).
+- Heroes found guilds: the company of arms and the war band are founded by a general or by a hero who has slain a monster (Paul: "to better connect them into the story of the world"). On 200 default worlds a general founds 55.0% of them, a hero 15.8% and a new founder of record 29.2%; a hero founds a guild in 58 worlds.
+- A founding by a founder of record cites an occasion where one lies within 200 years (a war, a plague, a dark reign and others) and opens with it. 52.3% of all foundings cite an occasion.
+- Each guild's founding year is drawn inside its window instead of falling on the window's closing year, so foundings no longer bunch near four years.
+- A driving-out names the towns whose chapters closed (kind 134 gains the role `settlement`), and a guild may return to the realm once the bar of 300 years has run out (a `chapter_opened` with `how` 5). Of the drivings-out whose bar ended at least a century before the present, 82.8% saw a return.
+- The driving-out chance is now per million (`drive_ppm`), which switches the motive of a just ruler back on at a low rate. A moved mother house avoids a town that holds another guild's house. Guild names always carry their emblem.
+- The rule that every standing capital holds its side's guilds stays for the thieves and assassins too (Paul: a capital is big enough that knowing the guild is there does not find it).
+- No new table, event kind or schema change; two new streams (152). The report's summary pins every founding, and end-of-age chapters are grouped by guild and year. The cross-compiler case `fa-guilds-renegade-1024` is now seed 12, a world with a driving-out and its return.
+- Guards on 200 default worlds: six guilds in every world, guild events median 96 (at most 186), wars median 25, repeated battles 1.69 per thousand, standing settlements 85, summary median 699 lines, generation time unchanged.
+- Viewer: no viewer code changed. New headless check K3 follows a driving-out to its towns and to the guild's return. The check worlds were re-picked (seeds 119, 90 and 59; three history worlds instead of four).
+- Missed and carried to FA-05: betrayals at 20.9% of ended alliances (bound 20%); a largest bloc of 640 per mille (soft bound 620; the hard bound 800 holds). The target for foundings by a founder of record that cite an occasion is restated from 70% to 50% (55.9% measured), on the world critic's advice that a wider window would make the openings more alike.
+- Open after it (world critic): half the cited foundings open with the same plague clause; every founder of record's death cites the founding, most exactly 25 years later; returns come 304 to 321 years after the driving-out and cite nothing else.
+- Reviews: `docs/reviews/fa-03a-guild-followups-audit.md` (pass, five advisories), `-validation.md` (pass), `-world-critic.md` (accept with notes), `fa-03a-calibration.md`.
+
 ## 0.37.0 (2026-12-06): FA-03 the six guilds
 
 - FA-03 merged on 2026-12-06 (generator 0.37.0, schema 18, history report format v18). It is the third sub-stage of the factions stage, with the rules Paul decided on 2026-12-04 (Q-FA-03-1 to 7).
