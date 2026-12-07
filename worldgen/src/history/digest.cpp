@@ -2329,8 +2329,14 @@ private:
         std::int64_t at_end = 0;
         std::set<Id> realms;
         std::set<std::pair<Id, Id>> held;  // (settlement, guild)
+        std::set<Id> guild_ids;  // FA-04: the chapter rows of orders are not a guild's
+        for (const db::FactionRow& f : t_.factions) {
+            if (f.kind == 2) {
+                guild_ids.insert(f.id);
+            }
+        }
         for (const db::RelationRow& r : t_.relations) {
-            if (r.kind != "chapter" || r.until) {
+            if (r.kind != "chapter" || r.until || guild_ids.count(r.a_id) == 0) {
                 continue;
             }
             ++at_end;

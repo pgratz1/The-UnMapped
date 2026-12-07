@@ -481,7 +481,9 @@ std::optional<OrdersSubsystem::Founder> OrdersSubsystem::founder_for(const StepC
                                                                      std::int64_t civ) const {
     for (const std::int64_t fit : tuning_.founders[static_cast<std::size_t>(charge - 1)]) {
         if (fit == RULER_FIT) {
-            if (figures_->reign_brief(civ).number == 0) {
+            // Reading I-22: a reign that began later in a quiet step than the step's year cannot found at it.
+            const FigureView::ReignBrief rb = figures_->reign_brief(civ);
+            if (rb.number == 0 || rb.start > ctx.year()) {
                 continue;
             }
             const std::int64_t f = figures_->ruler_figure(civ);
@@ -499,7 +501,6 @@ std::optional<OrdersSubsystem::Founder> OrdersSubsystem::founder_for(const StepC
         if (st.role != role || st.status != ALIVE || st.bearer_corrupted || is_master(f)) {
             continue;
         }
-        (void)ctx;
         return Founder{f, fit, false};
     }
     return std::nullopt;
@@ -645,8 +646,8 @@ void OrdersSubsystem::record_founding(StepContext& ctx) {
             best_pop = pop;
         }
     }
-    if (c == 0 || figures_->reign_brief(c).number == 0) {
-        return;  // waits (reading I-5: a realm with no reign founds nothing)
+    if (c == 0 || figures_->reign_brief(c).number == 0 || figures_->reign_brief(c).start > ctx.year()) {
+        return;  // waits (readings I-5, I-22: a realm with no reign, or a reign begun later in the step)
     }
     if (ctx.step() != Step::t6 && !budget(ctx, c)) {
         return;

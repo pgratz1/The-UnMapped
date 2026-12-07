@@ -771,6 +771,7 @@ target_sources(worldgen-tests PRIVATE
 target_sources(worldgen-tests PRIVATE
     p4_04_engineer_test.cpp
     p4_05_engineer_test.cpp
+    fa_04_engineer_test.cpp  # FA-04: the generator engineer's checks
 )
 # CTest entries (cmake/UnmappedTestShards.cmake): one per group of source
 # files, run in parallel by `ctest -j`, plus worldgen-tests-other for every
@@ -874,6 +875,7 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD guilds-property-c 60 "*history_guilds_property_c_test.cpp"
     SHARD guilds-property-d 60 "*history_guilds_property_d_test.cpp"
     SHARD guilds-fa03a 60 "*history_guilds_fa03a_test.cpp"
+    SHARD orders-engineer 30 "*fa_04_engineer_test.cpp"
     SHARD guilds-fa03a-property-a 80 "*history_guilds_fa03a_property_test.cpp"
     SHARD guilds-fa03a-property-b 80 "*history_guilds_fa03a_property_b_test.cpp"
     REST other 13

@@ -303,7 +303,7 @@ private:
             case 3: return is_civ(id);
             case 4: return is_settlement(id);
             case 5: return is_region(id);
-            default: return true;  // types 6 to 9: nothing to look up
+            default: return true;  // types 6 to 10: nothing to look up
         }
     }
     std::string range(std::int64_t lo) const { return " outside " + num(lo) + " to " + num(e_ - 1); }
@@ -530,7 +530,8 @@ private:
     }
 
     void relations() const {
-        static constexpr std::array<std::string_view, 9> PREFIX = {"ra", "g", "c", "s", "rg", "f", "fa", "m", "si"};
+        // FA-04 13.1: an order's sworn row may name an artifact (type 10).
+        static constexpr std::array<std::string_view, 10> PREFIX = {"ra", "g", "c", "s", "rg", "f", "fa", "m", "si", "ar"};
         for (const db::RelationRow& r : t_.relations) {
             const std::string at = "row (" + num(r.a_type) + ", " + num(r.a_id) + ", " + num(r.b_type) + ", " +
                                    num(r.b_id) + ", " + inspect::escape_history_text(r.kind) + ", " + num(r.since) +
@@ -539,7 +540,7 @@ private:
             if (r.a_type < 1 || r.a_type > 9) {
                 fail("a_type " + num(r.a_type));
             }
-            if (r.b_type < 1 || r.b_type > 9) {
+            if (r.b_type < 1 || r.b_type > 10) {
                 fail("b_type " + num(r.b_type));
             }
             if (!exists(r.a_type, r.a_id)) {
