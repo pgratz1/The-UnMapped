@@ -282,12 +282,13 @@ TEST_CASE("P3-01 3-5: the production registry holds race, culture and history be
     CHECK(history.id_schemas[5].id == "figures");   // P5-06
     CHECK(history.id_schemas[6].id == "guilds");   // FA-03 10.4
     CHECK(history.id_schemas[7].id == "monsters");
-    CHECK(history.id_schemas[8].id == "pantheon");   // P5-08 4.2
-    CHECK(history.id_schemas[9].id == "peoples");
-    CHECK(history.id_schemas[10].id == "relations");   // P5-03 4.2
-    CHECK(history.id_schemas[11].id == "renaming");
-    CHECK(history.id_schemas[12].id == "report");
-    CHECK(history.id_schemas[13].id == "vassalage");   // FA-01 13.2
+    CHECK(history.id_schemas[8].id == "orders");   // FA-04 11.3
+    CHECK(history.id_schemas[9].id == "pantheon");   // P5-08 4.2
+    CHECK(history.id_schemas[10].id == "peoples");
+    CHECK(history.id_schemas[11].id == "relations");   // P5-03 4.2
+    CHECK(history.id_schemas[12].id == "renaming");
+    CHECK(history.id_schemas[13].id == "report");
+    CHECK(history.id_schemas[14].id == "vassalage");   // FA-01 13.2
     const wd::Schema* chrono = history.schema_for("chronology");
     REQUIRE(chrono != nullptr);
     REQUIRE(chrono->checks().size() == 1U);
@@ -1413,6 +1414,7 @@ TEST_CASE("P3-01 4, P3-02 3: the culture_naming record's grammars, lengths and n
     for (const std::string_view field : history_data::naming_fields()) {
         CAPTURE(std::string(field));
         if (field == "guild_forms") continue;   // FA-03 10.3: optional (absent: the definitions' forms)
+        if (field == "order_forms" || field == "order_holy_forms" || field == "order_seat_forms") continue;   // FA-04 11.4: optional
         std::string text = history_data::culture_toml(history_data::culture_listings()[1]);
         const std::size_t at = text.find("\n" + std::string(field) + " = ") + 1;
         REQUIRE(at != 0U);
