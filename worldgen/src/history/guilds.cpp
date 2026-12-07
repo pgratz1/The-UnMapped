@@ -18,6 +18,7 @@
 #include <string_view>
 #include <utility>
 
+#include "chance.hpp"
 #include "conflict_internal.hpp"
 #include "worldgen/core/checked.hpp"
 #include "worldgen/core/hash.hpp"
@@ -49,14 +50,10 @@ constexpr std::array<std::string_view, 10> STREAM_NAMES = {
     streams::hist_guilds_return,
 };
 
-constexpr std::int64_t ONE_RAW = std::int64_t{1} << 32;
 constexpr std::int64_t PPM = 1000000;
 
-// FA-03a 1.4: chance_ppm, the project's chance_scaled(u, p, 1000000).
-bool chance_ppm(std::uint64_t u, std::int64_t p) {
-    const std::int64_t raw = std::min(ONE_RAW, floor_div(checked_mul(std::max<std::int64_t>(0, p), ONE_RAW), PPM));
-    return chance(u, Fx::from_raw(raw));
-}
+// FA-03a 1.4: chance_ppm, the project's chance_scaled(u, p, 1000000) (FA-04 10 item 2: chance.hpp).
+using chance_detail::chance_ppm;
 
 constexpr std::int64_t FACTION_TYPE = static_cast<std::int64_t>(EntityType::faction);
 constexpr std::int64_t SETTLEMENT_TYPE = static_cast<std::int64_t>(EntityType::settlement);

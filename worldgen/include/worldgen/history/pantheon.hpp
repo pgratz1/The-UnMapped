@@ -250,6 +250,12 @@ public:
         return static_cast<std::int64_t>(cults_.size()) + 1;
     }
     void add_faction_seam(const db::FactionRow& row);
+    // FA-04 3.4: kind 3 (an order) is accepted by add_faction_seam too.
+    // order_state_seam sets the status, ended_year, ending_event and ending
+    // of an order's row; fatal unless the row is of kind 3, status is 1, 3,
+    // 4 or 5, and (status 3) == (ending 3).
+    void order_state_seam(std::int64_t faction, std::int64_t status, std::optional<std::int64_t> ended_year,
+                          std::int64_t ending_event, std::int64_t ending);
     // 8.1: the stage's write check.
     [[nodiscard]] bool faction_exists(std::int64_t faction) const noexcept;
 
@@ -302,7 +308,7 @@ private:
         std::optional<std::int64_t> ended_year;
         std::int64_t ending_event = 0, ending = 0;
         std::int64_t sanctum = 0;
-        // FA-03 3.2: 1 a cult, 2 a guild (a row the guilds own; no pantheon rule reads it).
+        // FA-03 3.2: 1 a cult, 2 a guild (a row the guilds own; no pantheon rule reads it); FA-04: 3 an order.
         std::int64_t kind = 1, subkind = 0;
     };
     struct Temple {

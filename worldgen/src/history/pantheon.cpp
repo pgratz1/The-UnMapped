@@ -1035,9 +1035,9 @@ std::string PantheonSubsystem::place_name(const StepContext& ctx, std::int64_t c
 // --- Rows (9) ------------------------------------------------------------------------------------------------------
 
 void PantheonSubsystem::add_faction_seam(const db::FactionRow& row) {
-    if (row.id != next_faction_id() || row.kind != 2) {
+    if (row.id != next_faction_id() || (row.kind != 2 && row.kind != 3)) {  // FA-04 3.4: kind 3, an order
         fail("history: pantheon: add_faction_seam: faction " + int_text(row.id) + " of kind " + int_text(row.kind) +
-             " is not the next guild");
+             " is not the next guild or order");
     }
     if (row.id > MAX_FACTIONS) {
         fail("history: bound: factions exceed 100000");
@@ -1055,9 +1055,26 @@ void PantheonSubsystem::add_faction_seam(const db::FactionRow& row) {
     g.ended_year = row.ended_year;
     g.ending_event = row.ending_event;
     g.ending = row.ending;
-    g.kind = 2;
+    g.kind = row.kind;
     g.subkind = row.subkind;
     cults_.push_back(std::move(g));
+}
+
+void PantheonSubsystem::order_state_seam(std::int64_t faction, std::int64_t status,
+                                         std::optional<std::int64_t> ended_year, std::int64_t ending_event,
+                                         std::int64_t ending) {
+    const bool row_ok = faction >= 1 && static_cast<std::size_t>(faction) <= cults_.size() &&
+                        cults_[static_cast<std::size_t>(faction - 1)].kind == 3;
+    const bool status_ok = status == 1 || status == 3 || status == 4 || status == 5;
+    if (!row_ok || !status_ok || (status == 3) != (ending == 3)) {
+        fail("history: pantheon: order_state_seam: faction " + int_text(faction) + " cannot take status " +
+             int_text(status) + " with ending " + int_text(ending));
+    }
+    Cult& k = cults_[static_cast<std::size_t>(faction - 1)];
+    k.status = status;
+    k.ended_year = ended_year;
+    k.ending_event = ending_event;
+    k.ending = ending;
 }
 
 std::vector<db::FactionRow> PantheonSubsystem::faction_rows() const {

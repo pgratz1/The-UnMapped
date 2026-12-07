@@ -619,6 +619,9 @@ struct Kinds {
     // FA-03: the guild kinds of the milestones (11.2).
     Id guild_founded = 0, guild_driven_out = 0;
     Id chapter_opened = 0, guild_house_moved = 0;  // FA-03a 4.2
+    // FA-04 12.1, 12.2: the order kinds.
+    Id order_founded = 0, order_fought = 0, order_seat_lost = 0, order_bereft = 0, order_master = 0;
+    Id order_chapter = 0;
 
     explicit Kinds(const EventCatalogue& c) {
         const auto id = [&c](std::string_view key) -> Id {
@@ -713,6 +716,12 @@ struct Kinds {
         guild_driven_out = id("guild_driven_out");
         chapter_opened = id("chapter_opened");  // FA-03a 4.2
         guild_house_moved = id("guild_house_moved");
+        order_founded = id("order_founded");  // FA-04 12.1
+        order_fought = id("order_fought");
+        order_seat_lost = id("order_seat_lost");
+        order_bereft = id("order_bereft");
+        order_master = id("order_master");
+        order_chapter = id("order_chapter");
     }
     // P5-08 12.1: the kinds of the deep in F.
     [[nodiscard]] bool deep_pinned(Id k) const noexcept {
@@ -1019,6 +1028,11 @@ private:
             }
             // FA-03a 4.2: a guild's return is its realm's own.
             if (kid == kinds_.chapter_opened && role == "civilization" && value_of(e, "how") == 5) {
+                return true;
+            }
+            // FA-04 12.1: an order's founding is its realm's own; an exile is its host's.
+            if ((kid == kinds_.order_founded && role == "civilization") ||
+                (kid == kinds_.order_bereft && role == "host" && value_of(e, "outcome") == 1)) {
                 return true;
             }
         }
@@ -1606,6 +1620,10 @@ private:
         if (k == kinds_.cult_hidden) {
             return false;
         }
+        // FA-04 12.2: an order's battle, master and chapter are no summary candidates.
+        if (k == kinds_.order_fought || k == kinds_.order_master || k == kinds_.order_chapter) {
+            return false;
+        }
         if (k == kinds_.settlement_mixed &&
             !std::binary_search(mixed_told_.begin(), mixed_told_.end(), e.row.id)) {
             return false;  // P5-03a 9.5
@@ -1807,6 +1825,34 @@ private:
         return out;
     }
 
+    // FA-04 12.2: P_O, the pinned order events: every 139, then every 136
+    // with fit 1 or 2, then every 138 with outcome 1 (each ascending id),
+    // each added while |P_O| < SUMMARY_ORDER_PINNED. No units.
+    [[nodiscard]] std::vector<Id> order_pinned() const {
+        std::vector<Id> out;
+        const auto take = [&out](Id e) {
+            if (out.size() < SUMMARY_ORDER_PINNED) {
+                out.push_back(e);
+            }
+        };
+        for (const HistoryView::Event& e : events_) {
+            if (e.row.kind == kinds_.order_bereft) {
+                take(e.row.id);
+            }
+        }
+        for (const HistoryView::Event& e : events_) {
+            if (e.row.kind == kinds_.order_founded && (value_of(e, "fit") == 1 || value_of(e, "fit") == 2)) {
+                take(e.row.id);
+            }
+        }
+        for (const HistoryView::Event& e : events_) {
+            if (e.row.kind == kinds_.order_seat_lost && value_of(e, "outcome") == 1) {
+                take(e.row.id);
+            }
+        }
+        return out;
+    }
+
     void summary() {
         const std::size_t n = events_.size();
         mixed_candidates();
@@ -1948,6 +1994,12 @@ private:
         const std::vector<Id> guild_pins = guild_pinned();
         d_.guild_summary_pinned = static_cast<std::int64_t>(guild_pins.size());
         for (const Id e : guild_pins) {
+            add(e);
+        }
+        // FA-04 12.2: the pinned order events P_O, each alone (no units).
+        const std::vector<Id> order_pins = order_pinned();
+        d_.order_summary_pinned = static_cast<std::int64_t>(order_pins.size());
+        for (const Id e : order_pins) {
             add(e);
         }
         std::vector<std::vector<Id>> by_age(t_.ages.size());
@@ -2135,6 +2187,92 @@ private:
         vassal_stats();     // FA-01 16.1
         faith_stats();      // FA-02 13.1 item 8
         guild_stats();      // FA-03 13.1 item 7
+        order_stats();      // FA-04 14.1 item 7
+    }
+
+    // FA-04 14.1 item 7: printed after the guild statistics, in this order
+    // (full only); zero when the catalogue lacks the kinds.
+    void order_stats() {
+        const Id founded = kind_id("order_founded"), fought = kind_id("order_fought");
+        const Id lost = kind_id("order_seat_lost"), bereft = kind_id("order_bereft");
+        const Id master = kind_id("order_master"), chapter = kind_id("order_chapter");
+        std::int64_t n_founded = 0, n_record = 0, n_fought = 0, n_masters = 0, n_chapters = 0, events = 0;
+        std::array<std::int64_t, 5> by_charge{};
+        std::array<std::int64_t, 3> by_fit{}, fates{};
+        std::array<std::int64_t, 2> seats_lost{};
+        for (const HistoryView::Event& e : events_) {
+            const Id k = e.row.kind;
+            if (k == founded) {
+                ++n_founded;
+                const std::int64_t ch = value_of(e, "charge"), fit = value_of(e, "fit");
+                if (ch >= 1 && ch <= 5) {
+                    ++by_charge[static_cast<std::size_t>(ch - 1)];
+                }
+                if (fit >= 0 && fit <= 2) {
+                    ++by_fit[static_cast<std::size_t>(fit)];
+                }
+                n_record += value_of(e, "record") == 1 ? 1 : 0;
+            } else if (k == fought) {
+                ++n_fought;
+            } else if (k == lost) {
+                const std::int64_t o = value_of(e, "outcome");
+                if (o >= 0 && o <= 1) {
+                    ++seats_lost[static_cast<std::size_t>(o)];
+                }
+            } else if (k == bereft) {
+                const std::int64_t o = value_of(e, "outcome");
+                if (o >= 0 && o <= 2) {
+                    ++fates[static_cast<std::size_t>(o)];
+                }
+            } else if (k == master) {
+                ++n_masters;
+            } else if (k == chapter) {
+                ++n_chapters;
+            } else {
+                continue;
+            }
+            ++events;
+        }
+        std::array<std::int64_t, 4> at_end{};  // serving, in exile, keeping watch, disbanded
+        std::set<Id> orders;
+        for (const db::FactionRow& f : t_.factions) {
+            if (f.kind != 3) {
+                continue;
+            }
+            orders.insert(f.id);
+            const std::size_t i = f.status == 1 ? 0 : (f.status == 4 ? 1 : (f.status == 5 ? 2 : 3));
+            ++at_end[i];
+        }
+        std::int64_t chapters_at_end = 0;
+        for (const db::RelationRow& r : t_.relations) {
+            chapters_at_end += r.kind == "chapter" && r.a_type == static_cast<std::int64_t>(EntityType::faction) &&
+                                       orders.count(r.a_id) != 0 && !r.until
+                                   ? 1
+                                   : 0;
+        }
+        const auto n = [](std::int64_t x) { return db::format_i64(x); };
+        const auto joined = [](const auto& a) {
+            std::string out;
+            for (std::size_t i = 0; i < a.size(); ++i) {
+                out += (i == 0 ? "" : "/") + db::format_i64(a[i]);
+            }
+            return out;
+        };
+        d_.order_stats = {
+            {"orders_founded", n(n_founded)},
+            {"orders_by_charge", joined(by_charge)},
+            {"orders_by_fit", joined(by_fit)},
+            {"orders_record", n(n_record)},
+            {"orders_at_end", joined(at_end)},
+            {"order_fates", joined(fates)},
+            {"order_seats_lost", joined(seats_lost)},
+            {"orders_fought", n(n_fought)},
+            {"order_masters", n(n_masters)},
+            {"order_chapters_opened", n(n_chapters)},
+            {"order_chapters_at_end", n(chapters_at_end)},
+            {"order_events", n(events)},
+            {"order_summary_pinned", n(d_.order_summary_pinned)},
+        };
     }
 
     // FA-03 13.1 item 7: printed after refuges_at_end, in this order (full
@@ -2191,8 +2329,14 @@ private:
         std::int64_t at_end = 0;
         std::set<Id> realms;
         std::set<std::pair<Id, Id>> held;  // (settlement, guild)
+        std::set<Id> guild_ids;  // FA-04: the chapter rows of orders are not a guild's
+        for (const db::FactionRow& f : t_.factions) {
+            if (f.kind == 2) {
+                guild_ids.insert(f.id);
+            }
+        }
         for (const db::RelationRow& r : t_.relations) {
-            if (r.kind != "chapter" || r.until) {
+            if (r.kind != "chapter" || r.until || guild_ids.count(r.a_id) == 0) {
                 continue;
             }
             ++at_end;

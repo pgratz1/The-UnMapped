@@ -492,6 +492,27 @@ struct GuildTables {
 };
 [[nodiscard]] std::optional<std::string> guild_tables_problem(const GuildTables& t);
 
+// FA-04 13.2 (schema 19): the reader checks O1 to O13 of the order factions,
+// the sworn, serves and order chapter rows, the order seats and kinds 136 to
+// 141, after the guild checks, one function for both history readers.
+// Spans in primary-key order as read; end_year E.
+struct OrderTables {
+    std::span<const db::EventRow> events;
+    std::span<const db::EventParticipantRow> participants;
+    std::span<const db::EventValueRow> values;
+    std::span<const db::EventCauseRow> causes;
+    std::span<const db::RelationRow> relations;
+    std::span<const db::FactionRow> factions;
+    std::span<const db::SiteRow> sites;
+    std::span<const db::FigureRow> figures;
+    std::span<const db::SettlementRow> settlements;
+    std::span<const db::SettlementCensusRow> census;
+    std::span<const db::CivilizationRow> civilizations;
+    std::int64_t end_year = 0;
+    const EventCatalogue* catalogue = nullptr;
+};
+[[nodiscard]] std::optional<std::string> order_tables_problem(const OrderTables& t);
+
 // FA-03a 1.1 (generator 0.38.0): the kinds of the eight occasion classes,
 // with the roles (one or two) that must name the founding realm; role_b
 // empty when one. In class order, then kind id.
