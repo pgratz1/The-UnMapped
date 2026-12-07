@@ -121,6 +121,38 @@ TEST_CASE("FA-04 11.3: the data checks of the port (the reference's messages)") 
     CHECK(fa04_f::tuning_messages(t).empty());   // O-R6: only when enabled
 }
 
+TEST_CASE("FA-04 2.2 r2, 19.2 item 3: the hunt order's founder is the slayer only (run now)") {
+    const std::vector<std::string> both = {"hero", "champion"};
+    CHECK(fa04_f::hunt_founder(both, 7, 7, 0, true, 1, false, false) == 1);    // the realm's hero: fit 1
+    CHECK(fa04_f::hunt_founder(both, 7, 0, 7, true, 1, false, false) == 2);    // its champion: fit 2
+    CHECK(fa04_f::hunt_founder(both, 7, 3, 5, true, 1, false, false) == -1);   // neither (another realm's figure)
+    CHECK(fa04_f::hunt_founder(both, 7, 7, 0, false, 1, false, false) == -1);  // died by the pass
+    CHECK(fa04_f::hunt_founder(both, 7, 7, 0, true, 2, false, false) == -1);   // exiled or outlawed by the pass
+    CHECK(fa04_f::hunt_founder(both, 7, 7, 0, true, 1, true, false) == -1);    // corrupted by the pass
+    CHECK(fa04_f::hunt_founder(both, 7, 0, 7, true, 1, false, true) == -1);    // already a master
+    CHECK(fa04_f::hunt_founder({"hero"}, 7, 0, 7, true, 1, false, false) == -1);       // `champion` not listed
+    CHECK(fa04_f::hunt_founder({"champion"}, 7, 7, 0, true, 1, false, false) == -1);   // `hero` not listed
+    CHECK(fa04_f::hunt_founder(both, 0, 0, 0, true, 1, false, false) == -1);   // no slayer
+}
+
+TEST_CASE("FA-04 11.3 r2: the port's data checks of the hunt fields (run now)") {
+    fa04_f::OT t = fa04_f::shipped_ot();
+    CHECK(t.founders.at("hunt") == std::vector<std::string>{"hero", "champion"});
+    CHECK(t.rec.at("found_permille").at("hunt") == 900);
+    t.founders["hunt"] = {"ruler"};
+    CHECK(fa04_f::tuning_messages(t) == std::vector<std::string>{"orders founders hunt word ruler is unknown"});
+    t.founders["hunt"] = {"hero", "hero"};
+    CHECK(fa04_f::tuning_messages(t) == std::vector<std::string>{"orders founders hunt word hero is unknown"});
+    t.founders["hunt"] = {};
+    CHECK(fa04_f::tuning_messages(t) == std::vector<std::string>{"history.orders founders hunt holds 0 words"});
+    t = fa04_f::shipped_ot();
+    t.rec["found_permille"].erase("hunt");
+    CHECK(fa04_f::tuning_messages(t) == std::vector<std::string>{"history.orders found_permille lacks hunt"});
+    CHECK(fa04api::emblems().at("hunt").size() == 12U);
+    CHECK(fa04api::charges().size() == 6U);
+    CHECK(fa04api::charges().at(fa04api::HUNT - 1) == "hunt");
+}
+
 TEST_CASE("FA-04 19.2 item 10: the seams (integration)") {
     FA04_REQUIRE_INTEGRATED();
     const auto ps = fa04api::seam_problems(fa04api::shipped());

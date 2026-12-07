@@ -1,4 +1,4 @@
-// Spec FA-04 (docs/specs/fa-04-knightly-orders.md r1) 19.2 items 13 and 14: report v20 on fixture H29
+// Spec FA-04 (docs/specs/fa-04-knightly-orders.md r2) 19.2 items 13 and 14: report v20 on fixture H29
 // (h29-v20.toml, from reference/fa_04_h29_fixture.py): the reference's lines at both levels (the header, the [orders]
 // block with its seat lines at full only, the realm `orders:` lines, the [stats] lines), the [sites] heads of the
 // seats, the chronicle sentences, the summary pins of 12.2, and H29 through both readers and the port's O1 to O13; the
@@ -94,7 +94,10 @@ TEST_CASE("FA-04 13.2, 19.2 item 13: H29 passes both readers and the port's O1 t
     CHECK(wh::read_history_tables(r).ok());
     const fa04_check::World w = fa04_check::rows_of(h29());
     CHECK(fa04_check::reader_problems(w) == std::vector<std::string>{});
-    CHECK(fa04_check::summary_pins(w).size() == 5U);
+    CHECK(fa04_check::summary_pins(w).size() == 6U);   // r2: four 139 and the two 136 with fit 1 or 2 (the cap)
+    std::int64_t hunts = 0;
+    for (const auto& [o, f] : w.orders) hunts += I(*f, 13) == fa04api::HUNT ? 1 : 0;
+    CHECK(hunts == 1);   // r2: fa32, a hunt order keeping watch
 }
 
 TEST_CASE("FA-04 14.2, 19.2 item 14: the timeline's reads against the rows on a generated world") {
@@ -132,7 +135,7 @@ TEST_CASE("FA-04 14.2, 19.2 item 14: the timeline's reads against the rows on a 
         }
     }
     for (const auto& [o, f] : w.orders) CHECK(fa04api::timeline_order_charge_of(path, o) == I(*f, 13));
-    for (std::int64_t ch = 1; ch <= 5; ++ch) CHECK(fa04api::charge_word(ch) == fa04api::charges().at(static_cast<std::size_t>(ch - 1)));
+    for (std::int64_t ch = 1; ch <= 6; ++ch) CHECK(fa04api::charge_word(ch) == fa04api::charges().at(static_cast<std::size_t>(ch - 1)));
     CHECK(fa04api::state_word(1) == "serving");
     CHECK(fa04api::state_word(4) == "in exile");
     CHECK(fa04api::state_word(5) == "keeping watch");

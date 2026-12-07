@@ -131,3 +131,97 @@ CTest entries: `worldgen-tests-orders`, `-orders-unit`, `-orders-golden`, `-orde
 - The golden world cases use the spec's interim values (*to calibrate*); after calibration of 17.4 they must be
   re-recorded by the reference (`golden --inputs DIR --data game/data`).
 - OR targets, census and variants (17): validation's.
+
+## Hunt charge (r2)
+
+Spec r2 (2026-12-07): the sixth charge, 6 `hunt`, founded on a kind 88 `monster_slain_by_hero` inside the window by
+that 88's hero (fit 1 as the realm's hero, fit 2 as its champion). Written from the spec on `fa/04-tests` at e4f71c0e,
+without the engineer's r2 change. The C++ library in this tree has no hunt charge, so the cases listed at the end wait
+for it.
+
+### What changed
+
+- `fa_04_orders_reference.py`: `CHARGES` gains `hunt`; kind 136's role 9 `monster` (type 8) and `charge` 1 to 6; the
+  136 template with a seventh word in both `charge` choices and `{monster:all}` (12.2 r2 prints the templates as
+  built, so `TEMPLATES_SPEC[136]` is the same text); `emblems.hunt`; the 88 entry of 4.1 (the realm is its `slayer`);
+  `hunt_founder` (2.2 "Charge 6", a pure function with its vector `hunt_founder`) and `Orders.hunt_cand`; the
+  `monster` participant and the `sworn` row to the realm (4.3); O1 (subkind 1 to 6), O3 (charge 6: the realm), O7
+  (`monster` exactly when 6; with 6: fit 1 or 2 and the cause a 88 of this hero, realm and monster); invariant 16 on
+  rows (`hunt_violations`); `orders_by_charge` with six counts; the realm `orders:` line's "sworn to it" for charges 1
+  and 6; the data check refusing `ruler` in `founders.hunt`; new vector lines (`names` with `emblems.hunt`,
+  `tuning_messages` with the hunt cases); self-test 66 checks (a hand world with a hunt order and its O1, O3, O7
+  corruptions).
+- The shipped values of 11.3 in the reference (`FIELDS`) and the adapter (`fa_04_api.hpp`) are now r2's (the r1
+  calibration plus `hunt`): reading R-T22.
+- Fixtures `orders-small` and `orders-forced` gain `found_permille.hunt` (500, 1000); `zero` is unchanged.
+- `fa-04-orders.txt` re-recorded from the reference (`golden --inputs DIR --data ROOT`, ROOT from `root-039`, R-T24);
+  `forced` seed 0 holds a hunt order (fit 1), as do shipped 0 and 1 at 1024.
+- H29 (`fa_04_h29_fixture.py`) gains fa32, a hunt order: R-T28. Pins are now six (the cap).
+- C++: the port (`fa_04_checks.hpp`: `hunt_founder`, the vectors, O1, O3, O7, `hunt_violations` in `violations`,
+  stats); data cases (the hunt fields and their checks), unit cases (the founder, the port's data checks), reader
+  cases (O1, O3 and four O7 corruptions of a hunt order on its own orders-forced base world), the forced property
+  case (at least one hunt order), the report cases (charge word 6, H29's pins and hunt order).
+
+### Checked
+
+- `self-test`: 66 checks, 0 failures. `selfcheck` (the 0.39.0 replay and every rows check, invariant 16 included, on
+  the replayed rows) with the r2 root: 0 problems on seeds 0 to 2 (`orders-forced`), 0 to 4 (`orders-small`,
+  shipped) at 512. Hunt orders appear with shipped on seeds 1, 3 and 4 (fits 1 and 2).
+- Not against C++ output: `check-world --replay` on the engineer's worlds is the integration check.
+
+### Readings
+
+- **R-T22** The reference and the adapter held 11.3 r1's interim shipped values (border 120 ...); r2's table holds the
+  calibrated values as current (`game/data` since 24eb2f7b). Both now hold r2's, so a fixture is r2's shipped values
+  plus its edits, as the C++ fixture contents are `game/data` plus the edits. The golden file of part 1 predated the
+  calibration; its fixture and shipped cases change for that reason as well as for the hunt.
+- **R-T23** The slayer H founds only while it is still `realm_hero(c)` (role 4, L-O6) or `champion_of(c)` at the pass:
+  a hero replaced or a champion succeeded by then founds nothing. Alive by `brief`; status 1 and "not corrupted" from
+  the figure's state at the pass.
+- **R-T24** `root-039` adds 11.3 r2's hunt fields (`found_permille.hunt` 900, `founders.hunt`, `emblems.hunt`) to an
+  r1 `orders.toml` (game/data before the engineer's change) and copies an r2 root as it is. Once game/data holds the
+  spec's values, `golden --inputs DIR --data game/data` must give the same file.
+- **R-T25** Invariant 16 on rows: "alive" is `died` NULL or later (same year: a death event after the 136); "status 1"
+  and "uncorrupted" are no `exiled` (82) and no `bearer_corrupted` (117) naming the founder before the 136; "master of
+  no order not ended" by event ids (another order's latest 136 or 140 before the 136 names it and that order has not
+  ended before it).
+- **R-T26** The r1 reference printed `... (border) sworn to it: ...` without the `;` of 14.1 item 3 when a realm has
+  both lists; fixed. No fixture had such a line, so no expected file changed for it.
+- **R-T27** (ambiguity) An ended realm's `orders:` line is read at its last year (14.1 item 3), when an order that
+  later kept watch or went into exile still served it, so that order is listed twice (serving and "sworn to it").
+  The reference does what the text says; the lead may prefer to leave such orders out of the serving list.
+- **R-T28** H29's hunt order fa32 is for the ended realm c6, founded in 9999 by its dead champion f96 citing H28's
+  slaying e801 (not replayable, as R-T13); it shows fit 2, the template's seventh word ("sworn to hunt what preys on
+  the realm, having slain Shuul") and c6's line with two orders sworn to it.
+
+### Spec ambiguities
+
+1. R-T27 above (14.1 item 3).
+2. 11.3: `founders.hunt` holds "1 or 2 words" but no message is given for three; a third distinct word can only be
+   `ruler`, so the `orders_founder` message covers it (the reference gives no count message).
+3. 11.5: "the fixture roots ... gain the same `hunt` lists": the full fixture roots `worldgen/tests/data/geo` and
+   `geo-small` still hold r1's interim `orders.toml` without `hunt`. Left to the engineer's change, since the loader
+   decides whether they load (not edited here).
+
+### Cases waiting for the engineer's r2 change
+
+Run on `linux-gcc-release` at e4f71c0e plus this change (`worldgen-tests -sf='*history_orders_*'`): 44 cases, 32 pass,
+12 fail, each for want of the hunt charge in the library or `game/data`:
+
+- `FA-04 11.3: the shipped root loads; history.orders holds every field in its bounds`, `... the records found_permille,
+  fate and founders, and the lists`, `FA-04 11.3, 11.5 r2: the hunt fields ...`, `FA-04 11.3: the fixtures load over
+  the shipped root and pass the data checks` (no `hunt` in `game/data/history/orders.toml`);
+- `FA-04 12.1, 12.2: the catalogue rows of kinds 136 to 141 in history.report` (seven-word `charge` choice,
+  `{monster:all}`), `FA-04 12.1, 11.1: a generated world's catalogue rows ...` (role 9 `monster`, `charge` 1 to 6);
+- `FA-04 14.1, 19.2 item 13: H29's v20 report ...` and `FA-04 13.2, 19.2 item 13: H29 passes both readers ...` (fa32,
+  charge 6, is refused by the r1 readers);
+- `FA-04 14.2, 19.2 item 14: the timeline's reads ...` (`order_charge_word(6)`);
+- `FA-04 16, 20: orders-forced seed 0 at 512, with the golden stats` (the reference founds a hunt order there: 4 orders
+  2/0/1/0/0/1 against the r1 library's 6, 4/0/1/1/0/0) and its `hunts >= 1` check;
+- `FA-04 16, 19.2 item 16: shipped on seeds 0 to 4 at 512` and `... 5 to 9 at 512` (`tuning_of` reads
+  `found_permille.hunt`).
+
+`FA-04 13.2 r2: O1, O3 and O7 on a hunt order` reports "no hunt order" until the library founds one (then it runs on
+the first forced world of seeds 0 to 2 holding one). `orders-small` seeds 0 to 4 match the golden stats already (no
+hunt order in them), which also confirms R-T22's shipped values. The slow suites (shipped 0 to 19 at 1024 with the
+golden stats of seeds 0 and 1, which now hold a hunt order each) were not run here and will also wait.

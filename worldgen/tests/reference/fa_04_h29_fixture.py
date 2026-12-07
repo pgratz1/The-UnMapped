@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the FA-04 report fixture H29 (docs/specs/fa-04-knightly-orders.md r1, 19.2 item 13; format v20, schema 19):
+"""Writes the FA-04 report fixture H29 (docs/specs/fa-04-knightly-orders.md r2, 19.2 item 13; format v20, schema 19):
 
   worldgen/tests/data/history-report/h29-v20.toml and h29-v20.expected.txt
 
@@ -25,10 +25,14 @@ ended realms c6, c7 and c8, with the faction ids after H28's guilds (fa18 to fa2
     with no free town left and is disbanded (outcome 1);
   - 139: c6 fell: fa29 into exile with c3 (outcome 1, a new seat in s10; c3 then has two border orders, the exile case
     of reading R-T7); c7 fell: fa30 keeps watch (outcome 0); c8 fell: fa31 disbanded (outcome 2);
-  - 141: fa26 opens a chapter in s2 of c2 (c2's faith fa9; causes the faith's event e1965 and the 136).
+  - 141: fa26 opens a chapter in s2 of c2 (c2's faith fa9; causes the faith's event e1965 and the 136);
+  - r2, the hunt charge: fa32 hunt for c6 by its champion f96 (fit 2), citing H28's slaying e801 (f96 of c6 slew the
+    monster m22), sworn to c6, a wild seat; c6 fell: fa32 keeps watch (outcome 0), so c6's realm line lists two orders
+    sworn to it (14.1 item 3: charges 1 and 6).
 No 140 (no living hero or champion besides f247 in H28's realms: the template is checked on generated worlds and the
 template test) and no ruler recorded by the deed (every live realm of H28 has a recorded ruler): reading R-T13.
-Pins (12.2): the three 139, the 136 of fa25 (fit 1), the 138 of fa27 (outcome 1): five.
+Pins (12.2): the four 139, the 136 of fa25 (fit 1) and the 136 of fa32 (fit 2): six, the cap (the 138 of fa27 with
+outcome 1 is no longer pinned).
 
 The expected file holds `<level> <line>` (the header, the [orders] block, the realm `orders:` lines, the [stats] lines
 of the orders), `sitehead <text>` for each seat, `sentence <level> <text>` (the chronicle sentences of 136 to 141 by
@@ -100,7 +104,8 @@ class Era:
         s = self.stl[u]
         return s[4], s[2], s[3]
 
-    def found(self, ch, fit, f, c, name, sname, cause, u=0, wild=None, god=0, charge=0, art=0, foe=0, record=0):
+    def found(self, ch, fit, f, c, name, sname, cause, u=0, wild=None, god=0, charge=0, art=0, foe=0, record=0,
+              monster=0):
         o = self.next_fac
         self.next_fac += 1
         h = self.next_site
@@ -114,11 +119,14 @@ class Era:
             ps.append(("artifact", art))
         if foe:
             ps.append(("foe", foe))
+        if monster:
+            ps.append(("monster", monster))
         e = self.b.add("order_founded", Y, ps, (ch, fit, record, f4.telling_founded(o)), (cause,), region=region,
                        settlement=u)
         self.site(sname, region, x, y, u, c, e)
         self.t["faction"].append([o, name, f4.ORDER_KIND, c, god, f, h, Y, e, -1, 0, 0, 1, ch])
-        target = {1: (f4.CIV, c), 2: (f4.SITE, h), 3: (f4.GOD, god), 4: (f4.SITE, charge), 5: (f4.ARTIFACT, art)}[ch]
+        target = {1: (f4.CIV, c), 2: (f4.SITE, h), 3: (f4.GOD, god), 4: (f4.SITE, charge), 5: (f4.ARTIFACT, art),
+                  6: (f4.CIV, c)}[ch]
         self.rel(o, target[0], target[1], "sworn", e)
         self.rel(o, f4.CIV, c, "serves", e)
         self.seat[o] = h
@@ -208,11 +216,14 @@ def era(x):
                       wild=(home[7], 40, 40))
     fa31, _ = x.found(5, 0, 189, 8, "The Sworn of the Silver Casket", "The Hall of the Silver Casket", civ_ev[8],
                       wild=(home[8], 60, 60), art=2)
+    fa32, _ = x.found(6, 2, 96, 6, "The Sworn of the Black Arrow", "The Hall of the Black Arrow", 801,
+                      wild=(home[6], 80, 80), monster=22)
     x.fought(fa24, 3, 5, 1483, 1, 1)
     x.fought(fa24, 3, 7, 1714, 0, 0)
     x.seat_lost(fa24, 3, 1, 1483, taker=2, new_u=9, new_name="The Iron Gate Den")
     x.seat_lost(fa27, 2, 0, 1898)
     x.bereft(fa29, 6, 1, host=3, new_u=10, new_name="The Den of the Last Stand")
+    x.bereft(fa32, 6, 0)
     x.bereft(fa30, 7, 0)
     x.bereft(fa31, 8, 2)
     x.chapter(fa26, 2, 2, 9, (1965, e26))

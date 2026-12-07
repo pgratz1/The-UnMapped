@@ -786,18 +786,20 @@ relation = [
     [7, 25, 9, 93, "sworn", 9999, -1, 2015, 0],
     [7, 26, 2, 9, "sworn", 9999, -1, 2016, 0],
     [7, 26, 3, 5, "serves", 9999, -1, 2016, 0],
-    [7, 26, 4, 2, "chapter", 9999, -1, 2029, 0],
-    [7, 27, 3, 2, "serves", 9999, 9999, 2017, 2025],
-    [7, 27, 9, 8, "sworn", 9999, 9999, 2017, 2025],
+    [7, 26, 4, 2, "chapter", 9999, -1, 2031, 0],
+    [7, 27, 3, 2, "serves", 9999, 9999, 2017, 2026],
+    [7, 27, 9, 8, "sworn", 9999, 9999, 2017, 2026],
     [7, 28, 3, 9, "serves", 9999, -1, 2018, 0],
     [7, 28, 10, 1, "sworn", 9999, -1, 2018, 0],
-    [7, 29, 3, 3, "serves", 9999, -1, 2026, 0],
-    [7, 29, 3, 6, "serves", 9999, 9999, 2019, 2026],
+    [7, 29, 3, 3, "serves", 9999, -1, 2027, 0],
+    [7, 29, 3, 6, "serves", 9999, 9999, 2019, 2027],
     [7, 29, 3, 6, "sworn", 9999, -1, 2019, 0],
-    [7, 30, 3, 7, "serves", 9999, 9999, 2020, 2027],
+    [7, 30, 3, 7, "serves", 9999, 9999, 2020, 2029],
     [7, 30, 3, 7, "sworn", 9999, -1, 2020, 0],
-    [7, 31, 3, 8, "serves", 9999, 9999, 2021, 2028],
-    [7, 31, 10, 2, "sworn", 9999, 9999, 2021, 2028],
+    [7, 31, 3, 8, "serves", 9999, 9999, 2021, 2030],
+    [7, 31, 10, 2, "sworn", 9999, 9999, 2021, 2030],
+    [7, 32, 3, 6, "serves", 9999, 9999, 2022, 2028],
+    [7, 32, 3, 6, "sworn", 9999, -1, 2022, 0],
 ]
 region_name = [
     [10, 140, "The End of Kig", 4, 169],
@@ -1062,16 +1064,17 @@ site = [
     [89, "The Velvet Noose Garden", 8, 2, 127, 6, 12, 9, 0, 9880, 1993, -1, 0, 0],
     [90, "The Counting Room of the Lifted Latch", 8, 18, 133, 164, 2, 2, 0, 9920, 2002, -1, 0, 0],
     [91, "The Fighting Ring of the Iron Jaw", 8, 5, 111, 64, 9, 3, 0, 9930, 2004, -1, 0, 0],
-    [92, "The Iron Gate Redoubt", 9, 15, 133, 131, 3, 3, 0, 9999, 2014, 9999, 2024, 9],
+    [92, "The Iron Gate Redoubt", 9, 15, 133, 131, 3, 3, 0, 9999, 2014, 9999, 2025, 9],
     [93, "The Cold Col Stockade", 9, 2, 128, 8, 0, 9, 0, 9999, 2015, -1, 0, 0],
     [94, "The Commandery of the Golden Bell", 9, 16, 59, 165, 21, 5, 0, 9999, 2016, -1, 0, 0],
-    [95, "The Sealed Gate Redoubt", 9, 18, 133, 164, 2, 2, 0, 9999, 2017, 9999, 2025, 9],
+    [95, "The Sealed Gate Redoubt", 9, 18, 133, 164, 2, 2, 0, 9999, 2017, 9999, 2026, 9],
     [96, "The Kept Flame Stockade", 9, 2, 127, 6, 12, 9, 0, 9999, 2018, -1, 0, 0],
-    [97, "The Hall of the Last Stand", 9, 2, 20, 20, 0, 6, 0, 9999, 2019, 9999, 2026, 7],
+    [97, "The Hall of the Last Stand", 9, 2, 20, 20, 0, 6, 0, 9999, 2019, 9999, 2027, 7],
     [98, "The Watchfire Stockade", 9, 7, 40, 40, 0, 7, 0, 9999, 2020, -1, 0, 0],
-    [99, "The Hall of the Silver Casket", 9, 5, 60, 60, 0, 8, 0, 9999, 2021, 9999, 2028, 7],
-    [100, "The Iron Gate Den", 9, 5, 111, 64, 9, 3, 0, 9999, 2024, -1, 0, 0],
-    [101, "The Den of the Last Stand", 9, 5, 130, 38, 10, 3, 0, 9999, 2026, -1, 0, 0],
+    [99, "The Hall of the Silver Casket", 9, 5, 60, 60, 0, 8, 0, 9999, 2021, 9999, 2030, 7],
+    [100, "The Hall of the Black Arrow", 9, 2, 80, 80, 0, 6, 0, 9999, 2022, -1, 0, 0],
+    [101, "The Iron Gate Den", 9, 5, 111, 64, 9, 3, 0, 9999, 2025, -1, 0, 0],
+    [102, "The Den of the Last Stand", 9, 5, 130, 38, 10, 3, 0, 9999, 2027, -1, 0, 0],
 ]
 race_relation = [
     [2, 5, 4978, -250, 1],
@@ -1462,11 +1465,12 @@ faction = [
     [24, "The Sworn Band of the Iron Gate", 3, 3, 0, 252, 92, 9999, 2014, -1, 0, 0, 1, 1],
     [25, "The Sworn Band of the Cold Col", 3, 9, 0, 247, 93, 9999, 2015, -1, 0, 0, 1, 2],
     [26, "The Knights of Gnugnank", 3, 5, 9, 253, 94, 9999, 2016, -1, 0, 0, 1, 3],
-    [27, "The Sworn Band of the Sealed Gate", 3, 2, 0, 249, 95, 9999, 2017, 9999, 2025, 3, 3, 4],
+    [27, "The Sworn Band of the Sealed Gate", 3, 2, 0, 249, 95, 9999, 2017, 9999, 2026, 3, 3, 4],
     [28, "The Chief's Blades of the Kept Flame", 3, 9, 0, 254, 96, 9999, 2018, -1, 0, 0, 1, 5],
     [29, "The Sworn of the Last Stand", 3, 6, 0, 174, 97, 9999, 2019, -1, 0, 0, 4, 1],
     [30, "The Sworn Band of the Watchfire", 3, 7, 0, 235, 98, 9999, 2020, -1, 0, 0, 5, 1],
-    [31, "The Sworn of the Silver Casket", 3, 8, 0, 189, 99, 9999, 2021, 9999, 2028, 3, 3, 5],
+    [31, "The Sworn of the Silver Casket", 3, 8, 0, 189, 99, 9999, 2021, 9999, 2030, 3, 3, 5],
+    [32, "The Sworn of the Black Arrow", 3, 6, 0, 96, 100, 9999, 2022, -1, 0, 0, 5, 6],
 ]
 artifact_kind = [
     [1, "axe", "Axe", "axe", 1, 40, 60, 100],
@@ -3468,8 +3472,8 @@ caused = 1
 region_use = 1
 settlement_use = 2
 salience = 60
-template = "{record?At the close of an age of wars, |}{charge?||where its people had held the pass, |hallowed by the favour of its god, |above the sealed deep, |to keep a treasure of the realm, }{founder} of {civilization} founded {order}{charge?|, sworn to the realm|, sworn to hold the pass|, sworn to |, sworn to keep the horror bound|, sworn to guard }{god:all}{artifact:all}{foe:against}, {telling?with its seat at|raising its hall at|and raised} {site}."
-roles = [["order", 7, 1, 1], ["founder", 6, 1, 1], ["civilization", 3, 1, 1], ["site", 9, 1, 1], ["god", 2, 0, 1], ["guarded", 9, 0, 1], ["artifact", 10, 0, 1], ["foe", 3, 0, 1]]
+template = "{record?At the close of an age of wars, |}{charge?||where its people had held the pass, |hallowed by the favour of its god, |above the sealed deep, |to keep a treasure of the realm, |}{founder} of {civilization} founded {order}{charge?|, sworn to the realm|, sworn to hold the pass|, sworn to |, sworn to keep the horror bound|, sworn to guard |, sworn to hunt what preys on the realm, having slain }{god:all}{artifact:all}{monster:all}{foe:against}, {telling?with its seat at|raising its hall at|and raised} {site}."
+roles = [["order", 7, 1, 1], ["founder", 6, 1, 1], ["civilization", 3, 1, 1], ["site", 9, 1, 1], ["god", 2, 0, 1], ["guarded", 9, 0, 1], ["artifact", 10, 0, 1], ["foe", 3, 0, 1], ["monster", 8, 0, 1]]
 values = ["charge", "fit", "record", "telling"]
 
 [[kind]]
@@ -24073,6 +24077,16 @@ causes = [1085]
 [[event]]
 id = 2022
 year = 9999
+kind = "order_founded"
+phase = 14
+region = 2
+parts = [["order", 32], ["founder", 96], ["civilization", 6], ["site", 100], ["monster", 22]]
+values = [6, 2, 0, 2]
+causes = [801]
+
+[[event]]
+id = 2023
+year = 9999
 kind = "order_fought"
 phase = 14
 region = 15
@@ -24081,7 +24095,7 @@ values = [1, 1, 1]
 causes = [1483]
 
 [[event]]
-id = 2023
+id = 2024
 year = 9999
 kind = "order_fought"
 phase = 14
@@ -24091,18 +24105,18 @@ values = [0, 0, 1]
 causes = [1714]
 
 [[event]]
-id = 2024
+id = 2025
 year = 9999
 kind = "order_seat_lost"
 phase = 14
 region = 15
 settlement = 3
-parts = [["order", 24], ["civilization", 3], ["former", 92], ["site", 100], ["taker", 2]]
+parts = [["order", 24], ["civilization", 3], ["former", 92], ["site", 101], ["taker", 2]]
 values = [1, 0, 2]
 causes = [1483]
 
 [[event]]
-id = 2025
+id = 2026
 year = 9999
 kind = "order_seat_lost"
 phase = 14
@@ -24113,17 +24127,27 @@ values = [0, 1, 2]
 causes = [1898]
 
 [[event]]
-id = 2026
+id = 2027
 year = 9999
 kind = "order_bereft"
 phase = 14
 region = 2
-parts = [["order", 29], ["civilization", 6], ["former", 97], ["host", 3], ["site", 101]]
+parts = [["order", 29], ["civilization", 6], ["former", 97], ["host", 3], ["site", 102]]
 values = [1, 2]
 causes = [1350]
 
 [[event]]
-id = 2027
+id = 2028
+year = 9999
+kind = "order_bereft"
+phase = 14
+region = 2
+parts = [["order", 32], ["civilization", 6], ["former", 100]]
+values = [0, 2]
+causes = [1350]
+
+[[event]]
+id = 2029
 year = 9999
 kind = "order_bereft"
 phase = 14
@@ -24133,7 +24157,7 @@ values = [0, 1]
 causes = [1747]
 
 [[event]]
-id = 2028
+id = 2030
 year = 9999
 kind = "order_bereft"
 phase = 14
@@ -24143,7 +24167,7 @@ values = [2, 0]
 causes = [1435]
 
 [[event]]
-id = 2029
+id = 2031
 year = 9999
 kind = "order_chapter"
 phase = 14

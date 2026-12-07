@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Reference of FA-04 "Knightly orders" (docs/specs/fa-04-knightly-orders.md r1, generator 0.39.0, schema 19, history
-report format v20), written by the test writer from the spec alone, without the engineer's branch.
+"""Reference of FA-04 "Knightly orders" (docs/specs/fa-04-knightly-orders.md r2, generator 0.39.0, schema 19, history
+report format v20), written by the test writer from the spec alone, without the engineer's branch. r2 adds the sixth
+charge, 6 `hunt` (a monster slain by the realm's hero or champion, kind 88; readings R-T22 to R-T28 of the notes' section
+"Hunt charge (r2)").
 
 What it holds (section numbers of the spec in the comments; readings R-T1 ... in docs/reviews/fa-04-tests-notes.md):
   - the constants of 11.1 (streams 153 to 158), 12.1 (kinds 136 to 141), 12.2 (templates, salience, summary flags),
@@ -51,7 +53,7 @@ SCHEMA = 19
 HEADER = "# worldgen history v20"
 GOLDEN = os.path.join(REPO, "worldgen", "tests", "golden", "fa-04-orders.txt")
 DATA_DIR = os.path.join(REPO, "worldgen", "tests", "data", "orders")
-GOD, CIV, SETTLEMENT, FIGURE, FACTION, SITE, ARTIFACT = 2, 3, 4, 6, 7, 9, 10
+GOD, CIV, SETTLEMENT, FIGURE, FACTION, MONSTER, SITE, ARTIFACT = 2, 3, 4, 6, 7, 8, 9, 10
 ORDER_KIND, SEAT_KIND = 3, 9                       # faction.kind 3, site.kind 9 (13.1)
 SERVING, DISBANDED, EXILE, WATCH = 1, 3, 4, 5      # faction.status (6.4)
 ENDING_DISBANDED = 3                               # faction.ending 3
@@ -67,11 +69,12 @@ STREAMS = ("hist.orders.found", "hist.orders.name", "hist.orders.seat_name", "hi
            "hist.orders.chapter")
 STREAM_COUNT = 158
 KIND_COUNT = 141
-CHARGES = ("border", "pass", "holy", "horror", "relic")      # ch 1 to 5 (2.1)
+CHARGES = ("border", "pass", "holy", "horror", "relic", "hunt")   # ch 1 to 6 (2.1; 6 hunt from r2)
+HUNT = 6
 FITS = ("ruler", "hero", "champion")                         # fit 0 to 2 (2.2)
 FIT_WORDS = ("a ruler", "a hero", "a champion")              # 14.1 item 2
 STATE_WORDS = {SERVING: "serving", EXILE: "in exile", WATCH: "keeping watch", DISBANDED: "disbanded"}
-OATH_TYPE = {1: CIV, 2: SITE, 3: GOD, 4: SITE, 5: ARTIFACT}  # 2.1: the `sworn` row's b type by charge
+OATH_TYPE = {1: CIV, 2: SITE, 3: GOD, 4: SITE, 5: ARTIFACT, 6: CIV}  # 2.1: the `sworn` row's b type by charge
 TAG = {CIV: "c", SITE: "si", GOD: "g", ARTIFACT: "ar"}
 BATTLE_KEYS = ("battle", "battle_at_pass", "allied_battle", "battle_led")   # 1 "Battle"
 END_KEYS = ("peace", "truce", "war_won")                                    # 3.3: a great war's ending
@@ -80,8 +83,8 @@ END_KEYS = ("peace", "truce", "war_won")                                    # 3.
 KINDS = (
     (136, "order_founded", 1, 2, (("order", FACTION, 1, 1), ("founder", FIGURE, 1, 1), ("civilization", CIV, 1, 1),
                                   ("site", SITE, 1, 1), ("god", GOD, 0, 1), ("guarded", SITE, 0, 1),
-                                  ("artifact", ARTIFACT, 0, 1), ("foe", CIV, 0, 1)),
-     (("charge", 1, 5), ("fit", 0, 2), ("record", 0, 1), ("telling", 0, 2))),
+                                  ("artifact", ARTIFACT, 0, 1), ("foe", CIV, 0, 1), ("monster", MONSTER, 0, 1)),
+     (("charge", 1, 6), ("fit", 0, 2), ("record", 0, 1), ("telling", 0, 2))),
     (137, "order_fought", 1, 0, (("order", FACTION, 1, 1), ("civilization", CIV, 1, 1), ("enemy", CIV, 1, 1),
                                  ("master", FIGURE, 0, 1)),
      (("won", 0, 1), ("at_seat", 0, 1), ("telling", 0, 2))),
@@ -125,15 +128,16 @@ TEMPLATES_SPEC = dict(TEMPLATES)
 TEMPLATES_O_R7 = dict(TEMPLATES)
 # Lead ruling L-O4 (FA-04 integration): roles stand outside choice words (the engineer's form); no names glued, no
 # founder named twice, one opening clause, no capital mid-sentence, and 139's watch names the seat.
-TEMPLATES_O_R7[136] = '{record?At the close of an age of wars, |}{charge?||where its people had held the pass, |hallowed by the favour of its god, |above the sealed deep, |to keep a treasure of the realm, }{founder} of {civilization} founded {order}{charge?|, sworn to the realm|, sworn to hold the pass|, sworn to |, sworn to keep the horror bound|, sworn to guard }{god:all}{artifact:all}{foe:against}, {telling?with its seat at|raising its hall at|and raised} {site}.'
+TEMPLATES_O_R7[136] = '{record?At the close of an age of wars, |}{charge?||where its people had held the pass, |hallowed by the favour of its god, |above the sealed deep, |to keep a treasure of the realm, |}{founder} of {civilization} founded {order}{charge?|, sworn to the realm|, sworn to hold the pass|, sworn to |, sworn to keep the horror bound|, sworn to guard |, sworn to hunt what preys on the realm, having slain }{god:all}{artifact:all}{monster:all}{foe:against}, {telling?with its seat at|raising its hall at|and raised} {site}.'   # r2: a seventh word in both charge choices and {monster:all}
 TEMPLATES_O_R7[137] = '{order} {won?fought beside|stood in vain with} {civilization} against {enemy}{master:under}{at_seat?, beneath the walls of its seat|}.'
 TEMPLATES_O_R7[138] = '{order} lost {former}{how? to ruin| to the enemy| with its land}{outcome?, and was disbanded|, and raised a new seat at }{site:all}.'
 TEMPLATES_O_R7[139] = 'When {civilization} fell, {order} {outcome?kept its watch at|left|was disbanded at} {former}{outcome?| for exile with |}{host:all}.'
 TEMPLATES = TEMPLATES_O_R7
+TEMPLATES_SPEC[136] = TEMPLATES_O_R7[136]   # r2: 12.2 prints the templates as built (L-O4) with charge 6
 # 12.2: the choice counts and placeholders a template of each kind must hold (the structure; the words are taste)
-STRUCTURE = {136: (("record", 2), ("charge", 6), ("telling", 3)), 137: (("won", 2), ("at_seat", 2)),
+STRUCTURE = {136: (("record", 2), ("charge", 7), ("telling", 3)), 137: (("won", 2), ("at_seat", 2)),
              138: (("how", 3), ("outcome", 2)), 139: (("outcome", 3),), 140: (("fit", 2),), 141: (("telling", 3),)}
-PLACEHOLDERS = {136: ("{founder}", "{civilization}", "{order}", "{site}", "{god:all}", "{artifact:all}"),
+PLACEHOLDERS = {136: ("{founder}", "{civilization}", "{order}", "{site}", "{god:all}", "{artifact:all}", "{monster:all}"),
                 137: ("{order}", "{civilization}", "{enemy}", "{master:under}"),
                 138: ("{order}", "{former}", "{site:all}"), 139: ("{civilization}", "{order}", "{former}", "{host:all}"),
                 140: ("{figure}", "{order}", "{@causes:"), 141: ("{order}", "{settlement}", "{civilization}", "{god}")}
@@ -155,6 +159,8 @@ EMBLEMS = {
                "Stone Ward", "Barred Deep", "Silent Lock", "Ninth Bolt", "Long Vigil"),
     "relic": ("Kept Flame", "Golden Key", "Hidden Crown", "Silver Casket", "Holy Relic", "Ancient Oath", "Sleeping King",
               "Guarded Hoard", "Bright Gem", "First Blade", "Old Charter", "Faithful Hand"),
+    "hunt": ("Hunting Horn", "Black Arrow", "Slain Wyrm", "Broken Fang", "Red Spear", "Silver Boar", "Grey Falcon",
+             "Long Bow", "Watchful Hound", "Iron Snare", "Burning Lair", "Wolfsbane"),
 }
 CULTURE_FORMS = {
     "human": dict(order_forms=("The Order of the {emblem}", "The Knights of the {emblem}",
@@ -189,19 +195,20 @@ FIELDS = (
     ("enabled", "int", 0, 1, 1, 0),
     ("open_permille", "int", 0, 1000, 200, 0),
     ("close_permille", "int", 0, 1000, 800, 1000),
-    ("great_war_battles", "int", 1, 1000, 4, 1),
-    ("great_war_years", "int", 1, 10000, 25, 1),
-    ("found_permille", "rec", 0, 1000, dict(border=120, **{"pass": 60}, holy=60, horror=600, relic=250),
+    ("great_war_battles", "int", 1, 1000, 3, 1),
+    ("great_war_years", "int", 1, 10000, 40, 1),
+    ("found_permille", "rec", 0, 1000, dict(border=450, **{"pass": 1000}, holy=400, horror=1000, relic=600, hunt=900),
      dict.fromkeys(CHARGES, 0)),
-    ("founders", "founders", 1, 3, dict(border=["ruler"], **{"pass": ["hero", "ruler"]}, holy=["champion", "hero", "ruler"],
-                                        horror=["hero", "ruler"], relic=["ruler", "champion"]),
-     {c: ["ruler"] for c in CHARGES}),
+    ("founders", "founders", 1, 3, dict(border=["hero", "champion", "ruler"], **{"pass": ["hero", "ruler"]},
+                                        holy=["champion", "hero", "ruler"], horror=["hero", "ruler"],
+                                        relic=["hero", "champion", "ruler"], hunt=["hero", "champion"]),
+     dict({c: ["ruler"] for c in CHARGES}, hunt=["hero"])),
     ("realm_orders_max", "int", 1, 8, 2, 1),
     ("world_orders_max", "int", 1, 64, 12, 1),
     ("seat_spacing", "int", 0, 200, 30, 0),
-    ("fate", "fate", 0, 1000, dict(watch=400, exile=400, end=200), dict(watch=0, exile=0, end=1000)),
+    ("fate", "fate", 0, 1000, dict(watch=600, exile=300, end=100), dict(watch=0, exile=0, end=1000)),
     ("master_permille", "int", 0, 1000, 100, 0),
-    ("chapter_permille", "int", 0, 1000, 10, 0),
+    ("chapter_permille", "int", 0, 1000, 5, 0),
     ("chapter_max", "int", 0, 16, 3, 0),
     ("emblems", "emblems", 4, 32, {c: list(EMBLEMS[c]) for c in CHARGES}, None),
     ("default_forms", "forms", 1, 9, list(DEFAULT_FORMS), None),
@@ -291,7 +298,7 @@ def tuning_messages(t):
     for c in CHARGES:
         seen = set()
         for w in t.get("founders", {}).get(c, []):
-            if w not in FITS or w in seen:
+            if w not in FITS or w in seen or (c == "hunt" and w == "ruler"):   # 11.3 r2: no ruler founds a hunt order
                 out.append("orders founders %s word %s is unknown" % (c, w))
             seen.add(w)
     for f in list(t.get("default_forms", [])) + list(t.get("default_seat_forms", [])):
@@ -537,6 +544,25 @@ def pick_plain(attempts, place, registry):
     return "", ""
 
 
+def hunt_founder(words, H, realm_hero, champion, alive, status, corrupted, master):
+    """2.2 "Charge 6" (r2): the fit of the slayer H as the hunt order's founder, None when H founds nothing. H is a fit 1
+    candidate when `hero` is in founders.hunt and H is the realm's hero, a fit 2 candidate when `champion` is in it and
+    H is its champion; either way H must be alive, of status 1, not corrupted and master of no order not ended. The
+    words are tried in list order (a figure is one of the two at most, so the order only matters for a bad tuning)."""
+    if not H:
+        return None
+    for word in words:
+        if word == "hero" and H == realm_hero:
+            fit = 1
+        elif word == "champion" and H == champion:
+            fit = 2
+        else:
+            continue
+        if alive and status == 1 and not corrupted and not master:
+            return fit
+    return None
+
+
 def summary_pins_of(events):
     """12.2: P_O over [(id, key, fit, outcome)] ascending: every 139, then every 136 with fit 1 or 2, then every 138
     with outcome 1, each added while |P_O| < 6."""
@@ -712,9 +738,22 @@ class Orders:
             return 0
         return f
 
-    def founder_of(self, ch, c):
-        """2.2: (fit, figure or 0 for an unrecorded reign) of the first candidate of founders(ch); None none."""
+    def hunt_cand(self, c, H):
+        """2.2 "Charge 6": (fit, H) when the slayer H founds the hunt order of c at this pass; None none."""
         fv = self.w.figures
+        if not H or not fv.figure_exists(H):
+            return None
+        x = fv.fig(H)
+        fit = hunt_founder(self.t["founders"]["hunt"], H, fv.hero.get(c, 0), fv.champion_of(c), fv.brief(H)["alive"],
+                           x["status"], bool(x.get("corrupted")), self.is_master(H))
+        return None if fit is None else (fit, H)
+
+    def founder_of(self, ch, c, en=None):
+        """2.2: (fit, figure or 0 for an unrecorded reign) of the first candidate of founders(ch); None none. Charge 6:
+        the entry's slayer only."""
+        fv = self.w.figures
+        if ch == HUNT:
+            return self.hunt_cand(c, en["hero"])
         for word in self.t["founders"][CHARGES[ch - 1]]:
             if word == "ruler":
                 L = fv.lines.get(c)
@@ -802,6 +841,9 @@ class Orders:
             elif k in ("deep_sealed", "warren_sealed"):
                 occ.append(dict(e=e, c=self.one(ev, "civilization"), ch=4, lair=self.one(ev, "lair"),
                                 stl=ev["settlement"]))
+            elif k == "monster_slain_by_hero":   # 4.1 r2: ch 6, the realm is the slayer's
+                occ.append(dict(e=e, c=self.one(ev, "slayer"), ch=HUNT, hero=self.one(ev, "hero"),
+                                monster=self.one(ev, "monster")))
             elif k == "artifact_made" and w.artifacts is not None:
                 a = self.one(ev, "artifact")
                 if 1 <= a <= len(w.artifacts.arts) and w.artifacts.cls(w.artifacts.arts[a - 1]) in (3, 4):
@@ -1164,7 +1206,7 @@ class Orders:
                 continue
             if ch == 5 and any(x["target"] == (ARTIFACT, en["artifact"]) for x in self.o.values()):
                 continue
-            F = self.founder_of(ch, c)
+            F = self.founder_of(ch, c, en)
             if F is None:
                 continue
             P = self.place(en, c)
@@ -1225,6 +1267,8 @@ class Orders:
             ps.append(("artifact", ARTIFACT, en["artifact"]))
         if ch == 1 and en.get("foe"):
             ps.append(("foe", CIV, en["foe"]))
+        if ch == HUNT:
+            ps.append(("monster", MONSTER, en["monster"]))
         e = w.append("order_founded", region=P["region"], settlement=P["settlement"], participants=tuple(ps),
                      values=(ch, fit, record, telling_founded(o)), causes=(en["e"],))
         x["event"] = x["latest"] = e
@@ -1237,7 +1281,7 @@ class Orders:
         entry["row"] = self.row(o)
         pan.cults.append(entry)
         target = {1: (CIV, c), 2: (SITE, h), 3: (GOD, god), 4: (SITE, en.get("lair", 0)),
-                  5: (ARTIFACT, en.get("artifact", 0))}[ch]
+                  5: (ARTIFACT, en.get("artifact", 0)), 6: (CIV, c)}[ch]
         x["target"] = target
         w.open_rel((FACTION, o, target[0], target[1], "sworn"), e)
         w.open_rel((FACTION, o, CIV, c, "serves"), e)
@@ -1406,7 +1450,7 @@ def reader_problems(w, first=False):
     oath = {}
     for o, f in sorted(w.orders.items()):
         sub, god, fd, seat, fy, fe = f[13], f[4], f[5], f[6], f[7], f[8]
-        ok = 1 <= sub <= 5 and (god != 0) == (sub == 3) and w.key(fe) == "order_founded" and \
+        ok = 1 <= sub <= 6 and (god != 0) == (sub == 3) and w.key(fe) == "order_founded" and \
             w.one(fe, "order") == o and w.year(fe) == fy and w.val(fe, "charge") == sub and \
             w.one(fe, "founder") == fd and seat in w.seats and w.seats[seat][10] == fe
         if not ok:
@@ -1439,7 +1483,8 @@ def reader_problems(w, first=False):
         if ok:
             fe = f[8]
             want = {1: (CIV, w.one(fe, "civilization")), 2: (SITE, w.one(fe, "site")), 3: (GOD, w.one(fe, "god")),
-                    4: (SITE, w.one(fe, "guarded")), 5: (ARTIFACT, w.one(fe, "artifact"))}.get(f[13])
+                    4: (SITE, w.one(fe, "guarded")), 5: (ARTIFACT, w.one(fe, "artifact")),
+                    6: (CIV, w.one(fe, "civilization"))}.get(f[13])
             ok = q[7] == fe and (q[2], q[3]) == want and (q[8] == 0 or q[8] == f[10])
         if not ok:
             out.append(rel_at(q) + "sworn row of fa%d does not fit its oath" % o)
@@ -1517,7 +1562,12 @@ def reader_problems(w, first=False):
         role = {0: 1, 1: 4, 2: 6}.get(fit)
         ok = fr is not None and fr[3] == role and fr[6] == c and \
             (w.one(e, "god") != 0) == (ch == 3) and (w.one(e, "artifact") != 0) == (ch == 5) and \
+            (w.one(e, "monster") != 0) == (ch == HUNT) and \
             (w.one(e, "foe") == 0 or ch == 1) and len(w.cause_list(e)) == 1
+        if ok and ch == HUNT:   # r2: fit 1 or 2; the cause a 88 of this hero, realm and monster
+            x = w.cause_list(e)[0]
+            ok = fit in (1, 2) and w.key(x) == "monster_slain_by_hero" and w.one(x, "hero") == fd and \
+                w.one(x, "slayer") == c and w.one(x, "monster") == w.one(e, "monster")
         if not ok:
             out.append(ev_at(e) + "order_founded e%d and its order disagree" % e)
             if done():
@@ -1686,6 +1736,7 @@ def violations(w, t):
                 out.append("5: fa%d holds %d open seats in %d" % (o, n, y))
         if f[12] == WATCH and not any(s[13] == 0 for s in opened):
             out.append("7: fa%d keeps watch with no open seat" % o)
+    out += hunt_violations(w, yo)
     wild = sorted((s[0], s[4], s[5], s[9], s[11]) for s in w.seats.values() if s[6] == 0)
     for i, a in enumerate(wild):
         for b in wild[:i]:
@@ -1708,6 +1759,46 @@ def violations(w, t):
     for nm, who in sorted(names.items()):
         if len(who) > 1:
             out.append("11: %r named %s" % (nm, who))
+    return out
+
+
+def hunt_violations(w, yo):
+    """16 item 16 (r2) on rows: every 136 of charge 6 has fit 1 or 2 and cites exactly one 88 of year >= Y_open whose
+    slayer, hero and monster are its civilization, founder and monster; the founder was alive at the 136 (no death
+    before it: `died` NULL or later, or the same year with a later death event), of status 1 (no `exiled` or
+    `bearer_corrupted` naming it before the 136; reading R-T25), uncorrupted, and master of no order not ended (no other
+    order's latest 136 or 140 before the 136 names it while that order has not ended by then); its sworn row's b is
+    its civilization."""
+    out = []
+    for e in w.of("order_founded"):
+        if w.val(e, "charge") != HUNT:
+            continue
+        o, fd, c, m = w.one(e, "order"), w.one(e, "founder"), w.one(e, "civilization"), w.one(e, "monster")
+        y = w.year(e)
+        cs = w.cause_list(e)
+        x = cs[0] if len(cs) == 1 else 0
+        if w.val(e, "fit") not in (1, 2):
+            out.append("16: e%d (hunt) has fit %d" % (e, w.val(e, "fit")))
+        if not x or w.key(x) != "monster_slain_by_hero" or w.year(x) < yo or w.one(x, "slayer") != c or \
+                w.one(x, "hero") != fd or w.one(x, "monster") != m:
+            out.append("16: e%d (hunt) does not cite its slaying" % e)
+        fr = w.fig.get(fd)
+        if fr is None or (fr[10] is not None and (fr[10] < y or (fr[10] == y and 0 < (fr[11] or 0) < e))):
+            out.append("16: e%d (hunt) founder f%d was not alive" % (e, fd))
+        for k in ("exiled", "bearer_corrupted"):
+            if any(q < e and w.one(q, "figure") == fd for q in w.of(k)):
+                out.append("16: e%d (hunt) founder f%d was %s before it" % (e, fd, k))
+        for o2, f2 in w.orders.items():
+            if o2 == o or f2[8] > e or (f2[10] and f2[10] < e):
+                continue
+            ms = [q for q in w.of("order_founded", "order_master") if q < e and w.one(q, "order") == o2]
+            if ms:
+                q = max(ms)
+                if (w.one(q, "founder") if w.key(q) == "order_founded" else w.one(q, "figure")) == fd:
+                    out.append("16: e%d (hunt) founder f%d is master of fa%d" % (e, fd, o2))
+        sw = w.order_rows("sworn", o)
+        if len(sw) != 1 or (sw[0][2], sw[0][3]) != (CIV, c):
+            out.append("16: fa%d (hunt) is not sworn to c%d" % (o, c))
     return out
 
 
@@ -1760,7 +1851,7 @@ def draw_problems(w, t, seed=None):
 def stats_of_tables(w):
     """14.1 item 7 from rows."""
     f136 = w.of("order_founded")
-    by_ch = [sum(1 for e in f136 if w.val(e, "charge") == c) for c in range(1, 6)]
+    by_ch = [sum(1 for e in f136 if w.val(e, "charge") == c) for c in range(1, len(CHARGES) + 1)]
     by_fit = [sum(1 for e in f136 if w.val(e, "fit") == f) for f in range(3)]
     st = [sum(1 for f in w.orders.values() if f[12] == s) for s in (SERVING, EXILE, WATCH, DISBANDED)]
     b = w.of("order_bereft")
@@ -1876,15 +1967,15 @@ def realm_orders_line(w, c):
     cv = w.civ[c]
     y = w.end if cv[8] is None else cv[8] - 1
     serving = sorted(o for o in w.orders if w.serves_at(o, y) == c)
-    sworn = sorted(o for o in w.orders if w.orders[o][13] == 1 and
+    sworn = sorted(o for o in w.orders if w.orders[o][13] in (1, HUNT) and   # r2: charges 1 and 6
                    any(q[2] == CIV and q[3] == c for q in w.order_rows("sworn", o)) and
                    w.orders[o][12] in (EXILE, WATCH))
     if not serving and not sworn:
         return None
     ln = "  orders:" + "".join((" " if i == 0 else ", ") + "fa%d %s (%s)" % (o, w.orders[o][1], CHARGES[w.orders[o][13] - 1])
                               for i, o in enumerate(serving))
-    if sworn:   # R-T15: with no order serving, the line is `  orders: sworn to it: ...`
-        ln += " sworn to it: " + ", ".join("fa%d %s (%s)" % (o, w.orders[o][1], STATE_WORDS[w.orders[o][12]])
+    if sworn:   # R-T15: with no order serving, the line is `  orders: sworn to it: ...`; else `; sworn to it:` (R-T26)
+        ln += ("; " if serving else " ") + "sworn to it: " + ", ".join("fa%d %s (%s)" % (o, w.orders[o][1], STATE_WORDS[w.orders[o][12]])
                                            for o in sworn)
     return ln
 
@@ -1968,7 +2059,8 @@ def vectors():
                                          (7, ("The {emblem}",), ("Grey Tower",), "Harl", ""),
                                          (8, ("The {emblem}",), ("Grey Tower",), "Harl", ""),
                                          (9, DEFAULT_HOLY_FORMS, ("Open Hand",), "Esk", "Aumar"),
-                                         (10, ("The {emblem} of the {emblem}",), ("Grey Tower",), "Harl", "")):
+                                         (10, ("The {emblem} of the {emblem}",), ("Grey Tower",), "Harl", ""),
+                                         (11, DEFAULT_FORMS, EMBLEMS["hunt"], "Harl", "")):   # r2: emblems.hunt
         att = []
         for tt in range(16):
             form = form_set[f3.D(VEC_SEED, "hist.orders.name", 4000, o, tt, 0) % len(form_set)]
@@ -1988,8 +2080,23 @@ def vectors():
                  dict(default_forms=["The Order"]), dict(default_seat_forms=["Keep"]),
                  dict(default_holy_forms=["The Order of the {emblem}"]), dict(fate=dict(watch=1, exile=1, end=0)),
                  dict(enabled=0, fate=dict(watch=1, exile=1, end=0)), dict(realm_orders_max=9),
-                 dict(seat_spacing=-1)):
+                 dict(seat_spacing=-1),
+                 # r2: founders.hunt refuses `ruler` and a repeated word; found_permille and founders need `hunt`
+                 dict(founders=dict(t["founders"], hunt=["ruler"])),
+                 dict(founders=dict(t["founders"], hunt=["hero", "champion", "ruler"])),
+                 dict(founders=dict(t["founders"], hunt=["hero", "hero"])),
+                 dict(founders=dict(t["founders"], hunt=[])),
+                 dict(found_permille={k: x for k, x in t["found_permille"].items() if k != "hunt"})):
         v["tuning_messages"].append("%s -> %s" % (sorted(edit), " | ".join(tuning_messages(dict(t, **edit)))))
+    v["hunt_founder"] = []   # 2.2 "Charge 6" (r2)
+    for words in (["hero", "champion"], ["champion", "hero"], ["hero"], ["champion"]):
+        for H, rh, chp, alive, status, corr, master in ((7, 7, 0, 1, 1, 0, 0), (7, 0, 7, 1, 1, 0, 0),
+                                                        (7, 7, 0, 0, 1, 0, 0), (7, 0, 7, 1, 2, 0, 0),
+                                                        (7, 7, 0, 1, 1, 1, 0), (7, 0, 7, 1, 1, 0, 1),
+                                                        (7, 3, 5, 1, 1, 0, 0), (0, 0, 0, 1, 1, 0, 0)):
+            fit = hunt_founder(words, H, rh, chp, bool(alive), status, bool(corr), bool(master))
+            v["hunt_founder"].append("%s %d %d %d %d %d %d %d -> %s" % (",".join(words), H, rh, chp, alive, status, corr,
+                                                                       master, "-" if fit is None else fit))
     v["culture_messages"] = [" | ".join(culture_messages({"human": dict(order_forms=["The Knights"]),
                                                           "elven": dict(order_holy_forms=["The Wardens"],
                                                                         order_seat_forms=["{place} Watch"])}))]
@@ -2182,6 +2289,38 @@ def hand_res():
     return res
 
 
+def hand_res_hunt():
+    """hand_res with a hunt order (r2): the hero f2 of c1 slays the monster m1 (e8, kind 88, 1350) and founds fa2 (e9,
+    charge 6, fit 1, a wild seat si2, sworn to c1), disbanded when c1 falls (e10, a 139 with outcome 2)."""
+    res = hand_res()
+    kinds = res["event_kind"]
+    kinds[87] = (88, "monster_slain_by_hero", 1, 1, 1, 0)
+    for i, (r, t) in enumerate((("monster", MONSTER), ("slayer", CIV), ("hero", FIGURE))):
+        res["event_kind_role"].append((88, i + 1, r, t, 1, 1))
+    roles, values = res["event_kind_role"], res["event_kind_value"]
+
+    def add(eid, kid, year, ps, vs=(), cs=(), region=1, settlement=0):
+        res["event"].append((eid, year, year, kid, 1, region, settlement, 50))
+        seqs = {r[2]: r[1] for r in roles if r[0] == kid}
+        for i, (r, t, x) in enumerate(ps):
+            res["event_participant"].append((eid, i + 1, seqs[r], t, x))
+        vseq = {v[2]: v[1] for v in values if v[0] == kid}
+        for k, x in vs:
+            res["event_value"].append((eid, vseq[k], x))
+        for c in cs:
+            res["event_cause"].append((eid, c))
+    add(8, 88, 1350, (("monster", MONSTER, 1), ("slayer", CIV, 1), ("hero", FIGURE, 2)), cs=(4,))
+    add(9, 136, 1350, (("order", FACTION, 2), ("founder", FIGURE, 2), ("civilization", CIV, 1), ("site", SITE, 2),
+                       ("monster", MONSTER, 1)), (("charge", 6), ("fit", 1), ("record", 0), ("telling", 2)), (8,))
+    add(10, 139, 1400, (("order", FACTION, 2), ("civilization", CIV, 1), ("former", SITE, 2)),
+        (("outcome", 2), ("telling", 0)), (6,))
+    res["site"].append((2, "The Hall of the Black Arrow", 9, 1, 50, 50, 0, 1, 0, 1350, 9, 1400, 10, 7))
+    res["figure"].append((2, "Ulric", "", 4, 1, 1, 1, 1320, 1340, 1, None, 0, 0, 0, 1, 1, 0, 0, 0))
+    res["faction"].append((2, "The Order of the Black Arrow", 3, 1, 0, 2, 2, 1350, 9, 1400, 10, 3, 3, 6))
+    res["relation"] += [(FACTION, 2, CIV, 1, "serves", 1350, 1400, 9, 10), (FACTION, 2, CIV, 1, "sworn", 1350, 1400, 9, 10)]
+    return res
+
+
 def corrupt(res, table, i, col, value):
     import copy
     r = copy.deepcopy(res)
@@ -2253,6 +2392,50 @@ def self_test():
     c.eq("hand world stats", stats_of_tables(w)[0], ("orders_founded", "1"))
     c.eq("hand world block", orders_block(w, "summary")[2][:41], "  fa1 The Order of the Grey Tower (border")
     c.eq("hand world pins", summary_pins(w), [7])
+    # r2: the hunt charge
+    c.eq("2.2 ch 6 hero", hunt_founder(["hero", "champion"], 7, 7, 0, True, 1, False, False), 1)
+    c.eq("2.2 ch 6 champion", hunt_founder(["hero", "champion"], 7, 0, 7, True, 1, False, False), 2)
+    c.eq("2.2 ch 6 champion not listed", hunt_founder(["hero"], 7, 0, 7, True, 1, False, False), None)
+    c.eq("2.2 ch 6 dead", hunt_founder(["hero", "champion"], 7, 7, 0, False, 1, False, False), None)
+    c.eq("2.2 ch 6 exiled", hunt_founder(["hero", "champion"], 7, 7, 0, True, 2, False, False), None)
+    c.eq("2.2 ch 6 corrupted", hunt_founder(["hero", "champion"], 7, 7, 0, True, 1, True, False), None)
+    c.eq("2.2 ch 6 a master", hunt_founder(["hero", "champion"], 7, 0, 7, True, 1, False, True), None)
+    c.eq("2.2 ch 6 neither hero nor champion", hunt_founder(["hero", "champion"], 7, 3, 5, True, 1, False, False), None)
+    c.eq("orders_founder hunt ruler", tuning_messages(dict(t, founders=dict(t["founders"], hunt=["ruler"]))),
+         ["orders founders hunt word ruler is unknown"])
+    c.eq("found_permille lacks hunt", tuning_messages(dict(t, found_permille=dict(border=1, **{"pass": 1}, holy=1,
+                                                                                     horror=1, relic=1))),
+         ["history.orders found_permille lacks hunt"])
+    c.eq("12.2 charge choices hold seven words", TEMPLATES[136].count("|, sworn to") + 1, 7)
+    hres = hand_res_hunt()
+    hw = Rows(hres)
+    c.eq("hunt hand world passes O1 to O13", reader_problems(hw), [])
+    c.eq("hunt hand world invariant 16", hunt_violations(hw, 0), [])
+    c.eq("hunt hand world stats", stats_of_tables(hw)[1], ("orders_by_charge", "1/0/0/0/0/1"))
+    c.eq("O1 subkind 7", reader_problems(Rows(corrupt(hres, "faction", 1, 13, 7)), True),
+         ["corrupt table 'faction': row 2: order fa2 columns do not fit its founding"])
+    c.eq("O3 hunt sworn b", reader_problems(Rows(corrupt(hres, "relation", 3, 3, 2)), True),
+         ["corrupt table 'relation': row (7, 2, 3, 2, sworn, 1350): sworn row of fa2 does not fit its oath"])
+    ip = next(i for i, q in enumerate(hres["event_value"]) if q[0] == 9 and q[1] == 2)
+    c.eq("O7 hunt fit 0", reader_problems(Rows(corrupt(hres, "event_value", ip, 2, 0)), True),
+         ["corrupt table 'event': row 9: order_founded e9 and its order disagree"])
+    import copy
+    nm = copy.deepcopy(hres)
+    nm["event_participant"] = [q for q in nm["event_participant"] if not (q[0] == 9 and q[2] == 9)]
+    c.eq("O7 hunt without monster", reader_problems(Rows(nm), True),
+         ["corrupt table 'event': row 9: order_founded e9 and its order disagree"])
+    ic = next(i for i, q in enumerate(hres["event_cause"]) if q[0] == 9)
+    c.eq("O7 hunt citing a battle", reader_problems(Rows(corrupt(hres, "event_cause", ic, 1, 4)), True),
+         ["corrupt table 'event': row 9: order_founded e9 and its order disagree"])
+    im = next(i for i, q in enumerate(hres["event_participant"]) if q[0] == 8 and q[2] == 3)
+    c.eq("O7 hunt citing another hero's slaying", reader_problems(Rows(corrupt(hres, "event_participant", im, 4, 1)),
+                                                                  True),
+         ["corrupt table 'event': row 9: order_founded e9 and its order disagree"])
+    c.eq("16 hunt slaying before Y_open", hunt_violations(Rows(dict(hres, event=hres["event"])), 1400),
+         ["16: e9 (hunt) does not cite its slaying"])
+    c.eq("14.1 item 3 sworn to it: charge 6", realm_orders_line(Rows(corrupt(hand_res_hunt(), "faction", 1, 12, 5)), 1),
+         "  orders: fa1 The Order of the Grey Tower (border), fa2 The Order of the Black Arrow (hunt); sworn to it: fa2 The "
+         "Order of the Black Arrow (keeping watch)")   # R-T27: an ended realm's line is read at its last year
     v = vectors()
     c.eq("vectors nonempty", all(v.values()), True)
     print("fa_04_orders_reference self-test: %d checks, %d failures" % (c.n, c.bad))
@@ -2360,6 +2543,28 @@ def cmd_i0(argv):
     return 1 if bad else 0
 
 
+def add_hunt_039(path):
+    """R-T24: an r1 history/orders.toml (game/data at the FA-04 integration, before the engineer's r2 change) with 11.3
+    r2's hunt fields added: found_permille.hunt 900 (interim), founders.hunt and emblems.hunt (11.5). Unchanged when
+    found_permille already holds `hunt`."""
+    t = shipped()
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    m = re.search(r"^found_permille = \{[^}\n]*\}", text, re.M)
+    if m is None or "hunt" in m.group(0):
+        return False
+    text = text[:m.end() - 1].rstrip() + ", hunt = %d }" % t["found_permille"]["hunt"] + text[m.end():]
+    for table, value in (("founders", t["founders"]["hunt"]), ("emblems", t["emblems"]["hunt"])):
+        head = "[history.orders.%s]\n" % table
+        i = text.index(head) + len(head)
+        j = text.find("\n[", i)
+        rest = "" if j < 0 else "\n" + text[j:].lstrip("\n")
+        text = text[:len(text) if j < 0 else j].rstrip("\n") + "\nhunt = %s\n" % _tv(list(value)) + rest
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    return True
+
+
 def write_root_039(src, dst):
     """A copy of the data root `src` at `dst` with 11.3's history/orders.toml (shipped values), 11.5's culture forms
     and 12.2's report rows: the verification root of `selfcheck` while game/data is 0.38.0's."""
@@ -2367,8 +2572,10 @@ def write_root_039(src, dst):
     if os.path.exists(dst):
         shutil.rmtree(dst)
     shutil.copytree(src, dst)
-    if os.path.exists(os.path.join(src, "history", "orders.toml")):
-        return dst   # already a 0.39.0 root (game/data after the FA-04 integration): copied as it is
+    op = os.path.join(dst, "history", "orders.toml")
+    if os.path.exists(op):
+        add_hunt_039(op)   # r2: a root of r1 (no `hunt`) gains 11.3's hunt fields; an r2 root is copied as it is
+        return dst
     t = shipped()
     with open(os.path.join(dst, "history", "orders.toml"), "w", encoding="ascii", newline="\n") as f:
         f.write("# FA-04 verification root (fa_04_orders_reference.py root-039): 11.3's shipped values\n"

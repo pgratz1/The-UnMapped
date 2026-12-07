@@ -1,7 +1,9 @@
 #pragma once
 
-// The one place of the FA-04 tests' names and values (docs/specs/fa-04-knightly-orders.md r1) and the switch that turns
-// the cases needing the 0.39.0 engine on.
+// The one place of the FA-04 tests' names and values (docs/specs/fa-04-knightly-orders.md r2) and the switch that turns
+// the cases needing the 0.39.0 engine on. r2 adds the sixth charge, 6 `hunt` (2.1; the role `monster` of kind 136, the
+// tuning fields found_permille.hunt, founders.hunt and emblems.hunt, a seventh word in both `charge` choices); the
+// shipped values below are 11.3 r2's (the r1 calibration plus the hunt fields).
 //
 // The FA-04 tests are written from the spec before the implementation (on 0.38.0). Every name the spec adds goes
 // through this header or through fa_04_api_impl.hpp, which is the only file that calls new library API:
@@ -88,8 +90,9 @@ inline const std::vector<std::pair<std::int64_t, std::string>>& new_kinds() {   
         {139, "order_bereft"},  {140, "order_master"}, {141, "order_chapter"}};
     return v;
 }
-inline const std::vector<std::string>& charges() {   // 2.1: ch 1 to 5
-    static const std::vector<std::string> v = {"border", "pass", "holy", "horror", "relic"};
+inline constexpr std::int64_t HUNT = 6;   // 2.1 r2
+inline const std::vector<std::string>& charges() {   // 2.1: ch 1 to 6 (6 hunt from r2)
+    static const std::vector<std::string> v = {"border", "pass", "holy", "horror", "relic", "hunt"};
     return v;
 }
 inline const std::vector<std::string>& fits() {   // 2.2: fit 0 to 2
@@ -124,8 +127,8 @@ inline const std::vector<KindDef>& kind_defs() {
     static const std::vector<KindDef> v = {
         {136, "order_founded", 1, 2,
          {{"order", 7, 1, 1}, {"founder", 6, 1, 1}, {"civilization", 3, 1, 1}, {"site", 9, 1, 1}, {"god", 2, 0, 1},
-          {"guarded", 9, 0, 1}, {"artifact", 10, 0, 1}, {"foe", 3, 0, 1}},
-         {{"charge", 1, 5}, {"fit", 0, 2}, {"record", 0, 1}, {"telling", 0, 2}}},
+          {"guarded", 9, 0, 1}, {"artifact", 10, 0, 1}, {"foe", 3, 0, 1}, {"monster", 8, 0, 1}},
+         {{"charge", 1, 6}, {"fit", 0, 2}, {"record", 0, 1}, {"telling", 0, 2}}},
         {137, "order_fought", 1, 0,
          {{"order", 7, 1, 1}, {"civilization", 3, 1, 1}, {"enemy", 3, 1, 1}, {"master", 6, 0, 1}},
          {{"won", 0, 1}, {"at_seat", 0, 1}, {"telling", 0, 2}}},
@@ -148,11 +151,8 @@ inline const std::vector<KindDef>& kind_defs() {
 // are taste; the structure (choice counts and placeholders) is normative and checked by the template test.
 inline const std::map<std::int64_t, std::string>& templates_spec() {
     static const std::map<std::int64_t, std::string> v = {
-        {136, "{record?At the close of an age of wars, |}{charge?|After the long war, |Where its people had held the "
-              "pass, |Hallowed by the favour of its god, |Above the sealed deep, |To keep a treasure of the realm, }"
-              "{founder} of {civilization}{civilization:under} founded {order}{charge?|, sworn to the realm|, sworn to "
-              "hold the pass|, sworn to {god:all}|, sworn to keep the horror bound|, sworn to guard {artifact:all}}, "
-              "{telling?with its seat at|raising its hall at|and raised} {site}."},
+        // r2: 12.2 prints 136 as built (L-O4) with charge 6
+        {136, "{record?At the close of an age of wars, |}{charge?||where its people had held the pass, |hallowed by the favour of its god, |above the sealed deep, |to keep a treasure of the realm, |}{founder} of {civilization} founded {order}{charge?|, sworn to the realm|, sworn to hold the pass|, sworn to |, sworn to keep the horror bound|, sworn to guard |, sworn to hunt what preys on the realm, having slain }{god:all}{artifact:all}{monster:all}{foe:against}, {telling?with its seat at|raising its hall at|and raised} {site}."},
         {137, "{order} {won?fought beside|stood in vain with} {civilization} against {enemy}{master:all}{at_seat?, "
               "beneath the walls of its seat|}."},
         {138, "{order} lost {former}{how? to ruin| to the enemy| with its land}{taker:all}{outcome?, and was "
@@ -169,7 +169,7 @@ inline const std::map<std::int64_t, std::string>& templates() {   // reading R-T
     static const std::map<std::int64_t, std::string> v = [] {
         std::map<std::int64_t, std::string> m = templates_spec();
         // lead ruling L-O4: roles outside choice words, no glued names, one opener, 139's watch names the seat
-        m[136] = "{record?At the close of an age of wars, |}{charge?||where its people had held the pass, |hallowed by the favour of its god, |above the sealed deep, |to keep a treasure of the realm, }{founder} of {civilization} founded {order}{charge?|, sworn to the realm|, sworn to hold the pass|, sworn to |, sworn to keep the horror bound|, sworn to guard }{god:all}{artifact:all}{foe:against}, {telling?with its seat at|raising its hall at|and raised} {site}.";
+        m[136] = "{record?At the close of an age of wars, |}{charge?||where its people had held the pass, |hallowed by the favour of its god, |above the sealed deep, |to keep a treasure of the realm, |}{founder} of {civilization} founded {order}{charge?|, sworn to the realm|, sworn to hold the pass|, sworn to |, sworn to keep the horror bound|, sworn to guard |, sworn to hunt what preys on the realm, having slain }{god:all}{artifact:all}{monster:all}{foe:against}, {telling?with its seat at|raising its hall at|and raised} {site}.";   // r2: a seventh word in both charge choices, {monster:all}
         m[137] = "{order} {won?fought beside|stood in vain with} {civilization} against {enemy}{master:under}{at_seat?, beneath the walls of its seat|}.";
         m[138] = "{order} lost {former}{how? to ruin| to the enemy| with its land}{outcome?, and was disbanded|, and raised a new seat at }{site:all}.";
         m[139] = "When {civilization} fell, {order} {outcome?kept its watch at|left|was disbanded at} {former}{outcome?| for exile with |}{host:all}.";
@@ -185,13 +185,13 @@ inline const std::map<std::int64_t, std::int64_t>& salience() {
 // 12.2: the choices (value key, number of words) and placeholders each template must hold.
 inline const std::map<std::int64_t, std::vector<std::pair<std::string, std::int64_t>>>& structure() {
     static const std::map<std::int64_t, std::vector<std::pair<std::string, std::int64_t>>> v = {
-        {136, {{"record", 2}, {"charge", 6}, {"telling", 3}}}, {137, {{"won", 2}, {"at_seat", 2}}},
+        {136, {{"record", 2}, {"charge", 7}, {"telling", 3}}}, {137, {{"won", 2}, {"at_seat", 2}}},
         {138, {{"how", 3}, {"outcome", 2}}}, {139, {{"outcome", 3}}}, {140, {{"fit", 2}}}, {141, {{"telling", 3}}}};
     return v;
 }
 inline const std::map<std::int64_t, std::vector<std::string>>& placeholders() {
     static const std::map<std::int64_t, std::vector<std::string>> v = {
-        {136, {"{founder}", "{civilization}", "{order}", "{site}", "god", "artifact"}},
+        {136, {"{founder}", "{civilization}", "{order}", "{site}", "god", "artifact", "monster"}},
         {137, {"{order}", "{civilization}", "{enemy}", "master"}},
         {138, {"{order}", "{former}", "site"}},
         {139, {"{civilization}", "{order}", "{former}", "host"}},
@@ -214,7 +214,9 @@ inline const std::map<std::string, std::vector<std::string>>& emblems() {   // 1
         {"horror", {"Sealed Gate", "Deep Watch", "Iron Seal", "Last Door", "Black Chain", "Unsleeping Eye",
                     "Buried Dark", "Stone Ward", "Barred Deep", "Silent Lock", "Ninth Bolt", "Long Vigil"}},
         {"relic", {"Kept Flame", "Golden Key", "Hidden Crown", "Silver Casket", "Holy Relic", "Ancient Oath",
-                   "Sleeping King", "Guarded Hoard", "Bright Gem", "First Blade", "Old Charter", "Faithful Hand"}}};
+                   "Sleeping King", "Guarded Hoard", "Bright Gem", "First Blade", "Old Charter", "Faithful Hand"}},
+        {"hunt", {"Hunting Horn", "Black Arrow", "Slain Wyrm", "Broken Fang", "Red Spear", "Silver Boar", "Grey Falcon",
+                  "Long Bow", "Watchful Hound", "Iron Snare", "Burning Lair", "Wolfsbane"}}};
     return v;
 }
 struct CultureForms {
@@ -258,14 +260,14 @@ struct IntField {
 inline const std::vector<IntField>& int_fields() {
     static const std::vector<IntField> v = {
         {"enabled", 0, 1, 1, 0},           {"open_permille", 0, 1000, 200, 0}, {"close_permille", 0, 1000, 800, 1000},
-        {"great_war_battles", 1, 1000, 4, 1}, {"great_war_years", 1, 10000, 25, 1}, {"realm_orders_max", 1, 8, 2, 1},
+        {"great_war_battles", 1, 1000, 3, 1}, {"great_war_years", 1, 10000, 40, 1}, {"realm_orders_max", 1, 8, 2, 1},
         {"world_orders_max", 1, 64, 12, 1}, {"seat_spacing", 0, 200, 30, 0}, {"master_permille", 0, 1000, 100, 0},
-        {"chapter_permille", 0, 1000, 10, 0}, {"chapter_max", 0, 16, 3, 0}};
+        {"chapter_permille", 0, 1000, 5, 0}, {"chapter_max", 0, 16, 3, 0}};
     return v;
 }
 inline const std::map<std::string, std::int64_t>& found_permille_shipped() {
     static const std::map<std::string, std::int64_t> v = {
-        {"border", 120}, {"pass", 60}, {"holy", 60}, {"horror", 600}, {"relic", 250}};
+        {"border", 450}, {"pass", 1000}, {"holy", 400}, {"horror", 1000}, {"relic", 600}, {"hunt", 900}};
     return v;
 }
 inline const std::vector<std::string>& fate_keys() {
@@ -273,15 +275,16 @@ inline const std::vector<std::string>& fate_keys() {
     return v;
 }
 inline const std::array<std::int64_t, 3>& fate_shipped() {
-    static const std::array<std::int64_t, 3> v = {400, 400, 200};
+    static const std::array<std::int64_t, 3> v = {600, 300, 100};
     return v;
 }
 inline const std::map<std::string, std::vector<std::string>>& founders_shipped() {   // 2.1
-    static const std::map<std::string, std::vector<std::string>> v = {{"border", {"ruler"}},
+    static const std::map<std::string, std::vector<std::string>> v = {{"border", {"hero", "champion", "ruler"}},
                                                                       {"pass", {"hero", "ruler"}},
                                                                       {"holy", {"champion", "hero", "ruler"}},
                                                                       {"horror", {"hero", "ruler"}},
-                                                                      {"relic", {"ruler", "champion"}}};
+                                                                      {"relic", {"hero", "champion", "ruler"}},
+                                                                      {"hunt", {"hero", "champion"}}};
     return v;
 }
 
