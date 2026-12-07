@@ -125,11 +125,13 @@ run_generate() {
         # corrupted through a faith (kind 117 citing a 107), with cult_hidden (129)
         # and cult_uncovered (131) events; seed 105 (found by a sweep of seeds 0 to 199).
         fa-faith-corruption-1024) "$cli" generate --out "$2" --data "$data_dir" --seed 105 --map-size 1024 ;;
-        # FA-03 18.3: a default world whose guilds hold a founder who is an
-        # outlaw (kind 132 with fit 4, an exile), a guild driven out of a realm
-        # (134) and moved houses (135, two); seed 6, the lowest of 29 qualifying
-        # seeds of 0 to 199 at the final tuning (seed 66 no longer qualifies).
-        fa-guilds-renegade-1024) "$cli" generate --out "$2" --data "$data_dir" --seed 6 --map-size 1024 ;;
+        # FA-03 18.3, FA-03a audit A2: a default world whose guilds hold a
+        # founder who is an outlaw (kind 132 with fit 4, an exile), a guild
+        # driven out of a realm (134), a return (kind 133 with how 5) and a
+        # moved house (135); seed 12, the lowest of the 12 qualifying seeds of
+        # 0 to 199 at 0.38.0 (seed 6 holds neither a fit 4 founder nor a
+        # return any more).
+        fa-guilds-renegade-1024) "$cli" generate --out "$2" --data "$data_dir" --seed 12 --map-size 1024 ;;
         *) echo "world-hashes: internal error: unknown case $1" >&2; return 1 ;;
     esac
 }
