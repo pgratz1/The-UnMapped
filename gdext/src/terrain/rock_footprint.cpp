@@ -129,7 +129,10 @@ bool footprint_covers(const BoulderFootprint& f, float X, float Z, float margin)
 }
 
 RockIndex::RockIndex(const RockExclusion& ex, int x0, int y0, int x1, int y1) : ex_(&ex) {
-    if (!ex.on()) {
+    if (ex.crags != nullptr) {
+        crag_ = CragIndex(*ex.crags, ex.crag_small, x0, y0, x1, y1);
+    }
+    if (!ex.boulders_on()) {
         return;
     }
     std::array<float, BOULDER_SETS> reach{};
@@ -162,6 +165,9 @@ RockIndex::RockIndex(const RockExclusion& ex, int x0, int y0, int x1, int y1) : 
 }
 
 bool RockIndex::covers(float X, float Z, float margin) const {
+    if (crag_.covers(X, Z, margin)) {
+        return true;
+    }
     if (entries_.empty()) {
         return false;
     }

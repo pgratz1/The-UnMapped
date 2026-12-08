@@ -146,6 +146,7 @@
 #include "terrain/detail.hpp"
 #include "terrain/rock_relief.hpp"
 #include "terrain/rock_shader.hpp"
+#include "terrain/crags.hpp"
 #include "terrain/fly_state.hpp"
 #include "terrain/frame_trace.hpp"
 #include "terrain/ground.hpp"
@@ -534,6 +535,12 @@ struct RealModelSet {
 // channels (Godot's decoder, Lanczos resize where the size differs).
 bool decode_texture_map(const godot::String& path, int S, int channels, std::vector<std::uint8_t>& out);
 
+// V3D-13 part 13b: placed rock's scene state (terrain_preview_crags.cpp).
+struct CragScene;
+struct CragSceneDeleter {
+    void operator()(CragScene* s) const noexcept;
+};
+
 class TerrainPreview : public godot::Node3D {
     GDCLASS(TerrainPreview, godot::Node3D)
 
@@ -695,6 +702,26 @@ public:
     [[nodiscard]] godot::Node3D* boulders_root() const noexcept { return boulders_root_; }
     [[nodiscard]] const terrain::BoulderInputs& boulder_inputs() const noexcept { return boulder_inputs_; }
     [[nodiscard]] godot::Ref<godot::ArrayMesh> boulder_mesh(int shape, int lod) const;
+    // V3D-13 part 13b: placed rock (terrain_preview_crags.cpp).
+    [[nodiscard]] const CragScene* crag_scene() const noexcept { return crags_.get(); }
+    [[nodiscard]] bool no_crags_option() const noexcept { return no_crags_; }
+    void crags_build();
+    void crags_open();
+    void crags_close();
+    void crags_frame();
+    bool crags_option(const godot::String& arg, const godot::PackedStringArray& args, int64_t& i, bool has_one);
+    void crags_status(std::vector<godot::String>& lines) const;
+    void crags_bench() const;
+    [[nodiscard]] const terrain::CragSet* crag_set() const noexcept;
+    [[nodiscard]] const terrain::CragInputs* crag_inputs() const noexcept;
+    // T140: every live node against the list (counts, LOD settings); false with a problem.
+    [[nodiscard]] bool crags_nodes_check(std::string& problem, std::uint64_t& nodes) const;
+    godot::MultiMeshInstance3D* crags_node(const std::vector<float>& instances, std::uint32_t n, const godot::Ref<godot::ArrayMesh>& mesh,
+                                           float in_m, float out_m, float half_diag, bool cast);
+    // Every requested chunk back from the worker and its nodes made (near_settled reads it).
+    [[nodiscard]] bool crags_settled() const;
+    // Copies the imported colour map and the fine control map for the rock's tone (before they are released).
+    void crags_keep_maps();
     // The bench's detail lines (without the prefix); empty when off.
     [[nodiscard]] std::string detail_bench_line() const;
     void build_rock_plan(const terrain::Layout& layout, int s);
@@ -936,6 +963,11 @@ private:
     terrain::SpeciesWorld species_world_;
     // V3D-13: --rock-relief, --look-v3d12 mountains (rock relief off).
     bool rock_relief_ = true;
+    // V3D-13 part 13b.
+    bool no_crags_ = false;
+    int crag_density_pm_ = -1;  // -1: the quality's default
+    int crag_far_end_m_ = 0;    // 0: the quality's default
+    std::unique_ptr<CragScene, CragSceneDeleter> crags_;
     bool look_v3d12_mountains_ = false;
     // V3D-13 r5: --rock-shading, --ground-kinds (4.7, 4.8).
     bool rock_shading_ = true;

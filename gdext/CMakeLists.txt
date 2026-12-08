@@ -26,6 +26,7 @@ add_library(unmapped_terrain_core STATIC
     src/terrain/detail.cpp
     src/terrain/rock_relief.cpp
     src/terrain/rock_shader.cpp
+    src/terrain/crags.cpp
     src/terrain/boulders.cpp
     src/terrain/rock_footprint.cpp
     src/terrain/water.cpp
@@ -59,6 +60,7 @@ add_library(unmapped_gdext SHARED
     src/terrain/terrain_preview.cpp
     src/terrain/terrain_check.cpp
     src/terrain/terrain_check_ground.cpp
+    src/terrain/terrain_check_crags.cpp
     src/terrain/terrain_check_near.cpp
     src/terrain/terrain_preview_near.cpp
     src/terrain/terrain_preview_markers.cpp
@@ -77,6 +79,7 @@ add_library(unmapped_gdext SHARED
     src/terrain/terrain_preview_vr.cpp
     src/terrain/terrain_preview_trace.cpp
     src/terrain/terrain_preview_water.cpp
+    src/terrain/terrain_preview_crags.cpp
     src/terrain/terrain_preview_foot.cpp
     src/terrain/stereo_proxy_interface.cpp
     src/terrain/vr_session.cpp
@@ -296,6 +299,7 @@ if(UNMAPPED_BUILD_TESTS)
         tests/water_test.cpp
         tests/rock_relief_test.cpp
         tests/rock_kinds_test.cpp
+        tests/crags_test.cpp
         tests/frame_trace_test.cpp
     )
     target_link_libraries(gdext-terrain-tests PRIVATE unmapped_terrain_core worldgen::worldgen unmapped::doctest)

@@ -337,6 +337,7 @@ void TerrainPreview::finish_slot(NearSlot& slot) {
 }
 
 void TerrainPreview::near_frame() {
+    crags_frame();  // V3D-13 part 13b: placed rock's nodes follow the camera
     if (prewarm_root_ != nullptr && --prewarm_frames_ <= 0) {
         prewarm_close();
     }
@@ -761,7 +762,9 @@ void TerrainPreview::near_free_nodes(int q) {
     }
 }
 
-bool TerrainPreview::near_settled() const { return (!near_ || near_->settled()) && node_ops_.empty() && prewarm_root_ == nullptr; }
+bool TerrainPreview::near_settled() const {
+    return (!near_ || near_->settled()) && node_ops_.empty() && prewarm_root_ == nullptr && crags_settled();
+}
 
 void TerrainPreview::prewarm_open() {
     prewarm_close();

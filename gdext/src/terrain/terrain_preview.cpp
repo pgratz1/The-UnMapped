@@ -213,6 +213,7 @@ void TerrainPreview::_exit_tree() {
     vr_session_.drop();
     cover_close();
     near_close();
+    crags_close();
 }
 
 void TerrainPreview::_ready() {
@@ -563,6 +564,8 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse("--instance-cap " + text + ": not a whole number from 0 to 4000000");
             }
+        } else if (crags_option(arg, args, i, has_one)) {
+            // V3D-13 part 13b: --no-crags, --crag-density, --crag-far-end
         } else if (arg == "--rock-relief" && has_one) {
             const std::string v = to_utf8(args[++i]);
             if (const std::optional<bool> on = terrain::parse_rock_relief(v)) {
@@ -928,6 +931,7 @@ void TerrainPreview::clear_world() {
     // Every worker task finishes before the inputs it reads are freed.
     cover_close();
     near_close();
+    crags_close();
     markers_close();
     water_surface_close();  // V3D-12
     water_ = terrain::WaterModel{};
@@ -1194,9 +1198,10 @@ bool TerrainPreview::open_world(const godot::String& path) {
     if (boulders_on_) {
         rock_exclusion_ = terrain::RockExclusion{&boulder_inputs_, &rock_shapes_};
     }
+    crags_build();  // V3D-13 part 13b: placed rock; the vegetation gives way to it (5.3)
     veg_inputs_ = terrain::VegetationInputs{};
     veg_inputs_.layout = &*scene_.layout;
-    veg_inputs_.rocks = boulders_on_ ? &rock_exclusion_ : nullptr;
+    veg_inputs_.rocks = rock_exclusion_.on() ? &rock_exclusion_ : nullptr;
     veg_inputs_.heights = scene_.class_heights();  // slopes of the world (Y from the field)
     veg_inputs_.elevation = scene_.elevation;
     veg_inputs_.timber = scene_.timber;
@@ -1260,6 +1265,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
     markers_open();  // V3D-05 10: after the vegetation, before place_start
     place_start();
     near_open();
+    crags_open();  // V3D-13 part 13b
     cover_open();  // V3D-08 5
     prewarm_open();  // V3D-10 round 2
 
@@ -1299,6 +1305,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
         status_lines_.push_back(terrain::ROCK_RELIEF_OFF_STATUS);
     }
     status_lines_.push_back(to_godot(rock_shading_status_));
+    crags_status(status_lines_);
     if (boulders_on_) {
         std::uint32_t qmax = 0;
         const int bn = layout.n;
@@ -1684,6 +1691,7 @@ bool TerrainPreview::make_terrain() {
     data->call("import_images", images, godot::Vector3(origin, 0.0f, origin), 0.0f, 1.0f);  // V3, V4
     import_end_usec_ = now_usec();
     timings_.import = import_end_usec_ - t0;
+    crags_keep_maps();  // V3D-13 13b: placed rock reads the colour and control maps after the import
     if (scene_.detail_spacing != 0 && check_dir_.is_empty()) {
         // V3D-06 13.1 step 5: the images are not needed after the import (the
         // check keeps them to compare). V3D-08 4.2: the ground cover reads
@@ -2380,6 +2388,7 @@ void TerrainPreview::bench_first_frame() {
                                        " MB; ", to_godot(terrain::rock_relief_status_text(scene_.rock_stats)));
         godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: ", to_godot(terrain::rock_cover_text(scene_.rock_cover)));
     }
+    crags_bench();  // V3D-13 part 13b
     // V3D-02 12: the view at the centre cell, 150 m above the ground,
     // heading 0, pitch -10, vsync off: 60 warm-up frames, then 300. V3D-03
     // 12.2: the near tier's settling is timed from here.

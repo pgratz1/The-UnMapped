@@ -929,6 +929,24 @@ Paul's verdict on 13a in the headset: good from afar, but up on the rock "one co
 
 Pictures (`--relief 0.4 --hud off`, seed 42 at 1024; before: head ddf97d2b): `~/.cache/the-unmapped/out/v3d13/c/r6/` (`<pose>-compare.png`, before above after; Paul's four poses are `p1` to `p4`); the headset tour is `~/.cache/the-unmapped/out/vr/tours/mountains-13c.txt`.
 
+### V3D-13 mountains, part 13b: placed rock (spec V3D-13 r6, 5.0 and 5.0a)
+
+Generated rock pieces on the rock ground of 13a, plain C++ in `src/terrain/crags.*` (geology field, prototypes, placement, coverage, options and texts) and Godot nodes in `src/terrain/terrain_preview_crags.cpp`. Round 2 (r6, after Paul's "far too many and too regular") makes the rock bursty and varied:
+
+- **Geology field** `crag_geology(seed, X, Z)` (keyed, k-free, no terrain input): districts of 300 to 1,200 m (warped Voronoi on a 640 m grid) each with a character (bare, boulder, buttress, pavement, jointed, scree) and a density (a quarter sparse); pockets of 40 to 150 m (96 m grid) that thin, keep or cluster it, a fifth of them with another character; A blobs of 14 to 38 m, mostly in jointed districts.
+- **Families**, each on its own keyed grid and gate, weighted by the character: A jointed outcrops (2 to 4 tilted blocks 2 to 9 m, rk rock), B rounded boulders and tors (smooth icospheres 4 to 15 m, a fifth stacked), C masses (buttress, slab or wall 20 to 60 m on steep rk rock and ridges; 45 % of ridge pockets stay bare), D low slabs (1 to 6 m), E block fields (tumbled blocks 0.8 to 7 m, more in gullies, on risers and benches), and small pieces near only. Off the mountains (rock ground without rk) only B, D and small pieces, at 0.35.
+- **Distance:** each piece fades out at its own end (55 times its size, per-instance dither from custom w); pieces of 12 m or more go on as one hull per family in far tiles of 2,048 m. LOD 0 to 130 m, LOD 1 to 600 m.
+- **Tone:** each piece blends the textures 11, 15 and 16 by the ids Terrain3D draws under it (the control map's base and overlay at nine points), times the colour map, so a piece is the colour of its ground (`crags_keep_maps` copies both maps before the import releases them).
+- **Streaming:** a worker thread builds the near and mid chunk buffers; the main thread makes and frees nodes within 1 ms a frame (frees at most 4 a frame).
+
+**Options:** `--no-crags`, `--crag-density <0..2000>`, `--crag-far-end <1200..6000>` as before. Status lines: `rock: <n> pieces (A a, B b, C c, D d, E e); <l> large, <m> medium, small near only; <t> far tiles; placed in <ms> ms`, `rock coverage: steep <p> permille of <n> points (A .. E ..), 20 to 30 deg <p> permille, off rk <p> permille; <k> districts p10 .. p50 .. p90 .. max .. permille; <t> tiles of 200 m sd <s> permille`, `rock districts: <character> <cx> <cy> <p> permille of <n>, ...` (the largest district of each character, cell coordinates for `--at`) and `rock tone: ...`.
+
+Seed 42 at 1024, `--relief 0.4`: steep rock covered 250 permille (C 192, B 23, E 16, A 8, D 8), 20 to 30 degrees 195, off rk 50; 79 districts p10 62, p50 222, p90 409, max 502 permille. Stereo vr: mountain path 4.27 M triangles (3.68 M without rock), 2,096 calls (2,046); walk 10.33 M (10.23 M).
+
+**Tests:** `tests/crags_test.cpp`: U205 (order-free, every family, on rock, seated, sizes, A to D k-free, density 0), U206 (prototypes), U207, U209 (texts), U218 (geology determinism, district and pocket sizes, burstiness), U219 (coverage bounds and spread over districts and 200 m tiles), U220 (rock triangles in range at a ridge point); in the terrain check T140 to T143 as before, and T139 also compares the water hash with `--no-crags`.
+
+Pictures (seed 42 at 1024, `--relief 0.4`, before with `--no-crags`): `~/.cache/the-unmapped/out/v3d13/b2/final/` (round 1: `b/final/`); the headset tour is `~/.cache/the-unmapped/out/vr/tours/mountains-13b.txt` (the far view, Paul's two places, one stop in four districts).
+
 ### VR viewer (spec V3D-11)
 
 Spec `docs/specs/v3d-11-vr-viewer.md` r1. `--vr` shows the 3D preview in the headset through Godot's built-in OpenXR (SteamVR as the runtime, Quest 3 by Steam Link), at 1 m per unit, with a 960 x 540 mirror window on the laptop. Code: `vr_move` (plain C++ in `unmapped_terrain_core`: stick shaping, the walking direction, walk, run and fly, the snap turn about the head, ground following, the start pose, the options and refusals of 6), `vr_summary_line` and `excused_frame` in `perf`, `terrain_preview_vr.cpp` (OpenXR start-up, the rig, the frame, the measures, the quit), `gdext/tools/vr_view.sh` (the launch script). Unit tests U134 to U140 in `gdext/tests/vr_move_test.cpp`; T106 and T107 at the end of `cmake/terrain_check.cmake`; T108 is the CTest entry `gdext-vr-script-check` (`cmake/vr_view_check.cmake`, Linux, with Terrain3D).
