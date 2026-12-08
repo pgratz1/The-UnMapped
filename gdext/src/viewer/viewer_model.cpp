@@ -381,7 +381,16 @@ godot::String ViewerModel::describe_cell(int64_t x, int64_t y) {
     std::string text = "x " + std::to_string(cx) + ", y " + std::to_string(cy) + "   " + value_layer + " ";
     std::int64_t value = 0;
     if (worldgen::inspect::cell_value(*value_grid, cx, cy, value)) {
-        text += worldgen::inspect::format_layer_value(value_layer, value);
+        // P1-07 4.3: water_depth is in 4 cm units in a lake and 10 cm at sea,
+        // so its text takes the cell's water code (spec 8.2, context form).
+        std::int64_t water = 0;
+        const worldgen::db::LayerGrid* water_grid = value_layer == "water_depth" ? layer_grid("water") : nullptr;
+        if (water_grid != nullptr && worldgen::inspect::cell_value(*water_grid, cx, cy, water) && water >= 0 &&
+            water <= 255) {
+            text += worldgen::inspect::format_layer_value(value_layer, value, static_cast<std::uint8_t>(water));
+        } else {
+            text += worldgen::inspect::format_layer_value(value_layer, value);
+        }
     } else {
         text += to_utf8(get_layer(world_->find_layer(value_layer))->get_cell_text(x, y));
     }
@@ -1168,9 +1177,9 @@ godot::String ViewerModel::describe_marker(int64_t index) const {
                 }
             }
         }
-        const int64_t magnitude = col_dm < 0 ? -col_dm : col_dm;
+        // P1-07 4.3: a col height is a stored height (4 cm units above sea level).
         text = "pass " + std::to_string(p.pass) + ": " + (kind == 1 ? "lowered pass" : "natural gap") + ", col " +
-               (col_dm < 0 ? "-" : "") + std::to_string(magnitude / 10) + "." + std::to_string(magnitude % 10) + " m";
+               worldgen::inspect::height_text(col_dm) + " m";
     } else if (ref.type == MarkerType::site) {
         text = site_marker_text(history_, m.sites[ref.index]);
     } else if (ref.type == MarkerType::artifact) {
