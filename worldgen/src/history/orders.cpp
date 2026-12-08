@@ -104,6 +104,19 @@ std::vector<std::int64_t> sorted_unique(std::vector<std::int64_t> v) {
     return v;
 }
 
+// FA-04a 3.3: the settlement.ending code of a settlement whose ruin event is `ruin` (5 when 0), as the engine
+// writes the column (P5-02 8.3).
+std::int64_t ruin_code(const StepContext& ctx, std::int64_t ruin) {
+    if (ruin == 0) {
+        return 5;
+    }
+    std::vector<std::string_view> kinds;
+    for (const std::int64_t c : ctx.event_causes(ruin)) {
+        kinds.push_back(ctx.event_kind(c));
+    }
+    return settlement_ending_code(ctx.event_kind(ruin), kinds);
+}
+
 bool is_battle(std::string_view k) {
     return k == "battle" || k == "battle_at_pass" || k == "allied_battle" || k == "battle_led";
 }
@@ -149,6 +162,10 @@ OrdersTuning orders_tuning_from(const data::ContentSet& content) {
     t.master_permille = r.get_int("master_permille");
     t.chapter_permille = r.get_int("chapter_permille");
     t.chapter_max = r.get_int("chapter_max");
+    t.battle_permille = r.get_int("battle_permille");  // FA-04a 7.1
+    t.seat_battle_permille = r.get_int("seat_battle_permille");
+    t.master_battle_permille = r.get_int("master_battle_permille");
+    t.side_battle_max = r.get_int("side_battle_max");
     for (const data::Value& x : r.get_array("default_forms")) {
         t.default_forms.push_back(x.as_string());
     }
@@ -190,8 +207,16 @@ std::vector<OrderCultureForms> order_culture_forms_from(const data::ContentSet& 
 OrdersSubsystem::OrdersSubsystem(PeoplesSubsystem& peoples, const data::ContentSet& content)
     : peoples_(peoples), tuning_(orders_tuning_from(content)), forms_(order_culture_forms_from(content)) {}
 
+// FA-04a 5: the seam applies the data check of FA-04 11.3 that refuses `ruler` among the hunt's founders, with
+// its message, so no path reaches hunt_founder's loop with the ruler fit.
 OrdersSubsystem::OrdersSubsystem(PeoplesSubsystem& peoples, OrdersTuning tuning, std::vector<OrderCultureForms> forms)
-    : peoples_(peoples), tuning_(std::move(tuning)), forms_(std::move(forms)) {}
+    : peoples_(peoples), tuning_(std::move(tuning)), forms_(std::move(forms)) {
+    for (const std::int64_t fit : tuning_.founders[static_cast<std::size_t>(HUNT_ORDER - 1)]) {
+        if (fit == RULER_FIT) {
+            fail("history: orders: orders founders hunt word ruler is unknown");
+        }
+    }
+}
 
 std::span<const Step> OrdersSubsystem::steps() const {
     return STEPS;
@@ -330,17 +355,120 @@ OrdersSubsystem::Place OrdersSubsystem::town_place(const StepContext& ctx, std::
     return Place{settlement, s.region, s.x, s.y};
 }
 
-// 5.2: cap(r) when it is a free town; else the most populous free town of r; else none.
+// FA-04a 3.4: a town of civ is exposed when its region or a neighbour of it is owned by a civilization e such
+// that an open war of wars() has civ and e as its two principals. No conflict set: never exposed.
+bool OrdersSubsystem::exposed(const StepContext& ctx, std::int64_t settlement, std::int64_t civ) const {
+    if (conflict_ == nullptr) {
+        return false;
+    }
+    std::set<std::int64_t> foes;
+    for (const ConflictWar& w : conflict_->wars()) {
+        if (w.open && (w.attacker == civ || w.defender == civ)) {
+            foes.insert(w.attacker == civ ? w.defender : w.attacker);
+        }
+    }
+    if (foes.empty()) {
+        return false;
+    }
+    const std::int64_t r = ctx.state().settlement(settlement).region;
+    const auto foe_owned = [&](std::int64_t region) {
+        const std::int64_t owner = ctx.state().region(region).owner;
+        return owner != 0 && foes.count(owner) != 0;
+    };
+    if (foe_owned(r)) {
+        return true;
+    }
+    if (ctx.geo().has_region(r)) {
+        for (const GeoView::Neighbour& nb : ctx.geo().region(r).neighbours) {
+            if (foe_owned(nb.region)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// 5.2 as amended by FA-04a 3.4: cap(r) when a free town not exposed; else the most populous free town of r not
+// exposed (smallest id at a tie); else cap(r) when a free town; else the most populous free town of r; else none.
 std::optional<OrdersSubsystem::Place> OrdersSubsystem::new_seat_place(const StepContext& ctx,
                                                                       std::int64_t civ) const {
-    std::int64_t u = cap_of(ctx, civ);
-    if (u == 0 || !free_town(ctx, u, civ)) {
-        u = most_populous_free(ctx, civ, 0);
+    const std::int64_t cap = cap_of(ctx, civ);
+    const bool cap_free = cap != 0 && free_town(ctx, cap, civ);
+    std::int64_t u = 0;
+    if (cap_free && !exposed(ctx, cap, civ)) {
+        u = cap;
+    }
+    if (u == 0) {
+        const State& state = ctx.state();
+        const std::int64_t ns = settlement_count(state);
+        std::int64_t best_pop = -1;
+        for (std::int64_t id = 1; id <= ns; ++id) {
+            const Settlement& s = state.settlement(id);
+            if (free_town(ctx, id, civ) && s.population > best_pop && !exposed(ctx, id, civ)) {
+                u = id;
+                best_pop = s.population;
+            }
+        }
+    }
+    if (u == 0) {
+        u = cap_free ? cap : most_populous_free(ctx, civ, 0);
     }
     if (u == 0) {
         return std::nullopt;
     }
     return town_place(ctx, u);
+}
+
+// FA-04a 1.2 item 4: the battle's region is the seat's region or a neighbour of it.
+bool OrdersSubsystem::near_region(const StepContext& ctx, std::int64_t br, std::int64_t r) const {
+    if (br == r) {
+        return true;
+    }
+    if (ctx.geo().has_region(br)) {
+        for (const GeoView::Neighbour& nb : ctx.geo().region(br).neighbours) {
+            if (nb.region == r) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// FA-04a 1.2: the orders fighting beside principal c in a battle in region R (no draw).
+std::vector<OrderTerm> OrdersSubsystem::battle_terms(const StepContext& ctx, std::int64_t c, std::int64_t R) const {
+    std::vector<OrderTerm> out;
+    if (tuning_.enabled == 0 || tuning_.side_battle_max == 0 || figures_ == nullptr || sites_ == nullptr) {
+        return out;
+    }
+    for (const auto& [id, o] : orders_) {  // ascending faction id
+        if ((o.state != SERVING && o.state != IN_EXILE) || o.serves != c || o.created_serial >= ctx.serial()) {
+            continue;
+        }
+        const std::optional<MonstersSubsystem::SiteBrief> seat = sites_->site_brief(o.seat);
+        if (!seat || !seat->open) {
+            continue;
+        }
+        bool held = false;
+        if (seat->settlement != 0) {
+            const Settlement& u = ctx.state().settlement(seat->settlement);
+            held = standing(u) && u.owner_civ == c;
+        } else {
+            held = ctx.state().region(seat->region).owner == c;
+        }
+        if (!held || !near_region(ctx, R, seat->region)) {
+            continue;
+        }
+        const bool at_seat = R == seat->region;
+        const std::int64_t m = master_of(id);
+        const bool master = m != 0 && figures_->standing(m).status == ALIVE;
+        const std::int64_t b = checked_add(checked_add(tuning_.battle_permille, at_seat ? tuning_.seat_battle_permille : 0),
+                                           master ? tuning_.master_battle_permille : 0);
+        if (b == 0) {
+            continue;
+        }
+        out.push_back(OrderTerm{id, b, o.serves_event, at_seat});
+    }
+    return out;
 }
 
 void OrdersSubsystem::touch(std::int64_t o, std::int64_t event) {
@@ -387,14 +515,12 @@ void OrdersSubsystem::run(StepContext& ctx) {
 
 void OrdersSubsystem::scan(const StepContext& ctx) {
     entries_.clear();
-    battles_.clear();
     const std::int64_t last = ctx.last_event_id();
     for (std::int64_t e = scanned_ + 1; e <= last; ++e) {
         const std::string_view k = ctx.event_kind(e);
         const std::int64_t year = ctx.event_year(e);
         const bool kept = year >= y_open_;
         if (is_battle(k)) {
-            battles_.push_back(e);
             const std::int64_t pass = k == "battle" ? 0 : ctx.event_value(e, "pass");
             if (kept && pass > 0) {
                 Entry x;
@@ -750,7 +876,17 @@ void OrdersSubsystem::found(StepContext& ctx, const Entry& x, const Founder& f, 
     if (x.charge == HUNT_ORDER) {
         e.participants.push_back(Participant{"monster", EntityType::monster, x.monster});  // r2 role 9
     }
-    e.values = {x.charge, f.fit, record ? 1 : 0, o % 3};
+    // FA-04a 3.1: the border founding's war (0 when not charge 1, a record founding, or another cause kind).
+    std::int64_t war = 0;
+    if (x.charge == BORDER_ORDER && !record && cause != 0) {
+        const std::string_view ck = ctx.event_kind(cause);
+        if (ck == "truce") {
+            war = 3;
+        } else if (ck == "peace" || ck == "war_won") {
+            war = ctx.event_participant(cause, "winner") == c ? 1 : (ctx.event_participant(cause, "loser") == c ? 2 : 0);
+        }
+    }
+    e.values = {x.charge, f.fit, record ? 1 : 0, o % 3, war};
     e.causes = sorted_unique({cause});
     const std::int64_t ev = ctx.append(e);
     // 4: a ruler founder records the deed.
@@ -1048,12 +1184,13 @@ void OrdersSubsystem::seats_lost(StepContext& ctx) {
         if (!seat || !seat->open) {
             continue;
         }
-        std::int64_t how = -1, x = 0, taker = 0;
+        std::int64_t how = -1, x = 0, taker = 0, ruin = 0;
         if (seat->settlement != 0) {
             const Settlement u = ctx.state().settlement(seat->settlement);
             if (!standing(u)) {
                 how = 0;
                 x = u.ruin_event != 0 ? u.ruin_event : u.owner_event;
+                ruin = ruin_code(ctx, u.ruin_event);  // FA-04a 3.3
             } else if (u.owner_civ != s) {
                 how = 1;
                 x = u.owner_event;
@@ -1090,7 +1227,7 @@ void OrdersSubsystem::seats_lost(StepContext& ctx) {
         if (taker != 0) {
             e.participants.push_back(civ_role("taker", taker));
         }
-        e.values = {how, outcome, (o + ord.seat) % 3};
+        e.values = {how, outcome, (o + ord.seat) % 3, ruin};
         e.causes = sorted_unique({x});
         const std::int64_t ev = ctx.append(e);
         touch(o, ev);
@@ -1106,63 +1243,65 @@ void OrdersSubsystem::seats_lost(StepContext& ctx) {
 
 // --- 7. Fighting beside the realm (a record) --------------------------------------------------------------
 
+// FA-04a 2 (replaces FA-04 7): the order parts recorded by conflict's battles since the last pass, grouped by
+// (battle, side) in record order; one 137 per group at most, only when an order's part mattered (decisive or at its
+// seat), at most one per order and war. No draw.
 void OrdersSubsystem::fought(StepContext& ctx) {
-    const std::vector<std::int64_t> battles = battles_;
-    for (const std::int64_t b : battles) {
-        const std::int64_t winner = ctx.event_participant(b, "winner");
-        const std::int64_t loser = ctx.event_participant(b, "loser");
-        const std::int64_t br = ctx.event_region(b);
-        std::int64_t war = 0;
-        for (const std::int64_t c : ctx.event_causes(b)) {  // ascending: the smallest war_declared
-            if (ctx.event_kind(c) == "war_declared") {
-                war = c;
-                break;
+    if (conflict_ == nullptr) {
+        return;
+    }
+    std::vector<OrderPart> parts;
+    for (const OrderPart& r : conflict_->order_parts()) {  // a copy of the unread tail before the writes
+        if (r.battle > parts_seen_) {
+            parts.push_back(r);
+        }
+    }
+    std::size_t i = 0;
+    while (i < parts.size()) {
+        std::size_t j = i;
+        while (j < parts.size() && parts[j].battle == parts[i].battle && parts[j].civ == parts[i].civ) {
+            ++j;
+        }
+        // The group [i, j): one battle side.
+        std::optional<OrderPart> best;
+        for (std::size_t k = i; k < j; ++k) {
+            const OrderPart& r = parts[k];
+            const auto it = orders_.find(r.order);
+            if (it == orders_.end()) {
+                continue;
+            }
+            const Order& o = it->second;
+            if ((o.state != SERVING && o.state != IN_EXILE) || o.serves != r.civ || fought_.count({r.order, r.war}) != 0 ||
+                !(r.decisive || r.at_seat)) {
+                continue;
+            }
+            if (!best || r.strength > best->strength || (r.strength == best->strength && r.order < best->order)) {
+                best = r;
             }
         }
-        if (war == 0) {
+        i = j;
+        if (!best || !budget(ctx, best->civ)) {
             continue;
         }
-        std::vector<std::int64_t> ids;
-        for (const auto& [id, o] : orders_) {
-            if ((o.state == SERVING || o.state == IN_EXILE) && o.created_serial < ctx.serial() &&
-                (o.serves == winner || o.serves == loser)) {
-                ids.push_back(id);
-            }
+        const OrderPart r = *best;
+        const std::int64_t o = r.order;
+        const std::int64_t m = master_of(o);
+        EventSpec e = point_event(ctx, "order_fought", ctx.event_region(r.battle), 0);
+        e.participants = {order_role(o), civ_role("civilization", r.civ), civ_role("enemy", r.enemy)};
+        if (m != 0) {
+            e.participants.push_back(Participant{"master", EntityType::figure, m});
         }
-        for (const std::int64_t o : ids) {
-            const Order ord = orders_.at(o);
-            const std::optional<MonstersSubsystem::SiteBrief> seat = sites_->site_brief(ord.seat);
-            if (!seat) {
-                continue;
-            }
-            const std::int64_t r = seat->region;
-            bool near = br == r;
-            if (!near && ctx.geo().has_region(br)) {
-                for (const GeoView::Neighbour& nb : ctx.geo().region(br).neighbours) {
-                    near = near || nb.region == r;
-                }
-            }
-            if (!near || fought_.count({o, war}) != 0) {
-                continue;
-            }
-            const std::int64_t p = ord.serves;
-            if (!budget(ctx, p)) {
-                continue;
-            }
-            const std::int64_t m = master_of(o);
-            EventSpec e = point_event(ctx, "order_fought", br, 0);
-            e.participants = {order_role(o), civ_role("civilization", p),
-                              civ_role("enemy", p == winner ? loser : winner)};
-            if (m != 0) {
-                e.participants.push_back(Participant{"master", EntityType::figure, m});
-            }
-            e.values = {p == winner ? 1 : 0, br == r ? 1 : 0, (o + b) % 3};
-            e.causes = {b};
-            const std::int64_t ev = ctx.append(e);
-            touch(o, ev);
-            fought_.insert({o, war});
-            stats_.fought += 1;
-        }
+        e.values = {r.won ? 1 : 0, r.at_seat ? 1 : 0, (o + r.battle) % 3, r.decisive ? 1 : 0, r.strength};
+        e.causes = {r.battle};
+        const std::int64_t ev = ctx.append(e);
+        touch(o, ev);
+        fought_.insert({o, r.war});
+        stats_.fought += 1;
+        stats_.fought_decisive += r.decisive ? 1 : 0;
+        stats_.fought_at_seat += r.at_seat ? 1 : 0;
+    }
+    if (!parts.empty()) {
+        parts_seen_ = parts.back().battle;
     }
 }
 
@@ -1216,9 +1355,18 @@ void OrdersSubsystem::masters(StepContext& ctx) {
         if (cause == 0) {
             cause = ord.founding_event;
         }
+        // FA-04a 3.7: the vacancy by the cause's kind; the former master (set by every founding).
+        const std::string_view ck = ctx.event_kind(cause);
+        const std::int64_t vacancy = ck == "figure_died"     ? 0
+                                     : ck == "exiled"        ? 2
+                                     : ck == "order_founded" ? 3
+                                                             : 1;
         EventSpec e = point_event(ctx, "order_master", 0, 0);
         e.participants = {order_role(o), Participant{"figure", EntityType::figure, f}, civ_role("civilization", s)};
-        e.values = {fit, (o + f) % 3};
+        if (old != 0) {
+            e.participants.push_back(Participant{"former", EntityType::figure, old});
+        }
+        e.values = {fit, (o + f) % 3, vacancy};
         e.causes = {cause};
         const std::int64_t ev = ctx.append(e);
         touch(o, ev);

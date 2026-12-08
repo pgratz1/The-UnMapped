@@ -363,6 +363,8 @@ void PantheonSubsystem::run(StepContext& ctx) {
         }
     }
     drop_next_.clear();
+    drop_next_.insert(drop_next_.end(), drop_later_.begin(), drop_later_.end());  // FA-04a 4 (reading I-3)
+    drop_later_.clear();
     if (ctx.step() == Step::t4 && ctx.phase_id() != phase_seen_) {
         phase_seen_ = ctx.phase_id();
         phase_start_ = ctx.year();
@@ -416,36 +418,62 @@ void PantheonSubsystem::finish(StepContext& ctx) {
     finished_ = true;
     const std::int64_t last = ctx.last_event_id();
     ended_realms_.clear();
-    for (std::int64_t e = cursor_; e <= last; ++e) {
-        const std::string_view k = ctx.event_kind(e);
-        if (k == "civ_ended" || k == "civ_conquered" || k == "vassal_absorbed") {
-            // FA-01 6.4: an absorbed vassal's cults close as a fallen realm's.
-            const std::int64_t c = ctx.event_participant(e, k == "vassal_absorbed" ? "vassal" : "civilization");
-            if (c != 0) {
-                ended_realms_.emplace_back(c, e);
-            }
+    for (std::int64_t e = end_cursor_; e <= last; ++e) {  // FA-04a 4
+        std::int64_t c = 0;
+        if (realm_end_at(ctx, e, c)) {
+            ended_realms_.emplace_back(c, e);
         }
     }
+    end_cursor_ = last + 1;
     endings(ctx);
     temples(ctx);
     hidden_endings(ctx);  // FA-02 2.1
+}
+
+// FA-01 6.4: an absorbed vassal's cults close as a fallen realm's.
+bool PantheonSubsystem::realm_end_at(const StepContext& ctx, std::int64_t e, std::int64_t& civ) const {
+    const std::string_view k = ctx.event_kind(e);
+    if (k != "civ_ended" && k != "civ_conquered" && k != "vassal_absorbed") {
+        return false;
+    }
+    civ = ctx.event_participant(e, k == "vassal_absorbed" ? "vassal" : "civilization");
+    return civ != 0;
+}
+
+// FA-04a 4 (amends P5-08 6.10): before a deed's suppression, the realm ends
+// the log holds past end_cursor_ are applied as at the pantheon's next pass
+// (endings: cult_in and faith_of rows closed, a cult left with no realm
+// ended with code 2 and its temples with 7). Their regard deeds are read by
+// read_log from cursor_ as built.
+void PantheonSubsystem::apply_realm_ends(StepContext& ctx) {
+    const std::int64_t last = ctx.last_event_id();
+    ended_realms_.clear();
+    for (std::int64_t e = end_cursor_; e <= last; ++e) {
+        std::int64_t c = 0;
+        if (realm_end_at(ctx, e, c)) {
+            ended_realms_.emplace_back(c, e);
+            drop_later_.push_back(c);
+        }
+    }
+    end_cursor_ = last + 1;
+    endings(ctx);
 }
 
 void PantheonSubsystem::read_log(StepContext& ctx) {
     const State& state = ctx.state();
     const std::int64_t last = ctx.last_event_id();
     ended_realms_.clear();
+    for (std::int64_t e = end_cursor_; e <= last; ++e) {  // FA-04a 4: realm ends from their own cursor
+        std::int64_t c = 0;
+        if (realm_end_at(ctx, e, c)) {
+            ended_realms_.emplace_back(c, e);
+            drop_next_.push_back(c);
+        }
+    }
+    end_cursor_ = std::max(end_cursor_, last + 1);
     for (std::int64_t e = cursor_; e <= last; ++e) {
         const std::string_view k = ctx.event_kind(e);
         const std::int64_t y = ctx.event_year(e);
-        if (k == "civ_ended" || k == "civ_conquered" || k == "vassal_absorbed") {
-            // FA-01 6.4: an absorbed vassal's cults close as a fallen realm's.
-            const std::int64_t c = ctx.event_participant(e, k == "vassal_absorbed" ? "vassal" : "civilization");
-            if (c != 0) {
-                ended_realms_.emplace_back(c, e);
-                drop_next_.push_back(c);
-            }
-        }
         const auto it = deeds_by_kind_.find(k);
         if (it == deeds_by_kind_.end()) {
             continue;

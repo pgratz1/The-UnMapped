@@ -1,7 +1,8 @@
 // FA-04 13.2 (schema 19): the reader checks O1 to O13 of the knightly
 // orders, one function for both history readers (HistoryView::load and the
 // digest's read_history_tables), called after the guild checks, so both give
-// the same first error.
+// the same first error. FA-04a 11 (generator 0.41.0) amends O7, O8, O9 and
+// O11 and adds O14 (a battle's order causes).
 
 #include <algorithm>
 #include <cstddef>
@@ -153,7 +154,14 @@ constexpr Range RANGES[] = {
     {"order_fought", "telling", 0, 2},   {"order_seat_lost", "how", 0, 2},  {"order_seat_lost", "outcome", 0, 1},
     {"order_seat_lost", "telling", 0, 2}, {"order_bereft", "outcome", 0, 2}, {"order_bereft", "telling", 0, 2},
     {"order_master", "fit", 1, 2},       {"order_master", "telling", 0, 2}, {"order_chapter", "telling", 0, 2},
+    // FA-04a 7.2.
+    {"order_founded", "war", 0, 3},      {"order_fought", "decisive", 0, 1}, {"order_fought", "strength", 0, 1500},
+    {"order_seat_lost", "ruin", 0, 6},   {"order_master", "vacancy", 0, 3},
 };
+
+bool is_battle_kind(std::string_view k) {
+    return k == "battle" || k == "battle_at_pass" || k == "allied_battle" || k == "battle_led";
+}
 
 bool is_order_kind(std::string_view k) {
     return k == "order_founded" || k == "order_fought" || k == "order_seat_lost" || k == "order_bereft" ||
@@ -393,7 +401,9 @@ std::optional<std::string> order_tables_problem(const OrderTables& t) {
         }
     }
     // O7 to O12: the events in id order.
-    std::set<std::pair<std::int64_t, std::int64_t>> fought;  // (order, war)
+    std::set<std::pair<std::int64_t, std::int64_t>> fought;        // (order, war)
+    std::set<std::pair<std::int64_t, std::int64_t>> fought_sides;  // FA-04a: (battle, civilization)
+    std::map<std::int64_t, std::int64_t> master_of;                // FA-04a O11: the order's master so far
     for (const db::EventRow& e : t.events) {
         const std::string_view k = log.key(e.id);
         if (!is_order_kind(k)) {
@@ -418,6 +428,20 @@ std::optional<std::string> order_tables_problem(const OrderTables& t) {
                       (log.role(e.id, "god") != 0) == (ch == 3) && (log.role(e.id, "artifact") != 0) == (ch == 5) &&
                       (mon != 0) == (ch == 6) && (log.role(e.id, "foe") == 0 || ch == 1) &&
                       log.causes(e.id).size() == 1;
+            if (ok) {  // FA-04a 3.1: war from the cause and record
+                const std::int64_t x = log.causes(e.id).front();
+                const std::string_view xk = log.key(x);
+                std::int64_t want = 0;
+                if (ch == 1 && log.value(e.id, "record") != 1) {
+                    if (xk == "truce") {
+                        want = 3;
+                    } else if (xk == "peace" || xk == "war_won") {
+                        want = log.role(x, "winner") == c ? 1 : (log.role(x, "loser") == c ? 2 : 0);
+                    }
+                }
+                const std::int64_t war = log.value(e.id, "war");
+                ok = war == want || (war == -1 && want == 0);  // -1: a catalogue without the value
+            }
             if (ok && ch == 6) {  // r2: the cause is the slaying by the founder, for the realm, of the monster
                 const std::int64_t x = log.causes(e.id).front();
                 ok = (fit == 1 || fit == 2) && log.key(x) == "monster_slain_by_hero" &&
@@ -427,6 +451,7 @@ std::optional<std::string> order_tables_problem(const OrderTables& t) {
             if (!ok) {
                 return at + "order_founded e" + text(e.id) + " and its order disagree";
             }
+            master_of[o] = log.role(e.id, "founder");
         } else if (k == "order_fought") {
             const std::vector<std::int64_t> cs = log.causes(e.id);
             const std::int64_t b = cs.size() == 1 ? cs.front() : 0;
@@ -444,6 +469,12 @@ std::optional<std::string> order_tables_problem(const OrderTables& t) {
                 }
             }
             ok = ok && war != 0 && fought.insert({o, war}).second;
+            // FA-04a 6 item 4: decisive or at its seat, decisive only when won, one per battle and civilization.
+            const std::int64_t decisive = log.value(e.id, "decisive");
+            if (ok && decisive != -1) {
+                ok = (decisive == 1 || log.value(e.id, "at_seat") == 1) && (decisive == 0 || won == 1) &&
+                     fought_sides.insert({b, c}).second;
+            }
             if (!ok) {
                 return at + "order_fought e" + text(e.id) + " and its battle disagree";
             }
@@ -455,6 +486,17 @@ std::optional<std::string> order_tables_problem(const OrderTables& t) {
                       former->ending_event == e.id;
             ok = ok && (outcome == 0 ? h != nullptr && h->kind == 9 && h->origin_event == e.id : h == nullptr);
             ok = ok && (outcome != 1 || (f->status == 3 && f->ending_event == e.id));
+            // FA-04a 3.3: ruin is the settlement.ending of the former seat's settlement when how is 0, else 0.
+            if (const std::int64_t ruin = log.value(e.id, "ruin"); ok && ruin != -1) {
+                std::int64_t want = 0;
+                if (log.value(e.id, "how") == 0) {
+                    want = -1;
+                    for (const db::SettlementRow& u : t.settlements) {
+                        want = u.id == former->settlement ? u.ending : want;
+                    }
+                }
+                ok = ruin == want;
+            }
             if (!ok) {
                 return at + "order_seat_lost e" + text(e.id) + " and its seat disagree";
             }
@@ -484,8 +526,18 @@ std::optional<std::string> order_tables_problem(const OrderTables& t) {
         } else if (k == "order_master") {
             const db::FigureRow* fig = figure(log.role(e.id, "figure"));
             const std::int64_t fit = log.value(e.id, "fit");
-            const bool ok = f != nullptr && fig != nullptr && fig->role == (fit == 1 ? 4 : 6) && fig->civ == c &&
-                            fig->office_from <= e.year && (!fig->died || *fig->died >= e.year) && serves_in_force(c);
+            bool ok = f != nullptr && fig != nullptr && fig->role == (fit == 1 ? 4 : 6) && fig->civ == c &&
+                      fig->office_from <= e.year && (!fig->died || *fig->died >= e.year) && serves_in_force(c);
+            // FA-04a 3.7: former is the previous master; vacancy agrees with the cause's kind.
+            if (const std::int64_t vacancy = log.value(e.id, "vacancy"); ok && vacancy != -1) {
+                const auto prev = master_of.find(o);
+                const std::vector<std::int64_t> cs = log.causes(e.id);
+                const std::string_view ck = cs.size() == 1 ? log.key(cs.front()) : std::string_view();
+                const std::int64_t want = ck == "figure_died" ? 0 : ck == "exiled" ? 2 : ck == "order_founded" ? 3 : 1;
+                ok = prev != master_of.end() && log.role(e.id, "former") == prev->second && !ck.empty() &&
+                     vacancy == want;
+            }
+            master_of[o] = log.role(e.id, "figure");
             if (!ok) {
                 return at + "order_master e" + text(e.id) + " and its figure disagree";
             }
@@ -499,6 +551,45 @@ std::optional<std::string> order_tables_problem(const OrderTables& t) {
                             owned_at(u, e.year, c) && opened == 1;
             if (!ok) {
                 return at + "order_chapter e" + text(e.id) + " and its row disagree";
+            }
+        }
+    }
+    // O14 (FA-04a 11, 6 item 2): every battle cause of kind 136 or 139 is the service event of an order then
+    // serving the battle's winner, founded before the battle, whose seat in force at the battle lies in the
+    // battle's region or a neighbour of it (table region_border).
+    std::set<std::pair<std::int64_t, std::int64_t>> neighbours;
+    for (const db::RegionBorderRow& r : t.borders) {
+        neighbours.insert({r.a, r.b});
+        neighbours.insert({r.b, r.a});
+    }
+    for (const db::EventRow& e : t.events) {
+        if (!is_battle_kind(log.key(e.id))) {
+            continue;
+        }
+        const std::int64_t winner = log.role(e.id, "winner");
+        for (const std::int64_t x : log.causes(e.id)) {
+            const std::string_view xk = log.key(x);
+            if (xk != "order_founded" && xk != "order_bereft") {
+                continue;
+            }
+            const std::int64_t k = log.role(x, "order");
+            const db::FactionRow* f = order(k);
+            bool ok = f != nullptr && f->founding_event < e.id &&
+                      std::any_of(serves.begin(), serves.end(), [&](const db::RelationRow* r) {
+                          return r->a_id == k && r->since_event == x && r->b_id == winner && in_force_at(*r, e.id);
+                      });
+            if (ok) {
+                ok = std::any_of(t.sites.begin(), t.sites.end(), [&](const db::SiteRow& s) {
+                    const std::string_view sk = log.key(s.origin_event);
+                    return s.kind == 9 && log.role(s.origin_event, "order") == k &&
+                           (sk == "order_founded" || sk == "order_seat_lost" || sk == "order_bereft") &&
+                           s.origin_event < e.id && (s.ending == 0 || s.ending_event >= e.id) &&
+                           (s.region == e.region || neighbours.count({e.region, s.region}) != 0);
+                });
+            }
+            if (!ok) {
+                return event_at(e.id) + "battle e" + text(e.id) + " cites order fa" + text(k) +
+                       " that did not fight beside its winner";
             }
         }
     }

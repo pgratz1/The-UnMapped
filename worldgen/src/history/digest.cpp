@@ -1825,9 +1825,9 @@ private:
         return out;
     }
 
-    // FA-04 12.2: P_O, the pinned order events: every 139, then every 136
-    // with fit 1 or 2, then every 138 with outcome 1 (each ascending id),
-    // each added while |P_O| < SUMMARY_ORDER_PINNED. No units.
+    // FA-04 12.2, FA-04a 3.2: P_O, the pinned order events: every 139, then
+    // every 136, then every 138 with outcome 1 (each ascending id), each
+    // added while |P_O| < SUMMARY_ORDER_PINNED. No units.
     [[nodiscard]] std::vector<Id> order_pinned() const {
         std::vector<Id> out;
         const auto take = [&out](Id e) {
@@ -1841,7 +1841,7 @@ private:
             }
         }
         for (const HistoryView::Event& e : events_) {
-            if (e.row.kind == kinds_.order_founded && (value_of(e, "fit") == 1 || value_of(e, "fit") == 2)) {
+            if (e.row.kind == kinds_.order_founded) {
                 take(e.row.id);
             }
         }
@@ -2200,8 +2200,19 @@ private:
         std::array<std::int64_t, 6> by_charge{};  // FA-04 r2: six charges
         std::array<std::int64_t, 3> by_fit{}, fates{};
         std::array<std::int64_t, 2> seats_lost{};
+        std::array<std::int64_t, 6> by_ruin{};  // FA-04a 8 item 5: 138 by ruin 1 to 6
+        std::int64_t n_at_seat = 0, n_decisive = 0, n_citing = 0;
+        const Id bereft_kind = bereft;
         for (const HistoryView::Event& e : events_) {
             const Id k = e.row.kind;
+            if (kinds_.battle_kind(k)) {  // FA-04a 8 item 5: battles with a cause of kind 136 or 139
+                bool cites = false;
+                for (const Id c : e.causes) {
+                    const Id ck = kind(c);
+                    cites = cites || (founded != 0 && ck == founded) || (bereft_kind != 0 && ck == bereft_kind);
+                }
+                n_citing += cites ? 1 : 0;
+            }
             if (k == founded) {
                 ++n_founded;
                 const std::int64_t ch = value_of(e, "charge"), fit = value_of(e, "fit");
@@ -2214,10 +2225,16 @@ private:
                 n_record += value_of(e, "record") == 1 ? 1 : 0;
             } else if (k == fought) {
                 ++n_fought;
+                n_at_seat += value_of(e, "at_seat") == 1 ? 1 : 0;
+                n_decisive += value_of(e, "decisive") == 1 ? 1 : 0;
             } else if (k == lost) {
                 const std::int64_t o = value_of(e, "outcome");
                 if (o >= 0 && o <= 1) {
                     ++seats_lost[static_cast<std::size_t>(o)];
+                }
+                const std::int64_t ruin = value_of(e, "ruin");
+                if (ruin >= 1 && ruin <= 6) {
+                    ++by_ruin[static_cast<std::size_t>(ruin - 1)];
                 }
             } else if (k == bereft) {
                 const std::int64_t o = value_of(e, "outcome");
@@ -2272,6 +2289,11 @@ private:
             {"order_chapters_at_end", n(chapters_at_end)},
             {"order_events", n(events)},
             {"order_summary_pinned", n(d_.order_summary_pinned)},
+            // FA-04a 8 item 5.
+            {"orders_fought_at_seat", n(n_at_seat)},
+            {"orders_fought_decisive", n(n_decisive)},
+            {"battles_citing_orders", n(n_citing)},
+            {"order_seats_lost_by_ruin", joined(by_ruin)},
         };
     }
 

@@ -664,12 +664,13 @@ events = [
   { kind = "guild_driven_out", salience = 65, template = "{motive?Under a just ruler|Its ruler's heart darkened|At war with the realm that founded it}, {civilization}{civilization:under} {telling?drove out|banished|closed the houses of} {guild} {telling?from|from|in} {settlement:all}." },
   { kind = "guild_house_moved", salience = 45, template = "{guild} {how?left the ruins of|left|was driven from} {from_settlement} and {telling?raised a new house|moved its house|made its seat} in {settlement} of {civilization}." },
   # FA-04 12.2: kinds 136 to 141, the knightly orders (reading O-R7: no role inside a choice word).
-  { kind = "order_founded", salience = 60, template = "{record?At the close of an age of wars, |}{charge?||where its people had held the pass, |hallowed by the favour of its god, |above the sealed deep, |to keep a treasure of the realm, |}{founder} of {civilization} founded {order}{charge?|, sworn to the realm|, sworn to hold the pass|, sworn to |, sworn to keep the horror bound|, sworn to guard |, sworn to hunt what preys on the realm, having slain }{god:all}{artifact:all}{monster:all}{foe:against}, {telling?with its seat at|raising its hall at|and raised} {site}." },
-  { kind = "order_fought", salience = 15, template = "{order} {won?fought beside|stood in vain with} {civilization} against {enemy}{master:under}{at_seat?, beneath the walls of its seat|}." },
-  { kind = "order_seat_lost", salience = 45, template = "{order} lost {former}{how? to ruin| to the enemy| with its land}{outcome?, and was disbanded|, and raised a new seat at }{site:all}." },
-  { kind = "order_bereft", salience = 55, template = "When {civilization} fell, {order} {outcome?kept its watch at|left|was disbanded at} {former}{outcome?| for exile with |}{host:all}." },
-  { kind = "order_master", salience = 25, template = "{@causes:figure_died=the death of its master,fell_in_battle=the fall of its master,hero_slain=the fall of its master|After |, }{figure} {fit?the hero|the champion} took up the mastery of {order}." },
-  { kind = "order_chapter", salience = 20, template = "{order} {telling?opened a chapter house in|was welcomed in|came to} {settlement} of {civilization}, where {god} was worshipped." },
+  # FA-04a 7.3 (generator 0.41.0): the war opener of 136, 137 decisive, 138 ruin, 139 the oath, 140 former and vacancy, 141.
+  { kind = "order_founded", salience = 60, template = "{record?At the close of an age of wars, |}{war?|victorious in a long war, |embittered by a long war lost, |when a long war ended with no victor, }{charge?||where its people had held the pass, |hallowed by the favour of its god, |above the sealed deep, |to keep a treasure of the realm, |}{founder} of {civilization} founded {order}{charge?|, sworn to the realm|, sworn to hold the pass|, sworn to |, sworn to keep the horror bound|, sworn to guard |, sworn to hunt what preys on the realm, having slain }{god:all}{artifact:all}{monster:all}{foe:against}, {telling?with its seat at|raising its hall at|and raised} {site}." },
+  { kind = "order_fought", salience = 15, template = "{order} {won?fought beside|stood in vain with} {civilization} against {enemy}{master:under}{at_seat?, beneath the walls of its seat|}{decisive?, and its charge turned the day|}." },
+  { kind = "order_seat_lost", salience = 45, template = "{order} lost {former}{how?| to the enemy| with its land}{ruin?| when its town was sacked| when its town was overrun| when plague emptied its town| when famine emptied its town| when its town was left| when its people fled}{outcome?, and was disbanded|, and raised a new seat at }{site:all}." },
+  { kind = "order_bereft", salience = 55, template = "When {civilization} fell, {order} {outcome?kept its watch at|left|was disbanded at} {former}{outcome?| for exile with |}{host:all}{outcome?, where its oath is kept still|| and its oath was broken with its realm}." },
+  { kind = "order_master", salience = 25, template = "{vacancy?After the death of |After the fall of |After the exile of |When the mastery passed from }{former}, {figure}, {fit?a hero|a champion} of {civilization}, {telling?took up the mastery of|was raised to the mastery of|swore the oath as master of} {order}." },
+  { kind = "order_chapter", salience = 20, template = "{order} {telling?opened a chapter house in|found welcome in|came to} {settlement} of {civilization}, where {god} was worshipped." },
 ]
 )";
 
@@ -2394,6 +2395,8 @@ occasions = ["fallen_city", "war_end", "monsters", "dark_reign"]
 )";
 inline constexpr std::string_view ORDERS_TOML = R"(# The knightly orders (spec FA-04 11.3). Generator 0.39.0. Values marked
 # "to calibrate" in the spec are interim (FA-04 17.4).
+# FA-04a 7.1 (generator 0.41.0): the four battle fields are starting values,
+# calibrated by FA-04a 10.2.
 [history.orders]
 enabled = 1
 open_permille = 200
@@ -2408,6 +2411,10 @@ fate = { watch = 600, exile = 300, end = 100 }
 master_permille = 100
 chapter_permille = 5
 chapter_max = 3
+battle_permille = 80
+seat_battle_permille = 70
+master_battle_permille = 50
+side_battle_max = 200
 default_forms = ["The Order of the {emblem}", "The Sworn of the {emblem}"]
 default_holy_forms = ["The Order of {god}"]
 default_seat_forms = ["The Hall of the {emblem}", "{emblem} Keep"]

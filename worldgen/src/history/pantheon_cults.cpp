@@ -612,6 +612,7 @@ std::int64_t PantheonSubsystem::suppress_target(const StepContext& ctx, std::int
 }
 
 std::int64_t PantheonSubsystem::deed_suppress(StepContext& ctx, std::int64_t k, std::int64_t c, std::int64_t cause) {
+    apply_realm_ends(ctx);  // FA-04a 4: a realm ended since the pantheon's last pass is applied first
     if (k == 0 || suppress_target(ctx, c) != k) {
         fail("history: pantheon: deed_suppress: faction " + int_text(k) + " of civilization " + int_text(c) +
              " cannot be put down");

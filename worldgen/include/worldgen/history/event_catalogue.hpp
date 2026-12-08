@@ -508,6 +508,7 @@ struct OrderTables {
     std::span<const db::SettlementRow> settlements;
     std::span<const db::SettlementCensusRow> census;
     std::span<const db::CivilizationRow> civilizations;
+    std::span<const db::RegionBorderRow> borders;  // FA-04a 11 O14: table region_border, (a, b) order
     std::int64_t end_year = 0;
     const EventCatalogue* catalogue = nullptr;
 };

@@ -191,6 +191,10 @@ Schema history_orders_schema() {
         i("master_permille", 0, 1000),
         i("chapter_permille", 0, 1000),
         i("chapter_max", 0, 16),
+        i("battle_permille", 0, 500),  // FA-04a 7.1
+        i("seat_battle_permille", 0, 500),
+        i("master_battle_permille", 0, 500),
+        i("side_battle_max", 0, 1000),
         Field::required("emblems", Type::record(charge_record(Type::array(Type::string(32, emblem_grammar()), 4, 32)))),
         forms("default_forms", order_form_grammar()),
         forms("default_holy_forms", order_holy_form_grammar()),

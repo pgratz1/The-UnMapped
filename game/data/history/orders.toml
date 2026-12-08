@@ -1,5 +1,7 @@
 # The knightly orders (spec FA-04 11.3). Generator 0.39.0. Values marked
 # "to calibrate" in the spec are interim (FA-04 17.4).
+# FA-04a 7.1 (generator 0.41.0): the four battle fields are starting values,
+# calibrated by FA-04a 10.2.
 [history.orders]
 enabled = 1
 open_permille = 200
@@ -14,6 +16,10 @@ fate = { watch = 600, exile = 300, end = 100 }
 master_permille = 100
 chapter_permille = 5
 chapter_max = 3
+battle_permille = 80
+seat_battle_permille = 70
+master_battle_permille = 50
+side_battle_max = 200
 default_forms = ["The Order of the {emblem}", "The Sworn of the {emblem}"]
 default_holy_forms = ["The Order of {god}"]
 default_seat_forms = ["The Hall of the {emblem}", "{emblem} Keep"]
