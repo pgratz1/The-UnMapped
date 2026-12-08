@@ -8,6 +8,8 @@
 // window, scaled to fit. V3D-11 replaces this interface with OpenXR's.
 
 #include <godot_cpp/classes/xr_interface_extension.hpp>
+
+#include "terrain/perf.hpp"
 #include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/rid.hpp>
@@ -51,11 +53,16 @@ protected:
     static void _bind_methods() {}
 
 private:
-    int eye_w_ = 2064;
-    int eye_h_ = 2208;
+    int eye_w_ = terrain::STEREO_DEFAULT_WIDTH;
+    int eye_h_ = terrain::STEREO_DEFAULT_HEIGHT;
     bool initialized_ = false;
     godot::Transform3D head_;
     int blits_ = 0;
 };
+
+// A proxy interface of that eye size, added to the XR server and initialised
+// (null when the server refuses it). Shared by the preview's --stereo-proxy
+// and the VR session's UNMAPPED_VR_PROXY_TEST.
+[[nodiscard]] godot::Ref<StereoProxyInterface> make_stereo_proxy(int eye_w, int eye_h);
 
 }  // namespace unmapped

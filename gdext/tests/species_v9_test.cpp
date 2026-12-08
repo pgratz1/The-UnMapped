@@ -1225,3 +1225,59 @@ TEST_CASE("U123 the fern pass's manifest rows: covers c8 to c11, cells, budgets,
     CHECK(!parse_model_manifest(bad, &error).has_value());
     CHECK(error.find("c0 to c11") != std::string::npos);
 }
+
+// Headset feedback 2: with a model's foot radius Y is the drawn ground less
+// its sink at the instance's scale; without, Instance::y.
+TEST_CASE("U144 instance_floats: a model's foot sink") {
+    Instance in;
+    in.x = 10.0f;
+    in.z = -4.0f;
+    in.y = 99.0f;
+    in.drawn = 100.0f;
+    in.slope = 0.4f;
+    in.scale_pm = 1200;
+    float f[16];
+    instance_floats(in, 0, 0, 1.0f, f);
+    CHECK(f[7] == 99.0f);
+    instance_floats(in, 0, 0, 1.0f, f, 2.0f);
+    CHECK(std::abs(f[7] - (100.0f - 2.0f * 1.2f * 0.4f)) < 1e-4f);
+    in.slope = 3.0f;  // past 35 degrees: as at 35
+    instance_floats(in, 0, 0, 1.0f, f, 2.0f);
+    CHECK(std::abs(f[7] - (100.0f - 2.0f * 1.2f * FOOT_SLOPE_MAX)) < 1e-4f);
+    CHECK(f[3] == in.x);
+    CHECK(f[11] == in.z);
+}
+
+TEST_CASE("U152 impostor cards by view angle: weights and a covered union") {
+    // Headset feedback 3 (P): the top card from 12 to 30 degrees, the side
+    // cards out from 55 to 75 degrees (spec of the brief, own copy here).
+    struct Case {
+        float e, top, side;
+    };
+    const Case cases[] = {{0.0f, 0.0f, 1.0f},  {5.0f, 0.0f, 1.0f},  {12.0f, 0.0f, 1.0f}, {21.0f, 0.5f, 1.0f},
+                          {30.0f, 1.0f, 1.0f}, {45.0f, 1.0f, 1.0f}, {55.0f, 1.0f, 1.0f}, {65.0f, 1.0f, 0.5f},
+                          {75.0f, 1.0f, 0.0f}, {90.0f, 1.0f, 0.0f}, {-20.0f, 0.0f, 1.0f}};
+    for (const Case& c : cases) {
+        const ImpostorCardWeights w = impostor_card_weights(c.e);
+        CAPTURE(c.e);
+        CHECK(w.top == doctest::Approx(c.top).epsilon(1e-5));
+        CHECK(w.side == doctest::Approx(c.side).epsilon(1e-5));
+    }
+    // The top card keeps t in [0, top), the sides t in [1 - side, 1): every
+    // dither value t is kept by one of them at every angle.
+    for (int i = -900; i <= 900; ++i) {
+        const float e = static_cast<float>(i) * 0.1f;
+        const ImpostorCardWeights w = impostor_card_weights(e);
+        CAPTURE(e);
+        CHECK(w.top >= 0.0f);
+        CHECK(w.top <= 1.0f);
+        CHECK(w.side >= 0.0f);
+        CHECK(w.side <= 1.0f);
+        CHECK(w.top + w.side >= 1.0f);
+        for (int k = 0; k < 64; ++k) {
+            const float t = static_cast<float>(k) / 64.0f;
+            CHECK((t < w.top || t >= 1.0f - w.side));
+        }
+    }
+    CHECK(IMPOSTOR_TOP_FULL_DEG <= IMPOSTOR_SIDE_FULL_DEG);
+}

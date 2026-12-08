@@ -124,6 +124,19 @@ TEST_CASE("U124 the camera paths: poses at frames 0, 1, 900 and the last, at 102
                         pitch = -8.0;
                         break;
                     }
+                    case PerfPath::shore:
+                    case PerfPath::river:
+                    case PerfPath::stream: {
+                        // V3D-12 6.4 without the world's places: the map centre, heading 0.
+                        const auto c = cell_xz(l, n / 2, n / 2);
+                        x = c[0];
+                        z = c[1];
+                        y = ground_d(x) + 1.7;
+                        h = wrap(70.0 * std::sin(2.0 * PI * t / 12.0));
+                        pitch = (p == 7 ? -15.0 : -8.0) + 6.0 * std::sin(2.0 * PI * t / 7.0);
+                        CHECK(plan.frames == 1800);
+                        break;
+                    }
                 }
                 CAPTURE(n);
                 CAPTURE(p);
@@ -246,14 +259,14 @@ TEST_CASE("U127 the result line: every field in order, truncation, the verdict")
     const std::string line = perf_line(r);
     CHECK(line ==
           "UNMAPPED-PERF v1: walk map 1024 quality vr view 1600x900 stereo 2064x2208 display virtual gpu \"GPU X\" driver \"1.4.1\" "
-          "refresh 60: frames 100; frame median 8.4, p95 8.9, p99 8.9, max 12.0 ms, over 11.1 1, over 13.9 0, over 22.2 0; "
+          "refresh 60: frames 100; frame median 8.4, p95 8.9, p99 8.9, max 12.0 ms, over 11.1 1, over 13.9 0, over 22.2 0 (excused 0); "
           "gpu median 5.0, p95 5.0 ms; render cpu median 1.5, p95 1.5 ms; main median 2.5, p95 2.5 ms; calls max 1099, "
           "triangles max 2000, objects max 300; memory static 512.5 MB; cells late 2, attach max 345 us; cell (275, 865)");
     std::vector<PerfResult> rs = {r};
     CHECK(perf_verdict("vr", rs).empty());
     CHECK(perf_summary_line("vr", r.view, rs) ==
           "UNMAPPED-PERF v1: summary vr 1600x900 stereo 2064x2208: walk p95 8.9, rough p95 -, mountain p95 -, far p95 -, fly max -, "
-          "over 22.2 -; verdict met");
+          "over 22.2 - (excused -); verdict met");
     // V1 by p99, V4 by the main thread.
     for (int i = 0; i < 2; ++i) {
         rs[0].samples[static_cast<std::size_t>(i)].frame_us = 11200;
@@ -287,7 +300,20 @@ TEST_CASE("U127 the result line: every field in order, truncation, the verdict")
     CHECK(perf_verdict("vr", three) == std::vector<std::string>{"V3"});
     three[0].samples.assign(1000, r.samples[10]);
     three[0].samples[500].frame_us = 22300;
+    // Q-V3D-10-8 (V3D-11 task): its own times are 2.5 + 1.5 and 5.0 ms, so it
+    // is excused and V3 is met; with the GPU at 11.1 ms it is not.
+    CHECK(perf_verdict("vr", three).empty());
+    CHECK(perf_line(three[0]).find("over 22.2 1 (excused 1)") != std::string::npos);
+    CHECK(perf_summary_line("vr", r.view, three).find("fly max 22.3, over 22.2 1 (excused 1); verdict met") != std::string::npos);
+    three[0].samples[500].gpu_us = 11100;
     CHECK(perf_verdict("vr", three) == std::vector<std::string>{"V3"});
+    CHECK(perf_summary_line("vr", r.view, three).find("over 22.2 1 (excused 0); verdict missed: V3") != std::string::npos);
+    three[0].samples[500].gpu_us = 5000;
+    three[0].samples[500].main_us = 9700;  // main + render cpu 11.2 ms
+    CHECK(perf_verdict("vr", three) == std::vector<std::string>{"V3"});
+    CHECK(excused_frame(22201, 5000, 6099, 11099));
+    CHECK_FALSE(excused_frame(22200, 0, 0, 0));
+    CHECK_FALSE(excused_frame(30000, 5000, 6100, 0));
     // Flat: V6 by p99 over 16.7 ms.
     PerfResult flat = r;
     flat.quality = "flat";
@@ -329,24 +355,24 @@ TEST_CASE("U128 the quality table: flat and vr columns, overrides, --look-v3d09 
     CHECK(v.shadow_splits == 2);
     CHECK(v.veg_shadows == VegShadows::cards);
     CHECK(!v.ssao);
-    CHECK(v.cover_radius == 64);
+    CHECK(v.cover_radius == 88);
     CHECK(v.cover_density == 500);
     CHECK(v.veg_radius == 1536);
     CHECK(v.instance_cap == 1000000);
     CHECK(v.far_end == 4000);
     CHECK(v.lod_scale == 500);
     CHECK(v.fog);
-    CHECK(v.render_scale == 1000);
+    CHECK(v.render_scale == 870);
     CHECK(v.alpha_edge == AlphaEdge::scissor);
     // An explicit option wins over the level; one equal to the level is no override.
     QualityOverrides o;
     o.ssao = true;
-    o.cover_radius = 64;
+    o.cover_radius = 88;  // equal to vr's (headset feedback 1): no override
     o.shadow_distance = 800;
     const ResolvedQuality r = resolve_quality(Quality::vr, o);
     CHECK(r.settings.ssao);
     CHECK(r.settings.shadow_distance == 800);
-    CHECK(r.settings.cover_radius == 64);
+    CHECK(r.settings.cover_radius == 88);
     CHECK(r.overrides == std::vector<std::string>{"shadow-distance", "ssao"});
     CHECK(quality_status(Quality::vr, r.overrides, false) == "quality: vr; overrides shadow-distance, ssao");
     CHECK(quality_status(Quality::vr, {}, true) == "quality: vr from the next open");
@@ -369,7 +395,7 @@ TEST_CASE("U129 option parsing and refusals of 6.1, 7.1 and 8.1") {
     CHECK(!parse_perf_paths("walk,"));
     CHECK(!parse_perf_paths(""));
     CHECK(!parse_perf_paths("swim"));
-    CHECK(std::string(PERF_PATHS_REFUSAL) == ": all, or a comma list of walk, rough, mountain, far, fly");
+    CHECK(std::string(PERF_PATHS_REFUSAL) == ": all, water, or a comma list of walk, rough, mountain, far, fly, shore, river, stream");  // V3D-12 6.4
     const std::vector<std::string> fine = {"--quality", "--stereo-proxy", "--fog", "--size"};
     CHECK(perf_conflict_refusal(fine).empty());
     const std::vector<std::string> bad = {"--pitch", "--screenshot"};
@@ -518,5 +544,152 @@ TEST_CASE("perf watchdog: fires only when armed and starved") {
         PerfWatchdog wd(60000, [](const std::string&) {});  // stops and joins at once
         wd.arm();
         CHECK(!wd.fired());
+    }
+}
+
+// Headset feedback 2: the VR watchdog's lines and the frame log it reads
+// (the runtime itself cannot be tested here).
+TEST_CASE("U145 the VR watchdog: lines, frame log, firing") {
+    using namespace std::chrono_literals;
+    CHECK(vr_hang_line(VR_HANG_TIMEOUT_MS) ==
+          "TerrainPreview: vr: the OpenXR runtime stopped answering (no frame for 10 s); quitting");
+    CHECK(vr_hang_report(10000, "UNMAPPED-VR v1: map 1024 ...", 5) ==
+          "TerrainPreview: vr: the OpenXR runtime stopped answering (no frame for 10 s); quitting\nUNMAPPED-VR v1: map 1024 ...\n");
+    CHECK(vr_hang_report(10000, "", 7) ==
+          "TerrainPreview: vr: the OpenXR runtime stopped answering (no frame for 10 s); quitting\nUNMAPPED-VR v1: watchdog: 7 frames recorded, no summary\n");
+    CHECK(vr_end_line("session loss pending") == "TerrainPreview: vr: the OpenXR runtime reports session loss pending; quitting");
+    CHECK(VR_HANG_EXIT != 0);
+    CHECK(VR_LOST_EXIT != 0);
+
+    VrFrameLog log;
+    VrFrame f;
+    f.interval_us = 11000;
+    log.add(f);
+    log.add(f);
+    CHECK(log.size() == 2);
+    const auto copy = log.try_copy(10);
+    REQUIRE(copy.has_value());
+    CHECK(copy->size() == 2);
+    const std::vector<VrFrame> all = log.take();
+    CHECK(all.size() == 2);
+    CHECK(log.size() == 0);
+
+    // The watchdog as the viewer sets it up: armed by drawn frames, fires
+    // once frames stop; the summary line built from the log on its thread.
+    VrFrameLog frames;
+    std::atomic<int> calls{0};
+    std::string report;
+    std::mutex m;
+    PerfWatchdog wd(40, [&](const std::string&) {
+        VrSummary s;
+        s.map = 512;
+        s.quality = "vr";
+        if (auto c = frames.try_copy(50)) {
+            s.frames = std::move(*c);
+        }
+        const std::lock_guard<std::mutex> lock(m);
+        report = vr_hang_report(40, vr_summary_line(s), frames.size());
+        ++calls;
+    });
+    for (int i = 0; i < 10; ++i) {
+        frames.add(f);
+        wd.arm();
+        std::this_thread::sleep_for(10ms);
+    }
+    CHECK(calls.load() == 0);
+    for (int i = 0; i < 100 && calls.load() == 0; ++i) {
+        std::this_thread::sleep_for(10ms);
+    }
+    CHECK(calls.load() == 1);
+    const std::lock_guard<std::mutex> lock(m);
+    CHECK(report.rfind("TerrainPreview: vr: the OpenXR runtime stopped answering (no frame for 0 s); quitting\nUNMAPPED-VR v1: map 512", 0) == 0);
+}
+
+TEST_CASE("U169 V3D-12 6.4 and 6.2: the water paths, --perf water and the water rows of the quality table") {
+    CHECK(parse_perf_paths("water") == std::vector<PerfPath>{PerfPath::shore, PerfPath::river, PerfPath::stream});
+    CHECK(parse_perf_paths("stream,walk") == std::vector<PerfPath>{PerfPath::walk, PerfPath::stream});
+    CHECK(parse_perf_paths("all") ==
+          std::vector<PerfPath>{PerfPath::walk, PerfPath::rough, PerfPath::mountain, PerfPath::far, PerfPath::fly});  // unchanged
+    CHECK(!parse_perf_paths("water,walk"));
+    CHECK(std::string(PERF_PATHS_REFUSAL) == ": all, water, or a comma list of walk, rough, mountain, far, fly, shore, river, stream");
+    const Layout l = layout_of(1024);
+    PerfWorld w = world_of(l);
+    w.water[0] = std::array<float, 3>{100.0f, -200.0f, 90.0f};
+    w.water[2] = std::array<float, 3>{-50.0f, 30.0f, 200.0f};
+    const PerfPlan shore = plan_path(PerfPath::shore, w);
+    CHECK(shore.x0 == 100.0f);
+    CHECK(shore.z0 == -200.0f);
+    CHECK(shore.heading0 == 90.0f);
+    CHECK(shore.frames == 1800);
+    CHECK(!shore.moved());
+    const PerfPose s0 = path_pose(shore, 0, w);
+    CHECK(s0.y == doctest::Approx(ground(100.0f, -200.0f) + 1.7f));
+    CHECK(s0.pitch_deg == doctest::Approx(-8.0f));
+    const PerfPose s3 = path_pose(shore, 270, w);  // t = 3 s: a quarter of the yaw period
+    CHECK(s3.heading_deg == doctest::Approx(160.0f));
+    CHECK(s3.x == 100.0f);
+    const PerfPlan stream = plan_path(PerfPath::stream, w);
+    CHECK(path_pose(stream, 0, w).pitch_deg == doctest::Approx(-15.0f));
+    CHECK(path_pose(stream, 0, w).heading_deg == doctest::Approx(200.0f));
+    const QualitySettings f = quality_settings(Quality::flat);
+    const QualitySettings v = quality_settings(Quality::vr);
+    CHECK(f.water_fade == 1500);
+    CHECK(!f.water_glint_soft);
+    CHECK(v.water_fade == 800);
+    CHECK(v.water_glint_soft);
+    QualityOverrides o;
+    o.water_fade = 2000;
+    o.water_glint_soft = true;  // equal to vr's: no override
+    const ResolvedQuality r = resolve_quality(Quality::vr, o);
+    CHECK(r.settings.water_fade == 2000);
+    CHECK(r.overrides == std::vector<std::string>{"water-fade"});
+    // A water path counts under V1's bounds at vr.
+    PerfResult wr;
+    wr.path = PerfPath::river;
+    wr.samples.assign(100, PerfSample{12000, 1000, 1000, 1000, 0, 0, 0});
+    const std::vector<PerfResult> rs{wr};
+    CHECK(perf_verdict("vr", rs) == std::vector<std::string>{"V1"});
+    CHECK(perf_summary_line("vr", PerfView{1600, 900, 0, 0, false}, rs).find(", shore p95 -, river p95 12.0, stream p95 -; verdict missed: V1") !=
+          std::string::npos);
+}
+
+// Headset feedback 4 (S): the first rendered frame has its own allowance of
+// 60 s, then 10 s; the line says which ran out.
+TEST_CASE("U177 the VR watchdog: first-frame allowance") {
+    using namespace std::chrono_literals;
+    CHECK(VR_FIRST_FRAME_TIMEOUT_MS == 60000);
+    CHECK(vr_watchdog_timeout_ms(false) == 60000);
+    CHECK(vr_watchdog_timeout_ms(true) == 10000);
+    CHECK(vr_first_frame_line(VR_FIRST_FRAME_TIMEOUT_MS) == "TerrainPreview: vr: no first frame was rendered in 60 s; quitting");
+    CHECK(vr_hang_report(60000, "", 0, false) ==
+          "TerrainPreview: vr: no first frame was rendered in 60 s; quitting\nUNMAPPED-VR v1: watchdog: 0 frames recorded, no summary\n");
+    CHECK(vr_hang_report(10000, "", 3, true) ==
+          "TerrainPreview: vr: the OpenXR runtime stopped answering (no frame for 10 s); quitting\nUNMAPPED-VR v1: watchdog: 3 frames recorded, no summary\n");
+
+    // The long allowance holds a first frame that is late but within it; once
+    // the first frame is in, the short one applies (scaled: 400 ms and 40 ms).
+    std::atomic<int> calls{0};
+    {
+        PerfWatchdog wd(400, [&](const std::string&) { ++calls; });
+        wd.arm();
+        std::this_thread::sleep_for(150ms);  // a slow first frame, inside 400 ms
+        CHECK(calls.load() == 0);
+        wd.set_timeout_ms(40);
+        CHECK(wd.timeout_ms() == 40);
+        wd.beat();
+        for (int i = 0; i < 100 && calls.load() == 0; ++i) {
+            std::this_thread::sleep_for(10ms);
+        }
+        CHECK(calls.load() == 1);
+    }
+    // No first frame within the long allowance: it fires.
+    calls = 0;
+    {
+        PerfWatchdog wd(60, [&](const std::string&) { ++calls; });
+        wd.arm();
+        for (int i = 0; i < 100 && calls.load() == 0; ++i) {
+            std::this_thread::sleep_for(10ms);
+        }
+        CHECK(calls.load() == 1);
     }
 }

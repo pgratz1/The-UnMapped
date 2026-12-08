@@ -1,4 +1,5 @@
 #include "terrain/vegetation.hpp"
+#include "terrain/rock_footprint.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -101,12 +102,33 @@ void for_each_candidate(const VegetationInputs& in, int x0, int y0, int x1, int 
     const std::uint64_t key0 = scatter_key(in.seed);
     const float lo = -8.0f * static_cast<float>(n);
     const float hi = 8.0f * static_cast<float>(n) - 16.0f;
+    // Headset feedback 3 (O): the boulders of rows y - 1 to y + 1 (cells x0 - 1
+    // to x1), one index per row, rolled as y advances and made only for a
+    // row with a candidate.
+    const bool rocks = in.rocks != nullptr && in.rocks->on();
+    std::array<RockIndex, 3> rows;
+    int rows_y = -2;
+    auto rock_rows = [&](int row) {
+        if (rows_y == row) {
+            return;
+        }
+        if (rows_y == row - 1) {
+            rows[0] = std::move(rows[1]);
+            rows[1] = std::move(rows[2]);
+            rows[2] = RockIndex(*in.rocks, x0 - 1, row + 1, x1 + 1, row + 2);
+        } else {
+            for (int k = 0; k < 3; ++k) {
+                rows[static_cast<std::size_t>(k)] = RockIndex(*in.rocks, x0 - 1, row - 1 + k, x1 + 1, row + k);
+            }
+        }
+        rows_y = row;
+    };
     for (int y = y0; y < y1; ++y) {
         for (int x = x0; x < x1; ++x) {
             const std::size_t c = static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x);
             const std::uint8_t type = cells.type[c];
             if (type < 1 || type > 10 || cells.painted[c] > 0 || cells.rock[c] >= 128 || cells.snow[c] >= 128 ||
-                (!in.water.empty() && in.water[c] != 0) || in.elevation[c] <= 0) {
+                (!in.water.empty() && in.water[c] != 0 && !(in.river_cells && in.water[c] == 1)) || in.elevation[c] <= 0) {
                 continue;
             }
             const int t = in.timber.empty() ? VEGETATION_DENSITY[type].fallback_timber : in.timber[c];
@@ -132,6 +154,19 @@ void for_each_candidate(const VegetationInputs& in, int x0, int y0, int x1, int 
                     if (X < lo || X > hi || Z < lo || Z > hi) {
                         continue;
                     }
+                    if (rocks && TREE_ROCK_MARGIN_M[j] >= 0.0f) {
+                        rock_rows(y);
+                        const std::uint64_t range = static_cast<std::uint64_t>(info.scale_max_pm - info.scale_min_pm);
+                        const auto scale_pm = static_cast<float>(static_cast<std::uint64_t>(info.scale_min_pm) + (range * ((h >> 30) & 0x3FF) + 511) / 1023);
+                        const float margin = TREE_ROCK_MARGIN_M[j] * scale_pm / 1000.0f;
+                        if (rows[0].covers(X, Z, margin) || rows[1].covers(X, Z, margin) || rows[2].covers(X, Z, margin)) {
+                            continue;
+                        }
+                    }
+                    if (in.water_filter != nullptr &&
+                        !in.water_filter->keep(j == 3 ? FilterKind::reed : FilterKind::tree, X, Z)) {
+                        continue;
+                    }
                     Candidate cand{};
                     cand.kind = static_cast<std::uint8_t>(j);
                     cand.instance.x = X;
@@ -154,7 +189,14 @@ void for_each_candidate(const VegetationInputs& in, int x0, int y0, int x1, int 
                     cand.instance.poor = place.poor;
                     cand.instance.stand = place.stand;
                     cand.thin = static_cast<std::uint32_t>(mix64(h ^ 0xD1B54A32D192ED03ull) >> 32);
-                    cand.instance.y = in.ground != nullptr ? ground_height(*in.ground, X, Z) : ground_low(layout, in.heights, X, Z);
+                    if (in.ground != nullptr) {
+                        cand.instance.drawn = ground_drawn(*in.ground, X, Z);
+                        cand.instance.slope = ground_drawn_slope(*in.ground, X, Z);
+                        cand.instance.y = cand.instance.drawn - foot_sink(static_cast<int>(j), cand.instance.scale_pm, cand.instance.slope);
+                    } else {
+                        cand.instance.y = ground_low(layout, in.heights, X, Z);
+                        cand.instance.drawn = cand.instance.y;
+                    }
                     visit(cand);
                 }
             }
@@ -363,6 +405,277 @@ std::vector<float> instance_buffer(std::span<const Instance> instances, std::uin
         p += 16;
     }
     return out;
+}
+
+float foot_sink_r(float radius_m, float slope) noexcept {
+    return std::max(radius_m, 0.0f) * std::clamp(slope, 0.0f, FOOT_SLOPE_MAX);
+}
+
+float foot_sink(int kind, std::uint16_t scale_pm, float slope) noexcept {
+    if (kind < 0 || kind >= VEGETATION_KINDS) {
+        return 0.0f;
+    }
+    return foot_sink_r(FOOT_RADIUS_M[static_cast<std::size_t>(kind)] * static_cast<float>(scale_pm) / 1000.0f, slope);
+}
+
+float foot_y(const GroundField& field, int kind, std::uint16_t scale_pm, float X, float Z) {
+    return ground_drawn(field, X, Z) - foot_sink(kind, scale_pm, ground_drawn_slope(field, X, Z));
+}
+
+std::vector<std::array<float, 3>> model_foot(std::span<const std::array<float, 3>> points) {
+    std::vector<std::array<float, 3>> out;
+    if (points.empty()) {
+        return out;
+    }
+    float lo = std::numeric_limits<float>::max();
+    for (const auto& p : points) {
+        lo = std::min(lo, p[1]);
+    }
+    std::array<int, FOOT_BINS> best{};
+    best.fill(-1);
+    for (std::size_t i = 0; i < points.size(); ++i) {
+        const auto& p = points[i];
+        if (p[1] > lo + FOOT_BAND_M) {
+            continue;
+        }
+        const float a = std::atan2(p[2], p[0]);  // -pi to pi
+        int b = static_cast<int>(std::floor((a + 3.14159265f) / (6.2831853f / static_cast<float>(FOOT_BINS))));
+        b = std::clamp(b, 0, FOOT_BINS - 1);
+        int& k = best[static_cast<std::size_t>(b)];
+        if (k < 0 || p[1] < points[static_cast<std::size_t>(k)][1]) {
+            k = static_cast<int>(i);
+        }
+    }
+    for (const int k : best) {
+        if (k >= 0) {
+            out.push_back(points[static_cast<std::size_t>(k)]);
+        }
+    }
+    return out;
+}
+
+namespace {
+
+using P3 = std::array<float, 3>;
+
+struct Slice {
+    float footprint = 0.0f;  // median of the per-direction farthest radii
+    float cx = 0.0f;
+    float cz = 0.0f;
+    int points = 0;
+};
+
+// The slice of points with lo + a <= y < lo + b.
+Slice slice_of(std::span<const P3> points, float y0, float y1) {
+    Slice s;
+    double sx = 0.0;
+    double sz = 0.0;
+    for (const P3& p : points) {
+        if (p[1] >= y0 && p[1] < y1) {
+            sx += static_cast<double>(p[0]);
+            sz += static_cast<double>(p[2]);
+            ++s.points;
+        }
+    }
+    if (s.points < 8) {
+        return s;
+    }
+    s.cx = static_cast<float>(sx / s.points);
+    s.cz = static_cast<float>(sz / s.points);
+    std::array<float, FOOT_BINS> far{};
+    std::array<bool, FOOT_BINS> seen{};
+    for (const P3& p : points) {
+        if (p[1] >= y0 && p[1] < y1) {
+            const float dx = p[0] - s.cx;
+            const float dz = p[2] - s.cz;
+            const float a = std::atan2(dz, dx);
+            const auto b = static_cast<std::size_t>(
+                std::clamp(static_cast<int>(std::floor((a + 3.14159265f) / (6.2831853f / static_cast<float>(FOOT_BINS)))), 0, FOOT_BINS - 1));
+            far[b] = std::max(far[b], std::hypot(dx, dz));
+            seen[b] = true;
+        }
+    }
+    std::vector<float> r;
+    for (std::size_t b = 0; b < far.size(); ++b) {
+        if (seen[b]) {
+            r.push_back(far[b]);
+        }
+    }
+    if (r.size() < FOOT_BINS / 2) {
+        s.points = 0;  // too thin a slice to judge
+        return s;
+    }
+    std::sort(r.begin(), r.end());
+    s.footprint = r[r.size() / 2];
+    return s;
+}
+
+std::vector<P3> ring_at(std::span<const P3> points, float y, const Slice& at) {
+    std::array<int, FOOT_BINS> best{};
+    best.fill(-1);
+    std::array<float, FOOT_BINS> far{};
+    for (std::size_t i = 0; i < points.size(); ++i) {
+        const P3& p = points[i];
+        if (std::abs(p[1] - y) > 0.5f * ROOT_SLICE_M) {
+            continue;
+        }
+        const float dx = p[0] - at.cx;
+        const float dz = p[2] - at.cz;
+        const float a = std::atan2(dz, dx);
+        const auto b = static_cast<std::size_t>(
+            std::clamp(static_cast<int>(std::floor((a + 3.14159265f) / (6.2831853f / static_cast<float>(FOOT_BINS)))), 0, FOOT_BINS - 1));
+        const float d = std::hypot(dx, dz);
+        if (best[b] < 0 || d > far[b]) {
+            best[b] = static_cast<int>(i);
+            far[b] = d;
+        }
+    }
+    std::vector<P3> out;
+    for (const int k : best) {
+        if (k >= 0) {
+            out.push_back(points[static_cast<std::size_t>(k)]);
+        }
+    }
+    return out;
+}
+
+}  // namespace
+
+std::vector<std::array<float, 3>> lower_surface_points(std::span<const std::array<float, 3>> vertices,
+                                                       std::span<const std::int32_t> indices, float height, float step) {
+    std::vector<P3> out(vertices.begin(), vertices.end());
+    if (vertices.empty() || !(step > 0.0f)) {
+        return out;
+    }
+    float lo = std::numeric_limits<float>::max();
+    for (const P3& p : vertices) {
+        lo = std::min(lo, p[1]);
+    }
+    const std::size_t count = indices.empty() ? vertices.size() : indices.size();
+    auto vertex = [&](std::size_t i) -> const P3* {
+        const std::size_t k = indices.empty() ? i : static_cast<std::size_t>(indices[i]);
+        return k < vertices.size() ? &vertices[k] : nullptr;
+    };
+    for (std::size_t t = 0; t + 3 <= count; t += 3) {
+        const P3* v[3] = {vertex(t), vertex(t + 1), vertex(t + 2)};
+        if (v[0] == nullptr || v[1] == nullptr || v[2] == nullptr) {
+            continue;
+        }
+        if (std::min({(*v[0])[1], (*v[1])[1], (*v[2])[1]}) > lo + height) {
+            continue;
+        }
+        for (int e = 0; e < 3; ++e) {
+            const P3& a = *v[e];
+            const P3& b = *v[(e + 1) % 3];
+            const float len = std::sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]) + (b[2] - a[2]) * (b[2] - a[2]));
+            const int pieces = std::min(200, static_cast<int>(std::ceil(len / step)));
+            for (int k = 1; k < pieces; ++k) {
+                const float w = static_cast<float>(k) / static_cast<float>(pieces);
+                out.push_back({a[0] + w * (b[0] - a[0]), a[1] + w * (b[1] - a[1]), a[2] + w * (b[2] - a[2])});
+            }
+        }
+    }
+    return out;
+}
+
+GroundLine ground_line_at(std::span<const std::array<float, 3>> points, float lift) {
+    GroundLine g;
+    if (points.empty() || !(lift > 0.0f)) {
+        return g;
+    }
+    float lo = std::numeric_limits<float>::max();
+    for (const P3& p : points) {
+        lo = std::min(lo, p[1]);
+    }
+    const float y = lo + lift;
+    Slice at = slice_of(points, y - ROOT_SLICE_M, y + ROOT_SLICE_M);
+    if (at.points == 0) {
+        // Too few points to centre on: the axis through the origin.
+        at.cx = 0.0f;
+        at.cz = 0.0f;
+    }
+    g.ring = ring_at(points, y, at);
+    if (!g.ring.empty()) {
+        g.lift = lift;
+        g.trunk_r = at.footprint;
+    }
+    return g;
+}
+
+GroundLine model_ground_line(std::span<const std::array<float, 3>> points, std::span<const std::array<float, 3>> vertices) {
+    GroundLine g;
+    if (points.empty()) {
+        return g;
+    }
+    float lo = std::numeric_limits<float>::max();
+    float hi = std::numeric_limits<float>::lowest();
+    for (const P3& p : points) {
+        lo = std::min(lo, p[1]);
+        hi = std::max(hi, p[1]);
+    }
+    const float H = hi - lo;
+    const float ref0 = std::min(1.3f, 0.12f * H);
+    const float ref1 = std::min(2.0f, 0.20f * H);
+    if (ref1 - ref0 < ROOT_SLICE_M) {
+        return g;
+    }
+    float trunk = std::numeric_limits<float>::max();
+    for (float a = ref0; a + ROOT_SLICE_M <= ref1 + 1e-4f; a += ROOT_SLICE_M) {
+        const Slice s = slice_of(points, lo + a, lo + a + ROOT_SLICE_M);
+        if (s.points > 0 && s.footprint > 0.0f) {
+            trunk = std::min(trunk, s.footprint);
+        }
+    }
+    if (trunk == std::numeric_limits<float>::max()) {
+        return g;
+    }
+    g.trunk_r = trunk;
+    // From the top of the root zone down: the highest slice wider than
+    // ROOT_TRUNK_RATIO times the trunk; the line is its top.
+    const float top = std::min(ROOT_LIFT_MAX_M, ref0);
+    float line = 0.0f;
+    for (float a = top - ROOT_SLICE_M; a >= -1e-4f; a -= ROOT_SLICE_M) {
+        const Slice s = slice_of(points, lo + a, lo + a + ROOT_SLICE_M);
+        if (s.points > 0 && s.footprint > ROOT_TRUNK_RATIO * trunk) {
+            line = a + ROOT_SLICE_M;
+            break;
+        }
+    }
+    for (float a = 0.0f; a + ROOT_SLICE_M <= line + 1e-4f; a += ROOT_SLICE_M) {
+        const Slice s = slice_of(points, lo + a, lo + a + ROOT_SLICE_M);
+        g.base_r = std::max(g.base_r, s.points > 0 ? s.footprint : 0.0f);
+    }
+    if (line < 2.0f * ROOT_SLICE_M || g.base_r < ROOT_FLARE_MIN * trunk) {
+        return g;
+    }
+    if (!vertices.empty()) {
+        // Modelled roots are detail: more vertices per metre of height under
+        // the line than in the reference band (a tapering trunk of rings,
+        // such as the LOLIPOP oaks and maples, has about as many).
+        float vlo = std::numeric_limits<float>::max();
+        for (const P3& p : vertices) {
+            vlo = std::min(vlo, p[1]);
+        }
+        double below = 0.0;
+        double ref = 0.0;
+        for (const P3& p : vertices) {
+            const float h = p[1] - vlo;
+            below += h < line ? 1.0 : 0.0;
+            ref += h >= ref0 && h < ref1 ? 1.0 : 0.0;
+        }
+        g.detail = static_cast<float>((below / static_cast<double>(line)) / std::max(ref / static_cast<double>(ref1 - ref0), 1.0));
+        if (g.detail < ROOT_DETAIL_MIN) {
+            return g;
+        }
+    }
+    // Owner (headset feedback 3): the ground just exposes the roots' tops.
+    const float lift = ROOT_EXPOSE * line;
+    const Slice at = slice_of(points, lo + lift - ROOT_SLICE_M, lo + lift + ROOT_SLICE_M);
+    g.ring = ring_at(points, lo + lift, at.points > 0 ? at : Slice{});
+    if (!g.ring.empty()) {
+        g.lift = lift;
+    }
+    return g;
 }
 
 }  // namespace unmapped::terrain

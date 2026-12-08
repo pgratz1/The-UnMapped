@@ -200,3 +200,53 @@ TEST_CASE("one_decimal") {
     CHECK(one_decimal(-0.04) == "0.0");
     CHECK(one_decimal(-0.1) == "-0.1");
 }
+
+// V3D-11 headset feedback 1: the relief preview (--relief k).
+TEST_CASE("U141 relief mapping and --relief") {
+    const Relief one;
+    CHECK(one.identity());
+    for (const float h : {-812.5f, -0.1f, 0.0f, 0.1f, 17.3f, 1234.5f, 4321.9f}) {
+        CHECK(one.map(h) == h);  // k = 1: exactly the identity
+        CHECK(one.unmap(h) == h);
+    }
+    std::vector<float> hs = {-3.0f, 0.0f, 12.5f, 2000.0f};
+    const std::vector<float> before = hs;
+    apply_relief(one, hs);
+    CHECK(hs == before);
+
+    Relief r;
+    r.k = 0.6f;
+    CHECK_FALSE(r.identity());
+    CHECK(r.map(SEA_LEVEL_M) == SEA_LEVEL_M);  // sea level fixed
+    CHECK(r.map(-250.0f) == -250.0f);          // below sea: unscaled
+    CHECK(r.map(-0.1f) == -0.1f);
+    CHECK(std::abs(r.map(1000.0f) - 600.0f) < 1e-3f);
+    CHECK(std::abs(r.map(2500.0f) - 1500.0f) < 1e-3f);
+    float last = r.map(-1000.0f);
+    for (int i = -999; i <= 5000; ++i) {
+        const float h = static_cast<float>(i) * 0.75f;
+        const float m = r.map(h);
+        CHECK(m >= last);  // monotonic, continuous at the shore
+        CHECK(std::abs(r.unmap(m) - h) <= 1e-3f);
+        last = m;
+    }
+    apply_relief(r, hs);
+    CHECK(hs[0] == -3.0f);
+    CHECK(hs[1] == 0.0f);
+    CHECK(std::abs(hs[2] - 7.5f) < 1e-4f);
+    CHECK(std::abs(hs[3] - 1200.0f) < 1e-2f);
+
+    std::string problem;
+    CHECK(parse_relief("1", problem).value() == 1.0f);
+    CHECK(parse_relief("1.0", problem).value() == 1.0f);
+    CHECK(parse_relief("0.3", problem).value() == 0.3f);
+    CHECK(parse_relief("0.6", problem).value() == 0.6f);
+    for (const char* bad : {"0.29", "1.01", "0", "-0.6", "abc", "", "0.6x", "nan", "inf"}) {
+        problem.clear();
+        CHECK_FALSE(parse_relief(bad, problem).has_value());
+        CHECK(problem == std::string("--relief ") + bad + ": a number from 0.3 to 1.0");
+    }
+    CHECK(relief_label(0.6f) == "0.6");
+    CHECK(relief_label(0.35f) == "0.35");
+    CHECK(relief_label(1.0f) == "1");
+}

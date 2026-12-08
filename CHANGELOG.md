@@ -4,6 +4,14 @@ This file holds the detail of every merged stage of The Unmapped, newest first. 
 
 Entries are headed by the generator version where the stage changed the world, or by the date and stage name where it did not. The text of each entry is the stage's record from the README's former Status and Timeline sections.
 
+## 2026-12-07: 3D terrain track V3D-11, V3D-11a and V3D-12 (no world change)
+
+- Merged from the 3D track's branches `v3d/12-water` (547d0fe3), `v3d/11-terrain` (b7e517aa) and `v3d/11a-prop-room` (fb318b99), named by Paul; CI runs 47897055520 and 47897062087 green on the branch heads. Nothing under `worldgen/`, `tools/`, `game/data/`, `extern/` or `.github/` changed.
+- V3D-11 the VR viewer (spec `docs/specs/v3d-11-vr-viewer.md`): the world at human scale on a headset through Godot's built-in OpenXR, walking and flying, snap turn, started by `gdext/tools/vr_view.sh` (which passes `--relief 0.4` unless told otherwise); CTest entry `gdext-vr-script-check` (Linux, Terrain3D on).
+- V3D-11a the prop room (spec `docs/specs/v3d-11a-prop-room.md`): a room to hold and judge props in the headset, loaded at run time from a folder; CTest entry `gdext-prop-room-check`.
+- V3D-12 water (spec `docs/specs/v3d-12-water.md` r8, as built): see-through water with depth colour, streams as ribbons at their true width that start as 0.4 m trickles, rapids, foam and stones, peat-brown water in marsh and fen, sea waves with the prevailing wind.
+- `gdext-terrain-check` keeps its 900 s timeout. No CI job builds the viewer in a debug build, which is how a debug-only abort went unseen on the track.
+
 ## 0.38.0 (2026-12-07): FA-03a guild follow-ups
 
 - FA-03a merged on 2026-12-07 (generator 0.38.0, schema 18 unchanged, history report format v19). It closes the world critic's notes on FA-03 and takes Paul's answers of 2026-12-06 (Q-FA-03-8, Q-FA-03a-2).

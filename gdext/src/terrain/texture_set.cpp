@@ -18,8 +18,15 @@ namespace unmapped::terrain {
 
 // 3.1 as built. uv: the source's stated width rounded to 0.5 m (rock at 8 m
 // where the scan is under 4 m wide; Rock030 states none: the default 8).
+// Headset feedback 1: uv_m is now the drawn repeat. Terrain3D multiplies
+// world metres by its control map's UV scale before uv_scale, and our
+// control's scale bits 0 decode to 0.5 (main.glsl DECODE_SCALE), so every
+// texture was drawn at twice its uv_m: leaf litter and grass twice life
+// size at eye height. The ground textures keep their uv_m, now true; the
+// rock faces (11, 15, 16) and the generated tiles (0, 13) take twice their
+// former value so that they look as before.
 const std::array<TextureSlot, GROUND_TYPE_COUNT> TEXTURE_SLOTS = {{
-    {0, nullptr, 16.0f, 0.0f, 0.0f},
+    {0, nullptr, 32.0f, 0.0f, 0.0f},
     {1, "Grass004", 1.5f, 0.5f, 0.5f},
     {2, "forest_leaves_03", 2.5f, 0.5f, 0.5f},
     {3, "mud_forest", 2.5f, 0.5f, 0.5f},
@@ -30,12 +37,12 @@ const std::array<TextureSlot, GROUND_TYPE_COUNT> TEXTURE_SLOTS = {{
     {8, "coast_sand_rocks_02", 15.0f, 0.5f, 0.5f},
     {9, "gray_rocks", 2.0f, 0.5f, 0.5f},
     {10, "dry_ground_01", 4.0f, 0.5f, 0.5f},
-    {11, "Rock030", 8.0f, 0.15f, 0.5f},
+    {11, "Rock030", 16.0f, 0.15f, 0.5f},
     {12, "Snow006", 2.5f, 0.5f, 0.5f},
-    {13, nullptr, 8.0f, 0.0f, 0.0f},
+    {13, nullptr, 16.0f, 0.0f, 0.0f},
     {14, "coast_sand_01", 15.0f, 0.5f, 0.5f},
-    {15, "rock_08", 8.0f, 0.15f, 0.5f},
-    {16, "rock_face", 8.0f, 0.15f, 0.5f},
+    {15, "rock_08", 16.0f, 0.15f, 0.5f},
+    {16, "rock_face", 16.0f, 0.15f, 0.5f},
 }};
 
 const char* map_name(MapKind kind) noexcept {

@@ -180,6 +180,9 @@ void check_v9_near(TerrainPreview& preview, TerrainChecker& c, const char* label
                 tile_sets[{t[0], t[1]}].insert({p.slot, p.variant});
             }
             terrain::instance_floats(cand.instance, p.slot, 0, 1.0f, f);
+            if (in.ground != nullptr) {
+                f[7] = terrain::settle_foot(*in.ground, f, vm->foot[0], vm->foot[1], vm->foot_radius, cand.instance.drawn, vm->ring, vm->lift);
+            }
             for (std::size_t ch = 0; ch < 3; ++ch) {
                 f[12 + ch] *= vm->tint[ch];
             }
@@ -197,17 +200,18 @@ void check_v9_near(TerrainPreview& preview, TerrainChecker& c, const char* label
         }
         for (const auto& [index, data] : want) {
             const VariantModel& vm = models.variants[static_cast<std::size_t>(index)];
-            // The tiles of add_tiled: 4 x 4 per cell by the instance's origin.
-            constexpr int T = 4;
-            const double side = (box.x1 - box.x0) / T;
-            std::array<std::vector<float>, T * T> tiles;
-            for (std::size_t k = 0; k + 16 <= data.size(); k += 16) {
-                const int tx = std::clamp(static_cast<int>((static_cast<double>(data[k + 3]) - box.x0) / side), 0, T - 1);
-                const int tz = std::clamp(static_cast<int>((static_cast<double>(data[k + 11]) - box.z0) / side), 0, T - 1);
-                auto& t = tiles[static_cast<std::size_t>(tz * T + tx)];
-                t.insert(t.end(), data.begin() + static_cast<std::ptrdiff_t>(k), data.begin() + static_cast<std::ptrdiff_t>(k + 16));
-            }
             for (int lod = 0; lod < 2; ++lod) {
+                // The tiles of add_tiled: lod_tiles_per_side per side of the
+                // cell by the instance's origin (headset feedback 2: LOD 0 8 x 8).
+                const int T = terrain::lod_tiles_per_side(lod);
+                const double side = (box.x1 - box.x0) / T;
+                std::vector<std::vector<float>> tiles(static_cast<std::size_t>(T * T));
+                for (std::size_t k = 0; k + 16 <= data.size(); k += 16) {
+                    const int tx = std::clamp(static_cast<int>((static_cast<double>(data[k + 3]) - box.x0) / side), 0, T - 1);
+                    const int tz = std::clamp(static_cast<int>((static_cast<double>(data[k + 11]) - box.z0) / side), 0, T - 1);
+                    auto& t = tiles[static_cast<std::size_t>(tz * T + tx)];
+                    t.insert(t.end(), data.begin() + static_cast<std::ptrdiff_t>(k), data.begin() + static_cast<std::ptrdiff_t>(k + 16));
+                }
                 for (int t = 0; t < T * T; ++t) {
                     const godot::String name = "n" + num(static_cast<std::uint64_t>(q)) + "s" + num(static_cast<std::uint64_t>(vm.slot)) + "v" +
                                                num(static_cast<std::uint64_t>(vm.variant)) + "l" + num(static_cast<std::uint64_t>(lod)) + "t" +

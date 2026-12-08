@@ -1,9 +1,11 @@
 #include "terrain/terrain_data.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <cstdio>
 #include <stdexcept>
+#include <system_error>
 #include <utility>
 
 #include "worldgen/inspect/layer_catalogue.hpp"
@@ -193,6 +195,53 @@ float ground_low(const Layout& layout, std::span<const float> heights, float X, 
     return std::min(a, b);
 }
 
+float ground_drawn_on(const Layout& layout, std::span<const float> heights, float X, float Z) {
+    const GridPoint p = grid_point(layout, X, Z);
+    const float fu = p.u - static_cast<float>(p.i);
+    const float fv = p.v - static_cast<float>(p.j);
+    const float h00 = heights[index(layout, p.i, p.j)];
+    const float h10 = heights[index(layout, p.i + 1, p.j)];
+    const float h01 = heights[index(layout, p.i, p.j + 1)];
+    const float h11 = heights[index(layout, p.i + 1, p.j + 1)];
+    // Terrain3D's LOD 0 tiles are "standard" grids: every quad split along
+    // the diagonal from (i, j) to (i + 1, j + 1) (terrain_3d_mesher.cpp).
+    return fu >= fv ? h00 + fu * (h10 - h00) + fv * (h11 - h10) : h00 + fv * (h01 - h00) + fu * (h11 - h01);
+}
+
+std::optional<float> parse_relief(std::string_view text, std::string& problem) {
+    double v = 0.0;
+    const char* first = text.data();
+    const char* last = text.data() + text.size();
+    const auto [ptr, ec] = std::from_chars(first, last, v, std::chars_format::fixed);
+    if (text.empty() || ec != std::errc{} || ptr != last || !std::isfinite(v) || v < RELIEF_MIN || v > RELIEF_MAX) {
+        problem = "--relief " + std::string(text) + ": a number from 0.3 to 1.0";
+        return std::nullopt;
+    }
+    return static_cast<float>(v);
+}
+
+std::string relief_label(float k) {
+    char buf[32];
+    std::snprintf(buf, sizeof buf, "%.2f", static_cast<double>(k));
+    std::string t(buf);
+    while (!t.empty() && t.back() == '0') {
+        t.pop_back();
+    }
+    if (!t.empty() && t.back() == '.') {
+        t.pop_back();
+    }
+    return t;
+}
+
+void apply_relief(const Relief& relief, std::span<float> heights) noexcept {
+    if (relief.identity()) {
+        return;
+    }
+    for (float& h : heights) {
+        h = relief.map(h);
+    }
+}
+
 GroundField coarse_field(const Layout& layout, std::vector<float> heights) {
     GroundField field;
     field.layout = layout;
@@ -207,6 +256,25 @@ float ground_height(const GroundField& field, float X, float Z) {
 
 float ground_top(const GroundField& field, float X, float Z) {
     return ground_clamp(field.layout, field.heights, X, Z);
+}
+
+float ground_drawn(const GroundField& field, float X, float Z) {
+    return ground_drawn_on(field.layout, field.heights, X, Z);
+}
+
+float ground_drawn_slope(const GroundField& field, float X, float Z) {
+    const Layout& layout = field.layout;
+    const GridPoint p = grid_point(layout, X, Z);
+    const float fu = p.u - static_cast<float>(p.i);
+    const float fv = p.v - static_cast<float>(p.j);
+    const std::span<const float> heights = field.heights;
+    const float h00 = heights[index(layout, p.i, p.j)];
+    const float h10 = heights[index(layout, p.i + 1, p.j)];
+    const float h01 = heights[index(layout, p.i, p.j + 1)];
+    const float h11 = heights[index(layout, p.i + 1, p.j + 1)];
+    const float du = fu >= fv ? h10 - h00 : h11 - h01;
+    const float dv = fu >= fv ? h11 - h10 : h01 - h00;
+    return std::sqrt(du * du + dv * dv) / layout.spacing;
 }
 
 float field_at_cell(const GroundField& field, int cx, int cy) {

@@ -60,8 +60,11 @@ void TerrainPreview::apply_quality_settings(const terrain::QualitySettings& q) {
     }
     far_end_ = q.far_end;
     lod_scale_pm_ = q.lod_scale;
+    impostor_scale_pm_ = q.impostor_scale;
     fog_on_ = q.fog;
     render_scale_pm_ = q.render_scale;
+    water_fade_q_ = q.water_fade;  // V3D-12 6.2
+    water_glint_q_ = q.water_glint_soft;
 }
 
 terrain::QualitySettings TerrainPreview::quality_in_force() const {
@@ -76,9 +79,12 @@ terrain::QualitySettings TerrainPreview::quality_in_force() const {
     q.instance_cap = instance_cap_;
     q.far_end = far_end_;
     q.lod_scale = lod_scale_pm_;
+    q.impostor_scale = impostor_scale_pm_;
     q.fog = fog_on_;
     q.render_scale = render_scale_pm_;
     q.alpha_edge = terrain::AlphaEdge::scissor;
+    q.water_fade = water_fade_q_;
+    q.water_glint_soft = water_glint_q_;
     return q;
 }
 
@@ -94,6 +100,7 @@ void TerrainPreview::apply_quality_runtime() {
     // 8.2: the 3D render scale (bilinear) and the LOD switch scale. At flat
     // both are 1, Godot's and the shaders' defaults.
     godot::RenderingServer::get_singleton()->global_shader_parameter_set(LOD_SCALE_GLOBAL, static_cast<float>(lod_scale_pm_) / 1000.0f);
+    godot::RenderingServer::get_singleton()->global_shader_parameter_set(IMPOSTOR_SCALE_GLOBAL, impostor_scale());
     if (godot::Viewport* vp = get_viewport(); vp != nullptr && render_scale_pm_ != 1000) {
         vp->set_scaling_3d_mode(godot::Viewport::SCALING_3D_MODE_BILINEAR);
         vp->set_scaling_3d_scale(static_cast<float>(render_scale_pm_) / 1000.0f);
@@ -117,6 +124,7 @@ bool TerrainPreview::cycle_quality() {
     apply_light();
     apply_fog();
     apply_quality_runtime();
+    water_apply_quality();  // V3D-12 6.2
     if (scene_.tiers) {
         cover_close();
         near_close();
@@ -141,21 +149,7 @@ bool TerrainPreview::cycle_quality() {
 
 // --- Stereo proxy (7) -------------------------------------------------------------------
 
-godot::Ref<StereoProxyInterface> TerrainPreview::make_stereo_interface(int eye_w, int eye_h) {
-    godot::Ref<StereoProxyInterface> iface;
-    iface.instantiate();
-    iface->set_eye_size(eye_w, eye_h);
-    godot::XRServer* xr = godot::XRServer::get_singleton();
-    if (xr == nullptr) {
-        return {};
-    }
-    xr->add_interface(iface);
-    if (!iface->initialize()) {
-        xr->remove_interface(iface);
-        return {};
-    }
-    return iface;
-}
+godot::Ref<StereoProxyInterface> TerrainPreview::make_stereo_interface(int eye_w, int eye_h) { return make_stereo_proxy(eye_w, eye_h); }
 
 void TerrainPreview::drop_stereo_interface(const godot::Ref<StereoProxyInterface>& iface) {
     if (iface.is_null()) {
@@ -221,6 +215,21 @@ terrain::PerfWorld TerrainPreview::perf_world() const {
         }
         return sc->ground.rock.empty() || sc->ground.rock[i] < 128;  // not rock
     };
+    if (water_.grid.v != 0) {
+        // V3D-12 6.4: the --at-water places of the three water paths.
+        const std::array<terrain::AtWater, 3> places = {terrain::AtWater::beach, terrain::AtWater::river, terrain::AtWater::stream};
+        for (std::size_t k = 0; k < places.size(); ++k) {
+            if (const std::optional<terrain::WaterPlace> p = terrain::at_water_place(places[k], water_inputs_, water_)) {
+                w.water[k] = std::array<float, 3>{p->cam_x, p->cam_z, p->heading_deg};
+            }
+        }
+        // Engineer's aid (V3D-12 r11, item 5): UNMAPPED_PERF_STREAM_AT="x z
+        // heading" stands the stream path at another place (m, degrees).
+        const godot::PackedStringArray at = godot::OS::get_singleton()->get_environment("UNMAPPED_PERF_STREAM_AT").split(" ", false);
+        if (at.size() == 3) {
+            w.water[2] = std::array<float, 3>{static_cast<float>(at[0].to_float()), static_cast<float>(at[1].to_float()), static_cast<float>(at[2].to_float())};
+        }
+    }
     return w;
 }
 
@@ -273,6 +282,12 @@ void TerrainPreview::perf_begin_path() {
     perf_samples_.clear();
     perf_t0_ = now_usec();
     perf_apply_pose(0);
+    if (perf_plan_.path == terrain::PerfPath::shore || perf_plan_.path == terrain::PerfPath::river || perf_plan_.path == terrain::PerfPath::stream) {
+        // V3D-12 6.3: the ribbon vertices drawn at the start (under 60,000 at flat at P-stream).
+        godot::UtilityFunctions::print("TerrainPreview: --perf ", terrain::PERF_PATH_NAMES[static_cast<std::size_t>(perf_plan_.path)],
+                                       ": ribbon vertices drawn at the start ", static_cast<int64_t>(ribbon_vertices_drawn(perf_plan_.x0, perf_plan_.z0)),
+                                       ", water ", water_new_ ? "v3d12" : "v3d11");
+    }
 }
 
 void TerrainPreview::perf_record(std::uint64_t frame_us) {
@@ -322,6 +337,23 @@ void TerrainPreview::perf_watch_state() {
 }
 
 void TerrainPreview::perf_frame_begin() {
+    if ((trace_ || replay_phase_ == ReplayPhase::run) && headless()) {
+        // Headless nothing is drawn: the process frames stand in for the
+        // trace and the replay (interval only; the first one 0).
+        const std::uint64_t now = now_usec();
+        terrain::VrFrame f;
+        f.interval_us = trace_last_process_ > 0 ? now - trace_last_process_ : 0;
+        trace_last_process_ = now;
+        if (!vr_settled_ && scene_.layout && near_settled() && cover_settled()) {
+            vr_settled_ = true;
+        }
+        f.settled = vr_settled_;
+        f.focused = vr_active_ ? vr_focused_ : true;
+        trace_frame(f, false);
+        if (replay_phase_ == ReplayPhase::run) {
+            replay_sample(f.interval_us);
+        }
+    }
     if (perf_watchdog_) {
         perf_watchdog_->stage("process");
     }
@@ -459,6 +491,24 @@ void TerrainPreview::perf_print_diag() const {
         std::snprintf(line, sizeof line, "TerrainPreview: perf diag %s: main + render cpu max %llu us, over 8 ms %llu, over 11.1 ms %llu",
                       terrain::PERF_PATH_NAMES[static_cast<std::size_t>(perf_plan_.path)], static_cast<unsigned long long>(mx),
                       static_cast<unsigned long long>(o8), static_cast<unsigned long long>(o11));
+        godot::UtilityFunctions::print(line);
+        // V3D-12 r11 (item 5): the GPU tail, which the v1 line leaves out.
+        std::vector<std::uint64_t> gv;
+        gv.reserve(n);
+        std::uint64_t g_over = 0;
+        std::uint64_t g_jump = 0;
+        for (std::size_t i = 0; i < n; ++i) {
+            gv.push_back(perf_samples_[i].gpu_us);
+        }
+        const std::uint64_t gmed = terrain::percentile(gv, 50);
+        for (std::size_t i = 0; i < n; ++i) {
+            g_over += gv[i] > 11100 ? 1u : 0u;
+            g_jump += gv[i] > gmed + 3000 ? 1u : 0u;
+        }
+        std::snprintf(line, sizeof line, "TerrainPreview: perf diag %s: gpu median %llu us, p99 %llu us, max %llu us, over 11.1 ms %llu, over median + 3 ms %llu",
+                      terrain::PERF_PATH_NAMES[static_cast<std::size_t>(perf_plan_.path)], static_cast<unsigned long long>(gmed),
+                      static_cast<unsigned long long>(terrain::percentile(gv, 99)), static_cast<unsigned long long>(terrain::percentile(gv, 100)),
+                      static_cast<unsigned long long>(g_over), static_cast<unsigned long long>(g_jump));
         godot::UtilityFunctions::print(line);
     }
     std::snprintf(line, sizeof line,

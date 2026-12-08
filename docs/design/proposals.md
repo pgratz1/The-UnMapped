@@ -2062,3 +2062,58 @@ PLACEHOLDER- Proposal for the design doc (sections 5 and 9): the six guilds are 
 - Targets restated by the lead: foundings by a founder of record that cite an occasion, from at least 70% to at least 50% pooled (55.9% measured); the world critic advised that a wider occasion window would make the opening clauses more alike, and that the lack is variety of openers, not more citations.
 - Accepted for this stage and left to FA-05: betrayals 20.9% of ended alliances against 20% pooled; a largest bloc of 640 per mille (soft bound 620; the hard bound 800 holds); renegade founders 35.3% on seeds 0 to 99 alone (21.4% pooled against 25%).
 - Proposal, for FA-05 or the next change to guilds (world critic): more occasion classes and wording for old occasions; no death of a founder of record that cites the founding as its cause, and no fixed 25 years to it; a return that cites what changed in the realm; an aftermath for a just ruler's driving-out.
+
+
+### 3D terrain V3D-11: the VR viewer as built, and what Godot's OpenXR start-up allows from C++ (2026-11-30)
+
+Status: as built, `gdext/README.md` ("VR viewer"); for the spec's as-built revision. Nothing touches the design or a world file.
+
+- **Godot always registers its OpenXR interface**, also when OpenXR is off, and `OS::get_cmdline_args()` does not hold the engine's own options (`--xr-mode` is consumed), so an extension cannot tell "OpenXR not asked for" from "asked for and failed". The preview gives one reason for both (`OpenXR did not initialise (no runtime or no headset, or Godot started without --xr-mode on; see vr_view.sh)`); spec 3.3 step 1's `no OpenXR interface` cannot happen and T106's second case checks the one reason. Proposal for the game's start-up: decide XR at engine start (`--xr-mode` or the project setting), never later from the extension.
+- **Refusals do not stop the run** (6.2 as written), unlike the flat viewer's refusals, which stop a scripted run.
+- **A check needs a quit**: `--check` is refused with `--vr`, so T106 and T107 end by a test-only option `--vr-test-frames <n>` (not in the spec), which prints an `UNMAPPED-VR-CHECK` line and quits as Escape does. T106 runs headless in CTest (CI has no display); the Xvfb run was done by hand (no dialog, the flat window drew 570 counted frames).
+- **The summary line is also printed in the fallback** (runtime `none`, the window's size as eye), and frames there count as focussed.
+- **The start pose is placed again on the first focus**, when the head is first tracked (at open the head pose is still at the origin).
+- **`vr_summary_line` lives in `perf`** (the parts table names both `vr_move` and `perf`).
+- **Excused frames in the bench** (Q-V3D-10-8): the `UNMAPPED-PERF` path line and summary print `over 22.2 <q> (excused <x>)`, and V3 counts only frames that are not excused. The line format of V3D-10 6.3 changes.
+- **W73 reading**: the launch script removes Steam's `LD_PRELOAD` and Steam runtime `LD_LIBRARY_PATH` entries for Godot by default (`UNMAPPED_VR_KEEP_STEAM_ENV=1` keeps them), to be confirmed in the headset session.
+- **C++-only friction**: OpenXR-specific methods are called through `Object::call` on the `XRInterface` reference (no cast needed, no error when the method is missing); godot-cpp's `String + const char*` is ambiguous with GCC, so literals are wrapped in `godot::String`.
+
+### V3D-11 headset feedback 1 (viewer engineer, 2026-12-01)
+
+Findings from Paul's first headset session, fixed in `gdext/` (details in `gdext/README.md`, "Headset feedback 1"):
+
+- **Terrain3D traps for anything that walks on the ground.** Its clipmap follows the camera given to `set_camera`, not the current one: in VR the head must be given, or the walker leaves LOD 0 after about 200 m and stands on geomorphed coarse geometry. Its LOD 0 mesh splits every quad along one diagonal, so a height query that matches the picture must use that triangulation; a corner maximum (kept for the flying camera's clearance) is metres off on rough ground. The game's walking code will need the same `ground_drawn` rule, or Terrain3D's collision built from the same heights.
+- **Terrain3D's control map scales texture UVs**: scale bits 0 decode to 0.5, so a texture asset's `uv_scale` is half what it says. Every ground texture had been drawn at twice its intended size.
+- **Atlas sources mix bark and foliage**: per-material tints must not assume an atlas is all leaves; the shaders now tint by leafiness of the texel.
+- **The headset's eye is larger than the panel** (SteamVR asks 2368 x 2536 per eye on the Quest 3, not 2064 x 2208); the `vr` level's render scale is 0.87 so that the GPU budget measured on the proxy holds.
+
+### V3D-11 relief preview: mountains drawn lower in the viewer, to inform a generator decision (viewer engineer, 2026-12-01)
+
+Status: built in the viewer only (`gdext/README.md`, "Relief preview"); no world file, generator or schema change.
+
+- In the headset Paul found the mountains too tall relative to the rest of the land. The 3D viewer now has `--relief <k>` (0.3 to 1.0, default 1): heights above sea level are drawn at k times their height, the sea floor and the shore line unchanged; snow, rock and forest stay where the world puts them (classified on the world's own heights and slopes), so only the shape changes. Pictures at k = 1 and 0.6: `~/.cache/the-unmapped/out/v3d11/relief/`.
+- The option exists to judge a possible generator change (lower mountain heights, for example a lower elevation ceiling or a flatter upland curve in the `elevation` stage). Whether to change the generator, and by how much, is the lead session's and Paul's decision; such a change would alter world bytes (generator version bump and golden values).
+- Note for that decision: the preview scales relief linearly above sea level, so slopes are k times as steep; a generator change would also move the rock-on-steep-slope and snow rules, which the preview deliberately keeps fixed.
+
+### V3D-11 headset feedback 2: Godot measures visibility ranges to the box centre (viewer engineer, 2026-12-01)
+
+Status: fixed in the viewer (`gdext/README.md`, "Headset feedback 2", item K); engine behaviour worth knowing for every later 3D screen.
+
+- Godot 4.7 culls a `GeometryInstance3D`'s visibility range by the distance from the camera to the **centre** of its AABB, not to the box. The near tier had assumed the box: LOD 0 trees in 64 m tiles with a hard 15 to 20 m switch were drawn only within 15 to 20 m of a tile's centre, so in the headset tree shadows (cast only by LOD 0 in vr) were missing at the forest start and came on one tile at a time while walking. Any short-range LOD or detail switch on a large node has the same flaw; the fix is a per-instance switch in the shader with the node's range widened by the farthest instance from the box's centre, and boxes centred on the instances' ground.
+- With C++ only this is found only by measuring (a `shadow casters` line, `viewport_get_render_info` shadow counts): no profiler view of what each pass culled is reachable from the extension. The C++-only rule itself added no extra cost here.
+
+### Mountain height: Paul's verdict from the headset, relief 0.6 (3D track lead, 2026-12-01)
+
+Status: open; a generator decision for Paul and the lead session.
+
+- In the VR viewer at human scale Paul found the mountains too tall against the rest of the land. With the viewer's preview option `--relief 0.6` (land above sea level drawn at 60 % of its height; the world file unchanged) he judged the height "about right" on seed 42 at 1024 (2026-12-01).
+- The preview only rescales the drawn shape. Snow, rock, tree line, rivers, climate and everything history reads still come from the world's own heights, so it is no substitute for a generator change. A real change would be in the elevation stage's tuning (peak heights or the height curve), changes every world's bytes, and needs a generator version bump, a spec change and new golden values; climate, biomes and passes follow from elevation and would shift with it.
+- Proposed: when the generator is next opened for a world-changing stage, consider lowering relief above sea level by about 40 %, checked in the 3D viewer before it is fixed. Until then the 3D track keeps `--relief` as a viewing option only (default 1).
+
+### V3D-11 headset feedback 3: ground lines of models, plants and boulders (viewer engineer, 2026-12-02)
+
+Status: built in the viewer (`gdext/README.md`, "Headset feedback 3"); two points for later stages.
+
+- Model assets do not say where their ground is. The LOLIPOP pines have their origin at the root tips, so the viewer reads the ground line from the mesh (slices plus a vertex-density test that tells modelled roots from a tapering trunk). It fits the current pack but is a heuristic: the asset preparation (`gdext/tools/vegetation_prep`) should write each model's ground line into the manifest (the optional key `ground_line_cm` now exists), so the game's runtime and later tools read one value.
+- "Plants give way to boulders" is now a placement rule of the viewer only. When vegetation and boulders move into the game's runtime or into derived world data (P6 site plans), the same rule, with the footprint taken from the placed mesh rather than a circle, has to move with them.
+- C++-only friction: nothing new of weight. A material parameter cannot follow a runtime quality change, so a second scale for one LOD switch needed a second global shader uniform plus per-material flags; and with no per-pass culling view reachable from the extension, the impostor distance's cost was judged by triangle counts, since GPU times under Xvfb varied by more than the effect.

@@ -57,6 +57,7 @@ struct Fixture {
                     e[at(x, y)] = static_cast<std::int16_t>(500 + (60 - d) * 190);
                     cells.type[at(x, y)] = d < 24 ? 9 : 7;
                     cells.rock[at(x, y)] = d < 24 ? 255 : 0;
+                    cells.rock_variant[at(x, y)] = d < 24 ? 15 : 16;  // headset feedback 5 (T): stones read it
                 }
                 if (y < 20) {
                     water[at(x, y)] = 3;
@@ -136,6 +137,19 @@ std::array<std::vector<CoverInstance>, COVER_KIND_COUNT> own_tile(const CoverInp
             c.fade = static_cast<std::uint8_t>((h >> 48) & 0xFF);
             c.ground = g.base;
             c.y = ground_height(*in.field, c.x, c.z) - 0.05f;
+            if (j == 5) {
+                // Headset feedback 5 (T): a stone on the lowest of five
+                // ground points 0.14 m x scale apart, sunk 3.5 cm x scale;
+                // tinted by its cell's rock.
+                const float sc = static_cast<float>(c.scale_pm) / 1000.0f;
+                const float r = 0.14f * sc;
+                float lowest = ground_height(*in.field, c.x, c.z);
+                for (const auto& o : {std::array<float, 2>{r, 0.0f}, {-r, 0.0f}, {0.0f, r}, {0.0f, -r}}) {
+                    lowest = std::min(lowest, ground_height(*in.field, c.x + o[0], c.z + o[1]));
+                }
+                c.y = lowest - 0.035f * sc;
+                c.rock = g.rock;
+            }
             out[j].push_back(c);
         }
     }
@@ -144,7 +158,7 @@ std::array<std::vector<CoverInstance>, COVER_KIND_COUNT> own_tile(const CoverInp
 
 bool same(const CoverInstance& a, const CoverInstance& b) {
     return a.x == b.x && a.y == b.y && a.z == b.z && a.yaw1024 == b.yaw1024 && a.scale_pm == b.scale_pm && a.tint == b.tint &&
-           a.fade == b.fade && a.ground == b.ground;
+           a.fade == b.fade && a.ground == b.ground && a.rock == b.rock;
 }
 
 }  // namespace
@@ -795,3 +809,149 @@ TEST_CASE("U132 (V3D-10) vr thinning: every cover instance kept at 500 per mille
     CHECK(kept > full / 3);
     CHECK(kept < 2 * full / 3);
 }
+
+// Headset feedback 5 (T): small rocks.
+TEST_CASE("U155 stones: settled on a slope, rock patch and its tint") {
+    std::string problem;
+    const Layout L = *layout_for(512, 512, problem);
+    const auto n = static_cast<std::size_t>(L.n);
+    std::vector<float> h(n * n);
+    for (std::size_t y = 0; y < n; ++y) {
+        for (std::size_t x = 0; x < n; ++x) {
+            h[y * n + x] = 100.0f + 8.0f * static_cast<float>(x);  // 0.5 m per m eastward
+        }
+    }
+    const GroundField f = coarse_field(L, h);
+    for (const auto& [X, Z] : {std::pair{3.3f, -7.1f}, std::pair{-100.25f, 40.5f}}) {
+        for (const std::uint16_t pm : {std::uint16_t(400), std::uint16_t(1000), std::uint16_t(1600)}) {
+            const float sc = static_cast<float>(pm) / 1000.0f;
+            const float r = STONE_FOOT_R_M * sc;
+            const float lowest = std::min({ground_height(f, X, Z), ground_height(f, X + r, Z), ground_height(f, X - r, Z), ground_height(f, X, Z + r),
+                                           ground_height(f, X, Z - r)});
+            const float y = stone_settle_y(f, X, Z, pm);
+            CHECK(y == lowest - STONE_SINK_M * sc);
+            // On this slope the downhill edge is the lowest: below the centre's ground by about r / 2.
+            CHECK(y <= ground_height(f, X, Z) - STONE_SINK_M * sc);
+            CHECK(lowest == doctest::Approx(ground_height(f, X - r, Z)));
+        }
+    }
+    // Flat ground: 3.5 cm under it at scale 1000.
+    const GroundField flat = coarse_field(L, std::vector<float>(n * n, 7.0f));
+    CHECK(stone_settle_y(flat, 0.0f, 0.0f, 1000) == doctest::Approx(7.0f - 0.035f));
+
+    // The colour is read by the rock id for a stone, by the ground otherwise.
+    CoverTints tints{};
+    for (std::size_t k = 0; k < tints.size(); ++k) {
+        tints[k] = {static_cast<float>(k) / 20.0f, 0.5f, 0.5f};
+    }
+    CoverInstance a;
+    a.scale_pm = 1000;
+    a.tint = 127;
+    a.ground = 9;
+    CoverInstance b = a;
+    b.rock = 15;
+    const float t = 0.8f + 0.4f * 127.0f / 255.0f;
+    CHECK(cover_buffer(std::span<const CoverInstance>(&a, 1), tints)[12] == doctest::Approx(9.0f / 20.0f * t));
+    CHECK(cover_buffer(std::span<const CoverInstance>(&b, 1), tints)[12] == doctest::Approx(15.0f / 20.0f * t));
+
+    // Placement: every stone carries its coarse cell's rock variant (the
+    // fixture's 15 in the scree band, 16 beside it, 11 elsewhere), every
+    // other kind none, and stands no higher than the ground under its centre.
+    Fixture fx(42);
+    int stones = 0;
+    std::array<int, 17> seen{};
+    for (int j = 20; j < 28; ++j) {
+        for (int i = 180; i < 200; ++i) {
+            const auto list = cover_candidates(fx.in, i, j);
+            for (std::size_t k = 0; k < list.size(); ++k) {
+                for (const CoverInstance& c : list[k]) {
+                    if (k != 5) {
+                        CHECK(c.rock == 0);
+                        continue;
+                    }
+                    ++stones;
+                    REQUIRE(c.rock < 17);
+                    ++seen[c.rock];
+                    CHECK(c.rock == cover_ground_at(fx.in, c.x, c.z).rock);
+                    CHECK(c.y < ground_height(*fx.in.field, c.x, c.z));
+                }
+            }
+        }
+    }
+    CHECK(stones > 0);
+    CHECK(seen[15] > 0);
+    CHECK(seen[15] + seen[16] + seen[11] == stones);
+}
+
+namespace {
+// A UV sphere of 8 rings by 12 segments (unit radius), with tangents.
+PlainMesh sphere() {
+    PlainMesh m;
+    constexpr int R = 8;
+    constexpr int S = 12;
+    for (int r = 0; r <= R; ++r) {
+        const double th = 3.14159265358979 * r / R;
+        for (int s = 0; s <= S; ++s) {
+            const double ph = 2.0 * 3.14159265358979 * s / S;
+            const std::array<float, 3> p = {static_cast<float>(std::sin(th) * std::cos(ph)), static_cast<float>(std::cos(th)),
+                                            static_cast<float>(std::sin(th) * std::sin(ph))};
+            m.pos.push_back(p);
+            m.nrm.push_back(p);
+            m.uv.push_back({static_cast<float>(s) / S, static_cast<float>(r) / R});
+            m.tan.push_back({static_cast<float>(-std::sin(ph)), 0.0f, static_cast<float>(std::cos(ph)), 1.0f});
+        }
+    }
+    for (int r = 0; r < R; ++r) {
+        for (int s = 0; s < S; ++s) {
+            const int a = r * (S + 1) + s;
+            const int b = a + S + 1;
+            for (const int v : {a, b, a + 1, a + 1, b, b + 1}) {
+                m.idx.push_back(v);
+            }
+        }
+    }
+    return m;
+}
+}  // namespace
+
+TEST_CASE("U156 cluster_mesh: fewer triangles, no degenerate ones, inside the box") {
+    const PlainMesh in = sphere();
+    const std::size_t tris_in = in.idx.size() / 3;
+    for (const int grid : {2, 3, 4, 6}) {
+        const PlainMesh m = cluster_mesh(in, grid);
+        const std::size_t tris = m.idx.size() / 3;
+        CHECK(tris > 0);
+        CHECK(tris < tris_in);
+        CHECK(m.pos.size() <= static_cast<std::size_t>(grid * grid * grid));
+        REQUIRE(m.nrm.size() == m.pos.size());
+        REQUIRE(m.uv.size() == m.pos.size());
+        REQUIRE(m.tan.size() == m.pos.size());
+        for (std::size_t t = 0; t < m.idx.size(); t += 3) {
+            const auto a = m.idx[t], b = m.idx[t + 1], c = m.idx[t + 2];
+            CHECK((a != b && b != c && a != c));
+            CHECK((a >= 0 && b >= 0 && c >= 0));
+            CHECK(static_cast<std::size_t>(std::max({a, b, c})) < m.pos.size());
+        }
+        for (std::size_t v = 0; v < m.pos.size(); ++v) {
+            for (std::size_t q = 0; q < 3; ++q) {
+                CHECK(std::abs(m.pos[v][q]) <= 1.0001f);
+            }
+            const float n = std::sqrt(m.nrm[v][0] * m.nrm[v][0] + m.nrm[v][1] * m.nrm[v][1] + m.nrm[v][2] * m.nrm[v][2]);
+            CHECK(n == doctest::Approx(1.0f).epsilon(1e-4));
+        }
+        // Deterministic.
+        const PlainMesh again = cluster_mesh(in, grid);
+        CHECK(again.idx == m.idx);
+        CHECK(again.pos == m.pos);
+    }
+    // A finer grid keeps at least as many triangles here.
+    CHECK(cluster_mesh(in, 6).idx.size() >= cluster_mesh(in, 3).idx.size());
+    const PlainMesh to = cluster_mesh_to(in, 32);
+    CHECK(to.idx.size() / 3 <= 32);
+    CHECK(to.idx.size() / 3 >= 4);
+    // No tangents in, none out.
+    PlainMesh bare = in;
+    bare.tan.clear();
+    CHECK(cluster_mesh(bare, 3).tan.empty());
+}
+

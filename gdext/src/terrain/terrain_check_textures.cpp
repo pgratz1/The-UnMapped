@@ -269,7 +269,7 @@ void run_texture_checks(TerrainPreview& preview, const TerrainCheckOptions& opti
             const double depth = a->get("normal_depth");
             const double aos = a->get("ao_strength");
             const double rough = a->get("roughness");
-            bad_prop += std::abs(uv - 1.0 / static_cast<double>(ts.uv_m)) <= 1e-6 && std::abs(rot - static_cast<double>(ts.detile_rot)) <= 1e-6 &&
+            bad_prop += std::abs(uv - 1.0 / (static_cast<double>(ts.uv_m) * 0.5)) <= 1e-6 && std::abs(rot - static_cast<double>(ts.detile_rot)) <= 1e-6 &&
                                 std::abs(shift - static_cast<double>(ts.detile_shift)) <= 1e-6 && std::abs(depth - 1.0) <= 1e-6 &&
                                 std::abs(aos - 0.5) <= 1e-6 && std::abs(rough) <= 1e-6
                             ? 0
