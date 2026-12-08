@@ -789,6 +789,11 @@ target_sources(worldgen-tests PRIVATE
     p4_05_engineer_test.cpp
     fa_04_engineer_test.cpp  # FA-04: the generator engineer's checks
 )
+# P1-07 mountain height (spec docs/specs/p1-07-mountain-height.md 10.2 T2 to
+# T5): the height unit, the catalogue texts, report v3 (a property over seeds
+# 0 to 9 at 512, elevation stage only) and schema 20. Runs in -other.
+target_sources(worldgen-tests PRIVATE p1_07_mountain_height_test.cpp)
+
 # CTest entries (cmake/UnmappedTestShards.cmake): one per group of source
 # files, run in parallel by `ctest -j`, plus worldgen-tests-other for every
 # file not named here and worldgen-tests-partition, which checks that the

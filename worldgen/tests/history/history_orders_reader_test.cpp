@@ -251,7 +251,7 @@ TEST_CASE("FA-04 13.1: a schema 18 world is refused") {
     const std::string path = corrupt("schema18", "UPDATE meta SET value = '18' WHERE key = 'schema_version'; PRAGMA user_version = 18;");
     const auto r = db::WorldReader::open(path);
     REQUIRE_FALSE(r.ok());
-    CHECK_MESSAGE(r.error().message.find("world schema version 18, this build reads 19") != std::string::npos,
+    CHECK_MESSAGE(r.error().message.find("world schema version 18, this build reads 20") != std::string::npos,
                   r.error().message);
 }
 

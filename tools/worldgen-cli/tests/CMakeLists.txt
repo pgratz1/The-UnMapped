@@ -159,6 +159,12 @@ target_sources(worldgen-cli-tests PRIVATE cli_territory_test.cpp)
 # render --markers and --faded (P4-04 7 and 10.5; P0-04 amendment 24), with
 # the PNG's pixels against the library's draw_markers.
 target_sources(worldgen-cli-tests PRIVATE cli_markers_test.cpp)
+# P1-07 10.2 T1 (mountain height, mechanism (b)): two world-hashes.sh cases
+# generated at 0.40.0 equal the 0.39.0 golden but for meta.
+target_sources(worldgen-cli-tests PRIVATE cli_p1_07_identity_test.cpp)
+target_compile_definitions(worldgen-cli-tests PRIVATE
+    UNMAPPED_P1_07_IDENTITY_GOLDEN_PATH="${PROJECT_SOURCE_DIR}/worldgen/tests/golden/p1-07-identity.txt"
+)
 
 unmapped_add_doctest_shards(worldgen-cli-tests
     TIMEOUT 3600

@@ -181,7 +181,7 @@ TEST_CASE("P5-08 9: a schema 13 world (as 0.29.0 writes) is refused with the ver
                                            "'schema_version';");
     auto r = db::WorldReader::open(p13);
     REQUIRE_FALSE(r.ok());
-    CHECK(r.error().message.find("world schema version 13, this build reads 19") != std::string::npos);
+    CHECK(r.error().message.find("world schema version 13, this build reads 20") != std::string::npos);
 }
 
 }  // TEST_SUITE

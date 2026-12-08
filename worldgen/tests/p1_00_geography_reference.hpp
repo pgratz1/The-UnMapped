@@ -1,12 +1,18 @@
 #pragma once
 
-// Reference worlds for the [geography] section of report v2 (spec P1-00
-// section 10.3 with appendix C items 6 to 10), shared by worldgen-tests and
-// worldgen-cli-tests. Every layer is copied from a spec's text, and every
+// Reference worlds for the [geography] section of report v3 (spec P1-00
+// section 10.3 with appendix C items 6 to 10, as P1-07 section 7 changes it:
+// heights in true metres, one stored unit above sea level 4 cm), shared by
+// worldgen-tests and worldgen-cli-tests. The v2 texts in the derivations
+// below are kept beside the v3 ones (P1-07 7: every count and share equals
+// v2, every printed height is 0.4 x the v2 value, in centimetres 4 x the
+// stored value). Every layer is copied from a spec's text, and every
 // expected value is derived by hand in the comments, never from the code
 // under test.
 
+#include <algorithm>
 #include <cstdint>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -191,13 +197,14 @@ inline constexpr std::string_view WORKED_GEOGRAPHY_ELEVATION_LINES =
     "coastline_m = 352\n"
     "coast_ratio = 1.1331\n"
     "land_solidity = 1.0000\n"
-    "elevation_m = 1.0 1.0 2.0 2.5 3.5 5.0 7.0 8.0 8.0\n"
+    // v2: 1.0 1.0 2.0 2.5 3.5 5.0 7.0 8.0 8.0 (dm 10 10 20 25 35 50 70 80 80; cm x 4)
+    "elevation_m = 0.40 0.40 0.80 1.00 1.40 2.00 2.80 3.20 3.20\n"
     "depth_m = 0.5 0.5 0.5\n"
-    "land_above_m = 50:0.0000 500:0.0000 1000:0.0000 1500:0.0000 2000:0.0000\n"
-    "max_step_m = 5.8\n"
-    "step_p999_m = 5.8\n"
-    "slope_over = 35:0.0000 45:0.0000\n"
-    "slope_p50_above_500m = n/a\n"
+    "land_above_m = 20:0.0000 200:0.0000 400:0.0000 600:0.0000 800:0.0000\n"
+    "max_step_m = 2.32\n"   // v2 5.8: 58 units, 232 cm
+    "step_p999_m = 2.32\n"
+    "slope_over = 15.6:0.0000 21.8:0.0000\n"
+    "slope_p50_above_200m = n/a\n"
     "lowland_flat_share = 0.0000\n"
     "edge_parallel_run_m = 96\n";
 
@@ -320,13 +327,15 @@ inline constexpr std::string_view SQUARE_GEOGRAPHY =
     "coastline_m = 192\n"
     "coast_ratio = 1.1284\n"
     "land_solidity = 1.0000\n"
-    "elevation_m = 0.1 0.1 0.1 49.9 60.0 999.9 2000.0 2000.0 2000.0\n"
+    // v2: 0.1 0.1 0.1 49.9 60.0 999.9 2000.0 2000.0 2000.0 (units 1 1 1 499 600 9999 20000 ...)
+    "elevation_m = 0.04 0.04 0.04 19.96 24.00 399.96 800.00 800.00 800.00\n"
     "depth_m = 0.1 10.0 30.0\n"
-    "land_above_m = 50:0.6667 500:0.4444 1000:0.2222 1500:0.2222 2000:0.1111\n"
-    "max_step_m = 1950.1\n"
-    "step_p999_m = 1950.1\n"
-    "slope_over = 35:1.0000 45:1.0000\n"
-    "slope_p50_above_500m = 62.5008\n"
+    "land_above_m = 20:0.6667 200:0.4444 400:0.2222 600:0.2222 800:0.1111\n"
+    "max_step_m = 780.04\n"   // v2 1950.1: 19501 units, 78004 cm
+    "step_p999_m = 780.04\n"
+    "slope_over = 15.6:1.0000 21.8:1.0000\n"
+    // v2 62.5008; P1-07 7: r = 200002450, T = (r + 400) div 800 = 250003
+    "slope_p50_above_200m = 25.0003\n"
     "lowland_flat_share = 0.0000\n"
     "edge_parallel_run_m = 48\n";
 
@@ -407,14 +416,194 @@ inline constexpr std::string_view SLOPE_GEOGRAPHY =
     "coastline_m = 176\n"
     "coast_ratio = 0.5665\n"
     "land_solidity = 1.0000\n"
-    "elevation_m = 0.2 0.2 0.2 0.3 70.0 500.0 530.0 540.0 540.0\n"
+    // v2: 0.2 0.2 0.2 0.3 70.0 500.0 530.0 540.0 540.0 (units 2 2 2 3 700 5000 5300 5400 5400)
+    "elevation_m = 0.08 0.08 0.08 0.12 28.00 200.00 212.00 216.00 216.00\n"
     "depth_m = 4.0 4.0 4.0\n"
-    "land_above_m = 50:0.5333 500:0.3000 1000:0.0000 1500:0.0000 2000:0.0000\n"
-    "max_step_m = 430.0\n"
-    "step_p999_m = 430.0\n"
-    "slope_over = 35:0.7000 45:0.6333\n"
-    "slope_p50_above_500m = 1.1375\n"
+    "land_above_m = 20:0.5333 200:0.3000 400:0.0000 600:0.0000 800:0.0000\n"
+    "max_step_m = 172.00\n"   // v2 430.0: 4300 units, 17200 cm
+    "step_p999_m = 172.00\n"
+    "slope_over = 15.6:0.7000 21.8:0.6333\n"
+    // v2 1.1375; P1-07 7: r = 3640054, T = (3640054 + 400) div 800 = 4550
+    "slope_p50_above_200m = 0.4550\n"
     "lowland_flat_share = 0.0588\n"
     "edge_parallel_run_m = 96\n";
+
+// --- P1-07 section 7: the eight keys of [geography] that report v3 changes ------
+//
+// An independent reference of the eight keys in both formats, from the spec
+// text only (P1-00 10.3 for v2, P1-07 3.2 and 7 for v3), for the property of
+// P1-07 10.2 T4: on the same layers every count and share is the v2 value and
+// every printed height is 4 x the stored value in centimetres.
+
+// metres1 of P1-00 10.3: v in tenths, one decimal.
+inline std::string ref_metres1(std::int64_t v) {
+    const std::int64_t a = v < 0 ? -v : v;
+    return std::string(v < 0 ? "-" : "") + std::to_string(a / 10) + "." + std::to_string(a % 10);
+}
+
+// height_text of P1-07 3.2: e > 0: metres2(4 e) (centimetres, two decimals);
+// e <= 0: metres1(e) (decimetres, one decimal).
+inline std::string ref_height_text(std::int64_t e) {
+    if (e <= 0) {
+        return ref_metres1(e);
+    }
+    const std::int64_t c = 4 * e;
+    const std::int64_t r = c % 100;
+    return std::to_string(c / 100) + "." + (r < 10 ? "0" : "") + std::to_string(r);
+}
+
+// floor(sqrt(v)) for v < 2^62, integer only.
+inline std::uint64_t ref_isqrt(std::uint64_t v) {
+    std::uint64_t lo = 0;
+    std::uint64_t hi = std::uint64_t{1} << 31;
+    while (lo < hi) {
+        const std::uint64_t mid = (lo + hi + 1U) / 2U;
+        if (mid * mid <= v) {
+            lo = mid;
+        } else {
+            hi = mid - 1U;
+        }
+    }
+    return lo;
+}
+
+// The tangent text of S2: v2 (P1-00 10.3, relief) T = (r + 160) div 320;
+// v3 (P1-07 7, true) T = (r + 400) div 800; r = isqrt(S2 10^8).
+inline std::string ref_tan4(std::int64_t s2, int version) {
+    const std::uint64_t r = ref_isqrt(static_cast<std::uint64_t>(s2) * 100000000ULL);
+    const std::uint64_t t = version == 2 ? (r + 160U) / 320U : (r + 400U) / 800U;
+    std::string frac = std::to_string(t % 10000U);
+    frac.insert(0, 4U - frac.size(), '0');
+    return std::to_string(t / 10000U) + "." + frac;
+}
+
+// ratio4 of P1-00 10.3 (round half away from zero of a 10^4 / b), "n/a" for b = 0.
+inline std::string ref_ratio4(std::uint64_t a, std::uint64_t b) {
+    if (b == 0U) {
+        return "n/a";
+    }
+    const std::uint64_t q = (2U * a * 10000U + b) / (2U * b);
+    std::string frac = std::to_string(q % 10000U);
+    frac.insert(0, 4U - frac.size(), '0');
+    return std::to_string(q / 10000U) + "." + frac;
+}
+
+// S2 of P1-00 10.3 "Cell slope" (e' = max(e, 0), central differences, a
+// one-sided difference at a grid edge doubled).
+inline std::int64_t ref_s2(std::span<const std::int16_t> e, std::uint32_t w, std::uint32_t h, std::uint32_t x,
+                           std::uint32_t y) {
+    auto ep = [&](std::uint32_t xx, std::uint32_t yy) {
+        return std::max<std::int64_t>(e[static_cast<std::size_t>(yy) * w + xx], 0);
+    };
+    const std::uint32_t xa = x == 0U ? 0U : x - 1U;
+    const std::uint32_t xb = std::min(x + 1U, w - 1U);
+    const std::uint32_t ya = y == 0U ? 0U : y - 1U;
+    const std::uint32_t yb = std::min(y + 1U, h - 1U);
+    const std::int64_t gx = xb == xa ? 0 : (ep(xb, y) - ep(xa, y)) * (2 / static_cast<std::int64_t>(xb - xa));
+    const std::int64_t gy = yb == ya ? 0 : (ep(x, yb) - ep(x, ya)) * (2 / static_cast<std::int64_t>(yb - ya));
+    return gx * gx + gy * gy;
+}
+
+// The values of the eight keys (key name and value text), in report order.
+// cols: the stored elevation at the col of every lowered pass (kind 1).
+struct EightKeys {
+    std::vector<std::pair<std::string, std::string>> lines;
+};
+
+inline EightKeys eight_keys(std::span<const std::int16_t> e, std::uint32_t w, std::uint32_t h,
+                            std::vector<std::int64_t> cols, int version) {
+    const bool v3 = version == 3;
+    auto height = [&](std::int64_t v) { return v3 ? ref_height_text(v) : ref_metres1(v); };
+    auto land_at = [&](std::uint32_t x, std::uint32_t y) { return e[static_cast<std::size_t>(y) * w + x] > 0; };
+    std::vector<std::int64_t> land;
+    std::vector<std::int64_t> steps;
+    std::vector<std::int64_t> high;
+    std::uint64_t steep35 = 0, steep45 = 0, lowland = 0, flat = 0;
+    std::int64_t max_step = 0;
+    for (std::uint32_t y = 0; y < h; ++y) {
+        for (std::uint32_t x = 0; x < w; ++x) {
+            if (!land_at(x, y)) {
+                continue;
+            }
+            const std::int64_t v = e[static_cast<std::size_t>(y) * w + x];
+            land.push_back(v);
+            std::int64_t m = 0;
+            const int dx[4] = {1, -1, 0, 0};
+            const int dy[4] = {0, 0, 1, -1};
+            for (int k = 0; k < 4; ++k) {
+                const std::int64_t nx = static_cast<std::int64_t>(x) + dx[k];
+                const std::int64_t ny = static_cast<std::int64_t>(y) + dy[k];
+                if (nx < 0 || ny < 0 || nx >= w || ny >= h ||
+                    !land_at(static_cast<std::uint32_t>(nx), static_cast<std::uint32_t>(ny))) {
+                    continue;
+                }
+                const std::int64_t d = v - e[static_cast<std::size_t>(ny) * w + static_cast<std::size_t>(nx)];
+                m = std::max(m, d < 0 ? -d : d);
+            }
+            steps.push_back(m);
+            max_step = std::max(max_step, m);
+            const std::int64_t s2 = ref_s2(e, w, h, x, y);
+            // 10^8 S2 > (320 t)^2 for t = 7002 and 10000; flatter than t = 87: 10^8 S2 < (320 87)^2.
+            const std::uint64_t big = static_cast<std::uint64_t>(s2) * 100000000ULL;
+            steep35 += big > 320ULL * 7002ULL * 320ULL * 7002ULL ? 1U : 0U;
+            steep45 += big > 320ULL * 10000ULL * 320ULL * 10000ULL ? 1U : 0U;
+            if (v >= 5000) {
+                high.push_back(s2);
+            }
+            if (v < 1000) {
+                ++lowland;
+                flat += big < 320ULL * 87ULL * 320ULL * 87ULL ? 1U : 0U;
+            }
+        }
+    }
+    std::sort(land.begin(), land.end());
+    std::sort(steps.begin(), steps.end());
+    std::sort(high.begin(), high.end());
+    std::sort(cols.begin(), cols.end());
+    const std::uint64_t n = land.size();
+    auto pct = [](const std::vector<std::int64_t>& s, std::uint64_t p) {
+        return s[static_cast<std::size_t>(std::min<std::uint64_t>(s.size() - 1U, p * s.size() / 100U))];
+    };
+    EightKeys out;
+    std::string em;
+    if (n == 0U) {
+        em = "n/a";
+    } else {
+        for (const std::uint64_t p : {0U, 1U, 10U, 25U, 50U, 75U, 90U, 99U, 100U}) {
+            em += (em.empty() ? "" : " ") + height(pct(land, p));
+        }
+    }
+    out.lines.emplace_back("elevation_m", em);
+    const std::int64_t thr[5] = {500, 5000, 10000, 15000, 20000};
+    const char* const lab2[5] = {"50", "500", "1000", "1500", "2000"};
+    const char* const lab3[5] = {"20", "200", "400", "600", "800"};
+    std::string la;
+    for (int k = 0; k < 5; ++k) {
+        const auto c = static_cast<std::uint64_t>(std::count_if(land.begin(), land.end(),
+                                                                [&](std::int64_t v) { return v >= thr[k]; }));
+        la += (k == 0 ? "" : " ") + std::string(v3 ? lab3[k] : lab2[k]) + ":" + ref_ratio4(c, n);
+    }
+    out.lines.emplace_back("land_above_m", la);
+    out.lines.emplace_back("max_step_m", height(max_step));
+    out.lines.emplace_back(
+        "step_p999_m",
+        n == 0U ? std::string("n/a")
+                : height(steps[static_cast<std::size_t>(std::min<std::uint64_t>(n - 1U, 999U * n / 1000U))]));
+    out.lines.emplace_back("slope_over", std::string(v3 ? "15.6:" : "35:") + ref_ratio4(steep35, n) +
+                                             (v3 ? " 21.8:" : " 45:") + ref_ratio4(steep45, n));
+    out.lines.emplace_back(v3 ? "slope_p50_above_200m" : "slope_p50_above_500m",
+                           high.empty() ? std::string("n/a") : ref_tan4(pct(high, 50U), version));
+    out.lines.emplace_back("lowland_flat_share", ref_ratio4(flat, lowland));
+    std::string pc;
+    if (cols.empty()) {
+        pc = "n/a n/a n/a";
+    } else {
+        for (const std::uint64_t p : {0U, 50U, 100U}) {
+            pc += (pc.empty() ? "" : " ") + height(pct(cols, p));
+        }
+    }
+    out.lines.emplace_back("pass_col_m", pc);
+    return out;
+}
 
 }  // namespace p100
