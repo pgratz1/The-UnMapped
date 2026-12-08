@@ -327,6 +327,9 @@ void CragScene::instance(const terrain::CragPiece& p, float* o) const {
     if (cv > 0) {
         // The texture weights of the ground as Terrain3D draws it: the rock ids of the
         // control map's base and overlay (by the blend) at nine points around the piece.
+        // Scree (the ground kinds' overlay, V3D-13 4.7) is tinted to the rock around it
+        // and takes the colour map unscaled, so it counts as Rock030's grey: a piece on
+        // a scree tongue is not given the generator's class (a rust block on grey scree).
         const float rr = std::max(4.0f, 0.4f * p.size);
         std::array<float, 3> w{};
         for (const float oz : {-rr, 0.0f, rr}) {
@@ -336,7 +339,7 @@ void CragScene::instance(const terrain::CragPiece& p, float* o) const {
                 const std::uint32_t c = control[static_cast<std::size_t>(zf) * static_cast<std::size_t>(cv) + static_cast<std::size_t>(xf)];
                 const std::uint32_t base = c >> 27, overlay = (c >> 22) & 0x1Fu, blend = (c >> 14) & 0xFFu;
                 const auto add = [&w](std::uint32_t id, float k) {
-                    if (id == 11) {
+                    if (id == 11 || id == terrain::SCREE_ID) {
                         w[0] += k;
                     } else if (id == 15) {
                         w[1] += k;
