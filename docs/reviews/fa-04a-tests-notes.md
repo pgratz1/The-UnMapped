@@ -31,6 +31,9 @@ headers of existing entries (edited, no case added).
 ## Verification done here (no 0.41.0 C++ exists)
 
 - `self-test` 108 checks, 0 failures; `fa_04a_serve.py self-test` 0 failures.
+- `linux-gcc-release` (switch off, 0.40.0): the four new entries and `worldgen-tests-partition` pass; the run-now
+  cases (23, 74 assertions) show the C++ port of the vectors equal to the golden file. With L-O10 removed,
+  `worldgen-tests-artifacts-p511a-property-a` fails on 0.40.0 worlds by design (the witness) until the engine fix.
 - The 0.39.0 path of the edited conflict reference: `check-world --replay` on a 0.40.0 world (orders-small geography
   seed 0 at 512, shipped tuning): 0 differences.
 - `selfcheck --version 0.41.0` (the 0.41.0 replay with the rows checks O1 to O14, FA-04 16, 6 and the draws on the
@@ -38,6 +41,10 @@ headers of existing entries (edited, no case added).
   1024. OB4 in the sample: orders-small seed 1, 69 sides with a term, 29 won (42%); seed 4, 24 and 11; shipped 0 at
   1024, 11 and 10. Decisive records are rare in these worlds (1 in orders-small seed 1, 0 elsewhere).
 - H30 passes the reference's O1 to O14 and `violations_041`.
+- The pantheon fix on the L-O10 witness (artifacts-small-a seed 1 at 512, served chain): at 0.39.0 without the fix,
+  invariant 8 (no exemption) reports temples 44 and 47 of fa12; with `APPLY_REALM_ENDS` alone it applies c2's end
+  (e930) before the deed of 3031 and reports nothing; at the full 0.41.0 chain the history diverges earlier (battles)
+  and the case does not arise (0 problems).
 - Not verifiable without the C++: that conflict's term, causes and records are what 1.3 to 1.6 say, the pantheon's
   step order, the C++ readers' first errors, the v21 text of the other report blocks, every C++ case behind the switch
   (the vector cases run now).
