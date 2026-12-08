@@ -482,7 +482,7 @@ void run_detail_checks(TerrainPreview& preview, const TerrainCheckOptions& optio
                 bad += got == own_control(*scene.plan, field.heights, x, y) ? 0u : 1u;
                 const std::uint32_t base = got >> 27;
                 const std::uint32_t overlay = (got >> 22) & 0x1F;
-                bad_bits += ((base <= 10 || base == 13 || base == 14) && overlay <= 16 && (got & 0x3FFFu) == 0) ? 0u : 1u;
+                bad_bits += ((base <= 10 || base == 13 || base == 14) && overlay <= 16 && (got & 0x3FFu) == 0) ? 0u : 1u;
                 auto rgba = terrain::fine_colour(*scene.plan, x, y);
                 if (scene.plan->macro && base <= 16 && base != 12 && base != 13) {
                     // V3D-07 T58 (tuning round): land, rock and shore vertices take the macro colour.

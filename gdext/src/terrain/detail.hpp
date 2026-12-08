@@ -258,6 +258,8 @@ struct DetailPlan {
     // V3D-07: real textures pick the rock overlay by rock_patch (8) and
     // multiply land and shore colours by macro_byte (7.3).
     bool rock_patches = false;
+    // V3D-13 r5 (4.7): ground kinds on the rock relief's vertices (needs rock).
+    bool ground_kinds = false;
     bool macro = false;
     // V3D-12: when set, the bands carve the channels (3.6) and paint the beds
     // and the wet band (4.1, 4.2); null: V3D-11's ground.

@@ -1,0 +1,55 @@
+#pragma once
+
+// Rock shading in Terrain3D's shader (spec V3D-13 4.8, r5): seams along the
+// bedding, a crossing joint set and fine cracks, on solid rock only.
+//
+// Plain C++, no Godot types: the GLSL text and the patch that inserts it
+// into the shader Terrain3D generates. TerrainPreview
+// (terrain_preview_textures.cpp) reads the generated code from an empty
+// shader override, patches it here and sets it back; the unit tests
+// (gdext/tests/rock_shader_test.cpp, U215) patch Terrain3D's main.glsl.
+// Rendering only: nothing here reaches a buffer that is hashed.
+
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <string_view>
+
+namespace unmapped::terrain {
+
+struct RockShaderParams {
+    std::int64_t dip_pm = 141;  // the world's dip, tan per mille (4.3)
+    std::int32_t dx = 1024;     // the dip direction x 1024 (DIR16)
+    std::int32_t dz = 0;
+    std::uint64_t seed = 0;     // offsets the noise per world
+};
+
+// Where the insertion goes: the helper functions before the first anchor,
+// the per-pixel code before the second (both found exactly once).
+inline constexpr std::string_view ROCK_SHADER_FN_ANCHOR = "void fragment()";
+inline constexpr std::string_view ROCK_SHADER_ANCHOR = "vec3 normal_map = fma(normalize(mat.normal_rough.xzy)";
+// Marks the insertion (T145 and U215 count it).
+inline constexpr std::string_view ROCK_SHADER_MARK = "// UNMAPPED V3D-13 rock shading";
+
+// Fades (m, from the camera; spec 4.8).
+inline constexpr float SEAM_FADE[2] = {60.0f, 180.0f};
+inline constexpr float JOINT_FADE[2] = {50.0f, 150.0f};
+inline constexpr float CRACK_FADE[2] = {12.0f, 35.0f};
+
+[[nodiscard]] std::string rock_shader_functions(const RockShaderParams& p);
+[[nodiscard]] std::string rock_shader_pixel_code();
+
+struct RockShaderPatch {
+    std::string code;      // the patched shader (empty when not patched)
+    std::string missing;   // the first anchor not found exactly once, else empty
+};
+[[nodiscard]] RockShaderPatch patch_rock_shader(std::string_view generated, const RockShaderParams& p);
+
+// The status of 4.8.
+inline constexpr const char* ROCK_SHADING_ON_STATUS = "rock shading: seams, joints, cracks";
+inline constexpr const char* ROCK_SHADING_OFF_STATUS = "rock shading: off";
+[[nodiscard]] std::string rock_shading_missing_status(std::string_view anchor);
+[[nodiscard]] std::string rock_shading_refusal(std::string_view v);
+[[nodiscard]] std::string ground_kinds_refusal(std::string_view v);
+
+}  // namespace unmapped::terrain

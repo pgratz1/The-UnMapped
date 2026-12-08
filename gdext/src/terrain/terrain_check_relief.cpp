@@ -14,6 +14,7 @@
 #include <string>
 #include <vector>
 
+#include <godot_cpp/classes/shader.hpp>
 #include <godot_cpp/classes/image.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
@@ -21,6 +22,7 @@
 
 #include "terrain/detail.hpp"
 #include "terrain/rock_relief.hpp"
+#include "terrain/rock_shader.hpp"
 #include "terrain/water.hpp"
 #include "terrain/terrain_check.hpp"
 #include "terrain/terrain_check_internal.hpp"
@@ -278,6 +280,32 @@ void run_rock_checks(TerrainPreview& preview, const TerrainCheckOptions& options
             "T143 the status holds '" + godot::String(terrain::rock_relief_status_text(scene.rock_stats).c_str()) + "' and '" +
                 godot::String(terrain::rock_cover_status_text(scene.rock_cover).c_str()) + "'");
     c.check(field.relief.k == preview.relief_option().k && plan.rock == &rp, "T138 the field and plan carry the rock relief at the run's k");
+
+    // T145 (r5): the rock shader (4.8) as Terrain3D's shader override.
+    if (preview.terrain_node() != nullptr) {
+        const godot::Variant material = preview.terrain_node()->get("material");
+        const godot::Object* m = material;
+        const bool want = preview.rock_shading_wanted() && scene.real_textures;
+        bool ok = m != nullptr;
+        std::size_t marks = 0;
+        if (ok) {
+            const bool on = static_cast<bool>(m->get("shader_override_enabled"));
+            const godot::Ref<godot::Shader> sh = m->get("shader_override");
+            if (on && sh.is_valid()) {
+                const godot::String code = sh->get_code();
+                const godot::String mark = godot::String(std::string(terrain::ROCK_SHADER_MARK).c_str());
+                for (int64_t at = code.find(mark); at >= 0; at = code.find(mark, at + 1)) {
+                    ++marks;
+                }
+            }
+            ok = want ? (on && marks == 2 && preview.rock_shading_status() == terrain::ROCK_SHADING_ON_STATUS)
+                      : (!on && preview.rock_shading_status() == terrain::ROCK_SHADING_OFF_STATUS);
+        }
+        c.check(ok && status.find(godot::String(preview.rock_shading_status().c_str())) >= 0,
+                godot::String("T145 rock shading ") + (want ? "on: the override holds the insertion once" : "off: no override") + " (" +
+                    godot::String(preview.rock_shading_status().c_str()) + ", " + godot::String::num_int64(static_cast<int64_t>(marks)) +
+                    " marks)");
+    }
 
     // T138: 288 vertices, at least 96 with R != 0, against the check's own
     // drawn height (4.4) and Terrain3D's get_height.

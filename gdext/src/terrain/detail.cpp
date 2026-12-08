@@ -930,7 +930,13 @@ void build_detail_band(const DetailPlan& p, int y0, int y1, std::span<float> hei
     // darkening of 4.6 on its own rows.
     std::vector<std::int32_t> rr;
     std::vector<std::uint8_t> dk;
+    std::vector<RockParts> kp;  // r5 (4.7): the band's own rows, for the ground kinds
+    std::vector<std::uint8_t> kk;  // r5: the kind of each of the band's vertices (colour dimming)
     if (p.rock != nullptr) {
+        if (p.ground_kinds && !control.empty()) {
+            kp.resize(static_cast<std::size_t>(y1 - y0) * static_cast<std::size_t>(v));
+            kk.assign(kp.size(), 0);
+        }
         const auto t0 = std::chrono::steady_clock::now();
         rr.assign(rows.size(), 0);
         if (!colour.empty()) {
@@ -942,6 +948,9 @@ void build_detail_band(const DetailPlan& p, int y0, int y1, std::span<float> hei
                 rr[at(v, x, y - r0)] = parts.r;
                 if (!dk.empty() && y >= y0 && y < y1) {
                     dk[at(v, x, y - y0)] = static_cast<std::uint8_t>(rock_dark(parts));
+                }
+                if (!kp.empty() && y >= y0 && y < y1) {
+                    kp[at(v, x, y - y0)] = parts;
                 }
             }
         }
@@ -995,6 +1004,24 @@ void build_detail_band(const DetailPlan& p, int y0, int y1, std::span<float> hei
             const Corners c = warped_corners(p, x, y);
             if (!control.empty()) {
                 control[k] = control_at(p, c, x, y, H(x, y), H(x - 1, y), H(x + 1, y), H(x, y - 1), H(x, y + 1));
+                if (!kp.empty()) {
+                    const RockParts& parts = kp[at(v, x, y - y0)];
+                    if (parts.w >= KIND_W_MIN) {
+                        const std::int64_t dx = H(x + 1, y) - H(x - 1, y);
+                        const std::int64_t dz = H(x, y + 1) - H(x, y - 1);
+                        bool snowy = false;
+                        for (std::size_t q = 0; q < 4; ++q) {
+                            snowy = snowy || ((p.control[c.k[q]] >> 22) & 0x1Fu) == 12u;
+                        }
+                        const KindOut ko = ground_kind(*p.rock, parts, static_cast<std::int64_t>(x) * p.s, static_cast<std::int64_t>(y) * p.s,
+                                                       control[k], fine_rock(isqrt64(dx * dx + dz * dz), p.s), snowy);
+                        control[k] = ko.control;
+                        kk[at(v, x, y - y0)] = static_cast<std::uint8_t>(ko.kind);
+                        if (rock_out != nullptr) {
+                            ++rock_out->kinds[static_cast<std::size_t>(ko.kind)];
+                        }
+                    }
+                }
             }
             if (!colour.empty()) {
                 auto rgba = colour_at(p, c);
@@ -1018,6 +1045,14 @@ void build_detail_band(const DetailPlan& p, int y0, int y1, std::span<float> hei
                     if (d > 0 && (cc >> 27) <= 10 && !snow) {
                         for (std::size_t ch = 0; ch < 3; ++ch) {
                             rgba[ch] = rock_dark_byte(rgba[ch], d);
+                        }
+                    }
+                }
+                if (!kk.empty()) {
+                    const std::uint8_t kind = kk[at(v, x, y - y0)];
+                    if (kind != static_cast<std::uint8_t>(GroundKind::none)) {
+                        for (std::size_t ch = 0; ch < 3; ++ch) {
+                            rgba[ch] = kind_dim_byte(rgba[ch], control[k]);
                         }
                     }
                 }

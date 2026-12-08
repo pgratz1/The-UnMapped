@@ -415,6 +415,9 @@ RockPlan make_rock_plan(RockCells cells, const WaterModel* water, std::uint64_t 
         rp.gul_keys[i] = patch_key(seed, 22 + static_cast<int>(i));
         rp.kn_keys[i] = patch_key(seed, 24 + static_cast<int>(i));
     }
+    for (std::size_t i = 0; i < 3; ++i) {
+        rp.kind_keys[i] = patch_key(seed, 29 + static_cast<int>(i));
+    }
     // Bedding heights within about +-33 km: every sigma of a 2048 map at 20 deg dip and k 1.
     rp.bed_j0 = -256;
     rp.beds.reserve(512);
@@ -437,6 +440,7 @@ BedAt bed_at(const RockPlan& rp, std::int64_t sigma) noexcept {
     out.h = blk.start[static_cast<std::size_t>(k) + 1] - blk.start[static_cast<std::size_t>(k)];
     out.u = off - blk.start[static_cast<std::size_t>(k)];
     out.weak = ((blk.weak >> k) & 1u) != 0;
+    out.hash = mix64(mix64(rp.seed ^ BEDS_KEY ^ (static_cast<std::uint64_t>(j) * 0x9E3779B97F4A7C15ull)) + static_cast<std::uint64_t>(k) + 1);
     return out;
 }
 
@@ -522,7 +526,9 @@ RockParts rock_terms(const RockPlan& rp, std::int64_t w, std::int64_t gdv, std::
     const std::int64_t ul = bed.h * lv / 1000;
     const std::int64_t c_off = fdiv(ST_STEP_MM * (ledge_share(std::max<std::int64_t>(0, p)) - ST_LEDGE_RISE_PM), 2000);
     const std::int64_t d_bed = bed.weak ? 0 : strata_d(bed.u, bed.h, e, lv);
-    const std::int64_t w_st = std::min(gate_st(gdv), gate_p(p));
+    // r5 (4.6): gentle rock outcrops as low tilted slab steps, with grooves and knobs.
+    const std::int64_t w_lo = 1000 - gate_g(gdv);
+    const std::int64_t w_st = std::max(std::min(gate_st(gdv), gate_p(p)), w_lo * DOME_ST_PM / 1000);
     // Gullies, long down the fall line. r3 (as built): the noise is read in
     // the two DIR16 frames either side of the aspect and blended by angle
     // (the spec's rotation by the vertex's own aspect turns the whole world's
@@ -544,13 +550,13 @@ RockParts rock_terms(const RockPlan& rp, std::int64_t w, std::int64_t gdv, std::
         c[i] = fdiv(acc, 1000);
     }
     const std::int64_t gul = fdiv(GUL_AMP_MM[0] * c[0] + GUL_AMP_MM[1] * c[1], 32768);
-    const std::int64_t w_g = gate_g(gdv);
+    const std::int64_t w_g = std::max(gate_g(gdv), w_lo * DOME_GUL_PM / 1000);
     // Knobs.
     std::int64_t ks = 0;
     for (std::size_t i = 0; i < 2; ++i) {
         ks += KN_AMP_MM[i] * (32767 - 2 * abs64(noise_octave(rp.kn_keys[i], KN_LAMBDA_DM[i], xd, zd)));
     }
-    const std::int64_t kn = fdiv(ks, 32768);
+    const std::int64_t kn = fdiv(fdiv(ks, 32768) * (1000 + w_lo * DOME_KN_PM / 1000), 1000);
     // Ledges start and stop (noise), and die out in gully floors.
     const std::int64_t ls = w_st > 0 ? ledge_noise(rp, xm, zm) * ledge_gully_fade(c[0]) / 1000 : 0;
     const std::int64_t d_st = fdiv(ls * (d_bed + c_off), 1000);
@@ -563,6 +569,8 @@ RockParts rock_terms(const RockPlan& rp, std::int64_t w, std::int64_t gdv, std::
     out.ls = static_cast<std::int32_t>(ls);
     out.weak = bed.weak;
     out.riser = !bed.weak && bed.u > ul;
+    out.foot = !bed.weak && w_st >= 300 && ls >= 300 && bed.u <= ul && bed.u >= ul - TALUS_MM;
+    out.sigma = sigma;
     return out;
 }
 
@@ -599,6 +607,126 @@ std::int64_t rock_dark(const RockParts& p) noexcept {
     const std::int64_t gully = GUL_DARK * m * p.w_g / (32768 * 1000);
     const std::int64_t riser = p.riser ? RISER_DARK * p.w_st / 1000 * p.ls / 1000 : 0;
     return static_cast<std::int64_t>(p.w) * (gully + riser) / 1000;
+}
+
+// --- 4.7 Ground kinds (r5) ---------------------------------------------------------------------
+
+std::uint8_t bed_rock_id(std::uint64_t bed_hash) noexcept {
+    const std::uint64_t q = (bed_hash >> 40) % 20;
+    return q <= 8 ? SOLID_IDS[0] : q <= 15 ? SOLID_IDS[1] : SOLID_IDS[2];
+}
+
+namespace {
+
+bool solid_id(std::uint32_t id) noexcept { return id == 11 || id == 15 || id == 16; }
+
+std::int64_t ramp255(std::int64_t x, std::int64_t lo, std::int64_t span) noexcept {
+    return std::clamp<std::int64_t>((x - lo) * 255 / std::max<std::int64_t>(1, span), 0, 255);
+}
+
+}  // namespace
+
+KindOut ground_kind(const RockPlan& rp, const RockParts& parts, std::int64_t xm, std::int64_t zm, std::uint32_t cc,
+                    std::int64_t r0, bool snowy) noexcept {
+    KindOut out;
+    out.control = cc;
+    const std::uint32_t base = (cc >> 27) & 0x1Fu;
+    const std::uint32_t overlay = (cc >> 22) & 0x1Fu;
+    const std::int64_t blend = (cc >> 14) & 0xFFu;
+    if (parts.w < KIND_W_MIN || base > 10 || (overlay == 12 && blend >= 128)) {
+        return out;
+    }
+    // r4's rock: the slope ramp, or a solid overlay it took from the coarse control.
+    r0 = std::max<std::int64_t>(r0, solid_id(overlay) ? blend : 0);
+    const std::int64_t n12 = noise_octave(rp.kind_keys[0], KIND_LAMBDA_M[0], xm, zm);
+    const std::int64_t n24 = noise_octave(rp.kind_keys[1], KIND_LAMBDA_M[1], xm, zm);
+    const std::int64_t n96 = noise_octave(rp.kind_keys[2], KIND_LAMBDA_M[2], xm, zm);
+    // Solid rock: the bed's tone, read on a wandering bedding height.
+    const BedAt kb = bed_at(rp, parts.sigma + fdiv(KIND_SIGMA_JITTER_MM * n12, 32768));
+    std::size_t ki = bed_rock_id(kb.hash) == SOLID_IDS[0] ? 0 : bed_rock_id(kb.hash) == SOLID_IDS[1] ? 1 : 2;
+    if (n96 > KIND_SWAP_T) {
+        ki = (ki + 1) % 3;
+    }
+    const std::uint32_t rock_id = snowy && solid_id(overlay) ? overlay : SOLID_IDS[ki];
+    const std::uint32_t angle = static_cast<std::uint32_t>((kb.hash >> 48) & 0xFu);
+    // Loose share: gully floors, weak beds, the foot of risers.
+    std::int64_t loose = std::clamp<std::int64_t>((-static_cast<std::int64_t>(parts.c0) - GULLY_LOOSE_C0) * 1000 / GULLY_LOOSE_SPAN, 0, 1000) * parts.w_g / 1000;
+    if (parts.weak) {
+        loose = std::max<std::int64_t>(loose, WEAK_LOOSE);
+    }
+    if (parts.foot) {
+        loose = std::max<std::int64_t>(loose, FOOT_LOOSE);
+    }
+    loose = snowy ? 0 : std::clamp<std::int64_t>(loose + fdiv(250 * n24, 32768), 0, 1000);
+    const std::int64_t rb = std::clamp<std::int64_t>(r0, 0, 255) * (1000 - loose) / 1000;
+    // Patches on gentle rock.
+    const std::int64_t snow_b = overlay == 12 ? blend : 0;
+    std::int64_t pb = 0;
+    std::uint32_t patch_id = LICHEN_ID;
+    if (r0 < 128 && !snowy) {
+        const std::int64_t t = fdiv(4 * n96 + n24, 5);
+        const bool ledge = !parts.riser && parts.w_st >= 500 && parts.ls >= 500;
+        const std::int64_t shift = ledge ? LEDGE_PATCH_SHIFT : 0;
+        const std::int64_t lichen = ramp255(t, LICHEN_T0 - shift, LICHEN_T1 - LICHEN_T0);
+        const std::int64_t turf = snow_b == 0 ? ramp255(-t, -(TURF_T0 + shift), TURF_SPAN) : 0;
+        pb = std::max(lichen, turf) * (128 - std::max<std::int64_t>(0, r0)) / 128;
+        patch_id = turf > lichen ? TURF_ID : LICHEN_ID;
+    }
+    // r4's other overlay (a neighbouring biome) keeps its blend as a candidate.
+    const std::int64_t other_b = (overlay != base && overlay != 12 && !solid_id(overlay)) ? blend : 0;
+    std::uint32_t pick = base;
+    std::int64_t pick_b = 0;
+    GroundKind kind = loose >= 500 ? GroundKind::scree : GroundKind::none;
+    auto offer = [&](std::uint32_t id, std::int64_t b, GroundKind k) {
+        if (b > pick_b) {
+            pick = id;
+            pick_b = b;
+            kind = k;
+        }
+    };
+    offer(rock_id, rb, GroundKind::rock);
+    // Off alpine ground the scree is an overlay of its own.
+    offer(SCREE_ID, base == SCREE_ID ? 0 : std::clamp<std::int64_t>(r0, 0, 255) * loose / 1000, GroundKind::scree);
+    offer(12u, snow_b, GroundKind::none);
+    offer(patch_id, pb, patch_id == TURF_ID ? GroundKind::turf : GroundKind::lichen);
+    offer(overlay, other_b, GroundKind::none);
+    if (kind == GroundKind::none && pick_b < 128 && pick != 12u) {
+        kind = GroundKind::scree;  // the base (scree on alpine ground) shows
+    }
+    if (pick == 12u && kind == GroundKind::scree) {
+        kind = GroundKind::none;
+    }
+    if (pick_b == 0) {
+        pick = base;
+    }
+    out.control = (base << 27) | (pick << 22) | (static_cast<std::uint32_t>(pick_b) << 14) | (angle << 10);
+    out.kind = kind;
+    return out;
+}
+
+std::uint8_t kind_dim_byte(std::uint8_t byte, std::uint32_t control) noexcept {
+    const std::uint32_t overlay = (control >> 22) & 0x1Fu;
+    const std::int64_t blend = (control >> 14) & 0xFFu;
+    const std::int64_t dim = overlay == LICHEN_ID ? LICHEN_DIM_PM : overlay == TURF_ID ? TURF_DIM_PM : overlay == 15 ? PALE_DIM_PM : overlay == 16 ? BROWN_DIM_PM : 1000;
+    const std::uint32_t base = (control >> 27) & 0x1Fu;
+    const std::int64_t scree_w = overlay == SCREE_ID ? blend : base == SCREE_ID ? 255 - blend : 0;
+    const std::int64_t f = (1000 - (1000 - dim) * blend / 255) * (1000 - (1000 - SCREE_DIM_PM) * scree_w / 255) / 1000;
+    return static_cast<std::uint8_t>((static_cast<std::int64_t>(byte) * f + 500) / 1000);
+}
+
+std::optional<bool> parse_on_off(std::string_view v) noexcept {
+    if (v == "on") {
+        return true;
+    }
+    if (v == "off") {
+        return false;
+    }
+    return std::nullopt;
+}
+
+std::string ground_kinds_status_text(const std::array<std::uint64_t, GROUND_KIND_COUNT>& c) {
+    return "ground kinds: " + std::to_string(c[1]) + " rock, " + std::to_string(c[2]) + " scree, " + std::to_string(c[3]) + " lichen, " +
+           std::to_string(c[4]) + " turf vertices";
 }
 
 // --- Tiles and readers (4.4) ---------------------------------------------------------------

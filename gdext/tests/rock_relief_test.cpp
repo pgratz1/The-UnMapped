@@ -231,11 +231,15 @@ OwnR own_r(std::uint64_t seed, std::int64_t kq, std::int64_t w, std::int64_t gdv
     }
     const std::int64_t c0 = cc[0], c1 = cc[1];
     const std::int64_t gul = own_floor(GUL_AMP_MM[0] * c0 + GUL_AMP_MM[1] * c1, 32768);
-    const std::int64_t kn = own_floor(KN_AMP_MM[0] * (32767 - 2 * abs64(own_octave(own_key(seed, 24), 640, xd, zd))) +
+    const std::int64_t kn0 = own_floor(KN_AMP_MM[0] * (32767 - 2 * abs64(own_octave(own_key(seed, 24), 640, xd, zd))) +
                                           KN_AMP_MM[1] * (32767 - 2 * abs64(own_octave(own_key(seed, 25), 240, xd, zd))),
                                       32768);
-    const std::int64_t wst = std::min(own_gate(gdv, 68, 116, 381, 554), own_gate(p, 45, 86, 1 << 30, 1 << 30));
-    const std::int64_t wg = gdv <= 45 ? 0 : gdv < 86 ? (gdv - 45) * 1000 / 41 : 1000;
+    const std::int64_t wg0 = gdv <= 45 ? 0 : gdv < 86 ? (gdv - 45) * 1000 / 41 : 1000;
+    // r5 (4.6): gentle rock.
+    const std::int64_t wlo = 1000 - wg0;
+    const std::int64_t wst = std::max(std::min(own_gate(gdv, 68, 116, 381, 554), own_gate(p, 45, 86, 1 << 30, 1 << 30)), wlo * 700 / 1000);
+    const std::int64_t wg = std::max(wg0, wlo * 500 / 1000);
+    const std::int64_t kn = own_floor(kn0 * (1000 + wlo * 1000 / 1000), 1000);
     std::int64_t ls = 0;
     if (wst > 0) {
         const std::int64_t n = own_floor(2 * own_octave(own_key(seed, 27), 160, xm, zm) + own_octave(own_key(seed, 28), 64, xm, zm), 3);
@@ -471,8 +475,8 @@ TEST_CASE("U201 R: bounds, zeros, recorded hashes") {
         }
         CHECK(nonzero > 10000);
         MESSAGE("U201 kq ", kq, ": FNV ", h, ", ", nonzero, " vertices with R != 0");
-        // Recorded with GCC 2026-12-07, r4 (integer only: the same on every compiler).
-        CHECK(h == (kq == 1000 ? 3797684918993528541ull : 17578936261743505823ull));
+        // Recorded with GCC 2026-12-07, r5 (the dome terms of 4.6; integer only: the same on every compiler).
+        CHECK(h == (kq == 1000 ? 8251086388730304184ull : 6022616402608645527ull));
     }
     // omega 0 gives R = 0 (tau 0 and pad 0 enter through omega).
     RockCells rc;

@@ -16,12 +16,15 @@
 #include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/classes/image.hpp>
 #include <godot_cpp/classes/image_texture.hpp>
+#include <godot_cpp/classes/shader.hpp>
 #include <godot_cpp/classes/time.hpp>
 #include <godot_cpp/classes/worker_thread_pool.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
 #include "terrain/ground.hpp"
+#include "terrain/rock_relief.hpp"
+#include "terrain/rock_shader.hpp"
 #include "terrain/terrain_preview.hpp"
 #include "terrain/texture_set.hpp"
 
@@ -32,6 +35,11 @@ namespace {
 std::uint64_t now_usec() { return godot::Time::get_singleton()->get_ticks_usec(); }
 
 godot::String to_godot(const std::string& text) { return godot::String::utf8(text.c_str(), static_cast<int64_t>(text.size())); }
+
+std::string to_utf8(const godot::String& text) {
+    const godot::CharString c = text.utf8();
+    return std::string(c.get_data(), static_cast<std::size_t>(c.length()));
+}
 
 std::string ms1(std::uint64_t usec) { return terrain::one_decimal(static_cast<double>(usec) / 1000.0); }
 
@@ -360,6 +368,42 @@ void TerrainPreview::apply_material_features() {
         m->set("macro_variation_enabled", false);
         m->set("dual_scaling_enabled", false);
     }
+    install_rock_shader();
+}
+
+void TerrainPreview::install_rock_shader() {
+    // V3D-13 r5 4.8: Terrain3D's generated shader with one insertion, as its
+    // shader override; re-made after every feature change.
+    rock_shading_status_ = terrain::ROCK_SHADING_OFF_STATUS;
+    const godot::Variant material = terrain_ != nullptr ? terrain_->get("material") : godot::Variant();
+    godot::Object* m = material;
+    if (m == nullptr) {
+        return;
+    }
+    m->set("shader_override_enabled", false);
+    if (!rock_shading_ || !rock_relief_ || look_v3d12_mountains_ || !scene_.real_textures) {
+        return;
+    }
+    godot::Ref<godot::Shader> shader;
+    shader.instantiate();
+    m->set("shader_override", shader);
+    m->set("shader_override_enabled", true);  // Terrain3D fills the empty override with its generated code
+    const std::string generated = to_utf8(shader->get_code());
+    terrain::RockShaderParams params;
+    params.seed = scene_.seed;
+    params.dip_pm = terrain::strata_dip_pm(scene_.seed);
+    const auto& dir = terrain::DIR16[static_cast<std::size_t>(terrain::strata_dip(scene_.seed))];
+    params.dx = dir[0];
+    params.dz = dir[1];
+    const terrain::RockShaderPatch patch = terrain::patch_rock_shader(generated, params);
+    if (!patch.missing.empty()) {
+        m->set("shader_override_enabled", false);
+        rock_shading_status_ = terrain::rock_shading_missing_status(patch.missing);
+        godot::UtilityFunctions::push_warning(to_godot("TerrainPreview: " + rock_shading_status_));
+        return;
+    }
+    shader->set_code(to_godot(patch.code));
+    rock_shading_status_ = terrain::ROCK_SHADING_ON_STATUS;
 }
 
 void TerrainPreview::count_rock_overlays(std::span<const std::uint32_t> control) {

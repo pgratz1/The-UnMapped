@@ -110,6 +110,42 @@ inline constexpr std::int64_t GUL_DARK = 110;
 inline constexpr std::int64_t RISER_DARK = 28;
 // 6 the coverage line.
 inline constexpr std::int32_t COVER_RK_MIN = 500;
+// r5 (4.6, gentle rock): the dome terms, per mille of the full strata, gully
+// and knob weight, faded in by w_lo = 1000 - gate_g(gdv).
+inline constexpr std::int64_t DOME_ST_PM = 700;
+inline constexpr std::int64_t DOME_GUL_PM = 500;
+inline constexpr std::int64_t DOME_KN_PM = 1000;
+// r5 (4.7, ground kinds).
+inline constexpr std::int32_t KIND_W_MIN = 150;
+inline constexpr std::int64_t TALUS_MM = 4000;
+inline constexpr std::array<std::uint8_t, 3> SOLID_IDS = {11, 15, 16};
+inline constexpr std::uint8_t LICHEN_ID = 7;
+inline constexpr std::uint8_t TURF_ID = 8;
+inline constexpr std::uint8_t SCREE_ID = 9;
+inline constexpr std::int64_t KIND_SIGMA_JITTER_MM = 1500;
+inline constexpr std::int64_t KIND_SWAP_T = 16384;
+inline constexpr std::int64_t LICHEN_T0 = 6000;
+inline constexpr std::int64_t LICHEN_T1 = 14000;
+inline constexpr std::int64_t TURF_T0 = -8000;
+inline constexpr std::int64_t TURF_SPAN = 8000;
+inline constexpr std::int64_t LEDGE_PATCH_SHIFT = 4000;
+inline constexpr std::int64_t GULLY_LOOSE_C0 = 22000;   // loose from c_0 below -22000, full 8000 lower
+inline constexpr std::int64_t GULLY_LOOSE_SPAN = 8000;
+inline constexpr std::int64_t WEAK_LOOSE = 380;
+inline constexpr std::int64_t FOOT_LOOSE = 900;
+// The colour map's scale on lichen and turf vertices (per mille at full blend):
+// their textures carry the heath and moor tints, far too light on bare rock.
+inline constexpr std::int64_t LICHEN_DIM_PM = 560;
+inline constexpr std::int64_t TURF_DIM_PM = 640;
+inline constexpr std::int64_t PALE_DIM_PM = 600;   // rock 15 (rock_08) reads near white on rock-relief ground
+inline constexpr std::int64_t BROWN_DIM_PM = 850;  // rock 16 (rock_face)
+// Applied only to the vertices the ground kinds (4.7) set; dims lichen, turf and the pale and brown rock.
+// Scree (texture 9, gray_rocks) as base or overlay is scaled by SCREE_DIM_PM in
+// its share: above the snow line the colour map is near white and bare scree
+// read as snow.
+inline constexpr std::int64_t SCREE_DIM_PM = 620;
+[[nodiscard]] std::uint8_t kind_dim_byte(std::uint8_t byte, std::uint32_t control) noexcept;
+inline constexpr std::array<std::int32_t, 3> KIND_LAMBDA_M = {32, 24, 96};  // patch_key 29, 30, 31
 inline constexpr std::uint64_t STRATA_KEY = 0x7374726174613133ull;  // "strata13"
 inline constexpr std::uint64_t BEDS_KEY = 0x6265647331336134ull;    // "beds13a4"
 // Unit vectors x 1024 at 22.5 deg steps.
@@ -229,6 +265,7 @@ struct RockPlan {
     std::vector<BedBlock> beds;       // blocks bed_j0 .. (others computed on demand)
     std::array<std::uint32_t, 2> gul_keys{};
     std::array<std::uint32_t, 2> kn_keys{};
+    std::array<std::uint32_t, 3> kind_keys{};  // r5: patch_key 29, 30, 31 (4.7)
 };
 
 [[nodiscard]] RockPlan make_rock_plan(RockCells cells, const WaterModel* water, std::uint64_t seed, Relief relief);
@@ -238,6 +275,7 @@ struct BedAt {
     std::int64_t h = ST_STEP_MM;
     std::int64_t u = 0;
     bool weak = false;
+    std::uint64_t hash = 0;  // h_k of 4.3 (r5: the bed's kind and texture angle, 4.7)
 };
 [[nodiscard]] BedAt bed_at(const RockPlan& rp, std::int64_t sigma) noexcept;
 // p of 4.3: the uphill rise of the bedding across a slope of drawn base gd
@@ -258,6 +296,8 @@ struct RockParts {
     std::int32_t ls = 0;    // ledge strength (per mille, gully fade included)
     bool riser = false;     // u > uL on a bed that is not weak
     bool weak = false;
+    bool foot = false;      // r5: u in [uL - TALUS_MM, uL] on a bed that is not weak, w_st and ls >= 300
+    std::int64_t sigma = 0; // r5: the bedding height (mm)
 };
 // omega of 4.3 at fine vertex (xf, yf) (pads, water gap and rock weight only:
 // independent of k).
@@ -284,6 +324,27 @@ struct GullyFrames {
 [[nodiscard]] float rock_drawn(const Relief& relief, std::int64_t b_mm, std::int64_t r_mm) noexcept;
 // 4.6's darkening amount dk (0 to 88) of a vertex's parts.
 [[nodiscard]] std::int64_t rock_dark(const RockParts& p) noexcept;
+
+// --- 4.7 Ground kinds (r5) ---------------------------------------------------------------------
+enum class GroundKind : std::uint8_t { none = 0, rock = 1, scree = 2, lichen = 3, turf = 4 };
+inline constexpr int GROUND_KIND_COUNT = 5;
+struct KindOut {
+    std::uint32_t control = 0;
+    GroundKind kind = GroundKind::none;
+};
+// 4.7 on r4's control word `cc` at a vertex (xm, zm metres) whose RockParts
+// are `parts` and whose slope rock ramp (V3D-06 rock_f on Hc) is `r0` (0 to
+// 255). The control is returned unchanged (kind none) where w < KIND_W_MIN,
+// the base is above 10 or the snow overlay holds (blend >= 128).
+// snowy: a coarse corner of the vertex carries snow (V3D-04's snow line); there
+// the rock keeps r4's id, nothing loosens it and no patch grows, so the snow
+// on ledges reads against dark rock and isolated snow vertices do not bloom.
+[[nodiscard]] KindOut ground_kind(const RockPlan& rp, const RockParts& parts, std::int64_t xm, std::int64_t zm, std::uint32_t cc,
+                                  std::int64_t r0, bool snowy = false) noexcept;
+// The solid rock id of a bed hash, before the swap (4.7).
+[[nodiscard]] std::uint8_t bed_rock_id(std::uint64_t bed_hash) noexcept;
+[[nodiscard]] std::optional<bool> parse_on_off(std::string_view v) noexcept;
+[[nodiscard]] std::string ground_kinds_status_text(const std::array<std::uint64_t, GROUND_KIND_COUNT>& counts);
 // (byte (255 - dk) + 127) / 255.
 [[nodiscard]] constexpr std::uint8_t rock_dark_byte(std::uint32_t byte, std::int64_t dk) noexcept {
     return static_cast<std::uint8_t>((static_cast<std::int64_t>(byte) * (255 - dk) + 127) / 255);
@@ -300,6 +361,7 @@ struct RockBandOut {
     std::vector<std::uint32_t> tile_ids;
     std::vector<std::int32_t> values;  // per tile, per x per
     std::uint64_t nonzero = 0;
+    std::array<std::uint64_t, GROUND_KIND_COUNT> kinds{};  // r5: vertices per ground kind
     double sum_sq_m = 0.0;  // sum of (R / 1000)^2 over the vertices with R != 0
     std::uint64_t usec = 0;
 };

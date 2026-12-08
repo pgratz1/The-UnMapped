@@ -570,6 +570,20 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse(to_godot(terrain::rock_relief_refusal(v)));
             }
+        } else if (arg == "--rock-shading" && has_one) {
+            const std::string v = to_utf8(args[++i]);
+            if (const std::optional<bool> on = terrain::parse_on_off(v)) {
+                rock_shading_ = *on;
+            } else {
+                refuse(to_godot(terrain::rock_shading_refusal(v)));
+            }
+        } else if (arg == "--ground-kinds" && has_one) {
+            const std::string v = to_utf8(args[++i]);
+            if (const std::optional<bool> on = terrain::parse_on_off(v)) {
+                ground_kinds_ = *on;
+            } else {
+                refuse(to_godot(terrain::ground_kinds_refusal(v)));
+            }
         } else if (arg == "--look-v3d12" && has_one) {
             const std::string v = to_utf8(args[++i]);
             if (terrain::parse_look_v3d12(v)) {
@@ -1278,9 +1292,13 @@ bool TerrainPreview::open_world(const godot::String& path) {
     if (scene_.rock) {
         status_lines_.push_back(to_godot(terrain::rock_relief_status_text(scene_.rock_stats)));
         status_lines_.push_back(to_godot(terrain::rock_cover_status_text(scene_.rock_cover)));
+        if (scene_.plan && scene_.plan->ground_kinds) {
+            status_lines_.push_back(to_godot(terrain::ground_kinds_status_text(kind_counts_)));
+        }
     } else {
         status_lines_.push_back(terrain::ROCK_RELIEF_OFF_STATUS);
     }
+    status_lines_.push_back(to_godot(rock_shading_status_));
     if (boulders_on_) {
         std::uint32_t qmax = 0;
         const int bn = layout.n;
@@ -3149,7 +3167,11 @@ void TerrainPreview::build_detail() {
         terrain::merge_rock_bands(rock_bands, scene_.field.rock);
         double sum_sq = 0.0;
         std::uint64_t usec = 0;
+        kind_counts_ = {};
         for (const terrain::RockBandOut& b : rock_bands) {
+            for (std::size_t q = 0; q < kind_counts_.size(); ++q) {
+                kind_counts_[q] += b.kinds[q];
+            }
             scene_.rock_stats.vertices += b.nonzero;
             sum_sq += b.sum_sq_m;
             usec += b.usec;
@@ -3239,6 +3261,7 @@ void TerrainPreview::build_rock_plan(const terrain::Layout& layout, int s) {
         terrain::make_rock_plan(terrain::build_rock_cells(in), scene_.plan->water, scene_.seed, relief_));
     scene_.rock_cover = terrain::rock_cover(*scene_.rock, scene_.ground);
     scene_.plan->rock = scene_.rock.get();
+    scene_.plan->ground_kinds = ground_kinds_ && scene_.real_textures;  // V3D-13 r5 4.7
     godot::UtilityFunctions::print("TerrainPreview: ", to_godot(terrain::rock_cover_text(scene_.rock_cover)), " (relief ",
                                    to_godot(terrain::relief_label(relief_.k)), ")");
     scene_.rock_stats.build_ms = static_cast<double>(now_usec() - t0) / 1000.0;

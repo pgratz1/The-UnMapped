@@ -145,6 +145,7 @@
 #include "terrain/species.hpp"
 #include "terrain/detail.hpp"
 #include "terrain/rock_relief.hpp"
+#include "terrain/rock_shader.hpp"
 #include "terrain/fly_state.hpp"
 #include "terrain/frame_trace.hpp"
 #include "terrain/ground.hpp"
@@ -606,6 +607,8 @@ public:
     // V3D-13: the rock relief is drawn (on, not --look-v3d12 mountains, ground detail on).
     [[nodiscard]] bool rock_relief_on() const noexcept { return scene_.rock != nullptr; }
     [[nodiscard]] bool look_v3d12_mountains() const noexcept { return look_v3d12_mountains_; }
+    [[nodiscard]] const std::string& rock_shading_status() const noexcept { return rock_shading_status_; }
+    [[nodiscard]] bool rock_shading_wanted() const noexcept { return rock_shading_; }
     // T139: FNV-1a 64 over the water's meshes (inland, ribbons, sheet, sea), stones and sea texture.
     [[nodiscard]] std::uint64_t water_bytes_hash() const;
     [[nodiscard]] const terrain::WaterInputs& water_inputs() const noexcept { return water_inputs_; }
@@ -933,6 +936,12 @@ private:
     // V3D-13: --rock-relief, --look-v3d12 mountains (rock relief off).
     bool rock_relief_ = true;
     bool look_v3d12_mountains_ = false;
+    // V3D-13 r5: --rock-shading, --ground-kinds (4.7, 4.8).
+    bool rock_shading_ = true;
+    bool ground_kinds_ = true;
+    std::string rock_shading_status_ = "rock shading: off";
+    std::array<std::uint64_t, terrain::GROUND_KIND_COUNT> kind_counts_{};
+    void install_rock_shader();
     // V3D-12 (terrain_preview_water.cpp).
     bool look_v3d11_water_ = false;
     std::optional<terrain::AtWater> at_water_;
