@@ -1,4 +1,4 @@
-// The [geography] section of report v2, spec P1-00 section 10.3 with
+// The [geography] section of report v3 (P1-07 7), spec P1-00 section 10.3 with
 // appendix C items 6 to 10: the number formats, each statistic on tiny
 // hand-computed grids, the empty-set cases, the hydrology lines on the
 // P1-02 5.1 worked example and on hand-made rivers, the omission of the
@@ -180,7 +180,7 @@ bool has(std::string_view text, std::string_view part) { return text.find(part) 
 // The five lines that follow max_step_m (P1-00 10.3, added 2026-11-15).
 std::string slope_lines(std::string_view p999, std::string_view over, std::string_view p50, std::string_view flat,
                         std::string_view run) {
-    return line("step_p999_m", p999) + line("slope_over", over) + line("slope_p50_above_500m", p50) +
+    return line("step_p999_m", p999) + line("slope_over", over) + line("slope_p50_above_200m", p50) +
            line("lowland_flat_share", flat) + line("edge_parallel_run_m", run);
 }
 
@@ -302,11 +302,11 @@ TEST_CASE("geography 10.3: a ring has solidity below 1") {
                                  line("landmasses", "1") + line("largest_landmass_share", "1.0000") +
                                  line("coastline_m", "384") + line("coast_ratio", "1.3820") +
                                  line("land_solidity", "0.9600") +
-                                 line("elevation_m", "1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0") +
+                                 line("elevation_m", "0.40 0.40 0.40 0.40 0.40 0.40 0.40 0.40 0.40") +
                                  line("depth_m", "1.0 1.0 1.0") +
-                                 line("land_above_m", "50:0.0000 500:0.0000 1000:0.0000 1500:0.0000 2000:0.0000") +
+                                 line("land_above_m", "20:0.0000 200:0.0000 400:0.0000 600:0.0000 800:0.0000") +
                                  line("max_step_m", "0.0") +
-                                 slope_lines("0.0", "35:0.0000 45:0.0000", "n/a", "0.1667", "80");
+                                 slope_lines("0.0", "15.6:0.0000 21.8:0.0000", "n/a", "0.1667", "80");
     CHECK(section_of(7, 7, e) == expected);
 }
 
@@ -336,11 +336,11 @@ TEST_CASE("geography 10.3: two islands") {
                                  line("landmasses", "2") + line("largest_landmass_share", "0.8571") +
                                  line("coastline_m", "224") + line("coast_ratio", "1.4927") +
                                  line("land_solidity", "0.5600") +
-                                 line("elevation_m", "3.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0 3.0") +
+                                 line("elevation_m", "1.20 1.20 1.20 1.20 1.20 1.20 1.20 1.20 1.20") +
                                  line("depth_m", "1.0 1.0 1.0") +
-                                 line("land_above_m", "50:0.0000 500:0.0000 1000:0.0000 1500:0.0000 2000:0.0000") +
+                                 line("land_above_m", "20:0.0000 200:0.0000 400:0.0000 600:0.0000 800:0.0000") +
                                  line("max_step_m", "0.0") +
-                                 slope_lines("0.0", "35:0.0000 45:0.0000", "n/a", "0.1429", "48");
+                                 slope_lines("0.0", "15.6:0.0000 21.8:0.0000", "n/a", "0.1429", "48");
     CHECK(section_of(8, 5, e) == expected);
 }
 
@@ -394,11 +394,11 @@ TEST_CASE("geography 10.3: diagonal-only contact, 8-connected land and 4-connect
                                  line("landmasses", "1") + line("largest_landmass_share", "1.0000") +
                                  line("coastline_m", "128") + line("coast_ratio", "1.5958") +
                                  line("land_solidity", "0.6667") +
-                                 line("elevation_m", "1.0 1.0 1.0 1.0 50.0 50.0 50.0 50.0 50.0") +
+                                 line("elevation_m", "0.40 0.40 0.40 0.40 20.00 20.00 20.00 20.00 20.00") +
                                  line("depth_m", "1.0 1.0 1.0") +
-                                 line("land_above_m", "50:0.5000 500:0.0000 1000:0.0000 1500:0.0000 2000:0.0000") +
+                                 line("land_above_m", "20:0.5000 200:0.0000 400:0.0000 600:0.0000 800:0.0000") +
                                  line("max_step_m", "0.0") +
-                                 slope_lines("0.0", "35:0.0000 45:0.0000", "n/a", "1.0000", "32");
+                                 slope_lines("0.0", "15.6:0.0000 21.8:0.0000", "n/a", "1.0000", "32");
     CHECK(section_of(4, 4, e) == expected);
     // The anti-diagonal and a 4-connected pair for comparison.
     const Cells anti = shape({"....", "..#.", ".#..", "...."});
@@ -431,7 +431,7 @@ TEST_CASE("geography 10.3: percentiles and land_above_m on a known multiset") {
     // Only land counts: a threshold at or below 0 counts the land cells.
     CHECK(worldgen::inspect::land_at_or_above(e, -5000) == 10U);
     const std::string s = section_of(5, 3, e);
-    CHECK(has(s, "\nelevation_m = 0.1 0.1 12.0 12.0 500.0 1500.0 3000.0 3000.0 3000.0\n"));
+    CHECK(has(s, "\nelevation_m = 0.04 0.04 4.80 4.80 200.00 600.00 1200.00 1200.00 1200.00\n"));
     CHECK(has(s, "\ndepth_m = 0.1 0.2 300.0\n"));
     CHECK(has(s, "\nland_above_m = 50:0.6000 500:0.5000 1000:0.4000 1500:0.3000 2000:0.2000\n"));
     // Order of ps is kept.
@@ -453,14 +453,14 @@ TEST_CASE("geography 10.3: max_step_m over 4-adjacent land pairs") {
     // Pairs: (0,0)-(1,0) 3000; (0,0)-(0,1) 50; (0,1)-(0,2) 49; (0,2)-(1,2)
     // 899; (1,2)-(2,2) 2000; (2,1)-(2,2) 100. Largest 3000 dm = 300.0 m.
     CHECK(worldgen::inspect::max_land_step(e, 3, 3) == 3000U);
-    CHECK(has(section_of(3, 3, e), "\nmax_step_m = 300.0\n"));
+    CHECK(has(section_of(3, 3, e), "\nmax_step_m = 120.00\n"));
     // The widest i16 step: 32767 against 1.
     const Cells wide = {32767, 1, -32768};
     CHECK(worldgen::inspect::max_land_step(wide, 3, 1) == 32766U);
     const std::string s = section_of(3, 1, wide);
-    CHECK(has(s, "\nmax_step_m = 3276.6\n"));
+    CHECK(has(s, "\nmax_step_m = 1310.64\n"));
     CHECK(has(s, "\ndepth_m = 3276.8 3276.8 3276.8\n"));
-    CHECK(has(s, "\nelevation_m = 0.1 0.1 0.1 0.1 3276.7 3276.7 3276.7 3276.7 3276.7\n"));
+    CHECK(has(s, "\nelevation_m = 0.04 0.04 0.04 0.04 1310.68 1310.68 1310.68 1310.68 1310.68\n"));
     CHECK(has(s, "\nland_above_m = 50:0.5000 500:0.5000 1000:0.5000 1500:0.5000 2000:0.5000\n"));
 }
 
@@ -525,12 +525,12 @@ TEST_CASE("geography appendix C 6: no land") {
                                  line("coastline_m", "0") + line("coast_ratio", "n/a") +
                                  line("land_solidity", "n/a") + line("elevation_m", "n/a") +
                                  line("depth_m", "0.5 0.5 0.5") +
-                                 line("land_above_m", "50:n/a 500:n/a 1000:n/a 1500:n/a 2000:n/a") +
+                                 line("land_above_m", "20:n/a 200:n/a 400:n/a 600:n/a 800:n/a") +
                                  line("max_step_m", "0.0") +
                                  // No land: step_p999_m is n/a (10.3 "Cell step"); slope_over
                                  // is "35:" ratio4(0, 0) and "45:" ratio4(0, 0), each n/a (C 6);
                                  // no cell >= 500 m; lowland denominator 0; no land, run 0.
-                                 slope_lines("n/a", "35:n/a 45:n/a", "n/a", "n/a", "0");
+                                 slope_lines("n/a", "15.6:n/a 21.8:n/a", "n/a", "n/a", "0");
     CHECK(section_of(3, 3, Cells(9, -5)) == expected);
     const auto m = worldgen::inspect::count_landmasses(Cells(9, -5), 3, 3);
     CHECK(m.count == 0U);
@@ -546,14 +546,14 @@ TEST_CASE("geography appendix C 6: no ocean") {
                                  line("landmasses", "1") + line("largest_landmass_share", "1.0000") +
                                  line("coastline_m", "0") + line("coast_ratio", "0.0000") +
                                  line("land_solidity", "1.0000") +
-                                 line("elevation_m", "1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0 1.0") +
+                                 line("elevation_m", "0.40 0.40 0.40 0.40 0.40 0.40 0.40 0.40 0.40") +
                                  line("depth_m", "n/a") +
-                                 line("land_above_m", "50:0.0000 500:0.0000 1000:0.0000 1500:0.0000 2000:0.0000") +
+                                 line("land_above_m", "20:0.0000 200:0.0000 400:0.0000 600:0.0000 800:0.0000") +
                                  line("max_step_m", "0.0") +
                                  // Steps 0. Slopes: 2 x 2, xa = 0, xb = 1 for every cell, gx =
                                  // (10 - 10) x 2 = 0, gy likewise: S2 0, 4 of 4 lowland cells
                                  // flat. Each side has t = 0 on 2 lines: 32.
-                                 slope_lines("0.0", "35:0.0000 45:0.0000", "n/a", "1.0000", "32");
+                                 slope_lines("0.0", "15.6:0.0000 21.8:0.0000", "n/a", "1.0000", "32");
     CHECK(section_of(2, 2, Cells(4, 10)) == expected);
 }
 
@@ -565,13 +565,13 @@ TEST_CASE("geography appendix C 6: a single cell") {
                                      line("landmasses", "1") + line("largest_landmass_share", "1.0000") +
                                      line("coastline_m", "0") + line("coast_ratio", "0.0000") +
                                      line("land_solidity", "1.0000") +
-                                     line("elevation_m", "0.7 0.7 0.7 0.7 0.7 0.7 0.7 0.7 0.7") +
+                                     line("elevation_m", "0.28 0.28 0.28 0.28 0.28 0.28 0.28 0.28 0.28") +
                                      line("depth_m", "n/a") +
-                                     line("land_above_m", "50:0.0000 500:0.0000 1000:0.0000 1500:0.0000 2000:0.0000") +
+                                     line("land_above_m", "20:0.0000 200:0.0000 400:0.0000 600:0.0000 800:0.0000") +
                                      line("max_step_m", "0.0") +
                                      // n_L 1: step 0. xa = xb, ya = yb: gx = gy = 0, S2 0, flat
                                      // lowland 1 of 1. Each side t = (0): run 1, 16 m.
-                                     slope_lines("0.0", "35:0.0000 45:0.0000", "n/a", "1.0000", "16");
+                                     slope_lines("0.0", "15.6:0.0000 21.8:0.0000", "n/a", "1.0000", "16");
         CHECK(section_of(1, 1, Cells{7}) == expected);
         CHECK(worldgen::inspect::land_hull_area2(Cells{7}, 1, 1) == 2U);
     }
@@ -582,9 +582,9 @@ TEST_CASE("geography appendix C 6: a single cell") {
                                      line("coastline_m", "0") + line("coast_ratio", "n/a") +
                                      line("land_solidity", "n/a") + line("elevation_m", "n/a") +
                                      line("depth_m", "0.7 0.7 0.7") +
-                                     line("land_above_m", "50:n/a 500:n/a 1000:n/a 1500:n/a 2000:n/a") +
+                                     line("land_above_m", "20:n/a 200:n/a 400:n/a 600:n/a 800:n/a") +
                                      line("max_step_m", "0.0") +
-                                     slope_lines("n/a", "35:n/a 45:n/a", "n/a", "n/a", "0");
+                                     slope_lines("n/a", "15.6:n/a 21.8:n/a", "n/a", "n/a", "0");
         CHECK(section_of(1, 1, Cells{-7}) == expected);
     }
     SUBCASE("elevation 0: neither land nor ocean (appendix C item 3)") {
@@ -594,10 +594,10 @@ TEST_CASE("geography appendix C 6: a single cell") {
                                      line("coastline_m", "0") + line("coast_ratio", "n/a") +
                                      line("land_solidity", "n/a") + line("elevation_m", "n/a") +
                                      line("depth_m", "n/a") +
-                                     line("land_above_m", "50:n/a 500:n/a 1000:n/a 1500:n/a 2000:n/a") +
+                                     line("land_above_m", "20:n/a 200:n/a 400:n/a 600:n/a 800:n/a") +
                                      line("max_step_m", "0.0") +
                                      // Elevation 0 is not land: as with no land.
-                                     slope_lines("n/a", "35:n/a 45:n/a", "n/a", "n/a", "0");
+                                     slope_lines("n/a", "15.6:n/a 21.8:n/a", "n/a", "n/a", "0");
         CHECK(section_of(1, 1, Cells{0}) == expected);
     }
 }
@@ -716,8 +716,8 @@ TEST_CASE("geography 10.3: a single river") {
         // lowland 3: 0.0000. Edge runs: west t = (-, 1, -): 1; east (-, 1,
         // -): 1; north t = 1 on columns 1..3: 3; south 2 - 1 = 1 on them: 3.
         // 48.
-        CHECK(has(*sec.text, "\nmax_step_m = 1.0\n" +
-                                 slope_lines("1.0", "35:0.0000 45:0.0000", "n/a", "0.0000", "48") + want));
+        CHECK(has(*sec.text, "\nmax_step_m = 0.40\n" +
+                                 slope_lines("0.40", "15.6:0.0000 21.8:0.0000", "n/a", "0.0000", "48") + want));
         CHECK(sec.text->size() >= want.size());
         CHECK(sec.text->substr(sec.text->size() - want.size()) == want);
     }
@@ -1031,14 +1031,14 @@ std::string meta_lines(std::uint64_t seed, std::string_view stages) {
 
 }  // namespace
 
-TEST_CASE("report v2: the whole report of a world with elevation only") {
+TEST_CASE("report v3: the whole report of a world with elevation only") {
     dbtest::TempDir dir("p100-report-square");
     const std::string out = dir.file("w.db");
     const LayerGrid g = p100::grid(p100::SQ, p100::SQ, p100::SQUARE_ELEVATION);
     std::vector<FixtureLayer> layers;
     layers.push_back({"elevation", g, Codec::delta_varint});
     REQUIRE(worldgen::stages::testing::write_fixture_world(out, 5, layers).ok());
-    const std::string expected = "# worldgen report v2\n[meta]\n" + meta_lines(5, "test_fixture") +
+    const std::string expected = "# worldgen report v3\n[meta]\n" + meta_lines(5, "test_fixture") +
                                  "[tables]\nage = 0\nartifact = 0\nartifact_holding = 0\nartifact_kind = 0\nbeast = 0\nbeast_population = 0\nbiome = 0\nbook = 0\ncivilization = 0\nclimate = 0\nculture = 0\nevent = 0\nevent_cause = 0\nevent_kind = 0\nevent_kind_role = 0\nevent_kind_value = 0\nevent_participant = 0\nevent_value = 0\nfaction = 0\nfigure = 0\ngod = 0\nguild_kind = 0\nlayer = 1\nmeta = 17\nmonster = 0\nmonster_kind = 0\npass = 0\nphase = 0\nrace = 0\nrace_biome = 0\nrace_relation = 0\nregion = 0\nregion_biome = 0\nregion_border = 0\nregion_control = 0\nregion_name = 0\nrelation = 0\nsettlement = 0\nsettlement_census = 0\nsettlement_race = 0\nsite = 0\n[layers]\n"
                                  "elevation i16 5x5 codec=1 bytes=" +
                                  std::to_string(worldgen::db::encode_layer_blob(g).size()) +
@@ -1046,7 +1046,7 @@ TEST_CASE("report v2: the whole report of a world with elevation only") {
     CHECK(report_of(out) == expected);
 }
 
-TEST_CASE("report v2: the whole report of the P1-02 worked example") {
+TEST_CASE("report v3: the whole report of the P1-02 worked example") {
     dbtest::TempDir dir("p100-report-worked");
     const std::string out = dir.file("w.db");
     const auto layers = p100::worked_example_layers();
@@ -1056,7 +1056,7 @@ TEST_CASE("report v2: the whole report of the P1-02 worked example") {
                " min=" + lo + " max=" + hi + "\n";
     };
     const std::string expected =
-        "# worldgen report v2\n[meta]\n" + meta_lines(7, "test_fixture") + "[tables]\nage = 0\nartifact = 0\nartifact_holding = 0\nartifact_kind = 0\nbeast = 0\nbeast_population = 0\nbiome = 0\nbook = 0\ncivilization = 0\nclimate = 0\nculture = 0\nevent = 0\nevent_cause = 0\nevent_kind = 0\nevent_kind_role = 0\nevent_kind_value = 0\nevent_participant = 0\nevent_value = 0\nfaction = 0\nfigure = 0\ngod = 0\nguild_kind = 0\nlayer = 8\nmeta = 17\nmonster = 0\nmonster_kind = 0\npass = 0\nphase = 0\nrace = 0\nrace_biome = 0\nrace_relation = 0\nregion = 0\nregion_biome = 0\nregion_border = 0\nregion_control = 0\nregion_name = 0\nrelation = 0\nsettlement = 0\nsettlement_census = 0\nsettlement_race = 0\nsite = 0\n[layers]\n" +
+        "# worldgen report v3\n[meta]\n" + meta_lines(7, "test_fixture") + "[tables]\nage = 0\nartifact = 0\nartifact_holding = 0\nartifact_kind = 0\nbeast = 0\nbeast_population = 0\nbiome = 0\nbook = 0\ncivilization = 0\nclimate = 0\nculture = 0\nevent = 0\nevent_cause = 0\nevent_kind = 0\nevent_kind_role = 0\nevent_kind_value = 0\nevent_participant = 0\nevent_value = 0\nfaction = 0\nfigure = 0\ngod = 0\nguild_kind = 0\nlayer = 8\nmeta = 17\nmonster = 0\nmonster_kind = 0\npass = 0\nphase = 0\nrace = 0\nrace_biome = 0\nrace_relation = 0\nregion = 0\nregion_biome = 0\nregion_border = 0\nregion_control = 0\nregion_name = 0\nrelation = 0\nsettlement = 0\nsettlement_census = 0\nsettlement_race = 0\nsite = 0\n[layers]\n" +
         layer_line(layers[0], "i16", "-5", "80") + layer_line(layers[1], "u8", "0", "3") +
         layer_line(layers[2], "u16", "0", "8") + layer_line(layers[3], "u8", "0", "8") +
         layer_line(layers[4], "u32", "0", "10") + layer_line(layers[5], "u8", "0", "2") +
@@ -1065,7 +1065,7 @@ TEST_CASE("report v2: the whole report of the P1-02 worked example") {
     CHECK(report_of(out) == expected);
 }
 
-TEST_CASE("report v2: no [geography] without a layer named elevation") {
+TEST_CASE("report v3: no [geography] without a layer named elevation") {
     dbtest::TempDir dir("p100-report-noelev");
     const std::string out = dir.file("w.db");
     std::vector<FixtureLayer> layers;
@@ -1073,10 +1073,10 @@ TEST_CASE("report v2: no [geography] without a layer named elevation") {
     REQUIRE(worldgen::stages::testing::write_fixture_world(out, 1, layers).ok());
     const std::string r = report_of(out);
     CHECK(!has(r, "[geography]"));
-    CHECK(r.substr(0, 21) == "# worldgen report v2\n");
+    CHECK(r.substr(0, 21) == "# worldgen report v3\n");
 }
 
-TEST_CASE("report v2, appendix C 9: unusable geography layers are corrupt_layer errors") {
+TEST_CASE("report v3, appendix C 9: unusable geography layers are corrupt_layer errors") {
     dbtest::TempDir dir("p100-report-bad");
     auto check_fails = [&](const std::string& name, std::vector<FixtureLayer> layers, const char* layer) {
         const std::string out = dir.file(name);
@@ -1120,7 +1120,7 @@ TEST_CASE("report v2, appendix C 9: unusable geography layers are corrupt_layer 
     }
 }
 
-TEST_CASE("report v2: [geography] and the geography renders do not depend on the codec") {
+TEST_CASE("report v3: [geography] and the geography renders do not depend on the codec") {
     dbtest::TempDir dir("p100-report-codec");
     const std::string raw_db = dir.file("raw.db");
     const std::string varint_db = dir.file("varint.db");

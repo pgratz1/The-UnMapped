@@ -299,7 +299,7 @@ TEST_CASE("P5-04 9.2: a schema 10 file is refused (readers refuse version 10 wor
                                                  "'schema_version';");
     auto r = db::WorldReader::open(path);
     REQUIRE_FALSE(r.ok());
-    CHECK(r.error().message.find("world schema version 10, this build reads 19") != std::string::npos);
+    CHECK(r.error().message.find("world schema version 10, this build reads 20") != std::string::npos);
     CHECK(db::SCHEMA_VERSION == p504api::SCHEMA_SPEC);
 }
 

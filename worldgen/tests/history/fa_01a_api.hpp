@@ -30,7 +30,7 @@ namespace fa01aapi {
 namespace wd = worldgen::data;
 using fa01api::Tuning;
 
-inline constexpr const char* GENERATOR_SPEC = "0.39.0";
+inline constexpr const char* GENERATOR_SPEC = "0.40.0";
 inline constexpr std::int64_t SCHEMA_SPEC = 17;                              // no schema change
 inline constexpr std::int64_t STREAMS_SPEC = 142;                            // no new stream
 inline constexpr std::int64_t KINDS_SPEC = 131;                              // no new kind

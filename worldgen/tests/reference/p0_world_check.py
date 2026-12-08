@@ -98,10 +98,10 @@ DDL_REGION_BORDER = (b"CREATE TABLE region_border (a INTEGER NOT NULL, b INTEGER
                      b"PRIMARY KEY (a, b)) STRICT, WITHOUT ROWID")
 DDL_REGION_BIOME = (b"CREATE TABLE region_biome (region INTEGER NOT NULL, biome INTEGER NOT NULL, "
                     b"cells INTEGER NOT NULL, PRIMARY KEY (region, biome)) STRICT, WITHOUT ROWID")
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 20  # P1-07 6.1 (5 when this checker was written, P1-06)
 # The generator version the checked worlds are expected to carry (P0-02 5.5,
 # amendment 12). One edit per version bump; --generator-version overrides it.
-GENERATOR_VERSION = "0.12.0"
+GENERATOR_VERSION = "0.40.0"  # P1-07
 EMPTY_SHA = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 
 
@@ -337,7 +337,7 @@ def compute(path):
     w["layers"] = layers
     w["detail"] = b"\n".join(detail) + b"\n"
     meta = w["tables"].get(b"meta", ([], []))[1]
-    rep = [b"# worldgen report v2", b"[meta]"]
+    rep = [b"# worldgen report v3", b"[meta]"]
     for k, v in meta:
         line = escape(k[1]) + b" = " + escape(v[1])
         rep.append(line.rstrip(b" ") if v[1] == b"" else line)

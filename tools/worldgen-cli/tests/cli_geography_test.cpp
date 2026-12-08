@@ -297,7 +297,7 @@ TEST_CASE("cli 10.3: report on a world with elevation only") {
     const ProcessResult r = sb.cli({"report", "--db", u8(world)});
     INFO("stderr: ", r.err);
     REQUIRE(r.exit_code == EXIT_OK);
-    std::string expected = "# worldgen report v2\n[meta]\n";
+    std::string expected = "# worldgen report v3\n[meta]\n";
     for (const auto& [k, v] : p004::meta_rows(0, {}, "test_fixture")) {
         expected += v.empty() ? k + " =\n" : k + " = " + v + "\n";
     }
@@ -317,7 +317,7 @@ TEST_CASE("cli 10.3: report on a world with full hydrology") {
     const std::string geo = p100::with_empty_pass_lines(p100::worked_geography());
     REQUIRE(r.out.size() > geo.size());
     CHECK(r.out.substr(r.out.size() - geo.size()) == geo);
-    CHECK(starts_with(r.out, "# worldgen report v2\n[meta]\n"));
+    CHECK(starts_with(r.out, "# worldgen report v3\n[meta]\n"));
     // --out writes the same bytes.
     const fs::path out = sb.file("report.txt");
     const ProcessResult o = sb.cli({"report", "--db", u8(world), "--out", u8(out)});

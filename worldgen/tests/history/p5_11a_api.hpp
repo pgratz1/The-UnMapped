@@ -34,7 +34,7 @@ namespace p511aapi {
 namespace wd = worldgen::data;
 using p503api::V;
 
-inline constexpr const char* GENERATOR_SPEC = "0.39.0";                     // header
+inline constexpr const char* GENERATOR_SPEC = "0.40.0";                     // header
 inline constexpr std::int64_t SCHEMA_SPEC = 15;                             // header: no schema change
 inline constexpr std::int64_t STREAMS_SPEC = 142;                           // 2: hist.artifacts.cast_out
 inline constexpr std::int64_t KINDS_SPEC = 131;                             // 10.1
