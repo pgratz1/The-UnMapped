@@ -29,6 +29,7 @@
 
 #include "terrain/ground.hpp"
 #include "terrain/look.hpp"
+#include "terrain/rock_relief.hpp"
 #include "terrain/terrain_check.hpp"
 #include "terrain/terrain_check_internal.hpp"
 #include "terrain/terrain_preview.hpp"
@@ -271,7 +272,8 @@ void run_texture_checks(TerrainPreview& preview, const TerrainCheckOptions& opti
             const double rough = a->get("roughness");
             bad_prop += std::abs(uv - 1.0 / (static_cast<double>(ts.uv_m) * 0.5)) <= 1e-6 && std::abs(rot - static_cast<double>(ts.detile_rot)) <= 1e-6 &&
                                 std::abs(shift - static_cast<double>(ts.detile_shift)) <= 1e-6 && std::abs(depth - 1.0) <= 1e-6 &&
-                                std::abs(aos - 0.5) <= 1e-6 && std::abs(rough) <= 1e-6
+                                std::abs(aos - 0.5) <= 1e-6 &&
+                                std::abs(rough - (preview.ground_kinds_wanted() && ts.id == 15 ? static_cast<double>(terrain::PALE_ROUGHNESS_MOD) : 0.0)) <= 1e-6
                             ? 0
                             : 1;
             const std::uint32_t map_rgb = terrain::ground_type_colour(static_cast<terrain::GroundType>(ts.id), records);
@@ -337,7 +339,7 @@ void run_texture_checks(TerrainPreview& preview, const TerrainCheckOptions& opti
                 bad_tint += d <= 1e-4 * std::max(1.0, want[ch]) ? 0 : 1;
             }
         }
-        c.check(bad_prop == 0, "T56 uv_scale, detiling, normal_depth 1, ao_strength 0.5, roughness 0 per id as 3.1 and 5.4");
+        c.check(bad_prop == 0, "T56 uv_scale, detiling, normal_depth 1, ao_strength 0.5, roughness 0 per id as 3.1 and 5.4 (V3D-13 r6: 15 at PALE_ROUGHNESS_MOD with the ground kinds on)");
         c.check(bad_tint == 0, "T56 albedo_color as the check's own 6 within 1e-4 (worst " + godot::String::num(worst, 7) + ")");
         c.check(bad_gen == 0, "T56 ids 0 and 13: the generated tiles upscaled to S");
     }

@@ -115,15 +115,21 @@ inline constexpr std::int32_t COVER_RK_MIN = 500;
 inline constexpr std::int64_t DOME_ST_PM = 700;
 inline constexpr std::int64_t DOME_GUL_PM = 500;
 inline constexpr std::int64_t DOME_KN_PM = 1000;
-// r5 (4.7, ground kinds).
+// r5 (4.7, ground kinds; r6: shares, tone groups and soft boundaries).
 inline constexpr std::int32_t KIND_W_MIN = 150;
+inline constexpr std::int32_t KIND_W_FULL = 450;      // r6: the kinds' coverage ramps from KIND_W_MIN to here
 inline constexpr std::int64_t TALUS_MM = 4000;
 inline constexpr std::array<std::uint8_t, 3> SOLID_IDS = {11, 15, 16};
 inline constexpr std::uint8_t LICHEN_ID = 7;
 inline constexpr std::uint8_t TURF_ID = 8;
 inline constexpr std::uint8_t SCREE_ID = 9;
-inline constexpr std::int64_t KIND_SIGMA_JITTER_MM = 1500;
+// r6: tone groups: runs of beds at least TONE_MIN_MM thick (bedding height),
+// so a tone band is at least about 9 m across on a 60 degree wall.
+inline constexpr std::int64_t TONE_MIN_MM = 16000;
+inline constexpr std::int64_t TONE_SOFT_MM = 9000;    // half-width (plan) of the blend across a tone boundary
 inline constexpr std::int64_t KIND_SWAP_T = 16384;
+inline constexpr std::int64_t KIND_SWAP_SOFT = 6000;  // half-width of the swap's blend in noise units (about 8 m)
+inline constexpr std::int64_t GRAD_MIN_PM = 50;       // the bedding gradient's floor (per mille)
 inline constexpr std::int64_t LICHEN_T0 = 6000;
 inline constexpr std::int64_t LICHEN_T1 = 14000;
 inline constexpr std::int64_t TURF_T0 = -8000;
@@ -133,19 +139,38 @@ inline constexpr std::int64_t GULLY_LOOSE_C0 = 22000;   // loose from c_0 below 
 inline constexpr std::int64_t GULLY_LOOSE_SPAN = 8000;
 inline constexpr std::int64_t WEAK_LOOSE = 380;
 inline constexpr std::int64_t FOOT_LOOSE = 900;
-// The colour map's scale on lichen and turf vertices (per mille at full blend):
-// their textures carry the heath and moor tints, far too light on bare rock.
+inline constexpr std::int64_t LOOSE_T0 = 350;           // scree share ramps from loose 350 to 650
+inline constexpr std::int64_t LOOSE_T1 = 650;
+inline constexpr std::int64_t BAND_MIN_MM = 8000;       // a weak bed or talus band narrower (plan) than this
+inline constexpr std::int64_t BAND_FULL_MM = 16000;     // fades out; full from here
+inline constexpr std::int64_t BAND_SOFT_MM = 6000;      // its edges ramp over this (plan)
+inline constexpr std::int64_t GENTLE_G0 = 208;          // patches: full below this world slope, none from GENTLE_G1
+inline constexpr std::int64_t GENTLE_G1 = 288;
+inline constexpr std::int64_t PAIR_MIN_PM = 40;         // a second id below this share is dropped
+// The colour map's scale (per mille) for each kind's share: lichen and turf
+// textures carry the heath and moor tints and texture 9 the alpine tint, far
+// too light on bare rock; rock 15 (rock_08) reads near white.
 inline constexpr std::int64_t LICHEN_DIM_PM = 560;
 inline constexpr std::int64_t TURF_DIM_PM = 640;
-inline constexpr std::int64_t PALE_DIM_PM = 600;   // rock 15 (rock_08) reads near white on rock-relief ground
-inline constexpr std::int64_t BROWN_DIM_PM = 850;  // rock 16 (rock_face)
-// Applied only to the vertices the ground kinds (4.7) set; dims lichen, turf and the pale and brown rock.
-// Scree (texture 9, gray_rocks) as base or overlay is scaled by SCREE_DIM_PM in
-// its share: above the snow line the colour map is near white and bare scree
-// read as snow.
-inline constexpr std::int64_t SCREE_DIM_PM = 620;
-[[nodiscard]] std::uint8_t kind_dim_byte(std::uint8_t byte, std::uint32_t control) noexcept;
-inline constexpr std::array<std::int32_t, 3> KIND_LAMBDA_M = {32, 24, 96};  // patch_key 29, 30, 31
+inline constexpr std::int64_t PALE_DIM_PM = 600;
+inline constexpr std::int64_t BROWN_DIM_PM = 850;
+inline constexpr std::int64_t SCREE_DIM_PM = 280;
+// ...but the scree share never takes the colour map below this byte (mean of
+// r, g, b), so scree on dark ground does not read as black.
+inline constexpr std::int64_t SCREE_FLOOR_BYTE = 72;
+// Terrain3D's roughness modifier on texture 15 (rock_08) with the ground
+// kinds on: its roughness map averages 0.52 (Rock030 0.69, rock_face 0.83),
+// and as a large patch it reads as a white sheen against the sky.
+inline constexpr float PALE_ROUGHNESS_MOD = 0.3f;
+// Terrain3D's blend_sharpness with the ground kinds on (its default 0.5 is an
+// exponent of 34 on each vertex's own samples: boundaries drawn as teeth one
+// vertex apart; 0.2 gives 16).
+inline constexpr float KIND_BLEND_SHARPNESS = 0.2f;
+// byte dim / 1000, rounded.
+[[nodiscard]] constexpr std::uint8_t kind_dim_byte(std::uint8_t byte, std::int64_t dim_pm) noexcept {
+    return static_cast<std::uint8_t>((static_cast<std::int64_t>(byte) * dim_pm + 500) / 1000);
+}
+inline constexpr std::array<std::int32_t, 4> KIND_LAMBDA_M = {32, 24, 96, 10};  // patch_key 29, 30, 31, 32
 inline constexpr std::uint64_t STRATA_KEY = 0x7374726174613133ull;  // "strata13"
 inline constexpr std::uint64_t BEDS_KEY = 0x6265647331336134ull;    // "beds13a4"
 // Unit vectors x 1024 at 22.5 deg steps.
@@ -265,7 +290,7 @@ struct RockPlan {
     std::vector<BedBlock> beds;       // blocks bed_j0 .. (others computed on demand)
     std::array<std::uint32_t, 2> gul_keys{};
     std::array<std::uint32_t, 2> kn_keys{};
-    std::array<std::uint32_t, 3> kind_keys{};  // r5: patch_key 29, 30, 31 (4.7)
+    std::array<std::uint32_t, 4> kind_keys{};  // r5: patch_key 29, 30, 31; r6: 32 (4.7)
 };
 
 [[nodiscard]] RockPlan make_rock_plan(RockCells cells, const WaterModel* water, std::uint64_t seed, Relief relief);
@@ -298,6 +323,14 @@ struct RockParts {
     bool weak = false;
     bool foot = false;      // r5: u in [uL - TALUS_MM, uL] on a bed that is not weak, w_st and ls >= 300
     std::int64_t sigma = 0; // r5: the bedding height (mm)
+    // r6 (4.7): the bed (h, u, uL in mm), the drawn base slope, the world slope
+    // (bilinear of the cells, set by rock_at) and |grad sigma| (per mille).
+    std::int32_t h = 0;
+    std::int32_t u = 0;
+    std::int32_t ul = 0;
+    std::int32_t gd = 0;
+    std::int32_t g = 0;
+    std::int32_t grad = GRAD_MIN_PM;
 };
 // omega of 4.3 at fine vertex (xf, yf) (pads, water gap and rock weight only:
 // independent of k).
@@ -325,24 +358,45 @@ struct GullyFrames {
 // 4.6's darkening amount dk (0 to 88) of a vertex's parts.
 [[nodiscard]] std::int64_t rock_dark(const RockParts& p) noexcept;
 
-// --- 4.7 Ground kinds (r5) ---------------------------------------------------------------------
+// --- 4.7 Ground kinds (r5; r6 shares) ---------------------------------------------------------
 enum class GroundKind : std::uint8_t { none = 0, rock = 1, scree = 2, lichen = 3, turf = 4 };
 inline constexpr int GROUND_KIND_COUNT = 5;
 struct KindOut {
     std::uint32_t control = 0;
     GroundKind kind = GroundKind::none;
+    std::int32_t dim = 1000;  // the colour map's scale (per mille), the scree share's part not included
+    std::int32_t scree = 0;   // the scree share (per mille): scaled by scree_dim
 };
+// The colour map's scale (per mille) of a vertex whose kinds give `dim` and
+// `scree` (KindOut) on a colour of mean byte `mean`: the scree share is scaled
+// by SCREE_DIM_PM, but not below SCREE_FLOOR_BYTE.
+[[nodiscard]] std::int64_t kind_colour_scale(const KindOut& k, std::int64_t mean) noexcept;
+// The tone group of 4.7 holding bedding height sigma: its tone id (11, 15
+// or 16) and texture angle, the distances (mm) to its lower and upper
+// boundary and the tones of the groups below and above.
+struct ToneAt {
+    std::uint8_t tone = 11;
+    std::uint8_t angle = 0;
+    std::uint8_t below = 11;
+    std::uint8_t above = 11;
+    std::int64_t d_lo = 0;
+    std::int64_t d_hi = 0;
+};
+[[nodiscard]] ToneAt tone_at(const RockPlan& rp, std::int64_t sigma) noexcept;
 // 4.7 on r4's control word `cc` at a vertex (xm, zm metres) whose RockParts
-// are `parts` and whose slope rock ramp (V3D-06 rock_f on Hc) is `r0` (0 to
-// 255). The control is returned unchanged (kind none) where w < KIND_W_MIN,
-// the base is above 10 or the snow overlay holds (blend >= 128).
-// snowy: a coarse corner of the vertex carries snow (V3D-04's snow line); there
-// the rock keeps r4's id, nothing loosens it and no patch grows, so the snow
-// on ledges reads against dark rock and isolated snow vertices do not bloom.
+// are `parts`; snow_near (per mille) is the bilinear share of the vertex's
+// coarse corners whose control has the snow overlay. The control is returned
+// unchanged (kind none, dim 1000) where w < KIND_W_MIN, the base is above 10
+// or the snow overlay holds (blend >= 128).
 [[nodiscard]] KindOut ground_kind(const RockPlan& rp, const RockParts& parts, std::int64_t xm, std::int64_t zm, std::uint32_t cc,
-                                  std::int64_t r0, bool snowy = false) noexcept;
-// The solid rock id of a bed hash, before the swap (4.7).
+                                  std::int64_t snow_near) noexcept;
+// The tone id of a group hash (4.7): 11 for (h >> 40) mod 20 below 8, 15 below 14, else 16.
 [[nodiscard]] std::uint8_t bed_rock_id(std::uint64_t bed_hash) noexcept;
+// A control word Terrain3D draws as intended: base and overlay at most 16,
+// bits 0 to 9 (auto shader, hole, navigation, UV scale) clear, and not
+// base == overlay at blend 255 (Terrain3D then samples neither slot and the
+// pixel is black).
+[[nodiscard]] bool control_drawable(std::uint32_t control) noexcept;
 [[nodiscard]] std::optional<bool> parse_on_off(std::string_view v) noexcept;
 [[nodiscard]] std::string ground_kinds_status_text(const std::array<std::uint64_t, GROUND_KIND_COUNT>& counts);
 // (byte (255 - dk) + 127) / 255.

@@ -609,6 +609,7 @@ public:
     [[nodiscard]] bool look_v3d12_mountains() const noexcept { return look_v3d12_mountains_; }
     [[nodiscard]] const std::string& rock_shading_status() const noexcept { return rock_shading_status_; }
     [[nodiscard]] bool rock_shading_wanted() const noexcept { return rock_shading_; }
+    [[nodiscard]] bool ground_kinds_wanted() const noexcept { return ground_kinds_; }
     // T139: FNV-1a 64 over the water's meshes (inland, ribbons, sheet, sea), stones and sea texture.
     [[nodiscard]] std::uint64_t water_bytes_hash() const;
     [[nodiscard]] const terrain::WaterInputs& water_inputs() const noexcept { return water_inputs_; }

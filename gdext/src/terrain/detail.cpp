@@ -931,11 +931,11 @@ void build_detail_band(const DetailPlan& p, int y0, int y1, std::span<float> hei
     std::vector<std::int32_t> rr;
     std::vector<std::uint8_t> dk;
     std::vector<RockParts> kp;  // r5 (4.7): the band's own rows, for the ground kinds
-    std::vector<std::uint8_t> kk;  // r5: the kind of each of the band's vertices (colour dimming)
+    std::vector<KindOut> kd;  // r6: the kinds of each of the band's vertices (the colour map's scale)
     if (p.rock != nullptr) {
         if (p.ground_kinds && !control.empty()) {
             kp.resize(static_cast<std::size_t>(y1 - y0) * static_cast<std::size_t>(v));
-            kk.assign(kp.size(), 0);
+            kd.assign(kp.size(), KindOut{});
         }
         const auto t0 = std::chrono::steady_clock::now();
         rr.assign(rows.size(), 0);
@@ -1002,21 +1002,22 @@ void build_detail_band(const DetailPlan& p, int y0, int y1, std::span<float> hei
         for (int x = 0; x < v; ++x) {
             const std::size_t k = at(v, x, y);
             const Corners c = warped_corners(p, x, y);
+            std::uint32_t r4_base = 0;
             if (!control.empty()) {
                 control[k] = control_at(p, c, x, y, H(x, y), H(x - 1, y), H(x + 1, y), H(x, y - 1), H(x, y + 1));
+                r4_base = control[k] >> 27;
                 if (!kp.empty()) {
                     const RockParts& parts = kp[at(v, x, y - y0)];
                     if (parts.w >= KIND_W_MIN) {
-                        const std::int64_t dx = H(x + 1, y) - H(x - 1, y);
-                        const std::int64_t dz = H(x, y + 1) - H(x, y - 1);
-                        bool snowy = false;
+                        // r6 (4.7): the bilinear share of the coarse corners with the snow overlay.
+                        std::int64_t sw = 0;
                         for (std::size_t q = 0; q < 4; ++q) {
-                            snowy = snowy || ((p.control[c.k[q]] >> 22) & 0x1Fu) == 12u;
+                            sw += ((p.control[c.k[q]] >> 22) & 0x1Fu) == 12u ? c.w[q] : 0;
                         }
                         const KindOut ko = ground_kind(*p.rock, parts, static_cast<std::int64_t>(x) * p.s, static_cast<std::int64_t>(y) * p.s,
-                                                       control[k], fine_rock(isqrt64(dx * dx + dz * dz), p.s), snowy);
+                                                       control[k], sw * 1000 / 65536);
                         control[k] = ko.control;
-                        kk[at(v, x, y - y0)] = static_cast<std::uint8_t>(ko.kind);
+                        kd[at(v, x, y - y0)] = ko;
                         if (rock_out != nullptr) {
                             ++rock_out->kinds[static_cast<std::size_t>(ko.kind)];
                         }
@@ -1025,7 +1026,8 @@ void build_detail_band(const DetailPlan& p, int y0, int y1, std::span<float> hei
             }
             if (!colour.empty()) {
                 auto rgba = colour_at(p, c);
-                if (p.macro && !control.empty() && macro_base(control[k] >> 27)) {
+                // r6: the macro colour and the darkening go by r4's base (the ground kinds may write a kind as base).
+                if (p.macro && !control.empty() && macro_base(r4_base)) {
                     MacroPoint mp;
                     mp.xm = static_cast<std::int64_t>(x) * p.s;
                     mp.zm = static_cast<std::int64_t>(y) * p.s;
@@ -1042,17 +1044,18 @@ void build_detail_band(const DetailPlan& p, int y0, int y1, std::span<float> hei
                     const std::int64_t d = dk[at(v, x, y - y0)];
                     const std::uint32_t cc = control[k];
                     const bool snow = ((cc >> 22) & 0x1Fu) == 12 && ((cc >> 14) & 0xFFu) >= 128;
-                    if (d > 0 && (cc >> 27) <= 10 && !snow) {
+                    if (d > 0 && r4_base <= 10 && !snow) {
                         for (std::size_t ch = 0; ch < 3; ++ch) {
                             rgba[ch] = rock_dark_byte(rgba[ch], d);
                         }
                     }
                 }
-                if (!kk.empty()) {
-                    const std::uint8_t kind = kk[at(v, x, y - y0)];
-                    if (kind != static_cast<std::uint8_t>(GroundKind::none)) {
+                if (!kd.empty()) {
+                    const KindOut& ko = kd[at(v, x, y - y0)];
+                    if (ko.dim < 1000 || ko.scree > 0) {
+                        const std::int64_t f = kind_colour_scale(ko, (static_cast<std::int64_t>(rgba[0]) + rgba[1] + rgba[2]) / 3);
                         for (std::size_t ch = 0; ch < 3; ++ch) {
-                            rgba[ch] = kind_dim_byte(rgba[ch], control[k]);
+                            rgba[ch] = kind_dim_byte(rgba[ch], f);
                         }
                     }
                 }

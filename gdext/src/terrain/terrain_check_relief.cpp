@@ -408,6 +408,52 @@ void run_rock_checks(TerrainPreview& preview, const TerrainCheckOptions& options
                                                     godot::String::num_int64(static_cast<int64_t>(differ)) + " differ)");
     }
 
+    // T146 (r6): every control word is drawable (control_drawable), and with
+    // the ground kinds on no vertex of the rock layer holds a texture at half
+    // or more that none of its four neighbours holds (the lone spots of r5).
+    {
+        const godot::Ref<godot::Image> ci = preview.control_image();
+        if (ci.is_valid()) {
+            const godot::PackedByteArray cb = ci->get_data();
+            const std::size_t total = static_cast<std::size_t>(v) * static_cast<std::size_t>(v);
+            std::vector<std::uint32_t> ctl(total);
+            std::memcpy(ctl.data(), cb.ptr(), 4 * total);
+            auto share = [](std::uint32_t cw, std::uint32_t id) {
+                const std::uint32_t bl = (cw >> 14) & 255u;
+                return ((cw >> 27) == id ? 255u - bl : 0u) + (((cw >> 22) & 31u) == id ? bl : 0u);
+            };
+            std::size_t undrawable = 0, rock = 0, lone = 0;
+            for (std::size_t k = 0; k < total; ++k) {
+                undrawable += terrain::control_drawable(ctl[k]) ? 0u : 1u;
+            }
+            if (plan.ground_kinds) {
+                for (int y = 1; y + 1 < v; ++y) {
+                    for (int x = 1; x + 1 < v; ++x) {
+                        if (terrain::rock_omega(rp, plan, x, y) < terrain::KIND_W_MIN) {
+                            continue;
+                        }
+                        ++rock;
+                        const std::size_t k = static_cast<std::size_t>(y) * static_cast<std::size_t>(v) + static_cast<std::size_t>(x);
+                        for (const std::uint32_t id : {ctl[k] >> 27, (ctl[k] >> 22) & 31u}) {
+                            if (share(ctl[k], id) >= 128 && share(ctl[k - 1], id) == 0 && share(ctl[k + 1], id) == 0 &&
+                                share(ctl[k - static_cast<std::size_t>(v)], id) == 0 && share(ctl[k + static_cast<std::size_t>(v)], id) == 0) {
+                                ++lone;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            c.check(undrawable == 0, "T146 every control word is drawable (" + godot::String::num_int64(static_cast<int64_t>(undrawable)) +
+                                         " of " + godot::String::num_int64(static_cast<int64_t>(total)) + " not)");
+            if (plan.ground_kinds) {
+                c.check(rock > 1000 && lone * 1000 <= rock,
+                        "T146 lone texture spots on at most 0.1 % of the rock layer's vertices (" +
+                            godot::String::num_int64(static_cast<int64_t>(lone)) + " of " + godot::String::num_int64(static_cast<int64_t>(rock)) + ")");
+            }
+        }
+    }
+
     // T144: the coverage of 6 recomputed (own copy of 4.1 and the gates).
     {
         const terrain::Layout& layout = *scene.layout;

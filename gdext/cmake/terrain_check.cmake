@@ -326,6 +326,12 @@ if(NOT STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: field hashes ${_v3d12_fields
     message(FATAL_ERROR "terrain check: T143 --look-v3d12 mountains did not give V3D-12's field, control and colour ('${_m}', want '${_v3d12_fields}')")
 endif()
 message("---- T143 --look-v3d12 mountains: V3D-12's field, control and colour (${_v3d12_fields})")
+# V3D-13 r6: the ground kinds need the real textures; T145 and T146 (no lone
+# texture spots on the rock layer) in a run with them.
+water_check("512 world, V3D-13 ground kinds, real textures, --relief 0.4 (T145, T146)" w512 ${_expect} --relief 0.4 --no-trees)
+if(NOT STEP_OUTPUT MATCHES "ok    T146 lone texture spots")
+    message(FATAL_ERROR "terrain check: T146 the ground kinds run printed no passing lone-spot line")
+endif()
 terrain_refusal("--rock-relief maybe" "--rock-relief maybe: on or off" --rock-relief maybe)
 terrain_refusal("--look-v3d12 water" "--look-v3d12 water: mountains" --look-v3d12 water)
 terrain_refusal("--at-water pond" "--at-water pond: beach, river, lake, mouth, stream or join" --at-water pond)

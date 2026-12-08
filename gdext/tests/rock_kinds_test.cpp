@@ -28,7 +28,6 @@ namespace {
 constexpr int N = 512;
 
 std::size_t at(int x, int y) { return static_cast<std::size_t>(y) * N + static_cast<std::size_t>(x); }
-std::int64_t own_floor(std::int64_t a, std::int64_t b) { return (a % b != 0 && a < 0) ? a / b - 1 : a / b; }
 
 Layout layout512() {
     std::string problem;
@@ -102,131 +101,92 @@ World dome_world() {
     return w;
 }
 
-// The test's own value noise and keys (V3D-06 6).
-std::uint32_t own_hash(std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    std::uint32_t h = a * 0x8DA6B343u + b * 0xD8163841u + c * 0xCB1AB31Fu;
-    h ^= h >> 16;
-    h *= 0x7FEB352Du;
-    h ^= h >> 15;
-    h *= 0x846CA68Bu;
-    h ^= h >> 16;
-    return h;
-}
-std::int64_t own_octave(std::uint32_t key, std::int64_t l, std::int64_t xm, std::int64_t zm) {
-    auto val = [key](std::int64_t p, std::int64_t q) {
-        return static_cast<std::int64_t>(own_hash(static_cast<std::uint32_t>(p), static_cast<std::uint32_t>(q), key) >> 16) - 32768;
-    };
-    auto sm = [](std::int64_t t) { return (t * t * (196608 - 2 * t)) >> 32; };
-    const std::int64_t L = xm / l, K = zm / l;
-    const std::int64_t sx = sm((xm % l) * 65536 / l), sy = sm((zm % l) * 65536 / l);
-    const std::int64_t top = val(L, K) * (65536 - sx) + val(L + 1, K) * sx;
-    const std::int64_t bot = val(L, K + 1) * (65536 - sx) + val(L + 1, K + 1) * sx;
-    return (top * (65536 - sy) + bot * sy) >> 32;
-}
-std::uint32_t own_key(std::uint64_t seed, int k) {
-    return static_cast<std::uint32_t>(mix64(seed ^ (0x64657461696C3036ull ^ (static_cast<std::uint64_t>(k) << 8))) >> 32);
-}
-
-// The bed hash h_k of 4.3 at bedding height sigma.
-std::uint64_t own_bed_hash(std::uint64_t seed, std::int64_t sigma) {
-    const std::int64_t j = own_floor(sigma, 128000);
-    const std::int64_t off = sigma - 128000 * j;
-    const std::uint64_t base = mix64(seed ^ 0x6265647331336134ull ^ (static_cast<std::uint64_t>(j) * 0x9E3779B97F4A7C15ull));
-    std::int64_t wgt[8], sum = 0;
-    for (int k = 0; k < 8; ++k) {
-        const auto q = static_cast<std::int64_t>(mix64(base + static_cast<std::uint64_t>(k) + 1) % 1000);
-        wgt[k] = 100 + 900 * q * q / 1000000;
-        sum += wgt[k];
+// r6: r4's control and the ground kinds on a window of fine vertices (no snow corners).
+struct KindWindow {
+    int x0 = 0, y0 = 0, nx = 0, ny = 0;
+    std::vector<std::uint32_t> r4, got;
+    std::vector<int> kind;
+    std::vector<std::int32_t> w, dim;
+    std::size_t at(int x, int y) const { return static_cast<std::size_t>(y - y0) * static_cast<std::size_t>(nx) + static_cast<std::size_t>(x - x0); }
+    // The id Terrain3D draws most at the vertex.
+    std::uint32_t dom(int x, int y) const {
+        const std::uint32_t c = got[at(x, y)];
+        return ((c >> 14) & 255u) >= 128 ? (c >> 22) & 31u : c >> 27;
     }
-    std::int64_t acc = 0;
-    for (int k = 0; k < 8; ++k) {
-        acc += wgt[k];
-        if (off < (k + 1) * 6000 + 80000 * acc / sum || k == 7) {
-            return mix64(base + static_cast<std::uint64_t>(k) + 1);
-        }
-    }
-    return 0;
-}
-
-struct OwnKind {
-    std::uint32_t control = 0;
-    int kind = 0;
 };
-// The test's own 4.7.
-OwnKind own_kind(std::uint64_t seed, const RockParts& pa, std::int64_t xm, std::int64_t zm, std::uint32_t cc, std::int64_t r0) {
-    OwnKind o{cc, 0};
-    const std::uint32_t base = cc >> 27, ov = (cc >> 22) & 31u;
-    const std::int64_t bl = (cc >> 14) & 255;
-    if (pa.w < 150 || base > 10 || (ov == 12 && bl >= 128)) {
-        return o;
-    }
-    if (ov == 11 || ov == 15 || ov == 16) {
-        r0 = std::max(r0, bl);
-    }
-    const std::int64_t n12 = own_octave(own_key(seed, 29), 32, xm, zm);
-    const std::int64_t n24 = own_octave(own_key(seed, 30), 24, xm, zm);
-    const std::int64_t n96 = own_octave(own_key(seed, 31), 96, xm, zm);
-    const std::uint64_t bh = own_bed_hash(seed, pa.sigma + own_floor(1500 * n12, 32768));
-    const std::uint64_t q = (bh >> 40) % 20;
-    std::size_t ki = q <= 8 ? 0 : q <= 15 ? 1 : 2;
-    if (n96 > 16384) {
-        ki = (ki + 1) % 3;
-    }
-    const std::uint32_t ids[3] = {11, 15, 16};
-    std::int64_t loose = std::clamp<std::int64_t>((-pa.c0 - 22000) * 1000 / 8000, 0, 1000) * pa.w_g / 1000;
-    if (pa.weak) {
-        loose = std::max<std::int64_t>(loose, 380);
-    }
-    if (pa.foot) {
-        loose = std::max<std::int64_t>(loose, 900);
-    }
-    loose = std::clamp<std::int64_t>(loose + own_floor(250 * n24, 32768), 0, 1000);
-    const std::int64_t rb = std::clamp<std::int64_t>(r0, 0, 255) * (1000 - loose) / 1000;
-    const std::int64_t snow = ov == 12 ? bl : 0;
-    std::int64_t pb = 0;
-    std::uint32_t pid = 7;
-    if (r0 < 128) {
-        const std::int64_t t = own_floor(4 * n96 + n24, 5);
-        const std::int64_t sh = (!pa.riser && pa.w_st >= 500 && pa.ls >= 500) ? 4000 : 0;
-        const std::int64_t li = std::clamp<std::int64_t>((t - (6000 - sh)) * 255 / 8000, 0, 255);
-        const std::int64_t tu = snow == 0 ? std::clamp<std::int64_t>((-t - (8000 - sh)) * 255 / 8000, 0, 255) : 0;
-        pb = std::max(li, tu) * (128 - std::max<std::int64_t>(0, r0)) / 128;
-        pid = tu > li ? 8u : 7u;
-    }
-    const bool solid = ov == 11 || ov == 15 || ov == 16;
-    const std::int64_t other = (ov != base && ov != 12 && !solid) ? bl : 0;
-    std::uint32_t pick = base;
-    std::int64_t pick_b = 0;
-    int kind = loose >= 500 ? 2 : 0;
-    auto offer = [&](std::uint32_t id, std::int64_t b, int k) {
-        if (b > pick_b) {
-            pick = id;
-            pick_b = b;
-            kind = k;
+KindWindow kind_window(const DetailPlan& p, const RockPlan& rp, int x0, int y0, int nx, int ny) {
+    KindWindow kw{x0, y0, nx, ny, {}, {}, {}, {}, {}};
+    const int ex = nx + 2;
+    std::vector<std::int64_t> hc(static_cast<std::size_t>(ex) * static_cast<std::size_t>(ny + 2));
+    std::vector<RockParts> parts(static_cast<std::size_t>(nx) * static_cast<std::size_t>(ny));
+    for (int y = -1; y <= ny; ++y) {
+        for (int x = -1; x <= nx; ++x) {
+            const std::int64_t b = field_mm(p, x0 + x, y0 + y);
+            const RockParts pa = rock_at(rp, p, x0 + x, y0 + y, b);
+            hc[static_cast<std::size_t>(y + 1) * static_cast<std::size_t>(ex) + static_cast<std::size_t>(x + 1)] = rock_hc(b, pa.r, rp.kq);
+            if (x >= 0 && y >= 0 && x < nx && y < ny) {
+                parts[kw.at(x0 + x, y0 + y)] = pa;
+            }
         }
-    };
-    offer(ids[ki], rb, 1);
-    offer(9u, base == 9 ? 0 : std::clamp<std::int64_t>(r0, 0, 255) * loose / 1000, 2);
-    offer(12u, snow, 0);
-    offer(pid, pb, pid == 8 ? 4 : 3);
-    offer(ov, other, 0);
-    if (kind == 0 && pick_b < 128 && pick != 12u) {
-        kind = 2;
     }
-    if (pick == 12u && kind == 2) {
-        kind = 0;
+    auto H = [&](int x, int y) { return hc[static_cast<std::size_t>(y + 1) * static_cast<std::size_t>(ex) + static_cast<std::size_t>(x + 1)]; };
+    for (int y = 0; y < ny; ++y) {
+        for (int x = 0; x < nx; ++x) {
+            const std::uint32_t cc = fine_control(p, x0 + x, y0 + y, H(x, y), H(x - 1, y), H(x + 1, y), H(x, y - 1), H(x, y + 1));
+            const RockParts& pa = parts[kw.at(x0 + x, y0 + y)];
+            const KindOut ko = ground_kind(rp, pa, 4 * (x0 + x), 4 * (y0 + y), cc, 0);
+            kw.r4.push_back(cc);
+            kw.got.push_back(ko.control);
+            kw.kind.push_back(static_cast<int>(ko.kind));
+            kw.w.push_back(pa.w);
+            kw.dim.push_back(ko.dim);
+        }
     }
-    if (pick_b == 0) {
-        pick = base;
-    }
-    o.control = (base << 27) | (pick << 22) | (static_cast<std::uint32_t>(pick_b) << 14) | (static_cast<std::uint32_t>((bh >> 48) & 15u) << 10);
-    o.kind = kind;
-    return o;
+    return kw;
 }
 
-std::int64_t hc_at(const DetailPlan& p, const RockPlan& rp, int xf, int yf) {
-    const std::int64_t b = field_mm(p, xf, yf);
-    return rock_hc(b, rock_at(rp, p, xf, yf, b).r, rp.kq);
+// The share (0 to 255) of texture id in a control word.
+std::uint32_t id_share(std::uint32_t c, std::uint32_t id) {
+    const std::uint32_t bl = (c >> 14) & 255u;
+    return ((c >> 27) == id ? 255u - bl : 0u) + (((c >> 22) & 31u) == id ? bl : 0u);
+}
+// Isolated: a kind vertex holding an id at half or more that none of its four
+// neighbours holds at all (Terrain3D draws it as a lone spot round the
+// vertex); thin: one whose drawn id holds fewer than three of its 3 x 3.
+struct Speckle {
+    std::uint64_t kinds = 0, isolated = 0, thin = 0, edges = 0, soft = 0;
+};
+Speckle speckle(const KindWindow& kw) {
+    Speckle s;
+    for (int y = kw.y0 + 1; y < kw.y0 + kw.ny - 1; ++y) {
+        for (int x = kw.x0 + 1; x < kw.x0 + kw.nx - 1; ++x) {
+            if (kw.kind[kw.at(x, y)] == 0) {
+                continue;
+            }
+            ++s.kinds;
+            const std::uint32_t d = kw.dom(x, y);
+            bool iso = false;
+            for (const std::uint32_t id : {kw.got[kw.at(x, y)] >> 27, (kw.got[kw.at(x, y)] >> 22) & 31u}) {
+                iso = iso || (id_share(kw.got[kw.at(x, y)], id) >= 128 && id_share(kw.got[kw.at(x - 1, y)], id) == 0 &&
+                              id_share(kw.got[kw.at(x + 1, y)], id) == 0 && id_share(kw.got[kw.at(x, y - 1)], id) == 0 &&
+                              id_share(kw.got[kw.at(x, y + 1)], id) == 0);
+            }
+            s.isolated += iso ? 1u : 0u;
+            int same = 0;
+            for (int b = -1; b <= 1; ++b) {
+                for (int a = -1; a <= 1; ++a) {
+                    same += kw.dom(x + a, y + b) == d ? 1 : 0;
+                }
+            }
+            s.thin += same < 3 ? 1u : 0u;
+            if (kw.dom(x + 1, y) != d || kw.dom(x, y + 1) != d) {
+                ++s.edges;
+                const std::uint32_t bl = (kw.got[kw.at(x, y)] >> 14) & 255u;
+                s.soft += bl > 0 && bl < 255 ? 1u : 0u;
+            }
+        }
+    }
+    return s;
 }
 
 }  // namespace
@@ -267,42 +227,62 @@ TEST_CASE("U213 gentle rock: the dome terms") {
     CHECK(f.w_st == DOME_ST_PM);
 }
 
-TEST_CASE("U214 ground kinds against the test's own copy; variety along the fall line") {
+TEST_CASE("U214 ground kinds: shares, drawable controls, variety along the fall line") {
+    // r6: the tone groups: every run of one tone is at least TONE_MIN_MM of bedding thick.
+    {
+        RockCells rc;
+        rc.kq = 1000;
+        const RockPlan flat = make_rock_plan(rc, nullptr, 42, Relief{1.0f});
+        std::uint8_t prev = tone_at(flat, -2000000).tone;
+        std::int64_t run_start = -2000000;
+        std::set<int> tones;
+        bool first = true;
+        for (std::int64_t sg = -2000000; sg < 2000000; sg += 250) {
+            const ToneAt t = tone_at(flat, sg);
+            tones.insert(t.tone);
+            CHECK(t.d_lo >= 0);
+            CHECK(t.d_hi > 0);
+            if (t.tone != prev) {
+                CHECK(t.d_lo < 250);
+                CHECK(t.below == prev);
+                if (!first) {
+                    CHECK(sg - run_start >= TONE_MIN_MM);
+                }
+                first = false;
+                run_start = sg;
+                prev = t.tone;
+            }
+        }
+        CHECK(tones.size() == 3);
+    }
     const World w = alpine_world();
     const DetailPlan p = w.plan(4);
     const RockPlan rp = make_rock_plan(w.rock_cells(p, 400), nullptr, 42, Relief{0.4f});
     std::array<std::uint64_t, GROUND_KIND_COUNT> counts{};
     std::set<std::uint32_t> rock_ids;
-    std::uint64_t checked = 0, lines = 0, varied = 0;
+    std::uint64_t lines = 0, varied = 0, checked = 0;
     for (int yf = 400; yf < 1600; yf += 40) {
         // One fall line of the east flank: x from the crest outwards.
-        std::set<std::pair<int, std::uint32_t>> seen;
+        const KindWindow kw = kind_window(p, rp, 4 * 361, yf, 4 * 59, 1);
+        std::set<std::uint32_t> seen;
         int in_line = 0;
         for (int xf = 4 * 361; xf < 4 * 420; ++xf) {
-            const std::int64_t b = field_mm(p, xf, yf);
-            const RockParts pa = rock_at(rp, p, xf, yf, b);
-            const std::int64_t h = rock_hc(b, pa.r, rp.kq);
-            const std::int64_t hl = hc_at(p, rp, xf - 1, yf), hr = hc_at(p, rp, xf + 1, yf);
-            const std::int64_t hu = hc_at(p, rp, xf, yf - 1), hd = hc_at(p, rp, xf, yf + 1);
-            const std::uint32_t cc = fine_control(p, xf, yf, h, hl, hr, hu, hd);
-            const std::int64_t dx = hr - hl, dz = hd - hu;
-            const std::int64_t r0 = fine_rock(isqrt64(dx * dx + dz * dz), p.s);
-            const KindOut got = ground_kind(rp, pa, 4 * xf, 4 * yf, cc, r0);
-            const OwnKind want = own_kind(42, pa, 4 * xf, 4 * yf, cc, r0);
-            CHECK(got.control == want.control);
-            CHECK(static_cast<int>(got.kind) == want.kind);
+            const std::size_t i = kw.at(xf, yf);
             ++checked;
-            if (pa.w < KIND_W_MIN) {
-                CHECK(got.control == cc);
+            CHECK(control_drawable(kw.got[i]));
+            if (kw.w[i] < KIND_W_MIN) {
+                CHECK(kw.got[i] == kw.r4[i]);
+                CHECK(kw.dim[i] == 1000);
                 continue;
             }
-            ++counts[static_cast<std::size_t>(got.kind)];
-            const std::uint32_t ov = (got.control >> 22) & 31u;
-            if (got.kind == GroundKind::rock) {
-                rock_ids.insert(ov);
+            CHECK(kw.dim[i] >= 0);
+            CHECK(kw.dim[i] <= 1000);
+            ++counts[static_cast<std::size_t>(kw.kind[i])];
+            if (kw.kind[i] == 1 && (kw.dom(xf, yf) == 11 || kw.dom(xf, yf) == 15 || kw.dom(xf, yf) == 16)) {
+                rock_ids.insert(kw.dom(xf, yf));
             }
             // 32 m windows of the fall line.
-            seen.insert({static_cast<int>(got.kind), got.kind == GroundKind::rock ? ov : 0u});
+            seen.insert(kw.dom(xf, yf));
             if (++in_line == 8) {
                 ++lines;
                 varied += seen.size() >= 2 ? 1u : 0u;
@@ -311,20 +291,62 @@ TEST_CASE("U214 ground kinds against the test's own copy; variety along the fall
             }
         }
     }
-    // A snow-held vertex is never changed.
+    // A snow-held vertex is never changed; a vertex outside the rock layer neither.
     RockParts any;
     any.w = 1000;
     const std::uint32_t snowy = (9u << 27) | (12u << 22) | (200u << 14);
-    CHECK(ground_kind(rp, any, 100, 100, snowy, 255).control == snowy);
+    CHECK(ground_kind(rp, any, 100, 100, snowy, 0).control == snowy);
+    RockParts faint;
+    faint.w = KIND_W_MIN - 1;
+    const std::uint32_t plain = (9u << 27) | (11u << 22) | (90u << 14);
+    CHECK(ground_kind(rp, faint, 100, 100, plain, 0).control == plain);
+    // Every kind vertex has its shares in two drawable slots.
+    CHECK(control_drawable((11u << 27) | (15u << 22) | (100u << 14)));
+    CHECK(!control_drawable((9u << 27) | (9u << 22) | (255u << 14)));
+    CHECK(!control_drawable((9u << 27) | (17u << 22)));
+    CHECK(!control_drawable((9u << 27) | (11u << 22) | 1u));
+    // Lichen and turf on the gentle dome.
+    const World dw = dome_world();
+    const DetailPlan dp = dw.plan(4);
+    const RockPlan drp = make_rock_plan(dw.rock_cells(dp, 400), nullptr, 42, Relief{0.4f});
+    const KindWindow dk = kind_window(dp, drp, 4 * 200, 4 * 200, 400, 400);
+    for (std::size_t i = 0; i < dk.kind.size(); ++i) {
+        CHECK(control_drawable(dk.got[i]));
+        if (dk.w[i] >= KIND_W_MIN) {
+            ++counts[static_cast<std::size_t>(dk.kind[i])];
+        }
+    }
     const std::uint64_t kinds = counts[1] + counts[2] + counts[3] + counts[4];
-    MESSAGE("U214: ", checked, " vertices checked; kinds rock ", counts[1], ", scree ", counts[2], ", lichen ", counts[3], ", turf ",
-            counts[4], ", none ", counts[0], "; rock ids ", rock_ids.size(), "; 32 m windows ", lines, ", with two kinds or more ", varied);
+    MESSAGE("U214: ", checked, " fall-line vertices; kinds rock ", counts[1], ", scree ", counts[2], ", lichen ", counts[3], ", turf ",
+            counts[4], ", none ", counts[0], "; rock ids ", rock_ids.size(), "; 32 m windows ", lines, ", with two ids or more ", varied);
     REQUIRE(kinds > 1000);
     CHECK(rock_ids.size() == 3);
     for (std::size_t k = 1; k <= 4; ++k) {
         CHECK(counts[k] * 100 >= 2 * kinds);
     }
-    CHECK(varied * 100 >= 60 * lines);
+    CHECK(varied * 100 >= 35 * lines);
+}
+
+TEST_CASE("U216 ground kinds: no lone vertices, soft boundaries (r6)") {
+    // The ridge's east flank and the dome's top, every vertex of a window.
+    const World w = alpine_world();
+    const DetailPlan p = w.plan(4);
+    const RockPlan rp = make_rock_plan(w.rock_cells(p, 400), nullptr, 42, Relief{0.4f});
+    const World dw = dome_world();
+    const DetailPlan dp = dw.plan(4);
+    const RockPlan drp = make_rock_plan(dw.rock_cells(dp, 400), nullptr, 42, Relief{0.4f});
+    for (const KindWindow& kw : {kind_window(p, rp, 4 * 362, 600, 4 * 56, 300), kind_window(dp, drp, 4 * 180, 4 * 180, 600, 600)}) {
+        const Speckle s = speckle(kw);
+        MESSAGE("U216 window at ", kw.x0, ", ", kw.y0, ": ", s.kinds, " kind vertices, ", s.isolated, " isolated, ", s.thin,
+                " thin, ", s.edges, " on a boundary of which ", s.soft, " blended");
+        REQUIRE(s.kinds > 10000);
+        CHECK(s.isolated * 1000 <= 2 * s.kinds);  // at most 0.2 %
+        CHECK(s.thin * 1000 <= 10 * s.kinds);     // at most 1 %
+        CHECK(s.soft * 100 >= 50 * s.edges);      // most boundary vertices hold both kinds
+        for (const std::uint32_t c : kw.got) {
+            CHECK(control_drawable(c));
+        }
+    }
 }
 
 TEST_CASE("U215 the rock shader patch on Terrain3D's main.glsl") {

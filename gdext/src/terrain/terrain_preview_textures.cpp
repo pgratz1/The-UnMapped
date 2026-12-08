@@ -352,7 +352,8 @@ void TerrainPreview::set_real_texture_assets(godot::Object* assets_object) {
         a->set("detiling_shift", ts.detile_shift);
         a->set("normal_depth", 1.0f);
         a->set("ao_strength", 0.5f);
-        a->set("roughness", 0.0f);
+        // V3D-13 r6 (4.7): rock_08 is too smooth for bare rock patches.
+        a->set("roughness", ground_kinds_ && id == 15 ? terrain::PALE_ROUGHNESS_MOD : 0.0f);
         assets_object->call("set_texture_asset", id, asset);
     }
 }
@@ -369,6 +370,11 @@ void TerrainPreview::apply_material_features() {
         m->set("dual_scaling_enabled", false);
     }
     install_rock_shader();
+    if (godot::Object* m = material; m != nullptr && ground_kinds_ && scene_.real_textures) {
+        // V3D-13 r6 (4.7): a softer height blend, so the kinds' blended boundaries
+        // follow the textures' relief instead of each vertex's own samples.
+        m->call("set_shader_param", "blend_sharpness", terrain::KIND_BLEND_SHARPNESS);
+    }
 }
 
 void TerrainPreview::install_rock_shader() {
