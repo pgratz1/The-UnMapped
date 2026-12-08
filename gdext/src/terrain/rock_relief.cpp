@@ -362,7 +362,8 @@ WaterGap build_water_gap(const WaterModel& m, int n) {
     return gap;
 }
 
-std::int64_t water_gap_tau(const WaterGap& gap, const WaterModel& m, std::int64_t x_mm, std::int64_t z_mm) noexcept {
+std::int64_t water_gap_tau(const WaterGap& gap, const WaterModel& m, std::int64_t x_mm, std::int64_t z_mm, std::int64_t gap_mm,
+                           std::int64_t ramp_mm) noexcept {
     if (gap.n <= 0 || gap.first.empty()) {
         return 1000;
     }
@@ -378,14 +379,15 @@ std::int64_t water_gap_tau(const WaterGap& gap, const WaterModel& m, std::int64_
             const Piece& p = m.net.pieces[id];
             const PieceHit h = piece_hit(p, PointMm{x_mm, z_mm});
             r = h.r;
-            reach = width_at(p, h) / 2 + (p.kind == PieceKind::channel ? 0 : gap.ribbon_gap - GAP_MM);
+            // The ribbons' LOD slack is for the drawn ground (R); the kinds (r7) change textures only.
+            reach = width_at(p, h) / 2 + (p.kind == PieceKind::channel || gap_mm != GAP_MM ? 0 : gap.ribbon_gap - GAP_MM);
         } else {
             const WaterGap::Box& b = gap.boxes[id - gap.pieces];
             const std::int64_t dx = std::max<std::int64_t>({b.x0 - x_mm, 0, x_mm - b.x1});
             const std::int64_t dz = std::max<std::int64_t>({b.z0 - z_mm, 0, z_mm - b.z1});
             r = isqrt64(dx * dx + dz * dz);
         }
-        tau = std::min(tau, std::clamp<std::int64_t>((r - reach - GAP_MM) * 1000 / GAP_RAMP_MM, 0, 1000));
+        tau = std::min(tau, std::clamp<std::int64_t>((r - reach - gap_mm) * 1000 / ramp_mm, 0, 1000));
         if (tau == 0) {
             break;
         }
@@ -536,7 +538,9 @@ std::int64_t ledge_gully_fade(std::int64_t c0) noexcept {
     return std::clamp<std::int64_t>((c0 - LEDGE_GUL_LO) * 1000 / LEDGE_GUL_SPAN, 0, 1000);
 }
 
-std::int64_t rock_omega(const RockPlan& rp, const DetailPlan& dp, int xf, int yf) noexcept {
+namespace {
+
+std::int64_t omega_with_gap(const RockPlan& rp, const DetailPlan& dp, int xf, int yf, std::int64_t gap_mm, std::int64_t ramp_mm) noexcept {
     const RockCells& c = rp.cells;
     if (c.n != dp.n || c.rk.empty()) {
         return 0;
@@ -554,9 +558,19 @@ std::int64_t rock_omega(const RockPlan& rp, const DetailPlan& dp, int xf, int yf
     std::int64_t tau = bil16(c.l_wet, c.n, dp.f, xf, yf);
     if (tau > 0 && rp.water != nullptr) {
         const std::int64_t origin = -8000 * static_cast<std::int64_t>(dp.n);
-        tau = std::min(tau, water_gap_tau(rp.gap, *rp.water, origin + 1000 * xm, origin + 1000 * zm));
+        tau = std::min(tau, water_gap_tau(rp.gap, *rp.water, origin + 1000 * xm, origin + 1000 * zm, gap_mm, ramp_mm));
     }
     return rk * pad / 1000 * tau / 1000;
+}
+
+}  // namespace
+
+std::int64_t rock_omega(const RockPlan& rp, const DetailPlan& dp, int xf, int yf) noexcept {
+    return omega_with_gap(rp, dp, xf, yf, GAP_MM, GAP_RAMP_MM);
+}
+
+std::int64_t kind_omega(const RockPlan& rp, const DetailPlan& dp, int xf, int yf) noexcept {
+    return omega_with_gap(rp, dp, xf, yf, KIND_GAP_MM, KIND_GAP_RAMP_MM);
 }
 
 GullyFrames gully_frames(std::int64_t ax, std::int64_t az) noexcept {
@@ -656,12 +670,16 @@ RockParts rock_terms(const RockPlan& rp, std::int64_t w, std::int64_t gdv, std::
     const std::int64_t gx = fdiv(-tan_pm * ax + rp.dip_pm * rp.dx, 1024);
     const std::int64_t gz = fdiv(-tan_pm * az + rp.dip_pm * rp.dz, 1024);
     out.grad = static_cast<std::int32_t>(std::clamp<std::int64_t>(isqrt64(gx * gx + gz * gz), GRAD_MIN_PM, 1 << 20));
+    out.wk = out.w;
     return out;
 }
 
 RockParts rock_at(const RockPlan& rp, const DetailPlan& dp, int xf, int yf, std::int64_t b_mm) noexcept {
+    // r7 (4.7): the parts are formed wherever the ground kinds' weight is
+    // above 0; R and w stay those of the relief's own weight (0 near water).
     const std::int64_t w = rock_omega(rp, dp, xf, yf);
-    if (w <= 0) {
+    const std::int64_t wk = std::max(w, kind_omega(rp, dp, xf, yf));
+    if (wk <= 0) {
         return RockParts{};
     }
     const RockCells& c = rp.cells;
@@ -676,7 +694,13 @@ RockParts rock_at(const RockPlan& rp, const DetailPlan& dp, int xf, int yf, std:
         ax = 1024;
         az = 0;
     }
-    RockParts out = rock_terms(rp, w, gdv, ax, az, static_cast<std::int64_t>(xf) * dp.s, static_cast<std::int64_t>(yf) * dp.s, b_mm);
+    RockParts out = rock_terms(rp, wk, gdv, ax, az, static_cast<std::int64_t>(xf) * dp.s, static_cast<std::int64_t>(yf) * dp.s, b_mm);
+    out.wk = static_cast<std::int32_t>(wk);
+    if (w < wk) {
+        // R and the relief's weight from w alone (rock_terms' R is linear in its weight).
+        out.r = w <= 0 ? 0 : rock_terms(rp, w, gdv, ax, az, static_cast<std::int64_t>(xf) * dp.s, static_cast<std::int64_t>(yf) * dp.s, b_mm).r;
+        out.w = static_cast<std::int32_t>(w);
+    }
     out.g = static_cast<std::int32_t>(bil16(c.g, c.n, dp.f, xf, yf));
     return out;
 }
@@ -707,7 +731,7 @@ bool control_drawable(std::uint32_t control) noexcept {
     const std::uint32_t base = (control >> 27) & 0x1Fu;
     const std::uint32_t overlay = (control >> 22) & 0x1Fu;
     const std::uint32_t blend = (control >> 14) & 0xFFu;
-    return base <= 16 && overlay <= 16 && (control & 0x3FFu) == 0 && !(base == overlay && blend == 255);
+    return base <= 16 && overlay <= SCREE_ID && (control & 0x3FFu) == 0 && !(base == overlay && blend == 255);
 }
 
 namespace {
@@ -719,7 +743,10 @@ std::int64_t ramp_pm(std::int64_t x, std::int64_t lo, std::int64_t span) noexcep
 
 std::uint8_t next_tone(std::uint8_t t) noexcept { return t == SOLID_IDS[0] ? SOLID_IDS[1] : t == SOLID_IDS[1] ? SOLID_IDS[2] : SOLID_IDS[0]; }
 
-std::int64_t tone_dim(std::uint32_t id) noexcept { return id == 15 ? PALE_DIM_PM : id == 16 ? BROWN_DIM_PM : 1000; }
+
+std::int64_t light_of(std::uint64_t bed_hash) noexcept {
+    return BED_LIGHT_MIN + static_cast<std::int64_t>((bed_hash >> 20) % static_cast<std::uint64_t>(1001 - BED_LIGHT_MIN));
+}
 
 // A band of bedding (weak bed, talus) as a loose share: 1000 inside, ramped
 // over BAND_SOFT_MM (plan) at its edges, faded out where the band is narrower
@@ -735,6 +762,15 @@ std::int64_t band_pm(std::int64_t e_lo, std::int64_t e_hi, std::int64_t width, s
 
 }  // namespace
 
+std::int64_t bed_light(const RockPlan& rp, std::int64_t sigma, std::int64_t grad) noexcept {
+    const BedAt b = bed_at(rp, sigma);
+    const bool lower = b.u < b.h - b.u;
+    const BedAt o = bed_at(rp, lower ? sigma - b.u - 1 : sigma + (b.h - b.u));
+    const std::int64_t d_plan = (lower ? b.u : b.h - b.u) * 1000 / std::max<std::int64_t>(GRAD_MIN_PM, grad);
+    const std::int64_t s = 500 + 500 * std::min(d_plan, BED_LIGHT_SOFT_MM) / BED_LIGHT_SOFT_MM;
+    return (s * light_of(b.hash) + (1000 - s) * light_of(o.hash)) / 1000;
+}
+
 // r6 (4.7): every kind is a share of the vertex (per mille, summing to
 // 1000), from fields that are smooth over several vertices: snow (r4's
 // overlay), r4's own textures outside the kinds' coverage, scree, the
@@ -748,7 +784,7 @@ KindOut ground_kind(const RockPlan& rp, const RockParts& parts, std::int64_t xm,
     const std::uint32_t base = (cc >> 27) & 0x1Fu;
     const std::uint32_t overlay = (cc >> 22) & 0x1Fu;
     const std::int64_t blend = (cc >> 14) & 0xFFu;
-    if (parts.w < KIND_W_MIN || base > 10 || (overlay == 12 && blend >= 128)) {
+    if (parts.wk < KIND_W_MIN || base > 10 || (overlay == 12 && blend >= 128)) {
         return out;
     }
     const std::int64_t sn = std::clamp<std::int64_t>(snow_near, 0, 1000);
@@ -758,10 +794,15 @@ KindOut ground_kind(const RockPlan& rp, const RockParts& parts, std::int64_t xm,
     const std::int64_t n24 = noise_octave(rp.kind_keys[1], KIND_LAMBDA_M[1], xm, zm);
     const std::int64_t n96 = noise_octave(rp.kind_keys[2], KIND_LAMBDA_M[2], xm, zm);
     const std::int64_t n10 = noise_octave(rp.kind_keys[3], KIND_LAMBDA_M[3], xm, zm);
+    const std::int64_t n9 = noise_octave(rp.kind_keys[4], KIND_LAMBDA_M[4], xm, zm);
+    const std::int64_t n5 = noise_octave(rp.kind_keys[5], KIND_LAMBDA_M[5], xm, zm);
     // Rock tones: the tone group at a wandering bedding height, blended across
     // its nearer boundary over TONE_SOFT_MM of plan, and stepped to the next
     // tone where n96 > KIND_SWAP_T (blended over KIND_SWAP_SOFT).
-    const std::int64_t jitter = fdiv((1500 + 1500 * gr / 1000) * n12 + (400 + 1200 * gr / 1000) * n10, 32768);
+    // r7: the jitter is a plan distance (JITTER_PLAN_MM) turned into bedding by
+    // the gradient; r6's bedding amplitude became 8 m of plan at 10 m wavelength
+    // on a gentle dome (|grad| 0.05): the boundary was drawn as teeth.
+    const std::int64_t jitter = fdiv((JITTER_PLAN_MM[0] * n12 + JITTER_PLAN_MM[1] * n10) / 1000 * gr, 32768);
     const ToneAt ta = tone_at(rp, parts.sigma + jitter);
     const bool lower = ta.d_lo < ta.d_hi;
     const std::uint8_t tb = lower ? ta.below : ta.above;
@@ -778,7 +819,9 @@ KindOut ground_kind(const RockPlan& rp, const RockParts& parts, std::int64_t xm,
         loose = std::max<std::int64_t>(loose, FOOT_LOOSE * band_pm(f_lo, parts.ul - parts.u, TALUS_MM, grad) / 1000 * f_gate / 1000);
     }
     loose = std::clamp<std::int64_t>(loose + fdiv(250 * n24, 32768), 0, 1000);
-    const std::int64_t q_l = ramp_pm(loose, LOOSE_T0, LOOSE_T1 - LOOSE_T0) * (1000 - sn) / 1000;
+    // r7: broken up inside, so rock shows through and no tongue is one sheet.
+    const std::int64_t brk = ramp_pm(fdiv(2 * n9 + n5, 3), SCREE_BREAK_T0, SCREE_BREAK_SPAN);
+    const std::int64_t q_l = ramp_pm(loose, LOOSE_T0, LOOSE_T1 - LOOSE_T0) * brk / 1000 * (1000 - sn) / 1000;
     // Patches on gentle rock.
     const std::int64_t t = fdiv(4 * n96 + n24, 5);
     const std::int64_t shift = LEDGE_PATCH_SHIFT * std::min(parts.w_st, parts.ls) / 1000;
@@ -791,7 +834,7 @@ KindOut ground_kind(const RockPlan& rp, const RockParts& parts, std::int64_t xm,
     std::array<std::int64_t, 32> acc{};
     const std::int64_t S = overlay == 12 ? blend * 1000 / 255 : 0;
     const std::int64_t R = 1000 - S;
-    const std::int64_t kappa = ramp_pm(parts.w, KIND_W_MIN, KIND_W_FULL - KIND_W_MIN);
+    const std::int64_t kappa = ramp_pm(parts.wk, KIND_W_MIN, KIND_W_FULL - KIND_W_MIN);
     const std::int64_t U = R * (1000 - kappa) / 1000;
     const std::int64_t K = R - U;
     acc[12] += S;
@@ -812,12 +855,6 @@ KindOut ground_kind(const RockPlan& rp, const RockParts& parts, std::int64_t xm,
     acc[next_tone(ta.tone)] += t_a - t_a * (1000 - q_sw) / 1000;
     acc[tb] += t_b * (1000 - q_sw) / 1000;
     acc[next_tone(tb)] += t_b - t_b * (1000 - q_sw) / 1000;
-    // The colour map's scale, from the kinds' shares.
-    std::int64_t dim = S + U + P * (patch_id == TURF_ID ? TURF_DIM_PM : LICHEN_DIM_PM) / 1000;
-    for (const std::uint8_t id : SOLID_IDS) {
-        const std::int64_t r4 = id == overlay ? U * blend / 255 : 0;
-        dim += (acc[id] - r4) * tone_dim(id) / 1000 + r4;
-    }
     // The two largest shares (ties to the lower id).
     std::size_t i1 = 0;
     for (std::size_t i = 1; i < acc.size(); ++i) {
@@ -843,6 +880,11 @@ KindOut ground_kind(const RockPlan& rp, const RockParts& parts, std::int64_t xm,
         b_id = base;
         o_id = static_cast<std::uint32_t>(i1);
         o_share = s1 * 1000 / (s1 + s2);
+    } else if (i1 == SCREE_ID) {
+        // r7: scree is never the base (no ground type 17: cover and the macro read the base).
+        b_id = static_cast<std::uint32_t>(i2);
+        o_id = SCREE_ID;
+        o_share = s1 * 1000 / (s1 + s2);
     } else {
         b_id = i1 == base ? base : static_cast<std::uint32_t>(i1);
         o_id = static_cast<std::uint32_t>(i2);
@@ -851,7 +893,28 @@ KindOut ground_kind(const RockPlan& rp, const RockParts& parts, std::int64_t xm,
     const std::uint32_t b8 = static_cast<std::uint32_t>((o_share * 255 + 500) / 1000);
     const std::uint32_t angle = kappa >= 500 ? ta.angle : 0u;
     out.control = (b_id << 27) | (o_id << 22) | (b8 << 14) | (angle << 10);
-    out.dim = static_cast<std::int32_t>(std::clamp<std::int64_t>(dim, 0, 1000));
+    // The colour map's scale (r7: from the two drawn ids at their drawn
+    // shares, so a texture always meets its own scale; r6 took every share,
+    // and where a third share was dropped the drawn tone was under-corrected).
+    // An id that is also r4's base or overlay has its scale faded in by the
+    // coverage kappa, so it is 1000 at kappa 0 (where the control is r4's);
+    // an id only the kinds write takes its full scale. The tones also take
+    // their beds' lightness.
+    const std::int64_t light = bed_light(rp, parts.sigma + jitter, grad) *
+                               (1000 - LIGHT_NOISE_PM + LIGHT_NOISE_PM * (fdiv(2 * n12 + n10, 3) + 32768) / 65536) / 1000;
+    auto scale = [&](std::uint32_t id, std::size_t ch) -> std::int64_t {
+        std::int64_t f = 1000;
+        for (std::size_t ti = 0; ti < SOLID_IDS.size(); ++ti) {
+            f = id == SOLID_IDS[ti] ? TONE_RGB_PM[ti][ch] * light / 1000 : f;
+        }
+        f = id == patch_id && P > 0 ? (patch_id == TURF_ID ? TURF_DIM_PM : LICHEN_DIM_PM) : f;
+        return id == base || id == overlay ? 1000 - kappa * (1000 - f) / 1000 : f;
+    };
+    for (std::size_t ch = 0; ch < 3; ++ch) {
+        out.dim_rgb[ch] = static_cast<std::int32_t>(
+            std::clamp<std::int64_t>(((1000 - o_share) * scale(b_id, ch) + o_share * scale(o_id, ch)) / 1000, 0, 1000));
+    }
+    out.dim = out.dim_rgb[1];
     out.scree = static_cast<std::int32_t>(Q);
     if (K >= 500) {
         out.kind = Q >= P && Q >= T ? GroundKind::scree : P >= T ? (patch_id == TURF_ID ? GroundKind::turf : GroundKind::lichen) : GroundKind::rock;
@@ -859,9 +922,8 @@ KindOut ground_kind(const RockPlan& rp, const RockParts& parts, std::int64_t xm,
     return out;
 }
 
-std::int64_t kind_colour_scale(const KindOut& k, std::int64_t mean) noexcept {
-    const std::int64_t floor_pm = mean > 0 ? std::min<std::int64_t>(1000, SCREE_FLOOR_BYTE * 1000 / mean) : 1000;
-    return std::clamp<std::int64_t>(k.dim + static_cast<std::int64_t>(k.scree) * std::max(SCREE_DIM_PM, floor_pm) / 1000, 0, 1000);
+std::int64_t kind_colour_scale(const KindOut& k, std::size_t ch) noexcept {
+    return std::clamp<std::int64_t>(k.dim_rgb[std::min<std::size_t>(ch, 2)], 0, 1000);
 }
 
 std::optional<bool> parse_on_off(std::string_view v) noexcept {

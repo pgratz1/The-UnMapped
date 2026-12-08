@@ -138,7 +138,7 @@ KindWindow kind_window(const DetailPlan& p, const RockPlan& rp, int x0, int y0, 
             kw.r4.push_back(cc);
             kw.got.push_back(ko.control);
             kw.kind.push_back(static_cast<int>(ko.kind));
-            kw.w.push_back(pa.w);
+            kw.w.push_back(pa.wk);
             kw.dim.push_back(ko.dim);
         }
     }
@@ -294,6 +294,7 @@ TEST_CASE("U214 ground kinds: shares, drawable controls, variety along the fall 
     // A snow-held vertex is never changed; a vertex outside the rock layer neither.
     RockParts any;
     any.w = 1000;
+    any.wk = 1000;
     const std::uint32_t snowy = (9u << 27) | (12u << 22) | (200u << 14);
     CHECK(ground_kind(rp, any, 100, 100, snowy, 0).control == snowy);
     RockParts faint;
@@ -303,7 +304,9 @@ TEST_CASE("U214 ground kinds: shares, drawable controls, variety along the fall 
     // Every kind vertex has its shares in two drawable slots.
     CHECK(control_drawable((11u << 27) | (15u << 22) | (100u << 14)));
     CHECK(!control_drawable((9u << 27) | (9u << 22) | (255u << 14)));
-    CHECK(!control_drawable((9u << 27) | (17u << 22)));
+    CHECK(control_drawable((9u << 27) | (17u << 22) | (100u << 14)));  // r7: scree's slot
+    CHECK(!control_drawable((17u << 27) | (11u << 22)));  // ...only ever an overlay
+    CHECK(!control_drawable((9u << 27) | (18u << 22)));
     CHECK(!control_drawable((9u << 27) | (11u << 22) | 1u));
     // Lichen and turf on the gentle dome.
     const World dw = dome_world();
@@ -349,6 +352,47 @@ TEST_CASE("U216 ground kinds: no lone vertices, soft boundaries (r6)") {
     }
 }
 
+TEST_CASE("U217 scree is small and broken (r7)") {
+    // The ridge's east flank: runs of scree-dominant vertices across the fall
+    // line (along y) are mostly 8 to 30 m (p95 at most 30 m, p99 at most
+    // 50 m); scree is an overlay only, at least 1 % and at most 25 % of the
+    // kind vertices.
+    const World w = alpine_world();
+    const DetailPlan p = w.plan(4);
+    const RockPlan rp = make_rock_plan(w.rock_cells(p, 400), nullptr, 42, Relief{0.4f});
+    const KindWindow kw = kind_window(p, rp, 4 * 362, 200, 4 * 56, 1400);
+    std::vector<int> runs;
+    std::uint64_t scree = 0, kinds = 0;
+    for (int x = kw.x0; x < kw.x0 + kw.nx; ++x) {
+        int run = 0;
+        for (int y = kw.y0; y < kw.y0 + kw.ny; ++y) {
+            const std::uint32_t c = kw.got[kw.at(x, y)];
+            CHECK((c >> 27) != SCREE_ID);
+            kinds += kw.kind[kw.at(x, y)] != 0 ? 1u : 0u;
+            if (kw.dom(x, y) == SCREE_ID) {
+                ++scree;
+                ++run;
+            } else if (run > 0) {
+                runs.push_back(run);
+                run = 0;
+            }
+        }
+        if (run > 0) {
+            runs.push_back(run);
+        }
+    }
+    std::sort(runs.begin(), runs.end());
+    REQUIRE(runs.size() > 50);
+    const int p95 = runs[runs.size() * 95 / 100];
+    const int p99 = runs[runs.size() * 99 / 100];
+    MESSAGE("U217: ", scree, " scree-dominant of ", kinds, " kind vertices; ", runs.size(), " runs across the fall line, median ",
+            4 * runs[runs.size() / 2], " m, p95 ", 4 * p95, " m, p99 ", 4 * p99, " m, max ", 4 * runs.back(), " m");
+    CHECK(4 * p95 <= 30);
+    CHECK(4 * p99 <= 50);
+    CHECK(scree * 100 >= kinds);       // scree is there: at least 1 %
+    CHECK(scree * 100 <= 25 * kinds);  // and never most of the rock
+}
+
 TEST_CASE("U215 the rock shader patch on Terrain3D's main.glsl") {
     std::ifstream in(std::string(UNMAPPED_SOURCE_DIR) + "/extern/terrain3d/src/shaders/main.glsl", std::ios::binary);
     REQUIRE(in.good());
@@ -383,6 +427,22 @@ TEST_CASE("U215 the rock shader patch on Terrain3D's main.glsl") {
     CHECK(none.code.empty());
     CHECK(none.missing == std::string(ROCK_SHADER_ANCHOR));
     CHECK(patch_rock_shader(patch.code, params).missing == "already patched");
+    // r7: the kinds' sharpness replaces three lines, each once, and keeps the rest.
+    RockShaderParams sharp = params;
+    sharp.kind_sharpness = 0.1f;
+    const RockShaderPatch sp = patch_rock_shader(text, sharp);
+    REQUIRE(sp.missing.empty());
+    CHECK(count(sp.code, ROCK_SHARP_MARK) == 3);
+    CHECK(count(sp.code, ROCK_SHARP_LINE_ANCHOR) == 0);
+    CHECK(count(sp.code, ROCK_SHARP_MAT_ANCHOR) == 0);
+    CHECK(count(sp.code, "float sharpness = mat.unm_sharp;") == 1);
+    CHECK(count(sp.code, "mix(blend_sharpness, 0.100, unm_kind_share(control, weights))") == 1);
+    CHECK(count(sp.code, "bool unm_kind_id(uint id)") == 1);
+    CHECK(sp.code.find("float unm_sharp;") > sp.code.find("struct material"));
+    std::string cut2 = text;
+    cut2.erase(cut2.find(ROCK_SHARP_LINE_ANCHOR), ROCK_SHARP_LINE_ANCHOR.size());
+    CHECK(patch_rock_shader(cut2, sharp).missing == std::string(ROCK_SHARP_LINE_ANCHOR));
+    CHECK(patch_rock_shader(cut2, params).missing.empty());  // without the kinds' sharpness the line is not needed
     // Texts of 4.8 and 6.
     CHECK(rock_shading_missing_status("x") == "rock shading: off (anchor missing: x)");
     CHECK(rock_shading_refusal("maybe") == "--rock-shading maybe: on or off");

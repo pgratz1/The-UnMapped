@@ -385,7 +385,7 @@ void run_rock_checks(TerrainPreview& preview, const TerrainCheckOptions& options
                         bool calm = true;
                         for (int dy = -1; dy <= 1 && calm; ++dy) {
                             for (int dx = -1; dx <= 1 && calm; ++dx) {
-                                calm = terrain::rock_omega(rp, plan, x + dx, y + dy) == 0;
+                                calm = terrain::kind_omega(rp, plan, x + dx, y + dy) == 0;  // r7: the kinds reach closer to water
                             }
                         }
                         if (!calm) {
@@ -429,7 +429,7 @@ void run_rock_checks(TerrainPreview& preview, const TerrainCheckOptions& options
             if (plan.ground_kinds) {
                 for (int y = 1; y + 1 < v; ++y) {
                     for (int x = 1; x + 1 < v; ++x) {
-                        if (terrain::rock_omega(rp, plan, x, y) < terrain::KIND_W_MIN) {
+                        if (terrain::kind_omega(rp, plan, x, y) < terrain::KIND_W_MIN) {
                             continue;
                         }
                         ++rock;

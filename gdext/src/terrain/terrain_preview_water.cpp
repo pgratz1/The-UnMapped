@@ -981,8 +981,8 @@ void TerrainPreview::water_place_stones(std::vector<terrain::WaterStone> stones)
         std::uint32_t c = 0;
         std::memcpy(&c, ctl.ptr() + (static_cast<std::size_t>(yf) * static_cast<std::size_t>(cv) + static_cast<std::size_t>(xf)) * sizeof(std::uint32_t),
                     sizeof c);
-        const auto base = static_cast<std::size_t>(std::min<std::uint32_t>((c >> 27) & 0x1Fu, terrain::GROUND_TYPE_COUNT - 1));
-        const auto over = static_cast<std::size_t>(std::min<std::uint32_t>((c >> 22) & 0x1Fu, terrain::GROUND_TYPE_COUNT - 1));
+        const auto base = static_cast<std::size_t>(terrain::slot_ground_id(static_cast<int>((c >> 27) & 0x1Fu)));
+        const auto over = static_cast<std::size_t>(terrain::slot_ground_id(static_cast<int>((c >> 22) & 0x1Fu)));
         const float bl = static_cast<float>((c >> 14) & 0xFFu) / 255.0f;
         std::array<float, 3> g{};
         std::array<float, 3> mm3{};

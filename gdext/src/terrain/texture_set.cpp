@@ -25,7 +25,7 @@ namespace unmapped::terrain {
 // size at eye height. The ground textures keep their uv_m, now true; the
 // rock faces (11, 15, 16) and the generated tiles (0, 13) take twice their
 // former value so that they look as before.
-const std::array<TextureSlot, GROUND_TYPE_COUNT> TEXTURE_SLOTS = {{
+const std::array<TextureSlot, TEXTURE_SLOT_COUNT> TEXTURE_SLOTS = {{
     {0, nullptr, 32.0f, 0.0f, 0.0f},
     {1, "Grass004", 1.5f, 0.5f, 0.5f},
     {2, "forest_leaves_03", 2.5f, 0.5f, 0.5f},
@@ -43,6 +43,7 @@ const std::array<TextureSlot, GROUND_TYPE_COUNT> TEXTURE_SLOTS = {{
     {14, "coast_sand_01", 15.0f, 0.5f, 0.5f},
     {15, "rock_08", 16.0f, 0.15f, 0.5f},
     {16, "rock_face", 16.0f, 0.15f, 0.5f},
+    {17, "rocks_ground_01", 2.5f, 0.5f, 0.5f},  // V3D-13 r7: scree (no ground type)
 }};
 
 const char* map_name(MapKind kind) noexcept {

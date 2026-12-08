@@ -22,6 +22,10 @@ struct RockShaderParams {
     std::int32_t dx = 1024;     // the dip direction x 1024 (DIR16)
     std::int32_t dz = 0;
     std::uint64_t seed = 0;     // offsets the noise per world
+    // r7 (4.7): the blend sharpness of the rock ground kinds' textures (ids
+    // 11, 15, 16, 17), mixed per pixel with Terrain3D's blend_sharpness by
+    // the bilinear share of those ids; below 0: not patched.
+    float kind_sharpness = -1.0f;
 };
 
 // Where the insertion goes: the helper functions before the first anchor,
@@ -30,6 +34,13 @@ inline constexpr std::string_view ROCK_SHADER_FN_ANCHOR = "void fragment()";
 inline constexpr std::string_view ROCK_SHADER_ANCHOR = "vec3 normal_map = fma(normalize(mat.normal_rough.xzy)";
 // Marks the insertion (T145 and U215 count it).
 inline constexpr std::string_view ROCK_SHADER_MARK = "// UNMAPPED V3D-13 rock shading";
+// r7: the three lines the kinds' sharpness replaces (each found exactly once):
+// a field of Terrain3D's material struct, the struct's construction in
+// fragment() and the sharpness in accumulate_material().
+inline constexpr std::string_view ROCK_SHARP_STRUCT_ANCHOR = "float total_weight;";
+inline constexpr std::string_view ROCK_SHARP_MAT_ANCHOR = "material mat = material(vec4(0.0), vec4(0.0), 0., 0., 0., 0.);";
+inline constexpr std::string_view ROCK_SHARP_LINE_ANCHOR = "float sharpness = fma(60., blend_sharpness, 4.);";
+inline constexpr std::string_view ROCK_SHARP_MARK = "// UNMAPPED V3D-13 r7 kind sharpness";
 
 // Fades (m, from the camera; spec 4.8).
 inline constexpr float SEAM_FADE[2] = {60.0f, 180.0f};

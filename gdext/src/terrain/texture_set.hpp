@@ -41,7 +41,12 @@ struct TextureSlot {
 };
 
 // 3.1 as built (with the substitutions recorded in the manifest), by id.
-extern const std::array<TextureSlot, GROUND_TYPE_COUNT> TEXTURE_SLOTS;
+// V3D-13 r7 (4.7): slot 17 is scree, a texture of the rock ground kinds with
+// no ground type of its own; it takes rock 11's map colour and tint.
+inline constexpr int TEXTURE_SLOT_COUNT = GROUND_TYPE_COUNT + 1;
+extern const std::array<TextureSlot, TEXTURE_SLOT_COUNT> TEXTURE_SLOTS;
+// The ground type whose map colour and tint texture slot id takes.
+[[nodiscard]] constexpr int slot_ground_id(int id) noexcept { return id >= GROUND_TYPE_COUNT ? 11 : id; }
 
 // Terrain3D's UV scale of control-map scale bits 0 (main.glsl DECODE_SCALE).
 inline constexpr float TERRAIN3D_CONTROL_UV = 0.5f;

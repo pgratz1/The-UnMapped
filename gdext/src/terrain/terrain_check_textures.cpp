@@ -118,16 +118,17 @@ void run_texture_checks(TerrainPreview& preview, const TerrainCheckOptions& opti
     }
 
     if (present && scene.real_textures && rt.ok && assets != nullptr) {
-        // T54: 17 assets, S x S, mipmaps, the mode's format.
+        // T54: 18 assets (V3D-13 r7: slot 17 scree), S x S, mipmaps, the mode's format.
         const godot::Image::Format want_format = rt.compress == terrain::TextureCompress::bc3   ? godot::Image::FORMAT_DXT5
                                                  : rt.compress == terrain::TextureCompress::bc7 ? godot::Image::FORMAT_BPTC_RGBA
                                                                                                 : godot::Image::FORMAT_RGBA8;
         const int64_t count = assets->call("get_texture_count");
         int bad_shape = 0;
         int via_texture = 0;
-        std::vector<godot::Ref<godot::Image>> albedo(17);
-        std::vector<godot::Ref<godot::Image>> normal(17);
-        for (int id = 0; id < 17 && id < count; ++id) {
+        constexpr int SLOTS = terrain::TEXTURE_SLOT_COUNT;
+        std::vector<godot::Ref<godot::Image>> albedo(SLOTS);
+        std::vector<godot::Ref<godot::Image>> normal(SLOTS);
+        for (int id = 0; id < SLOTS && id < count; ++id) {
             godot::Object* a = assets->call("get_texture_asset", id);
             for (int which = 0; which < 2; ++which) {
                 godot::Ref<godot::Image> im = a != nullptr ? image_of(a->get(which == 0 ? "albedo_texture" : "normal_texture"))
@@ -144,11 +145,11 @@ void run_texture_checks(TerrainPreview& preview, const TerrainCheckOptions& opti
                                  : 1;
             }
         }
-        c.check(count == 17 && bad_shape == 0,
-                "T54 17 texture assets, albedo and normal " + num(static_cast<std::uint64_t>(S)) + " x " +
+        c.check(count == SLOTS && bad_shape == 0,
+                "T54 18 texture assets, albedo and normal " + num(static_cast<std::uint64_t>(S)) + " x " +
                     num(static_cast<std::uint64_t>(S)) + " with mipmaps in format " + num(static_cast<std::uint64_t>(want_format)) +
                     " (" + num(static_cast<std::uint64_t>(bad_shape)) + " differ; " + num(static_cast<std::uint64_t>(via_texture)) +
-                    " of 34 read back through get_image)");
+                    " of 36 read back through get_image)");
 
         // T55: the packing.
         if (rt.compress == terrain::TextureCompress::none) {
@@ -168,7 +169,7 @@ void run_texture_checks(TerrainPreview& preview, const TerrainCheckOptions& opti
                     want_n = terrain::pack_normal(S, rgb, a, {});
                 } else {
                     // The same decoded sources as the preview's (kept for the check).
-                    if (rt.decoded.size() != 17 || rt.decoded[k][0].empty()) {
+                    if (rt.decoded.size() != static_cast<std::size_t>(SLOTS) || rt.decoded[k][0].empty()) {
                         ++bad_full;
                         continue;
                     }
@@ -212,7 +213,7 @@ void run_texture_checks(TerrainPreview& preview, const TerrainCheckOptions& opti
             double worst_mean = 0.0;
             double worst_mean_albedo = 0.0;
             int worst_max = 0;
-            for (std::size_t k = 0; k < 17; ++k) {
+            for (std::size_t k = 0; k < static_cast<std::size_t>(SLOTS); ++k) {
                 for (int which = 0; which < 2; ++which) {
                     const godot::Ref<godot::Image> raw = (which == 0 ? rt.albedo_raw : rt.normal_raw)[k];
                     const godot::Ref<godot::Image> got = (which == 0 ? albedo : normal)[k];
@@ -276,8 +277,9 @@ void run_texture_checks(TerrainPreview& preview, const TerrainCheckOptions& opti
                                 std::abs(rough - (preview.ground_kinds_wanted() && ts.id == 15 ? static_cast<double>(terrain::PALE_ROUGHNESS_MOD) : 0.0)) <= 1e-6
                             ? 0
                             : 1;
-            const std::uint32_t map_rgb = terrain::ground_type_colour(static_cast<terrain::GroundType>(ts.id), records);
-            const std::uint32_t target = terrain::TINT_TARGET_BY_ID[static_cast<std::size_t>(ts.id)];
+            const int gid = terrain::slot_ground_id(ts.id);  // V3D-13 r7: slot 17 takes rock 11's colour and tint
+            const std::uint32_t map_rgb = terrain::ground_type_colour(static_cast<terrain::GroundType>(gid), records);
+            const std::uint32_t target = terrain::TINT_TARGET_BY_ID[static_cast<std::size_t>(gid)];
             const std::uint32_t rgb = ts.asset != nullptr && target != 0 ? target : map_rgb;
             const double cl[3] = {own_lin(static_cast<double>((rgb >> 16) & 0xFF) / 255.0), own_lin(static_cast<double>((rgb >> 8) & 0xFF) / 255.0),
                                   own_lin(static_cast<double>(rgb & 0xFF) / 255.0)};
@@ -318,11 +320,11 @@ void run_texture_checks(TerrainPreview& preview, const TerrainCheckOptions& opti
                 const double ym = 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2];
                 const double yc = 0.2126 * cl[0] + 0.7152 * cl[1] + 0.0722 * cl[2];
                 // The tuning round's per id k, gain and target (cl is the target's colour).
-                const auto id = static_cast<std::size_t>(ts.id);
+                const auto id = static_cast<std::size_t>(gid);
                 const double kk = static_cast<double>(terrain::TINT_K_BY_ID[id]);
                 const double gain = static_cast<double>(terrain::TINT_GAIN_BY_ID[id]);
                 const double rho = std::clamp(gain * yc / ym, 0.5, static_cast<double>(terrain::TINT_RHO_MAX));
-                const bool rock_id = ts.id == 9 || ts.id == 11 || ts.id == 15 || ts.id == 16;
+                const bool rock_id = gid == 9 || gid == 11 || gid == 15 || gid == 16;
                 const double mac = !l7.macro || ts.id == 12 || ts.id == 13 ? 1.0
                                    : own_lin((rock_id ? terrain::ROCK_MID : terrain::MACRO_MID) / 255.0);
                 for (int ch = 0; ch < 3; ++ch) {

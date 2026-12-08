@@ -631,6 +631,48 @@ processing = "none"
   width = 2048
   height = 2048
 
+[[asset]]
+name = "rocks_ground_01"
+source = "Poly Haven"
+page = "https://polyhaven.com/a/rocks_ground_01"
+licence = "CC0-1.0"
+licence_url = "https://polyhaven.com/license"
+fetched = "2026-12-07"
+size_m = 2.0
+processing = "none"
+  [[asset.file]]
+  map = "colour"
+  file = "rocks_ground_01_diff_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocks_ground_01/rocks_ground_01_diff_2k.jpg"
+  bytes = 2654230
+  sha256 = "3397689c36be4fda00da2649fd81983fbcd6f5664189086a42ad404d6281bd48"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "height"
+  file = "rocks_ground_01_disp_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocks_ground_01/rocks_ground_01_disp_2k.jpg"
+  bytes = 608333
+  sha256 = "f1171caba3a4a1e465a4c5e05d2c3b49174918d611d8d1f12f9ade0f441fa913"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "normal_gl"
+  file = "rocks_ground_01_nor_gl_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocks_ground_01/rocks_ground_01_nor_gl_2k.jpg"
+  bytes = 5105349
+  sha256 = "5aec5c7e172b5c808c14756c2989632d55db8735d7d81da3c883645ad0324d7d"
+  width = 2048
+  height = 2048
+  [[asset.file]]
+  map = "roughness"
+  file = "rocks_ground_01_rough_2k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocks_ground_01/rocks_ground_01_rough_2k.jpg"
+  bytes = 1569075
+  sha256 = "36fe34538f58a486e7dd7345303e0b18a1a0fd87d19155ef7d8226391dc3b168"
+  width = 2048
+  height = 2048
+
 [licence]
 file = "LICENSE-CC0-1.0.txt"
 url = "https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt"

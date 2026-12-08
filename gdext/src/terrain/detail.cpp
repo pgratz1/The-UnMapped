@@ -1008,7 +1008,7 @@ void build_detail_band(const DetailPlan& p, int y0, int y1, std::span<float> hei
                 r4_base = control[k] >> 27;
                 if (!kp.empty()) {
                     const RockParts& parts = kp[at(v, x, y - y0)];
-                    if (parts.w >= KIND_W_MIN) {
+                    if (parts.wk >= KIND_W_MIN) {
                         // r6 (4.7): the bilinear share of the coarse corners with the snow overlay.
                         std::int64_t sw = 0;
                         for (std::size_t q = 0; q < 4; ++q) {
@@ -1052,10 +1052,9 @@ void build_detail_band(const DetailPlan& p, int y0, int y1, std::span<float> hei
                 }
                 if (!kd.empty()) {
                     const KindOut& ko = kd[at(v, x, y - y0)];
-                    if (ko.dim < 1000 || ko.scree > 0) {
-                        const std::int64_t f = kind_colour_scale(ko, (static_cast<std::int64_t>(rgba[0]) + rgba[1] + rgba[2]) / 3);
+                    if (ko.dim_rgb[0] < 1000 || ko.dim_rgb[1] < 1000 || ko.dim_rgb[2] < 1000) {
                         for (std::size_t ch = 0; ch < 3; ++ch) {
-                            rgba[ch] = kind_dim_byte(rgba[ch], f);
+                            rgba[ch] = kind_dim_byte(rgba[ch], kind_colour_scale(ko, ch));
                         }
                     }
                 }

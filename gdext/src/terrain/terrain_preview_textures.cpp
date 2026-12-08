@@ -197,7 +197,7 @@ bool TerrainPreview::build_real_textures() {
     }
 
     // Step 2: read and decode on the main thread.
-    std::vector<PackSlot> slots(terrain::GROUND_TYPE_COUNT);
+    std::vector<PackSlot> slots(terrain::TEXTURE_SLOT_COUNT);
     for (const terrain::TextureSlot& ts : terrain::TEXTURE_SLOTS) {
         PackSlot& slot = slots[static_cast<std::size_t>(ts.id)];
         slot.id = ts.id;
@@ -319,7 +319,7 @@ void TerrainPreview::set_real_texture_assets(godot::Object* assets_object) {
         if (a == nullptr) {
             continue;
         }
-        const auto type = static_cast<terrain::GroundType>(id);
+        const auto type = static_cast<terrain::GroundType>(terrain::slot_ground_id(id));
         std::array<float, 3> c{};
         if (ts.asset == nullptr) {
             terrain::GroundTexture mean;
@@ -327,8 +327,8 @@ void TerrainPreview::set_real_texture_assets(godot::Object* assets_object) {
             c = terrain::albedo_colour(type, mean, records);  // V3D-02 3.3's tint
         } else {
             const std::uint32_t rgb = terrain::ground_type_colour(type, records);
-            c = terrain::tint_colour(real_.mean_lin[k], rgb, id, macro);
-            if (terrain::tint_clamped(real_.mean_lin[k], rgb, id)) {
+            c = terrain::tint_colour(real_.mean_lin[k], rgb, terrain::slot_ground_id(id), macro);
+            if (terrain::tint_clamped(real_.mean_lin[k], rgb, terrain::slot_ground_id(id))) {
                 real_.clamped.push_back(id);
             }
         }
@@ -369,12 +369,7 @@ void TerrainPreview::apply_material_features() {
         m->set("macro_variation_enabled", false);
         m->set("dual_scaling_enabled", false);
     }
-    install_rock_shader();
-    if (godot::Object* m = material; m != nullptr && ground_kinds_ && scene_.real_textures) {
-        // V3D-13 r6 (4.7): a softer height blend, so the kinds' blended boundaries
-        // follow the textures' relief instead of each vertex's own samples.
-        m->call("set_shader_param", "blend_sharpness", terrain::KIND_BLEND_SHARPNESS);
-    }
+    install_rock_shader();  // V3D-13 r7 4.7: the kinds' blend sharpness is in the rock shader patch
 }
 
 void TerrainPreview::install_rock_shader() {
@@ -397,6 +392,7 @@ void TerrainPreview::install_rock_shader() {
     const std::string generated = to_utf8(shader->get_code());
     terrain::RockShaderParams params;
     params.seed = scene_.seed;
+    params.kind_sharpness = ground_kinds_ ? terrain::KIND_BLEND_SHARPNESS : -1.0f;  // V3D-13 r7 4.7
     params.dip_pm = terrain::strata_dip_pm(scene_.seed);
     const auto& dir = terrain::DIR16[static_cast<std::size_t>(terrain::strata_dip(scene_.seed))];
     params.dx = dir[0];

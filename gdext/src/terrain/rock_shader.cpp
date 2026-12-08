@@ -65,6 +65,19 @@ vec2 unm_line(float d, float w, float px) {
 	return vec2((1.0 - s * s * (3.0 - 2.0 * s)) * k, 6.0 * s * (1.0 - s) / we * k);
 }
 // Ridged gradient-noise cracks on one plane; px: metres per pixel.
+// r7 (4.7): the bilinear share of the rock kinds' textures (11, 15, 16, 17)
+// over a pixel's four control words; continuous across cell edges.
+bool unm_kind_id(uint id) {
+	return id == 11u || id == 15u || id == 16u || id == 17u;
+}
+float unm_kind_share(uvec4 c, vec4 w) {
+	float s = 0.0;
+	for (int i = 0; i < 4; i++) {
+		float bl = float(c[i] >> 14u & 0xFFu) * (1.0 / 255.0);
+		s += w[i] * ((unm_kind_id(c[i] >> 27u & 0x1Fu) ? 1.0 - bl : 0.0) + (unm_kind_id(c[i] >> 22u & 0x1Fu) ? bl : 0.0));
+	}
+	return clamp(s, 0.0, 1.0);
+}
 float unm_cracks(vec2 uv, float px) {
 	float n1 = unm_gnoise(uv * (1.0 / 1.6) + UNM_OFF);
 	float n2 = unm_gnoise(uv * (1.0 / 0.5) + UNM_OFF.yx + vec2(7.3, 2.1));
@@ -154,6 +167,15 @@ RockShaderPatch patch_rock_shader(std::string_view generated, const RockShaderPa
             return out;
         }
     }
+    const bool sharp = p.kind_sharpness >= 0.0f;
+    if (sharp) {
+        for (const std::string_view anchor : {ROCK_SHARP_STRUCT_ANCHOR, ROCK_SHARP_MAT_ANCHOR, ROCK_SHARP_LINE_ANCHOR}) {
+            if (count_of(generated, anchor) != 1) {
+                out.missing = std::string(anchor);
+                return out;
+            }
+        }
+    }
     if (count_of(generated, ROCK_SHADER_MARK) != 0) {
         out.missing = "already patched";
         return out;
@@ -174,6 +196,20 @@ RockShaderPatch patch_rock_shader(std::string_view generated, const RockShaderPa
     out.code.append(generated.substr(fn, line - fn));
     out.code += rock_shader_pixel_code();
     out.code.append(generated.substr(line));
+    if (sharp) {
+        // r7 (4.7): per pixel, the rock kinds' sharpness by their bilinear
+        // share; the struct carries it into accumulate_material.
+        auto replace_once = [&](std::string_view what, const std::string& with) {
+            const std::size_t at = out.code.find(what);
+            out.code.replace(at, what.size(), with);
+        };
+        char k[32];
+        std::snprintf(k, sizeof k, "%.3f", static_cast<double>(p.kind_sharpness));
+        replace_once(ROCK_SHARP_STRUCT_ANCHOR, std::string(ROCK_SHARP_STRUCT_ANCHOR) + "\n\tfloat unm_sharp; " + std::string(ROCK_SHARP_MARK));
+        replace_once(ROCK_SHARP_MAT_ANCHOR, "material mat = material(vec4(0.0), vec4(0.0), 0., 0., 0., 0., fma(60., mix(blend_sharpness, " +
+                                                std::string(k) + ", unm_kind_share(control, weights)), 4.)); " + std::string(ROCK_SHARP_MARK));
+        replace_once(ROCK_SHARP_LINE_ANCHOR, "float sharpness = mat.unm_sharp; " + std::string(ROCK_SHARP_MARK));
+    }
     return out;
 }
 
