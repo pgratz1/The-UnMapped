@@ -73,10 +73,10 @@ struct BattleField {
     std::int64_t lo = 0, hi = 0, shipped = 0, code_default = 0;
 };
 inline const std::vector<BattleField>& battle_fields() {
-    static const std::vector<BattleField> v = {{"battle_permille", 0, 500, 80, 0},
-                                               {"seat_battle_permille", 0, 500, 70, 0},
-                                               {"master_battle_permille", 0, 500, 50, 0},
-                                               {"side_battle_max", 0, 1000, 200, 0}};
+    static const std::vector<BattleField> v = {{"battle_permille", 0, 500, 108, 0},
+                                               {"seat_battle_permille", 0, 500, 95, 0},
+                                               {"master_battle_permille", 0, 500, 67, 0},
+                                               {"side_battle_max", 0, 1000, 270, 0}};
     return v;
 }
 // The battle fields of a content set (shipped values when the content has none, as before integration).

@@ -338,8 +338,8 @@ inline std::map<std::string, std::vector<std::string>> vectors() {
         pins(mix);
     }
     {
-        const std::map<std::string, std::int64_t> base = {{"battle_permille", 80}, {"seat_battle_permille", 70},
-                                                          {"master_battle_permille", 50}, {"side_battle_max", 200}};
+        const std::map<std::string, std::int64_t> base = {{"battle_permille", 108}, {"seat_battle_permille", 95},
+                                                          {"master_battle_permille", 67}, {"side_battle_max", 270}};
         const auto line = [&](const std::string& key, std::int64_t val) {
             std::map<std::string, std::int64_t> t = base;
             if (!key.empty()) t[key] = val;

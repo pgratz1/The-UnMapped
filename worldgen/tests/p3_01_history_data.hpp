@@ -2411,10 +2411,10 @@ fate = { watch = 600, exile = 300, end = 100 }
 master_permille = 100
 chapter_permille = 5
 chapter_max = 3
-battle_permille = 80
-seat_battle_permille = 70
-master_battle_permille = 50
-side_battle_max = 200
+battle_permille = 108
+seat_battle_permille = 95
+master_battle_permille = 67
+side_battle_max = 270
 default_forms = ["The Order of the {emblem}", "The Sworn of the {emblem}"]
 default_holy_forms = ["The Order of {god}"]
 default_seat_forms = ["The Hall of the {emblem}", "{emblem} Keep"]

@@ -2622,8 +2622,8 @@ FIELDS_039, STATS_KEYS_039, SUMMARY_ORDER_PINNED_039 = FIELDS, STATS_KEYS, SUMMA
 BATTLE_KINDS_041 = ("battle", "battle_at_pass", "allied_battle", "battle_led")   # 8 item 5: kinds 22, 23, 71, 85
 
 # 7.1: the four fields, appended after chapter_max (field, kind, lo, hi, shipped, code default)
-BATTLE_FIELDS = (("battle_permille", "int", 0, 500, 80, 0), ("seat_battle_permille", "int", 0, 500, 70, 0),
-                 ("master_battle_permille", "int", 0, 500, 50, 0), ("side_battle_max", "int", 0, 1000, 200, 0))
+BATTLE_FIELDS = (("battle_permille", "int", 0, 500, 108, 0), ("seat_battle_permille", "int", 0, 500, 95, 0),
+                 ("master_battle_permille", "int", 0, 500, 67, 0), ("side_battle_max", "int", 0, 1000, 270, 0))
 _ix = [f[0] for f in FIELDS].index("chapter_max") + 1
 FIELDS_041 = FIELDS[:_ix] + BATTLE_FIELDS + FIELDS[_ix:]
 del _ix
