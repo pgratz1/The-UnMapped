@@ -569,7 +569,7 @@ def summary_pins_of(events):
     out = []
     for want in ("bereft", "founded", "lost"):
         for e, key, fit, outcome in sorted(events):
-            if len(out) >= SUMMARY_ORDER_PINNED:
+            if len(out) >= 6:   # FA-04 12.2 (FA-04a 3.2 is summary_pins_041)
                 return out
             if want == "bereft" and key == "order_bereft":
                 out.append(e)
@@ -616,6 +616,10 @@ class Orders:
         self.exiled_ev = {}       # figure -> its latest exiled (82), from the scans
         self.draws = {s: 0 for s in STREAMS}
         self.log = []
+        self.parts_seen = 0       # FA-04a 2: parts_seen_ (the last battle whose records were read)
+        if V041:                  # FA-04a 1.8: conflict reads the orders' view (set_orders); order_parts_ on the World
+            w.order_view = self
+            w.order_parts = []
 
     # --- reads
     def civ(self, c):
@@ -791,7 +795,10 @@ class Orders:
         self.realms_fallen(t6=not full)
         self.seats_lost()
         if full:
-            self.fight(bats)
+            if V041:
+                self.fight_041()      # FA-04a 2: from conflict's records (1.6)
+            else:
+                self.fight(bats)
             self.masters_step()
             self.chapters_open()
             self.foundings(occ)
@@ -958,7 +965,7 @@ class Orders:
             out, _drawn = fate_outcome(watch_ok, hc, t["fate"], u)
             h2, P = 0, None
             if out == 1:
-                P = self.realm_place(hc)
+                P = self.new_seat_place(hc) if V041 else self.realm_place(hc)   # FA-04a 3.4
                 if not P:
                     out = 2
                 else:
@@ -1016,7 +1023,7 @@ class Orders:
                 continue   # R-T9: an ending event older than the seat's origin event waits
             if self.blocked(s):
                 continue
-            P = self.realm_place(s)
+            P = self.new_seat_place(s) if V041 else self.realm_place(s)   # FA-04a 3.4
             out = 0 if P else 1
             h2 = (m.next_site_id() if hasattr(m, "next_site_id") else len(m.sites) + 1) if out == 0 else 0
             cause = xe or x["latest"]
@@ -1025,8 +1032,11 @@ class Orders:
                 ps += (("site", SITE, h2),)
             if taker:
                 ps += (("taker", CIV, taker),)
+            vals = (how, out, telling_seat_lost(o, x["seat"]))
+            if V041:   # FA-04a 3.3: the value `ruin` (the seat town's settlement.ending when how is 0)
+                vals += (ruin_value(how, w.ending_now(self.stl(hs)) if (how == 0 and hs) else 0),)
             e = w.append("order_seat_lost", region=H["region"], settlement=hs, participants=ps,
-                         values=(how, out, telling_seat_lost(o, x["seat"])), causes=(cause,))
+                         values=vals, causes=(cause,))
             self.latest(o, e)
             m.end_site(x["seat"], e, SITE_TAKEN, year=w.year)
             if out == 0:
@@ -1098,9 +1108,12 @@ class Orders:
             fit, f = C[0]
             de = fb["death_event"]
             cause = de or self.exiled_ev.get(mf, 0) or x["event"]
-            e = w.append("order_master", participants=(("order", FACTION, o), ("figure", FIGURE, f),
-                                                       ("civilization", CIV, s)),
-                         values=(fit, telling_pair(o, f)), causes=(cause,))
+            ps = (("order", FACTION, o), ("figure", FIGURE, f), ("civilization", CIV, s))
+            vals = (fit, telling_pair(o, f))
+            if V041:   # FA-04a 3.7: role `former` (masters_[o]) and value `vacancy` from the cause's kind
+                ps += (("former", FIGURE, mf),)
+                vals += (vacancy_of(w.events[cause - 1]["key"]),)
+            e = w.append("order_master", participants=ps, values=vals, causes=(cause,))
             self.latest(o, e)
             self.masters[o] = f
             x["masters"].append(f)
@@ -1269,8 +1282,13 @@ class Orders:
             ps.append(("foe", CIV, en["foe"]))
         if ch == HUNT:
             ps.append(("monster", MONSTER, en["monster"]))
+        vals = (ch, fit, record, telling_founded(o))
+        if V041:   # FA-04a 3.1: the value `war` from the founding's cause
+            ce = w.events[en["e"] - 1] if en["e"] else None
+            vals += (war_value(ch, record, ce["key"] if ce else "", self.one(ce, "winner") if ce else 0,
+                               self.one(ce, "loser") if ce else 0, c),)
         e = w.append("order_founded", region=P["region"], settlement=P["settlement"], participants=tuple(ps),
-                     values=(ch, fit, record, telling_founded(o)), causes=(en["e"],))
+                     values=vals, causes=(en["e"],))
         x["event"] = x["latest"] = e
         if fit == 0:
             self.found_order(f, c, e)
@@ -1306,6 +1324,100 @@ class Orders:
                 _pcr().fatal("history: figures: found_order: the reign was not recorded as figure %d" % f)
         fv.fig(f)["order"] = 1
 
+    # --- FA-04a 1.2: the view conflict reads (OrderBattleView)
+    def side_battle_max(self):
+        return self.t.get("side_battle_max", 0) if self.on else 0
+
+    def battle_terms(self, c, R):
+        """FA-04a 1.2: [dict(order, strength, service_event, at_seat)] in ascending faction id; no draw."""
+        w, t = self.w, self.t
+        if not self.on or not t.get("side_battle_max", 0) or not c:
+            return []
+        out = []
+        for o in sorted(self.o):
+            x = self.o[o]
+            if x["status"] in (DISBANDED, WATCH) or x["serves"] != c:
+                continue
+            if x["entry"]["serial"] >= w.serial:          # item 2: created in an earlier step than the battle's
+                continue
+            H = w.monsters.site(x["seat"])
+            if H["ending"] != 0:
+                continue
+            r = H["region"]
+            if H["settlement"]:                             # item 3: held
+                st = self.stl(H["settlement"])
+                if not w.standing(st) or st["owner_civ"] != c:
+                    continue
+            elif w.owner[r][0] != c:
+                continue
+            if not (R == r or (min(R, r), max(R, r)) in w.border):   # item 4: near
+                continue
+            mf = self.master_now(o)
+            b = order_strength(t, R == r, bool(mf) and self.w.figures.fig(mf)["status"] == 1)
+            if b == 0:
+                continue
+            out.append(dict(order=o, strength=b, service_event=w.relations[(FACTION, o, CIV, c, "serves")],
+                            at_seat=R == r))
+        return out
+
+    # --- FA-04a 2: the 137 from conflict's records
+    def fight_041(self):
+        w = self.w
+        recs = [p for p in getattr(w, "order_parts", []) if p["battle"] > self.parts_seen]
+        groups = []
+        for p in recs:
+            if not groups or (groups[-1][0]["battle"], groups[-1][0]["civ"]) != (p["battle"], p["civ"]):
+                groups.append([p])
+            else:
+                groups[-1].append(p)
+        for g in groups:
+            cand = [r for r in g if r["order"] in self.o and self.o[r["order"]]["status"] not in (DISBANDED, WATCH) and
+                    self.o[r["order"]]["serves"] == r["civ"] and (r["order"], r["war"]) not in self.fought and
+                    (r["decisive"] or r["at_seat"])]
+            if not cand:
+                continue
+            r = fought_pick(cand)
+            if self.blocked(r["civ"]):
+                continue
+            o, b = r["order"], r["battle"]
+            mf = self.master_now(o)
+            ps = (("order", FACTION, o), ("civilization", CIV, r["civ"]), ("enemy", CIV, r["enemy"]))
+            if mf:
+                ps += (("master", FIGURE, mf),)
+            e = w.append("order_fought", region=w.events[b - 1]["region"], participants=ps,
+                         values=(1 if r["won"] else 0, 1 if r["at_seat"] else 0, telling_pair(o, b),
+                                 1 if r["decisive"] else 0, r["strength"]), causes=(b,))
+            self.latest(o, e)
+            self.fought.add((o, r["war"]))
+            self.log.append((w.year, "fought", o, b, r["war"], e))
+        if recs:
+            self.parts_seen = max(p["battle"] for p in recs)
+
+    # --- FA-04a 3.4: a new seat away from the front
+    def exposed(self, u, c):
+        w = self.w
+        enemies = {war["b"] if war["a"] == c else war["a"] for war in w.wars if war["open"] and c in (war["a"], war["b"])}
+        if not enemies:
+            return False
+        r = self.stl(u)["region"]
+        return any(w.owner[q][0] in enemies for q in [r] + self.neighbours(r))
+
+    def neighbours(self, r):
+        nb = getattr(self, "_nb", None)
+        if nb is None:
+            nb = self._nb = {}
+            for a, b in sorted(self.w.border):
+                nb.setdefault(a, []).append(b)
+                nb.setdefault(b, []).append(a)
+        return nb.get(r, [])
+
+    def new_seat_place(self, c):
+        cf = self.cap_free(c)
+        towns = [(u, p, self.exposed(u, c)) for u, p in self.free_towns(c)]
+        u = new_seat_choice(cf, self.exposed(cf, c) if cf else False, towns)
+        self.log.append((self.w.year, "new seat", c, u, any(not x for _u, _p, x in towns)))
+        return u
+
     # --- 4.6 names
     def forms(self, c, field, default):
         ck = self.w.culture[self.civ(c)["culture"]][1]
@@ -1317,7 +1429,21 @@ class Orders:
                            "default_holy_forms" if ch == 3 else "default_forms")
         ems = self.t["emblems"][CHARGES[ch - 1]]
         att = []
-        for tt in range(16):
+        if V041:   # FA-04a 3.6: attempts 0 to 15 also refuse an emblem an earlier order holds (reading T-A5)
+            used = {x["emblem"] for x in self.o.values()}
+            for tt in range(16):
+                form = forms[self.D("hist.orders.name", o, tt, 0) % len(forms)]
+                em = ems[self.D("hist.orders.name", o, tt, 1) % len(ems)]
+                nm, parts = fill_parts(form, em, place, god_name)
+                if emblem_ok(tt, em, used) and nm not in w.registry and not f3._filtered(parts) and \
+                        not f3.repeats_word_r2(nm):
+                    w.registry.add(nm)
+                    self.log.append((w.year, "emblem", o, tt, em))
+                    return nm, em
+            t0 = 16
+        else:
+            t0 = 0
+        for tt in range(t0, t0 + 16):
             form = forms[self.D("hist.orders.name", o, tt, 0) % len(forms)]
             em = ems[self.D("hist.orders.name", o, tt, 1) % len(ems)]
             nm, parts = fill_parts(form, em, place, god_name)
@@ -1325,6 +1451,8 @@ class Orders:
             if nm not in w.registry and not f3._filtered(parts) and not f3.repeats_word_r2(nm):
                 break
         name, emblem = pick_name(att, place, w.registry, "history: orders: no name for order %d" % o)
+        if V041:
+            self.log.append((w.year, "emblem", o, 16, emblem))
         w.registry.add(name)
         return name, emblem
 
@@ -1564,6 +1692,8 @@ def reader_problems(w, first=False):
             (w.one(e, "god") != 0) == (ch == 3) and (w.one(e, "artifact") != 0) == (ch == 5) and \
             (w.one(e, "monster") != 0) == (ch == HUNT) and \
             (w.one(e, "foe") == 0 or ch == 1) and len(w.cause_list(e)) == 1
+        if ok and V041:
+            ok = o7_ok(w, e)
         if ok and ch == HUNT:   # r2: fit 1 or 2; the cause a 88 of this hero, realm and monster
             x = w.cause_list(e)[0]
             ok = fit in (1, 2) and w.key(x) == "monster_slain_by_hero" and w.one(x, "hero") == fd and \
@@ -1573,6 +1703,7 @@ def reader_problems(w, first=False):
             if done():
                 return out
     seen = {}
+    seen_side = set()
     for e in w.of("order_fought"):
         o, c, en = w.one(e, "order"), w.one(e, "civilization"), w.one(e, "enemy")
         y = w.year(e)
@@ -1586,6 +1717,8 @@ def reader_problems(w, first=False):
             war = min(wars) if wars else 0
             ok = ok and war != 0 and (o, war) not in seen
             seen[(o, war)] = e
+        if ok and V041:
+            ok = o8_ok(w, e, seen_side)
         del y
         if not ok:
             out.append(ev_at(e) + "order_fought e%d and its battle disagree" % e)
@@ -1598,6 +1731,8 @@ def reader_problems(w, first=False):
         ok = fo in w.seats and w.seats[fo][13] == SITE_TAKEN and w.seats[fo][12] == e and \
             ((si != 0 and si in w.seats and w.seats[si][10] == e) == (out_ == 0)) and \
             (out_ == 0 or (f is not None and f[10] == e))
+        if ok and V041:
+            ok = o9_ok(w, e)
         if not ok:
             out.append(ev_at(e) + "order_seat_lost e%d and its seat disagree" % e)
             if done():
@@ -1629,6 +1764,8 @@ def reader_problems(w, first=False):
         y = w.year(e)
         ok = fr is not None and fr[3] == {1: 4, 2: 6}.get(fit) and fr[6] == c and (fr[10] is None or fr[10] >= y) and \
             any(q[3] == c and in_force_event(q, e) for q in w.order_rows("serves", o))
+        if ok and V041:
+            ok = o11_ok(w, e)
         if not ok:
             out.append(ev_at(e) + "order_master e%d and its figure disagree" % e)
             if done():
@@ -1659,6 +1796,8 @@ def reader_problems(w, first=False):
             out.append(fac_at(o) + "order fa%d status %d does not fit its rows at the end" % (o, st))
             if done():
                 return out
+    if V041:   # FA-04a 11 O14
+        out += o14_problems(w, first)
     return out
 
 
@@ -1866,10 +2005,14 @@ def stats_of_tables(w):
             ("order_seats_lost", "/".join(map(str, lost))), ("orders_fought", str(len(w.of("order_fought")))),
             ("order_masters", str(len(w.of("order_master")))),
             ("order_chapters_opened", str(len(w.of("order_chapter")))), ("order_chapters_at_end", str(ch_end)),
-            ("order_events", str(len(w.order_events()))), ("order_summary_pinned", str(len(summary_pins(w))))]
+            ("order_events", str(len(w.order_events()))), ("order_summary_pinned", str(len(summary_pins(w))))] + \
+        (stats_041(w) if V041 else [])
 
 
 def summary_pins(w):
+    if V041:   # FA-04a 3.2
+        return summary_pins_041([(e, w.key(e), w.val(e, "outcome") if w.key(e) == "order_seat_lost" else None)
+                                 for e in w.of("order_bereft", "order_founded", "order_seat_lost")])
     evs = [(e, w.key(e), w.val(e, "fit") if w.key(e) == "order_founded" else None,
             w.val(e, "outcome") if w.key(e) == "order_seat_lost" else None)
            for e in w.of("order_bereft", "order_founded", "order_seat_lost")]
@@ -1929,6 +2072,8 @@ def order_line(w, o):
     ms = [w.one(e, "figure") for e in w.of("order_master") if w.one(e, "order") == o]
     if ms:
         ln += "; masters " + ", ".join(_fig(w, m) for m in ms)
+    if V041:   # FA-04a 8 item 2
+        ln += fought_part(w, o)
     ch = sorted(q[3] for q in w.order_rows("chapter", o) if q[6] is None)
     if ch:
         # integration part 2, reading for the lead: the owner of each open chapter, in settlement order (a realm with
@@ -2178,10 +2323,13 @@ def golden_text(inputs=None, root=None):
     for name, lines in sorted(vectors().items()):
         out.append("vector %s %d %s" % (name, len(lines), vec_hash(lines)))
     out.append("streams " + " ".join(STREAMS))
-    out.append("kinds " + " ".join("%d=%s" % (k, KEY[k]) for k in sorted(KEY)))
+    # FA-04a (reading T-A14, as FA-03a's R-T10): the vectors, kinds and templates stay FA-04's; the world cases follow
+    # the version run
+    key039 = {k[0]: k[1] for k in KINDS_039}
+    out.append("kinds " + " ".join("%d=%s" % (k, key039[k]) for k in sorted(key039)))
     out.append("salience " + " ".join("%d=%d" % (k, SALIENCE[k]) for k in sorted(SALIENCE)))
-    for k in sorted(TEMPLATES):
-        out.append("template %d %s" % (k, hashlib.sha256(TEMPLATES[k].encode()).hexdigest()))
+    for k in sorted(TEMPLATES_039):
+        out.append("template %d %s" % (k, hashlib.sha256(TEMPLATES_039[k].encode()).hexdigest()))
     for nm in ("orders-small", "orders-forced", "zero"):
         out.append("fixture %s %s" % (nm, fixture_hash(nm)))
     for name, tname, seed, size in GOLDEN_CASES:
@@ -2207,7 +2355,11 @@ def run_named(path, tname="shipped", root=None):
     import fa_04_serve as s4
     import fa_02_faiths_reference as f2
     root = root or os.path.join(REPO, "game", "data")
-    s4.use_orders_chain()
+    if V041:   # FA-04a 14.3: the 0.41.0 chain
+        import fa_04a_serve as s4a
+        s4a.use_041()
+    else:
+        s4.use_orders_chain()
     ORDER_OVERRIDE = None if tname == "shipped" else tuning_named(tname)
     try:
         base, blight, rv = f2.data_of_root(root)
@@ -2448,8 +2600,697 @@ def self_test():
     # listed once, among the orders serving it, and not again after "sworn to it"
     v = vectors()
     c.eq("vectors nonempty", all(v.values()), True)
-    print("fa_04_orders_reference self-test: %d checks, %d failures" % (c.n, c.bad))
+    n039 = c.n
+    use_041()
+    self_test_041(c)
+    print("fa_04_orders_reference self-test: %d checks (%d at 0.39.0, %d at 0.41.0), %d failures" % (
+        c.n, n039, c.n - n039, c.bad))
     return 1 if c.bad else 0
+
+
+# ===========================================================================
+# FA-04a "Orders in battle, and order follow-ups" (docs/specs/fa-04a-orders-in-battle.md r1; generator 0.41.0, schema 20
+# unchanged, history report v21). Switched on by use_041() (as FA-03a's use_038()); readings T-A1 ... in
+# docs/reviews/fa-04a-tests-notes.md.
+# ===========================================================================
+
+V041 = False
+GOLDEN_041 = os.path.join(REPO, "worldgen", "tests", "golden", "fa-04a-orders.txt")
+VERSION_039, HEADER_039, KINDS_039 = VERSION, HEADER, KINDS
+TEMPLATES_039, STRUCTURE_039, PLACEHOLDERS_039 = dict(TEMPLATES), dict(STRUCTURE), dict(PLACEHOLDERS)
+FIELDS_039, STATS_KEYS_039, SUMMARY_ORDER_PINNED_039 = FIELDS, STATS_KEYS, SUMMARY_ORDER_PINNED
+BATTLE_KINDS_041 = ("battle", "battle_at_pass", "allied_battle", "battle_led")   # 8 item 5: kinds 22, 23, 71, 85
+
+# 7.1: the four fields, appended after chapter_max (field, kind, lo, hi, shipped, code default)
+BATTLE_FIELDS = (("battle_permille", "int", 0, 500, 80, 0), ("seat_battle_permille", "int", 0, 500, 70, 0),
+                 ("master_battle_permille", "int", 0, 500, 50, 0), ("side_battle_max", "int", 0, 1000, 200, 0))
+_ix = [f[0] for f in FIELDS].index("chapter_max") + 1
+FIELDS_041 = FIELDS[:_ix] + BATTLE_FIELDS + FIELDS[_ix:]
+del _ix
+
+
+def _kinds_041():
+    out = []
+    for kid, key, ru, su, roles, values in KINDS_039:
+        if kid == 136:
+            values = values + (("war", 0, 3),)
+        elif kid == 137:
+            values = values + (("decisive", 0, 1), ("strength", 0, 1500))
+        elif kid == 138:
+            values = values + (("ruin", 0, 6),)
+        elif kid == 140:
+            roles = roles + (("former", FIGURE, 1, 1),)
+            values = values + (("vacancy", 0, 3),)
+        out.append((kid, key, ru, su, roles, values))
+    return tuple(out)
+
+
+KINDS_041 = _kinds_041()
+
+# 7.3: the templates (words are taste; the structure is normative)
+TEMPLATES_041 = dict(TEMPLATES_039)
+TEMPLATES_041[136] = TEMPLATES_039[136].replace(
+    "{record?At the close of an age of wars, |}",
+    "{record?At the close of an age of wars, |}{war?|victorious in a long war, |embittered by a long war lost, "
+    "|when a long war ended with no victor, }", 1)
+TEMPLATES_041[137] = ("{order} {won?fought beside|stood in vain with} {civilization} against {enemy}{master:under}"
+                      "{at_seat?, beneath the walls of its seat|}{decisive?, and its charge turned the day|}.")
+TEMPLATES_041[138] = ("{order} lost {former}{how?| to the enemy| with its land}{ruin?| when its town was sacked| when its "
+                      "town was overrun| when plague emptied its town| when famine emptied its town| when its town was "
+                      "left| when its people fled}{outcome?, and was disbanded|, and raised a new seat at }{site:all}.")
+TEMPLATES_041[139] = ("When {civilization} fell, {order} {outcome?kept its watch at|left|was disbanded at} {former}"
+                      "{outcome?| for exile with |}{host:all}{outcome?, where its oath is kept still|| and its oath was "
+                      "broken with its realm}.")
+TEMPLATES_041[140] = ("{vacancy?After the death of |After the fall of |After the exile of |When the mastery passed from }"
+                      "{former}, {figure}, {fit?a hero|a champion} of {civilization}, {telling?took up the mastery of|was "
+                      "raised to the mastery of|swore the oath as master of} {order}.")
+TEMPLATES_041[141] = ("{order} {telling?opened a chapter house in|found welcome in|came to} {settlement} of {civilization}, "
+                      "where {god} was worshipped.")
+STRUCTURE_041 = dict(STRUCTURE_039)
+STRUCTURE_041.update({136: (("record", 2), ("war", 4), ("charge", 7), ("telling", 3)),
+                      137: (("won", 2), ("at_seat", 2), ("decisive", 2)),
+                      138: (("how", 3), ("ruin", 7), ("outcome", 2)),
+                      139: (("outcome", 3),),
+                      140: (("vacancy", 4), ("fit", 2), ("telling", 3)), 141: (("telling", 3),)})
+PLACEHOLDERS_041 = dict(PLACEHOLDERS_039)
+PLACEHOLDERS_041[140] = ("{former}", "{figure}", "{civilization}", "{order}")
+STATS_KEYS_041 = STATS_KEYS_039 + ("orders_fought_at_seat", "orders_fought_decisive", "battles_citing_orders",
+                                   "order_seats_lost_by_ruin")
+GOLDEN_CASES_041 = list(GOLDEN_CASES)   # 14.3: the same world cases
+
+
+def use_041():
+    """FA-04a: the 0.41.0 constants and rules (the replay's Orders, conflict's battle through the orders' view, the
+    pantheon's ordering fix through fa_04a_serve.use_041)."""
+    global V041, VERSION, HEADER, KINDS, KEY, K, TEMPLATES, STRUCTURE, PLACEHOLDERS, FIELDS, FIELD_NAMES, INT_FIELDS
+    global STATS_KEYS, SUMMARY_ORDER_PINNED
+    if V041:
+        return
+    V041 = True
+    VERSION, HEADER = "0.41.0", "# worldgen history v21"
+    KINDS = KINDS_041
+    KEY = {k[0]: k[1] for k in KINDS}
+    K = {k[1]: k[0] for k in KINDS}
+    TEMPLATES, STRUCTURE, PLACEHOLDERS = dict(TEMPLATES_041), dict(STRUCTURE_041), dict(PLACEHOLDERS_041)
+    FIELDS = FIELDS_041
+    FIELD_NAMES = tuple(f[0] for f in FIELDS)
+    INT_FIELDS = tuple(f[0] for f in FIELDS if f[1] == "int")
+    STATS_KEYS = STATS_KEYS_041
+    SUMMARY_ORDER_PINNED = 12
+
+
+# --- pure functions of FA-04a ------------------------------------------------------------------------------------
+
+def order_strength(t, at_seat, master_standing):
+    """1.2: b(o)."""
+    return t["battle_permille"] + (t["seat_battle_permille"] if at_seat else 0) + \
+        (t["master_battle_permille"] if master_standing else 0)
+
+
+def side_term(side_max, strengths):
+    """1.2: T_c = min(side_battle_max, sum of b(o)); the list is empty with side_battle_max 0."""
+    return min(side_max, sum(strengths)) if side_max > 0 else 0
+
+
+def multiplier(skill, arms, T):
+    """1.3: m = 1000 + skill + arms + T."""
+    return 1000 + skill + arms + T
+
+
+def win_p(A, D, dv, mx, my):
+    """1.3: p, x's win chance per mille."""
+    a2 = A * mx // 1000
+    d1 = D * dv // 1000
+    d2 = d1 * my // 1000
+    return a2 * 1000 // (a2 + d2) if a2 + d2 > 0 else 500
+
+
+def built_p(A, D, dv, gx=None, gy=None):
+    """The 0.40.0 formulas: unled `battle_permille_of` (gx None) and the led branch (gx, gy = (skill, arms))."""
+    if gx is None:
+        D2 = D * dv // 1000
+        return A * 1000 // (A + D2) if A + D2 > 0 else 500
+    A1 = A * (1000 + gx[0] + gx[1]) // 1000
+    D2 = D * dv // 1000 * (1000 + gy[0] + gy[1]) // 1000
+    return A1 * 1000 // (A1 + D2) if A1 + D2 > 0 else 500
+
+
+def decisive_of(u, A, D, dv, sx, ax, Tx, sy, ay, Ty, x_won):
+    """1.4: the winning side's orders were decisive (it would have lost with its own term 0)."""
+    if x_won:
+        return Tx > 0 and not chance_pm(u, win_p(A, D, dv, multiplier(sx, ax, 0), multiplier(sy, ay, Ty)))
+    return Ty > 0 and chance_pm(u, win_p(A, D, dv, multiplier(sx, ax, Tx), multiplier(sy, ay, 0)))
+
+
+def fought_pick(cand):
+    """2: the largest strength, then the smallest order id."""
+    return min(cand, key=lambda r: (-r["strength"], r["order"]))
+
+
+def war_value(charge, record, cause_key, winner, loser, c):
+    """3.1: the value `war` of a 136."""
+    if charge != 1 or record == 1:
+        return 0
+    if cause_key in ("peace", "war_won"):
+        return 1 if winner == c else (2 if loser == c else 0)
+    if cause_key == "truce":
+        return 3
+    return 0
+
+
+def ruin_value(how, ending):
+    """3.3: the value `ruin` of a 138."""
+    return ending if how == 0 else 0
+
+
+def vacancy_of(cause_key):
+    """3.7: the value `vacancy` of a 140 from its cause's kind."""
+    if cause_key == "figure_died":
+        return 0
+    if cause_key == "exiled":
+        return 2
+    if cause_key == "order_founded":
+        return 3
+    return 1
+
+
+def new_seat_choice(cap_free, cap_exposed, towns):
+    """3.4: towns [(u, pop, exposed)] are r's free towns; cap_free cap(r) when a free town, else 0."""
+    if cap_free and not cap_exposed:
+        return cap_free
+    ne = [(u, p) for u, p, x in towns if not x]
+    if ne:
+        return most_populous(ne)
+    return realm_seat_place(cap_free, [(u, p) for u, p, _x in towns])
+
+
+def emblem_ok(t, emblem, used):
+    """3.6: attempts 0 to 15 refuse an emblem an earlier order holds; 16 to 31 do not."""
+    return t >= 16 or emblem not in used
+
+
+def summary_pins_041(events):
+    """3.2: P_O over [(id, key, outcome)]: every 139, then every 136, then every 138 with outcome 1, each added while
+    |P_O| < 12."""
+    out = []
+    for want in ("order_bereft", "order_founded", "order_seat_lost"):
+        for e, key, outcome in sorted(events):
+            if len(out) >= 12:
+                return out
+            if key == want and (key != "order_seat_lost" or outcome == 1):
+                out.append(e)
+    return out
+
+
+def exposed_of(region, neighbours, owner, enemies):
+    """3.4 exposure (pure): the town's region or a neighbour owned by an open-war enemy of its realm."""
+    return any(owner.get(q, 0) in enemies for q in [region] + list(neighbours))
+
+
+def name_attempts_041(form_set, ems, place, god, used, registry, o, year=4000, seed=None):
+    """3.6 without the name filter (the vectors): (name, emblem, attempt index or 'fallback')."""
+    seed = VEC_SEED if seed is None else seed
+    for tt in range(16):
+        form = form_set[f3.D(seed, "hist.orders.name", year, o, tt, 0) % len(form_set)]
+        em = ems[f3.D(seed, "hist.orders.name", year, o, tt, 1) % len(ems)]
+        nm, _parts = fill_parts(form, em, place, god)
+        if emblem_ok(tt, em, used) and nm not in registry and not f3.repeats_word_r2(nm):
+            return nm, em, tt
+    att = []
+    for tt in range(16, 32):
+        form = form_set[f3.D(seed, "hist.orders.name", year, o, tt, 0) % len(form_set)]
+        em = ems[f3.D(seed, "hist.orders.name", year, o, tt, 1) % len(ems)]
+        nm, parts = fill_parts(form, em, place, god)
+        att.append((nm, parts, em))
+        if nm not in registry and not f3.repeats_word_r2(nm):
+            break
+    nm, em = pick_plain(att, place, registry)
+    return nm, em, "fallback"
+
+
+# --- rows: reader checks O7, O8, O9, O11 (amended) and O14, the invariants of 6 that rows show -----------------
+
+def _neighbours_of_rows(w):
+    nb = getattr(w, "_nb041", None)
+    if nb is None:
+        nb = {}
+        for b in w.res.get("region_border", []):
+            nb.setdefault(b[0], set()).add(b[1])
+            nb.setdefault(b[1], set()).add(b[0])
+        w._nb041 = nb
+    return nb
+
+
+def near_rows(w, a, b):
+    return a == b or b in _neighbours_of_rows(w).get(a, set())
+
+
+def previous_master(w, o, e):
+    """3.7: the order's master before the 140 e: the figure of the order's latest earlier 140, else the 136's founder."""
+    ms = [q for q in w.of("order_master") if q < e and w.one(q, "order") == o]
+    if ms:
+        return w.one(max(ms), "figure")
+    f = w.orders.get(o)
+    return w.one(f[8], "founder") if f is not None else 0
+
+
+def order_cause_fits(w, b, x):
+    """6 item 2's first sentence (O14) for the battle b and its cause x of kind 136 or 139."""
+    o = w.one(x, "order")
+    f = w.orders.get(o)
+    win = w.one(b, "winner")
+    if f is None or f[8] >= b:
+        return False
+    if not any(q[3] == win and q[7] == x and in_force_event(q, b) for q in w.order_rows("serves", o)):
+        return False
+    r = w.ev[b][5]
+    for sid, s in w.seats.items():
+        if w.seat_order(sid) != o or s[10] >= b or (s[12] and s[12] < b):
+            continue
+        if near_rows(w, r, s[3]):
+            return True
+    return False
+
+
+def o7_ok(w, e):
+    """11 O7 (added): `war` as 3.1 from the 136's cause and `record`."""
+    cs = w.cause_list(e)
+    x = cs[0] if cs else 0
+    return w.val(e, "war") == war_value(w.val(e, "charge"), w.val(e, "record"), w.key(x) if x else "",
+                                        w.one(x, "winner") if x else 0, w.one(x, "loser") if x else 0,
+                                        w.one(e, "civilization"))
+
+
+def o8_ok(w, e, seen_side):
+    """11 O8 (amended): 6 item 4 in full (decisive or at_seat; one per battle and civilization; one per order and war,
+    FA-04's own test) and decisive 1 implies won 1."""
+    b = (w.cause_list(e) or [0])[0]
+    dec, at = w.val(e, "decisive"), w.val(e, "at_seat")
+    key = (b, w.one(e, "civilization"))
+    ok = (dec == 1 or at == 1) and (dec == 0 or w.val(e, "won") == 1) and key not in seen_side
+    seen_side.add(key)
+    return ok
+
+
+def o9_ok(w, e):
+    """11 O9 (added): `ruin` is the settlement.ending of `former`'s settlement when `how` is 0, else 0."""
+    fo = w.one(e, "former")
+    u = w.seats[fo][6] if fo in w.seats else 0
+    want = (w.stl[u][14] if u in w.stl else 0) if w.val(e, "how") == 0 and u else 0
+    return w.val(e, "ruin") == want
+
+
+def o11_ok(w, e):
+    """11 O11 (added): `former` is the previous master; `vacancy` agrees with the 140's cause kind (3.7)."""
+    cs = w.cause_list(e)
+    x = cs[0] if len(cs) == 1 else 0
+    return w.one(e, "former") == previous_master(w, w.one(e, "order"), e) and x != 0 and \
+        w.val(e, "vacancy") == vacancy_of(w.key(x))
+
+
+def o14_problems(w, first=False):
+    """11 O14: every battle cause of kind 136 or 139 is the service event of an order then serving the battle's
+    winner, near its seat (6 item 2's first sentence)."""
+    out = []
+    for b in sorted(w.of(*BATTLE_KINDS_041)):
+        for x in w.cause_list(b):
+            if w.key(x) in ("order_founded", "order_bereft") and not order_cause_fits(w, b, x):
+                out.append(ev_at(b) + "battle e%d cites order fa%d that did not fight beside its winner" %
+                           (b, w.one(x, "order")))
+                if first:
+                    return out
+    return out
+
+
+def violations_041(w, t):
+    """6 items 3, 4, 5 and 10 on rows (2 is O14; 6 is O7, O9, O11; 7, 8 and the converse of 2 are the replay's)."""
+    out = []
+    for e in w.of("order_fought"):
+        o, dec = w.one(e, "order"), w.val(e, "decisive")
+        b = (w.cause_list(e) or [0])[0]
+        if dec == 1:
+            cites = any(w.key(x) in ("order_founded", "order_bereft") and w.one(x, "order") == o
+                        for x in w.cause_list(b))
+            if w.val(e, "won") != 1 or not cites:
+                out.append("3: decisive e%d does not cite a battle that cites fa%d" % (e, o))
+        s = w.val(e, "strength")
+        top = t["battle_permille"] + t["seat_battle_permille"] + t["master_battle_permille"]
+        if s > top or (w.val(e, "at_seat") == 1 and s < t["battle_permille"] + t["seat_battle_permille"]):
+            out.append("5: e%d strength %d outside its bounds" % (e, s))
+        if s <= 0:
+            out.append("5: e%d strength %d" % (e, s))
+    seen = {}
+    for e in w.of("order_fought"):
+        b = (w.cause_list(e) or [0])[0]
+        wars = [x for x in w.cause_list(b) if w.key(x) == "war_declared"]
+        k = (w.one(e, "order"), min(wars) if wars else 0)
+        if k in seen:
+            out.append("4: e%d and e%d of fa%d in war e%d" % (seen[k], e, k[0], k[1]))
+        seen[k] = e
+    if len(w.order_events()) > ORDER_EVENTS_MAX:
+        out.append("10: %d order events" % len(w.order_events()))
+    return out
+
+
+def stats_041(w):
+    """8 item 5: the four stats after order_summary_pinned."""
+    f137 = w.of("order_fought")
+    cit = [b for b in w.of(*BATTLE_KINDS_041) if any(w.key(x) in ("order_founded", "order_bereft")
+                                                     for x in w.cause_list(b))]
+    ruin = [sum(1 for e in w.of("order_seat_lost") if w.val(e, "ruin") == k) for k in range(1, 7)]
+    return [("orders_fought_at_seat", str(sum(1 for e in f137 if w.val(e, "at_seat") == 1))),
+            ("orders_fought_decisive", str(sum(1 for e in f137 if w.val(e, "decisive") == 1))),
+            ("battles_citing_orders", str(len(cit))), ("order_seats_lost_by_ruin", "/".join(map(str, ruin)))]
+
+
+def fought_part(w, o):
+    """8 item 2: `; fought <n>[, decisive <d>]` when n > 0."""
+    es = [e for e in w.of("order_fought") if w.one(e, "order") == o]
+    if not es:
+        return ""
+    d = sum(1 for e in es if w.val(e, "decisive") == 1)
+    return "; fought %d%s" % (len(es), (", decisive %d" % d) if d else "")
+
+
+# --- FA-04a: verification root, vectors, golden file, self-test ---------------------------------------------------
+
+def write_root_041(src, dst):
+    """A copy of the data root `src` at `dst` with 7.1's four fields (shipped values, after chapter_max) and 7.3's
+    report rows of 136 to 141: the verification root while game/data is 0.40.0's (unchanged where already 0.41.0)."""
+    import shutil
+    if os.path.exists(dst):
+        shutil.rmtree(dst)
+    shutil.copytree(src, dst)
+    op = os.path.join(dst, "history", "orders.toml")
+    with open(op, encoding="utf-8") as f:
+        text = f.read()
+    if "battle_permille" not in text:
+        m = re.search(r"^chapter_max = .*$", text, re.M)
+        add = "".join("\n%s = %d" % (f[0], f[4]) for f in BATTLE_FIELDS)
+        text = text[:m.end()] + add + text[m.end():]
+        with open(op, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+    rp = os.path.join(dst, "history", "report.toml")
+    with open(rp, encoding="utf-8") as f:
+        lines = f.read().split("\n")
+    out = []
+    for ln in lines:
+        m = re.match(r'^  \{ kind = "([a-z_]+)", salience = (\d+), template = ', ln)
+        if m and m.group(1) in K and K[m.group(1)] in TEMPLATES_041:
+            kid = K[m.group(1)]
+            ln = '  { kind = "%s", salience = %d, template = %s },' % (m.group(1), SALIENCE[kid], _tv(TEMPLATES_041[kid]))
+        out.append(ln)
+    with open(rp, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(out))
+    return dst
+
+
+def vectors_041():
+    """FA-04a 14.3: the formula vectors of golden/fa-04a-orders.txt."""
+    v = {}
+    t = dict(shipped(), **{f[0]: f[4] for f in BATTLE_FIELDS})
+    v["strength"] = []
+    for bp, sp, mp in ((80, 70, 50), (0, 0, 0), (0, 70, 0), (500, 500, 500), (1, 0, 0)):
+        tt = dict(t, battle_permille=bp, seat_battle_permille=sp, master_battle_permille=mp)
+        for at in (False, True):
+            for ms in (False, True):
+                v["strength"].append("%d %d %d %d %d -> %d" % (bp, sp, mp, at, ms, order_strength(tt, at, ms)))
+    v["side_term"] = ["%d [%s] -> %d" % (mx, _j(ss), side_term(mx, ss)) for mx in (0, 1, 200, 1000)
+                      for ss in ([], [80], [200], [200, 150], [500, 500, 500])]
+    v["win_p"] = []
+    for A, D, dv in ((1000, 1000, 1000), (1000, 1000, 1300), (0, 0, 1000), (1, 0, 1000), (0, 5, 1000),
+                     (987654, 123457, 1150), (1 << 39, (1 << 39) - 7, 1500)):
+        for sx, ax, sy, ay in ((0, 0, 0, 0), (600, 0, 0, 0), (900, 150, 700, 0), (0, 0, 800, 200)):
+            for Tx, Ty in ((0, 0), (200, 0), (0, 200), (200, 120), (1000, 1000)):
+                p = win_p(A, D, dv, multiplier(sx, ax, Tx), multiplier(sy, ay, Ty))
+                v["win_p"].append("%d %d %d %d %d %d %d %d %d -> %d" % (A, D, dv, sx, ax, Tx, sy, ay, Ty, p))
+    v["built"] = []   # 1.3: every term 0 equals the built formulas (unled and led)
+    for A, D, dv in ((1000, 1000, 1000), (987654, 123457, 1150), (0, 0, 1000), (17, 3, 1400)):
+        v["built"].append("unled %d %d %d -> %d %d" % (A, D, dv, built_p(A, D, dv), win_p(A, D, dv, 1000, 1000)))
+        for gx, gy in (((600, 0), (0, 0)), ((900, 150), (700, 0)), ((0, 0), (800, 200))):
+            v["built"].append("led %d %d %d %s %s -> %d %d" % (
+                A, D, dv, _j(gx), _j(gy), built_p(A, D, dv, gx, gy),
+                win_p(A, D, dv, multiplier(gx[0], gx[1], 0), multiplier(gy[0], gy[1], 0))))
+    v["decisive"] = []   # 1.4: u at the edges of [p'_W, p)
+    for A, D, dv, sx, sy, Tx, Ty in ((1000, 1000, 1000, 0, 0, 200, 0), (1000, 1000, 1000, 0, 0, 0, 200),
+                                    (1000, 1000, 1000, 0, 0, 200, 150), (5000, 1000, 1200, 700, 0, 120, 0),
+                                    (1000, 1000, 1000, 0, 0, 0, 0)):
+        p = win_p(A, D, dv, multiplier(sx, 0, Tx), multiplier(sy, 0, Ty))
+        px = win_p(A, D, dv, multiplier(sx, 0, 0), multiplier(sy, 0, Ty))
+        py = win_p(A, D, dv, multiplier(sx, 0, Tx), multiplier(sy, 0, 0))
+        us = set()
+        for q in (p, px, py):
+            qq = min(q * ONE // 1000, ONE - 1)
+            us |= {qq << 32, max(qq - 1, 0) << 32}
+        for u in sorted(us):
+            xw = chance_pm(u, p)
+            v["decisive"].append("%d %d %d %d %d %d %d u=%d -> p %d won %s decisive %d" % (
+                A, D, dv, sx, sy, Tx, Ty, u, p, "x" if xw else "y",
+                decisive_of(u, A, D, dv, sx, 0, Tx, sy, 0, Ty, xw)))
+    v["fought_pick"] = []
+    for cand in ([dict(order=4, strength=150), dict(order=2, strength=200)],
+                 [dict(order=5, strength=200), dict(order=3, strength=200)], [dict(order=9, strength=80)]):
+        v["fought_pick"].append("%s -> %d" % (" ".join("%d:%d" % (c["order"], c["strength"]) for c in cand),
+                                              fought_pick(cand)["order"]))
+    v["war"] = ["%d %d %s %d %d %d -> %d" % (ch, rec, k, wn, ls, c, war_value(ch, rec, k, wn, ls, c))
+                for ch in (1, 2) for rec in (0, 1) for k in ("peace", "war_won", "truce", "battle", "civ_founded", "")
+                for wn, ls, c in ((3, 5, 3), (3, 5, 5), (3, 5, 7))]
+    v["ruin"] = ["%d %d -> %d" % (h, en, ruin_value(h, en)) for h in (0, 1, 2) for en in range(0, 7)]
+    v["vacancy"] = ["%s -> %d" % (k, vacancy_of(k)) for k in ("figure_died", "fell_in_battle", "hero_slain", "exiled",
+                                                              "order_founded", "bearer_corrupted", "civ_conquered")]
+    v["seat_choice"] = []
+    towns = [(11, 300, False), (12, 900, True), (13, 900, False), (14, 50, False)]
+    for cap, cx in ((0, False), (11, False), (11, True), (12, True)):
+        for ts in (towns, [(12, 900, True), (14, 50, True)], [(14, 50, False)], []):
+            v["seat_choice"].append("%d %d [%s] -> %d" % (cap, cx, " ".join("%d:%d:%d" % x for x in ts),
+                                                          new_seat_choice(cap, cx, ts)))
+    v["exposed"] = []
+    for reg, nbs, owner, enemies in ((1, [2, 3], {1: 7, 2: 7, 3: 7}, {9}), (1, [2, 3], {1: 7, 2: 9, 3: 7}, {9}),
+                                     (1, [2, 3], {1: 9}, {9}), (1, [], {1: 7}, set()), (4, [5], {4: 7, 5: 8}, {8, 9})):
+        v["exposed"].append("%d [%s] %s [%s] -> %d" % (reg, _j(nbs), " ".join("%d:%d" % kv for kv in sorted(owner.items())),
+                                                       _j(sorted(enemies)), exposed_of(reg, nbs, owner, enemies)))
+    v["emblem_ok"] = ["%d %s -> %d" % (tt, em, emblem_ok(tt, em, {"Grey Tower", "Iron Gate"}))
+                      for tt in (0, 15, 16, 31) for em in ("Grey Tower", "Long Wall")]
+    v["names_041"] = []
+    reg = {"The Order of the Grey Tower"}
+    used = set()
+    for o, form_set, ems, place, god in ((3, DEFAULT_FORMS, EMBLEMS["border"], "Harl", ""),
+                                         (4, DEFAULT_FORMS, EMBLEMS["border"], "Esk", ""),
+                                         (5, ("The {emblem}",), ("Grey Tower", "Iron Gate"), "Harl", ""),
+                                         (6, ("The {emblem}",), ("Grey Tower", "Iron Gate"), "Harl", ""),
+                                         (7, ("The {emblem}",), ("Grey Tower", "Iron Gate"), "Harl", ""),
+                                         (8, DEFAULT_HOLY_FORMS, EMBLEMS["holy"], "Esk", "Aumar")):
+        nm, em, how = name_attempts_041(form_set, ems, place, god, used, reg, o)
+        reg.add(nm)
+        used.add(em)
+        v["names_041"].append("%d %s -> %s | %s | %s" % (o, place, nm, em, how))
+    v["pins_041"] = [_j(summary_pins_041(evs)) for evs in (
+        [(1, "order_founded", None), (2, "order_bereft", None)],
+        [(i, "order_founded", None) for i in range(1, 16)],
+        [(9, "order_seat_lost", 1), (3, "order_bereft", None), (5, "order_founded", None), (7, "order_seat_lost", 0)],
+        [(i, "order_bereft", None) for i in range(20, 25)] + [(i, "order_founded", None) for i in range(1, 9)] +
+        [(30, "order_seat_lost", 1)])]
+    v["tuning_041"] = []
+    for edit in (dict(), dict(battle_permille=501), dict(seat_battle_permille=-1), dict(master_battle_permille=500),
+                 dict(side_battle_max=1001), dict(side_battle_max=0)):
+        v["tuning_041"].append("%s -> %s" % (sorted(edit), " | ".join(_tuning_messages_041(dict(t, **edit)))))
+    return v
+
+
+def _tuning_messages_041(t):
+    """11.3's bounds with 7.1's four fields (the other checks as FA-04's)."""
+    out = []
+    for name, _k, lo, hi, _s, _d in BATTLE_FIELDS:
+        if name in t and not (lo <= t[name] <= hi):
+            out.append("history.orders %s %d is outside %d to %d" % (name, t[name], lo, hi))
+    return out
+
+
+GOLDEN_041_HEADER = """\
+# FA-04a 14.3: golden values of the orders in battle and the order follow-ups (generator 0.41.0, schema 20, report
+# v21), written by worldgen/tests/reference/fa_04_orders_reference.py golden-041 (the test writer's reference, never
+# from C++ output). Lines: vector <name> <count> <sha256 of the lines, each followed by LF> (1.2's b(o) and T, 1.3's
+# p with and without terms and against the built formulas, 1.4's decisiveness at the band edges, 2's pick, 3.1's
+# war, 3.3's ruin, 3.4's exposure and seat choice, 3.6's emblem rule and names, 3.7's vacancy, 3.2's pins, 7.1's
+# bounds; `vectors-041 NAME` prints them); fields <7.1's four with their shipped values>; kind <id> values <...>
+# roles <...> (7.2); template <id> <sha256 of 7.3's template>; stats <8 item 5's keys>; then the world cases of 14.3
+# from the whole-world replay at 0.41.0: `case <name> <tuning> <seed> <size>`, `table <what> <rows> <sha256>` (as
+# fa-04-orders.txt, with `battles` the battle events citing an order and their causes), `table history <sha256>` over
+# every history table, and `stat <key> <value>` (FA-04 14.1 item 7 and 8 item 5); `case <name> PENDING` when its
+# world was not given (`golden-041 PATH --inputs DIR [--data ROOT]`, DIR/<name>.db: a world of that seed and size
+# whose geography is replayed; ROOT a 0.41.0 data root, `root-041` while game/data is 0.40.0's).
+"""
+
+
+def world_case_lines_041(name, res):
+    w = Rows(res)
+    out = world_case_lines(name, res)
+    cit = [b for b in w.of(*BATTLE_KINDS_041) if any(w.key(x) in ("order_founded", "order_bereft")
+                                                     for x in w.cause_list(b))]
+    rows = [(b, tuple(w.cause_list(b))) for b in cit]
+    out.insert(len(out) - len(stats_of_tables(w)) - 1, "table battles %d %s" % (len(rows), table_hash(rows)))
+    return out
+
+
+def golden_text_041(inputs=None, root=None):
+    out = [GOLDEN_041_HEADER.rstrip("\n")]
+    for name, lines in sorted(vectors_041().items()):
+        out.append("vector %s %d %s" % (name, len(lines), vec_hash(lines)))
+    out.append("fields " + " ".join("%s=%d" % (f[0], f[4]) for f in BATTLE_FIELDS))
+    for kid, key, _ru, _su, roles, values in KINDS_041:
+        if kid in (136, 137, 138, 140):
+            out.append("kind %d %s values %s roles %s" % (kid, key, ",".join("%s:%d-%d" % v for v in values),
+                                                          ",".join(r[0] for r in roles)))
+    for k in sorted(TEMPLATES_041):
+        out.append("template %d %s" % (k, hashlib.sha256(TEMPLATES_041[k].encode()).hexdigest()))
+    out.append("stats " + " ".join(STATS_KEYS_041[len(STATS_KEYS_039):]))
+    out.append("summary_order_pinned 12")
+    for name, tname, seed, size in GOLDEN_CASES_041:
+        db = os.path.join(inputs, name + ".db") if inputs else None
+        if db is None or not os.path.exists(db):
+            out.append("case %s PENDING" % name)
+            continue
+        res = run_named(db, tname, root)
+        res["race"] = rows_of_db(db).get("race", [])
+        out.append("case %s %s %d %d" % (name, tname, seed, size))
+        out += world_case_lines_041(name, res)
+    return "\n".join(out) + "\n"
+
+
+def hand_res_041():
+    """A hand-made 0.41.0 world (two realms, one border order fa1 of c1): the war e1, a battle e2, the founding e3
+    (war 0: its cause is a battle), a battle e4 citing the order (the 136 is its service event; seat si1 in region 1,
+    the battle's region), the 137 e5 (won, at its seat, decisive, strength 200), the death of the founder f1 (e6,
+    figure_died), the 140 e7 (the hero f2, former f1, vacancy 0), c1 conquered (e8), the 139 e9 (disbanded)."""
+    kinds = [(i, "k%d" % i) for i in range(1, 136)] + [(k, KEY[k]) for k in sorted(KEY)]
+    kinds = [(i, key, 1, 1, 1, 0) for i, key in kinds]
+    roles, values = [], []
+    for kid, key, _ru, _su, rs, vs in KINDS:
+        for i, r in enumerate(rs):
+            roles.append((kid, i + 1, r[0], r[1], r[2], r[3]))
+        for i, x in enumerate(vs):
+            values.append((kid, i + 1, x[0]))
+    for kid, key, rs in ((22, "battle", ("winner", "loser")), (21, "war_declared", ("attacker", "defender")),
+                         (30, "civ_conquered", ("civilization", "conqueror")), (80, "figure_died", ("figure",))):
+        kinds[kid - 1] = (kid, key, 1, 1, 1, 0)
+        for i, r in enumerate(rs):
+            roles.append((kid, i + 1, r, FIGURE if r == "figure" else CIV, 1, 1))
+    ev, parts, vals, causes = [], [], [], []
+
+    def add(eid, kid, year, ps, vs=(), cs=(), region=1, settlement=0):
+        ev.append((eid, year, year, kid, 1, region, settlement, 50))
+        seqs = {r[2]: r[1] for r in roles if r[0] == kid}
+        for i, (r, t, x) in enumerate(ps):
+            parts.append((eid, i + 1, seqs[r], t, x))
+        vseq = {v[2]: v[1] for v in values if v[0] == kid}
+        for k, x in vs:
+            vals.append((eid, vseq[k], x))
+        for c in cs:
+            causes.append((eid, c))
+    add(1, 21, 100, (("attacker", CIV, 1), ("defender", CIV, 2)))
+    add(2, 22, 110, (("winner", CIV, 1), ("loser", CIV, 2)), cs=(1,))
+    add(3, 136, 1300, (("order", FACTION, 1), ("founder", FIGURE, 1), ("civilization", CIV, 1), ("site", SITE, 1)),
+        (("charge", 1), ("fit", 0), ("record", 0), ("telling", 1), ("war", 0)), (2,), settlement=1)
+    add(4, 22, 1310, (("winner", CIV, 1), ("loser", CIV, 2)), cs=(1, 3))
+    add(5, 137, 1310, (("order", FACTION, 1), ("civilization", CIV, 1), ("enemy", CIV, 2), ("master", FIGURE, 1)),
+        (("won", 1), ("at_seat", 1), ("telling", 2), ("decisive", 1), ("strength", 200)), (4,))
+    add(6, 80, 1350, (("figure", FIGURE, 1),))
+    add(7, 140, 1350, (("order", FACTION, 1), ("figure", FIGURE, 2), ("civilization", CIV, 1), ("former", FIGURE, 1)),
+        (("fit", 1), ("telling", 0), ("vacancy", 0)), (6,))
+    add(8, 30, 1400, (("civilization", CIV, 1), ("conqueror", CIV, 2)), cs=(1,))
+    add(9, 139, 1400, (("order", FACTION, 1), ("civilization", CIV, 1), ("former", SITE, 1)),
+        (("outcome", 2), ("telling", 2)), (8,), settlement=1)
+    return dict(event_kind=kinds, event_kind_role=roles, event_kind_value=values, event=ev, event_participant=parts,
+                event_value=vals, event_cause=causes, phase=[(1, 0, 1, 0, 5999)],
+                civilization=[(1, "Harl", 1, 1, 1, 1, 0, 0, 1400, 8), (2, "Esk", 1, 1, 2, 2, 0, 0, None, 0)],
+                settlement=[(1, "Harl", 5, 5, 1, 1, 0, 0, 2, 3, 1, 900, None, 0, 0),
+                            (2, "Esk", 9, 9, 2, 2, 0, 0, 2, 3, 1, 900, None, 0, 0)],
+                site=[(1, "The Hall of the Grey Tower", 9, 1, 5, 5, 1, 1, 0, 1300, 3, 1400, 9, 7)],
+                figure=[(1, "Aldred", "", 1, 1, 1, 1, 1250, 1280, 3, 1350, 6, 1, 0, 1, 1, 0, 0, 0),
+                        (2, "Orrel", "", 4, 1, 1, 1, 1320, 1340, 0, None, 0, 0, 0, 1, 0, 0, 0, 0)],
+                faction=[(1, "The Order of the Grey Tower", 3, 1, 0, 1, 1, 1300, 3, 1400, 9, 3, 3, 1)],
+                relation=[(FACTION, 1, CIV, 1, "serves", 1300, 1400, 3, 9),
+                          (FACTION, 1, CIV, 1, "sworn", 1300, 1400, 3, 9)],
+                settlement_census=[(1, 0, 1, 3, 1, 900), (1, 1400, 2, 3, 1, 900), (2, 0, 2, 3, 1, 900)],
+                region_border=[(1, 2)], race=[(1, "human", "Human", 0, 0, 0, 0, 0, 0, 1, 0)], god=[], _end=6000,
+                meta={"seed": "1"})
+
+
+def self_test_041(c):
+    """The 0.41.0 checks (after use_041)."""
+    t = dict(shipped())
+    c.eq("7.1 shipped fields", [t[f[0]] for f in BATTLE_FIELDS], [80, 70, 50, 200])
+    c.eq("7.1 shipped passes", tuning_messages(t), [])
+    c.eq("7.1 bound", tuning_messages(dict(t, battle_permille=501)),
+         ["history.orders battle_permille 501 is outside 0 to 500"])
+    c.eq("7.1 at starting values: one order at its seat under a living master", order_strength(t, True, True), 200)
+    c.eq("7.1 even odds 500 -> 545", win_p(1000, 1000, 1000, multiplier(0, 0, 200), multiplier(0, 0, 0)), 545)
+    c.eq("1.2 cap", side_term(200, [200, 150]), 200)
+    c.eq("1.2 side_battle_max 0", side_term(0, [200]), 0)
+    for A, D, dv in ((1000, 1000, 1000), (987654, 123457, 1150), (0, 0, 1000)):
+        c.eq("1.3 terms 0 = unled %d" % A, win_p(A, D, dv, 1000, 1000), built_p(A, D, dv))
+        c.eq("1.3 terms 0 = led %d" % A, win_p(A, D, dv, 1900, 1700), built_p(A, D, dv, (900, 0), (700, 0)))
+    p = win_p(1000, 1000, 1000, 1200, 1000)
+    q = 500 * ONE // 1000
+    c.eq("1.4 u just below p' (x wins anyway): not decisive", decisive_of((q - 1) << 32, 1000, 1000, 1000, 0, 0, 200,
+                                                                         0, 0, 0, True), False)
+    c.eq("1.4 u at p' (in the band): decisive", decisive_of(q << 32, 1000, 1000, 1000, 0, 0, 200, 0, 0, 0, True), True)
+    qp = p * ONE // 1000
+    c.eq("1.4 u at p: x lost", chance_pm(qp << 32, p), False)
+    c.eq("1.4 y's band", decisive_of(((min(win_p(1000, 1000, 1000, 1000, 1200) * ONE // 1000, ONE)) << 32), 1000, 1000,
+                                     1000, 0, 0, 0, 0, 0, 200, False), True)
+    c.eq("1.4 loser never decisive (no term)", decisive_of(q << 32, 1000, 1000, 1000, 0, 0, 0, 0, 0, 0, True), False)
+    c.eq("3.1 war", [war_value(1, 0, "peace", 3, 5, 3), war_value(1, 0, "war_won", 3, 5, 5), war_value(1, 0, "truce", 0, 0, 3),
+                     war_value(1, 1, "peace", 3, 5, 3), war_value(2, 0, "peace", 3, 5, 3), war_value(1, 0, "battle", 3, 5, 3)],
+         [1, 2, 3, 0, 0, 0])
+    c.eq("3.4 cap exposed: the most populous unexposed",
+         new_seat_choice(11, True, [(11, 300, True), (12, 900, False), (13, 50, False)]), 12)
+    c.eq("3.4 all exposed: the built rule", new_seat_choice(11, True, [(11, 300, True), (12, 900, True)]), 11)
+    c.eq("3.4 none", new_seat_choice(0, False, []), 0)
+    c.eq("3.6 emblem at 15 refused, at 16 not", (emblem_ok(15, "A", {"A"}), emblem_ok(16, "A", {"A"})), (False, True))
+    c.eq("3.7 vacancy", [vacancy_of(k) for k in ("figure_died", "hero_slain", "exiled", "order_founded")], [0, 1, 2, 3])
+    c.eq("3.2 pins 12", len(summary_pins_041([(i, "order_founded", None) for i in range(1, 20)])), 12)
+    res = hand_res_041()
+    w = Rows(res)
+    c.eq("041 hand world passes O1 to O14", reader_problems(w), [])
+    c.eq("041 hand world invariants", violations_041(w, t), [])
+    st = dict(stats_of_tables(w))
+    c.eq("8 item 5 stats", [st[k] for k in STATS_KEYS_041[-4:]], ["1", "1", "1", "0/0/0/0/0/0"])
+    c.eq("8 item 2 fought part", fought_part(w, 1), "; fought 1, decisive 1")
+    iv = lambda e, k: next(i for i, q in enumerate(res["event_value"]) if q[0] == e and q[1] == w.val_seq[w.ev[e][3]][k])  # noqa: E731
+    c.eq("O7 war", reader_problems(Rows(corrupt(res, "event_value", iv(3, "war"), 2, 1)), True),
+         ["corrupt table 'event': row 3: order_founded e3 and its order disagree"])
+    c.eq("O8 neither decisive nor at seat", reader_problems(
+        Rows(corrupt(corrupt(res, "event_value", iv(5, "decisive"), 2, 0), "event_value", iv(5, "at_seat"), 2, 0)),
+        True), ["corrupt table 'event': row 5: order_fought e5 and its battle disagree"])
+    r2 = corrupt(res, "event_value", iv(5, "won"), 2, 0)
+    c.eq("O8 decisive without won", reader_problems(Rows(r2), True),
+         ["corrupt table 'event': row 5: order_fought e5 and its battle disagree"])
+    ip = next(i for i, q in enumerate(res["event_participant"]) if q[0] == 7 and q[2] == 4)
+    c.eq("O11 former", reader_problems(Rows(corrupt(res, "event_participant", ip, 4, 2)), True),
+         ["corrupt table 'event': row 7: order_master e7 and its figure disagree"])
+    c.eq("O11 vacancy", reader_problems(Rows(corrupt(res, "event_value", iv(7, "vacancy"), 2, 1)), True),
+         ["corrupt table 'event': row 7: order_master e7 and its figure disagree"])
+    import copy
+    r3 = copy.deepcopy(res)
+    r3["event_cause"].append((2, 3))
+    c.eq("O14 a battle before the founding", reader_problems(Rows(r3), True),
+         ["corrupt table 'event': row 2: battle e2 cites order fa1 that did not fight beside its winner"])
+    r4 = copy.deepcopy(res)
+    r4["event"][3] = (4, 1310, 1310, 22, 1, 7, 0, 50)
+    c.eq("O14 far from its seat", o14_problems(Rows(r4)),
+         ["corrupt table 'event': row 4: battle e4 cites order fa1 that did not fight beside its winner"])
+    r5 = copy.deepcopy(res)
+    r5["event"][3] = (4, 1310, 1310, 22, 1, 2, 0, 50)
+    c.eq("O14 a neighbour region", o14_problems(Rows(r5)), [])
+    c.eq("3 decisive without its battle citing", violations_041(Rows(dict(res, event_cause=[q for q in res["event_cause"]
+                                                                                          if q != (4, 3)])), t)[:1],
+         ["3: decisive e5 does not cite a battle that cites fa1"])
+    c.eq("5 strength above the sum", violations_041(Rows(corrupt(res, "event_value", iv(5, "strength"), 2, 201)), t),
+         ["5: e5 strength 201 outside its bounds"])
+    c.eq("7.3 structure 138 ruin words", TEMPLATES_041[138].count(" when "), 6)
+    c.eq("7.3 140 has {former}", "{former}" in TEMPLATES_041[140], True)
+    c.eq("vectors 041 nonempty", all(vectors_041().values()), True)
 
 
 # ---------------------------------------------------------------------------
@@ -2461,7 +3302,7 @@ def _opt(argv, name, default=None):
 
 
 def _paths(argv):
-    skip = {i + 1 for i, a in enumerate(argv) if a in ("--tuning", "--data", "--inputs")}
+    skip = {i + 1 for i, a in enumerate(argv) if a in ("--tuning", "--data", "--inputs", "--version")}
     return [a for i, a in enumerate(argv) if not a.startswith("--") and i not in skip]
 
 
@@ -2490,7 +3331,7 @@ def _check(paths, tname, root, replay):
     for path in paths:
         fr = rows_of_db(path)
         w = Rows(fr)
-        probs = reader_problems(w) + violations(w, t)
+        probs = reader_problems(w) + violations(w, t) + (violations_041(w, t) if V041 else [])
         drawn = {}
         if replay:
             dp, drawn = draw_problems(w, t)
@@ -2524,13 +3365,22 @@ def cmd_selfcheck(argv):
         res["race"] = fr["race"]
         res["meta"] = fr["meta"]
         res["_end"] = fr["_end"]
+        res["region_border"] = fr.get("region_border", [])   # FA-04a O14's neighbours (geography, not replayed)
         w = Rows(res)
-        probs = reader_problems(w) + violations(w, t)
+        probs = reader_problems(w) + violations(w, t) + (violations_041(w, t) if V041 else [])
         dp, drawn = draw_problems(w, t)
         probs += dp
         n136 = len(w.of("order_founded"))
-        print("%s %s 0.39.0 replay (%.1fs): %d problems; %s; draws %s; orders %d" % (
-            path, tname, time.time() - t0, len(probs), " ".join("%s=%s" % kv for kv in stats_of_tables(w)),
+        wo = res.get("_world")
+        if V041 and wo is not None:   # 10.1 OB4 from the records of 1.6; 6 items 7 and 8 from the replay's log
+            parts = getattr(wo, "order_parts", [])
+            sides = {(q["battle"], q["civ"]): q["won"] for q in parts}
+            ol = wo.orders.log if wo.orders is not None else []
+            print("  OB4 sides with a term %d, won %d; records %d, decisive %d; new seats %s; emblems %s" % (
+                len(sides), sum(1 for v in sides.values() if v), len(parts), sum(1 for q in parts if q["decisive"]),
+                [x[3:] for x in ol if x[1] == "new seat"], [x[2:] for x in ol if x[1] == "emblem"]))
+        print("%s %s %s replay (%.1fs): %d problems; %s; draws %s; orders %d" % (
+            path, tname, VERSION, time.time() - t0, len(probs), " ".join("%s=%s" % kv for kv in stats_of_tables(w)),
             " ".join("%s=%d" % kv for kv in sorted(drawn.items())), n136))
         for p in probs[:20]:
             print("  problem: %s" % p)
@@ -2638,6 +3488,12 @@ def main(argv):
         print(__doc__)
         return 2
     cmd, rest = argv[0], argv[1:]
+    if _opt(rest, "--version") == "0.41.0" or cmd in ("golden-041", "vectors-041", "root-041"):
+        use_041()
+    elif cmd == "check-world" and _paths(rest) and _opt(rest, "--version") is None:
+        gv = rows_of_db(_paths(rest)[0])["meta"].get("generator_version", "")
+        if tuple(int(x) for x in gv.split(".")) >= (0, 41, 0):
+            use_041()
     if cmd == "self-test":
         return self_test()
     if cmd == "fixtures":
@@ -2653,6 +3509,23 @@ def main(argv):
         return 0
     if cmd == "golden":
         return cmd_golden(rest)
+    if cmd == "golden-041":
+        path = rest[0] if rest and not rest[0].startswith("--") else GOLDEN_041
+        text = golden_text_041(_opt(rest, "--inputs"), _opt(rest, "--data"))
+        if path == "-":
+            sys.stdout.write(text)
+        else:
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(text)
+            print("wrote %s" % path)
+        return 0
+    if cmd == "vectors-041":
+        for ln in vectors_041()[rest[0]]:
+            print(ln)
+        return 0
+    if cmd == "root-041":
+        print(write_root_041(rest[0], rest[1]))
+        return 0
     if cmd == "vectors":
         for ln in vectors()[rest[0]]:
             print(ln)

@@ -701,6 +701,9 @@ inline void check_invariants_06(const Tables& t, const eng::HistoryInputs& in, s
                 } else if (x.kind(c) == 100 || x.kind(c) == 101 || x.kind(c) == 111) {
                     // P5-11 7.2, 12.1: a battle of a led force may also cite the artifact_made of its sword, and any
                     // battle a divine_bless or divine_curse in force for its side (13 item 8)
+                } else if (x.kind(c) == 136 || x.kind(c) == 139) {
+                    // FA-04a 1.5, 11: a battle also cites the service events (order_founded, order_bereft) of the
+                    // orders that fought beside its winner (checked by FA-04a's O14)
                 } else {
                     cs.push_back(c);
                 }
