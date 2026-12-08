@@ -291,6 +291,7 @@ if(UNMAPPED_BUILD_TESTS)
         tests/species_test.cpp
         tests/pick_test.cpp
         tests/species_v9_test.cpp
+        tests/vegetation_lods_test.cpp
         tests/corruption_test.cpp
         tests/credits_test.cpp
         tests/perf_test.cpp

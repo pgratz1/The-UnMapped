@@ -1471,7 +1471,7 @@ page = "https://sketchfab.com/3d-models/five-birch-trees-pack-lowpoly-lods-08fe5
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 7.2579
-tris = [5319, 617, 6, 6]
+tris = [5319, 1500, 6, 6]
 prep_version = 2
 crown_rgb = [0.20000, 0.30000, 0.15000]
 bark_rgb = [0.55247, 0.51871, 0.41809]
@@ -1506,8 +1506,8 @@ sha256 = "65b6ee6d205265f750259f7efde4004a02c78db943f29db629197270bda116a4"
 [[asset.file]]
 role = "model"
 file = "lp_dead_birch_2.glb"
-bytes = 263780
-sha256 = "dcc45f217ade8de4b455486cafa547eb3ff0f2a0355129fdf1092f9de5e4c6be"
+bytes = 316016
+sha256 = "149bd897e2f7c9f6bb4c958800fe71d64350e33d64eba3345b2af978eabec075"
 [[asset.file]]
 role = "impostor_colour"
 file = "lp_dead_birch_2_impostor_colour_512.jpg"
@@ -1535,7 +1535,7 @@ page = "https://sketchfab.com/3d-models/realistic-fir-trees-pack-lods-gameready-
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 6.6471
-tris = [3839, 542, 6, 6]
+tris = [3839, 1499, 6, 6]
 prep_version = 2
 crown_rgb = [0.20000, 0.30000, 0.15000]
 bark_rgb = [0.05015, 0.02857, 0.00900]
@@ -1574,8 +1574,8 @@ sha256 = "144ef17f6f73c6706ea32f4256e7398b8e3a00dd7415d444374327015d5603e0"
 [[asset.file]]
 role = "model"
 file = "lp_dead_fir_1.glb"
-bytes = 192248
-sha256 = "8fe159708957fd6e51a6e35960903904993e14752af191664eedf8c2d1bef4d5"
+bytes = 244668
+sha256 = "80753fade2ad3a560e6d6dca8d990d39cea808128cf7611117ca04e532d37da8"
 [[asset.file]]
 role = "bark_colour"
 file = "lp_dead_fir_1_bark_colour_1k.jpg"
@@ -4456,8 +4456,8 @@ sha256 = "af30f75a96b2885f1ab863232b1132e29d746bc125c1495f86c6e00b42fdd573"
 [[asset.file]]
 role = "model"
 file = "qd_dead_blighted_1.glb"
-bytes = 630796
-sha256 = "a8249e75092ebef8e654e32988fd27307c09e506d5203b5785364f74eac6343a"
+bytes = 615608
+sha256 = "1277392ce1e84a06df679357156053a628b549795c1c69b90b2c336ac8c0d807"
 [[asset.file]]
 role = "bark_colour"
 file = "qd_dead_blighted_1_bark_colour_2k.jpg"
@@ -4507,7 +4507,7 @@ page = "https://sketchfab.com/3d-models/dead-trees-demo-9bdd36641ef541adb51f0d01
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 1.6258
-tris = [8000, 1482, 6, 6]
+tris = [8000, 1499, 6, 6]
 prep_version = 2
 crown_rgb = [0.20000, 0.30000, 0.15000]
 bark_rgb = [0.20365, 0.19688, 0.16998]
@@ -4546,8 +4546,8 @@ sha256 = "af30f75a96b2885f1ab863232b1132e29d746bc125c1495f86c6e00b42fdd573"
 [[asset.file]]
 role = "model"
 file = "qd_dead_blighted_2.glb"
-bytes = 647400
-sha256 = "77b0baa64efbfff3863daba19f5d91e9e6c4b5768dab03fce21ace426e1fcef1"
+bytes = 641744
+sha256 = "21a9278e6091b0d1eff35c790d9e81dc5ccc24773d0245179325a7a1744f5b18"
 [[asset.file]]
 role = "impostor_colour"
 file = "qd_dead_blighted_2_impostor_colour_512.jpg"
@@ -4575,7 +4575,7 @@ page = "https://sketchfab.com/3d-models/dead-trees-demo-9bdd36641ef541adb51f0d01
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 2.5215
-tris = [8000, 1492, 6, 6]
+tris = [8000, 1500, 6, 6]
 prep_version = 2
 crown_rgb = [0.20000, 0.30000, 0.15000]
 bark_rgb = [0.20365, 0.19688, 0.16998]
@@ -4614,8 +4614,8 @@ sha256 = "af30f75a96b2885f1ab863232b1132e29d746bc125c1495f86c6e00b42fdd573"
 [[asset.file]]
 role = "model"
 file = "qd_dead_natural_1.glb"
-bytes = 602528
-sha256 = "d3c320e22cbef08980fad18e13c9642f0f7a1281bd144824840cdeeaa6594937"
+bytes = 583492
+sha256 = "640cc45d86966ed1b82499edbc5be2f7bf908899182d69e14e6faf646fe82b59"
 [[asset.file]]
 role = "bark_colour"
 file = "qd_dead_natural_1_bark_colour_2k.jpg"
@@ -4665,7 +4665,7 @@ page = "https://sketchfab.com/3d-models/dead-trees-demo-9bdd36641ef541adb51f0d01
 licence = "CC-BY-4.0"
 fetched = "2026-11-29"
 height_m = 1.7917
-tris = [8000, 1465, 6, 6]
+tris = [8000, 1499, 6, 6]
 prep_version = 2
 crown_rgb = [0.20000, 0.30000, 0.15000]
 bark_rgb = [0.20365, 0.19688, 0.16998]
@@ -4704,8 +4704,8 @@ sha256 = "af30f75a96b2885f1ab863232b1132e29d746bc125c1495f86c6e00b42fdd573"
 [[asset.file]]
 role = "model"
 file = "qd_dead_natural_2.glb"
-bytes = 589484
-sha256 = "526da279c6325214c7d3e70f259ba82c743de49cc50c20ec18cd91e85d61f5c5"
+bytes = 573704
+sha256 = "e05748c4dac77a3f89704695dab95b42a05d79857d08274432815f1fc2fb2ca1"
 [[asset.file]]
 role = "impostor_colour"
 file = "qd_dead_natural_2_impostor_colour_512.jpg"
