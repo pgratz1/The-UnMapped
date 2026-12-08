@@ -762,7 +762,9 @@ void TerrainPreview::near_free_nodes(int q) {
     }
 }
 
-bool TerrainPreview::near_settled() const { return (!near_ || near_->settled()) && node_ops_.empty() && prewarm_root_ == nullptr; }
+bool TerrainPreview::near_settled() const {
+    return (!near_ || near_->settled()) && node_ops_.empty() && prewarm_root_ == nullptr && crags_settled();
+}
 
 void TerrainPreview::prewarm_open() {
     prewarm_close();

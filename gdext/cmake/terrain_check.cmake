@@ -321,6 +321,14 @@ if(NOT CMAKE_MATCH_1 STREQUAL _crags_06 OR _crags_06 STREQUAL "")
     message(FATAL_ERROR "terrain check: T142 the crag list differs at relief 0.4 ('${CMAKE_MATCH_1}') and 0.6 ('${_crags_06}')")
 endif()
 message("---- T142 the crag list is the same at relief 0.4 and 0.6 (${_crags_06})")
+# V3D-13 13b round 2 (spec 5.0a): the water's bytes are the same with placed rock on and off (--no-crags).
+water_check("512 world, rock relief without placed rock, --relief 0.4 (T139, --no-crags)" w512 ${_expect} --relief 0.4 --no-trees --textures generated
+    --no-crags)
+string(REGEX MATCH "UNMAPPED-TERRAIN-CHECK: water hash ([0-9a-f]+)" _m "${STEP_OUTPUT}")
+if(NOT CMAKE_MATCH_1 STREQUAL _rock_water OR _rock_water STREQUAL "")
+    message(FATAL_ERROR "terrain check: T139 the water's bytes differ with placed rock on ('${_rock_water}') and off ('${CMAKE_MATCH_1}')")
+endif()
+message("---- T139 the water's meshes, sea texture and stones are byte-identical with placed rock on and off (${_rock_water})")
 water_check("512 world, --look-v3d12 mountains, --relief 0.4 (T139, T143)" w512 ${_expect} --relief 0.4 --no-trees --textures generated
     --look-v3d12 mountains)
 string(REGEX MATCH "UNMAPPED-TERRAIN-CHECK: water hash ([0-9a-f]+)" _m "${STEP_OUTPUT}")

@@ -1,6 +1,7 @@
-// V3D-13 part 13b: placed rock (spec docs/specs/v3d-13-mountains.md 5.0 to
-// 5.3, 6 and 8.1: the 13b parts of U205 to U207 and U209) on a hand-made
-// alpine ridge of 512 cells.
+// V3D-13 part 13b: placed rock (spec docs/specs/v3d-13-mountains.md 5.0,
+// 5.0a (r6), 5.3, 6 and 8.1: the 13b parts of U205 to U207 and U209, and
+// U213 to U215 of r6: the geology field, coverage and burstiness, the
+// triangle cap) on a hand-made alpine ridge of 512 cells.
 #include <doctest/doctest.h>
 
 #include <algorithm>
@@ -47,12 +48,12 @@ struct World {
         cells.snow.assign(t, 0);
         cells.rock_variant.assign(t, 11);
         cells.snow_line.assign(t, 0);
-        // An alpine ridge along x = 384 (up to 1,200 m, alpine within 24 cells, heath to 60).
+        // An alpine ridge along x = 384 (up to 1,850 m, 37 deg drawn at k 0.4, alpine within 24 cells, heath to 60).
         for (int y = 0; y < N; ++y) {
             for (int x = 0; x < N; ++x) {
                 const int d = std::abs(x - 384);
                 if (d < 60) {
-                    e[at(x, y)] = static_cast<std::int16_t>(500 + (60 - d) * 190);
+                    e[at(x, y)] = static_cast<std::int16_t>(500 + (60 - d) * 300);
                     cells.type[at(x, y)] = d < 24 ? 9 : 7;
                 }
             }
@@ -118,6 +119,7 @@ std::uint64_t mesh_hash(const CragMesh& m) {
 TEST_CASE("U206 prototypes: caps, closed, no slivers, in the unit box, joints and occlusion") {
     std::set<std::uint64_t> hashes;
     for (int p = 0; p < CRAG_PROTOS; ++p) {
+        const int fam = crag_proto_family(p);
         for (int lod = 0; lod < CRAG_LODS; ++lod) {
             const CragMesh m = build_crag_mesh(42, p, lod);
             CAPTURE(p);
@@ -128,7 +130,6 @@ TEST_CASE("U206 prototypes: caps, closed, no slivers, in the unit box, joints an
             if (lod < 2) {
                 hashes.insert(mesh_hash(m));
             }
-            // In the unit box, no sliver.
             std::size_t slivers = 0, outside = 0;
             for (std::size_t t = 0; t < m.triangles(); ++t) {
                 std::array<std::array<float, 3>, 3> v{};
@@ -136,7 +137,7 @@ TEST_CASE("U206 prototypes: caps, closed, no slivers, in the unit box, joints an
                     for (std::size_t c = 0; c < 3; ++c) {
                         v[k][c] = m.positions[9 * t + 3 * k + c];
                     }
-                    // LOD 0's fan pushes a face's centre out by up to 3.5 % of its part.
+                    // LOD 0's fan pushes a face's centre out by up to 3 % of its part.
                     const float tol = lod == 0 ? 0.03f : 0.0001f;
                     outside += (v[k][0] < -0.5f - tol || v[k][0] > 0.5f + tol || v[k][1] < -tol || v[k][1] > 1.0f + tol ||
                                 v[k][2] < -0.5f - tol || v[k][2] > 0.5f + tol)
@@ -169,28 +170,42 @@ TEST_CASE("U206 prototypes: caps, closed, no slivers, in the unit box, joints an
             for (const auto& [e, c] : edges) {
                 open += c % 2 != 0 ? 1u : 0u;
             }
-            // Fan centres and T-junctions where a clip runs through another face's edge
-            // may leave a few unmatched edges; a hole would leave many.
             CHECK(open <= m.triangles() / 10 + 2);
-            // Occlusion in [0, 1]; the jointed prototypes have dark creases.
             float lo = 1.0f;
             for (const float a : m.ao) {
                 CHECK(a >= 0.0f);
                 CHECK(a <= 1.0f);
                 lo = std::min(lo, a);
             }
-            if (lod < 2 && crag_proto_class(p) == CRAG_LARGE) {
+            // The jointed family has dark creases; the rounded one is smooth (normals not all axis-aligned faces).
+            if (lod < 2 && fam == FAM_A) {
                 CHECK(lo < 0.45f);
             }
         }
-        if (crag_proto_class(p) == CRAG_LARGE) {
+        if (fam == FAM_A) {
             CHECK(crag_mesh_parts(42, p) >= 3);  // a seam and a joint at least
+        } else if (fam == FAM_C) {
+            CHECK(crag_mesh_parts(42, p) >= 2);  // few joints
+            CHECK(crag_mesh_parts(42, p) <= 4);
+        } else if (fam == FAM_B) {
+            CHECK(crag_mesh_parts(42, p) == 1);
+            // Smooth: the normals at a shared position agree.
+            const CragMesh m = build_crag_mesh(42, p, 0);
+            CHECK(m.triangles() == 320);
+            std::size_t flat = 0;
+            for (std::size_t t = 0; t < m.triangles(); ++t) {
+                const float* n0 = &m.normals[9 * t];
+                const float* n1 = &m.normals[9 * t + 3];
+                flat += (n0[0] == n1[0] && n0[1] == n1[1] && n0[2] == n1[2]) ? 1u : 0u;
+            }
+            CHECK(flat < m.triangles() / 4);
         }
     }
     CHECK(hashes.size() == 2 * CRAG_PROTOS);  // every prototype its own
-    // Another seed, other shapes.
     CHECK(mesh_hash(build_crag_mesh(43, 0, 1)) != mesh_hash(build_crag_mesh(42, 0, 1)));
-    MESSAGE("U206 LOD 0 triangles of prototype 0: ", build_crag_mesh(42, 0, 0).triangles(), ", LOD 1 ", build_crag_mesh(42, 0, 1).triangles());
+    MESSAGE("U206 LOD 0 triangles A ", build_crag_mesh(42, 0, 0).triangles(), ", B ", build_crag_mesh(42, 4, 0).triangles(), ", C ",
+            build_crag_mesh(42, 7, 0).triangles(), ", D ", build_crag_mesh(42, 10, 0).triangles(), ", E ",
+            build_crag_mesh(42, 12, 0).triangles());
 }
 
 TEST_CASE("U205 placement: thread count and order free, rock only, k-free XZ, density") {
@@ -205,27 +220,28 @@ TEST_CASE("U205 placement: thread count and order free, rock only, k-free XZ, de
     REQUIRE(a.pieces.size() == b.pieces.size());
     CHECK(std::memcmp(a.pieces.data(), b.pieces.data(), a.pieces.size() * sizeof(CragPiece)) == 0);
     CHECK(a.chunk_first == b.chunk_first);
-    MESSAGE("U205 crags ", a.crags, ", boulder clusters ", a.boulders, ", large ", a.by_class[0], ", medium ", a.by_class[1]);
-    CHECK(a.crags > 0);
-    CHECK(a.boulders > 0);
-    // Rows in reverse give the same pieces.
-    std::vector<CragPiece> fwd = place_grid_rows(s.in, 0, 0, 1000);
+    MESSAGE("U205 ", crag_status_text(a, 0));
+    for (int f = 0; f < CRAG_FAMILIES; ++f) {
+        CAPTURE(f);
+        CHECK(a.by_family[static_cast<std::size_t>(f)] > 0);
+    }
+    // Rows in reverse give the same pieces (the C grid).
+    std::vector<CragPiece> fwd = place_grid_rows(s.in, FAM_C, 0, 1000);
     std::vector<CragPiece> rev;
-    for (std::int64_t r = 800; r >= 0; --r) {
-        auto row = place_grid_rows(s.in, 0, r, r + 1);
+    for (std::int64_t r = 400; r >= 0; --r) {
+        auto row = place_grid_rows(s.in, FAM_C, r, r + 1);
         rev.insert(rev.begin(), row.begin(), row.end());
     }
     REQUIRE(fwd.size() == rev.size());
     CHECK(std::memcmp(fwd.data(), rev.data(), fwd.size() * sizeof(CragPiece)) == 0);
-    // Every piece on rock ground with w > 0 at its centre; none below the ground at its corners.
+    // Every piece on rock ground at its centre; none above the ground at its corners; sizes by family.
     std::size_t bad = 0, floating = 0;
-    const float origin = -8.0f * N;
+    std::array<float, CRAG_FAMILIES> big{};
     for (const CragPiece& p : a.pieces) {
-        const int xf = std::clamp(static_cast<int>(std::lround((p.fx - origin) / 8.0f)), 0, s.plan.v - 1);
-        const int zf = std::clamp(static_cast<int>(std::lround((p.fz - origin) / 8.0f)), 0, s.plan.v - 1);
-        (void)xf;
-        (void)zf;
         bad += crag_ground_w(s.in, p.fx, p.fz) <= 0 ? 1u : 0u;
+        if (p.spare == 1) {
+            continue;  // a tor's upper block stands on the block below
+        }
         for (const float sx : {-0.5f, 0.5f}) {
             for (const float sz : {-0.5f, 0.5f}) {
                 const float X = p.origin[0] + p.basis[0] * sx + p.basis[6] * sz;
@@ -234,33 +250,163 @@ TEST_CASE("U205 placement: thread count and order free, rock only, k-free XZ, de
                 floating += Y > ground_drawn(s.field, X, Z) - 0.05f ? 1u : 0u;
             }
         }
-        CHECK(p.size <= 22.5f);
+        big[p.family] = std::max(big[p.family], p.size);
+        CHECK(p.cls == (p.size >= CRAG_FAR_MIN_M ? CRAG_LARGE : CRAG_MEDIUM));
     }
     CHECK(bad == 0);
     CHECK(floating == 0);
-    // The list's XZ, kind and prototype at relief 1 equal those at 0.4 for the crags (boulders read 13a's drawn parts).
+    CHECK(big[FAM_A] <= 9.01f * 1.1f);
+    CHECK(big[FAM_B] <= 15.0f * 1.16f);
+    CHECK(big[FAM_C] <= 60.01f);
+    CHECK(big[FAM_C] >= 20.0f);
+    CHECK(big[FAM_D] <= 6.01f);
+    CHECK(big[FAM_E] <= 7.0f * 1.16f);
+    // A, B, C and D at relief 1 equal those at 0.4 (XZ, prototype, width); E reads 13a's drawn parts.
     const Scene& s1 = scene(1.0f);
-    const std::vector<CragPiece> c04 = place_grid_rows(s.in, 0, 0, 1000);
-    const std::vector<CragPiece> c10 = place_grid_rows(s1.in, 0, 0, 1000);
-    REQUIRE(c04.size() == c10.size());
-    std::size_t differ = 0;
-    for (std::size_t i = 0; i < c04.size(); ++i) {
-        differ += (c04[i].fx != c10[i].fx || c04[i].fz != c10[i].fz || c04[i].proto != c10[i].proto || c04[i].hu != c10[i].hu) ? 1u : 0u;
+    for (int kind = 0; kind < 4; ++kind) {
+        CAPTURE(kind);
+        const std::vector<CragPiece> c04 = place_grid_rows(s.in, kind, 0, 2000);
+        const std::vector<CragPiece> c10 = place_grid_rows(s1.in, kind, 0, 2000);
+        REQUIRE(c04.size() == c10.size());
+        std::size_t differ = 0;
+        for (std::size_t i = 0; i < c04.size(); ++i) {
+            differ += (c04[i].fx != c10[i].fx || c04[i].fz != c10[i].fz || c04[i].proto != c10[i].proto || c04[i].hu != c10[i].hu) ? 1u : 0u;
+        }
+        CHECK(differ == 0);
     }
-    CHECK(differ == 0);
     // Density off: nothing.
     CragInputs none = s.in;
     none.density_pm = 0;
-    CHECK(place_grid_rows(none, 0, 0, 1000).empty());
-    // Small pieces: a pure function of the region.
-    const auto sm1 = place_small(s.in, -1000.0f, -500.0f, -800.0f, -300.0f);
-    const auto sm2 = place_small(s.in, -1000.0f, -500.0f, -800.0f, -300.0f);
+    CHECK(place_grid_rows(none, FAM_C, 0, 1000).empty());
+    // Small pieces: a pure function of the region, all small and near only.
+    const auto sm1 = place_small(s.in, -1000.0f, -2000.0f, 2400.0f, 2000.0f);
+    const auto sm2 = place_small(s.in, -1000.0f, -2000.0f, 2400.0f, 2000.0f);
     REQUIRE(sm1.size() == sm2.size());
+    CHECK(!sm1.empty());
     CHECK(std::memcmp(sm1.data(), sm2.data(), sm1.size() * sizeof(CragPiece)) == 0);
-    // Coverage of the steep rock.
-    const CragCoverage cov = crag_coverage(s.in, a);
-    MESSAGE("U205 ", crag_coverage_text(cov));
-    CHECK(cov.points + cov.mid_points > 0);
+    for (const CragPiece& p : sm1) {
+        CHECK(p.cls == CRAG_SMALL);
+        CHECK(crag_end(p.size) <= SMALL_END + 0.01f);
+    }
+}
+
+TEST_CASE("U213 geology field: keyed, district and pocket sizes, every character, rare A blobs") {
+    // Pure function of seed and place.
+    for (const float X : {-3000.0f, 17.5f, 2900.25f}) {
+        const Geology g1 = crag_geology(42, X, 1234.0f);
+        const Geology g2 = crag_geology(42, X, 1234.0f);
+        CHECK(g1.district == g2.district);
+        CHECK(g1.pocket == g2.pocket);
+        CHECK(g1.character == g2.character);
+        CHECK(g1.local == g2.local);
+        CHECK(g1.density == g2.density);
+        CHECK(g1.w == g2.w);
+    }
+    // Over 8 x 8 km sampled every 20 m: districts and pockets by count, characters, blobs.
+    std::set<std::uint32_t> districts, pockets;
+    std::array<std::size_t, GEO_CHARACTERS> chars{};
+    std::size_t blob = 0, total = 0, differ_seed = 0;
+    std::map<std::uint32_t, std::set<int>> factors;  // per district, the distinct pocket densities (x 100)
+    for (float Z = -4000.0f; Z < 4000.0f; Z += 20.0f) {
+        for (float X = -4000.0f; X < 4000.0f; X += 20.0f) {
+            const Geology g = crag_geology(42, X, Z);
+            districts.insert(g.district);
+            pockets.insert(g.pocket);
+            ++chars[static_cast<std::size_t>(g.character)];
+            blob += g.blob ? 1u : 0u;
+            ++total;
+            factors[g.district].insert(static_cast<int>(std::lround(g.density * 100.0f)));
+            differ_seed += crag_geology(43, X, Z).character != g.character ? 1u : 0u;
+            if (g.blob) {
+                CHECK(g.w[FAM_A] == 1.0f);
+            } else {
+                CHECK(g.w[FAM_A] == 0.0f);
+            }
+        }
+    }
+    const double area = 8000.0 * 8000.0;
+    const double d_district = std::sqrt(area / static_cast<double>(districts.size()));
+    const double d_pocket = std::sqrt(area / static_cast<double>(pockets.size()));
+    MESSAGE("U213 districts ", districts.size(), " (", d_district, " m), pockets ", pockets.size(), " (", d_pocket, " m), blob share ",
+            static_cast<double>(blob) / static_cast<double>(total));
+    CHECK(d_district >= 300.0);
+    CHECK(d_district <= 1200.0);
+    CHECK(d_pocket >= 40.0);
+    CHECK(d_pocket <= 150.0);
+    for (std::size_t c = 0; c < chars.size(); ++c) {
+        CAPTURE(c);
+        CHECK(chars[c] > 0);
+    }
+    CHECK(blob > 0);
+    CHECK(blob * 100 < total * 4);  // A is rare: under 4 % of the ground
+    CHECK(differ_seed > total / 2);
+    // Inside a district the density is bursty: most districts hold at least three pocket densities.
+    std::size_t bursty = 0;
+    for (const auto& [d, f] : factors) {
+        bursty += f.size() >= 3 ? 1u : 0u;
+    }
+    CHECK(bursty * 10 >= factors.size() * 7);
+}
+
+TEST_CASE("U214 coverage and burstiness on the alpine ridge") {
+    const Scene& s = scene(0.4f);
+    const CragSet set = place_crags(s.in);
+    const CragCoverage cov = crag_coverage(s.in, set);
+    MESSAGE("U214 ", crag_coverage_text(cov));
+    REQUIRE(cov.points > 10000);
+    CHECK(cov.steep_pm() >= 150);
+    CHECK(cov.steep_pm() <= 500);
+    CHECK(cov.mid_pm() <= cov.steep_pm());
+    // Districts differ: the spread from p10 to p90 is wide, and some district is near bare.
+    REQUIRE(cov.districts >= 8);
+    CHECK(cov.district_pm[0] <= 120);
+    CHECK(cov.district_pm[2] - cov.district_pm[0] >= 250);
+    // 200 m tiles: the coverage varies (bursty, not an even scatter).
+    REQUIRE(cov.tiles >= 50);
+    CHECK(cov.tile_sd_pm >= 120);
+    // Every family covers something.
+    for (std::size_t f = 0; f < CRAG_FAMILIES; ++f) {
+        CAPTURE(f);
+        CHECK(cov.by_family[f] > 0);
+    }
+}
+
+TEST_CASE("U215 triangle cap: the pieces drawn around a point of the ridge") {
+    const Scene& s = scene(0.4f);
+    const CragSet set = place_crags(s.in);
+    std::array<std::array<std::size_t, CRAG_LODS>, CRAG_PROTOS> tris{};
+    for (int p = 0; p < CRAG_PROTOS; ++p) {
+        for (int lod = 0; lod < CRAG_LODS; ++lod) {
+            tris[static_cast<std::size_t>(p)][static_cast<std::size_t>(lod)] = build_crag_mesh(42, p, lod).triangles();
+        }
+    }
+    // At five points along the ridge's east flank, the triangles of every piece in range (LOD 0 to 130 m,
+    // LOD 1 to its end or 600 m, the far hull to 4,000 m), small pieces included, before culling.
+    std::size_t worst = 0;
+    for (const float Z : {-3000.0f, -1500.0f, 0.0f, 1500.0f, 3000.0f}) {
+        const float X = -8.0f * N + 16.0f * 400.0f;
+        std::size_t t = 0;
+        const auto count = [&](const CragPiece& p) {
+            const float d = std::sqrt((p.fx - X) * (p.fx - X) + (p.fz - Z) * (p.fz - Z));
+            if (d > crag_end(p.size)) {
+                return;
+            }
+            const int lod = d < CRAG_LOD0_END ? 0 : d < CRAG_LOD1_END ? 1 : 2;
+            if (lod == 2 && (p.cls != CRAG_LARGE || d > CRAG_FAR_END_VR)) {
+                return;
+            }
+            t += tris[p.proto][static_cast<std::size_t>(lod)];
+        };
+        for (const CragPiece& p : set.pieces) {
+            count(p);
+        }
+        for (const CragPiece& p : place_small(s.in, X - 200.0f, Z - 200.0f, X + 200.0f, Z + 200.0f)) {
+            count(p);
+        }
+        worst = std::max(worst, t);
+    }
+    MESSAGE("U215 most rock triangles in range at a ridge point: ", worst);
+    CHECK(worst <= 650000);
 }
 
 TEST_CASE("U207 give way: footprints in the rock exclusion") {
@@ -311,16 +457,25 @@ TEST_CASE("U209 13b options, refusals and texts") {
     CHECK_FALSE(parse_crag_far_end("1199").has_value());
     CHECK(crag_far_end_refusal("7000") == "--crag-far-end 7000: a whole number from 1200 to 6000");
     CragSet s;
-    s.crags = 3;
-    s.boulders = 2;
-    s.by_class = {7, 4, 0};
+    s.pieces.resize(11);
+    s.by_family = {1, 2, 3, 4, 1};
+    s.by_class = {3, 8, 0};
     s.place_ms = 1.24;
-    CHECK(crag_status_text(s, 5) == "rock: 3 crags, 2 boulder clusters; 7 large, 4 medium pieces, small near only; 5 far tiles; placed in 1.2 ms");
+    CHECK(crag_status_text(s, 5) == "rock: 11 pieces (A 1, B 2, C 3, D 4, E 1); 3 large, 8 medium, small near only; 5 far tiles; placed in 1.2 ms");
     CragCoverage c;
     c.points = 10;
     c.covered = 7;
+    c.by_family = {1, 2, 3, 1, 0};
     c.mid_points = 4;
     c.mid_covered = 1;
-    CHECK(crag_coverage_text(c) == "rock coverage: steep 700 permille of 10 points, 20 to 30 deg 250 permille of 4 points");
+    c.off_points = 5;
+    c.off_covered = 1;
+    c.districts = 3;
+    c.district_pm = {0, 400, 800, 900};
+    c.tiles = 12;
+    c.tile_sd_pm = 210;
+    CHECK(crag_coverage_text(c) ==
+          "rock coverage: steep 700 permille of 10 points (A 100 B 200 C 300 D 100 E 0), 20 to 30 deg 250 permille, off rk 200 permille; "
+          "3 districts p10 0 p50 400 p90 800 max 900 permille; 12 tiles of 200 m sd 210 permille");
     CHECK(std::string(CRAGS_OFF_STATUS) == "rock: off");
 }

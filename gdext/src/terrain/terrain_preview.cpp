@@ -1673,6 +1673,7 @@ bool TerrainPreview::make_terrain() {
     data->call("import_images", images, godot::Vector3(origin, 0.0f, origin), 0.0f, 1.0f);  // V3, V4
     import_end_usec_ = now_usec();
     timings_.import = import_end_usec_ - t0;
+    crags_keep_maps();  // V3D-13 13b: placed rock reads the colour and control maps after the import
     if (scene_.detail_spacing != 0 && check_dir_.is_empty()) {
         // V3D-06 13.1 step 5: the images are not needed after the import (the
         // check keeps them to compare). V3D-08 4.2: the ground cover reads

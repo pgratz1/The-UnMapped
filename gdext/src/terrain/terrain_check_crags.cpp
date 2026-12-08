@@ -57,7 +57,7 @@ void run_crag_checks(TerrainPreview& preview, const TerrainCheckOptions& options
     }
     const terrain::CragInputs& in = *preview.crag_inputs();
     // T143: the status lines.
-    c.check(status.find("rock: " + num(set->crags) + " crags, " + num(set->boulders) + " boulder clusters") >= 0 &&
+    c.check(status.find("rock: " + num(set->pieces.size()) + " pieces (A " + num(set->by_family[0]) + ", B ") >= 0 &&
                 status.find("rock coverage: steep ") >= 0,
             "T143 the status holds the placed rock's count and coverage lines");
     // T140: the list against the check's own, on one thread.
@@ -69,7 +69,7 @@ void run_crag_checks(TerrainPreview& preview, const TerrainCheckOptions& options
     c.check(same, "T140 the placed rock list (" + num(set->pieces.size()) + " pieces) equals the check's own on one thread");
     c.check(!set->pieces.empty(), "T140 the world has placed rock");
     // Every crag piece's centre and corners on rock ground (w > 0, which holds the water gap and the pad factor);
-    // every piece's base corners below the drawn ground.
+    // every piece's base corners below the drawn ground (a tor's upper block excepted).
     const float origin = set->origin;
     std::uint64_t off_rock = 0, floating = 0, checked = 0;
     for (std::size_t i = 0; i < set->pieces.size(); i += 7) {
@@ -86,7 +86,7 @@ void run_crag_checks(TerrainPreview& preview, const TerrainCheckOptions& options
                 if (terrain::crag_ground_w(in, X, Z) <= 0) {
                     ++off_rock;
                 }
-                if (Y > terrain::ground_drawn(scene.field, X, Z) - 0.02f) {
+                if (p.spare != 1 && Y > terrain::ground_drawn(scene.field, X, Z) - 0.02f) {  // a tor's top stands on its base
                     ++floating;
                 }
             }
