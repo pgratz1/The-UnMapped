@@ -5909,6 +5909,118 @@ void check_orders(Checker& check, ViewerScreen& screen, const ViewerCheckOptions
         }
     }
 
+    // O5 (FA-04a 14.4): the first battle citing an order's service event (a
+    // 136, or a 139 that took the order into exile): the battle's detail
+    // lists it as a cause link; following that link selects the service
+    // event, whose sentence links the order; following that selects the
+    // order on the Factions tab with its events. And the first order_fought
+    // with decisive 1, when the world has one: listed among its order's
+    // events, its detail carrying decisive = 1.
+    {
+        model->set_year(end);
+        model->clear_selection();
+        const auto* founded = kind_of("order_founded");
+        const auto* bereft = kind_of("order_bereft");
+        const auto* fought = kind_of("order_fought");
+        std::vector<int64_t> battle_kinds;
+        for (const char* key : {"battle", "battle_at_pass", "allied_battle", "battle_led"}) {
+            if (const auto* k = kind_of(key)) {
+                battle_kinds.push_back(k->id);
+            }
+        }
+        int64_t battle = 0, service = 0;
+        for (const auto& e : v.events()) {
+            if (battle != 0 || std::find(battle_kinds.begin(), battle_kinds.end(), e.row.kind) == battle_kinds.end()) {
+                continue;
+            }
+            for (const int64_t c : e.causes) {
+                const auto* ce = v.event(c);
+                if (service == 0 && ce != nullptr &&
+                    ((founded != nullptr && ce->row.kind == founded->id) ||
+                     (bereft != nullptr && ce->row.kind == bereft->id))) {
+                    battle = e.row.id;
+                    service = c;
+                }
+            }
+        }
+        // Follows `link`, then returns the order selected on the Factions
+        // tab (0 none) and its listed events.
+        const auto follow_order = [&](int64_t o, std::vector<int64_t>& events) -> bool {
+            screen.entity_tabs()->set_current_tab(0);
+            screen.entity_tabs()->emit_signal("tab_changed", 0);
+            const bool followed = model->follow_link("fa" + num(o));
+            const godot::Dictionary sel = model->get_selection();
+            events = ids_of();
+            return followed && int64_t(sel.get("entity_type", 0)) == 7 && int64_t(sel.get("entity_id", 0)) == o &&
+                   screen.entity_tabs()->get_current_tab() == 4;
+        };
+        if (battle == 0) {
+            check.expect(!options.expect_order_battle, godot::String("O5 a battle citing an order: none") +
+                                                           (options.expect_order_battle ? " (--expect-order-battle)" : ""));
+        } else {
+            const int64_t o = event_role(v, service, "order");
+            const godot::Dictionary d = model->get_event_detail(battle);
+            const godot::Array causes = d.get("causes", godot::Array());
+            bool listed = false;
+            for (int64_t i = 0; i < causes.size(); ++i) {
+                listed = listed || godot::String(godot::Dictionary(causes[i])["target"]) == "e" + num(service);
+            }
+            model->select_event(battle);
+            const bool to_service = model->follow_link("e" + num(service)) &&
+                                    int64_t(model->get_selection().get("event", 0)) == service;
+            const godot::Dictionary sd = model->get_event_detail(service);
+            const godot::Array links = godot::Dictionary(sd.get("sentence", godot::Dictionary())).get("links", godot::Array());
+            bool links_order = false;
+            for (int64_t j = 0; j < links.size(); ++j) {
+                links_order = links_order || godot::String(godot::Dictionary(links[j])["target"]) == "fa" + num(o);
+            }
+            std::vector<int64_t> events;
+            const bool selected = links_order && follow_order(o, events);
+            const bool has_service = std::find(events.begin(), events.end(), service) != events.end();
+            check.expect(listed && to_service && selected && has_service,
+                         "O5 battle e" + num(battle) + " (" + num(v.event(battle)->row.year) + ") lists fa" + num(o) +
+                             "'s service event e" + num(service) +
+                             " as a cause link; following it selects that event, whose sentence links fa" + num(o) +
+                             ", which selects the order on the Factions tab with its events" +
+                             (listed ? godot::String() : godot::String(": not a cause in the detail")) +
+                             (to_service ? godot::String() : godot::String(": the cause link not followed")) +
+                             (links_order ? godot::String() : godot::String(": no order link in the sentence")) +
+                             (selected ? godot::String() : godot::String(": the order not selected")) +
+                             (has_service ? godot::String() : godot::String(": the service event not listed")));
+            model->clear_selection();
+        }
+        int64_t decisive = 0;
+        for (const auto& e : v.events()) {
+            if (decisive == 0 && fought != nullptr && e.row.kind == fought->id &&
+                value_of(e.row.id, "order_fought", "decisive") == 1) {
+                decisive = e.row.id;
+            }
+        }
+        if (decisive == 0) {
+            check.expect(true, godot::String("O5 an order_fought with decisive 1: none (information)"));
+        } else {
+            const int64_t o = event_role(v, decisive, "order");
+            std::vector<int64_t> events;
+            const bool selected = follow_order(o, events);
+            const bool has = std::find(events.begin(), events.end(), decisive) != events.end();
+            const godot::Array values = godot::Dictionary(model->get_event_detail(decisive)).get("values", godot::Array());
+            bool flagged = false;
+            for (int64_t i = 0; i < values.size(); ++i) {
+                const godot::Dictionary r = values[i];
+                flagged = flagged || (godot::String(r["key"]) == "decisive" && int64_t(r["value"]) == 1);
+            }
+            check.expect(selected && has && flagged,
+                         "O5 order_fought e" + num(decisive) + " (decisive) is among fa" + num(o) +
+                             "'s events and its detail has decisive = 1" +
+                             (selected ? godot::String() : godot::String(": the order not selected")) +
+                             (has ? godot::String() : godot::String(": not listed")) +
+                             (flagged ? godot::String() : godot::String(": no decisive value")));
+            model->clear_selection();
+        }
+        screen.entity_tabs()->set_current_tab(0);
+        screen.entity_tabs()->emit_signal("tab_changed", 0);
+    }
+
     // M23: order seats above guild houses and below artifacts.
     {
         const int seat = LayerMapView::draw_layer("order seat");
@@ -6249,9 +6361,10 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
         check_guilds(check, screen, options);  // FA-03 13.4: K0 to K2, M22, B20; FA-03a: K3
     }
     if ((options.expect_orders || options.expect_order_exile || options.expect_order_watch ||
-         options.expect_seat_lost || options.expect_order_chapter || options.expect_history == "loaded") &&
+         options.expect_seat_lost || options.expect_order_chapter || options.expect_order_battle ||
+         options.expect_history == "loaded") &&
         model->has_history()) {
-        check_orders(check, screen, options);  // FA-04 14.4: O0 to O4, M23
+        check_orders(check, screen, options);  // FA-04 14.4: O0 to O4, M23; FA-04a 14.4: O5
     }
 
     // The reader's distinct errors reach Godot as code and message.

@@ -394,6 +394,8 @@ void ViewerScreen::_ready() {
             check_expect_seat_lost_ = true;
         } else if (arg == "--expect-order-chapter") {
             check_expect_order_chapter_ = true;
+        } else if (arg == "--expect-order-battle") {  // FA-04a 14.4
+            check_expect_order_battle_ = true;
         } else if (arg == "--history-summary" && i + 1 < args.size()) {
             check_history_summary_ = args[++i];
         } else if (arg == "--select" && i + 1 < args.size()) {
@@ -571,6 +573,7 @@ void ViewerScreen::run_check_deferred() {
     options.expect_order_watch = check_expect_order_watch_;
     options.expect_seat_lost = check_expect_seat_lost_;
     options.expect_order_chapter = check_expect_order_chapter_;
+    options.expect_order_battle = check_expect_order_battle_;
     options.history_summary = check_history_summary_;
     options.wired = wired_;
     const int exit_code = run_viewer_check(*this, options);
