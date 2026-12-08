@@ -98,7 +98,7 @@ void run_crag_checks(TerrainPreview& preview, const TerrainCheckOptions& options
     std::string problem;
     std::uint64_t nodes = 0;
     const bool nodes_ok = preview.crags_nodes_check(problem, nodes);
-    c.check(nodes_ok, "T140 the live rock nodes hold the list's pieces with 5.0's LOD and shadow settings (" + num(nodes) + " nodes)" +
+    c.check(nodes_ok, "T140 and T147 the live rock nodes hold the list's pieces with 5.0c's LOD, range, box and shadow settings (" + num(nodes) + " nodes)" +
                           (nodes_ok ? godot::String() : ": " + text(problem)));
     // T142: the crag list's hash (XZ, prototype, width, depth), compared by the CMake check across reliefs.
     std::uint64_t h = 1469598103934665603ull;

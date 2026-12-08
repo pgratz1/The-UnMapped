@@ -5,10 +5,13 @@
 #include <cmath>
 #include <cstdio>
 #include <map>
+#include <memory>
+#include <mutex>
 #include <thread>
 
 #include "terrain/detail.hpp"
 #include "terrain/rock_relief.hpp"
+#include "terrain/species.hpp"
 #include "terrain/vegetation.hpp"
 
 namespace unmapped::terrain {
@@ -129,7 +132,8 @@ V3 band_dir(Draw& r, float ylo, float yhi) {
 }
 
 struct Shape {
-    float ex = 1.0f, ey = 0.5f, ez = 0.8f;  // ellipsoid radii
+    float pw = 2.0f;                         // superellipsoid exponent: 2 a sphere, 6 to 9 a rounded box
+    float ex = 1.0f, ey = 0.5f, ez = 0.8f;  // radii
     float lump = 0.1f, lump_f = 1.3f;        // low-frequency displacement
     float chip = 0.03f, chip_f = 4.5f;       // high-frequency displacement
     float grain = 0.012f;                    // after the cuts: the facets' unevenness
@@ -144,75 +148,150 @@ struct Shape {
     V3 step_n{0, 1, 0};     // the bedding normal of the terraces
 };
 
-Shape proto_shape(std::uint64_t seed, int p) {
-    const std::uint64_t pk = static_cast<std::uint64_t>(static_cast<unsigned>(p)) + 1u;
-    Draw r{mix64(seed ^ CRAG_KEY ^ (pk * 0x9E3779B97F4A7C15ull) ^ 0x5348415045ull)};
-    const int fam = crag_proto_family(p);
+// An edge or corner direction of a box, jittered (a chamfer wears that edge); `top`: upper ones only.
+V3 edge_dir(Draw& r, bool top) {
+    V3 d{0.0f, 1.0f, 0.0f};
+    for (int i = 0; i < 16; ++i) {
+        const int k = r.pick(20);
+        if (k < 12) {
+            const float a = (k & 1) != 0 ? 1.0f : -1.0f, b = (k & 2) != 0 ? 1.0f : -1.0f;
+            const int axis = k / 4;  // the zero component
+            d = axis == 0 ? V3{0.0f, a, b} : axis == 1 ? V3{a, 0.0f, b} : V3{a, b, 0.0f};
+        } else {
+            const int c = k - 12;
+            d = {(c & 1) != 0 ? 1.0f : -1.0f, (c & 2) != 0 ? 1.0f : -1.0f, (c & 4) != 0 ? 1.0f : -1.0f};
+        }
+        if (!top || d[1] > 0.0f) {
+            break;
+        }
+    }
+    return unit(add(d, V3{r.range(-0.15f, 0.15f), r.range(-0.15f, 0.15f), r.range(-0.15f, 0.15f)}));
+}
+
+// The shape parameters of a form (5.0c item 3).
+Shape form_shape(Draw& r, int form) {
     Shape s;
     const auto cuts = [&](int n, float ylo, float yhi, float lo, float hi, float strength) {
         for (int i = 0; i < n; ++i) {
             s.cuts.push_back({band_dir(r, ylo, yhi), r.range(lo, hi), strength});
         }
     };
-    if (fam == FAM_A) {
-        // Jointed, chipped outcrop: angular facets, stepped top.
-        s.ez = r.range(0.55f, 1.0f);
-        s.ey = r.range(0.45f, 0.75f);
-        s.lump = r.range(0.06f, 0.14f);
-        s.chip = r.range(0.03f, 0.06f);
-        cuts(5 + r.pick(5), -0.3f, 0.85f, 0.08f, 0.3f, 1.0f);
-        if (r.next() < 0.35f) {
-            s.steps = 2 + r.pick(2);
-            s.step_k = r.range(0.3f, 0.55f);
-            s.step_n = unit({r.range(-0.3f, 0.3f), 1.0f, r.range(-0.3f, 0.3f)});
+    const auto chamfers = [&](int n, float lo, float hi, bool top) {
+        for (int i = 0; i < n; ++i) {
+            s.cuts.push_back({edge_dir(r, top), r.range(lo, hi), 1.0f});
         }
-    } else if (fam == FAM_B) {
-        // Weathered, rounded and lumpy: soft facets, strong low-frequency lumps.
-        s.ez = r.range(0.65f, 1.0f);
-        s.ey = r.range(0.5f, 0.85f);
-        s.lump = r.range(0.14f, 0.26f);
-        s.lump_f = r.range(1.0f, 1.8f);
-        s.chip = r.range(0.03f, 0.05f);
-        s.grain = 0.012f;
-        cuts(3 + r.pick(3), -0.2f, 0.7f, 0.08f, 0.22f, r.range(0.5f, 0.75f));
-    } else if (fam == FAM_C) {
-        // Mass or ledge: long and low, a bedding plane on top, stepped.
-        s.ez = r.range(0.35f, 0.75f);
-        s.ey = r.range(0.3f, 0.5f);
-        s.lump = r.range(0.12f, 0.2f);
-        s.chip = r.range(0.03f, 0.05f);
-        s.cuts.push_back({unit({r.range(-0.25f, 0.25f), 1.0f, r.range(-0.25f, 0.25f)}), r.range(0.15f, 0.35f), 0.8f});
-        cuts(2 + r.pick(4), 0.2f, 0.75f, 0.06f, 0.25f, 0.6f);
-        s.steps = 1 + r.pick(2);
-        s.step_k = r.range(0.25f, 0.5f);
-        s.step_n = s.cuts[0].n;
-    } else if (fam == FAM_D) {
-        // Slab: a flat plate with a broken rim.
-        s.ez = r.range(0.55f, 0.95f);
-        s.ey = r.range(0.25f, 0.4f);
-        s.lump = r.range(0.04f, 0.09f);
-        s.chip = r.range(0.02f, 0.04f);
-        s.cuts.push_back({unit({r.range(-0.2f, 0.2f), 1.0f, r.range(-0.2f, 0.2f)}), r.range(0.3f, 0.45f), 1.0f});
-        cuts(4 + r.pick(4), -0.15f, 0.15f, 0.06f, 0.28f, 1.0f);
-    } else {
-        // Tumbled block: chipped all round.
-        s.ez = r.range(0.6f, 1.0f);
-        s.ey = r.range(0.55f, 0.9f);
-        s.lump = r.range(0.06f, 0.14f);
-        s.chip = r.range(0.03f, 0.06f);
-        cuts(6 + r.pick(5), -0.6f, 0.9f, 0.08f, 0.3f, 1.0f);
+    };
+    switch (form) {
+        case FORM_TOR:
+        case FORM_SPLIT:
+            // A weathered corestone: rounded, lumpy, soft facets.
+            s.pw = r.range(2.1f, 2.6f);
+            s.ez = r.range(0.65f, 1.0f);
+            s.ey = r.range(0.55f, 0.85f);
+            s.lump = form == FORM_TOR ? r.range(0.14f, 0.24f) : r.range(0.1f, 0.16f);
+            s.lump_f = r.range(1.0f, 1.8f);
+            s.chip = r.range(0.03f, 0.05f);
+            cuts(form == FORM_TOR ? 3 + r.pick(3) : 2 + r.pick(3), -0.2f, 0.7f, 0.08f, 0.22f, r.range(0.5f, 0.75f));
+            break;
+        case FORM_WHALEBACK:
+            // Low and smooth, with a plucked (steeper, rougher) lee end.
+            s.pw = 2.0f;
+            s.ez = r.range(0.5f, 0.7f);
+            s.ey = r.range(0.4f, 0.55f);
+            s.lump = r.range(0.05f, 0.09f);
+            s.lump_f = r.range(1.0f, 1.4f);
+            s.chip = r.range(0.012f, 0.022f);
+            s.grain = 0.008f;
+            s.cuts.push_back({unit({1.0f, r.range(0.2f, 0.5f), r.range(-0.2f, 0.2f)}), r.range(0.12f, 0.22f), 0.85f});
+            s.cuts.push_back({V3{0.0f, 1.0f, 0.0f}, r.range(0.04f, 0.08f), 0.5f});
+            break;
+        case FORM_BLOCK:
+            // A joint block: a rounded box, its edges chamfered by wear, one tilted joint face.
+            s.pw = r.range(6.0f, 9.0f);
+            s.ez = r.range(0.6f, 1.0f);
+            s.ey = r.range(0.6f, 0.9f);
+            s.lump = r.range(0.03f, 0.05f);
+            s.lump_f = 1.2f;
+            s.chip = r.range(0.02f, 0.035f);
+            chamfers(4 + r.pick(4), 0.05f, 0.12f, false);
+            cuts(1, 0.1f, 0.6f, 0.1f, 0.25f, 1.0f);
+            break;
+        case FORM_SLAB:
+            // A flake: a plate with a broken rim and worn top edges (placed tilted, 5.0c item 3).
+            s.pw = r.range(6.0f, 8.0f);
+            s.ez = r.range(0.7f, 1.0f);
+            s.ey = 0.5f;
+            s.lump = r.range(0.03f, 0.05f);
+            s.chip = r.range(0.02f, 0.04f);
+            cuts(4 + r.pick(4), -0.15f, 0.15f, 0.06f, 0.2f, 1.0f);
+            chamfers(2, 0.06f, 0.14f, true);
+            break;
+        case FORM_WEDGE:
+            // A block whose top slopes down to one edge.
+            s.pw = r.range(5.0f, 7.0f);
+            s.ez = r.range(0.6f, 1.0f);
+            s.ey = r.range(0.7f, 1.0f);
+            s.lump = 0.04f;
+            s.chip = 0.03f;
+            s.cuts.push_back({unit({r.range(-0.2f, 0.2f), 1.0f, (r.next() < 0.5f ? -1.0f : 1.0f) * r.range(0.7f, 1.1f)}), r.range(0.35f, 0.5f), 1.0f});
+            chamfers(2 + r.pick(3), 0.05f, 0.12f, false);
+            break;
+        case FORM_FIN:
+            // A blade along the joints (placed narrow) with a ragged crest.
+            s.pw = r.range(5.0f, 7.0f);
+            s.ez = 0.5f;
+            s.ey = 1.0f;
+            s.lump = 0.05f;
+            s.chip = 0.035f;
+            cuts(2 + r.pick(2), 0.55f, 0.9f, 0.1f, 0.25f, 1.0f);
+            chamfers(2, 0.05f, 0.1f, false);
+            break;
+        case FORM_STACK:
+            // The lower part of a stack: a low, wide, rounded block.
+            s.pw = r.range(3.0f, 4.0f);
+            s.ez = r.range(0.7f, 0.95f);
+            s.ey = 0.45f;
+            s.lump = r.range(0.06f, 0.1f);
+            s.chip = 0.03f;
+            cuts(2 + r.pick(2), -0.1f, 0.5f, 0.06f, 0.15f, 0.7f);
+            break;
+        case FORM_MASS:
+            // Mass or ledge: long and low, a bedding plane on top, stepped (5.0b's C).
+            s.ez = r.range(0.35f, 0.75f);
+            s.ey = r.range(0.3f, 0.5f);
+            s.lump = r.range(0.12f, 0.2f);
+            s.chip = r.range(0.03f, 0.05f);
+            s.cuts.push_back({unit({r.range(-0.25f, 0.25f), 1.0f, r.range(-0.25f, 0.25f)}), r.range(0.15f, 0.35f), 0.8f});
+            cuts(2 + r.pick(4), 0.2f, 0.75f, 0.06f, 0.25f, 0.6f);
+            s.steps = 1 + r.pick(2);
+            s.step_k = r.range(0.25f, 0.5f);
+            s.step_n = s.cuts[0].n;
+            break;
+        default:
+            // Pavement: a flat plate with a broken rim (5.0b's D).
+            s.ez = r.range(0.55f, 0.95f);
+            s.ey = r.range(0.25f, 0.4f);
+            s.lump = r.range(0.04f, 0.09f);
+            s.chip = r.range(0.02f, 0.04f);
+            s.cuts.push_back({unit({r.range(-0.2f, 0.2f), 1.0f, r.range(-0.2f, 0.2f)}), r.range(0.3f, 0.45f), 1.0f});
+            cuts(4 + r.pick(4), -0.15f, 0.15f, 0.06f, 0.28f, 1.0f);
+            break;
     }
     return s;
 }
 
-// The prototype's vertex positions on an icosphere of the given level (unit box).
-std::vector<V3> shape_points(std::uint64_t seed, int p, const Ico& ico) {
-    const Shape s = proto_shape(seed, p);
-    const std::uint64_t key = mix64(seed ^ CRAG_KEY ^ (static_cast<std::uint64_t>(static_cast<unsigned>(p)) + 0x4E4F495345ull));
+// One shell's points on an icosphere (not yet in the unit box).
+std::vector<V3> shell_points(const Shape& s, std::uint64_t key, const Ico& ico) {
     std::vector<V3> pts(ico.v.size());
     for (std::size_t i = 0; i < ico.v.size(); ++i) {
         const V3& d = ico.v[i];
-        const float rad = 1.0f + s.lump * noise3(key, mul(d, s.lump_f)) + s.chip * noise3(key ^ 0xC4100ull, add(mul(d, s.chip_f), V3{17.0f, 3.0f, 9.0f}));
+        // The superellipsoid's radius along d (1 for a sphere).
+        float se = 1.0f;
+        if (s.pw > 2.01f) {
+            const float m = std::pow(std::abs(d[0]), s.pw) + std::pow(std::abs(d[1]), s.pw) + std::pow(std::abs(d[2]), s.pw);
+            se = std::pow(std::max(m, 1e-6f), -1.0f / s.pw);
+        }
+        const float rad = se * (1.0f + s.lump * noise3(key, mul(d, s.lump_f)) + s.chip * noise3(key ^ 0xC4100ull, add(mul(d, s.chip_f), V3{17.0f, 3.0f, 9.0f})));
         const V3 q = mul(d, rad);
         pts[i] = {q[0] * s.ex, q[1] * s.ey, q[2] * s.ez};
     }
@@ -258,24 +337,85 @@ std::vector<V3> shape_points(std::uint64_t seed, int p, const Ico& ico) {
         const float g = s.grain * noise3(key ^ 0x6721A1ull, mul(pts[i], 9.0f));
         pts[i] = add(pts[i], mul(ico.v[i], g));
     }
-    // Into the unit box.
-    V3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f};
-    for (const V3& q : pts) {
-        for (std::size_t c = 0; c < 3; ++c) {
-            lo[c] = std::min(lo[c], q[c]);
-            hi[c] = std::max(hi[c], q[c]);
-        }
-    }
-    for (V3& q : pts) {
-        q = {(q[0] - lo[0]) / (hi[0] - lo[0]) - 0.5f, (q[1] - lo[1]) / (hi[1] - lo[1]), (q[2] - lo[2]) / (hi[2] - lo[2]) - 0.5f};
-    }
     return pts;
 }
 
+// Points into the box [lo, hi] (per axis).
+void into_box(std::vector<V3>& pts, std::size_t from, std::size_t to, const V3& blo, const V3& bhi) {
+    V3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f};
+    for (std::size_t i = from; i < to; ++i) {
+        for (std::size_t c = 0; c < 3; ++c) {
+            lo[c] = std::min(lo[c], pts[i][c]);
+            hi[c] = std::max(hi[c], pts[i][c]);
+        }
+    }
+    for (std::size_t i = from; i < to; ++i) {
+        for (std::size_t c = 0; c < 3; ++c) {
+            pts[i][c] = blo[c] + (bhi[c] - blo[c]) * (pts[i][c] - lo[c]) / std::max(hi[c] - lo[c], 1e-6f);
+        }
+    }
+}
+
+// A prototype's shells on an icosphere: the points of every shell in turn (each ico.v.size() long),
+// in the unit box, and a darkening per point (the faces of a split).
+struct Shells {
+    std::vector<V3> pts;
+    std::vector<float> dark;
+    int parts = 1;
+};
+
+Shells proto_shells(std::uint64_t seed, int p, const Ico& ico) {
+    const std::uint64_t pk = static_cast<std::uint64_t>(static_cast<unsigned>(p)) + 1u;
+    Draw r{mix64(seed ^ CRAG_KEY ^ (pk * 0x9E3779B97F4A7C15ull) ^ 0x464F524D53ull)};
+    const int form = CRAG_PROTO_FORM[static_cast<std::size_t>(p)];
+    const std::uint64_t key = mix64(seed ^ CRAG_KEY ^ (static_cast<std::uint64_t>(static_cast<unsigned>(p)) + 0x4E4F495345ull));
+    const Shape s = form_shape(r, form);
+    Shells out;
+    const std::size_t nv = ico.v.size();
+    if (form == FORM_SPLIT) {
+        // One corestone cut in two along a plane, the halves apart by a gap; the cut faces dark.
+        const std::vector<V3> base = shell_points(s, key, ico);
+        const V3 n = unit({1.0f, r.range(-0.2f, 0.3f), r.range(-0.3f, 0.3f)});
+        const float g = r.range(0.04f, 0.07f);
+        out.parts = 2;
+        out.pts.resize(2 * nv);
+        out.dark.assign(2 * nv, 1.0f);
+        for (std::size_t i = 0; i < nv; ++i) {
+            const float e = dot(n, base[i]);
+            out.pts[i] = e > -g ? sub(base[i], mul(n, e + g)) : base[i];
+            out.dark[i] = e > -g ? 0.55f : 1.0f;
+            out.pts[nv + i] = e < g ? add(base[i], mul(n, g - e)) : base[i];
+            out.dark[nv + i] = e < g ? 0.55f : 1.0f;
+        }
+        into_box(out.pts, 0, 2 * nv, {-0.5f, 0.0f, -0.5f}, {0.5f, 1.0f, 0.5f});
+        return out;
+    }
+    if (form == FORM_STACK) {
+        // A smaller rounded block resting on a low wide one, a little sunk into it.
+        const std::vector<V3> lower = shell_points(s, key, ico);
+        Draw r2{mix64(r.s ^ 0x5550ull)};
+        const Shape t = form_shape(r2, FORM_TOR);
+        const std::vector<V3> upper = shell_points(t, key ^ 0x55505045ull, ico);
+        const float s1 = r.range(0.45f, 0.6f), ox = r.range(-0.15f, 0.15f), oz = r.range(-0.12f, 0.12f);
+        out.parts = 2;
+        out.pts = lower;
+        out.pts.insert(out.pts.end(), upper.begin(), upper.end());
+        out.dark.assign(2 * nv, 1.0f);
+        into_box(out.pts, 0, nv, {-0.5f, 0.0f, -0.5f}, {0.5f, 0.6f, 0.5f});
+        into_box(out.pts, nv, 2 * nv, {ox - 0.5f * s1, 0.42f, oz - 0.45f * s1}, {ox + 0.5f * s1, 0.42f + 0.8f * s1, oz + 0.45f * s1});
+        into_box(out.pts, 0, 2 * nv, {-0.5f, 0.0f, -0.5f}, {0.5f, 1.0f, 0.5f});
+        return out;
+    }
+    out.pts = shell_points(s, key, ico);
+    out.dark.assign(nv, 1.0f);
+    into_box(out.pts, 0, nv, {-0.5f, 0.0f, -0.5f}, {0.5f, 1.0f, 0.5f});
+    return out;
+}
+
 // Triangles with normals averaged over the faces within 35 deg (creases stay
-// sharp, lumps smooth) and occlusion from concavity.
-CragMesh ico_mesh(const Ico& ico, const std::vector<V3>& pts) {
-    const std::size_t nv = pts.size();
+// sharp, lumps smooth) and occlusion from concavity, times the shell's darkening.
+void ico_mesh(const Ico& ico, const V3* pts, const float* dark, CragMesh& mesh) {
+    const std::size_t nv = ico.v.size();
     std::vector<V3> fn(ico.f.size());
     std::vector<std::vector<std::uint32_t>> vf(nv);
     std::vector<std::vector<std::uint32_t>> nb(nv);
@@ -303,9 +443,8 @@ CragMesh ico_mesh(const Ico& ico, const std::vector<V3>& pts) {
         m = mul(m, 1.0f / k);
         el = std::max(el / k, 1e-4f);
         const float c = dot(unit(sn), sub(pts[v], m)) / el;  // > 0 convex, < 0 concave
-        ao[v] = std::clamp(0.92f + 1.6f * c, 0.5f, 1.0f);
+        ao[v] = std::clamp(0.92f + 1.6f * c, 0.5f, 1.0f) * dark[v];
     }
-    CragMesh mesh;
     const float cos35 = 0.8191520f;
     for (std::size_t i = 0; i < ico.f.size(); ++i) {
         const auto& t = ico.f[i];
@@ -324,12 +463,20 @@ CragMesh ico_mesh(const Ico& ico, const std::vector<V3>& pts) {
             mesh.ao.push_back(ao[v]);
         }
     }
-    return mesh;
 }
 
 const Ico& ico_level(int level) {
     static const std::array<Ico, 4> levels = {icosphere(0), icosphere(1), icosphere(2), icosphere(3)};
     return levels[static_cast<std::size_t>(std::clamp(level, 0, 3))];
+}
+
+// Every prototype's level-0 points (the far hull's vertices; the rise is measured on them).
+std::array<std::vector<V3>, CRAG_PROTOS> hull_points(std::uint64_t seed) {
+    std::array<std::vector<V3>, CRAG_PROTOS> out;
+    for (int p = 0; p < CRAG_PROTOS; ++p) {
+        out[static_cast<std::size_t>(p)] = proto_shells(seed, p, ico_level(0)).pts;
+    }
+    return out;
 }
 
 }  // namespace
@@ -338,17 +485,18 @@ CragMesh build_crag_mesh(std::uint64_t seed, int p, int lod) {
     if (p < 0 || p >= CRAG_PROTOS || lod < 0 || lod >= CRAG_LODS) {
         return {};
     }
-    // LOD 2: the family's first prototype at level 0 (20 triangles; low pieces seen from 600 m on).
-    const int fam = crag_proto_family(p);
-    const int q = lod == 2 ? CRAG_FAMILY_FIRST[static_cast<std::size_t>(fam)] : p;
-    // Every family but the masses is light: one level less (A, B, D, E and the small pieces). The
-    // masses keep level 3 near and drop to level 1 at LOD 1 (from 30 to 100 m on, by size): they are
-    // the most numerous large pieces, and level 2 there cost a third of the rock's triangles.
-    const bool light = fam != FAM_C;
-    const Ico& ico = ico_level(lod == 2 ? 0 : lod == 1 ? 1 : light ? 2 : 3);
-    return ico_mesh(ico, shape_points(seed, q, ico));
+    // The masses keep level 3 near (they are the largest pieces); every other form level 2.
+    const int form = CRAG_PROTO_FORM[static_cast<std::size_t>(p)];
+    const Ico& ico = ico_level(lod == 2 ? 0 : lod == 1 ? 1 : form == FORM_MASS ? 3 : 2);
+    const Shells sh = proto_shells(seed, p, ico);
+    CragMesh mesh;
+    mesh.parts = static_cast<std::uint8_t>(sh.parts);
+    for (int k = 0; k < sh.parts; ++k) {
+        const std::size_t at = static_cast<std::size_t>(k) * ico.v.size();
+        ico_mesh(ico, sh.pts.data() + at, sh.dark.data() + at, mesh);
+    }
+    return mesh;
 }
-
 
 // --- The geology field ------------------------------------------------------------------------
 
@@ -563,6 +711,29 @@ struct Ctx {
     }
 };
 
+// Every prototype's level-0 points per seed (computed once; the rise is measured on them).
+using HullTable = std::array<std::vector<V3>, CRAG_PROTOS>;
+const HullTable& hulls(std::uint64_t seed) {
+    static std::mutex mutex;
+    static std::map<std::uint64_t, std::unique_ptr<HullTable>> cache;
+    std::lock_guard<std::mutex> lock(mutex);
+    auto& slot = cache[seed];
+    if (!slot) {
+        slot = std::make_unique<HullTable>(hull_points(seed));
+    }
+    return *slot;
+}
+
+// The honest rise (5.0c item 3): the highest hull point above the drawn ground beneath it.
+float hull_rise(const Ctx& c, const std::vector<V3>& hull, const V3& o, const V3& bx, const V3& by, const V3& bz) {
+    float rise = -1e9f;
+    for (const V3& v : hull) {
+        const V3 q = add(o, add(mul(bx, v[0]), add(mul(by, v[1]), mul(bz, v[2]))));
+        rise = std::max(rise, q[1] - c.ground(q[0], q[2]));
+    }
+    return rise;
+}
+
 // A piece seated in the ground (5.0b items 1 and 4): centre (X, Z), horizontal
 // first axis xh, up axis `up`, width w and depth d, its rise above the ground at
 // its centre and its buried share. Its base lies under the drawn ground at nine
@@ -616,6 +787,27 @@ bool seat(const Ctx& c, float X, float Z, const V3& xh, const V3& up, float w, f
             h = std::max(h - over / uy, 0.5f * h);
         }
     }
+    // The honest rise (5.0c item 3): the hull's highest point above the ground beneath it, trimmed
+    // (twice: a lower piece moves its highest point) to the rise asked plus a tolerance.
+    const std::vector<V3>& hull = hulls(c.in.seed)[static_cast<std::size_t>(proto)];
+    for (int pass = 0; pass < 3; ++pass) {
+        const float got = hull_rise(c, hull, o, mul(xa, w), mul(up, h), mul(za, d));
+        const float over = got - rise - 0.03f;
+        if (over <= 0.0f) {
+            break;
+        }
+        h = std::max(h - over / uy, 0.5f * h);
+    }
+    {
+        // No discs: a thin piece lying flat sinks flush (rise at most 0.25 m).
+        const V3 gn = c.ground_normal(X, Z);
+        if (h < 0.15f * std::max(w, d) && dot(up, gn) > 0.978f) {
+            const float got = hull_rise(c, hull, o, mul(xa, w), mul(up, h), mul(za, d));
+            if (got > 0.25f) {
+                o[1] -= got - 0.25f;
+            }
+        }
+    }
     // The footprint around the sunk origin (a tilted piece's origin lies off the centre) on rock ground too.
     for (const float sx : {-0.5f, 0.0f, 0.5f}) {
         for (const float sz : {-0.5f, 0.0f, 0.5f}) {
@@ -634,7 +826,8 @@ bool seat(const Ctx& c, float X, float Z, const V3& xh, const V3& up, float w, f
     p.ground = gc;
     p.size = std::max(w, d);
     p.proto = static_cast<std::uint8_t>(proto);
-    p.family = static_cast<std::uint8_t>(crag_proto_family(proto));
+    p.family = 0;  // set by the caller
+    p.form = static_cast<std::uint8_t>(CRAG_PROTO_FORM[static_cast<std::size_t>(proto)]);
     p.cls = static_cast<std::uint8_t>(cls == CRAG_SMALL ? CRAG_SMALL : p.size >= CRAG_FAR_MIN_M ? CRAG_LARGE : CRAG_MEDIUM);
     const std::size_t cell = c.cell_at(X, Z);
     if (c.in.cells != nullptr) {
@@ -674,31 +867,68 @@ std::uint64_t square_hash(std::uint64_t seed, int kind, std::int64_t gx, std::in
                  static_cast<std::uint64_t>(gz));
 }
 
-// Prototypes of a cluster: no repeat inside it (a stride coprime with the family's count).
-struct ProtoPick {
-    int first = 0, count = 1, base = 0, stride = 1;
-    // The main piece's prototype colours the grid: squares side by side (and along one diagonal)
-    // start from different prototypes, so the nearest piece of a family is seldom the same mesh.
-    ProtoPick(Draw& r, int fam, std::int64_t gx, std::int64_t gz) {
-        const auto f = static_cast<std::size_t>(fam);
-        first = CRAG_FAMILY_FIRST[f];
-        count = CRAG_FAMILY_FIRST[f + 1] - first;
-        const std::int64_t m = count;
-        base = static_cast<int>((((gx % m) + m) % m + 2 * (((gz % m) + m) % m) + (count == 4 ? 2 * ((((gz / 2) % 2) + 2) % 2) : 0)) % m);
-        (void)r;
-        stride = count % 3 != 0 ? 3 : count % 5 != 0 ? 5 : 7;
+// Form tables per family (5.0c item 3, per mille; tor, whaleback, block, slab, wedge, fin, split, stack, mass, pavement).
+constexpr std::array<std::array<int, CRAG_FORMS>, CRAG_FAMILIES> FORM_TABLE = {{
+    {150, 0, 250, 200, 250, 150, 0, 0, 0, 0},      // A jointed outcrop
+    {350, 200, 120, 0, 80, 0, 150, 100, 0, 0},     // B boulders
+    {200, 400, 100, 50, 0, 50, 0, 0, 200, 0},      // C masses (mass always on ridges and the steepest)
+    {250, 300, 0, 200, 0, 0, 0, 0, 0, 250},        // D slabs and pavement
+    {300, 0, 250, 50, 150, 0, 150, 100, 0, 0},     // E block fields
+}};
+constexpr int DOMINANT_PM = 400;  // a piece takes its pocket's dominant form
+
+int pick_form(int fam, float u) {
+    const auto& t = FORM_TABLE[static_cast<std::size_t>(fam)];
+    int sum = 0;
+    for (const int w : t) {
+        sum += w;
     }
-    [[nodiscard]] int at(int k) const { return first + (base + k * stride) % count; }
-};
+    float x = u * static_cast<float>(sum);
+    for (int f = 0; f < CRAG_FORMS; ++f) {
+        x -= static_cast<float>(t[static_cast<std::size_t>(f)]);
+        if (x < 0.0f && t[static_cast<std::size_t>(f)] > 0) {
+            return f;
+        }
+    }
+    for (int f = CRAG_FORMS - 1; f >= 0; --f) {
+        if (t[static_cast<std::size_t>(f)] > 0) {
+            return f;
+        }
+    }
+    return FORM_TOR;
+}
+
+// The k-th prototype of a form, from a base that differs between squares side by side.
+int form_proto(int form, int base) {
+    std::array<int, CRAG_PROTOS> list{};
+    int n = 0;
+    for (int p = 0; p < CRAG_PROTOS; ++p) {
+        if (CRAG_PROTO_FORM[static_cast<std::size_t>(p)] == form) {
+            list[static_cast<std::size_t>(n++)] = p;
+        }
+    }
+    return n == 0 ? 0 : list[static_cast<std::size_t>(((base % n) + n) % n)];
+}
+
+// The district's rock type (5.0c item 4), keyed and weighted by its character.
+int district_rock(std::uint64_t seed, const Geology& g) {
+    const auto& t = CRAG_ROCK_WEIGHTS[static_cast<std::size_t>(std::clamp(g.character, 0, GEO_CHARACTERS - 1))];
+    const int u = static_cast<int>((mix64(seed ^ CRAG_KEY ^ 0x524F434Bull ^ (static_cast<std::uint64_t>(g.district) * 0x9E3779B97F4A7C15ull)) >> 40) % 1000);
+    int x = u;
+    for (int k = 0; k < CRAG_ROCK_TYPES; ++k) {
+        x -= t[static_cast<std::size_t>(k)];
+        if (x < 0) {
+            return k;
+        }
+    }
+    return ROCK_GRANITE;
+}
 
 // A heavy-tailed size: most near lo, some up to hi (neighbours differ by factors).
 float heavy(Draw& r, float lo, float hi) {
     const float u = r.next();
     return lo + (hi - lo) * u * u * u;
 }
-
-// The two materials of each family (A, B, C, D, E): dark_rock 0, dark_rock_02 1, lichen_rock 2, rock_boulder_dry 3.
-constexpr std::array<std::array<int, 2>, CRAG_FAMILIES> MATERIAL_PAIRS = {{{0, 1}, {2, 3}, {1, 0}, {1, 2}, {3, 0}}};
 
 // Turns a horizontal unit vector by an angle given as its tangent.
 V3 turn(const V3& a, float tan_angle) { return unit({a[0] - a[2] * tan_angle, 0.0f, a[2] + a[0] * tan_angle}); }
@@ -808,7 +1038,13 @@ bool square(const Ctx& c, int kind, std::int64_t gx, std::int64_t gz, std::vecto
         // Small pieces take the light meshes of D and E.
         fam = (pick -= geo.w[FAM_D]) < 0.0f ? FAM_D : FAM_E;
     }
-    const ProtoPick protos(r, fam, gx, gz);
+    // The pocket's dominant form (5.0c item 3).
+    const int dominant = pick_form(fam, static_cast<float>(mix64(c.in.seed ^ CRAG_KEY ^ 0x444F4Dull ^ (static_cast<std::uint64_t>(fam) << 40) ^
+                                                                 (static_cast<std::uint64_t>(geo.pocket) * 0x9E3779B97F4A7C15ull)) >> 40) /
+                                            16777216.0f);
+    const bool mass_only = kind == FAM_C && ridge;  // the buttress skyline stays (5.0c item 3)
+    const int base = static_cast<int>(((gx % 7) + 7) % 7 + 2 * (((gz % 7) + 7) % 7));
+    const int rock0 = district_rock(c.in.seed, geo);
     // Cluster: count, the main piece's size, the satellites' reach.
     int n = 1;
     float S0 = 1.0f, reach = 2.0f;
@@ -824,8 +1060,6 @@ bool square(const Ctx& c, int kind, std::int64_t gx, std::int64_t gz, std::vecto
     S0 = kind == FAM_C ? smin + (smax - smin) * [&r] { const float u = r.next(); return u * u; }() : heavy(r, smin, smax);
     reach = kind == FAM_C ? 0.7f * S0 : kind == FAM_D || kind == FAM_E ? r.range(3.0f, 8.0f) : kind == CRAG_KIND_SMALL ? 2.5f : 1.3f * S0 + 2.0f;
     const V3 joint = (kind == FAM_A || kind == FAM_C) ? joint_dir(c.in.seed, X, Z) : V3{1.0f, 0.0f, 0.0f};
-    // The district's preference between the family's two materials.
-    const float mat_first = 0.25f + 0.6f * static_cast<float>(mix64(c.in.seed ^ CRAG_KEY ^ 0x4D41544Cull ^ (static_cast<std::uint64_t>(geo.district) * 0x9E3779B97F4A7C15ull)) >> 40) / 16777216.0f;
     for (int k = 0; k < n; ++k) {
         const float S = k == 0 ? S0 : heavy(r, smin, std::max(smin * 1.05f, 0.9f * S0));
         float bx = X, bz = Z;
@@ -841,49 +1075,50 @@ bool square(const Ctx& c, int kind, std::int64_t gx, std::int64_t gz, std::vecto
             const V3 j = r.next() < 0.5f ? joint : V3{-joint[2], 0.0f, joint[0]};
             xh = turn(j, r.range(-0.84f, 0.84f));
         }
+        const int form = mass_only ? FORM_MASS : r.next() * 1000.0f < static_cast<float>(DOMINANT_PM) ? dominant : pick_form(fam, r.next());
         float W = S, D = S, rise = 0.5f, buried = 0.6f;
         V3 up = gn;
+        // The up axis by family: the bedding (A, C, D) or a free tumble (B, E).
         switch (fam) {
-            case FAM_A: {
-                D = S * r.range(0.5f, 1.0f);
-                rise = std::min(S * r.range(0.18f, 0.42f) * steep, (gd >= 260 && r.next() < 0.15f) ? 5.0f : 3.0f);
-                up = unit(jitter(add(gn, mul(c.bed, 0.8f)), 0.2f));
-                buried = r.range(0.5f, 0.7f);
+            case FAM_A: up = unit(jitter(add(gn, mul(c.bed, 0.8f)), 0.2f)); buried = r.range(0.5f, 0.7f); break;
+            case FAM_B: up = unit(jitter(add(mul(gn, 0.6f), V3{0.0f, 0.4f, 0.0f}), 0.25f)); buried = r.range(0.45f, 0.65f); break;
+            case FAM_C: up = unit(jitter(add(gn, c.bed), 0.08f)); buried = r.range(0.55f, 0.75f); break;
+            case FAM_D: up = unit(jitter(add(gn, mul(c.bed, 0.5f)), 0.1f)); buried = r.range(0.55f, 0.7f); break;
+            default: up = unit(jitter(add(mul(gn, 0.6f), V3{0.0f, 0.4f, 0.0f}), 0.3f)); buried = r.range(0.45f, 0.65f); break;
+        }
+        // Depth and rise by form (5.0c item 3).
+        const float rare = r.next();
+        switch (form) {
+            case FORM_TOR: D = S * r.range(0.65f, 1.0f); rise = std::min(S * r.range(0.18f, 0.3f), rare < 0.1f ? 4.0f : 2.5f); break;
+            case FORM_WHALEBACK: D = S * r.range(0.45f, 0.7f); rise = std::min(S * r.range(0.08f, 0.14f), 2.0f); break;
+            case FORM_BLOCK:
+                D = S * r.range(0.55f, 1.0f);
+                rise = std::min(S * r.range(0.15f, 0.3f) * steep, (gd >= 260 && rare < 0.15f) ? 4.0f : 2.5f);
+                break;
+            case FORM_SLAB: {
+                // A flake: tilted 18 to 40 deg about its long axis, one thick edge out of the ground.
+                D = S * r.range(0.6f, 1.0f);
+                rise = std::min(S * r.range(0.15f, 0.3f), 1.8f);
+                const V3 side = unit(cross(xh, up));
+                up = unit(add(up, mul(side, (r.next() < 0.5f ? -1.0f : 1.0f) * r.range(0.32f, 0.84f))));
+                buried = r.range(0.45f, 0.6f);
                 break;
             }
-            case FAM_B: {
-                D = S * r.range(0.65f, 1.0f);
-                rise = std::min(S * r.range(0.2f, 0.35f), r.next() < 0.1f ? 4.0f : 2.5f);
-                up = unit(jitter(add(mul(gn, 0.6f), V3{0.0f, 0.4f, 0.0f}), 0.25f));
-                buried = r.range(0.45f, 0.65f);
-                break;
-            }
-            case FAM_C: {
+            case FORM_WEDGE: D = S * r.range(0.55f, 0.95f); rise = std::min(S * r.range(0.18f, 0.3f), 2.5f); break;
+            case FORM_FIN: D = S * r.range(0.25f, 0.4f); rise = std::min(S * r.range(0.25f, 0.4f), rare < 0.1f ? 3.5f : 2.5f); break;
+            case FORM_SPLIT: D = S * r.range(0.6f, 0.9f); rise = std::min(S * r.range(0.22f, 0.35f), 2.5f); break;
+            case FORM_STACK: D = S * r.range(0.65f, 0.95f); rise = std::min(S * r.range(0.3f, 0.42f), 2.5f); break;
+            case FORM_MASS: {
                 D = S * r.range(0.35f, 0.8f);
                 const bool tall = ridge || gd >= 300;
-                if (tall && r.next() < 0.3f) {
-                    rise = std::min(S * r.range(0.1f, 0.2f), 7.0f);
+                if (tall && rare < 0.3f) {
+                    rise = std::min(S * r.range(0.1f, 0.2f), 6.0f);
                 } else {
                     rise = std::min(S * r.range(0.06f, 0.16f), r.next() < 0.2f ? 5.0f : 2.5f);
                 }
-                up = unit(jitter(add(gn, c.bed), 0.08f));
-                buried = r.range(0.55f, 0.75f);
                 break;
             }
-            case FAM_D: {
-                D = S * r.range(0.5f, 0.95f);
-                rise = r.range(0.15f, 0.6f) * std::min(1.0f, S / 2.0f);
-                up = unit(jitter(add(gn, mul(c.bed, 0.5f)), 0.1f));
-                buried = r.range(0.55f, 0.7f);
-                break;
-            }
-            default: {  // E (and small pieces of their own family's look)
-                D = S * r.range(0.6f, 1.0f);
-                rise = std::min(S * r.range(0.3f, 0.6f), 2.0f);
-                up = unit(jitter(add(mul(gn, 0.6f), V3{0.0f, 0.4f, 0.0f}), 0.3f));
-                buried = r.range(0.45f, 0.65f);
-                break;
-            }
+            default: D = S * r.range(0.5f, 0.95f); rise = r.range(0.06f, 0.2f); break;  // pavement: sunk flush
         }
         if (kind == CRAG_KIND_SMALL) {
             rise = std::min(rise, 0.6f);
@@ -891,10 +1126,16 @@ bool square(const Ctx& c, int kind, std::int64_t gx, std::int64_t gz, std::vecto
         if (std::max(W, D) >= 8.0f) {
             rise = std::min(rise, 0.22f * std::max(W, D));  // wide and low
         }
-        rise = std::max(rise, 0.1f);
-        if (seat(c, bx, bz, xh, up, W, D, rise, buried, protos.at(k), kind == CRAG_KIND_SMALL ? CRAG_SMALL : CRAG_MEDIUM, key0 | idx++, out)) {
-            const auto& pair = MATERIAL_PAIRS[static_cast<std::size_t>(fam)];
-            out.back().material = static_cast<std::uint8_t>(r.next() < mat_first ? pair[0] : pair[1]);
+        rise = std::max(rise, form == FORM_PAVEMENT ? 0.06f : 0.1f);
+        const int proto = form_proto(form, base + k);
+        if (seat(c, bx, bz, xh, up, W, D, rise, buried, proto, kind == CRAG_KIND_SMALL ? CRAG_SMALL : CRAG_MEDIUM, key0 | idx++, out)) {
+            CragPiece& q = out.back();
+            q.family = static_cast<std::uint8_t>(fam);
+            const int rock = k == 0 ? rock0 : district_rock(c.in.seed, crag_geology(c.in.seed, bx, bz));
+            q.rock_type = static_cast<std::uint8_t>(rock);
+            const bool rounded = !crag_form_angular(form);
+            const bool lichen = rounded && (rock == ROCK_GRANITE || rock == ROCK_LIMESTONE) && r.next() < 0.25f;
+            q.material = static_cast<std::uint8_t>(lichen ? MAT_LICHEN : CRAG_ROCK_MATERIAL[static_cast<std::size_t>(rock)]);
         }
     }
     return true;
@@ -1110,19 +1351,149 @@ void crag_instance(const CragPiece& p, float* out) noexcept {
         out[4 * r + 2] = b[6 + ri];
         out[4 * r + 3] = p.origin[ri];
     }
-    // A brightness of the piece's own: 0.92 to 1.08.
-    const float k = 0.92f + 0.16f * static_cast<float>((p.key >> 8) & 0xFF) / 255.0f;
-    out[12] = k;
-    out[13] = k;
-    out[14] = k;
+    // The colour map's factor (the scene multiplies it in); the brightness jitter is the shader's.
+    out[12] = 1.0f;
+    out[13] = 1.0f;
+    out[14] = 1.0f;
     out[15] = static_cast<float>(p.snow) / 255.0f;
     // The ground at the centre in unit Y (the base blend, 5.0b item 4).
     out[16] = std::abs(b[4]) > 1e-4f ? (p.ground - p.origin[1]) / b[4] : 0.0f;
-    // Material and weathering (0 to 0.99, skewed low).
+    // Material layer, rock type and weathering (0 to 0.99, skewed low).
     const float u = static_cast<float>((mix64(p.key) >> 16) & 0xFF) / 256.0f;
-    out[17] = static_cast<float>(std::min<int>(p.material, CRAG_MATERIALS - 1)) + 0.99f * u * u;
+    out[17] = static_cast<float>(std::min<int>(p.material, CRAG_MATERIALS - 1) + 4 * std::min<int>(p.rock_type, CRAG_ROCK_TYPES - 1)) + 0.99f * u * u;
     out[18] = 256.0f * static_cast<float>(p.t15) + static_cast<float>(p.t16);
-    out[19] = crag_end(p.size);
+    out[19] = crag_end(p.size, p.cls);
+}
+
+float crag_spread(float ox, float oz) noexcept {
+    // The shader's hash (uint arithmetic, wrapping), of the origin in quarter metres.
+    const auto q = [](float v) { return static_cast<std::uint32_t>(static_cast<std::int32_t>(std::floor(v * 4.0f)) + 1048576); };
+    std::uint32_t h = q(ox) * 2246822519u;
+    h ^= q(oz) * 3266489917u;
+    h ^= h >> 13u;
+    h *= 668265263u;
+    h ^= h >> 16u;
+    return 1.0f + LOD_SPREAD * (static_cast<float>(h & 65535u) / 65535.0f - 0.5f);
+}
+
+namespace {
+float smooth(float a, float b, float x) {
+    const float t = std::clamp((x - a) / (b - a), 0.0f, 1.0f);
+    return t * t * (3.0f - 2.0f * t);
+}
+}  // namespace
+
+CragKeep crag_keep(float size, float end, int lod, float d, float spread, float far_end) noexcept {
+    // The threshold range [0, 1) is cut at 1 - x01 (LOD 0 below, LOD 1 above) and 1 - x12 (LOD 1
+    // below, the far hull above); everything keeps only t < f, the end fade.
+    const bool large = end >= 0.5f * CRAG_END_LARGE;
+    const bool small = !large && end < CRAG_MEDIUM_END_MIN - 0.01f;
+    const float E = (large ? far_end : end) * spread;
+    const float f = 1.0f - smooth((1.0f - CRAG_FADE) * E, E, d);
+    const float s01 = crag_switch(size) * spread;
+    const float x01 = small ? 0.0f : smooth((1.0f - CRAG_X01) * s01, (1.0f + CRAG_X01) * s01, d);
+    const float s12 = CRAG_S12 * spread;
+    const float x12 = large ? smooth((1.0f - CRAG_X12) * s12, (1.0f + CRAG_X12) * s12, d) : 0.0f;
+    CragKeep k;
+    if (lod == 0) {
+        k = {0.0f, std::min(1.0f - x01, f)};
+    } else if (lod == 1) {
+        k = small ? CragKeep{} : CragKeep{1.0f - x01, std::min(1.0f - x12, f)};
+    } else {
+        k = large ? CragKeep{1.0f - x12, f} : CragKeep{};
+    }
+    return k;
+}
+
+std::array<float, 2> crag_lod_band(int lod, float far_end) noexcept {
+    const float hi = 1.0f + 0.5f * LOD_SPREAD, lo = 1.0f - 0.5f * LOD_SPREAD;
+    if (lod == 0) {
+        return {0.0f, std::max(SMALL_END, (1.0f + CRAG_X01) * CRAG_S01_MAX) * hi};
+    }
+    if (lod == 1) {
+        return {(1.0f - CRAG_X01) * CRAG_S01_MIN * lo, std::max(CRAG_MEDIUM_END_MAX, (1.0f + CRAG_X12) * CRAG_S12) * hi};
+    }
+    return {(1.0f - CRAG_X12) * CRAG_S12 * lo, far_end * hi};
+}
+
+float crag_stream_reach(int lod, float step) noexcept { return crag_lod_band(lod, CRAG_FAR_END_FLAT)[1] + 2.0f * step; }
+
+CragNodeRange crag_node_range(int lod, const float* inst, std::size_t n, float far_end) noexcept {
+    CragNodeRange r;
+    std::array<float, 6> box{1e30f, 1e30f, 1e30f, -1e30f, -1e30f, -1e30f};
+    float in_m = 1e30f, out_m = 0.0f;
+    const float g = 0.5f + CRAG_DISPLACE_MAX;
+    for (std::size_t i = 0; i < n; ++i) {
+        const float* o = inst + i * CRAG_FLOATS;
+        // The unit box grown by the displacement, [-g, g] x [0.5 - g, 0.5 + g] x [-g, g], under the transform (rows of 4).
+        for (int corner = 0; corner < 8; ++corner) {
+            const float ux = (corner & 1) != 0 ? g : -g;
+            const float uy = (corner & 2) != 0 ? 0.5f + g : 0.5f - g;
+            const float uz = (corner & 4) != 0 ? g : -g;
+            for (int c = 0; c < 3; ++c) {
+                const float* row = o + 4 * c;
+                const float v = row[0] * ux + row[1] * uy + row[2] * uz + row[3];
+                box[static_cast<std::size_t>(c)] = std::min(box[static_cast<std::size_t>(c)], v);
+                box[static_cast<std::size_t>(c + 3)] = std::max(box[static_cast<std::size_t>(c + 3)], v);
+            }
+        }
+        const std::array<float, 2> band = crag_instance_band(lod, o, far_end);
+        in_m = std::min(in_m, band[0]);
+        out_m = std::max(out_m, band[1]);
+    }
+    if (n == 0) {
+        return r;
+    }
+    r.box = box;
+    const float dx = box[3] - box[0], dy = box[4] - box[1], dz = box[5] - box[2];
+    const float half = 0.5f * std::sqrt(dx * dx + dy * dy + dz * dz);
+    r.begin = std::max(0.0f, in_m - half);
+    r.end = out_m + half;
+    return r;
+}
+
+std::vector<float> crag_order_by_reach(int lod, std::vector<float>& inst, std::size_t n, float far_end, const std::array<float, 6>& box) {
+    const float cx = 0.5f * (box[0] + box[3]), cy = 0.5f * (box[1] + box[4]), cz = 0.5f * (box[2] + box[5]);
+    std::vector<float> reach(n);
+    std::vector<std::uint32_t> order(n);
+    for (std::size_t i = 0; i < n; ++i) {
+        const float* o = inst.data() + i * CRAG_FLOATS;
+        const float dx = o[3] - cx, dy = o[7] - cy, dz = o[11] - cz;
+        reach[i] = crag_instance_band(lod, o, far_end)[1] + std::sqrt(dx * dx + dy * dy + dz * dz);
+        order[i] = static_cast<std::uint32_t>(i);
+    }
+    std::stable_sort(order.begin(), order.end(), [&](std::uint32_t a, std::uint32_t b) { return reach[a] > reach[b]; });
+    std::vector<float> sorted(n * CRAG_FLOATS);
+    std::vector<float> out(n);
+    for (std::size_t i = 0; i < n; ++i) {
+        std::copy_n(inst.data() + static_cast<std::size_t>(order[i]) * CRAG_FLOATS, CRAG_FLOATS, sorted.data() + i * CRAG_FLOATS);
+        out[i] = reach[order[i]];
+    }
+    std::copy(sorted.begin(), sorted.end(), inst.begin());
+    return out;
+}
+
+std::uint32_t crag_reach_count(const std::vector<float>& reaches, float d) noexcept {
+    // reaches descend: the first one below d ends the list.
+    const auto it = std::partition_point(reaches.begin(), reaches.end(), [d](float r) { return r >= d; });
+    return static_cast<std::uint32_t>(it - reaches.begin());
+}
+
+std::array<float, 2> crag_instance_band(int lod, const float* o, float far_end) noexcept {
+    const float hi_s = 1.0f + 0.5f * LOD_SPREAD, lo_s = 1.0f - 0.5f * LOD_SPREAD;
+    const float size = std::max(std::sqrt(o[0] * o[0] + o[4] * o[4] + o[8] * o[8]), std::sqrt(o[2] * o[2] + o[6] * o[6] + o[10] * o[10]));
+    const float end = o[19];
+    const bool large = end >= 0.5f * CRAG_END_LARGE;
+    const bool small = !large && end < CRAG_MEDIUM_END_MIN - 0.01f;
+    const float E = large ? far_end : end;
+    const float s01 = crag_switch(size);
+    if (lod == 0) {
+        return {0.0f, (small ? E : std::min(E, (1.0f + CRAG_X01) * s01)) * hi_s};
+    }
+    if (lod == 1) {
+        return {(1.0f - CRAG_X01) * s01 * lo_s, (large ? (1.0f + CRAG_X12) * CRAG_S12 : E) * hi_s};
+    }
+    return {(1.0f - CRAG_X12) * CRAG_S12 * lo_s, E * hi_s};
 }
 
 CragCoverage crag_coverage(const CragInputs& in, const CragSet& set) {
@@ -1296,19 +1667,30 @@ std::string crag_coverage_text(const CragCoverage& c) {
 
 // --- Pattern and heights ------------------------------------------------------------------------
 
+namespace {
+float piece_rise(const Ctx& c, const CragPiece& p) {
+    const auto& b = p.basis;
+    return hull_rise(c, hulls(c.in.seed)[p.proto], p.origin, V3{b[0], b[1], b[2]}, V3{b[3], b[4], b[5]}, V3{b[6], b[7], b[8]});
+}
+}  // namespace
+
 float crag_rise(const CragInputs& in, const CragPiece& p) {
     if (!in.on()) {
         return 0.0f;
     }
-    return p.origin[1] + p.basis[4] - ground_drawn(*in.field, p.origin[0] + p.basis[3], p.origin[2] + p.basis[5]);
+    return piece_rise(Ctx(in), p);
 }
 
 CragHeights crag_heights(const CragInputs& in, const CragSet& set) {
     CragHeights h;
+    if (!in.on()) {
+        return h;
+    }
+    const Ctx c(in);
     std::vector<float> r;
     r.reserve(set.pieces.size());
     for (const CragPiece& p : set.pieces) {
-        const float v = crag_rise(in, p);
+        const float v = piece_rise(c, p);
         r.push_back(v);
         if (p.size >= 8.0f) {
             ++h.wide;
@@ -1323,6 +1705,52 @@ CragHeights crag_heights(const CragInputs& in, const CragSet& set) {
         h.max = r.back();
     }
     return h;
+}
+
+bool crag_is_disc(const CragInputs& in, const CragPiece& p) {
+    if (!in.on()) {
+        return false;
+    }
+    const Ctx c(in);
+    const auto& b = p.basis;
+    const float h = std::sqrt(b[3] * b[3] + b[4] * b[4] + b[5] * b[5]);
+    if (h >= 0.15f * p.size || h <= 0.0f) {
+        return false;
+    }
+    const V3 up = mul(V3{b[3], b[4], b[5]}, 1.0f / h);
+    return dot(up, c.ground_normal(p.fx, p.fz)) > 0.978f && piece_rise(c, p) > 0.26f;
+}
+
+CragForms crag_forms(const CragInputs& in, const CragSet& set) {
+    CragForms f;
+    for (const CragPiece& p : set.pieces) {
+        ++f.by_type[std::min<std::size_t>(p.rock_type, CRAG_ROCK_TYPES - 1)];
+        f.discs += crag_is_disc(in, p) ? 1u : 0u;
+        if (p.size <= FORMS_MIN_M || p.cls == CRAG_SMALL) {
+            continue;
+        }
+        ++f.pieces;
+        ++f.by_form[std::min<std::size_t>(p.form, CRAG_FORMS - 1)];
+        f.angular += crag_form_angular(p.form) ? 1u : 0u;
+    }
+    return f;
+}
+
+std::string crag_forms_text(const CragForms& f) {
+    std::string out = "rock forms: " + std::to_string(f.pieces) + " pieces over 3 m:";
+    for (int k = 0; k < CRAG_FORMS; ++k) {
+        out += std::string(" ") + CRAG_FORM_NAMES[static_cast<std::size_t>(k)] + " " + std::to_string(f.form_pm(k));
+    }
+    out += " permille, angular " + std::to_string(f.angular_pm()) + " permille; discs " + std::to_string(f.discs) + "; rock types";
+    std::uint64_t all = 0;
+    for (const auto v : f.by_type) {
+        all += v;
+    }
+    for (int k = 0; k < CRAG_ROCK_TYPES; ++k) {
+        out += std::string(" ") + CRAG_ROCK_TYPE_NAMES[static_cast<std::size_t>(k)] + " " +
+               std::to_string(all == 0 ? 0 : f.by_type[static_cast<std::size_t>(k)] * 1000 / all);
+    }
+    return out + " permille";
 }
 
 std::string crag_heights_text(const CragHeights& h) {

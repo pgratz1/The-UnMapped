@@ -14,6 +14,7 @@
 #include <condition_variable>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <chrono>
 #include <cstring>
 #include <deque>
@@ -53,29 +54,29 @@ namespace {
 godot::String to_godot(const std::string& text) { return godot::String::utf8(text.c_str(), static_cast<int64_t>(text.size())); }
 std::uint64_t now_usec() { return godot::Time::get_singleton()->get_ticks_usec(); }
 
-// The rock shader (5.0b items 4 to 6): triplanar rock of the piece's own
-// material (an array of CRAG_MATERIALS layers: albedo with roughness in
-// alpha, and normals) in world space with a per-piece offset and a sharp
-// blend, toned to the ground's rock at the piece (the ground ids' tinted mean
-// colours by the piece's texture weights, keeping 30 % of the material's own
-// hue); weathering by a coarser read of the same texture; over the lowest
-// BASE_BLEND_M above the ground the ground's own rock texture and normal take
-// over (no contact shade); snow on up-facing parts (5.6); the occlusion baked
-// from concavity (UV.x). No dither: LOD switches are per-instance hard
-// switches between meshes of the same outline, and a piece ends by sinking
-// into the ground over the last quarter before its end.
+// The rock shader (5.0b items 4 and 5, 5.0c items 2 and 4): triplanar rock of
+// the piece's own material (an array of CRAG_MATERIALS layers: albedo with
+// roughness in alpha, and normals) in world space with a per-piece offset and a
+// sharp blend, toned to the ground's rock at the piece within a bounded range
+// by the district's rock type (its tone and hue; bands along the up axis for
+// the banded type); weathering by a coarser read of the same texture; over the
+// lowest BASE_BLEND_M above the ground the ground's own rock texture and normal
+// take over; snow on up-facing parts (5.6); the occlusion baked from concavity
+// (UV.x). Every LOD draws the part [lo, hi) of a hashed threshold that
+// crag_keep gives (the same numbers): pieces appear over the last fifth before
+// their end and cross-fade at each switch, by a hashed alpha test fixed to the
+// piece (no sinking, no screen pattern).
 std::string crag_shader_code(bool normal_maps) {
     std::string code = "shader_type spatial;\nrender_mode cull_back;\n";
+    code += "const float S01_PER = " + std::to_string(terrain::CRAG_S01_PER_M) + ";\nconst float S01_MIN = " + std::to_string(terrain::CRAG_S01_MIN) +
+            ";\nconst float S01_MAX = " + std::to_string(terrain::CRAG_S01_MAX) + ";\nconst float S12 = " + std::to_string(terrain::CRAG_S12) +
+            ";\nconst float FADE = " + std::to_string(terrain::CRAG_FADE) + ";\nconst float X01 = " + std::to_string(terrain::CRAG_X01) +
+            ";\nconst float X12 = " + std::to_string(terrain::CRAG_X12) + ";\nconst float SPREAD = " + std::to_string(terrain::LOD_SPREAD) +
+            ";\nconst float MEDIUM_MIN = " + std::to_string(terrain::CRAG_MEDIUM_END_MIN) + ";\nconst float LARGE_END = " +
+            std::to_string(terrain::CRAG_END_LARGE) + ";\n";
     code += R"(global uniform vec3 unmapped_camera;
-global uniform float unmapped_lod_scale;
-uniform float lod_in = 0.0;
-uniform float lod_out = 0.0;
-uniform float sink_end = 1.0e6;
-uniform int switch_side = 0;  // 1: LOD 0 ends at the switch, 2: LOD 1 starts there
-uniform float lod_switch = )" + std::to_string(terrain::CRAG_LOD0_END) + R"(;
-uniform float switch_min = )" + std::to_string(terrain::CRAG_SWITCH_MIN) + R"(;
-uniform float switch_per_end = )" + std::to_string(terrain::CRAG_SWITCH_PER_END) + R"(;
-uniform float lod_spread = )" + std::to_string(terrain::LOD_SPREAD) + R"(;
+uniform int rock_lod = 0;
+uniform float far_end = 4000.0;
 uniform sampler2DArray rock_alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray rock_nrm : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D albedo_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -90,7 +91,11 @@ uniform vec3 gmean_a = vec3(0.16);
 uniform vec3 gmean_b = vec3(0.16);
 uniform vec3 gmean_c = vec3(0.16);
 uniform vec3 mat_mean[4];
-uniform float mat_tone[4];
+uniform float type_tone[4];
+uniform vec4 type_hue[4];
+uniform float mat_hue = 0.25;
+uniform float tone_min = 0.8;
+uniform float tone_max = 1.15;
 uniform float rock_repeat = 0.5;
 uniform float snow_repeat = 0.25;
 uniform vec3 snow_tint = vec3(1.0);
@@ -106,7 +111,10 @@ varying float v_ao;
 varying float v_h;
 varying flat float v_layer;
 varying flat float v_weather;
+varying flat float v_band;
 varying flat vec2 v_t;
+varying flat vec2 v_keep;
+varying flat vec3 v_org;
 varying flat vec3 v_tint;
 varying flat vec3 v_off;
 varying flat vec3 v_up;
@@ -135,6 +143,29 @@ vec4 noised(vec3 x) {
 	vec3 dv = du * vec3(k1 + k4 * u.y + k6 * u.z + k7 * u.y * u.z, k2 + k5 * u.z + k4 * u.x + k7 * u.z * u.x, k3 + k6 * u.x + k5 * u.y + k7 * u.x * u.y);
 	return vec4(2.0 * v - 1.0, 2.0 * dv);
 }
+// An integer hash of a lattice cell, in [0, 1).
+float cell_hash(vec3 q) {
+	uvec3 v = uvec3(ivec3(floor(q)) + ivec3(1048576));
+	uint h = (v.x * 1597334673u) ^ (v.y * 3812015801u) ^ (v.z * 2798796415u);
+	h = (h ^ (h >> 16u)) * 2246822519u;
+	h ^= h >> 13u;
+	return float(h & 16777215u) / 16777216.0;
+}
+// Hashed alpha testing (Wyman and McGuire 2017) in the piece's own frame: cells of about one pixel,
+// at the two nearest powers of two, blended, with the distribution kept uniform.
+float hashed_threshold(vec3 p) {
+	float md = max(max(length(dFdx(p)), length(dFdy(p))), 1e-6);
+	float ps = 1.0 / md;
+	float l = log2(ps);
+	vec2 sc = vec2(exp2(floor(l)), exp2(ceil(l)));
+	float x0 = cell_hash(sc.x * p), x1 = cell_hash(sc.y * p);
+	float lf = fract(l);
+	float x = mix(x0, x1, lf);
+	float a = max(min(lf, 1.0 - lf), 1e-4);
+	vec3 cs = vec3(x * x / (2.0 * a * (1.0 - a)), (x - 0.5 * a) / (1.0 - a), 1.0 - (1.0 - x) * (1.0 - x) / (2.0 * a * (1.0 - a)));
+	float t = x < 1.0 - a ? (x < a ? cs.x : cs.y) : cs.z;
+	return clamp(t, 0.0, 0.999999);
+}
 void vertex() {
 	vec3 lo = MODEL_MATRIX[3].xyz;
 	uint lh = uint(int(floor(lo.x * 4.0)) + 1048576) * 2246822519u;
@@ -142,8 +173,30 @@ void vertex() {
 	lh ^= lh >> 13u;
 	lh *= 668265263u;
 	lh ^= lh >> 16u;
-	float lk = (1.0 + lod_spread * (float(lh & 65535u) / 65535.0 - 0.5)) * unmapped_lod_scale;
+	float lk = 1.0 + SPREAD * (float(lh & 65535u) / 65535.0 - 0.5);
 	float ld = distance(lo, unmapped_camera);
+	vec3 c0 = MODEL_MATRIX[0].xyz, c1 = MODEL_MATRIX[1].xyz, c2 = MODEL_MATRIX[2].xyz;
+	// The plan of crag_keep: the end fade, the switch at S01 and, for the large, at S12.
+	float size = max(length(c0), length(c2));
+	float endw = INSTANCE_CUSTOM.w;
+	bool large = endw >= 0.5 * LARGE_END;
+	bool small = !large && endw < MEDIUM_MIN - 0.01;
+	float end_d = (large ? far_end : endw) * lk;
+	float fade_k = 1.0 - smoothstep((1.0 - FADE) * end_d, end_d, ld);
+	float s01 = clamp(S01_PER * size, S01_MIN, S01_MAX) * lk;
+	float x01 = small ? 0.0 : smoothstep((1.0 - X01) * s01, (1.0 + X01) * s01, ld);
+	float s12 = S12 * lk;
+	float x12 = large ? smoothstep((1.0 - X12) * s12, (1.0 + X12) * s12, ld) : 0.0;
+	vec2 keep = vec2(0.0);
+	if (rock_lod == 0) {
+		keep = vec2(0.0, min(1.0 - x01, fade_k));
+	} else if (rock_lod == 1) {
+		keep = small ? vec2(0.0) : vec2(1.0 - x01, min(1.0 - x12, fade_k));
+	} else {
+		keep = large ? vec2(1.0 - x12, fade_k) : vec2(0.0);
+	}
+	v_keep = keep;
+	v_org = lo;
 	// Per-instance variation (5.0b item 3): a keyed displacement in unit space, radial from the
 	// piece's core so that corners shared by creased faces move together, two octaves.
 	vec3 vs = vec3(float(lh & 1023u), float((lh >> 10u) & 1023u), float((lh >> 20u) & 1023u)) * 0.0137;
@@ -154,35 +207,36 @@ void vertex() {
 	VERTEX += rd * amp * (n1.x + 0.35 * n2.x);
 	vec3 gr = amp * (var_freq * n1.yzw + 0.35 * 2.6 * var_freq * n2.yzw);
 	vec3 nrm = normalize(NORMAL - (gr - dot(gr, NORMAL) * NORMAL));
-	float H = length(MODEL_MATRIX[1].xyz);
+	float H = length(c1);
 	v_h = (VERTEX.y - INSTANCE_CUSTOM.x) * H;
-	// The switch between LOD 0 and 1 by the piece's size (crag_switch).
-	float sw = INSTANCE_CUSTOM.w > lod_switch ? clamp(INSTANCE_CUSTOM.w * switch_per_end, switch_min, lod_switch) : lod_switch;
-	float lin = switch_side == 2 ? sw : lod_in;
-	float lo2 = switch_side == 1 ? sw : lod_out;
-	if (ld < lin * lk || ld >= min(lo2, INSTANCE_CUSTOM.w) * lk) {
+	if (keep.y <= keep.x) {
 		VERTEX = vec3(0.0);
-	} else {
-		float e = min(INSTANCE_CUSTOM.w, sink_end) * lk;
-		VERTEX.y -= 1.05 * smoothstep(0.75 * e, e, ld);
 	}
 	w_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	// The normal through the inverse transpose (the columns are orthogonal: axes times width, height, depth).
-	vec3 c0 = MODEL_MATRIX[0].xyz, c1 = MODEL_MATRIX[1].xyz, c2 = MODEL_MATRIX[2].xyz;
 	w_nrm = normalize(c0 * (nrm.x / dot(c0, c0)) + c1 * (nrm.y / dot(c1, c1)) + c2 * (nrm.z / dot(c2, c2)));
 	v_ao = UV.x;
-	v_layer = floor(INSTANCE_CUSTOM.y);
+	int code = int(floor(INSTANCE_CUSTOM.y));
+	int li = clamp(code % 4, 0, 3);
+	int ty = clamp(code / 4, 0, 3);
+	v_layer = float(li);
 	v_weather = fract(INSTANCE_CUSTOM.y);
 	v_t = vec2(floor(INSTANCE_CUSTOM.z / 256.0), mod(INSTANCE_CUSTOM.z, 256.0)) / 255.0;
-	v_up = normalize(MODEL_MATRIX[1].xyz);
-	v_blend = clamp(0.06 * min(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[2].xyz)), base_blend_m, 1.8);
+	v_up = normalize(c1);
+	v_blend = clamp(0.06 * min(length(c0), length(c2)), base_blend_m, 1.8);
 	v_off = vec3(float(lh & 255u), float((lh >> 8u) & 255u), float((lh >> 16u) & 255u)) * 0.0371;
-	int li = clamp(int(v_layer), 0, 3);
+	// The tone (5.0c item 4): the ground's rock tone at the piece, a quarter of the material's hue,
+	// the rock type's hue and tone, a jitter, the luminance held within tone_min to tone_max.
 	vec3 T = max(0.0, 1.0 - v_t.x - v_t.y) * gmean_a + v_t.x * gmean_b + v_t.y * gmean_c;
 	vec3 M = max(mat_mean[li], vec3(1e-3));
 	vec3 lw = vec3(0.2126, 0.7152, 0.0722);
-	vec3 target = mix(T, M * (dot(T, lw) / dot(M, lw)), 0.45) * mat_tone[li];
-	v_tint = target / M;
+	float TL = max(dot(T, lw), 1e-4);
+	vec3 hue = mix(T / TL, M / max(dot(M, lw), 1e-4), mat_hue);
+	hue = mix(hue, type_hue[ty].rgb, type_hue[ty].a);
+	float jit = 0.94 + 0.12 * float((lh >> 17u) & 255u) / 255.0;
+	float tone = clamp(type_tone[ty] * jit, tone_min, tone_max);
+	v_tint = hue / max(dot(hue, lw), 1e-4) * TL * tone / M;
+	v_band = ty == 2 ? 1.0 / mix(0.35, 1.2, float((lh >> 25u) & 127u) / 127.0) : 0.0;
 }
 vec3 tri_albedo(sampler2D t, vec3 p, vec3 b) {
 	return texture(t, p.zy).rgb * b.x + texture(t, p.xz).rgb * b.y + texture(t, p.xy).rgb * b.z;
@@ -200,21 +254,36 @@ vec3 tri_rock_normal(vec3 p, vec3 b, vec3 n, float layer) {
 	return normalize(tx.zyx * b.x + ty.xzy * b.y + tz.xyz * b.z);
 }
 void fragment() {
+	// The dither (5.0c item 2): this LOD draws the part [lo, hi) of a threshold fixed to the piece.
+	if (v_keep.x > 0.0 || v_keep.y < 1.0) {
+		float t = hashed_threshold(w_pos - v_org);
+		if (t < v_keep.x || t >= v_keep.y) {
+			discard;
+		}
+	}
 	vec3 n = normalize(w_nrm);
 	vec3 b = pow(abs(n), vec3(8.0));
 	b /= (b.x + b.y + b.z);
 	vec3 alb = vec3(0.42, 0.40, 0.38);
-	float rough = 0.85;
+	float rough = 0.92;
 	vec3 wn = n;
 	if (use_rock) {
 		vec3 p = w_pos * rock_repeat + v_off;
 		vec4 a = tri_rock(p, b, v_layer);
 		alb = a.rgb * v_tint;
-		rough = mix(0.82, 1.0, a.a);
+		rough = mix(0.9, 1.0, a.a);
 		// Weathering: a coarser read of the same texture darkens and lightens patches.
 		vec3 q = w_pos * (rock_repeat * 0.17) + v_off.zxy;
 		float m = dot(tri_rock(q, b, v_layer).rgb * v_tint, vec3(0.333)) / max(dot(v_tint * mat_mean[clamp(int(v_layer), 0, 3)], vec3(0.333)), 1e-3);
 		alb *= mix(1.0, clamp(0.55 + 0.5 * m, 0.6, 1.25), v_weather);
+		if (v_band > 0.0) {
+			// Banded rock: beds along the piece's up axis.
+			float bd = dot(w_pos - v_org, v_up) * v_band + v_off.x;
+			float i = floor(bd);
+			float fr = fract(bd);
+			float bn = mix(hash13(vec3(i, v_off.y, 3.0)), hash13(vec3(i + 1.0, v_off.y, 3.0)), fr * fr * (3.0 - 2.0 * fr)) * 2.0 - 1.0;
+			alb *= 1.0 + 0.12 * bn;
+		}
 NORMAL_ROCK	}
 	if (use_tex) {
 		// The base: the ground's own rock texture and its normal.
@@ -242,7 +311,7 @@ NORMAL_ROCK	}
 	ALBEDO = alb * mix(1.0, v_ao, ao_strength);
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 	ROUGHNESS = rough;
-	SPECULAR = 0.2;
+	SPECULAR = 0.12;
 }
 )";
     const std::string line = normal_maps ? "\t\twn = tri_rock_normal(p, b, n, v_layer);\n" : "";
@@ -365,6 +434,7 @@ struct CragScene {
     terrain::CragSet set;
     terrain::CragCoverage coverage;
     terrain::CragHeights heights;
+    terrain::CragForms forms;
     double coverage_ms = 0.0;
     float far_end = terrain::CRAG_FAR_END_FLAT;
     bool shadows_lod1 = true;
@@ -377,6 +447,10 @@ struct CragScene {
     godot::Node3D* root = nullptr;
     struct Chunk {
         std::vector<godot::MultiMeshInstance3D*> nodes;
+        // 5.0c item 5, per node: the instances' reaches (largest first), the box centre and the count drawn.
+        std::vector<std::vector<float>> reaches;
+        std::vector<godot::Vector3> centres;
+        std::vector<std::uint32_t> shown;
         std::uint64_t instances = 0;
         std::uint64_t triangles = 0;
         int waiting = 0;  // nodes still to make
@@ -394,6 +468,9 @@ struct CragScene {
     double rock_ms = 0.0;  // loading the rock materials
     bool rock_ok = false;
     std::uint64_t frame_us_max = 0;  // the most main-thread time crags_frame took in one frame
+    godot::Vector3 reach_camera{1e9f, 1e9f, 1e9f};  // 5.0c item 5: where the drawn counts were last set
+    std::uint64_t drawn_instances_max[2] = {0, 0};  // the most instances drawn at LOD 0 and 1 (bench)
+    std::array<float, 2> origin_off_max{};  // LOD 0 and 1: the farthest instance origin from its node's box centre
     std::uint64_t worker_us_max = 0;
     // The worker: jobs (lod 0 or 1, key) in, instance buffers per prototype out.
     struct Result {
@@ -477,7 +554,7 @@ void CragScene::instance(const terrain::CragPiece& p, float* o) const {
         // The ground's colour map where the piece stands (Terrain3D multiplies the albedo by it).
         const std::array<float, 3> cm = terrain::drawn_colour_linear(*maps, p.fx, p.fz);
         for (std::size_t c = 0; c < 3; ++c) {
-            o[12 + c] *= cm[c];
+            o[12 + c] = cm[c];
         }
     }
 }
@@ -592,6 +669,24 @@ void TerrainPreview::crags_build() {
     godot::UtilityFunctions::print("TerrainPreview: ", to_godot(terrain::crag_district_text(crags_->coverage)));
     crags_->heights = terrain::crag_heights(crags_->inputs, crags_->set);
     godot::UtilityFunctions::print("TerrainPreview: ", to_godot(terrain::crag_heights_text(crags_->heights)));
+    crags_->forms = terrain::crag_forms(crags_->inputs, crags_->set);
+    godot::UtilityFunctions::print("TerrainPreview: ", to_godot(terrain::crag_forms_text(crags_->forms)));
+    if (const char* near = std::getenv("UNMAPPED_ROCK_NEAR"); near != nullptr) {
+        // Test aid (pictures): the pieces of 6 m or more within R metres of (X, Z), "X Z R" in metres.
+        float qx = 0.0f, qz = 0.0f, qr = 0.0f;
+        if (std::sscanf(near, "%f %f %f", &qx, &qz, &qr) == 3) {
+            for (const terrain::CragPiece& p : crags_->set.pieces) {
+                if (p.size >= 6.0f && std::abs(p.fx - qx) <= qr && std::abs(p.fz - qz) <= qr) {
+                    char line[200];
+                    std::snprintf(line, sizeof line, "UNMAPPED-ROCK: %.1f %.1f size %.1f form %s family %s ground %.1f rise %.2f", static_cast<double>(p.fx),
+                                  static_cast<double>(p.fz), static_cast<double>(p.size), terrain::CRAG_FORM_NAMES[p.form],
+                                  terrain::CRAG_FAMILY_NAMES[p.family], static_cast<double>(p.ground),
+                                  static_cast<double>(terrain::crag_rise(crags_->inputs, p)));
+                    godot::UtilityFunctions::print(line);
+                }
+            }
+        }
+    }
 }
 
 // --- Nodes --------------------------------------------------------------------------------------
@@ -645,17 +740,13 @@ void TerrainPreview::crags_open() {
     godot::Ref<godot::Shader> plain;
     plain.instantiate();
     plain->set_code(to_godot(crag_shader_code(false)));
-    const float ls = lod_scale();
     for (std::size_t m = 0; m < s.materials.size(); ++m) {
         godot::Ref<godot::ShaderMaterial> mat;
         mat.instantiate();
         mat->set_shader(m == 2 ? plain : full);
-        const float in = m == 1 ? terrain::CRAG_LOD0_END : m == 2 ? terrain::CRAG_LOD1_END : 0.0f;
-        const float out = m == 0 ? terrain::CRAG_LOD0_END : m == 1 ? terrain::CRAG_LOD1_END : s.far_end / ls;
-        mat->set_shader_parameter("lod_in", in);
-        mat->set_shader_parameter("lod_out", out);
-        mat->set_shader_parameter("sink_end", m == 2 ? s.far_end / ls : 1.0e6f);
-        mat->set_shader_parameter("switch_side", m == 0 ? 1 : m == 1 ? 2 : 0);
+        // 5.0c item 2: the rock's ranges are metres at every quality (not the quality's LOD scale).
+        mat->set_shader_parameter("rock_lod", static_cast<int>(m));
+        mat->set_shader_parameter("far_end", s.far_end);
         mat->set_shader_parameter("use_tex", tex);
         mat->set_shader_parameter("use_rock", rock.ok);
         mat->set_shader_parameter("tint_a", godot::Vector3(tints[0][0], tints[0][1], tints[0][2]));
@@ -668,14 +759,26 @@ void TerrainPreview::crags_open() {
             mat->set_shader_parameter("rock_alb", rock.albedo);
             mat->set_shader_parameter("rock_nrm", rock.normal);
             godot::PackedVector3Array means;
-            godot::PackedFloat32Array tones;
             for (std::size_t k = 0; k < terrain::CRAG_MATERIALS; ++k) {
                 means.push_back(godot::Vector3(rock.mean[k][0], rock.mean[k][1], rock.mean[k][2]));
-                tones.push_back(terrain::CRAG_MATERIAL_TONE[k]);
             }
             mat->set_shader_parameter("mat_mean", means);
-            mat->set_shader_parameter("mat_tone", tones);
             mat->set_shader_parameter("rock_repeat", 1.0f / ROCK_MATERIAL_M);
+        }
+        {
+            // The district's rock types (5.0c item 4).
+            godot::PackedFloat32Array tones;
+            godot::PackedColorArray hues;
+            for (std::size_t k = 0; k < terrain::CRAG_ROCK_TYPES; ++k) {
+                tones.push_back(terrain::CRAG_ROCK_TONE[k]);
+                const auto& h = terrain::CRAG_ROCK_HUE[k];
+                hues.push_back(godot::Color(h[0], h[1], h[2], h[3]));
+            }
+            mat->set_shader_parameter("type_tone", tones);
+            mat->set_shader_parameter("type_hue", hues);
+            mat->set_shader_parameter("mat_hue", terrain::CRAG_MATERIAL_HUE);
+            mat->set_shader_parameter("tone_min", terrain::CRAG_TONE_MIN);
+            mat->set_shader_parameter("tone_max", terrain::CRAG_TONE_MAX);
         }
         if (tex) {
             mat->set_shader_parameter("albedo_a", real_.albedo[11]);
@@ -691,14 +794,11 @@ void TerrainPreview::crags_open() {
     }
     s.rock_ms = rock.ms;
     s.rock_ok = rock.ok;
-    // Meshes: every prototype at LOD 0 and 1; LOD 2 one hull per family.
+    // Meshes: every prototype at every LOD (the far hull is the prototype's own level 0, 5.0c item 2).
     for (int p = 0; p < terrain::CRAG_PROTOS; ++p) {
         for (int lod = 0; lod < terrain::CRAG_LODS; ++lod) {
             const auto pi = static_cast<std::size_t>(p);
             const auto li = static_cast<std::size_t>(lod);
-            if (lod == 2 && p != terrain::CRAG_FAMILY_FIRST[static_cast<std::size_t>(terrain::crag_proto_family(p))]) {
-                continue;
-            }
             const terrain::CragMesh m = terrain::build_crag_mesh(scene_.seed, p, lod);
             s.meshes[pi][li] = to_mesh(m, s.materials[li]);
             s.tris[pi][li] = m.triangles();
@@ -707,20 +807,20 @@ void TerrainPreview::crags_open() {
     s.root = memnew(godot::Node3D);
     s.root->set_name("PlacedRock");
     add_child(s.root);
-    // Far tiles: the large pieces, one node per family hull.
+    // Far tiles: the large pieces, one node per prototype's hull.
     const std::uint64_t tf = now_usec();
     const int per = terrain::CRAG_FAR_TILE_M / terrain::CRAG_CHUNK_M;
     const int tiles = (s.set.chunks + per - 1) / per;
     for (int tz = 0; tz < tiles; ++tz) {
         for (int tx = 0; tx < tiles; ++tx) {
-            std::array<std::vector<float>, terrain::CRAG_FAMILIES> by;
+            std::array<std::vector<float>, terrain::CRAG_PROTOS> by;
             for (int cz = tz * per; cz < std::min((tz + 1) * per, s.set.chunks); ++cz) {
                 for (int cx = tx * per; cx < std::min((tx + 1) * per, s.set.chunks); ++cx) {
                     const std::size_t k = static_cast<std::size_t>(cz) * static_cast<std::size_t>(s.set.chunks) + static_cast<std::size_t>(cx);
                     for (std::uint32_t i = s.set.chunk_first[k]; i < s.set.chunk_first[k + 1]; ++i) {
                         const terrain::CragPiece& p = s.set.pieces[i];
                         if (terrain::crag_in_lod(p, 2)) {
-                            std::vector<float>& b = by[p.family];
+                            std::vector<float>& b = by[p.proto];
                             b.resize(b.size() + terrain::CRAG_FLOATS);
                             s.instance(p, b.data() + b.size() - terrain::CRAG_FLOATS);
                         }
@@ -735,15 +835,13 @@ void TerrainPreview::crags_open() {
                 continue;
             }
             CragScene::Chunk& ch = s.far[tz * tiles + tx];
-            const float side = static_cast<float>(terrain::CRAG_FAR_TILE_M);
             for (std::size_t f = 0; f < by.size(); ++f) {
                 if (by[f].empty()) {
                     continue;
                 }
-                const auto proto = static_cast<std::size_t>(terrain::CRAG_FAMILY_FIRST[f]);
+                const std::size_t proto = f;
                 const std::uint32_t n = static_cast<std::uint32_t>(by[f].size() / terrain::CRAG_FLOATS);
-                godot::MultiMeshInstance3D* node =
-                    crags_node(by[f], n, s.meshes[proto][2], terrain::CRAG_LOD1_END, s.far_end / ls, 0.5f * side * 1.415f, false);
+                godot::MultiMeshInstance3D* node = crags_node(by[f], n, s.meshes[proto][2], 2, s.far_end, false, nullptr);
                 node->set_name(godot::String("far_") + godot::String::num_int64(tx) + "_" + godot::String::num_int64(tz) + "_" +
                                godot::String::num_int64(static_cast<int64_t>(f)));
                 s.root->add_child(node);
@@ -779,9 +877,16 @@ void TerrainPreview::crags_open() {
     }
 }
 
-godot::MultiMeshInstance3D* TerrainPreview::crags_node(const std::vector<float>& instances, std::uint32_t n,
-                                                         const godot::Ref<godot::ArrayMesh>& mesh, float in_m, float out_m, float half_diag,
-                                                         bool cast) {
+godot::MultiMeshInstance3D* TerrainPreview::crags_node(std::vector<float>& instances, std::uint32_t n,
+                                                         const godot::Ref<godot::ArrayMesh>& mesh, int lod, float far_end, bool cast,
+                                                         std::vector<float>* reaches) {
+    // 5.0c item 1: the node's box holds every instance (the shader's displacement included) and its
+    // range is its instances' widest band widened by the box's half diagonal, since Godot measures
+    // the distance to the box's centre.
+    const terrain::CragNodeRange r = terrain::crag_node_range(lod, instances.data(), n, far_end);
+    if (reaches != nullptr) {
+        *reaches = terrain::crag_order_by_reach(lod, instances, n, far_end, r.box);  // 5.0c item 5
+    }
     godot::PackedFloat32Array buffer;
     buffer.resize(static_cast<int64_t>(instances.size()));
     if (!instances.empty()) {
@@ -797,10 +902,19 @@ godot::MultiMeshInstance3D* TerrainPreview::crags_node(const std::vector<float>&
     mm->set_buffer(buffer);
     godot::MultiMeshInstance3D* node = memnew(godot::MultiMeshInstance3D);
     node->set_multimesh(mm);
-    const float ls = lod_scale();
-    const std::array<float, 2> r = terrain::lod_node_range(in_m * ls, out_m * ls, half_diag);
-    node->set_visibility_range_begin(r[0]);
-    node->set_visibility_range_end(r[1]);
+    const auto& b = r.box;
+    if (crags_ && lod < 2) {
+        // The bench's evidence for 5.0c item 1: the farthest instance origin from its node's box centre.
+        const godot::Vector3 c(0.5f * (b[0] + b[3]), 0.5f * (b[1] + b[4]), 0.5f * (b[2] + b[5]));
+        for (std::uint32_t i = 0; i < n; ++i) {
+            const float* o = instances.data() + static_cast<std::size_t>(i) * terrain::CRAG_FLOATS;
+            crags_->origin_off_max[static_cast<std::size_t>(lod)] =
+                std::max(crags_->origin_off_max[static_cast<std::size_t>(lod)], godot::Vector3(o[3], o[7], o[11]).distance_to(c));
+        }
+    }
+    node->set_custom_aabb(godot::AABB(godot::Vector3(b[0], b[1], b[2]), godot::Vector3(b[3] - b[0], b[4] - b[1], b[5] - b[2])));
+    node->set_visibility_range_begin(r.begin);
+    node->set_visibility_range_end(r.end);
     node->set_cast_shadows_setting(cast ? godot::GeometryInstance3D::SHADOW_CASTING_SETTING_ON
                                         : godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
     return node;
@@ -887,11 +1001,9 @@ void TerrainPreview::crags_frame() {
     const std::uint64_t t0 = now_usec();
     CragScene& s = *crags_;
     const float x = fly_.x, z = fly_.z;
-    const float ls = lod_scale();
-    const float spread = 1.0f + 0.5f * terrain::LOD_SPREAD;
-    const float soft = 1.0f + terrain::LOD_SOFT;
-    const float r0 = terrain::CRAG_LOD0_END * ls * spread * soft + 2.0f * STREAM_STEP_M;
-    const float r1 = terrain::CRAG_LOD1_END * ls * spread * soft + 2.0f * STREAM_STEP_M;
+    // 5.0c item 2: the reaches from the plan (metres at every quality).
+    const float r0 = terrain::crag_stream_reach(0, STREAM_STEP_M);
+    const float r1 = terrain::crag_stream_reach(1, STREAM_STEP_M);
     const float o = s.set.origin;
     const int nc = s.set.chunks;
     const int per = terrain::CRAG_MID_CHUNK_M / terrain::CRAG_CHUNK_M;
@@ -1000,14 +1112,15 @@ void TerrainPreview::crags_frame() {
             continue;
         }
         const auto pi = static_cast<std::size_t>(m.proto);
-        const float side = static_cast<float>(m.lod == 0 ? terrain::CRAG_CHUNK_M : terrain::CRAG_MID_CHUNK_M);
         const std::uint32_t n = static_cast<std::uint32_t>(m.buffer.size() / terrain::CRAG_FLOATS);
-        godot::MultiMeshInstance3D* node =
-            m.lod == 0 ? crags_node(m.buffer, n, s.meshes[pi][0], 0.0f, terrain::CRAG_LOD0_END, 0.5f * side * 1.415f + 16.0f, true)
-                       : crags_node(m.buffer, n, s.meshes[pi][1], terrain::CRAG_SWITCH_MIN, terrain::CRAG_LOD1_END, 0.5f * side * 1.415f + 32.0f,
-                                    s.shadows_lod1);
+        std::vector<float> reaches;
+        godot::MultiMeshInstance3D* node = crags_node(m.buffer, n, s.meshes[pi][static_cast<std::size_t>(m.lod)], m.lod, s.far_end,
+                                                      m.lod == 0 ? true : s.shadows_lod1, &reaches);
         s.root->add_child(node);
         it->second.nodes.push_back(node);
+        it->second.reaches.push_back(std::move(reaches));
+        it->second.centres.push_back(node->get_custom_aabb().get_center());
+        it->second.shown.push_back(n);
         it->second.instances += n;
         it->second.triangles += n * s.tris[pi][static_cast<std::size_t>(m.lod)];
         --it->second.waiting;
@@ -1024,6 +1137,31 @@ void TerrainPreview::crags_frame() {
         n->queue_free();
         ++freed;
     }
+    // 5. 5.0c item 5: each node draws only the instances the camera may see (their reach at least the
+    // camera's distance from the box centre less the margin), set again whenever the camera has moved
+    // CRAG_REACH_STEP or nodes came.
+    godot::Node3D* view = view_node();
+    const godot::Vector3 cam = view != nullptr && view->is_inside_tree() ? view->get_global_position() : godot::Vector3(fly_.x, fly_.y, fly_.z);
+    if (made > 0 || cam.distance_to(s.reach_camera) > terrain::CRAG_REACH_STEP) {
+        s.reach_camera = cam;
+        for (int lod = 0; lod < 2; ++lod) {
+            std::uint64_t drawn = 0;
+            for (auto& [k, ch] : lod == 0 ? s.near : s.mid) {
+                for (std::size_t i = 0; i < ch.nodes.size(); ++i) {
+                    const float d = cam.distance_to(ch.centres[i]) - terrain::CRAG_REACH_MARGIN;
+                    const std::uint32_t c = terrain::crag_reach_count(ch.reaches[i], d);
+                    if (c != ch.shown[i]) {
+                        ch.nodes[i]->get_multimesh()->set_visible_instance_count(static_cast<int32_t>(c));
+                        ch.shown[i] = c;
+                    }
+                    if (d < static_cast<float>(ch.nodes[i]->get_visibility_range_end())) {
+                        drawn += c;
+                    }
+                }
+            }
+            s.drawn_instances_max[lod] = std::max(s.drawn_instances_max[lod], drawn);
+        }
+    }
     s.frame_us_max = std::max(s.frame_us_max, now_usec() - t0);
 }
 
@@ -1039,10 +1177,57 @@ bool TerrainPreview::crags_nodes_check(std::string& problem, std::uint64_t& node
         return false;
     }
     const CragScene& s = *crags_;
-    const float ls = lod_scale();
     auto bad = [&problem](const std::string& what, int key) {
         problem = what + " (key " + std::to_string(key) + ")";
         return false;
+    };
+    // T147 (5.0c item 1): every instance's grown unit box inside its node's box, and the node's range
+    // holding the instance's band widened by its origin's distance to the box's centre.
+    const auto ranges = [&](const godot::MultiMeshInstance3D* n, int lod, int key) {
+        const godot::PackedFloat32Array buf = n->get_multimesh()->get_buffer();
+        const godot::AABB box = n->get_custom_aabb();
+        const godot::Vector3 c = box.get_center();
+        const float g = 0.5f + terrain::CRAG_DISPLACE_MAX;
+        const int64_t count = buf.size() / terrain::CRAG_FLOATS;
+        // 5.0c item 5: an instance the node does not draw is out of the camera's sight: its reach is
+        // below the camera's distance from the box centre, less what the camera may have moved since.
+        const int64_t shown = n->get_multimesh()->get_visible_instance_count();
+        if (lod < 2 && shown >= 0) {
+            const godot::Node3D* view = view_node();
+            const godot::Vector3 cam = view != nullptr && view->is_inside_tree() ? view->get_global_position() : godot::Vector3(fly_.x, fly_.y, fly_.z);
+            const float d = cam.distance_to(c) - (terrain::CRAG_REACH_MARGIN - terrain::CRAG_REACH_STEP);
+            for (int64_t i = shown; i < count; ++i) {
+                const float* o = buf.ptr() + i * terrain::CRAG_FLOATS;
+                const float reach = terrain::crag_instance_band(lod, o, s.far_end)[1] + godot::Vector3(o[3], o[7], o[11]).distance_to(c);
+                if (reach >= d + 0.01f) {
+                    return bad("T147 LOD " + std::to_string(lod) + " node draws " + std::to_string(shown) + " of " + std::to_string(count) +
+                                   " instances, but instance " + std::to_string(i) + " reaches " + std::to_string(reach) + " m, the camera " +
+                                   std::to_string(d) + " m",
+                               key);
+                }
+            }
+        }
+        for (int64_t i = 0; i < count; i += 3) {
+            const float* o = buf.ptr() + i * terrain::CRAG_FLOATS;
+            for (int corner = 0; corner < 8; ++corner) {
+                const float ux = (corner & 1) != 0 ? g : -g, uy = (corner & 2) != 0 ? 0.5f + g : 0.5f - g, uz = (corner & 4) != 0 ? g : -g;
+                const godot::Vector3 q(o[0] * ux + o[1] * uy + o[2] * uz + o[3], o[4] * ux + o[5] * uy + o[6] * uz + o[7],
+                                       o[8] * ux + o[9] * uy + o[10] * uz + o[11]);
+                if (!box.grow(0.01f).has_point(q)) {
+                    return bad("T147 an instance reaches outside its node's box", key);
+                }
+            }
+            const std::array<float, 2> band = terrain::crag_instance_band(lod, o, s.far_end);
+            const float dist = godot::Vector3(o[3], o[7], o[11]).distance_to(c);
+            if ((band[0] > 0.0f && static_cast<float>(n->get_visibility_range_begin()) > std::max(0.0f, band[0] - dist) + 0.01f) ||
+                static_cast<float>(n->get_visibility_range_end()) < band[1] + dist - 0.01f) {
+                return bad("T147 LOD " + std::to_string(lod) + " node range " + std::to_string(n->get_visibility_range_begin()) + " to " +
+                               std::to_string(n->get_visibility_range_end()) + " does not hold an instance's band " + std::to_string(band[0]) + " to " +
+                               std::to_string(band[1]) + " at " + std::to_string(dist) + " m from the box centre",
+                           key);
+            }
+        }
+        return true;
     };
     const int nc = s.set.chunks;
     for (const auto& [k, ch] : s.near) {
@@ -1059,8 +1244,8 @@ bool TerrainPreview::crags_nodes_check(std::string& problem, std::uint64_t& node
             if (n->get_cast_shadows_setting() != godot::GeometryInstance3D::SHADOW_CASTING_SETTING_ON) {
                 return bad("a LOD 0 node casts no shadow", k);
             }
-            if (n->get_visibility_range_end() < terrain::CRAG_LOD0_END * ls) {
-                return bad("a LOD 0 node ends before its range", k);
+            if (!ranges(n, 0, k)) {
+                return false;
             }
             ++nodes;
         }
@@ -1090,8 +1275,8 @@ bool TerrainPreview::crags_nodes_check(std::string& problem, std::uint64_t& node
             if (cast != s.shadows_lod1) {
                 return bad("a LOD 1 node's shadow setting is not the quality's", k);
             }
-            if (n->get_visibility_range_begin() > terrain::CRAG_LOD0_END * ls || n->get_visibility_range_end() < terrain::CRAG_LOD1_END * ls) {
-                return bad("a LOD 1 node's range does not hold 150 to 600 m", k);
+            if (!ranges(n, 1, k)) {
+                return false;
             }
             ++nodes;
         }
@@ -1109,8 +1294,8 @@ bool TerrainPreview::crags_nodes_check(std::string& problem, std::uint64_t& node
             if (n->get_cast_shadows_setting() != godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF) {
                 return bad("a far node casts shadows", k);
             }
-            if (n->get_visibility_range_end() < s.far_end) {
-                return bad("a far node ends before the far end", k);
+            if (n->get_visibility_range_end() < s.far_end || !ranges(n, 2, k)) {
+                return problem.empty() ? bad("a far node ends before the far end", k) : false;
             }
             ++nodes;
         }
@@ -1132,6 +1317,7 @@ void TerrainPreview::crags_status(std::vector<godot::String>& lines) const {
     lines.push_back(to_godot(terrain::crag_coverage_text(crags_->coverage)));
     lines.push_back(to_godot(terrain::crag_district_text(crags_->coverage)));
     lines.push_back(to_godot(terrain::crag_heights_text(crags_->heights)));
+    lines.push_back(to_godot(terrain::crag_forms_text(crags_->forms)));
 }
 
 void TerrainPreview::crags_bench() const {
@@ -1153,14 +1339,17 @@ void TerrainPreview::crags_bench() const {
     sum(s.far, inst[2], tris[2], nodes[2]);
     const double video_mb = static_cast<double>((inst[0] + inst[1] + inst[2]) * terrain::CRAG_FLOATS * 4) / (1024.0 * 1024.0);
     const double static_mb = static_cast<double>(s.set.bytes()) / (1024.0 * 1024.0);
-    char buf[640];
+    char buf[800];
     const auto u = [](std::uint64_t v) { return static_cast<unsigned long long>(v); };
     std::snprintf(buf, sizeof buf,
                   "rock: place %.1f ms, coverage %.1f ms, open %.1f ms (far meshes %.1f ms); live nodes LOD0 %llu LOD1 %llu far %llu; "
                   "instances LOD0 %llu LOD1 %llu far %llu; triangles LOD0 %llu LOD1 %llu far %llu (before culling); "
-                  "static %.1f MB, video %.1f MB; small pieces made %llu; stream: main frame max %llu us, worker chunk max %llu us",
+                  "static %.1f MB, video %.1f MB; small pieces made %llu; stream: main frame max %llu us, worker chunk max %llu us; "
+                  "origin to box centre max LOD0 %.0f m LOD1 %.0f m (r7's slack 197 and 394 m); drawn instances max LOD0 %llu LOD1 %llu",
                   s.set.place_ms, s.coverage_ms, s.open_ms, s.far_ms, u(nodes[0]), u(nodes[1]), u(nodes[2]), u(inst[0]), u(inst[1]), u(inst[2]),
-                  u(tris[0]), u(tris[1]), u(tris[2]), static_mb, video_mb, u(s.small_made), u(s.frame_us_max), u(s.worker_us_max));
+                  u(tris[0]), u(tris[1]), u(tris[2]), static_mb, video_mb, u(s.small_made), u(s.frame_us_max), u(s.worker_us_max),
+                  static_cast<double>(s.origin_off_max[0]), static_cast<double>(s.origin_off_max[1]), u(s.drawn_instances_max[0]),
+                  u(s.drawn_instances_max[1]));
     godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: ", buf);
     godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: ", to_godot(terrain::crag_status_text(s.set, s.far_tiles)));
     godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: ", to_godot(terrain::crag_coverage_text(s.coverage)));

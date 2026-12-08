@@ -719,8 +719,8 @@ public:
     [[nodiscard]] const terrain::CragInputs* crag_inputs() const noexcept;
     // T140: every live node against the list (counts, LOD settings); false with a problem.
     [[nodiscard]] bool crags_nodes_check(std::string& problem, std::uint64_t& nodes) const;
-    godot::MultiMeshInstance3D* crags_node(const std::vector<float>& instances, std::uint32_t n, const godot::Ref<godot::ArrayMesh>& mesh,
-                                           float in_m, float out_m, float half_diag, bool cast);
+    godot::MultiMeshInstance3D* crags_node(std::vector<float>& instances, std::uint32_t n, const godot::Ref<godot::ArrayMesh>& mesh,
+                                           int lod, float far_end, bool cast, std::vector<float>* reaches);
     // Every requested chunk back from the worker and its nodes made (near_settled reads it).
     [[nodiscard]] bool crags_settled() const;
     // Copies the imported colour map and the fine control map for the rock's tone (before they are released).
