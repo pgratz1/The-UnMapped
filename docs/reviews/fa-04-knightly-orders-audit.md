@@ -79,3 +79,44 @@ The case must hold all of the following, so that every FA-04 stream and seam run
 
 Validation should report which of the nineteen cases holds each of kinds 136 to 141 and each charge, fit and outcome,
 and note any item no case holds.
+
+## Delta: the hunt charge (r2)
+
+Scope: `git diff a2f4ff00 0bf75008 -- worldgen/src worldgen/include tools/worldgen-cli`, non-test code: the hunt
+charge (3f39a53d), integration 1b, the part 2 change to the `[pantheon]` god line (`cult_of_god`) and the
+`by_charge` fix (0bf75008). Lint at 0bf75008: 217 C++ files, 14 CMake files, 0 findings.
+
+Checked:
+
+- Every array, table and switch sized or indexed by charge: `OrdersTuning::found_permille`, `founders`, `emblems`
+  (size 6, filled by `charge_index` over `order_charge_words()`, now 6 words; read with `charge - 1` at
+  `orders.cpp:491`, `:531`, `:659`, `orders_names.cpp:153`); `OrdersStats::by_charge` (size 6, `charge - 1` at
+  `orders.cpp:832` since 0bf75008); `digest.cpp:2200-2209` (size 6, guarded 1..6, `ch - 1`); `order_checks.cpp`
+  RANGES and O1 (1..6) and the sworn-row switch (case 6 civ; the `default` now only charge 5, since O1 bounds the
+  subkind); `guild_checks.cpp:332` (1..6); `seat_place` and the oath switch in `found` (both fail on an unknown
+  charge); `order_charge_word` (case 6). Faction status words (1, 3, 4, 5), site kind 9 in `markers.cpp` and the
+  browser's 141-row `GROUPS` table are unchanged since the stage audit and still consistent. No off-by-one remains.
+- The former bug: `by_charge[6]` wrote one element past the array, into `by_fit[0]` by layout. `stats_` is read by
+  generation only through `founded` (`orders.cpp:368`, `:381`, `:636`), which the write did not reach, so the
+  recorded world bytes stand; it was still undefined behaviour and the fix is correct.
+- The hunt founding draw: `ctx.draw(keys_[FOUND], word(event), word(civ), word(charge))`, keyed, distinct from the
+  other charges by the charge word and from other occasions by the event id; no sequential generator, no new
+  stream (158 unchanged by this delta). `hunt_founder` makes no draw and reads figure state only.
+- Iteration: `entries_` is a vector filled in event order; `foundings` iterates a copy, so `found` cannot
+  invalidate it (P3-04 6.9); `orders_` is `std::map`, `founded_for`, `sworn_*` are `std::set`. The entry holds ids
+  only; `Founder` and `Place` are values.
+- Integer math only; the participant `monster` (role 9, optional) is appended after the fixed roles, in a fixed
+  place.
+- Report text: `orders_by_charge` now prints six counts (format v20); the `sworn to it` line includes charge 6;
+  `cult_of_god` keeps the last kind-1 faction in id order, deterministic.
+
+Advisories:
+
+- D-A1. Neither the asan preset nor the release presets check `std::array` bounds, which is why the `by_charge`
+  write passed `linux-clang-asan` (the write stays inside the `OrdersStats` object, so ASan sees no redzone).
+  Suggest `-D_GLIBCXX_ASSERTIONS` (and `_LIBCPP_HARDENING_MODE` where libc++ is used) on the `linux-clang-asan` and
+  debug presets; it adds checks only and changes no world byte. Build engineer's call.
+- D-A2. `hunt_founder` skips fit 0 by returning 0 for "now"; correct only because the data kind refuses `ruler` for
+  `hunt` (`kinds_orders.cpp:217`). A comment exists; an assertion would make it explicit.
+
+Verdict for the delta: **pass**, no blocking findings.
