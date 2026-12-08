@@ -52,7 +52,7 @@ private:
 };
 
 // G3 (P1-00 7.3) on keys h (int64 per cell: heights above sea level in the
-// stage's unit, decimetres or Fx raw) and an ocean mask (ocean[i] != 0):
+// stage's unit, relief decimetres or Fx raw) and an ocean mask (ocean[i] != 0):
 //
 //     seq = 0; Q = empty
 //     for i in 0 .. n-1 (index order):

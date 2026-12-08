@@ -36,16 +36,18 @@ constexpr std::string_view SCORE_UNIT = "score 0 to 255";
 // byte for byte (P4-02 4.2).
 constexpr std::array<LayerSpec, 19> CATALOGUE = {{
     {"elevation", LayerGroup::terrain, db::ElementType::i16, -30000, 30000, false, 10, "m",
-     "decimetres above sea level",
-     "Height of the ground above sea level in decimetres; below 0 is ocean, above 0 is land, never 0.",
+     "height units (4 cm above sea level, 10 cm below)",
+     "Height of the ground above sea level; below 0 is ocean, above 0 is land, never 0. One unit is 4 cm on "
+     "land and 10 cm at sea.",
      {}, Palette::hypsometric},
     {"water", LayerGroup::water, db::ElementType::u8, 0, 3, false, 1, "",
      "category: 0 dry land, 1 river, 2 lake, 3 ocean",
      "Water category of the cell: 0 dry land, 1 river, 2 lake, 3 ocean.",
      WATER_SPECIAL, Palette::water},
     {"water_depth", LayerGroup::water, db::ElementType::u16, 0, 32768, false, 10, "m",
-     "decimetres of standing water",
-     "Depth of standing water in decimetres, below the sea or the lake level; 0 on land and river cells.",
+     "height units of standing water",
+     "Depth of standing water below the sea or the lake level: one unit is 10 cm at sea and 4 cm in a lake; 0 "
+     "on land and river cells.",
      WATER_DEPTH_SPECIAL, Palette::gray},
     {"flow_dir", LayerGroup::water, db::ElementType::u8, 0, 8, false, 1, "",
      "D8 code of the downstream neighbour",
@@ -134,6 +136,13 @@ std::string tenths(std::int64_t v) {
     return (v < 0 ? std::string("-") : std::string()) + db::format_u64(m / 10U) + "." + db::format_u64(m % 10U);
 }
 
+// metres2(c) of P1-07 3.2 for the centimetres c = 4 e of a land height e >= 0,
+// without forming 4 e: 4 e = 100 (e div 25) + 4 (e mod 25).
+std::string land_metres2(std::uint64_t e) {
+    const std::uint64_t frac = 4U * (e % 25U);
+    return db::format_u64(e / 25U) + (frac < 10U ? ".0" : ".") + db::format_u64(frac);
+}
+
 // H(u): u / 100 with two decimals.
 std::string hundredths(std::uint64_t u) {
     const std::uint64_t frac = u % 100U;
@@ -196,7 +205,7 @@ void add_stops(std::vector<LegendEntry>& out, const std::array<RampStop, N>& sto
 }
 
 void add_hypsometric_land(std::vector<LegendEntry>& out) {
-    add_stops(out, HYPSOMETRIC_LAND_STOPS, [](std::int64_t t) { return tenths(t) + " m"; });
+    add_stops(out, HYPSOMETRIC_LAND_STOPS, [](std::int64_t t) { return height_text(t) + " m"; });
 }
 
 void add_biome_rows(std::vector<LegendEntry>& out, std::span<const BiomeRecord> biomes, bool land_only) {
@@ -358,15 +367,32 @@ bool cell_value(const db::LayerGrid& grid, std::uint32_t x, std::uint32_t y, std
         grid.values);
 }
 
+std::string height_text(std::int64_t e) {
+    return e > 0 ? land_metres2(static_cast<std::uint64_t>(e)) : tenths(e);
+}
+
+std::string format_layer_value(std::string_view name, std::int64_t v, std::uint8_t water) {
+    if (name == "water_depth" && v != 0) {
+        if (water == 2U) {
+            // metres2(4 v) of a lake depth; v is never negative in a valid
+            // world, and a negative one is shown in sea units.
+            return (v > 0 ? land_metres2(static_cast<std::uint64_t>(v)) : tenths(v)) + " m deep";
+        }
+        return tenths(v) + " m deep";
+    }
+    return format_layer_value(name, v);
+}
+
 std::string format_layer_value(std::string_view name, std::int64_t v) {
     if (name == "elevation") {
-        return tenths(v) + " m" + (v < 0 ? " (sea)" : "");
+        return height_text(v) + " m" + (v < 0 ? " (sea)" : "");
     }
     if (name == "water") {
         return water_text(v);
     }
     if (name == "water_depth") {
-        return v == 0 ? std::string("0 m (no standing water)") : tenths(v) + " m deep";
+        // No cell, so no water code: the unit depends on it (P1-07 8.2).
+        return v == 0 ? std::string("0 m (no standing water)") : db::format_i64(v) + " units deep";
     }
     if (name == "flow_dir") {
         return direction_text(v);

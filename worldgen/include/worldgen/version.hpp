@@ -78,8 +78,10 @@ namespace worldgen {
 // a driving-out, the drive rate per million, streams 151 and 152, schema 18
 // unchanged); 0.38.0 until FA-04 (knightly orders, kinds 136 to 141,
 // streams 153 to 158, schema 19 with the codes of an order, its seats and
-// the relation kinds sworn and serves); now 0.39.0.
-inline constexpr std::string_view GENERATOR_VERSION = "0.39.0";
+// the relation kinds sworn and serves); 0.39.0 until P1-07 (mountain
+// height: one stored height unit above sea level is 4 cm, schema 20 with no
+// DDL change, no layer or table byte changed); now 0.40.0.
+inline constexpr std::string_view GENERATOR_VERSION = "0.40.0";
 
 // Returns GENERATOR_VERSION (P0-02 5.5). A world is only guaranteed
 // reproducible under the same generator version (design doc section 4).

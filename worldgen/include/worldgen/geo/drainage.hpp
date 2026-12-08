@@ -23,7 +23,7 @@ inline constexpr std::uint8_t WATER_CATEGORY_OCEAN = 3;
 // The river class cap (P1-02 H6; P1-00 6.5).
 inline constexpr std::int64_t RIVER_CLASS_MAX = 15;
 
-// The surface S = elevation + water_depth (decimetres; 0 on ocean, the
+// The surface S = elevation + water_depth (relief decimetres; 0 on ocean, the
 // water surface on lakes, the ground elsewhere) of every cell (P1-00 7.7).
 // Fatal if a size is wrong.
 [[nodiscard]] std::vector<std::int64_t> water_surface(Grid grid, std::span<const std::int16_t> elevation,
@@ -36,7 +36,7 @@ inline constexpr std::int64_t RIVER_CLASS_MAX = 15;
            (water == WATER_CATEGORY_RIVER && std::int64_t{river} >= k);
 }
 
-// G7 (P1-00 7.7): hand[c] = S[c] - S[drain(c)] in decimetres for every cell,
+// G7 (P1-00 7.7): hand[c] = S[c] - S[drain(c)] in relief decimetres for every cell,
 // where drain(c) = c on a drain cell (is_drain_cell with class k) and
 // drain(down(c)) otherwise, down(c) the neighbour flow_dir[c] points to.
 // Computed by the reference order of 7.7 (D5): a FIFO queue starts with
