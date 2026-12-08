@@ -22,6 +22,7 @@
 #include <vector>
 
 #include "terrain/boulders.hpp"
+#include "terrain/crags.hpp"
 #include "terrain/species.hpp"
 #include "terrain/vegetation.hpp"
 
@@ -76,7 +77,11 @@ struct BoulderFootprint {
 struct RockExclusion {
     const BoulderInputs* boulders = nullptr;
     const RockShapes* shapes = nullptr;
-    [[nodiscard]] bool on() const noexcept { return boulders != nullptr && shapes != nullptr && boulders->field != nullptr; }
+    // V3D-13 5.3 (part 13b): placed rock; the small pieces are made per region from crag_small.
+    const CragSet* crags = nullptr;
+    const CragInputs* crag_small = nullptr;
+    [[nodiscard]] bool boulders_on() const noexcept { return boulders != nullptr && shapes != nullptr && boulders->field != nullptr; }
+    [[nodiscard]] bool on() const noexcept { return boulders_on() || crags != nullptr; }
 };
 
 // The boulders of terrain cells x0 <= x < x1, y0 <= y < y1 (clamped to the
@@ -90,7 +95,7 @@ public:
     RockIndex() = default;
     RockIndex(const RockExclusion& ex, int x0, int y0, int x1, int y1);
     [[nodiscard]] bool covers(float X, float Z, float margin) const;
-    [[nodiscard]] std::size_t size() const noexcept { return entries_.size(); }
+    [[nodiscard]] std::size_t size() const noexcept { return entries_.size() + crag_.size(); }
 
 private:
     [[nodiscard]] bool cover_range(std::uint32_t a, std::uint32_t b, float X, float Z, float margin) const;
@@ -109,6 +114,7 @@ private:
     int h_ = 0;
     std::vector<Entry> entries_;      // in placement order (y, x, k), so by cell
     std::vector<std::uint32_t> first_; // per cell (y - y0) w + (x - x0), then one past the end
+    CragIndex crag_;                   // V3D-13 5.3: placed rock near the cells
 };
 
 }  // namespace unmapped::terrain

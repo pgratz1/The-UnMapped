@@ -337,6 +337,7 @@ void TerrainPreview::finish_slot(NearSlot& slot) {
 }
 
 void TerrainPreview::near_frame() {
+    crags_frame();  // V3D-13 part 13b: placed rock's nodes follow the camera
     if (prewarm_root_ != nullptr && --prewarm_frames_ <= 0) {
         prewarm_close();
     }

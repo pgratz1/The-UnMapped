@@ -1767,3 +1767,13 @@ Status: decided by Paul; a generator change for the lead session to schedule. Fo
 Status: decided by Paul with the lead session; answers the two open points of the entry above.
 
 - Paul, 2026-12-07: "We scaled the temperature etc rules with the height map scaling." And: "(and it is linear)". So the heights are scaled linearly to 40 % of what the generator produces today, and the rules that read height are rescaled with them; the map keeps its snow, rock and forest where the viewer's preview showed them.
+
+### V3D-13 13b placed rock: findings for the design (viewer engineer, 2026-12-07)
+
+Status: open, for the lead and Paul.
+
+- **Placed rock is visual only.** The walker and camera pass through the pieces (spec V3D-13 5.0 item 8); collision waits for 13c. A walker pose on a steep face can stand inside a crag; the tour's 1.7 m places were chosen outside rock.
+- **The ground's rock share and the rock weight disagree.** Rock-textured ground with rk = 0 (gully floors, Paul's pose 3) had no placed rock; 13b places boulders and small pieces on the larger of rk and the ground's rock share. The snow line of V3D-04 is likewise coarse: a cell's `snow_line` can be 192 where the drawn ground shows bare rock, so pieces approximate the drawn hold (full to 20°, none from 35°). One shared "what the ground shows" function for both would keep pieces and ground in step.
+- **Broad bare domes.** A summit dome of rock texture at gentle drawn slope (Paul's pose 2) stays smooth: the ridge rule (rise above neighbours at 48 and 96 m) does not catch it, and placing crags on every gentle rock slope breaks the coverage targets. A rule for exposed summits (tors) is proposed for 13c.
+- **C++ friction.** MultiMesh's instance buffer (20 floats: a 3 x 4 transform by rows, colour, custom data) is documented only in the engine source; shader code lives in C++ strings with no check until run time (a typo shows as a pink material in the headless check, not at compile time); a triangle winding mistake (Godot's front faces are clockwise) showed only in pictures. None blocks C++-only work.
+- **Over-cover on isolated rock hills.** With coverage at 854 per mille of steep rock points (target 600 to 800), a small rock hill in grassland (pose range20) reads as a heap of pale blocks; the pieces are lighter than the dark rock ground they stand on. Proposed for the next round: lower `CRAG_P_STEEP` toward 750 and darken the tint toward the ground's measured albedo.

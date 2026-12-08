@@ -297,6 +297,8 @@ if(NOT STEP_OUTPUT MATCHES "TerrainPreview: at-water stream: cell \\([0-9]+, [0-
     message(FATAL_ERROR "terrain check: T121 --at-water stream printed no start cell")
 endif()
 water_check("512 world, V3D-12 water, --relief 0.6" w512 ${_expect} --relief 0.6 --no-trees --textures generated)
+string(REGEX MATCH "UNMAPPED-TERRAIN-CHECK: crag list hash ([0-9a-f]+)" _m "${STEP_OUTPUT}")
+set(_crags_06 "${CMAKE_MATCH_1}")
 terrain_refusal("--look-v3d11 sea" "--look-v3d11 sea: water" --look-v3d11 sea)
 # V3D-13 13a: the rock relief (spec docs/specs/v3d-13-mountains.md 8.2). The
 # water runs above draw it (T114 to T137 with rock on; T138, T142, T143 and
@@ -313,6 +315,12 @@ foreach(_item "water hash" "field hashes")
 endforeach()
 string(REGEX MATCH "UNMAPPED-TERRAIN-CHECK: water hash ([0-9a-f]+)" _m "${STEP_OUTPUT}")
 set(_rock_water "${CMAKE_MATCH_1}")
+# V3D-13 13b, T142: the crag list (XZ, prototype, width, depth) is the same at relief 0.4 and 0.6.
+string(REGEX MATCH "UNMAPPED-TERRAIN-CHECK: crag list hash ([0-9a-f]+)" _m "${STEP_OUTPUT}")
+if(NOT CMAKE_MATCH_1 STREQUAL _crags_06 OR _crags_06 STREQUAL "")
+    message(FATAL_ERROR "terrain check: T142 the crag list differs at relief 0.4 ('${CMAKE_MATCH_1}') and 0.6 ('${_crags_06}')")
+endif()
+message("---- T142 the crag list is the same at relief 0.4 and 0.6 (${_crags_06})")
 water_check("512 world, --look-v3d12 mountains, --relief 0.4 (T139, T143)" w512 ${_expect} --relief 0.4 --no-trees --textures generated
     --look-v3d12 mountains)
 string(REGEX MATCH "UNMAPPED-TERRAIN-CHECK: water hash ([0-9a-f]+)" _m "${STEP_OUTPUT}")
@@ -327,6 +335,8 @@ if(NOT STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: field hashes ${_v3d12_fields
 endif()
 message("---- T143 --look-v3d12 mountains: V3D-12's field, control and colour (${_v3d12_fields})")
 terrain_refusal("--rock-relief maybe" "--rock-relief maybe: on or off" --rock-relief maybe)
+terrain_refusal("--crag-density 2001" "--crag-density 2001: a whole number from 0 to 2000" --crag-density 2001)
+terrain_refusal("--crag-far-end 800" "--crag-far-end 800: a whole number from 1200 to 6000" --crag-far-end 800)
 terrain_refusal("--look-v3d12 water" "--look-v3d12 water: mountains" --look-v3d12 water)
 terrain_refusal("--at-water pond" "--at-water pond: beach, river, lake, mouth, stream or join" --at-water pond)
 terrain_refusal("--water-time 4000" "--water-time 4000: 0 to 3600" --water-time 4000)
