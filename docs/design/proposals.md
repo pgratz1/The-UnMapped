@@ -1767,3 +1767,11 @@ Status: decided by Paul; a generator change for the lead session to schedule. Fo
 Status: decided by Paul with the lead session; answers the two open points of the entry above.
 
 - Paul, 2026-12-07: "We scaled the temperature etc rules with the height map scaling." And: "(and it is linear)". So the heights are scaled linearly to 40 % of what the generator produces today, and the rules that read height are rescaled with them; the map keeps its snow, rock and forest where the viewer's preview showed them.
+
+### Terrain3D shading from C++: a text patch of its generated shader (V3D-13 r5, 2026-12-07)
+
+Status: open, for information (viewer engineer).
+
+- Problem: per-pixel ground detail on rock (seams, joints, cracks; spec V3D-13 4.8) has to run inside Terrain3D's material shader, which Terrain3D v1.1.0 generates at run time from its own `main.glsl` and inserts. There is no C++ hook to add a function or a few lines of fragment code: the only route without patching the vendored plugin is the shader override, filled with Terrain3D's generated code and then edited as text.
+- Interim choice: `gdext/src/terrain/rock_shader.*` asks Terrain3D for the generated code (an empty override shader), inserts one block of functions before `void fragment()` and one block of pixel code at a fixed anchor line, and installs the result as the override after every material change. Two anchors must each occur exactly once; if either is missing the override is not installed and the status line says so (test U215 runs the patch on the vendored `main.glsl`, terrain check T145 on the live material). The shading code is GLSL in a C++ string, which compiles only when Godot builds the material, so its errors show at run time, not at build time.
+- Proposal: keep this until a Terrain3D upgrade; on each upgrade U215 tells whether the anchors still hold. If ground shading grows further (13b's placed rock, wet rock, moss by aspect) it may be worth a small upstream request to Terrain3D for a documented insertion point (a user fragment include), rather than more text anchors.

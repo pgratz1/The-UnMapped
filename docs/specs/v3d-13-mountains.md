@@ -175,9 +175,9 @@ With `--rock-relief off`, `--ground-detail off` or `--look-v3d12 mountains`, R =
 **Gentle rock (r5, the bare summit dome).** r4 gates strata at gdv ≥ 68 (12° drawn) and p ≥ 45, gullies at gdv ≥ 45 (8°); a summit dome at relief 0.4 is under 8° drawn over most of its top, so it carried knobs only (±2.7 m at 64 and 24 m) and read as one smooth surface (Paul's shot 2, `--at 367 379`). On gentle rock the bedding cuts the surface at the dip (8° to 20°), so the beds outcrop as low tilted slab steps (cuestas) 30 to 300 m apart; r5 draws them. With w_lo = 1000 − gate_g(gdv) (1000 up to 8°, 0 from 15°):
 
 ```
-w_st' = max(w_st, w_lo * DOME_ST_PM / 1000)        DOME_ST_PM 400: scarps up to about 5 m
-w_g'  = max(w_g,  w_lo * DOME_GUL_PM / 1000)       DOME_GUL_PM 300: grooves up to about 5 m
-kn'   = kn * (1000 + w_lo * DOME_KN_PM / 1000) / 1000     DOME_KN_PM 800
+w_st' = max(w_st, w_lo * DOME_ST_PM / 1000)        DOME_ST_PM 700: scarps up to about 9 m
+w_g'  = max(w_g,  w_lo * DOME_GUL_PM / 1000)       DOME_GUL_PM 500: grooves up to about 8 m
+kn'   = kn * (1000 + w_lo * DOME_KN_PM / 1000) / 1000     DOME_KN_PM 1000
 ```
 
 w_st', w_g' and kn' replace w_st, w_g and kn in R, the riser flag and the darkening. The ledge strength ls runs where w_st' > 0. The coverage line and T144 keep r4's gates (they measure faces, not domes).
@@ -188,12 +188,12 @@ Paul's verdict on 13a (headset, 2026-12-07): from afar good; up on the rock "one
 
 | Kind | Overlay | Where |
 | --- | --- | --- |
-| solid rock, three tones | 11 `Rock030` dark grey, 15 `rock_08` pale, 16 `rock_face` brown | the slope ramp of V3D-06 (rock_f on Hc), as before; the id is the **bed's**: `bed_kind` = (h_k >> 40) mod 20 → 11 for 0 to 8, 15 for 9 to 15, 16 for 16 to 19, read at sigma + 3 m · n12 (n12: noise at 12 m), so a bed keeps its kind and its edges wander; where n96 (noise at 96 m) > 0.5 the kind steps to the next (11 → 15 → 16 → 11), so kinds also change along a bed |
-| scree, talus | the base (9) on alpine ground (rock blend reduced); overlay 9 elsewhere | loose share L, the largest of: gully floor ramp((−c_0 − 6000)·1000/12000)·w_g'/1000; weak bed 650; the foot of a riser (u in [uL − `TALUS_MM` **4000**, uL] on a bed that is not weak, w_st' and ls ≥ 300) 900; plus 250·n24/32768, clamped 0..1000. The rock blend becomes r·(1000 − L)/1000 |
-| lichen ground | 7 `coast_land_rocks_01` | gentle rock (rock ramp under 128) where t = (3 n96 + 2 n24)/5 ≥ 6000; blend ramps from 0 at t 6000 to 255 at t 14000 |
+| solid rock, three tones | 11 `Rock030` dark grey, 15 `rock_08` pale, 16 `rock_face` brown | r4's rock share: the larger of the slope ramp of V3D-06 (rock_f on Hc) and r4's blend where r4's overlay is a rock id (from the coarse control); the id is the **bed's**: `bed_kind` = (h_k >> 40) mod 20 → 11 for 0 to 8, 15 for 9 to 15, 16 for 16 to 19, read at sigma + 1.5 m · n12 (n12: noise at 32 m), so a bed keeps its kind and its edges wander; where n96 (noise at 96 m) > 0.5 the kind steps to the next (11 → 15 → 16 → 11), so kinds also change along a bed |
+| scree, talus | the base (9) on alpine ground (rock blend reduced); overlay 9 with blend r·L/1000 elsewhere | loose share L, the largest of: gully floor ramp((−c_0 − 22000)·1000/8000)·w_g'/1000; weak bed 380; the foot of a riser (u in [uL − `TALUS_MM` **4000**, uL] on a bed that is not weak, w_st' and ls ≥ 300) 900; plus 250·n24/32768, clamped 0..1000. The rock blend becomes r·(1000 − L)/1000 |
+| lichen ground | 7 `coast_land_rocks_01` | gentle rock (rock ramp under 128) where t = (4 n96 + n24)/5 ≥ 6000; blend ramps from 0 at t 6000 to 255 at t 14000 |
 | turf and moss | 8 `coast_sand_rocks_02` | gentle rock where t ≤ −8000 (blend 0 to 255 at −16000) and the vertex has no snow overlay; on ledges (riser flag off, w_st' ≥ 500, ls ≥ 500) the thresholds move 4000 towards zero |
 
-The overlay is the candidate with the largest blend among solid rock, the patch kind and r4's snow overlay; ties go to rock, then snow. All noise is `noise_octave` with new `patch_key` indices 29 (n12), 30 (n24), 31 (n96), read at the vertex's metres. Every rule is integer; the result is a pure function of (world, s, pads, seed, k). Cover reads the base and a rock or snow overlay as before (lichen and turf patches carry the base's sparse alpine cover).
+On every vertex the ground kinds set, the colour map is scaled by 1000 − (1000 − dim)·blend/255 per mille for the overlay, dim `LICHEN_DIM_PM` **560**, `TURF_DIM_PM` **640**, `PALE_DIM_PM` **600** (rock 15), `BROWN_DIM_PM` **850** (rock 16), and again by 1000 − (1000 − `SCREE_DIM_PM` **620**)·share/255 for texture 9's share (blend as overlay, 255 − blend as base). Lichen and turf textures carry the heath and moor tints, and above the snow line the colour map is near white, so undimmed they read as snow. Where a coarse corner of the vertex has snow as overlay (the vertex is **snowy**) the rock keeps r4's id, the loose share is 0 and no patch grows, so isolated snow vertices do not bloom into spots. The overlay is the candidate with the largest blend among solid rock, the patch kind and r4's snow overlay; ties go to rock, then snow. All noise is `noise_octave` with new `patch_key` indices 29 (n12), 30 (n24), 31 (n96), read at the vertex's metres. Every rule is integer; the result is a pure function of (world, s, pads, seed, k). Cover reads the base and a rock or snow overlay as before (lichen and turf patches carry the base's sparse alpine cover).
 
 **Texture rotation.** Control bits 10 to 13 (Terrain3D's UV angle, 16 steps) on these vertices: angle = (bed hash >> 48) mod 16 for the rock kinds, (n96 cell hash) mod 16 for the others, so the same texture is turned differently from bed to bed and patch to patch and its repeat grid never lines up over a dome (Paul's shot 2). Bits 10 to 13 stay 0 everywhere else.
 
@@ -203,8 +203,8 @@ Paul (2026-12-07, through the lead): fissures and seams to break up the rock clo
 
 | Feature | Rule | Fades |
 | --- | --- | --- |
-| **seams** | dark lines along the bedding: σ_s = y + dip·(d · xz) + 2.5 m·noise(xz / 40 m), the world's own dip and direction (4.3), lines at multiples of 6 m of which a hash drops 40 % (spacing 6 to 24 m, mostly 6 to 18); each line broken by noise along strike (about a third gaps); 0.10 to 0.22 m wide, albedo × 0.45 at the centre, a groove in the normal | 150 to 400 m |
-| **joints** | a crossing set of vertical planes across the strike, 9 m apart, present between two seams only where a hash of (seam, joint) cell allows (half), so the rock reads as blocks; 0.08 m wide, albedo × 0.55 | 120 to 300 m |
+| **seams** | dark lines along the bedding: σ_s = y + dip·(d · xz) + 2.5 m·noise(xz / 40 m), the world's own dip and direction (4.3), lines at multiples of 6 m of which a hash drops 40 % (spacing 6 to 24 m, mostly 6 to 18); each line broken by noise along strike (about a third gaps); 0.07 to 0.45 m wide, the width varying along the line, the line wobbling by up to 0.5 m, albedo × 0.45 at the centre, a groove in the normal | 60 to 180 m |
+| **joints** | a crossing set of vertical planes across the strike, 9 m apart, present between two seams only where a hash of (seam, joint) cell allows (half), so the rock reads as blocks; 0.08 m wide, albedo × 0.55 | 50 to 150 m |
 | **cracks** | ridged gradient noise at 1.6 m and 0.5 m, triplanar on the drawn normal, lines under 3 to 6 cm, albedo × 0.65 | 12 to 35 m |
 
 Line widths are widened to at least one pixel (`fwidth`) and their strength scaled down by the same factor, so they never shimmer. The groove normal comes from the screen derivatives of the line profile (surface gradient). The darkening multiplies Terrain3D's accumulated albedo; ambient occlusion takes the same factor at half strength. `--rock-shading off` installs no override (Terrain3D's generated shader as before); `--look-v3d12 mountains` implies it. When the generated shader lacks an anchor of the patch, no override is installed and the status says so.
@@ -415,7 +415,7 @@ Round cap: one session per part; defects go to V3D-13a.
 4. R = 0 where the pad factor is 0; no rock footprint meets a pad's apron, the water gap or ground at or below 2 m.
 5. The field, R, the rock list and the prototypes are pure functions of (world, s, pads, seed, k), identical for any band split and thread count; the rock list's XZ, yaw, size and kind do not depend on k.
 6. Every rock, tree, cover instance, boulder and marker stands on `ground_drawn` or `ground_height` of the field Terrain3D draws; no plant stands inside a rock footprint.
-7. Control values keep V3D-06 invariant 6.
+7. Control values keep V3D-06 invariant 6, except bits 10 to 13 (the texture angle) on the vertices of 4.7 (r5).
 8. Where-rules read world slopes and heights through c(x) only; shape rules read gd only (3). Wherever strata weight is above 0 a riser is 6 m across where Lv is not clamped (Lv = 1000 − 6000·p·1000/(320·h)); a thin bed on a steep face (clamped at 350) has a riser of 0.65·h·320/p, at least 3.9 m (r4). No riser rises more than 13.6 m; R has no step at a bed edge.
 
 ## 10. Determinism notes
