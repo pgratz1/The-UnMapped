@@ -1,7 +1,8 @@
 #pragma once
 
 // Rock shading in Terrain3D's shader (spec V3D-13 4.8, r5): seams along the
-// bedding, a crossing joint set and fine cracks, on solid rock only.
+// bedding, a crossing joint set and fine cracks, and (r9) a fissure network
+// of block cells, on solid rock only.
 //
 // Plain C++, no Godot types: the GLSL text and the patch that inserts it
 // into the shader Terrain3D generates. TerrainPreview
@@ -46,6 +47,12 @@ inline constexpr std::string_view ROCK_SHARP_MARK = "// UNMAPPED V3D-13 r7 kind 
 inline constexpr float SEAM_FADE[2] = {60.0f, 180.0f};
 inline constexpr float JOINT_FADE[2] = {50.0f, 150.0f};
 inline constexpr float CRACK_FADE[2] = {12.0f, 35.0f};
+// r9 fissures: the mean spacing of the three plane sets (m: across the
+// strike, along it, the bedding), the distance fade (m) and the footprint
+// fade (m per pixel).
+inline constexpr float FISSURE_SPACING[3] = {4.0f, 5.0f, 3.0f};
+inline constexpr float FISSURE_FADE[2] = {140.0f, 320.0f};
+inline constexpr float FISSURE_PX_FADE[2] = {0.25f, 0.60f};
 
 [[nodiscard]] std::string rock_shader_functions(const RockShaderParams& p);
 [[nodiscard]] std::string rock_shader_pixel_code();
@@ -57,7 +64,7 @@ struct RockShaderPatch {
 [[nodiscard]] RockShaderPatch patch_rock_shader(std::string_view generated, const RockShaderParams& p);
 
 // The status of 4.8.
-inline constexpr const char* ROCK_SHADING_ON_STATUS = "rock shading: seams, joints, cracks";
+inline constexpr const char* ROCK_SHADING_ON_STATUS = "rock shading: seams, joints, cracks, fissures";
 inline constexpr const char* ROCK_SHADING_OFF_STATUS = "rock shading: off";
 [[nodiscard]] std::string rock_shading_missing_status(std::string_view anchor);
 [[nodiscard]] std::string rock_shading_refusal(std::string_view v);

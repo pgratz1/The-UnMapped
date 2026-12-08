@@ -427,6 +427,19 @@ TEST_CASE("U215 the rock shader patch on Terrain3D's main.glsl") {
     CHECK(none.code.empty());
     CHECK(none.missing == std::string(ROCK_SHADER_ANCHOR));
     CHECK(patch_rock_shader(patch.code, params).missing == "already patched");
+    // r9: the fissure network, its plane sets, fades and frame, once each.
+    CHECK(count(patch.code, "vec3 unm_band(float f, float salt)") == 1);
+    CHECK(count(patch.code, "vec3 unm_fissure(float d, float hw, float bw, float side, float px)") == 1);
+    CHECK(count(patch.code, "const vec3 UNM_FSPACING = vec3(4.00, 5.00, 3.00);") == 1);
+    CHECK(count(patch.code, "const vec3 UNM_DH = vec3(1.000000, 0.000000, 0.000000);") == 1);
+    CHECK(count(patch.code, "const vec2 unm_fis_fade = vec2(140.0, 320.0);") == 1);
+    CHECK(count(patch.code, "const vec2 unm_fis_px = vec2(0.25, 0.60);") == 1);
+    CHECK(count(patch.code, "const vec3 UNM_ES = vec3(0.000000, 0.000000, 1.000000);") == 1);  // strike for the default dip direction +x
+    CHECK(count(patch.code, "unm_dist < max(unm_seam_fade.y, unm_fis_fade.y)") == 1);
+    CHECK(count(patch.code, "mat.albedo_height.rgb *= (1.0 - dark) * fis_mul;") == 1);
+    CHECK(FISSURE_FADE[0] < FISSURE_FADE[1]);
+    CHECK(FISSURE_PX_FADE[0] < FISSURE_PX_FADE[1]);
+    CHECK(std::string(ROCK_SHADING_ON_STATUS) == "rock shading: seams, joints, cracks, fissures");
     // r7: the kinds' sharpness replaces three lines, each once, and keeps the rest.
     RockShaderParams sharp = params;
     sharp.kind_sharpness = 0.1f;
