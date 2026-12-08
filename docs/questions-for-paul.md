@@ -21,6 +21,10 @@ None.
 | # | Question | Recommendation / what the build does now | Source | Answer |
 | --- | --- | --- | --- | --- |
 | Q-V3D-08-11 | Written confirmation from the WOODLAND author that the permission for the model shapes covers this use (three vegetation sets keep WOODLAND geometry; no WOODLAND texture is used). | Not needed for the merge; wanted before a public release. The sets can be replaced if it does not come. | `docs/specs/v3d-08-ground-cover-and-models.md` 20, `v3d-09-vegetation-variety.md` 17 | open; Paul will ask the author (2026-11-30; the repository is already public) |
+| Q-FA-04a-1 | How large is an order's benefit in battle? As specified, an order near its own seat makes its realm likelier to win a battle there: at even odds 50% becomes about 55% (at most about a quarter of a great general's weight). Only the chance to win changes, not the dead and not sieges. | Accept. Alternative: also fewer dead for the order's side. The build uses the win chance only. | spec FA-04a r1, section 16 | |
+| Q-FA-04a-2 | Fewer battle lines for orders. As specified, the chronicle shows an order at a battle only when it turned the day or fought at its own seat, one line per side (about a third of today's lines); in other battles the order is only a cause of the victory. | Accept. Alternative: every battle near the seat, grouped. The build writes a line only when the order mattered. | spec FA-04a r1, section 16 | |
+| Q-FA-04a-3 | Should an order defend its seat town in a siege? Not in this stage: a garrison bonus would move sackings and standing settlements. | Leave out unless you want orders to hold towns. The build has no siege effect. | spec FA-04a r1, section 16 | |
+| Q-FA-04a-4 | Orders of an ally. As specified, only the orders of the two warring realms fight; an ally's orders stay home. | Accept (simpler and bounded). Alternative: an ally's orders near the field add their weight. The build counts the principals only. | spec FA-04a r1, section 16 | |
 
 (2026-11-30: Paul answered Q-P5-11a-5 to -8 and Q-P5-11b-1 to -5; the rows are in section 2.)
 
