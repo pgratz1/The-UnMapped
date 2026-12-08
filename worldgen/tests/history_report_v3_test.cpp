@@ -313,8 +313,8 @@ TEST_CASE("P3-07 r22 26.4, 26.2: a claim note names a region renamed after the d
     // FA-01 (format v15, generator 0.34.0): the reference text at v15 (p3_report_reference.py, default 0.34.0); at v14 456852633996... and d49acb380cd0...
     // P5-11a (format v14, generator 0.33.0): the reference text at v14 (p3_report_reference.py --version 0.33.0); at v13 (0.32.0) b6c70648... and e4acb5e3...; at v12 (0.31.0) 113674f2... and 2ecb5cf6...; the reference text at v12 with the r2 to r4 stats (p3_report_reference.py fixture h12-v3 + the same SQL, report --level); before them e9e6b44d... and c28711c0...; at v11 9fa45060... and 9027001d...; (at v10 abe5b762... and 9771b636...; at v9 1fc91d5d... and d4036290...; at v8 e8a6ca2c... and 34134964...; at v7 2d9cc570... and fa1716d1...) (p3_report_reference.py
     // fixture h12-v3, these statements, report; at v6 ad99363d... and 6f841276...)
-    CHECK(hrtest::sha_hex(summary) == "f484a672b347b0fbc463158e117234e1f4461ca17a7b1c469a2f1c20cf13c73b");   // FA-04 (v20): the reference text (p3_report_reference.py, default 0.39.0); at v19 c7f2b162... and 191af355...; FA-03a (v19): the reference text (p3_report_reference.py, default 0.38.0); at v18 b50035b5... and 0dac2ca5...; at v17 e63fc97f... and a5bfb606...
-    CHECK(hrtest::sha_hex(full) == "cb01ff86585a6165f7f77b7c1076c47b78baef95365eb15fab4b94a5aa238820");
+    CHECK(hrtest::sha_hex(summary) == "d6459b5b9061f2c7f4ee98125caf3592bc123551ebc3a4ba333022c1cfb60efe");   // P1-07 (v20, generator 0.40.0, L-M1): the reference text stamped 0.40.0 (p3_report_reference.py, default 0.39.0 rules); at 0.39.0 f484a672... and cb01ff86...; FA-04 (v20): the reference text (p3_report_reference.py, default 0.39.0); at v19 c7f2b162... and 191af355...; FA-03a (v19): the reference text (p3_report_reference.py, default 0.38.0); at v18 b50035b5... and 0dac2ca5...; at v17 e63fc97f... and a5bfb606...
+    CHECK(hrtest::sha_hex(full) == "0d4cb2a3352e8d6e9aa7ad494145f770b4f0aca7aabeb59df77adf6284f719b7");
 }
 
 }  // TEST_SUITE

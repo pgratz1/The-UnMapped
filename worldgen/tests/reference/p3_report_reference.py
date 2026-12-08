@@ -408,6 +408,23 @@ def use_version(v):
     assert pe.GENERATOR_VERSION == GENERATOR_VERSION and pcr.FLAGS["note_019"] and pcr.FLAGS["claim39"]
 
 
+# P1-07 integration (lead ruling L-M1, docs/reviews/p1-07-integration-notes.md): generator 0.40.0 and schema 20 change
+# no rule, layer, table or report line but the stamped versions, so the 0.39.0 rules run and only the versions written
+# into fixture meta, the [settings] line and the golden header read 0.40.0 and 20.
+STAMP_040 = True
+
+
+def stamp_version():
+    """The generator version stamped into meta and printed: 0.40.0 over the 0.39.0 rules (L-M1)."""
+    return "0.40.0" if (V20 and STAMP_040) else GENERATOR_VERSION
+
+
+def stamp_schema():
+    """The schema version stamped into fixture meta (P1-07 6.1: 20 over the 0.39.0 tables)."""
+    return "20" if (V20 and STAMP_040) else "19" if V20 else "18" if V18 else "17" if V17 else "16" if V15 else "15" if V12 else \
+        "14" if V11 else "13" if V10 else "12" if V8 else "11" if V7 else "10" if V5 else "9" if V4 else "8" if V3 else "7"
+
+
 use_version("0.39.0")   # FA-04 integration part 2: 0.39.0 by default (FA-03a: 0.38.0)
 # use_version("0.35.0")   # FA-01a integration part 2: 0.35.0 by default
 # use_version("0.34.0")   # FA-01 integration part 3: 0.34.0 by default
@@ -3258,12 +3275,12 @@ def expand_fixture(fx):
         rows["settlement"] = [tuple(s) + (en[s[0]],) for s in rows["settlement"]]
     m = fx["meta"]
     meta = {"content_hash": hashlib.sha256(b"").hexdigest(), "format": "the-unmapped-world",
-            "generator_version": GENERATOR_VERSION, "history_end_year": str(m["history_span"]),
+            "generator_version": stamp_version(), "history_end_year": str(m["history_span"]),
             "param.civs_per_race": m["civs_per_race"], "param.divine_activity": m["divine_activity"],
             "param.divine_script": m["divine_script"], "param.event_intensity": m["event_intensity"],
             "param.history_detail": m["history_detail"], "param.history_span": str(m["history_span"]),
             "param.map_size": str(m["map_size"]), "param.monster_pressure": m["monster_pressure"],
-            "param.races": m["races"], "schema_version": "19" if V20 else "18" if V18 else "17" if V17 else "16" if V15 else "15" if V12 else "14" if V11 else "13" if V10 else "12" if V8 else "11" if V7 else "10" if V5 else "9" if V4 else "8" if V3 else "7",
+            "param.races": m["races"], "schema_version": stamp_schema(),
             "seed": str(m["seed"]),
             "seed_phrase": m["seed_phrase"], "stages": "biomes,regions,chronology,history"}
     return meta, rows
@@ -3364,7 +3381,7 @@ def golden_text(inputs):
             for t, h in detail_tables(path):
                 lines.append("%s table %s %s" % (name, t, h))
     head = ["# P3-07 history report golden values (docs/specs/p3-07-history-report.md 14.4), generator %s." %
-            GENERATOR_VERSION,
+            stamp_version(),
             "# Written by worldgen/tests/reference/p3_report_reference.py golden; never edited by hand.",
             "#   <case> <level> <sha256 of report --history --level <level>>   (sample-42-1024: summary only)",
             "#   <case> stats <key> <value>     the [stats] lines of each world case, in block order",
@@ -3962,7 +3979,7 @@ def build_input(src, dst):
     sc = sqlite3.connect("file:%s?mode=ro" % src, uri=True)
     src_version = dict(sc.execute("SELECT key, value FROM meta").fetchall()).get("generator_version")
     sc.close()
-    if src_version != GENERATOR_VERSION and not (V7 and src_version == "0.25.0") and \
+    if src_version not in (GENERATOR_VERSION, stamp_version()) and not (V7 and src_version == "0.25.0") and \
             not (V16 and src_version in ("0.34.0", "0.35.0")):   # FA-01a: a 0.34.0 C++ source stores the current names
         # (P5-04 phase 1: a 0.25.0 source of the C++ stores the region names of 0.26.0)
         # P5-03 integration: a source written by the C++ of this version already stores the current region names
@@ -4043,7 +4060,9 @@ def build_input(src, dst):
             c.execute('DELETE FROM "%s"' % t)
             n = pcr.COLUMNS[t]
             c.executemany('INSERT INTO "%s" VALUES (%s)' % (t, ",".join("?" * n)), [tuple(r) for r in res[t]])
-        c.execute("UPDATE meta SET value = ? WHERE key = 'generator_version'", (GENERATOR_VERSION,))
+        c.execute("UPDATE meta SET value = ? WHERE key = 'generator_version'", (stamp_version(),))
+        if V20 and STAMP_040:   # P1-07 6.1 (L-M1): schema 20 over the 0.39.0 tables, no DDL change
+            c.execute("UPDATE meta SET value = ? WHERE key = 'schema_version'", (stamp_schema(),))
         c.execute("UPDATE meta SET value = ? WHERE key = 'content_hash'",
                   ((s3_hash_off if V18 else pcr.pdr.content_hash_036 if V17 else pcr.pdr.content_hash_035 if V16 else pcr.pdr.content_hash_034 if V15 else pcr.pdr.content_hash)(
                       os.path.join(REPO, "game", "data")),))

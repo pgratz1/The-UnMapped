@@ -1262,7 +1262,7 @@ def fixture_ddl():
 def fixture_meta(meta):
     """READINGS F5: a 0.27.0 fixture is the 0.26.0 one with meta generator_version 0.27.0 and schema_version 12."""
     if r7():
-        meta = dict(meta, generator_version=prr.GENERATOR_VERSION, schema_version="19" if prr.V20 else "18" if prr.V18 else "17" if prr.V17 else "16" if prr.V15 else "15" if prr.V12 else "14" if prr.V11 else "13" if prr.V10 else "12")
+        meta = dict(meta, generator_version=prr.stamp_version(), schema_version=prr.stamp_schema() if prr.V20 else "18" if prr.V18 else "17" if prr.V17 else "16" if prr.V15 else "15" if prr.V12 else "14" if prr.V11 else "13" if prr.V10 else "12")   # P1-07 L-M1
     return meta
 
 

@@ -433,7 +433,7 @@ TEST_CASE("geography 10.3: percentiles and land_above_m on a known multiset") {
     const std::string s = section_of(5, 3, e);
     CHECK(has(s, "\nelevation_m = 0.04 0.04 4.80 4.80 200.00 600.00 1200.00 1200.00 1200.00\n"));
     CHECK(has(s, "\ndepth_m = 0.1 0.2 300.0\n"));
-    CHECK(has(s, "\nland_above_m = 50:0.6000 500:0.5000 1000:0.4000 1500:0.3000 2000:0.2000\n"));
+    CHECK(has(s, "\nland_above_m = 20:0.6000 200:0.5000 400:0.4000 600:0.3000 800:0.2000\n"));
     // Order of ps is kept.
     CHECK(worldgen::inspect::land_percentiles(e, std::vector<std::uint32_t>{100, 0, 50}) ==
           std::vector<std::int64_t>{30000, 1, 5000});
@@ -461,7 +461,7 @@ TEST_CASE("geography 10.3: max_step_m over 4-adjacent land pairs") {
     CHECK(has(s, "\nmax_step_m = 1310.64\n"));
     CHECK(has(s, "\ndepth_m = 3276.8 3276.8 3276.8\n"));
     CHECK(has(s, "\nelevation_m = 0.04 0.04 0.04 0.04 1310.68 1310.68 1310.68 1310.68 1310.68\n"));
-    CHECK(has(s, "\nland_above_m = 50:0.5000 500:0.5000 1000:0.5000 1500:0.5000 2000:0.5000\n"));
+    CHECK(has(s, "\nland_above_m = 20:0.5000 200:0.5000 400:0.5000 600:0.5000 800:0.5000\n"));
 }
 
 TEST_CASE("geography 10.3: coast_ratio as defined, and on large maps") {

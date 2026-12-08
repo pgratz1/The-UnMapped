@@ -49,7 +49,7 @@ import fa_03_guilds_reference as f3  # noqa: E402
 import p3_names_reference as pnr  # noqa: E402
 
 VERSION = "0.39.0"
-SCHEMA = 19
+SCHEMA = 20   # P1-07 6.1 (no DDL change); 19 at FA-04
 HEADER = "# worldgen history v20"
 GOLDEN = os.path.join(REPO, "worldgen", "tests", "golden", "fa-04-orders.txt")
 DATA_DIR = os.path.join(REPO, "worldgen", "tests", "data", "orders")
