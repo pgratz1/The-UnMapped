@@ -42,12 +42,15 @@ inline constexpr int FAM_D = 3;  // low slabs and pavement
 inline constexpr int FAM_E = 4;  // block fields
 inline constexpr int CRAG_FAMILIES = 5;
 inline constexpr std::array<const char*, CRAG_FAMILIES> CRAG_FAMILY_NAMES = {"A", "B", "C", "D", "E"};
-inline constexpr std::array<int, CRAG_FAMILIES + 1> CRAG_FAMILY_FIRST = {0, 4, 7, 10, 12, 14};
-inline constexpr int CRAG_PROTOS = 14;
-inline constexpr int CRAG_LODS = 3;  // 0 detailed, 1 plain, 2 one hull per family (far)
+// 16 base prototypes; every instance is varied further in the shader (5.0b item 3: a keyed
+// displacement of its own), so no two pieces share a shape. Few prototypes keep the node count
+// (draw calls) of 5.0a item 6.
+inline constexpr std::array<int, CRAG_FAMILIES + 1> CRAG_FAMILY_FIRST = {0, 4, 7, 10, 13, 16};
+inline constexpr int CRAG_PROTOS = 16;
+inline constexpr int CRAG_LODS = 3;  // icosphere levels 3, 2 and (one hull per family, far) 1
 inline constexpr std::uint64_t CRAG_KEY = 0x6372616773313362ull;  // "crags13b"
 // Triangle caps per LOD (U206).
-inline constexpr std::array<std::size_t, CRAG_LODS> CRAG_TRI_CAP = {1400, 360, 40};
+inline constexpr std::array<std::size_t, CRAG_LODS> CRAG_TRI_CAP = {1280, 80, 20};
 
 [[nodiscard]] constexpr int crag_proto_family(int p) noexcept {
     int f = 0;
@@ -64,8 +67,8 @@ inline constexpr int CRAG_SMALL = 2;   // the small grid, made per region on dem
 inline constexpr int CRAG_CLASSES = 3;
 
 // A prototype mesh in unit space: the box [-0.5, 0.5] x [0, 1] x [-0.5, 0.5],
-// Y up, front (-Z) downslope. Per vertex the baked ambient occlusion (0 dark
-// to 1 open).
+// Y up (5.0b item 3: a noise-deformed icosphere with cut facets and terraces).
+// Per vertex the baked occlusion from concavity (0 dark to 1 open).
 struct CragMesh {
     std::vector<float> positions;  // x, y, z per vertex
     std::vector<float> normals;
@@ -76,8 +79,6 @@ struct CragMesh {
 // The prototype p (0 to CRAG_PROTOS - 1) at a LOD, from the world's seed.
 // LOD 2 is the same hull for every prototype of a family.
 [[nodiscard]] CragMesh build_crag_mesh(std::uint64_t seed, int p, int lod);
-// The number of convex parts of prototype p (its joints and seams; 1 for B).
-[[nodiscard]] int crag_mesh_parts(std::uint64_t seed, int p);
 
 // --- The geology field (5.0a item 1) -------------------------------------------------------------
 
@@ -122,9 +123,9 @@ struct Geology {
 // Grids by kind: the families A to E, then the small pieces (kind 5).
 inline constexpr int CRAG_KIND_SMALL = 5;
 inline constexpr int CRAG_KINDS = 6;
-inline constexpr std::array<std::int64_t, CRAG_KINDS> CRAG_GRID_MM = {8000, 22000, 30000, 12000, 14000, 6000};
+inline constexpr std::array<std::int64_t, CRAG_KINDS> CRAG_GRID_MM = {8000, 15000, 12000, 12000, 14000, 6000};
 // Acceptance at full weight and density, per mille.
-inline constexpr std::array<std::int64_t, CRAG_KINDS> CRAG_P = {1000, 600, 1000, 800, 900, 450};
+inline constexpr std::array<std::int64_t, CRAG_KINDS> CRAG_P = {1000, 600, 1000, 1000, 900, 450};
 // The slopes below are drawn slopes at the target relief (k 0.4 on today's
 // worlds, spec 3): world slope g x CRAG_TARGET_KQ / the height calibration,
 // so that placement is the same at every --relief (invariant 5).
@@ -143,7 +144,7 @@ inline constexpr std::int64_t CRAG_GROUND_W_MIN = 60;
 inline constexpr float RIDGE_STEP_M = 48.0f;
 inline constexpr float RIDGE_RISE_M = 1.5f;
 // Ranges (metres; 5.0a item 4).
-inline constexpr float CRAG_LOD0_END = 130.0f;
+inline constexpr float CRAG_LOD0_END = 100.0f;
 inline constexpr float CRAG_LOD1_END = 600.0f;
 inline constexpr float CRAG_END_PER_M = 55.0f;  // a piece's own end: 55 x its size
 inline constexpr float SMALL_END = 132.0f;      // the largest small piece's end
@@ -159,7 +160,10 @@ inline constexpr float CRAG_FAR_MIN_M = 12.0f;
 inline constexpr float CRAG_REACH_MAX_M = 33.0f;
 
 // A piece's own end (metres, before the LOD scale).
-[[nodiscard]] constexpr float crag_end(float size) noexcept { return size >= CRAG_FAR_MIN_M ? 1.0e6f : CRAG_END_PER_M * size; }
+// Pieces below CRAG_FAR_MIN_M end with LOD 1 at the latest (they sink out by then, 5.0b item 6).
+[[nodiscard]] constexpr float crag_end(float size) noexcept {
+    return size >= CRAG_FAR_MIN_M ? 1.0e6f : CRAG_END_PER_M * size < CRAG_LOD1_END ? CRAG_END_PER_M * size : CRAG_LOD1_END;
+}
 
 // What placement reads. Pointers and spans must outlive every use.
 struct CragInputs {
@@ -192,7 +196,7 @@ struct CragPiece {
     std::uint8_t t15 = 0;          // texture weights of ids 15 and 16 (of 255; 11 takes the rest)
     std::uint8_t t16 = 0;
     std::uint8_t rock_id = 11;     // the centre cell's rock overlay id
-    std::uint8_t spare = 0;        // 1: a tor's upper block (stands on the block below)
+    std::uint8_t material = 0;     // the rock material (0 to CRAG_MATERIALS - 1, 5.0b item 5)
     std::uint32_t key = 0;         // the square's hash (28 bits) and the piece's index in it
     // The footprint: the box's base rectangle in XZ, centre and half extents
     // along two axes (unit).
@@ -256,11 +260,29 @@ private:
 // --- Instances ------------------------------------------------------------------------------
 
 // 20 floats per piece: the 3 x 4 transform by rows (V3D-03 7.2), the colour
-// (rgb a linear brightness, a the snow weight), custom (ground, texture
-// weight of 15, of 16, the piece's own end).
+// (rgb a linear brightness, a the snow weight), custom (the ground's height in
+// unit Y at the centre, the material plus its weathering (0 to 0.99), the
+// ground's texture weights of 15 and 16 packed as 256 w15 + w16 (each 0 to
+// 255), the piece's own end).
 inline constexpr int CRAG_FLOATS = 20;
-// tone: a linear factor per family (B warmer and lighter).
+// The rock materials (5.0b item 5): dark_rock, dark_rock_02, lichen_rock, rock_boulder_dry.
+inline constexpr int CRAG_MATERIALS = 4;
+inline constexpr std::array<const char*, CRAG_MATERIALS> CRAG_MATERIAL_NAMES = {"dark_rock", "dark_rock_02", "lichen_rock", "rock_boulder_dry"};
+// Their brightness against the ground's rock tone.
+inline constexpr std::array<float, CRAG_MATERIALS> CRAG_MATERIAL_TONE = {0.82f, 0.92f, 1.0f, 1.15f};
 void crag_instance(const CragPiece& p, float* out) noexcept;
+// The distance at which a piece switches from LOD 0 to LOD 1 (5.0b item 6): its own end
+// when that comes first, else 6 x its size within CRAG_SWITCH_MIN to CRAG_LOD0_END.
+inline constexpr float CRAG_SWITCH_MIN = 30.0f;
+inline constexpr float CRAG_SWITCH_PER_END = 6.0f / CRAG_END_PER_M;
+[[nodiscard]] constexpr float crag_switch(float size) noexcept {
+    const float e = crag_end(size);
+    if (e <= CRAG_LOD0_END) {
+        return CRAG_LOD0_END;
+    }
+    const float s = e * CRAG_SWITCH_PER_END;
+    return s < CRAG_SWITCH_MIN ? CRAG_SWITCH_MIN : s > CRAG_LOD0_END ? CRAG_LOD0_END : s;
+}
 // Whether a piece is drawn by a LOD's nodes: LOD 0 all, LOD 1 those whose
 // end passes CRAG_LOD0_END, LOD 2 the large class.
 [[nodiscard]] constexpr bool crag_in_lod(const CragPiece& p, int lod) noexcept {
@@ -312,5 +334,35 @@ inline constexpr const char* CRAGS_OFF_STATUS = "rock: off";
 [[nodiscard]] std::string crag_coverage_text(const CragCoverage& c);
 // "rock districts: bare <cx> <cy> <pm> permille of <n>, boulder ..." (the largest district of each character).
 [[nodiscard]] std::string crag_district_text(const CragCoverage& c);
+
+// --- Pattern and heights (5.0b items 1, 2 and 8; test U221) ------------------------------------
+
+// Within each district, over the pieces of PATTERN_MIN_M or more (small pieces not counted):
+// the nearest neighbour's direction against the local contour, the X axes against the contour,
+// the spread of the nearest-neighbour spacing, neighbours with the same prototype, and twins
+// (the same prototype, size within 10 %, up axes within 5 deg). Per mille.
+inline constexpr float PATTERN_MIN_M = 3.0f;
+struct CragPattern {
+    std::uint64_t pieces = 0;
+    int nn_contour_pm = 0;   // nearest neighbour within 15 deg of the contour (uniform: 167)
+    int yaw_contour_pm = 0;  // X axis within 15 deg of the contour (uniform: 167)
+    int nn_cv_pm = 0;        // median over districts (30 pieces or more) of the spacing's coefficient of variation
+    int same_proto_pm = 0;
+    int twin_pm = 0;      // also X axes within 10 deg
+    int collinear_pm = 0;  // the two nearest neighbours on opposite sides within 20 deg of a line (uniform: 111)
+};
+[[nodiscard]] CragPattern crag_pattern(const CragInputs& in, const CragSet& set);
+// The rise of a piece: its top (unit (0, 1, 0)) above the drawn ground at its centre (metres).
+[[nodiscard]] float crag_rise(const CragInputs& in, const CragPiece& p);
+struct CragHeights {
+    std::uint64_t pieces = 0;
+    float p50 = 0.0f, p90 = 0.0f, max = 0.0f;
+    std::uint64_t wide = 0;       // pieces 8 m or wider
+    std::uint64_t wide_tall = 0;  // of them, rise above a quarter of the width
+};
+[[nodiscard]] CragHeights crag_heights(const CragInputs& in, const CragSet& set);
+// "rock heights: rise p50 <a> m p90 <b> m max <c> m; <t> of <w> pieces 8 m or wider rise above a quarter of their width"
+[[nodiscard]] std::string crag_heights_text(const CragHeights& h);
+[[nodiscard]] std::string crag_pattern_text(const CragPattern& p);
 
 }  // namespace unmapped::terrain
