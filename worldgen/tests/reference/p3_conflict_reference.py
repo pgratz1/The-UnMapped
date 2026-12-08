@@ -171,6 +171,22 @@ FLAGS = dict(
                         # (p5_07_depths_reference.py, installed on the monsters subsystem), the forge's depth in the
                         # force (6.3), the deeds of 6.9, schema 13
     a1_units=False,     # P5-07 7.5 (P5-04a audit A1): a quiet renewal credits units, no contribution
+    # P5-08 (generator 0.30.0)
+    pantheon=False,     # P5-08 5 to 7: the pantheon subsystem after the figures (p5_08_pantheon_reference.Pantheon),
+                        # its DivineView on peoples and conflict, the interventions of T5, the third tension source
+    p508=False,         # P5-08 12: the follow-ups in monsters (12.2 to 12.4, 12.7), alliances (12.5), figures (12.6)
+    # P5-11 (generator 0.31.0)
+    artifacts=False,    # P5-11 5 to 7: the artifacts subsystem last (p5_11_artifacts_reference.Artifacts), its
+                        # ArtifactView read by conflict (the win factor, the strain factor, the declaration's cause, the
+                        # battle_led cause) and the monsters (hunts), schema 15
+    p511=False,         # P5-11 12.1 (battles cite the acts in force) and 12.2 (a cult does not spread straight back)
+    # P5-11a (generator 0.32.0)
+    p511a=False,        # P5-11a 4 (C3 to C6), 5 (casting out), 6 (epithets, gift): p5_11a_followups_reference.py
+    # P5-11b (generator 0.33.0)
+    p511b=False,        # P5-11b 3, 4 (the dark deed), 5.2 (C7), 5.3, 5.5: p5_11b_dark_deed_reference.py
+    # FA-01 (generator 0.34.0; no VERSIONS entry: served by fa_01_vassalage_reference.use() on the 0.33.0 chain)
+    fa01=False,         # FA-01 9 (kind 43 rule, kind 92 strength), 10 F3 (deaths by age) and the 0.34.0 catalogue
+    vassalage=False,    # FA-01 2 to 8: VassalageSubsystem (fa_01_vassalage_reference.Vassalage) and its seams
     # 22.3's one definition of lying low is lie_low's (pp.World.lying_low); no flag of its own
 )
 FLAGS_017 = ("loss",)
@@ -186,8 +202,13 @@ FLAGS_026 = ("alliances",)   # P5-04 (generator 0.26.0): the replay of 6 and 7
 FLAGS_027 = ("figures", "riders")   # P5-06 (generator 0.27.0)
 FLAGS_028 = ("p504a",)               # P5-04a (generator 0.28.0)
 FLAGS_029 = ("deep", "a1_units")    # P5-07 (generator 0.29.0)
+FLAGS_030 = ("pantheon", "p508")    # P5-08 (generator 0.30.0)
+FLAGS_031 = ("artifacts", "p511")   # P5-11 (generator 0.31.0)
+FLAGS_032 = ("p511a",)              # P5-11a (generator 0.32.0)
+FLAGS_033 = ("p511b",)              # P5-11b (generator 0.33.0)
+FLAGS_034 = ("fa01", "vassalage")    # FA-01 (generator 0.34.0): set by fa_01_vassalage_reference.use()
 VERSIONS = ("0.16.0", "0.17.0", "0.18.0", "0.19.0", "0.20.0", "0.21.0", "0.22.0", "0.23.0", "0.24.0", "0.25.0",
-            "0.26.0", "0.27.0", "0.28.0", "0.29.0")
+            "0.26.0", "0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0")
 VERSION_EXPLICIT = False   # P5-07 12 item 3: --version given; check-world otherwise reads the world's version
 
 
@@ -201,6 +222,16 @@ def overrun_kinds():
 def flag_on(v, k):
     """Whether rule flag k is on at generator v."""
     i = VERSIONS.index(v)
+    if k in FLAGS_034:
+        return i >= 18   # 0.34.0 is not in VERSIONS: off at every served version (fa_01_vassalage_reference.use)
+    if k in FLAGS_033:
+        return i >= 17
+    if k in FLAGS_032:
+        return i >= 16
+    if k in FLAGS_031:
+        return i >= 15
+    if k in FLAGS_030:
+        return i >= 14
     if k in FLAGS_029:
         return i >= 13
     if k in FLAGS_028:
@@ -294,8 +325,9 @@ def principal_war_rows(res):
     key = (len(res["relation"]), len(res["event"]))
     if _PWR.get("rel") is not res["relation"] or _PWR.get("ev") is not res["event"] or _PWR.get("key") != key:
         _PWR["rel"], _PWR["ev"] = res["relation"], res["event"]
-        j = K.get("ally_joined_war")
-        joined = {e[0] for e in res["event"] if e[3] == j}
+        # FA-01 4.2, 4.3: the rows opened by vassal_joined_war and overlord_defended are joined rows too
+        j = {x for x in (K.get("ally_joined_war"), K.get("vassal_joined_war"), K.get("overlord_defended")) if x}
+        joined = {e[0] for e in res["event"] if e[3] in j}
         _PWR["key"], _PWR["rows"] = key, [r for r in res["relation"] if r[4] == "war" and r[7] not in joined]
     return _PWR["rows"]
 
@@ -538,6 +570,14 @@ KEY_OF.update({k["id"]: k["key"] for k in pe.KINDS_027})
 # P5-07 8.1 (0.29.0): kinds 93 to 99 likewise
 KIND_ID.update({k["key"]: k["id"] for k in pe.KINDS_029})
 KEY_OF.update({k["id"]: k["key"] for k in pe.KINDS_029})
+KEY_OF.update({k["id"]: k["key"] for k in pe.KINDS_030})   # P5-08: kinds 100 to 110
+KEY_OF.update({k["id"]: k["key"] for k in pe.KINDS_031})   # P5-11: kinds 111 to 118
+KIND_ID.update({k["key"]: k["id"] for k in pe.KINDS_031 if k["id"] == 118})   # P5-11 7.8: invariant 3's extra cause
+KEY_OF.update({k["id"]: k["key"] for k in pe.KINDS_032})   # P5-11a: kind 119 (integration)
+KIND_ID.update({k["key"]: k["id"] for k in pe.KINDS_032 if k["id"] in (117, 119)})
+KEY_OF.update({k["id"]: k["key"] for k in pe.KINDS_034})   # FA-01: kinds 121 to 128
+KIND_ID.update({k["key"]: k["id"] for k in pe.KINDS_034})
+KEY_OF.update({k["id"]: k["key"] for k in pe.KINDS_033})   # P5-11b: kind 120   # P5-11a 4 C3: invariant 3's cause
 K = KIND_ID
 # r19 23.2 / P3-07 r14 23 item 1: wherever a rule, invariant, statistic or report reads a claim, kinds 20 and 39
 # are read alike; a cession of invariants (13), (17), the units and the companions is kind 29 or 40. Kinds 39 and
@@ -598,6 +638,11 @@ class Data(pp.Data):
         self.relations = hist.get("relations")   # P5-03 4.2 (0.24.0); an older root has none
         self.alliances = hist.get("alliances")   # P5-04 4.2 (0.26.0); an older root has none
         self.figures = hist.get("figures")       # P5-06 4.4 (0.27.0); an older root has none
+        self.pantheon = hist.get("pantheon")     # P5-08 4.2 (0.30.0); an older root has none
+        self.gods = (pdr.load_root(root, kinds=("god",))["god"] if pdr.at_least("0.30.0") else [])   # P5-08 4.1
+        self.artifacts = hist.get("artifacts")   # P5-11 4.3 (0.31.0); an older root has none
+        self.artifact_kinds = (pdr.load_root(root, kinds=("artifact",))["artifact"] if pdr.at_least("0.31.0")
+                               else [])         # P5-11 4.1, canonical id order
         for key, t in content["race"]:
             rid = self.chron.race_by_id[key]["order"]
             self.race[rid]["aggression"] = t["aggression"]
@@ -632,9 +677,21 @@ _DATA = {}
 
 
 def data(root="game/data"):
-    if root not in _DATA:
-        _DATA[root] = Data(root)
-    return _DATA[root]
+    """The data of a root. FA-01 integration part 3: a 0.34.0 root (it holds history/vassalage.toml) is read at the
+    earlier versions without its 0.34.0 items; with the flag `vassalage` on (fa_01_vassalage_reference.use()) it is
+    served at 0.34.0: its vassalage tuning, blight fields and report rows of kinds 121 to 128 (data_of_root)."""
+    import fa_01_vassalage_reference as fa
+    fa34 = os.path.exists(os.path.join(root, "history", "vassalage.toml"))
+    key = (root, bool(fa34 and FLAGS.get("vassalage")), fa.V035)
+    if key not in _DATA:
+        if key[1]:
+            base, blight = fa.data_of_root(root)
+            # FA-01a 3.1: at 0.35.0 a root without the three new fields takes their starting values
+            t = dict(fa.starts(), **fa.tuning_named("shipped", root)) if fa.V035 else fa.tuning_named("shipped", root)
+            _DATA[key] = fa.data_034(t, base, blight=blight)
+        else:
+            _DATA[key] = Data(fa.stripped_root(root) if fa34 else root)
+    return _DATA[key]
 
 
 def edited(dat, conflict=None, peoples=None, races=None, engine=None):
@@ -645,6 +702,10 @@ def edited(dat, conflict=None, peoples=None, races=None, engine=None):
     d.relations = copy.deepcopy(getattr(dat, "relations", None))
     d.alliances = copy.deepcopy(getattr(dat, "alliances", None))
     d.figures = copy.deepcopy(getattr(dat, "figures", None))
+    d.pantheon = copy.deepcopy(getattr(dat, "pantheon", None))
+    d.gods = copy.deepcopy(getattr(dat, "gods", []))
+    d.artifacts = copy.deepcopy(getattr(dat, "artifacts", None))
+    d.artifact_kinds = copy.deepcopy(getattr(dat, "artifact_kinds", []))
     return d
 
 
@@ -855,12 +916,38 @@ class World(pp.World):
         if conflict and FLAGS["alliances"] and getattr(dat, "alliances", None) is not None:
             import p5_04_alliances_reference as p504
             self.alliances = p504.Alliances(self, dat, inp)
+        # FA-01 2.1: the vassalage subsystem after the alliances, before the figures (its VassalView and VassalTerms
+        # read by conflict and the alliances); None: no view, 0.33.0's rules
+        self.vassalage = None
+        if conflict and FLAGS["vassalage"] and getattr(dat, "vassalage", None) is not None:
+            import fa_01_vassalage_reference as fa01
+            self.vassalage = fa01.Vassalage(self, dat, inp)
         # P5-06: the figures subsystem after the alliances (p5_06_figures_reference.Figures); its FigureView read by
         # conflict (7.2, 7.3, 7.6), peoples (7.4), monsters (7.7) and alliances (7.3); None: no view, 0.26.0's rules
         self.figures = None
         if conflict and FLAGS["figures"] and getattr(dat, "figures", None) is not None:
             import p5_06_figures_reference as p506
             self.figures = p506.Figures(self, dat, inp)
+        # P5-08: the pantheon subsystem after the figures (p5_08_pantheon_reference.Pantheon); its DivineView on
+        # peoples (growth, shunned) and conflict (force)
+        self.pantheon = None
+        self.divine = None
+        if conflict and FLAGS["pantheon"]:
+            import p5_08_pantheon_reference as p508
+            self.pantheon = p508.Pantheon(self, dat, inp)
+            self.divine = self.pantheon
+        # FA-03 3.1: the guilds after the pantheon, before the artifacts (fa_03_guilds_reference.Guilds), when the run's
+        # data carry the guild data (fa_03_serve.attach_guilds at 0.37.0)
+        self.guilds = None
+        if conflict and self.pantheon is not None and getattr(dat, "guilds", None) is not None:
+            import fa_03_guilds_reference as f03
+            self.guilds = f03.Guilds(self, dat, inp)
+        # P5-11: the artifacts subsystem, installed last (p5_11_artifacts_reference.Artifacts); its ArtifactView read
+        # by conflict and the monsters (7.1, 7.2); None: no view (every read 0)
+        self.artifacts = None
+        if conflict and FLAGS["artifacts"]:
+            import p5_11_artifacts_reference as p511
+            self.artifacts = p511.Artifacts(self, dat, inp)
 
     # --- engine phase kind
     def tick(self, eng_run, year, phase_end):
@@ -877,9 +964,13 @@ class World(pp.World):
             self.c_t2()                      # T2: conflict (same step)
         if self.alliances is not None:
             self.alliances.t2()              # T2: alliances (P5-04 6.1: after relations, which has no T2)
+        if self.vassalage is not None:
+            self.vassalage.t2()              # T2: vassalage (FA-01 2.1: after alliances)
         self.begin()                         # T3
         if self.figures is not None:
             self.figures.t3()                # T3: figures (P5-06 6.1: the only subsystem of T3)
+        if self.artifacts is not None:
+            self.artifacts.step("T3")        # T3: artifacts (P5-11 6.1: last)
         self.t4()                            # T4
         if self.monsters is not None:
             self.monsters.t4()               # T4: monsters (same step, after peoples)
@@ -887,7 +978,15 @@ class World(pp.World):
             self.race_relations.t4()
         if self.figures is not None:
             self.figures.t4()                # T4: figures (after relations; alliances has no T4)
+        if self.pantheon is not None:
+            self.pantheon.t4()               # T4: pantheon (P5-08 6.12 item 3: last)
+        if self.guilds is not None:
+            self.guilds.t4()                 # T4: guilds (FA-03 3.1: after the pantheon)
+        if self.artifacts is not None:
+            self.artifacts.step("T4")        # T4: artifacts (P5-11 6.1: last)
         self.begin()                         # T5
+        if self.pantheon is not None:
+            self.pantheon.t5()               # T5: the interventions (P5-08 6.3, 7.6)
         self.begin()                         # T6
         if self.conflict_on:
             self.c_t6()
@@ -899,8 +998,16 @@ class World(pp.World):
             self.race_relations.t6()
         if self.alliances is not None:
             self.alliances.t6()              # T6: alliances (after relations)
+        if self.vassalage is not None:
+            self.vassalage.t6()              # T6: vassalage (FA-01 2.1: housekeeping)
         if self.figures is not None:
             self.figures.t6()                # T6: figures (after alliances)
+        if self.pantheon is not None:
+            self.pantheon.t6()               # T6: pantheon, the finish (P5-08 6.10, integration E3)
+        if self.guilds is not None:
+            self.guilds.t6()                 # T6: guilds (FA-03 3.1: only in E - 1)
+        if self.artifacts is not None:
+            self.artifacts.step("T6")        # T6: artifacts (P5-11 6.1: last)
         self.begin()                         # T7
         self.bookkeeping(year, phase_end)
         self.check_state()
@@ -930,8 +1037,16 @@ class World(pp.World):
             self.race_relations.q4()
         if self.alliances is not None:
             self.alliances.q4()             # Q4: alliances (after relations)
+        if self.vassalage is not None:
+            self.vassalage.q4()             # Q4: vassalage (FA-01 2.1)
         if self.figures is not None:
             self.figures.q4()               # Q4: figures (after alliances)
+        if self.pantheon is not None:
+            self.pantheon.q4()              # Q4: pantheon (after figures)
+        if self.guilds is not None:
+            self.guilds.q4()                # Q4: guilds (FA-03 3.1)
+        if self.artifacts is not None:
+            self.artifacts.step("Q4")       # Q4: artifacts (P5-11 6.1: last)
 
     def quiet_b(self, eng_run, start, length, phase_end, row_start):
         last = start + length - 1
@@ -1023,6 +1138,8 @@ class World(pp.World):
         if self.alliances is None:
             return fb
         zs = [z for z in self.alliances.allies(b) if z != a and not self.allied(z, a) and self.reaches(z, a)]
+        if self.vassalage is not None:   # FA-01 8.3: the vassals of b too, under the same conditions
+            zs += [z for z in self.vassalage.vassals(b) if z != a and not self.allied(z, a) and self.reaches(z, a)]
         if not zs:
             return fb
         return fb + self.ct["ally_deterrence_permille"] * sum(self.force(z) for z in zs) // 1000
@@ -1191,13 +1308,15 @@ class World(pp.World):
         s = self.share(c)
         if self.alliances is None:
             return s
+        if self.vassalage is not None:   # FA-01 7.1, 8.3: the bloc of allies, vassals and allies' vassals
+            return min(1000, sum(self.share(m) for m in self.vassalage.bloc_members(c)))
         return min(1000, s + sum(self.share(z) for z in self.alliances.allies(c)))
 
     def strengthened(self, f, c):
         """7.5: the trade, forge and arms factors, in this order, each with floor division."""
         al = self.alliances
         if al is None:
-            return f
+            return self.divine_force(f, c)
         t = self.ct
         f = f * (1000 + t["trade_strength_permille"] * min(al.trade_partners(c), t["trade_strength_max"])) // 1000
         if FLAGS["deep"] and al.forged(c):   # P5-07 6.3: the depth of c's deepest open mine
@@ -1206,7 +1325,16 @@ class World(pp.World):
         else:
             f = f * (1000 + t["forge_strength_permille"] * (1 if al.forged(c) else 0)) // 1000
         f = f * (1000 + t["arms_strength_permille"] * (1 if al.arms(c) else 0)) // 1000
-        return f
+        return self.divine_force(f, c)
+
+    def divine_force(self, f, c):
+        """P5-08 7.1: after P5-04 7.5's and P5-07 6.3's factors, so wherever they apply (the force and the local force
+        of r9 20.6; reading P-R25 of the integration, the engine's, and invariant 10's "in every battle")."""
+        pan = getattr(self, "pantheon", None)
+        if pan is None:
+            return f
+        d = pan.force_permille(c, self.year)
+        return f if d == 0 else f * (1000 + d) // 1000
 
     def forge_depth(self, c):
         """P5-07 7.1: AllianceView::forge_depth(c), the largest mine_depth over c's open mines (0 none)."""
@@ -1399,7 +1527,7 @@ class World(pp.World):
         f = levy * self.pd.race[self.race_c(c)]["prowess"] // 1000
         if FLAGS["muster"]:
             f = f * self.muster(c) // 1000         # r9 20.6 item 1
-        f = self.strengthened(f, c)                # P5-04 7.5: before the bound check
+        f = self.strengthened(f, c)                # P5-04 7.5 and P5-08 7.1: before the bound check
         if f > (1 << 40):
             fatal("history: bound: conflict force of civilization %d exceeds 2^40" % c)
         return f
@@ -1658,6 +1786,8 @@ class World(pp.World):
                         rate = rate * self.figures.allied_strain_permille(a) // 1000
                 if self.figures is not None:       # P5-06 7.2: the attacker's temper, normalized by race
                     rate = rate * self.figures.strain_permille(a) // 1000
+                if self.artifacts is not None:     # P5-11 7.2: a's claim toward b, after the temper factor
+                    rate = rate * (1000 + self.artifacts.claim_permille(a, b)) // 1000
                 v = self.strain.get((a, b), 0) + rate * years * permille * I // 1000
                 v = min(v, t["strain_max"] * 1000)
                 if v > (1 << 40):
@@ -1669,6 +1799,8 @@ class World(pp.World):
             for b in al:
                 if a == b or (a, b) not in self.contact:
                     continue
+                if self.vassalage is not None and self.vassalage.bound(a, b):
+                    continue                  # FA-01 8.1: no claim is raised for a bound pair
                 if (a, b) in self.claim or self.at_war(a, b) or not self.past_truce(a, b) or a in low:
                     if (a, b) not in self.claim and self.strain.get((a, b), 0) >= t["claim_strain"] * 1000:
                         self.claim_blocked.add((a, self.phase, "war, truce or hiding"))
@@ -1716,6 +1848,8 @@ class World(pp.World):
                 continue
             if self.at_war(a, b) or not self.past_truce(a, b, y):
                 continue
+            if self.vassalage is not None and self.vassalage.bound(a, b):
+                continue                     # FA-01 8.1 (5.4), reading T-R30: a stale claim of a bound pair
             if FLAGS["lie_low"] and self.hides(a):
                 continue                     # r14 21.10 item 2: the tension skips its pairs as claimant
             if FLAGS["odds"] and self.odds(a, b) < self.odds_min(a):
@@ -1734,7 +1868,11 @@ class World(pp.World):
         if self.monsters is not None:
             v2, e2 = self.monsters.tension(start, length)
             if v2 > v:
-                return v2, e2
+                v, e = v2, e2
+        if self.pantheon is not None:   # P5-08 6.6: the third source; the first source is kept on a tie
+            v3, e3 = self.pantheon.tension(start, length)
+            if v3 > v:
+                v, e = v3, e3
         return v, e
 
     def tension(self, start, length):
@@ -1772,6 +1910,12 @@ class World(pp.World):
         lp = self.last_peace.get((min(a, b), max(a, b)))
         if lp is not None:
             causes.add(lp[1])
+        if self.artifacts is not None and self.artifacts.claim_permille(a, b) > 0:
+            causes.add(self.artifacts.claim_event(a, b))   # P5-11 7.2: the declaration cites the claim's event
+        if self.artifacts is not None and self.figures is not None:
+            ce_a = self.figures.reign_brief(a)["corrupt_event"]
+            if ce_a:
+                causes.add(ce_a)   # P5-11 7.7 (r2): the declaration cites the attacker's corruption in force
         e = self.append("war_declared", region=goal, participants=(("attacker", CIV, a), ("defender", CIV, b)),
                         causes=tuple(sorted(causes)))
         pk = sym_key(a, b, "peace")
@@ -1843,6 +1987,8 @@ class World(pp.World):
             for b in self.avc():
                 if b == a or (a, b) not in self.claim or (a, b) not in self.contact:
                     continue
+                if self.vassalage is not None and self.vassalage.bound(a, b):
+                    continue                  # FA-01 8.1: a bound pair is never a candidate (the flare-up pair too)
                 if self.at_war(a, b) or not self.past_truce(a, b):
                     continue
                 if self.year < self.civ(b)["founded_year"] + t["shelter_years"]:
@@ -2032,7 +2178,17 @@ class World(pp.World):
     def fall(self, war, t_s, x, y, r, siege_e):
         t = self.ct
         war.setdefault("taken_pop", {war["a"]: 0, war["b"]: 0})[x] += t_s["population"]   # r10 20.15: P before toll
-        sack_p = min(1000, t["sack_base"] + self.hostility(x, y) * t["sack_hostility"] // 1000)
+        e_g = 0
+        if self.artifacts is not None and self.figures is not None:   # P5-11 7.8 (r3): a corrupted general
+            g = self.figures.general_of(war["w"], x)[0]
+            e_g = self.artifacts.bearer_corruption(g) if g else 0
+        e_r = 0   # P5-11a 4 C3 (0.32.0): the taker's warlike corruption in force adds corrupt_ruler_sack_permille
+        if FLAGS["p511a"] and self.artifacts is not None and self.figures is not None:
+            e_r, ruler_term = __import__("p5_11a_followups_reference").sack_term(self, x)
+        else:
+            ruler_term = 0
+        sack_p = min(1000, t["sack_base"] + self.hostility(x, y) * t["sack_hostility"] // 1000 +
+                     (self.artifacts.t["corrupt_sack_permille"] if e_g else 0) + ruler_term)
         capital = self.civ(y)["capital"] == t_s["id"]
         if chance_pm(self.draw("hist.conflict.sack", war["w"], t_s["id"], 0), sack_p):
             if "plunder" in war:               # P5-04 7.15: the population at the fall, before its toll
@@ -2041,7 +2197,8 @@ class World(pp.World):
             t_s["population"] -= dead
             e = self.append("sacked", region=r, settlement=t_s["id"],
                             participants=(("attacker", CIV, x), ("defender", CIV, y)),
-                            values=(dead, t_s["population"]), causes=(siege_e,),
+                            values=(dead, t_s["population"]),
+                            causes=tuple(sorted({siege_e} | ({e_g} if e_g else set()) | ({e_r} if e_r else set()))),
                             salience=(t["capital_sacked_salience"] if capital else None))
             if not self.standing(t_s) or t_s["owner_civ"] == 0:
                 fatal("history: conflict: ruin of settlement %d, which is not standing" % t_s["id"])
@@ -2150,8 +2307,11 @@ class World(pp.World):
         if self.figures is not None:        # P5-06 7.6: the generals' skill in the win chance only
             gx, gy = self.figures.general_of(w, x), self.figures.general_of(w, y)
         if gx is not None and (gx[0] or gy[0]):
-            A1 = A * (1000 + gx[1]) // 1000
-            D2 = D * dv // 1000 * (1000 + gy[1]) // 1000
+            av = self.artifacts
+            bx = av.battle_permille(gx[0]) if av is not None and gx[0] else 0   # P5-11 7.2: the general's arms
+            by = av.battle_permille(gy[0]) if av is not None and gy[0] else 0
+            A1 = A * (1000 + gx[1] + bx) // 1000
+            D2 = D * dv // 1000 * (1000 + gy[1] + by) // 1000
             p = A1 * 1000 // (A1 + D2) if A1 + D2 > 0 else 500
         else:
             p = self.battle_p(A, D, dv)
@@ -2161,11 +2321,22 @@ class World(pp.World):
         bcauses = tuple(sorted({w, arms_c})) if arms_c else (w,)
         if arms_c:
             self.cited_arms.add(arms_c)
+        if FLAGS["p511"] and getattr(self, "pantheon", None) is not None:   # P5-11 12.1: the acts in force
+            acts = {self.pantheon.force_act(W, self.year, True), self.pantheon.force_act(L, self.year, False)} - {0}
+            bcauses = tuple(sorted(set(bcauses) | acts))
         dead_w, dead_l = self.battle_tolls(FW, FL, w)
+        if FLAGS["p511a"] and self.artifacts is not None and gx is not None:   # P5-11a L-11: no quarter
+            e_b, dead_l = __import__("p5_11a_followups_reference").butcher_toll(self, (gx if xwin else gy)[0],
+                                                                               dead_l, FL)
+            if e_b:
+                bcauses = tuple(sorted(set(bcauses) | {e_b}))
         some_ally = allied and (any(f > 0 for _z, f in fx[1]) or any(f > 0 for _z, f in fy[1]))
         if gx is not None and (gx[0] or gy[0]):
             fw, fl = ((fx, fy) if xwin else (fy, fx)) if allied else ((0, []), (0, []))
             gw, gl = (gx, gy) if xwin else (gy, gx)
+            if self.artifacts is not None and gw[0] and self.artifacts.battle_artifact(gw[0]):
+                # P5-11 7.2, 12.1: a battle_led also cites the winner's general's artifact
+                bcauses = tuple(sorted(set(bcauses) | {self.artifacts.battle_artifact(gw[0])}))
             e = self.append("battle_led", region=r,
                             participants=(("winner", CIV, W), ("loser", CIV, L)) +
                             tuple(("winner_ally", CIV, z) for z, f in fw[1] if f > 0) +
@@ -2513,6 +2684,8 @@ class World(pp.World):
 
     def end_war(self, war, winner, how, kind="peace"):
         e = self.end_war_025(war, winner, how, kind)
+        if self.vassalage is not None and war.get("independence"):
+            self.vassalage.rebellion_ended(war, winner, e)   # FA-01 5.3: after the costs, before 7.10
         if self.alliances is not None:
             # P5-04 7.10, 7.15: after the costs (and the tribute's people), the allies' rows; the winner and loser
             war["spoils_pair"] = (winner, war["b"] if winner == war["a"] else war["a"]) if winner is not None \
@@ -2526,6 +2699,10 @@ class World(pp.World):
         years = self.year - war["start"]
         if not FLAGS["score"]:
             kind = "peace"
+        # FA-01 3.1 (reading T-R24): `submits` is asked before the ending's writes, so "outside war w" is read with w
+        # still open; the draw is keyed at the war's start
+        sub = winner is not None and self.vassalage is not None and not war.get("independence") and \
+            self.vassalage.submits(war, winner, b if winner == a else a)
         war["end_kind"] = kind if winner is not None else "truce"
         if winner is not None:
             L = b if winner == a else a
@@ -2543,6 +2720,13 @@ class World(pp.World):
         self.drop_claims(a, b)
         self.close_war(war, how, winner)
         if winner is None:
+            return e
+        if sub:   # FA-01 3.1: the submission replaces the cost (no cession, foothold cession or tribute)
+            war["cost"] = "submission"
+            self.vassalage.submit(b if winner == a else a, winner, 0, e)
+            return e
+        if war.get("independence") and winner == a:
+            war["cost"] = None   # FA-01 5.2: a rebel that wins pays and takes no cost
             return e
         plan = self.cost_plan(war, winner)
         if plan is None:
@@ -2672,7 +2856,11 @@ class World(pp.World):
                 # r15 21.6: an ending of item 2 in a quiet step writes peace when the loser is exhausted
                 loser = war["b"] if winner == war["a"] else war["a"]
                 kind = "peace" if self.exhausted(war, loser) else "war_won"
-            if winner is None:
+            vq = self.vassalage.q4_budget(war, winner) if self.vassalage is not None else None
+            if vq is not None:
+                if not vq:
+                    continue   # FA-01 3.3, 5.3: the ending waits for a budget
+            elif winner is None:
                 if self.quiet_events_left(min(war["a"], war["b"])) <= 0:
                     continue
             else:
@@ -2763,11 +2951,20 @@ def history_stage(dat, inp, extra_draw=False, conflict=True):
             res["race_relation"] = w.race_relations.race_relation_rows()
             res["settlement_race"] = w.race_relations.settlement_race_rows()
         pe.with_ending(res)
+    if w.pantheon is not None:   # schema 14 (P5-08 9): the faction rows, written at the end; god rows of 6.1
+        res["faction"] = w.pantheon.faction_rows()
+        res["god"] = [tuple(g) for g in inp.gods]
+    elif pe.RENDER_R30:
+        res["faction"] = []
     if w.figures is not None:   # schema 12 (P5-06 9.1, 9.3): the figure and book rows, written at the end
         res["figure"] = w.figures.figure_rows()
         res["book"] = w.figures.book_rows()
     elif pe.RENDER_R27:
         res["figure"], res["book"] = [], []
+    if pe.RENDER_R31:   # schema 15 (P5-11 9): artifact_kind always, artifact and artifact_holding at the end
+        import p5_11_artifacts_reference as p511
+        res["artifact_kind"] = p511.artifact_kind_rows(dat)
+        res["artifact"], res["artifact_holding"] = (w.artifacts.rows() if w.artifacts is not None else ([], []))
     res["_world"] = w
     res["_engine"] = en
     res["_catalogue"] = cat
@@ -3426,6 +3623,8 @@ def check_peoples_invariants(c, res, inp, w, label):
         red += ("allied_battle",)
     if FLAGS["figures"]:   # P5-06 11.1: battle_led a battle; 6.8: a blight is a reduction (note_reduction)
         red += ("battle_led", "blight")
+    if FLAGS["pantheon"]:   # P5-08 6.4: a pestilence is a reduction (note_reduction)
+        red += ("divine_curse",)
     want_cause = {
         "plague_spread": ("plague",), "civ_seceded": ("succession_crisis",),
         "settlement_abandoned": red + ("settlement_founded", "colony_founded"),
@@ -3468,7 +3667,9 @@ def check_peoples_invariants(c, res, inp, w, label):
                 FLAGS["alliances"] and key in ("alliance_renewed", "alliance_lapsed", "alliance_broken",
                                                "trade_opened", "trade_broken", "spoils_shared", "spoils_withheld",
                                                "alliance_spurned", "mine_opened", "arms_sold")) or (   # P5-04 6.1 Q4
-                FLAGS["figures"] and e[3] >= K.get("came_to_rule", 1 << 30))   # P5-06 6.1 Q4, 6.13 (invariant 8 there)
+                FLAGS["figures"] and e[3] >= K.get("came_to_rule", 1 << 30)) or (   # P5-06 6.1 Q4, 6.13 (invariant 8 there)
+                FLAGS.get("p511b") and key in ("claim", "claim_settlements", "alliance_betrayed", "people_expelled") and
+                any(KEY_OF[kind[x]] == "artifact_corrupted" for x in cs))   # P5-11b 3.3: a deed in Q4 cites its 117
             c.true("%s inv 8/14.2 e%d %s not in a quiet step" % (label, e[0], key), quiet_ok)
     pp.check_r6_invariants(c, res, inp, w, label + " P3-05")
 
@@ -3501,6 +3702,8 @@ def check_invariants(c, res, inp, w, label, last_refuge=True, threshold=None):
     for r in rel:
         if FLAGS["figures"] and r[0] == FIGURE:
             continue   # P5-06 9.2: ruled, served, rival, parent (checked by p5_06_figures_reference's 9.4 and 13)
+        if FLAGS["pantheon"] and r[0] == 7:
+            continue   # P5-08 9: cult_in, faith_of (checked by p5_08_pantheon_reference's 13 items 6 and 7)
         lab = "%s inv 1 relation %s" % (label, r)
         c.true(lab + " types", r[0] == CIV and r[2] == CIV)
         al = FLAGS["alliances"]
@@ -3614,8 +3817,15 @@ def check_invariants(c, res, inp, w, label, last_refuge=True, threshold=None):
             # P5-04a 9.2: a battle also cites at most one arms_sold (the first battle its winner won after a sale)
             decl = [x for x in cs if kind[x] == K["war_declared"]]
             arms = [x for x in cs if KEY_OF[kind[x]] == "arms_sold"]
+            # P5-11 7.2, 12.1 (0.31.0): a battle_led also cites its winner's borne artifact (an artifact_made), and
+            # every battle the acts in force (divine_bless, divine_curse; checked by P5-11 13 item 8)
+            # P5-11a lead ruling L-11 (0.32.0): a battle won under a corrupted general also cites his bearer_corrupted
+            extra = [x for x in cs if FLAGS["p511"] and (
+                KEY_OF[kind[x]] in ("divine_bless", "divine_curse") or
+                (key == "battle_led" and KEY_OF[kind[x]] == "artifact_made") or
+                (FLAGS["p511a"] and key == "battle_led" and KEY_OF[kind[x]] == "bearer_corrupted"))]
             c.true("%s 11 e%d caused by its declaration" % (label, e[0]), len(decl) == 1 and len(arms) <= 1 and
-                   len(cs) == 1 + len(arms) and (not arms or FLAGS["p504a"]))
+                   len(cs) == 1 + len(arms) + len(extra) and (not arms or FLAGS["p504a"]))
         if key in ("claim", "claim_settlements"):
             cs = causes.get(e[0], [])
             # 8.3 item 4: a colony of the same step is no claim cause, unless it is the region's
@@ -3636,6 +3846,8 @@ def check_invariants(c, res, inp, w, label, last_refuge=True, threshold=None):
                            not any(r[0] == e[5] and r[4] == x for r in res["region_control"]) and
                            not owner_event_colony(x) for x in cs))
             # r22 24.1 item 3: a fresh claim's causes are the old claim and 5.3's cause on G
+            if FLAGS.get("p511b"):   # P5-11b 4.2 deed 2 (P11b-R3): the loop's cause and the corruption e
+                cs = [x for x in cs if KEY_OF[kind[x]] != "artifact_corrupted"]
             cs5 = [x for x in cs if kind[x] not in CLAIMS] if FLAGS["fresh"] and \
                 sum(1 for x in cs if kind[x] in CLAIMS) == 1 else cs
             c.true("%s 11 e%d claim cause" % (label, e[0]), len(cs5) == 1 and KEY_OF[kind[cs5[0]]] in (
@@ -3653,6 +3865,10 @@ def check_invariants(c, res, inp, w, label, last_refuge=True, threshold=None):
             continue
         lab = "%s inv 3 e%d" % (label, e[0])
         cs = causes.get(e[0], [])
+        if FLAGS["artifacts"] and e[3] == K["sacked"] and "bearer_corrupted" in K:
+            # P5-11 7.8 (r3): a sack decided under a corrupted general also cites his bearer_corrupted
+            cs = [x for x in cs if kind[x] != K["bearer_corrupted"] and
+                  not (FLAGS["p511a"] and kind[x] == K.get("artifact_corrupted"))]   # P5-11a 4 C3
         ok = len(cs) == 1 and kind[cs[0]] == K["siege"]
         if ok:
             sg = ev[cs[0]]
@@ -3700,6 +3916,20 @@ def check_invariants(c, res, inp, w, label, last_refuge=True, threshold=None):
     for r in res["phase"]:
         if r[2] != FLARE:
             continue
+        pan = getattr(w, "pantheon", None)
+        if FLAGS["pantheon"] and pan is not None and r[5]:
+            # P5-08 6.6: the third tension source (a god's flare-up, its trigger the lead deed e*); 12.2: a stir of the
+            # deep through the monsters' source (its trigger the stirring candidate's last delving)
+            plog = {s: (v, e) for (s, v, e) in getattr(pan, "tension_log", [])}
+            mlog = {s: (v, e) for (s, v, e) in w.monsters.tension_log} if w.monsters is not None else {}
+            prev = [s for s in log if s < r[3]]
+            if prev and plog.get(max(prev)) == (thr, r[5]) and log[max(prev)][0] < thr and \
+                    mlog.get(max(prev), (0, 0))[0] < thr:
+                continue
+            if prev and w.events[r[5] - 1]["key"] in ("delving_deepened", "warren_delved"):
+                c.true("%s inv 8 (P5-08 12.2) flare-up %d: a stir, the monsters' tension above conflict's" % (
+                    label, r[0]), mlog.get(max(prev)) == (thr, r[5]) and log[max(prev)][0] < thr)
+                continue
         if FLAGS["monsters"] and r[5] and w.events[r[5] - 1]["key"] == "monster_appeared":
             # P5-02 6.5: the second tension source; its trigger is a flare kind's appearance in a quiet step
             mlog = {s: (v, e) for (s, v, e) in w.monsters.tension_log}
@@ -4237,15 +4467,31 @@ def open_claims_from_rows(res):
     ends = {}
     # P5-04 7.6, 7.9, 7.10: a join, a withdrawal and a war's end drop the claims of the ally and its enemy
     joined_by_end = {}
+    # FA-01 4.2, 4.3: a vassal's call (123) and an overlord's protection (128) join through the same seam (joiner
+    # role 1, enemy role 3) and their rows are joined rows
+    joins = {x for x in (K.get("ally_joined_war"), K.get("vassal_joined_war"), K.get("overlord_defended")) if x}
     for r in res.get("relation", ()):
-        if r[4] == "war" and r[6] is not None and kind.get(r[7]) == K.get("ally_joined_war"):
+        if r[4] == "war" and r[6] is not None and kind.get(r[7]) in joins:
             joined_by_end.setdefault(r[8], []).append((r[1], r[3]))
     for e in res["event"]:
         k = kind[e[0]]
-        if k in (K.get("ally_joined_war"), K.get("ally_withdrew")):
+        if k in joins or k == K.get("ally_withdrew"):
             a, b = role(e[0], 1)[0], role(e[0], 3)[0]
             for pr in ((a, b), (b, a)):
                 last.pop(pr, None)
+        if k is not None and k == K.get("vassal_submitted"):
+            # FA-01 3.3 step 3: the submission forgives V and each of {O} u A(O) u Vas(O) in force before it
+            v, o = role(e[0], 1)[0], role(e[0], 2)[0]
+            zs = {o}
+            for r in res.get("relation", ()):
+                if r[7] < e[0] and (r[6] is None or r[8] > e[0]):
+                    if r[4] == "alliance" and o in (r[1], r[3]):
+                        zs.add(r[3] if r[1] == o else r[1])
+                    elif r[4] == "vassal" and r[3] == o and r[1] != v:
+                        zs.add(r[1])
+            for z in zs:
+                for pr in ((v, z), (z, v)):
+                    last.pop(pr, None)
         if k is not None and k == K.get("alliance_formed"):
             # P5-04 r3 6.3, 6.4: the oath drops the pair's claims on each other both ways (forgive)
             a, b = role(e[0], 1)[0], role(e[0], 2)[0]
@@ -7563,9 +7809,16 @@ def cmd_check_world(argv):
     path = argv[0]
     conn = pchr.open_world(path)
     meta = dict(conn.execute("SELECT key, value FROM meta").fetchall())
-    if not VERSION_EXPLICIT and meta.get("generator_version") in VERSIONS and \
-            meta.get("generator_version") != GENERATOR_VERSION:
-        use_version(meta["generator_version"])   # before the data: a root's fields depend on the version
+    gv = meta.get("generator_version")
+    if not VERSION_EXPLICIT and gv not in VERSIONS:
+        # FA-01 20.4 (FA-00 3.4): a world newer than the replay's newest rules is not checked at the default
+        # version (which named 0.27.0); the vassalage rules of 0.34.0 are checked on rows by
+        # fa_01_vassalage_reference.py check-world
+        print("%s: generator %s is newer than this replay's rules (newest %s); check it with "
+              "fa_01_vassalage_reference.py check-world" % (path, gv, VERSIONS[-1]))
+        return 2
+    if not VERSION_EXPLICIT and gv in VERSIONS and gv != GENERATOR_VERSION:
+        use_version(gv)   # before the data: a root's fields depend on the version
     dat = data(opt(argv, "--data", "game/data"))
     c = Checker()
     # Schema 8 (table region_name) from generator 0.22.0 (P5-12), schema 7 before; a schema 7 world is read with
@@ -7575,7 +7828,7 @@ def cmd_check_world(argv):
         # P5-07 12 item 3: without --version the world's own generator version selects the rules
         use_version(meta["generator_version"])
         dat = data(opt(argv, "--data", "game/data"))
-    want_schema = "13" if FLAGS["deep"] else "12" if FLAGS["figures"] else "11" if FLAGS["alliances"] else "10" if FLAGS["relations"] else "9" if FLAGS["monsters"] else "8" if FLAGS["rename"] else "7"   # P5-03 16.1: 10
+    want_schema = "15" if FLAGS["artifacts"] else "14" if FLAGS["pantheon"] else "13" if FLAGS["deep"] else "12" if FLAGS["figures"] else "11" if FLAGS["alliances"] else "10" if FLAGS["relations"] else "9" if FLAGS["monsters"] else "8" if FLAGS["rename"] else "7"   # P5-03 16.1: 10
     if meta.get("schema_version") != want_schema:
         print("%s: schema version %s, check-world at %s reads %s (schema 7: --version 0.21.0 or older)" %
               (path, meta.get("schema_version"), GENERATOR_VERSION, want_schema))
@@ -7587,7 +7840,7 @@ def cmd_check_world(argv):
     if "chronology" in stages:
         for t in pchr.TABLES:
             got, _ = pchr.world_table_hash(conn, t)
-            c.eq("table %s" % t, got, pchr.table_hash(pchr.COLUMNS[t], chron[t]))
+            c.eq("table %s" % t, got, pchr.table_hash(pchr.columns(t), chron[t]))
     if "history" in stages:
         res = history_stage(dat, inp)
         want = table_hashes(res)
@@ -7651,7 +7904,15 @@ def main(argv):
         global VERSION_EXPLICIT
         VERSION_EXPLICIT = True
         i = argv.index("--version")
-        use_version(argv[i + 1])
+        if argv[i + 1] in ("0.34.0", "0.35.0"):
+            # FA-01 / FA-01a 7.3: 0.34.0 and 0.35.0 are served on the 0.33.0 chain by fa_01_vassalage_reference
+            import fa_01_vassalage_reference as fa
+            if argv[i + 1] == "0.35.0":
+                fa.use_035()
+            else:
+                fa.use()
+        else:
+            use_version(argv[i + 1])
         argv = argv[:i] + argv[i + 2:]
     elif "--legacy" not in sys.argv:
         use_version(GENERATOR_VERSION)   # the default, 0.19.0, in this file and its libraries

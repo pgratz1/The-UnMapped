@@ -35,13 +35,14 @@ enum class EntityType : std::int64_t {
     faction = 7,
     monster = 8,
     site = 9,
+    artifact = 10,  // P5-11 9 (schema 15)
 };
 
 // The name of a code: "race", "god", "civilization", "settlement",
-// "region", "figure", "faction", "monster", "site".
+// "region", "figure", "faction", "monster", "site", "artifact".
 [[nodiscard]] std::string_view entity_type_key(EntityType type) noexcept;
 
-// The type of code `code`, or std::nullopt when it is not 1 to 9.
+// The type of code `code`, or std::nullopt when it is not 1 to 10.
 [[nodiscard]] std::optional<EntityType> entity_type_from_code(std::int64_t code) noexcept;
 
 // One role of a kind (P3-04 8.2): seq 1, 2, ...; max_count 0 = unbounded.
@@ -218,9 +219,39 @@ public:
     [[nodiscard]] std::span<const db::FigureRow> figure_rows() const noexcept { return figure_rows_; }
     [[nodiscard]] std::span<const db::BookRow> book_rows() const noexcept { return book_rows_; }
     [[nodiscard]] std::int64_t ruler_at_event(std::int64_t civ, std::int64_t event) const noexcept;
+    // P5-11a 6.2: the earning event of a figure's epithet (0 none: no
+    // epithet, or none earned by a corruption or a casting-out): its
+    // smallest event 118 naming it or 117 whose recorded ruler it is, else
+    // its smallest event 119. The display name of figure f inside the
+    // sentence of event e: without the epithet when e is before that event.
+    [[nodiscard]] std::int64_t epithet_event(std::int64_t figure) const noexcept;
+    [[nodiscard]] const std::string* figure_name_at_event(std::int64_t figure, std::int64_t event) const noexcept;
+    // P5-11b 5.4: the figure's name with its regnal number and without its
+    // epithet (the form {figure:bare}); nullptr for an unknown id.
+    [[nodiscard]] const std::string* figure_plain_name(std::int64_t figure) const noexcept;
     [[nodiscard]] const std::string* book_title_of_event(std::int64_t event) const noexcept;
 
+    // P5-08 9 (schema 14): the god rows and faction rows as read; a god's
+    // title (nullptr when the god does not exist).
+    [[nodiscard]] std::span<const db::GodRow> god_rows() const noexcept { return god_rows_; }
+    [[nodiscard]] std::span<const db::FactionRow> faction_rows() const noexcept { return faction_rows_; }
+    // FA-03 12.1 (schema 18): the guild_kind rows, ascending id.
+    [[nodiscard]] std::span<const db::GuildKindRow> guild_kind_rows() const noexcept { return guild_kind_rows_; }
+    [[nodiscard]] const std::string* god_title(std::int64_t id) const noexcept;
+
+    // P5-11 9 (schema 15): the artifact_kind and artifact rows as read; the
+    // text of the form kind of an artifact ("a|an <noun>[ of deep iron]",
+    // 7.6), nullptr when the artifact does not exist.
+    [[nodiscard]] std::span<const db::ArtifactKindRow> artifact_kind_rows() const noexcept { return artifact_kind_rows_; }
+    [[nodiscard]] std::span<const db::ArtifactRow> artifact_rows() const noexcept { return artifact_rows_; }
+    // FA-01a 4.2: the rows of table relation in key order (empty for a world without them).
+    [[nodiscard]] std::span<const db::RelationRow> relation_rows() const noexcept { return relation_rows_; }
+    [[nodiscard]] const std::string* artifact_kind_text(std::int64_t artifact) const noexcept;
+
 private:
+    // P5-11a 6.2: sets epithet_event_ (at load, after the reigns).
+    void epithet_events(std::span<const db::EventRow> events, std::span<const db::EventParticipantRow> participants);
+
     struct MonsterNames {
         std::string name;
         std::int64_t kind = 0;
@@ -261,11 +292,28 @@ private:
     std::vector<db::FigureRow> figure_rows_;
     std::vector<db::BookRow> book_rows_;
     std::vector<std::pair<std::int64_t, std::string>> figures_;
+    // P5-11a 6.2: per figure (parallel to figures_), the name without its
+    // epithet and the epithet's earning event.
+    std::vector<std::string> figure_plain_;
+    std::vector<std::int64_t> epithet_event_;
+    std::vector<std::uint8_t> epithet_by_corruption_;  // P5-11b 5.4: earned by an event 117 or 118
     struct Reign {
         std::int64_t civ = 0, since = 0, until = 0, figure = 0;
     };
     std::vector<Reign> reigns_;
     std::vector<std::pair<std::int64_t, std::string>> book_titles_;
+    // P5-08 (schema 14).
+    std::vector<db::GodRow> god_rows_;
+    std::vector<std::pair<std::int64_t, std::string>> god_titles_;  // ascending id
+    std::vector<db::FactionRow> faction_rows_;
+    std::vector<db::GuildKindRow> guild_kind_rows_;
+    std::vector<std::pair<std::int64_t, std::string>> factions_;     // ascending id
+    // P5-11 (schema 15).
+    std::vector<db::ArtifactKindRow> artifact_kind_rows_;
+    std::vector<db::ArtifactRow> artifact_rows_;
+    std::vector<db::RelationRow> relation_rows_;
+    std::vector<std::pair<std::int64_t, std::string>> artifacts_;            // ascending id
+    std::vector<std::pair<std::int64_t, std::string>> artifact_kind_texts_;  // ascending artifact id
 };
 
 // P3-07 r21 26.6: the first problem of the region_name rows (primary-key
@@ -342,6 +390,122 @@ struct FigureTables {
     std::int64_t end_year = 0;  // P5-04a 14.4: E, for hero_rose's quiet
 };
 [[nodiscard]] std::optional<std::string> figure_tables_problem(const FigureTables& t);
+
+// P5-08 9 (schema 14): the first problem of the tables god and faction, of
+// the sites of kinds 5 to 7, the figures of roles 6 and 7 and the events of
+// kinds 100 to 110, in the order of 9's reader checks, or std::nullopt.
+// Called by both readers after their figure checks. Spans in primary-key
+// order as read; civ_ids ascending.
+struct PantheonTables {
+    std::span<const db::GodRow> gods;
+    std::span<const db::RaceRow> races;
+    std::span<const db::FactionRow> factions;
+    std::span<const db::FigureRow> figures;
+    std::span<const db::SiteRow> sites;
+    std::span<const std::int64_t> civ_ids;
+    std::span<const db::EventRow> events;
+    std::span<const db::EventParticipantRow> participants;
+    std::span<const db::EventValueRow> values;
+    const EventCatalogue* catalogue = nullptr;
+};
+[[nodiscard]] std::optional<std::string> pantheon_tables_problem(const PantheonTables& t);
+
+// P5-11 9 (schema 15): the first problem of the tables artifact_kind,
+// artifact and artifact_holding, of the figures of role 8 and of the events
+// of kinds 111 to 116 and their artifact participants, in the order of 9's
+// reader checks, or std::nullopt. Called by both readers after their
+// pantheon checks, so both give the same first error (both defer the
+// participants of entity type 10 to it). Spans in primary-key order as read;
+// civ_ids and region_ids ascending; map_size 0 skips the cell check.
+struct ArtifactTables {
+    std::span<const db::ArtifactKindRow> kinds;
+    std::span<const db::ArtifactRow> artifacts;
+    std::span<const db::ArtifactHoldingRow> holdings;
+    std::span<const db::FigureRow> figures;
+    std::span<const db::GodRow> gods;
+    std::span<const db::MonsterRow> monsters;
+    std::span<const db::SiteRow> sites;
+    std::span<const db::SettlementRow> settlements;
+    std::span<const std::int64_t> civ_ids;
+    std::span<const std::int64_t> region_ids;
+    std::int64_t map_size = 0;
+    std::span<const db::EventRow> events;
+    std::span<const db::EventParticipantRow> participants;
+    std::span<const db::EventValueRow> values;
+    std::span<const db::EventCauseRow> causes;
+    std::span<const db::RelationRow> relations;  // r4 9: the faith_of rows of 117 by faith
+    const EventCatalogue* catalogue = nullptr;
+};
+[[nodiscard]] std::optional<std::string> artifact_tables_problem(const ArtifactTables& t);
+
+// FA-01 15.2 (schema 16): the reader checks of the vassal relation rows and
+// of kinds 121 to 128 (with 40, 43 and 92), after the artifact checks, one
+// function for both history readers. civ_endings is parallel to civ_ids
+// (ascending).
+struct VassalTables {
+    std::span<const db::EventRow> events;
+    std::span<const db::EventParticipantRow> participants;
+    std::span<const db::EventValueRow> values;
+    std::span<const db::EventCauseRow> causes;
+    std::span<const db::RelationRow> relations;
+    std::span<const std::int64_t> civ_ids;
+    std::span<const std::int64_t> civ_endings;
+    const EventCatalogue* catalogue = nullptr;
+};
+[[nodiscard]] std::optional<std::string> vassal_tables_problem(const VassalTables& t);
+
+// FA-02 12.2 (schema 17): the reader checks F1 to F8 of the hidden_in and
+// faith_of rows and of kinds 129 to 131 (with the faith exposures of 117),
+// after the vassal checks, one function for both history readers. Spans in
+// primary-key order as read; civ_endings parallel to civ_ids (ascending).
+struct FaithTables {
+    std::span<const db::EventRow> events;
+    std::span<const db::EventParticipantRow> participants;
+    std::span<const db::EventValueRow> values;
+    std::span<const db::EventCauseRow> causes;
+    std::span<const db::RelationRow> relations;
+    std::span<const db::FactionRow> factions;
+    std::span<const db::SiteRow> sites;  // r2: F9, F10 (ids 1, 2, ...)
+    std::span<const std::int64_t> civ_ids;
+    std::span<const std::int64_t> civ_endings;
+    const EventCatalogue* catalogue = nullptr;
+};
+[[nodiscard]] std::optional<std::string> faith_tables_problem(const FaithTables& t);
+
+// FA-03 12.2 (schema 18): the reader checks G1 to G12 of the guild_kind
+// rows, the guild factions, the chapter rows, the guild houses, the founders
+// of record and kinds 132 to 135, after the faith checks, one function for
+// both history readers. Spans in primary-key order as read.
+struct GuildTables {
+    std::span<const db::EventRow> events;
+    std::span<const db::EventParticipantRow> participants;
+    std::span<const db::EventValueRow> values;
+    std::span<const db::EventCauseRow> causes;
+    std::span<const db::RelationRow> relations;
+    std::span<const db::FactionRow> factions;
+    std::span<const db::SiteRow> sites;
+    std::span<const db::FigureRow> figures;
+    std::span<const db::SettlementRow> settlements;
+    std::span<const db::SettlementCensusRow> census;
+    std::span<const db::GuildKindRow> guild_kinds;
+    const EventCatalogue* catalogue = nullptr;
+};
+[[nodiscard]] std::optional<std::string> guild_tables_problem(const GuildTables& t);
+
+// FA-03a 1.1 (generator 0.38.0): the kinds of the eight occasion classes,
+// with the roles (one or two) that must name the founding realm; role_b
+// empty when one. In class order, then kind id.
+struct GuildOccasionKind {
+    std::string_view kind;
+    std::int64_t occasion = 0;
+    std::string_view role_a, role_b;
+};
+[[nodiscard]] std::span<const GuildOccasionKind> guild_occasion_kinds() noexcept;
+// The class of kind key `kind`, 0 when it is none.
+[[nodiscard]] std::int64_t guild_occasion_of(std::string_view kind) noexcept;
+// FA-03a 1.1: the band of a founding from its fit, guild kind and that
+// kind's side (2 dark).
+[[nodiscard]] std::int64_t guild_band(std::int64_t fit, std::int64_t guild_kind, std::int64_t side) noexcept;
 
 // P5-06 9.4: the role words ruler, claimant, general, hero, caster (roles 1
 // to 5), "?" otherwise; the temper words steady, warlike, peaceable,

@@ -203,7 +203,7 @@ EventCatalogue build_compiled() {
     // P3-04 r21 23.2 (P5-12, generator 0.22.0): kind 43, a region renamed by
     // history, caused by its defining event.
     c.kinds.push_back(KindDef{43, "region_renamed", true, 1, 2, {role(1, "namer", EntityType::civilization, 0, 1)},
-                              {}, 0, {}});
+                              {"rule"}, 0, {}});  // FA-01 9.1: rule
     // P5-02 10.1 (generator 0.23.0): kinds 44 to 55, beasts, monsters and
     // sites.
     const auto monster_role = [] { return role(1, "monster", EntityType::monster, 1, 1); };
@@ -268,7 +268,7 @@ EventCatalogue build_compiled() {
                               {role(1, "settlement", EntityType::settlement, 1, 1),
                                role(2, "civilization", EntityType::civilization, 1, 1),
                                role(3, "race", EntityType::race, 1, 1)},
-                              {"people", "standing", "years"}, 0, {}});
+                              {"people", "standing", "years", "turned"}, 0, {}});  // P5-11b 6.1: turned
     // P5-04 8.1 (generator 0.26.0): kinds 63 to 78, alliances, trade, the
     // spoils of allied wars, mines and arms.
     const auto civ = [](std::int64_t seq, std::string_view name, std::int64_t lo = 1, std::int64_t hi = 1) {
@@ -317,7 +317,7 @@ EventCatalogue build_compiled() {
                               {civ(1, "civilization"), fig(2, "ruler"), fig(3, "claimant"), civ(4, "new_realm", 0, 1)},
                               {"outcome"}, 0, {}});
     c.kinds.push_back(KindDef{82, "exiled", true, 1, 0, {fig(1, "figure"), civ(2, "civilization"), civ(3, "host", 0, 1)},
-                              {"hosted"}, 0, {}});
+                              {"hosted", "driven"}, 0, {}});  // P5-11b 6.1: driven
     c.kinds.push_back(KindDef{83, "reigned_at_end", false, 1, 0, fig_civ(), {}, 0, {}});
     c.kinds.push_back(KindDef{84, "general_appointed", true, 1, 0,
                               {fig(1, "figure"), civ(2, "civilization"), civ(3, "enemy")}, {"again"}, 0, {}});
@@ -339,7 +339,7 @@ EventCatalogue build_compiled() {
                               {}, 0, {}});
     c.kinds.push_back(KindDef{90, "tower_founded", true, 1, 2, fig_civ_site(), {"library"}, 0, {}});
     c.kinds.push_back(KindDef{91, "book_written", true, 1, 0, fig_civ_site(), {}, 0, {}});
-    c.kinds.push_back(KindDef{92, "blight", true, 1, 0, fig_civ_site(), {"dead"}, 0, {}});
+    c.kinds.push_back(KindDef{92, "blight", true, 1, 0, fig_civ_site(), {"dead", "strength"}, 0, {}});  // FA-01 9.2
     // P5-07 8.1 (generator 0.29.0): kinds 93 to 96, the mountain depths.
     const auto site_role = [](std::int64_t seq, std::string_view name, std::int64_t lo = 1, std::int64_t hi = 1) {
         return role(seq, name, EntityType::site, lo, hi);
@@ -364,6 +364,117 @@ EventCatalogue build_compiled() {
     c.kinds.push_back(KindDef{98, "warren_delved", true, 1, 1, {civ(1, "civilization")}, {"depth", "telling"}, 0, {}});
     c.kinds.push_back(KindDef{99, "warren_sealed", true, 1, 1, {civ(1, "civilization"), mon(2), site_role(3, "lair")},
                               {"telling"}, 0, {}});
+    // P5-08 8.1 (generator 0.30.0): kinds 100 to 110, the pantheon and cults.
+    const auto god = [](std::int64_t seq, std::string_view name) { return role(seq, name, EntityType::god, 1, 1); };
+    const auto faction = [](std::int64_t seq) { return role(seq, "faction", EntityType::faction, 1, 1); };
+    c.kinds.push_back(KindDef{100, "divine_bless", false, 1, 0, {god(1, "actor"), civ(2, "civilization")},
+                              {"effect", "years", "telling", "divine_script"}, 0, {}});
+    c.kinds.push_back(KindDef{101, "divine_curse", false, 1, 0, {god(1, "actor"), civ(2, "civilization")},
+                              {"effect", "dead", "years", "telling", "divine_script"}, 0, {}});
+    c.kinds.push_back(KindDef{102, "divine_champion", false, 1, 0,
+                              {god(1, "actor"), fig(2, "figure"), civ(3, "civilization")}, {"telling", "divine_script"},
+                              0, {}});
+    c.kinds.push_back(KindDef{103, "divine_monster", false, 1, 0,
+                              {god(1, "actor"), mon(2), civ(3, "civilization"), site_role(4, "lair")},
+                              {"telling", "divine_script"}, 0, {}});
+    c.kinds.push_back(KindDef{104, "divine_mark", false, 1, 2,
+                              {god(1, "actor"), civ(2, "civilization"), site_role(3, "site")},
+                              {"profane", "telling", "divine_script"}, 0, {}});
+    c.kinds.push_back(KindDef{105, "cult_founded", true, 1, 1,
+                              {faction(1), god(2, "god"), civ(3, "civilization"), fig(4, "founder"),
+                               site_role(5, "site")},
+                              {"telling"}, 0, {}});
+    c.kinds.push_back(KindDef{106, "cult_spread", true, 1, 0,
+                              {faction(1), god(2, "god"), civ(3, "civilization"), civ(4, "from")}, {}, 0, {}});
+    c.kinds.push_back(KindDef{107, "cult_adopted", true, 1, 1,
+                              {faction(1), god(2, "god"), civ(3, "civilization"), site_role(4, "site", 0, 1)}, {}, 0,
+                              {}});
+    c.kinds.push_back(KindDef{108, "cult_suppressed", true, 1, 0,
+                              {faction(1), god(2, "god"), civ(3, "civilization"), site_role(4, "sanctum", 0, 1)},
+                              {"hidden"}, 0, {}});
+    c.kinds.push_back(KindDef{109, "tower_taken_up", true, 1, 2,
+                              {fig(1, "figure"), civ(2, "civilization"), site_role(3, "site")}, {}, 0, {}});
+    c.kinds.push_back(KindDef{110, "tower_abandoned", true, 1, 2,
+                              {site_role(1, "site"), civ(2, "civilization"), fig(3, "figure")}, {}, 0, {}});
+    // P5-11 8.1 (generator 0.31.0): kinds 111 to 116, the artifacts.
+    const auto art = [] { return role(1, "artifact", EntityType::artifact, 1, 1); };
+    const auto mon_opt = [](std::int64_t seq) { return role(seq, "monster", EntityType::monster, 0, 1); };
+    c.kinds.push_back(KindDef{111, "artifact_made", true, 1, 2,
+                              {art(), civ(2, "civilization"), fig(3, "maker", 0, 1),
+                               role(4, "god", EntityType::god, 0, 1), civ(5, "maker_realm", 0, 1),
+                               site_role(6, "site", 0, 1)},
+                              {"maker_kind", "deep", "gift"}, 0, {}});  // P5-11a 6.3: gift
+    c.kinds.push_back(KindDef{112, "artifact_taken", true, 1, 2,
+                              {art(), civ(2, "taker"), civ(3, "from"), fig(4, "figure", 0, 1)}, {"how"}, 0, {}});
+    c.kinds.push_back(KindDef{113, "artifact_lost", true, 1, 2,
+                              {art(), civ(2, "civilization"), fig(3, "figure", 0, 1)}, {}, 0, {}});
+    c.kinds.push_back(KindDef{114, "artifact_hoarded", true, 1, 2,
+                              {art(), mon(2), civ(3, "civilization"), fig(4, "figure", 0, 1)}, {"how"}, 0, {}});
+    c.kinds.push_back(KindDef{115, "artifact_recovered", true, 1, 0,
+                              {art(), civ(2, "civilization"), fig(3, "figure", 0, 1), mon_opt(4),
+                               civ(5, "from", 0, 1)},
+                              {"how"}, 0, {}});
+    c.kinds.push_back(KindDef{116, "artifact_buried", true, 1, 2,
+                              {art(), fig(2, "figure"), civ(3, "civilization")}, {}, 0, {}});
+    // P5-11 r2 8.4: kind 117, a ruler turned by an evil artifact its realm keeps.
+    c.kinds.push_back(KindDef{117, "artifact_corrupted", true, 1, 2,
+                              {art(), civ(2, "civilization"), role(3, "god", EntityType::god, 1, 1)},
+                              {"temper", "deed"}, 0, {}});  // P5-11b 6.1: deed
+    // P5-11 r3 8.5: kind 118, a general or hero turned by the evil artifact it bears.
+    c.kinds.push_back(KindDef{118, "bearer_corrupted", true, 1, 0,
+                              {art(), fig(2, "figure"), civ(3, "civilization"), role(4, "god", EntityType::god, 1, 1)},
+                              {"role"}, 0, {}});
+    // P5-11a 10.1 (generator 0.32.0): kind 119, an evil artifact cast out by
+    // the ruler, general or hero it tempted.
+    c.kinds.push_back(KindDef{119, "artifact_cast_out", true, 1, 0,
+                              {art(), civ(2, "civilization"), role(3, "god", EntityType::god, 1, 1), fig(4, "figure")},
+                              {"role"}, 0, {}});
+    // P5-11b 6.1 (generator 0.33.0): kind 120, a corrupted ruler's cruelty
+    // inside its realm (deed 7).
+    c.kinds.push_back(KindDef{120, "tyranny", true, 1, 2,
+                              {civ(1, "civilization"), fig(2, "ruler", 0, 1), role(3, "artifact", EntityType::artifact, 1, 1)},
+                              {"act"}, 0, {}});
+    // FA-01 14.1 (generator 0.34.0): kinds 121 to 128, vassalage.
+    c.kinds.push_back(KindDef{121, "vassal_submitted", true, 1, 0, pair_of("vassal", "overlord"), {"how", "telling"}, 0, {}});
+    c.kinds.push_back(KindDef{122, "vassal_tribute", true, 0, 0, pair_of("payer", "payee"),
+                              {"people", "periods", "forfeit", "telling"}, 0, {}});
+    c.kinds.push_back(KindDef{123, "vassal_joined_war", true, 0, 0, {civ(1, "vassal"), civ(2, "overlord"), civ(3, "enemy")},
+                              {"side", "telling"}, 0, {}});
+    c.kinds.push_back(KindDef{124, "vassal_refused", true, 0, 0, {civ(1, "vassal"), civ(2, "overlord"), civ(3, "enemy")},
+                              {"motive", "counted"}, 0, {}});
+    c.kinds.push_back(KindDef{125, "vassal_rebelled", true, 1, 0, pair_of("rebel", "overlord"), {"motive", "telling"}, 0, {}});
+    c.kinds.push_back(KindDef{126, "vassal_freed", true, 0, 0, pair_of("vassal", "overlord"), {"how", "telling"}, 0, {}});
+    c.kinds.push_back(KindDef{127, "vassal_absorbed", true, 1, 2, pair_of("vassal", "overlord"), {"years", "telling"}, 0, {}});
+    c.kinds.push_back(KindDef{128, "overlord_defended", true, 0, 0,
+                              {civ(1, "overlord"), civ(2, "vassal"), civ(3, "enemy")}, {"telling"}, 0, {}});
+    // FA-02 11.1 (generator 0.36.0): kinds 129 to 131, the faiths.
+    const auto town = [](std::int64_t seq) { return role(seq, "settlement", EntityType::settlement, 1, 1); };
+    c.kinds.push_back(KindDef{129, "cult_hidden", true, 1, 1, {faction(1), god(2, "god"), civ(3, "civilization"), town(4)},
+                              {"telling"}, 0, {}});
+    c.kinds.push_back(KindDef{130, "faith_changed", true, 1, 1,
+                              {civ(1, "civilization"), role(2, "faction", EntityType::faction, 1, 1), god(3, "god"),
+                               role(4, "former", EntityType::faction, 1, 1), god(5, "former_god"),
+                               site_role(6, "site", 0, 1)},
+                              {"overlord", "telling"}, 0, {}});
+    c.kinds.push_back(KindDef{131, "cult_uncovered", true, 1, 1,
+                              {faction(1), god(2, "god"), civ(3, "civilization"), town(4), site_role(5, "site", 0, 1)},
+                              {"telling", "refuge"}, 0, {}});  // r2: the refuge
+    // FA-03 11.1 (generator 0.37.0): kinds 132 to 135, the guilds.
+    const auto guild = [](std::int64_t seq) { return role(seq, "guild", EntityType::faction, 1, 1); };
+    c.kinds.push_back(KindDef{132, "guild_founded", true, 1, 1,
+                              {guild(1), fig(2, "founder"), civ(3, "civilization"), town(4), site_role(5, "site")},
+                              {"fit", "renegade", "guild_kind", "telling", "occasion", "band"}, 0, {}});  // FA-03a 3.3
+    c.kinds.push_back(KindDef{133, "chapter_opened", true, 1, 1,
+                              {guild(1), civ(2, "civilization"), town(3), civ(4, "from", 0, 1)},
+                              {"how", "link", "telling"}, 0, {}});
+    // FA-03a 1.3, 3.3 (generator 0.38.0): role 3 settlement, one per closed chapter.
+    c.kinds.push_back(KindDef{134, "guild_driven_out", true, 0, 0,
+                              {civ(1, "civilization"), guild(2), role(3, "settlement", EntityType::settlement, 1, 0)},
+                              {"motive", "chapters", "telling"}, 0, {}});
+    c.kinds.push_back(KindDef{135, "guild_house_moved", true, 1, 1,
+                              {guild(1), civ(2, "civilization"), town(3), site_role(4, "site"), site_role(5, "former"),
+                               role(6, "from_settlement", EntityType::settlement, 1, 1)},
+                              {"how", "opened", "telling"}, 0, {}});
     return c;
 }
 
@@ -428,7 +539,25 @@ enum class TokenType : std::uint8_t {
 // kind: P5-02 10.3; raid: P5-03 9.5; its, aside, where: P5-03a 7.1.
 // under: P5-06 7.9.
 // died: P5-04a 10 item 5.
-enum class Form : std::uint8_t { name, plural, adjective, all, kind, raid, its, aside, where, with, against, under, died };
+// titled: P5-08 8.2.
+// bare: P5-11b 5.4.
+enum class Form : std::uint8_t {
+    name,
+    plural,
+    adjective,
+    all,
+    kind,
+    raid,
+    its,
+    aside,
+    where,
+    with,
+    against,
+    under,
+    died,
+    titled,
+    bare
+};
 
 struct Token {
     TokenType type = TokenType::literal;
@@ -586,7 +715,7 @@ std::optional<std::string> classify(const KindDef& kind, std::string_view body, 
             }
             from = bar + 1;
         }
-        if (words.size() > 8U) {  // P5-04a 8.5
+        if (words.size() > 9U) {  // P5-04a 8.5; P5-08 12.3 (lead ruling): up to nine
             return "choice of " + size_text(words.size()) + " words" + where;
         }
         if (words.size() < 2U || kind.value_seq(name) == 0) {
@@ -672,6 +801,10 @@ std::optional<std::string> classify(const KindDef& kind, std::string_view body, 
             out.form = Form::against;
         } else if (*form == "under") {  // P5-06 7.9
             out.form = Form::under;
+        } else if (*form == "titled") {  // P5-08 8.2
+            out.form = Form::titled;
+        } else if (*form == "bare") {  // P5-11b 5.4
+            out.form = Form::bare;
         } else {
             return unknown;
         }
@@ -679,8 +812,8 @@ std::optional<std::string> classify(const KindDef& kind, std::string_view body, 
     if ((out.form == Form::plural || out.form == Form::adjective) && r->type != EntityType::race) {
         return "form '" + std::string(*form) + "' needs a race role" + where;
     }
-    if (out.form == Form::kind && r->type != EntityType::monster) {
-        return "form 'kind' needs a monster role" + where;
+    if (out.form == Form::kind && r->type != EntityType::monster && r->type != EntityType::artifact) {
+        return "form 'kind' needs a monster or artifact role" + where;  // P5-11 7.6
     }
     if (out.form == Form::raid && r->type != EntityType::monster) {
         return "form 'raid' needs a monster role" + where;
@@ -689,11 +822,18 @@ std::optional<std::string> classify(const KindDef& kind, std::string_view body, 
         r->type != EntityType::monster) {
         return "form '" + std::string(*form) + "' needs a monster role" + where;
     }
+    if (out.form == Form::titled && r->type != EntityType::god) {
+        return "form 'titled' needs a god role" + where;
+    }
+    if (out.form == Form::bare && r->type != EntityType::figure) {
+        return "form 'bare' needs a figure role" + where;
+    }
     if (out.form == Form::under && r->type != EntityType::figure && r->type != EntityType::civilization) {
         return "form 'under' needs a figure or civilization role" + where;
     }
+    // P5-11 7.6: titled, like all, renders nothing for a role with no participant.
     if (r->min_count == 0 && out.form != Form::all && out.form != Form::with && out.form != Form::against &&
-        out.form != Form::under) {
+        out.form != Form::under && out.form != Form::titled) {
         return "role '" + r->role + "' may have no participant" + where;
     }
     return std::nullopt;
@@ -785,12 +925,13 @@ std::string_view entity_type_key(EntityType type) noexcept {
         case EntityType::faction: return "faction";
         case EntityType::monster: return "monster";
         case EntityType::site: return "site";
+        case EntityType::artifact: return "artifact";
     }
     return "";
 }
 
 std::optional<EntityType> entity_type_from_code(std::int64_t code) noexcept {
-    if (code < 1 || code > 9) {
+    if (code < 1 || code > 10) {
         return std::nullopt;
     }
     return static_cast<EntityType>(code);
@@ -1060,6 +1201,8 @@ db::Result<HistoryView> HistoryView::load(const db::WorldReader& world) {
         }
         for (const db::GodRow& r : read(db::read_god_rows(world), db::GOD_TABLE)) {
             v.gods_.emplace_back(r.id, r.name);
+            v.god_titles_.emplace_back(r.id, r.title);  // schema 14
+            v.god_rows_.push_back(r);
         }
         std::vector<std::pair<std::int64_t, std::int64_t>> civ_endings;  // P5-04 9.1: (id, ending_event)
         for (const db::CivilizationRow& r : read(db::read_civilization_rows(world), db::CIVILIZATION_TABLE)) {
@@ -1100,7 +1243,11 @@ db::Result<HistoryView> HistoryView::load(const db::WorldReader& world) {
         v.book_rows_ = read(db::read_book_rows(world), db::BOOK_TABLE);
         for (const db::FigureRow& r : v.figure_rows_) {
             v.figures_.emplace_back(r.id, figure_display_name(r));
+            db::FigureRow plain = r;
+            plain.epithet.clear();
+            v.figure_plain_.push_back(figure_display_name(plain));
         }
+        v.epithet_event_.assign(v.figure_rows_.size(), 0);
         for (const db::BookRow& r : v.book_rows_) {
             v.book_titles_.emplace_back(r.event, r.title);
         }
@@ -1116,6 +1263,36 @@ db::Result<HistoryView> HistoryView::load(const db::WorldReader& world) {
         };
         if (!ascending(v.figures_)) {
             v.figures_.clear();  // P5-06 9.4 F1 reports the row
+        }
+        // P5-08 9 (schema 14): factions by name.
+        v.faction_rows_ = read(db::read_faction_rows(world), db::FACTION_TABLE);
+        for (const db::FactionRow& r : v.faction_rows_) {
+            v.factions_.emplace_back(r.id, r.name);
+        }
+        // P5-11 9 (schema 15): artifacts by name, and the form kind of each.
+        v.artifact_kind_rows_ = read(db::read_artifact_kind_rows(world), db::ARTIFACT_KIND_TABLE);
+        v.artifact_rows_ = read(db::read_artifact_rows(world), db::ARTIFACT_TABLE);
+        for (const db::ArtifactRow& r : v.artifact_rows_) {
+            v.artifacts_.emplace_back(r.id, r.name);
+            const db::ArtifactKindRow* k = nullptr;
+            for (const db::ArtifactKindRow& x : v.artifact_kind_rows_) {
+                k = x.id == r.kind ? &x : k;
+            }
+            if (k == nullptr) {
+                continue;  // reported by artifact_tables_problem below
+            }
+            const char first = k->noun.empty() ? ' ' : k->noun.front();
+            const bool vowel = first == 'a' || first == 'e' || first == 'i' || first == 'o' || first == 'u';
+            v.artifact_kind_texts_.emplace_back(r.id, std::string(vowel ? "an " : "a ") + k->noun +
+                                                          (r.deep == 1 ? " of deep iron" : ""));
+        }
+        if (!ascending(v.artifacts_) || !ascending(v.artifact_kind_texts_)) {
+            v.artifacts_.clear();  // artifact_tables_problem reports the row
+            v.artifact_kind_texts_.clear();
+        }
+        if (!ascending(v.factions_) || !ascending(v.god_titles_)) {
+            v.factions_.clear();  // the pantheon checks report the row
+            v.god_titles_.clear();
         }
         if (!ascending(v.beast_plurals_) || !ascending(v.monster_kind_nouns_) || !ascending(v.monsters_) ||
             !ascending(v.sites_)) {
@@ -1177,7 +1354,11 @@ db::Result<HistoryView> HistoryView::load(const db::WorldReader& world) {
             // P5-02 11.4: a monster or site participant is checked with the
             // tables of schema 9 below.
             // P5-06 9.4 E1: a figure participant likewise.
+            // P5-08 9 (integration E5): a god or faction participant is
+            // checked by pantheon_tables_problem, so both readers give the
+            // same first error.
             if (*type != EntityType::monster && *type != EntityType::site && *type != EntityType::figure &&
+                *type != EntityType::god && *type != EntityType::faction && *type != EntityType::artifact &&
                 v.name(*type, r.entity_id) == nullptr) {
                 view_fail(at + std::string(entity_type_key(*type)) + " " + int_text(r.entity_id) + " does not exist");
             }
@@ -1341,6 +1522,96 @@ db::Result<HistoryView> HistoryView::load(const db::WorldReader& world) {
             if (std::optional<std::string> why = figure_tables_problem(ft)) {
                 view_fail(*why);
             }
+            // P5-08 9 (schema 14), after P5-06's checks.
+            PantheonTables pt;
+            pt.gods = v.god_rows_;
+            pt.races = race_rows;
+            pt.factions = v.faction_rows_;
+            pt.figures = v.figure_rows_;
+            pt.sites = v.site_rows_;
+            pt.civ_ids = civ_ids;
+            pt.events = event_rows;
+            pt.participants = participants;
+            pt.values = values;
+            pt.catalogue = &v.catalogue_;
+            if (std::optional<std::string> why = pantheon_tables_problem(pt)) {
+                view_fail(*why);
+            }
+            // P5-11 9 (schema 15), after P5-08's checks.
+            const std::vector<db::ArtifactHoldingRow> holdings =
+                read(db::read_artifact_holding_rows(world), db::ARTIFACT_HOLDING_TABLE);
+            ArtifactTables at;
+            at.kinds = v.artifact_kind_rows_;
+            at.artifacts = v.artifact_rows_;
+            at.holdings = holdings;
+            at.figures = v.figure_rows_;
+            at.gods = v.god_rows_;
+            at.monsters = v.monster_rows_;
+            at.sites = v.site_rows_;
+            at.settlements = settlement_rows;
+            at.civ_ids = civ_ids;
+            at.region_ids = region_ids;
+            at.map_size = map_size;
+            at.events = event_rows;
+            at.participants = participants;
+            at.values = values;
+            at.causes = causes;
+            at.relations = relation_rows;
+            at.catalogue = &v.catalogue_;
+            if (std::optional<std::string> why = artifact_tables_problem(at)) {
+                view_fail(*why);
+            }
+            // FA-01 15.2 (schema 16), after the artifact checks.
+            VassalTables vt;
+            vt.events = event_rows;
+            vt.participants = participants;
+            vt.values = values;
+            vt.causes = causes;
+            vt.relations = relation_rows;
+            vt.civ_ids = civ_ids;
+            vt.civ_endings = ending_of;
+            vt.catalogue = &v.catalogue_;
+            if (std::optional<std::string> why = vassal_tables_problem(vt)) {
+                view_fail(*why);
+            }
+            // FA-02 12.2 (schema 17), after the vassal checks.
+            FaithTables fat;
+            fat.events = event_rows;
+            fat.participants = participants;
+            fat.values = values;
+            fat.causes = causes;
+            fat.relations = relation_rows;
+            fat.factions = v.faction_rows_;
+            fat.sites = v.site_rows_;
+            fat.civ_ids = civ_ids;
+            fat.civ_endings = ending_of;
+            fat.catalogue = &v.catalogue_;
+            if (std::optional<std::string> why = faith_tables_problem(fat)) {
+                view_fail(*why);
+            }
+            // FA-03 12.2 (schema 18), after the faith checks.
+            {
+                const std::vector<db::SettlementCensusRow> census =
+                    read(db::read_settlement_census_rows(world), db::SETTLEMENT_CENSUS_TABLE);
+                v.guild_kind_rows_ = read(db::read_guild_kind_rows(world), db::GUILD_KIND_TABLE);
+                GuildTables gt;
+                gt.events = event_rows;
+                gt.participants = participants;
+                gt.values = values;
+                gt.causes = causes;
+                gt.relations = relation_rows;
+                gt.factions = v.faction_rows_;
+                gt.sites = v.site_rows_;
+                gt.figures = v.figure_rows_;
+                gt.settlements = settlement_rows;
+                gt.census = census;
+                gt.guild_kinds = v.guild_kind_rows_;
+                gt.catalogue = &v.catalogue_;
+                if (std::optional<std::string> why = guild_tables_problem(gt)) {
+                    view_fail(*why);
+                }
+            }
+            v.relation_rows_ = relation_rows;  // FA-01a 4.2
             for (const db::RelationRow& r : relation_rows) {
                 if (r.kind == "ruled" && r.a_type == static_cast<std::int64_t>(EntityType::figure) &&
                     r.b_type == static_cast<std::int64_t>(EntityType::civilization)) {
@@ -1350,6 +1621,7 @@ db::Result<HistoryView> HistoryView::load(const db::WorldReader& world) {
             std::stable_sort(v.reigns_.begin(), v.reigns_.end(), [](const Reign& a, const Reign& b) {
                 return std::tie(a.civ, a.since) < std::tie(b.civ, b.since);
             });
+            v.epithet_events(event_rows, participants);
         }
         v.region_name_range_.assign(v.regions_.size(), {0, 0});
         for (std::size_t i = 0; i < v.region_names_.size(); ++i) {
@@ -1405,9 +1677,86 @@ const std::string* HistoryView::name(EntityType type, std::int64_t id) const noe
         }
         case EntityType::site: return find_by_id(sites_, id);
         case EntityType::figure: return find_by_id(figures_, id);  // P5-06 7.9: the display name
-        case EntityType::faction: return nullptr;
+        case EntityType::faction: return find_by_id(factions_, id);  // P5-08 9: faction.name
+        case EntityType::artifact: return find_by_id(artifacts_, id);  // P5-11 7.6: artifact.name
     }
     return nullptr;
+}
+
+const std::string* HistoryView::god_title(std::int64_t id) const noexcept {
+    return find_by_id(god_titles_, id);
+}
+
+const std::string* HistoryView::artifact_kind_text(std::int64_t artifact) const noexcept {
+    return find_by_id(artifact_kind_texts_, artifact);
+}
+
+// P5-11a 6.2: the earning events, from the participants in (event, seq)
+// order (so the first found is the smallest).
+void HistoryView::epithet_events(std::span<const db::EventRow> events,
+                                 std::span<const db::EventParticipantRow> participants) {
+    const KindDef* k117 = catalogue_.find("artifact_corrupted");
+    const KindDef* k118 = catalogue_.find("bearer_corrupted");
+    const KindDef* k119 = catalogue_.find("artifact_cast_out");
+    if (k117 == nullptr || k118 == nullptr || k119 == nullptr) {
+        return;
+    }
+    const std::int64_t civ117 = k117->find_role("civilization")->seq;
+    const std::int64_t fig118 = k118->find_role("figure")->seq;
+    const std::int64_t fig119 = k119->find_role("figure")->seq;
+    const std::size_t n = figure_rows_.size();
+    std::vector<std::int64_t> corrupt(n, 0), cast(n, 0);
+    const auto note = [n](std::vector<std::int64_t>& at, std::int64_t f, std::int64_t e) {
+        if (f >= 1 && static_cast<std::uint64_t>(f) <= n && at[static_cast<std::size_t>(f - 1)] == 0) {
+            at[static_cast<std::size_t>(f - 1)] = e;
+        }
+    };
+    for (const db::EventParticipantRow& p : participants) {
+        if (p.event < 1 || static_cast<std::uint64_t>(p.event) > events.size()) {
+            continue;
+        }
+        const std::int64_t kind = events[static_cast<std::size_t>(p.event - 1)].kind;
+        if (kind == k117->id && p.role == civ117) {
+            note(corrupt, ruler_at_event(p.entity_id, p.event), p.event);
+        } else if (kind == k118->id && p.role == fig118) {
+            note(corrupt, p.entity_id, p.event);
+        } else if (kind == k119->id && p.role == fig119) {
+            note(cast, p.entity_id, p.event);
+        }
+    }
+    epithet_by_corruption_.assign(epithet_event_.size(), 0);
+    for (std::size_t i = 0; i < n && i < epithet_event_.size(); ++i) {
+        if (!figure_rows_[i].epithet.empty()) {
+            epithet_event_[i] = corrupt[i] != 0 ? corrupt[i] : cast[i];
+            epithet_by_corruption_[i] = corrupt[i] != 0 ? 1 : 0;
+        }
+    }
+}
+
+std::int64_t HistoryView::epithet_event(std::int64_t figure) const noexcept {
+    return figure >= 1 && static_cast<std::uint64_t>(figure) <= epithet_event_.size()
+               ? epithet_event_[static_cast<std::size_t>(figure - 1)]
+               : 0;
+}
+
+const std::string* HistoryView::figure_name_at_event(std::int64_t figure, std::int64_t event) const noexcept {
+    const std::int64_t earned = epithet_event(figure);
+    // P5-11b 5.4: the corruption that earns the epithet is told before the
+    // name changes (e = epithet_event of kind 117 or 118).
+    const bool by_corruption = figure >= 1 && static_cast<std::uint64_t>(figure) <= epithet_by_corruption_.size() &&
+                               epithet_by_corruption_[static_cast<std::size_t>(figure - 1)] != 0;
+    const bool before = event < earned || (event == earned && by_corruption);
+    if (earned != 0 && before && static_cast<std::uint64_t>(figure) <= figure_plain_.size()) {
+        return &figure_plain_[static_cast<std::size_t>(figure - 1)];
+    }
+    return name(EntityType::figure, figure);
+}
+
+const std::string* HistoryView::figure_plain_name(std::int64_t figure) const noexcept {
+    if (figure < 1 || static_cast<std::uint64_t>(figure) > figure_plain_.size()) {
+        return nullptr;
+    }
+    return &figure_plain_[static_cast<std::size_t>(figure - 1)];
 }
 
 std::int64_t HistoryView::ruler_at_event(std::int64_t civ, std::int64_t event) const noexcept {
@@ -1944,7 +2293,10 @@ std::optional<std::string> alliance_tables_problem(const MonsterTables& t, const
         }
         if (r.kind == "war" &&
             !((sk == "war_declared" && names_pair(r.since_event, "attacker", "defender", r.a_id, r.b_id, false)) ||
-              (sk == "ally_joined_war" && names_pair(r.since_event, "ally", "enemy", r.a_id, r.b_id, false)))) {
+              (sk == "ally_joined_war" && names_pair(r.since_event, "ally", "enemy", r.a_id, r.b_id, false)) ||
+              // FA-01 4.2, 4.3: a vassal or an overlord joins as an ally does.
+              (sk == "vassal_joined_war" && names_pair(r.since_event, "vassal", "enemy", r.a_id, r.b_id, false)) ||
+              (sk == "overlord_defended" && names_pair(r.since_event, "overlord", "enemy", r.a_id, r.b_id, false)))) {
             return at + "war since_event " + int_text(r.since_event) +
                    " is not a war_declared or an ally_joined_war of the pair";
         }
@@ -2004,7 +2356,7 @@ std::optional<std::string> alliance_tables_problem(const MonsterTables& t, const
             hi = 2;
         } else if (k == "alliance_betrayed" && v.seq == kind->value_seq("motive")) {
             key = "motive";
-            hi = 3;
+            hi = 4;  // P5-11b 5.2: 4 turned
         } else if ((k == "alliance_betrayed" || k == "alliance_spurned") && v.seq == kind->value_seq("years")) {
             key = "years";
             hi = t.end_year - 1;
@@ -2147,7 +2499,8 @@ std::optional<std::string> deep_tables_problem(const MonsterTables& t, const Kin
             hi = 3;
         } else if (v.seq == kind->value_seq("telling")) {
             key = "telling";
-            hi = k == "deep_woken" || k == "hold_lost" ? 5 : 2;  // r2: 3 to 5 at a warren
+            // r2: 3 to 5 at a warren; P5-08 12.3: 93 and 98 0 to 8.
+            hi = k == "deep_woken" || k == "hold_lost" ? 5 : (k == "delving_deepened" || k == "warren_delved" ? 8 : 2);
         } else if (k == "hold_lost" && v.seq == kind->value_seq("dead")) {
             key = "dead";
             hi = OPEN;
@@ -2205,6 +2558,7 @@ std::optional<std::string> deep_tables_problem(const MonsterTables& t, const Kin
     std::vector<std::int64_t> waking_of_site(t.sites.size() + 1, 0);    // per site: its deep_woken
     std::vector<std::int64_t> waking_of_monster(t.monsters.size() + 1, 0);
     std::vector<std::uint8_t> took(t.monsters.size() + 1, 0);          // a hold_lost seen
+    std::vector<std::int64_t> outcome_of_monster(t.monsters.size() + 1, 0);  // P5-08 12.4: its waking's outcome
     // r2: per settlement the depths of its warren_delved, their civilization
     // and its warren waking.
     std::vector<std::uint8_t> warren_depths(t.settlements.size() + 1, 0);
@@ -2273,8 +2627,11 @@ std::optional<std::string> deep_tables_problem(const MonsterTables& t, const Kin
             const std::int64_t waking = known_monster ? waking_of_monster[static_cast<std::size_t>(m)] : 0;
             const std::int64_t ally = participant(e.id, "ally");
             const std::int64_t partner = participant(e.id, "partner");
+            // P5-08 12.4: it also cites the waking's outcome, of its year.
+            const std::int64_t outcome = known_monster ? outcome_of_monster[static_cast<std::size_t>(m)] : 0;
             if (waking == 0 || !cites(e.id, waking) || t.events[static_cast<std::size_t>(waking - 1)].year != e.year ||
-                participant(waking, "civilization") != partner || ally == partner) {
+                participant(waking, "civilization") != partner || ally == partner || outcome == 0 ||
+                !cites(e.id, outcome) || t.events[static_cast<std::size_t>(outcome - 1)].year != e.year) {
                 return at + "ally_aided_hold " + int_text(e.id) + " does not answer its waking";
             }
             continue;
@@ -2302,6 +2659,9 @@ std::optional<std::string> deep_tables_problem(const MonsterTables& t, const Kin
         const bool first = k == "deep_sealed" || k == "warren_sealed" || (known_monster && took[static_cast<std::size_t>(m)] == 0);
         if (first && (waking == 0 || !cites(e.id, waking))) {
             return at + std::string(k) + " without its waking";
+        }
+        if (first && known_monster && outcome_of_monster[static_cast<std::size_t>(m)] == 0) {
+            outcome_of_monster[static_cast<std::size_t>(m)] = e.id;
         }
         if (k == "warren_sealed" && participant(waking, "site") != 0) {  // r2: a warren's waking has no site
             return at + std::string(k) + " without its waking";
@@ -2458,7 +2818,7 @@ std::optional<std::string> monster_tables_problem(const MonsterTables& t) {
         if (r.id != static_cast<std::int64_t>(i) + 1) {
             return at + "id " + int_text(r.id) + " is not " + int_text(static_cast<std::int64_t>(i) + 1);
         }
-        if (r.kind < 1 || r.kind > 4) return at + "kind " + int_text(r.kind) + " is not 1, 2, 3 or 4";
+        if (r.kind < 1 || r.kind > 8) return at + "kind " + int_text(r.kind) + " not 1 to 8";  // P5-08 9; FA-03: 8
         if (!sorted_has(t.region_ids, r.region)) return at + "unknown region " + int_text(r.region);
         if (r.x < 0 || r.y < 0 || r.x >= t.map_size || r.y >= t.map_size) {
             return at + "cell " + int_text(r.x) + " " + int_text(r.y) + " outside the map";
@@ -2480,15 +2840,33 @@ std::optional<std::string> monster_tables_problem(const MonsterTables& t) {
             if (!sorted_has(t.civ_ids, r.founder_civ)) return at + "unknown civilization " + int_text(r.founder_civ);
             if (r.monster != 0) return at + "mine with a monster";
             if (r.settlement == 0) return at + "mine without a settlement";
-        } else {  // P5-06 9.4: a tower
+        } else if (r.kind == 4) {  // P5-06 9.4: a tower
             if (!sorted_has(t.civ_ids, r.founder_civ)) return at + "unknown civilization " + int_text(r.founder_civ);
             if (r.monster != 0) return at + "tower with a monster";
+        } else if (r.kind == 8) {  // FA-03 12.2: a guild house
+            if (!sorted_has(t.civ_ids, r.founder_civ)) return at + "unknown civilization " + int_text(r.founder_civ);
+            if (r.monster != 0) return at + "guild house with a monster";
+            if (r.settlement == 0) return at + "guild house without a settlement";
+        } else {  // P5-08 9: a shrine, temple or sanctum
+            if (!sorted_has(t.civ_ids, r.founder_civ)) return at + "unknown civilization " + int_text(r.founder_civ);
+            if (r.monster != 0) return at + "shrine, temple or sanctum with a monster";
+            if (r.kind == 6 && r.settlement == 0) return at + "temple without a settlement";
+            if (r.kind == 7 && r.settlement != 0) return at + "sanctum with a settlement";
         }
         if (r.origin_year < 0 || r.origin_year > t.end_year - 1) return at + "origin_year " + int_text(r.origin_year) + range;
         const std::string_view ok = kind_key(r.origin_event);
-        const bool origin_ok = (ok == "monster_appeared" || ok == "undead_rose" || ok == "settlement_overrun" ||
-                                ok == "deep_woken" || ok == "outpost_built" || ok == "mine_opened" || ok == "tower_founded") &&
-                               year_of(r.origin_event) == r.origin_year && names_site(r.origin_event, r.id);
+        // P5-08 9: a lair's origin may be a divine_monster; a shrine's is its
+        // divine_mark, a temple's a cult_founded or cult_adopted, a sanctum's
+        // a cult_suppressed (checked again by pantheon_tables_problem).
+        const bool kind_origin =
+            r.kind == 5   ? ok == "divine_mark"
+            : r.kind == 6 ? (ok == "cult_founded" || ok == "cult_adopted" || ok == "faith_changed")
+            : r.kind == 7 ? (ok == "cult_suppressed" || ok == "cult_uncovered")  // FA-02 r2: a refuge
+            : r.kind == 8 ? (ok == "guild_founded" || ok == "guild_house_moved")  // FA-03 12.2
+                          : (ok == "monster_appeared" || ok == "undead_rose" || ok == "settlement_overrun" ||
+                             ok == "deep_woken" || ok == "outpost_built" || ok == "mine_opened" ||
+                             ok == "tower_founded" || (r.kind == 1 && ok == "divine_monster"));
+        const bool origin_ok = kind_origin && year_of(r.origin_event) == r.origin_year && names_site(r.origin_event, r.id);
         if (!origin_ok) {
             return at + "origin_event " + int_text(r.origin_event) + " is not an event of its year naming this site";
         }
@@ -2505,12 +2883,26 @@ std::optional<std::string> monster_tables_problem(const MonsterTables& t) {
                        int_text(*r.ended_year);
             }
         }
-        if (r.ending < 0 || r.ending > 6) return at + "ending " + int_text(r.ending) + " outside 0 to 6";
+        if (r.ending < 0 || r.ending > 8) return at + "ending " + int_text(r.ending) + " outside 0 to 8";  // P5-08 9
         if (r.kind == 3 && r.ending != 0 && r.ending != 4 && r.ending != 5) {
             return at + "ending " + int_text(r.ending) + " is not 0, 4 or 5 for a mine";
         }
-        if (r.kind == 4 && r.ending != 0 && r.ending != 4 && r.ending != 5) {  // P5-04a 21.4
-            return at + "ending " + int_text(r.ending) + " is not 0, 4 or 5 for a tower";
+        if (r.kind == 4 && r.ending != 0 && r.ending != 4 && r.ending != 5 && r.ending != 7) {  // P5-04a 21.4, P5-08 9
+            return at + "ending " + int_text(r.ending) + " is not 0, 4, 5 or 7 for a tower";
+        }
+        // P5-08 9; FA-02 r2 12.2: a refuge (a kind 7 opened by a 131) may end with 7.
+        const bool refuge = r.kind == 7 && kind_key(r.origin_event) == "cult_uncovered";
+        if ((r.kind == 5 || r.kind == 7) && r.ending != 0 && !(refuge && r.ending == 7)) {
+            return at + "ending " + int_text(r.ending) + " is not 0 for a " + (r.kind == 5 ? "shrine" : "sanctum");
+        }
+        if (r.kind == 8 && r.ending != 0 && r.ending != 7) {  // FA-03 12.2
+            return at + "ending " + int_text(r.ending) + " is not 0 or 7 for a guild house";
+        }
+        if (r.kind == 6 && r.ending != 0 && r.ending != 4 && r.ending != 7 && r.ending != 8) {
+            return at + "ending " + int_text(r.ending) + " is not 0, 4, 7 or 8 for a temple";
+        }
+        if ((r.kind <= 2) && r.ending > 6) {
+            return at + "ending " + int_text(r.ending) + " outside 0 to 6";  // the message of P5-02 11.4
         }
     }
     // monster.
@@ -2534,8 +2926,9 @@ std::optional<std::string> monster_tables_problem(const MonsterTables& t) {
                       participant(r.born_event, "monster") == r.id)) {
             return at + "born_event " + int_text(r.born_event) + " is not the waking of this monster";
         }
-        if (!deep && !((bk == "monster_appeared" || bk == "undead_rose") && year_of(r.born_event) == r.born &&
-                       participant(r.born_event, "monster") == r.id)) {
+        // P5-08 9: or a divine_monster naming it, for a kind with wake 1 or 2.
+        if (!deep && !((bk == "monster_appeared" || bk == "undead_rose" || bk == "divine_monster") &&
+                       year_of(r.born_event) == r.born && participant(r.born_event, "monster") == r.id)) {
             return at + "born_event " + int_text(r.born_event) + " is not the appearance of this monster in year " +
                    int_text(r.born);
         }
@@ -2633,6 +3026,10 @@ std::string_view figure_role_word(std::int64_t role) noexcept {
         case 3: return "general";
         case 4: return "hero";
         case 5: return "caster";
+        case 6: return "champion";  // P5-08 9
+        case 7: return "prophet";
+        case 8: return "smith";  // P5-11 9
+        case 9: return "founder";  // FA-03 13.1 item 5
         default: return "?";
     }
 }
@@ -2677,8 +3074,8 @@ bool is_epithet_text(std::string_view text) noexcept {
             if (text[i + 1] == ' ') {
                 return false;
             }
-        } else if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '-')) {
-            return false;
+        } else if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '-' || c == '\'')) {
+            return false;  // P5-08 (reading): a champion's epithet holds a god's name, which may hold '
         }
     }
     return true;
@@ -2745,6 +3142,24 @@ std::optional<std::string> figure_tables_problem(const FigureTables& t) {
         return &t.figures[static_cast<std::size_t>(id - 1)];
     };
     const auto n_settlements = static_cast<std::int64_t>(t.settlements.size());
+    // P5-11 r3 7.8 (F28): the figures named by a bearer_corrupted.
+    std::set<std::int64_t> outlaws;
+    for (const db::EventRow& e : t.events) {
+        if (kind_key(e.id) == "bearer_corrupted") {
+            outlaws.insert(participant(e.id, "figure"));
+        }
+    }
+    // P5-11b 8.4: the figures named by an exiled of driven 3 or 4.
+    std::set<std::int64_t> driven_out;
+    for (const db::EventValueRow& v : t.values) {
+        if (v.event < 1 || v.event > n_events || kind_key(v.event) != "exiled" || (v.value != 3 && v.value != 4)) {
+            continue;
+        }
+        const KindDef* ek = cat.find("exiled");
+        if (ek != nullptr && v.seq == ek->value_seq("driven")) {
+            driven_out.insert(participant(v.event, "figure"));
+        }
+    }
     // figure (F1 to F28).
     std::map<std::string, std::vector<std::int64_t>> by_name;  // earlier ids per name
     std::map<std::int64_t, std::pair<std::int64_t, std::int64_t>> last_reign;  // civ -> (reign_no, figure)
@@ -2757,7 +3172,7 @@ std::optional<std::string> figure_tables_problem(const FigureTables& t) {
         }
         if (!is_entity_name(r.name)) return at + "name is not a name";
         if (!is_epithet_text(r.epithet)) return at + "epithet is not an epithet";
-        if (r.role < 1 || r.role > 5) return at + "role " + int_text(r.role) + " outside 1 to 5";
+        if (r.role < 1 || r.role > 9) return at + "role " + int_text(r.role) + " outside 1 to 9";  // P5-11 9: 8 smith; FA-03: 9 founder
         const db::RaceRow* race = nullptr;
         for (const db::RaceRow& x : t.races) {
             race = x.id == r.race ? &x : race;
@@ -2829,15 +3244,25 @@ std::optional<std::string> figure_tables_problem(const FigureTables& t) {
         earlier.push_back(r.id);
         if (r.temper < 0 || r.temper > 4) return at + "temper " + int_text(r.temper) + " outside 0 to 4";
         if (r.temper != 0 && r.role != 1) return at + "temper " + int_text(r.temper) + " of a " + word;
-        if (r.role == 3 && (r.skill < 1 || r.skill > 1000)) {
+        if ((r.role == 3 || r.role == 6) && (r.skill < 1 || r.skill > 1000)) {  // P5-08 7.5: a champion's skill
             return at + "skill " + int_text(r.skill) + " outside 1 to 1000";
         }
-        if (r.skill != 0 && r.role != 3) return at + "skill " + int_text(r.skill) + " of a " + word;
-        if (r.status == 2 && r.role != 2) return at + "in exile but not a claimant";
+        if (r.skill != 0 && r.role != 3 && r.role != 6) return at + "skill " + int_text(r.skill) + " of a " + word;
+        if (r.status == 2 && r.role != 2 && !(r.role == 4 && outlaws.count(r.id) != 0) &&
+            !((r.role == 3 || r.role == 4) && driven_out.count(r.id) != 0)) {
+            return at + "in exile but not a claimant";
+        }
     }
     // book (K1 to K6).
     const auto n_sites = static_cast<std::int64_t>(t.sites.size());
     std::set<std::int64_t> book_events;
+    // P5-08 12.6: a caster who took a tower up writes there too.
+    std::set<std::pair<std::int64_t, std::int64_t>> taken_up;  // (figure, site)
+    for (const db::EventRow& e : t.events) {
+        if (kind_key(e.id) == "tower_taken_up") {
+            taken_up.emplace(participant(e.id, "figure"), participant(e.id, "site"));
+        }
+    }
     for (std::size_t i = 0; i < t.books.size(); ++i) {
         const db::BookRow& r = t.books[i];
         const std::string at = "corrupt table 'book': row " + int_text(r.id) + ": ";
@@ -2851,7 +3276,8 @@ std::optional<std::string> figure_tables_problem(const FigureTables& t) {
             r.site >= 1 && r.site <= n_sites && t.sites[static_cast<std::size_t>(r.site - 1)].id == r.site
                 ? &t.sites[static_cast<std::size_t>(r.site - 1)]
                 : nullptr;
-        if (site == nullptr || site->kind != 4 || participant(site->origin_event, "figure") != r.author) {
+        if (site == nullptr || site->kind != 4 ||
+            (participant(site->origin_event, "figure") != r.author && taken_up.count({r.author, r.site}) == 0)) {
             return at + "site " + int_text(r.site) + " is not the author's tower";
         }
         const std::optional<std::int64_t> ey = year_of(r.event);
@@ -2894,7 +3320,8 @@ std::optional<std::string> figure_tables_problem(const FigureTables& t) {
             }
             ruled_of[r.b_id].push_back(&r);
         } else if (r.kind == "served") {
-            const bool ok = a != nullptr && a->role == 3 && a->civ == r.b_id && sk == "general_appointed" &&
+            const bool ok = a != nullptr && (a->role == 3 || a->role == 6) && a->civ == r.b_id &&
+                            sk == "general_appointed" &&
                             participant(r.since_event, "figure") == r.a_id &&
                             participant(r.since_event, "civilization") == r.b_id;
             if (!ok) {
@@ -2905,7 +3332,8 @@ std::optional<std::string> figure_tables_problem(const FigureTables& t) {
                 // Engineer's reading: search_abandoned ends a war too (P3-06 r10 20.17).
                 const bool ends = uk == "peace" || uk == "war_won" || uk == "truce" || uk == "civ_conquered" ||
                                   uk == "civ_ended" || uk == "search_abandoned" ||
-                                  ((uk == "fell_in_battle" || uk == "figure_died") &&
+                                  ((uk == "fell_in_battle" || uk == "figure_died" || uk == "hero_slain" ||
+                                    uk == "exiled") &&  // P5-11b 8.4: a general driven out by a deed
                                    participant(r.until_event, "figure") == r.a_id) ||
                                   (r.until_event != 0 && r.until_event == ending_of(r.b_id));
                 if (!ends) {
@@ -3057,6 +3485,219 @@ std::size_t clause_cuts(std::string_view literal) noexcept {
 
 }  // namespace
 
+// --- P5-08 9: the pantheon's reader checks ------------------------------------------------------
+
+std::optional<std::string> pantheon_tables_problem(const PantheonTables& t) {
+    if (t.catalogue == nullptr) {
+        return std::nullopt;
+    }
+    const EventCatalogue& cat = *t.catalogue;
+    const auto n_events = static_cast<std::int64_t>(t.events.size());
+    const auto kind_key = [&](std::int64_t event) -> std::string_view {
+        if (event < 1 || event > n_events) {
+            return {};
+        }
+        const KindDef* k = cat.find_id(t.events[static_cast<std::size_t>(event - 1)].kind);
+        return k != nullptr ? std::string_view(k->key) : std::string_view();
+    };
+    const auto year_of = [&](std::int64_t event) -> std::optional<std::int64_t> {
+        if (event < 1 || event > n_events) {
+            return std::nullopt;
+        }
+        return t.events[static_cast<std::size_t>(event - 1)].year;
+    };
+    std::vector<std::pair<std::size_t, std::size_t>> parts(t.events.size(), {0, 0});
+    for (std::size_t i = 0; i < t.participants.size(); ++i) {
+        const std::int64_t e = t.participants[i].event;
+        if (e >= 1 && e <= n_events) {
+            auto& r = parts[static_cast<std::size_t>(e - 1)];
+            if (r.first == r.second) {
+                r = {i, i};
+            }
+            r.second = i + 1;
+        }
+    }
+    const auto participant = [&](std::int64_t event, std::string_view role) -> std::int64_t {
+        if (event < 1 || event > n_events) {
+            return 0;
+        }
+        const KindDef* k = cat.find_id(t.events[static_cast<std::size_t>(event - 1)].kind);
+        const RoleDef* r = k != nullptr ? k->find_role(role) : nullptr;
+        if (r == nullptr) {
+            return 0;
+        }
+        const auto [a, b] = parts[static_cast<std::size_t>(event - 1)];
+        for (std::size_t i = a; i < b; ++i) {
+            if (t.participants[i].role == r->seq) {
+                return t.participants[i].entity_id;
+            }
+        }
+        return 0;
+    };
+    const auto value = [&](std::int64_t event, std::string_view key) -> std::int64_t {
+        if (event < 1 || event > n_events) {
+            return 0;
+        }
+        const KindDef* k = cat.find_id(t.events[static_cast<std::size_t>(event - 1)].kind);
+        const std::int64_t seq = k != nullptr ? k->value_seq(key) : 0;
+        for (const db::EventValueRow& v : t.values) {  // a few rows per cult: linear is enough
+            if (v.event == event && v.seq == seq) {
+                return v.value;
+            }
+        }
+        return 0;
+    };
+    // god.
+    const auto n_races = static_cast<std::int64_t>(t.races.size());
+    for (std::size_t i = 0; i < t.gods.size(); ++i) {
+        const db::GodRow& g = t.gods[i];
+        const std::string at = "corrupt table 'god': row " + int_text(g.id) + ": ";
+        if (g.id != static_cast<std::int64_t>(i) + 1) {
+            return at + "id " + int_text(g.id) + " is not " + int_text(static_cast<std::int64_t>(i) + 1);
+        }
+        if (g.camp < 0 || g.camp > 2) return at + "camp " + int_text(g.camp) + " outside 0 to 2";
+        if (g.id <= n_races) {
+            const db::RaceRow& r = t.races[static_cast<std::size_t>(g.id - 1)];
+            if (g.race != g.id || g.domain != 1 || g.camp != r.camp) {
+                return at + "a creator with race " + int_text(g.race) + ", domain " + int_text(g.domain) +
+                       " and camp " + int_text(g.camp);
+            }
+        } else {
+            if (g.race != 0) return at + "race " + int_text(g.race) + " for a pantheon god";
+            if (g.domain < 2 || g.domain > 9) return at + "domain " + int_text(g.domain) + " not 2 to 9 for a pantheon god";
+        }
+    }
+    const auto n_gods = static_cast<std::int64_t>(t.gods.size());
+    const auto n_sites = static_cast<std::int64_t>(t.sites.size());
+    const auto n_figures = static_cast<std::int64_t>(t.figures.size());
+    const auto site_of = [&](std::int64_t id) -> const db::SiteRow* {
+        return id >= 1 && id <= n_sites ? &t.sites[static_cast<std::size_t>(id - 1)] : nullptr;
+    };
+    // faction.
+    const auto n_factions = static_cast<std::int64_t>(t.factions.size());
+    std::vector<std::int64_t> hidden_by(t.factions.size(), 0);  // cult_suppressed with hidden 1, per faction
+    for (const db::EventRow& e : t.events) {
+        if (kind_key(e.id) == "cult_suppressed" && value(e.id, "hidden") == 1) {
+            const std::int64_t k = participant(e.id, "faction");
+            if (k >= 1 && k <= n_factions) {
+                hidden_by[static_cast<std::size_t>(k - 1)] += 1;
+            }
+        }
+    }
+    for (std::size_t i = 0; i < t.factions.size(); ++i) {
+        const db::FactionRow& r = t.factions[i];
+        const std::string at = "corrupt table 'faction': row " + int_text(r.id) + ": ";
+        if (r.id != static_cast<std::int64_t>(i) + 1) {
+            return at + "id " + int_text(r.id) + " is not " + int_text(static_cast<std::int64_t>(i) + 1);
+        }
+        if (!is_entity_name(r.name)) return at + "name is not a name";
+        if (r.kind != 1) continue;  // FA-03 12.2: the cult checks apply to kind 1; G3 checks the kind
+        if (r.god < 1 || r.god > n_gods) return at + "god " + int_text(r.god) + " is not a god";
+        if (!sorted_has(t.civ_ids, r.civ)) return at + "unknown civilization " + int_text(r.civ);
+        if (r.founder < 1 || r.founder > n_figures) return at + "founder " + int_text(r.founder) + " is not a figure";
+        const db::SiteRow* seat = site_of(r.seat);
+        if (seat == nullptr || seat->kind != 6 || seat->origin_event != r.founding_event) {
+            return at + "seat " + int_text(r.seat) + " is not the temple of its founding";
+        }
+        if (kind_key(r.founding_event) != "cult_founded" || participant(r.founding_event, "faction") != r.id ||
+            year_of(r.founding_event) != r.founded_year) {
+            return at + "founding_event " + int_text(r.founding_event) + " is not its cult_founded";
+        }
+        if (r.status < 1 || r.status > 3) return at + "status " + int_text(r.status) + " outside 1 to 3";
+        const bool ended = r.status == 3;
+        if (ended != r.ended_year.has_value() || ended != (r.ending != 0) || ended != (r.ending_event != 0)) {
+            return at + "end columns disagree";
+        }
+        if (ended && (r.ending < 1 || r.ending > 2)) return at + "ending " + int_text(r.ending) + " outside 1 to 2";
+        if (ended && year_of(r.ending_event) != r.ended_year) {
+            return at + "ending_event " + int_text(r.ending_event) + " is not of year " + int_text(*r.ended_year);
+        }
+        if ((r.status == 2) != (hidden_by[i] > 0)) return at + "faction " + int_text(r.id) + " hidden without a sanctum";
+    }
+    // site: kinds 5 to 7 (the origin kinds are checked by monster_tables_problem).
+    for (const db::SiteRow& r : t.sites) {
+        const std::string at = "corrupt table 'site': row " + int_text(r.id) + ": ";
+        if (r.kind == 5 && participant(r.origin_event, "site") != r.id) {
+            return at + "origin_event " + int_text(r.origin_event) + " is not a divine_mark naming it";
+        }
+        if (r.kind == 6 && participant(r.origin_event, "site") != r.id) {
+            return at + "origin_event " + int_text(r.origin_event) + " is not a founding or faith naming it";
+        }
+        // FA-02 r2 12.2: or a cult_uncovered naming it as site with refuge 1.
+        if (r.kind == 7 && participant(r.origin_event, "sanctum") != r.id &&
+            !(kind_key(r.origin_event) == "cult_uncovered" && participant(r.origin_event, "site") == r.id &&
+              value(r.origin_event, "refuge") == 1)) {
+            return at + "origin_event " + int_text(r.origin_event) + " is not a cult_suppressed naming it as sanctum";
+        }
+    }
+    // figure: roles 6 and 7.
+    for (const db::FigureRow& r : t.figures) {
+        const std::string at = "corrupt table 'figure': row " + int_text(r.id) + ": ";
+        if (r.role == 6 && !(kind_key(r.start_event) == "divine_champion" && participant(r.start_event, "figure") == r.id)) {
+            return at + "start_event " + int_text(r.start_event) + " is not a divine_champion naming it";
+        }
+        if (r.role == 7 && !(kind_key(r.start_event) == "cult_founded" && participant(r.start_event, "founder") == r.id)) {
+            return at + "start_event " + int_text(r.start_event) + " is not a cult_founded naming it as founder";
+        }
+    }
+    // Events.
+    for (const db::EventRow& e : t.events) {
+        const std::string_view k = kind_key(e.id);
+        const std::string at = "corrupt table 'event': row " + int_text(e.id) + ": ";
+        if (k == "cult_spread" || k == "cult_adopted" || k == "cult_suppressed") {
+            const std::int64_t f = participant(e.id, "faction");
+            if (f < 1 || f > n_factions || t.factions[static_cast<std::size_t>(f - 1)].founding_event >= e.id) {
+                return at + std::string(k) + " of faction " + int_text(f) + " before its founding";
+            }
+        }
+        if (k == "tower_abandoned") {
+            const db::SiteRow* s = site_of(participant(e.id, "site"));
+            if (s == nullptr || s->kind != 4 || s->ending != 7 || s->ending_event != e.id) {
+                return at + "tower_abandoned does not end its tower with 7";
+            }
+        }
+    }
+    for (const db::EventValueRow& v : t.values) {
+        const std::string_view k = kind_key(v.event);
+        const KindDef* kind = cat.find(k);
+        if (kind == nullptr || kind->id < 100 || kind->id > 110 || v.seq < 1 ||
+            v.seq > static_cast<std::int64_t>(kind->values.size())) {
+            continue;
+        }
+        const std::string& key = kind->values[static_cast<std::size_t>(v.seq - 1)];
+        std::int64_t lo = 0;
+        std::int64_t hi = std::numeric_limits<std::int64_t>::max();
+        if (key == "effect") {
+            lo = 1;
+            hi = k == "divine_bless" ? 2 : 3;
+        } else if (key == "telling") {
+            hi = 2;
+        } else if (key == "divine_script") {
+            hi = 0;  // a generated world has no divine script (6.11)
+        } else if (key == "profane" || key == "hidden") {
+            hi = 1;
+        }
+        if (v.value < lo || v.value > hi) {
+            return "corrupt table 'event_value': row (" + int_text(v.event) + ", " + int_text(v.seq) + "): " + key + " " +
+                   int_text(v.value) + " outside " + int_text(lo) + " to " + int_text(hi);
+        }
+    }
+    // Integration E5: every god and faction participant names a row (both
+    // readers defer these participants to this function).
+    for (const db::EventParticipantRow& p : t.participants) {
+        const std::optional<EntityType> type = entity_type_from_code(p.entity_type);
+        if (!type || (*type != EntityType::god && *type != EntityType::faction)) {
+            continue;
+        }
+        const std::int64_t n = *type == EntityType::god ? n_gods : n_factions;
+        if (p.entity_id < 1 || p.entity_id > n) {
+            return "corrupt table 'event_participant': row (" + int_text(p.event) + ", " + int_text(p.seq) + "): " +
+                   std::string(entity_type_key(*type)) + " " + int_text(p.entity_id) + " does not exist";
+        }
+    }
+    return std::nullopt;
+}
+
 std::string render_event(const HistoryView& view, std::int64_t event_id) {
     return render_event_linked(view, event_id).text;
 }
@@ -3081,14 +3722,16 @@ LinkedText render_event_linked(const HistoryView& view, std::int64_t event_id) {
         if (form == Form::plural) {
             s = view.race_plural(p.entity_id);
         } else if (form == Form::kind) {
-            s = view.monster_noun(p.entity_id);  // P5-02 10.3
+            // P5-02 10.3; P5-11 7.6: an artifact's "a|an <noun>[ of deep iron]".
+            s = type == EntityType::artifact ? view.artifact_kind_text(p.entity_id) : view.monster_noun(p.entity_id);
         } else if (form == Form::raid) {
             s = view.monster_raid_phrase(p.entity_id, event_id);  // P5-03 9.5
         } else if (form == Form::adjective) {
             s = view.race_adjective(p.entity_id);
         } else {
-            s = type == EntityType::region ? view.region_name_at_event(p.entity_id, event_id)  // r21 23.1
-                                           : view.name(type, p.entity_id);
+            s = type == EntityType::region   ? view.region_name_at_event(p.entity_id, event_id)  // r21 23.1
+                : type == EntityType::figure ? view.figure_name_at_event(p.entity_id, event_id)  // P5-11a 6.2
+                                             : view.name(type, p.entity_id);
         }
         if (s == nullptr) {
             fail(at + "no name for " + std::string(entity_type_key(type)) + " " + int_text(p.entity_id));
@@ -3217,7 +3860,7 @@ LinkedText render_event_linked(const HistoryView& view, std::int64_t event_id) {
                     const std::int64_t f =
                         ps.empty() ? 0 : view.ruler_at_event(ps.front()->entity_id, event_id);
                     if (f != 0) {
-                        const std::string* n = view.name(EntityType::figure, f);
+                        const std::string* n = view.figure_name_at_event(f, event_id);  // P5-11a 6.2
                         if (n == nullptr) {
                             fail(at + "no name for figure " + int_text(f));
                         }
@@ -3241,6 +3884,9 @@ LinkedText render_event_linked(const HistoryView& view, std::int64_t event_id) {
                         out += ",";
                     }
                 } else {
+                    if (ps.empty() && t.form == Form::titled) {
+                        break;  // P5-11 7.6: an empty titled role renders nothing
+                    }
                     if (ps.empty()) {
                         fail(at + "no participant with role '" + t.text + "'");
                     }
@@ -3250,6 +3896,22 @@ LinkedText render_event_linked(const HistoryView& view, std::int64_t event_id) {
                         monster_form(p.entity_id, t.form);  // P5-03a 7.1, P5-04a 10 item 5
                     } else if (t.form == Form::name) {
                         append_name(name_of(p, t.form), static_cast<EntityType>(p.entity_type), p.entity_id);
+                    } else if (t.form == Form::bare) {
+                        // P5-11b 5.4: the name and regnal number, never the epithet.
+                        const std::string* n = view.figure_plain_name(p.entity_id);
+                        if (n == nullptr) {
+                            fail(at + "no name for figure " + int_text(p.entity_id));
+                        }
+                        append_name(*n, EntityType::figure, p.entity_id);
+                    } else if (t.form == Form::titled) {
+                        // P5-08 8.2: the god's name, a space and its title.
+                        append_name(name_of(p, Form::name), EntityType::god, p.entity_id);
+                        const std::string* title = view.god_title(p.entity_id);
+                        if (title == nullptr) {
+                            fail(at + "no title for god " + int_text(p.entity_id));
+                        }
+                        out += " ";
+                        out += *title;
                     } else if (t.form == Form::raid) {
                         out += name_of(p, t.form);  // P5-03 9.5: a phrase, no link
                     } else {

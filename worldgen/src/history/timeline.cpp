@@ -6,6 +6,7 @@
 #include <tuple>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <map>
 #include <new>
 #include <optional>
@@ -533,7 +534,383 @@ Timeline Timeline::build(const HistoryView& view, const HistoryTables& tables) {
             return a.from != b.from ? a.from < b.from : a.figure < b.figure;
         });
     }
+    // P5-08 11.1: cults and the divine effects.
+    t.factions_ = tables.factions;
+    for (std::size_t i = 0; i < t.factions_.size(); ++i) {
+        if (t.factions_[i].id != static_cast<std::int64_t>(i) + 1) {
+            timeline_fatal("faction " + num(t.factions_[i].id) + " out of order");
+        }
+    }
+    t.faction_hidden_.assign(t.factions_.size(), -1);
+    // FA-03 13.2: the guild kinds and the guild of each house.
+    t.guild_kinds_ = tables.guild_kinds;
+    t.site_guild_.assign(t.sites_.size(), 0);
+    if (const KindDef* gf = view.catalogue().find("guild_founded"); gf != nullptr) {
+        const KindDef* gm = view.catalogue().find("guild_house_moved");
+        const RoleDef* rf = gf->find_role("guild");
+        const RoleDef* rm = gm != nullptr ? gm->find_role("guild") : nullptr;
+        for (std::size_t i = 0; i < t.sites_.size(); ++i) {
+            const db::SiteRow& x = t.sites_[i];
+            const HistoryView::Event* o = x.kind == 8 ? view.event(x.origin_event) : nullptr;
+            if (o == nullptr) {
+                continue;
+            }
+            const RoleDef* r = o->row.kind == gf->id ? rf : (gm != nullptr && o->row.kind == gm->id ? rm : nullptr);
+            for (const db::EventParticipantRow& p : o->participants) {
+                if (r != nullptr && p.role == r->seq) {
+                    t.site_guild_[i] = p.entity_id;
+                }
+            }
+        }
+    }
+    t.divine_effects_.assign(t.civ_founded_.size(), {});
+    {
+        const EventCatalogue& catalogue = view.catalogue();
+        const KindDef* bless = catalogue.find("divine_bless");
+        const KindDef* curse = catalogue.find("divine_curse");
+        const KindDef* suppressed = catalogue.find("cult_suppressed");
+        const auto value = [](const KindDef& k, const HistoryView::Event& e, std::string_view key) -> std::int64_t {
+            const std::int64_t seq = k.value_seq(key);
+            return seq >= 1 && static_cast<std::size_t>(seq) <= e.values.size() ? e.values[static_cast<std::size_t>(seq - 1)]
+                                                                                : 0;
+        };
+        const auto role = [](const KindDef& k, const HistoryView::Event& e, std::string_view key) -> std::int64_t {
+            const RoleDef* r = k.find_role(key);
+            for (const db::EventParticipantRow& p : e.participants) {
+                if (r != nullptr && p.role == r->seq) {
+                    return p.entity_id;
+                }
+            }
+            return 0;
+        };
+        for (const HistoryView::Event& e : view.events()) {
+            const std::int64_t k = e.row.kind;
+            if ((bless != nullptr && k == bless->id) || (curse != nullptr && k == curse->id)) {
+                const KindDef& kd = k == bless->id ? *bless : *curse;
+                const std::int64_t effect = value(kd, e, "effect");
+                const std::int64_t bit = &kd == bless ? (effect == 1 ? 1 : effect == 2 ? 4 : 0)
+                                                      : (effect == 2 ? 2 : effect == 3 ? 8 : 0);
+                const std::optional<std::size_t> c = index_of(role(kd, e, "civilization"), t.divine_effects_.size());
+                if (bit != 0 && c) {
+                    const std::int64_t years = std::max<std::int64_t>(0, value(kd, e, "years"));
+                    const std::int64_t until = e.row.year > std::numeric_limits<std::int64_t>::max() - years
+                                                   ? std::numeric_limits<std::int64_t>::max()
+                                                   : e.row.year + years;
+                    t.divine_effects_[*c].emplace_back(e.row.year, until, bit);
+                }
+            } else if (suppressed != nullptr && k == suppressed->id && value(*suppressed, e, "hidden") == 1) {
+                const std::optional<std::size_t> f = index_of(role(*suppressed, e, "faction"), t.faction_hidden_.size());
+                if (f && t.faction_hidden_[*f] < 0) {
+                    t.faction_hidden_[*f] = e.row.year;
+                }
+            }
+        }
+    }
+    // P5-11 11.1: the artifacts and their holdings.
+    t.artifact_rows_ = tables.artifacts;
+    t.artifact_holdings_ = tables.artifact_holdings;
+    t.holding_offsets_.assign(t.artifact_rows_.size() + 1, 0);
+    {
+        std::size_t h = 0;
+        for (std::size_t i = 0; i < t.artifact_rows_.size(); ++i) {
+            if (t.artifact_rows_[i].id != static_cast<std::int64_t>(i) + 1) {
+                timeline_fatal("artifact " + num(t.artifact_rows_[i].id) + " out of order");
+            }
+            t.holding_offsets_[i] = h;
+            while (h < t.artifact_holdings_.size() && t.artifact_holdings_[h].artifact == t.artifact_rows_[i].id) {
+                ++h;
+            }
+        }
+        if (h != t.artifact_holdings_.size()) {
+            timeline_fatal("artifact holdings out of order");
+        }
+        t.holding_offsets_[t.artifact_rows_.size()] = h;
+    }
     return t;
+}
+
+// --- Artifacts (P5-11 11.1) ------------------------------------------------------------
+
+ArtifactPlace Timeline::artifact_place(std::size_t index, std::int64_t year) const {
+    ArtifactPlace out;
+    const db::ArtifactHoldingRow* at = nullptr;
+    for (std::size_t k = holding_offsets_[index]; k < holding_offsets_[index + 1]; ++k) {
+        if (artifact_holdings_[k].from_year <= year) {
+            at = &artifact_holdings_[k];
+        }
+    }
+    if (at == nullptr) {
+        return out;
+    }
+    out.state = at->state;
+    out.holder_type = at->holder_type;
+    out.holder = at->holder;
+    out.since = at->from_year;
+    out.event = at->event;
+    if (at->state == 3) {
+        const MonsterState m = monster_at(at->holder, year);
+        const std::optional<std::size_t> s = index_of(m.lair_site, sites_.size());
+        if (s) {
+            const db::SiteRow& x = sites_[*s];
+            out.region = x.region;
+            out.settlement = x.settlement;
+            out.site = x.id;
+            out.x = x.x;
+            out.y = x.y;
+        }
+    } else if (at->state >= 4) {
+        out.region = at->region;
+        out.settlement = at->settlement;
+        out.site = at->site;
+        out.x = at->x;
+        out.y = at->y;
+    }
+    return out;
+}
+
+ArtifactPlace Timeline::artifact_at(std::int64_t artifact, std::int64_t year) const {
+    require_year(year);
+    const std::optional<std::size_t> i = index_of(artifact, artifact_rows_.size());
+    if (!i) {
+        timeline_fatal("no artifact " + num(artifact));
+    }
+    return artifact_place(*i, year);
+}
+
+std::vector<std::int64_t> Timeline::artifacts_held(std::int64_t holder_type, std::int64_t holder,
+                                                   std::int64_t year) const {
+    require_year(year);
+    std::vector<std::int64_t> out;
+    for (std::size_t i = 0; i < artifact_rows_.size(); ++i) {
+        const ArtifactPlace p = artifact_place(i, year);
+        if (p.state != 0 && p.holder_type == holder_type && p.holder == holder) {
+            out.push_back(artifact_rows_[i].id);
+        }
+    }
+    return out;
+}
+
+std::vector<std::int64_t> Timeline::artifacts_placed(std::int64_t year) const {
+    require_year(year);
+    std::vector<std::int64_t> out;
+    for (std::size_t i = 0; i < artifact_rows_.size(); ++i) {
+        if (artifact_place(i, year).state >= 3) {
+            out.push_back(artifact_rows_[i].id);
+        }
+    }
+    return out;
+}
+
+// --- Cults and the divine effects (P5-08 11.1) --------------------------------------
+
+std::int64_t Timeline::faith_at(std::int64_t civ, std::int64_t year) const {
+    require_year(year);
+    if (!index_of(civ, civ_founded_.size())) {
+        timeline_fatal("no civilization " + num(civ));
+    }
+    std::int64_t out = 0;
+    for (const db::RelationRow& r : relations_) {
+        if (r.kind == "faith_of" && r.b_id == civ && r.since <= year && (!r.until || year < *r.until)) {
+            out = r.a_id;
+        }
+    }
+    return out;
+}
+
+std::vector<std::int64_t> Timeline::cults_in_at(std::int64_t civ, std::int64_t year) const {
+    require_year(year);
+    if (!index_of(civ, civ_founded_.size())) {
+        timeline_fatal("no civilization " + num(civ));
+    }
+    std::vector<std::int64_t> out;
+    for (const db::RelationRow& r : relations_) {
+        if (r.kind == "cult_in" && r.b_id == civ && r.since <= year && (!r.until || year < *r.until)) {
+            out.push_back(r.a_id);
+        }
+    }
+    std::stable_sort(out.begin(), out.end());
+    out.erase(std::unique(out.begin(), out.end()), out.end());
+    return out;
+}
+
+std::int64_t Timeline::cult_status_at(std::int64_t faction, std::int64_t year) const {
+    require_year(year);
+    const std::optional<std::size_t> i = index_of(faction, factions_.size());
+    if (!i) {
+        timeline_fatal("no faction " + num(faction));
+    }
+    const db::FactionRow& f = factions_[*i];
+    if (year < f.founded_year) {
+        return 0;
+    }
+    if (f.ended_year && year >= *f.ended_year) {
+        return 3;
+    }
+    return faction_hidden_[*i] >= 0 && year >= faction_hidden_[*i] ? 2 : 1;
+}
+
+// --- Faiths (FA-02 13.2) ------------------------------------------------------------
+
+std::vector<std::int64_t> Timeline::hidden_at(std::int64_t settlement, std::int64_t year) const {
+    require_year(year);
+    std::vector<std::int64_t> out;
+    for (const db::RelationRow& r : relations_) {
+        if (r.kind == "hidden_in" && r.b_id == settlement && r.since <= year && (!r.until || year < *r.until)) {
+            out.push_back(r.a_id);
+        }
+    }
+    std::stable_sort(out.begin(), out.end());
+    out.erase(std::unique(out.begin(), out.end()), out.end());
+    return out;
+}
+
+std::vector<std::int64_t> Timeline::hidden_places_at(std::int64_t faction, std::int64_t year) const {
+    require_year(year);
+    if (!index_of(faction, factions_.size())) {
+        timeline_fatal("no faction " + num(faction));
+    }
+    std::vector<std::int64_t> out;
+    for (const db::RelationRow& r : relations_) {
+        if (r.kind == "hidden_in" && r.a_id == faction && r.since <= year && (!r.until || year < *r.until)) {
+            out.push_back(r.b_id);
+        }
+    }
+    std::stable_sort(out.begin(), out.end());
+    out.erase(std::unique(out.begin(), out.end()), out.end());
+    return out;
+}
+
+std::int64_t Timeline::worship_at(std::int64_t faction, std::int64_t civ, std::int64_t year) const {
+    require_year(year);
+    if (!index_of(faction, factions_.size())) {
+        timeline_fatal("no faction " + num(faction));
+    }
+    if (!index_of(civ, civ_founded_.size())) {
+        timeline_fatal("no civilization " + num(civ));
+    }
+    std::int64_t out = 0;
+    for (const db::RelationRow& r : relations_) {
+        if (r.a_id != faction || r.b_id != civ || r.since > year || (r.until && year >= *r.until)) {
+            continue;
+        }
+        if (r.kind == "faith_of") {
+            out = 2;
+        } else if (r.kind == "cult_in") {
+            out = std::max<std::int64_t>(out, 1);
+        }
+    }
+    return out;
+}
+
+std::int64_t Timeline::following_word_at(std::int64_t faction, std::int64_t year) const {
+    const std::int64_t status = cult_status_at(faction, year);  // the year and faction checks
+    if (status == 0 || factions_[static_cast<std::size_t>(faction - 1)].kind != 1) {  // FA-03 13.2: a guild
+        return 0;
+    }
+    for (const db::RelationRow& r : relations_) {
+        if (r.kind == "faith_of" && r.a_id == faction && r.since <= year && (!r.until || year < *r.until)) {
+            return 1;
+        }
+    }
+    return status == 1 ? 2 : status == 2 ? 3 : 4;
+}
+
+// --- Guilds (FA-03 13.2) ------------------------------------------------------------
+
+std::vector<std::int64_t> Timeline::guilds_at(std::int64_t year) const {
+    require_year(year);
+    std::vector<std::int64_t> out;
+    for (const db::FactionRow& f : factions_) {  // ascending id
+        if (f.kind == 2 && f.founded_year <= year) {
+            out.push_back(f.id);
+        }
+    }
+    return out;
+}
+
+std::int64_t Timeline::guild_kind_of(std::int64_t faction) const {
+    const std::optional<std::size_t> i = index_of(faction, factions_.size());
+    if (!i) {
+        timeline_fatal("no faction " + num(faction));
+    }
+    return factions_[*i].kind == 2 ? factions_[*i].subkind : 0;
+}
+
+std::vector<std::int64_t> Timeline::chapters_at(std::int64_t settlement, std::int64_t year) const {
+    require_year(year);
+    std::vector<std::int64_t> out;
+    for (const db::RelationRow& r : relations_) {
+        if (r.kind == "chapter" && r.b_id == settlement && r.since <= year && (!r.until || year < *r.until)) {
+            out.push_back(r.a_id);
+        }
+    }
+    std::stable_sort(out.begin(), out.end());
+    out.erase(std::unique(out.begin(), out.end()), out.end());
+    return out;
+}
+
+std::vector<std::int64_t> Timeline::chapter_places_at(std::int64_t guild, std::int64_t year) const {
+    require_year(year);
+    if (!index_of(guild, factions_.size())) {
+        timeline_fatal("no faction " + num(guild));
+    }
+    std::vector<std::int64_t> out;
+    for (const db::RelationRow& r : relations_) {
+        if (r.kind == "chapter" && r.a_id == guild && r.since <= year && (!r.until || year < *r.until)) {
+            out.push_back(r.b_id);
+        }
+    }
+    std::stable_sort(out.begin(), out.end());
+    out.erase(std::unique(out.begin(), out.end()), out.end());
+    return out;
+}
+
+std::int64_t Timeline::guild_house_at(std::int64_t guild, std::int64_t year) const {
+    require_year(year);
+    if (!index_of(guild, factions_.size())) {
+        timeline_fatal("no faction " + num(guild));
+    }
+    for (std::size_t i = 0; i < sites_.size(); ++i) {
+        const db::SiteRow& x = sites_[i];
+        if (site_guild_[i] == guild && x.origin_year <= year && (!x.ended_year || year < *x.ended_year)) {
+            return x.id;
+        }
+    }
+    return 0;
+}
+
+std::string_view guild_side_word(std::int64_t side) noexcept {
+    switch (side) {
+        case 0: return "both";
+        case 1: return "bright";
+        case 2: return "dark";
+        default: return {};
+    }
+}
+
+std::string_view following_word(std::int64_t code) noexcept {
+    switch (code) {
+        case 1: return "religion";
+        case 2: return "cult";
+        case 3: return "hidden cult";
+        case 4: return "ended";
+        default: return "";
+    }
+}
+
+std::int64_t Timeline::divine_effect_at(std::int64_t civ, std::int64_t year) const {
+    require_year(year);
+    const std::optional<std::size_t> c = index_of(civ, divine_effects_.size());
+    if (!c) {
+        timeline_fatal("no civilization " + num(civ));
+    }
+    std::int64_t bits = 0;
+    for (const auto& [from, until, bit] : divine_effects_[*c]) {
+        if (from <= year && year < until) {
+            bits |= bit;
+        }
+    }
+    return bits;
 }
 
 // --- Answers (6.2) -----------------------------------------------------------
@@ -965,6 +1342,63 @@ std::vector<std::pair<std::int64_t, std::int64_t>> Timeline::trades_at(std::int6
         }
     }
     std::stable_sort(out.begin(), out.end());
+    return out;
+}
+
+std::vector<VassalBond> Timeline::vassal_bonds_at(std::int64_t year) const {
+    require_year(year);
+    std::vector<VassalBond> out;
+    for (const db::RelationRow& r : relations_) {
+        if (r.kind == "vassal" && r.since <= year && (!r.until || year < *r.until)) {
+            out.push_back(VassalBond{r.a_id, r.b_id, r.since, r.since_event});
+        }
+    }
+    std::stable_sort(out.begin(), out.end(), [](const VassalBond& x, const VassalBond& y) {
+        return x.vassal != y.vassal ? x.vassal < y.vassal : x.overlord < y.overlord;
+    });
+    return out;
+}
+
+std::int64_t Timeline::overlord_at(std::int64_t civ, std::int64_t year) const {
+    if (civ < 1 || static_cast<std::size_t>(civ) > civ_founded_.size()) {
+        throw FatalError("timeline: no civilization " + db::format_i64(civ));
+    }
+    for (const VassalBond& b : vassal_bonds_at(year)) {
+        if (b.vassal == civ) {
+            return b.overlord;
+        }
+    }
+    return 0;
+}
+
+std::vector<std::int64_t> Timeline::vassals_of(std::int64_t civ, std::int64_t year) const {
+    if (civ < 1 || static_cast<std::size_t>(civ) > civ_founded_.size()) {
+        throw FatalError("timeline: no civilization " + db::format_i64(civ));
+    }
+    std::vector<std::int64_t> out;
+    for (const VassalBond& b : vassal_bonds_at(year)) {
+        if (b.overlord == civ) {
+            out.push_back(b.vassal);
+        }
+    }
+    return out;  // ascending vassal
+}
+
+std::vector<std::int64_t> Timeline::bloc_at(std::int64_t civ, std::int64_t year) const {
+    const std::int64_t o = overlord_at(civ, year);
+    const std::int64_t head = o != 0 ? o : civ;
+    std::vector<std::int64_t> out{head};
+    for (const std::int64_t v : vassals_of(head, year)) {
+        out.push_back(v);
+    }
+    for (const std::int64_t z : allies_of(head, year)) {
+        out.push_back(z);
+        for (const std::int64_t v : vassals_of(z, year)) {
+            out.push_back(v);
+        }
+    }
+    std::stable_sort(out.begin(), out.end());
+    out.erase(std::unique(out.begin(), out.end()), out.end());
     return out;
 }
 

@@ -69,9 +69,11 @@ Never regenerate the golden file to make a C++ test pass.
 """
 
 import copy
+import re
 import hashlib
 import os
 import struct
+import subprocess
 import sys
 import tomllib
 
@@ -3729,6 +3731,888 @@ KINDS_029["history"] = ("history", dict(
                    for x in ((f, ("forge_depth_permille", INT)) if f[0] == "arms_strength_permille" else (f,)))))
 
 
+
+# ---------------------------------------------------------------------------
+# P5-08 (generator 0.30.0, docs/specs/p5-08-pantheon-cults.md r1): the data kind god (4.1, the nine shipped gods), the
+# tuning history.pantheon (4.2), history.chronology.creator_title, the five culture forms (4.4), the follow-up fields
+# of 12 (history.monsters.deep_stir_permille, history.alliances.renew_written_max, history.figures.tower_lapse_years),
+# the report entries 100 to 110 and the changed templates (8.2, 12.3, 12.4, 12.6). The engineer writes game/data and
+# both fixture roots; until then a 0.29.0 root on disk is read at 0.30.0 with these listings filled in
+# (FALLBACK_030_USED). Reading P-R1: the spec gives no position for the follow-up fields; they are appended last.
+# ---------------------------------------------------------------------------
+GOD_DEED_030 = REC((("kind", STR), ("role", STR), ("points", INT), ("who", STR), ("against", STR)))
+GOD_030 = (("name_culture", STR), ("camp", STR), ("domain", STR), ("title", STR),
+           ("favour", REC((("bless", INT), ("champion", INT), ("mark", INT)))),
+           ("wrath", REC((("curse", INT), ("monster", INT), ("mark", INT)))),
+           ("bless", STR), ("curse", STR), ("monsters", ARR(STR)), ("deeds", ARR(GOD_DEED_030)))
+
+
+def _deeds(text):
+    """'kind.role +points who [against role]; ...' (4.3's written form) -> [deed records]."""
+    out = []
+    for item in text.split(";"):
+        w = item.split()
+        if not w:
+            continue
+        kind, role = w[0].split(".")
+        out.append(dict(kind=kind, role=role, points=int(w[1].replace("−", "-")), who=w[2],
+                        against=w[4] if len(w) > 4 else ""))
+    return out
+
+
+# 4.1 and 4.3: def id -> (name culture, camp, domain, title, favour b/c/m, wrath c/m/m, bless, curse, monsters, deeds)
+GODS_030 = {
+    "conquest": ("orcish", "evil", "war", "the Red Banner", (400, 500, 100), (700, 0, 300), "valour", "defeat", (),
+                 "civ_conquered.conqueror +100 kin; war_won.winner +30 kin; sacked.attacker +15 kin; "
+                 "peace.loser -30 kin; tribute.payer -20 kin; truce.parties -20 kin"),
+    "craft": ("dwarven", "neutral", "craft", "the Hammer Under the Mountain", (600, 200, 200), (700, 0, 300), "valour",
+              "defeat", (), "mine_opened.civilization +25 kin; delving_deepened.civilization +15 kin; "
+              "arms_sold.seller +10 any; deep_sealed.civilization +30 any; deep_woken.civilization -40 any"),
+    "death": ("goblin", "evil", "death", "the Hollow Keeper", (400, 0, 600), (300, 500, 200), "valour", "pestilence",
+              ("undead",), "sacked.attacker +20 any; blight.civilization +30 any; battle_led.winner +5 any; "
+              "monster_slain.slayer -30 any; monster_slain_by_hero.slayer -40 any"),
+    "harvest": ("faerie", "good", "harvest", "the Giver of Harvests", (700, 0, 300), (700, 0, 300), "plenty",
+                "withering", (), "became_town.civilization +10 kin; became_city.civilization +15 kin; "
+                "trade_opened.partner_a +10 kin; trade_opened.partner_b +10 kin; blight.civilization -80 any; "
+                "sacked.attacker -30 any"),
+    "lore": ("elven", "good", "lore", "the Lamp of the Wise", (500, 200, 300), (600, 0, 400), "plenty", "withering", (),
+             "tower_founded.civilization +30 any; book_written.civilization +20 any; blight.civilization -60 any"),
+    "oaths": ("elven", "good", "oaths", "the Keeper of Oaths", (400, 400, 200), (700, 0, 300), "valour", "defeat", (),
+              "alliance_formed.ally_a +15 any; alliance_formed.ally_b +15 any; spoils_shared.principal +25 any; "
+              "ally_joined_war.ally +20 any; alliance_betrayed.betrayed +40 any; alliance_betrayed.betrayer -150 any; "
+              "spoils_withheld.principal -50 any; ally_refused.ally -25 any"),
+    "ruin": ("goblin", "evil", "ruin", "the Burner of Halls", (500, 300, 200), (400, 400, 200), "valour", "pestilence",
+             ("dragon", "giant"), "sacked.attacker +40 kin; settlement_captured.attacker +15 kin; truce.parties -20 kin; "
+             "trade_opened.partner_a -10 kin; trade_opened.partner_b -10 kin; became_city.civilization -15 foe"),
+    "war": ("human", "neutral", "war", "the Shield of Battles", (400, 500, 100), (700, 0, 300), "valour", "defeat", (),
+            "battle.winner +10 any; battle_led.winner +15 any; allied_battle.winner +10 any; war_won.winner +25 any; "
+            "ally_refused.ally -30 any; ally_withdrew.ally -30 any"),
+    "wild": ("human", "neutral", "wild", "the Hunter in the Green", (500, 0, 500), (300, 500, 200), "plenty",
+             "withering", ("troll", "ogre", "wyvern"), "colony_founded.founder -8 any; became_city.civilization -20 any; "
+             "mine_opened.civilization -15 any; monster_slain.slayer -25 any; settlement_abandoned.civilization +15 any; "
+             "outpost_abandoned.civilization +10 any"),
+}
+CREATOR_DEEDS_030 = ("sacked.attacker -60 any against defender; settlement_captured.attacker -25 any against defender; "
+                     "civ_conquered.conqueror -120 any against civilization; war_won.winner +30 kin; "
+                     "monster_slain.slayer +25 kin; monster_slain_by_hero.slayer +35 kin; "
+                     "became_city.civilization +20 kin; deep_sealed.civilization +40 kin; refuge_held.defender +30 kin")
+
+
+def god_def_030(k):
+    nc, camp, dom, title, fav, wr, bless, curse, mons, deeds = GODS_030[k]
+    return dict(name_culture=nc, camp=camp, domain=dom, title=title,
+                favour=dict(bless=fav[0], champion=fav[1], mark=fav[2]),
+                wrath=dict(curse=wr[0], monster=wr[1], mark=wr[2]), bless=bless, curse=curse, monsters=list(mons),
+                deeds=_deeds(deeds))
+
+
+def _toml_value(v):
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, int):
+        return str(v)
+    if isinstance(v, str):
+        return '"%s"' % v
+    if isinstance(v, (list, tuple)):
+        return "[" + ", ".join(_toml_value(x) for x in v) + "]"
+    if isinstance(v, dict):
+        return "{ " + ", ".join("%s = %s" % (a, _toml_value(b)) for a, b in v.items()) + " }"
+    raise TypeError(v)
+
+
+def god_toml_030(k):
+    """The file game/data/gods/<k>.toml as the spec's listing gives it (fields in 4.1's order)."""
+    d = god_def_030(k)
+    lines = ["[god.%s]" % k] + ["%s = %s" % (n, _toml_value(d[n])) for n, _t in GOD_030]
+    return "\n".join(lines) + "\n"
+
+
+PANTHEON_TEMPERS_030 = ("steady", "warlike", "peaceable", "grasping", "just")
+# 4.2 in order: (name, type, low, high, start); type I int, R record of the named fields
+PANTHEON_030 = (
+    ("activity_permille", ("distant", "normal", "meddling"), 0, 10000, (300, 1000, 2500)),
+    ("regard_max", None, 1, 100000, 400), ("regard_fade_per_century", None, 0, 100000, 20),
+    ("regard_memory_years", None, 1, 100000, 300), ("contributions_max", None, 1, 64, 8),
+    ("act_threshold", None, 1, 100000, 100), ("act_permille", None, 0, 1000, 150),
+    ("god_rest_years", None, 0, 10000, 30), ("pair_rest_years", None, 0, 10000, 100),
+    ("flare_regard", None, 1, 100000, 200), ("flare_permille", None, 0, 1000, 100),
+    ("bless_years", None, 1, 1000, 50), ("curse_years", None, 1, 1000, 50),
+    ("plenty_growth_permille", None, 0, 1000, 300), ("withering_growth_permille", None, 0, 1000, 500),
+    ("valour_permille", None, 0, 500, 50), ("defeat_permille", None, 0, 500, 60),
+    ("pestilence_toll_permille", None, 0, 1000, 120), ("send_hops", None, 0, 8, 2),
+    ("sacred_growth_permille", None, 0, 1000, 200), ("profane_years", None, 0, 10000, 300),
+    ("champion_epithet", "S", None, None, "Chosen of {god}"),
+    ("cult_found_permille", None, 0, 1000, 250), ("cult_fear_permille", None, 0, 1000, 500),
+    ("cult_spread_permille", None, 0, 1000, 20),
+    ("affinity_permille", ("same", "near", "opposed"), 0, 1000, (1000, 500, 100)),
+    ("adopt_regard", None, 0, 100000, 50), ("adopt_permille", None, 0, 1000, 15),
+    ("suppress_permille", None, 0, 1000, 10),
+    ("temper_adopt_permille", PANTHEON_TEMPERS_030, 0, 4000, (1000, 500, 1500, 700, 1000)),
+    ("temper_suppress_permille", PANTHEON_TEMPERS_030, 0, 4000, (1000, 1500, 500, 1000, 1300)),
+    ("faith_points", None, 0, 100000, 60), ("rival_faith_points", None, 0, 100000, 40),
+    ("suppress_points", None, 0, 100000, 120), ("hide_permille", None, 0, 1000, 400),
+    ("sanctum_hops", None, 0, 8, 3),
+    ("creator", "C", None, None, None),
+)
+CREATOR_030 = dict(favour=dict(bless=500, champion=300, mark=200), wrath=dict(curse=700, monster=0, mark=300),
+                   bless="plenty", curse="pestilence", monsters=[], deeds=_deeds(CREATOR_DEEDS_030))
+# Code defaults (4.2): a tuning built in code is inert
+PANTHEON_CODE_DEFAULTS_030 = dict(act_permille=0, cult_found_permille=0, flare_permille=0)
+
+
+def pantheon_shipped_030():
+    out = {}
+    for n, t, _lo, _hi, v in PANTHEON_030:
+        if n == "creator":
+            out[n] = copy.deepcopy(CREATOR_030)
+        elif isinstance(t, tuple):
+            out[n] = dict(zip(t, v))
+        else:
+            out[n] = v
+    return out
+
+
+def _pantheon_schema_030():
+    out = []
+    for n, t, _lo, _hi, _v in PANTHEON_030:
+        if n == "creator":
+            out.append((n, REC((("favour", GOD_030[4][1]), ("wrath", GOD_030[5][1]), ("bless", STR), ("curse", STR),
+                                ("monsters", ARR(STR)), ("deeds", ARR(GOD_DEED_030))))))
+        elif t == "S":
+            out.append((n, STR))
+        elif isinstance(t, tuple):
+            out.append((n, REC(tuple((x, INT) for x in t))))
+        else:
+            out.append((n, INT))
+    return tuple(out)
+
+
+PANTHEON_SCHEMA_030 = _pantheon_schema_030()
+CREATOR_TITLE_030 = "the Maker of {plural}"
+# 12.2, 12.5, 12.6: (definition, field, low, high, start, code default)
+FOLLOWUP_FIELDS_030 = (("monsters", "deep_stir_permille", 0, 1000, 1000, 0),
+                       ("alliances", "renew_written_max", 0, 100, 3, 0),
+                       ("figures", "tower_lapse_years", 0, 10000, 200, 0))
+# 4.4: culture -> (cult_forms, temple_forms, sanctum_forms, sacred_forms, profane_forms)
+CULTURE_FORMS_030 = {
+    "dwarven": (["The Hammer of {god}", "The Oathsworn of {god}"], ["The Hall of {god}", "The Deep Shrine of {god}"],
+                ["The Sealed Hall of {god}"], ["The Hallowed Stone of {god}"], ["The Shunned Delving of {god}"]),
+    "elven": (["The Children of {god}", "The Starward Circle of {god}"], ["The House of {god}", "The White Fane of {god}"],
+              ["The Hidden Fane of {god}"], ["The Blessed Grove of {god}"], ["The Withered Grove of {god}"]),
+    "faerie": (["The Dreamers of {god}", "The Hidden Ring of {god}"], ["The Bower of {god}", "The Moon-Glade of {god}"],
+               ["The Lost Bower of {god}"], ["The Shining Ring of {god}"], ["The Black Ring of {god}"]),
+    "goblin": (["The Teeth of {god}", "The Grovellers of {god}"], ["The Pit of {god}", "The Bone-House of {god}"],
+               ["The Secret Pit of {god}"], ["The Fat Stone of {god}"], ["The Stinking Ground of {god}"]),
+    "human": (["The Brotherhood of {god}", "The Order of {god}"], ["The Temple of {god}", "The Sanctuary of {god}"],
+              ["The Hidden Sanctum of {god}"], ["The Holy Ground of {god}"], ["The Cursed Ground of {god}"]),
+    "orcish": (["The Blood of {god}", "The Howlers of {god}"], ["The Blood-Hall of {god}", "The War-Fane of {god}"],
+               ["The Black Cave of {god}"], ["The Red Stone of {god}"], ["The Ashen Field of {god}"]),
+}
+CULTURE_FORM_FIELDS_030 = ("cult_forms", "temple_forms", "sanctum_forms", "sacred_forms", "profane_forms")
+CULTURE_NAMING_030 = REC(CULTURE_NAMING_027[1] + tuple((n, ARR(STR)) for n in CULTURE_FORM_FIELDS_030))
+# 8.1, 8.2: the report entries 100 to 110 (key, salience, template)
+CAUSE_WORDS_LIST_030 = (
+    "sacked=the sack of a city,settlement_captured=a city taken,civ_conquered=a realm conquered,war_won=a war won,"
+    "battle=a battle won,battle_led=a battle won,allied_battle=a battle won,monster_slain=a monster slain,"
+    "monster_slain_by_hero=a monster slain,became_city=a city grown great,became_town=a town grown,"
+    "deep_sealed=the deep sealed,deep_woken=greed in the deep,refuge_held=a refuge held,peace=a peace made,"
+    "tribute=tribute paid,truce=a truce made,mine_opened=a mine opened,delving_deepened=deep delving,"
+    "arms_sold=arms sold,blight=a blighted land,trade_opened=trade opened,tower_founded=a tower raised,"
+    "book_written=a book written,alliance_formed=an oath sworn,spoils_shared=spoils shared,"
+    "ally_joined_war=an ally's faith kept,alliance_betrayed=an oath broken,spoils_withheld=spoils withheld,"
+    "ally_refused=a call to arms refused,ally_withdrew=an ally's flight,colony_founded=the felling of the wild,"
+    "settlement_abandoned=land given back to the wild,outpost_abandoned=land given back to the wild,"
+    "cult_adopted=a faith taken up,cult_suppressed=its faithful put down")
+REPORT_ENTRIES_030 = (
+    ("divine_bless", 55, "{@causes:WORDS|Pleased by |, }{actor:titled}{telling? blessed| smiled upon| set its hand "
+                         "over}{effect?| the fields of| the arms of} {civilization}{years?| for a year| for # years}."),
+    ("divine_curse", 60, "{@causes:WORDS|Angered by |, }{actor:titled}{effect?| sent a pestilence upon| withered the "
+                         "fields of| turned the fortunes of war against} {civilization}{dead?|; one died|; # died}."),
+    ("divine_champion", 55, "{@causes:WORDS|Pleased by |, }{actor:titled}{telling? raised up| chose| set its mark "
+                            "upon} {figure} as the champion of {civilization}."),
+    ("divine_monster", 60, "{@causes:WORDS|Angered by |, }{actor:titled}{telling? sent| loosed| woke} {monster}, "
+                           "{monster:kind}, against {civilization}."),
+    ("divine_mark", 45, "{@causes:WORDS|After |, }{actor:titled}{profane? cursed| hallowed} the ground of {site}."),
+    ("cult_founded", 50, "{telling?In the name of |Calling upon |Sworn to }{god:titled}, {founder} founded {faction} "
+                         "at {site} in {@settlement}."),
+    ("cult_spread", 25, "{faction} spread from {from} into {civilization}{@causes:trade_opened=the roads of trade,"
+                        "alliance_formed=the bonds of alliance| along |}."),
+    ("cult_adopted", 45, "{civilization}{civilization:under} took {faction} as the faith of the realm."),
+    ("cult_suppressed", 50, "{civilization}{civilization:under} put down {faction}{hidden?, and its faithful fled "
+                            "into hiding|}."),
+    ("tower_taken_up", 20, "{@causes:figure_died=the death of its last master|After |, }{figure} of {civilization} "
+                           "became master of {site}."),
+    ("tower_abandoned", 25, "{@causes:figure_died=the death of its last master|After |, }{site} of {civilization} "
+                            "stood empty."),
+)
+REPORT_ENTRIES_030 = tuple((k, s, t.replace("WORDS", CAUSE_WORDS_LIST_030)) for k, s, t in REPORT_ENTRIES_030)
+# Reading P-R20: 8.2 writes the two-word choices of divine_mark (profane) and cult_suppressed (hidden) as "w0 for 0",
+# but P3-04 8.4's two-word rule is "w0 for 1, w1 otherwise", so the spec's text would render its samples inverted;
+# the listing above swaps the two words so that the samples of 8.2 come out (a finding for the spec writer).
+SPEC_TWO_WORD_030 = {"divine_mark": ("{profane? hallowed| cursed}", "{profane? cursed| hallowed}"),
+                     "cult_suppressed": ("{hidden?|, and its faithful fled into hiding}",
+                                         "{hidden?, and its faithful fled into hiding|}")}
+# 12.3, 12.4, 12.6: the changed templates
+TEMPLATES_030 = {
+    "delving_deepened": (
+        "{telling?Following a rich seam, |Year upon year, |By hammer and lamp, |Chasing the silver down, |Shaft by shaft, "
+        "|Heedless of the old warnings, |With new picks from the forge, |Through a hard generation, |Singing the old "
+        "delving songs, }{civilization} {depth?worked|sank the shafts of|drove the halls of|broke the floor of} {site} "
+        "{depth?deeper|below the reach of daylight|down to the mountain's roots|into the oldest dark beneath the world}"
+        "{telling?, and struck a vein of silver|, and broke into a cavern of crystal|, and felt a cold breath rise from "
+        "below|, and found the bones of an older people|, and heard hammering where none worked|, and struck black "
+        "iron|, and found a lake no light had touched|, and lost a crew to a sudden fall|, and found gold in the dark}."),
+    "warren_delved": (
+        "{telling?Ever greedy for the dark, |Squabbling and scraping, |Grub by grub and stone by stone, |Whipped on by "
+        "their chiefs, |Stealing each other's picks, |Gnawing like rats, |Chasing a rumour of gold, |Fleeing the "
+        "daylight, |In fits of greed and spite, }{civilization} dug the warrens of {@settlement} {depth?deeper|below the "
+        "reach of daylight|down among the mountain's roots|into the oldest dark beneath the world}{telling?, and ate "
+        "what they found there|, and found a nest of blind worms|, and lost a dozen in a fall|, and fought over a lump "
+        "of silver|, and found old bones to gnaw|, and heard something breathing|, and struck a cold black water|, and "
+        "found a passage no goblin had cut|, and came up shrieking}."),
+    "hold_lost": (
+        "{@causes:monster_raid=the raids|After |, }{monster}{telling? came up out of the deep into| rose from below "
+        "into| broke out of the deeps into| boiled up out of the burrows into| came up the goblins' own tunnels into| "
+        "rose under the warrens of} {@settlement}{telling?, and tore it from|, and wrested it from|, and took it from|, "
+        "and took it from|, and took it from|, and tore it from} {civilization}; {dead?no one died|one died|# died}"
+        "{survivors?, and none escaped|, and one escaped|, and # fled}."),
+    "ally_aided_hold": (
+        "{telling?Answering its ally's call, |Bound by old oaths, |Unbidden, }{ally}{ally:under}{telling? sent warriors "
+        "from | marched out of | hurried its people from }{origin} to stand with {partner} at the gate of "
+        "{@settlement} against {monster}{@causes:deep_sealed=and the gate held,warren_sealed=and the tunnels were "
+        "closed|, |}{@causes:hold_lost=but the hold fell all the same|, |}."),
+}
+TOWER_FOUNDED_PREFIX_030 = "{@causes:figure_died=the death of the last master|After |, }"
+FALLBACK_030_USED = set()
+
+
+def history_030(defs):
+    """The 0.30.0 additions on a 0.29.0 history definition set (fills only what is absent; returns True if any)."""
+    used = False
+    if "pantheon" not in defs and any(k in defs for k in ("chronology", "report")):
+        defs["pantheon"] = pantheon_shipped_030()
+        used = True
+    ch = defs.get("chronology")
+    if ch is not None and "creator_title" not in ch:
+        defs["chronology"] = dict(ch, creator_title=CREATOR_TITLE_030)
+        used = True
+    for did, field, _lo, _hi, start, _code in FOLLOWUP_FIELDS_030:
+        d = defs.get(did)
+        if d is not None and field not in d:
+            defs[did] = dict(d, **{field: start})
+            used = True
+    rp = defs.get("report")
+    if rp is not None and not any(e["kind"] == "divine_bless" for e in rp["events"]):
+        evs = []
+        for e in rp["events"]:
+            e = dict(e)
+            if e["kind"] in TEMPLATES_030:
+                e["template"] = TEMPLATES_030[e["kind"]]
+            elif e["kind"] == "tower_founded" and not e["template"].startswith("{@causes:"):
+                e["template"] = TOWER_FOUNDED_PREFIX_030 + e["template"]
+            evs.append(e)
+        evs += [dict(kind=k, salience=s, template=t) for k, s, t in REPORT_ENTRIES_030]
+        defs["report"] = dict(rp, events=evs)
+        used = True
+    return used
+
+
+def culture_030(defs):
+    """4.4: the five culture forms appended after regnal_permille (fills only what is absent)."""
+    used = False
+    for did in list(defs):
+        nm = defs[did].get("naming")
+        if nm is None or "cult_forms" in nm or did not in CULTURE_FORMS_030:
+            continue
+        defs[did] = dict(defs[did], naming=dict(nm, **dict(zip(CULTURE_FORM_FIELDS_030, CULTURE_FORMS_030[did]))))
+        used = True
+    return used
+
+
+KINDS_030 = dict(KINDS_029)
+KINDS_030["god"] = ("gods", GOD_030)
+KINDS_030["culture"] = ("cultures", (("race", STR), ("name", STR), ("naming", CULTURE_NAMING_030)))
+_H029 = KINDS_029["history"][1]
+_FOLLOW = {d: tuple((f, INT) for dd, f, *_ in FOLLOWUP_FIELDS_030 if dd == d) for d in ("monsters", "alliances", "figures")}
+KINDS_030["history"] = ("history", dict(
+    _H029, pantheon=PANTHEON_SCHEMA_030, chronology=_H029["chronology"] + (("creator_title", STR),),
+    monsters=_H029["monsters"] + _FOLLOW["monsters"], alliances=_H029["alliances"] + _FOLLOW["alliances"],
+    figures=_H029["figures"] + _FOLLOW["figures"]))
+
+
+# ---------------------------------------------------------------------------
+# P5-11 (generator 0.31.0, docs/specs/p5-11-artifacts.md r1): the data kind artifact (4.1), the culture field
+# artifact_forms (4.2), the tuning history.artifacts (4.3, 4.4), history.figures.smith_age_permille and
+# smith_age_span_permille, history.pantheon.cult_return_years (4.3, 12.2), the deeds and cause words of 4.5, the faerie
+# form of 4.5 and the report entries 111 to 116 (8.2). The engineer writes game/data and both fixture roots; until
+# then a 0.30.0 root on disk is read at 0.31.0 with the test writer's fixture files of the spec's listing
+# (worldgen/tests/data/artifacts/spec-r1/, ARTIFACTS_SPEC_DIR) filled in, item by item and only where the root lacks
+# the item (FALLBACK_031_USED). No value of 4 is written in this module: they are read from those TOML files.
+# ---------------------------------------------------------------------------
+ARTIFACTS_SPEC_DIR = os.path.join(REPO, "worldgen", "tests", "data", "artifacts", "spec-r1")
+ARTIFACT_CLASSES_031 = ("arms", "armour", "regalia", "relic", "staff")   # 4.1: codes 1 to 5 in this order
+ARTIFACT_031 = (("class", STR), ("title", STR), ("noun", STR), ("weight", INT), ("battle_permille", INT),
+                ("hunt_permille", INT), ("claim_permille", INT))
+OCCASION_031 = REC((("kind", STR), ("role", STR), ("chance_permille", INT), ("bearer", STR),
+                    ("classes", REC(tuple((c, INT) for c in ARTIFACT_CLASSES_031))),
+                    ("god_camp", STR)))   # r4 4.4a: god_camp optional, absent = any (filled by load_root)
+GOD_CAMPS_031 = ("any", "good", "neutral", "evil")
+# 4.3 in order: (name, low, high, start); the starts are the code defaults but for occasions (empty)
+ARTIFACTS_FIELDS_031 = (("forge_chance_permille", 0, 4000), ("realm_rest_years", 0, 10000), ("world_max", 0, 1000),
+                        ("deep_metal_depth", 1, 3), ("deep_metal_permille", 0, 500), ("force_max_permille", 0, 1000),
+                        ("hunt_max_permille", 0, 2000), ("claim_max_permille", 0, 4000), ("burial_permille", 0, 1000),
+                        ("battle_take_permille", 0, 1000), ("sack_take_permille", 0, 1000),
+                        ("capture_take_permille", 0, 1000), ("raid_take_permille", 0, 1000),
+                        ("hoard_hunt_permille", 0, 1000),
+                        # r2 4.3 (corrupt_camp_permille, a record, sits between corrupt_permille and
+                        # corrupt_warlike_permille: ARTIFACTS_SCHEMA_031) and r3 4.3
+                        ("corrupt_years", 1, 10000), ("corrupt_permille", 0, 1000),
+                        ("corrupt_warlike_permille", 0, 1000), ("corrupt_bearer_years", 1, 10000),
+                        ("corrupt_bearer_permille", 0, 1000), ("corrupt_sack_permille", 0, 1000))
+ARTIFACTS_CAMP_RECORD_031 = REC((("good", INT), ("neutral", INT), ("evil", INT)))
+ARTIFACTS_SCHEMA_031 = (("occasions", ARR(OCCASION_031)),) + tuple(
+    (n, INT) for n, _lo, _hi in ARTIFACTS_FIELDS_031 if n != "corrupt_warlike_permille" and
+    not n.startswith("corrupt_bearer") and n != "corrupt_sack_permille") + (
+    ("corrupt_camp_permille", ARTIFACTS_CAMP_RECORD_031), ("corrupt_warlike_permille", INT),
+    ("corrupt_bearer_years", INT), ("corrupt_bearer_permille", INT), ("corrupt_sack_permille", INT))
+ARTIFACTS_FIELD_ORDER_031 = tuple(n for n, _t in ARTIFACTS_SCHEMA_031)
+FIGURES_FIELDS_031 = (("smith_age_permille", 0, 1000), ("smith_age_span_permille", 0, 1000))
+PANTHEON_FIELDS_031 = (("cult_return_years", 0, 10000),)
+FALLBACK_031_USED = set()
+
+
+def artifacts_spec_additions():
+    with open(os.path.join(ARTIFACTS_SPEC_DIR, "additions.toml"), "rb") as f:
+        return tomllib.load(f)
+
+
+def artifacts_spec_history():
+    with open(os.path.join(ARTIFACTS_SPEC_DIR, "history", "artifacts.toml"), "rb") as f:
+        return tomllib.load(f)["history"]["artifacts"]
+
+
+CORRUPT_STARTS_031 = dict(corrupt_years=25, corrupt_permille=150,
+                         corrupt_camp_permille=dict(good=1000, neutral=1000, evil=600), corrupt_warlike_permille=500,
+                         corrupt_bearer_years=10, corrupt_bearer_permille=300, corrupt_sack_permille=500)   # r2, r3 4.3
+
+
+def artifacts_code_defaults_031(starts):
+    """4.3: a tuning built in code: occasions empty, the others their starts (inert); the r2 and r3 starts where the
+    r1 listing lacks them."""
+    d = dict(starts, occasions=[])
+    for k, v in CORRUPT_STARTS_031.items():
+        d.setdefault(k, copy.deepcopy(v))
+    return {k: d[k] for k in ARTIFACTS_FIELD_ORDER_031}
+
+
+def history_031(defs):
+    """The 0.31.0 additions on a 0.30.0 history definition set (fills only what is absent; returns True if any)."""
+    used = False
+    add = None
+    if "artifacts" not in defs and any(k in defs for k in ("chronology", "report")):
+        defs["artifacts"] = artifacts_spec_history()
+        used = True
+    for did, fields in (("figures", FIGURES_FIELDS_031), ("pantheon", PANTHEON_FIELDS_031)):
+        d = defs.get(did)
+        if d is not None and any(n not in d for n, _lo, _hi in fields):
+            add = add or artifacts_spec_additions()
+            defs[did] = dict(d, **{n: add[did][n] for n, _lo, _hi in fields if n not in d})
+            used = True
+    rp = defs.get("report")
+    if rp is not None and not any(e["kind"] == "artifact_made" for e in rp["events"]):
+        add = add or artifacts_spec_additions()
+        evs = []
+        for e in rp["events"]:
+            e = dict(e)
+            if e["kind"] in ("divine_bless", "divine_curse", "divine_champion", "divine_monster", "divine_mark") and \
+                    "artifact_made=" not in e["template"] and add["words"]["after"] in e["template"]:
+                e["template"] = e["template"].replace(add["words"]["after"], add["words"]["after"] + add["words"]["added"])
+            evs.append(e)
+        evs += [dict(kind=x["kind"], salience=x["salience"], template=x["template"]) for x in add["report"]]
+        defs["report"] = dict(rp, events=evs)
+        used = True
+    return used
+
+
+def culture_031(defs):
+    """4.2 artifact_forms appended after profane_forms; 4.5 the faerie cult form (fills only what is absent)."""
+    used = False
+    add = None
+    for did in list(defs):
+        nm = defs[did].get("naming")
+        if nm is None or "artifact_forms" in nm:
+            continue
+        add = add or artifacts_spec_additions()
+        if did not in add["artifact_forms"]:
+            continue
+        nm = dict(nm, artifact_forms=list(add["artifact_forms"][did]))
+        if did == "faerie":
+            nm["cult_forms"] = [add["words"]["faerie_new"] if f == add["words"]["faerie_old"] else f
+                                for f in nm["cult_forms"]]
+        defs[did] = dict(defs[did], naming=nm)
+        used = True
+    return used
+
+
+def god_031(defs):
+    """4.5: the deeds appended to craft and war (fills only what is absent)."""
+    used = False
+    add = None
+    for did in list(defs):
+        if any(d["kind"] in ("artifact_made", "artifact_taken") for d in defs[did].get("deeds", [])):
+            continue
+        add = add or artifacts_spec_additions()
+        if did in add["deeds"]:
+            defs[did] = dict(defs[did], deeds=list(defs[did]["deeds"]) + [dict(d) for d in add["deeds"][did]])
+            used = True
+    return used
+
+
+def artifact_messages(did, d):
+    """4.1 checks of one artifact definition, in order: grammars artifact_word and artifact_noun, the ranges, the class
+    checks artifact_battle_class and artifact_hunt_class."""
+    out = []
+    if d["class"] not in ARTIFACT_CLASSES_031:
+        out.append("class '%s' is not one of arms, armour, regalia, relic, staff" % d["class"])
+    t = d["title"]
+    if not (1 <= len(t) <= 16 and "A" <= t[0] <= "Z" and all(c.isascii() and (c.isalpha() or c == "-") for c in t)):
+        out.append("title '%s' is not an artifact_word" % t)
+    n = d["noun"]
+    if not (1 <= len(n) <= 16 and all(c == " " or ("a" <= c <= "z") for c in n) and "  " not in n
+            and n[0] != " " and n[-1] != " "):
+        out.append("noun '%s' is not an artifact_noun" % n)
+    for f, lo, hi in (("weight", 1, 1000), ("battle_permille", 0, 500), ("hunt_permille", 0, 1000),
+                      ("claim_permille", 0, 1000)):
+        if not lo <= d[f] <= hi:
+            out.append("%s %d outside [%d, %d]" % (f, d[f], lo, hi))
+    if d["battle_permille"] > 0 and d["class"] not in ("arms", "armour"):
+        out.append("battle_permille needs arms or armour")
+    if d["hunt_permille"] > 0 and d["class"] in ("regalia", "relic"):
+        out.append("hunt_permille needs arms, armour or staff")
+    return out
+
+
+def artifact_form_ok(s):
+    """4.2 grammar artifact_form: name_form's with {root} exactly once and {title} at most once; at most 48 bytes."""
+    if not 1 <= len(s) <= 48 or s.count("{root}") != 1 or s.count("{title}") > 1:
+        return False
+    rest = s.replace("{root}", "").replace("{title}", "")
+    return "{" not in rest and "}" not in rest
+
+
+KINDS_031 = dict(KINDS_030)
+KINDS_031["artifact"] = ("artifacts", ARTIFACT_031)
+KINDS_031["culture"] = ("cultures", (("race", STR), ("name", STR), ("naming", REC(
+    CULTURE_NAMING_030[1] + (("artifact_forms", ARR(STR)),)))))
+_H030 = KINDS_030["history"][1]
+KINDS_031["history"] = ("history", dict(
+    _H030, artifacts=ARTIFACTS_SCHEMA_031, figures=_H030["figures"] + tuple((n, INT) for n, _l, _h in FIGURES_FIELDS_031),
+    pantheon=_H030["pantheon"] + tuple((n, INT) for n, _l, _h in PANTHEON_FIELDS_031)))
+
+# ---------------------------------------------------------------------------
+# P5-11a (generator 0.32.0, docs/specs/p5-11a-artifact-followups.md r1): the nine history.artifacts fields of 9, the
+# epithets of 6.1 (the corrupted entry first and the cast_out entry second in each role, min 1, substantial 1), the
+# artifact_made template of 6.3 and the entry of kind 119 (10.2). The engineer writes game/data and both fixture
+# roots; until then a 0.31.0 root is read at 0.32.0 with the test writer's listing (worldgen/tests/data/artifacts/
+# spec-p511a/additions.toml) filled in where the root lacks an item (FALLBACK_032_USED).
+# ---------------------------------------------------------------------------
+P511A_SPEC_FILE = os.path.join(REPO, "worldgen", "tests", "data", "artifacts", "spec-p511a", "additions.toml")
+CAST_ROLES_032 = ("ruler", "general", "hero")
+CAST_TEMPERS_032 = ("steady", "warlike", "peaceable", "grasping", "just")   # temper codes 0 to 4
+# 9 in order: (name, low, high); the two records are checked per key
+ARTIFACTS_FIELDS_032 = (("cast_reign_permille", 0, 1000), ("cast_reign_long_permille", 0, 10000),
+                        ("cast_skill_permille", 0, 1000), ("cast_skill_min", 0, 10000),
+                        ("cast_slayer_permille", 0, 1000), ("cast_max_permille", 0, 1000),
+                        ("corrupt_ruler_sack_permille", 0, 1000),
+                        ("corrupt_battle_permille", 0, 1000))   # lead ruling L-11 (proposals.md, 2026-11-29)
+ARTIFACTS_SCHEMA_032 = ARTIFACTS_SCHEMA_031 + (
+    ("cast_out_permille", REC(tuple((r, INT) for r in CAST_ROLES_032))),
+    ("cast_temper_permille", REC(tuple((t, INT) for t in CAST_TEMPERS_032)))) + tuple(
+    (n, INT) for n, _lo, _hi in ARTIFACTS_FIELDS_032)
+ARTIFACTS_FIELD_ORDER_032 = tuple(n for n, _t in ARTIFACTS_SCHEMA_032)
+FALLBACK_032_USED = set()
+
+
+def p511a_spec_additions():
+    with open(P511A_SPEC_FILE, "rb") as f:
+        return tomllib.load(f)
+
+
+def epithets_032(entries, cast_out):
+    """6.1: in each role the corrupted entry first and the cast_out entry (from the listing) second, each min 1 and
+    substantial 1; every other entry keeps its order. A list that already has a cast_out deed is left as it is."""
+    if any(e["deed"] == "cast_out" for e in entries):
+        return entries
+    out = []
+    roles = []
+    for e in entries:
+        if e["role"] not in roles:
+            roles.append(e["role"])
+    for r in roles:
+        lead = [dict(e, min=1, substantial=1) for e in entries if e["role"] == r and e["deed"] == "corrupted"]
+        lead += [dict(e) for e in cast_out if e["role"] == r]
+        out += lead + [e for e in entries if e["role"] == r and e["deed"] != "corrupted"]
+    return out
+
+
+def history_032(defs):
+    """The 0.32.0 additions on a 0.31.0 history definition set (fills only what is absent; returns True if any)."""
+    used = False
+    add = None
+    a = defs.get("artifacts")
+    if a is not None and "cast_max_permille" not in a:
+        add = add or p511a_spec_additions()
+        defs["artifacts"] = dict(a, **{k: copy.deepcopy(v) for k, v in add["artifacts"].items()})
+        used = True
+    f = defs.get("figures")
+    if f is not None and not any(e["deed"] == "cast_out" for e in f.get("epithets", [])):
+        add = add or p511a_spec_additions()
+        defs["figures"] = dict(f, epithets=epithets_032(f["epithets"], add["epithets"]["cast_out"]))
+        used = True
+    rp = defs.get("report")
+    if rp is not None and not any(e["kind"] == "artifact_cast_out" for e in rp["events"]):
+        add = add or p511a_spec_additions()
+        new = {x["kind"]: dict(kind=x["kind"], salience=x["salience"], template=x["template"]) for x in add["report"]}
+        evs = [new.pop(e["kind"]) if e["kind"] in new else dict(e) for e in rp["events"]]
+        evs += [new[k] for k in ("artifact_cast_out",) if k in new]
+        defs["report"] = dict(rp, events=evs)
+        used = True
+    return used
+
+
+def artifacts_code_defaults_032(starts):
+    """9: a tuning built in code: the 0.31.0 code defaults and the nine fields' code defaults (0)."""
+    d = artifacts_code_defaults_031(starts)
+    d.update(copy.deepcopy(p511a_spec_additions()["artifacts_code_defaults"]))
+    return {k: d[k] for k in ARTIFACTS_FIELD_ORDER_032}
+
+
+KINDS_032 = dict(KINDS_031)
+KINDS_032["history"] = ("history", dict(KINDS_031["history"][1], artifacts=ARTIFACTS_SCHEMA_032))
+
+# ---------------------------------------------------------------------------
+# P5-11b (generator 0.33.0, docs/specs/p5-11b-dark-deed.md r1): the five history.artifacts fields of 7 (appended in
+# this order) and the templates of 5.1, 5.2 and 6.2. The engineer writes game/data and both fixture roots; until then a
+# 0.32.0 root is read at 0.33.0 with the test writer's listing (worldgen/tests/data/artifacts/spec-p511b/
+# additions.toml) filled in where the root lacks an item (FALLBACK_033_USED).
+# ---------------------------------------------------------------------------
+P511B_SPEC_FILE = os.path.join(REPO, "worldgen", "tests", "data", "artifacts", "spec-p511b", "additions.toml")
+DEED_WORDS_033 = ("war", "claim", "betray", "expel", "suppress", "exile", "tyranny")   # 3.3, deeds 1 to 7
+ARTIFACTS_FIELDS_033 = (("deed_betray_grudge", 0, 10000), ("cast_repeat_permille", 0, 1000),
+                        ("cast_repeat_max_permille", 0, 1000))
+ARTIFACTS_SCHEMA_033 = ARTIFACTS_SCHEMA_032 + (
+    ("deed_weight_warlike", REC(tuple((d, INT) for d in DEED_WORDS_033))),
+    ("deed_weight_grasping", REC(tuple((d, INT) for d in DEED_WORDS_033)))) + tuple(
+    (n, INT) for n, _lo, _hi in ARTIFACTS_FIELDS_033)
+ARTIFACTS_FIELD_ORDER_033 = tuple(n for n, _t in ARTIFACTS_SCHEMA_033)
+FALLBACK_033_USED = set()
+
+
+def p511b_spec_additions():
+    with open(P511B_SPEC_FILE, "rb") as f:
+        return tomllib.load(f)
+
+
+def history_033(defs):
+    """The 0.33.0 additions on a 0.32.0 history definition set (fills only what is absent; returns True if any)."""
+    used = False
+    add = None
+    a = defs.get("artifacts")
+    if a is not None and "deed_weight_warlike" not in a:
+        add = add or p511b_spec_additions()
+        defs["artifacts"] = dict(a, **{k: copy.deepcopy(v) for k, v in add["artifacts"].items()})
+        used = True
+    rp = defs.get("report")
+    if rp is not None and not any(e["kind"] == "tyranny" for e in rp["events"]):
+        add = add or p511b_spec_additions()
+        new = {x["kind"]: dict(kind=x["kind"], salience=x["salience"], template=x["template"]) for x in add["report"]}
+        evs = [new.pop(e["kind"]) if e["kind"] in new else dict(e) for e in rp["events"]]
+        evs += [new[k] for k in ("tyranny",) if k in new]
+        defs["report"] = dict(rp, events=evs)
+        used = True
+    return used
+
+
+def artifacts_code_defaults_033(starts):
+    """7: a tuning built in code: the 0.32.0 code defaults and the five fields' code defaults (all 0)."""
+    d = artifacts_code_defaults_032(starts)
+    d.update(copy.deepcopy(p511b_spec_additions()["artifacts_code_defaults"]))
+    return {k: d[k] for k in ARTIFACTS_FIELD_ORDER_033}
+
+
+KINDS_033 = dict(KINDS_032)
+KINDS_033["history"] = ("history", dict(KINDS_032["history"][1], artifacts=ARTIFACTS_SCHEMA_033))
+
+# ---------------------------------------------------------------------------
+# FA-01 (generator 0.34.0, docs/specs/fa-01-vassalage.md r2): the new fixed id history.vassalage of 13.2 (fields in the
+# table's order; a temper record is the five tempers, int(0, 4000)) and figures' two blight fields of 13.3, appended.
+# No fallback: a root read at 0.34.0 must hold them (the C++ loader requires every field).
+# ---------------------------------------------------------------------------
+_VT = REC(tuple((t, INT) for t in TEMPERS_027))
+VASSALAGE_SCHEMA_034 = tuple((n, _VT if n.endswith("_temper") or n.startswith("submit_temper_") else INT) for n in (
+    "vassals_max submit_permille submit_force_permille submit_min_disposition submit_full_disposition "
+    "submit_disposition_floor submit_temper_overlord submit_temper_vassal submit_max_permille threat_permille "
+    "threat_force_permille tribute_years tribute_permille tribute_temper call_defend_permille call_attack_permille "
+    "call_weary_years call_weary_permille call_busy_permille call_temper call_cold_floor forfeit_permille refuse_grudge "
+    "defiance_max protect_permille protect_temper vassal_wars_max abandoned_years rebel_permille rebel_max_permille "
+    "rebel_min_years rebel_bar_years rebel_force_permille rebel_strength_cap rebel_busy_permille rebel_hate_permille "
+    "rebel_abandoned_permille rebel_temper rebel_overlord_temper weak_force_permille weak_years release_permille "
+    "release_min_years release_min_disposition release_temper absorb_permille absorb_min_years absorb_force_permille "
+    "absorb_min_disposition absorb_temper submit_memory join_memory refuse_memory rebel_memory release_memory").split())
+assert len(VASSALAGE_SCHEMA_034) == 55 and sum(1 for _n, t in VASSALAGE_SCHEMA_034 if t is _VT) == 9
+FIGURES_FIELDS_034 = (("blight_strong_dead", 0, 10 ** 9), ("blight_great_dead", 0, 10 ** 9))
+KINDS_034 = dict(KINDS_033)
+KINDS_034["history"] = ("history", dict(
+    KINDS_033["history"][1], vassalage=VASSALAGE_SCHEMA_034,
+    figures=KINDS_033["history"][1]["figures"] + tuple((n, INT) for n, _l, _h in FIGURES_FIELDS_034)))
+
+
+def vassalage_check_messages(t):
+    """13.2's two data checks and 13.3's figures_blight, in that order (P3-01's form)."""
+    out = []
+    if "submit_full_disposition" in t and t["submit_full_disposition"] <= t["submit_min_disposition"]:
+        out.append(("vassalage_disposition", "submit_full_disposition %d is not above submit_min_disposition %d" %
+                    (t["submit_full_disposition"], t["submit_min_disposition"])))
+    if "threat_force_permille" in t and t["threat_force_permille"] > t["submit_force_permille"]:
+        out.append(("vassalage_force", "threat_force_permille %d is above submit_force_permille %d" %
+                    (t["threat_force_permille"], t["submit_force_permille"])))
+    return out
+
+
+# ---------------------------------------------------------------------------
+# FA-01a (generator 0.35.0, docs/specs/fa-01a-vassalage-followups.md r1, 3.1): three fields appended to
+# history.vassalage, in this order, each int(0, 1000) (no new data check). A root without them (a 0.34.0 root, before
+# the engineer's data) is read at 0.35.0 with the shipped values of 3.1 filled in, recorded in FALLBACK_035_USED (the
+# C++ loader refuses such a root), so that the self-checks run on either root.
+# ---------------------------------------------------------------------------
+VASSALAGE_NEW_035 = (("rebel_defiant_permille", 0, 1000, 300), ("call_resent_years", 0, 1000, 100),
+                     ("release_reason_years", 0, 1000, 100))
+VASSALAGE_SCHEMA_035 = VASSALAGE_SCHEMA_034 + tuple((n, INT) for n, _l, _h, _v in VASSALAGE_NEW_035)
+KINDS_035 = dict(KINDS_034)
+KINDS_035["history"] = ("history", dict(KINDS_034["history"][1], vassalage=VASSALAGE_SCHEMA_035))
+FALLBACK_035_USED = set()
+# ---------------------------------------------------------------------------
+# FA-02 (generator 0.36.0, docs/specs/fa-02-faiths.md r2, 10.2): thirteen fields appended to history.pantheon after
+# cult_return_years, in this order, each optional (absent = its code default, which the loader writes into the record,
+# so the content hash sees it); temper_convert_permille is a temper record. No new data check here (pantheon_hidden is
+# the FA-02 reference's). Occasion row 15 and the report rows of 129 to 131 are data of existing shapes.
+# ---------------------------------------------------------------------------
+PANTHEON_NEW_036 = (("spread_step_max", 1), ("vassal_faith", 0), ("overlord_faith_permille", 1000),
+                    ("convert_permille", 0), ("convert_regard", 0), ("convert_margin", 0), ("convert_min_years", 0),
+                    ("temper_convert_permille", {t: 1000 for t in TEMPERS_027}), ("forsake_points", 0),
+                    ("hidden_permille", 0), ("hidden_towns_max", 0), ("uncover_permille", 0), ("uncover_min_years", 50))
+KINDS_036 = dict(KINDS_035)
+KINDS_036["history"] = ("history", dict(KINDS_035["history"][1], pantheon=KINDS_035["history"][1]["pantheon"] + tuple(
+    (n, REC(tuple((t, INT) for t in TEMPERS_027)) if isinstance(v, dict) else INT) for n, v in PANTHEON_NEW_036)))
+# ---------------------------------------------------------------------------
+# FA-03 (generator 0.37.0, docs/specs/fa-03-guilds.md r1, 10.2 to 10.4): the required kind `guild` (directory guilds,
+# one file per guild, fields in 10.2's order), the culture field naming.guild_forms (optional: a record of the six
+# guild keys, each an optional list of 0 to 9 forms, absent = []; lead ruling L-G5 accepts 0 to 9), appended after
+# artifact_forms, and the fixed id history.guilds (10.4, every field required, drive_motive_permille a record of
+# just, dark and war). A root read at an earlier version is read without these items (strip_037).
+# ---------------------------------------------------------------------------
+GUILD_KEYS_037 = ("company", "college", "warband", "coven", "thieves", "assassins")
+GUILD_037 = (("order", INT), ("title", STR), ("noun", STR), ("side", STR), ("work", STR), ("hidden", INT),
+             ("founders", ARR(STR)), ("founder_ages", STR), ("min_kind", INT), ("open_permille", INT),
+             ("late_permille", INT), ("forms", ARR(STR)), ("emblems", ARR(STR)), ("house_forms", ARR(STR)))
+GUILDS_SCHEMA_037 = tuple((n, INT) for n in (
+    "enabled", "found_permille", "founder_skill_min", "founder_battles_min", "founder_slain_min", "grow_permille",
+    "realm_chapters_max", "reopen_years", "spread_permille", "spread_step_max", "word_permille", "word_years",
+    "drive_permille")) + (("drive_motive_permille", REC((("just", INT), ("dark", INT), ("war", INT)))),
+                          ("return_years", INT))
+GUILD_FORMS_037 = REC(tuple((k, ARR(STR)) for k in GUILD_KEYS_037))
+KINDS_037 = dict(KINDS_036)
+KINDS_037["guild"] = ("guilds", GUILD_037)
+KINDS_037["culture"] = ("cultures", (("race", STR), ("name", STR), ("naming", REC(
+    KINDS_036["culture"][1][2][1][1] + (("guild_forms", GUILD_FORMS_037),)))))
+KINDS_037["history"] = ("history", dict(KINDS_036["history"][1], guilds=GUILDS_SCHEMA_037))
+_STRIPPED_037 = {}
+
+
+def is_037_root(root):
+    return os.path.exists(os.path.join(root, "history", "guilds.toml"))
+
+
+def strip_037(root):
+    """A 0.37.0 root without its 0.37.0 items (the guilds directory, history/guilds.toml, the culture tables
+    naming.guild_forms and the history.report rows of kinds 132 to 135), which an earlier version's reader refuses; a
+    copy in the system temp directory, cached per root. An older root is returned as is."""
+    import atexit
+    import shutil
+    import tempfile
+    if not is_037_root(root):
+        return root
+    key = os.path.abspath(root)
+    if key not in _STRIPPED_037:
+        tmp = tempfile.mkdtemp(prefix="fa03-root-")
+        atexit.register(shutil.rmtree, tmp, True)
+        shutil.copytree(root, tmp, dirs_exist_ok=True)
+        shutil.rmtree(os.path.join(tmp, "guilds"), True)
+        os.remove(os.path.join(tmp, "history", "guilds.toml"))
+        cdir = os.path.join(tmp, "cultures")
+        for fn in sorted(os.listdir(cdir)) if os.path.isdir(cdir) else ():
+            fp = os.path.join(cdir, fn)
+            with open(fp, encoding="utf-8") as f:
+                lines = f.read().split("\n")
+            out, skip = [], False
+            for x in lines:
+                if re.match(r"^\s*\[.*\.naming\.guild_forms\]\s*$", x):
+                    skip = True
+                    continue
+                if skip and re.match(r"^\s*\[", x):
+                    skip = False
+                if skip or re.match(r"^\s*guild_forms\s*=", x):
+                    continue
+                out.append(x)
+            with open(fp, "w", encoding="utf-8", newline="\n") as f:
+                f.write("\n".join(out))
+        fp = os.path.join(tmp, "history", "report.toml")
+        if os.path.exists(fp):
+            with open(fp, encoding="utf-8") as f:
+                txt = f.read()
+            txt = strip_report_rows(txt, ("guild_founded", "chapter_opened", "guild_driven_out", "guild_house_moved"))
+            with open(fp, "w", encoding="utf-8", newline="\n") as f:
+                f.write(txt)
+        _STRIPPED_037[key] = tmp
+    return _STRIPPED_037[key]
+
+
+def strip_report_rows(txt, keys):
+    """history/report.toml without the event rows (one inline table a line) of the given kinds."""
+    pat = re.compile(r'kind\s*=\s*"(%s)"' % "|".join(keys))
+    return "\n".join(x for x in txt.split("\n") if not pat.search(x))
+
+
+def guild_forms_default_037(nm):
+    """10.3 (L-G5): naming.guild_forms with every key present (absent = []), as the C++ loader writes it."""
+    g = nm.get("guild_forms", {}) if isinstance(nm, dict) else {}
+    return {k: list(g.get(k, [])) for k in GUILD_KEYS_037}
+
+
+# ---------------------------------------------------------------------------
+# FA-03a (generator 0.38.0, docs/specs/fa-03a-guild-followups.md r1, 3.1, 3.2): history.guilds loses drive_permille
+# and gains five optional fields after return_years (absent = 0, written into the record by the loader); the kind
+# guild gains the optional list `occasions` (absent = []) after house_forms. The data checks guild_occasion and
+# guild_form_emblem are fa_03_guilds_reference's (vectors `data_checks`). A 0.38.0 root read at 0.37.0 is read with
+# 0.37.0's items (strip_038: the five fields and `occasions` removed, drive_permille 2, the 0.37.0 shipped value).
+# ---------------------------------------------------------------------------
+GUILDS_NEW_038 = ("drive_ppm", "record_span_permille", "record_margin_years", "occasion_years", "return_permille")
+GUILD_038 = GUILD_037 + (("occasions", ARR(STR)),)
+GUILDS_SCHEMA_038 = tuple(x for x in GUILDS_SCHEMA_037 if x[0] != "drive_permille") + \
+    tuple((n, INT) for n in GUILDS_NEW_038)
+KINDS_038 = dict(KINDS_037)
+KINDS_038["guild"] = ("guilds", GUILD_038)
+KINDS_038["history"] = ("history", dict(KINDS_037["history"][1], guilds=GUILDS_SCHEMA_038))
+_STRIPPED_038 = {}
+
+
+def is_038_root(root):
+    fp = os.path.join(root, "history", "guilds.toml")
+    if not os.path.exists(fp):
+        return False
+    with open(fp, encoding="utf-8") as f:
+        return re.search(r"^\s*drive_permille\s*=", f.read(), re.M) is None
+
+
+def strip_038(root):
+    """A 0.38.0 root with 0.37.0's guild items (a copy in the system temp directory, cached per root); an older root
+    is returned as is."""
+    import atexit
+    import shutil
+    import tempfile
+    if not is_038_root(root):
+        return root
+    key = os.path.abspath(root)
+    if key not in _STRIPPED_038:
+        tmp = tempfile.mkdtemp(prefix="fa03a-root-")
+        atexit.register(shutil.rmtree, tmp, True)
+        shutil.copytree(root, tmp, dirs_exist_ok=True)
+        fp = os.path.join(tmp, "history", "guilds.toml")
+        with open(fp, encoding="utf-8") as f:
+            lines = [x for x in f.read().split("\n")
+                     if not re.match(r"^\s*(%s)\s*=" % "|".join(GUILDS_NEW_038), x)]
+        out = []
+        for x in lines:
+            out.append(x)
+            if re.match(r"^\s*word_years\s*=", x):
+                out.append("drive_permille = 2")
+        with open(fp, "w", encoding="utf-8", newline="\n") as f:
+            f.write("\n".join(out))
+        gdir = os.path.join(tmp, "guilds")
+        for fn in sorted(os.listdir(gdir)) if os.path.isdir(gdir) else ():
+            gp = os.path.join(gdir, fn)
+            with open(gp, encoding="utf-8") as f:
+                txt = f.read()
+            with open(gp, "w", encoding="utf-8", newline="\n") as f:
+                f.write(re.sub(r"(?ms)^\s*occasions\s*=\s*\[.*?\]\s*\n", "", txt))
+        _STRIPPED_038[key] = tmp
+    return _STRIPPED_038[key]
+
+
+CURRENT = "0.38.0"   # FA-03a: the data version of the current generator (and this module's command default)
+
+
+def content_hash_038(root):
+    """The content hash of a 0.38.0 root, whatever version the module serves (restored afterwards)."""
+    old = DATA_VERSION
+    use_version("0.38.0")
+    try:
+        return content_hash(root)
+    finally:
+        use_version(old)
+
+
+def content_hash_037(root):
+    """The content hash of a 0.37.0 root, whatever version the module serves (restored afterwards)."""
+    old = DATA_VERSION
+    use_version("0.37.0")
+    try:
+        return content_hash(root)
+    finally:
+        use_version(old)
+
+
+def content_hash_036(root):
+    """The content hash of a 0.36.0 root, whatever version the module serves (restored afterwards)."""
+    old = DATA_VERSION
+    use_version("0.36.0")
+    try:
+        return content_hash(root)
+    finally:
+        use_version(old)
+
+
+
+def content_hash_035(root):
+    """The content hash of a 0.35.0 root, whatever version the module serves (restored afterwards)."""
+    old = DATA_VERSION
+    use_version("0.35.0")
+    try:
+        return content_hash(root)
+    finally:
+        use_version(old)
+
+
+def load_root_current(root, kinds=None):
+    """FA-01a 7.4 (validation F6): a data root read at the current generator's data version (CURRENT), whatever
+    version the module serves (restored afterwards). The units self-checks of P5-08 and P5-11 read game/data so."""
+    old = DATA_VERSION
+    use_version(CURRENT)
+    try:
+        return load_root(root, kinds=kinds) if kinds is not None else load_root(root)
+    finally:
+        use_version(old)
+
+
+def content_hash_034(root):
+    """The content hash of a 0.34.0 root, whatever version the module serves (restored afterwards)."""
+    old = DATA_VERSION
+    use_version("0.34.0")
+    try:
+        return content_hash(root)
+    finally:
+        use_version(old)
+
 def book_title_ok(s):
     """4.2 grammar book_title: ASCII letters, single spaces, ' and -, starting with an upper-case letter; at most
     48 bytes (string(48, book_title))."""
@@ -3890,9 +4774,51 @@ def pre_027(path, kind):
 # The data version this module serves: "0.18.0" (default, P3-09), "0.17.0"
 # (P3-08) or "0.16.0" (use_version), so that the references can still
 # reproduce the older worlds and goldens.
+# FA-02 17.4: what a later root's reading at an older version dropped (paths), for transparency
+LATER_PRUNED = set()
+# FA-02 17.4: the last commit whose game/data/history/report.toml is that version's (P5-07 r2 for 0.29.0, before P5-08)
+LATER_REPORT_COMMIT = {"0.29.0": "545b9b7"}
+
+
+def later_root(root):
+    """FA-02 17.4: True when the served version is before 0.34.0 and the root holds history/vassalage.toml (a root of
+    FA-01 or later)."""
+    return DATA_VERSION in VERSIONS and not at_least("0.34.0") and \
+        os.path.exists(os.path.join(root, "history", "vassalage.toml"))
+
+
+def _prune_rec(t, v, key):
+    if not isinstance(t, tuple) or not isinstance(v, (dict, list)):
+        return v
+    if t[0] == "rec" and isinstance(v, dict):
+        names = dict(t[1])
+        out = {}
+        for k, x in v.items():
+            if k in names:
+                out[k] = _prune_rec(names[k], x, key + "." + k)
+            else:
+                LATER_PRUNED.add(key + "." + k)
+        return out
+    if t[0] == "arr" and isinstance(v, list):
+        return [_prune_rec(t[1], x, key) for x in v]
+    return v
+
+
+def prune_later(schema, defs, kind):
+    out = {}
+    for did, table in defs.items():
+        if isinstance(schema, dict):
+            if did not in schema:
+                LATER_PRUNED.add(kind + "." + did)
+                continue
+            out[did] = _prune_rec(("rec", schema[did]), table, kind + "." + did)
+        else:
+            out[did] = _prune_rec(("rec", schema), table, kind + "." + did)
+    return out
+
 DATA_VERSION = None
 VERSIONS = ("0.16.0", "0.17.0", "0.18.0", "0.19.0", "0.20.0", "0.21.0", "0.22.0", "0.23.0", "0.24.0", "0.25.0",
-            "0.26.0", "0.27.0", "0.28.0", "0.29.0")
+            "0.26.0", "0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0")
 
 
 def at_least(v):
@@ -3902,8 +4828,26 @@ def at_least(v):
 
 def use_version(v):
     global DATA_VERSION, KINDS, SPEC_FILES, NEW_KINDS
-    NEW_KINDS = ("beast", "culture", "history", "monster", "race") if v in ("0.23.0", "0.24.0", "0.25.0", "0.26.0", "0.27.0", "0.28.0", "0.29.0") else ("culture", "history", "race")
-    if v == "0.29.0":   # P5-07: the 0.28.0 files with the listings of 4 and 8.2 filled in (load_root)
+    NEW_KINDS = ("beast", "culture", "history", "monster", "race") if v in ("0.23.0", "0.24.0", "0.25.0", "0.26.0", "0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0") else ("culture", "history", "race")
+    if v == "0.38.0":   # FA-03a 3.1, 3.2: history.guilds' new fields, the guild field occasions
+        KINDS, SPEC_FILES = KINDS_038, SPEC_FILES_027
+    elif v == "0.37.0":   # FA-03 10.2 to 10.4: kind guild, naming.guild_forms, history.guilds
+        KINDS, SPEC_FILES = KINDS_037, SPEC_FILES_027
+    elif v == "0.36.0":   # FA-02 10.2: thirteen optional fields appended to history.pantheon
+        KINDS, SPEC_FILES = KINDS_036, SPEC_FILES_027
+    elif v == "0.35.0":   # FA-01a 3.1: three fields appended to history.vassalage
+        KINDS, SPEC_FILES = KINDS_035, SPEC_FILES_027
+    elif v == "0.34.0":   # FA-01: history.vassalage and figures' blight fields (13.2, 13.3)
+        KINDS, SPEC_FILES = KINDS_034, SPEC_FILES_027
+    elif v == "0.33.0":   # P5-11b: the 0.32.0 files with the listing of 6.2 and 7 filled in (history_033)
+        KINDS, SPEC_FILES = KINDS_033, SPEC_FILES_027
+    elif v == "0.32.0":   # P5-11a: the 0.31.0 files with the listing of 6.1, 6.3, 9, 10.2 filled in (history_032)
+        KINDS, SPEC_FILES = KINDS_032, SPEC_FILES_027
+    elif v == "0.31.0":   # P5-11: the 0.30.0 files with the fixture listing of 4 and 8.2 filled in (load_root, history_031)
+        KINDS, SPEC_FILES = KINDS_031, SPEC_FILES_027
+    elif v == "0.30.0":   # P5-08: the 0.29.0 files with the listings of 4 and 8.2 filled in (load_root, history_030)
+        KINDS, SPEC_FILES = KINDS_030, SPEC_FILES_027
+    elif v == "0.29.0":   # P5-07: the 0.28.0 files with the listings of 4 and 8.2 filled in (load_root)
         KINDS, SPEC_FILES = KINDS_029, SPEC_FILES_027
     elif v == "0.28.0":
         KINDS, SPEC_FILES = KINDS_028, SPEC_FILES_027
@@ -4061,7 +5005,7 @@ def same_version(kind, a, b):
     """Whether two data versions have the same files of a kind (cultures did not change at 0.18.0)."""
     # P5-07 adds to the history and monster files only; a 0.28.0 directory is read at 0.29.0 with the listings filled in
     # (load_root), so 0.29.0 and 0.28.0 count as the same files of every kind
-    a, b = ("0.28.0" if x == "0.29.0" else x for x in (a, b))
+    a, b = ("0.28.0" if x in ("0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0") else x for x in (a, b))   # P5-08, P5-11 likewise
     if kind in ("race", "culture", "beast", "monster"):   # P5-04a changes the history files (and dragon's values)
         a, b = ("0.27.0" if x == "0.28.0" else x for x in (a, b))
     if kind == "culture":   # cultures did not change at 0.18.0 and 0.19.0 (0.20.0: the faerie lists)
@@ -4212,9 +5156,23 @@ def check_record(schema, table, key):
 def load_root(root, kinds=None, from_spec=False):
     """{kind: [(id, table)] ascending id} for the given kinds (all by default)."""
     kinds = sorted(kinds if kinds is not None else KINDS)
+    if DATA_VERSION == "0.37.0" and is_038_root(root):
+        root = strip_038(root)   # FA-03a: 0.37.0 reads a 0.38.0 root with 0.37.0's guild items
+    if DATA_VERSION not in ("0.37.0", "0.38.0") and is_037_root(root):
+        root = strip_037(root)   # FA-03 integration part 2: an earlier version reads a 0.37.0 root without its items
     content = {}
     for kind in kinds:
         files = read_kind_files(root, kind, from_spec)
+        if files is None and kind == "artifact" and DATA_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0"):
+            # P5-11 4.1: a root without game/data/artifacts is read with the test writer's fixture files of the spec's
+            # listing (FALLBACK_031_USED); a root with the directory is read as it is (also an empty one)
+            FALLBACK_031_USED.add(os.path.join(root, "artifacts"))
+            files = read_dir_files(os.path.join(ARTIFACTS_SPEC_DIR, "artifacts"), "artifacts")
+        if files is None and kind == "god" and DATA_VERSION in ("0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0"):
+            # P5-08 4.1: the nine shipped gods (the engineer writes game/data/gods and both fixture roots); a root
+            # without the directory is read with the spec's listing (FALLBACK_030_USED)
+            FALLBACK_030_USED.add(os.path.join(root, "gods"))
+            files = [(k + ".toml", god_toml_030(k)) for k in sorted(GODS_030, key=lambda x: x.encode())]
         if files is None:
             raise DataError("%s: the directory of kind '%s' is missing" % (root, kind))
         defs = {}
@@ -4228,6 +5186,17 @@ def load_root(root, kinds=None, from_spec=False):
                     raise DataError("duplicate id '%s.%s'" % (kind, did))
                 defs[did] = table
         schema = KINDS[kind][1]
+        if later_root(root):
+            # FA-02 17.4: a root of a later stage (it holds history/vassalage.toml, FA-01) read at a version before
+            # 0.34.0 (p5_07_h19_fixture.py reads game/data at 0.29.0): the ids and record keys the older listing does
+            # not know (the culture naming fields of P5-08 and P5-11, later history fields and ids) are dropped before
+            # the check, recorded in LATER_PRUNED; what the older listing knows is checked as before
+            defs = prune_later(schema, defs, kind)
+            if kind == "history" and DATA_VERSION in LATER_REPORT_COMMIT and "report" in defs:
+                # the templates of that version (later stages rewrote some): history.report from git
+                txt = subprocess.run(["git", "-C", REPO, "show", LATER_REPORT_COMMIT[DATA_VERSION] +
+                                      ":game/data/history/report.toml"], capture_output=True, check=True).stdout
+                defs["report"] = tomllib.loads(txt.decode("utf-8"))["history"]["report"]
         if (at_least("0.17.0") and kind == "worldgen" and SPEC_FALLBACK and "regions" in defs
                 and not any(k in defs["regions"] for k in REGIONS_017_VALUES)):
             # P1-06 r3 4: the two records are written into regions.toml by the
@@ -4237,16 +5206,45 @@ def load_root(root, kinds=None, from_spec=False):
         if DATA_VERSION == "0.16.0" and kind == "worldgen" and "regions" in defs:
             # 0.17.0 regions.toml on disk: the two r3 records are not 0.16.0 fields.
             defs["regions"] = {k: v for k, v in defs["regions"].items() if k not in REGIONS_017_VALUES}
-        if DATA_VERSION in ("0.28.0", "0.29.0") and kind == "history":
+        if DATA_VERSION in ("0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0") and kind == "history":
             # P5-04a: a root without the 0.28.0 fields (the 0.27.0 data on disk before integration) is read with the
             # shipped values of 14 filled in; recorded in FALLBACK_028_USED (the C++ loader refuses such a root)
             for did, new in NEW_FIELDS_028.items():
                 if did in defs and any(n not in defs[did] for n, _, _, _ in new):
                     FALLBACK_028_USED.add(os.path.join(root, "history", did))
                     defs[did] = dict(defs[did], **{n: v for n, _, _, v in new if n not in defs[did]})
-        if DATA_VERSION == "0.29.0" and kind == "history" and history_029(defs):
+        if DATA_VERSION in ("0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0") and kind == "history" and history_029(defs):
             FALLBACK_029_USED.add(os.path.join(root, "history"))
-        if DATA_VERSION == "0.29.0" and kind == "race":
+        if DATA_VERSION in ("0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0") and kind == "history" and history_030(defs):
+            FALLBACK_030_USED.add(os.path.join(root, "history"))
+        if DATA_VERSION in ("0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0") and kind == "culture" and culture_030(defs):
+            FALLBACK_030_USED.add(os.path.join(root, "cultures"))
+        if DATA_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0") and kind == "history" and history_031(defs):
+            FALLBACK_031_USED.add(os.path.join(root, "history"))
+        if DATA_VERSION in ("0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0") and kind == "history" and history_032(defs):
+            FALLBACK_032_USED.add(os.path.join(root, "history"))
+        if DATA_VERSION in ("0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0") and kind == "history" and history_033(defs):
+            FALLBACK_033_USED.add(os.path.join(root, "history"))
+        if DATA_VERSION in ("0.35.0", "0.36.0", "0.37.0", "0.38.0") and kind == "history" and isinstance(defs.get("vassalage"), dict) and \
+                any(n not in defs["vassalage"] for n, _l, _h, _v in VASSALAGE_NEW_035):
+            FALLBACK_035_USED.add(os.path.join(root, "history", "vassalage"))
+            defs["vassalage"] = dict(defs["vassalage"], **{n: v for n, _l, _h, v in VASSALAGE_NEW_035
+                                                           if n not in defs["vassalage"]})
+        if DATA_VERSION in ("0.36.0", "0.37.0", "0.38.0") and kind == "history" and isinstance(defs.get("pantheon"), dict):
+            # FA-02 10.2: an absent optional field is its code default (the loader adds it to the record)
+            defs["pantheon"] = dict(defs["pantheon"], **{n: copy.deepcopy(v) for n, v in PANTHEON_NEW_036
+                                                         if n not in defs["pantheon"]})
+        if DATA_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0") and kind == "history" and "artifacts" in defs:
+            # r4 4.4a: an occasion's god_camp is optional, absent = any (the loader's default value)
+            a = defs["artifacts"]
+            if isinstance(a, dict) and isinstance(a.get("occasions"), list):
+                defs["artifacts"] = dict(a, occasions=[dict(o, god_camp=o.get("god_camp", "any"))
+                                                       if isinstance(o, dict) else o for o in a["occasions"]])
+        if DATA_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0") and kind == "culture" and culture_031(defs):
+            FALLBACK_031_USED.add(os.path.join(root, "cultures"))
+        if DATA_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0") and kind == "god" and god_031(defs):
+            FALLBACK_031_USED.add(os.path.join(root, "gods"))
+        if DATA_VERSION in ("0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0") and kind == "race":
             # r2 4.5: delving_permille is optional (absent counts 0). The shipped root before the engineer's data
             # (no deep_years in its monsters.toml) is read with 4.5's shipped values; the fixture roots leave it out (0)
             shipped = os.path.normpath(os.path.abspath(root)).endswith(os.path.join("game", "data")) and \
@@ -4257,10 +5255,24 @@ def load_root(root, kinds=None, from_spec=False):
                     if shipped and v:
                         FALLBACK_029_USED.add(os.path.join(root, "races", did))
                     defs[did] = dict(defs[did], delving_permille=v)
-        if DATA_VERSION == "0.29.0" and kind == "monster" and not any(k in defs for k in DEEP_IDS_029) and defs:
+        if DATA_VERSION in ("0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0") and kind == "monster" and not any(k in defs for k in DEEP_IDS_029) and defs:
             FALLBACK_029_USED.add(os.path.join(root, "monsters"))
             for k in DEEP_IDS_029:
                 defs[k] = copy.deepcopy(DEEP_KINDS_029[k])
+        if DATA_VERSION == "0.38.0" and kind == "history" and isinstance(defs.get("guilds"), dict):
+            # FA-03a 3.1: an absent optional field is 0 (the loader adds it to the record)
+            defs["guilds"] = dict(defs["guilds"], **{n: 0 for n in GUILDS_NEW_038 if n not in defs["guilds"]})
+        if DATA_VERSION == "0.38.0" and kind == "guild":
+            # FA-03a 3.2: occasions is optional, absent = []
+            for did in list(defs):
+                if isinstance(defs[did], dict) and "occasions" not in defs[did]:
+                    defs[did] = dict(defs[did], occasions=[])
+        if DATA_VERSION in ("0.37.0", "0.38.0") and kind == "culture":
+            # FA-03 10.3: naming.guild_forms is optional, each key optional (the loader writes the defaults)
+            for did in list(defs):
+                nm = defs[did].get("naming")
+                if isinstance(nm, dict):
+                    defs[did] = dict(defs[did], naming=dict(nm, guild_forms=guild_forms_default_037(nm)))
         for did, table in defs.items():
             if isinstance(schema, dict):
                 if did not in schema:
@@ -5067,6 +6079,8 @@ def main(argv):
         i = args.index("--version")
         use_version(args[i + 1])
         del args[i:i + 2]
+    else:
+        use_version(CURRENT)   # FA-01a 7.3: the command's default is the current generator's (the module's is 0.27.0)
     if not args:
         print(__doc__)
         return 2

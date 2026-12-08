@@ -135,6 +135,8 @@ public:
         conseq_ = ids({"capital_moved", "refugees_settled", "civ_conquered"});
         claims_ = ids({"claim", "claim_settlements"});
         spread_ = ids({"plague_spread"});
+        corrupted_ = ids({"artifact_corrupted"});
+        butcher_ = ids({"bearer_corrupted"});   // FA-01 10 F7 (b)
         quiet_ = ids({"quiet_stretch"});
         const auto* decl = cat.find("war_declared");
         const auto* search = cat.find("search_abandoned");
@@ -239,8 +241,24 @@ public:
                     if (falls_.count(kind(y)) != 0U && shown.count(y) == 0U) bad.push_back(ex + "its sack is not shown");
                 }
             }
-            if (claims_.count(k) != 0U || spread_.count(k) != 0U) bad.push_back(ex + "a claim or plague_spread");
-            if (battles_.count(k) != 0U && (!d || last_battle(*d) != x) && !renaming_cause(x, shown)) {
+            // FA-01 10 F2: a claim that is the deed event of a shown 117 is that 117's companion
+            const auto deed_claim = [&]() {
+                for (const std::int64_t y : view_.event(x)->causes) {
+                    if (corrupted_.count(kind(y)) != 0U && shown.count(y) != 0U) return true;
+                }
+                return false;
+            };
+            if ((claims_.count(k) != 0U && !deed_claim()) || spread_.count(k) != 0U) {
+                bad.push_back(ex + "a claim or plague_spread");
+            }
+            // FA-01 10 F7 (b): a battle citing a bearer_corrupted is a summary candidate in its own right
+            const auto butchers = [&]() {
+                for (const std::int64_t y : view_.event(x)->causes) {
+                    if (butcher_.count(kind(y)) != 0U) return true;
+                }
+                return false;
+            };
+            if (battles_.count(k) != 0U && (!d || last_battle(*d) != x) && !renaming_cause(x, shown) && !butchers()) {
                 bad.push_back(ex + "not its war's last battle");   // r21 26.5 item 1: or a shown renaming's cause
             }
         }
@@ -264,7 +282,8 @@ private:
         return std::move(rows).value();
     }
     worldgen::history::HistoryView view_;
-    std::set<std::int64_t> W_, EW_, battles_, renamed_, falls_, conseq_, claims_, spread_, quiet_, excluded_;
+    std::set<std::int64_t> W_, EW_, battles_, renamed_, falls_, conseq_, claims_, spread_, quiet_, excluded_,
+        corrupted_, butcher_;
     std::map<std::int64_t, std::int64_t> rows_, ended_by_, war_, last_battle_;
     std::map<std::int64_t, std::vector<std::int64_t>> kids_;
 };
@@ -324,7 +343,12 @@ inline std::vector<std::string> civ_common(const std::string& text, bool full) {
     bool skip = false;
     for (const std::string& l : block(text, "[civilizations]")) {
         if (!l.empty() && l[0] == 'c') flush();
-        if (l.rfind(full ? "  relations:" : "  adversaries:", 0) == 0 || (no_rulers && l.rfind("  rulers: ", 0) == 0)) {
+        // P5-08 10 item 4 and 12 item 2 (format v11): the realm's `gods:`, `faith:` and `deep:` lines are at both
+        // levels, but not at summary when the world has more than SUMMARY_LINES_CIVS civilizations (as `rulers:`)
+        const bool big_only_full = no_rulers && (l.rfind("  rulers: ", 0) == 0 || l.rfind("  gods: ", 0) == 0 ||
+                                                 l.rfind("  faith: ", 0) == 0 || l.rfind("  deep: ", 0) == 0 ||
+                                                 l.rfind("  artifacts: ", 0) == 0);   // P5-11 10 item 3: under the same rule
+        if (l.rfind(full ? "  relations:" : "  adversaries:", 0) == 0 || big_only_full) {
             skip = true;
             continue;
         }
@@ -503,10 +527,10 @@ inline void check_invariants(const db::WorldReader& r, const std::string& summar
     // P5-02 12.4, 12.5 (v4): [monsters] and [sites] after [present]; P5-03 17.2 (v5): [peoples] after [sites]
     const std::vector<std::string> heads_s = {"[settings]", "[ages]",     "[chronicle]", "[civilizations]",
                                               "[present]",  "[monsters]", "[sites]",     "[peoples]", "[alliances]",
-                                              "[figures]", "[stats]"};   // P5-04 10.2, P5-06 10.2
+                                              "[vassalage]", "[figures]", "[pantheon]", "[faiths]", "[guilds]", "[artifacts]", "[stats]"};   // P5-04 10.2; FA-01 16.1, P5-06 10.2
     const std::vector<std::string> heads_f = {"[settings]", "[ages]",    "[phases]", "[chronicle]", "[civilizations]",
                                               "[present]",  "[monsters]", "[sites]",  "[peoples]", "[alliances]",
-                                              "[figures]", "[stats]"};
+                                              "[vassalage]", "[figures]", "[pantheon]", "[faiths]", "[guilds]", "[artifacts]", "[stats]"};
     for (const std::string* text : {&summary, &full}) {
         const bool is_full = text == &full;
         CAPTURE(is_full);
@@ -519,7 +543,7 @@ inline void check_invariants(const db::WorldReader& r, const std::string& summar
         const std::vector<std::string> lines = lines_of(*text);
         REQUIRE(lines.size() >= 2U);
         // r19 25.1: the header is v2 (tested on the text: the spec names no library constant for it)
-        CHECK(lines[0] == "# worldgen history v10");   // P5-02 12.1; P5-03 17.1; P5-03a 9.1
+        CHECK(lines[0] == "# worldgen history v19");   // P5-02 12.1; P5-03 17.1; P5-03a 9.1
         CHECK(lines[1] == (is_full ? "level = full" : "level = summary"));
         std::vector<std::string> got_heads;
         for (const std::string& l : lines) {
@@ -549,6 +573,9 @@ inline void check_invariants(const db::WorldReader& r, const std::string& summar
     }
     std::vector<std::int64_t> all;
     for (std::int64_t i = 1; i <= events; ++i) all.push_back(i);
+    // FA-03a 4.3: the end chapters (133 `how` 4) of one guild and year are one line at the first of them, whatever
+    // their realms, so a later id can come before an earlier one: every event exactly once, not in id order
+    std::sort(ids_f.begin(), ids_f.end());
     CHECK(ids_f == all);
     CHECK(contains_line(chron_f, "threshold = 0"));
     CHECK(contains_line(chron_f, "shown = " + std::to_string(events)));

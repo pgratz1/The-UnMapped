@@ -357,6 +357,9 @@ class History:
             has_fig = conn.execute("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND "
                                    "name = 'figure'").fetchone()[0] == 1
             t["figure"] = prr.pk_rows(conn, "figure")[1] if has_fig else []   # schema 12 (P5-06 9.1)
+            has_art = conn.execute("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND "
+                                   "name = 'artifact_holding'").fetchone()[0] == 1
+            t["artifact_holding"] = prr.pk_rows(conn, "artifact_holding")[1] if has_art else []   # schema 15 (P5-11 9)
         finally:
             conn.close()
         self.E = int(self.meta["history_end_year"])
@@ -394,6 +397,11 @@ class History:
         self.sites = t["site"]             # id, name, kind, region, x, y, settlement, founder, monster, oy, oe, ey, ee, ending
         self.monsters = t["monster"]       # id, name, kind, lair_site, born, born_event, died, death_event, slain_by, status, hoard
         self.beast_rows = t["beast_population"]
+        # P5-11 9 (schema 15): artifact, seq, from_year, to_year, state, holder_type, holder, region, settlement, site,
+        # x, y, event, until_event, in (artifact, seq) order
+        self.holdings = {}
+        for r in t["artifact_holding"]:
+            self.holdings.setdefault(r[0], []).append(r)
         self.race_relation = t.get("race_relation", [])      # race_a, race_b, year, disposition, band
         self.settlement_race = t.get("settlement_race", [])  # settlement, race, year, share, standing
         # P5-06 9.1 (schema 12): id, name, epithet, role, race, culture, civ, born, office_from, start_event, died,
@@ -514,6 +522,30 @@ class History:
             if x[2] == 1 and x[8] == mid and x[9] <= y and (x[11] is None or y < x[11]):
                 lair, region = x[0], x[3]
         return (mid, m[2], 1 if alive else 0, 1 if (alive and awake) else 0, lair, region)
+
+    def artifact_at(self, a, y):
+        """P5-11 11.1 ArtifactPlace as (state, holder_type, holder, region, settlement, site, x, y, since, event): the
+        last holding with from_year <= y (state 0 and all zero before the making); state 3 takes the place of the
+        monster's lair at y (monster_at), states 1 and 2 have no place, 4 to 6 the holding's own."""
+        at = None
+        for r in self.holdings.get(a, []):
+            if r[2] <= y:
+                at = r
+        if at is None:
+            return (0,) * 10
+        state, region, settlement, site, x, yy = at[4], 0, 0, 0, 0, 0
+        if state == 3:
+            lair = self.monster_at(at[6], y)[4]
+            if lair:
+                st = [z for z in self.sites if z[0] == lair][0]
+                region, settlement, site, x, yy = st[3], st[6], st[0], st[4], st[5]
+        elif state >= 4:
+            region, settlement, site, x, yy = at[7], at[8], at[9], at[10], at[11]
+        return (state, at[5], at[6], region, settlement, site, x, yy, at[2], at[12])
+
+    def artifacts_placed(self, y):
+        """Ascending ids of the artifacts in state 3 to 6 at y."""
+        return [a for a in sorted(self.holdings) if self.artifact_at(a, y)[0] >= 3]
 
     def beast_count(self, region, beast, y):
         best = 0
@@ -724,6 +756,21 @@ def year_dump(h, y):
             f = h.ruler_at(c, y)
             if f:
                 out.append("ruler %d %d" % (c, f))
+    # FA-01 16.2 (after every earlier line of D(Y), as T1 and F1): `vassal <v> <o> <since>` per vassal row in force,
+    # ascending by vassal; no such row exists before 0.34.0
+    for r in sorted((r for r in h.relations if r[4] == "vassal" and r[5] <= y and (r[6] is None or y < r[6])),
+                    key=lambda r: (r[1], r[3], r[5])):
+        out.append("vassal %d %d %d" % (r[1], r[3], r[5]))
+    # FA-02 13.2 (after every earlier line of D(Y)): `hidden <k> <u> <since>` per hidden_in row in force, ascending
+    # (k, u); no such row exists before 0.36.0
+    for r in sorted((r for r in h.relations if r[4] == "hidden_in" and r[5] <= y and (r[6] is None or y < r[6])),
+                    key=lambda r: (r[1], r[3], r[5])):
+        out.append("hidden %d %d %d" % (r[1], r[3], r[5]))
+    # FA-03 13.2 (after every earlier line of D(Y)): `chapter <g> <u> <since>` per chapter row in force, ascending
+    # (g, u); no such row exists before 0.37.0
+    for r in sorted((r for r in h.relations if r[4] == "chapter" and r[5] <= y and (r[6] is None or y < r[6])),
+                    key=lambda r: (r[1], r[3], r[5])):
+        out.append("chapter %d %d %d" % (r[1], r[3], r[5]))
     return ("\n".join(out) + "\n").encode("ascii")
 
 
@@ -943,8 +990,10 @@ class Base:
         self.half = [tuple((ch * 8) // 16 for ch in unbordered[i]) if self.kind[i] == 2 else BLACK
                      for i in range(n)]
 
-    def pixel(self, i, fill, holders):
-        """The colour of cell i at scale 1 (P4-01 5.6; with P4-03 8.2 unless --rules p4-01)."""
+    def pixel(self, i, fill, holders, overlords=None):
+        """The colour of cell i at scale 1 (P4-01 5.6; with P4-03 8.2 unless --rules p4-01). FA-01 16.4:
+        overlords maps a civilization to its overlord at the year (a dict; absent = none); two sides held by a
+        vassal and its overlord count as one holder, so their border is the dimmed fill, not black."""
         v = self.v[i]
         if v:
             if v < len(fill) and fill[v] is not None:
@@ -953,24 +1002,31 @@ class Base:
         if p403() and self.kind[i] == 2 and holders:
             def hold(r):
                 return holders[r] if r < len(holders) else 0
+            def joined(a, b):
+                if a == b:
+                    return True
+                if a == 0 or b == 0 or not overlords:
+                    return False
+                return overlords.get(a, 0) == b or overlords.get(b, 0) == a
             r = self.region[i]
             c = hold(r)
             others = [o for o in (self.east[i], self.south[i]) if o]
-            if c != 0 and all(hold(o) == c for o in others) and r < len(fill) and fill[r] is not None:
+            if c != 0 and all(joined(c, hold(o)) for o in others) and r < len(fill) and fill[r] is not None:
                 return shade(dim(fill[r]), self.factor[i])
             if p403a() and c == 0 and all(hold(o) == 0 for o in others):
                 return self.half[i]   # r4 rule 3: both sides free
         return self.B[i]
 
-    def render(self, fill, holders=(), scale=1):
+    def render(self, fill, holders=(), scale=1, overlords=None):
         """fill: list indexed by region id of an (r, g, b) or None; holders: list indexed by region id of
-        the holding civilization (0 free), may be empty (no inner border drawn)."""
+        the holding civilization (0 free), may be empty (no inner border drawn); overlords: FA-01 16.4, a dict
+        vassal -> overlord at the year (territory_overlords), None or empty for none."""
         w, h = self.w, self.h
         out = bytearray(3 * w * h * scale * scale)
         for y in range(h):
             for x in range(w):
                 i = y * w + x
-                c = self.pixel(i, fill, holders)
+                c = self.pixel(i, fill, holders, overlords)
                 for dy in range(scale):
                     row = (y * scale + dy) * w * scale
                     for dx in range(scale):
@@ -1013,9 +1069,17 @@ def territory_holders(h, y):
     return out
 
 
+def territory_overlords(h, y):
+    """FA-01 16.4 (written from the spec, not the implementation): the overlord of each vassal in a `vassal`
+    relation row in force at y (since <= y < until), as a dict vassal -> overlord; empty before 0.34.0."""
+    return {r[1]: r[3] for r in h.relations if r[4] == "vassal" and r[5] <= y and (r[6] is None or y < r[6])}
+
+
 def territory_image(h, base, colours, y):
-    """The territory image at scale 1 as worldgen-cli render --composite territory --year y draws it."""
-    return base.render(territory_fill(h, colours, y), territory_holders(h, y) if p403() else ())
+    """The territory image at scale 1 as worldgen-cli render --composite territory --year y draws it (FA-01
+    16.4: with the vassal and overlord borders dimmed)."""
+    return base.render(territory_fill(h, colours, y), territory_holders(h, y) if p403() else (),
+                       overlords=territory_overlords(h, y) if p403() else None)
 
 
 # ---------------------------------------------------------------------------
@@ -1147,7 +1211,7 @@ def fixture_ddl():
 def fixture_meta(meta):
     """READINGS F5: a 0.27.0 fixture is the 0.26.0 one with meta generator_version 0.27.0 and schema_version 12."""
     if r7():
-        meta = dict(meta, generator_version=prr.GENERATOR_VERSION, schema_version="13" if prr.V10 else "12")
+        meta = dict(meta, generator_version=prr.GENERATOR_VERSION, schema_version="18" if prr.V18 else "17" if prr.V17 else "16" if prr.V15 else "15" if prr.V12 else "14" if prr.V11 else "13" if prr.V10 else "12")
     return meta
 
 

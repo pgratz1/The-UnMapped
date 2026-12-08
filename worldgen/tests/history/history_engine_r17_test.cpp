@@ -119,7 +119,19 @@ std::vector<std::string> render_all(const std::string& file, const std::vector<E
                    std::to_string(ev.vals[v].second) + ");";
         }
         // a caused kind needs a cause: the world's first event
-        if (!ev.kind.empty() && caused.at(ev.kind) == 1) sql += "INSERT INTO event_cause VALUES (" + e + ", 1);";
+        // FA-01 15.2 V11: a kind 40 cites a peace or war_won (the world's first); other caused kinds the first event
+        std::int64_t cause = 1;
+        if (ev.kind == "settlements_ceded") {
+            cause = 0;
+            for (const auto& row : rows_of(base, "event")) {
+                const std::int64_t rk = row.at(3).integer;
+                if (cause == 0 && (rk == by_key.at("peace") || rk == by_key.at("war_won"))) cause = row.at(0).integer;
+            }
+            REQUIRE(cause != 0);
+        }
+        if (!ev.kind.empty() && caused.at(ev.kind) == 1) {
+            sql += "INSERT INTO event_cause VALUES (" + e + ", " + std::to_string(cause) + ");";
+        }
         ids.push_back(eid);
     }
     const std::string path = dir.file(file);
@@ -247,9 +259,10 @@ TEST_CASE("P3-04 r17 21.2, 21.3 item 3: the shipped entries and template_problem
     REQUIRE(k39 != nullptr);
     REQUIRE(k40 != nullptr);
     CHECK(k39->salience == 35);
-    CHECK(k39->templ == "{claimant} laid claim to {settlement:all} of {holder} in {@region}.");
+    CHECK(k39->templ == "{@causes:artifact_corrupted=a dark gift|Goaded by |, }{claimant} laid claim to {settlement:all} of {holder} in {@region}.");
     CHECK(k40->salience == 55);
-    CHECK(k40->templ == "{from} gave up {settlement:all} in {@region} to {to}.");
+    // FA-01a 3.3: the cause clause of a refused summons or a submission (game/data/history/report.toml)
+    CHECK(k40->templ == "{@causes:vassal_refused=For refusing the summons,vassal_submitted=In bowing||, }{from} gave up {settlement:all} in {@region} to {to}.");
     for (const eng::KindDef* k : {k39, k40}) {
         CAPTURE(k->key);
         CHECK_FALSE(eng::template_problem(*k, k->templ).has_value());

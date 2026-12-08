@@ -894,7 +894,6 @@ void RelationsSubsystem::expulsions(StepContext& ctx) {
             continue;
         }
         const std::int64_t pop = s.population;
-        const std::int64_t region = s.region;
         const std::size_t count = place(id).entries.size();
         for (std::size_t i = 0; i < count; ++i) {
             const Place& p = place(id);
@@ -916,27 +915,92 @@ void RelationsSubsystem::expulsions(StepContext& ctx) {
                 !chance_pm(ctx.draw(expel_key_, word(id), word(e.race), 0), tuning_.expel_permille)) {
                 continue;
             }
-            const std::int64_t g = e.race;
-            const Pair* pr = pair_of(p.ruling, g);
+            const Pair* pr = pair_of(p.ruling, e.race);
             const std::int64_t turn = pr != nullptr ? pr->turn_event : 0;
-            EventSpec ev = point_event(ctx, "people_expelled", region, id);
-            ev.participants = {Participant{"settlement", EntityType::settlement, id},
-                               Participant{"civilization", EntityType::civilization, o},
-                               Participant{"race", EntityType::race, g}};
-            ev.values = {people, static_cast<std::int64_t>(e.standing), ctx.year() - e.since_year};  // P5-03a 5.3
-            ev.causes = causes_of({e.since_event, turn > e.since_event ? turn : 0});
-            const std::int64_t at = ctx.append(ev);
-            last_expulsion_[o] = ctx.year();
-            ctx.state().set_population(id, pop - people);
-            peoples_.note_reduction(id, at);
-            Place& w = place(id);
-            w.entries.erase(w.entries.begin() + static_cast<std::ptrdiff_t>(i));
-            fill_with(w, 0, 0);
-            displaced(ctx.state(), id, g, people, at);
-            ++stats_.expulsions;
+            (void)expel(ctx, id, i, people, {e.since_event, turn > e.since_event ? turn : 0}, 0);
             break;  // at most one a year
         }
     }
+}
+
+std::int64_t RelationsSubsystem::expel(StepContext& ctx, std::int64_t id, std::size_t i, std::int64_t people,
+                                       std::vector<std::int64_t> causes, std::int64_t turned) {
+    const Settlement& s = ctx.state().settlement(id);
+    const std::int64_t pop = s.population;
+    const std::int64_t region = s.region;
+    const std::int64_t o = place(id).owner;
+    const Entry e = place(id).entries[i];
+    const std::int64_t g = e.race;
+    EventSpec ev = point_event(ctx, "people_expelled", region, id);
+    ev.participants = {Participant{"settlement", EntityType::settlement, id},
+                       Participant{"civilization", EntityType::civilization, o},
+                       Participant{"race", EntityType::race, g}};
+    // P5-03a 5.3; P5-11b 6.1: turned.
+    ev.values = {people, static_cast<std::int64_t>(e.standing), ctx.year() - e.since_year, turned};
+    ev.causes = causes_of(std::move(causes));
+    const std::int64_t at = ctx.append(ev);
+    last_expulsion_[o] = ctx.year();
+    ctx.state().set_population(id, pop - people);
+    peoples_.note_reduction(id, at);
+    Place& w = place(id);
+    w.entries.erase(w.entries.begin() + static_cast<std::ptrdiff_t>(i));
+    fill_with(w, 0, 0);
+    displaced(ctx.state(), id, g, people, at);
+    ++stats_.expulsions;
+    return at;
+}
+
+// --- P5-11b 4.1 X: the dark deed's expulsion -------------------------------------------------------------
+
+std::optional<std::pair<std::int64_t, std::int64_t>> RelationsSubsystem::expel_target(const StepContext& ctx,
+                                                                                       std::int64_t c) const {
+    const State& state = ctx.state();
+    if (c < 1 || c > civ_count(state) || state.civ(c).ended_year) {
+        return std::nullopt;
+    }
+    if (const auto last = last_expulsion_.find(c);
+        last != last_expulsion_.end() && ctx.year() - last->second < tuning_.expel_gap_years) {
+        return std::nullopt;
+    }
+    std::optional<std::pair<std::int64_t, std::int64_t>> best;
+    std::int64_t best_people = 0;
+    const auto n = static_cast<std::int64_t>(places_.size());
+    for (std::int64_t id = 1; id <= n; ++id) {
+        const Settlement& s = state.settlement(id);
+        const Place& p = places_[static_cast<std::size_t>(id - 1)];
+        if (!standing_settlement(s) || !ctx.visible(s) || p.owner != c || s.owner_civ != c) {
+            continue;
+        }
+        for (const Entry& e : p.entries) {  // ascending race
+            if (e.race == p.ruling || static_cast<std::int64_t>(e.standing) > 1 || e.share > tuning_.expel_share_max) {
+                continue;
+            }
+            const std::int64_t people = floor_div(checked_mul(s.population, e.share), 1000);
+            if (people < tuning_.migrate_min) {
+                continue;
+            }
+            if (!best || people > best_people) {
+                best = std::pair<std::int64_t, std::int64_t>{id, e.race};
+                best_people = people;
+            }
+        }
+    }
+    return best;
+}
+
+std::int64_t RelationsSubsystem::deed_expel(StepContext& ctx, std::int64_t id, std::int64_t g, std::int64_t cause) {
+    const std::optional<std::pair<std::int64_t, std::int64_t>> target = expel_target(ctx, ctx.state().settlement(id).owner_civ);
+    if (!target || target->first != id || target->second != g) {
+        fail("history: relations: deed_expel: race " + db::format_i64(g) + " of settlement " + db::format_i64(id) +
+             " cannot be driven out");
+    }
+    const Place& p = place(id);
+    std::size_t i = 0;
+    while (i < p.entries.size() && p.entries[i].race != g) {
+        ++i;
+    }
+    const std::int64_t people = floor_div(checked_mul(ctx.state().settlement(id).population, p.entries[i].share), 1000);
+    return expel(ctx, id, i, people, {p.entries[i].since_event, cause}, 1);
 }
 
 // --- Dispositions (6.2) ----------------------------------------------------------------------------------

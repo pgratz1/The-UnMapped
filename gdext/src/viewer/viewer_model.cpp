@@ -800,6 +800,7 @@ const char* marker_type_word(MarkerType type) {
         case MarkerType::standing: return "standing";
         case MarkerType::site: return "site";
         case MarkerType::figure: return "figure";
+        case MarkerType::artifact: return "artifact";  // P5-11 11.1
     }
     return "";
 }
@@ -825,6 +826,12 @@ int settlement_pass(const worldgen::inspect::SettlementMarker& m) {
 // `figure` participant of its tower_founded event (the site's origin event).
 std::string site_marker_text(const HistoryState& history, const worldgen::inspect::SiteMarker& m) {
     using worldgen::history::EntityType;
+    if (m.kind >= 5 && m.kind <= 7) {  // P5-08 11.2 item 2: shrine, temple, sanctum
+        return history.faith_site_text(m.site);
+    }
+    if (m.kind == 8) {  // FA-03 13.4: a guild house
+        return history.guild_house_text(m.site);
+    }
     const worldgen::history::LoadedHistory& loaded = history.history();
     const worldgen::history::HistoryView& view = loaded.view;
     const std::string* name = view.name(EntityType::site, m.site);
@@ -861,6 +868,19 @@ std::string site_marker_text(const HistoryState& history, const worldgen::inspec
     return text;
 }
 
+// The fill of a site glyph (P5-04 11.3, P5-06 11.4, P5-08 11.1).
+worldgen::inspect::Rgb site_fill(std::uint8_t base) {
+    switch (base) {
+        case worldgen::inspect::GLYPH_TOWER: return worldgen::inspect::MARKER_TOWER;
+        case worldgen::inspect::GLYPH_SHRINE: return worldgen::inspect::MARKER_SHRINE;
+        case worldgen::inspect::GLYPH_TEMPLE: return worldgen::inspect::MARKER_TEMPLE;
+        case worldgen::inspect::GLYPH_SANCTUM: return worldgen::inspect::MARKER_SANCTUM;
+        case worldgen::inspect::GLYPH_GUILD_HOUSE: return worldgen::inspect::MARKER_GUILD_HOUSE;  // FA-03 13.4
+        default: break;
+    }
+    return worldgen::inspect::MARKER_MINE;
+}
+
 bool option_ref(worldgen::inspect::MarkerOptions& options, const godot::String& name, bool*& out) {
     if (name == "faded") {
         out = &options.faded;
@@ -870,6 +890,14 @@ bool option_ref(worldgen::inspect::MarkerOptions& options, const godot::String& 
         out = &options.passes;
     } else if (name == "sites" || name == "mines") {  // P5-04 11.3, P5-06 11.4: mines and towers
         out = &options.sites;
+    } else if (name == "shrines") {  // P5-08 11.1
+        out = &options.shrines;
+    } else if (name == "temples") {  // temples and sanctums
+        out = &options.temples;
+    } else if (name == "artifacts") {  // P5-11 11.2 item 1
+        out = &options.artifacts;
+    } else if (name == "guild_houses") {  // FA-03 13.4 (drawn only with "sites" on)
+        out = &options.guild_houses;
     } else {
         return false;
     }
@@ -983,6 +1011,10 @@ void ViewerModel::rebuild_marker_order() {
             marker_order_.push_back(MarkerRef{type, i});
         }
     }
+    // (7) P5-11 11.1: the artifacts, above everything else.
+    for (std::size_t i = 0; i < m.artifacts.size(); ++i) {
+        marker_order_.push_back(MarkerRef{MarkerType::artifact, i});
+    }
     markers_array_ = godot::Array();
     for (const MarkerRef& ref : marker_order_) {
         markers_array_.push_back(marker_dictionary(ref));
@@ -1011,14 +1043,29 @@ godot::Dictionary ViewerModel::marker_dictionary(const MarkerRef& ref) const {
         out["y"] = site.y;
         const std::uint8_t base = worldgen::inspect::site_glyph_base(site);
         out["glyph"] = to_godot(marker_glyph_name(worldgen::inspect::GlyphKey{base, false, false}));
-        out["fill"] = rgb_of(base == worldgen::inspect::GLYPH_TOWER ? worldgen::inspect::MARKER_TOWER
-                                                                    : worldgen::inspect::MARKER_MINE);
+        out["fill"] = rgb_of(site_fill(base));
         out["capital"] = false;
         out["small"] = true;  // a minor mark, hidden with the hamlets when zoomed out (8.4)
         out["site_kind"] = site.kind;
         // P5-06 11.4: a mine one glyph to the upper right of its cell, a
         // library to the upper left of its settlement, a wild tower on it.
         const std::array<std::int64_t, 2> offset = worldgen::inspect::site_glyph_offset(site);
+        out["offset_x"] = offset[0];
+        out["offset_y"] = offset[1];
+        return out;
+    }
+    if (ref.type == MarkerType::artifact) {  // P5-11 11.1
+        const auto& a = m.artifacts[ref.index];
+        out["id"] = a.artifact;
+        out["x"] = a.x;
+        out["y"] = a.y;
+        out["glyph"] = "artifact";
+        out["fill"] = rgb_of(worldgen::inspect::MARKER_ARTIFACT);
+        out["capital"] = false;
+        out["small"] = false;  // rare, and shown at every zoom
+        out["state"] = a.state;
+        // One glyph cell above its cell when the place has a settlement.
+        const std::array<std::int64_t, 2> offset = worldgen::inspect::artifact_glyph_offset(a);
         out["offset_x"] = offset[0];
         out["offset_y"] = offset[1];
         return out;
@@ -1120,6 +1167,8 @@ godot::String ViewerModel::describe_marker(int64_t index) const {
                (col_dm < 0 ? "-" : "") + std::to_string(magnitude / 10) + "." + std::to_string(magnitude % 10) + " m";
     } else if (ref.type == MarkerType::site) {
         text = site_marker_text(history_, m.sites[ref.index]);
+    } else if (ref.type == MarkerType::artifact) {
+        text = history_.artifact_text(m.artifacts[ref.index].artifact);  // P5-11 11.2 item 2
     } else if (ref.type == MarkerType::place) {
         const auto& p = m.places[ref.index];
         text = "In " + std::to_string(history_.year()) + ":";
@@ -1141,6 +1190,9 @@ godot::String ViewerModel::describe_marker(int64_t index) const {
                     std::to_string(s.population) + " recorded in " + std::to_string(s.since) + ", founded in " +
                     std::to_string(s.founded);
             text += history_.warren_text(s.settlement);  // P5-07 11.2 item 4
+            text += history_.hidden_cult_text(s.settlement);  // FA-02 13.4
+            text += history_.guilds_text(s.settlement);       // FA-03 13.4
+            text += history_.settlement_faith_text(s.settlement);  // P5-08: its shrines and temples
         } else {
             // P5-06 25.1 (e): a status 3 entry of type faded is an old ruin.
             const char* word = ref.type != MarkerType::faded ? ", ruin of a "
@@ -1197,6 +1249,19 @@ godot::Array ViewerModel::get_marker_legend() const {
     if (options.sites) {
         row("mine", "mine", rgb_of(worldgen::inspect::MARKER_MINE));
         row("tower", "tower", rgb_of(worldgen::inspect::MARKER_TOWER));  // P5-06 11.4
+        if (options.shrines) {  // P5-08 11.1
+            row("shrine", "shrine", rgb_of(worldgen::inspect::MARKER_SHRINE));
+        }
+        if (options.temples) {
+            row("temple", "temple", rgb_of(worldgen::inspect::MARKER_TEMPLE));
+            row("hidden sanctum", "sanctum", rgb_of(worldgen::inspect::MARKER_SANCTUM));
+        }
+        if (options.guild_houses) {  // FA-03 13.4
+            row("guild house", "guild house", rgb_of(worldgen::inspect::MARKER_GUILD_HOUSE));
+        }
+    }
+    if (options.artifacts) {  // P5-11 11.2 item 1
+        row("artifact", "artifact", rgb_of(worldgen::inspect::MARKER_ARTIFACT));
     }
     return out;
 }

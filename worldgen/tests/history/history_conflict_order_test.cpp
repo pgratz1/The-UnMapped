@@ -380,10 +380,24 @@ TEST_CASE("P3-06 21.6 order (Q4, 7.8): aim before the quiet ending by the score;
     Tally aim, lost;
     for (const char* name : order_cases()) {
         CAPTURE(std::string(name));
-        const Result ra = probe_run(conflict_test::stress_content(), stress_inputs(name, conflict_test::stress_content()), h::Step::q4, Mode::aim);
-        aim.add(check_endings(ra, Mode::aim, h::Step::q4));
+        // FA-03 integration part 3: the guilds moved the stress worlds and the shipped content's Q4 aim checks fell to
+        // one; the worn and bled contents of the T6 case are searched for further witnesses
+        for (const wd::ContentSet* content : {&conflict_test::stress_content(), &worn_content(), &bled_content()}) {
+            const Result ra = probe_run(*content, stress_inputs(name, *content), h::Step::q4, Mode::aim);
+            aim.add(check_endings(ra, Mode::aim, h::Step::q4));
+        }
         const Result rl = probe_run(conflict_test::stress_content(), stress_inputs(name, conflict_test::stress_content()), h::Step::q4, Mode::lost);
         lost.checked += check_endings(rl, Mode::lost, h::Step::q4).checked;
+    }
+    // FA-03a integration part 2 (0.38.0): the golden stress seeds give two Q4 aim checks; with the stress settings,
+    // seed 16 is the lowest seed outside the golden file that adds one (8, 10, 11 and 15 add none)
+    for (const std::uint64_t seed : {std::uint64_t{16}}) {
+        CAPTURE(seed);
+        for (const wd::ContentSet* content : {&conflict_test::stress_content(), &worn_content(), &bled_content()}) {
+            const eng::HistoryInputs in = inputs_of(make_synthetic(seed), seed, settings_of(conflict_case("stress-0")), *content);
+            const Result ra = probe_run(*content, in, h::Step::q4, Mode::aim);
+            aim.add(check_endings(ra, Mode::aim, h::Step::q4));
+        }
     }
     MESSAGE("Q4 aim checks " << aim.checked << ", the score first would differ in " << aim.differs << " (score 0: "
                               << aim.score_zero << ", for the defender: " << aim.score_for_b << "); goal-lost checks "

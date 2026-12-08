@@ -421,10 +421,12 @@ inline constexpr std::string_view HISTORY_CHRONOLOGY_ID = "chronology";
 inline constexpr std::string_view HISTORY_CONFLICT_ID = "conflict";  // P3-06 12.1
 inline constexpr std::string_view HISTORY_ENGINE_ID = "engine";
 inline constexpr std::string_view HISTORY_FIGURES_ID = "figures";  // P5-06 4.4 (generator 0.27.0)
+inline constexpr std::string_view HISTORY_PANTHEON_ID = "pantheon";  // P5-08 4.2 (generator 0.30.0)
 inline constexpr std::string_view HISTORY_PEOPLES_ID = "peoples";  // P3-05 12.1
 inline constexpr std::string_view HISTORY_RELATIONS_ID = "relations";  // P5-03 4.2 (generator 0.24.0)
 inline constexpr std::string_view HISTORY_MONSTERS_ID = "monsters";  // P5-02 4.3 (generator 0.23.0)
 inline constexpr std::string_view HISTORY_RENAMING_ID = "renaming";  // P5-12 4 (generator 0.22.0)
+inline constexpr std::string_view HISTORY_VASSALAGE_ID = "vassalage";  // FA-01 13.2 (generator 0.34.0)
 inline constexpr std::string_view HISTORY_REPORT_ID = "report";
 
 // P5-02 4.1, 4.2 (generator 0.23.0): kinds beast (beasts/) and monster
@@ -459,6 +461,58 @@ inline constexpr std::string_view MONSTER_DIRECTORY = "monsters";
 [[nodiscard]] Schema history_relations_schema();
 [[nodiscard]] Schema history_alliances_schema();  // P5-04 4.2
 [[nodiscard]] Schema history_figures_schema();    // P5-06 4.4
+// FA-01 13.2: definition history.vassalage, with the checks
+// vassalage_disposition and vassalage_force.
+[[nodiscard]] Schema history_vassalage_schema();
+
+// P5-08 4.1 (generator 0.30.0): kind god (gods/), required, open ids; its
+// schema (4.1, with the checks god_favour_weights, god_wrath_weights,
+// god_monster_weight and pantheon_deed_*), and definition
+// history.pantheon (4.2, checks pantheon_flare_above_act and
+// pantheon_act_below_max). god_culture and god_monsters are checked by
+// history::check_history_data.
+inline constexpr std::string_view GOD_KIND = "god";
+inline constexpr std::string_view GOD_DIRECTORY = "gods";
+[[nodiscard]] Schema god_schema();
+[[nodiscard]] Schema history_pantheon_schema();
+// The grammars god_form (4.4) and creator_title (4.2).
+[[nodiscard]] StringGrammar god_form_string_grammar() noexcept;
+[[nodiscard]] StringGrammar creator_title_string_grammar() noexcept;
+
+// P5-11 4.1 to 4.3 (generator 0.31.0): kind artifact (artifacts/), required,
+// open ids, with the checks artifact_battle_class and artifact_hunt_class;
+// the culture field artifact_forms (grammar artifact_form); definition
+// history.artifacts with the checks artifacts_occasion_kind,
+// artifacts_occasion_role, artifacts_occasion_bearer and
+// artifacts_occasion_classes.
+inline constexpr std::string_view ARTIFACT_KIND = "artifact";
+inline constexpr std::string_view ARTIFACT_DIRECTORY = "artifacts";
+inline constexpr std::string_view HISTORY_ARTIFACTS_ID = "artifacts";
+[[nodiscard]] Schema artifact_schema();
+[[nodiscard]] Schema history_artifacts_schema();
+[[nodiscard]] StringGrammar artifact_form_string_grammar() noexcept;
+
+// FA-03 10.2 to 10.4 (generator 0.37.0): kind guild (guilds/), required,
+// open ids, with the kind checks guilds_six, guilds_sides, guild_window and
+// guild_founder; the optional culture field naming.guild_forms (a record of
+// the six shipped guild keys, each a list of 0 to 9 forms, empty = the
+// definition's forms); definition history.guilds with the check
+// guilds_spread. The founder words in fit order (0 to 7) and the keys of
+// guild_forms.
+inline constexpr std::string_view GUILD_KIND = "guild";
+inline constexpr std::string_view GUILD_DIRECTORY = "guilds";
+inline constexpr std::string_view HISTORY_GUILDS_ID = "guilds";
+[[nodiscard]] Schema guild_schema();
+[[nodiscard]] std::vector<KindCheck> guild_kind_checks();
+[[nodiscard]] Schema culture_guild_forms_schema();
+[[nodiscard]] Value culture_guild_forms_default();
+[[nodiscard]] Schema history_guilds_schema();
+[[nodiscard]] std::span<const std::string_view> guild_founder_words() noexcept;
+[[nodiscard]] std::span<const std::string_view> guild_form_keys() noexcept;
+// FA-03a 3.2 (generator 0.38.0): the occasion words in class order (1 to 8),
+// and the culture kind's check guild_form_emblem.
+[[nodiscard]] std::span<const std::string_view> guild_occasion_words() noexcept;
+[[nodiscard]] std::vector<KindCheck> culture_guild_kind_checks();
 
 // The schema of a race definition (P3-01 3): order int(1, 6); name, plural,
 // adjective string(32, word); camp enum(good, neutral, evil);

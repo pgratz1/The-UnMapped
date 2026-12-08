@@ -1,0 +1,33 @@
+# P5-08 16 item 11: the settings of H20's run (p5_08_h20_fixture.py), so that one span-2000 history holds every
+# feature of the v11 report together: the acts, the cults, a counted flare, the deep with an aid and a sealing, a
+# tower taken up and one abandoned. Written by the test writer (integration); seed 19 with four (seed 16 at 0.32.0; the dark deed of 0.33.0 moved it)
+# realms a race shows all nineteen features of p5_08_h20_fixture.py's FEATURES.
+base = "pantheon-small"
+# FA-02 integration part 2 (0.36.0): "certain act", "stir" and "ended suppressed" no longer happen on seed 19 (the
+# faith rules move the world); they stay covered by pantheon-activity-7, pantheon-cults-0, pantheon-flare and
+# pantheon-followups-13.
+# FA-03 integration part 3 (0.37.0 with guilds): "flare" no longer happens on seed 19; it stays covered by
+# pantheon-flare.
+paths = ["tower_taken_up", "tower_abandoned", "hidden", "ended fell", "cult_spread", "cult_adopted"]
+
+[monsters]
+deep_years = [5, 10, 20]
+deep_delve_permille = 1000
+deep_wake_ppm = [0, 20000, 60000]
+deep_stir_permille = 1000
+deep_aid_permille = 1000
+deep_aid_hops = 6
+
+[alliances]
+form_friend_permille = 200
+form_max_permille = 300
+
+[figures]
+caster_ppm = 20000
+
+[[case]]
+seed = 19
+span = 2000
+races = "all"
+civs = "4"
+intensity = "normal"

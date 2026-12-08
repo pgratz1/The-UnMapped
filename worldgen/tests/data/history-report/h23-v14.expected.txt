@@ -1,0 +1,681 @@
+# P5-11b 14 item 6: lines the v14 report of H23 (h23-v14.toml) must contain, `<level> <line>`; cut by
+# worldgen/tests/reference/p5_11b_h23_fixture.py from p3_report_reference.py's v14 report of the
+# fixture (the reference's rows; never C++ output).
+full # worldgen history v19
+full 90 e123 artifact_corrupted/50: Skeegbux, a chalice of Zok-Krurk the Burner of Halls, turned the heart of the Kig Mob under Keekreex to cruelty. {@rg10 @s4 artifact=ar8 civilization=c4 god=g13 temper=3 deed=7} [causes e114, e115]
+full 90 e124 tyranny/45: With its heart turned dark, the Kig Mob under Keekreex the Dark seized the treasures of its lords and temples. {@rg10 @s4 civilization=c4 ruler=f13 artifact=ar8 act=4} [causes e123]
+full 110 e136 artifact_corrupted/50: Skeegbux, a chalice of Zok-Krurk the Burner of Halls, turned the heart of the Kig Mob under Snadreet to cruelty. {@rg10 @s4 artifact=ar8 civilization=c4 god=g13 temper=1 deed=7} [causes e114, e115]
+full 110 e137 tyranny/45: With its heart turned dark, the Kig Mob under Snadreet the Dark put the elders of its seat to the sword. {@rg10 @s4 civilization=c4 ruler=f15 artifact=ar8 act=1} [causes e136]
+full 125 e143 artifact_corrupted/50: Skeegbux, a chalice of Zok-Krurk the Burner of Halls, turned the heart of the Kig Mob under Drakunk to cruelty. {@rg10 @s4 artifact=ar8 civilization=c4 god=g13 temper=3 deed=7} [causes e114, e115]
+full 125 e144 tyranny/45: With its heart turned dark, the Kig Mob under Drakunk the Dark seized the treasures of its lords and temples. {@rg10 @s4 civilization=c4 ruler=f16 artifact=ar8 act=4} [causes e143]
+full 140 e162 artifact_corrupted/50: Skeegbux, a chalice of Zok-Krurk the Burner of Halls, turned the heart of the Kig Mob under Nagkruzz to cruelty. {@rg10 @s4 artifact=ar8 civilization=c4 god=g13 temper=3 deed=7} [causes e114, e115]
+full 140 e163 tyranny/45: With its heart turned dark, the Kig Mob under Nagkruzz the Dark taxed its people to hunger. {@rg10 @s4 civilization=c4 ruler=f21 artifact=ar8 act=3} [causes e162]
+full 146 e186 artifact_corrupted/50: Nirk-Kunk's Sword, a sword of Batgnax the Maker of Goblins, turned the heart of the Slatch Horde under Slugraz to cruelty. {@rg15 @s3 artifact=ar14 civilization=c3 god=g2 temper=1 deed=7} [causes e174]
+full 146 e187 tyranny/45: With its heart turned dark, the Slatch Horde under Slugraz the Dark filled its dungeons with its own folk. {@rg15 @s3 civilization=c3 ruler=f23 artifact=ar14 act=2} [causes e186]
+full 4075 e229 artifact_corrupted/50: Nirk-Kunk's Sword, a sword of Batgnax the Maker of Goblins, turned the heart of the Slatch Horde under Gneesnonk to cruelty. {@rg15 @s3 artifact=ar14 civilization=c3 god=g2 temper=1 deed=7} [causes e174]
+full 4075 e230 tyranny/45: With its heart turned dark, the Slatch Horde under Gneesnonk the Dark put the elders of its seat to the sword. {@rg15 @s3 civilization=c3 ruler=f24 artifact=ar14 act=1} [causes e229]
+full 4078 e236 artifact_corrupted/50: The Black Axe of Slugg, an axe of Gnugnank the Hollow Keeper, turned the heart of the Slatch Horde under Gozatch to cruelty. {@rg15 @s3 artifact=ar16 civilization=c3 god=g9 temper=3 deed=7} [causes e178]
+full 4078 e237 tyranny/45: With its heart turned dark, the Slatch Horde under Gozatch the Dark seized the treasures of its lords and temples. {@rg15 @s3 civilization=c3 ruler=f25 artifact=ar16 act=4} [causes e236]
+full 4399 e324 artifact_corrupted/50: The Black Reliquary of Skrakrogg, a reliquary of Batgnax the Maker of Goblins, turned the heart of the Skizz Horde under Zugg to cruelty. {@rg4 @s1 artifact=ar24 civilization=c1 god=g2 temper=1 deed=7} [causes e306, e308]
+full 4399 e325 tyranny/45: With its heart turned dark, the Skizz Horde under Zugg the Dark put the elders of its seat to the sword. {@rg4 @s1 civilization=c1 ruler=f38 artifact=ar24 act=1} [causes e324]
+full 4419 e351 artifact_corrupted/50: Zeetguzz, a reliquary of Batgnax the Maker of Goblins, turned the heart of the Skizz Horde under Skrox-Snab to cruelty. {@rg4 @s1 artifact=ar25 civilization=c1 god=g2 temper=1 deed=7} [causes e309]
+full 4419 e352 tyranny/45: With its heart turned dark, the Skizz Horde under Skrox-Snab the Dark filled its dungeons with its own folk. {@rg4 @s1 civilization=c1 ruler=f39 artifact=ar25 act=2} [causes e351]
+full 4978 e364 artifact_corrupted/50: The Black Reliquary of Skrakrogg, a reliquary of Batgnax the Maker of Goblins, turned the heart of the Skizz Horde under Drazox to conquest. {@rg4 @s1 artifact=ar24 civilization=c1 god=g2 temper=1 deed=2} [causes e306, e308]
+full 4978 e365 claim/35: Goaded by a dark gift, the Skizz Horde laid claim to Synthetic g, held by the Kingdom of Edod. {@rg6 claimant=c1 holder=c5} [causes e360, e364]
+full 4999 e383 artifact_corrupted/50: Zeetguzz, a reliquary of Batgnax the Maker of Goblins, turned the heart of the Skizz Horde under Geezz to cruelty. {@rg4 @s1 artifact=ar25 civilization=c1 god=g2 temper=1 deed=7} [causes e309]
+full 4999 e384 tyranny/45: With its heart turned dark, the Skizz Horde under Geezz the Dark put the elders of its seat to the sword. {@rg4 @s1 civilization=c1 ruler=f43 artifact=ar25 act=1} [causes e383]
+full 5011 e393 artifact_corrupted/50: Slidrutch, a shield of Batgnax the Maker of Goblins, turned the heart of the Skizz Horde under Nox to cruelty. {@rg4 @s1 artifact=ar29 civilization=c1 god=g2 temper=1 deed=7} [causes e328]
+full 5011 e394 tyranny/45: With its heart turned dark, the Skizz Horde under Nox the Dark put the elders of its seat to the sword. {@rg4 @s1 civilization=c1 ruler=f46 artifact=ar29 act=1} [causes e393]
+full 5024 e403 artifact_corrupted/50: The Black Reliquary of Skrakrogg, a reliquary of Batgnax the Maker of Goblins, turned the heart of the Skizz Horde under Nax-Grozz to cruelty. {@rg4 @s1 artifact=ar24 civilization=c1 god=g2 temper=1 deed=7} [causes e306, e308]
+full 5024 e404 tyranny/45: With its heart turned dark, the Skizz Horde under Nax-Grozz the Dark filled its dungeons with its own folk. {@rg4 @s1 civilization=c1 ruler=f47 artifact=ar24 act=2} [causes e403]
+full 5034 e410 artifact_corrupted/50: The Black Reliquary of Skrakrogg, a reliquary of Batgnax the Maker of Goblins, turned the heart of the Skizz Horde under Kronk-Gnink to cruelty. {@rg4 @s1 artifact=ar24 civilization=c1 god=g2 temper=1 deed=7} [causes e306, e308]
+full 5034 e411 tyranny/45: With its heart turned dark, the Skizz Horde under Kronk-Gnink the Dark put the elders of its seat to the sword. {@rg4 @s1 civilization=c1 ruler=f48 artifact=ar24 act=1} [causes e410]
+full 5049 e462 artifact_corrupted/50: The Black Reliquary of Skrakrogg, a reliquary of Batgnax the Maker of Goblins, turned the heart of the Skizz Horde under Boskrob to cruelty. {@rg4 @s1 artifact=ar24 civilization=c1 god=g2 temper=1 deed=7} [causes e306, e308]
+full 5049 e463 tyranny/45: With its heart turned dark, the Skizz Horde under Boskrob the Dark put the elders of its seat to the sword. {@rg4 @s1 civilization=c1 ruler=f55 artifact=ar24 act=1} [causes e462]
+full 5060 e469 artifact_corrupted/50: Skrug-Zunk's Axe, an axe of Aark'urark the Red Banner, turned the heart of the Skizz Horde under Kuzz against the gods of others. {@rg4 @s1 artifact=ar41 civilization=c1 god=g7 temper=3 deed=5} [causes e450]
+full 5060 e470 cult_suppressed/50: Its heart turned by a dark gift, the Skizz Horde under Kuzz the Dark put down the Grovellers of Stimsar. {@rg4 faction=fa8 god=g15 civilization=c1 hidden=0} [causes e415, e469]
+full 5069 e477 artifact_corrupted/50: The Black Reliquary of Skrakrogg, a reliquary of Batgnax the Maker of Goblins, turned the heart of the Skizz Horde under Gnut to cruelty. {@rg4 @s1 artifact=ar24 civilization=c1 god=g2 temper=1 deed=7} [causes e306, e308]
+full 5069 e478 tyranny/45: With its heart turned dark, the Skizz Horde under Gnut the Dark put the elders of its seat to the sword. {@rg4 @s1 civilization=c1 ruler=f57 artifact=ar24 act=1} [causes e477]
+full 5091 e493 artifact_corrupted/50: Slidrutch, a shield of Batgnax the Maker of Goblins, turned the heart of the Skizz Horde under Slurk to cruelty. {@rg4 @s1 artifact=ar29 civilization=c1 god=g2 temper=1 deed=7} [causes e328]
+full 5091 e494 tyranny/45: With its heart turned dark, the Skizz Horde under Slurk the Dark put the elders of its seat to the sword. {@rg4 @s1 civilization=c1 ruler=f58 artifact=ar29 act=1} [causes e493]
+full 5099 e499 artifact_corrupted/50: The Black Reliquary of Skrakrogg, a reliquary of Batgnax the Maker of Goblins, turned the heart of the Skizz Horde under Skeez to cruelty. {@rg4 @s1 artifact=ar24 civilization=c1 god=g2 temper=1 deed=7} [causes e306, e308]
+full 5099 e500 tyranny/45: With its heart turned dark, the Skizz Horde under Skeez the Dark put the elders of its seat to the sword. {@rg4 @s1 civilization=c1 ruler=f59 artifact=ar24 act=1} [causes e499]
+full 5112 e516 artifact_corrupted/50: Zeetguzz, a reliquary of Batgnax the Maker of Goblins, turned the heart of the Skizz Horde under Skragrazz to cruelty. {@rg4 @s1 artifact=ar25 civilization=c1 god=g2 temper=3 deed=7} [causes e309, e483]
+full 5112 e517 tyranny/45: With its heart turned dark, the Skizz Horde under Skragrazz the Dark taxed its people to hunger. {@rg4 @s1 civilization=c1 ruler=f60 artifact=ar25 act=3} [causes e516]
+full 5303 e540 artifact_corrupted/50: The Black Reliquary of Skrakrogg, a reliquary of Batgnax the Maker of Goblins, turned the heart of the Skizz Horde under Skratch to cruelty. {@rg4 @s1 artifact=ar24 civilization=c1 god=g2 temper=1 deed=7} [causes e306, e308]
+full 5303 e541 tyranny/45: With its heart turned dark, the Skizz Horde under Skratch the Dark put the elders of its seat to the sword. {@rg4 @s1 civilization=c1 ruler=f63 artifact=ar24 act=1} [causes e540]
+full 5316 e581 artifact_corrupted/50: Skrork-Zuz's Helm, a helm of Zok-Krurk the Burner of Halls, turned the heart of the Skizz Horde under Zaz against the gods of others. {@rg4 @s1 artifact=ar43 civilization=c1 god=g13 temper=3 deed=5} [causes e456]
+full 5316 e582 cult_suppressed/50: Its heart turned by a dark gift, the Skizz Horde under Zaz the Dark put down the Grovellers of Tolashud. {@rg4 faction=fa10 god=g5 civilization=c1 hidden=0} [causes e444, e581]
+full 5325 e596 artifact_corrupted/50: The Black Sword of Krokrag, a sword of Zok-Krurk the Burner of Halls, turned the heart of the Beeg Mob under Zonazz to cruelty. {@rg2 @s12 artifact=ar53 civilization=c6 god=g13 temper=1 deed=7} [causes e588]
+full 5325 e597 tyranny/45: With its heart turned dark, the Beeg Mob under Zonazz the Dark filled its dungeons with its own folk. {@rg2 @s12 civilization=c6 ruler=f73 artifact=ar53 act=2} [causes e596]
+full 5326 e599 artifact_corrupted/50: Skrork-Zuz's Helm, a helm of Zok-Krurk the Burner of Halls, turned the heart of the Skizz Horde under Skak against the gods of others. {@rg4 @s1 artifact=ar43 civilization=c1 god=g13 temper=1 deed=5} [causes e456]
+full 5326 e600 cult_suppressed/50: Its heart turned by a dark gift, the Skizz Horde under Skak the Dark put down the Teeth of Stimsar. {@rg4 faction=fa13 god=g15 civilization=c1 hidden=0} [causes e473, e599]
+full 5336 e617 artifact_corrupted/50: Skrork-Zuz's Helm, a helm of Zok-Krurk the Burner of Halls, turned the heart of the Skizz Horde under Nonk to cruelty. {@rg4 @s1 artifact=ar43 civilization=c1 god=g13 temper=3 deed=7} [causes e456]
+full 5336 e618 tyranny/45: With its heart turned dark, the Skizz Horde under Nonk the Dark taxed its people to hunger. {@rg4 @s1 civilization=c1 ruler=f78 artifact=ar43 act=3} [causes e617]
+full 5351 e676 artifact_corrupted/50: Skrork-Zuz's Helm, a helm of Zok-Krurk the Burner of Halls, turned the heart of the Skizz Horde under Drob to conquest. {@rg4 @s1 artifact=ar43 civilization=c1 god=g13 temper=3 deed=2} [causes e456]
+full 5351 e677 claim/35: Goaded by a dark gift, the Skizz Horde laid claim to the Forsaken Downs, held by the Slatch Horde. {@rg15 claimant=c1 holder=c3} [causes e6, e676]
+full 5453 e710 artifact_corrupted/50: The Black Reliquary of Skrakrogg, a reliquary of Batgnax the Maker of Goblins, turned the heart of the Skizz Horde under Sniskirk to cruelty. {@rg4 @s1 artifact=ar24 civilization=c1 god=g2 temper=1 deed=7} [causes e306, e308]
+full 5453 e711 tyranny/45: With its heart turned dark, the Skizz Horde under Sniskirk the Dark put the elders of its seat to the sword. {@rg4 @s1 civilization=c1 ruler=f87 artifact=ar24 act=1} [causes e710]
+full 5453 e712 artifact_corrupted/50: Zork-Gneenk's Reliquary, a reliquary of Zok-Krurk the Burner of Halls, turned the heart of the Beeg Mob under Slaz against its own subjects. {@rg2 @s12 artifact=ar44 civilization=c6 god=g13 temper=1 deed=4} [causes e459, e680]
+full 5453 e713 people_expelled/40: Its heart turned by a dark gift against the Humans, the Beeg Mob under Slaz the Dark drove them out of Bronwick, where it had held them as subjects for 105 years; 112 left. {@rg11 @s15 settlement=s15 civilization=c6 race=ra5 people=112 standing=0 years=105 turned=1} [causes e650, e712]
+full 5454 e721 artifact_corrupted/50: The Black Reliquary of Skrakrogg, a reliquary of Batgnax the Maker of Goblins, turned the heart of the Skizz Horde under Skriz to cruelty. {@rg4 @s1 artifact=ar24 civilization=c1 god=g2 temper=3 deed=7} [causes e306, e308]
+full 5454 e722 tyranny/45: With its heart turned dark, the Skizz Horde under Skriz the Dark taxed its people to hunger. {@rg4 @s1 civilization=c1 ruler=f91 artifact=ar24 act=3} [causes e721]
+full 5456 e733 artifact_corrupted/50: Zork-Gneenk's Reliquary, a reliquary of Zok-Krurk the Burner of Halls, turned the heart of the Beeg Mob under Skigreeb against the gods of others. {@rg2 @s12 artifact=ar44 civilization=c6 god=g13 temper=1 deed=5} [causes e459, e680]
+full 5456 e734 cult_suppressed/50: Its heart turned by a dark gift, the Beeg Mob under Skigreeb the Dark put down the Grovellers of Tolashud, and its faithful fled into hiding. {@rg2 faction=fa10 god=g5 civilization=c6 sanctum=si56 hidden=1} [causes e528, e733]
+full 5463 e767 artifact_corrupted/50: Guzz, a sword of Zok-Krurk the Burner of Halls, turned the heart of the Slatch Horde under Baz-Gark to cruelty. {@rg15 @s3 artifact=ar64 civilization=c3 god=g13 temper=3 deed=7} [causes e716]
+full 5463 e768 tyranny/45: With its heart turned dark, the Slatch Horde under Baz-Gark the Dark seized the treasures of its lords and temples. {@rg15 @s3 civilization=c3 ruler=f95 artifact=ar64 act=4} [causes e767]
+full 5470 e788 artifact_corrupted/50: The Black Sword of Krokrag, a sword of Zok-Krurk the Burner of Halls, turned the heart of the Skizz Horde under Kax against the gods of others. {@rg4 @s1 artifact=ar53 civilization=c1 god=g13 temper=3 deed=5} [causes e588, e731]
+full 5470 e789 cult_suppressed/50: Its heart turned by a dark gift, the Skizz Horde under Kax the Dark put down the Grovellers of Sisstus. {@rg4 faction=fa1 god=g14 civilization=c1 hidden=0} [causes e685, e788]
+full 5476 e811 artifact_corrupted/50: Zork-Gneenk's Reliquary, a reliquary of Zok-Krurk the Burner of Halls, turned the heart of the Beeg Mob under Skritbatch to cruelty. {@rg2 @s12 artifact=ar44 civilization=c6 god=g13 temper=3 deed=7} [causes e459, e680]
+full 5476 e812 tyranny/45: With its heart turned dark, the Beeg Mob under Skritbatch the Dark seized the treasures of its lords and temples. {@rg2 @s12 civilization=c6 ruler=f101 artifact=ar44 act=4} [causes e811]
+full 5481 e829 artifact_corrupted/50: Kut-Drux, a reliquary of Zok-Krurk the Burner of Halls, turned the heart of the Beeg Mob under Kragg to cruelty. {@rg2 @s12 artifact=ar61 civilization=c6 god=g13 temper=3 deed=7} [causes e680, e681]
+full 5481 e830 tyranny/45: With its heart turned dark, the Beeg Mob under Kragg the Dark taxed its people to hunger. {@rg2 @s12 civilization=c6 ruler=f102 artifact=ar61 act=3} [causes e829]
+full 5482 e831 artifact_corrupted/50: Drarkdreez, a sword of Gnugnank the Hollow Keeper, turned the heart of the Skizz Horde under Nibozz to cruelty. {@rg4 @s1 artifact=ar74 civilization=c1 god=g9 temper=1 deed=7} [causes e817]
+full 5482 e832 tyranny/45: With its heart turned dark, the Skizz Horde under Nibozz the Dark filled its dungeons with its own folk. {@rg4 @s1 civilization=c1 ruler=f103 artifact=ar74 act=2} [causes e831]
+full 5491 e836 artifact_corrupted/50: Zork-Gneenk's Reliquary, a reliquary of Zok-Krurk the Burner of Halls, turned the heart of the Beeg Mob under Nibugg against the gods of others. {@rg2 @s12 artifact=ar44 civilization=c6 god=g13 temper=3 deed=5} [causes e459, e680]
+full 5491 e837 cult_suppressed/50: Its heart turned by a dark gift, the Beeg Mob under Nibugg the Dark put down the Teeth of Stimsar, and its faithful fled into hiding. {@rg2 faction=fa13 god=g15 civilization=c6 sanctum=si60 hidden=1} [causes e518, e836]
+full 5499 e842 artifact_corrupted/50: The Black Reliquary of Skrakrogg, a reliquary of Batgnax the Maker of Goblins, turned the heart of the Skizz Horde under Gnix to cruelty. {@rg4 @s1 artifact=ar24 civilization=c1 god=g2 temper=3 deed=7} [causes e306, e308]
+full 5499 e843 tyranny/45: With its heart turned dark, the Skizz Horde under Gnix the Dark taxed its people to hunger. {@rg4 @s1 civilization=c1 ruler=f105 artifact=ar24 act=3} [causes e842]
+full 5501 e845 artifact_corrupted/50: Zork-Gneenk's Reliquary, a reliquary of Zok-Krurk the Burner of Halls, turned the heart of the Beeg Mob under Snoz to cruelty. {@rg2 @s12 artifact=ar44 civilization=c6 god=g13 temper=3 deed=7} [causes e459, e680]
+full 5501 e846 tyranny/45: With its heart turned dark, the Beeg Mob under Snoz the Dark taxed its people to hunger. {@rg2 @s12 civilization=c6 ruler=f106 artifact=ar44 act=3} [causes e845]
+full 5553 e854 artifact_corrupted/50: The Black Reliquary of Skrakrogg, a reliquary of Batgnax the Maker of Goblins, turned the heart of the Skizz Horde under Geegnink to cruelty. {@rg4 @s1 artifact=ar24 civilization=c1 god=g2 temper=1 deed=7} [causes e306, e308]
+full 5553 e855 tyranny/45: With its heart turned dark, the Skizz Horde under Geegnink the Dark filled its dungeons with its own folk. {@rg4 @s1 civilization=c1 ruler=f107 artifact=ar24 act=2} [causes e854]
+full 5555 e862 artifact_corrupted/50: The Black Shield of Kik, a shield of Aark'urark the Red Banner, turned the heart of the Slatch Horde under Dreebink to cruelty. {@rg15 @s3 artifact=ar75 civilization=c3 god=g7 temper=1 deed=7} [causes e826]
+full 5555 e863 tyranny/45: With its heart turned dark, the Slatch Horde under Dreebink the Dark put the elders of its seat to the sword. {@rg15 @s3 civilization=c3 ruler=f109 artifact=ar75 act=1} [causes e862]
+full 5555 e864 artifact_corrupted/50: Zork-Gneenk's Reliquary, a reliquary of Zok-Krurk the Burner of Halls, turned the heart of the Beeg Mob under Snugneetch to conquest. {@rg2 @s12 artifact=ar44 civilization=c6 god=g13 temper=1 deed=2} [causes e459, e680]
+full 5555 e865 claim/35: Goaded by a dark gift, the Beeg Mob laid claim to Synthetic h, held by the Burz'bokh Horde. {@rg7 claimant=c6 holder=c7} [causes e857, e864]
+full 5562 e881 artifact_corrupted/50: Zeetguzz, a reliquary of Batgnax the Maker of Goblins, turned the heart of the Skizz Horde under Skrit to cruelty. {@rg4 @s1 artifact=ar25 civilization=c1 god=g2 temper=1 deed=7} [causes e309, e483]
+full 5562 e882 tyranny/45: With its heart turned dark, the Skizz Horde under Skrit the Dark filled its dungeons with its own folk. {@rg4 @s1 civilization=c1 ruler=f112 artifact=ar25 act=2} [causes e881]
+full 5576 e939 artifact_corrupted/50: Zork-Gneenk's Reliquary, a reliquary of Zok-Krurk the Burner of Halls, turned the heart of the Beeg Mob under Skrikrik to cruelty. {@rg2 @s12 artifact=ar44 civilization=c6 god=g13 temper=3 deed=7} [causes e459, e680]
+full 5576 e940 tyranny/45: With its heart turned dark, the Beeg Mob under Skrikrik the Dark taxed its people to hunger. {@rg2 @s12 civilization=c6 ruler=f120 artifact=ar44 act=3} [causes e939]
+full 5577 e956 artifact_corrupted/50: Drarkdreez, a sword of Gnugnank the Hollow Keeper, turned the heart of the Skizz Horde under Skrob-Slog to cruelty. {@rg4 @s1 artifact=ar74 civilization=c1 god=g9 temper=1 deed=7} [causes e817]
+full 5577 e957 tyranny/45: With its heart turned dark, the Skizz Horde under Skrob-Slog the Dark filled its dungeons with its own folk. {@rg4 @s1 civilization=c1 ruler=f119 artifact=ar74 act=2} [causes e956]
+full 5586 e992 artifact_corrupted/50: Kut-Drux, a reliquary of Zok-Krurk the Burner of Halls, turned the heart of the Beeg Mob under Kob-Gnuk to cruelty. {@rg2 @s12 artifact=ar61 civilization=c6 god=g13 temper=1 deed=7} [causes e680, e681]
+full 5586 e993 tyranny/45: With its heart turned dark, the Beeg Mob under Kob-Gnuk the Dark filled its dungeons with its own folk. {@rg2 @s12 civilization=c6 ruler=f125 artifact=ar61 act=2} [causes e992]
+full 5588 e996 artifact_corrupted/50: The Black Axe of Drut-Zag, an axe of Aark'urark the Red Banner, turned the heart of the Skizz Horde under Skakub to cruelty. {@rg4 @s1 artifact=ar86 civilization=c1 god=g7 temper=1 deed=7} [causes e966]
+full 5588 e997 tyranny/45: With its heart turned dark, the Skizz Horde under Skakub the Dark filled its dungeons with its own folk. {@rg4 @s1 civilization=c1 ruler=f126 artifact=ar86 act=2} [causes e996]
+full 5596 e1012 artifact_corrupted/50: Zork-Gneenk's Reliquary, a reliquary of Zok-Krurk the Burner of Halls, turned the heart of the Beeg Mob under Skeebkrat to cruelty. {@rg2 @s12 artifact=ar44 civilization=c6 god=g13 temper=3 deed=7} [causes e459, e680]
+full 5596 e1013 tyranny/45: With its heart turned dark, the Beeg Mob under Skeebkrat the Dark taxed its people to hunger. {@rg2 @s12 civilization=c6 ruler=f127 artifact=ar44 act=3} [causes e1012]
+full 5603 e1016 artifact_corrupted/50: The Black Axe of Drut-Zag, an axe of Aark'urark the Red Banner, turned the heart of the Skizz Horde under Gnuzz-Bork to treachery. {@rg4 @s1 artifact=ar86 civilization=c1 god=g7 temper=3 deed=3} [causes e966]
+full 5603 e1017 alliance_betrayed/65: Its heart turned by a dark gift, the Skizz Horde under Gnuzz-Bork the Dark broke an alliance of 13 years with the Slatch Horde. {betrayer=c1 betrayed=c3 motive=4 years=13} [causes e999, e1016]
+full 5614 e1040 artifact_corrupted/50: The Black Reliquary of Skrakrogg, a reliquary of Batgnax the Maker of Goblins, turned the heart of the Skizz Horde under Zot-Zotch to cruelty. {@rg4 @s1 artifact=ar24 civilization=c1 god=g2 temper=1 deed=7} [causes e306, e308]
+full 5614 e1041 tyranny/45: With its heart turned dark, the Skizz Horde under Zot-Zotch the Dark filled its dungeons with its own folk. {@rg4 @s1 civilization=c1 ruler=f130 artifact=ar24 act=2} [causes e1040]
+full 5621 e1068 artifact_corrupted/50: Kut-Drux, a reliquary of Zok-Krurk the Burner of Halls, turned the heart of the Beeg Mob under Slukazz to cruelty. {@rg2 @s12 artifact=ar61 civilization=c6 god=g13 temper=3 deed=7} [causes e680, e681]
+full 5621 e1069 tyranny/45: With its heart turned dark, the Beeg Mob under Slukazz the Dark taxed its people to hunger. {@rg2 @s12 civilization=c6 ruler=f134 artifact=ar61 act=3} [causes e1068]
+full 5629 e1080 artifact_corrupted/50: Dreetch's Sword, a sword of Batgnax the Maker of Goblins, turned the heart of the Skizz Horde under Greeb to cruelty. {@rg4 @s1 artifact=ar55 civilization=c1 god=g2 temper=1 deed=7} [causes e614]
+full 5629 e1081 tyranny/45: With its heart turned dark, the Skizz Horde under Greeb the Dark filled its dungeons with its own folk. {@rg4 @s1 civilization=c1 ruler=f136 artifact=ar55 act=2} [causes e1080]
+full 5631 e1082 artifact_corrupted/50: Zork-Gneenk's Reliquary, a reliquary of Zok-Krurk the Burner of Halls, turned the heart of the Beeg Mob under Zonk to cruelty. {@rg2 @s12 artifact=ar44 civilization=c6 god=g13 temper=3 deed=7} [causes e459, e680]
+full 5631 e1083 tyranny/45: With its heart turned dark, the Beeg Mob under Zonk the Dark seized the treasures of its lords and temples. {@rg2 @s12 civilization=c6 ruler=f137 artifact=ar44 act=4} [causes e1082]
+full 5634 e1093 artifact_corrupted/50: The Black Reliquary of Skrakrogg, a reliquary of Batgnax the Maker of Goblins, turned the heart of the Skizz Horde under Skrazux to cruelty. {@rg4 @s1 artifact=ar24 civilization=c1 god=g2 temper=3 deed=7} [causes e306, e308]
+full 5634 e1094 tyranny/45: With its heart turned dark, the Skizz Horde under Skrazux the Dark taxed its people to hunger. {@rg4 @s1 civilization=c1 ruler=f138 artifact=ar24 act=3} [causes e1093]
+full 5636 e1097 artifact_corrupted/50: Kut-Drux, a reliquary of Zok-Krurk the Burner of Halls, turned the heart of the Beeg Mob under Zonk the Dark to cruelty. {@rg2 @s12 artifact=ar61 civilization=c6 god=g13 temper=3 deed=7} [causes e680, e681]
+full 5636 e1098 tyranny/45: With its heart turned dark, the Beeg Mob under Zonk the Dark seized the treasures of its lords and temples. {@rg2 @s12 civilization=c6 ruler=f137 artifact=ar61 act=4} [causes e1097]
+full 5641 e1102 artifact_corrupted/50: Kazz's Helm, a helm of Gnugnank the Hollow Keeper, turned the heart of the Skizz Horde under Nak to cruelty. {@rg4 @s1 artifact=ar89 civilization=c1 god=g9 temper=1 deed=7} [causes e975]
+full 5641 e1103 tyranny/45: With its heart turned dark, the Skizz Horde under Nak the Dark filled its dungeons with its own folk. {@rg4 @s1 civilization=c1 ruler=f141 artifact=ar89 act=2} [causes e1102]
+full 5641 e1104 artifact_corrupted/50: Kut-Drux, a reliquary of Zok-Krurk the Burner of Halls, turned the heart of the Beeg Mob under Slab to cruelty. {@rg2 @s12 artifact=ar61 civilization=c6 god=g13 temper=3 deed=7} [causes e680, e681]
+full 5641 e1105 tyranny/45: With its heart turned dark, the Beeg Mob under Slab the Dark taxed its people to hunger. {@rg2 @s12 civilization=c6 ruler=f142 artifact=ar61 act=3} [causes e1104]
+full 5656 e1132 artifact_corrupted/50: Kut-Drux, a reliquary of Zok-Krurk the Burner of Halls, turned the heart of the Beeg Mob under Zibob to cruelty. {@rg2 @s12 artifact=ar61 civilization=c6 god=g13 temper=3 deed=7} [causes e680, e681]
+full 5656 e1133 tyranny/45: With its heart turned dark, the Beeg Mob under Zibob the Dark seized the treasures of its lords and temples. {@rg2 @s12 civilization=c6 ruler=f149 artifact=ar61 act=4} [causes e1132]
+full 5665 e1212 artifact_corrupted/50: Nork, a crown of Gnugnank the Hollow Keeper, turned the heart of the Kark Horde under Sniksluz against its own captains. {@rg18 @s2 artifact=ar105 civilization=c2 god=g9 temper=1 deed=6} [causes e1164]
+full 5665 e1213 exiled/25: Skizsneex the Unbeaten, the general of the Kark Horde, was driven out by its ruler and fled into the wilds. {@rg18 figure=f152 civilization=c2 hosted=0 driven=3} [causes e1167, e1212]
+full 5666 e1222 artifact_corrupted/50: Gneegg's Hauberk, a hauberk of Zok-Krurk the Burner of Halls, turned the heart of the Skizz Horde under Ginoz to cruelty. {@rg4 @s1 artifact=ar97 civilization=c1 god=g13 temper=1 deed=7} [causes e1071]
+full 5666 e1223 tyranny/45: With its heart turned dark, the Skizz Horde under Ginoz the Dark put the elders of its seat to the sword. {@rg4 @s1 civilization=c1 ruler=f155 artifact=ar97 act=1} [causes e1222]
+full 5667 e1238 artifact_corrupted/50: Drarkdreez, a sword of Gnugnank the Hollow Keeper, turned the heart of the Skizz Horde under Kisnok against its own subjects. {@rg4 @s1 artifact=ar74 civilization=c1 god=g9 temper=3 deed=4} [causes e817]
+full 5667 e1239 people_expelled/40: Its heart turned by a dark gift against the Humans, the Skizz Horde under Kisnok the Dark drove them out of Bronwick, where it had held them as subjects for 52 years; 154 left. {@rg11 @s15 settlement=s15 civilization=c1 race=ra5 people=154 standing=0 years=52 turned=1} [causes e1045, e1238]
+full 5677 e1293 artifact_corrupted/50: Slank-Gnizz's Sword, a sword of Gnugnank the Hollow Keeper, turned the heart of the Skizz Horde under Gug to cruelty. {@rg4 @s1 artifact=ar111 civilization=c1 god=g9 temper=3 deed=7} [causes e1246]
+full 5677 e1294 tyranny/45: With its heart turned dark, the Skizz Horde under Gug the Dark seized the treasures of its lords and temples. {@rg4 @s1 civilization=c1 ruler=f169 artifact=ar111 act=4} [causes e1293]
+full 5697 e1428 artifact_corrupted/50: Slank-Gnizz's Sword, a sword of Gnugnank the Hollow Keeper, turned the heart of the Skizz Horde under Slugg to cruelty. {@rg4 @s1 artifact=ar111 civilization=c1 god=g9 temper=1 deed=7} [causes e1246]
+full 5697 e1429 tyranny/45: With its heart turned dark, the Skizz Horde under Slugg the Dark put the elders of its seat to the sword. {@rg4 @s1 civilization=c1 ruler=f188 artifact=ar111 act=1} [causes e1428]
+full 5702 e1459 artifact_corrupted/50: Duughshug's Helm, a helm of Batgnax the Maker of Goblins, turned the heart of the Burz'bokh Horde under Uraakh to war. {@rg6 @s20 artifact=ar131 civilization=c7 god=g2 temper=1 deed=1} [causes e1438]
+full 5702 e1460 war_declared/70: The Burz'bokh Horde under Uraakh the Dark declared war on the Skizz Horde over Synthetic e, goaded by a dark gift. (Claimed the same year. The third war between them.) {@rg4 attacker=c7 defender=c1} [causes e1393, e1458, e1459]
+full 5707 e1524 artifact_corrupted/50: Duughshug's Helm, a helm of Batgnax the Maker of Goblins, turned the heart of the Burz'bokh Horde under Thukhgraa to cruelty. {@rg6 @s20 artifact=ar131 civilization=c7 god=g2 temper=1 deed=7} [causes e1438]
+full 5707 e1525 tyranny/45: With its heart turned dark, the Burz'bokh Horde under Thukhgraa the Dark filled its dungeons with its own folk. {@rg6 @s20 civilization=c7 ruler=f195 artifact=ar131 act=2} [causes e1524]
+full 5713 e1538 artifact_corrupted/50: Grink-Skrak, a spear of Zok-Krurk the Burner of Halls, turned the heart of the Slatch Horde under Beebnogg against its own captains. {@rg15 @s3 artifact=ar141 civilization=c3 god=g13 temper=1 deed=6} [causes e1530]
+full 5713 e1539 exiled/25: Skrob the Hammer, the general of the Slatch Horde, was driven out by its ruler and went into exile with the Burz'bokh Horde. {@rg6 figure=f182 civilization=c3 host=c7 hosted=1 driven=3} [causes e1401, e1538]
+full 5720 e1555 artifact_corrupted/50: Zakh, a shield of Gnugnank the Hollow Keeper, turned the heart of the Burz'bokh Horde under Ush'ugukh to cruelty. {@rg6 @s20 artifact=ar135 civilization=c7 god=g9 temper=3 deed=7} [causes e1452]
+full 5720 e1556 tyranny/45: With its heart turned dark, the Burz'bokh Horde under Ush'ugukh the Dark seized the treasures of its lords and temples. {@rg6 @s20 civilization=c7 ruler=f199 artifact=ar135 act=4} [causes e1555]
+full 5744 e1586 artifact_corrupted/50: Ghugh's Shield, a shield of Aark'urark the Red Banner, turned the heart of the Burz'bokh Horde under Thuuk'shosh to cruelty. {@rg6 @s20 artifact=ar134 civilization=c7 god=g7 temper=1 deed=7} [causes e1448]
+full 5744 e1587 tyranny/45: With its heart turned dark, the Burz'bokh Horde under Thuuk'shosh the Dark put the elders of its seat to the sword. {@rg6 @s20 civilization=c7 ruler=f207 artifact=ar134 act=1} [causes e1586]
+full 5766 e1615 artifact_corrupted/50: The Black Sword of Slatch, a sword of Aark'urark the Red Banner, turned the heart of the Burz'bokh Horde under Shaazku against the gods of others. {@rg6 @s20 artifact=ar121 civilization=c7 god=g7 temper=3 deed=5} [causes e1353, e1514]
+full 5766 e1616 cult_suppressed/50: Its heart turned by a dark gift, the Burz'bokh Horde under Shaazku the Dark put down the Grovellers of Sisstus. {@rg6 faction=fa1 god=g14 civilization=c7 hidden=0} [causes e1605, e1615]
+full 5781 e1623 artifact_corrupted/50: Kut, a spear of Gnugnank the Hollow Keeper, turned the heart of the Burz'bokh Horde under Dold to cruelty. {@rg6 @s20 artifact=ar137 civilization=c7 god=g9 temper=1 deed=7} [causes e1478, e1517]
+full 5781 e1624 tyranny/45: With its heart turned dark, the Burz'bokh Horde under Dold the Dark filled its dungeons with its own folk. {@rg6 @s20 civilization=c7 ruler=f212 artifact=ar137 act=2} [causes e1623]
+full 5798 e1635 artifact_corrupted/50: Kuurkdog, a hauberk of Zok-Krurk the Burner of Halls, turned the heart of the Burz'bokh Horde under Zamkuuz to cruelty. {@rg6 @s20 artifact=ar144 civilization=c7 god=g13 temper=1 deed=7} [causes e1541]
+full 5798 e1636 tyranny/45: With its heart turned dark, the Burz'bokh Horde under Zamkuuz the Dark put the elders of its seat to the sword. {@rg6 @s20 civilization=c7 ruler=f213 artifact=ar144 act=1} [causes e1635]
+full 5806 e1649 artifact_corrupted/50: Kut, a spear of Gnugnank the Hollow Keeper, turned the heart of the Burz'bokh Horde under Ghuuk'zam to treachery. {@rg6 @s20 artifact=ar137 civilization=c7 god=g9 temper=3 deed=3} [causes e1478, e1517]
+full 5806 e1650 alliance_betrayed/65: Its heart turned by a dark gift, the Burz'bokh Horde under Ghuuk'zam the Dark broke an alliance of 42 years with the Slatch Horde. {betrayer=c7 betrayed=c3 motive=4 years=42} [causes e1610, e1649]
+full 5821 e1682 artifact_corrupted/50: The Red Sword of Uruuz'ghaam, a sword of Aark'urark the Red Banner, turned the heart of the Shuugh Horde under Buurz to cruelty. {@rg2 @s12 artifact=ar151 civilization=c9 god=g7 temper=3 deed=7} [causes e1666]
+full 5821 e1683 tyranny/45: With its heart turned dark, the Shuugh Horde under Buurz the Dark seized the treasures of its lords and temples. {@rg2 @s12 civilization=c9 ruler=f220 artifact=ar151 act=4} [causes e1682]
+full 5831 e1721 artifact_corrupted/50: The Red Sword of Uruuz'ghaam, a sword of Aark'urark the Red Banner, turned the heart of the Shuugh Horde under Urambaarz to cruelty. {@rg2 @s12 artifact=ar151 civilization=c9 god=g7 temper=3 deed=7} [causes e1666]
+full 5831 e1722 tyranny/45: With its heart turned dark, the Shuugh Horde under Urambaarz the Dark taxed its people to hunger. {@rg2 @s12 civilization=c9 ruler=f228 artifact=ar151 act=3} [causes e1721]
+full 5835 e1741 artifact_corrupted/50: The Red Axe of Uruuld, an axe of Aark'urark the Red Banner, turned the heart of the Burz'bokh Horde under Azul'azom to cruelty. {@rg6 @s20 artifact=ar159 civilization=c7 god=g7 temper=3 deed=7} [causes e1720]
+full 5835 e1742 tyranny/45: With its heart turned dark, the Burz'bokh Horde under Azul'azom the Dark seized the treasures of its lords and temples. {@rg6 @s20 civilization=c7 ruler=f235 artifact=ar159 act=4} [causes e1741]
+full 5840 e1797 artifact_corrupted/50: The Red Axe of Uruuld, an axe of Aark'urark the Red Banner, turned the heart of the Slatch Horde under Skonk-Gnuzz to cruelty. {@rg15 @s3 artifact=ar159 civilization=c3 god=g7 temper=3 deed=7} [causes e1720, e1785]
+full 5840 e1798 tyranny/45: With its heart turned dark, the Slatch Horde under Skonk-Gnuzz the Dark taxed its people to hunger. {@rg15 @s3 civilization=c3 ruler=f230 artifact=ar159 act=3} [causes e1797]
+full 5844 e1804 artifact_corrupted/50: Muukh's Sword, a sword of Zok-Krurk the Burner of Halls, turned the heart of the Shuugh Horde under Urambaarz the Dark to cruelty. {@rg2 @s12 artifact=ar156 civilization=c9 god=g13 temper=3 deed=7} [causes e1702]
+full 5844 e1805 tyranny/45: With its heart turned dark, the Shuugh Horde under Urambaarz the Dark taxed its people to hunger. {@rg2 @s12 civilization=c9 ruler=f228 artifact=ar156 act=3} [causes e1804]
+full 5845 e1807 artifact_corrupted/50: Uraazzaak, a helm of Gnugnank the Hollow Keeper, turned the heart of the Slatch Horde under Skork-Kob to cruelty. {@rg15 @s3 artifact=ar162 civilization=c3 god=g9 temper=1 deed=7} [causes e1731, e1786]
+full 5845 e1808 tyranny/45: With its heart turned dark, the Slatch Horde under Skork-Kob the Dark put the elders of its seat to the sword. {@rg15 @s3 civilization=c3 ruler=f237 artifact=ar162 act=1} [causes e1807]
+full 5848 e1812 artifact_corrupted/50: Zeezzsliz, a hauberk of Aark'urark the Red Banner, turned the heart of the Slatch Horde under Gibak against its own subjects. {@rg15 @s3 artifact=ar166 civilization=c3 god=g7 temper=1 deed=4} [causes e1794]
+full 5848 e1813 people_expelled/40: Its heart turned by a dark gift against the Orcs, the Slatch Horde under Gibak the Dark drove them out of Zig-Sleet Pit, where it had tolerated them for 59 years; 173 left. {@rg15 @s3 settlement=s3 civilization=c3 race=ra6 people=173 standing=1 years=59 turned=1} [causes e1629, e1812]
+full 5854 e1829 artifact_corrupted/50: Muukh's Sword, a sword of Zok-Krurk the Burner of Halls, turned the heart of the Shuugh Horde under Aza to cruelty. {@rg2 @s12 artifact=ar156 civilization=c9 god=g13 temper=1 deed=7} [causes e1702]
+full 5854 e1830 tyranny/45: With its heart turned dark, the Shuugh Horde under Aza the Dark put the elders of its seat to the sword. {@rg2 @s12 civilization=c9 ruler=f239 artifact=ar156 act=1} [causes e1829]
+full 5855 e1831 artifact_corrupted/50: Grugg, a hammer of Zok-Krurk the Burner of Halls, turned the heart of the Slatch Horde under Sleek to cruelty. {@rg15 @s3 artifact=ar168 civilization=c3 god=g13 temper=1 deed=7} [causes e1800]
+full 5855 e1832 tyranny/45: With its heart turned dark, the Slatch Horde under Sleek the Dark put the elders of its seat to the sword. {@rg15 @s3 civilization=c3 ruler=f240 artifact=ar168 act=1} [causes e1831]
+full 5874 e1842 artifact_corrupted/50: Muukh's Sword, a sword of Zok-Krurk the Burner of Halls, turned the heart of the Shuugh Horde under Aaz'durz to cruelty. {@rg2 @s12 artifact=ar156 civilization=c9 god=g13 temper=1 deed=7} [causes e1702]
+full 5874 e1843 tyranny/45: With its heart turned dark, the Shuugh Horde under Aaz'durz the Dark put the elders of its seat to the sword. {@rg2 @s12 civilization=c9 ruler=f241 artifact=ar156 act=1} [causes e1842]
+full 5882 e1847 artifact_corrupted/50: Nox's Spear, a spear of Buukbaakh the Maker of Orcs, turned the heart of the Slatch Horde under Krok-Notch to cruelty. {@rg15 @s3 artifact=ar165 civilization=c3 god=g6 temper=1 deed=7} [causes e1791]
+full 5882 e1848 tyranny/45: With its heart turned dark, the Slatch Horde under Krok-Notch the Dark put the elders of its seat to the sword. {@rg15 @s3 civilization=c3 ruler=f242 artifact=ar165 act=1} [causes e1847]
+full   f13 Keekreex the Dark: ruler of The Kig Mob (c4), Goblin, 76-108, reigned 88-108 (reign 7, grasping, dark from 90); corrupted by ar8 Skeegbux, then tyranny e124; died 108 e135
+full   f15 Snadreet the Dark: ruler of The Kig Mob (c4), Goblin, 95-124, reigned 108-124 (reign 8, warlike, dark from 110); corrupted by ar8 Skeegbux, then tyranny e137; died 124 e142
+full   f16 Drakunk the Dark: ruler of The Kig Mob (c4), Goblin, 109-137, reigned 124-137 (reign 9, peaceable, grasping from 125); corrupted by ar8 Skeegbux, then tyranny e144; died 137 e151
+full   f21 Nagkruzz the Dark: ruler of The Kig Mob (c4), Goblin, 127-140, reigned 137-140 (reign 10, steady, grasping from 140); corrupted by ar8 Skeegbux, then tyranny e163; fell with the realm 140 e168
+full   f23 Slugraz the Dark (the Wise before e186): ruler of The Slatch Horde (c3), Goblin, 121-150, reigned 138-150 (reign 12, grasping, warlike from 146); corrupted by ar14 Nirk-Kunk's Sword, then tyranny e187, cast out ar7 Zibgreenk, cast out ar9 Droz; died 150 e190
+full   f24 Gneesnonk the Dark: ruler of The Slatch Horde (c3), Goblin, 4050-4076, reigned 4065-4076 (reign 289, grasping, warlike from 4075); corrupted by ar14 Nirk-Kunk's Sword, then tyranny e230; died 4076 e234
+full   f25 Gozatch the Dark (the Wise before e236): ruler of The Slatch Horde (c3), Goblin, 4061-4094, reigned 4076-4094 (reign 290, grasping, dark from 4078); corrupted by ar16 The Black Axe of Slugg, then tyranny e237, cast out ar15 Bogg; died 4094 e239
+full   f38 Zugg the Dark: ruler of The Skizz Horde (c1), Goblin, 4381-4417, reigned 4399-4417 (reign 306, steady, warlike from 4399); corrupted by ar24 The Black Reliquary of Skrakrogg, then tyranny e325; died 4417 e350
+full   f39 Skrox-Snab the Dark: ruler of The Skizz Horde (c1), Goblin, 4407-4425, reigned 4417-4425 (reign 307, grasping, warlike from 4419); corrupted by ar25 Zeetguzz, then tyranny e352; died 4425 e356
+full   f41 Drazox the Dark (the Wise before e364): ruler of The Skizz Horde (c1), Goblin, 4958-4996, reigned 4977-4996 (reign 343, grasping, warlike from 4978); corrupted by ar24 The Black Reliquary of Skrakrogg, then claim e365, cast out ar22 Dreeggork; died 4996 e379
+full   f43 Geezz the Dark: ruler of The Skizz Horde (c1), Goblin, 4983-5009, reigned 4996-5009 (reign 344, grasping, warlike from 4999); corrupted by ar25 Zeetguzz, then tyranny e384; died 5009 e390
+full   f46 Nox the Dark: ruler of The Skizz Horde (c1), Goblin, 4995-5020, reigned 5009-5020 (reign 345, grasping, warlike from 5011); corrupted by ar29 Slidrutch, then tyranny e394; died 5020 e401
+full   f47 Nax-Grozz the Dark: ruler of The Skizz Horde (c1), Goblin, 5007-5033, reigned 5020-5033 (reign 346, warlike, dark from 5024); corrupted by ar24 The Black Reliquary of Skrakrogg, then tyranny e404; died 5033 e409
+full   f48 Kronk-Gnink the Dark: ruler of The Skizz Horde (c1), Goblin, 5021-5047, reigned 5033-5047 (reign 347, warlike, dark from 5034); 1 war declared, 1 won, corrupted by ar24 The Black Reliquary of Skrakrogg, then tyranny e411; died 5047 e457
+full   f55 Boskrob the Dark: ruler of The Skizz Horde (c1), Goblin, 5030-5060, reigned 5047-5060 (reign 348, steady, warlike from 5049); corrupted by ar24 The Black Reliquary of Skrakrogg, then tyranny e463; died 5060 e468
+full   f56 Kuzz the Dark: ruler of The Skizz Horde (c1), Goblin, 5044-5068, reigned 5060-5068 (reign 349, grasping, dark from 5060); corrupted by ar41 Skrug-Zunk's Axe, then suppression e470; died 5068 e476
+full   f57 Gnut the Dark: ruler of The Skizz Horde (c1), Goblin, 5056-5090, reigned 5068-5090 (reign 350, warlike, dark from 5069); corrupted by ar24 The Black Reliquary of Skrakrogg, then tyranny e478; died 5090 e491
+full   f58 Slurk the Dark (the Wise before e493): ruler of The Skizz Horde (c1), Goblin, 5074-5099, reigned 5090-5099 (reign 351, just, warlike from 5091); corrupted by ar29 Slidrutch, then tyranny e494, cast out ar41 Skrug-Zunk's Axe; died 5099 e498
+full   f59 Skeez the Dark: ruler of The Skizz Horde (c1), Goblin, 5089-5107, reigned 5099-5107 (reign 352, grasping, warlike from 5099); corrupted by ar24 The Black Reliquary of Skrakrogg, then tyranny e500; died 5107 e506
+full   f60 Skragrazz the Dark (the Wise before e516): ruler of The Skizz Horde (c1), Goblin, 5089-5128, reigned 5107-5128 (reign 353, grasping, dark from 5112); corrupted by ar25 Zeetguzz, then tyranny e517, cast out ar29 Slidrutch, cast out ar34 Zonkskirk's Sword; died 5128 e530
+full   f63 Skratch the Dark: ruler of The Skizz Horde (c1), Goblin, 5282-5316, reigned 5299-5316 (reign 366, warlike, dark from 5303); 1 war declared, corrupted by ar24 The Black Reliquary of Skrakrogg, then tyranny e541; died 5316 e580
+full   f70 Zaz the Dark: ruler of The Skizz Horde (c1), Goblin, 5299-5323, reigned 5316-5323 (reign 367, warlike, grasping from 5316); corrupted by ar43 Skrork-Zuz's Helm, then suppression e582; died 5323 e589
+full   f73 Zonazz the Dark: ruler of The Beeg Mob (c6), Goblin, 5305-5346, reigned 5324-5346 (reign 16, grasping, warlike from 5325); corrupted by ar53 The Black Sword of Krokrag, then tyranny e597; died 5346 e632
+full   f74 Skak the Dark: ruler of The Skizz Horde (c1), Goblin, 5309-5336, reigned 5323-5336 (reign 368, grasping, warlike from 5326); corrupted by ar43 Skrork-Zuz's Helm, then suppression e600; died 5336 e615
+full   f78 Nonk the Dark: ruler of The Skizz Horde (c1), Goblin, 5326-5351, reigned 5336-5351 (reign 369, warlike, grasping from 5336); 1 war declared, corrupted by ar43 Skrork-Zuz's Helm, then tyranny e618; died 5351 e675
+full   f86 Drob the Dark: ruler of The Skizz Horde (c1), Goblin, 5337-5353, reigned 5351-5353 (reign 370, grasping, dark from 5351); corrupted by ar43 Skrork-Zuz's Helm, then claim e677; died 5353 e691
+full   f87 Sniskirk the Dark: ruler of The Skizz Horde (c1), Goblin, 5426-5454, reigned 5444-5454 (reign 378, warlike, dark from 5453); 1 war declared, corrupted by ar24 The Black Reliquary of Skrakrogg, then tyranny e711; died 5454 e718
+full   f89 Slaz the Dark: ruler of The Beeg Mob (c6), Goblin, 5420-5454, reigned 5434-5454 (reign 24, warlike, dark from 5453); 1 war declared, corrupted by ar44 Zork-Gneenk's Reliquary, then expulsion e713; died 5454 e719
+full   f91 Skriz the Dark: ruler of The Skizz Horde (c1), Goblin, 5439-5470, reigned 5454-5470 (reign 379, grasping, dark from 5454); 1 war declared, 1 won, corrupted by ar24 The Black Reliquary of Skrakrogg, then tyranny e722; died 5470 e787
+full   f93 Skigreeb the Dark: ruler of The Beeg Mob (c6), Goblin, 5444-5472, reigned 5454-5472 (reign 25, steady, warlike from 5456); corrupted by ar44 Zork-Gneenk's Reliquary, then suppression e734; died 5472 e794
+full   f95 Baz-Gark the Dark: ruler of The Slatch Horde (c3), Goblin, 5442-5469, reigned 5455-5469 (reign 385, warlike, grasping from 5463); corrupted by ar64 Guzz, then tyranny e768; died 5469 e784
+full   f99 Kax the Dark: ruler of The Skizz Horde (c1), Goblin, 5455-5480, reigned 5470-5480 (reign 380, steady, grasping from 5470); 1 won, corrupted by ar53 The Black Sword of Krokrag, then suppression e789; died 5480 e827
+full   f101 Skritbatch the Dark: ruler of The Beeg Mob (c6), Goblin, 5458-5478, reigned 5472-5478 (reign 26, warlike, grasping from 5476); corrupted by ar44 Zork-Gneenk's Reliquary, then tyranny e812; died 5478 e820
+full   f102 Kragg the Dark: ruler of The Beeg Mob (c6), Goblin, 5460-5489, reigned 5478-5489 (reign 27, steady, grasping from 5481); corrupted by ar61 Kut-Drux, then tyranny e830; died 5489 e835
+full   f103 Nibozz the Dark: ruler of The Skizz Horde (c1), Goblin, 5470-5499, reigned 5480-5499 (reign 381, grasping, warlike from 5482); corrupted by ar74 Drarkdreez, then tyranny e832; died 5499 e841
+full   f104 Nibugg the Dark: ruler of The Beeg Mob (c6), Goblin, 5472-5500, reigned 5489-5500 (reign 28, steady, grasping from 5491); corrupted by ar44 Zork-Gneenk's Reliquary, then suppression e837; died 5500 e844
+full   f105 Gnix the Dark: ruler of The Skizz Horde (c1), Goblin, 5488-5503, reigned 5499-5503 (reign 382, warlike, grasping from 5499); corrupted by ar24 The Black Reliquary of Skrakrogg, then tyranny e843; died 5503 e849
+full   f106 Snoz the Dark: ruler of The Beeg Mob (c6), Goblin, 5484-5503, reigned 5500-5503 (reign 29, steady, grasping from 5501); corrupted by ar44 Zork-Gneenk's Reliquary, then tyranny e846; died 5503 e850
+full   f107 Geegnink the Dark: ruler of The Skizz Horde (c1), Goblin, 5539-5562, reigned 5551-5562 (reign 386, grasping, warlike from 5553); 1 war declared, corrupted by ar24 The Black Reliquary of Skrakrogg, then tyranny e855; died 5562 e880
+full   f109 Dreebink the Dark: ruler of The Slatch Horde (c3), Goblin, 5535-5565, reigned 5554-5565 (reign 392, warlike, dark from 5555); corrupted by ar75 The Black Shield of Kik, then tyranny e863; died 5565 e895
+full   f110 Snugneetch the Dark: ruler of The Beeg Mob (c6), Goblin, 5544-5572, reigned 5554-5572 (reign 33, steady, warlike from 5555); 1 won, corrupted by ar44 Zork-Gneenk's Reliquary, then claim e865; died 5572 e919
+full   f112 Skrit the Dark: ruler of The Skizz Horde (c1), Goblin, 5550-5573, reigned 5562-5573 (reign 387, warlike, dark from 5562); corrupted by ar25 Zeetguzz, then tyranny e882; died 5573 e922
+full   f119 Skrob-Slog the Dark (the Wise before e956): ruler of The Skizz Horde (c1), Goblin, 5558-5585, reigned 5573-5585 (reign 388, steady, warlike from 5577); 1 won, corrupted by ar74 Drarkdreez, then tyranny e957, cast out ar51 Babeek's Axe, cast out ar25 Zeetguzz; died 5585 e987
+full   f120 Skrikrik the Dark (the Wise before e939): ruler of The Beeg Mob (c6), Goblin, 5555-5586, reigned 5572-5586 (reign 34, warlike, grasping from 5576); corrupted by ar44 Zork-Gneenk's Reliquary, then tyranny e940, cast out ar73 Zab-Slitch; died 5586 e990
+full   f125 Kob-Gnuk the Dark (the Wise before e992): ruler of The Beeg Mob (c6), Goblin, 5571-5595, reigned 5586-5595 (reign 35, grasping, warlike from 5586); corrupted by ar61 Kut-Drux, then tyranny e993, cast out ar53 The Black Sword of Krokrag; died 5595 e1008
+full   f126 Skakub the Dark (the Wise before e996): ruler of The Skizz Horde (c1), Goblin, 5574-5603, reigned 5585-5603 (reign 389, grasping, warlike from 5588); corrupted by ar86 The Black Axe of Drut-Zag, then tyranny e997, cast out ar79 Gnurk-Zot's Sword; died 5603 e1014
+full   f127 Skeebkrat the Dark (the Wise before e1012): ruler of The Beeg Mob (c6), Goblin, 5580-5613, reigned 5595-5613 (reign 36, grasping, dark from 5596); 1 war declared, corrupted by ar44 Zork-Gneenk's Reliquary, then tyranny e1013, cast out ar88 Kotch-Guz's Sword; died 5613 e1036
+full   f128 Gnuzz-Bork the Dark: ruler of The Skizz Horde (c1), Goblin, 5593-5611, reigned 5603-5611 (reign 390, grasping, dark from 5603); corrupted by ar86 The Black Axe of Drut-Zag, then betrayal e1017; died 5611 e1030
+full   f130 Zot-Zotch the Dark (the Wise before e1040): ruler of The Skizz Horde (c1), Goblin, 5593-5628, reigned 5611-5628 (reign 391, grasping, warlike from 5614); 1 won, corrupted by ar24 The Black Reliquary of Skrakrogg, then tyranny e1041, cast out ar86 The Black Axe of Drut-Zag; died 5628 e1079
+full   f134 Slukazz the Dark: ruler of The Beeg Mob (c6), Goblin, 5599-5624, reigned 5613-5624 (reign 37, grasping, dark from 5621); corrupted by ar61 Kut-Drux, then tyranny e1069; died 5624 e1076
+full   f136 Greeb the Dark: ruler of The Skizz Horde (c1), Goblin, 5614-5632, reigned 5628-5632 (reign 392, steady, warlike from 5629); corrupted by ar55 Dreetch's Sword, then tyranny e1081; died 5632 e1086
+full   f137 Zonk the Dark: ruler of The Beeg Mob (c6), Goblin, 5611-5639, reigned 5624-5639 (reign 38, steady, grasping from 5631, dark from 5636); corrupted by ar44 Zork-Gneenk's Reliquary, then tyranny e1083, corrupted by ar61 Kut-Drux, then tyranny e1098; died 5639 e1099
+full   f138 Skrazux the Dark: ruler of The Skizz Horde (c1), Goblin, 5616-5641, reigned 5632-5641 (reign 393, steady, grasping from 5634); corrupted by ar24 The Black Reliquary of Skrakrogg, then tyranny e1094; died 5641 e1100
+full   f141 Nak the Dark: ruler of The Skizz Horde (c1), Goblin, 5629-5661, reigned 5641-5661 (reign 394, steady, warlike from 5641); 1 war declared, corrupted by ar89 Kazz's Helm, then tyranny e1103; died 5661 e1169
+full   f142 Slab the Dark: ruler of The Beeg Mob (c6), Goblin, 5627-5652, reigned 5639-5652 (reign 39, grasping, dark from 5641); corrupted by ar61 Kut-Drux, then tyranny e1105; died 5652 e1116
+full   f149 Zibob the Dark: ruler of The Beeg Mob (c6), Goblin, 5641-5666, reigned 5652-5666 (reign 40, just, grasping from 5656); corrupted by ar61 Kut-Drux, then tyranny e1133; died 5666 e1219
+full   f155 Ginoz the Dark (the Wise before e1222): ruler of The Skizz Horde (c1), Goblin, 5642-5666, reigned 5661-5666 (reign 395, warlike, dark from 5666); corrupted by ar97 Gneegg's Hauberk, then tyranny e1223, cast out ar84 Skoggkaz's Sword, cast out ar89 Kazz's Helm; died 5666 e1226
+full   f159 Sniksluz the Dark: ruler of The Kark Horde (c2), Goblin, 5643-5683, reigned 5662-5683 (reign 403, grasping, warlike from 5665); 1 won, corrupted by ar105 Nork, then exile e1213; died 5683 e1337
+full   f161 Kisnok the Dark: ruler of The Skizz Horde (c1), Goblin, 5654-5674, reigned 5666-5674 (reign 396, grasping, dark from 5667); corrupted by ar74 Drarkdreez, then expulsion e1239; died 5674 e1277
+full   f169 Gug the Dark (the Wise before e1293): ruler of The Skizz Horde (c1), Goblin, 5659-5695, reigned 5674-5695 (reign 397, warlike, grasping from 5677); 1 war declared, 1 won, corrupted by ar111 Slank-Gnizz's Sword, then tyranny e1294, cast out ar97 Gneegg's Hauberk, cast out ar87 The Black Shield of Bux; died 5695 e1408
+full   f184 Uraakh the Dark: ruler of The Burz'bokh Horde (c7), Orcish, 5678-5707, reigned 5692-5707 (reign 9, steady, warlike from 5702); 2 wars declared, 2 won, 2 realms conquered, corrupted by ar131 Duughshug's Helm, then war e1460; died 5707 e1520
+full   f188 Slugg the Dark (the Wise before e1428): ruler of The Skizz Horde (c1), Goblin, 5685-5706, reigned 5695-5706 (reign 398, just, warlike from 5697); corrupted by ar111 Slank-Gnizz's Sword, then tyranny e1429, cast out ar74 Drarkdreez; fell with the realm 5706 e1488
+full   f195 Thukhgraa the Dark: ruler of The Burz'bokh Horde (c7), Orcish, 5693-5720, reigned 5707-5720 (reign 10, grasping, warlike from 5707); corrupted by ar131 Duughshug's Helm, then tyranny e1525; died 5720 e1553
+full   f196 Beebnogg the Dark: ruler of The Slatch Horde (c3), Goblin, 5681-5715, reigned 5695-5715 (reign 403, warlike, dark from 5713); corrupted by ar141 Grink-Skrak, then exile e1539; died 5715 e1544
+full   f197 Kogg the Forsworn (the Steadfast before e1551): hero of The Slatch Horde (c3), Goblin, 5706-5735; corrupted by ar143 The Black Hauberk of Grig-Zag, cast out ar141 Grink-Skrak; bore ar141, ar143; died 5735 e1574
+full   f199 Ush'ugukh the Dark (the Wise before e1555): ruler of The Burz'bokh Horde (c7), Orcish, 5706-5744, reigned 5720-5744 (reign 11, warlike, grasping from 5720); corrupted by ar135 Zakh, then tyranny e1556, cast out ar99 Gok's Hauberk; died 5744 e1585
+full   f207 Thuuk'shosh the Dark: ruler of The Burz'bokh Horde (c7), Orcish, 5731-5765, reigned 5744-5765 (reign 12, grasping, warlike from 5744); corrupted by ar134 Ghugh's Shield, then tyranny e1587; died 5765 e1611
+full   f211 Shaazku the Dark (the Wise before e1615): ruler of The Burz'bokh Horde (c7), Orcish, 5742-5780, reigned 5765-5780 (reign 13, steady, grasping from 5766); corrupted by ar121 The Black Sword of Slatch, then suppression e1616, cast out ar135 Zakh, cast out ar111 Slank-Gnizz's Sword, cast out ar115 Zisnog; died 5780 e1621
+full   f212 Dold the Dark (the Wise before e1623): ruler of The Burz'bokh Horde (c7), Orcish, 5760-5795, reigned 5780-5795 (reign 14, just, warlike from 5781); corrupted by ar137 Kut, then tyranny e1624, cast out ar121 The Black Sword of Slatch; died 5795 e1633
+full   f213 Zamkuuz the Dark (the Wise before e1635): ruler of The Burz'bokh Horde (c7), Orcish, 5774-5805, reigned 5795-5805 (reign 15, warlike, dark from 5798); corrupted by ar144 Kuurkdog, then tyranny e1636, cast out ar133 Graak; died 5805 e1645
+full   f214 Ghuuk'zam the Dark: ruler of The Burz'bokh Horde (c7), Orcish, 5792-5826, reigned 5805-5826 (reign 16, steady, grasping from 5806); corrupted by ar137 Kut, then betrayal e1650, cast out ar140 Krush's Shield, cast out ar144 Kuurkdog, cast out ar134 Ghugh's Shield, cast out ar142 Uraa'kold's Sword; died 5826 e1705
+full   f220 Buurz the Dark: ruler of The Shuugh Horde (c9), Orcish, 5799-5830, reigned 5817-5830 (reign 2, warlike, grasping from 5821); 1 war declared, 1 won, corrupted by ar151 The Red Sword of Uruuz'ghaam, then tyranny e1683; died 5830 e1716
+full   f228 Urambaarz the Dark (the Wise before e1721): ruler of The Shuugh Horde (c9), Orcish, 5813-5852, reigned 5830-5852 (reign 3, warlike, grasping from 5831, dark from 5844); 1 war declared, corrupted by ar151 The Red Sword of Uruuz'ghaam, then tyranny e1722, corrupted by ar156 Muukh's Sword, then tyranny e1805, cast out ar157 Uuk'graash's Helm; died 5852 e1818
+full   f230 Skonk-Gnuzz the Dark: ruler of The Slatch Horde (c3), Goblin, 5819-5843, reigned 5832-5843 (reign 414, warlike, grasping from 5840); 1 won, 1 realm conquered, corrupted by ar159 The Red Axe of Uruuld, then tyranny e1798; died 5843 e1802
+full   f235 Azul'azom the Dark: ruler of The Burz'bokh Horde (c7), Orcish, 5806-5835, reigned 5826-5835 (reign 17, grasping, dark from 5835); corrupted by ar159 The Red Axe of Uruuld, then tyranny e1742; fell with the realm 5835 e1747
+full   f237 Skork-Kob the Dark (the Wise before e1807): ruler of The Slatch Horde (c3), Goblin, 5832-5846, reigned 5843-5846 (reign 415, grasping, warlike from 5845); corrupted by ar162 Uraazzaak, then tyranny e1808, cast out ar167 Nozz-Neetch, cast out ar159 The Red Axe of Uruuld; died 5846 e1810
+full   f238 Gibak the Dark: ruler of The Slatch Horde (c3), Goblin, 5832-5854, reigned 5846-5854 (reign 416, warlike, dark from 5848); corrupted by ar166 Zeezzsliz, then expulsion e1813; died 5854 e1824
+full   f239 Aza the Dark: ruler of The Shuugh Horde (c9), Orcish, 5833-5873, reigned 5852-5873 (reign 4, warlike, dark from 5854); corrupted by ar156 Muukh's Sword, then tyranny e1830; died 5873 e1839
+full   f240 Sleek the Dark: ruler of The Slatch Horde (c3), Goblin, 5840-5874, reigned 5854-5874 (reign 417, grasping, warlike from 5855); corrupted by ar168 Grugg, then tyranny e1832; died 5874 e1840
+full   f241 Aaz'durz the Dark: ruler of The Shuugh Horde (c9), Orcish, 5852-5899, reigned 5873-5899 (reign 5, warlike, dark from 5874); corrupted by ar156 Muukh's Sword, then tyranny e1843; died 5899 e1853
+full   f242 Krok-Notch the Dark (the Wise before e1847): ruler of The Slatch Horde (c3), Goblin, 5857-5888, reigned 5874-5888 (reign 418, warlike, dark from 5882); corrupted by ar165 Nox's Spear, then tyranny e1848, cast out ar162 Uraazzaak, cast out ar168 Grugg, cast out ar166 Zeezzsliz; died 5888 e1849
+full artifacts: 171 (kept 50, borne 1, hoarded 9, lost 71, buried 27, enshrined 13); made by smiths 63 (for other realms 0), casters 0, gods 108; of deep iron 0; changed hands 81; evil 75, rulers corrupted 82, bearers corrupted 5, cast out 56, dark deeds 82
+full   ar1 The Black Spear of Snib, a spear: made 60 e60 by f6 Skrunk of c4 The Kig Mob for c4 The Kig Mob; in the hoard of m8 Thievo the Black since 96 e128
+full     held: 60 kept by c4 The Kig Mob e60; 96 hoarded by m8 Thievo the Black e128
+full   ar2 The Black Sword of Nobig, a sword: made 65 e74 by g14 Sisstus for c3 The Slatch Horde; buried with f20 Krazz Chosen of Sisstus in rg15 The Forsaken Downs since 150 e192
+full     held: 65 borne by f7 Kizz Chosen of Sisstus e74; 82 kept by c3 The Slatch Horde e111; 139 borne by f20 Krazz Chosen of Sisstus e158; 150 buried with f20 Krazz Chosen of Sisstus e192
+full   ar3 Krasnotch, an idol: made 66 e76 by g14 Sisstus at si10 The Pit of Sisstus for c3 The Slatch Horde; at si10 The Pit of Sisstus since 66 e76
+full     held: 66 at si10 The Pit of Sisstus e76
+full   ar4 Slugutch's Hammer, a hammer: made 68 e83 by g2 Batgnax for c3 The Slatch Horde; lost in si9 The Pit of Uuz'uguul since 2025 e214; evil
+full     held: 68 kept by c3 The Slatch Horde e83; 71 hoarded by m9 Uuz'uguul e89; 2025 lost in si9 The Pit of Uuz'uguul e214
+full   ar5 Drat's Shield, a shield: made 76 e102 by f10 Gritch of c4 The Kig Mob for c4 The Kig Mob; buried with f9 Sleetch in rg10 The End of Kig since 100 e132
+full     held: 76 borne by f9 Sleetch e102; 100 buried with f9 Sleetch e132
+full   ar6 The Black Spear of Beek-Krug, a spear: made 76 e104 by g13 Zok-Krurk for c3 The Slatch Horde; lost in si9 The Pit of Uuz'uguul since 2025 e214; evil
+full     held: 76 kept by c3 The Slatch Horde e104; 79 hoarded by m9 Uuz'uguul e107; 2025 lost in si9 The Pit of Uuz'uguul e214
+full   ar7 Zibgreenk, a sword: made 81 e110 by g13 Zok-Krurk for c4 The Kig Mob; cast out by f23 Slugraz the Dark of c3 The Slatch Horde into rg15 The Forsaken Downs since 145 e183; evil
+full     held: 81 kept by c4 The Kig Mob e110; 140 kept by c3 The Slatch Horde e170; 145 lost in rg15 The Forsaken Downs e183
+full     corrupted: 145 cast out by f23 Slugraz the Dark of c3 The Slatch Horde e183
+full   ar8 Skeegbux, a chalice: made 82 e114 by g13 Zok-Krurk at si13 The Bone-House of Zok-Krurk for c4 The Kig Mob; at si13 The Bone-House of Zok-Krurk since 82 e114; evil, corrupted 4
+full     held: 82 at si13 The Bone-House of Zok-Krurk e114
+full     corrupted: 90 c4 The Kig Mob e123; 110 c4 The Kig Mob e136; 125 c4 The Kig Mob e143; 140 c4 The Kig Mob e162
+full   ar9 Droz, a reliquary: made 85 e116 by g13 Zok-Krurk for c4 The Kig Mob; cast out by f23 Slugraz the Dark of c3 The Slatch Horde into rg15 The Forsaken Downs since 145 e184; evil
+full     held: 85 kept by c4 The Kig Mob e116; 140 kept by c3 The Slatch Horde e171; 145 lost in rg15 The Forsaken Downs e184
+full     corrupted: 145 cast out by f23 Slugraz the Dark of c3 The Slatch Horde e184
+full   ar10 The Black Hauberk of Nug, a hauberk: made 91 e126 by g13 Zok-Krurk for c4 The Kig Mob; buried with f14 Krux Chosen of Zok-Krurk in rg10 The End of Kig since 126 e147; evil
+full     held: 91 borne by f14 Krux Chosen of Zok-Krurk e126; 126 buried with f14 Krux Chosen of Zok-Krurk e147
+full   ar11 The Black Hammer of Gugnark, a hammer: made 136 e150 by f19 Sneeg-Sleez of c4 The Kig Mob for c4 The Kig Mob; buried with f18 Snozz-Zatch in rg10 The End of Kig since 144 e180
+full     held: 136 borne by f18 Snozz-Zatch e150; 144 buried with f18 Snozz-Zatch e180
+full   ar12 Kruzz, a shield: made 139 e161 by g14 Sisstus for c3 The Slatch Horde; buried with f20 Krazz Chosen of Sisstus in rg15 The Forsaken Downs since 150 e192
+full     held: 139 borne by f20 Krazz Chosen of Sisstus e161; 150 buried with f20 Krazz Chosen of Sisstus e192
+full   ar13 Slix, a crown: made 140 e172 by f22 Gork of c3 The Slatch Horde for c3 The Slatch Horde; in the hoard of m26 Skreet since 5990 e1896
+full     held: 140 kept by c3 The Slatch Horde e172; 5919 hoarded by m25 The Screamers of Gneebiz e1863; 5983 kept by c3 The Slatch Horde e1890; 5990 hoarded by m26 Skreet e1896
+full   ar14 Nirk-Kunk's Sword, a sword: made 141 e174 by g2 Batgnax for c3 The Slatch Horde; cast out by f26 Grizozz the Wise of c3 The Slatch Horde into rg15 The Forsaken Downs since 4096 e242; evil, corrupted 2
+full     held: 141 kept by c3 The Slatch Horde e174; 4096 lost in rg15 The Forsaken Downs e242
+full     corrupted: 146 c3 The Slatch Horde e186; 4075 c3 The Slatch Horde e229; 4096 cast out by f26 Grizozz the Wise of c3 The Slatch Horde e242
+full   ar15 Bogg, a hauberk: made 142 e176 by g7 Aark'urark for c3 The Slatch Horde; cast out by f25 Gozatch the Dark of c3 The Slatch Horde into rg15 The Forsaken Downs since 4077 e235; evil
+full     held: 142 kept by c3 The Slatch Horde e176; 4077 lost in rg15 The Forsaken Downs e235
+full     corrupted: 4077 cast out by f25 Gozatch the Dark of c3 The Slatch Horde e235
+full   ar16 The Black Axe of Slugg, an axe: made 143 e178 by g9 Gnugnank for c3 The Slatch Horde; cast out by f27 Kork the Wise of c3 The Slatch Horde into rg15 The Forsaken Downs since 4103 e247; evil, corrupted 1
+full     held: 143 kept by c3 The Slatch Horde e178; 4103 lost in rg15 The Forsaken Downs e247
+full     corrupted: 4078 c3 The Slatch Horde e236; 4103 cast out by f27 Kork the Wise of c3 The Slatch Horde e247
+full   ar17 Notdrizz, a spear: made 144 e182 by g13 Zok-Krurk for c3 The Slatch Horde; cast out by f26 Grizozz the Wise of c3 The Slatch Horde into rg15 The Forsaken Downs since 4094 e240; evil
+full     held: 144 kept by c3 The Slatch Horde e182; 4094 lost in rg15 The Forsaken Downs e240
+full     corrupted: 4094 cast out by f26 Grizozz the Wise of c3 The Slatch Horde e240
+full   ar18 Bab, an axe: made 4116 e254 by f28 Neet of c1 The Skizz Horde for c1 The Skizz Horde; in the hoard of m17 Budgurin since 4381 e283
+full     held: 4116 kept by c1 The Skizz Horde e254; 4381 hoarded by m17 Budgurin e283
+full   ar19 The Black Hammer of Kuk, a hammer: made 4120 e260 by f30 Grib of c1 The Skizz Horde for c1 The Skizz Horde; in the hoard of m18 Slog-Zeenk since 4121 e263
+full     held: 4120 borne by f29 Gabgnog e260; 4121 hoarded by m18 Slog-Zeenk e263
+full   ar20 The Black Sword of Dragg, a sword: made 4381 e284 by f32 Giz of c1 The Skizz Horde for c1 The Skizz Horde; buried with f31 Snutch-Grot Trollbane in rg4 Synthetic e since 4413 e347
+full     held: 4381 borne by f31 Snutch-Grot Trollbane e284; 4413 buried with f31 Snutch-Grot Trollbane e347
+full   ar21 Dreeb's Sceptre, a sceptre: made 4389 e298 by f35 Kruzbab of c3 The Slatch Horde for c3 The Slatch Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5983 e1891
+full     held: 4389 kept by c3 The Slatch Horde e298; 5932 hoarded by m25 The Screamers of Gneebiz e1871; 5983 kept by c3 The Slatch Horde e1891
+full   ar22 Dreeggork, an axe: made 4390 e301 by g9 Gnugnank for c1 The Skizz Horde; cast out by f41 Drazox the Dark of c1 The Skizz Horde into rg4 Synthetic e since 4978 e363; evil
+full     held: 4390 kept by c1 The Skizz Horde e301; 4978 lost in rg4 Synthetic e e363
+full     corrupted: 4978 cast out by f41 Drazox the Dark of c1 The Skizz Horde e363
+full   ar23 The Black Hammer of Slink, a hammer: made 4391 e304 by g2 Batgnax for c1 The Skizz Horde; buried with f36 Sliz-Gank Chosen of Batgnax in rg4 Synthetic e since 4420 e354; evil
+full     held: 4391 borne by f36 Sliz-Gank Chosen of Batgnax e304; 4420 buried with f36 Sliz-Gank Chosen of Batgnax e354
+full   ar24 The Black Reliquary of Skrakrogg, a reliquary: made 4392 e306 by g2 Batgnax at si31 The Bone-House of Batgnax for c1 The Skizz Horde; at si31 The Bone-House of Batgnax since 4392 e306; evil, corrupted 14
+full     held: 4392 at si31 The Bone-House of Batgnax e306
+full     corrupted: 4399 c1 The Skizz Horde e324; 4978 c1 The Skizz Horde e364; 5024 c1 The Skizz Horde e403; 5034 c1 The Skizz Horde e410; 5049 c1 The Skizz Horde e462; 5069 c1 The Skizz Horde e477; 5099 c1 The Skizz Horde e499; 5303 c1 The Skizz Horde e540; 5453 c1 The Skizz Horde e710; 5454 c1 The Skizz Horde e721; 5499 c1 The Skizz Horde e842; 5553 c1 The Skizz Horde e854; 5614 c1 The Skizz Horde e1040; 5634 c1 The Skizz Horde e1093
+full   ar25 Zeetguzz, a reliquary: made 4394 e309 by g2 Batgnax for c1 The Skizz Horde; cast out by f119 Skrob-Slog the Dark of c1 The Skizz Horde into rg4 Synthetic e since 5577 e955; evil, corrupted 4
+full     held: 4394 kept by c1 The Skizz Horde e309; 5071 hoarded by m28 The Screamers of Drunkkig e480; 5072 kept by c1 The Skizz Horde e483; 5577 lost in rg4 Synthetic e e955
+full     corrupted: 4419 c1 The Skizz Horde e351; 4999 c1 The Skizz Horde e383; 5112 c1 The Skizz Horde e516; 5562 c1 The Skizz Horde e881; 5577 cast out by f119 Skrob-Slog the Dark of c1 The Skizz Horde e955
+full   ar26 Skrork-Kix's Reliquary, a reliquary: made 4395 e313 by g1 Fieniesie at si32 The Bone-House of Fieniesie for c1 The Skizz Horde; at si38 The Secret Pit of Fieniesie since 4408 e342
+full     held: 4395 at si32 The Bone-House of Fieniesie e313; 4408 at si38 The Secret Pit of Fieniesie e342
+full   ar27 Zonk-Skrirk, a reliquary: made 4397 e317 by g10 Ytwie at si33 The Pit of Ytwie for c1 The Skizz Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1749
+full     held: 4397 at si33 The Pit of Ytwie e317; 4398 kept by c1 The Skizz Horde e320; 5706 kept by c7 The Burz'bokh Horde e1493; 5835 kept by c3 The Slatch Horde e1749
+full   ar28 The Black Reliquary of Gnub-Grutch, a reliquary: made 4398 e321 by g11 Aelithe at si34 The Bone-House of Aelithe for c1 The Skizz Horde; at si36 The Secret Pit of Aelithe since 4402 e331
+full     held: 4398 at si34 The Bone-House of Aelithe e321; 4402 at si36 The Secret Pit of Aelithe e331
+full   ar29 Slidrutch, a shield: made 4401 e328 by g2 Batgnax for c1 The Skizz Horde; cast out by f60 Skragrazz the Dark of c1 The Skizz Horde into rg4 Synthetic e since 5111 e512; evil, corrupted 2
+full     held: 4401 kept by c1 The Skizz Horde e328; 5111 lost in rg4 Synthetic e e512
+full     corrupted: 5011 c1 The Skizz Horde e393; 5091 c1 The Skizz Horde e493; 5111 cast out by f60 Skragrazz the Dark of c1 The Skizz Horde e512
+full   ar30 The Black Reliquary of Skruskark, a reliquary: made 4407 e340 by g10 Ytwie at si37 The Bone-House of Ytwie for c1 The Skizz Horde; at si40 The Secret Pit of Ytwie since 4413 e348
+full     held: 4407 at si37 The Bone-House of Ytwie e340; 4413 at si40 The Secret Pit of Ytwie e348
+full   ar31 Skrogkrazz's Hammer, a hammer: made 4982 e370 by f42 Kuslig of c3 The Slatch Horde for c3 The Slatch Horde; buried with f182 Skrob the Hammer in rg6 Synthetic g since 5714 e1543
+full     held: 4982 kept by c3 The Slatch Horde e370; 5694 borne by f182 Skrob the Hammer e1401; 5714 buried with f182 Skrob the Hammer e1543
+full   ar32 The Black Shield of Kruz-Sneek, a shield: made 5005 e389 by f45 Sneezkok of c2 The Kark Horde for c2 The Kark Horde; lost in rg16 Synthetic bg since 5658 e1155
+full     held: 5005 borne by f44 Ziggnonk e389; 5036 kept by c2 The Kark Horde e414; 5653 borne by f145 Gnaslub e1122; 5658 lost in rg16 Synthetic bg e1155
+full   ar33 Kragnozz's Chalice, a chalice: made 5036 e416 by g15 Stimsar at si44 The Pit of Stimsar for c1 The Skizz Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1750
+full     held: 5036 at si44 The Pit of Stimsar e416; 5060 kept by c1 The Skizz Horde e470; 5706 kept by c7 The Burz'bokh Horde e1494; 5835 kept by c3 The Slatch Horde e1750
+full   ar34 Zonkskirk's Sword, a sword: made 5036 e418 by g9 Gnugnank for c1 The Skizz Horde; cast out by f60 Skragrazz the Dark of c1 The Skizz Horde into rg4 Synthetic e since 5111 e513; evil
+full     held: 5036 kept by c1 The Skizz Horde e418; 5111 lost in rg4 Synthetic e e513
+full     corrupted: 5111 cast out by f60 Skragrazz the Dark of c1 The Skizz Horde e513
+full   ar35 Zutch, an idol: made 5037 e420 by g9 Gnugnank at si45 The Bone-House of Gnugnank for c1 The Skizz Horde; at si45 The Bone-House of Gnugnank since 5037 e420; evil
+full     held: 5037 at si45 The Bone-House of Gnugnank e420
+full   ar36 Dack, a spear: made 5038 e423 by f51 Asheald of c5 The Kingdom of Edod for c5 The Kingdom of Edod; buried with f50 Alen in rg11 Synthetic bb since 5046 e452
+full     held: 5038 borne by f50 Alen e423; 5046 buried with f50 Alen e452
+full   ar37 Wuld's Axe, an axe: made 5040 e428 by f52 Reard of c5 The Kingdom of Edod for c5 The Kingdom of Edod; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1751
+full     held: 5040 kept by c5 The Kingdom of Edod e428; 5041 kept by c1 The Skizz Horde e438; 5706 kept by c7 The Burz'bokh Horde e1495; 5835 kept by c3 The Slatch Horde e1751
+full   ar38 Cintcal's Spear, a spear: made 5041 e439 by f53 Alead of c5 The Kingdom of Edod for c5 The Kingdom of Edod; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1752
+full     held: 5041 kept by c5 The Kingdom of Edod e439; 5348 kept by c1 The Skizz Horde e654; 5706 kept by c7 The Burz'bokh Horde e1496; 5835 kept by c3 The Slatch Horde e1752
+full   ar39 Dratch-Gug, an idol: made 5043 e445 by g5 Tolashud at si46 The Pit of Tolashud for c1 The Skizz Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1753
+full     held: 5043 at si46 The Pit of Tolashud e445; 5316 kept by c1 The Skizz Horde e582; 5706 kept by c7 The Burz'bokh Horde e1497; 5835 kept by c3 The Slatch Horde e1753
+full   ar40 Nozzgnab, an axe: made 5044 e448 by g2 Batgnax for c1 The Skizz Horde; cast out by f72 Drigg-Kox the Wise of c6 The Beeg Mob into rg2 Synthetic c since 5324 e592; evil
+full     held: 5044 kept by c1 The Skizz Horde e448; 5309 borne by f68 Gneegdrink Chosen of Sisstus e557; 5314 kept by c6 The Beeg Mob e576; 5324 lost in rg2 Synthetic c e592
+full     corrupted: 5324 cast out by f72 Drigg-Kox the Wise of c6 The Beeg Mob e592
+full   ar41 Skrug-Zunk's Axe, an axe: made 5045 e450 by g7 Aark'urark for c1 The Skizz Horde; cast out by f58 Slurk the Dark of c1 The Skizz Horde into rg4 Synthetic e since 5090 e492; evil, corrupted 1
+full     held: 5045 kept by c1 The Skizz Horde e450; 5090 lost in rg4 Synthetic e e492
+full     corrupted: 5060 c1 The Skizz Horde e469; 5090 cast out by f58 Slurk the Dark of c1 The Skizz Horde e492
+full   ar42 Skrogzurk, a reliquary: made 5046 e454 by g7 Aark'urark at si47 The Pit of Aark'urark for c1 The Skizz Horde; at si47 The Pit of Aark'urark since 5046 e454; evil
+full     held: 5046 at si47 The Pit of Aark'urark e454
+full   ar43 Skrork-Zuz's Helm, a helm: made 5046 e456 by g13 Zok-Krurk for c1 The Skizz Horde; cast out by f121 Grum'kraam the Unbowed of c7 The Burz'bokh Horde into rg7 Synthetic h since 5576 e941; evil, corrupted 4
+full     held: 5046 kept by c1 The Skizz Horde e456; 5459 borne by f94 Skrukreegg Chosen of Sisstus e747; 5480 kept by c1 The Skizz Horde e828; 5564 borne by f115 Snazz Chosen of Sisstus e892; 5570 kept by c7 The Burz'bokh Horde e916; 5574 borne by f121 Grum'kraam the Unbowed e927; 5576 lost in rg7 Synthetic h e941
+full     corrupted: 5316 c1 The Skizz Horde e581; 5326 c1 The Skizz Horde e599; 5336 c1 The Skizz Horde e617; 5351 c1 The Skizz Horde e676; 5576 cast out by f121 Grum'kraam the Unbowed of c7 The Burz'bokh Horde e941
+full   ar44 Zork-Gneenk's Reliquary, a reliquary: made 5047 e459 by g13 Zok-Krurk at si48 The Pit of Zok-Krurk for c1 The Skizz Horde; at si48 The Pit of Zok-Krurk since 5047 e459; evil, corrupted 9
+full     held: 5047 at si48 The Pit of Zok-Krurk e459
+full     corrupted: 5453 c6 The Beeg Mob e712; 5456 c6 The Beeg Mob e733; 5476 c6 The Beeg Mob e811; 5491 c6 The Beeg Mob e836; 5501 c6 The Beeg Mob e845; 5555 c6 The Beeg Mob e864; 5576 c6 The Beeg Mob e939; 5596 c6 The Beeg Mob e1012; 5631 c6 The Beeg Mob e1082
+full   ar45 Snukoz's Reliquary, a reliquary: made 5061 e474 by g15 Stimsar at si50 The Bone-House of Stimsar for c1 The Skizz Horde; at si50 The Bone-House of Stimsar since 5061 e474
+full     held: 5061 at si50 The Bone-House of Stimsar e474
+full   ar46 Kutch, a ring: made 5107 e508 by f62 Nitch of c1 The Skizz Horde for c1 The Skizz Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1754
+full     held: 5107 kept by c1 The Skizz Horde e508; 5706 kept by c7 The Burz'bokh Horde e1498; 5835 kept by c3 The Slatch Horde e1754
+full   ar47 Grigutch's Hammer, a hammer: made 5303 e539 by f64 Kreeb of c6 The Beeg Mob for c6 The Beeg Mob; in the hoard of m34 The Host of Synthetic c since 5652 e1118
+full     held: 5303 kept by c6 The Beeg Mob e539; 5352 hoarded by m22 Shuul e686; 5473 kept by c6 The Beeg Mob e802; 5561 hoarded by m31 Kraaz e877; 5576 borne by f118 Slub Chosen of Sisstus e944; 5590 hoarded by m33 The Restless of Synthetic c e1001; 5591 kept by c6 The Beeg Mob e1004; 5652 hoarded by m34 The Host of Synthetic c e1118
+full   ar48 The Black Sceptre of Kug, a sceptre: made 5308 e553 by f67 Zib of c2 The Kark Horde for c2 The Kark Horde; kept by c2 The Kark Horde at s2 Gnagdruz Hole since 5308 e553
+full     held: 5308 kept by c2 The Kark Horde e553
+full   ar49 Slunkzazz's Shield, a shield: made 5309 e560 by g14 Sisstus for c1 The Skizz Horde; buried with f69 Grunk Chosen of Sisstus in rg2 Synthetic c since 5348 e643
+full     held: 5309 borne by f68 Gneegdrink Chosen of Sisstus e560; 5314 kept by c6 The Beeg Mob e577; 5347 borne by f69 Grunk Chosen of Sisstus e637; 5348 buried with f69 Grunk Chosen of Sisstus e643
+full   ar50 Gruskuk, a spear: made 5314 e575 by g14 Sisstus for c6 The Beeg Mob; in the hoard of m34 The Host of Synthetic c since 5657 e1143
+full     held: 5314 borne by f69 Grunk Chosen of Sisstus e575; 5348 kept by c6 The Beeg Mob e641; 5461 hoarded by m22 Shuul e757; 5473 kept by c6 The Beeg Mob e803; 5562 hoarded by m31 Kraaz e884; 5576 kept by c6 The Beeg Mob e945; 5657 hoarded by m34 The Host of Synthetic c e1143
+full   ar51 Babeek's Axe, an axe: made 5315 e579 by g13 Zok-Krurk for c1 The Skizz Horde; cast out by f119 Skrob-Slog the Dark of c1 The Skizz Horde into rg4 Synthetic e since 5573 e923; evil
+full     held: 5315 kept by c1 The Skizz Horde e579; 5349 borne by f84 Zagrug Chosen of Sisstus e658; 5353 kept by c1 The Skizz Horde e695; 5573 lost in rg4 Synthetic e e923
+full     corrupted: 5573 cast out by f119 Skrob-Slog the Dark of c1 The Skizz Horde e923
+full   ar52 Drork, a sword: made 5319 e586 by g14 Sisstus for c1 The Skizz Horde; buried with f71 Slux Chosen of Sisstus in rg4 Synthetic e since 5345 e629
+full     held: 5319 borne by f71 Slux Chosen of Sisstus e586; 5345 buried with f71 Slux Chosen of Sisstus e629
+full   ar53 The Black Sword of Krokrag, a sword: made 5320 e588 by g13 Zok-Krurk for c6 The Beeg Mob; cast out by f125 Kob-Gnuk the Dark of c6 The Beeg Mob into rg2 Synthetic c since 5586 e991; evil, corrupted 2
+full     held: 5320 kept by c6 The Beeg Mob e588; 5454 borne by f92 Drizz-Nank Chosen of Sisstus e724; 5455 kept by c1 The Skizz Horde e731; 5566 kept by c6 The Beeg Mob e902; 5586 lost in rg2 Synthetic c e991
+full     corrupted: 5325 c6 The Beeg Mob e596; 5470 c1 The Skizz Horde e788; 5586 cast out by f125 Kob-Gnuk the Dark of c6 The Beeg Mob e991
+full   ar54 The Black Crown of Sleetch, a crown: made 5334 e612 by f77 Drokskut of c3 The Slatch Horde for c3 The Slatch Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5334 e612
+full     held: 5334 kept by c3 The Slatch Horde e612
+full   ar55 Dreetch's Sword, a sword: made 5334 e614 by g2 Batgnax for c1 The Skizz Horde; lost in rg4 Synthetic e since 5684 e1362; evil, corrupted 1
+full     held: 5334 kept by c1 The Skizz Horde e614; 5666 borne by f164 Krarkdreet Chosen of Sisstus e1231; 5684 lost in rg4 Synthetic e e1362
+full     corrupted: 5629 c1 The Skizz Horde e1080
+full   ar56 Sald, a sword: made 5347 e638 by f80 Gead of c5 The Kingdom of Edod for c5 The Kingdom of Edod; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1755
+full     held: 5347 kept by c5 The Kingdom of Edod e638; 5348 kept by c1 The Skizz Horde e655; 5706 kept by c7 The Burz'bokh Horde e1499; 5835 kept by c3 The Slatch Horde e1755
+full   ar57 Ward, a helm: made 5347 e639 by f81 Deard of c5 The Kingdom of Edod for c5 The Kingdom of Edod; buried with f192 Bax-Dreez the Unbowed in rg4 Synthetic e since 5731 e1567
+full     held: 5347 kept by c5 The Kingdom of Edod e639; 5348 kept by c1 The Skizz Horde e656; 5706 borne by f192 Bax-Dreez the Unbowed e1481; 5731 buried with f192 Bax-Dreez the Unbowed e1567
+full   ar58 The Black Sword of Drib-Zog, a sword: made 5348 e642 by f83 Skokgniz of c3 The Slatch Horde for c3 The Slatch Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5348 e642
+full     held: 5348 kept by c3 The Slatch Horde e642
+full   ar59 The Black Helm of Gnaz, a helm: made 5349 e669 by g14 Sisstus for c1 The Skizz Horde; buried with f226 Kru in rg6 Synthetic g since 5852 e1822
+full     held: 5349 borne by f84 Zagrug Chosen of Sisstus e669; 5353 kept by c1 The Skizz Horde e695; 5706 kept by c7 The Burz'bokh Horde e1500; 5827 borne by f226 Kru e1711; 5852 buried with f226 Kru e1822
+full   ar60 The Sword of Huld, a sword: made 5349 e670 by f85 Stum of c5 The Kingdom of Edod for c5 The Kingdom of Edod; buried with f152 Skizsneex the Unbeaten in rg16 Synthetic bg since 5688 e1375
+full     held: 5349 kept by c5 The Kingdom of Edod e670; 5658 kept by c2 The Kark Horde e1153; 5661 borne by f152 Skizsneex the Unbeaten e1167; 5688 buried with f152 Skizsneex the Unbeaten e1375
+full   ar61 Kut-Drux, a reliquary: made 5351 e681 by g13 Zok-Krurk at si54 The Bone-House of Zok-Krurk II for c6 The Beeg Mob; at si54 The Bone-House of Zok-Krurk II since 5351 e681; evil, corrupted 6
+full     held: 5351 at si54 The Bone-House of Zok-Krurk II e681
+full     corrupted: 5481 c6 The Beeg Mob e829; 5586 c6 The Beeg Mob e992; 5621 c6 The Beeg Mob e1068; 5636 c6 The Beeg Mob e1097; 5641 c6 The Beeg Mob e1104; 5656 c6 The Beeg Mob e1132
+full   ar62 Goskreezz, a helm: made 5351 e683 by g13 Zok-Krurk for c6 The Beeg Mob; buried with f113 Gnitch the Forsworn in rg2 Synthetic c since 5583 e984; evil, corrupted 1
+full     held: 5351 kept by c6 The Beeg Mob e683; 5563 borne by f113 Gnitch the Forsworn e888; 5583 buried with f113 Gnitch the Forsworn e984
+full     corrupted: 5565 f113 Gnitch the Forsworn of c6 The Beeg Mob e896
+full   ar63 The Black Shield of Nogit, a shield: made 5453 e709 by f88 Slib of c6 The Beeg Mob for c6 The Beeg Mob; in the hoard of m34 The Host of Synthetic c since 5662 e1189
+full     held: 5453 kept by c6 The Beeg Mob e709; 5662 hoarded by m34 The Host of Synthetic c e1189
+full   ar64 Guzz, a sword: made 5453 e716 by g13 Zok-Krurk for c3 The Slatch Horde; cast out by f100 Skab the Wise of c3 The Slatch Horde into rg15 The Forsaken Downs since 5473 e800; evil, corrupted 1
+full     held: 5453 kept by c3 The Slatch Horde e716; 5473 lost in rg15 The Forsaken Downs e800
+full     corrupted: 5463 c3 The Slatch Horde e767; 5473 cast out by f100 Skab the Wise of c3 The Slatch Horde e800
+full   ar65 The Black Sword of Skadrix, a sword: made 5454 e720 by f90 Babig of c3 The Slatch Horde for c3 The Slatch Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5454 e720
+full     held: 5454 kept by c3 The Slatch Horde e720
+full   ar66 Beegg, a hauberk: made 5454 e726 by g14 Sisstus for c6 The Beeg Mob; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1756
+full     held: 5454 borne by f92 Drizz-Nank Chosen of Sisstus e726; 5455 kept by c1 The Skizz Horde e732; 5566 kept by c6 The Beeg Mob e903; 5684 kept by c7 The Burz'bokh Horde e1354; 5835 kept by c3 The Slatch Horde e1756
+full   ar67 Krunkslank, a sword: made 5459 e751 by g14 Sisstus for c1 The Skizz Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1757
+full     held: 5459 borne by f94 Skrukreegg Chosen of Sisstus e751; 5480 kept by c1 The Skizz Horde e828; 5706 kept by c7 The Burz'bokh Horde e1501; 5835 kept by c3 The Slatch Horde e1757
+full   ar68 Krokrag, an idol: made 5461 e758 by g12 Elvoll at si57 The Pit of Elvoll for c6 The Beeg Mob; at si57 The Pit of Elvoll since 5461 e758
+full     held: 5461 at si57 The Pit of Elvoll e758
+full   ar69 Beenub's Hauberk, a hauberk: made 5462 e766 by g7 Aark'urark for c3 The Slatch Horde; buried with f123 Zeeg-Snuzz Chosen of Sisstus in rg4 Synthetic e since 5612 e1033; evil, corrupted 1
+full     held: 5462 kept by c3 The Slatch Horde e766; 5465 borne by f97 Beezz the Butcher e778; 5472 kept by c1 The Skizz Horde e798; 5574 borne by f123 Zeeg-Snuzz Chosen of Sisstus e930; 5612 buried with f123 Zeeg-Snuzz Chosen of Sisstus e1033
+full     corrupted: 5467 f97 Beezz the Butcher of c3 The Slatch Horde e780
+full   ar70 The Black Sword of Bark, a sword: made 5463 e771 by g13 Zok-Krurk for c3 The Slatch Horde; cast out by f100 Skab the Wise of c3 The Slatch Horde into rg15 The Forsaken Downs since 5478 e818; evil
+full     held: 5463 kept by c3 The Slatch Horde e771; 5478 lost in rg15 The Forsaken Downs e818
+full     corrupted: 5478 cast out by f100 Skab the Wise of c3 The Slatch Horde e818
+full   ar71 Drux's Axe, an axe: made 5464 e774 by g14 Sisstus for c6 The Beeg Mob; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1758
+full     held: 5464 borne by f96 Slizz Chosen of Sisstus e774; 5485 kept by c6 The Beeg Mob e833; 5684 kept by c7 The Burz'bokh Horde e1355; 5835 kept by c3 The Slatch Horde e1758
+full   ar72 The Black Hammer of Gagg, a hammer: made 5465 e779 by f98 Groz of c3 The Slatch Horde for c3 The Slatch Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1759
+full     held: 5465 borne by f97 Beezz the Butcher e779; 5472 kept by c1 The Skizz Horde e799; 5706 kept by c7 The Burz'bokh Horde e1502; 5835 kept by c3 The Slatch Horde e1759
+full   ar73 Zab-Slitch, a helm: made 5473 e806 by g2 Batgnax for c6 The Beeg Mob; cast out by f120 Skrikrik the Dark of c6 The Beeg Mob into rg2 Synthetic c since 5573 e924; evil
+full     held: 5473 kept by c6 The Beeg Mob e806; 5573 lost in rg2 Synthetic c e924
+full     corrupted: 5573 cast out by f120 Skrikrik the Dark of c6 The Beeg Mob e924
+full   ar74 Drarkdreez, a sword: made 5477 e817 by g9 Gnugnank for c1 The Skizz Horde; cast out by f188 Slugg the Dark of c1 The Skizz Horde into rg4 Synthetic e since 5697 e1427; evil, corrupted 3
+full     held: 5477 kept by c1 The Skizz Horde e817; 5697 lost in rg4 Synthetic e e1427
+full     corrupted: 5482 c1 The Skizz Horde e831; 5577 c1 The Skizz Horde e956; 5667 c1 The Skizz Horde e1238; 5697 cast out by f188 Slugg the Dark of c1 The Skizz Horde e1427
+full   ar75 The Black Shield of Kik, a shield: made 5479 e826 by g7 Aark'urark for c3 The Slatch Horde; cast out by f122 Gnukzeez the Wise of c3 The Slatch Horde into rg15 The Forsaken Downs since 5574 e928; evil, corrupted 1
+full     held: 5479 kept by c3 The Slatch Horde e826; 5574 lost in rg15 The Forsaken Downs e928
+full     corrupted: 5555 c3 The Slatch Horde e862; 5574 cast out by f122 Gnukzeez the Wise of c3 The Slatch Horde e928
+full   ar76 Gigg-Skrigg, a sword: made 5556 e869 by f111 Gikroz of c6 The Beeg Mob for c6 The Beeg Mob; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1760
+full     held: 5556 kept by c6 The Beeg Mob e869; 5684 kept by c7 The Burz'bokh Horde e1356; 5835 kept by c3 The Slatch Horde e1760
+full   ar77 Gnixnatch's Helm, a helm: made 5563 e889 by f114 Kigg of c6 The Beeg Mob for c6 The Beeg Mob; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1761
+full     held: 5563 kept by c6 The Beeg Mob e889; 5684 kept by c7 The Burz'bokh Horde e1357; 5835 kept by c3 The Slatch Horde e1761
+full   ar78 The Black Axe of Grizz-Skig, an axe: made 5564 e894 by g14 Sisstus for c1 The Skizz Horde; lost in rg11 Synthetic bb since 5570 e917
+full     held: 5564 borne by f115 Snazz Chosen of Sisstus e894; 5570 lost in rg11 Synthetic bb e917
+full   ar79 Gnurk-Zot's Sword, a sword: made 5567 e905 by g7 Aark'urark for c1 The Skizz Horde; cast out by f126 Skakub the Dark of c1 The Skizz Horde into rg4 Synthetic e since 5587 e994; evil
+full     held: 5567 kept by c1 The Skizz Horde e905; 5587 lost in rg4 Synthetic e e994
+full     corrupted: 5587 cast out by f126 Skakub the Dark of c1 The Skizz Horde e994
+full   ar80 Nink, an axe: made 5569 e910 by f117 Snankskeek of c1 The Skizz Horde for c1 The Skizz Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1762
+full     held: 5569 kept by c1 The Skizz Horde e910; 5706 kept by c7 The Burz'bokh Horde e1503; 5835 kept by c3 The Slatch Horde e1762
+full   ar81 Gub, a shield: made 5569 e913 by g14 Sisstus for c6 The Beeg Mob; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1763
+full     held: 5569 borne by f118 Slub Chosen of Sisstus e913; 5590 hoarded by m33 The Restless of Synthetic c e1002; 5591 kept by c6 The Beeg Mob e1005; 5684 kept by c7 The Burz'bokh Horde e1358; 5835 kept by c3 The Slatch Horde e1763
+full   ar82 Nizzneetch's Spear, a spear: made 5574 e932 by g14 Sisstus for c1 The Skizz Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1764
+full     held: 5574 borne by f123 Zeeg-Snuzz Chosen of Sisstus e932; 5612 kept by c1 The Skizz Horde e1032; 5706 kept by c7 The Burz'bokh Horde e1504; 5835 kept by c3 The Slatch Horde e1764
+full   ar83 Ash'thold's Axe, an axe: made 5576 e953 by f124 Kuld'ugogh of c7 The Burz'bokh Horde for c7 The Burz'bokh Horde; buried with f170 Zukh the Hammer in rg6 Synthetic g since 5704 e1469
+full     held: 5576 kept by c7 The Burz'bokh Horde e953; 5679 borne by f170 Zukh the Hammer e1317; 5704 buried with f170 Zukh the Hammer e1469
+full   ar84 Skoggkaz's Sword, a sword: made 5577 e961 by g6 Buukbaakh for c1 The Skizz Horde; cast out by f155 Ginoz the Dark of c1 The Skizz Horde into rg4 Synthetic e since 5662 e1187; evil
+full     held: 5577 kept by c1 The Skizz Horde e961; 5662 lost in rg4 Synthetic e e1187
+full     corrupted: 5662 cast out by f155 Ginoz the Dark of c1 The Skizz Horde e1187
+full   ar85 Geet, a reliquary: made 5578 e964 by g6 Buukbaakh at si64 The Bone-House of Buukbaakh for c1 The Skizz Horde; at si64 The Bone-House of Buukbaakh since 5578 e964; evil
+full     held: 5578 at si64 The Bone-House of Buukbaakh e964
+full   ar86 The Black Axe of Drut-Zag, an axe: made 5578 e966 by g7 Aark'urark for c1 The Skizz Horde; cast out by f130 Zot-Zotch the Dark of c1 The Skizz Horde into rg4 Synthetic e since 5613 e1037; evil, corrupted 2
+full     held: 5578 kept by c1 The Skizz Horde e966; 5613 lost in rg4 Synthetic e e1037
+full     corrupted: 5588 c1 The Skizz Horde e996; 5603 c1 The Skizz Horde e1016; 5613 cast out by f130 Zot-Zotch the Dark of c1 The Skizz Horde e1037
+full   ar87 The Black Shield of Bux, a shield: made 5579 e968 by g13 Zok-Krurk for c1 The Skizz Horde; cast out by f169 Gug the Dark of c1 The Skizz Horde into rg4 Synthetic e since 5677 e1292; evil
+full     held: 5579 kept by c1 The Skizz Horde e968; 5617 borne by f132 Snib Chosen of Sisstus e1052; 5642 kept by c1 The Skizz Horde e1107; 5677 lost in rg4 Synthetic e e1292
+full     corrupted: 5677 cast out by f169 Gug the Dark of c1 The Skizz Horde e1292
+full   ar88 Kotch-Guz's Sword, a sword: made 5580 e972 by g2 Batgnax for c6 The Beeg Mob; cast out by f127 Skeebkrat the Dark of c6 The Beeg Mob into rg2 Synthetic c since 5595 e1010; evil
+full     held: 5580 kept by c6 The Beeg Mob e972; 5595 lost in rg2 Synthetic c e1010
+full     corrupted: 5595 cast out by f127 Skeebkrat the Dark of c6 The Beeg Mob e1010
+full   ar89 Kazz's Helm, a helm: made 5581 e975 by g9 Gnugnank for c1 The Skizz Horde; cast out by f155 Ginoz the Dark of c1 The Skizz Horde into rg4 Synthetic e since 5666 e1221; evil, corrupted 1
+full     held: 5581 kept by c1 The Skizz Horde e975; 5666 lost in rg4 Synthetic e e1221
+full     corrupted: 5641 c1 The Skizz Horde e1102; 5666 cast out by f155 Ginoz the Dark of c1 The Skizz Horde e1221
+full   ar90 The Black Axe of Gitch, an axe: made 5585 e989 by g2 Batgnax for c1 The Skizz Horde; cast out by f192 Bax-Dreez the Unbowed of c1 The Skizz Horde into rg4 Synthetic e since 5708 e1528; evil
+full     held: 5585 kept by c1 The Skizz Horde e989; 5706 borne by f192 Bax-Dreez the Unbowed e1481; 5708 lost in rg4 Synthetic e e1528
+full     corrupted: 5708 cast out by f192 Bax-Dreez the Unbowed of c1 The Skizz Horde e1528
+full   ar91 The Black Idol of Gaggzik, an idol: made 5604 e1020 by g12 Elvoll at si67 The Bone-House of Elvoll for c1 The Skizz Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1765
+full     held: 5604 at si67 The Bone-House of Elvoll e1020; 5612 kept by c1 The Skizz Horde e1034; 5706 kept by c7 The Burz'bokh Horde e1505; 5835 kept by c3 The Slatch Horde e1765
+full   ar92 Krub-Krob's Helm, a helm: made 5609 e1026 by f129 Zax of c1 The Skizz Horde for c1 The Skizz Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1766
+full     held: 5609 kept by c1 The Skizz Horde e1026; 5706 kept by c7 The Burz'bokh Horde e1506; 5835 kept by c3 The Slatch Horde e1766
+full   ar93 Zak's Sword, a sword: made 5615 e1047 by f131 Keeg of c1 The Skizz Horde for c1 The Skizz Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1767
+full     held: 5615 kept by c1 The Skizz Horde e1047; 5706 kept by c7 The Burz'bokh Horde e1507; 5835 kept by c3 The Slatch Horde e1767
+full   ar94 Skrosnozz's Hammer, a hammer: made 5616 e1050 by g2 Batgnax for c6 The Beeg Mob; cast out by f160 Sneekkeez the Wise of c6 The Beeg Mob into rg2 Synthetic c since 5666 e1224; evil
+full     held: 5616 kept by c6 The Beeg Mob e1050; 5666 lost in rg2 Synthetic c e1224
+full     corrupted: 5666 cast out by f160 Sneekkeez the Wise of c6 The Beeg Mob e1224
+full   ar95 The Black Spear of Gak, a spear: made 5617 e1055 by g14 Sisstus for c1 The Skizz Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1768
+full     held: 5617 borne by f132 Snib Chosen of Sisstus e1055; 5642 kept by c1 The Skizz Horde e1107; 5706 kept by c7 The Burz'bokh Horde e1508; 5835 kept by c3 The Slatch Horde e1768
+full   ar96 The Black Hammer of Grunk, a hammer: made 5620 e1067 by f133 Krag-Nizz of c6 The Beeg Mob for c6 The Beeg Mob; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1769
+full     held: 5620 kept by c6 The Beeg Mob e1067; 5684 kept by c7 The Burz'bokh Horde e1359; 5835 kept by c3 The Slatch Horde e1769
+full   ar97 Gneegg's Hauberk, a hauberk: made 5621 e1071 by g13 Zok-Krurk for c1 The Skizz Horde; cast out by f169 Gug the Dark of c1 The Skizz Horde into rg4 Synthetic e since 5676 e1287; evil, corrupted 1
+full     held: 5621 kept by c1 The Skizz Horde e1071; 5676 lost in rg4 Synthetic e e1287
+full     corrupted: 5666 c1 The Skizz Horde e1222; 5676 cast out by f169 Gug the Dark of c1 The Skizz Horde e1287
+full   ar98 Kogrux's Sword, a sword: made 5622 e1073 by g14 Sisstus for c6 The Beeg Mob; in the hoard of m34 The Host of Synthetic c since 5656 e1135
+full     held: 5622 borne by f135 Kaskrok Chosen of Sisstus e1073; 5656 hoarded by m34 The Host of Synthetic c e1135
+full   ar99 Gok's Hauberk, a hauberk: made 5623 e1075 by g9 Gnugnank for c1 The Skizz Horde; cast out by f199 Ush'ugukh the Dark of c7 The Burz'bokh Horde into rg6 Synthetic g since 5720 e1554; evil
+full     held: 5623 kept by c1 The Skizz Horde e1075; 5691 borne by f180 Snanknatch Chosen of Sisstus e1386; 5705 kept by c7 The Burz'bokh Horde e1479; 5720 lost in rg6 Synthetic g e1554
+full     corrupted: 5720 cast out by f199 Ush'ugukh the Dark of c7 The Burz'bokh Horde e1554
+full   ar100 Drotskag, a crown: made 5632 e1088 by f140 Gatch of c1 The Skizz Horde for c1 The Skizz Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1770
+full     held: 5632 kept by c1 The Skizz Horde e1088; 5706 kept by c7 The Burz'bokh Horde e1509; 5835 kept by c3 The Slatch Horde e1770
+full   ar101 Cirdedir, a spear: made 5653 e1124 by f147 Dosgun of c5 The Kingdom of Edod for c5 The Kingdom of Edod; lost in rg16 Synthetic bg since 5662 e1197
+full     held: 5653 borne by f143 Ceckhem e1124; 5662 lost in rg16 Synthetic bg e1197
+full   ar102 The Hammer of Gean, a hammer: made 5653 e1125 by f148 Coldhim of c5 The Kingdom of Edod for c5 The Kingdom of Edod; lost in rg16 Synthetic bg since 5661 e1181
+full     held: 5653 borne by f146 Stusteal e1125; 5661 lost in rg16 Synthetic bg e1181
+full   ar103 Tildod's Helm, a helm: made 5656 e1139 by g14 Sisstus for c5 The Kingdom of Edod; lost in rg16 Synthetic bg since 5663 e1207
+full     held: 5656 borne by f150 Mirdster Chosen of Sisstus e1139; 5663 lost in rg16 Synthetic bg e1207
+full   ar104 Coldgid's Axe, an axe: made 5658 e1154 by f151 Deas of c5 The Kingdom of Edod for c5 The Kingdom of Edod; lost in rg16 Synthetic bg since 5678 e1310
+full     held: 5658 kept by c5 The Kingdom of Edod e1154; 5661 kept by c2 The Kark Horde e1179; 5671 borne by f166 Snobkoz Chosen of Sisstus e1261; 5678 lost in rg16 Synthetic bg e1310
+full   ar105 Nork, a crown: made 5660 e1164 by g9 Gnugnank for c2 The Kark Horde; cast out by f173 Nunk the Wise of c2 The Kark Horde into rg18 Synthetic bi since 5690 e1381; evil, corrupted 1
+full     held: 5660 kept by c2 The Kark Horde e1164; 5690 lost in rg18 Synthetic bi e1381
+full     corrupted: 5665 c2 The Kark Horde e1212; 5690 cast out by f173 Nunk the Wise of c2 The Kark Horde e1381
+full   ar106 The Black Spear of Gruskut, a spear: made 5661 e1178 by g14 Sisstus for c2 The Kark Horde; kept by c2 The Kark Horde at s2 Gnagdruz Hole since 5678 e1309
+full     held: 5661 borne by f153 Gneet Chosen of Sisstus e1178; 5666 kept by c5 The Kingdom of Edod e1237; 5674 borne by f167 Edel e1278; 5678 kept by c2 The Kark Horde e1309
+full   ar107 Bemalen's Shield, a shield: made 5661 e1180 by f154 Heantbin of c5 The Kingdom of Edod for c5 The Kingdom of Edod; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1771
+full     held: 5661 kept by c5 The Kingdom of Edod e1180; 5663 borne by f156 Aleald e1198; 5663 kept by c1 The Skizz Horde e1206; 5706 kept by c7 The Burz'bokh Horde e1510; 5835 kept by c3 The Slatch Horde e1771
+full   ar108 Skrogneek, a sword: made 5662 e1196 by g13 Zok-Krurk for c2 The Kark Horde; lost in rg16 Synthetic bg since 5670 e1259; evil
+full     held: 5662 kept by c2 The Kark Horde e1196; 5670 borne by f165 Kokskizz e1254; 5670 lost in rg16 Synthetic bg e1259
+full   ar109 The Black Ring of Gratch, a ring: made 5666 e1229 by f163 Drutch of c1 The Skizz Horde for c1 The Skizz Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1772
+full     held: 5666 kept by c1 The Skizz Horde e1229; 5706 kept by c7 The Burz'bokh Horde e1511; 5835 kept by c3 The Slatch Horde e1772
+full   ar110 Kadragg, a shield: made 5666 e1236 by g14 Sisstus for c1 The Skizz Horde; lost in rg4 Synthetic e since 5684 e1363
+full     held: 5666 borne by f164 Krarkdreet Chosen of Sisstus e1236; 5684 lost in rg4 Synthetic e e1363
+full   ar111 Slank-Gnizz's Sword, a sword: made 5667 e1246 by g9 Gnugnank for c1 The Skizz Horde; cast out by f211 Shaazku the Dark of c7 The Burz'bokh Horde into rg6 Synthetic g since 5766 e1613; evil, corrupted 2
+full     held: 5667 kept by c1 The Skizz Horde e1246; 5706 kept by c7 The Burz'bokh Horde e1512; 5766 lost in rg6 Synthetic g e1613
+full     corrupted: 5677 c1 The Skizz Horde e1293; 5697 c1 The Skizz Horde e1428; 5766 cast out by f211 Shaazku the Dark of c7 The Burz'bokh Horde e1613
+full   ar112 The Black Helm of Sliskazz, a helm: made 5671 e1266 by g14 Sisstus for c2 The Kark Horde; lost in rg16 Synthetic bg since 5678 e1311
+full     held: 5671 borne by f166 Snobkoz Chosen of Sisstus e1266; 5678 lost in rg16 Synthetic bg e1311
+full   ar113 Nizskreez's Helm, a helm: made 5672 e1272 by g9 Gnugnank for c2 The Kark Horde; cast out by f173 Nunk the Wise of c2 The Kark Horde into rg18 Synthetic bi since 5687 e1371; evil
+full     held: 5672 kept by c2 The Kark Horde e1272; 5687 lost in rg18 Synthetic bi e1371
+full     corrupted: 5687 cast out by f173 Nunk the Wise of c2 The Kark Horde e1371
+full   ar114 Edar, an axe: made 5675 e1286 by g5 Tolashud for c5 The Kingdom of Edod; lost in rg16 Synthetic bg since 5695 e1416
+full     held: 5675 borne by f168 Bildstold Chosen of Tolashud e1286; 5695 lost in rg16 Synthetic bg e1416
+full   ar115 Zisnog, a hammer: made 5677 e1300 by g9 Gnugnank for c1 The Skizz Horde; cast out by f211 Shaazku the Dark of c7 The Burz'bokh Horde into rg6 Synthetic g since 5766 e1614; evil
+full     held: 5677 kept by c1 The Skizz Horde e1300; 5706 kept by c7 The Burz'bokh Horde e1513; 5766 lost in rg6 Synthetic g e1614
+full     corrupted: 5766 cast out by f211 Shaazku the Dark of c7 The Burz'bokh Horde e1614
+full   ar116 Buk, a sword: made 5679 e1318 by f171 Zazzsnax of c6 The Beeg Mob for c6 The Beeg Mob; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1773
+full     held: 5679 kept by c6 The Beeg Mob e1318; 5684 kept by c7 The Burz'bokh Horde e1360; 5835 kept by c3 The Slatch Horde e1773
+full   ar117 Kraalazaam, a helm: made 5679 e1319 by f172 Mukh'zuugh of c7 The Burz'bokh Horde for c7 The Burz'bokh Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1774
+full     held: 5679 borne by f170 Zukh the Hammer e1319; 5704 kept by c7 The Burz'bokh Horde e1468; 5835 kept by c3 The Slatch Horde e1774
+full   ar118 Geegg's Sword, a sword: made 5679 e1321 by g7 Aark'urark for c2 The Kark Horde; cast out by f173 Nunk the Wise of c2 The Kark Horde into rg18 Synthetic bi since 5684 e1343; evil
+full     held: 5679 kept by c2 The Kark Horde e1321; 5684 lost in rg18 Synthetic bi e1343
+full     corrupted: 5684 cast out by f173 Nunk the Wise of c2 The Kark Horde e1343
+full   ar119 Gukraz, a sword: made 5680 e1328 by g2 Batgnax for c2 The Kark Horde; cast out by f173 Nunk the Wise of c2 The Kark Horde into rg18 Synthetic bi since 5685 e1364; evil
+full     held: 5680 kept by c2 The Kark Horde e1328; 5685 lost in rg18 Synthetic bi e1364
+full     corrupted: 5685 cast out by f173 Nunk the Wise of c2 The Kark Horde e1364
+full   ar120 The Shield of Brir, a shield: made 5682 e1336 by g9 Gnugnank for c5 The Kingdom of Edod; cast out by f176 Dealdbur III the Wise of c5 The Kingdom of Edod into rg16 Synthetic bg since 5687 e1372; evil
+full     held: 5682 kept by c5 The Kingdom of Edod e1336; 5687 lost in rg16 Synthetic bg e1372
+full     corrupted: 5687 cast out by f176 Dealdbur III the Wise of c5 The Kingdom of Edod e1372
+full   ar121 The Black Sword of Slatch, a sword: made 5684 e1353 by g7 Aark'urark for c1 The Skizz Horde; cast out by f212 Dold the Dark of c7 The Burz'bokh Horde into rg6 Synthetic g since 5781 e1622; evil, corrupted 1
+full     held: 5684 kept by c1 The Skizz Horde e1353; 5706 kept by c7 The Burz'bokh Horde e1514; 5781 lost in rg6 Synthetic g e1622
+full     corrupted: 5766 c7 The Burz'bokh Horde e1615; 5781 cast out by f212 Dold the Dark of c7 The Burz'bokh Horde e1622
+full   ar122 Baak's Ring, a ring: made 5684 e1361 by f175 Thaam of c7 The Burz'bokh Horde for c7 The Burz'bokh Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1775
+full     held: 5684 kept by c7 The Burz'bokh Horde e1361; 5835 kept by c3 The Slatch Horde e1775
+full   ar123 Uu'zo's Sword, a sword: made 5685 e1366 by g2 Batgnax for c7 The Burz'bokh Horde; cast out by f177 Ork'ghuush the Wise of c7 The Burz'bokh Horde into rg6 Synthetic g since 5690 e1382; evil
+full     held: 5685 kept by c7 The Burz'bokh Horde e1366; 5690 lost in rg6 Synthetic g e1382
+full     corrupted: 5690 cast out by f177 Ork'ghuush the Wise of c7 The Burz'bokh Horde e1382
+full   ar124 The Black Hammer of Drark, a hammer: made 5689 e1378 by f178 Skeeggrut of c1 The Skizz Horde for c1 The Skizz Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1776
+full     held: 5689 kept by c1 The Skizz Horde e1378; 5706 kept by c7 The Burz'bokh Horde e1515; 5835 kept by c3 The Slatch Horde e1776
+full   ar125 Shuuld's Hammer, a hammer: made 5689 e1380 by g7 Aark'urark for c7 The Burz'bokh Horde; buried with f179 Shal Chosen of Aark'urark in rg6 Synthetic g since 5734 e1571; evil
+full     held: 5689 borne by f179 Shal Chosen of Aark'urark e1380; 5734 buried with f179 Shal Chosen of Aark'urark e1571
+full   ar126 Slat, a spear: made 5691 e1388 by g14 Sisstus for c1 The Skizz Horde; lost in rg5 Synthetic f since 5705 e1480
+full     held: 5691 borne by f180 Snanknatch Chosen of Sisstus e1388; 5705 lost in rg5 Synthetic f e1480
+full   ar127 The Red Hauberk of Kaa, a hauberk: made 5693 e1399 by g6 Buukbaakh for c7 The Burz'bokh Horde; buried with f179 Shal Chosen of Aark'urark in rg6 Synthetic g since 5734 e1572; evil
+full     held: 5693 kept by c7 The Burz'bokh Horde e1399; 5695 borne by f179 Shal Chosen of Aark'urark e1406; 5734 buried with f179 Shal Chosen of Aark'urark e1572
+full   ar128 Deam's Hammer, a hammer: made 5694 e1403 by f183 Brick of c5 The Kingdom of Edod for c5 The Kingdom of Edod; in the hoard of m21 Uruz'uruuld since 5821 e1685
+full     held: 5694 kept by c5 The Kingdom of Edod e1403; 5821 hoarded by m21 Uruz'uruuld e1685
+full   ar129 Zatchgnux's Helm, a helm: made 5695 e1409 by f186 Gneegg of c8 The Warrens of Kot for c8 The Warrens of Kot; buried with f185 Snik in rg5 Synthetic f since 5705 e1473
+full     held: 5695 borne by f185 Snik e1409; 5705 buried with f185 Snik e1473
+full   ar130 Edeldbard's Spear, a spear: made 5696 e1425 by g14 Sisstus for c5 The Kingdom of Edod; lost in rg15 The Forsaken Downs since 5706 e1519
+full     held: 5696 borne by f187 Bentrol Chosen of Sisstus e1425; 5706 lost in rg15 The Forsaken Downs e1519
+full   ar131 Duughshug's Helm, a helm: made 5697 e1438 by g2 Batgnax for c7 The Burz'bokh Horde; buried with f218 Uroz the Forsworn in rg6 Synthetic g since 5851 e1816; evil, corrupted 3
+full     held: 5697 kept by c7 The Burz'bokh Horde e1438; 5814 borne by f218 Uroz the Forsworn e1670; 5851 buried with f218 Uroz the Forsworn e1816
+full     corrupted: 5702 c7 The Burz'bokh Horde e1459; 5707 c7 The Burz'bokh Horde e1524; 5816 f218 Uroz the Forsworn of c7 The Burz'bokh Horde e1672
+full   ar132 Urulthaash, a crown: made 5697 e1439 by f190 Kaa of c7 The Burz'bokh Horde for c7 The Burz'bokh Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1777
+full     held: 5697 kept by c7 The Burz'bokh Horde e1439; 5835 kept by c3 The Slatch Horde e1777
+full   ar133 Graak, a shield: made 5698 e1444 by g13 Zok-Krurk for c7 The Burz'bokh Horde; cast out by f213 Zamkuuz the Dark of c7 The Burz'bokh Horde into rg6 Synthetic g since 5798 e1634; evil
+full     held: 5698 kept by c7 The Burz'bokh Horde e1444; 5798 lost in rg6 Synthetic g e1634
+full     corrupted: 5798 cast out by f213 Zamkuuz the Dark of c7 The Burz'bokh Horde e1634
+full   ar134 Ghugh's Shield, a shield: made 5699 e1448 by g7 Aark'urark for c7 The Burz'bokh Horde; cast out by f214 Ghuuk'zam the Dark of c7 The Burz'bokh Horde into rg6 Synthetic g since 5819 e1677; evil, corrupted 1
+full     held: 5699 kept by c7 The Burz'bokh Horde e1448; 5819 lost in rg6 Synthetic g e1677
+full     corrupted: 5744 c7 The Burz'bokh Horde e1586; 5819 cast out by f214 Ghuuk'zam the Dark of c7 The Burz'bokh Horde e1677
+full   ar135 Zakh, a shield: made 5700 e1452 by g9 Gnugnank for c7 The Burz'bokh Horde; cast out by f211 Shaazku the Dark of c7 The Burz'bokh Horde into rg6 Synthetic g since 5765 e1612; evil, corrupted 1
+full     held: 5700 kept by c7 The Burz'bokh Horde e1452; 5765 lost in rg6 Synthetic g e1612
+full     corrupted: 5720 c7 The Burz'bokh Horde e1555; 5765 cast out by f211 Shaazku the Dark of c7 The Burz'bokh Horde e1612
+full   ar136 Guggnink's Hauberk, a hauberk: made 5702 e1463 by f191 Snazz-Dreek of c1 The Skizz Horde for c1 The Skizz Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1778
+full     held: 5702 kept by c1 The Skizz Horde e1463; 5706 kept by c7 The Burz'bokh Horde e1516; 5835 kept by c3 The Slatch Horde e1778
+full   ar137 Kut, a spear: made 5705 e1478 by g9 Gnugnank for c1 The Skizz Horde; buried with f218 Uroz the Forsworn in rg6 Synthetic g since 5851 e1817; evil, corrupted 2
+full     held: 5705 kept by c1 The Skizz Horde e1478; 5706 kept by c7 The Burz'bokh Horde e1517; 5814 borne by f218 Uroz the Forsworn e1670; 5851 buried with f218 Uroz the Forsworn e1817
+full     corrupted: 5781 c7 The Burz'bokh Horde e1623; 5806 c7 The Burz'bokh Horde e1649
+full   ar138 Drazz, a spear: made 5706 e1492 by g14 Sisstus for c3 The Slatch Horde; buried with f193 Nutch-Graz Chosen of Sisstus in rg15 The Forsaken Downs since 5732 e1569
+full     held: 5706 borne by f193 Nutch-Graz Chosen of Sisstus e1492; 5732 buried with f193 Nutch-Graz Chosen of Sisstus e1569
+full   ar139 Kraz's Crown, a crown: made 5706 e1518 by f194 Aagh'thuum of c7 The Burz'bokh Horde for c7 The Burz'bokh Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1779
+full     held: 5706 kept by c7 The Burz'bokh Horde e1518; 5835 kept by c3 The Slatch Horde e1779
+full   ar140 Krush's Shield, a shield: made 5707 e1527 by g2 Batgnax for c7 The Burz'bokh Horde; cast out by f214 Ghuuk'zam the Dark of c7 The Burz'bokh Horde into rg6 Synthetic g since 5817 e1674; evil
+full     held: 5707 kept by c7 The Burz'bokh Horde e1527; 5817 lost in rg6 Synthetic g e1674
+full     corrupted: 5817 cast out by f214 Ghuuk'zam the Dark of c7 The Burz'bokh Horde e1674
+full   ar141 Grink-Skrak, a spear: made 5708 e1530 by g13 Zok-Krurk for c3 The Slatch Horde; cast out by f197 Kogg the Forsworn of c3 The Slatch Horde into rg15 The Forsaken Downs since 5717 e1550; evil, corrupted 1
+full     held: 5708 kept by c3 The Slatch Horde e1530; 5715 borne by f197 Kogg the Forsworn e1546; 5717 lost in rg15 The Forsaken Downs e1550
+full     corrupted: 5713 c3 The Slatch Horde e1538; 5717 cast out by f197 Kogg the Forsworn of c3 The Slatch Horde e1550
+full   ar142 Uraa'kold's Sword, a sword: made 5709 e1533 by g7 Aark'urark for c7 The Burz'bokh Horde; cast out by f214 Ghuuk'zam the Dark of c7 The Burz'bokh Horde into rg6 Synthetic g since 5819 e1678; evil
+full     held: 5709 kept by c7 The Burz'bokh Horde e1533; 5819 lost in rg6 Synthetic g e1678
+full     corrupted: 5819 cast out by f214 Ghuuk'zam the Dark of c7 The Burz'bokh Horde e1678
+full   ar143 The Black Hauberk of Grig-Zag, a hauberk: made 5710 e1536 by g9 Gnugnank for c3 The Slatch Horde; cast out by f206 Grazskreeg the Wise of c3 The Slatch Horde into rg15 The Forsaken Downs since 5740 e1583; evil, corrupted 1
+full     held: 5710 kept by c3 The Slatch Horde e1536; 5715 borne by f197 Kogg the Forsworn e1546; 5735 kept by c3 The Slatch Horde e1574; 5740 lost in rg15 The Forsaken Downs e1583
+full     corrupted: 5717 f197 Kogg the Forsworn of c3 The Slatch Horde e1551; 5740 cast out by f206 Grazskreeg the Wise of c3 The Slatch Horde e1583
+full   ar144 Kuurkdog, a hauberk: made 5713 e1541 by g13 Zok-Krurk for c7 The Burz'bokh Horde; cast out by f214 Ghuuk'zam the Dark of c7 The Burz'bokh Horde into rg6 Synthetic g since 5818 e1675; evil, corrupted 1
+full     held: 5713 kept by c7 The Burz'bokh Horde e1541; 5818 lost in rg6 Synthetic g e1675
+full     corrupted: 5798 c7 The Burz'bokh Horde e1635; 5818 cast out by f214 Ghuuk'zam the Dark of c7 The Burz'bokh Horde e1675
+full   ar145 The Black Sword of Grirk-Bozz, a sword: made 5715 e1547 by f198 Kugskroz of c3 The Slatch Horde for c3 The Slatch Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5715 e1547
+full     held: 5715 kept by c3 The Slatch Horde e1547
+full   ar146 Keerknirk, a crown: made 5721 e1562 by f202 Skag-Zox of c3 The Slatch Horde for c3 The Slatch Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5721 e1562
+full     held: 5721 kept by c3 The Slatch Horde e1562
+full   ar147 Gitgrut, a crown: made 5738 e1579 by f205 Skoskrux of c2 The Kark Horde for c2 The Kark Horde; kept by c2 The Kark Horde at s2 Gnagdruz Hole since 5738 e1579
+full     held: 5738 kept by c2 The Kark Horde e1579
+full   ar148 The Black Ring of Skok, a ring: made 5745 e1594 by f210 Gnab of c2 The Kark Horde for c2 The Kark Horde; kept by c2 The Kark Horde at s2 Gnagdruz Hole since 5745 e1594
+full     held: 5745 kept by c2 The Kark Horde e1594
+full   ar149 The Red Ring of Kug, a ring: made 5805 e1647 by f216 Uush'uguld of c7 The Burz'bokh Horde for c7 The Burz'bokh Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1780
+full     held: 5805 kept by c7 The Burz'bokh Horde e1647; 5835 kept by c3 The Slatch Horde e1780
+full   ar150 The Red Hauberk of Azuurz, a hauberk: made 5807 e1654 by f217 Shuukh of c7 The Burz'bokh Horde for c7 The Burz'bokh Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1781
+full     held: 5807 kept by c7 The Burz'bokh Horde e1654; 5835 kept by c3 The Slatch Horde e1781
+full   ar151 The Red Sword of Uruuz'ghaam, a sword: made 5811 e1666 by g7 Aark'urark for c9 The Shuugh Horde; cast out by f243 Zogh'grakh the Wise of c9 The Shuugh Horde into rg2 Synthetic c since 5902 e1857; evil, corrupted 3
+full     held: 5811 kept by c9 The Shuugh Horde e1666; 5835 borne by f233 Ald'zuuld the Butcher e1738; 5862 kept by c9 The Shuugh Horde e1837; 5902 lost in rg2 Synthetic c e1857
+full     corrupted: 5821 c9 The Shuugh Horde e1682; 5831 c9 The Shuugh Horde e1721; 5837 f233 Ald'zuuld the Butcher of c9 The Shuugh Horde e1789; 5902 cast out by f243 Zogh'grakh the Wise of c9 The Shuugh Horde e1857
+full   ar152 The Red Axe of Uruubork, an axe: made 5814 e1671 by f219 Azomgrogh of c7 The Burz'bokh Horde for c7 The Burz'bokh Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1782
+full     held: 5814 kept by c7 The Burz'bokh Horde e1671; 5835 kept by c3 The Slatch Horde e1782
+full   ar153 Ugoz, an axe: made 5820 e1681 by f221 Oz'zokh of c7 The Burz'bokh Horde for c7 The Burz'bokh Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1783
+full     held: 5820 kept by c7 The Burz'bokh Horde e1681; 5835 kept by c3 The Slatch Horde e1783
+full   ar154 Agh'buuk, a hammer: made 5822 e1690 by f223 Uguubag of c7 The Burz'bokh Horde for c7 The Burz'bokh Horde; buried with f222 Kruuld in rg11 Synthetic bb since 5852 e1821
+full     held: 5822 borne by f222 Kruuld e1690; 5852 buried with f222 Kruuld e1821
+full   ar155 Ugorz'zag, a spear: made 5823 e1700 by f224 Ugokh of c7 The Burz'bokh Horde for c7 The Burz'bokh Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1784
+full     held: 5823 kept by c7 The Burz'bokh Horde e1700; 5835 kept by c3 The Slatch Horde e1784
+full   ar156 Muukh's Sword, a sword: made 5824 e1702 by g13 Zok-Krurk for c9 The Shuugh Horde; cast out by f243 Zogh'grakh the Wise of c9 The Shuugh Horde into rg2 Synthetic c since 5899 e1854; evil, corrupted 3
+full     held: 5824 kept by c9 The Shuugh Horde e1702; 5899 lost in rg2 Synthetic c e1854
+full     corrupted: 5844 c9 The Shuugh Horde e1804; 5854 c9 The Shuugh Horde e1829; 5874 c9 The Shuugh Horde e1842; 5899 cast out by f243 Zogh'grakh the Wise of c9 The Shuugh Horde e1854
+full   ar157 Uuk'graash's Helm, a helm: made 5825 e1704 by g7 Aark'urark for c9 The Shuugh Horde; cast out by f228 Urambaarz the Dark of c9 The Shuugh Horde into rg2 Synthetic c since 5830 e1717; evil
+full     held: 5825 kept by c9 The Shuugh Horde e1704; 5830 lost in rg2 Synthetic c e1717
+full     corrupted: 5830 cast out by f228 Urambaarz the Dark of c9 The Shuugh Horde e1717
+full   ar158 Shorz's Hammer, a hammer: made 5827 e1712 by f227 Ugaakh of c7 The Burz'bokh Horde for c7 The Burz'bokh Horde; buried with f226 Kru in rg6 Synthetic g since 5852 e1823
+full     held: 5827 borne by f226 Kru e1712; 5852 buried with f226 Kru e1823
+full   ar159 The Red Axe of Uruuld, an axe: made 5830 e1720 by g7 Aark'urark for c7 The Burz'bokh Horde; cast out by f237 Skork-Kob the Dark of c3 The Slatch Horde into rg15 The Forsaken Downs since 5845 e1806; evil, corrupted 2
+full     held: 5830 kept by c7 The Burz'bokh Horde e1720; 5835 kept by c3 The Slatch Horde e1785; 5845 lost in rg15 The Forsaken Downs e1806
+full     corrupted: 5835 c7 The Burz'bokh Horde e1741; 5840 c3 The Slatch Horde e1797; 5845 cast out by f237 Skork-Kob the Dark of c3 The Slatch Horde e1806
+full   ar160 Ugug'sha, a hauberk: made 5831 e1725 by g14 Sisstus for c7 The Burz'bokh Horde; buried with f229 Gruld'buugh Chosen of Sisstus in rg6 Synthetic g since 5854 e1827
+full     held: 5831 borne by f229 Gruld'buugh Chosen of Sisstus e1725; 5854 buried with f229 Gruld'buugh Chosen of Sisstus e1827
+full   ar161 Krat-Sleeg's Crown, a crown: made 5832 e1729 by f232 Skrag of c3 The Slatch Horde for c3 The Slatch Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5832 e1729
+full     held: 5832 kept by c3 The Slatch Horde e1729
+full   ar162 Uraazzaak, a helm: made 5832 e1731 by g9 Gnugnank for c7 The Burz'bokh Horde; cast out by f242 Krok-Notch the Dark of c3 The Slatch Horde into rg15 The Forsaken Downs since 5875 e1844; evil, corrupted 1
+full     held: 5832 kept by c7 The Burz'bokh Horde e1731; 5835 kept by c3 The Slatch Horde e1786; 5875 lost in rg15 The Forsaken Downs e1844
+full     corrupted: 5845 c3 The Slatch Horde e1807; 5875 cast out by f242 Krok-Notch the Dark of c3 The Slatch Horde e1844
+full   ar163 Azaagh's Sword, a sword: made 5835 e1740 by f234 Thaarkgrok of c7 The Burz'bokh Horde for c7 The Burz'bokh Horde; buried with f229 Gruld'buugh Chosen of Sisstus in rg6 Synthetic g since 5854 e1828
+full     held: 5835 borne by f229 Gruld'buugh Chosen of Sisstus e1740; 5854 buried with f229 Gruld'buugh Chosen of Sisstus e1828
+full   ar164 Slok-Snork's Sceptre, a sceptre: made 5835 e1787 by f236 Kratzank of c3 The Slatch Horde for c3 The Slatch Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5835 e1787
+full     held: 5835 kept by c3 The Slatch Horde e1787
+full   ar165 Nox's Spear, a spear: made 5837 e1791 by g6 Buukbaakh for c3 The Slatch Horde; cast out by f244 Bazgok the Wise of c3 The Slatch Horde into rg15 The Forsaken Downs since 5902 e1856; evil, corrupted 1
+full     held: 5837 kept by c3 The Slatch Horde e1791; 5902 lost in rg15 The Forsaken Downs e1856
+full     corrupted: 5882 c3 The Slatch Horde e1847; 5902 cast out by f244 Bazgok the Wise of c3 The Slatch Horde e1856
+full   ar166 Zeezzsliz, a hauberk: made 5838 e1794 by g7 Aark'urark for c3 The Slatch Horde; cast out by f242 Krok-Notch the Dark of c3 The Slatch Horde into rg15 The Forsaken Downs since 5878 e1846; evil, corrupted 1
+full     held: 5838 kept by c3 The Slatch Horde e1794; 5878 lost in rg15 The Forsaken Downs e1846
+full     corrupted: 5848 c3 The Slatch Horde e1812; 5878 cast out by f242 Krok-Notch the Dark of c3 The Slatch Horde e1846
+full   ar167 Nozz-Neetch, a crown: made 5839 e1796 by g9 Gnugnank for c3 The Slatch Horde; cast out by f237 Skork-Kob the Dark of c3 The Slatch Horde into rg15 The Forsaken Downs since 5844 e1803; evil
+full     held: 5839 kept by c3 The Slatch Horde e1796; 5844 lost in rg15 The Forsaken Downs e1803
+full     corrupted: 5844 cast out by f237 Skork-Kob the Dark of c3 The Slatch Horde e1803
+full   ar168 Grugg, a hammer: made 5840 e1800 by g13 Zok-Krurk for c3 The Slatch Horde; cast out by f242 Krok-Notch the Dark of c3 The Slatch Horde into rg15 The Forsaken Downs since 5875 e1845; evil, corrupted 1
+full     held: 5840 kept by c3 The Slatch Horde e1800; 5875 lost in rg15 The Forsaken Downs e1845
+full     corrupted: 5855 c3 The Slatch Horde e1831; 5875 cast out by f242 Krok-Notch the Dark of c3 The Slatch Horde e1845
+full   ar169 The Black Sword of Krozink, a sword: made 5942 e1876 by f246 Skazzkutch of c3 The Slatch Horde for c3 The Slatch Horde; kept by c3 The Slatch Horde at s3 Zig-Sleet Pit since 5983 e1892
+full     held: 5942 borne by f245 Drignizz e1876; 5946 hoarded by m25 The Screamers of Gneebiz e1878; 5983 kept by c3 The Slatch Horde e1892
+full   ar170 The Red Sword of Azuk, a sword: made 5960 e1884 by f248 Azaark of c9 The Shuugh Horde for c9 The Shuugh Horde; borne by f247 Ugum'thugh of c9 The Shuugh Horde since 5960 e1884
+full     held: 5960 borne by f247 Ugum'thugh e1884
+full   ar171 Slinkslugg, a crown: made 5991 e1900 by f251 Gnoxsneek of c2 The Kark Horde for c2 The Kark Horde; kept by c2 The Kark Horde at s2 Gnagdruz Hole since 5991 e1900
+full     held: 5991 kept by c2 The Kark Horde e1900
+full dark_deeds = 82
+full deeds_war = 1
+full deeds_claim = 3
+full deeds_betray = 2
+full deeds_expel = 3
+full deeds_suppress = 7
+full deeds_exile = 2
+full deeds_tyranny = 64
+full corruptions_aftermath = 83
+full corruptions_beyond_deed = 11
+full deed_wars_fought = 1
+full deed_claims_pursued = 2
+summary # worldgen history v19
+summary   f214 Ghuuk'zam the Dark: ruler of The Burz'bokh Horde (c7), Orcish, 5792-5826, reigned 5805-5826 (steady, grasping from 5806); corrupted by ar137 Kut, then betrayal e1650, cast out ar140 Krush's Shield, cast out ar144 Kuurkdog, cast out ar134 Ghugh's Shield, cast out ar142 Uraa'kold's Sword; died 5826 e1705
+summary artifacts: 171 (kept 50, borne 1, hoarded 9, lost 71, buried 27, enshrined 13); made by smiths 63 (for other realms 0), casters 0, gods 108; of deep iron 0; changed hands 81; evil 75, rulers corrupted 82, bearers corrupted 5, cast out 56, dark deeds 82
+summary   ar55 Dreetch's Sword, a sword: made 5334 e614 by g2 Batgnax for c1 The Skizz Horde; lost in rg4 Synthetic e since 5684 e1362; evil, corrupted 1
+summary   ar4 Slugutch's Hammer, a hammer: made 68 e83 by g2 Batgnax for c3 The Slatch Horde; lost in si9 The Pit of Uuz'uguul since 2025 e214; evil
+summary   ar6 The Black Spear of Beek-Krug, a spear: made 76 e104 by g13 Zok-Krurk for c3 The Slatch Horde; lost in si9 The Pit of Uuz'uguul since 2025 e214; evil
+summary   ar108 Skrogneek, a sword: made 5662 e1196 by g13 Zok-Krurk for c2 The Kark Horde; lost in rg16 Synthetic bg since 5670 e1259; evil
+summary   ar131 Duughshug's Helm, a helm: made 5697 e1438 by g2 Batgnax for c7 The Burz'bokh Horde; buried with f218 Uroz the Forsworn in rg6 Synthetic g since 5851 e1816; evil, corrupted 3
+summary   ar137 Kut, a spear: made 5705 e1478 by g9 Gnugnank for c1 The Skizz Horde; buried with f218 Uroz the Forsworn in rg6 Synthetic g since 5851 e1817; evil, corrupted 2
+summary   ar69 Beenub's Hauberk, a hauberk: made 5462 e766 by g7 Aark'urark for c3 The Slatch Horde; buried with f123 Zeeg-Snuzz Chosen of Sisstus in rg4 Synthetic e since 5612 e1033; evil, corrupted 1
+summary   ar62 Goskreezz, a helm: made 5351 e683 by g13 Zok-Krurk for c6 The Beeg Mob; buried with f113 Gnitch the Forsworn in rg2 Synthetic c since 5583 e984; evil, corrupted 1
+summary   and 163 more

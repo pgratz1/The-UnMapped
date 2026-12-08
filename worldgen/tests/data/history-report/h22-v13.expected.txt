@@ -1,0 +1,300 @@
+# P5-11a 16 item 7: lines the v13 report of H22 (h22-v13.toml) must contain, `<level> <line>`; cut by
+# worldgen/tests/reference/p5_11a_h22_fixture.py from p3_report_reference.py's v13 report of the
+# fixture (the reference's rows; never C++ output).
+full # worldgen history v19
+full 16 e11 artifact_made/45: In answer to a hunt begun, Saerigle forged the Spear of Emisa, a spear, for the House of Nife. {@rg14 artifact=ar1 civilization=c1 maker=f3 maker_kind=1 deep=0 gift=1} [causes e10]
+full 818 e78 artifact_made/45: In answer to a champion raised, Hungan the Shield of Battles bestowed Siesi, a hauberk, upon the House of Nife. {@rg14 artifact=ar3 civilization=c1 god=g14 maker_kind=4 deep=0 gift=2} [causes e76]
+full 822 e95 artifact_made/45: Kruskux the Maker of Goblins offered the Sceptre of Alvo, a sceptre, to the House of Nife under the mark it had set. {@rg14 artifact=ar6 civilization=c1 god=g2 maker_kind=4 deep=0 gift=3} [causes e93]
+full 823 e96 cult_founded/50: Sworn to Kruskux the Maker of Goblins, Ennconn founded the Children of Kruskux at the White Fane of Kruskux in Onaeme. {@rg14 @s2 faction=fa2 god=g2 civilization=c1 founder=f8 site=si12 telling=2} [causes e93]
+full 827 e100 artifact_cast_out/50: Ennconn the Wise of the House of Nife saw the evil in the Sceptre of Alvo, a sceptre of Kruskux the Maker of Goblins, and cast it out into the wilds of Synthetic be. {@rg14 artifact=ar6 civilization=c1 god=g2 figure=f8 role=1} [causes e95]
+full 1093 e115 artifact_cast_out/50: Moelies the Wise of the House of Nife saw the evil in the Silver Sword of Oscel, a sword of Kruskux the Maker of Goblins, and cast it out into the wilds of Synthetic be. {@rg14 artifact=ar8 civilization=c1 god=g2 figure=f11 role=1} [causes e112]
+full 1120 e146, e147 artifact_hoarded/50: After the death of its bearer, Zunk of the Fells carried Ienval and Siesi off from the House of Nife to its hoard.
+full 1392 e197 came_to_rule/15: Siatowhie became the first ruler of the Wosk Ring. {@rg15 figure=f23 civilization=c4} [causes e194]
+full 1404 e230 artifact_cast_out/50: Siatowhie the Wise of the Wosk Ring saw the evil in the Sword of Fishglo, a sword of Kruskux the Maker of Goblins, and cast it out into the wilds of Synthetic bf. {@rg15 artifact=ar18 civilization=c4 god=g2 figure=f23 role=1} [causes e216]
+full 1567 e257 artifact_cast_out/50: Mindful of a ruler turned by it, Voshoee the Wise of the Wosk Ring saw the evil in the Moon-Hammer of Lamiewi, a hammer of Uruld'kruum the Maker of Orcs, and cast it out into the wilds of Synthetic bf. {@rg15 artifact=ar19 civilization=c4 god=g6 figure=f28 role=1} [causes e219, e231]
+full 1674 e293 succession_disputed/30: Waefi took the throne of the Wosk Ring against the claim of Shoun the Exile, who was driven out. {@rg15 @s8 civilization=c4 ruler=f35 claimant=f36 outcome=0} [causes e291]
+full 1811 e403, e404, e405, e406, e407, e408 artifact_taken/40: After the taking of a city, Clan Durgarin took Shotwiesk, Lyglae and 4 more from the Wosk Ring.
+full 1814 e428 hero_rose/25: After the raids of Grurk the Gaunt, Gorgro of Clan Durgarin took up the hunt. {@rg10 @s12 figure=f53 civilization=c3 monster=m8 quiet=0} [causes e423]
+full 1814 e440, e441 artifact_taken/40: After the taking of a city, the Duchy of Circon took the Black Ring of Gnasneeb and Bax's Sword from the Baskeeb Mob.
+full 1816 e451 artifact_cast_out/50: Andrel the Wise of the House of Nife saw the evil in the Hammer of Cerol, a hammer of Skrub-Skrax the Hollow Keeper, and cast it out into the wilds of Synthetic be. {@rg14 artifact=ar35 civilization=c1 god=g9 figure=f48 role=1} [causes e402]
+full 1816 e454 artifact_cast_out/50: Mindful of a ruler turned by it, Gorgro the Steadfast of Clan Durgarin saw the evil in Shotwiesk, a helm of Uuld'mam the Red Banner, and cast it out into the wilds of Synthetic f. {@rg5 artifact=ar20 civilization=c3 god=g7 figure=f53 role=4} [causes e224, e299, e428]
+full 1816 e455 artifact_cast_out/50: Mindful of a ruler turned by it, Gorgro the Steadfast of Clan Durgarin saw the evil in Lyglae, an axe of Skrub-Skrax the Hollow Keeper, and cast it out into the wilds of Synthetic f. {@rg5 artifact=ar21 civilization=c3 god=g9 figure=f53 role=4} [causes e226, e248, e428]
+full 1819 e484 general_appointed/15: Darkbrourn took command of the armies of Clan Durgarin against the Wosk Ring. {@rg15 figure=f61 civilization=c3 enemy=c4 again=0} [causes e389]
+full 1819 e491 battle_led/35: Clan Durgarin under Darkbrourn defeated the Wosk Ring under Toshtia Chosen of Whaia in Synthetic bf; one of the defeated fell, and none of the victors. {@rg15 winner=c3 loser=c4 winner_general=f61 loser_general=f55 winner_dead=0 loser_dead=1 pass=0} [causes e229, e389]
+full 1820 e495 battle_led/35: Clan Durgarin under Darkbrourn defeated the Wosk Ring under Toshtia Chosen of Whaia in Synthetic bf; two of the defeated fell, and none of the victors. {@rg15 winner=c3 loser=c4 winner_general=f61 loser_general=f55 winner_dead=0 loser_dead=2 pass=0} [causes e229, e389]
+full 1821 e504, e505 artifact_recovered/50: After the slaying of its keeper, Clan Durgarin recovered the Silver Axe of Thaellfi and the Silver Sword of Femen from the hoard of Grurk the Gaunt.
+full 1861 e634 artifact_cast_out/50: Goummkhou II the Wise of Clan Durgarin saw the evil in the Helm of Thoun, a helm of Skrub-Skrax the Hollow Keeper, and cast it out into the wilds of Synthetic f. {@rg5 artifact=ar57 civilization=c3 god=g9 figure=f49 role=1} [causes e628]
+full 1861 e635 artifact_cast_out/50: Ashurd the Wise of the Duchy of Circon saw the evil in the Sword of Teackgent, a sword of Skrub-Skrax the Hollow Keeper, and cast it out into the wilds of the Ruin of Gnink-Snunk. {@rg23 artifact=ar41 civilization=c5 god=g9 figure=f73 role=1} [causes e464]
+full 1861 e636 artifact_cast_out/50: Ashurd the Wise of the Duchy of Circon saw the evil in Sleezurk's Axe, an axe of Skrub-Skrax the Hollow Keeper, and cast it out into the wilds of the Ruin of Gnink-Snunk. {@rg23 artifact=ar50 civilization=c5 god=g9 figure=f73 role=1} [causes e540, e549]
+full 1861 e637 artifact_cast_out/50: Ashurd the Wise of the Duchy of Circon saw the evil in the Shield of Sead, a shield of Skrub-Skrax the Hollow Keeper, and cast it out into the wilds of the Ruin of Gnink-Snunk. {@rg23 artifact=ar54 civilization=c5 god=g9 figure=f73 role=1} [causes e607]
+full 1870 e661, e662, e663 artifact_taken/40: After the sack of a city, the Duchy of Circon took the Black Spear of Kurk-Sleeb, Gratch's Sword and Grurk's Helm from the Baskeeb Mob.
+full 1907 e743, e744 artifact_taken/40: After the fall of its bearer, the Warband of Ghom took Korinkhi's Rune-Hauberk and the Axe of Taind from Clan Durgarin.
+full 1920 e785 artifact_cast_out/50: Aliddes II the Wise of the Duchy of Circon saw the evil in Cint, a hauberk of Uruld'kruum the Maker of Orcs, and cast it out into the wilds of the Ruin of Gnink-Snunk. {@rg23 artifact=ar65 civilization=c5 god=g6 figure=f93 role=1} [causes e717]
+full 1932 e826 artifact_cast_out/50: Andrel the Wise of the House of Nife saw the evil in Noglil, a sword of Uruld'kruum the Maker of Orcs, and cast it out into the wilds of Synthetic be. {@rg14 artifact=ar74 civilization=c1 god=g6 figure=f48 role=1} [causes e814]
+full 1951 e858 artifact_cast_out/50: Edeledunt the Steadfast of the Duchy of Circon saw the evil in the Shield of Serd, a shield of Kruskux the Maker of Goblins, and cast it out into the wilds of the Ruin of Gnink-Snunk. {@rg23 artifact=ar61 civilization=c5 god=g2 figure=f103 role=4} [causes e670, e854]
+full 1951 e859 artifact_cast_out/50: Edeledunt the Steadfast of the Duchy of Circon saw the evil in Deld's Sword, a sword of Skrub-Skrax the Hollow Keeper, and cast it out into the wilds of the Ruin of Gnink-Snunk. {@rg23 artifact=ar68 civilization=c5 god=g9 figure=f103 role=4} [causes e734, e854]
+full 1972 e905 artifact_cast_out/50: Tird the Wise of the Duchy of Circon saw the evil in Alintruld, a chalice of Skrub-Skrax the Hollow Keeper, and cast it out into the wilds of the Ruin of Gnink-Snunk. {@rg23 artifact=ar33 civilization=c5 god=g9 figure=f113 role=1} [causes e371, e877]
+full 1991 e918 artifact_cast_out/50: Kuurz the Wise of the Warband of Ghom saw the evil in Zuuz'zaz, a hauberk of Skrub-Skrax the Hollow Keeper, and cast it out into the wilds of Synthetic cf. {@rg25 artifact=ar78 civilization=c6 god=g9 figure=f115 role=1} [causes e825]
+full   artifacts: made for it ar1 The Spear of Emisa e11, ar2 Ienval e69, ar3 Siesi e78, ar4 The Reliquary of Glothigle e80 and 10 more; holds ar42 Nili; taken from it ar2 Ienval e146, ar3 Siesi e147, ar10 The Sword of Siece e145, ar12 The Silver Axe of Thaellfi e504 and 1 more; cast out ar6 The Sceptre of Alvo e100, ar8 The Silver Sword of Oscel e115, ar35 The Hammer of Cerol e451, ar74 Noglil e826
+full   artifacts: made for it ar5 The Black Hauberk of Griz-Zigg e92, ar9 Gratslazz e125, ar13 The Black Ring of Gnasneeb e178, ar14 Zix's Spear e181 and 7 more; taken from it ar5 The Black Hauberk of Griz-Zigg e128, ar13 The Black Ring of Gnasneeb e446, ar36 Bax's Sword e441, ar43 The Black Spear of Kurk-Sleeb e661 and 3 more
+full   artifacts: made for it ar26 Korinkhi's Rune-Hauberk e298, ar37 Grark e429, ar44 Throum e483, ar45 Nurhirin e489 and 6 more; holds ar12 The Silver Axe of Thaellfi, ar15 The Silver Sword of Femen, ar25 Mifla, ar34 Liash and 6 more; taken from it ar26 Korinkhi's Rune-Hauberk e760; corrupted by ar22 The Moon-Hammer of Liwi x2 e452 to e499; cast out ar20 Shotwiesk e454, ar21 Lyglae e455, ar57 The Helm of Thoun e634
+full   artifacts: made for it ar16 Loeevee e209, ar17 Gliawhyll e211, ar18 The Sword of Fishglo e216, ar19 The Moon-Hammer of Lamiewi e219 and 10 more; holds ar38 Wimysh, ar56 The Moon-Helm of Glosi; taken from it ar25 Mifla e407, ar34 Liash e408; corrupted by ar19 The Moon-Hammer of Lamiewi e231, ar21 Lyglae e248, ar20 Shotwiesk x2 e258 to e299; cast out ar18 The Sword of Fishglo e230, ar19 The Moon-Hammer of Lamiewi e257
+full   artifacts: made for it ar24 Edim e280, ar28 Aleack e322, ar29 Alack's Hammer e333, ar31 Wuddes e365 and 21 more; holds ar36 Bax's Sword, ar40 Asheald's Reliquary, ar43 The Black Spear of Kurk-Sleeb, ar46 Aleald and 10 more; taken from it ar24 Edim e855; corrupted by ar31 Wuddes e391, ar32 The Reliquary of Muswack x10 e420 to e913, ar52 Asheasrad e640; cast out ar41 The Sword of Teackgent e635, ar50 Sleezurk's Axe e636, ar54 The Shield of Sead e637, ar65 Cint e785 and 3 more
+full   artifacts: made for it ar55 Bagh'ugal e612, ar60 The Red Shield of Bagh e668, ar67 Ghuul'duugh e730, ar75 Aarz'do e818 and 6 more; holds ar75 Aarz'do, ar77 Maakh'azuld, ar79 Ag'zuz, ar80 The Red Reliquary of Urogugukh and 1 more; taken from it ar55 Bagh'ugal e874, ar60 The Red Shield of Bagh e772; corrupted by ar76 Kraz x4 e837 to e919; cast out ar78 Zuuz'zaz e918
+full   artifacts: made for it ar83 Alin's Sword e871, ar85 The Shield of Biddurd e884; holds ar83 Alin's Sword, ar85 The Shield of Biddurd; taken from it ar85 The Shield of Biddurd e901
+full   f8 Ennconn the Wise: ruler of The House of Nife (c1), Elven, 481-906, reigned 742-906 (reign 5, steady); 1 won, cast out ar6 The Sceptre of Alvo; died 906 e104
+full   f11 Moelies the Wise: ruler of The House of Nife (c1), Elven, 722-1213, reigned 1044-1213 (reign 7, steady); 1 won, cast out ar8 The Silver Sword of Oscel; died 1213 e169
+full   f23 Siatowhie the Dark (the Wise before e231): ruler of The Wosk Ring (c4), Faerie, 1392-1442, reigned 1392-1442 (reign 1, steady, warlike from 1405); corrupted by ar19 The Moon-Hammer of Lamiewi, then suppression e232, cast out ar18 The Sword of Fishglo; died 1442 e245
+full   f27 Miathflae the Dark: ruler of The Wosk Ring (c4), Faerie, 1392-1567, reigned 1442-1567 (reign 2, peaceable, grasping from 1442); corrupted by ar21 Lyglae, then tyranny e249; died 1567 e256
+full   f28 Voshoee the Dark (the Wise before e258): ruler of The Wosk Ring (c4), Faerie, 1427-1674, reigned 1567-1674 (reign 3, steady, warlike from 1592); corrupted by ar20 Shotwiesk, then tyranny e259, cast out ar19 The Moon-Hammer of Lamiewi; died 1674 e292
+full   f35 Waefi the Dark: ruler of The Wosk Ring (c4), Faerie, 1554-1821, reigned 1674-1821 (reign 4, steady, warlike from 1676); corrupted by ar20 Shotwiesk, then tyranny e300; died 1821 e498
+full   f48 Andrel the Wise: ruler of The House of Nife (c1), Elven, 1576-1941, reigned 1755-1941 (reign 11, peaceable); cast out ar35 The Hammer of Cerol, cast out ar74 Noglil; died 1941 e846
+full   f49 Goummkhou II the Dark: ruler of Clan Durgarin (c3), Dwarven, 1657-1891, reigned 1801-1891 (reign 12, grasping, warlike from 1816); 1 war declared, 1 won, corrupted by ar22 The Moon-Hammer of Liwi, then suppression e453, cast out ar57 The Helm of Thoun; died 1891 e693
+full   f50 Ashil the Dark: ruler of The Duchy of Circon (c5), Human, 1770-1817, reigned 1800-1817 (reign 9, warlike, dark from 1810, grasping from 1814); 1 war declared, corrupted by ar31 Wuddes, then suppression e392, corrupted by ar32 The Reliquary of Muswack, then exile e421; died 1817 e465
+full   f53 Gorgro the Steadfast: hero of Clan Durgarin (c3), Dwarven, 1739-E; slew Grurk the Gaunt (m8), cast out ar20 Shotwiesk, cast out ar21 Lyglae; bore ar12, ar20, ar21; alive
+full   f61 Darkbrourn the Butcher: general of Clan Durgarin (c3), Dwarven, 1711-1971; 8 battles led, 8 won, corrupted by ar22 The Moon-Hammer of Liwi; bore ar22, ar23; died 1971 e902
+full   f62 Cunedont the Dark: ruler of The Duchy of Circon (c5), Human, 1789-1827, reigned 1817-1827 (reign 10, steady, warlike from 1819); 1 won, corrupted by ar32 The Reliquary of Muswack, then tyranny e486; died 1827 e555
+full   f66 Aliddes the Dark: ruler of The Duchy of Circon (c5), Human, 1800-1860, reigned 1827-1860 (reign 11, warlike, grasping from 1844); corrupted by ar32 The Reliquary of Muswack, then exile e574; died 1860 e633
+full   f73 Ashurd the Dark (the Wise before e640): ruler of The Duchy of Circon (c5), Human, 1830-1894, reigned 1860-1894 (reign 12, peaceable, warlike from 1863, dark from 1869); 1 war declared, 2 won, 1 realm conquered, corrupted by ar52 Asheasrad, then suppression e641, corrupted by ar32 The Reliquary of Muswack, then exile e652, cast out ar41 The Sword of Teackgent, cast out ar50 Sleezurk's Axe, cast out ar54 The Shield of Sead; died 1894 e705
+full   f83 Stant the Dark: ruler of The Duchy of Circon (c5), Human, 1865-1908, reigned 1894-1908 (reign 13, steady, grasping from 1894); corrupted by ar32 The Reliquary of Muswack, then suppression e711; died 1908 e748
+full   f88 Bint the Dark: ruler of The Duchy of Circon (c5), Human, 1880-1919, reigned 1908-1919 (reign 14, peaceable, grasping from 1909); corrupted by ar32 The Reliquary of Muswack, then tyranny e757; died 1919 e784
+full   f93 Aliddes II the Wise: ruler of The Duchy of Circon (c5), Human, 1901-1921, reigned 1919-1921 (reign 15, steady); cast out ar65 Cint; died 1921 e790
+full   f94 Seck the Dark: ruler of The Duchy of Circon (c5), Human, 1901-1943, reigned 1921-1943 (reign 16, steady, grasping from 1924); corrupted by ar32 The Reliquary of Muswack, then tyranny e801; died 1943 e847
+full   f100 Aal'thuurz the Dark: ruler of The Warband of Ghom (c6), Orcish, 1907-1943, reigned 1924-1943 (reign 5, warlike, dark from 1938); corrupted by ar76 Kraz, then suppression e838; died 1943 e848
+full   f101 Uro'grugh the Dark: ruler of The Warband of Ghom (c6), Orcish, 1925-1968, reigned 1943-1968 (reign 6, warlike, dark from 1943); corrupted by ar76 Kraz, then tyranny e850; died 1968 e883
+full   f102 Geam the Dark: ruler of The Duchy of Circon (c5), Human, 1919-1970, reigned 1943-1970 (reign 17, peaceable, warlike from 1944); 1 war declared, corrupted by ar32 The Reliquary of Muswack, then tyranny e852; died 1970 e891
+full   f103 Edeledunt the Steadfast: hero of The Duchy of Circon (c5), Human, 1935-1984; slew The Nog-Nak Brood (m1), cast out ar61 The Shield of Serd, cast out ar68 Deld's Sword; bore ar61, ar68; died 1984 e909
+full   f110 Ghuurkthu the Dark: ruler of The Warband of Ghom (c6), Orcish, 1951-1990, reigned 1968-1990 (reign 7, steady, grasping from 1968); corrupted by ar76 Kraz, then tyranny e886; died 1990 e917
+full   f113 Tird the Dark (the Wise before e906): ruler of The Duchy of Circon (c5), Human, 1943-1985, reigned 1970-1985 (reign 18, just, grasping from 1974); corrupted by ar32 The Reliquary of Muswack, then tyranny e907, cast out ar33 Alintruld; died 1985 e911
+full   f114 Ashes the Dark: ruler of The Duchy of Circon (c5), Human, 1960-E, reigned 1985-E (reign 19, warlike, grasping from 1989); corrupted by ar32 The Reliquary of Muswack, then betrayal e914; alive
+full   f115 Kuurz the Dark (the Wise before e919): ruler of The Warband of Ghom (c6), Orcish, 1967-E, reigned 1990-E (reign 8, steady, warlike from 1993); corrupted by ar76 Kraz, then suppression e920, cast out ar78 Zuuz'zaz; alive
+full artifacts: 86 (kept 26, borne 7, hoarded 10, lost 20, buried 11, enshrined 12); made by smiths 33 (for other realms 1), casters 3, gods 50; of deep iron 0; changed hands 30; evil 29, rulers corrupted 21, bearers corrupted 1, cast out 17, dark deeds 21
+full   ar1 The Spear of Emisa, a spear: made 16 e11 by f3 Saerigle of c1 The House of Nife for c1 The House of Nife; buried with f2 Raethien in rg14 Synthetic be since 789 e65
+full     held: 16 borne by f2 Raethien e11; 789 buried with f2 Raethien e65
+full   ar2 Ienval, a spear: made 814 e69 by f6 Gloelill of c1 The House of Nife for c1 The House of Nife; in the hoard of m5 Zunk of the Fells since 1120 e146
+full     held: 814 kept by c1 The House of Nife e69; 818 borne by f7 Rococae Chosen of Hungan e77; 1120 hoarded by m5 Zunk of the Fells e146
+full   ar3 Siesi, a hauberk: made 818 e78 by g14 Hungan for c1 The House of Nife; in the hoard of m5 Zunk of the Fells since 1120 e147
+full     held: 818 borne by f7 Rococae Chosen of Hungan e78; 1120 hoarded by m5 Zunk of the Fells e147
+full   ar4 The Reliquary of Glothigle, a reliquary: made 819 e80 by g14 Hungan at si10 The White Fane of Hungan for c1 The House of Nife; at si10 The White Fane of Hungan since 819 e80
+full     held: 819 at si10 The White Fane of Hungan e80
+full   ar5 The Black Hauberk of Griz-Zigg, a hauberk: made 821 e92 by f9 Zuggnag of c2 The Baskeeb Mob for c2 The Baskeeb Mob; in the hoard of m10 The Host of Synthetic bc since 1105 e128
+full     held: 821 kept by c2 The Baskeeb Mob e92; 1090 hoarded by m6 Mossback Neezz e114; 1103 kept by c2 The Baskeeb Mob e122; 1105 hoarded by m10 The Host of Synthetic bc e128
+full   ar6 The Sceptre of Alvo, a sceptre: made 822 e95 by g2 Kruskux for c1 The House of Nife; cast out by f8 Ennconn the Wise of c1 The House of Nife into rg14 Synthetic be since 827 e100; evil
+full     held: 822 kept by c1 The House of Nife e95; 827 lost in rg14 Synthetic be e100
+full     corrupted: 827 cast out by f8 Ennconn the Wise of c1 The House of Nife e100
+full   ar7 The Silver Reliquary of Noni, a reliquary: made 823 e97 by g2 Kruskux at si12 The White Fane of Kruskux for c1 The House of Nife; at si13 The Hidden Fane of Kruskux since 826 e99; evil
+full     held: 823 at si12 The White Fane of Kruskux e97; 826 at si13 The Hidden Fane of Kruskux e99
+full   ar8 The Silver Sword of Oscel, a sword: made 1088 e112 by g2 Kruskux for c1 The House of Nife; cast out by f11 Moelies the Wise of c1 The House of Nife into rg14 Synthetic be since 1093 e115; evil
+full     held: 1088 kept by c1 The House of Nife e112; 1093 lost in rg14 Synthetic be e115
+full     corrupted: 1093 cast out by f11 Moelies the Wise of c1 The House of Nife e115
+full   ar9 Gratslazz, a chalice: made 1104 e125 by g15 Seldman at si14 The Pit of Seldman for c2 The Baskeeb Mob; at si14 The Pit of Seldman since 1104 e125
+full     held: 1104 at si14 The Pit of Seldman e125
+full   ar10 The Sword of Siece, a sword: made 1118 e141 by f15 Andglath of c1 The House of Nife for c1 The House of Nife; in the hoard of m5 Zunk of the Fells since 1120 e145
+full     held: 1118 kept by c1 The House of Nife e141; 1120 hoarded by m5 Zunk of the Fells e145
+full   ar11 Rolienn, a sword: made 1118 e142 by f16 Fielor of c1 The House of Nife for c1 The House of Nife; buried with f14 Elis in rg14 Synthetic be since 1442 e247
+full     held: 1118 borne by f14 Elis e142; 1442 buried with f14 Elis e247
+full   ar12 The Silver Axe of Thaellfi, an axe: made 1128 e156 by f17 Caeroce of c1 The House of Nife for c1 The House of Nife; borne by f53 Gorgro the Steadfast of c3 Clan Durgarin since 1821 e504
+full     held: 1128 kept by c1 The House of Nife e156; 1816 hoarded by m8 Grurk the Gaunt e458; 1821 borne by f53 Gorgro the Steadfast e504
+full   ar13 The Black Ring of Gnasneeb, a ring: made 1249 e178 by f20 Drozgrit of c2 The Baskeeb Mob for c2 The Baskeeb Mob; in the hoard of m13 Handkaird the Tall since 1815 e446
+full     held: 1249 kept by c2 The Baskeeb Mob e178; 1814 kept by c5 The Duchy of Circon e440; 1815 hoarded by m13 Handkaird the Tall e446
+full   ar14 Zix's Spear, a spear: made 1250 e181 by f22 Grib of c2 The Baskeeb Mob for c2 The Baskeeb Mob; lost in rg23 The Ruin of Gnink-Snunk since 1753 e349
+full     held: 1250 borne by f21 Buggdreek e181; 1280 kept by c2 The Baskeeb Mob e189; 1751 borne by f44 Druk Chosen of Hungan e341; 1753 lost in rg23 The Ruin of Gnink-Snunk e349
+full   ar15 The Silver Sword of Femen, a sword: made 1397 e207 by f25 Siellgli of c1 The House of Nife for c1 The House of Nife; borne by f92 Damthurd Chosen of Thaeletho of c3 Clan Durgarin since 1910 e767
+full     held: 1397 kept by c1 The House of Nife e207; 1817 hoarded by m8 Grurk the Gaunt e469; 1821 kept by c3 Clan Durgarin e505; 1910 borne by f92 Damthurd Chosen of Thaeletho e767
+full   ar16 Loeevee, a hauberk: made 1397 e209 by g12 Thaeletho for c4 The Wosk Ring; buried with f26 Miemyglo Chosen of Thaeletho in rg15 Synthetic bf since 1692 e312
+full     held: 1397 borne by f26 Miemyglo Chosen of Thaeletho e209; 1692 buried with f26 Miemyglo Chosen of Thaeletho e312
+full   ar17 Gliawhyll, a reliquary: made 1398 e211 by g12 Thaeletho at si21 The Bower of Thaeletho for c4 The Wosk Ring; at si21 The Bower of Thaeletho since 1398 e211
+full     held: 1398 at si21 The Bower of Thaeletho e211
+full   ar18 The Sword of Fishglo, a sword: made 1399 e216 by g2 Kruskux for c4 The Wosk Ring; cast out by f23 Siatowhie the Dark of c4 The Wosk Ring into rg15 Synthetic bf since 1404 e230; evil
+full     held: 1399 kept by c4 The Wosk Ring e216; 1404 lost in rg15 Synthetic bf e230
+full     corrupted: 1404 cast out by f23 Siatowhie the Dark of c4 The Wosk Ring e230
+full   ar19 The Moon-Hammer of Lamiewi, a hammer: made 1400 e219 by g6 Uruld'kruum for c4 The Wosk Ring; cast out by f28 Voshoee the Dark of c4 The Wosk Ring into rg15 Synthetic bf since 1567 e257; evil, corrupted 1
+full     held: 1400 kept by c4 The Wosk Ring e219; 1567 lost in rg15 Synthetic bf e257
+full     corrupted: 1405 c4 The Wosk Ring e231; 1567 cast out by f28 Voshoee the Dark of c4 The Wosk Ring e257
+full   ar20 Shotwiesk, a helm: made 1401 e224 by g7 Uuld'mam for c4 The Wosk Ring; cast out by f53 Gorgro the Steadfast of c3 Clan Durgarin into rg5 Synthetic f since 1816 e454; evil, corrupted 2
+full     held: 1401 kept by c4 The Wosk Ring e224; 1811 kept by c3 Clan Durgarin e403; 1814 borne by f53 Gorgro the Steadfast e428; 1816 lost in rg5 Synthetic f e454
+full     corrupted: 1592 c4 The Wosk Ring e258; 1676 c4 The Wosk Ring e299; 1816 cast out by f53 Gorgro the Steadfast of c3 Clan Durgarin e454
+full   ar21 Lyglae, an axe: made 1402 e226 by g9 Skrub-Skrax for c4 The Wosk Ring; cast out by f53 Gorgro the Steadfast of c3 Clan Durgarin into rg5 Synthetic f since 1816 e455; evil, corrupted 1
+full     held: 1402 kept by c4 The Wosk Ring e226; 1669 borne by f26 Miemyglo Chosen of Thaeletho e276; 1692 kept by c4 The Wosk Ring e311; 1811 kept by c3 Clan Durgarin e404; 1814 borne by f53 Gorgro the Steadfast e428; 1816 lost in rg5 Synthetic f e455
+full     corrupted: 1442 c4 The Wosk Ring e248; 1816 cast out by f53 Gorgro the Steadfast of c3 Clan Durgarin e455
+full   ar22 The Moon-Hammer of Liwi, a hammer: made 1403 e229 by g13 Nudrunk for c4 The Wosk Ring; buried with f61 Darkbrourn the Butcher in rg5 Synthetic f since 1971 e903; evil, corrupted 2
+full     held: 1403 kept by c4 The Wosk Ring e229; 1811 kept by c3 Clan Durgarin e405; 1819 borne by f61 Darkbrourn the Butcher e484; 1971 buried with f61 Darkbrourn the Butcher e903
+full     corrupted: 1816 c3 Clan Durgarin e452; 1821 f61 Darkbrourn the Butcher of c3 Clan Durgarin e499
+full   ar23 Twaliell, a helm: made 1669 e277 by f32 Flaellsa of c4 The Wosk Ring for c4 The Wosk Ring; buried with f61 Darkbrourn the Butcher in rg5 Synthetic f since 1971 e904
+full     held: 1669 kept by c4 The Wosk Ring e277; 1811 kept by c3 Clan Durgarin e406; 1819 borne by f61 Darkbrourn the Butcher e484; 1971 buried with f61 Darkbrourn the Butcher e904
+full   ar24 Edim, an axe: made 1669 e280 by f34 Rerd of c5 The Duchy of Circon for c5 The Duchy of Circon; in the hoard of m2 The Brood of Zirk since 1949 e855
+full     held: 1669 borne by f33 Edesalen e280; 1745 kept by c5 The Duchy of Circon e327; 1815 borne by f56 Galdgeas e443; 1849 kept by c5 The Duchy of Circon e595; 1949 hoarded by m2 The Brood of Zirk e855
+full   ar25 Mifla, a crown: made 1674 e295 by f37 Iesk of c4 The Wosk Ring for c4 The Wosk Ring; kept by c3 Clan Durgarin at s5 Gromka since 1811 e407
+full     held: 1674 kept by c4 The Wosk Ring e295; 1811 kept by c3 Clan Durgarin e407
+full   ar26 Korinkhi's Rune-Hauberk, a hauberk: made 1674 e298 by g14 Hungan for c3 Clan Durgarin; in the hoard of m13 Handkaird the Tall since 1909 e760
+full     held: 1674 borne by f38 Touknor Chosen of Hungan e298; 1785 kept by c3 Clan Durgarin e384; 1904 borne by f67 Gound Chosen of Thunbo e727; 1907 kept by c6 The Warband of Ghom e743; 1909 hoarded by m13 Handkaird the Tall e760
+full   ar27 The Staff of Tweess, a staff: made 1677 e303 by f39 Sywhi of c4 The Wosk Ring at si24 The Thorn-Tower of Sywhi for c4 The Wosk Ring; at si24 The Thorn-Tower of Sywhi since 1902 e721
+full     held: 1677 borne by f39 Sywhi e303; 1902 at si24 The Thorn-Tower of Sywhi e721
+full   ar28 Aleack, a shield: made 1743 e322 by f42 Edod of c5 The Duchy of Circon for c5 The Duchy of Circon; lost in rg12 The Fallen Downs since 1754 e353
+full     held: 1743 borne by f41 Brearedus the Hammer e322; 1754 lost in rg12 The Fallen Downs e353
+full   ar29 Alack's Hammer, a hammer: made 1746 e333 by g14 Hungan for c5 The Duchy of Circon; buried with f43 Gird Chosen of Hungan in rg23 The Ruin of Gnink-Snunk since 1785 e386
+full     held: 1746 borne by f43 Gird Chosen of Hungan e333; 1785 buried with f43 Gird Chosen of Hungan e386
+full   ar30 Beek-Burk, a hauberk: made 1751 e342 by g14 Hungan for c2 The Baskeeb Mob; buried with f43 Gird Chosen of Hungan in rg23 The Ruin of Gnink-Snunk since 1785 e386
+full     held: 1751 borne by f44 Druk Chosen of Hungan e342; 1753 kept by c5 The Duchy of Circon e350; 1755 borne by f43 Gird Chosen of Hungan e355; 1785 buried with f43 Gird Chosen of Hungan e386
+full   ar31 Wuddes, a sword: made 1757 e365 by g9 Skrub-Skrax for c5 The Duchy of Circon; buried with f51 Ashent in rg14 Synthetic be since 1827 e557; evil, corrupted 1
+full     held: 1757 kept by c5 The Duchy of Circon e365; 1812 borne by f51 Ashent e412; 1827 buried with f51 Ashent e557
+full     corrupted: 1810 c5 The Duchy of Circon e391
+full   ar32 The Reliquary of Muswack, a reliquary: made 1758 e367 by g9 Skrub-Skrax at si25 The Sanctuary of Skrub-Skrax for c5 The Duchy of Circon; at si25 The Sanctuary of Skrub-Skrax since 1758 e367; evil, corrupted 10
+full     held: 1758 at si25 The Sanctuary of Skrub-Skrax e367
+full     corrupted: 1814 c5 The Duchy of Circon e420; 1819 c5 The Duchy of Circon e485; 1844 c5 The Duchy of Circon e573; 1869 c5 The Duchy of Circon e651; 1894 c5 The Duchy of Circon e710; 1909 c5 The Duchy of Circon e756; 1924 c5 The Duchy of Circon e800; 1944 c5 The Duchy of Circon e851; 1974 c5 The Duchy of Circon e906; 1989 c5 The Duchy of Circon e913
+full   ar33 Alintruld, a chalice: made 1759 e371 by g9 Skrub-Skrax for c5 The Duchy of Circon; cast out by f113 Tird the Dark of c5 The Duchy of Circon into rg23 The Ruin of Gnink-Snunk since 1972 e905; evil
+full     held: 1759 kept by c5 The Duchy of Circon e371; 1963 hoarded by m1 The Nog-Nak Brood e868; 1967 kept by c5 The Duchy of Circon e877; 1972 lost in rg23 The Ruin of Gnink-Snunk e905
+full     corrupted: 1972 cast out by f113 Tird the Dark of c5 The Duchy of Circon e905
+full   ar34 Liash, an orb: made 1810 e390 by f39 Sywhi of c4 The Wosk Ring at si24 The Thorn-Tower of Sywhi for c4 The Wosk Ring; kept by c3 Clan Durgarin at s5 Gromka since 1811 e408
+full     held: 1810 kept by c4 The Wosk Ring e390; 1811 kept by c3 Clan Durgarin e408
+full   ar35 The Hammer of Cerol, a hammer: made 1811 e402 by g9 Skrub-Skrax for c1 The House of Nife; cast out by f48 Andrel the Wise of c1 The House of Nife into rg14 Synthetic be since 1816 e451; evil
+full     held: 1811 kept by c1 The House of Nife e402; 1816 lost in rg14 Synthetic be e451
+full     corrupted: 1816 cast out by f48 Andrel the Wise of c1 The House of Nife e451
+full   ar36 Bax's Sword, a sword: made 1812 e413 by f52 Skeegsneez of c2 The Baskeeb Mob for c2 The Baskeeb Mob; kept by c5 The Duchy of Circon at s9 Ceambury since 1814 e441
+full     held: 1812 kept by c2 The Baskeeb Mob e413; 1814 kept by c5 The Duchy of Circon e441
+full   ar37 Grark, a hammer: made 1814 e429 by f54 Noudnoudin of c3 Clan Durgarin at si19 The Mines of Gromka for c3 Clan Durgarin; kept by c3 Clan Durgarin at s5 Gromka since 1814 e429
+full     held: 1814 kept by c3 Clan Durgarin e429
+full   ar38 Wimysh, a staff: made 1814 e439 by f39 Sywhi of c4 The Wosk Ring at si24 The Thorn-Tower of Sywhi for c4 The Wosk Ring; kept by c4 The Wosk Ring at s10 Iatysk since 1814 e439
+full     held: 1814 kept by c4 The Wosk Ring e439
+full   ar39 The Moon-Idol of Glynwhie, an idol: made 1815 e447 by g4 Whaia at si28 The Bower of Whaia for c4 The Wosk Ring; at si28 The Bower of Whaia since 1815 e447
+full     held: 1815 at si28 The Bower of Whaia e447
+full   ar40 Asheald's Reliquary, a reliquary: made 1816 e459 by g5 Steldhil at si29 The Temple of Steldhil for c5 The Duchy of Circon; kept by c5 The Duchy of Circon at s9 Ceambury since 1863 e641
+full     held: 1816 at si29 The Temple of Steldhil e459; 1863 kept by c5 The Duchy of Circon e641
+full   ar41 The Sword of Teackgent, a sword: made 1816 e464 by g9 Skrub-Skrax for c5 The Duchy of Circon; cast out by f73 Ashurd the Dark of c5 The Duchy of Circon into rg23 The Ruin of Gnink-Snunk since 1861 e635; evil
+full     held: 1816 kept by c5 The Duchy of Circon e464; 1861 lost in rg23 The Ruin of Gnink-Snunk e635
+full     corrupted: 1861 cast out by f73 Ashurd the Dark of c5 The Duchy of Circon e635
+full   ar42 Nili, a hammer: made 1817 e470 by f58 Harknuk of c3 Clan Durgarin at si19 The Mines of Gromka for c1 The House of Nife; borne by f57 Fimie of c1 The House of Nife since 1817 e470
+full     held: 1817 borne by f57 Fimie e470
+full   ar43 The Black Spear of Kurk-Sleeb, a spear: made 1817 e476 by g14 Hungan for c2 The Baskeeb Mob; kept by c5 The Duchy of Circon at s9 Ceambury since 1870 e661
+full     held: 1817 borne by f59 Noxsnank Chosen of Hungan e476; 1827 kept by c2 The Baskeeb Mob e559; 1870 kept by c5 The Duchy of Circon e661
+full   ar44 Throum, a sword: made 1818 e483 by g8 Thunbo for c3 Clan Durgarin; kept by c3 Clan Durgarin at s5 Gromka since 1818 e483
+full     held: 1818 kept by c3 Clan Durgarin e483
+full   ar45 Nurhirin, a reliquary: made 1819 e489 by g8 Thunbo at si30 The Deep Shrine of Thunbo for c3 Clan Durgarin; at si30 The Deep Shrine of Thunbo since 1819 e489
+full     held: 1819 at si30 The Deep Shrine of Thunbo e489
+full   ar46 Aleald, a reliquary: made 1821 e506 by g10 Twiawha at si31 The Temple of Twiawha for c5 The Duchy of Circon; kept by c5 The Duchy of Circon at s9 Ceambury since 1823 e521
+full     held: 1821 at si31 The Temple of Twiawha e506; 1823 kept by c5 The Duchy of Circon e521
+full   ar47 Kharinnou, a reliquary: made 1822 e513 by g3 Nurnthaimm at si32 The Hall of Nurnthaimm for c3 Clan Durgarin; at si32 The Hall of Nurnthaimm since 1822 e513
+full     held: 1822 at si32 The Hall of Nurnthaimm e513
+full   ar48 Edasrid, a hauberk: made 1822 e519 by g14 Hungan for c5 The Duchy of Circon; buried with f74 Hentcol in rg14 Synthetic be since 1904 e731
+full     held: 1822 borne by f63 Ashim Chosen of Hungan e519; 1862 kept by c5 The Duchy of Circon e639; 1868 borne by f74 Hentcol e649; 1904 buried with f74 Hentcol e731
+full   ar49 Steald's Idol, an idol: made 1824 e527 by g11 Ithaglir at si33 The Temple of Ithaglir for c5 The Duchy of Circon; at si34 The Hidden Sanctum of Ithaglir since 1825 e533
+full     held: 1824 at si33 The Temple of Ithaglir e527; 1825 at si34 The Hidden Sanctum of Ithaglir e533
+full   ar50 Sleezurk's Axe, an axe: made 1825 e540 by g9 Skrub-Skrax for c2 The Baskeeb Mob; cast out by f73 Ashurd the Dark of c5 The Duchy of Circon into rg23 The Ruin of Gnink-Snunk since 1861 e636; evil
+full     held: 1825 kept by c2 The Baskeeb Mob e540; 1826 kept by c5 The Duchy of Circon e549; 1861 lost in rg23 The Ruin of Gnink-Snunk e636
+full     corrupted: 1861 cast out by f73 Ashurd the Dark of c5 The Duchy of Circon e636
+full   ar51 Gratch's Sword, a sword: made 1826 e550 by f64 Gib of c2 The Baskeeb Mob for c2 The Baskeeb Mob; kept by c5 The Duchy of Circon at s9 Ceambury since 1870 e662
+full     held: 1826 kept by c2 The Baskeeb Mob e550; 1870 kept by c5 The Duchy of Circon e662
+full   ar52 Asheasrad, an axe: made 1848 e594 by g2 Kruskux for c5 The Duchy of Circon; buried with f74 Hentcol in rg14 Synthetic be since 1904 e732; evil, corrupted 1
+full     held: 1848 kept by c5 The Duchy of Circon e594; 1868 borne by f74 Hentcol e649; 1904 buried with f74 Hentcol e732
+full     corrupted: 1863 c5 The Duchy of Circon e640
+full   ar53 The Axe of Taind, an axe: made 1850 e605 by g8 Thunbo for c3 Clan Durgarin; kept by c3 Clan Durgarin at s5 Gromka since 1912 e775
+full     held: 1850 borne by f67 Gound Chosen of Thunbo e605; 1907 kept by c6 The Warband of Ghom e744; 1910 borne by f91 Muush e765; 1912 kept by c3 Clan Durgarin e775
+full   ar54 The Shield of Sead, a shield: made 1851 e607 by g9 Skrub-Skrax for c5 The Duchy of Circon; cast out by f73 Ashurd the Dark of c5 The Duchy of Circon into rg23 The Ruin of Gnink-Snunk since 1861 e637; evil
+full     held: 1851 kept by c5 The Duchy of Circon e607; 1861 lost in rg23 The Ruin of Gnink-Snunk e637
+full     corrupted: 1861 cast out by f73 Ashurd the Dark of c5 The Duchy of Circon e637
+full   ar55 Bagh'ugal, a crown: made 1852 e612 by f70 Ugukh of c6 The Warband of Ghom for c6 The Warband of Ghom; in the hoard of m2 The Brood of Zirk since 1966 e874
+full     held: 1852 kept by c6 The Warband of Ghom e612; 1966 hoarded by m2 The Brood of Zirk e874
+full   ar56 The Moon-Helm of Glosi, a helm: made 1856 e626 by f72 Syfli of c4 The Wosk Ring for c4 The Wosk Ring; kept by c4 The Wosk Ring at s10 Iatysk since 1856 e626
+full     held: 1856 kept by c4 The Wosk Ring e626
+full   ar57 The Helm of Thoun, a helm: made 1856 e628 by g9 Skrub-Skrax for c3 Clan Durgarin; cast out by f49 Goummkhou II the Dark of c3 Clan Durgarin into rg5 Synthetic f since 1861 e634; evil
+full     held: 1856 kept by c3 Clan Durgarin e628; 1861 lost in rg5 Synthetic f e634
+full     corrupted: 1861 cast out by f49 Goummkhou II the Dark of c3 Clan Durgarin e634
+full   ar58 Grurk's Helm, a helm: made 1868 e650 by f75 Sneenat of c2 The Baskeeb Mob for c2 The Baskeeb Mob; borne by f107 Burd Chosen of Steldhil of c5 The Duchy of Circon since 1968 e881
+full     held: 1868 kept by c2 The Baskeeb Mob e650; 1870 kept by c5 The Duchy of Circon e663; 1968 borne by f107 Burd Chosen of Steldhil e881
+full   ar59 The Black Sword of Drutgrugg, a sword: made 1870 e664 by f76 Skigg-Kreek of c2 The Baskeeb Mob for c2 The Baskeeb Mob; in the hoard of m14 Maghgraarz the Hungering since 1879 e678
+full     held: 1870 kept by c2 The Baskeeb Mob e664; 1879 hoarded by m14 Maghgraarz the Hungering e678
+full   ar60 The Red Shield of Bagh, a shield: made 1872 e668 by f78 Og'kruuld of c6 The Warband of Ghom for c6 The Warband of Ghom; in the hoard of m13 Handkaird the Tall since 1912 e772
+full     held: 1872 borne by f77 Thaam e668; 1912 hoarded by m13 Handkaird the Tall e772
+full   ar61 The Shield of Serd, a shield: made 1872 e670 by g2 Kruskux for c5 The Duchy of Circon; cast out by f103 Edeledunt the Steadfast of c5 The Duchy of Circon into rg23 The Ruin of Gnink-Snunk since 1951 e858; evil
+full     held: 1872 kept by c5 The Duchy of Circon e670; 1891 borne by f79 Alird Chosen of Thaeletho e692; 1921 kept by c5 The Duchy of Circon e787; 1949 borne by f103 Edeledunt the Steadfast e854; 1951 lost in rg23 The Ruin of Gnink-Snunk e858
+full     corrupted: 1951 cast out by f103 Edeledunt the Steadfast of c5 The Duchy of Circon e858
+full   ar62 Seant's Sword, a sword: made 1882 e683 by g12 Thaeletho for c5 The Duchy of Circon; buried with f79 Alird Chosen of Thaeletho in rg23 The Ruin of Gnink-Snunk since 1921 e788
+full     held: 1882 borne by f79 Alird Chosen of Thaeletho e683; 1921 buried with f79 Alird Chosen of Thaeletho e788
+full   ar63 Ashuld, a sword: made 1891 e694 by f81 Bront of c5 The Duchy of Circon for c5 The Duchy of Circon; kept by c5 The Duchy of Circon at s9 Ceambury since 1891 e694
+full     held: 1891 kept by c5 The Duchy of Circon e694
+full   ar64 The Sceptre of Ceck, a sceptre: made 1893 e702 by f82 Ashos of c5 The Duchy of Circon for c5 The Duchy of Circon; kept by c5 The Duchy of Circon at s9 Ceambury since 1893 e702
+full     held: 1893 kept by c5 The Duchy of Circon e702
+full   ar65 Cint, a hauberk: made 1900 e717 by g6 Uruld'kruum for c5 The Duchy of Circon; cast out by f93 Aliddes II the Wise of c5 The Duchy of Circon into rg23 The Ruin of Gnink-Snunk since 1920 e785; evil
+full     held: 1900 kept by c5 The Duchy of Circon e717; 1920 lost in rg23 The Ruin of Gnink-Snunk e785
+full     corrupted: 1920 cast out by f93 Aliddes II the Wise of c5 The Duchy of Circon e785
+full   ar66 Madson's Chalice, a chalice: made 1901 e719 by g6 Uruld'kruum at si38 The Sanctuary of Uruld'kruum for c5 The Duchy of Circon; at si38 The Sanctuary of Uruld'kruum since 1901 e719; evil
+full     held: 1901 at si38 The Sanctuary of Uruld'kruum e719
+full   ar67 Ghuul'duugh, a hammer: made 1904 e730 by f87 Bashazogh of c6 The Warband of Ghom for c6 The Warband of Ghom; lost in rg5 Synthetic f since 1908 e754
+full     held: 1904 borne by f86 Kram e730; 1908 lost in rg5 Synthetic f e754
+full   ar68 Deld's Sword, a sword: made 1904 e734 by g9 Skrub-Skrax for c5 The Duchy of Circon; cast out by f103 Edeledunt the Steadfast of c5 The Duchy of Circon into rg23 The Ruin of Gnink-Snunk since 1951 e859; evil
+full     held: 1904 kept by c5 The Duchy of Circon e734; 1949 borne by f103 Edeledunt the Steadfast e854; 1951 lost in rg23 The Ruin of Gnink-Snunk e859
+full     corrupted: 1951 cast out by f103 Edeledunt the Steadfast of c5 The Duchy of Circon e859
+full   ar69 Meck, a crown: made 1908 e750 by f90 Ashir of c5 The Duchy of Circon for c5 The Duchy of Circon; kept by c5 The Duchy of Circon at s9 Ceambury since 1908 e750
+full     held: 1908 kept by c5 The Duchy of Circon e750
+full   ar70 Thraikdu, a helm: made 1910 e768 by g12 Thaeletho for c3 Clan Durgarin; borne by f92 Damthurd Chosen of Thaeletho of c3 Clan Durgarin since 1910 e768
+full     held: 1910 borne by f92 Damthurd Chosen of Thaeletho e768
+full   ar71 Celdrint's Crown, a crown: made 1921 e793 by f96 Beal of c5 The Duchy of Circon for c5 The Duchy of Circon; kept by c5 The Duchy of Circon at s9 Ceambury since 1921 e793
+full     held: 1921 kept by c5 The Duchy of Circon e793
+full   ar72 The Axe of Boli, an axe: made 1924 e799 by f97 Mainton of c3 Clan Durgarin at si19 The Mines of Gromka for c3 Clan Durgarin; kept by c3 Clan Durgarin at s5 Gromka since 1924 e799
+full     held: 1924 kept by c3 Clan Durgarin e799
+full   ar73 Khorindo's Rune-Axe, an axe: made 1925 e808 by f98 Drammdai of c3 Clan Durgarin at si19 The Mines of Gromka for c3 Clan Durgarin; kept by c3 Clan Durgarin at s5 Gromka since 1925 e808
+full     held: 1925 kept by c3 Clan Durgarin e808
+full   ar74 Noglil, a sword: made 1927 e814 by g6 Uruld'kruum for c1 The House of Nife; cast out by f48 Andrel the Wise of c1 The House of Nife into rg14 Synthetic be since 1932 e826; evil
+full     held: 1927 kept by c1 The House of Nife e814; 1932 lost in rg14 Synthetic be e826
+full     corrupted: 1932 cast out by f48 Andrel the Wise of c1 The House of Nife e826
+full   ar75 Aarz'do, a spear: made 1929 e818 by g7 Uuld'mam for c6 The Warband of Ghom; kept by c6 The Warband of Ghom at s14 Zaalduruz Camp since 1929 e818; evil
+full     held: 1929 kept by c6 The Warband of Ghom e818
+full   ar76 Kraz, an idol: made 1930 e821 by g7 Uuld'mam at si40 The Blood-Hall of Uuld'mam for c6 The Warband of Ghom; at si40 The Blood-Hall of Uuld'mam since 1930 e821; evil, corrupted 4
+full     held: 1930 at si40 The Blood-Hall of Uuld'mam e821
+full     corrupted: 1938 c6 The Warband of Ghom e837; 1943 c6 The Warband of Ghom e849; 1968 c6 The Warband of Ghom e885; 1993 c6 The Warband of Ghom e919
+full   ar77 Maakh'azuld, a sword: made 1930 e823 by g13 Nudrunk for c6 The Warband of Ghom; kept by c6 The Warband of Ghom at s14 Zaalduruz Camp since 1930 e823; evil
+full     held: 1930 kept by c6 The Warband of Ghom e823
+full   ar78 Zuuz'zaz, a hauberk: made 1931 e825 by g9 Skrub-Skrax for c6 The Warband of Ghom; cast out by f115 Kuurz the Dark of c6 The Warband of Ghom into rg25 Synthetic cf since 1991 e918; evil
+full     held: 1931 kept by c6 The Warband of Ghom e825; 1991 lost in rg25 Synthetic cf e918
+full     corrupted: 1991 cast out by f115 Kuurz the Dark of c6 The Warband of Ghom e918
+full   ar79 Ag'zuz, a shield: made 1932 e828 by g6 Uruld'kruum for c6 The Warband of Ghom; kept by c6 The Warband of Ghom at s14 Zaalduruz Camp since 1932 e828; evil
+full     held: 1932 kept by c6 The Warband of Ghom e828
+full   ar80 The Red Reliquary of Urogugukh, a reliquary: made 1933 e830 by g7 Uuld'mam for c6 The Warband of Ghom; kept by c6 The Warband of Ghom at s14 Zaalduruz Camp since 1933 e830; evil
+full     held: 1933 kept by c6 The Warband of Ghom e830
+full   ar81 Zakhshash, a spear: made 1939 e841 by g7 Uuld'mam for c6 The Warband of Ghom; kept by c6 The Warband of Ghom at s14 Zaalduruz Camp since 1939 e841; evil
+full     held: 1939 kept by c6 The Warband of Ghom e841
+full   ar82 The Axe of Alum, an axe: made 1949 e856 by f104 Huckhock of c5 The Duchy of Circon for c5 The Duchy of Circon; kept by c5 The Duchy of Circon at s9 Ceambury since 1949 e856
+full     held: 1949 kept by c5 The Duchy of Circon e856
+full   ar83 Alin's Sword, a sword: made 1964 e871 by f106 Widhock of c8 The Kingdom of Stelgant for c8 The Kingdom of Stelgant; borne by f105 Tonrad of c8 The Kingdom of Stelgant since 1964 e871
+full     held: 1964 borne by f105 Tonrad e871
+full   ar84 The Sword of Wurd, a sword: made 1967 e879 by g5 Steldhil for c5 The Duchy of Circon; borne by f107 Burd Chosen of Steldhil of c5 The Duchy of Circon since 1967 e879
+full     held: 1967 borne by f107 Burd Chosen of Steldhil e879
+full   ar85 The Shield of Biddurd, a shield: made 1968 e884 by f109 Demwan of c8 The Kingdom of Stelgant for c8 The Kingdom of Stelgant; kept by c5 The Duchy of Circon at s9 Ceambury since 1970 e901
+full     held: 1968 borne by f108 Gickham e884; 1970 kept by c5 The Duchy of Circon e901
+full   ar86 Eded, a ring: made 1970 e900 by f112 Brol of c5 The Duchy of Circon for c5 The Duchy of Circon; kept by c5 The Duchy of Circon at s9 Ceambury since 1970 e900
+full     held: 1970 kept by c5 The Duchy of Circon e900
+full artifacts_cast_out = 17
+full cast_out_by_rulers = 13
+full cast_out_by_generals = 0
+full cast_out_by_heroes = 4
+full cast_out_after_corruption = 3
+full corruption_chain_max = 10
+full corruptions_cited = 7
+full sacks_by_corrupted_rulers = 2
+full spoils_by_corrupted = 0
+full betrayals_by_corrupted = 1
+full battles_by_butchers = 6
+summary # worldgen history v19
+summary 1811 e403, e404, e405, e406, e407, e408 artifact_taken/40: After the taking of a city, Clan Durgarin took Shotwiesk, Lyglae and 4 more from the Wosk Ring.
+summary 1814 e440, e441 artifact_taken/40: After the taking of a city, the Duchy of Circon took the Black Ring of Gnasneeb and Bax's Sword from the Baskeeb Mob.
+summary 1821 e504, e505 artifact_recovered/50: After the slaying of its keeper, Clan Durgarin recovered the Silver Axe of Thaellfi and the Silver Sword of Femen from the hoard of Grurk the Gaunt.
+summary 1870 e661, e662, e663 artifact_taken/40: After the sack of a city, the Duchy of Circon took the Black Spear of Kurk-Sleeb, Gratch's Sword and Grurk's Helm from the Baskeeb Mob.
+summary   artifacts: made for it ar1 The Spear of Emisa e11, ar2 Ienval e69, ar3 Siesi e78, ar4 The Reliquary of Glothigle e80 and 10 more; holds ar42 Nili; taken from it ar2 Ienval e146, ar3 Siesi e147, ar10 The Sword of Siece e145, ar12 The Silver Axe of Thaellfi e504 and 1 more; cast out ar6 The Sceptre of Alvo e100, ar8 The Silver Sword of Oscel e115, ar35 The Hammer of Cerol e451, ar74 Noglil e826
+summary   artifacts: made for it ar5 The Black Hauberk of Griz-Zigg e92, ar9 Gratslazz e125, ar13 The Black Ring of Gnasneeb e178, ar14 Zix's Spear e181 and 7 more; taken from it ar5 The Black Hauberk of Griz-Zigg e128, ar13 The Black Ring of Gnasneeb e446, ar36 Bax's Sword e441, ar43 The Black Spear of Kurk-Sleeb e661 and 3 more
+summary   artifacts: made for it ar26 Korinkhi's Rune-Hauberk e298, ar37 Grark e429, ar44 Throum e483, ar45 Nurhirin e489 and 6 more; holds ar12 The Silver Axe of Thaellfi, ar15 The Silver Sword of Femen, ar25 Mifla, ar34 Liash and 6 more; taken from it ar26 Korinkhi's Rune-Hauberk e760; corrupted by ar22 The Moon-Hammer of Liwi x2 e452 to e499; cast out ar20 Shotwiesk e454, ar21 Lyglae e455, ar57 The Helm of Thoun e634
+summary   artifacts: made for it ar16 Loeevee e209, ar17 Gliawhyll e211, ar18 The Sword of Fishglo e216, ar19 The Moon-Hammer of Lamiewi e219 and 10 more; holds ar38 Wimysh, ar56 The Moon-Helm of Glosi; taken from it ar25 Mifla e407, ar34 Liash e408; corrupted by ar19 The Moon-Hammer of Lamiewi e231, ar21 Lyglae e248, ar20 Shotwiesk x2 e258 to e299; cast out ar18 The Sword of Fishglo e230, ar19 The Moon-Hammer of Lamiewi e257
+summary   artifacts: made for it ar24 Edim e280, ar28 Aleack e322, ar29 Alack's Hammer e333, ar31 Wuddes e365 and 21 more; holds ar36 Bax's Sword, ar40 Asheald's Reliquary, ar43 The Black Spear of Kurk-Sleeb, ar46 Aleald and 10 more; taken from it ar24 Edim e855; corrupted by ar31 Wuddes e391, ar32 The Reliquary of Muswack x10 e420 to e913, ar52 Asheasrad e640; cast out ar41 The Sword of Teackgent e635, ar50 Sleezurk's Axe e636, ar54 The Shield of Sead e637, ar65 Cint e785 and 3 more
+summary   artifacts: made for it ar55 Bagh'ugal e612, ar60 The Red Shield of Bagh e668, ar67 Ghuul'duugh e730, ar75 Aarz'do e818 and 6 more; holds ar75 Aarz'do, ar77 Maakh'azuld, ar79 Ag'zuz, ar80 The Red Reliquary of Urogugukh and 1 more; taken from it ar55 Bagh'ugal e874, ar60 The Red Shield of Bagh e772; corrupted by ar76 Kraz x4 e837 to e919; cast out ar78 Zuuz'zaz e918
+summary   artifacts: made for it ar83 Alin's Sword e871, ar85 The Shield of Biddurd e884; holds ar83 Alin's Sword, ar85 The Shield of Biddurd; taken from it ar85 The Shield of Biddurd e901
+summary   f49 Goummkhou II the Dark: ruler of Clan Durgarin (c3), Dwarven, 1657-1891, reigned 1801-1891 (grasping, warlike from 1816); 1 war declared, 1 won, corrupted by ar22 The Moon-Hammer of Liwi, then suppression e453, cast out ar57 The Helm of Thoun; died 1891 e693
+summary   f53 Gorgro the Steadfast: hero of Clan Durgarin (c3), Dwarven, 1739-E; slew Grurk the Gaunt (m8), cast out ar20 Shotwiesk, cast out ar21 Lyglae; alive
+summary artifacts: 86 (kept 26, borne 7, hoarded 10, lost 20, buried 11, enshrined 12); made by smiths 33 (for other realms 1), casters 3, gods 50; of deep iron 0; changed hands 30; evil 29, rulers corrupted 21, bearers corrupted 1, cast out 17, dark deeds 21
+summary   ar22 The Moon-Hammer of Liwi, a hammer: made 1403 e229 by g13 Nudrunk for c4 The Wosk Ring; buried with f61 Darkbrourn the Butcher in rg5 Synthetic f since 1971 e903; evil, corrupted 2
+summary   ar31 Wuddes, a sword: made 1757 e365 by g9 Skrub-Skrax for c5 The Duchy of Circon; buried with f51 Ashent in rg14 Synthetic be since 1827 e557; evil, corrupted 1
+summary   ar52 Asheasrad, an axe: made 1848 e594 by g2 Kruskux for c5 The Duchy of Circon; buried with f74 Hentcol in rg14 Synthetic be since 1904 e732; evil, corrupted 1
+summary   ar20 Shotwiesk, a helm: made 1401 e224 by g7 Uuld'mam for c4 The Wosk Ring; cast out by f53 Gorgro the Steadfast of c3 Clan Durgarin into rg5 Synthetic f since 1816 e454; evil, corrupted 2
+summary   ar21 Lyglae, an axe: made 1402 e226 by g9 Skrub-Skrax for c4 The Wosk Ring; cast out by f53 Gorgro the Steadfast of c3 Clan Durgarin into rg5 Synthetic f since 1816 e455; evil, corrupted 1
+summary   ar19 The Moon-Hammer of Lamiewi, a hammer: made 1400 e219 by g6 Uruld'kruum for c4 The Wosk Ring; cast out by f28 Voshoee the Dark of c4 The Wosk Ring into rg15 Synthetic bf since 1567 e257; evil, corrupted 1
+summary   ar61 The Shield of Serd, a shield: made 1872 e670 by g2 Kruskux for c5 The Duchy of Circon; cast out by f103 Edeledunt the Steadfast of c5 The Duchy of Circon into rg23 The Ruin of Gnink-Snunk since 1951 e858; evil
+summary   ar33 Alintruld, a chalice: made 1759 e371 by g9 Skrub-Skrax for c5 The Duchy of Circon; cast out by f113 Tird the Dark of c5 The Duchy of Circon into rg23 The Ruin of Gnink-Snunk since 1972 e905; evil
+summary   and 78 more

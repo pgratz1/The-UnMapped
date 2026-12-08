@@ -187,13 +187,16 @@ std::vector<std::uint8_t> two_step(const wi::TerritoryBase& base, const wh::Time
                                    std::int64_t year, std::uint32_t scale) {
     const std::vector<std::optional<Rgb>> fill = wi::territory_fill(t, colours, year);
     const std::vector<std::int64_t> holders = wi::territory_holders(t, year);
-    return wi::render_territory(base, fill, holders, scale);
+    // FA-01 16.4: the timeline form is the form with overlords (a vassal and overlord border is not black)
+    const std::vector<std::int64_t> overlords = wi::territory_overlords(t, year);
+    return wi::render_territory(base, fill, holders, overlords, scale);
 }
 void two_step(const wi::TerritoryBase& base, const wh::Timeline& t, std::span<const Rgb> colours, std::int64_t year,
               std::uint32_t scale, std::span<std::uint8_t> out) {
     const std::vector<std::optional<Rgb>> fill = wi::territory_fill(t, colours, year);
     const std::vector<std::int64_t> holders = wi::territory_holders(t, year);
-    wi::render_territory(base, fill, holders, scale, out);
+    const std::vector<std::int64_t> overlords = wi::territory_overlords(t, year);
+    wi::render_territory(base, fill, holders, overlords, scale, out);
 }
 
 // Both forms of the timeline overload against both forms of the two-step path.

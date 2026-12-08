@@ -1,0 +1,320 @@
+# FA-02 17.3: golden values of faiths (generator 0.36.0, schema 17), written by
+# worldgen/tests/reference/fa_02_faiths_reference.py golden (the test writer's reference, never from C++ output).
+# Lines: vector <name> <count> <sha256 of the lines `args -> result`, each followed by LF> (formulas of 1, 4 to 7, 10.2
+# and 11.1 with 10.2's shipped values); streams <the three names of 10.1>; kinds <129 to 131 keys>; then per world case:
+# case <name>; table faith_of|cult_in|hidden_in <sha256 of the relation rows>; table events_105_108_129_131 <sha256 of
+# the events, participants, values and causes>; table events_117_by_faith <sha256>; stat <key> <value> (13.1 item 8 and
+# rulers_corrupted_by_faith). World cases (by replay, golden --geo DIR): faiths-small at 512 on seeds 0 to 9,
+# faiths-forced and zero at 512 on seed 0 (default parameters), shipped seed 42 at 1024 (PENDING until the data root
+# holds the 0.36.0 pantheon fields: the shipped values are to calibrate).
+vector chain 60 c8e7cd1be7c9eb91b3caee7cff8db0b5d32627676b1e17b2eee074ca65ef1b5b
+vector spread_p 80 6686723e0694271e072151dbe47a6bd92a173ef927cfcbc9b93a46f9e1d60f1b
+vector adopt_p 36 2d0849d0fcdf6f55d772bbbd3fc6135f9959d1e37b4a0a0876a02157624a384f
+vector convert_p 96 e60056bb16155d343039ad7ed113752b9230299d606cb6005abd08605ffe6913
+vector uncover_p 48 00b5b9f36e21fdd30fd37eb6a3f028be5fe328ef93b873a20f32c828829d125e
+vector convert_eligible 10 f8a15c38f6b01b6498a3c2d9b7c24b7592fec1218f986e1bfd7961923912a43f
+vector town_order 5 a5a7b5e686e8c52bcff3f6de1898c5f4ed402d013761891a2ff74030dca405fd
+vector link_list 6 5013166a3aa71bce12b63be77b214473885ee53ec923eeb990b622d28f5eb841
+vector tellings 49 9c3e26429c3683c25994d4f5a89cceda4a7580991bf6d606a2ee7c2ec6b98ca1
+vector tuning_messages 8 a3e5d2dab5b7c2cd0ba194b09d6c01d73d185999390ddc358dfa385409235878
+streams hist.pantheon.go_under hist.pantheon.convert hist.pantheon.uncover
+kinds 129=cult_hidden 130=faith_changed 131=cult_uncovered
+case faiths-small-0-512
+table faith_of 6783e512052689f18d7d291b0c9a0adac5df0ff1c596b11b7e6601bee579446d
+table cult_in ffaf2c78d4737ee055aadb0f2f4d777147581dc9dc6aa7c838f4a9b205f8cf5f
+table hidden_in ecf9d409c749c0a83a0391cf11e523b1c5ba743cfb8a0b35ffc7c32e644fdd5f
+table sites_7 4685ee11b65d8ab1ebcffc4765dd63ad282c9e10f3cc19fcd008f1f6628bfcb0
+table events_105_108_129_131 3914dc9b49552aa69acf3be39d02d0e18651568fdbe555948c88e19f31e26dcf
+table events_117_by_faith e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+stat faiths_changed 5
+stat faiths_changed_overlord 0
+stat faiths_adopted_overlord 0
+stat spreads_by_vassal_link 0
+stat spreads_max_per_faith 10
+stat cults_gone_under 30
+stat suppressions_gone_under 15
+stat cults_uncovered 20
+stat hidden_presences_at_end 2
+stat religions_at_end 3
+stat realms_with_faith_at_end 3
+stat uncovered_refuges 8
+stat uncovered_joined 12
+stat uncovered_scattered 0
+stat refuges_at_end 8
+stat rulers_corrupted_by_faith 0
+case faiths-small-1-512
+table faith_of 769d7fc1f61d0e46e39cc5d981b4793b6da3e2e140cf09a08e05c27229aef323
+table cult_in 60faf7952ffba73911738f2eccd0db38bbb8ccc242e76f61689c37589a5bef6b
+table hidden_in d2e415094582894744e86270ec5e5d9e6865778078f198e53427a6c65b2dea5d
+table sites_7 4c45277c6c858b9bba7ea7a5e4ac7271ca9dd25ee1cb9be0dfc4903bc604274b
+table events_105_108_129_131 ab98a3ea6a235a6d605e20d613bd51c0562bc8812f8add9b7e9bb4190fddd934
+table events_117_by_faith e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+stat faiths_changed 27
+stat faiths_changed_overlord 2
+stat faiths_adopted_overlord 0
+stat spreads_by_vassal_link 10
+stat spreads_max_per_faith 10
+stat cults_gone_under 35
+stat suppressions_gone_under 20
+stat cults_uncovered 27
+stat hidden_presences_at_end 3
+stat religions_at_end 3
+stat realms_with_faith_at_end 7
+stat uncovered_refuges 14
+stat uncovered_joined 13
+stat uncovered_scattered 0
+stat refuges_at_end 14
+stat rulers_corrupted_by_faith 0
+case faiths-small-2-512
+table faith_of 74aa285671c4fadec1b88aa955c27c99b8aeef4deddc837b4daf8c4c8c0267e8
+table cult_in c2855f43cce3a64e2239b6afe7e84fa60b0d416248d5c680441722f71b0ce8c6
+table hidden_in ac845a231b0c6ac30e90d8804f97310ad4b777a6ad80d96ded83881993291433
+table sites_7 e9f38c0e78d01e15f52306fece9aad523f06cecf796d055466a68a4154ebb236
+table events_105_108_129_131 156f2cf4a05013dbe0c4709bd332efd6743db652220ac10ab225f4b658245106
+table events_117_by_faith e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+stat faiths_changed 2
+stat faiths_changed_overlord 0
+stat faiths_adopted_overlord 0
+stat spreads_by_vassal_link 0
+stat spreads_max_per_faith 1
+stat cults_gone_under 10
+stat suppressions_gone_under 5
+stat cults_uncovered 9
+stat hidden_presences_at_end 0
+stat religions_at_end 4
+stat realms_with_faith_at_end 4
+stat uncovered_refuges 1
+stat uncovered_joined 8
+stat uncovered_scattered 0
+stat refuges_at_end 1
+stat rulers_corrupted_by_faith 0
+case faiths-small-3-512
+table faith_of 6186476a167e53b232a40b6e0c4890edb048294823e539b488c927ee8e43a261
+table cult_in e7d559ea2d163666f126e67923db1866e481fe2af6881533ea34d67a772b99ca
+table hidden_in e8863136eb26013969fc71b34d1cc1db7464b380d1454f5f4c611eb8deb4901d
+table sites_7 fe3f1bb7dce104f871a0a1b3bcbb04415158f452f5fda698aa253a311d5bd4e0
+table events_105_108_129_131 a88f0459971990d6aff2622929e2bc2431eb3892ae99e45259ee4fcf21b0273e
+table events_117_by_faith e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+stat faiths_changed 20
+stat faiths_changed_overlord 0
+stat faiths_adopted_overlord 1
+stat spreads_by_vassal_link 2
+stat spreads_max_per_faith 17
+stat cults_gone_under 32
+stat suppressions_gone_under 21
+stat cults_uncovered 24
+stat hidden_presences_at_end 4
+stat religions_at_end 3
+stat realms_with_faith_at_end 6
+stat uncovered_refuges 17
+stat uncovered_joined 7
+stat uncovered_scattered 0
+stat refuges_at_end 17
+stat rulers_corrupted_by_faith 0
+case faiths-small-4-512
+table faith_of c57870b9462643d72198ee60720ef86f6f09a07539d03cf2e48ea6b3d1c3b45c
+table cult_in 00d5ff2cea0f2a4152eb7c920607a30272ed5e2606b18bb04f5f7196b52aa829
+table hidden_in 9139aa9d2816cc0b3289b42cb5b21193d77679f0471c844583e72487376cfb1e
+table sites_7 9a626d1a03a68c16acad3fefdacf55395d839c1768a4aee710e4356071c54370
+table events_105_108_129_131 0c5799b0681466de89aeb4b191da4379a956f8390a5485ca768a73db17410713
+table events_117_by_faith e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+stat faiths_changed 15
+stat faiths_changed_overlord 0
+stat faiths_adopted_overlord 1
+stat spreads_by_vassal_link 7
+stat spreads_max_per_faith 8
+stat cults_gone_under 31
+stat suppressions_gone_under 18
+stat cults_uncovered 21
+stat hidden_presences_at_end 6
+stat religions_at_end 4
+stat realms_with_faith_at_end 6
+stat uncovered_refuges 7
+stat uncovered_joined 14
+stat uncovered_scattered 0
+stat refuges_at_end 7
+stat rulers_corrupted_by_faith 0
+case faiths-small-5-512
+table faith_of 71ff04cd0510afcf04884c5c7065298341d7cc7ba429430931af517a4d45cefc
+table cult_in afb56fa33f0f319319a4ac631c9d27fd5db310a8513e0ff2d4fa048809e16477
+table hidden_in d7dec5146743f93bd3cb6b636a8981817e25e10c711953d84bffc52f0938b7ef
+table sites_7 42d6ba8420baf3dbaaa4e8acb60d56950d3e0b0df4dc47aee25bf7da09f7faf8
+table events_105_108_129_131 581a2e4c5dfaf738096659a706bfcbc898c01984bf9382bc30be892dd92de5a0
+table events_117_by_faith e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+stat faiths_changed 26
+stat faiths_changed_overlord 0
+stat faiths_adopted_overlord 1
+stat spreads_by_vassal_link 0
+stat spreads_max_per_faith 10
+stat cults_gone_under 23
+stat suppressions_gone_under 15
+stat cults_uncovered 22
+stat hidden_presences_at_end 0
+stat religions_at_end 3
+stat realms_with_faith_at_end 6
+stat uncovered_refuges 10
+stat uncovered_joined 12
+stat uncovered_scattered 0
+stat refuges_at_end 9
+stat rulers_corrupted_by_faith 0
+case faiths-small-6-512
+table faith_of ceb9c23c26c83ee75727db8599839d9132816332bd065c35b17fb255938d5fe1
+table cult_in 57d0d58a6f0e1f1c8073b00f87a60cdb6edf51791471b38b39ef6fde80c92719
+table hidden_in 683946b632a05fd7ce562150235e41c05c7cf3f8801b299e4a11bb2c7ef6a9b7
+table sites_7 9ee8e78d37ebdab234a3dbaa96d7403b77594005857d012f5cf16b5077380e5d
+table events_105_108_129_131 408e18f2aa2edc32b931f0704d647fc8ca158eb3ceec8399d9a70a1f2af6e895
+table events_117_by_faith e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+stat faiths_changed 6
+stat faiths_changed_overlord 0
+stat faiths_adopted_overlord 1
+stat spreads_by_vassal_link 0
+stat spreads_max_per_faith 6
+stat cults_gone_under 27
+stat suppressions_gone_under 20
+stat cults_uncovered 17
+stat hidden_presences_at_end 6
+stat religions_at_end 4
+stat realms_with_faith_at_end 4
+stat uncovered_refuges 7
+stat uncovered_joined 10
+stat uncovered_scattered 0
+stat refuges_at_end 7
+stat rulers_corrupted_by_faith 0
+case faiths-small-7-512
+table faith_of 7ebf8cc79d27482861f8b495b34396a57e0db0d079ac719c553da935342cdef5
+table cult_in 14357b9e45a2ed34b94458bbb8a296840ee92afa4252cc641a61903c8181ba3d
+table hidden_in 8902fa6755e1424309de42f5579b1470e6cebf319bd9a158a473ef1519203d62
+table sites_7 1101e95f8ba2d5cb2b92271976332b643b1f43b5b120d085bb92b9a9f734d54d
+table events_105_108_129_131 9fd7f69ee226e4f506df625850bfe5f5ecc591ef6d43b16ecca1eee1e314c6c1
+table events_117_by_faith e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+stat faiths_changed 27
+stat faiths_changed_overlord 0
+stat faiths_adopted_overlord 1
+stat spreads_by_vassal_link 0
+stat spreads_max_per_faith 12
+stat cults_gone_under 28
+stat suppressions_gone_under 20
+stat cults_uncovered 19
+stat hidden_presences_at_end 2
+stat religions_at_end 4
+stat realms_with_faith_at_end 6
+stat uncovered_refuges 8
+stat uncovered_joined 11
+stat uncovered_scattered 0
+stat refuges_at_end 8
+stat rulers_corrupted_by_faith 0
+case faiths-small-8-512
+table faith_of e3802f8fe6b8cbe65f725c8598c5ff29132919a9b3b9d62c60b460d17754acd0
+table cult_in ea5c00f684b93de40e2a9c349228b6d71537e0251cdcce6b15ca0d0d69c7b101
+table hidden_in a4da8179ff9c8083c5ae1afdbb6e0f2a5089186e867b71601b586fdc463aa666
+table sites_7 da7856cc5dd775e38ade8475bb25bd97fda84b674bbdae0b4a8136dce7580a60
+table events_105_108_129_131 41df43a9e3a0b10e574fb2a32541eea931134001066b91daff625f225c54eb03
+table events_117_by_faith e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+stat faiths_changed 9
+stat faiths_changed_overlord 1
+stat faiths_adopted_overlord 0
+stat spreads_by_vassal_link 1
+stat spreads_max_per_faith 8
+stat cults_gone_under 14
+stat suppressions_gone_under 8
+stat cults_uncovered 13
+stat hidden_presences_at_end 0
+stat religions_at_end 5
+stat realms_with_faith_at_end 6
+stat uncovered_refuges 2
+stat uncovered_joined 11
+stat uncovered_scattered 0
+stat refuges_at_end 2
+stat rulers_corrupted_by_faith 0
+case faiths-small-9-512
+table faith_of 1e9fc8e6a80a67a04ef744fe4f27b9b21894f21cc8c096e361d22445d5c3d64f
+table cult_in f01cc1f338283cd76f1ffe5c07d50052f5bd5de6944dc1b1baf94a8abdf2dd76
+table hidden_in 960bffa7e457f96c824061e8c1c5b759e9f9a1944c4265cb55afae41fdf16bab
+table sites_7 64f6791e4c493772dc73be911a0823099622919fd649b68820930fc404cc29b5
+table events_105_108_129_131 c87d029e4f5ca1d790b706a0f820c06f608015c823e2a2ad6158a78652a939df
+table events_117_by_faith e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+stat faiths_changed 23
+stat faiths_changed_overlord 0
+stat faiths_adopted_overlord 1
+stat spreads_by_vassal_link 4
+stat spreads_max_per_faith 21
+stat cults_gone_under 27
+stat suppressions_gone_under 18
+stat cults_uncovered 20
+stat hidden_presences_at_end 4
+stat religions_at_end 4
+stat realms_with_faith_at_end 6
+stat uncovered_refuges 14
+stat uncovered_joined 6
+stat uncovered_scattered 0
+stat refuges_at_end 14
+stat rulers_corrupted_by_faith 0
+case faiths-forced-0-512
+table faith_of bd17c0ad8633b328d3c41d9c2459b6922b56b9673bbc2055b21238c4bb384fe7
+table cult_in c6fcdd60ef73d6effac00defc44f4f8a30f69c7bb91114af8da0bc522012753d
+table hidden_in 9c19755da0d79a6465cfb4cbf828a43bb76d952e082ffff43232f2c408aeb228
+table sites_7 220d3854ff58218ef0dbb317c00285d66fd4b0591327321290d62184a6695760
+table events_105_108_129_131 61a1049519f4e5a066eaba3c6494dca72ce3981028a6ca94b7d34599dd4123fa
+table events_117_by_faith e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+stat faiths_changed 235
+stat faiths_changed_overlord 9
+stat faiths_adopted_overlord 0
+stat spreads_by_vassal_link 3
+stat spreads_max_per_faith 10
+stat cults_gone_under 33
+stat suppressions_gone_under 20
+stat cults_uncovered 25
+stat hidden_presences_at_end 3
+stat religions_at_end 3
+stat realms_with_faith_at_end 4
+stat uncovered_refuges 9
+stat uncovered_joined 16
+stat uncovered_scattered 0
+stat refuges_at_end 9
+stat rulers_corrupted_by_faith 0
+case zero-0-512
+table faith_of eb0854446a735efe02ed705aad5c54bbc5671c0cb4eb96930a680692d8fe857f
+table cult_in d54ccab022bec26dfb18ec50dee814d6717777800dba640e08186e56d59ff91f
+table hidden_in e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+table sites_7 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+table events_105_108_129_131 3b888b6310acd17c0ee25897befa2bc9c48aa2b895fa05383cc0fdf84a821d25
+table events_117_by_faith e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+stat faiths_changed 0
+stat faiths_changed_overlord 0
+stat faiths_adopted_overlord 0
+stat spreads_by_vassal_link 0
+stat spreads_max_per_faith 3
+stat cults_gone_under 0
+stat suppressions_gone_under 0
+stat cults_uncovered 0
+stat hidden_presences_at_end 0
+stat religions_at_end 2
+stat realms_with_faith_at_end 3
+stat uncovered_refuges 0
+stat uncovered_joined 0
+stat uncovered_scattered 0
+stat refuges_at_end 0
+stat rulers_corrupted_by_faith 0
+case shipped-42-1024
+table faith_of 43e709c6f4da834cdadb43e83594c3d74d5636e539c8c5e30157cd6f3d0a58ab
+table cult_in e0cb2983a7f708f3a0a8be3d8c9ca43b50146d9f5bfa9430ddd06f6883896408
+table hidden_in 7f58e0c4a57ed80e4e977a8bece90bef297367265d3f6b37691483f68a27db62
+table sites_7 6accad8d638c833db79258eab273d8fc750d2c0460fa25537196c8a53f5b83d1
+table events_105_108_129_131 d5325eb2956f023c769d81a8ff081bf112bc90047620ebae8136034da3afd10d
+table events_117_by_faith e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+stat faiths_changed 0
+stat faiths_changed_overlord 0
+stat faiths_adopted_overlord 0
+stat spreads_by_vassal_link 1
+stat spreads_max_per_faith 9
+stat cults_gone_under 1
+stat suppressions_gone_under 1
+stat cults_uncovered 0
+stat hidden_presences_at_end 1
+stat religions_at_end 2
+stat realms_with_faith_at_end 3
+stat uncovered_refuges 0
+stat uncovered_joined 0
+stat uncovered_scattered 0
+stat refuges_at_end 0
+stat rulers_corrupted_by_faith 0

@@ -332,13 +332,21 @@ public:
     virtual std::vector<Intervention> interventions(const StepContext& context) = 0;
 };
 
+// P5-08 7.6: writes a valid intervention (events and effects); the seeded
+// source returns only feasible acts.
+class InterventionApplier {
+public:
+    virtual ~InterventionApplier() = default;
+    virtual void apply(StepContext& context, const Intervention& intervention) = 0;
+};
+
 class EmptyInterventionSource final : public InterventionSource {
 public:
     std::vector<Intervention> interventions(const StepContext&) override { return {}; }
 };
 
-// The intervention kinds the engine supports: none in P3 (6.8), so every
-// intervention is dropped.
+// The intervention kinds the engine supports: none in P3 (6.8); P5-08 6.3:
+// bless, curse, champion, monster, mark.
 [[nodiscard]] std::span<const std::string_view> supported_intervention_kinds() noexcept;
 
 // --- The engine --------------------------------------------------------------------------
@@ -349,6 +357,8 @@ struct EngineConfig {
     std::vector<TensionSource*> tension;       // empty: tension 0
     InterventionSource* interventions = nullptr;  // not null; the empty source in P3
     const EventCatalogue* catalogue = nullptr;    // the stage's catalogue (8.2); tests may extend it
+    // P5-08 7.6: null only while the source returns nothing (fatal otherwise).
+    InterventionApplier* applier = nullptr;
 };
 
 // The rows of the thirteen tables of 9.1, each in its write order (9.3).
@@ -385,6 +395,14 @@ struct HistoryResult {
     // history stage, empty from run_engine.
     std::vector<db::FigureRow> figures;
     std::vector<db::BookRow> books;
+    // P5-08 9 (schema 14): the pantheon subsystem's cults.
+    std::vector<db::FactionRow> factions;
+    // P5-11 9 (schema 15): the artifacts subsystem's kinds, artifacts and holdings.
+    std::vector<db::ArtifactKindRow> artifact_kinds;
+    std::vector<db::ArtifactRow> artifacts;
+    std::vector<db::ArtifactHoldingRow> artifact_holdings;
+    // FA-03 12.1 (schema 18): the guild data's echo.
+    std::vector<db::GuildKindRow> guild_kinds;
 
     friend bool operator==(const HistoryResult&, const HistoryResult&) = default;
 };

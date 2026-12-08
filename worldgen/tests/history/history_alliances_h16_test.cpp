@@ -282,7 +282,7 @@ TEST_CASE("P5-04 9.1, 9.2: H16 loads; each corruption refused with its message")
     refused("no-ally", "DELETE FROM event_participant WHERE event = 50 AND seq = 3;", "allied_battle without an ally");
     refused("spoils-war", "DELETE FROM event_cause WHERE event = 53 AND cause = 51;", "spoils without its war");
     // 9.2 the site kind mine (P5-02 11.4's line, amended)
-    refused("site-kind", "UPDATE site SET kind = 5 WHERE id = 1;", "kind 5 is not 1, 2, 3 or 4");   // P5-06: 4 is a tower
+    refused("site-kind", "UPDATE site SET kind = 9 WHERE id = 1;", "kind 9 not 1 to 8");   // P5-06: 4 is a tower
     refused("mine-monster", "UPDATE site SET monster = 1 WHERE id = 1;", "mine with a monster");
     refused("mine-settlement", "UPDATE site SET settlement = 0 WHERE id = 1;", "mine without a settlement");
     refused("mine-civ", "UPDATE site SET founder_civ = 99 WHERE id = 1;", "unknown civilization 99");
@@ -299,7 +299,7 @@ TEST_CASE("P5-04 9.2: a schema 10 file is refused (readers refuse version 10 wor
                                                  "'schema_version';");
     auto r = db::WorldReader::open(path);
     REQUIRE_FALSE(r.ok());
-    CHECK(r.error().message.find("world schema version 10, this build reads 13") != std::string::npos);
+    CHECK(r.error().message.find("world schema version 10, this build reads 18") != std::string::npos);
     CHECK(db::SCHEMA_VERSION == p504api::SCHEMA_SPEC);
 }
 
@@ -313,8 +313,8 @@ TEST_CASE("P5-04 10.1, 10.2: H16's header and [alliances] at both levels") {
     const std::vector<std::string> s = hrtest::lines_of(text(HistoryLevel::summary));
     const std::vector<std::string> f = hrtest::lines_of(text(HistoryLevel::full));
     REQUIRE_FALSE(s.empty());
-    CHECK(s.front() == "# worldgen history v10");
-    CHECK(f.front() == "# worldgen history v10");
+    CHECK(s.front() == "# worldgen history v19");
+    CHECK(f.front() == "# worldgen history v19");
     const std::string count = "alliances: 6 formed, 1 standing at E; ended: 2 lapsed, 1 broken, 1 spurned, 1 betrayed, "
                               "0 with a realm";
     const std::string l7 = "  c1 The House of Aelin and c2 The Court of Onsae: 50-E, by origin, e7; joined 1, refused 0; "
@@ -331,13 +331,13 @@ TEST_CASE("P5-04 10.1, 10.2: H16's header and [alliances] at both levels") {
     const std::string spoils = "spoils: 3 owed, 1 granted, 2 withheld; 270 people owed, 10 granted";
     const std::string bloc = "largest bloc: 400 permille, c1 with c2, c3 in 1300";   // reading P1 (the sign)
     const std::string trade = "trade: 3 opened, 2 standing at E; broken 1 (war 1, cooled 0, out of reach 0); arms sold 1";
-    CHECK(between(f, "[alliances]", "[figures]") ==   // P5-06 10.1: [figures] follows [alliances]
+    CHECK(between(f, "[alliances]", "[vassalage]") ==   // P5-06 10.1: [figures] follows [alliances]
           std::vector<std::string>{"[alliances]", count, l7, l30, l47, l58, l63, l65, calls, spoils, bloc, trade,
                                    "  c3 The Hold of Durn and c5 The Kingdom of Cear: 400-E, e23; arms from c3",
                                    "  c1 The House of Aelin and c5 The Kingdom of Cear: 410-E, e24",
                                    "  c4 The Gub Horde and c7 The Urarz Horde: 420-1000, e25; broken e61"});
     // summary: standing at E, betrayed or spurned; no trade lines
-    CHECK(between(s, "[alliances]", "[figures]") ==
+    CHECK(between(s, "[alliances]", "[vassalage]") ==
           std::vector<std::string>{"[alliances]", count, l7, l30, l58, calls, spoils, bloc, trade});
     // block order: [peoples], [alliances], [stats]
     const auto at = [&](const std::string& head) { return std::find(f.begin(), f.end(), head) - f.begin(); };
@@ -388,10 +388,10 @@ TEST_CASE("P5-04 10.6: [sites] counts mines; the mine lines at full") {
     const std::vector<std::string> s = hrtest::lines_of(text(HistoryLevel::summary));
     const std::vector<std::string> f = hrtest::lines_of(text(HistoryLevel::full));
     CHECK(between(s, "[sites]", "[peoples]") ==
-          std::vector<std::string>{"[sites]", "sites: 2; open 1; lairs 0, outposts 0, mines 2, towers 0"});
+          std::vector<std::string>{"[sites]", "sites: 2; open 1; lairs 0, outposts 0, mines 2, towers 0, shrines 0, temples 0, sanctums 0"});
     CHECK(between(f, "[sites]", "[peoples]") ==
           std::vector<std::string>{
-              "[sites]", "sites: 2; open 1; lairs 0, outposts 0, mines 2, towers 0",
+              "[sites]", "sites: 2; open 1; lairs 0, outposts 0, mines 2, towers 0, shrines 0, temples 0, sanctums 0",
               "  si1 The Mines of Kazad Rune: mine in Kazad Fells (rg3) at 30 30, since 450 e26, of The Hold of Durn "
               "(c3), at Kazad Rune (s3); open",
               "  si2 The Delvings of Duldar: mine in The Grey Fells (rg8) at 80 80, since 455 e28, of The Hold of Durn "
@@ -552,7 +552,7 @@ TEST_CASE("P5-04 11.2: browser groups of kinds 63 to 78; alliances = 7; ALL_GROU
     }
     // every kind of the compiled catalogue is in a group other than `other` (P4-05 10.2 item 2), 78 of them
     const h::EventCatalogue& cat = h::compiled_event_catalogue();
-    CHECK(cat.kinds.size() == 99U);
+    CHECK(cat.kinds.size() == 135U);
     for (const h::KindDef& k : cat.kinds) {
         CAPTURE(k.key);
         CHECK(ins::event_group(k.key) != ins::EventGroup::other);

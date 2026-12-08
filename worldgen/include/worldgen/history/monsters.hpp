@@ -36,7 +36,9 @@
 namespace worldgen::history {
 
 class ConflictSubsystem;  // P5-07 7.3: the flight seam
+struct DeepFlightPlan;
 class AllianceView;       // P5-07 r2 7.6: the allies of a waking realm
+class ArtifactView;       // P5-11 7.2: hunt strength and hoard motive
 class RelationsSubsystem;  // P5-07 r2 6.11: the aid's goodwill
 
 // The bounds of P5-02 5.
@@ -144,6 +146,8 @@ struct MonstersTuning {
     std::int64_t deep_warren_population_min = 600, deep_warren_ore_min = 1, deep_warren_wake_permille = 0;
     std::int64_t deep_aid_permille = 0, deep_aid_hops = 2, deep_aid_levy_permille = 500, deep_aid_max = 2;
     std::int64_t deep_aid_memory = 30;
+    // P5-08 12.2 (generator 0.30.0): the deep's stir in quiet steps; 0 off.
+    std::int64_t deep_stir_permille = 0;
 
     friend bool operator==(const MonstersTuning&, const MonstersTuning&) = default;
 };
@@ -180,6 +184,9 @@ struct MonstersStats {
     std::int64_t warrens_sealed = 0;
     std::int64_t aids = 0;
     std::int64_t wakings_aided = 0;
+    // P5-08 12.2: stirs drawn in quiet steps and the wakings they forced.
+    std::int64_t deep_stirred = 0;
+    std::int64_t stir_wakings = 0;
 };
 
 class MonstersSubsystem final : public Subsystem, public TensionSource, public WildView, public MonsterNames {
@@ -250,12 +257,53 @@ public:
         std::int64_t settlement = 0, founder_civ = 0, monster = 0;
         std::int64_t origin_year = 0, origin_event = 0;
     };
+    // P5-08 6.3: some awake monster that c could hunt this year under
+    // 6.4.2's test (a raid on c remembered, c's hunters in reach).
+    [[nodiscard]] bool huntable_by(const StepContext& context, std::int64_t civ) const;
     [[nodiscard]] std::int64_t next_site_id() const noexcept { return static_cast<std::int64_t>(sites_.size()) + 1; }
-    // FatalError unless spec.id == next_site_id() and spec.kind is 3 or 4.
+    // FatalError unless spec.id == next_site_id() and spec.kind is 3 to 8
+    // (FA-03: 8 a guild house; end_site_seam ends an open one with code 7 only).
     // end_site_seam: FatalError unless the site is an open mine or tower (kind
     // 3 or 4, P5-04a 21.4).
     void open_site(const SiteSpec& spec);
+
+    // P5-08 7.3: a monster sent by a god. prepare_sent fixes the ids, the
+    // kind, the lair's region and cell (no state change); create_sent makes
+    // the monster (awake, born in the step's year, born_event `event`) and
+    // its lair (kind 1), drawing their names with the streams and keys of a
+    // wild appearance (engineer's reading: the names are drawn here, not in
+    // prepare_sent, so that the registry is not touched by a pure call).
+    // lair_region_for_sent: 6.4's search, the regions within `hops` borders
+    // of `from_region` with no open lair and a free wild cell, by (hops, id),
+    // the first; 0 none. living_count: the living monsters of a kind.
+    struct SentMonster {
+        std::int64_t monster = 0, lair = 0, region = 0;
+        std::size_t kind = 0;
+        SiteCell cell;
+        std::string name, lair_name;
+    };
+    [[nodiscard]] SentMonster prepare_sent(const StepContext& context, std::size_t kind, std::int64_t region) const;
+    void create_sent(StepContext& context, const SentMonster& sent, std::int64_t event);
+    [[nodiscard]] std::int64_t lair_region_for_sent(const StepContext& context, std::int64_t from_region,
+                                                    std::int64_t hops) const;
+    [[nodiscard]] std::int64_t living_count(std::size_t kind) const { return living_of(kind); }
     void end_site_seam(std::int64_t site, std::int64_t year, std::int64_t event, std::int64_t ending);
+
+    // P5-11 7.5: const reads for the artifacts. A site's kind, region, cell,
+    // settlement, whether it is open, its ending code and event, and a mine's
+    // last delving_deepened (std::nullopt for an unknown id); whether a
+    // monster lives (awake or asleep); its lair (site id, 0 for an unknown id).
+    struct SiteBrief {
+        std::int64_t kind = 0, region = 0, x = 0, y = 0, settlement = 0;
+        bool open = false;
+        std::int64_t ending = 0, ending_event = 0, deepen_event = 0;
+    };
+    [[nodiscard]] std::optional<SiteBrief> site_brief(std::int64_t site) const;
+    [[nodiscard]] bool monster_alive(std::int64_t monster) const;
+    [[nodiscard]] std::int64_t lair_of(std::int64_t monster) const;
+    // P5-11 7.2: the artifacts' hunt strength and hoard motive (set once by
+    // the stage; nullptr: none, as at 0.30.0).
+    void set_artifacts(const ArtifactView* artifacts) noexcept { artifacts_ = artifacts; }
 
     // 6.2.2: the beast rows of the run's end (year end_year - 1), called by
     // the stage once the engine has run. Idempotent.
@@ -315,6 +363,7 @@ private:
         bool sealed = false;
         std::int64_t deep_event = 0;
         bool from_warren = false;  // P5-07 r2 5: it woke from a goblin deep warren
+        bool sent = false;         // P5-08 6.4: sent by a god (outside the world cap)
     };
     struct Site {
         std::int64_t id = 0;
@@ -372,6 +421,8 @@ private:
     [[nodiscard]] std::string place_name(const StepContext& context, std::size_t kind, std::int64_t monster,
                                          std::int64_t region, std::int64_t settlement, std::string& root);
     void hunts(StepContext& context, std::int64_t monster);
+    [[nodiscard]] std::int64_t hunt_levy(const StepContext& context, std::int64_t monster, std::int64_t civ) const;
+    [[nodiscard]] std::int64_t hunt_prowess(const State& state, std::int64_t civ) const;
     void deaths_of_age_quiet(StepContext& context);
     // P5-07 6.2 to 6.7 (monsters_deep.cpp).
     void deepen(StepContext& context);
@@ -383,17 +434,25 @@ private:
     struct DeepHold {
         std::int64_t site = 0, settlement = 0, civ = 0, depth = 0, region = 0, cause = 0;
     };
-    bool deep_wake_at(StepContext& context, const DeepHold& hold);
+    // P5-08 12.2: `certain` (a stir's flare-up) skips the wake draw.
+    bool deep_wake_at(StepContext& context, const DeepHold& hold, bool certain);
+    // P5-08 12.2: the stir (Q4, after the delving; at most one a step).
+    void deep_stir(StepContext& context);
+    // 6.4's candidate test for a mine (site > 0) or a warren (settlement t).
+    [[nodiscard]] std::optional<DeepHold> mine_candidate(const StepContext& context, std::int64_t site) const;
+    [[nodiscard]] std::optional<DeepHold> warren_candidate(const StepContext& context, std::int64_t settlement) const;
     // P5-07 r2 6.11: the allies that send aid to a waking of monster m at t.
     struct DeepAid {
         std::int64_t ally = 0, origin = 0, strength = 0;
     };
     [[nodiscard]] std::vector<DeepAid> deep_aid(const StepContext& context, std::int64_t monster, std::int64_t civ,
                                                 const std::vector<std::int64_t>& hops) const;
-    // 6.6: take(m, t, causes); false (and nothing written) when t is its
-    // race's last refuge and the flight has no plan.
-    bool deep_take(StepContext& context, std::int64_t monster, std::int64_t settlement,
-                   const std::vector<std::int64_t>& causes);
+    // 6.6: take(m, t, causes, plan); its hold_lost event, or 0 (and nothing
+    // written) when t is its race's last refuge and the flight has no plan.
+    // P5-08 12.7 A1: at a waking `plan` is the gate's plan (not recomputed);
+    // nullptr: the take computes its own.
+    std::int64_t deep_take(StepContext& context, std::int64_t monster, std::int64_t settlement,
+                           const std::vector<std::int64_t>& causes, const DeepFlightPlan* plan);
     // 6.7: after a raid of a deep horror on t.
     void deep_after_raid(StepContext& context, std::int64_t monster, std::int64_t settlement, std::int64_t raid_event);
     // 6.5: the gate's odds for a hold of `people` of civilization c against kind k.
@@ -477,9 +536,16 @@ private:
     std::vector<std::vector<WindowEntry>> windows_;  // per region
     std::int64_t cursor_ = 1;
     std::int64_t pending_flare_ = 0;
+    // P5-08 12.2: the stirring candidate (a mine's site or a warren's
+    // settlement, 0 none), its last deepening (the flare trigger), and the
+    // first year of the current phase.
+    std::int64_t stir_site_ = 0, stir_warren_ = 0, stir_event_ = 0;
+    std::int64_t phase_seen_ = 0, phase_start_ = 0;
+    std::array<std::uint64_t, 2> stir_keys_{};  // hist.deep.stir, hist.deep.warren_stir
     MonstersStats stats_;
     const RenamingSubsystem* renaming_ = nullptr;  // P5-03 12.2
     const FigureView* figures_ = nullptr;          // P5-06 7.1
+    const ArtifactView* artifacts_ = nullptr;      // P5-11 7.2
     std::vector<std::int64_t> heroes_slain_;       // ruling G1: heroes slain in the T4 of heroes_slain_year_
     std::int64_t heroes_slain_year_ = -1;
     std::uint64_t name_key_ = 0;                   // P5-03 12.2: hist.names.monster

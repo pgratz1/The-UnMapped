@@ -183,6 +183,10 @@ TEST_CASE("P3-01 8.2 test 8: \"all\" is every race of the loaded data, in race o
     f["history/alliances.toml"] = std::string(history_data::ALLIANCES_TOML);   // P5-04 4.2: a required fixed id
     f["history/figures.toml"] = std::string(history_data::FIGURES_TOML);   // P5-06: a required fixed id
     history_data::add_monster_files(f);   // P5-02 4.1 to 4.3: required kinds and fixed id (dragon and ogre load)
+    history_data::add_pantheon_files(f);   // P5-08 4.1, 4.2: the kind god and history.pantheon
+    history_data::add_artifact_files(f);   // P5-11: the kind artifact and history.artifacts
+    f["history/vassalage.toml"] = std::string(history_data::VASSALAGE_TOML);   // FA-01 13.2: a required fixed id
+    history_data::add_guild_files(f);   // FA-03 10.2, 10.4: the kind guild and history.guilds
     const Load l = load(f);
     INFO(dump(l));
     REQUIRE(l.ok());
@@ -315,7 +319,7 @@ TEST_CASE("P3-01 6.2: world.divine_script is refused until P5, for a value of an
     for (const char* v : {"\"script.lua\"", "\"\"", "\"0123456789abcdef\"", "1", "true", "[\"a\"]", "{ path = \"a\" }"}) {
         CAPTURE(std::string_view(v));
         CHECK(only_error(std::string("divine_script = ") + v).message ==
-              "'world.divine_script' is not supported yet: divine scripts need phase P5");
+              "'world.divine_script': divine scripts are not supported yet");
     }
     // A float gets the loader's floating-point message only.
     const wd::LoadError f = only_error("divine_script = 1.5");

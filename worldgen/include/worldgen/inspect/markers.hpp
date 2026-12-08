@@ -30,7 +30,8 @@ enum class MarkerType : std::uint8_t {
     ruin = 4,
     standing = 5,
     site = 6 /*P5-04 11.3, P5-06 11.4: mines (kind 3) and towers (kind 4)*/,
-    figure = 7 /*reserved*/
+    figure = 7 /*reserved*/,
+    artifact = 8 /*P5-11 11.1: an artifact in states 3 to 6*/
 };
 // The symbol of an event place (3.4); the enumerator order is the priority.
 enum class EventSymbol : std::uint8_t { plain = 0, plague = 1, battle = 2, siege = 3, sack = 4 };
@@ -40,6 +41,11 @@ struct MarkerOptions {
     bool events = true;
     bool passes = true;
     bool sites = true;  // P5-04 11.3
+    // P5-08 11.1: shrines (kind 5), and temples with sanctums (kinds 6, 7).
+    bool shrines = true;
+    bool temples = true;
+    bool artifacts = true;  // P5-11 11.1
+    bool guild_houses = true;  // FA-03 13.4: guild houses (kind 8)
 };
 
 struct SettlementMarker {
@@ -74,6 +80,35 @@ inline constexpr std::uint8_t GLYPH_MINE = 19;   // 16 + kind 3
 inline constexpr std::uint8_t GLYPH_TOWER = 20;  // 16 + kind 4 (P5-06 11.4)
 inline constexpr Rgb MARKER_MINE{60, 60, 60};
 inline constexpr Rgb MARKER_TOWER{120, 60, 180};
+// P5-08 11.1: shrine, temple, sanctum (16 + kind); a shrine at a settlement
+// is drawn one glyph cell to its lower right, a temple one to the lower left
+// of its settlement; a shrine in the wild and a sanctum at their own cell.
+inline constexpr std::uint8_t GLYPH_SHRINE = 21;
+inline constexpr std::uint8_t GLYPH_TEMPLE = 22;
+inline constexpr std::uint8_t GLYPH_SANCTUM = 23;
+inline constexpr Rgb MARKER_SHRINE{215, 180, 40};
+inline constexpr Rgb MARKER_TEMPLE{225, 215, 190};
+inline constexpr Rgb MARKER_SANCTUM{120, 20, 40};
+// P5-11 11.1: an artifact of Timeline::artifacts_placed(Y) at its place at
+// Y (a hoard at its keeper's lair, a lost, buried or enshrined artifact at
+// its holding's cell); settlement the place's settlement (0 none).
+struct ArtifactMarker {
+    std::int64_t artifact = 0, x = 0, y = 0, state = 0, settlement = 0, site = 0;
+    friend bool operator==(const ArtifactMarker&, const ArtifactMarker&) = default;
+};
+inline constexpr std::uint8_t GLYPH_ARTIFACT = 24;
+inline constexpr Rgb MARKER_ARTIFACT{70, 200, 220};
+// FA-03 13.4: a guild house (16 + kind 9 would clash; the next free key, 25),
+// a banner on a pole, drawn at the free corner (+7, -7) of its settlement.
+inline constexpr std::uint8_t GLYPH_GUILD_HOUSE = 25;
+inline constexpr Rgb MARKER_GUILD_HOUSE{190, 120, 50};
+// P5-11 11.1 (part D reading): the glyph is drawn one glyph cell above its
+// cell when the place has a settlement, so that the settlement or ruin
+// glyph stays visible, else at its cell.
+[[nodiscard]] std::array<std::int64_t, 2> artifact_glyph_offset(const ArtifactMarker& artifact) noexcept;
+// P5-11 11.1: "kept", "borne", "hoarded", "lost", "buried", "enshrined" for
+// states 1 to 6, anything else empty.
+[[nodiscard]] std::string_view artifact_state_word(std::int64_t state) noexcept;
 // The mine glyph is drawn one glyph cell (7 cells) to the upper right of
 // the site's cell, so that a town does not hide its own mine; a library's
 // one glyph cell to the upper left of its settlement; a tower in the wild
@@ -87,8 +122,12 @@ inline constexpr std::int64_t OLD_RUIN_YEARS = 1500;
 // a mine (+7, -7), a library (-7, -7), a tower in the wild (0, 0).
 [[nodiscard]] std::array<std::int64_t, 2> site_glyph_offset(const SiteMarker& site) noexcept;
 // The glyph key of a site entry: GLYPH_MINE for kind 3, GLYPH_TOWER for kind
-// 4, base 0 otherwise.
+// 4, (P5-08) GLYPH_SHRINE, GLYPH_TEMPLE, GLYPH_SANCTUM for kinds 5 to 7,
+// (FA-03) GLYPH_GUILD_HOUSE for kind 8 at (+7, -7), base 0 otherwise. Offsets (P5-08): a shrine at a settlement (+7, +7), a
+// temple (-7, +7), a shrine in the wild and a sanctum (0, 0).
 [[nodiscard]] std::uint8_t site_glyph_base(const SiteMarker& site) noexcept;
+// P5-08 11.1: the shrine hover's words, "holy to" or "cursed by".
+[[nodiscard]] std::string_view shrine_word(bool profane) noexcept;
 
 struct YearMarkers {
     std::int64_t year = 0;
@@ -96,6 +135,7 @@ struct YearMarkers {
     std::vector<SettlementMarker> settlements;  // ascending settlement id (3.1)
     std::vector<PlaceMarker> places;            // ascending smallest event id (3.4)
     std::vector<PassMarker> passes;             // ascending pass id (3.5)
+    std::vector<ArtifactMarker> artifacts;      // ascending artifact id (P5-11 11.1)
     friend bool operator==(const YearMarkers&, const YearMarkers&) = default;
 };
 

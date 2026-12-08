@@ -10,8 +10,12 @@
 // p3_06_conflict_api.hpp.
 
 #include "worldgen/history/alliances.hpp"
+#include "worldgen/history/artifacts.hpp"
+#include "worldgen/history/vassalage.hpp"
 #include "worldgen/history/figures.hpp"
+#include "worldgen/history/guilds.hpp"
 #include "worldgen/history/monsters.hpp"
+#include "worldgen/history/pantheon.hpp"
 #include "worldgen/history/renaming.hpp"
 #include "worldgen/history/relations.hpp"
 #include "p3_05_peoples_support.hpp"
@@ -61,6 +65,8 @@ inline constexpr std::int64_t k_hold_lost = 96;   // P5-07 8.1: a warren lost to
 inline constexpr std::int64_t k_ally_joined_war = 68, k_allied_battle = 71;
 // P5-06 11.1 (generator 0.27.0): battle_led, a battle kind with the same meaning.
 inline constexpr std::int64_t k_battle_led = 85;
+// The kinds whose events open a joined war row (P5-04 7.6; FA-01 4.2 and 4.3: 123 and 128).
+inline bool is_joined_kind(std::int64_t k) { return k == k_ally_joined_war || k == 123 || k == 128; }
 inline bool is_battle_kind(std::int64_t k) {
     return k == k_battle || k == k_battle_at_pass || k == k_allied_battle || k == k_battle_led;
 }
@@ -465,7 +471,7 @@ inline std::vector<std::string> stats_lines_06(const Tables& t, const eng::Histo
     auto rel_kind = [](const Row& r) { return r[4].bytes; };
     std::int64_t enmity = 0, peace = 0, total = 0, mx = 0;
     // P5-04 10.4: a war row opened by an ally_joined_war is an ally's, not a war
-    const auto joined = [&](const Row& r) { return rel_kind(r) == "war" && x.kind(at(r, 7)) == k_ally_joined_war; };
+    const auto joined = [&](const Row& r) { return rel_kind(r) == "war" && is_joined_kind(x.kind(at(r, 7))); };   // FA-01: 123, 128 too
     for (const Row& r : t.relation) {
         enmity += rel_kind(r) == "enmity" ? 1 : 0;
         peace += rel_kind(r) == "peace" ? 1 : 0;
@@ -598,14 +604,15 @@ inline void check_invariants_06(const Tables& t, const eng::HistoryInputs& in, s
         CAPTURE(str(r));
         const std::string& k = r[4].bytes;
         if (at(r, 0) == 6) continue;   // P5-06 9.2: ruled, served, rival, parent (the figures' checks)
+        if (at(r, 0) == 7) continue;   // P5-08 9: cult_in, faith_of (the pantheon's checks)
         CHECK(at(r, 0) == 3);
         CHECK(at(r, 2) == 3);
         // P5-04 9.1 (0.26.0): the alliance and trade rows are checked by P5-04's invariants
-        CHECK((k == "enmity" || k == "war" || k == "peace" || k == "alliance" || k == "trade"));
-        if (k == "alliance" || k == "trade") continue;
+        CHECK((k == "enmity" || k == "war" || k == "peace" || k == "alliance" || k == "trade" || k == "vassal"));   // FA-01 15: vassal rows are checked by FA-01's checks
+        if (k == "alliance" || k == "trade" || k == "vassal") continue;
         const std::int64_t a = at(r, 1), b = at(r, 3), sk = x.kind(at(r, 7));
         const std::int64_t uk = is_null(r[6]) ? 0 : x.kind(at(r, 8));
-        if (k == "war" && sk == k_ally_joined_war) {
+        if (k == "war" && (sk == k_ally_joined_war || sk == 123 || sk == 128)) {   // FA-01 4.2, 4.3: 123 and 128 open joined rows too
             // P5-04 7.6, 9.1: a joined row (the ally as a, the enemy as b), closed by the ally's withdrawal, the
             // war's end or a side's ending event (P5-04's invariants check it)
             spans[{std::min(a, b), std::max(a, b)}].push_back({at(r, 5), is_null(r[6]) ? INF : at(r, 6)});
@@ -627,7 +634,7 @@ inline void check_invariants_06(const Tables& t, const eng::HistoryInputs& in, s
                 CHECK(at(r, 5) >= at(*x.cv.at(b), 6));
                 CHECK(at(r, 7) == at(*x.cv.at(b), 7));
             }
-            if (uk != 0) CHECK((uk == 18 || uk == k_civ_conquered));
+            if (uk != 0) CHECK((uk == 18 || uk == k_civ_conquered || uk == 127));   // FA-01 6.4: an absorption
         } else if (k == "war") {
             CHECK(sk == k_war_declared);
             CHECK(x.role1(at(r, 7), 1) == a);
@@ -645,7 +652,7 @@ inline void check_invariants_06(const Tables& t, const eng::HistoryInputs& in, s
             CHECK(a < b);
             // P5-04 7.9, 7.10: an ally's peace opens with its withdrawal (70) or the war's end; a join (68) closes one
             CHECK((sk == k_peace || sk == k_truce || sk == k_war_won || sk == k_search_abandoned || sk == 70));
-            if (uk != 0) CHECK((uk == k_war_declared || uk == 18 || uk == k_civ_conquered || uk == k_ally_joined_war));
+            if (uk != 0) CHECK((uk == k_war_declared || uk == 18 || uk == k_civ_conquered || uk == k_ally_joined_war || uk == 123 || uk == 128 || uk == 127));   // FA-01 6.4: an absorption
         }
         if (k != "enmity") {
             spans[{std::min(a, b), std::max(a, b)}].push_back({at(r, 5), is_null(r[6]) ? INF : at(r, 6)});
@@ -690,6 +697,9 @@ inline void check_invariants_06(const Tables& t, const eng::HistoryInputs& in, s
             for (const std::int64_t c : x.causes.at(id)) {
                 if (x.kind(c) == 78) {
                     ++arms;
+                } else if (x.kind(c) == 100 || x.kind(c) == 101 || x.kind(c) == 111) {
+                    // P5-11 7.2, 12.1: a battle of a led force may also cite the artifact_made of its sword, and any
+                    // battle a divine_bless or divine_curse in force for its side (13 item 8)
                 } else {
                     cs.push_back(c);
                 }
@@ -720,8 +730,14 @@ inline void check_invariants_06(const Tables& t, const eng::HistoryInputs& in, s
         }
         // 3 falls
         if (k == k_sacked || k == k_settlement_captured) {
-            REQUIRE(x.causes.at(id).size() == 1U);
-            const std::int64_t s = x.causes.at(id)[0];
+            // P5-11 7.8 (r3): a fall taken under a corrupted general also cites the bearer_corrupted (kind 118);
+            // P5-11a 4 C3 (0.32.0): a sack under a warlike-corrupted ruler also cites its artifact_corrupted (117)
+            std::vector<std::int64_t> falls;
+            for (const std::int64_t c : x.causes.at(id)) {
+                if (x.kind(c) != 118 && x.kind(c) != 117) falls.push_back(c);
+            }
+            REQUIRE(falls.size() == 1U);
+            const std::int64_t s = falls[0];
             CHECK(x.kind(s) == k_siege);
             CHECK(at(*x.ev.at(s), 6) == at(e, 6));
             CHECK(x.year(s) == at(e, 1));
@@ -763,7 +779,7 @@ inline void check_invariants_06(const Tables& t, const eng::HistoryInputs& in, s
         const std::int64_t k = x.kind(at(r, 4));
         // r9 20.13 item 1 (0.18.0): or a refugees_settled into a free region
         CHECK((k == 2 || k == k_colony_founded || k == k_civ_seceded || k == k_settlement_captured || k == k_region_ceded ||
-               k == k_refugees_settled));
+               k == k_refugees_settled || k == 127));   // FA-01 6.4: an absorption passes V's regions to O
     }
     // 7 races
     if (last_refuge) {
@@ -777,7 +793,9 @@ inline void check_invariants_06(const Tables& t, const eng::HistoryInputs& in, s
     check_invariants_r6(t, 40, nullptr);
     // 8 every flare-up's trigger is a claim, or (P5-02 6.5, 7.4) a monster's appearance in a quiet step
     for (const Row& p : t.phase) {
-        if (at(p, 2) == 3) CHECK((is_claim(x.kind(at(p, 5))) || x.kind(at(p, 5)) == k_monster_appeared));
+        // P5-08 6.6 (a god's flare-up: its trigger the lead deed, any kind) and 12.2 (a stir of the deep): the trigger of
+        // those is checked against the tension logs by the reference (p3_conflict_reference.py check-world, invariant 8)
+        if (at(p, 2) == 3) CHECK((at(p, 5) != 0 || is_claim(x.kind(at(p, 5))) || x.kind(at(p, 5)) == k_monster_appeared));
     }
     // 8.3 item 4 (N2, r7): "a cession in a quiet step never transfers a colony founded earlier in the same step"
     // no longer holds: P3-06 r13 20.27 passes every settlement of the loser standing in the ceded region, a
@@ -895,6 +913,24 @@ inline std::vector<std::int64_t> weary_violations(const Tables& t, std::int64_t 
 // same step and P3-04 6.7 item 1's net rule left L no row, a settlement of L standing in G in the replay), and
 // every settlement of L standing in G just before it has a census row of year Y whose owner is not L. Finally the
 // replay's owners and standing equal the settlement table. Empty when the invariant holds.
+// FA-01 4.4: a settlements_ceded citing a vassal_refused passes the defiant town it lists, whatever holds its region.
+inline bool defiant_cession(const Index& x, std::int64_t e) {
+    const auto it = x.causes.find(e);
+    if (it == x.causes.end()) return false;
+    for (const std::int64_t c : it->second) {
+        if (x.kind(c) == 124) return true;
+    }
+    return false;
+}
+// The settlements listed by an event (participants of entity type 4), ascending.
+inline std::vector<std::int64_t> listed_settlements(const Tables& t, std::int64_t e) {
+    std::vector<std::int64_t> out;
+    for (const Row& p : t.event_participant) {
+        if (at(p, 0) == e && at(p, 3) == 4) out.push_back(at(p, 4));
+    }
+    std::sort(out.begin(), out.end());
+    return out;
+}
 inline std::vector<std::string> cession_violations(const Tables& t) {
     const Index x(t);
     std::map<std::int64_t, std::int64_t> founded;  // founding event -> settlement
@@ -922,10 +958,26 @@ inline std::vector<std::string> cession_violations(const Tables& t) {
             }
         } else if (k == k_settlement_captured) {
             owner[at(e, 6)] = x.role1(eid, 1);
+        } else if (k == 127) {   // FA-01 6.4: an absorption passes every standing settlement of V to O
+            const std::int64_t v = x.role1(eid, 1), o2 = x.role1(eid, 2);
+            for (auto& [s, o] : owner) {
+                if (o == v && standing[s]) o = o2;
+            }
         } else if (k == k_sacked || k == k_settlement_abandoned || k == k_settlement_abandoned_to ||
                    k == k_settlement_overrun || (k == k_hold_lost && at(e, 6) != 0)) {   // P5-02 6.4.3: an overrun ruins its settlement; P5-07 a lost warren
             owner[at(e, 6)] = 0;
             standing[at(e, 6)] = false;
+        } else if (k == k_settlements_ceded && defiant_cession(x, eid)) {
+            // FA-01 4.4: the defiant town passes alone
+            const std::int64_t L = x.role1(eid, 1), W = x.role1(eid, 2);
+            for (const std::int64_t s : listed_settlements(t, eid)) {
+                const auto c = census.find({s, y});
+                if (owner[s] != L || c == census.end() || c->second == L) {
+                    out.push_back("e" + std::to_string(eid) + ": defiant s" + std::to_string(s) + " of c" +
+                                  std::to_string(L) + " did not pass to c" + std::to_string(W));
+                }
+                owner[s] = W;
+            }
         } else if (is_cede(k)) {
             const std::int64_t g = at(e, 5), L = x.role1(eid, 1), W = x.role1(eid, 2);
             std::vector<std::int64_t> mine;
@@ -993,11 +1045,13 @@ inline void check_invariants_09(const Tables& t, const eng::HistoryInputs& in, c
             CHECK(x.values.at(id).at(1) >= abandon_min);
             REQUIRE(x.causes.at(id).size() == 1U);
             const std::int64_t sack = x.causes.at(id)[0];
-            CHECK(x.kind(sack) == k_sacked);
+            CHECK((x.kind(sack) == k_sacked || x.kind(sack) == 96));   // P5-07 6.5: a hold lost to the deep, 96
             CHECK(x.year(sack) == y);
             CHECK(at(*x.ev.at(sack), 6) == origin);
-            CHECK(x.role1(sack, 2) == founder);
-            CHECK(at(*x.ev.at(sack), 7) == capital_sacked);  // the origin was the founder's capital (its only one)
+            if (x.kind(sack) == k_sacked) {
+                CHECK(x.role1(sack, 2) == founder);
+                CHECK(at(*x.ev.at(sack), 7) == capital_sacked);  // the origin was the founder's capital (its only one)
+            }
             CHECK(at(e, 6) == h);
             const Row& s = *x.st.at(h);
             CHECK(at(s, 7) == id);  // founded by the event
@@ -1050,7 +1104,21 @@ inline void check_invariants_09(const Tables& t, const eng::HistoryInputs& in, c
             for (const std::int64_t kid : x.kids(id)) costs += (is_cede(x.kind(kid)) || x.kind(kid) == k_tribute) ? 1 : 0;
             // one cession or one tribute per won war; a truce or a war given up (r10 20.17) costs nothing
             CHECK(costs <= (won ? 1 : 0));
-            if (won && costs == 0) {
+            // FA-01 3.1: a submission (121 citing the ending) replaces the cost; 5.2: a rebel that wins an
+            // independence war (its declaration's claim cites a 125) pays nothing and is paid nothing
+            bool fa01_free = false;
+            for (const std::int64_t kid : x.kids(id)) fa01_free = fa01_free || x.kind(kid) == 121;
+            for (const Row& r : t.relation) {
+                if (r[4].bytes != "war" || is_null(r[6]) || at(r, 8) != id) continue;
+                const auto cs = x.causes.find(at(r, 7));
+                if (cs == x.causes.end()) continue;
+                for (const std::int64_t cl : cs->second) {
+                    const auto cc = x.causes.find(cl);
+                    if (!is_claim(x.kind(cl)) || cc == x.causes.end()) continue;
+                    for (const std::int64_t rb : cc->second) fa01_free = fa01_free || x.kind(rb) == 125;
+                }
+            }
+            if (won && costs == 0 && !fa01_free) {
                 // the exception of 20.3 / P3-09 10: the loser was its race's last alive civilization (a last
                 // refuge); from r10 concealed people are in presence and pay like any (20.21 item 3)
                 const std::int64_t loser = x.role1(id, 2), race = at(*x.cv.at(loser), 2);
@@ -1099,7 +1167,7 @@ inline void check_invariants_10(const Tables& t, const wd::ContentSet& content) 
     std::map<std::int64_t, std::int64_t> war_of_end;
     for (const Row& r : t.relation) {
         // P5-04 10.4: the principal war rows only (an ally's joined row closes with the same end)
-        if (r[4].bytes == "war" && !is_null(r[6]) && x.kind(at(r, 7)) != k_ally_joined_war) {
+        if (r[4].bytes == "war" && !is_null(r[6]) && !is_joined_kind(x.kind(at(r, 7)))) {   // FA-01: 123, 128 too
             war_of_end[at(r, 8)] = at(r, 7);
         }
     }
@@ -1252,7 +1320,7 @@ inline std::vector<std::string> invariants_19(const Tables& t, const wd::Content
     std::map<std::int64_t, std::int64_t> war_of_end;
     for (const Row& r : t.relation) {
         // P5-04 10.4: the principal war rows only (an ally's joined row closes with the same end)
-        if (r[4].bytes == "war" && !is_null(r[6]) && x.kind(at(r, 7)) != k_ally_joined_war) {
+        if (r[4].bytes == "war" && !is_null(r[6]) && !is_joined_kind(x.kind(at(r, 7)))) {   // FA-01: 123, 128 too
             war_of_end[at(r, 8)] = at(r, 7);
         }
     }
@@ -1364,7 +1432,7 @@ inline R17 invariants_r17(const Tables& t, const wd::ContentSet& content) {
     std::map<std::int64_t, std::int64_t> war_of_end;
     for (const Row& r : t.relation) {
         // P5-04 10.4: the principal war rows only (an ally's joined row closes with the same end)
-        if (r[4].bytes == "war" && !is_null(r[6]) && x.kind(at(r, 7)) != k_ally_joined_war) {
+        if (r[4].bytes == "war" && !is_null(r[6]) && !is_joined_kind(x.kind(at(r, 7)))) {   // FA-01: 123, 128 too
             war_of_end[at(r, 8)] = at(r, 7);
         }
     }
@@ -1485,6 +1553,14 @@ inline R17 invariants_r17(const Tables& t, const wd::ContentSet& content) {
             }
         } else if (k == k_settlement_captured) {
             owner[at(e, 6)] = x.role1(id, 1);
+        } else if (k == 127) {   // FA-01 6.4: an absorption passes every standing settlement of V to O
+            const std::int64_t v = x.role1(id, 1), o2 = x.role1(id, 2);
+            for (auto& [s, o] : owner) {
+                if (o == v && standing[s]) o = o2;
+            }
+        } else if (k == k_settlements_ceded && defiant_cession(x, id)) {
+            ++out.foothold_cessions;   // counted as every kind 40
+            for (const std::int64_t s : listed_settlements(t, id)) owner[s] = x.role1(id, 2);   // FA-01 4.4
         } else if (k == k_sacked || k == k_settlement_abandoned || k == k_settlement_abandoned_to ||
                    k == k_settlement_overrun || (k == k_hold_lost && at(e, 6) != 0)) {   // P5-02 6.4.3: an overrun ruins its settlement; P5-07 a lost warren
             owner[at(e, 6)] = 0;
@@ -1719,19 +1795,41 @@ inline std::string open_claims_line(const Tables& t) {
     // 6.3, 6.4 (lead ruling): an alliance_formed drops the pair's claims both ways (the reference's
     // open_claims_from_rows)
     std::map<std::int64_t, std::vector<std::pair<std::int64_t, std::int64_t>>> joined_by_end;
+    // FA-01 4.2, 4.3: a vassal's call (123) and an overlord's protection (128) join through the same seam (joiner
+    // role 1, enemy role 3), and their rows are joined rows
+    const auto joins = [&x](std::int64_t e) {
+        const std::int64_t k = x.kind(e);
+        return k == k_ally_joined_war || k == 123 || k == 128;
+    };
     for (const Row& r : t.relation) {
-        if (r[4].bytes == "war" && !is_null(r[6]) && x.kind(at(r, 7)) == k_ally_joined_war) {
+        if (r[4].bytes == "war" && !is_null(r[6]) && joins(at(r, 7))) {
             joined_by_end[at(r, 8)].push_back({at(r, 1), at(r, 3)});
         }
     }
+    // FA-01 3.3 step 3: a submission (121) forgives V and each of {O} u A(O) u Vas(O) in force before it, both ways
+    const auto in_force_before = [](const Row& r, std::int64_t e) {
+        return at(r, 7) < e && (is_null(r[6]) || at(r, 8) > e);
+    };
     const auto drop = [&last](std::int64_t p, std::int64_t q) {
         last.erase(std::make_pair(p, q));
         last.erase(std::make_pair(q, p));
     };
     for (const Row& e : t.event) {
         const std::int64_t id = at(e, 0), k = at(e, 3);
-        if (k == k_ally_joined_war || k == 70) {   // ally_joined_war, ally_withdrew: roles ally (1), enemy (3)
+        if (joins(id) || k == 70) {   // ally_joined_war, ally_withdrew, 123, 128: roles joiner (1), enemy (3)
             drop(x.role1(id, 1), x.role1(id, 3));
+        }
+        if (k == 121) {
+            const std::int64_t v = x.role1(id, 1), o = x.role1(id, 2);
+            drop(v, o);
+            for (const Row& r : t.relation) {
+                if (!in_force_before(r, id)) continue;
+                if (r[4].bytes == "alliance" && (at(r, 1) == o || at(r, 3) == o)) {
+                    drop(v, at(r, 1) == o ? at(r, 3) : at(r, 1));
+                } else if (r[4].bytes == "vassal" && at(r, 3) == o && at(r, 1) != v) {
+                    drop(v, at(r, 1));
+                }
+            }
         }
         if (k == k_peace || k == k_truce || k == k_war_won || k == k_search_abandoned) {
             const auto it = joined_by_end.find(id);
@@ -1872,6 +1970,18 @@ struct ConflictConfig {
     // P5-06 6.13 item 3 (0.27.0): the figures after the alliances, with the alliances only (the configurations
     // without them build none; their I0 runs with P5-06's zero tuning, p503api::figures_zero_of)
     std::unique_ptr<worldgen::history::FiguresSubsystem> figures;
+    // P5-08 6.12 item 3 (0.30.0): the pantheon after the figures (the third tension source, the intervention source
+    // and applier), in the full configuration only
+    std::unique_ptr<worldgen::history::PantheonSubsystem> pantheon;
+    // P5-11 6.10 item 3 (0.31.0): the artifacts after the pantheon, conflict's and the monsters' artifact view
+    std::unique_ptr<worldgen::history::ArtifactsSubsystem> artifacts;
+    // FA-01 2.1, 2.3 (0.34.0): vassalage after the alliances, in the full configuration only, as the history stage
+    // installs it (its seams in conflict, the alliances, the figures and the artifacts)
+    std::unique_ptr<worldgen::history::VassalageSubsystem> vassalage;
+    // FA-03 3.1, 3.2 (0.37.0): the guilds after the pantheon and before the artifacts, in the full configuration
+    // only, as the history stage installs them
+    std::unique_ptr<worldgen::history::GuildsSubsystem> guilds;
+    bool default_interventions = true;
 
     // with_relations defaults to with_monsters: the full configuration of the history stage (0.24.0), or P5-02's
     // configuration without monsters, which has no relations either.
@@ -1894,13 +2004,50 @@ struct ConflictConfig {
                                                                                     *relations, c);
                 pair->sub->set_alliances(alliances.get());
                 alliances->set_sites(monsters.get());
+                vassalage = std::make_unique<worldgen::history::VassalageSubsystem>(*pair->peoples.sub, *pair->sub,
+                                                                                    *alliances, *relations, c);
+                pair->sub->set_vassals(vassalage.get());
+                pair->sub->set_vassal_terms(vassalage.get());
+                alliances->set_vassals(vassalage.get());
                 figures = std::make_unique<worldgen::history::FiguresSubsystem>(*pair->peoples.sub, c);
                 pair->sub->set_figures(figures.get());
                 pair->peoples.sub->set_figures(figures.get());
                 monsters->set_figures(figures.get());
+                // P5-07 7.3, r2 7.6: the deep's flight seam and the allies' aid, as the history stage sets them
+                monsters->set_conflict(pair->sub.get());
+                monsters->set_alliances(alliances.get());
+                monsters->set_relations(relations.get());
                 alliances->set_figures(figures.get());
+                vassalage->set_figures(figures.get());
                 figures->set_sites(monsters.get());
                 figures->set_conflict(pair->sub.get());
+                pantheon = std::make_unique<worldgen::history::PantheonSubsystem>(*pair->peoples.sub, c);
+                pantheon->set_sites(monsters.get());
+                pantheon->set_figures(figures.get());
+                pantheon->set_alliances(alliances.get());
+                pantheon->set_conflict(pair->sub.get());
+                pair->peoples.sub->set_divine(pantheon.get());
+                pair->sub->set_divine(pantheon.get());
+                pantheon->set_vassals(vassalage.get());   // FA-02 2.2, as the history stage sets it
+                guilds = std::make_unique<worldgen::history::GuildsSubsystem>(*pair->peoples.sub, c);
+                guilds->set_figures(figures.get());
+                guilds->set_pantheon(pantheon.get());
+                guilds->set_sites(monsters.get());
+                guilds->set_alliances(alliances.get());
+                guilds->set_vassals(vassalage.get());
+                guilds->set_conflict(pair->sub.get());
+                artifacts = std::make_unique<worldgen::history::ArtifactsSubsystem>(*pair->peoples.sub, c);
+                pair->sub->set_artifacts(artifacts.get());
+                monsters->set_artifacts(artifacts.get());
+                artifacts->set_figures(figures.get());
+                artifacts->set_alliance_seams(alliances.get());   // FA-01 12
+                artifacts->set_vassalage(vassalage.get());
+                artifacts->set_sites(monsters.get());
+                artifacts->set_divine(pantheon.get());   // P5-11 r4 7.9, as the history stage sets it
+                // P5-11b 2: the dark deed's seams (4.4)
+                artifacts->set_conflict(pair->sub.get());
+                artifacts->set_relations(relations.get());
+                artifacts->set_pantheon(pantheon.get());
             }
         }
     }
@@ -1924,11 +2071,20 @@ struct ConflictConfig {
         if (monsters) c.subsystems.push_back(monsters.get());
         if (relations) c.subsystems.push_back(relations.get());
         if (alliances) c.subsystems.push_back(alliances.get());
+        if (vassalage) c.subsystems.push_back(vassalage.get());   // FA-01 2.1
         if (figures) c.subsystems.push_back(figures.get());
+        if (pantheon) c.subsystems.push_back(pantheon.get());
+        if (guilds) c.subsystems.push_back(guilds.get());   // FA-03 3.1
+        if (artifacts) c.subsystems.push_back(artifacts.get());   // P5-11 6.10 item 3
         for (const auto& s : after) c.subsystems.push_back(s.get());
         c.tension.push_back(pair->tension());
         if (monsters) c.tension.push_back(monsters.get());
+        if (pantheon) c.tension.push_back(pantheon.get());
         c.interventions = interventions.get();
+        if (pantheon) {   // P5-08 7.6: the pantheon is the source and the applier
+            c.interventions = pantheon.get();
+            c.applier = pantheon.get();
+        }
         c.catalogue = &catalogue;
         return c;
     }
@@ -1953,6 +2109,15 @@ struct ConflictConfig {
             r.figures = figures->figure_rows();
             r.books = figures->book_rows();
         }
+        if (pantheon) {   // P5-08 9
+            r.factions = pantheon->faction_rows();
+        }
+        if (artifacts) {   // P5-11 9
+            r.artifact_kinds = artifacts->artifact_kind_rows();
+            r.artifacts = artifacts->artifact_rows();
+            r.artifact_holdings = artifacts->artifact_holding_rows();
+        }
+        if (guilds) r.guild_kinds = guilds->guild_kind_rows();   // FA-03 12.1
         return eng::tables_of(r);
     }
 };

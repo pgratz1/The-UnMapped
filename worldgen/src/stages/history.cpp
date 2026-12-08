@@ -9,14 +9,18 @@
 #include "worldgen/core/error.hpp"
 #include "worldgen/db/schema.hpp"
 #include "worldgen/history/alliances.hpp"
+#include "worldgen/history/artifacts.hpp"
 #include "worldgen/history/conflict.hpp"
 #include "worldgen/history/event_catalogue.hpp"
 #include "worldgen/history/figures.hpp"
+#include "worldgen/history/guilds.hpp"
 #include "worldgen/history/monsters.hpp"
 #include "worldgen/history/names.hpp"
+#include "worldgen/history/pantheon.hpp"
 #include "worldgen/history/peoples.hpp"
 #include "worldgen/history/relations.hpp"
 #include "worldgen/history/renaming.hpp"
+#include "worldgen/history/vassalage.hpp"
 
 namespace worldgen::stages {
 
@@ -28,13 +32,19 @@ void check_monster_participants(const HistoryResult& r) {
     const auto monsters = static_cast<std::int64_t>(r.monsters.size());
     const auto sites = static_cast<std::int64_t>(r.sites.size());
     const auto figures = static_cast<std::int64_t>(r.figures.size());  // P5-06 8.5
+    const auto factions = static_cast<std::int64_t>(r.factions.size());  // P5-08 8.1
+    const auto artifacts = static_cast<std::int64_t>(r.artifacts.size());  // P5-11 8.1
     for (const db::EventParticipantRow& p : r.event_participants) {
         const bool monster = p.entity_type == static_cast<std::int64_t>(history::EntityType::monster);
         const bool site = p.entity_type == static_cast<std::int64_t>(history::EntityType::site);
         const bool figure = p.entity_type == static_cast<std::int64_t>(history::EntityType::figure);
-        const std::int64_t n = monster ? monsters : (site ? sites : figures);
-        if ((monster || site || figure) && (p.entity_id < 1 || p.entity_id > n)) {
-            const char* what = monster ? "monster " : (site ? "site " : "figure ");
+        const bool faction = p.entity_type == static_cast<std::int64_t>(history::EntityType::faction);
+        const bool artifact = p.entity_type == static_cast<std::int64_t>(history::EntityType::artifact);
+        const std::int64_t n =
+            monster ? monsters : (site ? sites : (figure ? figures : (faction ? factions : artifacts)));
+        if ((monster || site || figure || faction || artifact) && (p.entity_id < 1 || p.entity_id > n)) {
+            const char* what = monster ? "monster "
+                                       : (site ? "site " : (figure ? "figure " : (faction ? "faction " : "artifact ")));
             const db::EventRow& e = r.events[static_cast<std::size_t>(p.event - 1)];
             for (const db::EventKindRow& row : r.event_kinds) {
                 if (row.id == e.kind) {
@@ -90,6 +100,12 @@ HistoryResult history_stage(const data::ContentSet& content, const history::Hist
     history::AlliancesSubsystem alliances(peoples, conflict, relations, content);
     conflict.set_alliances(&alliances);
     alliances.set_sites(&monsters);
+    // FA-01 2.1, 2.3: vassalage runs after the alliances; it is conflict's
+    // and the alliances' vassal view and conflict's terms of submission.
+    history::VassalageSubsystem vassalage(peoples, conflict, alliances, relations, content);
+    conflict.set_vassals(&vassalage);
+    conflict.set_vassal_terms(&vassalage);
+    alliances.set_vassals(&vassalage);
     // P5-06 6.13 item 3: the figures run after the alliances and are every
     // other subsystem's figure view.
     history::FiguresSubsystem figures(peoples, content);
@@ -100,14 +116,50 @@ HistoryResult history_stage(const data::ContentSet& content, const history::Hist
     monsters.set_alliances(&alliances);  // P5-07 r2 7.6: the allies' aid at a waking
     monsters.set_relations(&relations);
     alliances.set_figures(&figures);
+    vassalage.set_figures(&figures);
     figures.set_sites(&monsters);
     figures.set_conflict(&conflict);
-    history::EmptyInterventionSource none;
+    // P5-08 6.12 item 3: the pantheon runs after the figures; it is the
+    // third tension source, the intervention source and applier, and the
+    // divine view of peoples and conflict.
+    history::PantheonSubsystem pantheon(peoples, content);
+    pantheon.set_sites(&monsters);
+    pantheon.set_figures(&figures);
+    pantheon.set_alliances(&alliances);
+    pantheon.set_conflict(&conflict);
+    pantheon.set_vassals(&vassalage);  // FA-02 2.2: vassal bonds are spread links
+    peoples.set_divine(&pantheon);
+    conflict.set_divine(&pantheon);
+    // FA-03 3.1, 3.2: the guilds run after the pantheon and before the
+    // artifacts.
+    history::GuildsSubsystem guilds(peoples, content);
+    guilds.set_figures(&figures);
+    guilds.set_pantheon(&pantheon);
+    guilds.set_sites(&monsters);
+    guilds.set_alliances(&alliances);
+    guilds.set_vassals(&vassalage);
+    guilds.set_conflict(&conflict);
+    // P5-11 6.10 item 3: the artifacts run last; they are conflict's and the
+    // monsters' artifact view.
+    history::ArtifactsSubsystem artifacts(peoples, content);
+    conflict.set_artifacts(&artifacts);
+    monsters.set_artifacts(&artifacts);
+    artifacts.set_figures(&figures);
+    artifacts.set_alliance_seams(&alliances);  // FA-01 12
+    artifacts.set_vassalage(&vassalage);
+    artifacts.set_sites(&monsters);
+    artifacts.set_divine(&pantheon);  // P5-11 r4 7.9
+    // P5-11b 2: the dark deed's seams (4.4).
+    artifacts.set_conflict(&conflict);
+    artifacts.set_relations(&relations);
+    artifacts.set_pantheon(&pantheon);
     history::EngineConfig config;
     config.awakening = &awakening;
-    config.subsystems = {&peoples, &conflict, &renaming, &monsters, &relations, &alliances, &figures};
-    config.tension = {&conflict, &monsters};
-    config.interventions = &none;
+    config.subsystems = {&peoples,   &conflict,  &renaming, &monsters, &relations, &alliances,
+                         &vassalage, &figures,   &pantheon, &guilds,   &artifacts};
+    config.tension = {&conflict, &monsters, &pantheon};
+    config.interventions = &pantheon;
+    config.applier = &pantheon;
     config.catalogue = &catalogue;
     HistoryResult result = history::run_engine(content, inputs, config);
     result.region_names = renaming.sorted_rows();  // P3-04 r21 23.4
@@ -122,6 +174,11 @@ HistoryResult history_stage(const data::ContentSet& content, const history::Hist
     result.settlement_races = relations.settlement_race_rows();
     result.figures = figures.figure_rows();  // P5-06 9.1, 9.3
     result.books = figures.book_rows();
+    result.factions = pantheon.faction_rows();  // P5-08 9
+    result.artifact_kinds = artifacts.artifact_kind_rows();  // P5-11 9
+    result.artifacts = artifacts.artifact_rows();
+    result.artifact_holdings = artifacts.artifact_holding_rows();
+    result.guild_kinds = guilds.guild_kind_rows();  // FA-03 12.1
     check_monster_participants(result);  // P5-02 10.4, P5-06 8.5
     return result;
 }
@@ -153,6 +210,12 @@ void write_history_result(StageContext& context, const HistoryResult& r) {
     // schema 12 (P5-06 9.1, 9.3)
     for (const db::FigureRow& row : r.figures) context.write_figure(row);
     for (const db::BookRow& row : r.books) context.write_book(row);
+    for (const db::FactionRow& row : r.factions) context.write_faction(row);  // schema 14 (P5-08 9)
+    // schema 15 (P5-11 9)
+    for (const db::ArtifactKindRow& row : r.artifact_kinds) context.write_artifact_kind(row);
+    for (const db::ArtifactRow& row : r.artifacts) context.write_artifact(row);
+    for (const db::ArtifactHoldingRow& row : r.artifact_holdings) context.write_artifact_holding(row);
+    for (const db::GuildKindRow& row : r.guild_kinds) context.write_guild_kind(row);  // schema 18 (FA-03 12.1)
 }
 
 void run_history(StageContext& context) {

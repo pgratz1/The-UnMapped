@@ -65,14 +65,24 @@ constexpr std::array<std::string_view, 15> STREAM_NAMES = {
 };
 
 constexpr std::array<std::string_view, TEMPERS> TEMPER_KEYS = {"steady", "warlike", "peaceable", "grasping", "just"};
-constexpr std::array<std::string_view, 12> DEED_KEYS = {
-    "founded_years", "wars_won",       "conquests",        "betrayals",  "realm_fell", "reign_permille",
-    "battles_won",   "battles_unbeaten", "slew_might",     "exiled",     "books",      "blights"};
+constexpr std::array<std::string_view, 14> DEED_KEYS = {
+    "founded_years", "wars_won",         "conquests",  "betrayals", "realm_fell", "reign_permille", "battles_won",
+    "battles_unbeaten", "slew_might", "exiled",    "books",     "blights",    "corrupted", "cast_out"};
 constexpr std::array<std::string_view, 5> ROLE_KEYS = {"ruler", "claimant", "general", "hero", "caster"};
 constexpr std::string_view ROOT_SLOT = "{root}";
 constexpr std::string_view SLAYER = "{slayer}";
 
-enum Role : std::int64_t { RULER = 1, CLAIMANT = 2, GENERAL = 3, HERO_ROLE = 4, CASTER_ROLE = 5 };
+enum Role : std::int64_t {
+    RULER = 1,
+    CLAIMANT = 2,
+    GENERAL = 3,
+    HERO_ROLE = 4,
+    CASTER_ROLE = 5,
+    CHAMPION_ROLE = 6,  // P5-08 9
+    PROPHET_ROLE = 7,
+    SMITH_ROLE = 8,  // P5-11 9
+    FOUNDER_ROLE = 9,  // FA-03 3.2
+};
 enum Status : std::int64_t { ALIVE = 1, IN_EXILE = 2, DIED = 3, FELL = 4, SLAIN = 5, FELL_WITH_REALM = 6 };
 
 bool chance_ppm(std::uint64_t u, std::int64_t p) {
@@ -159,6 +169,8 @@ FiguresTuning figures_tuning_from(const data::ContentSet& content) {
     t.books_max = r.get_int("books_max");
     t.blight_ppm = r.get_int("blight_ppm");
     t.blight_toll_permille = r.get_int("blight_toll_permille");
+    t.blight_strong_dead = r.get_int("blight_strong_dead");  // FA-01 13.3
+    t.blight_great_dead = r.get_int("blight_great_dead");
     t.regnal_max = r.get_int("regnal_max");
     for (const data::Value& v : r.get_array("epithets")) {
         const data::Record& e = v.as_record();
@@ -173,6 +185,9 @@ FiguresTuning figures_tuning_from(const data::ContentSet& content) {
     t.epithet_repeat_max = r.get_int("epithet_repeat_max");
     t.tower_spacing_permille = r.get_int("tower_spacing_permille");
     t.hero_return_years = r.get_int("hero_return_years");
+    t.tower_lapse_years = r.get_int("tower_lapse_years");  // P5-08 12.6
+    t.smith_age_permille = r.get_int("smith_age_permille");  // P5-11 4.3
+    t.smith_age_span_permille = r.get_int("smith_age_span_permille");
     return t;
 }
 
@@ -284,6 +299,8 @@ FiguresSubsystem::Line& FiguresSubsystem::line(std::int64_t civ) {
         lines_.resize(static_cast<std::size_t>(civ));
         hero_.resize(static_cast<std::size_t>(civ), 0);
         caster_.resize(static_cast<std::size_t>(civ), 0);
+        last_caster_death_.resize(static_cast<std::size_t>(civ), 0);
+        champion_.resize(static_cast<std::size_t>(civ), 0);
     }
     return lines_[static_cast<std::size_t>(civ - 1)];
 }
@@ -315,24 +332,140 @@ std::int64_t FiguresSubsystem::strain_permille(std::int64_t civ) const {
     if (l == nullptr) {
         return 1000;
     }
-    const auto t = static_cast<std::size_t>(l->reign.temper);
+    const auto t = static_cast<std::size_t>(tau(*l));
     return floor_div(checked_mul(tuning_.temper_strain_permille[t], 1000),
                      std::max<std::int64_t>(1, race(l->race).mean_strain));
 }
 
 std::int64_t FiguresSubsystem::allied_strain_permille(std::int64_t civ) const {
     const Line* l = line_if(civ);
-    return l == nullptr ? 1000 : tuning_.temper_allied_permille[static_cast<std::size_t>(l->reign.temper)];
+    return l == nullptr ? 1000 : tuning_.temper_allied_permille[static_cast<std::size_t>(tau(*l))];
 }
 
 std::int64_t FiguresSubsystem::spoils_permille(std::int64_t civ) const {
     const Line* l = line_if(civ);
-    return l == nullptr ? 0 : tuning_.temper_spoils_permille[static_cast<std::size_t>(l->reign.temper)];
+    return l == nullptr ? 0 : tuning_.temper_spoils_permille[static_cast<std::size_t>(tau(*l))];
 }
 
 std::int64_t FiguresSubsystem::temper(std::int64_t civ) const {
     const Line* l = line_if(civ);
-    return l == nullptr ? -1 : l->reign.temper;
+    return l == nullptr ? -1 : tau(*l);
+}
+
+// P5-11 r2 7.7: the one place the corrupted temper enters.
+std::int64_t FiguresSubsystem::tau(const Line& l) noexcept {
+    return l.reign.corrupt_temper >= 0 ? l.reign.corrupt_temper : l.reign.temper;
+}
+
+FigureView::ReignBrief FiguresSubsystem::reign_brief(std::int64_t civ) const {
+    const Line* l = line_if(civ);
+    if (l == nullptr) {
+        return {};
+    }
+    return ReignBrief{l->reign.number,         l->reign.start,          l->reign.figure, l->reign.corrupt_event,
+                      l->reign.corrupt_artifact, l->reign.temper, l->reign.corrupt_temper};
+}
+
+std::int64_t FiguresSubsystem::reign_permille(std::int64_t civ, std::int64_t year) const {
+    const Line* l = line_if(civ);
+    if (l == nullptr || l->reign.number == 0) {
+        return 0;
+    }
+    return floor_div(checked_mul(std::max<std::int64_t>(0, year - l->reign.start), 1000),
+                     std::max<std::int64_t>(1, race(l->race).generation));
+}
+
+std::int64_t FiguresSubsystem::spoils_permille_drawn(std::int64_t civ) const {
+    const Line* l = line_if(civ);
+    // P5-11b 9 (P5-11a audit A1): 0 with no reign.
+    return l == nullptr || l->reign.number == 0
+               ? 0
+               : tuning_.temper_spoils_permille[static_cast<std::size_t>(l->reign.temper)];
+}
+
+void FiguresSubsystem::cast_out(StepContext& ctx, std::int64_t f, std::int64_t c, std::int64_t event) {
+    const std::string refusal = "history: figures: cast_out: figure " + int_text(f) + " of civilization " +
+                                int_text(c) + " cannot cast out by event " + int_text(event);
+    if (figure_exists(f) && figure(f).role != RULER) {
+        const Figure& x = figure(f);
+        if ((x.status != ALIVE && x.status != IN_EXILE) || (x.role != GENERAL && x.role != HERO_ROLE) ||
+            x.bearer_corrupted) {
+            fail(refusal);
+        }
+        figure(f).bearer_cast_out = true;
+        return;
+    }
+    const Line* l = line_if(c);
+    if (l == nullptr || l->reign.number == 0 || ctx.state().civ(c).ended_year || l->reign.corrupt_event != 0) {
+        fail(refusal);
+    }
+    const std::int64_t reigning = l->reign.figure;  // copied before name_reign appends a figure
+    // 6.4 rule 3 (with artifact_cast_out): an unnamed reign is named by the deed.
+    if (reigning == 0) {
+        if (!tuning_.name_rulers || f != next_figure_id()) {
+            fail(refusal);
+        }
+        const std::int64_t id = name_reign(ctx, c, event);
+        if (id != f) {
+            fail(refusal);
+        }
+        ctx.state().open_relation(figure_civ_key(id, c, "ruled"), event);
+    } else if (reigning != f) {
+        fail(refusal);
+    }
+    tally_of(c).cast_out = 1;
+}
+
+void FiguresSubsystem::corrupt_reign(StepContext& ctx, std::int64_t c, std::int64_t artifact, std::int64_t temper,
+                                     std::int64_t event) {
+    const Line* l = line_if(c);
+    if (l == nullptr || ctx.state().civ(c).ended_year || l->reign.corrupt_event != 0 ||
+        (temper != 1 && temper != 3)) {
+        fail("history: figures: corrupt_reign: civilization " + int_text(c) + " cannot be corrupted by event " +
+             int_text(event));
+    }
+    // 6.4 rule 3 (with artifact_corrupted): an unnamed reign is named by the deed.
+    if (l->reign.figure == 0 && tuning_.name_rulers) {
+        const std::int64_t f = name_reign(ctx, c, event);
+        ctx.state().open_relation(figure_civ_key(f, c, "ruled"), event);
+    }
+    Line& lw = line(c);
+    lw.reign.corrupt_temper = temper;
+    lw.reign.corrupt_event = event;
+    lw.reign.corrupt_artifact = artifact;
+    tally_of(c).corrupted = 1;  // was_corrupted, with the reign's other tallies
+}
+
+void FiguresSubsystem::lift_corruption(std::int64_t c) {
+    if (c < 1 || static_cast<std::size_t>(c) > lines_.size()) {
+        return;
+    }
+    Reign& r = lines_[static_cast<std::size_t>(c - 1)].reign;
+    r.corrupt_temper = -1;
+    r.corrupt_event = 0;
+    r.corrupt_artifact = 0;
+}
+
+void FiguresSubsystem::corrupt_bearer(StepContext& ctx, std::int64_t f, std::int64_t event) {
+    if (!figure_exists(f) || figure(f).status != ALIVE || (figure(f).role != GENERAL && figure(f).role != HERO_ROLE) ||
+        figure(f).bearer_corrupted) {
+        fail("history: figures: corrupt_bearer: figure " + int_text(f) + " cannot be corrupted by event " +
+             int_text(event));
+    }
+    Figure& x = figure(f);
+    x.bearer_corrupted = true;
+    if (x.role != HERO_ROLE) {
+        return;  // a general keeps serving its war
+    }
+    // An outlaw in the wilds: status 2 without host, its place the event's
+    // region (6.9: its death is `how` 2 there); no longer its realm's hero.
+    x.status = IN_EXILE;
+    x.host = 0;
+    x.host_region = ctx.event_region(event);
+    const auto ci = static_cast<std::size_t>(x.civ - 1);
+    if (x.civ >= 1 && ci < hero_.size() && hero_[ci] == f) {
+        hero_[ci] = 0;
+    }
 }
 
 std::int64_t FiguresSubsystem::split_bonus_permille(std::int64_t civ, std::int64_t year) const {
@@ -361,11 +494,197 @@ FigureView::General FiguresSubsystem::general_of(std::int64_t war, std::int64_t 
 }
 
 FigureView::Hero FiguresSubsystem::hero_of(std::int64_t civ) const {
-    if (civ < 1 || static_cast<std::size_t>(civ) > hero_.size() || hero_[static_cast<std::size_t>(civ - 1)] == 0) {
+    std::int64_t f = 0;
+    if (civ >= 1 && static_cast<std::size_t>(civ) <= hero_.size()) {
+        f = hero_[static_cast<std::size_t>(civ - 1)];
+    }
+    // P5-08 7.5 (lead ruling PN5): a living champion hunts ahead of the hero.
+    if (const std::int64_t ch = champion_of(civ); ch != 0) {
+        f = ch;
+    }
+    if (f == 0) {
         return {};
     }
-    return Hero{hero_[static_cast<std::size_t>(civ - 1)], tuning_.hero_hunt_permille, tuning_.hero_might_permille,
-                tuning_.hero_fall_permille};
+    return Hero{f, tuning_.hero_hunt_permille, tuning_.hero_might_permille, tuning_.hero_fall_permille};
+}
+
+std::int64_t FiguresSubsystem::champion_of(std::int64_t civ) const {
+    if (civ < 1 || static_cast<std::size_t>(civ) > champion_.size()) {
+        return 0;
+    }
+    const std::int64_t f = champion_[static_cast<std::size_t>(civ - 1)];
+    return f != 0 && figure(f).status == ALIVE ? f : 0;
+}
+
+std::int64_t FiguresSubsystem::caster_of(std::int64_t civ) const {
+    if (civ < 1 || static_cast<std::size_t>(civ) > caster_.size()) {
+        return 0;
+    }
+    const std::int64_t f = caster_[static_cast<std::size_t>(civ - 1)];
+    return f != 0 && figure(f).status == ALIVE ? f : 0;
+}
+
+std::int64_t FiguresSubsystem::ruler_figure(std::int64_t civ) const {
+    const Line* l = line_if(civ);
+    if (l == nullptr || l->reign.figure == 0) {
+        return 0;
+    }
+    return figure(l->reign.figure).status == ALIVE ? l->reign.figure : 0;
+}
+
+void FiguresSubsystem::raise_divine(StepContext& ctx, std::int64_t f, std::int64_t role, std::int64_t c,
+                                    std::int64_t event, std::string_view epithet) {
+    prepare(ctx);
+    if (f != next_figure_id() || (role != CHAMPION_ROLE && role != PROPHET_ROLE)) {
+        fail("history: figures: raise_divine: figure " + int_text(f) + " of role " + int_text(role) +
+             " is not the next champion or prophet");
+    }
+    (void)line(c);  // the per-civilization vectors
+    const std::int64_t id = new_figure(ctx, role, c);
+    if (role == CHAMPION_ROLE) {
+        life_draws(ctx, id, tuning_.hero_age_permille, tuning_.hero_age_span_permille);
+    } else {
+        life_draws(ctx, id, tuning_.caster_age_permille, tuning_.caster_age_span_permille);
+    }
+    draw_person_name(ctx, id);
+    Figure& fig = figure(id);
+    fig.start_event = event;
+    if (role == CHAMPION_ROLE) {
+        fig.skill = std::max<std::int64_t>(1, tuning_.skill_max);
+        fig.epithet = std::string(epithet);
+        champion_[static_cast<std::size_t>(c - 1)] = id;
+        champion_to_war(ctx, id, c, event);
+    }
+}
+
+void FiguresSubsystem::raise_maker(StepContext& ctx, std::int64_t f, std::int64_t c, std::int64_t event) {
+    prepare(ctx);
+    if (f != next_figure_id()) {
+        fail("history: figures: raise_maker: figure " + int_text(f) + " is not the next figure");
+    }
+    (void)line(c);  // the per-civilization vectors
+    const std::int64_t id = new_figure(ctx, SMITH_ROLE, c);
+    life_draws(ctx, id, tuning_.smith_age_permille, tuning_.smith_age_span_permille);
+    draw_person_name(ctx, id);
+    figure(id).start_event = event;
+}
+
+void FiguresSubsystem::raise_founder(StepContext& ctx, std::int64_t f, std::int64_t c, std::int64_t ages,
+                                     std::int64_t event) {
+    prepare(ctx);
+    if (f != next_figure_id() || ages < GENERAL || ages > CASTER_ROLE) {
+        fail("history: figures: raise_founder: figure " + int_text(f) + " is not the next figure");
+    }
+    (void)line(c);  // the per-civilization vectors
+    const std::int64_t id = new_figure(ctx, FOUNDER_ROLE, c);
+    if (ages == GENERAL) {
+        life_draws(ctx, id, tuning_.general_age_permille, tuning_.general_age_span_permille);
+    } else if (ages == HERO_ROLE) {
+        life_draws(ctx, id, tuning_.hero_age_permille, tuning_.hero_age_span_permille);
+    } else {
+        life_draws(ctx, id, tuning_.caster_age_permille, tuning_.caster_age_span_permille);
+    }
+    draw_person_name(ctx, id);
+    figure(id).start_event = event;
+}
+
+std::vector<std::int64_t> FiguresSubsystem::living_figures() const {
+    std::vector<std::int64_t> out;
+    for (const Figure& x : figures_) {  // ascending id
+        if (x.status == ALIVE || x.status == IN_EXILE) {
+            out.push_back(x.id);
+        }
+    }
+    return out;
+}
+
+FigureView::Standing FiguresSubsystem::standing(std::int64_t f) const {
+    if (!figure_exists(f)) {
+        return {};
+    }
+    const Figure& x = figure(f);
+    Standing s;
+    s.role = x.role;
+    s.civ = x.civ;
+    s.status = x.status;
+    s.skill = x.role == GENERAL ? x.skill : 0;
+    s.battles_won = x.battles_won;
+    s.slain = x.slain;
+    s.tower = caster_site(f);
+    s.host = x.status == IN_EXILE ? x.host : 0;
+    // Reading F-I3: the region of an exile or outlaw (status 2); 0 otherwise
+    // (the guilds read a capital's region from the state themselves).
+    s.place_region = x.status == IN_EXILE ? x.host_region : 0;
+    s.deed_event = x.deed_event != 0 ? x.deed_event : x.start_event;
+    s.exile_event = x.exile_event;
+    s.bearer_corrupted = x.bearer_corrupted;
+    return s;
+}
+
+void FiguresSubsystem::sync_deeds(const StepContext& ctx) {
+    const std::int64_t last = ctx.last_event_id();
+    for (std::int64_t e = deed_cursor_; e <= last; ++e) {
+        const std::string_view k = ctx.event_kind(e);
+        std::array<std::string_view, 2> roles{};
+        if (k == "battle_led") {
+            roles = {"winner_general", "loser_general"};
+        } else if (k == "hero_rose" || k == "tower_founded" || k == "exiled" || k == "bearer_corrupted") {
+            roles = {"figure", ""};
+        } else if (k == "monster_slain_by_hero") {
+            roles = {"hero", ""};
+        } else {
+            continue;
+        }
+        for (const std::string_view r : roles) {
+            if (r.empty()) {
+                continue;
+            }
+            for (const std::int64_t f : ctx.event_participants(e, r)) {
+                if (figure_exists(f)) {
+                    figure(f).deed_event = e;  // ascending: the largest id
+                    if (k == "exiled") {
+                        figure(f).exile_event = e;
+                    }
+                }
+            }
+        }
+    }
+    deed_cursor_ = last + 1;
+}
+
+std::string_view FiguresSubsystem::figure_name(std::int64_t f) const {
+    return figure_exists(f) ? std::string_view(figure(f).name) : std::string_view();
+}
+
+std::int64_t FiguresSubsystem::figure_start_event(std::int64_t f) const {
+    return figure_exists(f) ? figure(f).start_event : 0;
+}
+
+FigureView::Brief FiguresSubsystem::brief(std::int64_t f) const {
+    if (!figure_exists(f)) {
+        return {};
+    }
+    const Figure& x = figure(f);
+    return Brief{x.role,
+                 x.civ,
+                 x.status == ALIVE || x.status == IN_EXILE,
+                 x.death_region,
+                 x.death_settlement,
+                 x.role == GENERAL ? x.skill : 0,
+                 x.slew_might,
+                 x.status};
+}
+
+std::int64_t FiguresSubsystem::caster_site(std::int64_t f) const {
+    if (f == 0) {
+        return 0;
+    }
+    for (const TowerSite& t : towers_) {  // ascending site id
+        if (!t.ended && t.master == f) {
+            return t.site;
+        }
+    }
+    return 0;
 }
 
 bool FiguresSubsystem::figure_exists(std::int64_t f) const {
@@ -452,7 +771,9 @@ void FiguresSubsystem::read_log(StepContext& ctx) {
                 }
             }
         } else if (k == "war_declared") {
-            on_war_declared(ctx, e);
+            if (answered_.erase(e) == 0) {  // P5-11b 4.2: a deed's war was read in its own step
+                on_war_declared(ctx, e);
+            }
         } else if (k == "alliance_betrayed") {
             const std::int64_t c = ctx.event_participant(e, "betrayer");
             if (line(c).has && line(c).reign.figure == 0 && tuning_.name_rulers && !ctx.state().civ(c).ended_year) {
@@ -469,11 +790,22 @@ void FiguresSubsystem::read_log(StepContext& ctx) {
                 const std::int64_t f = name_reign(ctx, c, e);
                 ctx.state().open_relation(figure_civ_key(f, c, "ruled"), e);
             }
-        } else if (k == "spoils_shared" || k == "spoils_withheld" || k == "deep_woken" || k == "deep_sealed") {
-            // P5-07 6.9: a waking and a sealing name their ruler (role civilization).
-            const std::int64_t c = ctx.event_participant(e, k == "deep_woken" || k == "deep_sealed" ? "civilization"
-                                                                                                     : "principal");
-            if (line(c).has && line(c).reign.figure == 0 && tuning_.name_rulers && !ctx.state().civ(c).ended_year) {
+        } else if (k == "spoils_shared" || k == "spoils_withheld" || k == "deep_woken" || k == "deep_sealed" ||
+                   k == "cult_adopted" || k == "cult_suppressed" || k == "faith_changed" ||
+                   k == "guild_driven_out") {
+            // P5-07 6.9: a waking and a sealing name their ruler (role
+            // civilization); P5-08 6.5: so do a faith and a suppression;
+            // FA-03 7: and a guild driven out.
+            const bool civ_role_kind = k == "deep_woken" || k == "deep_sealed" || k == "cult_adopted" ||
+                                       k == "cult_suppressed" || k == "faith_changed" ||  // FA-02 5.2
+                                       k == "guild_driven_out";
+            const std::int64_t c = ctx.event_participant(e, civ_role_kind ? "civilization" : "principal");
+            // P5-08 (reading): the pantheon runs after the figures, so a cult
+            // event of a quiet step is read in the next step; a reign that
+            // began after the event's year is not the event's ruler.
+            const bool reign_after = line(c).has && ctx.event_year(e) < line(c).reign.start;
+            if (line(c).has && line(c).reign.figure == 0 && tuning_.name_rulers && !ctx.state().civ(c).ended_year &&
+                !reign_after) {
                 const std::int64_t f = name_reign(ctx, c, e);
                 ctx.state().open_relation(figure_civ_key(f, c, "ruled"), e);
             }
@@ -490,6 +822,35 @@ void FiguresSubsystem::read_log(StepContext& ctx) {
             on_realm_end(ctx, ctx.event_participant(e, "civilization"), e);
         } else if (k == "civ_ended") {
             on_realm_end(ctx, ctx.event_participant(e, "civilization"), e);
+        } else if (k == "vassal_submitted" || k == "vassal_rebelled" || k == "vassal_freed" ||
+                   k == "vassal_absorbed") {
+            // FA-01 8.5: the deeds of vassalage name their rulers (the vassal
+            // and the overlord of a submission, the rebel, a vassal freed by
+            // war or truce, the overlord that absorbs).
+            std::vector<std::int64_t> named;
+            if (k == "vassal_submitted") {
+                named = {ctx.event_participant(e, "vassal"), ctx.event_participant(e, "overlord")};
+            } else if (k == "vassal_rebelled") {
+                named = {ctx.event_participant(e, "rebel")};
+            } else if (k == "vassal_freed") {
+                const std::int64_t how = ctx.event_value(e, "how");
+                if (how == 0 || how == 1) {
+                    named = {ctx.event_participant(e, "vassal")};
+                }
+            } else {
+                named = {ctx.event_participant(e, "overlord")};
+            }
+            for (const std::int64_t c : named) {
+                const bool reign_after = c != 0 && line(c).has && ctx.event_year(e) < line(c).reign.start;
+                if (c != 0 && line(c).has && line(c).reign.figure == 0 && tuning_.name_rulers &&
+                    !ctx.state().civ(c).ended_year && !reign_after) {
+                    const std::int64_t f = name_reign(ctx, c, e);
+                    ctx.state().open_relation(figure_civ_key(f, c, "ruled"), e);
+                }
+            }
+            if (k == "vassal_absorbed") {
+                on_realm_end(ctx, ctx.event_participant(e, "vassal"), e);  // FA-01 6.4
+            }
         } else if (k == "battle_led") {
             on_battle_led(ctx, e);
         } else if (k == "monster_raid") {
@@ -515,6 +876,20 @@ void FiguresSubsystem::read_log(StepContext& ctx) {
             h.death_event = e;
             h.death_region = ctx.event_region(e);
             h.death_settlement = 0;
+            // P5-08 7.5: a champion slain while it commands stands down.
+            if (h.serving != 0) {
+                const auto it = wars_.find(h.serving);
+                if (it != wars_.end()) {
+                    for (std::size_t s = 0; s < 2; ++s) {
+                        if (it->second.general[s] == f) {
+                            it->second.general[s] = 0;
+                            it->second.vacant[s] = true;
+                        }
+                    }
+                }
+                figure(f).serving = 0;
+                close_relations_of(ctx, f, e);
+            }
             if (h.civ >= 1 && static_cast<std::size_t>(h.civ) <= hero_.size() &&
                 hero_[static_cast<std::size_t>(h.civ - 1)] == f) {
                 hero_[static_cast<std::size_t>(h.civ - 1)] = 0;
@@ -918,6 +1293,28 @@ void FiguresSubsystem::on_crisis(StepContext& ctx, std::int64_t e, std::int64_t 
         return;
     }
     // 3. The exile: the friendliest realm in reach not at war with c.
+    const std::int64_t host = exile_host(ctx, c);
+    std::int64_t region = ctx.event_region(e);
+    if (host != 0 && ctx.state().civ(host).capital != 0) {
+        region = ctx.state().settlement(ctx.state().civ(host).capital).region;
+    }
+    EventSpec x = point_event(ctx, "exiled", region, 0);
+    x.participants = {fig_role("figure", fc), civ_role("civilization", c)};
+    if (host != 0) {
+        x.participants.push_back(civ_role("host", host));
+    }
+    x.values = {host != 0 ? 1 : 0, 0};  // P5-11b 6.1: driven 0
+    x.causes = {ev};
+    (void)ctx.append(x);
+    Figure& f = figure(fc);
+    f.status = IN_EXILE;
+    f.exiled = true;
+    f.host = host;
+    f.host_region = host != 0 ? region : 0;
+    stats_.exiles += 1;
+}
+
+std::int64_t FiguresSubsystem::exile_host(const StepContext& ctx, std::int64_t c) const {
     std::int64_t host = 0;
     if (conflict_ != nullptr) {
         std::int64_t best = 0;
@@ -937,24 +1334,89 @@ void FiguresSubsystem::on_crisis(StepContext& ctx, std::int64_t e, std::int64_t 
             }
         }
     }
-    std::int64_t region = ctx.event_region(e);
+    return host;
+}
+
+// --- The dark deed's seams (P5-11b 4.1 E, 4.2) ----------------------------------------------------------
+
+void FiguresSubsystem::answer_declaration(StepContext& ctx, std::int64_t w) {
+    prepare(ctx);
+    (void)line(civ_count(ctx.state()) > 0 ? civ_count(ctx.state()) : 1);  // the per-civilization vectors
+    on_war_declared(ctx, w);
+    answered_.insert(w);
+}
+
+std::int64_t FiguresSubsystem::exile_target(std::int64_t c) const {
+    std::int64_t idle = 0;
+    for (const Figure& f : figures_) {  // ascending id
+        if (f.role != GENERAL || f.civ != c || f.status != ALIVE) {
+            continue;
+        }
+        if (f.serving != 0) {
+            return f.id;
+        }
+        idle = idle == 0 ? f.id : idle;
+    }
+    if (idle != 0) {
+        return idle;
+    }
+    if (c >= 1 && static_cast<std::size_t>(c) <= hero_.size()) {
+        const std::int64_t h = hero_[static_cast<std::size_t>(c - 1)];
+        if (h != 0 && figure(h).status == ALIVE && !figure(h).bearer_corrupted) {
+            return h;
+        }
+    }
+    return 0;
+}
+
+std::int64_t FiguresSubsystem::deed_exile(StepContext& ctx, std::int64_t c, std::int64_t f, std::int64_t cause) {
+    if (f == 0 || exile_target(c) != f) {
+        fail("history: figures: deed_exile: figure " + int_text(f) + " of civilization " + int_text(c) +
+             " cannot be driven out");
+    }
+    const std::int64_t host = exile_host(ctx, c);
+    std::int64_t region = ctx.event_region(cause);
     if (host != 0 && ctx.state().civ(host).capital != 0) {
         region = ctx.state().settlement(ctx.state().civ(host).capital).region;
     }
+    const Figure f0 = figure(f);
     EventSpec x = point_event(ctx, "exiled", region, 0);
-    x.participants = {fig_role("figure", fc), civ_role("civilization", c)};
+    x.participants = {fig_role("figure", f), civ_role("civilization", c)};
     if (host != 0) {
         x.participants.push_back(civ_role("host", host));
     }
-    x.values = {host != 0 ? 1 : 0};
-    x.causes = {ev};
-    (void)ctx.append(x);
-    Figure& f = figure(fc);
-    f.status = IN_EXILE;
-    f.exiled = true;
-    f.host = host;
-    f.host_region = host != 0 ? region : 0;
+    x.values = {host != 0 ? 1 : 0, f0.role};
+    x.causes = {cause, f0.start_event};
+    std::stable_sort(x.causes.begin(), x.causes.end());
+    x.causes.erase(std::unique(x.causes.begin(), x.causes.end()), x.causes.end());
+    const std::int64_t ev = ctx.append(x);
+    if (f0.serving != 0) {
+        const auto it = wars_.find(f0.serving);
+        if (it != wars_.end()) {
+            for (std::size_t s = 0; s < 2; ++s) {
+                if (it->second.general[s] == f) {
+                    it->second.general[s] = 0;
+                    it->second.vacant[s] = true;
+                }
+            }
+        }
+        const RelationKey served = figure_civ_key(f, c, "served");
+        if (ctx.state().relations().count(served) != 0) {
+            ctx.state().close_relation(served, ev);
+        }
+    }
+    Figure& fw = figure(f);
+    fw.serving = 0;
+    fw.status = IN_EXILE;
+    fw.exiled = true;
+    fw.host = host;
+    fw.host_region = host != 0 ? region : 0;
+    const auto ci = static_cast<std::size_t>(c - 1);
+    if (c >= 1 && ci < hero_.size() && hero_[ci] == f) {
+        hero_[ci] = 0;
+    }
     stats_.exiles += 1;
+    return ev;
 }
 
 // --- Lives and deaths (6.9) ---------------------------------------------------------------------------
@@ -989,6 +1451,8 @@ void FiguresSubsystem::die(StepContext& ctx, std::int64_t id, std::int64_t how) 
         }
     } else if (f0.role == CASTER_ROLE && f0.tower != 0 && sites_ != nullptr) {
         region = ctx.event_region(f0.tower_event);
+    } else if (f0.role == SMITH_ROLE) {
+        // P5-11 6.4: a smith dies at the place of its artifact_made.
     } else if (realm_alive) {
         region = state.settlement(civ.capital).region;
         if (f0.role == RULER) {
@@ -1000,6 +1464,16 @@ void FiguresSubsystem::die(StepContext& ctx, std::int64_t id, std::int64_t how) 
     e.participants = {fig_role("figure", id), civ_role("civilization", f0.civ)};
     e.values = {f0.status == IN_EXILE ? 2 : how, std::max<std::int64_t>(0, y - f0.born)};
     e.causes = {f0.start_event};
+    // P5-11b 5.5 (L-B6) as FA-01 10 F3 amends it: a figure named by a deed of
+    // its life (kinds 117, 119, 121, 125, 126, 127) that dies other than in
+    // exile cites its realm's founding, not the deed.
+    if (f0.status != IN_EXILE && civ.founding_event != 0 && f0.start_event != 0) {
+        const std::string_view sk = ctx.event_kind(f0.start_event);
+        if (sk == "artifact_corrupted" || sk == "artifact_cast_out" || sk == "vassal_submitted" ||
+            sk == "vassal_rebelled" || sk == "vassal_freed" || sk == "vassal_absorbed") {
+            e.causes = {civ.founding_event};
+        }
+    }
     const std::int64_t ev = ctx.append(e);
     Figure& f = figure(id);
     f.status = DIED;
@@ -1026,6 +1500,18 @@ void FiguresSubsystem::die(StepContext& ctx, std::int64_t id, std::int64_t how) 
     if (ci < caster_.size() && caster_[ci] == id) {
         caster_[ci] = 0;
     }
+    // P5-08 12.6: the master's death on its tower; the realm's last caster.
+    if (f.role == CASTER_ROLE) {
+        if (ci < last_caster_death_.size()) {
+            last_caster_death_[ci] = ev;
+        }
+        const auto it = std::lower_bound(towers_.begin(), towers_.end(), f.tower,
+                                         [](const TowerSite& t, std::int64_t s) { return t.site < s; });
+        if (f.tower != 0 && it != towers_.end() && it->site == f.tower && it->master == id) {
+            it->master_died = y;
+            it->master_death = ev;
+        }
+    }
 }
 
 void FiguresSubsystem::deaths_of_age(StepContext& ctx) {
@@ -1046,6 +1532,63 @@ void FiguresSubsystem::deaths_of_age(StepContext& ctx) {
 
 // --- Generals (6.6) -------------------------------------------------------------------------------------
 
+void FiguresSubsystem::appoint_champion(StepContext& ctx, std::int64_t w, std::size_t side, std::int64_t ch,
+                                        std::int64_t extra_cause) {
+    const KnownWar& kw0 = wars_.at(w);
+    const std::int64_t c = side == 0 ? kw0.attacker : kw0.defender;
+    const std::int64_t enemy = side == 0 ? kw0.defender : kw0.attacker;
+    const bool again = figure(ch).first_command != 0;
+    if (!again) {
+        figure(ch).first_command = ctx.year();
+    }
+    EventSpec e = point_event(ctx, "general_appointed", kw0.goal, 0);
+    e.participants = {fig_role("figure", ch), civ_role("civilization", c), civ_role("enemy", enemy)};
+    e.values = {again ? 1 : 0};
+    e.causes = {w};
+    if (extra_cause != 0) {
+        e.causes.push_back(extra_cause);  // the divine_champion, later than the declaration
+    }
+    const std::int64_t ev = ctx.append(e);
+    figure(ch).serving = w;
+    ctx.state().open_relation(figure_civ_key(ch, c, "served"), ev);
+    KnownWar& kwc = wars_.at(w);
+    kwc.general[side] = ch;
+    kwc.vacant[side] = false;
+    kwc.champion_waits[side] = false;
+    stats_.appointments += 1;
+}
+
+// P5-08 7.5 (lead ruling PN5): a champion raised while its realm is a
+// principal of open wars commands, at once, the open war of smallest id whose
+// side has no general (causes: the war, then the divine_champion); else it
+// waits on each open war whose side has a living general, and takes the post
+// in the next T3 after that general dies (vacancies). Joined allies have no
+// general (P5-06 6.6), so an ally's war gives no post.
+void FiguresSubsystem::champion_to_war(StepContext& ctx, std::int64_t ch, std::int64_t c, std::int64_t event) {
+    if (conflict_ == nullptr || ctx.state().civ(c).ended_year) {
+        return;
+    }
+    std::vector<std::pair<std::int64_t, std::size_t>> waits;
+    for (const auto& [w, kw] : wars_) {
+        if (!conflict_->war_open(w)) {
+            continue;
+        }
+        for (std::size_t side = 0; side < 2; ++side) {
+            if ((side == 0 ? kw.attacker : kw.defender) != c) {
+                continue;
+            }
+            if (kw.general[side] == 0) {
+                appoint_champion(ctx, w, side, ch, event);
+                return;
+            }
+            waits.emplace_back(w, side);
+        }
+    }
+    for (const auto& [w, side] : waits) {
+        wars_.at(w).champion_waits[side] = true;
+    }
+}
+
 void FiguresSubsystem::appoint(StepContext& ctx, std::int64_t w, std::size_t side) {
     KnownWar& kw0 = wars_.at(w);
     const std::int64_t c = side == 0 ? kw0.attacker : kw0.defender;
@@ -1053,10 +1596,16 @@ void FiguresSubsystem::appoint(StepContext& ctx, std::int64_t w, std::size_t sid
     const std::int64_t v = kw0.vacancy[side];
     const RaceData& r = race(ctx.state().civ(c).race);
     const std::int64_t p = floor_div(checked_mul(r.general, tuning_.general_scale_permille), 1000);
+    const std::int64_t y = ctx.year();
+    // P5-08 7.5: a living champion not serving another war is appointed with
+    // no draw.
+    if (const std::int64_t ch = champion_of(c); ch != 0 && figure(ch).serving == 0) {
+        appoint_champion(ctx, w, side, ch, 0);
+        return;
+    }
     if (!chance_pm(ctx.draw(keys_[APPOINT], word(w), word(c), word(v)), p)) {
         return;
     }
-    const std::int64_t y = ctx.year();
     const std::int64_t career = floor_div(checked_mul(r.lifespan, tuning_.career_permille), 1000);
     std::int64_t g = 0;
     const auto n = static_cast<std::int64_t>(figures_.size());
@@ -1111,6 +1660,19 @@ void FiguresSubsystem::vacancies(StepContext& ctx) {
         for (std::size_t side = 0; side < 2; ++side) {
             KnownWar& kw = wars_.at(w);
             const std::int64_t c = side == 0 ? kw.attacker : kw.defender;
+            if (kw.champion_waits[side] && kw.general[side] != 0) {
+                continue;  // the general still serves
+            }
+            if (kw.champion_waits[side] && !kw.vacant[side]) {
+                // P5-08 7.5 (lead ruling PN5): the general died; the waiting
+                // champion takes the post once, with no draw.
+                kw.champion_waits[side] = false;
+                const std::int64_t ch = champion_of(c);
+                if (ch != 0 && figure(ch).serving == 0 && !ctx.state().civ(c).ended_year) {
+                    appoint_champion(ctx, w, side, ch, 0);
+                }
+                continue;
+            }
             if (!kw.vacant[side] || kw.general[side] != 0 || ctx.state().civ(c).ended_year) {
                 continue;
             }
@@ -1274,6 +1836,20 @@ void FiguresSubsystem::caster_rises(StepContext& ctx) {
             continue;
         }
         const Settlement seat = ctx.state().settlement(t);
+        // P5-08 12.6 item 1: an open kind 4 site of c at t (a library) or in
+        // t's region (a tower), the smallest id, is taken up instead.
+        std::size_t taken = towers_.size();
+        for (std::size_t i = 0; i < towers_.size() && taken == towers_.size(); ++i) {
+            const TowerSite& ts = towers_[i];
+            if (!ts.ended && ts.civ == c && ts.master_death != 0 &&
+                (ts.settlement == t || (ts.settlement == 0 && ts.region == seat.region))) {
+                taken = i;
+            }
+        }
+        if (taken < towers_.size()) {
+            take_up_tower(ctx, c, t, taken);
+            continue;
+        }
         const bool library = seat.kind == SettlementKind::city && libraries_.count(t) == 0;
         std::int64_t x = seat.x;
         std::int64_t yc = seat.y;
@@ -1335,7 +1911,13 @@ void FiguresSubsystem::caster_rises(StepContext& ctx) {
         e.participants = {fig_role("figure", f), civ_role("civilization", c),
                           Participant{"site", EntityType::site, s}};
         e.values = {library ? 1 : 0};
+        // P5-08 12.6 item 2: also the death of c's last caster, ascending.
         e.causes = {std::max(seat.founding_event, ctx.state().civ(c).founding_event)};
+        const std::int64_t last_death = last_caster_death_[static_cast<std::size_t>(c - 1)];
+        if (last_death != 0 && last_death != e.causes.front()) {
+            e.causes.push_back(last_death);
+            std::stable_sort(e.causes.begin(), e.causes.end());
+        }
         const std::int64_t ev = ctx.append(e);
         MonstersSubsystem::SiteSpec spec;
         spec.id = s;
@@ -1349,7 +1931,7 @@ void FiguresSubsystem::caster_rises(StepContext& ctx) {
         spec.origin_year = ctx.year();
         spec.origin_event = ev;
         sites_->open_site(spec);
-        towers_.push_back(TowerSite{s, c, library ? t : 0, seat.region, x, yc, ctx.year(), false});
+        towers_.push_back(TowerSite{s, c, library ? t : 0, seat.region, x, yc, ctx.year(), false, f, 0, 0});
         if (library) {
             libraries_.insert(t);
         }
@@ -1360,6 +1942,30 @@ void FiguresSubsystem::caster_rises(StepContext& ctx) {
         caster_[static_cast<std::size_t>(c - 1)] = f;
         stats_.casters += 1;
     }
+}
+
+// P5-08 12.6 item 1: a new caster of c takes up towers_[index]; its
+// figure, life and name draws as a founding's, no site and no name draw.
+void FiguresSubsystem::take_up_tower(StepContext& ctx, std::int64_t c, std::int64_t t, std::size_t index) {
+    const TowerSite ts = towers_[index];
+    const std::int64_t f = new_figure(ctx, CASTER_ROLE, c);
+    life_draws(ctx, f, tuning_.caster_age_permille, tuning_.caster_age_span_permille);
+    draw_person_name(ctx, f);
+    EventSpec e = point_event(ctx, "tower_taken_up", ts.region, ts.settlement != 0 ? t : 0);
+    e.participants = {fig_role("figure", f), civ_role("civilization", c), Participant{"site", EntityType::site, ts.site}};
+    e.causes = {ts.master_death};
+    const std::int64_t ev = ctx.append(e);
+    TowerSite& live = towers_[index];
+    live.master = f;
+    live.master_died = 0;
+    live.master_death = 0;
+    Figure& g = figure(f);
+    g.start_event = ev;
+    g.tower = ts.site;
+    g.tower_event = ev;
+    caster_[static_cast<std::size_t>(c - 1)] = f;
+    stats_.casters += 1;
+    stats_.towers_taken_up += 1;
 }
 
 bool FiguresSubsystem::tower_open(std::int64_t site) const {
@@ -1391,7 +1997,7 @@ void FiguresSubsystem::tower_endings(StepContext& ctx) {
             ev = civ.ending_event;
         } else if (ts.settlement != 0) {
             const Settlement& t = state.settlement(ts.settlement);
-            if (!standing(t)) {
+            if (!conflict_detail::standing(t)) {
                 ending = 4;
                 ev = t.ruin_event;
             } else if (t.owner_civ != ts.civ) {
@@ -1404,11 +2010,27 @@ void FiguresSubsystem::tower_endings(StepContext& ctx) {
         }
         // Reading: an ending event older than the site (a tower raised in a
         // region the realm did not own) waits for the next change of owner.
-        if (ending == 0 || ev == 0 || ctx.event_year(ev) < ts.origin_year) {
+        if (ending != 0 && ev != 0 && ctx.event_year(ev) >= ts.origin_year) {
+            sites_->end_site_seam(ts.site, ctx.event_year(ev), ev, ending);
+            towers_[i].ended = true;
             continue;
         }
-        sites_->end_site_seam(ts.site, ctx.event_year(ev), ev, ending);
+        // P5-08 12.6 item 3: the lapse, after the tests for 5 and 4.
+        if (tuning_.tower_lapse_years <= 0 || ts.master_death == 0 ||
+            ctx.year() < checked_add(ts.master_died, tuning_.tower_lapse_years)) {
+            continue;
+        }
+        if (ctx.step() == Step::q4 && ctx.quiet_events_left(ts.civ) <= 0) {
+            continue;  // it waits
+        }
+        EventSpec e = point_event(ctx, "tower_abandoned", ts.region, ts.settlement);
+        e.participants = {Participant{"site", EntityType::site, ts.site}, civ_role("civilization", ts.civ),
+                          fig_role("figure", ts.master)};
+        e.causes = {ts.master_death};
+        const std::int64_t lapse = ctx.append(e);
+        sites_->end_site_seam(ts.site, ctx.year(), lapse, 7);
         towers_[i].ended = true;
+        stats_.towers_abandoned += 1;
     }
 }
 
@@ -1492,7 +2114,7 @@ void FiguresSubsystem::blights(StepContext& ctx) {
         const std::int64_t ns = settlement_count(state);
         for (std::int64_t u = 1; u <= ns; ++u) {
             const Settlement& s = state.settlement(u);
-            if (s.region != region || !standing(s) || !ctx.visible(s)) {
+            if (s.region != region || !conflict_detail::standing(s) || !ctx.visible(s)) {
                 continue;
             }
             const std::int64_t dead = floor_div(checked_mul(s.population, tuning_.blight_toll_permille), 1000);
@@ -1507,7 +2129,10 @@ void FiguresSubsystem::blights(StepContext& ctx) {
         EventSpec e = point_event(ctx, "blight", region, 0);
         e.participants = {fig_role("figure", id), civ_role("civilization", f.civ),
                           Participant{"site", EntityType::site, f.tower}};
-        e.values = {total};
+        // FA-01 9.2: the strength, 1 to 3, from the dead.
+        const std::int64_t strength = 1 + (total >= tuning_.blight_strong_dead ? 1 : 0) +
+                                      (total >= tuning_.blight_great_dead ? 1 : 0);
+        e.values = {total, strength};
         e.causes = {f.tower_event};
         const std::int64_t ev = ctx.append(e);
         for (const auto& [u, dead] : struck) {
@@ -1570,6 +2195,18 @@ std::int64_t FiguresSubsystem::deed_value(const StepContext& ctx, const Figure& 
         case 9: return f.exiled ? 1 : 0;
         case 10: return f.books;
         case 11: return f.blights;
+        case 12: {  // P5-11 r2 4.3; r3: generals and heroes by bearer_corrupted
+            if (f.role == RULER) {
+                return f.tally.corrupted;
+            }
+            return (f.role == GENERAL || f.role == HERO_ROLE) && f.bearer_corrupted ? 1 : 0;
+        }
+        case 13: {  // P5-11a 5.4: cast_out
+            if (f.role == RULER) {
+                return f.tally.cast_out;
+            }
+            return (f.role == GENERAL || f.role == HERO_ROLE) && f.bearer_cast_out ? 1 : 0;
+        }
         default: return 0;
     }
 }
@@ -1592,6 +2229,9 @@ void FiguresSubsystem::epithets(const StepContext& ctx) {
     for (const auto& [key, id] : order) {
         (void)key;
         const Figure& f = figure(id);
+        if (f.role == CHAMPION_ROLE || f.role == PROPHET_ROLE || f.role == SMITH_ROLE || f.role == FOUNDER_ROLE) {
+            continue;  // P5-08 6.5: a champion keeps its epithet; a prophet (P5-11: a smith; FA-03: a founder) has none
+        }
         std::string chosen;
         for (const EpithetRule& rule : tuning_.epithets) {
             if (rule.role != f.role) {

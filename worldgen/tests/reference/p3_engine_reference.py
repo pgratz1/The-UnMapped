@@ -431,6 +431,94 @@ KINDS_029 = (
     kind_def(99, "warren_sealed", 1, 1, 1, (_C1("civilization"), _M1("monster"), _S1("lair")), ("telling",)),
 )
 COMPILED_029 = COMPILED_028 + KINDS_029
+# P5-08 8.1 (generator 0.30.0): kinds 100 to 110 appended (god = 2, civ 3, figure 6, faction 7, monster 8, site 9;
+# unlisted counts 1-1). 100 to 104 are not caused (a scripted act may have none, 6.11).
+FACTION = 7
+_G1 = lambda n: (n, GOD, 1, 1)
+_A1 = lambda n: (n, FACTION, 1, 1)
+KINDS_030 = (
+    kind_def(100, "divine_bless", 0, 1, 0, (_G1("actor"), _C1("civilization")),
+             ("effect", "years", "telling", "divine_script")),
+    kind_def(101, "divine_curse", 0, 1, 0, (_G1("actor"), _C1("civilization")),
+             ("effect", "dead", "years", "telling", "divine_script")),
+    kind_def(102, "divine_champion", 0, 1, 0, (_G1("actor"), _F1("figure"), _C1("civilization")),
+             ("telling", "divine_script")),
+    kind_def(103, "divine_monster", 0, 1, 0, (_G1("actor"), _M1("monster"), _C1("civilization"), _S1("lair")),
+             ("telling", "divine_script")),
+    kind_def(104, "divine_mark", 0, 1, 2, (_G1("actor"), _C1("civilization"), _S1("site")),
+             ("profane", "telling", "divine_script")),
+    kind_def(105, "cult_founded", 1, 1, 1, (_A1("faction"), _G1("god"), _C1("civilization"), _F1("founder"),
+                                            _S1("site")), ("telling",)),
+    kind_def(106, "cult_spread", 1, 1, 0, (_A1("faction"), _G1("god"), _C1("civilization"), _C1("from")), ()),
+    kind_def(107, "cult_adopted", 1, 1, 1, (_A1("faction"), _G1("god"), _C1("civilization"), ("site", SITE, 0, 1)),
+             ()),
+    kind_def(108, "cult_suppressed", 1, 1, 0, (_A1("faction"), _G1("god"), _C1("civilization"),
+                                               ("sanctum", SITE, 0, 1)), ("hidden",)),
+    kind_def(109, "tower_taken_up", 1, 1, 2, (_F1("figure"), _C1("civilization"), _S1("site")), ()),
+    kind_def(110, "tower_abandoned", 1, 1, 2, (_S1("site"), _C1("civilization"), _F1("figure")), ()),
+)
+COMPILED_030 = COMPILED_029 + KINDS_030
+# P5-11 8.1 (generator 0.31.0): kinds 111 to 116 appended (artifact = entity type 10, first use; god 2, civ 3, figure
+# 6, monster 8, site 9; unlisted counts 1-1); every one caused, with a region; settlement 2 (optional) but for 115.
+ARTIFACT = 10
+_R1 = lambda n: (n, ARTIFACT, 1, 1)
+KINDS_031 = (
+    kind_def(111, "artifact_made", 1, 1, 2, (_R1("artifact"), _C1("civilization"), ("maker", FIGURE, 0, 1),
+                                             ("god", GOD, 0, 1), ("maker_realm", CIV, 0, 1), ("site", SITE, 0, 1)),
+             ("maker_kind", "deep")),
+    kind_def(112, "artifact_taken", 1, 1, 2, (_R1("artifact"), _C1("taker"), _C1("from"), ("figure", FIGURE, 0, 1)),
+             ("how",)),
+    kind_def(113, "artifact_lost", 1, 1, 2, (_R1("artifact"), _C1("civilization"), ("figure", FIGURE, 0, 1)), ()),
+    kind_def(114, "artifact_hoarded", 1, 1, 2, (_R1("artifact"), _M1("monster"), _C1("civilization"),
+                                                ("figure", FIGURE, 0, 1)), ("how",)),
+    kind_def(115, "artifact_recovered", 1, 1, 0, (_R1("artifact"), _C1("civilization"), ("figure", FIGURE, 0, 1),
+                                                  ("monster", MONSTER, 0, 1), ("from", CIV, 0, 1)), ("how",)),
+    kind_def(116, "artifact_buried", 1, 1, 2, (_R1("artifact"), _F1("figure"), _C1("civilization")), ()),
+    # (r2) 8.4 kind 117 and (r3) 8.5 kind 118: catalogue rows, no DDL change (schema 15 stands)
+    kind_def(117, "artifact_corrupted", 1, 1, 2, (_R1("artifact"), _C1("civilization"), _G1("god")), ("temper",)),
+    kind_def(118, "bearer_corrupted", 1, 1, 0, (_R1("artifact"), _F1("figure"), _C1("civilization"), _G1("god")),
+             ("role",)),
+)
+COMPILED_031 = COMPILED_030 + KINDS_031
+# P5-11a 6.3 (generator 0.32.0): kind 111 gains the value gift (appended after deep); 10.1: kind 119 appended (a
+# catalogue row; schema 15 stands).
+KINDS_032 = tuple(dict(k, values=list(k["values"]) + ["gift"]) if k["id"] == 111 else k for k in KINDS_031) + (
+    kind_def(119, "artifact_cast_out", 1, 1, 0, (_R1("artifact"), _C1("civilization"), _G1("god"), _F1("figure")),
+             ("role",)),)
+COMPILED_032 = COMPILED_030 + KINDS_032
+# P5-11b 6.1 (generator 0.33.0): values appended to kinds 117 (deed), 82 (driven) and 62 (turned); kind 120 tyranny
+# appended (a catalogue row; schema 15 stands). Kind 67's motive gains code 4 (a range, no catalogue change).
+VALUES_033 = {117: ("deed",), 82: ("driven",), 62: ("turned",)}
+KINDS_033 = tuple(dict(k, values=list(k["values"]) + list(VALUES_033.get(k["id"], ()))) for k in KINDS_032) + (
+    kind_def(120, "tyranny", 1, 1, 2, (_C1("civilization"), ("ruler", FIGURE, 0, 1), _R1("artifact")), ("act",)),)
+COMPILED_033 = tuple(dict(k, values=list(k["values"]) + list(VALUES_033.get(k["id"], ()))) for k in COMPILED_030) + \
+    KINDS_033
+# P5-11b: an emitter of 0.32.0 that does not know the appended value writes it as 0 (deed 0, driven 0, turned 0)
+VALUE_DEFAULTS_033 = {"artifact_corrupted": 2, "exiled": 2, "people_expelled": 4}
+# FA-01 14.1 (generator 0.34.0): values appended to kinds 43 (rule) and 92 (strength); kinds 121 to 128 appended
+# (catalogue rows; schema 16 is for the relation key `vassal` alone). The salience and template of 14.2 are preset on
+# the rows (a 0.33.0 data root has no report rows for them; a root that has them overrides, as for every kind).
+VALUES_034 = {43: ("rule",), 92: ("strength",)}
+
+
+def _kind_034(kid, key, region_use, settlement_use, roles, values, salience):
+    k = kind_def(kid, key, 1, region_use, settlement_use, tuple((r, CIV, 1, 1) for r in roles), values)
+    k["salience"] = salience
+    return k
+
+
+KINDS_034 = (
+    _kind_034(121, "vassal_submitted", 1, 0, ("vassal", "overlord"), ("how", "telling"), 60),
+    _kind_034(122, "vassal_tribute", 0, 0, ("payer", "payee"), ("people", "periods", "forfeit", "telling"), 10),
+    _kind_034(123, "vassal_joined_war", 0, 0, ("vassal", "overlord", "enemy"), ("side", "telling"), 30),
+    _kind_034(124, "vassal_refused", 0, 0, ("vassal", "overlord", "enemy"), ("motive", "counted"), 35),
+    _kind_034(125, "vassal_rebelled", 1, 0, ("rebel", "overlord"), ("motive", "telling"), 70),
+    _kind_034(126, "vassal_freed", 0, 0, ("vassal", "overlord"), ("how", "telling"), 55),
+    _kind_034(127, "vassal_absorbed", 1, 2, ("vassal", "overlord"), ("years", "telling"), 70),
+    _kind_034(128, "overlord_defended", 0, 0, ("overlord", "vassal", "enemy"), ("telling",), 30),
+)
+COMPILED_034 = tuple(dict(k, values=list(k["values"]) + list(VALUES_034.get(k["id"], ()))) for k in COMPILED_033) + \
+    KINDS_034
 
 # P3-04 r10 (generator 0.17.0, P3-08), each switchable so that the 0.16.0
 # goldens can still be reproduced (use_version("0.16.0")):
@@ -497,12 +585,25 @@ RENDER_R28 = False
 #   RENDER_R29      8.1 kinds 93 to 99 (r2: 97 to 99); schema 13 (9: monster_kind.wake 3 deep; no DDL change); the ending of a ruin by
 #                   hold_lost is 2 (6.6); the choice with an empty first word renders as written (8.2).
 RENDER_R29 = False
+# P5-08 (generator 0.30.0):
+#   RENDER_R30      8.1 kinds 100 to 110; 8.2 the god form {g:titled}; the display name of entity type 7 (faction.name);
+#                   schema 14 (9: god gains domain, title, race; table faction).
+RENDER_R30 = False
+# P5-11 (generator 0.31.0):
+#   RENDER_R31      8.1 kinds 111 to 116; 7.6 the display name of entity type 10 (artifact.name), the form `kind` of an
+#                   artifact role ("a"/"an" + noun, " of deep iron" when deep), the forms `all` and `titled` of an
+#                   empty role render nothing; schema 15 (9).
+RENDER_R31 = False
+# P5-11a (generator 0.32.0): RENDER_R32 6.2, a figure named by an event before its epithet_event shows no epithet.
+RENDER_R32 = False
+# P5-11b (generator 0.33.0): RENDER_R33 5.4, also no epithet at the 117 or 118 that earns it; the form `bare`.
+RENDER_R33 = False
 NUMBER_WORDS = ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
 ENGINE_VERSION = None
 
 
 VERSIONS = ("0.16.0", "0.17.0", "0.18.0", "0.19.0", "0.20.0", "0.21.0", "0.22.0", "0.23.0", "0.24.0", "0.25.0",
-            "0.26.0", "0.27.0", "0.28.0", "0.29.0")
+            "0.26.0", "0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0")
 
 
 def at_least(v):
@@ -518,14 +619,16 @@ def use_version(v):
     names). Clears the cached data roots."""
     global COMPILED, RENDER_R10, QUIET_ERA_R10, RENDER_R12, QUIET_R12, QUIET_R15, GENERATOR_VERSION, ENGINE_VERSION
     global RENDER_R17, RENDER_R19, FLARE_R19, RENDER_R21, RENDER_R23, RENDER_R24, RENDER_R25, SCHEMA_VERSION
-    global RENDER_R26, RENDER_R27, RENDER_R28, RENDER_R29
+    global RENDER_R26, RENDER_R27, RENDER_R28, RENDER_R29, RENDER_R30, RENDER_R31, RENDER_R32, RENDER_R33
     if v not in VERSIONS:
         raise ValueError(v)
     new = v != "0.16.0"
     COMPILED = {"0.16.0": COMPILED_016, "0.17.0": COMPILED_017, "0.18.0": COMPILED_018, "0.19.0": COMPILED_019,
                 "0.20.0": COMPILED_020, "0.21.0": COMPILED_021, "0.22.0": COMPILED_022, "0.23.0": COMPILED_023,
                 "0.24.0": COMPILED_024, "0.25.0": COMPILED_025, "0.26.0": COMPILED_026,
-                "0.27.0": COMPILED_027, "0.28.0": COMPILED_028, "0.29.0": COMPILED_029}[v]
+                "0.27.0": COMPILED_027, "0.28.0": COMPILED_028, "0.29.0": COMPILED_029,
+                "0.30.0": COMPILED_030, "0.31.0": COMPILED_031, "0.32.0": COMPILED_032,
+                "0.33.0": COMPILED_033}[v]
     RENDER_R10 = QUIET_ERA_R10 = new
     i = VERSIONS.index(v)
     RENDER_R12 = QUIET_R12 = QUIET_R15 = i >= VERSIONS.index("0.19.0")
@@ -539,12 +642,16 @@ def use_version(v):
     RENDER_R27 = i >= VERSIONS.index("0.27.0")
     RENDER_R28 = i >= VERSIONS.index("0.28.0")
     RENDER_R29 = i >= VERSIONS.index("0.29.0")
+    RENDER_R30 = i >= VERSIONS.index("0.30.0")
+    RENDER_R31 = i >= VERSIONS.index("0.31.0")
+    RENDER_R32 = i >= VERSIONS.index("0.32.0")
+    RENDER_R33 = i >= VERSIONS.index("0.33.0")
     global TABLES, COLUMNS
     TABLES = (TABLES_024 if RENDER_R24 else TABLES_023 if RENDER_R23 else TABLES_022 if RENDER_R21
               else TABLES_021)
     COLUMNS = (COLUMNS_024 if RENDER_R24 else COLUMNS_023 if RENDER_R23 else COLUMNS_022 if RENDER_R21
                else COLUMNS_021)
-    SCHEMA_VERSION = 13 if RENDER_R29 else 12 if RENDER_R27 else 11 if RENDER_R26 else 10 if RENDER_R24 else 9 if v == "0.23.0" else 8 if v == "0.22.0" else 7
+    SCHEMA_VERSION = 15 if RENDER_R31 else 14 if RENDER_R30 else 13 if RENDER_R29 else 12 if RENDER_R27 else 11 if RENDER_R26 else 10 if RENDER_R24 else 9 if v == "0.23.0" else 8 if v == "0.22.0" else 7
     GENERATOR_VERSION = v
     ENGINE_VERSION = v
     pdr.use_version(v)
@@ -590,7 +697,7 @@ def find_kind(cat, key):
 # ---------------------------------------------------------------------------
 
 FORMS = ("name", "plural", "adjective", "all", "kind", "raid", "its", "aside", "where", "with", "against", "under",
-         "died")   # died: P5-04a 10 item 5 (0.28.0)   # kind: P5-02 10.3 (0.23.0); raid: P5-03 9.5
+         "died", "titled", "bare")   # bare: P5-11b 5.4 (0.33.0)   # titled: P5-08 8.2 (0.30.0)   # died: P5-04a 10 item 5 (0.28.0)   # kind: P5-02 10.3 (0.23.0); raid: P5-03 9.5
 
 
 def _is_word(w):
@@ -752,10 +859,13 @@ def placeholder_problem(kind, body, at):
     if "?" in body:
         v, rest = body.split("?", 1)
         bars = rest.count("|")
-        if RENDER_R28 and v in values and bars + 1 > 8 and all(_is_word(w) for w in rest.split("|")):
+        # P5-08 12.3 (reading P-R19): the tellings of kinds 93 and 98 are choices of nine words, so the limit of
+        # P5-04a 8.5 is read as 9 from 0.30.0 (the spec does not amend 8.5)
+        if RENDER_R28 and v in values and bars + 1 > (9 if RENDER_R30 else 8) and \
+                all(_is_word(w) for w in rest.split("|")):
             return "choice of %d words at byte %d" % (bars + 1, at)   # P5-04a 8.5
         if v not in values or not (bars == 1 or (bars == 2 and RENDER_R10) or (bars == 3 and RENDER_R24) or
-                                   (RENDER_R28 and 1 <= bars <= 7)):
+                                   (RENDER_R28 and 1 <= bars <= (8 if RENDER_R30 else 7))):
             return unknown
         if not all(_is_word(w) for w in rest.split("|")):
             return unknown
@@ -767,20 +877,27 @@ def placeholder_problem(kind, body, at):
         if role not in roles or form not in FORMS or (form == "kind" and not RENDER_R23) or (
                 form == "raid" and not RENDER_R24) or (form in MONSTER_FORMS_025 and not RENDER_R25) or (
                 form in ("with", "against") and not RENDER_R26) or (form == "under" and not RENDER_R27) or (
-                form in MONSTER_FORMS_028 and not RENDER_R28):
+                form in MONSTER_FORMS_028 and not RENDER_R28) or (form == "titled" and not RENDER_R30) or (
+                form == "bare" and not RENDER_R33):
             return unknown
         r = roles[role]
         if form in ("plural", "adjective") and r["type"] != RACE:
             return "form '%s' needs a race role at byte %d" % (form, at)
-        if form == "kind" and r["type"] != MONSTER:   # P5-02 10.3, where the race-role form check is
+        if form == "kind" and r["type"] != MONSTER and not (RENDER_R31 and r["type"] == ARTIFACT):   # P5-02 10.3
+            if RENDER_R31:   # P5-11 7.6 (reading K10, spec silent on the text: the engine's): a monster or artifact role
+                return "form 'kind' needs a monster or artifact role at byte %d" % at
             return "form 'kind' needs a monster role at byte %d" % at
         if form == "raid" and r["type"] != MONSTER:   # P5-03 9.5
             return "form 'raid' needs a monster role at byte %d" % at
         if form in MONSTER_FORMS_025 + MONSTER_FORMS_028 and r["type"] != MONSTER:   # P5-03a 7.1, P5-04a 10.5
             return "form '%s' needs a monster role at byte %d" % (form, at)
+        if form == "titled" and r["type"] != GOD:   # P5-08 8.2
+            return "form 'titled' needs a god role at byte %d" % at
+        if form == "bare" and r["type"] != 6:   # P5-11b 5.4 (reading T11b-9: the message words)
+            return "form 'bare' needs a figure role at byte %d" % at
         if form == "under" and r["type"] not in (6, CIV):   # P5-06 7.9
             return "form 'under' needs a figure or civilization role at byte %d" % at
-        if form not in ("all", "with", "against", "under") and r["min"] == 0:   # P5-04 8.2, P5-06 7.9: as all
+        if form not in ("all", "with", "against", "under") + (("titled",) if RENDER_R31 else ()) and r["min"] == 0:   # P5-04 8.2, P5-06 7.9: as all
             return "role '%s' may have no participant at byte %d" % (role, at)
         return None
     if body in roles:
@@ -876,6 +993,20 @@ def render(view, eid, links=None):
     p3_report_reference reads them). The text is the same either way."""
     if eid not in view["events"]:
         fatal("render_event: event %d: no such event" % eid)
+    if RENDER_R32 and view.get("epithet_event"):   # P5-11a 6.2: no epithet before the earning event
+        ep, plain, base_name = view["epithet_event"], view["plain6"], view["name"]
+
+        k_e = view["catalogue"][view["events"][eid]["kind"]]["key"]
+
+        def name_at(t, x, form, _e=eid):
+            if t == 6 and form == "name" and ep.get(x, 0) > _e:
+                return plain[x]
+            # P5-11b 5.4: the corruption that earns the epithet is told before the name changes
+            if RENDER_R33 and t == 6 and form == "name" and ep.get(x, 0) == _e and k_e in (
+                    "artifact_corrupted", "bearer_corrupted"):
+                return plain[x]
+            return base_name(t, x, form)
+        view = dict(view, name=name_at)
     ev = view["events"][eid]
     kind = view["catalogue"][ev["kind"]]
     templ = kind["templ"]
@@ -1039,6 +1170,15 @@ def render(view, eid, links=None):
             elif form == "died":   # P5-04a 10 item 5: by the kind's wake; no link
                 t, x = ps[0]
                 out.append(died_phrase(view["monster_kind"](x)["wake"]))
+            elif form == "bare":   # P5-11b 5.4: the figure's name with its regnal number, never the epithet (linked)
+                t, x = ps[0]
+                put_name(view["plain6"][x] if "plain6" in view else view["name"](t, x, "name"), t, x)
+            elif form == "titled":   # P5-08 8.2: the god's name (linked), a space and its title
+                if not ps:   # P5-11 7.6: an empty role renders nothing
+                    continue
+                t, x = ps[0]
+                put_name(view["name"](t, x, "name"), t, x)
+                out.append(" " + view["god_title"](x))
             elif form == "where":
                 # P5-03a 7.1: " in " + the event region as {@region}; empty for a dead kind whose stored name ends
                 # with " of " + R (R the region's name in force at the event's year, a leading "The " as "the ")
@@ -1441,6 +1581,8 @@ class World:
         if self.events and year < self.events[-1]["year"]:
             fatal("history: event %d (%s): year below the previous event's" % (eid, kind_key))
         assert year <= end_year <= self.inp.params["span"] - 1
+        if RENDER_R33 and VALUE_DEFAULTS_033.get(kind_key) == len(values) + 1 == len(k["values"]):
+            values = tuple(values) + (0,)   # P5-11b 6.1: the appended value of an emitter that does not set it
         assert len(values) == len(k["values"]), (kind_key, values, k["values"])
         assert all(1 <= c < eid for c in causes) and list(causes) == sorted(set(causes))
         assert (not k["caused"]) or causes
@@ -2095,12 +2237,67 @@ def view_from_rows(res, regions, races, gods):
         view["region_at"] = region_at_event_fn(names[REGION], res.get("region_name", []))
         rn_rows = res.get("region_name", [])
         view["region_at_year"] = lambda rid, y: region_at_year(names[REGION], rn_rows, rid, y)
+    if RENDER_R30:   # P5-08 8.2, 9: the god's title (column 4 of a schema 14 row), the faction's name (type 7)
+        god_titles = {g[0]: (g[4] if len(g) > 4 else "") for g in gods}
+        view["god_title"] = lambda x: god_titles[x]
+        names[FACTION] = {f[0]: f[1] for f in res.get("faction", [])}
+    if RENDER_R31 and "artifact" in res:   # P5-11 7.6: type 10's name and its form kind
+        names[ARTIFACT] = {a[0]: a[1] for a in res["artifact"]}
+        akind = {k[0]: k for k in res.get("artifact_kind", [])}
+        aform = {a[0]: artifact_kind_form(akind[a[2]][3], a[12]) for a in res["artifact"]}
+        base_name = name
+
+        def name(t, x, form):   # noqa: F811
+            if t == ARTIFACT and form == "kind":
+                return aform[x]
+            return base_name(t, x, form)
+        view["name"] = name
     if RENDER_R27 and "figure" in res:   # P5-06 7.9: display names of type 6, the recorded ruler, {@book}
         names[6] = {f[0]: figure_display_name(f[1], f[16], f[2]) for f in res["figure"]}
         view["ruler_at"] = ruler_at_fn(res.get("relation", []))
         titles = {b[5]: b[1] for b in res.get("book", [])}
         view["book_title"] = lambda e: titles[e]
+        if RENDER_R32:   # P5-11a 6.2: HistoryView::epithet_event and the names without the epithet
+            view["epithet_event"] = epithet_events_of(res, cat, view["ruler_at"])
+            view["plain6"] = {f[0]: figure_display_name(f[1], f[16], "") for f in res["figure"]}
     return view
+
+
+def epithet_events_of(res, cat, ruler_at):
+    """P5-11a 6.2: for a figure with a stored epithet, the smallest id among its corruption events (118 naming it,
+    117 whose recorded ruler at the event it is), else among the 119 naming it; figures without one are absent."""
+    kid = {k["key"]: i for i, k in cat.items()}
+    k117, k118, k119 = kid.get("artifact_corrupted"), kid.get("bearer_corrupted"), kid.get("artifact_cast_out")
+    seqs = {i: {r["role"]: r["seq"] for r in k["roles"]} for i, k in cat.items()}
+    ev_kind = {e[0]: e[3] for e in res["event"]}
+    who = {}
+    for p in res["event_participant"]:
+        who.setdefault(p[0], {})[p[2]] = p[4]
+    cor, cast = {}, {}
+    for e in sorted(ev_kind):
+        k = ev_kind[e]
+        if k == k118:
+            f = who.get(e, {}).get(seqs[k]["figure"])
+            cor.setdefault(f, e)
+        elif k == k117:
+            f = ruler_at(who.get(e, {}).get(seqs[k]["civilization"]), e)
+            if f:
+                cor.setdefault(f, e)
+        elif k == k119:
+            cast.setdefault(who.get(e, {}).get(seqs[k]["figure"]), e)
+    out = {}
+    for f in res["figure"]:
+        if f[2]:
+            x = cor.get(f[0]) or cast.get(f[0])
+            if x:
+                out[f[0]] = x
+    return out
+
+
+def artifact_kind_form(noun, deep):
+    """P5-11 7.6: "a" or "an" (an before a noun starting with a, e, i, o or u), a space and the noun, then " of deep
+    iron" when deep is 1."""
+    return ("an " if noun[:1] in "aeiou" else "a ") + noun + (" of deep iron" if deep == 1 else "")
 
 
 def figure_display_name(name, regnal, epithet):
@@ -4358,7 +4555,7 @@ def cmd_check_world(argv):
         chron = pchr.chronology(dat.chron, p, int(meta["seed"]), pchr.world_region_names(conn))
         for t in pchr.TABLES:
             got, _ = pchr.world_table_hash(conn, t)
-            c.eq("table %s" % t, got, pchr.table_hash(pchr.COLUMNS[t], chron[t]))
+            c.eq("table %s" % t, got, pchr.table_hash(pchr.columns(t), chron[t]))
     if "history" in stages:
         inp = inputs_from_world(conn)
         res = history_stage(dat, inp)

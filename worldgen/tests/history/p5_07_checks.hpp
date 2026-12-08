@@ -66,7 +66,8 @@ inline std::int64_t forge_factor(std::int64_t f, std::int64_t strength, std::int
     return forged ? f * (1000 + strength + depth_permille * D) / 1000 : f;
 }
 // 8.1: telling, a function of ids.
-inline std::int64_t telling_delve(std::int64_t site, std::int64_t depth) { return (site + depth) % 3; }
+// P5-08 12.3 (0.30.0, reading P-R23): (s + 4 x d) mod 9 with d the old depth (the event's depth value is d + 1)
+inline std::int64_t telling_delve(std::int64_t site, std::int64_t depth) { return (site + 4 * (depth - 1)) % 9; }
 inline std::int64_t telling_woken(std::int64_t monster) { return monster % 3; }
 inline std::int64_t telling_sealed(std::int64_t monster) { return (monster + 1) % 3; }
 inline std::int64_t telling_lost(std::int64_t monster, std::int64_t settlement) { return (monster + settlement) % 3; }
@@ -84,7 +85,7 @@ inline std::int64_t aid_permille(std::int64_t aid, std::int64_t join) { return a
 inline std::int64_t aid_strength(std::int64_t P, std::int64_t levy, std::int64_t prowess) {
     return P * levy / 1000 * prowess / 1000;
 }
-inline std::int64_t telling_warren_delved(std::int64_t settlement, std::int64_t depth) { return (settlement + depth) % 3; }
+inline std::int64_t telling_warren_delved(std::int64_t settlement, std::int64_t depth) { return (settlement + 4 * (depth - 1)) % 9; }   // P5-08 12.3
 inline std::int64_t telling_aid(std::int64_t monster, std::int64_t ally) { return (monster + ally) % 3; }
 // 11.1 mine_depth_word, as the spec lists it.
 inline std::string depth_word(std::int64_t d) {
@@ -203,9 +204,8 @@ inline std::vector<std::string> outcome_violations(const Index& x, const Rows& r
         if (pit == x.parts.end()) continue;
         for (const Row* p : pit->second) other = other || (at(*p, 3) == 8 && at(*p, 4) != mid);
     }
-    std::vector<std::int64_t> want{e};
-    want.insert(want.end(), aids.begin(), aids.end());
-    std::sort(want.begin(), want.end());
+    // P5-08 12.4: the outcome cites the waking only; each aid follows it and cites the waking and the outcome
+    const std::vector<std::int64_t> want{e};
     if (outcome == 0 || other || x.cause_list(outcome) != want) {
         out.push_back("3: deep_woken e" + n(e) + " outcome e" + n(outcome));
         return out;
@@ -215,7 +215,8 @@ inline std::vector<std::string> outcome_violations(const Index& x, const Rows& r
         out.push_back("3: deep_woken e" + n(e) + " outcome e" + n(outcome) + " is a " + k);
     }
     for (const std::int64_t a : aids) {
-        if (a <= e || a >= outcome) out.push_back("3: aid e" + n(a) + " not between e" + n(e) + " and its outcome");
+        if (a <= outcome) out.push_back("3: aid e" + n(a) + " not after the outcome e" + n(outcome) + " of e" + n(e));
+        if (x.cause_list(a) != std::vector<std::int64_t>{e, outcome}) out.push_back("3: aid e" + n(a) + " causes");
     }
     if (static_cast<std::int64_t>(aids.size()) > t.aid_max) out.push_back("14: deep_woken e" + n(e) + " has too many aids");
     std::vector<std::int64_t> allies;
@@ -264,7 +265,7 @@ inline std::vector<std::string> violations(const World& w, const Tuning& t) {
     std::map<std::int64_t, std::vector<std::int64_t>> aids_of, per_stl;   // r2
     for (const std::int64_t e : x.events_of("ally_aided_hold")) {
         const std::vector<std::int64_t> cs = x.cause_list(e);
-        aids_of[cs.size() == 1U ? cs[0] : 0].push_back(e);
+        aids_of[cs.size() == 2U ? cs[0] : 0].push_back(e);   // P5-08 12.4: an aid cites its waking and the outcome
     }
     for (const std::int64_t e : x.events_of("warren_delved")) per_stl[at(*x.ev.at(e), 6)].push_back(e);
     // 1
@@ -418,8 +419,7 @@ inline std::vector<std::string> violations(const World& w, const Tuning& t) {
         if (k == 1) {
             std::vector<std::int64_t> want;
             if (woken_of_m.count(mid) != 0U) {
-                want.push_back(woken_of_m[mid]);
-                for (const std::int64_t a : aids_of[woken_of_m[mid]]) want.push_back(a);
+                want.push_back(woken_of_m[mid]);   // P5-08 12.4: the aids come after the outcome, not among its causes
             }
             if (want.empty() || cs != want) out.push_back("5: first hold_lost e" + n(e) + " causes");
         } else {

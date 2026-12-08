@@ -67,7 +67,16 @@ inline const std::vector<std::string>& fixture_names() {
                                                "h16-alliances",   // P5-04 18.1 item 16 (format v7, schema 11)
                                                "h17-figures",     // P5-06 18.1 item 14 (format v8, schema 12)
                                                "h18-v9",          // P5-04a 16 item 12 (format v9, schema 12)
-                                               "h19-v10"};        // P5-07 16 item 11 (format v10, schema 13)
+                                               "h19-v10",         // P5-07 16 item 11 (format v10, schema 13)
+                                               "h20-v11",         // P5-08 16 item 11 (format v11, schema 14)
+                                               "h21-v12",         // P5-11 16 item 10 (format v12, schema 15)
+                                               "h22-v13",         // P5-11a 16 item 7 (format v13, schema 15)
+                                               "h23-v14",         // P5-11b 14 item 6 (format v14, schema 15)
+                                               "h24-v16",         // FA-01 20.2 item 13, at v16 (FA-01a 7.2 item 4, reading T-13)
+                                               "h25-v16",         // FA-01a 7.2 item 4 (format v16, schema 16)
+                                               "h26-v17",         // FA-02 17.2 items 9 and 12 (format v17, schema 17)
+                                               "h27-v19",         // FA-03 18.2 item 12, at v19 (FA-03a 7.2 item 10; h27-v18 stays for the 0.37.0 references)
+                                               "h28-v19"};        // FA-03a 7.2 item 10 (format v19, schema 18)
     return v;
 }
 
@@ -111,6 +120,12 @@ struct Fixture {
     // schema 12 (P5-06 9.1, 9.3; H17): the rows as given, in id order (figure.died -1 is NULL)
     std::vector<db::FigureRow> figures;
     std::vector<db::BookRow> books;
+    std::vector<db::GuildKindRow> guild_kinds;   // schema 18 (FA-03 12.1; H27)
+    std::vector<db::FactionRow> factions;   // schema 14 (P5-08 9; H20): the rows as given, in id order
+    // schema 15 (P5-11 9; H21): the rows as given, in key order (artifact_holding.to_year -1 is NULL)
+    std::vector<db::ArtifactKindRow> artifact_kinds;
+    std::vector<db::ArtifactRow> artifacts;
+    std::vector<db::ArtifactHoldingRow> artifact_holdings;
 };
 
 namespace detail {
@@ -207,7 +222,12 @@ inline Fixture load_fixture(const std::string& name) {
         fx.cultures.push_back({i64(*r->get(0)), str(*r->get(1)), str(*r->get(2)), i64(*r->get(3))});
     }
     for (const toml::array* r : detail::rows(doc, "god")) {
-        fx.gods.push_back({i64(*r->get(0)), str(*r->get(1)), i64(*r->get(2))});
+        if (r->size() >= 6U) {   // schema 14 (P5-08 9; H20): domain, title and race as given
+            fx.gods.push_back({i64(*r->get(0)), str(*r->get(1)), i64(*r->get(2)), i64(*r->get(3)), str(*r->get(4)),
+                               i64(*r->get(5))});
+        } else {   // an older fixture's three columns: a creator (domain 1, race = id)
+            fx.gods.push_back({i64(*r->get(0)), str(*r->get(1)), i64(*r->get(2)), 1, std::string(), i64(*r->get(0))});
+        }
     }
     for (const toml::array* r : detail::rows(doc, "age")) {
         fx.ages.push_back({i64(*r->get(0)), i64(*r->get(1)), i64(*r->get(2)), i64(*r->get(3)), str(*r->get(4))});
@@ -309,6 +329,84 @@ inline Fixture load_fixture(const std::string& name) {
         f.temper = i64(*r->get(17));
         f.skill = i64(*r->get(18));
         fx.figures.push_back(std::move(f));
+    }
+    for (const toml::array* r : detail::rows(doc, "faction")) {   // P5-08 9: -1 is NULL (ended_year)
+        db::FactionRow f;
+        f.id = i64(*r->get(0));
+        f.name = str(*r->get(1));
+        f.kind = i64(*r->get(2));
+        f.civ = i64(*r->get(3));
+        f.god = i64(*r->get(4));
+        f.founder = i64(*r->get(5));
+        f.seat = i64(*r->get(6));
+        f.founded_year = i64(*r->get(7));
+        f.founding_event = i64(*r->get(8));
+        f.ended_year = nullable(*r->get(9));
+        f.ending_event = i64(*r->get(10));
+        f.ending = i64(*r->get(11));
+        f.status = i64(*r->get(12));
+        if (r->size() > 13U) f.subkind = i64(*r->get(13));   // FA-03 12.1 (schema 18)
+        fx.factions.push_back(std::move(f));
+    }
+    for (const toml::array* r : detail::rows(doc, "guild_kind")) {   // FA-03 12.1 (schema 18)
+        db::GuildKindRow k;
+        k.id = i64(*r->get(0));
+        k.key = str(*r->get(1));
+        k.title = str(*r->get(2));
+        k.noun = str(*r->get(3));
+        k.side = i64(*r->get(4));
+        k.hidden = i64(*r->get(5));
+        k.min_kind = i64(*r->get(6));
+        k.work = str(*r->get(7));
+        fx.guild_kinds.push_back(std::move(k));
+    }
+    for (const toml::array* r : detail::rows(doc, "artifact_kind")) {   // P5-11 9
+        db::ArtifactKindRow k;
+        k.id = i64(*r->get(0));
+        k.key = str(*r->get(1));
+        k.title = str(*r->get(2));
+        k.noun = str(*r->get(3));
+        k.artifact_class = i64(*r->get(4));
+        k.battle_permille = i64(*r->get(5));
+        k.hunt_permille = i64(*r->get(6));
+        k.claim_permille = i64(*r->get(7));
+        fx.artifact_kinds.push_back(std::move(k));
+    }
+    for (const toml::array* r : detail::rows(doc, "artifact")) {
+        db::ArtifactRow a;
+        a.id = i64(*r->get(0));
+        a.name = str(*r->get(1));
+        a.kind = i64(*r->get(2));
+        a.civ = i64(*r->get(3));
+        a.maker_kind = i64(*r->get(4));
+        a.maker = i64(*r->get(5));
+        a.god = i64(*r->get(6));
+        a.maker_civ = i64(*r->get(7));
+        a.maker_site = i64(*r->get(8));
+        a.made_year = i64(*r->get(9));
+        a.made_event = i64(*r->get(10));
+        a.occasion_event = i64(*r->get(11));
+        a.deep = i64(*r->get(12));
+        a.status = i64(*r->get(13));
+        fx.artifacts.push_back(std::move(a));
+    }
+    for (const toml::array* r : detail::rows(doc, "artifact_holding")) {   // -1 is NULL (to_year)
+        db::ArtifactHoldingRow h;
+        h.artifact = i64(*r->get(0));
+        h.seq = i64(*r->get(1));
+        h.from_year = i64(*r->get(2));
+        h.to_year = nullable(*r->get(3));
+        h.state = i64(*r->get(4));
+        h.holder_type = i64(*r->get(5));
+        h.holder = i64(*r->get(6));
+        h.region = i64(*r->get(7));
+        h.settlement = i64(*r->get(8));
+        h.site = i64(*r->get(9));
+        h.x = i64(*r->get(10));
+        h.y = i64(*r->get(11));
+        h.event = i64(*r->get(12));
+        h.until_event = i64(*r->get(13));
+        fx.artifact_holdings.push_back(std::move(h));
     }
     for (const toml::array* r : detail::rows(doc, "book")) {
         fx.books.push_back({i64(*r->get(0)), str(*r->get(1)), i64(*r->get(2)), i64(*r->get(3)), i64(*r->get(4)),
@@ -473,6 +571,14 @@ inline Fixture load_fixture(const std::string& name) {
     std::sort(fx.race_rows.begin(), fx.race_rows.end(), by([](const db::RaceRow& r) { return r.id; }));
     std::sort(fx.cultures.begin(), fx.cultures.end(), by([](const db::CultureRow& r) { return r.id; }));
     std::sort(fx.gods.begin(), fx.gods.end(), by([](const db::GodRow& r) { return r.id; }));
+    // A creator's camp is its race's (the reader's check of 9: a hand-made fixture's three-column rows had any camp).
+    for (db::GodRow& g : fx.gods) {
+        for (const db::RaceRow& r : fx.race_rows) {
+            if (r.id == g.id && g.race == g.id) {
+                g.camp = r.camp;
+            }
+        }
+    }
     std::sort(fx.ages.begin(), fx.ages.end(), by([](const db::AgeRow& r) { return r.id; }));
     std::sort(fx.phases.begin(), fx.phases.end(), by([](const db::PhaseRow& r) { return r.id; }));
     std::sort(fx.civilizations.begin(), fx.civilizations.end(), by([](const db::CivilizationRow& r) { return r.id; }));
@@ -537,6 +643,11 @@ inline void stage_history(worldgen::stages::StageContext& ctx) {
     for (const auto& r : f.settlement_races) ctx.write_settlement_race(r);
     for (const auto& r : f.figures) ctx.write_figure(r);   // P5-06 9.1, 9.3
     for (const auto& r : f.books) ctx.write_book(r);
+    for (const auto& r : f.factions) ctx.write_faction(r);   // P5-08 9
+    for (const auto& r : f.artifact_kinds) ctx.write_artifact_kind(r);   // P5-11 9
+    for (const auto& r : f.artifacts) ctx.write_artifact(r);
+    for (const auto& r : f.artifact_holdings) ctx.write_artifact_holding(r);
+    for (const auto& r : f.guild_kinds) ctx.write_guild_kind(r);   // FA-03 12.1
 }
 
 inline const dbtest::TempDir& fixture_dir() {

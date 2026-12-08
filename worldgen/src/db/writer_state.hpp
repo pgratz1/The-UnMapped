@@ -45,6 +45,12 @@ struct HistoryKeys {
     // schema 12 (P5-06)
     std::int64_t figure = 0;
     std::int64_t book = 0;
+    std::int64_t faction = 0;  // schema 14 (P5-08)
+    // schema 15 (P5-11)
+    std::int64_t artifact_kind = 0;
+    std::int64_t artifact = 0;
+    Pair artifact_holding{0, 0};
+    std::int64_t guild_kind = 0;  // schema 18 (FA-03)
 };
 
 struct WriterState {

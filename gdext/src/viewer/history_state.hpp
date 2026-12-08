@@ -105,6 +105,9 @@ public:
     // world does not record, ", ruler unrecorded" (P5-06 12, Timeline::ruler_at),
     // empty when nothing is appended.
     [[nodiscard]] std::string holding_text(std::int64_t region) const;
+    // FA-01 16.4: ", vassal of <overlord name>" when civ has an overlord at Y,
+    // then ", vassals: <n>" when it has n > 0 vassals at Y; empty otherwise.
+    [[nodiscard]] std::string vassal_text(std::int64_t civ) const;
     // The name of region v at Y (Timeline::region_name, P4-01 r3 16.5,
     // P5-12): nullopt without history or for a region the timeline lacks.
     [[nodiscard]] std::optional<std::string> region_name(std::int64_t region) const;
@@ -138,6 +141,10 @@ public:
     std::optional<std::string> build_base(const TerritoryLayers& layers,
                                           std::span<const worldgen::inspect::BiomeColour> biome_table);
     [[nodiscard]] bool has_base() const noexcept { return base_.has_value(); }
+    // The base once built, else nullptr (FA-01 16.4: check V0 renders with it).
+    [[nodiscard]] const worldgen::inspect::TerritoryBase* base() const noexcept {
+        return base_ ? &*base_ : nullptr;
+    }
     [[nodiscard]] std::uint32_t base_width() const noexcept { return base_ ? base_->width() : 0U; }
     [[nodiscard]] std::uint32_t base_height() const noexcept { return base_ ? base_->height() : 0U; }
     // Whether the image drawn last is not the one of Y (never drawn, or the
@@ -163,8 +170,8 @@ public:
     void set_markers_enabled(bool on) noexcept { markers_enabled_ = on; }
     void set_marker_options(const worldgen::inspect::MarkerOptions& options) noexcept { marker_options_ = options; }
     // Recomputes the marker set of Y (empty when disabled or unavailable)
-    // into a scratch set; when it differs from the current one (the three
-    // lists; the year alone is no difference), swaps it in and returns true.
+    // into a scratch set; when it differs from the current one (the lists,
+    // P5-11 with the artifacts; the year alone is no difference), swaps it in and returns true.
     // The time it took is kept for --bench.
     bool update_markers();
     // The current set: the markers of Y, empty when disabled or unavailable.
@@ -185,6 +192,57 @@ public:
     // without a site at that settlement) was sealed by Y.
     [[nodiscard]] std::string warren_text(std::int64_t settlement) const;
 
+    // --- Pantheon and cults (spec P5-08 11.2) ----------------------------------
+    // The hover text of a shrine, temple or sanctum (site kinds 5 to 7):
+    // "<name> (<shrine_word> <god name>), since <year>", "<name> (temple of
+    // <cult name>), since <year>", "<name> (sanctum of the hidden cult <cult
+    // name>), since <year>", and (FA-02 13.4) for a kind 7 site opened by a
+    // cult_uncovered "<name> (refuge of the faithful of <cult name>, driven
+    // from <settlement name>), since <year>"; a temple ended by Y gains ", <ending> in <year>"
+    // (ending 4 lost, 7 abandoned, 8 suppressed). Empty for a site of
+    // another kind or an id the world lacks. The god is the `god` participant
+    // of the shrine's divine_mark, the cult the `faction` participant of the
+    // site's origin event.
+    [[nodiscard]] std::string faith_site_text(std::int64_t site) const;
+    // The text a standing settlement's hover gains at Y: "; <faith_site_text>"
+    // for each shrine and temple of the settlement founded by Y, ascending
+    // site id (a temple ended by Y with its ending and year).
+    [[nodiscard]] std::string settlement_faith_text(std::int64_t settlement) const;
+    // FA-02 13.4: the text a standing settlement's hover gains at Y,
+    // ", hidden cult: <name>[, <name>]" for the followings of
+    // Timeline::hidden_at(settlement, Y) (always shown: the viewer is a map of
+    // the world file, Q-FA-02-4); empty when none.
+    [[nodiscard]] std::string hidden_cult_text(std::int64_t settlement) const;
+    // The name of cult (faction) `id`, "cult <id>" when the world lacks it.
+    [[nodiscard]] std::string cult_name(std::int64_t id) const;
+
+    // --- Guilds (spec FA-03 13.4) ----------------------------------------------
+    // The hover text of a guild house (site kind 8): "<name> (house of <guild
+    // name>), since <year>"; the guild is the one whose Timeline::
+    // guild_house_at(g, Y) is the site, else the `faction` participant of the
+    // site's origin event. Empty for a site of another kind or an id the
+    // world lacks.
+    [[nodiscard]] std::string guild_house_text(std::int64_t site) const;
+    // The text a standing settlement's hover gains at Y: ", guilds: <name>[,
+    // <name>]" for the guilds of Timeline::chapters_at(settlement, Y),
+    // ascending faction id (hidden guilds shown, as hidden cults are; reading
+    // G-R5); empty when none.
+    [[nodiscard]] std::string guilds_text(std::int64_t settlement) const;
+
+    // --- Artifacts (spec P5-11 11.2) -----------------------------------------
+    // The hover text of artifact `id` at Y (11.2 item 2): "<name>, <kind
+    // form> (<state word>[ by <holder name>]), since <year>": " by <monster
+    // name>" for a hoard (state 3), " by <realm name>" and " by <figure
+    // display name>" for the kept and borne states (shown only in the
+    // browser's list), and, a reading, " with <figure display name>" for an
+    // artifact buried with its bearer (state 5: "buried by" would name the
+    // dead as the one who buried it); lost and enshrined name no holder (the
+    // place is the map's). Empty before its making or for an id the world
+    // lacks.
+    [[nodiscard]] std::string artifact_text(std::int64_t id) const;
+    // The name of artifact `id`, "artifact <id>" when the world lacks it.
+    [[nodiscard]] std::string artifact_name(std::int64_t id) const;
+
 private:
     HistoryStatus status_ = HistoryStatus::none;
     std::string error_code_;
@@ -196,6 +254,10 @@ private:
     worldgen::history::YearState state_;
     std::vector<std::int64_t> holders_;
     std::vector<std::int64_t> drawn_holders_;
+    // FA-01 16.4: the overlords at the year (territory_overlords), which also
+    // decide the image (the border between a vassal and its overlord).
+    std::vector<std::int64_t> overlords_;
+    std::vector<std::int64_t> drawn_overlords_;
     bool drawn_valid_ = false;
 
     std::optional<worldgen::inspect::MarkerIndex> markers_;

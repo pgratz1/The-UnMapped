@@ -479,6 +479,7 @@ target_sources(worldgen-tests PRIVATE
 target_sources(worldgen-tests PRIVATE
     history/history_figures_unit_test.cpp
     history/history_figures_property_test.cpp
+    history/history_figures_property_b_test.cpp
     history/history_figures_reader_test.cpp
     history/history_figures_views_test.cpp
     history/history_figures_golden_test.cpp
@@ -497,7 +498,9 @@ target_sources(worldgen-tests PRIVATE
     history/history_alliances_p504a_property_a_test.cpp
     history/history_alliances_p504a_property_b_test.cpp
     history/history_relations_p504a_test.cpp
+    history/history_relations_p504a_b_test.cpp
     history/history_figures_p504a_test.cpp
+    history/history_figures_p504a_b_test.cpp
     history/history_report_v9_test.cpp
 )
 # Mountain depths (spec P5-07 r2, generator 0.29.0, schema 13, report v10; r2: goblin warrens and the allies' aid):
@@ -519,6 +522,146 @@ target_sources(worldgen-tests PRIVATE
     history/history_depths_report_test.cpp
     history/history_depths_golden_test.cpp
     history/history_depths_forced_test.cpp
+)
+# Pantheon, divine interventions and cults (spec P5-08 r1, generator 0.30.0, schema 14, report v11): the spec's
+# arithmetic by hand (history_pantheon_unit_test.cpp, runs before integration), the data of 4 on game/data, the
+# invariants of 13 on pantheon-small and shipped worlds with determinism, I0, resume and the activity levels, the
+# reader checks of 9 on corrupt copies, report v11 and the timeline reads on fixture H20 (h20-v11.toml, written by
+# reference/p5_08_h20_fixture.py), and the golden file golden/p5-08-pantheon.txt (fixture lines now, world lines at
+# integration). Names and the switch are in history/p5_08_api.hpp (UNMAPPED_P508_API at integration: until then the
+# cases that need 0.30.0 return at their start). Slow cases in the suite "pantheon-slow". The reference is
+# reference/p5_08_pantheon_reference.py.
+target_sources(worldgen-tests PRIVATE
+    history/history_pantheon_unit_test.cpp
+    history/history_pantheon_data_test.cpp
+    history/history_pantheon_property_a_test.cpp
+    history/history_pantheon_property_b_test.cpp
+    history/history_pantheon_property_c_test.cpp
+    history/history_pantheon_reader_test.cpp
+    history/history_pantheon_report_test.cpp
+    history/history_pantheon_golden_test.cpp
+)
+# Artifacts (spec P5-11 r1, generator 0.31.0, schema 15, report v12): the spec's arithmetic by hand
+# (history_artifacts_unit_test.cpp, runs before integration), the data of 4 on game/data, the invariants of 13 on
+# artifacts-small and shipped worlds with the timeline reads, determinism, I0 and resume, the reader checks of 9 on
+# corrupt copies, report v12 and the timeline reads on fixture H21 (h21-v12.toml, written by
+# reference/p5_11_h21_fixture.py), and the golden file golden/p5-11-artifacts.txt (fixture lines now, world lines at
+# integration). Names and the switch are in history/p5_11_api.hpp (UNMAPPED_P511_API at integration: until then the
+# cases that need 0.31.0 return at their start). Slow cases in the suite "artifacts-slow". The reference is
+# reference/p5_11_artifacts_reference.py.
+target_sources(worldgen-tests PRIVATE
+    history/history_artifacts_unit_test.cpp
+    history/history_artifacts_data_test.cpp
+    history/history_artifacts_property_a_test.cpp
+    history/history_artifacts_property_b_test.cpp
+    history/history_artifacts_reader_test.cpp
+    history/history_artifacts_report_test.cpp
+    history/history_artifacts_golden_test.cpp
+)
+# Artifact follow-ups (spec P5-11a r1, generator 0.32.0, schema 15, report v13): the spec's arithmetic by hand
+# (history_artifacts_p511a_unit_test.cpp's formula cases run before integration) and the data of 9 and 6.1 on game/data;
+# the invariants of 13 on artifacts-small-a (P5-11 4.6 with 9's three edits) and shipped worlds, the place reads,
+# determinism, I3, I4, resume and the golden file golden/p5-11a-followups.txt; the reader checks of 11 and the gift on
+# corrupt copies; report v13 on fixture H22 (h22-v13.toml, written by reference/p5_11a_h22_fixture.py). Names and the
+# switch are in history/p5_11a_api.hpp (UNMAPPED_P511A_API at integration, and generator 0.32.0: until then the cases
+# that need 0.32.0 return at their start). Slow cases in the suite "artifacts-p511a-slow" (run by slow-artifacts). The
+# reference is reference/p5_11a_followups_reference.py.
+target_sources(worldgen-tests PRIVATE
+    history/history_artifacts_p511a_unit_test.cpp
+    history/history_artifacts_p511a_reader_test.cpp
+    history/history_artifacts_p511a_report_test.cpp
+    history/history_artifacts_p511a_property_a_test.cpp
+    history/history_artifacts_p511a_property_b_test.cpp
+    history/history_artifacts_p511a_property_c_test.cpp
+    history/history_artifacts_p511a_property_d_test.cpp
+)
+# The dark deed (spec P5-11b r1, generator 0.33.0, schema 15, report v14): the spec's arithmetic by hand
+# (history_artifacts_p511b_unit_test.cpp's formula cases run before integration) and the data of 5.1, 5.2, 6.2 and 7 on
+# game/data; the reader checks of 8 on corrupt copies of an artifacts-small world (every deed weight 1000); the
+# invariants of 11 on artifacts-small and shipped worlds, determinism, I5, resume and the golden file
+# golden/p5-11b-dark-deed.txt (recorded at integration); report v14 on fixture H23 (h23-v14.toml, written by
+# reference/p5_11b_h23_fixture.py). Names and the switch are in history/p5_11b_api.hpp (UNMAPPED_P511B_API at
+# integration, and generator 0.33.0: until then the cases that need 0.33.0 return at their start). Slow cases in the
+# suite "artifacts-p511b-slow" (run by slow-artifacts). The reference is reference/p5_11b_dark_deed_reference.py.
+target_sources(worldgen-tests PRIVATE
+    history/history_artifacts_p511b_unit_test.cpp
+    history/history_artifacts_p511b_reader_test.cpp
+    history/history_artifacts_p511b_report_test.cpp
+    history/history_artifacts_p511b_property_a_test.cpp
+    history/history_artifacts_p511b_property_b_test.cpp
+    history/history_artifacts_p511b_property_c_test.cpp
+)
+# Vassalage (spec FA-01 r2, generator 0.34.0, schema 16, report v15): the spec's arithmetic by hand and the golden
+# vectors (history_vassalage_unit_test.cpp, history_vassalage_golden_test.cpp's vector cases run before integration);
+# the data of 13.2 and 13.3; the rules of 3 to 8 on hand-made scenes; the carried items of 9, 10 and 12; the reader
+# checks of 15.2 on corrupt copies of a vassalage-small world; report v15 on fixture H24 (h24-v15.toml, written by
+# reference/fa_01_h24_fixture.py); the invariants of 18 on vassalage-small, vassalage-forced, zero and shipped
+# worlds, I0, determinism and resume. Names, scenes and the switch are in history/fa_01_api.hpp (UNMAPPED_FA01_API at
+# integration with history/fa_01_api_impl.hpp, and generator 0.34.0: until then the cases that need 0.34.0 return at
+# their start). Slow cases in the suite "vassalage-slow" (run by slow-vassalage). The reference is
+# reference/fa_01_vassalage_reference.py; the golden file golden/fa-01-vassalage.txt.
+target_sources(worldgen-tests PRIVATE
+    history/history_vassalage_data_test.cpp
+    history/history_vassalage_unit_test.cpp
+    history/history_vassalage_carried_test.cpp
+    history/history_vassalage_carried_b_test.cpp
+    history/history_vassalage_carried_c_test.cpp
+    history/history_vassalage_carried_d_test.cpp
+    history/history_vassalage_reader_test.cpp
+    history/history_vassalage_report_test.cpp
+    history/history_vassalage_golden_test.cpp
+    history/history_vassalage_property_a_test.cpp
+    history/history_vassalage_property_b_test.cpp
+    history/history_vassalage_property_c_test.cpp
+)
+# Vassalage follow-ups (spec FA-01a r1, generator 0.35.0, schema 16, report v16): data, templates, notes, reader
+# checks V9 (amended) and V14, report v16 on fixtures H24 at v16 and H25 (reference/fa_01a_h25_fixture.py) in the
+# fa01a file; the formula vectors (golden/fa-01a-vassalage.txt, run before integration) and the invariants of 6 with
+# FA-01 18 on vassalage-small and shipped worlds, I0, determinism and resume in the property file. Names and the
+# switch are in history/fa_01a_api.hpp (UNMAPPED_FA01A_API and generator 0.35.0; until then the cases that need
+# 0.35.0 return at their start). Slow cases in the suite "vassalage-fa01a-slow" (run by slow-vassalage-c).
+target_sources(worldgen-tests PRIVATE
+    history/history_vassalage_fa01a_test.cpp
+    history/history_vassalage_fa01a_property_test.cpp
+    history/history_vassalage_fa01a_property_b_test.cpp
+)
+# FA-02 faiths (docs/specs/fa-02-faiths.md r2, 17): data, unit (items 2 to 8, 11, 13), reader (F1 to F10), report (H26),
+# the golden file fa-02-faiths.txt (formula vectors run now) and the property files. Names and the switch are in
+# history/fa_02_api.hpp (UNMAPPED_FA02_API and generator 0.36.0; until then the cases that need 0.36.0 return at their
+# start). Slow cases in the suite "faiths-slow" (run by slow-faiths).
+target_sources(worldgen-tests PRIVATE
+    history/history_faiths_data_test.cpp
+    history/history_faiths_unit_test.cpp
+    history/history_faiths_reader_test.cpp
+    history/history_faiths_report_test.cpp
+    history/history_faiths_golden_test.cpp
+    history/history_faiths_property_a_test.cpp
+    history/history_faiths_property_b_test.cpp
+)
+# FA-03 the six guilds (docs/specs/fa-03-guilds.md r1, 18): data, unit (items 2 to 11), reader (G1 to G12), report
+# (H27, timeline, browser, markers), the golden file fa-03-guilds.txt (formula vectors run now) and the property files
+# in four parts. Names and the switch are in history/fa_03_api.hpp (UNMAPPED_FA03_API and generator 0.37.0; until then
+# the cases that need 0.37.0 return at their start). Slow cases in the suites "guilds-slow" and "guilds-b-slow" (run by slow-guilds and slow-guilds-b).
+target_sources(worldgen-tests PRIVATE
+    history/history_guilds_data_test.cpp
+    history/history_guilds_unit_test.cpp
+    history/history_guilds_reader_test.cpp
+    history/history_guilds_report_test.cpp
+    history/history_guilds_golden_test.cpp
+    history/history_guilds_property_a_test.cpp
+    history/history_guilds_property_b_test.cpp
+    history/history_guilds_property_c_test.cpp
+    history/history_guilds_property_d_test.cpp
+)
+# FA-03a guild follow-ups (docs/specs/fa-03a-guild-followups.md r1, 7): data, templates, reader (G10, G11, G13), report
+# (H28) and the golden file fa-03a-guilds.txt (formula vectors run now) in one file; the property file in two parts by
+# seed range (a: guilds-small, guilds-forced, the neutral and resume cases; b: shipped, threads, I0). Names and the
+# switch are in history/fa_03a_api.hpp (UNMAPPED_FA03A_API and generator 0.38.0; until then the cases that need 0.38.0
+# return at their start). Slow cases in the suite "guilds-fa03a-slow" (run by slow-guilds-fa03a).
+target_sources(worldgen-tests PRIVATE
+    history/history_guilds_fa03a_test.cpp
+    history/history_guilds_fa03a_property_test.cpp
+    history/history_guilds_fa03a_property_b_test.cpp
 )
 # Conflict balance (spec P3-09, generator 0.18.0; P3-06 r9 20, P3-05 r8 21,
 # P3-01 r9 3.2, P3-07 r8 21): the 0.18.0 data and kinds 32 and 33, the [stats]
@@ -667,14 +810,20 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD markers 30 "*markers_*"
     SHARD browser 30 "*browser_*"
     SHARD relations-golden 100 "*history_relations_golden_test.cpp"
-    SHARD relations-p504a 100 "*history_relations_p504a_test.cpp"
+    SHARD relations-p504a-a 50 "*history_relations_p504a_test.cpp"
+    SHARD relations-p504a-b 50 "*history_relations_p504a_b_test.cpp"
     SHARD relations 70 "*history_relations_p503a_test.cpp,*history_relations_partb_test.cpp,*history_relations_reader_test.cpp,*history_relations_reads_test.cpp,*history_relations_ledger_test.cpp,*history_relations_data_test.cpp,*history_relations_unit_test.cpp,*history_relations_seams_test.cpp,*history_relations_report_test.cpp"
     SHARD alliances-p504a-a 70 "*history_alliances_p504a_property_a_test.cpp"
     SHARD alliances-p504a-b 60 "*history_alliances_p504a_property_b_test.cpp"
     SHARD alliances-property 120 "*history_alliances_property_test.cpp"
     SHARD alliances 35 "*history_alliances_catalogue_test.cpp,*history_alliances_data_test.cpp,*history_alliances_golden_test.cpp,*history_alliances_h16_test.cpp,*history_alliances_p504a_data_test.cpp,*history_alliances_p504a_unit_test.cpp"
-    SHARD figures-property 185 "*history_figures_property_test.cpp"
-    SHARD figures-p504a 175 "*history_figures_p504a_test.cpp"
+    SHARD figures-property-a 90 "*history_figures_property_test.cpp"
+    SHARD figures-property-b 95 "*history_figures_property_b_test.cpp"
+    SHARD figures-p504a-a 90 "*history_figures_p504a_test.cpp"
+    SHARD figures-p504a-b 85 "*history_figures_p504a_b_test.cpp"
+    SHARD engineer-a 30 "*p5_03_engineer_test.cpp,*data_history_kinds_test.cpp"
+    SHARD engineer-b 25 "*p3_07_engineer_test.cpp,*p4_05_engineer_test.cpp"
+    SHARD engineer-c 25 "*p5_02_engineer_test.cpp,*conflict_engineer_test.cpp"
     SHARD figures 50 "*history_figures_golden_test.cpp,*history_figures_h17_test.cpp,*history_figures_reader_test.cpp,*history_figures_unit_test.cpp,*history_figures_views_test.cpp"
     SHARD depths-property-a 80 "*history_depths_property_a_test.cpp"
     SHARD depths-property-b 80 "*history_depths_property_b_test.cpp"
@@ -682,6 +831,51 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD depths-property-d 80 "*history_depths_property_d_test.cpp"
     SHARD depths-golden 70 "*history_depths_golden_test.cpp"
     SHARD depths 20 "*history_depths_data_test.cpp,*history_depths_forced_test.cpp,*history_depths_reader_test.cpp,*history_depths_report_test.cpp,*history_depths_unit_test.cpp"
+    SHARD pantheon-property-a 80 "*history_pantheon_property_a_test.cpp"
+    SHARD pantheon-property-b 80 "*history_pantheon_property_b_test.cpp"
+    SHARD pantheon-property-c 80 "*history_pantheon_property_c_test.cpp"
+    SHARD pantheon 40 "*history_pantheon_data_test.cpp,*history_pantheon_golden_test.cpp,*history_pantheon_reader_test.cpp,*history_pantheon_report_test.cpp,*history_pantheon_unit_test.cpp"
+    SHARD artifacts-property-a 80 "*history_artifacts_property_a_test.cpp"
+    SHARD artifacts-property-b 80 "*history_artifacts_property_b_test.cpp"
+    SHARD artifacts 40 "*history_artifacts_data_test.cpp,*history_artifacts_report_test.cpp,*history_artifacts_unit_test.cpp"
+    SHARD artifacts-reader 40 "*history_artifacts_reader_test.cpp"
+    SHARD artifacts-golden 40 "*history_artifacts_golden_test.cpp"
+    SHARD artifacts-p511a 40 "*history_artifacts_p511a_unit_test.cpp,*history_artifacts_p511a_report_test.cpp"
+    SHARD artifacts-p511a-property-a 80 "*history_artifacts_p511a_property_a_test.cpp,*history_artifacts_p511a_reader_test.cpp"
+    SHARD artifacts-p511a-property-b 80 "*history_artifacts_p511a_property_b_test.cpp"
+    SHARD artifacts-p511a-property-c 50 "*history_artifacts_p511a_property_c_test.cpp"
+    SHARD artifacts-p511a-property-d 70 "*history_artifacts_p511a_property_d_test.cpp"
+    SHARD artifacts-p511b 40 "*history_artifacts_p511b_unit_test.cpp,*history_artifacts_p511b_report_test.cpp"
+    SHARD artifacts-p511b-reader 60 "*history_artifacts_p511b_reader_test.cpp"
+    SHARD artifacts-p511b-property-a 80 "*history_artifacts_p511b_property_a_test.cpp"
+    SHARD artifacts-p511b-property-b 80 "*history_artifacts_p511b_property_b_test.cpp"
+    SHARD artifacts-p511b-property-c 80 "*history_artifacts_p511b_property_c_test.cpp"
+    SHARD vassalage 60 "*history_vassalage_data_test.cpp,*history_vassalage_unit_test.cpp,*history_vassalage_carried_test.cpp"
+    SHARD vassalage-carried-b 60 "*history_vassalage_carried_b_test.cpp"
+    SHARD vassalage-carried-c 60 "*history_vassalage_carried_c_test.cpp"
+    SHARD vassalage-carried-d 60 "*history_vassalage_carried_d_test.cpp"
+    SHARD vassalage-reader 60 "*history_vassalage_reader_test.cpp,*history_vassalage_report_test.cpp"
+    SHARD vassalage-golden 40 "*history_vassalage_golden_test.cpp"
+    SHARD vassalage-property-a 80 "*history_vassalage_property_a_test.cpp"
+    SHARD vassalage-property-b 70 "*history_vassalage_property_b_test.cpp"
+    SHARD vassalage-property-c 70 "*history_vassalage_property_c_test.cpp"
+    SHARD vassalage-fa01a 60 "*history_vassalage_fa01a_test.cpp"
+    SHARD vassalage-fa01a-property 80 "*history_vassalage_fa01a_property_test.cpp"
+    SHARD vassalage-fa01a-property-b 80 "*history_vassalage_fa01a_property_b_test.cpp"
+    SHARD faiths 60 "*history_faiths_data_test.cpp,*history_faiths_unit_test.cpp,*history_faiths_reader_test.cpp,*history_faiths_report_test.cpp"
+    SHARD faiths-golden 40 "*history_faiths_golden_test.cpp"
+    SHARD faiths-property-a 80 "*history_faiths_property_a_test.cpp"
+    SHARD faiths-property-b 80 "*history_faiths_property_b_test.cpp"
+    SHARD guilds 60 "*history_guilds_data_test.cpp,*history_guilds_reader_test.cpp,*history_guilds_report_test.cpp"
+    SHARD guilds-unit 60 "*history_guilds_unit_test.cpp"
+    SHARD guilds-golden 10 "*history_guilds_golden_test.cpp"
+    SHARD guilds-property-a 60 "*history_guilds_property_a_test.cpp"
+    SHARD guilds-property-b 60 "*history_guilds_property_b_test.cpp"
+    SHARD guilds-property-c 60 "*history_guilds_property_c_test.cpp"
+    SHARD guilds-property-d 60 "*history_guilds_property_d_test.cpp"
+    SHARD guilds-fa03a 60 "*history_guilds_fa03a_test.cpp"
+    SHARD guilds-fa03a-property-a 80 "*history_guilds_fa03a_property_test.cpp"
+    SHARD guilds-fa03a-property-b 80 "*history_guilds_fa03a_property_b_test.cpp"
     REST other 13
     # The *-slow suites (label slow; ctest --preset <p>-slow). Costs: seconds
     # per file group under linux-gcc-release, measured 2026-11-21 at 0.18.0
@@ -701,9 +895,19 @@ unmapped_add_doctest_shards(worldgen-tests
     SLOW slow-monsters 600 "*-slow" "*history_monsters_*"
     SLOW slow-markers 1250 "*-slow" "*markers_*"
     SLOW slow-browser 300 "*-slow" "*browser_*"
-    SLOW slow-relations 300 "*-slow" "*history_relations_*"
+    SLOW slow-relations 300 "relations-slow" "*history_relations_*"
+    SLOW slow-relations-b 250 "relations-b-slow" "*history_relations_*"
     SLOW slow-alliances 300 "*-slow" "*history_alliances_*"
     SLOW slow-figures 300 "*-slow" "*history_figures_*"
     SLOW slow-depths 600 "*-slow" "*depths_*"
+    SLOW slow-pantheon 600 "*-slow" "*pantheon_*"
+    SLOW slow-artifacts 600 "*-slow" "*history_artifacts_*"
+    SLOW slow-vassalage 600 "vassalage-slow" "*history_vassalage_*"
+    SLOW slow-vassalage-c 600 "vassalage-fa01a-slow" "*history_vassalage_*"
+    SLOW slow-vassalage-b 500 "vassalage-b-slow" "*history_vassalage_*"
+    SLOW slow-faiths 600 "*-slow" "*history_faiths_*"
+    SLOW slow-guilds 500 "guilds-slow" "*history_guilds_*"
+    SLOW slow-guilds-b 450 "guilds-b-slow" "*history_guilds_*"
+    SLOW slow-guilds-fa03a 600 "guilds-fa03a-slow" "*history_guilds_fa03a_*"
     SLOW_REST slow-other 10 "*-slow"
 )

@@ -1,0 +1,116 @@
+# FA-01a 7.2 item 4: lines the v16 report of H25 (h25-v16.toml) must contain, `<level> <line>`, and the
+# pinned events of 4.1 (`pinned e<id> ...`); written by worldgen/tests/reference/fa_01a_h25_fixture.py
+# from fa_01_vassalage_reference.py and p3_report_reference.py (v16) on the fixture (never C++ output).
+full # worldgen history v19
+full [vassalage]
+full vassalage: 5 submitted (2 after a war, 3 under threat), 1 standing at E; ended: 1 won in war, 1 by a truce, 0 at the overlord's fall, 0 by the overlord's submission, 0 by weakness, 2 released, 0 let go, 0 absorbed, 0 with the vassal's end
+full   c9 The Shuugh Horde under c3 The Slatch Horde: 6010-6530, under threat, e1907; tribute 1 times, 1 people; joined 0, refused 3; rebelled e1933 (lost), e1939; won e1943
+full   c5 The Kingdom of Edod under c2 The Kark Horde: 6020-6100, under threat, e1910; tribute 1 times, 2 people; joined 1, refused 0; released e1919
+full   c5 The Kingdom of Edod under c3 The Slatch Horde: 6130-6260, after a war, e1926; joined 0, refused 1; released e1931
+full   c9 The Shuugh Horde under c2 The Kark Horde: 6600-6670, under threat, e1946; rebelled e1947; truce e1951
+full   c5 The Kingdom of Edod under c2 The Kark Horde: 6810-E, after a war, e1955; tribute 1 times, 40 people
+full calls: 1 joined (0 in defence, 1 in attack), 4 refused (2 excused); overlords came 0
+full rebellions: 3; won 1, truce 1, lost 1, open at E 0
+full   vassals: 3; at the end: c5 The Kingdom of Edod
+full     c5 The Kingdom of Edod: 6020-6100, released
+full     c9 The Shuugh Horde: 6600-6670, truce
+full     c5 The Kingdom of Edod: 6810-E, standing
+full   vassals: 2
+full     c9 The Shuugh Horde: 6010-6530, won
+full     c5 The Kingdom of Edod: 6130-6260, released
+full   overlord: c2 The Kark Horde 6020-6100
+full   overlord: c3 The Slatch Horde 6130-6260
+full   overlord: c2 The Kark Horde 6810-E
+full   overlord: c3 The Slatch Horde 6010-6530
+full   overlord: c2 The Kark Horde 6600-6670
+summary # worldgen history v19
+summary [vassalage]
+summary vassalage: 5 submitted (2 after a war, 3 under threat), 1 standing at E; ended: 1 won in war, 1 by a truce, 0 at the overlord's fall, 0 by the overlord's submission, 0 by weakness, 2 released, 0 let go, 0 absorbed, 0 with the vassal's end
+summary   c9 The Shuugh Horde under c3 The Slatch Horde: 6010-6530, under threat, e1907; tribute 1 times, 1 people; joined 0, refused 3; rebelled e1933 (lost), e1939; won e1943
+summary   c9 The Shuugh Horde under c2 The Kark Horde: 6600-6670, under threat, e1946; rebelled e1947; truce e1951
+summary   c5 The Kingdom of Edod under c2 The Kark Horde: 6810-E, after a war, e1955; tribute 1 times, 40 people
+summary calls: 1 joined (0 in defence, 1 in attack), 4 refused (2 excused); overlords came 0
+summary rebellions: 3; won 1, truce 1, lost 1, open at E 0
+summary   vassals: 3; at the end: c5 The Kingdom of Edod
+summary   vassals: 2
+summary   overlord: c2 The Kark Horde 6020-6100
+summary   overlord: c3 The Slatch Horde 6130-6260
+summary   overlord: c2 The Kark Horde 6810-E
+summary   overlord: c3 The Slatch Horde 6010-6530
+summary   overlord: c2 The Kark Horde 6600-6670
+full vassal_submissions = 5
+full vassal_submissions_war = 2
+full vassal_submissions_threat = 3
+full vassal_bonds_at_end = 1
+full vassal_tribute_events = 3
+full vassal_tribute_people = 43
+full vassal_forfeits = 2
+full vassal_calls_joined = 1
+full vassal_calls_refused = 4
+full vassal_calls_excused = 2
+full overlords_defended = 0
+full rebellions = 3
+full rebellions_won = 1
+full rebellions_truce = 1
+full rebellions_lost = 1
+full vassals_freed_fall = 0
+full vassals_freed_submission = 0
+full vassals_freed_weak = 0
+full vassals_released = 2
+full vassals_let_go = 0
+full vassals_absorbed = 0
+full settlements_ceded_submission = 1
+full settlements_ceded_defiance = 1
+full wars_ended_in_submission_permille = 133
+full blights_by_strength = 0/0/0
+full rebellion_motives = 0/0/0/1/0/0/1/1
+full refusal_motives = 0/0/2/0/1/1
+full vassal_summary_pinned = 6
+full 6010 e1907 vassal_submitted/60: Fearing war, the Shuugh Horde under Azul bowed to the Slatch Horde under Grark and became its vassal. (The claim of the Slatch Horde to Synthetic c, laid in 6005, was not contested.) {@rg2 vassal=c9 overlord=c3 how=1 telling=0} [causes e1906]
+full 6010 e1908 settlements_ceded/55: In bowing, the Shuugh Horde gave up Beesnox in Synthetic f to the Slatch Horde. {@rg5 from=c9 to=c3 settlement=s10} [causes e1907]
+full 6020 e1910 vassal_submitted/60: Fearing war, the Kingdom of Edod under Cusdeas swore fealty to the Kark Horde under Beekruz and became its vassal. (The claim of the Kark Horde to Reamcarstead in Synthetic bg, laid the same year, was not contested.) {@rg16 vassal=c5 overlord=c2 how=1 telling=1} [causes e1909]
+full 6060 e1911 vassal_tribute/10: The Shuugh Horde paid tribute to the Slatch Horde in one soul. {payer=c9 payee=c3 people=1 periods=1 forfeit=0 telling=0} [causes e1907]
+full 6070 e1912 vassal_tribute/10: The Kingdom of Edod sent its due to the Kark Horde in two souls. {payer=c5 payee=c2 people=2 periods=1 forfeit=0 telling=1} [causes e1910]
+full 6080 e1915 vassal_joined_war/30: The Kingdom of Edod under Cusdeas marched at the call of its overlord the Kark Horde against the Slatch Horde. {vassal=c5 overlord=c2 enemy=c3 side=1 telling=0} [causes e1910, e1914]
+full 6080 e1916 vassal_refused/35: Still bitter at its submission, the Shuugh Horde under Azul would not answer the summons of the Slatch Horde against the Kark Horde, and paid a forfeit for it. {vassal=c9 overlord=c3 enemy=c2 motive=5 counted=1} [causes e1907, e1914]
+full 6080 e1917 vassal_tribute/10: The Shuugh Horde paid tribute to the Slatch Horde in three souls, a forfeit for its refusal. {payer=c9 payee=c3 people=3 periods=0 forfeit=1 telling=0} [causes e1916]
+full 6090 e1918 truce/50: The Kark Horde and the Slatch Horde made peace after 10 years of war, neither the victor. {parties=c2 parties=c3 years=10} [causes e1914]
+full 6100 e1919 vassal_freed/55: The Kingdom of Edod under Cusdeas was released from its oath by the Kark Horde, in reward for its service. {vassal=c5 overlord=c2 how=5 telling=0} [causes e1910, e1915]
+full 6120 e1922 vassal_refused/35: Grown cold toward its overlord, the Shuugh Horde under Azul would not answer the summons of the Slatch Horde against the Kingdom of Edod, and paid a forfeit for it. {vassal=c9 overlord=c3 enemy=c5 motive=4 counted=1} [causes e1907, e1921]
+full 6120 e1923 vassal_tribute/10: The Shuugh Horde paid tribute to the Slatch Horde in two souls, a forfeit for its refusal. {payer=c9 payee=c3 people=2 periods=0 forfeit=1 telling=0} [causes e1922]
+full 6120 e1924 settlements_ceded/55: For refusing the summons, the Shuugh Horde gave up Gnaz-Kax Pit in Synthetic f to the Slatch Horde. {@rg5 from=c9 to=c3 settlement=s9} [causes e1922]
+full 6130 e1925 peace/60: The Kingdom of Edod sued the Slatch Horde for peace after 10 years of war. {winner=c3 loser=c5 years=10} [causes e1921]
+full 6130 e1926 vassal_submitted/60: After its defeat, the Kingdom of Edod under Cusdeas bent the knee to the Slatch Horde under Grark and became its vassal. {@rg16 vassal=c5 overlord=c3 how=0 telling=2} [causes e1925]
+full 6250 e1929 vassal_refused/35: With a war of its own to fight, the Shuugh Horde under Azul would not answer the summons of the Slatch Horde against the Kark Horde. {vassal=c9 overlord=c3 enemy=c2 motive=2 counted=0} [causes e1907, e1928]
+full 6250 e1930 vassal_refused/35: With a war of its own to fight, the Kingdom of Edod under Cusdeas would not answer the summons of the Slatch Horde against the Kark Horde. {vassal=c5 overlord=c3 enemy=c2 motive=2 counted=0} [causes e1926, e1928]
+full 6260 e1931 vassal_freed/55: The Kingdom of Edod under Cusdeas was released from its oath by the Slatch Horde, which had wars enough of its own. {vassal=c5 overlord=c3 how=5 telling=1} [causes e1926, e1928]
+full 6280 e1932 truce/50: The Kark Horde and the Slatch Horde made peace after 30 years of war, neither the victor. {parties=c2 parties=c3 years=30} [causes e1928]
+full 6300 e1933 vassal_rebelled/70: Long defiant of its overlord's summons, the Shuugh Horde under Azul rose against the Slatch Horde. {@rg2 rebel=c9 overlord=c3 motive=7 telling=0} [causes e1907, e1922]
+full 6320 e1936 peace/60: The Shuugh Horde sued the Slatch Horde for peace after 20 years of war. (The rebellion was crushed; the Shuugh Horde remained a vassal of the Slatch Horde.) {winner=c3 loser=c9 years=20} [causes e1935]
+full 6520 e1939 vassal_rebelled/70: Abandoned in its hour of need, the Shuugh Horde under Azul threw off the yoke of the Slatch Horde. (No help had come from the Slatch Horde when the Kark Horde made war on the Shuugh Horde in 6500.) {@rg2 rebel=c9 overlord=c3 motive=6 telling=1} [causes e1907, e1938]
+full 6530 e1942 peace/60: The Slatch Horde sued the Shuugh Horde for peace after 10 years of war. {winner=c9 loser=c3 years=10} [causes e1941]
+full 6530 e1943 vassal_freed/55: The Shuugh Horde under Azul won its freedom from the Slatch Horde. {vassal=c9 overlord=c3 how=0 telling=2} [causes e1942]
+full 6540 e1944 truce/50: The Kark Horde and the Shuugh Horde made peace after 40 years of war, neither the victor. {parties=c2 parties=c9 years=40} [causes e1938]
+full 6600 e1946 vassal_submitted/60: Fearing war, the Shuugh Horde under Azul bowed to the Kark Horde under Beekruz and became its vassal. (The claim of the Kark Horde to Synthetic c, laid the same year, was not contested.) {@rg2 vassal=c9 overlord=c2 how=1 telling=0} [causes e1945]
+full 6660 e1947 vassal_rebelled/70: Bearing an old hatred, the Shuugh Horde under Azul renounced its oath to the Kark Horde. {@rg2 rebel=c9 overlord=c2 motive=3 telling=2} [causes e1395, e1946]
+full 6670 e1950 truce/50: The Kark Horde and the Shuugh Horde made peace after 10 years of war, neither the victor. {parties=c2 parties=c9 years=10} [causes e1949]
+full 6670 e1951 vassal_freed/55: The Shuugh Horde under Azul fought to a standstill and went free of the Kark Horde. {vassal=c9 overlord=c2 how=1 telling=0} [causes e1950]
+full 6810 e1954 peace/60: The Kingdom of Edod sued the Kark Horde for peace after 10 years of war. {winner=c2 loser=c5 years=10} [causes e1953]
+full 6810 e1955 vassal_submitted/60: After its defeat, the Kingdom of Edod under Cusdeas swore fealty to the Kark Horde under Beekruz and became its vassal. {@rg16 vassal=c5 overlord=c2 how=0 telling=1} [causes e1954]
+full 6900 e1956 vassal_tribute/10: The Kingdom of Edod sent its due to the Kark Horde in 40 souls. {payer=c5 payee=c2 people=40 periods=1 forfeit=0 telling=1} [causes e1955]
+full     6020 e1910 vassal_submitted: Fearing war, the Kingdom of Edod under Cusdeas swore fealty to the Kark Horde under Beekruz and became its vassal. (The claim of the Kark Horde to Reamcarstead in Synthetic bg, laid the same year, was not contested.)
+full     6020 e1910 vassal_submitted: Fearing war, the Kingdom of Edod under Cusdeas swore fealty to the Kark Horde under Beekruz and became its vassal. (The claim of the Kark Horde to Reamcarstead in Synthetic bg, laid the same year, was not contested.)
+full     6130 e1926 vassal_submitted: After its defeat, the Kingdom of Edod under Cusdeas bent the knee to the Slatch Horde under Grark and became its vassal.
+full     6300 e1933 vassal_rebelled: Long defiant of its overlord's summons, the Shuugh Horde under Azul rose against the Slatch Horde.
+full     6520 e1939 vassal_rebelled: Abandoned in its hour of need, the Shuugh Horde under Azul threw off the yoke of the Slatch Horde. (No help had come from the Slatch Horde when the Kark Horde made war on the Shuugh Horde in 6500.)
+summary 6010 e1907 vassal_submitted/60: Fearing war, the Shuugh Horde under Azul bowed to the Slatch Horde under Grark and became its vassal. (The claim of the Slatch Horde to Synthetic c, laid in 6005, was not contested.) {@rg2 vassal=c9 overlord=c3 how=1 telling=0} [causes e1906]
+summary 6010 e1908 settlements_ceded/55: In bowing, the Shuugh Horde gave up Beesnox in Synthetic f to the Slatch Horde. {@rg5 from=c9 to=c3 settlement=s10} [causes e1907]
+summary 6130 e1926 vassal_submitted/60: After its defeat, the Kingdom of Edod under Cusdeas bent the knee to the Slatch Horde under Grark and became its vassal. {@rg16 vassal=c5 overlord=c3 how=0 telling=2} [causes e1925]
+summary 6260 e1931 vassal_freed/55: The Kingdom of Edod under Cusdeas was released from its oath by the Slatch Horde, which had wars enough of its own. {vassal=c5 overlord=c3 how=5 telling=1} [causes e1926, e1928]
+summary 6300 e1933 vassal_rebelled/70: Long defiant of its overlord's summons, the Shuugh Horde under Azul rose against the Slatch Horde. {@rg2 rebel=c9 overlord=c3 motive=7 telling=0} [causes e1907, e1922]
+summary 6320 e1936 peace/60: The Shuugh Horde sued the Slatch Horde for peace after 20 years of war. (The rebellion was crushed; the Shuugh Horde remained a vassal of the Slatch Horde.) {winner=c3 loser=c9 years=20} [causes e1935]
+summary 6520 e1939 vassal_rebelled/70: Abandoned in its hour of need, the Shuugh Horde under Azul threw off the yoke of the Slatch Horde. (No help had come from the Slatch Horde when the Kark Horde made war on the Shuugh Horde in 6500.) {@rg2 rebel=c9 overlord=c3 motive=6 telling=1} [causes e1907, e1938]
+summary 6530 e1942 peace/60: The Slatch Horde sued the Shuugh Horde for peace after 10 years of war. {winner=c9 loser=c3 years=10} [causes e1941]
+summary 6530 e1943 vassal_freed/55: The Shuugh Horde under Azul won its freedom from the Slatch Horde. {vassal=c9 overlord=c3 how=0 telling=2} [causes e1942]
+summary     6300 e1933 vassal_rebelled: Long defiant of its overlord's summons, the Shuugh Horde under Azul rose against the Slatch Horde.
+pinned e1907 e1926 e1931 e1933 e1939 e1943

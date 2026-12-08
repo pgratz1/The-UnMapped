@@ -291,6 +291,8 @@ class Monsters:
             live_w = [m for m in live if self.kind(m["kind"])["wake"] != "deep"]
         else:
             live_w = live
+        if getattr(self.w, "pantheon", None) is not None:   # P5-08 7.3: a sent monster stands outside L_world
+            live_w = [m for m in live_w if self.w.events[m["born_event"] - 1]["key"] != "divine_monster"]
         return (len(live_w) < self.L_world() and sum(1 for m in live if m["kind"] == k) < kd["max_alive"]
                 and not self.open_lair_in(rid))
 
@@ -830,14 +832,17 @@ class Monsters:
                     if u["owner_civ"] == c and u["status"] in (1, 2) and w.visible(u)
                     and u["region"] in hops and hops[u["region"]] <= t["hunt_hops"])
             hero = self.hero_of(c)   # P5-06 7.7: (figure, hunt_permille, might_permille); (0, 0, 0) none
-            S = H * self.prowess(civ["race"]) // 1000 * (1000 + hero[2]) // 1000
+            av = getattr(w, "artifacts", None)   # P5-11 7.2: the hero's borne hunt and the hoard's motive
+            hp = av.hunt_permille(hero[0]) if av is not None and hero[0] else 0
+            mot = av.hoard_motive_permille(m["id"], c) if av is not None else 0
+            S = H * self.prowess(civ["race"]) // 1000 * (1000 + hero[2] + hp) // 1000
             if S == 0:
                 continue
             p_h = t["hunt_permille"]
             if p503():   # P5-03 9.3 (reading H1: R_c counts the raids with Y - year <= hunt_memory_years)
                 R = sum(1 for yr in m["raid_years"].get(c, []) if Y - yr <= t["hunt_memory_years"])
-                p_h = min(t["hunt_max_permille"] + hero[1], t["hunt_permille"] + (max(1, R) - 1) *
-                          t["hunt_raid_permille"] + hero[1])
+                p_h = min(t["hunt_max_permille"] + hero[1] + mot, t["hunt_permille"] + (max(1, R) - 1) *
+                          t["hunt_raid_permille"] + hero[1] + mot)
             elif hero[0]:
                 p_h = p_h + hero[1]
             if not chance_pm(w.draw("hist.monsters.hunt", m["id"], c, 0), p_h):
@@ -874,6 +879,27 @@ class Monsters:
                 self.heroes_slain_now.add(hero[0])
                 self.log.append((Y, "hero slain", m["id"], c, hero[0]))
                 return
+
+    def huntable_by(self, c):
+        """P5-08 6.3 (lead ruling PN5): some awake monster (a sealed one is asleep) remembers a raid on c within
+        hunt_memory_years and floor(levy x prowess / 1000) > 0, with c alive and visible (the test of hunts())."""
+        w, t = self.w, self.t
+        Y = w.year
+        if not 1 <= c <= len(w.civs):
+            return False
+        civ = w.civ(c)
+        if civ["ended_year"] is not None or not w.visible(civ):
+            return False
+        for m in self.monsters:
+            if m["status"] != AWAKE or c not in m["raids"] or Y - m["raids"][c][0] > t["hunt_memory_years"]:
+                continue
+            hops = self.geo.hops(self.lair_region(m))
+            H = sum(u["population"] * t["hunt_levy_permille"] // 1000 for u in w.settlements
+                    if u["owner_civ"] == c and u["status"] in (1, 2) and w.visible(u)
+                    and u["region"] in hops and hops[u["region"]] <= t["hunt_hops"])
+            if H * self.prowess(civ["race"]) // 1000 > 0:
+                return True
+        return False
 
     def prowess(self, race):
         return self.w.pd.race[race]["prowess"]
@@ -1222,6 +1248,11 @@ def invariant_violations(res, kinds, tuning, E, borders, R=None, quiet_max=3, qu
     # rule and their monsters outside the world cap (6.4 "Caps"); a deep monster's first event is its deep_woken
     deep = {k for k, (_key, kd) in enumerate(kinds, 1) if kd["wake"] == "deep"}
     mkinds = MONSTER_EVENT_KINDS + (DEEP_EVENT_KINDS if "hold_lost" in x.kid else ())
+    # P5-08 13 item 14: a monster sent by a god (divine_monster, kind 103) is born of that event, awake, outside the
+    # world cap; its divine_monster is its appearance and the waking its raids cite
+    div = ("divine_monster",) if "divine_monster" in x.kid else ()
+    mkinds = mkinds + div
+    sent = {x.role(e[0], "monster")[0] for e in x.events_of(*div)} if div else set()
     R = R if R is not None else len(res.get("region", [])) or len({b for bb in borders for b in bb[:2]})
     Lw = max(1, R * tuning["living_permille"] // 1000)
     # 1
@@ -1244,7 +1275,7 @@ def invariant_violations(res, kinds, tuning, E, borders, R=None, quiet_max=3, qu
         if len(regs) != len(set(regs)):
             out.append("3: two open lairs in one region at e%d" % e)
         alive = [m for m in x.monsters if m[5] <= e and (m[7] == 0 or e < m[7])]
-        if sum(1 for m in alive if m[2] not in deep) > Lw:
+        if sum(1 for m in alive if m[2] not in deep and m[0] not in sent) > Lw:
             out.append("3: %d living monsters at e%d above %d" % (len(alive), e, Lw))
         for k, (_key, kd) in enumerate(kinds, 1):
             if sum(1 for m in alive if m[2] == k) > kd["max_alive"]:
@@ -1256,7 +1287,7 @@ def invariant_violations(res, kinds, tuning, E, borders, R=None, quiet_max=3, qu
             by_m.setdefault(mid, []).append(e)
     for m in x.monsters:
         evs = by_m.get(m[0], [])
-        app = [e for e in evs if x.key[e[3]] in ("monster_appeared", "undead_rose", "deep_woken")]
+        app = [e for e in evs if x.key[e[3]] in ("monster_appeared", "undead_rose", "deep_woken") + div]
         if m[2] in deep and evs and x.key[evs[0][3]] != "deep_woken":
             out.append("4: deep monster %d first event e%d is not its deep_woken" % (m[0], evs[0][0]))
         if [e[0] for e in app] != [m[5]]:
@@ -1352,10 +1383,11 @@ def invariant_violations(res, kinds, tuning, E, borders, R=None, quiet_max=3, qu
                    "monster_slain_by_hero": ("monster_raid",), "hero_slain": ("monster_raid",),
                    "monster_woke": ("monster_slept",
                    "monster_driven_off"), "monster_slept": ("monster_appeared", "undead_rose", "monster_woke",
-                                                            "deep_woken"),
+                                                            "deep_woken") + div,
                    "settlement_overrun": ("monster_raid",), "monster_slain": ("monster_raid",),
-                   "monster_driven_off": ("monster_raid",), "monster_died": ("monster_appeared", "undead_rose"),
-                   "outpost_built": ("war_declared", "ally_joined_war")}   # P5-04 7.6: a joined war row's event
+                   "monster_driven_off": ("monster_raid",), "monster_died": ("monster_appeared", "undead_rose") + div,
+                   "outpost_built": ("war_declared", "ally_joined_war", "vassal_joined_war",
+                                     "overlord_defended")}   # P5-04 7.6: a joined war row's event; FA-01 4.2, 4.3: 123, 128 too
     for k, allowed in cause_kinds.items():
         for e in x.events_of(k):
             cs = x.causes.get(e[0], [])
@@ -1364,7 +1396,7 @@ def invariant_violations(res, kinds, tuning, E, borders, R=None, quiet_max=3, qu
     # P5-03 9.1 (P5-03a 12 item 4): a raid cites its monster's waking event and at most one earlier raid of the
     # monster on the same settlement within raid_chain_years (before P5-03: the waking event alone)
     waking = {}
-    for e in x.events_of("monster_appeared", "undead_rose", "monster_woke", "deep_woken"):
+    for e in x.events_of("monster_appeared", "undead_rose", "monster_woke", "deep_woken", *div):
         for mid in x.role(e[0], "monster"):
             waking.setdefault(mid, set()).add(e[0])
     chain = tuning.get("raid_chain_years")

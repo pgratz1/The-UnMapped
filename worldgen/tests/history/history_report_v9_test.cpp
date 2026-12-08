@@ -269,7 +269,7 @@ TEST_CASE("P5-04a 14.4, 11 item 2: each range and message on a corrupt copy of H
     refused("grievance-3", set_value(42, 2, 3), R + "42: value grievance 3 outside 0 to 2");
     refused("reason-3", set_value(80, 1, 3), R + "80: value reason 3 outside 0 to 2");
     refused("years-E", set_value(73, 2, 2000), R + "73: value years 2000 outside 0 to 1999");
-    refused("betrayal-motive-4", set_value(87, 1, 4), R + "87: value motive 4 outside 0 to 3");
+    refused("betrayal-motive-5", set_value(87, 1, 5), R + "87: value motive 5 outside 0 to 4");   // P5-11b 5.2: motive 4 (a dark gift) is valid
     refused("betrayal-years", set_value(87, 2, -1), R + "87: value years -1 outside 0 to 1999");
     refused("change-4", set_value(61, 3, 4), R + "61: value change 4 outside 0 to 3");
     refused("band-3", set_value(47, 3, 3), R + "47: value band 3 outside 0 to 2");

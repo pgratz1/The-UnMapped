@@ -9,6 +9,8 @@
 // only; every draw is keyed by ids and the year.
 
 #include "worldgen/history/conflict.hpp"
+#include "worldgen/history/pantheon.hpp"
+#include "worldgen/history/artifacts.hpp"
 
 #include <algorithm>
 #include <limits>
@@ -597,6 +599,29 @@ ConflictSubsystem::ConflictSubsystem(PeoplesSubsystem& peoples, const data::Cont
     check_conflict_tuning(tuning_);
 }
 
+// FA-01 7.1.
+std::vector<std::int64_t> bloc_members(const AllianceView* alliances, const VassalView* vassals, std::int64_t c) {
+    const std::int64_t head = vassals != nullptr && vassals->overlord(c) != 0 ? vassals->overlord(c) : c;
+    std::vector<std::int64_t> out{head};
+    const auto add_vassals = [&out, vassals](std::int64_t x) {
+        if (vassals != nullptr) {
+            for (const std::int64_t v : vassals->vassals(x)) {
+                out.push_back(v);
+            }
+        }
+    };
+    add_vassals(head);
+    if (alliances != nullptr) {
+        for (const std::int64_t z : alliances->allies(head)) {
+            out.push_back(z);
+            add_vassals(z);
+        }
+    }
+    std::stable_sort(out.begin(), out.end());
+    out.erase(std::unique(out.begin(), out.end()), out.end());
+    return out;
+}
+
 ConflictSubsystem::ConflictSubsystem(PeoplesSubsystem& peoples, const ConflictTuning& tuning)
     : peoples_(peoples), tuning_(tuning) {
     check_conflict_tuning(tuning_);
@@ -773,7 +798,7 @@ std::int64_t ConflictSubsystem::force(const StepContext& ctx, std::int64_t civ) 
         list.emplace_back(s.population, s.kind);
     }
     const ConflictRace& r = race_of_civ(ctx, civ);
-    const std::int64_t f = strengthened(civ, force_of(tuning_, list, r.prowess, r.muster));
+    const std::int64_t f = strengthened(civ, force_of(tuning_, list, r.prowess, r.muster), ctx.year());
     if (f > BOUND_2_40) {
         fail("history: bound: conflict force of civilization " + int_text(civ) + " exceeds 2^40");
     }
@@ -781,9 +806,9 @@ std::int64_t ConflictSubsystem::force(const StepContext& ctx, std::int64_t civ) 
 }
 
 // P5-04 7.5: trade, forge and arms, in this order, each with floor division.
-std::int64_t ConflictSubsystem::strengthened(std::int64_t civ, std::int64_t f) const {
+std::int64_t ConflictSubsystem::strengthened(std::int64_t civ, std::int64_t f, std::int64_t year) const {
     if (alliances_ == nullptr) {
-        return f;
+        return divine(civ, f, year);
     }
     const std::int64_t partners = std::min(alliances_->trade_partners(civ), tuning_.trade_strength_max);
     f = floor_div(checked_mul(f, checked_add(1000, checked_mul(tuning_.trade_strength_permille, partners))), 1000);
@@ -795,7 +820,16 @@ std::int64_t ConflictSubsystem::strengthened(std::int64_t civ, std::int64_t f) c
             : 0;
     f = floor_div(checked_mul(f, checked_add(1000, forge)), 1000);
     f = floor_div(checked_mul(f, 1000 + (alliances_->arms(civ) ? tuning_.arms_strength_permille : 0)), 1000);
-    return f;
+    return divine(civ, f, year);
+}
+
+// P5-08 7.1: after P5-04 7.5's and P5-07 6.3's factors.
+std::int64_t ConflictSubsystem::divine(std::int64_t civ, std::int64_t f, std::int64_t year) const {
+    if (divine_ == nullptr) {
+        return f;
+    }
+    const std::int64_t d = divine_->force_permille(civ, year);
+    return d == 0 ? f : floor_div(checked_mul(f, checked_add(1000, d)), 1000);
 }
 
 bool ConflictSubsystem::allied(std::int64_t a, std::int64_t b) const {
@@ -927,7 +961,7 @@ std::int64_t ConflictSubsystem::local_force(const StepContext& ctx, std::int64_t
         }
     }
     const ConflictRace& r = race_of_civ(ctx, civ);
-    const std::int64_t f = strengthened(civ, force_of(tuning_, list, r.prowess, r.muster));
+    const std::int64_t f = strengthened(civ, force_of(tuning_, list, r.prowess, r.muster), ctx.year());
     if (f > BOUND_2_40) {
         fail("history: bound: conflict force of civilization " + int_text(civ) + " exceeds 2^40");
     }
@@ -1165,6 +1199,14 @@ std::int64_t ConflictSubsystem::claim_defence_force(const StepContext& ctx, std:
         for (const std::int64_t z : alliances_->allies(b)) {
             if (z != a && !allied(z, a) && reaches(ctx, z, a)) {
                 sum = checked_add(sum, force(ctx, z));
+            }
+        }
+        // FA-01 8.3: the vassals of b deter as its allies do.
+        if (vassals_ != nullptr) {
+            for (const std::int64_t z : vassals_->vassals(b)) {
+                if (z != a && !allied(z, a) && reaches(ctx, z, a)) {
+                    sum = checked_add(sum, force(ctx, z));
+                }
             }
         }
         fb = checked_add(fb, floor_div(checked_mul(tuning_.ally_deterrence_permille, sum), 1000));
@@ -1423,15 +1465,14 @@ void ConflictSubsystem::update_strain(StepContext& ctx, std::int64_t years, std:
         }
         snap.emplace(c, std::move(s));
     }
-    // P5-04 7.3: the bloc shares at the snapshot (own share, then each ally's).
+    // P5-04 7.3: the bloc shares at the snapshot (own share, then each ally's);
+    // FA-01 7.1: the bloc of bloc_members (vassals counted).
     std::map<std::int64_t, std::int64_t> bloc;
     for (const std::int64_t c : alive) {
-        std::int64_t sum = snap.at(c).share;
-        if (alliances_ != nullptr) {
-            for (const std::int64_t z : alliances_->allies(c)) {
-                const auto sz = snap.find(z);
-                sum = checked_add(sum, sz != snap.end() ? sz->second.share : share(ctx, z));
-            }
+        std::int64_t sum = 0;
+        for (const std::int64_t z : bloc_members(alliances_, vassals_, c)) {
+            const auto sz = snap.find(z);
+            sum = checked_add(sum, sz != snap.end() ? sz->second.share : share(ctx, z));
         }
         bloc.emplace(c, std::min<std::int64_t>(1000, sum));
     }
@@ -1476,6 +1517,11 @@ void ConflictSubsystem::update_strain(StepContext& ctx, std::int64_t years, std:
             if (figures_ != nullptr) {  // P5-06 7.2: the attacker's temper, normalized by race
                 rate = floor_div(checked_mul(rate, figures_->strain_permille(a)), 1000);
             }
+            if (artifacts_ != nullptr) {  // P5-11 7.2: a's treasure held by b
+                if (const std::int64_t claim = artifacts_->claim_permille(a, b); claim > 0) {
+                    rate = floor_div(checked_mul(rate, checked_add(1000, claim)), 1000);
+                }
+            }
             const std::int64_t next = strain_after(tuning_, strain(a, b), rate, years, permille, intensity_);
             if (next > BOUND_2_40) {
                 fail("history: bound: conflict strain of civilization " + int_text(a) + " against " + int_text(b) +
@@ -1488,8 +1534,8 @@ void ConflictSubsystem::update_strain(StepContext& ctx, std::int64_t years, std:
     for (const auto& [key, fr] : fronts) {
         const auto [a, b] = key;
         if (claims_.count(key) != 0 || at_war(a, b) || !truce_over(ctx, a, b) ||
-            strain(a, b) < checked_mul(tuning_.claim_strain, 1000) || lying_low(ctx, a)) {
-            continue;  // r14 21.10 item 2: no claim while lying low
+            strain(a, b) < checked_mul(tuning_.claim_strain, 1000) || lying_low(ctx, a) || bound(a, b)) {
+            continue;  // r14 21.10 item 2: no claim while lying low; FA-01 8.1: none on a bound pair
         }
         if (quiet && ctx.quiet_events_left(a) <= 0) {
             continue;
@@ -1499,27 +1545,34 @@ void ConflictSubsystem::update_strain(StepContext& ctx, std::int64_t years, std:
         if (allowed.empty()) {
             continue;
         }
-        const std::int64_t race = race_of_civ(ctx, a).id;
-        const std::vector<std::int64_t>& wanted = snap.at(a).wanted;
-        const auto wr = wronged_.find(key);
-        FrontEntry pick_entry = allowed.front();
-        std::tuple<std::int64_t, std::int64_t, std::int64_t, std::int64_t> best_key{};
-        bool first = true;
-        for (const FrontEntry& e : allowed) {
-            const bool held = ctx.state().region(e.region).owner == b;
-            const bool wronged_held = held && wr != wronged_.end() && wr->second.count(e.region) != 0;
-            const bool wanted_held = held && std::binary_search(wanted.begin(), wanted.end(), e.region);
-            const std::tuple<std::int64_t, std::int64_t, std::int64_t, std::int64_t> k{
-                wronged_held ? 0 : 1, wanted_held ? 0 : 1, -target_key_value(ctx, race, e), e.region};
-            if (first || k < best_key) {
-                pick_entry = e;
-                best_key = k;
-                first = false;
-            }
-        }
-        const std::int64_t region = pick_entry.region;
+        const std::int64_t region = claim_goal(ctx, a, b, allowed, snap.at(a).wanted);
         claims_[key] = Claim{ctx.append(claim_event(ctx, a, b, region, {})), region};
     }
+}
+
+// 5.3: the smallest (wronged held 0, wanted held 0, -value, region) among the
+// allowed goals (P5-11b 4.1 C: shared with the deed's claim).
+std::int64_t ConflictSubsystem::claim_goal(const StepContext& ctx, std::int64_t a, std::int64_t b,
+                                           std::span<const FrontEntry> allowed,
+                                           std::span<const std::int64_t> wanted) const {
+    const std::int64_t race = race_of_civ(ctx, a).id;
+    const auto wr = wronged_.find(Pair{a, b});
+    FrontEntry pick_entry = allowed.front();
+    std::tuple<std::int64_t, std::int64_t, std::int64_t, std::int64_t> best_key{};
+    bool first = true;
+    for (const FrontEntry& e : allowed) {
+        const bool held = ctx.state().region(e.region).owner == b;
+        const bool wronged_held = held && wr != wronged_.end() && wr->second.count(e.region) != 0;
+        const bool wanted_held = held && std::binary_search(wanted.begin(), wanted.end(), e.region);
+        const std::tuple<std::int64_t, std::int64_t, std::int64_t, std::int64_t> k{
+            wronged_held ? 0 : 1, wanted_held ? 0 : 1, -target_key_value(ctx, race, e), e.region};
+        if (first || k < best_key) {
+            pick_entry = e;
+            best_key = k;
+            first = false;
+        }
+    }
+    return pick_entry.region;
 }
 
 // --- Tension (5.4) --------------------------------------------------------------------------------
@@ -1531,8 +1584,8 @@ std::optional<std::pair<TensionReport, ConflictSubsystem::Pair>> ConflictSubsyst
     for (const auto& [key, c] : claims_) {
         const auto [a, b] = key;
         if (ctx.state().civ(a).ended_year || ctx.state().civ(b).ended_year || contact_.count(key) == 0 ||
-            at_war(a, b) || !truce_over(ctx, a, b) || lying_low(ctx, a)) {
-            continue;  // r14 21.10 item 2: a claimant lying low is skipped
+            at_war(a, b) || !truce_over(ctx, a, b) || lying_low(ctx, a) || bound(a, b)) {
+            continue;  // r14 21.10 item 2: a claimant lying low is skipped; FA-01 8.1: a bound pair
         }
         const std::int64_t v = floor_div(strain(a, b), 1000);
         // r9 20.6 item 3: a claim a people cannot pursue does not flare up
@@ -1581,7 +1634,8 @@ void ConflictSubsystem::declarations(StepContext& ctx) {
             (void)c;
             const std::int64_t b = key.second;
             if (key.first != a || !alive_visible(ctx, b) || contact_.count(key) == 0 || at_war(a, b) ||
-                !truce_over(ctx, a, b) || ctx.year() < checked_add(state.civ(b).founded_year, tuning_.shelter_years)) {
+                !truce_over(ctx, a, b) || ctx.year() < checked_add(state.civ(b).founded_year, tuning_.shelter_years) ||
+                bound(a, b)) {  // FA-01 8.1
                 continue;
             }
             candidates.push_back(b);
@@ -1659,6 +1713,22 @@ void ConflictSubsystem::declare(StepContext& ctx, std::int64_t a, std::int64_t b
         e.causes.push_back(lp->second.event);
         std::stable_sort(e.causes.begin(), e.causes.end());
     }
+    // P5-11 7.2: a declaration over a's treasure held by b cites the holding.
+    if (artifacts_ != nullptr && artifacts_->claim_permille(a, b) > 0) {
+        if (const std::int64_t held = artifacts_->claim_event(a, b); held != 0) {
+            e.causes.push_back(held);
+            std::stable_sort(e.causes.begin(), e.causes.end());
+            e.causes.erase(std::unique(e.causes.begin(), e.causes.end()), e.causes.end());
+        }
+    }
+    // P5-11 r2 7.7: a corrupted attacker's declaration cites the corruption.
+    if (figures_ != nullptr) {
+        if (const std::int64_t turned = figures_->reign_brief(a).corrupt_event; turned != 0) {
+            e.causes.push_back(turned);
+            std::stable_sort(e.causes.begin(), e.causes.end());
+            e.causes.erase(std::unique(e.causes.begin(), e.causes.end()), e.causes.end());
+        }
+    }
     const std::int64_t ev = ctx.append(e);
     const RelationKey peace = symmetric_relation(a, b, "peace");
     if (state.relations().count(peace) != 0) {
@@ -1684,6 +1754,326 @@ void ConflictSubsystem::declare(StepContext& ctx, std::int64_t a, std::int64_t b
     w.goal_owner = state.region(goal).holder;  // r14 21.8: hold(G) at the declaration
     w.pop0 = {peoples_.view().population(ctx, a), peoples_.view().population(ctx, b)};
     wars_.push_back(w);
+}
+
+// --- The dark deed's seams (P5-11b 4.1 W and C, 4.4) ----------------------------------------------
+
+std::int64_t ConflictSubsystem::deed_war_target(const StepContext& ctx, std::int64_t c) const {
+    if (!prepared_ || ctx.step() != Step::t3 || !alive_visible(ctx, c) || attacking(c) || lying_low(ctx, c)) {
+        return 0;
+    }
+    const State& state = ctx.state();
+    std::int64_t best = 0;
+    for (const auto& [key, claim] : claims_) {  // ascending (a, b)
+        (void)claim;
+        const std::int64_t b = key.second;
+        if (key.first != c || !alive_visible(ctx, b) || contact_.count(key) == 0 || at_war(c, b) ||
+            !truce_over(ctx, c, b) || ctx.year() < checked_add(state.civ(b).founded_year, tuning_.shelter_years) ||
+            quarrel_held_back(ctx, c, b) || odds_of(ctx, c, b) < race_of_civ(ctx, c).odds_min ||
+            bound(c, b) || allowed_goals(ctx, b, live_front(ctx, c, b)).empty()) {
+            continue;
+        }
+        if (best == 0 || strain(c, b) > strain(c, best)) {
+            best = b;
+        }
+    }
+    return best;
+}
+
+std::optional<std::pair<std::int64_t, std::int64_t>> ConflictSubsystem::deed_claim_target(const StepContext& ctx,
+                                                                                          std::int64_t c) const {
+    if (!prepared_ || !alive_visible(ctx, c) || lying_low(ctx, c)) {
+        return std::nullopt;
+    }
+    std::int64_t best = 0;
+    std::vector<FrontEntry> best_allowed;
+    for (const std::int64_t b : alive_civs(ctx)) {  // ascending
+        const Pair key{c, b};
+        if (b == c || contact_.count(key) == 0 || claims_.count(key) != 0 || at_war(c, b) || !truce_over(ctx, c, b) ||
+            bound(c, b)) {  // FA-01 8.1
+            continue;
+        }
+        std::vector<FrontEntry> allowed = allowed_goals(ctx, b, live_front(ctx, c, b));
+        if (allowed.empty()) {
+            continue;
+        }
+        if (best == 0 || strain(c, b) > strain(c, best)) {
+            best = b;
+            best_allowed = std::move(allowed);
+        }
+    }
+    if (best == 0) {
+        return std::nullopt;
+    }
+    const std::vector<std::int64_t> wanted = peoples_.view().wanted_held(ctx, c);
+    return std::pair<std::int64_t, std::int64_t>{best, claim_goal(ctx, c, best, best_allowed, wanted)};
+}
+
+std::int64_t ConflictSubsystem::deed_declare(StepContext& ctx, std::int64_t c, std::int64_t b) {
+    if (deed_war_target(ctx, c) != b || b == 0) {
+        fail("history: conflict: deed_declare: civilization " + int_text(c) + " cannot declare on " + int_text(b));
+    }
+    const std::size_t before = wars_.size();
+    declare(ctx, c, b);
+    if (wars_.size() != before + 1) {
+        fail("history: conflict: deed_declare: civilization " + int_text(c) + " declared no war on " + int_text(b));
+    }
+    return wars_.back().declared;
+}
+
+std::int64_t ConflictSubsystem::deed_claim(StepContext& ctx, std::int64_t c, std::int64_t b, std::int64_t goal,
+                                           std::int64_t cause) {
+    const std::optional<std::pair<std::int64_t, std::int64_t>> target = deed_claim_target(ctx, c);
+    if (!target || target->first != b || target->second != goal) {
+        fail("history: conflict: deed_claim: civilization " + int_text(c) + " cannot claim on " + int_text(b));
+    }
+    const std::int64_t extra[] = {cause};
+    const std::int64_t ev = ctx.append(claim_event(ctx, c, b, goal, extra));
+    claims_[Pair{c, b}] = Claim{ev, goal};
+    std::int64_t& s = strain_[Pair{c, b}];
+    s = std::max(s, checked_mul(tuning_.claim_strain, 1000));
+    return ev;
+}
+
+// --- Vassalage's seams (FA-01 2.3) -------------------------------------------------------------------
+
+bool ConflictSubsystem::bound(std::int64_t a, std::int64_t b) const {
+    if (vassals_ == nullptr || a == b) {
+        return false;
+    }
+    const std::int64_t oa = vassals_->overlord(a);
+    const std::int64_t ob = vassals_->overlord(b);
+    return oa == b || ob == a || (oa != 0 && oa == ob) || (oa != 0 && allied(b, oa)) || (ob != 0 && allied(a, ob));
+}
+
+bool ConflictSubsystem::serving(std::int64_t v, std::int64_t o) const {
+    return std::any_of(wars_.begin(), wars_.end(), [v, o](const ConflictWar& w) {
+        if (!w.open || (w.attacker != o && w.defender != o)) {
+            return false;
+        }
+        const std::int64_t side = w.defender == o ? 0 : 1;  // the side of o's allies
+        return std::any_of(w.allies.begin(), w.allies.end(),
+                           [v, side](const ConflictAlly& m) { return m.open && m.civ == v && m.side == side; });
+    });
+}
+
+std::int64_t ConflictSubsystem::rebel_goal(const StepContext& ctx, std::int64_t v, std::int64_t o) const {
+    if (!prepared_) {
+        return 0;
+    }
+    const std::vector<FrontEntry> allowed = allowed_goals(ctx, o, live_front(ctx, v, o));
+    if (allowed.empty()) {
+        return 0;
+    }
+    const std::vector<std::int64_t> wanted = peoples_.view().wanted_held(ctx, v);
+    return claim_goal(ctx, v, o, allowed, wanted);
+}
+
+std::int64_t ConflictSubsystem::rebel_declare(StepContext& ctx, std::int64_t v, std::int64_t o, std::int64_t cause) {
+    const std::string at = "history: conflict: rebel_declare(" + int_text(v) + ", " + int_text(o) + "): ";
+    if (vassals_ == nullptr || vassals_->overlord(v) != o) {
+        fail(at + "no bond");
+    }
+    if (!alive_visible(ctx, v) || !alive_visible(ctx, o) || lying_low(ctx, v) || lying_low(ctx, o)) {
+        fail(at + "a side is not free");
+    }
+    if (attacking(v) || serving(v, o) || at_war(v, o)) {
+        fail(at + "the vassal is at war");
+    }
+    const std::int64_t goal = rebel_goal(ctx, v, o);
+    if (goal == 0 || !reaches(ctx, v, o)) {
+        fail(at + "no goal");
+    }
+    const std::int64_t extra[] = {cause};
+    const std::int64_t claim = ctx.append(claim_event(ctx, v, o, goal, extra));
+    claims_[Pair{v, o}] = Claim{claim, goal};
+    const std::size_t before = wars_.size();
+    declare(ctx, v, o);
+    if (wars_.size() != before + 1) {
+        fail(at + "no war declared");
+    }
+    wars_.back().independence = true;
+    return wars_.back().declared;
+}
+
+// 3.4: the regions held by o with a standing settlement of v and without v's
+// capital; the most such settlements, then the most people, then the smallest id.
+std::int64_t ConflictSubsystem::foothold_region(const StepContext& ctx, std::int64_t v, std::int64_t o) const {
+    const State& state = ctx.state();
+    const std::int64_t capital = state.civ(v).capital;
+    const std::int64_t capital_region = capital != 0 ? state.settlement(capital).region : 0;
+    const std::int64_t nr = static_cast<std::int64_t>(graph_.size());
+    std::int64_t best = 0;
+    std::int64_t best_n = 0;
+    std::int64_t best_people = 0;
+    for (std::int64_t r = 1; r <= nr; ++r) {
+        if (state.region(r).owner != o || r == capital_region) {
+            continue;
+        }
+        const std::vector<std::int64_t> ids = standing_settlements_in(state, v, r);
+        if (ids.empty()) {
+            continue;
+        }
+        std::int64_t people = 0;
+        for (const std::int64_t id : ids) {
+            people = checked_add(people, state.settlement(id).population);
+        }
+        const auto n = static_cast<std::int64_t>(ids.size());
+        if (best == 0 || n > best_n || (n == best_n && people > best_people)) {
+            best = r;
+            best_n = n;
+            best_people = people;
+        }
+    }
+    return best;
+}
+
+std::int64_t ConflictSubsystem::yield_footholds(StepContext& ctx, std::int64_t from, std::int64_t to,
+                                                std::int64_t cause) {
+    const std::int64_t region = foothold_region(ctx, from, to);
+    if (region == 0) {
+        return 0;
+    }
+    return cede(ctx, region, from, to, cause, false);
+}
+
+// 4.4: v's standing settlements, visible and not hidden, not its capital, in a
+// region of front(o, v) not held by v or holding two or more of v's standing
+// settlements; the most populous, then the smallest id.
+std::int64_t ConflictSubsystem::defiant_town(const StepContext& ctx, std::int64_t v, std::int64_t o) const {
+    if (!prepared_) {
+        return 0;
+    }
+    const State& state = ctx.state();
+    std::vector<std::int64_t> regions;
+    for (const FrontEntry& e : live_front(ctx, o, v)) {
+        regions.push_back(e.region);
+    }
+    std::int64_t best = 0;
+    for (const std::int64_t id : seen_settlements(ctx, v, 0)) {
+        const Settlement& s = state.settlement(id);
+        if (id == state.civ(v).capital || !std::binary_search(regions.begin(), regions.end(), s.region)) {
+            continue;
+        }
+        if (state.region(s.region).owner == v && standing_settlements_in(state, v, s.region).size() < 2U) {
+            continue;
+        }
+        if (best == 0 || s.population > state.settlement(best).population) {
+            best = id;
+        }
+    }
+    return best;
+}
+
+std::int64_t ConflictSubsystem::yield_settlement(StepContext& ctx, std::int64_t settlement, std::int64_t from,
+                                                 std::int64_t to, std::int64_t cause) {
+    const Settlement& s = ctx.state().settlement(settlement);
+    if (s.owner_civ != from || !standing(s)) {
+        fail("history: conflict: yield_settlement: settlement " + int_text(settlement) + " is not a standing one of " +
+             int_text(from));
+    }
+    const std::int64_t ids[] = {settlement};
+    return cede_settlements(ctx, s.region, ids, from, to, cause);
+}
+
+std::int64_t ConflictSubsystem::levy_people(StepContext& ctx, std::int64_t civ, std::int64_t people,
+                                            std::int64_t event) {
+    return casualties(ctx, civ, people, event);
+}
+
+void ConflictSubsystem::absorb(StepContext& ctx, std::int64_t v, std::int64_t o, std::int64_t event) {
+    State& state = ctx.state();
+    const std::int64_t ns = settlement_count(state);
+    for (std::int64_t id = 1; id <= ns; ++id) {
+        if (state.settlement(id).owner_civ == v && standing(state.settlement(id))) {
+            state.set_settlement_owner(id, o, event);
+        }
+    }
+    const std::int64_t nr = static_cast<std::int64_t>(graph_.size());
+    for (std::int64_t r = 1; r <= nr; ++r) {
+        if (state.region(r).owner == v) {
+            state.set_region_owner(r, o, event);
+        }
+    }
+    state.end_civilization(v, event);
+    close_relations_of(ctx, v, event);
+    for (auto it = claims_.begin(); it != claims_.end();) {
+        if (it->first.first == v || it->first.second == v) {
+            it = claims_.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    for (auto it = strain_.begin(); it != strain_.end();) {
+        if (it->first.first == v || it->first.second == v) {
+            it = strain_.erase(it);
+        } else {
+            ++it;
+        }
+    }
+}
+
+std::vector<ConflictSubsystem::Pair> ConflictSubsystem::claim_pairs() const {
+    std::vector<Pair> out;
+    for (const auto& [key, c] : claims_) {
+        (void)c;
+        out.push_back(key);
+    }
+    return out;
+}
+
+std::vector<std::int64_t> ConflictSubsystem::open_principal_wars(std::int64_t c) const {
+    std::vector<std::int64_t> out;
+    for (const ConflictWar& w : wars_) {
+        if (w.open && (w.attacker == c || w.defender == c)) {
+            out.push_back(w.declared);
+        }
+    }
+    return out;
+}
+
+std::vector<std::int64_t> ConflictSubsystem::open_war_events(std::int64_t c) const {
+    std::vector<std::int64_t> out;
+    for (const ConflictWar& w : wars_) {
+        if (!w.open) {
+            continue;
+        }
+        const bool joined = std::any_of(w.allies.begin(), w.allies.end(),
+                                        [c](const ConflictAlly& m) { return m.open && m.civ == c; });
+        if (w.attacker == c || w.defender == c || joined) {
+            out.push_back(w.declared);
+        }
+    }
+    std::stable_sort(out.begin(), out.end());
+    out.erase(std::unique(out.begin(), out.end()), out.end());
+    return out;
+}
+
+bool ConflictSubsystem::at_war_except(std::int64_t a, std::int64_t b, std::int64_t war) const {
+    return std::any_of(wars_.begin(), wars_.end(), [a, b, war](const ConflictWar& w) {
+        if (!w.open || w.declared == war) {
+            return false;
+        }
+        if ((w.attacker == a && w.defender == b) || (w.attacker == b && w.defender == a)) {
+            return true;
+        }
+        return std::any_of(w.allies.begin(), w.allies.end(), [&w, a, b](const ConflictAlly& m) {
+            const std::int64_t enemy = m.side == 0 ? w.attacker : w.defender;
+            return m.open && ((m.civ == a && enemy == b) || (m.civ == b && enemy == a));
+        });
+    });
+}
+
+std::int64_t ConflictSubsystem::seen_population(const StepContext& ctx, std::int64_t c) const {
+    std::int64_t people = 0;
+    for (const std::int64_t id : seen_settlements(ctx, c, 0)) {
+        people = checked_add(people, ctx.state().settlement(id).population);
+    }
+    return people;
+}
+
+bool ConflictSubsystem::last_refuge(const StepContext& ctx, std::int64_t c) const {
+    return last_refuge_of(ctx.state(), c);
 }
 
 // --- Joined allies (P5-04 7.6) ---------------------------------------------------------------------

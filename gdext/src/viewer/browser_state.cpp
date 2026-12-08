@@ -153,7 +153,8 @@ bool BrowserState::event_filter(std::int64_t year, worldgen::inspect::EventFilte
                 out.civilization = selection.entity_id;
             } else if (selection.entity_type == BROWSER_FIGURE) {
                 out.figure = selection.entity_id;
-            } else {
+            } else if (selection.entity_type != BROWSER_GOD && selection.entity_type != BROWSER_CULT &&
+                       selection.entity_type != BROWSER_ARTIFACT) {
                 return false;
             }
             break;
@@ -189,6 +190,24 @@ bool BrowserState::refresh_list(const worldgen::history::LoadedHistory& history,
     worldgen::inspect::EventFilter f;
     if (event_filter(year, f)) {
         index_->select(history, f, scratch_);
+        if (filter.scope == BrowserScope::entity &&
+            (selection.entity_type == BROWSER_GOD || selection.entity_type == BROWSER_CULT ||
+             selection.entity_type == BROWSER_ARTIFACT)) {
+            // P5-08: worldgen's EventFilter has no god or faction field (nor,
+            // P5-11, an artifact field); keep the events that name the
+            // selected god, cult or artifact as a participant.
+            const std::int64_t type = selection.entity_type;
+            const std::int64_t id = selection.entity_id;
+            std::erase_if(scratch_, [&history, type, id](std::int64_t e) {
+                const auto* event = history.view.event(e);
+                if (event == nullptr) {
+                    return true;
+                }
+                return std::none_of(event->participants.begin(), event->participants.end(), [type, id](const auto& p) {
+                    return p.entity_type == type && p.entity_id == id;
+                });
+            });
+        }
     } else {
         scratch_.clear();
     }
@@ -267,6 +286,15 @@ bool BrowserState::refresh_highlight(const HistoryState& history, bool& regions_
                 }
             }
             std::sort(h.settlements.begin(), h.settlements.end());
+        }
+        // FA-03 13.4: a selected guild frames its chapter towns at Y.
+        if (selection.entity_type == BROWSER_CULT && selection.entity_id != 0) {
+            const auto rows = history.history().view.faction_rows();
+            const auto it = std::lower_bound(rows.begin(), rows.end(), selection.entity_id,
+                                             [](const auto& row, std::int64_t key) { return row.id < key; });
+            if (it != rows.end() && it->id == selection.entity_id && it->kind == 2) {
+                h.settlements = history.history().timeline.chapter_places_at(selection.entity_id, year);
+            }
         }
         if (selection.place_type == BROWSER_REGION && selection.place_id != 0) {
             // 5.4: a region's land is drawn as a held set of one region.

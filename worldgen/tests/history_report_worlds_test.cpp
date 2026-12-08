@@ -228,8 +228,27 @@ TEST_CASE("P3-07 r17 24.11 item 8: the seed 0 pair (c1, c2) has different milest
     // P5-04a (generator 0.28.0, integration): the House of Nife (c1) holds the battles e116 of 2950 and e118 of 2953, the
     // Baskeeb Mob (c2) its declarations e114 of 2943 and e163 of 3317 (the full report of the world seed-0-1024; the
     // reference's text of it, p3_report_reference.py compare)
-    CHECK(std::find(a.begin(), a.end(), "    2950 e116 battle") != a.end());
-    CHECK(std::find(a.begin(), a.end(), "    2953 e118 battle") != a.end());
+    // P5-08 (generator 0.30.0, integration part 3b): the House of Nife (c1) holds the battles led e162 of 3197 and
+    // e247 of 3867, the Baskeeb Mob (c2) its declarations e105 of 2522 and e152 of 3193 (the report text of the
+    // world is the golden's p3-07-report.txt, from p3_report_reference.py)
+    // P5-11 (generator 0.31.0, integration part 2): the history of the world moved again. The House of Nife (c1)
+    // holds its sack e252 of 3993 and its won war e255 of 3994 (with the cession e256), the Baskeeb Mob (c2) its two
+    // declarations e106 of 2522 and e160 of 3222 (the full report text of p3_report_reference.py on the 0.31.0 input
+    // seed-0-1024, the text of the golden file p3-07-report.txt).
+    // FA-03 (generator 0.37.0, integration part 3: guilds on): the House of Nife (c1) holds its sack e813 of 5683 and
+    // its won war, the peace e120 of 2557 that the Mob sued for, beside two guild foundings; the Baskeeb Mob (c2) its
+    // two declarations e105 of 2522 and e148 of 3193 (the full report text of p3_report_reference.py on the 0.37.0
+    // input seed-0-1024, equal to the engine's).
+    // FA-03a (generator 0.38.0, integration part 2): the House of Nife (c1) holds the peace e120 of 2557 and its war
+    // won over the Mob, e443 of 4996 (no sack among its milestones any more), beside two guild foundings; the Baskeeb
+    // Mob (c2) still its declarations e105 of 2522 and e148 of 3193 (the full report text of p3_report_reference.py
+    // on the 0.38.0 input seed-0-1024, equal to the engine's).
+    // FA-03a (generator 0.38.0, integration part 3, option B: heroes may found the martial guilds): the House of Nife
+    // (c1) holds the battle led e165 of 3223 and the founding e61 of 2116, a company founded by its hero Saerigle
+    // Wyrmbane; the Baskeeb Mob (c2) its declarations e111 of 2522 and e161 of 3222 (the full report text of
+    // p3_report_reference.py on the 0.38.0 input seed-0-1024, equal to the engine's).
+    CHECK(std::find(a.begin(), a.end(), "    3223 e165 battle_led") != a.end());
+    CHECK(std::find(a.begin(), a.end(), "    2116 e61 guild_founded") != a.end());
     std::int64_t declarations = 0;
     for (const std::string& x : b) declarations += x.find(" war_declared") != std::string::npos ? 1 : 0;
     CHECK(declarations == 2);
@@ -262,7 +281,7 @@ hrtest::Fixture large_fixture() {
     }
     fx.race_rows = {{1, "human", "Human", "Humans", "Human", 1, 80, 25, 1, 1, 0, 1}};
     fx.cultures = {{1, "human", "Human", 1}};
-    fx.gods = {{1, "Wealstuld", 1}};
+    fx.gods = {{1, "Wealstuld", 1, 1, "the Maker of Humans", 1}};
     fx.ages = {{1, 1, 0, 5999, "The Age of Humans"}};
     fx.phases = {{1, 1, 1, 0, 149, 1}, {2, 1, 2, 150, 5899, 0}, {3, 1, 4, 5900, 5999, 0}};
     fx.kinds = {{1, "awakening", 0, 1, 0, 100, "{creator} awakened the {race:plural} in {@region}."},

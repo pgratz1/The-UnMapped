@@ -1,0 +1,443 @@
+# Changelog
+
+This file holds the detail of every merged stage of The Unmapped, newest first. It is updated at every merge to `main`; the README keeps only the summary.
+
+Entries are headed by the generator version where the stage changed the world, or by the date and stage name where it did not. The text of each entry is the stage's record from the README's former Status and Timeline sections.
+
+## 2026-12-07: 3D terrain track V3D-11, V3D-11a and V3D-12 (no world change)
+
+- Merged from the 3D track's branches `v3d/12-water` (547d0fe3), `v3d/11-terrain` (b7e517aa) and `v3d/11a-prop-room` (fb318b99), named by Paul; CI runs 47897055520 and 47897062087 green on the branch heads. Nothing under `worldgen/`, `tools/`, `game/data/`, `extern/` or `.github/` changed.
+- V3D-11 the VR viewer (spec `docs/specs/v3d-11-vr-viewer.md`): the world at human scale on a headset through Godot's built-in OpenXR, walking and flying, snap turn, started by `gdext/tools/vr_view.sh` (which passes `--relief 0.4` unless told otherwise); CTest entry `gdext-vr-script-check` (Linux, Terrain3D on).
+- V3D-11a the prop room (spec `docs/specs/v3d-11a-prop-room.md`): a room to hold and judge props in the headset, loaded at run time from a folder; CTest entry `gdext-prop-room-check`.
+- V3D-12 water (spec `docs/specs/v3d-12-water.md` r8, as built): see-through water with depth colour, streams as ribbons at their true width that start as 0.4 m trickles, rapids, foam and stones, peat-brown water in marsh and fen, sea waves with the prevailing wind.
+- `gdext-terrain-check` keeps its 900 s timeout. No CI job builds the viewer in a debug build, which is how a debug-only abort went unseen on the track.
+
+## 0.38.0 (2026-12-07): FA-03a guild follow-ups
+
+- FA-03a merged on 2026-12-07 (generator 0.38.0, schema 18 unchanged, history report format v19). It closes the world critic's notes on FA-03 and takes Paul's answers of 2026-12-06 (Q-FA-03-8, Q-FA-03a-2).
+- Heroes found guilds: the company of arms and the war band are founded by a general or by a hero who has slain a monster (Paul: "to better connect them into the story of the world"). On 200 default worlds a general founds 55.0% of them, a hero 15.8% and a new founder of record 29.2%; a hero founds a guild in 58 worlds.
+- A founding by a founder of record cites an occasion where one lies within 200 years (a war, a plague, a dark reign and others) and opens with it. 52.3% of all foundings cite an occasion.
+- Each guild's founding year is drawn inside its window instead of falling on the window's closing year, so foundings no longer bunch near four years.
+- A driving-out names the towns whose chapters closed (kind 134 gains the role `settlement`), and a guild may return to the realm once the bar of 300 years has run out (a `chapter_opened` with `how` 5). Of the drivings-out whose bar ended at least a century before the present, 82.8% saw a return.
+- The driving-out chance is now per million (`drive_ppm`), which switches the motive of a just ruler back on at a low rate. A moved mother house avoids a town that holds another guild's house. Guild names always carry their emblem.
+- The rule that every standing capital holds its side's guilds stays for the thieves and assassins too (Paul: a capital is big enough that knowing the guild is there does not find it).
+- No new table, event kind or schema change; two new streams (152). The report's summary pins every founding, and end-of-age chapters are grouped by guild and year. The cross-compiler case `fa-guilds-renegade-1024` is now seed 12, a world with a driving-out and its return.
+- Guards on 200 default worlds: six guilds in every world, guild events median 96 (at most 186), wars median 25, repeated battles 1.69 per thousand, standing settlements 85, summary median 699 lines, generation time unchanged.
+- Viewer: no viewer code changed. New headless check K3 follows a driving-out to its towns and to the guild's return. The check worlds were re-picked (seeds 119, 90 and 59; three history worlds instead of four).
+- Missed and carried to FA-05: betrayals at 20.9% of ended alliances (bound 20%); a largest bloc of 640 per mille (soft bound 620; the hard bound 800 holds). The target for foundings by a founder of record that cite an occasion is restated from 70% to 50% (55.9% measured), on the world critic's advice that a wider window would make the openings more alike.
+- Open after it (world critic): half the cited foundings open with the same plague clause; every founder of record's death cites the founding, most exactly 25 years later; returns come 304 to 321 years after the driving-out and cite nothing else.
+- Reviews: `docs/reviews/fa-03a-guild-followups-audit.md` (pass, five advisories), `-validation.md` (pass), `-world-critic.md` (accept with notes), `fa-03a-calibration.md`.
+
+## 0.37.0 (2026-12-06): FA-03 the six guilds
+
+- FA-03 merged on 2026-12-06 (generator 0.37.0, schema 18, history report format v18). It is the third sub-stage of the factions stage, with the rules Paul decided on 2026-12-04 (Q-FA-03-1 to 7).
+- Every world now founds six guilds in its history: a company of arms and a college of mages (good and neutral peoples), a war band and a dark college (evil peoples), and a thieves' guild and an assassins' guild (both sides, hidden). Each is founded by a figure already in the chronicle where one fits (a general, a tower's caster, an exile, a forsworn hero, a Butcher) and otherwise by a new founder of record. Names come from emblem lists per culture ("The White Hart Company", "The House of the Black Lily").
+- A guild has a mother house (a site on the map) and opens chapters: in its own realm, along trade, alliance and vassal links, by word, and at a court's capital. Every standing capital holds the guilds of its side at the end of history.
+- A realm may, rarely, drive a guild out (`guild_driven_out`); the guild is barred from it for 300 years, which P6's quest hooks can use. A guild that loses its mother house moves it (`guild_house_moved`). Guilds never end and change no other rule of history.
+- Founding windows are those Paul accepted: each opens at 20% of history and closes at 65% to 80%, so guilds are old institutions by the present and none is founded after about year 4825 of 6000.
+- Schema 18 adds the table `guild_kind`, the column `faction.subkind`, site kind 8 (guild house), figure role 9 (founder) and the relation kind `chapter`. Event kinds 132 to 135, eight new streams (150). The report gains the `[guilds]` block and `guilds:` lines per realm. The cross-compiler check gains an eighteenth case, `fa-guilds-renegade-1024` (seed 6).
+- Tests: the guild reference replays a whole world with guilds on (0 differences on 60 worlds), so every older test and golden runs on worlds with guilds, as Paul decided on 2026-12-05.
+- On 200 default worlds: six guilds in every world; a general founds 68% of the martial guilds and a caster 55% of the colleges; 41% of guilds have a founder of record; chapters median 78 and 75.5; guild events median 97 and 95.5 (at most 214); a driving-out in 29% and 35% of worlds; a house move in 65% and 68%. Wars (median 25 and 27), standing settlements and generation time are unchanged; repeated battles are down to 0.82 per thousand.
+- Viewer: a Factions tab listing each guild with its founder, house and chapters; guild houses as markers with their own box and hover text; a settlement's hover text names its guilds; headless checks K0 to K2, M22 and B20. The check worlds were re-picked (seeds 93, 61, 90 and 54), and the terrain check uses seed 43.
+- Missed and carried to FA-05: betrayals at 22.1% of ended alliances (bound 20%); a largest bloc of 700 per mille in one world of 200 (soft bound 620; the hard bound 800 holds).
+- Open for a follow-up stage FA-03a: foundings by a founder of record read bare and bunch near four years; a driving-out names no town; whether heroes should found the martial guilds again (Q-FA-03-8).
+- Reviews: `docs/reviews/fa-03-guilds-audit.md` (pass, four advisories), `-validation.md` (pass on both passes), `-world-critic.md` (acceptable to merge, with notes), `fa-03-calibration.md` (with the recalibration inside Paul's windows).
+
+## 0.36.0 (2026-12-04): FA-02 faiths
+
+- FA-02 merged on 2026-12-04 (generator 0.36.0, schema 17, history report format v17). It is the second sub-stage of the factions stage, with the rules Paul decided on 2026-12-03 (Q-FA-02-1 to 4).
+- Words: a realm's open faith is its religion, a following without a realm is a cult, and one that worships in secret is a hidden cult. The report block `[cults]` is now `[faiths]`.
+- Faith travels further: followings spread more readily and along vassal bonds, and a vassal may take up its overlord's faith.
+- A realm may change its religion (event `faith_changed`): after long years under one god whose regard has soured, it may forsake that god for another following already present in it. The forsaken god remembers.
+- A suppressed cult may go into hiding in up to two towns (`cult_hidden`). Centuries later a hostile ruler may uncover it (`cult_uncovered`): the faithful flee to the cult's sanctum, found a refuge in the wilds, or scatter, and the god's regard for the realm falls. A hidden cult that is never found lasts to the present, where P6's quest hooks can use it.
+- A faith change can be the occasion for an evil relic, and a ruler can be corrupted through a faith.
+- Schema 17 adds only the relation kind `hidden_in`. Event kinds 129 to 131, three new streams (142). The cross-compiler check gains a seventeenth case, `fa-faith-corruption-1024` (seed 105).
+- On 200 default worlds: a faith change in 19% and 22% of worlds, a cult gone into hiding in 38% and 54%, a hidden cult at the end in 31% and 48%, an uncovering in 14% and 24%; worlds with a cult suppression are back at 56% and 68% (34% and 46% at 0.33.0). Wars (median 25 and 25.5), standing settlements and generation time are unchanged.
+- Viewer: the Gods tab lists religions, cults, hidden cults and ended followings with links to their realms, towns and refuges; a settlement's hover text names a hidden cult at any year; sanctums and refuges say what they are; headless checks G0 to G2.
+- Missed and carried to FA-05: betrayals at 20.5% of ended alliances (bound 20%); a vassal taking its overlord's faith happens in 42.5% of worlds, above the census band of 2% to 30%, and Paul dropped it from the rarity census as natural background (Q-FA-02-5, 2026-12-04); evil gods act in 83.5% of worlds against 90% (already so at 0.35.0).
+- Reviews: `docs/reviews/fa-02-faiths-audit.md` (pass, three advisories), `-validation.md` (pass), `-world-critic.md` (pass with notes: a faith change states no reason, suppressions and hidings all fall after year 4000, uncoverings are rare and always found a refuge, faith changes and uncoverings are missing from the summary).
+
+## 0.35.0 (2026-12-03): FA-01a vassalage follow-ups
+
+- FA-01a merged on 2026-12-03 (generator 0.35.0, schema 16 unchanged, history report format v16). It fixes the two faults the world critic found in vassalage, which Paul chose to fix before faiths (Q-FA-01-10), with the cheap wording notes.
+- A vassal no longer rebels as "abandoned in its hour of need" after its overlord defended it. The grievance lasts only while the skipped war is open or for 100 years after, any later defence clears it, and a vassal does not rebel while its overlord is fighting for it. A note names the war that was skipped.
+- Vassal stories reach the summary: up to six vassal events are always shown, from the most eventful bonds, a shown rebellion comes with the ending of its war, and vassal events count as milestones of their realms.
+- A release needs a reason and says it (reward for recent service, or the overlord's own wars). "Old hatred" needs a recorded turn to hatred. A threat submission names the claim behind it, a crushed rebellion is marked, and the `vassals:` line gives names. New motives: "still bitter at its submission" for a refusal early in a bond, "long defiant" for a rebellion after repeated refusals. Tribute is due every 100 years at twice the rate, so half the lines.
+- No new table, event kind or random stream. On 200 default worlds: none of the three faults (a false "abandoned", a bond missing from the summary, a release without a reason) in any world; a bond at the end in 53% and 54% of worlds, a rebellion in 40% and 37%; wars median 25.5 and 26; summary median 681.5 and 691 lines. Missed and accepted: the largest bloc reaches 640 per mille in one sample (soft bound 620, hard bound 800 holds).
+- Reviews: `docs/reviews/fa-01a-vassalage-followups-audit.md` (pass, two advisories), `-validation.md` (pass), `-world-critic.md` (merge with follow-ups, listed for FA-05).
+
+## 2026-12-02: asset generation test
+
+- The asset generation test of the 3D track is merged (branch `assets/01-generation-test`; no world change, no code under `worldgen/`, `gdext/` or `game/`). Scripts are in `tools/asset-test/`, the report is `docs/reviews/asset-generation-test.md`. No generated asset is committed.
+- 30 props were generated on Paul's laptop (FLUX.2 klein, then TRELLIS.2, then a scripted Blender clean-up), about five machine minutes per usable prop. Paul judged all 30 in the headset: 25 usable (83%); rejected were the broom, hand cart, bed, anvil and bellows. The session's own rule from still images gave 18 of 30 and was too strict.
+- The CC0 MedievalKit is raw material, not a finished kit (Paul: "a bit plain but fine as a starter ... as is it is too basic").
+- Licences, decided by Paul on 2026-12-02: nvdiffrast may stay in the export path while the project is non-commercial (a commercial release would need the props re-exported with another baker); the DINOv3 License and the ungated `timm` copy of its weights are accepted.
+
+## 0.34.0 (2026-12-02): FA-01 vassalage
+
+- FA-01 merged on 2026-12-02 (generator 0.34.0, schema 16, history report format v15). It is the first sub-stage of the factions stage, with the rules Paul decided on 2026-12-01.
+- A realm that loses a war may submit to the winner instead of paying the ordinary cost, and a weak realm may submit to a stronger neighbour under threat (about a fifth of submissions). A vassal keeps its land, pays tribute in people, is called to its overlord's wars (it answers about half the calls), and is defended by its overlord. One level only: a vassal has one overlord and no vassals of its own.
+- A bond ends by rebellion (won, or ended by a truce, which frees the vassal), by the overlord's fall, weakness or release, or rarely by absorption. A vassal that defies two calls gives up a town; an overlord away at war raises the chance of rebellion for a century and a half. Event kinds 121 to 128, table rows of relation kind `vassal`, seven new streams (139), tuning in `game/data/history/vassalage.toml`.
+- On 200 default worlds: a submission in 70% and 68% of worlds, a bond standing at the end in 52%, a rebellion in 40% and 39%, ended bonds lasting a median of 645 and 877 years. Worlds in which settlements are ceded rose from 2 to 14 per 100, as Paul asked. Wars (median 25 and 24.5), standing settlements and world generation time are unchanged; no bloc ever holds more than 800 per mille of the land.
+- Also recorded for P6's land marks: the renaming rule as a value on `region_renamed` and a strength of 1 to 3 on `blight`.
+- Report v15: the `[vassalage]` block, the realm lines `overlord:` and `vassals:`, new stats. Viewer: the border between a vassal and its overlord is drawn dim instead of black, the hover text names the overlord, a legend row, and the headless check V0 on a sixth check world (seed 53 at 512).
+- Open: a vassal freed by its overlord's fall is very rare (2 worlds in 200); the world critic's notes (a rebellion "abandoned in its hour of need" in the year its overlord defended it; submissions, rebellions and releases missing from the summary of the busiest worlds; releases and threat submissions that name no reason; long runs of tribute lines); the 24 unit cases of the rule conditions were retired for want of test seams and replaced by the audit's reading and a replay of 110 worlds against the reference.
+
+## 2026-11-30: 3D terrain track, V3D-10 performance for VR
+
+- V3D-10 merged on 2026-11-30 (no world change). It measures the 3D preview and cuts its load until a headset frame rate is met.
+- A bench (`--perf`) flies five fixed camera paths and prints frame times; a stereo proxy (`--stereo-proxy`) draws two eye views at the Quest 3's panel size without a headset; two quality levels, `flat` (the picture of V3D-09) and `vr` (shorter shadows, nearer ground cover, tree cards from about 50 m).
+- On Paul's laptop the `vr` level meets every target at 90 Hz on the 1024 and 2048 maps.
+- Open: one hang of the `flat` level at headset resolution on the 2048 map, likely in the NVIDIA driver, cause not found (the bench now has a watchdog); the look of `vr` waits for the headset in V3D-11.
+
+## 0.33.0 (2026-11-30): P5-11b the dark deed
+
+- P5-11b merged on 2026-11-30 (generator 0.33.0, schema 15 unchanged, history report format v14). It answers Paul's decision of 2026-11-29 that a corrupted ruler must always commit an act a reader can follow.
+- Every ruler corrupted by an evil artifact, kept or through a faith, now commits one dark deed: a war on a claimed neighbour, a claim on a neighbour's land, the betrayal of an ally, the expulsion of a people, the suppression of a cult, the exile of a general or hero, or tyranny (words only, when nothing else is possible or by draw). The deed's event cites the corruption.
+- 71.5% of corruptions are now cited by a later event (16% before); 87.7% of deeds are something other than tyranny. Claims are the most common deed (60 of 200 worlds), wars and exiles the rarest (9 and 5).
+- The chance that a later ruler sees through an artifact and casts it out rises with each ruler it has already corrupted, so a relic's line of victims tends to end. A Butcher's battle sentence takes its clause from the battle's cause, and a figure who cast out one relic keeps that epithet.
+- Viewer: check B19 follows a ruler's corruption to its deed in the browser.
+- Open: worlds with a cult suppression are 34 and 46 per 100 against 61 and 60 two stages ago, not caused by the deeds and not yet traced; deed events are missing from the summary report (world critic).
+
+## 0.32.0 (2026-11-30): P5-11a artifact follow-ups
+
+- P5-11a merged on 2026-11-30 (generator 0.32.0, schema 15 unchanged, history report format v13). It answers the world critic's review of artifacts with the rules Paul decided on 2026-11-29.
+- Casting out: when an evil artifact would corrupt a ruler, general or hero, a wise or strong one may see the corruption and cast the artifact out, remembered as "the Wise", "the Unbowed" or "the Steadfast". About one corruption in four ends this way (24.5% and 21.5% on two samples of 100 worlds), so a line of corrupted holders is sometimes long and sometimes short. The relic is then lost at a definite place in the realm's home region, which P6's quest hooks can use.
+- Corruption has consequences a reader can follow: sacks by the side of a ruler turned warlike, spoils decisions and betrayals by a grasping one cite the corruption, and a Butcher gives no quarter (a quarter more of the defeated die in a battle such a general wins, and the battle cites the corruption). About 16% of corruptions are cited by a later event; a small stage of its own will make a corrupted ruler always commit a dark deed.
+- A corrupted figure's epithet ("the Dark", "the Butcher", "the Forsworn") leads its other epithets and prints only from the corruption on. An evil god's gift is worded as a dark gift ("offered ... in its affliction", "as the price of its favour").
+- Report v13: same-step takings, hoardings and losses are grouped into one line, the summary's artifact lines are ordered by interest with the seat named and repeats collapsed, and a reign's tag shows a corrupted temper.
+- In the viewer a cast-out artifact shows as a lost artifact with its marker, hover text and event; headless check B18 on a fifth check world.
+- Measured on default seeds 0 to 99 (and 100 to 199): a casting out in 29 (36) worlds, a corrupted general or hero in 26 (38), 77 battles won by a Butcher, wars median 26 (25), standing settlements 84.5 (86). The world critic's verdict: merge; no contradiction in sixteen worlds.
+- Reviews: `docs/reviews/p5-11a-artifact-followups-audit.md`, `-validation.md`, `-world-critic.md`.
+
+## 2026-11-29: 3D terrain track, V3D-07 to V3D-09
+
+- Stages V3D-07 to V3D-09 of the 3D terrain track merged on 2026-11-29 (built in the second session, flown and tuned with Paul; no world change, nothing under `worldgen/` or `tools/`).
+- V3D-07 real textures and light: each ground type has a scanned CC0 texture set (Poly Haven, ambientCG) packed for Terrain3D at load and tinted to keep the 2D map's brightness per biome; the generated rock banding is gone (closes Q-V3D-04-6), rock is chosen per mountain by a seeded patch field, and repetition is hidden by detiling and a seeded colour map; a lower sun, terrain shadows and ambient occlusion make relief read. `--textures generated` and `--look-v3d06` restore the earlier look.
+- V3D-08 ground cover and real models: grass, ferns, leaf litter, twigs and small stones around the camera, placed by keyed draws in 2 m tiles and faded out by 80 m; real tree, shrub, snag and boulder models with four levels of detail, the last an impostor. `--look-v3d07` restores the earlier look.
+- V3D-09 vegetation variety and corrupted woods: consistent tree and shrub sets (mainly LOLIPOP, CC BY 4.0) placed by community rules from altitude, aspect, wetness, slope and distance to the coast (oak and maple lowland woods, birch by rivers and fens, pine heath, fir on mountain flanks, stunted pine at the tree line); a corruption value per place read from the history (lairs, living monsters, blight, undead, lost holds, evil-held land) turns woods dead and gnarled and recovers as the shown year passes the cause; bracken, reed and silver grass cover.
+- About 255 MB of art is now vendored under `game/assets/` (terrain textures and vegetation), each asset recorded in a manifest with its source and licence, with the licence texts beside them and a generated `game/assets/CREDITS.txt` that a test keeps in step. Paul's licence policy of 2026-11-29: CC0, CC BY or CC BY-SA only; nothing non-commercial, no-derivatives, AI-generated or derived from a commercial game. Three sets still use model shapes (no textures) from the WOODLAND mod; the author's written confirmation is wanted before a public release (Q-V3D-08-11).
+- Specs as built: `docs/specs/v3d-07-real-textures-and-light.md` r2, `v3d-08-ground-cover-and-models.md` r4, `v3d-09-vegetation-variety.md` r2. Next on the track: V3D-10 performance.
+
+## 0.31.0 (2026-11-29): P5-11 artifacts, schema 15
+
+- P5-11 artifacts merged on 2026-11-29 (generator 0.31.0, schema 15, history report format v12): each world holds named artifacts, a median of 16 to 19 and at most 40, of fifteen kinds in five classes, made by smiths, by commission of a ruler, by casters and by gods, each for an occasion in the chronicle; an artifact is kept by a realm, borne by a general, hero or champion, hoarded by a monster, lost on a battlefield, buried with its bearer or enshrined in a temple, and passes on through battles, sacks, conquests, a slain monster's hoard and a fleeing cult; lost, buried and enshrined artifacts stay where they are for the player to find.
+- An artifact given by a god of the evil camp corrupts (decided by Paul on 2026-11-28): a ruler whose realm keeps one, or whose faith enshrines one, may turn warlike or grasping and is remembered as "the Dark"; a general who bears one may become "the Butcher", whose sacks are harsher; a hero may become "the Forsworn", an outlaw who hunts no more; the god's own champion is immune.
+- On 200 default worlds a ruler is corrupted in about half and a general or hero in 41 to 52 of each hundred, up to twelve in one world.
+- In the viewer artifacts have markers, hover text, their own tab and event group.
+
+## 2026-11-28: 3D terrain track, V3D-01 to V3D-06
+
+- Beside the phases runs a 3D terrain track, started early on 2026-11-27 in a second session and merged on 2026-11-28 (stages V3D-01 to V3D-06, reviewed and accepted by Paul; no world change): a generated world can be flown over in 3D on the vendored Terrain3D plug-in, with ground textures and vegetation by biome built in code as placeholders, full vegetation density near the camera, a look pass for mountains, snow and the sea's horizon, markers with beacons and labels for settlements, ruins and sites, and ground that is rugged at walking height (the 16 m elevation upsampled to 4 m with seeded detail, level pads under every place that ever stood, and boulders near the camera).
+- It is built with the CMake option `UNMAPPED_BUILD_TERRAIN3D` (off by default) and opens `game/viewer3d/terrain_preview.tscn` (`gdext/README.md`, "Terrain preview").
+
+## 0.30.0 (2026-11-28): P5-08 pantheon, divine acts and cults, schema 14
+
+- P5-08 the pantheon, divine acts and cults (generator 0.30.0, schema 14, history report format v11) is merged: besides the six creator gods each world has nine more, three in each camp, with a domain and a title; a god keeps a regard for each realm from the realm's deeds and, when it is strong, blesses or curses the realm, raises a champion for a realm at war or troubled by a monster, sends a monster against it, or marks a place as sacred or profane, each act an event that cites the deeds behind it; an act can give rise to a cult with a temple, which spreads along trade and alliance links, becomes a realm's faith or is suppressed and hides in a sanctum in the wild; shrines, temples and sanctums are sites, and the viewer shows them as markers and lists gods and cults in a Gods tab.
+- A default world has a median of 13 to 14 divine acts and 3 cults; the meddling setting doubles the acts and the distant setting leaves a third.
+- With it come three follow-ups: a mine's deepening can stir the deep earlier in history, a caster's tower stands empty when its line lapses and may be taken up again, and an alliance writes at most one renewal line a term.
+
+## 0.29.0 (2026-11-26): P5-07 mountain depths, schema 13
+
+- P5-07 mountain depths (generator 0.29.0, schema 13) is merged: dwarven mines are delved deeper over the centuries, and the deepest may wake one of three horrors of the deep.
+- A hold seals the horror behind its gate, or falls and becomes a ruin with a lair; allies within reach may send aid to the gate.
+- Goblins delve deep warrens under their largest settlements and wake the same horrors less often.
+- In 100 default worlds a hold is lost to the deep in about 20, and a whole realm falls to it about once in 200 worlds.
+
+## 0.28.0 (2026-11-26): P5-04a relations and alliances follow-ups
+
+- P5-04a relations and alliances follow-ups (generator 0.28.0, history report format v9) merged on 2026-11-26: it answers the world critic's notes on alliances and figures.
+- An ally that refuses a call to arms now has a motive (fear of the foe, weariness of war, a grasping ruler and others), and some refusals are excused; a betrayal states its motive.
+- A first withheld share of spoils sours an alliance and a second, or a large one, ends it.
+- Renewals are written only when something happened in the term.
+- A battle won with newly bought dwarven arms says so.
+- Two peoples who put aside a hatred do not turn again for centuries, and a people settled for 800 years is expelled only soon after a fresh turn to hatred.
+- Wizard towers are kept apart and end with their settlement or realm.
+- The report's summary names a ruler, a hero, a caster and a general for each world and lists living monsters first.
+- In a default world calls to arms are now joined more often than refused (917 joined against 782 refused over 100 worlds), a living monster stands at the end in 94 of 100 worlds, and about three in ten of the monsters slain fall to a hero.
+
+## 0.27.0 (2026-11-25): P5-06 figures, schema 12
+
+- P5-06 figures (generator 0.27.0, schema 12, history report format v8) merged on 2026-11-25: history now has named people.
+- Each realm has a line of rulers with regnal numbers and epithets, whose temper bends the realm's wars; a succession can be disputed and the loser exiled to another realm; generals are appointed, lead battles and fall in them; heroes rise against monsters and slay them or are slain; casters found towers, which are places on the map (a library beside a settlement or a tower in the wild), and write books.
+- A default world has about 77 figures.
+- No ruin fades any more: ruins older than 1,500 years are drawn as old ruins.
+- A realm's summary now lists its major calamities.
+- Monsters were recalibrated so that a living monster stands at the end in 92 of 100 default worlds.
+- The history report has a `[figures]` block, and the viewer has a Figures tab and tower markers.
+- Targets narrowly missed and left for the follow-up stage are listed in `docs/reviews/p5-06-figures-validation.md`.
+
+## 0.26.0 (2026-11-25): P5-04 alliances, trade, mines and arms, schema 11
+
+- Alliances, trade, mines and arms (P5-04) merged on 2026-11-25 (generator 0.26.0, schema 11; history report format v7): realms form alliances, in friendship, against a common enemy or after trade, renew them, let them lapse, break or betray them; an ally called to a war joins, refuses or withdraws, fights in its partner's battles and is owed a share of the spoils, and a withheld share ends the alliance; elves and faeries begin allied; no bloc of allies may hold more than seven tenths of the land; realms open trade with neighbours; dwarves open mines, which are places on the map, and sell arms; a default world has about 14 alliances, of which nine stand at the end, an ally in a quarter of its wars, 15 trade links and two mines; the history report has an `[alliances]` block, and the viewer shows mines as markers and lists alliance events as their own group.
+
+## 0.25.0 (2026-11-25): P5-03a relations follow-ups
+
+- Its follow-ups (P5-03a) merged on 2026-11-25 (generator 0.25.0; history report format v6): peoples now also grow friendlier, through a century of peace between neighbours, a shared enemy or shelter given to refugees, so about a third of the changes of disposition are toward friendship where almost none were; peoples shut in by a closed pass can meet by word carried through others; settlers of another people join a town in varying numbers; the undead rise where many have died and through the whole history rather than mostly in its last centuries; and the summary is shorter (about 550 lines for a default world).
+
+## 0.24.0 (2026-11-24): P5-03 race relations, mixed settlements and migrations, schema 10
+
+- Race relations, mixed settlements and migrations (P5-03) merged on 2026-11-24 (generator 0.24.0, schema 10): each pair of races that has met holds a disposition (hatred, wariness or friendship) that starts from the races' natures and moves with what their realms do to each other (wars, conquests, sackings, shelter given), and realms weigh it when they choose a quarrel; a settlement records the peoples living in it, so refugees and conquest make mixed towns (about eight in a default world), and a hated minority can be expelled; settlers flee a place a monster keeps raiding, bold beasts trouble the villages near them, a monster's raids follow on from its earlier ones, and a ruin left by flight, plague or famine stays on the map; the history report (format v5) has a `[peoples]` block.
+
+## 2026-11-24: P4-06 history movie; P4 approved
+
+- The history movie (P4-06) merged on 2026-11-24: Play runs the year bar through the browser's current list of events (a whole history, one civilization's story or only the wars) at 1 to 500 years per second, quiet years pass ten times faster and no year with an event is skipped; a ticker shows each year's sentences and a ring flashes at each event's place; `--play FROM TO --quit-at-end` under Godot's Movie Maker mode records a movie whose frames are the same on every run.
+- With it every stage of P4 is merged;
+- Paul reviewed the running viewer and approved the phase on 2026-11-24.
+
+## 0.23.0 (2026-11-23): P5-02 beasts and monsters, schema 9
+
+- Beasts and monsters (P5-02) merged on 2026-11-23 (generator 0.23.0, schema 9): five kinds of beast live in the regions that suit them, and six kinds of monster (dragon, ogre, undead host and others) wake, take a lair, raid the settlements around it, preferring small ones, and are hunted, slain or die out; a monster can overrun a settlement and lair in its ruin, and settlements now also end by plague, famine or being left, so a default world has about three overrun places and three ghost towns to explore, about eight monsters and twelve watchtower outposts; a ravaged region can take a name from its monster, and the history report (format v4) lists monsters and sites.
+
+## 0.22.0 (2026-11-23): P5-12 regions renamed by history, schema 8
+
+- Regions renamed by history (P5-12) merged on 2026-11-23 (generator 0.22.0, schema 8): a region keeps its geographic name until history gives it another, after a conquest, the sack of a capital, a great slaughter or a plague ("After the slaughter, the Grove of Wrecks became known as the Red Wood"); about four regions in a default world are renamed, the report and the timeline use the name in force at the time, doubled human name endings are gone, and the name filter also applies where the parts of a region name join.
+
+## 0.21.0 (2026-11-23): P5-01 carried-over follow-ups
+
+- Of P5, the first stage (P5-01, carried-over follow-ups) merged on 2026-11-23 (generator 0.21.0), from the world-critic reviews of the history report and Paul's decisions: a war is fought over the land it was declared for, orcs go to war within a few decades of awakening, grim region names are rarer, a battle's dead are counted once, and the history report (format v2) is shorter and lists open wars and standing claims; a default world has about 25 wars and 680 events.
+
+## 2026-11-23: P4-05 browser of civilizations and events
+
+- The browser of civilizations and events (P4-05) merged on 2026-11-23: a right pane lists the civilizations and a filtered list of events (by civilization or place, six kind groups, year range); selecting a civilization shows its block of the history report with names as links and highlights its land, selecting an event jumps to its year, marks its place and shows participants, causes and effects, and with Follow on the year bar steps through the filtered list; names can be searched and a click on the map selects what is under it.
+- The map is drawn as tiles so that a year change redraws in 21 ms where it took 170 ms, markers draw at double size at the fitted zoom, ruins are bolder and plague rings green.
+
+## 2026-11-23: P4-04 settlement and place markers
+
+- Settlement and place markers (P4-04) merged on 2026-11-23: one marker per settlement that exists in the year shown, shaped by kind (hamlet to city, fortress), filled with its owner's colour, with marks for capitals, declining settlements, ruins and passes, and a coloured ring where a battle, siege, sack or plague happened that year; `worldgen-cli render --year Y --markers` draws the same overlay on any view, and in the viewer the markers sit above every view, scale with zoom and say on hover what a place is and how a ruin ended.
+
+## 2026-11-23: P4-03a territory colour follow-ups
+
+- The colour follow-ups (P4-03a) merged the same day, from the world critic's review: an olive fourth goblin shade, darker pale shades, borders in free land drawn as a darker line of the land's colour in place of black, and the hover text names a region as it was called in the year shown.
+
+## 2026-11-23: P4-01 timeline, P4-02 layer catalogue, P4-03 history view
+
+- Of P4, the stages P4-01 (the timeline in the library: who holds which region in any year, civilization colours, and `render --composite territory [--year Y]`) and P4-02 (the layer catalogue and region names in the library, used by the viewer) are merged; the history view (P4-03) merged on 2026-11-23: the viewer reads a world's history, opens on a territory view at the present, and a year bar (buttons, slider and keys) steps through the years, to the next event or the next change of holder; each realm has a fixed colour by race, borders are black only between different holders, and pointing at the map says who holds the land and since when.
+
+## 2026-11-22 and later: the old Status row 'Current phase'
+
+- P4 Viewer v1 and P5 History depth, started 2026-11-22 in parallel.
+
+## 0.20.0 (2026-11-22): P3-11 orc arrival, wording and name follow-ups
+
+- Orc arrival, wording and name follow-ups (P3-11) merged on 2026-11-22 (generator 0.20.0), from the second world-critic review of P3-10 and Paul's decision on faerie names: orcs awaken in numbers and send out their first colony at once, so they act within about a decade of awakening where they used to wait two centuries, and the last age is the most violent; claims and ceded footholds name the towns at stake; faerie names lose their `p` and `b` sounds, no name in any culture repeats a syllable twice in a row, and counts from one to nine are written as words; a default world has about 25 wars and 680 events.
+
+## 2026-11-22: P3-07 history report
+
+- The history report (P3-07) merged on 2026-11-22 (no world change): `worldgen-cli report --history` prints a world's history as text, at a summary level of the most notable events or in full; its text is identical on every compiler and platform, like the world itself.
+
+## 0.19.0 (2026-11-21): P3-10 wording, site and conflict follow-ups
+
+- Wording, site and conflict follow-ups (P3-10) merged on 2026-11-21 (generator 0.19.0), from two world-critic reviews and Paul's decisions: the log names plague outbreaks and quiet stretches of at least fifty years and says why wars and migrations happen, each land type has one plain compass name, faeries live inland and dwarves on high ground, an attacker wins a war only by holding its goal with no defender left standing in it, orcs awaken with a quarrel and stay hidden for a shorter time, and the long test suites now run in continuous integration; a default world has about 23 wars and 680 events.
+
+## 0.18.0 (2026-11-20): P3-09 conflict balance
+
+- Conflict balance (P3-09) merged on 2026-11-20 (generator 0.18.0), from the world-critic review of conflict and Paul's decisions: a people's last refuge can flee into hiding instead of being destroyed, a lost war costs the loser land or tribute, the winner of the last battle never loses the war, faeries are hard to find rather than strong in battle, and no race goes extinct in 375 test worlds; a default world has about 23 wars and 730 events.
+
+## 0.17.0 (2026-11-20): P3-08 names and peoples follow-ups
+
+- Names and peoples follow-ups (P3-08) merged on 2026-11-20 (generator 0.17.0), from the world-critic reviews and Paul's decisions: regions have names without numerals drawn from word lists ("the Wood of Stags"), generated names pass a filter, faeries live in forest, dwarves found fortresses on high, ore-rich ground, and the event log is quieter (a default world has about 650 events).
+
+## 0.16.0 (2026-11-20): P3-06 expansion and conflict
+
+- Expansion and conflict (P3-06) merged on 2026-11-20 (generator 0.16.0): civilizations claim neighbouring land and go to war over it, with battles, sieges, sacked and captured settlements, truces and ceded regions; a default world has about 24 wars and 820 events, and most ruins are now made by war.
+
+## 0.15.0 (2026-11-20): P3-05 peoples
+
+- Peoples (P3-05) merged on 2026-11-20 (generator 0.15.0): each race founds civilizations in the lands that suit it, settlements grow from hamlets to cities, peoples colonise within reach of their capitals, famine and plague strike in active phases, realms split by secession and failing settlements are abandoned; a default world has about ten civilizations, ninety settlements and 550 events.
+
+## 0.14.0 (2026-11-19): P3-04 simulation engine, schema 7
+
+- The simulation engine (P3-04) merged on 2026-11-19 (generator 0.14.0, schema 7): the history stage divides the span into simulated phases and quiet intervals and writes an event log with causes, civilizations, settlements and region control;
+
+## 0.13.0 (2026-11-19): P3-03 chronology, schema 6
+
+- Chronology (P3-03) merged on 2026-11-19 (generator 0.13.0, schema 6): a world now records which races are present, the year each awakens, the ages between, and a named creator god for each race.
+- All seven stage specs are approved.
+
+## 2026-11-19: P3-02 names
+
+- Names (P3-02) merged the same day (no world change): a library that builds names for gods, civilizations and settlements from each culture's syllables, unique across a world, and the keyed random draws every history decision uses.
+
+## 0.12.0 (2026-11-19): P3-01 history data and settings
+
+- History data and settings (P3-01) merged on 2026-11-19 (generator 0.12.0): the six races, their cultures and the history tuning are data files, and `generate` accepts the world-creation settings (history span, detail, races present and others), which do not change a world yet.
+
+## 2026-11-22: P3 History core approved (overview)
+
+- P3 History core, started 2026-11-19 and reviewed and approved by Paul on 2026-11-22: the overview and the first three stage specs are approved.
+
+## 2026-11-19: geography phase approved, P3 started
+
+- Paul reviewed and approved the geography phase on 2026-11-19 and accepted the world critic's recommendations, among them the default map size (1024) as the reference size for history.
+- P3 History core started the same day with its overview spec: the shared model of years, ages, peoples and the event log that the history stages build on.
+
+## 0.11.0 (2026-11-19): regions, schema 5
+
+- Regions, the last geography stage, merged on 2026-11-19 (generator 0.11.0, schema 5): land is divided into named regions of about 2 km² each, roughly 13, 50 and 200 per map, with borders on ridge crests and large rivers, upland regions of their own for wide massifs, and placeholder names such as "Northwest Steppe II" until history renames them.
+- Three new tables give the history simulation each region's summary (area, biomes, mean resource scores, walkable ground, reachable ore) and each border's length, lowest crossing, river and pass.
+- A world-critic review (`docs/reviews/p1-06-regions-critic.md`) led to a revision before the merge (each pass belongs to one border; mountain and lake regions get fitting names).
+- Validated on 271 worlds (`docs/reviews/p1-06-regions-validation.md`): a default world takes about 9 seconds and 6.5 MB.
+- The viewer gained a regions view, a legend and a description of the cell under the mouse.
+
+## 0.10.0 (2026-11-18): resources and habitability
+
+- Resources and habitability merged on 2026-11-18 (generator 0.10.0, schema still 4): six score layers (fertility, ore, timber, fresh water, forage and habitability, each 0 to 255 and absolute, so a harsh world reads as harsh) and a layer of walkable areas, for the history simulation to place homelands, farms, mines and settlements.
+- Habitability weighs farmland most, then wild food, timber and ore, and treats fresh water as a necessity.
+- Validated on 271 worlds; a world-critic review (`docs/reviews/p1-05-resources-critic.md`) led to a tuning revision before the merge and records the remaining limits.
+
+## 0.9.0 (2026-11-18): biome variety revision, schema 4
+
+- A variety revision merged the same day (generator 0.9.0, schema 4;
+- Paul's decisions of 2026-11-17): heath, steppe, wet woodland along large rivers and fens on wet lowland bring the count to nine natural biomes, each world draws its own temperature offset of up to 2 °C either way (stored in the world file), and the coastal forest ring is thinner.
+- Validated on 271 worlds; a world-critic review (`docs/reviews/p1-04b-biome-variety-critic.md`) notes two follow-ups, a visible heath stripe on some worlds and blocky fen patches on the largest maps.
+
+## 0.8.0 (2026-11-18): biomes, schema 3
+
+- Biomes merged on 2026-11-18 (generator 0.8.0, schema 3): alpine, highland moor, marsh, forest and grassland by rules held as data, with forest thresholds scaled to map size; the biome definitions and the world's wind direction are stored in the world file.
+
+## 0.7.0 (2026-11-17): climate
+
+- Climate merged the same day (generator 0.7.0): temperature falls with height and from south to north, and each world has one prevailing wind that makes ranges wet on the windward side and dry in the lee.
+
+## 0.6.0 (2026-11-17): natural passes, schema 2
+
+- Generator 0.6.0 (2026-11-17) added natural passes at saddles of each range's drainage divide, after five more exploration rounds and three critic reviews: a pass is cut by at most 500 m, so naturally low saddles become low gates and others stay high cols, and about two in five are walkable end to end at the default map size.
+- Pass sites are stored in a `pass` table for the history simulation (the first schema change, version 2).
+- Very steep faces are bounded by a final slope-relaxing step.
+
+## 2026-11-16: P1 elevation and hydrology, with the exploration rounds
+
+- P1: elevation and hydrology are merged, so `generate` writes a continent with ranges, passes, rivers and lakes.
+- Elevation followed five rounds of design exploration and two world-critic reviews (`docs/reviews/`): irregular continents, long segmented ranges with 2,000 to 2,500 m peaks, valleys cut by erosion, and a guaranteed share of mountains in every world.
+
+## 2026-11-22: P0, P1 and P2 complete (closing sentence of the old Status)
+
+- P0 Foundation, P1 Geography (reviewed and approved by Paul on 2026-11-19) and P2 Godot bring-up and viewer v0 are complete
+
+## 2026-11-15 to 2026-11-19: P0 Foundation
+
+**What "P0 done" means.** The phase's exit check is that an empty world file is byte-identical across all three compilers and that `worldgen-cli hash` proves it in continuous integration. It does: eight test worlds, six empty and two holding test layers, are identical across all seven build configurations, and each matches its recorded golden hash. CI repeats the comparison on every push. With geography stages merged the comparison covers twelve worlds, four of them full maps with elevation and hydrology at 512 and 1024.
+
+**Since P0 was first completed**
+
+- Paul reviewed P0 and merged its fourteen proposals into the design document.
+- Seed phrases are now scrubbed, a design change made at that review. This changed the bytes of phrase worlds, so the generator version went from 0.1.0 to 0.2.0 and all golden hashes were re-recorded: the first use of the version rule.
+
+### What P0 delivered
+
+| Stage | Spec | What it is |
+| --- | --- | --- |
+| Deterministic core | [`p0-01`](docs/specs/p0-01-deterministic-core.md) | One fixed-point number type (32 integer and 32 fractional bits), the project random generator (xoshiro256\*\*), seed streams derived by hashing the seed with a stage name or coordinates, integer gradient noise, integer square roots, SHA-256 |
+| World database | [`p0-02`](docs/specs/p0-02-world-db.md) | A reproducible SQLite file: pinned build options, a `meta` and a `layer` table, a compact layer codec, a writer that makes the bytes independent of write order, and a read-only reader |
+| TOML loader | [`p0-03`](docs/specs/p0-03-toml-loader.md) | Settings file, data-file discovery and validation in a fixed order, a content hash, and no floating point on the path to the generator |
+| `worldgen-cli` | [`p0-04`](docs/specs/p0-04-worldgen-cli.md) | `generate`, `render`, `report` and `hash` |
+
+Around them: about 300 automated test cases, 2,201 golden vectors for the core produced by an independent Python reference, a second independent Python check of world-file contents, a lint for constructs that break determinism, and a CI job that compares world hashes across every compiler.
+
+In P0 this process caught, before anything reached `main`: a rolled-back stage leaving a gap in layer ids, a Windows-only path where a failed file rename could report success, a case where a failed write to standard output exited with success, and a TOML parser setting that gave different error lists on different compilers.
+
+## Known gaps and notes (Status of 2026-11-22)
+
+The old Status table said "Last updated: 2026-11-22". Its other rows:
+
+- Current milestone: Milestone 0, Geography generator: met and approved by Paul on 2026-11-19. Now working towards milestone 1, History generator
+- `main`: Builds and passes all tests on Linux (GCC, Clang, Clang with sanitizers) and Windows (MSVC), in debug and release
+- Next phase: P6 Derivation and polish, after P4 and P5
+
+- Geography is complete as planned: elevation, hydrology, climate, biomes, resources and regions. History does not exist yet.
+- Region limitations (`docs/reviews/p1-06-regions-critic.md`): lowland borders are plain distance borders, not natural lines; some large rivers run inside a region; placeholder names repeat heavily on the largest maps (up to "Northeast Wood XXIX"); islets of any size are regions.
+- Resource score limitations (`docs/reviews/p1-05-resources-critic.md`): the banks of large rivers score slightly below their hinterland, lowland areas differ little from each other, and rich ore is often on crags that cannot be reached on foot. Small maps (512) are mostly mountain and leave little room for homelands.
+- Biome limitations (`docs/reviews/p1-04-biomes-critic.md`), being addressed by the revision in progress: every range has the same ring of moor on its wet and dry sides; the first kilometre of most coasts is forest; marsh is thin ribbons; rivers through grassland have bare banks.
+- At the largest map size about one world in twenty has very little high ground or a peak above the intended maximum (`docs/reviews/p1-04-biomes-validation.md`, defects D1 and D2); to be fixed in elevation.
+- Climate limitations (`docs/reviews/p1-03-climate-critic.md`): rainfall depends on map size (small maps are wetter); every world has the same temperature range; the wind direction is not stored yet; passes do not channel moisture.
+- Known elevation limitations are listed in section 11 of the elevation spec and in `docs/reviews/p1-01b-elevation-passes-critic.md`. The main ones: low gates on small maps can cut a range down nearly to the plain; a pass sometimes erases a mountain lake on its crossing; about two in five small (512) worlds get no pass; on a rare small map a range drops into the sea as a very steep smooth face (512, seed 41); filled basins among peaks can look smooth; a few worlds get ring-shaped ranges. Rivers on gently sloping lowland run in angular steps (`docs/reviews/p1-02-hydrology-critic.md`).
+- The only registered data kind is generator tuning (`game/data/worldgen/`); biomes, races and the rest come with their phases.
+- The noise primitive's output stays within about two thirds of its nominal range, which is normal for this kind of noise; the P1 elevation spec needs to account for it.
+- The `render` image-size limit is tested only on the "too large" side.
+- The sanitizer build's test suite takes about four minutes, mostly one noise range test.
+- Agent-written commits before 2026-11-15 credit "Claude Fable 5.2" although Opus subagents wrote them; later commits credit the model that wrote them.
+
+## Phase timeline as it stood in the README
+
+-  P0 Foundation: delivers Repository layout, CMake presets, vendored dependencies, CI on three compilers, the deterministic core, the reproducible SQLite layer, the TOML loader, `worldgen-cli`; depends on none; status: Done 2026-11-15, reviewed 
+-  P1 Geography: delivers Elevation, erosion, hydrology, climate, biomes, resources and regions, each writing its layer; image export per layer; depends on P0; status: In progress since 2026-11-15: first three specs approved, shared foundation, elevation and hydrology merged (2026-11-16); natural passes merged (2026-11-17, generator 0.6.0, schema 2); climate merged (2026-11-17, generator 0.7.0); biomes merged (2026-11-18, generator 0.8.0, schema 3); biome variety revision merged (2026-11-18, generator 0.9.0, schema 4); resources and habitability merged (2026-11-18, generator 0.10.0); regions merged (2026-11-19, generator 0.11.0, schema 5). Done 2026-11-19, reviewed and approved by Paul 
+-  P2 Godot bring-up and viewer v0: delivers Godot version pinned, C++ extension building on Linux and Windows, `world.db` reader bound into Godot, 2D map with switchable layers; depends on P0; parallel with P1; status: Done 2026-11-15, awaiting Paul's hands-on review. Godot 4.7.2 and godot-cpp 10.0.0 pinned; the extension builds and its headless check passes on Linux and Windows 
+-  P3 History core: delivers Race and culture definitions, ages and the awakening schedule, active phases and quiet intervals, civilizations, settlements, wars, ruin, the event log, a text history report; depends on P1; status: In progress since 2026-11-19: overview and all seven stage specs approved; history data and settings (generator 0.12.0), names, and chronology (generator 0.13.0, schema 6) merged (2026-11-19); simulation engine (generator 0.14.0, schema 7) merged (2026-11-19); peoples (generator 0.15.0) merged (2026-11-20); conflict (generator 0.16.0) and the names and peoples follow-ups (generator 0.17.0) merged (2026-11-20); conflict balance (generator 0.18.0) merged (2026-11-20); wording, site and conflict follow-ups (generator 0.19.0) merged (2026-11-21); orc arrival, wording and name follow-ups (generator 0.20.0) merged (2026-11-22); the history report merged (2026-11-22). Done 2026-11-22, reviewed and approved by Paul 
+-  P4 Viewer v1: delivers Timeline scrubber, territory by year, settlement and site markers, browser for civilizations and events; depends on P2, P3; parallel with P5; status: Done 2026-11-24, reviewed and approved by Paul: the timeline, layer catalogue, history view, markers, browser of civilizations and events, and the history movie (P4-01 to P4-06) 
+-  P5 History depth: delivers God interventions, beast populations, named monsters, figures and factions, race relations, casters and spellbooks; depends on P3; status: In progress since 2026-11-22: P5-01 (generator 0.21.0) and P5-12 regions renamed by history (generator 0.22.0, schema 8) merged (2026-11-23); P5-02 beasts and monsters (generator 0.23.0, schema 9) merged (2026-11-23); P5-03 race relations, mixed settlements and migrations (generator 0.24.0, schema 10) merged (2026-11-24); P5-03a relations follow-ups (generator 0.25.0) merged (2026-11-25); P5-04 alliances, trade, mines and arms (generator 0.26.0, schema 11) merged (2026-11-25); P5-06 figures (generator 0.27.0, schema 12) merged (2026-11-25); P5-04a relations and alliances follow-ups (generator 0.28.0) merged (2026-11-26); P5-07 mountain depths (generator 0.29.0, schema 13) merged (2026-11-26); P5-08 pantheon, divine acts and cults (generator 0.30.0, schema 14) merged (2026-11-28); P5-11 artifacts (generator 0.31.0, schema 15) merged (2026-11-29); every stage of P5 is merged and Paul's review of the phase is next; a factions stage (guilds founded in history) follows P5 before P6 
+-  3D terrain track: delivers A generated world flown over in 3D on Terrain3D: terrain, biome ground and vegetation, markers; the design's 3D heightmap preview, started before P6; depends on P2; reads the world file only; status: In progress since 2026-11-27 in a second session: V3D-01 terrain preview, V3D-02 biome ground and vegetation, V3D-03 vegetation near the camera, V3D-04 look pass, V3D-05 markers and V3D-06 rugged ground and boulders merged (2026-11-28), each flown and accepted by Paul; next: real textures and light, then ground cover and real models 
+-  P6 Derivation and polish: delivers Sites, dungeon records, quest hooks and spellbook placement derived from history; world-creation settings on the command line; 3D heightmap preview; depends on P4, P5; status: Not started 
+
+Preamble: The first block of work is the world generator prototype: seven phases, P0 to P6, that together deliver milestones 0 and 1 and a viewer. Game milestones 2 to 10 follow. Phases marked "parallel" can run at the same time once their dependencies are done.
+
+## Milestones, full text
+
+- Milestone 0, Geography generator. Reached when: `worldgen-cli` writes a world with all geography layers; maps look plausible in image export and in the viewer; identical file hash on Linux and Windows. Status: Met, approved by Paul 2026-11-19: all geography layers are written (P1), the viewer shows them (P2), and the file hash is identical across GCC, Clang and MSVC on Linux and Windows 
+- Milestone 1, History generator. Reached when: Default history generates in under two minutes; races appear in order; the event log reads as coherent history; sites and quest hooks derived. Status: In progress (P3 started 2026-11-19; P3 to P6) 
+- Milestones 0 and 1 carry the most design risk, since they decide whether generated history is interesting. Milestones 2 and 3 carry the most technical risk.
+
+## What the world file holds, by generator version
+
+- `worldgen-cli` writes world files and inspects them.
+- A generated world currently holds a table of mountain passes and a table of biome definitions, the world's wind direction and temperature offset, and eleven geography layers (elevation; water, water depth, flow direction, flow accumulation, rivers, lakes and distance to the coast from hydrology; temperature and rainfall from climate; biomes) on a 512, 1024 or 2048 cell map at 16 m per cell.
+- Since generator 0.13.0 it also holds the first history tables: the races present, the year each awakens, the ages between, and a named creator god for each race.
+- Since 0.14.0 it also holds a history: phases, an event log with causes, civilizations, settlements with their populations, and which civilization holds each region; since 0.15.0 that history is of peoples growing, colonising, suffering famine and plague, and splitting; since 0.16.0 they also press claims on each other's land and fight wars, with battles, sieges, sacked and captured settlements, truces and ceded regions; since 0.18.0 wars end with a winner, tribute or a truce, and a people driven from its last home can flee into hiding; since 0.19.0 the log also records plague outbreaks and long quiet stretches, and gives the cause of wars and migrations; since 0.20.0 the orcs act from their first years, and claims and cessions of single towns name them; since 0.21.0 a war is fought over the land it was declared for; since 0.22.0 (schema 8) history can rename a region, and the table `region_name` records each name with the year it began; since 0.23.0 (schema 9) beasts and named monsters live in it, with their lairs and raids; since 0.24.0 (schema 10) the races hold dispositions toward each other and settlements record the peoples living in them; since 0.25.0 those dispositions also warm, through long peace, a common enemy and shelter given; since 0.26.0 (schema 11) realms hold alliances and trade links, and dwarven mines are sites; since 0.27.0 (schema 12) it records named figures (rulers, claimants, generals, heroes and casters) and the books casters write, wizard towers are sites, and no ruin fades; since 0.28.0 an ally that refuses a call or betrays an alliance has a stated motive, and a withheld share of spoils sours an alliance before it ends one; since 0.29.0 (schema 13) dwarven mines and goblin warrens are delved deep, and a horror woken there is sealed in or takes the hold; since 0.30.0 (schema 14) fifteen gods act on the realms and cults rise, spread and are suppressed; since 0.31.0 (schema 15) named artifacts are made, borne, lost, hoarded and enshrined, and those of evil gods corrupt their keepers. `report --history` prints that history as a readable text.
+
+## The 2D viewer, first description
+
+The viewer lists every layer and composite view in the file in groups, shows the selected one as a map with pan and zoom beside a legend, describes the cell under the mouse (coordinates, value, biome and region name), and lists the metadata. Godot always runs on a copy of the project assembled in the build tree, never on `game/` itself.
+
+## Agent roles and the P0 process
+
+The code is written by Claude Code agents with narrow roles, coordinated by a lead session and directed by Paul. Separating the roles that write code from the roles that test and judge it keeps a stage from grading itself.
+
+| Role | Does |
+| --- | --- |
+| Lead | Breaks each phase into stage tasks, assigns them, approves specs, merges finished work |
+| Spec writer | Turns a design section into an exact stage spec |
+| Generator engineer | Implements one stage from its spec |
+| Test writer | Writes the stage's tests from the spec, without reading the implementation first |
+| Determinism auditor | Reviews every change for anything that could differ by compiler or platform; owns the lint |
+| Validation specialist | Builds every preset, runs seed sweeps, verifies content independently, records golden values |
+| World critic | Judges generated maps and histories against the design (from P1 on) |
+| Viewer engineer | Builds the Godot extension and the world viewer (from P2 on) |
+| Build engineer | Owns CMake, vendored dependencies and CI |
+
+A stage moves through them in order: spec, then implementation and tests written separately, then the determinism audit, then validation, then merge. The merge gate is that tests pass on every build preset, golden hashes are recorded and match across platforms, and the audit passes. Each phase ends with a human review.
+
+## Other notes moved from the README
+
+- This is an early-stage project. There is no game yet. What exists today is the foundation of the world generator: a toolkit that writes reproducible world files and proves they are identical on every compiler. See [Status](#status) for exactly where things stand.
+- That hash is the same on every supported compiler and platform, and with any number of threads. A seed phrase is scrubbed before use (lower-cased, with everything other than a to z and 0 to 9 treated as a space), so `"the-unmapped!"` and `"THE  UNMAPPED"` give this same world. The rendered map, about 16 km across with peaks near 2,000 m, three passes, four lakes and about 200 river sources:
+- Map captions: The rainfall layer of the same world (`render --layer rainfall`): dark is wet. The prevailing wind decides which side of each range gets the rain: The biome map (`render --composite biomes`): dark green is forest, pale green grassland, straw yellow steppe, blue-green wet woodland along the large rivers, pale teal marsh, grey-brown fen, mauve highland moor, rust brown heath and pale grey alpine ground. This world drew a temperature offset of −1.0 °C, so it is a cold one: Habitability (`render --layer habitability`), here drawn over the relief: brighter land is better to live on. About 43% of this world's land is habitable and 63% can be walked, in two separate areas: Regions (`render --composite regions`): the biome map with the borders of this world's 51 regions in black. Borders follow ridge crests in the mountains and large rivers in the lowlands:
+- A 1024 world takes about 9 seconds on six cores. `--until elevation` stops after elevation, `--until none` writes an empty world, and `--test-pattern` writes three small test layers that exercise hashing, noise and the layer codec.
+- Other checks:
+
+```
+python3 -B tools/lint/determinism_lint.py                              # banned-construct lint
+tools/ci/world-hashes.sh local linux-gcc-release linux-clang-release   # compare world hashes across built presets
+```
+- Other checks: **The world viewer (optional).** The Godot extension is off by default, so nothing above needs Godot. To build it and open a world in the viewer:
+- Vendored libraries: SQLite 3.54.1, doctest 2.5.3, toml++ 3.4.0, stb_image_write 1.18 and godot-cpp 10.0.0 (used only when the Godot extension is built). Versions, sources, licenses and checksums are in [`extern/README.md`](extern/README.md).
+- Repository layout as it stood:
+
+```
+worldgen/     C++ library with no engine dependencies
+  include/    public headers: core, db, data, stages, inspect
+  src/        core (fixed point, random, hashing, noise), db, data, stages, inspect
+  tests/      doctest tests, golden values, and the independent Python references
+tools/
+  worldgen-cli/   the command-line tool and its integration tests
+  lint/           the determinism lint
+  ci/             the cross-compiler world hash script
+gdext/        C++ GDExtension for Godot: world reader binding and the viewer's logic
+game/         Godot project: the world viewer scene (layout only, no scripts)
+extern/       vendored third-party libraries at pinned versions
+docs/
+  design/     the design document and proposals for changing it
+  specs/      one approved spec per generator stage
+  reviews/    world critic reviews (from P1 on)
+```
+- **Build output lives outside the source tree.** The build tree is `~/.cache/the-unmapped/build/<source dir name>/<preset>/` (`%LOCALAPPDATA%\the-unmapped\...` on Windows), and an in-source build is refused. The command-line tool is at `tools/worldgen-cli/worldgen-cli` inside the build tree.
+- Commands: | `generate` | Writes a world file from `--seed N` (decimal or `0x` hex) or `--seed-phrase TEXT` (scrubbed; a phrase is never read as a number). Options: `--out`, `--map-size 512\|1024\|2048`, `--settings FILE`, `--data DIR`, `--until STAGE\|none`, `--threads N`, `--test-pattern`, `--force` | | `hash` | Prints the SHA-256 of the file (equal to `sha256sum`). `--detail` adds separate hashes of the schema, each table and each layer, to locate a difference; `--expect HEX` checks against a known value |

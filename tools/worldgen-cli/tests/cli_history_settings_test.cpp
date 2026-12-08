@@ -275,7 +275,7 @@ TEST_CASE("cli P3-01 6.2: --divine-script is always refused") {
     Sandbox sb;
     const fs::path script = sb.file("script.txt");
     write_text(script, "nothing\n");
-    const std::string message = "--divine-script is not supported yet: divine scripts need phase P5";
+    const std::string message = "--divine-script: divine scripts are not supported yet";
     usage(sb, {"--divine-script", u8(script)}, message);
     usage(sb, {"--divine-script", u8(sb.file("missing.txt"))}, message);
     usage(sb, {"--divine-script", ""}, message);
@@ -349,8 +349,8 @@ TEST_CASE("cli P0-04 amendment 22: generate --help says which history settings a
         "\n"
         "The history settings are recorded in every world. The chronology stage uses\n"
         "the span and the races; the history stage uses the span, the detail, the\n"
-        "civilizations per race and the event intensity. The monster pressure and\n"
-        "the divine activity take effect with later history subsystems (phase P5).\n"
+        "civilizations per race, the event intensity, the monster pressure and the\n"
+        "divine activity (how often the gods act).\n"
         "--test-pattern records them and writes no history.\n"
         "\n";
     CHECK(contains(r.out, paragraph));
@@ -406,7 +406,7 @@ TEST_CASE("cli P3-01 6.2, 8.2 test 7: settings-file errors are input errors at t
         {"history_span = 1999", "16", "'world.history_span' is 1999; expected an integer from 2000 to 12000"},
         {"history_span = 12001", "16", "'world.history_span' is 12001; expected an integer from 2000 to 12000"},
         {"civs_per_race = 5", "17", "'world.civs_per_race' is 5; expected \"auto\" or an integer from 1 to 4"},
-        {"divine_script = \"x.lua\"", "17", "'world.divine_script' is not supported yet: divine scripts need phase P5"},
+        {"divine_script = \"x.lua\"", "17", "'world.divine_script': divine scripts are not supported yet"},
         {"races = [\"elf\", \"elf\"]", "17", "'world.races[1]' is \"elf\", which is already listed"},
         {"history = 6000", "11",
          "unknown key 'world.history'; expected seed, seed_phrase, map_size, history_span, history_detail, civs_per_race, "
@@ -513,7 +513,7 @@ TEST_CASE("cli P3-01 8.3 test 10: --until none worlds differ from 0.11.0 only in
             if (key == "content_hash") {
                 value = golden.at(root);
             } else if (key == "generator_version") {
-                value = "0.29.0";
+                value = "0.38.0";
             }
         }
         const ProcessResult d = sb.cli({"hash", "--db", u8(world), "--detail"});
@@ -536,7 +536,7 @@ TEST_CASE("cli P3-01 8.3 test 10: --until none worlds differ from 0.11.0 only in
             want.replace(at + 1, end - at - 1, key + " = " + value);
         };
         replace_line("content_hash", golden.at(root));
-        replace_line("generator_version", "0.29.0");
+        replace_line("generator_version", "0.38.0");
         const ProcessResult rep = sb.cli({"report", "--db", u8(world)});
         REQUIRE(rep.exit_code == EXIT_OK);
         CHECK(rep.out == want);
@@ -547,7 +547,7 @@ TEST_CASE("cli P3-01 7: the version line names the generator and schema (0.22.0 
     Sandbox sb;
     const ProcessResult v = sb.cli({"--version"});
     REQUIRE(v.exit_code == EXIT_OK);
-    CHECK(v.out == std::string("worldgen-cli 0.29.0 schema 13 sqlite ") + worldgen::db::sqlite_library_version() + "\n");
+    CHECK(v.out == std::string("worldgen-cli 0.38.0 schema 18 sqlite ") + worldgen::db::sqlite_library_version() + "\n");
 }
 
 TEST_CASE("cli P3-01 7: the shipped data the CLI reads by default has the golden content hash") {

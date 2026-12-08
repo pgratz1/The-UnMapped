@@ -306,8 +306,12 @@ std::vector<std::string> violations(const Tables& t, bool quarter = true) {
     }
     std::map<std::int64_t, std::vector<const Row*>> events_of_monster;
     std::map<std::int64_t, std::vector<std::int64_t>> monster_parts;   // event -> monster ids in role 1
+    std::map<std::int64_t, std::int64_t> kind_of_event;
+    for (const Row& e : t.event) kind_of_event[at(e, 0)] = at(e, 3);
     for (const Row& p : t.event_participant) {
-        if (at(p, 3) == 8 && at(p, 2) == 1) monster_parts[at(p, 0)].push_back(at(p, 4));
+        // P5-08 8.2: a divine_monster names its monster in role 2 (the actor, a god, is role 1)
+        const bool divine = k.count("divine_monster") != 0U && kind_of_event[at(p, 0)] == k.at("divine_monster");
+        if (at(p, 3) == 8 && at(p, 2) == (divine ? 2 : 1)) monster_parts[at(p, 0)].push_back(at(p, 4));
     }
     for (const Row& e : t.event) {
         for (const std::int64_t m : monster_parts[at(e, 0)]) events_of_monster[m].push_back(&e);
@@ -317,7 +321,8 @@ std::vector<std::string> violations(const Tables& t, bool quarter = true) {
         std::int64_t appearances = 0, overruns = 0, slain = 0, died = 0;
         for (const Row* e : events_of_monster[id]) {
             const std::int64_t kd = at(*e, 3);
-            if (kd == k.at("monster_appeared") || kd == k.at("undead_rose") || (k.count("deep_woken") != 0U && kd == k.at("deep_woken"))) {
+            if (kd == k.at("monster_appeared") || kd == k.at("undead_rose") || (k.count("deep_woken") != 0U && kd == k.at("deep_woken")) ||
+                (k.count("divine_monster") != 0U && kd == k.at("divine_monster"))) {   // P5-08: a monster sent by a god
                 ++appearances;
                 if (at(*e, 0) != at(m, 5)) out.push_back("4: monster " + std::to_string(id) + " appears twice");
             }
@@ -463,7 +468,7 @@ TEST_CASE("P5-02 18: the golden file lists the world cases of p3-06-conflict.txt
     // 1024's m6 and three more); at 0.25.0 (P5-03a 6: the threshold follows the world's population) a host rises
     // on the monsters-small fixtures too
     CHECK(monsters_golden().kinds_seen ==
-          std::vector<std::string>{"dragon", "giant", "ogre", "troll", "undead", "wyvern"});
+          std::vector<std::string>{"dragon", "giant", "ogre", "troll", "undead", "wyvern"});   // 0.38.0: no ymrach in the monsters-small golden any more (p5_02_monsters_reference.py at 0.38.0; the deep horrors are covered by the depths tests); 0.32.0: the golden (p5_02_monsters_reference.py, recorded at 0.32.0) has no zhakul (0.31.0: it did)
     CHECK(monsters_golden().events_seen.size() >= 10U);
     std::size_t undead = 0;
     for (const MCase& c : monsters_golden().cases) {
@@ -492,7 +497,7 @@ TEST_CASE("P5-02 19.3: the fixtures monsters-small and zero against the golden f
         if (g.data == "zero") {
             CHECK(t.monster.empty());
             // P5-04: only mines (kind 3) without monsters; P5-06: and towers (kind 4)
-            for (const Row& s : t.site) CHECK((at(s, 2) == 3 || at(s, 2) == 4));
+            for (const Row& s : t.site) CHECK((at(s, 2) == 3 || at(s, 2) == 4 || at(s, 2) >= 5));
         }
     }
 }
@@ -556,7 +561,7 @@ TEST_CASE("P5-02 6.2.3: beasts_bold on geo-seed-0-512: settlement, owner, beast,
         CHECK(menace[beast] > 0);   // P5-03 13: drawn by B x menace, so a species of menace 0 is never chosen
         CHECK(dead >= 0);
     }
-    CHECK(n == 1);   // 0.29.0: one (p3-06-conflict.txt, geo-seed-0-512 events_beasts_bold = 1); two at 0.28.0; one at 0.24.0 to 0.27.0
+    CHECK(n == 1);   // 0.38.0: one (p3-06-conflict.txt, geo-seed-0-512 events_beasts_bold = 1); 0.37.0 with guilds: two (p3-06-conflict.txt, geo-seed-0-512 events_beasts_bold = 2); one at 0.29.0; two at 0.28.0; one at 0.24.0 to 0.27.0
 }
 
 // 19.2 resume (P3-04 16.3 item 21): a world generated --until chronology and resumed through the history stage

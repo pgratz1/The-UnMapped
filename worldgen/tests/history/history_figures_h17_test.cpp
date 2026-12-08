@@ -63,11 +63,11 @@ TEST_CASE("P5-06 10.1, 10.2, 18.1 item 14: H17 [figures] at full and at summary"
     const std::vector<std::string> s = lines(HistoryLevel::summary);
     REQUIRE_FALSE(f.empty());
     REQUIRE_FALSE(s.empty());
-    CHECK(f[0] == "# worldgen history v10");
-    CHECK(s[0] == "# worldgen history v10");
+    CHECK(f[0] == "# worldgen history v19");
+    CHECK(s[0] == "# worldgen history v19");
     const std::vector<std::string> want_full = {
         "[figures]",
-        "figures: 20; rulers 13, claimants 2, generals 2, heroes 2, casters 1; alive at the end 7",
+        "figures: 20; rulers 13, claimants 2, generals 2, heroes 2, casters 1, champions 0, prophets 0, smiths 0, founders 0; alive at the end 7",   // FA-03 13.1 item 5 (reading R-1)
         "  f1 Aldric the Founder: ruler of The Kingdom of Cear (c5), Human, 300-380, reigned 300-380 (reign 1, "
         "steady); died 380 e24",
         "  f2 Dain the Victorious: ruler of The Hold of Durn (c3), Dwarven, 520-640, reigned 590-640 (reign 13, "
@@ -134,7 +134,7 @@ TEST_CASE("P5-06 10.3, 10.4, 18.1 item 14: H17 rulers lines, [sites] with a libr
     CHECK_FALSE(hrtest::contains_line(s5, "    Aldric II (f3): 798-820, reign 4, warlike"));
     const std::vector<std::string> sites = hrtest::block(f, "[sites]");
     REQUIRE_FALSE(sites.empty());
-    CHECK(sites[0] == "sites: 5; open 3; lairs 2, outposts 0, mines 2, towers 1");
+    CHECK(sites[0] == "sites: 5; open 3; lairs 2, outposts 0, mines 2, towers 1, shrines 0, temples 0, sanctums 0");
     CHECK(hrtest::contains_line(sites, "  si5 The Leaf-House of Iensath: library in Aelin Vale (rg1) at 10 10, since "
                                        "1360 e85, of The House of Aelin (c1), by Iensath the Accursed (f9), at "
                                        "Aelinost (s1); open"));

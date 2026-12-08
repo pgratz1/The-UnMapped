@@ -1244,6 +1244,10 @@ def zero_data(dat=None):
     import p3_conflict_reference as pcr
     d = pcr.edited(dat or pcr.data())
     d.relations = dict(pdr.RELATIONS_ZERO_025 if r25() else pdr.RELATIONS_ZERO_024)
+    if pcr.FLAGS.get("p504a"):
+        # P5-04a 8 (FA-03 integration part 3): the C++ zero is edits over the shipped values, so the two expulsion
+        # gates take theirs (they only gate a draw at expel_permille 0; reached once guild ids moved a zero world)
+        d.relations.update({k: v for k, _lo, _hi, v in pdr.RELATIONS_NEW_RANGES_028 if k.startswith("expel_")})
     d.race = copy.deepcopy(d.race)
     for r in d.race:
         d.race[r]["stances"] = []
@@ -1323,7 +1327,7 @@ class Rows:
         return self.key[self.ev[e][3]]
 
     def value(self, e, key):
-        return self.vals.get(e, {}).get(self.vkeys[self.ev[e][3]][key])
+        return self.vals.get(e, {}).get(self.vkeys[self.ev[e][3]].get(key))   # None when the kind has no such value
 
     def role(self, e, role):
         rs = self.rkeys[self.ev[e][3]].get(role)
@@ -1543,7 +1547,7 @@ def invariant_violations(res, t, E, borders, base_of, race_key, monster_kinds=No
             bd = band.get(k) if bd is None else bd
         else:
             bd = plain_band(base_of(q, g), t)
-        if bd != HATRED:
+        if bd != HATRED and x.value(e[0], "turned") != 1:   # P5-11b 4.1 X (L-B7): a dark deed's needs no hatred
             out.append("6: e%d expels race %d not in hatred with the ruling race %d" % (e[0], g, q))
         before = in_force(per.get(s, {}), e[1] - 1)
         if g in before and before[g][0] > t["expel_share_max"] and not any(
@@ -1611,13 +1615,17 @@ POSITIVE_KINDS_025 = ("refugees_arrived", "war_declared", "monster_raid", "settl
                       # P5-04 6.9 (no older world holds these kinds)
                       "alliance_formed", "alliance_renewed", "ally_joined_war", "spoils_shared", "arms_sold",
                       "trade_opened",
-                      "ally_aided_hold")   # P5-07 r2 6.11: the aid's credit (no older world holds it)
+                      "ally_aided_hold",   # P5-07 r2 6.11: the aid's credit (no older world holds it)
+                      # FA-01 8.7: +join_memory, +release_memory (no older world holds these kinds)
+                      "vassal_joined_war", "overlord_defended", "vassal_freed")
 NEGATIVE_KINDS_025 = ("war_won", "peace", "truce", "civ_conquered", "sacked", "settlement_captured",
                       "people_expelled",
                       # P5-04 6.9: refusals, betrayals, kept spoils; a joined war's end (its ending event, the
                       # withdrawal, a side's ending event)
                       "ally_refused", "alliance_betrayed", "spoils_withheld", "ally_withdrew", "search_abandoned",
-                      "civ_ended")
+                      "civ_ended",
+                      # FA-01 8.7: -submit_memory, -refuse_memory, -rebel_memory (no older world holds these kinds)
+                      "vassal_submitted", "vassal_refused", "vassal_rebelled")
 
 
 def violations_028(res, t, E):
@@ -1667,8 +1675,8 @@ def violations_028(res, t, E):
             g = x.role(e[0], "race")[0]
             q = x.civ[civ][2]
             k = (min(q, g), max(q, g))
-            if years is not None and years >= t["expel_settled_years"] and not (
-                    k in hatred and hatred[k] >= e[1] - t["expel_fresh_years"]):
+            if years is not None and years >= t["expel_settled_years"] and x.value(e[0], "turned") != 1 and not (
+                    k in hatred and hatred[k] >= e[1] - t["expel_fresh_years"]):   # P5-11b 4.1 X: not for a deed
                 out.append("8: e%d expels race %d held %d years without a turn into hatred since %d" % (
                     e[0], g, years, e[1] - t["expel_fresh_years"]))
     return out

@@ -20,3 +20,13 @@ tower_forms = ["The Rune-Tower of {root}", "{root}'s Delving-Spire"]
 library_forms = ["The Rune-Halls of {root}"]
 book_titles = ["The Deep Reckoning", "On the Hearts of Stones", "The Rune-Book of the Forge", "The Iron Annals", "On the Binding of Runes", "The Book of Seams", "The Hammer-Canon", "The Grey Ledger"]
 regnal_permille = 200
+cult_forms = ["The Hammer of {god}", "The Oathsworn of {god}"]
+temple_forms = ["The Hall of {god}", "The Deep Shrine of {god}"]
+sanctum_forms = ["The Sealed Hall of {god}"]
+sacred_forms = ["The Hallowed Stone of {god}"]
+profane_forms = ["The Shunned Delving of {god}"]
+artifact_forms = ["{root}", "The {title} of {root}", "{root}'s Rune-{title}"]
+
+# FA-03 10.3 (generator 0.37.0).
+[culture.dwarven.naming.guild_forms]
+company = ["The {emblem} Hammers", "The Company of the {emblem}"]

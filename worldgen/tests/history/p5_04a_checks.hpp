@@ -371,7 +371,7 @@ inline std::vector<std::string> alliance_violations(const World& w, const Tuning
     // betrayals
     for (const std::int64_t b : r.of("alliance_betrayed")) {
         const std::int64_t m = r.value(b, "motive");
-        if (m < 0 || m > 3) out.push_back("5: e" + s(b) + " motive " + s(m));
+        if (m < 0 || m > 4) out.push_back("5: e" + s(b) + " motive " + s(m));   // P5-11b 5.2: motive 4 turned
         for (const Row* row : r.pair_rows("alliance", r.one(b, "betrayer"), r.one(b, "betrayed"))) {
             if (!is_null(*row, 6) && at(*row, 8) == b && r.value(b, "years") != r.year(b) - at(*row, 5)) {
                 out.push_back("5: e" + s(b) + " years " + s(r.value(b, "years")));
@@ -466,6 +466,7 @@ inline std::vector<std::string> relation_violations(const World& w, const Tuning
             if (new_b == p504a_f::HATRED) hatred[k] = r.year(e);
         } else {
             const std::int64_t years = r.value(e, "years");
+            if (r.value(e, "turned") == 1) continue;   // P5-11b 4.1 X: a dark deed's expulsion needs no hatred
             const std::int64_t q = x.civ_race(r.one(e, "civilization")), g = r.one(e, "race");
             const P k{std::min(q, g), std::max(q, g)};
             const auto h = hatred.find(k);
@@ -511,10 +512,13 @@ inline std::vector<std::string> figure_violations(const World& w, const std::vec
             continue;
         }
         const std::int64_t ee = at(t4, 12), ending = at(t4, 13);
-        if ((ending != 4 && ending != 5) || x.ev.count(ee) == 0U || r.year(ee) != at(t4, 11)) {
+        // P5-08 12.6 (generator 0.30.0): ending 7, the lapse of the line of masters, is written with a tower_abandoned
+        if ((ending != 4 && ending != 5 && ending != 7) || x.ev.count(ee) == 0U || r.year(ee) != at(t4, 11) ||
+            (ending == 7 && r.kind(ee) != "tower_abandoned")) {
             out.push_back("19: tower si" + s(id) + " ending " + s(ending) + " e" + s(ee));
             continue;
         }
+        if (ending == 7) continue;   // its quiet years after the master's death: the P5-08 reference's check 13
         if (ending == 5) {
             if (x.civ.count(c) == 0U || at(*x.civ.at(c), 9) != ee) out.push_back("19: tower si" + s(id) + " ending 5 not by its realm's end");
             continue;
@@ -523,7 +527,12 @@ inline std::vector<std::string> figure_violations(const World& w, const std::vec
         const std::int64_t R = at(t4, 3), st = at(t4, 6);
         for (const Row& rc : w.rows.t.region_control) {
             ok = ok || (at(rc, 0) == R && at(rc, 4) == ee) ||
-                 (st == 0 && at(rc, 0) == R && at(rc, 3) == c && !is_null(rc, 2) && at(rc, 2) == at(t4, 11));
+                 (st == 0 && at(rc, 0) == R && at(rc, 3) == c && !is_null(rc, 2) && at(rc, 2) == at(t4, 11)) ||
+                 // the engine's and the reference's reading (P5-04a integration part 3; p5_06_figures_reference.py
+                 // tower_endings): a wild tower raised in a region its realm did not hold waits for the next change of
+                 // owner, so it ends with the event that left the region to no one (another realm's row closes then)
+                 (st == 0 && at(rc, 0) == R && at(rc, 3) != c && !is_null(rc, 2) && at(rc, 2) == at(t4, 11) &&
+                  at(rc, 1) <= at(t4, 9));
         }
         if (st != 0) {
             const auto sit = x.stl.find(st);
@@ -532,7 +541,7 @@ inline std::vector<std::string> figure_violations(const World& w, const std::vec
                 for (const Row* p : ps->second) ok = ok || (at(*p, 3) == 4 && at(*p, 4) == st);
             }
         }
-        if (!ok) out.push_back("19: tower si" + s(id) + " ending 4 by e" + s(ee) + ", not 21.4's event");
+        if (!ok) out.push_back("19: tower si" + s(id) + " ending 4 by e" + s(ee) + " (" + r.kind(ee) + "), not 21.4's event");
     }
     for (const auto& b : books) {
         const auto it = ended.find(b.at(3).integer);

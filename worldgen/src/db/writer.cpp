@@ -735,11 +735,17 @@ void StageWriter::write_god(const GodRow& row) {
     }
     require_next_id("write_god", "god", row.id, state_->last_god_id);
     require_camp("write_god", row.camp);
-    const std::int64_t ints[1] = {row.camp};
-    insert_row(state_->db.get(), "INSERT INTO god (id, name, camp) VALUES (?1, ?2, ?3)", 3, ints,
+    if (row.domain < 1 || row.domain > 9) {
+        fatal("StageWriter::write_god: domain is not 1 to 9");
+    }
+    const std::int64_t ints[2] = {row.camp, row.domain};
+    insert_row(state_->db.get(),
+               "INSERT INTO god (id, name, camp, domain, title, race) VALUES (?1, ?2, ?3, ?4, ?5, ?6)", 3, ints,
                [&row](detail::Statement& stmt) {
                    int rc = stmt.bind_int64(1, row.id);
                    if (rc == SQLITE_OK) rc = stmt.bind_text(2, row.name);
+                   if (rc == SQLITE_OK) rc = stmt.bind_text(5, row.title);
+                   if (rc == SQLITE_OK) rc = stmt.bind_int64(6, row.race);
                    return rc;
                },
                "god row " + format_i64(row.id));
@@ -1157,6 +1163,113 @@ void StageWriter::write_book(const BookRow& row) {
                },
                "book row " + format_i64(row.id));
     state_->history_keys.book = row.id;
+}
+
+void StageWriter::write_faction(const FactionRow& row) {
+    require_open(state_, "write_faction");
+    require_next_id("write_faction", "faction", row.id, state_->history_keys.faction);
+    const std::int64_t mid[7] = {row.kind, row.civ, row.god, row.founder, row.seat, row.founded_year,
+                                 row.founding_event};
+    const std::int64_t tail[4] = {row.ending_event, row.ending, row.status, row.subkind};
+    insert_row(state_->db.get(),
+               "INSERT INTO faction (id, name, kind, civ, god, founder, seat, founded_year, founding_event, ended_year, "
+               "ending_event, ending, status, subkind) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, "
+               "?14)",
+               3, mid,
+               [&row, &tail](detail::Statement& stmt) {
+                   int rc = stmt.bind_int64(1, row.id);
+                   if (rc == SQLITE_OK) rc = stmt.bind_text(2, row.name);
+                   if (rc == SQLITE_OK) rc = bind_optional(stmt, 10, row.ended_year);
+                   for (int i = 0; rc == SQLITE_OK && i < 4; ++i) {
+                       rc = stmt.bind_int64(11 + i, tail[static_cast<std::size_t>(i)]);
+                   }
+                   return rc;
+               },
+               "faction row " + format_i64(row.id));
+    state_->history_keys.faction = row.id;
+}
+
+// Schema 15 (P5-11 9).
+void StageWriter::write_artifact_kind(const ArtifactKindRow& row) {
+    require_open(state_, "write_artifact_kind");
+    require_next_id("write_artifact_kind", "artifact_kind", row.id, state_->history_keys.artifact_kind);
+    const std::int64_t ints[4] = {row.artifact_class, row.battle_permille, row.hunt_permille, row.claim_permille};
+    insert_row(state_->db.get(),
+               "INSERT INTO artifact_kind (id, key, title, noun, class, battle_permille, hunt_permille, "
+               "claim_permille) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+               5, ints,
+               [&row](detail::Statement& stmt) {
+                   int rc = stmt.bind_int64(1, row.id);
+                   if (rc == SQLITE_OK) rc = stmt.bind_text(2, row.key);
+                   if (rc == SQLITE_OK) rc = stmt.bind_text(3, row.title);
+                   if (rc == SQLITE_OK) rc = stmt.bind_text(4, row.noun);
+                   return rc;
+               },
+               "artifact_kind row " + format_i64(row.id));
+    state_->history_keys.artifact_kind = row.id;
+}
+
+void StageWriter::write_artifact(const ArtifactRow& row) {
+    require_open(state_, "write_artifact");
+    require_next_id("write_artifact", "artifact", row.id, state_->history_keys.artifact);
+    const std::int64_t ints[12] = {row.kind,      row.civ,       row.maker_kind, row.maker,
+                                   row.god,       row.maker_civ, row.maker_site, row.made_year,
+                                   row.made_event, row.occasion_event, row.deep, row.status};
+    insert_row(state_->db.get(),
+               "INSERT INTO artifact (id, name, kind, civ, maker_kind, maker, god, maker_civ, maker_site, made_year, "
+               "made_event, occasion_event, deep, status) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, "
+               "?13, ?14)",
+               3, ints,
+               [&row](detail::Statement& stmt) {
+                   int rc = stmt.bind_int64(1, row.id);
+                   if (rc == SQLITE_OK) rc = stmt.bind_text(2, row.name);
+                   return rc;
+               },
+               "artifact row " + format_i64(row.id));
+    state_->history_keys.artifact = row.id;
+}
+
+void StageWriter::write_artifact_holding(const ArtifactHoldingRow& row) {
+    require_open(state_, "write_artifact_holding");
+    const std::pair<std::int64_t, std::int64_t> key{row.artifact, row.seq};
+    require_next_pair("write_artifact_holding", key, state_->history_keys.artifact_holding);
+    const std::int64_t ints[10] = {row.state, row.holder_type, row.holder, row.region,     row.settlement,
+                                   row.site,  row.x,           row.y,      row.event,      row.until_event};
+    insert_row(state_->db.get(),
+               "INSERT INTO artifact_holding (artifact, seq, from_year, to_year, state, holder_type, holder, region, "
+               "settlement, site, x, y, event, until_event) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, "
+               "?13, ?14)",
+               5, ints,
+               [&row](detail::Statement& stmt) {
+                   int rc = stmt.bind_int64(1, row.artifact);
+                   if (rc == SQLITE_OK) rc = stmt.bind_int64(2, row.seq);
+                   if (rc == SQLITE_OK) rc = stmt.bind_int64(3, row.from_year);
+                   if (rc == SQLITE_OK) rc = bind_optional(stmt, 4, row.to_year);
+                   return rc;
+               },
+               "artifact_holding row " + key_text(key));
+    state_->history_keys.artifact_holding = key;
+}
+
+// Schema 18 (FA-03 12.1).
+void StageWriter::write_guild_kind(const GuildKindRow& row) {
+    require_open(state_, "write_guild_kind");
+    require_next_id("write_guild_kind", "guild_kind", row.id, state_->history_keys.guild_kind);
+    const std::int64_t ints[3] = {row.side, row.hidden, row.min_kind};
+    insert_row(state_->db.get(),
+               "INSERT INTO guild_kind (id, key, title, noun, side, hidden, min_kind, work) VALUES (?1, ?2, ?3, ?4, "
+               "?5, ?6, ?7, ?8)",
+               5, ints,
+               [&row](detail::Statement& stmt) {
+                   int rc = stmt.bind_int64(1, row.id);
+                   if (rc == SQLITE_OK) rc = stmt.bind_text(2, row.key);
+                   if (rc == SQLITE_OK) rc = stmt.bind_text(3, row.title);
+                   if (rc == SQLITE_OK) rc = stmt.bind_text(4, row.noun);
+                   if (rc == SQLITE_OK) rc = stmt.bind_text(8, row.work);
+                   return rc;
+               },
+               "guild_kind row " + format_i64(row.id));
+    state_->history_keys.guild_kind = row.id;
 }
 
 void StageWriter::write_region_name(const RegionNameRow& row) {

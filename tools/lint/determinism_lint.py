@@ -418,10 +418,26 @@ def _held_reference(code: str, m: re.Match) -> bool:
 # figure(id), grown by new_figure( and every function of the file that calls
 # it) and lines_ (Line& through line(civ), which itself resizes lines_ when
 # civ is past its end, so any later line( call may move a held Line&).
+# The P5-11 artifacts audit added ArtifactsSubsystem's artifacts_ (Artifact&
+# through artifact(id), grown by try_make) and each artifact's holdings
+# (Holding& through open_holding(id) or holdings.back(), grown by open( and
+# move( and so by every move of 6.7): a Holding& held across a move dangles
+# when the holdings vector reallocates.
 _MEMBER_VECTORS = {"Monster": "monsters_", "Site": "sites_", "Place": "places_", "Figure": "figures_",
-                   "Line": "lines_"}
+                   "Line": "lines_", "Artifact": "artifacts_", "Holding": "holdings"}
 _MEMBER_ACCESSORS = {"monster": "monsters_", "site": "sites_", "place": "places_", "figure": "figures_",
-                     "line": "lines_"}
+                     "line": "lines_", "artifact": "artifacts_", "open_holding": "holdings"}
+# The FA-01 vassalage audit added spans handed out by value: VassalageSubsystem::
+# vassals(c) returns a std::span into the vector vassals_of_[c], and rebuild()
+# clears vassals_of_ at every change of a bond (open_bond, free_vassal and so
+# submit, the endings and shedding), so a span kept across such a call reads
+# freed memory. Accessor -> the member it points into; the declaration is a
+# std::span<...> or a plain auto (or auto&) initialized by a call of it.
+# The FA-02 faiths audit added PantheonSubsystem::hidden_in(u) (DivineView), a
+# std::span into hidden_by_settlement_[u], which rebuild_hidden_index() clears
+# at every change of a hidden row (go_under, close_hidden and so hidden_endings,
+# uncoverings and, in pantheon_faiths.cpp, every caller of close_hidden).
+_SPAN_ACCESSORS = {"vassals": "vassals_of_", "hidden_in": "hidden_by_settlement_"}
 _MEMBER_GROW = r"\s*(?:\.|->)\s*(?:push_back|emplace_back|emplace|insert|resize|assign|clear|erase|reserve)\s*\("
 _member_proxy_cache: dict = {}
 
@@ -457,8 +473,9 @@ def _member_held_reference(code: str, m: re.Match) -> bool:
     """For history-member-held-reference: True if the Monster& / Site&
     (or auto& from monster( / site() declared by this match is used after a
     later call that grows the vector it points into, in the same block."""
-    name = m.group("ref") or m.group("auto")
-    member = _MEMBER_VECTORS.get(m.group("type") or "") or _MEMBER_ACCESSORS.get(m.group("acc") or "")
+    name = m.group("ref") or m.group("auto") or m.group("sref")
+    member = (_MEMBER_VECTORS.get(m.group("type") or "") or _MEMBER_ACCESSORS.get(m.group("acc") or "")
+              or _SPAN_ACCESSORS.get(m.group("sacc") or ""))
     if not name or not member:
         return False
     names = sorted(_member_growers(code, member))
@@ -887,18 +904,24 @@ RULES: tuple = (
     # vectors a subsystem owns (MonstersSubsystem::monsters_ and sites_).
     Rule(
         "history-member-held-reference",
-        "a local Monster& / Site& / Place& / Figure& / Line& (or pointer), or an auto& / auto* whose initializer "
-        "is a call of monster(, site(, place(, figure( or line( (nothing after it), that is used after a later "
-        "call that grows the vector it points into (monsters_, sites_, places_, figures_ or lines_ .push_back(, "
+        "a local Monster& / Site& / Place& / Figure& / Line& / Artifact& / Holding& (or pointer), or an auto& / "
+        "auto* whose initializer is a call of monster(, site(, place(, figure(, line(, artifact( or open_holding( "
+        "(nothing after it), or a std::span / auto initialized by a call of vassals( (into vassals_of_), "
+        "that is used after a later call that grows the vector it points into (monsters_, "
+        "sites_, places_, figures_, lines_, artifacts_, holdings or vassals_of_ .push_back(, "
         ".emplace_back(, .insert(, .resize(, ..., or a function of the same file that does so) in the same block",
-        "a reference or pointer into a subsystem's monster, site, place, figure or line vector is used after the "
+        "a reference or pointer into a subsystem's monster, site, place, figure, line, artifact or holding vector "
+        "is used after the "
         "vector grows: the "
         "append may reallocate it, and whether it does depends on the standard library's growth factor, so the "
         "use reads freed memory on one platform and not on another; re-fetch by id after the append, or copy "
         "the fields you need before it (P3-04 6.9, P5-02 6.7)",
         _rx(r"\b(?P<type>" + "|".join(_MEMBER_VECTORS) + r")\s*[&*]\s*(?P<ref>\w+)\s*="
             r"|\bauto\b\s*[&*]\s*(?P<auto>\w+)\s*=\s*(?:\w+\s*(?:\(\s*\))?\s*(?:\.|->)\s*)*"
-            r"(?P<acc>" + "|".join(_MEMBER_ACCESSORS) + r")\s*\([^()]*\)\s*;"),
+            r"(?P<acc>" + "|".join(_MEMBER_ACCESSORS) + r")\s*\([^()]*\)\s*;"
+            r"|(?:\bstd\s*::\s*span\s*<[^<>;]*>|\bauto\b)\s*&?\s*(?P<sref>\w+)\s*=\s*"
+            r"(?:\w+\s*(?:\(\s*\))?\s*(?:\.|->)\s*)*"
+            r"(?P<sacc>" + "|".join(_SPAN_ACCESSORS) + r")\s*\([^()]*\)\s*;"),
         filter=_member_held_reference,
         areas=frozenset({LIB}),
         only_dirs=HISTORY_DIRS,

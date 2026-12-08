@@ -324,9 +324,10 @@ TEST_CASE("P5-02 4.3, 4.4, 4.5: history.monsters, site_forms and ghost_* shipped
     REQUIRE_MESSAGE(l.ok(), dump(l));
     const wd::Record& t = definition(*l.content, "history", "monsters").record;
     // pressure first; r1 4.3: prey_*; P5-03 9.4: 8; P5-03a 10.2: undead_dead_permille last
-    REQUIRE(t.size() == tuning_fields().size() + 1U + 5U + 8U + 1U + 1U + 16U);   // P5-07 4.2: sixteen deep_* fields last
-    CHECK(t.name_at(t.size() - 17U) == "undead_regions_ref");
-    CHECK(t.name_at(t.size() - 1U) == "deep_aid_memory");
+    REQUIRE(t.size() == tuning_fields().size() + 1U + 5U + 8U + 1U + 1U + 17U);   // P5-07 4.2: sixteen deep_* fields, P5-08 12.2: deep_stir_permille last
+    CHECK(t.name_at(t.size() - 18U) == "undead_regions_ref");
+    CHECK(t.name_at(t.size() - 2U) == "deep_aid_memory");
+    CHECK(t.name_at(t.size() - 1U) == "deep_stir_permille");
     CHECK(t.get_int("undead_dead_permille") == 28);
     CHECK(t.name_at(0) == "pressure");
     const wd::Record& p = t.value_at(0).as_record();
@@ -366,7 +367,7 @@ TEST_CASE("P5-02 4.3, 4.4, 4.5: history.monsters, site_forms and ghost_* shipped
     for (const auto& [cid, forms] : site) {
         CAPTURE(cid);
         const wd::Record& n = definition(*l.content, "culture", cid).record.get_record("naming");
-        REQUIRE(n.size() == 17U);
+        REQUIRE(n.size() == 24U);   // FA-03 10.3: guild_forms; P5-11 6.9: artifact_forms
         CHECK(n.name_at(10) == "settlement_forms");
         CHECK(n.name_at(11) == "site_forms");
         CHECK(strings(n.value_at(11)) == forms);
@@ -695,7 +696,7 @@ TEST_CASE("P5-02 9.3, 21.2: renaming rule 7 ravage, the forms of rules 2 to 5, {
     // the report entries: kind 43's cause words (21.2) and the twelve entries of 10.2
     const wd::Record& rep = definition(*l.content, "history", "report").record;
     const std::vector<wd::Value>& ev = rep.value_at(0).as_array();
-    REQUIRE(ev.size() == 99U)  /* P5-04 8.1 (0.26.0): kinds 63 to 78 */;
+    REQUIRE(ev.size() == 135U)  /* P5-04 8.1 (0.26.0): kinds 63 to 78 */;
     CHECK(has(ev[42].as_record().get_string("template"),
               "became_city=the rise of a realm's seat,settlement_overrun=the ravage,hold_lost=the fall of a hold to the deep|After |, }"));
     const std::vector<std::pair<std::string_view, std::int64_t>> want = {

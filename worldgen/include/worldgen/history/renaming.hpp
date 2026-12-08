@@ -58,6 +58,11 @@ struct RenamingTuning {
     friend bool operator==(const RenamingTuning&, const RenamingTuning&) = default;
 };
 
+// FA-01 9.1: the code of a renaming rule's data key, stored as kind 43's
+// value `rule` (1 conquest, 2 capital_sack, 3 great_sack, 4 slaughter, 5
+// plague, 6 heartland, 7 ravage, 8 deep); 0 for a key with no code.
+[[nodiscard]] std::int64_t renaming_rule_code(std::string_view key) noexcept;
+
 // The tuning of loaded content. FatalError "history: tuning: the content has
 // no definition history.renaming" when it is absent.
 [[nodiscard]] RenamingTuning renaming_tuning_from(const data::ContentSet& content);

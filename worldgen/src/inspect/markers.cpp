@@ -3,6 +3,7 @@
 #include "worldgen/inspect/markers.hpp"
 
 #include <algorithm>
+#include <initializer_list>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -485,12 +486,25 @@ void MarkerIndex::markers_at(const history::LoadedHistory& history, const histor
     if (options.sites) {
         for (const std::int64_t id : history.timeline.sites_existing(year)) {
             const history::SiteState s = history.timeline.site_at(id, year);
-            if ((s.kind == 3 || s.kind == 4) && s.open) {
+            // P5-08 11.1: shrines, temples and sanctums by their options.
+            const bool shown = s.kind == 3 || s.kind == 4 || (s.kind == 5 && options.shrines) ||
+                               ((s.kind == 6 || s.kind == 7) && options.temples) ||
+                               (s.kind == 8 && options.guild_houses);  // FA-03 13.4
+            if (shown && s.open) {
                 out.sites.push_back(SiteMarker{id, s.x, s.y, s.kind, s.founder, s.settlement});
             }
         }
         std::stable_sort(out.sites.begin(), out.sites.end(),
                          [](const SiteMarker& a, const SiteMarker& b) { return a.site < b.site; });
+    }
+
+    // P5-11 11.1: the artifacts in states 3 to 6, ascending id.
+    out.artifacts.clear();
+    if (options.artifacts) {
+        for (const std::int64_t id : history.timeline.artifacts_placed(year)) {
+            const history::ArtifactPlace p = history.timeline.artifact_at(id, year);
+            out.artifacts.push_back(ArtifactMarker{id, p.x, p.y, p.state, p.settlement, p.site});
+        }
     }
 
     // 3.5: passes, ascending id.
@@ -759,6 +773,92 @@ Glyph tower_glyph() {
     return std::move(g).take();
 }
 
+// P5-08 11.1: the shrine, a standing cross: fill where dx = 0 and
+// -2 <= dy <= 2 or dy = -1 and |dx| = 1; then the halo rule on fill.
+Glyph shrine_glyph() {
+    GlyphGrid g(3);
+    for (std::int32_t dy = -2; dy <= 2; ++dy) {
+        g.set(0, dy, GLYPH_FILL);
+    }
+    g.set(-1, -1, GLYPH_FILL);
+    g.set(1, -1, GLYPH_FILL);
+    g.halo(GLYPH_FILL);
+    return std::move(g).take();
+}
+
+// P5-08 11.1: the temple, a house with a pointed roof: ink at (0, -2),
+// (-1, -1), (1, -1), and the sides |dx| = 2 for 0 <= dy <= 2 with the roof
+// ends (-2, 0) and (2, 0); fill where |dx| <= 1 and 0 <= dy <= 2 and at
+// (0, -1); then the halo rule.
+Glyph temple_glyph() {
+    GlyphGrid g(3);
+    g.set(0, -2, GLYPH_INK);
+    g.set(-1, -1, GLYPH_INK);
+    g.set(1, -1, GLYPH_INK);
+    g.set(0, -1, GLYPH_FILL);
+    for (std::int32_t dy = 0; dy <= 2; ++dy) {
+        g.set(-2, dy, GLYPH_INK);
+        g.set(2, dy, GLYPH_INK);
+        for (std::int32_t dx = -1; dx <= 1; ++dx) {
+            g.set(dx, dy, GLYPH_FILL);
+        }
+    }
+    g.halo();
+    return std::move(g).take();
+}
+
+// P5-08 11.1: the sanctum, a diamond: ink where |dx| + |dy| = 2, fill where
+// |dx| + |dy| <= 1; then the halo rule.
+Glyph sanctum_glyph() {
+    GlyphGrid g(3);
+    for (std::int32_t dy = -2; dy <= 2; ++dy) {
+        for (std::int32_t dx = -2; dx <= 2; ++dx) {
+            const std::int32_t d = iabs(dx) + iabs(dy);
+            if (d == 2) {
+                g.set(dx, dy, GLYPH_INK);
+            } else if (d < 2) {
+                g.set(dx, dy, GLYPH_FILL);
+            }
+        }
+    }
+    g.halo();
+    return std::move(g).take();
+}
+
+// P5-11 11.1: the artifact, a four-pointed star: fill where |dx| + |dy| <= 1,
+// ink at the tips (0, -2), (0, 2), (-2, 0), (2, 0); then the halo rule.
+Glyph artifact_glyph() {
+    GlyphGrid g(3);
+    g.set(0, 0, GLYPH_FILL);
+    g.set(0, -1, GLYPH_FILL);
+    g.set(0, 1, GLYPH_FILL);
+    g.set(-1, 0, GLYPH_FILL);
+    g.set(1, 0, GLYPH_FILL);
+    g.set(0, -2, GLYPH_INK);
+    g.set(0, 2, GLYPH_INK);
+    g.set(-2, 0, GLYPH_INK);
+    g.set(2, 0, GLYPH_INK);
+    g.halo();
+    return std::move(g).take();
+}
+
+// FA-03 13.4: the guild house, a banner on a pole: the pole in ink from
+// (-1, -2) to (-1, 2), the banner filled at dx 0 to 1, dy -2 to 0, inked at
+// its edge (2, -2) to (2, 0); then the halo rule.
+Glyph guild_house_glyph() {
+    GlyphGrid g(3);
+    for (std::int32_t dy = -2; dy <= 2; ++dy) {
+        g.set(-1, dy, GLYPH_INK);
+    }
+    for (std::int32_t dy = -2; dy <= 0; ++dy) {
+        g.set(0, dy, GLYPH_FILL);
+        g.set(1, dy, GLYPH_FILL);
+        g.set(2, dy, GLYPH_INK);
+    }
+    g.halo();
+    return std::move(g).take();
+}
+
 std::string key_text(GlyphKey key) {
     return "base " + num(key.base) + (key.declining ? " declining" : "") + (key.capital ? " capital" : "");
 }
@@ -774,6 +874,21 @@ Glyph marker_glyph(GlyphKey key) {
     }
     if (key.base == GLYPH_TOWER && !key.declining && !key.capital) {
         return tower_glyph();  // P5-06 11.4
+    }
+    if (key.base == GLYPH_SHRINE && !key.declining && !key.capital) {
+        return shrine_glyph();  // P5-08 11.1
+    }
+    if (key.base == GLYPH_TEMPLE && !key.declining && !key.capital) {
+        return temple_glyph();
+    }
+    if (key.base == GLYPH_SANCTUM && !key.declining && !key.capital) {
+        return sanctum_glyph();
+    }
+    if (key.base == GLYPH_ARTIFACT && !key.declining && !key.capital) {
+        return artifact_glyph();  // P5-11 11.1
+    }
+    if (key.base == GLYPH_GUILD_HOUSE && !key.declining && !key.capital) {
+        return guild_house_glyph();  // FA-03 13.4
     }
     if (key.declining || key.capital || (key.base < 8 || key.base > 11)) {
         throw FatalError("marker_glyph: no glyph for " + key_text(key));
@@ -812,11 +927,50 @@ std::array<std::int64_t, 2> site_glyph_offset(const SiteMarker& site) noexcept {
         return site.settlement != 0 ? std::array<std::int64_t, 2>{-SITE_GLYPH_OFFSET, -SITE_GLYPH_OFFSET}
                                     : std::array<std::int64_t, 2>{0, 0};
     }
+    if (site.kind == 5) {  // P5-08 11.1
+        return site.settlement != 0 ? std::array<std::int64_t, 2>{SITE_GLYPH_OFFSET, SITE_GLYPH_OFFSET}
+                                    : std::array<std::int64_t, 2>{0, 0};
+    }
+    if (site.kind == 6) {
+        return {-SITE_GLYPH_OFFSET, SITE_GLYPH_OFFSET};
+    }
+    if (site.kind == 7) {
+        return {0, 0};
+    }
     return {SITE_GLYPH_OFFSET, -SITE_GLYPH_OFFSET};
 }
 
 std::uint8_t site_glyph_base(const SiteMarker& site) noexcept {
-    return site.kind == 3 ? GLYPH_MINE : site.kind == 4 ? GLYPH_TOWER : std::uint8_t{0};
+    switch (site.kind) {
+        case 3: return GLYPH_MINE;
+        case 4: return GLYPH_TOWER;
+        case 5: return GLYPH_SHRINE;  // P5-08 11.1
+        case 6: return GLYPH_TEMPLE;
+        case 7: return GLYPH_SANCTUM;
+        case 8: return GLYPH_GUILD_HOUSE;  // FA-03 13.4
+        default: return 0;
+    }
+}
+
+std::string_view shrine_word(bool profane) noexcept {
+    return profane ? "cursed by" : "holy to";
+}
+
+std::array<std::int64_t, 2> artifact_glyph_offset(const ArtifactMarker& artifact) noexcept {
+    return artifact.settlement != 0 ? std::array<std::int64_t, 2>{0, -SITE_GLYPH_OFFSET}
+                                    : std::array<std::int64_t, 2>{0, 0};
+}
+
+std::string_view artifact_state_word(std::int64_t state) noexcept {
+    switch (state) {
+        case 1: return "kept";
+        case 2: return "borne";
+        case 3: return "hoarded";
+        case 4: return "lost";
+        case 5: return "buried";
+        case 6: return "enshrined";
+        default: return {};
+    }
 }
 
 // --- Drawing (section 6) ---------------------------------------------------------
@@ -839,7 +993,8 @@ public:
     }
 
 private:
-    // 1..5 x declining x capital at 0..19, then 8..11 at 20..23; anything
+    // 1..5 x declining x capital at 0..19, then 8..11 at 20..23, mine 24,
+    // tower 25, shrine to sanctum 26..28, artifact 29, guild house 30; anything
     // else is refused by marker_glyph before a slot is needed.
     static std::size_t slot_of(GlyphKey key) {
         if (key.base >= 1 && key.base <= 5) {
@@ -854,10 +1009,19 @@ private:
         if (key.base == GLYPH_TOWER && !key.declining && !key.capital) {
             return 25U;  // P5-06 11.4
         }
+        if (key.base >= GLYPH_SHRINE && key.base <= GLYPH_SANCTUM && !key.declining && !key.capital) {
+            return 26U + static_cast<std::size_t>(key.base - GLYPH_SHRINE);  // P5-08 11.1
+        }
+        if (key.base == GLYPH_ARTIFACT && !key.declining && !key.capital) {
+            return 29U;  // P5-11 11.1
+        }
+        if (key.base == GLYPH_GUILD_HOUSE && !key.declining && !key.capital) {
+            return 30U;  // FA-03 13.4: the guild house
+        }
         (void)marker_glyph(key);  // throws its FatalError
         draw_fatal("no glyph for base " + num(key.base));
     }
-    std::array<std::optional<Glyph>, 26> glyphs_;
+    std::array<std::optional<Glyph>, 31> glyphs_;
 };
 
 class Canvas {
@@ -960,18 +1124,26 @@ void draw_markers(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_
         if (standing_status(m.status)) return m.capital ? 6 : 5;
         return 0;
     };
-    for (int pass = 3; pass <= 6; ++pass) {
-        if (pass == 5) {  // P5-04 11.3: sites, between ruins and standing settlements
-            // P5-06 11.4: and the towers, each at its offset.
-            for (const SiteMarker& s : markers.sites) {
-                const std::uint8_t base = site_glyph_base(s);
-                if (base == 0) {
-                    continue;
-                }
-                const std::array<std::int64_t, 2> d = site_glyph_offset(s);
-                canvas.draw(glyphs.get(GlyphKey{base, false, false}), s.x + d[0], s.y + d[1],
-                            base == GLYPH_TOWER ? MARKER_TOWER : MARKER_MINE);
+    // FA-03 9 item 1: the sites of kinds `kinds` (each at its offset).
+    const auto draw_sites = [&](std::initializer_list<std::int64_t> kinds) {
+        for (const SiteMarker& s : markers.sites) {
+            const std::uint8_t base = site_glyph_base(s);
+            if (base == 0 || std::find(kinds.begin(), kinds.end(), s.kind) == kinds.end()) {
+                continue;
             }
+            const std::array<std::int64_t, 2> d = site_glyph_offset(s);
+            const Rgb fill = base == GLYPH_TOWER         ? MARKER_TOWER
+                             : base == GLYPH_SHRINE      ? MARKER_SHRINE
+                             : base == GLYPH_TEMPLE      ? MARKER_TEMPLE
+                             : base == GLYPH_SANCTUM     ? MARKER_SANCTUM
+                             : base == GLYPH_GUILD_HOUSE ? MARKER_GUILD_HOUSE
+                                                         : MARKER_MINE;
+            canvas.draw(glyphs.get(GlyphKey{base, false, false}), s.x + d[0], s.y + d[1], fill);
+        }
+    };
+    for (int pass = 3; pass <= 6; ++pass) {
+        if (pass == 5) {  // P5-04 11.3: mines and sanctums, between ruins and standing settlements
+            draw_sites({3, 7});
         }
         for (const SettlementMarker& m : markers.settlements) {
             if (pass_of(m) != pass) {
@@ -984,6 +1156,16 @@ void draw_markers(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_
             canvas.draw(glyphs.get(glyph_of(m)), m.x, m.y, fill);
         }
     }
+    // FA-03 9 item 1 (the viewer's order of P5-04a): shrines and temples,
+    // then guild houses, then the artifacts, then the towers on top.
+    draw_sites({5, 6});
+    draw_sites({8});
+    // (7) P5-11 11.1: the artifacts.
+    for (const ArtifactMarker& a : markers.artifacts) {
+        const std::array<std::int64_t, 2> d = artifact_glyph_offset(a);
+        canvas.draw(glyphs.get(GlyphKey{GLYPH_ARTIFACT, false, false}), a.x + d[0], a.y + d[1], MARKER_ARTIFACT);
+    }
+    draw_sites({4});
 }
 
 }  // namespace worldgen::inspect

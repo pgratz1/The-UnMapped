@@ -1,0 +1,397 @@
+# FA-03 18.3: golden values of the six guilds (generator 0.37.0, schema 18), written by
+# worldgen/tests/reference/fa_03_guilds_reference.py golden (the test writer's reference, never from C++ output).
+# Lines: vector <name> <count> <sha256 of the lines `args -> result`, each followed by LF> (formulas and decisions of
+# 1, 2, 4.1 to 4.6, 5.1 to 5.4, 6, 7, 10.2, 10.4 and 11.1 with 10.4's shipped values and seed 42 for the draws);
+# streams <the eight names of 10.1>; kinds <132 to 135 keys>; fixture <name> <sha256 of its file>;
+# guilds <order> <key> <side> <hidden> <min_kind> <open> <late> (10.2 as r1 transcribes it); then the world cases of
+# 18.3 from the whole-world replay (integration part 3): `case <name>`, `table <what> <sha256 of the rows' repr>` for
+# the kind 2 factions, guild_kind, chapter rows, kind 8 sites, role 9 figures and the events 132 to 135 with their
+# participants, values and causes, `table history <sha256>` over every history table, and `stat <key> <value>` (13.1
+# item 7); `case <name> PENDING` when its world was not given (`golden PATH --inputs DIR`, DIR/<name>.db).
+vector sides 3 a4ac34368654feff89d4ff3c49bb664dc92c0922bdfe0c16cf68ae3576e6c5ae
+vector effective_side 12 2772e178cd40a2a461ca2bd301131e9c516d6a1ea364a740a74c6f3d7ea1bee6
+vector windows 30 83b91f0f811751c26f2dac8bd0b7d9ee1231327d79e68d7e3188188fc1999167
+vector quiet_p 30 76d4a2998f3ef128c7b6209554c33869747aaec211c4d88d26d6b4c803d16f1c
+vector chance_pm 24 2885e59215acd03b4e69eda45cf8309453f059ac0c2cf64746040f5fdbb90bc2
+vector found_decision 36 dc24795eaeb60e1431324e3e513c8d98cda8a6cad657e70c781468a2e906cdcb
+vector is_candidate 25 e5f160fc66f698c9711445660d3cbf017efe344dc51cc7e644a28001447a0dc4
+vector candidate_order 8 8cd242002360be46c491a0c8aee9802ca9a237b1e73616df25ba60142dbfdd0b
+vector place 64 5a6c221ba771dc603a1cd95d8e9e3cbfce4c0ee1f1bc9db3a912c94ba7f2238d
+vector weighted_realm 30 221d3dfa23556a07f01a2ce8af63a6263026323fdd6036b9fd41a28a939aa7b6
+vector repeats_word 11 7556df4952cc5bf7a83fe407001b79a1b8fb9063a6571893a3e3ea0742e3c6c3
+vector names 54 985cbc5e7627fa8ebe9c2a43d7fb75976991560f932e5a8c7864d6583b928a7c
+vector forms_for 18 a9914024d0dd26483e4f51565161f9ef208b488c16510edc9fb46120bdc5bc0e
+vector closing 12 c4109c88e7bae924b833c31e675980e2641ab19e9d6c78dd2061315a29a3e5c4
+vector closing_waits 3 7cc282c159e19a7ec236ca77679b84f11eba42e603b10f385a874baa40a34029
+vector growth_target 36 6f6363df6791e3dcccfcc53d20755ebe502d45bb78dbd153ebc8885da2e17376
+vector link_list 5 47f928b921d1aeb4bfdb518eccd46bf894089ae599a2c54a34e379125e5d2e12
+vector link_code 4 d49bc217fede1215ab3c843f2be5638eac89a6f6fafc04dc08387c3df2dd8fd5
+vector spread_source 4 240cd80d9cdb80fe67b7aa25ffc9ffb4f1ba46ea4f61fe7646ad5cd2f8612bb3
+vector house_how 4 ddb7d5203647de39fd884a7e2ecde5960610c23090f2b5fc8733b63bf2b9ba4c
+vector motive 72 5b82731c66af4cbc6699dad772415e59fea1978bd5a4a1fcf4adc00f4b937b21
+vector drive_p 80 e3ea423901258546afb6ed6764085d4368eb6f743420d0dcb04dbadbf3ddcb18
+vector tellings 49 a2ee04e4156f08c9e8cfeddb93fb9214217d9c17082a5364b21cd0d32f78191c
+vector draws 32 fea867ec32e181be291085185e2662e0d6a5e28b7ac3826bcc3ab1c9d4a48fd1
+vector tuning_messages 12 597daeee0ad9381cffb3a9e8772d3dfa7cc906b8bd1e3e981b1e5c80eece9ba4
+vector data_messages 6 72564d2b6a7851b17d66053611f770b19b9f641e026c33af3b5f40b003368c5b
+streams hist.guilds.found hist.guilds.place hist.guilds.name hist.guilds.house_name hist.guilds.grow hist.guilds.spread hist.guilds.word hist.guilds.drive
+kinds 132=guild_founded 133=chapter_opened 134=guild_driven_out 135=guild_house_moved
+fixture guilds-small cea79ca8674424017ed70770c045f256ca63a5be059dc5b07f3990d0fd4c38c1
+fixture guilds-forced eac245c30e29ff98cf26ad218c2973da1a202f77a8d1ab92ab9898fa2b363e2d
+fixture zero 81456acbe71db63e35caf3f6a0f8c2d15b8cf2798993b6c4d273c16dbf62f19a
+guilds 1 company bright 0 3 200 650
+guilds 2 college bright 0 4 250 700
+guilds 3 warband dark 0 3 200 650
+guilds 4 coven dark 0 4 250 700
+guilds 5 thieves both 1 3 300 750
+guilds 6 assassins both 1 4 350 800
+case guilds-small-0-512
+table factions_2 c1e531200d8fd6e804251132c161db33006eb7a506a9e866e264e455d0510ba0
+table guild_kind 868f5690106981d0d16ce0b9760265398f2b1b2d13ac2281a9263d5f99e035d9
+table chapter 449751f7bcb0b9b6f66fdf12e70568cfdfc15aa7597c32f625b8dead11b81c3a
+table sites_8 b0d1823b045b056a55f5de107baa896056a0b15af6c35f6aec8a03729ac8f108
+table figures_9 44c3f4ac6fc272caa08cca5979cb6d7919bdd8812878d39792fa6e4ee9fd4873
+table events_132_135 21292c27f4a4eac62d21c6d37eb67a30bb1e53c2d40d45e614e505b179df1771
+table history 3299cf9da5ee8069fac16d77a760d751fc6872c9aa169cb9eddd7b06edd9a688
+stat guilds_founded 6
+stat guilds_by_fit 0/0/0/0/0/0/0/0/6
+stat guilds_renegade 0
+stat guild_founding_last_500 0
+stat guild_chapters_opened 88
+stat chapters_by_how 38/10/18/2/0/20
+stat guild_chapters_at_end 42
+stat guild_realms_at_end 6
+stat guild_capitals_held 6/6
+stat guilds_driven_out 21
+stat guild_houses_moved 8
+stat guild_events 123
+stat guild_occasions 6/0/0/0/0/0/0/0/0
+stat guild_returns 20
+stat guild_returns_by_other 1
+stat guilds_driven_by_motive 19/0/2
+stat guild_summary_pinned 12
+case guilds-small-1-512
+table factions_2 05f95cb223fb367cee7c2d8276052dcc8a1b5b3640ff599ec6a7d0eaca0b5a25
+table guild_kind 868f5690106981d0d16ce0b9760265398f2b1b2d13ac2281a9263d5f99e035d9
+table chapter ffdab0ac6bb4ac78268b813c4049ed30df092997a58eb34efa12f38c04536893
+table sites_8 503375eda55a343d08441c9581fb29e420a32e7cf7017ba09435a6da6f7ace6e
+table figures_9 4dc181f1afaf4dd4d27ffeb78fed87b00962fc2fedf04fc2e84473e54242b0d7
+table events_132_135 11e1e3292305f149ff4a0a59807da0fe255dee7753a62dc1c2761d6ad7119e61
+table history ce5249999f7c6497d9aca2e4bc06b68999ec28be05b70c7fe18b9d3f2362881a
+stat guilds_founded 6
+stat guilds_by_fit 0/0/1/0/0/0/0/0/5
+stat guilds_renegade 0
+stat guild_founding_last_500 0
+stat guild_chapters_opened 146
+stat chapters_by_how 64/20/15/8/0/39
+stat guild_chapters_at_end 31
+stat guild_realms_at_end 6
+stat guild_capitals_held 4/6
+stat guilds_driven_out 50
+stat guild_houses_moved 18
+stat guild_events 220
+stat guild_occasions 6/0/0/0/0/0/0/0/0
+stat guild_returns 39
+stat guild_returns_by_other 5
+stat guilds_driven_by_motive 15/21/14
+stat guild_summary_pinned 12
+case guilds-small-2-512
+table factions_2 3496322c45dda385118de6f64f8dc1ddb95511e5c7ff92409b0f103abf06425b
+table guild_kind 868f5690106981d0d16ce0b9760265398f2b1b2d13ac2281a9263d5f99e035d9
+table chapter ffcd03d589c42588b109efeab975838c8ded54f493973ece8f73faa453ce14a6
+table sites_8 a12ef98bacbe71cbfa36f54a9d9e7c944aed446a7f1e3ae05e93b1d8a20ba4bb
+table figures_9 c8ee25be6cd93b4b0f576bcb11942d2c24cb3cf678545db9ef49dac93d2f8f64
+table events_132_135 30c840f667b04d3fb9bf9a595e5df53b59685e95188c172a8a25682e1fb26edf
+table history d69d774cc85c9e9be14f55d98eb4e79a82e45185e5727863ee5257fd60d82f1e
+stat guilds_founded 6
+stat guilds_by_fit 0/0/1/0/0/0/0/0/5
+stat guilds_renegade 0
+stat guild_founding_last_500 0
+stat guild_chapters_opened 62
+stat chapters_by_how 15/4/14/4/0/25
+stat guild_chapters_at_end 37
+stat guild_realms_at_end 6
+stat guild_capitals_held 6/6
+stat guilds_driven_out 25
+stat guild_houses_moved 5
+stat guild_events 98
+stat guild_occasions 6/0/0/0/0/0/0/0/0
+stat guild_returns 25
+stat guild_returns_by_other 0
+stat guilds_driven_by_motive 25/0/0
+stat guild_summary_pinned 12
+case guilds-small-3-512
+table factions_2 5fce5ecae82483d9eb125d3a940b678603099eb3af64d05a9b60136548ee2ff0
+table guild_kind 868f5690106981d0d16ce0b9760265398f2b1b2d13ac2281a9263d5f99e035d9
+table chapter 5d15fb98db2c5e6af4c77dffedc95aff0436b42f0ac27df49afa980edf8614d7
+table sites_8 848e91aef36cfff4ec75ce0be23241fd6c992113ba60e8a096d64e381b4e7aea
+table figures_9 cc5b085a95de3d052d88722e4152e831a65c6d91b28927dc33a5f5f18236d2d2
+table events_132_135 b214fdc19ee1e6bfad79338244b828444e5ff128189ac5c81a1c20ece808cae6
+table history de43535eadea1079d5bd600aa33d9eff3464848cb569d1e3aa11be9e75793dc4
+stat guilds_founded 6
+stat guilds_by_fit 0/0/0/0/0/0/0/0/6
+stat guilds_renegade 0
+stat guild_founding_last_500 0
+stat guild_chapters_opened 124
+stat chapters_by_how 37/37/13/0/0/37
+stat guild_chapters_at_end 39
+stat guild_realms_at_end 6
+stat guild_capitals_held 5/6
+stat guilds_driven_out 44
+stat guild_houses_moved 13
+stat guild_events 187
+stat guild_occasions 6/0/0/0/0/0/0/0/0
+stat guild_returns 37
+stat guild_returns_by_other 5
+stat guilds_driven_by_motive 32/0/12
+stat guild_summary_pinned 12
+case guilds-small-4-512
+table factions_2 e2b7cce20c0c45041671adfdf173874ca188d7154ae3f5eb7b941b3b038cfb73
+table guild_kind 868f5690106981d0d16ce0b9760265398f2b1b2d13ac2281a9263d5f99e035d9
+table chapter 9494a65b6c37b021c0c014a72cf9ea93558335251e50e5b1d650b5cbac16697a
+table sites_8 4490bbaa2f13183deda841d2f811ff787a3ce16ee3c40b248030e01d74376278
+table figures_9 22c6658df5c70f0fa0cf369c84a26095c2773b9feb77b0f3f582c9d1148f7ccd
+table events_132_135 c5ec0621b9b09581305d51672ad0d516d9fb339d97b324ef5d8c65d65de0c6fa
+table history 9674f9e839239b99f05cf27ed4dd6488fd3bde981b4b2637486f9efcfa324926
+stat guilds_founded 6
+stat guilds_by_fit 0/0/1/0/0/0/0/0/5
+stat guilds_renegade 0
+stat guild_founding_last_500 0
+stat guild_chapters_opened 151
+stat chapters_by_how 52/32/16/9/0/42
+stat guild_chapters_at_end 48
+stat guild_realms_at_end 7
+stat guild_capitals_held 7/7
+stat guilds_driven_out 53
+stat guild_houses_moved 12
+stat guild_events 222
+stat guild_occasions 5/0/0/0/0/0/1/0/0
+stat guild_returns 42
+stat guild_returns_by_other 9
+stat guilds_driven_by_motive 37/0/16
+stat guild_summary_pinned 12
+case guilds-small-5-512
+table factions_2 fee99e9471654303f1c98951b5724d304986163a504aa5c091ea258436178f54
+table guild_kind 868f5690106981d0d16ce0b9760265398f2b1b2d13ac2281a9263d5f99e035d9
+table chapter ca06e6995c59277f385538f9a73732f66d9583387ca0d23ee06a4a2c3236c8a0
+table sites_8 cfe053339fb70d5975e2363d585cb60815c3d1655985ac17a31d4fff81df8ad7
+table figures_9 c666f969c4c2145424274aa4157df45b77e1aa537ad4e1077ddd48a417496c57
+table events_132_135 116584af28f80bef46bb1ec6e36835ce0ed59fbe6cc2e34ffc3716e98d70f15e
+table history 2721a474c387490e05f2eabc427e669897db15d9397b5f4615e95918b830b387
+stat guilds_founded 6
+stat guilds_by_fit 0/0/0/0/0/0/0/0/6
+stat guilds_renegade 0
+stat guild_founding_last_500 0
+stat guild_chapters_opened 125
+stat chapters_by_how 51/18/16/4/0/36
+stat guild_chapters_at_end 52
+stat guild_realms_at_end 8
+stat guild_capitals_held 8/8
+stat guilds_driven_out 43
+stat guild_houses_moved 11
+stat guild_events 185
+stat guild_occasions 6/0/0/0/0/0/0/0/0
+stat guild_returns 36
+stat guild_returns_by_other 7
+stat guilds_driven_by_motive 32/0/11
+stat guild_summary_pinned 12
+case guilds-small-6-512
+table factions_2 8403eb6762f1c5c08f685a6252a825cc812b147ac50171feb2d9b1db52605531
+table guild_kind 868f5690106981d0d16ce0b9760265398f2b1b2d13ac2281a9263d5f99e035d9
+table chapter cf0ad0d86717da3d45f176ffb1e6f739f0e48e218d9bd00db0b3edc0ab43ec7a
+table sites_8 bd872c2d7d5ce1f25cb3a68a310c7eb087f3019d11ec80058255234d2c0dfe67
+table figures_9 144c8026e6b7d9a8683d46ef65c08ed8bf47f2997eb6e2469ac25efc25b32851
+table events_132_135 14c7204a2b8be3767e08ff7a41b7b11e8beafd027770f24b555973ba3d140f49
+table history 46227df154696d2770002de853fd0599577a72fc7d0d635322cde1e1874e0d7d
+stat guilds_founded 6
+stat guilds_by_fit 0/0/0/0/0/0/0/0/6
+stat guilds_renegade 0
+stat guild_founding_last_500 0
+stat guild_chapters_opened 147
+stat chapters_by_how 49/36/19/6/0/37
+stat guild_chapters_at_end 43
+stat guild_realms_at_end 7
+stat guild_capitals_held 7/7
+stat guilds_driven_out 50
+stat guild_houses_moved 16
+stat guild_events 219
+stat guild_occasions 6/0/0/0/0/0/0/0/0
+stat guild_returns 37
+stat guild_returns_by_other 13
+stat guilds_driven_by_motive 32/9/9
+stat guild_summary_pinned 12
+case guilds-small-7-512
+table factions_2 a1e346e1e104e05fb3f57d8c28c77f3a59e66a462a504e3a6470d83c0e55b4a2
+table guild_kind 868f5690106981d0d16ce0b9760265398f2b1b2d13ac2281a9263d5f99e035d9
+table chapter a0936f97c4a489764906778974fa9fb60520ca0f85c839f9bf76a21b39022a2f
+table sites_8 f41a37cd75eb3f22e72bcdc2fd6ad6cfd7c36e785a472c3d4a5150b327cce551
+table figures_9 5f93cbb23fa2e950c2bf1d8a05c447f806f2cabbee1fd8cef5e93c0705714724
+table events_132_135 41f0b23c8d6258e7810e3bad5c25a5e7f94947a32b56bc032fc65bfb7b0cf5c7
+table history d62b8c866469234af9eb2d1373d7bba1a5a6bcf3650972e1ac393b2e1f662127
+stat guilds_founded 6
+stat guilds_by_fit 0/0/1/0/0/0/0/0/5
+stat guilds_renegade 0
+stat guild_founding_last_500 0
+stat guild_chapters_opened 107
+stat chapters_by_how 49/11/17/3/0/27
+stat guild_chapters_at_end 57
+stat guild_realms_at_end 7
+stat guild_capitals_held 7/7
+stat guilds_driven_out 29
+stat guild_houses_moved 14
+stat guild_events 156
+stat guild_occasions 5/0/0/0/0/0/1/0/0
+stat guild_returns 27
+stat guild_returns_by_other 2
+stat guilds_driven_by_motive 23/0/6
+stat guild_summary_pinned 12
+case guilds-small-8-512
+table factions_2 706cf5ad7606e2916b9ea489f11d820389494ffbf6e8f03ae3917982e87ec1de
+table guild_kind 868f5690106981d0d16ce0b9760265398f2b1b2d13ac2281a9263d5f99e035d9
+table chapter 284ab13b8d88d639300db06cf36da5cbd8c4e675deb61f3b0ef0d1be5bbb3c56
+table sites_8 5d671b666c4a9c49e8209c7ed50d3d3ee3a476c52a922381ba0e45fa0d037f02
+table figures_9 0d2eca6454f39aa3e14e76c01c24d8db38ffe4e84c71bd144a601479146e010b
+table events_132_135 f99f60972cd8f997e30cf826f4b6e93e2711a70f212ffe6918935b86b79ac1c3
+table history bd5142ad55b73c347debf0f1d3213bfec2a116135ed7bb432c3f4e067e0bd86b
+stat guilds_founded 6
+stat guilds_by_fit 0/0/0/0/0/0/0/0/6
+stat guilds_renegade 0
+stat guild_founding_last_500 0
+stat guild_chapters_opened 119
+stat chapters_by_how 32/22/19/1/0/45
+stat guild_chapters_at_end 47
+stat guild_realms_at_end 8
+stat guild_capitals_held 7/8
+stat guilds_driven_out 52
+stat guild_houses_moved 14
+stat guild_events 191
+stat guild_occasions 6/0/0/0/0/0/0/0/0
+stat guild_returns 45
+stat guild_returns_by_other 4
+stat guilds_driven_by_motive 38/0/14
+stat guild_summary_pinned 12
+case guilds-small-9-512
+table factions_2 69ddd7dac09c2c5c331e31d6f852e1ba68062d1ce1f930e7b125ef858faa5cd0
+table guild_kind 868f5690106981d0d16ce0b9760265398f2b1b2d13ac2281a9263d5f99e035d9
+table chapter 3db24cb539ee9c4ab0a95b1dc0f85d0a597a9fe861dc03a4dde284db437a6127
+table sites_8 5a4eef82c1efb6fa54ce710b4742f0e9879e71dd9a6e29c648ce3e8be3621806
+table figures_9 5db8cd9da84f144d82d96366c0ae588bc6732d7fd811523c19f70c7d78c0fa94
+table events_132_135 729b8c6e22afa9a2648aacf38169216e8f86f479547eb3209647726850a4c771
+table history e5627869c20284ae2b67aab111076df86076445dfcb3570476b04e212aa10638
+stat guilds_founded 6
+stat guilds_by_fit 0/0/1/0/0/0/0/0/5
+stat guilds_renegade 0
+stat guild_founding_last_500 0
+stat guild_chapters_opened 124
+stat chapters_by_how 31/22/22/3/0/46
+stat guild_chapters_at_end 40
+stat guild_realms_at_end 7
+stat guild_capitals_held 5/7
+stat guilds_driven_out 56
+stat guild_houses_moved 9
+stat guild_events 195
+stat guild_occasions 6/0/0/0/0/0/0/0/0
+stat guild_returns 46
+stat guild_returns_by_other 7
+stat guilds_driven_by_motive 38/1/17
+stat guild_summary_pinned 12
+case guilds-forced-0-512
+table factions_2 c1e531200d8fd6e804251132c161db33006eb7a506a9e866e264e455d0510ba0
+table guild_kind 868f5690106981d0d16ce0b9760265398f2b1b2d13ac2281a9263d5f99e035d9
+table chapter 2dae7410c835f54803bcd5235b1f57bd3c72deeaa4b35c503822390b6cf1af77
+table sites_8 93e17a3e06688af7a5e74b8055a1cdb3e1b4509f22b6080495963c73f54132fd
+table figures_9 44c3f4ac6fc272caa08cca5979cb6d7919bdd8812878d39792fa6e4ee9fd4873
+table events_132_135 7c1cc567fb6924f02494cc8f6ba49390ccab1f4580b0fdd1bfaa18633dea51e9
+table history 64b44b70ca4cbfe7cd763cf17da7b505d6ccf6773264f6ae1d4bb55b782dcde0
+stat guilds_founded 6
+stat guilds_by_fit 0/0/0/0/0/0/0/0/6
+stat guilds_renegade 0
+stat guild_founding_last_500 0
+stat guild_chapters_opened 137
+stat chapters_by_how 63/11/14/1/0/48
+stat guild_chapters_at_end 43
+stat guild_realms_at_end 6
+stat guild_capitals_held 6/6
+stat guilds_driven_out 48
+stat guild_houses_moved 17
+stat guild_events 208
+stat guild_occasions 6/0/0/0/0/0/0/0/0
+stat guild_returns 48
+stat guild_returns_by_other 0
+stat guilds_driven_by_motive 46/0/2
+stat guild_summary_pinned 12
+case zero-0-512
+table factions_2 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+table guild_kind 868f5690106981d0d16ce0b9760265398f2b1b2d13ac2281a9263d5f99e035d9
+table chapter e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+table sites_8 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+table figures_9 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+table events_132_135 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+table history fb5f6286e4b6a8cc035a8aceaa35407eb28e48b3c2a53617db80f40efd243ec2
+stat guilds_founded 0
+stat guilds_by_fit 0/0/0/0/0/0/0/0/0
+stat guilds_renegade 0
+stat guild_founding_last_500 0
+stat guild_chapters_opened 0
+stat chapters_by_how 0/0/0/0/0/0
+stat guild_chapters_at_end 0
+stat guild_realms_at_end 0
+stat guild_capitals_held 6/6
+stat guilds_driven_out 0
+stat guild_houses_moved 0
+stat guild_events 0
+stat guild_occasions 0/0/0/0/0/0/0/0/0
+stat guild_returns 0
+stat guild_returns_by_other 0
+stat guilds_driven_by_motive 0/0/0
+stat guild_summary_pinned 0
+case renegade-0-512
+table factions_2 979c413160def607623ffa647742a7d20b1e9a6b18abf9474c28be0f7e1956b5
+table guild_kind 868f5690106981d0d16ce0b9760265398f2b1b2d13ac2281a9263d5f99e035d9
+table chapter 54f2ad460dd33def93549db1f1b1724ab3a130965fbc904544f4dfb2dfa56f7d
+table sites_8 4b8c7cf65163c789ab84bcf49ce699eb3fd31c6366473817440b25012a3fde7f
+table figures_9 8c1e57ca7b66fd3be1938c72ba7a836de4c9602ce72d78cd7aec830be57cc73d
+table events_132_135 58da3707c7b0cb62b3220a2b6485d1b4342fa45743e4e7e20689f2338f101d7a
+table history 03ff09342c699156aab18740c2ff3cc6144944383ccea7062c8408684f04aefb
+stat guilds_founded 6
+stat guilds_by_fit 0/0/0/0/0/0/0/0/6
+stat guilds_renegade 2
+stat guild_founding_last_500 0
+stat guild_chapters_opened 26
+stat chapters_by_how 9/0/15/0/0/2
+stat guild_chapters_at_end 30
+stat guild_realms_at_end 4
+stat guild_capitals_held 4/4
+stat guilds_driven_out 2
+stat guild_houses_moved 0
+stat guild_events 34
+stat guild_occasions 6/0/0/0/0/0/0/0/0
+stat guild_returns 2
+stat guild_returns_by_other 0
+stat guilds_driven_by_motive 2/0/0
+stat guild_summary_pinned 10
+case shipped-42-1024
+table factions_2 7208b16f4b8d538eac2d6891881d348fc56cf3163453cb18196a89a998fcf690
+table guild_kind 868f5690106981d0d16ce0b9760265398f2b1b2d13ac2281a9263d5f99e035d9
+table chapter 3f151b4db86bcb6bc8f3c0d7d13f5cce524b84122e295fef6bdfbc23c87eba3b
+table sites_8 ae021459e11715b0fc0b7f30973b6c5b7ff7ebdd0cba309d4b180a88271cbfae
+table figures_9 d4c685d21e882784230a5c81c369028cdbf7d52cbf0020b1a64114e5b1fdb4ec
+table events_132_135 3b6d9a4700ccdf10840a3dc2eb1a28f79ba6c76af2007abaa6003c99a90714a0
+table history ff62cfe92b5a3c558b70fde56084d31e9131e084a5b0414e31233fbfff5a36fe
+stat guilds_founded 6
+stat guilds_by_fit 1/1/2/0/0/0/0/0/2
+stat guilds_renegade 0
+stat guild_founding_last_500 0
+stat guild_chapters_opened 90
+stat chapters_by_how 49/27/9/1/3/1
+stat guild_chapters_at_end 88
+stat guild_realms_at_end 11
+stat guild_capitals_held 11/11
+stat guilds_driven_out 1
+stat guild_houses_moved 1
+stat guild_events 98
+stat guild_occasions 1/0/0/1/2/0/1/0/1
+stat guild_returns 1
+stat guild_returns_by_other 0
+stat guilds_driven_by_motive 0/1/0
+stat guild_summary_pinned 9

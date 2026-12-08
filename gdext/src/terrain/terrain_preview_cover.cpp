@@ -259,7 +259,7 @@ void TerrainPreview::cover_open() {
         godot::PackedFloat32Array gains;
         gains.resize(8);
         for (int k = 0; k < 8; ++k) {
-            gains.set(k, c == 6 ? c6_cell_gain_[static_cast<std::size_t>(k)] : 1.0f);
+            gains.set(k, c == 6 ? static_cast<double>(c6_cell_gain_[static_cast<std::size_t>(k)]) : 1.0);
         }
         m->set_shader_parameter("cell_gain", gains);
         m->set_shader_parameter("up_bend", look[0]);

@@ -123,6 +123,14 @@ class Data:
 
 def data_from_root(root):
     v017 = pdr.at_least("0.17.0")   # P3-03 r3 from 0.17.0 (and later)
+    if pdr.DATA_VERSION != "0.36.0":
+        # FA-02 integration part 2: a 0.36.0 root is read at the earlier versions without its 0.36.0 items
+        import fa_02_faiths_reference as f2
+        root = f2.stripped_root(root)
+    if pdr.DATA_VERSION not in ("0.34.0", "0.35.0", "0.36.0") and os.path.exists(os.path.join(root, "history", "vassalage.toml")):
+        # FA-01 integration part 3: a 0.34.0 root is read at the earlier versions without its 0.34.0 items
+        import fa_01_vassalage_reference as fa
+        root = fa.stripped_root(root)
     content = pdr.load_root(root, kinds=("biome", "culture", "history", "race") + (("name_filter",) if v017 else ()))
     races = []
     for rid, t in content["race"]:
@@ -137,6 +145,8 @@ def data_from_root(root):
     tuning = dict(jitter=fx_raw(ch["awakening_jitter_frac"]), gap=ch["awakening_min_gap_years"],
                   form=ch["age_name_form"])
     d = Data(races, cultures, biomes, tuning)
+    d.root = root   # P5-08 6.1: the pantheon's god definitions are read from the same root
+    d.creator_title = ch.get("creator_title", "the Maker of {plural}")   # P5-08 4.2 (code default the start)
     # P3-02 r5 11.2 (0.17.0): the effective filter, the union of every
     # name_filter definition; empty for 0.16.0 data.
     d.filter = pnr.EMPTY_FILTER
@@ -430,8 +440,18 @@ def chronology(data, p, seed, region_names, stage_entry=True):
         c = data.culture_number[cid]
         name, t = pnr.make_name(data.cultures[cid]["naming"], cid, "god", seed, c, r["order"], registry,
                                 filt=getattr(data, "filter", pnr.EMPTY_FILTER))
-        gods.append((r["order"], name, CAMPS[r["camp"]]))
+        if pdr.at_least("0.30.0"):   # P5-08 6.1 C5: domain 1 (creation), the creator title, race = the race id
+            gods.append((r["order"], name, CAMPS[r["camp"]], 1,
+                         getattr(data, "creator_title", "the Maker of {plural}").replace("{plural}", r["plural"]),
+                         r["order"]))
+        else:
+            gods.append((r["order"], name, CAMPS[r["camp"]]))
         attempts.append(t)
+    if pdr.at_least("0.30.0"):   # P5-08 6.1 C5a and 8.1 item 4: the rest of the pantheon, named after the creators
+        import p5_08_pantheon_reference as p508
+        for row, t in p508.pantheon_god_rows(data, seed, registry):
+            gods.append(row)
+            attempts.append(t)
     races = []
     race_biome = []
     for r in data.races:
@@ -481,8 +501,13 @@ def table_hash(ncols, rows):
     return h
 
 
+def columns(t):
+    """COLUMNS[t]; the god table has six columns from 0.30.0 (P5-08 9)."""
+    return 6 if t == "god" and pdr.at_least("0.30.0") else COLUMNS[t]
+
+
 def table_hashes(res):
-    return {t: table_hash(COLUMNS[t], res[t]) for t in TABLES}
+    return {t: table_hash(columns(t), res[t]) for t in TABLES}
 
 
 # ---------------------------------------------------------------------------
@@ -1238,7 +1263,10 @@ def main(argv):
         i = argv.index("--version")
         v = argv[i + 1]
         argv = argv[:i] + argv[i + 2:]
+        if v in ("0.30.0", "0.31.0", "0.32.0", "0.33.0"):
+            import p5_08_pantheon_reference  # noqa: F401  (its import serves data 0.27.0; the version is set after it)
         pnr.use_version(v)
+        pdr.use_version(v)   # P5-08: 0.30.0 reads the god kind and the creator title
         _SHIPPED = None
         DEFAULT_INPUTS = INPUTS_BY_VERSION.get(v, INPUTS_BY_VERSION["0.18.0"])
         INPUTS_READY = os.path.join(DEFAULT_INPUTS, "READY") if v in ("0.19.0", "0.20.0", "0.21.0", "0.22.0") else DEFAULT_INPUTS

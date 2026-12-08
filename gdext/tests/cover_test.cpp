@@ -95,7 +95,7 @@ std::array<std::vector<CoverInstance>, COVER_KIND_COUNT> own_tile(const CoverInp
     const float lo = -8.0f * N;
     const float Xc = 2.0f * static_cast<float>(u) + 1.0f + lo;
     const float Zc = 2.0f * static_cast<float>(v) + 1.0f + lo;
-    const CoverGround g = cover_ground_at(in, Xc, Zc);
+    const CoverGround g = cover_ground_at(in, static_cast<double>(Xc), static_cast<double>(Zc));
     const std::uint64_t gkey = mix64(in.seed ^ 0x7633642D67636F76ull);
     const std::uint64_t ht = mix64(gkey ^ ((static_cast<std::uint64_t>(u) << 32) | static_cast<std::uint64_t>(v)));
     // Second tuning round: the grasses' seeded patches (own copy of the maps).
@@ -350,7 +350,7 @@ TEST_CASE("U86 cover NearCells with CoverParams") {
 
 TEST_CASE("U90 cover_keep") {
     for (float cut : {0.0f, 0.3f, 0.99f}) {
-        CHECK(cover_keep(10.0f, cut) == doctest::Approx(cut < 0.875f ? 1.0f : 8.0f * (1.0f - cut)));
+        CHECK(cover_keep(10.0f, cut) == doctest::Approx(static_cast<double>(cut < 0.875f ? 1.0f : 8.0f * (1.0f - cut))));
         CHECK(cover_keep(80.0f, cut) == 0.0f);
         CHECK(cover_keep(100.0f, cut) == 0.0f);
         float prev = 2.0f;
@@ -632,7 +632,7 @@ TEST_CASE("U121 c8 to c11 placement: grounds, reeds only on wet ground or near f
                     } else {
                         const float Xc = centre_of(tile_of(c.x));
                         const float Zc = centre_of(tile_of(c.z));
-                        const FreshWater w = fresh_water_near(f.in, Xc, Zc);
+                        const FreshWater w = fresh_water_near(f.in, static_cast<double>(Xc), static_cast<double>(Zc));
                         CHECK((g == 3 || g == 4 || g == 5 || (w.ring > 0 && g <= 8)));
                         edge_reeds += (w.ring > 0 && g != 3 && g != 4 && g != 5) ? 1u : 0u;
                     }
@@ -707,7 +707,7 @@ TEST_CASE("U121a reeds on open wet ground only (V3D-10 round 2): none on wood ty
                         CHECK(dx * dx + dz * dz > REED_CANOPY_M * REED_CANOPY_M);
                     }
                 }
-                const FreshWater w = fresh_water_near(f.in, Xc, Zc);
+                const FreshWater w = fresh_water_near(f.in, static_cast<double>(Xc), static_cast<double>(Zc));
                 CHECK((c.ground == 4 || c.ground == 5 || (w.ring > 0 && c.ground <= 8)));
                 wet += (c.ground == 4 || c.ground == 5) ? 1u : 0u;
                 edge += (w.ring > 0 && c.ground != 4 && c.ground != 5) ? 1u : 0u;

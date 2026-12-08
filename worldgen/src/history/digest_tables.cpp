@@ -131,10 +131,10 @@ void read_biomes(HistoryTables& t, const Rows& rows) {
 }
 
 void read_gods(HistoryTables& t, const Rows& rows) {
-    static constexpr std::size_t TEXT[] = {1};
+    static constexpr std::size_t TEXT[] = {1, 4};
     for (const Row& r : rows) {
-        check_shape(db::GOD_TABLE, r, 3, TEXT);
-        t.gods.push_back(db::GodRow{i64(r, 0), r[1].bytes, i64(r, 2)});
+        check_shape(db::GOD_TABLE, r, 6, TEXT);  // schema 14 (P5-08 9): domain, title, race
+        t.gods.push_back(db::GodRow{i64(r, 0), r[1].bytes, i64(r, 2), i64(r, 3), r[4].bytes, i64(r, 5)});
     }
 }
 
@@ -214,6 +214,27 @@ void read_history_rows(HistoryTables& t, const inspect::HistoryTables& h) {
     }
     for (const Row& r : h.rows[22]) {
         t.books.push_back(db::BookRow{i64(r, 0), r[1].bytes, i64(r, 2), i64(r, 3), i64(r, 4), i64(r, 5)});
+    }
+    // Schema 14 (P5-08 9).
+    for (const Row& r : h.rows[23]) {
+        t.factions.push_back(db::FactionRow{i64(r, 0), r[1].bytes, i64(r, 2), i64(r, 3), i64(r, 4), i64(r, 5), i64(r, 6),
+                                            i64(r, 7), i64(r, 8), opt(r, 9), i64(r, 10), i64(r, 11), i64(r, 12),
+                                            i64(r, 13)});
+    }
+    // Schema 15 (P5-11 9).
+    for (const Row& r : h.rows[24]) {
+        t.artifact_kinds.push_back(
+            db::ArtifactKindRow{i64(r, 0), r[1].bytes, r[2].bytes, r[3].bytes, i64(r, 4), i64(r, 5), i64(r, 6), i64(r, 7)});
+    }
+    for (const Row& r : h.rows[25]) {
+        t.artifacts.push_back(db::ArtifactRow{i64(r, 0), r[1].bytes, i64(r, 2), i64(r, 3), i64(r, 4), i64(r, 5),
+                                              i64(r, 6), i64(r, 7), i64(r, 8), i64(r, 9), i64(r, 10), i64(r, 11),
+                                              i64(r, 12), i64(r, 13)});
+    }
+    for (const Row& r : h.rows[26]) {
+        t.artifact_holdings.push_back(db::ArtifactHoldingRow{i64(r, 0), i64(r, 1), i64(r, 2), opt(r, 3), i64(r, 4),
+                                                             i64(r, 5), i64(r, 6), i64(r, 7), i64(r, 8), i64(r, 9),
+                                                             i64(r, 10), i64(r, 11), i64(r, 12), i64(r, 13)});
     }
 }
 
@@ -696,6 +717,88 @@ private:
         if (std::optional<std::string> why = figure_tables_problem(ft)) {
             throw Corrupt{*why};
         }
+        // P5-08 9 (schema 14), after P5-06's checks.
+        PantheonTables pt;
+        pt.gods = t_.gods;
+        pt.races = t_.races;
+        pt.factions = t_.factions;
+        pt.figures = t_.figures;
+        pt.sites = t_.sites;
+        pt.civ_ids = civ_ids;
+        pt.events = events;
+        pt.participants = participants;
+        pt.values = values;
+        pt.catalogue = &cat;
+        if (std::optional<std::string> why = pantheon_tables_problem(pt)) {
+            throw Corrupt{*why};
+        }
+        // P5-11 9 (schema 15), after P5-08's checks.
+        ArtifactTables at;
+        at.kinds = t_.artifact_kinds;
+        at.artifacts = t_.artifacts;
+        at.holdings = t_.artifact_holdings;
+        at.figures = t_.figures;
+        at.gods = t_.gods;
+        at.monsters = t_.monsters;
+        at.sites = t_.sites;
+        at.settlements = t_.settlements;
+        at.civ_ids = civ_ids;
+        at.region_ids = region_ids;
+        at.map_size = map_size_;
+        at.events = events;
+        at.participants = participants;
+        at.values = values;
+        at.causes = causes;
+        at.relations = t_.relations;
+        at.catalogue = &cat;
+        if (std::optional<std::string> why = artifact_tables_problem(at)) {
+            throw Corrupt{*why};
+        }
+        // FA-01 15.2 (schema 16), after the artifact checks.
+        VassalTables vt;
+        vt.events = events;
+        vt.participants = participants;
+        vt.values = values;
+        vt.causes = causes;
+        vt.relations = t_.relations;
+        vt.civ_ids = civ_ids;
+        vt.civ_endings = ending_of;
+        vt.catalogue = &cat;
+        if (std::optional<std::string> why = vassal_tables_problem(vt)) {
+            throw Corrupt{*why};
+        }
+        // FA-02 12.2 (schema 17), after the vassal checks.
+        FaithTables fat;
+        fat.events = events;
+        fat.participants = participants;
+        fat.values = values;
+        fat.causes = causes;
+        fat.relations = t_.relations;
+        fat.factions = t_.factions;
+        fat.sites = t_.sites;
+        fat.civ_ids = civ_ids;
+        fat.civ_endings = ending_of;
+        fat.catalogue = &cat;
+        if (std::optional<std::string> why = faith_tables_problem(fat)) {
+            throw Corrupt{*why};
+        }
+        // FA-03 12.2 (schema 18), after the faith checks.
+        GuildTables gt;
+        gt.events = events;
+        gt.participants = participants;
+        gt.values = values;
+        gt.causes = causes;
+        gt.relations = t_.relations;
+        gt.factions = t_.factions;
+        gt.sites = t_.sites;
+        gt.figures = t_.figures;
+        gt.settlements = t_.settlements;
+        gt.census = t_.census;
+        gt.guild_kinds = t_.guild_kinds;
+        gt.catalogue = &cat;
+        if (std::optional<std::string> why = guild_tables_problem(gt)) {
+            throw Corrupt{*why};
+        }
     }
 
     void gods_and_races() const {
@@ -818,6 +921,13 @@ HistoryTables read_and_check(const db::WorldReader& world) {
     read_gods(t, gods);
     read_regions(t, read.rows(db::REGION_TABLE));
     const Rows cultures = read.rows(db::CULTURE_TABLE);
+    {  // FA-03 12.1 (schema 18)
+        db::Result<std::vector<db::GuildKindRow>> gk = db::read_guild_kind_rows(world);
+        if (!gk.ok()) {
+            throw gk.error();
+        }
+        t.guild_kinds = std::move(gk.value());
+    }
     Checks(t, h, cultures, meta_integer(world, db::META_PARAM_MAP_SIZE)).run(h.rows[4]);
     return t;
 }
@@ -850,7 +960,12 @@ std::optional<std::string> history_reads_disagree(const HistoryView& view, const
         !std::equal(view.beast_rows().begin(), view.beast_rows().end(), t.beasts.begin(), t.beasts.end()) ||
         // Schema 12: the report names figures and books of the tables by the view.
         !std::equal(view.figure_rows().begin(), view.figure_rows().end(), t.figures.begin(), t.figures.end()) ||
-        !std::equal(view.book_rows().begin(), view.book_rows().end(), t.books.begin(), t.books.end())) {
+        !std::equal(view.book_rows().begin(), view.book_rows().end(), t.books.begin(), t.books.end()) ||
+        // Schema 15: the report names artifacts of the tables by the view.
+        !std::equal(view.artifact_rows().begin(), view.artifact_rows().end(), t.artifacts.begin(),
+                    t.artifacts.end()) ||
+        !std::equal(view.artifact_kind_rows().begin(), view.artifact_kind_rows().end(), t.artifact_kinds.begin(),
+                    t.artifact_kinds.end())) {
         return std::string("corrupt table 'event': the file changed while it was read");
     }
     // P5-03: the report and the timeline name the races of the tables'
@@ -882,6 +997,89 @@ std::string_view phase_kind_word(std::int64_t kind) noexcept {
         case 3: return "flare_up";
         case 4: return "final";
         default: return {};
+    }
+}
+
+std::string_view dark_deed_word(std::int64_t deed) noexcept {
+    static constexpr std::array<std::string_view, 7> WORDS = {"war",         "claim", "betrayal", "expulsion",
+                                                              "suppression", "exile", "tyranny"};
+    return deed >= 1 && deed <= 7 ? WORDS[static_cast<std::size_t>(deed - 1)] : std::string_view("?");
+}
+
+namespace {
+
+// The value `key` of event e (-1 when absent); the first participant of `role`.
+std::int64_t event_value_of(const HistoryView& v, const HistoryView::Event& e, std::string_view key) {
+    const KindDef* k = v.catalogue().find_id(e.row.kind);
+    const std::int64_t seq = k != nullptr ? k->value_seq(key) : 0;
+    return seq >= 1 && static_cast<std::size_t>(seq) <= e.values.size() ? e.values[static_cast<std::size_t>(seq - 1)]
+                                                                        : -1;
+}
+
+std::int64_t event_role_of(const HistoryView& v, const HistoryView::Event& e, std::string_view role) {
+    const KindDef* k = v.catalogue().find_id(e.row.kind);
+    const RoleDef* r = k != nullptr ? k->find_role(role) : nullptr;
+    if (r == nullptr) {
+        return 0;
+    }
+    for (const db::EventParticipantRow& p : e.participants) {
+        if (p.role == r->seq) {
+            return p.entity_id;
+        }
+    }
+    return 0;
+}
+
+}  // namespace
+
+std::int64_t corruption_deed(const HistoryView& v, std::int64_t corruption) {
+    const HistoryView::Event* e = v.event(corruption);
+    const KindDef* k = v.catalogue().find("artifact_corrupted");
+    if (e == nullptr || k == nullptr || e->row.kind != k->id) {
+        return 0;
+    }
+    return std::max<std::int64_t>(0, event_value_of(v, *e, "deed"));
+}
+
+std::int64_t deed_event_of(const HistoryView& v, std::int64_t corruption) {
+    const std::int64_t d = corruption_deed(v, corruption);
+    if (d == 0) {
+        return 0;
+    }
+    const HistoryView::Event* e = v.event(corruption);
+    const std::int64_t c = event_role_of(v, *e, "civilization");
+    for (std::int64_t x = corruption + 1;; ++x) {
+        const HistoryView::Event* ex = v.event(x);
+        if (ex == nullptr) {
+            return 0;
+        }
+        if (std::find(ex->causes.begin(), ex->causes.end(), corruption) == ex->causes.end()) {
+            continue;
+        }
+        const KindDef* kx = v.catalogue().find_id(ex->row.kind);
+        const std::string_view key = kx != nullptr ? std::string_view(kx->key) : std::string_view();
+        bool ok = false;
+        switch (d) {
+            case 1: ok = key == "war_declared" && event_role_of(v, *ex, "attacker") == c; break;
+            case 2: ok = (key == "claim" || key == "claim_settlements") && event_role_of(v, *ex, "claimant") == c; break;
+            case 3:
+                ok = key == "alliance_betrayed" && event_role_of(v, *ex, "betrayer") == c &&
+                     event_value_of(v, *ex, "motive") == 4;
+                break;
+            case 4:
+                ok = key == "people_expelled" && event_role_of(v, *ex, "civilization") == c &&
+                     event_value_of(v, *ex, "turned") == 1;
+                break;
+            case 5: ok = key == "cult_suppressed" && event_role_of(v, *ex, "civilization") == c; break;
+            case 6:
+                ok = key == "exiled" && event_role_of(v, *ex, "civilization") == c && event_value_of(v, *ex, "driven") > 0;
+                break;
+            case 7: ok = key == "tyranny" && event_role_of(v, *ex, "civilization") == c; break;
+            default: break;
+        }
+        if (ok) {
+            return x;
+        }
     }
 }
 

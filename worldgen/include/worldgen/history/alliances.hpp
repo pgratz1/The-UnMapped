@@ -59,6 +59,8 @@ struct AlliancesTuning {
     // 0.26.0's meaning (no large share, no soured draw, no factor below 1000).
     std::int64_t spoils_large_share = 1000000, spoils_large_part_permille = 1001;
     std::int64_t soured_renew_permille = 1000, soured_join_permille = 1000;
+    // P5-08 12.5 (generator 0.30.0): written renewals per alliance row; 0 no cap.
+    std::int64_t renew_written_max = 0;
     std::int64_t weary_years = 0, join_weary_permille = 1000, join_busy_permille = 0;
     std::int64_t join_fear_floor = 0, join_warmth_floor = 0, grasping_join_permille = 1000;
     std::int64_t join_claim_permille = 1000, excused_memory = 0, refuse_grudge = 0;
@@ -81,6 +83,7 @@ struct AlliancesStats {
     std::int64_t trades = 0, trades_broken = 0, mines = 0, arms = 0;
     // P5-04a: soured alliances, spurnings at once, excused refusals, quiet renewals.
     std::int64_t soured = 0, spurned_at_once = 0, excused = 0, renewed_quietly = 0;
+    std::int64_t renewals_capped = 0;  // P5-08 12.5: quiet renewals made by the cap
 };
 
 class AlliancesSubsystem final : public Subsystem, public AllianceView {
@@ -100,6 +103,8 @@ public:
     void set_sites(MonstersSubsystem* monsters) noexcept { sites_ = monsters; }
     // P5-06 7.1, 7.3: the figures (set once by the stage; nullptr: none).
     void set_figures(const FigureView* figures) noexcept { figures_ = figures; }
+    // FA-01 7, 8.2, 8.3: the vassals (set once by the stage; nullptr: none).
+    void set_vassals(const VassalView* vassals) noexcept { vassals_ = vassals; }
 
     [[nodiscard]] std::span<const Step> steps() const override;  // T2, T6, Q4
     void run(StepContext& context) override;
@@ -112,6 +117,21 @@ public:
     [[nodiscard]] std::int64_t forge_depth(std::int64_t c) const override;  // P5-07 7.1
     [[nodiscard]] bool arms(std::int64_t c) const override;
     [[nodiscard]] std::int64_t arms_event(std::int64_t c) const override;  // P5-04a 9.2
+    [[nodiscard]] std::vector<std::pair<std::int64_t, std::int64_t>> partners(std::int64_t c) const override;  // P5-08 7.4
+    [[nodiscard]] std::int64_t forge_site(std::int64_t c) const override;  // P5-11 7.4
+
+    // P5-11b 4.2, 4.4: the dark deed's seams. answer_declaration runs
+    // read_log's body for the war_declared `war` now (the betrayal, of
+    // motive 4 when `deed`, the trade broken and the calls), and the next
+    // read_log skips it. deed_betray_target is the b with an open alliance
+    // (c, b) and no spurning pending, the smallest d(c, b), ties smallest b
+    // (0 none); deed_betray writes its alliance_betrayed (motive 4) caused by
+    // the alliance's last renewal and `cause`, with betrayal's effects and
+    // b's grudge on c of `grudge` units, and returns it.
+    void answer_declaration(StepContext& context, std::int64_t war, bool deed);
+    [[nodiscard]] std::int64_t deed_betray_target(const StepContext& context, std::int64_t civ) const;
+    std::int64_t deed_betray(StepContext& context, std::int64_t civ, std::int64_t target, std::int64_t cause,
+                             std::int64_t grudge);
 
     // Inspection (tests).
     [[nodiscard]] const AlliancesTuning& tuning() const noexcept { return tuning_; }
@@ -127,6 +147,7 @@ private:
         // the next due year of the renewal chain, and the latest joint war
         // and granted share between the pair (0 none).
         std::int64_t renew_year = 0, renew_event = 0;
+        std::int64_t written_renewals = 0;  // P5-08 12.5
         std::int64_t next_due = 0;
         std::int64_t fought_event = 0, shared_event = 0;
         std::int64_t refusals = 0;  // P5-04a 4.3: counted refusals only
@@ -187,6 +208,7 @@ private:
     [[nodiscard]] std::int64_t warmth(const StepContext& context, std::int64_t x, std::int64_t y) const;
     [[nodiscard]] std::int64_t share_of(std::int64_t c) const;
     [[nodiscard]] std::int64_t bloc(std::int64_t c) const;
+    [[nodiscard]] bool is_vassal(std::int64_t c) const;
     [[nodiscard]] bool bloc_test(std::int64_t x, std::int64_t y) const;
     [[nodiscard]] bool lately_at_war(const StepContext& context, std::int64_t x, std::int64_t y,
                                      std::int64_t years) const;
@@ -202,7 +224,12 @@ private:
 
     // Rules.
     void read_log(StepContext& context);
-    void betrayal(StepContext& context, const Declaration& w);
+    void betrayal(StepContext& context, const Declaration& w, bool deed = false);
+    // The betrayal's event and effects (6.6, P5-11b 4.2): returns it.
+    std::int64_t betray(StepContext& context, const Pair& p, std::int64_t betrayer, std::int64_t betrayed,
+                        std::int64_t motive, std::vector<std::int64_t> causes);
+    // read_log's body for one declaration (T2, and P5-11b's answer).
+    void answer(StepContext& context, const Declaration& w, bool deed);
     void calls(StepContext& context, const Declaration& w);
     void cooling(StepContext& context);
     void blocs(StepContext& context);
@@ -231,6 +258,7 @@ private:
     RelationsSubsystem& relations_;
     MonstersSubsystem* sites_ = nullptr;
     const FigureView* figures_ = nullptr;  // P5-06 7.1
+    const VassalView* vassals_ = nullptr;  // FA-01 7.1
     AlliancesTuning tuning_;
     bool prepared_ = false;
     std::uint64_t form_key_ = 0, join_key_ = 0, trade_key_ = 0, spoils_key_ = 0, mine_key_ = 0, renew_key_ = 0;
@@ -248,6 +276,7 @@ private:
     std::set<std::pair<Pair, bool>> closed_now_;         // ruling A9: (pair, alliance) closed in this year
     std::int64_t closed_year_ = -1;                      // the year closed_now_ holds (audit A3)
     std::vector<Declaration> declarations_;              // every war_declared read, ascending id
+    std::set<std::int64_t> answered_;                    // P5-11b 4.2: deed wars answered, not read again
     std::int64_t cursor_ = 1;
     std::map<std::int64_t, std::vector<std::int64_t>> allies_of_;  // ascending, rebuilt at each change
 

@@ -65,6 +65,46 @@ struct ViewerCheckOptions {
     // sealed mine and a delved warren (checks M13 and M14); without it the
     // checks run on what the world has.
     bool expect_depths = false;
+    // P5-08 11.2: --expect-pantheon: the world must have a shrine, a temple,
+    // a sanctum, an ended temple at a standing settlement, a realm with a
+    // faith and a cult (checks M16 to M18 and B16).
+    bool expect_pantheon = false;
+    // P5-11 11.2: --expect-artifacts: the world must have a kept, a borne
+    // and a placed artifact at E, a realm keeping one and a realm block
+    // linking one (checks M19 to M21 and B17).
+    bool expect_artifacts = false;
+    // P5-11a 10.1: --expect-cast-out: the world must have an event 119
+    // artifact_cast_out (check B18); without it B18 runs on what it has.
+    bool expect_cast_out = false;
+    // P5-11b 14: --expect-deed: the world must have an event 117
+    // artifact_corrupted with a deed 1 to 6 (check B19); without it B19 runs
+    // on what it has.
+    bool expect_deed = false;
+    // FA-01 16.4: --expect-vassal: the world must have a vassal bond at the
+    // present (check V0); without it V0 runs on what it has.
+    bool expect_vassal = false;
+    // FA-02 13.4: --expect-hidden-cult: the world must have a cult_hidden
+    // whose town still hides the following at the present (check G0);
+    // --expect-faith-change: a faith_changed whose realm holds a region in its
+    // year (G1); --expect-refuge: a refuge, a kind 7 site opened by a
+    // cult_uncovered (G2). Without them the checks run on what the world has.
+    bool expect_hidden_cult = false;
+    bool expect_faith_change = false;
+    bool expect_refuge = false;
+    // FA-03 13.4: --expect-guilds: check K0 (the Factions tab lists the six
+    // guilds at the present and none before the first founding, a chapter
+    // town names its guilds in the hover, the house glyph's pixels equal
+    // draw_markers'); --expect-guild-driven-out: K1 must find a
+    // guild_driven_out (its detail shows the motive, its guild's events list
+    // it); --expect-house-move: K2 must find a guild_house_moved (the old
+    // house's entry goes, the new one's comes). Without them the checks run
+    // on what the world has.
+    bool expect_guilds = false;
+    bool expect_guild_driven_out = false;
+    bool expect_house_move = false;
+    // FA-03a 7.2 item 12: --expect-guild-return: K3 must find a return (a
+    // chapter_opened with how 5 after a guild_driven_out of its guild and realm).
+    bool expect_guild_return = false;
     bool wired = false;
 };
 

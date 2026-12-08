@@ -8,6 +8,8 @@
 
 #include "worldgen/history/monsters.hpp"
 
+#include "worldgen/history/artifacts.hpp"
+
 #include <algorithm>
 #include <initializer_list>
 #include <limits>
@@ -285,6 +287,7 @@ MonstersTuning monsters_tuning_from(const data::ContentSet& content) {
     t.deep_aid_levy_permille = r.get_int("deep_aid_levy_permille");
     t.deep_aid_max = r.get_int("deep_aid_max");
     t.deep_aid_memory = r.get_int("deep_aid_memory");
+    t.deep_stir_permille = r.get_int("deep_stir_permille");  // P5-08 12.2
     return t;
 }
 
@@ -411,6 +414,7 @@ void MonstersSubsystem::prepare(const StepContext& ctx) {
     for (std::size_t i = 0; i < deep_streams.size(); ++i) {
         deep_keys_[i] = stream_key(in.seed, deep_streams[i]);
     }
+    stir_keys_ = {stream_key(in.seed, streams::hist_deep_stir), stream_key(in.seed, streams::hist_deep_warren_stir)};
     switch (in.params.monster_pressure) {
         case data::MonsterPressure::low: pressure_ = tuning_.pressure_low; break;
         case data::MonsterPressure::normal: pressure_ = tuning_.pressure_normal; break;
@@ -562,6 +566,10 @@ void MonstersSubsystem::run(StepContext& ctx) {
     switch (ctx.step()) {
         case Step::t1: beasts(ctx, 1); break;
         case Step::t4: {
+            if (ctx.phase_id() != phase_seen_) {  // P5-08 12.2: the phase's first tick year
+                phase_seen_ = ctx.phase_id();
+                phase_start_ = ctx.year();
+            }
             read_log(ctx);
             beasts_bold(ctx);
             monsters_year(ctx);
@@ -585,6 +593,7 @@ void MonstersSubsystem::run(StepContext& ctx) {
             outposts_left(ctx);
             deepen(ctx);          // P5-07 6.1
             warren_delving(ctx);  // r2 6.10
+            deep_stir(ctx);       // P5-08 12.2
             break;
         default: break;
     }
@@ -612,9 +621,11 @@ bool MonstersSubsystem::holds_site(std::int64_t settlement) const {
 }
 
 void MonstersSubsystem::open_site(const SiteSpec& spec) {
-    if (spec.id != next_site_id() || (spec.kind != 3 && spec.kind != 4)) {  // P5-06 7.8
+    // P5-06 7.8; P5-08 9: shrines, temples and sanctums (kinds 5 to 7).
+    // FA-03 3.2: guild houses (kind 8).
+    if (spec.id != next_site_id() || spec.kind < 3 || spec.kind > 8) {
         fail("history: monsters: open_site: site " + int_text(spec.id) + " of kind " + int_text(spec.kind) +
-             " is not the next site of kind 3 or 4");
+             " is not the next site of kind 3 to 8");
     }
     Site t;
     t.id = spec.id;
@@ -632,14 +643,42 @@ void MonstersSubsystem::open_site(const SiteSpec& spec) {
 }
 
 void MonstersSubsystem::end_site_seam(std::int64_t id, std::int64_t year, std::int64_t event, std::int64_t ending) {
-    if ((site(id).kind != 3 && site(id).kind != 4) || site(id).ended_year) {  // P5-04a 21.4: towers too
-        fail("history: monsters: end_site: site " + int_text(id) + " is not an open mine or tower");
+    // P5-04a 21.4: towers too; P5-08 6.9, 6.10: temples; FA-02 r2 7.1: refuges (kind 7).
+    // FA-03 3.2: a guild house (kind 8) ends with code 7 only.
+    const std::int64_t k = site(id).kind;
+    if ((k != 3 && k != 4 && k != 6 && k != 7 && k != 8) || site(id).ended_year || (k == 8 && ending != 7)) {
+        fail("history: monsters: end_site: site " + int_text(id) + " is not an open mine, tower, temple, refuge or "
+             "guild house");
     }
     end_site(id, year, event, ending);
 }
 
 std::size_t MonstersSubsystem::monster_kind_of(std::int64_t id) const {
     return monster(id).kind;
+}
+
+std::optional<MonstersSubsystem::SiteBrief> MonstersSubsystem::site_brief(std::int64_t id) const {
+    if (id < 1 || static_cast<std::size_t>(id) > sites_.size()) {
+        return std::nullopt;
+    }
+    const Site& t = sites_[static_cast<std::size_t>(id - 1)];
+    return SiteBrief{t.kind, t.region, t.x, t.y, t.settlement, !t.ended_year.has_value(),
+                     t.ending, t.ending_event, t.deepen_event};
+}
+
+bool MonstersSubsystem::monster_alive(std::int64_t id) const {
+    if (id < 1 || static_cast<std::size_t>(id) > monsters_.size()) {
+        return false;
+    }
+    const MonsterStatus s = monsters_[static_cast<std::size_t>(id - 1)].status;
+    return s == MonsterStatus::awake || s == MonsterStatus::asleep;
+}
+
+std::int64_t MonstersSubsystem::lair_of(std::int64_t id) const {
+    if (id < 1 || static_cast<std::size_t>(id) > monsters_.size()) {
+        return 0;
+    }
+    return monsters_[static_cast<std::size_t>(id - 1)].lair;
 }
 
 std::optional<MonstersSubsystem::HeightCell> MonstersSubsystem::height_cell(const StepContext& ctx,
@@ -860,8 +899,10 @@ void MonstersSubsystem::beasts_bold(StepContext& ctx) {
 
 std::int64_t MonstersSubsystem::living() const {
     std::int64_t n = 0;
-    for (const Monster& m : monsters_) {  // P5-07 7.2: the deep kinds are outside the world cap
-        n += (kinds_[m.kind].wake != 3 && (m.status == MonsterStatus::awake || m.status == MonsterStatus::asleep))
+    // P5-07 7.2: the deep kinds are outside the world cap; P5-08 6.4: so are
+    // the monsters sent by a god.
+    for (const Monster& m : monsters_) {
+        n += (kinds_[m.kind].wake != 3 && !m.sent && (m.status == MonsterStatus::awake || m.status == MonsterStatus::asleep))
                  ? 1
                  : 0;
     }
@@ -1074,6 +1115,91 @@ void MonstersSubsystem::create(StepContext& ctx, std::size_t k, std::int64_t reg
     if (ctx.step() == Step::q4 && def.flare) {
         pending_flare_ = ev;
     }
+}
+
+// --- Sent monsters (P5-08 7.3) ----------------------------------------------------------------------
+
+std::int64_t MonstersSubsystem::lair_region_for_sent(const StepContext& ctx, std::int64_t from_region,
+                                                     std::int64_t hops) const {
+    if (from_region < 1 || from_region > region_count_) {
+        return 0;
+    }
+    const std::vector<std::int64_t> d = hops_from(from_region);
+    for (std::int64_t h = 0; h <= hops; ++h) {
+        for (std::int64_t r = 1; r <= region_count_; ++r) {
+            if (d[static_cast<std::size_t>(r - 1)] != h || has_lair(r)) {
+                continue;
+            }
+            // P5-02 6.6.1: a free wild cell (a land cell no settlement or open
+            // site holds); the ranking of wild_cell does not matter here.
+            if (wild_cell(ctx, r, true).has_value()) {
+                return r;
+            }
+        }
+    }
+    return 0;
+}
+
+MonstersSubsystem::SentMonster MonstersSubsystem::prepare_sent(const StepContext& ctx, std::size_t kind,
+                                                               std::int64_t region) const {
+    if (kind >= kinds_.size() || region < 1 || region > region_count_) {
+        fail("history: monsters: prepare_sent: kind or region out of range");
+    }
+    SentMonster out;
+    out.monster = static_cast<std::int64_t>(monsters_.size()) + 1;
+    out.lair = static_cast<std::int64_t>(sites_.size()) + 1;
+    if (out.monster > MAX_MONSTERS) {
+        fail("history: bound: monsters exceed 100000");
+    }
+    if (out.lair > MAX_SITES) {
+        fail("history: bound: sites exceed 1000000");
+    }
+    out.kind = kind;
+    out.region = region;
+    const std::optional<Cell> c = wild_cell(ctx, region, false);
+    out.cell = SiteCell{c->x, c->y};
+    return out;
+}
+
+void MonstersSubsystem::create_sent(StepContext& ctx, const SentMonster& sent, std::int64_t event) {
+    if (sent.monster != static_cast<std::int64_t>(monsters_.size()) + 1 ||
+        sent.lair != static_cast<std::int64_t>(sites_.size()) + 1) {
+        fail("history: monsters: create_sent: monster " + int_text(sent.monster) + " or lair " +
+             int_text(sent.lair) + " is not the next id");
+    }
+    const std::size_t k = sent.kind;
+    const MonsterKindDef& def = kinds_[k];
+    Monster mon;
+    mon.id = sent.monster;
+    mon.kind = k;
+    if (def.wake == 2) {
+        mon.name = place_name(ctx, k, mon.id, sent.region, 0, mon.root);
+        mon.placed = true;
+    } else {
+        mon.name = wild_name(ctx, k, mon.id);
+        mon.root = realm_root(mon.name, def.name_forms);
+    }
+    std::string lair = lair_name(ctx, sent.lair, k, mon.root);
+    Site site_row;
+    site_row.id = sent.lair;
+    site_row.kind = 1;
+    site_row.name = std::move(lair);
+    site_row.region = sent.region;
+    site_row.x = sent.cell.x;
+    site_row.y = sent.cell.y;
+    site_row.monster = mon.id;
+    site_row.origin_year = ctx.year();
+    site_row.origin_event = event;
+    sites_.push_back(std::move(site_row));
+    ++lair_count_[static_cast<std::size_t>(sent.region - 1)];
+    mon.status = MonsterStatus::awake;
+    mon.born = ctx.year();
+    mon.born_event = event;
+    mon.lair = sent.lair;
+    mon.hops = hops_from(sent.region);
+    mon.waking_event = event;
+    mon.sent = true;
+    monsters_.push_back(std::move(mon));
 }
 
 // --- The monsters' year (6.4) -------------------------------------------------------------------------
@@ -1418,6 +1544,58 @@ void MonstersSubsystem::overrun(StepContext& ctx, std::int64_t id, std::int64_t 
     ++stats_.overruns;
 }
 
+// 6.4.2: the hunters of c against monster id (levy of c's standing visible
+// settlements within hunt_hops).
+std::int64_t MonstersSubsystem::hunt_levy(const StepContext& ctx, std::int64_t id, std::int64_t c) const {
+    const State& state = ctx.state();
+    std::int64_t hunters = 0;
+    for (std::int64_t sid = 1; sid <= settlement_count(state); ++sid) {
+        const Settlement& u = state.settlement(sid);
+        if (!standing(u) || !ctx.visible(u) || u.owner_civ != c || u.region < 1 || u.region > region_count_) {
+            continue;
+        }
+        const std::int64_t h = monster(id).hops[static_cast<std::size_t>(u.region - 1)];
+        if (h >= 0 && h <= tuning_.hunt_hops) {
+            hunters = checked_add(hunters, floor_div(checked_mul(u.population, tuning_.hunt_levy_permille), 1000));
+        }
+    }
+    return hunters;
+}
+
+// 6.4.2: c's prowess per mille in a hunt (1000 when its race has none).
+std::int64_t MonstersSubsystem::hunt_prowess(const State& state, std::int64_t c) const {
+    std::int64_t prowess = 1000;
+    for (const auto& [race, value] : prowess_) {
+        prowess = race == state.civ(c).race ? value : prowess;
+    }
+    return prowess;
+}
+
+// P5-08 6.3 (lead ruling, champion eligibility): some living, awake, unsealed
+// monster that hunts() would let c hunt this year: it remembers a raid on c
+// within hunt_memory_years, c is alive and visible, and c's base strength
+// against it is above 0 (a hero only multiplies it). Ascending monster ids.
+bool MonstersSubsystem::huntable_by(const StepContext& ctx, std::int64_t c) const {
+    const State& state = ctx.state();
+    if (c < 1 || c > civ_count(state) || state.civ(c).ended_year || !ctx.visible(state.civ(c))) {
+        return false;
+    }
+    const auto n = static_cast<std::int64_t>(monsters_.size());
+    for (std::int64_t id = 1; id <= n; ++id) {
+        const Monster& m = monster(id);
+        if (m.status != MonsterStatus::awake || m.sealed) {
+            continue;
+        }
+        const bool remembered = std::any_of(m.raids.begin(), m.raids.end(), [&](const RaidMemory& r) {
+            return r.civ == c && ctx.year() - r.year <= tuning_.hunt_memory_years;
+        });
+        if (remembered && floor_div(checked_mul(hunt_levy(ctx, id, c), hunt_prowess(state, c)), 1000) > 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void MonstersSubsystem::hunts(StepContext& ctx, std::int64_t id) {
     State& state = ctx.state();
     const std::vector<RaidMemory> raids = monster(id).raids;  // a copy: the loop may end the monster
@@ -1440,28 +1618,21 @@ void MonstersSubsystem::hunts(StepContext& ctx, std::int64_t id) {
             std::find(heroes_slain_.begin(), heroes_slain_.end(), hero.figure) != heroes_slain_.end()) {
             hero = FigureView::Hero{};  // lead ruling G1: slain in this step, no hero for the rest of it
         }
+        // P5-11 7.2: a hoard of c's treasure adds to the chance as a hero
+        // does; the hero's borne artifacts add to its might.
+        const std::int64_t motive = artifacts_ != nullptr ? artifacts_->hoard_motive_permille(id, c) : 0;
+        const std::int64_t arms =
+            artifacts_ != nullptr && hero.figure != 0 ? artifacts_->hunt_permille(hero.figure) : 0;
         const std::int64_t p_hunt = std::min(
-            checked_add(tuning_.hunt_max_permille, hero.hunt_permille),
-            checked_add(checked_add(tuning_.hunt_permille,
-                                    checked_mul(std::max<std::int64_t>(0, r_c - 1), tuning_.hunt_raid_permille)),
-                        hero.hunt_permille));
-        std::int64_t hunters = 0;
-        for (std::int64_t sid = 1; sid <= settlement_count(state); ++sid) {
-            const Settlement& u = state.settlement(sid);
-            if (!standing(u) || !ctx.visible(u) || u.owner_civ != c || u.region < 1 || u.region > region_count_) {
-                continue;
-            }
-            const std::int64_t h = monster(id).hops[static_cast<std::size_t>(u.region - 1)];
-            if (h >= 0 && h <= tuning_.hunt_hops) {
-                hunters = checked_add(hunters, floor_div(checked_mul(u.population, tuning_.hunt_levy_permille), 1000));
-            }
-        }
-        std::int64_t prowess = 1000;
-        for (const auto& [race, value] : prowess_) {
-            prowess = race == state.civ(c).race ? value : prowess;
-        }
-        std::int64_t strength = floor_div(checked_mul(hunters, prowess), 1000);
-        strength = floor_div(checked_mul(strength, checked_add(1000, hero.might_permille)), 1000);
+            checked_add(checked_add(tuning_.hunt_max_permille, hero.hunt_permille), motive),
+            checked_add(checked_add(checked_add(tuning_.hunt_permille,
+                                                checked_mul(std::max<std::int64_t>(0, r_c - 1),
+                                                            tuning_.hunt_raid_permille)),
+                                    hero.hunt_permille),
+                        motive));
+        const std::int64_t hunters = hunt_levy(ctx, id, c);
+        std::int64_t strength = floor_div(checked_mul(hunters, hunt_prowess(state, c)), 1000);
+        strength = floor_div(checked_mul(strength, checked_add(checked_add(1000, hero.might_permille), arms)), 1000);
         if (strength == 0) {
             continue;
         }

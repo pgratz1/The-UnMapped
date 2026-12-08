@@ -62,6 +62,17 @@ struct MonsterState {
     friend bool operator==(const MonsterState&, const MonsterState&) = default;
 };
 
+// P5-11 11.1: an artifact at a year: its holding with the largest seq whose
+// from_year <= Y (state 0 before its making). For state 3 the place is the
+// lair of the monster at Y (Timeline::monster_at); for states 1 and 2 every
+// place field is 0 (shown through the holder); for 4 to 6 the holding's own
+// place. since and event: the holding's from_year and event.
+struct ArtifactPlace {
+    std::int64_t state = 0, holder_type = 0, holder = 0, region = 0, settlement = 0, site = 0, x = 0, y = 0, since = 0,
+                 event = 0;
+    friend bool operator==(const ArtifactPlace&, const ArtifactPlace&) = default;
+};
+
 // P5-03 18 (P4-01 r5): a race pair's disposition at a year, and a race's
 // share and standing in a settlement.
 struct RaceRelationState {
@@ -79,6 +90,12 @@ struct RaceShare {
 struct AllianceState {
     std::int64_t a, b, since, since_event;
     friend bool operator==(const AllianceState&, const AllianceState&) = default;
+};
+
+// FA-01 16.2: a vassal bond in force at a year.
+struct VassalBond {
+    std::int64_t vassal, overlord, since, since_event;
+    friend bool operator==(const VassalBond&, const VassalBond&) = default;
 };
 
 // P5-06 12: a figure at a year. status at Y: 0 not yet born; while alive 1,
@@ -165,6 +182,15 @@ public:
     [[nodiscard]] std::vector<std::int64_t> allies_of(std::int64_t civ, std::int64_t year) const;
     [[nodiscard]] std::vector<std::vector<std::int64_t>> alliance_groups_at(std::int64_t year) const;
     [[nodiscard]] std::vector<std::pair<std::int64_t, std::int64_t>> trades_at(std::int64_t year) const;
+    // FA-01 16.2: from the vassal rows in force at Y (since <= Y < until):
+    // the overlord of civ (0 none); the vassals of civ, ascending; every
+    // bond, ascending vassal; the members of civ's bloc (FA-01 7.1: its
+    // overlord's when it is a vassal; with the allies, the vassals and the
+    // allies' vassals), ascending.
+    [[nodiscard]] std::int64_t overlord_at(std::int64_t civ, std::int64_t year) const;
+    [[nodiscard]] std::vector<std::int64_t> vassals_of(std::int64_t civ, std::int64_t year) const;
+    [[nodiscard]] std::vector<VassalBond> vassal_bonds_at(std::int64_t year) const;
+    [[nodiscard]] std::vector<std::int64_t> bloc_at(std::int64_t civ, std::int64_t year) const;
     // P5-06 12: the recorded ruler of civ at Y (office_from <= Y < its ruled
     // row's until, or <= E when the row is open), 0 none; the figures with
     // born <= Y < died (or <= E when alive at the end), ascending id; the
@@ -176,6 +202,53 @@ public:
     [[nodiscard]] std::vector<std::int64_t> generals_of(std::int64_t civ, std::int64_t year) const;
     [[nodiscard]] FigureState figure_at(std::int64_t figure, std::int64_t year) const;
     [[nodiscard]] std::size_t figure_count() const noexcept { return figures_.size(); }
+    // P5-08 11.1: the faction of the faith_of row of civ in force at Y (since
+    // <= Y < until, or open), 0 none; the factions with a cult_in row of civ
+    // in force at Y, ascending; a cult's status at Y (0 not founded, 1
+    // present, 2 hidden from its hiding cult_suppressed's year, 3 ended from
+    // its ended_year); the divine effects on civ at Y (bit 1 plenty, 2
+    // withering, 4 valour, 8 defeat: kinds 100 and 101 of year y with
+    // y <= Y < y + years). FatalError "timeline: no civilization <c>",
+    // "timeline: no faction <k>" for an id the world does not have.
+    [[nodiscard]] std::int64_t faith_at(std::int64_t civ, std::int64_t year) const;
+    [[nodiscard]] std::vector<std::int64_t> cults_in_at(std::int64_t civ, std::int64_t year) const;
+    [[nodiscard]] std::int64_t cult_status_at(std::int64_t faction, std::int64_t year) const;
+    [[nodiscard]] std::int64_t divine_effect_at(std::int64_t civ, std::int64_t year) const;
+    [[nodiscard]] std::size_t faction_count() const noexcept { return factions_.size(); }
+    // FA-02 13.2, from the relation rows in force at Y (since <= Y < until,
+    // or open): the followings hidden at settlement u, ascending; the
+    // settlements where faction k is hidden, ascending; the worship of k in
+    // civ (0 none, 1 cult, 2 religion); the following word of k (0 none,
+    // before its founding; 1 religion, 2 cult, 3 hidden cult, 4 ended).
+    // FatalError "timeline: no faction <k>", "timeline: no civilization
+    // <c>" for an id the world does not have, and the year check.
+    [[nodiscard]] std::vector<std::int64_t> hidden_at(std::int64_t settlement, std::int64_t year) const;
+    [[nodiscard]] std::vector<std::int64_t> hidden_places_at(std::int64_t faction, std::int64_t year) const;
+    [[nodiscard]] std::int64_t worship_at(std::int64_t faction, std::int64_t civ, std::int64_t year) const;
+    [[nodiscard]] std::int64_t following_word_at(std::int64_t faction, std::int64_t year) const;
+    // FA-03 13.2, from the faction, site, guild_kind and relation rows (in
+    // force: since <= Y < until, or open): the guilds founded by Y,
+    // ascending; a faction's guild kind (its subkind; 0 not a guild); the
+    // guilds with a chapter in force at settlement u, ascending; the
+    // settlements of guild g's chapters in force, ascending; g's open house
+    // at Y (a kind 8 site, 0 none). FatalError "timeline: no faction <k>"
+    // for an id the world does not have, and the year check.
+    [[nodiscard]] std::vector<std::int64_t> guilds_at(std::int64_t year) const;
+    [[nodiscard]] std::int64_t guild_kind_of(std::int64_t faction) const;
+    [[nodiscard]] std::vector<std::int64_t> chapters_at(std::int64_t settlement, std::int64_t year) const;
+    [[nodiscard]] std::vector<std::int64_t> chapter_places_at(std::int64_t guild, std::int64_t year) const;
+    [[nodiscard]] std::int64_t guild_house_at(std::int64_t guild, std::int64_t year) const;
+    // FA-03 13.2: the guild_kind rows, ascending id (title, noun, hidden).
+    [[nodiscard]] std::span<const db::GuildKindRow> guild_kinds() const noexcept { return guild_kinds_; }
+    // P5-11 11.1: an artifact at Y (ArtifactPlace); the artifacts whose
+    // holding at Y has that holder (type and id), ascending; the artifacts in
+    // states 3 to 6 at Y, ascending. FatalError "timeline: no artifact <a>"
+    // for an id the world does not have, and the year check.
+    [[nodiscard]] ArtifactPlace artifact_at(std::int64_t artifact, std::int64_t year) const;
+    [[nodiscard]] std::vector<std::int64_t> artifacts_held(std::int64_t holder_type, std::int64_t holder,
+                                                           std::int64_t year) const;
+    [[nodiscard]] std::vector<std::int64_t> artifacts_placed(std::int64_t year) const;
+    [[nodiscard]] std::size_t artifact_count() const noexcept { return artifact_rows_.size(); }
     [[nodiscard]] std::optional<std::int64_t> previous_event_year(std::int64_t year) const;
     [[nodiscard]] std::optional<std::int64_t> next_event_year(std::int64_t year) const;
 
@@ -284,6 +357,22 @@ private:
         std::int64_t from = 0, to = 0, figure = 0;
     };
     std::vector<db::FigureRow> figures_;
+    // P5-08 11.1: the faction rows (index id - 1), the year each went into
+    // hiding (-1 never), and per civilization its divine effects (from,
+    // until exclusive, bit) in event order.
+    std::vector<db::FactionRow> factions_;
+    std::vector<std::int64_t> faction_hidden_;
+    // FA-03 13.2: the guild kinds and, per site (index id - 1), the guild of a house (0 otherwise).
+    std::vector<db::GuildKindRow> guild_kinds_;
+    std::vector<std::int64_t> site_guild_;
+    // P5-11 11.1: the artifact rows (index id - 1) and their holdings in
+    // (artifact, seq) order, artifact a's at holding_offsets_[a - 1] ..
+    // holding_offsets_[a] - 1.
+    std::vector<db::ArtifactRow> artifact_rows_;
+    std::vector<db::ArtifactHoldingRow> artifact_holdings_;
+    std::vector<std::size_t> holding_offsets_;
+    [[nodiscard]] ArtifactPlace artifact_place(std::size_t index, std::int64_t year) const;
+    std::vector<std::vector<std::tuple<std::int64_t, std::int64_t, std::int64_t>>> divine_effects_;
     std::vector<std::int64_t> figure_exiled_;
     std::vector<std::vector<std::int64_t>> figure_events_;
     std::vector<std::vector<Term>> civ_rulers_;
@@ -303,5 +392,13 @@ struct LoadedHistory {
 // (corrupt_layer), then Timeline::build. std::bad_alloc: out_of_memory, "out
 // of memory while building the timeline". Never throws for a bad file.
 [[nodiscard]] db::Result<LoadedHistory> load_history(const db::WorldReader& world);
+
+// FA-02 13.2: the word of a following_word_at code: "", "religion",
+// "cult", "hidden cult", "ended" (codes 0 to 4; "" otherwise).
+[[nodiscard]] std::string_view following_word(std::int64_t code) noexcept;
+
+// FA-03 13.2: the word of a guild_kind side: "both", "bright", "dark"
+// (codes 0 to 2; "" otherwise).
+[[nodiscard]] std::string_view guild_side_word(std::int64_t side) noexcept;
 
 }  // namespace worldgen::history

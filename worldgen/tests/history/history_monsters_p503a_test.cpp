@@ -119,7 +119,7 @@ const Scene& scene() {
             for (const std::int64_t c : causes) sql += "INSERT INTO event_cause VALUES (" + e + ", " + n(c) + ");";
         };
         add("sack", "sacked", R, 2, {{1, 3, 1}, {2, 3, 2}}, {10, 20}, {});
-        add("rename", "region_renamed", R2, 0, {}, {}, {s.ev["sack"]});
+        add("rename", "region_renamed", R2, 0, {}, {3}, {s.ev["sack"]});   // FA-01 9.1: the value rule (great_sack)
         sql += "INSERT INTO region_name VALUES (" + n(R2) + ", " + n(Y) + ", 'The Ash Downs', 1, " + n(s.ev["rename"]) +
                ");";
         // monsters m1 to m6: born event (monster_appeared or undead_rose), lair site, the test event, the row
@@ -190,10 +190,10 @@ TEST_SUITE("history") {
 
 TEST_CASE("P5-03a 10.4: kinds 57, 60 and 62 gain sealed; standing, majority; standing, years (seq after the old)") {
     const auto& c = eng::compiled();
-    REQUIRE(c.kinds.size() == 99U)  /* P5-04 8.1 (0.26.0): kinds 63 to 78 */;
+    REQUIRE(c.kinds.size() == 135U)  /* P5-04 8.1 (0.26.0): kinds 63 to 78 */;
     CHECK(values_of(c.kinds[56]) == "disposition,band,sealed");
     CHECK(values_of(c.kinds[59]) == "share,standing,majority");
-    CHECK(values_of(c.kinds[61]) == "people,standing,years");
+    CHECK(values_of(c.kinds[61]) == "people,standing,years,turned");
     CHECK(values_of(c.kinds[57]) == "disposition,band,change");   // 58 unchanged
     CHECK(values_of(c.kinds[58]) == "people,standing");    // 59 unchanged
 }

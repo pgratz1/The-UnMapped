@@ -111,6 +111,43 @@ TEST_CASE("P4-03a: free-land borders at half strength, the luma split") {
     CHECK(pixel(wi::render_territory(base, fill, same, 1), 4, 0, 0) == Rgb{0, 0, 0});
 }
 
+TEST_CASE("FA-01 16.4: the border between a vassal and its overlord is dimmed, not black") {
+    db::LayerGrid elevation = db::make_layer_grid(db::ElementType::i16, 4, 2);
+    elevation.values = std::vector<std::int16_t>(8, 10);
+    db::LayerGrid biome = db::make_layer_grid(db::ElementType::u8, 4, 2);
+    biome.values = std::vector<std::uint8_t>(8, 1);
+    db::LayerGrid region = db::make_layer_grid(db::ElementType::u16, 4, 2);
+    region.values = std::vector<std::uint16_t>{1, 2, 3, 3, 1, 2, 3, 3};
+    const std::vector<wi::BiomeColour> table = {{1, 0x808000}};
+    const wi::TerritoryBase base = wi::TerritoryBase::build(elevation, nullptr, nullptr, nullptr, biome, region, table);
+    const Rgb elf0 = wi::race_civilization_colour("elf", 0);
+    const Rgb elf1 = wi::race_civilization_colour("elf", 1);
+    std::vector<std::optional<Rgb>> fill(4);
+    fill[1] = elf0;
+    fill[2] = elf0;
+    fill[3] = elf1;
+    const std::vector<std::int64_t> holders = {0, 1, 1, 2};
+    // c2 a vassal of c1: the border cells (1, y) of region 2 (c1) against region 3 (c2) take dim(elf 0).
+    const std::vector<std::int64_t> bond = {0, 0, 1};
+    const std::vector<std::uint8_t> img = wi::render_territory(base, fill, holders, bond, 1);
+    for (std::uint32_t y = 0; y < 2U; ++y) {
+        CHECK(pixel(img, 4, 0, y) == Rgb{30, 142, 52});
+        CHECK(pixel(img, 4, 1, y) == Rgb{30, 142, 52});
+        CHECK(pixel(img, 4, 2, y) == Rgb{130, 215, 130});
+    }
+    // c1 the vassal of c2: the same. No bond, a bond past the end, or a bond to a third realm: black.
+    CHECK(pixel(wi::render_territory(base, fill, holders, std::vector<std::int64_t>{0, 2, 0}, 1), 4, 1, 0) ==
+          Rgb{30, 142, 52});
+    CHECK(wi::render_territory(base, fill, holders, std::vector<std::int64_t>{}, 1) ==
+          wi::render_territory(base, fill, holders, 1));
+    CHECK(pixel(wi::render_territory(base, fill, holders, std::vector<std::int64_t>{0, 3, 3, 0}, 1), 4, 1, 1) ==
+          Rgb{0, 0, 0});
+    // The out form equals the vector form.
+    std::vector<std::uint8_t> out(wi::territory_rgb_size(base, 2));
+    wi::render_territory(base, fill, holders, bond, 2, out);
+    CHECK(out == wi::render_territory(base, fill, holders, bond, 2));
+}
+
 TEST_CASE("P4-03 9.5: phase_kind_word") {
     CHECK(worldgen::history::phase_kind_word(0).empty());
     CHECK(worldgen::history::phase_kind_word(1) == "opening");

@@ -130,8 +130,8 @@ const Scene& scene() {
         for (std::int64_t k = 0; k <= 2; ++k) {
             add("61-" + n(k), "standing_changed", r, 1, {{1, 4, 1}, {2, 3, 1}, {3, 1, 1}}, {k, 300}, {s.ev["capture"]});
         }
-        add("62", "people_expelled", r, 1, {{1, 4, 1}, {2, 3, 1}, {3, 1, 1}}, {310, 1, 77}, {s.ev["capture"]});
-        add("62b", "people_expelled", r, 1, {{1, 4, 1}, {2, 3, 1}, {3, 1, 1}}, {45, 0, 1}, {s.ev["capture"]});
+        add("62", "people_expelled", r, 1, {{1, 4, 1}, {2, 3, 1}, {3, 1, 1}}, {310, 1, 77, 0}, {s.ev["capture"]});
+        add("62b", "people_expelled", r, 1, {{1, 4, 1}, {2, 3, 1}, {3, 1, 1}}, {45, 0, 1, 0}, {s.ev["capture"]});
         const std::string M1 = n(s.m1), S1 = n(s0 + 1);
         sql += "INSERT INTO monster VALUES (" + M1 + ", 'Old Grakh', 4, " + S1 + ", " + Y + ", " + n(s.ev["44"]) +
                ", NULL, 0, 0, 1, 0);";
@@ -151,7 +151,7 @@ TEST_SUITE("history") {
 
 TEST_CASE("P5-03 8.1, 11.3: kinds 56 to 62 appended after 55, their uses, roles and values") {
     const auto& c = eng::compiled();
-    REQUIRE(c.kinds.size() == 99U)  /* P5-04 8.1 (0.26.0): kinds 63 to 78 */;
+    REQUIRE(c.kinds.size() == 135U)  /* P5-04 8.1 (0.26.0): kinds 63 to 78 */;
     struct K {
         std::int64_t id;
         const char* key;
@@ -172,7 +172,7 @@ TEST_CASE("P5-03 8.1, 11.3: kinds 56 to 62 appended after 55, their uses, roles 
                        K{61, "standing_changed", true, 1, 1, "1:settlement:4:1-1;2:civilization:3:1-1;3:race:1:1-1;",
                          "standing,share"},
                        K{62, "people_expelled", true, 1, 1, "1:settlement:4:1-1;2:civilization:3:1-1;3:race:1:1-1;",
-                         "people,standing,years"}}) {   // P5-03a 10.4
+                         "people,standing,years,turned"}}) {   // P5-03a 10.4
         CAPTURE(k.key);
         const eng::KindDef& d = c.kinds[static_cast<std::size_t>(k.id - 1)];
         CHECK(d.id == k.id);
@@ -266,9 +266,16 @@ TEST_CASE("P5-03 8.2, 9.5, 11.3, 13: the sentence of every new kind and of kinds
     CHECK(at("61-1") == "In Drutnot Hole, the Snat Horde tolerated the " + A + ".");
     CHECK(at("61-2") == "In Drutnot Hole, the Snat Horde accepted the " + A + " as equals.");
     // P5-03a 5.3
-    CHECK(at("62") == "Hating the " + A + ", the Snat Horde drove them out of Drutnot Hole, where it had tolerated them "
+    // `{civilization:under}` names the realm's ruler at the event's year when it has one: world content (0.35.0:
+    // " under Vimefe"; from 0.36.0 civilization 1 of this world has none at E - 1); the part is read apart
+    const auto no_under = [](std::string t) {
+        const std::size_t u = t.find(" under "), d = t.find(" drove them");
+        if (u != std::string::npos && d != std::string::npos && u < d) t.erase(u, d - u);
+        return t;
+    };
+    CHECK(no_under(at("62")) == "Hating the " + A + ", the Snat Horde drove them out of Drutnot Hole, where it had tolerated them "
                       "for 77 years; 310 left.");
-    CHECK(at("62b") == "Hating the " + A + ", the Snat Horde drove them out of Drutnot Hole, where it had held them as "
+    CHECK(no_under(at("62b")) == "Hating the " + A + ", the Snat Horde drove them out of Drutnot Hole, where it had held them as "
                        "subjects for one year; 45 left.");   // P3-11's number words in the clause of {years}
     // a meeting of the world itself (57): its band's alternative
     REQUIRE(s.met != 0);

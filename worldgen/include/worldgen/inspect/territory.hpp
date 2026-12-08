@@ -61,6 +61,13 @@ inline constexpr std::uint64_t TAG_COLOUR = 0x524C4F433A4D4E55ULL;
 // timeline's text.
 [[nodiscard]] std::vector<std::int64_t> territory_holders(const history::Timeline& timeline, std::int64_t year);
 
+// The overlords at a year (FA-01 16.4), indexed by civilization id: entry the
+// overlord of that civilization in a vassal bond in force at `year`
+// (Timeline::vassal_bonds_at), 0 none; size the largest id in a bond + 1,
+// empty when no bond is in force. FatalError for a year outside 0..E with the
+// timeline's text.
+[[nodiscard]] std::vector<std::int64_t> territory_overlords(const history::Timeline& timeline, std::int64_t year);
+
 // The year-independent part of the territory image (P4-01 5.6, P4-03 8.2),
 // built once: per cell at scale 1 the pixel B of the composite regions, its
 // kind, and for a fillable cell or an inner border candidate the hillshade
@@ -114,6 +121,19 @@ private:
 // floor((77 R + 150 G + 29 B) / 256) > 175 and 12 otherwise; c = 0 gives
 // Cell::half; otherwise B. FatalError: scale outside 1..16, size overflow,
 // out.size() != territory_rgb_size(base, scale).
+//
+// FA-01 16.4: the form with overlords (overlords[c] the overlord of c, 0
+// none or past the end; see territory_overlords) also treats two sides held
+// by a vassal and its overlord as the same holder, so the border between them
+// is the dimmed fill of the cell's own region, not black. The form without
+// overlords is the form with an empty overlords.
+[[nodiscard]] std::vector<std::uint8_t> render_territory(const TerritoryBase& base,
+                                                         std::span<const std::optional<Rgb>> fill,
+                                                         std::span<const std::int64_t> holders,
+                                                         std::span<const std::int64_t> overlords, std::uint32_t scale);
+void render_territory(const TerritoryBase& base, std::span<const std::optional<Rgb>> fill,
+                      std::span<const std::int64_t> holders, std::span<const std::int64_t> overlords,
+                      std::uint32_t scale, std::span<std::uint8_t> out);
 [[nodiscard]] std::vector<std::uint8_t> render_territory(const TerritoryBase& base,
                                                          std::span<const std::optional<Rgb>> fill,
                                                          std::span<const std::int64_t> holders, std::uint32_t scale);
@@ -122,7 +142,8 @@ void render_territory(const TerritoryBase& base, std::span<const std::optional<R
 
 // The territory image at a year from one timeline (P4-03 r4 9.2, audit A1):
 // equal to render_territory(base, territory_fill(timeline, colours, year),
-// territory_holders(timeline, year), scale[, out]), with the same FatalErrors
+// territory_holders(timeline, year), territory_overlords(timeline, year),
+// scale[, out]) (FA-01 16.4), with the same FatalErrors
 // in the same order (year, missing colour, then scale and size).
 [[nodiscard]] std::vector<std::uint8_t> render_territory(const TerritoryBase& base, const history::Timeline& timeline,
                                                          std::span<const Rgb> colours, std::int64_t year,

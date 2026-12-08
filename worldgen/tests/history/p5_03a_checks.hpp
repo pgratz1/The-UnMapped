@@ -91,11 +91,15 @@ inline std::vector<std::string> violations(const World& w) {
     // POSITIVE_KINDS_025 and NEGATIVE_KINDS_025).
     static const std::set<std::string> positive = {"refugees_arrived", "war_declared", "monster_raid",
                                                    "settlement_overrun", "alliance_formed", "alliance_renewed",
-                                                   "ally_joined_war", "spoils_shared", "arms_sold", "trade_opened"};
+                                                   "ally_joined_war", "spoils_shared", "arms_sold", "trade_opened",
+                                                   // FA-01 8.7: +join_memory, +release_memory (126 how 5)
+                                                   "vassal_joined_war", "overlord_defended", "vassal_freed"};
     static const std::set<std::string> negative = {"war_won", "peace", "truce", "civ_conquered", "sacked",
                                                    "settlement_captured", "people_expelled", "ally_refused",
                                                    "alliance_betrayed", "spoils_withheld", "ally_withdrew",
-                                                   "search_abandoned", "civ_ended"};
+                                                   "search_abandoned", "civ_ended",
+                                                   // FA-01 8.7: -submit_memory, -refuse_memory, -rebel_memory
+                                                   "vassal_submitted", "vassal_refused", "vassal_rebelled"};
     // (a) and 3.5
     std::map<Pair, std::int64_t> met, band;
     for (const std::int64_t e : x.events_of("peoples_met")) {
@@ -137,7 +141,9 @@ inline std::vector<std::string> violations(const World& w) {
         const std::int64_t st = x.val(e, 1), yrs = x.val(e, 2);
         if (st != 0 && st != 1) out.push_back("10.4: people_expelled e" + n(e) + " standing " + n(st));
         if (yrs < 0) out.push_back("10.4: people_expelled e" + n(e) + " years " + n(yrs));
-        if (static_cast<std::int64_t>(x.vals.count(e) != 0U ? x.vals.at(e).size() : 0U) != 3) {
+        // P5-11b 6.1: from 0.33.0 kind 62 has a fourth value, turned (0 or 1)
+        const std::int64_t nv = static_cast<std::int64_t>(x.vals.count(e) != 0U ? x.vals.at(e).size() : 0U);
+        if (nv != 3 && !(nv == 4 && (x.val(e, 3) == 0 || x.val(e, 3) == 1))) {
             out.push_back("10.4: people_expelled e" + n(e) + " has not three values");
         }
     }

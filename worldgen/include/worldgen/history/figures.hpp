@@ -21,6 +21,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -47,7 +48,7 @@ inline constexpr std::size_t TEMPERS = 5;
 // One entry of history.figures.epithets (4.4, 6.10).
 struct EpithetRule {
     std::int64_t role = 1;   // 1 ruler ... 5 caster
-    std::int64_t deed = 0;   // index into the deed enum of 6.10 (0 founded_years ... 11 blights)
+    std::int64_t deed = 0;   // index into the deed enum of 6.10 (0 founded_years ... 12 corrupted, 13 cast_out)
     std::int64_t min = 1;
     std::int64_t substantial = 0;
     std::string text;        // an epithet or {slayer}
@@ -74,11 +75,16 @@ struct FiguresTuning {
     std::int64_t hero_fall_permille = 300;
     std::int64_t caster_ppm = 1500, caster_age_permille = 400, caster_age_span_permille = 300;
     std::int64_t book_permille = 10, books_max = 3, blight_ppm = 500, blight_toll_permille = 80;
+    std::int64_t blight_strong_dead = 0, blight_great_dead = 0;  // FA-01 13.3
     std::int64_t regnal_max = 9;
     std::vector<EpithetRule> epithets;
     std::int64_t epithet_repeat_max = 2;
     // P5-04a 14.2a (generator 0.28.0); the defaults keep 0.27.0's meaning.
     std::int64_t tower_spacing_permille = 0, hero_return_years = 100000;
+    // P5-08 12.6 (generator 0.30.0): a master-less tower lapses after these years; 0 never.
+    std::int64_t tower_lapse_years = 0;
+    // P5-11 4.3 (generator 0.31.0): a smith's age at entry.
+    std::int64_t smith_age_permille = 250, smith_age_span_permille = 300;
 
     friend bool operator==(const FiguresTuning&, const FiguresTuning&) = default;
 };
@@ -94,6 +100,7 @@ struct FiguresTuning {
 struct FiguresStats {
     std::int64_t reigns = 0, named = 0, disputes = 0, exiles = 0, appointments = 0, falls = 0;
     std::int64_t heroes = 0, casters = 0, books = 0, blights = 0, regnal = 0;
+    std::int64_t towers_taken_up = 0, towers_abandoned = 0;  // P5-08 12.6
 };
 
 // A reign of the lines, for the calibration sweep's dumps (FX2): not stored.
@@ -129,6 +136,80 @@ public:
     [[nodiscard]] General general_of(std::int64_t war, std::int64_t civ) const override;
     [[nodiscard]] Hero hero_of(std::int64_t civ) const override;
     [[nodiscard]] bool figure_exists(std::int64_t figure) const override;
+    // P5-08 7.5.
+    [[nodiscard]] std::int64_t champion_of(std::int64_t civ) const override;
+    [[nodiscard]] std::int64_t caster_of(std::int64_t civ) const override;
+    [[nodiscard]] std::int64_t ruler_figure(std::int64_t civ) const override;
+    // P5-11 7.3.
+    [[nodiscard]] Brief brief(std::int64_t figure) const override;
+    [[nodiscard]] std::int64_t caster_site(std::int64_t figure) const override;
+    [[nodiscard]] std::int64_t next_figure_id() const noexcept { return static_cast<std::int64_t>(figures_.size()) + 1; }
+    // Creates figure `figure` (fatal unless it is the next id) of role 6
+    // (champion: hero ages, skill skill_max, the epithet) or 7 (prophet:
+    // caster ages) for civ, start_event `event`, with its name and life.
+    void raise_divine(StepContext& context, std::int64_t figure, std::int64_t role, std::int64_t civ,
+                      std::int64_t event, std::string_view epithet);
+    // P5-11 7.3: creates figure `figure` (fatal unless it is the next id) of
+    // role 8 (smith: smith ages, no epithet) for civ, start_event `event`
+    // (its artifact_made), with its name and life.
+    void raise_maker(StepContext& context, std::int64_t figure, std::int64_t civ, std::int64_t event);
+    // FA-03 3.2: creates figure `figure` (fatal unless it is the next id) of
+    // role 9 (founder) for civ, start_event `event` (its guild_founded), with
+    // its name and its life drawn with the age record `ages` (3 general, 4
+    // hero, 5 caster). No epithet.
+    void raise_founder(StepContext& context, std::int64_t figure, std::int64_t civ, std::int64_t ages,
+                       std::int64_t event);
+    // FA-03 3.2 (FigureView).
+    [[nodiscard]] std::vector<std::int64_t> living_figures() const override;
+    [[nodiscard]] Standing standing(std::int64_t figure) const override;
+    // FA-03 3.2: reads the log appended since the last call for the deed
+    // events of Standing::deed_event and exile_event (kinds 82, 85, 87, 88,
+    // 90, 118). The guilds call it before they read standings, so that the
+    // events of the current step are seen.
+    void sync_deeds(const StepContext& context);
+    // FA-03: a figure's bare person name and its start_event (empty and 0
+    // for an unknown id).
+    [[nodiscard]] std::string_view figure_name(std::int64_t figure) const;
+    [[nodiscard]] std::int64_t figure_start_event(std::int64_t figure) const;
+    // P5-11 r2 7.7 (for ArtifactsSubsystem only).
+    [[nodiscard]] ReignBrief reign_brief(std::int64_t civ) const override;
+    // The reign of civ is corrupted by `artifact` to `temper` (1 or 3) with
+    // its artifact_corrupted `event`; an unnamed reign is named by the deed
+    // (6.4 rule 3) when name_rulers is true. Fatal when civ has no reign, has
+    // ended or is corrupted already, or temper is not 1 or 3.
+    void corrupt_reign(StepContext& context, std::int64_t civ, std::int64_t artifact, std::int64_t temper,
+                       std::int64_t event);
+    // Ends the corruption in force on civ's reign (no event); the deed stays.
+    void lift_corruption(std::int64_t civ);
+    // P5-11 r3 7.8 (for ArtifactsSubsystem only): the living general or hero
+    // `figure` is corrupted by its bearer_corrupted `event` (the deed
+    // `corrupted`); a hero becomes an outlaw (status 2, no host, its place
+    // the event's region) and is no longer its realm's hero. No event. Fatal
+    // unless the figure lives (status 1), has role 3 or 4 and was not
+    // corrupted before.
+    void corrupt_bearer(StepContext& context, std::int64_t figure, std::int64_t event);
+    // P5-11a 5.4 (for ArtifactsSubsystem only): `figure` cast an evil
+    // artifact out with its artifact_cast_out `event` (the deed cast_out).
+    // For a ruler of civ, an unnamed reign is named by the deed with record
+    // `event` (fatal unless the new figure has id `figure`, or civ has no
+    // reign, has ended or has a corruption in force); for a general or hero,
+    // fatal unless it lives, has role 3 or 4 and is not corrupted.
+    void cast_out(StepContext& context, std::int64_t figure, std::int64_t civ, std::int64_t event);
+    // P5-11b 4.2, 4.4: the dark deed's seams. answer_declaration runs the
+    // log's reading of the war_declared `war` now (with T3's appointments),
+    // and the next read_log skips it. exile_target is the first that exists
+    // of: c's living generals serving a war (smallest id), c's other living
+    // generals (smallest id), c's living hero (not an outlaw); 0 none.
+    // deed_exile writes the exiled (driven = the figure's role) caused by
+    // `cause` and the figure's start_event, with the host of 6.5's exile,
+    // and exiles the figure (a general's side falls vacant, its served
+    // relation closes); fatal when f is not the target.
+    void answer_declaration(StepContext& context, std::int64_t war);
+    [[nodiscard]] std::int64_t exile_target(std::int64_t civ) const;
+    std::int64_t deed_exile(StepContext& context, std::int64_t civ, std::int64_t figure, std::int64_t cause);
+    // P5-11a 12.1.
+    [[nodiscard]] std::int64_t reign_permille(std::int64_t civ, std::int64_t year) const override;
+    [[nodiscard]] std::int64_t spoils_permille_drawn(std::int64_t civ) const override;
 
     // The rows of tables figure and book (9.1, 9.3), ascending id.
     [[nodiscard]] std::vector<db::FigureRow> figure_rows() const;
@@ -142,6 +223,8 @@ public:
 private:
     struct Tally {
         std::int64_t wars_declared = 0, wars_won = 0, conquests = 0, betrayals = 0;
+        std::int64_t corrupted = 0;  // P5-11 r2 7.7: was_corrupted (0 or 1), the deed `corrupted`
+        std::int64_t cast_out = 0;   // P5-11a 5.4: the deed `cast_out` of a ruler (0 or 1)
     };
     struct Figure {
         std::int64_t id = 0;
@@ -157,6 +240,10 @@ private:
         std::size_t slew_kind = 0;  // the monster kind of slew_might (the last slain at a tie)
         std::int64_t books = 0, blights = 0;
         bool exiled = false, realm_fell = false, regnal_fallback = false;
+        bool bearer_corrupted = false;  // P5-11 r3 4.3: the deed `corrupted` of a general or hero
+        bool bearer_cast_out = false;   // P5-11a 5.4: the deed `cast_out` of a general or hero
+        // FA-03 3.2: the largest deed event naming it (kinds 82, 85, 87, 88, 90, 118) and its last exiled.
+        std::int64_t deed_event = 0, exile_event = 0;
         // Places and offices.
         std::int64_t host = 0;           // an exile's host (0 the wilds)
         std::int64_t host_region = 0;    // the host's capital region at the exile
@@ -169,6 +256,8 @@ private:
     struct Reign {
         std::int64_t number = 0, start = 0, end = 0, temper = 0, age = 0, figure = 0;
         Tally tally;
+        // P5-11 r2 7.7: the corruption in force (temper -1: none).
+        std::int64_t corrupt_temper = -1, corrupt_event = 0, corrupt_artifact = 0;
     };
     struct Line {
         bool has = false;
@@ -184,6 +273,7 @@ private:
         std::array<std::int64_t, 2> general{};  // per side (0 attacker, 1 defender), 0 none
         std::array<std::int64_t, 2> vacancy{};  // v_c
         std::array<bool, 2> vacant{};           // a general fell; no appointment since
+        std::array<bool, 2> champion_waits{};   // P5-08 7.5: a champion raised while this side had a general
     };
     struct RaceData {
         std::int64_t id = 0, lifespan = 1, generation = 1, awakening = 0;
@@ -200,6 +290,9 @@ private:
     struct TowerSite {
         std::int64_t site = 0, civ = 0, settlement = 0, region = 0, x = 0, y = 0, origin_year = 0;
         bool ended = false;
+        // P5-08 12.6: its master (the founder, then whoever took it up) and,
+        // once the master died, the year and the figure_died (0 alive).
+        std::int64_t master = 0, master_died = 0, master_death = 0;
     };
     struct BookState {
         std::int64_t id = 0;
@@ -216,6 +309,8 @@ private:
     [[nodiscard]] const Line* line_if(std::int64_t civ) const;
     [[nodiscard]] bool alive_visible(const StepContext& context, std::int64_t civ) const;
     [[nodiscard]] Tally& tally_of(std::int64_t civ);
+    // P5-11 r2 7.7: the effective temper of a line's reign.
+    [[nodiscard]] static std::int64_t tau(const Line& line) noexcept;
 
     // 6.2.
     void read_log(StepContext& context);
@@ -245,10 +340,16 @@ private:
     void deaths_of_age(StepContext& context);
     // 6.6.
     void appoint(StepContext& context, std::int64_t war, std::size_t side);
+    // P5-08 7.5: the champion ch takes the post of `side` in `war` (no draw).
+    void appoint_champion(StepContext& context, std::int64_t war, std::size_t side, std::int64_t ch,
+                          std::int64_t extra_cause);
+    // P5-08 7.5 (lead ruling PN5): a champion raised during an open war.
+    void champion_to_war(StepContext& context, std::int64_t ch, std::int64_t civ, std::int64_t event);
     void vacancies(StepContext& context);
     void stand_down(StepContext& context);
     // 6.8.
     void caster_rises(StepContext& context);
+    void take_up_tower(StepContext& context, std::int64_t civ, std::int64_t seat, std::size_t index);
     // P5-04a 21.4: the endings of open towers and libraries; whether a site is open.
     void tower_endings(StepContext& context);
     [[nodiscard]] bool tower_open(std::int64_t site) const;
@@ -258,8 +359,10 @@ private:
     void present(StepContext& context);
     void epithets(const StepContext& context);
     [[nodiscard]] std::int64_t deed_value(const StepContext& context, const Figure& f, std::int64_t deed) const;
-    // 6.5's reach.
+    // 6.5's reach; 6.5's exile host (the friendliest realm in reach not at
+    // war with civ, 0 none).
     [[nodiscard]] std::int64_t reach(const StepContext& context, std::int64_t from, std::int64_t to) const;
+    [[nodiscard]] std::int64_t exile_host(const StepContext& context, std::int64_t civ) const;
 
     PeoplesSubsystem& peoples_;
     MonstersSubsystem* sites_ = nullptr;
@@ -279,13 +382,17 @@ private:
     std::map<std::int64_t, KnownWar> wars_;        // by war_declared id
     std::vector<std::int64_t> hero_;               // per civilization: the living hero
     std::vector<std::int64_t> caster_;             // per civilization: the living caster
+    std::vector<std::int64_t> last_caster_death_;  // P5-08 12.6: per civilization: its last caster's figure_died
+    std::vector<std::int64_t> champion_;           // P5-08 7.5: per civilization, the last champion
     std::vector<BookState> books_;                 // index id - 1
     std::set<std::int64_t> libraries_;             // settlements with a library (6.8)
     std::vector<TowerSite> towers_;                // P5-04a 21.4: kind 4 sites, ascending id
     std::map<std::int64_t, std::int64_t> last_raid_year_;  // P5-04a 21.5 item 3: per monster
     std::set<std::int64_t> pending_crises_;        // P5-04a 11 item 8 (A1): crises read without a secession
+    std::set<std::int64_t> answered_;              // P5-11b 4.2: deed wars read already
     stages::PlacenameData placenames_;             // tower names (P5-12 5.2)
     std::int64_t cursor_ = 1;
+    std::int64_t deed_cursor_ = 1;                 // FA-03 3.2: sync_deeds
     bool ended_ = false;                           // 6.12 and 6.10 done
     FiguresStats stats_;
     std::vector<ReignRecord> reign_log_;

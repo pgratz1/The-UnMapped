@@ -109,6 +109,19 @@ TEST_CASE("P4-05 engineer: render_event_linked") {
                 CHECK((same(now) || same(before)));
                 continue;
             }
+            if (type == wh::EntityType::figure) {
+                // P5-11a 6.2: a figure is named without its epithet at an event before its epithet_event.
+                const std::string* shown = h.view.figure_name_at_event(l.id, e.row.id);
+                name = h.view.name(type, l.id);
+                CAPTURE(e.row.id);
+                CAPTURE(s);
+                // P5-11b 5.4: the form {figure:bare} (a casting out, 119) names the figure without its epithet
+                const std::string* plain = h.view.figure_plain_name(l.id);
+                if (plain != nullptr && s == *plain) continue;
+                CHECK(((shown != nullptr && s == *shown) ||
+                       (name != nullptr && (s == *name || (name->rfind("The ", 0) == 0 && s == "the " + name->substr(4))))));
+                continue;
+            }
             if (type == wh::EntityType::monster) {
                 const std::string* noun = h.view.monster_noun(l.id);
                 name = h.view.name(type, l.id);
@@ -119,6 +132,13 @@ TEST_CASE("P4-05 engineer: render_event_linked") {
             }
             name = h.view.name(type, l.id);
             REQUIRE(name != nullptr);
+            if (type == wh::EntityType::artifact) {
+                // P5-11 7.6: `{artifact}` is the name, `{artifact:kind}` its kind phrase ("a sword")
+                const std::string* kind_text = h.view.artifact_kind_text(l.id);
+                CHECK(((kind_text != nullptr && s == *kind_text) || s == *name ||
+                       (name->rfind("The ", 0) == 0 && s == "the " + name->substr(4))));
+                continue;
+            }
             CHECK((s == *name || (name->rfind("The ", 0) == 0 && s == "the " + name->substr(4))));
         }
     }

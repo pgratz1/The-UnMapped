@@ -59,7 +59,21 @@ KIND_ID = {k: i for i, k in KINDS}
 FIGURE_KIND_KEYS = tuple(k for _i, k in KINDS)
 CIV, SETTLEMENT, REGION, FIGURE, MONSTER, SITE = 3, 4, 5, 6, 8, 9
 RULER, CLAIMANT, GENERAL, HERO, CASTER = 1, 2, 3, 4, 5                  # 9.1 role
-ROLE_WORDS = {1: "ruler", 2: "claimant", 3: "general", 4: "hero", 5: "caster"}
+ROLE_WORDS = {1: "ruler", 2: "claimant", 3: "general", 4: "hero", 5: "caster", 6: "champion", 7: "prophet",
+              8: "smith", 9: "founder"}   # 8: P5-11 9 (generator 0.31.0); 9: FA-03 3.2 (0.37.0)
+SMITH = 8
+FOUNDER = 9   # FA-03 3.2: a founder of record (raise_founder)
+CHAMPION, PROPHET = 6, 7                                                # P5-08 9: figure.role 6 and 7
+
+
+# FA-02 5.2 (generator 0.36.0): faith_changed in P5-06 6.4 rule 3, set by fa_02_faiths_reference.use_036()
+FA02_FAITH_DEED = False
+# FA-03 7 (generator 0.37.0): guild_driven_out in P5-06 6.4 rule 3, set by fa_03_guilds_reference.use_guilds()
+FA03_GUILD_DEED = False
+
+def p508_on():
+    """P5-08 (generator 0.30.0): champions and prophets (7.5) and the tower follow-ups (12.6)."""
+    return _pcr().FLAGS.get("p508", False)
 ALIVE, EXILE, DIED, FELL, SLAIN, FELL_WITH_REALM = 1, 2, 3, 4, 5, 6       # 9.1 status
 TEMPERS = ("steady", "warlike", "peaceable", "grasping", "just")         # 9.1 temper 0 to 4
 HOW_AGE, HOW_CRISIS, HOW_EXILE = 0, 1, 2                                 # 8.1 how
@@ -439,6 +453,10 @@ def _one(w, ev, role):
     return p[0] if p else 0
 
 
+F3_DEED_KEYS = ("artifact_corrupted", "artifact_cast_out", "vassal_submitted", "vassal_rebelled", "vassal_freed",
+                "vassal_absorbed")   # FA-01 10 F3 (kinds 117, 119, 121, 125, 126, 127)
+
+
 class Figures:
     """FiguresSubsystem (5, 6) and its FigureView (7.1) for a conflict World w."""
 
@@ -459,6 +477,7 @@ class Figures:
         self.books = []          # book records (5)
         self.cursor = 1
         self.skip = set()        # civ_seceded events handled with their crisis (R2)
+        self.answered = set()    # P5-11b 4.2: the deed wars answered in their own step (answer_declaration)
         self.r28 = _pcr().FLAGS.get("p504a", False)   # P5-04a 21.4, 21.5 (generator 0.28.0)
         self.log = []            # (year, what, ...) for the checks (not state)
         # data: the cultures' 0.27.0 fields (4.2), by culture key; the monsters' slayer epithets (4.3)
@@ -513,8 +532,87 @@ class Figures:
 
     # --- the FigureView (7.1)
     def reign_temper(self, c):
+        """The effective temper of c's reign: P5-11 7.7 tau(), the corrupted temper while a corruption is in force,
+        else the drawn one."""
         L = self.lines.get(c)
-        return None if L is None else L["temper"]
+        if L is None:
+            return None
+        return L["ct"] if L.get("ct", -1) >= 0 else L["temper"]
+
+    # --- P5-11 7.7 (r2) and 7.8 (r3): the corruption seams
+    def reign_brief(self, c):
+        """7.7 FigureView::reign_brief(c): number 0 with no reign; corrupt_* 0 when not corrupted now."""
+        L = self.lines.get(c)
+        if L is None:
+            return dict(number=0, start=0, figure=0, corrupt_event=0, corrupt_artifact=0, temper=-1,
+                        corrupt_temper=-1)
+        return dict(number=L["n"], start=L["s"], figure=L["f"], corrupt_event=L.get("cev", 0),
+                    corrupt_artifact=L.get("car", 0), temper=L["temper"],   # P5-11a 12.1: temper, corrupt_temper
+                    corrupt_temper=L["ct"] if L.get("cev", 0) else -1)
+
+    # --- P5-11a 12.1, 12.2: the reads of the sight test and the seam cast_out
+    def reign_permille(self, c, year):
+        """12.1: max(0, year - reign start) x 1000 div the generation of c's race; 0 with no reign."""
+        L = self.lines.get(c)
+        if L is None:
+            return 0
+        return max(0, year - L["s"]) * 1000 // self.gen(self.civ(c)["race"])
+
+    def spoils_permille_drawn(self, c):
+        """12.1: temper_spoils_permille at the drawn temper; 0 with no reign."""
+        L = self.lines.get(c)
+        return 0 if L is None else self._rec("temper_spoils_permille")[L["temper"]]
+
+    def cast_out(self, fid, c, event):
+        """P5-11a 5.4: a ruler's reign named by the deed (record event the 119; fatal when c has no reign, is ended or
+        has a corruption in force, or when the figure named is not fid); a general's or hero's deed (fatal unless it
+        lives, has role 3 or 4 and is not corrupted). Sets the deed cast_out."""
+        if not self.figure_exists(fid) or self.fig(fid)["role"] == RULER:
+            L = self.lines.get(c)
+            if L is None or self.civ(c)["ended_year"] is not None or L.get("cev", 0):
+                _pcr().fatal("history: figures: cast_out: civilization %d" % c)
+            if not L["f"]:
+                self.name_by_deed(c, event)
+            if L["f"] != fid:
+                _pcr().fatal("history: figures: cast_out: the ruler named is not figure %d" % fid)
+        else:
+            f = self.fig(fid)
+            if f["status"] != ALIVE or f["role"] not in (GENERAL, HERO) or f.get("corrupted"):
+                _pcr().fatal("history: figures: cast_out: figure %d" % fid)
+        self.fig(fid)["cast_out"] = 1
+        self.log.append((self.w.year, "cast out", c, fid, event))
+
+    def corrupt_reign(self, c, artifact, temper, event):
+        """7.7: names an unnamed reign by the deed (record event the 117), then sets the override."""
+        L = self.lines.get(c)
+        if L is None or self.civ(c)["ended_year"] is not None or L.get("cev", 0) or temper not in (1, 3):
+            _pcr().fatal("history: figures: corrupt_reign: civilization %d" % c)
+        self.name_by_deed(c, event)
+        L["ct"], L["cev"], L["car"] = temper, event, artifact
+        if L["f"]:
+            self.fig(L["f"])["corrupted"] = 1
+        else:
+            L["tally"]["corrupted"] = 1
+        self.log.append((self.w.year, "corrupted", c, artifact, temper, event))
+
+    def lift_corruption(self, c):
+        L = self.lines.get(c)
+        if L is not None:
+            L["ct"], L["cev"], L["car"] = -1, 0, 0
+            self.log.append((self.w.year, "lifted", c))
+
+    def corrupt_bearer(self, fid, event):
+        """7.8: the deed corrupted; a hero becomes an outlaw (status 2, place the event's region, no host, no longer
+        its realm's hero). Fatal unless the figure lives (status 1), has role 3 or 4 and was not corrupted."""
+        f = self.fig(fid) if self.figure_exists(fid) else None
+        if f is None or f["status"] != ALIVE or f["role"] not in (GENERAL, HERO) or f.get("corrupted"):
+            _pcr().fatal("history: figures: corrupt_bearer: figure %d" % fid)
+        f["corrupted"] = 1
+        if f["role"] == HERO:
+            f["status"], f["place"], f["host"] = EXILE, self.w.events[event - 1]["region"], 0
+            if self.hero.get(f["civ"]) == fid:
+                self.hero[f["civ"]] = 0
+        self.log.append((self.w.year, "bearer corrupted", fid, event))
 
     def temper(self, c):
         """P5-04a 2: FigureView::temper(c): the temper code of c's current reign, -1 with no reign."""
@@ -551,9 +649,138 @@ class Figures:
 
     def hero_of(self, c):
         f = self.hero.get(c, 0)
+        if p508_on() and self.champion_of(c):
+            f = self.champion_of(c)   # P5-08 7.5 (lead ruling PN5, second): c's living champion first, else its hero
         if not f:
             return (0, 0, 0)
         return (f, self.t["hero_hunt_permille"], self.t["hero_might_permille"])
+
+    # --- P5-08 7.5: the FigureView reads and the divine seam
+    def champion_of(self, c):
+        for f in self.figs:
+            if f["role"] == CHAMPION and f["civ"] == c and self.alive(f["id"]):
+                return f["id"]
+        return 0
+
+    def caster_of(self, c):
+        for f in self.figs:
+            if f["role"] == CASTER and f["civ"] == c and self.alive(f["id"]):
+                return f["id"]
+        return 0
+
+    def ruler_figure(self, c):
+        """The reigning recorded ruler of c (0 none)."""
+        L = self.lines.get(c)
+        if L is None or not L.get("f"):
+            return 0
+        f = L["f"]
+        return f if self.alive(f) and self.fig(f)["role"] == RULER else 0
+
+    def next_figure_id(self):
+        return len(self.figs) + 1
+
+    def raise_divine(self, fid, role, c, event, epithet):
+        """P5-08 7.5: the champion (role 6, hero ages, skill_max) or prophet (role 7, caster ages) with id fid."""
+        t = self.t
+        if fid != self.next_figure_id() or role not in (CHAMPION, PROPHET):
+            _pcr().fatal("history: figures: raise_divine: figure %d is not the next id" % fid)
+        if role == CHAMPION:
+            f = self.non_ruler(role, c, t["hero_age_permille"], t["hero_age_span_permille"])
+            f["skill"] = t["skill_max"]
+        else:
+            f = self.non_ruler(role, c, t["caster_age_permille"], t["caster_age_span_permille"])
+        f["start_event"] = event
+        f["epithet"] = epithet
+        self.log.append((self.w.year, "divine figure", c, fid, role, event))
+        if role == CHAMPION:
+            self.champion_to_war(fid, c, event)
+        return f
+
+    def raise_maker(self, fid, c, event):
+        """P5-11 7.3: the smith (role 8) with id fid of realm c, entering now with smith_age_* (P5-06 6.9), its
+        start_event the artifact_made; no epithet."""
+        t = self.t
+        if fid != self.next_figure_id():
+            _pcr().fatal("history: figures: raise_maker: figure %d is not the next id" % fid)
+        f = self.non_ruler(SMITH, c, t["smith_age_permille"], t["smith_age_span_permille"])
+        f["start_event"] = event
+        self.log.append((self.w.year, "smith", c, fid, event))
+        return f
+
+    def raise_founder(self, fid, c, ages, event):
+        """FA-03 3.2: the founder of record (role 9) with id fid of realm c, entering now with the age record `ages`
+        (general, hero or caster: <ages>_age_permille and <ages>_age_span_permille), its start_event the
+        guild_founded; no epithet."""
+        t = self.t
+        if fid != self.next_figure_id():
+            _pcr().fatal("history: figures: raise_founder: figure %d is not the next id" % fid)
+        f = self.non_ruler(FOUNDER, c, t["%s_age_permille" % ages], t["%s_age_span_permille" % ages])
+        f["start_event"] = event
+        self.log.append((self.w.year, "founder", c, fid, event))
+        return f
+
+    def brief(self, fid):
+        """P5-11 7.3: FigureView::brief (role, civ, alive, death_region, death_settlement); all 0 for no figure."""
+        if not self.figure_exists(fid):
+            return dict(role=0, civ=0, alive=False, death_region=0, death_settlement=0, skill=0, slew_might=0)
+        f = self.fig(fid)
+        return dict(role=f["role"], civ=f["civ"], alive=self.alive(fid), death_region=f["death_region"],
+                    death_settlement=f["death_settlement"],
+                    skill=f["skill"] if f["role"] == GENERAL else 0,   # P5-11a 12.1: skill and slew_might
+                    slew_might=max([mt for _k, mt in f["slain"]] or [0]))
+
+    def caster_site(self, fid):
+        """P5-11 7.3: the open kind 4 site whose master is the caster, or whose last master it was when it has died
+        (master_of: the last caster whose tower the site is); 0 none."""
+        if not self.figure_exists(fid):
+            return 0
+        f = self.fig(fid)
+        sid = f.get("tower", 0)
+        if f["role"] != CASTER or not sid:
+            return 0
+        s = self.w.monsters.site(sid)
+        if s["kind"] != 4 or s["ending"] != 0:
+            return 0
+        m = self.master_of(sid)
+        return sid if m is not None and m["id"] == fid else 0
+
+    def champion_to_war(self, ch, c, event):
+        """P5-08 7.5 (lead ruling PN5, second): at its raising the champion commands the first open war (ascending
+        id, attacker side then defender) where c is a principal and the side has no general (causes: the war and the
+        divine_champion); when no such side is free, every such side waits for its general's death (vacancies)."""
+        w = self.w
+        if self.civ(c)["ended_year"] is not None:
+            return
+        waits = []
+        for war in sorted(self.wars):
+            kw = self.wars[war]
+            if not w.war_open(war):
+                continue
+            for side, en in ((kw["a"], kw["b"]), (kw["b"], kw["a"])):
+                if side != c:
+                    continue
+                if not kw["gen"][side]:
+                    self.appoint_champion(war, side, en, ch, event)
+                    return
+                waits.append((war, side))
+        for war, side in waits:
+            self.wars[war]["waits"][side] = True
+
+    def appoint_champion(self, war, c, enemy, ch, extra_cause=0):
+        """P5-08 7.5: a champion appointed general with no draw (reading P-R7: again 1 when it has served before)."""
+        w = self.w
+        kw = self.wars[war]
+        f = self.fig(ch)
+        again = 1 if f.get("served") else 0
+        f["served"] = True
+        e = w.append("general_appointed", region=w.war_of(war)["goal"],
+                     participants=(("figure", FIGURE, ch), ("civilization", CIV, c), ("enemy", CIV, enemy)),
+                     values=(again,), causes=tuple(sorted((war,) + ((extra_cause,) if extra_cause else ()))))
+        w.open_rel((FIGURE, ch, CIV, c, "served"), e)
+        kw["gen"][c] = ch
+        kw["vacant"][c] = False
+        kw.setdefault("waits", {})[c] = False
+        self.log.append((w.year, "general", war, c, ch, again))
 
     def figure_exists(self, f):
         return 1 <= f <= len(self.figs)
@@ -575,7 +802,7 @@ class Figures:
                  death_event=0, death_region=0, death_settlement=0, status=ALIVE, reign_no=reign_no, regnal=0,
                  temper=temper, skill=0, place=0, host=0, tower=0, root="", fallback=False,
                  wars_declared=0, wars_won=0, conquests=0, betrayals=0, battles_won=0, battles_lost=0, slain=[],
-                 books=0, blights=0, exiled=0, realm_fell=0, reign_end=None)
+                 books=0, blights=0, exiled=0, realm_fell=0, reign_end=None, corrupted=0)
         self.figs.append(f)
         return f
 
@@ -617,7 +844,8 @@ class Figures:
         old = self.lines.get(c)
         names = old["names"] if old is not None else []
         self.lines[c] = dict(n=n, s=s, e=s + ln, temper=tau, age=age, f=0, names=names,
-                             tally=dict(wars_declared=0, wars_won=0, conquests=0, betrayals=0))
+                             tally=dict(wars_declared=0, wars_won=0, conquests=0, betrayals=0, corrupted=0),
+                             ct=-1, cev=0, car=0)
         self.log.append((self.w.year, "reign", c, n, s, s + ln, tau, age))
 
     def name_reign(self, c):
@@ -650,7 +878,7 @@ class Figures:
         L["f"] = f["id"]
         for k, v in L["tally"].items():
             f[k] += v
-        L["tally"] = dict(wars_declared=0, wars_won=0, conquests=0, betrayals=0)
+        L["tally"] = dict(wars_declared=0, wars_won=0, conquests=0, betrayals=0, corrupted=0)
         self.log.append((w.year, "named", c, n, f["id"], f["name"], f["regnal"]))
         return f
 
@@ -672,7 +900,9 @@ class Figures:
         if not self.t["name_rulers"]:
             return
         L = self.lines.get(c)
-        if L is None or L["f"] or self.civ(c)["ended_year"] is not None and self.civ(c)["ending_event"] < e:
+        # Reading P-R29 (P5-08 integration, the engine's): a realm already ended when the deed is read (its ending
+        # event read later in the same range) is not named by the deed; rule 4 names it with the ending event.
+        if L is None or L["f"] or self.civ(c)["ended_year"] is not None:
             return
         f = self.name_reign(c)
         self.open_ruled(f, e)
@@ -690,6 +920,8 @@ class Figures:
             return w.events[f["start_event"] - 1]["region"], 0
         if f["role"] == CASTER and f["tower"]:
             return w.monsters.site(f["tower"])["region"], 0
+        if f["role"] == SMITH:   # P5-11 6.4: a smith dies at the region of its start event
+            return w.events[f["start_event"] - 1]["region"], 0
         if cv["ended_year"] is None:
             cap = w.stl(cv["capital"])
             return cap["region"], (cap["id"] if f["role"] == RULER else 0)
@@ -723,9 +955,18 @@ class Figures:
         region, settlement = self.place_of(f)
         if f["status"] == EXILE and how == HOW_AGE:
             how = HOW_EXILE
+        cause = f["start_event"]
+        if _pcr().FLAGS.get("fa01", False):
+            # FA-01 10 F3 (P5-06 6.9 as amended by P5-11b 5.5): a death not in exile whose start_event is a deed of the
+            # figure's life (117, 119, 121, 125, 126, 127) cites the realm's founding
+            if how != HOW_EXILE and cause and w.events[cause - 1]["key"] in F3_DEED_KEYS:
+                cause = self.civ(f["civ"])["founding_event"]
+        elif _pcr().FLAGS.get("p511b", False) and f["role"] == RULER and cause and \
+                w.events[cause - 1]["key"] == "artifact_cast_out":
+            cause = self.civ(f["civ"])["founding_event"]   # P5-11b 5.5: not "of" its casting-out
         e = w.append("figure_died", region=region, settlement=settlement,
                      participants=(("figure", FIGURE, f["id"]), ("civilization", CIV, f["civ"])),
-                     values=(how, w.year - f["born"]), causes=(f["start_event"],))
+                     values=(how, w.year - f["born"]), causes=(cause,))
         self.end_life(f, DIED, e, region, settlement)
         return e
 
@@ -779,6 +1020,9 @@ class Figures:
                 if not any(w.events[x - 1]["key"] == "succession_crisis" for x in ev["causes"]):
                     self.founded(ev, e, seceded=True)
             elif k == "war_declared":
+                if e in self.answered:   # P5-11b 4.2: answered in its own step; skipped and erased
+                    self.answered.discard(e)
+                    continue
                 a, b = _one(w, ev, "attacker"), _one(w, ev, "defender")
                 self.name_by_deed(a, e)
                 self.tally(a, "wars_declared")
@@ -795,8 +1039,33 @@ class Figures:
             elif k in ("deep_woken", "deep_sealed") and _pcr().FLAGS.get("deep", False):
                 # P5-07 6.9: P5-06 6.4 rule 3 gains the deeds deep_woken and deep_sealed (role civilization)
                 self.name_by_deed(_one(w, ev, "civilization"), e)
+            elif (k in ("cult_adopted", "cult_suppressed") or (k == "faith_changed" and FA02_FAITH_DEED) or
+                  (k == "guild_driven_out" and FA03_GUILD_DEED)) and p508_on():
+                # FA-03 7: kind 134 (role civilization) joins the deed list; the guilds run after the figures, so a
+                # 134 is read as the cult events are (reading P-R22)
+                # FA-02 5.2: kind 130 (role civilization) joins the deed list (fa_02_faiths_reference sets the flag)
+                # P5-08 6.5: P5-06 6.4 rule 3 gains cult_adopted and cult_suppressed (role civilization). Reading
+                # P-R22 (integration, the engine's): the pantheon runs after the figures, so a cult event of a quiet
+                # step is read in the next step; a reign that began after the event's year is not its ruler.
+                c = _one(w, ev, "civilization")
+                L = self.lines.get(c)
+                if L is None or ev["year"] >= L["s"]:
+                    self.name_by_deed(c, e)
             elif k in ("peace", "war_won"):
                 self.tally(_one(w, ev, "winner"), "wars_won")
+            elif k == "vassal_submitted" and _pcr().FLAGS.get("vassalage", False):
+                # FA-01 8.5: P5-06 6.4 rule 3 gains vassal_submitted (the vassal and the overlord)
+                self.name_by_deed(_one(w, ev, "vassal"), e)
+                self.name_by_deed(_one(w, ev, "overlord"), e)
+            elif k == "vassal_rebelled" and _pcr().FLAGS.get("vassalage", False):
+                self.name_by_deed(_one(w, ev, "rebel"), e)                  # FA-01 8.5: the rebel
+            elif k == "vassal_freed" and _pcr().FLAGS.get("vassalage", False):
+                if ev["values"].get(1) in (0, 1):                           # value 1: how
+                    self.name_by_deed(_one(w, ev, "vassal"), e)             # FA-01 8.5: won or by a truce
+            elif k == "vassal_absorbed" and _pcr().FLAGS.get("vassalage", False):
+                # FA-01 8.5: the overlord is named by it; 6.4: the vassal's figures end with its realm (as rule 4)
+                self.name_by_deed(_one(w, ev, "overlord"), e)
+                self.realm_end(_one(w, ev, "vassal"), e)
             elif k == "civ_conquered":
                 self.tally(_one(w, ev, "conqueror"), "conquests")
                 self.realm_end(_one(w, ev, "civilization"), e)
@@ -813,6 +1082,14 @@ class Figures:
             elif k == "hero_slain":
                 f = self.fig(_one(w, ev, "figure"))
                 if self.alive(f["id"]):
+                    if p508_on():
+                        # Reading P-R31 (P5-11 integration part 3; spec P5-08 7.5 and P5-06 6.6 silent on a commanding
+                        # champion slain by a monster, the engine's): it stands down as at a fall, so its side's post
+                        # is vacant (the next T3's vacancies may appoint)
+                        for kw in self.wars.values():
+                            for c in kw["gen"]:
+                                if kw["gen"][c] == f["id"]:
+                                    kw["vacant"][c] = True
                     self.end_life(f, SLAIN, e, ev["region"], 0)
 
     def founded(self, ev, e, seceded=False):
@@ -985,7 +1262,8 @@ class Figures:
     # --- 6.6 generals
     def declared(self, e, a, b):
         w = self.w
-        self.wars[e] = dict(a=a, b=b, gen={a: 0, b: 0}, v={a: 0, b: 0}, vacant={a: False, b: False})
+        self.wars[e] = dict(a=a, b=b, gen={a: 0, b: 0}, v={a: 0, b: 0}, vacant={a: False, b: False},
+                            waits={a: False, b: False})
         if self.quiet():
             return
         for c, en in ((a, b), (b, a)):
@@ -996,14 +1274,21 @@ class Figures:
         w, t = self.w, self.t
         kw = self.wars[war]
         r = self.civ(c)["race"]
+        Y = w.year
+        serving = {g for k in self.wars.values() for g in k["gen"].values() if g}
+        ch = self.champion_of(c) if p508_on() else 0
+        if ch and ch not in serving:
+            # P5-08 7.5: a living champion not serving another war is appointed, with no appointment draw (reading
+            # P-R7: again 1 when it has served before; its start_event stays its divine_champion)
+            self.appoint_champion(war, c, enemy, ch)
+            return True
         p = self.dat.race[r]["general"] * t["general_scale_permille"] // 1000
         if not chance_pm(self.D("hist.figures.appoint", war, c, kw["v"][c]), p):
             return False
-        Y = w.year
-        serving = {g for k in self.wars.values() for g in k["gen"].values() if g}
         window = self.lam(r) * t["career_permille"] // 1000
         cands = [f for f in self.figs if f["role"] == GENERAL and f["civ"] == c and self.alive(f["id"])
-                 and f["id"] not in serving and Y - f["office_from"] <= window]
+                 and f["id"] not in serving and Y - f["office_from"] <= window
+                 and not (_pcr().FLAGS.get("p511b", False) and f["status"] == EXILE)]   # P5-11b reading T11b-15
         if cands:
             f = cands[0]
             again = 1
@@ -1021,6 +1306,7 @@ class Figures:
         w.open_rel((FIGURE, f["id"], CIV, c, "served"), e)
         kw["gen"][c] = f["id"]
         kw["vacant"][c] = False
+        kw.setdefault("waits", {})[c] = False   # P5-08 7.5: any appointment of the side clears the wait
         self.log.append((Y, "general", war, c, f["id"], again))
         return True
 
@@ -1031,7 +1317,19 @@ class Figures:
             if not w.war_open(war):
                 continue
             for c, en in ((kw["a"], kw["b"]), (kw["b"], kw["a"])):
-                if kw["vacant"][c] and not kw["gen"][c]:
+                waits = kw.setdefault("waits", {}).get(c, False)
+                if waits and kw["gen"][c]:
+                    continue   # P5-08 7.5: the general still serves
+                if waits and not kw["vacant"][c]:
+                    # P5-08 7.5 (lead ruling PN5, second): the general died of age; the waiting champion takes the
+                    # post once, with no draw
+                    kw["waits"][c] = False
+                    ch = self.champion_of(c)
+                    if ch and not any(g == ch for k in self.wars.values() for g in k["gen"].values()) and \
+                            self.civ(c)["ended_year"] is None:
+                        self.appoint_champion(war, c, en, ch)
+                    continue
+                if kw["vacant"][c] and not kw["gen"][c] and self.civ(c)["ended_year"] is None:
                     kw["v"][c] += 1
                     self.appoint(war, c, en)
 
@@ -1132,6 +1430,8 @@ class Figures:
             if not cv["capital"]:
                 continue
             ts = w.stl(cv["capital"])
+            if p508_on() and self.take_up(c, ts):
+                continue   # P5-08 12.6 item 1: the new caster took up an open tower of c
             if self.r28:   # P5-04a 21.4: one library per settlement ever
                 library = ts["kind"] == 4 and not any(s["kind"] == SITE_TOWER and s["settlement"] == ts["id"]
                                                       for s in m.sites)
@@ -1156,17 +1456,49 @@ class Figures:
             f = self.non_ruler(CASTER, c, t["caster_age_permille"], t["caster_age_span_permille"])
             sid = len(m.sites) + 1
             name = self.tower_name(f, sid, library)
+            causes = (max(ts["founding_event"], cv["founding_event"]),)
+            if p508_on():   # P5-08 12.6 item 2: also the death event of c's last caster, ascending
+                last = [g for g in self.figs[:-1] if g["role"] == CASTER and g["civ"] == c and g["death_event"]]
+                if last:
+                    causes = tuple(sorted(set(causes) | {last[-1]["death_event"]}))
             e = w.append("tower_founded", region=ts["region"], settlement=ts["id"] if library else 0,
                          participants=(("figure", FIGURE, f["id"]), ("civilization", CIV, c), ("site", SITE, sid)),
-                         values=(1 if library else 0,), causes=(max(ts["founding_event"], cv["founding_event"]),))
+                         values=(1 if library else 0,), causes=causes)
             f["start_event"], f["tower"] = e, sid
             self.open_site(dict(id=sid, name=name, kind=SITE_TOWER, region=ts["region"], x=cell[0], y=cell[1],
                                 settlement=ts["id"] if library else 0, founder=c, monster=0, origin_year=w.year,
                                 origin_event=e, ended_year=None, ending_event=0, ending=0, hostile=None))
             self.log.append((w.year, "tower", c, f["id"], sid, library))
 
+    def master_of(self, sid):
+        """P5-08 12.6: the site's master, the last caster whose mastered site it is (0 none)."""
+        ms = [f for f in self.figs if f["role"] == CASTER and f["tower"] == sid]
+        return ms[-1] if ms else None
+
+    def take_up(self, c, ts):
+        """P5-08 12.6 item 1: the rise of a caster of c at its seat ts when ts holds an open kind 4 site of c, or
+        ts's region holds one: the smallest id is taken up (tower_taken_up); True when it was."""
+        w, t = self.w, self.t
+        m = w.monsters
+        open4 = [x for x in sorted(m.sites, key=lambda x: x["id"]) if x["kind"] == SITE_TOWER and x["ending"] == 0
+                 and x["ended_year"] is None and x["founder"] == c and
+                 (x["settlement"] == ts["id"] or x["region"] == ts["region"])]   # reading P-R8
+        if not open4:
+            return False
+        site = open4[0]
+        prev = self.master_of(site["id"])
+        f = self.non_ruler(CASTER, c, t["caster_age_permille"], t["caster_age_span_permille"])
+        cause = (prev["death_event"],) if prev is not None and prev["death_event"] else ()
+        e = w.append("tower_taken_up", region=site["region"], settlement=site["settlement"],
+                     participants=(("figure", FIGURE, f["id"]), ("civilization", CIV, c), ("site", SITE, site["id"])),
+                     causes=cause)
+        f["start_event"], f["tower"] = e, site["id"]
+        self.log.append((w.year, "taken up", c, f["id"], site["id"], e))
+        return True
+
     def tower_endings(self):
-        """P5-04a 21.4: each open kind 4 site ascending by id ends when its realm fell (5) or it lost the land (4)."""
+        """P5-04a 21.4: each open kind 4 site ascending by id ends when its realm fell (5) or it lost the land (4);
+        P5-08 12.6 item 3: after those tests, it lapses (7) when its master died tower_lapse_years ago."""
         w = self.w
         m = w.monsters
         for site in sorted(m.sites, key=lambda s: s["id"]):
@@ -1183,15 +1515,30 @@ class Figures:
                 elif st["owner_civ"] != c:
                     ev, ending = st["owner_event"], 4
                 else:
-                    continue
+                    ev = None
             elif w.owner[R][0] != c:
                 ev, ending = w.owner[R][1], 4
             else:
-                continue
+                ev = None
             # The engine's reading (P5-04a integration part 3; spec 21.4 is silent): an ending event older than the
             # site (a tower raised in a region its realm did not own) waits for the next change of owner, so that
-            # ended_year is never below origin_year.
-            if not ev or w.events[ev - 1]["year"] < site.get("origin_year", 0):
+            # ended_year is never below origin_year. P5-11 integration part 2 (reading P-R30, spec P5-08 12.6 item 3
+            # silent, the engine's; confirmed by the lead, integration part 3): such a tower is not ended by 4 or 5, so the
+            # lapse test below still applies to it.
+            if ev is not None and (not ev or w.events[ev - 1]["year"] < site.get("origin_year", 0)):
+                ev = None
+            if ev is None:
+                lapse = self.t.get("tower_lapse_years", 0) if p508_on() else 0
+                mf = self.master_of(site["id"]) if lapse > 0 else None
+                if mf is None or self.alive(mf["id"]) or mf["died"] is None or w.year < mf["died"] + lapse:
+                    continue
+                if self.quiet() and w.quiet_events_left(c) <= 0:
+                    continue   # Q4: it waits
+                e7 = w.append("tower_abandoned", region=R, settlement=t_id,
+                              participants=(("site", SITE, site["id"]), ("civilization", CIV, c),
+                                            ("figure", FIGURE, mf["id"])), causes=(mf["death_event"],))
+                m.end_site(site["id"], e7, 7, year=w.year)
+                self.log.append((w.year, "tower-abandoned", site["id"], e7))
                 continue
             m.end_site(site["id"], ev, ending, year=w.events[ev - 1]["year"])
             self.log.append((w.year, "tower-ended", site["id"], ending, ev))
@@ -1261,7 +1608,9 @@ class Figures:
             title = T[start] + " " + roman(j)
         w.registry.add(title)
         site = w.monsters.site(f["tower"])
-        causes = {site["origin_event"]}
+        # P5-08 12.6 item 4 (reading P-R24 of the integration, the engine's): the book cites the event that made the
+        # site the caster's own (its tower_founded, or its tower_taken_up), which is the caster's start_event
+        causes = {f["start_event"] if p508_on() else site["origin_event"]}
         mine = [b for b in self.books if b["author"] == f["id"]]
         if mine:
             causes.add(mine[-1]["event"])
@@ -1290,9 +1639,15 @@ class Figures:
                 if dead > 0:
                     u["population"] -= dead
                     hit.append((u["id"], dead))
+            dead = sum(d for _u, d in hit)
+            vals = (dead,)
+            if _pcr().FLAGS.get("fa01", False):   # FA-01 9.2: the strength, 1 to 3, from the dead
+                vals = (dead, 1 + (1 if dead >= t.get("blight_strong_dead", 0) else 0) +
+                        (1 if dead >= t.get("blight_great_dead", 0) else 0))
             e = w.append("blight", region=R, participants=(("figure", FIGURE, f["id"]), ("civilization", CIV, f["civ"]),
                                                            ("site", SITE, f["tower"])),
-                         values=(sum(d for _u, d in hit),), causes=(site["origin_event"],))
+                         values=vals,
+                         causes=(f["start_event"] if p508_on() else site["origin_event"],))   # P-R24
             for u, _d in hit:
                 w.last_red[u] = e      # note_reduction
             f["blights"] += 1
@@ -1317,7 +1672,8 @@ class Figures:
         """6.10's deed table for f (at E for the living)."""
         E = self.E
         v = dict.fromkeys(("founded_years", "wars_won", "conquests", "betrayals", "realm_fell", "reign_permille",
-                           "battles_won", "battles_unbeaten", "slew_might", "exiled", "books", "blights"), 0)
+                           "battles_won", "battles_unbeaten", "slew_might", "exiled", "books", "blights",
+                           "corrupted"), 0)
         if f["role"] == RULER:
             cv = self.civ(f["civ"])
             if f["reign_no"] == 1:
@@ -1332,6 +1688,9 @@ class Figures:
         v["slew_might"] = max([mt for _k, mt in f["slain"]] or [0])
         v["exiled"] = f["exiled"]
         v["books"], v["blights"] = f["books"], f["blights"]
+        if f["role"] in (RULER, GENERAL, HERO):   # P5-11 4.3 (r2, r3): the deed corrupted
+            v["corrupted"] = 1 if f.get("corrupted") else 0
+            v["cast_out"] = 1 if f.get("cast_out") else 0   # P5-11a 5.4: the deed cast_out
         return v
 
     def slayer_text(self, f):
@@ -1348,6 +1707,10 @@ class Figures:
             [f for f in self.figs if self.alive(f["id"])]
         borne = {}
         for f in order:
+            if f["role"] in (CHAMPION, PROPHET) and p508_on():
+                continue   # P5-08 6.5: 6.10's epithets skip champions and prophets
+            if f["role"] in (SMITH, FOUNDER):
+                continue   # FA-03 3.2: a founder of record has no epithet   # P5-11 6.4, 7.3: a smith has no epithet
             text, how = epithet_of(ROLE_WORDS[f["role"]], self.deed_values(f), self.slayer_text(f),
                                    self.t["epithets"], borne, self.t["epithet_repeat_max"])
             f["epithet"] = text
@@ -1518,6 +1881,9 @@ def entity_name_ok(s):
 def reader_problems(w):
     out = []
     F = "corrupt table 'figure': row %d: "
+    outlaws = set()   # P5-11 7.8 (r3): the figures named by a bearer_corrupted
+    if "bearer_corrupted" in getattr(w, "kid", {}):
+        outlaws = {w.one(e, "figure") for e in w.of("bearer_corrupted")}
     prev = 0
     last_ruler = {}
     seen_names = {}
@@ -1598,8 +1964,9 @@ def reader_problems(w):
             out.append(p + "skill %d outside 1 to 1000" % x["skill"])
         if x["skill"] != 0 and x["role"] != GENERAL:
             out.append(p + "skill %d of a %s" % (x["skill"], rw))
-        if x["status"] == EXILE and x["role"] != CLAIMANT:
-            out.append(p + "in exile but not a claimant")
+        driven = fid in {w.one(e, "figure") for e in w.of("exiled") if w.value(e, "driven") in (3, 4)}   # P5-11b 8.4
+        if x["status"] == EXILE and x["role"] != CLAIMANT and not (x["role"] == HERO and fid in outlaws) and not driven:
+            out.append(p + "in exile but not a claimant")   # P5-11 7.8 (r3) F28: or a hero named by a bearer_corrupted
     B = "corrupt table 'book': row %d: "
     prev = 0
     events_seen = {}
@@ -1648,6 +2015,7 @@ def reader_problems(w):
             if ue and not ((w.kind(ue) in ("peace", "war_won", "truce", "civ_conquered", "civ_ended",
                                           "search_abandoned")) or   # search_abandoned: reading G2
                            (w.kind(ue) in ("fell_in_battle", "figure_died") and w.one(ue, "figure") == a) or
+                           (w.kind(ue) == "exiled" and w.one(ue, "figure") == a) or   # P5-11b 8.4: a deed exile
                            ue == w.ending_event(b)):
                 out.append(p + "served until_event %d does not end the command" % ue)
         elif kind == "rival":
@@ -1849,13 +2217,16 @@ def invariant_violations(w, tuning, cultures_regnal=None, quiet_events_max=None)
     for k, frole, crole in (("monster_slain_by_hero", "hero", "slayer"), ("hero_slain", "figure", "civilization")):
         for e in w.of(k):
             f = w.fig.get(w.one(e, frole))
-            if f is None or f["role"] != HERO or f["civ"] != w.one(e, crole) or f["start_event"] > e or (
+            if f is None or f["role"] not in (HERO, 6) or f["civ"] != w.one(e, crole) or f["start_event"] > e or (
                     f["death_event"] and f["death_event"] < e):
                 out.append("6: %s e%d hero %s not a living hero of its realm" % (k, e, w.one(e, frole)))
     heroes = {}
     for f in w.fig.values():
         if f["role"] == HERO:
-            heroes.setdefault(f["civ"], []).append((f["start_event"], f["death_event"] or (1 << 60), f["id"]))
+            end = f["death_event"] or (1 << 60)
+            if "bearer_corrupted" in getattr(w, "kid", {}):   # P5-11 6.12 (r3): an outlaw is no hero of its realm
+                end = min([end] + [e for e in w.of("bearer_corrupted") if w.one(e, "figure") == f["id"]])
+            heroes.setdefault(f["civ"], []).append((f["start_event"], end, f["id"]))
     for c, hs in heroes.items():
         hs.sort()
         for i in range(1, len(hs)):
@@ -1912,7 +2283,8 @@ def invariant_violations(w, tuning, cultures_regnal=None, quiet_events_max=None)
     for b in w.t["book"]:
         nb[b[2]] = nb.get(b[2], 0) + 1
         s = w.site.get(b[3])
-        if s is None or s[2] != SITE_TOWER or w.one(s[10], "figure") != b[2]:
+        taken = {(w.one(e, "figure"), w.one(e, "site")) for e in w.of("tower_taken_up")} if "tower_taken_up" in w.K else set()
+        if s is None or s[2] != SITE_TOWER or (w.one(s[10], "figure") != b[2] and (b[2], b[3]) not in taken):   # P5-08 12.6
             out.append("9: book %d is not at its author's tower" % b[0])
     for f, n in nb.items():
         if n > tuning["books_max"]:
@@ -2354,10 +2726,12 @@ def violations_028(w, t):
                 out.append("19: open tower si%d with ending %d" % (s_[0], s_[13]))
             continue
         ee = s_[12]
-        if s_[13] not in (4, 5) or ee not in w.ev or w.year(ee) != s_[11]:
+        if s_[13] not in (4, 5, 7) or ee not in w.ev or w.year(ee) != s_[11]:   # 7: P5-08 12.6, the lapse
             out.append("19: tower si%d ending %d e%d at %d" % (s_[0], s_[13], ee, s_[11]))
             continue
         c = s_[7]
+        if s_[13] == 7:
+            continue
         if s_[13] == 5:
             if ee != w.ending_event(c):
                 out.append("19: tower si%d ending 5 by e%d, not c%d's end" % (s_[0], ee, c))

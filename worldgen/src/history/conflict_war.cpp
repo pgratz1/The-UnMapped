@@ -15,8 +15,10 @@
 #include "conflict_internal.hpp"
 #include "worldgen/core/checked.hpp"
 #include "worldgen/core/wide.hpp"
+#include "worldgen/history/artifacts.hpp"
 #include "worldgen/history/conflict.hpp"
 #include "worldgen/history/draw.hpp"
+#include "worldgen/history/pantheon.hpp"
 
 namespace worldgen::history {
 
@@ -140,9 +142,13 @@ ConflictSubsystem::Fought ConflictSubsystem::battle(StepContext& ctx, std::size_
     const bool led = gx.figure != 0 || gy.figure != 0;
     std::int64_t p = battle_permille_of(attack, defend, def);
     if (led) {
-        const std::int64_t a2 = floor_div(checked_mul(attack, checked_add(1000, gx.skill)), 1000);
+        // P5-11 7.2: a general's borne arms add to its skill in the win chance.
+        const std::int64_t bx = artifacts_ != nullptr && gx.figure != 0 ? artifacts_->battle_permille(gx.figure) : 0;
+        const std::int64_t by = artifacts_ != nullptr && gy.figure != 0 ? artifacts_->battle_permille(gy.figure) : 0;
+        const std::int64_t a2 =
+            floor_div(checked_mul(attack, checked_add(checked_add(1000, gx.skill), bx)), 1000);
         const std::int64_t d1 = floor_div(checked_mul(defend, def), 1000);
-        const std::int64_t d2 = floor_div(checked_mul(d1, checked_add(1000, gy.skill)), 1000);
+        const std::int64_t d2 = floor_div(checked_mul(d1, checked_add(checked_add(1000, gy.skill), by)), 1000);
         const std::int64_t sum = checked_add(a2, d2);
         p = sum > 0 ? floor_div(checked_mul(a2, 1000), sum) : 500;
     }
@@ -165,6 +171,21 @@ ConflictSubsystem::Fought ConflictSubsystem::battle(StepContext& ctx, std::size_
             1000 - s + static_cast<std::int64_t>(pick(ctx.draw(keys_[TOLL], word(w0.declared), 0, 1), n));
         dead_loser = floor_div(checked_mul(dead_loser, v_loser), 1000);
         dead_winner = floor_div(checked_mul(dead_winner, v_winner), 1000);
+    }
+    // P5-11a L-11: the Butcher gives no quarter. A battle won under a general
+    // with a bearer_corrupted raises the defeated side's dead by
+    // corrupt_battle_permille of the dead above, never above its force, and
+    // cites the corruption. No draw.
+    std::int64_t butcher = 0;
+    if (artifacts_ != nullptr && artifacts_->corrupt_battle_permille() > 0) {
+        if (const std::int64_t gw = (x_wins ? gx : gy).figure; gw != 0) {
+            butcher = artifacts_->corrupted_event(gw);
+        }
+        if (butcher != 0) {
+            const std::int64_t extra =
+                floor_div(checked_mul(dead_loser, artifacts_->corrupt_battle_permille()), 1000);
+            dead_loser = std::min(checked_add(dead_loser, extra), std::max<std::int64_t>(dead_loser, f_loser));
+        }
     }
     const std::vector<Member>& allies_w = x_wins ? allies_x : allies_y;
     const std::vector<Member>& allies_l = x_wins ? allies_y : allies_x;
@@ -200,6 +221,30 @@ ConflictSubsystem::Fought ConflictSubsystem::battle(StepContext& ctx, std::size_
             std::stable_sort(e.causes.begin(), e.causes.end());
             arms_cited_.insert(arms);
         }
+    }
+    // P5-11 7.2: a led battle cites the winner's general's arms; 12.1: every
+    // battle cites the winner's valour and the loser's defeat in force.
+    const std::size_t plain_causes = e.causes.size();
+    if (led && artifacts_ != nullptr) {
+        const std::int64_t gw = (x_wins ? gx : gy).figure;
+        if (const std::int64_t made = gw != 0 ? artifacts_->battle_artifact(gw) : 0; made != 0) {
+            e.causes.push_back(made);
+        }
+    }
+    if (divine_ != nullptr) {
+        if (const std::int64_t act = divine_->force_act(winner, ctx.year(), true); act != 0) {
+            e.causes.push_back(act);
+        }
+        if (const std::int64_t act = divine_->force_act(loser, ctx.year(), false); act != 0) {
+            e.causes.push_back(act);
+        }
+    }
+    if (butcher != 0) {
+        e.causes.push_back(butcher);  // P5-11a L-11
+    }
+    if (e.causes.size() != plain_causes) {
+        std::stable_sort(e.causes.begin(), e.causes.end());
+        e.causes.erase(std::unique(e.causes.begin(), e.causes.end()), e.causes.end());
     }
     const std::int64_t ev = ctx.append(e);
     // P5-04 7.7: a side's dead split over its allies in ascending id by
@@ -487,8 +532,29 @@ void ConflictSubsystem::fall(StepContext& ctx, std::size_t i, std::int64_t x, st
         ConflictWar& war = wars_[i];  // r10 20.15 item 1: the people taken, before the toll
         war.taken_people[side(war, x)] = checked_add(war.taken_people[side(war, x)], state.settlement(t).population);
     }
-    const std::int64_t sack_pm =
-        std::min<std::int64_t>(1000, checked_add(tuning_.sack_base, floor_div(checked_mul(h, tuning_.sack_hostility), 1000)));
+    // P5-11 r3 7.8: a side led by a corrupted general who bears the
+    // corrupting artifact sacks more often, and the sack cites him.
+    std::int64_t butcher = 0;
+    if (figures_ != nullptr && artifacts_ != nullptr) {
+        if (const std::int64_t g = figures_->general_of(w, x).figure; g != 0) {
+            butcher = artifacts_->bearer_corruption(g);
+        }
+    }
+    std::int64_t sack_sum = checked_add(tuning_.sack_base, floor_div(checked_mul(h, tuning_.sack_hostility), 1000));
+    if (butcher != 0) {
+        sack_sum = checked_add(sack_sum, artifacts_->corrupt_sack_permille());
+    }
+    // P5-11a 4 (C3): a taker whose ruler has a warlike corruption in force
+    // sacks more often, and the sack cites the corruption.
+    std::int64_t dark_ruler = 0;
+    if (figures_ != nullptr && artifacts_ != nullptr && artifacts_->corrupt_ruler_sack_permille() > 0) {
+        const FigureView::ReignBrief rb = figures_->reign_brief(x);
+        if (rb.corrupt_event != 0 && rb.corrupt_temper == 1) {
+            dark_ruler = rb.corrupt_event;
+            sack_sum = checked_add(sack_sum, artifacts_->corrupt_ruler_sack_permille());
+        }
+    }
+    const std::int64_t sack_pm = std::min<std::int64_t>(1000, sack_sum);
     const bool sack = chance_pm(ctx.draw(keys_[SACK], word(w), word(t), 0), sack_pm);
     std::int64_t ev = 0;
     if (sack) {
@@ -503,6 +569,14 @@ void ConflictSubsystem::fall(StepContext& ctx, std::size_t i, std::int64_t x, st
         e.participants = {civ_role("attacker", x), civ_role("defender", y)};
         e.values = {dead, p - dead};
         e.causes = {siege_event};
+        if (butcher != 0 && butcher != siege_event) {
+            e.causes.push_back(butcher);
+        }
+        if (dark_ruler != 0) {
+            e.causes.push_back(dark_ruler);
+        }
+        std::stable_sort(e.causes.begin(), e.causes.end());
+        e.causes.erase(std::unique(e.causes.begin(), e.causes.end()), e.causes.end());
         if (capital) {
             e.salience = tuning_.capital_sacked_salience;
         }
@@ -765,46 +839,73 @@ bool ConflictSubsystem::end_war(StepContext& ctx, std::size_t i, std::int64_t wi
     std::int64_t loser = 0;
     bool ceding = false;
     bool foothold = false;  // r17 22.5 item 3.2
+    bool submitted = false;  // FA-01 3.1: the loser submits in place of the cost
     Cost cost;
     EventSpec e = point_event(ctx, winner == 0 ? "truce" : (sued ? "peace" : "war_won"), 0, 0);
     e.values = {years};
     e.causes = {w.last_event};
+    // The quiet-step budget each civilization needs (7.8), ascending id.
+    std::map<std::int64_t, std::int64_t> need;
     if (winner != 0) {
         loser = winner == a ? b : a;
+        submitted = !w.independence && terms_ != nullptr && terms_->submits(ctx, w.declared, winner, loser);
+        // FA-01 5.2: a rebel that wins pays and receives no cost.
+        const bool free_win = w.independence && winner == a;
         const std::int64_t loser_capital = state.civ(loser).capital;
-        ceding = winner == a && state.region(w.goal).owner == loser &&
-                 (loser_capital == 0 || state.settlement(loser_capital).region != w.goal);
-        // r17 22.5 item 3.2: the foothold cession, when the attacker already
-        // holds G and the defender stands there, its capital elsewhere.
-        if (!ceding && winner == a && state.region(w.goal).owner == winner) {
-            const std::vector<std::int64_t> there = standing_settlements_in(state, loser, w.goal);
-            foothold = !there.empty() && std::find(there.begin(), there.end(), loser_capital) == there.end();
-        }
-        if (!ceding && !foothold) {
-            cost = cost_plan(ctx, winner, loser);  // r9 20.3
+        if (!submitted && !free_win) {
+            ceding = winner == a && state.region(w.goal).owner == loser &&
+                     (loser_capital == 0 || state.settlement(loser_capital).region != w.goal);
+            // r17 22.5 item 3.2: the foothold cession, when the attacker already
+            // holds G and the defender stands there, its capital elsewhere.
+            if (!ceding && winner == a && state.region(w.goal).owner == winner) {
+                const std::vector<std::int64_t> there = standing_settlements_in(state, loser, w.goal);
+                foothold = !there.empty() && std::find(there.begin(), there.end(), loser_capital) == there.end();
+            }
+            if (!ceding && !foothold) {
+                cost = cost_plan(ctx, winner, loser);  // r9 20.3
+            }
         }
         const bool costs = ceding || foothold || cost.region != 0 || cost.tribute > 0;
-        if (quiet && (ctx.quiet_events_left(winner) < 1 || (costs && ctx.quiet_events_left(loser) < 1))) {
-            return false;  // waits for the next step, still open (7.8, r9 20.3)
+        need[winner] += 1;
+        if (costs) {
+            need[loser] += 1;
+        }
+        if (submitted) {
+            for (const auto& [c, n] : terms_->submit_budget(ctx, loser, winner)) {
+                need[c] += n;
+            }
         }
         e.participants = {civ_role("winner", winner), civ_role("loser", loser)};
     } else {
         const Pair p = ordered(a, b);
-        if (quiet && ctx.quiet_events_left(p.first) < 1) {
-            return false;
-        }
+        need[p.first] += 1;
         e.participants = {civ_role("parties", p.first), civ_role("parties", p.second)};
+    }
+    // FA-01 5.3: an ending that frees the rebel needs its budget too, while
+    // the bond is still open (FA-01a 2.3, audit A1).
+    if (w.independence && terms_ != nullptr && (winner == a || winner == 0) && vassals_ != nullptr &&
+        vassals_->overlord(a) == b) {
+        need[a] += 1;
+    }
+    if (quiet) {
+        for (const auto& [c, n] : need) {
+            if (ctx.quiet_events_left(c) < n) {
+                return false;  // waits for the next step, still open (7.8, r9 20.3)
+            }
+        }
     }
     const std::int64_t ev = ctx.append(e);
     close_war(ctx, i, ev);
     wars_[i].winner = winner;  // P5-04 7.15
     note_futile(ctx, w);  // r9 20.4, at the end event (r10 20.21 item 6)
-    if (ceding) {
-        cede(ctx, w.goal, loser, winner, ev);  // cession of the goal (7.7)
+    if (submitted) {
+        terms_->submit(ctx, loser, winner, 0, ev);  // FA-01 3.1, 3.3
+    } else if (ceding) {
+        (void)cede(ctx, w.goal, loser, winner, ev);  // cession of the goal (7.7)
     } else if (foothold) {
-        cede(ctx, w.goal, loser, winner, ev, false);  // r17 22.5 item 3.2
+        (void)cede(ctx, w.goal, loser, winner, ev, false);  // r17 22.5 item 3.2
     } else if (cost.region != 0) {
-        cede(ctx, cost.region, loser, winner, ev);  // r9 20.3 item 1
+        (void)cede(ctx, cost.region, loser, winner, ev);  // r9 20.3 item 1
     } else if (cost.tribute > 0) {
         // r9 20.3 item 2: tribute, taken from the loser as casualties.
         EventSpec t = point_event(ctx, "tribute", 0, 0);
@@ -815,6 +916,9 @@ bool ConflictSubsystem::end_war(StepContext& ctx, std::size_t i, std::int64_t wi
         (void)casualties(ctx, loser, cost.tribute, tev);
         wars_[i].tribute_people = cost.tribute;  // P5-04 7.15
         wars_[i].tribute_event = tev;
+    }
+    if (w.independence && terms_ != nullptr) {
+        terms_->rebellion_ended(ctx, w.declared, winner, ev);  // FA-01 5.3
     }
     close_allies(ctx, i, ev);  // P5-04 7.10: after the costs
     return true;
@@ -957,8 +1061,8 @@ void ConflictSubsystem::abandon_search(StepContext& ctx, std::size_t i, std::int
 // step; a stated exception to P3-04 6.2's visibility) passes to the winner,
 // its excess over 2 C to the loser's nearest other settlement;
 // wronged(loser, winner) gains the region.
-void ConflictSubsystem::cede(StepContext& ctx, std::int64_t region, std::int64_t loser, std::int64_t winner,
-                             std::int64_t cause, bool move_region) {
+std::int64_t ConflictSubsystem::cede(StepContext& ctx, std::int64_t region, std::int64_t loser, std::int64_t winner,
+                                     std::int64_t cause, bool move_region) {
     State& state = ctx.state();
     // 8.3 item 1: the id list before any change, each re-fetched by id.
     const std::vector<std::int64_t> ids = standing_settlements_in(state, loser, region);
@@ -990,6 +1094,34 @@ void ConflictSubsystem::cede(StepContext& ctx, std::int64_t region, std::int64_t
         state.set_region_owner(region, winner, cev);
     }
     wronged_[Pair{loser, winner}].insert(region);  // r9 20.5
+    return cev;
+}
+
+// FA-01 4.4: settlements_ceded of the listed settlements (ascending id), each
+// passing as 20.27 item 1 passes a foothold's; no region changes owner.
+std::int64_t ConflictSubsystem::cede_settlements(StepContext& ctx, std::int64_t region,
+                                                 std::span<const std::int64_t> ids, std::int64_t loser,
+                                                 std::int64_t winner, std::int64_t cause) {
+    State& state = ctx.state();
+    EventSpec c = point_event(ctx, "settlements_ceded", region, 0);
+    c.participants = {civ_role("from", loser), civ_role("to", winner)};
+    for (std::size_t k = 0; k < ids.size() && k + 2 < MAX_PARTICIPANTS; ++k) {
+        c.participants.push_back(Participant{"settlement", EntityType::settlement, ids[k]});
+    }
+    c.causes = {cause};
+    const std::int64_t cev = ctx.append(c);
+    const std::int64_t room = checked_mul(2, peoples_.view().capacity(region, race_of_civ(ctx, winner).id));
+    for (const std::int64_t id : ids) {
+        const std::int64_t p = state.settlement(id).population;
+        const std::int64_t excess = std::max<std::int64_t>(0, p - room);
+        if (excess > 0) {
+            state.set_population(id, p - excess);
+            refugees(ctx, loser, id, excess, cev);
+        }
+        state.set_settlement_owner(id, winner, cev);
+    }
+    wronged_[Pair{loser, winner}].insert(region);
+    return cev;
 }
 
 // r9 20.3: the loser's best non-capital region in the winner's front, else

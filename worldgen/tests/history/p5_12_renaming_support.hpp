@@ -39,7 +39,8 @@ inline const std::vector<RRule>& shipped_rule_kinds() {
                                          {"great_sack", {"sacked"}, 80},
                                          {"slaughter", {"battle", "battle_at_pass", "allied_battle", "battle_led"}, 70},   // P5-04 11.1
                                          {"plague", {"plague_outbreak"}, 60}, {"heartland", {"became_city"}, 50},
-                                         {"ravage", {"settlement_overrun"}, 75}};   // P5-02 9.3: rule 7
+                                         {"ravage", {"settlement_overrun"}, 75},   // P5-02 9.3: rule 7
+                                         {"deep", {"hold_lost"}, 85}};   // P5-07 4.4: rule 8
     return v;
 }
 
@@ -253,7 +254,25 @@ inline std::vector<std::string> renaming_violations(const Tables& t, const Tunin
     }
     std::map<std::int64_t, std::vector<const Row*>> per;
     for (const Row& r : t.region_name) per[at(r, 0)].push_back(&r);
+    // FA-01 9.1, 20.4 (0.34.0): the event records its rule's code (value `rule`, 1 to 8 in the rules' order), so the
+    // rule is read, not guessed from the cause kind (two rules share `sacked`), as p5_12_renaming_reference.py reads it
+    std::int64_t rule_seq = 0;
+    std::int64_t renamed_kind = 0;
+    for (const auto& [id, key] : key_of) {
+        if (key == "region_renamed") renamed_kind = id;
+    }
+    for (const Row& v : t.event_kind_value) {
+        if (at(v, 0) == renamed_kind && v[2].bytes == "rule") rule_seq = at(v, 1);
+    }
+    std::map<std::int64_t, std::int64_t> rule_of;
+    for (const Row& v : t.event_value) {
+        if (rule_seq != 0 && at(v, 1) == rule_seq) rule_of[at(v, 0)] = at(v, 2);
+    }
     auto weight_of_row = [&](const Row& r) -> std::int64_t {
+        if (const auto it = rule_of.find(at(r, 4)); it != rule_of.end() && it->second >= 1 &&
+                                                       it->second <= static_cast<std::int64_t>(shipped_rule_kinds().size())) {
+            return shipped_rule_kinds()[static_cast<std::size_t>(it->second - 1)].weight;
+        }
         const std::vector<std::int64_t>& cs = causes[at(r, 4)];
         return cs.empty() ? -1 : weight_of_kind[key_of[at(*ev.at(cs[0]), 3)]];
     };

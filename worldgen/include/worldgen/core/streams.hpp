@@ -177,8 +177,68 @@ inline constexpr std::string_view hist_deep_aid = "hist.deep.aid";
 inline constexpr std::string_view hist_deep_warren_delve = "hist.deep.warren_delve";
 inline constexpr std::string_view hist_deep_warren_wake = "hist.deep.warren_wake";
 inline constexpr std::string_view hist_deep_warren_kind = "hist.deep.warren_kind";
+// P5-08 3 (generator 0.30.0): the pantheon and cults, and the deep's stir (12.2).
+inline constexpr std::string_view hist_pantheon_act = "hist.pantheon.act";
+inline constexpr std::string_view hist_pantheon_kind = "hist.pantheon.kind";
+inline constexpr std::string_view hist_pantheon_flare = "hist.pantheon.flare";
+inline constexpr std::string_view hist_pantheon_monster_kind = "hist.pantheon.monster_kind";
+inline constexpr std::string_view hist_pantheon_site_name = "hist.pantheon.site_name";
+inline constexpr std::string_view hist_pantheon_cult_found = "hist.pantheon.cult_found";
+inline constexpr std::string_view hist_pantheon_cult_name = "hist.pantheon.cult_name";
+inline constexpr std::string_view hist_pantheon_cult_spread = "hist.pantheon.cult_spread";
+inline constexpr std::string_view hist_pantheon_adopt = "hist.pantheon.adopt";
+inline constexpr std::string_view hist_pantheon_suppress = "hist.pantheon.suppress";
+inline constexpr std::string_view hist_pantheon_hide = "hist.pantheon.hide";
+inline constexpr std::string_view hist_deep_stir = "hist.deep.stir";
+inline constexpr std::string_view hist_deep_warren_stir = "hist.deep.warren_stir";
+// P5-11 3 (generator 0.31.0): the artifacts and their names.
+inline constexpr std::string_view hist_artifacts_make = "hist.artifacts.make";
+inline constexpr std::string_view hist_artifacts_class = "hist.artifacts.class";
+inline constexpr std::string_view hist_artifacts_kind = "hist.artifacts.kind";
+inline constexpr std::string_view hist_artifacts_take = "hist.artifacts.take";
+inline constexpr std::string_view hist_artifacts_bury = "hist.artifacts.bury";
+inline constexpr std::string_view hist_artifacts_raid = "hist.artifacts.raid";
+inline constexpr std::string_view hist_names_artifact = "hist.names.artifact";
+// P5-11 r2 3 (stream 128): corruption by an evil artifact (6.11).
+inline constexpr std::string_view hist_artifacts_corrupt = "hist.artifacts.corrupt";
+// P5-11 r3 3 (stream 129): corruption of a bearer (6.12).
+inline constexpr std::string_view hist_artifacts_corrupt_bearer = "hist.artifacts.corrupt_bearer";
+// P5-11a 2 (stream 130): the sight test of a tempted ruler, general or hero (5.2).
+inline constexpr std::string_view hist_artifacts_cast_out = "hist.artifacts.cast_out";
+// P5-11b 2 (streams 131 and 132): the corrupted ruler's dark deed (3.3) and
+// the act of a tyranny.
+inline constexpr std::string_view hist_artifacts_deed = "hist.artifacts.deed";
+inline constexpr std::string_view hist_artifacts_deed_act = "hist.artifacts.deed_act";
+// FA-01 13.1 (streams 133 to 139): vassalage's submissions after a war and
+// under threat, the calls, the protection, rebellions, releases and absorptions.
+inline constexpr std::string_view hist_vassalage_submit = "hist.vassalage.submit";
+inline constexpr std::string_view hist_vassalage_threat = "hist.vassalage.threat";
+inline constexpr std::string_view hist_vassalage_call = "hist.vassalage.call";
+inline constexpr std::string_view hist_vassalage_protect = "hist.vassalage.protect";
+inline constexpr std::string_view hist_vassalage_rebel = "hist.vassalage.rebel";
+inline constexpr std::string_view hist_vassalage_release = "hist.vassalage.release";
+inline constexpr std::string_view hist_vassalage_absorb = "hist.vassalage.absorb";
+// FA-02 10.1 (streams 140 to 142): a suppressed following going under in
+// towns, a realm's change of faith and the uncovering of hidden faithful.
+inline constexpr std::string_view hist_pantheon_go_under = "hist.pantheon.go_under";
+inline constexpr std::string_view hist_pantheon_convert = "hist.pantheon.convert";
+inline constexpr std::string_view hist_pantheon_uncover = "hist.pantheon.uncover";
+// FA-03 10.1 (streams 143 to 150): the guilds' founding, the founder of
+// record's realm, guild and house names, growth, spread, word and driving out.
+inline constexpr std::string_view hist_guilds_found = "hist.guilds.found";
+inline constexpr std::string_view hist_guilds_place = "hist.guilds.place";
+inline constexpr std::string_view hist_guilds_name = "hist.guilds.name";
+inline constexpr std::string_view hist_guilds_house_name = "hist.guilds.house_name";
+inline constexpr std::string_view hist_guilds_grow = "hist.guilds.grow";
+inline constexpr std::string_view hist_guilds_spread = "hist.guilds.spread";
+inline constexpr std::string_view hist_guilds_word = "hist.guilds.word";
+inline constexpr std::string_view hist_guilds_drive = "hist.guilds.drive";
+// FA-03a 2.2 (streams 151 and 152): the guild kinds' record years and the
+// returns after a driving-out.
+inline constexpr std::string_view hist_guilds_record_year = "hist.guilds.record_year";
+inline constexpr std::string_view hist_guilds_return = "hist.guilds.return";
 // Every registered name, in registration order.
-inline constexpr std::array<std::string_view, 107> all_stream_names = {
+inline constexpr std::array<std::string_view, 152> all_stream_names = {
     test_hash,
     test_noise,
     test_wide,
@@ -286,6 +346,51 @@ inline constexpr std::array<std::string_view, 107> all_stream_names = {
     hist_deep_warren_delve,
     hist_deep_warren_wake,
     hist_deep_warren_kind,
+    hist_pantheon_act,
+    hist_pantheon_kind,
+    hist_pantheon_flare,
+    hist_pantheon_monster_kind,
+    hist_pantheon_site_name,
+    hist_pantheon_cult_found,
+    hist_pantheon_cult_name,
+    hist_pantheon_cult_spread,
+    hist_pantheon_adopt,
+    hist_pantheon_suppress,
+    hist_pantheon_hide,
+    hist_deep_stir,
+    hist_deep_warren_stir,
+    hist_artifacts_make,
+    hist_artifacts_class,
+    hist_artifacts_kind,
+    hist_artifacts_take,
+    hist_artifacts_bury,
+    hist_artifacts_raid,
+    hist_names_artifact,
+    hist_artifacts_corrupt,
+    hist_artifacts_corrupt_bearer,
+    hist_artifacts_cast_out,
+    hist_artifacts_deed,
+    hist_artifacts_deed_act,
+    hist_vassalage_submit,
+    hist_vassalage_threat,
+    hist_vassalage_call,
+    hist_vassalage_protect,
+    hist_vassalage_rebel,
+    hist_vassalage_release,
+    hist_vassalage_absorb,
+    hist_pantheon_go_under,
+    hist_pantheon_convert,
+    hist_pantheon_uncover,
+    hist_guilds_found,
+    hist_guilds_place,
+    hist_guilds_name,
+    hist_guilds_house_name,
+    hist_guilds_grow,
+    hist_guilds_spread,
+    hist_guilds_word,
+    hist_guilds_drive,
+    hist_guilds_record_year,
+    hist_guilds_return,
 };
 
 }  // namespace worldgen::streams

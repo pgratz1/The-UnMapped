@@ -39,7 +39,7 @@ struct GroupRow {
 };
 
 // 4.4, by key; P5-02's kinds 44 to 55 in group monsters (section 9).
-constexpr std::array<GroupRow, 99> GROUPS = {{
+constexpr std::array<GroupRow, 135> GROUPS = {{
     {"awakening", EventGroup::realms},
     {"civ_founded", EventGroup::realms},
     {"civ_seceded", EventGroup::realms},
@@ -150,6 +150,48 @@ constexpr std::array<GroupRow, 99> GROUPS = {{
     {"ally_aided_hold", EventGroup::alliances},
     {"warren_delved", EventGroup::settlements},
     {"warren_sealed", EventGroup::monsters},
+    // P5-08 11.1: kinds 100 to 108 in the new group gods (code 9); the
+    // tower's take-up and lapse with the figures.
+    {"divine_bless", EventGroup::gods},
+    {"divine_curse", EventGroup::gods},
+    {"divine_champion", EventGroup::gods},
+    {"divine_monster", EventGroup::gods},
+    {"divine_mark", EventGroup::gods},
+    {"cult_founded", EventGroup::gods},
+    {"cult_spread", EventGroup::gods},
+    {"cult_adopted", EventGroup::gods},
+    {"cult_suppressed", EventGroup::gods},
+    {"tower_taken_up", EventGroup::figures},
+    {"tower_abandoned", EventGroup::figures},
+    // P5-11 11.1: kinds 111 to 116 (r2: and 117) in the new group artifacts (code 10).
+    {"artifact_made", EventGroup::artifacts},
+    {"artifact_taken", EventGroup::artifacts},
+    {"artifact_lost", EventGroup::artifacts},
+    {"artifact_hoarded", EventGroup::artifacts},
+    {"artifact_recovered", EventGroup::artifacts},
+    {"artifact_buried", EventGroup::artifacts},
+    {"artifact_corrupted", EventGroup::artifacts},  // r2 11.1: kind 117
+    {"bearer_corrupted", EventGroup::artifacts},    // r3 11.1: kind 118
+    {"artifact_cast_out", EventGroup::artifacts},   // P5-11a 10.1: kind 119
+    {"tyranny", EventGroup::artifacts},             // P5-11b 6.1: kind 120
+    // FA-01 14.1: kinds 121 to 128 (no new group).
+    {"vassal_submitted", EventGroup::alliances},
+    {"vassal_tribute", EventGroup::alliances},
+    {"vassal_joined_war", EventGroup::alliances},
+    {"vassal_refused", EventGroup::alliances},
+    {"vassal_rebelled", EventGroup::war},
+    {"vassal_freed", EventGroup::alliances},
+    {"vassal_absorbed", EventGroup::realms},
+    {"overlord_defended", EventGroup::alliances},
+    // FA-02 11.1: kinds 129 to 131 in gods (no new group).
+    {"cult_hidden", EventGroup::gods},
+    {"faith_changed", EventGroup::gods},
+    {"cult_uncovered", EventGroup::gods},
+    // FA-03 11.1: kinds 132 to 135 in the new group factions (code 11).
+    {"guild_founded", EventGroup::factions},
+    {"chapter_opened", EventGroup::factions},
+    {"guild_driven_out", EventGroup::factions},
+    {"guild_house_moved", EventGroup::factions},
 }};
 
 std::string span_text(std::int64_t year, std::int64_t end_year) {
@@ -206,6 +248,9 @@ std::string_view event_group_word(EventGroup group) noexcept {
         case EventGroup::peoples: return "peoples";
         case EventGroup::alliances: return "alliances";
         case EventGroup::figures: return "figures";
+        case EventGroup::gods: return "gods";
+        case EventGroup::artifacts: return "artifacts";
+        case EventGroup::factions: return "factions";
     }
     return "other";
 }
@@ -440,6 +485,47 @@ std::vector<history::LinkedText> BrowserIndex::figure_block(const LoadedHistory&
     return out;
 }
 
+std::vector<history::LinkedText> BrowserIndex::god_block(const LoadedHistory& history, std::int64_t god) const {
+    check_history(history);
+    bool known = false;
+    for (const db::GodRow& g : history.view.god_rows()) {
+        known = known || g.id == god;
+    }
+    if (!known) {
+        browser_fatal("no god " + num(god));
+    }
+    std::vector<history::LinkedText> out;
+    for (const BlockLine& line : inspect::god_block(history.view, history.tables, god)) {
+        out.push_back(block_line_display(history.view, line));
+    }
+    return out;
+}
+
+std::vector<history::LinkedText> BrowserIndex::cult_block(const LoadedHistory& history, std::int64_t faction) const {
+    check_history(history);
+    if (faction < 1 || static_cast<std::uint64_t>(faction) > history.tables.factions.size()) {
+        browser_fatal("no cult " + num(faction));
+    }
+    std::vector<history::LinkedText> out;
+    for (const BlockLine& line : inspect::cult_block(history.view, history.tables, faction)) {
+        out.push_back(block_line_display(history.view, line));
+    }
+    return out;
+}
+
+std::vector<history::LinkedText> BrowserIndex::artifact_block(const LoadedHistory& history,
+                                                              std::int64_t artifact) const {
+    check_history(history);
+    if (artifact < 1 || static_cast<std::uint64_t>(artifact) > history.tables.artifacts.size()) {
+        browser_fatal("no artifact " + num(artifact));
+    }
+    std::vector<history::LinkedText> out;
+    for (const BlockLine& line : inspect::artifact_block(history.view, history.tables, artifact)) {
+        out.push_back(block_line_display(history.view, line));
+    }
+    return out;
+}
+
 std::string BrowserIndex::row_text(const LoadedHistory& history, std::int64_t event) const {
     check_history(history);
     const EventEntry& e = entry(event);
@@ -504,6 +590,18 @@ std::vector<NameMatch> BrowserIndex::search(const LoadedHistory& history, std::s
     // P5-06 11.3: figures by display name, after the regions.
     for (const FigureEntry& f : figures_) {
         if (matches(f.display_name, q) && add(EntityType::figure, f.id, f.display_name)) {
+            return out;
+        }
+    }
+    // P5-11 11.1: artifacts by name, after the figures.
+    for (const db::ArtifactRow& a : view.artifact_rows()) {
+        if (matches(a.name, q) && add(EntityType::artifact, a.id, a.name)) {
+            return out;
+        }
+    }
+    // FA-03 13.3: guilds by name, after the artifacts.
+    for (const db::FactionRow& f : view.faction_rows()) {
+        if (f.kind == 2 && matches(f.name, q) && add(EntityType::faction, f.id, f.name)) {
             return out;
         }
     }

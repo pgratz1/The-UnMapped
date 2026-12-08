@@ -261,6 +261,24 @@ inline std::string with_p506_templates(std::string t) {
     if (t.find("found shelter in {settlement}") != std::string::npos)
         rep(",settlements_ceded=the cession|", ",settlements_ceded=the cession,hold_lost=the fall of their hold|");
     rep("Grasping for its own gain", "Hoping to profit by its ally's losses");
+    // P5-11b 5.1, 5.2, 6.2 (0.33.0): the dark deed's wording on ten kinds
+    if (t.rfind("{claimant} laid claim to ", 0) == 0) t.insert(0, "{@causes:artifact_corrupted=a dark gift|Goaded by |, }");
+    rep("declared war on {defender} over {@region}.",
+        "declared war on {defender} over {@region}{@causes:artifact_corrupted=goaded by a dark gift|, |}.");
+    rep("{attacker} sacked {@settlement} of {defender};",
+        "{attacker} sacked {@settlement} of {defender}{@causes:bearer_corrupted=and took no prisoners| |};");
+    rep("Hating the {race:plural}, {civilization} drove them out",
+        "{turned?Turned against|Hating} the {race:plural}, {civilization}{civilization:under} drove them out");
+    // FA-01 10 F1 (0.34.0): the expulsion deed's dark clause
+    rep("{turned?Turned against|Hating} the {race:plural}", "{turned?Its heart turned by a dark gift against|Hating} the {race:plural}");
+    rep("Coveting its ally's land}", "Coveting its ally's land|Its heart turned by a dark gift}");
+    rep("{figure}, who had claimed the throne of {civilization}, {hosted?went into exile with |fled into the wilds}",
+        "{figure}, {driven?who had claimed the throne of|||the general of|the hero of} {civilization}, "
+        "{driven?|||was driven out by its ruler and |was driven out by its ruler and }{hosted?went into exile with |fled into the wilds}");
+    if (t.find("{winner_general:under}") != std::string::npos)
+        rep("{@region}; {loser_dead?", "{@region}{@causes:bearer_corrupted=gave no quarter| and |}; {loser_dead?");
+    if (t.rfind("{civilization}{civilization:under} put down {faction}", 0) == 0)
+        t.insert(0, "{@causes:artifact_corrupted=a dark gift|Its heart turned by |, }");
     return t;
 }
 

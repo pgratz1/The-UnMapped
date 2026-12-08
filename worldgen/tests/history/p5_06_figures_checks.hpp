@@ -242,15 +242,26 @@ inline std::vector<std::string> violations(const World& w, bool name_rulers = tr
              {"monster_slain_by_hero", "hero", "slayer"}, {"hero_slain", "figure", "civilization"}}) {
         for (const std::int64_t e : w.of(k)) {
             const auto it = w.figs.find(w.one(e, fr));
-            if (it == w.figs.end() || it->second.role != 4 || it->second.civ != w.one(e, cr) ||
+            if (it == w.figs.end() || (it->second.role != 4 && it->second.role != 6) || it->second.civ != w.one(e, cr) ||   // P5-08: a champion (role 6) hunts and may fall as a hero does
                 it->second.start_event > e || (it->second.death_event != 0 && it->second.death_event < e)) {
                 out.push_back("6: " + k + " e" + s(e) + " names no living hero of its realm");
             }
         }
     }
     std::map<std::int64_t, std::vector<std::pair<std::int64_t, std::int64_t>>> heroes;
+    // P5-11 6.12 (r3) and P5-06 6.7: an outlaw (status 2, a hero named by a bearer_corrupted) is no hero of its realm
+    // from that event on, so the realm may raise a new hero beside it
+    std::map<std::int64_t, std::int64_t> outlawed;
+    for (const std::int64_t e : w.of("bearer_corrupted")) outlawed.emplace(w.one(e, "figure"), e);
+    // P5-11b 4.2 deed 6 (0.33.0): a hero driven out by its ruler (exiled with driven 4) is no hero from that event on
+    for (const std::int64_t e : w.of("exiled")) {
+        if (w.value(e, "driven") == 4) outlawed.emplace(w.one(e, "figure"), e);
+    }
     for (const auto& [id, f] : w.figs) {
-        if (f.role == 4) heroes[f.civ].emplace_back(f.start_event, f.death_event != 0 ? f.death_event : INT64_MAX);
+        if (f.role != 4) continue;
+        std::int64_t end = f.death_event != 0 ? f.death_event : INT64_MAX;
+        if (const auto o = outlawed.find(id); o != outlawed.end()) end = std::min(end, o->second);
+        heroes[f.civ].emplace_back(f.start_event, end);
     }
     for (auto& [c, hs] : heroes) {
         std::sort(hs.begin(), hs.end());
@@ -299,10 +310,14 @@ inline std::vector<std::string> violations(const World& w, bool name_rulers = tr
             out.push_back("9: tower si" + s(sid) + " is not a site of its caster's realm");
         }
     }
+    // P5-08 12.6: a caster who took a tower up (tower_taken_up) writes there too
+    std::set<std::pair<std::int64_t, std::int64_t>> taken_up;
+    for (const std::int64_t e : w.of("tower_taken_up")) taken_up.emplace(w.one(e, "figure"), w.one(e, "site"));
     for (const auto& b : w.books) {
         ++books_of[I(b, 2)];
         const auto st = w.sites.find(I(b, 3));
-        if (st == w.sites.end() || I(st->second, 2) != 4 || w.one(I(st->second, 10), "figure") != I(b, 2)) {
+        if (st == w.sites.end() || I(st->second, 2) != 4 ||
+            (w.one(I(st->second, 10), "figure") != I(b, 2) && taken_up.count({I(b, 2), I(b, 3)}) == 0U)) {
             out.push_back("9: book " + s(I(b, 0)) + " is not at its author's tower");
         }
     }

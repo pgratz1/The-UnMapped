@@ -48,6 +48,32 @@ inline constexpr std::string_view HISTORY_REPORT_HEADER_V8 = "# worldgen history
 inline constexpr std::string_view HISTORY_REPORT_HEADER_V9 = "# worldgen history v9";
 // P5-07 10 (generator 0.29.0): format v10, the one written.
 inline constexpr std::string_view HISTORY_REPORT_HEADER_V10 = "# worldgen history v10";
+// P5-08 10 (generator 0.30.0): format v11; no longer written from
+// generator 0.31.0.
+inline constexpr std::string_view HISTORY_REPORT_HEADER_V11 = "# worldgen history v11";
+// P5-11 10 (generator 0.31.0): format v12; no longer written from
+// generator 0.32.0.
+inline constexpr std::string_view HISTORY_REPORT_HEADER_V12 = "# worldgen history v12";
+// P5-11a 8.1 (generator 0.32.0): format v13; no longer written from
+// generator 0.33.0.
+inline constexpr std::string_view HISTORY_REPORT_HEADER_V13 = "# worldgen history v13";
+// P5-11b 10.1 (generator 0.33.0): format v14; no longer written from
+// generator 0.34.0.
+inline constexpr std::string_view HISTORY_REPORT_HEADER_V14 = "# worldgen history v14";
+// FA-01 16.1 (generator 0.34.0): format v15; no longer written from
+// generator 0.35.0.
+inline constexpr std::string_view HISTORY_REPORT_HEADER_V15 = "# worldgen history v15";
+// FA-01a 4 (generator 0.35.0): format v16; no longer written from
+// generator 0.36.0.
+inline constexpr std::string_view HISTORY_REPORT_HEADER_V16 = "# worldgen history v16";
+// FA-02 13.1 (generator 0.36.0): format v17; no longer written from
+// generator 0.37.0.
+inline constexpr std::string_view HISTORY_REPORT_HEADER_V17 = "# worldgen history v17";
+// FA-03 13.1 (generator 0.37.0): format v18; no longer written from
+// generator 0.38.0.
+inline constexpr std::string_view HISTORY_REPORT_HEADER_V18 = "# worldgen history v18";
+// FA-03a 4 (generator 0.38.0): format v19, the one written.
+inline constexpr std::string_view HISTORY_REPORT_HEADER_V19 = "# worldgen history v19";
 
 enum class HistoryLevel : std::uint8_t { summary = 1, full = 2 };
 
@@ -108,13 +134,28 @@ using BlockLine = std::vector<Segment>;
                                                   const history::HistoryDigest& digest, std::int64_t figure,
                                                   HistoryLevel level);
 
+// P5-08 11.1: the lines of god `god` (its [pantheon] line, without the two
+// leading spaces) and of following `faction` (FA-02 13.3: its [faiths] line
+// at the full level) for the browser.
+// FatalError "god_block: no god <g>", "cult_block: no cult <k>".
+[[nodiscard]] std::vector<BlockLine> god_block(const history::HistoryView& view, const history::HistoryTables& tables,
+                                               std::int64_t god);
+[[nodiscard]] std::vector<BlockLine> cult_block(const history::HistoryView& view, const history::HistoryTables& tables,
+                                                std::int64_t faction);
+
+// P5-11 11.1: the lines of artifact `artifact` for the browser: its
+// [artifacts] line (without the two leading spaces) and its "  held: ..."
+// line of the full level. FatalError "artifact_block: no artifact <a>".
+[[nodiscard]] std::vector<BlockLine> artifact_block(const history::HistoryView& view,
+                                                    const history::HistoryTables& tables, std::int64_t artifact);
+
 // The report form of a line (before the report's trailing-space rule):
 // literal as is; text escape_history_text(text); entity
 // escape_history_text(name) + " (" + tag + ")", or the tag alone when the
 // name is empty; event "e<id>"; sentence escape_history_text(render_event);
 // tagged tag + " " + escape_history_text(name) (also when the name is empty).
 // The tag is the report's prefix of the type ("ra", "g", "c", "s", "rg",
-// "f", "fa", "m", "si"; "?" otherwise) and the id.
+// "f", "fa", "m", "si", "ar"; "?" otherwise) and the id.
 [[nodiscard]] std::string block_line_report_text(const history::HistoryView& view, const BlockLine& line);
 
 // The display form: the same without escapes and without " (<tag>)". An
@@ -125,8 +166,8 @@ using BlockLine = std::vector<Segment>;
 // one untagged link over the whole text (so B4's transform adds nothing).
 [[nodiscard]] history::LinkedText block_line_display(const history::HistoryView& view, const BlockLine& line);
 
-// The report's tag of an entity: prefix and id ("c3", "rg4"; "?<id>" for a
-// type code outside 1 to 9).
+// The report's tag of an entity: prefix and id ("c3", "rg4", "ar2"; "?<id>"
+// for a type code outside 1 to 10).
 [[nodiscard]] std::string history_entity_tag(std::int64_t type, std::int64_t id);
 
 // --- The digest the report prints with (P4-05 4.3) ---------------------------

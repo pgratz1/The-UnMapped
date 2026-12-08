@@ -490,10 +490,10 @@ TEST_CASE("generate P1-00 10.1: --until none and every thread count give the P0 
     REQUIRE_FALSE(bytes.empty());
     CHECK(dbtest::read_file(dir.file("content.db")) == bytes);
     // The empty world of seed 0 with the content hash of no data, generator
-    // 0.26.0 (schema version 11). The CLI case empty-seed-0 of P0-04 section 9 carries the content
+    // 0.36.0 (schema version 17). The CLI case empty-seed-0 of P0-04 section 9 carries the content
     // hash of the shipped data since the `worldgen` kind was registered
     // (P0-03 amendment 17), so it differs from this value.
-    CHECK(worldgen::sha256_hex(bytes) == "79e63dad2715ae4823d622c7d924d02d920d0e293c36995c6a114cb97b4b26e6");
+    CHECK(worldgen::sha256_hex(bytes) == "08b3276648a64a23b90f1bf44b5b74b00e9912f54eb44ea9659b1e83bcf0dd32");
     // The test pattern at several thread counts: identical bytes.
     worldgen::WorldParams t;
     t.seed = 0;
@@ -506,7 +506,7 @@ TEST_CASE("generate P1-00 10.1: --until none and every thread count give the P0 
     const auto tp = dbtest::read_file(dir.file("tp1.db"));
     CHECK(dbtest::read_file(dir.file("tp2.db")) == tp);
     CHECK(dbtest::read_file(dir.file("tp5.db")) == tp);
-    CHECK(worldgen::sha256_hex(tp) == "8a33ac2a2d8c55a332c4deb02092343e4de066f5fbe591bd511b5aafa6d89078");  // content hash of no data, generator 0.29.0
+    CHECK(worldgen::sha256_hex(tp) == "da8edd4acdb10367cb26bf91ca7e2668bccbb34abab75539caa115f4703a7948");  // content hash of no data, generator 0.36.0
 }
 
 TEST_CASE("generate: an unusable stage limit, or a content hash that does not match, is fatal and leaves nothing") {

@@ -317,7 +317,10 @@ inline std::vector<std::string> violations(const World& w, const Geo& g, const D
             cited = cited || (r.kind(c) == "war_declared" && r.year(c) == r.year(b) && r.one(c, "attacker") == bx &&
                               r.one(c, "defender") == by);
         }
-        if (!cited) out.push_back("7: alliance_betrayed e" + s(b) + " cites no declaration of its pair that year");
+        // P5-11b 4.2 deed 3: a dark deed's betrayal (motive 4) answers no declaration
+        if (!cited && r.value(b, "motive") != 4) {
+            out.push_back("7: alliance_betrayed e" + s(b) + " cites no declaration of its pair that year");
+        }
     }
     // 3
     for (const std::int64_t e : r.of("alliance_formed")) {
@@ -374,7 +377,10 @@ inline std::vector<std::string> violations(const World& w, const Geo& g, const D
         for (const auto& [z, en] : need) {
             bool ok = false;
             for (const Row* row : r.rows("war")) {
-                ok = ok || (at(*row, 1) == z && at(*row, 3) == en && r.kind(at(*row, 7)) == "ally_joined_war" &&
+                // FA-01 4.2, 4.3: a vassal (123) or a protecting overlord (128) fights as a joined ally
+                const std::string jk = r.kind(at(*row, 7));
+                ok = ok || (at(*row, 1) == z && at(*row, 3) == en &&
+                            (jk == "ally_joined_war" || jk == "vassal_joined_war" || jk == "overlord_defended") &&
                             Rows::open_at_event(*row, b));
             }
             if (!ok) out.push_back("5: allied_battle e" + s(b) + ": c" + s(z) + " has no open joined row");
@@ -502,7 +508,15 @@ inline std::vector<std::string> violations(const World& w, const Geo& g, const D
         const Row* cen = r.census_at(st, y0);
         if (lost_same_year && r.census_at(st, y0 - 1) != nullptr) cen = r.census_at(st, y0 - 1);
         const bool held = r.holder_at(R, y0) == c || (lost_same_year && r.holder_at(R, y0 - 1) == c);
-        if ((cen != nullptr && at(*cen, 2) != c) || !held) {
+        // P5-08 (integration part 3b): a region (and its colony) won and lost within the opening year leaves no row of
+        // the founder at all: the mine's ending event is then the very event that gave the region to its taker
+        bool lost_to_row = false;
+        if (lost_same_year) {
+            for (const Row& rc : w.rows.t.region_control) {
+                lost_to_row = lost_to_row || (at(rc, 0) == R && at(rc, 1) == y0 && at(rc, 4) == at(m, 12) && at(rc, 3) != c);
+            }
+        }
+        if (!lost_to_row && ((cen != nullptr && at(*cen, 2) != c) || !held)) {
             out.push_back("13: mine si" + s(id) + ": town or region not its founder's at " + s(y0));
         }
         if (g.ore.count(R) == 0U || g.ore.at(R) < d.ore_min) out.push_back("13: mine si" + s(id) + ": no ore");

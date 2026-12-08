@@ -77,7 +77,8 @@ inline constexpr std::string_view DDL_CULTURE =
     "CREATE TABLE culture (id INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, name TEXT NOT NULL, race INT"
     "EGER NOT NULL) STRICT";
 inline constexpr std::string_view DDL_GOD =
-    "CREATE TABLE god (id INTEGER PRIMARY KEY, name TEXT NOT NULL, camp INTEGER NOT NULL) STRICT";
+    "CREATE TABLE god (id INTEGER PRIMARY KEY, name TEXT NOT NULL, camp INTEGER NOT NULL, domain INTEGER NOT NULL, "
+    "title TEXT NOT NULL, race INTEGER NOT NULL) STRICT";
 inline constexpr std::string_view DDL_AGE =
     "CREATE TABLE age (id INTEGER PRIMARY KEY, race INTEGER NOT NULL, start_year INTEGER NOT NULL, end_ye"
     "ar INTEGER NOT NULL, name TEXT NOT NULL) STRICT";
@@ -174,6 +175,31 @@ inline constexpr std::string_view DDL_FIGURE =
 inline constexpr std::string_view DDL_BOOK =
     "CREATE TABLE book (id INTEGER PRIMARY KEY, title TEXT NOT NULL, author INTEGER NOT NULL, site INTEGER NOT NULL, "
     "year INTEGER NOT NULL, event INTEGER NOT NULL) STRICT";
+// The table of P5-08 9 (schema 14), byte for byte.
+inline constexpr std::string_view DDL_FACTION =
+    "CREATE TABLE faction (id INTEGER PRIMARY KEY, name TEXT NOT NULL, kind INTEGER NOT NULL, civ INTEGER NOT NULL, "
+    "god INTEGER NOT NULL, founder INTEGER NOT NULL, seat INTEGER NOT NULL, founded_year INTEGER NOT NULL, "
+    "founding_event INTEGER NOT NULL, ended_year INTEGER, ending_event INTEGER NOT NULL, ending INTEGER NOT NULL, "
+    "status INTEGER NOT NULL, subkind INTEGER NOT NULL) STRICT";   // schema 18 (FA-03 12.1): subkind
+// The three tables of P5-11 9 (schema 15), byte for byte (spec text).
+inline constexpr std::string_view DDL_ARTIFACT_KIND =
+    "CREATE TABLE artifact_kind (id INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, title TEXT NOT NULL, noun TEXT NOT "
+    "NULL, class INTEGER NOT NULL, battle_permille INTEGER NOT NULL, hunt_permille INTEGER NOT NULL, claim_permille "
+    "INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_ARTIFACT =
+    "CREATE TABLE artifact (id INTEGER PRIMARY KEY, name TEXT NOT NULL, kind INTEGER NOT NULL, civ INTEGER NOT NULL, "
+    "maker_kind INTEGER NOT NULL, maker INTEGER NOT NULL, god INTEGER NOT NULL, maker_civ INTEGER NOT NULL, maker_site "
+    "INTEGER NOT NULL, made_year INTEGER NOT NULL, made_event INTEGER NOT NULL, occasion_event INTEGER NOT NULL, deep "
+    "INTEGER NOT NULL, status INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_ARTIFACT_HOLDING =
+    "CREATE TABLE artifact_holding (artifact INTEGER NOT NULL, seq INTEGER NOT NULL, from_year INTEGER NOT NULL, "
+    "to_year INTEGER, state INTEGER NOT NULL, holder_type INTEGER NOT NULL, holder INTEGER NOT NULL, region INTEGER "
+    "NOT NULL, settlement INTEGER NOT NULL, site INTEGER NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, event "
+    "INTEGER NOT NULL, until_event INTEGER NOT NULL, PRIMARY KEY (artifact, seq)) STRICT, WITHOUT ROWID";
+// The table of FA-03 12.1 (schema 18), byte for byte (spec text).
+inline constexpr std::string_view DDL_GUILD_KIND =
+    "CREATE TABLE guild_kind (id INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, title TEXT NOT NULL, noun TEXT NOT "
+    "NULL, side INTEGER NOT NULL, hidden INTEGER NOT NULL, min_kind INTEGER NOT NULL, work TEXT NOT NULL) STRICT";
 inline constexpr std::string_view EMPTY_CONTENT_HASH =
     "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
@@ -287,7 +313,7 @@ inline MetaRows meta_rows(std::uint64_t seed, std::string_view phrase = {}, std:
     return {
         {"content_hash", std::string(EMPTY_CONTENT_HASH)},
         {"format", "the-unmapped-world"},
-        {"generator_version", "0.29.0"},
+        {"generator_version", "0.38.0"},
         {"history_end_year", "6000"},
         {"param.civs_per_race", "auto"},
         {"param.divine_activity", "normal"},
@@ -298,7 +324,7 @@ inline MetaRows meta_rows(std::uint64_t seed, std::string_view phrase = {}, std:
         {"param.map_size", std::string(map_size)},
         {"param.monster_pressure", "normal"},
         {"param.races", "elf,goblin,dwarf,faerie,human,orc"},
-        {"schema_version", "13"},   // P5-03 16.1; P5-04 9.2
+        {"schema_version", "18"},   // P5-03 16.1; P5-04 9.2; FA-02 12.1; FA-03 12.1
         {"seed", std::to_string(seed)},
         {"seed_phrase", std::string(phrase)},
         {"stages", std::string(stages)},
@@ -382,7 +408,7 @@ inline worldgen::Sha256Digest empty_region_biome_table_hash() { return empty_tab
 inline worldgen::Sha256Digest empty_race_table_hash() { return empty_table_hash(12); }
 inline worldgen::Sha256Digest empty_race_biome_table_hash() { return empty_table_hash(3); }
 inline worldgen::Sha256Digest empty_culture_table_hash() { return empty_table_hash(4); }
-inline worldgen::Sha256Digest empty_god_table_hash() { return empty_table_hash(3); }
+inline worldgen::Sha256Digest empty_god_table_hash() { return empty_table_hash(6); }   // schema 14: domain, title, race
 inline worldgen::Sha256Digest empty_age_table_hash() { return empty_table_hash(5); }
 // The thirteen history tables with no rows (schema 7), by column count.
 inline worldgen::Sha256Digest empty_event_kind_table_hash() { return empty_table_hash(7); }
@@ -412,6 +438,12 @@ inline worldgen::Sha256Digest empty_settlement_race_table_hash() { return empty_
 // the two tables of P5-06 (schema 12) with no rows.
 inline worldgen::Sha256Digest empty_figure_table_hash() { return empty_table_hash(19); }
 inline worldgen::Sha256Digest empty_book_table_hash() { return empty_table_hash(6); }
+inline worldgen::Sha256Digest empty_faction_table_hash() { return empty_table_hash(14); }   // schema 18 (14 at schema 14: 13 columns)
+inline worldgen::Sha256Digest empty_guild_kind_table_hash() { return empty_table_hash(8); }   // FA-03 12.1
+// the three tables of P5-11 9 (schema 15) with no rows.
+inline worldgen::Sha256Digest empty_artifact_kind_table_hash() { return empty_table_hash(8); }
+inline worldgen::Sha256Digest empty_artifact_table_hash() { return empty_table_hash(14); }
+inline worldgen::Sha256Digest empty_artifact_holding_table_hash() { return empty_table_hash(14); }
 
 // schema of every world at schema version 8 (the name is the P0 one):
 // sqlite_schema rows ordered by type, then name: the automatic indexes of
@@ -431,14 +463,19 @@ inline worldgen::Sha256Digest p0_schema_hash() {
         e.col_text(name);
         e.col_text(ddl);
     };
+    index("sqlite_autoindex_artifact_kind_1", "artifact_kind");   // P5-11 9
     index("sqlite_autoindex_beast_1", "beast");                 // P5-02 11.1
     index("sqlite_autoindex_biome_1", "biome");
     index("sqlite_autoindex_culture_1", "culture");
     index("sqlite_autoindex_event_kind_1", "event_kind");
+    index("sqlite_autoindex_guild_kind_1", "guild_kind");   // FA-03 12.1
     index("sqlite_autoindex_layer_1", "layer");
     index("sqlite_autoindex_monster_kind_1", "monster_kind");   // P5-02 11.1
     index("sqlite_autoindex_race_1", "race");
     table("age", DDL_AGE);
+    table("artifact", DDL_ARTIFACT);   // P5-11 9
+    table("artifact_holding", DDL_ARTIFACT_HOLDING);
+    table("artifact_kind", DDL_ARTIFACT_KIND);
     table("beast", DDL_BEAST);
     table("beast_population", DDL_BEAST_POPULATION);
     table("biome", DDL_BIOME);
@@ -453,8 +490,10 @@ inline worldgen::Sha256Digest p0_schema_hash() {
     table("event_kind_value", DDL_EVENT_KIND_VALUE);
     table("event_participant", DDL_EVENT_PARTICIPANT);
     table("event_value", DDL_EVENT_VALUE);
+    table("faction", DDL_FACTION);   // P5-08 9
     table("figure", DDL_FIGURE);   // P5-06 9.1
     table("god", DDL_GOD);
+    table("guild_kind", DDL_GUILD_KIND);   // FA-03 12.1
     table("layer", DDL_LAYER);
     table("meta", DDL_META);
     table("monster", DDL_MONSTER);
@@ -483,6 +522,9 @@ inline std::vector<std::pair<std::string, worldgen::Sha256Digest>> empty_world_t
     const worldgen::Sha256Digest& layer, const worldgen::Sha256Digest& meta) {
     return {
         {"age", empty_age_table_hash()},
+        {"artifact", empty_artifact_table_hash()},   // P5-11 9
+        {"artifact_holding", empty_artifact_holding_table_hash()},
+        {"artifact_kind", empty_artifact_kind_table_hash()},
         {"beast", empty_beast_table_hash()},                        // P5-02 11.1
         {"beast_population", empty_beast_population_table_hash()},
         {"biome", empty_biome_table_hash()},
@@ -497,8 +539,10 @@ inline std::vector<std::pair<std::string, worldgen::Sha256Digest>> empty_world_t
         {"event_kind_value", empty_event_kind_value_table_hash()},
         {"event_participant", empty_event_participant_table_hash()},
         {"event_value", empty_event_value_table_hash()},
+        {"faction", empty_faction_table_hash()},   // P5-08 9
         {"figure", empty_figure_table_hash()},   // P5-06 9.1
         {"god", empty_god_table_hash()},
+        {"guild_kind", empty_guild_kind_table_hash()},   // FA-03 12.1
         {"layer", layer},
         {"meta", meta},
         {"monster", empty_monster_table_hash()},
@@ -554,7 +598,7 @@ inline constexpr std::string_view REPORT_SEED_0 =
     "[meta]\n"
     "content_hash = e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n"
     "format = the-unmapped-world\n"
-    "generator_version = 0.29.0\n"
+    "generator_version = 0.38.0\n"
     "history_end_year = 6000\n"
     "param.civs_per_race = auto\n"
     "param.divine_activity = normal\n"
@@ -565,12 +609,13 @@ inline constexpr std::string_view REPORT_SEED_0 =
     "param.map_size = 1024\n"
     "param.monster_pressure = normal\n"
     "param.races = elf,goblin,dwarf,faerie,human,orc\n"
-    "schema_version = 13\n"
+    "schema_version = 18\n"
     "seed = 0\n"
     "seed_phrase =\n"
     "stages =\n"
     "[tables]\n"
     "age = 0\n"
+    "artifact = 0\nartifact_holding = 0\nartifact_kind = 0\n"
     "beast = 0\n"
     "beast_population = 0\n"
     "biome = 0\nbook = 0\n"
@@ -583,8 +628,9 @@ inline constexpr std::string_view REPORT_SEED_0 =
     "event_kind_role = 0\n"
     "event_kind_value = 0\n"
     "event_participant = 0\n"
-    "event_value = 0\nfigure = 0\n"
+    "event_value = 0\nfaction = 0\nfigure = 0\n"
     "god = 0\n"
+    "guild_kind = 0\n"
     "layer = 0\n"
     "meta = 17\n"
     "monster = 0\n"

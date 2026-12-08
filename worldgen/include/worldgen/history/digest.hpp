@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <limits>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -65,8 +66,23 @@ inline constexpr std::size_t SUMMARY_MONSTER_ENDED_LINES = 2;
 inline constexpr std::size_t SUMMARY_MIXED_MAX = 3;
 // P5-04 10.2: the alliance lines of [alliances] at summary.
 inline constexpr std::int64_t SUMMARY_ALLIANCES_MAX = 10;
+// FA-01 16.1: the bond lines of [vassalage] at summary.
+inline constexpr std::int64_t SUMMARY_VASSALS_MAX = 8;
+// FA-01a 4.1: at most this many vassal events pinned to the summary floor.
+inline constexpr std::size_t SUMMARY_VASSAL_PINNED = 6;
+// FA-03a 4.2: at most this many guild events pinned to the summary floor.
+inline constexpr std::size_t SUMMARY_GUILD_PINNED = 12;
+// FA-01 10 F7 (b): a battle that cites a bearer_corrupted is a summary
+// candidate ranked at max(its salience, this).
+inline constexpr std::int64_t SUMMARY_BUTCHER_SALIENCE = 55;
 // P5-06 10.2 (format v8): the figures of note listed in [figures] at summary.
 inline constexpr std::size_t SUMMARY_FIGURES_MAX = 6;
+// P5-08 10 items 2, 3 (format v11): the gods listed at summary; FA-02 3
+// (format v17): the followings listed in [faiths] at summary.
+inline constexpr std::size_t SUMMARY_GODS_MAX = 8;
+inline constexpr std::size_t SUMMARY_FAITHS_MAX = 6;
+// P5-11 10 item 2 (format v12): the artifacts listed in [artifacts] at summary.
+inline constexpr std::size_t SUMMARY_ARTIFACTS_MAX = 8;
 // P5-06 25.2: a calamity is major when it ended a settlement or took at
 // least this share (per mille) of its realm's people; at most this many
 // major calamities are in the summary set always.
@@ -131,6 +147,14 @@ struct HistoryTables {
     // Schema 12 (P5-06 9.1, 9.3): tables figure and book.
     std::vector<db::FigureRow> figures;
     std::vector<db::BookRow> books;
+    // Schema 14 (P5-08 9): table faction.
+    std::vector<db::FactionRow> factions;
+    // Schema 15 (P5-11 9): tables artifact_kind, artifact, artifact_holding.
+    std::vector<db::ArtifactKindRow> artifact_kinds;
+    std::vector<db::ArtifactRow> artifacts;
+    std::vector<db::ArtifactHoldingRow> artifact_holdings;
+    // Schema 18 (FA-03 12.1): table guild_kind.
+    std::vector<db::GuildKindRow> guild_kinds;
     std::int64_t event_rows = 0;
     std::int64_t cause_rows = 0;
 };
@@ -268,7 +292,34 @@ struct HistoryDigest {
     std::vector<std::int64_t> summary_major;
     // P5-06 10.2: per figure (index id - 1) its renown and deeds.
     std::vector<FigureDigest> figures;
+    // FA-01 16.1: the text statistic blights_by_strength, "<s1>/<s2>/<s3>"
+    // (empty when the catalogue has no blight kind).
+    std::string blights_by_strength;
+    // FA-01a 4.5: the text statistics rebellion_motives and refusal_motives
+    // ("<m0>/<m1>/..."), and |P| of 4.1 (vassal_summary_pinned).
+    std::string rebellion_motives, refusal_motives;
+    std::int64_t vassal_summary_pinned = 0;
+    // FA-02 13.1 item 8: the faith statistics, printed after
+    // vassal_summary_pinned in this order (full only).
+    std::vector<std::pair<std::string, std::int64_t>> faith_stats;
+    // FA-03 13.1 item 7: the guild statistics, printed after refuges_at_end
+    // in this order (full only); some are texts ("<a>/<b>/...").
+    std::vector<std::pair<std::string, std::string>> guild_stats;
+    // FA-03a 4.2: |P_G|, the pinned guild events (guild_summary_pinned).
+    std::int64_t guild_summary_pinned = 0;
 };
+
+// FA-01 16.1: the rebellions (events vassal_rebelled) and how their wars
+// ended: won (the rebel won its peace or war_won, or the overlord ended),
+// truce, lost (the overlord won, the rebel ended, or the war ended
+// otherwise) and open at E. The war of a rebellion is the war_declared
+// citing the claim that cites it; its war row (rebel, overlord) closes it.
+struct RebellionOutcomes {
+    std::int64_t rebellions = 0, won = 0, truce = 0, lost = 0, open = 0;
+    // FA-01a 4.3: the vassal_rebelled events counted lost, ascending.
+    std::vector<std::int64_t> lost_events;
+};
+[[nodiscard]] RebellionOutcomes rebellion_outcomes(const HistoryView& view, std::span<const db::RelationRow> relations);
 
 // P5-03 17.2: a mixed standing settlement at E with its shares in force at
 // E - 1 (the last row per race, share > 0), by share descending, then race.
@@ -330,6 +381,17 @@ void choose_summary_set(HistoryDigest& digest, std::int64_t budget);
 // The word of a phase kind (P3-07 report, P4-03 9.5): 1 "opening", 2 "quiet",
 // 3 "flare_up", 4 "final"; anything else empty.
 [[nodiscard]] std::string_view phase_kind_word(std::int64_t kind) noexcept;
+// P5-11b 10.3: the word of dark deed d (1 war, 2 claim, 3 betrayal, 4
+// expulsion, 5 suppression, 6 exile, 7 tyranny), "?" otherwise.
+[[nodiscard]] std::string_view dark_deed_word(std::int64_t deed) noexcept;
+// P5-11b 11 item 1: the deed value of the event 117 `corruption` (0 none or
+// not a 117), and its deed event: the first event after it that cites it,
+// of the deed's kind (1 war_declared, 2 claim or claim_settlements, 3
+// alliance_betrayed of motive 4, 4 people_expelled turned 1, 5
+// cult_suppressed, 6 exiled with driven not 0, 7 tyranny) and naming its
+// civilization in the kind's first civilization role; 0 none.
+[[nodiscard]] std::int64_t corruption_deed(const HistoryView& view, std::int64_t corruption);
+[[nodiscard]] std::int64_t deed_event_of(const HistoryView& view, std::int64_t corruption);
 
 // The words of a settlement kind and status (P3-07 report, P4-04 4): kind 1
 // "hamlet" .. 5 "fortress"; status 1 "thriving", 2 "declining", 3 "ruined",

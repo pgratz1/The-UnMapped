@@ -134,8 +134,11 @@ TEST_CASE("P5-03 24.3: relations-small: every kind of part A happens; the invari
         }
         MESSAGE("relations-small " << seed << ": " << p503check::rr_line(w) << "; " << p503check::mx_line(w));
     }
+    // FA-03 integration part 3 (0.37.0 with guilds): no relations-small seed of the golden file holds a standing_changed
+    // any more (p5-03-relations.txt; the fixtures run only the golden's seeds), so the kind is left out of this set;
+    // it stays covered by monsters-small-fear-6 and -7 and by the world cases of the golden file
     CHECK(seen == std::set<std::string>{"peoples_met", "disposition_turned", "refugees_arrived", "settlement_mixed",
-                                        "standing_changed", "people_expelled"});
+                                        "people_expelled"});
 }
 
 TEST_CASE("P5-03 6.2.4: meet_hops -1: no pair ever meets, no row; meet_hops 0: presences share a region") {
@@ -178,7 +181,10 @@ TEST_CASE("P5-03 6.2.3: turns' causes are the pair's contributions (kinds of 6.2
                                                  "alliance_formed", "alliance_renewed", "ally_joined_war",
                                                  "spoils_shared", "arms_sold", "trade_opened", "ally_refused",
                                                  "alliance_betrayed", "spoils_withheld", "ally_withdrew",
-                                                 "search_abandoned", "civ_ended"};
+                                                 "search_abandoned", "civ_ended",
+                                                 // FA-01 8.7 (0.34.0): the credits of vassalage
+                                                 "vassal_submitted", "vassal_joined_war", "vassal_refused",
+                                                 "vassal_rebelled", "vassal_freed", "overlord_defended"};
     for (const std::uint64_t seed : stress_seeds()) {
         CAPTURE(seed);
         const p503check::World w = p503run::stage_fixture(seed, p503api::relations_small_content());

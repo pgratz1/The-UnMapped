@@ -47,6 +47,7 @@ Never regenerate the golden file to make a C++ test pass.
 
 import hashlib
 import os
+import re
 import sqlite3
 import sys
 import tomllib
@@ -119,6 +120,7 @@ B11 4.6 event_place: an event with settlement s != 0 is placed at s's (x, y); el
 """
 
 RACE, GOD, CIV, SETTLEMENT, REGION, FIGURE, FACTION, MONSTER, SITE = 1, 2, 3, 4, 5, 6, 7, 8, 9
+ARTIFACT = 10   # P5-11 entity type 10
 
 # 4.4
 GROUP_WORDS = ("realms", "settlements", "war", "calamity", "other", "monsters", "peoples")
@@ -162,12 +164,74 @@ GROUP_KEYS_029 = dict(GROUP_KEYS_027)
 GROUP_KEYS_029.update({1: GROUP_KEYS_027[1] + ("delving_deepened", "warren_delved"),
                        5: GROUP_KEYS_027[5] + ("deep_woken", "deep_sealed", "hold_lost", "warren_sealed"),
                        7: GROUP_KEYS_027[7] + ("ally_aided_hold",)})   # r2: 97 alliances, 98 settlements, 99 monsters
+# P5-08 11.1 (generator 0.30.0): kinds 100 to 108 in the new tenth group `gods` = 9; 109 and 110 in `figures`;
+# ALL_GROUPS 0x3FF
+GROUP_KEYS_030 = dict(GROUP_KEYS_029)
+GROUP_KEYS_030.update({8: GROUP_KEYS_029[8] + ("tower_taken_up", "tower_abandoned"),
+                       9: ("divine_bless", "divine_curse", "divine_champion", "divine_monster", "divine_mark",
+                           "cult_founded", "cult_spread", "cult_adopted", "cult_suppressed")})
+# P5-11 11.1 (generator 0.31.0): kinds 111 to 116 in the eleventh group `artifacts` = 10; ALL_GROUPS 0x7FF
+GROUP_KEYS_031 = dict(GROUP_KEYS_030)
+GROUP_KEYS_031.update({10: ("artifact_made", "artifact_taken", "artifact_lost", "artifact_hoarded",
+                            "artifact_recovered", "artifact_buried", "artifact_corrupted",
+                            "bearer_corrupted")})   # (r2) 117, (r3) 118
+# P5-11a 10.1 (generator 0.32.0): kind 119 in the group `artifacts`; ALL_GROUPS unchanged
+GROUP_KEYS_032 = dict(GROUP_KEYS_031)
+GROUP_KEYS_032[10] = GROUP_KEYS_031[10] + ("artifact_cast_out",)
+# P5-11b 6.1 (generator 0.33.0): kind 120 in the group `artifacts` beside 119; ALL_GROUPS unchanged
+GROUP_KEYS_033 = dict(GROUP_KEYS_032)
+GROUP_KEYS_033[10] = GROUP_KEYS_032[10] + ("tyranny",)
+# FA-01 14.1 (0.34.0): 121 to 124, 126 and 128 in `alliances` (7), 125 in `war` (2), 127 in `realms` (0); no new
+# group, ALL_GROUPS unchanged
+GROUP_KEYS_034 = dict(GROUP_KEYS_033)
+GROUP_KEYS_034.update({7: GROUP_KEYS_033[7] + ("vassal_submitted", "vassal_tribute", "vassal_joined_war",
+                                               "vassal_refused", "vassal_freed", "overlord_defended"),
+                       2: GROUP_KEYS_033[2] + ("vassal_rebelled",), 0: GROUP_KEYS_033[0] + ("vassal_absorbed",)})
+# FA-02 13.3 (0.36.0): 129 to 131 in `gods` (9) beside 100 to 108; no new group, ALL_GROUPS unchanged
+GROUP_KEYS_036 = dict(GROUP_KEYS_034)
+GROUP_KEYS_036[9] = GROUP_KEYS_034[9] + ("cult_hidden", "faith_changed", "cult_uncovered")
+# FA-03 11.1, 13.3 (0.37.0): the twelfth group `factions` = 11 for kinds 132 to 135; ALL_GROUPS 0xFFF
+GROUP_KEYS_037 = dict(GROUP_KEYS_036)
+GROUP_KEYS_037[11] = ("guild_founded", "chapter_opened", "guild_driven_out", "guild_house_moved")
 GROUP_VERSION = "0.27.0"
 
 
 def use_groups(v):
     global GROUP_KEYS, GROUP_OF, ALL_GROUPS, GROUP_VERSION, GROUP_WORDS
     GROUP_VERSION = v
+    if v == "0.37.0":
+        GROUP_KEYS = GROUP_KEYS_037
+        GROUP_WORDS = ("realms", "settlements", "war", "calamity", "other", "monsters", "peoples", "alliances",
+                       "figures", "gods", "artifacts", "factions")
+        GROUP_OF = {k: g for g, ks in GROUP_KEYS.items() for k in ks}
+        ALL_GROUPS = 0xFFF
+        assert sum(len(x) for x in GROUP_KEYS.values()) == 135 and len(GROUP_OF) == 135
+        return
+    if v in ("0.32.0", "0.33.0", "0.34.0", "0.36.0"):
+        GROUP_KEYS = GROUP_KEYS_036 if v == "0.36.0" else GROUP_KEYS_034 if v == "0.34.0" else GROUP_KEYS_033 if v == "0.33.0" else GROUP_KEYS_032
+        GROUP_WORDS = ("realms", "settlements", "war", "calamity", "other", "monsters", "peoples", "alliances",
+                       "figures", "gods", "artifacts")
+        GROUP_OF = {k: g for g, ks in GROUP_KEYS.items() for k in ks}
+        ALL_GROUPS = 0x7FF
+        n = {"0.36.0": 131, "0.34.0": 128, "0.33.0": 120}.get(v, 119)
+        assert sum(len(x) for x in GROUP_KEYS.values()) == n and len(GROUP_OF) == n
+        return
+    if v == "0.31.0":
+        GROUP_KEYS = GROUP_KEYS_031
+        GROUP_WORDS = ("realms", "settlements", "war", "calamity", "other", "monsters", "peoples", "alliances",
+                       "figures", "gods", "artifacts")
+        GROUP_OF = {k: g for g, ks in GROUP_KEYS.items() for k in ks}
+        ALL_GROUPS = 0x7FF
+        assert sum(len(x) for x in GROUP_KEYS.values()) == 118 and len(GROUP_OF) == 118
+        return
+    if v == "0.30.0":
+        GROUP_KEYS = GROUP_KEYS_030
+        GROUP_WORDS = ("realms", "settlements", "war", "calamity", "other", "monsters", "peoples", "alliances",
+                       "figures", "gods")
+        GROUP_OF = {k: g for g, ks in GROUP_KEYS.items() for k in ks}
+        ALL_GROUPS = 0x3FF
+        assert sum(len(x) for x in GROUP_KEYS.values()) == 110 and len(GROUP_OF) == 110
+        return
     if v == "0.29.0":
         GROUP_KEYS = GROUP_KEYS_029
         GROUP_WORDS = ("realms", "settlements", "war", "calamity", "other", "monsters", "peoples", "alliances",
@@ -236,9 +300,49 @@ def ent(t, i):
 def evs(i):
     return ("ev", None, 0, i)
 
+TAG_TYPES = {"fa": 7, "si": 9, "g": 2, "f": 6, "m": 8, "c": 3, "s": 4}
+TAGGED_RE = re.compile(r"(?:(?<= )|^)(fa|si|g|f|m|c|s)(\d+) (.+?)(?= e\d+(?!\d)| in si\d+ | since \d+ )|(?<= )e(\d+)(?!\d)")
+
+
+def tagged_line(t_):
+    """P5-08: a realm line of the report's text as segments (lit, tagged entity, event reference)."""
+    segs, at = [], 0
+    for m in TAGGED_RE.finditer(t_):
+        if m.start() > at:
+            segs.append(lit(t_[at:m.start()]))
+        if m.group(4) is not None:
+            segs.append(evs(int(m.group(4))))
+        else:
+            segs.append(("tg", "%s%s %s" % (m.group(1), m.group(2), m.group(3)), TAG_TYPES[m.group(1)], int(m.group(2))))
+        at = m.end()
+    if at < len(t_):
+        segs.append(lit(t_[at:]))
+    return segs
+
 
 def sen(i):
     return ("sen", None, 0, i)
+
+
+# P5-11a 8.5: a collapsed repeat `ar<id> <name> x<n> e<first> to e<last>` ends the name before ` x<n>`
+ARTIFACT_RE = re.compile(r"ar(\d+) (.*?)(?=(?: x\d+)?(?: e\d+)?(?: to e\d+)?(?:, |; | and \d+ more|$))|(?<= )e(\d+)(?!\d)")
+
+
+def artifacts_line_segments(t_):
+    """P5-11 10 item 3: the realm line `  artifacts: ...` as segments: each `ar<id> <name>` a tagged segment (type
+    10), each `e<id>` an event segment, the rest literal (the C++ realm_artifacts_line)."""
+    segs, at = [], 0
+    for m in ARTIFACT_RE.finditer(t_):
+        if m.start() > at:
+            segs.append(lit(t_[at:m.start()]))
+        if m.group(3) is not None:
+            segs.append(evs(int(m.group(3))))
+        else:
+            segs.append(("tg", "ar%s %s" % (m.group(1), m.group(2)), ARTIFACT, int(m.group(1))))
+        at = m.end()
+    if at < len(t_):
+        segs.append(lit(t_[at:]))
+    return segs
 
 
 class Browser:
@@ -339,8 +443,10 @@ class Browser:
 
     # --- 4.5 select ---------------------------------------------------------------------------------------
 
-    def select(self, civ=0, settlement=0, region=0, from_year=-1, to_year=-1, groups=ALL_GROUPS,
+    def select(self, civ=0, settlement=0, region=0, from_year=-1, to_year=-1, groups=None,
                summary_only=True):
+        if groups is None:   # read at the call: use_groups() rebinds ALL_GROUPS after import (0.30.0: 0x3FF)
+            groups = ALL_GROUPS
         for t, i, have in ((CIV, civ, self.civ_ids), (SETTLEMENT, settlement, self.settlement_ids),
                            (REGION, region, self.region_ids)):
             if i and i not in have:
@@ -393,6 +499,14 @@ class Browser:
             dn = figure_display(f)
             if fq in fold(dn):
                 out.append((FIGURE, f[0], dn))
+        if prr.V12:   # P5-11 11.1: artifacts by id (name) after the figures
+            for a in sorted(w.t.get("artifact", ())):
+                if fq in fold(a[1]):
+                    out.append((ARTIFACT, a[0], a[1]))
+        if prr.V18:   # FA-03 13.3 (r2, F-I15): guilds (factions of kind 2) by name after the artifacts, ascending id
+            for k in sorted(w.t.get("faction", ())):
+                if k[2] == 2 and fq in fold(k[1]):
+                    out.append((7, k[0], k[1]))
         return out[:limit]
 
     # --- 4.2 block lines ----------------------------------------------------------------------------------
@@ -522,6 +636,33 @@ class Browser:
                     o.append(segs)
                 else:
                     o.append([lit(t_)])
+        if prr.V15:   # FA-01 16.1, 16.3: the overlord and vassals lines after the allies lines
+            o += self.vassal_lines(cid, level)
+        if prr.V18:   # FA-03 13.1 item 3, 13.3: `guilds:` after `vassals:`, each guild a tagged segment
+            ln = prr.f03().realm_guilds_line(prr.f03_rows(w), cid)
+            if ln is not None:
+                segs = [lit("  guilds: ")]
+                for k_, part in enumerate(ln[len("  guilds: "):].split(", fa")):
+                    part = part if k_ == 0 else "fa" + part
+                    gid = int(part[2:part.index(" ")])
+                    if k_:
+                        segs.append(lit(", "))
+                    head, cnt = part.rsplit(" ", 1)
+                    if prr.V19:   # FA-03a 4.4: `fa<id> <name> (<title>) <k>`; the tag covers the name only
+                        head, title = head.rsplit(" (", 1)
+                        segs += [("tg", head, FACTION, gid), lit(" ("), txt(title[:-1]), lit(") " + cnt)]
+                    else:
+                        segs += [("tg", head, FACTION, gid), lit(" " + cnt)]
+                o.append(segs)
+        if prr.V11 and (level == "full" or len(w.t["civilization"]) <= prr.SUMMARY_LINES_CIVS):
+            # P5-08 10 item 4 and 12.1 item 2: the gods, faith and deep lines, after the allies and before the rulers;
+            # the entities named in them are tagged segments (links), the event ids event segments
+            for t_ in prr.p508().realm_lines(w.t, cid, v17=prr.V17) + prr.deep_line(w, cid):
+                o.append(tagged_line(t_))
+            if prr.V12:   # P5-11 10 item 3: after the deep line
+                ln = (prr.p511a() if prr.V13 else prr.p511()).realm_line(prr.artifact_rows(w), cid)
+                if ln is not None:
+                    o.append(artifacts_line_segments(ln))
         if prr.V8 and (level == "full" or len(w.t["civilization"]) <= prr.SUMMARY_LINES_CIVS):
             # P5-06 10.3: the rulers lines (as the C++ BlockLines: the figure references are entity segments)
             rulers = sorted((x for x in w.t["figure"] if x[3] == 1 and x[6] == cid), key=lambda x: x[15])
@@ -590,11 +731,47 @@ class Browser:
             return self.tag(t, i) if n is None or n == "" else "%s (%s)" % (n, self.tag(t, i))
         if k == "ev":
             return "e%d" % i
+        if k == "ent0":   # FA-01 L-V4
+            return self.tag(t, i)
         return self.w.sentence(i)
 
     def line_report(self, line):
         """block_line_report_text before the report's escapes (the report escapes the whole line with finish)."""
         return "".join(self.seg_report(s) for s in line)
+
+    def vassal_lines(self, cid, level):
+        """FA-01 16.1, 16.3 (L-V4): the report's `overlord:` and `vassals:` lines as segments: each `c<id> <name>`
+        a tagged segment, the ids at the end entity segments without a name (they print the tag)."""
+        w = self.w
+        out = []
+        for t_ in prr.fa_civ_lines(w, cid, level):
+            if t_.startswith("  overlord: c") or t_.startswith("    c"):
+                pre = "  overlord: " if t_.startswith("  overlord: ") else "    "
+                z = int(t_[len(pre) + 1:t_.index(" ", len(pre))])
+                tag = "c%d %s" % (z, w.civ[z][1])
+                assert t_[len(pre):].startswith(tag), t_
+                out.append([lit(pre), ("tg", tag, CIV, z), lit(t_[len(pre) + len(tag):])])
+            elif t_.startswith("  vassals: ") and "; at the end: " in t_ and prr.V16:
+                # FA-01a 4.4 (revises L-V4): each vassal at the end a tagged segment "c<id> <name>", as allies:
+                head = t_.split("; at the end: ", 1)[0]
+                segs = [lit(head)]
+                r = prr.fa_rows(w)
+                now = sorted(q[1] for q in r.vassal_rows() if q[3] == cid and q[6] is None)
+                for k_, z in enumerate(now):
+                    segs.append(lit("; at the end: " if k_ == 0 else ", "))
+                    segs.append(("tg", "c%d %s" % (z, w.civ[z][1]), CIV, z))
+                assert "".join(x[1] for x in segs) == t_, t_
+                out.append(segs)
+            elif t_.startswith("  vassals: ") and "; at the end: " in t_:
+                head, tail = t_.split("; at the end: ", 1)
+                segs = [lit(head)]
+                for k_, piece in enumerate(tail.split(", ")):
+                    segs.append(lit("; at the end: " if k_ == 0 else ", "))
+                    segs.append(("ent0", None, CIV, int(piece[1:])))
+                out.append(segs)
+            else:
+                out.append([lit(t_)])
+        return out
 
     def line_display(self, line):
         """block_line_display: (text, [(start, length, type, id, tagged)])."""
@@ -612,6 +789,10 @@ class Browser:
                 else:
                     nm, tagged = n, 1
                 links.append((len(text), len(nm), t, i, tagged))
+                text += nm
+            elif k == "ent0":   # FA-01 L-V4: an entity segment with no name prints the tag
+                nm = self.tag(t, i)
+                links.append((len(text), len(nm), t, i, 0))
                 text += nm
             elif k == "ev":
                 nm = "e%d" % i
@@ -946,8 +1127,15 @@ def check_case(c, name, b, every=True):
         c.eq("%s [civilizations] %s from block lines" % (name, level), got, want)
         if level == "summary":   # the summary flag: the ids of the summary chronicle
             chron = report_block(rep, "[chronicle]", "[civilizations]")
-            shown = sorted(int(ln.split(" ")[1][1:]) for ln in chron
-                           if ln[:1].isdigit() and " e" in ln and ln.split(" ")[1][:1] == "e")
+            shown = []   # a grouped line lists every id: `<year> e<id>, e<id> <key>/<salience>: ...`
+            for ln in chron:
+                if not (ln[:1].isdigit() and " e" in ln and ln.split(" ")[1][:1] == "e"):
+                    continue
+                for tok in ln.split(" ")[1:]:
+                    shown.append(int(tok[1:].rstrip(",")))
+                    if not tok.endswith(","):
+                        break
+            shown.sort()
             c.eq("%s summary flag = summary chronicle" % name, sorted(b.summary), shown)
     # 4.5 select against a brute-force filter
     E = b.E
@@ -988,7 +1176,7 @@ def check_case(c, name, b, every=True):
     full = b.search("a", 10 ** 9)
     c.eq("%s search limit" % name, b.search("a", 3), full[:3])
     c.eq("%s search order" % name, [(t, i) for t, i, _ in full],
-         sorted({(t, i) for t, i, _ in full}, key=lambda x: ({CIV: 0, SETTLEMENT: 1, REGION: 2, FIGURE: 3}[x[0]], x[1])))
+         sorted({(t, i) for t, i, _ in full}, key=lambda x: ({CIV: 0, SETTLEMENT: 1, REGION: 2, FIGURE: 3, ARTIFACT: 4, 7: 5}[x[0]], x[1])))
     c.eq("%s search THE = the" % name, b.search("THE", 50), b.search("the", 50))
     # event_place against the places of P4-04 3.4 (every year of each event's span)
     if every:
@@ -1204,6 +1392,8 @@ def main(argv):
         print(__doc__)
         return 2
     global INPUTS, GENERATOR_VERSION
+    if "--version" not in argv:   # FA-03a integration part 1: 0.38.0 by default (FA-03: 0.37.0)
+        argv = list(argv) + ["--version", "0.38.0"]
     if "--version" in argv:   # 0.23.0: the committed P4-05 file (P5-02 rules, groups of 55 kinds, its inputs)
         i = argv.index("--version")
         v = argv[i + 1]
@@ -1232,8 +1422,44 @@ def main(argv):
             prr.use_version("0.29.0")
             use_groups("0.29.0")
             GENERATOR_VERSION = "0.29.0"
+        elif v == "0.30.0":   # P5-08 11.1: the group `gods`
+            prr.use_version("0.30.0")
+            use_groups("0.30.0")
+            GENERATOR_VERSION = "0.30.0"
+        elif v == "0.31.0":   # P5-11 11.1: the group `artifacts`, the realm artifacts line, artifacts in the search
+            prr.use_version("0.31.0")
+            use_groups("0.31.0")
+            GENERATOR_VERSION = "0.31.0"
+        elif v == "0.32.0":   # P5-11a 10.1: kind 119 in the group `artifacts`, report v13
+            prr.use_version("0.32.0")
+            use_groups("0.32.0")
+            GENERATOR_VERSION = "0.32.0"
+        elif v == "0.33.0":   # P5-11b 6.1: kind 120 in the group `artifacts`, report v14
+            prr.use_version("0.33.0")
+            use_groups("0.33.0")
+            GENERATOR_VERSION = "0.33.0"
+        elif v == "0.34.0":   # FA-01 16.3: kinds 121 to 128 in their groups, report v15
+            prr.use_version("0.34.0")
+            use_groups("0.34.0")
+            GENERATOR_VERSION = "0.34.0"
+        elif v == "0.35.0":   # FA-01a 4.2, 4.4: the notes and the named vassals, report v16; the groups unchanged
+            prr.use_version("0.35.0")
+            use_groups("0.34.0")
+            GENERATOR_VERSION = "0.35.0"
+        elif v == "0.38.0":   # FA-03a 4.4: report v19 (the guilds line with titles); the groups unchanged
+            prr.use_version("0.38.0")
+            use_groups("0.37.0")
+            GENERATOR_VERSION = "0.38.0"
+        elif v == "0.37.0":   # FA-03 13.3: group 11 `factions` for 132 to 135, report v18
+            prr.use_version("0.37.0")
+            use_groups("0.37.0")
+            GENERATOR_VERSION = "0.37.0"
+        elif v == "0.36.0":   # FA-02 13.3: 129 to 131 in `gods`, report v17 (the faith line with `then`)
+            prr.use_version("0.36.0")
+            use_groups("0.36.0")
+            GENERATOR_VERSION = "0.36.0"
         elif v not in ("0.27.0", "0.28.0"):
-            raise SystemExit("--version: 0.23.0 to 0.29.0")
+            raise SystemExit("--version: 0.23.0 to 0.38.0")
     cmd, rest = argv[0], argv[1:]
     if cmd == "dump":
         if rest[1] == "groups":

@@ -524,11 +524,16 @@ def check_units(c):
     c.eq("ex half", principal_need(1000, 4000, 500, 1000), 500)
     c.eq("ex full", principal_need(5000, 4000, 500, 1000), 1000)
     c.eq("ex pop0 0", principal_need(3, 0, 500, 1000), 1000)
-    # g: the spec's sample (warmth 600, part 200, ex 500): 530
-    c.eq("g sample of 6.11", grant_chance(600, 200, 500, t), 530)
+    # g: the spec's sample (warmth 600, part 200, ex 500): 530 with P5-04's base 450. FA-01a 7.4 (validation F6): the
+    # base is read from the shipped data (game/data/history/alliances.toml, 350 since P5-04a), so the sample is g0 + 80
+    with open(os.path.join(REPO, "game", "data", "history", "alliances.toml"), "rb") as f:
+        _al = tomllib.load(f)
+    g0 = _al.get("history", _al).get("alliances", _al)["spoils_grant_permille"]
+    t = dict(t, spoils_grant_permille=g0)
+    c.eq("g sample of 6.11", grant_chance(600, 200, 500, t), g0 + 80)
     c.eq("g at min", grant_chance(0, 100, 1000, dict(t, spoils_grant_permille=0)), 100)
-    c.eq("g at max", grant_chance(1000, 400, 0, t), 950)
-    c.eq("g base alone", grant_chance(0, 0, 0, t), 450)
+    c.eq("g at max", grant_chance(1000, 400, 0, t), min(t["spoils_grant_max"], g0 + 500))
+    c.eq("g base alone", grant_chance(0, 0, 0, t), clamp(g0, t["spoils_grant_min"], t["spoils_grant_max"]))
     c.eq("g warmth alone", grant_chance(1000, 0, 0, dict(t, spoils_grant_permille=0, spoils_grant_min=0)), 300)
     c.eq("g part alone", grant_chance(0, 400, 0, dict(t, spoils_grant_permille=0, spoils_grant_min=0)), 200)
     c.eq("g need alone", grant_chance(0, 0, 1000, dict(t, spoils_grant_permille=500, spoils_grant_min=0)), 100)
@@ -738,7 +743,7 @@ class AW:
             years.add(r[1])
             if r[2] is not None:
                 years.add(r[2])
-        for k in ("alliance",):
+        for k in (("alliance", "vassal") if V15 else ("alliance",)):
             for r in self.rows.get(k, ()):
                 years.add(r[5])
                 if r[6] is not None:
@@ -757,6 +762,8 @@ class AW:
         """[(y0, y1, {civ: bs})] (6.2 with the report's islet rule) and the largest bloc (bs, year, civ, allies)."""
         N = len(self.land())
         series, best = [], None
+        if V15:
+            return self.bloc_series_v15(N)
         for y0, y1, held in self.holders_by_year():
             allies = {}
             for r in self.in_force("alliance", y0):
@@ -768,6 +775,42 @@ class AW:
                 bs[c] = bloc_share(share.get(c, 0), [share.get(z, 0) for z in allies[c]])
                 if best is None or bs[c] > best[0]:
                     best = (bs[c], y0, c, sorted(allies[c]))
+            series.append((y0, y1, bs))
+        return series, best
+
+    def bloc_series_v15(self, N):
+        """FA-01 7.1 on the rows: members(c) = {O} u M(O) for a vassal of O, else {c} u M(c); M(x) = A(x) u Vas(x) u
+        the vassals of x's allies; bs = min(1000, sum of the members' shares)."""
+        series, best = [], None
+        for y0, y1, held in self.holders_by_year():
+            allies, vas, over = {}, {}, {}
+            for r in self.in_force("alliance", y0):
+                allies.setdefault(r[1], set()).add(r[3])
+                allies.setdefault(r[3], set()).add(r[1])
+            for r in self.in_force("vassal", y0):
+                vas.setdefault(r[3], set()).add(r[1])
+                over[r[1]] = r[3]
+            share = {c: held[c] * 1000 // N for c in held} if N else {}
+
+            def M(x):
+                out = set(allies.get(x, ())) | set(vas.get(x, ()))
+                for z in allies.get(x, ()):
+                    out |= vas.get(z, set())
+                return out
+
+            def members(c):
+                o = over.get(c)
+                if o is not None:
+                    return {o} | M(o)
+                return {c} | M(c)
+            bs = {}
+            for c in sorted(set(allies) | set(vas) | set(over)):
+                m = members(c)
+                bs[c] = min(1000, sum(share.get(x, 0) for x in m))
+                if c in over:   # 7.1: a vassal's bloc is its overlord's; a bloc is named by its head, never a vassal
+                    continue
+                if best is None or bs[c] > best[0]:
+                    best = (bs[c], y0, c, sorted(m - {c}))
             series.append((y0, y1, bs))
         return series, best
 
@@ -966,7 +1009,8 @@ def invariant_violations(w, t, races):
     # 5: allied battles
     joined_rows = {}
     for r in w.rows.get("war", ()):
-        if r[7] in w.ev and w.kind(r[7]) == "ally_joined_war":
+        # FA-01 4.2, 4.3: a vassal (123) or a protecting overlord (128) fights as a joined ally
+        if r[7] in w.ev and w.kind(r[7]) in ("ally_joined_war", "vassal_joined_war", "overlord_defended"):
             joined_rows.setdefault((r[1], r[3]), []).append(r)
     for b in sorted(w.of("allied_battle") + [x for x in w.of("battle_led") if w.role(x, "winner_ally") +
                                               w.role(x, "loser_ally")]):   # P5-06 11.1: battle_led with allies
@@ -1102,7 +1146,11 @@ def invariant_violations(w, t, races):
             cen = w.census_at(s_, y0 - 1) or cen
             pop = cen[5] if cen is not None else pop
         held = w.holder_at(R, y0) == c or (lost_same_year and w.holder_at(R, y0 - 1) == c)
-        if (cen is not None and cen[2] != c) or not held:
+        # P5-08 (integration part 3b): a region won and lost within its opening year leaves no row of the founder: the mine's
+        # ending event is then the event that gave the region to its taker
+        lost_to_row = lost_same_year and any(r_[0] == R and r_[1] == y0 and r_[4] == x[12] and r_[3] != c
+                                             for r_ in w.t["region_control"])
+        if not lost_to_row and ((cen is not None and cen[2] != c) or not held):
             out.append("13: mine si%d: s%d or r%d not of c%d at %d" % (sid, s_, R, c, y0))
         # reading (integration): the population at the opening is not in the rows (P3-04 6.7 writes a census row
         # only at a change of owner, kind or status and at a phase's end; civs4-seed-7-1024 si35: s105's last row
@@ -1620,6 +1668,7 @@ class Alliances:
         if self.r28:
             w.keys[STREAM_RENEW] = cr.stream_key(inp.seed, STREAM_RENEW)
         self.cursor = 1
+        self.answered = set()     # P5-11b 4.2: the deed wars answered in their own step (answer_declaration)
         self.closed_now = set()   # reading A9: pairs whose alliance row closed in this step
         self.trade_closed_now = set()   # ... whose trade row closed in this step
         self.step_key = None
@@ -1627,6 +1676,7 @@ class Alliances:
         self.shares = {}
         self.sellers0 = set()
         self.log = []             # (year, what, ...) for the checks (not state)
+        self.renewals_capped = 0  # P5-08 12.5: quiet renewals made by renew_written_max (a statistic, not state)
 
     # --- the AllianceView (7.1): the records until this subsystem drops them (reading A7)
     def allied(self, a, b):
@@ -1637,6 +1687,31 @@ class Alliances:
 
     def trade_partners(self, c):
         return sum(1 for x, y in self.trades if c in (x, y))
+
+    def partners(self, c):
+        """P5-08 7.4: AllianceView::partners(c): every civilization with an open alliance or trade with c, ascending,
+        with its opening event (the alliance's when both; 0 for an origin alliance)."""
+        out = {}
+        for (x, y), rec in self.trades.items():
+            if c in (x, y):
+                out[y if x == c else x] = rec["event"]
+        for (x, y), rec in self.alliances.items():
+            if c in (x, y):
+                out[y if x == c else x] = 0 if rec.get("origin") else rec["event"]
+        return sorted(out.items())
+
+    def forge_site(self, c):
+        """P5-11 7.4: AllianceView::forge_site(c): the open mine of c with the largest mine_depth, then the smallest
+        id; 0 none."""
+        m = self.w.monsters
+        best = None
+        for (cc, _R), (sid, _ts) in sorted(self.mines.items(), key=lambda kv: kv[1][0]):
+            if cc != c:
+                continue
+            d = m.deep.mine_depth(sid) if m is not None and getattr(m, "deep", None) is not None else 0
+            if best is None or d > best[0]:
+                best = (d, sid)
+        return best[1] if best is not None else 0
 
     def sellers(self):
         return {c for (c, _R) in self.mines}
@@ -1701,6 +1776,9 @@ class Alliances:
         return self.shares.get(c, 0)
 
     def bs(self, c):
+        va = self.w.vassalage
+        if va is not None:   # FA-01 7.1: the bloc of allies, vassals and allies' vassals (a vassal's is its overlord's)
+            return min(1000, sum(self.s(m) for m in va.bloc_members(c)))
         return min(1000, self.s(c) + sum(self.s(z) for z in self.allies(c)))
 
     def hops(self, x, y):
@@ -1862,13 +1940,16 @@ class Alliances:
             ev = w.events[e - 1]
             if ev["key"] != "war_declared":
                 continue
+            if e in self.answered:   # P5-11b 4.2: a deed's war answered in its own step is skipped and erased
+                self.answered.discard(e)
+                continue
             a = [x for (_i, rs, _t, x) in ev["participants"] if rs == 1][0]
             b = [x for (_i, rs, _t, x) in ev["participants"] if rs == 2][0]
             self.betrayal(e, a, b)
             self.trade_war(e, a, b)
             self.calls(e, a, b)
 
-    def betrayal(self, wd, a, b):
+    def betrayal(self, wd, a, b, deed=False):
         k = (min(a, b), max(a, b))
         if k not in self.alliances:
             return
@@ -1879,8 +1960,15 @@ class Alliances:
             motive = betrayal_motive(fv.temper(a) if fv is not None else -1, self.d(a, b), w.force(a), w.force(b),
                                      t["betray_cooled_disposition"], t["betray_weak_permille"])
             vals = (motive, w.year - self.alliances[k]["year"])
+        c6 = __import__("p5_11a_followups_reference").betrayal_cause(self.w, a, vals) if _pcr().FLAGS["p511a"] else 0
+        c7 = set()
+        if _pcr().FLAGS.get("p511b", False):
+            if deed:   # P5-11b 5.2: a deed war's betrayal has motive 4
+                vals = (4,) + tuple(vals[1:])
+            # P5-11b C7 (and motive 4 by construction): the events 117 its war_declared cites
+            c7 = {x for x in self.w.events[wd - 1]["causes"] if self.w.events[x - 1]["key"] == "artifact_corrupted"}
         e = self.w.append("alliance_betrayed", participants=(("betrayer", CIV, a), ("betrayed", CIV, b)),
-                          values=vals, causes=tuple(sorted({wd, self.term_event(k)})))
+                          values=vals, causes=tuple(sorted({wd, self.term_event(k)} | ({c6} if c6 else set()) | c7)))
         self.close_alliance(k, e)
         self.betrayed.add(k)
         self.credit(a, b, -self.t["betray_memory"], e)
@@ -1904,6 +1992,8 @@ class Alliances:
                     continue        # broken earlier in this declaration's calls
                 if not self.avf(z) or z in (a, b) or self.allied(z, e):
                     continue
+                if w.vassalage is not None and w.vassalage.bound(z, e):
+                    continue        # FA-01 8.1: no call against a bound enemy
                 if w.at_war(z, e) or w.at_war(z, p) or not w.war_open(wd) or not w.reaches(z, e):
                     continue
                 if Y < w.civ(e)["founded_year"] + ct["shelter_years"]:
@@ -2039,13 +2129,18 @@ class Alliances:
         foe = rs[basis][1] if basis in (COMMON_ENEMY, FEAR) else 0
         notable = [x for x in (rec.get("fought"), rec.get("shared"),
                                rs[basis][0] if basis != rec["basis_R"] else None) if x]
-        if notable and self.budget(k[0]):
+        cap = t.get("renew_written_max", 0) if _pcr().FLAGS.get("p508", False) else 0
+        capped = bool(notable) and cap > 0 and rec.get("written", 0) >= cap   # P5-08 12.5
+        if capped:
+            self.renewals_capped += 1
+        if notable and not capped and self.budget(k[0]):
             e = w.append("alliance_renewed",
                          participants=(("ally_a", CIV, k[0]), ("ally_b", CIV, k[1])) +
                          ((("foe", CIV, foe),) if foe else ()), values=(basis,),
                          causes=tuple(sorted(set(notable) | {rec["renew_event"]})))
             rec["renew_event"], rec["basis_R"], rec["fought"], rec["shared"] = e, basis, None, None
             rec["renew_year"] = w.year
+            rec["written"] = rec.get("written", 0) + 1
             self.credit(k[0], k[1], t["renew_memory"], e)
             self.log.append((w.year, "renewed", k, d, e))
         else:
@@ -2155,6 +2250,12 @@ class Alliances:
 
     # --- 6.3, 6.4 formation
     def bloc_ok(self, x, y):
+        va = self.w.vassalage
+        if va is not None:
+            # FA-01 7.2 (reading T-R20): 6.3's two sums are each bs(x) + bs(y) unclamped, here with 7.1's members
+            sx = sum(self.s(m) for m in va.bloc_members(x))
+            sy = sum(self.s(m) for m in va.bloc_members(y))
+            return sx + sy <= self.t["bloc_share_max"]
         return bloc_test(self.bs(x), self.s(x), [self.s(z) for z in self.allies(x)],
                          self.bs(y), self.s(y), [self.s(z) for z in self.allies(y)], self.t["bloc_share_max"])
 
@@ -2192,6 +2293,8 @@ class Alliances:
             k = (x, y)
             if k in self.alliances or k in self.betrayed or k in self.closed_now or self.w.at_war(x, y):
                 continue
+            if self.w.vassalage is not None and self.w.vassalage.bound(x, y):
+                continue    # FA-01 8.2: an origin alliance forms unless the pair is bound
             rx, ry = self.race(x), self.race(y)
             if ry not in self.origin.get(rx, ()) or rx not in self.origin.get(ry, ()):
                 continue
@@ -2207,6 +2310,9 @@ class Alliances:
             k = (x, y)
             if k in self.alliances or k in self.betrayed or k in self.closed_now:
                 continue
+            va = w.vassalage
+            if va is not None and (va.overlord(x) or va.overlord(y)):
+                continue    # FA-01 8.2: no alliance forms when either is a vassal
             if self.lately_at_war(x, y, t["ally_after_war_years"]) or not self.in_reach(x, y):
                 continue
             if self.d(x, y) < t["ally_min_disposition"]:
@@ -2434,9 +2540,10 @@ class Alliances:
             vals = (share,) if granted else (share, grievance)
         else:
             vals = (share,)
+        c45 = __import__("p5_11a_followups_reference").spoils_cause(w, W, granted) if _pcr().FLAGS["p511a"] else 0
         e = w.append("spoils_shared" if granted else "spoils_withheld", region=sp["goal_region"],
                      participants=(("principal", CIV, W), ("ally", CIV, z), ("enemy", CIV, sp["loser"])),
-                     values=vals, causes=tuple(sorted({sp["end_event"], r["join"]})))
+                     values=vals, causes=tuple(sorted({sp["end_event"], r["join"]} | ({c45} if c45 else set()))))
         if self.r28:
             if granted:
                 self.credit(W, z, t["share_memory"], e)
@@ -2834,7 +2941,7 @@ def invariant_violations_028(w, t):
         rs = [r for r in w.pair_rows("alliance", w.one(b, "betrayer"), w.one(b, "betrayed")) if r[8] == b]
         if len(rs) == 1 and w.value(b, "years") != w.year(b) - w.year(rs[0][7]):
             out.append("5: alliance_betrayed e%d years %r" % (b, w.value(b, "years")))
-        if w.value(b, "motive") not in (0, 1, 2, 3):
+        if w.value(b, "motive") not in ((0, 1, 2, 3, 4) if _pcr().FLAGS.get("p511b", False) else (0, 1, 2, 3)):   # P5-11b 5.2
             out.append("5: alliance_betrayed e%d motive %r" % (b, w.value(b, "motive")))
     # renewals: notable only, on the chain
     for n in sorted(w.of("alliance_renewed")):
@@ -2974,6 +3081,7 @@ def alliance_line_v9(w, r):
     return line
 
 
+V15 = False   # FA-01 7.1, 16.1: blocs with vassals, set by p3_report_reference.set_v15
 V10 = False   # P5-07 10 item 5: set by p3_report_reference.use_version("0.29.0")
 
 

@@ -614,21 +614,27 @@ KindRegistry builtin_kinds() {
     registry.add(std::move(race));
     // P3-01 4: kind `culture`, directory `cultures`, required; the naming
     // record of P3-02 3.
-    registry.add(Kind{std::string(CULTURE_KIND), std::string(CULTURE_DIRECTORY), true, culture_schema()});
+    Kind culture{std::string(CULTURE_KIND), std::string(CULTURE_DIRECTORY), true, culture_schema()};
+    culture.kind_checks = culture_guild_kind_checks();  // FA-03a 3.2
+    registry.add(std::move(culture));
     // P3-01 5: kind `history`, directory `history`, required, fixed ids;
     // later P3 specs add their ids.
     Kind history = Kind::with_fixed_ids(std::string(HISTORY_KIND), std::string(HISTORY_DIRECTORY), true,
                                         {
                                             IdSchema{std::string(HISTORY_ALLIANCES_ID), history_alliances_schema()},
+                                            IdSchema{std::string(HISTORY_ARTIFACTS_ID), history_artifacts_schema()},
                                             IdSchema{std::string(HISTORY_CHRONOLOGY_ID), history_chronology_schema()},
                                             IdSchema{std::string(HISTORY_CONFLICT_ID), history_conflict_schema()},
                                             IdSchema{std::string(HISTORY_ENGINE_ID), history_engine_schema()},
                                             IdSchema{std::string(HISTORY_FIGURES_ID), history_figures_schema()},
+                                            IdSchema{std::string(HISTORY_GUILDS_ID), history_guilds_schema()},
                                             IdSchema{std::string(HISTORY_MONSTERS_ID), history_monsters_schema()},
+                                            IdSchema{std::string(HISTORY_PANTHEON_ID), history_pantheon_schema()},
                                             IdSchema{std::string(HISTORY_PEOPLES_ID), history_peoples_schema()},
                                             IdSchema{std::string(HISTORY_RELATIONS_ID), history_relations_schema()},
                                             IdSchema{std::string(HISTORY_RENAMING_ID), history_renaming_schema()},
                                             IdSchema{std::string(HISTORY_REPORT_ID), history_report_schema()},
+                                            IdSchema{std::string(HISTORY_VASSALAGE_ID), history_vassalage_schema()},
                                         });
     history.kind_checks = history_kind_checks();  // P3-04 4.2: report_events
     registry.add(std::move(history));
@@ -645,6 +651,17 @@ KindRegistry builtin_kinds() {
     // open ids.
     registry.add(Kind{std::string(BEAST_KIND), std::string(BEAST_DIRECTORY), true, beast_schema()});
     registry.add(Kind{std::string(MONSTER_KIND), std::string(MONSTER_DIRECTORY), true, monster_schema()});
+    // P5-08 4.1 (generator 0.30.0): kind god, required, open ids; its
+    // directory may hold no definition.
+    registry.add(Kind{std::string(GOD_KIND), std::string(GOD_DIRECTORY), true, god_schema()});
+    // P5-11 4.1 (generator 0.31.0): kind artifact, required, open ids; its
+    // directory may hold no definition.
+    registry.add(Kind{std::string(ARTIFACT_KIND), std::string(ARTIFACT_DIRECTORY), true, artifact_schema()});
+    // FA-03 10.2 (generator 0.37.0): kind guild, required, open ids, with its
+    // kind checks.
+    Kind guild{std::string(GUILD_KIND), std::string(GUILD_DIRECTORY), true, guild_schema()};
+    guild.kind_checks = guild_kind_checks();
+    registry.add(std::move(guild));
     return registry;
 }
 

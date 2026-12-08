@@ -1,0 +1,19 @@
+# FA-03 10.2 (generator 0.37.0): one of the six guilds. Interim values; the
+# windows are to calibrate (FA-03 16.3). FA-03a 3.2 (generator 0.38.0): forms
+# with {emblem}, 20 emblems, 4 forms and 4 house forms, occasions.
+[guild.warband]
+order = 3
+title = "War band"
+noun = "band"
+side = "dark"
+work = "Fighting for hire, raiding, hunting monsters"
+hidden = 0
+founders = ["general", "hero"]
+founder_ages = "general"
+min_kind = 3
+open_permille = 200
+late_permille = 700
+forms = ["The {emblem} Band", "The Horde of the {emblem}", "The {emblem} Warband", "The Reavers of the {emblem}"]
+emblems = ["Red Fang", "Broken Skull", "Black Hand", "Bloody Axe", "Iron Tusk", "Burning Eye", "Crow Banner", "Gnawed Bone", "Split Tongue", "Rusted Blade", "Howling Wolf", "Spiked Club", "Severed Ear", "Torn Hide", "Blood Moon", "Cracked Shield", "Red Maw", "Bone Drum", "Black Spear", "Iron Jaw"]
+house_forms = ["The {emblem} Pit", "The Camp of the {emblem}", "The {emblem} Stockade", "The Fighting Ring of the {emblem}"]
+occasions = ["fallen_city", "war_end", "monsters", "dark_reign"]

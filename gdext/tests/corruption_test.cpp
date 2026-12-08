@@ -205,7 +205,7 @@ TEST_CASE("U110 (spec U107) the grid: fall, max not sum, nearest and ties, boxes
     const CorruptionGrid want = own_grid(n, sources, region);
     CHECK(g.c == want.c);
     CHECK(g.nearest == want.nearest);
-    const auto at = [&g](int x, int y) { return static_cast<std::size_t>(y) * n + static_cast<std::size_t>(x); };
+    const auto at = [](int x, int y) { return static_cast<std::size_t>(y) * n + static_cast<std::size_t>(x); };
     CHECK(g.c[at(40, 40)] == 800);
     CHECK(g.c[at(50, 40)] == 800);       // 160 m from both: max, not 1600
     CHECK(g.nearest[at(50, 40)] == 0);   // the tie to the earlier

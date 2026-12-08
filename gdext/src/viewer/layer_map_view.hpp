@@ -36,6 +36,7 @@
 #include <cstdint>
 #include <map>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <vector>
 
@@ -57,6 +58,17 @@ class LayerMapView : public godot::Control {
     GDCLASS(LayerMapView, godot::Control)
 
 public:
+    // The draw layer of a glyph (FA-03 9 item 1, the order of draw_markers):
+    // 0 most (passes, places, ruins, mines, sanctums, settlements); 1
+    // shrines and temples; 2 guild houses; 3 (P5-11 11.1) the artifacts; 4
+    // the towers, above everything (P5-04a: a tower is drawn and hit first,
+    // so a library beside its town stays reachable). Higher layers are drawn
+    // later and hit first.
+    static constexpr int DRAW_LAYERS = 5;
+    [[nodiscard]] static int draw_layer(std::string_view glyph) {
+        return glyph == "tower" ? 4 : glyph == "artifact" ? 3 : glyph == "guild house" ? 2
+               : glyph == "shrine" || glyph == "temple" ? 1 : 0;
+    }
     LayerMapView() = default;
 
     void _draw() override;
@@ -157,8 +169,7 @@ private:
         const GlyphCells* cells = nullptr;  // into glyphs_; null: glyph unknown
     };
     [[nodiscard]] bool marker_drawn(const Marker& marker) const;
-    // Drawn after (above) every other entry and hit first: the towers.
-    [[nodiscard]] static bool on_top(const Marker& marker) { return marker.glyph == "tower"; }
+    [[nodiscard]] static int on_top(const Marker& marker) { return draw_layer(marker.glyph); }
     [[nodiscard]] godot::Vector2i marker_centre(const Marker& marker) const;
     godot::Ref<godot::ImageTexture> glyph_texture(const Marker& marker, int32_t g);
     void update_marker_hover();

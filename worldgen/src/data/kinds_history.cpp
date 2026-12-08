@@ -4,8 +4,10 @@
 // in kinds.cpp.
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <map>
 #include <optional>
 #include <set>
@@ -180,6 +182,16 @@ Schema temper_schema(std::int64_t min, std::int64_t max) {
         fields.push_back(Field::required(std::string(name), Type::integer(min, max)));
     }
     return Schema(std::move(fields));
+}
+
+// FA-02 10.2: a temper record with every field `v`, the default of an
+// optional temper record.
+Value temper_default(std::int64_t v) {
+    Record r;
+    for (const std::string_view name : TEMPER_FIELDS) {
+        r.add(std::string(name), Value::integer(v));
+    }
+    return Value::record(std::move(r));
 }
 
 // --- race (P3-01 section 3) ---------------------------------------------------------
@@ -486,8 +498,10 @@ Schema report_event_schema() {
         // P3-10: 512 bytes (P3-04 4.2 says 256; the cause lists of P3-05 r12
         // 22.3 make the templates of kinds 16 and 31 longer). P5-03a (a
         // reading): 1024, since the cause lists of 3.5 and 7.3 make the
-        // templates of kinds 58 and 59 longer than 512.
-        Field::required("template", Type::string(1024)),
+        // templates of kinds 58 and 59 longer than 512. P5-08 (a reading):
+        // 2048, since the cause words of 8.2 make kinds 100 to 104 longer
+        // than 1024.
+        Field::required("template", Type::string(2048)),
     });
 }
 
@@ -1099,6 +1113,7 @@ Schema culture_naming_schema() {
         return Type::array(Type::string(8, syllable_grammar()), min_len, max_len);
     };
     const auto forms = [] { return Type::array(Type::string(48, name_form_grammar()), 1, 8); };
+    const auto god_forms = [] { return Type::array(Type::string(48, god_form_string_grammar()), 1, 8); };
     return Schema(std::vector<Field>{
         Field::required("onsets", syllables(1, 64)),
         Field::required("nuclei", syllables(1, 64)),
@@ -1119,6 +1134,16 @@ Schema culture_naming_schema() {
         Field::required("library_forms", forms()),
         Field::required("book_titles", Type::array(Type::string(48, book_title_grammar()), 4, 32)),
         Field::required("regnal_permille", Type::integer(0, 1000)),
+        // P5-08 4.4 (generator 0.30.0).
+        Field::required("cult_forms", god_forms()),
+        Field::required("temple_forms", god_forms()),
+        Field::required("sanctum_forms", god_forms()),
+        Field::required("sacred_forms", god_forms()),
+        Field::required("profane_forms", god_forms()),
+        // P5-11 4.2 (generator 0.31.0).
+        Field::required("artifact_forms", Type::array(Type::string(48, artifact_form_string_grammar()), 1, 8)),
+        // FA-03 10.3 (generator 0.37.0).
+        Field::optional("guild_forms", Type::record(culture_guild_forms_schema()), culture_guild_forms_default()),
     });
 }
 
@@ -1146,6 +1171,7 @@ Schema history_chronology_schema() {
         Field::required("awakening_jitter_frac", Type::fixed("0", "0.05")),
         Field::required("awakening_min_gap_years", Type::integer(1, 2000)),
         Field::required("age_name_form", Type::string(64)),
+        Field::required("creator_title", Type::string(40, creator_title_string_grammar())),  // P5-08 4.2
     };
     std::vector<Check> checks{
         Check{"chronology_age_name_form", [](const Record& r) { return check_chronology_age_name_form(r); }},
@@ -1493,6 +1519,8 @@ Schema history_monsters_schema() {
         i("deep_aid_levy_permille", 0, 4000),
         i("deep_aid_max", 0, 8),
         i("deep_aid_memory", 0, 500),
+        // P5-08 12.2 (generator 0.30.0).
+        i("deep_stir_permille", 0, 1000),
     };
     std::vector<Check> checks{
         Check{"monsters_bold_ordered",
@@ -1604,6 +1632,8 @@ Schema history_alliances_schema() {
         i("refuse_grudge", 0, 2000),
         i("betray_cooled_disposition", -2000, 2000),
         i("betray_weak_permille", 0, 1000),
+        // P5-08 12.5 (generator 0.30.0).
+        i("renew_written_max", 0, 100),
     };
     const auto above = [](const Record& r, std::string_view a, std::string_view b,
                           std::string_view words) -> std::optional<std::string> {
@@ -1679,7 +1709,7 @@ Schema history_figures_schema() {
         Field::required("role", Type::enumeration({"ruler", "claimant", "general", "hero", "caster"})),
         Field::required("deed", Type::enumeration({"founded_years", "wars_won", "conquests", "betrayals", "realm_fell",
                                                    "reign_permille", "battles_won", "battles_unbeaten", "slew_might",
-                                                   "exiled", "books", "blights"})),
+                                                   "exiled", "books", "blights", "corrupted", "cast_out"})),
         i("min", 1, 100000),
         i("substantial", 0, 100000),
         Field::required("text", Type::string(24, epithet_text_grammar())),
@@ -1726,6 +1756,14 @@ Schema history_figures_schema() {
         // P5-04a 14.2a (generator 0.28.0), appended in this order.
         i("tower_spacing_permille", 0, 1000),
         i("hero_return_years", 1, 100000),
+        // P5-08 12.6 (generator 0.30.0).
+        i("tower_lapse_years", 0, 10000),
+        // P5-11 4.3 (generator 0.31.0): a smith's age at entry.
+        i("smith_age_permille", 0, 1000),
+        i("smith_age_span_permille", 0, 1000),
+        // FA-01 13.3 (generator 0.34.0): the blight's strength bands.
+        i("blight_strong_dead", 0, 1000000000),
+        i("blight_great_dead", 0, 1000000000),
     };
     std::vector<Check> checks{
         Check{"figures_skill_ordered",
@@ -1747,6 +1785,41 @@ Schema history_figures_schema() {
                   }
                   return std::nullopt;
               }},
+        // P5-11a 6.1: in each role the corrupted entry, then the cast_out
+        // entry, lead with min 1 and substantial 1.
+        Check{"figures_epithet_deed_first",
+              [](const Record& r) -> std::optional<std::string> {
+                  const std::vector<Value>& list = r.get_array("epithets");
+                  for (std::size_t k = 0; k < list.size(); ++k) {
+                      const Record& e = list[k].as_record();
+                      const std::string& deed = e.get_string("deed");
+                      if (deed != "corrupted" && deed != "cast_out") {
+                          continue;
+                      }
+                      bool ok = e.get_int("min") == 1 && e.get_int("substantial") == 1;
+                      for (std::size_t j = 0; ok && j < k; ++j) {
+                          const Record& b = list[j].as_record();
+                          if (b.get_string("role") != e.get_string("role")) {
+                              continue;
+                          }
+                          const std::string& bd = b.get_string("deed");
+                          ok = deed == "corrupted" ? bd == "corrupted" : (bd == "corrupted" || bd == "cast_out");
+                      }
+                      if (!ok) {
+                          return "epithets[" + uint_text(k) + "]: deed " + deed +
+                                 " must lead its role with min 1 and substantial 1";
+                      }
+                  }
+                  return std::nullopt;
+              }},
+        Check{"figures_blight",  // FA-01 13.3
+              [](const Record& r) -> std::optional<std::string> {
+                  if (r.get_int("blight_strong_dead") > r.get_int("blight_great_dead")) {
+                      return "blight_strong_dead " + int_text(r.get_int("blight_strong_dead")) +
+                             " is above blight_great_dead " + int_text(r.get_int("blight_great_dead"));
+                  }
+                  return std::nullopt;
+              }},
         Check{"figures_epithet_thresholds",
               [](const Record& r) -> std::optional<std::string> {
                   const std::vector<Value>& list = r.get_array("epithets");
@@ -1759,6 +1832,720 @@ Schema history_figures_schema() {
                       }
                   }
                   return std::nullopt;
+              }},
+    };
+    return Schema(std::move(fields), std::move(checks));
+}
+
+// --- god and history.pantheon (P5-08 4.1 to 4.4) ------------------------------------
+
+namespace {
+
+constexpr std::string_view GOD_PLACEHOLDER = "{god}";
+constexpr std::string_view PLURAL_PLACEHOLDER = "{plural}";
+
+// 4.1 god_title: "the " followed by ASCII letters, single spaces, ' and -;
+// with `plural`, the slot {plural} exactly once among them (4.2, the
+// chronology's creator_title).
+bool god_title_ok(std::string_view text, bool plural) noexcept {
+    constexpr std::string_view THE = "the ";
+    if (text.size() <= THE.size() || text.substr(0, THE.size()) != THE || text.back() == ' ') {
+        return false;
+    }
+    std::size_t slots = 0;
+    std::size_t i = THE.size();
+    if (text[i] == ' ') {
+        return false;
+    }
+    while (i < text.size()) {
+        const char c = text[i];
+        if (c == '{') {
+            if (!plural || text.substr(i, PLURAL_PLACEHOLDER.size()) != PLURAL_PLACEHOLDER) {
+                return false;
+            }
+            ++slots;
+            i += PLURAL_PLACEHOLDER.size();
+            continue;
+        }
+        if (c == ' ') {
+            if (i + 1 < text.size() && text[i + 1] == ' ') {
+                return false;
+            }
+        } else if (!is_ascii_letter(c) && !is_separator(c)) {
+            return false;
+        }
+        ++i;
+    }
+    return plural ? slots == 1 : true;
+}
+
+bool is_valid_god_title(std::string_view text) noexcept {
+    return god_title_ok(text, false);
+}
+
+bool is_valid_creator_title(std::string_view text) noexcept {
+    return god_title_ok(text, true);
+}
+
+// 4.4 god_form: name_form's grammar with the slot {god} exactly once in
+// place of {root}.
+bool is_valid_god_form(std::string_view text) noexcept {
+    if (text.empty() || text.front() == ' ' || text.back() == ' ') {
+        return false;
+    }
+    std::size_t slots = 0;
+    std::size_t i = 0;
+    while (i < text.size()) {
+        const char c = text[i];
+        if (c == '{') {
+            if (text.substr(i, GOD_PLACEHOLDER.size()) != GOD_PLACEHOLDER) {
+                return false;
+            }
+            ++slots;
+            i += GOD_PLACEHOLDER.size();
+            continue;
+        }
+        if (c == ' ') {
+            if (i + 1 < text.size() && text[i + 1] == ' ') {
+                return false;
+            }
+        } else if (!is_ascii_letter(c) && !is_separator(c)) {
+            return false;
+        }
+        ++i;
+    }
+    return slots == 1;
+}
+
+StringGrammar god_title_grammar() noexcept {
+    return StringGrammar{"a god title ('the ' then ASCII letters, single spaces, ' and -)", &is_valid_god_title};
+}
+
+StringGrammar creator_title_grammar() noexcept {
+    return StringGrammar{"a creator title ('the ' then ASCII letters, single spaces, ' and -, with {plural} once)",
+                         &is_valid_creator_title};
+}
+
+StringGrammar god_form_grammar() noexcept {
+    return StringGrammar{"a god form (letters, spaces, ' and -, with exactly one {god})", &is_valid_god_form};
+}
+
+Schema weights_schema(std::initializer_list<std::string_view> names) {
+    std::vector<Field> fields;
+    for (const std::string_view n : names) {
+        fields.push_back(Field::required(std::string(n), Type::integer(0, 1000)));
+    }
+    return Schema(std::move(fields));
+}
+
+// 4.3: a deed.
+Schema deed_schema() {
+    return Schema(std::vector<Field>{
+        Field::required("kind", Type::string(32)),
+        Field::required("role", Type::string(32)),
+        Field::required("points", Type::integer(-1000, 1000)),
+        Field::required("who", Type::enumeration({"kin", "any", "foe"})),
+        Field::required("against", Type::string(32)),
+    });
+}
+
+// The fields of 4.1 from favour on, shared by a god definition and the
+// pantheon tuning's creator record.
+std::vector<Field> god_act_fields() {
+    return std::vector<Field>{
+        Field::required("favour", Type::record(weights_schema({"bless", "champion", "mark"}))),
+        Field::required("wrath", Type::record(weights_schema({"curse", "monster", "mark"}))),
+        Field::required("bless", Type::enumeration({"plenty", "valour"})),
+        Field::required("curse", Type::enumeration({"pestilence", "withering", "defeat"})),
+        Field::required("monsters", Type::array(Type::string(32), 0, 8)),
+        Field::required("deeds", Type::array(Type::record(deed_schema()), 0, 32)),
+    };
+}
+
+std::optional<std::string> check_weights(const Record& r, std::string_view field,
+                                         std::initializer_list<std::string_view> names, std::string_view message) {
+    const Record& w = r.get_record(field);
+    for (const std::string_view n : names) {
+        if (w.get_int(n) != 0) {
+            return std::nullopt;
+        }
+    }
+    return std::string(message);
+}
+
+bool civ_role_of(const history::KindDef& kind, std::string_view role) {
+    const history::RoleDef* d = kind.find_role(role);
+    return d != nullptr && d->type == history::EntityType::civilization;
+}
+
+// 4.3 pantheon_deed_*: the first failing deed of the check.
+enum class DeedCheck : std::uint8_t { kind, role, against, points, foe };
+
+std::optional<std::string> check_deeds(const Record& r, DeedCheck which) {
+    const std::vector<Value>& list = r.get_array("deeds");
+    const history::EventCatalogue& catalogue = history::compiled_event_catalogue();
+    for (std::size_t i = 0; i < list.size(); ++i) {
+        const Record& d = list[i].as_record();
+        const std::string at = "deeds[" + uint_text(i) + "]: ";
+        const std::string& k = d.get_string("kind");
+        const history::KindDef* kind = catalogue.find(k);
+        const std::string& role = d.get_string("role");
+        const std::string& against = d.get_string("against");
+        switch (which) {
+            case DeedCheck::kind:
+                if (kind == nullptr) {
+                    return at + "kind " + k + " is unknown";
+                }
+                break;
+            case DeedCheck::role:
+                if (kind != nullptr && !civ_role_of(*kind, role)) {
+                    return at + "role " + role + " of " + k + " is not a civilization role";
+                }
+                if (kind != nullptr && !against.empty() && !civ_role_of(*kind, against)) {
+                    return at + "role " + against + " of " + k + " is not a civilization role";
+                }
+                break;
+            case DeedCheck::against:
+                if (!against.empty() && against == role) {
+                    return at + "against " + against + " is the deed's own role";
+                }
+                break;
+            case DeedCheck::points:
+                if (d.get_int("points") == 0) {
+                    return at + "points must not be 0";
+                }
+                break;
+            case DeedCheck::foe:
+                if (d.get_string("who") == "foe" && d.get_int("points") >= 0) {
+                    return at + "a deed for foes must be negative";
+                }
+                break;
+        }
+    }
+    return std::nullopt;
+}
+
+std::vector<Check> god_act_checks() {
+    return std::vector<Check>{
+        Check{"god_favour_weights",
+              [](const Record& r) {
+                  return check_weights(r, "favour", {"bless", "champion", "mark"}, "favour weights must not all be 0");
+              }},
+        Check{"god_wrath_weights",
+              [](const Record& r) {
+                  return check_weights(r, "wrath", {"curse", "monster", "mark"}, "wrath weights must not all be 0");
+              }},
+        Check{"god_monster_weight",
+              [](const Record& r) -> std::optional<std::string> {
+                  if (r.get_record("wrath").get_int("monster") > 0 && r.get_array("monsters").empty()) {
+                      return std::string("wrath.monster needs monsters");
+                  }
+                  return std::nullopt;
+              }},
+        Check{"pantheon_deed_kind", [](const Record& r) { return check_deeds(r, DeedCheck::kind); }},
+        Check{"pantheon_deed_role", [](const Record& r) { return check_deeds(r, DeedCheck::role); }},
+        Check{"pantheon_deed_against", [](const Record& r) { return check_deeds(r, DeedCheck::against); }},
+        Check{"pantheon_deed_points", [](const Record& r) { return check_deeds(r, DeedCheck::points); }},
+        Check{"pantheon_deed_foe", [](const Record& r) { return check_deeds(r, DeedCheck::foe); }},
+    };
+}
+
+}  // namespace
+
+StringGrammar god_form_string_grammar() noexcept {
+    return god_form_grammar();
+}
+
+StringGrammar creator_title_string_grammar() noexcept {
+    return creator_title_grammar();
+}
+
+Schema god_schema() {
+    std::vector<Field> fields{
+        Field::required("name_culture", Type::string(32)),
+        Field::required("camp", Type::enumeration({"good", "neutral", "evil"})),
+        Field::required("domain", Type::enumeration({"war", "death", "harvest", "craft", "wild", "oaths", "lore", "ruin"})),
+        Field::required("title", Type::string(40, god_title_grammar())),
+    };
+    for (Field& f : god_act_fields()) {
+        fields.push_back(std::move(f));
+    }
+    return Schema(std::move(fields), god_act_checks());
+}
+
+Schema history_pantheon_schema() {
+    const auto i = [](std::string_view name, std::int64_t min, std::int64_t max) {
+        return Field::required(std::string(name), Type::integer(min, max));
+    };
+    const auto rec = [](std::initializer_list<std::string_view> names, std::int64_t min, std::int64_t max) {
+        std::vector<Field> f;
+        for (const std::string_view n : names) {
+            f.push_back(Field::required(std::string(n), Type::integer(min, max)));
+        }
+        return Type::record(Schema(std::move(f)));
+    };
+    std::vector<Field> fields{
+        Field::required("activity_permille", rec({"distant", "normal", "meddling"}, 0, 10000)),
+        i("regard_max", 1, 100000),
+        i("regard_fade_per_century", 0, 100000),
+        i("regard_memory_years", 1, 100000),
+        i("contributions_max", 1, 64),
+        i("act_threshold", 1, 100000),
+        i("act_permille", 0, 1000),
+        i("god_rest_years", 0, 10000),
+        i("pair_rest_years", 0, 10000),
+        i("flare_regard", 1, 100000),
+        i("flare_permille", 0, 1000),
+        i("bless_years", 1, 1000),
+        i("curse_years", 1, 1000),
+        i("plenty_growth_permille", 0, 1000),
+        i("withering_growth_permille", 0, 1000),
+        i("valour_permille", 0, 500),
+        i("defeat_permille", 0, 500),
+        i("pestilence_toll_permille", 0, 1000),
+        i("send_hops", 0, 8),
+        i("sacred_growth_permille", 0, 1000),
+        i("profane_years", 0, 10000),
+        Field::required("champion_epithet", Type::string(24, god_form_grammar())),
+        i("cult_found_permille", 0, 1000),
+        i("cult_fear_permille", 0, 1000),
+        i("cult_spread_permille", 0, 1000),
+        Field::required("affinity_permille", rec({"same", "near", "opposed"}, 0, 1000)),
+        i("adopt_regard", 0, 100000),
+        i("adopt_permille", 0, 1000),
+        i("suppress_permille", 0, 1000),
+        Field::required("temper_adopt_permille", Type::record(temper_schema(0, 4000))),
+        Field::required("temper_suppress_permille", Type::record(temper_schema(0, 4000))),
+        i("faith_points", 0, 100000),
+        i("rival_faith_points", 0, 100000),
+        i("suppress_points", 0, 100000),
+        i("hide_permille", 0, 1000),
+        i("sanctum_hops", 0, 8),
+        Field::required("creator", Type::record(Schema(god_act_fields(), god_act_checks()))),
+        i("cult_return_years", 0, 10000),  // P5-11 12.2 (generator 0.31.0)
+        // FA-02 10.2 (generator 0.36.0): appended, optional (absent = the code default).
+        Field::optional("spread_step_max", Type::integer(1, 16), Value::integer(1)),
+        Field::optional("vassal_faith", Type::integer(0, 1), Value::integer(0)),
+        Field::optional("overlord_faith_permille", Type::integer(0, 4000), Value::integer(1000)),
+        Field::optional("convert_permille", Type::integer(0, 1000), Value::integer(0)),
+        Field::optional("convert_regard", Type::integer(0, 100000), Value::integer(0)),
+        Field::optional("convert_margin", Type::integer(0, 100000), Value::integer(0)),
+        Field::optional("convert_min_years", Type::integer(0, 10000), Value::integer(0)),
+        Field::optional("temper_convert_permille", Type::record(temper_schema(0, 4000)), temper_default(1000)),
+        Field::optional("forsake_points", Type::integer(0, 100000), Value::integer(0)),
+        Field::optional("hidden_permille", Type::integer(0, 1000), Value::integer(0)),
+        Field::optional("hidden_towns_max", Type::integer(0, 8), Value::integer(0)),
+        Field::optional("uncover_permille", Type::integer(0, 1000), Value::integer(0)),
+        Field::optional("uncover_min_years", Type::integer(1, 10000), Value::integer(50)),
+    };
+    std::vector<Check> checks{
+        Check{"pantheon_flare_above_act",
+              [](const Record& r) -> std::optional<std::string> {
+                  if (r.get_int("flare_regard") < r.get_int("act_threshold")) {
+                      return "flare_regard " + int_text(r.get_int("flare_regard")) + " is below act_threshold " +
+                             int_text(r.get_int("act_threshold"));
+                  }
+                  return std::nullopt;
+              }},
+        Check{"pantheon_act_below_max",
+              [](const Record& r) -> std::optional<std::string> {
+                  if (r.get_int("act_threshold") > r.get_int("regard_max")) {
+                      return "act_threshold " + int_text(r.get_int("act_threshold")) + " is above regard_max " +
+                             int_text(r.get_int("regard_max"));
+                  }
+                  return std::nullopt;
+              }},
+        Check{"pantheon_hidden",
+              [](const Record& r) -> std::optional<std::string> {
+                  if (r.get_int("hidden_permille") > 0 && r.get_int("hidden_towns_max") == 0) {
+                      return "hidden_permille " + int_text(r.get_int("hidden_permille")) +
+                             " needs hidden_towns_max above 0";
+                  }
+                  return std::nullopt;
+              }},
+    };
+    return Schema(std::move(fields), std::move(checks));
+}
+
+// --- artifact and history.artifacts (P5-11 4.1 to 4.4) --------------------------------
+
+namespace {
+
+constexpr std::string_view TITLE_PLACEHOLDER = "{title}";
+
+// 4.2 artifact_form: name_form's grammar with {root} exactly once and
+// {title} at most once.
+bool is_valid_artifact_form(std::string_view text) noexcept {
+    if (text.empty() || text.front() == ' ' || text.back() == ' ') {
+        return false;
+    }
+    std::size_t roots = 0;
+    std::size_t titles = 0;
+    std::size_t i = 0;
+    while (i < text.size()) {
+        const char c = text[i];
+        if (c == '{') {
+            if (text.substr(i, ROOT_PLACEHOLDER.size()) == ROOT_PLACEHOLDER) {
+                ++roots;
+                i += ROOT_PLACEHOLDER.size();
+                continue;
+            }
+            if (text.substr(i, TITLE_PLACEHOLDER.size()) == TITLE_PLACEHOLDER) {
+                ++titles;
+                i += TITLE_PLACEHOLDER.size();
+                continue;
+            }
+            return false;
+        }
+        if (c == ' ') {
+            if (i + 1 < text.size() && text[i + 1] == ' ') {
+                return false;
+            }
+        } else if (!is_ascii_letter(c) && !is_separator(c)) {
+            return false;
+        }
+        ++i;
+    }
+    return roots == 1 && titles <= 1;
+}
+
+// 4.1 artifact_word: ASCII letters and -, starting with an upper-case letter.
+bool is_valid_artifact_word(std::string_view text) noexcept {
+    if (text.empty() || !(text.front() >= 'A' && text.front() <= 'Z')) {
+        return false;
+    }
+    return std::all_of(text.begin(), text.end(), [](char c) { return is_ascii_letter(c) || c == '-'; });
+}
+
+// 4.1 artifact_noun: lower-case ASCII letters and single spaces.
+bool is_valid_artifact_noun(std::string_view text) noexcept {
+    if (text.empty() || text.front() == ' ' || text.back() == ' ') {
+        return false;
+    }
+    for (std::size_t i = 0; i < text.size(); ++i) {
+        const char c = text[i];
+        if (c == ' ') {
+            if (text[i + 1] == ' ') {
+                return false;
+            }
+        } else if (!(c >= 'a' && c <= 'z')) {
+            return false;
+        }
+    }
+    return true;
+}
+
+StringGrammar artifact_word_grammar() noexcept {
+    return StringGrammar{"an artifact word (ASCII letters and -, starting with an upper-case letter)",
+                         &is_valid_artifact_word};
+}
+
+StringGrammar artifact_noun_grammar() noexcept {
+    return StringGrammar{"an artifact noun (lower-case letters and single spaces)", &is_valid_artifact_noun};
+}
+
+constexpr std::array<std::string_view, 5> ARTIFACT_CLASSES = {"arms", "armour", "regalia", "relic", "staff"};
+
+// P5-11b 7: the keys of a deed weight record, in code order.
+constexpr std::array<std::string_view, 7> DEED_KEYS_DATA = {"war",      "claim", "betray", "expel",
+                                                            "suppress", "exile", "tyranny"};
+
+Schema deed_weight_schema() {
+    std::vector<Field> fields;
+    for (const std::string_view k : DEED_KEYS_DATA) {
+        fields.push_back(Field::required(std::string(k), Type::integer(0, 1000)));
+    }
+    return Schema(std::move(fields));
+}
+
+// 4.4 artifacts_occasion_*: the first failing occasion of the check.
+enum class OccasionCheck : std::uint8_t { kind, role, bearer, classes, god_camp };
+
+std::optional<std::string> check_occasions(const Record& r, OccasionCheck which) {
+    const std::vector<Value>& list = r.get_array("occasions");
+    const history::EventCatalogue& catalogue = history::compiled_event_catalogue();
+    for (std::size_t i = 0; i < list.size(); ++i) {
+        const Record& o = list[i].as_record();
+        const std::string at = "occasions[" + uint_text(i) + "]: ";
+        const std::string& k = o.get_string("kind");
+        const history::KindDef* kind = catalogue.find(k);
+        const std::string& role = o.get_string("role");
+        const std::string& bearer = o.get_string("bearer");
+        switch (which) {
+            case OccasionCheck::kind:
+                if (kind == nullptr) {
+                    return at + "kind " + k + " is unknown";
+                }
+                break;
+            case OccasionCheck::role:
+                if (kind != nullptr && !civ_role_of(*kind, role)) {
+                    return at + "role " + role + " of " + k + " is not a civilization role";
+                }
+                break;
+            case OccasionCheck::bearer: {
+                if (bearer == "general" && k != "war_declared") {
+                    return at + "bearer general needs war_declared";
+                }
+                const bool figure = bearer == "figure";
+                if (kind != nullptr && (figure || bearer == "site")) {
+                    const history::EntityType want = figure ? history::EntityType::figure : history::EntityType::site;
+                    const bool has = std::any_of(kind->roles.begin(), kind->roles.end(),
+                                                 [want](const history::RoleDef& d) { return d.type == want; });
+                    if (!has) {
+                        return at + "bearer " + bearer + " needs a " + (figure ? "figure" : "site") + " role in " + k;
+                    }
+                }
+                break;
+            }
+            case OccasionCheck::god_camp: {  // r4 4.4a
+                const std::string& camp = o.get_string("god_camp");
+                if (camp != "any" && kind != nullptr) {
+                    const bool has = std::any_of(kind->roles.begin(), kind->roles.end(), [](const history::RoleDef& d) {
+                        return d.type == history::EntityType::god;
+                    });
+                    if (!has) {
+                        return at + "god_camp " + camp + " needs a god role in " + k;
+                    }
+                }
+                break;
+            }
+            case OccasionCheck::classes: {
+                const Record& w = o.get_record("classes");
+                bool any = false;
+                for (const std::string_view c : ARTIFACT_CLASSES) {
+                    any = any || w.get_int(c) != 0;
+                }
+                if (!any) {
+                    return at + "class weights must not all be 0";
+                }
+                break;
+            }
+        }
+    }
+    return std::nullopt;
+}
+
+}  // namespace
+
+StringGrammar artifact_form_string_grammar() noexcept {
+    return StringGrammar{"an artifact form (letters, spaces, ' and -, with exactly one {root} and at most one {title})",
+                         &is_valid_artifact_form};
+}
+
+Schema artifact_schema() {
+    std::vector<Field> fields{
+        Field::required("class", Type::enumeration({"arms", "armour", "regalia", "relic", "staff"})),
+        Field::required("title", Type::string(16, artifact_word_grammar())),
+        Field::required("noun", Type::string(16, artifact_noun_grammar())),
+        Field::required("weight", Type::integer(1, 1000)),
+        Field::required("battle_permille", Type::integer(0, 500)),
+        Field::required("hunt_permille", Type::integer(0, 1000)),
+        Field::required("claim_permille", Type::integer(0, 1000)),
+    };
+    std::vector<Check> checks{
+        Check{"artifact_battle_class",
+              [](const Record& r) -> std::optional<std::string> {
+                  const std::string& c = r.get_string("class");
+                  if (r.get_int("battle_permille") > 0 && c != "arms" && c != "armour") {
+                      return std::string("battle_permille needs arms or armour");
+                  }
+                  return std::nullopt;
+              }},
+        Check{"artifact_hunt_class",
+              [](const Record& r) -> std::optional<std::string> {
+                  const std::string& c = r.get_string("class");
+                  if (r.get_int("hunt_permille") > 0 && (c == "regalia" || c == "relic")) {
+                      return std::string("hunt_permille must be 0 for regalia and relics");
+                  }
+                  return std::nullopt;
+              }},
+    };
+    return Schema(std::move(fields), std::move(checks));
+}
+
+Schema history_artifacts_schema() {
+    const auto i = [](std::string_view name, std::int64_t min, std::int64_t max) {
+        return Field::required(std::string(name), Type::integer(min, max));
+    };
+    std::vector<Field> classes;
+    for (const std::string_view c : ARTIFACT_CLASSES) {
+        classes.push_back(Field::required(std::string(c), Type::integer(0, 1000)));
+    }
+    const Schema occasion(std::vector<Field>{
+        Field::required("kind", Type::string(32)),
+        Field::required("role", Type::string(32)),
+        Field::required("chance_permille", Type::integer(0, 1000)),
+        Field::required("bearer", Type::enumeration({"realm", "general", "figure", "site"})),
+        Field::required("classes", Type::record(Schema(std::move(classes)))),
+        // r4 4.4a: the dark gift's camp filter, absent = any.
+        Field::optional("god_camp", Type::enumeration({"any", "good", "neutral", "evil"}), Value::string("any")),
+    });
+    std::vector<Field> fields{
+        Field::required("occasions", Type::array(Type::record(occasion), 0, 32)),
+        i("forge_chance_permille", 0, 4000),
+        i("realm_rest_years", 0, 10000),
+        i("world_max", 0, 1000),
+        i("deep_metal_depth", 1, 3),
+        i("deep_metal_permille", 0, 500),
+        i("force_max_permille", 0, 1000),
+        i("hunt_max_permille", 0, 2000),
+        i("claim_max_permille", 0, 4000),
+        i("burial_permille", 0, 1000),
+        i("battle_take_permille", 0, 1000),
+        i("sack_take_permille", 0, 1000),
+        i("capture_take_permille", 0, 1000),
+        i("raid_take_permille", 0, 1000),
+        i("hoard_hunt_permille", 0, 1000),
+        // P5-11 r2 4.3: corruption by an evil artifact (6.11).
+        i("corrupt_years", 1, 10000),
+        i("corrupt_permille", 0, 1000),
+        Field::required("corrupt_camp_permille",
+                        Type::record(Schema(std::vector<Field>{i("good", 0, 1000), i("neutral", 0, 1000),
+                                                               i("evil", 0, 1000)}))),
+        i("corrupt_warlike_permille", 0, 1000),
+        // P5-11 r3 4.3: corruption of a bearer (6.12).
+        i("corrupt_bearer_years", 1, 10000),
+        i("corrupt_bearer_permille", 0, 1000),
+        i("corrupt_sack_permille", 0, 1000),
+        // P5-11a 9 (generator 0.32.0): casting out (5.2) and C3's sack term (4).
+        Field::required("cast_out_permille",
+                        Type::record(Schema(std::vector<Field>{i("ruler", 0, 1000), i("general", 0, 1000),
+                                                               i("hero", 0, 1000)}))),
+        Field::required("cast_temper_permille", Type::record(temper_schema(-1000, 1000))),
+        i("cast_reign_permille", 0, 1000),
+        i("cast_reign_long_permille", 0, 10000),
+        i("cast_skill_permille", 0, 1000),
+        i("cast_skill_min", 0, 10000),
+        i("cast_slayer_permille", 0, 1000),
+        i("cast_max_permille", 0, 1000),
+        i("corrupt_ruler_sack_permille", 0, 1000),
+        // P5-11a L-11: the rise of the dead in a battle won under a corrupted general.
+        i("corrupt_battle_permille", 0, 1000),
+        // P5-11b 7 (generator 0.33.0): the dark deed's weights by temper, b's
+        // grudge after a deed's betrayal, the rising sight.
+        Field::required("deed_weight_warlike", Type::record(deed_weight_schema())),
+        Field::required("deed_weight_grasping", Type::record(deed_weight_schema())),
+        i("deed_betray_grudge", 0, 10000),
+        i("cast_repeat_permille", 0, 1000),
+        i("cast_repeat_max_permille", 0, 1000),
+    };
+    std::vector<Check> checks{
+        Check{"artifacts_occasion_kind", [](const Record& r) { return check_occasions(r, OccasionCheck::kind); }},
+        Check{"artifacts_occasion_role", [](const Record& r) { return check_occasions(r, OccasionCheck::role); }},
+        Check{"artifacts_occasion_bearer", [](const Record& r) { return check_occasions(r, OccasionCheck::bearer); }},
+        Check{"artifacts_occasion_classes",
+              [](const Record& r) { return check_occasions(r, OccasionCheck::classes); }},
+        Check{"artifacts_occasion_god_camp",
+              [](const Record& r) { return check_occasions(r, OccasionCheck::god_camp); }},
+        // P5-11b 7: tyranny, the act always possible, is set whenever any
+        // deed weight of the record is.
+        Check{"artifacts_deed_fallback",
+              [](const Record& r) -> std::optional<std::string> {
+                  for (const std::string_view temper : {std::string_view("warlike"), std::string_view("grasping")}) {
+                      const Record& w = r.get_record("deed_weight_" + std::string(temper));
+                      bool any = false;
+                      for (const std::string_view k : DEED_KEYS_DATA) {
+                          any = any || w.get_int(k) != 0;
+                      }
+                      if (any && w.get_int("tyranny") < 1) {
+                          return "deed_weight_" + std::string(temper) +
+                                 ": tyranny must be at least 1 when any deed weight is set";
+                      }
+                  }
+                  return std::nullopt;
+              }},
+    };
+    return Schema(std::move(fields), std::move(checks));
+}
+
+Schema history_vassalage_schema() {
+    // FA-01 13.2, in the table's order.
+    const auto i = [](std::string_view name, std::int64_t min, std::int64_t max) {
+        return Field::required(std::string(name), Type::integer(min, max));
+    };
+    const auto t = [](std::string_view name) {
+        return Field::required(std::string(name), Type::record(temper_schema(0, 4000)));
+    };
+    std::vector<Field> fields{
+        i("vassals_max", 0, 16),
+        i("submit_permille", 0, 1000),
+        i("submit_force_permille", 1, 1000),
+        i("submit_min_disposition", -2000, 2000),
+        i("submit_full_disposition", -2000, 2000),
+        i("submit_disposition_floor", 0, 1000),
+        t("submit_temper_overlord"),
+        t("submit_temper_vassal"),
+        i("submit_max_permille", 0, 1000),
+        i("threat_permille", 0, 1000),
+        i("threat_force_permille", 1, 1000),
+        i("tribute_years", 1, 1000),
+        i("tribute_permille", 0, 1000),
+        t("tribute_temper"),
+        i("call_defend_permille", 0, 1000),
+        i("call_attack_permille", 0, 1000),
+        i("call_weary_years", 0, 1000),
+        i("call_weary_permille", 0, 1000),
+        i("call_busy_permille", 0, 1000),
+        t("call_temper"),
+        i("call_cold_floor", 0, 1000),
+        i("forfeit_permille", 0, 1000),
+        i("refuse_grudge", 0, 2000),
+        i("defiance_max", 0, 10),
+        i("protect_permille", 0, 1000),
+        t("protect_temper"),
+        i("vassal_wars_max", 1, 16),
+        i("abandoned_years", 0, 1000),
+        i("rebel_permille", 0, 1000),
+        i("rebel_max_permille", 0, 1000),
+        i("rebel_min_years", 0, 10000),
+        i("rebel_bar_years", 0, 10000),
+        i("rebel_force_permille", 1, 4000),
+        i("rebel_strength_cap", 1000, 4000),
+        i("rebel_busy_permille", 0, 4000),
+        i("rebel_hate_permille", 0, 4000),
+        i("rebel_abandoned_permille", 0, 4000),
+        t("rebel_temper"),
+        t("rebel_overlord_temper"),
+        i("weak_force_permille", 0, 4000),
+        i("weak_years", 1, 10000),
+        i("release_permille", 0, 1000),
+        i("release_min_years", 0, 10000),
+        i("release_min_disposition", -2000, 2000),
+        t("release_temper"),
+        i("absorb_permille", 0, 1000),
+        i("absorb_min_years", 0, 10000),
+        i("absorb_force_permille", 0, 1000),
+        i("absorb_min_disposition", -2000, 2000),
+        t("absorb_temper"),
+        i("submit_memory", 0, 1000),
+        i("join_memory", 0, 1000),
+        i("refuse_memory", 0, 1000),
+        i("rebel_memory", 0, 1000),
+        i("release_memory", 0, 1000),
+        // FA-01a 3.1: appended, optional (absent = 0).
+        Field::optional("rebel_defiant_permille", Type::integer(0, 1000), Value::integer(0)),
+        Field::optional("call_resent_years", Type::integer(0, 1000), Value::integer(0)),
+        Field::optional("release_reason_years", Type::integer(0, 1000), Value::integer(0)),
+    };
+    std::vector<Check> checks{
+        Check{"vassalage_disposition",
+              [](const Record& r) -> std::optional<std::string> {
+                  const std::int64_t a = r.get_int("submit_full_disposition");
+                  const std::int64_t b = r.get_int("submit_min_disposition");
+                  if (a > b) {
+                      return std::nullopt;
+                  }
+                  return "submit_full_disposition " + int_text(a) + " is not above submit_min_disposition " +
+                         int_text(b);
+              }},
+        Check{"vassalage_force",
+              [](const Record& r) -> std::optional<std::string> {
+                  const std::int64_t a = r.get_int("threat_force_permille");
+                  const std::int64_t b = r.get_int("submit_force_permille");
+                  if (a <= b) {
+                      return std::nullopt;
+                  }
+                  return "threat_force_permille " + int_text(a) + " is above submit_force_permille " + int_text(b);
               }},
     };
     return Schema(std::move(fields), std::move(checks));

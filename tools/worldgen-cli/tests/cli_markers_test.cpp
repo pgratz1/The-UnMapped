@@ -41,7 +41,7 @@ namespace wi = worldgen::inspect;
 
 constexpr std::string_view RENDER_HINT = "worldgen-cli: run 'worldgen-cli render --help' for usage\n";
 
-fs::path source_root() { return fs::path(UNMAPPED_TEST_SOURCE_ROOT); }
+[[maybe_unused]] fs::path source_root() { return fs::path(UNMAPPED_TEST_SOURCE_ROOT); }
 
 fs::path generate(const Sandbox& sb, const std::string& name, std::vector<std::string> args) {
     std::vector<std::string> full = {"--data", u8(source_root() / "game" / "data"), "--out", u8(sb.file(name + ".db"))};

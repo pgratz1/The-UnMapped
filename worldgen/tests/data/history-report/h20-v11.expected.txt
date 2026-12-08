@@ -1,0 +1,113 @@
+# P5-08 16 item 11: lines the v11 report of H20 (h20-v11.toml) must contain, `<level> <line>`; written
+# by worldgen/tests/reference/p5_08_h20_fixture.py from the reference's rows (never from C++ output).
+full gods: 15; acts: 204 (bless 81, curse 59, champion 35, monster 7, mark 22); flares: 2
+full   g1 Glaefae the Maker of Elves (good, creation): acts 3 (bless 1, curse 2)
+full   g2 Slirkdreeb the Maker of Goblins (evil, creation): acts 22 (bless 6, curse 14, mark 2); cult fa6 The Grovellers of Slirkdreeb
+full   g3 Gourktair the Maker of Dwarves (neutral, creation): acts 7 (bless 5, curse 1, mark 1); cult fa9 The Hammer of Gourktair
+full   g4 Vosieflou the Maker of Faeries (good, creation): acts 6 (bless 3, curse 3); cult fa14 The Dreamers of Vosieflou
+full   g5 Reldruld the Maker of Humans (neutral, creation): acts 4 (bless 2, champion 1, mark 1); cult fa15 The Order of Reldruld
+full   g6 Krakhgrark the Maker of Orcs (evil, creation): acts 3 (curse 2, mark 1)
+full   g7 Grug'thak the Red Banner (evil, war): acts 19 (bless 9, curse 6, champion 3, mark 1); cult fa2 The Teeth of Grug'thak
+full   g8 Timtho the Hammer Under the Mountain (neutral, craft): acts 9 (bless 5, champion 3, mark 1); cult fa7 The Oathsworn of Timtho
+full   g9 Greeskix the Hollow Keeper (evil, death): acts 21 (bless 10, curse 3, champion 3, monster 2, mark 3); cult fa10 The Grovellers of Greeskix
+full   g10 Oalae the Giver of Harvests (good, harvest): acts 7 (curse 5, mark 2); cult fa11 The Oathsworn of Oalae
+full   g11 Lielvae the Lamp of the Wise (good, lore): acts 13 (bless 8, curse 3, champion 1, mark 1); cult fa1 The Starward Circle of Lielvae
+full   g12 Vocaecie the Keeper of Oaths (good, oaths): acts 11 (bless 2, curse 9); cult fa13 The Grovellers of Vocaecie
+full   g13 Slak-Snat the Burner of Halls (evil, ruin): acts 21 (bless 4, curse 9, champion 1, monster 3, mark 4); cult fa5 The Teeth of Slak-Snat
+full   g14 Cimhent the Shield of Battles (neutral, war): acts 48 (bless 26, champion 22); cult fa3 The Grovellers of Cimhent
+full   g15 Soldtord the Hunter in the Green (neutral, wild): acts 10 (curse 2, champion 1, monster 2, mark 5); cult fa8 The Hammer of Soldtord
+full faiths: 15 (religions 6, cults 5, hidden 1, ended 3); realms with a faith at E 7; hidden in 0 settlements at E; faiths changed 0; uncovered 0
+full   fa1 The Starward Circle of Lielvae, of g11 Lielvae: religion; founded 20 e13 by f2 Thaegli the Learned at si4 The House of Lielvae in s1 Condle; religion of c1 The Realm of Releli since 21; cult in c15 The Waewo Court, c9 Clan Mammni, c18 The Kingdom of Asham; spread 4: c15 The Waewo Court 1389, c9 Clan Mammni 1925, c18 The Kingdom of Asham 1944, c21 The Kaash Horde 1960; present
+full   fa2 The Teeth of Grug'thak, of g7 Grug'thak: religion; founded 715 e92 by f13 Skreegg at si14 The Bone-House of Grug'thak in s4 Gneezz Pit; religion of c2 The Nuzzsnuzz Mob since 717; cult in c19 The Warrens of Skrak, c22 Clan Gha, c23 The Snux Mob; spread 8: c4 The Drok Horde 721, c6 The Kratch-Nux Horde 923, c10 The Warrens of Slizgneeg 1119, c14 The Warrens of Slank 1179, c20 The Gnunk-Nog Horde 1702, c19 The Warrens of Skrak 1709, c22 Clan Gha 1878, c23 The Snux Mob 1902; present
+full   fa3 The Grovellers of Cimhent, of g14 Cimhent: religion; founded 883 e215 by f29 Gneet Chosen of Cimhent at si19 The Pit of Cimhent in s5 Zoxskrork; religion of c3 The Sleenk Mob since 884, c21 The Kaash Horde since 1887; cult in c18 The Kingdom of Asham, c9 Clan Mammni, c1 The Realm of Releli, c15 The Waewo Court; spread 8: c5 The Warrens of Nub 973, c11 The Snokreetch Mob 1151, c13 The Warrens of Kruz 1180, c21 The Kaash Horde 1878, c18 The Kingdom of Asham 1907, c9 Clan Mammni 1909, c1 The Realm of Releli 1932, c15 The Waewo Court 1934; present
+full   fa4 The Teeth of Soldtord, of g15 Soldtord: ended; founded 999 e320 by f42 Bazkrok at si26 The Bone-House of Soldtord in s18 Kreedrugg Pit; religion of c5 The Warrens of Nub since 1005; ended 1110 e436 its realms fell
+full   fa5 The Teeth of Slak-Snat, of g13 Slak-Snat: cult; founded 1001 e331 by f37 Krubeez at si28 The Pit of Slak-Snat in s13 Krark; cult in c3 The Sleenk Mob, c21 The Kaash Horde, c18 The Kingdom of Asham, c9 Clan Mammni; spread 6: c11 The Snokreetch Mob 1151, c13 The Warrens of Kruz 1176, c21 The Kaash Horde 1878, c18 The Kingdom of Asham 1910, c9 Clan Mammni 1913, c1 The Realm of Releli 1971; present
+full   fa6 The Grovellers of Slirkdreeb, of g2 Slirkdreeb: cult; founded 1004 e344 by f44 Krukotch the Conqueror at si29 The Bone-House of Slirkdreeb in s9 Kat-Skrag; cult in c2 The Nuzzsnuzz Mob, c19 The Warrens of Skrak, c22 Clan Gha, c23 The Snux Mob; spread 6: c10 The Warrens of Slizgneeg 1119, c14 The Warrens of Slank 1179, c20 The Gnunk-Nog Horde 1706, c19 The Warrens of Skrak 1708, c22 Clan Gha 1893, c23 The Snux Mob 1901; present
+full   fa7 The Oathsworn of Timtho, of g8 Timtho: religion; founded 1114 e444 by f49 Galibrim at si36 The Hall of Timtho in s21 Thurk; religion of c9 Clan Mammni since 1118; cult in c18 The Kingdom of Asham, c21 The Kaash Horde, c3 The Sleenk Mob, c1 The Realm of Releli, c15 The Waewo Court; spread 6: c7 The Hold of Nourd 1118, c18 The Kingdom of Asham 1905, c21 The Kaash Horde 1907, c3 The Sleenk Mob 1909, c1 The Realm of Releli 1929, c15 The Waewo Court 1936; present
+full   fa8 The Hammer of Soldtord, of g15 Soldtord: ended; founded 1115 e449 by f48 Throlido at si37 The Deep Shrine of Soldtord in s20 Kadin Hold; religion of c8 Clan Tarn since 1118; ended 1181 e615 its realms fell
+full   fa9 The Hammer of Gourktair, of g3 Gourktair: cult; founded 1182 e627 by f78 Nardbali the Conqueror at si45 The Hall of Gourktair in s15 Gax Pit; cult in c9 Clan Mammni, c18 The Kingdom of Asham, c21 The Kaash Horde, c3 The Sleenk Mob, c1 The Realm of Releli, c15 The Waewo Court; spread 5: c18 The Kingdom of Asham 1906, c21 The Kaash Horde 1915, c3 The Sleenk Mob 1917, c1 The Realm of Releli 1931, c15 The Waewo Court 1934; present
+full   fa10 The Grovellers of Greeskix, of g9 Greeskix: cult; founded 1188 e662 by f82 Baz at si47 The Bone-House of Greeskix in s20 Kadin Hold; cult in c2 The Nuzzsnuzz Mob, c19 The Warrens of Skrak, c22 Clan Gha, c23 The Snux Mob; spread 5: c14 The Warrens of Slank 1192, c20 The Gnunk-Nog Horde 1701, c19 The Warrens of Skrak 1703, c22 Clan Gha 1882, c23 The Snux Mob 1901; present
+full   fa11 The Oathsworn of Oalae, of g10 Oalae: cult; founded 1223 e725 by f78 Nardbali the Conqueror at si51 The Deep Shrine of Oalae in s25 Hordgrodin; cult in c9 Clan Mammni, c18 The Kingdom of Asham, c1 The Realm of Releli, c15 The Waewo Court; spread 4: c18 The Kingdom of Asham 1911, c1 The Realm of Releli 1934, c15 The Waewo Court 1943, c21 The Kaash Horde 1969; present
+full   fa12 The Teeth of Vocaecie, of g12 Vocaecie: ended; founded 1386 e756 by f87 Skreeneek the Faithless at si52 The Pit of Vocaecie in s6 Drogux Hole; cult in c2 The Nuzzsnuzz Mob; ended 1387 e761 suppressed
+full   fa13 The Grovellers of Vocaecie, of g12 Vocaecie: hidden cult; founded 1396 e779 by f91 Nisnagg at si54 The Bone-House of Vocaecie in s6 Drogux Hole; hidden at si55 The Secret Pit of Vocaecie since 1405 e794
+full   fa14 The Dreamers of Vosieflou, of g4 Vosieflou: religion; founded 1429 e880 by f101 Faemiatwo at si62 The Bower of Vosieflou in s26 Fiatwae; religion of c15 The Waewo Court since 1431; cult in c1 The Realm of Releli, c9 Clan Mammni, c18 The Kingdom of Asham; spread 4: c1 The Realm of Releli 1435, c9 Clan Mammni 1931, c18 The Kingdom of Asham 1945, c21 The Kaash Horde 1982; present
+full   fa15 The Order of Reldruld, of g5 Reldruld: religion; founded 1744 e1097 by f117 Ashirment at si74 The Sanctuary of Reldruld in s29 Ashemguld; religion of c18 The Kingdom of Asham since 1746; cult in c9 Clan Mammni, c21 The Kaash Horde, c3 The Sleenk Mob, c1 The Realm of Releli, c15 The Waewo Court; spread 5: c9 Clan Mammni 1906, c21 The Kaash Horde 1908, c3 The Sleenk Mob 1910, c1 The Realm of Releli 1940, c15 The Waewo Court 1959; present
+summary gods: 15; acts: 204 (bless 81, curse 59, champion 35, monster 7, mark 22); flares: 2
+summary   g14 Cimhent the Shield of Battles (neutral, war): acts 48 (bless 26, champion 22); cult fa3 The Grovellers of Cimhent
+summary   g2 Slirkdreeb the Maker of Goblins (evil, creation): acts 22 (bless 6, curse 14, mark 2); cult fa6 The Grovellers of Slirkdreeb
+summary   g9 Greeskix the Hollow Keeper (evil, death): acts 21 (bless 10, curse 3, champion 3, monster 2, mark 3); cult fa10 The Grovellers of Greeskix
+summary   g13 Slak-Snat the Burner of Halls (evil, ruin): acts 21 (bless 4, curse 9, champion 1, monster 3, mark 4); cult fa5 The Teeth of Slak-Snat
+summary   g7 Grug'thak the Red Banner (evil, war): acts 19 (bless 9, curse 6, champion 3, mark 1); cult fa2 The Teeth of Grug'thak
+summary   g11 Lielvae the Lamp of the Wise (good, lore): acts 13 (bless 8, curse 3, champion 1, mark 1); cult fa1 The Starward Circle of Lielvae
+summary   g12 Vocaecie the Keeper of Oaths (good, oaths): acts 11 (bless 2, curse 9); cult fa13 The Grovellers of Vocaecie
+summary   g15 Soldtord the Hunter in the Green (neutral, wild): acts 10 (curse 2, champion 1, monster 2, mark 5); cult fa8 The Hammer of Soldtord
+summary   and 7 more
+summary faiths: 15 (religions 6, cults 5, hidden 1, ended 3); realms with a faith at E 7; hidden in 0 settlements at E; faiths changed 0; uncovered 0
+summary   fa1 The Starward Circle of Lielvae, of g11 Lielvae: religion; founded 20 e13 by f2 Thaegli the Learned at si4 The House of Lielvae in s1 Condle; religion of c1 The Realm of Releli since 21; cult in c15 The Waewo Court, c9 Clan Mammni, c18 The Kingdom of Asham; spread 4: c15 The Waewo Court 1389, c9 Clan Mammni 1925, c18 The Kingdom of Asham 1944, c21 The Kaash Horde 1960; present
+summary   fa2 The Teeth of Grug'thak, of g7 Grug'thak: religion; founded 715 e92 by f13 Skreegg at si14 The Bone-House of Grug'thak in s4 Gneezz Pit; religion of c2 The Nuzzsnuzz Mob since 717; cult in c19 The Warrens of Skrak, c22 Clan Gha, c23 The Snux Mob; spread 8: c4 The Drok Horde 721, c6 The Kratch-Nux Horde 923, c10 The Warrens of Slizgneeg 1119, c14 The Warrens of Slank 1179 and 4 more; present
+summary   fa3 The Grovellers of Cimhent, of g14 Cimhent: religion; founded 883 e215 by f29 Gneet Chosen of Cimhent at si19 The Pit of Cimhent in s5 Zoxskrork; religion of c3 The Sleenk Mob since 884, c21 The Kaash Horde since 1887; cult in c18 The Kingdom of Asham, c9 Clan Mammni, c1 The Realm of Releli, c15 The Waewo Court; spread 8: c5 The Warrens of Nub 973, c11 The Snokreetch Mob 1151, c13 The Warrens of Kruz 1180, c21 The Kaash Horde 1878 and 4 more; present
+summary   fa7 The Oathsworn of Timtho, of g8 Timtho: religion; founded 1114 e444 by f49 Galibrim at si36 The Hall of Timtho in s21 Thurk; religion of c9 Clan Mammni since 1118; cult in c18 The Kingdom of Asham, c21 The Kaash Horde, c3 The Sleenk Mob, c1 The Realm of Releli, c15 The Waewo Court; spread 6: c7 The Hold of Nourd 1118, c18 The Kingdom of Asham 1905, c21 The Kaash Horde 1907, c3 The Sleenk Mob 1909 and 2 more; present
+summary   fa14 The Dreamers of Vosieflou, of g4 Vosieflou: religion; founded 1429 e880 by f101 Faemiatwo at si62 The Bower of Vosieflou in s26 Fiatwae; religion of c15 The Waewo Court since 1431; cult in c1 The Realm of Releli, c9 Clan Mammni, c18 The Kingdom of Asham; spread 4: c1 The Realm of Releli 1435, c9 Clan Mammni 1931, c18 The Kingdom of Asham 1945, c21 The Kaash Horde 1982; present
+summary   fa15 The Order of Reldruld, of g5 Reldruld: religion; founded 1744 e1097 by f117 Ashirment at si74 The Sanctuary of Reldruld in s29 Ashemguld; religion of c18 The Kingdom of Asham since 1746; cult in c9 Clan Mammni, c21 The Kaash Horde, c3 The Sleenk Mob, c1 The Realm of Releli, c15 The Waewo Court; spread 5: c9 Clan Mammni 1906, c21 The Kaash Horde 1908, c3 The Sleenk Mob 1910, c1 The Realm of Releli 1940 and 1 more; present
+summary   and 9 more
+summary   and 9 more
+full   gods: blessed by g11 Lielvae e12, g1 Glaefae e180, g12 Vocaecie e1675, g11 Lielvae e1690; cursed by g2 Slirkdreeb e15, g6 Krakhgrark e17, g7 Grug'thak e19, g9 Greeskix e20 and 2 more; champion f3 Athil Chosen of Lielvae e24, f21 Resve Chosen of Cimhent e136, f26 Osvae Chosen of Cimhent e176; marked si18 The Blessed Grove of Lielvae e210
+full   faith: fa1 The Starward Circle of Lielvae since 21 e14
+full   gods: blessed by g7 Grug'thak e109, g9 Greeskix e258, g13 Slak-Snat e265, g7 Grug'thak e353 and 22 more; cursed by g1 Glaefae e98, g4 Vosieflou e99, g11 Lielvae e101, g12 Vocaecie e103 and 20 more; champion f25 Grugkreeb Chosen of Cimhent e159, f32 Kot-Kreek Chosen of Cimhent e240, f43 Nax-Grot Chosen of Cimhent e321, f77 Gniskrix Chosen of Cimhent e598 and 11 more; marked si13 The Stinking Ground of Grug'thak e89, si15 The Stinking Ground of Oalae e100, si23 The Stinking Ground of Oalae II e270, si46 The Fat Stone of Greeskix II e658 and 3 more
+full   faith: fa2 The Teeth of Grug'thak since 717 e97
+full   gods: blessed by g7 Grug'thak e228, g13 Slak-Snat e243, g14 Cimhent e256, g7 Grug'thak e440 and 5 more; cursed by g7 Grug'thak e193, g2 Slirkdreeb e225, g2 Slirkdreeb e438, g2 Slirkdreeb e550 and 4 more; champion f29 Gneet Chosen of Cimhent e214, f54 Gragg-Slix Chosen of Cimhent e422, f67 Gogitch Chosen of Cimhent e542, f129 Kiskax Chosen of Cimhent e1134 and 4 more; sent m15 Skagg e912, m18 Konkhai Stonehand e1366; marked si21 The Fat Stone of Greeskix e230, si27 The Stinking Ground of Slak-Snat e327, si30 The Stinking Ground of Soldtord II e345, si44 The Fat Stone of Slak-Snat e555
+full   faith: fa3 The Grovellers of Cimhent since 884 e224
+full   gods: sent m8 Kragg e216
+full   gods: cursed by g7 Grug'thak e332, g2 Slirkdreeb e356; champion f46 Kugneet Chosen of Soldtord e360; sent m9 Vaelime Ashwing e352; marked si25 The Stinking Ground of Soldtord e315
+full   faith: fa4 The Teeth of Soldtord since 1005 e351
+full   gods: blessed by g8 Timtho e500; marked si39 The Shunned Delving of Soldtord e466
+full   gods: blessed by g8 Timtho e462; cursed by g15 Soldtord e445; marked si42 The Hallowed Stone of Soldtord e484
+full   faith: fa8 The Hammer of Soldtord since 1118 e457
+full   gods: blessed by g8 Timtho e442, g3 Gourktair e611, g8 Timtho e669, g8 Timtho e699 and 11 more; cursed by g15 Soldtord e428, g2 Slirkdreeb e641, g2 Slirkdreeb e715, g10 Oalae e722; champion f81 Noudin Chosen of Cimhent e647, f107 Drair Chosen of Timtho e944, f177 Dartird Chosen of Timtho e1596, f198 Durdmok Chosen of Timtho e1819; marked si41 The Hallowed Stone of Timtho e481, si49 The Hallowed Stone of Greeskix e694, si87 The Shunned Delving of Soldtord II e1570
+full   faith: fa7 The Oathsworn of Timtho since 1118 e456
+full   gods: blessed by g14 Cimhent e690
+full   gods: blessed by g11 Lielvae e845, g4 Vosieflou e872, g4 Vosieflou e905, g11 Lielvae e943 and 4 more; cursed by g6 Krakhgrark e891, g7 Grug'thak e913, g9 Greeskix e918; sent m13 The Restless of Synthetic bb e863, m16 Mord the Tall e917; marked si63 The Black Ring of Slirkdreeb e887
+full   faith: fa14 The Dreamers of Vosieflou since 1431 e884
+full   gods: blessed by g11 Lielvae e1047, g5 Reldruld e1162, g5 Reldruld e1198, g9 Greeskix e1202 and 4 more; champion f147 Muldedum Chosen of Reldruld e1305, f157 Wock Chosen of Cimhent e1388; marked si73 The Holy Ground of Reldruld e1087
+full   faith: fa15 The Order of Reldruld since 1746 e1113
+full   gods: blessed by g14 Cimhent e1711; cursed by g7 Grug'thak e1506; marked si84 The Stinking Ground of Slak-Snat II e1503
+full   gods: blessed by g7 Grug'thak e1263, g14 Cimhent e1266, g2 Slirkdreeb e1270; cursed by g12 Vocaecie e1261, g1 Glaefae e1275, g4 Vosieflou e1280, g10 Oalae e1291 and 2 more
+full   faith: fa2 The Teeth of Grug'thak since 1825 e1262
+full   gods: blessed by g9 Greeskix e1639, g14 Cimhent e1659; cursed by g10 Oalae e1770, g11 Lielvae e1775, g4 Vosieflou e1804; champion f166 Ok'zuuld Chosen of Cimhent e1512; marked si82 The Ashen Field of Krakhgrark e1494
+full   faith: fa3 The Grovellers of Cimhent since 1887 e1493
+full   gods: blessed by g14 Cimhent e1799, g2 Slirkdreeb e1812; cursed by g13 Slak-Snat e1797; champion f190 Snuzbok Chosen of Cimhent e1755; sent m20 The Dead of Synthetic c e1815
+full divine_acts = 204
+full divine_bless = 81
+full divine_curse = 59
+full divine_champion = 35
+full divine_monster = 7
+full divine_mark = 22
+full divine_good = 40
+full divine_neutral = 78
+full divine_evil = 86
+full divine_creators = 45
+full divine_flares = 2
+full divine_dead = 2802
+full cults_founded = 15
+full cults_spread = 61
+full cults_adopted = 10
+full cults_suppressed = 6
+full cults_hidden = 1
+full cults_present = 11
+full cult_founders_prophets = 4
+full shrines_sacred = 9
+full shrines_profane = 13
+full temples = 18
+full towers_taken_up = 7
+full towers_abandoned = 6
+full sentence Pleased by a tower raised, Lielvae the Lamp of the Wise smiled upon the fields of the Realm of Releli for 50 years.
+full sentence Angered by a faith taken up, Slirkdreeb the Maker of Goblins sent a pestilence upon the Realm of Releli; 14 died.
+full sentence Pleased by a faith taken up, Lielvae the Lamp of the Wise set its mark upon Athil Chosen of Lielvae as the champion of the Realm of Releli.
+full sentence Angered by the felling of the wild, Soldtord the Hunter in the Green loosed Kragg, a troll of the hills, against the Drok Horde.
+full sentence After a peace made and tribute paid, Grug'thak the Red Banner cursed the ground of the Stinking Ground of Grug'thak.
+full sentence Calling upon Lielvae the Lamp of the Wise, Thaegli the Learned founded the Starward Circle of Lielvae at the House of Lielvae in Condle.
+full sentence The Teeth of Grug'thak spread from the Nuzzsnuzz Mob into the Drok Horde along the bonds of alliance.
+full sentence The Realm of Releli under Noglo the Founder took the Starward Circle of Lielvae as the faith of the realm.
+full sentence The Nuzzsnuzz Mob under Skreeneek the Faithless put down the Teeth of Vocaecie.
+full sentence After the death of its last master, Maencie of the Realm of Releli became master of Thaegli's White Tower.
+full sentence After the death of its last master, Sleek-Slizz's Bone-Tower of the Sleenk Mob stood empty.

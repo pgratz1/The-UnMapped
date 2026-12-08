@@ -39,14 +39,20 @@ blight_ppm = 500
 blight_toll_permille = 80
 regnal_max = 9
 epithets = [
+  { role = "ruler", deed = "corrupted", min = 1, substantial = 1, text = "the Dark" },
+  { role = "ruler", deed = "cast_out", min = 1, substantial = 1, text = "the Wise" },
   { role = "ruler", deed = "conquests", min = 1, substantial = 2, text = "the Conqueror" },
   { role = "ruler", deed = "betrayals", min = 1, substantial = 1, text = "the Faithless" },
   { role = "ruler", deed = "realm_fell", min = 1, substantial = 0, text = "the Last" },
   { role = "ruler", deed = "wars_won", min = 2, substantial = 4, text = "the Victorious" },
   { role = "ruler", deed = "reign_permille", min = 1400, substantial = 1480, text = "the Old" },
   { role = "ruler", deed = "founded_years", min = 1, substantial = 3000, text = "the Founder" },
+  { role = "general", deed = "corrupted", min = 1, substantial = 1, text = "the Butcher" },
+  { role = "general", deed = "cast_out", min = 1, substantial = 1, text = "the Unbowed" },
   { role = "general", deed = "battles_unbeaten", min = 3, substantial = 6, text = "the Unbeaten" },
   { role = "general", deed = "battles_won", min = 5, substantial = 10, text = "the Hammer" },
+  { role = "hero", deed = "corrupted", min = 1, substantial = 1, text = "the Forsworn" },
+  { role = "hero", deed = "cast_out", min = 1, substantial = 1, text = "the Steadfast" },
   { role = "hero", deed = "slew_might", min = 1, substantial = 1200, text = "{slayer}" },
   { role = "claimant", deed = "exiled", min = 1, substantial = 0, text = "the Exile" },
   { role = "caster", deed = "blights", min = 1, substantial = 1, text = "the Accursed" },
@@ -56,3 +62,11 @@ epithet_repeat_max = 2
 # P5-04a 14.2a (generator 0.28.0), in this order.
 tower_spacing_permille = 30
 hero_return_years = 100
+# P5-08 12.6 (generator 0.30.0): a tower without a master lapses after these years (0: never).
+tower_lapse_years = 200
+# P5-11 4.3 (generator 0.31.0): a smith's age at entry, per mille of lifespan.
+smith_age_permille = 250
+smith_age_span_permille = 300
+# FA-01 13.3 (generator 0.34.0): the blight's strength bands (calibrated in docs/reviews/fa-01-calibration.md).
+blight_strong_dead = 220
+blight_great_dead = 390

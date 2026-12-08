@@ -1,0 +1,23 @@
+# FA-03 (FA-03a 0.38.0) 10.4 fixture `zero`: the shipped history.guilds with enabled 0 (I0, 15 item 12); FA-03a 3.1: every new field 0.
+# Written by worldgen/tests/reference/fa_03_guilds_reference.py fixtures; read by the reference and by
+# worldgen/tests/history/fa_03_api.hpp (lines `key = int` and `key = { just = .., dark = .., war = .. }`;
+# guild_open_permille and guild_late_permille are applied to every `guild` definition).
+enabled = 0
+found_permille = 1000
+founder_skill_min = 0
+founder_battles_min = 1
+founder_slain_min = 1
+grow_permille = 8
+realm_chapters_max = 3
+reopen_years = 100
+spread_permille = 12
+spread_step_max = 2
+word_permille = 2
+word_years = 300
+drive_motive_permille = { just = 30, dark = 2000, war = 600 }
+return_years = 300
+drive_ppm = 0
+record_span_permille = 0
+record_margin_years = 0
+occasion_years = 0
+return_permille = 0

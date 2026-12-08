@@ -87,7 +87,7 @@ TEST_CASE("P3-07 r21 26.1 to 26.5: report --history v3 on geo-seed-42-512") {
         const std::string text = hrtest::report_of(r, level);
         const std::vector<std::string> lines = hrtest::lines_of(text);
         REQUIRE_FALSE(lines.empty());
-        CHECK(lines[0] == "# worldgen history v10");   // P5-02 12.1; P5-03a 9.1
+        CHECK(lines[0] == "# worldgen history v19");   // P5-02 12.1; P5-03a 9.1
         // 26.2: renamed regions after standing claims
         std::size_t at_line = lines.size();
         for (std::size_t i = 0; i < lines.size(); ++i) {
@@ -102,7 +102,7 @@ TEST_CASE("P3-07 r21 26.1 to 26.5: report --history v3 on geo-seed-42-512") {
             CHECK(lines[at_line + 1 + i] ==
                   "  rg" + std::to_string(w.region) + ": " + w.name + " since " + std::to_string(w.from_year) + ", e" +
                       std::to_string(w.event) + " after e" + std::to_string(w.cause) + " " +
-                      key_of[kind_of[w.cause]] + "; formerly " + former[w.region]);
+                      key_of[kind_of[w.cause]] + "; formerly " + former[w.region] + " (" + w.rule + ")");   // FA-01 16.1: the rule key
             former[w.region] = w.name;
         }
         bool standing_before = false;

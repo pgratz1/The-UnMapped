@@ -54,6 +54,16 @@ std::string marker_glyph_name(worldgen::inspect::GlyphKey key) {
             return key.declining || key.capital ? std::string() : std::string("mine");
         case worldgen::inspect::GLYPH_TOWER:  // P5-06 11.4
             return key.declining || key.capital ? std::string() : std::string("tower");
+        case worldgen::inspect::GLYPH_SHRINE:  // P5-08 11.1
+            return key.declining || key.capital ? std::string() : std::string("shrine");
+        case worldgen::inspect::GLYPH_TEMPLE:
+            return key.declining || key.capital ? std::string() : std::string("temple");
+        case worldgen::inspect::GLYPH_SANCTUM:
+            return key.declining || key.capital ? std::string() : std::string("sanctum");
+        case worldgen::inspect::GLYPH_ARTIFACT:  // P5-11 11.1
+            return key.declining || key.capital ? std::string() : std::string("artifact");
+        case worldgen::inspect::GLYPH_GUILD_HOUSE:  // FA-03 13.4
+            return key.declining || key.capital ? std::string() : std::string("guild house");
         default: break;
     }
     const std::string_view word = worldgen::history::settlement_kind_word(key.base);
@@ -79,7 +89,9 @@ std::string figure_display_name(const worldgen::history::LoadedHistory& history,
 
 std::optional<worldgen::inspect::GlyphKey> marker_glyph_key(std::string_view name) {
     for (const std::uint8_t base : {GLYPH_RUIN, GLYPH_FADED, GLYPH_PASS, GLYPH_RING, worldgen::inspect::GLYPH_MINE,
-                                    worldgen::inspect::GLYPH_TOWER}) {
+                                    worldgen::inspect::GLYPH_TOWER, worldgen::inspect::GLYPH_SHRINE,
+                                    worldgen::inspect::GLYPH_TEMPLE, worldgen::inspect::GLYPH_SANCTUM,
+                                    worldgen::inspect::GLYPH_ARTIFACT, worldgen::inspect::GLYPH_GUILD_HOUSE}) {
         if (name == marker_glyph_name(worldgen::inspect::GlyphKey{base, false, false})) {
             return worldgen::inspect::GlyphKey{base, false, false};
         }
@@ -108,6 +120,8 @@ void HistoryState::reset() {
     state_ = {};
     holders_.clear();
     drawn_holders_.clear();
+    overlords_.clear();
+    drawn_overlords_.clear();
     drawn_valid_ = false;
     markers_.reset();
     markers_error_code_.clear();
@@ -257,12 +271,178 @@ std::string HistoryState::warren_text(std::int64_t settlement) const {
     return text + sealed_text(warren_horrors_, settlement);
 }
 
+std::string HistoryState::cult_name(std::int64_t id) const {
+    const std::string* name = loaded() ? history_->view.name(worldgen::history::EntityType::faction, id) : nullptr;
+    return name != nullptr && !name->empty() ? *name : "cult " + std::to_string(id);
+}
+
+std::string HistoryState::faith_site_text(std::int64_t site) const {
+    using worldgen::history::EntityType;
+    if (!loaded()) {
+        return {};
+    }
+    const worldgen::db::SiteRow* row = find_row(history_->tables.sites, site);
+    if (row == nullptr || row->kind < 5 || row->kind > 7) {
+        return {};
+    }
+    const worldgen::history::HistoryView& view = history_->view;
+    const worldgen::history::HistoryView::Event* origin = view.event(row->origin_event);
+    // The first participant of the origin event of that entity type, 0 none.
+    const auto participant = [origin](EntityType type) -> std::int64_t {
+        if (origin != nullptr) {
+            for (const auto& p : origin->participants) {
+                if (p.entity_type == static_cast<std::int64_t>(type)) {
+                    return p.entity_id;
+                }
+            }
+        }
+        return 0;
+    };
+    std::string text = row->name.empty() ? "site " + std::to_string(row->id) : row->name;
+    if (row->kind == 5) {
+        bool profane = false;
+        if (const auto* mark = view.catalogue().find("divine_mark"); mark != nullptr && origin != nullptr) {
+            const std::int64_t seq = mark->value_seq("profane");
+            profane = seq >= 1 && static_cast<std::size_t>(seq) <= origin->values.size() &&
+                      origin->values[static_cast<std::size_t>(seq - 1)] != 0;
+        }
+        const std::int64_t god = participant(EntityType::god);
+        const std::string* god_name = god != 0 ? view.name(EntityType::god, god) : nullptr;
+        text += " (" + std::string(worldgen::inspect::shrine_word(profane)) + " " +
+                (god_name != nullptr ? *god_name : "god " + std::to_string(god)) + ")";
+    } else if (row->kind == 6) {
+        text += " (temple of " + cult_name(participant(EntityType::faction)) + ")";
+    } else {
+        // FA-02 13.4: a kind 7 site opened by a cult_uncovered (131) is a
+        // refuge of the faithful driven from the 131's settlement; one opened
+        // by a cult_suppressed (108) is a sanctum.
+        const auto* uncovered = view.catalogue().find("cult_uncovered");
+        if (uncovered != nullptr && origin != nullptr && origin->row.kind == uncovered->id) {
+            const std::int64_t town = participant(EntityType::settlement);
+            const std::string* town_name = view.name(EntityType::settlement, town);
+            text += " (refuge of the faithful of " + cult_name(participant(EntityType::faction)) + ", driven from " +
+                    (town_name != nullptr ? *town_name : "settlement " + std::to_string(town)) + ")";
+        } else {
+            text += " (sanctum of the hidden cult " + cult_name(participant(EntityType::faction)) + ")";
+        }
+    }
+    text += ", since " + std::to_string(row->origin_year);
+    if (row->kind == 6 && row->ended_year && *row->ended_year <= year_) {
+        const char* word = row->ending == 8 ? "suppressed" : row->ending == 7 ? "abandoned" : "lost";
+        text += std::string(", ") + word + " in " + std::to_string(*row->ended_year);
+    }
+    return text;
+}
+
+std::string HistoryState::settlement_faith_text(std::int64_t settlement) const {
+    if (!loaded() || settlement == 0) {
+        return {};
+    }
+    std::string text;
+    for (const auto& row : history_->tables.sites) {
+        if (row.settlement == settlement && (row.kind == 5 || row.kind == 6) && row.origin_year <= year_) {
+            text += "; " + faith_site_text(row.id);
+        }
+    }
+    return text;
+}
+
+std::string HistoryState::hidden_cult_text(std::int64_t settlement) const {
+    if (!loaded() || settlement == 0) {
+        return {};
+    }
+    std::string text;
+    for (const std::int64_t k : history_->timeline.hidden_at(settlement, year_)) {
+        text += (text.empty() ? ", hidden cult: " : ", ") + cult_name(k);
+    }
+    return text;
+}
+
+std::string HistoryState::guild_house_text(std::int64_t site) const {
+    using worldgen::history::EntityType;
+    if (!loaded()) {
+        return {};
+    }
+    const worldgen::db::SiteRow* row = find_row(history_->tables.sites, site);
+    if (row == nullptr || row->kind != 8) {
+        return {};
+    }
+    const auto& timeline = history_->timeline;
+    std::int64_t guild = 0;
+    for (const std::int64_t g : timeline.guilds_at(year_)) {
+        if (timeline.guild_house_at(g, year_) == site) {
+            guild = g;
+            break;
+        }
+    }
+    if (guild == 0) {
+        if (const auto* origin = history_->view.event(row->origin_event)) {
+            for (const auto& p : origin->participants) {
+                if (p.entity_type == static_cast<std::int64_t>(EntityType::faction)) {
+                    guild = p.entity_id;
+                    break;
+                }
+            }
+        }
+    }
+    const std::string* name = guild != 0 ? history_->view.name(EntityType::faction, guild) : nullptr;
+    return (row->name.empty() ? "site " + std::to_string(row->id) : row->name) + " (house of " +
+           (name != nullptr && !name->empty() ? *name : "guild " + std::to_string(guild)) + "), since " +
+           std::to_string(row->origin_year);
+}
+
+std::string HistoryState::guilds_text(std::int64_t settlement) const {
+    if (!loaded() || settlement == 0) {
+        return {};
+    }
+    std::string text;
+    for (const std::int64_t g : history_->timeline.chapters_at(settlement, year_)) {
+        const std::string* name = history_->view.name(worldgen::history::EntityType::faction, g);
+        text += (text.empty() ? ", guilds: " : ", ") +
+                (name != nullptr && !name->empty() ? *name : "guild " + std::to_string(g));
+    }
+    return text;
+}
+
+std::string HistoryState::artifact_name(std::int64_t id) const {
+    const std::string* name = loaded() ? history_->view.name(worldgen::history::EntityType::artifact, id) : nullptr;
+    return name != nullptr && !name->empty() ? *name : "artifact " + std::to_string(id);
+}
+
+std::string HistoryState::artifact_text(std::int64_t id) const {
+    using worldgen::history::EntityType;
+    if (!loaded() || id < 1 || static_cast<std::uint64_t>(id) > history_->timeline.artifact_count()) {
+        return {};
+    }
+    const worldgen::history::ArtifactPlace p = history_->timeline.artifact_at(id, year_);
+    if (p.state == 0) {
+        return {};
+    }
+    const worldgen::history::HistoryView& view = history_->view;
+    const std::string* kind = view.artifact_kind_text(id);
+    std::string text = artifact_name(id) + ", " + (kind != nullptr ? *kind : std::string("an artifact")) + " (" +
+                       std::string(worldgen::inspect::artifact_state_word(p.state));
+    const auto named = [&view](EntityType type, std::int64_t holder, const char* word) {
+        const std::string* name = view.name(type, holder);
+        return name != nullptr && !name->empty() ? *name : std::string(word) + " " + std::to_string(holder);
+    };
+    switch (p.state) {
+        case 1: text += " by " + named(EntityType::civilization, p.holder, "civilization"); break;
+        case 2: text += " by " + figure_display_name(*history_, p.holder); break;
+        case 3: text += " by " + named(EntityType::monster, p.holder, "monster"); break;
+        case 5: text += " with " + figure_display_name(*history_, p.holder); break;
+        default: break;
+    }
+    return text + "), since " + std::to_string(p.since);
+}
+
 namespace {
 
 // The marker sets of two years are the same when their lists are (the
 // year itself is no difference, P4-04 8.1).
 bool same_markers(const worldgen::inspect::YearMarkers& a, const worldgen::inspect::YearMarkers& b) {
-    return a.sites == b.sites && a.settlements == b.settlements && a.places == b.places && a.passes == b.passes;
+    return a.sites == b.sites && a.settlements == b.settlements && a.places == b.places && a.passes == b.passes &&
+           a.artifacts == b.artifacts;
 }
 
 }  // namespace
@@ -277,6 +457,7 @@ bool HistoryState::update_markers() {
         markers_scratch_.settlements.clear();
         markers_scratch_.places.clear();
         markers_scratch_.passes.clear();
+        markers_scratch_.artifacts.clear();
     }
     const bool changed = !same_markers(markers_scratch_, markers_current_);
     if (changed) {
@@ -309,6 +490,7 @@ bool HistoryState::set_year(std::int64_t y) {
     const auto& timeline = history_->timeline;
     timeline.year_state(year_, state_);
     holders_ = worldgen::inspect::territory_holders(timeline, year_);
+    overlords_ = worldgen::inspect::territory_overlords(timeline, year_);
     return true;
 }
 
@@ -356,6 +538,23 @@ std::optional<std::string> HistoryState::region_name(std::int64_t region) const 
     return std::string(history_->timeline.region_name(region, year_));
 }
 
+std::string HistoryState::vassal_text(std::int64_t civ) const {
+    if (!loaded() || civ <= 0) {
+        return {};
+    }
+    std::string text;
+    const std::int64_t overlord = history_->timeline.overlord_at(civ, year_);
+    if (overlord != 0) {
+        const worldgen::db::CivilizationRow* o = civilization(overlord);
+        text += ", vassal of " + (o != nullptr ? o->name : "civilization " + std::to_string(overlord));
+    }
+    const std::size_t vassals = history_->timeline.vassals_of(civ, year_).size();
+    if (vassals != 0) {
+        text += ", vassals: " + std::to_string(vassals);
+    }
+    return text;
+}
+
 std::string HistoryState::holding_text(std::int64_t region) const {
     if (region <= 0) {
         return {};
@@ -368,9 +567,23 @@ std::string HistoryState::holding_text(std::int64_t region) const {
         const worldgen::db::CivilizationRow* civ = civilization(h->civ);
         std::string text = "   |   held by " + (civ != nullptr ? civ->name : "civilization " + std::to_string(h->civ)) +
                            " since " + std::to_string(h->since);
+        // FA-01 16.4: the realm's overlord and the number of its vassals at Y
+        // (after the realm's clause "held by <name> since <year>").
+        text += vassal_text(h->civ);
         // P5-06 12: the realm's recorded ruler at Y.
         const std::int64_t ruler = history_->timeline.ruler_at(h->civ, year_);
         text += ruler != 0 ? ", ruled by " + figure_display_name(*history_, ruler) : std::string(", ruler unrecorded");
+        // P5-11 11.2 item 2: the artifacts the realm keeps at Y (before the faith,
+        // which P5-08 M18 reads as the hover's end).
+        const std::size_t kept = history_->timeline.artifacts_held(3, h->civ, year_).size();
+        if (kept != 0) {
+            text += ", artifacts: " + std::to_string(kept);
+        }
+        // P5-08 11.2 item 2: the realm's faith at Y.
+        const std::int64_t faith = history_->timeline.faith_at(h->civ, year_);
+        if (faith != 0) {
+            text += ", faith: " + cult_name(faith);
+        }
         return text;
     }
     return h->since > 0 ? "   |   free since " + std::to_string(h->since) : std::string("   |   free");
@@ -493,6 +706,7 @@ std::vector<worldgen::inspect::LegendEntry> HistoryState::legend(
     // 2 to 4. The three borders (P4-03 r4 6.4).
     out.push_back(LegendEntry{"border between holders", {0x000000U}});
     out.push_back(LegendEntry{"border inside a realm", {}});
+    out.push_back(LegendEntry{"vassal and overlord", {}});  // FA-01 16.4
     out.push_back(LegendEntry{"border in free land", {}});
     // 5. Free land: the regions composite's rows after its border row and
     // before its last three rows (the land biomes). 6. Water: its last three
@@ -523,6 +737,9 @@ std::string_view HistoryState::legend_tooltip(std::string_view label) noexcept {
     }
     if (label == "border inside a realm") {
         return "the realm's colour, darker";
+    }
+    if (label == "vassal and overlord") {  // FA-01 16.4
+        return "between a vassal and its overlord: the realm's colour, darker, not black";
     }
     if (label == "border in free land") {
         return "the land's colour, darker";
@@ -556,7 +773,7 @@ std::optional<std::string> HistoryState::build_base(const TerritoryLayers& layer
 }
 
 bool HistoryState::needs_draw() const noexcept {
-    return !drawn_valid_ || drawn_holders_ != holders_;
+    return !drawn_valid_ || drawn_holders_ != holders_ || drawn_overlords_ != overlords_;
 }
 
 void HistoryState::draw(std::span<std::uint8_t> out) {
@@ -565,6 +782,7 @@ void HistoryState::draw(std::span<std::uint8_t> out) {
     }
     worldgen::inspect::render_territory(*base_, history_->timeline, colours_, year_, 1U, out);
     drawn_holders_ = holders_;
+    drawn_overlords_ = overlords_;
     drawn_valid_ = true;
 }
 

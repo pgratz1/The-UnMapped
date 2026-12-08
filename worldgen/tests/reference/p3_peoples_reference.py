@@ -97,6 +97,10 @@ ONE = 1 << 32
 # weights, famine_ppm 1250, plague_spread_permille 100, templates) come from
 # the data root (p3_data_reference.py).
 # ---------------------------------------------------------------------------
+# P5-08 integration (engine defect E1): False is 7.1's text (the growth term d times the factor, then the cap of
+# P3-05 9.1); True replays the 0.30.0 engine, which multiplies the increment after the cap. A diagnostic switch only.
+GROWTH_OF_CAPPED_INCREMENT = False
+
 FLAGS = dict(
     cell=True,          # 6.2: the per-race cell term, no seed-cell rule for a race with one
     fortress_cell=True,  # 8.4: a founding with a cell term on a cell with walk_area 0 is a fortress
@@ -134,7 +138,7 @@ FLAGS_023 = ("ghost",)
 FLAGS_024 = ("p503",)
 FLAGS_027 = ("nofade",)
 VERSIONS = ("0.16.0", "0.17.0", "0.18.0", "0.19.0", "0.20.0", "0.21.0", "0.22.0", "0.23.0", "0.24.0", "0.25.0",
-            "0.26.0", "0.27.0", "0.28.0", "0.29.0")   # 0.21.0, 0.22.0, 0.28.0, 0.29.0: no peoples rule
+            "0.26.0", "0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0")   # 0.21.0, 0.22.0, 0.28.0 to 0.33.0: no peoples rule
 
 
 def road_loss_of(P, u, t):
@@ -318,7 +322,7 @@ KIND31 = pe.kind_def(31, "settlement_abandoned_to", 1, 1, 1,
                       ("destination", SETTLEMENT, 1, 1)), ("settled", "lost"))
 # p3_engine_reference.py carries the catalogue (kinds 1-30 at 0.16.0; 31 from 0.17.0 once its own
 # transcription has it); this file's transcription of section 11 must equal its kinds 6-19 and 31.
-assert list(pe.COMPILED[5:19]) == list(PEOPLES_KINDS) and len(pe.COMPILED) in (30, 31, 36, 38, 40, 42, 43, 55, 62, 78, 92, 99)
+assert list(pe.COMPILED[5:19]) == list(PEOPLES_KINDS) and len(pe.COMPILED) in (30, 31, 36, 38, 40, 42, 43, 55, 62, 78, 92, 99, 110, 116, 118, 119, 120)
 assert len(pe.COMPILED) == 30 or pe.COMPILED[30] == KIND31, "engine reference kind 31 differs from P3-05 r6 11"
 assert getattr(pe, "KIND_31", KIND31) == KIND31, "engine reference KIND_31 differs from P3-05 r6 11"
 COMPILED_016 = tuple(pe.COMPILED[:30])
@@ -347,6 +351,20 @@ KIND_ID = {k["key"]: k["id"] for k in COMPILED}
 
 
 def catalogue_kinds():
+    if len(pe.COMPILED) == 135:   # FA-03 11.1 (0.37.0, served by fa_03_serve.use_037): kinds 132 to 135
+        return pe.COMPILED_037
+    if len(pe.COMPILED) == 131:   # FA-02 11.1 (0.36.0, served by fa_02_faiths_reference.use_036): kinds 129 to 131
+        return pe.COMPILED_036
+    if len(pe.COMPILED) == 128:   # FA-01 14.1 (0.34.0, served by fa_01_vassalage_reference.use): kinds 121 to 128
+        return pe.COMPILED_034
+    if len(pe.COMPILED) == 120:   # P5-11b 6.1 (0.33.0): kind 120 and the values of 117, 82 and 62
+        return pe.COMPILED_033
+    if len(pe.COMPILED) == 119:   # P5-11a 10.1, 6.3 (0.32.0): kind 119 and 111's gift
+        return pe.COMPILED_032
+    if len(pe.COMPILED) == 118:   # P5-11 8.1, 8.4, 8.5 (0.31.0): kinds 111 to 118
+        return pe.COMPILED_031
+    if len(pe.COMPILED) == 110:   # P5-08 8.1 (0.30.0): kinds 100 to 110
+        return pe.COMPILED_030
     if len(pe.COMPILED) == 99:   # P5-07 8.1 (0.29.0): kinds 93 to 99
         return pe.COMPILED_029
     if len(pe.COMPILED) == 92 and getattr(pe, "RENDER_R28", False):   # P5-04a 14.4 (0.28.0): ten value rows
@@ -1215,7 +1233,11 @@ class World(pe.World):
         return self.wild.growth_permille(rid) if self.wild is not None else 1000
 
     def shunned(self, rid):
-        return self.wild is not None and self.wild.shunned(rid)
+        """P5-02 7.2, and P5-08 7.1: a region shunned by the divine view (a profane shrine) in the step's year."""
+        if self.wild is not None and self.wild.shunned(rid):
+            return True
+        dv = getattr(self, "divine", None)
+        return dv is not None and dv.shunned(rid, self.year)
 
     def grown(self, s, cs):
         """9.1: one year of growth or decline of s with share cs (r6: the target T_s = min(C_s, kind_cap)).
@@ -1236,6 +1258,17 @@ class World(pe.World):
                 d = (p * g * G * (cs - p) + 500 * 1000 * cs) // (1000 * 1000 * cs)
                 if g > 0:
                     d = max(1, d)
+                dv = getattr(self, "divine", None)
+                if dv is not None and d > 0:
+                    gp = dv.growth_permille(s["owner_civ"], s["id"], self.year)
+                    if GROWTH_OF_CAPPED_INCREMENT:
+                        # the 0.30.0 engine's form (engine defect E1 of the P5-08 integration notes): the increment
+                        # after the cap, min(P + d, cap) - P, times the factor, capped again
+                        if gp != 0:
+                            return max(p, min(cap, p + (min(p + d, cap) - p) * (1000 + gp) // 1000))
+                        return min(p + d, cap)
+                    # P5-08 7.1 (reading P-R2): the positive term, after its floor of 1, times (1000 + growth) div 1000
+                    d = d * (1000 + gp) // 1000
                 return min(p + d, cap)
             if p > ts:
                 return p - max(1, (p - ts) * self.t["decline_permille"] // 1000)
@@ -2442,7 +2475,7 @@ def check_invariants(c, res, inp, w, label):
         "capital_moved": ab, "civ_ended": ab, "ruin_faded": ab,
         "settlement_dwindled": blows + (("colony_founded",) if FLAGS["memory"] else ()),   # r12 22.2 item 3
     }
-    keys = {k["id"]: k["key"] for k in tuple(COMPILED) + tuple(pe.KINDS_026) + tuple(pe.KINDS_027) + tuple(pe.KINDS_029)}   # P5-04, P5-06, P5-07: kinds 63 to 99 named
+    keys = {k["id"]: k["key"] for k in tuple(COMPILED) + tuple(pe.KINDS_026) + tuple(pe.KINDS_027) + tuple(pe.KINDS_029) + tuple(pe.KINDS_030) + tuple(pe.KINDS_032) + tuple(pe.KINDS_033)}   # P5-04, P5-06, P5-07, P5-08, P5-11, P5-11a: kinds 63 to 99 named
     for e in res["event"]:
         key = keys[e[3]]
         cs = causes.get(e[0], [])
@@ -2593,7 +2626,7 @@ def check_r12_invariants(c, res, w, label, kind, ev, vals, causes, base):
     reds = {"famine", "plague", "plague_outbreak", "plague_spread", "succession_crisis", "battle", "battle_at_pass",
             "tribute", "colony_founded", "allied_battle",   # allied_battle: P5-04 11.1 (no older world has it)
             "battle_led", "blight"}   # P5-06 11.1, 6.8 (no older world has them)
-    keys = {k["id"]: k["key"] for k in tuple(COMPILED) + tuple(pe.KINDS_026) + tuple(pe.KINDS_027) + tuple(pe.KINDS_029)}   # P5-04, P5-06, P5-07
+    keys = {k["id"]: k["key"] for k in tuple(COMPILED) + tuple(pe.KINDS_026) + tuple(pe.KINDS_027) + tuple(pe.KINDS_029) + tuple(pe.KINDS_030) + tuple(pe.KINDS_032) + tuple(pe.KINDS_033)}   # P5-04, P5-06, P5-07, P5-08, P5-11, P5-11a
     for e in res["event"]:
         if keys[e[3]] in ("settlement_dwindled", "settlement_abandoned", "settlement_abandoned_to"):
             for x in causes.get(e[0], []):
@@ -2889,7 +2922,7 @@ settlements standing 90 ruined 1 faded 0
 
 def chronicle_lines(res, inp):
     """15.2's line form: <span> e<id> <kind>/<salience>: <sentence> [causes ...]."""
-    keys = {k["id"]: k["key"] for k in tuple(COMPILED) + tuple(pe.KINDS_026) + tuple(pe.KINDS_027) + tuple(pe.KINDS_029)}   # P5-04, P5-06, P5-07: kinds 63 to 99 named
+    keys = {k["id"]: k["key"] for k in tuple(COMPILED) + tuple(pe.KINDS_026) + tuple(pe.KINDS_027) + tuple(pe.KINDS_029) + tuple(pe.KINDS_030) + tuple(pe.KINDS_032) + tuple(pe.KINDS_033)}   # P5-04, P5-06, P5-07, P5-08, P5-11, P5-11a: kinds 63 to 99 named
     causes = {}
     for (e, c) in res["event_cause"]:
         causes.setdefault(e, []).append(c)
@@ -2904,7 +2937,7 @@ def chronicle_lines(res, inp):
 
 
 def kind_counts(res):
-    keys = {k["id"]: k["key"] for k in tuple(COMPILED) + tuple(pe.KINDS_026) + tuple(pe.KINDS_027) + tuple(pe.KINDS_029)}   # P5-04, P5-06, P5-07: kinds 63 to 99 named
+    keys = {k["id"]: k["key"] for k in tuple(COMPILED) + tuple(pe.KINDS_026) + tuple(pe.KINDS_027) + tuple(pe.KINDS_029) + tuple(pe.KINDS_030) + tuple(pe.KINDS_032) + tuple(pe.KINDS_033)}   # P5-04, P5-06, P5-07, P5-08, P5-11, P5-11a: kinds 63 to 99 named
     out = {}
     for e in res["event"]:
         out[keys[e[3]]] = out.get(keys[e[3]], 0) + 1
@@ -4207,7 +4240,7 @@ def cmd_check_world(argv):
     if "chronology" in stages:
         for t in pchr.TABLES:
             got, _ = pchr.world_table_hash(conn, t)
-            c.eq("table %s" % t, got, pchr.table_hash(pchr.COLUMNS[t], chron[t]))
+            c.eq("table %s" % t, got, pchr.table_hash(pchr.columns(t), chron[t]))
     if "history" in stages:
         res = history_stage(dat, inp)
         want = table_hashes(res)
