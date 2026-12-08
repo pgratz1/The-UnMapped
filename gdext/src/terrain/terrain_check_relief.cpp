@@ -298,7 +298,9 @@ void run_rock_checks(TerrainPreview& preview, const TerrainCheckOptions& options
                     ++marks;
                 }
             }
-            ok = want ? (on && marks == 2 && preview.rock_shading_status() == terrain::ROCK_SHADING_ON_STATUS)
+            ok = want ? (on && marks == 2 &&
+                         preview.rock_shading_status() ==
+                             (preview.rock_fissures_wanted() ? terrain::ROCK_SHADING_ON_STATUS : terrain::ROCK_SHADING_NO_FISSURES_STATUS))
                       : (!on && preview.rock_shading_status() == terrain::ROCK_SHADING_OFF_STATUS);
         }
         c.check(ok && status.find(godot::String(preview.rock_shading_status().c_str())) >= 0,

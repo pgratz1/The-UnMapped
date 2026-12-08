@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <fstream>
@@ -427,18 +428,54 @@ TEST_CASE("U215 the rock shader patch on Terrain3D's main.glsl") {
     CHECK(none.code.empty());
     CHECK(none.missing == std::string(ROCK_SHADER_ANCHOR));
     CHECK(patch_rock_shader(patch.code, params).missing == "already patched");
-    // r9: the fissure network, its plane sets, fades and frame, once each.
-    CHECK(count(patch.code, "vec3 unm_band(float f, float salt)") == 1);
-    CHECK(count(patch.code, "vec3 unm_fissure(float d, float hw, float bw, float side, float px)") == 1);
-    CHECK(count(patch.code, "const vec3 UNM_FSPACING = vec3(4.00, 5.00, 3.00);") == 1);
+    // r11: the fissure network, its plane sets, fades, frame and noise texture, once each.
+    CHECK(count(patch.code, "float unm_fset(vec3 P, vec3 n, vec3 N, vec3 U, vec3 V,") == 1);
+    CHECK(count(patch.code, "unm_fset(uf_p, w_normal,") == 4);
+    CHECK(count(patch.code, "const vec4 UNM_FSPACING = vec4(15.00, 12.00, 4.50, 5.50);") == 1);
+    CHECK(count(patch.code, "const vec2 UNM_FIS_ANG = vec2(0.60, 0.80);") == 1);
     CHECK(count(patch.code, "const vec3 UNM_DH = vec3(1.000000, 0.000000, 0.000000);") == 1);
-    CHECK(count(patch.code, "const vec2 unm_fis_fade = vec2(140.0, 320.0);") == 1);
-    CHECK(count(patch.code, "const vec2 unm_fis_px = vec2(0.25, 0.60);") == 1);
+    CHECK(count(patch.code, "const vec2 unm_fis_near = vec2(50.0, 90.0);") == 1);
+    CHECK(count(patch.code, "const vec2 unm_fis_far = vec2(250.0, 420.0);") == 1);
+    CHECK(count(patch.code, "uniform sampler2D unm_fis_noise : filter_linear, repeat_enable;") == 1);
     CHECK(count(patch.code, "const vec3 UNM_ES = vec3(0.000000, 0.000000, 1.000000);") == 1);  // strike for the default dip direction +x
-    CHECK(count(patch.code, "unm_dist < max(unm_seam_fade.y, unm_fis_fade.y)") == 1);
+    CHECK(count(patch.code, "unm_dist < max(unm_seam_fade.y, unm_fis_end)") == 1);
+    CHECK(count(patch.code, "const float unm_fis_end = unm_fis_far.y;") == 1);
     CHECK(count(patch.code, "mat.albedo_height.rgb *= (1.0 - dark) * fis_mul;") == 1);
-    CHECK(FISSURE_FADE[0] < FISSURE_FADE[1]);
-    CHECK(FISSURE_PX_FADE[0] < FISSURE_PX_FADE[1]);
+    CHECK(FISSURE_NEAR_FADE[0] < FISSURE_NEAR_FADE[1]);
+    CHECK(FISSURE_NEAR_FADE[1] < FISSURE_FAR_FADE[0]);
+    CHECK(FISSURE_FAR_FADE[0] < FISSURE_FAR_FADE[1]);
+    CHECK(FISSURE_ANGLE_FADE[0] < FISSURE_ANGLE_FADE[1]);
+    // --rock-fissures off: the fissure block never runs (its end distance is 0).
+    RockShaderParams nof = params;
+    nof.fissures = false;
+    const RockShaderPatch pn = patch_rock_shader(text, nof);
+    REQUIRE(pn.missing.empty());
+    CHECK(count(pn.code, "const float unm_fis_end = 0.0;") == 1);
+    CHECK(count(pn.code, "const float unm_fis_end = unm_fis_far.y;") == 0);
+    CHECK(std::string(ROCK_SHADING_NO_FISSURES_STATUS) == "rock shading: seams, joints, cracks");
+    CHECK(rock_fissures_refusal("x") == "--rock-fissures x: on or off");
+    // The noise texture: size, tileable (the value at the left and right edge
+    // continue each other), values about +-1 and .w in 0..1.
+    const std::vector<float> nz = fissure_noise_texels();
+    REQUIRE(nz.size() == static_cast<std::size_t>(FISSURE_NOISE_SIZE) * FISSURE_NOISE_SIZE * 4);
+    float vmax = 0.0f, wmin = 1.0f, wmax = 0.0f, seam = 0.0f, step = 0.0f;
+    for (int y = 0; y < FISSURE_NOISE_SIZE; ++y) {
+        const auto at = [&](int x, int c) { return nz[4 * (static_cast<std::size_t>(y) * FISSURE_NOISE_SIZE + static_cast<std::size_t>(x)) + static_cast<std::size_t>(c)]; };
+        for (int x = 0; x < FISSURE_NOISE_SIZE; ++x) {
+            vmax = std::max(vmax, std::abs(at(x, 0)));
+            wmin = std::min(wmin, at(x, 3));
+            wmax = std::max(wmax, at(x, 3));
+            if (x > 0) {
+                step = std::max(step, std::abs(at(x, 0) - at(x - 1, 0)));
+            }
+        }
+        seam = std::max(seam, std::abs(at(0, 0) - at(FISSURE_NOISE_SIZE - 1, 0)));
+    }
+    CHECK(vmax > 0.5f);
+    CHECK(vmax < 1.6f);
+    CHECK(wmin >= 0.0f);
+    CHECK(wmax <= 1.0f);
+    CHECK(seam <= 1.5f * step);  // no jump at the wrap
     CHECK(std::string(ROCK_SHADING_ON_STATUS) == "rock shading: seams, joints, cracks, fissures");
     // r7: the kinds' sharpness replaces three lines, each once, and keeps the rest.
     RockShaderParams sharp = params;

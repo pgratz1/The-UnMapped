@@ -348,6 +348,18 @@ water_check("512 world, V3D-13 ground kinds, real textures, --relief 0.4 (T145, 
 if(NOT STEP_OUTPUT MATCHES "ok    T146 lone texture spots")
     message(FATAL_ERROR "terrain check: T146 the ground kinds run printed no passing lone-spot line")
 endif()
+string(REGEX MATCH "UNMAPPED-TERRAIN-CHECK: water hash ([0-9a-f]+)" _m "${STEP_OUTPUT}")
+set(_fis_water "${CMAKE_MATCH_1}")
+# V3D-13 r11 (4.8): the same run with the fissures off (T145 checks the status
+# without them); the water's bytes must not change.
+water_check("512 world, V3D-13 ground kinds, real textures, --rock-fissures off (T139, T145)" w512 ${_expect} --relief 0.4 --no-trees
+    --rock-fissures off)
+string(REGEX MATCH "UNMAPPED-TERRAIN-CHECK: water hash ([0-9a-f]+)" _m "${STEP_OUTPUT}")
+if(NOT CMAKE_MATCH_1 STREQUAL _fis_water OR _fis_water STREQUAL "")
+    message(FATAL_ERROR "terrain check: T139 the water's bytes differ with the fissures on ('${_fis_water}') and off ('${CMAKE_MATCH_1}')")
+endif()
+message("---- T139 the water's bytes are the same with the fissures on and off (${_fis_water})")
+terrain_refusal("--rock-fissures maybe" "--rock-fissures maybe: on or off" --rock-fissures maybe)
 terrain_refusal("--rock-relief maybe" "--rock-relief maybe: on or off" --rock-relief maybe)
 terrain_refusal("--crag-density 2001" "--crag-density 2001: a whole number from 0 to 2000" --crag-density 2001)
 terrain_refusal("--crag-far-end 800" "--crag-far-end 800: a whole number from 1200 to 6000" --crag-far-end 800)

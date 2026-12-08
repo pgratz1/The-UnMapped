@@ -393,6 +393,7 @@ void TerrainPreview::install_rock_shader() {
     terrain::RockShaderParams params;
     params.seed = scene_.seed;
     params.kind_sharpness = ground_kinds_ ? terrain::KIND_BLEND_SHARPNESS : -1.0f;  // V3D-13 r7 4.7
+    params.fissures = rock_fissures_;  // V3D-13 r11 4.8
     params.dip_pm = terrain::strata_dip_pm(scene_.seed);
     const auto& dir = terrain::DIR16[static_cast<std::size_t>(terrain::strata_dip(scene_.seed))];
     params.dx = dir[0];
@@ -405,7 +406,20 @@ void TerrainPreview::install_rock_shader() {
         return;
     }
     shader->set_code(to_godot(patch.code));
-    rock_shading_status_ = terrain::ROCK_SHADING_ON_STATUS;
+    if (rock_fissures_) {
+        // r11: the fissures' noise texture (value, derivatives, a second value), made once.
+        if (fissure_noise_.is_null()) {
+            const std::vector<float> texels = terrain::fissure_noise_texels();
+            godot::PackedByteArray bytes;
+            bytes.resize(static_cast<int64_t>(texels.size() * sizeof(float)));
+            std::memcpy(bytes.ptrw(), texels.data(), texels.size() * sizeof(float));
+            const godot::Ref<godot::Image> image = godot::Image::create_from_data(terrain::FISSURE_NOISE_SIZE, terrain::FISSURE_NOISE_SIZE, false,
+                                                                                  godot::Image::FORMAT_RGBAF, bytes);
+            fissure_noise_ = godot::ImageTexture::create_from_image(image);
+        }
+        m->call("set_shader_param", godot::StringName(terrain::FISSURE_NOISE_PARAM.data()), fissure_noise_);
+    }
+    rock_shading_status_ = rock_fissures_ ? terrain::ROCK_SHADING_ON_STATUS : terrain::ROCK_SHADING_NO_FISSURES_STATUS;
 }
 
 void TerrainPreview::count_rock_overlays(std::span<const std::uint32_t> control) {

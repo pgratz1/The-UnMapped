@@ -580,6 +580,13 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse(to_godot(terrain::rock_shading_refusal(v)));
             }
+        } else if (arg == "--rock-fissures" && has_one) {
+            const std::string v = to_utf8(args[++i]);
+            if (const std::optional<bool> on = terrain::parse_on_off(v)) {
+                rock_fissures_ = *on;
+            } else {
+                refuse(to_godot(terrain::rock_fissures_refusal(v)));
+            }
         } else if (arg == "--ground-kinds" && has_one) {
             const std::string v = to_utf8(args[++i]);
             if (const std::optional<bool> on = terrain::parse_on_off(v)) {

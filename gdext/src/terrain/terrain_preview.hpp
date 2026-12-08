@@ -618,6 +618,7 @@ public:
     [[nodiscard]] bool look_v3d12_mountains() const noexcept { return look_v3d12_mountains_; }
     [[nodiscard]] const std::string& rock_shading_status() const noexcept { return rock_shading_status_; }
     [[nodiscard]] bool rock_shading_wanted() const noexcept { return rock_shading_; }
+    [[nodiscard]] bool rock_fissures_wanted() const noexcept { return rock_fissures_; }
     [[nodiscard]] bool ground_kinds_wanted() const noexcept { return ground_kinds_; }
     // T139: FNV-1a 64 over the water's meshes (inland, ribbons, sheet, sea), stones and sea texture.
     [[nodiscard]] std::uint64_t water_bytes_hash() const;
@@ -976,6 +977,8 @@ private:
     bool look_v3d12_mountains_ = false;
     // V3D-13 r5: --rock-shading, --ground-kinds (4.7, 4.8).
     bool rock_shading_ = true;
+    bool rock_fissures_ = true;  // V3D-13 r11 4.8: --rock-fissures
+    godot::Ref<godot::ImageTexture> fissure_noise_;
     bool ground_kinds_ = true;
     std::string rock_shading_status_ = "rock shading: off";
     std::array<std::uint64_t, terrain::GROUND_KIND_COUNT> kind_counts_{};
