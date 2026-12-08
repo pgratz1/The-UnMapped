@@ -30,6 +30,30 @@ std::size_t side(const ConflictWar& w, std::int64_t civ) noexcept {
     return civ == w.attacker ? 0 : 1;
 }
 
+// FA-04a 1.2: a side's term T_c = min(side_battle_max, the sum of b(o)); 0 with no view.
+std::int64_t side_order_term(const OrderBattleView* view, const std::vector<OrderTerm>& terms) {
+    if (view == nullptr) {
+        return 0;
+    }
+    std::int64_t sum = 0;
+    for (const OrderTerm& t : terms) {
+        sum = checked_add(sum, t.strength);
+    }
+    return std::min(view->side_battle_max(), sum);
+}
+
+// FA-04a 1.3: x's win chance with the sides' multipliers m_x and m_y (each
+// 1000 + skill + borne arms + order term); with m_x = m_y = 1000 it is
+// battle_permille_of.
+std::int64_t led_battle_permille_of(std::int64_t attack, std::int64_t defend, std::int64_t def, std::int64_t m_x,
+                                    std::int64_t m_y) {
+    const std::int64_t a2 = floor_div(checked_mul(attack, m_x), 1000);
+    const std::int64_t d1 = floor_div(checked_mul(defend, def), 1000);
+    const std::int64_t d2 = floor_div(checked_mul(d1, m_y), 1000);
+    const std::int64_t sum = checked_add(a2, d2);
+    return sum > 0 ? floor_div(checked_mul(a2, 1000), sum) : 500;
+}
+
 }  // namespace
 
 // --- T6 (7.3) -----------------------------------------------------------------------------------
@@ -140,19 +164,31 @@ ConflictSubsystem::Fought ConflictSubsystem::battle(StepContext& ctx, std::size_
     const FigureView::General gx = figures_ != nullptr ? figures_->general_of(w0.declared, x) : FigureView::General{};
     const FigureView::General gy = figures_ != nullptr ? figures_->general_of(w0.declared, y) : FigureView::General{};
     const bool led = gx.figure != 0 || gy.figure != 0;
-    std::int64_t p = battle_permille_of(attack, defend, def);
-    if (led) {
-        // P5-11 7.2: a general's borne arms add to its skill in the win chance.
-        const std::int64_t bx = artifacts_ != nullptr && gx.figure != 0 ? artifacts_->battle_permille(gx.figure) : 0;
-        const std::int64_t by = artifacts_ != nullptr && gy.figure != 0 ? artifacts_->battle_permille(gy.figure) : 0;
-        const std::int64_t a2 =
-            floor_div(checked_mul(attack, checked_add(checked_add(1000, gx.skill), bx)), 1000);
-        const std::int64_t d1 = floor_div(checked_mul(defend, def), 1000);
-        const std::int64_t d2 = floor_div(checked_mul(d1, checked_add(checked_add(1000, gy.skill), by)), 1000);
-        const std::int64_t sum = checked_add(a2, d2);
-        p = sum > 0 ? floor_div(checked_mul(a2, 1000), sum) : 500;
+    // P5-11 7.2: a general's borne arms add to its skill in the win chance.
+    const std::int64_t bx = artifacts_ != nullptr && gx.figure != 0 ? artifacts_->battle_permille(gx.figure) : 0;
+    const std::int64_t by = artifacts_ != nullptr && gy.figure != 0 ? artifacts_->battle_permille(gy.figure) : 0;
+    // FA-04a 1.2: the orders fighting beside each principal and the sides' terms.
+    const std::vector<OrderTerm> terms_x =
+        orders_ != nullptr ? orders_->battle_terms(ctx, x, region) : std::vector<OrderTerm>{};
+    const std::vector<OrderTerm> terms_y =
+        orders_ != nullptr ? orders_->battle_terms(ctx, y, region) : std::vector<OrderTerm>{};
+    const std::int64_t t_x = side_order_term(orders_, terms_x);
+    const std::int64_t t_y = side_order_term(orders_, terms_y);
+    // FA-04a 1.3: one formula for led and unled battles (equal to both built
+    // formulas when every term is 0).
+    const std::int64_t m_x0 = checked_add(checked_add(1000, gx.skill), bx);
+    const std::int64_t m_y0 = checked_add(checked_add(1000, gy.skill), by);
+    const std::int64_t p = led_battle_permille_of(attack, defend, def, checked_add(m_x0, t_x), checked_add(m_y0, t_y));
+    const std::uint64_t u_win = ctx.draw(keys_[BATTLE_WIN], word(w0.declared), 0, 0);
+    const bool x_wins = chance_pm(u_win, p);
+    // FA-04a 1.4: the winner's orders were decisive when, without its term
+    // (the other side's kept), the same draw would have lost.
+    bool decisive = false;
+    if (x_wins && t_x > 0) {
+        decisive = !chance_pm(u_win, led_battle_permille_of(attack, defend, def, m_x0, checked_add(m_y0, t_y)));
+    } else if (!x_wins && t_y > 0) {
+        decisive = chance_pm(u_win, led_battle_permille_of(attack, defend, def, checked_add(m_x0, t_x), m_y0));
     }
-    const bool x_wins = chance_pm(ctx.draw(keys_[BATTLE_WIN], word(w0.declared), 0, 0), p);
     const std::int64_t winner = x_wins ? x : y;
     const std::int64_t loser = x_wins ? y : x;
     const std::int64_t f_winner = x_wins ? attack : defend;
@@ -242,11 +278,32 @@ ConflictSubsystem::Fought ConflictSubsystem::battle(StepContext& ctx, std::size_
     if (butcher != 0) {
         e.causes.push_back(butcher);  // P5-11a L-11
     }
+    // FA-04a 1.5: the service events of the orders that fought beside the victor.
+    for (const OrderTerm& t : x_wins ? terms_x : terms_y) {
+        e.causes.push_back(t.service_event);
+    }
     if (e.causes.size() != plain_causes) {
         std::stable_sort(e.causes.begin(), e.causes.end());
         e.causes.erase(std::unique(e.causes.begin(), e.causes.end()), e.causes.end());
     }
     const std::int64_t ev = ctx.append(e);
+    // FA-04a 1.6: each order's part, winner's side first, ascending faction id within a side.
+    for (const bool win_side : {true, false}) {
+        const bool side_is_x = win_side == x_wins;
+        for (const OrderTerm& t : side_is_x ? terms_x : terms_y) {
+            OrderPart part;
+            part.battle = ev;
+            part.war = w0.declared;
+            part.civ = side_is_x ? x : y;
+            part.enemy = side_is_x ? y : x;
+            part.order = t.order;
+            part.strength = t.strength;
+            part.at_seat = t.at_seat;
+            part.won = win_side;
+            part.decisive = win_side && decisive;
+            order_parts_.push_back(part);
+        }
+    }
     // P5-04 7.7: a side's dead split over its allies in ascending id by
     // force (floor), the rest to the principal; winners first.
     std::array<std::int64_t, 2> side_dead{};

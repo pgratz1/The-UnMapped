@@ -73,7 +73,7 @@ inline constexpr std::size_t SUMMARY_VASSAL_PINNED = 6;
 // FA-03a 4.2: at most this many guild events pinned to the summary floor.
 inline constexpr std::size_t SUMMARY_GUILD_PINNED = 12;
 // FA-04 12.2: at most this many order events pinned to the summary floor.
-inline constexpr std::size_t SUMMARY_ORDER_PINNED = 6;
+inline constexpr std::size_t SUMMARY_ORDER_PINNED = 12;  // FA-04a 3.2 (was 6)
 // FA-01 10 F7 (b): a battle that cites a bearer_corrupted is a summary
 // candidate ranked at max(its salience, this).
 inline constexpr std::int64_t SUMMARY_BUTCHER_SALIENCE = 55;

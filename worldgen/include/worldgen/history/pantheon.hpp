@@ -335,6 +335,11 @@ private:
 
     // 6.2.
     void read_log(StepContext& context);
+    // FA-04a 4: the realm ends the log holds past end_cursor_, applied by
+    // endings before an entry point outside the pantheon's pass ends a
+    // temple or a cult (deed_suppress). No draw.
+    void apply_realm_ends(StepContext& context);
+    [[nodiscard]] bool realm_end_at(const StepContext& context, std::int64_t event, std::int64_t& civ) const;
     void add(std::int64_t g, std::int64_t c, std::int64_t points, std::int64_t event, std::int64_t year);
     void fade(const StepContext& context);
     // 6.3, 6.4.
@@ -444,6 +449,12 @@ private:
     std::vector<std::pair<std::int64_t, std::string>> culture_keys_;  // (culture id, key), ascending
     stages::PlacenameData placenames_;
     std::int64_t cursor_ = 1;
+    // FA-04a 4: the realm ends are collected from end_cursor_ (read_log,
+    // finish, apply_realm_ends); the realms ended by apply_realm_ends are
+    // given to drop_next_ at the pantheon's next pass, so their pairs drop at
+    // the step after that pass as when read_log reads them (reading I-3).
+    std::int64_t end_cursor_ = 1;
+    std::vector<std::int64_t> drop_later_;
     std::int64_t end_year_ = 0;       // E, the history's span
     bool finished_ = false;           // E3: the finish ran
     std::int64_t settled_cults_ = 0;  // E4: cults founded before this step

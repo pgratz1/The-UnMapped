@@ -1139,8 +1139,8 @@ const db::RelationRow* order_serves_at_end(const history::HistoryTables& t, Id o
 constexpr std::array<std::string_view, 3> ORDER_FIT_WORDS = {"a ruler", "a hero", "a champion"};
 
 // 14.1 item 2: "fa<id> <name> (<charge word>): founded <year> e<id> by f<id> <name> (<fit word>) for c<id> <name>;
-// sworn to <tag> <name>; seat si<id> <name>[ in s<id> <name>]; <state>[; masters f<id> <name>[, ...]][; chapters
-// at E <k>: c<id> <name>[, ...]]".
+// sworn to <tag> <name>; seat si<id> <name>[ in s<id> <name>]; <state>[; masters f<id> <name>[, ...]][; fought
+// <n>[, decisive <d>]][; chapters at E <k>: c<id> <name>[, ...]]" (FA-04a 8 item 2: the fought part).
 BlockLine order_line(const HistoryView& v, const history::HistoryTables& t, const db::FactionRow& f) {
     const HistoryView::Event* founding = v.event(f.founding_event);
     const std::int64_t fit = founding != nullptr ? event_value(v, *founding, "fit", 0) : 0;
@@ -1202,6 +1202,18 @@ BlockLine order_line(const HistoryView& v, const history::HistoryTables& t, cons
             l.push_back(named(v, 6, event_role(v, e, "figure")));
             first = false;
         }
+    }
+    // FA-04a 8 item 2: the order's 137s and those with decisive 1.
+    const Id fought = kind_id_of(v, "order_fought");
+    std::int64_t n_fought = 0, n_decisive = 0;
+    for (const HistoryView::Event& e : v.events()) {
+        if (e.row.kind == fought && event_role(v, e, "order") == f.id) {
+            ++n_fought;
+            n_decisive += event_value(v, e, "decisive", 0) == 1 ? 1 : 0;
+        }
+    }
+    if (n_fought > 0) {
+        l.push_back(lit("; fought " + num(n_fought) + (n_decisive > 0 ? ", decisive " + num(n_decisive) : std::string())));
     }
     const std::vector<const db::RelationRow*> open = order_open_chapters(t, f.id);
     if (!open.empty()) {
@@ -1981,7 +1993,7 @@ public:
         : v_(view), t_(t), d_(d), level_(level), with_chronicle_(with_chronicle) {}
 
     std::string build() {
-        line(std::string(HISTORY_REPORT_HEADER_V20));  // FA-04 14.1 item 1
+        line(std::string(HISTORY_REPORT_HEADER_V21));  // FA-04a 8 item 1
         line(std::string("level = ") + (level_ == HistoryLevel::full ? "full" : "summary"));
         // r17 24.4: the chronicle before the civilization blocks; [phases]
         // at full only.

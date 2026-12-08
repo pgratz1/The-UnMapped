@@ -358,6 +358,28 @@ public:
     virtual void rebellion_ended(StepContext& ctx, std::int64_t war, std::int64_t winner, std::int64_t end_event) = 0;
 };
 
+// FA-04a 1.2, 1.8: what conflict reads of the knightly orders
+// (OrdersSubsystem). One entry per order fighting beside principal `civ` in
+// a battle in `region` (ascending faction id, by value); its strength b(o),
+// the event that opened its serves row in force and whether the battle is
+// in its seat's region. With no view set every term is 0 (as at 0.40.0).
+struct OrderTerm {
+    std::int64_t order = 0, strength = 0, service_event = 0;
+    bool at_seat = false;
+};
+class OrderBattleView {
+public:
+    virtual ~OrderBattleView() = default;
+    [[nodiscard]] virtual std::vector<OrderTerm> battle_terms(const StepContext& context, std::int64_t civ,
+                                                              std::int64_t region) const = 0;
+    [[nodiscard]] virtual std::int64_t side_battle_max() const = 0;
+};
+// FA-04a 1.6: an order's part in a battle, for the orders' next pass.
+struct OrderPart {
+    std::int64_t battle = 0, war = 0, civ = 0, enemy = 0, order = 0, strength = 0;
+    bool at_seat = false, won = false, decisive = false;
+};
+
 // P5-04 7.6: an ally that joined a war, in join order.
 struct ConflictAlly {
     std::int64_t civ = 0;
@@ -469,6 +491,11 @@ public:
     // P5-11 7.2: the artifacts' battle bonus, claims and their causes
     // (nullptr: none, as at 0.30.0).
     void set_artifacts(const ArtifactView* view) noexcept { artifacts_ = view; }
+    // FA-04a 1.8: the orders' term in battle (nullptr: no term, every T = 0)
+    // and the record of each order's part in a battle (1.6; callers copy
+    // before a loop).
+    void set_orders(const OrderBattleView* view) noexcept { orders_ = view; }
+    [[nodiscard]] const std::vector<OrderPart>& order_parts() const noexcept { return order_parts_; }
 
     // FA-01 2.3: vassalage's view and terms (set once by the stage; nullptr:
     // no vassal, no submission, no independence war, as at 0.33.0).
@@ -795,6 +822,8 @@ private:
     std::set<std::int64_t> arms_cited_;              // P5-04a 9.2: arms_sold events cited by a battle
     const VassalView* vassals_ = nullptr;            // FA-01 2.3
     VassalTerms* terms_ = nullptr;                   // FA-01 2.3
+    const OrderBattleView* orders_ = nullptr;        // FA-04a 1.8
+    std::vector<OrderPart> order_parts_;             // FA-04a 1.6, in battle order
 };
 
 }  // namespace worldgen::history

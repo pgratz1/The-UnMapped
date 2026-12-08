@@ -149,6 +149,7 @@ HistoryResult history_stage(const data::ContentSet& content, const history::Hist
     orders.set_conflict(&conflict);
     orders.set_relations(&relations);
     orders.set_renaming(&renaming);
+    conflict.set_orders(&orders);  // FA-04a 1.8: the orders' term in battle
     // P5-11 6.10 item 3: the artifacts run last; they are conflict's and the
     // monsters' artifact view.
     history::ArtifactsSubsystem artifacts(peoples, content);

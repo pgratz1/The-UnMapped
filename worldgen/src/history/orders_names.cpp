@@ -7,6 +7,7 @@
 
 #include <array>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -168,11 +169,21 @@ OrdersSubsystem::NameResult OrdersSubsystem::order_name(const StepContext& ctx, 
         return !registry.contains(n.name) && !name_filtered_at_joins(peoples_.name_filter(), n.name, n.joins) &&
                !repeats_word(n.name);
     };
+    // FA-04a 3.6: attempts 0 to 15 also reject an emblem of any earlier order of the world; attempts 16 to 31
+    // are the built loop (reading I-1 of fa-04a-impl-notes: the fallback runs over attempts 16 to 31).
+    std::set<std::string> used;
+    for (const auto& [id, ord] : orders_) {
+        (void)id;
+        used.insert(ord.emblem);
+    }
     std::vector<std::pair<RenamedName, std::string>> attempts;  // (name, emblem), attempt order
-    for (std::uint64_t t = 0; t < 16; ++t) {
+    for (std::uint64_t t = 0; t < 32; ++t) {
         const std::uint64_t fi = ctx.draw(keys_[NAME], word(o), t, 0) % forms->size();
         const std::uint64_t ei = ctx.draw(keys_[NAME], word(o), t, 1) % emblems.size();
         const std::string& emblem = emblems[static_cast<std::size_t>(ei)];
+        if (t < 16 && used.count(emblem) != 0) {
+            continue;
+        }
         const std::array<SlotValue, 3> slots = {SlotValue{"{emblem}", emblem}, SlotValue{"{place}", place},
                                                 SlotValue{"{god}", god_name}};
         RenamedName n = fill_slots((*forms)[static_cast<std::size_t>(fi)], slots);
@@ -180,7 +191,9 @@ OrdersSubsystem::NameResult OrdersSubsystem::order_name(const StepContext& ctx, 
             registry.add(n.name);
             return NameResult{std::move(n.name), emblem};
         }
-        attempts.emplace_back(std::move(n), emblem);
+        if (t >= 16) {
+            attempts.emplace_back(std::move(n), emblem);
+        }
     }
     if (std::optional<std::pair<std::size_t, std::string>> r =
             fallback(registry, peoples_.name_filter(), attempts, place)) {

@@ -482,20 +482,22 @@ EventCatalogue build_compiled() {
                                role(5, "god", EntityType::god, 0, 1), site_role(6, "guarded", 0, 1),
                                role(7, "artifact", EntityType::artifact, 0, 1), civ(8, "foe", 0, 1),
                                role(9, "monster", EntityType::monster, 0, 1)},  // FA-04 r2: the hunt's monster
-                              {"charge", "fit", "record", "telling"}, 0, {}});
+                              {"charge", "fit", "record", "telling", "war"}, 0, {}});  // FA-04a 3.1: value 5 war
     c.kinds.push_back(KindDef{137, "order_fought", true, 1, 0,
                               {order(1), civ(2, "civilization"), civ(3, "enemy"), fig(4, "master", 0, 1)},
-                              {"won", "at_seat", "telling"}, 0, {}});
+                              {"won", "at_seat", "telling", "decisive", "strength"}, 0, {}});  // FA-04a 2
     c.kinds.push_back(KindDef{138, "order_seat_lost", true, 1, 2,
                               {order(1), civ(2, "civilization"), site_role(3, "former"), site_role(4, "site", 0, 1),
                                civ(5, "taker", 0, 1)},
-                              {"how", "outcome", "telling"}, 0, {}});
+                              {"how", "outcome", "telling", "ruin"}, 0, {}});  // FA-04a 3.3: value 4 ruin
     c.kinds.push_back(KindDef{139, "order_bereft", true, 1, 2,
                               {order(1), civ(2, "civilization"), site_role(3, "former"), civ(4, "host", 0, 1),
                                site_role(5, "site", 0, 1)},
                               {"outcome", "telling"}, 0, {}});
+    // FA-04a 3.7: role 4 former (the master whose vacancy this fills), value 3 vacancy.
     c.kinds.push_back(KindDef{140, "order_master", true, 0, 0,
-                              {order(1), fig(2, "figure"), civ(3, "civilization")}, {"fit", "telling"}, 0, {}});
+                              {order(1), fig(2, "figure"), civ(3, "civilization"), fig(4, "former")},
+                              {"fit", "telling", "vacancy"}, 0, {}});
     c.kinds.push_back(KindDef{141, "order_chapter", true, 1, 1,
                               {order(1), civ(2, "civilization"), town(3), role(4, "god", EntityType::god, 1, 1)},
                               {"telling"}, 0, {}});
@@ -1649,6 +1651,9 @@ db::Result<HistoryView> HistoryView::load(const db::WorldReader& world) {
                 ot.settlements = settlement_rows;
                 ot.census = census;
                 ot.civilizations = civilization_rows;
+                const std::vector<db::RegionBorderRow> border_rows =
+                    read(db::read_region_border_rows(world), db::REGION_BORDER_TABLE);  // FA-04a 11 O14
+                ot.borders = border_rows;
                 ot.end_year = end_year;
                 ot.catalogue = &v.catalogue_;
                 if (std::optional<std::string> why = order_tables_problem(ot)) {

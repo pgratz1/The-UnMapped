@@ -130,6 +130,7 @@ inline wh::HistoryResult stage(const wd::ContentSet& content, const wh::HistoryI
     orders.set_conflict(&conflict);
     orders.set_relations(&relations);
     orders.set_renaming(&renaming);
+    conflict.set_orders(&orders);  // FA-04a 1.8, as stages/history.cpp
     wh::ArtifactsSubsystem artifacts(peoples, content);
     conflict.set_artifacts(&artifacts);
     monsters.set_artifacts(&artifacts);

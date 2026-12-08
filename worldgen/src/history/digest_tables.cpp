@@ -242,8 +242,9 @@ void read_history_rows(HistoryTables& t, const inspect::HistoryTables& h) {
 
 class Checks {
 public:
-    Checks(const HistoryTables& t, const inspect::HistoryTables& h, const Rows& cultures, std::int64_t map_size)
-        : t_(t), h_(h), cultures_(cultures), e_(t.end_year), map_size_(map_size) {}
+    Checks(const HistoryTables& t, const inspect::HistoryTables& h, const Rows& cultures, std::int64_t map_size,
+           std::vector<db::RegionBorderRow> borders)
+        : t_(t), h_(h), cultures_(cultures), e_(t.end_year), map_size_(map_size), borders_(std::move(borders)) {}
 
     void run(const Rows& event_rows) const {
         regions();
@@ -813,6 +814,7 @@ private:
         ot.settlements = t_.settlements;
         ot.census = t_.census;
         ot.civilizations = t_.civilizations;
+        ot.borders = borders_;
         ot.end_year = e_;
         ot.catalogue = &cat;
         if (std::optional<std::string> why = order_tables_problem(ot)) {
@@ -838,6 +840,7 @@ private:
     const Rows& cultures_;
     std::int64_t e_;
     std::int64_t map_size_;
+    std::vector<db::RegionBorderRow> borders_;  // FA-04a 11 O14
 };
 
 std::int64_t meta_integer(const db::WorldReader& world, std::string_view key) {
@@ -947,7 +950,12 @@ HistoryTables read_and_check(const db::WorldReader& world) {
         }
         t.guild_kinds = std::move(gk.value());
     }
-    Checks(t, h, cultures, meta_integer(world, db::META_PARAM_MAP_SIZE)).run(h.rows[4]);
+    db::Result<std::vector<db::RegionBorderRow>> borders = db::read_region_border_rows(world);  // FA-04a 11 O14
+    if (!borders.ok()) {
+        throw borders.error();
+    }
+    Checks(t, h, cultures, meta_integer(world, db::META_PARAM_MAP_SIZE), std::move(borders.value()))
+        .run(h.rows[4]);
     return t;
 }
 

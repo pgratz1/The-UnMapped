@@ -31,6 +31,7 @@
 #include <vector>
 
 #include "worldgen/data/content.hpp"
+#include "worldgen/history/conflict.hpp"
 #include "worldgen/history/engine.hpp"
 #include "worldgen/history/names.hpp"
 #include "worldgen/history/renaming.hpp"
@@ -72,6 +73,8 @@ struct OrdersTuning {
     std::int64_t realm_orders_max = 1, world_orders_max = 1, seat_spacing = 0;
     std::int64_t fate_watch = 0, fate_exile = 0, fate_end = 1000;
     std::int64_t master_permille = 0, chapter_permille = 0, chapter_max = 0;
+    // FA-04a 7.1: an order's term in battle (1.2); 0 with a hand-made tuning.
+    std::int64_t battle_permille = 0, seat_battle_permille = 0, master_battle_permille = 0, side_battle_max = 0;
     std::array<std::vector<std::string>, 6> emblems;
     std::vector<std::string> default_forms, default_holy_forms, default_seat_forms;
 
@@ -101,10 +104,11 @@ struct OrdersStats {
     std::array<std::int64_t, 3> fates{};      // 139 outcomes watch, exile, disbanded
     std::array<std::int64_t, 2> seats_lost{};  // 138 outcomes rebuilt, disbanded
     std::int64_t fought = 0, masters = 0, chapters_opened = 0, chapters_closed = 0;
+    std::int64_t fought_decisive = 0, fought_at_seat = 0;  // FA-04a 2
     std::int64_t occasions = 0, draws = 0;
 };
 
-class OrdersSubsystem final : public Subsystem {
+class OrdersSubsystem final : public Subsystem, public OrderBattleView {
 public:
     OrdersSubsystem(PeoplesSubsystem& peoples, const data::ContentSet& content);
     // Test seam: a hand-made tuning and culture forms.
@@ -127,6 +131,13 @@ public:
 
     [[nodiscard]] const OrdersTuning& tuning() const noexcept { return tuning_; }
     [[nodiscard]] const OrdersStats& stats() const noexcept { return stats_; }
+
+    // FA-04a 1.2: the orders fighting beside principal civ in a battle in
+    // region (ascending faction id; no draw) and the cap of a side's term.
+    // Empty when the orders are off or side_battle_max is 0.
+    [[nodiscard]] std::vector<OrderTerm> battle_terms(const StepContext& context, std::int64_t civ,
+                                                      std::int64_t region) const override;
+    [[nodiscard]] std::int64_t side_battle_max() const override { return tuning_.side_battle_max; }
 
 private:
     // Order states (faction.status of kind 3, 6.4).
@@ -176,6 +187,8 @@ private:
     [[nodiscard]] std::int64_t serving_count(std::int64_t civ) const;
     [[nodiscard]] Place town_place(const StepContext& context, std::int64_t settlement) const;
     [[nodiscard]] std::optional<Place> new_seat_place(const StepContext& context, std::int64_t civ) const;  // 5.2
+    [[nodiscard]] bool exposed(const StepContext& context, std::int64_t settlement, std::int64_t civ) const;  // FA-04a 3.4
+    [[nodiscard]] bool near_region(const StepContext& context, std::int64_t battle_region, std::int64_t seat_region) const;
     void touch(std::int64_t order, std::int64_t event);
 
     // 3.3.
@@ -240,7 +253,7 @@ private:
     std::set<std::int64_t> sworn_lairs_, sworn_artifacts_;
     std::int64_t scanned_ = 0;
     std::vector<Entry> entries_;                 // the scan's occasions, this pass
-    std::vector<std::int64_t> battles_;          // the scan's battles, this pass
+    std::int64_t parts_seen_ = 0;                // FA-04a 2: the last battle of conflict's order parts read
     bool swept_ = false;
     std::string fallback_text_;
     OrdersStats stats_;
