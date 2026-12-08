@@ -25,6 +25,9 @@
 #include <vector>
 
 #include <godot_cpp/classes/array_mesh.hpp>
+#include <godot_cpp/classes/file_access.hpp>
+#include <godot_cpp/classes/image.hpp>
+#include <godot_cpp/classes/texture2d_array.hpp>
 #include <godot_cpp/classes/geometry_instance3d.hpp>
 #include <godot_cpp/classes/image_texture.hpp>
 #include <godot_cpp/classes/mesh.hpp>
@@ -50,108 +53,180 @@ namespace {
 godot::String to_godot(const std::string& text) { return godot::String::utf8(text.c_str(), static_cast<int64_t>(text.size())); }
 std::uint64_t now_usec() { return godot::Time::get_singleton()->get_ticks_usec(); }
 
-// The rock shader: triplanar rock of ids 11, 15 and 16 blended by the
-// piece's texture weights (custom y, z) with their normal maps, each tinted
-// as the ground's; the instance colour (brightness, family tone, the colour
-// map); snow on up-facing parts by the cell's snow line (5.6); the baked
-// occlusion (UV.x) and the contact shade of the first metre above the
-// ground; the per-instance LOD dither of V3D-08 with the piece's own end
-// (custom w) as the fade-out when it comes first.
+// The rock shader (5.0b items 4 to 6): triplanar rock of the piece's own
+// material (an array of CRAG_MATERIALS layers: albedo with roughness in
+// alpha, and normals) in world space with a per-piece offset and a sharp
+// blend, toned to the ground's rock at the piece (the ground ids' tinted mean
+// colours by the piece's texture weights, keeping 30 % of the material's own
+// hue); weathering by a coarser read of the same texture; over the lowest
+// BASE_BLEND_M above the ground the ground's own rock texture and normal take
+// over (no contact shade); snow on up-facing parts (5.6); the occlusion baked
+// from concavity (UV.x). No dither: LOD switches are per-instance hard
+// switches between meshes of the same outline, and a piece ends by sinking
+// into the ground over the last quarter before its end.
 std::string crag_shader_code(bool normal_maps) {
     std::string code = "shader_type spatial;\nrender_mode cull_back;\n";
     code += R"(global uniform vec3 unmapped_camera;
 global uniform float unmapped_lod_scale;
 uniform float lod_in = 0.0;
 uniform float lod_out = 0.0;
+uniform float sink_end = 1.0e6;
+uniform int switch_side = 0;  // 1: LOD 0 ends at the switch, 2: LOD 1 starts there
+uniform float lod_switch = )" + std::to_string(terrain::CRAG_LOD0_END) + R"(;
+uniform float switch_min = )" + std::to_string(terrain::CRAG_SWITCH_MIN) + R"(;
+uniform float switch_per_end = )" + std::to_string(terrain::CRAG_SWITCH_PER_END) + R"(;
 uniform float lod_spread = )" + std::to_string(terrain::LOD_SPREAD) + R"(;
-uniform float lod_soft = )" + std::to_string(terrain::LOD_SOFT) + R"(;
+uniform sampler2DArray rock_alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray rock_nrm : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D albedo_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D albedo_b : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D albedo_c : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D normal_a : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D normal_b : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D normal_c : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D snow_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform vec3 repeat_m = vec3(0.25);      // repeats per metre of a, b, c
+uniform vec3 repeat_m = vec3(0.25);
 uniform vec3 tint_a = vec3(1.0);
 uniform vec3 tint_b = vec3(1.0);
 uniform vec3 tint_c = vec3(1.0);
+uniform vec3 gmean_a = vec3(0.16);
+uniform vec3 gmean_b = vec3(0.16);
+uniform vec3 gmean_c = vec3(0.16);
+uniform vec3 mat_mean[4];
+uniform float mat_tone[4];
+uniform float rock_repeat = 0.5;
 uniform float snow_repeat = 0.25;
 uniform vec3 snow_tint = vec3(1.0);
 uniform bool use_tex = false;
+uniform bool use_rock = false;
 uniform float ao_strength = 1.0;
+uniform float base_blend_m = 0.4;
+uniform float var_amp = 0.07;
+uniform float var_freq = 2.2;
 varying vec3 w_pos;
 varying vec3 w_nrm;
 varying float v_ao;
-varying flat float v_ground;
+varying float v_h;
+varying flat float v_layer;
+varying flat float v_weather;
 varying flat vec2 v_t;
-varying flat vec2 lod_fade;
+varying flat vec3 v_tint;
+varying flat vec3 v_off;
+varying flat vec3 v_up;
+varying flat float v_blend;
+float hash13(vec3 p) {
+	p = fract(p * 0.1031);
+	p += dot(p, p.zyx + 31.32);
+	return fract((p.x + p.y) * p.z);
+}
+// Value noise in [-1, 1] with its gradient.
+vec4 noised(vec3 x) {
+	vec3 i = floor(x);
+	vec3 w = fract(x);
+	vec3 u = w * w * (3.0 - 2.0 * w);
+	vec3 du = 6.0 * w * (1.0 - w);
+	float a = hash13(i);
+	float b = hash13(i + vec3(1.0, 0.0, 0.0));
+	float c = hash13(i + vec3(0.0, 1.0, 0.0));
+	float d = hash13(i + vec3(1.0, 1.0, 0.0));
+	float e = hash13(i + vec3(0.0, 0.0, 1.0));
+	float f = hash13(i + vec3(1.0, 0.0, 1.0));
+	float g = hash13(i + vec3(0.0, 1.0, 1.0));
+	float h = hash13(i + vec3(1.0, 1.0, 1.0));
+	float k1 = b - a, k2 = c - a, k3 = e - a, k4 = a - b - c + d, k5 = a - c - e + g, k6 = a - b - e + f, k7 = -a + b + c - d + e - f - g + h;
+	float v = a + k1 * u.x + k2 * u.y + k3 * u.z + k4 * u.x * u.y + k5 * u.y * u.z + k6 * u.z * u.x + k7 * u.x * u.y * u.z;
+	vec3 dv = du * vec3(k1 + k4 * u.y + k6 * u.z + k7 * u.y * u.z, k2 + k5 * u.z + k4 * u.x + k7 * u.z * u.x, k3 + k6 * u.x + k5 * u.y + k7 * u.x * u.y);
+	return vec4(2.0 * v - 1.0, 2.0 * dv);
+}
 void vertex() {
-	{
-		vec3 lo = MODEL_MATRIX[3].xyz;
-		uint lh = uint(int(floor(lo.x * 4.0)) + 1048576) * 2246822519u;
-		lh ^= uint(int(floor(lo.z * 4.0)) + 1048576) * 3266489917u;
-		lh ^= lh >> 13u;
-		lh *= 668265263u;
-		lh ^= lh >> 16u;
-		float lk = (1.0 + lod_spread * (float(lh & 65535u) / 65535.0 - 0.5)) * unmapped_lod_scale;
-		float ld = distance(lo, unmapped_camera);
-		float si = lod_in * lk;
-		float so = min(lod_out, INSTANCE_CUSTOM.w) * lk;
-		lod_fade = vec2(lod_in > 0.0 ? smoothstep(si * (1.0 - lod_soft), si * (1.0 + lod_soft), ld) : 1.0,
-		                1.0 - smoothstep(so * (1.0 - lod_soft), so * (1.0 + lod_soft), ld));
-		if (lod_fade.x <= 0.0 || lod_fade.y <= 0.0) {
-			VERTEX = vec3(0.0);
-		}
+	vec3 lo = MODEL_MATRIX[3].xyz;
+	uint lh = uint(int(floor(lo.x * 4.0)) + 1048576) * 2246822519u;
+	lh ^= uint(int(floor(lo.z * 4.0)) + 1048576) * 3266489917u;
+	lh ^= lh >> 13u;
+	lh *= 668265263u;
+	lh ^= lh >> 16u;
+	float lk = (1.0 + lod_spread * (float(lh & 65535u) / 65535.0 - 0.5)) * unmapped_lod_scale;
+	float ld = distance(lo, unmapped_camera);
+	// Per-instance variation (5.0b item 3): a keyed displacement in unit space, radial from the
+	// piece's core so that corners shared by creased faces move together, two octaves.
+	vec3 vs = vec3(float(lh & 1023u), float((lh >> 10u) & 1023u), float((lh >> 20u) & 1023u)) * 0.0137;
+	float amp = var_amp * (0.6 + 0.8 * float((lh >> 7u) & 255u) / 255.0);
+	vec4 n1 = noised(VERTEX * var_freq + vs);
+	vec4 n2 = noised(VERTEX * (2.6 * var_freq) + vs.zxy);
+	vec3 rd = normalize(VERTEX - vec3(0.0, 0.35, 0.0) + vec3(1e-4));
+	VERTEX += rd * amp * (n1.x + 0.35 * n2.x);
+	vec3 gr = amp * (var_freq * n1.yzw + 0.35 * 2.6 * var_freq * n2.yzw);
+	vec3 nrm = normalize(NORMAL - (gr - dot(gr, NORMAL) * NORMAL));
+	float H = length(MODEL_MATRIX[1].xyz);
+	v_h = (VERTEX.y - INSTANCE_CUSTOM.x) * H;
+	// The switch between LOD 0 and 1 by the piece's size (crag_switch).
+	float sw = INSTANCE_CUSTOM.w > lod_switch ? clamp(INSTANCE_CUSTOM.w * switch_per_end, switch_min, lod_switch) : lod_switch;
+	float lin = switch_side == 2 ? sw : lod_in;
+	float lo2 = switch_side == 1 ? sw : lod_out;
+	if (ld < lin * lk || ld >= min(lo2, INSTANCE_CUSTOM.w) * lk) {
+		VERTEX = vec3(0.0);
+	} else {
+		float e = min(INSTANCE_CUSTOM.w, sink_end) * lk;
+		VERTEX.y -= 1.05 * smoothstep(0.75 * e, e, ld);
 	}
 	w_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	w_nrm = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	// The normal through the inverse transpose (the columns are orthogonal: axes times width, height, depth).
+	vec3 c0 = MODEL_MATRIX[0].xyz, c1 = MODEL_MATRIX[1].xyz, c2 = MODEL_MATRIX[2].xyz;
+	w_nrm = normalize(c0 * (nrm.x / dot(c0, c0)) + c1 * (nrm.y / dot(c1, c1)) + c2 * (nrm.z / dot(c2, c2)));
 	v_ao = UV.x;
-	v_ground = INSTANCE_CUSTOM.x;
-	v_t = INSTANCE_CUSTOM.yz;
+	v_layer = floor(INSTANCE_CUSTOM.y);
+	v_weather = fract(INSTANCE_CUSTOM.y);
+	v_t = vec2(floor(INSTANCE_CUSTOM.z / 256.0), mod(INSTANCE_CUSTOM.z, 256.0)) / 255.0;
+	v_up = normalize(MODEL_MATRIX[1].xyz);
+	v_blend = clamp(0.06 * min(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[2].xyz)), base_blend_m, 1.8);
+	v_off = vec3(float(lh & 255u), float((lh >> 8u) & 255u), float((lh >> 16u) & 255u)) * 0.0371;
+	int li = clamp(int(v_layer), 0, 3);
+	vec3 T = max(0.0, 1.0 - v_t.x - v_t.y) * gmean_a + v_t.x * gmean_b + v_t.y * gmean_c;
+	vec3 M = max(mat_mean[li], vec3(1e-3));
+	vec3 lw = vec3(0.2126, 0.7152, 0.0722);
+	vec3 target = mix(T, M * (dot(T, lw) / dot(M, lw)), 0.45) * mat_tone[li];
+	v_tint = target / M;
 }
 vec3 tri_albedo(sampler2D t, vec3 p, vec3 b) {
 	return texture(t, p.zy).rgb * b.x + texture(t, p.xz).rgb * b.y + texture(t, p.xy).rgb * b.z;
 }
-vec3 tri_normal(sampler2D t, vec3 p, vec3 b, vec3 n) {
-	vec3 tx = texture(t, p.zy).xyz * 2.0 - 1.0;
-	vec3 ty = texture(t, p.xz).xyz * 2.0 - 1.0;
-	vec3 tz = texture(t, p.xy).xyz * 2.0 - 1.0;
+vec4 tri_rock(vec3 p, vec3 b, float layer) {
+	return texture(rock_alb, vec3(p.zy, layer)) * b.x + texture(rock_alb, vec3(p.xz, layer)) * b.y + texture(rock_alb, vec3(p.xy, layer)) * b.z;
+}
+vec3 tri_rock_normal(vec3 p, vec3 b, vec3 n, float layer) {
+	vec3 tx = texture(rock_nrm, vec3(p.zy, layer)).xyz * 2.0 - 1.0;
+	vec3 ty = texture(rock_nrm, vec3(p.xz, layer)).xyz * 2.0 - 1.0;
+	vec3 tz = texture(rock_nrm, vec3(p.xy, layer)).xyz * 2.0 - 1.0;
 	tx = vec3(tx.xy + n.zy, abs(tx.z) * n.x);
 	ty = vec3(ty.xy + n.xz, abs(ty.z) * n.y);
 	tz = vec3(tz.xy + n.xy, abs(tz.z) * n.z);
 	return normalize(tx.zyx * b.x + ty.xzy * b.y + tz.xyz * b.z);
 }
 void fragment() {
-	{
-		float lt = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
-		if (lt < 1.0 - lod_fade.x || lt >= lod_fade.y) {
-			discard;
-		}
-	}
 	vec3 n = normalize(w_nrm);
-	vec3 b = pow(abs(n), vec3(4.0));
+	vec3 b = pow(abs(n), vec3(8.0));
 	b /= (b.x + b.y + b.z);
 	vec3 alb = vec3(0.42, 0.40, 0.38);
+	float rough = 0.85;
 	vec3 wn = n;
+	if (use_rock) {
+		vec3 p = w_pos * rock_repeat + v_off;
+		vec4 a = tri_rock(p, b, v_layer);
+		alb = a.rgb * v_tint;
+		rough = mix(0.82, 1.0, a.a);
+		// Weathering: a coarser read of the same texture darkens and lightens patches.
+		vec3 q = w_pos * (rock_repeat * 0.17) + v_off.zxy;
+		float m = dot(tri_rock(q, b, v_layer).rgb * v_tint, vec3(0.333)) / max(dot(v_tint * mat_mean[clamp(int(v_layer), 0, 3)], vec3(0.333)), 1e-3);
+		alb *= mix(1.0, clamp(0.55 + 0.5 * m, 0.6, 1.25), v_weather);
+NORMAL_ROCK	}
 	if (use_tex) {
-		float wa = max(0.0, 1.0 - v_t.x - v_t.y);
-		alb = vec3(0.0);
-		vec3 nb = vec3(0.0);
-		if (wa > 0.01) {
-			vec3 p = w_pos * repeat_m.x;
-			alb += wa * tint_a * tri_albedo(albedo_a, p, b);
-NORMAL_A		}
-		if (v_t.x > 0.01) {
-			vec3 p = w_pos * repeat_m.y;
-			alb += v_t.x * tint_b * tri_albedo(albedo_b, p, b);
-NORMAL_B		}
-		if (v_t.y > 0.01) {
-			vec3 p = w_pos * repeat_m.z;
-			alb += v_t.y * tint_c * tri_albedo(albedo_c, p, b);
-NORMAL_C		}
-		if (dot(nb, nb) > 1e-6) {
-			wn = normalize(nb);
+		// The base: the ground's own rock texture and its normal.
+		float gb = 1.0 - smoothstep(0.0, v_blend, v_h);
+		if (gb > 0.001) {
+			float wa = max(0.0, 1.0 - v_t.x - v_t.y);
+			// Triplanar here too: a top projection streaks down the steep sides of a low piece.
+			vec3 g = wa * tint_a * tri_albedo(albedo_a, w_pos * repeat_m.x, b) + v_t.x * tint_b * tri_albedo(albedo_b, w_pos * repeat_m.y, b) +
+			         v_t.y * tint_c * tri_albedo(albedo_c, w_pos * repeat_m.z, b);
+			alb = mix(alb, g, 0.9 * gb);
+			wn = normalize(mix(wn, v_up, 0.75 * gb));
+			rough = mix(rough, 0.95, gb);
 		}
 	}
 	alb *= COLOR.rgb;
@@ -164,22 +239,14 @@ NORMAL_C		}
 		vec3 sc = use_tex ? texture(snow_tex, sp.xz).rgb * snow_tint : vec3(0.86);
 		alb = mix(alb, sc, s);
 	}
-	float contact = mix(0.6, 1.0, smoothstep(0.0, 1.4, w_pos.y - v_ground));
-	float ao = mix(1.0, v_ao, ao_strength) * contact;
-	ALBEDO = alb * ao;
+	ALBEDO = alb * mix(1.0, v_ao, ao_strength);
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
-	ROUGHNESS = 0.88;
-	SPECULAR = 0.3;
+	ROUGHNESS = rough;
+	SPECULAR = 0.2;
 }
 )";
-    const std::array<const char*, 3> tags = {"NORMAL_A", "NORMAL_B", "NORMAL_C"};
-    const std::array<const char*, 3> names = {"normal_a", "normal_b", "normal_c"};
-    const std::array<const char*, 3> weights = {"wa", "v_t.x", "v_t.y"};
-    for (std::size_t k = 0; k < 3; ++k) {
-        const std::string line = normal_maps ? std::string("\t\t\tnb += ") + weights[k] + " * tri_normal(" + names[k] + ", p, b, n);\n"
-                                             : std::string("\t\t\tnb += ") + weights[k] + " * n;\n";
-        code.replace(code.find(tags[k]), std::string(tags[k]).size(), line);
-    }
+    const std::string line = normal_maps ? "\t\twn = tri_rock_normal(p, b, n, v_layer);\n" : "";
+    code.replace(code.find("NORMAL_ROCK"), std::string("NORMAL_ROCK").size(), line);
     return code;
 }
 
@@ -221,6 +288,74 @@ float rect_distance(float x, float z, float x0, float z0, float side) {
     return std::sqrt(dx * dx + dz * dz);
 }
 
+// The rock materials, loaded from game/assets/rock/ (5.0b item 5).
+constexpr float ROCK_MATERIAL_M = 3.5f;  // metres per repeat
+struct RockArrays {
+    bool ok = false;
+    godot::Ref<godot::Texture2DArray> albedo;
+    godot::Ref<godot::Texture2DArray> normal;
+    std::array<std::array<float, 3>, terrain::CRAG_MATERIALS> mean{};
+    double ms = 0.0;
+};
+
+godot::Ref<godot::Image> load_jpg(const godot::String& path) {
+    const godot::PackedByteArray bytes = godot::FileAccess::get_file_as_bytes(path);
+    if (bytes.is_empty()) {
+        return {};
+    }
+    godot::Ref<godot::Image> image;
+    image.instantiate();
+    if (image->load_jpg_from_buffer(bytes) != godot::OK || image->is_empty()) {
+        return {};
+    }
+    return image;
+}
+
+RockArrays load_rock_arrays() {
+    const std::uint64_t t0 = now_usec();
+    RockArrays out;
+    godot::TypedArray<godot::Ref<godot::Image>> albs, nrms;
+    for (std::size_t k = 0; k < terrain::CRAG_MATERIALS; ++k) {
+        const godot::String name = terrain::CRAG_MATERIAL_NAMES[k];
+        const godot::String base = "res://assets/rock/" + name + "/" + name;
+        godot::Ref<godot::Image> diff = load_jpg(base + godot::String("_diff_1k.jpg"));
+        godot::Ref<godot::Image> rough = load_jpg(base + godot::String("_rough_1k.jpg"));
+        godot::Ref<godot::Image> nrm = load_jpg(base + godot::String("_nor_gl_1k.jpg"));
+        if (diff.is_null() || rough.is_null() || nrm.is_null() || diff->get_width() != 1024 || diff->get_height() != 1024 ||
+            rough->get_width() != 1024 || nrm->get_width() != 1024 || nrm->get_height() != 1024) {
+            godot::UtilityFunctions::push_warning("TerrainPreview: rock material ", name, " missing or not 1024 square; rock pieces fall back to a flat colour");
+            return out;
+        }
+        diff->convert(godot::Image::FORMAT_RGBA8);
+        rough->convert(godot::Image::FORMAT_L8);
+        nrm->convert(godot::Image::FORMAT_RGBA8);
+        godot::PackedByteArray d = diff->get_data();
+        const godot::PackedByteArray r = rough->get_data();
+        std::vector<std::uint8_t> rgb;
+        rgb.reserve(static_cast<std::size_t>(d.size() / 4 * 3));
+        std::uint8_t* dp = d.ptrw();
+        const std::uint8_t* rp = r.ptr();
+        for (int64_t i = 0; i < d.size() / 4; ++i) {
+            rgb.push_back(dp[4 * i]);
+            rgb.push_back(dp[4 * i + 1]);
+            rgb.push_back(dp[4 * i + 2]);
+            dp[4 * i + 3] = rp[i];
+        }
+        const std::array<double, 3> m = terrain::mean_linear(rgb);
+        out.mean[k] = {static_cast<float>(m[0]), static_cast<float>(m[1]), static_cast<float>(m[2])};
+        diff->set_data(1024, 1024, false, godot::Image::FORMAT_RGBA8, d);
+        diff->generate_mipmaps();
+        nrm->generate_mipmaps();
+        albs.push_back(diff);
+        nrms.push_back(nrm);
+    }
+    out.albedo.instantiate();
+    out.normal.instantiate();
+    out.ok = out.albedo->create_from_images(albs) == godot::OK && out.normal->create_from_images(nrms) == godot::OK;
+    out.ms = static_cast<double>(now_usec() - t0) / 1000.0;
+    return out;
+}
+
 }  // namespace
 
 // --- The scene state ----------------------------------------------------------------------------
@@ -230,6 +365,7 @@ struct CragScene {
     terrain::CragInputs inputs;
     terrain::CragSet set;
     terrain::CragCoverage coverage;
+    terrain::CragHeights heights;
     double coverage_ms = 0.0;
     float far_end = terrain::CRAG_FAR_END_FLAT;
     bool shadows_lod1 = true;
@@ -260,6 +396,8 @@ struct CragScene {
     std::uint64_t small_made = 0;
     double open_ms = 0.0;
     double far_ms = 0.0;
+    double rock_ms = 0.0;  // loading the rock materials
+    bool rock_ok = false;
     std::uint64_t frame_us_max = 0;  // the most main-thread time crags_frame took in one frame
     std::uint64_t worker_us_max = 0;
     // The worker: jobs (lod 0 or 1, key) in, instance buffers per prototype out.
@@ -350,8 +488,8 @@ void CragScene::instance(const terrain::CragPiece& p, float* o) const {
         }
         const float sum = w[0] + w[1] + w[2];
         if (sum > 0.0f) {
-            o[17] = w[1] / sum;
-            o[18] = w[2] / sum;
+            // Packed as crag_instance does: 256 w15 + w16, each 0 to 255.
+            o[18] = 256.0f * std::round(255.0f * w[1] / sum) + std::round(255.0f * w[2] / sum);
         }
     }
     if (cw > 0) {
@@ -473,6 +611,8 @@ void TerrainPreview::crags_build() {
     godot::UtilityFunctions::print("TerrainPreview: ", to_godot(terrain::crag_status_text(crags_->set, 0)), "; ",
                                    to_godot(terrain::crag_coverage_text(crags_->coverage)));
     godot::UtilityFunctions::print("TerrainPreview: ", to_godot(terrain::crag_district_text(crags_->coverage)));
+    crags_->heights = terrain::crag_heights(crags_->inputs, crags_->set);
+    godot::UtilityFunctions::print("TerrainPreview: ", to_godot(terrain::crag_heights_text(crags_->heights)));
 }
 
 // --- Nodes --------------------------------------------------------------------------------------
@@ -507,7 +647,19 @@ void TerrainPreview::crags_open() {
     if (s.cw == 0) {
         crags_keep_maps();  // the check keeps the images: read them here
     }
-    // Materials.
+    // The rock materials of 5.0b item 5 (game/assets/rock/): albedo with roughness in alpha, normals.
+    const RockArrays rock = load_rock_arrays();
+    // The ground's rock tone per id: its tint times its texture's mean (linear).
+    std::array<godot::Vector3, 3> gmean{};
+    {
+        const std::array<int, 3> ids = {11, 15, 16};
+        for (std::size_t j = 0; j < 3; ++j) {
+            const auto k = static_cast<std::size_t>(ids[j]);
+            const bool has = tex && real_.mean_lin.size() > k;
+            const std::array<double, 3> m = has ? real_.mean_lin[k] : std::array<double, 3>{0.16, 0.15, 0.14};
+            gmean[j] = godot::Vector3(static_cast<float>(m[0]) * tints[j][0], static_cast<float>(m[1]) * tints[j][1], static_cast<float>(m[2]) * tints[j][2]);
+        }
+    }
     godot::Ref<godot::Shader> full;
     full.instantiate();
     full->set_code(to_godot(crag_shader_code(true)));
@@ -523,17 +675,33 @@ void TerrainPreview::crags_open() {
         const float out = m == 0 ? terrain::CRAG_LOD0_END : m == 1 ? terrain::CRAG_LOD1_END : s.far_end / ls;
         mat->set_shader_parameter("lod_in", in);
         mat->set_shader_parameter("lod_out", out);
+        mat->set_shader_parameter("sink_end", m == 2 ? s.far_end / ls : 1.0e6f);
+        mat->set_shader_parameter("switch_side", m == 0 ? 1 : m == 1 ? 2 : 0);
         mat->set_shader_parameter("use_tex", tex);
+        mat->set_shader_parameter("use_rock", rock.ok);
         mat->set_shader_parameter("tint_a", godot::Vector3(tints[0][0], tints[0][1], tints[0][2]));
         mat->set_shader_parameter("tint_b", godot::Vector3(tints[1][0], tints[1][1], tints[1][2]));
         mat->set_shader_parameter("tint_c", godot::Vector3(tints[2][0], tints[2][1], tints[2][2]));
+        mat->set_shader_parameter("gmean_a", gmean[0]);
+        mat->set_shader_parameter("gmean_b", gmean[1]);
+        mat->set_shader_parameter("gmean_c", gmean[2]);
+        if (rock.ok) {
+            mat->set_shader_parameter("rock_alb", rock.albedo);
+            mat->set_shader_parameter("rock_nrm", rock.normal);
+            godot::PackedVector3Array means;
+            godot::PackedFloat32Array tones;
+            for (std::size_t k = 0; k < terrain::CRAG_MATERIALS; ++k) {
+                means.push_back(godot::Vector3(rock.mean[k][0], rock.mean[k][1], rock.mean[k][2]));
+                tones.push_back(terrain::CRAG_MATERIAL_TONE[k]);
+            }
+            mat->set_shader_parameter("mat_mean", means);
+            mat->set_shader_parameter("mat_tone", tones);
+            mat->set_shader_parameter("rock_repeat", 1.0f / ROCK_MATERIAL_M);
+        }
         if (tex) {
             mat->set_shader_parameter("albedo_a", real_.albedo[11]);
             mat->set_shader_parameter("albedo_b", real_.albedo[15]);
             mat->set_shader_parameter("albedo_c", real_.albedo[16]);
-            mat->set_shader_parameter("normal_a", real_.normal[11]);
-            mat->set_shader_parameter("normal_b", real_.normal[15]);
-            mat->set_shader_parameter("normal_c", real_.normal[16]);
             mat->set_shader_parameter("snow_tex", real_.albedo[12]);
             mat->set_shader_parameter("repeat_m", godot::Vector3(1.0f / terrain::TEXTURE_SLOTS[11].uv_m, 1.0f / terrain::TEXTURE_SLOTS[15].uv_m,
                                                                  1.0f / terrain::TEXTURE_SLOTS[16].uv_m));
@@ -542,6 +710,8 @@ void TerrainPreview::crags_open() {
         }
         s.materials[m] = mat;
     }
+    s.rock_ms = rock.ms;
+    s.rock_ok = rock.ok;
     // Meshes: every prototype at LOD 0 and 1; LOD 2 one hull per family.
     for (int p = 0; p < terrain::CRAG_PROTOS; ++p) {
         for (int lod = 0; lod < terrain::CRAG_LODS; ++lod) {
@@ -621,10 +791,11 @@ void TerrainPreview::crags_open() {
             sum += static_cast<double>(o[12] + o[13] + o[14]) / 3.0;
             ++n;
         }
-        char buf[200];
-        std::snprintf(buf, sizeof buf, "rock tone: colour map %d (%.0f m), control %d; mean instance colour %.3f; tints %.2f %.2f %.2f",
+        char buf[300];
+        std::snprintf(buf, sizeof buf,
+                      "rock tone: colour map %d (%.0f m), control %d; mean instance colour %.3f; tints %.2f %.2f %.2f; rock materials %s in %.1f ms",
                       s.cw, static_cast<double>(s.csp), s.cv, n > 0 ? sum / static_cast<double>(n) : 0.0, static_cast<double>(tints[0][0]),
-                      static_cast<double>(tints[1][0]), static_cast<double>(tints[2][0]));
+                      static_cast<double>(tints[1][0]), static_cast<double>(tints[2][0]), s.rock_ok ? "loaded" : "missing", s.rock_ms);
         godot::UtilityFunctions::print("TerrainPreview: ", buf);
     }
 }
@@ -842,7 +1013,7 @@ void TerrainPreview::crags_frame() {
         const std::uint32_t n = static_cast<std::uint32_t>(m.buffer.size() / terrain::CRAG_FLOATS);
         godot::MultiMeshInstance3D* node =
             m.lod == 0 ? crags_node(m.buffer, n, s.meshes[pi][0], 0.0f, terrain::CRAG_LOD0_END, 0.5f * side * 1.415f + 16.0f, true)
-                       : crags_node(m.buffer, n, s.meshes[pi][1], terrain::CRAG_LOD0_END, terrain::CRAG_LOD1_END, 0.5f * side * 1.415f + 32.0f,
+                       : crags_node(m.buffer, n, s.meshes[pi][1], terrain::CRAG_SWITCH_MIN, terrain::CRAG_LOD1_END, 0.5f * side * 1.415f + 32.0f,
                                     s.shadows_lod1);
         s.root->add_child(node);
         it->second.nodes.push_back(node);
@@ -969,6 +1140,7 @@ void TerrainPreview::crags_status(std::vector<godot::String>& lines) const {
     lines.push_back(to_godot(terrain::crag_status_text(crags_->set, crags_->far_tiles)));
     lines.push_back(to_godot(terrain::crag_coverage_text(crags_->coverage)));
     lines.push_back(to_godot(terrain::crag_district_text(crags_->coverage)));
+    lines.push_back(to_godot(terrain::crag_heights_text(crags_->heights)));
 }
 
 void TerrainPreview::crags_bench() const {

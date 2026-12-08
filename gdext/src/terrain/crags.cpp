@@ -40,432 +40,24 @@ struct Draw {
     int pick(int n) { return static_cast<int>(next() * static_cast<float>(n)) % n; }
 };
 
-// --- Convex parts as planes ---------------------------------------------------------------
+// --- Prototypes: noise-deformed icospheres (5.0b item 3) ---------------------------------------
 
-struct Plane {
-    V3 n;     // unit, outward
-    float d;  // inside: n . x <= d
+// An icosphere of `level` subdivisions: unit directions and faces (outward
+// counter-clockwise).
+struct Ico {
+    std::vector<V3> v;
+    std::vector<std::array<std::uint32_t, 3>> f;
 };
-using Part = std::vector<Plane>;
 
-// The 26 axis, edge and corner directions (unnormalised).
-constexpr std::array<std::array<int, 3>, 26> DIR26 = {{
-    {1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1},
-    {1, 1, 0}, {1, -1, 0}, {-1, 1, 0}, {-1, -1, 0}, {1, 0, 1}, {1, 0, -1},
-    {-1, 0, 1}, {-1, 0, -1}, {0, 1, 1}, {0, 1, -1}, {0, -1, 1}, {0, -1, -1},
-    {1, 1, 1}, {1, 1, -1}, {1, -1, 1}, {1, -1, -1}, {-1, 1, 1}, {-1, 1, -1}, {-1, -1, 1}, {-1, -1, -1},
-}};
-
-V3 dir26(int k) {
-    const auto& d = DIR26[static_cast<std::size_t>(k)];
-    return unit({static_cast<float>(d[0]), static_cast<float>(d[1]), static_cast<float>(d[2])});
-}
-
-// The box [x0, x1] x [y0, y1] x [z0, z1] as six planes.
-Part box_part(float x0, float x1, float y0, float y1, float z0, float z1) {
-    return {{{1, 0, 0}, x1}, {{-1, 0, 0}, -x0}, {{0, 1, 0}, y1}, {{0, -1, 0}, -y0}, {{0, 0, 1}, z1}, {{0, 0, -1}, -z0}};
-}
-
-// The face polygon of plane k of a part (counter-clockwise seen from outside).
-std::vector<V3> face_polygon(const Part& part, std::size_t k) {
-    const Plane& p = part[k];
-    const V3 a = std::abs(p.n[1]) < 0.9f ? V3{0, 1, 0} : V3{1, 0, 0};
-    const V3 u = unit(cross(a, p.n));
-    const V3 v = cross(p.n, u);  // u x v = n
-    const V3 c = mul(p.n, p.d);
-    constexpr float L = 8.0f;
-    std::vector<V3> poly = {add(c, add(mul(u, -L), mul(v, -L))), add(c, add(mul(u, L), mul(v, -L))),
-                            add(c, add(mul(u, L), mul(v, L))), add(c, add(mul(u, -L), mul(v, L)))};
-    for (std::size_t j = 0; j < part.size() && poly.size() >= 3; ++j) {
-        if (j == k) {
-            continue;
-        }
-        const Plane& q = part[j];
-        std::vector<V3> out;
-        out.reserve(poly.size() + 1);
-        for (std::size_t i = 0; i < poly.size(); ++i) {
-            const V3& s = poly[i];
-            const V3& e = poly[(i + 1) % poly.size()];
-            const float ds = dot(q.n, s) - q.d;
-            const float de = dot(q.n, e) - q.d;
-            if (ds <= 0.0f) {
-                out.push_back(s);
-            }
-            if ((ds < 0.0f && de > 0.0f) || (ds > 0.0f && de < 0.0f)) {
-                const float t = ds / (ds - de);
-                out.push_back(add(s, mul(sub(e, s), t)));
-            }
-        }
-        poly = std::move(out);
-    }
-    // Drop repeated points (a clip through a vertex).
-    std::vector<V3> clean;
-    for (const V3& q : poly) {
-        if (clean.empty() || dot(sub(q, clean.back()), sub(q, clean.back())) > 1e-12f) {
-            clean.push_back(q);
-        }
-    }
-    while (clean.size() >= 2 && dot(sub(clean.front(), clean.back()), sub(clean.front(), clean.back())) <= 1e-12f) {
-        clean.pop_back();
-    }
-    return clean.size() >= 3 ? clean : std::vector<V3>{};
-}
-
-// The extent of a part's corners along n.
-std::array<float, 2> extent_along(const Part& part, const V3& n) {
-    float lo = 1e9f, hi = -1e9f;
-    for (std::size_t k = 0; k < part.size(); ++k) {
-        for (const V3& q : face_polygon(part, k)) {
-            lo = std::min(lo, dot(n, q));
-            hi = std::max(hi, dot(n, q));
-        }
-    }
-    return {lo, hi};
-}
-
-// Cuts the part by a plane of normal n taking `share` of its extent along n.
-void cut(Part& part, const V3& n, float share) {
-    const auto e = extent_along(part, n);
-    if (e[1] <= e[0]) {
-        return;
-    }
-    part.push_back({n, e[1] - share * (e[1] - e[0])});
-}
-
-// Chamfers: the four vertical edges, and the top (bottom) ones when asked.
-void chamfer(Part& part, Draw& r, float lo, float hi, bool top, bool bottom) {
-    for (const V3 n : {V3{1, 0, 1}, V3{1, 0, -1}, V3{-1, 0, 1}, V3{-1, 0, -1}}) {
-        cut(part, unit(n), r.range(lo, hi));
-    }
-    if (top) {
-        for (const V3 n : {V3{1, 1, 0}, V3{-1, 1, 0}, V3{0, 1, 1}, V3{0, 1, -1}}) {
-            cut(part, unit(n), r.range(lo, hi));
-        }
-    }
-    if (bottom) {
-        for (const V3 n : {V3{1, -1, 0}, V3{-1, -1, 0}, V3{0, -1, 1}, V3{0, -1, -1}}) {
-            cut(part, unit(n), r.range(0.5f * lo, 0.5f * hi));
-        }
-    }
-}
-
-// Corner cuts: `count` planes from DIR26 (mostly upper), jittered by `jit`.
-void corner_cuts(Part& part, Draw& r, int count, float lo, float hi, float jit = 0.15f) {
-    for (int c = 0; c < count; ++c) {
-        int k = 6 + r.pick(20);
-        if (DIR26[static_cast<std::size_t>(k)][1] < 0 && r.next() < 0.7f) {
-            k = 18 + r.pick(2);
-        }
-        V3 n = dir26(k);
-        for (float& x : n) {
-            x += r.range(-jit, jit);
-        }
-        cut(part, unit(n), r.range(lo, hi));
-    }
-}
-
-// Splits every part by the plane n . x = d with a gap g (a joint or crack).
-std::vector<Part> split(const std::vector<Part>& parts, const V3& n, float d, float g) {
-    std::vector<Part> out;
-    for (const Part& q : parts) {
-        Part a = q, b = q;
-        a.push_back({n, d - 0.5f * g});
-        b.push_back({mul(n, -1.0f), -(d + 0.5f * g)});
-        for (Part* s : {&a, &b}) {
-            bool empty = false;
-            for (std::size_t k = 0; k < s->size() && !empty; ++k) {
-                (void)k;
-            }
-            // Keep a half only if it has faces.
-            std::size_t faces = 0;
-            for (std::size_t k = 0; k < s->size(); ++k) {
-                faces += face_polygon(*s, k).empty() ? 0u : 1u;
-            }
-            empty = faces < 4;
-            if (!empty) {
-                out.push_back(std::move(*s));
-            }
-        }
-    }
-    return out;
-}
-
-// The convex parts of prototype p in unit space (B has none: an icosphere).
-std::vector<Part> proto_parts(std::uint64_t seed, int p) {
-    const std::uint64_t pk = static_cast<std::uint64_t>(static_cast<unsigned>(p)) + 1u;
-    Draw r{mix64(seed ^ CRAG_KEY ^ (pk * 0x9E3779B97F4A7C15ull))};
-    std::vector<Part> parts;
-    const int fam = crag_proto_family(p);
-    const int k = p - CRAG_FAMILY_FIRST[static_cast<std::size_t>(fam)];
-    if (fam == FAM_A) {
-        // Tiers along the bedding (seams), joints tilted out of the vertical
-        // through all tiers or the upper ones, strong corner cuts: angular,
-        // fractured, not cubic.
-        const int tiers = k == 1 || k == 3 ? 3 : 2;
-        std::vector<float> ys = {0.0f};
-        for (int t = 1; t < tiers; ++t) {
-            ys.push_back(tiers == 2 ? r.range(0.35f, 0.62f) : r.range(0.26f, 0.38f) + 0.3f * static_cast<float>(t - 1));
-        }
-        ys.push_back(1.0f);
-        const V3 jn = unit({1.0f, r.range(-0.3f, 0.3f), r.range(-0.4f, 0.4f)});
-        const float xj = r.range(-0.2f, 0.2f);
-        const float gj = r.range(0.02f, 0.045f);
-        const int joint_from = k % 2 == 0 ? 0 : 1;
-        const bool cross_joint = k >= 2;
-        const V3 cn = unit({r.range(-0.3f, 0.3f), r.range(-0.25f, 0.25f), 1.0f});
-        const float zj = r.range(-0.1f, 0.2f);
-        // An oblique side: the footprint is not a rectangle.
-        const V3 oblique = unit({r.next() < 0.5f ? 1.0f : -1.0f, 0.0f, r.range(-1.2f, -0.4f)});
-        const float oblique_share = r.range(0.12f, 0.3f);
-        float back = 0.0f;
-        for (int t = 0; t < tiers; ++t) {
-            const float gs = t == 0 ? 0.0f : r.range(0.01f, 0.025f);
-            const float y0 = ys[static_cast<std::size_t>(t)] + 0.5f * gs;
-            const float y1 = ys[static_cast<std::size_t>(t + 1)] - (t + 1 < tiers ? 0.005f : 0.0f);
-            if (t > 0) {
-                back += r.range(0.05f, 0.22f);
-            }
-            const float side = t > 0 ? r.range(0.0f, 0.1f) : 0.0f;
-            std::vector<Part> tier = {box_part(-0.5f + side, 0.5f - side, y0, y1, -0.5f + back, 0.5f)};
-            cut(tier[0], oblique, oblique_share);
-            if (t >= joint_from) {
-                tier = split(tier, jn, xj, gj);
-            }
-            if (cross_joint && t == tiers - 1) {
-                tier = split(tier, cn, zj, r.range(0.02f, 0.04f));
-            }
-            for (Part& q : tier) {
-                corner_cuts(q, r, 3 + r.pick(3), 0.1f, 0.36f, 0.3f);
-                chamfer(q, r, 0.02f, 0.07f, t + 1 == tiers || r.next() < 0.4f, false);
-                parts.push_back(std::move(q));
-            }
-        }
-    } else if (fam == FAM_C) {
-        // Large masses: few parts, long faces, stepped seams and sloped tops.
-        if (k == 0) {
-            // Buttress (X along the fall line): a lower and an upper tier,
-            // one joint across, the top sloping down to the front.
-            const float ys = r.range(0.42f, 0.6f);
-            std::vector<Part> tiers = {box_part(-0.5f, 0.5f, 0.0f, ys, -0.5f, 0.5f),
-                                       box_part(-0.5f + r.range(0.05f, 0.2f), 0.5f, ys + 0.012f, 1.0f, -0.5f + r.range(0.04f, 0.12f),
-                                                0.5f - r.range(0.0f, 0.1f))};
-            cut(tiers[1], unit({-0.7f, 1.0f, 0.0f}), r.range(0.25f, 0.45f));
-            tiers = split(tiers, unit({1.0f, r.range(-0.15f, 0.15f), r.range(-0.2f, 0.2f)}), r.range(-0.25f, 0.15f), r.range(0.012f, 0.022f));
-            for (Part& q : tiers) {
-                corner_cuts(q, r, 2 + r.pick(2), 0.06f, 0.2f, 0.25f);
-                chamfer(q, r, 0.015f, 0.04f, true, false);
-                parts.push_back(std::move(q));
-            }
-        } else if (k == 1) {
-            // Wall (X along the contour): three parts of different heights.
-            const float j0 = r.range(-0.3f, -0.12f), j1 = r.range(0.1f, 0.3f);
-            const std::array<float, 4> xs = {-0.5f, j0, j1, 0.5f};
-            for (int i = 0; i < 3; ++i) {
-                const float g = 0.008f;
-                const float x0 = xs[static_cast<std::size_t>(i)] + (i > 0 ? g : 0.0f);
-                const float x1 = xs[static_cast<std::size_t>(i + 1)] - (i < 2 ? g : 0.0f);
-                const float top = r.range(0.62f, 1.0f);
-                const float zb = r.range(-0.5f, -0.35f);
-                Part q = box_part(x0, x1, 0.0f, top, zb, 0.5f);
-                cut(q, unit({r.range(-0.6f, 0.6f), 1.0f, r.range(-0.8f, -0.2f)}), r.range(0.1f, 0.3f));
-                corner_cuts(q, r, 2 + r.pick(2), 0.05f, 0.22f, 0.25f);
-                chamfer(q, r, 0.015f, 0.04f, true, false);
-                parts.push_back(std::move(q));
-            }
-        } else {
-            // Slab: a broad plate with a stepped seam, the upper part set back.
-            const float ys = r.range(0.45f, 0.65f);
-            std::vector<Part> tiers = {box_part(-0.5f, 0.5f, 0.0f, ys, -0.5f, 0.5f),
-                                       box_part(-0.5f + r.range(0.0f, 0.15f), 0.5f - r.range(0.0f, 0.15f), ys + 0.015f, 1.0f,
-                                                -0.5f + r.range(0.15f, 0.35f), 0.5f)};
-            cut(tiers[0], unit({0.0f, 1.0f, -0.6f}), r.range(0.1f, 0.25f));
-            for (Part& q : tiers) {
-                corner_cuts(q, r, 2 + r.pick(2), 0.05f, 0.2f, 0.25f);
-                chamfer(q, r, 0.015f, 0.04f, true, false);
-                parts.push_back(std::move(q));
-            }
-        }
-    } else if (fam == FAM_D) {
-        if (k == 0) {
-            // A pavement plate cracked into three.
-            Part a = box_part(-0.5f, 0.5f, 0.0f, 1.0f, -0.5f, 0.5f);
-            chamfer(a, r, 0.04f, 0.12f, false, false);
-            std::vector<Part> plates = {a};
-            plates = split(plates, unit({1.0f, 0.0f, r.range(-0.6f, 0.6f)}), r.range(-0.15f, 0.15f), r.range(0.02f, 0.04f));
-            plates = split(plates, unit({r.range(-0.6f, 0.6f), 0.0f, 1.0f}), r.range(-0.2f, 0.2f), r.range(0.02f, 0.04f));
-            for (Part& q : plates) {
-                cut(q, unit({r.range(-0.5f, 0.5f), 1.0f, r.range(-0.5f, 0.5f)}), r.range(0.05f, 0.25f));
-                parts.push_back(std::move(q));
-            }
-        } else {
-            // A tilted slab with cut corners.
-            Part a = box_part(-0.5f, 0.5f, 0.0f, 1.0f, -0.5f, 0.5f);
-            a.push_back({unit({0.0f, 1.0f, r.range(0.5f, 1.0f)}), 0.6f});
-            corner_cuts(a, r, 3, 0.06f, 0.22f, 0.3f);
-            chamfer(a, r, 0.04f, 0.1f, false, false);
-            parts.push_back(std::move(a));
-        }
-    } else if (fam == FAM_E) {
-        // Tumbled blocks: many cuts, chamfered all round; one of two split.
-        Part a = box_part(-0.5f, 0.5f, 0.0f, 1.0f, -0.5f, 0.5f);
-        if (k == 1) {
-            std::vector<Part> two = split({a}, unit({1.0f, r.range(-0.3f, 0.3f), r.range(-0.3f, 0.3f)}), r.range(-0.18f, 0.18f),
-                                          r.range(0.025f, 0.045f));
-            for (Part& q : two) {
-                corner_cuts(q, r, 3 + r.pick(3), 0.06f, 0.28f, 0.3f);
-                chamfer(q, r, 0.04f, 0.1f, true, true);
-                parts.push_back(std::move(q));
-            }
-        } else {
-            corner_cuts(a, r, 5 + r.pick(3), 0.06f, 0.32f, 0.3f);
-            chamfer(a, r, 0.04f, 0.11f, true, true);
-            parts.push_back(std::move(a));
-        }
-    }
-    return parts;
-}
-
-// The family hull of LOD 2.
-Part hull_part(int fam) {
-    Part a = box_part(-0.5f, 0.5f, 0.0f, 1.0f, -0.5f, 0.5f);
-    cut(a, unit({1.0f, 1.0f, -0.4f}), 0.2f);
-    cut(a, unit({-1.0f, 0.8f, 0.5f}), 0.16f);
-    for (const V3 n : {V3{1, 0, 1}, V3{-1, 0, -1}}) {
-        cut(a, unit(n), fam == FAM_C ? 0.05f : 0.12f);
-    }
-    return a;
-}
-
-// Ray o + t d (t > 0) against a part: the entry distance, or -1.
-float ray_part(const Part& part, const V3& o, const V3& d, float tmax) {
-    float t0 = 0.0f, t1 = tmax;
-    for (const Plane& p : part) {
-        const float den = dot(p.n, d);
-        const float num = p.d - dot(p.n, o);
-        if (std::abs(den) < 1e-9f) {
-            if (num < 0.0f) {
-                return -1.0f;
-            }
-            continue;
-        }
-        const float t = num / den;
-        if (den < 0.0f) {
-            t0 = std::max(t0, t);
-        } else {
-            t1 = std::min(t1, t);
-        }
-        if (t0 > t1) {
-            return -1.0f;
-        }
-    }
-    return t0;
-}
-
-// Baked occlusion at a point of part `own` with normal n: rays over the
-// hemisphere against the other parts and the ground plane (y = AO_GROUND).
-constexpr float AO_REACH = 0.45f;
-constexpr float AO_GROUND = 0.08f;
-float occlusion(const std::vector<Part>& parts, std::size_t own, const V3& at, const V3& n) {
-    float sum = 0.0f, hit = 0.0f;
-    const V3 o = add(at, mul(n, 1e-3f));
-    for (int k = 0; k < 26; ++k) {
-        const V3 d = dir26(k);
-        const float c = dot(d, n);
-        if (c <= 0.05f) {
-            continue;
-        }
-        sum += c;
-        float best = AO_REACH;
-        for (std::size_t j = 0; j < parts.size(); ++j) {
-            if (j == own) {
-                continue;
-            }
-            const float t = ray_part(parts[j], o, d, AO_REACH);
-            if (t >= 0.0f && t < best) {
-                best = t;
-            }
-        }
-        if (d[1] < 0.0f) {
-            const float t = (o[1] - AO_GROUND) / -d[1];
-            if (t >= 0.0f && t < best) {
-                best = std::max(t, 0.0f);
-            }
-        }
-        if (best < AO_REACH) {
-            hit += c * (1.0f - 0.6f * best / AO_REACH);
-        }
-    }
-    return sum > 0.0f ? hit / sum : 0.0f;
-}
-
-void emit(CragMesh& m, const std::vector<Part>& parts, std::size_t own, const V3& a, const V3& n, bool bake) {
-    m.positions.insert(m.positions.end(), a.begin(), a.end());
-    m.normals.insert(m.normals.end(), n.begin(), n.end());
-    float ao = 1.0f;
-    if (bake) {
-        ao = 1.0f - 0.85f * occlusion(parts, own, a, n);
-    }
-    // Lower parts a little darker (soil, shade).
-    ao *= 0.86f + 0.14f * std::clamp(a[1], 0.0f, 1.0f);
-    m.ao.push_back(std::clamp(ao, 0.08f, 1.0f));
-}
-
-CragMesh mesh_of(const std::vector<Part>& parts, bool fan, std::uint64_t key, bool bake, float fan_amp) {
-    CragMesh m;
-    Draw r{key};
-    for (std::size_t pi = 0; pi < parts.size(); ++pi) {
-        const Part& part = parts[pi];
-        const auto ext = extent_along(part, {0, 1, 0});
-        const float size = std::max(0.05f, ext[1] - ext[0]);
-        for (std::size_t k = 0; k < part.size(); ++k) {
-            const std::vector<V3> poly = face_polygon(part, k);
-            if (poly.size() < 3) {
-                continue;
-            }
-            const V3& n = part[k].n;
-            if (fan && poly.size() >= 4) {
-                V3 c{0, 0, 0};
-                for (const V3& q : poly) {
-                    c = add(c, q);
-                }
-                c = mul(c, 1.0f / static_cast<float>(poly.size()));
-                c = add(c, mul(n, r.range(-fan_amp, 0.85f * fan_amp) * std::min(size, 0.6f)));
-                for (std::size_t i = 0; i < poly.size(); ++i) {
-                    const V3& a = poly[i];
-                    const V3& b = poly[(i + 1) % poly.size()];
-                    const V3 fn = unit(cross(sub(a, c), sub(b, c)));
-                    // Godot's front faces wind clockwise.
-                    emit(m, parts, pi, c, fn, true);
-                    emit(m, parts, pi, b, fn, true);
-                    emit(m, parts, pi, a, fn, true);
-                }
-            } else {
-                for (std::size_t i = 1; i + 1 < poly.size(); ++i) {
-                    emit(m, parts, pi, poly[0], n, bake);
-                    emit(m, parts, pi, poly[i + 1], n, bake);
-                    emit(m, parts, pi, poly[i], n, bake);
-                }
-            }
-        }
-    }
-    return m;
-}
-
-// --- B: weathered rounded blocks (lumpy icospheres, smooth normals) ---------------------------
-
-CragMesh round_mesh(std::uint64_t seed, int p, int level) {
-    const std::uint64_t pk = static_cast<std::uint64_t>(static_cast<unsigned>(p)) + 1u;
-    Draw r{mix64(seed ^ CRAG_KEY ^ (pk * 0x9E3779B97F4A7C15ull) ^ 0xB0B0ull)};
-    // The icosahedron.
+Ico icosphere(int level) {
+    Ico s;
     const float t = 1.6180340f;
-    std::vector<V3> v = {{-1, t, 0}, {1, t, 0}, {-1, -t, 0}, {1, -t, 0}, {0, -1, t}, {0, 1, t},
-                         {0, -1, -t}, {0, 1, -t}, {t, 0, -1}, {t, 0, 1}, {-t, 0, -1}, {-t, 0, 1}};
-    for (V3& q : v) {
+    s.v = {{-1, t, 0}, {1, t, 0}, {-1, -t, 0}, {1, -t, 0}, {0, -1, t}, {0, 1, t}, {0, -1, -t}, {0, 1, -t}, {t, 0, -1}, {t, 0, 1}, {-t, 0, -1}, {-t, 0, 1}};
+    for (V3& q : s.v) {
         q = unit(q);
     }
-    std::vector<std::array<std::uint32_t, 3>> f = {{0, 11, 5}, {0, 5, 1}, {0, 1, 7}, {0, 7, 10}, {0, 10, 11}, {1, 5, 9}, {5, 11, 4},
-                                                   {11, 10, 2}, {10, 7, 6}, {7, 1, 8}, {3, 9, 4}, {3, 4, 2}, {3, 2, 6}, {3, 6, 8},
-                                                   {3, 8, 9}, {4, 9, 5}, {2, 4, 11}, {6, 2, 10}, {8, 6, 7}, {9, 8, 1}};
+    s.f = {{0, 11, 5}, {0, 5, 1}, {0, 1, 7}, {0, 7, 10}, {0, 10, 11}, {1, 5, 9}, {5, 11, 4}, {11, 10, 2}, {10, 7, 6}, {7, 1, 8},
+           {3, 9, 4}, {3, 4, 2}, {3, 2, 6}, {3, 6, 8}, {3, 8, 9}, {4, 9, 5}, {2, 4, 11}, {6, 2, 10}, {8, 6, 7}, {9, 8, 1}};
     for (int l = 0; l < level; ++l) {
         std::map<std::pair<std::uint32_t, std::uint32_t>, std::uint32_t> mid;
         auto midpoint = [&](std::uint32_t a, std::uint32_t b) {
@@ -474,102 +66,289 @@ CragMesh round_mesh(std::uint64_t seed, int p, int level) {
             if (it != mid.end()) {
                 return it->second;
             }
-            v.push_back(unit(add(v[a], v[b])));
-            const auto i = static_cast<std::uint32_t>(v.size() - 1);
+            s.v.push_back(unit(add(s.v[a], s.v[b])));
+            const auto i = static_cast<std::uint32_t>(s.v.size() - 1);
             mid.emplace(key, i);
             return i;
         };
         std::vector<std::array<std::uint32_t, 3>> g;
-        for (const auto& tri : f) {
+        for (const auto& tri : s.f) {
             const std::uint32_t a = midpoint(tri[0], tri[1]), b = midpoint(tri[1], tri[2]), c = midpoint(tri[2], tri[0]);
             g.push_back({tri[0], a, c});
             g.push_back({tri[1], b, a});
             g.push_back({tri[2], c, b});
             g.push_back({a, b, c});
         }
-        f = std::move(g);
+        s.f = std::move(g);
     }
-    // Lumps: five keyed bumps and dents, the same at every level; a flatter
-    // top on one of three (a tor block), a broad base.
-    std::array<V3, 5> dirs{};
-    std::array<float, 5> amp{};
-    for (std::size_t i = 0; i < dirs.size(); ++i) {
-        dirs[i] = unit({r.range(-1.0f, 1.0f), r.range(-0.6f, 1.0f), r.range(-1.0f, 1.0f)});
-        amp[i] = r.range(-0.22f, 0.16f);
-    }
-    const float flat_top = p - CRAG_FAMILY_FIRST[FAM_B] == 1 ? r.range(0.55f, 0.75f) : r.range(0.8f, 0.95f);
-    for (V3& q : v) {
-        float rad = 1.0f;
-        for (std::size_t i = 0; i < dirs.size(); ++i) {
-            const float c = std::max(0.0f, dot(q, dirs[i]));
-            rad += amp[i] * c * c * c;
+    return s;
+}
+
+// Smooth value noise in [-1, 1] on the integer lattice (3D), keyed.
+float noise3(std::uint64_t key, const V3& p) {
+    const float fx = std::floor(p[0]), fy = std::floor(p[1]), fz = std::floor(p[2]);
+    const auto ix = static_cast<std::int64_t>(fx), iy = static_cast<std::int64_t>(fy), iz = static_cast<std::int64_t>(fz);
+    const auto s = [](float t) { return t * t * (3.0f - 2.0f * t); };
+    const float tx = s(p[0] - fx), ty = s(p[1] - fy), tz = s(p[2] - fz);
+    const auto val = [key](std::int64_t a, std::int64_t b, std::int64_t c) {
+        const std::uint64_t h = mix64(key ^ (static_cast<std::uint64_t>(a) * 0x9E3779B97F4A7C15ull) ^ (static_cast<std::uint64_t>(b) * 0xC2B2AE3D27D4EB4Full) ^
+                                      (static_cast<std::uint64_t>(c) * 0x165667B19E3779F9ull));
+        return static_cast<float>(h >> 40) / 8388608.0f - 1.0f;
+    };
+    float out = 0.0f;
+    for (int c = 0; c < 2; ++c) {
+        float plane = 0.0f;
+        for (int b = 0; b < 2; ++b) {
+            const float a0 = val(ix, iy + b, iz + c), a1 = val(ix + 1, iy + b, iz + c);
+            const float row = a0 + (a1 - a0) * tx;
+            plane = b == 0 ? row : plane + (row - plane) * ty;
         }
-        q = mul(q, rad);
-        q[1] = std::min(q[1], flat_top);
-        q[1] = std::max(q[1], -0.7f);
+        out = c == 0 ? plane : out + (plane - out) * tz;
+    }
+    return out;
+}
+
+// A direction in the XZ plane, uniform in angle (rejection in the unit disc).
+V3 disc_dir(Draw& r) {
+    for (int i = 0; i < 32; ++i) {
+        const float x = r.range(-1.0f, 1.0f), z = r.range(-1.0f, 1.0f);
+        const float d = x * x + z * z;
+        if (d > 0.01f && d <= 1.0f) {
+            return unit({x, 0.0f, z});
+        }
+    }
+    return {1.0f, 0.0f, 0.0f};
+}
+
+// A direction on the sphere with y in [ylo, yhi], uniform in the band.
+V3 band_dir(Draw& r, float ylo, float yhi) {
+    const float y = r.range(ylo, yhi);
+    const V3 h = disc_dir(r);
+    const float s = std::sqrt(std::max(0.0f, 1.0f - y * y));
+    return {h[0] * s, y, h[2] * s};
+}
+
+struct Shape {
+    float ex = 1.0f, ey = 0.5f, ez = 0.8f;  // ellipsoid radii
+    float lump = 0.1f, lump_f = 1.3f;        // low-frequency displacement
+    float chip = 0.03f, chip_f = 4.5f;       // high-frequency displacement
+    float grain = 0.012f;                    // after the cuts: the facets' unevenness
+    struct Cut {
+        V3 n;
+        float share;     // of the extent along n cut away
+        float strength;  // 1 a flat facet, less a rounded one
+    };
+    std::vector<Cut> cuts;
+    int steps = 0;          // bedding terraces on the upper part (0 none)
+    float step_k = 0.0f;    // their strength
+    V3 step_n{0, 1, 0};     // the bedding normal of the terraces
+};
+
+Shape proto_shape(std::uint64_t seed, int p) {
+    const std::uint64_t pk = static_cast<std::uint64_t>(static_cast<unsigned>(p)) + 1u;
+    Draw r{mix64(seed ^ CRAG_KEY ^ (pk * 0x9E3779B97F4A7C15ull) ^ 0x5348415045ull)};
+    const int fam = crag_proto_family(p);
+    Shape s;
+    const auto cuts = [&](int n, float ylo, float yhi, float lo, float hi, float strength) {
+        for (int i = 0; i < n; ++i) {
+            s.cuts.push_back({band_dir(r, ylo, yhi), r.range(lo, hi), strength});
+        }
+    };
+    if (fam == FAM_A) {
+        // Jointed, chipped outcrop: angular facets, stepped top.
+        s.ez = r.range(0.55f, 1.0f);
+        s.ey = r.range(0.45f, 0.75f);
+        s.lump = r.range(0.06f, 0.14f);
+        s.chip = r.range(0.03f, 0.06f);
+        cuts(5 + r.pick(5), -0.3f, 0.85f, 0.08f, 0.3f, 1.0f);
+        if (r.next() < 0.35f) {
+            s.steps = 2 + r.pick(2);
+            s.step_k = r.range(0.3f, 0.55f);
+            s.step_n = unit({r.range(-0.3f, 0.3f), 1.0f, r.range(-0.3f, 0.3f)});
+        }
+    } else if (fam == FAM_B) {
+        // Weathered, rounded and lumpy: soft facets, strong low-frequency lumps.
+        s.ez = r.range(0.65f, 1.0f);
+        s.ey = r.range(0.5f, 0.85f);
+        s.lump = r.range(0.14f, 0.26f);
+        s.lump_f = r.range(1.0f, 1.8f);
+        s.chip = r.range(0.03f, 0.05f);
+        s.grain = 0.012f;
+        cuts(3 + r.pick(3), -0.2f, 0.7f, 0.08f, 0.22f, r.range(0.5f, 0.75f));
+    } else if (fam == FAM_C) {
+        // Mass or ledge: long and low, a bedding plane on top, stepped.
+        s.ez = r.range(0.35f, 0.75f);
+        s.ey = r.range(0.3f, 0.5f);
+        s.lump = r.range(0.12f, 0.2f);
+        s.chip = r.range(0.03f, 0.05f);
+        s.cuts.push_back({unit({r.range(-0.25f, 0.25f), 1.0f, r.range(-0.25f, 0.25f)}), r.range(0.15f, 0.35f), 0.8f});
+        cuts(2 + r.pick(4), 0.2f, 0.75f, 0.06f, 0.25f, 0.6f);
+        s.steps = 1 + r.pick(2);
+        s.step_k = r.range(0.25f, 0.5f);
+        s.step_n = s.cuts[0].n;
+    } else if (fam == FAM_D) {
+        // Slab: a flat plate with a broken rim.
+        s.ez = r.range(0.55f, 0.95f);
+        s.ey = r.range(0.25f, 0.4f);
+        s.lump = r.range(0.04f, 0.09f);
+        s.chip = r.range(0.02f, 0.04f);
+        s.cuts.push_back({unit({r.range(-0.2f, 0.2f), 1.0f, r.range(-0.2f, 0.2f)}), r.range(0.3f, 0.45f), 1.0f});
+        cuts(4 + r.pick(4), -0.15f, 0.15f, 0.06f, 0.28f, 1.0f);
+    } else {
+        // Tumbled block: chipped all round.
+        s.ez = r.range(0.6f, 1.0f);
+        s.ey = r.range(0.55f, 0.9f);
+        s.lump = r.range(0.06f, 0.14f);
+        s.chip = r.range(0.03f, 0.06f);
+        cuts(6 + r.pick(5), -0.6f, 0.9f, 0.08f, 0.3f, 1.0f);
+    }
+    return s;
+}
+
+// The prototype's vertex positions on an icosphere of the given level (unit box).
+std::vector<V3> shape_points(std::uint64_t seed, int p, const Ico& ico) {
+    const Shape s = proto_shape(seed, p);
+    const std::uint64_t key = mix64(seed ^ CRAG_KEY ^ (static_cast<std::uint64_t>(static_cast<unsigned>(p)) + 0x4E4F495345ull));
+    std::vector<V3> pts(ico.v.size());
+    for (std::size_t i = 0; i < ico.v.size(); ++i) {
+        const V3& d = ico.v[i];
+        const float rad = 1.0f + s.lump * noise3(key, mul(d, s.lump_f)) + s.chip * noise3(key ^ 0xC4100ull, add(mul(d, s.chip_f), V3{17.0f, 3.0f, 9.0f}));
+        const V3 q = mul(d, rad);
+        pts[i] = {q[0] * s.ex, q[1] * s.ey, q[2] * s.ez};
+    }
+    // Cuts: points beyond a plane are pulled onto it (chipped facets).
+    for (const Shape::Cut& c : s.cuts) {
+        float hi = -1e9f, lo = 1e9f;
+        for (const V3& q : pts) {
+            hi = std::max(hi, dot(c.n, q));
+            lo = std::min(lo, dot(c.n, q));
+        }
+        const float at = hi - c.share * (hi - lo);
+        for (V3& q : pts) {
+            const float e = dot(c.n, q) - at;
+            if (e > 0.0f) {
+                q = sub(q, mul(c.n, c.strength * e));
+            }
+        }
+    }
+    // Terraces along the bedding on the upper part: stepped ledges.
+    if (s.steps > 0) {
+        float hi = -1e9f, lo = 1e9f;
+        for (const V3& q : pts) {
+            hi = std::max(hi, dot(s.step_n, q));
+            lo = std::min(lo, dot(s.step_n, q));
+        }
+        const float span = std::max(hi - lo, 1e-3f);
+        for (V3& q : pts) {
+            const float t = (dot(s.step_n, q) - lo) / span;
+            if (t <= 0.35f) {
+                continue;
+            }
+            const float u = (t - 0.35f) / 0.65f * static_cast<float>(s.steps);
+            const float fl = std::floor(u);
+            const float fr = u - fl;
+            const float sm = std::clamp((fr - 0.55f) / 0.45f, 0.0f, 1.0f);
+            const float stepped = (fl + sm * sm * (3.0f - 2.0f * sm)) / static_cast<float>(s.steps) * 0.65f + 0.35f;
+            const float nt = t + s.step_k * (stepped - t);
+            q = add(q, mul(s.step_n, (nt - t) * span));
+        }
+    }
+    // Grain: the facets are not planes.
+    for (std::size_t i = 0; i < pts.size(); ++i) {
+        const float g = s.grain * noise3(key ^ 0x6721A1ull, mul(pts[i], 9.0f));
+        pts[i] = add(pts[i], mul(ico.v[i], g));
     }
     // Into the unit box.
     V3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f};
-    for (const V3& q : v) {
+    for (const V3& q : pts) {
         for (std::size_t c = 0; c < 3; ++c) {
             lo[c] = std::min(lo[c], q[c]);
             hi[c] = std::max(hi[c], q[c]);
         }
     }
-    for (V3& q : v) {
+    for (V3& q : pts) {
         q = {(q[0] - lo[0]) / (hi[0] - lo[0]) - 0.5f, (q[1] - lo[1]) / (hi[1] - lo[1]), (q[2] - lo[2]) / (hi[2] - lo[2]) - 0.5f};
     }
-    // Smooth normals (outward), from the faces' normals.
-    std::vector<V3> vn(v.size(), V3{0, 0, 0});
-    for (const auto& tri : f) {
-        const V3 n = cross(sub(v[tri[1]], v[tri[0]]), sub(v[tri[2]], v[tri[0]]));
-        for (const std::uint32_t i : tri) {
-            vn[i] = add(vn[i], n);
+    return pts;
+}
+
+// Triangles with normals averaged over the faces within 35 deg (creases stay
+// sharp, lumps smooth) and occlusion from concavity.
+CragMesh ico_mesh(const Ico& ico, const std::vector<V3>& pts) {
+    const std::size_t nv = pts.size();
+    std::vector<V3> fn(ico.f.size());
+    std::vector<std::vector<std::uint32_t>> vf(nv);
+    std::vector<std::vector<std::uint32_t>> nb(nv);
+    for (std::size_t i = 0; i < ico.f.size(); ++i) {
+        const auto& t = ico.f[i];
+        fn[i] = cross(sub(pts[t[1]], pts[t[0]]), sub(pts[t[2]], pts[t[0]]));
+        for (std::size_t k = 0; k < 3; ++k) {
+            vf[t[k]].push_back(static_cast<std::uint32_t>(i));
+            nb[t[k]].push_back(t[(k + 1) % 3]);
         }
     }
-    CragMesh m;
-    const V3 centre{0.0f, 0.5f, 0.0f};
-    for (const auto& tri : f) {
-        std::array<std::uint32_t, 3> o = tri;
-        const V3 n = cross(sub(v[o[1]], v[o[0]]), sub(v[o[2]], v[o[0]]));
-        if (dot(n, sub(v[o[0]], centre)) < 0.0f) {
-            std::swap(o[1], o[2]);
+    // Occlusion: the vertex against its neighbours' mean along the smooth normal.
+    std::vector<float> ao(nv, 1.0f);
+    for (std::size_t v = 0; v < nv; ++v) {
+        V3 sn{0, 0, 0}, m{0, 0, 0};
+        float el = 0.0f;
+        for (const std::uint32_t f : vf[v]) {
+            sn = add(sn, fn[f]);
         }
+        for (const std::uint32_t u : nb[v]) {
+            m = add(m, pts[u]);
+            el += std::sqrt(dot(sub(pts[u], pts[v]), sub(pts[u], pts[v])));
+        }
+        const float k = static_cast<float>(std::max<std::size_t>(nb[v].size(), 1));
+        m = mul(m, 1.0f / k);
+        el = std::max(el / k, 1e-4f);
+        const float c = dot(unit(sn), sub(pts[v], m)) / el;  // > 0 convex, < 0 concave
+        ao[v] = std::clamp(0.92f + 1.6f * c, 0.5f, 1.0f);
+    }
+    CragMesh mesh;
+    const float cos35 = 0.8191520f;
+    for (std::size_t i = 0; i < ico.f.size(); ++i) {
+        const auto& t = ico.f[i];
+        const V3 own = unit(fn[i]);
         // Godot's front faces wind clockwise: emit in reverse.
-        for (const std::uint32_t i : {o[0], o[2], o[1]}) {
-            const V3& q = v[i];
-            const V3 n2 = unit(vn[i]);
-            m.positions.insert(m.positions.end(), q.begin(), q.end());
-            m.normals.insert(m.normals.end(), n2.begin(), n2.end());
-            const float up = std::clamp(q[1] / 0.45f, 0.0f, 1.0f);
-            float ao = (0.55f + 0.45f * up * up * (3.0f - 2.0f * up)) * (0.78f + 0.22f * (0.5f + 0.5f * n2[1]));
-            m.ao.push_back(std::clamp(ao, 0.08f, 1.0f));
+        for (const std::uint32_t v : {t[0], t[2], t[1]}) {
+            V3 n{0, 0, 0};
+            for (const std::uint32_t f : vf[v]) {
+                if (dot(unit(fn[f]), own) > cos35) {
+                    n = add(n, fn[f]);
+                }
+            }
+            n = unit(n);
+            mesh.positions.insert(mesh.positions.end(), pts[v].begin(), pts[v].end());
+            mesh.normals.insert(mesh.normals.end(), n.begin(), n.end());
+            mesh.ao.push_back(ao[v]);
         }
     }
-    return m;
+    return mesh;
+}
+
+const Ico& ico_level(int level) {
+    static const std::array<Ico, 4> levels = {icosphere(0), icosphere(1), icosphere(2), icosphere(3)};
+    return levels[static_cast<std::size_t>(std::clamp(level, 0, 3))];
 }
 
 }  // namespace
-
-int crag_mesh_parts(std::uint64_t seed, int p) {
-    return crag_proto_family(p) == FAM_B ? 1 : static_cast<int>(proto_parts(seed, p).size());
-}
 
 CragMesh build_crag_mesh(std::uint64_t seed, int p, int lod) {
     if (p < 0 || p >= CRAG_PROTOS || lod < 0 || lod >= CRAG_LODS) {
         return {};
     }
+    // LOD 2: the family's first prototype at level 0 (20 triangles; low pieces seen from 600 m on).
     const int fam = crag_proto_family(p);
-    if (fam == FAM_B) {
-        return round_mesh(seed, lod == 2 ? CRAG_FAMILY_FIRST[FAM_B] : p, 2 - lod);
-    }
-    if (lod == 2) {
-        return mesh_of({hull_part(fam)}, false, 0, false, 0.0f);
-    }
-    const std::vector<Part> parts = proto_parts(seed, p);
-    const float amp = fam == FAM_C ? 0.05f : fam == FAM_D ? 0.02f : 0.035f;
-    return mesh_of(parts, lod == 0, mix64(seed ^ CRAG_KEY ^ (static_cast<std::uint64_t>(static_cast<unsigned>(p)) + 77u)), true, amp);
+    const int q = lod == 2 ? CRAG_FAMILY_FIRST[static_cast<std::size_t>(fam)] : p;
+    // Every family but the masses is light: one level less (A, B, D, E and the small pieces). The
+    // masses keep level 3 near and drop to level 1 at LOD 1 (from 30 to 100 m on, by size): they are
+    // the most numerous large pieces, and level 2 there cost a third of the rock's triangles.
+    const bool light = fam != FAM_C;
+    const Ico& ico = ico_level(lod == 2 ? 0 : lod == 1 ? 1 : light ? 2 : 3);
+    return ico_mesh(ico, shape_points(seed, q, ico));
 }
+
 
 // --- The geology field ------------------------------------------------------------------------
 
@@ -685,22 +464,6 @@ Geology crag_geology(std::uint64_t seed, float X, float Z) noexcept {
 
 namespace {
 
-constexpr std::array<std::array<std::int32_t, 2>, 9> ROT9 = {{{962, -350},
-                                                              {984, -265},
-                                                              {1001, -178},
-                                                              {1020, -89},
-                                                              {1024, 0},
-                                                              {1020, 89},
-                                                              {1001, 178},
-                                                              {984, 265},
-                                                              {962, 350}}};
-
-// The tone of a family (linear factor on the ground's rock): B weathered,
-// a little warmer and lighter; D and E a little darker (shaded, soil).
-constexpr std::array<std::array<float, 3>, CRAG_FAMILIES> FAMILY_TONE = {{
-    {0.97f, 0.97f, 0.97f}, {1.06f, 1.03f, 0.98f}, {1.0f, 1.0f, 1.0f}, {0.93f, 0.93f, 0.92f}, {0.94f, 0.94f, 0.93f},
-}};
-
 struct Ctx {
     const CragInputs& in;
     const RockPlan& rp;
@@ -800,11 +563,13 @@ struct Ctx {
     }
 };
 
-// One block: centre (X, Z), horizontal first axis xh (unit), up (unit), width
-// w, depth d, exposure e and the share of the corners' ground spread its
-// height takes. False when a corner leaves rock ground.
-bool block(const Ctx& c, float X, float Z, V3 xh, const V3& up, float w, float d, float e, float spread_share, int proto, int cls,
-           std::uint32_t key, std::vector<CragPiece>& out) {
+// A piece seated in the ground (5.0b items 1 and 4): centre (X, Z), horizontal
+// first axis xh, up axis `up`, width w and depth d, its rise above the ground at
+// its centre and its buried share. Its base lies under the drawn ground at nine
+// footprint points by at least 0.15 m and a tenth of its height. False when
+// its centre or a corner leaves rock ground.
+bool seat(const Ctx& c, float X, float Z, const V3& xh, const V3& up, float w, float d, float rise, float buried, int proto, int cls,
+          std::uint32_t key, std::vector<CragPiece>& out) {
     if (X < c.origin + 1.0f || Z < c.origin + 1.0f || X > c.origin + c.map_m - 1.0f || Z > c.origin + c.map_m - 1.0f) {
         return false;
     }
@@ -813,28 +578,57 @@ bool block(const Ctx& c, float X, float Z, V3 xh, const V3& up, float w, float d
     }
     const V3 xa = unit(sub(xh, mul(up, dot(xh, up))));
     const V3 za = cross(xa, up);
-    float lo = 1e9f, hi = -1e9f;
     for (const float sx : {-0.5f, 0.5f}) {
         for (const float sz : {-0.5f, 0.5f}) {
             const V3 o = add(mul(xa, w * sx), mul(za, d * sz));
-            const float px = X + o[0];
-            const float pz = Z + o[2];
-            if (c.ground_w(px, pz) <= 0) {
+            if (c.ground_w(X + o[0], Z + o[2]) <= 0) {
                 return false;
             }
-            const float g = c.ground(px, pz) - o[1];
-            lo = std::min(lo, g);
-            hi = std::max(hi, g);
         }
     }
     const float gc = c.ground(X, Z);
-    lo = std::min(lo, gc);
-    hi = std::max(hi, gc);
-    float h = spread_share * (hi - lo) + e;
-    const float sink = 0.12f * h + std::min(0.3f, 0.08f * std::max(w, d));
-    h = std::min(h + sink, 2.4f * std::max(w, d) + 1.0f);
+    const float uy = std::max(up[1], 0.5f);
+    float h = rise / ((1.0f - buried) * uy);
+    {
+        // The rise is over the ground beneath the top, which a tilted piece moves off the centre.
+        const float tx = X + up[0] * (1.0f - buried) * h, tz = Z + up[2] * (1.0f - buried) * h;
+        h = std::max(rise + c.ground(tx, tz) - gc, 0.3f * rise) / ((1.0f - buried) * uy);
+    }
+    V3 o{X - up[0] * buried * h, gc - up[1] * buried * h, Z - up[2] * buried * h};
+    const float margin = 0.15f + 0.1f * h;
+    float lower = 0.0f;
+    for (const float sx : {-0.5f, 0.0f, 0.5f}) {
+        for (const float sz : {-0.5f, 0.0f, 0.5f}) {
+            const V3 q = add(o, add(mul(xa, w * sx), mul(za, d * sz)));
+            lower = std::max(lower, margin - (c.ground(q[0], q[2]) - q[1]));
+        }
+    }
+    if (lower > 0.0f) {
+        // Lower the piece and keep its top: it grows into the ground.
+        h += lower / uy;
+        o[1] -= lower;
+    }
+    {
+        // The top as built: no higher above the ground beneath it than the rise asked.
+        const V3 top = add(o, mul(up, h));
+        const float over = top[1] - c.ground(top[0], top[2]) - rise;
+        if (over > 0.0f) {
+            h = std::max(h - over / uy, 0.5f * h);
+        }
+    }
+    // The footprint around the sunk origin (a tilted piece's origin lies off the centre) on rock ground too.
+    for (const float sx : {-0.5f, 0.0f, 0.5f}) {
+        for (const float sz : {-0.5f, 0.0f, 0.5f}) {
+            if ((sx == 0.0f) != (sz == 0.0f)) {
+                continue;
+            }
+            if (c.ground_w(o[0] + xa[0] * w * sx + za[0] * d * sz, o[2] + xa[2] * w * sx + za[2] * d * sz) <= 0) {
+                return false;
+            }
+        }
+    }
     CragPiece p;
-    p.origin = {X, lo - sink, Z};
+    p.origin = o;
     const V3 bx = mul(xa, w), by = mul(up, h), bz = mul(za, d);
     p.basis = {bx[0], bx[1], bx[2], by[0], by[1], by[2], bz[0], bz[1], bz[2]};
     p.ground = gc;
@@ -875,20 +669,45 @@ bool block(const Ctx& c, float X, float Z, V3 xh, const V3& up, float w, float d
     return true;
 }
 
-V3 rot(const std::array<float, 2>& t, int k) {
-    const auto& q = ROT9[static_cast<std::size_t>(k)];
-    const float cs = static_cast<float>(q[0]) / 1024.0f, sn = static_cast<float>(q[1]) / 1024.0f;
-    return {t[0] * cs - t[1] * sn, 0.0f, t[0] * sn + t[1] * cs};
-}
-
 std::uint64_t square_hash(std::uint64_t seed, int kind, std::int64_t gx, std::int64_t gz) {
     return mix64(seed ^ CRAG_KEY ^ (static_cast<std::uint64_t>(kind + 16) << 56) ^ (static_cast<std::uint64_t>(gx) << 28) ^
                  static_cast<std::uint64_t>(gz));
 }
 
-int family_proto(Draw& r, int fam) {
-    const auto f = static_cast<std::size_t>(fam);
-    return CRAG_FAMILY_FIRST[f] + r.pick(CRAG_FAMILY_FIRST[f + 1] - CRAG_FAMILY_FIRST[f]);
+// Prototypes of a cluster: no repeat inside it (a stride coprime with the family's count).
+struct ProtoPick {
+    int first = 0, count = 1, base = 0, stride = 1;
+    // The main piece's prototype colours the grid: squares side by side (and along one diagonal)
+    // start from different prototypes, so the nearest piece of a family is seldom the same mesh.
+    ProtoPick(Draw& r, int fam, std::int64_t gx, std::int64_t gz) {
+        const auto f = static_cast<std::size_t>(fam);
+        first = CRAG_FAMILY_FIRST[f];
+        count = CRAG_FAMILY_FIRST[f + 1] - first;
+        const std::int64_t m = count;
+        base = static_cast<int>((((gx % m) + m) % m + 2 * (((gz % m) + m) % m) + (count == 4 ? 2 * ((((gz / 2) % 2) + 2) % 2) : 0)) % m);
+        (void)r;
+        stride = count % 3 != 0 ? 3 : count % 5 != 0 ? 5 : 7;
+    }
+    [[nodiscard]] int at(int k) const { return first + (base + k * stride) % count; }
+};
+
+// A heavy-tailed size: most near lo, some up to hi (neighbours differ by factors).
+float heavy(Draw& r, float lo, float hi) {
+    const float u = r.next();
+    return lo + (hi - lo) * u * u * u;
+}
+
+// The two materials of each family (A, B, C, D, E): dark_rock 0, dark_rock_02 1, lichen_rock 2, rock_boulder_dry 3.
+constexpr std::array<std::array<int, 2>, CRAG_FAMILIES> MATERIAL_PAIRS = {{{0, 1}, {2, 3}, {1, 0}, {1, 2}, {3, 0}}};
+
+// Turns a horizontal unit vector by an angle given as its tangent.
+V3 turn(const V3& a, float tan_angle) { return unit({a[0] - a[2] * tan_angle, 0.0f, a[2] + a[0] * tan_angle}); }
+
+// The district's joint direction (A and C pieces follow it or its normal).
+V3 joint_dir(std::uint64_t seed, float X, float Z) {
+    const Geology g = crag_geology(seed, X, Z);
+    Draw r{mix64(seed ^ CRAG_KEY ^ 0x4A4F494E54ull ^ (static_cast<std::uint64_t>(g.district) * 0x9E3779B97F4A7C15ull))};
+    return disc_dir(r);
 }
 
 // The pieces of one square of a grid (kind 0 to 4 the families, 5 small).
@@ -897,9 +716,16 @@ bool square(const Ctx& c, int kind, std::int64_t gx, std::int64_t gz, std::vecto
     const std::int64_t G = CRAG_GRID_MM[static_cast<std::size_t>(kind)];
     const std::uint64_t h = square_hash(c.in.seed, kind, gx, gz);
     const float g = static_cast<float>(G) / 1000.0f;
-    const float X = c.origin + static_cast<float>(gx) * g + g * (static_cast<float>(h & 0x3FF) + 0.5f) / 1024.0f;
-    const float Z = c.origin + static_cast<float>(gz) * g + g * (static_cast<float>((h >> 10) & 0x3FF) + 0.5f) / 1024.0f;
-    if (X >= c.origin + c.map_m || Z >= c.origin + c.map_m || c.rp.cells.rk.empty()) {
+    float X = c.origin + static_cast<float>(gx) * g + g * (static_cast<float>(h & 0x3FF) + 0.5f) / 1024.0f;
+    float Z = c.origin + static_cast<float>(gz) * g + g * (static_cast<float>((h >> 10) & 0x3FF) + 0.5f) / 1024.0f;
+    // A warp of +-35 % of the square at twice its wavelength: no lattice.
+    {
+        const std::uint64_t salt = std::uint64_t{0x5741525000} + static_cast<std::uint64_t>(static_cast<unsigned>(kind));
+        const float wx = value_noise(c.in.seed, salt, X, Z, 2.0f * g), wz = value_noise(c.in.seed, salt ^ 0x77ull, X + 311.0f, Z - 173.0f, 2.0f * g);
+        X += 0.35f * g * wx;
+        Z += 0.35f * g * wz;
+    }
+    if (X < c.origin || Z < c.origin || X >= c.origin + c.map_m || Z >= c.origin + c.map_m || c.rp.cells.rk.empty()) {
         return false;
     }
     const std::size_t cell = c.cell_at(X, Z);
@@ -945,9 +771,9 @@ bool square(const Ctx& c, int kind, std::int64_t gx, std::int64_t gz, std::vecto
         ridge = !snowy && c.ridge(X, Z);
         gate = gd >= CRAG_GD_C ? 1.0f : 0.0f;
         if (ridge) {
-            // Some ridges carry masses, some stay bare: by the pocket.
+            // Some ridges carry a mass, most stay bare: no crest lines.
             const bool bare = (mix64(c.in.seed ^ CRAG_KEY ^ (static_cast<std::uint64_t>(geo.pocket) * 0x9E3779B97F4A7C15ull)) & 0xFFu) < 115u;
-            gate = bare ? 0.1f : std::max(gate, 1.0f) * 1.4f;
+            gate = bare ? 0.05f : 0.5f;
         }
     } else if (kind == FAM_D) {
         gate = gd > CRAG_GD_D ? 0.3f : 1.0f;
@@ -970,166 +796,106 @@ bool square(const Ctx& c, int kind, std::int64_t gx, std::int64_t gz, std::vecto
         return false;
     }
     Draw r{h};
-    const int kc = CRAG_MEDIUM;  // block() makes it CRAG_LARGE from CRAG_FAR_MIN_M
     const std::uint32_t key0 = static_cast<std::uint32_t>(h >> 32) & 0xFFFFFFF0u;
     std::uint32_t idx = 0;
-    const auto a = c.aspect(cell);
-    const std::array<float, 2> t = {-a[1], a[0]};  // along the contour
-    const V3 down{a[0], 0.0f, a[1]};
     const V3 gn = c.ground_normal(X, Z);
     const float steep = std::clamp(static_cast<float>(gd - 60) / static_cast<float>(CRAG_GD_STEEP - 60), 0.25f, 1.0f);
-    const auto free_dir = [&r]() { return unit({r.range(-1.0f, 1.0f), 0.0f, r.range(-1.0f, 1.0f)}); };
-    if (kind == FAM_A) {
-        // A tight jointed outcrop: 2 to 4 angular blocks, tilted, high.
-        const int n = 2 + r.pick(3);
-        const float W0 = 2.0f + 7.0f * r.next() * r.next();
-        for (int k = 0; k < n; ++k) {
-            const float W = k == 0 ? W0 : W0 * r.range(0.5f, 0.9f);
-            const float D = W * r.range(0.6f, 1.1f);
-            float bx = X, bz = Z;
-            if (k > 0) {
-                const V3 o = free_dir();
-                const float dd = r.range(0.5f, 0.9f) * (W0 + W) * 0.5f;
-                bx += o[0] * dd;
-                bz += o[2] * dd;
-            }
-            const V3 tilt{r.range(-0.28f, 0.28f), 0.0f, r.range(-0.28f, 0.28f)};
-            const V3 up = unit(add(add(c.bed, mul(gn, r.range(0.5f, 1.3f))), tilt));
-            const V3 xh = rot(t, r.pick(9));
-            block(c, bx, bz, xh, up, W, D, D * r.range(0.35f, 0.9f) * steep, 1.0f, family_proto(r, FAM_A), kc, key0 | idx++, out);
-        }
-        return true;
-    }
-    if (kind == FAM_B) {
-        // A weathered rounded block, 4 to 15 m (heavy tail); a fifth are tors of 2 or 3.
-        const float u = r.next();
-        const float S = 4.0f + 11.0f * u * u;
-        const V3 up = unit(add(add(mul(gn, 0.35f), V3{0.0f, 0.65f, 0.0f}), V3{r.range(-0.15f, 0.15f), 0.0f, r.range(-0.15f, 0.15f)}));
-        const std::size_t before = out.size();
-        if (!block(c, X, Z, free_dir(), up, S * r.range(0.85f, 1.15f), S * r.range(0.7f, 1.0f), S * r.range(0.45f, 0.8f), 0.3f,
-                   family_proto(r, FAM_B), kc, key0 | idx++, out)) {
-            return true;
-        }
-        if (r.next() < 0.2f) {
-            const int extra = 1 + r.pick(2);
-            for (int k = 0; k < extra; ++k) {
-                const CragPiece base = out.back();
-                const float s = base.size * r.range(0.5f, 0.78f);
-                // Seated on the block below, its top at 80 % of its height; XZ from the
-                // up axis and the nominal size (k-free), Y from the drawn block.
-                const float bx = base.fx + up[0] * 0.5f * base.size + r.range(-0.12f, 0.12f) * base.size;
-                const float bz = base.fz + up[2] * 0.5f * base.size + r.range(-0.12f, 0.12f) * base.size;
-                const float by = base.origin[1] + 0.8f * base.basis[4];
-                std::vector<CragPiece> one;
-                if (!block(c, bx, bz, free_dir(), V3{0.0f, 1.0f, 0.0f}, s, s * r.range(0.7f, 1.0f), s * r.range(0.5f, 0.75f), 0.0f,
-                           family_proto(r, FAM_B), kc, key0 | idx++, one)) {
-                    break;
-                }
-                CragPiece top = one.front();
-                const float hgt = top.basis[4];
-                top.origin[1] = by - 0.12f * hgt;
-                top.ground = base.ground;
-                top.spare = 1;  // stacked: stands on the block below, not on the ground
-                out.push_back(top);
-            }
-        }
-        (void)before;
-        return true;
-    }
-    if (kind == FAM_C) {
-        // One large mass: a wall along the contour, a buttress down the fall
-        // line or a broad slab; few joints; taller on ridges.
-        const float u = r.next();
-        const float L = 20.0f + 40.0f * u * std::sqrt(u);
-        const float D = std::min(L * r.range(0.3f, 0.5f), 22.0f);
-        const float roll = r.next();
-        const V3 up = unit(add(c.bed, mul(gn, r.range(0.7f, 1.2f))));
-        V3 xh = rot(t, r.pick(9));
-        float e = 0.0f, share = 1.0f;
-        int proto = CRAG_FAMILY_FIRST[FAM_C] + 1;  // wall
-        float w = L, d = D;
-        if (roll < 0.3f && !ridge) {
-            proto = CRAG_FAMILY_FIRST[FAM_C];  // buttress: X down the fall line
-            xh = down;
-            w = L;
-            d = std::min(D, 0.35f * L);
-            e = r.range(5.0f, 12.0f);
-            share = 0.6f;
-        } else if (roll < 0.55f && !ridge) {
-            proto = CRAG_FAMILY_FIRST[FAM_C] + 2;  // slab
-            e = r.range(1.5f, 4.0f) + 0.08f * D;
-            share = 0.4f;
-        } else {
-            e = D * r.range(0.25f, 0.5f) * steep;
-        }
-        if (ridge) {
-            e = 1.6f * e + 0.15f * L;
-        }
-        if (!block(c, X, Z, xh, up, w, d, e, share, proto, kc, key0 | idx++, out)) {
-            return true;
-        }
-        // Neighbours of the same mass along its long axis, past a narrow
-        // joint, stepped (a cliff band of two or three masses).
-        const int more = r.pick(3);
-        float side = r.next() < 0.5f ? 1.0f : -1.0f;
-        for (int k = 0; k < more; ++k) {
-            const float w2 = w * r.range(0.45f, 0.85f);
-            const float off = 0.5f * w + r.range(0.3f, 1.5f) + 0.5f * w2;
-            const float step = d * r.range(-0.3f, 0.3f);
-            const float sx = X + side * xh[0] * off + down[0] * step;
-            const float sz = Z + side * xh[2] * off + down[2] * step;
-            block(c, sx, sz, rot({xh[0], xh[2]}, 3 + r.pick(3)), up, w2, d * r.range(0.7f, 1.05f), e * r.range(0.6f, 1.15f), share, proto, kc,
-                  key0 | idx++, out);
-            side = -side;
-        }
-        return true;
-    }
-    if (kind == FAM_D) {
-        // Low slabs and broken pavement, nearly flush.
-        const int n = 2 + r.pick(4);
-        for (int k = 0; k < n; ++k) {
-            const float S = 1.0f + 5.0f * r.next() * r.next();
-            const float bx = X + (k == 0 ? 0.0f : r.range(-3.5f, 3.5f)), bz = Z + (k == 0 ? 0.0f : r.range(-3.5f, 3.5f));
-            const V3 xh = r.next() < 0.6f ? rot(t, r.pick(9)) : free_dir();
-            block(c, bx, bz, xh, gn, S, S * r.range(0.5f, 0.95f), S * r.range(0.06f, 0.16f), 0.15f, family_proto(r, FAM_D), kc,
-                  key0 | idx++, out);
-        }
-        return true;
-    }
-    if (kind == FAM_E) {
-        // A block field: 2 to 6 tumbled blocks of mixed sizes.
-        const int n = 2 + r.pick(5);
-        const float R = r.range(3.0f, 7.0f);
-        for (int k = 0; k < n; ++k) {
-            const float u = r.next();
-            const float S = 0.8f + 6.2f * u * u * u;
-            const V3 o = free_dir();
-            const float dd = k == 0 ? 0.0f : R * std::sqrt(r.next());
-            const V3 up = unit(add(add(mul(gn, 0.6f), V3{0.0f, 0.4f, 0.0f}), V3{r.range(-0.4f, 0.4f), 0.0f, r.range(-0.4f, 0.4f)}));
-            const int proto = r.next() < 0.7f ? family_proto(r, FAM_E) : family_proto(r, FAM_B);
-            block(c, X + o[0] * dd, Z + o[2] * dd, free_dir(), up, S * r.range(0.8f, 1.15f), S * r.range(0.6f, 1.0f),
-                  S * r.range(0.4f, 0.8f), 0.5f, proto, kc, key0 | idx++, out);
-        }
-        return true;
-    }
-    // Small pieces of the place's families.
-    const int n = 1 + r.pick(3);
-    for (int k = 0; k < n; ++k) {
-        const float u = r.next();
-        const float S = 0.4f + 2.0f * u * u;
+    const auto jitter = [&r](const V3& v, float a) { return add(v, V3{r.range(-a, a), 0.0f, r.range(-a, a)}); };
+    // The family of a small piece: by the place's weights.
+    int fam = kind;
+    if (kind == CRAG_KIND_SMALL) {
         float pick = r.next() * (geo.w[FAM_A] + 0.3f * geo.w[FAM_B] + 0.3f * geo.w[FAM_C] + geo.w[FAM_D] + geo.w[FAM_E]);
-        int fam = FAM_E;
-        if ((pick -= geo.w[FAM_D]) < 0.0f) {
-            fam = FAM_D;
-        } else if ((pick -= 0.3f * geo.w[FAM_B]) < 0.0f) {
-            fam = FAM_B;
+        // Small pieces take the light meshes of D and E.
+        fam = (pick -= geo.w[FAM_D]) < 0.0f ? FAM_D : FAM_E;
+    }
+    const ProtoPick protos(r, fam, gx, gz);
+    // Cluster: count, the main piece's size, the satellites' reach.
+    int n = 1;
+    float S0 = 1.0f, reach = 2.0f;
+    float smin = 1.0f, smax = 2.0f;
+    switch (kind) {
+        case FAM_A: n = 2 + r.pick(4); smin = 1.5f; smax = 8.0f; break;
+        case FAM_B: n = r.next() < 0.5f ? 1 : 2 + r.pick(2); smin = 2.0f; smax = 12.0f; break;
+        case FAM_C: n = 1 + (r.next() < 0.5f ? 0 : r.next() < 0.7f ? 1 : 2); smin = 8.0f; smax = 28.0f; break;
+        case FAM_D: n = 2 + r.pick(4); smin = 1.5f; smax = 8.0f; break;
+        case FAM_E: n = 2 + r.pick(4); smin = 0.8f; smax = 5.0f; break;
+        default: n = 1 + r.pick(3); smin = 0.3f; smax = 2.0f; break;
+    }
+    S0 = kind == FAM_C ? smin + (smax - smin) * [&r] { const float u = r.next(); return u * u; }() : heavy(r, smin, smax);
+    reach = kind == FAM_C ? 0.7f * S0 : kind == FAM_D || kind == FAM_E ? r.range(3.0f, 8.0f) : kind == CRAG_KIND_SMALL ? 2.5f : 1.3f * S0 + 2.0f;
+    const V3 joint = (kind == FAM_A || kind == FAM_C) ? joint_dir(c.in.seed, X, Z) : V3{1.0f, 0.0f, 0.0f};
+    // The district's preference between the family's two materials.
+    const float mat_first = 0.25f + 0.6f * static_cast<float>(mix64(c.in.seed ^ CRAG_KEY ^ 0x4D41544Cull ^ (static_cast<std::uint64_t>(geo.district) * 0x9E3779B97F4A7C15ull)) >> 40) / 16777216.0f;
+    for (int k = 0; k < n; ++k) {
+        const float S = k == 0 ? S0 : heavy(r, smin, std::max(smin * 1.05f, 0.9f * S0));
+        float bx = X, bz = Z;
+        if (k > 0) {
+            const V3 o = disc_dir(r);
+            const float dd = 0.35f * (S0 + S) + reach * std::sqrt(r.next());
+            bx += o[0] * dd;
+            bz += o[2] * dd;
         }
-        const float bx = X + r.range(-2.0f, 2.0f), bz = Z + r.range(-2.0f, 2.0f);
-        const V3 xh = r.next() < 0.6f ? rot(t, r.pick(9)) : free_dir();
-        const V3 up = fam == FAM_D ? gn : unit(add(gn, mul(c.bed, 0.5f)));
-        const float e = fam == FAM_D ? S * r.range(0.1f, 0.22f) : S * r.range(0.25f, 0.6f);
-        block(c, bx, bz, xh, up, S, S * r.range(0.5f, 1.0f), e, fam == FAM_D ? 0.15f : 0.6f, family_proto(r, fam), CRAG_SMALL,
-              key0 | idx++, out);
+        // Yaw: free, or the district's joint set (or its normal) with +-40 deg.
+        V3 xh = disc_dir(r);
+        if (fam == FAM_A || fam == FAM_C) {
+            const V3 j = r.next() < 0.5f ? joint : V3{-joint[2], 0.0f, joint[0]};
+            xh = turn(j, r.range(-0.84f, 0.84f));
+        }
+        float W = S, D = S, rise = 0.5f, buried = 0.6f;
+        V3 up = gn;
+        switch (fam) {
+            case FAM_A: {
+                D = S * r.range(0.5f, 1.0f);
+                rise = std::min(S * r.range(0.18f, 0.42f) * steep, (gd >= 260 && r.next() < 0.15f) ? 5.0f : 3.0f);
+                up = unit(jitter(add(gn, mul(c.bed, 0.8f)), 0.2f));
+                buried = r.range(0.5f, 0.7f);
+                break;
+            }
+            case FAM_B: {
+                D = S * r.range(0.65f, 1.0f);
+                rise = std::min(S * r.range(0.2f, 0.35f), r.next() < 0.1f ? 4.0f : 2.5f);
+                up = unit(jitter(add(mul(gn, 0.6f), V3{0.0f, 0.4f, 0.0f}), 0.25f));
+                buried = r.range(0.45f, 0.65f);
+                break;
+            }
+            case FAM_C: {
+                D = S * r.range(0.35f, 0.8f);
+                const bool tall = ridge || gd >= 300;
+                if (tall && r.next() < 0.3f) {
+                    rise = std::min(S * r.range(0.1f, 0.2f), 7.0f);
+                } else {
+                    rise = std::min(S * r.range(0.06f, 0.16f), r.next() < 0.2f ? 5.0f : 2.5f);
+                }
+                up = unit(jitter(add(gn, c.bed), 0.08f));
+                buried = r.range(0.55f, 0.75f);
+                break;
+            }
+            case FAM_D: {
+                D = S * r.range(0.5f, 0.95f);
+                rise = r.range(0.15f, 0.6f) * std::min(1.0f, S / 2.0f);
+                up = unit(jitter(add(gn, mul(c.bed, 0.5f)), 0.1f));
+                buried = r.range(0.55f, 0.7f);
+                break;
+            }
+            default: {  // E (and small pieces of their own family's look)
+                D = S * r.range(0.6f, 1.0f);
+                rise = std::min(S * r.range(0.3f, 0.6f), 2.0f);
+                up = unit(jitter(add(mul(gn, 0.6f), V3{0.0f, 0.4f, 0.0f}), 0.3f));
+                buried = r.range(0.45f, 0.65f);
+                break;
+            }
+        }
+        if (kind == CRAG_KIND_SMALL) {
+            rise = std::min(rise, 0.6f);
+        }
+        if (std::max(W, D) >= 8.0f) {
+            rise = std::min(rise, 0.22f * std::max(W, D));  // wide and low
+        }
+        rise = std::max(rise, 0.1f);
+        if (seat(c, bx, bz, xh, up, W, D, rise, buried, protos.at(k), kind == CRAG_KIND_SMALL ? CRAG_SMALL : CRAG_MEDIUM, key0 | idx++, out)) {
+            const auto& pair = MATERIAL_PAIRS[static_cast<std::size_t>(fam)];
+            out.back().material = static_cast<std::uint8_t>(r.next() < mat_first ? pair[0] : pair[1]);
+        }
     }
     return true;
 }
@@ -1344,16 +1110,18 @@ void crag_instance(const CragPiece& p, float* out) noexcept {
         out[4 * r + 2] = b[6 + ri];
         out[4 * r + 3] = p.origin[ri];
     }
-    // A brightness of the piece's own: 0.94 to 1.06, times its family's tone.
-    const float k = 0.94f + 0.12f * static_cast<float>((p.key >> 8) & 0xFF) / 255.0f;
-    const auto& tone = FAMILY_TONE[std::min<std::size_t>(p.family, CRAG_FAMILIES - 1)];
-    out[12] = tone[0] * k;
-    out[13] = tone[1] * k;
-    out[14] = tone[2] * k;
+    // A brightness of the piece's own: 0.92 to 1.08.
+    const float k = 0.92f + 0.16f * static_cast<float>((p.key >> 8) & 0xFF) / 255.0f;
+    out[12] = k;
+    out[13] = k;
+    out[14] = k;
     out[15] = static_cast<float>(p.snow) / 255.0f;
-    out[16] = p.ground;
-    out[17] = static_cast<float>(p.t15) / 255.0f;
-    out[18] = static_cast<float>(p.t16) / 255.0f;
+    // The ground at the centre in unit Y (the base blend, 5.0b item 4).
+    out[16] = std::abs(b[4]) > 1e-4f ? (p.ground - p.origin[1]) / b[4] : 0.0f;
+    // Material and weathering (0 to 0.99, skewed low).
+    const float u = static_cast<float>((mix64(p.key) >> 16) & 0xFF) / 256.0f;
+    out[17] = static_cast<float>(std::min<int>(p.material, CRAG_MATERIALS - 1)) + 0.99f * u * u;
+    out[18] = 256.0f * static_cast<float>(p.t15) + static_cast<float>(p.t16);
     out[19] = crag_end(p.size);
 }
 
@@ -1524,6 +1292,176 @@ std::string crag_coverage_text(const CragCoverage& c) {
                   static_cast<long long>(c.off_pm()), c.districts, c.district_pm[0], c.district_pm[1], c.district_pm[2], c.district_pm[3],
                   c.tiles, c.tile_sd_pm);
     return buf;
+}
+
+// --- Pattern and heights ------------------------------------------------------------------------
+
+float crag_rise(const CragInputs& in, const CragPiece& p) {
+    if (!in.on()) {
+        return 0.0f;
+    }
+    return p.origin[1] + p.basis[4] - ground_drawn(*in.field, p.origin[0] + p.basis[3], p.origin[2] + p.basis[5]);
+}
+
+CragHeights crag_heights(const CragInputs& in, const CragSet& set) {
+    CragHeights h;
+    std::vector<float> r;
+    r.reserve(set.pieces.size());
+    for (const CragPiece& p : set.pieces) {
+        const float v = crag_rise(in, p);
+        r.push_back(v);
+        if (p.size >= 8.0f) {
+            ++h.wide;
+            h.wide_tall += v > 0.25f * p.size ? 1u : 0u;
+        }
+    }
+    h.pieces = r.size();
+    if (!r.empty()) {
+        std::sort(r.begin(), r.end());
+        h.p50 = r[r.size() / 2];
+        h.p90 = r[r.size() * 9 / 10];
+        h.max = r.back();
+    }
+    return h;
+}
+
+std::string crag_heights_text(const CragHeights& h) {
+    char buf[200];
+    std::snprintf(buf, sizeof buf, "rock heights: rise p50 %.2f m p90 %.2f m max %.2f m; %llu of %llu pieces 8 m or wider rise above a quarter of their width",
+                  static_cast<double>(h.p50), static_cast<double>(h.p90), static_cast<double>(h.max), static_cast<unsigned long long>(h.wide_tall),
+                  static_cast<unsigned long long>(h.wide));
+    return buf;
+}
+
+std::string crag_pattern_text(const CragPattern& p) {
+    char buf[240];
+    std::snprintf(buf, sizeof buf,
+                  "rock pattern: %llu pieces; nearest along the contour %d permille, X along the contour %d permille, spacing cv %d permille, "
+                  "same prototype %d permille, twins %d permille, in line %d permille",
+                  static_cast<unsigned long long>(p.pieces), p.nn_contour_pm, p.yaw_contour_pm, p.nn_cv_pm, p.same_proto_pm, p.twin_pm, p.collinear_pm);
+    return buf;
+}
+
+CragPattern crag_pattern(const CragInputs& in, const CragSet& set) {
+    CragPattern out;
+    if (!in.on() || set.n <= 0) {
+        return out;
+    }
+    const Ctx c(in);
+    std::map<std::uint32_t, std::vector<const CragPiece*>> by;
+    for (const CragPiece& p : set.pieces) {
+        if (p.cls == CRAG_SMALL || p.size < PATTERN_MIN_M) {
+            continue;
+        }
+        by[crag_geology(in.seed, p.fx, p.fz).district].push_back(&p);
+    }
+    const float cos15 = 0.9659258f;
+    std::uint64_t n = 0, along = 0, yaw = 0, same = 0, twin = 0, col = 0;
+    std::vector<int> cvs;
+    for (const auto& [d, ps] : by) {
+        if (ps.size() < 2) {
+            continue;
+        }
+        // Bins of 32 m for the nearest-neighbour search.
+        std::map<std::pair<int, int>, std::vector<std::size_t>> bins;
+        const auto bin = [](float v) { return static_cast<int>(std::floor(v / 32.0f)); };
+        for (std::size_t i = 0; i < ps.size(); ++i) {
+            bins[{bin(ps[i]->fx), bin(ps[i]->fz)}].push_back(i);
+        }
+        std::vector<double> dist;
+        for (std::size_t i = 0; i < ps.size(); ++i) {
+            const CragPiece& p = *ps[i];
+            float best = 1e30f, best2 = 1e30f;
+            std::size_t bj = i, bj2 = i;
+            for (int r = 1; r <= 8 && bj2 == i; r *= 2) {
+                best = best2 = 1e30f;
+                bj = bj2 = i;
+                for (int bz = bin(p.fz) - r; bz <= bin(p.fz) + r; ++bz) {
+                    for (int bx = bin(p.fx) - r; bx <= bin(p.fx) + r; ++bx) {
+                        const auto it = bins.find({bx, bz});
+                        if (it == bins.end()) {
+                            continue;
+                        }
+                        for (const std::size_t j : it->second) {
+                            if (j == i) {
+                                continue;
+                            }
+                            const float dx = ps[j]->fx - p.fx, dz = ps[j]->fz - p.fz;
+                            const float dd = dx * dx + dz * dz;
+                            if (dd < best) {
+                                best2 = best;
+                                bj2 = bj;
+                                best = dd;
+                                bj = j;
+                            } else if (dd < best2) {
+                                best2 = dd;
+                                bj2 = j;
+                            }
+                        }
+                    }
+                }
+                if (bj2 != i && std::sqrt(best2) > 32.0f * static_cast<float>(r)) {
+                    bj2 = i;  // a nearer one may lie in a ring not yet searched
+                }
+            }
+            if (bj == i || bj2 == i) {
+                continue;
+            }
+            {
+                const float ax = ps[bj]->fx - p.fx, az = ps[bj]->fz - p.fz, bx = ps[bj2]->fx - p.fx, bz = ps[bj2]->fz - p.fz;
+                const float la = std::sqrt(ax * ax + az * az), lb = std::sqrt(bx * bx + bz * bz);
+                if (la > 1e-3f && lb > 1e-3f && (ax * bx + az * bz) / (la * lb) < -0.9396926f) {
+                    ++col;
+                }
+            }
+            const CragPiece& q = *ps[bj];
+            const auto a = c.aspect(c.cell_at(p.fx, p.fz));
+            const float tx = -a[1], tz = a[0];
+            const float l = std::sqrt(best);
+            ++n;
+            dist.push_back(static_cast<double>(l));
+            if (l > 1e-3f && std::abs(((q.fx - p.fx) * tx + (q.fz - p.fz) * tz) / l) > cos15) {
+                ++along;
+            }
+            if (std::abs(p.ux * tx + p.uz * tz) > cos15) {
+                ++yaw;
+            }
+            if (p.proto == q.proto) {
+                ++same;
+                const auto upn = [](const CragPiece& x) {
+                    const V3 u{x.basis[3], x.basis[4], x.basis[5]};
+                    return unit(u);
+                };
+                if (std::abs(p.size / std::max(q.size, 1e-3f) - 1.0f) < 0.1f && dot(upn(p), upn(q)) > 0.9961947f &&
+                std::abs(p.ux * q.ux + p.uz * q.uz) > 0.9848078f) {
+                    ++twin;
+                }
+            }
+        }
+        if (dist.size() >= 30) {
+            double s = 0.0, s2 = 0.0;
+            for (const double v : dist) {
+                s += v;
+                s2 += v * v;
+            }
+            const double m = s / static_cast<double>(dist.size());
+            const double sd = std::sqrt(std::max(0.0, s2 / static_cast<double>(dist.size()) - m * m));
+            cvs.push_back(static_cast<int>(std::lround(1000.0 * sd / std::max(m, 1e-6))));
+        }
+    }
+    out.pieces = n;
+    if (n > 0) {
+        out.nn_contour_pm = static_cast<int>(along * 1000 / n);
+        out.yaw_contour_pm = static_cast<int>(yaw * 1000 / n);
+        out.same_proto_pm = static_cast<int>(same * 1000 / n);
+        out.twin_pm = static_cast<int>(twin * 1000 / n);
+        out.collinear_pm = static_cast<int>(col * 1000 / n);
+    }
+    if (!cvs.empty()) {
+        std::sort(cvs.begin(), cvs.end());
+        out.nn_cv_pm = cvs[cvs.size() / 2];
+    }
+    return out;
 }
 
 }  // namespace unmapped::terrain

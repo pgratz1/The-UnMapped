@@ -86,7 +86,7 @@ void run_crag_checks(TerrainPreview& preview, const TerrainCheckOptions& options
                 if (terrain::crag_ground_w(in, X, Z) <= 0) {
                     ++off_rock;
                 }
-                if (p.spare != 1 && Y > terrain::ground_drawn(scene.field, X, Z) - 0.02f) {  // a tor's top stands on its base
+                if (Y > terrain::ground_drawn(scene.field, X, Z) - 0.02f) {
                     ++floating;
                 }
             }

@@ -1,0 +1,140 @@
+version = 1
+budget_bytes = 20000000
+# Rock materials of the placed rock (spec V3D-13 5.0b item 5), 1k, downloaded with
+# gdext/tools/vegetation_prep/fetch_polyhaven.py on 2026-12-07.
+
+[[asset]]
+name = "dark_rock"
+source = "Poly Haven"
+page = "https://polyhaven.com/a/dark_rock"
+licence = "CC0-1.0"
+licence_url = "https://polyhaven.com/license"
+fetched = "2026-12-07"
+size_m = 2.0
+processing = "none"
+  [[asset.file]]
+  map = "colour"
+  file = "dark_rock_diff_1k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dark_rock/dark_rock_diff_1k.jpg"
+  bytes = 533128
+  sha256 = "7e1148b1749b2200de463b943d4c8994bb24467c96418aa3c283bf65c30e7300"
+  width = 1024
+  height = 1024
+  [[asset.file]]
+  map = "normal_gl"
+  file = "dark_rock_nor_gl_1k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dark_rock/dark_rock_nor_gl_1k.jpg"
+  bytes = 1006770
+  sha256 = "0693d68d1a01b07389c7db22f56f9519ef572135bc2c1e59afbcdb6f52130fcc"
+  width = 1024
+  height = 1024
+  [[asset.file]]
+  map = "roughness"
+  file = "dark_rock_rough_1k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dark_rock/dark_rock_rough_1k.jpg"
+  bytes = 585646
+  sha256 = "7a029c1eaba573aff8f977803ee9c78df201dfb80ab51741fb7359f18ae1f94b"
+  width = 1024
+  height = 1024
+
+[[asset]]
+name = "dark_rock_02"
+source = "Poly Haven"
+page = "https://polyhaven.com/a/dark_rock_02"
+licence = "CC0-1.0"
+licence_url = "https://polyhaven.com/license"
+fetched = "2026-12-07"
+size_m = 2.0
+processing = "none"
+  [[asset.file]]
+  map = "colour"
+  file = "dark_rock_02_diff_1k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dark_rock_02/dark_rock_02_diff_1k.jpg"
+  bytes = 592452
+  sha256 = "09cf66947bfe49fa1278ff341159063a43d96aae0bdf9f21536ff94feddef322"
+  width = 1024
+  height = 1024
+  [[asset.file]]
+  map = "normal_gl"
+  file = "dark_rock_02_nor_gl_1k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dark_rock_02/dark_rock_02_nor_gl_1k.jpg"
+  bytes = 1028835
+  sha256 = "011bec5690fa6bba771e745603cbd400d4cbe21ae254af0330680b3a1a7d9a92"
+  width = 1024
+  height = 1024
+  [[asset.file]]
+  map = "roughness"
+  file = "dark_rock_02_rough_1k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dark_rock_02/dark_rock_02_rough_1k.jpg"
+  bytes = 503425
+  sha256 = "ab2645db4a2fa7120d7d14063cfa2d0b3b3c8cb37736eaf115d5924871eb7040"
+  width = 1024
+  height = 1024
+
+[[asset]]
+name = "lichen_rock"
+source = "Poly Haven"
+page = "https://polyhaven.com/a/lichen_rock"
+licence = "CC0-1.0"
+licence_url = "https://polyhaven.com/license"
+fetched = "2026-12-07"
+size_m = 2.0
+processing = "none"
+  [[asset.file]]
+  map = "colour"
+  file = "lichen_rock_diff_1k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/lichen_rock/lichen_rock_diff_1k.jpg"
+  bytes = 1070311
+  sha256 = "780128a5757920a7e30c50042e8975e8333ef4ae5809b30bb5be6a2f9fec3ec5"
+  width = 1024
+  height = 1024
+  [[asset.file]]
+  map = "normal_gl"
+  file = "lichen_rock_nor_gl_1k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/lichen_rock/lichen_rock_nor_gl_1k.jpg"
+  bytes = 1259569
+  sha256 = "a3510a296030a1e312ef589a872ae416f2d23203a7b7c0c9e3646e8109c6a61c"
+  width = 1024
+  height = 1024
+  [[asset.file]]
+  map = "roughness"
+  file = "lichen_rock_rough_1k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/lichen_rock/lichen_rock_rough_1k.jpg"
+  bytes = 573955
+  sha256 = "13a12b95d951f6fa4407d210fc97244274ff73583b60208eff651f3779c01a2e"
+  width = 1024
+  height = 1024
+
+[[asset]]
+name = "rock_boulder_dry"
+source = "Poly Haven"
+page = "https://polyhaven.com/a/rock_boulder_dry"
+licence = "CC0-1.0"
+licence_url = "https://polyhaven.com/license"
+fetched = "2026-12-07"
+size_m = 2.0
+processing = "none"
+  [[asset.file]]
+  map = "colour"
+  file = "rock_boulder_dry_diff_1k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_boulder_dry/rock_boulder_dry_diff_1k.jpg"
+  bytes = 859211
+  sha256 = "20f653a42fb24f42aa40641663070d578678da49af18cc1049dbdd4ed8679f3c"
+  width = 1024
+  height = 1024
+  [[asset.file]]
+  map = "normal_gl"
+  file = "rock_boulder_dry_nor_gl_1k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_boulder_dry/rock_boulder_dry_nor_gl_1k.jpg"
+  bytes = 802497
+  sha256 = "5915fea28a97357c78a04fb31c2516f1f7ed1b3a9cef4ae25aa93e4655e6c595"
+  width = 1024
+  height = 1024
+  [[asset.file]]
+  map = "roughness"
+  file = "rock_boulder_dry_rough_1k.jpg"
+  url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_boulder_dry/rock_boulder_dry_rough_1k.jpg"
+  bytes = 668127
+  sha256 = "cc5229dd6bbdc4e817cb647e60242224b8e4f0237473ac018861ea243f2e8130"
+  width = 1024
+  height = 1024
