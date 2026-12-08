@@ -273,3 +273,46 @@ TEST_CASE("U62 boulder meshes") {
         }
     }
 }
+
+TEST_CASE("U222 boulders on rock ground take the drawn rock's tone") {
+    // V3D-13 (after 13b round 3): a 4 x 4 drawn ground at 2 m from -4 m.
+    DrawnGroundMaps g;
+    g.cv = 4;
+    g.cw = 4;
+    g.spacing = 2.0f;
+    g.origin = -4.0f;
+    const auto word = [](std::uint32_t base, std::uint32_t overlay, std::uint32_t blend) { return (base << 27) | (overlay << 22) | (blend << 14); };
+    g.control.assign(16, word(11, 15, 128));  // rock: Rock030 under a half overlay of 15
+    g.colour.assign(64, 255);
+    for (std::size_t i = 0; i < 16; ++i) {
+        g.colour[4 * i] = 128;  // red halved in sRGB
+    }
+    std::array<std::array<float, 3>, 17> tints{};
+    for (auto& t : tints) {
+        t = {1.0f, 1.0f, 1.0f};
+    }
+    tints[11] = {0.5f, 0.5f, 0.5f};
+    tints[15] = {1.5f, 1.5f, 1.5f};
+    Boulder b;
+    b.x = 0.0f;
+    b.z = 0.0f;
+    b.d = 1.0f;
+    b.tint = 255;
+    b.rock_id = 16;  // the generator's class is ignored on rock ground
+    std::array<float, 3> t{};
+    REQUIRE(boulder_drawn_tone(b, g, tints, t));
+    const float w15 = 128.0f / 255.0f;
+    const float mean = (1.0f - w15) * 0.5f + w15 * 1.5f;
+    const float red = std::pow((128.0f / 255.0f + 0.055f) / 1.055f, 2.4f);
+    CHECK(t[1] == doctest::Approx(mean).epsilon(1e-4));
+    CHECK(t[0] == doctest::Approx(mean * red).epsilon(1e-4));
+    // Scree (17) counts as Rock030.
+    g.control.assign(16, word(11, 17, 255));
+    REQUIRE(boulder_drawn_tone(b, g, tints, t));
+    CHECK(t[1] == doctest::Approx(0.5f).epsilon(1e-4));
+    // Off rock (grass id 1 with a third of rock overlay): unchanged, and the buffer keeps the tinted colour.
+    g.control.assign(16, word(1, 11, 85));
+    CHECK_FALSE(boulder_drawn_tone(b, g, tints, t));
+    const std::vector<Boulder> one{b};
+    CHECK(boulder_buffer_toned(one, tints, g) == boulder_buffer_tinted(one, tints));
+}

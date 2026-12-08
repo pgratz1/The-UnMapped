@@ -180,8 +180,13 @@ void compute_slot(NearSlot& s) {
                 if (split[k].empty()) {
                     continue;
                 }
-                s.boulder_buffers[k] = k < 3 || s.rock_tints == nullptr ? terrain::boulder_buffer(split[k])
-                                                                        : terrain::boulder_buffer_tinted(split[k], *s.rock_tints);
+                if (k < 3 || s.rock_tints == nullptr) {
+                    s.boulder_buffers[k] = terrain::boulder_buffer(split[k]);
+                } else if (s.ground) {
+                    s.boulder_buffers[k] = terrain::boulder_buffer_toned(split[k], *s.rock_tints, *s.ground);
+                } else {
+                    s.boulder_buffers[k] = terrain::boulder_buffer_tinted(split[k], *s.rock_tints);
+                }
             }
         }
         const auto t2 = std::chrono::steady_clock::now();
@@ -411,6 +416,7 @@ void TerrainPreview::near_frame() {
         fill.caps = &scene_.caps;
         fill.models = &models_;
         fill.rock_tints = &rock_tints_;
+        fill.ground = ground_maps_;
         if (veg_threads_ == 0) {
             // --veg-threads 0: on the main thread, at most 2 cells a frame.
             compute_slot(fill);

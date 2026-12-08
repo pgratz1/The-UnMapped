@@ -407,6 +407,8 @@ struct NearSlot {
     bool real = false;
     std::uint32_t mask = 0;
     const std::array<std::array<float, 3>, 17>* rock_tints = nullptr;
+    // The drawn ground: boulders on rock ground take its tone (boulder_drawn_tone).
+    std::shared_ptr<const terrain::DrawnGroundMaps> ground;
     std::array<std::vector<float>, terrain::DRAW_SETS> buffers;
     std::array<std::uint32_t, terrain::DRAW_SETS> counts{};
     std::uint64_t usec = 0;
@@ -722,6 +724,8 @@ public:
     [[nodiscard]] bool crags_settled() const;
     // Copies the imported colour map and the fine control map for the rock's tone (before they are released).
     void crags_keep_maps();
+    // The drawn control and colour maps after the import (placed rock and boulders).
+    void keep_ground_maps();
     // The bench's detail lines (without the prefix); empty when off.
     [[nodiscard]] std::string detail_bench_line() const;
     void build_rock_plan(const terrain::Layout& layout, int s);
@@ -968,6 +972,7 @@ private:
     int crag_density_pm_ = -1;  // -1: the quality's default
     int crag_far_end_m_ = 0;    // 0: the quality's default
     std::unique_ptr<CragScene, CragSceneDeleter> crags_;
+    std::shared_ptr<const terrain::DrawnGroundMaps> ground_maps_;
     bool look_v3d12_mountains_ = false;
     // V3D-13 r5: --rock-shading, --ground-kinds (4.7, 4.8).
     bool rock_shading_ = true;

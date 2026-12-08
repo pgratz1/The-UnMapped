@@ -7,6 +7,7 @@
 #include <stdexcept>
 #include <utility>
 
+#include "terrain/rock_relief.hpp"
 #include "terrain/vegetation.hpp"
 
 namespace unmapped::terrain {
@@ -277,6 +278,79 @@ std::vector<float> boulder_buffer_tinted(std::span<const Boulder> boulders, cons
         out[16 * i + 12] = t[0] * v;
         out[16 * i + 13] = t[1] * v;
         out[16 * i + 14] = t[2] * v;
+    }
+    return out;
+}
+
+std::array<float, 4> drawn_rock_weights(const DrawnGroundMaps& g, float x, float z, float r) noexcept {
+    std::array<float, 4> w{};
+    if (g.cv <= 0) {
+        return w;
+    }
+    for (const float oz : {-r, 0.0f, r}) {
+        for (const float ox : {-r, 0.0f, r}) {
+            const int xf = std::clamp(static_cast<int>(std::lround((x + ox - g.origin) / g.spacing)), 0, g.cv - 1);
+            const int zf = std::clamp(static_cast<int>(std::lround((z + oz - g.origin) / g.spacing)), 0, g.cv - 1);
+            const std::uint32_t c = g.control[static_cast<std::size_t>(zf) * static_cast<std::size_t>(g.cv) + static_cast<std::size_t>(xf)];
+            const std::uint32_t base = c >> 27, overlay = (c >> 22) & 0x1Fu, blend = (c >> 14) & 0xFFu;
+            const auto add = [&w](std::uint32_t id, float k) {
+                if (id == 11 || id == SCREE_ID) {
+                    w[0] += k;
+                } else if (id == 15) {
+                    w[1] += k;
+                } else if (id == 16) {
+                    w[2] += k;
+                }
+            };
+            add(base, static_cast<float>(255u - blend));
+            add(overlay, static_cast<float>(blend));
+            w[3] += 255.0f;
+        }
+    }
+    return w;
+}
+
+std::array<float, 3> drawn_colour_linear(const DrawnGroundMaps& g, float x, float z) noexcept {
+    std::array<float, 3> out{1.0f, 1.0f, 1.0f};
+    if (g.cw <= 0) {
+        return out;
+    }
+    const int xf = std::clamp(static_cast<int>(std::lround((x - g.origin) / g.spacing)), 0, g.cw - 1);
+    const int zf = std::clamp(static_cast<int>(std::lround((z - g.origin) / g.spacing)), 0, g.cw - 1);
+    const std::size_t k = 4 * (static_cast<std::size_t>(zf) * static_cast<std::size_t>(g.cw) + static_cast<std::size_t>(xf));
+    for (std::size_t c = 0; c < 3; ++c) {
+        const float s = static_cast<float>(g.colour[k + c]) / 255.0f;
+        out[c] = s <= 0.04045f ? s / 12.92f : std::pow((s + 0.055f) / 1.055f, 2.4f);
+    }
+    return out;
+}
+
+bool boulder_drawn_tone(const Boulder& b, const DrawnGroundMaps& g, const std::array<std::array<float, 3>, 17>& tints,
+                        std::array<float, 3>& out) noexcept {
+    const std::array<float, 4> w = drawn_rock_weights(g, b.x, b.z, std::max(1.5f, b.d));
+    const float rock = w[0] + w[1] + w[2];
+    if (w[3] <= 0.0f || 2.0f * rock < w[3]) {
+        return false;
+    }
+    const std::array<float, 3> cm = drawn_colour_linear(g, b.x, b.z);
+    const float v = static_cast<float>(216 + static_cast<int>(b.tint) * 39 / 255) / 255.0f;
+    for (std::size_t c = 0; c < 3; ++c) {
+        const float t = (w[0] * tints[11][c] + w[1] * tints[15][c] + w[2] * tints[16][c]) / rock;
+        out[c] = t * cm[c] * v;
+    }
+    return true;
+}
+
+std::vector<float> boulder_buffer_toned(std::span<const Boulder> boulders, const std::array<std::array<float, 3>, 17>& tints,
+                                        const DrawnGroundMaps& g) {
+    std::vector<float> out = boulder_buffer_tinted(boulders, tints);
+    std::array<float, 3> t{};
+    for (std::size_t i = 0; i < boulders.size(); ++i) {
+        if (boulder_drawn_tone(boulders[i], g, tints, t)) {
+            out[16 * i + 12] = t[0];
+            out[16 * i + 13] = t[1];
+            out[16 * i + 14] = t[2];
+        }
     }
     return out;
 }

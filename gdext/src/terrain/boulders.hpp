@@ -95,4 +95,31 @@ struct Boulder {
 [[nodiscard]] std::vector<float> boulder_buffer_tinted(std::span<const Boulder> boulders,
                                                        const std::array<std::array<float, 3>, 17>& tints);
 
+// V3D-13 (after 13b round 3): the ground as Terrain3D draws it, copied after
+// the import (the control map's bits and the colour map, RGBA8 sRGB, both
+// v x v at `spacing` metres from `origin`). Shared, read-only once filled, by
+// placed rock (crags) and the near task's boulders.
+struct DrawnGroundMaps {
+    std::vector<std::uint32_t> control;
+    int cv = 0;
+    std::vector<std::uint8_t> colour;
+    int cw = 0;
+    float spacing = 8.0f;
+    float origin = 0.0f;
+};
+// The rock texture weights drawn around (x, z) at nine points r apart: ids 11
+// (and scree 17, tinted to the rock around it), 15 and 16 by the control's
+// base and overlay blend; w[3] is the total over every id (9 x 255).
+[[nodiscard]] std::array<float, 4> drawn_rock_weights(const DrawnGroundMaps& g, float x, float z, float r) noexcept;
+// The colour map at (x, z), linear (1, 1, 1 without a colour map).
+[[nodiscard]] std::array<float, 3> drawn_colour_linear(const DrawnGroundMaps& g, float x, float z) noexcept;
+// A boulder's tone from the drawn ground: on rock ground (rock ids at least
+// half of the drawn weight around it) the rock tints by the drawn ids times
+// the colour map, times the boulder's own brightness; nothing elsewhere.
+[[nodiscard]] bool boulder_drawn_tone(const Boulder& b, const DrawnGroundMaps& g, const std::array<std::array<float, 3>, 17>& tints,
+                                      std::array<float, 3>& out) noexcept;
+// boulder_buffer_tinted, with boulder_drawn_tone where it applies.
+[[nodiscard]] std::vector<float> boulder_buffer_toned(std::span<const Boulder> boulders, const std::array<std::array<float, 3>, 17>& tints,
+                                                      const DrawnGroundMaps& g);
+
 }  // namespace unmapped::terrain

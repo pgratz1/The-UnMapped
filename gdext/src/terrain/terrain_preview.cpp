@@ -1494,6 +1494,7 @@ void TerrainPreview::build_ground_assets() {
 }
 
 bool TerrainPreview::make_terrain() {
+    ground_maps_.reset();  // kept again after this import (keep_ground_maps)
     godot::ClassDBSingleton* classes = godot::ClassDBSingleton::get_singleton();
     godot::Object* object = classes->instantiate("Terrain3D");
     godot::Node3D* node = godot::Object::cast_to<godot::Node3D>(object);

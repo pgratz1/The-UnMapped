@@ -276,7 +276,6 @@ godot::Ref<godot::ArrayMesh> to_mesh(const terrain::CragMesh& m, const godot::Re
     return mesh;
 }
 
-float srgb_to_linear(float c) { return c <= 0.04045f ? c / 12.92f : std::pow((c + 0.055f) / 1.055f, 2.4f); }
 
 constexpr float STREAM_STEP_M = 24.0f;      // re-evaluate the wanted chunks after this much movement
 constexpr std::uint64_t FRAME_BUDGET_US = 1000;
@@ -370,12 +369,8 @@ struct CragScene {
     float far_end = terrain::CRAG_FAR_END_FLAT;
     bool shadows_lod1 = true;
     bool vr = false;
-    // The ground's colour map (RGBA8, sRGB) and its spacing, for the workers.
-    std::vector<std::uint8_t> colour;
-    int cw = 0;
-    std::vector<std::uint32_t> control;  // the fine control map (Terrain3D's bits), v x v
-    int cv = 0;
-    float csp = 8.0f;
+    // The ground as drawn (control and colour maps), shared with the near task's boulders.
+    std::shared_ptr<const terrain::DrawnGroundMaps> maps;
     std::array<std::array<godot::Ref<godot::ArrayMesh>, terrain::CRAG_LODS>, terrain::CRAG_PROTOS> meshes;
     std::array<std::array<std::size_t, terrain::CRAG_LODS>, terrain::CRAG_PROTOS> tris{};
     std::array<godot::Ref<godot::ShaderMaterial>, terrain::CRAG_LODS> materials;
@@ -462,46 +457,27 @@ void CragSceneDeleter::operator()(CragScene* s) const noexcept { delete s; }
 
 void CragScene::instance(const terrain::CragPiece& p, float* o) const {
     terrain::crag_instance(p, o);
-    if (cv > 0) {
+    if (!maps) {
+        return;
+    }
+    if (maps->cv > 0) {
         // The texture weights of the ground as Terrain3D draws it: the rock ids of the
         // control map's base and overlay (by the blend) at nine points around the piece.
         // Scree (the ground kinds' overlay, V3D-13 4.7) is tinted to the rock around it
         // and takes the colour map unscaled, so it counts as Rock030's grey: a piece on
         // a scree tongue is not given the generator's class (a rust block on grey scree).
-        const float rr = std::max(4.0f, 0.4f * p.size);
-        std::array<float, 3> w{};
-        for (const float oz : {-rr, 0.0f, rr}) {
-            for (const float ox : {-rr, 0.0f, rr}) {
-                const int xf = std::clamp(static_cast<int>(std::lround((p.fx + ox - set.origin) / csp)), 0, cv - 1);
-                const int zf = std::clamp(static_cast<int>(std::lround((p.fz + oz - set.origin) / csp)), 0, cv - 1);
-                const std::uint32_t c = control[static_cast<std::size_t>(zf) * static_cast<std::size_t>(cv) + static_cast<std::size_t>(xf)];
-                const std::uint32_t base = c >> 27, overlay = (c >> 22) & 0x1Fu, blend = (c >> 14) & 0xFFu;
-                const auto add = [&w](std::uint32_t id, float k) {
-                    if (id == 11 || id == terrain::SCREE_ID) {
-                        w[0] += k;
-                    } else if (id == 15) {
-                        w[1] += k;
-                    } else if (id == 16) {
-                        w[2] += k;
-                    }
-                };
-                add(base, static_cast<float>(255u - blend));
-                add(overlay, static_cast<float>(blend));
-            }
-        }
+        const std::array<float, 4> w = terrain::drawn_rock_weights(*maps, p.fx, p.fz, std::max(4.0f, 0.4f * p.size));
         const float sum = w[0] + w[1] + w[2];
         if (sum > 0.0f) {
             // Packed as crag_instance does: 256 w15 + w16, each 0 to 255.
             o[18] = 256.0f * std::round(255.0f * w[1] / sum) + std::round(255.0f * w[2] / sum);
         }
     }
-    if (cw > 0) {
+    if (maps->cw > 0) {
         // The ground's colour map where the piece stands (Terrain3D multiplies the albedo by it).
-        const int xf = std::clamp(static_cast<int>(std::lround((p.fx - set.origin) / csp)), 0, cw - 1);
-        const int zf = std::clamp(static_cast<int>(std::lround((p.fz - set.origin) / csp)), 0, cw - 1);
-        const std::size_t k = 4 * (static_cast<std::size_t>(zf) * static_cast<std::size_t>(cw) + static_cast<std::size_t>(xf));
+        const std::array<float, 3> cm = terrain::drawn_colour_linear(*maps, p.fx, p.fz);
         for (std::size_t c = 0; c < 3; ++c) {
-            o[12 + c] *= srgb_to_linear(static_cast<float>(colour[k + c]) / 255.0f);
+            o[12 + c] *= cm[c];
         }
     }
 }
@@ -647,7 +623,7 @@ void TerrainPreview::crags_open() {
             }
         }
     }
-    if (s.cw == 0) {
+    if (!s.maps) {
         crags_keep_maps();  // the check keeps the images: read them here
     }
     // The rock materials of 5.0b item 5 (game/assets/rock/): albedo with roughness in alpha, normals.
@@ -797,7 +773,7 @@ void TerrainPreview::crags_open() {
         char buf[300];
         std::snprintf(buf, sizeof buf,
                       "rock tone: colour map %d (%.0f m), control %d; mean instance colour %.3f; tints %.2f %.2f %.2f; rock materials %s in %.1f ms",
-                      s.cw, static_cast<double>(s.csp), s.cv, n > 0 ? sum / static_cast<double>(n) : 0.0, static_cast<double>(tints[0][0]),
+                      s.maps ? s.maps->cw : 0, static_cast<double>(s.maps ? s.maps->spacing : 0.0f), s.maps ? s.maps->cv : 0, n > 0 ? sum / static_cast<double>(n) : 0.0, static_cast<double>(tints[0][0]),
                       static_cast<double>(tints[1][0]), static_cast<double>(tints[2][0]), s.rock_ok ? "loaded" : "missing", s.rock_ms);
         godot::UtilityFunctions::print("TerrainPreview: ", buf);
     }
@@ -859,28 +835,40 @@ void TerrainPreview::crags_close() {
 }
 
 void TerrainPreview::crags_keep_maps() {
-    if (!crags_ || scene_.plan == nullptr || crags_->cw > 0) {
+    keep_ground_maps();
+    if (crags_) {
+        crags_->maps = ground_maps_;
+    }
+}
+
+void TerrainPreview::keep_ground_maps() {
+    if (ground_maps_ || scene_.plan == nullptr || !scene_.layout || (!crags_ && !boulders_on_)) {
         return;
     }
-    CragScene& s = *crags_;
+    auto g = std::make_shared<terrain::DrawnGroundMaps>();
+    g->origin = scene_.layout->origin;
     // The colour map as imported (the corrupted one where V3D-09 made it), at the fine spacing.
     const godot::Ref<godot::Image> colour = imported_colour_image();
     const int v = scene_.plan->v;
     if (colour.is_valid() && colour->get_format() == godot::Image::FORMAT_RGBA8 && colour->get_width() == v) {
         const godot::PackedByteArray data = colour->get_data();
         if (static_cast<std::size_t>(data.size()) >= static_cast<std::size_t>(v) * static_cast<std::size_t>(v) * 4u) {
-            s.colour.assign(data.ptr(), data.ptr() + data.size());
-            s.cw = v;
-            s.csp = static_cast<float>(scene_.plan->s);
+            g->colour.assign(data.ptr(), data.ptr() + data.size());
+            g->cw = v;
+            g->spacing = static_cast<float>(scene_.plan->s);
         }
     }
     if (control_image_.is_valid() && control_image_->get_format() == godot::Image::FORMAT_RF && control_image_->get_width() == v) {
         const godot::PackedByteArray data = control_image_->get_data();
         if (static_cast<std::size_t>(data.size()) >= static_cast<std::size_t>(v) * static_cast<std::size_t>(v) * 4u) {
-            s.control.resize(static_cast<std::size_t>(v) * static_cast<std::size_t>(v));
-            std::memcpy(s.control.data(), data.ptr(), s.control.size() * 4u);
-            s.cv = v;
+            g->control.resize(static_cast<std::size_t>(v) * static_cast<std::size_t>(v));
+            std::memcpy(g->control.data(), data.ptr(), g->control.size() * 4u);
+            g->cv = v;
+            g->spacing = static_cast<float>(scene_.plan->s);
         }
+    }
+    if (g->cw > 0 || g->cv > 0) {
+        ground_maps_ = std::move(g);
     }
 }
 
