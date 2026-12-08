@@ -54,8 +54,16 @@ inline constexpr float CRACK_FADE[2] = {12.0f, 35.0f};
 // major sets (across the strike, the bedding) with wide joints, drawn to
 // FISSURE_FAR_FADE; two minor sets (along the strike, a diagonal) with
 // narrow cracks, drawn to FISSURE_NEAR_FADE. Spacing in metres.
-inline constexpr float FISSURE_MAJOR_SPACING[2] = {15.0f, 12.0f};
-inline constexpr float FISSURE_MINOR_SPACING[2] = {4.5f, 5.5f};
+// r12 (round 3): denser; wide grooves with depth (see below).
+inline constexpr float FISSURE_MAJOR_SPACING[2] = {13.0f, 11.0f};
+inline constexpr float FISSURE_MINOR_SPACING[2] = {4.0f, 5.0f};
+// r12: half-width ranges (m), mixed per plane by a hash squared; the
+// groove's depth as a multiple of the half-width (major, minor); the
+// one-step parallax's fade (m from the camera).
+inline constexpr float FISSURE_MAJOR_HALF_WIDTH[2] = {0.10f, 0.40f};
+inline constexpr float FISSURE_MINOR_HALF_WIDTH[2] = {0.025f, 0.10f};
+inline constexpr float FISSURE_DEPTH[2] = {1.6f, 1.2f};
+inline constexpr float FISSURE_PARALLAX_FADE[2] = {20.0f, 40.0f};
 inline constexpr float FISSURE_NEAR_FADE[2] = {50.0f, 90.0f};
 inline constexpr float FISSURE_FAR_FADE[2] = {250.0f, 420.0f};
 // A set fades where the surface's rate across its (warped) planes falls

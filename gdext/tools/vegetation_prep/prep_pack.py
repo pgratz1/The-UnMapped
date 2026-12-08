@@ -314,7 +314,11 @@ def drop_small(ob, target):
     bm.free()
 
 
-def reduce(parts, target):
+def reduce(parts, target, twigs_first=0.0):
+    """twigs_first > 0 (V3D-13 part 2, a dead tree's LOD 1): before any collapse, the smallest loose
+    bark parts are dropped down to twigs_first times the bark's goal, so that collapsing works on the
+    stem and the main branches only. Collapsing thin twig tubes straight to a small budget (Quadra3D's
+    trees, 40,000 to 99,000 triangles to 1,500) merged them into large flat sheets."""
     b = tris(parts["bark"]) if "bark" in parts else 0
     l = tris(parts["leaf"]) if "leaf" in parts else 0
     if b + l <= target:
@@ -324,6 +328,8 @@ def reduce(parts, target):
             goal = target - min(l, int(target * 0.35))
         else:
             goal = max(int(b * 0.5) if l else 8, target - l)
+        if twigs_first > 0.0:
+            drop_small(parts["bark"], int(goal * twigs_first))
         decimate_to(parts["bark"], goal)
         drop_small(parts["bark"], goal)
         b = tris(parts["bark"])
@@ -472,20 +478,22 @@ def loose_parts(bm):
     return parts
 
 
-def derive_dead(l0, l1, d, name):
+def derive_dead(l0, l1, d, name, same_source=False):
     """V3D-09 (Paul, 2026-11-29: more dead-tree variety from the models we have): a dead tree made from a
     living one. The job gathers the bark only, so the foliage cards are gone; here a seeded share
     (`prune`) of the small loose bark parts (twigs and small branches: under `small` of the largest
     part's area) is dropped, and with `break_top` every face whose centre lies above that fraction of
     the tree's height is cut away (a broken crown). The same cut height (in metres) holds for both LODs;
-    each LOD prunes its own parts with a generator seeded from the variant's name and `seed`."""
+    each LOD prunes its own parts with a generator seeded from the variant's name and `seed`. With
+    same_source (LOD 1 made from LOD 0's source, V3D-13 part 2) both LODs take LOD 0's generator, so
+    LOD 1 keeps the branches LOD 0 keeps."""
     for parts in (l0, l1):
         parts.pop("leaf", None)
     assert "bark" in l0 and "bark" in l1, name + ": no bark to derive a dead tree from"
     H = max(v.co.z for v in l0["bark"].data.vertices)
     cut = d.get("break_top")
     for li, parts in enumerate((l0, l1)):
-        rng = random.Random("%s:%d:%d" % (name, d.get("seed", 1), li))
+        rng = random.Random("%s:%d:%d" % (name, d.get("seed", 1), 0 if same_source else li))
         o = parts["bark"]
         bm = bmesh.new()
         bm.from_mesh(o.data)
@@ -589,7 +597,7 @@ for var in JOB["variants"]:
         for o in parts.values():
             o.data.transform(Matrix.Translation(off))
     if "derive" in var:
-        derive_dead(l0, l1, var["derive"], name)
+        derive_dead(l0, l1, var["derive"], name, "lod1" not in var)
     if var.get("drop_below_ground", KIND == "dead"):
         for parts in (l0, l1):  # roots that hang below the ground are cut at z = -0.3 m
             for o in parts.values():
@@ -598,11 +606,18 @@ for var in JOB["variants"]:
                 bmesh.ops.delete(bm, geom=[f for f in bm.faces if max(v.co.z for v in f.verts) < -0.3], context="FACES")
                 bm.to_mesh(o.data)
                 bm.free()
+    # A derived dead tree whose LOD 1 comes from LOD 0's source drops its floating parts before the
+    # reduction: collapsing can part a stem from the trunk, which the check would then drop
+    # (V3D-13 part 2).
+    early = "derive" in var and "lod1" not in var
+    if early:
+        prune_floating(l1["bark"], name, 1)
     reduce(l0, BUDGET[0])
-    reduce(l1, var.get("lod1_tris", BUDGET[1]))
+    reduce(l1, var.get("lod1_tris", BUDGET[1]), var.get("lod1_twigs_first", 0.0))
     if "derive" in var:
         for li, parts in enumerate((l0, l1)):
-            prune_floating(parts["bark"], name, li)
+            if not (early and li == 1):
+                prune_floating(parts["bark"], name, li)
     lod0 = join(list(l0.values()), "lod0")
     lod1 = join(list(l1.values()), "lod1")
     lods = [lod0, lod1]

@@ -59,13 +59,19 @@ std::string rock_shader_functions(const RockShaderParams& p) {
     s += "const vec3 UNM_DG = " + v3(dg) + ";\n";
     s += "const vec3 UNM_DGU = " + v3(dgu) + ";\n";
     s += "const vec3 UNM_FOFF = vec3(" + fmt(ox * 13.0) + ", 0.0, " + fmt(oz * 11.0) + ");\n";
-    char cell[320];
+    char cell[640];
     std::snprintf(cell, sizeof cell,
                   "const vec4 UNM_FSPACING = vec4(%.2f, %.2f, %.2f, %.2f);\nconst vec2 UNM_FIS_ANG = vec2(%.2f, %.2f);\n"
-                  "const float UNM_NZ_INV = %.6f;\n",
+                  "const float UNM_NZ_INV = %.6f;\n"
+                  "const vec4 UNM_FHW = vec4(%.3f, %.3f, %.3f, %.3f);\nconst vec2 UNM_FDEPTH = vec2(%.2f, %.2f);\n"
+                  "const vec2 UNM_FPAR = vec2(%.1f, %.1f);\n",
                   static_cast<double>(FISSURE_MAJOR_SPACING[0]), static_cast<double>(FISSURE_MAJOR_SPACING[1]),
                   static_cast<double>(FISSURE_MINOR_SPACING[0]), static_cast<double>(FISSURE_MINOR_SPACING[1]),
-                  static_cast<double>(FISSURE_ANGLE_FADE[0]), static_cast<double>(FISSURE_ANGLE_FADE[1]), 1.0 / FISSURE_NOISE_CELLS);
+                  static_cast<double>(FISSURE_ANGLE_FADE[0]), static_cast<double>(FISSURE_ANGLE_FADE[1]), 1.0 / FISSURE_NOISE_CELLS,
+                  static_cast<double>(FISSURE_MAJOR_HALF_WIDTH[0]), static_cast<double>(FISSURE_MAJOR_HALF_WIDTH[1]),
+                  static_cast<double>(FISSURE_MINOR_HALF_WIDTH[0]), static_cast<double>(FISSURE_MINOR_HALF_WIDTH[1]),
+                  static_cast<double>(FISSURE_DEPTH[0]), static_cast<double>(FISSURE_DEPTH[1]),
+                  static_cast<double>(FISSURE_PARALLAX_FADE[0]), static_cast<double>(FISSURE_PARALLAX_FADE[1]));
     s += cell;
     s += "uniform sampler2D " + std::string(FISSURE_NOISE_PARAM) + " : filter_linear, repeat_enable;\n";
     s += R"(float unm_h21(vec2 c) {
@@ -130,17 +136,22 @@ float unm_hj(float j, float salt) {
 vec4 unm_nz(vec2 q) {
 	return textureLod(unm_fis_noise, q * UNM_NZ_INV, 0.0);
 }
-// One fissure set: planes of normal N (in-plane axes U, V) about sp metres
-// apart, warped along N by noise of the in-plane position at 40, 9, 2.2 and
-// 0.6 m (amplitudes amp, metres). The distance to the nearest plane is taken
-// along the surface (the warped planes' gradient projected on the drawn
-// normal n), and a set fades where that rate is small (no smear). The trace
-// steps sideways where `blk` changes (the block of another set), its width and
-// strength vary along it and it pinches out where a smooth noise is low (dens:
-// the share present). Accumulates the dark core, the groove, the worn lip and
-// the groove's height gradient, weighted by wgt; returns this set's block.
-float unm_fset(vec3 P, vec3 n, vec3 N, vec3 U, vec3 V, float sp, float hw0, vec4 amp, float dens, float blk, float salt,
-		float px, float wgt, inout float core, inout float groove, inout float lip, inout vec3 grad) {
+// One fissure set (r12): planes of normal N (in-plane axes U, V) about sp
+// metres apart, warped along N by noise of the in-plane position at 40, 9,
+// 2.2 and 0.6 m (amplitudes amp, metres). The distance to the nearest plane
+// is taken along the surface (the warped planes' gradient projected on the
+// drawn normal n), and a set fades where that rate is small (no smear). The
+// trace steps sideways where `blk` changes (the block of another set); its
+// half-width (hw: range, hash squared) varies along it and tapers with its
+// strength, which pinches out where a smooth noise is low (dens: the share
+// present; gentle: flat ground, shorter and narrower major pieces). The
+// groove is a trough of depth dep x the half-width with a floor and two
+// walls; the eye's ray (vw: towards the eye, par: the parallax's weight)
+// meets a wall or the floor in the cross-section. Accumulates the occlusion
+// (occ), the worn lip, the tone of the blocks (relief > 0: the major sets)
+// and the height gradient, weighted by wgt; returns this set's block.
+float unm_fset(vec3 P, vec3 n, vec3 N, vec3 U, vec3 V, float sp, vec2 hwr, float dep, vec4 amp, float dens, float blk, float salt,
+		float px, float wgt, vec3 vw, float par, float gentle, float relief, inout float occ, inout float lip, inout float tone, inout vec3 grad) {
 	vec2 q = vec2(dot(P, U), dot(P, V)) + vec2(salt * 37.0, salt * 11.0);
 	vec4 a = unm_nz(q * (1.0 / 40.0));
 	vec4 b = unm_nz(q * (1.0 / 9.0) + vec2(17.0, 5.0));
@@ -155,13 +166,17 @@ float unm_fset(vec3 P, vec3 n, vec3 N, vec3 U, vec3 V, float sp, float hw0, vec4
 	float t = (dot(P, N) + f) / sp;
 	float i = floor(t);
 	float best = 1e9;
+	float second = 1e9;
 	float bj = i;
 	for (int k = -1; k <= 1; k++) {
 		float j = i + float(k);
 		float dd = t - (j + 0.15 + 0.7 * unm_hj(j, salt));
 		if (abs(dd) < abs(best)) {
+			second = best;
 			best = dd;
 			bj = j;
+		} else if (abs(dd) < abs(second)) {
+			second = dd;
 		}
 	}
 	float block = best >= 0.0 ? bj : bj - 1.0;
@@ -169,26 +184,57 @@ float unm_fset(vec3 P, vec3 n, vec3 N, vec3 U, vec3 V, float sp, float hw0, vec4
 	vec3 Gs = G - n * dot(G, n);
 	float r2 = max(dot(Gs, Gs), 1e-6);
 	float ang = smoothstep(UNM_FIS_ANG.x, UNM_FIS_ANG.y, sqrt(r2 / dot(G, G)));
-	float pa = sp > 8.0 ? a.w : b.w;
+	float pa = sp > 8.0 ? mix(a.w, b.w, gentle) : b.w;
 	float str = smoothstep(0.95 - dens, 1.15 - dens, pa + 0.3 * (unm_hj(bj, salt + 5.0) - 0.5));
+	float rs = inversesqrt(r2);
+	vec3 ua = Gs * rs;
+	// Block relief: the blocks either side of a major plane differ in tone
+	// and tilt; none midway between two planes, none where the crack is gone.
+	if (relief > 0.0) {
+		float wb = smoothstep(0.0, 0.35, abs(second) - abs(best)) * ang * wgt * smoothstep(0.0, 0.4, str) * relief;
+		vec3 hb = unm_h3(vec3(block, salt + 9.0, blk));
+		tone *= 1.0 + wb * 0.16 * (hb.x - 0.5);
+		grad += (wb * 0.11) * ((hb.y - 0.5) * U + (hb.z - 0.5) * V);
+	}
 	float on = ang * str * wgt;
 	if (on > 0.0) {
 		vec3 h = unm_h3(vec3(bj, blk, salt));
-		float rs = inversesqrt(r2);
 		float ds = (best + 0.16 * (h.x - 0.5)) * sp * rs;
-		float hw = hw0 * (0.4 + 1.2 * h.y * h.y) * (0.6 + 0.8 * c.w) * str;
-		float gw = 1.3 * hw + 0.03;
-		float we = max(gw, px);
-		float k = gw / we;
-		float x = clamp(abs(ds) / we, 0.0, 1.0);
-		float ec = max(px, 0.2 * hw);
-		float s = on * mix(0.6, 1.0, smoothstep(0.02, 0.1, hw));
-		core = max(core, (1.0 - smoothstep(hw - ec, hw + ec, abs(ds))) * min(hw / px, 1.0) * smoothstep(0.03, 0.12, hw) * s);
-		groove = max(groove, (1.0 - x) * (1.0 - x) * k * s);
-		float side = h.z > 0.5 ? 1.0 : -1.0;
-		float xl = clamp((abs(ds) - gw) / max(0.6 * gw + 0.05, px), 0.0, 1.0);
-		lip = max(lip, step(0.0, ds * side) * step(gw, abs(ds)) * (1.0 - xl) * s);
-		grad += Gs * (rs * sign(ds) * 0.9 * (1.0 - x) * k * s);
+		float hw = mix(hwr.x, hwr.y, h.y) * (0.6 + 0.8 * c.w) * str * sqrt(str) * mix(1.0, 0.6, gentle * step(8.0, sp));
+		// Sub-pixel: one pixel wide at most, darkening by coverage.
+		float we = max(hw, 0.5 * px);
+		float cov = min(hw / we, 1.0);
+		float ein = 1.0 - smoothstep(we - 0.5 * px, we + 0.5 * px, abs(ds));
+		float res = smoothstep(1.0, 3.0, hw / px);
+		// The trough: chipped edges per side, a floor, the ray's visible depth.
+		float chip = 0.0;
+		if (par > 0.0 && res > 0.0) {
+			chip = unm_nz(q * (1.0 / 0.3) + vec2(ds > 0.0 ? 61.0 : 23.0, 7.0)).x;
+		}
+		float D = dep * hw;
+		float fw = 0.25 * hw;
+		float hp = hw * (1.0 + 0.3 * chip * (ds > 0.0 ? 1.0 : 0.0));
+		float hn = hw * (1.0 + 0.3 * chip * (ds > 0.0 ? 0.0 : 1.0));
+		float m = clamp(-dot(vw, ua) / max(dot(vw, n), 0.15), -2.5, 2.5) * par * smoothstep(2.0, 5.0, hw / px);
+		float kp = (hp - fw) / D;
+		float kn = (hn - fw) / D;
+		float zp = kp + m > 1e-4 ? (hp - ds) / (kp + m) : 1e9;
+		float zn = kn - m > 1e-4 ? (hn + ds) / (kn - m) : 1e9;
+		float zh = clamp(min(zp, zn), 0.0, D);
+		float zr = zh / max(D, 1e-5);
+		float slope = zh < D ? (zp < zn ? D / max(hp - fw, 1e-5) : -D / max(hn - fw, 1e-5)) : 0.0;
+		float inside = step(abs(ds), we);
+		// Occlusion by depth (wider: deeper, darker floors); sub-pixel: coverage.
+		float cdk = mix(0.45, 0.72, smoothstep(0.05, 0.3, hw));
+		float o = cdk * mix(0.5, 0.12 + 0.88 * zr * zr, res) * cov * ein * on;
+		occ = max(occ, o);
+		grad += ua * (slope * inside * res * on);
+		// The worn lip on both sides, rolling into the groove.
+		float lw = 0.5 * hw + 0.03;
+		float xl = clamp((abs(ds) - we) / max(lw, px), 0.0, 1.0);
+		float lv = (1.0 - inside) * (1.0 - xl) * smoothstep(0.5, 2.0, lw / px) * on;
+		lip = max(lip, lv);
+		grad += ua * (sign(ds) * 0.35 * lv);
 	}
 	return block;
 }
@@ -270,23 +316,29 @@ std::string rock_shader_pixel_code(bool fissures) {
 		float fis_w = smoothstep(0.25, 0.8, unm_rock) * (1.0 - smoothstep(unm_fis_far.x, unm_fis_far.y, unm_dist));
 		if (fis_w > 0.0 && unm_dist < unm_fis_end) {
 			vec3 uf_p = v_vertex + UNM_FOFF;
-			float uf_core = 0.0;
-			float uf_groove = 0.0;
+			// r12: the eye's direction (per view), the parallax's weight, flat ground.
+			vec3 uf_vw = normalize(mat3(INV_VIEW_MATRIX) * VIEW);
+			float uf_par = 1.0 - smoothstep(UNM_FPAR.x, UNM_FPAR.y, unm_dist);
+			float uf_gentle = smoothstep(0.906, 0.94, w_normal.y);
+			float uf_occ = 0.0;
 			float uf_lip = 0.0;
-			float uf_ba = unm_fset(uf_p, w_normal, UNM_ES, UNM_DH, UNM_UP, UNM_FSPACING.x, 0.10, vec4(4.0, 0.9, 0.25, 0.0), 0.7,
-				floor(dot(uf_p, UNM_EN) * (1.0 / 30.0)), 1.0, unm_px, fis_w, uf_core, uf_groove, uf_lip, fis_grad);
-			float uf_bb = unm_fset(uf_p, w_normal, UNM_EN, UNM_ES, UNM_ED, UNM_FSPACING.y, 0.09, vec4(4.0, 0.9, 0.25, 0.0), 0.65,
-				uf_ba, 2.0, unm_px, fis_w, uf_core, uf_groove, uf_lip, fis_grad);
+			float uf_tone = 1.0;
+			float uf_ba = unm_fset(uf_p, w_normal, UNM_ES, UNM_DH, UNM_UP, UNM_FSPACING.x, UNM_FHW.xy, UNM_FDEPTH.x, vec4(4.0, 0.9, 0.25, 0.0), 0.78,
+				floor(dot(uf_p, UNM_EN) * (1.0 / 30.0)), 1.0, unm_px, fis_w, uf_vw, uf_par, uf_gentle, 1.0, uf_occ, uf_lip, uf_tone, fis_grad);
+			float uf_bb = unm_fset(uf_p, w_normal, UNM_EN, UNM_ES, UNM_ED, UNM_FSPACING.y, UNM_FHW.xy, UNM_FDEPTH.x, vec4(4.0, 0.9, 0.25, 0.0), 0.72,
+				uf_ba, 2.0, unm_px, fis_w, uf_vw, uf_par, uf_gentle, 1.0, uf_occ, uf_lip, uf_tone, fis_grad);
 			if (unm_dist < unm_fis_near.y) {
 				float uf_wn = fis_w * (1.0 - smoothstep(unm_fis_near.x, unm_fis_near.y, unm_dist));
 				float uf_amp_w = unm_dist < 25.0 ? 0.05 : 0.0;
-				unm_fset(uf_p, w_normal, UNM_DH, UNM_ES, UNM_UP, UNM_FSPACING.z, 0.055, vec4(2.0, 0.6, 0.2, uf_amp_w), 0.8,
-					uf_ba, 3.0, unm_px, uf_wn, uf_core, uf_groove, uf_lip, fis_grad);
-				unm_fset(uf_p, w_normal, UNM_DG, UNM_DGU, UNM_UP, UNM_FSPACING.w, 0.05, vec4(2.0, 0.6, 0.2, uf_amp_w), 0.75,
-					uf_bb, 4.0, unm_px, uf_wn, uf_core, uf_groove, uf_lip, fis_grad);
+				unm_fset(uf_p, w_normal, UNM_DH, UNM_ES, UNM_UP, UNM_FSPACING.z, UNM_FHW.zw, UNM_FDEPTH.y, vec4(2.0, 0.6, 0.2, uf_amp_w), 0.88,
+					uf_ba, 3.0, unm_px, uf_wn, uf_vw, uf_par, uf_gentle, 0.0, uf_occ, uf_lip, uf_tone, fis_grad);
+				unm_fset(uf_p, w_normal, UNM_DG, UNM_DGU, UNM_UP, UNM_FSPACING.w, UNM_FHW.zw, UNM_FDEPTH.y, vec4(2.0, 0.6, 0.2, uf_amp_w), 0.84,
+					uf_bb, 4.0, unm_px, uf_wn, uf_vw, uf_par, uf_gentle, 0.0, uf_occ, uf_lip, uf_tone, fis_grad);
 			}
-			fis_mul = (1.0 - 0.5 * uf_groove) * (1.0 - 0.45 * uf_core) * (1.0 + 0.12 * uf_lip * (1.0 - uf_groove));
-			fis_ao = 1.0 - 0.45 * uf_groove;
+			fis_mul = uf_tone * (1.0 - uf_occ) * (1.0 + 0.25 * uf_lip * (1.0 - uf_occ));
+			fis_ao = 1.0 - 0.6 * uf_occ;
+			float uf_gl = length(fis_grad);
+			fis_grad *= uf_gl > 3.0 ? 3.0 / uf_gl : 1.0;
 		}
 		float dark = clamp(0.55 * seam.x + 0.45 * joint.x + 0.35 * crack, 0.0, 0.8) * unm_rock;
 		mat.albedo_height.rgb *= (1.0 - dark) * fis_mul;
