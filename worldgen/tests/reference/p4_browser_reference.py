@@ -1416,7 +1416,7 @@ def main(argv):
         return 2
     global INPUTS, GENERATOR_VERSION
     if "--version" not in argv:   # FA-04 integration part 2: 0.39.0 by default (FA-03a: 0.38.0)
-        argv = list(argv) + ["--version", "0.39.0"]
+        argv = list(argv) + ["--version", "0.41.0"]   # FA-04a integration: 0.41.0 by default
     if "--version" in argv:   # 0.23.0: the committed P4-05 file (P5-02 rules, groups of 55 kinds, its inputs)
         i = argv.index("--version")
         v = argv[i + 1]
@@ -1469,6 +1469,10 @@ def main(argv):
             prr.use_version("0.35.0")
             use_groups("0.34.0")
             GENERATOR_VERSION = "0.35.0"
+        elif v == "0.41.0":   # FA-04a 8: no browser change (the new causes and roles in the generic detail), v21
+            prr.use_version("0.41.0")
+            use_groups("0.39.0")
+            GENERATOR_VERSION = "0.41.0"
         elif v == "0.39.0":   # FA-04 12.1, 14.3: 136 to 141 in `factions`, orders in the search, report v20
             prr.use_version("0.39.0")
             use_groups("0.39.0")
@@ -1486,7 +1490,7 @@ def main(argv):
             use_groups("0.36.0")
             GENERATOR_VERSION = "0.36.0"
         elif v not in ("0.27.0", "0.28.0"):
-            raise SystemExit("--version: 0.23.0 to 0.39.0")
+            raise SystemExit("--version: 0.23.0 to 0.41.0")
     cmd, rest = argv[0], argv[1:]
     if cmd == "dump":
         if rest[1] == "groups":

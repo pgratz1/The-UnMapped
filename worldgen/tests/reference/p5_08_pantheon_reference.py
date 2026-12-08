@@ -638,7 +638,8 @@ class Pantheon:
         for c in sorted(self.ended_seen):   # 6.2: dropped at the step after the ending event was read
             for k in [k for k in self.pairs if k[1] == c]:
                 del self.pairs[k]
-        self.ended_seen = set()
+        self.ended_seen = set(getattr(self, "drop_later", ()))   # FA-04a 4, lead ruling L-B1 (reading I-3)
+        self.drop_later = set()
         self.realm_ends = []
         self.read_log()
         self.endings()
@@ -1225,7 +1226,9 @@ class Pantheon:
 
     # --- FA-04a 4: the realm ends the log holds past the realm-end cursor, applied before a deed's suppression
     def apply_realm_ends(self):
-        """FA-04a 4 (amends P5-08 6.10): no draw; the ended realms' pairs are dropped at the next step (drop_next_)."""
+        """FA-04a 4 (amends P5-08 6.10): no draw. Lead ruling L-B1 (the engineer's reading I-3): the ended realms wait
+        in drop_later and join the drop set at the start of the pantheon's next pass, so their pairs drop at the pass
+        after it, as when read_log reads the ending (0.40.0's timing)."""
         w = self.w
         last = len(w.events)
         ends = []
@@ -1235,7 +1238,9 @@ class Pantheon:
             if key in ("civ_ended", "civ_conquered", "vassal_absorbed"):
                 c = _one(w, ev, "vassal" if key == "vassal_absorbed" else "civilization")
                 ends.append((c, e))
-                self.ended_seen.add(c)
+                if not hasattr(self, "drop_later"):
+                    self.drop_later = set()
+                self.drop_later.add(c)
         self.end_cursor = last + 1
         self.realm_ends = ends
         self.endings()

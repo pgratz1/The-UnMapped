@@ -230,7 +230,7 @@ std::string set_role(std::int64_t e, const std::string& role, std::int64_t id) {
     const Base& b = base();
     const std::int64_t kind = b.w.x.w.ev.at(e).kind;
     const std::int64_t seq = b.w.x.w.role_seq.at(kind).at(role);
-    return "UPDATE event_participant SET entity = " + d(id) + " WHERE event = " + d(e) + " AND role = " + d(seq) + ";";
+    return "UPDATE event_participant SET entity_id = " + d(id) + " WHERE event = " + d(e) + " AND role = " + d(seq) + ";";
 }
 
 // --- H30 ---------------------------------------------------------------------------------------------------------

@@ -23,6 +23,7 @@
 #include "../db_test_support.hpp"
 #include "../p3_01_history_support.hpp"
 #include "fa_04_checks.hpp"
+#include "fa_04a_api.hpp"
 #include "worldgen/history/data_checks.hpp"
 
 namespace {
@@ -388,15 +389,15 @@ TEST_CASE("FA-04 12.1, 12.2: the catalogue rows of kinds 136 to 141 in history.r
         REQUIRE(a != std::string::npos);
         const std::string line = report.substr(a, report.find('\n', a) - a);
         CHECK(line.find("salience = " + std::to_string(fa04api::salience().at(kid)) + ",") != std::string::npos);
-        for (const auto& [vk, n] : fa04api::structure().at(kid)) {
+        for (const auto& [vk, n] : fa04aapi::structure().at(kid)) {   // FA-04a integration: 0.41.0's rows
             CAPTURE(vk);
             CHECK(choice_words(line, vk) == n);
         }
-        for (const std::string& ph : fa04api::placeholders().at(kid)) {
+        for (const std::string& ph : fa04aapi::placeholders().at(kid)) {
             CAPTURE(ph);
             CHECK(line.find(ph) != std::string::npos);
         }
-        if (line.find(fa04api::templates().at(kid)) == std::string::npos &&
+        if (line.find(fa04aapi::templates().at(kid)) == std::string::npos &&
             line.find(fa04api::templates_spec().at(kid)) == std::string::npos) {
             MESSAGE("template words differ from 12.2 and from reading R-T4: " << line);
         }
@@ -407,7 +408,7 @@ TEST_CASE("FA-04 12.1, 11.1: a generated world's catalogue rows of 136 to 141 an
     FA04_REQUIRE_INTEGRATED();
     const std::string path = fa04api::generated(0, 512, fa04api::shipped(), "shipped");
     const fa04_check::World w = fa04_check::rows_of(path);
-    for (const fa04api::KindDef& k : fa04api::kind_defs()) {
+    for (const fa04api::KindDef& k : fa04aapi::kind_defs()) {   // FA-04a integration: 7.2's values and role
         CAPTURE(k.key);
         REQUIRE(w.x.w.kid.count(k.key) == 1U);
         CHECK(w.x.w.kid.at(k.key) == k.id);

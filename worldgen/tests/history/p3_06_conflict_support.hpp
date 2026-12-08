@@ -2052,6 +2052,7 @@ struct ConflictConfig {
                 orders->set_conflict(pair->sub.get());
                 orders->set_relations(relations.get());
                 orders->set_renaming(renaming.get());
+                pair->sub->set_orders(orders.get());   // FA-04a 1.8, as stages/history.cpp
                 artifacts = std::make_unique<worldgen::history::ArtifactsSubsystem>(*pair->peoples.sub, c);
                 pair->sub->set_artifacts(artifacts.get());
                 monsters->set_artifacts(artifacts.get());

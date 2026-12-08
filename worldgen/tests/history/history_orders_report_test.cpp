@@ -19,6 +19,7 @@
 #include "../history_report_checks.hpp"
 #include "../history_report_fixture.hpp"
 #include "fa_04_checks.hpp"
+#include "fa_04a_checks.hpp"
 #include "p3_04_engine_api.hpp"
 #include "worldgen/history/digest.hpp"
 
@@ -95,6 +96,7 @@ TEST_CASE("FA-04 13.2, 19.2 item 13: H29 passes both readers and the port's O1 t
     const fa04_check::World w = fa04_check::rows_of(h29());
     CHECK(fa04_check::reader_problems(w) == std::vector<std::string>{});
     CHECK(fa04_check::summary_pins(w).size() == 6U);   // r2: four 139 and the two 136 with fit 1 or 2 (the cap)
+    CHECK(fa04a_check::summary_pins(w).size() == 12U);  // FA-04a 3.2 at 0.41.0: four 139, then eight 136 (the cap 12)
     std::int64_t hunts = 0;
     for (const auto& [o, f] : w.orders) hunts += I(*f, 13) == fa04api::HUNT ? 1 : 0;
     CHECK(hunts == 1);   // r2: fa32, a hunt order keeping watch

@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <map>
 #include <string>
+#include <vector>
 
 #include "fa_01_api_impl.hpp"
 
@@ -26,12 +27,18 @@ inline std::string world_without_order_view(std::uint64_t seed, std::int64_t siz
     return path;
 }
 
-inline std::string hunt_seam_message(const wd::ContentSet&) {
+inline std::string hunt_seam_message(const wd::ContentSet& content) {
     // 5: the test-seam constructor OrdersSubsystem(PeoplesSubsystem&, OrdersTuning, std::vector<OrderCultureForms>)
-    // with founders.hunt = ["ruler"] must fail with "history: orders: orders founders hunt word ruler is unknown".
-    // Bind it here once the engineer names how a test builds an OrdersTuning (e.g. a tuning reader over a content
-    // set) and how the fatal surfaces (a thrown error's message): return that message.
-    return "not testable: the seam of 5 is not bound yet (integration item 3 of fa_04a_api.hpp)";
+    // with founders.hunt = ["ruler"] (fit code 0) fails at construction with the data check's message.
+    worldgen::history::PeoplesSubsystem peoples;
+    worldgen::history::OrdersTuning t = worldgen::history::orders_tuning_from(content);
+    t.founders[static_cast<std::size_t>(worldgen::history::HUNT_ORDER - 1)] = std::vector<std::int64_t>{0};
+    try {
+        worldgen::history::OrdersSubsystem o(peoples, t, worldgen::history::order_culture_forms_from(content));
+    } catch (const worldgen::FatalError& e) {
+        return e.what();
+    }
+    return "<no error>";
 }
 
 }  // namespace fa04aapi

@@ -17,12 +17,28 @@
 
 #include "fa_03_property_common.hpp"
 #include "fa_04_checks.hpp"
+#include "fa_04a_checks.hpp"
 
 namespace fa04_prop {
 
+// FA-04a integration: at generator 0.41.0 a world's stats are FA-04's with order_summary_pinned by FA-04a 3.2's rule,
+// then FA-04a 8 item 5's four (the golden file fa-04-orders.txt is recorded at 0.41.0, reading T-A14).
+inline std::vector<std::pair<std::string, std::string>> stats_041(const fa04_check::World& w) {
+    std::vector<std::pair<std::string, std::string>> out;
+    for (const auto& kv : fa04_check::stats(w)) {
+        if (kv.first == "order_summary_pinned") {
+            out.emplace_back(kv.first, std::to_string(fa04a_check::summary_pins(w).size()));
+        } else {
+            out.push_back(kv);
+        }
+    }
+    for (const auto& kv : fa04a_check::stats_041(w)) out.push_back(kv);
+    return out;
+}
+
 inline std::string stats_line(const fa04_check::World& w) {
     std::string s;
-    for (const auto& [k, v] : fa04_check::stats(w)) s += " " + k + "=" + v;
+    for (const auto& [k, v] : stats_041(w)) s += " " + k + "=" + v;
     return s;
 }
 // The paths of 19.2 a world shows: charges, fits, the record founding, fates, seat losses, fought, masters, chapters.
@@ -96,7 +112,7 @@ inline void golden_case(const std::string& name, const fa04_check::World& w) {
     }
     REQUIRE_MESSAGE(found, "golden/fa-04-orders.txt has no case " << name);
     REQUIRE_FALSE_MESSAGE(pending, "golden case " << name << " is PENDING");
-    const auto got = fa04_check::stats(w);
+    const auto got = stats_041(w);
     CHECK(got.size() == want.size());
     for (const auto& [k, v] : got) {
         CAPTURE(k);

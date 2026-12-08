@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <map>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -68,7 +69,7 @@ std::string meta_of(const fs::path& db, const std::string& key) {
 
 }  // namespace
 
-TEST_CASE("cli P1-07 10.2 T1, 11: geo-seed-42-512 and hist-span-2000-512 equal 0.39.0 but for meta") {
+TEST_CASE("cli P1-07 10.2 T1, 11: geo-seed-42-512 and hist-span-2000-512 equal 0.39.0 but for meta (and, since FA-04a, the history tables)") {
     const auto want = golden();
     REQUIRE(want.size() == 2U);
     const std::vector<std::pair<std::string, std::vector<std::string>>> cases = {
@@ -88,10 +89,23 @@ TEST_CASE("cli P1-07 10.2 T1, 11: geo-seed-42-512 and hist-span-2000-512 equal 0
         CHECK(got.size() == w.size());   // 1 schema + 40 tables (meta left out) + 19 layers
         for (std::size_t i = 0; i < std::min(got.size(), w.size()); ++i) {
             CAPTURE(i);
+            // FA-04a integration (generator 0.41.0): the tables of the history stage (P3-04 onwards) change by design
+            // since FA-04a (orders in battle); the schema, every layer, the geography tables and the chronology's
+            // tables must still equal 0.39.0's (the file is never re-recorded from a later generator).
+            static const std::set<std::string> kept = {"age",    "biome",  "climate",      "culture",       "god",
+                                                       "pass",   "race",   "race_biome",   "region",        "region_biome",
+                                                       "region_border"};
+            if (starts_with(w[i], "table ")) {
+                const std::string t = w[i].substr(6, w[i].find(' ', 6) - 6);
+                if (kept.count(t) == 0U) {
+                    CHECK(starts_with(got[i], "table " + t + " "));
+                    continue;
+                }
+            }
             CHECK(got[i] == w[i]);
         }
         // meta (5): the two new values; content_hash and every other key as at 0.39.0.
-        CHECK(meta_of(db, "generator_version") == "0.40.0");
+        CHECK(meta_of(db, "generator_version") == "0.41.0");
         CHECK(meta_of(db, "schema_version") == "20");
         CHECK(meta_of(db, "content_hash") == shipped_content_hash());
     }

@@ -132,6 +132,9 @@ V17 = False  # FA-02 13 (format v17, generator 0.36.0, schema 17); V17 implies V
 V18 = False  # FA-03 13.1 (format v18, generator 0.37.0, schema 18); V18 implies V17 (use_version("0.37.0"))
 V19 = False  # FA-03a 4 (format v19, generator 0.38.0, schema 18); V19 implies V18 (use_version("0.38.0"))
 V20 = False  # FA-04 14.1 (format v20, generator 0.39.0, schema 19); V20 implies V19 (use_version("0.39.0"))
+V21 = False  # FA-04a 8 (format v21, generator 0.41.0, schema 20); V21 implies V20 (use_version("0.41.0"))
+DEFAULT_INPUTS_041 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "fa-04a", "int",
+                                  "report-inputs")   # 0.41.0 histories (FA-04a integration: build-inputs)
 DEFAULT_INPUTS_039 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "fa-04-int2",
                                   "report-inputs")   # 0.39.0 histories (FA-04 integration part 2: build-inputs)
 DEFAULT_INPUTS_038 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "fa-03a-int2",
@@ -292,7 +295,18 @@ assert (pcr.SUMMARY_MIN_SALIENCE, pcr.SUMMARY_AGE_FLOOR, pcr.SUMMARY_BUDGET) == 
 def use_version(v):
     """v2 at "0.21.0" (default), v1 at "0.20.0"; the conflict, peoples, engine, names and data references follow."""
     global GENERATOR_VERSION, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, DEFAULT_INPUTS, SUMMARY_STATS
-    global V16, V17, V18, V19, V20
+    global V16, V17, V18, V19, V20, V21
+    if v == "0.41.0":
+        # FA-04a: the 0.39.0 rules and text with FA-04a's (fa_04a_serve: the orders in battle, the pantheon's
+        # ordering fix, the 0.41.0 catalogue, fa_04_orders_reference.use_041's blocks, pins and stats) and v21 (8)
+        import fa_04a_serve as s4a
+        s4a._on()
+        use_version("0.39.0")
+        GENERATOR_VERSION = v
+        DEFAULT_INPUTS = DEFAULT_INPUTS_041
+        V21 = True
+        return
+    V21 = False
     if v == "0.39.0":
         # FA-04: the 0.38.0 rules and text with FA-04's (fa_04_serve.use_039: kinds 136 to 141 and the orders
         # subsystem on every history run) and v20 (14.1)
@@ -416,7 +430,7 @@ STAMP_040 = True
 
 def stamp_version():
     """The generator version stamped into meta and printed: 0.40.0 over the 0.39.0 rules (L-M1)."""
-    return "0.40.0" if (V20 and STAMP_040) else GENERATOR_VERSION
+    return "0.41.0" if V21 else "0.40.0" if (V20 and STAMP_040) else GENERATOR_VERSION
 
 
 def stamp_schema():
@@ -425,7 +439,7 @@ def stamp_schema():
         "14" if V11 else "13" if V10 else "12" if V8 else "11" if V7 else "10" if V5 else "9" if V4 else "8" if V3 else "7"
 
 
-use_version("0.39.0")   # FA-04 integration part 2: 0.39.0 by default (FA-03a: 0.38.0)
+use_version("0.41.0")   # FA-04a integration: 0.41.0 by default (FA-04: 0.39.0)
 # use_version("0.35.0")   # FA-01a integration part 2: 0.35.0 by default
 # use_version("0.34.0")   # FA-01 integration part 3: 0.34.0 by default
 # use_version("0.33.0")   # P5-11b integration part 2: 0.33.0 by default (--version 0.32.0 serves the 0.32.0 text)
@@ -1782,7 +1796,7 @@ def report(w, level):
 def outside_lines(w, d, level):
     """The report's lines before [chronicle] and from [civilizations] on (12.9's O at level summary)."""
     t = w.t
-    o = ["# worldgen history v20" if V20 else "# worldgen history v19" if V19 else "# worldgen history v18" if V18 else "# worldgen history v17" if V17 else "# worldgen history v16" if V16 else "# worldgen history v15" if V15 else "# worldgen history v14" if V14 else "# worldgen history v13" if V13 else "# worldgen history v12" if V12 else "# worldgen history v11" if V11 else "# worldgen history v10" if V10 else "# worldgen history v9" if V9 else "# worldgen history v8" if V8 else "# worldgen history v7" if V7 else "# worldgen history v6" if V6 else "# worldgen history v5" if V5 else "# worldgen history v4" if V4 else "# worldgen history v3" if V3 else
+    o = ["# worldgen history v21" if V21 else "# worldgen history v20" if V20 else "# worldgen history v19" if V19 else "# worldgen history v18" if V18 else "# worldgen history v17" if V17 else "# worldgen history v16" if V16 else "# worldgen history v15" if V15 else "# worldgen history v14" if V14 else "# worldgen history v13" if V13 else "# worldgen history v12" if V12 else "# worldgen history v11" if V11 else "# worldgen history v10" if V10 else "# worldgen history v9" if V9 else "# worldgen history v8" if V8 else "# worldgen history v7" if V7 else "# worldgen history v6" if V6 else "# worldgen history v5" if V5 else "# worldgen history v4" if V4 else "# worldgen history v3" if V3 else
          "# worldgen history v2" if V2 else "# worldgen history v1", "level = %s" % level]
     m = w.meta
     o.append("[settings]")
@@ -3147,10 +3161,11 @@ FIXTURE_NAMES_V17 = FIXTURE_NAMES_V16 + ("h26-v17",)   # FA-02 17.2 item 12
 FIXTURE_NAMES_V18 = FIXTURE_NAMES_V17 + ("h27-v18",)   # FA-03 18.2 item 14
 FIXTURE_NAMES_V19 = FIXTURE_NAMES_V17 + ("h27-v19", "h28-v19")   # FA-03a 7.2 item 10 (h27-v18 for 0.37.0 only)
 FIXTURE_NAMES_V20 = FIXTURE_NAMES_V19 + ("h29-v20",)   # FA-04 19.2 item 13
+FIXTURE_NAMES_V21 = FIXTURE_NAMES_V20 + ("h30-v21",)   # FA-04a 14.2 item 13
 
 
 def fixture_names():
-    return FIXTURE_NAMES_V20 if V20 else FIXTURE_NAMES_V19 if V19 else FIXTURE_NAMES_V18 if V18 else FIXTURE_NAMES_V17 if V17 else FIXTURE_NAMES_V16 if V16 else FIXTURE_NAMES_V15 if V15 else FIXTURE_NAMES_V14 if V14 else FIXTURE_NAMES_V13 if V13 else FIXTURE_NAMES_V12 if V12 else FIXTURE_NAMES_V11 if V11 else FIXTURE_NAMES_V10 if V10 else FIXTURE_NAMES_V9 if V9 else FIXTURE_NAMES_V8 if V8 else FIXTURE_NAMES_V7 if V7 else FIXTURE_NAMES_V6 if V6 else FIXTURE_NAMES_V5 if V5 else FIXTURE_NAMES_V4 if V4 else FIXTURE_NAMES_V3 if V3 else FIXTURE_NAMES_V2 if V2 else FIXTURE_NAMES
+    return FIXTURE_NAMES_V21 if V21 else FIXTURE_NAMES_V20 if V20 else FIXTURE_NAMES_V19 if V19 else FIXTURE_NAMES_V18 if V18 else FIXTURE_NAMES_V17 if V17 else FIXTURE_NAMES_V16 if V16 else FIXTURE_NAMES_V15 if V15 else FIXTURE_NAMES_V14 if V14 else FIXTURE_NAMES_V13 if V13 else FIXTURE_NAMES_V12 if V12 else FIXTURE_NAMES_V11 if V11 else FIXTURE_NAMES_V10 if V10 else FIXTURE_NAMES_V9 if V9 else FIXTURE_NAMES_V8 if V8 else FIXTURE_NAMES_V7 if V7 else FIXTURE_NAMES_V6 if V6 else FIXTURE_NAMES_V5 if V5 else FIXTURE_NAMES_V4 if V4 else FIXTURE_NAMES_V3 if V3 else FIXTURE_NAMES_V2 if V2 else FIXTURE_NAMES
 NULLABLE = {"race": 10, "civilization": 8, "settlement": 12, "region_control": 2, "relation": 6}
 PK_LEN = {"biome": 1, "region": 1, "race": 1, "culture": 1, "god": 1, "age": 1, "phase": 1, "civilization": 1,
           "settlement": 1, "settlement_census": 2, "region_control": 2, "relation": 6}

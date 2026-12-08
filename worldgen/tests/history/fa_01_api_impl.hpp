@@ -54,6 +54,7 @@ struct Config {
     bool stop_after_artifacts = false;
     bool guilds = true;           // FA-03: GuildsSubsystem installed (as stages/history.cpp); off for FA-03's I0
     bool orders = true;           // FA-04: OrdersSubsystem installed (as stages/history.cpp); off for FA-04's I0
+    bool order_view = true;       // FA-04a 1.8: conflict.set_orders(&orders); off for 6 items 1 and 12
 };
 
 struct Stop {};
@@ -130,7 +131,7 @@ inline wh::HistoryResult stage(const wd::ContentSet& content, const wh::HistoryI
     orders.set_conflict(&conflict);
     orders.set_relations(&relations);
     orders.set_renaming(&renaming);
-    conflict.set_orders(&orders);  // FA-04a 1.8, as stages/history.cpp
+    conflict.set_orders(cfg.order_view ? &orders : nullptr);  // FA-04a 1.8, as stages/history.cpp
     wh::ArtifactsSubsystem artifacts(peoples, content);
     conflict.set_artifacts(&artifacts);
     monsters.set_artifacts(&artifacts);

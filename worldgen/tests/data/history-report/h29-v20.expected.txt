@@ -1,12 +1,12 @@
-# FA-04 19.2 item 13: lines the v20 report of H29 (h29-v20.toml) must contain, `<level> <line>`;
+# FA-04 19.2 item 13 (FA-04a integration: v21): lines the v21 report of H29 (h29-v20.toml) must contain, `<level> <line>`;
 # `sitehead <text>`: a [sites] line starts with it; `sentence <level> <text>`: a chronicle line contains
 # it; `pinned <id>`: an event the summary shows (12.2); `absent <level> <text>`: no line starts with it.
 # Written by worldgen/tests/reference/fa_04_h29_fixture.py from fa_04_orders_reference.py and
 # p3_report_reference.py's renderer on the fixture (never C++ output).
-full # worldgen history v20
+full # worldgen history v21
 full [orders]
 full orders: 9 (by rulers 7, heroes 1, champions 1; at the close of the age 1); at E serving 4, in exile 1, keeping watch 2, disbanded 2; seats lost 2; masters 0; chapters at E 1
-full   fa24 The Sworn Band of the Iron Gate (border): founded 9999 e2014 by f252 Grark (a ruler) for c3 The Slatch Horde; sworn to c3 The Slatch Horde; seat si101 The Iron Gate Den in s9 Gnaz-Kax Pit; serving c3 The Slatch Horde
+full   fa24 The Sworn Band of the Iron Gate (border): founded 9999 e2014 by f252 Grark (a ruler) for c3 The Slatch Horde; sworn to c3 The Slatch Horde; seat si101 The Iron Gate Den in s9 Gnaz-Kax Pit; serving c3 The Slatch Horde; fought 2
 full     si92 The Iron Gate Redoubt 9999-9999 (taken)
 full     si101 The Iron Gate Den 9999-E (open)
 full   fa25 The Sworn Band of the Cold Col (pass): founded 9999 e2015 by f247 Ugum'thugh (a hero) for c9 The Shuugh Horde; sworn to si93 The Cold Col Stockade; seat si93 The Cold Col Stockade; serving c9 The Shuugh Horde
@@ -31,10 +31,10 @@ full   orders: fa26 The Knights of Gnugnank (holy)
 full   orders: sworn to it: fa29 The Sworn of the Last Stand (in exile), fa32 The Sworn of the Black Arrow (keeping watch)
 full   orders: sworn to it: fa30 The Sworn Band of the Watchfire (keeping watch)
 full   orders: fa25 The Sworn Band of the Cold Col (pass), fa28 The Chief's Blades of the Kept Flame (relic)
-summary # worldgen history v20
+summary # worldgen history v21
 summary [orders]
 summary orders: 9 (by rulers 7, heroes 1, champions 1; at the close of the age 1); at E serving 4, in exile 1, keeping watch 2, disbanded 2; seats lost 2; masters 0; chapters at E 1
-summary   fa24 The Sworn Band of the Iron Gate (border): founded 9999 e2014 by f252 Grark (a ruler) for c3 The Slatch Horde; sworn to c3 The Slatch Horde; seat si101 The Iron Gate Den in s9 Gnaz-Kax Pit; serving c3 The Slatch Horde
+summary   fa24 The Sworn Band of the Iron Gate (border): founded 9999 e2014 by f252 Grark (a ruler) for c3 The Slatch Horde; sworn to c3 The Slatch Horde; seat si101 The Iron Gate Den in s9 Gnaz-Kax Pit; serving c3 The Slatch Horde; fought 2
 summary   fa25 The Sworn Band of the Cold Col (pass): founded 9999 e2015 by f247 Ugum'thugh (a hero) for c9 The Shuugh Horde; sworn to si93 The Cold Col Stockade; seat si93 The Cold Col Stockade; serving c9 The Shuugh Horde
 summary   fa26 The Knights of Gnugnank (holy): founded 9999 e2016 by f253 Cusdeas (a ruler) for c5 The Kingdom of Edod; sworn to g9 Gnugnank; seat si94 The Commandery of the Golden Bell in s21 Reamcarstead; serving c5 The Kingdom of Edod; chapters at E 1: c2 The Kark Horde
 summary   fa27 The Sworn Band of the Sealed Gate (horror): founded 9999 e2017 by f249 Beekruz (a ruler) for c2 The Kark Horde; sworn to si8 Thievo's Deep; seat si95 The Sealed Gate Redoubt in s2 Gnagdruz Hole; disbanded 9999 e2026
@@ -71,13 +71,23 @@ full order_masters = 0
 full order_chapters_opened = 1
 full order_chapters_at_end = 1
 full order_events = 18
-full order_summary_pinned = 6
+full order_summary_pinned = 12
+full orders_fought_at_seat = 1
+full orders_fought_decisive = 0
+full battles_citing_orders = 0
+full order_seats_lost_by_ruin = 0/0/0/0/0/0
 pinned 2027
 pinned 2028
 pinned 2029
 pinned 2030
+pinned 2014
 pinned 2015
-pinned 2022
+pinned 2016
+pinned 2017
+pinned 2018
+pinned 2019
+pinned 2020
+pinned 2021
 absent summary     si
 sentence full At the close of an age of wars, Grark of the Slatch Horde founded the Sworn Band of the Iron Gate, sworn to the realm against the Kingdom of Edod, with its seat at the Iron Gate Redoubt.
 sentence full Where its people had held the pass, Ugum'thugh of the Shuugh Horde founded the Sworn Band of the Cold Col, sworn to hold the pass, raising its hall at the Cold Col Stockade.

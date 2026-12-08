@@ -291,17 +291,28 @@ def main(_argv):
     import p3_report_reference as prr
     h26.prr_load = prr.load_fixture
     f3.use_038()
-    d, keyof = build()
+    # FA-04a integration: H29 keeps FA-04's catalogue rows (importing p3_report_reference serves 0.41.0, which
+    # switches fa_04_orders_reference to 0.41.0's rows), so the fixture's rows are those it had at 0.39.0.
+    saved = (f4.KINDS, f4.TEMPLATES)
+    f4.KINDS, f4.TEMPLATES = f4.KINDS_039, f4.TEMPLATES_039
+    try:
+        d, keyof = build()
+    finally:
+        f4.KINDS, f4.TEMPLATES = saved
     path = os.path.join(DIR, NAME + ".toml")
     write(d, path)
     with open(path, "rb") as f:
         assert tomllib.load(f) == d
+    # FA-04a integration: the fixture's rows keep FA-04's catalogue (written above, unchanged); the lines it must
+    # contain are those of the current report, v21 (fa_04_orders_reference.use_041: the `fought` part, 3.2's pins,
+    # the stats of 8 item 5).
+    f4.use_041()
     out, bad, w = expected(d, keyof)
     for b in bad:
         print("PROBLEM %s: %s" % (NAME, b))
     exp = os.path.join(DIR, NAME + ".expected.txt")
     with open(exp, "w", newline="\n") as f:
-        f.write("# FA-04 19.2 item 13: lines the v20 report of H29 (h29-v20.toml) must contain, `<level> <line>`;\n"
+        f.write("# FA-04 19.2 item 13 (FA-04a integration: v21): lines the v21 report of H29 (h29-v20.toml) must contain, `<level> <line>`;\n"
                 "# `sitehead <text>`: a [sites] line starts with it; `sentence <level> <text>`: a chronicle line contains\n"
                 "# it; `pinned <id>`: an event the summary shows (12.2); `absent <level> <text>`: no line starts with it.\n"
                 "# Written by worldgen/tests/reference/fa_04_h29_fixture.py from fa_04_orders_reference.py and\n"

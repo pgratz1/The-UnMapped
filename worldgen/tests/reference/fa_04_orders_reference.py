@@ -2873,7 +2873,10 @@ def order_cause_fits(w, b, x):
 
 
 def o7_ok(w, e):
-    """11 O7 (added): `war` as 3.1 from the 136's cause and `record`."""
+    """11 O7 (added): `war` as 3.1 from the 136's cause and `record`. Integration (as the C++ reading I-9): an event
+    without the value (an older catalogue) keeps FA-04's checks only."""
+    if w.val(e, "war") is None:
+        return True
     cs = w.cause_list(e)
     x = cs[0] if cs else 0
     return w.val(e, "war") == war_value(w.val(e, "charge"), w.val(e, "record"), w.key(x) if x else "",
@@ -2886,6 +2889,8 @@ def o8_ok(w, e, seen_side):
     FA-04's own test) and decisive 1 implies won 1."""
     b = (w.cause_list(e) or [0])[0]
     dec, at = w.val(e, "decisive"), w.val(e, "at_seat")
+    if dec is None:   # integration, reading I-9: an older catalogue keeps FA-04's checks only
+        return True
     key = (b, w.one(e, "civilization"))
     ok = (dec == 1 or at == 1) and (dec == 0 or w.val(e, "won") == 1) and key not in seen_side
     seen_side.add(key)
@@ -2894,14 +2899,18 @@ def o8_ok(w, e, seen_side):
 
 def o9_ok(w, e):
     """11 O9 (added): `ruin` is the settlement.ending of `former`'s settlement when `how` is 0, else 0."""
+    if w.val(e, "ruin") is None:   # integration, reading I-9: an older catalogue keeps FA-04's checks only
+        return True
     fo = w.one(e, "former")
     u = w.seats[fo][6] if fo in w.seats else 0
-    want = (w.stl[u][14] if u in w.stl else 0) if w.val(e, "how") == 0 and u else 0
+    want = (w.stl[u][14] if u in w.stl and len(w.stl[u]) > 14 else 0) if w.val(e, "how") == 0 and u else 0
     return w.val(e, "ruin") == want
 
 
 def o11_ok(w, e):
     """11 O11 (added): `former` is the previous master; `vacancy` agrees with the 140's cause kind (3.7)."""
+    if w.val(e, "vacancy") is None:   # integration, reading I-9: an older catalogue keeps FA-04's checks only
+        return True
     cs = w.cause_list(e)
     x = cs[0] if len(cs) == 1 else 0
     return w.one(e, "former") == previous_master(w, w.one(e, "order"), e) and x != 0 and \

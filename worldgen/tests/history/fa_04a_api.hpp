@@ -43,7 +43,7 @@
 #include "fa_04_api.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_FA04A_API 1
+#define UNMAPPED_FA04A_API 1
 
 namespace fa04aapi {
 
