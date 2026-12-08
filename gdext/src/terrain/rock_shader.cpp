@@ -1,5 +1,7 @@
 #include "terrain/rock_shader.hpp"
 
+#include "terrain/ground_relief.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -359,13 +361,17 @@ std::string rock_shader_pixel_code(bool fissures) {
 
 RockShaderPatch patch_rock_shader(std::string_view generated, const RockShaderParams& p) {
     RockShaderPatch out;
+    if (!p.rock && !p.relief) {
+        out.missing = "nothing to insert";
+        return out;
+    }
     for (const std::string_view anchor : {ROCK_SHADER_FN_ANCHOR, ROCK_SHADER_ANCHOR}) {
         if (count_of(generated, anchor) != 1) {
             out.missing = std::string(anchor);
             return out;
         }
     }
-    const bool sharp = p.kind_sharpness >= 0.0f;
+    const bool sharp = p.rock && p.kind_sharpness >= 0.0f;
     if (sharp) {
         for (const std::string_view anchor : {ROCK_SHARP_STRUCT_ANCHOR, ROCK_SHARP_MAT_ANCHOR, ROCK_SHARP_LINE_ANCHOR}) {
             if (count_of(generated, anchor) != 1) {
@@ -374,7 +380,7 @@ RockShaderPatch patch_rock_shader(std::string_view generated, const RockShaderPa
             }
         }
     }
-    if (count_of(generated, ROCK_SHADER_MARK) != 0) {
+    if (count_of(generated, ROCK_SHADER_MARK) != 0 || count_of(generated, GROUND_RELIEF_MARK) != 0) {
         out.missing = "already patched";
         return out;
     }
@@ -387,12 +393,24 @@ RockShaderPatch patch_rock_shader(std::string_view generated, const RockShaderPa
     // The pixel code goes at the start of the anchor's line.
     std::size_t line = generated.rfind('\n', px);
     line = line == std::string_view::npos ? px : line + 1;
-    out.code.reserve(generated.size() + 8192);
+    out.code.reserve(generated.size() + 16384);
     out.code.append(generated.substr(0, fn));
-    out.code += rock_shader_functions(p);
-    out.code += "\n";
+    if (p.rock) {
+        out.code += rock_shader_functions(p);
+        out.code += "\n";
+    }
+    if (p.relief) {
+        // r13 (4.9): the ground relief's functions and pixel code, after the rock's.
+        out.code += ground_relief_functions(p.seed);
+        out.code += "\n";
+    }
     out.code.append(generated.substr(fn, line - fn));
-    out.code += rock_shader_pixel_code(p.fissures);
+    if (p.rock) {
+        out.code += rock_shader_pixel_code(p.fissures);
+    }
+    if (p.relief) {
+        out.code += ground_relief_pixel_code();
+    }
     out.code.append(generated.substr(line));
     if (sharp) {
         // r7 (4.7): per pixel, the rock kinds' sharpness by their bilinear

@@ -619,6 +619,10 @@ public:
     [[nodiscard]] const std::string& rock_shading_status() const noexcept { return rock_shading_status_; }
     [[nodiscard]] bool rock_shading_wanted() const noexcept { return rock_shading_; }
     [[nodiscard]] bool rock_fissures_wanted() const noexcept { return rock_fissures_; }
+    // V3D-13 r13 4.9: --ground-relief, and whether the run draws it (real textures, not --look-v3d12 mountains).
+    [[nodiscard]] bool ground_relief_on() const noexcept { return ground_relief_ && !look_v3d12_mountains_ && scene_.real_textures; }
+    [[nodiscard]] bool rock_shader_rock_on() const noexcept { return rock_shading_ && rock_relief_ && !look_v3d12_mountains_ && scene_.real_textures; }
+    [[nodiscard]] const std::string& ground_relief_status() const noexcept { return ground_relief_status_; }
     [[nodiscard]] bool ground_kinds_wanted() const noexcept { return ground_kinds_; }
     // T139: FNV-1a 64 over the water's meshes (inland, ribbons, sheet, sea), stones and sea texture.
     [[nodiscard]] std::uint64_t water_bytes_hash() const;
@@ -979,6 +983,9 @@ private:
     bool rock_shading_ = true;
     bool rock_fissures_ = true;  // V3D-13 r11 4.8: --rock-fissures
     godot::Ref<godot::ImageTexture> fissure_noise_;
+    bool ground_relief_ = true;  // V3D-13 r13 4.9: --ground-relief
+    godot::Ref<godot::ImageTexture> ground_relief_tex_;
+    std::string ground_relief_status_ = "ground relief: off";
     bool ground_kinds_ = true;
     std::string rock_shading_status_ = "rock shading: off";
     std::array<std::uint64_t, terrain::GROUND_KIND_COUNT> kind_counts_{};

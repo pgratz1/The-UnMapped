@@ -22,6 +22,7 @@
 
 #include "terrain/detail.hpp"
 #include "terrain/rock_relief.hpp"
+#include "terrain/ground_relief.hpp"
 #include "terrain/rock_shader.hpp"
 #include "terrain/water.hpp"
 #include "terrain/terrain_check.hpp"
@@ -281,13 +282,16 @@ void run_rock_checks(TerrainPreview& preview, const TerrainCheckOptions& options
                 godot::String(terrain::rock_cover_status_text(scene.rock_cover).c_str()) + "'");
     c.check(field.relief.k == preview.relief_option().k && plan.rock == &rp, "T138 the field and plan carry the rock relief at the run's k");
 
-    // T145 (r5): the rock shader (4.8) as Terrain3D's shader override.
+    // T145 (r5): the rock shader (4.8) as Terrain3D's shader override; r13
+    // (4.9): the ground relief's insertion in the same override, also alone.
     if (preview.terrain_node() != nullptr) {
         const godot::Variant material = preview.terrain_node()->get("material");
         const godot::Object* m = material;
         const bool want = preview.rock_shading_wanted() && scene.real_textures;
+        const bool want_relief = preview.ground_relief_on();
         bool ok = m != nullptr;
         std::size_t marks = 0;
+        std::size_t relief_marks = 0;
         if (ok) {
             const bool on = static_cast<bool>(m->get("shader_override_enabled"));
             const godot::Ref<godot::Shader> sh = m->get("shader_override");
@@ -297,15 +301,24 @@ void run_rock_checks(TerrainPreview& preview, const TerrainCheckOptions& options
                 for (int64_t at = code.find(mark); at >= 0; at = code.find(mark, at + 1)) {
                     ++marks;
                 }
+                const godot::String rmark = godot::String(std::string(terrain::GROUND_RELIEF_MARK).c_str());
+                for (int64_t at = code.find(rmark); at >= 0; at = code.find(rmark, at + 1)) {
+                    ++relief_marks;
+                }
             }
             ok = want ? (on && marks == 2 &&
                          preview.rock_shading_status() ==
                              (preview.rock_fissures_wanted() ? terrain::ROCK_SHADING_ON_STATUS : terrain::ROCK_SHADING_NO_FISSURES_STATUS))
-                      : (!on && preview.rock_shading_status() == terrain::ROCK_SHADING_OFF_STATUS);
+                      : (marks == 0 && preview.rock_shading_status() == terrain::ROCK_SHADING_OFF_STATUS);
+            ok = ok && on == (want || want_relief) && relief_marks == (want_relief ? 2u : 0u) &&
+                 preview.ground_relief_status() == (want_relief ? terrain::GROUND_RELIEF_ON_STATUS : terrain::GROUND_RELIEF_OFF_STATUS);
         }
-        c.check(ok && status.find(godot::String(preview.rock_shading_status().c_str())) >= 0,
-                godot::String("T145 rock shading ") + (want ? "on: the override holds the insertion once" : "off: no override") + " (" +
-                    godot::String(preview.rock_shading_status().c_str()) + ", " + godot::String::num_int64(static_cast<int64_t>(marks)) +
+        c.check(ok && status.find(godot::String(preview.rock_shading_status().c_str())) >= 0 &&
+                    status.find(godot::String(preview.ground_relief_status().c_str())) >= 0,
+                godot::String("T145 rock shading ") + (want ? "on: the override holds the insertion once" : "off: no rock insertion") +
+                    ", ground relief " + (want_relief ? "on: its insertion once" : "off") + " (" +
+                    godot::String(preview.rock_shading_status().c_str()) + ", " + godot::String(preview.ground_relief_status().c_str()) + ", " +
+                    godot::String::num_int64(static_cast<int64_t>(marks)) + " + " + godot::String::num_int64(static_cast<int64_t>(relief_marks)) +
                     " marks)");
     }
 

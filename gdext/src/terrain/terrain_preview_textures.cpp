@@ -24,6 +24,7 @@
 
 #include "terrain/ground.hpp"
 #include "terrain/rock_relief.hpp"
+#include "terrain/ground_relief.hpp"
 #include "terrain/rock_shader.hpp"
 #include "terrain/terrain_preview.hpp"
 #include "terrain/texture_set.hpp"
@@ -350,7 +351,7 @@ void TerrainPreview::set_real_texture_assets(godot::Object* assets_object) {
         a->set("uv_scale", terrain::slot_uv_scale(terrain::TEXTURE_SLOTS[src]));
         a->set("detiling_rotation", ts.detile_rot);
         a->set("detiling_shift", ts.detile_shift);
-        a->set("normal_depth", 1.0f);
+        a->set("normal_depth", ground_relief_on() ? terrain::ground_normal_depth(id) : 1.0f);  // V3D-13 r13 4.9
         a->set("ao_strength", 0.5f);
         // V3D-13 r6 (4.7): rock_08 is too smooth for bare rock patches.
         a->set("roughness", ground_kinds_ && id == 15 ? terrain::PALE_ROUGHNESS_MOD : 0.0f);
@@ -376,13 +377,17 @@ void TerrainPreview::install_rock_shader() {
     // V3D-13 r5 4.8: Terrain3D's generated shader with one insertion, as its
     // shader override; re-made after every feature change.
     rock_shading_status_ = terrain::ROCK_SHADING_OFF_STATUS;
+    ground_relief_status_ = terrain::GROUND_RELIEF_OFF_STATUS;
     const godot::Variant material = terrain_ != nullptr ? terrain_->get("material") : godot::Variant();
     godot::Object* m = material;
     if (m == nullptr) {
         return;
     }
     m->set("shader_override_enabled", false);
-    if (!rock_shading_ || !rock_relief_ || look_v3d12_mountains_ || !scene_.real_textures) {
+    // r13 (4.9): the ground relief rides in the same override, also without the rock's insertion.
+    const bool rock = rock_shader_rock_on();
+    const bool relief = ground_relief_on();
+    if (!rock && !relief) {
         return;
     }
     godot::Ref<godot::Shader> shader;
@@ -392,6 +397,8 @@ void TerrainPreview::install_rock_shader() {
     const std::string generated = to_utf8(shader->get_code());
     terrain::RockShaderParams params;
     params.seed = scene_.seed;
+    params.rock = rock;
+    params.relief = relief;
     params.kind_sharpness = ground_kinds_ ? terrain::KIND_BLEND_SHARPNESS : -1.0f;  // V3D-13 r7 4.7
     params.fissures = rock_fissures_;  // V3D-13 r11 4.8
     params.dip_pm = terrain::strata_dip_pm(scene_.seed);
@@ -406,6 +413,24 @@ void TerrainPreview::install_rock_shader() {
         return;
     }
     shader->set_code(to_godot(patch.code));
+    if (relief) {
+        // r13 (4.9): the relief field (gradient, cavity, height), made once, mipmapped.
+        if (ground_relief_tex_.is_null()) {
+            const std::vector<std::uint8_t> texels = terrain::ground_relief_texels();
+            godot::PackedByteArray bytes;
+            bytes.resize(static_cast<int64_t>(texels.size()));
+            std::memcpy(bytes.ptrw(), texels.data(), texels.size());
+            const godot::Ref<godot::Image> image =
+                godot::Image::create_from_data(terrain::GROUND_RELIEF_SIZE, terrain::GROUND_RELIEF_SIZE, false, godot::Image::FORMAT_RGBA8, bytes);
+            image->generate_mipmaps();
+            ground_relief_tex_ = godot::ImageTexture::create_from_image(image);
+        }
+        m->call("set_shader_param", godot::StringName(terrain::GROUND_RELIEF_PARAM.data()), ground_relief_tex_);
+        ground_relief_status_ = terrain::GROUND_RELIEF_ON_STATUS;
+    }
+    if (!rock) {
+        return;
+    }
     if (rock_fissures_) {
         // r11: the fissures' noise texture (value, derivatives, a second value), made once.
         if (fissure_noise_.is_null()) {

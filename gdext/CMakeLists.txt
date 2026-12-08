@@ -26,6 +26,7 @@ add_library(unmapped_terrain_core STATIC
     src/terrain/detail.cpp
     src/terrain/rock_relief.cpp
     src/terrain/rock_shader.cpp
+    src/terrain/ground_relief.cpp
     src/terrain/crags.cpp
     src/terrain/boulders.cpp
     src/terrain/rock_footprint.cpp
@@ -300,6 +301,7 @@ if(UNMAPPED_BUILD_TESTS)
         tests/water_test.cpp
         tests/rock_relief_test.cpp
         tests/rock_kinds_test.cpp
+        tests/ground_relief_test.cpp
         tests/crags_test.cpp
         tests/frame_trace_test.cpp
     )

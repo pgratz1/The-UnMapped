@@ -250,6 +250,31 @@ Line widths are widened to at least one pixel (`fwidth`) and their strength scal
 
 Status: `rock shading: seams, joints, cracks, fissures` (r9; `rock shading: seams, joints, cracks` with `--rock-fissures off`, r11) or `rock shading: off` or `rock shading: off (anchor missing: <anchor>)`. `ground kinds: <rock> rock, <scree> scree, <lichen> lichen, <turf> turf vertices` (counts of vertices whose kind rule ran).
 
+### 4.9 Ground relief in the shader (r13: mid-scale normals, fine normal strength)
+
+Paul (2026-12-08): "are we using normal maps to sell the terrain roughness? ... that might make the flat part of the terrain work better." Each ground texture carries its own normal map (V3D-07 3.3, `pack_normal`), repeating every 1.5 to 20 m, and the mesh has a vertex every 4 m (fine band) or more; nothing carries relief between the two, so gentle ground reads as a smooth sheet with a fine grain. r13 adds a second insertion to the shader override of 4.8 and sets the textures' normal strength. It changes no geometry: the terrain mesh, the walking heights, the field, control and colour maps and the water's bytes are the same with it on and off (T139). Rendering only, floating point, never hashed.
+
+**Mid-scale relief.** One tileable field, a texture made in C++ at start-up (`ground_relief_texels`, `gdext/src/terrain/ground_relief.hpp`, `.cpp`; shader parameter `unm_gr_tex`, RGBA8, 512 × 512, 16 noise cells a side, trilinear with mipmaps, repeat). Its height h (in noise cells) is gradient noise at 1, 2 and 4 cycles a cell (amplitudes 1, 0.5, 0.25) plus a ridge term 0.6·(0.35 − √(n² + 0.01)) of a fourth noise at 0.75 cycles a cell (low ridges with rounded hollows between), each octave tileable over the 16 cells. The texture stores h's gradient (scaled so its root mean square length is 1; R and G, ±3) and a cavity c = h − h blurred over about 0.4 cell, scaled to unit deviation (B, ±2.5). The shader samples it twice in world space (x, z of the pixel; no view direction, so both eyes see the same ground):
+
+| Field | Feature wavelength (one cell) | Repeat | Turned | RMS slope at full strength |
+| --- | --- | --- | --- | --- |
+| A, bumps and hollows | `RELIEF_WAVELENGTH_M` 5.9 m | 94.4 m | 37° | `RELIEF_SLOPE` 0.32 |
+| B, swells and low ridges | 25.3 m | 404.8 m | −71° | 0.20 |
+
+The two wavelengths are not commensurate (ratio 4.29), each field has its own offset from the seed, and the turn between them keeps either grid from lining up. The gradient (A and B summed, each × its slope × the pixel's strength × its fade) is a gradient of height in metres over the horizontal plane; it is projected on the drawn normal and subtracted from the accumulated normal in the tangent frame, as the seams of 4.8 are, divided by the accumulated `normal_map_depth` so that item 2 below does not scale it. The cavity darkens hollows: occ = `RELIEF_OCC` (0.6 A, 0.4 B)·fade·strength·clamp(−c, 0, 1.5); albedo × (1 − 0.12·occ), ambient occlusion × (1 − 0.30·occ).
+
+- **Strength per ground texture** (`RELIEF_STRENGTH_PM`, per mille by texture id, bilinear over the pixel's four control words with their blend): strong on rock, scree and bare ground (9, 10, 11, 15, 16, 17: 1000; 7 and 8, the stony heath and moor textures: 650), medium on mud and forest floor (2, 3: 600; 4, 5: 550) and the dry steppe (6: 450), weak on grass (1: 350) and sand (14: 300), none on snow (12) and water (13). The unknown id 0: 500.
+- **Slope gate.** The field lies in the horizontal plane, so it fades on steep faces: × smoothstep(0.55, 0.80) of the drawn normal's y (full to 37°, none from 57°); steep rock has the fissures of 4.8.
+- **Distance.** Each field fades by the pixel's footprint (the larger screen derivative of the world position, metres): A from 1.2 to 2.4 m, B from 5 to 12 m, so a field fades at two to five pixels a wavelength and never aliases; the mipmaps average the gradient where it is still drawn. At 1.7 m eye height A carries to some 40 to 60 m along the ground and B to a few hundred metres; from 150 m above (footprint about 0.15 m) both are drawn in full below the camera.
+
+**Fine normal strength.** Terrain3D's per-texture `normal_depth` (r4: 1.0 for every slot) is set by slot (`ground_normal_depth`; at most 1.5, no plastic or wet look): 1.0 for Grass004 (1), coast_land_rocks_01 (7), coast_sand_rocks_02 (8), Snow006 (12) and the generated tiles (0, 13); 1.2 for mud_forest, brown_mud_03 and brown_mud_02 (3 to 5) and the rocks Rock030, rock_08, rock_face and rocks_ground_01 (11, 15 to 17); 1.25 for forest_leaves_03 (2); 1.3 for gray_rocks (9) and dry_ground_01 (10); 1.4 for grass_ground (6, steppe) and coast_sand_01 (14). Round 1 (r13, RMS slopes 0.16 and 0.10) was too faint to see at 30 m and 150 m; round 2 doubled them.
+
+**Option.** `--ground-relief on|off` (default on; refusal `--ground-relief <v>: on or off`): off draws neither the relief nor the new normal depths (every slot 1.0), for comparison. With `--look-v3d12 mountains` or the generated textures it is off. The relief needs no rock: when `--rock-shading off` (or `--rock-relief off`) the override holds the relief alone. Status: `ground relief: on` or `ground relief: off`. The insertion has its own mark (`// UNMAPPED V3D-13 ground relief`, twice: functions and pixel code); T145 counts both marks.
+
+**Tests.** U226 (`gdext/tests/ground_relief_test.cpp`): the strength table, the normal depths, the field texture (RMS gradient 1, tileable, gradient agrees with the stored height) and the insertion (twice marked, removable back to the generated text, no view term, alone without the rock's). The headless terrain check: with `--ground-relief off` the water's bytes and the field, control and colour hashes equal the run with it on (T139); with `--rock-shading off` T145 finds the relief alone in the override.
+
+**Cost.** At most +0.5 ms GPU in stereo on the mountain path and on a lowland walk over `--ground-relief off`, measured by alternating off and on runs (at least three each): two texture reads and some 40 operations a pixel.
+
 ## 5. B: placed rock (plain C++ `gdext/src/terrain/crags.hpp`, `.cpp`; scene `terrain_preview_crags.cpp`)
 
 ### 5.0 r5: coverage, not accents (the lead, after Paul's 13a session and the references)

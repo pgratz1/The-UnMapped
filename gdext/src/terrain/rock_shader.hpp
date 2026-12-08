@@ -30,6 +30,11 @@ struct RockShaderParams {
     float kind_sharpness = -1.0f;
     // r11 (4.8, fissures round 2): the fissure network on or off (--rock-fissures).
     bool fissures = true;
+    // r13 (4.9): the rock insertion (seams, joints, cracks, fissures and the
+    // kinds' sharpness) and the ground relief's insertion, each on or off;
+    // at least one must be on.
+    bool rock = true;
+    bool relief = false;
 };
 
 // Where the insertion goes: the helper functions before the first anchor,

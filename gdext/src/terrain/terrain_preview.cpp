@@ -1,3 +1,4 @@
+#include "terrain/ground_relief.hpp"
 #include "terrain/terrain_preview.hpp"
 
 #include <algorithm>
@@ -586,6 +587,13 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
                 rock_fissures_ = *on;
             } else {
                 refuse(to_godot(terrain::rock_fissures_refusal(v)));
+            }
+        } else if (arg == "--ground-relief" && has_one) {
+            const std::string v = to_utf8(args[++i]);
+            if (const std::optional<bool> on = terrain::parse_on_off(v)) {
+                ground_relief_ = *on;
+            } else {
+                refuse(to_godot(terrain::ground_relief_refusal(v)));
             }
         } else if (arg == "--ground-kinds" && has_one) {
             const std::string v = to_utf8(args[++i]);
@@ -1312,6 +1320,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
         status_lines_.push_back(terrain::ROCK_RELIEF_OFF_STATUS);
     }
     status_lines_.push_back(to_godot(rock_shading_status_));
+    status_lines_.push_back(to_godot(ground_relief_status_));  // V3D-13 r13 4.9
     crags_status(status_lines_);
     if (boulders_on_) {
         std::uint32_t qmax = 0;
