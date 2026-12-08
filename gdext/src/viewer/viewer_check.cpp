@@ -6180,12 +6180,14 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
                      "leaving the map shows the prompt again");
         // Units of a few catalogue layers, in display form.
         if (region_index >= 0) {
-            check.expect(worldgen::inspect::format_layer_value("elevation", 1234) == "123.4 m" &&
+            check.expect(worldgen::inspect::format_layer_value("elevation", 1234) == "49.36 m" &&
+                             worldgen::inspect::format_layer_value("water_depth", 25, 2) == "1.00 m deep" &&
+                             worldgen::inspect::format_layer_value("water_depth", 25, 3) == "2.5 m deep" &&
                              worldgen::inspect::format_layer_value("temperature", -15) == "-1.5 \u00B0C" &&
                              worldgen::inspect::format_layer_value("water", 2) == "lake" &&
                              worldgen::inspect::format_layer_value("flow_dir", 8) == "none (ocean)" &&
                              worldgen::inspect::format_layer_value("coast_dist", -48) == "48 m offshore",
-                         "display units of elevation, temperature, water, flow_dir, coast_dist");
+                         "display units of elevation, water_depth, temperature, water, flow_dir, coast_dist");
         }
     }
 
