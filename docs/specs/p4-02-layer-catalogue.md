@@ -258,6 +258,14 @@ Approved by the lead after the integration of implementation and tests, which al
 
 No change of behaviour. From generator 0.22.0 history may rename a region (`docs/specs/p5-12-renamed-regions.md`; table `region_name`). `region_name()` of 4.6 keeps its meaning: the geographic name, column `region.name`, which history never rewrites. The name in force at a year is `Timeline::region_name(region, year)` (`docs/specs/p4-01-timeline.md` r3 16); the viewer's hover text moves to it in the viewer engineer's branch after P5-12 merges.
 
+## Revision note r4 (2026-12-08, P1-07 Mountain height)
+
+From generator 0.40.0 (schema 20) a stored height above sea level is 4 cm, below it 10 cm (`docs/specs/p1-07-mountain-height.md` r2, 3 and 8). No world byte and no pixel changes; these texts do, overriding 4.2 to 4.4 for the two layers:
+
+1. 4.2: `elevation` unit `height units (4 cm above sea level, 10 cm below)`, description `Height of the ground above sea level; below 0 is ocean, above 0 is land, never 0. One unit is 4 cm on land and 10 cm at sea.`; `water_depth` unit `height units of standing water`, description `Depth of standing water below the sea or the lake level: one unit is 10 cm at sea and 4 cm in a lake; 0 on land and river cells.` `scale` 10 and `display_unit` `m` are unchanged.
+2. 4.3: `elevation` is `height_text(v) m`, plus ` (sea)` when v < 0 (`height_text`: v > 0 two decimals of 4 v cm, `1234` → `49.36 m`; v ≤ 0 one decimal of decimetres, `-125` → `-12.5 m (sea)`, `0` → `0.0 m`). New context form `format_layer_value(name, v, water)`: for `water_depth`, 0 → `0 m (no standing water)`, water 2 → two decimals of 4 v cm + ` m deep` (`25` → `1.00 m deep`), any other code `T(v) m deep` (`25` → `2.5 m deep`); every other layer as the two-argument form. The two-argument form gives `water_depth` ≠ 0 as `<v> units deep` (viewer text only). The viewer's cell hover (`describe_cell`) uses the context form.
+3. 4.4: the `hypsometric` land rows are labelled `height_text(t) m`: `0.0 m`, `20.00 m`, `80.00 m`, `200.00 m`, `400.00 m`, `600.00 m`, `800.00 m`, `1200.00 m`; colours, the ocean rows and the water row `ocean, 0 to 3000 m deep` unchanged.
+
 ## Appendix A. Proposals entry (added with this spec)
 
 - "The layer catalogue is code, not TOML data" (section 3).

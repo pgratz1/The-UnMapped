@@ -426,3 +426,7 @@ Proposals entry (B5 of P1-00):
 4. **Single-cell mouths.** Rivers reach the sea through one cell, with no estuaries or deltas; a river of 10 to 35 km² is a few metres wide, below the cell size.
 5. **The longest river can exceed the map side.** In worlds with interior basins the longest river winds far (1024 seed 13: 25.5 km and seed 1: 20.6 km on a 16.4 km map). Plausible; P1-00 13.1 sets no upper bound on `longest_river_m`.
 
+## 12. Amendment for P1-07 Mountain height (2026-12-08; generator 0.40.0, schema 20)
+
+`docs/specs/p1-07-mountain-height.md` r2. No step, value or byte of this stage changes. The `water_depth` layer (sections 3 and H6) is in height units (P1-07 3.1, 6.3): a lake depth (lake level − a positive bed) is in land units, 4 cm each, and an ocean depth (−`elevation`) in sea units, 10 cm each, so its unit follows from the cell's `water` code (2 lake, 3 ocean), not from the value. A water surface `elevation` + `water_depth` is 0 on the ocean and in land units elsewhere. Where the text above says decimetres of a lake level, depth or surface, read land units; the "one-decimetre band" of limitation 2 is 4 cm true. Text that shows a depth uses `inspect::format_layer_value("water_depth", v, water)` or `worldgen::water_depth_mm` (P1-07 3.2, 8.2).
+

@@ -4,6 +4,20 @@ This file holds the detail of every merged stage of The Unmapped, newest first. 
 
 Entries are headed by the generator version where the stage changed the world, or by the date and stage name where it did not. The text of each entry is the stage's record from the README's former Status and Timeline sections.
 
+## 0.40.0 (2026-12-08): P1-07 Mountain height
+
+- P1-07 merged on 2026-12-08 (generator 0.40.0, schema 20 with no DDL change, world report format v3, history report format v20 unchanged; spec `docs/specs/p1-07-mountain-height.md` r2, as built). Paul's decision of 2026-12-07 after headset sessions: mountains are 40% of their former height.
+- Done by a change of unit, not of stored values: one stored height unit above sea level is 4 cm (it was 1 dm); below sea level it stays 1 dm, so the sea floor and the shore are unchanged. Every layer, every table and the whole history are byte-identical to 0.39.0; only `meta` (the two versions) and the texts that print a height differ.
+- In true metres: peaks on a 1024 map reach about 570 to 1,030 m (at most 1,200 m), alpine ground starts near 400 m, the pass cut cap is 200 m, and temperature falls 16.25 °C per kilometre of height.
+- The stored `walk_area` keeps its cells (Paul's Q-P1-07-2): the runtime decides what the character can walk from the true slope.
+- New API: `HEIGHT_LAND_MM`, `HEIGHT_SEA_MM`, `height_mm` and `water_depth_mm` (`worldgen/stages/elevation.hpp`); `height_text` and a `format_layer_value` that knows water (`worldgen/inspect/layer_catalogue.hpp`). A reader of the `elevation` layer must convert through `height_mm`.
+- World report v3: the `[geography]` heights are true metres (`elevation_m`, `land_above_m` at 20, 200, 400, 600 and 800 m, `max_step_m`, `step_p999_m`, `pass_col_m`), `slope_over` is labelled with the true angles 15.6 and 21.8, and `slope_p50_above_200m` replaces `slope_p50_above_500m`.
+- Viewer: elevation hover text, the legend and the water depth text read in true metres; every headless check green.
+- Measured against 0.39.0 on seeds 0 to 99 at 1024 and the nineteen cross-compiler cases: every layer and table hash but `meta`, both history reports but the version line, and the territory images are identical; the highest point is exactly 0.4 times the old one in every world (566 to 1,034 m); a default world costs the same processor time (26.3 s against 26.0 s).
+- Goldens: the world hashes are re-recorded (the file hash carries the versions); golden files that hold a version line or a whole-report hash were re-recorded from their Python references with only the version constants changed, and no other golden line moved (lead ruling L-M1). A new identity golden (`p1-07-identity.txt`, recorded from 0.39.0) holds the layer and table hashes that must never move with this stage.
+- Open after it (audit advisories): the overflow guard of `true_tan4`, no range check in `height_mm`, and the viewer's raw `water_depth` text. For the 3D track: read heights through `height_mm` and set `--relief` back to 1 (spec section 14).
+- Reviews: `docs/reviews/p1-07-mountain-height-audit.md` (pass), `-validation.md` (pass), `p1-07-integration-notes.md`, `p1-07-tests-notes.md`.
+
 ## 0.39.0 (2026-12-07): FA-04 Knightly orders
 
 - FA-04 merged on 2026-12-07 (generator 0.39.0, schema 19 with no DDL change, history report format v20; spec `docs/specs/fa-04-knightly-orders.md` r3, as built). The fourth sub-stage of the factions stage.

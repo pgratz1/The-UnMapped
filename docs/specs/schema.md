@@ -2,9 +2,9 @@
 
 The contract between the generator and the game (design doc section 6; P0-02). This file holds the full current DDL, the required `meta` keys, the layer catalogue and the changelog. It is updated by every branch that changes the schema (P0-02 5.2) and by every spec that adds a layer.
 
-**Current schema version: 19** (from generator 0.39.0, the FA-04 merge: `faction.kind` 3 order (`subkind` its charge 1 to 6), `faction.status` 4 in exile and 5 keeping watch, `faction.ending` 3 disbanded; `site.kind` 9 order seat, `site.ending` 9 taken; relation kinds `sworn` and `serves`, `chapter` also of orders; event kinds 136 to 141; no DDL change; version 18 is generator 0.37.0 to 0.38.0, the FA-03 merge: table `guild_kind`; column `faction.subkind`; `faction.kind` 2 guild; `site.kind` 8 guild house; `figure.role` 9 founder; relation kind `chapter`; event kinds 132 to 135; 0.38.0 (FA-03a): 132 values occasion and band, 133 how 5, 134 role settlement; no DDL, schema 18; version 17 is generator 0.36.0, the FA-02 merge: relation kind `hidden_in`; `faith_of` also opened and closed by `faith_changed`; site kind 7 also opened by `cult_uncovered` (a refuge), ending 0 or 7; event kinds 129 to 131; no DDL change; version 16 is generator 0.34.0, the FA-01 merge; 0.35.0 (FA-01a): codes 124 motive 5, 125 motive 7; no DDL, schema 16; relation kind `vassal`, event kinds 121 to 128, values `rule` on 43 and `strength` on 92, no DDL change; version 15 is generator 0.31.0 to 0.33.0, the P5-11 merge: tables `artifact_kind`, `artifact`, `artifact_holding`, `figure.role` 8 smith, entity type 10 `artifact`; version 14 is generator 0.30.0, the P5-08 merge: `god` gains `domain`, `title`, `race`; table `faction`; version 13 is generator 0.29.0, the P5-07 merge: `monster_kind.wake` gains 3 `deep`, no DDL change; version 12 is generator 0.27.0 to 0.28.0, the P5-06 merge: tables `figure` and `book`, site kind 4 `tower`; version 11 is generator 0.26.0, the P5-04 merge: site kind 3 `mine`; version 10 is generator 0.24.0 to 0.25.0, the P5-03 merge: tables `race_relation`, `settlement_race` and columns `beast.bold_phrases`, `monster_kind.raid_phrases`; version 9 is generator 0.23.0, the P5-02 merge: tables `beast`, `monster_kind`, `beast_population`, `monster`, `site` and column `settlement.ending`; version 8 is generator 0.22.0, the P5-12 merge, table `region_name`; version 7 is generator 0.14.0 to 0.21.0, the engine merge onward; version 6 is generator 0.13.0; version 5 is generator 0.11.0 to 0.12.0, version 4 generator 0.9.0 to 0.10.0, version 3 was generator 0.8.0). `SCHEMA_VERSION` in `worldgen/include/worldgen/db/schema.hpp`; equal to `PRAGMA user_version` and `meta.schema_version`.
+**Current schema version: 20** (from generator 0.40.0, the P1-07 merge: the units of the layers `elevation` and `water_depth` and of the height columns change above sea level, one stored unit being 4 cm on land (`p1-07-mountain-height.md` 3, 6); no DDL change, no stored byte but `meta` changes; version 19 is generator 0.39.0, the FA-04 merge: `faction.kind` 3 order (`subkind` its charge 1 to 6), `faction.status` 4 in exile and 5 keeping watch, `faction.ending` 3 disbanded; `site.kind` 9 order seat, `site.ending` 9 taken; relation kinds `sworn` and `serves`, `chapter` also of orders; event kinds 136 to 141; no DDL change; version 18 is generator 0.37.0 to 0.38.0, the FA-03 merge: table `guild_kind`; column `faction.subkind`; `faction.kind` 2 guild; `site.kind` 8 guild house; `figure.role` 9 founder; relation kind `chapter`; event kinds 132 to 135; 0.38.0 (FA-03a): 132 values occasion and band, 133 how 5, 134 role settlement; no DDL, schema 18; version 17 is generator 0.36.0, the FA-02 merge: relation kind `hidden_in`; `faith_of` also opened and closed by `faith_changed`; site kind 7 also opened by `cult_uncovered` (a refuge), ending 0 or 7; event kinds 129 to 131; no DDL change; version 16 is generator 0.34.0, the FA-01 merge; 0.35.0 (FA-01a): codes 124 motive 5, 125 motive 7; no DDL, schema 16; relation kind `vassal`, event kinds 121 to 128, values `rule` on 43 and `strength` on 92, no DDL change; version 15 is generator 0.31.0 to 0.33.0, the P5-11 merge: tables `artifact_kind`, `artifact`, `artifact_holding`, `figure.role` 8 smith, entity type 10 `artifact`; version 14 is generator 0.30.0, the P5-08 merge: `god` gains `domain`, `title`, `race`; table `faction`; version 13 is generator 0.29.0, the P5-07 merge: `monster_kind.wake` gains 3 `deep`, no DDL change; version 12 is generator 0.27.0 to 0.28.0, the P5-06 merge: tables `figure` and `book`, site kind 4 `tower`; version 11 is generator 0.26.0, the P5-04 merge: site kind 3 `mine`; version 10 is generator 0.24.0 to 0.25.0, the P5-03 merge: tables `race_relation`, `settlement_race` and columns `beast.bold_phrases`, `monster_kind.raid_phrases`; version 9 is generator 0.23.0, the P5-02 merge: tables `beast`, `monster_kind`, `beast_population`, `monster`, `site` and column `settlement.ending`; version 8 is generator 0.22.0, the P5-12 merge, table `region_name`; version 7 is generator 0.14.0 to 0.21.0, the engine merge onward; version 6 is generator 0.13.0; version 5 is generator 0.11.0 to 0.12.0, version 4 generator 0.9.0 to 0.10.0, version 3 was generator 0.8.0). `SCHEMA_VERSION` in `worldgen/include/worldgen/db/schema.hpp`; equal to `PRAGMA user_version` and `meta.schema_version`.
 
-## 1. DDL at version 19 (unchanged since 18)
+## 1. DDL at version 20 (unchanged since 18)
 
 Executed in this order, each as one statement, byte for byte as written (P0-02 5.3, 5.4; `DDL_STATEMENTS` in `worldgen/include/worldgen/db/schema.hpp`):
 
@@ -58,6 +58,8 @@ Version 19 (`fa-04-knightly-orders.md` 13.1; codes only): `faction.kind` 3 is a 
 
 `pass` (version 2): one row per natural pass site, written by the elevation stage in `id` order; empty when no site was placed or the stage did not run. Columns and their meaning in `p1-01-elevation.md` section 9.1.
 
+Height columns (amended 2026-12-08, version 20, `p1-07-mountain-height.md` 6.2): a height column (`pass.saddle_dm`, `pass.col_dm`, `region.elev_mean_dm`, `region.elev_max_dm`, `region_border.low_dm`) holds height units (P1-07 3.1; land units, 4 cm, for every such column, whose values are ≥ 0 in a generated world; a negative value would be in sea units, 10 cm). The suffix `_dm` names the stored unit of schema 19 and earlier.
+
 `biome` (version 3): one row per loaded biome definition, written by the biome stage in ascending `id`: `id` = the biome `code`, `key` = the definition id, `name`, `colour` (0xRRGGBB), `water` (0 or 1); empty when the stage did not run (P1-04 3, B6). Twelve rows with the shipped data of generator 0.9.0 (codes 1 to 12; P1-00 6.6).
 
 `climate` (version 3; column `temp_offset_dc` from version 4): one row, `id` 1, `wind_toward` = the prevailing wind's D8 code (0 E, 1 SE, 2 S, 3 SW, 4 W, 5 NW, 6 N, 7 NE), the direction it blows toward, and `temp_offset_dc` = the world's temperature offset in tenths of a degree Celsius (−50..50; −20..20 with the shipped tuning), written by the climate stage; empty when the stage did not run (P1-03 3, C2b, C7).
@@ -93,7 +95,7 @@ SQLite adds the automatic indexes `sqlite_autoindex_layer_1` for `layer.name`, `
 
 File settings (P0-02 4): page size 4096, UTF-8, no auto-vacuum, `application_id` 0x554E4D50 (`UNMP`), `user_version` = schema version, written with `VACUUM INTO`. Layer blobs: format version 1, codec 0 (raw) or 1 (delta-varint) (P0-02 7).
 
-## 2. Required `meta` keys at version 12 (unchanged since 7)
+## 2. Required `meta` keys at version 20 (unchanged since 7)
 
 | Key | Value |
 | --- | --- |
@@ -110,7 +112,7 @@ File settings (P0-02 4): page size 4096, UTF-8, no auto-vacuum, `application_id`
 | `param.map_size` | 512, 1024 or 2048 |
 | `param.monster_pressure` | `low`, `normal` or `high` |
 | `param.races` | one or more race ids (P0-03 definition id grammar) in race order, joined by `,` with no spaces, none twice, e.g. `elf,goblin,dwarf,faerie,human,orc` |
-| `schema_version` | `7` |
+| `schema_version` | `20` (the current version, equal to `user_version`) |
 | `seed` | unsigned decimal |
 | `seed_phrase` | the scrubbed phrase, or empty |
 | `stages` | stage names in run order, comma separated (P1-00 section 3), e.g. `elevation,hydrology` |
@@ -121,9 +123,9 @@ The authoritative catalogue, with value ranges and special values, is P1-00 sect
 
 | Layer | Type | Units | Stage | Since |
 | --- | --- | --- | --- | --- |
-| `elevation` | `i16` | decimetres above sea level; < 0 ocean, > 0 land, never 0 | `elevation` | P1 (schema 1) |
+| `elevation` | `i16` | height units: 4 cm above sea level (relief decimetres), 10 cm below; < 0 ocean, > 0 land, never 0 (decimetres to schema 19) | `elevation` | P1 (schema 1); units schema 20 (P1-07) |
 | `water` | `u8` | 0 land, 1 river, 2 lake, 3 ocean | `hydrology` | P1 (schema 1) |
-| `water_depth` | `u16` | decimetres of standing water | `hydrology` | P1 (schema 1) |
+| `water_depth` | `u16` | depth of standing water in height units: 4 cm on lake cells (`water` 2), 10 cm on ocean cells (`water` 3); 0 on land and river cells (decimetres to schema 19) | `hydrology` | P1 (schema 1); units schema 20 (P1-07) |
 | `flow_dir` | `u8` | D8 code 0 to 7, 8 on ocean | `hydrology` | P1 (schema 1) |
 | `flow_accum` | `u32` | upstream cells including itself; 0 on ocean | `hydrology` | P1 (schema 1) |
 | `river` | `u8` | river class 1 to 15, 0 none | `hydrology` | P1 (schema 1) |
@@ -174,6 +176,7 @@ From generator 0.18.0 (P3-09, `docs/specs/p3-06-expansion-conflict.md` 20.9), ap
 | 17 | 2026-12-03 | 16 → 17 with generator 0.36.0 (FA-02): relation kind `hidden_in`; `faith_of` also opened and closed by `faith_changed`; site kind 7 also opened by `cult_uncovered` and then ending 0 or 7; event kinds 129 to 131; no DDL change; readers refuse 16. Proposals 'Schema 17: hidden worship (FA-02)' | FA-02 12 |
 | 18 | 2026-12-04 | 17 -> 18 with generator 0.37.0 (FA-03): table guild_kind; column faction.subkind; faction.kind 2 guild; site.kind 8 guild house; figure.role 9 founder; relation kind chapter; event kinds 132 to 135; readers refuse 17; the empty world grows to 55 pages, 225280 bytes (measured with the vendored SQLite 3.54.1). Proposals 'Schema 18: the six guilds (FA-03)' | FA-03 12 |
 | 19 | 2026-12-07 | 18 -> 19 with generator 0.39.0 (FA-04): faction.kind 3 order with subkind the charge 1 to 6; faction.status 4 in exile, 5 keeping watch; faction.ending 3 disbanded; site.kind 9 order seat; site.ending 9 taken; relation kinds sworn and serves; relation chapter admits orders; event kinds 136 to 141; no DDL change; the empty world stays 55 pages; readers refuse 18. Proposals 'Schema 19: knightly orders (FA-04)' | FA-04 13 |
+| 20 | 2026-12-08 | 19 -> 20 with generator 0.40.0 (P1-07): the units of the layers `elevation` and `water_depth` (lake cells) and of the height columns `pass.saddle_dm`, `pass.col_dm`, `region.elev_mean_dm`, `region.elev_max_dm`, `region_border.low_dm` become height units, 4 cm above sea level and 10 cm below (section 3, the note in section 1); stored values unchanged; no DDL change; the empty world stays 55 pages; readers refuse 19. Proposals 'Mountain height at 0.4 (P1-07)' | P1-07 3, 6 |
 | 14 | 2026-11-27 | 13 → 14 with generator 0.30.0 (P5-08): god gains domain, title, race; table faction (cults, kind 1); site.kind 5 shrine, 6 temple, 7 sanctum; site.ending 7 abandoned, 8 suppressed; figure.role 6 champion, 7 prophet; entity type 7 faction in use; event kinds 100 to 110; kinds 93 and 98 `telling` 0 to 8; readers refuse 13. Proposals 'Schema 14: the pantheon and cults (P5-08)' | P5-08 9, 22 |
 
 ## 6. Event catalogue

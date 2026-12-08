@@ -1,6 +1,6 @@
 # Sample world
 
-This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.39.0 (schema 19, history report format v20). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
+This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.40.0 (schema 20, world report format v3, history report format v20). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
 
 ## Generate, report, hash and render
 
@@ -9,11 +9,11 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.db
 
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-# worldgen report v2
+# worldgen report v3
 [meta]
 content_hash = d399006aa2c85a5754b0e20643c9ac5769b9c208a92bbd843934ebd85ca26d55
 format = the-unmapped-world
-generator_version = 0.39.0
+generator_version = 0.40.0
 history_end_year = 6000
 param.civs_per_race = auto
 param.divine_activity = normal
@@ -24,7 +24,7 @@ param.history_span = 6000
 param.map_size = 1024
 param.monster_pressure = normal
 param.races = elf,goblin,dwarf,faerie,human,orc
-schema_version = 19
+schema_version = 20
 seed = 15629206466951235176
 seed_phrase = the unmapped
 stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history
@@ -100,19 +100,19 @@ largest_landmass_share = 1.0000
 coastline_m = 60320
 coast_ratio = 1.6421
 land_solidity = 0.8933
-elevation_m = 0.1 4.3 41.8 64.2 114.9 538.2 941.0 1531.7 1980.3
+elevation_m = 0.04 1.72 16.72 25.68 45.96 215.28 376.40 612.68 792.12
 depth_m = 2.9 140.8 230.6
-land_above_m = 50:0.8351 500:0.2686 1000:0.0842 1500:0.0119 2000:0.0000
-max_step_m = 77.2
-step_p999_m = 60.8
-slope_over = 35:0.3103 45:0.2163
-slope_p50_above_500m = 1.1798
+land_above_m = 20:0.8351 200:0.2686 400:0.0842 600:0.0119 800:0.0000
+max_step_m = 30.88
+step_p999_m = 24.32
+slope_over = 15.6:0.3103 21.8:0.2163
+slope_p50_above_200m = 0.4719
 lowland_flat_share = 0.0162
 edge_parallel_run_m = 2288
 passes = 3
 natural_gaps = 0
 passes_capped = 1
-pass_col_m = 257.8 316.7 579.4
+pass_col_m = 103.12 126.68 231.76
 passes_walkable = 2
 lakes = 4
 lake_cells = 12438
@@ -343,7 +343,7 @@ regions_held_human = 3
 regions_held_orc = 1
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-ea4142646d7545b8f37b792527dabff266ed7cb63a830fe553e42dd77156d1f2
+9fa217e07b147833864d92187010506ea08a7b5227e6800e9ced32a7aea9cec8
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png
@@ -526,7 +526,7 @@ The summary of this world is 712 lines: the ages, a chronicle of the 246 most no
 
 ## About the hash and the maps
 
-That hash is the same on every supported compiler and platform, and with any number of threads. A seed phrase is scrubbed before use (lower-cased, with everything other than a to z and 0 to 9 treated as a space), so `"the-unmapped!"` and `"THE  UNMAPPED"` give this same world. The rendered map, about 16 km across with peaks near 2,000 m, three passes, four lakes and about 200 river sources:
+That hash is the same on every supported compiler and platform, and with any number of threads. A seed phrase is scrubbed before use (lower-cased, with everything other than a to z and 0 to 9 treated as a space), so `"the-unmapped!"` and `"THE  UNMAPPED"` give this same world. The rendered map, about 16 km across with peaks near 800 m, three passes, four lakes and about 200 river sources:
 
 The rainfall layer of the same world (`render --layer rainfall`): dark is wet. The prevailing wind decides which side of each range gets the rain:
 

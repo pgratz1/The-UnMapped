@@ -667,3 +667,7 @@ On the exploration branch (`p1/04b-biome-variety-explore`; `~/.cache/the-unmappe
 **Schema and catalogue impact:** table `climate` (one row, `wind_toward`), schema version 3, made by the biomes merge together with table `biome` (P1-04 3 and 12 list the whole change); no catalogue change. The `worldgen` kind gains the id `climate` (P1-00 6.1), which changes `content_hash` of every world (the 0.7.0 bump of the climate merge, P1-00 6.4). Three stream names are registered.
 
 **0.9.0 impact:** schema version 3 → 4: table `climate` gains `temp_offset_dc INTEGER NOT NULL` (section 3; P0-02 amendment 16; `docs/specs/schema.md`); `worldgen.climate` gains `temp_offset_max_c` (18 fields) and ships `coast_rain_mm` 40; one new stream name, `geo.climate.temp_offset`; `report` gains `temp_offset_c`. `wind_toward` and every input layer are unchanged; `temperature` changes by the offset, `rainfall` near coasts.
+
+## 13. Amendment for P1-07 Mountain height (2026-12-08; generator 0.40.0, schema 20)
+
+`docs/specs/p1-07-mountain-height.md` r2. No step, value or byte of this stage changes. The heights it reads are in height units (P1-07 3.1: 4 cm per unit above sea level), so in section 4: `lapse_c_per_km` 6.5 is per **relief** kilometre, 16.25 °C per true kilometre (its bound fx(0, 15) is unchanged, since the value is); `rain_oro_mm` 2500 is per unit of relief gradient, 6250 mm per unit of true gradient. The code constant `step_dm` 160 is a horizontal length and unchanged. Question 2's "alpine conditions above about 1,000 m" reads about 400 m true.
