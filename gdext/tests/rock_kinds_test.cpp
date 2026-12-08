@@ -431,7 +431,19 @@ TEST_CASE("U215 the rock shader patch on Terrain3D's main.glsl") {
     // r11: the fissure network, its plane sets, fades, frame and noise texture, once each.
     CHECK(count(patch.code, "float unm_fset(vec3 P, vec3 n, vec3 N, vec3 U, vec3 V,") == 1);
     CHECK(count(patch.code, "unm_fset(uf_p, w_normal,") == 4);
-    CHECK(count(patch.code, "const vec4 UNM_FSPACING = vec4(15.00, 12.00, 4.50, 5.50);") == 1);
+    CHECK(count(patch.code, "const vec4 UNM_FSPACING = vec4(13.00, 11.00, 4.00, 5.00);") == 1);
+    // r12 (round 3): widths, depth, the per-view eye direction of the parallax step, block relief on the major sets.
+    CHECK(count(patch.code, "const vec4 UNM_FHW = vec4(0.100, 0.400, 0.025, 0.100);") == 1);
+    CHECK(count(patch.code, "const vec2 UNM_FDEPTH = vec2(1.60, 1.20);") == 1);
+    CHECK(count(patch.code, "const vec2 UNM_FPAR = vec2(20.0, 40.0);") == 1);
+    CHECK(count(patch.code, "normalize(mat3(INV_VIEW_MATRIX) * VIEW)") == 1);
+    CHECK(count(patch.code, "uf_gentle, 1.0, uf_occ, uf_lip, uf_tone, fis_grad);") == 2);
+    CHECK(count(patch.code, "uf_gentle, 0.0, uf_occ, uf_lip, uf_tone, fis_grad);") == 2);
+    CHECK(FISSURE_MAJOR_HALF_WIDTH[0] >= 0.1f);
+    CHECK(FISSURE_MAJOR_HALF_WIDTH[1] <= 0.4f);
+    CHECK(FISSURE_MINOR_HALF_WIDTH[0] >= 0.025f);
+    CHECK(FISSURE_MINOR_HALF_WIDTH[1] <= 0.1f);
+    CHECK(FISSURE_PARALLAX_FADE[1] < FISSURE_NEAR_FADE[0]);
     CHECK(count(patch.code, "const vec2 UNM_FIS_ANG = vec2(0.60, 0.80);") == 1);
     CHECK(count(patch.code, "const vec3 UNM_DH = vec3(1.000000, 0.000000, 0.000000);") == 1);
     CHECK(count(patch.code, "const vec2 unm_fis_near = vec2(50.0, 90.0);") == 1);
