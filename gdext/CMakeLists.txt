@@ -25,6 +25,9 @@ add_library(unmapped_terrain_core STATIC
     src/terrain/markers3d.cpp
     src/terrain/detail.cpp
     src/terrain/boulders.cpp
+    src/terrain/rock_footprint.cpp
+    src/terrain/water.cpp
+    src/terrain/water_edges.cpp
     src/terrain/texture_set.cpp
     src/terrain/species.cpp
     src/terrain/cover.cpp
@@ -33,12 +36,21 @@ add_library(unmapped_terrain_core STATIC
     src/terrain/credits.cpp
     src/terrain/perf.cpp
     src/terrain/stereo_proxy.cpp
+    src/terrain/vr_move.cpp
+    src/props/prop_room_core.cpp
+    src/terrain/frame_trace.cpp
 )
 target_include_directories(unmapped_terrain_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(unmapped_terrain_core PUBLIC worldgen::worldgen PRIVATE unmapped::tomlplusplus)
 target_compile_features(unmapped_terrain_core PUBLIC cxx_std_20)
 set_target_properties(unmapped_terrain_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 unmapped_project_target(unmapped_terrain_core)
+
+# The frame trace's reader (no Godot): gdext-trace summary <file.trace>
+# prints the summary a VR run prints at exit (gdext/README.md, "The frame trace").
+add_executable(gdext-trace tools/trace/gdext_trace.cpp)
+target_link_libraries(gdext-trace PRIVATE unmapped_terrain_core)
+unmapped_project_target(gdext-trace)
 
 add_library(unmapped_gdext SHARED
     src/register_types.cpp
@@ -50,6 +62,8 @@ add_library(unmapped_gdext SHARED
     src/terrain/terrain_preview_markers.cpp
     src/terrain/terrain_check_markers.cpp
     src/terrain/terrain_check_detail.cpp
+    src/terrain/terrain_check_relief.cpp
+    src/terrain/terrain_check_water.cpp
     src/terrain/terrain_preview_textures.cpp
     src/terrain/terrain_check_textures.cpp
     src/terrain/terrain_preview_models.cpp
@@ -58,7 +72,15 @@ add_library(unmapped_gdext SHARED
     src/terrain/terrain_preview_cover.cpp
     src/terrain/terrain_preview_pick.cpp
     src/terrain/terrain_preview_perf.cpp
+    src/terrain/terrain_preview_vr.cpp
+    src/terrain/terrain_preview_trace.cpp
+    src/terrain/terrain_preview_water.cpp
+    src/terrain/terrain_preview_foot.cpp
     src/terrain/stereo_proxy_interface.cpp
+    src/terrain/vr_session.cpp
+    src/props/prop_room.cpp
+    src/props/prop_room_load.cpp
+    src/props/prop_room_check.cpp
     src/terrain/terrain_check_perf.cpp
     src/terrain/terrain_check_models.cpp
     src/terrain/terrain_check_species.cpp
@@ -212,8 +234,31 @@ if(UNMAPPED_BUILD_TESTS)
                     "-DPROJECT_DIR=${UNMAPPED_GODOT_PROJECT_DIR}"
                     "-DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/terrain-check"
                     "-DTERRAIN3D=${_unmapped_terrain3d_on}"
+                    "-DGDEXT_TRACE=$<TARGET_FILE:gdext-trace>"
                     -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/terrain_check.cmake")
             set_tests_properties(gdext-terrain-check PROPERTIES TIMEOUT 900 RESOURCE_LOCK godot-run-copy)
+            # V3D-11a 6.2: the prop room's check (its own scratch props, the
+            # stereo proxy, a scripted grab, hold, LOD cycle, release and reset).
+            add_test(NAME gdext-prop-room-check
+                COMMAND "${CMAKE_COMMAND}"
+                    "-DGODOT=${UNMAPPED_GODOT}"
+                    "-DPROJECT_DIR=${UNMAPPED_GODOT_PROJECT_DIR}"
+                    "-DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/prop-room-check"
+                    -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/prop_room_check.cmake")
+            set_tests_properties(gdext-prop-room-check PROPERTIES TIMEOUT 120 RESOURCE_LOCK godot-run-copy)
+            # V3D-11 T108: gdext/tools/vr_view.sh --dry-run on a fake setup
+            # (Linux only; it needs Terrain3D in the run copy; no Godot runs).
+            if(CMAKE_HOST_UNIX AND NOT CMAKE_HOST_APPLE AND _unmapped_terrain3d_on)
+                add_test(NAME gdext-vr-script-check
+                    COMMAND "${CMAKE_COMMAND}"
+                        "-DSCRIPT=${CMAKE_CURRENT_SOURCE_DIR}/tools/vr_view.sh"
+                        "-DBUILD_DIR=${CMAKE_BINARY_DIR}"
+                        "-DGODOT=${UNMAPPED_GODOT}"
+                        "-DSOURCE_DIR=${PROJECT_SOURCE_DIR}"
+                        "-DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/vr-script-check"
+                        -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/vr_view_check.cmake")
+                set_tests_properties(gdext-vr-script-check PROPERTIES TIMEOUT 120)
+            endif()
         endif()
     endif()
 endif()
@@ -235,6 +280,7 @@ if(UNMAPPED_BUILD_TESTS)
         tests/markers3d_test.cpp
         tests/detail_test.cpp
         tests/boulders_test.cpp
+        tests/rock_footprint_test.cpp
         tests/texture_set_test.cpp
         tests/cover_test.cpp
         tests/species_test.cpp
@@ -243,6 +289,10 @@ if(UNMAPPED_BUILD_TESTS)
         tests/corruption_test.cpp
         tests/credits_test.cpp
         tests/perf_test.cpp
+        tests/vr_move_test.cpp
+        tests/prop_room_test.cpp
+        tests/water_test.cpp
+        tests/frame_trace_test.cpp
     )
     target_link_libraries(gdext-terrain-tests PRIVATE unmapped_terrain_core worldgen::worldgen unmapped::doctest)
     # U70, U71 read game/assets/terrain/ (spec V3D-07 12.1); nothing is written there.

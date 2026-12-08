@@ -583,7 +583,7 @@ int64_t LayerMapView::marker_at(godot::Vector2 position) const {
         return d >= 0 ? d / g : -((-d + g - 1) / g);
     };
     // The topmost first: the towers (drawn last), then the artifacts, the
-    // guild houses, the shrines and temples, then the rest, each in reverse
+    // order seats, the guild houses, the shrines and temples, then the rest, each in reverse
     // list order (draw_layer).
     for (std::size_t k = static_cast<std::size_t>(DRAW_LAYERS) * markers_.size(); k-- > 0;) {
         const std::size_t i = k % markers_.size();

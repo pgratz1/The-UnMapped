@@ -46,6 +46,7 @@ struct MarkerOptions {
     bool temples = true;
     bool artifacts = true;  // P5-11 11.1
     bool guild_houses = true;  // FA-03 13.4: guild houses (kind 8)
+    bool order_seats = true;   // FA-04 14.4: order seats (kind 9)
 };
 
 struct SettlementMarker {
@@ -102,6 +103,10 @@ inline constexpr Rgb MARKER_ARTIFACT{70, 200, 220};
 // a banner on a pole, drawn at the free corner (+7, -7) of its settlement.
 inline constexpr std::uint8_t GLYPH_GUILD_HOUSE = 25;
 inline constexpr Rgb MARKER_GUILD_HOUSE{190, 120, 50};
+// FA-04 14.4: an order seat, a shield, drawn at the free corner (+7, +7) of
+// its town or on its own cell in the wild.
+inline constexpr std::uint8_t GLYPH_ORDER_SEAT = 26;
+inline constexpr Rgb MARKER_ORDER_SEAT{80, 110, 170};
 // P5-11 11.1 (part D reading): the glyph is drawn one glyph cell above its
 // cell when the place has a settlement, so that the settlement or ruin
 // glyph stays visible, else at its cell.

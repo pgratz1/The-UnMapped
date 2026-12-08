@@ -14,6 +14,7 @@
 #include "worldgen/history/vassalage.hpp"
 #include "worldgen/history/figures.hpp"
 #include "worldgen/history/guilds.hpp"
+#include "worldgen/history/orders.hpp"
 #include "worldgen/history/monsters.hpp"
 #include "worldgen/history/pantheon.hpp"
 #include "worldgen/history/renaming.hpp"
@@ -762,7 +763,9 @@ inline void check_invariants_06(const Tables& t, const eng::HistoryInputs& in, s
     for (const Row& c : t.civilization) {
         if (is_null(c[8])) continue;
         for (const Row& r : t.relation) {
-            // by entity type (P5-06: a figure's id may equal the civilization's)
+            // by entity type (P5-06: a figure's id may equal the civilization's). FA-04 13.1: an order's `sworn` row
+            // stays open at E after its realm fell (an order keeping watch or in exile is still sworn to it)
+            if (r[4].bytes == "sworn") continue;
             CHECK_FALSE((is_null(r[6]) && ((at(r, 0) == 3 && at(r, 1) == at(c, 0)) ||
                                            (at(r, 2) == 3 && at(r, 3) == at(c, 0)))));
         }
@@ -1981,6 +1984,9 @@ struct ConflictConfig {
     // FA-03 3.1, 3.2 (0.37.0): the guilds after the pantheon and before the artifacts, in the full configuration
     // only, as the history stage installs them
     std::unique_ptr<worldgen::history::GuildsSubsystem> guilds;
+    // FA-04 3.1, 3.4 (0.39.0): the knightly orders after the guilds and before the artifacts, in the full
+    // configuration only, as the history stage installs them
+    std::unique_ptr<worldgen::history::OrdersSubsystem> orders;
     bool default_interventions = true;
 
     // with_relations defaults to with_monsters: the full configuration of the history stage (0.24.0), or P5-02's
@@ -2036,6 +2042,13 @@ struct ConflictConfig {
                 guilds->set_alliances(alliances.get());
                 guilds->set_vassals(vassalage.get());
                 guilds->set_conflict(pair->sub.get());
+                orders = std::make_unique<worldgen::history::OrdersSubsystem>(*pair->peoples.sub, c);
+                orders->set_figures(figures.get());
+                orders->set_pantheon(pantheon.get());
+                orders->set_sites(monsters.get());
+                orders->set_conflict(pair->sub.get());
+                orders->set_relations(relations.get());
+                orders->set_renaming(renaming.get());
                 artifacts = std::make_unique<worldgen::history::ArtifactsSubsystem>(*pair->peoples.sub, c);
                 pair->sub->set_artifacts(artifacts.get());
                 monsters->set_artifacts(artifacts.get());
@@ -2048,6 +2061,7 @@ struct ConflictConfig {
                 artifacts->set_conflict(pair->sub.get());
                 artifacts->set_relations(relations.get());
                 artifacts->set_pantheon(pantheon.get());
+                orders->set_artifacts(artifacts.get());   // FA-04 3.4: the relic occasion
             }
         }
     }
@@ -2075,6 +2089,7 @@ struct ConflictConfig {
         if (figures) c.subsystems.push_back(figures.get());
         if (pantheon) c.subsystems.push_back(pantheon.get());
         if (guilds) c.subsystems.push_back(guilds.get());   // FA-03 3.1
+        if (orders) c.subsystems.push_back(orders.get());   // FA-04 3.1
         if (artifacts) c.subsystems.push_back(artifacts.get());   // P5-11 6.10 item 3
         for (const auto& s : after) c.subsystems.push_back(s.get());
         c.tension.push_back(pair->tension());

@@ -110,7 +110,7 @@ void check_stereo(TerrainPreview& preview, TerrainChecker& c) {
     const godot::Variant cam = godot::RenderingServer::get_singleton()->global_shader_parameter_get(CAMERA_GLOBAL);
     const godot::Vector3 published = cam.get_type() == godot::Variant::VECTOR3 ? static_cast<godot::Vector3>(cam) : preview.camera()->get_global_position();
     const bool centre_ok = (published - head.origin).length() < 1e-2f && ((l.origin + r.origin) * 0.5f - published).length() < 1e-3f;
-    c.check(present && iface->get_view_count() == 2 && size == godot::Vector2(2064.0f, 2208.0f) && eyes_ok && proj_ok && centre_ok,
+    c.check(present && iface->get_view_count() == 2 && size == godot::Vector2(static_cast<float>(terrain::STEREO_DEFAULT_WIDTH), static_cast<float>(terrain::STEREO_DEFAULT_HEIGHT)) && eyes_ok && proj_ok && centre_ok,
             godot::String("T102 stereo proxy route A: interface ") + (present ? "present" : "missing") + ", views " +
                 num(iface->get_view_count()) + ", target " + num(static_cast<std::uint64_t>(size.x)) + "x" +
                 num(static_cast<std::uint64_t>(size.y)) + ", eyes +-31.5 mm " + (eyes_ok ? "ok" : "wrong") + ", projections " +
@@ -214,13 +214,13 @@ void run_quality_key_check(TerrainPreview& preview, TerrainChecker& c) {
     const bool lm = light_matches(preview, vr, got);
     const bool values = pressed && preview.quality_in_force() == vr && lm && !preview.veg_shadow_cards();
     const bool tiers = preview.near_cells() != nullptr && preview.near_cells()->params().radius == 1536.0 &&
-                       preview.cover_radius() == 64.0 && preview.cover_inputs().density_pm == 500;
+                       preview.cover_radius() == static_cast<double>(vr.cover_radius) && preview.cover_inputs().density_pm == 500;
     std::uint64_t kept = 0;
     std::uint64_t full = 0;
     const bool subset = cover_subset(preview, kept, full);
     const bool status = preview.status_text().contains("quality: vr from the next open");
     c.check(values && tiers && subset && status && kept > 0 && kept < full,
-            "T101 key P: vr column in force (" + got + "), near radius 1536, cover 64 m at 500 per mille, cover " + num(kept) + " of " +
+            "T101 key P: vr column in force (" + got + "), near radius 1536, cover " + num(static_cast<std::uint64_t>(vr.cover_radius)) + " m at 500 per mille, cover " + num(kept) + " of " +
                 num(full) + " kept, a keyed subset; status 'quality: vr from the next open'");
     preview.cycle_quality();
     godot::String back;

@@ -2,12 +2,29 @@
 
 #include <array>
 
+#include <godot_cpp/classes/xr_server.hpp>
 #include <godot_cpp/variant/rect2i.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 
 #include "terrain/stereo_proxy.hpp"
 
 namespace unmapped {
+
+godot::Ref<StereoProxyInterface> make_stereo_proxy(int eye_w, int eye_h) {
+    godot::Ref<StereoProxyInterface> iface;
+    iface.instantiate();
+    iface->set_eye_size(eye_w, eye_h);
+    godot::XRServer* xr = godot::XRServer::get_singleton();
+    if (xr == nullptr) {
+        return {};
+    }
+    xr->add_interface(iface);
+    if (!iface->initialize()) {
+        xr->remove_interface(iface);
+        return {};
+    }
+    return iface;
+}
 
 godot::StringName StereoProxyInterface::_get_name() const { return NAME; }
 

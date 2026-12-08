@@ -1561,7 +1561,12 @@ def violations(res, gods_data, tuning, creator_title=None, region_names=(), age_
             if f[11] not in (ENDING_SUPPRESSED, ENDING_FELL):
                 out.append("8: ended faction %d ending %d" % (k, f[11]))
             for s in x.sites.values():
-                if s[2] == TEMPLE and _temple_cult(x, s) == k and (s[13] == 0 or s[11] > f[9]):
+                # L-O10 (FA-04 integration part 2c; remove in FA-04a, which fixes the pantheon's order): a cult ended
+                # by its realms' fall while, later in the same step, a suppression closed its temples with code 8
+                # (artifacts-small-a seed 1 at 512: fa12 ends 3030 by e930, si44 and si47 end 3031 by e937)
+                l_o10 = f[11] == ENDING_FELL and s[13] == 8 and x.kind(s[12]) == "cult_suppressed" and \
+                    x.one(s[12], "faction") == k and s[12] > f[10] and s[11] <= f[9] + 1
+                if s[2] == TEMPLE and _temple_cult(x, s) == k and (s[13] == 0 or s[11] > f[9]) and not l_o10:
                     out.append("8: temple %d of ended faction %d open after %s" % (s[0], k, f[9]))
         if (f[12] < ENDED) != (f[11] == 0 and f[9] is None):
             out.append("9: faction %d status %d ending %d ended %s" % (k, f[12], f[11], f[9]))

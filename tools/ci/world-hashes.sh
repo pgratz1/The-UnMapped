@@ -71,7 +71,7 @@ set -u
 # are given in run_generate below.
 P0_CASES='empty-phrase empty-seed-0 empty-seed-0-512 empty-seed-1 empty-seed-42 empty-seed-max pattern-seed-0 pattern-seed-42'
 GEO_CASES='geo-phrase-512 geo-seed-0-512 geo-seed-1-1024 geo-seed-42-512'
-HIST_CASES='fa-faith-corruption-1024 fa-guilds-renegade-1024 hist-dense-1024 hist-races-elf-orc-1024 hist-span-2000-512 p5-monsters-high-1024'
+HIST_CASES='fa-faith-corruption-1024 fa-guilds-renegade-1024 fa-orders-exile-1024 hist-dense-1024 hist-races-elf-orc-1024 hist-span-2000-512 p5-monsters-high-1024'
 CASES="$P0_CASES $GEO_CASES $HIST_CASES"
 
 # The cases whose world has a history (P3-07 18.6: every case except empty-*
@@ -132,6 +132,16 @@ run_generate() {
         # 0 to 199 at 0.38.0 (seed 6 holds neither a fit 4 founder nor a
         # return any more).
         fa-guilds-renegade-1024) "$cli" generate --out "$2" --data "$data_dir" --seed 12 --map-size 1024 ;;
+        # FA-04 audit A6: a default world whose orders hold the drawn foundings
+        # by a ruler (fit 0) and by a hero (fit 1), orders of charge border,
+        # holy, relic and hunt (two hunt orders), fought records (137), masters
+        # (140), chapters of a holy order (141), seats lost (138; a rebuild and
+        # a taking by another realm), an order bereft of its realm (139,
+        # outcome 0) and an order keeping watch at the end. Seed 60, the best
+        # of seeds 0 to 299 (10 of 12 items). Missing in all 300: the record
+        # founding (it exists only in a world with no other order), a wild
+        # seat and, with this seed, a 139 with outcome 1 and an order in exile.
+        fa-orders-exile-1024) "$cli" generate --out "$2" --data "$data_dir" --seed 60 --map-size 1024 ;;
         *) echo "world-hashes: internal error: unknown case $1" >&2; return 1 ;;
     esac
 }

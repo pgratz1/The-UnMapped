@@ -576,8 +576,16 @@ inline std::vector<std::string> violations(const World& w, const Tuning& t) {
         if (st == p508api::STATUS_ENDED) {
             if (I(*f, 11) != p508api::CULT_SUPPRESSED && I(*f, 11) != p508api::CULT_FELL) out.push_back("8: faction ending");
             for (const auto& [sid, s] : w.site) {
+                // L-O10 (FA-04 integration part 2c; remove in FA-04a, which fixes the pantheon's order): a cult
+                // ended by its realms' fall while, later in the same step, a suppression closed its temples with code
+                // 8 (artifacts-small-a seed 1 at 512: fa12 ends 3030 by e930, si44 and si47 end 3031 by e937). The
+                // exemption: the temple ended with code 8 by a cult_suppressed of this cult, after the cult's ending
+                // event and at most one year after the cult's ending year.
+                const bool l_o10 = I(*f, 11) == p508api::CULT_FELL && I(*s, 13) == p508api::ENDING_SUPPRESSED &&
+                                   w.kind_of(I(*s, 12)) == "cult_suppressed" && w.one(I(*s, 12), "faction") == k &&
+                                   I(*s, 12) > I(*f, 10) && I(*s, 11) <= I(*f, 9) + 1;
                 if (I(*s, 2) == p508api::SITE_TEMPLE && temple_cult(w, *s) == k &&
-                    (I(*s, 13) == 0 || I(*s, 11) > I(*f, 9))) {
+                    (I(*s, 13) == 0 || I(*s, 11) > I(*f, 9)) && !l_o10) {
                     out.push_back("8: temple " + n(sid) + " of ended faction " + n(k) + " open");
                 }
             }

@@ -847,8 +847,11 @@ struct World {
     }
     [[nodiscard]] std::vector<const Row*> chapters() const {
         std::vector<const Row*> out;
-        for (const Row* q : rel) {
-            if (S(*q, 4) == "chapter") out.push_back(q);
+        for (const Row* q : rel) {   // FA-04 13.2: the guilds' rows only (an order's chapter row is O5's)
+            if (S(*q, 4) != "chapter") continue;
+            const auto f = w.faction.find(I(*q, 1));
+            if (I(*q, 0) == FACTION && f != w.faction.end() && I(*f->second, 2) == 3) continue;
+            out.push_back(q);
         }
         return out;
     }
@@ -1037,7 +1040,7 @@ inline std::vector<std::string> reader_problems(const World& w, bool first = fal
                               " is not allowed");
             }
             seen_sub.insert(sub);
-        } else if (!(kind == 1 && sub == 0)) {
+        } else if (!(kind == 1 && sub == 0) && kind != 3) {   // FA-04 13.2: G3 amended, an order (kind 3) is O1's
             out.push_back(row_at("faction", k) + "faction fa" + d(k) + " kind " + d(kind) + " subkind " + d(sub) +
                           " is not allowed");
         }
@@ -1048,6 +1051,7 @@ inline std::vector<std::string> reader_problems(const World& w, bool first = fal
         const Row& q = *qp;
         const std::int64_t a = I(q, 1), b = I(q, 3), s = I(q, 7);
         const auto fa = w.w.faction.find(a);
+        if (I(q, 0) == FACTION && fa != w.w.faction.end() && I(*fa->second, 2) == 3) continue;   // FA-04 13.2: O5's
         const std::string sk = w.key(s);
         const bool ok = I(q, 0) == FACTION && fa != w.w.faction.end() && I(*fa->second, 2) == GUILD &&
                         I(q, 2) == SETTLEMENT &&

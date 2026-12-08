@@ -663,7 +663,8 @@ std::optional<std::string> deed_problem(const ArtifactTables& t, const Log& log)
             for (const std::int64_t x : log.causes(e.id)) {
                 const std::string_view xk = log.key(x);
                 if (xk == "artifact_corrupted" || xk == "artifact_cast_out" || xk == "vassal_submitted" ||
-                    xk == "vassal_rebelled" || xk == "vassal_freed" || xk == "vassal_absorbed") {
+                    xk == "vassal_rebelled" || xk == "vassal_freed" || xk == "vassal_absorbed" ||
+                    xk == "order_founded") {  // FA-04 lead ruling L-O7: an order's founding is such a deed
                     return at(e.id) + "figure_died cites a deed of its life";
                 }
             }

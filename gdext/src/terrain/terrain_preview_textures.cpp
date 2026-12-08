@@ -324,12 +324,22 @@ void TerrainPreview::set_real_texture_assets(godot::Object* assets_object) {
                 real_.clamped.push_back(id);
             }
         }
+        std::size_t src = k;
+        if (water_new_ && id == static_cast<int>(terrain::BED_ID)) {
+            // V3D-12 4.1: the bed under this stage's water takes the shore's
+            // sand (slot 14) at a neutral mean of BED_TEXTURE_MEAN; the colour map gives it the
+            // silt or gravel colour (V3D-02's generated water tile read near-white).
+            src = 14;
+            for (std::size_t ch = 0; ch < 3; ++ch) {
+                c[ch] = static_cast<float>(terrain::BED_TEXTURE_MEAN / std::max(real_.mean_lin[src][ch], 1e-4));
+            }
+        }
         a->set("name", godot::String("ground ") + godot::String::num_int64(id) +
-                           (ts.asset != nullptr ? godot::String(" ") + ts.asset : godot::String(" generated")));
-        a->set("albedo_texture", real_.albedo[k]);
-        a->set("normal_texture", real_.normal[k]);
+                           (ts.asset != nullptr ? godot::String(" ") + ts.asset : godot::String(src != k ? " bed" : " generated")));
+        a->set("albedo_texture", real_.albedo[src]);
+        a->set("normal_texture", real_.normal[src]);
         a->set("albedo_color", godot::Color(terrain::srgb_encode(c[0]), terrain::srgb_encode(c[1]), terrain::srgb_encode(c[2]), 1.0f));
-        a->set("uv_scale", 1.0f / ts.uv_m);
+        a->set("uv_scale", terrain::slot_uv_scale(terrain::TEXTURE_SLOTS[src]));
         a->set("detiling_rotation", ts.detile_rot);
         a->set("detiling_shift", ts.detile_shift);
         a->set("normal_depth", 1.0f);

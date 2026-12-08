@@ -76,8 +76,10 @@ namespace worldgen {
 // column faction.subkind and the relation kind chapter); 0.37.0 until
 // FA-03a (guild follow-ups: occasions, the record year, towns and returns on
 // a driving-out, the drive rate per million, streams 151 and 152, schema 18
-// unchanged); now 0.38.0.
-inline constexpr std::string_view GENERATOR_VERSION = "0.38.0";
+// unchanged); 0.38.0 until FA-04 (knightly orders, kinds 136 to 141,
+// streams 153 to 158, schema 19 with the codes of an order, its seats and
+// the relation kinds sworn and serves); now 0.39.0.
+inline constexpr std::string_view GENERATOR_VERSION = "0.39.0";
 
 // Returns GENERATOR_VERSION (P0-02 5.5). A world is only guaranteed
 // reproducible under the same generator version (design doc section 4).

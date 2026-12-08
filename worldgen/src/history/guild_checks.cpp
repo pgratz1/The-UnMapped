@@ -326,8 +326,10 @@ std::optional<std::string> guild_tables_problem(const GuildTables& t) {
     std::set<std::int64_t> subkinds;
     for (const db::FactionRow& r : t.factions) {
         const std::string at = "corrupt table 'faction': row " + text(r.id) + ": ";
+        // FA-04 13.2 (O2): kind 3, an order, with a charge 1 to 5; two orders may share one.
         const bool kind_ok = (r.kind == 1 && r.subkind == 0) ||
-                             (r.kind == 2 && kind_ids.count(r.subkind) != 0 && subkinds.insert(r.subkind).second);
+                             (r.kind == 2 && kind_ids.count(r.subkind) != 0 && subkinds.insert(r.subkind).second) ||
+                             (r.kind == 3 && r.subkind >= 1 && r.subkind <= 6);  // FA-04 r2: charge 6 hunt
         if (!kind_ok) {
             return at + "faction fa" + text(r.id) + " kind " + text(r.kind) + " subkind " + text(r.subkind) +
                    " is not allowed";
@@ -348,6 +350,10 @@ std::optional<std::string> guild_tables_problem(const GuildTables& t) {
     std::vector<const db::RelationRow*> chapters;
     for (const db::RelationRow& r : t.relations) {
         if (r.kind != "chapter") {
+            continue;
+        }
+        // FA-04 13.2: G4 to G6 apply to the chapter rows of guilds only; O5 checks an order's.
+        if (const db::FactionRow* of = faction(r.a_id); r.a_type == FACTION_TYPE && of != nullptr && of->kind == 3) {
             continue;
         }
         const std::string at = relation_at(r);

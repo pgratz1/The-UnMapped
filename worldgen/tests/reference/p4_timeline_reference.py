@@ -360,6 +360,9 @@ class History:
             has_art = conn.execute("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND "
                                    "name = 'artifact_holding'").fetchone()[0] == 1
             t["artifact_holding"] = prr.pk_rows(conn, "artifact_holding")[1] if has_art else []   # schema 15 (P5-11 9)
+            has_fac = conn.execute("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND "
+                                   "name = 'faction'").fetchone()[0] == 1
+            t["faction"] = prr.pk_rows(conn, "faction")[1] if has_fac else []   # FA-04 14.2: the orders (kind 3)
         finally:
             conn.close()
         self.E = int(self.meta["history_end_year"])
@@ -407,6 +410,7 @@ class History:
         # P5-06 9.1 (schema 12): id, name, epithet, role, race, culture, civ, born, office_from, start_event, died,
         # death_event, death_region, death_settlement, status, reign_no, regnal, temper, skill
         self.figures = {f[0]: f for f in t["figure"]}
+        self.factions = t.get("faction", [])   # id, name, kind, civ, god, founder, seat, founded, event, ended, ...
         self.kind_key = {}
         self.kind_ids = {}
         conn2 = prr.connect(path)
@@ -621,6 +625,44 @@ class History:
                     out.append((rs[i][2], rs[j][2], lo, hi))
         return out
 
+    # --- FA-04 14.2 (P4-01 amended; integration part 2): the orders at Y
+    def orders_at(self, y):
+        """Kind 3 factions founded by Y and not ended before it (listed in the ending year), ascending."""
+        return [f[0] for f in self.factions if f[2] == 3 and f[7] <= y and (f[9] is None or y <= f[9])]
+
+    def _order_role(self, e, role):
+        for p in self.parts.get(e, []):
+            if p[2] == role:
+                return p[4]
+        return 0
+
+    def order_seat_at(self, o, y):
+        """The kind 9 site whose origin event names o (role `order`, seq 1 of 136, 138, 139), open at Y; 0 none."""
+        for x in self.sites:
+            if x[2] == 9 and self._order_role(x[10], 1) == o and x[9] <= y and (x[11] is None or y < x[11]):
+                return x[0]
+        return 0
+
+    def order_serves_at(self, o, y):
+        out = 0
+        for r in self.relations:
+            if r[4] == "serves" and r[1] == o and r[5] <= y and (r[6] is None or y < r[6]):
+                out = r[3]
+        return out
+
+    def order_master_at(self, o, y):
+        """1's M(o, Y): the founder of its 136 or the figure of its latest 140 with year <= Y (event order), alive at
+        Y (born <= Y < died); 0 none."""
+        m = 0
+        for e in self.events:
+            k = self.kind_key.get(e[3])
+            if e[1] <= y and k in ("order_founded", "order_master") and self._order_role(e[0], 1) == o:
+                m = self._order_role(e[0], 2)
+        f = self.figures.get(m)
+        if f is None:
+            return 0
+        return m if f[7] <= y and (f[10] is None or y < f[10]) else 0
+
     def relations_in_force(self, y):
         return [i for i, r in enumerate(self.relations) if r[5] <= y and (r[6] is None or y < r[6])]
 
@@ -771,6 +813,15 @@ def year_dump(h, y):
     for r in sorted((r for r in h.relations if r[4] == "chapter" and r[5] <= y and (r[6] is None or y < r[6])),
                     key=lambda r: (r[1], r[3], r[5])):
         out.append("chapter %d %d %d" % (r[1], r[3], r[5]))
+    # FA-04 14.2 (after every earlier line of D(Y)): `order <o> <seat> <serves> <master>` per order in force, then
+    # `ochapter <o> <u> <since>` per chapter row of an order in force, ascending (o, u, since); none before 0.39.0
+    orders = h.orders_at(y)
+    for o in orders:
+        out.append("order %d %d %d %d" % (o, h.order_seat_at(o, y), h.order_serves_at(o, y), h.order_master_at(o, y)))
+    os_ = set(orders)
+    for r in sorted((r for r in h.relations if r[4] == "chapter" and r[1] in os_ and r[5] <= y and
+                     (r[6] is None or y < r[6])), key=lambda r: (r[1], r[3], r[5])):
+        out.append("ochapter %d %d %d" % (r[1], r[3], r[5]))
     return ("\n".join(out) + "\n").encode("ascii")
 
 
@@ -1211,7 +1262,7 @@ def fixture_ddl():
 def fixture_meta(meta):
     """READINGS F5: a 0.27.0 fixture is the 0.26.0 one with meta generator_version 0.27.0 and schema_version 12."""
     if r7():
-        meta = dict(meta, generator_version=prr.GENERATOR_VERSION, schema_version="18" if prr.V18 else "17" if prr.V17 else "16" if prr.V15 else "15" if prr.V12 else "14" if prr.V11 else "13" if prr.V10 else "12")
+        meta = dict(meta, generator_version=prr.GENERATOR_VERSION, schema_version="19" if prr.V20 else "18" if prr.V18 else "17" if prr.V17 else "16" if prr.V15 else "15" if prr.V12 else "14" if prr.V11 else "13" if prr.V10 else "12")
     return meta
 
 

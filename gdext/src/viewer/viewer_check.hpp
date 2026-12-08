@@ -105,6 +105,19 @@ struct ViewerCheckOptions {
     // FA-03a 7.2 item 12: --expect-guild-return: K3 must find a return (a
     // chapter_opened with how 5 after a guild_driven_out of its guild and realm).
     bool expect_guild_return = false;
+    // FA-04 14.4: --expect-orders: check O0 (the Factions tab's Orders
+    // section, an order selected, a town's and a seat's hover, the seat
+    // glyph's pixels, the Order seats box) must find orders and a seat at
+    // the present; --expect-order-exile: O1 must find an order_bereft with
+    // outcome 1; --expect-order-watch: O2 an order keeping watch at the
+    // present; --expect-seat-lost: O3 an order_seat_lost;
+    // --expect-order-chapter: O4 an order_chapter. Without them the checks
+    // run where the world has the case and report "none" otherwise.
+    bool expect_orders = false;
+    bool expect_order_exile = false;
+    bool expect_order_watch = false;
+    bool expect_seat_lost = false;
+    bool expect_order_chapter = false;
     bool wired = false;
 };
 

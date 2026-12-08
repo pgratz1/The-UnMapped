@@ -316,7 +316,10 @@ inline wd::ContentSet figures_zero_of(const wd::ContentSet& base0) {
                       {"absorb_permille", V(0)}});
     // FA-03 (0.37.0), 10.4 and I0 of 15 item 12: the guilds off, since the configurations "without" a subsystem
     // install no guilds.
-    return with_history(vas, "guilds", {{"enabled", V(0)}});
+    const wd::ContentSet gui = with_history(vas, "guilds", {{"enabled", V(0)}});
+    // FA-04 (0.39.0), 11.3 and I0 of 16 item 14: the orders off, since the configurations "without" a subsystem
+    // install no orders (integration part 2).
+    return with_history(gui, "orders", {{"enabled", V(0)}});
 }
 inline wd::ContentSet alliances_zero_of(const wd::ContentSet& base) {
     return figures_zero_of(without_origin_allies(

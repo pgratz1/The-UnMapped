@@ -164,6 +164,14 @@ void TerrainPreview::markers_open() {
     }
     const std::uint64_t t0 = now_usec();
     markers_ = terrain::place_markers(marker_load_.records, *scene_.layout, scene_.field);
+    if (water_new_) {
+        // V3D-12 4.3: a marker in a channel stands on the water, not under it.
+        for (terrain::Marker3D& m : markers_) {
+            const float y = terrain::marker_ground(m.Y, water_level_at(m.X, m.Z));
+            m.top += y - m.Y;
+            m.Y = y;
+        }
+    }
     jump_order_ = terrain::jump_order(markers_);
     marker_place_usec_ = now_usec() - t0;
     if (!at_marker_.is_empty()) {

@@ -39,7 +39,7 @@ struct GroupRow {
 };
 
 // 4.4, by key; P5-02's kinds 44 to 55 in group monsters (section 9).
-constexpr std::array<GroupRow, 135> GROUPS = {{
+constexpr std::array<GroupRow, 141> GROUPS = {{
     {"awakening", EventGroup::realms},
     {"civ_founded", EventGroup::realms},
     {"civ_seceded", EventGroup::realms},
@@ -192,6 +192,13 @@ constexpr std::array<GroupRow, 135> GROUPS = {{
     {"chapter_opened", EventGroup::factions},
     {"guild_driven_out", EventGroup::factions},
     {"guild_house_moved", EventGroup::factions},
+    // FA-04 12.1: kinds 136 to 141 join the group factions.
+    {"order_founded", EventGroup::factions},
+    {"order_fought", EventGroup::factions},
+    {"order_seat_lost", EventGroup::factions},
+    {"order_bereft", EventGroup::factions},
+    {"order_master", EventGroup::factions},
+    {"order_chapter", EventGroup::factions},
 }};
 
 std::string span_text(std::int64_t year, std::int64_t end_year) {
@@ -513,6 +520,19 @@ std::vector<history::LinkedText> BrowserIndex::cult_block(const LoadedHistory& h
     return out;
 }
 
+std::vector<history::LinkedText> BrowserIndex::faction_block(const LoadedHistory& history,
+                                                             std::int64_t faction) const {
+    check_history(history);
+    if (faction < 1 || static_cast<std::uint64_t>(faction) > history.tables.factions.size()) {
+        browser_fatal("no faction " + num(faction));
+    }
+    std::vector<history::LinkedText> out;
+    for (const BlockLine& line : inspect::faction_block(history.view, history.tables, faction)) {
+        out.push_back(block_line_display(history.view, line));
+    }
+    return out;
+}
+
 std::vector<history::LinkedText> BrowserIndex::artifact_block(const LoadedHistory& history,
                                                               std::int64_t artifact) const {
     check_history(history);
@@ -602,6 +622,12 @@ std::vector<NameMatch> BrowserIndex::search(const LoadedHistory& history, std::s
     // FA-03 13.3: guilds by name, after the artifacts.
     for (const db::FactionRow& f : view.faction_rows()) {
         if (f.kind == 2 && matches(f.name, q) && add(EntityType::faction, f.id, f.name)) {
+            return out;
+        }
+    }
+    // FA-04 14.3: orders by name, after the guilds.
+    for (const db::FactionRow& f : view.faction_rows()) {
+        if (f.kind == 3 && matches(f.name, q) && add(EntityType::faction, f.id, f.name)) {
             return out;
         }
     }

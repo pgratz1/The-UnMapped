@@ -616,6 +616,9 @@ KindRegistry builtin_kinds() {
     // record of P3-02 3.
     Kind culture{std::string(CULTURE_KIND), std::string(CULTURE_DIRECTORY), true, culture_schema()};
     culture.kind_checks = culture_guild_kind_checks();  // FA-03a 3.2
+    for (KindCheck& k : culture_order_kind_checks()) {  // FA-04 11.4
+        culture.kind_checks.push_back(std::move(k));
+    }
     registry.add(std::move(culture));
     // P3-01 5: kind `history`, directory `history`, required, fixed ids;
     // later P3 specs add their ids.
@@ -629,6 +632,7 @@ KindRegistry builtin_kinds() {
                                             IdSchema{std::string(HISTORY_FIGURES_ID), history_figures_schema()},
                                             IdSchema{std::string(HISTORY_GUILDS_ID), history_guilds_schema()},
                                             IdSchema{std::string(HISTORY_MONSTERS_ID), history_monsters_schema()},
+                                            IdSchema{std::string(HISTORY_ORDERS_ID), history_orders_schema()},
                                             IdSchema{std::string(HISTORY_PANTHEON_ID), history_pantheon_schema()},
                                             IdSchema{std::string(HISTORY_PEOPLES_ID), history_peoples_schema()},
                                             IdSchema{std::string(HISTORY_RELATIONS_ID), history_relations_schema()},

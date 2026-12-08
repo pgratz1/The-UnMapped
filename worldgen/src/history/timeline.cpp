@@ -563,6 +563,35 @@ Timeline Timeline::build(const HistoryView& view, const HistoryTables& tables) {
             }
         }
     }
+    // FA-04 14.2: the order of each seat and the masters of each order.
+    t.site_order_.assign(t.sites_.size(), 0);
+    {
+        const KindDef* founded = view.catalogue().find("order_founded");
+        const KindDef* master = view.catalogue().find("order_master");
+        const auto role_in = [](const HistoryView::Event& e, const KindDef* k, std::string_view role) -> std::int64_t {
+            const RoleDef* r = k != nullptr ? k->find_role(role) : nullptr;
+            for (const db::EventParticipantRow& p : e.participants) {
+                if (r != nullptr && p.role == r->seq) {
+                    return p.entity_id;
+                }
+            }
+            return 0;
+        };
+        for (std::size_t i = 0; i < t.sites_.size(); ++i) {
+            const db::SiteRow& x = t.sites_[i];
+            const HistoryView::Event* o = x.kind == 9 ? view.event(x.origin_event) : nullptr;
+            if (o != nullptr) {
+                t.site_order_[i] = role_in(*o, view.catalogue().find_id(o->row.kind), "order");
+            }
+        }
+        for (const HistoryView::Event& e : view.events()) {
+            if (founded != nullptr && e.row.kind == founded->id) {
+                t.order_masters_[role_in(e, founded, "order")].emplace_back(e.row.year, role_in(e, founded, "founder"));
+            } else if (master != nullptr && e.row.kind == master->id) {
+                t.order_masters_[role_in(e, master, "order")].emplace_back(e.row.year, role_in(e, master, "figure"));
+            }
+        }
+    }
     t.divine_effects_.assign(t.civ_founded_.size(), {});
     {
         const EventCatalogue& catalogue = view.catalogue();
@@ -840,7 +869,10 @@ std::vector<std::int64_t> Timeline::chapters_at(std::int64_t settlement, std::in
     require_year(year);
     std::vector<std::int64_t> out;
     for (const db::RelationRow& r : relations_) {
-        if (r.kind == "chapter" && r.b_id == settlement && r.since <= year && (!r.until || year < *r.until)) {
+        // FA-04: the guilds' chapters only (an order's are read by orders_in).
+        const std::optional<std::size_t> f = index_of(r.a_id, factions_.size());
+        if (r.kind == "chapter" && f && factions_[*f].kind == 2 && r.b_id == settlement && r.since <= year &&
+            (!r.until || year < *r.until)) {
             out.push_back(r.a_id);
         }
     }
@@ -877,6 +909,138 @@ std::int64_t Timeline::guild_house_at(std::int64_t guild, std::int64_t year) con
         }
     }
     return 0;
+}
+
+// --- Orders (FA-04 14.2) ------------------------------------------------------------
+
+std::vector<std::int64_t> Timeline::orders_at(std::int64_t year) const {
+    require_year(year);
+    std::vector<std::int64_t> out;
+    for (const db::FactionRow& f : factions_) {  // ascending id
+        if (f.kind == 3 && f.founded_year <= year && (!f.ended_year || year <= *f.ended_year)) {
+            out.push_back(f.id);
+        }
+    }
+    return out;
+}
+
+std::int64_t Timeline::order_charge_of(std::int64_t faction) const {
+    const std::optional<std::size_t> i = index_of(faction, factions_.size());
+    if (!i) {
+        timeline_fatal("no faction " + num(faction));
+    }
+    return factions_[*i].kind == 3 ? factions_[*i].subkind : 0;
+}
+
+std::int64_t Timeline::order_seat_at(std::int64_t order, std::int64_t year) const {
+    require_year(year);
+    if (!index_of(order, factions_.size())) {
+        timeline_fatal("no faction " + num(order));
+    }
+    for (std::size_t i = 0; i < sites_.size(); ++i) {
+        const db::SiteRow& x = sites_[i];
+        if (site_order_[i] == order && x.origin_year <= year && (!x.ended_year || year < *x.ended_year)) {
+            return x.id;
+        }
+    }
+    return 0;
+}
+
+std::int64_t Timeline::order_serves_at(std::int64_t order, std::int64_t year) const {
+    require_year(year);
+    if (!index_of(order, factions_.size())) {
+        timeline_fatal("no faction " + num(order));
+    }
+    std::int64_t out = 0;
+    for (const db::RelationRow& r : relations_) {
+        if (r.kind == "serves" && r.a_id == order && r.since <= year && (!r.until || year < *r.until)) {
+            out = r.b_id;
+        }
+    }
+    return out;
+}
+
+std::int64_t Timeline::order_master_at(std::int64_t order, std::int64_t year) const {
+    require_year(year);
+    if (!index_of(order, factions_.size())) {
+        timeline_fatal("no faction " + num(order));
+    }
+    const auto it = order_masters_.find(order);
+    if (it == order_masters_.end()) {
+        return 0;
+    }
+    std::int64_t m = 0;
+    for (const auto& [y, f] : it->second) {
+        if (y <= year) {
+            m = f;
+        }
+    }
+    const std::optional<std::size_t> i = index_of(m, figures_.size());
+    if (!i) {
+        return 0;
+    }
+    const db::FigureRow& f = figures_[*i];
+    return f.born <= year && year < f.died.value_or(end_year_ + 1) ? m : 0;
+}
+
+std::vector<std::int64_t> Timeline::order_chapters_at(std::int64_t order, std::int64_t year) const {
+    require_year(year);
+    if (!index_of(order, factions_.size())) {
+        timeline_fatal("no faction " + num(order));
+    }
+    std::vector<std::int64_t> out;
+    for (const db::RelationRow& r : relations_) {
+        if (r.kind == "chapter" && r.a_id == order && r.since <= year && (!r.until || year < *r.until)) {
+            out.push_back(r.b_id);
+        }
+    }
+    std::stable_sort(out.begin(), out.end());
+    out.erase(std::unique(out.begin(), out.end()), out.end());
+    return out;
+}
+
+std::vector<std::int64_t> Timeline::orders_in(std::int64_t settlement, std::int64_t year) const {
+    require_year(year);
+    std::vector<std::int64_t> out;
+    for (std::size_t i = 0; i < sites_.size(); ++i) {
+        const db::SiteRow& x = sites_[i];
+        if (site_order_[i] != 0 && x.settlement == settlement && x.origin_year <= year &&
+            (!x.ended_year || year < *x.ended_year)) {
+            out.push_back(site_order_[i]);
+        }
+    }
+    for (const db::RelationRow& r : relations_) {
+        const std::optional<std::size_t> f = index_of(r.a_id, factions_.size());
+        if (r.kind == "chapter" && f && factions_[*f].kind == 3 && r.b_id == settlement && r.since <= year &&
+            (!r.until || year < *r.until)) {
+            out.push_back(r.a_id);
+        }
+    }
+    std::stable_sort(out.begin(), out.end());
+    out.erase(std::unique(out.begin(), out.end()), out.end());
+    return out;
+}
+
+std::string_view order_charge_word(std::int64_t charge) noexcept {
+    switch (charge) {
+        case 1: return "border";
+        case 2: return "pass";
+        case 3: return "holy";
+        case 4: return "horror";
+        case 5: return "relic";
+        case 6: return "hunt";  // FA-04 r2
+        default: return "?";
+    }
+}
+
+std::string_view order_state_word(std::int64_t status) noexcept {
+    switch (status) {
+        case 1: return "serving";
+        case 3: return "disbanded";
+        case 4: return "in exile";
+        case 5: return "keeping watch";
+        default: return "?";
+    }
 }
 
 std::string_view guild_side_word(std::int64_t side) noexcept {

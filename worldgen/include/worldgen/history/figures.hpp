@@ -48,7 +48,7 @@ inline constexpr std::size_t TEMPERS = 5;
 // One entry of history.figures.epithets (4.4, 6.10).
 struct EpithetRule {
     std::int64_t role = 1;   // 1 ruler ... 5 caster
-    std::int64_t deed = 0;   // index into the deed enum of 6.10 (0 founded_years ... 12 corrupted, 13 cast_out)
+    std::int64_t deed = 0;   // index into the deed enum of 6.10 (0 founded_years ... 12 corrupted, 13 cast_out, 14 order)
     std::int64_t min = 1;
     std::int64_t substantial = 0;
     std::string text;        // an epithet or {slayer}
@@ -195,6 +195,18 @@ public:
     // reign, has ended or has a corruption in force); for a general or hero,
     // fatal unless it lives, has role 3 or 4 and is not corrupted.
     void cast_out(StepContext& context, std::int64_t figure, std::int64_t civ, std::int64_t event);
+    // FA-04 3.4 (for OrdersSubsystem only): the ruler `figure` of civ founds
+    // a knightly order with its order_founded `event` (the deed order). When
+    // civ's reign is recorded, `figure` must be its figure; when it is not,
+    // `figure` must be next_figure_id() and the reign is recorded by the
+    // deed with start_event `event` (as cast_out), with no epithet. Fatal
+    // when civ has no reign or has ended.
+    void found_order(StepContext& context, std::int64_t figure, std::int64_t civ, std::int64_t event);
+    // FA-04 3.4: a figure's death_event (0 alive or unknown).
+    [[nodiscard]] std::int64_t figure_death_event(std::int64_t figure) const;
+    // FA-04 (reading I-3): civ's hero proper (role 4), 0 none; hero_of
+    // gives a living champion ahead of it.
+    [[nodiscard]] std::int64_t realm_hero(std::int64_t civ) const;
     // P5-11b 4.2, 4.4: the dark deed's seams. answer_declaration runs the
     // log's reading of the war_declared `war` now (with T3's appointments),
     // and the next read_log skips it. exile_target is the first that exists
@@ -225,6 +237,7 @@ private:
         std::int64_t wars_declared = 0, wars_won = 0, conquests = 0, betrayals = 0;
         std::int64_t corrupted = 0;  // P5-11 r2 7.7: was_corrupted (0 or 1), the deed `corrupted`
         std::int64_t cast_out = 0;   // P5-11a 5.4: the deed `cast_out` of a ruler (0 or 1)
+        std::int64_t order = 0;      // FA-04 3.4: the deed `order` of a ruler (0 or 1)
     };
     struct Figure {
         std::int64_t id = 0;

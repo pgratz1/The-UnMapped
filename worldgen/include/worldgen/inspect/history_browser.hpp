@@ -147,6 +147,11 @@ public:
                                                              std::int64_t god) const;
     [[nodiscard]] std::vector<history::LinkedText> cult_block(const history::LoadedHistory& history,
                                                               std::int64_t faction) const;
+    // FA-04 14.3: block_line_display of faction_block: a cult's, a guild's or
+    // an order's block (cult_block serves the same rows). FatalError
+    // "browser: no faction <k>".
+    [[nodiscard]] std::vector<history::LinkedText> faction_block(const history::LoadedHistory& history,
+                                                                 std::int64_t faction) const;
     // P5-11 11.1: block_line_display of artifact_block (its [artifacts] line
     // and its held: line). FatalError "browser: no artifact <a>".
     [[nodiscard]] std::vector<history::LinkedText> artifact_block(const history::LoadedHistory& history,

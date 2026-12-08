@@ -65,9 +65,10 @@ constexpr std::array<std::string_view, 15> STREAM_NAMES = {
 };
 
 constexpr std::array<std::string_view, TEMPERS> TEMPER_KEYS = {"steady", "warlike", "peaceable", "grasping", "just"};
-constexpr std::array<std::string_view, 14> DEED_KEYS = {
+constexpr std::array<std::string_view, 15> DEED_KEYS = {
     "founded_years", "wars_won",         "conquests",  "betrayals", "realm_fell", "reign_permille", "battles_won",
-    "battles_unbeaten", "slew_might", "exiled",    "books",     "blights",    "corrupted", "cast_out"};
+    "battles_unbeaten", "slew_might", "exiled",    "books",     "blights",    "corrupted", "cast_out",
+    "order"};  // FA-04 3.4: a ruler who founded a knightly order
 constexpr std::array<std::string_view, 5> ROLE_KEYS = {"ruler", "claimant", "general", "hero", "caster"};
 constexpr std::string_view ROOT_SLOT = "{root}";
 constexpr std::string_view SLAYER = "{slayer}";
@@ -414,6 +415,40 @@ void FiguresSubsystem::cast_out(StepContext& ctx, std::int64_t f, std::int64_t c
         fail(refusal);
     }
     tally_of(c).cast_out = 1;
+}
+
+// FA-04 3.4: the ruler of c founds a knightly order with its order_founded `event` (the deed order). A recorded
+// reign must be `figure`'s; an unnamed one is recorded by the deed with id `figure` (the next figure id) and
+// start_event `event`, as cast_out records a ruler (P5-11a 5.4), with no epithet.
+void FiguresSubsystem::found_order(StepContext& ctx, std::int64_t f, std::int64_t c, std::int64_t event) {
+    const std::string refusal = "history: figures: found_order: figure " + int_text(f) + " of civilization " +
+                                int_text(c) + " cannot found an order by event " + int_text(event);
+    const Line* l = line_if(c);
+    if (l == nullptr || l->reign.number == 0 || ctx.state().civ(c).ended_year) {
+        fail(refusal);
+    }
+    const std::int64_t reigning = l->reign.figure;  // copied before name_reign appends a figure
+    if (reigning == 0) {
+        if (f != next_figure_id()) {
+            fail(refusal);
+        }
+        const std::int64_t id = name_reign(ctx, c, event);
+        if (id != f) {
+            fail(refusal);
+        }
+        ctx.state().open_relation(figure_civ_key(id, c, "ruled"), event);
+    } else if (reigning != f) {
+        fail(refusal);
+    }
+    tally_of(c).order = 1;
+}
+
+std::int64_t FiguresSubsystem::figure_death_event(std::int64_t f) const {
+    return figure_exists(f) ? figure(f).death_event : 0;
+}
+
+std::int64_t FiguresSubsystem::realm_hero(std::int64_t civ) const {
+    return civ >= 1 && static_cast<std::size_t>(civ) <= hero_.size() ? hero_[static_cast<std::size_t>(civ - 1)] : 0;
 }
 
 void FiguresSubsystem::corrupt_reign(StepContext& ctx, std::int64_t c, std::int64_t artifact, std::int64_t temper,
@@ -1465,12 +1500,13 @@ void FiguresSubsystem::die(StepContext& ctx, std::int64_t id, std::int64_t how) 
     e.values = {f0.status == IN_EXILE ? 2 : how, std::max<std::int64_t>(0, y - f0.born)};
     e.causes = {f0.start_event};
     // P5-11b 5.5 (L-B6) as FA-01 10 F3 amends it: a figure named by a deed of
-    // its life (kinds 117, 119, 121, 125, 126, 127) that dies other than in
+    // its life (kinds 117, 119, 121, 125, 126, 127, and 136 by L-O7) that dies other than in
     // exile cites its realm's founding, not the deed.
     if (f0.status != IN_EXILE && civ.founding_event != 0 && f0.start_event != 0) {
         const std::string_view sk = ctx.event_kind(f0.start_event);
         if (sk == "artifact_corrupted" || sk == "artifact_cast_out" || sk == "vassal_submitted" ||
-            sk == "vassal_rebelled" || sk == "vassal_freed" || sk == "vassal_absorbed") {
+            sk == "vassal_rebelled" || sk == "vassal_freed" || sk == "vassal_absorbed" ||
+            sk == "order_founded") {  // FA-04 lead ruling L-O7: a ruler recorded by found_order
             e.causes = {civ.founding_event};
         }
     }
@@ -2207,6 +2243,7 @@ std::int64_t FiguresSubsystem::deed_value(const StepContext& ctx, const Figure& 
             }
             return (f.role == GENERAL || f.role == HERO_ROLE) && f.bearer_cast_out ? 1 : 0;
         }
+        case 14: return f.role == RULER ? f.tally.order : 0;  // FA-04 3.4: order
         default: return 0;
     }
 }

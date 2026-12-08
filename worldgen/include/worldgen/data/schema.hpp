@@ -514,6 +514,21 @@ inline constexpr std::string_view HISTORY_GUILDS_ID = "guilds";
 [[nodiscard]] std::span<const std::string_view> guild_occasion_words() noexcept;
 [[nodiscard]] std::vector<KindCheck> culture_guild_kind_checks();
 
+// FA-04 11.3, 11.4 (generator 0.39.0): definition history.orders with the
+// checks orders_window, orders_founder, orders_form_emblem, orders_form_god
+// and orders_fate; the optional culture fields naming.order_forms,
+// order_holy_forms and order_seat_forms (lists of 0 to 9 forms) with the
+// culture kind's checks order_form_emblem, order_holy_form_god and
+// order_seat_form_emblem. The charge words in charge order (1 to 6), the
+// founder words in fit order (0 to 2).
+inline constexpr std::string_view HISTORY_ORDERS_ID = "orders";
+[[nodiscard]] Schema history_orders_schema();
+[[nodiscard]] std::span<const std::string_view> order_charge_words() noexcept;
+[[nodiscard]] std::span<const std::string_view> order_founder_words() noexcept;
+[[nodiscard]] StringGrammar order_form_grammar() noexcept;
+[[nodiscard]] StringGrammar order_holy_form_grammar() noexcept;
+[[nodiscard]] std::vector<KindCheck> culture_order_kind_checks();
+
 // The schema of a race definition (P3-01 3): order int(1, 6); name, plural,
 // adjective string(32, word); camp enum(good, neutral, evil);
 // awakening_share fx(0, 1); lifespan_years int(1, 10000); generation_years

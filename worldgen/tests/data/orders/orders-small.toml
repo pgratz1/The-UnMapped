@@ -1,0 +1,11 @@
+# FA-04 11.3 orders-small: every charge, fate, master and chapter path in a 512 world.
+# Edits over game/data/history/orders.toml (history.orders); written by
+# worldgen/tests/reference/fa_04_orders_reference.py fixtures (never from C++ output).
+open_permille = 50
+close_permille = 900
+great_war_battles = 1
+great_war_years = 1
+found_permille = { border = 500, pass = 500, holy = 500, horror = 500, relic = 500, hunt = 500 }
+world_orders_max = 24
+master_permille = 500
+chapter_permille = 300

@@ -1144,6 +1144,12 @@ Schema culture_naming_schema() {
         Field::required("artifact_forms", Type::array(Type::string(48, artifact_form_string_grammar()), 1, 8)),
         // FA-03 10.3 (generator 0.37.0).
         Field::optional("guild_forms", Type::record(culture_guild_forms_schema()), culture_guild_forms_default()),
+        // FA-04 11.4 (generator 0.39.0).
+        Field::optional("order_forms", Type::array(Type::string(48, order_form_grammar()), 0, 9), Value::array({})),
+        Field::optional("order_holy_forms", Type::array(Type::string(48, order_holy_form_grammar()), 0, 9),
+                        Value::array({})),
+        Field::optional("order_seat_forms", Type::array(Type::string(48, order_form_grammar()), 0, 9),
+                        Value::array({})),
     });
 }
 

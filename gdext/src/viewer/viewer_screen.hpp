@@ -21,7 +21,7 @@
 // present. Without history the year bar is disabled.
 //
 // Markers (spec P4-04 8.2): %MarkersToggle, %MarkFaded, %MarkEvents,
-// %MarkPasses, %MarkSites, %MarkShrines, %MarkTemples, %MarkArtifacts, %MarkGuildHouses call the model; %MarkerLegend is the key list. On
+// %MarkPasses, %MarkSites, %MarkShrines, %MarkTemples, %MarkArtifacts, %MarkGuildHouses, %MarkOrderSeats call the model; %MarkerLegend is the key list. On
 // markers_changed and view_selected the screen hands the model's markers and
 // their glyphs to %MapView. Key M toggles the markers. While the mouse is on
 // a marker, %CellLabel shows its description instead of the cell's.
@@ -175,6 +175,7 @@ public:
     [[nodiscard]] godot::Tree* artifact_list() const noexcept { return artifact_list_; }  // P5-11 11.2
     [[nodiscard]] godot::Tree* faction_list() const noexcept { return faction_list_; }    // FA-03 13.4
     [[nodiscard]] godot::CheckBox* mark_guild_houses() const noexcept { return mark_guild_houses_; }  // FA-03 13.4
+    [[nodiscard]] godot::CheckBox* mark_order_seats() const noexcept { return mark_order_seats_; }  // FA-04 14.4
     [[nodiscard]] godot::TabBar* entity_tabs() const noexcept { return entity_tabs_; }
     [[nodiscard]] godot::ItemList* search_results() const noexcept { return search_results_; }
     [[nodiscard]] godot::OptionButton* event_scope() const noexcept { return event_scope_; }
@@ -357,6 +358,7 @@ private:
     godot::CheckBox* mark_temples_ = nullptr;  // temples and hidden sanctums (with Sites on)
     godot::CheckBox* mark_artifacts_ = nullptr;  // P5-11 11.2: artifacts at their place
     godot::CheckBox* mark_guild_houses_ = nullptr;  // FA-03 13.4: guild houses (with Sites on)
+    godot::CheckBox* mark_order_seats_ = nullptr;   // FA-04 14.4: order seats (with Sites on)
     godot::ItemList* marker_legend_ = nullptr;
     godot::TabContainer* right_pane_ = nullptr;
     godot::Button* browser_back_ = nullptr;
@@ -456,6 +458,11 @@ private:
     bool check_expect_guild_driven_out_ = false;   // FA-03: check K1 must find a guild_driven_out
     bool check_expect_house_move_ = false;         // FA-03: check K2 must find a guild_house_moved
     bool check_expect_guild_return_ = false;       // FA-03a: check K3 must find a guild's return
+    bool check_expect_orders_ = false;             // FA-04 14.4: check O0 must find orders and a seat
+    bool check_expect_order_exile_ = false;        // FA-04: check O1 must find an order gone into exile
+    bool check_expect_order_watch_ = false;        // FA-04: check O2 must find an order keeping watch
+    bool check_expect_seat_lost_ = false;          // FA-04: check O3 must find an order_seat_lost
+    bool check_expect_order_chapter_ = false;      // FA-04: check O4 must find an order_chapter
     bool check_expect_artifacts_ = false;  // P5-11 11.2: checks M19 to M21 and B17 must find their cases
     double start_zoom_ = 0.0;
     int64_t start_centre_x_ = -1;
