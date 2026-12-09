@@ -122,6 +122,10 @@ struct ViewerCheckOptions {
     // order's service event (and, when the world has one, a decisive
     // order_fought).
     bool expect_order_battle = false;
+    // FA-05 16.5: --expect-battle-order: O6 must find a battle naming an
+    // order; --expect-ended-tower: M24 must find a tower with an ending.
+    bool expect_battle_order = false;
+    bool expect_ended_tower = false;
     bool wired = false;
 };
 
