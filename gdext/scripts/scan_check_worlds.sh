@@ -13,6 +13,7 @@
 #   PANTHEON  shrine, temple, hidden sanctum and an ended temple (M16 to M18)
 #   hidden faithchg refuge vassal   G0, G1, G2, V0
 #   exile watch seatlost chapter    O1, O2, O3, O4 (orders: O0)
+#   battle decisive                 O5 (FA-04a: a battle citing an order; a decisive order_fought)
 # World files and reports go to <out dir>/s<seed>/ (the world file is
 # deleted after its reports are read). Never writes into the source tree.
 set -u
@@ -51,6 +52,8 @@ one() {
   has "^orders_at_end = [0-9]+/[0-9]+/[1-9]" && f="$f watch"
   has "^order_seats_lost = ([1-9]|[0-9]+/[1-9])" && f="$f seatlost"
   has "^order_chapters_opened = [1-9]" && f="$f chapter"
+  has "^battles_citing_orders = [1-9]" && f="$f battle"
+  has "^orders_fought_decisive = [1-9]" && f="$f decisive"
   echo "$s$f | passes ${passes:-?} orders_at_end $(st orders_at_end) order_fates $(st order_fates) order_seats_lost $(st order_seats_lost)"
 }
 export -f one; export CLI DATA OUT

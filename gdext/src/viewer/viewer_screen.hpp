@@ -463,6 +463,7 @@ private:
     bool check_expect_order_watch_ = false;        // FA-04: check O2 must find an order keeping watch
     bool check_expect_seat_lost_ = false;          // FA-04: check O3 must find an order_seat_lost
     bool check_expect_order_chapter_ = false;      // FA-04: check O4 must find an order_chapter
+    bool check_expect_order_battle_ = false;       // FA-04a: check O5 must find a battle citing an order
     bool check_expect_artifacts_ = false;  // P5-11 11.2: checks M19 to M21 and B17 must find their cases
     double start_zoom_ = 0.0;
     int64_t start_centre_x_ = -1;

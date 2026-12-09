@@ -118,6 +118,10 @@ struct ViewerCheckOptions {
     bool expect_order_watch = false;
     bool expect_seat_lost = false;
     bool expect_order_chapter = false;
+    // FA-04a 14.4: --expect-order-battle: O5 must find a battle citing an
+    // order's service event (and, when the world has one, a decisive
+    // order_fought).
+    bool expect_order_battle = false;
     bool wired = false;
 };
 

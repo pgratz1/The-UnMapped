@@ -206,7 +206,13 @@ endfunction()
 # 132 have no pass or no ended civilization); it has orders and seats lost
 # (O0, O3) but no library (now the library world's, 2f) and no refuge (now
 # the pantheon world's).
-set(_real_seed 270)
+# FA-04a (0.41.0): seed 270 has no seat lost and fails the script's other
+# requirements; seed 81 is the smallest of 0 to 420 at 512 with every
+# feature asserted here (246 the only other), and it also holds the library
+# (M12, so the library world 2f is gone), an order keeping watch (O2, from
+# the depths world), a battle citing an order and a decisive order_fought
+# (O5, FA-04a 14.4).
+set(_real_seed 81)
 set(_real_dir "${WORK_DIR}/real")
 set(_real_world "${_real_dir}/world.db")
 run_step("generate seed ${_real_seed}, map size 512" "${WORLDGEN_CLI}" generate --seed ${_real_seed} --map-size 512 --data "${DATA_DIR}"
@@ -249,6 +255,14 @@ endfunction()
 require_line("cast out by f[0-9]+ " "cast-out artifact in [artifacts] (B18)")
 require_line("^orders_at_end = [1-9][0-9]*/" "order serving at the present (O0)")
 require_line("^order_seats_lost = " "order_seats_lost stat")
+require_line("^orders_at_end = [0-9]+/[0-9]+/[1-9][0-9]*/[0-9]+$" "order keeping watch at the present (O2)")
+require_line("^battles_citing_orders = [1-9][0-9]*$" "battle citing an order (O5)")
+require_line("^  si[0-9]+ .*: library in " "library line in [sites] (M12)")
+file(STRINGS "${_history_report}" _library_lines REGEX "^  si[0-9]+ .*: library in ")
+list(GET _library_lines 0 _library_line)
+string(REGEX MATCH "^  si([0-9]+) " _m "${_library_line}")
+set(_library_site "${CMAKE_MATCH_1}")
+message("library: ${_library_line}")
 require_line("^guilds_driven_out = [1-9][0-9]*$" "guild_driven_out (K1)")
 require_line("^guild_houses_moved = [1-9][0-9]*$" "guild_house_moved (K2)")
 # FA-03a 7.2 item 12: a guild's return (K3).
@@ -382,17 +396,21 @@ run_step("generate seed ${_real_seed}, map size 512, until regions" "${WORLDGEN_
 render_world("geography-only world" "${_geo_world}" "${_geo_dir}" _geo)
 
 # --- 2c. Library world (P5-04a 21.7 item 4) -------------------------------------
-# Since 0.38.0 (FA-03a) the real world holds the library (seed 61 until 0.37.0).
+# Since 0.38.0 (FA-03a) the real world holds the library (seed 61 until 0.37.0),
+# but for FA-04 (0.39.0 and 0.40.0: seed 402, 2f); again since FA-04a (0.41.0).
 # --- 2d. Depths and vassal world -----------------------------------------------
 # FA-04 (generator 0.39.0) re-picks the check worlds with
 # fa-04-viewer's scan script (seeds 42 to 420 at 512; gdext/README.md): seed
 # 368 has a sealed horror and a delved warren (M13 to M15), a vassal bond at
 # the present (V0, V1), a refuge (G2), an order keeping watch (O2) and an
-# order's chapter (O4). Until 0.38.0 the
+# order's chapter (O4). FA-04a (0.41.0): seed 368 has no vassal bond at
+# the present; seed 85 has the sealed horror, the warren, a bond at the
+# present and an order's chapter (O4); the order keeping watch (O2) moved to
+# the real world. Until 0.38.0 the
 # depths world was seed 90 (also the pantheon world) and the vassal world
 # seed 59 (seed 90 has no sanctum or hidden cult at 0.39.0, 59 no faith
 # change or order case).
-set(_depths_seed 368)
+set(_depths_seed 85)
 set(_depths_dir "${WORK_DIR}/depths")
 file(MAKE_DIRECTORY "${_depths_dir}")
 set(_depths_world "${_depths_dir}/world.db")
@@ -410,8 +428,6 @@ endfunction()
 require_in("${_depths_dir}/history.txt" ${_depths_seed} "^deep_sealed = [1-9][0-9]*$" "sealed horror (M14)")
 require_in("${_depths_dir}/history.txt" ${_depths_seed} "^warrens_delved = [1-9][0-9]*$" "delved warren (M15)")
 require_in("${_depths_dir}/history.txt" ${_depths_seed} "^vassal_bonds_at_end = [1-9][0-9]*$" "vassal bond at the present (V0)")
-require_in("${_depths_dir}/history.txt" ${_depths_seed} "^orders_at_end = [0-9]+/[0-9]+/[1-9][0-9]*/[0-9]+$"
-    "order keeping watch at the present (O2)")
 require_in("${_depths_dir}/history.txt" ${_depths_seed} "^order_chapters_opened = [1-9][0-9]*$" "order_chapter (O4)")
 run_step("render composite territory, depths and vassal world" "${WORLDGEN_CLI}" render --db "${_depths_world}"
     --composite territory --out "${_depths_dir}/composite.territory.png")
@@ -442,29 +458,15 @@ require_in("${_pantheon_dir}/history.txt" ${_pantheon_seed} "^  si[0-9]+ [^:]*: 
 require_in("${_pantheon_dir}/history.txt" ${_pantheon_seed} "^order_fates = [0-9]+/[1-9][0-9]*/[0-9]+$"
     "order gone into exile (O1)")
 
-# --- 2f. Library world (P5-04a 21.7 item 4) -------------------------------------
-# Seed 402 since FA-04 (0.39.0; the real world held the library from 0.38.0,
-# seed 61 until 0.37.0): its first `library in` line gives the site of M12.
-set(_library_seed 402)
-set(_library_dir "${WORK_DIR}/library")
-file(MAKE_DIRECTORY "${_library_dir}")
-set(_library_world "${_library_dir}/world.db")
-run_step("generate seed ${_library_seed}, map size 512" "${WORLDGEN_CLI}" generate --seed ${_library_seed} --map-size 512
-    --data "${DATA_DIR}" --out "${_library_world}")
-run_step("report --history, library world" "${WORLDGEN_CLI}" report --db "${_library_world}" --history
-    --level full --out "${_library_dir}/history.txt" QUIET)
-require_in("${_library_dir}/history.txt" ${_library_seed} "^  si[0-9]+ .*: library in " "library line in [sites] (M12)")
-file(STRINGS "${_library_dir}/history.txt" _library_lines REGEX "^  si[0-9]+ .*: library in ")
-list(GET _library_lines 0 _library_line)
-string(REGEX MATCH "^  si([0-9]+) " _m "${_library_line}")
-set(_library_site "${CMAKE_MATCH_1}")
-message("library: ${_library_line}")
+# --- 2f. Library world ------------------------------------------------------
+# Seed 402 for FA-04 (0.39.0 and 0.40.0); since FA-04a (0.41.0) the real world
+# holds the library again (2a).
 
 # --- 3. Import, 4. viewer checks ----------------------------------------------
 # 4e. Cast-out world (P5-11a 10.1): seed 43 until 0.36.0; since FA-03 the
 #    real world holds the cast-out artifact (B18 runs there).
 # 4f. Vassal world (FA-01 16.4): seed 59 until 0.38.0 (53, 45, 53, 54 before);
-#    since FA-04 the depths world, seed 368, holds the vassal bond (V0, V1).
+#    since FA-04 the depths world (seed 368; 85 since FA-04a) holds the vassal bond (V0, V1).
 
 run_step("editor import" "${GODOT}" --headless --path "${PROJECT_DIR}" --import)
 
@@ -482,11 +484,10 @@ viewer_check("512 world" "${_real_world}" "${_real_dir}" ${_real_count} ${_real_
     --history-report "${_history_report}" --history-summary "${_history_summary}"
     --expect-marker-years ${_marker_years_arg} --expect-passes ${_passes} --expect-mines ${_mines_opened}
     --expect-artifacts --expect-deed --expect-cast-out --expect-guilds --expect-guild-driven-out
-    --expect-house-move --expect-guild-return --expect-orders --expect-seat-lost)
+    --expect-house-move --expect-guild-return --expect-orders --expect-seat-lost --expect-order-watch
+    --expect-order-battle --expect-library ${_library_site})
 viewer_check("depths and vassal world" "${_depths_world}" "${_depths_dir}" -1 -1 --expect-history library
-    --expect-depths --expect-vassal --expect-order-watch --expect-order-chapter)
-viewer_check("library world" "${_library_world}" "${_library_dir}" -1 -1 --expect-history library
-    --expect-library ${_library_site})
+    --expect-depths --expect-vassal --expect-order-chapter)
 viewer_check("pantheon world" "${_pantheon_world}" "${_pantheon_dir}" -1 -1 --expect-history library
     --expect-pantheon --expect-hidden-cult --expect-faith-change --expect-refuge --expect-order-exile)
 
