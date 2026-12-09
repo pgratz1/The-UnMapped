@@ -21,6 +21,8 @@ None.
 | # | Question | Recommendation / what the build does now | Source | Answer |
 | --- | --- | --- | --- | --- |
 | Q-V3D-08-11 | Written confirmation from the WOODLAND author that the permission for the model shapes covers this use (three vegetation sets keep WOODLAND geometry; no WOODLAND texture is used). | Not needed for the merge; wanted before a public release. The sets can be replaced if it does not come. | `docs/specs/v3d-08-ground-cover-and-models.md` 20, `v3d-09-vegetation-variety.md` 17 | open; Paul will ask the author (2026-11-30; the repository is already public) |
+| Q-FA-04a-5 | No human or orc realm founds or serves a knightly order (0 of 200 default worlds). Both peoples awaken near years 4,930 to 5,640 of 6,000, after the founding window closes at year 4,800, so orders belong to elves, goblins, dwarves and faeries. Is that intended? | Lead: probably not; human knights are the type of a knightly order. Recommended: a realm that awakens late gets its own founding window, counted from its awakening (a rule change, so a small stage after FA-05 or part of your review's follow-ups). The build keeps the single world window. | `docs/reviews/fa-04a-orders-in-battle-validation.md` F1 | |
+| Q-FA-04a-6 | Should a hunt order (sworn to hunt monsters) help its realm in wars against other realms? As built every order's term counts; hunt orders are 117 of the 395 orders cited by battles in sixteen worlds. | Lead: either let a hunt order count only at its own seat, or leave it and treat the oath as the order's origin, not its limit. The build counts every charge alike. | `docs/reviews/fa-04a-orders-in-battle-world-critic.md` | |
 
 (2026-11-30: Paul answered Q-P5-11a-5 to -8 and Q-P5-11b-1 to -5; the rows are in section 2.)
 
