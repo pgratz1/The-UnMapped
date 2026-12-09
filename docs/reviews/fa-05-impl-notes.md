@@ -61,3 +61,20 @@ The lint finding of that commit (`std::to_string` in the deed assertion's messag
 - C1's `window_of`: products bounded by E <= 12,000 and permilles <= 1000.
 - `relation_rows_problem` now runs in `HistoryView::load`, so a file with a bad relation row fails the view at that
   point, before the later table checks.
+
+## Runs
+
+- `linux-gcc-release` and `linux-clang-debug` build warning-free; the determinism lint and its self-test pass.
+- `linux-clang-debug`: shipped seed 0 at 512 and at 1024 generate and report (full) with no abort; the 1024 world is
+  byte-identical to the `linux-gcc-release` one.
+- `linux-gcc-release`, shipped data: default seeds 0 to 11 at 1024, `turbulent` 0 to 2, `meddling` 0, span 12000
+  seed 0 at 512 all generate and report. Every 137 has its battle's year; battles name orders in every world;
+  human orders in 4 and orc orders in 5 of 12 default worlds (C1); order events at most 45 (turbulent).
+- `ctest -LE slow` on `linux-gcc-release`: 45 of 120 entries fail, all for causes the spec intends (the test
+  writer's items): (a) the fixture data roots (`worldgen/tests/data/geo`, `geo-small`, `p3_01_history_data.hpp`'s
+  orders text) lack the two required fields `late_window` and `hunt_seat_only`, so every test that loads them fails
+  to load (677 load errors, the bulk of the geography entries); (b) goldens and world hashes of shipped and fixture
+  worlds (content hash, moved history, catalogue rows); (c) the version 0.42.0 and the header v22; (d) the choice
+  limit (tests expect "choice of 10 words" to be refused); (e) hand-written battle rows in test scenes without the
+  new value `ordered` (`event ... lacks a value of its kind`); (f) the `[stats]` tail now ending in
+  `faith_summary_pinned`. No failure showed one of the new fatal texts of section 7.
