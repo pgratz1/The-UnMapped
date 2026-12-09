@@ -563,8 +563,8 @@ Each gets a dated amendment note after its status paragraph pointing here, as FA
 
 Each with a recommendation and what the build does meanwhile, so nobody waits.
 
-- **Q-FA-04a-5** (open; 10). **Recommendation**: yes, build C1: human knights are the type of a knightly order, and the change is one field and one window rule. *Meanwhile: C1 is not built; the world window holds.*
-- **Q-FA-04a-6** (open; 11). **Recommendation**: yes, build C2: an order sworn to hunt monsters defends its own hall but does not march to the realm's wars; the critic found the opposite incoherent. *Meanwhile: C2 is not built; every charge counts alike.*
+- **Q-FA-04a-5** (open; 10). **Recommendation**: yes, build C1: human knights are the type of a knightly order, and the change is one field and one window rule. *Meanwhile (lead ruling L-C1, 2026-12-09): C1 is built behind `late_window`, shipped 1; a no from Paul sets it to 0 before calibration.*
+- **Q-FA-04a-6** (open; 11). **Recommendation**: yes, build C2: an order sworn to hunt monsters defends its own hall but does not march to the realm's wars; the critic found the opposite incoherent. *Meanwhile (lead ruling L-C1): C2 is built behind `hunt_seat_only`, shipped 1; a no from Paul sets it to 0 before calibration.*
 - **Q-FA-05-1. Evil gods acting in fewer than 90% of worlds.** P5's exit check wants each god camp to intervene in at least 90% of default worlds; evil gods were at 89% at 0.33.0 and 83.5% at 0.36.0 (0.42.0 to be measured), and absent from 3 of 50 `meddling` worlds against "every world". The acts follow each god's regard for realms of its camp and their deeds; nothing in the factions stage aims at them. **Recommendation**: accept the measured share with a floor of 80% for default worlds and "at least 45 of 50" under `meddling`; a rule to raise it (an evil god acting for a corrupted ruler, say) can come with P6's quest hooks. *Meanwhile: no change; the exit table reports the share against 90%.*
 
 ## 21. Readings (for the lead's proposals entry "Factions: FA-05 stage close")
