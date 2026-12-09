@@ -987,8 +987,23 @@ inline std::vector<std::string> violations(const World& w, const fa04api::Tuning
     }
     for (const std::int64_t e : f136) {
         const std::int64_t y = w.year(e).value_or(0);
-        if (w.v(e, "record") == 0 && !(yo <= y && y < yc)) {
-            out.push_back("3: e" + d(e) + " (record 0) in " + d(y) + " outside [" + d(yo) + ", " + d(yc) + ")");
+        std::int64_t lo = yo, hi = yc;
+        // FA-05 10 (C1, generator 0.42.0): with late_window 1 a realm whose race awoke after Y_open has its own window
+        // A + (E - A) * permille / 1000 (FA-05 14 item 9); a tuning without the field keeps FA-04's.
+        if (const auto lw = t.i.find("late_window"); lw != t.i.end() && lw->second == 1) {
+            const std::int64_t c = w.one(e, "civilization");
+            const auto cv = w.x.w.civ.find(c);
+            if (cv != w.x.w.civ.end()) {
+                const auto rc = w.x.race.find(I(*cv->second, 2));
+                if (rc != w.x.race.end() && !null_at(*rc->second, 10) && I(*rc->second, 10) > yo) {
+                    const std::int64_t A = I(*rc->second, 10);
+                    lo = A + (E - A) * t.at("open_permille") / 1000;
+                    hi = A + (E - A) * t.at("close_permille") / 1000;
+                }
+            }
+        }
+        if (w.v(e, "record") == 0 && !(lo <= y && y < hi)) {
+            out.push_back("3: e" + d(e) + " (record 0) in " + d(y) + " outside [" + d(lo) + ", " + d(hi) + ")");
         }
         if (w.v(e, "record") == 1 && f136.size() > 1U && e != f136.front()) {
             out.push_back("3: record founding e" + d(e) + " is not the world's first order");
