@@ -132,19 +132,20 @@ run_generate() {
         # 0 to 199 at 0.38.0 (seed 6 holds neither a fit 4 founder nor a
         # return any more).
         fa-guilds-renegade-1024) "$cli" generate --out "$2" --data "$data_dir" --seed 12 --map-size 1024 ;;
-        # FA-04 audit A6, re-picked for FA-04a (0.41.0): a default world with
-        # an order in exile at the end (status 4), one keeping watch (5) and
-        # one disbanded (3), eight orders of charges border, holy and relic
-        # founded by a ruler and by a hero, 27 fought records (137, three of
-        # them decisive) and 86 battles citing an order, masters (140), a
-        # chapter of a holy order (141), seats lost (138, both outcomes; a
-        # rebuild and a taking) and bereft orders (139, outcomes 0 and 1).
-        # Seed 255, the richest of the 12 seeds of 0 to 299 that hold an
-        # exile at the end and a decisive 137. Missing in all 300: the
-        # record founding together with an exile (it exists only in a world
-        # with no other order; the 16 record worlds of 300 hold no exile) and
-        # a wild seat.
-        fa-orders-exile-1024) "$cli" generate --out "$2" --data "$data_dir" --seed 255 --map-size 1024 ;;
+        # FA-04 audit A6, re-picked for FA-05 (0.42.0; seed 255 of FA-04a holds no
+        # exile at the end any more): a default
+        # world with an order in exile at the end (status 4, a human border
+        # order), one keeping watch (5), six orders (charges border, holy and
+        # hunt; one holy order of the orcs), 16 fought records (137, two of
+        # them decisive), 39 battles naming an order, masters (140), a chapter
+        # of a holy order (141), seats lost (138) and bereft orders (139).
+        # Seed 138, one of the 17 seeds of 0 to 299 that hold an exile
+        # at the end, a battle naming an order and a decisive 137 and whose
+        # orders include a human and an orc one (16 and 138 do; 138 holds two
+        # decisive records). Missing: the record founding
+        # together with an exile (it exists only in a world with no other
+        # order) and a wild seat (172 has one but no human or orc order).
+        fa-orders-exile-1024) "$cli" generate --out "$2" --data "$data_dir" --seed 138 --map-size 1024 ;;
         *) echo "world-hashes: internal error: unknown case $1" >&2; return 1 ;;
     esac
 }
