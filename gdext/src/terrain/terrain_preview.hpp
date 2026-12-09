@@ -995,6 +995,7 @@ private:
     terrain::AlpineFrame alpine_;
     godot::PackedByteArray veg_control_;  // the fine control the placement reads (shared with control_image_)
     std::string alpine_status_;
+    void mountain_litter(std::span<const terrain::LitterTree> trees);  // V3D-13 4.10.3 r15
     std::string rock_shading_status_ = "rock shading: off";
     std::array<std::uint64_t, terrain::GROUND_KIND_COUNT> kind_counts_{};
     void install_rock_shader();

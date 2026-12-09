@@ -757,8 +757,8 @@ std::optional<ModelManifest> parse_model_manifest(std::string_view text, std::st
                 }
                 if (t->get("ground_line_cm") != nullptr) {
                     std::int64_t g = -1;
-                    if (!r.integer(*t, "ground_line_cm", g, where) || g < 0 || g > 200) {
-                        r.fail(where + ": ground_line_cm must be a whole number from 0 to 200");
+                    if (!r.integer(*t, "ground_line_cm", g, where) || g < 0 || g > 400) {
+                        r.fail(where + ": ground_line_cm must be a whole number from 0 to 400");
                         return std::nullopt;
                     }
                     a.ground_line_cm = static_cast<int>(g);

@@ -178,11 +178,14 @@ struct VegetationInputs {
     // with height and slope to the tree line; null: V3D-11's rule. control:
     // the drawn fine control (control_v vertices per side at control_s m);
     // when set, a mountain candidate on bare ground (control_bare_pm at its
-    // nearest vertex at least ALP_BARE_PM) is left out.
+    // nearest vertex at least ALP_BARE_PM, its rock discounted by
+    // alpine_soil_pm at the candidate, r15) is left out. alpine_kq: the
+    // relief per mille (the soil's slope factor).
     const AlpineFrame* alpine = nullptr;
     std::span<const std::uint32_t> control;
     int control_v = 0;
     int control_s = 0;
+    std::int32_t alpine_kq = 1000;
 };
 // The gate at which a mountain instance takes its class and species from
 // its relative height (4.10).
@@ -207,6 +210,11 @@ struct FarTier {
     std::uint64_t far_candidates = 0;
     std::uint64_t budget = 0;
     Placement placement;
+    // V3D-13 4.10.3 (r15): with the mountain rule, every tree candidate
+    // (kinds 0 and 1, before the thinning) that took the mountain class
+    // (Instance::alpine > 0), for the leaf litter under groups of trees:
+    // radius LIT_RADIUS_M x its scale.
+    std::vector<LitterTree> litter_trees;
 };
 [[nodiscard]] FarTier place_far_tier(const VegetationInputs& in, std::uint64_t budget);
 

@@ -423,11 +423,11 @@ struct ToneAt {
 // are `parts`; snow_near (per mille) is the bilinear share of the vertex's
 // coarse corners whose control has the snow overlay. The control is returned
 // unchanged (kind none, dim 1000) where w < KIND_W_MIN, the base is above 10
-// or the snow overlay holds (blend >= 128). V3D-13 4.10: soil (per mille)
-// is the forest floor's part of the kinds' share left after scree
-// (ALP_SOIL_ID), under the mountain forest; 0 none.
+// or the snow overlay holds (blend >= 128). (V3D-13 4.10 r14's forest
+// floor share here is gone in r15: litter is written after the trees are
+// placed, apply_mountain_litter in detail.hpp.)
 [[nodiscard]] KindOut ground_kind(const RockPlan& rp, const RockParts& parts, std::int64_t xm, std::int64_t zm, std::uint32_t cc,
-                                  std::int64_t snow_near, std::int64_t soil = 0) noexcept;
+                                  std::int64_t snow_near) noexcept;
 // The tone id of a group hash (4.7): 11 for (h >> 40) mod 20 below 8, 15 below 14, else 16.
 [[nodiscard]] std::uint8_t bed_rock_id(std::uint64_t bed_hash) noexcept;
 // A control word Terrain3D draws as intended: base at most 16, overlay at

@@ -800,10 +800,7 @@ bool base_id(int k) { return k <= 10 || k == 13 || k == 14; }
 namespace {
 
 std::uint32_t control_at(const DetailPlan& p, const Corners& c, int xf, int yf, std::int64_t h, std::int64_t hl,
-                         std::int64_t hr, std::int64_t hu, std::int64_t hd_, std::int32_t* soil_out = nullptr) noexcept {
-    if (soil_out != nullptr) {
-        *soil_out = 0;
-    }
+                         std::int64_t hr, std::int64_t hu, std::int64_t hd_) noexcept {
     if (!p.textured || p.control.empty()) {
         return 0;
     }
@@ -876,60 +873,6 @@ std::uint32_t control_at(const DetailPlan& p, const Corners& c, int xf, int yf, 
                           : rock_variant(xf, yf, static_cast<std::int32_t>(fdiv(h, 100)));
             blend = rock;
         }
-        if (p.alpine != nullptr && !(overlay == 12 && blend >= 128)) {
-            // 4.10: the forest floor takes its share of the rock (and the pale alpine base) under the mountain forest.
-            const std::int64_t soil = alpine_soil_pm(*p.alpine, p.seed, xm, zm, p.alpine_kq, drawn_pm);
-            if (soil_out != nullptr) {
-                *soil_out = static_cast<std::int32_t>(soil);
-            }
-            if (soil > 0) {
-                auto rocky = [](std::uint32_t id) { return id == 9 || id == 11 || id == 15 || id == 16; };
-                std::int64_t sb = (255 - blend) * 1000 / 255;
-                std::int64_t so = 1000 - sb;
-                std::int64_t sf = 0;
-                if (rocky(base)) {
-                    sf += sb * soil / 1000;
-                    sb -= sb * soil / 1000;
-                }
-                if (rocky(overlay) && overlay != base) {
-                    sf += so * soil / 1000;
-                    so -= so * soil / 1000;
-                }
-                if (sf > 0) {
-                    std::uint32_t nb = base;
-                    std::uint32_t no = overlay;
-                    if (base == ALP_SOIL_ID) {
-                        sb += sf;
-                    } else if (overlay == ALP_SOIL_ID) {
-                        so += sf;
-                    } else if (sf >= sb && sf >= so) {
-                        // The soil leads: it is the base, the larger of the others the overlay.
-                        nb = ALP_SOIL_ID;
-                        no = so > sb ? overlay : base;
-                        const std::int64_t other = std::max(sb, so);
-                        sb = sf;
-                        so = other;
-                    } else if (sb >= so) {
-                        if (sf > so) {
-                            no = ALP_SOIL_ID;
-                            so = sf;
-                        }
-                    } else if (sf > sb) {
-                        // The overlay leads, then the soil: soil as the base (a base id), the overlay kept.
-                        nb = ALP_SOIL_ID;
-                        sb = sf;
-                    }
-                    base = nb;
-                    overlay = no;
-                    if (base == overlay || sb + so <= 0) {
-                        overlay = base;
-                        blend = 0;
-                    } else {
-                        blend = (255 * so + (sb + so) / 2) / (sb + so);
-                    }
-                }
-            }
-        }
     }
     return (base << 27) | (overlay << 22) | (static_cast<std::uint32_t>(blend) << 14);
 }
@@ -958,6 +901,75 @@ std::uint32_t fine_control(const DetailPlan& p, int xf, int yf, std::int64_t h, 
 
 std::array<std::uint8_t, 4> fine_colour(const DetailPlan& p, int xf, int yf) noexcept {
     return colour_at(p, warped_corners(p, xf, yf));
+}
+
+LitterStats apply_mountain_litter(const DetailPlan& p, std::span<const LitterTree> trees, std::span<const float> heights,
+                                  std::span<std::uint32_t> control, std::span<std::uint8_t> colour) {
+    LitterStats st;
+    const int v = p.v;
+    const std::size_t total = static_cast<std::size_t>(v) * static_cast<std::size_t>(v);
+    if (p.alpine == nullptr || !p.alpine->on() || v <= 0 || heights.size() != total || control.size() != total) {
+        return st;
+    }
+    st.trees = trees.size();
+    const float half = 8.0f * static_cast<float>(p.n);
+    const std::vector<std::uint16_t> sums = litter_sums(v, p.s, half, trees);
+    const int reach = std::max(1, static_cast<int>(std::lround(LIT_HOLLOW_M / static_cast<float>(p.s))));
+    const float inv2s = 1000.0f / (2.0f * static_cast<float>(p.s));
+    auto h = [&](int x, int y) { return heights[at(v, std::clamp(x, 0, v - 1), std::clamp(y, 0, v - 1))]; };
+    for (int y = 0; y < v; ++y) {
+        for (int x = 0; x < v; ++x) {
+            const std::size_t k = at(v, x, y);
+            const std::int64_t xm = static_cast<std::int64_t>(x) * p.s;
+            const std::int64_t zm = static_cast<std::int64_t>(y) * p.s;
+            if (sums[k] == 0) {
+                continue;
+            }
+            const AlpineAt a = alpine_at(*p.alpine, xm, zm);
+            if (a.m <= 0) {
+                continue;
+            }
+            ++st.mountain;
+            if (sums[k] > st.densest_sum) {
+                st.densest_sum = sums[k];
+                st.densest_x = x;
+                st.densest_y = y;
+            }
+            const float hc = h(x, y);
+            const float gx = (h(x + 1, y) - h(x - 1, y)) * inv2s;
+            const float gz = (h(x, y + 1) - h(x, y - 1)) * inv2s;
+            const auto slope = static_cast<std::int32_t>(std::min(100000.0f, std::sqrt(gx * gx + gz * gz)));
+            const float mean = (h(x - reach, y) + h(x + reach, y) + h(x, y - reach) + h(x, y + reach)) / 4.0f;
+            const auto hollow = static_cast<std::int32_t>(std::clamp((mean - hc) * 1000.0f, -100000.0f, 100000.0f));
+            const std::int32_t l = litter_pm(sums[k], p.seed, xm, zm, a.m, slope, hollow);
+            if (l <= 0) {
+                continue;
+            }
+            const std::uint32_t before = control[k];
+            const std::uint32_t after = insert_soil(before, l);
+            if (after == before) {
+                continue;
+            }
+            control[k] = after;
+            ++st.vertices;
+            st.full += l >= 500 ? 1u : 0u;
+            if (colour.size() == 4 * total) {
+                // The forest floor's colour where it is drawn over a coarse cell that is not forest.
+                const Corners c = warped_corners(p, x, y);
+                std::size_t nearest = 0;
+                for (std::size_t q = 1; q < 4; ++q) {
+                    nearest = c.w[q] > c.w[nearest] ? q : nearest;
+                }
+                const std::int64_t share = control_soil_share(after) - control_soil_share(before);
+                if (share > 0 && ((p.control[c.k[nearest]] >> 27) & 0x1Fu) != ALP_SOIL_ID) {
+                    for (std::size_t ch = 0; ch < 3; ++ch) {
+                        colour[4 * k + ch] = kind_dim_byte(colour[4 * k + ch], 1000 - share * (1000 - ALP_SOIL_RGB_PM[ch]) / 255);
+                    }
+                }
+            }
+        }
+    }
+    return st;
 }
 
 void build_detail_band(const DetailPlan& p, int y0, int y1, std::span<float> heights, std::span<std::uint32_t> control,
@@ -1072,9 +1084,8 @@ void build_detail_band(const DetailPlan& p, int y0, int y1, std::span<float> hei
             const std::size_t k = at(v, x, y);
             const Corners c = warped_corners(p, x, y);
             std::uint32_t r4_base = 0;
-            std::int32_t soil = 0;  // 4.10
             if (!control.empty()) {
-                control[k] = control_at(p, c, x, y, H(x, y), H(x - 1, y), H(x + 1, y), H(x, y - 1), H(x, y + 1), &soil);
+                control[k] = control_at(p, c, x, y, H(x, y), H(x - 1, y), H(x + 1, y), H(x, y - 1), H(x, y + 1));
                 r4_base = control[k] >> 27;
                 if (!kp.empty()) {
                     const RockParts& parts = kp[at(v, x, y - y0)];
@@ -1085,7 +1096,7 @@ void build_detail_band(const DetailPlan& p, int y0, int y1, std::span<float> hei
                             sw += ((p.control[c.k[q]] >> 22) & 0x1Fu) == 12u ? c.w[q] : 0;
                         }
                         const KindOut ko = ground_kind(*p.rock, parts, static_cast<std::int64_t>(x) * p.s, static_cast<std::int64_t>(y) * p.s,
-                                                       control[k], sw * 1000 / 65536, soil);
+                                                       control[k], sw * 1000 / 65536);
                         control[k] = ko.control;
                         kd[at(v, x, y - y0)] = ko;
                         if (rock_out != nullptr) {
@@ -1125,21 +1136,6 @@ void build_detail_band(const DetailPlan& p, int y0, int y1, std::span<float> hei
                     if (ko.dim_rgb[0] < 1000 || ko.dim_rgb[1] < 1000 || ko.dim_rgb[2] < 1000) {
                         for (std::size_t ch = 0; ch < 3; ++ch) {
                             rgba[ch] = kind_dim_byte(rgba[ch], kind_colour_scale(ko, ch));
-                        }
-                    }
-                }
-                if (soil > 0 && !control.empty()) {
-                    // 4.10: the forest floor's colour where the soil is drawn over a cell that is not forest.
-                    std::size_t nearest = 0;
-                    for (std::size_t q = 1; q < 4; ++q) {
-                        nearest = c.w[q] > c.w[nearest] ? q : nearest;
-                    }
-                    const std::uint32_t cc = control[k];
-                    const std::int64_t b8 = (cc >> 14) & 0xFFu;
-                    const std::int64_t share = ((cc >> 27) & 0x1Fu) == ALP_SOIL_ID ? 255 - b8 : ((cc >> 22) & 0x1Fu) == ALP_SOIL_ID ? b8 : 0;
-                    if (share > 0 && ((p.control[c.k[nearest]] >> 27) & 0x1Fu) != ALP_SOIL_ID) {
-                        for (std::size_t ch = 0; ch < 3; ++ch) {
-                            rgba[ch] = kind_dim_byte(rgba[ch], 1000 - share * (1000 - ALP_SOIL_RGB_PM[ch]) / 255);
                         }
                     }
                 }

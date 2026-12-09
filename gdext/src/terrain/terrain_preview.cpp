@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 #include <fstream>
 #include <span>
@@ -1242,6 +1243,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
     if (alpine_.on()) {
         // V3D-13 4.10: the mountain rule, reading the drawn fine control (bare ground).
         veg_inputs_.alpine = &alpine_;
+        veg_inputs_.alpine_kq = terrain::relief_kq(relief_.k);
         if (scene_.detail_spacing != 0 && control_image_.is_valid()) {
             veg_control_ = control_image_->get_data();
             const int fv = scene_.field.layout.n;
@@ -1259,6 +1261,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
         scene_.far_threshold = far.threshold;
         scene_.far_candidates = far.far_candidates;
         scene_.placement = std::move(far.placement);
+        mountain_litter(far.litter_trees);  // V3D-13 4.10.3 r15: after the trees, before the import
     } else if (scene_.vegetation) {
         scene_.placement = terrain::place_vegetation(layout, scene_.class_heights(), scene_.elevation, scene_.timber, scene_.water,
                                                      scene_.ground, scene_.seed, instance_cap_, &scene_.field);
@@ -3265,6 +3268,37 @@ void TerrainPreview::build_detail() {
     control_image_ = godot::Image::create_from_data(v, v, false, godot::Image::FORMAT_RF, control);
     colour_image_ = godot::Image::create_from_data(v, v, false, godot::Image::FORMAT_RGBA8, colour);
     timings_.images = now_usec() - t0;
+}
+
+void TerrainPreview::mountain_litter(std::span<const terrain::LitterTree> trees) {
+    // V3D-13 4.10.3 (r15): leaf litter only under and around groups of the
+    // placed mountain trees, written into the fine control and colour maps
+    // (the trees read their own copy, veg_control_, without it).
+    if (!alpine_.on() || scene_.plan == nullptr || scene_.detail_spacing == 0 || !control_image_.is_valid() || !colour_image_.is_valid()) {
+        return;
+    }
+    const std::uint64_t t0 = now_usec();
+    const int v = scene_.field.layout.n;
+    const std::size_t total = static_cast<std::size_t>(v) * static_cast<std::size_t>(v);
+    godot::PackedByteArray control = control_image_->get_data();
+    godot::PackedByteArray colour = colour_image_->get_data();
+    if (static_cast<std::size_t>(control.size()) != total * 4u || static_cast<std::size_t>(colour.size()) != total * 4u ||
+        scene_.field.heights.size() != total || scene_.plan->v != v) {
+        return;
+    }
+    const terrain::LitterStats st = terrain::apply_mountain_litter(
+        *scene_.plan, trees, scene_.field.heights, std::span<std::uint32_t>(reinterpret_cast<std::uint32_t*>(control.ptrw()), total),
+        std::span<std::uint8_t>(colour.ptrw(), total * 4u));
+    control_image_ = godot::Image::create_from_data(v, v, false, godot::Image::FORMAT_RF, control);
+    colour_image_ = godot::Image::create_from_data(v, v, false, godot::Image::FORMAT_RGBA8, colour);
+    char b[260];
+    const int s = scene_.detail_spacing;
+    std::snprintf(b, sizeof b, "mountain litter: %llu trees, %llu of %llu vertices near them (%llu at least half), densest at cell %.1f %.1f, %.0f ms",
+                  static_cast<unsigned long long>(st.trees), static_cast<unsigned long long>(st.vertices),
+                  static_cast<unsigned long long>(st.mountain), static_cast<unsigned long long>(st.full),
+                  static_cast<double>(st.densest_x * s) / 16.0, static_cast<double>(st.densest_y * s) / 16.0,
+                  static_cast<double>(now_usec() - t0) / 1000.0);
+    godot::UtilityFunctions::print("TerrainPreview: ", b);
 }
 
 void TerrainPreview::build_boulder_meshes() {

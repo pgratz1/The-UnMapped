@@ -116,8 +116,10 @@ inline constexpr std::uint64_t ALP_KEEP_KEY = 0x414C50494E454B50ull;  // "ALPINE
 inline constexpr std::int32_t ALP_BARE_PM = 600;
 // The share (per mille) of bare ground (rock 11, 15, 16, scree 17, snow 12)
 // in a control value's two drawn ids; snow counts double (a partial snow
-// blend already reads as snow).
-[[nodiscard]] std::int32_t control_bare_pm(std::uint32_t control) noexcept;
+// blend already reads as snow). soil (r15): the rock's share is discounted
+// by this much (alpine_soil_pm at the tree), as the forest floor of r14 took
+// it, so the trees stand where they stood while the rock stays drawn.
+[[nodiscard]] std::int32_t control_bare_pm(std::uint32_t control, std::int32_t soil = 0) noexcept;
 // Stunted near the tree line: scale falls by up to ALP_STUNT_PM from t_eff
 // ALP_STUNT_T0 to the tree line; the species: conifers (montane) from
 // ALP_MONTANE_T, the alpine community from ALP_ALPINE_T, small, stunted and
@@ -137,25 +139,74 @@ inline constexpr std::int32_t ALP_STUNTED_T = 750;
 // The scale of a tree at t_eff (per mille of its drawn scale).
 [[nodiscard]] std::int32_t alpine_scale_pm(std::int32_t t_eff) noexcept;
 
-// --- Forest floor under the trees (4.10.3) -----------------------------------------------
+// --- Forest floor under groups of trees (4.10.3, r15) --------------------------------------
 
-// The forest-floor share written into the control where the mountain rule
-// grows trees: ALP_SOIL_GAIN x the tree density (so the sparse belt keeps
-// patches of soil), at most 1000, on ground type ALP_SOIL_ID; its colour
-// scale per channel.
+// The share (per mille) of forest floor the mountain forest could hold at
+// (xm, zm): ALP_SOIL_GAIN x the tree rule's density (height x slope x m), at
+// most 1000; 0 off the mountains. Since r15 it is not drawn: it is the
+// share of rock the trees' bare-ground reading discounts (control_bare_pm),
+// so a tree may stand on rock without litter under it. Its slope factor
+// reads the cells' slope (bilinear) drawn at relief kq (per mille); the
+// vertex's own drawn slope takes it off faces past ALP_SOIL_FACE_T0 to
+// ALP_SOIL_FACE_T1 (55 to 75 degrees).
 inline constexpr std::int32_t ALP_SOIL_GAIN = 3000;
 inline constexpr std::uint8_t ALP_SOIL_ID = 2;
 inline constexpr std::array<std::int32_t, 3> ALP_SOIL_RGB_PM = {860, 880, 780};
-// The share (per mille) at (xm, zm); 0 off the mountains. Its slope factor
-// reads the cells' slope (bilinear) drawn at relief kq (per mille), smooth
-// from vertex to vertex (a factor of the vertex's own slope flips between
-// ledge and riser every 4 m and left lone texture spots, T146); the
-// vertex's own drawn slope only takes it off faces past ALP_SOIL_FACE_T0 to
-// ALP_SOIL_FACE_T1 (55 to 75 degrees).
 inline constexpr std::int32_t ALP_SOIL_FACE_T0 = 1428;
 inline constexpr std::int32_t ALP_SOIL_FACE_T1 = 3732;
 [[nodiscard]] std::int32_t alpine_soil_pm(const AlpineFrame& f, std::uint64_t seed, std::int64_t xm, std::int64_t zm,
                                           std::int32_t kq, std::int32_t vertex_slope_pm) noexcept;
+
+// r15 (Paul, headset 2026-12-08: "patches of leaves around some of the more
+// dense trees ... breaking out to rock further from the trees"): leaf
+// litter is drawn only under and close around groups of placed trees. Each
+// tree on a mountain (Instance::alpine > 0, every candidate before the far
+// tier's thinning) adds LIT_KERNEL_PM x (1 - d / r) at distance d < r, r =
+// LIT_RADIUS_M x its scale; the sum S (per mille, at the fine vertices) is
+// broken by noise of LIT_LAMBDA_M (LIT_KEY, LIT_KEY + 1) of amplitude
+// LIT_NOISE and gives litter = ramp(S + noise, LIT_S0, LIT_S1): a lone tree
+// (S at most 1000 at its trunk) gets a small patch at most, two or three
+// close trees a patch, a stand a floor. It is gated by the mountain (m over
+// 0 to LIT_GATE_M), and none on faces (ALP_SOIL_FACE_T0 to T1, the vertex's
+// drawn slope) or in hollows and gully floors (the drawn ground
+// LIT_HOLLOW_MM0 to MM1 below the mean of the four vertices LIT_HOLLOW_M
+// away).
+inline constexpr float LIT_RADIUS_M = 8.0f;
+inline constexpr std::int32_t LIT_KERNEL_PM = 1000;
+inline constexpr std::int32_t LIT_S0 = 1000;
+inline constexpr std::int32_t LIT_S1 = 2000;
+inline constexpr std::int32_t LIT_NOISE = 600;
+inline constexpr std::array<std::int32_t, 2> LIT_LAMBDA_M = {10, 3};
+inline constexpr int LIT_KEY = 63;
+inline constexpr std::int32_t LIT_GATE_M = 300;
+inline constexpr float LIT_HOLLOW_M = 8.0f;
+inline constexpr std::int32_t LIT_HOLLOW_MM0 = 250;
+inline constexpr std::int32_t LIT_HOLLOW_MM1 = 700;
+// The litter share (per mille) at (xm, zm) from the trees' sum S (per
+// mille), the gate m, the vertex's drawn slope and its hollow depth (mm,
+// positive in a hollow).
+[[nodiscard]] std::int32_t litter_pm(std::int32_t sum_pm, std::uint64_t seed, std::int64_t xm, std::int64_t zm, std::int32_t m,
+                                     std::int32_t vertex_slope_pm, std::int32_t hollow_mm) noexcept;
+// A control value with `soil` (per mille) of forest floor (ALP_SOIL_ID)
+// taken from its litter-bearing ids (LITTER_TAKES: the pale alpine base,
+// rock 11, 15, 16, heath and moor, i.e. lichen and turf): never from scree,
+// snow, water or a base it does not hold; none where the snow overlay holds
+// (blend >= 128). The larger two shares are drawn, as 4.7.
+[[nodiscard]] bool litter_takes(std::uint32_t id) noexcept;
+[[nodiscard]] std::uint32_t insert_soil(std::uint32_t control, std::int64_t soil) noexcept;
+// The drawn share (0 to 255) of ALP_SOIL_ID in a control value.
+[[nodiscard]] std::int64_t control_soil_share(std::uint32_t control) noexcept;
+
+// A tree for the litter: its place (world metres, the map's centre at 0)
+// and kernel radius.
+struct LitterTree {
+    float x = 0.0f;
+    float z = 0.0f;
+    float r = 0.0f;
+};
+// The sums S at the fine vertices (v per side, spacing s m; vertex (x, y)
+// at world (x s - half, y s - half), half = 8 n), capped at 65535.
+[[nodiscard]] std::vector<std::uint16_t> litter_sums(int v, int s, float half, std::span<const LitterTree> trees);
 
 // --- The snow line (4.10.4) --------------------------------------------------------------
 

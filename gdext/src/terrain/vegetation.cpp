@@ -216,9 +216,15 @@ void for_each_candidate(const VegetationInputs& in, int x0, int y0, int x1, int 
                         if (static_cast<std::int64_t>(mix64(h ^ ALP_KEEP_KEY) % 1000) >= keep) {
                             continue;
                         }
-                        if (!in.control.empty() && in.control_v > 0 && in.control_s > 0 &&
-                            control_bare_pm(control_near(in, X, Z)) >= ALP_BARE_PM) {
-                            continue;
+                        if (!in.control.empty() && in.control_v > 0 && in.control_s > 0) {
+                            // r15: the rock the forest floor of r14 took is discounted, not drawn.
+                            const std::int32_t vs = in.ground != nullptr
+                                                        ? static_cast<std::int32_t>(std::min(ground_drawn_slope(*in.ground, X, Z), 100.0f) * 1000.0f)
+                                                        : 0;
+                            const std::int32_t soil = alpine_soil_pm(*in.alpine, in.seed, xm, zm, in.alpine_kq, vs);
+                            if (control_bare_pm(control_near(in, X, Z), soil) >= ALP_BARE_PM) {
+                                continue;
+                            }
                         }
                         if (j != 2) {
                             alp_scale = static_cast<std::int32_t>(1000 - static_cast<std::int64_t>(a.m) * (1000 - alpine_scale_pm(te)) / 1000);
@@ -412,6 +418,9 @@ FarTier place_far_tier(const VegetationInputs& in, std::uint64_t budget) {
         ++all;
         if (FAR_KIND[c.kind]) {
             far.push_back({c.instance, c.thin, c.kind});
+        }
+        if (c.kind <= 1 && c.instance.alpine > 0) {
+            tier.litter_trees.push_back({c.instance.x, c.instance.z, LIT_RADIUS_M * static_cast<float>(c.instance.scale_pm) / 1000.0f});
         }
     });
     tier.placement.candidates = all;

@@ -1,6 +1,7 @@
 #include "terrain/alpine.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <deque>
 #include <string>
@@ -265,16 +266,128 @@ std::int64_t fine_snow_blend(std::int64_t blend, std::uint64_t seed, std::int64_
     return out;
 }
 
-std::int32_t control_bare_pm(std::uint32_t control) noexcept {
+std::int32_t control_bare_pm(std::uint32_t control, std::int32_t soil) noexcept {
     const std::uint32_t base = (control >> 27) & 0x1Fu;
     const std::uint32_t overlay = (control >> 22) & 0x1Fu;
     const std::int64_t blend = (control >> 14) & 0xFFu;
-    auto bare = [](std::uint32_t id) { return id == 11 || id == 12 || id == 15 || id == 16 || id == 17; };
-    std::int64_t s = 0;
-    s += bare(base) ? (255 - blend) : 0;
-    s += bare(overlay) ? blend : 0;
+    const std::int64_t keep = 1000 - std::clamp<std::int64_t>(soil, 0, 1000);
+    // Rock (discounted by the soil the forest could hold), scree and snow.
+    auto bare = [keep](std::uint32_t id) -> std::int64_t {
+        return id == 11 || id == 15 || id == 16 ? keep : id == 12 || id == 17 ? 1000 : 0;
+    };
+    std::int64_t s = (bare(base) * (255 - blend) + bare(overlay) * blend) / 1000;
     const std::int64_t snow = overlay == 12 ? 2 * blend : 0;
     return static_cast<std::int32_t>(std::min<std::int64_t>(255, std::max(s, snow)) * 1000 / 255);
+}
+
+std::int32_t litter_pm(std::int32_t sum_pm, std::uint64_t seed, std::int64_t xm, std::int64_t zm, std::int32_t m,
+                       std::int32_t vertex_slope_pm, std::int32_t hollow_mm) noexcept {
+    if (sum_pm <= 0 || m <= 0) {
+        return 0;
+    }
+    const std::int64_t n0 = noise_octave(patch_key(seed, LIT_KEY), LIT_LAMBDA_M[0], xm, zm);
+    const std::int64_t n1 = noise_octave(patch_key(seed, LIT_KEY + 1), LIT_LAMBDA_M[1], xm, zm);
+    const std::int64_t s = sum_pm + fdiv(LIT_NOISE * fdiv(2 * n0 + n1, 3), 32768);
+    std::int64_t l = ramp(s, LIT_S0, LIT_S1);
+    l = l * std::min<std::int64_t>(1000, static_cast<std::int64_t>(m) * 1000 / LIT_GATE_M) / 1000;
+    l = l * (1000 - ramp(vertex_slope_pm, ALP_SOIL_FACE_T0, ALP_SOIL_FACE_T1)) / 1000;
+    l = l * (1000 - ramp(hollow_mm, LIT_HOLLOW_MM0, LIT_HOLLOW_MM1)) / 1000;
+    return static_cast<std::int32_t>(l);
+}
+
+bool litter_takes(std::uint32_t id) noexcept { return id == 7 || id == 8 || id == 9 || id == 11 || id == 15 || id == 16; }
+
+std::uint32_t insert_soil(std::uint32_t control, std::int64_t soil) noexcept {
+    std::uint32_t base = (control >> 27) & 0x1Fu;
+    std::uint32_t overlay = (control >> 22) & 0x1Fu;
+    std::int64_t blend = (control >> 14) & 0xFFu;
+    soil = std::clamp<std::int64_t>(soil, 0, 1000);
+    if (soil == 0 || (overlay == 12 && blend >= 128)) {
+        return control;
+    }
+    std::int64_t sb = (255 - blend) * 1000 / 255;
+    std::int64_t so = 1000 - sb;
+    std::int64_t sf = 0;
+    if (litter_takes(base)) {
+        sf += sb * soil / 1000;
+        sb -= sb * soil / 1000;
+    }
+    if (litter_takes(overlay) && overlay != base) {
+        sf += so * soil / 1000;
+        so -= so * soil / 1000;
+    }
+    if (sf <= 0) {
+        return control;
+    }
+    std::uint32_t nb = base;
+    std::uint32_t no = overlay;
+    if (base == ALP_SOIL_ID) {
+        sb += sf;
+    } else if (overlay == ALP_SOIL_ID) {
+        so += sf;
+    } else if (sf >= sb && sf >= so) {
+        // The soil leads: it is the base, the larger of the others the overlay.
+        nb = ALP_SOIL_ID;
+        no = so > sb ? overlay : base;
+        const std::int64_t other = std::max(sb, so);
+        sb = sf;
+        so = other;
+    } else if (sb >= so) {
+        if (sf > so) {
+            no = ALP_SOIL_ID;
+            so = sf;
+        }
+    } else if (sf > sb) {
+        // The overlay leads, then the soil: soil as the base (a base id), the overlay kept.
+        nb = ALP_SOIL_ID;
+        sb = sf;
+    }
+    base = nb;
+    overlay = no;
+    if (base == overlay || sb + so <= 0) {
+        overlay = base;
+        blend = 0;
+    } else {
+        blend = (255 * so + (sb + so) / 2) / (sb + so);
+    }
+    return (control & 0x3FFFu) | (base << 27) | (overlay << 22) | (static_cast<std::uint32_t>(blend) << 14);
+}
+
+std::int64_t control_soil_share(std::uint32_t control) noexcept {
+    const std::int64_t b8 = (control >> 14) & 0xFFu;
+    return ((control >> 27) & 0x1Fu) == ALP_SOIL_ID ? 255 - b8 : ((control >> 22) & 0x1Fu) == ALP_SOIL_ID ? b8 : 0;
+}
+
+std::vector<std::uint16_t> litter_sums(int v, int s, float half, std::span<const LitterTree> trees) {
+    std::vector<std::uint16_t> sum(static_cast<std::size_t>(v) * static_cast<std::size_t>(v), 0);
+    if (v <= 0 || s <= 0) {
+        return sum;
+    }
+    const float fs = static_cast<float>(s);
+    for (const LitterTree& t : trees) {
+        if (t.r <= 0.0f) {
+            continue;
+        }
+        const float cx = (t.x + half) / fs;
+        const float cz = (t.z + half) / fs;
+        const float rv = t.r / fs;
+        const int x0 = std::max(0, static_cast<int>(std::ceil(cx - rv)));
+        const int x1 = std::min(v - 1, static_cast<int>(std::floor(cx + rv)));
+        const int y0 = std::max(0, static_cast<int>(std::ceil(cz - rv)));
+        const int y1 = std::min(v - 1, static_cast<int>(std::floor(cz + rv)));
+        for (int y = y0; y <= y1; ++y) {
+            for (int x = x0; x <= x1; ++x) {
+                const float d = std::hypot(static_cast<float>(x) - cx, static_cast<float>(y) - cz) / rv;
+                if (d >= 1.0f) {
+                    continue;
+                }
+                std::uint16_t& c = sum[idx(v, x, y)];
+                const int w = static_cast<int>(static_cast<float>(LIT_KERNEL_PM) * (1.0f - d));
+                c = static_cast<std::uint16_t>(std::min(65535, static_cast<int>(c) + w));
+            }
+        }
+    }
+    return sum;
 }
 
 std::string alpine_quarters_text(const AlpineQuarters& q) {

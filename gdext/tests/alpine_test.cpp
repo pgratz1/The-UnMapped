@@ -440,7 +440,7 @@ TEST_CASE("U245 the snow line: lowered by a tenth of the mountain, irregular, no
     CHECK(hi - lo > SNOW_PATCH_SHIFT / 2);  // patchy at its lower edge
 }
 
-TEST_CASE("U246 forest floor under the mountain forest; bare ground read from the control") {
+TEST_CASE("U246 the soil eligibility, the bare ground read from the control with its discount, and the litter rule (r15)") {
     const Cone c = make_cone(false);
     // Half way up on a gentle slope: full soil; past the tree line or on a cliff: none.
     // The cone's flank is 1.25 world (0.5 drawn at 0.4): full soil half way up; none on a vertex face past 75 degrees.
@@ -453,6 +453,106 @@ TEST_CASE("U246 forest floor under the mountain forest; bare ground read from th
     CHECK(control_bare_pm((2u << 27) | (11u << 22) | (0u << 14)) == 0);
     CHECK(control_bare_pm((11u << 27) | (2u << 22) | (51u << 14)) == 800);
     CHECK(control_bare_pm((1u << 27) | (12u << 22) | (100u << 14)) == 784);  // snow counts double
+    // r15: the trees read the rock discounted by the eligibility; scree and snow are not discounted.
+    CHECK(control_bare_pm((1u << 27) | (11u << 22) | (255u << 14), 1000) == 0);
+    CHECK(control_bare_pm((1u << 27) | (11u << 22) | (255u << 14), 500) == 498);
+    CHECK(control_bare_pm((1u << 27) | (17u << 22) | (255u << 14), 1000) == 1000);
+    CHECK(control_bare_pm((1u << 27) | (12u << 22) | (100u << 14), 1000) == 784);
+    // r15: the litter rule. A lone tree's trunk (S 1000) is mostly bare; a group's (S 3000) full;
+    // none off the mountain, on a face or in a gully floor.
+    std::int64_t lone = 0, group = 0;
+    for (int x = 0; x < 400; x += 4) {
+        lone += litter_pm(1000, 42, 1000 + x, 2000, 1000, 300, 0);
+        group += litter_pm(3000, 42, 1000 + x, 2000, 1000, 300, 0);
+    }
+    CHECK(lone < 100 * 250);   // under a quarter on average, mostly none
+    CHECK(group == 100 * 1000);
+    CHECK(litter_pm(3000, 42, 1000, 2000, 0, 300, 0) == 0);
+    CHECK(litter_pm(3000, 42, 1000, 2000, LIT_GATE_M / 2, 300, 0) == 500);
+    CHECK(litter_pm(3000, 42, 1000, 2000, 1000, ALP_SOIL_FACE_T1, 0) == 0);
+    CHECK(litter_pm(3000, 42, 1000, 2000, 1000, 300, LIT_HOLLOW_MM1) == 0);
+    CHECK(litter_pm(3000, 42, 1000, 2000, 1000, 300, -2000) == 1000);  // a ridge or a ledge's lip keeps it
+    // The edge is broken: at S between S0 and S1 the noise moves the share from vertex to vertex.
+    std::int32_t lo = 1000, hi = 0;
+    for (int x = 0; x < 400; x += 4) {
+        const std::int32_t l = litter_pm((LIT_S0 + LIT_S1) / 2, 42, 1000 + x, 2000, 1000, 300, 0);
+        lo = std::min(lo, l);
+        hi = std::max(hi, l);
+    }
+    CHECK(hi - lo > 600);
+    // insert_soil: from rock, the pale alpine base, heath and moor; never from scree or a holding snow overlay.
+    const std::uint32_t rock = (9u << 27) | (11u << 22) | (128u << 14);
+    CHECK(control_soil_share(insert_soil(rock, 1000)) == 255);
+    // Half of each id (both take litter): soil 500 against 250 and 250, the two largest drawn.
+    CHECK(control_soil_share(insert_soil(rock, 500)) >= 168);
+    CHECK(control_soil_share(insert_soil(rock, 500)) <= 172);
+    const std::uint32_t scree = (1u << 27) | (17u << 22) | (200u << 14);
+    CHECK(insert_soil(scree, 1000) == scree);
+    const std::uint32_t snow = (9u << 27) | (12u << 22) | (200u << 14);
+    CHECK(insert_soil(snow, 1000) == snow);
+    const std::uint32_t grass = (1u << 27) | (1u << 22) | (0u << 14) | 0x1234u;
+    CHECK(insert_soil(grass, 1000) == grass);
+    CHECK((insert_soil((8u << 27) | (17u << 22) | (100u << 14) | 0x55u, 1000) & 0x3FFFu) == 0x55u);  // the low bits kept
+    CHECK(((insert_soil((8u << 27) | (17u << 22) | (100u << 14), 1000) >> 22) & 0x1Fu) == 17u);  // the scree overlay kept
+}
+
+TEST_CASE("U248 leaf litter on the cone: patches under a group of trees, rock away from it, none in a lone tree's shade") {
+    const Cone c = make_cone(false);
+    const int s = 4;
+    const int v = c.n * 4;
+    const float half = 8.0f * static_cast<float>(c.n);
+    // A group of seven trees round (-720, 0) (45 cells east of the summit is x = +720; west here), a lone tree at (0, 720).
+    std::vector<LitterTree> trees;
+    const float gx = -720.0f, gz = 0.0f;
+    const std::array<std::array<float, 2>, 7> off = {{{0, 0}, {3, 1}, {-2, 3}, {-3, -2}, {2, -3}, {5, 4}, {-5, 0}}};
+    for (const auto& o : off) {
+        trees.push_back({gx + o[0], gz + o[1], LIT_RADIUS_M});
+    }
+    trees.push_back({0.0f, 720.0f, LIT_RADIUS_M});
+    const std::vector<std::uint16_t> sums = litter_sums(v, s, half, trees);
+    auto at = [&](float X, float Z) {
+        const int x = static_cast<int>(std::lround((X + half) / static_cast<float>(s)));
+        const int y = static_cast<int>(std::lround((Z + half) / static_cast<float>(s)));
+        return std::pair<std::int64_t, std::int64_t>{static_cast<std::int64_t>(x) * s, static_cast<std::int64_t>(y) * s};
+    };
+    auto sum_at = [&](float X, float Z) {
+        const auto [xm, zm] = at(X, Z);
+        return static_cast<std::int32_t>(sums[static_cast<std::size_t>(zm / s) * static_cast<std::size_t>(v) + static_cast<std::size_t>(xm / s)]);
+    };
+    auto litter_at = [&](float X, float Z, std::int32_t hollow) {
+        const auto [xm, zm] = at(X, Z);
+        const AlpineAt a = alpine_at(c.frame, xm, zm);
+        return litter_pm(sum_at(X, Z), 42, xm, zm, a.m, 400, hollow);
+    };
+    CHECK(alpine_at(c.frame, at(gx, gz).first, at(gx, gz).second).m >= LIT_GATE_M);
+    CHECK(sum_at(gx, gz) > LIT_S1 + LIT_NOISE);
+    CHECK(litter_at(gx, gz, 0) == 1000);       // under the group: a floor of litter
+    CHECK(litter_at(gx + 16.0f, gz, 0) == 0);  // 16 m off: the ground beneath
+    CHECK(sum_at(gx + 16.0f, gz) == 0);
+    CHECK(sum_at(0.0f, 720.0f) <= LIT_KERNEL_PM);  // the lone tree: at most one kernel, so a small patch at most
+    std::int32_t lone_max = 0;
+    std::uint64_t lone_area = 0;
+    for (float dz = -8.0f; dz <= 8.0f; dz += 4.0f) {
+        for (float dx = -8.0f; dx <= 8.0f; dx += 4.0f) {
+            const std::int32_t l = litter_at(dx, 720.0f + dz, 0);
+            lone_max = std::max(lone_max, l);
+            lone_area += l > 0 ? 1u : 0u;
+        }
+    }
+    CHECK(lone_area <= 5);  // of 25 vertices within 8 m: the trunk's and its four neighbours at most
+    CHECK(litter_at(gx, gz, LIT_HOLLOW_MM1) == 0);  // a gully floor under the same trees: none
+    // A patch's edge is broken: the vertices between 4 and 8 m from the group's centre are partly covered.
+    std::uint64_t edge_on = 0, edge_all = 0;
+    for (int k = 0; k < 64; ++k) {
+        const float t = static_cast<float>(k) * 6.2831853f / 64.0f;
+        for (float r = 4.0f; r <= 8.0f; r += 2.0f) {
+            edge_all += 1;
+            edge_on += litter_at(gx + r * std::cos(t), gz + r * std::sin(t), 0) > 0 ? 1u : 0u;
+        }
+    }
+    MESSAGE("lone tree: max " << lone_max << ", " << lone_area << " vertices; group edge " << edge_on << " of " << edge_all);
+    CHECK(edge_on > edge_all / 8);
+    CHECK(edge_on < edge_all * 7 / 8);
 }
 
 TEST_CASE("U247 mountain trees take their class and species from the relative height") {
