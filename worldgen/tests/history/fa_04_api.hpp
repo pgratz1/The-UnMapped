@@ -55,11 +55,11 @@ namespace fa04api {
 namespace wd = worldgen::data;
 using p503api::V;
 
-inline constexpr const char* GENERATOR_SPEC = "0.41.0";
+inline constexpr const char* GENERATOR_SPEC = "0.42.0";
 inline constexpr std::int64_t SCHEMA_SPEC = 20;                              // 13.1
 inline constexpr std::int64_t STREAMS_SPEC = 158;                            // 11.1
 inline constexpr std::int64_t KINDS_SPEC = 141;                              // 12.1
-inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v21";  // 14.1 item 1
+inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v22";  // 14.1 item 1
 inline constexpr std::int64_t K_FOUNDED = 136, K_FOUGHT = 137, K_SEAT_LOST = 138, K_BEREFT = 139, K_MASTER = 140,
                               K_CHAPTER = 141;
 inline constexpr std::int64_t FACTION_ORDER = 3, SITE_SEAT = 9;              // 13.1

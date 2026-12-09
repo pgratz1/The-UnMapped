@@ -30,11 +30,11 @@ namespace fa01aapi {
 namespace wd = worldgen::data;
 using fa01api::Tuning;
 
-inline constexpr const char* GENERATOR_SPEC = "0.41.0";
+inline constexpr const char* GENERATOR_SPEC = "0.42.0";
 inline constexpr std::int64_t SCHEMA_SPEC = 17;                              // no schema change
 inline constexpr std::int64_t STREAMS_SPEC = 142;                            // no new stream
 inline constexpr std::int64_t KINDS_SPEC = 131;                              // no new kind
-inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v21";  // 4
+inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v22";  // 4
 inline constexpr std::int64_t SUMMARY_VASSAL_PINNED = 6;                     // 4.1 (digest.hpp)
 inline constexpr std::int64_t REFUSAL_MOTIVE_MAX = 5, REBEL_MOTIVE_MAX = 7;  // 3.2
 inline constexpr std::int64_t MOTIVE_BITTER = 5, MOTIVE_DEFIANT = 7, MOTIVE_ABANDONED = 6, MOTIVE_HATRED = 3;

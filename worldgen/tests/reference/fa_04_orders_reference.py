@@ -1808,10 +1808,11 @@ def reader_problems(w, first=False):
             out.append(ev_at(e) + "order_chapter e%d and its row disagree" % e)
             if done():
                 return out
-    if V042:   # FA-05 13: O14 after O7 to O12 and before O13, as the C++; O15 after O14 (reading T-2)
+    if V041:   # FA-05 13 (integration ruling L-C2): O14 after O7 to O12 and before O13 at 0.41.0 too, as the C++
         out += o14_problems(w, first)
         if done():
             return out[:1]
+    if V042:   # FA-05 13: O15 after O14 (reading T-2)
         out += o15_problems(w, first)
         if done():
             return out[:1]
@@ -1831,8 +1832,6 @@ def reader_problems(w, first=False):
             out.append(fac_at(o) + "order fa%d status %d does not fit its rows at the end" % (o, st))
             if done():
                 return out
-    if V041 and not V042:   # FA-04a 11 O14
-        out += o14_problems(w, first)
     return out
 
 

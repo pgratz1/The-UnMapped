@@ -459,7 +459,7 @@ def stamp_schema():
         "14" if V11 else "13" if V10 else "12" if V8 else "11" if V7 else "10" if V5 else "9" if V4 else "8" if V3 else "7"
 
 
-use_version("0.41.0")   # FA-04a integration: 0.41.0 by default (FA-04: 0.39.0)
+use_version("0.42.0")   # FA-05 integration: 0.42.0 by default (FA-04a: 0.41.0)
 # use_version("0.35.0")   # FA-01a integration part 2: 0.35.0 by default
 # use_version("0.34.0")   # FA-01 integration part 3: 0.34.0 by default
 # use_version("0.33.0")   # P5-11b integration part 2: 0.33.0 by default (--version 0.32.0 serves the 0.32.0 text)

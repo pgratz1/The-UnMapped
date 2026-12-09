@@ -13,11 +13,11 @@
 #include <utility>
 #include <vector>
 
-#include "../p3_03_chronology_support.hpp"
+#include "p3_03_chronology_support.hpp"
 #include "worldgen/history/figures.hpp"
 #include "worldgen/history/orders.hpp"
 #include "worldgen/history/pantheon.hpp"
-#include "worldgen/pipeline.hpp"
+#include "worldgen/generate.hpp"
 
 namespace fa05api {
 

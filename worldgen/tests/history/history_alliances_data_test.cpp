@@ -340,7 +340,7 @@ TEST_CASE("P5-04 4: the 0.26.0 listing hashes to the reference's game/data value
     REQUIRE_MESSAGE(l.ok(), dump(l));
     CHECK(worldgen::data::content_hash_hex(*l.content) ==
           "be93286ad5eebdebaa178963166912f8310b872e15d9d4e620d0b9908b62413c");   // p3-01-data.txt game/data at 0.41.0 after the FA-04a calibration (starting values: ad9d2a55...; FA-04a 7.1's four fields and 7.3's templates; 0.39.0: d399006a...); at 0.39.0 after the FA-04 calibration (0.38.0: cdc4517b...); at 0.38.0 after the FA-03a calibration, option B (before option B: ca21caa6...; 0.37.0: 59c090f1...; 0.36.0: 45dc378e...) (p3_data_reference.py golden)
-    CHECK(std::string(worldgen::GENERATOR_VERSION) == "0.41.0");   // P5-06
+    CHECK(std::string(worldgen::GENERATOR_VERSION) == "0.42.0");   // P5-06
     CHECK(worldgen::db::SCHEMA_VERSION == 20);
 }
 

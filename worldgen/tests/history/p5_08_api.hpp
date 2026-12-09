@@ -49,11 +49,11 @@ namespace h = worldgen::history;
 namespace db = worldgen::db;
 using p503api::V;
 
-inline constexpr const char* GENERATOR_SPEC = "0.41.0";                     // header
+inline constexpr const char* GENERATOR_SPEC = "0.42.0";                     // header
 inline constexpr std::int64_t SCHEMA_SPEC = 14;                             // 9
 inline constexpr std::int64_t STREAMS_SPEC = 120;                           // 3: thirteen after hist.deep.warren_kind
 inline constexpr std::int64_t KINDS_SPEC = 110;                             // 8.1: 100 to 110
-inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v21";  // 10 item 1
+inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v22";  // 10 item 1
 inline constexpr std::int64_t K_BLESS = 100, K_CURSE = 101, K_CHAMPION = 102, K_MONSTER = 103, K_MARK = 104;
 inline constexpr std::int64_t K_FOUNDED = 105, K_SPREAD = 106, K_ADOPTED = 107, K_SUPPRESSED = 108;
 inline constexpr std::int64_t K_TAKEN_UP = 109, K_ABANDONED = 110;

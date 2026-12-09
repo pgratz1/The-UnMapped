@@ -65,7 +65,10 @@ def _on():
     s4a._on()
     pe.RENDER_R42 = True   # 5.3: the opener's seventeen words (reading T-3)
     f4.use_042()
-    f1.use_042()
+    f3.use_042()   # FA-05 integration: f4.use_042 returns early once on, after a re-served 0.38.0 guild chain
+    # FA-05 integration: only the flag here; f1.use_042() runs f1.use(), which serves the conflict reference at
+    # 0.33.0 and resets the catalogue, and the served chain (p3_report_reference at 0.42.0) is not rebuilt after it.
+    f1.V042 = True
     if not getattr(s4, "_fa05_core", None):
         orig = s4._use_039_core
 
