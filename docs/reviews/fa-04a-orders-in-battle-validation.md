@@ -10,7 +10,7 @@ The spec (14.3) names a twentieth case `fa-orders-exile-end-1024`; the lead's br
 
 Scan: default seeds 0 to 299 at 1024, release CLI, shipped data (`scan.jsonl`, `sweep.py`). Items: an order with status 4 at the end, a record founding (`record` 1), a battle citing an order, a decisive 137, a seat lost (138). Results over 300 worlds: an order in exile at the end in 20 worlds (39, 54, 67, 87, 150, 164, 172, 175, 176, 182, 185, 201, 218, 251, 255, 260, 271, 272, 279, 282), a decisive 137 with one in 12 of them, a record founding in 16 worlds (27, 43, 53, 74, 95, 122, 124, 133, 135, 173, 206, 219, 221, 264, 288, 291), **none with both** (a record founding exists only where no other order was founded, spec FA-04 4.4; the 16 record worlds hold no exile). The rule of spec 14.3 therefore gives the lowest seed holding the exile, a battle citing an order and a decisive 137: seed 87 (two orders only, 16 order events). The lead asked for the best seed, so I took the richest of the 12 qualifying seeds.
 
-**Seed 255** (`--seed 255 --map-size 1024`, SHA-256 of the world file `a5ea7d24...`): eight orders (charges border x5, holy x2... by `subkind`: 1 x5, 3 x1, 5 x2; founded by a ruler seven times and by a hero once), status at the end: one in exile (subkind 5, civilization 3), one keeping watch (subkind 5... status 5), one disbanded (status 3), five serving; 27 `order_fought` of which 3 decisive, 86 battles citing an order, masters (140), a chapter of a holy order (141), seats lost (138) with both outcomes and `how` 0 and 1, bereft orders (139) with outcomes 0 and 1, 59 order events, summary 782 lines. Missing: the record founding (above) and a wild seat (none in 300 worlds with an exile; the 138 `how` 2 is rare, 4 of 200 worlds). `tools/ci/world-hashes.sh` has the seed and a new comment (the old case, seed 60, held no exile at the end).
+**Seed 255** (`--seed 255 --map-size 1024`, SHA-256 of the world file `a5ea7d24...`): eight orders (charges border x5, holy x1, relic x2; founded by a ruler seven times and by a hero once); at the end five serving, one in exile (a border order of civilization 4), one keeping watch (border), one disbanded (relic); 27 `order_fought` of which 3 decisive, 86 battles citing an order, masters (140), a chapter of a holy order (141), seats lost (138) with both outcomes and `how` 0 and 1, bereft orders (139) with outcomes 0 and 1, 59 order events, summary 782 lines. Missing: the record founding (above) and a wild seat (none in 300 worlds with an exile; the 138 `how` 2 is rare, 4 of 200 worlds). `tools/ci/world-hashes.sh` has the seed and a new comment (the old case, seed 60, held no exile at the end).
 
 ## 2. Presets and tests
 
@@ -24,7 +24,7 @@ Scan: default seeds 0 to 299 at 1024, release CLI, shipped data (`scan.jsonl`, `
 | `ctest --preset linux-gcc-release-slow` | 35 of 35 | 2,874 s (longest `-slow-relations` 879 s, `-slow-orders-fa04a` 857 s, `-slow-pantheon` 831 s) | |
 | determinism lint | self-test 25 snippets, 0 failures; scan 217 C++ and 16 CMake files, 0 findings | | |
 
-No `Assertion` or `abort` in any ctest log. Every entry is below its 3,600 s timeout on the four loaded runs (the debug runs share the machine with nothing else; `windows-msvc-debug` runs 1.5 to 2 times longer, so the longest debug entries (about 700 s here) stay inside the limit). The five Linux presets were rebuilt after the golden edits; all `expect` and `ctest` runs are after them.
+No `Assertion` or `abort` in any ctest log. Every entry is below its 3,600 s timeout; the longest debug entry took 699 s. The five Linux presets were rebuilt after the golden edits; all `expect` and `ctest` runs are after them.
 
 ## 3. Cross-preset comparison and recorded hashes
 
@@ -54,7 +54,7 @@ No `Assertion` or `abort` in any ctest log. Every entry is below its 3,600 s tim
 
 No-data hashes (the empty world of seed 0 with the content hash of no data and the test pattern; identical on all five presets, since `worldgen-tests-other` passes on each): `db_determinism_test.cpp` empty-phrase `47148af5...`, seed 0 `0fd419c7...`, seed 1 `4b00a91b...`, seed 42 `b8ebfa54...`, seed max `9842cfaa...`; `stages_pipeline_test.cpp` seed 0 `0fd419c7...` and test pattern `ee5c7184...` (full values in the files). Why they changed: the content hash of the shipped data moved with the four battle fields of `orders.toml` (the p0 and p1 cases carry it too), and the history cases changed by the stage itself. No other golden was touched: every other golden was re-recorded by the references in integration (`fa-04a-integration-notes.md`) and passes unchanged.
 
-The ctest runs include the Windows-independent checks only; **Windows hashes are for CI** (not run here).
+**Windows hashes are for CI** (not run here).
 
 ## 4. Sweep: default 1024, seeds 0 to 99 (A) and 100 to 199 (B)
 
@@ -94,7 +94,7 @@ Release CLI on the shipped data, zero errors in 200 worlds (`meas.py`: generate 
 | SU1 / SU2 | 0 | 0 / 0 | 0 / 0 | 0 / 0 | pass |
 | GU7 guild events, median / max | 120 / 400 | 91, 183 | 97, 201 | 93, 201 | pass |
 
-Census items the orders write (rates, worlds in 200 pooled): an order in exile at the end 5.5%, keeping watch 3.5%, disbanded 10%, an order outliving its realm 8%, a 141 in 24%, a 138 in 68.5%; at 0.39.0 they were 12%, 6%, 12.5%, 19%, 24% and 74%. The exile and watch rates fall below FA-04's census bands (2% to 30%: exile 5.5% and watch 3.5% are inside; outliving a realm 8% is inside 5% to 40%): all still in band. The fall from 0.39.0 follows the shifted draws and the new battle term, not a rule (no rule of 2 to 3 touches fates); reported.
+Census items the orders write (worlds in 200, pooled): an order in exile at the end 5.5% (band 2% to 30%), keeping watch 3.5% (2% to 30%), disbanded 10% (2% to 40%), an order outliving its realm 8% (5% to 40%), a 141 in 24% (5% to 40%), a 138 in 68.5% (reported, not in the census). All in band. At 0.39.0 they were 12%, 6%, 12.5%, 19%, 24% and 74%; the fall in exile, watch and outliving follows the shifted draws and the new battle term (no fate rule changed). Reported.
 
 ### Replay: `check-world --replay` of `fa_04_orders_reference.py` at 0.41.0
 
