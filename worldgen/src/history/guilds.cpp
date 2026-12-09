@@ -743,7 +743,8 @@ void GuildsSubsystem::found(StepContext& ctx, std::int64_t s, std::int64_t f, st
                       Participant{"settlement", EntityType::settlement, place},
                       Participant{"site", EntityType::site, h}};
     // FA-03a 1.1: the values occasion and band; the occasion joins the causes (fit 8: in place of P's founding).
-    e.values = {fit, renegade ? 1 : 0, s, g % 3, occ.occasion, guild_band(fit, s, d.side)};
+    e.values = {fit, renegade ? 1 : 0, s, g % 3, occ.occasion, guild_band(fit, s, d.side),
+                guild_opener(occ.occasion, occ.occasion == 0 ? 0 : ctx.event_year(occ.event), ctx.year())};
     if (occ.occasion == 0) {
         e.causes = {cause};
     } else {

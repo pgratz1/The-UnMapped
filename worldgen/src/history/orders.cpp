@@ -166,6 +166,8 @@ OrdersTuning orders_tuning_from(const data::ContentSet& content) {
     t.seat_battle_permille = r.get_int("seat_battle_permille");
     t.master_battle_permille = r.get_int("master_battle_permille");
     t.side_battle_max = r.get_int("side_battle_max");
+    t.late_window = r.get_int("late_window");        // FA-05 10 (C1)
+    t.hunt_seat_only = r.get_int("hunt_seat_only");  // FA-05 11 (C2)
     for (const data::Value& x : r.get_array("default_forms")) {
         t.default_forms.push_back(x.as_string());
     }
@@ -234,6 +236,11 @@ void OrdersSubsystem::prepare(const StepContext& ctx) {
     end_year_ = in.params.span;
     y_open_ = floor_div(checked_mul(end_year_, tuning_.open_permille), 1000);
     y_close_ = floor_div(checked_mul(end_year_, tuning_.close_permille), 1000);
+    for (const db::RaceRow& row : in.races) {  // FA-05 10
+        if (row.awakening_year) {
+            awakening_[row.id] = *row.awakening_year;
+        }
+    }
     for (const db::CultureRow& row : in.cultures) {  // id order
         for (std::size_t i = 0; i < forms_.size(); ++i) {
             if (forms_[i].culture == row.key) {
@@ -357,16 +364,36 @@ OrdersSubsystem::Place OrdersSubsystem::town_place(const StepContext& ctx, std::
 
 // FA-04a 3.4: a town of civ is exposed when its region or a neighbour of it is owned by a civilization e such
 // that an open war of wars() has civ and e as its two principals. No conflict set: never exposed.
-bool OrdersSubsystem::exposed(const StepContext& ctx, std::int64_t settlement, std::int64_t civ) const {
-    if (conflict_ == nullptr) {
-        return false;
+// FA-05 10 (C1): a civilization's founding window. With late_window 1 and A = its race's awakening year after the
+// world's Y_open: [A + (E - A) open_permille / 1000, A + (E - A) close_permille / 1000); else the world's window.
+std::pair<std::int64_t, std::int64_t> OrdersSubsystem::window_of(const StepContext& ctx, std::int64_t civ) const {
+    if (tuning_.late_window == 1 && civ != 0) {
+        const auto it = awakening_.find(ctx.state().civ(civ).race);
+        if (it != awakening_.end() && it->second > y_open_) {
+            const std::int64_t a = it->second;
+            const std::int64_t span = end_year_ - a;
+            return {a + floor_div(checked_mul(span, tuning_.open_permille), 1000),
+                    a + floor_div(checked_mul(span, tuning_.close_permille), 1000)};
+        }
     }
+    return {y_open_, y_close_};
+}
+
+// FA-05 7 item 11 (FA-04a audit A4): the foe set is computed once per new_seat_place by foes_of.
+std::set<std::int64_t> OrdersSubsystem::foes_of(std::int64_t civ) const {
     std::set<std::int64_t> foes;
+    if (conflict_ == nullptr) {
+        return foes;
+    }
     for (const ConflictWar& w : conflict_->wars()) {
         if (w.open && (w.attacker == civ || w.defender == civ)) {
             foes.insert(w.attacker == civ ? w.defender : w.attacker);
         }
     }
+    return foes;
+}
+
+bool OrdersSubsystem::exposed(const StepContext& ctx, std::int64_t settlement, const std::set<std::int64_t>& foes) const {
     if (foes.empty()) {
         return false;
     }
@@ -394,8 +421,9 @@ std::optional<OrdersSubsystem::Place> OrdersSubsystem::new_seat_place(const Step
                                                                       std::int64_t civ) const {
     const std::int64_t cap = cap_of(ctx, civ);
     const bool cap_free = cap != 0 && free_town(ctx, cap, civ);
+    const std::set<std::int64_t> foes = foes_of(civ);
     std::int64_t u = 0;
-    if (cap_free && !exposed(ctx, cap, civ)) {
+    if (cap_free && !exposed(ctx, cap, foes)) {
         u = cap;
     }
     if (u == 0) {
@@ -404,7 +432,7 @@ std::optional<OrdersSubsystem::Place> OrdersSubsystem::new_seat_place(const Step
         std::int64_t best_pop = -1;
         for (std::int64_t id = 1; id <= ns; ++id) {
             const Settlement& s = state.settlement(id);
-            if (free_town(ctx, id, civ) && s.population > best_pop && !exposed(ctx, id, civ)) {
+            if (free_town(ctx, id, civ) && s.population > best_pop && !exposed(ctx, id, foes)) {
                 u = id;
                 best_pop = s.population;
             }
@@ -458,6 +486,10 @@ std::vector<OrderTerm> OrdersSubsystem::battle_terms(const StepContext& ctx, std
         if (!held || !near_region(ctx, R, seat->region)) {
             continue;
         }
+        // FA-05 11 (C2): a hunt order fights only in its seat's own region.
+        if (o.charge == HUNT_ORDER && tuning_.hunt_seat_only == 1 && R != seat->region) {
+            continue;
+        }
         const bool at_seat = R == seat->region;
         const std::int64_t m = master_of(id);
         const bool master = m != 0 && figures_->standing(m).status == ALIVE;
@@ -485,24 +517,27 @@ void OrdersSubsystem::run(StepContext& ctx) {
     prepare(ctx);
     require_seams();
     if (ctx.step() == Step::t6) {
-        if (ctx.year() != end_year_ - 1 || swept_) {
+        // FA-05 1 (H1): step 5 runs in T6 of every tick year, after conflict's T6, so each 137 has its battle's
+        // year. In E - 1, steps 1 to 4 run first, then 5, then the record founding (FA-04 4.4).
+        if (ctx.year() == end_year_ - 1 && !swept_) {
+            swept_ = true;
+            scan(ctx);
+            chapter_closings(ctx);
+            fallen(ctx, true);
+            seats_lost(ctx);
+            fought(ctx);
+            if (stats_.founded == 0) {
+                record_founding(ctx);
+            }
             return;
         }
-        swept_ = true;
-        scan(ctx);
-        chapter_closings(ctx);
-        fallen(ctx, true);
-        seats_lost(ctx);
-        if (stats_.founded == 0) {
-            record_founding(ctx);
-        }
+        fought(ctx);
         return;
     }
     scan(ctx);
     chapter_closings(ctx);
     fallen(ctx, false);
     seats_lost(ctx);
-    fought(ctx);
     masters(ctx);
     chapters(ctx);
     foundings(ctx);
@@ -606,6 +641,17 @@ void OrdersSubsystem::scan(const StepContext& ctx) {
         }
     }
     scanned_ = last;
+    // FA-05 10 (C1), amending FA-04 4.1: an event gives an entry only when its year is at least Y_open(c). With
+    // late_window 0 every Y_open(c) is the world's, which the scan above already applied.
+    if (tuning_.late_window == 1) {
+        std::vector<Entry> kept;
+        for (const Entry& x : entries_) {
+            if (ctx.event_year(x.event) >= window_of(ctx, x.civ).first) {
+                kept.push_back(x);
+            }
+        }
+        entries_ = std::move(kept);
+    }
     stats_.occasions += static_cast<std::int64_t>(entries_.size());
 }
 
@@ -749,13 +795,18 @@ std::optional<OrdersSubsystem::Place> OrdersSubsystem::seat_place(const StepCont
 
 void OrdersSubsystem::foundings(StepContext& ctx) {
     const std::int64_t y = ctx.year();
-    if (y < y_open_ || y >= y_close_) {
+    // FA-05 10 (C1): the first skip of 4.2 is per entry, Y_open(c) <= Y < Y_close(c); with late_window 0 it is the
+    // world's window for every entry, so the pass returns at once outside it.
+    if (tuning_.late_window == 0 && (y < y_open_ || y >= y_close_)) {
         return;
     }
     std::set<std::int64_t> founded_for;  // realms that founded an order in this pass
     const std::vector<Entry> list = entries_;
     for (const Entry& x : list) {
         const std::int64_t c = x.civ;
+        if (const auto [lo, hi] = window_of(ctx, c); y < lo || y >= hi) {
+            continue;
+        }
         if (!live(ctx, c) || founded_for.count(c) != 0) {
             continue;
         }
@@ -1250,12 +1301,12 @@ void OrdersSubsystem::fought(StepContext& ctx) {
     if (conflict_ == nullptr) {
         return;
     }
-    std::vector<OrderPart> parts;
-    for (const OrderPart& r : conflict_->order_parts()) {  // a copy of the unread tail before the writes
-        if (r.battle > parts_seen_) {
-            parts.push_back(r);
-        }
-    }
+    // A copy of the unread tail before the writes. FA-05 7 item 9 (FA-04a audit A2): records are appended in
+    // ascending battle id, so the tail starts at the first record past parts_seen_.
+    const std::vector<OrderPart>& all = conflict_->order_parts();
+    const auto tail = std::upper_bound(all.begin(), all.end(), parts_seen_,
+                                       [](std::int64_t seen, const OrderPart& r) { return seen < r.battle; });
+    const std::vector<OrderPart> parts(tail, all.end());
     std::size_t i = 0;
     while (i < parts.size()) {
         std::size_t j = i;
@@ -1291,7 +1342,10 @@ void OrdersSubsystem::fought(StepContext& ctx) {
         if (m != 0) {
             e.participants.push_back(Participant{"master", EntityType::figure, m});
         }
-        e.values = {r.won ? 1 : 0, r.at_seat ? 1 : 0, (o + r.battle) % 3, r.decisive ? 1 : 0, r.strength};
+        const std::int64_t telling = (o + r.battle) % 3;
+        // FA-05 5.1: clause 0 away from the seat, else 1 + telling.
+        e.values = {r.won ? 1 : 0, r.at_seat ? 1 : 0, telling, r.decisive ? 1 : 0, r.strength,
+                    r.at_seat ? 1 + telling : 0};
         e.causes = {r.battle};
         const std::int64_t ev = ctx.append(e);
         touch(o, ev);
@@ -1357,10 +1411,7 @@ void OrdersSubsystem::masters(StepContext& ctx) {
         }
         // FA-04a 3.7: the vacancy by the cause's kind; the former master (set by every founding).
         const std::string_view ck = ctx.event_kind(cause);
-        const std::int64_t vacancy = ck == "figure_died"     ? 0
-                                     : ck == "exiled"        ? 2
-                                     : ck == "order_founded" ? 3
-                                                             : 1;
+        const std::int64_t vacancy = vacancy_of(ck);
         EventSpec e = point_event(ctx, "order_master", 0, 0);
         e.participants = {order_role(o), Participant{"figure", EntityType::figure, f}, civ_role("civilization", s)};
         if (old != 0) {

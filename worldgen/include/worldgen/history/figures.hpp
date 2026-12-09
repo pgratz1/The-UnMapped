@@ -168,8 +168,8 @@ public:
     // events of the current step are seen.
     void sync_deeds(const StepContext& context);
     // FA-03: a figure's bare person name and its start_event (empty and 0
-    // for an unknown id).
-    [[nodiscard]] std::string_view figure_name(std::int64_t figure) const;
+    // for an unknown id). By value (FA-05 7 item 4, FA-03 audit A2).
+    [[nodiscard]] std::string figure_name(std::int64_t figure) const;
     [[nodiscard]] std::int64_t figure_start_event(std::int64_t figure) const;
     // P5-11 r2 7.7 (for ArtifactsSubsystem only).
     [[nodiscard]] ReignBrief reign_brief(std::int64_t civ) const override;

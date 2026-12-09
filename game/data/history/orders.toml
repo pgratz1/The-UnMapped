@@ -1,7 +1,7 @@
 # The knightly orders (spec FA-04 11.3). Generator 0.39.0. Values marked
 # "to calibrate" in the spec are interim (FA-04 17.4).
 # FA-04a 7.1 (generator 0.41.0): the four battle fields are calibrated values (FA-04a 10.2),
-# calibrated by FA-04a 10.2.
+# calibrated by FA-04a 10.2. FA-05 (generator 0.42.0): late_window and hunt_seat_only.
 [history.orders]
 enabled = 1
 open_permille = 200
@@ -20,6 +20,10 @@ battle_permille = 108
 seat_battle_permille = 95
 master_battle_permille = 67
 side_battle_max = 270
+# FA-05 10 (C1, Q-FA-04a-5; lead ruling L-C1): a race that awakens after the world's window opens founds orders in a
+# window of its own history. FA-05 11 (C2, Q-FA-04a-6): a hunt order fights only in its seat's region. 0 turns each off.
+late_window = 1
+hunt_seat_only = 1
 default_forms = ["The Order of the {emblem}", "The Sworn of the {emblem}"]
 default_holy_forms = ["The Order of {god}"]
 default_seat_forms = ["The Hall of the {emblem}", "{emblem} Keep"]

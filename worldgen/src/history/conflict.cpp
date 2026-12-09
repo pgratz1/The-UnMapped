@@ -46,12 +46,6 @@ std::uint64_t word(std::int64_t v) noexcept {
     return static_cast<std::uint64_t>(v);
 }
 
-bool chance_pm(std::uint64_t u, std::int64_t p) {
-    constexpr std::int64_t ONE_RAW = std::int64_t{1} << 32;
-    const std::int64_t raw = std::min(ONE_RAW, floor_div(checked_mul(std::max<std::int64_t>(0, p), ONE_RAW), 1000));
-    return chance(u, Fx::from_raw(raw));
-}
-
 EventSpec point_event(const StepContext& ctx, std::string_view kind, std::int64_t region, std::int64_t settlement) {
     EventSpec e;
     e.kind = kind;

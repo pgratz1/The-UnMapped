@@ -17,6 +17,7 @@
 #include <tuple>
 #include <utility>
 
+#include "chance.hpp"
 #include "worldgen/core/checked.hpp"
 #include "worldgen/core/error.hpp"
 #include "worldgen/core/hash.hpp"
@@ -72,7 +73,6 @@ constexpr std::array<std::string_view, 16> STREAM_NAMES = {
 
 constexpr std::array<Step, 5> STEPS = {Step::t1, Step::t4, Step::t6, Step::q1, Step::q4};
 
-constexpr std::int64_t ONE_RAW = std::int64_t{1} << 32;
 constexpr std::int64_t PPB = 1000000000;
 constexpr std::int64_t WATER_LAND = 0;  // layer water (P1-02): 0 land
 constexpr std::int64_t CIV_TYPE = static_cast<std::int64_t>(EntityType::civilization);
@@ -114,16 +114,10 @@ const std::string* matched_form(std::string_view name, const std::vector<std::st
     return nullptr;
 }
 
-bool chance_scaled(std::uint64_t u, std::int64_t p, std::int64_t scale) {
-    const std::int64_t raw = std::min(ONE_RAW, floor_div(checked_mul(std::max<std::int64_t>(0, p), ONE_RAW), scale));
-    return chance(u, Fx::from_raw(raw));
-}
-bool chance_pm(std::uint64_t u, std::int64_t p) {
-    return chance_scaled(u, p, 1000);
-}
-bool chance_ppm(std::uint64_t u, std::int64_t p) {
-    return chance_scaled(u, p, 1000000);
-}
+// The chance tests of P3-05 3.3 (FA-05 7 item 6: chance.hpp).
+using chance_detail::chance_pm;
+using chance_detail::chance_ppm;
+using chance_detail::chance_scaled;
 
 bool standing(const Settlement& s) noexcept {
     return s.status == SettlementStatus::thriving || s.status == SettlementStatus::declining;

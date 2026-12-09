@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "worldgen/core/checked.hpp"
+#include "worldgen/core/error.hpp"
 #include "worldgen/core/wide.hpp"
 #include "worldgen/db/schema.hpp"
 
@@ -364,9 +365,11 @@ std::string abandoned_note(const HistoryView& view, const HistoryView::Event& e,
 
 // FA-01a 4.2: a peace or war_won that crushed a rebellion: its war's
 // declaration cites a claim citing a 125 of (V, O), the winner is O, and
-// the vassal row (V, O) is in force after the ending's year.
+// the vassal row (V, O) is in force after the ending's year. FA-05 6 item 6:
+// a truce or search_abandoned (no winner) ending such a war with the row in
+// force gives "The rebellion came to nothing; ...".
 std::string crushed_note(const HistoryView& view, const HistoryView::Event& e, const KindDef& ending,
-                         const ClaimKinds& claims, const KindDef* war, const KindDef* rebelled) {
+                         const ClaimKinds& claims, const KindDef* war, const KindDef* rebelled, bool came_to_nothing) {
     if (war == nullptr || rebelled == nullptr) {
         return {};
     }
@@ -399,7 +402,7 @@ std::string crushed_note(const HistoryView& view, const HistoryView::Event& e, c
             }
         }
     }
-    if (v == 0 || o == 0 || participant(e, ending, "winner") != o) {
+    if (v == 0 || o == 0 || (!came_to_nothing && participant(e, ending, "winner") != o)) {
         return {};
     }
     const bool in_force =
@@ -410,7 +413,7 @@ std::string crushed_note(const HistoryView& view, const HistoryView::Event& e, c
     if (!in_force) {
         return {};
     }
-    std::string out = "The rebellion was crushed; ";
+    std::string out = came_to_nothing ? "The rebellion came to nothing; " : "The rebellion was crushed; ";
     if (!append_entity(out, view, EntityType::civilization, v)) {
         return {};
     }
@@ -485,10 +488,12 @@ std::string history_note(const HistoryView& view, std::int64_t event_id, std::in
     if (rebelled != nullptr && e->row.kind == rebelled->id) {
         return abandoned_note(view, *e, *rebelled, war);
     }
-    for (const std::string_view k : {std::string_view("peace"), std::string_view("war_won")}) {
+    for (const std::string_view k : {std::string_view("peace"), std::string_view("war_won"), std::string_view("truce"),
+                                     std::string_view("search_abandoned")}) {
         const KindDef* ending = catalogue.find(k);
         if (ending != nullptr && e->row.kind == ending->id) {
-            return crushed_note(view, *e, *ending, claims, war, rebelled);
+            const bool nothing = k == "truce" || k == "search_abandoned";  // FA-05 6 item 6
+            return crushed_note(view, *e, *ending, claims, war, rebelled, nothing);
         }
     }
     return {};
@@ -763,7 +768,16 @@ constexpr std::size_t NONE = static_cast<std::size_t>(-1);
 class Digester {
 public:
     Digester(const HistoryView& view, const HistoryTables& t)
-        : view_(view), t_(t), e_(t.end_year), events_(view.events()), kinds_(view.catalogue()) {}
+        : view_(view), t_(t), e_(t.end_year), events_(view.events()), kinds_(view.catalogue()) {
+        // FA-05 7 item 7 (FA-03a audit A4, FA-04 audit A2): every lookup of
+        // this class indexes events by id - 1; the readers keep this
+        // unreachable.
+        for (std::size_t i = 0; i < events_.size(); ++i) {
+            if (events_[i].row.id != static_cast<Id>(i) + 1) {
+                throw FatalError("history: digest: event ids are not dense");
+            }
+        }
+    }
 
     HistoryDigest run() {
         index();
@@ -1850,6 +1864,28 @@ private:
                 take(e.row.id);
             }
         }
+        // FA-05 6 item 3: then the first 138 of each order, ascending id (one already pinned is not taken again).
+        std::set<Id> orders_seen;
+        for (const HistoryView::Event& e : events_) {
+            if (e.row.kind == kinds_.order_seat_lost && orders_seen.insert(role_of(e.row.id, "order")).second &&
+                std::find(out.begin(), out.end(), e.row.id) == out.end()) {
+                take(e.row.id);
+            }
+        }
+        return out;
+    }
+
+    // FA-05 6 item 4: P_F, the pinned faith events: every 130, then every 131 (each ascending id), each added
+    // while |P_F| < SUMMARY_FAITH_PINNED. No units.
+    [[nodiscard]] std::vector<Id> faith_pinned() const {
+        std::vector<Id> out;
+        for (const Id k : {kinds_.faith_changed, kinds_.cult_uncovered}) {
+            for (const HistoryView::Event& e : events_) {
+                if (k != 0 && e.row.kind == k && out.size() < SUMMARY_FAITH_PINNED) {
+                    out.push_back(e.row.id);
+                }
+            }
+        }
         return out;
     }
 
@@ -2000,6 +2036,12 @@ private:
         const std::vector<Id> order_pins = order_pinned();
         d_.order_summary_pinned = static_cast<std::int64_t>(order_pins.size());
         for (const Id e : order_pins) {
+            add(e);
+        }
+        // FA-05 6 item 4: the pinned faith events P_F, after P_O, each alone (no units).
+        const std::vector<Id> faith_pins = faith_pinned();
+        d_.faith_summary_pinned = static_cast<std::int64_t>(faith_pins.size());
+        for (const Id e : faith_pins) {
             add(e);
         }
         std::vector<std::vector<Id>> by_age(t_.ages.size());
@@ -2294,6 +2336,7 @@ private:
             {"orders_fought_decisive", n(n_decisive)},
             {"battles_citing_orders", n(n_citing)},
             {"order_seats_lost_by_ruin", joined(by_ruin)},
+            {"faith_summary_pinned", n(d_.faith_summary_pinned)},  // FA-05 6 item 8
         };
     }
 

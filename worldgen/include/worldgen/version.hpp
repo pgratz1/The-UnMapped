@@ -83,8 +83,11 @@ namespace worldgen {
 // DDL change, no layer or table byte changed); 0.40.0 until FA-04a (orders
 // in battle: an order's term in the win chance, 137 only when it mattered,
 // values and a role on kinds 136 to 140, the pantheon's realm ends before a
-// deed's suppression, schema 20 unchanged); now 0.41.0.
-inline constexpr std::string_view GENERATOR_VERSION = "0.41.0";
+// deed's suppression, schema 20 unchanged); 0.41.0 until FA-05 (stage
+// close: a 137 in its battle's year, battles naming their orders, values on
+// kinds 132 and 137, late order windows and hunt orders at their seat,
+// schema 20 unchanged); now 0.42.0.
+inline constexpr std::string_view GENERATOR_VERSION = "0.42.0";
 
 // Returns GENERATOR_VERSION (P0-02 5.5). A world is only guaranteed
 // reproducible under the same generator version (design doc section 4).
