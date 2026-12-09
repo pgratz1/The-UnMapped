@@ -23337,8 +23337,8 @@ kind = "vassal_rebelled"
 phase = 14
 region = 2
 parts = [["rebel", 9], ["overlord", 2]]
-values = [3, 2]
-causes = [1395, 1946]
+values = [0, 2]
+causes = [1946]
 
 [[event]]
 id = 1948

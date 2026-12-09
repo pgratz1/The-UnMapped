@@ -1305,12 +1305,10 @@ BlockLine realm_orders_line(const HistoryView& v, const history::HistoryTables& 
                 x.push_back(tagged_ref(7, o, f.name));
                 x.push_back(lit(" (" + std::string(state ? history::order_state_word(f.status) : history::order_charge_word(f.subkind))));
                 if (const Id m = state ? 0 : report_master_of(v, t, o, y_read); m != 0) {
-                    for (const db::FigureRow& fig : t.figures) {
-                        if (fig.id == m) {
-                            x.push_back(lit(", master "));
-                            x.push_back(tagged_ref(6, m, fig.name));
-                        }
-                    }
+                    // integration ruling L-C5 (proposed): the master's display name (regnal number, epithets), as
+                    // the order block's masters and the reference
+                    x.push_back(lit(", master "));
+                    x.push_back(named(v, 6, m));
                 }
                 x.push_back(lit(")"));
             }

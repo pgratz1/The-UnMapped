@@ -76,6 +76,7 @@ def _on():
             orig()
             if ON:   # p3_peoples_reference.catalogue_kinds reads COMPILED_039 for a 141-kind catalogue
                 pe.COMPILED = pe.COMPILED_039 = pe.COMPILED_042 = compiled_042(pe.COMPILED)
+                f3.use_042()   # integration: the guild side follows the catalogue (a served chain may unuse_038)
         s4._fa05_core = orig
         s4._use_039_core = core
     ON = True

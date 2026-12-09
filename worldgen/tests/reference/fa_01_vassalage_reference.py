@@ -1131,7 +1131,9 @@ def v14_ok(w, e):
     m, cs = w.val(e, "motive"), w.cause_list(e)
     v, o = w.one(e, "rebel"), w.one(e, "overlord")
     if m == 3:
-        if V042:   # FA-05 13 (FA-01a audit A1): a turn of the two realms' races (either order) with change 0
+        # FA-05 13 (FA-01a audit A1): a turn of the two realms' races (either order) with change 0; integration
+        # ruling L-C3: only when the catalogue is 0.42.0's (battle holds `ordered`), as FA-04a I-9 for new checks
+        if V042 and "ordered" in w.val_seq.get(w.kid.get("battle"), {}):
             rv, ro = (w.civ[v][2] if v in w.civ else None), (w.civ[o][2] if o in w.civ else None)
             return any(w.key(c) == "disposition_turned" and w.val(c, "change") == 0 and
                        {w.one(c, "race_a"), w.one(c, "race_b")} == {rv, ro} for c in cs)

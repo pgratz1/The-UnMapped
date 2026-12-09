@@ -669,9 +669,16 @@ class Browser:
             serving, sworn = m4.realm_orders(r4, cid)
             if serving or sworn:
                 segs = [lit("  orders:")]
+                cv_ = r4.civ[cid]
+                y_ = r4.end if cv_[8] is None else cv_[8] - 1
                 for n_, oid in enumerate(serving):
-                    segs += [lit(" " if n_ == 0 else ", "), ("tg", "fa%d %s" % (oid, r4.orders[oid][1]), FACTION, oid),
-                             lit(" (%s)" % m4.CHARGES[r4.orders[oid][13] - 1])]
+                    segs += [lit(" " if n_ == 0 else ", "), ("tg", "fa%d %s" % (oid, r4.orders[oid][1]), FACTION, oid)]
+                    m_ = r4.master_at(oid, y_) if m4.V042 else 0   # FA-05 6 item 7 (integration): the master, tagged
+                    if m_:
+                        segs += [lit(" (%s, master " % m4.CHARGES[r4.orders[oid][13] - 1]),
+                                 ("tg", m4._fig(r4, m_), FIGURE, m_), lit(")")]
+                    else:
+                        segs += [lit(" (%s)" % m4.CHARGES[r4.orders[oid][13] - 1])]
                 for n_, oid in enumerate(sworn):
                     segs += [lit((" sworn to it: " if not serving else "; sworn to it: ") if n_ == 0 else ", "),
                              ("tg", "fa%d %s" % (oid, r4.orders[oid][1]), FACTION, oid),
@@ -1416,7 +1423,7 @@ def main(argv):
         return 2
     global INPUTS, GENERATOR_VERSION
     if "--version" not in argv:   # FA-04 integration part 2: 0.39.0 by default (FA-03a: 0.38.0)
-        argv = list(argv) + ["--version", "0.41.0"]   # FA-04a integration: 0.41.0 by default
+        argv = list(argv) + ["--version", "0.42.0"]   # FA-05 integration: 0.42.0 by default (FA-04a: 0.41.0)
     if "--version" in argv:   # 0.23.0: the committed P4-05 file (P5-02 rules, groups of 55 kinds, its inputs)
         i = argv.index("--version")
         v = argv[i + 1]
@@ -1469,6 +1476,10 @@ def main(argv):
             prr.use_version("0.35.0")
             use_groups("0.34.0")
             GENERATOR_VERSION = "0.35.0"
+        elif v == "0.42.0":   # FA-05 6: no browser change (a battle's orders in the generic detail), v22
+            prr.use_version("0.42.0")
+            use_groups("0.39.0")
+            GENERATOR_VERSION = "0.42.0"
         elif v == "0.41.0":   # FA-04a 8: no browser change (the new causes and roles in the generic detail), v21
             prr.use_version("0.41.0")
             use_groups("0.39.0")
@@ -1490,7 +1501,7 @@ def main(argv):
             use_groups("0.36.0")
             GENERATOR_VERSION = "0.36.0"
         elif v not in ("0.27.0", "0.28.0"):
-            raise SystemExit("--version: 0.23.0 to 0.41.0")
+            raise SystemExit("--version: 0.23.0 to 0.42.0")
     cmd, rest = argv[0], argv[1:]
     if cmd == "dump":
         if rest[1] == "groups":

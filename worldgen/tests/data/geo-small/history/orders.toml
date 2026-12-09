@@ -22,9 +22,8 @@ master_battle_permille = 67
 side_battle_max = 270
 # FA-05 10 (C1, Q-FA-04a-5; lead ruling L-C1): a race that awakens after the world's window opens founds orders in a
 # window of its own history. FA-05 11 (C2, Q-FA-04a-6): a hunt order fights only in its seat's region. 0 turns each off.
-# Hand-made roots carry 0 (FA-05 10, 11); the shipped value is 1.
-late_window = 0
-hunt_seat_only = 0
+late_window = 1
+hunt_seat_only = 1
 default_forms = ["The Order of the {emblem}", "The Sworn of the {emblem}"]
 default_holy_forms = ["The Order of {god}"]
 default_seat_forms = ["The Hall of the {emblem}", "{emblem} Keep"]

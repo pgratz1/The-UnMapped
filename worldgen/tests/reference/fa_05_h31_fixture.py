@@ -71,16 +71,19 @@ def catalogue_042(d):
     for k in d["kind"]:
         key = k["key"]
         if key in BATTLE_KEYS:
-            k["roles"].append(["order", f4.FACTION, 0, 12])
-            k["values"].append("ordered")
+            if "ordered" not in k["values"]:   # idempotent: H30's rows may come from a 0.42.0 reference (integration)
+                k["roles"].append(["order", f4.FACTION, 0, 12])
+                k["values"].append("ordered")
             k["template"] = f4.battle_template_042(k["template"])
         elif key == "guild_founded":
-            k["values"].append("opener")
+            if "opener" not in k["values"]:
+                k["values"].append("opener")
             k["template"] = f3.TEMPLATES_042[132]
         elif key in ("chapter_opened", "guild_house_moved"):
             k["template"] = f3.TEMPLATES_042[{"chapter_opened": 133, "guild_house_moved": 135}[key]]
         elif key == "order_fought":
-            k["values"].append("clause")
+            if "clause" not in k["values"]:
+                k["values"].append("clause")
             k["template"] = f4.TEMPLATES_042[137]
         elif key in ("order_seat_lost", "order_bereft"):
             k["template"] = f4.TEMPLATES_042[{"order_seat_lost": 138, "order_bereft": 139}[key]]
@@ -154,6 +157,13 @@ def patch_values(d):
             v = e["values"]
             oy = occ_year(d, e) if v[4] else None
             e["values"] = list(v) + [f4.opener_of(v[4], oy if oy is not None else 0, e["year"])]
+        elif k == "vassal_rebelled" and e["values"][0] == 3 and not any(
+                ev[x]["kind"] == "disposition_turned" and ev[x]["values"][2] == 0 for x in e.get("causes", [])):
+            # FA-05 13 V14 (tightened; integration): H25's motive-3 rebellion cites e1395, a turn into wariness
+            # (change 2) of goblins and orcs, not a turn into hatred, and the fixture holds no such turn of the two
+            # races; at 0.42.0 it is a rebellion of long chafing (motive 0) citing its submission only.
+            e["values"] = [0] + list(e["values"][1:])
+            e["causes"] = [x for x in e.get("causes", []) if ev[x]["kind"] != "disposition_turned"]
 
 
 def era042(x, d):

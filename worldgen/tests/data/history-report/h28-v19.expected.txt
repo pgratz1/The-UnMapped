@@ -3,7 +3,7 @@
 # (4.2); `absent <level> <text>`: no line holds it. Written by
 # worldgen/tests/reference/fa_03a_h28_fixture.py from fa_03_guilds_reference.py (use_038) and
 # p3_report_reference.py's renderer on the fixture (never C++ output).
-full # worldgen history v21
+full # worldgen history v22
 full [guilds]
 full guilds: 6 (by a figure of the chronicle 2, 1 of them exiles or outlaws; by a founder of record 4); chapters at E 17 in 4 realms; opened 15 (by link 4, by word 0, at the end 6, returned 2); driven out 3; houses moved 2
 full   fa18 The Sworn Swords of the Blue Pennon, Company of arms: founded 9850 e1988 by f255 Aldred (a founder of record) in s21 Reamcarstead of c5 The Kingdom of Edod; house si84 The Mustering Yard of the Blue Pennon in s21 Reamcarstead; chapters at E 1 in 1 realms: c5 The Kingdom of Edod 1
@@ -34,7 +34,7 @@ full   guilds: fa19 The Reavers of the Iron Jaw (war band) 3, fa20 The Fellowshi
 full   guilds: fa18 The Sworn Swords of the Blue Pennon (company of arms) 1, fa20 The Fellowship of the Lifted Latch (thieves' guild) 1, fa21 The Collegium of the Starry Veil (college of mages) 1, fa23 The Hand of the Velvet Noose (assassins' guild) 1
 full   guilds: fa19 The Reavers of the Iron Jaw (war band) 1, fa20 The Fellowship of the Lifted Latch (thieves' guild) 1, fa22 The Covenant of the Drowned Bell (dark college) 1, fa23 The Hand of the Velvet Noose (assassins' guild) 1
 absent full renegade guilds
-summary # worldgen history v21
+summary # worldgen history v22
 summary [guilds]
 summary guilds: 6 (by a figure of the chronicle 2, 1 of them exiles or outlaws; by a founder of record 4); chapters at E 17 in 4 realms; opened 15 (by link 4, by word 0, at the end 6, returned 2); driven out 3; houses moved 2
 summary   fa18 The Sworn Swords of the Blue Pennon, Company of arms: founded 9850 e1988 by f255 Aldred (a founder of record) in s21 Reamcarstead of c5 The Kingdom of Edod; house si84 The Mustering Yard of the Blue Pennon in s21 Reamcarstead; chapters at E 1 in 1 realms: c5 The Kingdom of Edod 1

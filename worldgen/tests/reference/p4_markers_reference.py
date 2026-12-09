@@ -100,23 +100,23 @@ OLD_RUIN_YEARS = 1500   # P5-06 25.1 (e)
 
 
 def v027():
-    return GENERATOR_VERSION in ("0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0")
+    return GENERATOR_VERSION in ("0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0")
 
 
 def v030():
     """P5-08 11.1: shrines (kind 5), temples (6) and sanctums (7) are marker entries (the options are all on)."""
-    return GENERATOR_VERSION in ("0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0")
+    return GENERATOR_VERSION in ("0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0")
 
 
 def v031():
     """P5-11 11.1: glyph 24, the artifacts of artifacts_placed(Y), drawn last (the options are all on)."""
-    return GENERATOR_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0")
+    return GENERATOR_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0")
 
 
 def v037():
     """FA-03 9 item 1, 13.4: glyph 25 (guild houses, site kind 8, at (+7, -7) of their settlement) and the viewer's
     draw order (towers on top)."""
-    return GENERATOR_VERSION in ("0.37.0", "0.38.0", "0.39.0", "0.41.0")
+    return GENERATOR_VERSION in ("0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0")
 
 
 HOUSE_GLYPH = 25   # FA-03 13.4
@@ -127,7 +127,7 @@ SEAT_FILL = (80, 110, 170)   # MARKER_ORDER_SEAT
 def v039():
     """FA-04 14.4: glyph 26 (order seats, site kind 9: a town seat at (+7, +7) of its settlement, a wild seat on its
     own cell), drawn between the guild houses and the artifacts."""
-    return GENERATOR_VERSION in ("0.39.0", "0.41.0")
+    return GENERATOR_VERSION in ("0.39.0", "0.41.0", "0.42.0")
 HOUSE_FILL = (190, 120, 50)   # MARKER_GUILD_HOUSE (reading K10: the spec gives no colour or cells)
 
 
@@ -198,6 +198,9 @@ def use_version(v):
     elif v == "0.41.0":   # FA-04a 8: no marker change, report v21 (p3_report_reference serves 0.41.0)
         GENERATOR_VERSION = "0.41.0"
         prr.use_version("0.41.0")
+    elif v == "0.42.0":   # FA-05 6: no marker change, report v22 (FA-05 integration)
+        GENERATOR_VERSION = "0.42.0"
+        prr.use_version("0.42.0")
     elif v == "0.39.0":   # FA-04 14.4: glyph 26 and order seats (kinds 136 to 141 plain), report v20 (integration
         # part 2: p3_report_reference serves 0.39.0)
         GENERATOR_VERSION = "0.39.0"
@@ -209,7 +212,7 @@ def use_version(v):
         GENERATOR_VERSION = "0.30.0"
         prr.use_version("0.30.0")
     elif v not in ("0.27.0", "0.28.0"):
-        raise SystemExit("--version: 0.22.0 to 0.41.0")
+        raise SystemExit("--version: 0.22.0 to 0.42.0")
 WORLD_CASES = tl.WORLD_CASES
 
 READINGS = """
@@ -293,7 +296,7 @@ def event_symbol(key):
     """key: bytes. P5-06 11.1: battle_led is a battle at 0.27.0."""
     if key == b"battle_led" and v027():
         return BATTLE
-    if key == b"hold_lost" and GENERATOR_VERSION in ("0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0"):   # P5-07 11.1: a lost hold is a sack's symbol
+    if key == b"hold_lost" and GENERATOR_VERSION in ("0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0"):   # P5-07 11.1: a lost hold is a sack's symbol
         return SACK
     return SYMBOL_KEYS.get(key, PLAIN)
 

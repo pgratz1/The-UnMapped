@@ -3,7 +3,7 @@
 # it; `pinned <id>`: an event the summary shows (3.2); `absent <level> <text>`: no line starts with it.
 # Written by worldgen/tests/reference/fa_04a_h30_fixture.py from fa_04_orders_reference.py (use_041)
 # and p3_report_reference.py's renderer on the fixture (never C++ output).
-full # worldgen history v21
+full # worldgen history v22
 full [orders]
 full orders: 13 (by rulers 11, heroes 1, champions 1; at the close of the age 1); at E serving 7, in exile 1, keeping watch 2, disbanded 3; seats lost 3; masters 4; chapters at E 1
 full   fa24 The Sworn Band of the Iron Gate (border): founded 9999 e2014 by f252 Grark (a ruler) for c3 The Slatch Horde; sworn to c3 The Slatch Horde; seat si101 The Iron Gate Den in s9 Gnaz-Kax Pit; serving c3 The Slatch Horde; fought 3, decisive 1
@@ -34,13 +34,13 @@ full   fa35 The Chief's Blades of the Broken Lance (border): founded 9999 e2034 
 full     si105 The Broken Lance Stockade 9999-E (open)
 full   fa36 The Sworn Band of the Red Rampart (border): founded 9999 e2037 by f252 Grark (a ruler) for c3 The Slatch Horde; sworn to c3 The Slatch Horde; seat si106 The Red Rampart Redoubt in s1 Grix; disbanded 9999 e2038
 full     si106 The Red Rampart Redoubt 9999-9999 (taken)
-full   orders: fa33 The Sworn Band of the Long Wall (border)
-full   orders: fa24 The Sworn Band of the Iron Gate (border), fa29 The Sworn of the Last Stand (border)
-full   orders: fa26 The Knights of Gnugnank (holy), fa34 The Knights of the Shield Wall (border)
+full   orders: fa33 The Sworn Band of the Long Wall (border, master f249 Beekruz)
+full   orders: fa24 The Sworn Band of the Iron Gate (border, master f252 Grark), fa29 The Sworn of the Last Stand (border)
+full   orders: fa26 The Knights of Gnugnank (holy, master f253 Cusdeas), fa34 The Knights of the Shield Wall (border, master f253 Cusdeas)
 full   orders: sworn to it: fa29 The Sworn of the Last Stand (in exile), fa32 The Sworn of the Black Arrow (keeping watch)
 full   orders: sworn to it: fa30 The Sworn Band of the Watchfire (keeping watch)
-full   orders: fa25 The Sworn Band of the Cold Col (pass), fa28 The Chief's Blades of the Kept Flame (relic), fa35 The Chief's Blades of the Broken Lance (border)
-summary # worldgen history v21
+full   orders: fa25 The Sworn Band of the Cold Col (pass, master f247 Ugum'thugh), fa28 The Chief's Blades of the Kept Flame (relic, master f247 Ugum'thugh), fa35 The Chief's Blades of the Broken Lance (border, master f254 Azul)
+summary # worldgen history v22
 summary [orders]
 summary orders: 13 (by rulers 11, heroes 1, champions 1; at the close of the age 1); at E serving 7, in exile 1, keeping watch 2, disbanded 3; seats lost 3; masters 4; chapters at E 1
 summary   fa24 The Sworn Band of the Iron Gate (border): founded 9999 e2014 by f252 Grark (a ruler) for c3 The Slatch Horde; sworn to c3 The Slatch Horde; seat si101 The Iron Gate Den in s9 Gnaz-Kax Pit; serving c3 The Slatch Horde; fought 3, decisive 1
@@ -56,12 +56,12 @@ summary   fa33 The Sworn Band of the Long Wall (border): founded 9999 e2032 by f
 summary   fa34 The Knights of the Shield Wall (border): founded 9999 e2033 by f253 Cusdeas (a ruler) for c5 The Kingdom of Edod; sworn to c5 The Kingdom of Edod; seat si104 Shield Wall Keep; serving c5 The Kingdom of Edod
 summary   fa35 The Chief's Blades of the Broken Lance (border): founded 9999 e2034 by f254 Azul (a ruler) for c9 The Shuugh Horde; sworn to c9 The Shuugh Horde; seat si105 The Broken Lance Stockade; serving c9 The Shuugh Horde
 summary   fa36 The Sworn Band of the Red Rampart (border): founded 9999 e2037 by f252 Grark (a ruler) for c3 The Slatch Horde; sworn to c3 The Slatch Horde; seat si106 The Red Rampart Redoubt in s1 Grix; disbanded 9999 e2038
-summary   orders: fa33 The Sworn Band of the Long Wall (border)
-summary   orders: fa24 The Sworn Band of the Iron Gate (border), fa29 The Sworn of the Last Stand (border)
-summary   orders: fa26 The Knights of Gnugnank (holy), fa34 The Knights of the Shield Wall (border)
+summary   orders: fa33 The Sworn Band of the Long Wall (border, master f249 Beekruz)
+summary   orders: fa24 The Sworn Band of the Iron Gate (border, master f252 Grark), fa29 The Sworn of the Last Stand (border)
+summary   orders: fa26 The Knights of Gnugnank (holy, master f253 Cusdeas), fa34 The Knights of the Shield Wall (border, master f253 Cusdeas)
 summary   orders: sworn to it: fa29 The Sworn of the Last Stand (in exile), fa32 The Sworn of the Black Arrow (keeping watch)
 summary   orders: sworn to it: fa30 The Sworn Band of the Watchfire (keeping watch)
-summary   orders: fa25 The Sworn Band of the Cold Col (pass), fa28 The Chief's Blades of the Kept Flame (relic), fa35 The Chief's Blades of the Broken Lance (border)
+summary   orders: fa25 The Sworn Band of the Cold Col (pass, master f247 Ugum'thugh), fa28 The Chief's Blades of the Kept Flame (relic, master f247 Ugum'thugh), fa35 The Chief's Blades of the Broken Lance (border, master f254 Azul)
 sitehead si92 The Iron Gate Redoubt: seat of The Sworn Band of the Iron Gate (fa24)
 sitehead si93 The Cold Col Stockade: seat of The Sworn Band of the Cold Col (fa25)
 sitehead si94 The Commandery of the Golden Bell: seat of The Knights of Gnugnank (fa26)
