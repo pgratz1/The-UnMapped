@@ -279,6 +279,11 @@ inline std::string with_p506_templates(std::string t) {
         rep("{@region}; {loser_dead?", "{@region}{@causes:bearer_corrupted=gave no quarter| and |}; {loser_dead?");
     if (t.rfind("{civilization}{civilization:under} put down {faction}", 0) == 0)
         t.insert(0, "{@causes:artifact_corrupted=a dark gift|Its heart turned by |, }");
+    // FA-05 2.2 (0.42.0, integration): a battle names its orders before the casualty clause (kinds 22, 23, 71, 85)
+    if (t.find(" defeated {loser}") != std::string::npos && t.find("{ordered?") == std::string::npos) {
+        const std::size_t c = t.find("; {loser_dead?");
+        if (c != std::string::npos) t.insert(c, "{ordered?, with |}{order:all}{ordered? at its side|}");
+    }
     return t;
 }
 

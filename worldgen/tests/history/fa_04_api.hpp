@@ -352,6 +352,10 @@ inline Tuning fixture(const std::string& name) {
 inline Tuning shipped_tuning() {
     Tuning t;
     for (const IntField& f : int_fields()) t.i[f.name] = f.shipped;
+    // FA-05 10, 11 (generator 0.42.0, integration): C1's and C2's fields, shipped 1, so that FA-04's invariant 3 reads
+    // the realm's window (reading T-14); they are not FA-04's fields of 11.3, so int_fields() keeps its eleven.
+    t.i["late_window"] = 1;
+    t.i["hunt_seat_only"] = 1;
     for (const std::string& c : charges()) t.r["found_permille"].emplace_back(c, found_permille_shipped().at(c));
     for (std::size_t j = 0; j < 3U; ++j) t.r["fate"].emplace_back(fate_keys()[j], fate_shipped()[j]);
     return t;
@@ -374,6 +378,9 @@ inline Tuning tuning_of(const wd::ContentSet& c) {
             if (d.id != "orders") continue;
             for (const IntField& f : int_fields()) {
                 if (const wd::Value* v = d.record.find(f.name); v != nullptr) t.i[f.name] = v->as_int();
+            }
+            for (const char* fk : {"late_window", "hunt_seat_only"}) {   // FA-05 10, 11
+                if (const wd::Value* v = d.record.find(fk); v != nullptr) t.i[fk] = v->as_int();
             }
             for (const char* rk : {"found_permille", "fate"}) {
                 const wd::Value* v = d.record.find(rk);

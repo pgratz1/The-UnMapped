@@ -391,6 +391,10 @@ TEST_CASE("FA-04 12.1, 12.2: the catalogue rows of kinds 136 to 141 in history.r
         CHECK(line.find("salience = " + std::to_string(fa04api::salience().at(kid)) + ",") != std::string::npos);
         for (const auto& [vk, n] : fa04aapi::structure().at(kid)) {   // FA-04a integration: 0.41.0's rows
             CAPTURE(vk);
+            if (kid == 137 && vk == "at_seat") {   // FA-05 5.1 (integration): the at_seat choice became clause's
+                CHECK(choice_words(line, "clause") == 4);
+                continue;
+            }
             CHECK(choice_words(line, vk) == n);
         }
         for (const std::string& ph : fa04aapi::placeholders().at(kid)) {
@@ -420,7 +424,8 @@ TEST_CASE("FA-04 12.1, 11.1: a generated world's catalogue rows of 136 to 141 an
             CHECK(rs.at(k.roles[i].role) == static_cast<std::int64_t>(i) + 1);
         }
         const auto vs = w.x.w.value_seq.count(k.id) != 0U ? w.x.w.value_seq.at(k.id) : std::map<std::string, std::int64_t>{};
-        CHECK(vs.size() == k.values.size());
+        // FA-05 12 (integration): 137 gains `clause`, appended after FA-04a's values
+        CHECK(vs.size() == k.values.size() + (k.key == "order_fought" && vs.count("clause") != 0U ? 1U : 0U));
         for (std::size_t i = 0; i < k.values.size(); ++i) {
             CAPTURE(k.values[i].key);
             REQUIRE(vs.count(k.values[i].key) == 1U);

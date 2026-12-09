@@ -196,7 +196,7 @@ TEST_CASE("P3-07 r21 26.5 item 2: the four [stats] keys at full, 17 summary keys
     std::vector<std::string> tail;
     // P5-02 12.6 (v4): the seventeen keys of 12.6 follow; the four of r21 26.5 come right before them; P5-03 17.4
     // (v5): eighteen more after those; P5-03a 9.6 (v6): two more; P5-04 10.5 (v7): thirty more
-    for (std::size_t i = full.size() - 4 - 17 - 18 - 2 - 30 - 26 - 19 - 14 - 25 - 37 - 11 - 12 - 25 - 3 - 15 - 12 - 5 - 13 - 4; i < full.size() - 17 - 18 - 2 - 30 - 26 - 19 - 14 - 25 - 37 - 11 - 12 - 25 - 3 - 15 - 12 - 5 - 13 - 4; ++i) {   // FA-04a 8 item 5: 4 more   // FA-04 14.1 item 7: 13 more   // FA-03a 4.5: 5 more   // P5-08 10: 25 more; FA-01a 4.5: 3 more; FA-02 13.1 item 8: 15 more
+    for (std::size_t i = full.size() - 4 - 17 - 18 - 2 - 30 - 26 - 19 - 14 - 25 - 37 - 11 - 12 - 25 - 3 - 15 - 12 - 5 - 13 - 4 - 1; i < full.size() - 17 - 18 - 2 - 30 - 26 - 19 - 14 - 25 - 37 - 11 - 12 - 25 - 3 - 15 - 12 - 5 - 13 - 4 - 1; ++i) {   // FA-05 6 item 8: 1 more   // FA-04a 8 item 5: 4 more   // FA-04 14.1 item 7: 13 more   // FA-03a 4.5: 5 more   // P5-08 10: 25 more; FA-01a 4.5: 3 more; FA-02 13.1 item 8: 15 more
         tail.push_back(full[i].first);
     }
     CHECK(tail == std::vector<std::string>{"region_names", "regions_renamed", "refuges", "refuges_hidden"});
@@ -313,8 +313,8 @@ TEST_CASE("P3-07 r22 26.4, 26.2: a claim note names a region renamed after the d
     // FA-01 (format v15, generator 0.34.0): the reference text at v15 (p3_report_reference.py, default 0.34.0); at v14 456852633996... and d49acb380cd0...
     // P5-11a (format v14, generator 0.33.0): the reference text at v14 (p3_report_reference.py --version 0.33.0); at v13 (0.32.0) b6c70648... and e4acb5e3...; at v12 (0.31.0) 113674f2... and 2ecb5cf6...; the reference text at v12 with the r2 to r4 stats (p3_report_reference.py fixture h12-v3 + the same SQL, report --level); before them e9e6b44d... and c28711c0...; at v11 9fa45060... and 9027001d...; (at v10 abe5b762... and 9771b636...; at v9 1fc91d5d... and d4036290...; at v8 e8a6ca2c... and 34134964...; at v7 2d9cc570... and fa1716d1...) (p3_report_reference.py
     // fixture h12-v3, these statements, report; at v6 ad99363d... and 6f841276...)
-    CHECK(hrtest::sha_hex(summary) == "c9f9c1e4c6db5bcfc72bf6d8b24a988b890a0bbd436ad83021e2653ed59c06f7");   // FA-04a (v21, generator 0.41.0): the reference text (p3_report_reference.py, default 0.41.0); at 0.40.0 d6459b5b... and 0d4cb2a3...; P1-07 (v20, generator 0.40.0, L-M1): the reference text stamped 0.40.0 (p3_report_reference.py, default 0.39.0 rules); at 0.39.0 f484a672... and cb01ff86...; FA-04 (v20): the reference text (p3_report_reference.py, default 0.39.0); at v19 c7f2b162... and 191af355...; FA-03a (v19): the reference text (p3_report_reference.py, default 0.38.0); at v18 b50035b5... and 0dac2ca5...; at v17 e63fc97f... and a5bfb606...
-    CHECK(hrtest::sha_hex(full) == "e595d1de1ff826af4c8c2b6dfa95b7490797c1985f66e92574640f886e705846");
+    CHECK(hrtest::sha_hex(summary) == "e6adbb39c21e48deb65c105ef223c64328caa901a781774e45b6d496bcc076ce");   // FA-05 (v22, generator 0.42.0): the reference text (p3_report_reference.py, default 0.42.0); at 0.41.0 c9f9c1e4... and e595d1de...; FA-04a (v21, generator 0.41.0): the reference text (p3_report_reference.py, default 0.41.0); at 0.40.0 d6459b5b... and 0d4cb2a3...; P1-07 (v20, generator 0.40.0, L-M1): the reference text stamped 0.40.0 (p3_report_reference.py, default 0.39.0 rules); at 0.39.0 f484a672... and cb01ff86...; FA-04 (v20): the reference text (p3_report_reference.py, default 0.39.0); at v19 c7f2b162... and 191af355...; FA-03a (v19): the reference text (p3_report_reference.py, default 0.38.0); at v18 b50035b5... and 0dac2ca5...; at v17 e63fc97f... and a5bfb606...
+    CHECK(hrtest::sha_hex(full) == "4451f613eff74978404fdb19c5a063615684501e7eace3e3cd73a112c8acac94");
 }
 
 }  // TEST_SUITE

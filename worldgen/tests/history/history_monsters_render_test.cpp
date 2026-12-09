@@ -116,7 +116,7 @@ const Scene& scene() {
             }
             for (const std::int64_t c : causes) sql += "INSERT INTO event_cause VALUES (" + e + ", " + n(c) + ");";
         };
-        add("battle", "battle", 0, {{1, 3, 1}, {2, 3, 2}}, {10, 20}, {1});
+        add("battle", "battle", 0, {{1, 3, 1}, {2, 3, 2}}, {10, 20, 0}, {1});   // FA-05 2.1: ordered 0
         add("44", "monster_appeared", 0, {{1, 8, m1}, {2, 9, s1}}, {}, {});
         add("45", "undead_rose", 0, {{1, 8, m2}, {2, 9, s2}}, {}, {s.ev["battle"]});
         add("46", "monster_woke", 0, {{1, 8, m2}}, {}, {s.ev["45"]});

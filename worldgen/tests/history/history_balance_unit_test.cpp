@@ -25,6 +25,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <map>
 #include <string>
 #include <type_traits>
 #include <vector>
@@ -342,7 +343,12 @@ TEST_CASE("P3-07 r8 21.4 (P3-09): history_note equals the golden notes of the wo
         const auto view = worldgen::history::HistoryView::load(r);
         REQUIRE(view.ok());
         const Tables t = tables_of_world(r);
+        std::map<std::int64_t, std::string> key_of;
+        for (const Row& k : t.event_kind) key_of[at(k, 0)] = k.at(1).bytes;
         for (const Row& e : t.event) {
+            // FA-05 integration (0.42.0): the notes of vassal kinds 121 to 128 (FA-01a 4.2: a threat submission's
+            // uncontested claim) are FA-01a's, checked by its tests; p3-06-conflict.txt records P3-09's notes only
+            if (key_of[at(e, 3)].rfind("vassal_", 0) == 0) continue;
             const auto it = g.notes.find(at(e, 0));
             CHECK(worldgen::history::history_note(view.value(), at(e, 0)) == (it == g.notes.end() ? "" : it->second));
         }

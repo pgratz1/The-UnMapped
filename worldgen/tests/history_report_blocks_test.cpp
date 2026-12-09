@@ -124,7 +124,7 @@ TEST_CASE("P3-07 6.2, 6.3, 6.4, 6.5, r17 24.4 and 24.6 on H1: header, [settings]
                                         "seed = 101", "seed_phrase =", "map_size = 512", "history_span = 3000",
                                         "history_detail = normal", "races = elf,goblin", "civs_per_race = auto",
                                         "event_intensity = normal", "monster_pressure = normal",
-                                        "divine_activity = normal", "divine_script =", "generator_version = 0.41.0"});
+                                        "divine_activity = normal", "divine_script =", "generator_version = 0.42.0"});
     CHECK(block(s, "[ages]") ==
           std::vector<std::string>{
               "a1 The Age of Elves: 0-1499, 1500 years; Elves (ra1) made by Fielie (g1, good); 1 civilization founded: "
@@ -680,18 +680,19 @@ TEST_CASE("P3-07 5.1: digest_history on H1 (peaks, counts, milestones, relations
     // vassal_summary_pinned close the block; none of the four is in d.stats
     // FA-02 13.1 item 8: the fifteen faith statistics follow (d.faith_stats, not in d.stats)
     auto listed = hrtest::stats_list(full("h1-war-and-ruin"));
-    REQUIRE(listed.size() >= 53U);   // FA-04 14.1 item 7: thirteen order statistics close [stats];   // FA-03 13.1 item 7: the twelve guild statistics; FA-03a 4.5: five more close [stats]
-    CHECK(listed[listed.size() - 53U].first == "blights_by_strength");
-    CHECK(listed[listed.size() - 52U].first == "rebellion_motives");
-    CHECK(listed[listed.size() - 51U].first == "refusal_motives");
-    CHECK(listed[listed.size() - 50U].first == "vassal_summary_pinned");
-    CHECK(listed[listed.size() - 49U].first == "faiths_changed");
-    CHECK(listed[listed.size() - 35U].first == "refuges_at_end");
-    CHECK(listed[listed.size() - 23U].first == "guild_events");
-    CHECK(listed[listed.size() - 18U].first == "guild_summary_pinned");   // FA-03a 4.5
-    CHECK(listed[listed.size() - 5U].first == "order_summary_pinned");   // FA-04 14.1 item 7
-    CHECK(listed.back().first == "order_seats_lost_by_ruin");   // FA-04a 8 item 5: four more close [stats]
-    listed.resize(listed.size() - 53U);
+    REQUIRE(listed.size() >= 54U);   // FA-05 6 item 8: faith_summary_pinned closes [stats]   // FA-04 14.1 item 7: thirteen order statistics close [stats];   // FA-03 13.1 item 7: the twelve guild statistics; FA-03a 4.5: five more close [stats]
+    CHECK(listed[listed.size() - 54U].first == "blights_by_strength");
+    CHECK(listed[listed.size() - 53U].first == "rebellion_motives");
+    CHECK(listed[listed.size() - 52U].first == "refusal_motives");
+    CHECK(listed[listed.size() - 51U].first == "vassal_summary_pinned");
+    CHECK(listed[listed.size() - 50U].first == "faiths_changed");
+    CHECK(listed[listed.size() - 36U].first == "refuges_at_end");
+    CHECK(listed[listed.size() - 24U].first == "guild_events");
+    CHECK(listed[listed.size() - 19U].first == "guild_summary_pinned");   // FA-03a 4.5
+    CHECK(listed[listed.size() - 6U].first == "order_summary_pinned");   // FA-04 14.1 item 7
+    CHECK(listed[listed.size() - 2U].first == "order_seats_lost_by_ruin");   // FA-04a 8 item 5: four more
+    CHECK(listed.back().first == "faith_summary_pinned");   // FA-05 6 item 8
+    listed.resize(listed.size() - 54U);
     CHECK(stats == listed);   // r19 25.7 item 4: full's block
     // H2: fewer than six events of the civilization, and none of the peaks
     const auto r2 = hrtest::open_world(hrtest::fixture_world("h2-minimal"));

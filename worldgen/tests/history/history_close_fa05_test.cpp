@@ -260,7 +260,10 @@ std::string faction_name(const fa04_check::World& w, std::int64_t o) {
 std::string names_all(const fa04_check::World& w, const std::vector<std::int64_t>& os) {
     std::string s;
     for (std::size_t i = 0; i < os.size(); ++i) {
-        s += (i == 0 ? "" : (i + 1 == os.size() ? " and " : ", ")) + faction_name(w, os[i]);
+        // integration: a name's leading "The" is lower case mid-sentence (P3-08), as the renderer writes it
+        std::string n = faction_name(w, os[i]);
+        if (n.rfind("The ", 0) == 0) n[0] = 't';
+        s += (i == 0 ? "" : (i + 1 == os.size() ? " and " : ", ")) + n;
     }
     return s;
 }
@@ -401,7 +404,8 @@ TEST_CASE("FA-05 2.2, 5: the report rows of the battle kinds, 132, 133, 135 and 
     // 5.2: no role inside a choice word, no verb agreeing with a plural name
     for (const char* k : {"order_seat_lost", "order_bereft", "guild_house_moved", "chapter_opened"}) {
         CHECK(report_template(k).find("was disbanded") == std::string::npos);
-        CHECK(report_template(k).find("was driven") == std::string::npos);
+        // integration: chapter_opened's how 5 keeps FA-03a's "long after it was driven out" (5.2 changes how 2 only)
+        if (std::string_view(k) != "chapter_opened") CHECK(report_template(k).find("was driven") == std::string::npos);
         CHECK(report_template(k).find("was heard") == std::string::npos);
     }
 }

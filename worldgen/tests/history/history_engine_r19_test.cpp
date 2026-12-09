@@ -179,9 +179,9 @@ TEST_CASE("P3-04 r19 22.1: the seven rows of 22.1's table with the shipped templ
     quiet.year = 5000;
     quiet.end_year = 5682;
     const std::vector<Ev> evs = {
-        {"battle", "", {{"winner_dead", 7}, {"loser_dead", 24}}, {P{1, CIV, 1}, P{2, CIV, 2}}},
-        {"battle", "", {{"winner_dead", 3}, {"loser_dead", 8}}, {P{1, CIV, 1}, P{2, CIV, 2}}},
-        {"battle", "", {{"winner_dead", 1}, {"loser_dead", 24}}, {P{1, CIV, 1}, P{2, CIV, 2}}},
+        {"battle", "", {{"winner_dead", 7}, {"loser_dead", 24}, {"ordered", 0}}, {P{1, CIV, 1}, P{2, CIV, 2}}},
+        {"battle", "", {{"winner_dead", 3}, {"loser_dead", 8}, {"ordered", 0}}, {P{1, CIV, 1}, P{2, CIV, 2}}},
+        {"battle", "", {{"winner_dead", 1}, {"loser_dead", 24}, {"ordered", 0}}, {P{1, CIV, 1}, P{2, CIV, 2}}},
         {"sacked", "", {{"dead", 8}, {"survivors", 19}}, {P{1, CIV, 1}, P{2, CIV, 2}}},
         {"plague_outbreak", "", {{"dead", 30}, {"population", 100}, {"total", 1084}, {"reached", 2}},
          {P{1, STL, 1}, P{2, CIV, 1}}},

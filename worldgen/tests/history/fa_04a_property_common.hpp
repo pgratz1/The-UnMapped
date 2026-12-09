@@ -1,5 +1,9 @@
 #pragma once
 
+#include <string_view>
+
+#include "worldgen/version.hpp"
+
 // Shared helpers of the FA-04a property tests (history_orders_fa04a_property_{a,b}_test.cpp; spec
 // docs/specs/fa-04a-orders-in-battle.md r1, 14.2 item 14): one world's checks (FA-04's, through fa_04_property_common
 // with the earlier stages', then O1 to O14 merged and the invariants of 6 that rows show, and P5-08 invariant 8 with no
@@ -111,6 +115,9 @@ inline void golden_case(const std::string& name, const fa04_check::World& w) {
     for (const auto& [k, v] : got) {
         CAPTURE(k);
         REQUIRE(want.count(k) == 1U);
+        // FA-05 6 item 3 (0.42.0, integration): the golden's order_summary_pinned follows FA-05's pin rule (the first
+        // 138 of each order joins P_O), which this port does not know; -close-property-a checks it on the same cases
+        if (k == "order_summary_pinned" && worldgen::GENERATOR_VERSION != std::string_view("0.41.0")) continue;
         CHECK(want.at(k) == v);
     }
 }

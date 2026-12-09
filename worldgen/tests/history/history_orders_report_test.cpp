@@ -91,6 +91,7 @@ TEST_CASE("FA-04 14.1, 19.2 item 13: H29's v20 report holds the reference's line
 TEST_CASE("FA-04 13.2, 19.2 item 13: H29 passes both readers and the port's O1 to O13") {
     FA04_REQUIRE_INTEGRATED();
     const worldgen::db::WorldReader r = chrono_test::open_world(h29());
+    if (const auto ve = eng::view_error(r)) MESSAGE("DBG " << ve->message);
     CHECK_FALSE(eng::view_error(r).has_value());
     CHECK(wh::read_history_tables(r).ok());
     const fa04_check::World w = fa04_check::rows_of(h29());
