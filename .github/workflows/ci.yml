@@ -61,8 +61,8 @@ jobs:
     # set "jobs": 4, the vCPU count of the hosted Linux and Windows runners
     # for a public repository), each with a 3600 s CTest timeout.
     # windows-msvc-debug needs about 220 minutes for ctest in one job, so it is
-    # split into three jobs of about 75 minutes of ctest each (limit 180).
-    timeout-minutes: ${{ matrix.shards > 1 && 180 || 300 }}
+    # split into three jobs of about 75 minutes of ctest each (limit 180; 270 since FA-05: part 1 passed 180 minutes on a slow runner in run 48271751847, 129 in run 48235837105).
+    timeout-minutes: ${{ matrix.shards > 1 && 270 || 300 }}
     strategy:
       fail-fast: false
       matrix:
