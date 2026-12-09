@@ -68,7 +68,10 @@ TEST_CASE("P5-04 8.1: the compiled catalogue holds kinds 63 to 78 as the table s
         CHECK(d->caused == (k.caused != 0));
         CHECK(d->region_use == k.region);
         CHECK(d->settlement_use == k.settlement);
-        REQUIRE(d->roles.size() == k.roles.size());
+        // FA-05 12 (generator 0.42.0): kind 71 may hold the appended role `order` and value `ordered`
+        const bool fa05 = k.id == 71 && d->roles.size() == k.roles.size() + 1U && d->roles.back().role == "order" &&
+                          !d->values.empty() && d->values.back() == "ordered";
+        REQUIRE(d->roles.size() == k.roles.size() + (fa05 ? 1U : 0U));
         for (std::size_t j = 0; j < k.roles.size(); ++j) {
             CAPTURE(j);
             CHECK(d->roles[j].seq == static_cast<std::int64_t>(j) + 1);
@@ -77,7 +80,9 @@ TEST_CASE("P5-04 8.1: the compiled catalogue holds kinds 63 to 78 as the table s
             CHECK(d->roles[j].min_count == k.roles[j].lo);
             CHECK(d->roles[j].max_count == k.roles[j].hi);
         }
-        CHECK(d->values == k.values);
+        std::vector<std::string> vs(d->values.begin(), d->values.end());
+        if (fa05) vs.pop_back();
+        CHECK(vs == std::vector<std::string>(k.values.begin(), k.values.end()));
     }
 }
 

@@ -137,6 +137,7 @@ STATS_KEYS = ("vassal_submissions", "vassal_submissions_war", "vassal_submission
               "blights_by_strength")   # 16.1, in this order
 # FA-01a (generator 0.35.0, report v16): set by use_035()
 V035 = False
+V042 = False   # FA-05 (generator 0.42.0): V14 tightened (13), `time`/`person` on the bond line (6 item 5)
 VERSION_035 = "0.35.0"
 HEADER_035 = "# worldgen history v16"
 SUMMARY_VASSAL_PINNED = 6     # FA-01a 4.1 (digest.hpp)
@@ -1130,6 +1131,10 @@ def v14_ok(w, e):
     m, cs = w.val(e, "motive"), w.cause_list(e)
     v, o = w.one(e, "rebel"), w.one(e, "overlord")
     if m == 3:
+        if V042:   # FA-05 13 (FA-01a audit A1): a turn of the two realms' races (either order) with change 0
+            rv, ro = (w.civ[v][2] if v in w.civ else None), (w.civ[o][2] if o in w.civ else None)
+            return any(w.key(c) == "disposition_turned" and w.val(c, "change") == 0 and
+                       {w.one(c, "race_a"), w.one(c, "race_b")} == {rv, ro} for c in cs)
         return any(w.key(c) == "disposition_turned" for c in cs)
     if m == 6:
         for c in cs:
@@ -1546,7 +1551,11 @@ def bond_line(w, r):
     line = "  c%d %s under c%d %s: %s, %s, e%d" % (v, w.name(v), o, w.name(o), span(r), HOW_121[w.val(e, "how")], e)
     tr = [x for x in w.of("vassal_tribute") if e in w.cause_list(x) and w.val(x, "forfeit") == 0]
     if tr:
-        line += "; tribute %d times, %d people" % (len(tr), sum(w.val(x, "people") for x in tr))
+        n, p = len(tr), sum(w.val(x, "people") for x in tr)
+        if V042:   # FA-05 6 item 5
+            line += "; tribute %d %s, %d %s" % (n, "time" if n == 1 else "times", p, "person" if p == 1 else "people")
+        else:
+            line += "; tribute %d times, %d people" % (n, p)
     j = [x for x in w.of("vassal_joined_war") if e in w.cause_list(x)]
     f = [x for x in w.of("vassal_refused") if e in w.cause_list(x)]
     if j or f:
@@ -2439,6 +2448,18 @@ def use():
     pe.COMPILED = pe.COMPILED_034
 
 
+def use_042():
+    """FA-05 (0.42.0) over FA-01a's rules: V14 for motive 3 (13), the bond line's singulars (6 item 5)."""
+    global V042
+    use_035()
+    V042 = True
+
+
+def unuse_042():
+    global V042
+    V042 = False
+
+
 def use_035():
     """FA-01a (0.35.0): use() and the flag V035 (the 0.35.0 rules, rows checks and report pieces)."""
     global V035
@@ -2542,7 +2563,8 @@ def world_inputs(path, dat):
     seed, size = int(meta["seed"]), int(meta["param.map_size"])
     m = pchr.params_from_meta(meta)
     p = pchr.params(span=m["span"], races=pchr.races_of(meta["param.races"], dat.chron), detail=m["detail"],
-                    civs=m["civs"], intensity=m["intensity"], data=dat.chron)   # not shipped(): a 0.34.0 root
+                    civs=m["civs"], intensity=m["intensity"], pressure=m["pressure"], activity=m["activity"],
+                    data=dat.chron)   # not shipped(): a 0.34.0 root; FA-05 16.3 item 20: the world's pressure
     inp, _chron = pcr.inputs_for(dat, conn, p, seed, size)
     conn.close()
     return inp, seed, size
@@ -3304,6 +3326,8 @@ def serve_version_of(paths, argv):
             v = None
     if v == VERSION_035:
         use_035()
+    elif v == "0.42.0":   # FA-05: a 0.42.0 world (served by fa_05_serve) reads V14 and the bond line at 0.42.0
+        use_042()
     else:
         unuse_035()
         use()
@@ -3335,7 +3359,7 @@ def cmd_check_world(argv):
         c = Checker()
         c.eq("%s schema_version" % path, res["meta"].get("schema_version"), str(SCHEMA))
         c.eq("%s generator_version served" % path, res["meta"].get("generator_version"),
-             VERSION_035 if V035 else VERSION)
+             "0.42.0" if V042 else VERSION_035 if V035 else VERSION)
         w = Rows(res)
         for v in reader_problems(w) + violations(w, dict(t, _blight=blight)):
             c.ok("%s %s" % (path, v), False)

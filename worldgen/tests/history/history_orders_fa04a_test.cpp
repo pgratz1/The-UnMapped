@@ -373,6 +373,11 @@ TEST_CASE("FA-04a 7.2, 7.3: the report rows of 136 to 141 hold 7.3's structure; 
         CHECK(line.find("salience = " + std::to_string(fa04api::salience().at(kid)) + ",") != std::string::npos);
         for (const auto& [vk, n] : fa04aapi::structure().at(kid)) {
             CAPTURE(vk);
+            // FA-05 5.1 (generator 0.42.0): 137's `{at_seat?...}` became the four-word `{clause?...}`
+            if (kid == 137 && vk == "at_seat" && line.find("{clause?") != std::string::npos) {
+                CHECK(choice_words(line, "clause") == 4);
+                continue;
+            }
             CHECK(choice_words(line, vk) == n);
         }
         for (const std::string& ph : fa04aapi::placeholders().at(kid)) {
@@ -407,7 +412,8 @@ TEST_CASE("FA-04a 7.2: a generated world's catalogue rows of 136 to 141 hold the
             CHECK(rs.at(k.roles[i].role) == static_cast<std::int64_t>(i) + 1);
         }
         const auto vs = w.x.w.value_seq.count(k.id) != 0U ? w.x.w.value_seq.at(k.id) : std::map<std::string, std::int64_t>{};
-        CHECK(vs.size() == k.values.size());
+        // FA-05 12 (generator 0.42.0): 137 may hold the appended value `clause`
+        CHECK(vs.size() == k.values.size() + (k.id == 137 && vs.count("clause") != 0U ? 1U : 0U));
         for (std::size_t i = 0; i < k.values.size(); ++i) {
             CAPTURE(k.values[i].key);
             REQUIRE(vs.count(k.values[i].key) == 1U);

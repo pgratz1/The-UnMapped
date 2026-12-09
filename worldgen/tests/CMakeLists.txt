@@ -690,6 +690,17 @@ target_sources(worldgen-tests PRIVATE
     history/history_orders_fa04a_property_a_test.cpp
     history/history_orders_fa04a_property_b_test.cpp
 )
+# FA-05 Stage close (docs/specs/fa-05-stage-close.md r1, 16): the golden file fa-05-close.txt (formula vectors run now),
+# data, templates, catalogue, H1 and the battles' orders on rows, the rendered values, the reader checks (O8, O15, the
+# opener, V14), report v22 on H31 and the code-only fixes in one file; the property file in two parts (a: orders-small,
+# orders-forced, zero, orders-late, the fields at 0, resume; b: shipped, threads). Names and the switch are in
+# history/fa_05_api.hpp (UNMAPPED_FA05_API and generator 0.42.0; until then the cases that need 0.42.0 return at their
+# start). Slow cases in the suite "close-fa05-slow" (run by slow-close).
+target_sources(worldgen-tests PRIVATE
+    history/history_close_fa05_test.cpp
+    history/history_close_fa05_property_a_test.cpp
+    history/history_close_fa05_property_b_test.cpp
+)
 # Conflict balance (spec P3-09, generator 0.18.0; P3-06 r9 20, P3-05 r8 21,
 # P3-01 r9 3.2, P3-07 r8 21): the 0.18.0 data and kinds 32 and 33, the [stats]
 # keys of P3-07 r8 21.5 and the weariness check on hand-made logs, the seams
@@ -920,6 +931,9 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD orders-fa04a 60 "*history_orders_fa04a_test.cpp"
     SHARD orders-fa04a-property-a 80 "*history_orders_fa04a_property_a_test.cpp"
     SHARD orders-fa04a-property-b 80 "*history_orders_fa04a_property_b_test.cpp"
+    SHARD close 60 "*history_close_fa05_test.cpp"
+    SHARD close-property-a 80 "*history_close_fa05_property_a_test.cpp"
+    SHARD close-property-b 80 "*history_close_fa05_property_b_test.cpp"
     REST other 13
     # The *-slow suites (label slow; ctest --preset <p>-slow). Costs: seconds
     # per file group under linux-gcc-release, measured 2026-11-21 at 0.18.0
@@ -956,5 +970,6 @@ unmapped_add_doctest_shards(worldgen-tests
     SLOW slow-orders 600 "orders-slow" "*history_orders_*"
     SLOW slow-orders-b 600 "orders-b-slow" "*history_orders_*"
     SLOW slow-orders-fa04a 600 "orders-fa04a-slow" "*history_orders_fa04a_*"
+    SLOW slow-close 600 "close-fa05-slow" "*history_close_fa05_*"
     SLOW_REST slow-other 10 "*-slow"
 )

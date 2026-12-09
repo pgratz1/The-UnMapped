@@ -354,12 +354,55 @@ def use_038():
     FA03A = True
 
 
+# ---------------------------------------------------------------------------
+# FA-05 stage close (docs/specs/fa-05-stage-close.md r1; generator 0.42.0): 5.2's words of 133 (how 2) and 135
+# (how 2), 5.3's value `opener` on 132 (appended, 0 to 16) and its seventeen-word opener. use_042() (after use_038)
+# rebinds KINDS, KEY, K and TEMPLATES and sets FA05; G13 checks `opener` when the catalogue holds it (reading T-1).
+# ---------------------------------------------------------------------------
+
+FA05 = False
+OCCASION_LATE_YEARS = 100
+OPENER_WORDS_042 = ("In the years after the war, ", "In the years after a city fell, ",
+                    "In the years after plague and hunger, ", "In the years after the monsters' raids, ",
+                    "In the years after a cult was put down, ", "In the years after the new roads of trade, ",
+                    "In the years after a darkened reign, ", "In the years after the throne was disputed, ")
+KINDS_042 = ((132, "guild_founded", 1, 1, KINDS_038[0][4], KINDS_038[0][5] + (("opener", 0, 16),)),) + KINDS_038[1:]
+KEY_042 = {k[0]: k[1] for k in KINDS_042}
+_OCC = "{occasion?|When the war was done, |After a city fell, |As plague and hunger walked the land, |With monsters " \
+       "preying on the land, |As a cult was put down, |On the new roads of trade, |Under a darkened reign, |While the " \
+       "throne stood in dispute, }"
+TEMPLATES_042 = dict(TEMPLATES_038)
+TEMPLATES_042[132] = TEMPLATES_038[132].replace(_OCC, "{opener" + _OCC[len("{occasion"):-1] + "|" +
+                                                "|".join(OPENER_WORDS_042) + "}", 1)
+TEMPLATES_042[133] = TEMPLATES_038[133].replace("|was heard of by word and came to|", "|came by word to|", 1)
+TEMPLATES_042[135] = TEMPLATES_038[135].replace("|was driven from}", "|fled}", 1)
+
+
+def opener_of(occasion, occ_year, year):
+    """5.3: 0 when occasion is 0; occasion when the cited occasion's year is at least Y - 100, else occasion + 8."""
+    if not occasion:
+        return 0
+    return occasion if occ_year >= year - OCCASION_LATE_YEARS else occasion + 8
+
+
+def use_042():
+    """0.42.0 over 0.38.0's guild rules (FA-05 5.2, 5.3)."""
+    global FA05
+    if FA05:
+        return
+    use_038()
+    globals().update(VERSION="0.42.0", HEADER="# worldgen history v22", KINDS=KINDS_042, KEY=KEY_042,
+                     K={v: k for k, v in KEY_042.items()}, TEMPLATES=TEMPLATES_042)
+    FA05 = True
+
+
 def unuse_038():
-    global FA03A
+    global FA03A, FA05
     if not FA03A:
         return
     globals().update(_G037)
     FA03A = False
+    FA05 = False
 
 
 class at_037:
@@ -1382,6 +1425,10 @@ def g13_problem(w, e):
     s = w.val(e, "guild_kind")
     gk = w.gkind.get(s)
     ok = g13_ok(o, b, w.val(e, "fit"), s, gk[4] if gk is not None else None, [k for k, _x in cc])
+    op = w.val(e, "opener")
+    if ok and op is not None:   # FA-05 13 (reading T-1): `opener` as 5.3 from the cause of class `occasion`
+        x = next((x for k, x in cc if k == o), 0)
+        ok = op == opener_of(o, w.year(x) if x else 0, w.year(e))
     return None if ok else "guild_founded e%d occasion %s band %s and its causes disagree" % (e, o, b)
 
 
@@ -3451,6 +3498,8 @@ class Guilds:
         if FA03A:   # FA-03a 1.1: occasion and band; causes
             o, oe = self.occ(s, c, w.year)
             vals += (o, band_of(fit, s, SIDE_CODE[defn["side"]]))
+            if FA05:   # FA-05 5.3: opener from the cited occasion's year
+                vals += (opener_of(o, w.events[oe - 1]["year"] if o else 0, w.year),)
             if fit == 8:
                 causes = (oe,) if o else (cause,)
             else:

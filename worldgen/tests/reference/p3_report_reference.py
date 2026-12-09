@@ -133,6 +133,10 @@ V18 = False  # FA-03 13.1 (format v18, generator 0.37.0, schema 18); V18 implies
 V19 = False  # FA-03a 4 (format v19, generator 0.38.0, schema 18); V19 implies V18 (use_version("0.38.0"))
 V20 = False  # FA-04 14.1 (format v20, generator 0.39.0, schema 19); V20 implies V19 (use_version("0.39.0"))
 V21 = False  # FA-04a 8 (format v21, generator 0.41.0, schema 20); V21 implies V20 (use_version("0.41.0"))
+V22 = False  # FA-05 6 (format v22, generator 0.42.0, schema 20); V22 implies V21 (use_version("0.42.0"))
+SUMMARY_FAITH_PINNED = 4   # FA-05 6 item 4 (digest.hpp)
+DEFAULT_INPUTS_042 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "fa-05", "int",
+                                  "report-inputs")   # 0.42.0 histories (FA-05 integration: build-inputs)
 DEFAULT_INPUTS_041 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "fa-04a", "int",
                                   "report-inputs")   # 0.41.0 histories (FA-04a integration: build-inputs)
 DEFAULT_INPUTS_039 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "fa-04-int2",
@@ -295,7 +299,23 @@ assert (pcr.SUMMARY_MIN_SALIENCE, pcr.SUMMARY_AGE_FLOOR, pcr.SUMMARY_BUDGET) == 
 def use_version(v):
     """v2 at "0.21.0" (default), v1 at "0.20.0"; the conflict, peoples, engine, names and data references follow."""
     global GENERATOR_VERSION, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, DEFAULT_INPUTS, SUMMARY_STATS
-    global V16, V17, V18, V19, V20, V21
+    global V16, V17, V18, V19, V20, V21, V22
+    if v == "0.42.0":
+        # FA-05: the 0.41.0 rules and text with FA-05's (fa_05_serve: H1, the battles' orders, the templates of 5,
+        # C1 and C2, V14, the 0.42.0 catalogue, fa_04_orders_reference.use_042's pins and master) and v22 (6)
+        import fa_05_serve as s5
+        use_version("0.41.0")
+        s5._on()
+        GENERATOR_VERSION = v
+        DEFAULT_INPUTS = DEFAULT_INPUTS_042
+        V22 = True
+        return
+    V22 = False
+    try:
+        import fa_05_serve as s5
+        s5.unuse_042()
+    except ImportError:
+        pass
     if v == "0.41.0":
         # FA-04a: the 0.39.0 rules and text with FA-04a's (fa_04a_serve: the orders in battle, the pantheon's
         # ordering fix, the 0.41.0 catalogue, fa_04_orders_reference.use_041's blocks, pins and stats) and v21 (8)
@@ -430,7 +450,7 @@ STAMP_040 = True
 
 def stamp_version():
     """The generator version stamped into meta and printed: 0.40.0 over the 0.39.0 rules (L-M1)."""
-    return "0.41.0" if V21 else "0.40.0" if (V20 and STAMP_040) else GENERATOR_VERSION
+    return "0.42.0" if V22 else "0.41.0" if V21 else "0.40.0" if (V20 and STAMP_040) else GENERATOR_VERSION
 
 
 def stamp_schema():
@@ -799,7 +819,8 @@ def note(w, eid, civ=0):
         return text
     if k == w.K["flare_up"]:
         return pcr.history_note(w.res, w.inp, eid, w.view, w.idx)
-    if V16 and w.kind_key[k] in ("vassal_submitted", "vassal_rebelled", "peace", "war_won"):   # FA-01a 4.2
+    if V16 and w.kind_key[k] in ("vassal_submitted", "vassal_rebelled", "peace", "war_won") + \
+            (("truce", "search_abandoned") if V22 else ()):   # FA-01a 4.2; FA-05 6 item 6
         return vassal_note_v16(w, eid)
     if k == w.K["quiet_stretch"] and civ and any(p[3] == CIV and p[4] == civ for p in w.parts.get(eid, [])):
         c = w.civ[civ]
@@ -843,18 +864,22 @@ def vassal_note_v16(w, eid):
         return "No help had come from %s when %s made war on %s in %d." % (
             pcr.mid(w.name(CIV, r.one(eid, "overlord"))), pcr.mid(w.name(CIV, r.one(x, "attacker"))),
             pcr.mid(w.name(CIV, r.one(eid, "rebel"))), w.ev[x][1])
-    if k in ("peace", "war_won"):
+    if k in ("peace", "war_won", "truce", "search_abandoned"):
         d = fa.war_of_ending(r, eid)
         rb = fa.rebellion_of_war(r, d) if d else 0
         if not rb:
             return ""
         v, o = r.one(rb, "rebel"), r.one(rb, "overlord")
-        if r.one(eid, "winner") != o:
+        nothing = k in ("truce", "search_abandoned")   # FA-05 6 item 6: no winner condition, its own text
+        if not nothing and r.one(eid, "winner") != o:
             return ""
         y = e[1]
         held = any((q[1], q[3]) == (v, o) and q[5] <= y and (q[6] is None or q[6] > y) for q in r.vassal_rows())
         if not held:   # reading T-6
             return ""
+        if nothing:
+            return "The rebellion came to nothing; %s remained a vassal of %s." % (pcr.mid(w.name(CIV, v)),
+                                                                                  pcr.mid(w.name(CIV, o)))
         return "The rebellion was crushed; %s remained a vassal of %s." % (pcr.mid(w.name(CIV, v)),
                                                                             pcr.mid(w.name(CIV, o)))
     return ""
@@ -1244,6 +1269,8 @@ def summary24(w, fr, candidates_only=False, budget=None):
         floor |= set(f03().summary_pins(f03_rows(w)))
     if V20:   # FA-04 12.2: the pinned order events P_O after the guild events, no units
         floor |= set(f04().summary_pins(f04_rows(w)))
+    if V22:   # FA-05 6 item 4: the pinned faith events P_F after P_O, no units
+        floor |= set(faith_pins(w))
     for a in w.t["age"]:
         y0, y1 = a[2], a[3]
         in_age = sorted((e for e in cands if y0 <= e[1] <= y1), key=lambda e: (-involves(a, e[0]), -e[7], e[0]))
@@ -1796,7 +1823,7 @@ def report(w, level):
 def outside_lines(w, d, level):
     """The report's lines before [chronicle] and from [civilizations] on (12.9's O at level summary)."""
     t = w.t
-    o = ["# worldgen history v21" if V21 else "# worldgen history v20" if V20 else "# worldgen history v19" if V19 else "# worldgen history v18" if V18 else "# worldgen history v17" if V17 else "# worldgen history v16" if V16 else "# worldgen history v15" if V15 else "# worldgen history v14" if V14 else "# worldgen history v13" if V13 else "# worldgen history v12" if V12 else "# worldgen history v11" if V11 else "# worldgen history v10" if V10 else "# worldgen history v9" if V9 else "# worldgen history v8" if V8 else "# worldgen history v7" if V7 else "# worldgen history v6" if V6 else "# worldgen history v5" if V5 else "# worldgen history v4" if V4 else "# worldgen history v3" if V3 else
+    o = ["# worldgen history v22" if V22 else "# worldgen history v21" if V21 else "# worldgen history v20" if V20 else "# worldgen history v19" if V19 else "# worldgen history v18" if V18 else "# worldgen history v17" if V17 else "# worldgen history v16" if V16 else "# worldgen history v15" if V15 else "# worldgen history v14" if V14 else "# worldgen history v13" if V13 else "# worldgen history v12" if V12 else "# worldgen history v11" if V11 else "# worldgen history v10" if V10 else "# worldgen history v9" if V9 else "# worldgen history v8" if V8 else "# worldgen history v7" if V7 else "# worldgen history v6" if V6 else "# worldgen history v5" if V5 else "# worldgen history v4" if V4 else "# worldgen history v3" if V3 else
          "# worldgen history v2" if V2 else "# worldgen history v1", "level = %s" % level]
     m = w.meta
     o.append("[settings]")
@@ -3104,7 +3131,20 @@ def stats(w, d):
         o += f03().stats_of_tables(f03_rows(w))
     if V20:   # FA-04 14.1 item 7, appended after FA-03a's guild stats (full only)
         o += f04().stats_of_tables(f04_rows(w))
+    if V22:   # FA-05 6 item 8, appended after order_seats_lost_by_ruin (full only)
+        o += [("faith_summary_pinned", str(len(faith_pins(w))))]
     return o
+
+
+def faith_pins(w):
+    """FA-05 6 item 4: P_F, every 130 ascending, then every 131 ascending, each added while |P_F| < 4."""
+    out = []
+    for key in ("faith_changed", "cult_uncovered"):
+        k = w.K.get(key)
+        for e in sorted(x[0] for x in w.t["event"] if x[3] == k):
+            if len(out) < SUMMARY_FAITH_PINNED:
+                out.append(e)
+    return out
 
 
 def deep_stirred_of(w):
@@ -3162,10 +3202,11 @@ FIXTURE_NAMES_V18 = FIXTURE_NAMES_V17 + ("h27-v18",)   # FA-03 18.2 item 14
 FIXTURE_NAMES_V19 = FIXTURE_NAMES_V17 + ("h27-v19", "h28-v19")   # FA-03a 7.2 item 10 (h27-v18 for 0.37.0 only)
 FIXTURE_NAMES_V20 = FIXTURE_NAMES_V19 + ("h29-v20",)   # FA-04 19.2 item 13
 FIXTURE_NAMES_V21 = FIXTURE_NAMES_V20 + ("h30-v21",)   # FA-04a 14.2 item 13
+FIXTURE_NAMES_V22 = FIXTURE_NAMES_V21 + ("h31-v22",)   # FA-05 16.2 item 5
 
 
 def fixture_names():
-    return FIXTURE_NAMES_V21 if V21 else FIXTURE_NAMES_V20 if V20 else FIXTURE_NAMES_V19 if V19 else FIXTURE_NAMES_V18 if V18 else FIXTURE_NAMES_V17 if V17 else FIXTURE_NAMES_V16 if V16 else FIXTURE_NAMES_V15 if V15 else FIXTURE_NAMES_V14 if V14 else FIXTURE_NAMES_V13 if V13 else FIXTURE_NAMES_V12 if V12 else FIXTURE_NAMES_V11 if V11 else FIXTURE_NAMES_V10 if V10 else FIXTURE_NAMES_V9 if V9 else FIXTURE_NAMES_V8 if V8 else FIXTURE_NAMES_V7 if V7 else FIXTURE_NAMES_V6 if V6 else FIXTURE_NAMES_V5 if V5 else FIXTURE_NAMES_V4 if V4 else FIXTURE_NAMES_V3 if V3 else FIXTURE_NAMES_V2 if V2 else FIXTURE_NAMES
+    return FIXTURE_NAMES_V22 if V22 else FIXTURE_NAMES_V21 if V21 else FIXTURE_NAMES_V20 if V20 else FIXTURE_NAMES_V19 if V19 else FIXTURE_NAMES_V18 if V18 else FIXTURE_NAMES_V17 if V17 else FIXTURE_NAMES_V16 if V16 else FIXTURE_NAMES_V15 if V15 else FIXTURE_NAMES_V14 if V14 else FIXTURE_NAMES_V13 if V13 else FIXTURE_NAMES_V12 if V12 else FIXTURE_NAMES_V11 if V11 else FIXTURE_NAMES_V10 if V10 else FIXTURE_NAMES_V9 if V9 else FIXTURE_NAMES_V8 if V8 else FIXTURE_NAMES_V7 if V7 else FIXTURE_NAMES_V6 if V6 else FIXTURE_NAMES_V5 if V5 else FIXTURE_NAMES_V4 if V4 else FIXTURE_NAMES_V3 if V3 else FIXTURE_NAMES_V2 if V2 else FIXTURE_NAMES
 NULLABLE = {"race": 10, "civilization": 8, "settlement": 12, "region_control": 2, "relation": 6}
 PK_LEN = {"biome": 1, "region": 1, "race": 1, "culture": 1, "god": 1, "age": 1, "phase": 1, "civilization": 1,
           "settlement": 1, "settlement_census": 2, "region_control": 2, "relation": 6}

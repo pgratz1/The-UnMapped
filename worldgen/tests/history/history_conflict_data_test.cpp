@@ -273,7 +273,11 @@ TEST_CASE("P3-06 11 (r7), 16.1 item 11: the compiled kinds 20-30 equal section 1
             CHECK(k->caused);  // every kind of 11 is caused
             CHECK(k->region_use == w.region_use);
             CHECK(k->settlement_use == w.settlement_use);
-            REQUIRE(k->roles.size() == w.roles.size());
+            // FA-05 12 (generator 0.42.0): kinds 22 and 23 may hold the appended role `order` and value `ordered`
+            const bool fa05 = (std::string_view(w.key) == "battle" || std::string_view(w.key) == "battle_at_pass") &&
+                              k->roles.size() == w.roles.size() + 1U && k->roles.back().role == "order" &&
+                              !k->values.empty() && k->values.back() == "ordered";
+            REQUIRE(k->roles.size() == w.roles.size() + (fa05 ? 1U : 0U));
             for (std::size_t r = 0; r < w.roles.size(); ++r) {
                 CHECK(k->roles[r].seq == static_cast<std::int64_t>(r) + 1);
                 CHECK(k->roles[r].role == w.roles[r].first);
@@ -281,7 +285,7 @@ TEST_CASE("P3-06 11 (r7), 16.1 item 11: the compiled kinds 20-30 equal section 1
                 CHECK(k->roles[r].min_count == w.roles[r].second);
                 CHECK(k->roles[r].max_count == w.roles[r].second);
             }
-            REQUIRE(k->values.size() == w.values.size());
+            REQUIRE(k->values.size() == w.values.size() + (fa05 ? 1U : 0U));
             for (std::size_t v = 0; v < w.values.size(); ++v) {
                 CHECK(k->values[v] == w.values[v]);
             }

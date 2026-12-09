@@ -2362,6 +2362,11 @@ class World(pp.World):
             if lw:
                 bcauses = tuple(sorted(set(bcauses) | {q["service_event"] for q in lw}))
         some_ally = allied and (any(f > 0 for _z, f in fx[1]) or any(f > 0 for _z, f in fy[1]))
+        if "ordered" in self.cat_by_key["battle"]["values"]:   # FA-05 2.1: the winning side's orders, ascending
+            ow = sorted(q["order"] for q in lw) if ov is not None else []
+            po, vo = tuple(("order", pe.FACTION, o) for o in ow), (1 if ow else 0,)
+        else:
+            po, vo = (), ()
         if gx is not None and (gx[0] or gy[0]):
             fw, fl = ((fx, fy) if xwin else (fy, fx)) if allied else ((0, []), (0, []))
             gw, gl = (gx, gy) if xwin else (gy, gx)
@@ -2373,8 +2378,8 @@ class World(pp.World):
                             tuple(("winner_ally", CIV, z) for z, f in fw[1] if f > 0) +
                             tuple(("loser_ally", CIV, z) for z, f in fl[1] if f > 0) +
                             ((("winner_general", FIGURE, gw[0]),) if gw[0] else ()) +
-                            ((("loser_general", FIGURE, gl[0]),) if gl[0] else ()),
-                            values=(dead_w, dead_l, pass_id), causes=bcauses)
+                            ((("loser_general", FIGURE, gl[0]),) if gl[0] else ()) + po,
+                            values=(dead_w, dead_l, pass_id) + vo, causes=bcauses)
             if some_ally:
                 self.allied_casualties(W, dead_w, fw, e, war)
                 self.allied_casualties(L, dead_l, fl, e, war)
@@ -2383,16 +2388,16 @@ class World(pp.World):
             e = self.append("allied_battle", region=r,
                             participants=(("winner", CIV, W), ("loser", CIV, L)) +
                             tuple(("winner_ally", CIV, z) for z, f in fw[1] if f > 0) +
-                            tuple(("loser_ally", CIV, z) for z, f in fl[1] if f > 0),
-                            values=(dead_w, dead_l, pass_id), causes=bcauses)
+                            tuple(("loser_ally", CIV, z) for z, f in fl[1] if f > 0) + po,
+                            values=(dead_w, dead_l, pass_id) + vo, causes=bcauses)
             self.allied_casualties(W, dead_w, fw, e, war)
             self.allied_casualties(L, dead_l, fl, e, war)
         elif pass_id:
-            e = self.append("battle_at_pass", region=r, participants=(("winner", CIV, W), ("loser", CIV, L)),
-                            values=(dead_w, dead_l, pass_id), causes=bcauses)
+            e = self.append("battle_at_pass", region=r, participants=(("winner", CIV, W), ("loser", CIV, L)) + po,
+                            values=(dead_w, dead_l, pass_id) + vo, causes=bcauses)
         else:
-            e = self.append("battle", region=r, participants=(("winner", CIV, W), ("loser", CIV, L)),
-                            values=(dead_w, dead_l), causes=bcauses)
+            e = self.append("battle", region=r, participants=(("winner", CIV, W), ("loser", CIV, L)) + po,
+                            values=(dead_w, dead_l) + vo, causes=bcauses)
         if not some_ally:
             self.casualties(W, dead_w, e, war)
             self.casualties(L, dead_l, e, war)

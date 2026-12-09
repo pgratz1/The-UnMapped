@@ -1261,6 +1261,12 @@ def reader_problems(w):
             ok = se in w.ev and ((w.kind(se) == "war_declared" and w.one(se, "attacker") == r[1] and
                                   w.one(se, "defender") == r[3]) or
                                  (w.kind(se) == "ally_joined_war" and w.one(se, "ally") == r[1] and
+                                  w.one(se, "enemy") == r[3]) or
+                                 # FA-05 16.3 item 81 (FA-01 4.2, 4.3): a vassal's call (123) and an overlord's
+                                 # defence (128) open joined war rows of (vassal or overlord, enemy)
+                                 (w.kind(se) == "vassal_joined_war" and w.one(se, "vassal") == r[1] and
+                                  w.one(se, "enemy") == r[3]) or
+                                 (w.kind(se) == "overlord_defended" and w.one(se, "overlord") == r[1] and
                                   w.one(se, "enemy") == r[3]))
             if not ok:
                 msg = "war since_event %d is not a war_declared or an ally_joined_war of the pair" % se
@@ -3267,7 +3273,10 @@ def cmd_check_world(paths, root):
     for path in paths:
         w = aw_of(path)
         c = Checker()
-        c.eq("%s schema_version" % path, w.meta.get("schema_version"), str(SCHEMA_VERSION))
+        # FA-05 16.3 item 81: a world of schema 12 to 20 (the schema this reference reads, and later ones, which add
+        # tables and codes it does not read)
+        c.ok("%s schema_version %s" % (path, w.meta.get("schema_version")),
+             str(w.meta.get("schema_version")).isdigit() and SCHEMA_VERSION <= int(w.meta["schema_version"]) <= 20)
         for v in invariant_violations(w, t, races) + shelter_violations(w, shelter):
             c.ok("%s invariant %s" % (os.path.basename(path), v), False)
         for m in reader_problems(w):
