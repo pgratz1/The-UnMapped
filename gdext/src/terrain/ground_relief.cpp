@@ -261,13 +261,16 @@ std::string ground_relief_pixel_code() {
     s += R"(	vec2 ugr_x = v_vertex.xz;
 	vec2 ugr_ua = vec2(UNM_GR_A.x * ugr_x.x - UNM_GR_A.y * ugr_x.y, UNM_GR_A.y * ugr_x.x + UNM_GR_A.x * ugr_x.y) + UNM_GR_A.zw;
 	vec2 ugr_ub = vec2(UNM_GR_B.x * ugr_x.x - UNM_GR_B.y * ugr_x.y, UNM_GR_B.y * ugr_x.x + UNM_GR_B.x * ugr_x.y) + UNM_GR_B.zw;
-	vec4 ugr_ta = texture(unm_gr_tex, ugr_ua);
-	vec4 ugr_tb = texture(unm_gr_tex, ugr_ub);
+	// Derivatives outside the branch; the reads only where the relief is drawn (r13 cost).
+	vec2 ugr_dax = dFdx(ugr_ua), ugr_day = dFdy(ugr_ua), ugr_dbx = dFdx(ugr_ub), ugr_dby = dFdy(ugr_ub);
 	float ugr_px = max(length(dFdx(v_vertex)), length(dFdy(v_vertex)));
-	float ugr_s = unm_gr_strength(control, weights) * smoothstep(UNM_GR_GATE.x, UNM_GR_GATE.y, w_normal.y);
+	float ugr_s = smoothstep(UNM_GR_GATE.x, UNM_GR_GATE.y, w_normal.y);
+	ugr_s = ugr_s > 0.0 ? ugr_s * unm_gr_strength(control, weights) : 0.0;
 	float ugr_fa = ugr_s * (1.0 - smoothstep(UNM_GR_FADE.x, UNM_GR_FADE.y, ugr_px));
 	float ugr_fb = ugr_s * (1.0 - smoothstep(UNM_GR_FADE.z, UNM_GR_FADE.w, ugr_px));
 	if (ugr_fa + ugr_fb > 0.0) {
+		vec4 ugr_ta = ugr_fa > 0.0 ? textureGrad(unm_gr_tex, ugr_ua, ugr_dax, ugr_day) : vec4(0.5);
+		vec4 ugr_tb = textureGrad(unm_gr_tex, ugr_ub, ugr_dbx, ugr_dby);
 		vec2 ugr_g = (UNM_GR_SLOPE.x * ugr_fa) * unm_gr_grad(ugr_ta, UNM_GR_ROT.xy) + (UNM_GR_SLOPE.y * ugr_fb) * unm_gr_grad(ugr_tb, UNM_GR_ROT.zw);
 		vec3 ugr_v = vec3(ugr_g.x, 0.0, ugr_g.y);
 		ugr_v -= w_normal * dot(ugr_v, w_normal);

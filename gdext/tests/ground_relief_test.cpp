@@ -154,6 +154,9 @@ TEST_CASE("U226 ground relief: the shader insertion") {
     CHECK(count_in(gp, "unm_gr_strength(control, weights)") == 1);
     CHECK(count_in(gp, "mat.normal_rough.x -= dot(ugr_v, w_tangent);") == 1);
     CHECK(count_in(gp, "ugr_v /= max(mat.normal_map_depth, 0.25);") == 1);
+    // r13 (cost): the field is read only where the relief is drawn, with derivatives taken outside the branch.
+    CHECK(count_in(gp, "textureGrad(unm_gr_tex") == 2);
+    CHECK(count_in(gp, "texture(unm_gr_tex") == 0);
     // The relief alone (--rock-shading off): no rock insertion and no kinds' sharpness.
     RockShaderParams alone = params;
     alone.rock = false;

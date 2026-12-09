@@ -302,6 +302,7 @@ if(UNMAPPED_BUILD_TESTS)
         tests/rock_relief_test.cpp
         tests/rock_kinds_test.cpp
         tests/ground_relief_test.cpp
+        tests/rock_fissures_test.cpp
         tests/crags_test.cpp
         tests/frame_trace_test.cpp
     )

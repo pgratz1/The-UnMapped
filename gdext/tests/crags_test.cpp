@@ -788,3 +788,68 @@ TEST_CASE("U225 a node draws only the instances in sight: ordered by reach, noth
     CHECK(checked > 0);
     CHECK(missed == 0);
 }
+
+TEST_CASE("U225 r13: ordered by camera key, nothing in sight left out after the camera moves, far fewer drawn") {
+    // The same chunk; a camera sorts the nodes, then moves up to 30 m in any direction (CRAG_SORT_STEP
+    // would sort again after 8); every instance left out is beyond its band's end by the head's margin.
+    std::vector<CragPiece> pieces;
+    std::uint32_t h = 777u;
+    const auto next = [&h] {
+        h = h * 1664525u + 1013904223u;
+        return static_cast<float>(h >> 8) / 16777216.0f;
+    };
+    for (int i = 0; i < 600; ++i) {
+        CragPiece p{};
+        const float x = 256.0f * next(), z = 256.0f * next();
+        p.size = i % 10 == 0 ? 12.0f + 14.0f * next() : 0.5f + 7.0f * next();
+        p.cls = p.size >= 12.0f ? CRAG_LARGE : p.size < 1.0f ? CRAG_SMALL : CRAG_MEDIUM;
+        p.origin = {x, x, z};
+        p.basis = {p.size, 0.0f, 0.0f, 0.0f, 0.3f * p.size, 0.0f, 0.0f, 0.0f, 0.8f * p.size};
+        pieces.push_back(p);
+    }
+    std::uint64_t checked = 0, missed = 0;
+    std::array<std::uint64_t, 2> drawn_cam{}, drawn_reach{};
+    for (int lod = 0; lod < 2; ++lod) {
+        std::vector<float> buf;
+        for (const CragPiece& p : pieces) {
+            if (crag_in_lod(p, lod)) {
+                buf.resize(buf.size() + CRAG_FLOATS);
+                crag_instance(p, buf.data() + buf.size() - CRAG_FLOATS);
+            }
+        }
+        const std::size_t n = buf.size() / CRAG_FLOATS;
+        const CragNodeRange r = crag_node_range(lod, buf.data(), n, CRAG_FAR_END_VR);
+        std::vector<float> by_reach = buf;
+        const std::vector<float> reach = crag_order_by_reach(lod, by_reach, n, CRAG_FAR_END_VR, r.box);
+        const float cx = 0.5f * (r.box[0] + r.box[3]), cy = 0.5f * (r.box[1] + r.box[4]), cz = 0.5f * (r.box[2] + r.box[5]);
+        for (int c = 0; c < 300; ++c) {
+            // Cameras near the chunk (inside it and above it), where the reach order drew nearly everything.
+            const std::array<float, 3> cam0 = {256.0f * next(), 0.0f, 256.0f * next()};
+            std::array<float, 3> cam = cam0;
+            cam[1] = cam0[0] + 2.0f + 60.0f * next();
+            std::vector<float> sorted = buf;
+            const std::vector<float> keys = crag_order_by_camera(lod, sorted, n, CRAG_FAR_END_VR, cam);
+            REQUIRE(keys.size() == n);
+            CHECK(std::is_sorted(keys.begin(), keys.end()));
+            const float m = (c % 3 == 0 ? 30.0f : CRAG_SORT_STEP + CRAG_REACH_STEP) * next(), yaw = 6.2832f * next(), el = 2.0f * next() - 1.0f;
+            const std::array<float, 3> now = {cam[0] + m * std::cos(el) * std::cos(yaw), cam[1] + m * std::sin(el), cam[2] + m * std::cos(el) * std::sin(yaw)};
+            const std::uint32_t shown = crag_camera_count(keys, m);
+            drawn_cam[static_cast<std::size_t>(lod)] += shown;
+            const float dc = std::sqrt((now[0] - cx) * (now[0] - cx) + (now[1] - cy) * (now[1] - cy) + (now[2] - cz) * (now[2] - cz));
+            drawn_reach[static_cast<std::size_t>(lod)] += crag_reach_count(reach, dc - CRAG_REACH_MARGIN);
+            for (std::size_t i = shown; i < n; ++i) {
+                const float* o = sorted.data() + i * CRAG_FLOATS;
+                const float dx = now[0] - o[3], dy = now[1] - o[7], dz = now[2] - o[11];
+                ++checked;
+                missed += std::sqrt(dx * dx + dy * dy + dz * dz) < crag_instance_band(lod, o, CRAG_FAR_END_VR)[1] + CRAG_HEAD_MARGIN - 0.01f ? 1u : 0u;
+            }
+        }
+    }
+    MESSAGE("U225 r13: ", checked, " left out, ", missed, " in sight; drawn by camera key LOD0 ", drawn_cam[0], " LOD1 ", drawn_cam[1],
+            ", by reach LOD0 ", drawn_reach[0], " LOD1 ", drawn_reach[1]);
+    CHECK(checked > 0);
+    CHECK(missed == 0);
+    // The point of it: near the chunk the reach order drew nearly every LOD 0 instance.
+    CHECK(drawn_cam[0] * 3 < drawn_reach[0]);
+    CHECK(drawn_cam[1] <= drawn_reach[1]);
+}

@@ -428,17 +428,15 @@ TEST_CASE("U215 the rock shader patch on Terrain3D's main.glsl") {
     CHECK(none.code.empty());
     CHECK(none.missing == std::string(ROCK_SHADER_ANCHOR));
     CHECK(patch_rock_shader(patch.code, params).missing == "already patched");
-    // r11: the fissure network, its plane sets, fades, frame and noise texture, once each.
-    CHECK(count(patch.code, "float unm_fset(vec3 P, vec3 n, vec3 N, vec3 U, vec3 V,") == 1);
-    CHECK(count(patch.code, "unm_fset(uf_p, w_normal,") == 4);
-    CHECK(count(patch.code, "const vec4 UNM_FSPACING = vec4(13.00, 11.00, 4.00, 5.00);") == 1);
-    // r12 (round 3): widths, depth, the per-view eye direction of the parallax step, block relief on the major sets.
-    CHECK(count(patch.code, "const vec4 UNM_FHW = vec4(0.100, 0.400, 0.025, 0.100);") == 1);
-    CHECK(count(patch.code, "const vec2 UNM_FDEPTH = vec2(1.60, 1.20);") == 1);
-    CHECK(count(patch.code, "const vec2 UNM_FPAR = vec2(20.0, 40.0);") == 1);
+    // r13 (round 4): three sets (joints, parallel, cross; U227 has the pattern), each groove once a set.
+    CHECK(count(patch.code, "void unm_groove(float ds, float hw, float dep, float on,") == 1);
+    CHECK(count(patch.code, "unm_groove(") == 4);
+    CHECK(count(patch.code, "vec3 unm_near(float t, float keep, float salt, out vec2 all)") == 1);
+    CHECK(count(patch.code, "const vec4 UNM_FBAND = vec4(7.00, 3.50, 6.00, 0.30);") == 1);
+    CHECK(count(patch.code, "const vec2 UNM_FHW_D = vec2(0.100, 0.400);") == 1);
+    CHECK(count(patch.code, "const vec3 UNM_FDEPTH = vec3(1.60, 1.20, 1.30);") == 1);
+    CHECK(count(patch.code, "const vec2 UNM_FPAR = vec2(12.0, 20.0);") == 1);
     CHECK(count(patch.code, "normalize(mat3(INV_VIEW_MATRIX) * VIEW)") == 1);
-    CHECK(count(patch.code, "uf_gentle, 1.0, uf_occ, uf_lip, uf_tone, fis_grad);") == 2);
-    CHECK(count(patch.code, "uf_gentle, 0.0, uf_occ, uf_lip, uf_tone, fis_grad);") == 2);
     CHECK(FISSURE_MAJOR_HALF_WIDTH[0] >= 0.1f);
     CHECK(FISSURE_MAJOR_HALF_WIDTH[1] <= 0.4f);
     CHECK(FISSURE_MINOR_HALF_WIDTH[0] >= 0.025f);

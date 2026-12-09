@@ -1473,6 +1473,33 @@ std::vector<float> crag_order_by_reach(int lod, std::vector<float>& inst, std::s
     return out;
 }
 
+std::vector<float> crag_order_by_camera(int lod, std::vector<float>& inst, std::size_t n, float far_end, const std::array<float, 3>& cam) {
+    std::vector<float> key(n);
+    std::vector<std::uint32_t> order(n);
+    for (std::size_t i = 0; i < n; ++i) {
+        const float* o = inst.data() + i * CRAG_FLOATS;
+        const float dx = o[3] - cam[0], dy = o[7] - cam[1], dz = o[11] - cam[2];
+        key[i] = std::sqrt(dx * dx + dy * dy + dz * dz) - crag_instance_band(lod, o, far_end)[1];
+        order[i] = static_cast<std::uint32_t>(i);
+    }
+    std::stable_sort(order.begin(), order.end(), [&](std::uint32_t a, std::uint32_t b) { return key[a] < key[b]; });
+    std::vector<float> sorted(n * CRAG_FLOATS);
+    std::vector<float> out(n);
+    for (std::size_t i = 0; i < n; ++i) {
+        std::copy_n(inst.data() + static_cast<std::size_t>(order[i]) * CRAG_FLOATS, CRAG_FLOATS, sorted.data() + i * CRAG_FLOATS);
+        out[i] = key[order[i]];
+    }
+    std::copy(sorted.begin(), sorted.end(), inst.begin());
+    return out;
+}
+
+std::uint32_t crag_camera_count(const std::vector<float>& keys, float moved) noexcept {
+    // keys ascend: the first one above the slack ends the list.
+    const float slack = moved + CRAG_HEAD_MARGIN;
+    const auto it = std::partition_point(keys.begin(), keys.end(), [slack](float k) { return k <= slack; });
+    return static_cast<std::uint32_t>(it - keys.begin());
+}
+
 std::uint32_t crag_reach_count(const std::vector<float>& reaches, float d) noexcept {
     // reaches descend: the first one below d ends the list.
     const auto it = std::partition_point(reaches.begin(), reaches.end(), [d](float r) { return r >= d; });

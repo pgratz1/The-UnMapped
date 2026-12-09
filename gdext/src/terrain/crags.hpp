@@ -373,6 +373,20 @@ struct CragNodeRange {
 // and the head may stand off the camera by up to 2 m.
 inline constexpr float CRAG_REACH_STEP = 2.0f;
 inline constexpr float CRAG_REACH_MARGIN = CRAG_REACH_STEP + 2.0f;
+// r13 (cost, 5.0c item 5 restated): ordered by reach, a camera near a big chunk's box centre still
+// drew nearly every instance, most of them past their band's end (their triangles collapsed in the
+// vertex shader, shadows included). Now each node keeps its instances ordered by their camera key,
+// the distance from where the camera stood at the last sort to the instance's origin less the band's
+// outer end, smallest first, and draws those whose key is at most the distance the camera has moved
+// since plus CRAG_HEAD_MARGIN: a key can fall by no more than the camera's movement, so nothing in
+// sight is left out however far the camera has gone; a node is sorted again once the camera is
+// CRAG_SORT_STEP from its sort position (nearest nodes first, within CRAG_SORT_BUDGET_US a frame).
+[[nodiscard]] std::vector<float> crag_order_by_camera(int lod, std::vector<float>& instances, std::size_t n, float far_end,
+                                                      const std::array<float, 3>& cam);
+[[nodiscard]] std::uint32_t crag_camera_count(const std::vector<float>& keys, float moved) noexcept;
+inline constexpr float CRAG_HEAD_MARGIN = 2.0f;
+inline constexpr float CRAG_SORT_STEP = 4.0f;
+inline constexpr std::int64_t CRAG_SORT_BUDGET_US = 1500;
 
 // --- Coverage (5.0a item 3) -----------------------------------------------------------------
 

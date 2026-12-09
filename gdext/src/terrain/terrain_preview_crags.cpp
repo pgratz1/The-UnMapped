@@ -447,8 +447,11 @@ struct CragScene {
     godot::Node3D* root = nullptr;
     struct Chunk {
         std::vector<godot::MultiMeshInstance3D*> nodes;
-        // 5.0c item 5, per node: the instances' reaches (largest first), the box centre and the count drawn.
-        std::vector<std::vector<float>> reaches;
+        // 5.0c item 5 (r13), per node: the instances' camera keys (ascending), the camera position they
+        // were sorted for, the instance buffer in that order, the box centre and the count drawn.
+        std::vector<std::vector<float>> keys;
+        std::vector<godot::Vector3> sorted_at;
+        std::vector<std::vector<float>> bufs;
         std::vector<godot::Vector3> centres;
         std::vector<std::uint32_t> shown;
         std::uint64_t instances = 0;
@@ -469,6 +472,7 @@ struct CragScene {
     bool rock_ok = false;
     std::uint64_t frame_us_max = 0;  // the most main-thread time crags_frame took in one frame
     godot::Vector3 reach_camera{1e9f, 1e9f, 1e9f};  // 5.0c item 5: where the drawn counts were last set
+    std::uint64_t sorted_nodes = 0;                  // r13: nodes sorted again for the camera (bench)
     std::uint64_t drawn_instances_max[2] = {0, 0};  // the most instances drawn at LOD 0 and 1 (bench)
     std::array<float, 2> origin_off_max{};  // LOD 0 and 1: the farthest instance origin from its node's box centre
     std::uint64_t worker_us_max = 0;
@@ -885,7 +889,10 @@ godot::MultiMeshInstance3D* TerrainPreview::crags_node(std::vector<float>& insta
     // the distance to the box's centre.
     const terrain::CragNodeRange r = terrain::crag_node_range(lod, instances.data(), n, far_end);
     if (reaches != nullptr) {
-        *reaches = terrain::crag_order_by_reach(lod, instances, n, far_end, r.box);  // 5.0c item 5
+        // 5.0c item 5 (r13): ordered by the camera key for the camera now; `reaches` takes the keys.
+        const godot::Node3D* view = view_node();
+        const godot::Vector3 cam = view != nullptr && view->is_inside_tree() ? view->get_global_position() : godot::Vector3(fly_.x, fly_.y, fly_.z);
+        *reaches = terrain::crag_order_by_camera(lod, instances, n, far_end, {cam.x, cam.y, cam.z});
     }
     godot::PackedFloat32Array buffer;
     buffer.resize(static_cast<int64_t>(instances.size()));
@@ -1118,7 +1125,13 @@ void TerrainPreview::crags_frame() {
                                                       m.lod == 0 ? true : s.shadows_lod1, &reaches);
         s.root->add_child(node);
         it->second.nodes.push_back(node);
-        it->second.reaches.push_back(std::move(reaches));
+        it->second.keys.push_back(std::move(reaches));
+        {
+            const godot::Node3D* view = view_node();
+            it->second.sorted_at.push_back(view != nullptr && view->is_inside_tree() ? view->get_global_position()
+                                                                                     : godot::Vector3(fly_.x, fly_.y, fly_.z));
+        }
+        it->second.bufs.push_back(std::move(m.buffer));
         it->second.centres.push_back(node->get_custom_aabb().get_center());
         it->second.shown.push_back(n);
         it->second.instances += n;
@@ -1137,19 +1150,60 @@ void TerrainPreview::crags_frame() {
         n->queue_free();
         ++freed;
     }
-    // 5. 5.0c item 5: each node draws only the instances the camera may see (their reach at least the
-    // camera's distance from the box centre less the margin), set again whenever the camera has moved
-    // CRAG_REACH_STEP or nodes came.
+    // 5. 5.0c item 5 (r13): each node draws only the instances the camera may see, the first ones in
+    // the order of their camera keys (crag_camera_count); a node is sorted again for the camera here
+    // once the camera is CRAG_SORT_STEP from where it was sorted, nearest nodes first, within
+    // CRAG_SORT_BUDGET_US (at least one a frame); the counts are set again whenever the camera has
+    // moved CRAG_REACH_STEP or nodes came or were sorted.
     godot::Node3D* view = view_node();
     const godot::Vector3 cam = view != nullptr && view->is_inside_tree() ? view->get_global_position() : godot::Vector3(fly_.x, fly_.y, fly_.z);
-    if (made > 0 || cam.distance_to(s.reach_camera) > terrain::CRAG_REACH_STEP) {
+    int sorted = 0;
+    {
+        struct Stale {
+            float d;
+            int lod;
+            int key;
+            std::size_t i;
+            bool operator<(const Stale& o) const { return d < o.d; }
+        };
+        std::vector<Stale> stale;
+        for (int lod = 0; lod < 2; ++lod) {
+            for (auto& [k, ch] : lod == 0 ? s.near : s.mid) {
+                for (std::size_t i = 0; i < ch.nodes.size(); ++i) {
+                    if (cam.distance_to(ch.sorted_at[i]) > terrain::CRAG_SORT_STEP && !ch.bufs[i].empty() &&
+                        cam.distance_to(ch.centres[i]) < static_cast<float>(ch.nodes[i]->get_visibility_range_end()) + terrain::CRAG_SORT_STEP) {
+                        stale.push_back({cam.distance_to(ch.centres[i]), lod, k, i});
+                    }
+                }
+            }
+        }
+        std::sort(stale.begin(), stale.end());
+        const std::uint64_t t1 = now_usec();
+        for (const Stale& st : stale) {
+            if (sorted > 0 && now_usec() - t1 >= static_cast<std::uint64_t>(terrain::CRAG_SORT_BUDGET_US)) {
+                break;
+            }
+            auto& ch = (st.lod == 0 ? s.near : s.mid)[st.key];
+            std::vector<float>& buf = ch.bufs[st.i];
+            const std::size_t n = buf.size() / terrain::CRAG_FLOATS;
+            ch.keys[st.i] = terrain::crag_order_by_camera(st.lod, buf, n, s.far_end, {cam.x, cam.y, cam.z});
+            ch.sorted_at[st.i] = cam;
+            godot::PackedFloat32Array packed;
+            packed.resize(static_cast<int64_t>(buf.size()));
+            std::memcpy(packed.ptrw(), buf.data(), buf.size() * sizeof(float));
+            ch.nodes[st.i]->get_multimesh()->set_buffer(packed);
+            ++sorted;
+        }
+        s.sorted_nodes += static_cast<std::uint64_t>(sorted);
+    }
+    if (made > 0 || sorted > 0 || cam.distance_to(s.reach_camera) > terrain::CRAG_REACH_STEP) {
         s.reach_camera = cam;
         for (int lod = 0; lod < 2; ++lod) {
             std::uint64_t drawn = 0;
             for (auto& [k, ch] : lod == 0 ? s.near : s.mid) {
                 for (std::size_t i = 0; i < ch.nodes.size(); ++i) {
                     const float d = cam.distance_to(ch.centres[i]) - terrain::CRAG_REACH_MARGIN;
-                    const std::uint32_t c = terrain::crag_reach_count(ch.reaches[i], d);
+                    const std::uint32_t c = terrain::crag_camera_count(ch.keys[i], cam.distance_to(ch.sorted_at[i]) + terrain::CRAG_REACH_STEP);
                     if (c != ch.shown[i]) {
                         ch.nodes[i]->get_multimesh()->set_visible_instance_count(static_cast<int32_t>(c));
                         ch.shown[i] = c;
@@ -1189,20 +1243,21 @@ bool TerrainPreview::crags_nodes_check(std::string& problem, std::uint64_t& node
         const godot::Vector3 c = box.get_center();
         const float g = 0.5f + terrain::CRAG_DISPLACE_MAX;
         const int64_t count = buf.size() / terrain::CRAG_FLOATS;
-        // 5.0c item 5: an instance the node does not draw is out of the camera's sight: its reach is
-        // below the camera's distance from the box centre, less what the camera may have moved since.
+        // 5.0c item 5 (r13): an instance the node does not draw is out of the camera's sight: the camera
+        // is beyond its band's outer end by the head's margin, less what the camera may have moved
+        // since the counts were set.
         const int64_t shown = n->get_multimesh()->get_visible_instance_count();
         if (lod < 2 && shown >= 0) {
             const godot::Node3D* view = view_node();
             const godot::Vector3 cam = view != nullptr && view->is_inside_tree() ? view->get_global_position() : godot::Vector3(fly_.x, fly_.y, fly_.z);
-            const float d = cam.distance_to(c) - (terrain::CRAG_REACH_MARGIN - terrain::CRAG_REACH_STEP);
             for (int64_t i = shown; i < count; ++i) {
                 const float* o = buf.ptr() + i * terrain::CRAG_FLOATS;
-                const float reach = terrain::crag_instance_band(lod, o, s.far_end)[1] + godot::Vector3(o[3], o[7], o[11]).distance_to(c);
-                if (reach >= d + 0.01f) {
+                const float end = terrain::crag_instance_band(lod, o, s.far_end)[1];
+                const float d = cam.distance_to(godot::Vector3(o[3], o[7], o[11]));
+                if (d - end < terrain::CRAG_HEAD_MARGIN - terrain::CRAG_REACH_STEP - 0.01f) {
                     return bad("T147 LOD " + std::to_string(lod) + " node draws " + std::to_string(shown) + " of " + std::to_string(count) +
-                                   " instances, but instance " + std::to_string(i) + " reaches " + std::to_string(reach) + " m, the camera " +
-                                   std::to_string(d) + " m",
+                                   " instances, but instance " + std::to_string(i) + " ends at " + std::to_string(end) + " m, the camera " +
+                                   std::to_string(d) + " m from it",
                                key);
                 }
             }
@@ -1345,11 +1400,12 @@ void TerrainPreview::crags_bench() const {
                   "rock: place %.1f ms, coverage %.1f ms, open %.1f ms (far meshes %.1f ms); live nodes LOD0 %llu LOD1 %llu far %llu; "
                   "instances LOD0 %llu LOD1 %llu far %llu; triangles LOD0 %llu LOD1 %llu far %llu (before culling); "
                   "static %.1f MB, video %.1f MB; small pieces made %llu; stream: main frame max %llu us, worker chunk max %llu us; "
-                  "origin to box centre max LOD0 %.0f m LOD1 %.0f m (r7's slack 197 and 394 m); drawn instances max LOD0 %llu LOD1 %llu",
+                  "origin to box centre max LOD0 %.0f m LOD1 %.0f m (r7's slack 197 and 394 m); drawn instances max LOD0 %llu LOD1 %llu; "
+                  "nodes sorted for the camera %llu",
                   s.set.place_ms, s.coverage_ms, s.open_ms, s.far_ms, u(nodes[0]), u(nodes[1]), u(nodes[2]), u(inst[0]), u(inst[1]), u(inst[2]),
                   u(tris[0]), u(tris[1]), u(tris[2]), static_mb, video_mb, u(s.small_made), u(s.frame_us_max), u(s.worker_us_max),
                   static_cast<double>(s.origin_off_max[0]), static_cast<double>(s.origin_off_max[1]), u(s.drawn_instances_max[0]),
-                  u(s.drawn_instances_max[1]));
+                  u(s.drawn_instances_max[1]), u(s.sorted_nodes));
     godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: ", buf);
     godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: ", to_godot(terrain::crag_status_text(s.set, s.far_tiles)));
     godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: ", to_godot(terrain::crag_coverage_text(s.coverage)));

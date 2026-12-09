@@ -11,6 +11,7 @@
 // (gdext/tests/rock_shader_test.cpp, U215) patch Terrain3D's main.glsl.
 // Rendering only: nothing here reaches a buffer that is hashed.
 
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -55,22 +56,49 @@ inline constexpr std::string_view ROCK_SHARP_MARK = "// UNMAPPED V3D-13 r7 kind 
 inline constexpr float SEAM_FADE[2] = {60.0f, 180.0f};
 inline constexpr float JOINT_FADE[2] = {50.0f, 150.0f};
 inline constexpr float CRACK_FADE[2] = {12.0f, 35.0f};
-// r11 fissures (4.8, round 2): four plane sets with wandering traces. Two
-// major sets (across the strike, the bedding) with wide joints, drawn to
-// FISSURE_FAR_FADE; two minor sets (along the strike, a diagonal) with
-// narrow cracks, drawn to FISSURE_NEAR_FADE. Spacing in metres.
-// r12 (round 3): denser; wide grooves with depth (see below).
-inline constexpr float FISSURE_MAJOR_SPACING[2] = {13.0f, 11.0f};
-inline constexpr float FISSURE_MINOR_SPACING[2] = {4.0f, 5.0f};
-// r12: half-width ranges (m), mixed per plane by a hash squared; the
-// groove's depth as a multiple of the half-width (major, minor); the
-// one-step parallax's fade (m from the camera).
+// Fissures (4.8). r13 (round 4): three sets of vertical planes, one
+// dominant direction per area, no grid. D, the joints: planes in bands of
+// FISSURE_JOINT_BAND m, one at 0.2 to 0.8 of each band, a hashed share
+// FISSURE_JOINT_KEEP kept (gaps of about 3 to 30 m), warped by noise at
+// FISSURE_AREA_SCALE, 40, 9 and 2.2 m (FISSURE_JOINT_WARP, m), so that the
+// direction drifts from area to area; drawn to FISSURE_FAR_FADE. P, the
+// parallel cracks: the joints' area and 40 m warp plus their own at 9 and
+// 2.2 m, so they run roughly parallel to the joints; narrow, near only.
+// C, the cross cracks: planes at FISSURE_CROSS_ANGLE_DEG to the joints, each
+// drawn only in a hashed share FISSURE_CROSS_PIECE of the joint blocks it
+// crosses (short pieces ending at a joint: T junctions, or tapering out:
+// dead ends); near only. An area noise (.w of the area sample) leaves
+// stretches with no crack (FISSURE_AREA_EMPTY: none below, full above).
+inline constexpr float FISSURE_JOINT_BAND = 7.0f;
+inline constexpr float FISSURE_JOINT_KEEP = 0.62f;
+inline constexpr float FISSURE_PARALLEL_BAND = 3.5f;
+inline constexpr float FISSURE_PARALLEL_KEEP = 0.35f;
+inline constexpr float FISSURE_CROSS_BAND = 6.0f;
+inline constexpr float FISSURE_CROSS_KEEP = 0.6f;
+inline constexpr float FISSURE_CROSS_PIECE = 0.3f;
+inline constexpr float FISSURE_CROSS_ANGLE_DEG = 50.0f;
+inline constexpr float FISSURE_AREA_SCALE = 160.0f;
+inline constexpr float FISSURE_AREA_EMPTY[2] = {0.25f, 0.40f};
+inline constexpr float FISSURE_JOINT_WARP[4] = {30.0f, 3.0f, 0.8f, 0.22f};  // at FISSURE_AREA_SCALE, 40, 9, 2.2 m
+inline constexpr float FISSURE_PARALLEL_WARP[2] = {0.6f, 0.2f};             // own, at 9 and 2.2 m
+inline constexpr float FISSURE_CROSS_WARP[3] = {8.0f, 0.7f, 0.2f};          // at FISSURE_AREA_SCALE, 9, 2.2 m
+// Half-width ranges (m), mixed per plane by a hash squared: the joints
+// (major), the parallel cracks (minor), the cross cracks; the groove's depth
+// as a multiple of the half-width (joints, parallel, cross); the one-step
+// parallax's fade (m from the camera, r13: full to 12 m, none from 20 m).
 inline constexpr float FISSURE_MAJOR_HALF_WIDTH[2] = {0.10f, 0.40f};
 inline constexpr float FISSURE_MINOR_HALF_WIDTH[2] = {0.025f, 0.10f};
-inline constexpr float FISSURE_DEPTH[2] = {1.6f, 1.2f};
-inline constexpr float FISSURE_PARALLAX_FADE[2] = {20.0f, 40.0f};
+inline constexpr float FISSURE_CROSS_HALF_WIDTH[2] = {0.03f, 0.15f};
+inline constexpr float FISSURE_DEPTH[3] = {1.6f, 1.2f, 1.3f};
+inline constexpr float FISSURE_PARALLAX_FADE[2] = {12.0f, 20.0f};
 inline constexpr float FISSURE_NEAR_FADE[2] = {50.0f, 90.0f};
 inline constexpr float FISSURE_FAR_FADE[2] = {250.0f, 420.0f};
+// r13: inside a groove the rock's texture gives way to the crack's own
+// material (linear albedo): the wall at the lip and deep down, the dust on
+// the floor.
+inline constexpr float FISSURE_WALL_ALBEDO[3] = {0.095f, 0.090f, 0.084f};
+inline constexpr float FISSURE_DEEP_ALBEDO[3] = {0.030f, 0.028f, 0.026f};
+inline constexpr float FISSURE_DUST_ALBEDO[3] = {0.080f, 0.068f, 0.052f};
 // A set fades where the surface's rate across its (warped) planes falls
 // below this share of the full rate: a smear, not a trace.
 inline constexpr float FISSURE_ANGLE_FADE[2] = {0.60f, 0.80f};
@@ -81,6 +109,19 @@ inline constexpr int FISSURE_NOISE_SIZE = 256;
 inline constexpr int FISSURE_NOISE_CELLS = 64;
 inline constexpr std::string_view FISSURE_NOISE_PARAM = "unm_fis_noise";
 [[nodiscard]] std::vector<float> fissure_noise_texels();
+
+// r13 measurements of the pattern (plain C++ mirrors of the shader's
+// hashes and warps; the tests U227 read them). The noise texture sampled
+// as the shader does (linear filter, repeat) at q noise cells.
+[[nodiscard]] std::array<float, 4> fissure_noise_at(const std::vector<float>& texels, double qx, double qy);
+// The shader's hash of a plane index (unm_hj) in [0, 1).
+[[nodiscard]] float fissure_plane_hash(int j, int salt);
+// The gaps (m) between consecutive kept planes of a set along its normal,
+// over `planes` bands from band 0 (unwarped).
+[[nodiscard]] std::vector<double> fissure_gaps(float band, float keep, int salt, int planes);
+// The crossing angle (degrees, 0 to 90) between the joints' and the cross
+// cracks' traces on level ground at n points of a grid of spacing step (m).
+[[nodiscard]] std::vector<double> fissure_crossing_angles(const RockShaderParams& p, int n, double step);
 
 [[nodiscard]] std::string rock_shader_functions(const RockShaderParams& p);
 [[nodiscard]] std::string rock_shader_pixel_code(bool fissures = true);
