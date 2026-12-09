@@ -34,6 +34,7 @@
 #include <godot_cpp/classes/mesh.hpp>
 #include <godot_cpp/classes/multi_mesh.hpp>
 #include <godot_cpp/classes/multi_mesh_instance3d.hpp>
+#include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/shader.hpp>
 #include <godot_cpp/classes/shader_material.hpp>
 #include <godot_cpp/classes/time.hpp>
@@ -675,10 +676,11 @@ void TerrainPreview::crags_build() {
     godot::UtilityFunctions::print("TerrainPreview: ", to_godot(terrain::crag_heights_text(crags_->heights)));
     crags_->forms = terrain::crag_forms(crags_->inputs, crags_->set);
     godot::UtilityFunctions::print("TerrainPreview: ", to_godot(terrain::crag_forms_text(crags_->forms)));
-    if (const char* near = std::getenv("UNMAPPED_ROCK_NEAR"); near != nullptr) {
+    if (const godot::String near = godot::OS::get_singleton()->get_environment("UNMAPPED_ROCK_NEAR"); !near.is_empty()) {
         // Test aid (pictures): the pieces of 6 m or more within R metres of (X, Z), "X Z R" in metres.
-        float qx = 0.0f, qz = 0.0f, qr = 0.0f;
-        if (std::sscanf(near, "%f %f %f", &qx, &qz, &qr) == 3) {
+        const godot::PackedFloat64Array q = near.split_floats(" ", false);
+        if (q.size() >= 3) {
+            const float qx = static_cast<float>(q[0]), qz = static_cast<float>(q[1]), qr = static_cast<float>(q[2]);
             for (const terrain::CragPiece& p : crags_->set.pieces) {
                 if (p.size >= 6.0f && std::abs(p.fx - qx) <= qr && std::abs(p.fz - qz) <= qr) {
                     char line[200];

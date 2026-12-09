@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <cmath>
 #include <cstdio>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -105,8 +106,8 @@ TEST_CASE("alpine stats on the check world") {
         }
         const std::string out = env_or("UNMAPPED_ALPINE_PPM", "");
         if (!out.empty()) {
-            std::FILE* fp = std::fopen(out.c_str(), "wb");
-            std::fprintf(fp, "P6 800 400 255\n");
+            std::ofstream fp(out, std::ios::binary);
+            fp << "P6 800 400 255\n";
             for (int y = 250; y < 650; ++y) {
                 for (int half = 0; half < 2; ++half) {
                     for (int x = 300; x < 700; ++x) {
@@ -121,11 +122,10 @@ TEST_CASE("alpine stats on the check world") {
                         if (w.water[k] != 0) {
                             px[0] = 0; px[1] = 0; px[2] = 160;
                         }
-                        std::fwrite(px, 1, 3, fp);
+                        fp.write(reinterpret_cast<const char*>(px), 3);
                     }
                 }
             }
-            std::fclose(fp);
         }
     }
     std::printf("new rule trees per quarter: %llu %llu %llu %llu\n", static_cast<unsigned long long>(trees2[0]),
