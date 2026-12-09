@@ -12,6 +12,8 @@ Arithmetic is int64 with `div` floor division of non-negative values; no floatin
 
 **Amended 2026-12-08 by FA-04a r2** (`docs/specs/fa-04a-orders-in-battle.md`, generator 0.41.0, schema 20, report v21; normative there). An order serving a battle's principal with its held seat in or next to the battlefield region adds a bounded term to its realm's win chance and is cited by the battle when its side wins (FA-04a 1; amends 2.4, 3.4 and 7), and a 137 is written only when the order's term was decisive or it fought at its seat, at most one per battle side (FA-04a 2; replaces 7). Also: the values `war` on 136, `decisive` and `strength` on 137, `ruin` on 138, role `former` and value `vacancy` on 140 (4.6, 8, 12, 13.2); a new seat avoids a town on the realm's war front (5.2, 6.2); emblems once a world (4.6); twelve summary pins (14.1); the L-O10 exemption is gone (19.4, 23); the items of 26 that FA-04a took or carried are listed in its sections 9 and 17.
 
+**Amended 2026-12-09 by FA-05 r2** (`docs/specs/fa-05-stage-close.md` 1, 5.2, 6 item 7, 10, 17.1, generator 0.42.0). 3.2: step 5 (fought) runs in every tick year's T6 only, after conflict, so a 137 has its battle's year; E − 1's T6 runs 1 to 4, 5, then the record founding. 4.1, 4.2: with `late_window` 1 (shipped), a realm whose race awakens after Y_open has its own window Y_open(c), Y_close(c) from its awakening year (FA-05 10). 12.1, 12.2: 138 "and disbanded", 139 "disbanded at". 14.1 item 3: the `orders:` line names the master by display name (L-C5). 17.1: OR3 at least **18%** pooled (L-C6; 19.1% at 0.42.0).
+
 ## 0. Contents
 
 | Part | Sections |

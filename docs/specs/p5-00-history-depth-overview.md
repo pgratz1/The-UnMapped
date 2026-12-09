@@ -4,6 +4,8 @@ Status: **draft r1, 2026-11-22, for the lead's and Paul's approval.** Phase P5 H
 
 This overview fixes what every P5 stage spec inherits: the split into stage specs and their order (3), the shared rules (4), how settings come into force (5), the schema and catalogue plan (6), the history report (7), the budget and validation towards the exit check (8), the design's open questions (9) and what P5 leaves to P6 (10). It specifies no subsystem's rules. Values marked "interim" are this spec's reading where the design is silent; section 11 lists the ones that change the split or the order for Paul.
 
+**Amended 2026-12-09 by FA-05 r2** (`docs/specs/fa-05-stage-close.md` 9, 20). 8.3, row "Every god camp": the evil camp's bar is a floor of **80%** of default worlds and **45 of 50** under `meddling` (Paul, Q-FA-05-1, 2026-12-09); good and neutral keep 90%. Measured at 0.42.0: evil 80.0% (160 of 200), 47 of 50 under `meddling`, at the floor with no margin (a drift from 89% at 0.33.0; open for P6 or the next change to the pantheon).
+
 ## 1. Purpose
 
 P3 gave every world peoples, settlements, territory, wars and ruin. P5 fills the rest of design section 5: the wider pantheon and its interventions, beasts and named monsters, figures and factions, race relations and mixed settlements, refugee migrations, casters and their spells, roads and improved passes, alliances, trade and wealth, artifacts made in response to conflicts, regions renamed by their history, and a history of their own for the mountain peoples.

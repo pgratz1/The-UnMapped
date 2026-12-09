@@ -10,6 +10,8 @@ Status: **r2 (2026-12-03), as built**: the calibrated values (3.1), the bond fie
 
 Normative text is here; FA-01 gets a pointer (section 10). Section numbers like "FA-01 5.1" refer to FA-01 r2.
 
+**Amended 2026-12-09 by FA-05 r2** (`docs/specs/fa-05-stage-close.md` 6 items 5 and 6, 13). 4.2: the crushed note also covers a rebellion war ended by a truce (28) or `search_abandoned` (35), reading `The rebellion came to nothing; <V> remained a vassal of <O>.` 4.3: the bond line reads `tribute 1 time` and `1 person` in the singular. V14: with a 0.42.0 catalogue (kind 22 holds `ordered`, lead ruling L-C3), a motive-3 rebellion must cite a turn into hatred (`change` 0) between the two realms' races; with an older catalogue this spec's V14 stands.
+
 ## 0. Items
 
 | # | Source | In short | Section | Changes worlds |

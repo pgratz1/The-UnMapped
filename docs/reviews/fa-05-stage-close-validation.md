@@ -135,7 +135,7 @@ Guild events reach 344 at 2048 (the default-world cap of 400 holds) and order ev
 
 ## 5. Not measured
 
-The per-race shares by subsystem of the P5 participation row (reported by FA-04a's script on orders only); `VS7` bond lengths; the C1 and C2 sections of the spec (not built, Paul's answers pending); the census (the calibration ran it: 38 items met, 4 accepted, 0 band misses, 0.42.0 only); `gdext-*` entries (the viewer engineer's, not registered in these builds).
+The per-race shares by subsystem of the P5 participation row (reported by FA-04a's script on orders only); `VS7` bond lengths; the C1 and C2 sections of the spec (built and shipped on under lead ruling L-C1, measured by calibration and the world critic, not measured again here; Paul confirmed both on 2026-12-09); the census (the calibration ran it: 38 items met, 4 accepted, 0 band misses, 0.42.0 only); `gdext-*` entries (the viewer engineer's, not registered in these builds).
 
 ## 6. Windows
 

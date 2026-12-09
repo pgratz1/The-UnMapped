@@ -21,6 +21,8 @@ r1's status: written on `fa/04a-orders-in-battle` from Paul's answer to Q-FA-04-
 
 Normative text is here; FA-04 gets a pointer (12). "FA-04 7" means section 7 of FA-04 r3. Terms are FA-04 1's (S(o, Y), H(o), M(o, Y), battle, Q4, E, live, visible, cap(c), free town). Integer arithmetic only (int64, `div` floor division of non-negative values); keyed draws only; ordered containers only. Where the design is silent the simpler reading is taken and marked **simpler**.
 
+**Amended 2026-12-09 by FA-05 r2** (`docs/specs/fa-05-stage-close.md` 1, 2, 5.1, 6 item 3, 11, 13, generator 0.42.0). 2: a 137 is written in its battle's T6 and year; the Q4 budget line is gone. 1.2: with `hunt_seat_only` 1 (shipped), a hunt order is near only in its seat's own region. 1.5: the battle names its orders as participants (`order`, `ordered`). 7.2, 7.3: 137 gains `clause` (0 to 3) and three closing phrases. 8: the first 138 of each order is pinned. 11: readers run O1 to O12, O14, O15 (new), O13 (L-C2); O8 checks the 137's year. 10.1: OR3 at least 18% (L-C6).
+
 ## 0. Items
 
 | # | Source | In short | Section | Changes worlds |
