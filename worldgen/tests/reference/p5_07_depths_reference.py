@@ -1124,6 +1124,24 @@ def _life_end(r, tid, after, delver=None):
             civs = [p[3] for p in r.parts.get(y, []) if p[2] == CIV]
             if civs and delver not in civs:
                 ends.append(y)
+    if delver is not None:
+        # FA-05 16.3 item 17 (P5-07 validation D1, seed 55): a secession takes settlements it does not name (kind 15
+        # names one settlement and a count). The settlement's census shows the owner change: the first census row
+        # after `after` whose owner is not the delver dates it, and the civ_seceded of that year from the delver (else
+        # the first event of that year) ends the warren's life.
+        ay = r.ev[after][1] if after in r.ev else None
+        rows = sorted((q for q in getattr(r, "res", {}).get("settlement_census", []) if q[0] == tid),
+                      key=lambda q: q[1])
+        for q in rows:
+            if ay is None or q[1] < ay or q[2] == delver:
+                continue
+            yr = q[1]
+            sec = [y for y in sorted(r.ev) if y > after and r.ev[y][1] == yr and r.kind_of(y) == "civ_seceded" and
+                   any(p[2] == CIV and p[3] == delver for p in r.parts.get(y, []))]
+            same = [y for y in sorted(r.ev) if y > after and r.ev[y][1] == yr]
+            if sec or same:
+                ends.append((sec or same)[0])
+            break
     ends = [y for y in ends if y > after]
     return min(ends) if ends else None
 
