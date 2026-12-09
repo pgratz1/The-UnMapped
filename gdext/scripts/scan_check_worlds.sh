@@ -14,6 +14,9 @@
 #   hidden faithchg refuge vassal   G0, G1, G2, V0
 #   exile watch seatlost chapter    O1, O2, O3, O4 (orders: O0)
 #   battle decisive                 O5 (FA-04a: a battle citing an order; a decisive order_fought)
+#   battle_order                    O6 (FA-05: a battle with an `order` participant: a
+#                                   battle line whose refs hold order=fa<id>)
+#   tower_ended                     M24 (FA-05: a kind 4 site with an ending in [sites])
 # World files and reports go to <out dir>/s<seed>/ (the world file is
 # deleted after its reports are read). Never writes into the source tree.
 set -u
@@ -54,6 +57,8 @@ one() {
   has "^order_chapters_opened = [1-9]" && f="$f chapter"
   has "^battles_citing_orders = [1-9]" && f="$f battle"
   has "^orders_fought_decisive = [1-9]" && f="$f decisive"
+  has "^[0-9]+(-[0-9]+)? e[0-9]+ (battle|battle_at_pass|allied_battle|battle_led)/.*[{ ]order=fa[0-9]" && f="$f battle_order"
+  has "^  si[0-9]+ [^:]*: (tower|library) in .*; ended " && f="$f tower_ended"
   echo "$s$f | passes ${passes:-?} orders_at_end $(st orders_at_end) order_fates $(st order_fates) order_seats_lost $(st order_seats_lost)"
 }
 export -f one; export CLI DATA OUT

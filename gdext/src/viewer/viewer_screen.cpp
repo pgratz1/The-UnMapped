@@ -396,6 +396,10 @@ void ViewerScreen::_ready() {
             check_expect_order_chapter_ = true;
         } else if (arg == "--expect-order-battle") {  // FA-04a 14.4
             check_expect_order_battle_ = true;
+        } else if (arg == "--expect-battle-order") {  // FA-05 16.5
+            check_expect_battle_order_ = true;
+        } else if (arg == "--expect-ended-tower") {  // FA-05 16.5
+            check_expect_ended_tower_ = true;
         } else if (arg == "--history-summary" && i + 1 < args.size()) {
             check_history_summary_ = args[++i];
         } else if (arg == "--select" && i + 1 < args.size()) {
@@ -574,6 +578,8 @@ void ViewerScreen::run_check_deferred() {
     options.expect_seat_lost = check_expect_seat_lost_;
     options.expect_order_chapter = check_expect_order_chapter_;
     options.expect_order_battle = check_expect_order_battle_;
+    options.expect_battle_order = check_expect_battle_order_;
+    options.expect_ended_tower = check_expect_ended_tower_;
     options.history_summary = check_history_summary_;
     options.wired = wired_;
     const int exit_code = run_viewer_check(*this, options);
