@@ -132,16 +132,19 @@ run_generate() {
         # 0 to 199 at 0.38.0 (seed 6 holds neither a fit 4 founder nor a
         # return any more).
         fa-guilds-renegade-1024) "$cli" generate --out "$2" --data "$data_dir" --seed 12 --map-size 1024 ;;
-        # FA-04 audit A6: a default world whose orders hold the drawn foundings
-        # by a ruler (fit 0) and by a hero (fit 1), orders of charge border,
-        # holy, relic and hunt (two hunt orders), fought records (137), masters
-        # (140), chapters of a holy order (141), seats lost (138; a rebuild and
-        # a taking by another realm), an order bereft of its realm (139,
-        # outcome 0) and an order keeping watch at the end. Seed 60, the best
-        # of seeds 0 to 299 (10 of 12 items). Missing in all 300: the record
-        # founding (it exists only in a world with no other order), a wild
-        # seat and, with this seed, a 139 with outcome 1 and an order in exile.
-        fa-orders-exile-1024) "$cli" generate --out "$2" --data "$data_dir" --seed 60 --map-size 1024 ;;
+        # FA-04 audit A6, re-picked for FA-04a (0.41.0): a default world with
+        # an order in exile at the end (status 4), one keeping watch (5) and
+        # one disbanded (3), eight orders of charges border, holy and relic
+        # founded by a ruler and by a hero, 27 fought records (137, three of
+        # them decisive) and 86 battles citing an order, masters (140), a
+        # chapter of a holy order (141), seats lost (138, both outcomes; a
+        # rebuild and a taking) and bereft orders (139, outcomes 0 and 1).
+        # Seed 255, the richest of the 12 seeds of 0 to 299 that hold an
+        # exile at the end and a decisive 137. Missing in all 300: the
+        # record founding together with an exile (it exists only in a world
+        # with no other order; the 16 record worlds of 300 hold no exile) and
+        # a wild seat.
+        fa-orders-exile-1024) "$cli" generate --out "$2" --data "$data_dir" --seed 255 --map-size 1024 ;;
         *) echo "world-hashes: internal error: unknown case $1" >&2; return 1 ;;
     esac
 }
