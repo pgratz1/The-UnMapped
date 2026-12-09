@@ -25,6 +25,7 @@ add_library(unmapped_terrain_core STATIC
     src/terrain/markers3d.cpp
     src/terrain/detail.cpp
     src/terrain/rock_relief.cpp
+    src/terrain/alpine.cpp
     src/terrain/rock_shader.cpp
     src/terrain/ground_relief.cpp
     src/terrain/crags.cpp
@@ -62,6 +63,7 @@ add_library(unmapped_gdext SHARED
     src/terrain/terrain_check.cpp
     src/terrain/terrain_check_ground.cpp
     src/terrain/terrain_check_crags.cpp
+    src/terrain/terrain_check_alpine.cpp
     src/terrain/terrain_check_near.cpp
     src/terrain/terrain_preview_near.cpp
     src/terrain/terrain_preview_markers.cpp
@@ -301,6 +303,7 @@ if(UNMAPPED_BUILD_TESTS)
         tests/water_test.cpp
         tests/rock_relief_test.cpp
         tests/rock_kinds_test.cpp
+        tests/alpine_test.cpp
         tests/ground_relief_test.cpp
         tests/rock_fissures_test.cpp
         tests/crags_test.cpp

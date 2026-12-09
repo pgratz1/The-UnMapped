@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 #include <fstream>
 #include <span>
@@ -595,6 +596,13 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse(to_godot(terrain::ground_relief_refusal(v)));
             }
+        } else if (arg == "--tree-line" && has_one) {
+            const std::string v = to_utf8(args[++i]);
+            if (const std::optional<bool> on = terrain::parse_on_off(v)) {
+                tree_line_ = *on;
+            } else {
+                refuse(to_godot("--tree-line " + v + ": on or off"));
+            }
         } else if (arg == "--ground-kinds" && has_one) {
             const std::string v = to_utf8(args[++i]);
             if (const std::optional<bool> on = terrain::parse_on_off(v)) {
@@ -1135,6 +1143,9 @@ bool TerrainPreview::open_world(const godot::String& path) {
         in.temperature = scene_.temperature;
         in.records = records;
         scene_.ground = terrain::build_ground_cells(in);
+        // V3D-13 4.10: the mountain frame, and the snow line lowered on it.
+        alpine_ = tree_line_ && !look_v3d12_mountains_ ? terrain::build_alpine_frame(n, scene_.elevation) : terrain::AlpineFrame{};
+        terrain::lower_snow_line(alpine_, n, scene_.elevation, scene_.temperature, scene_.ground);
         if (water_new_ && ground_detail_ != 0) {
             // V3D-12 4.1: no river paint over whole cells; the bed band replaces it.
             std::fill(scene_.ground.painted.begin(), scene_.ground.painted.end(), std::uint8_t{0});
@@ -1228,15 +1239,52 @@ bool TerrainPreview::open_world(const godot::String& path) {
         veg_inputs_.water_filter = &water_filter_;  // V3D-12 4.3
         veg_inputs_.river_cells = scene_.detail_spacing != 0;
     }
+    veg_control_ = godot::PackedByteArray();
+    if (alpine_.on()) {
+        // V3D-13 4.10: the mountain rule, reading the drawn fine control (bare ground).
+        veg_inputs_.alpine = &alpine_;
+        veg_inputs_.alpine_kq = terrain::relief_kq(relief_.k);
+        if (scene_.detail_spacing != 0 && control_image_.is_valid()) {
+            veg_control_ = control_image_->get_data();
+            const int fv = scene_.field.layout.n;
+            const std::size_t count = static_cast<std::size_t>(fv) * static_cast<std::size_t>(fv);
+            if (static_cast<std::size_t>(veg_control_.size()) == count * sizeof(std::uint32_t)) {
+                veg_inputs_.control = std::span<const std::uint32_t>(reinterpret_cast<const std::uint32_t*>(veg_control_.ptr()), count);
+                veg_inputs_.control_v = fv;
+                veg_inputs_.control_s = scene_.detail_spacing;
+            }
+        }
+    }
     if (scene_.tiers) {
         // V3D-03 7.1: the far tier; the near tier follows the camera.
         terrain::FarTier far = terrain::place_far_tier(veg_inputs_, instance_cap_);
         scene_.far_threshold = far.threshold;
         scene_.far_candidates = far.far_candidates;
         scene_.placement = std::move(far.placement);
+        mountain_litter(far.litter_trees);  // V3D-13 4.10.3 r15: after the trees, before the import
     } else if (scene_.vegetation) {
         scene_.placement = terrain::place_vegetation(layout, scene_.class_heights(), scene_.elevation, scene_.timber, scene_.water,
                                                      scene_.ground, scene_.seed, instance_cap_, &scene_.field);
+    }
+    {
+        // V3D-13 4.10: the status's trees per quarter of the mountains' height (with --tree-line off the same frame, for comparison).
+        const terrain::AlpineFrame frame = alpine_.on() ? terrain::AlpineFrame{} : terrain::build_alpine_frame(n, scene_.elevation);
+        const terrain::AlpineFrame& af = alpine_.on() ? alpine_ : frame;
+        terrain::AlpineQuarters q;
+        for (const std::int16_t m : af.m_pm) {
+            q.cells += m >= 500 ? 1u : 0u;
+        }
+        for (int kind = 0; kind < 2; ++kind) {
+            for (const terrain::Instance& it : scene_.placement.kinds[static_cast<std::size_t>(kind)]) {
+                const terrain::AlpineAt a = terrain::alpine_at(af, static_cast<std::int64_t>(std::floor(it.x)) + 8 * static_cast<std::int64_t>(n),
+                                                               static_cast<std::int64_t>(std::floor(it.z)) + 8 * static_cast<std::int64_t>(n));
+                if (a.m >= 500) {
+                    ++q.trees[static_cast<std::size_t>(std::clamp(a.t / 250, 0, 3))];
+                }
+            }
+        }
+        alpine_status_ = terrain::alpine_quarters_text(q) + (alpine_.on() ? "" : "; tree line off");
+        godot::UtilityFunctions::print("TerrainPreview: ", to_godot(alpine_status_));
     }
     species_open();  // V3D-09 5, 8.2: the coast distance and the tile caps
     scene_.forest_column = have_biome ? terrain::forest_column(layout, scene_.ground) : n / 2;
@@ -1319,6 +1367,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
     } else {
         status_lines_.push_back(terrain::ROCK_RELIEF_OFF_STATUS);
     }
+    status_lines_.push_back(to_godot(alpine_status_));  // V3D-13 4.10
     status_lines_.push_back(to_godot(rock_shading_status_));
     status_lines_.push_back(to_godot(ground_relief_status_));  // V3D-13 r13 4.9
     crags_status(status_lines_);
@@ -3133,6 +3182,8 @@ void TerrainPreview::build_detail() {
     // V3D-07 7.3 and 8.
     scene_.plan->rock_patches = scene_.real_textures;
     scene_.plan->macro = scene_.real_textures && look7().macro;
+    scene_.plan->alpine = alpine_.on() ? &alpine_ : nullptr;  // V3D-13 4.10
+    scene_.plan->alpine_kq = terrain::relief_kq(relief_.k);
     timings_.factors = now_usec() - t0;
     water_build(layout, s);  // V3D-12: levels before the bands; plan->water set with detail
     build_rock_plan(layout, s);  // V3D-13 4.1, 4.2: after the water model, before the bands
@@ -3217,6 +3268,37 @@ void TerrainPreview::build_detail() {
     control_image_ = godot::Image::create_from_data(v, v, false, godot::Image::FORMAT_RF, control);
     colour_image_ = godot::Image::create_from_data(v, v, false, godot::Image::FORMAT_RGBA8, colour);
     timings_.images = now_usec() - t0;
+}
+
+void TerrainPreview::mountain_litter(std::span<const terrain::LitterTree> trees) {
+    // V3D-13 4.10.3 (r15): leaf litter only under and around groups of the
+    // placed mountain trees, written into the fine control and colour maps
+    // (the trees read their own copy, veg_control_, without it).
+    if (!alpine_.on() || scene_.plan == nullptr || scene_.detail_spacing == 0 || !control_image_.is_valid() || !colour_image_.is_valid()) {
+        return;
+    }
+    const std::uint64_t t0 = now_usec();
+    const int v = scene_.field.layout.n;
+    const std::size_t total = static_cast<std::size_t>(v) * static_cast<std::size_t>(v);
+    godot::PackedByteArray control = control_image_->get_data();
+    godot::PackedByteArray colour = colour_image_->get_data();
+    if (static_cast<std::size_t>(control.size()) != total * 4u || static_cast<std::size_t>(colour.size()) != total * 4u ||
+        scene_.field.heights.size() != total || scene_.plan->v != v) {
+        return;
+    }
+    const terrain::LitterStats st = terrain::apply_mountain_litter(
+        *scene_.plan, trees, scene_.field.heights, std::span<std::uint32_t>(reinterpret_cast<std::uint32_t*>(control.ptrw()), total),
+        std::span<std::uint8_t>(colour.ptrw(), total * 4u));
+    control_image_ = godot::Image::create_from_data(v, v, false, godot::Image::FORMAT_RF, control);
+    colour_image_ = godot::Image::create_from_data(v, v, false, godot::Image::FORMAT_RGBA8, colour);
+    char b[260];
+    const int s = scene_.detail_spacing;
+    std::snprintf(b, sizeof b, "mountain litter: %llu trees, %llu of %llu vertices near them (%llu at least half), densest at cell %.1f %.1f, %.0f ms",
+                  static_cast<unsigned long long>(st.trees), static_cast<unsigned long long>(st.vertices),
+                  static_cast<unsigned long long>(st.mountain), static_cast<unsigned long long>(st.full),
+                  static_cast<double>(st.densest_x * s) / 16.0, static_cast<double>(st.densest_y * s) / 16.0,
+                  static_cast<double>(now_usec() - t0) / 1000.0);
+    godot::UtilityFunctions::print("TerrainPreview: ", b);
 }
 
 void TerrainPreview::build_boulder_meshes() {

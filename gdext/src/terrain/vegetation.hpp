@@ -13,6 +13,7 @@
 #include <span>
 #include <vector>
 
+#include "terrain/alpine.hpp"
 #include "terrain/ground.hpp"
 #include "terrain/terrain_data.hpp"
 #include "terrain/water.hpp"
@@ -95,6 +96,10 @@ struct Instance {
     std::uint8_t river = 0;
     std::uint8_t poor = 0;
     std::uint32_t stand = 0;
+    // V3D-13 4.10: 1 + the instance's wandering relative height t_eff on its
+    // mountain (alpine.hpp) where the mountain rule placed it (gate at least
+    // ALP_CLASS_GATE); 0 elsewhere. Read by the place class and the species.
+    std::int16_t alpine = 0;
 };
 
 // The place fields above for terrain cell (x, y). The stand's sites: one per
@@ -168,7 +173,23 @@ struct VegetationInputs {
     // (the filter keeps them out of the water).
     const WaterFilter* water_filter = nullptr;
     bool river_cells = false;
+    // V3D-13 4.10: when set, trees, snags and shrubs on mountain cells follow
+    // the mountain rule (alpine.hpp): more of them up the slopes, thinning
+    // with height and slope to the tree line; null: V3D-11's rule. control:
+    // the drawn fine control (control_v vertices per side at control_s m);
+    // when set, a mountain candidate on bare ground (control_bare_pm at its
+    // nearest vertex at least ALP_BARE_PM, its rock discounted by
+    // alpine_soil_pm at the candidate, r15) is left out. alpine_kq: the
+    // relief per mille (the soil's slope factor).
+    const AlpineFrame* alpine = nullptr;
+    std::span<const std::uint32_t> control;
+    int control_v = 0;
+    int control_s = 0;
+    std::int32_t alpine_kq = 1000;
 };
+// The gate at which a mountain instance takes its class and species from
+// its relative height (4.10).
+inline constexpr std::int32_t ALP_CLASS_GATE = 300;
 
 // 6.4's candidates of terrain cells x0 <= x < x1, y0 <= y < y1 (clamped to
 // the map), in placement order (y, x, kind, k): the whole map's list
@@ -189,6 +210,11 @@ struct FarTier {
     std::uint64_t far_candidates = 0;
     std::uint64_t budget = 0;
     Placement placement;
+    // V3D-13 4.10.3 (r15): with the mountain rule, every tree candidate
+    // (kinds 0 and 1, before the thinning) that took the mountain class
+    // (Instance::alpine > 0), for the leaf litter under groups of trees:
+    // radius LIT_RADIUS_M x its scale.
+    std::vector<LitterTree> litter_trees;
 };
 [[nodiscard]] FarTier place_far_tier(const VegetationInputs& in, std::uint64_t budget);
 

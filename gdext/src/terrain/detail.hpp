@@ -29,7 +29,9 @@
 namespace unmapped::terrain {
 
 struct WaterModel;  // water.hpp (V3D-12)
-struct RockPlan;    // rock_relief.hpp (V3D-13)
+struct RockPlan;
+struct AlpineFrame;    // rock_relief.hpp (V3D-13)
+struct LitterTree;     // alpine.hpp (V3D-13 4.10.3)
 struct RockBandOut;
 
 // --- Constants (5 to 7) ---------------------------------------------------------------
@@ -271,6 +273,13 @@ struct DetailPlan {
     // (Relief::map(B) + R, the relief applied in the band); null: V3D-12's
     // ground exactly (heights in world metres, the caller applies relief).
     const RockPlan* rock = nullptr;
+    // V3D-13 4.10: when set, the fine control lowers the snow line's edge
+    // into hollows and breaks it into patches (alpine.hpp; the litter under
+    // the trees is apply_mountain_litter's, r15); alpine_kq is the relief
+    // (per mille) that turns the world-equivalent slope into the drawn one.
+    // Null: as before.
+    const AlpineFrame* alpine = nullptr;
+    std::int32_t alpine_kq = 1000;
 };
 
 // The plan of a world: factors, pads and keys; spans in `plan` point into
@@ -311,6 +320,25 @@ struct DetailBuffers {
 // The plain build of the field alone (the check's path); with plan.rock the
 // drawn field with its R tiles and relief.
 [[nodiscard]] GroundField build_ground_field(const DetailPlan& plan);
+
+// V3D-13 4.10.3 (r15): leaf litter under groups of mountain trees, written
+// into the fine control and colour (v x v, plan.v) once the trees are
+// placed: litter_pm from the trees' sums (litter_sums), plan.alpine's gate,
+// the drawn heights' slope and hollow at the vertex, inserted by
+// insert_soil; where it is drawn over a coarse cell whose base is not
+// forest floor the colour is scaled by ALP_SOIL_RGB_PM x its share.
+// Nothing without plan.alpine.
+struct LitterStats {
+    std::uint64_t trees = 0;
+    std::uint64_t vertices = 0;       // vertices with any litter drawn
+    std::uint64_t mountain = 0;       // vertices with a mountain gate
+    std::uint64_t full = 0;           // vertices with litter at least 500
+    int densest_x = -1;               // the vertex of the largest sum on a mountain (diagnosis)
+    int densest_y = -1;
+    std::int32_t densest_sum = 0;
+};
+LitterStats apply_mountain_litter(const DetailPlan& plan, std::span<const LitterTree> trees, std::span<const float> heights,
+                                  std::span<std::uint32_t> control, std::span<std::uint8_t> colour);
 
 // 9's rock_f for a slope g_f (mm over 2 s m) at spacing s.
 [[nodiscard]] std::int64_t fine_rock(std::int64_t g_f, int s) noexcept;

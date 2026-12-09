@@ -145,7 +145,7 @@ for v in json.load(open(os.path.join(JOBS, "variants.json"))):
     d = {k: v[k] for k in ("name", "kind") if k in v}
     if "slot" in v:
         d.update(slot=v["slot"], variant=v["variant"], weight=v["weight"])
-        for k in ("materials", "group", "tint"):
+        for k in ("materials", "group", "tint", "ground_line_cm"):
             if k in v:
                 d[k] = v[k]
     else:

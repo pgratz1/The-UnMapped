@@ -1,4 +1,5 @@
 #include "terrain/species.hpp"
+#include "terrain/alpine.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -756,8 +757,8 @@ std::optional<ModelManifest> parse_model_manifest(std::string_view text, std::st
                 }
                 if (t->get("ground_line_cm") != nullptr) {
                     std::int64_t g = -1;
-                    if (!r.integer(*t, "ground_line_cm", g, where) || g < 0 || g > 200) {
-                        r.fail(where + ": ground_line_cm must be a whole number from 0 to 200");
+                    if (!r.integer(*t, "ground_line_cm", g, where) || g < 0 || g > 400) {
+                        r.fail(where + ": ground_line_cm must be a whole number from 0 to 400");
                         return std::nullopt;
                     }
                     a.ground_line_cm = static_cast<int>(g);
@@ -1485,6 +1486,16 @@ PlaceClass place_class(const Instance& in, int coast) noexcept {
     if (in.river > 0 || g == 3 || g == 4 || g == 5) {
         return PlaceClass::W;
     }
+    if (in.alpine > 0) {
+        // V3D-13 4.10: on a mountain the relative height decides.
+        const int te = in.alpine - 1;
+        if (te >= ALP_ALPINE_T) {
+            return PlaceClass::A;
+        }
+        if (te >= ALP_MONTANE_T) {
+            return PlaceClass::M;
+        }
+    }
     if (e >= PLACE_ALPINE_DM || g == 9) {
         return PlaceClass::A;
     }
@@ -1578,6 +1589,10 @@ constexpr std::array<std::uint16_t, SPECIES_SLOTS> row(std::initializer_list<std
 // the WOODLAND juniper, whose leaf atlas is one nearly opaque blob on a few
 // large cards; its weight goes to the dwarf pine (slot 6 stays for
 // --look-v3d08 species).
+// V3D-13 4.10: the trees of the belt below the tree line: small pine, young
+// spruce, and the dead pine, fir and standing dead tree.
+const std::array<std::uint16_t, SPECIES_SLOTS> ALP_STUNTED_ROW = row({{13, 430}, {4, 300}, {27, 130}, {28, 60}, {19, 80}});
+
 const Community COMMUNITY = {
     {{
         row({{0, 50}, {17, 550}, {1, 300}, {2, 100}}),
@@ -1753,8 +1768,10 @@ SpeciesPick species_draw_v9(int kind, const Instance& in, PlaceClass cls, std::i
         p.drawn = false;
         return p;
     }
+    // V3D-13 4.10: near the tree line, small, stunted and dead conifers.
+    const bool stunted = kind != 2 && in.alpine - 1 >= ALP_STUNTED_T;
     const std::array<std::uint16_t, SPECIES_SLOTS>& com =
-        (kind == 2 ? COMMUNITY.shrubs : COMMUNITY.trees)[static_cast<std::size_t>(cls)];
+        stunted ? ALP_STUNTED_ROW : (kind == 2 ? COMMUNITY.shrubs : COMMUNITY.trees)[static_cast<std::size_t>(cls)];
     std::array<std::uint64_t, SPECIES_SLOTS> w{};
     std::uint64_t total = 0;
     for (std::size_t s = 0; s < w.size(); ++s) {
@@ -1793,7 +1810,8 @@ SpeciesPick species_draw_v9(int kind, const Instance& in, PlaceClass cls, std::i
     }
     const int slot_kind = SPECIES[static_cast<std::size_t>(p.slot)].kind;
     if (slot_kind != 0 && slot_kind != 1) {
-        return p;  // class X: dead trees and stumps of its own weights
+        p.natural_dead = stunted;
+        return p;  // class X: dead trees and stumps of its own weights; the stunted row's dead
     }
     // 5.2: natural dead in L, W, M and H.
     if (cls == PlaceClass::L || cls == PlaceClass::W || cls == PlaceClass::M || cls == PlaceClass::H) {
