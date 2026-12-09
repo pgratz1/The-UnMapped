@@ -4,6 +4,23 @@ This file holds the detail of every merged stage of The Unmapped, newest first. 
 
 Entries are headed by the generator version where the stage changed the world, or by the date and stage name where it did not. The text of each entry is the stage's record from the README's former Status and Timeline sections.
 
+## 0.42.0 (2026-12-09): FA-05 Stage close
+
+- FA-05 merged on 2026-12-09 (generator 0.42.0, schema 20 unchanged, history report format v22; spec `docs/specs/fa-05-stage-close.md` r2, as built). The last sub-stage of the factions stage: it triages the 84 items carried from P5 and FA-01 to FA-04a (34 fixed, 33 accepted or restated, 14 deferred, 3 questions to Paul) and measures the stage's exit checks. The stage now goes to Paul for review.
+- History changes in two places. An order's `order_fought` line is written in the year of its battle (it was dated a year later), and betrayals of allies are rarer (`history.conflict.allied_strain_permille` 160): 19.3% of ended alliances against 22.7%, under the bound of 20%.
+- Humans and orcs found knightly orders: a realm that awakens after the world's founding window has closed gets a window of its own (`late_window` in `game/data/history/orders.toml`; Paul's Q-FA-04a-5). Humans found an order in 76 of 200 default worlds and orcs in 62, against none before.
+- A hunt order helps in a battle only at its own seat (`hunt_seat_only`; Paul's Q-FA-04a-6): 4.8% of the battles that name an order.
+- A battle names the orders that helped win it: the role `order` and the value `ordered` on battle kinds 22, 23, 71 and 85, and a clause in the sentence. Kind 132 gains `opener` and kind 137 `clause`, so foundings and order battles read differently from one another. Every founding and about half of the lost seats reach the summaries, a master is named on the realm's `orders:` line, and plural order names take plural verbs.
+- Reader checks O15 new, O8, V14 and G10 amended (O14 runs before O15 and O13); a template choice may hold 17 words; lint rule `history-local-chance`; the rarity census `tools/census/rarity_census.py`. No new table, kind or stream.
+- Restated bounds (lead, `proposals.md`): largest bloc soft 700 per mille (hard 800); holds lost to the deep in one world at most 8; hero or champion founders of orders at least 18%; evil gods active in at least 80% of default worlds (Paul's Q-FA-05-1).
+- Measured on 200 default worlds: betrayals 19.3% of ended alliances; wars median 26; T16 1.39 per thousand; standing settlements 86; a living monster at the end in 192 worlds; largest bloc 605 per mille and never above 800; orders median 4, at most 12; battles that name an order 21.7%; `order_fought` median 5; six guilds in every world; every present race in a guild chapter or an order in every world; summary median 704 lines; a default world 26.4 s of processor time. 478 worlds over fifteen settings generated with no abort, and `check-world --replay` gives 0 differences on 20 worlds.
+- Misses, reported and not tuned: evil gods act in 80.0% of default worlds (at the new floor, 89% at 0.33.0); goblins are 8.9% of the deep's wakings against 10 to 30%; a depth-3 mine in 33 worlds of seeds 0 to 99 against 40 to 90; the largest bloc reached 726 per mille in one 512 world (soft 700); the rarity census's poorest world shows 4 rare items against 5.
+- The cross-compiler case `fa-orders-exile-1024` is now seed 138 (six orders, one human order in exile and a goblin one keeping watch at the end, an orc order, two decisive battles, 39 battles naming an order); nineteen cases.
+- Viewer: the new headless checks O6 (`--expect-battle-order`: a battle names its order, with a link to it) and M24 (`--expect-ended-tower`); the check worlds are seed 81 (main), 20 (depths and vassal) and 282 (pantheon) at 512.
+- Tests: CTest entries `worldgen-tests-close`, `-close-property-a`, `-close-property-b` and `-slow-close` (123 default entries, 36 slow); golden `worldgen/tests/golden/fa-05-close.txt`, fixture H31.
+- Open after it, for the follow-ups after Paul's review: allied battle sentences with a doubled "with" (28 lines in 16 worlds); the "came to nothing" rebellion note, seen in none of 16 worlds; the audit's advisories A1 to A5; the misses above.
+- Reviews: `docs/reviews/fa-05-stage-close-audit.md` (pass), `-validation.md` (pass), `-world-critic.md`, `fa-05-calibration.md`, `fa-05-integration-notes.md`, `fa-05-impl-notes.md`, `fa-05-tests-notes.md`.
+
 ## 0.41.0 (2026-12-09): FA-04a Orders in battle
 
 - FA-04a merged on 2026-12-09 (generator 0.41.0, schema 20 unchanged, history report format v21; spec `docs/specs/fa-04a-orders-in-battle.md` r2, as built). The follow-up to knightly orders that Paul asked for on 2026-12-07: orders "should give some benefit in battles".

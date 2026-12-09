@@ -8,7 +8,7 @@ A single-player, first-person, open-world RPG whose world and history are genera
 
 ![The world viewer playing the history of one human realm of a generated world: territory by year, settlements and ruins, wars and plagues, and the events as sentences](docs/images/viewer-history-movie.gif)
 
-*The world viewer playing the four centuries of one realm's generated history (the Ghuughzuz Horde, seed 42, generator 0.41.0): territory by year, settlements and ruins as markers, and each event as a sentence. Every name, border and war comes from the seed.*
+*The world viewer playing the four centuries of one realm's generated history (the Ghuughzuz Horde, seed 42, generator 0.42.0): territory by year, settlements and ruins as markers, and each event as a sentence. Every name, border and war comes from the seed.*
 
 ![The 3D terrain preview flying over a generated world](docs/images/v3d-fly-over.gif) ![The 3D terrain preview walking through a forest of the same world](docs/images/v3d-forest-walk.gif)
 
@@ -61,7 +61,7 @@ What exists today:
 - **A 3D terrain preview** on Terrain3D: a world flown over, with scanned ground textures, tree species by place, ground cover, woods corrupted by the history, and markers.
 - **Identical worlds** on Linux and Windows with GCC, Clang and MSVC, checked in CI.
 
-Paul reviewed and approved P5 on 2026-12-01. Now: the factions stage (vassalage, faiths, guilds and knightly orders founded in history), in five sub-stages (overview spec `docs/specs/fa-00-factions-overview.md`). Vassalage, the first, merged on 2026-12-02, and its follow-ups on 2026-12-03: a realm that loses a war or fears a stronger neighbour may submit, pay tribute, be called to its overlord's wars, and rebel. Faiths, the second, merged on 2026-12-04 (generator 0.36.0): a realm may change its religion, a suppressed cult may go into hiding in a town, and a hidden cult found out centuries later flees to a refuge in the wilds. The six guilds, the third, merged on 2026-12-06 (generator 0.37.0): every world founds a company of arms, a war band, a college, a dark college, a thieves' guild and an assassins' guild in its history, each by a recorded figure where one fits, with a mother house on the map and chapters that spread between realms. The guild follow-ups merged on 2026-12-07 (generator 0.38.0): foundings cite what occasioned them, heroes as well as generals found the martial guilds, and a guild driven out of a realm may return centuries later. Knightly orders, the fourth, merged on 2026-12-07 (generator 0.39.0): a realm founds an order after a great war, at a pass, for a god, over a sealed horror, around a relic or for a monster hunt; the order holds a seat on the map, takes masters, and outlives its realm in exile or on watch, or is disbanded. Mountain height (P1-07) merged on 2026-12-08 (generator 0.40.0): mountains are 40% of their former height, by a change of the height unit that leaves every stored layer and the whole history byte-identical. Orders in battle (FA-04a) merged on 2026-12-09 (generator 0.41.0): an order that holds its seat near a battle of its realm's war raises its side's chance to win, and the battle names the order among its causes. Next: the stage close (FA-05), then Paul's review of the factions stage. After the factions stage: P6 Derivation and polish.
+Paul reviewed and approved P5 on 2026-12-01. Now: the factions stage (vassalage, faiths, guilds and knightly orders founded in history), in five sub-stages (overview spec `docs/specs/fa-00-factions-overview.md`). Vassalage, the first, merged on 2026-12-02, and its follow-ups on 2026-12-03: a realm that loses a war or fears a stronger neighbour may submit, pay tribute, be called to its overlord's wars, and rebel. Faiths, the second, merged on 2026-12-04 (generator 0.36.0): a realm may change its religion, a suppressed cult may go into hiding in a town, and a hidden cult found out centuries later flees to a refuge in the wilds. The six guilds, the third, merged on 2026-12-06 (generator 0.37.0): every world founds a company of arms, a war band, a college, a dark college, a thieves' guild and an assassins' guild in its history, each by a recorded figure where one fits, with a mother house on the map and chapters that spread between realms. The guild follow-ups merged on 2026-12-07 (generator 0.38.0): foundings cite what occasioned them, heroes as well as generals found the martial guilds, and a guild driven out of a realm may return centuries later. Knightly orders, the fourth, merged on 2026-12-07 (generator 0.39.0): a realm founds an order after a great war, at a pass, for a god, over a sealed horror, around a relic or for a monster hunt; the order holds a seat on the map, takes masters, and outlives its realm in exile or on watch, or is disbanded. Mountain height (P1-07) merged on 2026-12-08 (generator 0.40.0): mountains are 40% of their former height, by a change of the height unit that leaves every stored layer and the whole history byte-identical. Orders in battle (FA-04a) merged on 2026-12-09 (generator 0.41.0): an order that holds its seat near a battle of its realm's war raises its side's chance to win, and the battle names the order among its causes. The stage close (FA-05) merged on 2026-12-09 (generator 0.42.0): humans and orcs now found orders, a battle names the order that helped win it, betrayals of allies are rarer, and the stage's exit checks are measured. Next: Paul's review of the factions stage, then P6 Derivation and polish.
 
 ## Timeline
 
@@ -76,7 +76,7 @@ The work is the world generator prototype: seven phases, P0 to P6, that deliver 
 | **P4 Viewer v1** | Timeline, territory by year, markers, browser, history movie | Done 2026-11-24, approved by Paul |
 | **P5 History depth** | Monsters, race relations, alliances, figures, depths, gods and cults, artifacts | All stages merged 2026-11-29, artifact follow-ups and the dark deed on 2026-11-30; approved by Paul 2026-12-01 |
 | **3D terrain track** | A world flown over in 3D on Terrain3D | In progress since 2026-11-27; V3D-01 to V3D-12 merged (performance for VR on 2026-11-30; the VR viewer, the prop room and water on 2026-12-07). Next: V3D-13 mountains, now that the generator stage P1-07 (mountains at 40% of their height, generator 0.40.0) is merged. Open: one driver hang at the flat level with headset resolution on a 2048 map. An asset generation test (2026-12-02): 25 of 30 AI-generated props judged usable in the headset ([report](docs/reviews/asset-generation-test.md)). |
-| **Factions** | Vassalage, faiths, the six guilds, knightly orders | Vassalage merged 2026-12-02, its follow-ups 2026-12-03, faiths 2026-12-04, the six guilds 2026-12-06, guild follow-ups and knightly orders 2026-12-07, orders in battle 2026-12-09; next the stage close |
+| **Factions** | Vassalage, faiths, the six guilds, knightly orders | Vassalage merged 2026-12-02, its follow-ups 2026-12-03, faiths 2026-12-04, the six guilds 2026-12-06, guild follow-ups and knightly orders 2026-12-07, orders in battle 2026-12-09, the stage close 2026-12-09; next Paul's review |
 | **P6 Derivation and polish** | Sites, dungeons, quest hooks and spellbooks derived from history; settings on the command line | Not started |
 
 Game milestones: 0 Geography generator (met 2026-11-19); 1 History generator (in progress); 2 Walkable terrain; 3 VR parity; 4 Biomes and wilderness; 5 Settlements; 6 Dungeons; 7 Core play; 8 History in play; 9 Voice dialogue; 10 Spell research (2 to 10 not started). The full milestone text is in the changelog.
@@ -92,9 +92,9 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
 # worldgen report v3
 [meta]
-content_hash = be93286ad5eebdebaa178963166912f8310b872e15d9d4e620d0b9908b62413c
+content_hash = 1899f29a88fc67d9a8d5f717bc9dbd0eb74e9ba8b9b1b0c34ad34a4c56574e9a
 format = the-unmapped-world
-generator_version = 0.41.0
+generator_version = 0.42.0
 history_end_year = 6000
 param.civs_per_race = auto
 param.divine_activity = normal
@@ -109,7 +109,7 @@ stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history
 ...
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-ca3dca9ddfd0d1c676e5665364a9df9281e666c4cd995d1bd73803f252857bc5
+6a79afcd468535d4c6d91bca625da62b91ec7b5e5eec6d202bf3f00097e63f30
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png
@@ -119,7 +119,7 @@ Full report and the rest of the output: [`docs/sample-world.md`](docs/sample-wor
 
 ```
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --history
-# worldgen history v21
+# worldgen history v22
 level = summary
 ...
 [ages]
@@ -127,8 +127,8 @@ a1 The Age of Elves: 0-2093, 2094 years; Elves (ra1) made by Esis (g1, good); 1 
 a2 The Age of Goblins: 2094-3326, 1233 years; Goblins (ra2) made by Slatbeex (g2, evil); 2 civilizations founded: 2 at the awakening, 0 by secession
 [chronicle]
 threshold = 31
-events = 1040
-shown = 249
+events = 1023
+shown = 247
 == a1 The Age of Elves: 0-2093
 -- p1 opening: 0-149, 150 years; trigger e1; 8 events
 ...
@@ -147,7 +147,7 @@ civilizations alive: 11 of 11
 ...
 ```
 
-The summary of this world is 711 lines: the ages, a chronicle of the 249 most notable of its 1,040 events with every war's declaration, deciding battle and ending, a block per civilization with its wars and adversaries, and the present day with its ruins, refuges, open wars and standing claims.
+The summary of this world is 709 lines: the ages, a chronicle of the 247 most notable of its 1,023 events with every war's declaration, deciding battle and ending, a block per civilization with its wars and adversaries, and the present day with its ruins, refuges, open wars and standing claims.
 
 Full excerpt: [`docs/sample-world.md`](docs/sample-world.md).
 
