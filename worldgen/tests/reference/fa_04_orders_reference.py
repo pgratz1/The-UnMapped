@@ -251,7 +251,8 @@ def tuning_named(name):
     t = shipped()
     if name == "shipped":
         return t
-    edits = {"orders-small": SMALL_EDITS, "orders-forced": FORCED_EDITS, "zero": ZERO_EDITS}[name]
+    edits = {"orders-small": SMALL_EDITS, "orders-forced": FORCED_EDITS, "zero": ZERO_EDITS,
+             "orders-late": dict(SMALL_EDITS, late_window=1)}[name]   # FA-05 10: orders-late
     p = os.path.join(DATA_DIR, name + ".toml")
     if os.path.exists(p):
         edits = read_fixture(p)
@@ -785,7 +786,12 @@ class Orders:
             self.run(full=True)
 
     def t6(self):
-        if not self.on or self.w.year != self.E - 1:
+        if not self.on:
+            return
+        if V042 and self.w.year != self.E - 1:   # FA-05 1 (H1): every tick year's T6 runs step 5 only
+            self.fight_041()
+            return
+        if self.w.year != self.E - 1:
             return
         self.run(full=False)
 
@@ -795,7 +801,9 @@ class Orders:
         self.realms_fallen(t6=not full)
         self.seats_lost()
         if full:
-            if V041:
+            if V042:
+                pass                  # FA-05 1 (H1): step 5 runs in T6 only
+            elif V041:
                 self.fight_041()      # FA-04a 2: from conflict's records (1.6)
             else:
                 self.fight(bats)
@@ -805,6 +813,8 @@ class Orders:
             if self.w.year >= self.Y_close:
                 self.record_founding()
         else:
+            if V042:
+                self.fight_041()      # FA-05 1: T6 in E - 1 runs 1, 2, 3, 4, then 5 (then the record founding)
             self.record_founding()
 
     # --- 3.3 the scan
@@ -856,7 +866,18 @@ class Orders:
                 if 1 <= a <= len(w.artifacts.arts) and w.artifacts.cls(w.artifacts.arts[a - 1]) in (3, 4):
                     occ.append(dict(e=e, c=self.one(ev, "civilization"), ch=5, artifact=a))
         self.scanned = last
+        if V042 and self.t.get("late_window", 0):   # FA-05 10 (C1): an entry only from Y_open(c)
+            occ = [en for en in occ if en["c"] and w.events[en["e"] - 1]["year"] >= self.window_c(en["c"])[0]]
         return occ, bats
+
+    def window_c(self, c):
+        """FA-05 10 (C1): (Y_open(c), Y_close(c)); the world's window unless late_window and A > Y_open."""
+        if not (V042 and self.t.get("late_window", 0)) or not c:
+            return self.Y_open, self.Y_close
+        A = self.w.race[self.civ(c)["race"]][10]
+        if A is None or A <= self.Y_open:
+            return self.Y_open, self.Y_close
+        return (A + (self.E - A) * self.t["open_permille"] // 1000, A + (self.E - A) * self.t["close_permille"] // 1000)
 
     # --- rows
     def latest(self, o, e):
@@ -1204,7 +1225,8 @@ class Orders:
         done = set()
         for en in occ:
             c, ch = en["c"], en["ch"]
-            if not (self.Y_open <= Y < self.Y_close):
+            lo, hi = self.window_c(c) if V042 else (self.Y_open, self.Y_close)   # FA-05 10 (C1)
+            if not (lo <= Y < hi):
                 continue
             if not c or not self.live(c) or c in done:
                 continue
@@ -1352,6 +1374,8 @@ class Orders:
                 continue
             if not (R == r or (min(R, r), max(R, r)) in w.border):   # item 4: near
                 continue
+            if V042 and x["ch"] == HUNT and t.get("hunt_seat_only", 0) and R != r:   # FA-05 11 (C2): its seat only
+                continue
             mf = self.master_now(o)
             b = order_strength(t, R == r, bool(mf) and self.w.figures.fig(mf)["status"] == 1)
             if b == 0:
@@ -1377,16 +1401,18 @@ class Orders:
             if not cand:
                 continue
             r = fought_pick(cand)
-            if self.blocked(r["civ"]):
+            if not V042 and self.blocked(r["civ"]):   # FA-05 1: the Q4 budget line is removed (no 137 in Q4)
                 continue
             o, b = r["order"], r["battle"]
             mf = self.master_now(o)
             ps = (("order", FACTION, o), ("civilization", CIV, r["civ"]), ("enemy", CIV, r["enemy"]))
             if mf:
                 ps += (("master", FIGURE, mf),)
-            e = w.append("order_fought", region=w.events[b - 1]["region"], participants=ps,
-                         values=(1 if r["won"] else 0, 1 if r["at_seat"] else 0, telling_pair(o, b),
-                                 1 if r["decisive"] else 0, r["strength"]), causes=(b,))
+            vals = (1 if r["won"] else 0, 1 if r["at_seat"] else 0, telling_pair(o, b), 1 if r["decisive"] else 0,
+                    r["strength"])
+            if V042:   # FA-05 5.1: clause
+                vals += (clause_of(vals[1], vals[2]),)
+            e = w.append("order_fought", region=w.events[b - 1]["region"], participants=ps, values=vals, causes=(b,))
             self.latest(o, e)
             self.fought.add((o, r["war"]))
             self.log.append((w.year, "fought", o, b, r["war"], e))
@@ -1719,6 +1745,8 @@ def reader_problems(w, first=False):
             seen[(o, war)] = e
         if ok and V041:
             ok = o8_ok(w, e, seen_side)
+        if ok and V042:
+            ok = o8_ok_042(w, e)
         del y
         if not ok:
             out.append(ev_at(e) + "order_fought e%d and its battle disagree" % e)
@@ -1780,6 +1808,13 @@ def reader_problems(w, first=False):
             out.append(ev_at(e) + "order_chapter e%d and its row disagree" % e)
             if done():
                 return out
+    if V042:   # FA-05 13: O14 after O7 to O12 and before O13, as the C++; O15 after O14 (reading T-2)
+        out += o14_problems(w, first)
+        if done():
+            return out[:1]
+        out += o15_problems(w, first)
+        if done():
+            return out[:1]
     for o, f in sorted(w.orders.items()):
         st = f[12]
         s_end = w.serves_at_end(o)
@@ -1796,7 +1831,7 @@ def reader_problems(w, first=False):
             out.append(fac_at(o) + "order fa%d status %d does not fit its rows at the end" % (o, st))
             if done():
                 return out
-    if V041:   # FA-04a 11 O14
+    if V041 and not V042:   # FA-04a 11 O14
         out += o14_problems(w, first)
     return out
 
@@ -1824,8 +1859,13 @@ def violations(w, t):
             out.append("2: fa%d has no first seat" % o)
     for e in f136:
         y = w.year(e)
-        if w.val(e, "record") == 0 and not (yo <= y < yc):
-            out.append("3: e%d (record 0) in %d outside [%d, %d)" % (e, y, yo, yc))
+        lo, hi = yo, yc
+        if V042 and t.get("late_window", 0):   # FA-05 10 (C1): the realm's own window (invariant 14 item 9)
+            c = w.one(e, "civilization")
+            rc = w.race.get(w.civ[c][2]) if c in w.civ else None
+            lo, hi = window_of(E, rc[10] if rc else None, t["open_permille"], t["close_permille"], 1)
+        if w.val(e, "record") == 0 and not (lo <= y < hi):
+            out.append("3: e%d (record 0) in %d outside [%d, %d)" % (e, y, lo, hi))
         if w.val(e, "record") == 1 and (len(f136) > 1 and e != f136[0]):
             out.append("3: record founding e%d is not the world's first order" % e)
     if len(f136) > t["world_orders_max"]:
@@ -2010,6 +2050,9 @@ def stats_of_tables(w):
 
 
 def summary_pins(w):
+    if V042:   # FA-05 6 item 3
+        return summary_pins_042([(e, w.key(e), w.val(e, "outcome") if w.key(e) == "order_seat_lost" else None,
+                                  w.one(e, "order")) for e in w.of("order_bereft", "order_founded", "order_seat_lost")])
     if V041:   # FA-04a 3.2
         return summary_pins_041([(e, w.key(e), w.val(e, "outcome") if w.key(e) == "order_seat_lost" else None)
                                  for e in w.of("order_bereft", "order_founded", "order_seat_lost")])
@@ -2114,8 +2157,14 @@ def realm_orders_line(w, c):
     serving, sworn = realm_orders(w, c)
     if not serving and not sworn:
         return None
-    ln = "  orders:" + "".join((" " if i == 0 else ", ") + "fa%d %s (%s)" % (o, w.orders[o][1], CHARGES[w.orders[o][13] - 1])
-                              for i, o in enumerate(serving))
+    cv = w.civ[c]
+    y = w.end if cv[8] is None else cv[8] - 1
+
+    def one(o):
+        x = "fa%d %s (%s" % (o, w.orders[o][1], CHARGES[w.orders[o][13] - 1])
+        m = w.master_at(o, y) if V042 else 0   # FA-05 6 item 7: M(o, Y) at the year the line is read for
+        return x + (", master %s" % _fig(w, m) if m else "") + ")"
+    ln = "  orders:" + "".join((" " if i == 0 else ", ") + one(o) for i, o in enumerate(serving))
     if sworn:   # R-T15: with no order serving, the line is `  orders: sworn to it: ...`; else `; sworn to it:` (R-T26)
         ln += ("; " if serving else " ") + "sworn to it: " + ", ".join("fa%d %s (%s)" % (o, w.orders[o][1], STATE_WORDS[w.orders[o][12]])
                                            for o in sworn)
@@ -2355,7 +2404,10 @@ def run_named(path, tname="shipped", root=None):
     import fa_04_serve as s4
     import fa_02_faiths_reference as f2
     root = root or os.path.join(REPO, "game", "data")
-    if V041:   # FA-04a 14.3: the 0.41.0 chain
+    if V042:   # FA-05 16.3: the 0.42.0 chain
+        import fa_05_serve as s5
+        s5.use_042()
+    elif V041:   # FA-04a 14.3: the 0.41.0 chain
         import fa_04a_serve as s4a
         s4a.use_041()
     else:
@@ -2603,8 +2655,11 @@ def self_test():
     n039 = c.n
     use_041()
     self_test_041(c)
-    print("fa_04_orders_reference self-test: %d checks (%d at 0.39.0, %d at 0.41.0), %d failures" % (
-        c.n, n039, c.n - n039, c.bad))
+    n041 = c.n
+    use_042()
+    self_test_042(c)
+    print("fa_04_orders_reference self-test: %d checks (%d at 0.39.0, %d at 0.41.0, %d at 0.42.0), %d failures" % (
+        c.n, n039, n041 - n039, c.n - n041, c.bad))
     return 1 if c.bad else 0
 
 
@@ -3228,7 +3283,10 @@ def hand_res_041():
 def self_test_041(c):
     """The 0.41.0 checks (after use_041)."""
     t = dict(shipped())
-    c.eq("7.1 shipped fields", [t[f[0]] for f in BATTLE_FIELDS], [80, 70, 50, 200])
+    c.eq("7.1 shipped fields", [t[f[0]] for f in BATTLE_FIELDS], [f[4] for f in BATTLE_FIELDS])
+    # 7.1's starting values (the calibrated shipped values of 10.2 are in BATTLE_FIELDS; FA-05 test writer: the
+    # worked figures below are the spec's at its starting values)
+    t = dict(t, battle_permille=80, seat_battle_permille=70, master_battle_permille=50, side_battle_max=200)
     c.eq("7.1 shipped passes", tuning_messages(t), [])
     c.eq("7.1 bound", tuning_messages(dict(t, battle_permille=501)),
          ["history.orders battle_permille 501 is outside 0 to 500"])
@@ -3302,6 +3360,471 @@ def self_test_041(c):
     c.eq("vectors 041 nonempty", all(vectors_041().values()), True)
 
 
+# ===========================================================================
+# FA-05 "Stage close" (docs/specs/fa-05-stage-close.md r1; generator 0.42.0, schema 20 unchanged, history report v22).
+# Switched on by use_042() (which implies use_041() and fa_03_guilds_reference.use_042()); lead ruling L-C1: C1
+# (late_window) and C2 (hunt_seat_only) are built behind their fields, shipped 1. Readings T-1 ... in
+# docs/reviews/fa-05-tests-notes.md.
+# ===========================================================================
+
+V042 = False
+GOLDEN_042 = os.path.join(REPO, "worldgen", "tests", "golden", "fa-05-close.txt")
+FIELDS_041_ = FIELDS_041
+KINDS_041_ = KINDS_041
+# 10, 11: (field, kind, lo, hi, shipped, code default), appended after side_battle_max (C1 first)
+CLOSE_FIELDS = (("late_window", "int", 0, 1, 1, 0), ("hunt_seat_only", "int", 0, 1, 1, 0))
+_ix = [f[0] for f in FIELDS_041].index("side_battle_max") + 1
+FIELDS_042 = FIELDS_041[:_ix] + CLOSE_FIELDS + FIELDS_041[_ix:]
+del _ix
+# 12: the battle kinds' appended role and value; 137's value `clause` (seq 6)
+BATTLE_IDS_042 = ((22, "battle"), (23, "battle_at_pass"), (71, "allied_battle"), (85, "battle_led"))
+ORDER_ROLE_042 = ("order", FACTION, 0, 12)
+ORDERED_VALUE_042 = ("ordered", 0, 1)
+OPENER_VALUE_042 = ("opener", 0, 16)
+CLAUSE_VALUE_042 = ("clause", 0, 3)
+
+
+def _kinds_042():
+    return tuple((kid, key, ru, su, roles, values + (CLAUSE_VALUE_042,)) if kid == 137 else
+                 (kid, key, ru, su, roles, values) for kid, key, ru, su, roles, values in KINDS_041)
+
+
+KINDS_042 = _kinds_042()
+# 5.1, 5.2: the templates of 137 to 139 at 0.42.0 (normative text)
+TEMPLATES_042 = dict(TEMPLATES_041)
+TEMPLATES_042[137] = ("{order} {won?fought beside|stood in vain with} {civilization} against {enemy}{master:under}"
+                      "{clause?|, beneath the walls of its seat|, in defence of its own hall|, before the gates it was "
+                      "sworn to keep}{decisive?, and its charge turned the day|}.")
+TEMPLATES_042[138] = TEMPLATES_041[138].replace("{outcome?, and was disbanded|", "{outcome?, and disbanded|")
+TEMPLATES_042[139] = TEMPLATES_041[139].replace("|was disbanded at}", "|disbanded at}")
+STRUCTURE_042 = dict(STRUCTURE_041)
+STRUCTURE_042[137] = (("won", 2), ("clause", 4), ("decisive", 2))
+# 2.2: the battle templates of 0.41.0 (game/data/history/report.toml at 0.41.0) and the order clause inserted before
+# the `; ` that opens the casualty clause (in 85 after the Butcher clause)
+BATTLE_TEMPLATES_041 = {
+    22: "{@causes:arms_sold=new-bought arms|With |, }{winner} defeated {loser} in {@region}; {loser_dead?none|one|#} of "
+        "the defeated{winner_dead? fell, and none of the victors| and one of the victors fell| and # of the victors fell}.",
+    23: "{@causes:arms_sold=new-bought arms|With |, }{winner} defeated {loser} at the pass into {@region}; "
+        "{loser_dead?none|one|#} of the defeated{winner_dead? fell, and none of the victors| and one of the victors "
+        "fell| and # of the victors fell}.",
+    71: "{@causes:arms_sold=new-bought arms|With |, }{winner}{winner_ally:with} defeated {loser}{loser_ally:with} "
+        "{pass?in|at the pass into|at the pass into} {@region}; {loser_dead?none|one|#} of the defeated{winner_dead? "
+        "fell, and none of the victors| and one of the victors fell| and # of the victors fell}.",
+    85: "{@causes:arms_sold=new-bought arms|With |, }{winner}{winner_general:under}{winner_ally:with} defeated {loser}"
+        "{loser_general:under}{loser_ally:with} {pass?in|at the pass into|at the pass into} {@region}"
+        "{@causes:bearer_corrupted=gave no quarter| and |}; {loser_dead?none|one|#} of the defeated{winner_dead? fell, "
+        "and none of the victors| and one of the victors fell| and # of the victors fell}.",
+}
+ORDER_CLAUSE_042 = "{ordered?, with |}{order:all}{ordered? at its side|}"
+CASUALTY_OPEN = "; {loser_dead?"
+
+
+def battle_template_042(t):
+    """2.2: the order clause immediately before the casualty clause's `; ` (unchanged when already there)."""
+    if ORDER_CLAUSE_042 in t:
+        return t
+    i = t.index(CASUALTY_OPEN)
+    return t[:i] + ORDER_CLAUSE_042 + t[i:]
+
+
+BATTLE_TEMPLATES_042 = {k: battle_template_042(v) for k, v in BATTLE_TEMPLATES_041.items()}
+OCCASION_LATE_YEARS = 100   # 5.3 (guilds.hpp; report wording, not a rule)
+SUMMARY_FAITH_PINNED = 4    # 6 item 4 (digest.hpp)
+SUMMARY_LINES_MAX_042 = 800   # 6 item 9
+LATE_EDITS = dict(SMALL_EDITS, late_window=1)   # 10: orders-late (orders-small with humans' windows open)
+GOLDEN_CASES_042 = list(GOLDEN_CASES_041)        # 16.3: the same world cases
+
+
+def use_042():
+    """FA-05: the 0.42.0 constants and rules (H1, the battle's orders through conflict, 5.1's clause, C1, C2, the
+    reader order of 13, 6's pins and master); the guild side (5.2, 5.3) through fa_03_guilds_reference.use_042."""
+    global V042, VERSION, HEADER, KINDS, KEY, K, TEMPLATES, STRUCTURE, FIELDS, FIELD_NAMES, INT_FIELDS
+    if V042:
+        return
+    use_041()
+    f3.use_042()
+    V042 = True
+    VERSION, HEADER = "0.42.0", "# worldgen history v22"
+    KINDS = KINDS_042
+    KEY = {k[0]: k[1] for k in KINDS}
+    K = {k[1]: k[0] for k in KINDS}
+    TEMPLATES, STRUCTURE = dict(TEMPLATES_042), dict(STRUCTURE_042)
+    FIELDS = FIELDS_042
+    FIELD_NAMES = tuple(f[0] for f in FIELDS)
+    INT_FIELDS = tuple(f[0] for f in FIELDS if f[1] == "int")
+
+
+def tuning_named_042(name):
+    """tuning_named with orders-late (10)."""
+    if name == "orders-late":
+        import copy
+        t = shipped()
+        p = os.path.join(DATA_DIR, name + ".toml")
+        t.update(copy.deepcopy(read_fixture(p) if os.path.exists(p) else LATE_EDITS))
+        return t
+    return tuning_named(name)
+
+
+# --- pure functions of FA-05 -------------------------------------------------------------------------------------
+
+def clause_of(at_seat, telling):
+    """5.1: 0 when at_seat is 0, else 1 + telling."""
+    return 0 if not at_seat else 1 + telling
+
+
+def opener_of(occasion, occ_year, year):
+    """5.3: 0 when occasion is 0; occasion when the cited occasion is at most OCCASION_LATE_YEARS old, else
+    occasion + 8."""
+    if not occasion:
+        return 0
+    return occasion if occ_year >= year - OCCASION_LATE_YEARS else occasion + 8
+
+
+def window_of(E, A, open_pm, close_pm, late):
+    """10 (C1): (Y_open(c), Y_close(c)) of a realm whose race awoke in A (None: never)."""
+    yo, yc = windows(E, open_pm, close_pm)
+    if late and A is not None and A > yo:
+        return A + (E - A) * open_pm // 1000, A + (E - A) * close_pm // 1000
+    return yo, yc
+
+
+def term_near(charge, hunt_seat_only, R, r, border):
+    """FA-04a 1.2 item 4 with 11 (C2): is an order seated in region r near a battle in region R."""
+    if not (R == r or (min(R, r), max(R, r)) in border):
+        return False
+    return not (charge == HUNT and hunt_seat_only and R != r)
+
+
+def summary_pins_042(events):
+    """6 item 3: P_O over [(id, key, outcome, order)]: every 139, every 136, every 138 with outcome 1, then the first
+    138 of each order, ascending id; each added while |P_O| < 12 (an event already in P_O is not added again)."""
+    out = []
+    evs = sorted(events)
+
+    def add(e):
+        if len(out) < 12 and e not in out:
+            out.append(e)
+    for want in ("order_bereft", "order_founded"):
+        for e, key, _oc, _o in evs:
+            if key == want:
+                add(e)
+    for e, key, oc, _o in evs:
+        if key == "order_seat_lost" and oc == 1:
+            add(e)
+    seen = set()
+    for e, key, _oc, o in evs:
+        if key == "order_seat_lost" and o not in seen:
+            seen.add(o)
+            add(e)
+    return out
+
+
+def faith_pins(events):
+    """6 item 4: P_F over [(id, key)]: every 130 ascending, then every 131 ascending, while |P_F| < 4."""
+    out = []
+    for want in ("faith_changed", "cult_uncovered"):
+        for e, key in sorted(events):
+            if key == want and len(out) < SUMMARY_FAITH_PINNED:
+                out.append(e)
+    return out
+
+
+def tribute_part(n, p):
+    """6 item 5: the bond line's tribute part."""
+    return "; tribute %d %s, %d %s" % (n, "time" if n == 1 else "times", p, "person" if p == 1 else "people")
+
+
+def betrayal_share(w):
+    """3.3: (betrayed, closed) of a world: `alliance` rows with until_event != 0, and those closed by a 67."""
+    closed = [q for q in w.rel if q[4] == "alliance" and q[8] not in (None, 0)]
+    return sum(1 for q in closed if w.key(q[8]) == "alliance_betrayed"), len(closed)
+
+
+# --- reader checks of 13 on rows -----------------------------------------------------------------------------------
+
+def o8_ok_042(w, e):
+    """13 O8 (amended): when the catalogue holds `clause`, the 137's year equals its battle's, and clause is 5.1's."""
+    if w.val(e, "clause") is None:
+        return True
+    b = (w.cause_list(e) or [0])[0]
+    return w.year(e) == w.year(b) and w.val(e, "clause") == clause_of(w.val(e, "at_seat"), w.val(e, "telling"))
+
+
+def battle_orders_want(w, b):
+    """13 O15: the orders whose service events (136, or 139 with outcome 1) are b's causes, ascending."""
+    return sorted({w.one(x, "order") for x in w.cause_list(b) if w.key(x) in ("order_founded", "order_bereft")})
+
+
+def o15_problems(w, first=False):
+    """13 O15: every battle's `order` participants are the orders of its service-event causes, ascending; `ordered`
+    is 1 exactly when there is one (only when the catalogue holds `ordered`)."""
+    out = []
+    for b in sorted(w.of(*BATTLE_KINDS_041)):
+        od = w.val(b, "ordered")
+        if od is None:
+            continue
+        want = battle_orders_want(w, b)
+        if w.role(b, "order") != want or od != (1 if want else 0):
+            out.append(ev_at(b) + "battle e%d names orders that do not match its causes" % b)
+            if first:
+                return out
+    return out
+
+
+def violations_042(w, t):
+    """14 items 1 (on rows: year, a greater id, no 137 in a quiet phase), 2 (O15), 4, 6 (P_O), 8 (budget), 9 (C1),
+    10 (C2) as rows show them."""
+    out = []
+    for e in w.of("order_fought"):
+        b = (w.cause_list(e) or [0])[0]
+        if w.year(e) != w.year(b) or e <= b:
+            out.append("1: 137 e%d and its battle e%d" % (e, b))
+        if w.quiet(e):
+            out.append("1: 137 e%d in a quiet step" % e)
+    out += ["2: " + m for m in o15_problems(w)]
+    for e in w.of("order_fought"):
+        if w.val(e, "clause") is not None and w.val(e, "clause") != clause_of(w.val(e, "at_seat"), w.val(e, "telling")):
+            out.append("4: 137 e%d clause" % e)
+    if len(w.order_events()) > 150:
+        out.append("8: %d order events" % len(w.order_events()))
+    if t.get("late_window", 0):
+        E = w.end
+        for e in w.of("order_founded"):
+            if w.val(e, "record") == 1:
+                continue
+            c = w.one(e, "civilization")
+            rc = w.race.get(w.civ[c][2]) if c in w.civ else None
+            lo, hi = window_of(E, rc[10] if rc else None, t["open_permille"], t["close_permille"], 1)
+            if not (lo <= w.year(e) < hi):
+                out.append("9: 136 e%d of c%d in %d outside [%d, %d)" % (e, c, w.year(e), lo, hi))
+    if t.get("hunt_seat_only", 0):
+        for b in sorted(w.of(*BATTLE_KINDS_041)):
+            for x in w.cause_list(b):
+                if w.key(x) not in ("order_founded", "order_bereft"):
+                    continue
+                o = w.one(x, "order")
+                f = w.orders.get(o)
+                if f is None or f[13] != HUNT:
+                    continue
+                r = w.ev[b][5]
+                ok = any(w.seat_order(sid) == o and s[10] < b and not (s[12] and s[12] < b) and s[3] == r
+                         for sid, s in w.seats.items())
+                if not ok:
+                    out.append("10: battle e%d cites hunt order fa%d away from its seat's region" % (b, o))
+    return out
+
+
+# --- the golden file ---------------------------------------------------------------------------------------------
+
+def vectors_042():
+    """16.3: the formula vectors of golden/fa-05-close.txt."""
+    v = {}
+    v["clause"] = ["%d %d -> %d" % (a, t, clause_of(a, t)) for a in (0, 1) for t in (0, 1, 2)]
+    v["opener"] = ["%d %d %d -> %d" % (o, oy, y, opener_of(o, oy, y)) for o in range(0, 9)
+                   for oy, y in ((4000, 4000), (3901, 4000), (3900, 4000), (3899, 4000), (3801, 4000), (0, 99),
+                                 (0, 100), (0, 101))]
+    v["window_c"] = []
+    for E, A in ((6000, None), (6000, 0), (6000, 1200), (6000, 1201), (6000, 4932), (6000, 5006), (6000, 5543),
+                 (6000, 5637), (2000, 1500), (12000, 11999)):
+        for op, cl in ((200, 800), (50, 900), (0, 1000)):
+            for late in (0, 1):
+                lo, hi = window_of(E, A, op, cl, late)
+                v["window_c"].append("%d %s %d %d %d -> %d %d" % (E, "-" if A is None else A, op, cl, late, lo, hi))
+    v["term_near"] = ["%d %d %d %d -> %d" % (ch, hs, R, r, term_near(ch, hs, R, r, {(1, 2)}))
+                      for ch in (1, 3, HUNT) for hs in (0, 1) for R, r in ((1, 1), (2, 1), (1, 2), (3, 1))]
+    v["pins_042"] = [_j(summary_pins_042(evs)) for evs in (
+        [],
+        [(5, "order_seat_lost", 0, 1), (7, "order_seat_lost", 0, 1), (9, "order_seat_lost", 0, 2)],
+        [(1, "order_founded", None, 1), (2, "order_seat_lost", 1, 1), (3, "order_seat_lost", 0, 1),
+         (4, "order_bereft", None, 2), (6, "order_seat_lost", 0, 2)],
+        [(i, "order_founded", None, i) for i in range(1, 12)] + [(20, "order_seat_lost", 0, 1),
+                                                                  (21, "order_seat_lost", 0, 2)],
+        [(i, "order_bereft", None, i) for i in range(1, 15)])]
+    v["faith_pins"] = [_j(faith_pins(evs)) for evs in (
+        [], [(3, "cult_uncovered"), (2, "faith_changed")],
+        [(i, "faith_changed") for i in (9, 4, 7)] + [(1, "cult_uncovered"), (2, "cult_uncovered")],
+        [(i, "cult_uncovered") for i in range(1, 7)])]
+    v["tribute"] = [tribute_part(n, p) for n in (1, 2, 11) for p in (0, 1, 40)]
+    v["battle_template"] = ["%d %s" % (k, BATTLE_TEMPLATES_042[k]) for k in sorted(BATTLE_TEMPLATES_042)]
+    v["tuning_042"] = ["%s -> %s" % (sorted(edit), " | ".join(tuning_messages(dict(shipped_042(), **edit))))
+                       for edit in ({}, {"late_window": 2}, {"late_window": -1}, {"hunt_seat_only": 2},
+                                    {"late_window": 0, "hunt_seat_only": 0})]
+    return v
+
+
+def shipped_042():
+    import copy
+    return {f[0]: copy.deepcopy(f[4]) for f in FIELDS_042}
+
+
+def world_case_lines_042(name, res):
+    """16.3: the 0.41.0 case lines, then the battles naming orders, the 137 years and the betrayal share."""
+    w = Rows(res)
+    out = world_case_lines_041(name, res)
+    named = [(b, tuple(w.role(b, "order")), w.val(b, "ordered")) for b in w.of(*BATTLE_KINDS_041)
+             if w.val(b, "ordered")]
+    fy = [(e, w.year(e), (w.cause_list(e) or [0])[0], w.year((w.cause_list(e) or [0])[0])) for e in w.of("order_fought")]
+    bt, cl = betrayal_share(w)
+    at = len(out) - len(stats_of_tables(w)) - 1
+    out[at:at] = ["table battle_orders %d %s" % (len(named), table_hash(named)),
+                  "table fought_years %d %s" % (len(fy), table_hash(fy)),
+                  "betrayals %d %d" % (bt, cl)]
+    return out
+
+
+GOLDEN_042_HEADER = """\
+# FA-05 16.3: golden values of the stage close (generator 0.42.0, schema 20, report v22), written by
+# worldgen/tests/reference/fa_04_orders_reference.py golden-042 (the test writer's reference, never from C++ output).
+# Lines: vector <name> <count> <sha256 of the lines, each followed by LF> (5.1's clause, 5.3's opener, 10's windows
+# (C1), 11's nearness (C2), 6's pins P_O and P_F, 6 item 5's tribute part, 2.2's battle templates, the bounds of the
+# two fields; `vectors-042 NAME` prints them); fields <10, 11 with their shipped values>; kind <id> <key> values
+# <...> roles <...> (12); template <id> <sha256> (2.2, 5.1 to 5.3); constant <name> <value>; then the world cases of
+# 16.3 from the whole-world replay at 0.42.0: `case <name> <tuning> <seed> <size>`, the lines of fa-04a-orders.txt,
+# `table battle_orders <n> <sha256>` (battles with `ordered` 1: id, order participants, ordered), `table fought_years
+# <n> <sha256>` (137 id, year, battle id, battle year), `betrayals <betrayed> <closed>` (3.3); `case <name> PENDING`
+# when its world was not given (`golden-042 PATH --inputs DIR [--data ROOT]`; ROOT a 0.42.0 data root, `root-042`
+# while game/data is 0.41.0's). The world cases follow the calibrated allied_strain_permille (17.2): re-record them
+# at integration from the merged game/data.
+"""
+
+
+def golden_text_042(inputs=None, root=None):
+    out = [GOLDEN_042_HEADER.rstrip("\n")]
+    for name, lines in sorted(vectors_042().items()):
+        out.append("vector %s %d %s" % (name, len(lines), vec_hash(lines)))
+    out.append("fields " + " ".join("%s=%d" % (f[0], f[4]) for f in CLOSE_FIELDS))
+    rows = {kid: (key, roles, values) for kid, key, _ru, _su, roles, values in KINDS_042}
+    for kid, key in BATTLE_IDS_042:
+        out.append("kind %d %s values +%s:%d-%d roles +%s:%d-%d" % ((kid, key) + ORDERED_VALUE_042 + (ORDER_ROLE_042[0],)
+                                                                      + ORDER_ROLE_042[2:]))
+    out.append("kind 132 guild_founded values +%s:%d-%d roles +" % OPENER_VALUE_042)
+    k137 = rows[137]
+    out.append("kind 137 %s values %s roles %s" % (k137[0], ",".join("%s:%d-%d" % v for v in k137[2]),
+                                                   ",".join(r[0] for r in k137[1])))
+    tpl = dict(BATTLE_TEMPLATES_042)
+    tpl.update({k: TEMPLATES_042[k] for k in (137, 138, 139)})
+    tpl.update({k: f3.TEMPLATES_042[k] for k in (132, 133, 135)})
+    for k in sorted(tpl):
+        out.append("template %d %s" % (k, hashlib.sha256(tpl[k].encode()).hexdigest()))
+    out += ["constant OCCASION_LATE_YEARS %d" % OCCASION_LATE_YEARS, "constant SUMMARY_FAITH_PINNED %d" %
+            SUMMARY_FAITH_PINNED, "constant SUMMARY_ORDER_PINNED 12", "constant header # worldgen history v22"]
+    for name, tname, seed, size in GOLDEN_CASES_042:
+        db = os.path.join(inputs, name + ".db") if inputs else None
+        if db is None or not os.path.exists(db):
+            out.append("case %s PENDING" % name)
+            continue
+        res = run_named(db, tname, root)
+        res["race"] = rows_of_db(db).get("race", [])
+        out.append("case %s %s %d %d" % (name, tname, seed, size))
+        out += world_case_lines_042(name, res)
+    return "\n".join(out) + "\n"
+
+
+def write_root_042(src, dst):
+    """A copy of `src` at `dst` with 0.42.0's data: the two fields of 10 and 11 (shipped 1, after side_battle_max),
+    the report rows of 22, 23, 71, 85 (2.2), 132, 133, 135 (5.2, 5.3) and 137 to 139 (5.1, 5.2). allied_strain_permille
+    keeps the source's value (3: calibrated by validation, 17.2). Unchanged where already 0.42.0."""
+    write_root_041(src, dst)
+    op = os.path.join(dst, "history", "orders.toml")
+    with open(op, encoding="utf-8") as f:
+        text = f.read()
+    if "late_window" not in text:
+        m = re.search(r"^side_battle_max = .*$", text, re.M)
+        text = text[:m.end()] + "".join("\n%s = %d" % (f[0], f[4]) for f in CLOSE_FIELDS) + text[m.end():]
+        with open(op, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+    tpl = {"battle": BATTLE_TEMPLATES_042[22], "battle_at_pass": BATTLE_TEMPLATES_042[23],
+           "allied_battle": BATTLE_TEMPLATES_042[71], "battle_led": BATTLE_TEMPLATES_042[85]}
+    tpl.update({KEY[k]: TEMPLATES_042[k] for k in (137, 138, 139)})
+    tpl.update({f3.KEY_042[k]: f3.TEMPLATES_042[k] for k in (132, 133, 135)})
+    rp = os.path.join(dst, "history", "report.toml")
+    with open(rp, encoding="utf-8") as f:
+        lines = f.read().split("\n")
+    out = []
+    for ln in lines:
+        m = re.match(r'^  \{ kind = "([a-z_]+)", salience = (\d+), template = ', ln)
+        if m and m.group(1) in tpl:
+            ln = '  { kind = "%s", salience = %s, template = %s },' % (m.group(1), m.group(2), _tv(tpl[m.group(1)]))
+        out.append(ln)
+    with open(rp, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(out))
+    return dst
+
+
+def hand_res_042():
+    """hand_res_041 at 0.42.0: battle e2 names no order (ordered 0), battle e4 names fa1 (its cause e3; ordered 1),
+    the 137 e5 in its battle's year with clause 1 + telling 2 = 3."""
+    res = hand_res_041()
+    res["event_kind_role"].append((22, 3, "order", FACTION, 0, 12))
+    res["event_kind_value"].append((22, 1, "ordered"))
+    res["event_participant"].append((4, 3, 3, FACTION, 1))
+    res["event_value"] += [(2, 1, 0), (4, 1, 1)]
+    cseq = [i + 1 for i, v in enumerate(next(k for k in KINDS if k[0] == 137)[5]) if v[0] == "clause"][0]
+    res["event_value"].append((5, cseq, 3))
+    return res
+
+
+def self_test_042(c):
+    """The 0.42.0 checks (after use_042)."""
+    import copy
+    t = dict(shipped())
+    c.eq("10, 11 shipped fields", [t["late_window"], t["hunt_seat_only"]], [1, 1])
+    c.eq("10, 11 after side_battle_max", FIELD_NAMES[FIELD_NAMES.index("side_battle_max") + 1:][:2],
+         ("late_window", "hunt_seat_only"))
+    c.eq("10 bound", tuning_messages(dict(t, late_window=2)), ["history.orders late_window 2 is outside 0 to 1"])
+    c.eq("5.1 clause", [clause_of(a, x) for a in (0, 1) for x in (0, 1, 2)], [0, 0, 0, 1, 2, 3])
+    c.eq("5.3 opener", [opener_of(0, 1, 2), opener_of(3, 3900, 4000), opener_of(3, 3899, 4000), opener_of(8, 0, 5000)],
+         [0, 3, 11, 16])
+    c.eq("10 humans", window_of(6000, 4932, 200, 800, 1), (4932 + 1068 * 200 // 1000, 4932 + 1068 * 800 // 1000))
+    c.eq("10 an early race keeps the world's window", window_of(6000, 1200, 200, 800, 1), (1200, 4800))
+    c.eq("10 late 0", window_of(6000, 4932, 200, 800, 0), (1200, 4800))
+    c.eq("11 hunt in a neighbour region", (term_near(HUNT, 1, 2, 1, {(1, 2)}), term_near(HUNT, 0, 2, 1, {(1, 2)}),
+                                           term_near(1, 1, 2, 1, {(1, 2)}), term_near(HUNT, 1, 1, 1, set())),
+         (False, True, True, True))
+    c.eq("6 item 3 pins: the first 138 of each order",
+         summary_pins_042([(3, "order_seat_lost", 0, 1), (5, "order_seat_lost", 0, 1), (6, "order_seat_lost", 0, 2),
+                           (1, "order_founded", None, 1)]), [1, 3, 6])
+    c.eq("6 item 4 pins", faith_pins([(9, "cult_uncovered"), (2, "faith_changed"), (1, "cult_uncovered")]), [2, 1, 9])
+    c.eq("6 item 5", (tribute_part(1, 1), tribute_part(2, 40)), ("; tribute 1 time, 1 person", "; tribute 2 times, 40 people"))
+    c.eq("2.2 battle 22", BATTLE_TEMPLATES_042[22].count(ORDER_CLAUSE_042 + "; {loser_dead?"), 1)
+    c.eq("2.2 battle 85 after the Butcher clause",
+         ("gave no quarter| and |}" + ORDER_CLAUSE_042) in BATTLE_TEMPLATES_042[85], True)
+    c.eq("5.2 138, 139", ("and was disbanded" in TEMPLATES_042[138], "|disbanded at}" in TEMPLATES_042[139]), (False, True))
+    res = hand_res_042()
+    w = Rows(res)
+    c.eq("042 hand world passes O1 to O15", reader_problems(w), [])
+    c.eq("042 hand world invariants", violations_042(w, t), [])
+    iv = lambda r, e, k: next(i for i, q in enumerate(r["event_value"]) if q[0] == e and q[1] == w.val_seq[w.ev[e][3]][k])  # noqa: E731
+    c.eq("O8 clause", reader_problems(Rows(corrupt(res, "event_value", iv(res, 5, "clause"), 2, 2)), True),
+         ["corrupt table 'event': row 5: order_fought e5 and its battle disagree"])
+    r2 = copy.deepcopy(res)
+    r2["event"][4] = (5, 1311, 1311) + tuple(r2["event"][4][3:])
+    c.eq("O8 a year after the battle", reader_problems(Rows(r2), True),
+         ["corrupt table 'event': row 5: order_fought e5 and its battle disagree"])
+    c.eq("O15 ordered without an order", reader_problems(Rows(corrupt(res, "event_value", iv(res, 2, "ordered"), 2, 1)),
+                                                         True),
+         ["corrupt table 'event': row 2: battle e2 names orders that do not match its causes"])
+    r3 = copy.deepcopy(res)
+    r3["event_participant"] = [p for p in r3["event_participant"] if not (p[0] == 4 and p[2] == 3)]
+    c.eq("O15 a cited order not named", reader_problems(Rows(r3), True),
+         ["corrupt table 'event': row 4: battle e4 names orders that do not match its causes"])
+    r4 = copy.deepcopy(res)
+    r4["event_cause"].append((2, 3))
+    c.eq("13 O14 before O15", reader_problems(Rows(r4), True),
+         ["corrupt table 'event': row 2: battle e2 cites order fa1 that did not fight beside its winner"])
+    r5 = copy.deepcopy(res)
+    r5["faction"] = [tuple(f[:12]) + (4,) + tuple(f[13:]) for f in r5["faction"]]   # status in exile with no host
+    r5["event_cause"].append((2, 3))
+    ms = reader_problems(Rows(r5))
+    c.eq("13 O14, O15, then O13", [m.split(": ", 2)[-1][:20] for m in ms[1:]],
+         ["battle e2 cites orde", "battle e2 names orde", "order fa1 status 4 d"])
+    c.eq("3.3 betrayal share", betrayal_share(Rows(dict(res, relation=res["relation"] + [
+        (CIV, 1, CIV, 2, "alliance", 100, 200, 1, 2), (CIV, 1, CIV, 2, "alliance", 300, None, 4, 0)]))), (0, 1))
+    c.eq("vectors 042 nonempty", all(vectors_042().values()), True)
+    c.eq("fa_03 0.42.0 templates", (f3.TEMPLATES_042[133].count("came by word to"), f3.TEMPLATES_042[135].count("|fled}")),
+         (1, 1))
+
+
 # ---------------------------------------------------------------------------
 # Commands
 # ---------------------------------------------------------------------------
@@ -3318,7 +3841,8 @@ def _paths(argv):
 def cmd_fixtures(_argv):
     os.makedirs(DATA_DIR, exist_ok=True)
     bad = 0
-    for name, edits in (("orders-small", SMALL_EDITS), ("orders-forced", FORCED_EDITS), ("zero", ZERO_EDITS)):
+    for name, edits in (("orders-small", SMALL_EDITS), ("orders-forced", FORCED_EDITS), ("zero", ZERO_EDITS)) + \
+            ((("orders-late", dict(SMALL_EDITS, late_window=1)),) if V042 else ()):
         p = os.path.join(DATA_DIR, name + ".toml")
         with open(p, "w", encoding="ascii", newline="\n") as f:
             f.write(toml_text(name, edits))
@@ -3340,7 +3864,8 @@ def _check(paths, tname, root, replay):
     for path in paths:
         fr = rows_of_db(path)
         w = Rows(fr)
-        probs = reader_problems(w) + violations(w, t) + (violations_041(w, t) if V041 else [])
+        probs = reader_problems(w) + violations(w, t) + (violations_041(w, t) if V041 else []) + \
+            (violations_042(w, t) if V042 else [])
         drawn = {}
         if replay:
             dp, drawn = draw_problems(w, t)
@@ -3376,7 +3901,8 @@ def cmd_selfcheck(argv):
         res["_end"] = fr["_end"]
         res["region_border"] = fr.get("region_border", [])   # FA-04a O14's neighbours (geography, not replayed)
         w = Rows(res)
-        probs = reader_problems(w) + violations(w, t) + (violations_041(w, t) if V041 else [])
+        probs = reader_problems(w) + violations(w, t) + (violations_041(w, t) if V041 else []) + \
+            (violations_042(w, t) if V042 else [])
         dp, drawn = draw_problems(w, t)
         probs += dp
         n136 = len(w.of("order_founded"))
@@ -3497,11 +4023,15 @@ def main(argv):
         print(__doc__)
         return 2
     cmd, rest = argv[0], argv[1:]
-    if _opt(rest, "--version") == "0.41.0" or cmd in ("golden-041", "vectors-041", "root-041"):
+    if _opt(rest, "--version") == "0.42.0" or cmd in ("golden-042", "vectors-042", "root-042"):
+        use_042()
+    elif _opt(rest, "--version") == "0.41.0" or cmd in ("golden-041", "vectors-041", "root-041"):
         use_041()
-    elif cmd == "check-world" and _paths(rest) and _opt(rest, "--version") is None:
+    elif cmd in ("check-world", "selfcheck") and _paths(rest) and _opt(rest, "--version") is None:
         gv = rows_of_db(_paths(rest)[0])["meta"].get("generator_version", "")
-        if tuple(int(x) for x in gv.split(".")) >= (0, 41, 0):
+        if tuple(int(x) for x in gv.split(".")) >= (0, 42, 0):
+            use_042()
+        elif tuple(int(x) for x in gv.split(".")) >= (0, 41, 0):
             use_041()
     if cmd == "self-test":
         return self_test()
@@ -3527,6 +4057,23 @@ def main(argv):
             with open(path, "w", encoding="utf-8", newline="\n") as f:
                 f.write(text)
             print("wrote %s" % path)
+        return 0
+    if cmd == "golden-042":
+        path = rest[0] if rest and not rest[0].startswith("--") else GOLDEN_042
+        text = golden_text_042(_opt(rest, "--inputs"), _opt(rest, "--data"))
+        if path == "-":
+            sys.stdout.write(text)
+        else:
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(text)
+            print("wrote %s" % path)
+        return 0
+    if cmd == "vectors-042":
+        for ln in vectors_042()[rest[0]]:
+            print(ln)
+        return 0
+    if cmd == "root-042":
+        print(write_root_042(rest[0], rest[1]))
         return 0
     if cmd == "vectors-041":
         for ln in vectors_041()[rest[0]]:
