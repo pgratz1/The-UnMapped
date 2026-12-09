@@ -530,45 +530,24 @@ private:
         }
     }
 
+    // FA-05 7 item 12: one function for both readers (relation_rows_problem).
     void relations() const {
-        // FA-04 13.1: an order's sworn row may name an artifact (type 10).
-        static constexpr std::array<std::string_view, 10> PREFIX = {"ra", "g", "c", "s", "rg", "f", "fa", "m", "si", "ar"};
-        for (const db::RelationRow& r : t_.relations) {
-            const std::string at = "row (" + num(r.a_type) + ", " + num(r.a_id) + ", " + num(r.b_type) + ", " +
-                                   num(r.b_id) + ", " + inspect::escape_history_text(r.kind) + ", " + num(r.since) +
-                                   "): ";
-            const auto fail = [&at](const std::string& why) { corrupt(db::RELATION_TABLE, at + why); };
-            if (r.a_type < 1 || r.a_type > 9) {
-                fail("a_type " + num(r.a_type));
+        const auto ids = [](const auto& rows, auto key) {
+            std::vector<std::int64_t> out;
+            out.reserve(rows.size());
+            for (const auto& r : rows) {
+                out.push_back(key(r));
             }
-            if (r.b_type < 1 || r.b_type > 10) {
-                fail("b_type " + num(r.b_type));
-            }
-            if (!exists(r.a_type, r.a_id)) {
-                fail("a " + std::string(PREFIX[static_cast<std::size_t>(r.a_type - 1)]) + num(r.a_id) +
-                     " does not exist");
-            }
-            if (!exists(r.b_type, r.b_id)) {
-                fail("b " + std::string(PREFIX[static_cast<std::size_t>(r.b_type - 1)]) + num(r.b_id) +
-                     " does not exist");
-            }
-            if (r.since < 0 || r.since > e_ - 1) {
-                fail("since " + num(r.since) + range(0));
-            }
-            if (r.until.has_value() != (r.until_event != 0)) {
-                fail("until and until_event disagree");
-            }
-            // P3-04 6.7 r9 (P3-07 r6): a relation opened and closed within
-            // one year has until = since, so the range starts at since.
-            if (r.until && (*r.until < r.since || *r.until > e_ - 1)) {
-                fail("until " + num(*r.until) + range(r.since));
-            }
-            if (!is_event(r.since_event)) {
-                fail("since_event " + num(r.since_event) + " is not an event");
-            }
-            if (r.until_event != 0 && !is_event(r.until_event)) {
-                fail("until_event " + num(r.until_event) + " is not an event");
-            }
+            return out;
+        };
+        const std::vector<std::int64_t> races = ids(t_.races, [](const db::RaceRow& r) { return r.id; });
+        const std::vector<std::int64_t> gods = ids(t_.gods, [](const db::GodRow& r) { return r.id; });
+        const std::vector<std::int64_t> civs = ids(t_.civilizations, [](const db::CivilizationRow& r) { return r.id; });
+        const std::vector<std::int64_t> towns = ids(t_.settlements, [](const db::SettlementRow& r) { return r.id; });
+        const std::vector<std::int64_t> regions = ids(t_.regions, [](const RegionInfo& r) { return r.id; });
+        if (std::optional<std::string> why = relation_rows_problem(
+                t_.relations, RelationIds{races, gods, civs, towns, regions}, t_.event_rows, e_)) {
+            throw Corrupt{*why};
         }
     }
 
@@ -1129,6 +1108,68 @@ std::string_view settlement_status_word(std::int64_t status) noexcept {
         case 4: return "faded";
         default: return {};
     }
+}
+
+
+// --- FA-05 7 item 12: the generic relation checks of both readers ----------
+
+std::optional<std::string> relation_rows_problem(std::span<const db::RelationRow> rows, const RelationIds& ids,
+                                                 std::int64_t event_count, std::int64_t end_year) {
+    // FA-04 13.1: an order's sworn row may name an artifact (type 10).
+    static constexpr std::array<std::string_view, 10> PREFIX = {"ra", "g", "c", "s", "rg", "f", "fa", "m", "si", "ar"};
+    const auto has = [](std::span<const std::int64_t> list, std::int64_t id) {
+        const auto it = std::lower_bound(list.begin(), list.end(), id);
+        return it != list.end() && *it == id;
+    };
+    const auto exists = [&](std::int64_t type, std::int64_t id) {
+        switch (type) {
+            case 1: return has(ids.races, id);
+            case 2: return has(ids.gods, id);
+            case 3: return has(ids.civilizations, id);
+            case 4: return has(ids.settlements, id);
+            case 5: return has(ids.regions, id);
+            default: return true;  // types 6 to 10: nothing to look up
+        }
+    };
+    const auto is_event = [event_count](std::int64_t id) { return id >= 1 && id <= event_count; };
+    const auto range = [end_year](std::int64_t lo) { return " outside " + num(lo) + " to " + num(end_year - 1); };
+    for (const db::RelationRow& r : rows) {
+        const std::string at = "corrupt table '" + std::string(db::RELATION_TABLE) + "': row (" + num(r.a_type) +
+                               ", " + num(r.a_id) + ", " + num(r.b_type) + ", " + num(r.b_id) + ", " +
+                               inspect::escape_history_text(r.kind) + ", " + num(r.since) + "): ";
+        if (r.a_type < 1 || r.a_type > 9) {
+            return at + "a_type " + num(r.a_type);
+        }
+        if (r.b_type < 1 || r.b_type > 10) {
+            return at + "b_type " + num(r.b_type);
+        }
+        if (!exists(r.a_type, r.a_id)) {
+            return at + "a " + std::string(PREFIX[static_cast<std::size_t>(r.a_type - 1)]) + num(r.a_id) +
+                   " does not exist";
+        }
+        if (!exists(r.b_type, r.b_id)) {
+            return at + "b " + std::string(PREFIX[static_cast<std::size_t>(r.b_type - 1)]) + num(r.b_id) +
+                   " does not exist";
+        }
+        if (r.since < 0 || r.since > end_year - 1) {
+            return at + "since " + num(r.since) + range(0);
+        }
+        if (r.until.has_value() != (r.until_event != 0)) {
+            return at + "until and until_event disagree";
+        }
+        // P3-04 6.7 r9 (P3-07 r6): a relation opened and closed within
+        // one year has until = since, so the range starts at since.
+        if (r.until && (*r.until < r.since || *r.until > end_year - 1)) {
+            return at + "until " + num(*r.until) + range(r.since);
+        }
+        if (!is_event(r.since_event)) {
+            return at + "since_event " + num(r.since_event) + " is not an event";
+        }
+        if (r.until_event != 0 && !is_event(r.until_event)) {
+            return at + "until_event " + num(r.until_event) + " is not an event";
+        }
+    }
+    return std::nullopt;
 }
 
 }  // namespace worldgen::history

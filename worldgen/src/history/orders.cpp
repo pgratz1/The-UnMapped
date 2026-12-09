@@ -357,16 +357,21 @@ OrdersSubsystem::Place OrdersSubsystem::town_place(const StepContext& ctx, std::
 
 // FA-04a 3.4: a town of civ is exposed when its region or a neighbour of it is owned by a civilization e such
 // that an open war of wars() has civ and e as its two principals. No conflict set: never exposed.
-bool OrdersSubsystem::exposed(const StepContext& ctx, std::int64_t settlement, std::int64_t civ) const {
-    if (conflict_ == nullptr) {
-        return false;
-    }
+// FA-05 7 item 11 (FA-04a audit A4): the foe set is computed once per new_seat_place by foes_of.
+std::set<std::int64_t> OrdersSubsystem::foes_of(std::int64_t civ) const {
     std::set<std::int64_t> foes;
+    if (conflict_ == nullptr) {
+        return foes;
+    }
     for (const ConflictWar& w : conflict_->wars()) {
         if (w.open && (w.attacker == civ || w.defender == civ)) {
             foes.insert(w.attacker == civ ? w.defender : w.attacker);
         }
     }
+    return foes;
+}
+
+bool OrdersSubsystem::exposed(const StepContext& ctx, std::int64_t settlement, const std::set<std::int64_t>& foes) const {
     if (foes.empty()) {
         return false;
     }
@@ -394,8 +399,9 @@ std::optional<OrdersSubsystem::Place> OrdersSubsystem::new_seat_place(const Step
                                                                       std::int64_t civ) const {
     const std::int64_t cap = cap_of(ctx, civ);
     const bool cap_free = cap != 0 && free_town(ctx, cap, civ);
+    const std::set<std::int64_t> foes = foes_of(civ);
     std::int64_t u = 0;
-    if (cap_free && !exposed(ctx, cap, civ)) {
+    if (cap_free && !exposed(ctx, cap, foes)) {
         u = cap;
     }
     if (u == 0) {
@@ -404,7 +410,7 @@ std::optional<OrdersSubsystem::Place> OrdersSubsystem::new_seat_place(const Step
         std::int64_t best_pop = -1;
         for (std::int64_t id = 1; id <= ns; ++id) {
             const Settlement& s = state.settlement(id);
-            if (free_town(ctx, id, civ) && s.population > best_pop && !exposed(ctx, id, civ)) {
+            if (free_town(ctx, id, civ) && s.population > best_pop && !exposed(ctx, id, foes)) {
                 u = id;
                 best_pop = s.population;
             }
@@ -1250,12 +1256,12 @@ void OrdersSubsystem::fought(StepContext& ctx) {
     if (conflict_ == nullptr) {
         return;
     }
-    std::vector<OrderPart> parts;
-    for (const OrderPart& r : conflict_->order_parts()) {  // a copy of the unread tail before the writes
-        if (r.battle > parts_seen_) {
-            parts.push_back(r);
-        }
-    }
+    // A copy of the unread tail before the writes. FA-05 7 item 9 (FA-04a audit A2): records are appended in
+    // ascending battle id, so the tail starts at the first record past parts_seen_.
+    const std::vector<OrderPart>& all = conflict_->order_parts();
+    const auto tail = std::upper_bound(all.begin(), all.end(), parts_seen_,
+                                       [](std::int64_t seen, const OrderPart& r) { return seen < r.battle; });
+    const std::vector<OrderPart> parts(tail, all.end());
     std::size_t i = 0;
     while (i < parts.size()) {
         std::size_t j = i;
@@ -1357,10 +1363,7 @@ void OrdersSubsystem::masters(StepContext& ctx) {
         }
         // FA-04a 3.7: the vacancy by the cause's kind; the former master (set by every founding).
         const std::string_view ck = ctx.event_kind(cause);
-        const std::int64_t vacancy = ck == "figure_died"     ? 0
-                                     : ck == "exiled"        ? 2
-                                     : ck == "order_founded" ? 3
-                                                             : 1;
+        const std::int64_t vacancy = vacancy_of(ck);
         EventSpec e = point_event(ctx, "order_master", 0, 0);
         e.participants = {order_role(o), Participant{"figure", EntityType::figure, f}, civ_role("civilization", s)};
         if (old != 0) {

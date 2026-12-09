@@ -18,7 +18,9 @@
 #include <vector>
 
 #include "worldgen/db/schema.hpp"
+#include "worldgen/core/error.hpp"
 #include "worldgen/history/event_catalogue.hpp"
+#include "worldgen/history/orders.hpp"
 
 namespace worldgen::history {
 
@@ -55,6 +57,13 @@ public:
         spans(t.participants, parts_);
         spans(t.values, vals_);
         spans(t.causes, causes_);
+        // FA-05 7 item 7: row() indexes by id - 1; the readers keep this
+        // unreachable.
+        for (std::size_t i = 0; i < t.events.size(); ++i) {
+            if (t.events[i].id != static_cast<std::int64_t>(i) + 1) {
+                throw FatalError("history: digest: event ids are not dense");
+            }
+        }
     }
 
     [[nodiscard]] const db::EventRow* row(std::int64_t e) const noexcept {
@@ -533,7 +542,7 @@ std::optional<std::string> order_tables_problem(const OrderTables& t) {
                 const auto prev = master_of.find(o);
                 const std::vector<std::int64_t> cs = log.causes(e.id);
                 const std::string_view ck = cs.size() == 1 ? log.key(cs.front()) : std::string_view();
-                const std::int64_t want = ck == "figure_died" ? 0 : ck == "exiled" ? 2 : ck == "order_founded" ? 3 : 1;
+                const std::int64_t want = vacancy_of(ck);
                 ok = prev != master_of.end() && log.role(e.id, "former") == prev->second && !ck.empty() &&
                      vacancy == want;
             }

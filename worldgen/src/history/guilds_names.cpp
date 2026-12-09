@@ -154,7 +154,7 @@ GuildsSubsystem::NameResult GuildsSubsystem::guild_name(const StepContext& ctx, 
     }
     NameRegistry& registry = peoples_.mutable_name_registry();
     const std::string place_name = ctx.state().settlement(place).name;
-    const std::string founder_name(figures_ != nullptr ? figures_->figure_name(founder) : std::string_view());
+    const std::string founder_name(figures_ != nullptr ? figures_->figure_name(founder) : std::string());
     const auto acceptable = [&](const RenamedName& n) {
         return !registry.contains(n.name) && !name_filtered_at_joins(peoples_.name_filter(), n.name, n.joins) &&
                !repeats_word(n.name);

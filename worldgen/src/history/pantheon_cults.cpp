@@ -430,9 +430,8 @@ void PantheonSubsystem::faiths(StepContext& ctx) {
             continue;
         }
         const std::int64_t tau = temper_of(c);
-        const auto temper_factor = [tau](const std::array<std::int64_t, 5>& t) {
-            return tau >= 0 && tau < 5 ? t[static_cast<std::size_t>(tau)] : 1000;
-        };
+        // FA-05 7 item 1: P5-08's fallback, 1000 (no lean).
+        const auto temper_factor = [tau](const std::array<std::int64_t, 5>& t) { return temper_or(tau, t, 1000); };
         const auto faith = faith_of_.find(c);
         // Faith (engineer's reading: the realm needs a standing capital, the
         // event's settlement).

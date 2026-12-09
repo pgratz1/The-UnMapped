@@ -27,6 +27,7 @@
 #include <set>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -95,6 +96,12 @@ struct OrderCultureForms {
 // tuning is absent.
 [[nodiscard]] OrdersTuning orders_tuning_from(const data::ContentSet& content);
 [[nodiscard]] std::vector<OrderCultureForms> order_culture_forms_from(const data::ContentSet& content);
+// FA-04a 3.7 (FA-05 7 item 8, FA-04a audit A1): the 140's `vacancy` from the
+// kind key of its cause: 0 a death, 2 an exile, 3 the founding, 1 anything
+// else. Used by the subsystem and by reader check O11.
+[[nodiscard]] constexpr std::int64_t vacancy_of(std::string_view cause_kind) noexcept {
+    return cause_kind == "figure_died" ? 0 : cause_kind == "exiled" ? 2 : cause_kind == "order_founded" ? 3 : 1;
+}
 
 // Counts for the calibration sweep: not stored in the world.
 struct OrdersStats {
@@ -187,7 +194,9 @@ private:
     [[nodiscard]] std::int64_t serving_count(std::int64_t civ) const;
     [[nodiscard]] Place town_place(const StepContext& context, std::int64_t settlement) const;
     [[nodiscard]] std::optional<Place> new_seat_place(const StepContext& context, std::int64_t civ) const;  // 5.2
-    [[nodiscard]] bool exposed(const StepContext& context, std::int64_t settlement, std::int64_t civ) const;  // FA-04a 3.4
+    [[nodiscard]] std::set<std::int64_t> foes_of(std::int64_t civ) const;  // FA-04a 3.4 (FA-05 7 item 11)
+    [[nodiscard]] bool exposed(const StepContext& context, std::int64_t settlement,
+                               const std::set<std::int64_t>& foes) const;  // FA-04a 3.4
     [[nodiscard]] bool near_region(const StepContext& context, std::int64_t battle_region, std::int64_t seat_region) const;
     void touch(std::int64_t order, std::int64_t event);
 

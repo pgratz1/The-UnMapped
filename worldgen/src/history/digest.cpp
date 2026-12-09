@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "worldgen/core/checked.hpp"
+#include "worldgen/core/error.hpp"
 #include "worldgen/core/wide.hpp"
 #include "worldgen/db/schema.hpp"
 
@@ -763,7 +764,16 @@ constexpr std::size_t NONE = static_cast<std::size_t>(-1);
 class Digester {
 public:
     Digester(const HistoryView& view, const HistoryTables& t)
-        : view_(view), t_(t), e_(t.end_year), events_(view.events()), kinds_(view.catalogue()) {}
+        : view_(view), t_(t), e_(t.end_year), events_(view.events()), kinds_(view.catalogue()) {
+        // FA-05 7 item 7 (FA-03a audit A4, FA-04 audit A2): every lookup of
+        // this class indexes events by id - 1; the readers keep this
+        // unreachable.
+        for (std::size_t i = 0; i < events_.size(); ++i) {
+            if (events_[i].row.id != static_cast<Id>(i) + 1) {
+                throw FatalError("history: digest: event ids are not dense");
+            }
+        }
+    }
 
     HistoryDigest run() {
         index();

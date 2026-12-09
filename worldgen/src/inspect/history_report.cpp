@@ -1990,7 +1990,15 @@ class Report {
 public:
     Report(const HistoryView& view, const history::HistoryTables& t, const history::HistoryDigest& d,
            HistoryLevel level, bool with_chronicle = true)
-        : v_(view), t_(t), d_(d), level_(level), with_chronicle_(with_chronicle) {}
+        : v_(view), t_(t), d_(d), level_(level), with_chronicle_(with_chronicle) {
+        // FA-05 7 item 7: event(id) indexes by id - 1; the readers keep this
+        // unreachable.
+        for (std::size_t i = 0; i < v_.events().size(); ++i) {
+            if (v_.events()[i].row.id != static_cast<Id>(i) + 1) {
+                throw FatalError("history: digest: event ids are not dense");
+            }
+        }
+    }
 
     std::string build() {
         line(std::string(HISTORY_REPORT_HEADER_V21));  // FA-04a 8 item 1

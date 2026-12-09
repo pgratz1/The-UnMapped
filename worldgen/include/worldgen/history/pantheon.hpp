@@ -90,8 +90,9 @@ public:
         return true;
     }
     // FA-02 2.2: the followings with an open hidden_in row at `settlement`,
-    // ascending. Default empty.
-    [[nodiscard]] virtual std::span<const std::int64_t> hidden_in(std::int64_t settlement) const {
+    // ascending. Default empty. By value (FA-05 7 item 2, FA-02 audit A2): a
+    // copy that stays valid when the hidden rows change.
+    [[nodiscard]] virtual std::vector<std::int64_t> hidden_in(std::int64_t settlement) const {
         (void)settlement;
         return {};
     }
@@ -137,6 +138,16 @@ struct PantheonGodDef {
 
 // Definition history.pantheon (4.2), field for field. The defaults are the
 // code defaults: inert (no act, no cult, no flare).
+// FA-05 7 item 1 (FA-02 audit A1): the temper factor of a realm's ruler.
+// tau is FiguresSubsystem::temper (0 to 4, or -1 for a realm with no ruler);
+// a temper outside 0 to 4 takes `fallback`. P5-08's adoption and suppression
+// paths pass 1000 (no lean), FA-02 5.2 and 7.2 pass the `steady` entry t[0].
+// The two fallbacks are as built; each call names its own.
+[[nodiscard]] inline std::int64_t temper_or(std::int64_t tau, const std::array<std::int64_t, 5>& t,
+                                            std::int64_t fallback) noexcept {
+    return tau >= 0 && tau < 5 ? t[static_cast<std::size_t>(tau)] : fallback;
+}
+
 struct PantheonTuning {
     std::array<std::int64_t, 3> activity_permille{300, 1000, 2500};  // distant, normal, meddling
     std::int64_t regard_max = 400, regard_fade_per_century = 20, regard_memory_years = 300;
@@ -229,7 +240,7 @@ public:
     [[nodiscard]] std::int64_t temple_faction(std::int64_t site) const override;
     [[nodiscard]] bool temple_lasts(const State& state, std::int64_t site) const override;
     // FA-02 2.2.
-    [[nodiscard]] std::span<const std::int64_t> hidden_in(std::int64_t settlement) const override;
+    [[nodiscard]] std::vector<std::int64_t> hidden_in(std::int64_t settlement) const override;
 
     // P5-11b 4.1 S, 4.4: the smallest faction k with an open cult_in (k, c)
     // of a cult founded in an earlier step, present (not hidden), of a god

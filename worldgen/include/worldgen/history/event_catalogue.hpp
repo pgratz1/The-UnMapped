@@ -316,6 +316,19 @@ private:
     std::vector<std::pair<std::int64_t, std::string>> artifact_kind_texts_;  // ascending artifact id
 };
 
+// P3-07 5.3 (FA-05 7 item 12, FA-04 audit A5): the generic checks of the
+// relation rows (entity types and ids, years, events), in primary-key order,
+// as "corrupt table 'relation': row (...): <reason>", or std::nullopt. Both
+// readers run it after the event checks and before the region_name checks.
+// The id lists are ascending; event_count the number of event rows (ids
+// 1 to event_count); end_year E.
+struct RelationIds {
+    std::span<const std::int64_t> races, gods, civilizations, settlements, regions;
+};
+[[nodiscard]] std::optional<std::string> relation_rows_problem(std::span<const db::RelationRow> rows,
+                                                               const RelationIds& ids, std::int64_t event_count,
+                                                               std::int64_t end_year);
+
 // P3-07 r21 26.6: the first problem of the region_name rows (primary-key
 // order), as "corrupt table 'region_name': row (<region>, <from_year>):
 // <reason>" or "corrupt table 'event': row <e>: region_renamed without a

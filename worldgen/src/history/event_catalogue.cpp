@@ -1428,6 +1428,33 @@ db::Result<HistoryView> HistoryView::load(const db::WorldReader& world) {
                 }
             }
         }
+        // FA-05 7 item 12 (FA-04 audit A5): the generic relation checks, at the point of the digest reader's
+        // sequence (after the event checks, before the region_name checks).
+        {
+            const auto ids = [](const auto& items) {
+                std::vector<std::int64_t> out;
+                out.reserve(items.size());
+                for (const auto& item : items) {
+                    out.push_back(item.first);
+                }
+                return out;
+            };
+            const std::vector<std::int64_t> races = ids(v.races_), gods = ids(v.gods_),
+                                            civs = ids(v.civilizations_), towns = ids(v.settlements_),
+                                            regions = ids(v.regions_);
+            std::int64_t end_year = 0;
+            if (const std::optional<std::string> text = world.meta(db::META_HISTORY_END_YEAR)) {
+                if (const std::optional<std::uint64_t> y = db::parse_canonical_u64(*text); y && *y <= 1000000000U) {
+                    end_year = static_cast<std::int64_t>(*y);
+                }
+            }
+            const std::vector<db::RelationRow> rows = read(db::read_relation_rows(world), db::RELATION_TABLE);
+            if (std::optional<std::string> why =
+                    relation_rows_problem(rows, RelationIds{races, gods, civs, towns, regions},
+                                          static_cast<std::int64_t>(v.events_.size()), end_year)) {
+                view_fail(*why);
+            }
+        }
         // r21 23.1 (schema 8): table region_name, checked as P3-07 r21 26.6.
         v.region_names_ = read(db::read_region_name_rows(world), db::REGION_NAME_TABLE);
         {

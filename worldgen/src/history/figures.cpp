@@ -86,12 +86,8 @@ enum Role : std::int64_t {
 };
 enum Status : std::int64_t { ALIVE = 1, IN_EXILE = 2, DIED = 3, FELL = 4, SLAIN = 5, FELL_WITH_REALM = 6 };
 
-bool chance_ppm(std::uint64_t u, std::int64_t p) {
-    constexpr std::int64_t ONE_RAW = std::int64_t{1} << 32;
-    const std::int64_t raw =
-        std::min(ONE_RAW, floor_div(checked_mul(std::max<std::int64_t>(0, p), ONE_RAW), 1000000));
-    return chance(u, Fx::from_raw(raw));
-}
+// chance_ppm of P3-05 3.3 (FA-05 7 item 6: chance.hpp).
+using chance_detail::chance_ppm;
 
 std::size_t index_of(std::span<const std::string_view> keys, std::string_view key) {
     for (std::size_t i = 0; i < keys.size(); ++i) {
@@ -687,8 +683,8 @@ void FiguresSubsystem::sync_deeds(const StepContext& ctx) {
     deed_cursor_ = last + 1;
 }
 
-std::string_view FiguresSubsystem::figure_name(std::int64_t f) const {
-    return figure_exists(f) ? std::string_view(figure(f).name) : std::string_view();
+std::string FiguresSubsystem::figure_name(std::int64_t f) const {
+    return figure_exists(f) ? figure(f).name : std::string();
 }
 
 std::int64_t FiguresSubsystem::figure_start_event(std::int64_t f) const {
