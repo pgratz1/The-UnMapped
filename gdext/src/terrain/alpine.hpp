@@ -1,0 +1,202 @@
+#pragma once
+
+// Trees on mountains and the snow line of the 3D terrain preview (spec
+// V3D-13 4.10).
+//
+// Plain C++, no Godot types. The mountain frame gives every coarse cell its
+// place on its own mountain: the foot and summit around it, its relative
+// height t (0 at the foot, 1000 at the summit), a mountain gate m (how much
+// the cell belongs to a mountain at all), how sheltered it lies (hollows
+// positive, ridges negative) and how much it faces north. The tree rule,
+// the forest-floor share under trees and the lowered, irregular snow line
+// read it. The world file is unchanged; everything here is a drawing rule
+// of the viewer. The unit tests (gdext/tests/alpine_test.cpp) use this file
+// without Godot.
+
+#include <array>
+#include <cstdint>
+#include <span>
+#include <string>
+#include <vector>
+
+namespace unmapped::terrain {
+
+struct GroundCells;
+
+// --- The frame (4.10.1) ------------------------------------------------------------------
+
+// Summit and foot: the largest and smallest world elevation over a square
+// window of ALP_WINDOW cells each way (1.5 km), each then averaged over
+// ALP_SMOOTH cells each way, so they change smoothly from cell to cell.
+inline constexpr int ALP_WINDOW = 96;
+inline constexpr int ALP_SMOOTH = 24;
+// The gate m: 0 where the mountain (summit less foot) is under ALP_H0_DM of
+// world height, 1000 from ALP_H1_DM (at --relief 0.4: 240 m and 400 m drawn).
+// The body: the gate also rises from ALP_BODY_T0 to ALP_BODY_T1 of relative
+// height, so the plains round a mountain keep their own rules.
+inline constexpr std::int32_t ALP_H0_DM = 6000;
+inline constexpr std::int32_t ALP_H1_DM = 10000;
+inline constexpr std::int32_t ALP_BODY_T0 = 80;
+inline constexpr std::int32_t ALP_BODY_T1 = 220;
+// Shelter: the cell's depth below the mean of the cells within ALP_SHELTER_R
+// (a hollow is positive), ALP_SHELTER_DM of depth giving 1000.
+inline constexpr int ALP_SHELTER_R = 6;
+inline constexpr std::int32_t ALP_SHELTER_DM = 120;
+// North: the uphill gradient towards +Z (north is -Z) over the two
+// neighbours, ALP_NORTH_DM of rise over 32 m giving 1000.
+inline constexpr std::int32_t ALP_NORTH_DM = 200;
+
+struct AlpineFrame {
+    int n = 0;
+    std::vector<std::int32_t> foot_dm;
+    std::vector<std::int32_t> summit_dm;
+    std::vector<std::int16_t> t_pm;        // relative height, 0 to 1000
+    std::vector<std::int16_t> m_pm;        // mountain gate, 0 to 1000
+    std::vector<std::int16_t> shelter_pm;  // -1000 (ridge) to 1000 (hollow)
+    std::vector<std::int16_t> north_pm;    // 0 to 1000
+    std::vector<std::int32_t> slope_pm;    // world slope (rise per metre x 1000) over the two neighbours
+    [[nodiscard]] bool on() const noexcept { return n > 0; }
+};
+
+// From the world elevation (dm, n * n) and the ground cells (empty spans or
+// null: every cell land). Sea and lake cells (type 13, 14 or water) count
+// for the foot.
+[[nodiscard]] AlpineFrame build_alpine_frame(int n, std::span<const std::int16_t> elevation);
+
+// The frame's fields at (xm, zm) metres from the map's corner (cell (i, j)
+// at (16 i, 16 j)), bilinear.
+struct AlpineAt {
+    std::int32_t t = 0;
+    std::int32_t m = 0;
+    std::int32_t shelter = 0;
+    std::int32_t north = 0;
+    std::int32_t height_dm = 0;  // summit less foot
+    std::int32_t slope = 0;      // world slope, rise per metre x 1000
+};
+[[nodiscard]] AlpineAt alpine_at(const AlpineFrame& f, std::int64_t xm, std::int64_t zm) noexcept;
+
+// --- The tree line (4.10.2) --------------------------------------------------------------
+
+// The wandering line: t_eff = t + ALP_WANDER_NOISE * n / 32768 (n the noise
+// of wavelength ALP_WANDER_LAMBDA_M, patch_key ALP_WANDER_KEY) - ALP_WANDER_SHELTER
+// * shelter / 1000 + ALP_WANDER_NORTH * north / 1000: lower on ridges and
+// north faces, higher in hollows. Per mille of the mountain's height.
+inline constexpr std::int32_t ALP_WANDER_NOISE = 70;
+inline constexpr std::int32_t ALP_WANDER_LAMBDA_M = 288;
+inline constexpr int ALP_WANDER_KEY = 61;
+inline constexpr std::int32_t ALP_WANDER_SHELTER = 90;
+inline constexpr std::int32_t ALP_WANDER_NORTH = 60;
+// Forest thinning with height: full up to ALP_THIN_T0, falling to
+// ALP_SPARSE_PM at ALP_SPARSE_T (the top quarter begins), then sparse and
+// only where sheltered, none from ALP_TREE_LINE_T.
+inline constexpr std::int32_t ALP_THIN_T0 = 500;
+inline constexpr std::int32_t ALP_SPARSE_T = 750;
+inline constexpr std::int32_t ALP_SPARSE_PM = 300;
+inline constexpr std::int32_t ALP_TREE_LINE_T = 900;
+// Shrubs, heath and tufts go ALP_SHRUB_LIFT higher.
+inline constexpr std::int32_t ALP_SHRUB_LIFT = 60;
+// Drawn slope (rise per metre x 1000): trees full up to ALP_SLOPE_FULL
+// (32 degrees), none from ALP_SLOPE_NONE (45 degrees); shrubs to
+// ALP_SHRUB_SLOPE_NONE (49 degrees).
+inline constexpr std::int32_t ALP_SLOPE_FULL = 625;
+inline constexpr std::int32_t ALP_SLOPE_NONE = 1000;
+inline constexpr std::int32_t ALP_SHRUB_SLOPE_NONE = 1150;
+// Density of mountain forest (Q8 trees per 16 m cell at full; 655 = 100 per
+// hectare) and of mountain shrubs, before thinning; the cell's own density
+// is kept where it is higher.
+inline constexpr std::uint32_t ALP_TREE_Q8 = 655;
+inline constexpr std::uint32_t ALP_SHRUB_Q8 = 197;
+// The mountain forest's density by the cell's ground type 0 to 10 (per
+// mille): dry steppe and blighted waste carry little or none.
+inline constexpr std::array<std::int32_t, 11> ALP_TYPE_PM = {0, 1000, 1000, 1000, 600, 600, 300, 800, 800, 1000, 0};
+// The keep draw of a candidate under the mountain rule.
+inline constexpr std::uint64_t ALP_KEEP_KEY = 0x414C50494E454B50ull;  // "ALPINEKP"
+// A tree is not set where the drawn control at its nearest vertex is at
+// least ALP_BARE_PM rock, scree or snow (the two drawn shares).
+inline constexpr std::int32_t ALP_BARE_PM = 600;
+// The share (per mille) of bare ground (rock 11, 15, 16, scree 17, snow 12)
+// in a control value's two drawn ids; snow counts double (a partial snow
+// blend already reads as snow).
+[[nodiscard]] std::int32_t control_bare_pm(std::uint32_t control) noexcept;
+// Stunted near the tree line: scale falls by up to ALP_STUNT_PM from t_eff
+// ALP_STUNT_T0 to the tree line; the species: conifers (montane) from
+// ALP_MONTANE_T, the alpine community from ALP_ALPINE_T, small, stunted and
+// dead trees from ALP_STUNTED_T.
+inline constexpr std::int32_t ALP_STUNT_T0 = 600;
+inline constexpr std::int32_t ALP_STUNT_PM = 450;
+inline constexpr std::int32_t ALP_MONTANE_T = 250;
+inline constexpr std::int32_t ALP_ALPINE_T = 450;
+inline constexpr std::int32_t ALP_STUNTED_T = 750;
+
+// t_eff at (xm, zm) for a frame sample (per mille, may leave 0..1000).
+[[nodiscard]] std::int32_t alpine_t_eff(const AlpineAt& a, std::uint64_t seed, std::int64_t xm, std::int64_t zm) noexcept;
+// The height factor of trees (shrub false) or shrubs at t_eff with shelter.
+[[nodiscard]] std::int32_t alpine_height_pm(std::int32_t t_eff, std::int32_t shelter, bool shrub) noexcept;
+// The slope factor at a drawn slope (rise per metre x 1000).
+[[nodiscard]] std::int32_t alpine_slope_pm(std::int32_t slope_pm, bool shrub) noexcept;
+// The scale of a tree at t_eff (per mille of its drawn scale).
+[[nodiscard]] std::int32_t alpine_scale_pm(std::int32_t t_eff) noexcept;
+
+// --- Forest floor under the trees (4.10.3) -----------------------------------------------
+
+// The forest-floor share written into the control where the mountain rule
+// grows trees: ALP_SOIL_GAIN x the tree density (so the sparse belt keeps
+// patches of soil), at most 1000, on ground type ALP_SOIL_ID; its colour
+// scale per channel.
+inline constexpr std::int32_t ALP_SOIL_GAIN = 3000;
+inline constexpr std::uint8_t ALP_SOIL_ID = 2;
+inline constexpr std::array<std::int32_t, 3> ALP_SOIL_RGB_PM = {860, 880, 780};
+// The share (per mille) at (xm, zm); 0 off the mountains. Its slope factor
+// reads the cells' slope (bilinear) drawn at relief kq (per mille), smooth
+// from vertex to vertex (a factor of the vertex's own slope flips between
+// ledge and riser every 4 m and left lone texture spots, T146); the
+// vertex's own drawn slope only takes it off faces past ALP_SOIL_FACE_T0 to
+// ALP_SOIL_FACE_T1 (55 to 75 degrees).
+inline constexpr std::int32_t ALP_SOIL_FACE_T0 = 1428;
+inline constexpr std::int32_t ALP_SOIL_FACE_T1 = 3732;
+[[nodiscard]] std::int32_t alpine_soil_pm(const AlpineFrame& f, std::uint64_t seed, std::int64_t xm, std::int64_t zm,
+                                          std::int32_t kq, std::int32_t vertex_slope_pm) noexcept;
+
+// --- The snow line (4.10.4) --------------------------------------------------------------
+
+// SNOW_LOWER_PM: the snow line comes down by this share of each mountain's
+// height (per mille; Paul's first step, a tenth). The world's temperature at
+// the cell is lowered by the lapse (6.5 C per km: 65 tenths of a degree per
+// 10,000 dm) over that height times the gate, and by SNOW_NORTH_PM and
+// SNOW_SHELTER_PM more of the height on north faces and in hollows (less on
+// ridges).
+inline constexpr std::int32_t SNOW_LOWER_PM = 100;
+inline constexpr std::int32_t SNOW_NORTH_PM = 40;
+inline constexpr std::int32_t SNOW_SHELTER_PM = 40;
+inline constexpr std::int64_t SNOW_LAPSE_PER_10KM_DM = 65;
+// The temperature offset (tenths of a degree, <= 0) of a cell.
+[[nodiscard]] std::int32_t snow_temperature_offset(const AlpineFrame& f, std::size_t k) noexcept;
+// Recomputes the cells' snow line and alpine snow with the offset (the rule
+// of ground.cpp with the lowered temperature). temperature empty: nothing.
+void lower_snow_line(const AlpineFrame& f, int n, std::span<const std::int16_t> elevation,
+                     std::span<const std::int16_t> temperature, GroundCells& cells);
+// The fine snow blend (0 to 255) at a vertex: the bilinear blend of the
+// coarse corners shifted by the hollow (curv_mm: the mean of the four
+// neighbours less the vertex, world-equivalent mm, positive in a hollow)
+// and the patch noise, most at the line's lower edge; none on drawn
+// slopes past SNOW_DRAWN_NONE (50 degrees).
+inline constexpr std::int32_t SNOW_HOLLOW_MM = 1500;   // curvature giving the full hollow shift
+inline constexpr std::int32_t SNOW_HOLLOW_SHIFT = 70;  // blend steps
+inline constexpr std::int32_t SNOW_PATCH_SHIFT = 90;
+inline constexpr std::int32_t SNOW_PATCH_LAMBDA_M = 24;
+inline constexpr int SNOW_PATCH_KEY = 62;
+inline constexpr std::int32_t SNOW_DRAWN_FULL = 1000;  // 45 degrees
+inline constexpr std::int32_t SNOW_DRAWN_NONE = 1192;  // 50 degrees
+[[nodiscard]] std::int64_t fine_snow_blend(std::int64_t blend, std::uint64_t seed, std::int64_t xm, std::int64_t zm,
+                                           std::int64_t curv_mm, std::int32_t drawn_slope_pm) noexcept;
+
+// --- Counting (status) -------------------------------------------------------------------
+
+// Trees per quarter of relative height on mountain cells (m >= 500).
+struct AlpineQuarters {
+    std::array<std::uint64_t, 4> trees{};
+    std::uint64_t cells = 0;
+};
+[[nodiscard]] std::string alpine_quarters_text(const AlpineQuarters& q);
+
+}  // namespace unmapped::terrain

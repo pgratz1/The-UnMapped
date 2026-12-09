@@ -29,7 +29,8 @@
 namespace unmapped::terrain {
 
 struct WaterModel;  // water.hpp (V3D-12)
-struct RockPlan;    // rock_relief.hpp (V3D-13)
+struct RockPlan;
+struct AlpineFrame;    // rock_relief.hpp (V3D-13)
 struct RockBandOut;
 
 // --- Constants (5 to 7) ---------------------------------------------------------------
@@ -271,6 +272,13 @@ struct DetailPlan {
     // (Relief::map(B) + R, the relief applied in the band); null: V3D-12's
     // ground exactly (heights in world metres, the caller applies relief).
     const RockPlan* rock = nullptr;
+    // V3D-13 4.10: when set, the fine control lowers the snow line's edge
+    // into hollows and breaks it into patches, and writes a forest-floor
+    // share under the mountain forest (alpine.hpp); alpine_kq is the relief
+    // (per mille) that turns the world-equivalent slope into the drawn one.
+    // Null: as before.
+    const AlpineFrame* alpine = nullptr;
+    std::int32_t alpine_kq = 1000;
 };
 
 // The plan of a world: factors, pads and keys; spans in `plan` point into

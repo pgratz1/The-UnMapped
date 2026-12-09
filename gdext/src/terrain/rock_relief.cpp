@@ -1,4 +1,5 @@
 #include "terrain/rock_relief.hpp"
+#include "terrain/alpine.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -778,7 +779,7 @@ std::int64_t bed_light(const RockPlan& rp, std::int64_t sigma, std::int64_t grad
 // as base and overlay, so a boundary between kinds is a blend that follows
 // the fields, not the vertex grid.
 KindOut ground_kind(const RockPlan& rp, const RockParts& parts, std::int64_t xm, std::int64_t zm, std::uint32_t cc,
-                    std::int64_t snow_near) noexcept {
+                    std::int64_t snow_near, std::int64_t soil) noexcept {
     KindOut out;
     out.control = cc;
     const std::uint32_t base = (cc >> 27) & 0x1Fu;
@@ -845,9 +846,11 @@ KindOut ground_kind(const RockPlan& rp, const RockParts& parts, std::int64_t xm,
         acc[base] += U - U * blend / 255;
     }
     const std::int64_t Q = K * q_l / 1000;
-    const std::int64_t P = (K - Q) * p_z / 1000;
-    const std::int64_t T = K - Q - P;
+    const std::int64_t F = (K - Q) * std::clamp<std::int64_t>(soil, 0, 1000) / 1000;  // 4.10: forest floor
+    const std::int64_t P = (K - Q - F) * p_z / 1000;
+    const std::int64_t T = K - Q - F - P;
     acc[SCREE_ID] += Q;
+    acc[ALP_SOIL_ID] += F;
     acc[patch_id] += P;
     const std::int64_t t_a = T * s_a / 1000;
     const std::int64_t t_b = T - t_a;

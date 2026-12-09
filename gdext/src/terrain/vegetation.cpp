@@ -90,6 +90,36 @@ void check_inputs(const VegetationInputs& in) {
     require(in.timber, total, "timber", true);
     require(in.water, total, "water", true);
     require(std::span<const std::uint8_t>(in.cells->type), total, "ground type", false);
+    if (!in.control.empty() && in.control.size() != static_cast<std::size_t>(in.control_v) * static_cast<std::size_t>(in.control_v)) {
+        throw std::invalid_argument("place_vegetation: control is not control_v squared");
+    }
+}
+
+// V3D-13 4.10: the drawn slope a tree stands on (rise per metre x 1000): the
+// steeper of its own triangle and the central differences 3 m each way, so a
+// riser beside a ledge counts. Without the field, the world's slope of the
+// 16 m heights.
+std::int32_t candidate_slope_pm(const VegetationInputs& in, float X, float Z) {
+    if (in.ground != nullptr) {
+        const GroundField& f = *in.ground;
+        const float sx = (ground_drawn(f, X + 3.0f, Z) - ground_drawn(f, X - 3.0f, Z)) / 6.0f;
+        const float sz = (ground_drawn(f, X, Z + 3.0f) - ground_drawn(f, X, Z - 3.0f)) / 6.0f;
+        const float s = std::max(ground_drawn_slope(f, X, Z), std::sqrt(sx * sx + sz * sz));
+        return static_cast<std::int32_t>(std::min(s, 100.0f) * 1000.0f);
+    }
+    const float sx = (ground_low(*in.layout, in.heights, X + 16.0f, Z) - ground_low(*in.layout, in.heights, X - 16.0f, Z)) / 32.0f;
+    const float sz = (ground_low(*in.layout, in.heights, X, Z + 16.0f) - ground_low(*in.layout, in.heights, X, Z - 16.0f)) / 32.0f;
+    return static_cast<std::int32_t>(std::min(std::sqrt(sx * sx + sz * sz), 100.0f) * 1000.0f);
+}
+
+// The drawn control at the fine vertex nearest (X, Z).
+std::uint32_t control_near(const VegetationInputs& in, float X, float Z) {
+    const int v = in.control_v;
+    const float s = static_cast<float>(in.control_s);
+    const float half = 8.0f * static_cast<float>(in.layout->n);
+    const int xf = std::clamp(static_cast<int>(std::lround((X + half) / s)), 0, v - 1);
+    const int yf = std::clamp(static_cast<int>(std::lround((Z + half) / s)), 0, v - 1);
+    return in.control[static_cast<std::size_t>(yf) * static_cast<std::size_t>(v) + static_cast<std::size_t>(xf)];
 }
 
 // Appends the candidates of terrain cells [x0, x1) x [y0, y1) (already
@@ -106,6 +136,7 @@ void for_each_candidate(const VegetationInputs& in, int x0, int y0, int x1, int 
     // to x1), one index per row, rolled as y advances and made only for a
     // row with a candidate.
     const bool rocks = in.rocks != nullptr && in.rocks->on();
+    const bool alpine = in.alpine != nullptr && in.alpine->on() && in.alpine->n == n;
     std::array<RockIndex, 3> rows;
     int rows_y = -2;
     auto rock_rows = [&](int row) {
@@ -127,12 +158,27 @@ void for_each_candidate(const VegetationInputs& in, int x0, int y0, int x1, int 
         for (int x = x0; x < x1; ++x) {
             const std::size_t c = static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x);
             const std::uint8_t type = cells.type[c];
-            if (type < 1 || type > 10 || cells.painted[c] > 0 || cells.rock[c] >= 128 || cells.snow[c] >= 128 ||
+            if (type < 1 || type > 10 || cells.painted[c] > 0 || cells.snow[c] >= 128 ||
                 (!in.water.empty() && in.water[c] != 0 && !(in.river_cells && in.water[c] == 1)) || in.elevation[c] <= 0) {
                 continue;
             }
+            // V3D-13 4.10: the mountain gate of the cell; V3D-11's rock rule
+            // holds off the mountains (and in part where the gate is partial).
+            const std::int32_t gate = alpine ? alpine_at(*in.alpine, 16 * static_cast<std::int64_t>(x), 16 * static_cast<std::int64_t>(y)).m : 0;
+            const bool old_ok = cells.rock[c] < 128;
+            if (!old_ok && gate <= 0) {
+                continue;
+            }
             const int t = in.timber.empty() ? VEGETATION_DENSITY[type].fallback_timber : in.timber[c];
-            const auto e = expected_counts(type, t, in.elevation[c]);
+            auto e = expected_counts(type, t, in.elevation[c]);
+            if (gate > 0) {
+                const std::int64_t g = static_cast<std::int64_t>(gate) * ALP_TYPE_PM[type] / 1000;
+                const std::uint32_t trees = static_cast<std::uint32_t>(static_cast<std::int64_t>(ALP_TREE_Q8) * g / 1000);
+                if (trees > e[0] + e[1]) {
+                    e[1] = trees - e[0];
+                }
+                e[2] = std::max(e[2], static_cast<std::uint32_t>(static_cast<std::int64_t>(ALP_SHRUB_Q8) * g / 1000));
+            }
             const std::uint64_t hb = mix64(key0 ^ ((static_cast<std::uint64_t>(static_cast<std::uint32_t>(x)) << 32) |
                                                    static_cast<std::uint64_t>(static_cast<std::uint32_t>(y))));
             InstancePlace place;
@@ -154,10 +200,35 @@ void for_each_candidate(const VegetationInputs& in, int x0, int y0, int x1, int 
                     if (X < lo || X > hi || Z < lo || Z > hi) {
                         continue;
                     }
+                    std::int32_t te = 0;
+                    std::int32_t alp_scale = 1000;
+                    if (gate > 0 && j != 3) {
+                        // V3D-13 4.10: kept by height and slope on the mountain, blended
+                        // with V3D-11's rule by the gate.
+                        const std::int64_t xm = static_cast<std::int64_t>(std::floor(X)) + 8 * static_cast<std::int64_t>(n);
+                        const std::int64_t zm = static_cast<std::int64_t>(std::floor(Z)) + 8 * static_cast<std::int64_t>(n);
+                        const AlpineAt a = alpine_at(*in.alpine, xm, zm);
+                        te = alpine_t_eff(a, in.seed, xm, zm);
+                        const bool shrub = j == 2;
+                        const std::int64_t keep_new = static_cast<std::int64_t>(alpine_height_pm(te, a.shelter, shrub)) *
+                                                      alpine_slope_pm(candidate_slope_pm(in, X, Z), shrub) / 1000;
+                        const std::int64_t keep = old_ok ? ((1000 - a.m) * 1000 + a.m * keep_new) / 1000 : keep_new;
+                        if (static_cast<std::int64_t>(mix64(h ^ ALP_KEEP_KEY) % 1000) >= keep) {
+                            continue;
+                        }
+                        if (!in.control.empty() && in.control_v > 0 && in.control_s > 0 &&
+                            control_bare_pm(control_near(in, X, Z)) >= ALP_BARE_PM) {
+                            continue;
+                        }
+                        if (j != 2) {
+                            alp_scale = static_cast<std::int32_t>(1000 - static_cast<std::int64_t>(a.m) * (1000 - alpine_scale_pm(te)) / 1000);
+                        }
+                    }
                     if (rocks && TREE_ROCK_MARGIN_M[j] >= 0.0f) {
                         rock_rows(y);
                         const std::uint64_t range = static_cast<std::uint64_t>(info.scale_max_pm - info.scale_min_pm);
-                        const auto scale_pm = static_cast<float>(static_cast<std::uint64_t>(info.scale_min_pm) + (range * ((h >> 30) & 0x3FF) + 511) / 1023);
+                        const auto scale_pm = static_cast<float>((static_cast<std::uint64_t>(info.scale_min_pm) + (range * ((h >> 30) & 0x3FF) + 511) / 1023) *
+                                                                 static_cast<std::uint64_t>(alp_scale) / 1000);
                         const float margin = TREE_ROCK_MARGIN_M[j] * scale_pm / 1000.0f;
                         if (rows[0].covers(X, Z, margin) || rows[1].covers(X, Z, margin) || rows[2].covers(X, Z, margin)) {
                             continue;
@@ -174,7 +245,11 @@ void for_each_candidate(const VegetationInputs& in, int x0, int y0, int x1, int 
                     cand.instance.yaw1024 = static_cast<std::uint16_t>((h >> 20) & 0x3FF);
                     const std::uint64_t range = static_cast<std::uint64_t>(info.scale_max_pm - info.scale_min_pm);
                     cand.instance.scale_pm = static_cast<std::uint16_t>(
-                        static_cast<std::uint64_t>(info.scale_min_pm) + (range * ((h >> 30) & 0x3FF) + 511) / 1023);
+                        (static_cast<std::uint64_t>(info.scale_min_pm) + (range * ((h >> 30) & 0x3FF) + 511) / 1023) *
+                        static_cast<std::uint64_t>(alp_scale) / 1000);
+                    if (gate >= ALP_CLASS_GATE && j != 3) {
+                        cand.instance.alpine = static_cast<std::int16_t>(std::clamp(te, 0, 2000) + 1);
+                    }
                     cand.instance.tint = static_cast<std::uint8_t>((h >> 40) & 0xFF);
                     cand.instance.ground = type;
                     cand.instance.hash = h;

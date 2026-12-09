@@ -199,6 +199,7 @@ int run_terrain_check(TerrainPreview& preview, const TerrainCheckOptions& option
         run_water_checks(preview, options, c);  // V3D-12 part 2
         run_rock_checks(preview, options, c);   // V3D-13 13a
         run_crag_checks(preview, options, c);   // V3D-13 13b
+        run_alpine_checks(preview, c);          // V3D-13 4.10
         godot::UtilityFunctions::print(c.all ? "UNMAPPED-TERRAIN-CHECK: PASS" : "UNMAPPED-TERRAIN-CHECK: FAIL");
         return c.all ? 0 : 1;
     }

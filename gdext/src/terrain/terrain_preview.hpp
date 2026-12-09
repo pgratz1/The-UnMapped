@@ -138,6 +138,7 @@
 #include <godot_cpp/variant/packed_string_array.hpp>
 #include <godot_cpp/variant/string.hpp>
 
+#include "terrain/alpine.hpp"
 #include "terrain/boulders.hpp"
 #include "terrain/rock_footprint.hpp"
 #include "terrain/corruption.hpp"
@@ -703,6 +704,8 @@ public:
     // V3D-06.
     [[nodiscard]] int ground_detail_option() const noexcept { return ground_detail_; }
     [[nodiscard]] const terrain::Relief& relief_option() const noexcept { return relief_; }
+    // V3D-13 4.10: the mountain frame when the tree line is on, else null.
+    [[nodiscard]] const terrain::AlpineFrame* alpine_frame() const noexcept { return alpine_.on() ? &alpine_ : nullptr; }
     [[nodiscard]] bool no_boulders_option() const noexcept { return no_boulders_; }
     [[nodiscard]] int detail_threads_option() const noexcept { return detail_threads_; }
     [[nodiscard]] bool boulders_on() const noexcept { return boulders_on_; }
@@ -987,6 +990,11 @@ private:
     godot::Ref<godot::ImageTexture> ground_relief_tex_;
     std::string ground_relief_status_ = "ground relief: off";
     bool ground_kinds_ = true;
+    // V3D-13 4.10: --tree-line on|off (trees up the mountains, the lowered snow line).
+    bool tree_line_ = true;
+    terrain::AlpineFrame alpine_;
+    godot::PackedByteArray veg_control_;  // the fine control the placement reads (shared with control_image_)
+    std::string alpine_status_;
     std::string rock_shading_status_ = "rock shading: off";
     std::array<std::uint64_t, terrain::GROUND_KIND_COUNT> kind_counts_{};
     void install_rock_shader();

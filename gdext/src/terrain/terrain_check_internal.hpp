@@ -70,6 +70,8 @@ void run_rock_checks(TerrainPreview& preview, const TerrainCheckOptions& options
 void run_relief_check(TerrainPreview& preview, const TerrainCheckOptions& options, TerrainChecker& c);
 // V3D-13 13b (terrain_check_crags.cpp): in every water run, placed rock's T140 to T143.
 void run_crag_checks(TerrainPreview& preview, const TerrainCheckOptions& options, TerrainChecker& c);
+// V3D-13 4.10 (terrain_check_alpine.cpp): in every water run, T160.
+void run_alpine_checks(TerrainPreview& preview, TerrainChecker& c);
 // V3D-12 part 2 (terrain_check_water.cpp): a run with this stage's water and
 // ground detail checks T115 to T118 and T121 to T123 alone (the other checks
 // pin V3D-11's uncarved ground); every --look-v3d11 water run checks T120.
