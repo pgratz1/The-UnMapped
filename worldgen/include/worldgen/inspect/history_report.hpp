@@ -78,8 +78,11 @@ inline constexpr std::string_view HISTORY_REPORT_HEADER_V19 = "# worldgen histor
 // FA-04 14.1 (generator 0.39.0): format v20; no longer written from
 // generator 0.41.0.
 inline constexpr std::string_view HISTORY_REPORT_HEADER_V20 = "# worldgen history v20";
-// FA-04a 8 (generator 0.41.0): format v21, the one written.
+// FA-04a 8 (generator 0.41.0): format v21; no longer written from generator
+// 0.42.0.
 inline constexpr std::string_view HISTORY_REPORT_HEADER_V21 = "# worldgen history v21";
+// FA-05 6 (generator 0.42.0): format v22, the one written.
+inline constexpr std::string_view HISTORY_REPORT_HEADER_V22 = "# worldgen history v22";
 
 enum class HistoryLevel : std::uint8_t { summary = 1, full = 2 };
 

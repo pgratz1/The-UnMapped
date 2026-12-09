@@ -745,6 +745,7 @@ private:
         vt.civ_ids = civ_ids;
         vt.civ_endings = ending_of;
         vt.catalogue = &cat;
+        vt.civilizations = t_.civilizations;  // FA-05 13 (V14)
         if (std::optional<std::string> why = vassal_tables_problem(vt)) {
             throw Corrupt{*why};
         }

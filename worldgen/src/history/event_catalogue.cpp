@@ -139,9 +139,15 @@ EventCatalogue build_compiled() {
     };
     c.kinds.push_back(KindDef{20, "claim", true, 1, 0, two("claimant", "holder"), {}, 0, {}});
     c.kinds.push_back(KindDef{21, "war_declared", true, 1, 0, two("attacker", "defender"), {}, 0, {}});
-    c.kinds.push_back(KindDef{22, "battle", true, 1, 0, two("winner", "loser"), {"winner_dead", "loser_dead"}, 0, {}});
-    c.kinds.push_back(KindDef{23, "battle_at_pass", true, 1, 0, two("winner", "loser"),
-                              {"winner_dead", "loser_dead", "pass"}, 0, {}});
+    // FA-05 2.1, 12 (generator 0.42.0): role `order` (faction, 0 to 12) and value `ordered` on the battle kinds.
+    const auto battle_roles = [&two] {
+        std::vector<RoleDef> r = two("winner", "loser");
+        r.push_back(role(3, "order", EntityType::faction, 0, 12));
+        return r;
+    };
+    c.kinds.push_back(KindDef{22, "battle", true, 1, 0, battle_roles(), {"winner_dead", "loser_dead", "ordered"}, 0, {}});
+    c.kinds.push_back(KindDef{23, "battle_at_pass", true, 1, 0, battle_roles(),
+                              {"winner_dead", "loser_dead", "pass", "ordered"}, 0, {}});
     c.kinds.push_back(KindDef{24, "siege", true, 1, 1, two("attacker", "defender"), {"fell"}, 0, {}});
     c.kinds.push_back(KindDef{25, "sacked", true, 1, 1, two("attacker", "defender"), {"dead", "survivors"}, 0, {}});
     c.kinds.push_back(
@@ -292,8 +298,8 @@ EventCatalogue build_compiled() {
     c.kinds.push_back(KindDef{70, "ally_withdrew", true, 0, 0, call(), {}, 0, {}});
     c.kinds.push_back(KindDef{71, "allied_battle", true, 1, 0,
                               {civ(1, "winner"), civ(2, "loser"), civ(3, "winner_ally", 0, 16),
-                               civ(4, "loser_ally", 0, 16)},
-                              {"winner_dead", "loser_dead", "pass"}, 0, {}});
+                               civ(4, "loser_ally", 0, 16), role(5, "order", EntityType::faction, 0, 12)},
+                              {"winner_dead", "loser_dead", "pass", "ordered"}, 0, {}});  // FA-05 2.1
     c.kinds.push_back(KindDef{72, "trade_opened", true, 0, 0, pair_of("partner_a", "partner_b"), {}, 0, {}});
     c.kinds.push_back(KindDef{73, "trade_broken", true, 0, 0, pair_of("partner_a", "partner_b"), {"reason"}, 0, {}});
     c.kinds.push_back(KindDef{74, "spoils_shared", true, 1, 0, spoils(), {"share"}, 0, {}});
@@ -324,8 +330,8 @@ EventCatalogue build_compiled() {
     c.kinds.push_back(KindDef{85, "battle_led", true, 1, 0,
                               {civ(1, "winner"), civ(2, "loser"), civ(3, "winner_ally", 0, 16),
                                civ(4, "loser_ally", 0, 16), fig(5, "winner_general", 0, 1),
-                               fig(6, "loser_general", 0, 1)},
-                              {"winner_dead", "loser_dead", "pass"}, 0, {}});
+                               fig(6, "loser_general", 0, 1), role(7, "order", EntityType::faction, 0, 12)},
+                              {"winner_dead", "loser_dead", "pass", "ordered"}, 0, {}});  // FA-05 2.1
     c.kinds.push_back(KindDef{86, "fell_in_battle", true, 1, 0,
                               {fig(1, "figure"), civ(2, "civilization"), civ(3, "enemy")}, {}, 0, {}});
     c.kinds.push_back(KindDef{87, "hero_rose", true, 1, 1,
@@ -463,7 +469,8 @@ EventCatalogue build_compiled() {
     const auto guild = [](std::int64_t seq) { return role(seq, "guild", EntityType::faction, 1, 1); };
     c.kinds.push_back(KindDef{132, "guild_founded", true, 1, 1,
                               {guild(1), fig(2, "founder"), civ(3, "civilization"), town(4), site_role(5, "site")},
-                              {"fit", "renegade", "guild_kind", "telling", "occasion", "band"}, 0, {}});  // FA-03a 3.3
+                              {"fit", "renegade", "guild_kind", "telling", "occasion", "band", "opener"}, 0,
+                              {}});  // FA-03a 3.3; FA-05 5.3: opener
     c.kinds.push_back(KindDef{133, "chapter_opened", true, 1, 1,
                               {guild(1), civ(2, "civilization"), town(3), civ(4, "from", 0, 1)},
                               {"how", "link", "telling"}, 0, {}});
@@ -485,7 +492,8 @@ EventCatalogue build_compiled() {
                               {"charge", "fit", "record", "telling", "war"}, 0, {}});  // FA-04a 3.1: value 5 war
     c.kinds.push_back(KindDef{137, "order_fought", true, 1, 0,
                               {order(1), civ(2, "civilization"), civ(3, "enemy"), fig(4, "master", 0, 1)},
-                              {"won", "at_seat", "telling", "decisive", "strength"}, 0, {}});  // FA-04a 2
+                              {"won", "at_seat", "telling", "decisive", "strength", "clause"}, 0,
+                              {}});  // FA-04a 2; FA-05 5.1: clause
     c.kinds.push_back(KindDef{138, "order_seat_lost", true, 1, 2,
                               {order(1), civ(2, "civilization"), site_role(3, "former"), site_role(4, "site", 0, 1),
                                civ(5, "taker", 0, 1)},
@@ -741,7 +749,8 @@ std::optional<std::string> classify(const KindDef& kind, std::string_view body, 
             }
             from = bar + 1;
         }
-        if (words.size() > 9U) {  // P5-04a 8.5; P5-08 12.3 (lead ruling): up to nine
+        // P5-04a 8.5; P5-08 12.3 (lead ruling): up to nine; FA-05 5.3: up to seventeen (the 132's opener).
+        if (words.size() > 17U) {
             return "choice of " + size_text(words.size()) + " words" + where;
         }
         if (words.size() < 2U || kind.value_seq(name) == 0) {
@@ -1626,6 +1635,7 @@ db::Result<HistoryView> HistoryView::load(const db::WorldReader& world) {
             vt.civ_ids = civ_ids;
             vt.civ_endings = ending_of;
             vt.catalogue = &v.catalogue_;
+            vt.civilizations = civilization_rows;  // FA-05 13 (V14)
             if (std::optional<std::string> why = vassal_tables_problem(vt)) {
                 view_fail(*why);
             }

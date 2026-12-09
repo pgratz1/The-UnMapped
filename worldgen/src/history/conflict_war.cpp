@@ -244,10 +244,17 @@ ConflictSubsystem::Fought ConflictSubsystem::battle(StepContext& ctx, std::size_
             e.participants.push_back(Participant{"loser_general", EntityType::figure, gl.figure});
         }
     }
+    // FA-05 2.1: the orders of the winning side's list (FA-04a 1.2, ascending faction id), the same list whose
+    // service events are cited below, as role `order`; value `ordered` 1 when the list is not empty.
+    const std::vector<OrderTerm>& terms_w = x_wins ? terms_x : terms_y;
+    for (const OrderTerm& t : terms_w) {
+        e.participants.push_back(Participant{"order", EntityType::faction, t.order});
+    }
     e.values = {dead_winner, dead_loser};
     if (at_pass || allied_battle || led) {
         e.values.push_back(pass_id);
     }
+    e.values.push_back(terms_w.empty() ? 0 : 1);
     e.causes = {w0.declared};
     // P5-04a 9.2: the first battle a buyer of arms wins after a sale cites it.
     if (alliances_ != nullptr) {
@@ -279,7 +286,7 @@ ConflictSubsystem::Fought ConflictSubsystem::battle(StepContext& ctx, std::size_
         e.causes.push_back(butcher);  // P5-11a L-11
     }
     // FA-04a 1.5: the service events of the orders that fought beside the victor.
-    for (const OrderTerm& t : x_wins ? terms_x : terms_y) {
+    for (const OrderTerm& t : terms_w) {
         e.causes.push_back(t.service_event);
     }
     if (e.causes.size() != plain_causes) {

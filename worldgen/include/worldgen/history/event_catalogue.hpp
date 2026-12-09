@@ -464,6 +464,8 @@ struct VassalTables {
     std::span<const std::int64_t> civ_ids;
     std::span<const std::int64_t> civ_endings;
     const EventCatalogue* catalogue = nullptr;
+    // FA-05 13 (V14): the civilization rows, for the races of a rebel and its overlord.
+    std::span<const db::CivilizationRow> civilizations;
 };
 [[nodiscard]] std::optional<std::string> vassal_tables_problem(const VassalTables& t);
 

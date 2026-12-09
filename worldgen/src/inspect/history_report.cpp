@@ -1239,10 +1239,31 @@ std::vector<BlockLine> order_seat_lines(const HistoryView& v, const history::His
     return out;
 }
 
+// FA-05 6 item 7: M(o, Y) as the report reads it, the figure of o's latest 136 (founder) or 140 (figure) with year at
+// most y, when that figure has not died by y; 0 otherwise.
+Id report_master_of(const HistoryView& v, const history::HistoryTables& t, Id o, std::int64_t y) {
+    const Id founded = kind_id_of(v, "order_founded"), master = kind_id_of(v, "order_master");
+    Id m = 0;
+    for (const HistoryView::Event& e : v.events()) {  // ascending id
+        if (e.row.year > y || (e.row.kind != founded && e.row.kind != master) || e.row.kind == 0 ||
+            event_role(v, e, "order") != o) {
+            continue;
+        }
+        m = event_role(v, e, e.row.kind == founded ? "founder" : "figure");
+    }
+    for (const db::FigureRow& f : t.figures) {
+        if (f.id == m) {
+            return !f.died || *f.died > y ? m : 0;
+        }
+    }
+    return 0;
+}
+
 // 14.1 item 3: "  orders: fa<id> <name> (<charge word>)[, ...]" for the orders serving the realm at E (or in its
 // last year), then " sworn to it: fa<id> <name> (<state word>)[, ...]" for the orders of charge 1 or 6 sworn to it that
-// serve elsewhere or keep watch; empty when both are.
-BlockLine realm_orders_line(const history::HistoryTables& t, const db::CivilizationRow& c) {
+// serve elsewhere or keep watch; empty when both are. FA-05 6 item 7: a serving order's entry reads
+// "fa<id> <name> (<charge word>, master f<id> <name>)" when M(o, Y) is not 0.
+BlockLine realm_orders_line(const HistoryView& v, const history::HistoryTables& t, const db::CivilizationRow& c) {
     std::vector<Id> serving;
     for (const db::RelationRow& r : t.relations) {
         if (r.kind != "serves" || r.b_id != c.id) {
@@ -1261,6 +1282,7 @@ BlockLine realm_orders_line(const history::HistoryTables& t, const db::Civilizat
     }
     std::stable_sort(serving.begin(), serving.end());
     serving.erase(std::unique(serving.begin(), serving.end()), serving.end());
+    const std::int64_t y_read = c.ended_year ? std::max<std::int64_t>(0, *c.ended_year - 1) : t.end_year;
     std::vector<Id> sworn;
     for (const db::RelationRow& r : t.relations) {
         if (r.kind == "sworn" && r.b_type == static_cast<Id>(EntityType::civilization) && r.b_id == c.id &&
@@ -1276,13 +1298,21 @@ BlockLine realm_orders_line(const history::HistoryTables& t, const db::Civilizat
     if (serving.empty() && sworn.empty()) {
         return {};
     }
-    const auto entry = [&t](Id o, bool state) {
+    const auto entry = [&v, &t, y_read](Id o, bool state) {
         BlockLine x;
         for (const db::FactionRow& f : t.factions) {
             if (f.id == o) {
                 x.push_back(tagged_ref(7, o, f.name));
-                x.push_back(lit(" (" + std::string(state ? history::order_state_word(f.status) : history::order_charge_word(f.subkind)) +
-                                ")"));
+                x.push_back(lit(" (" + std::string(state ? history::order_state_word(f.status) : history::order_charge_word(f.subkind))));
+                if (const Id m = state ? 0 : report_master_of(v, t, o, y_read); m != 0) {
+                    for (const db::FigureRow& fig : t.figures) {
+                        if (fig.id == m) {
+                            x.push_back(lit(", master "));
+                            x.push_back(tagged_ref(6, m, fig.name));
+                        }
+                    }
+                }
+                x.push_back(lit(")"));
             }
         }
         return x;
@@ -1784,7 +1814,7 @@ public:
         if (BlockLine l = realm_guilds_line(v_, t_, c); !l.empty()) {  // FA-03 13.1 item 3
             add(std::move(l));
         }
-        if (BlockLine l = realm_orders_line(t_, c); !l.empty()) {  // FA-04 14.1 item 3
+        if (BlockLine l = realm_orders_line(v_, t_, c); !l.empty()) {  // FA-04 14.1 item 3
             add(std::move(l));
         }
         // P5-08 10 item 4, 12.1 item 2: gods, faith and the deep; at summary
@@ -2001,7 +2031,7 @@ public:
     }
 
     std::string build() {
-        line(std::string(HISTORY_REPORT_HEADER_V21));  // FA-04a 8 item 1
+        line(std::string(HISTORY_REPORT_HEADER_V22));  // FA-05 6 item 1
         line(std::string("level = ") + (level_ == HistoryLevel::full ? "full" : "summary"));
         // r17 24.4: the chronicle before the civilization blocks; [phases]
         // at full only.
@@ -3512,7 +3542,9 @@ private:
                 }
             }
             if (k_tr > 0) {
-                l += "; tribute " + num(k_tr) + " times, " + num(people) + " people";
+                // FA-05 6 item 5: time/times, person/people.
+                l += "; tribute " + num(k_tr) + (k_tr == 1 ? " time, " : " times, ") + num(people) +
+                     (people == 1 ? " person" : " people");
             }
             if (k_join > 0 || k_ref > 0) {
                 l += "; joined " + num(k_join) + ", refused " + num(k_ref);

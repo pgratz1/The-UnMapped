@@ -95,6 +95,24 @@ public:
         }
         return 0;
     }
+    // FA-05 13 (O15): every entity of role `name`, ascending.
+    [[nodiscard]] std::vector<std::int64_t> roles(std::int64_t e, std::string_view name) const {
+        std::vector<std::int64_t> out;
+        const db::EventRow* er = row(e);
+        const KindDef* k = er != nullptr ? t_.catalogue->find_id(er->kind) : nullptr;
+        const RoleDef* r = k != nullptr ? k->find_role(name) : nullptr;
+        if (r == nullptr) {
+            return out;
+        }
+        const auto [a, b] = parts_[static_cast<std::size_t>(e - 1)];
+        for (std::size_t i = a; i < b; ++i) {
+            if (t_.participants[i].role == r->seq) {
+                out.push_back(t_.participants[i].entity_id);
+            }
+        }
+        std::stable_sort(out.begin(), out.end());
+        return out;
+    }
     [[nodiscard]] std::vector<std::int64_t> causes(std::int64_t e) const {
         std::vector<std::int64_t> out;
         if (row(e) == nullptr) {
@@ -166,6 +184,8 @@ constexpr Range RANGES[] = {
     // FA-04a 7.2.
     {"order_founded", "war", 0, 3},      {"order_fought", "decisive", 0, 1}, {"order_fought", "strength", 0, 1500},
     {"order_seat_lost", "ruin", 0, 6},   {"order_master", "vacancy", 0, 3},
+    // FA-05 12.
+    {"order_fought", "clause", 0, 3},
 };
 
 bool is_battle_kind(std::string_view k) {
@@ -484,6 +504,12 @@ std::optional<std::string> order_tables_problem(const OrderTables& t) {
                 ok = (decisive == 1 || log.value(e.id, "at_seat") == 1) && (decisive == 0 || won == 1) &&
                      fought_sides.insert({b, c}).second;
             }
+            // FA-05 13 (O8 amended), when the catalogue holds clause: the 137 has its battle's year, and clause is
+            // 0 away from the seat, else 1 + telling.
+            if (const std::int64_t clause = log.value(e.id, "clause"); ok && clause != -1) {
+                const std::int64_t want = log.value(e.id, "at_seat") == 1 ? 1 + log.value(e.id, "telling") : 0;
+                ok = log.year(b) == e.year && clause == want;
+            }
             if (!ok) {
                 return at + "order_fought e" + text(e.id) + " and its battle disagree";
             }
@@ -600,6 +626,29 @@ std::optional<std::string> order_tables_problem(const OrderTables& t) {
                 return event_at(e.id) + "battle e" + text(e.id) + " cites order fa" + text(k) +
                        " that did not fight beside its winner";
             }
+        }
+    }
+    // O15 (FA-05 13), when the catalogue holds the battle value ordered: a battle's order participants are exactly
+    // the orders of its causes of kind 136 or 139 (their service events, O14), ascending, and ordered is 1 exactly
+    // when there is one.
+    for (const db::EventRow& e : t.events) {
+        if (!is_battle_kind(log.key(e.id))) {
+            continue;
+        }
+        const std::int64_t ordered = log.value(e.id, "ordered");
+        if (ordered == -1) {
+            continue;
+        }
+        std::vector<std::int64_t> want;
+        for (const std::int64_t x : log.causes(e.id)) {
+            const std::string_view xk = log.key(x);
+            if (xk == "order_founded" || xk == "order_bereft") {
+                want.push_back(log.role(x, "order"));
+            }
+        }
+        std::stable_sort(want.begin(), want.end());
+        if (log.roles(e.id, "order") != want || ordered != (want.empty() ? 0 : 1)) {
+            return event_at(e.id) + "battle e" + text(e.id) + " names orders that do not match its causes";
         }
     }
     // O13: the status at E agrees with the rows in force at E.

@@ -102,7 +102,7 @@ bool ArtifactsSubsystem::deed_possible(const StepContext& ctx, std::int64_t c, s
             // for a reigning ruler of a living realm.
             if (ctx.state().civ(c).ended_year.has_value()) {
                 throw FatalError("history: artifacts: a deed suppression judged for the ended realm c" +
-                                 std::to_string(c));
+                                 int_text(c));
             }
             return pantheon_ != nullptr && pantheon_->suppress_target(ctx, c) != 0;
         case DEED_EXILE: return figures_ != nullptr && figures_->exile_target(c) != 0;

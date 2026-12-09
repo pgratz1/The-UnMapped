@@ -76,6 +76,8 @@ struct OrdersTuning {
     std::int64_t master_permille = 0, chapter_permille = 0, chapter_max = 0;
     // FA-04a 7.1: an order's term in battle (1.2); 0 with a hand-made tuning.
     std::int64_t battle_permille = 0, seat_battle_permille = 0, master_battle_permille = 0, side_battle_max = 0;
+    // FA-05 10 (C1) and 11 (C2): 0 with a hand-made tuning.
+    std::int64_t late_window = 0, hunt_seat_only = 0;
     std::array<std::vector<std::string>, 6> emblems;
     std::vector<std::string> default_forms, default_holy_forms, default_seat_forms;
 
@@ -194,6 +196,9 @@ private:
     [[nodiscard]] std::int64_t serving_count(std::int64_t civ) const;
     [[nodiscard]] Place town_place(const StepContext& context, std::int64_t settlement) const;
     [[nodiscard]] std::optional<Place> new_seat_place(const StepContext& context, std::int64_t civ) const;  // 5.2
+    // FA-05 10 (C1): Y_open(c) and Y_close(c) (the world's window unless late_window is 1 and c's race awakened
+    // after Y_open).
+    [[nodiscard]] std::pair<std::int64_t, std::int64_t> window_of(const StepContext& context, std::int64_t civ) const;
     [[nodiscard]] std::set<std::int64_t> foes_of(std::int64_t civ) const;  // FA-04a 3.4 (FA-05 7 item 11)
     [[nodiscard]] bool exposed(const StepContext& context, std::int64_t settlement,
                                const std::set<std::int64_t>& foes) const;  // FA-04a 3.4
@@ -251,6 +256,7 @@ private:
     bool prepared_ = false;
     std::array<std::uint64_t, 6> keys_{};
     std::int64_t end_year_ = 0, y_open_ = 0, y_close_ = 0;
+    std::map<std::int64_t, std::int64_t> awakening_;  // FA-05 10: race id -> awakening year (present races)
     std::map<std::int64_t, std::size_t> culture_forms_;  // culture id -> index into forms_
 
     std::map<std::int64_t, Order> orders_;                                    // by faction id
