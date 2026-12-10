@@ -1,0 +1,4 @@
+# P6-02 19.4 zero: the shipped tuning with the roads off (I0, 16 item 9).
+# Edits over game/data/history/roads.toml (history.roads); written by
+# worldgen/tests/reference/p6_02_roads_reference.py fixtures (never from C++ output).
+enabled = 0
