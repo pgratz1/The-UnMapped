@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <initializer_list>
 #include <map>
 #include <stdexcept>
 #include <utility>
@@ -351,6 +352,93 @@ std::vector<float> boulder_buffer_toned(std::span<const Boulder> boulders, const
             out[16 * i + 13] = t[1];
             out[16 * i + 14] = t[2];
         }
+    }
+    return out;
+}
+
+BoulderGroundTone boulder_ground_tone(const Boulder& b, int model, const DrawnGroundMaps& g, const BoulderTone& t) noexcept {
+    BoulderGroundTone out;
+    std::array<float, 18> w{};
+    float total = 0.0f;
+    if (g.cv > 0) {
+        const float r = std::max(1.5f, b.d);
+        for (const float oz : {-r, 0.0f, r}) {
+            for (const float ox : {-r, 0.0f, r}) {
+                const int xf = std::clamp(static_cast<int>(std::lround((b.x + ox - g.origin) / g.spacing)), 0, g.cv - 1);
+                const int zf = std::clamp(static_cast<int>(std::lround((b.z + oz - g.origin) / g.spacing)), 0, g.cv - 1);
+                const std::uint32_t c = g.control[static_cast<std::size_t>(zf) * static_cast<std::size_t>(g.cv) + static_cast<std::size_t>(xf)];
+                const std::uint32_t base = std::min(c >> 27, 17u), overlay = std::min((c >> 22) & 0x1Fu, 17u), blend = (c >> 14) & 0xFFu;
+                w[base] += static_cast<float>(255u - blend);
+                w[overlay] += static_cast<float>(blend);
+                total += 255.0f;
+            }
+        }
+    }
+    const std::array<float, 3> cm = drawn_colour_linear(g, b.x, b.z);
+    auto mean_of = [&](std::initializer_list<int> ids, bool except) {
+        std::array<float, 3> m{};
+        float sum = 0.0f;
+        for (int id = 0; id < 18; ++id) {
+            bool in = false;
+            for (const int k : ids) {
+                in = in || k == id;
+            }
+            if (in == except || w[static_cast<std::size_t>(id)] <= 0.0f) {
+                continue;
+            }
+            sum += w[static_cast<std::size_t>(id)];
+            for (std::size_t c = 0; c < 3; ++c) {
+                m[c] += w[static_cast<std::size_t>(id)] * t.slot_lin[static_cast<std::size_t>(id)][c];
+            }
+        }
+        if (sum > 0.0f) {
+            for (float& v : m) {
+                v /= sum;
+            }
+        }
+        return std::make_pair(m, sum);
+    };
+    auto [rock, rw] = mean_of({11, 15, 16, 17}, false);
+    if (rw <= 0.0f) {
+        rock = t.slot_lin[11];
+    }
+    auto [ground, gw] = mean_of({12, 13}, true);
+    if (gw < 0.1f * total || gw <= 0.0f) {
+        ground = rock;
+    }
+    for (std::size_t c = 0; c < 3; ++c) {
+        rock[c] *= cm[c];
+        ground[c] *= cm[c];
+    }
+    out.rock = rock;
+    out.ground = ground;
+    out.snow = total > 0.0f ? w[12] / total : 0.0f;
+    const auto lum = [](const std::array<float, 3>& v) { return std::max(0.2126f * v[0] + 0.7152f * v[1] + 0.0722f * v[2], 1e-4f); };
+    const std::array<float, 3>& mm = t.model_mean[static_cast<std::size_t>(std::clamp(model, 0, 2))];
+    std::array<float, 3> m3{std::max(mm[0], 1e-4f), std::max(mm[1], 1e-4f), std::max(mm[2], 1e-4f)};
+    const float lr = lum(rock), lg = lum(ground), lm = lum(m3);
+    std::array<float, 3> hue{};
+    for (std::size_t c = 0; c < 3; ++c) {
+        hue[c] = (1.0f - BOULDER_OWN_HUE) * rock[c] / lr + BOULDER_OWN_HUE * m3[c] / lm;
+    }
+    const float lh = lum(hue);
+    const float v = 0.88f + 0.24f * static_cast<float>(b.tint) / 255.0f;
+    const float L = (lr + BOULDER_GROUND_PULL * (lg - lr)) * v;
+    for (std::size_t c = 0; c < 3; ++c) {
+        out.colour[c] = std::clamp(hue[c] / lh * L / m3[c], 0.02f, 10.0f);
+        out.piece[c] = out.colour[c] * m3[c];
+    }
+    return out;
+}
+
+std::vector<float> boulder_buffer_ground(std::span<const Boulder> boulders, int model, const DrawnGroundMaps& g, const BoulderTone& t) {
+    std::vector<float> out = boulder_buffer(boulders);
+    for (std::size_t i = 0; i < boulders.size(); ++i) {
+        const BoulderGroundTone tone = boulder_ground_tone(boulders[i], model, g, t);
+        out[16 * i + 12] = tone.colour[0];
+        out[16 * i + 13] = tone.colour[1];
+        out[16 * i + 14] = tone.colour[2];
+        out[16 * i + 15] = 1.0f - tone.snow;
     }
     return out;
 }

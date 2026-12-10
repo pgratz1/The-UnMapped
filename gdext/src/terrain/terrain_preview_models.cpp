@@ -34,6 +34,7 @@
 #include <godot_cpp/classes/mesh.hpp>
 #include <godot_cpp/classes/mesh_instance3d.hpp>
 #include <godot_cpp/classes/packed_scene.hpp>
+#include <godot_cpp/classes/rendering_server.hpp>
 #include <godot_cpp/classes/shader.hpp>
 #include <godot_cpp/classes/shader_material.hpp>
 #include <godot_cpp/classes/standard_material3d.hpp>
@@ -228,7 +229,7 @@ void fragment() {
     return code;
 }
 
-std::string model_shader_code(bool two_sided) {
+std::string model_shader_code(bool two_sided, bool snow) {
     // Bark, rocks and the plain hulls (as StandardMaterial3D before the
     // second tuning round: albedo map times the sRGB albedo colour times the
     // instance colour, normal map, roughness from the red channel), with the
@@ -255,13 +256,22 @@ void fragment() {
 	if (use_albedo) {
 		c *= texture(albedo_tex, UV).rgb;
 	}
-	ALBEDO = c;
+SNOW	ALBEDO = c;
 TWO_SIDED	if (use_normal_map) {
 		NORMAL_MAP = texture(normal_tex, UV).rgb;
 	}
 	ROUGHNESS = use_rough ? texture(rough_tex, UV).r : roughness;
 }
 )";
+    // V3D-13 13x: rocks carry their ground's snow share as 1 - COLOR.a
+    // (boulder_buffer_ground) and take the snow's colour on up-facing parts.
+    code.replace(code.find("SNOW"), 4,
+                 snow ? "\t{\n\t\tfloat sn = 1.0 - COLOR.a;\n\t\tif (sn > 0.01) {\n\t\t\tvec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;\n"
+                        "\t\t\tc = mix(c, unmapped_snow_colour, sn * smoothstep(0.45, 0.8, wn.y));\n\t\t}\n\t}\n"
+                      : "");
+    if (snow) {
+        code.insert(code.find("uniform vec4 albedo_colour"), "global uniform vec3 unmapped_snow_colour;\n");
+    }
     code.replace(code.find("TWO_SIDED"), 9, two_sided ? "\tif (dot(NORMAL, VIEW) < 0.0) {\n\t\tNORMAL = -NORMAL;\n\t}\n" : "");
     return code;
 }
@@ -656,6 +666,9 @@ bool TerrainPreview::build_real_models() {
     godot::Ref<godot::Shader> model_shader;
     model_shader.instantiate();
     model_shader->set_code(to_godot(model_shader_code()));
+    godot::Ref<godot::Shader> rock_shader;  // V3D-13 13x: with snow
+    rock_shader.instantiate();
+    rock_shader->set_code(to_godot(model_shader_code(false, true)));
     // Second tuning round: bark and rocks in the model shader (the LOD dither).
     auto opaque = [&model_shader](const godot::Ref<godot::Texture2D>& albedo, const godot::Ref<godot::Texture2D>& normal,
                                   const godot::Ref<godot::Texture2D>& rough, const std::array<float, 3>& tint) {
@@ -823,6 +836,10 @@ bool TerrainPreview::build_real_models() {
             // The instance colour carries the patch tint (6.4), so the material stays white.
             m.rock = is_cover ? godot::Ref<godot::Material>(material(rt, rn, rr, {1.0f, 1.0f, 1.0f}, false))
                               : godot::Ref<godot::Material>(opaque(rt, rn, rr, {1.0f, 1.0f, 1.0f}));
+            if (!is_cover) {
+                godot::Ref<godot::ShaderMaterial> rm = m.rock;
+                rm->set_shader(rock_shader);  // V3D-13 13x: snow by the instance's alpha
+            }
             if (is_cover) {
                 models_.cover_albedo[static_cast<std::size_t>(a.cover)] = rt;
                 models_.cover_normal[static_cast<std::size_t>(a.cover)] = rn;
@@ -1359,6 +1376,35 @@ void TerrainPreview::compute_open_tints() {
             const double m = rocks > 0 ? rock_model[k] / rocks : 0.2;
             rock_tints_[static_cast<std::size_t>(id)][k] = static_cast<float>(std::clamp(g[k] / std::max(m, 1e-4), 0.25, 4.0));
         }
+    }
+    // V3D-13 13x: every texture slot's tinted mean (17, scree, takes rock 11's
+    // map colour and tint over its own texture mean) and each rock model
+    // set's own mean, for boulder_ground_tone; the snow's for the rock
+    // material's snow.
+    for (int id = 0; id < terrain::TEXTURE_SLOT_COUNT; ++id) {
+        std::array<double, 3> g = ground_lin(std::min(id, terrain::GROUND_TYPE_COUNT - 1));
+        if (id >= terrain::GROUND_TYPE_COUNT && scene_.real_textures && real_.ok && static_cast<std::size_t>(id) < real_.mean_lin.size()) {
+            const std::uint32_t rgb = terrain::ground_type_colour(terrain::GroundType::rock, records);
+            const std::array<float, 3> c = terrain::tint_colour(real_.mean_lin[static_cast<std::size_t>(id)], rgb, 11, look7().macro);
+            for (std::size_t k = 0; k < 3; ++k) {
+                g[k] = real_.mean_lin[static_cast<std::size_t>(id)][k] * static_cast<double>(c[k]);
+            }
+        } else if (id >= terrain::GROUND_TYPE_COUNT) {
+            g = ground_lin(11);
+        }
+        for (std::size_t k = 0; k < 3; ++k) {
+            boulder_tone_.slot_lin[static_cast<std::size_t>(id)][k] = static_cast<float>(g[k]);
+        }
+    }
+    for (std::size_t m = 0; m < 3; ++m) {
+        for (std::size_t k = 0; k < 3; ++k) {
+            boulder_tone_.model_mean[m][k] = static_cast<float>(models_.rock_mean[10 + m][k]);
+        }
+    }
+    boulder_tone_.ok = true;
+    {
+        const auto& sn = boulder_tone_.slot_lin[12];
+        godot::RenderingServer::get_singleton()->global_shader_parameter_set(SNOW_GLOBAL, godot::Vector3(sn[0], sn[1], sn[2]));
     }
     for (int c = 0; c < terrain::COVER_KIND_COUNT_V9; ++c) {
         const std::array<double, 3> mean = models_.cover_mean[static_cast<std::size_t>(c)];

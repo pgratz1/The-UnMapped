@@ -182,6 +182,9 @@ void compute_slot(NearSlot& s) {
                 }
                 if (k < 3 || s.rock_tints == nullptr) {
                     s.boulder_buffers[k] = terrain::boulder_buffer(split[k]);
+                } else if (s.ground && s.boulder_tone != nullptr && s.boulder_tone->ok) {
+                    // V3D-13 13x: toward the drawn ground on any ground, snow by its share.
+                    s.boulder_buffers[k] = terrain::boulder_buffer_ground(split[k], static_cast<int>(k) - 3, *s.ground, *s.boulder_tone);
                 } else if (s.ground) {
                     s.boulder_buffers[k] = terrain::boulder_buffer_toned(split[k], *s.rock_tints, *s.ground);
                 } else {
@@ -416,6 +419,7 @@ void TerrainPreview::near_frame() {
         fill.caps = &scene_.caps;
         fill.models = &models_;
         fill.rock_tints = &rock_tints_;
+        fill.boulder_tone = &boulder_tone_;
         fill.ground = ground_maps_;
         if (veg_threads_ == 0) {
             // --veg-threads 0: on the main thread, at most 2 cells a frame.

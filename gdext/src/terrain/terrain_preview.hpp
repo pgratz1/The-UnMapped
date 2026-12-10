@@ -421,6 +421,7 @@ struct NearSlot {
     bool real = false;
     std::uint32_t mask = 0;
     const std::array<std::array<float, 3>, 17>* rock_tints = nullptr;
+    const terrain::BoulderTone* boulder_tone = nullptr;  // V3D-13 13x: the rock models' tone on any ground
     // The drawn ground: boulders on rock ground take its tone (boulder_drawn_tone).
     std::shared_ptr<const terrain::DrawnGroundMaps> ground;
     std::array<std::vector<float>, terrain::DRAW_SETS> buffers;
@@ -476,7 +477,7 @@ enum class Part { declarations, vertex, fragment };
 [[nodiscard]] std::string lod_fade_glsl(Part part);
 // Bark, rocks and hulls with the LOD dither. two_sided (V3D-09, the dead
 // trees' mirrored instances): no culling, the normal turned to the viewer.
-[[nodiscard]] std::string model_shader_code(bool two_sided = false);
+[[nodiscard]] std::string model_shader_code(bool two_sided = false, bool snow = false);
 // V3D-09 8.1: the impostor of a class: one unit 3-card mesh, the instance's
 // atlas cell in COLOR.a (cell / 31), cell sizes and tints in uniform arrays.
 [[nodiscard]] std::string impostor_class_shader_code();
@@ -726,6 +727,7 @@ public:
     [[nodiscard]] bool boulders_on() const noexcept { return boulders_on_; }
     [[nodiscard]] godot::Node3D* boulders_root() const noexcept { return boulders_root_; }
     [[nodiscard]] const terrain::BoulderInputs& boulder_inputs() const noexcept { return boulder_inputs_; }
+    [[nodiscard]] const std::shared_ptr<const terrain::DrawnGroundMaps>& ground_maps() const noexcept { return ground_maps_; }
     [[nodiscard]] godot::Ref<godot::ArrayMesh> boulder_mesh(int shape, int lod) const;
     // V3D-13 part 13b: placed rock (terrain_preview_crags.cpp).
     [[nodiscard]] const CragScene* crag_scene() const noexcept { return crags_.get(); }
@@ -868,6 +870,9 @@ public:
     static void drop_stereo_interface(const godot::Ref<StereoProxyInterface>& iface);
     static constexpr const char* LOD_SCALE_GLOBAL = "unmapped_lod_scale";
     static constexpr const char* IMPOSTOR_SCALE_GLOBAL = "unmapped_impostor_scale";  // headset feedback 3 (M)
+    static constexpr const char* SUN_TOWARD_GLOBAL = "unmapped_sun_toward";  // V3D-13 13x: toward the sun (world, unit)
+    static constexpr const char* SNOW_GLOBAL = "unmapped_snow_colour";  // V3D-13 13x: snow on the rock models (linear)
+    [[nodiscard]] const terrain::BoulderTone& boulder_tone() const noexcept { return boulder_tone_; }
 
     // Key T: vegetation on or off (enabled on every mesh asset). Key G:
     // reopen the world with the other ground, keeping the camera. Both do
@@ -1393,6 +1398,7 @@ private:
     std::uint64_t gpu_tris_ = 0;
     std::uint64_t gpu_calls_ = 0;
     std::array<std::array<float, 3>, 17> rock_tints_{};
+    terrain::BoulderTone boulder_tone_;  // V3D-13 13x (compute_open_tints)
     std::unique_ptr<terrain::NearCells> cover_;
     godot::Node3D* cover_root_ = nullptr;
     bool cover_visible_ = true;

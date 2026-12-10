@@ -237,6 +237,10 @@ void TerrainPreview::_ready() {
             // Headset feedback 3 (M): the model-to-impostor switch's own scale.
             godot::RenderingServer::get_singleton()->global_shader_parameter_add(IMPOSTOR_SCALE_GLOBAL,
                                                                                 godot::RenderingServer::GLOBAL_VAR_TYPE_FLOAT, 1.0f);
+            godot::RenderingServer::get_singleton()->global_shader_parameter_add(SUN_TOWARD_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_VEC3,
+                                                                                godot::Vector3());
+            godot::RenderingServer::get_singleton()->global_shader_parameter_add(SNOW_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_VEC3,
+                                                                                godot::Vector3(0.8f, 0.8f, 0.8f));
             camera_global_added = true;
         }
     }

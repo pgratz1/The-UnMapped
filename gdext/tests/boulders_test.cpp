@@ -316,3 +316,78 @@ TEST_CASE("U222 boulders on rock ground take the drawn rock's tone") {
     const std::vector<Boulder> one{b};
     CHECK(boulder_buffer_toned(one, tints, g) == boulder_buffer_tinted(one, tints));
 }
+
+// V3D-13 13x (Paul's headset run of 2026-12-10: pink pieces on white snow and
+// dark rock, pale stones on dark ground): the rock models' tone from the
+// drawn ground, any ground; the tone distance between piece and ground bounded.
+TEST_CASE("U270 rock models take the hue and brightness of the ground under them") {
+    DrawnGroundMaps g;
+    g.cv = 4;
+    g.cw = 4;
+    g.spacing = 2.0f;
+    g.origin = -4.0f;
+    g.colour.assign(64, 255);  // a neutral colour map
+    const auto word = [](std::uint32_t base, std::uint32_t overlay, std::uint32_t blend) { return (base << 27) | (overlay << 22) | (blend << 14); };
+    BoulderTone t;
+    for (auto& c : t.slot_lin) {
+        c = {0.2f, 0.25f, 0.1f};  // a green ground
+    }
+    t.slot_lin[11] = {0.10f, 0.10f, 0.11f};  // dark grey rock
+    t.slot_lin[15] = {0.30f, 0.30f, 0.30f};
+    t.slot_lin[2] = {0.035f, 0.03f, 0.025f};  // dark forest floor
+    t.slot_lin[12] = {0.80f, 0.82f, 0.85f};   // snow
+    t.model_mean = {{{0.40f, 0.25f, 0.20f}, {0.30f, 0.32f, 0.28f}, {0.25f, 0.25f, 0.25f}}};  // a warm (pink) boulder first
+    t.ok = true;
+    const auto lum = [](const std::array<float, 3>& c) { return 0.2126f * c[0] + 0.7152f * c[1] + 0.0722f * c[2]; };
+    const auto chroma = [&lum](const std::array<float, 3>& c) {
+        const float l = lum(c);
+        return std::array<float, 3>{c[0] / l, c[1] / l, c[2] / l};
+    };
+    const auto dist = [](const std::array<float, 3>& a, const std::array<float, 3>& b) {
+        return std::sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
+    };
+    for (const auto& [ground, name] : {std::pair{word(11, 11, 0), "rock"}, std::pair{word(2, 11, 64), "dark floor"}, std::pair{word(12, 12, 0), "snow"},
+                                       std::pair{word(12, 11, 128), "half snow"}}) {
+        CAPTURE(name);
+        g.control.assign(16, ground);
+        for (int model = 0; model < 3; ++model) {
+            std::vector<float> lums;
+            for (const std::uint8_t tint : {std::uint8_t{0}, std::uint8_t{128}, std::uint8_t{255}}) {
+                Boulder b;
+                b.d = 1.0f;
+                b.tint = tint;
+                const BoulderGroundTone tone = boulder_ground_tone(b, model, g, t);
+                // Hue: the rock's, with at most a quarter of the model's own (the old
+                // rule kept the whole of the model's hue: a pink piece on grey rock).
+                const float own = dist(chroma(t.model_mean[static_cast<std::size_t>(model)]), chroma(tone.rock));
+                CHECK(dist(chroma(tone.piece), chroma(tone.rock)) <= BOULDER_OWN_HUE * own + 1e-3f);
+                // Brightness: within the boulder's own spread of a point 60 % of the
+                // way from the rock's luminance to the ground's (snow excluded).
+                const float lr = lum(tone.rock), lg = lum(tone.ground), lp = lum(tone.piece);
+                const float mid = lr + BOULDER_GROUND_PULL * (lg - lr);
+                CHECK(lp >= 0.88f * mid - 1e-4f);
+                CHECK(lp <= 1.12f * mid + 1e-4f);
+                // The tone distance to the ground itself is bounded: at most the
+                // jitter and the rock-to-ground gap left by the pull.
+                CHECK(std::abs(std::log(lp / lg)) <= std::log(1.0f / 0.88f) + std::abs(std::log(std::max(mid, 1e-4f) / lg)) + 1e-3f);
+                lums.push_back(lp);
+            }
+            CHECK(lums[2] > lums[0]);  // variation kept
+        }
+        const std::vector<Boulder> one(1);
+        const std::vector<float> buf = boulder_buffer_ground(one, 0, g, t);
+        const float snow = std::string(name) == "snow" ? 1.0f : std::string(name) == "half snow" ? 127.0f / 255.0f : 0.0f;
+        CHECK(buf[15] == doctest::Approx(1.0f - snow).epsilon(1e-3));
+    }
+    // On dark ground the piece is darker than on bare rock (the pale stones of the
+    // second pose), and on snow it keeps the rock's tone (the snow goes on top).
+    Boulder b;
+    b.d = 1.0f;
+    b.tint = 128;
+    g.control.assign(16, word(11, 11, 0));
+    const float on_rock = lum(boulder_ground_tone(b, 1, g, t).piece);
+    g.control.assign(16, word(2, 2, 0));
+    CHECK(lum(boulder_ground_tone(b, 1, g, t).piece) < 0.75f * on_rock);
+    g.control.assign(16, word(12, 12, 0));
+    CHECK(lum(boulder_ground_tone(b, 1, g, t).piece) == doctest::Approx(on_rock).epsilon(1e-4));
+}
