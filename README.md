@@ -92,9 +92,9 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
 # worldgen report v3
 [meta]
-content_hash = 1899f29a88fc67d9a8d5f717bc9dbd0eb74e9ba8b9b1b0c34ad34a4c56574e9a
+content_hash = c72ba69c2f3806ae4c023fbc3a3e7ca70f8706da3a8842c715a075d68579e492
 format = the-unmapped-world
-generator_version = 0.42.0
+generator_version = 0.43.0
 history_end_year = 6000
 param.civs_per_race = auto
 param.divine_activity = normal
@@ -109,7 +109,7 @@ stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history
 ...
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-6a79afcd468535d4c6d91bca625da62b91ec7b5e5eec6d202bf3f00097e63f30
+3a6d1a57b1b3335c05c9669652f9c7ff425aee655b8fd880b136a5d78c1fb54c
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png
