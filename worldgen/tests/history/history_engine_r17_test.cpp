@@ -23,6 +23,7 @@
 
 #include "p3_04_engine_golden_support.hpp"
 #include "worldgen/db/testing.hpp"
+#include "worldgen/history/digest.hpp"
 
 namespace {
 
@@ -60,7 +61,8 @@ struct Ev {
 // A copy of the 512 world geo-seed-42-512 with the events appended in the last year; civilizations 1 and 2 named
 // The Snat Horde and The Stinrild League, settlements 1 to 3 Drutnot Hole, Nutskrank and The Grey Fort, the
 // events' region King's Fold.
-std::vector<std::string> render_all(const std::string& file, const std::vector<Ev>& evs) {
+// build_file writes the world file and returns it with the appended ids; render_all renders them.
+std::pair<std::string, std::vector<std::int64_t>> build_file(const std::string& file, const std::vector<Ev>& evs) {
     static dbtest::TempDir dir("engine-r17");
     const std::string src = world_of(golden().world("geo-seed-42-512"));
     const db::WorldReader base = open_world(src);
@@ -138,6 +140,11 @@ std::vector<std::string> render_all(const std::string& file, const std::vector<E
     dbtest::write_file(path, dbtest::read_file(src));
     const auto s = worldgen::db::testing::execute_on_file(path, sql);
     REQUIRE_MESSAGE(s.ok(), "SQL rejected");
+    return {path, ids};
+}
+
+std::vector<std::string> render_all(const std::string& file, const std::vector<Ev>& evs) {
+    const auto [path, ids] = build_file(file, evs);
     const db::WorldReader r = open_world(path);
     const auto err = eng::view_error(r);
     REQUIRE_MESSAGE(!err.has_value(), "HistoryView::load refused the test world");
@@ -172,12 +179,22 @@ TEST_CASE("P3-04 r17 21.1, 21.3 item 1: one to nine as words in {value} and #; d
     CHECK(render_all("numbers.db", evs) == want);
 }
 
-TEST_CASE("P3-04 r17 21.3 item 1: {@year} 5 renders 5 (years are never words)") {
+TEST_CASE("P3-04 r17 21.3 item 1, P6-01 5: an event of year 5 after later events is refused with the digest's error") {
     // an event dated in year 5, appended after the world's events (HistoryView may refuse a log out of year order;
     // this case stands alone so that a refusal is visible as such)
+    // P6-01 5 (0.43.0), lead ruling L-4: HistoryView::load runs the digest reader first, which refuses an event log
+    // out of year order, so this file is now refused with the digest's first error and no sentence is rendered.
+    // That years stay digits is still checked on year 5999 by the first case ({@year} 3 renders 5999).
     Ev y5 = val("{@year}-{@end_year} {n}", 5);
     y5.year = 5;
-    CHECK(render_all("year5.db", {y5}) == std::vector<std::string>{"5-5 five"});
+    const auto built = build_file("year5.db", {y5});
+    const db::WorldReader r = open_world(built.first);
+    const auto err = eng::view_error(r);
+    REQUIRE(err.has_value());
+    const auto digest = worldgen::history::read_history_tables(r);
+    REQUIRE_FALSE(digest.ok());
+    CHECK(err->message == digest.error().message);
+    CHECK(err->message.rfind("corrupt table 'event'", 0) == 0);
 }
 
 TEST_CASE("P3-04 r17 21.1: the six rows of 21.1's table with the shipped templates") {

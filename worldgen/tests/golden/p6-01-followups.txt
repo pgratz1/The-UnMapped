@@ -1,0 +1,15 @@
+# P6-01 11.3: golden values of the carried follow-ups (generator 0.43.0, schema 20, report v22), written by
+# worldgen/tests/reference/p6_01_followups_reference.py golden (the test writer's reference, never from C++ output).
+# Lines: template <id> <sha256 of the UTF-8 text> (1); vector <name> <count> <sha256 of the lines, each followed by
+# LF> (render_71_85: hand-built 71 and 85 rendered with 1's templates by p3_engine_reference's renderer;
+# water_depth_text: 10's one-argument text; `vectors NAME` prints them); bound world_orders_max <lo> <hi> (4); then
+# the world case geo-seed-42-512 (generate --seed 42 --map-size 512, history replayed by p3_report_reference
+# build-inputs): table allied_order_sentences <n> <sha256> over `e<id> <sentence>` of every 71 and 85 with
+# `ordered` 1, ascending id; `case <name> PENDING` when its world was not given (--inputs DIR).
+template 71 778df69ef8dacd856c9c8ab7e0935b78c43bce97527b7b007de1ace8731babe0
+template 85 e706f31a039ee274fc971047a699042fc735bb2f4b1016f74807abc8bea3b322
+vector render_71_85 972 e46b6a1889ccfe769cf7f603b299e608edf6508ba5860ed3a5e9054b998571cc
+vector water_depth_text 8 839305de9ecdda7604d5703dbadd5d011b88d5b1d36d40b7afc7a3f29b503d55
+bound world_orders_max 1 12
+case geo-seed-42-512
+table allied_order_sentences 29 fe937bd345bd0caca837673a2e06fee030d21108c4fbce2d38b174011285a9d1

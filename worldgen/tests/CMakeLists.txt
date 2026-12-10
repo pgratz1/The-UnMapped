@@ -701,6 +701,15 @@ target_sources(worldgen-tests PRIVATE
     history/history_close_fa05_property_a_test.cpp
     history/history_close_fa05_property_b_test.cpp
 )
+# P6-01 carried follow-ups (spec docs/specs/p6-01-carried-followups.md r1, generator 0.43.0): the templates of 71 and 85
+# against p6-01-followups.txt and p6-01-identity.txt, the world_orders_max bound, the readers' first error, the catalogue
+# gate, the height helpers and the water_depth text in one file; I1, I3, I4, the world case of 11.3 and the witnesses of
+# 8.2 in the property file. Names and the switch are in history/p6_01_api.hpp (UNMAPPED_P601_API and generator 0.43.0;
+# until then the cases that need them return at their start). Slow cases in the suite "followups-p601-slow".
+target_sources(worldgen-tests PRIVATE
+    history/p6_01_followups_test.cpp
+    history/p6_01_followups_property_test.cpp
+)
 # Conflict balance (spec P3-09, generator 0.18.0; P3-06 r9 20, P3-05 r8 21,
 # P3-01 r9 3.2, P3-07 r8 21): the 0.18.0 data and kinds 32 and 33, the [stats]
 # keys of P3-07 r8 21.5 and the weariness check on hand-made logs, the seams
@@ -934,6 +943,8 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD close 60 "*history_close_fa05_test.cpp"
     SHARD close-property-a 80 "*history_close_fa05_property_a_test.cpp"
     SHARD close-property-b 80 "*history_close_fa05_property_b_test.cpp"
+    SHARD followups-p601 60 "*p6_01_followups_test.cpp"
+    SHARD followups-p601-property 80 "*p6_01_followups_property_test.cpp"
     REST other 13
     # The *-slow suites (label slow; ctest --preset <p>-slow). Costs: seconds
     # per file group under linux-gcc-release, measured 2026-11-21 at 0.18.0
@@ -971,5 +982,6 @@ unmapped_add_doctest_shards(worldgen-tests
     SLOW slow-orders-b 600 "orders-b-slow" "*history_orders_*"
     SLOW slow-orders-fa04a 600 "orders-fa04a-slow" "*history_orders_fa04a_*"
     SLOW slow-close 600 "close-fa05-slow" "*history_close_fa05_*"
+    SLOW slow-followups-p601 600 "followups-p601-slow" "*p6_01_followups_*"
     SLOW_REST slow-other 10 "*-slow"
 )

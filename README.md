@@ -8,7 +8,7 @@ A single-player, first-person, open-world RPG whose world and history are genera
 
 ![The world viewer playing the history of one human realm of a generated world: territory by year, settlements and ruins, wars and plagues, and the events as sentences](docs/images/viewer-history-movie.gif)
 
-*The world viewer playing the four centuries of one realm's generated history (the Ghuughzuz Horde, seed 42, generator 0.42.0): territory by year, settlements and ruins as markers, and each event as a sentence. Every name, border and war comes from the seed.*
+*The world viewer playing the four centuries of one realm's generated history (the Ghuughzuz Horde, seed 42, generator 0.43.0): territory by year, settlements and ruins as markers, and each event as a sentence. Every name, border and war comes from the seed.*
 
 ![The 3D terrain preview flying over a generated world](docs/images/v3d-fly-over.gif) ![The 3D terrain preview walking through a forest of the same world](docs/images/v3d-forest-walk.gif)
 
@@ -50,7 +50,7 @@ The full design is in [`docs/design/design.md`](docs/design/design.md).
 
 ## Status
 
-The project is in the world generator prototype, phase P6 (Derivation and polish), the last of P0 to P6. P0 to P5 and the factions stage are done and approved. The generator is at version 0.42.0, schema 20, history report format v22. The record of every merged stage is in [`CHANGELOG.md`](CHANGELOG.md).
+The project is in the world generator prototype, phase P6 (Derivation and polish), the last of P0 to P6. P0 to P5 and the factions stage are done and approved. The generator is at version 0.43.0, schema 20, history report format v22. The record of every merged stage is in [`CHANGELOG.md`](CHANGELOG.md).
 
 What exists today:
 
@@ -77,7 +77,7 @@ The work is the world generator prototype: seven phases, P0 to P6, that deliver 
 | **P5 History depth** | Monsters, race relations, alliances, figures, depths, gods and cults, artifacts | All stages merged 2026-11-29, artifact follow-ups and the dark deed on 2026-11-30; approved by Paul 2026-12-01 |
 | **3D terrain track** | A world flown over in 3D on Terrain3D | In progress since 2026-11-27; V3D-01 to V3D-12 merged (performance for VR on 2026-11-30; the VR viewer, the prop room and water on 2026-12-07). Next: V3D-13 mountains, now that the generator stage P1-07 (mountains at 40% of their height, generator 0.40.0) is merged. Open: one driver hang at the flat level with headset resolution on a 2048 map. An asset generation test (2026-12-02): 25 of 30 AI-generated props judged usable in the headset ([report](docs/reviews/asset-generation-test.md)). |
 | **Factions** | Vassalage, faiths, the six guilds, knightly orders | Vassalage merged 2026-12-02, its follow-ups 2026-12-03, faiths 2026-12-04, the six guilds 2026-12-06, guild follow-ups and knightly orders 2026-12-07, orders in battle 2026-12-09, the stage close 2026-12-09; approved by Paul 2026-12-09 |
-| **P6 Derivation and polish** | Sites, dungeons, quest hooks and spellbooks derived from history; settings on the command line | Started 2026-12-09; overview spec written, ten stages P6-01 to P6-10 |
+| **P6 Derivation and polish** | Sites, dungeons, quest hooks and spellbooks derived from history; settings on the command line | Started 2026-12-09; ten stages P6-01 to P6-10; P6-01 carried follow-ups merged 2026-12-10 |
 
 Game milestones: 0 Geography generator (met 2026-11-19); 1 History generator (in progress); 2 Walkable terrain; 3 VR parity; 4 Biomes and wilderness; 5 Settlements; 6 Dungeons; 7 Core play; 8 History in play; 9 Voice dialogue; 10 Spell research (2 to 10 not started). The full milestone text is in the changelog.
 
@@ -92,9 +92,9 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
 # worldgen report v3
 [meta]
-content_hash = 1899f29a88fc67d9a8d5f717bc9dbd0eb74e9ba8b9b1b0c34ad34a4c56574e9a
+content_hash = c72ba69c2f3806ae4c023fbc3a3e7ca70f8706da3a8842c715a075d68579e492
 format = the-unmapped-world
-generator_version = 0.42.0
+generator_version = 0.43.0
 history_end_year = 6000
 param.civs_per_race = auto
 param.divine_activity = normal
@@ -109,7 +109,7 @@ stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history
 ...
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-6a79afcd468535d4c6d91bca625da62b91ec7b5e5eec6d202bf3f00097e63f30
+3a6d1a57b1b3335c05c9669652f9c7ff425aee655b8fd880b136a5d78c1fb54c
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png

@@ -221,7 +221,7 @@ INT_FIELDS = tuple(f[0] for f in FIELDS if f[1] == "int")
 # 11.3 fixture tunings: edits over the shipped values
 SMALL_EDITS = dict(open_permille=50, close_permille=900, great_war_battles=1, great_war_years=1,
                    found_permille=dict.fromkeys(CHARGES, 500), master_permille=500, chapter_permille=300,
-                   world_orders_max=24)
+                   world_orders_max=12)   # P6-01 4.2: 24 -> 12 (the field's range is 1 to 12 at 0.43.0)
 FORCED_EDITS = dict(SMALL_EDITS, found_permille=dict.fromkeys(CHARGES, 1000), fate=dict(watch=1000, exile=1000, end=1))
 ZERO_EDITS = dict(enabled=0)
 
@@ -3427,6 +3427,18 @@ def battle_template_042(t):
 
 
 BATTLE_TEMPLATES_042 = {k: battle_template_042(v) for k, v in BATTLE_TEMPLATES_041.items()}
+# P6-01 1 (docs/specs/p6-01-carried-followups.md r1, generator 0.43.0): FA-05 2.2 amended for kinds 71 and 85 only;
+# 22 and 23 keep the clause above (lead ruling L-3). The 0.42.0 rules are served unchanged; the golden-042 lines and
+# root-042 use the amended text while STAMP_043 is on (as p3_report_reference.STAMP_043).
+ORDER_CLAUSE_043 = "{ordered?, and |}{order:all}{ordered? fought on the winning side|}"
+STAMP_043 = True
+BATTLE_TEMPLATES_043 = {k: (v.replace(ORDER_CLAUSE_042, ORDER_CLAUSE_043) if k in (71, 85) else v)
+                        for k, v in BATTLE_TEMPLATES_042.items()}
+
+
+def battle_templates_current():
+    """The battle templates of the served stamp: 0.43.0's (P6-01 1) or FA-05's."""
+    return BATTLE_TEMPLATES_043 if STAMP_043 else BATTLE_TEMPLATES_042
 OCCASION_LATE_YEARS = 100   # 5.3 (guilds.hpp; report wording, not a rule)
 SUMMARY_FAITH_PINNED = 4    # 6 item 4 (digest.hpp)
 SUMMARY_LINES_MAX_042 = 800   # 6 item 9
@@ -3449,6 +3461,23 @@ def use_042():
     K = {k[1]: k[0] for k in KINDS}
     TEMPLATES, STRUCTURE = dict(TEMPLATES_042), dict(STRUCTURE_042)
     FIELDS = FIELDS_042
+    FIELD_NAMES = tuple(f[0] for f in FIELDS)
+    INT_FIELDS = tuple(f[0] for f in FIELDS if f[1] == "int")
+
+
+def unuse_042():
+    """P6-01 8.1: back to the 0.41.0 constants after a served 0.42.0 chain (p3_report_reference's default version turns
+    0.42.0 on at import), so that a script that builds on the 0.41.0 catalogue gets it whatever was imported first."""
+    global V042, VERSION, HEADER, KINDS, KEY, K, TEMPLATES, STRUCTURE, FIELDS, FIELD_NAMES, INT_FIELDS
+    if not V042:
+        return
+    V042 = False
+    VERSION, HEADER = "0.41.0", "# worldgen history v21"
+    KINDS = KINDS_041
+    KEY = {k[0]: k[1] for k in KINDS}
+    K = {k[1]: k[0] for k in KINDS}
+    TEMPLATES, STRUCTURE = dict(TEMPLATES_041), dict(STRUCTURE_041)
+    FIELDS = FIELDS_041
     FIELD_NAMES = tuple(f[0] for f in FIELDS)
     INT_FIELDS = tuple(f[0] for f in FIELDS if f[1] == "int")
 
@@ -3644,7 +3673,8 @@ def vectors_042():
         [(i, "faith_changed") for i in (9, 4, 7)] + [(1, "cult_uncovered"), (2, "cult_uncovered")],
         [(i, "cult_uncovered") for i in range(1, 7)])]
     v["tribute"] = [tribute_part(n, p) for n in (1, 2, 11) for p in (0, 1, 40)]
-    v["battle_template"] = ["%d %s" % (k, BATTLE_TEMPLATES_042[k]) for k in sorted(BATTLE_TEMPLATES_042)]
+    bt = battle_templates_current()   # P6-01 1
+    v["battle_template"] = ["%d %s" % (k, bt[k]) for k in sorted(bt)]
     v["tuning_042"] = ["%s -> %s" % (sorted(edit), " | ".join(tuning_messages(dict(shipped_042(), **edit))))
                        for edit in ({}, {"late_window": 2}, {"late_window": -1}, {"hunt_seat_only": 2},
                                     {"late_window": 0, "hunt_seat_only": 0})]
@@ -3700,7 +3730,7 @@ def golden_text_042(inputs=None, root=None):
     k137 = rows[137]
     out.append("kind 137 %s values %s roles %s" % (k137[0], ",".join("%s:%d-%d" % v for v in k137[2]),
                                                    ",".join(r[0] for r in k137[1])))
-    tpl = dict(BATTLE_TEMPLATES_042)
+    tpl = dict(battle_templates_current())   # P6-01 1
     tpl.update({k: TEMPLATES_042[k] for k in (137, 138, 139)})
     tpl.update({k: f3.TEMPLATES_042[k] for k in (132, 133, 135)})
     for k in sorted(tpl):
@@ -3732,8 +3762,8 @@ def write_root_042(src, dst):
         text = text[:m.end()] + "".join("\n%s = %d" % (f[0], f[4]) for f in CLOSE_FIELDS) + text[m.end():]
         with open(op, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
-    tpl = {"battle": BATTLE_TEMPLATES_042[22], "battle_at_pass": BATTLE_TEMPLATES_042[23],
-           "allied_battle": BATTLE_TEMPLATES_042[71], "battle_led": BATTLE_TEMPLATES_042[85]}
+    bt = battle_templates_current()   # P6-01 1
+    tpl = {"battle": bt[22], "battle_at_pass": bt[23], "allied_battle": bt[71], "battle_led": bt[85]}
     tpl.update({KEY[k]: TEMPLATES_042[k] for k in (137, 138, 139)})
     tpl.update({f3.KEY_042[k]: f3.TEMPLATES_042[k] for k in (132, 133, 135)})
     rp = os.path.join(dst, "history", "report.toml")

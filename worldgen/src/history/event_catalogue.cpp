@@ -16,6 +16,7 @@
 #include "worldgen/core/roman.hpp"
 #include "worldgen/data/schema.hpp"
 #include "worldgen/db/schema.hpp"
+#include "worldgen/history/digest.hpp"  // P6-01 5: read_history_tables
 
 namespace worldgen::history {
 
@@ -990,6 +991,20 @@ std::int64_t KindDef::value_seq(std::string_view key_name) const noexcept {
     return 0;
 }
 
+bool catalogue_holds_value(const EventCatalogue& c, std::string_view kind, std::string_view value) noexcept {
+    const KindDef* k = c.find(kind);
+    return k != nullptr && k->value_seq(value) > 0;
+}
+
+bool catalogue_holds_role(const EventCatalogue& c, std::string_view kind, std::string_view role) noexcept {
+    const KindDef* k = c.find(kind);
+    return k != nullptr && k->find_role(role) != nullptr;
+}
+
+bool catalogue_from_042(const EventCatalogue& c) noexcept {
+    return catalogue_holds_value(c, "battle", "ordered");
+}
+
 const KindDef* EventCatalogue::find(std::string_view key) const noexcept {
     for (const KindDef& k : kinds) {
         if (k.key == key) {
@@ -1181,6 +1196,15 @@ struct ViewProblem {
 }  // namespace
 
 db::Result<HistoryView> HistoryView::load(const db::WorldReader& world) {
+    // P6-01 5 (FA-05 audit A3): the digest reader's checks first, so that both
+    // readers give the same first error on every file the digest refuses. A
+    // file without a history goes on exactly as before.
+    {
+        db::Result<HistoryTables> digest = read_history_tables(world);
+        if (!digest.ok() && digest.error().code != db::ErrorCode::history_missing) {
+            return digest.error();
+        }
+    }
     std::optional<db::Error> reader_error;
     try {
         const auto read = [&reader_error](auto result, std::string_view table) {
@@ -1439,6 +1463,7 @@ db::Result<HistoryView> HistoryView::load(const db::WorldReader& world) {
         }
         // FA-05 7 item 12 (FA-04 audit A5): the generic relation checks, at the point of the digest reader's
         // sequence (after the event checks, before the region_name checks).
+        std::vector<db::RelationRow> relation_rows_read;  // P6-01 7 item 2: also the P5-04 9.1 rows below
         {
             const auto ids = [](const auto& items) {
                 std::vector<std::int64_t> out;
@@ -1457,7 +1482,8 @@ db::Result<HistoryView> HistoryView::load(const db::WorldReader& world) {
                     end_year = static_cast<std::int64_t>(*y);
                 }
             }
-            const std::vector<db::RelationRow> rows = read(db::read_relation_rows(world), db::RELATION_TABLE);
+            relation_rows_read = read(db::read_relation_rows(world), db::RELATION_TABLE);  // P6-01 7 item 2: read once
+            const std::vector<db::RelationRow>& rows = relation_rows_read;
             if (std::optional<std::string> why =
                     relation_rows_problem(rows, RelationIds{races, gods, civs, towns, regions},
                                           static_cast<std::int64_t>(v.events_.size()), end_year)) {
@@ -1552,7 +1578,7 @@ db::Result<HistoryView> HistoryView::load(const db::WorldReader& world) {
             mt.settlement_races = settlement_races;
             mt.race_ids = race_ids;
             // P5-04 9.1 (schema 11).
-            const std::vector<db::RelationRow> relation_rows = read(db::read_relation_rows(world), db::RELATION_TABLE);
+            const std::vector<db::RelationRow>& relation_rows = relation_rows_read;  // P6-01 7 item 2
             std::stable_sort(civ_endings.begin(), civ_endings.end());
             std::vector<std::int64_t> ending_of;
             for (const auto& [id, ending] : civ_endings) {

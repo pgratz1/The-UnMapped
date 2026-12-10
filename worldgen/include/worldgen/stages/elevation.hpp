@@ -634,18 +634,22 @@ inline constexpr std::int64_t HEIGHT_LAND_MM = 40;   // one stored unit above se
 inline constexpr std::int64_t HEIGHT_SEA_MM = 100;   // one stored unit below sea level
 
 // True height in millimetres of a stored height e (elevation, a height
-// column, a water surface): e > 0 ? 40 e : 100 e (0 for 0). Exact for
-// |e| < 2^56.
-[[nodiscard]] constexpr std::int64_t height_mm(std::int64_t e) noexcept {
-    return e > 0 ? HEIGHT_LAND_MM * e : HEIGHT_SEA_MM * e;
+// column, a water surface): e > 0 ? 40 e : 100 e (0 for 0). Exact for every
+// 32-bit e (|100 e| < 2^38). A 64-bit argument does not compile (P6-01 9.2,
+// P1-07 audit A2): narrow it explicitly where it is known to fit.
+[[nodiscard]] constexpr std::int64_t height_mm(std::int32_t e) noexcept {
+    return e > 0 ? HEIGHT_LAND_MM * std::int64_t{e} : HEIGHT_SEA_MM * std::int64_t{e};
 }
+std::int64_t height_mm(std::int64_t e) = delete;
 
 // True depth in millimetres of a water_depth value d on a cell with water
 // code w: w == 2 (lake) ? 40 d : 100 d (0 for d == 0; codes 0, 1 and 3 use
-// 100, and d is 0 on codes 0 and 1).
-[[nodiscard]] constexpr std::int64_t water_depth_mm(std::int64_t d, std::uint8_t w) noexcept {
-    return w == 2U ? HEIGHT_LAND_MM * d : HEIGHT_SEA_MM * d;
+// 100, and d is 0 on codes 0 and 1). Exact for every 32-bit d; a 64-bit
+// argument does not compile (P6-01 9.2).
+[[nodiscard]] constexpr std::int64_t water_depth_mm(std::int32_t d, std::uint8_t w) noexcept {
+    return w == 2U ? HEIGHT_LAND_MM * std::int64_t{d} : HEIGHT_SEA_MM * std::int64_t{d};
 }
+std::int64_t water_depth_mm(std::int64_t d, std::uint8_t w) = delete;
 
 static_assert(height_mm(1) == 40 && height_mm(29990) == 1199600 && height_mm(-1) == -100 &&
               height_mm(-3005) == -300500 && height_mm(0) == 0);

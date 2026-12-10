@@ -2186,3 +2186,13 @@ Status: built in the viewer (`gdext/README.md`, "Headset feedback 3"); two point
 - Decided (Paul, 2026-12-09): Q-P6-00-1, roads are built in history: "I agree, they do and should be integrated into the history. In particular I think this should have some impact on the dwarves who otherwise are pretty unreachable. They should build roads for their trade routes with friendly/neutral neighbors. Roads/paths/sea routes should also enrich the peoples on either side of them when engaged in trade." Q-P6-00-2, sea reach as recommended: "no sea battles, at least not now, maybe if it feels like a miss we can add it later." Q-P6-00-3, plans for every settlement that ever stood and every built site, without house plots: "Sounds good." Q-P6-00-4, spellbooks placed before spells exist: "Agreed." Q-P6-00-5, hooks given by an entity of the world file and resting on recorded facts: "Yes for now, lets see if that provides enough (it probably will)." Q-P6-00-6, a short look after P6-02 and the review after P6-10: "Sounds good."
 - For the design doc: dwarves build roads for their trade routes with friendly and neutral neighbours, which makes them reachable; a road, path or sea route enriches the peoples at both ends while they trade over it; sea battles are left out for now and may be added if their absence is felt.
 - Status: accepted (readings 2 to 8 stand as the specs' readings)
+
+### P6-01 carried follow-ups
+
+- Date: 2026-12-10
+- Raised by: lead (spec P6-01 r2)
+- Design doc section: 13
+- Problem: the spec left four points to the lead. (L-1) Whether a rebellion ended by a truce should print the note "came to nothing". (L-2) Whether fixture H25's citation of wariness stays. (L-3) Whether battle kinds 22 and 23 take the new order clause. (L-4) What `HistoryView::load` does with a hand-made file the view used to accept and the digest reader refuses.
+- Proposal: (L-1) keep the truce row without the note; only an abandoned search gives it. (L-2) Keep the citation. (L-3) Kinds 22 and 23 are unchanged; only the allied battle kinds 71 and 85 change their order clause. (L-4) The view returns the digest reader's first error for every file; tests that fed such files were corrected on the test side.
+- Interim choice: built as proposed in generator 0.43.0. No schema change and no new rule of history.
+- Status: accepted (lead rulings; no question for Paul)

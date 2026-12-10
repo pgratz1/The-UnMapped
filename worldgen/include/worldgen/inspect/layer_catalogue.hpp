@@ -105,8 +105,9 @@ struct LayerSpec {
 // "142 / 255"); the plain decimal for a layer the catalogue does not know.
 // Biome and region names are not added (they need the world's tables).
 // elevation: height_text(v) + " m", with " (sea)" when v < 0. water_depth
-// has no unit without the cell's water code: "0 m (no standing water)" or
-// "<v> units deep" (P1-07 8.2).
+// has no unit without the cell's water code: "0 m (no standing water)" for
+// 0, both readings for v > 0 (25 -> "1.00 m deep in a lake, 2.5 m at sea"),
+// and tenths of v + " m deep" for v < 0 (P1-07 8.2 as amended by P6-01 10).
 [[nodiscard]] std::string format_layer_value(std::string_view name, std::int64_t v);
 
 // The value of a cell whose water code is water (P1-07 8.2): for

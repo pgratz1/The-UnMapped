@@ -6,6 +6,6 @@ close_permille = 900
 great_war_battles = 1
 great_war_years = 1
 found_permille = { border = 500, pass = 500, holy = 500, horror = 500, relic = 500, hunt = 500 }
-world_orders_max = 24
+world_orders_max = 12
 master_permille = 500
 chapter_permille = 300
