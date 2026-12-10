@@ -18,11 +18,14 @@ std::string fmt(double v) {
     return b;
 }
 
-// r14: how far (m) a crack of the widest half-width w reaches from its
-// plane, core and shoulder, plus a margin: the coarse search reads a set's
-// fine warp only within it.
-double fissure_reach(float w) {
-    return static_cast<double>(w) * (1.0 + static_cast<double>(FISSURE_SHOULDER[0])) + static_cast<double>(FISSURE_SHOULDER[1]) + 0.02;
+// r18: how far (m) from its (unwarped) plane a disc of the set can draw:
+// its warp's amplitude (the noise reaches about +-1.4), the slab edge's ramp
+// and tone reach (joints) or the core (minor cracks), and a margin.
+double fissure_reach(int set) {
+    if (set == 0) {
+        return 1.4 * static_cast<double>(FISSURE_JOINT_WARP[0] + FISSURE_JOINT_WARP[1]) + static_cast<double>(FISSURE_TONE_REACH[1]) + 0.1;
+    }
+    return 1.4 * static_cast<double>(FISSURE_MINOR_WARP) + static_cast<double>(FISSURE_MINOR_STEP_HALF[1]) + 0.3;
 }
 
 std::size_t count_of(std::string_view text, std::string_view what) {
@@ -46,51 +49,38 @@ std::string rock_shader_functions(const RockShaderParams& p) {
     s += "const float UNM_DIP = " + fmt(static_cast<double>(p.dip_pm) / 1000.0) + ";\n";
     s += "const vec2 UNM_DIR = vec2(" + fmt(dx) + ", " + fmt(dz) + ");\n";
     s += "const vec2 UNM_OFF = vec2(" + fmt(ox) + ", " + fmt(oz) + ");\n";
-    // Fissures (4.8 r13): the strike (the joints' normal), the horizontal dip
-    // direction and up (their in-plane axes).
     const double es[3] = {dz == 0.0 ? 0.0 : -dz, 0.0, dx};
     const double dh[3] = {dx, 0.0, dz};
-    const double up[3] = {0.0, 1.0, 0.0};
-    // r13: the cross cracks' planes at FISSURE_CROSS_ANGLE_DEG to the joints'
-    // (a sign per world): normal CN, horizontal in-plane axis CU.
-    const double ca = static_cast<double>(FISSURE_CROSS_ANGLE_DEG) * 3.141592653589793 / 180.0 * ((p.seed >> 7) % 2u == 0u ? 1.0 : -1.0);
-    const double cn[3] = {std::cos(ca) * es[0] + std::sin(ca) * dh[0], 0.0, std::cos(ca) * es[2] + std::sin(ca) * dh[2]};
-    const double cu[3] = {-std::sin(ca) * es[0] + std::cos(ca) * dh[0], 0.0, -std::sin(ca) * es[2] + std::cos(ca) * dh[2]};
     auto v3 = [](const double* v) { return "vec3(" + fmt(v[0]) + ", " + fmt(v[1]) + ", " + fmt(v[2]) + ")"; };
-    auto f3 = [](const float* v) {
-        return "vec3(" + fmt(static_cast<double>(v[0])) + ", " + fmt(static_cast<double>(v[1])) + ", " + fmt(static_cast<double>(v[2])) + ")";
+    auto v2 = [](float a, float b) { return "vec2(" + fmt(static_cast<double>(a)) + ", " + fmt(static_cast<double>(b)) + ")"; };
+    auto v4 = [](float a, float b, float c, float d) {
+        return "vec4(" + fmt(static_cast<double>(a)) + ", " + fmt(static_cast<double>(b)) + ", " + fmt(static_cast<double>(c)) + ", " + fmt(static_cast<double>(d)) + ")";
     };
+    // The strike and the horizontal dip direction (the seams' frame).
     s += "const vec3 UNM_ES = " + v3(es) + ";\n";
     s += "const vec3 UNM_DH = " + v3(dh) + ";\n";
-    s += "const vec3 UNM_UP = " + v3(up) + ";\n";
-    s += "const vec3 UNM_CN = " + v3(cn) + ";\n";
-    s += "const vec3 UNM_CU = " + v3(cu) + ";\n";
+    // Fissures (4.8 r18, round 7): two sets of joint discs. Per set: cell, keep, radius range.
     s += "const vec3 UNM_FOFF = vec3(" + fmt(ox * 13.0) + ", 0.0, " + fmt(oz * 11.0) + ");\n";
-    char cell[1024];
-    std::snprintf(cell, sizeof cell,
-                  "const vec4 UNM_FBAND = vec4(%.2f, %.2f, %.2f, %.2f);\nconst vec3 UNM_FKEEP = vec3(%.2f, %.2f, %.2f);\n"
-                  "const vec4 UNM_FWD = vec4(%.2f, %.2f, %.2f, %.2f);\nconst vec2 UNM_FWP = vec2(%.2f, %.2f);\nconst vec3 UNM_FWC = vec3(%.2f, %.2f, %.2f);\n"
-                  "const float UNM_FAREA = %.6f;\nconst vec2 UNM_FEMPTY = vec2(%.2f, %.2f);\n"
-                  "const vec2 UNM_FIS_ANG = vec2(%.2f, %.2f);\nconst float UNM_NZ_INV = %.6f;\n"
-                  "const vec2 UNM_FHW_D = vec2(%.3f, %.3f);\nconst vec2 UNM_FHW_P = vec2(%.3f, %.3f);\nconst vec2 UNM_FHW_C = vec2(%.3f, %.3f);\n"
-                  "const vec3 UNM_FSHOULDER = vec3(%.2f, %.3f, %.2f);\nconst vec2 UNM_FSHADE = vec2(%.2f, %.2f);\nconst vec3 UNM_FREACH = vec3(%.2f, %.2f, %.2f);\n",
-                  static_cast<double>(FISSURE_JOINT_BAND), static_cast<double>(FISSURE_PARALLEL_BAND), static_cast<double>(FISSURE_CROSS_BAND),
-                  static_cast<double>(FISSURE_CROSS_PIECE), static_cast<double>(FISSURE_JOINT_KEEP), static_cast<double>(FISSURE_PARALLEL_KEEP),
-                  static_cast<double>(FISSURE_CROSS_KEEP), static_cast<double>(FISSURE_JOINT_WARP[0]), static_cast<double>(FISSURE_JOINT_WARP[1]),
-                  static_cast<double>(FISSURE_JOINT_WARP[2]), static_cast<double>(FISSURE_JOINT_WARP[3]), static_cast<double>(FISSURE_PARALLEL_WARP[0]),
-                  static_cast<double>(FISSURE_PARALLEL_WARP[1]), static_cast<double>(FISSURE_CROSS_WARP[0]), static_cast<double>(FISSURE_CROSS_WARP[1]),
-                  static_cast<double>(FISSURE_CROSS_WARP[2]), 1.0 / static_cast<double>(FISSURE_AREA_SCALE), static_cast<double>(FISSURE_AREA_EMPTY[0]),
-                  static_cast<double>(FISSURE_AREA_EMPTY[1]), static_cast<double>(FISSURE_ANGLE_FADE[0]), static_cast<double>(FISSURE_ANGLE_FADE[1]),
-                  1.0 / FISSURE_NOISE_CELLS, static_cast<double>(FISSURE_MAJOR_HALF_WIDTH[0]), static_cast<double>(FISSURE_MAJOR_HALF_WIDTH[1]),
-                  static_cast<double>(FISSURE_MINOR_HALF_WIDTH[0]), static_cast<double>(FISSURE_MINOR_HALF_WIDTH[1]),
-                  static_cast<double>(FISSURE_CROSS_HALF_WIDTH[0]), static_cast<double>(FISSURE_CROSS_HALF_WIDTH[1]), static_cast<double>(FISSURE_SHOULDER[0]),
-                  static_cast<double>(FISSURE_SHOULDER[1]), static_cast<double>(FISSURE_SHOULDER[2]), static_cast<double>(FISSURE_SHOULDER_SHADE[0]),
-                  static_cast<double>(FISSURE_SHOULDER_SHADE[1]), fissure_reach(FISSURE_MAJOR_HALF_WIDTH[1]), fissure_reach(FISSURE_MINOR_HALF_WIDTH[1]),
-                  fissure_reach(FISSURE_CROSS_HALF_WIDTH[1]));
-    s += cell;
-    s += "const vec3 UNM_FDEEP = " + f3(FISSURE_DEEP_ALBEDO) + ";\n";
-    s += "const vec3 UNM_FMINPX = " + f3(FISSURE_MIN_PX) + ";\n";
-    s += "const vec2 UNM_FPXFADE = vec2(" + fmt(static_cast<double>(FISSURE_PX_FADE[0])) + ", " + fmt(static_cast<double>(FISSURE_PX_FADE[1])) + ");\n";
+    s += "const vec4 UNM_FJ = " + v4(FISSURE_JOINT_CELL, FISSURE_JOINT_KEEP, FISSURE_JOINT_RADIUS[0], FISSURE_JOINT_RADIUS[1]) + ";\n";
+    s += "const vec4 UNM_FM = " + v4(FISSURE_MINOR_CELL, FISSURE_MINOR_KEEP, FISSURE_MINOR_RADIUS[0], FISSURE_MINOR_RADIUS[1]) + ";\n";
+    s += "const vec2 UNM_FREACH = " + v2(static_cast<float>(fissure_reach(0)), static_cast<float>(fissure_reach(1))) + ";\n";
+    s += "const float UNM_FAREA = " + fmt(1.0 / static_cast<double>(FISSURE_AREA_SCALE)) + ";\n";
+    s += "const vec2 UNM_FEMPTY = " + v2(FISSURE_AREA_EMPTY[0], FISSURE_AREA_EMPTY[1]) + ";\n";
+    s += "const vec2 UNM_FWS = " + v2(FISSURE_WARP_SCALE[0], FISSURE_WARP_SCALE[1]) + ";\n";
+    s += "const vec3 UNM_FWA = vec3(" + fmt(static_cast<double>(FISSURE_JOINT_WARP[0])) + ", " + fmt(static_cast<double>(FISSURE_JOINT_WARP[1])) + ", " +
+         fmt(static_cast<double>(FISSURE_MINOR_WARP)) + ");\n";
+    s += "const vec4 UNM_FHW = " + v4(FISSURE_MAJOR_HALF_WIDTH[0], FISSURE_MAJOR_HALF_WIDTH[1], FISSURE_MINOR_HALF_WIDTH[0], FISSURE_MINOR_HALF_WIDTH[1]) + ";\n";
+    s += "const vec4 UNM_FSTEP = " + v4(FISSURE_STEP[0], FISSURE_STEP[1], FISSURE_STEP_HALF[0], FISSURE_STEP_HALF[1]) + ";\n";
+    s += "const vec4 UNM_FMSTEP = " + v4(FISSURE_MINOR_STEP[0], FISSURE_MINOR_STEP[1], FISSURE_MINOR_STEP_HALF[0], FISSURE_MINOR_STEP_HALF[1]) + ";\n";
+    s += "const vec3 UNM_FTONE = vec3(" + fmt(static_cast<double>(FISSURE_TONE)) + ", " + fmt(static_cast<double>(FISSURE_TONE_REACH[0])) + ", " +
+         fmt(static_cast<double>(FISSURE_TONE_REACH[1])) + ");\n";
+    s += "const vec3 UNM_FLIP = vec3(" + fmt(static_cast<double>(FISSURE_LIP_SHADE[0])) + ", " + fmt(static_cast<double>(FISSURE_LIP_SHADE[1])) + ", " +
+         fmt(static_cast<double>(FISSURE_LIP_SHADE[2])) + ");\n";
+    s += "const vec2 UNM_FDARK = " + v2(FISSURE_CORE_DARK, FISSURE_FAR_DARK) + ";\n";
+    s += "const vec2 UNM_FMINPX = " + v2(FISSURE_MIN_PX[0], FISSURE_MIN_PX[1]) + ";\n";
+    s += "const vec2 UNM_FPXFADE = " + v2(FISSURE_PX_FADE[0], FISSURE_PX_FADE[1]) + ";\n";
+    s += "const vec2 UNM_FIS_ANG = " + v2(FISSURE_ANGLE_FADE[0], FISSURE_ANGLE_FADE[1]) + ";\n";
+    s += "const float UNM_NZ_INV = " + fmt(1.0 / FISSURE_NOISE_CELLS) + ";\n";
     s += "uniform sampler2D " + std::string(FISSURE_NOISE_PARAM) + " : filter_linear, repeat_enable;\n";
     s += "const float UNM_NZ_SIZE = " + std::to_string(FISSURE_NOISE_SIZE) + ".0;\nconst int UNM_NZ_MASK = " + std::to_string(FISSURE_NOISE_SIZE - 1) + ";\n";
     s += R"(float unm_h21(vec2 c) {
@@ -137,28 +127,21 @@ float unm_kind_share(uvec4 c, vec4 w) {
 	}
 	return clamp(s, 0.0, 1.0);
 }
-// Fissures: a pcg hash of three integers, a hash of one, and the noise
-// texture (value, d/dq, an independent value in .w) at q in noise cells.
-vec3 unm_h3(vec3 c) {
-	uvec3 v = uvec3(ivec3(c) + ivec3(1048576)) * 1664525u + 1013904223u;
-	v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+// Fissures (r18, round 7): a pcg hash of a lattice cell and a salt (four
+// values in [0, 1), 24 bits each), and the noise texture (value, d/dq, an
+// independent value in .w) at q in noise cells.
+vec4 unm_hd(ivec3 c, uint salt) {
+	uvec4 v = uvec4(uvec3(c + ivec3(1048576)), salt) * 1664525u + 1013904223u;
+	v.x += v.y * v.w; v.y += v.z * v.x; v.z += v.x * v.y; v.w += v.y * v.z;
 	v ^= v >> 16u;
-	v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
-	return vec3(v) * (1.0 / 4294967296.0);
-}
-float unm_hj(float j, float salt) {
-	uint h = uint(int(j) + 1048576) * 747796405u + uint(salt) * 2891336453u;
-	h = (h ^ (h >> 16u)) * 2246822519u;
-	h ^= h >> 13u;
-	return float(h) * (1.0 / 4294967296.0);
+	v.x += v.y * v.w; v.y += v.z * v.x; v.z += v.x * v.y; v.w += v.y * v.z;
+	return vec4(v >> 8u) * (1.0 / 16777216.0);
 }
 vec4 unm_nz(vec2 q) {
 	return textureLod(unm_fis_noise, q * UNM_NZ_INV, 0.0);
 }
 // r14: the same, filtered in the shader. The hardware's bilinear weights have
-// 8 bits, so the area sample (a texel spans 40 m) moved a warp in steps of
-// some 16 cm with jumps of centimetres: the stepped slices and saw-teeth of
-// round 4 up close.
+// 8 bits, which moves a large-scale warp in visible slices.
 vec4 unm_nz_exact(vec2 q) {
 	vec2 t = q * (UNM_NZ_INV * UNM_NZ_SIZE) - 0.5;
 	vec2 f = fract(t);
@@ -168,76 +151,93 @@ vec4 unm_nz_exact(vec2 q) {
 	vec4 v1 = mix(texelFetch(unm_fis_noise, ivec2(a.x, b.y), 0), texelFetch(unm_fis_noise, b, 0), f.x);
 	return mix(v0, v1, f.y);
 }
-// r13: the planes of a set near phase t (in bands): one plane in each band
-// at 0.2 to 0.8 of it, a hashed share `keep` of them present. Returns the
-// nearest present plane's signed distance (bands), the second's, and the
-// nearest's index; `all` the nearest of every plane (signed distance, index):
-// the edges of the joint blocks the cross cracks keep to.
-vec3 unm_near(float t, float keep, float salt, out vec2 all) {
-	float i = floor(t);
-	vec3 r = vec3(1e9, 1e9, i);
-	all = vec2(1e9, i);
-	for (int k = -2; k <= 2; k++) {
-		float j = i + float(k);
-		float dd = t - (j + 0.2 + 0.6 * unm_hj(j, salt));
-		if (abs(dd) < abs(all.x)) {
-			all = vec2(dd, j);
+// r18: the disc of a lattice cell of a set (st: cell, keep, radius range),
+// if the cell holds one: centre, unit normal (uniform over the sphere),
+// radius and a spare hash in .w of the return (the width), else w < 0.
+vec4 unm_fis_disc(ivec3 c, vec4 st, uint salt, out vec3 ctr, out vec3 nrm) {
+	vec4 ha = unm_hd(c, salt);
+	ctr = (vec3(c) + 0.3 + 0.4 * ha.xyz) * st.x;
+	nrm = vec3(0.0, 1.0, 0.0);
+	if (ha.w >= st.y) {
+		return vec4(-1.0);
+	}
+	vec4 hb = unm_hd(c, salt + 1u);
+	float z = 2.0 * hb.x - 1.0;
+	float ph = 6.2831853 * hb.y;
+	float r = sqrt(max(1.0 - z * z, 0.0));
+	nrm = vec3(r * cos(ph), z, r * sin(ph));
+	return vec4(mix(st.z, st.w, hb.z), hb.w, 0.0, 1.0);
+}
+// r18: the nearest disc of a set to p within `reach` of its plane and inside
+// its rim (nothing is drawn beyond it): of the 8 lattice cells nearest p. Returns its cell
+// (.xyz) and 1 in .w when found; d.x its signed distance (unwarped plane),
+// d.y the second nearest's distance (abs), d.z its radius, d.w the width hash.
+ivec4 unm_fis_nearest(vec3 p, vec4 st, uint salt, float reach, out vec3 ctr, out vec3 nrm, out vec4 d) {
+	vec3 pc = p / st.x;
+	ivec3 c0 = ivec3(floor(pc));
+	ivec3 sd = ivec3(step(vec3(0.5), fract(pc))) * 2 - 1;
+	ivec4 best = ivec4(0);
+	d = vec4(1e9, 1e9, 1.0, 0.0);
+	for (int k = 0; k < 8; k++) {
+		ivec3 c = c0 + ivec3(k & 1, (k >> 1) & 1, (k >> 2) & 1) * sd;
+		vec3 cc;
+		vec3 nn;
+		vec4 dk = unm_fis_disc(c, st, salt, cc, nn);
+		if (dk.w < 0.0) {
+			continue;
 		}
-		if (unm_hj(j, salt + 101.0) < keep) {
-			if (abs(dd) < abs(r.x)) {
-				r.y = r.x;
-				r.x = dd;
-				r.z = j;
-			} else if (abs(dd) < abs(r.y)) {
-				r.y = dd;
-			}
+		vec3 r = p - cc;
+		float dd = dot(r, nn);
+		if (abs(dd) >= reach || dot(r, r) - dd * dd >= dk.x * dk.x) {
+			continue;
+		}
+		if (abs(dd) < abs(d.x)) {
+			d.y = abs(d.x);
+			d.x = dd;
+			d.zw = dk.xy;
+			ctr = cc;
+			nrm = nn;
+			best = ivec4(c, 1);
+		} else if (abs(dd) < d.y) {
+			d.y = abs(dd);
 		}
 	}
-	return r;
+	return best;
 }
 // A pixel's width across a trace (m): the screen derivatives of the position
-// along the across direction ua (r13; a pixel's longest footprint smeared a
-// trace seen at a grazing angle into a soft band).
+// along the across direction ua.
 float unm_px_across(vec3 ua, vec3 dpx, vec3 dpy) {
 	return max(max(abs(dot(ua, dpx)), abs(dot(ua, dpy))), 1e-5);
 }
-// r14 (round 5): one narrow crack. ds the signed distance (m along the
-// surface), hw the core's half-width, on the trace's weight, ua the across
-// direction, pxa a pixel across it (m). The dark core is the box |ds| < hw
-// filtered by the pixel's box across the trace (exact coverage: smooth
-// edges at any angle and distance, no steps); a soft darkened shoulder of
-// UNM_FSHOULDER.x x hw + UNM_FSHOULDER.y m beyond it, whose dip tilts the
-// normal a little towards the crack where it spans a few pixels. No
-// parallax, no floor, no lip.
-// r17 (round 6): mp.x the core's least width on screen (pixels): a core
-// narrower than that is drawn that wide, still an exact coverage, at full
-// darkness (round 5 let it thin and pale under a pixel, and the cracks
-// vanished from the middle distance). mp.y 1 for the minor sets: at the
-// least width their darkness follows the true width below a quarter of a
-// pixel, so they fade sooner. Every set fades where a pixel across its
-// trace exceeds UNM_FPXFADE (m): grazing views, where planes metres apart
-// would merge into stripes. The shoulder only where it spans a pixel.
-void unm_crack(float ds, float hw, float on, vec3 ua, float pxa, vec2 mp, inout float core, inout float sh, inout vec3 grad) {
-	float sw = UNM_FSHOULDER.x * hw + UNM_FSHOULDER.y;
-	float he = max(hw, 0.5 * mp.x * pxa);
-	float ad = abs(ds);
-	if (on <= 0.0 || ad > max(hw + sw, he) + pxa) {
-		return;
-	}
-	float pf = 1.0 - smoothstep(UNM_FPXFADE.x, UNM_FPXFADE.y, pxa);
-	float vis = on * pf;
-	// Widened (wn 1 where the true core is at most half the least width):
-	// the trace's weight only gates it, so a weak joint is not a grey hairline.
-	float wn = clamp(he / max(hw, 1e-5) - 1.0, 0.0, 1.0);
-	float dk = mix(1.0, clamp(8.0 * hw / pxa, 0.0, 1.0), mp.y);
+// r18: a trace's frame on the drawn surface from its (warped) plane gradient
+// G: the across direction (.xyz) and the rate across it (.w), as length of G
+// along the surface.
+vec4 unm_fis_across(vec3 G, vec3 n) {
+	vec3 gs = G - n * dot(G, n);
+	float gl = sqrt(max(dot(gs, gs), 1e-6));
+	return vec4(gs / gl, gl);
+}
+// r18: the dark core's coverage of a pixel: the box |ds| < hw filtered by the
+// pixel's box across the trace (pxa), drawn at least minpx pixels wide; a
+// widened core darkens by `far` of the full darkness.
+float unm_fis_core(float ds, float hw, float pxa, float minpx, float far) {
+	float he = max(hw, 0.5 * minpx * pxa);
 	float c = clamp((min(ds + 0.5 * pxa, he) - max(ds - 0.5 * pxa, -he)) / pxa, 0.0, 1.0);
-	core = max(core, c * mix(on, smoothstep(0.0, 0.35, on), wn) * pf * dk);
-	float svis = vis * smoothstep(0.5, 1.5, sw / pxa);
-	float sl = sw + pxa;
-	float t = clamp((ad - max(hw - 0.5 * pxa, 0.0)) / sl, 0.0, 1.0);
-	sh = max(sh, (1.0 - t) * (1.0 - t) * svis);
-	// The shoulder's dip, UNM_FSHOULDER.z x its width deep: the height's slope.
-	grad += ua * (sign(ds) * 2.0 * UNM_FSHOULDER.z * (1.0 - t) * sw / sl * svis * smoothstep(1.5, 4.0, sw / pxa));
+	float wn = clamp(he / max(hw, 1e-5) - 1.0, 0.0, 1.0);
+	return c * mix(1.0, far, wn) * (1.0 - smoothstep(UNM_FPXFADE.x, UNM_FPXFADE.y, pxa));
+}
+// r18: a slab edge across a trace at ds (m along the surface): one side
+// (side) stands proud by st over a ramp of ra0 either side (the normal's
+// tilt along ua, the across direction; the ramp at least 0.75 pixel), the
+// shade under the lip on the low side (its coverage, at least UNM_FLIP.y
+// pixels wide at UNM_FLIP.z darkness from afar) and the dark core of
+// half-width hw (at least minpx pixels, at `far` of its darkness).
+void unm_fis_edge(float ds, float hw, float side, float st, float ra0, vec3 ua, float pxa, float minpx, float far, float on, inout float cv, inout float lip, inout vec3 grad) {
+	float ra = max(ra0, 0.75 * pxa);
+	float t = clamp((ds * side + ra) / (2.0 * ra), 0.0, 1.0);
+	grad += ua * (side * st * 3.0 * t * (1.0 - t) / ra * on);
+	lip = max(lip, unm_fis_core(ds * side + ra0, ra0, pxa, UNM_FLIP.y, UNM_FLIP.z) * on);
+	cv = max(cv, unm_fis_core(ds, hw, pxa, minpx, far) * step(1e-4, hw) * on);
 }
 float unm_cracks(vec2 uv, float px) {
 	float n1 = unm_gnoise(uv * (1.0 / 1.6) + UNM_OFF);
@@ -285,7 +285,7 @@ std::string rock_shader_pixel_code(bool fissures) {
 		float f_seam = 1.0 - smoothstep(unm_seam_fade.x, unm_seam_fade.y, unm_dist);
 		float f_joint = 1.0 - smoothstep(unm_joint_fade.x, unm_joint_fade.y, unm_dist);
 		float f_crack = 1.0 - smoothstep(unm_crack_fade.x, unm_crack_fade.y, unm_dist);
-		// Seams: bedding lines 6 m apart, 40 % dropped, broken along strike;
+		// Seams: bedding lines 6 m apart, most dropped, broken along strike;
 		// r13: none where the surface lies near the bedding (a smear, not a line).
 		vec3 g_sig = vec3(UNM_DIP * UNM_DIR.x, 1.0, UNM_DIP * UNM_DIR.y);
 		float seam_ang = smoothstep(UNM_FIS_ANG.x, UNM_FIS_ANG.y, length(g_sig - w_normal * dot(g_sig, w_normal)) / length(g_sig));
@@ -293,8 +293,10 @@ std::string rock_shader_pixel_code(bool fissures) {
 		float cell = floor(s6 + 0.5);
 		float d_seam = (s6 - cell) * 6.0 + 0.35 * unm_gnoise(v_vertex.xz * (1.0 / 3.0) + vec2(cell * 1.7, 0.0)) + 0.12 * unm_gnoise(v_vertex.xz * 1.1 + UNM_OFF);
 		float along = dot(v_vertex.xz, unm_strike);
-		float keep = step(0.4, unm_h21(vec2(cell, 17.0)));
-		float brk = smoothstep(-0.05, 0.15, unm_gnoise(vec2(along * (1.0 / 9.0), cell * 3.1) + UNM_OFF));
+		// r18 (round 7): a fifth of the seams kept, in shorter pieces, so that they
+		// no longer read as ruled hatching beside the sparse joints.
+		float keep = step(0.8, unm_h21(vec2(cell, 17.0)));
+		float brk = smoothstep(0.05, 0.25, unm_gnoise(vec2(along * (1.0 / 9.0), cell * 3.1) + UNM_OFF));
 		float w_seam = mix(0.06, 0.16, unm_h21(vec2(cell, 5.0))) * (0.6 + 0.8 * clamp(0.5 + unm_gnoise(vec2(along * 0.25, cell)), 0.0, 1.0));
 		// r13: none up close either (10 to 25 m), where a seam's soft profile read as a smear.
 		vec2 seam = unm_line(d_seam, w_seam, unm_sig_px) * (keep * brk * f_seam * seam_ang * smoothstep(10.0, 25.0, unm_dist));
@@ -315,10 +317,10 @@ std::string rock_shader_pixel_code(bool fissures) {
 			if (tw.z > 0.05) { crack += tw.z * unm_cracks(v_vertex.xy + vec2(0.0, 57.0), unm_px); }
 			crack *= f_crack;
 		}
-		// Fissures (r13): the joints to unm_fis_far, the parallel and cross
-		// cracks to unm_fis_near, on solid rock only. Each set first finds its
-		// nearest plane from its coarse warp and reads its fine warp only
-		// where a groove can be.
+		// Fissures (r18, round 7): joint discs, the nearest of each set only.
+		// J, the joints, to unm_fis_far: a slab edge (height step, tone) with
+		// a dark core where the gap opens; M, the minor joints, to
+		// unm_fis_near: short slab edges with a hairline core.
 		float fis_mul = 1.0;
 		float fis_ao = 1.0;
 		float fis_cv = 0.0;
@@ -327,130 +329,88 @@ std::string rock_shader_pixel_code(bool fissures) {
 		if (fis_w > 0.0 && unm_dist < unm_fis_end) {
 			vec3 uf_p = v_vertex + UNM_FOFF;
 			vec3 uf_n = w_normal;
-			float uf_gentle = smoothstep(0.906, 0.94, uf_n.y);
-			float uf_fine = 1.0 - smoothstep(0.3, 0.6, unm_px);  // the 2.2 m warp: none where it is under a pixel or two
-			float uf_sh = 0.0;
+			float uf_fine = 1.0 - smoothstep(0.3, 0.6, unm_px);  // the fine warp: none where it is under a pixel or two
+			// The area mask: stretches of tens to hundreds of metres with no fissure.
+			vec4 uf_g = unm_nz_exact(vec2(uf_p.x + 0.37 * uf_p.y, uf_p.z - 0.29 * uf_p.y) * UNM_FAREA + vec2(37.0, 11.0));
+			float uf_area = smoothstep(UNM_FEMPTY.x, UNM_FEMPTY.y, uf_g.w) * fis_w;
+			float uf_lip = 0.0;
 			float uf_tone = 1.0;
-			vec2 uf_all;
-			// D, the joints: the area sample (direction drift, empty stretches) and 40 m.
-			vec2 ud_q = vec2(dot(uf_p, UNM_DH), uf_p.y) + vec2(37.0, 11.0);
-			vec4 ud_g = unm_nz_exact(ud_q * UNM_FAREA);
-			vec4 ud_a = unm_nz_exact(ud_q * (1.0 / 40.0) + vec2(5.0, 3.0));
-			float uf_area = smoothstep(UNM_FEMPTY.x, UNM_FEMPTY.y, ud_g.w);
-			float ud_fc = UNM_FWD.x * ud_g.x + UNM_FWD.y * ud_a.x;
-			vec2 ud_gc = (UNM_FWD.x * UNM_FAREA) * ud_g.yz + (UNM_FWD.y / 40.0) * ud_a.yz;
-			float ud_pc = dot(uf_p, UNM_ES) + ud_fc;
-			vec3 ud_G = UNM_ES + UNM_DH * ud_gc.x + UNM_UP * ud_gc.y;
-			vec3 ud_Gs = ud_G - uf_n * dot(ud_G, uf_n);
-			float ud_gl = sqrt(max(dot(ud_Gs, ud_Gs), 1e-6));
-			vec3 ud_ua = ud_Gs / ud_gl;
-			float ud_pxa = unm_px_across(ud_ua, unm_dpx, unm_dpy);
-			vec3 ud_r = unm_near(ud_pc / UNM_FBAND.x, UNM_FKEEP.x, 1.0, uf_all);
-			float ud_on = 0.0;
-			float ud_str = smoothstep(0.17, 0.37, ud_a.w + 0.3 * (unm_hj(ud_r.z, 6.0) - 0.5)) * uf_area;
-			float ud_ang = smoothstep(UNM_FIS_ANG.x, UNM_FIS_ANG.y, ud_gl / length(ud_G));
-			// Nothing in an empty stretch, or where the joint has pinched out (but on gentle ground, whose pinch reads the 9 m noise).
-			if (uf_area > 0.0 && (ud_str > 0.0 || uf_gentle > 0.0) && abs(ud_r.x) * UNM_FBAND.x < 1.0 + (UNM_FREACH.x + 2.0 * ud_pxa) * ud_gl) {
-				// Near a joint: its fine warp, its trace.
-				vec4 ud_b = unm_nz(ud_q * (1.0 / 9.0) + vec2(17.0, 5.0));
-				vec4 ud_c = uf_fine > 0.0 ? unm_nz(ud_q * (1.0 / 2.2) + vec2(3.0, 29.0)) : vec4(0.0, 0.0, 0.0, 0.5);
-				float ud_f = ud_fc + UNM_FWD.z * ud_b.x + UNM_FWD.w * uf_fine * ud_c.x;
-				vec2 ud_gf = ud_gc + (UNM_FWD.z / 9.0) * ud_b.yz + (UNM_FWD.w * uf_fine / 2.2) * ud_c.yz;
-				ud_G = UNM_ES + UNM_DH * ud_gf.x + UNM_UP * ud_gf.y;
-				ud_Gs = ud_G - uf_n * dot(ud_G, uf_n);
-				ud_gl = sqrt(max(dot(ud_Gs, ud_Gs), 1e-6));
-				ud_ua = ud_Gs / ud_gl;
-				ud_pxa = unm_px_across(ud_ua, unm_dpx, unm_dpy);
-				ud_ang = smoothstep(UNM_FIS_ANG.x, UNM_FIS_ANG.y, ud_gl / length(ud_G));
-				ud_r = unm_near((dot(uf_p, UNM_ES) + ud_f) / UNM_FBAND.x, UNM_FKEEP.x, 1.0, uf_all);
-				float ud_pa = mix(ud_a.w, ud_b.w, uf_gentle);
-				ud_str = smoothstep(0.17, 0.37, ud_pa + 0.3 * (unm_hj(ud_r.z, 6.0) - 0.5)) * uf_area;
-				ud_on = ud_ang * ud_str * fis_w;
-				vec3 ud_h = unm_h3(vec3(ud_r.z, 0.0, 1.0));
-				float ud_hw = mix(UNM_FHW_D.x, UNM_FHW_D.y, ud_h.y * ud_h.y) * (0.7 + 0.6 * ud_c.w) * ud_str * sqrt(ud_str) * mix(1.0, 0.6, uf_gentle);
-				unm_crack(ud_r.x * UNM_FBAND.x / ud_gl, ud_hw, ud_on, ud_ua, ud_pxa, vec2(UNM_FMINPX.x, 0.0), fis_cv, uf_sh, fis_grad);
+			vec3 uj_c;
+			vec3 uj_n;
+			vec4 uj_d;
+			ivec4 uj = ivec4(0);
+			if (uf_area > 0.0) {
+				uj = unm_fis_nearest(uf_p, UNM_FJ, 11u, UNM_FREACH.x, uj_c, uj_n, uj_d);
 			}
-			// Block relief: the blocks either side of a joint differ in tone and
-			// tilt; none midway between two joints, on flat ground or where the
-			// joint is gone.
-			{
-				float wb = smoothstep(0.0, 0.35, abs(ud_r.y) - abs(ud_r.x)) * (1.0 - smoothstep(0.6, 1.0, abs(ud_r.x))) * ud_ang * fis_w *
-					smoothstep(0.0, 0.4, ud_str) * (1.0 - uf_gentle);
-				vec3 hb = unm_h3(vec3(ud_r.x >= 0.0 ? ud_r.z : ud_r.z - 1.0, 9.0, 1.0));
-				uf_tone *= 1.0 + wb * 0.16 * (hb.x - 0.5);
-				fis_grad += (wb * 0.11) * ((hb.y - 0.5) * UNM_DH + (hb.z - 0.5) * UNM_UP);
+			if (uj.w == 1) {
+				// The joint's frame in its plane; its warp (curving the trace), opening and slab edge.
+				vec3 uj_t1 = normalize(cross(uj_n, abs(uj_n.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+				vec3 uj_t2 = cross(uj_n, uj_t1);
+				vec3 uj_r = uf_p - uj_c;
+				vec4 uj_h = unm_hd(uj.xyz, 13u);
+				vec2 uj_q = vec2(dot(uj_r, uj_t1), dot(uj_r, uj_t2)) + uj_h.xy * 50.0;
+				vec4 uj_a = unm_nz_exact(uj_q * (1.0 / UNM_FWS.x));
+				vec4 uj_b = uf_fine > 0.0 ? unm_nz(uj_q * (1.0 / UNM_FWS.y) + vec2(13.0, 7.0)) : vec4(0.0, 0.0, 0.0, 0.5);
+				float uj_wv = UNM_FWA.x * uj_a.x + UNM_FWA.y * uf_fine * uj_b.x;
+				vec2 uj_wg = (UNM_FWA.x / UNM_FWS.x) * uj_a.yz + (UNM_FWA.y * uf_fine / UNM_FWS.y) * uj_b.yz;
+				vec3 uj_G = uj_n + uj_t1 * uj_wg.x + uj_t2 * uj_wg.y;
+				vec4 uj_x = unm_fis_across(uj_G, uf_n);
+				float uj_pxa = unm_px_across(uj_x.xyz, unm_dpx, unm_dpy);
+				float uj_ds = (uj_d.x + uj_wv) / uj_x.w;  // along the surface
+				// Along the trace: tapering to nothing at the disc's rim; the gap opens and closes.
+				float uj_rho = sqrt(max(dot(uj_r, uj_r) - uj_d.x * uj_d.x, 0.0)) / uj_d.z;
+				float uj_along = 1.0 - smoothstep(0.5, 1.0, uj_rho);
+				float uj_on = smoothstep(UNM_FIS_ANG.x + 0.1, UNM_FIS_ANG.y + 0.1, uj_x.w / length(uj_G)) * uj_along * uf_area;
+				float uj_open = smoothstep(0.35, 0.65, uj_a.w) * smoothstep(0.2, 0.5, uj_b.w);
+				// The slab edge: one side (by the hash) stands proud by a step over a
+				// ramp; the core only where the gap opens, at its width along the trace.
+				float uj_st = (UNM_FSTEP.x + (UNM_FSTEP.y - UNM_FSTEP.x) * uj_h.w) * (0.45 + 0.55 * smoothstep(0.2, 0.6, uj_a.w));
+				float uj_hw = (UNM_FHW.x + (UNM_FHW.y - UNM_FHW.x) * uj_d.w * uj_d.w) * uj_open * uj_along * (0.7 + 0.6 * uj_b.w);
+				unm_fis_edge(uj_ds, uj_hw, uj_h.z < 0.5 ? -1.0 : 1.0, uj_st, UNM_FSTEP.z + (UNM_FSTEP.w - UNM_FSTEP.z) * uj_h.w, uj_x.xyz, uj_pxa, UNM_FMINPX.x,
+					UNM_FDARK.y * smoothstep(0.0, 0.4, uj_open * uj_along), uj_on, fis_cv, uf_lip, fis_grad);
+				// The two slabs' tones differ near the joint (none where another disc is as near).
+				float uj_tw = (1.0 - smoothstep(UNM_FTONE.y, UNM_FTONE.z, abs(uj_d.x))) * smoothstep(0.0, 1.5, uj_d.y - abs(uj_d.x)) * uj_on;
+				uf_tone = 1.0 + UNM_FTONE.x * (2.0 * fract(uj_h.x * 7.0) - 1.0) * sign(uj_ds) * uj_tw;
 			}
-			// The joint block the cross cracks keep to, the distance (m) to its
-			// nearest edge and that edge's trace weight.
-			float ud_blk = uf_all.x >= 0.0 ? uf_all.y : uf_all.y - 1.0;
-			float ud_edge = abs(uf_all.x) * UNM_FBAND.x / ud_gl;
-			float ud_edge_on = uf_all.y == ud_r.z ? ud_on : 0.0;
 			if (unm_dist < unm_fis_near.y && uf_area > 0.0) {
-				float uf_wn = fis_w * (1.0 - smoothstep(unm_fis_near.x, unm_fis_near.y, unm_dist)) * uf_area;
-				// P, the parallel cracks: the joints' coarse warp and their own fine one.
-				vec3 up_r = unm_near(ud_pc / UNM_FBAND.y, UNM_FKEEP.y, 3.0, uf_all);
-				if (abs(up_r.x) * UNM_FBAND.y < 0.85 + (UNM_FREACH.y + 2.0 * ud_pxa) * ud_gl) {
-					vec2 up_q = ud_q + vec2(53.0, 17.0);
-					vec4 up_b = unm_nz(up_q * (1.0 / 9.0));
-					vec4 up_c = uf_fine > 0.0 ? unm_nz(up_q * (1.0 / 2.2) + vec2(9.0, 3.0)) : vec4(0.0, 0.0, 0.0, 0.5);
-					float up_f = ud_fc + UNM_FWP.x * up_b.x + UNM_FWP.y * uf_fine * up_c.x;
-					vec2 up_gf = ud_gc + (UNM_FWP.x / 9.0) * up_b.yz + (UNM_FWP.y * uf_fine / 2.2) * up_c.yz;
-					vec3 up_G = UNM_ES + UNM_DH * up_gf.x + UNM_UP * up_gf.y;
-					vec3 up_Gs = up_G - uf_n * dot(up_G, uf_n);
-					float up_gl = sqrt(max(dot(up_Gs, up_Gs), 1e-6));
-					vec3 up_ua = up_Gs / up_gl;
-					up_r = unm_near((dot(uf_p, UNM_ES) + up_f) / UNM_FBAND.y, UNM_FKEEP.y, 3.0, uf_all);
-					float up_str = smoothstep(0.35, 0.55, up_b.w + 0.3 * (unm_hj(up_r.z, 8.0) - 0.5));
-					float up_on = smoothstep(UNM_FIS_ANG.x, UNM_FIS_ANG.y, up_gl / length(up_G)) * up_str * uf_wn;
-					vec3 up_h = unm_h3(vec3(up_r.z, 0.0, 3.0));
-					float up_hw = mix(UNM_FHW_P.x, UNM_FHW_P.y, up_h.y * up_h.y) * (0.7 + 0.6 * up_c.w) * up_str * sqrt(up_str);
-					unm_crack(up_r.x * UNM_FBAND.y / up_gl, up_hw, up_on, up_ua, unm_px_across(up_ua, unm_dpx, unm_dpy), vec2(UNM_FMINPX.y, 1.0), fis_cv, uf_sh, fis_grad);
-				}
-				// C, the cross cracks: oblique, in a share of the joint blocks only,
-				// ending at a joint (a T) or tapering out (a dead end).
-				vec2 uc_q = vec2(dot(uf_p, UNM_CU), uf_p.y) + vec2(71.0, 19.0);
-				vec4 uc_g = unm_nz_exact(uc_q * UNM_FAREA + vec2(13.0, 29.0));
-				float uc_fc = UNM_FWC.x * uc_g.x;
-				vec2 uc_gc = (UNM_FWC.x * UNM_FAREA) * uc_g.yz;
-				vec3 uc_G = UNM_CN + UNM_CU * uc_gc.x + UNM_UP * uc_gc.y;
-				vec3 uc_Gs = uc_G - uf_n * dot(uc_G, uf_n);
-				float uc_gl = sqrt(max(dot(uc_Gs, uc_Gs), 1e-6));
-				vec3 uc_ua = uc_Gs / uc_gl;
-				float uc_pxa = unm_px_across(uc_ua, unm_dpx, unm_dpy);
-				vec3 uc_r = unm_near((dot(uf_p, UNM_CN) + uc_fc) / UNM_FBAND.z, UNM_FKEEP.z, 5.0, uf_all);
-				if (abs(uc_r.x) * UNM_FBAND.z < 0.95 + (UNM_FREACH.z + 2.0 * uc_pxa) * uc_gl && unm_h3(vec3(uc_r.z, ud_blk, 7.0)).x < UNM_FBAND.w) {
-					vec4 uc_b = unm_nz(uc_q * (1.0 / 9.0) + vec2(31.0, 2.0));
-					vec4 uc_c = uf_fine > 0.0 ? unm_nz(uc_q * (1.0 / 2.2) + vec2(19.0, 43.0)) : vec4(0.0, 0.0, 0.0, 0.5);
-					float uc_f = uc_fc + UNM_FWC.y * uc_b.x + UNM_FWC.z * uf_fine * uc_c.x;
-					vec2 uc_gf = uc_gc + (UNM_FWC.y / 9.0) * uc_b.yz + (UNM_FWC.z * uf_fine / 2.2) * uc_c.yz;
-					uc_G = UNM_CN + UNM_CU * uc_gf.x + UNM_UP * uc_gf.y;
-					uc_Gs = uc_G - uf_n * dot(uc_G, uf_n);
-					uc_gl = sqrt(max(dot(uc_Gs, uc_Gs), 1e-6));
-					uc_ua = uc_Gs / uc_gl;
-					uc_r = unm_near((dot(uf_p, UNM_CN) + uc_f) / UNM_FBAND.z, UNM_FKEEP.z, 5.0, uf_all);
-					float uc_str = smoothstep(0.25, 0.45, uc_b.w + 0.3 * (unm_hj(uc_r.z, 10.0) - 0.5)) *
-						max(smoothstep(0.2, 0.8, ud_edge), ud_edge_on) * step(unm_h3(vec3(uc_r.z, ud_blk, 7.0)).x, UNM_FBAND.w);
-					float uc_on = smoothstep(UNM_FIS_ANG.x, UNM_FIS_ANG.y, uc_gl / length(uc_G)) * uc_str * uf_wn;
-					vec3 uc_h = unm_h3(vec3(uc_r.z, ud_blk, 5.0));
-					float uc_hw = mix(UNM_FHW_C.x, UNM_FHW_C.y, uc_h.y * uc_h.y) * (0.7 + 0.6 * uc_c.w) * uc_str * sqrt(uc_str);
-					unm_crack(uc_r.x * UNM_FBAND.z / uc_gl, uc_hw, uc_on, uc_ua, unm_px_across(uc_ua, unm_dpx, unm_dpy), vec2(UNM_FMINPX.z, 1.0), fis_cv, uf_sh, fis_grad);
+				// M, the minor joints: short slab edges metres apart, a hairline core.
+				vec3 um_c;
+				vec3 um_n;
+				vec4 um_d;
+				ivec4 um = unm_fis_nearest(uf_p, UNM_FM, 21u, UNM_FREACH.y, um_c, um_n, um_d);
+				if (um.w == 1) {
+					vec3 um_t1 = normalize(cross(um_n, abs(um_n.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+					vec3 um_t2 = cross(um_n, um_t1);
+					vec3 um_r = uf_p - um_c;
+					vec4 um_h = unm_hd(um.xyz, 23u);
+					vec2 um_q = vec2(dot(um_r, um_t1), dot(um_r, um_t2)) + um_h.xy * 50.0;
+					vec4 um_b = unm_nz(um_q * (1.0 / UNM_FWS.y) + vec2(29.0, 3.0));
+					vec3 um_G = um_n + (UNM_FWA.z / UNM_FWS.y) * (um_t1 * um_b.y + um_t2 * um_b.z);
+					vec4 um_x = unm_fis_across(um_G, uf_n);
+					float um_pxa = unm_px_across(um_x.xyz, unm_dpx, unm_dpy);
+					float um_ds = (um_d.x + UNM_FWA.z * um_b.x) / um_x.w;
+					float um_along = 1.0 - smoothstep(0.4, 1.0, sqrt(max(dot(um_r, um_r) - um_d.x * um_d.x, 0.0)) / um_d.z);
+					float um_on = smoothstep(UNM_FIS_ANG.x, UNM_FIS_ANG.y, um_x.w / length(um_G)) * um_along * uf_area *
+						(1.0 - smoothstep(unm_fis_near.x, unm_fis_near.y, unm_dist));
+					float um_hw = (UNM_FHW.z + (UNM_FHW.w - UNM_FHW.z) * um_d.w) * smoothstep(0.3, 0.6, um_b.w) * um_along;
+					unm_fis_edge(um_ds, um_hw, um_h.z < 0.5 ? -1.0 : 1.0, (UNM_FMSTEP.x + (UNM_FMSTEP.y - UNM_FMSTEP.x) * um_h.w) * um_along,
+						UNM_FMSTEP.z + (UNM_FMSTEP.w - UNM_FMSTEP.z) * um_h.w, um_x.xyz, um_pxa, UNM_FMINPX.y, 0.5, um_on, fis_cv, uf_lip, fis_grad);
 				}
 			}
-			// r14: the shoulder's soft darkening (the core is replaced below).
-			fis_mul = uf_tone * (1.0 - UNM_FSHADE.x * uf_sh);
-			fis_ao = 1.0 - UNM_FSHADE.y * uf_sh;
+			// The shade under the lips and the slabs' tone; a little ambient occlusion under the lips.
+			fis_mul = uf_tone * (1.0 - UNM_FLIP.x * uf_lip);
+			fis_ao = 1.0 - 0.35 * uf_lip;
 			float uf_gl = length(fis_grad);
 			fis_grad *= uf_gl > 3.0 ? 3.0 / uf_gl : 1.0;
 		}
 		float dark = clamp(0.55 * seam.x + 0.45 * joint.x + 0.35 * crack, 0.0, 0.8) * unm_rock;
 		mat.albedo_height.rgb *= (1.0 - dark) * fis_mul;
 		mat.ao *= (1.0 - 0.5 * dark) * fis_ao;
-		// r14: the crack's dark core replaces the rock's texture (albedo, its
-		// normal, roughness) by its coverage of the pixel; nothing of the
-		// texture shows over it.
+		// r18: the core darkens the rock's own colour by its coverage of the
+		// pixel (not a black of its own); the texture's normal is flattened in it.
 		if (fis_cv > 0.0) {
-			mat.albedo_height.rgb = mix(mat.albedo_height.rgb, UNM_FDEEP, fis_cv);
-			mat.ao = mix(mat.ao, 0.3, fis_cv);
+			mat.albedo_height.rgb *= mix(1.0, UNM_FDARK.x, fis_cv);
+			mat.ao *= mix(1.0, 0.45, fis_cv);
 			mat.normal_rough.a = mix(mat.normal_rough.a, 0.96, fis_cv);
 			mat.normal_rough.xz *= 1.0 - fis_cv;
 		}
@@ -604,86 +564,61 @@ std::vector<float> fissure_noise_texels() {
     return out;
 }
 
-std::array<float, 4> fissure_noise_at(const std::vector<float>& texels, double qx, double qy) {
-    constexpr int N = FISSURE_NOISE_SIZE;
-    const double x = qx / FISSURE_NOISE_CELLS * N - 0.5, y = qy / FISSURE_NOISE_CELLS * N - 0.5;
-    const double fx0 = std::floor(x), fy0 = std::floor(y);
-    const double fx = x - fx0, fy = y - fy0;
-    const auto wrap = [](double v) { return static_cast<std::size_t>(((static_cast<long long>(v) % N) + N) % N); };
-    const std::size_t x0 = wrap(fx0), x1 = wrap(fx0 + 1.0), y0 = wrap(fy0), y1 = wrap(fy0 + 1.0);
+std::array<float, 4> fissure_cell_hash(int x, int y, int z, std::uint32_t salt) {
+    // unm_hd: pcg4d of the cell (offset by 2^20) and the salt, 24 bits each.
+    std::uint32_t v[4] = {static_cast<std::uint32_t>(x + 1048576), static_cast<std::uint32_t>(y + 1048576), static_cast<std::uint32_t>(z + 1048576), salt};
+    for (std::uint32_t& e : v) {
+        e = e * 1664525u + 1013904223u;
+    }
+    const auto mixv = [&v]() {
+        v[0] += v[1] * v[3];
+        v[1] += v[2] * v[0];
+        v[2] += v[0] * v[1];
+        v[3] += v[1] * v[2];
+    };
+    mixv();
+    for (std::uint32_t& e : v) {
+        e ^= e >> 16;
+    }
+    mixv();
     std::array<float, 4> out{};
-    for (std::size_t c = 0; c < 4; ++c) {
-        const auto at = [&](std::size_t xx, std::size_t yy) { return static_cast<double>(texels[4 * (yy * N + xx) + c]); };
-        const double v = (at(x0, y0) * (1.0 - fx) + at(x1, y0) * fx) * (1.0 - fy) + (at(x0, y1) * (1.0 - fx) + at(x1, y1) * fx) * fy;
-        out[c] = static_cast<float>(v);
+    for (std::size_t i = 0; i < 4; ++i) {
+        out[i] = static_cast<float>(static_cast<double>(v[i] >> 8) * (1.0 / 16777216.0));
     }
     return out;
 }
 
-float fissure_plane_hash(int j, int salt) {
-    std::uint32_t h = static_cast<std::uint32_t>(j + 1048576) * 747796405u + static_cast<std::uint32_t>(salt) * 2891336453u;
-    h = (h ^ (h >> 16)) * 2246822519u;
-    h ^= h >> 13;
-    return static_cast<float>(static_cast<double>(h) * (1.0 / 4294967296.0));
-}
-
-std::vector<double> fissure_gaps(float band, float keep, int salt, int planes) {
-    std::vector<double> gaps;
-    double last = -1.0;
-    bool have = false;
-    for (int j = 0; j < planes; ++j) {
-        if (fissure_plane_hash(j, salt + 101) >= keep) {
-            continue;
-        }
-        const double at = (j + 0.2 + 0.6 * static_cast<double>(fissure_plane_hash(j, salt))) * static_cast<double>(band);
-        if (have) {
-            gaps.push_back(at - last);
-        }
-        last = at;
-        have = true;
+std::vector<FissureDisc> fissure_discs(int set, const std::array<double, 3>& lo, const std::array<double, 3>& hi) {
+    const double cell = static_cast<double>(set == 0 ? FISSURE_JOINT_CELL : FISSURE_MINOR_CELL);
+    const float keep = set == 0 ? FISSURE_JOINT_KEEP : FISSURE_MINOR_KEEP;
+    const float* rr = set == 0 ? FISSURE_JOINT_RADIUS : FISSURE_MINOR_RADIUS;
+    const std::uint32_t salt = set == 0 ? 11u : 21u;
+    std::array<int, 3> a{}, b{};
+    for (std::size_t i = 0; i < 3; ++i) {
+        a[i] = static_cast<int>(std::floor(lo[i] / cell));
+        b[i] = static_cast<int>(std::ceil(hi[i] / cell));
     }
-    return gaps;
-}
-
-std::vector<double> fissure_crossing_angles(const RockShaderParams& p, int n, double step) {
-    // The frame of rock_shader_functions: strike ES, dip direction DH, the
-    // cross normal CN and axis CU; the noise offsets of the pixel code.
-    const double len = std::sqrt(static_cast<double>(p.dx) * p.dx + static_cast<double>(p.dz) * p.dz);
-    const double dx = len > 0.0 ? p.dx / len : 1.0;
-    const double dz = len > 0.0 ? p.dz / len : 0.0;
-    const double ox = static_cast<double>(p.seed % 977u) * 0.731 * 13.0;
-    const double oz = static_cast<double>((p.seed / 977u) % 983u) * 0.587 * 11.0;
-    const double es[2] = {dz == 0.0 ? 0.0 : -dz, dx};
-    const double dh[2] = {dx, dz};
-    const double ca = static_cast<double>(FISSURE_CROSS_ANGLE_DEG) * 3.141592653589793 / 180.0 * ((p.seed >> 7) % 2u == 0u ? 1.0 : -1.0);
-    const double cn[2] = {std::cos(ca) * es[0] + std::sin(ca) * dh[0], std::cos(ca) * es[1] + std::sin(ca) * dh[1]};
-    const double cu[2] = {-std::sin(ca) * es[0] + std::cos(ca) * dh[0], -std::sin(ca) * es[1] + std::cos(ca) * dh[1]};
-    const std::vector<float> tex = fissure_noise_texels();
-    const double area = 1.0 / static_cast<double>(FISSURE_AREA_SCALE);
-    const auto fd = [](float v) { return static_cast<double>(v); };
-    std::vector<double> out;
-    out.reserve(static_cast<std::size_t>(n) * static_cast<std::size_t>(n));
-    for (int iz = 0; iz < n; ++iz) {
-        for (int ix = 0; ix < n; ++ix) {
-            const double x = ix * step + ox, z = iz * step + oz;
-            // Level ground: the in-plane coordinates (along U, and y = 0).
-            const double qd = x * dh[0] + z * dh[1] + 37.0, qdy = 11.0;
-            const auto g = fissure_noise_at(tex, qd * area, qdy * area);
-            const auto a = fissure_noise_at(tex, qd / 40.0 + 5.0, qdy / 40.0 + 3.0);
-            const auto b = fissure_noise_at(tex, qd / 9.0 + 17.0, qdy / 9.0 + 5.0);
-            const auto c = fissure_noise_at(tex, qd / 2.2 + 3.0, qdy / 2.2 + 29.0);
-            const double gd = fd(FISSURE_JOINT_WARP[0]) * area * fd(g[1]) + fd(FISSURE_JOINT_WARP[1]) / 40.0 * fd(a[1]) +
-                              fd(FISSURE_JOINT_WARP[2]) / 9.0 * fd(b[1]) + fd(FISSURE_JOINT_WARP[3]) / 2.2 * fd(c[1]);
-            const double vd[2] = {es[0] + dh[0] * gd, es[1] + dh[1] * gd};
-            const double qc = x * cu[0] + z * cu[1] + 71.0, qcy = 19.0;
-            const auto cg = fissure_noise_at(tex, qc * area + 13.0, qcy * area + 29.0);
-            const auto cb = fissure_noise_at(tex, qc / 9.0 + 31.0, qcy / 9.0 + 2.0);
-            const auto cc = fissure_noise_at(tex, qc / 2.2 + 19.0, qcy / 2.2 + 43.0);
-            const double gc = fd(FISSURE_CROSS_WARP[0]) * area * fd(cg[1]) + fd(FISSURE_CROSS_WARP[1]) / 9.0 * fd(cb[1]) +
-                              fd(FISSURE_CROSS_WARP[2]) / 2.2 * fd(cc[1]);
-            const double vc[2] = {cn[0] + cu[0] * gc, cn[1] + cu[1] * gc};
-            const double cosv = std::abs(vd[0] * vc[0] + vd[1] * vc[1]) / (std::hypot(vd[0], vd[1]) * std::hypot(vc[0], vc[1]));
-            out.push_back(std::acos(std::min(1.0, cosv)) * 180.0 / 3.141592653589793);
+    std::vector<FissureDisc> out;
+    for (int z = a[2]; z < b[2]; ++z) {
+        for (int y = a[1]; y < b[1]; ++y) {
+            for (int x = a[0]; x < b[0]; ++x) {
+                const std::array<float, 4> ha = fissure_cell_hash(x, y, z, salt);
+                if (ha[3] >= keep) {
+                    continue;
+                }
+                const std::array<float, 4> hb = fissure_cell_hash(x, y, z, salt + 1u);
+                FissureDisc d;
+                const int c[3] = {x, y, z};
+                for (std::size_t i = 0; i < 3; ++i) {
+                    d.c[i] = (c[i] + 0.3 + 0.4 * static_cast<double>(ha[i])) * cell;
+                }
+                const double zz = 2.0 * static_cast<double>(hb[0]) - 1.0;
+                const double ph = 6.2831853 * static_cast<double>(hb[1]);
+                const double r = std::sqrt(std::max(1.0 - zz * zz, 0.0));
+                d.n = {r * std::cos(ph), zz, r * std::sin(ph)};
+                d.r = static_cast<double>(rr[0]) + static_cast<double>(rr[1] - rr[0]) * static_cast<double>(hb[2]);
+                out.push_back(d);
+            }
         }
     }
     return out;
