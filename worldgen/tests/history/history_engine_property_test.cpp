@@ -17,6 +17,7 @@
 #include <string>
 #include <vector>
 
+#include "worldgen/stages/biomes.hpp"
 #include "p3_04_engine_support.hpp"
 
 namespace {
@@ -238,6 +239,11 @@ void synthetic_regions(worldgen::stages::StageContext& ctx) {
                                           static_cast<std::uint32_t>(s.n));
     g.values = s.region;
     ctx.write_layer("region", std::move(g));
+    // P6-01 5 (0.43.0), lead ruling L-4: HistoryView::load runs the digest reader first, which needs each region's
+    // biome (3, region_row) in table `biome`; the shipped definitions' rows stand in for the biomes stage.
+    for (const db::BiomeRow& b : worldgen::stages::biome_table_rows(worldgen::stages::biome_definitions_from(shipped()))) {
+        ctx.write_biome(b);
+    }
     for (const db::RegionRow& r : s.regions) {
         ctx.write_region(r);
     }
