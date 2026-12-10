@@ -242,8 +242,9 @@ void read_history_rows(HistoryTables& t, const inspect::HistoryTables& h) {
 
 class Checks {
 public:
-    Checks(const HistoryTables& t, const inspect::HistoryTables& h, const Rows& cultures, std::int64_t map_size)
-        : t_(t), h_(h), cultures_(cultures), e_(t.end_year), map_size_(map_size) {}
+    Checks(const HistoryTables& t, const inspect::HistoryTables& h, const Rows& cultures, std::int64_t map_size,
+           std::vector<db::RegionBorderRow> borders)
+        : t_(t), h_(h), cultures_(cultures), e_(t.end_year), map_size_(map_size), borders_(std::move(borders)) {}
 
     void run(const Rows& event_rows) const {
         regions();
@@ -303,7 +304,7 @@ private:
             case 3: return is_civ(id);
             case 4: return is_settlement(id);
             case 5: return is_region(id);
-            default: return true;  // types 6 to 9: nothing to look up
+            default: return true;  // types 6 to 10: nothing to look up
         }
     }
     std::string range(std::int64_t lo) const { return " outside " + num(lo) + " to " + num(e_ - 1); }
@@ -529,44 +530,24 @@ private:
         }
     }
 
+    // FA-05 7 item 12: one function for both readers (relation_rows_problem).
     void relations() const {
-        static constexpr std::array<std::string_view, 9> PREFIX = {"ra", "g", "c", "s", "rg", "f", "fa", "m", "si"};
-        for (const db::RelationRow& r : t_.relations) {
-            const std::string at = "row (" + num(r.a_type) + ", " + num(r.a_id) + ", " + num(r.b_type) + ", " +
-                                   num(r.b_id) + ", " + inspect::escape_history_text(r.kind) + ", " + num(r.since) +
-                                   "): ";
-            const auto fail = [&at](const std::string& why) { corrupt(db::RELATION_TABLE, at + why); };
-            if (r.a_type < 1 || r.a_type > 9) {
-                fail("a_type " + num(r.a_type));
+        const auto ids = [](const auto& rows, auto key) {
+            std::vector<std::int64_t> out;
+            out.reserve(rows.size());
+            for (const auto& r : rows) {
+                out.push_back(key(r));
             }
-            if (r.b_type < 1 || r.b_type > 9) {
-                fail("b_type " + num(r.b_type));
-            }
-            if (!exists(r.a_type, r.a_id)) {
-                fail("a " + std::string(PREFIX[static_cast<std::size_t>(r.a_type - 1)]) + num(r.a_id) +
-                     " does not exist");
-            }
-            if (!exists(r.b_type, r.b_id)) {
-                fail("b " + std::string(PREFIX[static_cast<std::size_t>(r.b_type - 1)]) + num(r.b_id) +
-                     " does not exist");
-            }
-            if (r.since < 0 || r.since > e_ - 1) {
-                fail("since " + num(r.since) + range(0));
-            }
-            if (r.until.has_value() != (r.until_event != 0)) {
-                fail("until and until_event disagree");
-            }
-            // P3-04 6.7 r9 (P3-07 r6): a relation opened and closed within
-            // one year has until = since, so the range starts at since.
-            if (r.until && (*r.until < r.since || *r.until > e_ - 1)) {
-                fail("until " + num(*r.until) + range(r.since));
-            }
-            if (!is_event(r.since_event)) {
-                fail("since_event " + num(r.since_event) + " is not an event");
-            }
-            if (r.until_event != 0 && !is_event(r.until_event)) {
-                fail("until_event " + num(r.until_event) + " is not an event");
-            }
+            return out;
+        };
+        const std::vector<std::int64_t> races = ids(t_.races, [](const db::RaceRow& r) { return r.id; });
+        const std::vector<std::int64_t> gods = ids(t_.gods, [](const db::GodRow& r) { return r.id; });
+        const std::vector<std::int64_t> civs = ids(t_.civilizations, [](const db::CivilizationRow& r) { return r.id; });
+        const std::vector<std::int64_t> towns = ids(t_.settlements, [](const db::SettlementRow& r) { return r.id; });
+        const std::vector<std::int64_t> regions = ids(t_.regions, [](const RegionInfo& r) { return r.id; });
+        if (std::optional<std::string> why = relation_rows_problem(
+                t_.relations, RelationIds{races, gods, civs, towns, regions}, t_.event_rows, e_)) {
+            throw Corrupt{*why};
         }
     }
 
@@ -764,6 +745,7 @@ private:
         vt.civ_ids = civ_ids;
         vt.civ_endings = ending_of;
         vt.catalogue = &cat;
+        vt.civilizations = t_.civilizations;  // FA-05 13 (V14)
         if (std::optional<std::string> why = vassal_tables_problem(vt)) {
             throw Corrupt{*why};
         }
@@ -799,6 +781,25 @@ private:
         if (std::optional<std::string> why = guild_tables_problem(gt)) {
             throw Corrupt{*why};
         }
+        // FA-04 13.2 (schema 19), after the guild checks.
+        OrderTables ot;
+        ot.events = events;
+        ot.participants = participants;
+        ot.values = values;
+        ot.causes = causes;
+        ot.relations = t_.relations;
+        ot.factions = t_.factions;
+        ot.sites = t_.sites;
+        ot.figures = t_.figures;
+        ot.settlements = t_.settlements;
+        ot.census = t_.census;
+        ot.civilizations = t_.civilizations;
+        ot.borders = borders_;
+        ot.end_year = e_;
+        ot.catalogue = &cat;
+        if (std::optional<std::string> why = order_tables_problem(ot)) {
+            throw Corrupt{*why};
+        }
     }
 
     void gods_and_races() const {
@@ -819,6 +820,7 @@ private:
     const Rows& cultures_;
     std::int64_t e_;
     std::int64_t map_size_;
+    std::vector<db::RegionBorderRow> borders_;  // FA-04a 11 O14
 };
 
 std::int64_t meta_integer(const db::WorldReader& world, std::string_view key) {
@@ -928,7 +930,12 @@ HistoryTables read_and_check(const db::WorldReader& world) {
         }
         t.guild_kinds = std::move(gk.value());
     }
-    Checks(t, h, cultures, meta_integer(world, db::META_PARAM_MAP_SIZE)).run(h.rows[4]);
+    db::Result<std::vector<db::RegionBorderRow>> borders = db::read_region_border_rows(world);  // FA-04a 11 O14
+    if (!borders.ok()) {
+        throw borders.error();
+    }
+    Checks(t, h, cultures, meta_integer(world, db::META_PARAM_MAP_SIZE), std::move(borders.value()))
+        .run(h.rows[4]);
     return t;
 }
 
@@ -1102,6 +1109,68 @@ std::string_view settlement_status_word(std::int64_t status) noexcept {
         case 4: return "faded";
         default: return {};
     }
+}
+
+
+// --- FA-05 7 item 12: the generic relation checks of both readers ----------
+
+std::optional<std::string> relation_rows_problem(std::span<const db::RelationRow> rows, const RelationIds& ids,
+                                                 std::int64_t event_count, std::int64_t end_year) {
+    // FA-04 13.1: an order's sworn row may name an artifact (type 10).
+    static constexpr std::array<std::string_view, 10> PREFIX = {"ra", "g", "c", "s", "rg", "f", "fa", "m", "si", "ar"};
+    const auto has = [](std::span<const std::int64_t> list, std::int64_t id) {
+        const auto it = std::lower_bound(list.begin(), list.end(), id);
+        return it != list.end() && *it == id;
+    };
+    const auto exists = [&](std::int64_t type, std::int64_t id) {
+        switch (type) {
+            case 1: return has(ids.races, id);
+            case 2: return has(ids.gods, id);
+            case 3: return has(ids.civilizations, id);
+            case 4: return has(ids.settlements, id);
+            case 5: return has(ids.regions, id);
+            default: return true;  // types 6 to 10: nothing to look up
+        }
+    };
+    const auto is_event = [event_count](std::int64_t id) { return id >= 1 && id <= event_count; };
+    const auto range = [end_year](std::int64_t lo) { return " outside " + num(lo) + " to " + num(end_year - 1); };
+    for (const db::RelationRow& r : rows) {
+        const std::string at = "corrupt table '" + std::string(db::RELATION_TABLE) + "': row (" + num(r.a_type) +
+                               ", " + num(r.a_id) + ", " + num(r.b_type) + ", " + num(r.b_id) + ", " +
+                               inspect::escape_history_text(r.kind) + ", " + num(r.since) + "): ";
+        if (r.a_type < 1 || r.a_type > 9) {
+            return at + "a_type " + num(r.a_type);
+        }
+        if (r.b_type < 1 || r.b_type > 10) {
+            return at + "b_type " + num(r.b_type);
+        }
+        if (!exists(r.a_type, r.a_id)) {
+            return at + "a " + std::string(PREFIX[static_cast<std::size_t>(r.a_type - 1)]) + num(r.a_id) +
+                   " does not exist";
+        }
+        if (!exists(r.b_type, r.b_id)) {
+            return at + "b " + std::string(PREFIX[static_cast<std::size_t>(r.b_type - 1)]) + num(r.b_id) +
+                   " does not exist";
+        }
+        if (r.since < 0 || r.since > end_year - 1) {
+            return at + "since " + num(r.since) + range(0);
+        }
+        if (r.until.has_value() != (r.until_event != 0)) {
+            return at + "until and until_event disagree";
+        }
+        // P3-04 6.7 r9 (P3-07 r6): a relation opened and closed within
+        // one year has until = since, so the range starts at since.
+        if (r.until && (*r.until < r.since || *r.until > end_year - 1)) {
+            return at + "until " + num(*r.until) + range(r.since);
+        }
+        if (!is_event(r.since_event)) {
+            return at + "since_event " + num(r.since_event) + " is not an event";
+        }
+        if (r.until_event != 0 && !is_event(r.until_event)) {
+            return at + "until_event " + num(r.until_event) + " is not an event";
+        }
+    }
+    return std::nullopt;
 }
 
 }  // namespace worldgen::history

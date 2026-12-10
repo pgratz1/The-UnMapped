@@ -261,8 +261,9 @@ public:
     // 6.4.2's test (a raid on c remembered, c's hunters in reach).
     [[nodiscard]] bool huntable_by(const StepContext& context, std::int64_t civ) const;
     [[nodiscard]] std::int64_t next_site_id() const noexcept { return static_cast<std::int64_t>(sites_.size()) + 1; }
-    // FatalError unless spec.id == next_site_id() and spec.kind is 3 to 8
-    // (FA-03: 8 a guild house; end_site_seam ends an open one with code 7 only).
+    // FatalError unless spec.id == next_site_id() and spec.kind is 3 to 9
+    // (FA-03: 8 a guild house; end_site_seam ends an open one with code 7 only;
+    // FA-04: 9 an order seat, ended with code 7 or 9).
     // end_site_seam: FatalError unless the site is an open mine or tower (kind
     // 3 or 4, P5-04a 21.4).
     void open_site(const SiteSpec& spec);

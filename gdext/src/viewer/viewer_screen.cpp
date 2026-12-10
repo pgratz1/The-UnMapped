@@ -207,6 +207,7 @@ void ViewerScreen::_ready() {
     mark_temples_ = require<godot::CheckBox>("MarkTemples");
     mark_artifacts_ = require<godot::CheckBox>("MarkArtifacts");
     mark_guild_houses_ = require<godot::CheckBox>("MarkGuildHouses");  // FA-03 13.4
+    mark_order_seats_ = require<godot::CheckBox>("MarkOrderSeats");    // FA-04 14.4
     marker_legend_ = require<godot::ItemList>("MarkerLegend");
     right_pane_ = require<godot::TabContainer>("RightPane");
     browser_back_ = require<godot::Button>("BrowserBack");
@@ -243,7 +244,7 @@ void ViewerScreen::_ready() {
              play_speed_ != nullptr && play_skip_quiet_ != nullptr && ticker_ != nullptr && ticker_lines_ != nullptr &&
              markers_toggle_ != nullptr && mark_faded_ != nullptr && mark_events_ != nullptr &&
              mark_passes_ != nullptr && mark_sites_ != nullptr && mark_shrines_ != nullptr &&
-             mark_temples_ != nullptr && mark_artifacts_ != nullptr && mark_guild_houses_ != nullptr && faction_list_ != nullptr && marker_legend_ != nullptr && open_button_ != nullptr && open_dialog_ != nullptr && file_label_ != nullptr && layer_list_ != nullptr &&
+             mark_temples_ != nullptr && mark_artifacts_ != nullptr && mark_guild_houses_ != nullptr && mark_order_seats_ != nullptr && faction_list_ != nullptr && marker_legend_ != nullptr && open_button_ != nullptr && open_dialog_ != nullptr && file_label_ != nullptr && layer_list_ != nullptr &&
              meta_tree_ != nullptr && map_view_ != nullptr && status_label_ != nullptr && cell_label_ != nullptr &&
              legend_title_ != nullptr && legend_list_ != nullptr && year_slider_ != nullptr &&
              year_marks_ != nullptr && year_field_ != nullptr && year_label_ != nullptr && year_counts_ != nullptr;
@@ -285,6 +286,8 @@ void ViewerScreen::_ready() {
             "toggled", callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("artifacts")));
         mark_guild_houses_->connect(
             "toggled", callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("guild_houses")));
+        mark_order_seats_->connect(
+            "toggled", callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("order_seats")));
         update_marker_controls();
         year_slider_->connect("value_changed", callable_mp(this, &ViewerScreen::on_year_slider_changed));
         year_field_->connect("value_changed", callable_mp(this, &ViewerScreen::on_year_field_changed));
@@ -381,6 +384,22 @@ void ViewerScreen::_ready() {
             check_expect_house_move_ = true;
         } else if (arg == "--expect-guild-return") {  // FA-03a 7.2 item 12
             check_expect_guild_return_ = true;
+        } else if (arg == "--expect-orders") {  // FA-04 14.4
+            check_expect_orders_ = true;
+        } else if (arg == "--expect-order-exile") {
+            check_expect_order_exile_ = true;
+        } else if (arg == "--expect-order-watch") {
+            check_expect_order_watch_ = true;
+        } else if (arg == "--expect-seat-lost") {
+            check_expect_seat_lost_ = true;
+        } else if (arg == "--expect-order-chapter") {
+            check_expect_order_chapter_ = true;
+        } else if (arg == "--expect-order-battle") {  // FA-04a 14.4
+            check_expect_order_battle_ = true;
+        } else if (arg == "--expect-battle-order") {  // FA-05 16.5
+            check_expect_battle_order_ = true;
+        } else if (arg == "--expect-ended-tower") {  // FA-05 16.5
+            check_expect_ended_tower_ = true;
         } else if (arg == "--history-summary" && i + 1 < args.size()) {
             check_history_summary_ = args[++i];
         } else if (arg == "--select" && i + 1 < args.size()) {
@@ -553,6 +572,14 @@ void ViewerScreen::run_check_deferred() {
     options.expect_guild_driven_out = check_expect_guild_driven_out_;
     options.expect_house_move = check_expect_house_move_;
     options.expect_guild_return = check_expect_guild_return_;
+    options.expect_orders = check_expect_orders_;
+    options.expect_order_exile = check_expect_order_exile_;
+    options.expect_order_watch = check_expect_order_watch_;
+    options.expect_seat_lost = check_expect_seat_lost_;
+    options.expect_order_chapter = check_expect_order_chapter_;
+    options.expect_order_battle = check_expect_order_battle_;
+    options.expect_battle_order = check_expect_battle_order_;
+    options.expect_ended_tower = check_expect_ended_tower_;
     options.history_summary = check_history_summary_;
     options.wired = wired_;
     const int exit_code = run_viewer_check(*this, options);
@@ -683,7 +710,7 @@ void ViewerScreen::update_marker_controls() {
     const bool enabled = available && model_->get_markers_enabled();
     markers_toggle_->set_pressed_no_signal(enabled);
     markers_toggle_->set_disabled(!available);
-    const std::array<std::pair<godot::CheckBox*, const char*>, 8> boxes{
+    const std::array<std::pair<godot::CheckBox*, const char*>, 9> boxes{
         {{mark_faded_, "faded"},
          {mark_events_, "events"},
          {mark_passes_, "passes"},
@@ -691,15 +718,17 @@ void ViewerScreen::update_marker_controls() {
          {mark_shrines_, "shrines"},
          {mark_temples_, "temples"},
          {mark_artifacts_, "artifacts"},
-         {mark_guild_houses_, "guild_houses"}}};
+         {mark_guild_houses_, "guild_houses"},
+         {mark_order_seats_, "order_seats"}}};
     const bool sites = enabled && model_->get_marker_option("sites");
     for (const auto& [box, name] : boxes) {
         // Without markers the boxes show the defaults (8.2: faded off).
         box->set_pressed_no_signal(available ? model_->get_marker_option(name) : godot::String(name) != "faded");
         // P5-08 11.2: shrines and temples are kinds of site, so their boxes
         // follow Sites.
-        // FA-03 13.4: guild houses too.
-        const bool sub = box == mark_shrines_ || box == mark_temples_ || box == mark_guild_houses_;
+        // FA-03 13.4: guild houses too; FA-04 14.4: and order seats.
+        const bool sub = box == mark_shrines_ || box == mark_temples_ || box == mark_guild_houses_ ||
+                         box == mark_order_seats_;
         box->set_disabled(sub ? !sites : !enabled);
     }
     const godot::Array legend = model_->get_marker_legend();

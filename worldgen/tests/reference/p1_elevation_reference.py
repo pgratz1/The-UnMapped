@@ -2684,14 +2684,26 @@ def metres1(v):
     return "%s%d.%d" % (s, v // 10, v % 10)
 
 
-def report_pass_lines(n, rows, e):
+def height_text(v):
+    """P1-07 3.2 (report v3): a stored height e > 0 is 4 e centimetres, printed with two
+    decimals; e <= 0 is metres1 (sea units, one decimal)."""
+    if v <= 0:
+        return metres1(v)
+    c = 4 * v
+    return "%d.%02d" % (c // 100, c % 100)
+
+
+def report_pass_lines(n, rows, e, version=3):
+    """The pass keys of [geography]: report v3 (P1-07 7, pass_col_m as height_text) by
+    default; version=2 gives the v2 text (metres1)."""
+    fmt = height_text if version == 3 else metres1
     lowered = [r for r in rows if r["kind"] == 1]
     out = ["passes = %d" % len(lowered), "natural_gaps = %d" % sum(1 for r in rows if r["kind"] == 0),
            "passes_capped = %d" % sum(1 for r in rows if r["capped"] == 1)]
     vals = sorted(e[r["col_y"] * n + r["col_x"]] for r in lowered)
     if vals:
         pc = [vals[min(len(vals) - 1, p * len(vals) // 100)] for p in (0, 50, 100)]
-        out.append("pass_col_m = " + " ".join(metres1(v) for v in pc))
+        out.append("pass_col_m = " + " ".join(fmt(v) for v in pc))
     else:
         out.append("pass_col_m = n/a n/a n/a")
     walk = 0
@@ -3031,8 +3043,9 @@ def check_worlds_v4(c, large=False):
                    "b464f12091144654c74871fe94fabf49e749053c2a21e58e865c39cebaf70d27")])
             e = r["e_final"]
             c.eq("T7 seed 8 final at cols", (e[94 * n + 72], e[35 * n + 69]), (4775, 6333))
+            c.eq("T7 seed 8 report v2", report_pass_lines(n, rows, e, version=2)[3], "pass_col_m = 477.5 633.3 633.3")
             c.eq("T7 seed 8 report", report_pass_lines(n, rows, e),
-                 ["passes = 2", "natural_gaps = 0", "passes_capped = 2", "pass_col_m = 477.5 633.3 633.3",
+                 ["passes = 2", "natural_gaps = 0", "passes_capped = 2", "pass_col_m = 191.00 253.32 253.32",
                   "passes_walkable = 2"])
         if (fx, n, seed) == ("small", 128, 9):
             c.eq("v4 small 128/9 rejects", sorted(x[2] for x in tries), ["along_crest", "tarn_crossing"])
@@ -3047,8 +3060,9 @@ def check_worlds_v4(c, large=False):
                    "ceb9bca4970eef67433bf47621586bf43373bf1c35fafe598c3131165454e571")])
             e = r["e_final"]
             c.eq("T7 seed 31 final at col", e[67 * n + 84], 2223)
+            c.eq("T7 seed 31 report v2", report_pass_lines(n, rows, e, version=2)[3], "pass_col_m = 222.3 222.3 222.3")
             c.eq("T7 seed 31 report", report_pass_lines(n, rows, e),
-                 ["passes = 1", "natural_gaps = 0", "passes_capped = 0", "pass_col_m = 222.3 222.3 222.3",
+                 ["passes = 1", "natural_gaps = 0", "passes_capped = 0", "pass_col_m = 88.92 88.92 88.92",
                   "passes_walkable = 1"])
         sys.stderr.write("check v4: %s %d/%d done\n" % (fx, n, seed))
     if large:

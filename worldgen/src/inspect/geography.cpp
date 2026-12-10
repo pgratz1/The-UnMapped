@@ -18,7 +18,9 @@
 #include "worldgen/geo/components.hpp"
 #include "worldgen/geo/grid.hpp"
 #include "worldgen/geo/select.hpp"
+#include "worldgen/inspect/layer_catalogue.hpp"
 #include "worldgen/inspect/report.hpp"
+#include "worldgen/stages/elevation.hpp"
 
 namespace worldgen::inspect {
 
@@ -500,8 +502,11 @@ static_assert(TAN_SCALE2 * 102400 <= (320 * SLOPE_TAN4_45_DEG) * (320 * SLOPE_TA
 static_assert(TAN_SCALE2 * 7 < (320 * SLOPE_TAN4_HALF_DEG) * (320 * SLOPE_TAN4_HALF_DEG));
 static_assert(TAN_SCALE2 * 8 >= (320 * SLOPE_TAN4_HALF_DEG) * (320 * SLOPE_TAN4_HALF_DEG));
 
+// Report v3 (P1-07 7): the cells of v2's 35 and 45 degrees, labelled with
+// their true angles.
 std::string format_slope_over(const SlopeStats& s) {
-    return "35:" + ratio4(s.steeper_35, s.land) + " 45:" + ratio4(s.steeper_45, s.land);
+    return std::string(SLOPE_TRUE_LABEL_35) + ":" + ratio4(s.steeper_35, s.land) + " " +
+           std::string(SLOPE_TRUE_LABEL_45) + ":" + ratio4(s.steeper_45, s.land);
 }
 
 // t for all four sides in one pass over the grid (P1-00 10.3).
@@ -592,6 +597,13 @@ std::string tan4(std::int64_t s2) {
     return fixed4((r + 160U) / 320U);
 }
 
+std::string true_tan4(std::int64_t s2) {
+    require_s2(s2, "true_tan4: S2 out of range");
+    // r = floor(10^4 sqrt(S2)); T = round(r / 800), halves up (P1-07 7).
+    const std::uint64_t r = isqrt_u64(static_cast<std::uint64_t>(TAN_SCALE2 * s2));
+    return fixed4((r + 400U) / 800U);
+}
+
 SlopeStats slope_stats(std::span<const std::int16_t> e, std::uint32_t w, std::uint32_t h) {
     require_grid(e.size(), w, h, "slope_stats: grid size");
     // The bounds in S2 terms, from the exact definitions (P1-00 10.3).
@@ -633,6 +645,11 @@ std::string slope_over(std::span<const std::int16_t> e, std::uint32_t w, std::ui
 std::string slope_p50_above_500m(std::span<const std::int16_t> e, std::uint32_t w, std::uint32_t h) {
     const SlopeStats s = slope_stats(e, w, h);
     return s.median_high_s2 ? tan4(*s.median_high_s2) : std::string(NOT_AVAILABLE);
+}
+
+std::string slope_p50_above_200m(std::span<const std::int16_t> e, std::uint32_t w, std::uint32_t h) {
+    const SlopeStats s = slope_stats(e, w, h);
+    return s.median_high_s2 ? true_tan4(*s.median_high_s2) : std::string(NOT_AVAILABLE);
 }
 
 std::string lowland_flat_share(std::span<const std::int16_t> e, std::uint32_t w, std::uint32_t h) {
@@ -909,6 +926,19 @@ std::string metres_list(const std::vector<std::int64_t>& values) {
     return s;
 }
 
+// The same for stored heights (P1-07 7): height_text of each value.
+std::string heights_list(const std::vector<std::int64_t>& values) {
+    if (values.empty()) {
+        return std::string(NOT_AVAILABLE);
+    }
+    std::string s;
+    for (const std::int64_t v : values) {
+        if (!s.empty()) s += ' ';
+        s += height_text(v);
+    }
+    return s;
+}
+
 }  // namespace
 
 std::optional<std::string> geography_layers_problem(const GeographyLayers& layers) {
@@ -1161,7 +1191,7 @@ std::string pass_lines(std::span<const std::int16_t> e, std::uint32_t w, std::ui
         std::sort(sorted.begin(), sorted.end());  // determinism-lint: allow(unstable-sort) -- int64 values: equal elements are indistinguishable
         for (const std::uint32_t p : {0U, 50U, 100U}) {
             if (!cols.empty()) cols += ' ';
-            cols += metres1(sorted[percentile_rank(sorted.size(), p)]);
+            cols += height_text(sorted[percentile_rank(sorted.size(), p)]);
         }
     }
     line(out, "pass_col_m", cols);
@@ -1666,24 +1696,32 @@ std::optional<std::string> geography_section(const GeographyLayers& layers, std:
     line(out, "land_solidity", ratio4(2U * counts.land, land_hull_area2(e, w, h)));
     static constexpr std::array<std::uint32_t, 9> LAND_PS = {0U, 1U, 10U, 25U, 50U, 75U, 90U, 99U, 100U};
     static constexpr std::array<std::uint32_t, 3> DEPTH_PS = {0U, 50U, 100U};
-    line(out, "elevation_m", metres_list(land_percentiles(e, LAND_PS)));
+    line(out, "elevation_m", heights_list(land_percentiles(e, LAND_PS)));
     line(out, "depth_m", metres_list(ocean_depth_percentiles(e, DEPTH_PS)));
-    static constexpr std::array<std::int64_t, 5> ABOVE_M = {50, 500, 1000, 1500, 2000};
+    // Report v3 (P1-07 7): v2's stored thresholds (50 to 2000 relief metres),
+    // labelled with their true heights in metres.
+    struct AboveThreshold {
+        std::int64_t true_m;
+        std::int64_t stored;
+    };
+    static constexpr std::array<AboveThreshold, 5> ABOVE = {{
+        {20, 500}, {200, 5000}, {400, 10000}, {600, 15000}, {800, 20000}}};
+    static_assert(HEIGHT_LAND_MM * 500 == 1000 * 20 && HEIGHT_LAND_MM * 20000 == 1000 * 800);
     std::string above;
-    for (const std::int64_t m : ABOVE_M) {
+    for (const AboveThreshold& t : ABOVE) {
         if (!above.empty()) above += ' ';
-        above += db::format_i64(m);
+        above += db::format_i64(t.true_m);
         above += ':';
-        above += ratio4(land_at_or_above(e, 10 * m), counts.land);
+        above += ratio4(land_at_or_above(e, t.stored), counts.land);
     }
     line(out, "land_above_m", above);
-    line(out, "max_step_m", metres1(static_cast<std::int64_t>(max_land_step(e, w, h))));
+    line(out, "max_step_m", height_text(static_cast<std::int64_t>(max_land_step(e, w, h))));
     const std::optional<std::int64_t> step999 = land_step_p999(e, w, h);
-    line(out, "step_p999_m", step999 ? metres1(*step999) : std::string(NOT_AVAILABLE));
+    line(out, "step_p999_m", step999 ? height_text(*step999) : std::string(NOT_AVAILABLE));
     const SlopeStats slopes = slope_stats(e, w, h);
     line(out, "slope_over", format_slope_over(slopes));
-    line(out, "slope_p50_above_500m",
-         slopes.median_high_s2 ? tan4(*slopes.median_high_s2) : std::string(NOT_AVAILABLE));
+    line(out, "slope_p50_above_200m",
+         slopes.median_high_s2 ? true_tan4(*slopes.median_high_s2) : std::string(NOT_AVAILABLE));
     line(out, "lowland_flat_share", ratio4(slopes.lowland_flat, slopes.lowland));
     line(out, "edge_parallel_run_m", db::format_u64(edge_parallel_run_m(e, w, h)));
     if (layers.passes != nullptr) {

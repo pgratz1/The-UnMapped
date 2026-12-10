@@ -48,6 +48,12 @@ def content_hash_on(root=None):
     (integration part 3)."""
     root = root or os.path.join(REPO, "game", "data")
     # FA-03a integration part 2: a 0.38.0 world carries the 0.38.0 content hash (fa_03_guilds_reference.use_038 on)
+    import fa_04_serve as s4   # FA-04 integration part 2: a 0.39.0 world (fa_04_serve on) carries the 0.39.0 one
+    import fa_04a_serve as s4a   # FA-04a integration: a 0.41.0 world (fa_04a_serve on) carries the 0.41.0 one
+    if s4a.ON:
+        return pdr.content_hash_041(root)
+    if s4.ON:
+        return pdr.content_hash_039(root)
     return pdr.content_hash_038(root) if f3.FA03A else pdr.content_hash_037(root)
 
 

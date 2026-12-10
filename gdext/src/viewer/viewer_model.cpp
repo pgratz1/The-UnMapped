@@ -381,7 +381,16 @@ godot::String ViewerModel::describe_cell(int64_t x, int64_t y) {
     std::string text = "x " + std::to_string(cx) + ", y " + std::to_string(cy) + "   " + value_layer + " ";
     std::int64_t value = 0;
     if (worldgen::inspect::cell_value(*value_grid, cx, cy, value)) {
-        text += worldgen::inspect::format_layer_value(value_layer, value);
+        // P1-07 4.3: water_depth is in 4 cm units in a lake and 10 cm at sea,
+        // so its text takes the cell's water code (spec 8.2, context form).
+        std::int64_t water = 0;
+        const worldgen::db::LayerGrid* water_grid = value_layer == "water_depth" ? layer_grid("water") : nullptr;
+        if (water_grid != nullptr && worldgen::inspect::cell_value(*water_grid, cx, cy, water) && water >= 0 &&
+            water <= 255) {
+            text += worldgen::inspect::format_layer_value(value_layer, value, static_cast<std::uint8_t>(water));
+        } else {
+            text += worldgen::inspect::format_layer_value(value_layer, value);
+        }
     } else {
         text += to_utf8(get_layer(world_->find_layer(value_layer))->get_cell_text(x, y));
     }
@@ -832,6 +841,9 @@ std::string site_marker_text(const HistoryState& history, const worldgen::inspec
     if (m.kind == 8) {  // FA-03 13.4: a guild house
         return history.guild_house_text(m.site);
     }
+    if (m.kind == 9) {  // FA-04 14.4: an order seat
+        return history.order_seat_text(m.site);
+    }
     const worldgen::history::LoadedHistory& loaded = history.history();
     const worldgen::history::HistoryView& view = loaded.view;
     const std::string* name = view.name(EntityType::site, m.site);
@@ -876,6 +888,7 @@ worldgen::inspect::Rgb site_fill(std::uint8_t base) {
         case worldgen::inspect::GLYPH_TEMPLE: return worldgen::inspect::MARKER_TEMPLE;
         case worldgen::inspect::GLYPH_SANCTUM: return worldgen::inspect::MARKER_SANCTUM;
         case worldgen::inspect::GLYPH_GUILD_HOUSE: return worldgen::inspect::MARKER_GUILD_HOUSE;  // FA-03 13.4
+        case worldgen::inspect::GLYPH_ORDER_SEAT: return worldgen::inspect::MARKER_ORDER_SEAT;    // FA-04 14.4
         default: break;
     }
     return worldgen::inspect::MARKER_MINE;
@@ -898,6 +911,8 @@ bool option_ref(worldgen::inspect::MarkerOptions& options, const godot::String& 
         out = &options.artifacts;
     } else if (name == "guild_houses") {  // FA-03 13.4 (drawn only with "sites" on)
         out = &options.guild_houses;
+    } else if (name == "order_seats") {  // FA-04 14.4 (drawn only with "sites" on)
+        out = &options.order_seats;
     } else {
         return false;
     }
@@ -1162,9 +1177,9 @@ godot::String ViewerModel::describe_marker(int64_t index) const {
                 }
             }
         }
-        const int64_t magnitude = col_dm < 0 ? -col_dm : col_dm;
+        // P1-07 4.3: a col height is a stored height (4 cm units above sea level).
         text = "pass " + std::to_string(p.pass) + ": " + (kind == 1 ? "lowered pass" : "natural gap") + ", col " +
-               (col_dm < 0 ? "-" : "") + std::to_string(magnitude / 10) + "." + std::to_string(magnitude % 10) + " m";
+               worldgen::inspect::height_text(col_dm) + " m";
     } else if (ref.type == MarkerType::site) {
         text = site_marker_text(history_, m.sites[ref.index]);
     } else if (ref.type == MarkerType::artifact) {
@@ -1192,6 +1207,7 @@ godot::String ViewerModel::describe_marker(int64_t index) const {
             text += history_.warren_text(s.settlement);  // P5-07 11.2 item 4
             text += history_.hidden_cult_text(s.settlement);  // FA-02 13.4
             text += history_.guilds_text(s.settlement);       // FA-03 13.4
+            text += history_.orders_text(s.settlement);       // FA-04 14.4
             text += history_.settlement_faith_text(s.settlement);  // P5-08: its shrines and temples
         } else {
             // P5-06 25.1 (e): a status 3 entry of type faded is an old ruin.
@@ -1258,6 +1274,9 @@ godot::Array ViewerModel::get_marker_legend() const {
         }
         if (options.guild_houses) {  // FA-03 13.4
             row("guild house", "guild house", rgb_of(worldgen::inspect::MARKER_GUILD_HOUSE));
+        }
+        if (options.order_seats) {  // FA-04 14.4
+            row("order seat", "order seat", rgb_of(worldgen::inspect::MARKER_ORDER_SEAT));
         }
     }
     if (options.artifacts) {  // P5-11 11.2 item 1

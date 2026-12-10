@@ -295,6 +295,21 @@ bool BrowserState::refresh_highlight(const HistoryState& history, bool& regions_
             if (it != rows.end() && it->id == selection.entity_id && it->kind == 2) {
                 h.settlements = history.history().timeline.chapter_places_at(selection.entity_id, year);
             }
+            // FA-04 14.4: a selected order frames its seat's town and its
+            // chapter towns at Y.
+            if (it != rows.end() && it->id == selection.entity_id && it->kind == 3) {
+                const auto& timeline = history.history().timeline;
+                h.settlements = timeline.order_chapters_at(selection.entity_id, year);
+                const auto& sites = history.history().tables.sites;
+                const std::int64_t seat = timeline.order_seat_at(selection.entity_id, year);
+                const auto s = std::lower_bound(sites.begin(), sites.end(), seat,
+                                                [](const auto& row, std::int64_t key) { return row.id < key; });
+                if (seat != 0 && s != sites.end() && s->id == seat && s->settlement != 0) {
+                    h.settlements.push_back(s->settlement);
+                }
+                std::sort(h.settlements.begin(), h.settlements.end());
+                h.settlements.erase(std::unique(h.settlements.begin(), h.settlements.end()), h.settlements.end());
+            }
         }
         if (selection.place_type == BROWSER_REGION && selection.place_id != 0) {
             // 5.4: a region's land is drawn as a held set of one region.

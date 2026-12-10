@@ -237,8 +237,16 @@ inline constexpr std::string_view hist_guilds_drive = "hist.guilds.drive";
 // returns after a driving-out.
 inline constexpr std::string_view hist_guilds_record_year = "hist.guilds.record_year";
 inline constexpr std::string_view hist_guilds_return = "hist.guilds.return";
+// FA-04 11.1 (streams 153 to 158): the knightly orders' founding, order and
+// seat names, the fate of an order whose realm fell, masters and chapters.
+inline constexpr std::string_view hist_orders_found = "hist.orders.found";
+inline constexpr std::string_view hist_orders_name = "hist.orders.name";
+inline constexpr std::string_view hist_orders_seat_name = "hist.orders.seat_name";
+inline constexpr std::string_view hist_orders_fate = "hist.orders.fate";
+inline constexpr std::string_view hist_orders_master = "hist.orders.master";
+inline constexpr std::string_view hist_orders_chapter = "hist.orders.chapter";
 // Every registered name, in registration order.
-inline constexpr std::array<std::string_view, 152> all_stream_names = {
+inline constexpr std::array<std::string_view, 158> all_stream_names = {
     test_hash,
     test_noise,
     test_wide,
@@ -391,6 +399,12 @@ inline constexpr std::array<std::string_view, 152> all_stream_names = {
     hist_guilds_drive,
     hist_guilds_record_year,
     hist_guilds_return,
+    hist_orders_found,
+    hist_orders_name,
+    hist_orders_seat_name,
+    hist_orders_fate,
+    hist_orders_master,
+    hist_orders_chapter,
 };
 
 }  // namespace worldgen::streams

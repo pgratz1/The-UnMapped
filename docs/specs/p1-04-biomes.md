@@ -926,3 +926,7 @@ Fen is missing (under 0.1% of land) in about a quarter of 512 worlds (5 of 20 in
 - Data: four new biome definitions (codes 9 `heath`, 10 `steppe`, 11 `wet_woodland`, 12 `fen`); `highland_moor` gains a rain bound and a colour; `marsh` a colour and the noun "Marsh"; `biome_rule` gains `river_dist_max_m` and `wet_frac_min`; `worldgen.biomes` gains six fields; `worldgen.climate` gains `temp_offset_max_c` and ships `coast_rain_mm` 40 (P1-03 4).
 - Streams: one new, `geo.climate.temp_offset` (P1-03). None for biomes (the exploration's `geo.biomes.wet_jitter` and `geo.biomes.elev_jitter` are not registered: `all_stream_names` has 27 entries, the 0.8.0 26 plus one).
 - `report`: `temp_offset_c` (P1-03 9); `biome_share` lists ten keys.
+
+## Appendix C. Amendment for P1-07 Mountain height (2026-12-08; generator 0.40.0, schema 20)
+
+`docs/specs/p1-07-mountain-height.md` r2. No step, value or byte of this stage changes. Heights above sea level are in height units (P1-07 3.1: 4 cm per unit), so every height, hand and slope field of this stage is a relief value, true = 0.4 × value (P1-07 4.1): rule `elev_min_m` alpine 600 is 240 m, heath and highland_moor 300 are 120 m; `elev_max_m` fen and marsh 200 are 80 m, wet_woodland 300 is 120 m; `slope_max` fen and marsh 0.05 is a true tangent of 0.02; `hand_max_m` fen 3, marsh 1, wet_woodland 5 are 1.2, 0.4 and 2 m; `worldgen.biomes` `wet_hand_m` 5 is 2 m. The sentinels (`elev_max_m` and `hand_max_m` 3000, `slope_max` 100) stay sentinels. Rain and temperature fields are unchanged in meaning.

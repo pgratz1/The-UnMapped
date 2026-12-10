@@ -52,7 +52,7 @@ inline constexpr std::int64_t TEMPERATURE_MIN = -600;
 inline constexpr std::int64_t TEMPERATURE_MAX = 500;
 inline constexpr std::int64_t RAINFALL_MAX = 10000;
 
-// The largest surface S, decimetres (P1-03 section 2 precondition 3; the
+// The largest surface S, relief decimetres (P1-03 section 2 precondition 3; the
 // bound behind C4's overflow argument, section 7).
 inline constexpr std::int64_t SURFACE_MAX_DM = 32767;
 
@@ -100,7 +100,7 @@ struct ClimateTuning {
 // --- C1: preconditions and the surface -------------------------------------------------
 
 // P1-03 section 2 on a W x H grid: returns S[i] = elevation[i] +
-// water_depth[i] (decimetres). Fatal ("climate: input precondition: ...")
+// water_depth[i] (height units; the surface is 0 on the ocean, relief decimetres elsewhere). Fatal ("climate: input precondition: ...")
 // unless every array has grid.cells() values, then (precondition 2) every
 // water value is in 0..3, then (precondition 3) S = 0 on every ocean cell
 // (water = 3), S >= 1 on every other cell and S <= 32767 everywhere.

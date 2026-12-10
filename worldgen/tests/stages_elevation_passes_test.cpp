@@ -731,7 +731,7 @@ TEST_CASE("P1-01 10.1 T7: pass rows and report pass lines, small-map fixture N =
         CHECK(r.e[35 * 128 + 69] == 6333);
         CHECK(report_pass_lines(g, r.e, rows) ==
               std::vector<std::string>{"passes = 2", "natural_gaps = 0", "passes_capped = 2",
-                                       "pass_col_m = 477.5 633.3 633.3", "passes_walkable = 2"});
+                                       "pass_col_m = 191.00 253.32 253.32"  /* P1-07 7: height_text (v2 477.5 633.3 633.3) */, "passes_walkable = 2"});
     }
     {
         const worldgen::stages::ElevationResult r = elev_api::elevation_run(31, 128, fixture("small").tuning, THREADS);
@@ -747,7 +747,7 @@ TEST_CASE("P1-01 10.1 T7: pass rows and report pass lines, small-map fixture N =
         CHECK(r.e[67 * 128 + 84] == 2223);
         CHECK(report_pass_lines(g, r.e, rows) ==
               std::vector<std::string>{"passes = 1", "natural_gaps = 0", "passes_capped = 0",
-                                       "pass_col_m = 222.3 222.3 222.3", "passes_walkable = 1"});
+                                       "pass_col_m = 88.92 88.92 88.92"  /* P1-07 7: height_text (v2 222.3 222.3 222.3) */, "passes_walkable = 1"});
     }
 }
 
@@ -1144,7 +1144,7 @@ TEST_CASE("P1-00 10.3: report pass keys from the rows of table pass, against the
                                        row(3, 2, 0, 0, 5, 5, {5 * 120 + 5})};
     const std::vector<std::string> want = report_pass_lines(g, e, rows);
     CHECK(want == std::vector<std::string>{"passes = 2", "natural_gaps = 1", "passes_capped = 1",
-                                           "pass_col_m = 10.0 40.0 40.0", "passes_walkable = 1"});
+                                           "pass_col_m = 4.00 16.00 16.00"  /* P1-07 7: height_text (v2 10.0 40.0 40.0) */, "passes_walkable = 1"});
     std::string block;
     for (const std::string& l : want) {
         block += l + "\n";

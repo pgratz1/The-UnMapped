@@ -261,9 +261,9 @@ TEST_CASE("P3-06 11 (r7), 16.1 item 11: the compiled kinds 20-30 equal section 1
     const eng::EventCatalogue& compiled = eng::compiled();
     // P3-05 r6 appends kind 31 after kinds 20-30 (0.17.0); P3-06 r9 and r10 kinds 32-36 (0.18.0); P3-04 r12 20.4
     // kinds 37 and 38 (0.19.0)
-    REQUIRE(compiled.kinds.size() == 135U)  /* P5-04 8.1 (0.26.0): kinds 63 to 78 */;  // P5-02 10.1 (0.23.0): kinds 44 to 55; P3-04 r21 23.2 (0.22.0): kind 43; r19 22.2 (0.21.0): kinds 41, 42; r17 21.2 (0.20.0): kinds 39, 40
+    REQUIRE(compiled.kinds.size() == 141U)  /* P5-04 8.1 (0.26.0): kinds 63 to 78 */;  // P5-02 10.1 (0.23.0): kinds 44 to 55; P3-04 r21 23.2 (0.22.0): kind 43; r19 22.2 (0.21.0): kinds 41, 42; r17 21.2 (0.20.0): kinds 39, 40
     const eng::EventCatalogue cat = eng::catalogue_of(engine_test::shipped());
-    REQUIRE(cat.kinds.size() == 135U)  /* P5-04 8.1 (0.26.0): kinds 63 to 78 */;  // P5-02 10.1 (0.23.0): kinds 44 to 55; P3-04 r21 23.2 (0.22.0): kind 43; r19 22.2 (0.21.0): kinds 41, 42; r17 21.2 (0.20.0): kinds 39, 40
+    REQUIRE(cat.kinds.size() == 141U)  /* P5-04 8.1 (0.26.0): kinds 63 to 78 */;  // P5-02 10.1 (0.23.0): kinds 44 to 55; P3-04 r21 23.2 (0.22.0): kind 43; r19 22.2 (0.21.0): kinds 41, 42; r17 21.2 (0.20.0): kinds 39, 40
     for (std::size_t i = 0; i < want.size(); ++i) {
         const K& w = want[i];
         CAPTURE(std::string_view(w.key));
@@ -273,7 +273,11 @@ TEST_CASE("P3-06 11 (r7), 16.1 item 11: the compiled kinds 20-30 equal section 1
             CHECK(k->caused);  // every kind of 11 is caused
             CHECK(k->region_use == w.region_use);
             CHECK(k->settlement_use == w.settlement_use);
-            REQUIRE(k->roles.size() == w.roles.size());
+            // FA-05 12 (generator 0.42.0): kinds 22 and 23 may hold the appended role `order` and value `ordered`
+            const bool fa05 = (std::string_view(w.key) == "battle" || std::string_view(w.key) == "battle_at_pass") &&
+                              k->roles.size() == w.roles.size() + 1U && k->roles.back().role == "order" &&
+                              !k->values.empty() && k->values.back() == "ordered";
+            REQUIRE(k->roles.size() == w.roles.size() + (fa05 ? 1U : 0U));
             for (std::size_t r = 0; r < w.roles.size(); ++r) {
                 CHECK(k->roles[r].seq == static_cast<std::int64_t>(r) + 1);
                 CHECK(k->roles[r].role == w.roles[r].first);
@@ -281,7 +285,7 @@ TEST_CASE("P3-06 11 (r7), 16.1 item 11: the compiled kinds 20-30 equal section 1
                 CHECK(k->roles[r].min_count == w.roles[r].second);
                 CHECK(k->roles[r].max_count == w.roles[r].second);
             }
-            REQUIRE(k->values.size() == w.values.size());
+            REQUIRE(k->values.size() == w.values.size() + (fa05 ? 1U : 0U));
             for (std::size_t v = 0; v < w.values.size(); ++v) {
                 CHECK(k->values[v] == w.values[v]);
             }
@@ -298,7 +302,7 @@ TEST_CASE("P3-06 11 (r7), 16.1 item 11: the compiled kinds 20-30 equal section 1
 TEST_CASE("P3-06 3.3, 18.2, r10 20.17: the hist.conflict streams follow hist.peoples.split, 53 names in all") {
     const auto names = worldgen::streams::all_stream_names;
     // 51 at 0.16.0; P1-06 r4 adds geo.regions.name (52); r10 20.17 hist.conflict.search after hist.conflict.sack
-    REQUIRE(names.size() == 152U)  /* FA-03a 2.2: 152 from 0.38.0 */  /* P5-04 3: five hist.alliances streams */;   // P5-03a 2 (0.25.0): hist.relations.settlers; P5-02 3, 26.1 (0.23.0): fifteen streams after hist.renaming.name, then hist.monsters.raid_target; P5-12 3 (0.22.0): hist.renaming.chance, hist.renaming.name after hist.conflict.toll; P3-06 r22 24.5 (0.21.0): hist.conflict.toll after hist.conflict.search
+    REQUIRE(names.size() == 158U)  /* FA-03a 2.2: 152 from 0.38.0 */  /* P5-04 3: five hist.alliances streams */;   // P5-03a 2 (0.25.0): hist.relations.settlers; P5-02 3, 26.1 (0.23.0): fifteen streams after hist.renaming.name, then hist.monsters.raid_target; P5-12 3 (0.22.0): hist.renaming.chance, hist.renaming.name after hist.conflict.toll; P3-06 r22 24.5 (0.21.0): hist.conflict.toll after hist.conflict.search
     std::size_t at = names.size();
     for (std::size_t i = 0; i < names.size(); ++i) {
         if (names[i] == "hist.peoples.split") at = i;
@@ -337,8 +341,8 @@ TEST_CASE("P3-06 3.3, 18.2, r10 20.17: the hist.conflict streams follow hist.peo
         "hist.figures.blight", "hist.figures.tower_name", "hist.names.person", "hist.names.book",
         "hist.monsters.hero_fall"};
     // P5-04a 3 (generator 0.28.0): hist.alliances.renew last
-    REQUIRE(at + 9 + p502.size() + p503.size() + p504.size() + p506.size() == names.size() - 56);   // FA-03a 2.2: two more last; FA-03 10.1: eight more last; FA-02 10.1: three more
-    CHECK(names[names.size() - 55] == "hist.alliances.renew");
+    REQUIRE(at + 9 + p502.size() + p503.size() + p504.size() + p506.size() == names.size() - 62);   // FA-04 11.1: six more last; FA-03a 2.2: two more last; FA-03 10.1: eight more last; FA-02 10.1: three more
+    CHECK(names[names.size() - 61] == "hist.alliances.renew");
     for (std::size_t i = 0; i < p502.size(); ++i) CHECK(names[at + 10 + i] == p502[i]);
     for (std::size_t i = 0; i < p503.size(); ++i) CHECK(names[at + 10 + p502.size() + i] == p503[i]);
     for (std::size_t i = 0; i < p504.size(); ++i) CHECK(names[at + 10 + p502.size() + p503.size() + i] == p504[i]);

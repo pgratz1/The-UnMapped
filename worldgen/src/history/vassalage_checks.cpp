@@ -419,11 +419,28 @@ std::optional<std::string> vassal_tables_problem(const VassalTables& t) {
         const std::int64_t v = log.role(e.id, "rebel");
         const std::int64_t o = log.role(e.id, "overlord");
         const std::vector<std::int64_t> causes = log.causes(e.id);
+        // FA-05 13 (V14 tightened, FA-01a audit A1): motive 3 cites a turn into hatred (change 0) between the
+        // rebel's and the overlord's races, either order.
+        const auto race_of = [&t](std::int64_t civ) {
+            for (const db::CivilizationRow& r : t.civilizations) {
+                if (r.id == civ) {
+                    return r.race;
+                }
+            }
+            return std::int64_t{0};
+        };
+        const std::int64_t rv = race_of(v), ro = race_of(o);
+        // Integration ruling L-C3 (proposed): the tightened form only with 0.42.0's catalogue (battle holds `ordered`),
+        // as FA-04a I-9 for new checks, so that a world or fixture of an older catalogue keeps FA-01a's V14.
+        const KindDef* battle_kind = t.catalogue->find("battle");
+        const bool tight = battle_kind != nullptr && battle_kind->value_seq("ordered") > 0;
         bool ok = false;
         for (const std::int64_t c : causes) {
             const std::string_view ck = log.key(c);
             if (motive == 3) {
-                ok = ok || ck == "disposition_turned";
+                const std::int64_t a = log.role(c, "race_a"), b = log.role(c, "race_b");
+                ok = ok || (ck == "disposition_turned" &&
+                            (!tight || (log.value(c, "change") == 0 && ((a == rv && b == ro) || (a == ro && b == rv)))));
             } else if (motive == 7) {
                 ok = ok || (ck == "vassal_refused" && log.role(c, "vassal") == v && log.role(c, "overlord") == o &&
                             log.value(c, "counted") == 1);

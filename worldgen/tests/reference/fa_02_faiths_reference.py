@@ -25,9 +25,9 @@ Commands (from the repository root):
   python3 -B worldgen/tests/reference/fa_02_faiths_reference.py fixtures       writes and checks the tuning fixtures
   python3 -B worldgen/tests/reference/fa_02_faiths_reference.py check-world DB [DB ...] [--tuning NAME] [--data ROOT]
                          [--replay] [--i0]   rows (F1 to F8, 15); --replay: the file's history equals the replay's
-                         (the world's param.divine_activity is read from its meta); --i0: invariant 10 on the world's
-                         geography. NAME defaults to faiths-small: a world generated with game/data needs
-                         `--tuning shipped` (FA-03 9 item 4)
+                         at the world's param.divine_activity (read from its meta); --i0: invariant 10 on the world's
+                         geography. NAME defaults to shipped (FA-05 16.3 item 35: a world generated with game/data);
+                         a fixture world names its tuning (`--tuning faiths-small`)
   python3 -B worldgen/tests/reference/fa_02_faiths_reference.py replay DB [DB ...] [--tuning NAME] [--data ROOT]
   python3 -B worldgen/tests/reference/fa_02_faiths_reference.py golden [PATH|-] [--geo DIR] [--inputs DIR]
                          [--data ROOT]   --geo: world cases by replay on DIR/geo-<seed>-<size>.db
@@ -1954,7 +1954,7 @@ def _paths(argv):
 
 def cmd_check_world(argv):
     root = _opt(argv, "--data", os.path.join(REPO, "game", "data"))
-    tname = _opt(argv, "--tuning", "faiths-small")
+    tname = _opt(argv, "--tuning", "shipped")   # FA-05 16.3 item 35
     bad = 0
     for path in _paths(argv):
         res = rows_of_db(path)

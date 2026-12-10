@@ -1,6 +1,7 @@
 // The text report builder, spec P0-04 sections 7 and 12.4, with the
-// amendments of section 14. Format v2 (P0-04 amendment 16, P1-00 10.3):
-// the header line is "# worldgen report v2"; the v1 sections are unchanged.
+// amendments of section 14. Format v3 (P0-04 amendment 16, P1-00 10.3,
+// P1-07 7): the header line is "# worldgen report v3"; the v1 sections are
+// unchanged.
 
 #include <doctest/doctest.h>
 
@@ -67,6 +68,7 @@ TEST_CASE("report 7: escaping") {
     using namespace std::string_view_literals;
     CHECK(worldgen::inspect::REPORT_HEADER_V1 == "# worldgen report v1");
     CHECK(worldgen::inspect::REPORT_HEADER_V2 == "# worldgen report v2");
+    CHECK(worldgen::inspect::REPORT_HEADER_V3 == "# worldgen report v3");  // P1-07 7
     CHECK(escape_report_text("") == "");
     CHECK(escape_report_text("plain text 123") == "plain text 123");
     CHECK(escape_report_text("\\") == "\\\\");
@@ -118,10 +120,10 @@ std::string report_with_extra_meta(const dbtest::TempDir& dir, const std::string
 }
 
 std::string seed_0_report_with_line(const std::string& line) {
-    return "# worldgen report v2\n[meta]\n"
+    return "# worldgen report v3\n[meta]\n"
            "content_hash = e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n"
            "format = the-unmapped-world\n"
-           "generator_version = 0.38.0\n"
+           "generator_version = 0.42.0\n"
            "history_end_year = 6000\n"
            "param.civs_per_race = auto\n"
            "param.divine_activity = normal\n"
@@ -132,7 +134,7 @@ std::string seed_0_report_with_line(const std::string& line) {
            "param.map_size = 1024\n"
            "param.monster_pressure = normal\n"
            "param.races = elf,goblin,dwarf,faerie,human,orc\n"
-           "schema_version = 18\n"
+           "schema_version = 20\n"
            "seed = 0\n"
            "seed_phrase =\n"
            "stages =\n" +
@@ -176,10 +178,10 @@ TEST_CASE("report 7: test-pattern world") {
     const auto [hlo, hhi] = std::minmax_element(hash.begin(), hash.end());
     const auto [nlo, nhi] = std::minmax_element(noise.begin(), noise.end());
     const std::string expected =
-        "# worldgen report v2\n[meta]\n"
+        "# worldgen report v3\n[meta]\n"
         "content_hash = e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n"
         "format = the-unmapped-world\n"
-        "generator_version = 0.38.0\n"
+        "generator_version = 0.42.0\n"
         "history_end_year = 6000\n"
         "param.civs_per_race = auto\n"
         "param.divine_activity = normal\n"
@@ -190,7 +192,7 @@ TEST_CASE("report 7: test-pattern world") {
         "param.map_size = 1024\n"
         "param.monster_pressure = normal\n"
         "param.races = elf,goblin,dwarf,faerie,human,orc\n"
-        "schema_version = 18\n"
+        "schema_version = 20\n"
         "seed = 42\n"
         "seed_phrase =\n"
         "stages = test_pattern\n"

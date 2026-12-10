@@ -124,12 +124,13 @@ const std::vector<Expected>& expected_table() {
     // AMBIGUITY (special labels): 4.2 writes the special column as
     // "<value> <label>"; the label is read as the text after the value.
     static const std::vector<Expected> t = {
+        // P1-07 8.1: the units text; scale and display unit are not named by P1-07 and stay (see the notes).
         {"elevation", LayerGroup::terrain, ElementType::i16, -30000, 30000, false, 10, "m",
-         "decimetres above sea level", {}, Palette::hypsometric},
+         "height units (4 cm above sea level, 10 cm below)", {}, Palette::hypsometric},
         {"water", LayerGroup::water, ElementType::u8, 0, 3, false, 1, "",
          "category: 0 dry land, 1 river, 2 lake, 3 ocean",
          {{0, "dry land"}, {1, "river"}, {2, "lake"}, {3, "ocean"}}, Palette::water},
-        {"water_depth", LayerGroup::water, ElementType::u16, 0, 32768, false, 10, "m", "decimetres of standing water",
+        {"water_depth", LayerGroup::water, ElementType::u16, 0, 32768, false, 10, "m", "height units of standing water",
          {{0, "no standing water"}}, Palette::gray},
         {"flow_dir", LayerGroup::water, ElementType::u8, 0, 8, false, 1, "", "D8 code of the downstream neighbour",
          {{8, "none (ocean)"}}, Palette::direction},
@@ -340,20 +341,24 @@ TEST_CASE("P4-02 4.3: format_layer_value, a literal table") {
         std::string_view text;
     };
     const std::vector<Case> cases = {
-        // elevation: T(v) m, plus " (sea)" when v < 0
-        {"elevation", 0, "0.0 m"},
-        {"elevation", 1234, "123.4 m"},
-        {"elevation", 1, "0.1 m"},
-        {"elevation", 10, "1.0 m"},
+        // elevation (P1-07 8.2): height_text(v) m, plus " (sea)" when v < 0. The int64 extremes are
+        // not listed: 4 v overflows above 2^61 and P1-07 does not say what the text is (notes); 4.3's
+        // "never throws" case below still covers them.
+        {"elevation", 0, "0.0 m"},          // height_text(0): one decimal (P1-07 3.2, e <= 0)
+        {"elevation", 1234, "49.36 m"},
+        {"elevation", 1, "0.04 m"},
+        {"elevation", 10, "0.40 m"},
+        {"elevation", 25, "1.00 m"},
         {"elevation", -5, "-0.5 m (sea)"},
         {"elevation", -1, "-0.1 m (sea)"},
         {"elevation", -15, "-1.5 m (sea)"},
         {"elevation", -10, "-1.0 m (sea)"},
-        {"elevation", 30000, "3000.0 m"},
+        {"elevation", -125, "-12.5 m (sea)"},
+        {"elevation", 30000, "1200.00 m"},
+        {"elevation", 29990, "1199.60 m"},
         {"elevation", -30000, "-3000.0 m (sea)"},
-        {"elevation", 32767, "3276.7 m"},
+        {"elevation", 32767, "1310.68 m"},
         {"elevation", -32768, "-3276.8 m (sea)"},
-        {"elevation", I64_MAX, "922337203685477580.7 m"},
         {"elevation", I64_MIN, "-922337203685477580.8 m (sea)"},
         // water: categories, else "category <v>"
         {"water", 0, "dry land"},
@@ -363,14 +368,15 @@ TEST_CASE("P4-02 4.3: format_layer_value, a literal table") {
         {"water", 4, "category 4"},
         {"water", 255, "category 255"},
         {"water", -1, "category -1"},
-        // water_depth: 0 / T(v) m deep
+        // water_depth, the form without a cell (P1-07 8.2): 0 / "<v> units deep"
         {"water_depth", 0, "0 m (no standing water)"},
-        {"water_depth", 1, "0.1 m deep"},
-        {"water_depth", 15, "1.5 m deep"},
-        {"water_depth", 1731, "173.1 m deep"},
-        {"water_depth", 32768, "3276.8 m deep"},
-        {"water_depth", 65535, "6553.5 m deep"},
-        {"water_depth", -5, "-0.5 m deep"},
+        {"water_depth", 1, "1 units deep"},
+        {"water_depth", 15, "15 units deep"},
+        {"water_depth", 25, "25 units deep"},
+        {"water_depth", 1731, "1731 units deep"},
+        {"water_depth", 32768, "32768 units deep"},
+        {"water_depth", 65535, "65535 units deep"},
+        {"water_depth", -5, "-5 units deep"},
         // flow_dir: D8 code / none (ocean) / code <v>
         {"flow_dir", 0, "E"},
         {"flow_dir", 1, "SE"},
@@ -587,9 +593,12 @@ const std::vector<std::uint32_t> DIRECTION = {0xE6194B, 0xF58230, 0xFFE119, 0xD2
                                               0x46F0F0, 0x0082C8, 0x911EB4, 0x000000};
 const std::vector<std::uint32_t> COMPOSITE_RIVER = {0x467DD7, 0x376ED2, 0x285FC8, 0x1E50BE, 0x1941AF, 0x1432A0};
 
+// P1-07 8.2: height_text(t) + " m" of the stops 0, 500, 2000, 5000, 10000, 15000, 20000, 30000.
+// AMBIGUITY: 8.2 lists the first label as "0.00 m", but height_text(0) is "0.0" by 3.2
+// (e <= 0: one decimal). The tests accept either for the first row.
 std::vector<Row> hypsometric_land_rows() {
-    const std::array<std::string_view, 8> labels = {"0.0 m",    "50.0 m",   "200.0 m",  "500.0 m",
-                                                    "1000.0 m", "1500.0 m", "2000.0 m", "3000.0 m"};
+    const std::array<std::string_view, 8> labels = {"0.00 m",   "20.00 m",  "80.00 m",  "200.00 m",
+                                                    "400.00 m", "600.00 m", "800.00 m", "1200.00 m"};
     std::vector<Row> rows;
     for (std::size_t i = 0; i < labels.size(); ++i) {
         rows.push_back({std::string(labels[i]), {LAND[i]}});
@@ -633,7 +642,12 @@ TEST_CASE("P4-02 4.4: hypsometric legend, land stops then ocean stops") {
     for (std::size_t i = 0; i < sea.size(); ++i) {
         want.push_back({std::string(sea[i]), {OCEAN[i]}});
     }
-    check_legend(wi::layer_legend("elevation", Palette::hypsometric, g, {}), want);
+    std::vector<wi::LegendEntry> got = wi::layer_legend("elevation", Palette::hypsometric, g, {});
+    REQUIRE_FALSE(got.empty());
+    // The first stop's label is "0.00 m" (8.2's list) or "0.0 m" (3.2's height_text(0)); see the notes.
+    CHECK((got[0].label == "0.00 m" || got[0].label == "0.0 m"));
+    got[0].label = "0.00 m";
+    check_legend(got, want);
 }
 
 TEST_CASE("P4-02 4.4: temperature, rainfall and score legends") {
@@ -798,10 +812,10 @@ TEST_CASE("P4-02 4.4: gray legend on unsigned, signed, constant and invalid grid
     check_legend(wi::layer_legend("water_depth", Palette::gray, grid_of<std::uint16_t>(3, 1, {15, 0, 1731}), {}),
                  {{"0 m (no standing water) (min)", {0x000000}},
                   {"", strip},
-                  {"173.1 m deep (max)", {0xFFFFFF}}});
+                  {"1731 units deep (max)", {0xFFFFFF}}});   // P1-07 8.2: no cell, so no water code
     // signed
     check_legend(wi::layer_legend("elevation", Palette::gray, grid_of<std::int16_t>(2, 1, {1234, -5}), {}),
-                 {{"-0.5 m (sea) (min)", {0x000000}}, {"", strip}, {"123.4 m (max)", {0xFFFFFF}}});
+                 {{"-0.5 m (sea) (min)", {0x000000}}, {"", strip}, {"49.36 m (max)", {0xFFFFFF}}});   // P1-07 8.2
     // constant: r = 0, so the max row is gray 0 too
     check_legend(wi::layer_legend("unknown.const", Palette::gray, grid_of<std::uint8_t>(2, 2, {7, 7, 7, 7}), {}),
                  {{"7 (min)", {0x000000}}, {"", strip}, {"7 (max)", {0x000000}}});
@@ -852,7 +866,7 @@ TEST_CASE("P4-02 4.4: the legend follows the palette it is given, not the layer'
     // elevation drawn gray (auto_palette's fallback for an unexpected type)
     const LayerGrid u = grid_of<std::uint8_t>(2, 1, {0, 10});
     check_legend(wi::layer_legend("elevation", Palette::gray, u, {}),
-                 {{"0.0 m (min)", {0x000000}}, {"", {0x000000, 0x808080, 0xFFFFFF}}, {"1.0 m (max)", {0xFFFFFF}}});
+                 {{"0.0 m (min)", {0x000000}}, {"", {0x000000, 0x808080, 0xFFFFFF}}, {"0.40 m (max)", {0xFFFFFF}}});
     // an unknown layer given a ramp palette gets that palette's rows
     const auto rows = wi::layer_legend("unknown", Palette::score, u, {});
     REQUIRE(rows.size() == 5U);
@@ -909,8 +923,14 @@ TEST_CASE("P4-02 4.4: composite_description and composite_legend with a two-reco
 
     std::vector<Row> map_rows = hypsometric_land_rows();
     for (Row& r : water_rows_w()) map_rows.push_back(std::move(r));
-    check_legend(wi::composite_legend(wi::Composite::map, recs), map_rows);
-    check_legend(wi::composite_legend(wi::Composite::map, {}), map_rows);
+    // The first stop's label: "0.00 m" or "0.0 m" (P1-07 8.2 against 3.2, see the notes).
+    for (std::vector<wi::LegendEntry> got : {wi::composite_legend(wi::Composite::map, recs),
+                                             wi::composite_legend(wi::Composite::map, {})}) {
+        REQUIRE_FALSE(got.empty());
+        CHECK((got[0].label == "0.00 m" || got[0].label == "0.0 m"));
+        got[0].label = "0.00 m";
+        check_legend(got, map_rows);
+    }
 
     std::vector<Row> biomes = {{"Grassland", {0xA4C639}}};
     for (Row& r : water_rows_w()) biomes.push_back(std::move(r));

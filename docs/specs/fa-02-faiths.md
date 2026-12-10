@@ -8,6 +8,8 @@ This sub-stage gives generator **0.36.0**, schema **17** (a new `relation.kind` 
 
 Where the overview offered a choice this spec takes the simpler one and says so (marked **simpler**).
 
+**Amended 2026-12-09 by FA-05 r2** (`docs/specs/fa-05-stage-close.md` 6 item 4, 7 items 1 to 3). 13.1: the summary pins up to `SUMMARY_FAITH_PINNED` 4 faith events, every 130 then every 131 ascending, after the order pins; stat `faith_summary_pinned`. 2.2: `DivineView::hidden_in` returns a vector by value. 7.1: hidden ending rule 1 fails (`history: pantheon: hidden row in a fallen town with no ruin event`) on a town not standing with `ruin_event` 0. Conversion and suppression read the temper through `temper_or`, falling back to `steady`.
+
 ## 0. Items
 
 | # | Item | In short | Section | Changes worlds |

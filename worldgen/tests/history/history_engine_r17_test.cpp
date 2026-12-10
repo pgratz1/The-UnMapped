@@ -189,7 +189,7 @@ TEST_CASE("P3-04 r17 21.1: the six rows of 21.1's table with the shipped templat
          {P{1, STL, 1}, P{2, CIV, 1}}},
         {"quiet_stretch", "", {{"years", 30}, {"realms", 4}}, {P{1, CIV, 1}, P{1, CIV, 2}, P{1, CIV, 3}, P{1, CIV, 4}}},
         {"peace", "", {{"years", 3}}, {P{1, CIV, 1}, P{2, CIV, 2}}},
-        {"battle", "", {{"winner_dead", 1}, {"loser_dead", 7}}, {P{1, CIV, 1}, P{2, CIV, 2}}},
+        {"battle", "", {{"winner_dead", 1}, {"loser_dead", 7}, {"ordered", 0}}, {P{1, CIV, 1}, P{2, CIV, 2}}},
         {"famine", "", {{"dead", 8}, {"population", 400}}, {P{1, STL, 1}, P{2, CIV, 1}}},
     };
     const std::vector<std::string> got = render_all("table.db", evs);

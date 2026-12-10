@@ -21,6 +21,7 @@
 #include "artifacts_internal.hpp"
 #include "conflict_internal.hpp"
 #include "worldgen/core/checked.hpp"
+#include "worldgen/core/error.hpp"
 #include "worldgen/history/alliances.hpp"
 #include "worldgen/history/artifacts.hpp"
 #include "worldgen/history/conflict.hpp"
@@ -94,7 +95,16 @@ bool ArtifactsSubsystem::deed_possible(const StepContext& ctx, std::int64_t c, s
         case DEED_CLAIM: return conflict_ != nullptr && conflict_->deed_claim_target(ctx, c).has_value();
         case DEED_BETRAY: return allied_ != nullptr && allied_->deed_betray_target(ctx, c) != 0;
         case DEED_EXPEL: return relations_ != nullptr && relations_->expel_target(ctx, c).has_value();
-        case DEED_SUPPRESS: return pantheon_ != nullptr && pantheon_->suppress_target(ctx, c) != 0;
+        case DEED_SUPPRESS:
+            // FA-05 7 item 10 (FA-04a audit A3): suppress_target reads only the corrupted realm's own rows
+            // (cult_in_ (k, c) and faith_of_[c]), so realm ends still pending in this step (another realm's
+            // fall) cannot change what it finds. The realm itself has not ended: a corruption is judged only
+            // for a reigning ruler of a living realm.
+            if (ctx.state().civ(c).ended_year.has_value()) {
+                throw FatalError("history: artifacts: a deed suppression judged for the ended realm c" +
+                                 int_text(c));
+            }
+            return pantheon_ != nullptr && pantheon_->suppress_target(ctx, c) != 0;
         case DEED_EXILE: return figures_ != nullptr && figures_->exile_target(c) != 0;
         case DEED_TYRANNY: return true;
         default: return false;

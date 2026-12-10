@@ -76,8 +76,18 @@ namespace worldgen {
 // column faction.subkind and the relation kind chapter); 0.37.0 until
 // FA-03a (guild follow-ups: occasions, the record year, towns and returns on
 // a driving-out, the drive rate per million, streams 151 and 152, schema 18
-// unchanged); now 0.38.0.
-inline constexpr std::string_view GENERATOR_VERSION = "0.38.0";
+// unchanged); 0.38.0 until FA-04 (knightly orders, kinds 136 to 141,
+// streams 153 to 158, schema 19 with the codes of an order, its seats and
+// the relation kinds sworn and serves); 0.39.0 until P1-07 (mountain
+// height: one stored height unit above sea level is 4 cm, schema 20 with no
+// DDL change, no layer or table byte changed); 0.40.0 until FA-04a (orders
+// in battle: an order's term in the win chance, 137 only when it mattered,
+// values and a role on kinds 136 to 140, the pantheon's realm ends before a
+// deed's suppression, schema 20 unchanged); 0.41.0 until FA-05 (stage
+// close: a 137 in its battle's year, battles naming their orders, values on
+// kinds 132 and 137, late order windows and hunt orders at their seat,
+// schema 20 unchanged); now 0.42.0.
+inline constexpr std::string_view GENERATOR_VERSION = "0.42.0";
 
 // Returns GENERATOR_VERSION (P0-02 5.5). A world is only guaranteed
 // reproducible under the same generator version (design doc section 4).

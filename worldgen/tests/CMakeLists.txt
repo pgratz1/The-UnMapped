@@ -663,6 +663,44 @@ target_sources(worldgen-tests PRIVATE
     history/history_guilds_fa03a_property_test.cpp
     history/history_guilds_fa03a_property_b_test.cpp
 )
+# FA-04 knightly orders (docs/specs/fa-04-knightly-orders.md r1, 19): data, catalogue and templates, reader (O1 to
+# O13), report (H29, timeline, browser), the unit cases and the golden file fa-04-orders.txt (formula vectors run
+# now), and the property file in four parts (19.1). Names and the switch are in history/fa_04_api.hpp
+# (UNMAPPED_FA04_API and generator 0.39.0; until then the cases that need 0.39.0 return at their start). Slow cases in
+# the suites "orders-slow" and "orders-b-slow" (run by slow-orders and slow-orders-b).
+target_sources(worldgen-tests PRIVATE
+    history/history_orders_data_test.cpp
+    history/history_orders_reader_test.cpp
+    history/history_orders_report_test.cpp
+    history/history_orders_unit_test.cpp
+    history/history_orders_golden_test.cpp
+    history/history_orders_property_a_test.cpp
+    history/history_orders_property_b_test.cpp
+    history/history_orders_property_c_test.cpp
+    history/history_orders_property_d_test.cpp
+)
+# FA-04a orders in battle and order follow-ups (docs/specs/fa-04a-orders-in-battle.md r1, 14): data, templates,
+# reader (O7, O8, O9, O11, O14), report (H30), the pantheon fix's witness, the unit cases on rows and the golden file
+# fa-04a-orders.txt (formula vectors run now) in one file; the property file in two parts (a: orders-small,
+# orders-forced, zero, the fields at 0, resume; b: shipped, threads). Names and the switch are in
+# history/fa_04a_api.hpp (UNMAPPED_FA04A_API and generator 0.41.0; until then the cases that need 0.41.0 return at
+# their start). Slow cases in the suite "orders-fa04a-slow" (run by slow-orders-fa04a).
+target_sources(worldgen-tests PRIVATE
+    history/history_orders_fa04a_test.cpp
+    history/history_orders_fa04a_property_a_test.cpp
+    history/history_orders_fa04a_property_b_test.cpp
+)
+# FA-05 Stage close (docs/specs/fa-05-stage-close.md r1, 16): the golden file fa-05-close.txt (formula vectors run now),
+# data, templates, catalogue, H1 and the battles' orders on rows, the rendered values, the reader checks (O8, O15, the
+# opener, V14), report v22 on H31 and the code-only fixes in one file; the property file in two parts (a: orders-small,
+# orders-forced, zero, orders-late, the fields at 0, resume; b: shipped, threads). Names and the switch are in
+# history/fa_05_api.hpp (UNMAPPED_FA05_API and generator 0.42.0; until then the cases that need 0.42.0 return at their
+# start). Slow cases in the suite "close-fa05-slow" (run by slow-close).
+target_sources(worldgen-tests PRIVATE
+    history/history_close_fa05_test.cpp
+    history/history_close_fa05_property_a_test.cpp
+    history/history_close_fa05_property_b_test.cpp
+)
 # Conflict balance (spec P3-09, generator 0.18.0; P3-06 r9 20, P3-05 r8 21,
 # P3-01 r9 3.2, P3-07 r8 21): the 0.18.0 data and kinds 32 and 33, the [stats]
 # keys of P3-07 r8 21.5 and the weariness check on hand-made logs, the seams
@@ -771,7 +809,13 @@ target_sources(worldgen-tests PRIVATE
 target_sources(worldgen-tests PRIVATE
     p4_04_engineer_test.cpp
     p4_05_engineer_test.cpp
+    fa_04_engineer_test.cpp  # FA-04: the generator engineer's checks
 )
+# P1-07 mountain height (spec docs/specs/p1-07-mountain-height.md 10.2 T2 to
+# T5): the height unit, the catalogue texts, report v3 (a property over seeds
+# 0 to 9 at 512, elevation stage only) and schema 20. Runs in -other.
+target_sources(worldgen-tests PRIVATE p1_07_mountain_height_test.cpp)
+
 # CTest entries (cmake/UnmappedTestShards.cmake): one per group of source
 # files, run in parallel by `ctest -j`, plus worldgen-tests-other for every
 # file not named here and worldgen-tests-partition, which checks that the
@@ -874,8 +918,22 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD guilds-property-c 60 "*history_guilds_property_c_test.cpp"
     SHARD guilds-property-d 60 "*history_guilds_property_d_test.cpp"
     SHARD guilds-fa03a 60 "*history_guilds_fa03a_test.cpp"
+    SHARD orders-engineer 30 "*fa_04_engineer_test.cpp"
     SHARD guilds-fa03a-property-a 80 "*history_guilds_fa03a_property_test.cpp"
     SHARD guilds-fa03a-property-b 80 "*history_guilds_fa03a_property_b_test.cpp"
+    SHARD orders 60 "*history_orders_data_test.cpp,*history_orders_reader_test.cpp,*history_orders_report_test.cpp"
+    SHARD orders-unit 10 "*history_orders_unit_test.cpp"
+    SHARD orders-golden 10 "*history_orders_golden_test.cpp"
+    SHARD orders-property-a 80 "*history_orders_property_a_test.cpp"
+    SHARD orders-property-b 80 "*history_orders_property_b_test.cpp"
+    SHARD orders-property-c 80 "*history_orders_property_c_test.cpp"
+    SHARD orders-property-d 80 "*history_orders_property_d_test.cpp"
+    SHARD orders-fa04a 60 "*history_orders_fa04a_test.cpp"
+    SHARD orders-fa04a-property-a 80 "*history_orders_fa04a_property_a_test.cpp"
+    SHARD orders-fa04a-property-b 80 "*history_orders_fa04a_property_b_test.cpp"
+    SHARD close 60 "*history_close_fa05_test.cpp"
+    SHARD close-property-a 80 "*history_close_fa05_property_a_test.cpp"
+    SHARD close-property-b 80 "*history_close_fa05_property_b_test.cpp"
     REST other 13
     # The *-slow suites (label slow; ctest --preset <p>-slow). Costs: seconds
     # per file group under linux-gcc-release, measured 2026-11-21 at 0.18.0
@@ -909,5 +967,9 @@ unmapped_add_doctest_shards(worldgen-tests
     SLOW slow-guilds 500 "guilds-slow" "*history_guilds_*"
     SLOW slow-guilds-b 450 "guilds-b-slow" "*history_guilds_*"
     SLOW slow-guilds-fa03a 600 "guilds-fa03a-slow" "*history_guilds_fa03a_*"
+    SLOW slow-orders 600 "orders-slow" "*history_orders_*"
+    SLOW slow-orders-b 600 "orders-b-slow" "*history_orders_*"
+    SLOW slow-orders-fa04a 600 "orders-fa04a-slow" "*history_orders_fa04a_*"
+    SLOW slow-close 600 "close-fa05-slow" "*history_close_fa05_*"
     SLOW_REST slow-other 10 "*-slow"
 )

@@ -16,6 +16,7 @@
 #include "worldgen/history/guilds.hpp"
 #include "worldgen/history/monsters.hpp"
 #include "worldgen/history/names.hpp"
+#include "worldgen/history/orders.hpp"
 #include "worldgen/history/pantheon.hpp"
 #include "worldgen/history/peoples.hpp"
 #include "worldgen/history/relations.hpp"
@@ -139,6 +140,16 @@ HistoryResult history_stage(const data::ContentSet& content, const history::Hist
     guilds.set_alliances(&alliances);
     guilds.set_vassals(&vassalage);
     guilds.set_conflict(&conflict);
+    // FA-04 3.1, 3.4: the knightly orders run after the guilds and before the
+    // artifacts.
+    history::OrdersSubsystem orders(peoples, content);
+    orders.set_figures(&figures);
+    orders.set_pantheon(&pantheon);
+    orders.set_sites(&monsters);
+    orders.set_conflict(&conflict);
+    orders.set_relations(&relations);
+    orders.set_renaming(&renaming);
+    conflict.set_orders(&orders);  // FA-04a 1.8: the orders' term in battle
     // P5-11 6.10 item 3: the artifacts run last; they are conflict's and the
     // monsters' artifact view.
     history::ArtifactsSubsystem artifacts(peoples, content);
@@ -153,10 +164,11 @@ HistoryResult history_stage(const data::ContentSet& content, const history::Hist
     artifacts.set_conflict(&conflict);
     artifacts.set_relations(&relations);
     artifacts.set_pantheon(&pantheon);
+    orders.set_artifacts(&artifacts);  // FA-04 3.4: the relic occasion
     history::EngineConfig config;
     config.awakening = &awakening;
-    config.subsystems = {&peoples,   &conflict,  &renaming, &monsters, &relations, &alliances,
-                         &vassalage, &figures,   &pantheon, &guilds,   &artifacts};
+    config.subsystems = {&peoples,  &conflict, &renaming, &monsters, &relations, &alliances,
+                         &vassalage, &figures, &pantheon, &guilds,   &orders,    &artifacts};
     config.tension = {&conflict, &monsters, &pantheon};
     config.interventions = &pantheon;
     config.applier = &pantheon;

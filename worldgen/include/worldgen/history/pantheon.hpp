@@ -90,8 +90,9 @@ public:
         return true;
     }
     // FA-02 2.2: the followings with an open hidden_in row at `settlement`,
-    // ascending. Default empty.
-    [[nodiscard]] virtual std::span<const std::int64_t> hidden_in(std::int64_t settlement) const {
+    // ascending. Default empty. By value (FA-05 7 item 2, FA-02 audit A2): a
+    // copy that stays valid when the hidden rows change.
+    [[nodiscard]] virtual std::vector<std::int64_t> hidden_in(std::int64_t settlement) const {
         (void)settlement;
         return {};
     }
@@ -137,6 +138,16 @@ struct PantheonGodDef {
 
 // Definition history.pantheon (4.2), field for field. The defaults are the
 // code defaults: inert (no act, no cult, no flare).
+// FA-05 7 item 1 (FA-02 audit A1): the temper factor of a realm's ruler.
+// tau is FiguresSubsystem::temper (0 to 4, or -1 for a realm with no ruler);
+// a temper outside 0 to 4 takes `fallback`. P5-08's adoption and suppression
+// paths pass 1000 (no lean), FA-02 5.2 and 7.2 pass the `steady` entry t[0].
+// The two fallbacks are as built; each call names its own.
+[[nodiscard]] inline std::int64_t temper_or(std::int64_t tau, const std::array<std::int64_t, 5>& t,
+                                            std::int64_t fallback) noexcept {
+    return tau >= 0 && tau < 5 ? t[static_cast<std::size_t>(tau)] : fallback;
+}
+
 struct PantheonTuning {
     std::array<std::int64_t, 3> activity_permille{300, 1000, 2500};  // distant, normal, meddling
     std::int64_t regard_max = 400, regard_fade_per_century = 20, regard_memory_years = 300;
@@ -229,7 +240,7 @@ public:
     [[nodiscard]] std::int64_t temple_faction(std::int64_t site) const override;
     [[nodiscard]] bool temple_lasts(const State& state, std::int64_t site) const override;
     // FA-02 2.2.
-    [[nodiscard]] std::span<const std::int64_t> hidden_in(std::int64_t settlement) const override;
+    [[nodiscard]] std::vector<std::int64_t> hidden_in(std::int64_t settlement) const override;
 
     // P5-11b 4.1 S, 4.4: the smallest faction k with an open cult_in (k, c)
     // of a cult founded in an earlier step, present (not hidden), of a god
@@ -250,6 +261,12 @@ public:
         return static_cast<std::int64_t>(cults_.size()) + 1;
     }
     void add_faction_seam(const db::FactionRow& row);
+    // FA-04 3.4: kind 3 (an order) is accepted by add_faction_seam too.
+    // order_state_seam sets the status, ended_year, ending_event and ending
+    // of an order's row; fatal unless the row is of kind 3, status is 1, 3,
+    // 4 or 5, and (status 3) == (ending 3).
+    void order_state_seam(std::int64_t faction, std::int64_t status, std::optional<std::int64_t> ended_year,
+                          std::int64_t ending_event, std::int64_t ending);
     // 8.1: the stage's write check.
     [[nodiscard]] bool faction_exists(std::int64_t faction) const noexcept;
 
@@ -302,7 +319,7 @@ private:
         std::optional<std::int64_t> ended_year;
         std::int64_t ending_event = 0, ending = 0;
         std::int64_t sanctum = 0;
-        // FA-03 3.2: 1 a cult, 2 a guild (a row the guilds own; no pantheon rule reads it).
+        // FA-03 3.2: 1 a cult, 2 a guild (a row the guilds own; no pantheon rule reads it); FA-04: 3 an order.
         std::int64_t kind = 1, subkind = 0;
     };
     struct Temple {
@@ -329,6 +346,11 @@ private:
 
     // 6.2.
     void read_log(StepContext& context);
+    // FA-04a 4: the realm ends the log holds past end_cursor_, applied by
+    // endings before an entry point outside the pantheon's pass ends a
+    // temple or a cult (deed_suppress). No draw.
+    void apply_realm_ends(StepContext& context);
+    [[nodiscard]] bool realm_end_at(const StepContext& context, std::int64_t event, std::int64_t& civ) const;
     void add(std::int64_t g, std::int64_t c, std::int64_t points, std::int64_t event, std::int64_t year);
     void fade(const StepContext& context);
     // 6.3, 6.4.
@@ -438,6 +460,12 @@ private:
     std::vector<std::pair<std::int64_t, std::string>> culture_keys_;  // (culture id, key), ascending
     stages::PlacenameData placenames_;
     std::int64_t cursor_ = 1;
+    // FA-04a 4: the realm ends are collected from end_cursor_ (read_log,
+    // finish, apply_realm_ends); the realms ended by apply_realm_ends are
+    // given to drop_next_ at the pantheon's next pass, so their pairs drop at
+    // the step after that pass as when read_log reads them (reading I-3).
+    std::int64_t end_cursor_ = 1;
+    std::vector<std::int64_t> drop_later_;
     std::int64_t end_year_ = 0;       // E, the history's span
     bool finished_ = false;           // E3: the finish ran
     std::int64_t settled_cults_ = 0;  // E4: cults founded before this step

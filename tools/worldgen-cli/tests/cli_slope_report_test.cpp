@@ -40,7 +40,7 @@ TEST_CASE("cli 10.3: report on the slope world, byte for byte") {
     const ProcessResult r = sb.cli({"report", "--db", u8(world)});
     INFO("stderr: ", r.err);
     REQUIRE(r.exit_code == EXIT_OK);
-    std::string expected = "# worldgen report v2\n[meta]\n";
+    std::string expected = "# worldgen report v3\n[meta]\n";
     for (const auto& [k, v] : p004::meta_rows(0, {}, "test_fixture")) {
         expected += v.empty() ? k + " =\n" : k + " = " + v + "\n";
     }
@@ -50,7 +50,7 @@ TEST_CASE("cli 10.3: report on the slope world, byte for byte") {
     CHECK(r.out == expected);
     CHECK(r.err.empty());
     // The format stays v2 (appendix C item 20).
-    CHECK(starts_with(r.out, "# worldgen report v2\n"));
+    CHECK(starts_with(r.out, "# worldgen report v3\n"));
 }
 
 TEST_CASE("cli P0-03 7.6, appendix C 16: generate --data \"\" is a usage error") {

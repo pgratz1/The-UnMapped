@@ -45,11 +45,11 @@ namespace fa03aapi {
 
 namespace wd = worldgen::data;
 
-inline constexpr const char* GENERATOR_SPEC = "0.38.0";
+inline constexpr const char* GENERATOR_SPEC = "0.42.0";
 inline constexpr std::int64_t SCHEMA_SPEC = 18;                              // no schema change
 inline constexpr std::int64_t STREAMS_SPEC = 152;                            // 2.2
 inline constexpr std::int64_t KINDS_SPEC = 135;                              // no kind added
-inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v19";  // 4
+inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v22";  // 4
 inline constexpr std::int64_t SUMMARY_GUILD_PINNED = 12;                     // 4.2
 inline constexpr std::int64_t SUMMARY_LINES_MAX = 770;                       // 4.6
 inline constexpr std::int64_t HOW_RETURNED = 5;                              // 133 how 5

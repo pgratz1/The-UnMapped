@@ -95,10 +95,26 @@ struct LayerSpec {
 [[nodiscard]] bool cell_value(const db::LayerGrid& grid, std::uint32_t x, std::uint32_t y,
                               std::int64_t& value) noexcept;
 
-// The value v of a layer in display units ("123.4 m", "-1.5 C" with the degree sign (bytes C2 B0), "lake",
+// Text of a stored height in metres (P1-07 3.2): e > 0 is metres2(4 e), the
+// centimetres of a land unit of 4 cm with two decimals (1234 -> "49.36",
+// 1 -> "0.04"); e <= 0 is one decimal of decimetres (-125 -> "-12.5",
+// 0 -> "0.0"). Any int64.
+[[nodiscard]] std::string height_text(std::int64_t e);
+
+// The value v of a layer in display units ("49.36 m", "-1.5 C" with the degree sign (bytes C2 B0), "lake",
 // "142 / 255"); the plain decimal for a layer the catalogue does not know.
 // Biome and region names are not added (they need the world's tables).
+// elevation: height_text(v) + " m", with " (sea)" when v < 0. water_depth
+// has no unit without the cell's water code: "0 m (no standing water)" or
+// "<v> units deep" (P1-07 8.2).
 [[nodiscard]] std::string format_layer_value(std::string_view name, std::int64_t v);
+
+// The value of a cell whose water code is water (P1-07 8.2): for
+// water_depth, v = 0 gives "0 m (no standing water)", water 2 (lake)
+// metres2(4 v) + " m deep" (25 -> "1.00 m deep"), any other code tenths of
+// v + " m deep" (25 -> "2.5 m deep"). Every other layer gives the
+// two-argument form.
+[[nodiscard]] std::string format_layer_value(std::string_view name, std::int64_t v, std::uint8_t water);
 
 // --- Legends (P4-02 4.4) ----------------------------------------------------------
 

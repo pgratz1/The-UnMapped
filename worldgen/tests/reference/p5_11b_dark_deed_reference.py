@@ -377,6 +377,11 @@ def expel_target(w, c):
     return (best[1], best[2]) if best is not None else None
 
 
+def _p508():
+    import p5_08_pantheon_reference as p508
+    return p508
+
+
 def suppress_target(w, c):
     """4.1 S: the smallest k of an open cult_in (k, c), founded in an earlier step, of a god not of camp 2, not c's
     faith; 0 none."""
@@ -558,6 +563,8 @@ def commit(A, d, c, a, tau, e, act, quiet):
         A.log.append((w.year, "deed expel", c, s, g, n, x, e))
         del t
     elif d == 5:
+        if _p508().APPLY_REALM_ENDS:   # FA-04a 4: deed_suppress applies the pending realm ends first
+            w.pantheon.apply_realm_ends()
         k = suppress_target(w, c)
         if not k:
             _fatal(d, c, e)

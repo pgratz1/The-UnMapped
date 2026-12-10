@@ -193,19 +193,24 @@ GROUP_KEYS_036[9] = GROUP_KEYS_034[9] + ("cult_hidden", "faith_changed", "cult_u
 # FA-03 11.1, 13.3 (0.37.0): the twelfth group `factions` = 11 for kinds 132 to 135; ALL_GROUPS 0xFFF
 GROUP_KEYS_037 = dict(GROUP_KEYS_036)
 GROUP_KEYS_037[11] = ("guild_founded", "chapter_opened", "guild_driven_out", "guild_house_moved")
+# FA-04 12.1 (0.39.0): kinds 136 to 141 join the group `factions` = 11; ALL_GROUPS stays 0xFFF
+GROUP_KEYS_039 = dict(GROUP_KEYS_037)
+GROUP_KEYS_039[11] = GROUP_KEYS_037[11] + ("order_founded", "order_fought", "order_seat_lost", "order_bereft",
+                                           "order_master", "order_chapter")
 GROUP_VERSION = "0.27.0"
 
 
 def use_groups(v):
     global GROUP_KEYS, GROUP_OF, ALL_GROUPS, GROUP_VERSION, GROUP_WORDS
     GROUP_VERSION = v
-    if v == "0.37.0":
-        GROUP_KEYS = GROUP_KEYS_037
+    if v in ("0.37.0", "0.39.0"):
+        GROUP_KEYS = GROUP_KEYS_039 if v == "0.39.0" else GROUP_KEYS_037
         GROUP_WORDS = ("realms", "settlements", "war", "calamity", "other", "monsters", "peoples", "alliances",
                        "figures", "gods", "artifacts", "factions")
         GROUP_OF = {k: g for g, ks in GROUP_KEYS.items() for k in ks}
         ALL_GROUPS = 0xFFF
-        assert sum(len(x) for x in GROUP_KEYS.values()) == 135 and len(GROUP_OF) == 135
+        n = 141 if v == "0.39.0" else 135
+        assert sum(len(x) for x in GROUP_KEYS.values()) == n and len(GROUP_OF) == n
         return
     if v in ("0.32.0", "0.33.0", "0.34.0", "0.36.0"):
         GROUP_KEYS = GROUP_KEYS_036 if v == "0.36.0" else GROUP_KEYS_034 if v == "0.34.0" else GROUP_KEYS_033 if v == "0.33.0" else GROUP_KEYS_032
@@ -507,6 +512,10 @@ class Browser:
             for k in sorted(w.t.get("faction", ())):
                 if k[2] == 2 and fq in fold(k[1]):
                     out.append((7, k[0], k[1]))
+        if prr.V20:   # FA-04 14.3: orders (factions of kind 3) by name after the guilds, ascending id
+            for k in sorted(w.t.get("faction", ())):
+                if k[2] == 3 and fq in fold(k[1]):
+                    out.append((7, k[0], k[1]))
         return out[:limit]
 
     # --- 4.2 block lines ----------------------------------------------------------------------------------
@@ -653,6 +662,27 @@ class Browser:
                         segs += [("tg", head, FACTION, gid), lit(" ("), txt(title[:-1]), lit(") " + cnt)]
                     else:
                         segs += [("tg", head, FACTION, gid), lit(" " + cnt)]
+                o.append(segs)
+        if prr.V20:   # FA-04 14.1 item 3, 14.3: `orders:` after `guilds:`, each order a tagged segment
+            r4 = prr.f04_rows(w)
+            m4 = prr.f04()
+            serving, sworn = m4.realm_orders(r4, cid)
+            if serving or sworn:
+                segs = [lit("  orders:")]
+                cv_ = r4.civ[cid]
+                y_ = r4.end if cv_[8] is None else cv_[8] - 1
+                for n_, oid in enumerate(serving):
+                    segs += [lit(" " if n_ == 0 else ", "), ("tg", "fa%d %s" % (oid, r4.orders[oid][1]), FACTION, oid)]
+                    m_ = r4.master_at(oid, y_) if m4.V042 else 0   # FA-05 6 item 7 (integration): the master, tagged
+                    if m_:
+                        segs += [lit(" (%s, master " % m4.CHARGES[r4.orders[oid][13] - 1]),
+                                 ("tg", m4._fig(r4, m_), FIGURE, m_), lit(")")]
+                    else:
+                        segs += [lit(" (%s)" % m4.CHARGES[r4.orders[oid][13] - 1])]
+                for n_, oid in enumerate(sworn):
+                    segs += [lit((" sworn to it: " if not serving else "; sworn to it: ") if n_ == 0 else ", "),
+                             ("tg", "fa%d %s" % (oid, r4.orders[oid][1]), FACTION, oid),
+                             lit(" (%s)" % m4.STATE_WORDS[r4.orders[oid][12]])]
                 o.append(segs)
         if prr.V11 and (level == "full" or len(w.t["civilization"]) <= prr.SUMMARY_LINES_CIVS):
             # P5-08 10 item 4 and 12.1 item 2: the gods, faith and deep lines, after the allies and before the rulers;
@@ -1392,8 +1422,8 @@ def main(argv):
         print(__doc__)
         return 2
     global INPUTS, GENERATOR_VERSION
-    if "--version" not in argv:   # FA-03a integration part 1: 0.38.0 by default (FA-03: 0.37.0)
-        argv = list(argv) + ["--version", "0.38.0"]
+    if "--version" not in argv:   # FA-04 integration part 2: 0.39.0 by default (FA-03a: 0.38.0)
+        argv = list(argv) + ["--version", "0.42.0"]   # FA-05 integration: 0.42.0 by default (FA-04a: 0.41.0)
     if "--version" in argv:   # 0.23.0: the committed P4-05 file (P5-02 rules, groups of 55 kinds, its inputs)
         i = argv.index("--version")
         v = argv[i + 1]
@@ -1446,6 +1476,18 @@ def main(argv):
             prr.use_version("0.35.0")
             use_groups("0.34.0")
             GENERATOR_VERSION = "0.35.0"
+        elif v == "0.42.0":   # FA-05 6: no browser change (a battle's orders in the generic detail), v22
+            prr.use_version("0.42.0")
+            use_groups("0.39.0")
+            GENERATOR_VERSION = "0.42.0"
+        elif v == "0.41.0":   # FA-04a 8: no browser change (the new causes and roles in the generic detail), v21
+            prr.use_version("0.41.0")
+            use_groups("0.39.0")
+            GENERATOR_VERSION = "0.41.0"
+        elif v == "0.39.0":   # FA-04 12.1, 14.3: 136 to 141 in `factions`, orders in the search, report v20
+            prr.use_version("0.39.0")
+            use_groups("0.39.0")
+            GENERATOR_VERSION = "0.39.0"
         elif v == "0.38.0":   # FA-03a 4.4: report v19 (the guilds line with titles); the groups unchanged
             prr.use_version("0.38.0")
             use_groups("0.37.0")
@@ -1459,7 +1501,7 @@ def main(argv):
             use_groups("0.36.0")
             GENERATOR_VERSION = "0.36.0"
         elif v not in ("0.27.0", "0.28.0"):
-            raise SystemExit("--version: 0.23.0 to 0.38.0")
+            raise SystemExit("--version: 0.23.0 to 0.42.0")
     cmd, rest = argv[0], argv[1:]
     if cmd == "dump":
         if rest[1] == "groups":

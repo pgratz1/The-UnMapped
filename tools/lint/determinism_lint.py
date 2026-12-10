@@ -505,6 +505,39 @@ _STMT_START_CHARS = (";", "{", "}", ")", ":")
 _VOID_CAST_TAIL = re.compile(r"static_cast\s*<\s*void\s*>\s*\(\s*$")
 
 
+def _local_chance(code: str, m: re.Match) -> bool:
+    """For history-local-chance. A match of group 'def' (chance_pm, chance_ppm
+    or chance_scaled) is kept when it is a definition: a lambda
+    ('chance_pm = [') or a function whose ')' is followed, after const,
+    noexcept, override or a trailing return type, by '{'. A match of group
+    'call' (the bare chance( of draw.hpp) is kept unless it is a member
+    access (x.chance(, p->chance() or a declaration (bool chance(...););
+    qualified calls (history::chance(, ::chance() are kept."""
+    if m.start("def") >= 0:
+        rest = code[m.end("def"):]
+        stripped = rest.lstrip()
+        if stripped.startswith("="):
+            return stripped[1:].lstrip().startswith("[")
+        open_pos = m.end("def") + (len(rest) - len(stripped))
+        close = _matching_paren(code, open_pos)
+        if close < 0:
+            return False
+        tail = code[close + 1:close + 400]
+        tail = re.sub(r"^\s*(?:(?:const|noexcept|override|final)\b\s*)*", "", tail)
+        tail = re.sub(r"^->\s*[\w:<>,\s]+?(?=\{)", "", tail)
+        return tail.lstrip().startswith("{")
+    start = m.start("call")
+    b = code[max(0, start - 200):start].rstrip()
+    if b.endswith(".") or b.endswith("->"):
+        return False
+    if b.endswith("::"):
+        return True
+    w = _LAST_WORD.search(b)
+    if w:
+        return w.group(1) in _CALL_KEYWORDS
+    return not (b.endswith(("*", ">")) or (b.endswith("&") and not b.endswith("&&")))
+
+
 def _discarded_call(code: str, m: re.Match) -> bool:
     """For unchecked-write: True if the call is an expression statement whose
     value is thrown away: `fwrite(...);`, `(void)fwrite(...);`,
@@ -926,6 +959,23 @@ RULES: tuple = (
         areas=frozenset({LIB}),
         only_dirs=HISTORY_DIRS,
         where="library: " + ", ".join(HISTORY_DIRS) + " (prefixes)",
+    ),
+    # Added by the FA-05 stage-close audit (FA-05 7 item 6, FA-03a audit A1, FA-04 audit A1): the chance tests of
+    # P3-05 3.3 have one copy, worldgen/src/history/chance.hpp.
+    Rule(
+        "history-local-chance",
+        "in history code other than chance.hpp, draw.hpp and draw.cpp: a definition (function or lambda) of "
+        "chance_pm, chance_ppm or chance_scaled, or a free call of chance( (the Fx form of draw.hpp)",
+        "a local copy of the chance test: two copies of the formula can drift apart and change a world on one "
+        "path only; include \"chance.hpp\" and use chance_detail::chance_pm, chance_ppm or chance_scaled "
+        "(a wrapper such as chance_ppb that calls chance_scaled is fine) (FA-05 7 item 6)",
+        _rx(r"\b(?P<def>chance_(?:pm|ppm|scaled))\s*(?=\(|=)|(?<![\w.])(?P<call>chance)\s*\("),
+        filter=_local_chance,
+        areas=frozenset({LIB}),
+        only_dirs=HISTORY_DIRS,
+        exempt=frozenset({"worldgen/src/history/chance.hpp", "worldgen/src/history/draw.cpp",
+                          "worldgen/include/worldgen/history/draw.hpp"}),
+        where="library: " + ", ".join(HISTORY_DIRS) + " (prefixes), except chance.hpp, draw.hpp and draw.cpp",
     ),
     # SQL text in string literals.
     Rule(

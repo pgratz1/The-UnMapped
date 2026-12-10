@@ -468,7 +468,7 @@ TEST_CASE("P5-02 18: the golden file lists the world cases of p3-06-conflict.txt
     // 1024's m6 and three more); at 0.25.0 (P5-03a 6: the threshold follows the world's population) a host rises
     // on the monsters-small fixtures too
     CHECK(monsters_golden().kinds_seen ==
-          std::vector<std::string>{"dragon", "giant", "ogre", "troll", "undead", "wyvern"});   // 0.38.0: no ymrach in the monsters-small golden any more (p5_02_monsters_reference.py at 0.38.0; the deep horrors are covered by the depths tests); 0.32.0: the golden (p5_02_monsters_reference.py, recorded at 0.32.0) has no zhakul (0.31.0: it did)
+          std::vector<std::string>{"dragon", "giant", "ogre", "troll", "undead", "wyvern"});   // 0.41.0 after the FA-04a calibration (orders.toml 108/95/67/270 moved the keyed draws): no ymrach in the monsters-small golden again, it stays witnessed by the world cases hist-dense-1024 m12 and hist-conflict-turbulent-512 m6 of p5-02-monsters.txt (p5_02_monsters_reference.py served at 0.41.0); 0.41.0 before it: a ymrach again (p5_02_monsters_reference.py served at 0.41.0); 0.38.0: no ymrach in the monsters-small golden any more (p5_02_monsters_reference.py at 0.38.0; the deep horrors are covered by the depths tests); 0.32.0: the golden (p5_02_monsters_reference.py, recorded at 0.32.0) has no zhakul (0.31.0: it did)
     CHECK(monsters_golden().events_seen.size() >= 10U);
     std::size_t undead = 0;
     for (const MCase& c : monsters_golden().cases) {

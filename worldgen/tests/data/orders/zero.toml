@@ -1,0 +1,4 @@
+# FA-04 11.3 zero: the shipped tuning with the orders off (I0, 16 item 14).
+# Edits over game/data/history/orders.toml (history.orders); written by
+# worldgen/tests/reference/fa_04_orders_reference.py fixtures (never from C++ output).
+enabled = 0

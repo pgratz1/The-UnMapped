@@ -426,7 +426,26 @@ void run_v9_checks(TerrainPreview& preview, TerrainChecker& c) {
                                                                gs(terrain::one_decimal(100.0 * share)) + " % of " + num(trees) +
                                                                " trees (7.4 gives " + gs(terrain::one_decimal(100.0 * expect)) + " %; A8 asks 60 %)");
         }
-        // The peaceful forest cell farthest from every point source.
+        // The peaceful forest cell farthest from every point source, among the
+        // cells whose whole measured square (x-31..x+32, y-31..y+32) has c 0:
+        // evil lands (row 10) are not point sources but raise c too. A
+        // summed-area table of the cells with c > 0 keeps the scan cheap.
+        const std::size_t n1 = static_cast<std::size_t>(n) + 1;
+        std::vector<std::uint32_t> hot(n1 * n1, 0u);
+        for (int y = 0; y < n; ++y) {
+            std::uint32_t row = 0;
+            for (int x = 0; x < n; ++x) {
+                row += scene.corruption_grid.c[static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x)] != 0 ? 1u : 0u;
+                hot[(static_cast<std::size_t>(y) + 1) * n1 + static_cast<std::size_t>(x) + 1] = hot[static_cast<std::size_t>(y) * n1 + static_cast<std::size_t>(x) + 1] + row;
+            }
+        }
+        auto hot_in = [&](int x0, int y0, int x1, int y1) {  // inclusive bounds
+            const std::size_t a = static_cast<std::size_t>(x0);
+            const std::size_t b = static_cast<std::size_t>(x1) + 1;
+            const std::size_t u = static_cast<std::size_t>(y0);
+            const std::size_t v = static_cast<std::size_t>(y1) + 1;
+            return hot[v * n1 + b] + hot[u * n1 + a] - hot[u * n1 + b] - hot[v * n1 + a];
+        };
         std::int64_t best = -1;
         int bx = 0;
         int by = 0;
@@ -434,7 +453,7 @@ void run_v9_checks(TerrainPreview& preview, TerrainChecker& c) {
         for (int y = 32; y < n - 32; y += 4) {
             for (int x = 32; x < n - 32; x += 4) {
                 const std::size_t ci = static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x);
-                if (type.empty() || type[ci] != 2 || scene.corruption_grid.c[ci] != 0) {
+                if (type.empty() || type[ci] != 2 || hot_in(x - 31, y - 31, x + 32, y + 32) != 0) {
                     continue;
                 }
                 std::int64_t d = INT64_MAX;
@@ -457,6 +476,8 @@ void run_v9_checks(TerrainPreview& preview, TerrainChecker& c) {
             c.check(trees > 0 && share <= 0.03, "T91 peace at cell " + num(static_cast<std::uint64_t>(bx)) + ", " + num(static_cast<std::uint64_t>(by)) +
                                                     ": dead " + gs(terrain::one_decimal(100.0 * share)) + " % of " + num(trees) +
                                                     " trees in 1 km (A9: at most 3 %)");
+        } else {
+            TerrainChecker::info("T91 peace: no forest square free of corruption in this run");
         }
     } else {
         TerrainChecker::info("T90, T91, T93: no corruption in this run");

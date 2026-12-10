@@ -10,9 +10,17 @@
 // or moves them if the world has too little mountain core (E5.1), composes
 // heights in metres (E5.2, E5.3, E6, E7), erodes with an implicit
 // stream-power solve along random receivers, diffusion and a talus step
-// (E8), quantizes to decimetres (E9), conditions depressions so that every
+// (E8), quantizes to relief decimetres (E9), conditions depressions so that every
 // remaining one is a kept lake (E10) and writes the `elevation` layer (E11:
-// i16, decimetres, codec 1).
+// i16, height units, codec 1: relief decimetres above sea level, decimetres
+// below; P1-07 3.1).
+//
+// Height units (P1-07 3.1): a stored height e > 0 (land, lake surfaces and
+// beds, the `_dm` height columns) is a relief decimetre of 4 cm; e < 0 (the
+// ocean floor) is a decimetre of 10 cm. The stage's arithmetic is unchanged
+// since 0.39.0: every height and slope tuning value above sea level is a
+// relief value (true = 0.4 x value). height_mm and water_depth_mm below are
+// the one conversion to true millimetres.
 //
 // Every step is also a library function on plain arrays, so the tests of
 // P1-01 section 10 can call it alone (the "seams" of 10, interim names).
@@ -56,8 +64,8 @@ inline constexpr std::int32_t ELEVATION_MAX_N = 2048;
 // Constants of the code (P1-01 4.5).
 inline constexpr std::int64_t ELEVATION_H_MAX_M = 2990;  // H_MAX = from_int(2990): largest land height before E9
 inline constexpr std::int64_t ELEVATION_RATIO_CAP = 1024;  // RATIO_CAP of rc()
-inline constexpr std::int64_t ELEVATION_KEY_MAX = 29990;   // KEY_MAX: largest land key E10 writes, decimetres
-inline constexpr std::uint32_t ELEVATION_FINE_SHIFT = 16;  // E10.4 fine units: 2^16 per decimetre
+inline constexpr std::int64_t ELEVATION_KEY_MAX = 29990;   // KEY_MAX: largest land key E10 writes, relief decimetres
+inline constexpr std::uint32_t ELEVATION_FINE_SHIFT = 16;  // E10.4 fine units: 2^16 per relief decimetre
 inline constexpr std::int32_t ELEVATION_BISECTION_STEPS = 32;  // E5.1
 
 // --- Tuning (P1-01 section 4.2) ---------------------------------------------------
@@ -190,7 +198,7 @@ struct ElevationTuning {
 // lake_min_depth_dm = mul_div(lake_min_depth_m.raw, 10, 2^32) (RHA). Fatal
 // outside [0, 100] m.
 [[nodiscard]] std::int64_t lake_min_depth_dm(Fx lake_min_depth_m);
-// fine_slope = mul_div(fill_slope_dm.raw, 2^16, 2^32): decimetres per cell
+// fine_slope = mul_div(fill_slope_dm.raw, 2^16, 2^32): relief decimetres per cell
 // in fine units. Fatal outside [0, 10].
 [[nodiscard]] std::int64_t fill_fine_slope(Fx fill_slope_dm);
 // hw = min(belt_halfwidth_m, mul(belt_halfwidth_frac, from_int(16 N))).
@@ -557,8 +565,8 @@ struct FillGrids {
 struct DepressionComponent {
     std::uint32_t label = 0;  // G2 label, 1, 2, ...
     std::int64_t size = 0;
-    std::int64_t depth = 0;   // decimetres
-    std::int64_t volume = 0;  // decimetre-cells
+    std::int64_t depth = 0;   // relief decimetres
+    std::int64_t volume = 0;  // relief decimetre-cells
 };
 
 // The lake parameters of E10.3 and E10.4.
@@ -595,7 +603,7 @@ struct Conditioned {
 // --- The whole stage ------------------------------------------------------------------------
 
 // E1 to E10 on the N x N map (P1-01 10, `elevation_grid`): the cells of the
-// `elevation` layer (decimetres, i16), index y * N + x.
+// `elevation` layer (height units, i16), index y * N + x.
 [[nodiscard]] std::vector<std::int16_t> elevation_grid(std::uint64_t seed, std::int32_t n,
                                                        const ElevationTuning& tuning, std::uint32_t threads = 1);
 
@@ -617,3 +625,30 @@ struct ElevationResult {
 void run_elevation(StageContext& context);
 
 }  // namespace worldgen::stages
+
+namespace worldgen {
+
+// --- Height units (P1-07 3.2) -------------------------------------------------------------
+
+inline constexpr std::int64_t HEIGHT_LAND_MM = 40;   // one stored unit above sea level
+inline constexpr std::int64_t HEIGHT_SEA_MM = 100;   // one stored unit below sea level
+
+// True height in millimetres of a stored height e (elevation, a height
+// column, a water surface): e > 0 ? 40 e : 100 e (0 for 0). Exact for
+// |e| < 2^56.
+[[nodiscard]] constexpr std::int64_t height_mm(std::int64_t e) noexcept {
+    return e > 0 ? HEIGHT_LAND_MM * e : HEIGHT_SEA_MM * e;
+}
+
+// True depth in millimetres of a water_depth value d on a cell with water
+// code w: w == 2 (lake) ? 40 d : 100 d (0 for d == 0; codes 0, 1 and 3 use
+// 100, and d is 0 on codes 0 and 1).
+[[nodiscard]] constexpr std::int64_t water_depth_mm(std::int64_t d, std::uint8_t w) noexcept {
+    return w == 2U ? HEIGHT_LAND_MM * d : HEIGHT_SEA_MM * d;
+}
+
+static_assert(height_mm(1) == 40 && height_mm(29990) == 1199600 && height_mm(-1) == -100 &&
+              height_mm(-3005) == -300500 && height_mm(0) == 0);
+static_assert(water_depth_mm(25, 2) == 1000 && water_depth_mm(25, 3) == 2500 && water_depth_mm(0, 2) == 0);
+
+}  // namespace worldgen

@@ -4,6 +4,8 @@ Status: **r2, 2026-12-01, approved by the lead and by Paul** (Paul's answers to 
 
 This overview fixes what every factions sub-stage spec inherits: the split into sub-stages and their order (3), where the carried follow-ups land (3.4), the shared rules (4), the schema and catalogue plan (5), the rarity census as a standing measure (6), the exit check, budget and validation (7), what the report, timeline, browser and viewer are owed (8) and what the stage leaves to P6 and to the runtime (9). It specifies no subsystem's rules in detail. Values marked "interim" are this spec's reading where the design is silent; section 10 puts the ones that change the split or the schema to Paul, and section 11 lists the readings for `proposals.md`.
 
+**Amended 2026-12-09 by FA-05 r2** (`docs/specs/fa-05-stage-close.md` 3, 4.1, 9). 7.3: the largest bloc's soft bound is **700** per mille (the bloc rule's shedding share), the hard bound `bloc_over_800_years` 0 stands; betrayals are bounded by B1, at most 20% of closed alliances pooled (19.3% at 0.42.0). The exit check of the stage was measured at 0.42.0 (FA-05 9); misses are listed in FA-05 22.
+
 ## 1. Purpose
 
 P5 gave every world gods and their cults, monsters, figures, alliances, artifacts and the deep. The factions stage adds the organisations a player can join and the one realm link P5 left out:

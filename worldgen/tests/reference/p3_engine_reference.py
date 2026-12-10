@@ -589,6 +589,7 @@ RENDER_R29 = False
 #   RENDER_R30      8.1 kinds 100 to 110; 8.2 the god form {g:titled}; the display name of entity type 7 (faction.name);
 #                   schema 14 (9: god gains domain, title, race; table faction).
 RENDER_R30 = False
+RENDER_R42 = False   # FA-05 5.3 (reading T-3): a choice may hold seventeen words (132's opener); fa_05_serve sets it
 # P5-11 (generator 0.31.0):
 #   RENDER_R31      8.1 kinds 111 to 116; 7.6 the display name of entity type 10 (artifact.name), the form `kind` of an
 #                   artifact role ("a"/"an" + noun, " of deep iron" when deep), the forms `all` and `titled` of an
@@ -861,11 +862,11 @@ def placeholder_problem(kind, body, at):
         bars = rest.count("|")
         # P5-08 12.3 (reading P-R19): the tellings of kinds 93 and 98 are choices of nine words, so the limit of
         # P5-04a 8.5 is read as 9 from 0.30.0 (the spec does not amend 8.5)
-        if RENDER_R28 and v in values and bars + 1 > (9 if RENDER_R30 else 8) and \
+        if RENDER_R28 and v in values and bars + 1 > (17 if RENDER_R42 else 9 if RENDER_R30 else 8) and \
                 all(_is_word(w) for w in rest.split("|")):
             return "choice of %d words at byte %d" % (bars + 1, at)   # P5-04a 8.5
         if v not in values or not (bars == 1 or (bars == 2 and RENDER_R10) or (bars == 3 and RENDER_R24) or
-                                   (RENDER_R28 and 1 <= bars <= (8 if RENDER_R30 else 7))):
+                                   (RENDER_R28 and 1 <= bars <= (16 if RENDER_R42 else 8 if RENDER_R30 else 7))):
             return unknown
         if not all(_is_word(w) for w in rest.split("|")):
             return unknown

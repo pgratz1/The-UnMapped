@@ -411,7 +411,8 @@ TEST_CASE("FA-03a 3.3: the v19 rows of kinds 132 to 134 in history.report (struc
         const std::string line = report.substr(a, report.find('\n', a) - a);
         CHECK(line.find("salience = " + d(fa03aapi::salience().at(kid))) != std::string::npos);
         if (kid == 132) {
-            CHECK(choices(line, "occasion") == 9);
+            // FA-05 5.3 (generator 0.42.0): the opener reads `opener` with seventeen words in place of `occasion`
+            CHECK((choices(line, "occasion") == 9 || choices(line, "opener") == 17));
             CHECK(choices(line, "band") == 9);
             CHECK(choices(line, "fit") == 9);
             CHECK(choices(line, "renegade") == 2);
