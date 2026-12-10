@@ -6368,6 +6368,25 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
         if (!is_layer && name == "regions") {
             check.expect(legend_has(legend, "region border", 0), "composite regions: legend has the black border");
         }
+        if (is_layer && name == "water_depth") {
+            // P6-01 10: with no cell the depth text gives both readings, so
+            // the grey legend's min and max rows say lake and sea, or zero.
+            int64_t ends = 0;
+            bool ends_ok = true;
+            for (int64_t r = 0; r < legend.size(); ++r) {
+                const godot::String label = godot::Dictionary(legend[r])["label"];
+                if (!label.ends_with(" (min)") && !label.ends_with(" (max)")) {
+                    continue;
+                }
+                ++ends;
+                ends_ok = ends_ok && (label.contains(" m deep in a lake, ") ||
+                                      label.begins_with("0 m (no standing water)"));
+            }
+            check.expect(ends == 2 && ends_ok,
+                         godot::String("layer water_depth: legend's min and max rows give lake and sea depths or "
+                                       "the zero text ({0} rows found)")
+                             .format(godot::Array::make(ends)));
+        }
         if (info["palette"] == godot::Variant("biome")) {
             // Both sides magenta would also compare equal: the colour of a
             // biome code missing from the table (P1-00 10.2).
@@ -6454,6 +6473,8 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
             check.expect(worldgen::inspect::format_layer_value("elevation", 1234) == "49.36 m" &&
                              worldgen::inspect::format_layer_value("water_depth", 25, 2) == "1.00 m deep" &&
                              worldgen::inspect::format_layer_value("water_depth", 25, 3) == "2.5 m deep" &&
+                             worldgen::inspect::format_layer_value("water_depth", 25) ==
+                                 "1.00 m deep in a lake, 2.5 m at sea" &&
                              worldgen::inspect::format_layer_value("temperature", -15) == "-1.5 \u00B0C" &&
                              worldgen::inspect::format_layer_value("water", 2) == "lake" &&
                              worldgen::inspect::format_layer_value("flow_dir", 8) == "none (ocean)" &&
