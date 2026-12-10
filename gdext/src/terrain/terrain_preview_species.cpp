@@ -243,6 +243,7 @@ void TerrainPreview::build_impostor_classes(const std::vector<std::array<godot::
                                                                    0.15f * srgb_encode(static_cast<float>(mean[1])),
                                                                    0.15f * srgb_encode(static_cast<float>(mean[2]))));
         mat->set_shader_parameter("up_bend", 0.45f);
+        mat->set_shader_parameter("crown_shade", IMPOSTOR_CLASS_SHADE[static_cast<std::size_t>(c)]);  // V3D-13 r17
         const float R = std::max(maxd[0], maxd[3]);
         const godot::AABB box(godot::Vector3(-R, 0.0f, -R), godot::Vector3(2.0f * R, std::max(maxd[1], maxd[2]) + 1.0f, 2.0f * R));
         auto make = [&](float in_m, float out_m, bool in_imp, bool out_imp) {

@@ -102,10 +102,6 @@ constexpr double C6_CELL_LUMA_SHARE = 0.9;
 constexpr std::array<double, 3> FERN_GREEN_LIN = {0.0976, 0.1559, 0.0296};
 constexpr std::array<double, 4> SCAN_COVER_LIFT = {1.1, 1.1, 1.0, 1.05};
 constexpr double C6_CELL_GAIN_MAX = 3.0;
-// Far dead trees: weathered grey wood instead of the dark trunk colour, so a
-// blighted wood reads grey from the air (Paul, tune 2).
-constexpr std::uint32_t MAP_DEAD_FAR = 0x8C877F;
-constexpr double TINT_K_DEAD_FAR = 0.6;
 // As tuned (V3D-08 tuning round): leaves and impostors take the map
 // colour's hue at 0.6, so spruce (an olive-grey atlas) reads dark green and
 // a forest seen from kilometres away is green, not olive-black; bark keeps
@@ -917,17 +913,28 @@ bool TerrainPreview::build_real_models() {
             const std::uint64_t ta = now_usec();
             const std::array<double, 3> mean = m.leaf_mean;
             // A standing dead tree's impostor is bark only: it takes the near
-            // model's bark tint (its materials' asset's bark colour), not
-            // the leaves' (the derived dead trees share a leafy pack) nor
-            // the crown colour pulled to the map's dark trunk colour, which
-            // drew far dead trees near black (V3D-09 tuning round).
-            impostor_tint = kind == terrain::DEAD_KIND ? terrain::model_tint(manifest->assets[owner].bark_rgb, MAP_DEAD_FAR, TINT_K_DEAD_FAR)
+            // model's bark tint (its materials' asset's bark colour, the
+            // same model_tint the bark material gets), not the leaves' (the
+            // derived dead trees share a leafy pack). V3D-09 tune 2 gave it
+            // a light weathered grey of its own (0x8C877F at k 0.6), which
+            // made the far dead wood up to 3.8 times as bright as the near
+            // model (V3D-13 r17, the 2048 headset run: white cut-outs behind
+            // dark grey trees); the bake's colour is the bark texture's
+            // (within 5 %), so the bark tint alone matches them.
+            impostor_tint = kind == terrain::DEAD_KIND ? terrain::model_tint(manifest->assets[owner].bark_rgb, bark_map, TINT_K)
                                                        : terrain::model_tint(mean, m.leafy ? leaf_map : bark_map, m.leafy ? TINT_K_FOLIAGE : TINT_K);
             // The trunk in the impostor takes the near model's bark tint.
             impostor_bark = kind == terrain::DEAD_KIND ? impostor_tint : terrain::model_tint(manifest->assets[owner].bark_rgb, bark_map, TINT_K);
+            // The manifest's tint (a.tint) is not taken here: it reaches the
+            // card through the instance colour, as it reaches the model
+            // (V3D-13 r17: it was applied twice to the far dead trees). The
+            // bark material's albedo colour is sRGB-encoded and so clamped at
+            // 1; the card's bark tint is clamped the same way.
             for (std::size_t k = 0; k < 3; ++k) {
-                impostor_tint[k] *= static_cast<float>(a.tint[k]);
-                impostor_bark[k] *= static_cast<float>(a.tint[k]);
+                impostor_bark[k] = std::min(impostor_bark[k], 1.0f);
+                if (kind == terrain::DEAD_KIND) {
+                    impostor_tint[k] = impostor_bark[k];
+                }
             }
             godot::Ref<godot::Image> ic = decode_image(B(terrain::ModelRole::impostor_colour), file_of(a, terrain::ModelRole::impostor_colour));
             godot::Ref<godot::Image> io = decode_image(B(terrain::ModelRole::impostor_opacity), file_of(a, terrain::ModelRole::impostor_opacity));

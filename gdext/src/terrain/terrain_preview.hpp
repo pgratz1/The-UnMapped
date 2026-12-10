@@ -241,6 +241,18 @@ struct TerrainScene {
 // V3D-09: the far classes of 8.1 and, as built, a fifth for the near tier's
 // shrub impostors.
 inline constexpr int IMPOSTOR_CLASSES = 5;
+// V3D-13 r17 (the 2048 headset run): each class card's brightness against
+// its models under the same light (the class shader's crown_shade). A card
+// is lit whole, its normals bent up (up_bend), while a model's crown and
+// branches face every way and shade each other; measured on the switching
+// trees of one view rendered with every tree as a model and as a card
+// (stereo proxy light, quality vr, seed 42 at 2048 and 1024), the cards
+// drew 1.34 (conifers) and 1.43 (dead trees, after their tint fix) times
+// as bright at the old 0.94, broadleaf 0.99 (kept); after a first step
+// (0.70, 0.66) 1.02 and 1.11, so dead trees take 0.60. Snags follow the dead
+// trees (bark only, not measured apart). Classes: broadleaf, conifer, dead
+// tree, snag, shrub (CLASS_SLOT in terrain_preview_species.cpp).
+inline constexpr std::array<float, IMPOSTOR_CLASSES> IMPOSTOR_CLASS_SHADE = {0.94f, 0.70f, 0.60f, 0.60f, 0.94f};
 inline constexpr int IMPOSTOR_ATLAS_COLS = 8;
 inline constexpr int IMPOSTOR_ATLAS_ROWS = 4;
 inline constexpr int IMPOSTOR_CELL_PX = 512;
@@ -634,7 +646,7 @@ public:
         std::uint64_t inland_nodes = 0, ribbon_nodes = 0, vertices = 0, triangles = 0, ribbon_vertices = 0;
         std::uint64_t sea_triangles = 0, spring_stones = 0, spring_nodes = 0, atlas_tiles = 0;
         // r6.4: the stones along water (placed, before the cap, their nodes) and per kind.
-        std::uint64_t stones = 0, stones_wanted = 0, stone_nodes = 0;
+        std::uint64_t stones = 0, stones_wanted = 0, stone_nodes = 0, stone_cap = 0;
         std::array<std::uint64_t, 5> stone_kinds{};  // r9: bank, stream, pool, spring, scatter
         std::uint64_t stones_tinted = 0;  // r9: stones given the ground's colour
         double stone_tint_mean = 0.0;

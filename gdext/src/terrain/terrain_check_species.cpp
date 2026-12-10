@@ -322,6 +322,41 @@ void run_v9_checks(TerrainPreview& preview, TerrainChecker& c) {
                 "T86 (" + num(static_cast<std::uint64_t>(bad)) + " differ) " + num(models.variants.size()) + " (slot, variant) mesh sets of " + num(slot_assets) +
                     " slot assets; triangles per LOD equal the manifest; at most " + num(most) + " materials at LOD 0 per pack");
     }
+    // T170 (V3D-13 r17, the 2048 headset run: far dead trees drew as white
+    // cut-outs behind dark grey models): a standing dead tree's card takes
+    // its model's bark colour, the bark material's albedo colour (sRGB,
+    // clamped at 1) in linear, with nothing of its own (the manifest tint
+    // reaches both through the instance colour); its trunk tint is the same.
+    {
+        int dead = 0;
+        int bad = 0;
+        std::string worst;
+        for (const VariantModel& vm : models.variants) {
+            if (terrain::SPECIES[static_cast<std::size_t>(vm.slot)].kind != terrain::DEAD_KIND || vm.cls < 0 || vm.lods.empty()) {
+                continue;
+            }
+            ++dead;
+            bool found = false;
+            float err = 0.0f;
+            for (int32_t si = 0; si < vm.lods[0]->get_surface_count(); ++si) {
+                const godot::Ref<godot::ShaderMaterial> m = vm.lods[0]->surface_get_material(si);
+                if (m.is_null() || !static_cast<bool>(m->get_shader_parameter("use_albedo"))) {
+                    continue;
+                }
+                const godot::Color lin = static_cast<godot::Color>(m->get_shader_parameter("albedo_colour")).srgb_to_linear();
+                found = true;
+                for (std::size_t k = 0; k < 3; ++k) {
+                    err = std::max({err, std::fabs(lin[static_cast<int32_t>(k)] - vm.impostor_tint[k]), std::fabs(vm.impostor_bark[k] - vm.impostor_tint[k])});
+                }
+            }
+            if (!found || err > 0.01f) {
+                ++bad;
+                worst = models.manifest.assets[vm.asset].name;
+            }
+        }
+        c.check(dead > 0 && bad == 0, "T170 far dead trees: the card's tint is the near model's bark colour, " + num(static_cast<std::uint64_t>(dead)) +
+                                          " dead variants (" + num(static_cast<std::uint64_t>(bad)) + " differ" + gs(worst.empty() ? std::string() : ", " + worst) + ")");
+    }
     // T87 (spec T78): four far ids; per id the count and the atlas cells of
     // Terrain3D's instances equal the check's own picks.
     {
