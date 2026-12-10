@@ -10,6 +10,7 @@
 
 #include <array>
 #include <cstdint>
+#include <limits>
 #include <span>
 #include <vector>
 
@@ -308,5 +309,32 @@ inline constexpr float ROOT_SAMPLE_STEP_M = 0.03f;
                                                                      std::span<const std::int32_t> indices,
                                                                      float height = ROOT_SAMPLE_HEIGHT_M,
                                                                      float step = ROOT_SAMPLE_STEP_M);
+
+// V3D-13 13x (Paul's headset run of 2026-12-10: a broadleaf's low branch
+// passing into the slope and out again): a tree model's low-branch profile,
+// read from LOD 0's bark (model space, Y up, the instance's scale not yet
+// applied). Every vertex, and points at most BRANCH_STEP_M apart along the
+// edges of each triangle that reaches below BRANCH_MAX_H_M, that lies at
+// least BRANCH_MIN_R_M (and 2.5 trunk radii) from the vertical axis through
+// the model's origin and from BRANCH_MIN_H_M above the ground line (the
+// lowest point plus lift; roots stay out) to BRANCH_MAX_H_M is binned by
+// direction (BRANCH_DIRS about the axis) and by ring (BRANCH_RING_M wide);
+// each bin keeps its lowest point. `low` is the least height of the points
+// above the lowest point of the model, `reach` their largest distance from
+// the axis; no points (a narrow trunk, a stump): low +inf, reach 0.
+inline constexpr int BRANCH_DIRS = 16;
+inline constexpr float BRANCH_RING_M = 0.5f;
+inline constexpr float BRANCH_STEP_M = 0.25f;
+inline constexpr float BRANCH_MIN_R_M = 0.6f;
+inline constexpr float BRANCH_MIN_H_M = 0.4f;
+inline constexpr float BRANCH_MAX_H_M = 8.0f;
+struct BranchProfile {
+    std::vector<std::array<float, 3>> points;
+    float low = std::numeric_limits<float>::infinity();
+    float reach = 0.0f;
+    float base = 0.0f;  // the lowest point of the model (model Y)
+};
+[[nodiscard]] BranchProfile branch_profile(std::span<const std::array<float, 3>> vertices, std::span<const std::int32_t> indices,
+                                           float trunk_r, float lift);
 
 }  // namespace unmapped::terrain

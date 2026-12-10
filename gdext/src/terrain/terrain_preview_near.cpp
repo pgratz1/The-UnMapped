@@ -86,15 +86,17 @@ void compute_slot_v9(NearSlot& s, int i, int j) {
             }
             continue;
         }
+        terrain::instance_floats(c.instance, p.slot, s.tint_mode, 1.0f, f);
+        int outcome = 0;
+        vm = s.models->clear_branches(*s.inputs, *s.caps, c.instance, p.slot, p.variant, f, outcome);  // V3D-13 13x
+        if (vm == nullptr) {
+            continue;
+        }
         const int index = static_cast<int>(vm - s.models->variants.data());
         int& k = slot_of[static_cast<std::size_t>(index)];
         if (k < 0) {
             k = static_cast<int>(s.v9_sets.size());
             s.v9_sets.emplace_back(index, std::vector<float>());
-        }
-        terrain::instance_floats(c.instance, p.slot, s.tint_mode, 1.0f, f);
-        if (s.inputs->ground != nullptr) {
-            f[7] = terrain::settle_foot(*s.inputs->ground, f, vm->foot[0], vm->foot[1], vm->foot_radius, c.instance.drawn, vm->ring, vm->lift);
         }
         for (std::size_t ch = 0; ch < 3; ++ch) {
             f[12 + ch] *= vm->tint[ch];

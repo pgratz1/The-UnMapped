@@ -469,6 +469,7 @@ bool TerrainPreview::build_real_models() {
     }
     models_ = RealModelSet{};
     models_.tried = true;
+    models_.branch_check = branch_check_opt_;  // V3D-13 13x: --branch-check
     ++model_builds_;
     const std::uint64_t t_start = now_usec();
     const godot::String root = model_root_.is_empty() ? godot::String(terrain::MODEL_ROOT) : model_root_;
@@ -1161,6 +1162,9 @@ bool TerrainPreview::build_real_models() {
                                                                      : terrain::model_ground_line(pts, bark0_v);
                 vm.lift = gl.lift;
                 vm.ring = gl.ring;
+                if (sp.kind != terrain::STUMP_KIND) {
+                    vm.branches = terrain::branch_profile(bark0_v, bark0_i, gl.trunk_r, gl.lift);  // V3D-13 13x
+                }
                 vm.root_base_r = gl.base_r;
                 vm.trunk_r = gl.trunk_r;
             }

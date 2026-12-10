@@ -728,6 +728,14 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             }
         } else if (arg == "--no-boulders") {
             no_boulders_ = true;
+        } else if (arg == "--branch-check") {
+            // V3D-13 13x: on (default) or off (trees drawn as picked, the look before).
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (text == "on" || text == "off") {
+                branch_check_opt_ = text == "on";
+            } else {
+                refuse("--branch-check takes on or off");
+            }
         } else if (arg == "--detail-threads") {
             const godot::String text = has_one ? args[++i] : godot::String();
             const std::optional<int> v = terrain::parse_detail_threads(to_utf8(text));
@@ -1797,7 +1805,12 @@ void TerrainPreview::add_vegetation() {
     }
     const std::uint64_t t0 = now_usec();
     if (scene_.v9) {
+        branch_counts_ = {};
         add_vegetation_v9(instancer);  // V3D-09 8.1
+        godot::UtilityFunctions::print(godot::String("branch check: ") + (models_.branch_check ? "on" : "off") + ", " +
+                                       godot::String::num_int64(static_cast<int64_t>(branch_counts_.trees)) + " trees, " +
+                                       godot::String::num_int64(static_cast<int64_t>(branch_counts_.changed)) + " drawn with another model, " +
+                                       godot::String::num_int64(static_cast<int64_t>(branch_counts_.dropped)) + " dropped (low branches under the ground)");
         instancer->call("update_mmis", -1, godot::Vector2i(0, 0), true);
         timings_.transfer = now_usec() - t0;
         return;

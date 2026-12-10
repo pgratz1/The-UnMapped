@@ -322,6 +322,9 @@ struct VariantModel {
     // Headset feedback 3 (N, O): a rock's sample points (rock_samples of
     // LOD 0) for the boulder footprints.
     std::vector<std::array<float, 3>> rock_samples;
+    // V3D-13 13x: the low branches of a tree, snag or dead tree (branch_profile
+    // of LOD 0's bark; empty for shrubs, stumps and rocks).
+    terrain::BranchProfile branches;
 };
 struct ImpostorClass {
     int cells = 0;
@@ -529,6 +532,20 @@ struct RealModelSet {
     std::array<ImpostorClass, IMPOSTOR_CLASSES> classes;
     int packs = 0;
     std::string v9_problem;  // why the V3D-09 set cannot be drawn (empty: it can)
+    // V3D-13 13x (Paul, 2026-12-10: a branch through the slope): the model an
+    // instance of (slot, variant) is drawn with, f its 16 floats from
+    // instance_floats; sets f[7] (settle_foot) and returns the model. When
+    // its low branches would pass into the ground (branch_burial above
+    // BRANCH_TOUCH_M), the slot's other variants that the instance's 64 m
+    // tile already draws (caps.holds: the tile cap of V3D-09 8.2 D3 stays
+    // met) are tried in turn from the next one up, and the first that clears
+    // is drawn; none: nullptr (the
+    // tree is not drawn; a conifer in its place was tried and cleared almost
+    // none: their lowest whorls are as low). outcome: 0 as drawn, 1 another variant, 2 dropped.
+    // With branch_check off, or without a ground, the pick as it is.
+    bool branch_check = true;
+    [[nodiscard]] const VariantModel* clear_branches(const terrain::VegetationInputs& veg, const terrain::TileCapTable& caps, const terrain::Instance& in,
+                                                     int slot, int variant, float* f, int& outcome) const noexcept;
     [[nodiscard]] const VariantModel* variant(int slot, int v) const noexcept {
         if (slot < 0 || slot >= terrain::SPECIES_SLOTS || v < 0 || v >= terrain::MAX_VARIANTS) {
             return nullptr;
@@ -723,6 +740,9 @@ public:
     // V3D-13 4.10: the mountain frame when the tree line is on, else null.
     [[nodiscard]] const terrain::AlpineFrame* alpine_frame() const noexcept { return alpine_.on() ? &alpine_ : nullptr; }
     [[nodiscard]] bool no_boulders_option() const noexcept { return no_boulders_; }
+    [[nodiscard]] std::array<std::uint64_t, 3> branch_counts() const noexcept {
+        return {branch_counts_.trees, branch_counts_.changed, branch_counts_.dropped};
+    }
     [[nodiscard]] int detail_threads_option() const noexcept { return detail_threads_; }
     [[nodiscard]] bool boulders_on() const noexcept { return boulders_on_; }
     [[nodiscard]] godot::Node3D* boulders_root() const noexcept { return boulders_root_; }
@@ -1534,6 +1554,15 @@ private:
     int ground_detail_ = terrain::DETAIL_DEFAULT_SPACING;  // 0: off
     int detail_off_saved_ = terrain::DETAIL_DEFAULT_SPACING;  // key J's spacing to return to
     bool no_boulders_ = false;
+    // V3D-13 13x: the whole map's trees through RealModelSet::clear_branches
+    // (the far pass; the near cells draw the same).
+    struct BranchCounts {
+        std::uint64_t trees = 0;
+        std::uint64_t changed = 0;
+        std::uint64_t dropped = 0;
+    };
+    BranchCounts branch_counts_;
+    bool branch_check_opt_ = true;  // --branch-check
     int detail_threads_ = terrain::DETAIL_DEFAULT_THREADS;
     bool boulders_on_ = false;
     terrain::BoulderInputs boulder_inputs_;

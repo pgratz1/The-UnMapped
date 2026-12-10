@@ -314,6 +314,42 @@ void TerrainPreview::species_open() {
     scene_.caps_usec = now_usec() - t0;
 }
 
+const VariantModel* RealModelSet::clear_branches(const terrain::VegetationInputs& veg, const terrain::TileCapTable& caps, const terrain::Instance& in,
+                                                 int slot, int variant, float* f, int& outcome) const noexcept {
+    const terrain::GroundField* ground = veg.ground;
+    outcome = 0;
+    const VariantModel* vm = this->variant(slot, variant);
+    if (vm == nullptr) {
+        return nullptr;
+    }
+    if (ground == nullptr) {
+        return vm;
+    }
+    auto settle = [&](const VariantModel* m) {
+        f[7] = terrain::settle_foot(*ground, f, m->foot[0], m->foot[1], m->foot_radius, in.drawn, m->ring, m->lift);
+        return f[7];
+    };
+    const float y0 = settle(vm);
+    if (!branch_check || vm->branches.points.empty() || terrain::branch_burial(*ground, f, y0, vm->branches) <= terrain::BRANCH_TOUCH_M) {
+        return vm;
+    }
+    const std::array<int, 2> tile = terrain::instance_tile(*veg.layout, in);
+    for (int k = 1; k < terrain::MAX_VARIANTS; ++k) {
+        const int v = (variant + k) % terrain::MAX_VARIANTS;
+        const VariantModel* alt = this->variant(slot, v);
+        if (alt == nullptr || alt == vm || !caps.holds(tile[0], tile[1], slot, v)) {
+            continue;
+        }
+        const float y = settle(alt);
+        if (alt->branches.points.empty() || terrain::branch_burial(*ground, f, y, alt->branches) <= terrain::BRANCH_TOUCH_M) {
+            outcome = 1;
+            return alt;
+        }
+    }
+    outcome = 2;
+    return nullptr;
+}
+
 terrain::SpeciesPick TerrainPreview::v9_pick(const terrain::Candidate& c) const {
     return terrain::species_pick_capped(species_world_, scene_.caps, c);
 }
@@ -344,10 +380,16 @@ void TerrainPreview::add_vegetation_v9(godot::Object* instancer) {
                 continue;
             }
             Item it;
-            terrain::instance_floats(in, p.slot, 0, static_cast<float>(vm->cell) / 31.0f, it.f.data());
-            if (veg_inputs_.ground != nullptr) {
-                it.f[7] = terrain::settle_foot(*veg_inputs_.ground, it.f.data(), vm->foot[0], vm->foot[1], vm->foot_radius, in.drawn, vm->ring, vm->lift);
+            terrain::instance_floats(in, p.slot, 0, 0.0f, it.f.data());
+            int outcome = 0;
+            vm = models_.clear_branches(veg_inputs_, scene_.caps, in, p.slot, p.variant, it.f.data(), outcome);  // V3D-13 13x
+            ++branch_counts_.trees;
+            branch_counts_.changed += outcome == 1 ? 1u : 0u;
+            branch_counts_.dropped += outcome == 2 ? 1u : 0u;
+            if (vm == nullptr || vm->cls < 0 || vm->cls >= terrain::FAR_CLASSES || vm->cell < 0) {
+                continue;
             }
+            it.f[15] = static_cast<float>(vm->cell) / 31.0f;
             for (std::size_t k = 0; k < 3; ++k) {
                 it.f[12 + k] *= vm->tint[k];
             }
