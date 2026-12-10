@@ -1,5 +1,7 @@
 #include "terrain/frame_trace.hpp"
 
+#include "terrain/terrain_data.hpp"
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -619,6 +621,10 @@ std::string band_line(const char* what, const std::array<double, 5>& edges, cons
 
 }  // namespace
 
+std::string trace_relief_label(double k) {
+    return relief_option_label(Relief{static_cast<float>(k)});
+}
+
 std::string trace_summary_text(const TraceFile& file) {
     const std::span<const TraceRecord> recs(file.records);
     std::uint64_t counted = 0;
@@ -634,7 +640,7 @@ std::string trace_summary_text(const TraceFile& file) {
     const double seconds = recs.empty() ? 0.0 : recs.back().t_s();
     std::string s = std::string(TRACE_PREFIX) + "records " + std::to_string(recs.size()) + ", counted " + std::to_string(counted) + ", " +
                     fmt("%.1f", seconds) + " s; interval over 16.7 " + std::to_string(late) + ", own over 11.1 " + std::to_string(own) + "; map " +
-                    std::to_string(file.header.map) + ", relief " + fmt("%.2f", file.header.relief) + ", quality " + file.header.quality + ", view " +
+                    std::to_string(file.header.map) + ", relief " + trace_relief_label(file.header.relief) + ", quality " + file.header.quality + ", view " +
                     file.header.view + (file.trailing_bytes > 0 ? "; a cut record at the end" : "") + "\n";
     int rank = 0;
     for (const TraceIncident& inc : trace_incidents(recs, TraceMetric::interval)) {

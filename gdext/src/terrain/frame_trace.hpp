@@ -81,6 +81,10 @@ struct TraceHeader {
     int refresh = 0;
     std::string options;  // the viewer's arguments, space separated
 };
+// The header's relief k as the user's --relief value ("1" at k 0.4, the
+// true surface; "0.4" for a trace recorded at k 0.16), as every line
+// printed for people shows it (V3D-13 r17).
+[[nodiscard]] std::string trace_relief_label(double k);
 // "UNMAPPED-TRACE 1\n", one "<key> <value>" line per field, "record 80\n",
 // "end\n"; newlines in values become spaces.
 [[nodiscard]] std::string trace_header_text(const TraceHeader& h);

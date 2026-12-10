@@ -218,8 +218,9 @@ void TerrainPreview::replay_start() {
                                        scene_.layout->n);
     }
     if (std::abs(replay_file_.header.relief - static_cast<double>(relief_.k)) > 1.0e-3) {
-        godot::UtilityFunctions::print("TerrainPreview: replay: the trace was recorded at relief k ", replay_file_.header.relief,
-                                       " (0.4 is --relief 1); this run has ", relief_.k, " (heights differ)");
+        godot::UtilityFunctions::print(to_godot("TerrainPreview: replay: the trace was recorded at --relief " +
+                                                terrain::trace_relief_label(replay_file_.header.relief) + ", this run has --relief " +
+                                                terrain::relief_option_label(relief_) + " (heights differ)"));
     }
     const auto& all = replay_file_.records;
     double t0 = all.empty() ? 0.0 : all.front().t_s();

@@ -231,6 +231,18 @@ TEST_CASE("trace: head motion and the late frames by turn-rate and speed band") 
     CHECK(text.find("return --at 0 0 --heading ") != std::string::npos);
 }
 
+TEST_CASE("U262 trace: the summary names the user's --relief, not the drawn scale k (V3D-13 r17)") {
+    TraceHeader h;
+    h.map = 2048;
+    h.relief = 0.4;  // k at --relief 1, as every trace since P1-07 records it
+    const std::string one = trace_summary_text(TraceFile{h, {}, 0, {}});
+    CHECK(one.find("map 2048, relief 1, quality") != std::string::npos);
+    CHECK(one.find("relief 0.4") == std::string::npos);
+    h.relief = 0.6;
+    CHECK(trace_summary_text(TraceFile{h, {}, 0, {}}).find(", relief 1.5, ") != std::string::npos);
+    CHECK(trace_relief_label(0.16) == "0.4");
+}
+
 TEST_CASE("trace: the pose at a time interpolates, the heading the short way") {
     std::vector<TraceRecord> v = {rec(0, 0.0, 0, 350.0f, 0.0f), rec(1, 1.0, 0, 10.0f, 10.0f), rec(2, 2.0, 0, 20.0f, 20.0f)};
     std::size_t hint = 0;
