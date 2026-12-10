@@ -709,6 +709,16 @@ target_sources(worldgen-tests PRIVATE
 target_sources(worldgen-tests PRIVATE
     history/p6_01_followups_test.cpp
     history/p6_01_followups_property_test.cpp
+    # P6-02 roads, passes and the sea (docs/specs/p6-02-roads-passes-sea.md r2): the test writer's files. Names and the
+    # switch are in history/p6_02_api.hpp (UNMAPPED_P602_API and generator 0.44.0); before integration only the golden
+    # and port cases run, the rest return with a MESSAGE.
+    history/history_roads_p602_test.cpp
+    history/history_roads_p602_unit_test.cpp
+    history/history_roads_p602_golden_test.cpp
+    history/history_roads_p602_property_a_test.cpp
+    history/history_roads_p602_property_b_test.cpp
+    history/history_roads_p602_property_c_test.cpp
+    history/history_roads_p602_property_d_test.cpp
 )
 # Conflict balance (spec P3-09, generator 0.18.0; P3-06 r9 20, P3-05 r8 21,
 # P3-01 r9 3.2, P3-07 r8 21): the 0.18.0 data and kinds 32 and 33, the [stats]
@@ -945,6 +955,13 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD close-property-b 80 "*history_close_fa05_property_b_test.cpp"
     SHARD followups-p601 60 "*p6_01_followups_test.cpp"
     SHARD followups-p601-property 80 "*p6_01_followups_property_test.cpp"
+    SHARD roads 60 "*history_roads_p602_test.cpp"
+    SHARD roads-unit 40 "*history_roads_p602_unit_test.cpp"
+    SHARD roads-golden 40 "*history_roads_p602_golden_test.cpp"
+    SHARD roads-property-a 80 "*history_roads_p602_property_a_test.cpp"
+    SHARD roads-property-b 80 "*history_roads_p602_property_b_test.cpp"
+    SHARD roads-property-c 80 "*history_roads_p602_property_c_test.cpp"
+    SHARD roads-property-d 80 "*history_roads_p602_property_d_test.cpp"
     REST other 13
     # The *-slow suites (label slow; ctest --preset <p>-slow). Costs: seconds
     # per file group under linux-gcc-release, measured 2026-11-21 at 0.18.0
@@ -983,5 +1000,7 @@ unmapped_add_doctest_shards(worldgen-tests
     SLOW slow-orders-fa04a 600 "orders-fa04a-slow" "*history_orders_fa04a_*"
     SLOW slow-close 600 "close-fa05-slow" "*history_close_fa05_*"
     SLOW slow-followups-p601 600 "followups-p601-slow" "*p6_01_followups_*"
+    SLOW slow-roads 600 "roads-slow" "*history_roads_p602_property_c_test.cpp"
+    SLOW slow-roads-b 600 "roads-b-slow" "*history_roads_p602_property_d_test.cpp"
     SLOW_REST slow-other 10 "*-slow"
 )

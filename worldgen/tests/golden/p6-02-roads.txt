@@ -1,0 +1,145 @@
+# P6-02 20: golden values of roads, passes and the sea (generator 0.44.0, schema 21, report v23), written by
+# worldgen/tests/reference/p6_02_roads_reference.py golden (the test writer's reference, never from C++ output).
+# Lines: constant <name> <value>; streams <159 to 161>; kind <id> <key> <region> <settlement> roles <role:type:min-max,...>
+# values <key:lo-hi,...>; appended <kind> <seq> <key> <lo>-<hi>; salience <id> <s>; summary <id> <0|1>;
+# template <id> <sha256 of the template> (142 to 148 from 11.2; 7, 8, 9, 22, 71, 85: the 0.43.0 game/data rows with
+# 11.2's opener and clauses); field <name> <lo> <hi> <start>; race_field <name> <lo> <hi> <six values, race order
+# dwarf human elf orc goblin faerie>; stats <keys>; fixture <name> <sha256 of its file>;
+# vector <name> <count> <sha256 of the lines, each followed by LF> (`vectors NAME` prints them; seed 42 for the draws);
+# case <name> PENDING: the world cases of 20, which need the whole-world replay (reading T-1).
+constant version 0.44.0
+constant schema 21
+constant header # worldgen history v23
+constant stream_count 161
+constant kind_count 148
+constant site_harbour 10
+constant glyph_harbour 27
+constant group_roads 12
+constant all_groups 8191
+constant next_site_kind 11
+constant next_glyph 28
+constant next_group 13
+constant SUMMARY_ROADS_PINNED 6
+constant SUMMARY_ROADS_MAX 8
+constant SUMMARY_LINES_MAX 800
+constant ROAD_EVENTS_MAX 250
+constant EMPTY_WORLD_PAGES 55
+constant gate_floor_permille 200
+streams hist.roads.build hist.roads.harbour hist.roads.voyage
+kind 142 road_built 1 1 roles builder:3:1-1,partner:3:0-1,from:4:1-1,to:4:1-1,region:5:2-16 values motive:1-4,borders:1-15,bridges:0-15,passes:0-15,cuts:0-15,works:0-3,telling:0-2
+kind 143 pass_improved 1 0 roles builder:3:1-1,region:5:2-2 values pass:1-2147483648,capped:0-1,telling:0-2
+kind 144 harbour_built 1 1 roles civilization:3:1-1,settlement:4:1-1,site:9:1-1 values motive:1-3,telling:0-2
+kind 145 voyage 1 0 roles civilization:3:1-1,site:9:1-1,settlement:4:1-1,met:3:0-4 values landmass:1-2147483648,distance:1-4096,peopled:0-1,telling:0-2
+kind 146 landfall 1 1 roles civilization:3:1-1,settlement:4:1-1,site:9:1-1 values landmass:1-2147483648,peopled:0-1,telling:0-2
+kind 147 sea_route_opened 1 1 roles builder:3:1-1,partner:3:1-1,from:4:1-1,to:4:1-1,site:9:2-2 values distance:1-4096,telling:0-2
+kind 148 road_abandoned 1 1 roles builder:3:1-1,partner:3:0-1,from:4:1-1,to:4:1-1 values reason:0-3,way:1-2,years:0-2147483648,telling:0-2
+appended 22 4 landing 0-1
+appended 71 5 landing 0-1
+appended 85 5 landing 0-1
+appended 22 5 gate 0-6
+appended 71 6 gate 0-6
+appended 85 6 gate 0-6
+salience 142 30
+summary 142 1
+salience 143 35
+summary 143 1
+salience 144 30
+summary 144 1
+salience 145 40
+summary 145 1
+salience 146 55
+summary 146 1
+salience 147 30
+summary 147 1
+salience 148 15
+summary 148 0
+template 7 24803c62266569f8ca9120de2fb7a99dd741625b783318132944d69bade59f24
+template 8 a5f8bdbc0ceab18393ebd1d33d786a8263e5fb66d6383be4db2f9b2c422907b4
+template 9 8ec2e5ff156adef9372f7f7677ec8d61c194ff048dc4888fb5801be7cce9c807
+template 22 59cad7f351d0218f23be2d26d1f829e49bb658206000291804a6ba08481000d2
+template 71 c0ddd27cb2c920800b6e5eeb23e6ec7f9da299a4f80086e516d3bce8f66d8704
+template 85 abc64e78dbee258a05e97503c82c64d3cba9ab2f8fb0d0a7841f674c27eac411
+template 142 133116ad65767fd94893b6d7e0639095d306aafb9e863daec4a17e6d2c531e00
+template 143 95676ec16419096a6c229c7e4a47d8ba2127873b26386b40dea77bd94b93da29
+template 144 426adaf63803c60bdb1971971f9e928d6d57858f42f2d00c3aeda1f1fa83b99f
+template 145 5cd3fe952eea886323f51c95502677e9c2665ea14a62182790ac4cc61a63e905
+template 146 7f9ee89f10cc0d9b4dade23c92ed47b841af39a3d506dc7f306398617641b1e8
+template 147 bf7806ec9a8437aae43e6daead3f1438d5602e1ec25066bcc84befdbb0a68bf8
+template 148 20cde51a9941b52a9ca9295aba0dfaccc06829ad23414e283b9feef640d31ff5
+field enabled 0 1 1
+field road_cost 1 10 1
+field bridge_build 1 100 3
+field pass_build 1 100 4
+field cut_build 1 100 8
+field cut_max_height 0 1000000 12500
+field cuts_max 0 15 2
+field road_max_borders 1 15 6
+field road_max_cost 1 1000 24
+field road_min_disposition -2000 2000 -100
+field road_full_disposition -2000 2000 150
+field road_after_war_years 0 100000 50
+field trade_road_permille 0 1000 30
+field opening_permille 0 1000 10
+field realm_road_permille 0 1000 4
+field pass_road_permille 0 1000 10
+field realm_road_hops 1 16 3
+field realm_roads_max 0 16 2
+field roads_max 0 16 6
+field idle_years 1 100000 300
+field road_memory 0 1000 20
+field rich_permille 0 1000 150
+field rich_max_permille 0 1000 300
+field coast_min_cells 1 100000000 32
+field sail_cells 1 4096 160
+field sea_cost 1 100 3
+field harbour_permille 0 1000 8
+field harbour_alone_permille 0 10000 3000
+field harbour_trade_permille 0 10000 2000
+field harbour_kind_min 1 5 2
+field harbours_max 0 8 2
+field voyages_first 0 8 2
+field voyage_permille 0 1000 20
+field landing_defense 0 10000 600
+field gate_floor_permille 0 500 200
+field harbour_forms 1 4 {settlement} Harbour|The Quays of {settlement}|{settlement} Haven
+race_field road_permille 0 1000 1000 600 300 300 150 50
+race_field sea_permille 0 1000 50 700 500 300 150 100
+race_field gate_defense_permille 0 1000 350 0 0 0 0 0
+stats roads_built roads_open_at_end roads_abandoned passes_improved cuts bridges roads_by_race routes_working_at_end harbours_built harbours_at_end voyages landfalls sea_routes landings battles_citing_roads gate_battles gate_battles_won_by_attacker built_way_battles_other built_way_battles_other_won_by_attacker gate_sieges gate_sacks promotions_by_trade enriched_settlements_at_end landmasses_peopled_at_end road_events road_summary_pinned
+fixture roads-sea 4c0f778481bd1849a85130b9219d0b365f46f7d6fc5fee6afe8ffb3f3dc84523
+fixture roads-small d9330820961a773196ca633abec8dc2ff023093c21e999c5773afb77dc70880b
+fixture zero 5a9d3363df41738c0f7e2367a7b802e6d6dc0bca877459f51d53aafe248936eb
+vector approach 192 10c03201e479b2e0df4522ffe28dd68354f2787b2a9e4ee0d683814389fc0761
+vector borders 42 7ac78e5243d23901ceb5214907e7efa0103711cb99e98db70ccf410c5c6b2b17
+vector chance_pm 24 882f1bcd1053724f2a3ac55c51224a0fd9093ea2395781c46ef9d10a590088c6
+vector chances 422 6b68b78904944b007957b6b9ab9e961ce55a70fe930bd782faf93d03e769e6d4
+vector draws 15 5ae193695c541a9aae815302ef9a0f9541510758cd111caa1f67b6489db53ce9
+vector ending 16 3db77b9c0d6a026a765f0c384e3587644b6bf068717bfe07d874a83d3dbb047c
+vector ends 5 763a21ec17330b6cca6f6da9489beb8fb90269a7c9614759eca6f4cbccf49a30
+vector enrich 25 d97785644226a9b34e2c6d7bd73efc2e4aff40351c1f3e81d552a3f37274c58b
+vector gate_grid 5184 7885e0831c47d9b7c871a6a322be0eb0e6e72c314a02d11dc32011d93b3944db
+vector gate_table 6 81c973a4ce971f65bfc9bf043fb5112cd7e5ecbe23dba44d4ba16e947d4ed101
+vector gate_value 32 e465f9959f52d077f8b79373086ecebdcf46762db93f5598e9ec935e42878fd7
+vector harbour_motive 8 b969ac8ec69143df42519545de10b481c2b3eb8f856d6173661f4ba23bdfdfe8
+vector idle 81 da3e7794d526601b65953a4d8d009cda25b82042f247939bc7e52e5729111782
+vector lanes 113 d918958a3fae271ee175f5b8c2d3a067f5948f30ffd1806b588c415f32e6f076
+vector merge 48 2cd0a3a6bfb811ce624fe9a81d98ebd27122fc7f80096479c0f4333c19c41b7a
+vector pins 5 442bc26f3877b4a8d2ddd6e4239510e4681d44469090b629eabc213795940aa5
+vector reach 20 9abc5cd33f72ba705d3aa3a53407f86102e0a0222671672a4ab9bd9943443c62
+vector sack 96 807bb0794dffa1f929345982b5ba8ef00255fe456f314b9bebb68470cae8e6d0
+vector search 288 6f13f0b89cca2cfd5db1546156b881924342f7aa62b217e47ab05f9950f6d32b
+vector siege 300 b78321d2d6a8f2f7066cec7c7268e94ff8fc97f9595b8a1b25bddc3a27f9b82e
+vector structure 16 3becd4f0aafada4b0dc7c885c275299591e4f1b1bf87448f085143c0f0b971dc
+vector telling 16 9f1591c22fdf12039de3922be4ef3f8f0dbfa027e1e1ce0bf0da716b945c3e80
+vector ties 6 373abab0680a4bfdfb59b21bb2edb58dcdadce8c1e639ade1c2c0f57b4ad07c4
+vector voyages 12 077474839a8881965cafb1bc082c24063ba538a4887236c42f836e1648bfeb5d
+vector warmth 39 24b7fbece788eea8d8725a5290eeec793a746897805e3e92e32dc412c38a25b1
+case roads-small-0-512 PENDING
+case roads-small-1-512 PENDING
+case roads-small-2-512 PENDING
+case roads-small-3-512 PENDING
+case roads-small-4-512 PENDING
+case roads-sea-W-512 PENDING
+case zero-0-512 PENDING
+case shipped-0-1024 PENDING
+case shipped-1-1024 PENDING
