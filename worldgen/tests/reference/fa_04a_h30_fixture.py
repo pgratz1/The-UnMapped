@@ -152,6 +152,7 @@ def era041(x):
 
 
 def build():
+    f4.unuse_042()   # P6-01 8.1: the 0.41.0 catalogue explicitly (a 0.42.0 chain may be on after an import)
     f4.use_041()
     d, _k = h28_build()
     keyof = h29.catalogue_039(d)   # f4.KINDS / TEMPLATES are 0.41.0's after use_041
@@ -203,11 +204,17 @@ def expected(d, keyof):
     w = f4.Rows(res)
     bad = f4.reader_problems(w) + f4.violations_041(w, dict(f4.shipped()))
     out = []
+    # P6-01 8.1: the expected file holds the reference's v22 report (FA-05 integration, L-M1): the v22 header and
+    # FA-05 6 item 7's master on the realm `orders:` lines; every other line is the 0.41.0 reference's.
     for level in ("full", "summary"):
-        out.append("%s %s" % (level, f4.HEADER))
+        out.append("%s %s" % (level, "# worldgen history v22"))
         out += ["%s %s" % (level, ln) for ln in f4.orders_block(w, level)]
         for c in sorted(w.civ):
-            ln = f4.realm_orders_line(w, c)
+            f4.V042 = True   # realm_orders_line reads the flag only (6 item 7: M(o, Y) on the line)
+            try:
+                ln = f4.realm_orders_line(w, c)
+            finally:
+                f4.V042 = False
             if ln is not None:
                 out.append("%s %s" % (level, ln))
     for sid in sorted(w.seats):

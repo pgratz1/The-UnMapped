@@ -198,8 +198,8 @@ def use_version(v):
     elif v == "0.41.0":   # FA-04a 8: no marker change, report v21 (p3_report_reference serves 0.41.0)
         GENERATOR_VERSION = "0.41.0"
         prr.use_version("0.41.0")
-    elif v == "0.42.0":   # FA-05 6: no marker change, report v22 (FA-05 integration)
-        GENERATOR_VERSION = "0.42.0"
+    elif v in ("0.42.0", "0.43.0"):   # FA-05 6: no marker change, report v22 (FA-05 integration); P6-01: 0.43.0
+        GENERATOR_VERSION = "0.42.0"     # is the 0.42.0 rules stamped 0.43.0 (prr.STAMP_043, L-M1)
         prr.use_version("0.42.0")
     elif v == "0.39.0":   # FA-04 14.4: glyph 26 and order seats (kinds 136 to 141 plain), report v20 (integration
         # part 2: p3_report_reference serves 0.39.0)
@@ -212,7 +212,7 @@ def use_version(v):
         GENERATOR_VERSION = "0.30.0"
         prr.use_version("0.30.0")
     elif v not in ("0.27.0", "0.28.0"):
-        raise SystemExit("--version: 0.22.0 to 0.42.0")
+        raise SystemExit("--version: 0.22.0 to 0.43.0")
 WORLD_CASES = tl.WORLD_CASES
 
 READINGS = """
@@ -946,7 +946,8 @@ def golden_text(inputs):
         lines += case_lines(name, path, is_world)
     head = [
         "# P4-04 marker golden values (docs/specs/p4-04-markers.md 10.3), generator %s%s." % (
-            GENERATOR_VERSION, ("" if RULES == "p4-04" else ", glyphs and colours of P4-05 12.1 F3 and F5")
+            prr.stamp_version() if GENERATOR_VERSION == "0.42.0" else GENERATOR_VERSION,   # P6-01 (L-M1): 0.43.0
+            ("" if RULES == "p4-04" else ", glyphs and colours of P4-05 12.1 F3 and F5")
             + (", towers and old ruins of P5-06 11.4 and 25.1 (e)" if v027() else "")),
         "# Written by worldgen/tests/reference/p4_markers_reference.py golden; never edited by hand.",
         "# Cases ascending: the world cases of tools/ci/world-hashes.sh with history, sample-42-1024 (generate",

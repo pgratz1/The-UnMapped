@@ -1,4 +1,4 @@
-# P4-05 browser golden values (docs/specs/p4-05-browser.md 10.1), generator 0.42.0.
+# P4-05 browser golden values (docs/specs/p4-05-browser.md 10.1), generator 0.43.0.
 # Written by worldgen/tests/reference/p4_browser_reference.py golden; never edited by hand.
 # Cases ascending: the world cases of tools/ci/world-hashes.sh with history, sample-42-1024 (generate
 # --seed 42 --map-size 1024), the P3-07 fixtures, T1 (t1-edges), T2 (t2-markers) and T3 (t3-browser).
@@ -7,28 +7,28 @@
 #   t3-browser table <name> <hex>   hash --detail's table lines of the reference's copy of T3
 #   groups <sha256>   group <key> <word> for every compiled kind key in id order, then unknown_key
 geo-phrase-512 civilizations e8a81ea51722c9692f9f301e2d82abc00e7726eca3f43c435cca36329b7cee1b
-geo-phrase-512 links a1fa5cb55c7530a215ad275c87cff06b5013a60ed830343d04ef81d710f99e48
+geo-phrase-512 links e22efb7d3ea39ab43a50c950cd1bc2abe86501305011a7da8ab586b0b63bbd73
 geo-phrase-512 details 38ed1ef32483621819298c19c4e11165d2520baf5d3a6c099554d58c4df0113e
 geo-phrase-512 blocks-summary 39d8cd43ef8e331e3473653832b07cc8df9b03211007a2813b127433ef4ea0df
 geo-phrase-512 blocks-full 0ce13b315e14ffecfa3b17f80064ffb443c98e93792df966ecc5b72db148c54e
 geo-phrase-512 filters f223e0c9587d4b6f499009bd8957090a6031d0fd28a553b2ab0b4ce457c18194
 geo-phrase-512 search 9439b1ef403a12124b75d3929ca1b63aa997621d2de767b597bb2385438670ec
 geo-seed-0-512 civilizations f15ddc74f922b6bde0cf45e4faf3d614dee785e02c2e59949dcd88d40ac1284a
-geo-seed-0-512 links eea66f1fa80a7dfb06c9dc657e5e8af024ef08da26bf666c9083953fb9ae7eab
+geo-seed-0-512 links eafa04ac8a72b661bf555c5165fa6a4731800a4116c263d8768cb1dd45e8761e
 geo-seed-0-512 details 8751bf900dfe9283f9501666096180000194fa59ae51e332859cabcf5da176c4
 geo-seed-0-512 blocks-summary 457ed69f9bb666bd50b51e61dbb6a435351b24bcb8effbb101f56cf9e81ea3d1
 geo-seed-0-512 blocks-full 42ca459e0b05f66d926f8736891c8c1d85a37998e27c9f26b849b07d9ee11bf1
 geo-seed-0-512 filters ed7082bd9303ab08c334aa5360e9b312b8e55e7ed7d119ac993a0d07d477b794
 geo-seed-0-512 search 957556bbd8ff8f5ff28a1d6493512243d7e1f040fb092dc924113fc717ab38f1
 geo-seed-1-1024 civilizations c83a8b4e9e2e5b7bdfb015a8409198e9ec9894cf5fef019642b08c493928c026
-geo-seed-1-1024 links cf2028048d0df06820d36e6913fdb0bebef020b69ea8097d81b3dbdcd6743448
+geo-seed-1-1024 links 32f3d457953e736ace39272f94b8e6d0dd32f0c682e0674948b87ac8c33e6ff8
 geo-seed-1-1024 details 9b9bd5bfe27de4c43b42a1749ffbbedbe791eaaec5e20f8306fe339d0a05c949
 geo-seed-1-1024 blocks-summary 1f97d4b2ea9ee6ad44fdd18964db467a3c004b0fe8623a70673897ca5aea16b2
 geo-seed-1-1024 blocks-full a60185671f09c3a4c982ea027a0080e38a5a5f87275ac8321f7821361ade7270
 geo-seed-1-1024 filters 237bad12a85da066d5703448e328fd71cf51f49f55d33c81bc80b58bc2e903e5
 geo-seed-1-1024 search 967b82a101abf7f821c2f56d99847870613f4833b56e2fbb2924344d39201b68
 geo-seed-42-512 civilizations c7ec78e288105896aee1738ebe6172b3a9b219b6afd8b0f5407498db884f729b
-geo-seed-42-512 links dbb243e4dccf8c364d514b24ae617a53eec2c3d5184f0f88f16947aa9934f079
+geo-seed-42-512 links a547c32af4cae2d7878f2e6ea2265b079d053a31aad1b05a562d4394942eb588
 geo-seed-42-512 details eee30092124345bff490e5978ebc55325ea8a587d0f7eb9d74a196494391eb88
 geo-seed-42-512 blocks-summary a3dd7e6c5d5eaac0c68db380ced5f37f16a60cc54b31d5b39b132022cd2ec751
 geo-seed-42-512 blocks-full 3001367754f61244a5e84282fa9631e6b081257b5d0020e70241bb4b281a0098
@@ -266,17 +266,17 @@ h9-realms blocks-full 7e2e1f8384a5281cff79314f2049026f3241d23305bd3933a133cd217d
 h9-realms filters 18c74dde0475c38af6c47f9b8a4a0cc02e5ad39b0f4b334c43b6e4ff057754e8
 h9-realms search 7455aea76016d1e454d354a80d0edfa0441418e07464349bde03e314fc35b967
 hist-dense-1024 civilizations 4f83b2ea0d04dac32d8551a0238ebb2805f0fdc315514b7ec16ccd12526d11f6
-hist-dense-1024 links 7d5dfc77ee33953c2e755f8ec5cc5fdc1e7fca752648d6e863545b0e0f242ae8
+hist-dense-1024 links 09206b1cdac6d6ce7a25ea1439e18109c1516d562a8cfd2e266ad7c3cb1ebdbf
 hist-dense-1024 details 196cec3f49b7a731d274db15d0d8021856d3c129ba04a3c3aae3bc624f4427cd
 hist-dense-1024 blocks-summary 65b1991263d9fd78991915bd4ab8a3252e2513c5fe6eb573e3a582a907a8281a
 hist-dense-1024 blocks-full 67196494a1f863f37ee7aff06f4bbd652507d85301aadb8e3974556c11c55228
 hist-dense-1024 filters be81b69f9842e086ddc894439e773a01893e029ff30386a5321c23b17d1e52dc
 hist-dense-1024 search 5739179ad274c0e7170073efb4bd9895bffd80fa8989a684a56e4eae78a330d8
 hist-races-elf-orc-1024 civilizations f663b18925cb93822d82a40c261cec1942891a067150ce56571323d4f3219469
-hist-races-elf-orc-1024 links 29b0c6907dd649328c0c76083a110fc19c4f3e7da0b306c1ca2364dc16b84791
+hist-races-elf-orc-1024 links 721a5fe0488aec46ba38df83027059c0d9cbcf560c3242287fc3d1386ea48f06
 hist-races-elf-orc-1024 details 643a84e2a5aefb684254b66be831af25f1ff9ccd25ee062bddc509df2a9b48cf
 hist-races-elf-orc-1024 blocks-summary 698f546feb2c90529a6ac7f70c22e07288f223df46f7e54d30b80c3ed15d6866
-hist-races-elf-orc-1024 blocks-full 03eaf17a6171ed95252648c651aba74b17dfc823c6774c6a595eb996e46f0037
+hist-races-elf-orc-1024 blocks-full 039aa74145f8b454d09cfe317d897b7c4ab6eee3c7e84f7b34b63b0d20be7f9f
 hist-races-elf-orc-1024 filters f3005b989ccbc0aa81dabf26e612626d7267cc538079ebbc47604a174b575c98
 hist-races-elf-orc-1024 search 90edd4c0b838f049f35b03689f8402e43d61173e3db9f03238ff07487745cca7
 hist-span-2000-512 civilizations 6ebbebb3bfe004b78dc91fcc980e0e4060fa9dee994787315b542798db176633
@@ -287,7 +287,7 @@ hist-span-2000-512 blocks-full fc40ffc4b2f49c3dd032cec31773aa43b8f6200be8172ef14
 hist-span-2000-512 filters 88073a2e43ca0170d670f0f787a908fc76680f57731f1da9a70de6e8f9c39b1a
 hist-span-2000-512 search 8ea8da42695bb48b69afc77180506c3e1e5f632cc9cfce44e1535e1ee713d89d
 sample-42-1024 civilizations 63639df1f0dfe8e0182751bddb8e8257246d9bb1cd637df232171e528ac0cf03
-sample-42-1024 links 4529d35d67af972344ae6f149ca4f5b2635ab637bd2ae2007c0158d11ce5bdb5
+sample-42-1024 links 6ef16bf32a67fe7c1bc942e0b4fd25b3de99c505af5ba3ad0efd7ff1f58d576b
 sample-42-1024 details da87689c96570e63745cfe5b97b540a04d388f36422cacf01c04f3534852f773
 sample-42-1024 blocks-summary 2b6878890f1ad57c630730f32857a3d6e9fbcee24edd6b9b2dbe70de347566d2
 sample-42-1024 blocks-full 3e130c5cd2082077f453691a6a7aa50b48148e4a1541e95e7b3af796b467e80f
@@ -337,7 +337,7 @@ t3-browser table figure 1023cd53096fa66c8a605b9cd21f77cb3f8cd12f855482b27c01e85c
 t3-browser table god 63d6278e4a2561fd135f983158de2e3d04a4f5ec43a2d576ba86d69317eea09a
 t3-browser table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 t3-browser table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-t3-browser table meta a328b4aee1d4a3fdc0ad69df9020f79205a60fc1c2ac2c335f885d25b2faab61
+t3-browser table meta edc1e9d38933a235885e25def77d75f1361158733eb032ff9be8c68beab72906
 t3-browser table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 t3-browser table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 t3-browser table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8

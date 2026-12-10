@@ -55,7 +55,7 @@ namespace fa04api {
 namespace wd = worldgen::data;
 using p503api::V;
 
-inline constexpr const char* GENERATOR_SPEC = "0.42.0";
+inline constexpr const char* GENERATOR_SPEC = "0.43.0";
 inline constexpr std::int64_t SCHEMA_SPEC = 20;                              // 13.1
 inline constexpr std::int64_t STREAMS_SPEC = 158;                            // 11.1
 inline constexpr std::int64_t KINDS_SPEC = 141;                              // 12.1
@@ -261,7 +261,7 @@ inline const std::vector<IntField>& int_fields() {
     static const std::vector<IntField> v = {
         {"enabled", 0, 1, 1, 0},           {"open_permille", 0, 1000, 200, 0}, {"close_permille", 0, 1000, 800, 1000},
         {"great_war_battles", 1, 1000, 3, 1}, {"great_war_years", 1, 10000, 40, 1}, {"realm_orders_max", 1, 8, 2, 1},
-        {"world_orders_max", 1, 64, 12, 1}, {"seat_spacing", 0, 200, 30, 0}, {"master_permille", 0, 1000, 100, 0},
+        {"world_orders_max", 1, 12, 12, 1}, /* P6-01 4: 1 to 64 -> 1 to 12 */ {"seat_spacing", 0, 200, 30, 0}, {"master_permille", 0, 1000, 100, 0},
         {"chapter_permille", 0, 1000, 5, 0}, {"chapter_max", 0, 16, 3, 0}};
     return v;
 }

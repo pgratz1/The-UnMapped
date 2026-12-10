@@ -331,7 +331,7 @@ TEST_CASE("FA-05 2.2, 5: the spec's worked figures (run now)") {
     const std::string t22 = fa05api::battle_templates_042().at(22);
     CHECK(t22.find(std::string(fa05api::ORDER_CLAUSE) + "; {loser_dead?") != std::string::npos);
     const std::string t85 = fa05api::battle_templates_042().at(85);
-    CHECK(t85.find("gave no quarter| and |}" + std::string(fa05api::ORDER_CLAUSE) + ";") != std::string::npos);
+    CHECK(t85.find("gave no quarter| and |}" + std::string(fa05api::order_clause_of(85)) + ";") != std::string::npos);
     CHECK(fa05_f::tribute_part(1, 1) == "; tribute 1 time, 1 person");
     CHECK(fa05_f::tribute_part(3, 40) == "; tribute 3 times, 40 people");
 }
@@ -378,7 +378,7 @@ TEST_CASE("FA-05 2.2, 5: the report rows of the battle kinds, 132, 133, 135 and 
     for (const fa05api::BattleKind& k : fa05api::battle_kinds()) {
         CAPTURE(k.key);
         const std::string t = report_template(k.key);
-        CHECK(t.find(std::string(fa05api::ORDER_CLAUSE) + std::string(fa05api::CASUALTY_OPEN)) != std::string::npos);
+        CHECK(t.find(std::string(fa05api::order_clause_of(k.id)) + std::string(fa05api::CASUALTY_OPEN)) != std::string::npos);
         CHECK(choice_words(t, "ordered") == 2);
         if (t != fa05api::battle_templates_042().at(k.id)) {
             MESSAGE("template differs from 0.41.0's with 2.2's clause (the clause itself is checked): " << t);
@@ -537,11 +537,17 @@ TEST_CASE("FA-05 2.2, 5 (item 4): rendered battles, 137s, 132s, 133s and 135s on
             const std::string text = wh::render_event(view.value(), b);
             const std::vector<std::int64_t> os = fa05_check::battle_orders(w, b);
             CAPTURE(text);
+            const bool p601 = w.key(b) == "allied_battle" || w.key(b) == "battle_led";   // P6-01 1 (0.43.0)
             if (os.empty()) {
                 CHECK(text.find(" at its side") == std::string::npos);
+                CHECK(text.find(" fought on the winning side") == std::string::npos);
                 continue;
             }
-            CHECK(text.find(", with " + names_all(w, os) + " at its side; ") != std::string::npos);
+            if (p601) {
+                CHECK(text.find(", and " + names_all(w, os) + " fought on the winning side; ") != std::string::npos);
+            } else {
+                CHECK(text.find(", with " + names_all(w, os) + " at its side; ") != std::string::npos);
+            }
             seen.insert(w.key(b) + " with " + (os.size() == 1U ? std::string("1") : std::string("2+")));
         }
         const std::vector<std::string> clause = {"", ", beneath the walls of its seat", ", in defence of its own hall",

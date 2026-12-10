@@ -157,7 +157,7 @@ TEST_CASE("FA-04 11.3: the fixtures hold the spec's edits (run now)") {
     CHECK(s.at("great_war_years") == 1);
     CHECK(s.at("master_permille") == 500);
     CHECK(s.at("chapter_permille") == 300);
-    CHECK(s.at("world_orders_max") == 24);
+    CHECK(s.at("world_orders_max") == 12);   // P6-01 4.2: 24 -> 12 (the range is 1 to 12 at 0.43.0)
     for (const std::string& c : fa04api::charges()) CHECK(s.rec("found_permille", c) == 500);
     const fa04api::Tuning f = fa04api::fixture("orders-forced");
     for (const std::string& c : fa04api::charges()) CHECK(f.rec("found_permille", c) == 1000);

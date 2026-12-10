@@ -45,7 +45,7 @@ namespace fa03aapi {
 
 namespace wd = worldgen::data;
 
-inline constexpr const char* GENERATOR_SPEC = "0.42.0";
+inline constexpr const char* GENERATOR_SPEC = "0.43.0";
 inline constexpr std::int64_t SCHEMA_SPEC = 18;                              // no schema change
 inline constexpr std::int64_t STREAMS_SPEC = 152;                            // 2.2
 inline constexpr std::int64_t KINDS_SPEC = 135;                              // no kind added

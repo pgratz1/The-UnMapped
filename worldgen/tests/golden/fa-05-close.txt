@@ -10,7 +10,7 @@
 # when its world was not given (`golden-042 PATH --inputs DIR [--data ROOT]`; ROOT a 0.42.0 data root, `root-042`
 # while game/data is 0.41.0's). The world cases follow the calibrated allied_strain_permille (17.2): re-record them
 # at integration from the merged game/data.
-vector battle_template 4 126847fbc32d46caeea246b722db58a6a564c1f4d8452ca23c6ba42f5344213d
+vector battle_template 4 df751416af5a294fed039039446db6b5b9b9560d2e242539d7a501274364f400
 vector clause 6 bb8b4f1b317e203c9d7946339fdf97fe1fedbd067fc6c2637422034efcf8de93
 vector faith_pins 4 dbf2155602775dfdb088fb22e5d17bc3da4b1e9ceae2a7d1e2aed8065e5fe87e
 vector opener 72 2c4a471408d914234bdceab73d79756d7f3ef43e994112dc0b73a37239db2f5e
@@ -28,8 +28,8 @@ kind 132 guild_founded values +opener:0-16 roles +
 kind 137 order_fought values won:0-1,at_seat:0-1,telling:0-2,decisive:0-1,strength:0-1500,clause:0-3 roles order,civilization,enemy,master
 template 22 ee2851fb4def514259241581030ace73875ce0f0c25a41a34b008d1406d6f00d
 template 23 dff047cf3519d7cd344e3ecd4050337a44f40512335d081299ba1f24ecaacd71
-template 71 0ea6d595a01037c8e45a9d8ae640e78abd31cbad4ea3e4d37a494223399f8a0d
-template 85 9f9b713ed22a943ad1394dcf829b99ebda8e8363fc0ae0889e69277563c240a4
+template 71 778df69ef8dacd856c9c8ab7e0935b78c43bce97527b7b007de1ace8731babe0
+template 85 e706f31a039ee274fc971047a699042fc735bb2f4b1016f74807abc8bea3b322
 template 132 6e4244c68f8e7e90f459e2c8f509f17ec8757d453af7b12afc02500520bb097a
 template 133 8f42544a45524aa8442b9d99cbc6bf1154c7ba594bf78c32668d869bf1f6bf28
 template 135 b0e8f32eff1a1e3c5bacf40b37e08e03d185543d6cf31eeaadf1f897be6ff3b4

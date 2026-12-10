@@ -1078,7 +1078,8 @@ def golden_text(inputs):
             raise SystemExit("missing input world %s" % path)
         lines += case_lines(name, path)
     head = [
-        "# P4-05 browser golden values (docs/specs/p4-05-browser.md 10.1), generator %s." % GENERATOR_VERSION,
+        "# P4-05 browser golden values (docs/specs/p4-05-browser.md 10.1), generator %s." % (
+            prr.stamp_version() if GENERATOR_VERSION == "0.42.0" else GENERATOR_VERSION),   # P6-01 (L-M1): 0.43.0
         "# Written by worldgen/tests/reference/p4_browser_reference.py golden; never edited by hand.",
         "# Cases ascending: the world cases of tools/ci/world-hashes.sh with history, sample-42-1024 (generate",
         "# --seed 42 --map-size 1024), the P3-07 fixtures, T1 (t1-edges), T2 (t2-markers) and T3 (t3-browser).",
@@ -1476,7 +1477,8 @@ def main(argv):
             prr.use_version("0.35.0")
             use_groups("0.34.0")
             GENERATOR_VERSION = "0.35.0"
-        elif v == "0.42.0":   # FA-05 6: no browser change (a battle's orders in the generic detail), v22
+        elif v in ("0.42.0", "0.43.0"):   # FA-05 6: no browser change (a battle's orders in the generic detail), v22;
+            # P6-01: 0.43.0 is the 0.42.0 rules stamped 0.43.0 (prr.STAMP_043, L-M1)
             prr.use_version("0.42.0")
             use_groups("0.39.0")
             GENERATOR_VERSION = "0.42.0"
@@ -1501,7 +1503,7 @@ def main(argv):
             use_groups("0.36.0")
             GENERATOR_VERSION = "0.36.0"
         elif v not in ("0.27.0", "0.28.0"):
-            raise SystemExit("--version: 0.23.0 to 0.42.0")
+            raise SystemExit("--version: 0.23.0 to 0.43.0")
     cmd, rest = argv[0], argv[1:]
     if cmd == "dump":
         if rest[1] == "groups":

@@ -46,7 +46,7 @@ namespace fa05api {
 namespace wd = worldgen::data;
 using p503api::V;
 
-inline constexpr const char* GENERATOR_SPEC = "0.42.0";
+inline constexpr const char* GENERATOR_SPEC = "0.43.0";
 inline constexpr std::int64_t SCHEMA_SPEC = 20;                              // no schema change (12)
 inline constexpr std::int64_t STREAMS_SPEC = 158;                            // no new stream
 inline constexpr std::int64_t KINDS_SPEC = 141;                              // no kind added
@@ -158,10 +158,24 @@ inline std::string battle_template_042(const std::string& t) {
     const std::size_t i = t.find(CASUALTY_OPEN);
     return i == std::string::npos ? t : t.substr(0, i) + std::string(ORDER_CLAUSE) + t.substr(i);
 }
+// P6-01 1 (docs/specs/p6-01-carried-followups.md r1, 0.43.0): FA-05 2.2 amended for kinds 71 and 85 only (22 and 23
+// keep ORDER_CLAUSE, lead ruling L-3). battle_templates_042() gives the text as amended, as the golden fa-05-close.txt
+// re-recorded at 0.43.0 holds it.
+inline constexpr std::string_view ORDER_CLAUSE_P601 = "{ordered?, and |}{order:all}{ordered? fought on the winning side|}";
+inline std::string_view order_clause_of(std::int64_t kind) {
+    return kind == 71 || kind == 85 ? ORDER_CLAUSE_P601 : ORDER_CLAUSE;
+}
 inline const std::map<std::int64_t, std::string>& battle_templates_042() {
     static const std::map<std::int64_t, std::string> m = [] {
         std::map<std::int64_t, std::string> x;
-        for (const auto& [k, t] : battle_templates_041()) x[k] = battle_template_042(t);
+        for (const auto& [k, t] : battle_templates_041()) {
+            std::string b = battle_template_042(t);
+            if (k == 71 || k == 85) {
+                const std::size_t i = b.find(ORDER_CLAUSE);
+                b.replace(i, ORDER_CLAUSE.size(), ORDER_CLAUSE_P601);
+            }
+            x[k] = b;
+        }
         return x;
     }();
     return m;
