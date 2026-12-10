@@ -184,6 +184,9 @@ inline constexpr std::int32_t LIT_GATE_M = 300;
 inline constexpr float LIT_HOLLOW_M = 8.0f;
 inline constexpr std::int32_t LIT_HOLLOW_MM0 = 250;
 inline constexpr std::int32_t LIT_HOLLOW_MM1 = 700;
+// r17: litter_pm and insert_soil are r15's rule, no longer drawn (4.10.6
+// replaces it; U246 keeps them); LIT_RADIUS_M, LIT_GATE_M and the hollow
+// ramp are the floor's.
 // The litter share (per mille) at (xm, zm) from the trees' sum S (per
 // mille), the gate m, the vertex's drawn slope and its hollow depth (mm,
 // positive in a hollow).
@@ -200,12 +203,102 @@ inline constexpr std::int32_t LIT_HOLLOW_MM1 = 700;
 [[nodiscard]] std::int64_t control_soil_share(std::uint32_t control) noexcept;
 
 // A tree for the litter: its place (world metres, the map's centre at 0)
-// and kernel radius.
+// and kernel radius (r17: and V3D-02's kind, 0 broadleaf, 1 conifer).
 struct LitterTree {
     float x = 0.0f;
     float z = 0.0f;
     float r = 0.0f;
+    std::uint8_t kind = 1;
 };
+
+// --- The floor of mountain stands (4.10.6, r17) -------------------------------------------
+//
+// Paul (headset, 2026-12-09): the mossy rock under the conifers "should
+// probably cover more of the area where the trees are ... variants with
+// different degrees of moss and leaves". r17 replaces r15's litter rule by a
+// floor in four kinds, all existing texture slots: thin moss on rock (7,
+// coast_land_rocks_01), mossy rock with gravel (8, coast_sand_rocks_02, the
+// liked one), moss and litter mixed (8 with 3 or 2) and full litter (3,
+// mud_forest, under conifers; 2, forest_leaves_03, under broadleaves).
+//
+// Cover: the wide sum W (each mountain tree adds 1000 (1 - d / r) within r =
+// FLOOR_RADIUS_M x its scale) broken by noise (FLOOR_LAMBDA_M, FLOOR_KEY and
+// + 1, amplitude FLOOR_NOISE) gives cover = ramp(W + noise, FLOOR_W0,
+// FLOOR_W1): a sparse stand (trees 15 to 20 m apart) is covered, the cover
+// frays out 10 to 20 m past its last trees. Gated by the mountain (m over 0
+// to LIT_GATE_M), off faces (the vertex's drawn slope FLOOR_FACE_T0 to T1,
+// 45 to 60 degrees: no tree stands past 45) and off hollows and gully
+// floors (LIT_HOLLOW_MM0 to MM1, as r15).
+//
+// Kind: the richness R = S (r15's near sum, LIT_RADIUS_M) + RICH_NOISE x
+// (3 n48 + n12) / 4 / 32768 (RICH_KEY, + 1) - RICH_EDGE x (1000 - cover) /
+// 1000, so the kind follows the trees' density, changes in patches of tens
+// of metres inside a stand, and thins toward the fraying edge. R below
+// RICH_THIN0 is thin moss, from RICH_THIN1 mossy gravel (blended between);
+// from RICH_MIX0 to MIX1 the litter rises to MIX_LITTER_PM of the floor
+// (moss and litter mixed), from RICH_LITTER0 to LITTER1 to the whole floor.
+// The litter is leaves (2) where the broadleaf share of S plus LEAF_NOISE x
+// n9 / 32768 (LEAF_KEY) is at least 500, else needles (3).
+inline constexpr float FLOOR_RADIUS_M = 20.0f;
+inline constexpr std::int32_t FLOOR_W0 = 250;
+inline constexpr std::int32_t FLOOR_W1 = 700;
+inline constexpr std::int32_t FLOOR_NOISE = 450;
+inline constexpr std::array<std::int32_t, 2> FLOOR_LAMBDA_M = {14, 5};
+inline constexpr int FLOOR_KEY = 65;  // and 66
+inline constexpr std::int32_t FLOOR_FACE_T0 = 1000;  // 45 degrees
+inline constexpr std::int32_t FLOOR_FACE_T1 = 1732;  // 60 degrees
+inline constexpr std::int32_t RICH_NOISE = 650;
+inline constexpr std::array<std::int32_t, 2> RICH_LAMBDA_M = {48, 12};
+inline constexpr int RICH_KEY = 67;  // and 68
+inline constexpr std::int32_t RICH_EDGE = 450;
+inline constexpr std::int32_t RICH_THIN0 = 100;
+inline constexpr std::int32_t RICH_THIN1 = 350;
+inline constexpr std::int32_t RICH_MIX0 = 950;
+inline constexpr std::int32_t RICH_MIX1 = 1200;
+inline constexpr std::int32_t RICH_LITTER0 = 1500;
+inline constexpr std::int32_t RICH_LITTER1 = 1800;
+inline constexpr std::int32_t MIX_LITTER_PM = 450;
+inline constexpr std::int32_t LEAF_NOISE = 300;
+inline constexpr std::int32_t LEAF_LAMBDA_M = 9;
+inline constexpr int LEAF_KEY = 69;
+inline constexpr std::uint8_t FLOOR_THIN_ID = 7;
+inline constexpr std::uint8_t FLOOR_MOSS_ID = 8;
+inline constexpr std::uint8_t FLOOR_NEEDLE_ID = 3;
+inline constexpr std::uint8_t FLOOR_LEAF_ID = 2;
+// The floor's cover (per mille) from the wide sum W, the gate m, the
+// vertex's drawn slope (per mille) and hollow depth (mm).
+[[nodiscard]] std::int32_t floor_cover_pm(std::int32_t wide_sum, std::uint64_t seed, std::int64_t xm, std::int64_t zm, std::int32_t m,
+                                          std::int32_t vertex_slope_pm, std::int32_t hollow_mm) noexcept;
+// The richness R from the near sum S and the cover.
+[[nodiscard]] std::int32_t floor_richness(std::int32_t near_sum, std::int32_t cover_pm, std::uint64_t seed, std::int64_t xm,
+                                          std::int64_t zm) noexcept;
+// The floor's two ids: a with 1000 - b_pm, b with b_pm (a == b: one id).
+// share_pm: the part of the cover the floor takes (thin moss leaves rock
+// showing: THIN_SHARE_PM at the poorest, rising to 1000 with mossy gravel).
+inline constexpr std::int32_t THIN_SHARE_PM = 550;
+struct FloorMix {
+    std::uint8_t a = FLOOR_MOSS_ID;
+    std::uint8_t b = FLOOR_MOSS_ID;
+    std::int32_t b_pm = 0;
+    std::int32_t share_pm = 1000;
+};
+// leaf_pm: the broadleaf share of S (per mille), before the noise.
+[[nodiscard]] FloorMix floor_mix(std::int32_t richness, std::int32_t leaf_pm, std::uint64_t seed, std::int64_t xm, std::int64_t zm) noexcept;
+// The kind of a mix (status and tests): 0 thin moss, 1 mossy gravel, 2 moss
+// and litter, 3 litter.
+[[nodiscard]] int floor_kind(const FloorMix& f) noexcept;
+// A control value with `cover` x f.share_pm (per mille) of the floor taken from its
+// litter-bearing ids (litter_takes), the taken share split a : b as the
+// mix; the two largest shares are drawn (a second under 40 per mille
+// dropped). Unchanged where the snow overlay holds (blend >= 128).
+[[nodiscard]] std::uint32_t insert_floor(std::uint32_t control, std::int64_t cover, const FloorMix& f) noexcept;
+// The colour map's scale (per mille, channel ch) of a control's drawn pair:
+// thin moss LICHEN_DIM_PM, mossy gravel TURF_DIM_PM, litter ALP_SOIL_RGB_PM,
+// rock tones 15 and 16 TONE_RGB_PM, else 1000; an id that is the vertex's
+// own coarse base (own_base) 1000. The floor's colour is old x
+// scale(after) / scale(before), so a drawn texture meets its own scale (as
+// 4.7 r7).
+[[nodiscard]] std::int64_t floor_colour_scale(std::uint32_t control, std::size_t ch, std::uint32_t own_base) noexcept;
 // The sums S at the fine vertices (v per side, spacing s m; vertex (x, y)
 // at world (x s - half, y s - half), half = 8 n), capped at 65535.
 [[nodiscard]] std::vector<std::uint16_t> litter_sums(int v, int s, float half, std::span<const LitterTree> trees);

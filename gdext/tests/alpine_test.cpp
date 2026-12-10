@@ -14,6 +14,7 @@
 #include "terrain/alpine.hpp"
 #include "terrain/detail.hpp"
 #include "terrain/ground.hpp"
+#include "terrain/rock_relief.hpp"
 #include "terrain/species.hpp"
 #include "terrain/terrain_data.hpp"
 #include "terrain/vegetation.hpp"
@@ -575,4 +576,180 @@ TEST_CASE("U247 mountain trees take their class and species from the relative he
         const SpeciesPick p = species_draw_v9(1, it, PlaceClass::A, 0, ctx);
         CHECK((p.slot == 13 || p.slot == 4 || p.slot == 27 || p.slot == 28 || p.slot == 19));
     }
+}
+
+TEST_CASE("U250 the floor of mountain stands: cover, richness, the four kinds, insert_floor and the colour scale (r17)") {
+    // Cover: none without trees or off the mountain; full in a stand; none on a face past 60 degrees or in a gully floor.
+    CHECK(floor_cover_pm(0, 42, 1000, 2000, 1000, 300, 0) == 0);
+    CHECK(floor_cover_pm(1500, 42, 1000, 2000, 0, 300, 0) == 0);
+    CHECK(floor_cover_pm(1500, 42, 1000, 2000, 1000, 300, 0) == 1000);
+    CHECK(floor_cover_pm(1500, 42, 1000, 2000, LIT_GATE_M / 2, 300, 0) == 500);
+    CHECK(floor_cover_pm(1500, 42, 1000, 2000, 1000, FLOOR_FACE_T1, 0) == 0);
+    CHECK(floor_cover_pm(1500, 42, 1000, 2000, 1000, FLOOR_FACE_T0, 0) == 1000);  // to 45 degrees, where trees stand
+    CHECK(floor_cover_pm(1500, 42, 1000, 2000, 1000, 300, LIT_HOLLOW_MM1) == 0);
+    // A wider and lower reach than r15's litter: a lone tree's wide sum 10 m out (W 500) is mostly covered.
+    std::int64_t lone10 = 0;
+    std::int32_t lo = 1000, hi = 0;
+    for (int x = 0; x < 400; x += 4) {
+        lone10 += floor_cover_pm(500, 42, 1000 + x, 2000, 1000, 300, 0);
+        const std::int32_t c = floor_cover_pm((FLOOR_W0 + FLOOR_W1) / 2, 42, 1000 + x, 2000, 1000, 300, 0);
+        lo = std::min(lo, c);
+        hi = std::max(hi, c);
+    }
+    CHECK(lone10 > 100 * 400);
+    CHECK(hi - lo > 600);  // the edge frays
+    // The kinds from the richness.
+    const FloorMix thin = floor_mix(0, 0, 42, 0, 0);
+    CHECK(thin.a == FLOOR_THIN_ID);
+    CHECK(thin.b_pm == 0);
+    CHECK(floor_kind(thin) == 0);
+    const FloorMix moss = floor_mix((RICH_THIN1 + RICH_MIX0) / 2, 0, 42, 0, 0);
+    CHECK(moss.a == FLOOR_MOSS_ID);
+    CHECK(moss.b == FLOOR_MOSS_ID);
+    CHECK(floor_kind(moss) == 1);
+    const FloorMix mixed = floor_mix((RICH_MIX1 + RICH_LITTER0) / 2, 0, 42, 0, 0);
+    CHECK(mixed.a == FLOOR_MOSS_ID);
+    CHECK(mixed.b == FLOOR_NEEDLE_ID);
+    CHECK(mixed.b_pm == MIX_LITTER_PM);
+    CHECK(floor_kind(mixed) == 2);
+    const FloorMix full = floor_mix(RICH_LITTER1 + 100, 0, 42, 0, 0);
+    CHECK(full.b_pm == 1000);
+    CHECK(floor_kind(full) == 3);
+    CHECK(floor_mix(RICH_LITTER1, 1000, 42, 0, 0).b == FLOOR_LEAF_ID);  // leaves under broadleaves
+    // Inside a sparse stand the richness noise gives patches of kinds along 2 km: thin moss and mossy gravel
+    // where the trees are far apart (S 200), mossy gravel and moss with litter where they are closer (S 800).
+    std::array<int, 4> poor{}, rich{};
+    for (int x = 0; x < 2000; x += 4) {
+        ++poor[static_cast<std::size_t>(floor_kind(floor_mix(floor_richness(200, 1000, 42, x, 3000), 0, 42, x, 3000)))];
+        ++rich[static_cast<std::size_t>(floor_kind(floor_mix(floor_richness(800, 1000, 42, x, 3000), 0, 42, x, 3000)))];
+    }
+    MESSAGE("kinds at S 200: " << poor[0] << " " << poor[1] << " " << poor[2] << " " << poor[3] << "; at S 800: " << rich[0] << " "
+                               << rich[1] << " " << rich[2] << " " << rich[3]);
+    CHECK(poor[0] > 0);
+    CHECK(poor[1] > 0);
+    CHECK(poor[3] == 0);
+    CHECK(rich[1] > 0);
+    CHECK(rich[2] > 0);
+    CHECK(rich[0] < poor[0]);
+    // A fraying edge is poorer: the mean richness falls by RICH_EDGE at no cover.
+    CHECK(floor_richness(500, 0, 42, 5, 5) == floor_richness(500, 1000, 42, 5, 5) - RICH_EDGE);
+    // insert_floor: rock fully covered becomes the floor; half covered keeps the rock as the base.
+    const std::uint32_t rock = (11u << 27) | (11u << 22) | 0x0ABCu;
+    const std::uint32_t r1 = insert_floor(rock, 1000, moss);
+    CHECK(((r1 >> 27) & 0x1Fu) == FLOOR_MOSS_ID);
+    CHECK(((r1 >> 22) & 0x1Fu) == FLOOR_MOSS_ID);
+    CHECK((r1 & 0x3FFFu) == 0x0ABCu);
+    const std::uint32_t r2 = insert_floor(rock, 500, moss);
+    CHECK(((r2 >> 27) & 0x1Fu) == 11u);
+    CHECK(((r2 >> 22) & 0x1Fu) == FLOOR_MOSS_ID);
+    CHECK(((r2 >> 14) & 0xFFu) >= 126u);
+    CHECK(((r2 >> 14) & 0xFFu) <= 129u);
+    // Three shares (rock 400, moss 360, litter 240): the two largest drawn.
+    const std::uint32_t r3 = insert_floor(rock, 600, FloorMix{FLOOR_MOSS_ID, FLOOR_NEEDLE_ID, 400});
+    CHECK(((r3 >> 27) & 0x1Fu) == 11u);
+    CHECK(((r3 >> 22) & 0x1Fu) == FLOOR_MOSS_ID);
+    // Full litter on the pale alpine base and rock.
+    const std::uint32_t r4 = insert_floor((9u << 27) | (11u << 22) | (128u << 14), 1000, full);
+    CHECK(((r4 >> 27) & 0x1Fu) == FLOOR_NEEDLE_ID);
+    // Never scree, a holding snow overlay or other ground.
+    const std::uint32_t scree = (17u << 27) | (17u << 22);
+    CHECK(insert_floor(scree, 1000, moss) == scree);
+    const std::uint32_t snow = (9u << 27) | (12u << 22) | (200u << 14);
+    CHECK(insert_floor(snow, 1000, moss) == snow);
+    const std::uint32_t grass = (1u << 27) | (1u << 22) | 0x1234u;
+    CHECK(insert_floor(grass, 1000, moss) == grass);
+    CHECK(((insert_floor((11u << 27) | (17u << 22) | (100u << 14), 1000, moss) >> 22) & 0x1Fu) == 17u);  // scree kept
+    // The colour scale of the drawn pair; an id that is the cell's own base is not dimmed.
+    CHECK(floor_colour_scale(rock, 0, 9) == 1000);
+    CHECK(floor_colour_scale(r1, 0, 9) == TURF_DIM_PM);
+    CHECK(floor_colour_scale(r1, 0, FLOOR_MOSS_ID) == 1000);
+    // Thin moss leaves the rock showing: 550 of the cover at the poorest.
+    const std::uint32_t r5 = insert_floor(rock, 1000, thin);
+    CHECK(thin.share_pm == THIN_SHARE_PM);
+    CHECK(((r5 >> 27) & 0x1Fu) == 11u);  // the old base stays the base
+    CHECK(((r5 >> 22) & 0x1Fu) == FLOOR_THIN_ID);
+    CHECK(((r5 >> 14) & 0xFFu) > 128u);
+    CHECK(floor_colour_scale(r5, 1, 9) > LICHEN_DIM_PM);
+    CHECK(floor_colour_scale(r5, 1, 9) < 1000);
+    CHECK(floor_colour_scale(insert_floor(rock, 1000, FloorMix{FLOOR_THIN_ID, FLOOR_THIN_ID, 0, 1000}), 1, 9) == LICHEN_DIM_PM);
+    CHECK(floor_colour_scale(r4, 2, 9) == ALP_SOIL_RGB_PM[2]);
+}
+
+TEST_CASE("U251 the floor on the cone: a sparse stand covered in several kinds, litter under a dense group, rock away from them") {
+    const Cone c = make_cone(false);
+    const int s = 4;
+    const int v = c.n * 4;
+    const float half = 8.0f * static_cast<float>(c.n);
+    // A sparse stand north of the summit (trees 16 m apart over 112 m), a dense group of nine broadleaves west.
+    std::vector<LitterTree> trees;
+    const float sx = 0.0f, sz = -720.0f;
+    for (int j = -3; j <= 3; ++j) {
+        for (int i = -3; i <= 3; ++i) {
+            trees.push_back({sx + 16.0f * static_cast<float>(i), sz + 16.0f * static_cast<float>(j), LIT_RADIUS_M, 1});
+        }
+    }
+    const float gx = -720.0f, gz = 0.0f;
+    const std::array<std::array<float, 2>, 9> off = {{{0, 0}, {3, 1}, {-2, 3}, {-3, -2}, {2, -3}, {5, 4}, {-5, 0}, {1, -6}, {-4, 5}}};
+    for (const auto& o : off) {
+        trees.push_back({gx + o[0], gz + o[1], LIT_RADIUS_M, 0});
+    }
+    std::vector<LitterTree> wide = trees;
+    for (LitterTree& t : wide) {
+        t.r = FLOOR_RADIUS_M;
+    }
+    std::vector<LitterTree> broad(trees.end() - 9, trees.end());
+    const std::vector<std::uint16_t> S = litter_sums(v, s, half, trees);
+    const std::vector<std::uint16_t> W = litter_sums(v, s, half, wide);
+    const std::vector<std::uint16_t> B = litter_sums(v, s, half, broad);
+    struct Out {
+        std::int32_t cover;
+        FloorMix mix;
+    };
+    auto floor_at = [&](float X, float Z) {
+        const int x = static_cast<int>(std::lround((X + half) / static_cast<float>(s)));
+        const int y = static_cast<int>(std::lround((Z + half) / static_cast<float>(s)));
+        const std::size_t k = static_cast<std::size_t>(y) * static_cast<std::size_t>(v) + static_cast<std::size_t>(x);
+        const std::int64_t xm = static_cast<std::int64_t>(x) * s, zm = static_cast<std::int64_t>(y) * s;
+        const AlpineAt a = alpine_at(c.frame, xm, zm);
+        const std::int32_t cover = floor_cover_pm(W[k], 42, xm, zm, a.m, 400, 0);
+        const std::int32_t leaf = S[k] > 0 ? static_cast<std::int32_t>(std::int64_t{B[k]} * 1000 / S[k]) : 0;
+        return Out{cover, floor_mix(floor_richness(S[k], cover, 42, xm, zm), leaf, 42, xm, zm)};
+    };
+    CHECK(alpine_at(c.frame, static_cast<std::int64_t>(sx + half), static_cast<std::int64_t>(sz + half)).m >= LIT_GATE_M);
+    CHECK(alpine_at(c.frame, static_cast<std::int64_t>(gx + half), static_cast<std::int64_t>(gz + half)).m >= LIT_GATE_M);
+    // The sparse stand: covered almost everywhere inside, in at least two kinds; bare rock 40 m past its last trees.
+    std::uint64_t inside = 0, covered = 0;
+    std::array<int, 4> kinds{};
+    for (float dz = -48.0f; dz <= 48.0f; dz += 4.0f) {
+        for (float dx = -48.0f; dx <= 48.0f; dx += 4.0f) {
+            const Out o = floor_at(sx + dx, sz + dz);
+            ++inside;
+            covered += o.cover >= 500 ? 1u : 0u;
+            ++kinds[static_cast<std::size_t>(floor_kind(o.mix))];
+        }
+    }
+    const int kinds_seen = (kinds[0] > 0) + (kinds[1] > 0) + (kinds[2] > 0) + (kinds[3] > 0);
+    MESSAGE("sparse stand: " << covered << " of " << inside << " covered; kinds " << kinds[0] << " " << kinds[1] << " " << kinds[2] << " "
+                             << kinds[3]);
+    CHECK(covered * 10 >= inside * 9);
+    CHECK(kinds_seen >= 2);
+    for (float d = -4.0f; d <= 4.0f; d += 4.0f) {
+        CHECK(floor_at(sx + 48.0f + 40.0f, sz + d * 4.0f).cover == 0);
+        CHECK(floor_at(sx + d * 4.0f, sz - 48.0f - 40.0f).cover == 0);
+    }
+    // The fraying edge, 8 to 20 m past the last trees: partly covered.
+    std::uint64_t edge_on = 0, edge_all = 0;
+    for (float d = -48.0f; d <= 48.0f; d += 4.0f) {
+        for (float r = 56.0f; r <= 68.0f; r += 4.0f) {
+            ++edge_all;
+            edge_on += floor_at(sx + r, sz + d).cover > 0 ? 1u : 0u;
+        }
+    }
+    CHECK(edge_on > edge_all / 8);
+    CHECK(edge_on < edge_all * 7 / 8);
+    // The dense group: litter of leaves at its centre.
+    const Out g = floor_at(gx, gz);
+    CHECK(g.cover == 1000);
+    CHECK(floor_kind(g.mix) == 3);
+    CHECK(g.mix.b == FLOOR_LEAF_ID);
 }
