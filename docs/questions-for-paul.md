@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 1, decided 383, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 5, decided 383, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -20,6 +20,10 @@ None.
 
 | # | Question | Recommendation / what the build does now | Source | Answer |
 | --- | --- | --- | --- | --- |
+| Q-P6-02-1 | Do built crossings decay? When a road is abandoned, does its cut through steep ground or its improved pass stay open for later peoples, or fall back to a barrier after some centuries? | It stays open (a way through rock is not unmade); only the road's link and its trade end. Alternative: a crossing with no road over it for some centuries closes again. The build keeps crossings open meanwhile. | `docs/specs/p6-02-roads-passes-sea.md` 25 | open |
+| Q-P6-02-2 | Do roads carry armies? A road makes its two end towns neighbours for trade, alliances and meeting; should it also bring them within marching reach (wars along roads, a road leading an invader to the dwarven gate)? | Yes, roads carry armies as they carry trade; calibration keeps wars in their band. Alternative: roads count for peaceful reach only, and war keeps the old map plus improved passes and cuts. The build lets roads carry armies meanwhile. | `docs/specs/p6-02-roads-passes-sea.md` 25 | open |
+| Q-P6-02-3 | Do sea lanes run both ways? A harbour opens lanes to coasts in sailing range; may the people of the far shore follow a lane back (to trade, meet or strike at the harbour) without a harbour of their own? | Yes, both ways. Alternative: only the harbour's realm uses its lanes, so a shore people can be raided and cannot answer until it builds a harbour. The build uses two-way lanes meanwhile. | `docs/specs/p6-02-roads-passes-sea.md` 25 | open |
+| Q-P6-02-4 | What enriches? Only trade over a built route (a road, a road through a pass, a sea route), or any trade a little and a built route more? | Only trade over a built route: each end town gains 15% more room per working route, at most 30%, and its growth into a village, town or city cites the route. The build does this meanwhile. | `docs/specs/p6-02-roads-passes-sea.md` 25 | open |
 | Q-V3D-08-11 | Written confirmation from the WOODLAND author that the permission for the model shapes covers this use (three vegetation sets keep WOODLAND geometry; no WOODLAND texture is used). | Not needed for the merge; wanted before a public release. The sets can be replaced if it does not come. | `docs/specs/v3d-08-ground-cover-and-models.md` 20, `v3d-09-vegetation-variety.md` 17 | open; Paul will ask the author (2026-11-30; the repository is already public) |
 
 (2026-11-30: Paul answered Q-P5-11a-5 to -8 and Q-P5-11b-1 to -5; the rows are in section 2.)
