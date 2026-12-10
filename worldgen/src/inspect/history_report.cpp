@@ -1279,6 +1279,43 @@ Id report_master_of(const OrderMasters& masters, const history::HistoryTables& t
 // last year), then " sworn to it: fa<id> <name> (<state word>)[, ...]" for the orders of charge 1 or 6 sworn to it that
 // serve elsewhere or keep watch; empty when both are. FA-05 6 item 7: a serving order's entry reads
 // "fa<id> <name> (<charge word>, master f<id> <name>)" when M(o, Y) is not 0.
+// P6-02 14.1 item 3: "  roads: <n> built (<o> open)[; harbours si<id> <name>[, ...]][; landfalls on L<l>
+// <year>[, ...]]", empty when the realm built no road, no harbour and made no landfall.
+BlockLine realm_roads_line(const HistoryView& v, const history::HistoryTables& t, const db::CivilizationRow& c) {
+    const Id built = kind_id_of(v, "road_built"), landfall = kind_id_of(v, "landfall");
+    std::int64_t n = 0, open = 0;
+    std::vector<std::pair<std::int64_t, std::int64_t>> landfalls;  // (landmass, year)
+    for (const HistoryView::Event& e : v.events()) {
+        if (e.row.kind == built && event_role(v, e, "builder") == c.id) {
+            ++n;
+            for (const db::RelationRow& r : t.relations) {
+                open += r.kind == "road" && r.since_event == e.row.id && !r.until ? 1 : 0;
+            }
+        } else if (e.row.kind == landfall && event_role(v, e, "civilization") == c.id) {
+            landfalls.emplace_back(event_value(v, e, "landmass", 0), e.row.year);
+        }
+    }
+    std::vector<Id> harbours;
+    for (const db::SiteRow& x : t.sites) {
+        if (x.kind == 10 && x.founder_civ == c.id) {
+            harbours.push_back(x.id);
+        }
+    }
+    if (n == 0 && harbours.empty() && landfalls.empty()) {
+        return {};
+    }
+    BlockLine l{lit("  roads: " + num(n) + " built (" + num(open) + " open)")};
+    for (std::size_t i = 0; i < harbours.size(); ++i) {
+        l.push_back(lit(i == 0 ? "; harbours " : ", "));
+        l.push_back(named(v, 9, harbours[i]));
+    }
+    for (std::size_t i = 0; i < landfalls.size(); ++i) {
+        l.push_back(lit((i == 0 ? std::string("; landfalls on L") : std::string(", L")) + num(landfalls[i].first) + " " +
+                        num(landfalls[i].second)));
+    }
+    return l;
+}
+
 BlockLine realm_orders_line(const HistoryView& v, const history::HistoryTables& t, const OrderMasters& masters,
                             const db::CivilizationRow& c) {
     std::vector<Id> serving;
@@ -1838,6 +1875,9 @@ public:
         if (BlockLine l = realm_orders_line(v_, t_, *masters_, c); !l.empty()) {  // FA-04 14.1 item 3
             add(std::move(l));
         }
+        if (BlockLine l = realm_roads_line(v_, t_, c); !l.empty()) {  // P6-02 14.1 item 3
+            add(std::move(l));
+        }
         // P5-08 10 item 4, 12.1 item 2: gods, faith and the deep; at summary
         // not with more than SUMMARY_LINES_CIVS civilizations.
         if (!summary || static_cast<std::int64_t>(t_.civilizations.size()) <= history::SUMMARY_LINES_CIVS) {
@@ -2054,7 +2094,7 @@ public:
     }
 
     std::string build() {
-        line(std::string(HISTORY_REPORT_HEADER_V22));  // FA-05 6 item 1
+        line(std::string(HISTORY_REPORT_HEADER_V23));  // P6-02 14.1 item 1
         line(std::string("level = ") + (level_ == HistoryLevel::full ? "full" : "summary"));
         // r17 24.4: the chronicle before the civilization blocks; [phases]
         // at full only.
@@ -2081,6 +2121,7 @@ public:
         faiths();     // FA-02 13.1 item 2 (P5-08 10 item 3's [cults])
         guilds();     // FA-03 13.1 item 2
         orders();     // FA-04 14.1 item 2
+        roads();      // P6-02 14.1 item 2
         artifacts();  // P5-11 10 item 2
         stats();
         return std::move(out_);
@@ -2758,6 +2799,7 @@ private:
             std::string what = x.kind == 1   ? "lair"
                                : x.kind == 2 ? "outpost"
                                : x.kind == 3 ? "mine"
+                               : x.kind == 10 ? "harbour of " + civ(x.founder_civ)  // P6-02 14.1 item 4
                                : x.kind == 5 ? "shrine"  // P5-08 10 item 6
                                : x.kind == 6 ? "temple"
                                : x.kind == 7 ? "sanctum"
@@ -3876,6 +3918,192 @@ private:
         }
     }
 
+    // --- [roads] (P6-02 14.1 item 2) ---------------------------------------
+
+    // The population of settlement u at year y: its latest census row at or before y (0 none).
+    [[nodiscard]] std::int64_t population_at(Id u, std::int64_t y) const {
+        const auto lo = std::lower_bound(t_.census.begin(), t_.census.end(), u,
+                                         [](const db::SettlementCensusRow& r, Id x) { return r.settlement < x; });
+        std::int64_t p = 0;
+        for (auto it = lo; it != t_.census.end() && it->settlement == u && it->year <= y; ++it) {
+            p = it->population;
+        }
+        return p;
+    }
+
+    [[nodiscard]] BlockLine road_end(Id town, Id realm) const {
+        return BlockLine{named(v_, 4, town), lit(" ("), Segment{SegmentKind::entity, std::string(), 3, realm}, lit(")")};
+    }
+
+    // One route line (a road or a sea route) of relation row r.
+    [[nodiscard]] BlockLine route_line(const db::RelationRow& r) const {
+        static constexpr std::array<std::string_view, 4> MOTIVE = {"trade", "opening", "realm", "pass"};
+        static constexpr std::array<std::string_view, 4> REASON = {"ruined", "lost", "ended", "idle"};
+        const HistoryView::Event& e = event(r.since_event);
+        const bool road = r.kind == "road";
+        const Id builder = role_of(e, "builder");
+        const Id partner = role_of(e, "partner");
+        const Id from = role_of(e, "from"), to = role_of(e, "to");
+        BlockLine l{lit("  "), event_ref(e.row.id), lit(" " + num(e.row.year) + (road ? " road " : " sea route "))};
+        for (Segment& g : road_end(from, builder)) {
+            l.push_back(std::move(g));
+        }
+        l.push_back(lit(" - "));
+        for (Segment& g : road_end(to, partner != 0 ? partner : builder)) {
+            l.push_back(std::move(g));
+        }
+        if (road) {
+            const std::int64_t m = value_of(e, "motive", 0);
+            std::string tail = ": " + std::string(m >= 1 && m <= 4 ? MOTIVE[static_cast<std::size_t>(m - 1)] : "?") + ", " +
+                               num(value_of(e, "borders", 0)) + " borders";
+            const std::int64_t p = value_of(e, "passes", 0), k = value_of(e, "cuts", 0), g = value_of(e, "bridges", 0);
+            tail += p > 0 ? ", " + num(p) + " passes" : std::string();
+            tail += k > 0 ? ", " + num(k) + " cuts" : std::string();
+            tail += g > 0 ? ", " + num(g) + " bridges" : std::string();
+            l.push_back(lit(tail + "; "));
+        } else {
+            l.push_back(lit(" by "));
+            l.push_back(Segment{SegmentKind::entity, std::string(), 9, r.a_id});
+            l.push_back(lit(" - "));
+            l.push_back(Segment{SegmentKind::entity, std::string(), 9, r.b_id});
+            l.push_back(lit("; "));
+        }
+        std::int64_t until = t_.end_year;
+        if (r.until) {
+            const HistoryView::Event& x = event(r.until_event);
+            const std::int64_t why = value_of(x, "reason", -1);
+            l.push_back(lit("abandoned " + num(*r.until) + " "));
+            l.push_back(event_ref(r.until_event));
+            l.push_back(lit(" (" + std::string(why >= 0 && why <= 3 ? REASON[static_cast<std::size_t>(why)] : "?") + ")"));
+            until = *r.until;
+        } else {
+            l.push_back(lit("open"));
+        }
+        if (road ? value_of(e, "motive", 0) <= 2 : true) {  // routes only
+            l.push_back(lit("; ends grew " + num(population_at(from, r.since)) + "/" + num(population_at(to, r.since)) +
+                            " to " + num(population_at(from, until)) + "/" + num(population_at(to, until))));
+        }
+        return l;
+    }
+
+    [[nodiscard]] BlockLine harbour_line(const db::SiteRow& x, std::span<const HistoryView::Event* const> voyages,
+                                         std::span<const HistoryView::Event* const> landfalls) const {
+        BlockLine l{lit("  "), named(v_, 9, x.id), lit(": harbour of "), named(v_, 3, x.founder_civ), lit(" at "),
+                    named(v_, 4, x.settlement),
+                    lit(", " + num(x.origin_year) + "-" + (x.ended_year ? num(*x.ended_year) : std::string("E")) + " (" +
+                        (x.ending == 0 ? "open" : x.ending == 4 ? "lost" : "fell") + ")")};
+        bool first = true;
+        for (const HistoryView::Event* e : voyages) {
+            if (role_of(*e, "site") != x.id) {
+                continue;
+            }
+            l.push_back(lit((first ? std::string("; voyages L") : std::string(", L")) + num(value_of(*e, "landmass", 0)) +
+                            " " + num(e->row.year) + " "));
+            l.push_back(event_ref(e->row.id));
+            first = false;
+        }
+        first = true;
+        for (const HistoryView::Event* e : landfalls) {
+            if (role_of(*e, "site") != x.id) {
+                continue;
+            }
+            l.push_back(lit(first ? "; landfalls " : ", "));
+            l.push_back(named(v_, 4, role_of(*e, "settlement")));
+            l.push_back(lit(" " + num(e->row.year)));
+            first = false;
+        }
+        return l;
+    }
+
+    void roads() {
+        line("[roads]");
+        const Id built = kind_id_of(v_, "road_built"), improved = kind_id_of(v_, "pass_improved");
+        const Id abandoned = kind_id_of(v_, "road_abandoned"), harbour = kind_id_of(v_, "harbour_built");
+        const Id voyage = kind_id_of(v_, "voyage"), landfall = kind_id_of(v_, "landfall");
+        const Id sea = kind_id_of(v_, "sea_route_opened");
+        std::array<std::int64_t, 4> by_motive{};
+        std::int64_t n_roads = 0, n_abandoned = 0, n_passes = 0, cuts = 0, bridges = 0;
+        std::int64_t n_harbours = 0, n_voyages = 0, n_landfalls = 0, n_sea = 0;
+        std::vector<const HistoryView::Event*> voyages, landfalls;
+        for (const HistoryView::Event& e : v_.events()) {
+            const Id k = e.row.kind;
+            if (k == built) {
+                ++n_roads;
+                const std::int64_t m = value_of(e, "motive", 0);
+                if (m >= 1 && m <= 4) {
+                    ++by_motive[static_cast<std::size_t>(m - 1)];
+                }
+                cuts += value_of(e, "cuts", 0);
+                bridges += value_of(e, "bridges", 0);
+            } else if (k == improved) {
+                ++n_passes;
+            } else if (k == abandoned) {
+                n_abandoned += value_of(e, "way", 0) == 1 ? 1 : 0;
+            } else if (k == harbour) {
+                ++n_harbours;
+            } else if (k == voyage) {
+                ++n_voyages;
+                voyages.push_back(&e);
+            } else if (k == landfall) {
+                ++n_landfalls;
+                landfalls.push_back(&e);
+            } else if (k == sea) {
+                ++n_sea;
+            }
+        }
+        std::vector<const db::RelationRow*> routes;  // by opening event
+        std::int64_t roads_open = 0, sea_open = 0;
+        for (const db::RelationRow& r : t_.relations) {
+            if (r.kind == "road" || r.kind == "sea_route") {
+                routes.push_back(&r);
+                roads_open += r.kind == "road" && !r.until ? 1 : 0;
+                sea_open += r.kind == "sea_route" && !r.until ? 1 : 0;
+            }
+        }
+        std::stable_sort(routes.begin(), routes.end(),
+                         [](const db::RelationRow* a, const db::RelationRow* b) { return a->since_event < b->since_event; });
+        std::int64_t harbours_open = 0;
+        for (const db::SiteRow& x : t_.sites) {
+            harbours_open += x.kind == 10 && !x.ended_year ? 1 : 0;
+        }
+        if (n_roads == 0) {
+            line("roads: none");
+        } else {
+            line("roads: " + num(n_roads) + " (trade " + num(by_motive[0]) + ", opening " + num(by_motive[1]) +
+                 ", realm " + num(by_motive[2]) + ", pass " + num(by_motive[3]) + "); open at E " + num(roads_open) +
+                 "; abandoned " + num(n_abandoned) + "; passes improved " + num(n_passes) + "; cuts " + num(cuts) +
+                 "; bridges " + num(bridges));
+        }
+        if (n_harbours == 0) {
+            line("sea: none");
+        } else {
+            line("sea: harbours " + num(n_harbours) + " (open at E " + num(harbours_open) + "); voyages " +
+                 num(n_voyages) + "; landfalls " + num(n_landfalls) + "; sea routes " + num(n_sea) + " (open at E " +
+                 num(sea_open) + ")");
+        }
+        const bool full = level_ == HistoryLevel::full;
+        std::int64_t shown = 0;
+        for (const db::RelationRow* r : routes) {
+            const HistoryView::Event& e = event(r->since_event);
+            const bool route = r->kind == "sea_route" || value_of(e, "motive", 0) <= 2;
+            if (!full && (!route || shown >= history::SUMMARY_ROADS_MAX)) {
+                continue;
+            }
+            ++shown;
+            line(block_line_report_text(v_, route_line(*r)));
+        }
+        for (const db::SiteRow& x : t_.sites) {
+            if (x.kind != 10) {
+                continue;
+            }
+            const bool landed = std::any_of(landfalls.begin(), landfalls.end(),
+                                            [&](const HistoryView::Event* e) { return role_of(*e, "site") == x.id; });
+            if (full || landed) {
+                line(block_line_report_text(v_, harbour_line(x, voyages, landfalls)));
+            }
+        }
+    }
+
     // FA-02 13.1 item 2: [faiths], in the place of [cults].
     void faiths() {
         line("[faiths]");
@@ -4109,6 +4337,10 @@ private:
             }
             // FA-04 14.1 item 7: appended after the guild statistics.
             for (const auto& [key, value] : d_.order_stats) {
+                line(escape_history_text(key) + " = " + escape_history_text(value));
+            }
+            // P6-02 14.1 item 6: appended after FA-05's.
+            for (const auto& [key, value] : d_.road_stats) {
                 line(escape_history_text(key) + " = " + escape_history_text(value));
             }
         }

@@ -99,6 +99,20 @@ struct VassalBond {
     friend bool operator==(const VassalBond&, const VassalBond&) = default;
 };
 
+// P6-02 14.2: a road or sea route in force at a year (way 1 road, 2 sea
+// route; motive 1 to 4 for a road, 0 for a sea route; partner 0 for motives
+// 3 and 4; the harbours for a sea route, else 0; the path's regions for a
+// road, else empty).
+struct RoadLink {
+    std::int64_t opened = 0;
+    int way = 1;
+    int motive = 0;
+    std::int64_t builder = 0, partner = 0, from = 0, to = 0;
+    std::int64_t from_site = 0, to_site = 0;
+    std::vector<std::int64_t> regions;
+    friend bool operator==(const RoadLink&, const RoadLink&) = default;
+};
+
 // P5-06 12: a figure at a year. status at Y: 0 not yet born; while alive 1,
 // or 2 from the year of its exiled event; once dead the stored status.
 struct FigureState {
@@ -191,6 +205,13 @@ public:
     [[nodiscard]] std::int64_t overlord_at(std::int64_t civ, std::int64_t year) const;
     [[nodiscard]] std::vector<std::int64_t> vassals_of(std::int64_t civ, std::int64_t year) const;
     [[nodiscard]] std::vector<VassalBond> vassal_bonds_at(std::int64_t year) const;
+    // P6-02 14.2: the road and sea_route rows in force at Y (since <= Y <
+    // until), by opening event id; whether a 142 or 143 of year <= Y built
+    // the border (a, b) (either order); the landmasses civ voyaged to by Y,
+    // ascending.
+    [[nodiscard]] std::vector<RoadLink> roads_at(std::int64_t year) const;
+    [[nodiscard]] bool border_built_at(std::int64_t a, std::int64_t b, std::int64_t year) const;
+    [[nodiscard]] std::vector<std::int64_t> landmasses_voyaged(std::int64_t civ, std::int64_t year) const;
     [[nodiscard]] std::vector<std::int64_t> bloc_at(std::int64_t civ, std::int64_t year) const;
     // P5-06 12: the recorded ruler of civ at Y (office_from <= Y < its ruled
     // row's until, or <= E when the row is open), 0 none; the figures with
@@ -386,6 +407,16 @@ private:
     // per order, (year, figure) of its 136 founder and each 140, event order.
     std::vector<std::int64_t> site_order_;
     std::map<std::int64_t, std::vector<std::pair<std::int64_t, std::int64_t>>> order_masters_;
+    // P6-02 14.2: every road and sea route (with since and until), the year
+    // each border was first built, the voyages (civ, landmass) -> year.
+    struct RoadRow {
+        RoadLink link;
+        std::int64_t since = 0;
+        std::optional<std::int64_t> until;
+    };
+    std::vector<RoadRow> roads_;
+    std::map<std::pair<std::int64_t, std::int64_t>, std::int64_t> built_borders_;
+    std::map<std::pair<std::int64_t, std::int64_t>, std::int64_t> voyaged_;
     // P5-11 11.1: the artifact rows (index id - 1) and their holdings in
     // (artifact, seq) order, artifact a's at holding_offsets_[a - 1] ..
     // holding_offsets_[a] - 1.

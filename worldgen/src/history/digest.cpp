@@ -627,6 +627,9 @@ struct Kinds {
     // FA-04 12.1, 12.2: the order kinds.
     Id order_founded = 0, order_fought = 0, order_seat_lost = 0, order_bereft = 0, order_master = 0;
     Id order_chapter = 0;
+    // P6-02 11.1, 11.2: the road kinds.
+    Id road_built = 0, pass_improved = 0, harbour_built = 0, voyage = 0, landfall = 0, sea_route_opened = 0;
+    Id road_abandoned = 0;
 
     explicit Kinds(const EventCatalogue& c) {
         const auto id = [&c](std::string_view key) -> Id {
@@ -727,6 +730,13 @@ struct Kinds {
         order_bereft = id("order_bereft");
         order_master = id("order_master");
         order_chapter = id("order_chapter");
+        road_built = id("road_built");  // P6-02 11.1
+        pass_improved = id("pass_improved");
+        harbour_built = id("harbour_built");
+        voyage = id("voyage");
+        landfall = id("landfall");
+        sea_route_opened = id("sea_route_opened");
+        road_abandoned = id("road_abandoned");
     }
     // P5-08 12.1: the kinds of the deep in F.
     [[nodiscard]] bool deep_pinned(Id k) const noexcept {
@@ -775,6 +785,13 @@ public:
         for (std::size_t i = 0; i < events_.size(); ++i) {
             if (events_[i].row.id != static_cast<Id>(i) + 1) {
                 throw FatalError("history: digest: event ids are not dense");
+            }
+        }
+        // P6-02 11.1: the first voyage of each realm (a milestone and a pin).
+        std::set<Id> voyagers;
+        for (const HistoryView::Event& e : events_) {
+            if (e.row.kind == kinds_.voyage && voyagers.insert(role_of(e.row.id, "civilization")).second) {
+                first_voyages_.push_back(e.row.id);
             }
         }
     }
@@ -1047,6 +1064,14 @@ private:
             // FA-04 12.1: an order's founding is its realm's own; an exile is its host's.
             if ((kid == kinds_.order_founded && role == "civilization") ||
                 (kid == kinds_.order_bereft && role == "host" && value_of(e, "outcome") == 1)) {
+                return true;
+            }
+            // P6-02 11.1: a landfall, a realm's first voyage, and a road that improved a pass or cut the heights.
+            if ((kid == kinds_.landfall && role == "civilization") ||
+                (kid == kinds_.voyage && role == "civilization" &&
+                 std::binary_search(first_voyages_.begin(), first_voyages_.end(), e.row.id)) ||
+                (kid == kinds_.road_built && role == "builder" &&
+                 (value_of(e, "cuts") > 0 || value_of(e, "passes") > 0))) {
                 return true;
             }
         }
@@ -1638,6 +1663,11 @@ private:
         if (k == kinds_.order_fought || k == kinds_.order_master || k == kinds_.order_chapter) {
             return false;
         }
+        // P6-02 11.2: no dull stream; an abandoned road is no candidate, a realm or pass road only with works >= 2.
+        if (k == kinds_.road_abandoned ||
+            (k == kinds_.road_built && value_of(e, "motive") >= 3 && value_of(e, "works") < 2)) {
+            return false;
+        }
         if (k == kinds_.settlement_mixed &&
             !std::binary_search(mixed_told_.begin(), mixed_told_.end(), e.row.id)) {
             return false;  // P5-03a 9.5
@@ -1889,6 +1919,31 @@ private:
         return out;
     }
 
+    // P6-02 11.2: P_R, the pinned road events: every 146, then each realm's first 145, then every 143 with
+    // capped 1 (each ascending id), each added while |P_R| < SUMMARY_ROADS_PINNED. No units.
+    [[nodiscard]] std::vector<Id> road_pinned() const {
+        std::vector<Id> out;
+        const auto take = [&out](Id e) {
+            if (out.size() < SUMMARY_ROADS_PINNED && std::find(out.begin(), out.end(), e) == out.end()) {
+                out.push_back(e);
+            }
+        };
+        for (const HistoryView::Event& e : events_) {
+            if (e.row.kind == kinds_.landfall) {
+                take(e.row.id);
+            }
+        }
+        for (const Id e : first_voyages_) {
+            take(e);
+        }
+        for (const HistoryView::Event& e : events_) {
+            if (e.row.kind == kinds_.pass_improved && value_of(e, "capped") == 1) {
+                take(e.row.id);
+            }
+        }
+        return out;
+    }
+
     void summary() {
         const std::size_t n = events_.size();
         mixed_candidates();
@@ -2042,6 +2097,12 @@ private:
         const std::vector<Id> faith_pins = faith_pinned();
         d_.faith_summary_pinned = static_cast<std::int64_t>(faith_pins.size());
         for (const Id e : faith_pins) {
+            add(e);
+        }
+        // P6-02 11.2: the pinned road events P_R, after P_O and P_F, each alone (no units).
+        const std::vector<Id> road_pins = road_pinned();
+        d_.road_summary_pinned = static_cast<std::int64_t>(road_pins.size());
+        for (const Id e : road_pins) {
             add(e);
         }
         std::vector<std::vector<Id>> by_age(t_.ages.size());
@@ -2230,6 +2291,178 @@ private:
         faith_stats();      // FA-02 13.1 item 8
         guild_stats();      // FA-03 13.1 item 7
         order_stats();      // FA-04 14.1 item 7
+        road_stats();       // P6-02 14.1 item 6
+    }
+
+    // P6-02 14.1 item 6: printed after FA-05's statistics, in this order (full only); zero when the catalogue
+    // lacks the kinds.
+    void road_stats() {
+        std::array<std::int64_t, 4> by_motive{}, by_reason{};
+        std::int64_t passes = 0, cuts = 0, bridges = 0, harbours = 0, voyages = 0, landfalls = 0, sea = 0;
+        std::int64_t landings = 0, citing = 0, gate = 0, gate_won = 0, other = 0, other_won = 0, events = 0;
+        std::int64_t promotions = 0, sieges = 0, sieges_fell = 0, sacks = 0;
+        std::map<Id, std::int64_t> by_race;
+        std::set<Id> gate_won_battles, gate_sieges;
+        const Id siege = kind_id("siege"), sacked = kind_id("sacked");
+        const Id village = kind_id("became_village"), town = kind_id("became_town"), city = kind_id("became_city");
+        for (const HistoryView::Event& e : events_) {
+            const Id k = e.row.kind;
+            if (k == kinds_.road_built) {
+                const std::int64_t m = value_of(e, "motive");
+                if (m >= 1 && m <= 4) {
+                    ++by_motive[static_cast<std::size_t>(m - 1)];
+                }
+                cuts += value_of(e, "cuts");
+                bridges += value_of(e, "bridges");
+                const Id b = role_of(e.row.id, "builder");
+                if (is_civ(b)) {
+                    ++by_race[t_.civilizations[civ_index(b)].race];
+                }
+            } else if (k == kinds_.pass_improved) {
+                ++passes;
+            } else if (k == kinds_.harbour_built) {
+                ++harbours;
+            } else if (k == kinds_.voyage) {
+                ++voyages;
+            } else if (k == kinds_.landfall) {
+                ++landfalls;
+            } else if (k == kinds_.sea_route_opened) {
+                ++sea;
+            } else if (k == kinds_.road_abandoned) {
+                const std::int64_t r = value_of(e, "reason");
+                if (r >= 0 && r <= 3) {
+                    ++by_reason[static_cast<std::size_t>(r)];
+                }
+            }
+            if (k == kinds_.road_built || k == kinds_.pass_improved || k == kinds_.harbour_built || k == kinds_.voyage ||
+                k == kinds_.landfall || k == kinds_.sea_route_opened || k == kinds_.road_abandoned) {
+                ++events;
+            }
+            if (kinds_.battle_kind(k)) {
+                bool cites = false;
+                for (const Id c : e.causes) {
+                    const Id ck = kind(c);
+                    cites = cites || ck == kinds_.road_built || ck == kinds_.pass_improved || ck == kinds_.voyage ||
+                            ck == kinds_.sea_route_opened;
+                }
+                citing += cites ? 1 : 0;
+                landings += value_of(e, "landing") == 1 ? 1 : 0;
+                const std::int64_t g = value_of(e, "gate");
+                gate += g >= 1 && g <= 4 ? 1 : 0;
+                gate_won += g == 3 || g == 4 ? 1 : 0;
+                other += g == 5 || g == 6 ? 1 : 0;
+                other_won += g == 6 ? 1 : 0;
+                if (g == 3 || g == 4) {
+                    gate_won_battles.insert(e.row.id);
+                }
+            } else if (k == siege) {
+                for (const Id c : e.causes) {
+                    if (gate_won_battles.count(c) != 0) {
+                        ++sieges;
+                        sieges_fell += value_of(e, "fell") == 1 ? 1 : 0;
+                        gate_sieges.insert(e.row.id);
+                        break;
+                    }
+                }
+            } else if (k == sacked) {
+                for (const Id c : e.causes) {
+                    if (gate_sieges.count(c) != 0) {
+                        ++sacks;
+                        break;
+                    }
+                }
+            } else if (k == village || k == town || k == city) {
+                for (const Id c : e.causes) {
+                    const Id ck = kind(c);
+                    if (ck == kinds_.road_built || ck == kinds_.sea_route_opened) {
+                        ++promotions;
+                        break;
+                    }
+                }
+            }
+        }
+        std::int64_t open = 0, working_routes = 0;
+        std::set<Id> ends;
+        for (const db::RelationRow& r : t_.relations) {
+            if ((r.kind != "road" && r.kind != "sea_route") || r.until) {
+                continue;
+            }
+            open += r.kind == "road" ? 1 : 0;
+            const HistoryView::Event& o = events_[static_cast<std::size_t>(r.since_event - 1)];
+            if (r.kind == "sea_route" || value_of(o, "motive") <= 2) {
+                // Reading I-10: a route open at E counts as working when its two realms trade at E.
+                const Id a = role_of(r.since_event, "builder"), b = role_of(r.since_event, "partner");
+                bool trading = false;
+                for (const db::RelationRow& x : t_.relations) {
+                    trading = trading || (x.kind == "trade" && !x.until && std::min(x.a_id, x.b_id) == std::min(a, b) &&
+                                          std::max(x.a_id, x.b_id) == std::max(a, b));
+                }
+                if (trading) {
+                    ++working_routes;
+                    ends.insert(role_of(r.since_event, "from"));
+                    ends.insert(role_of(r.since_event, "to"));
+                }
+            }
+        }
+        std::int64_t harbours_open = 0;
+        for (const db::SiteRow& x : t_.sites) {
+            harbours_open += x.kind == 10 && !x.ended_year ? 1 : 0;
+        }
+        std::int64_t peopled = 0;
+        {
+            const std::vector<db::RegionControlRow>& rc = t_.region_control;
+            std::set<Id> masses;
+            for (const db::RegionControlRow& r : rc) {
+                if (!r.to_year && is_civ(r.civ) && !t_.civilizations[civ_index(r.civ)].ended_year) {
+                    const auto it = std::lower_bound(t_.regions.begin(), t_.regions.end(), r.region,
+                                                     [](const RegionInfo& x, Id id) { return x.id < id; });
+                    masses.insert(it != t_.regions.end() && it->id == r.region ? it->landmass : 0);
+                }
+            }
+            masses.erase(0);
+            peopled = static_cast<std::int64_t>(masses.size());
+        }
+        const auto n = [](std::int64_t x) { return db::format_i64(x); };
+        const auto joined = [](const auto& a) {
+            std::string out;
+            for (std::size_t i = 0; i < a.size(); ++i) {
+                out += (i == 0 ? "" : "/") + db::format_i64(a[i]);
+            }
+            return out;
+        };
+        std::vector<std::int64_t> races;
+        for (const db::RaceRow& r : t_.races) {
+            const auto it = by_race.find(r.id);
+            races.push_back(it == by_race.end() ? 0 : it->second);
+        }
+        d_.road_stats = {
+            {"roads_built", joined(by_motive)},
+            {"roads_open_at_end", n(open)},
+            {"roads_abandoned", joined(by_reason)},
+            {"passes_improved", n(passes)},
+            {"cuts", n(cuts)},
+            {"bridges", n(bridges)},
+            {"roads_by_race", joined(races)},
+            {"routes_working_at_end", n(working_routes)},
+            {"harbours_built", n(harbours)},
+            {"harbours_at_end", n(harbours_open)},
+            {"voyages", n(voyages)},
+            {"landfalls", n(landfalls)},
+            {"sea_routes", n(sea)},
+            {"landings", n(landings)},
+            {"battles_citing_roads", n(citing)},
+            {"gate_battles", n(gate)},
+            {"gate_battles_won_by_attacker", n(gate_won)},
+            {"built_way_battles_other", n(other)},
+            {"built_way_battles_other_won_by_attacker", n(other_won)},
+            {"gate_sieges", n(sieges) + "/" + n(sieges_fell)},
+            {"gate_sacks", n(sacks)},
+            {"promotions_by_trade", n(promotions)},
+            {"enriched_settlements_at_end", n(static_cast<std::int64_t>(ends.size()))},
+            {"landmasses_peopled_at_end", n(peopled)},
+            {"road_events", n(events)},
+            {"road_summary_pinned", n(d_.road_summary_pinned)},
+        };
     }
 
     // FA-04 14.1 item 7: printed after the guild statistics, in this order
@@ -4502,6 +4735,7 @@ private:
     HistoryDigest d_;
     std::vector<Id> stories_;  // P5-03 10.1: the told monsters' story events
     std::vector<Id> mixed_told_;  // P5-03a 9.5: the settlement_mixed candidates, ascending
+    std::vector<Id> first_voyages_;  // P6-02 11.1: each realm's first voyage, ascending
     std::vector<std::vector<Id>> effects_;           // index event id: the events it caused, ascending
     std::vector<std::vector<Id>> civ_events_;        // index civ - 1: its events, ascending
     std::vector<std::size_t> war_row_;               // index event id: its war relation row, or NONE

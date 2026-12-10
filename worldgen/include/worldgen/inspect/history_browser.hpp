@@ -39,9 +39,10 @@ enum class EventGroup : std::uint8_t {
     figures = 8,
     gods = 9,       // P5-08 11.1: kinds 100 to 108
     artifacts = 10,  // P5-11 11.1: kinds 111 to 117
-    factions = 11    // FA-03 11.1: kinds 132 to 135
+    factions = 11,   // FA-03 11.1: kinds 132 to 135
+    roads = 12       // P6-02 11.1: kinds 142 to 148
 };
-inline constexpr std::uint32_t ALL_GROUPS = 0xFFF;
+inline constexpr std::uint32_t ALL_GROUPS = 0x1FFF;
 
 // The group of a kind key, compared as bytes; other for a key 4.4 does not
 // name. P5-02's kinds 44 to 55 are in monsters (section 9).

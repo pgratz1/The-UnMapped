@@ -204,6 +204,7 @@ db::Result<MarkerIndex> MarkerIndex::load(const db::WorldReader& world, const hi
         for (const db::RegionRow& r : regions.value()) {
             region_ids.push_back(r.id);
             region_seeds.emplace_back(r.seed_x, r.seed_y);
+            index.region_seeds_.push_back({r.seed_x, r.seed_y});  // P6-02 14.4
         }
 
         // Settlements (ids 1 .. n, checked by load_history).
@@ -490,7 +491,8 @@ void MarkerIndex::markers_at(const history::LoadedHistory& history, const histor
             const bool shown = s.kind == 3 || s.kind == 4 || (s.kind == 5 && options.shrines) ||
                                ((s.kind == 6 || s.kind == 7) && options.temples) ||
                                (s.kind == 8 && options.guild_houses) ||  // FA-03 13.4
-                               (s.kind == 9 && options.order_seats);     // FA-04 14.4
+                               (s.kind == 9 && options.order_seats) ||   // FA-04 14.4
+                               (s.kind == 10 && options.harbours);       // P6-02 14.4
             if (shown && s.open) {
                 out.sites.push_back(SiteMarker{id, s.x, s.y, s.kind, s.founder, s.settlement});
             }
@@ -505,6 +507,36 @@ void MarkerIndex::markers_at(const history::LoadedHistory& history, const histor
         for (const std::int64_t id : history.timeline.artifacts_placed(year)) {
             const history::ArtifactPlace p = history.timeline.artifact_at(id, year);
             out.artifacts.push_back(ArtifactMarker{id, p.x, p.y, p.state, p.settlement, p.site});
+        }
+    }
+
+    // P6-02 14.4: the road and sea-route links in force at Y.
+    out.roads.clear();
+    if (options.roads) {
+        for (const history::RoadLink& l : history.timeline.roads_at(year)) {
+            RoadLinkMarker m;
+            m.opened = l.opened;
+            m.way = l.way;
+            const auto town = [&](std::int64_t t) -> std::array<std::int64_t, 2> {
+                const std::size_t i = settlement_index(t);
+                return {settlement_x_[i], settlement_y_[i]};
+            };
+            if (l.way == 1) {
+                m.cells.push_back(town(l.from));
+                for (std::size_t i = 1; i + 1 < l.regions.size(); ++i) {
+                    const std::optional<std::size_t> r = index_of(l.regions[i], region_seeds_.size());
+                    if (r) {
+                        m.cells.push_back(region_seeds_[*r]);
+                    }
+                }
+                m.cells.push_back(town(l.to));
+            } else {
+                const history::SiteState a = history.timeline.site_at(l.from_site, year);
+                const history::SiteState b = history.timeline.site_at(l.to_site, year);
+                m.cells.push_back({a.x, a.y});
+                m.cells.push_back({b.x, b.y});
+            }
+            out.roads.push_back(std::move(m));
         }
     }
 
@@ -889,6 +921,24 @@ Glyph order_seat_glyph() {
     return std::move(g).take();
 }
 
+// P6-02 14.4: the harbour, an anchor on a 3-cell grid: fill on the shank
+// (dx = 0, -2 <= dy <= 2), the stock (|dx| = 1, dy = -1) and the flukes
+// (|dx| = 2, dy = 1; |dx| = 1, dy = 2); then the halo rule.
+Glyph harbour_glyph() {
+    GlyphGrid g(3);
+    for (std::int32_t dy = -2; dy <= 2; ++dy) {
+        g.set(0, dy, GLYPH_FILL);
+    }
+    g.set(-1, -1, GLYPH_FILL);
+    g.set(1, -1, GLYPH_FILL);
+    g.set(-2, 1, GLYPH_FILL);
+    g.set(2, 1, GLYPH_FILL);
+    g.set(-1, 2, GLYPH_FILL);
+    g.set(1, 2, GLYPH_FILL);
+    g.halo();
+    return std::move(g).take();
+}
+
 std::string key_text(GlyphKey key) {
     return "base " + num(key.base) + (key.declining ? " declining" : "") + (key.capital ? " capital" : "");
 }
@@ -922,6 +972,9 @@ Glyph marker_glyph(GlyphKey key) {
     }
     if (key.base == GLYPH_ORDER_SEAT && !key.declining && !key.capital) {
         return order_seat_glyph();  // FA-04 14.4
+    }
+    if (key.base == GLYPH_HARBOUR && !key.declining && !key.capital) {
+        return harbour_glyph();  // P6-02 14.4
     }
     if (key.declining || key.capital || (key.base < 8 || key.base > 11)) {
         throw FatalError("marker_glyph: no glyph for " + key_text(key));
@@ -970,6 +1023,9 @@ std::array<std::int64_t, 2> site_glyph_offset(const SiteMarker& site) noexcept {
     if (site.kind == 7) {
         return {0, 0};
     }
+    if (site.kind == 10) {  // P6-02 14.4: at the quay cell
+        return {0, 0};
+    }
     if (site.kind == 9) {  // FA-04 14.4: the free corner of its town, or its own cell
         return site.settlement != 0 ? std::array<std::int64_t, 2>{SITE_GLYPH_OFFSET, SITE_GLYPH_OFFSET}
                                     : std::array<std::int64_t, 2>{0, 0};
@@ -986,6 +1042,7 @@ std::uint8_t site_glyph_base(const SiteMarker& site) noexcept {
         case 7: return GLYPH_SANCTUM;
         case 8: return GLYPH_GUILD_HOUSE;  // FA-03 13.4
         case 9: return GLYPH_ORDER_SEAT;   // FA-04 14.4
+        case 10: return GLYPH_HARBOUR;     // P6-02 14.4
         default: return 0;
     }
 }
@@ -1059,10 +1116,13 @@ private:
         if (key.base == GLYPH_ORDER_SEAT && !key.declining && !key.capital) {
             return 31U;  // FA-04 14.4: the order seat
         }
+        if (key.base == GLYPH_HARBOUR && !key.declining && !key.capital) {
+            return 32U;  // P6-02 14.4: the harbour
+        }
         (void)marker_glyph(key);  // throws its FatalError
         draw_fatal("no glyph for base " + num(key.base));
     }
-    std::array<std::optional<Glyph>, 32> glyphs_;
+    std::array<std::optional<Glyph>, 33> glyphs_;
 };
 
 class Canvas {
@@ -1179,6 +1239,7 @@ void draw_markers(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_
                              : base == GLYPH_SANCTUM     ? MARKER_SANCTUM
                              : base == GLYPH_GUILD_HOUSE ? MARKER_GUILD_HOUSE
                              : base == GLYPH_ORDER_SEAT  ? MARKER_ORDER_SEAT
+                             : base == GLYPH_HARBOUR     ? MARKER_HARBOUR
                                                          : MARKER_MINE;
             canvas.draw(glyphs.get(GlyphKey{base, false, false}), s.x + d[0], s.y + d[1], fill);
         }
@@ -1186,6 +1247,7 @@ void draw_markers(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_
     for (int pass = 3; pass <= 6; ++pass) {
         if (pass == 5) {  // P5-04 11.3: mines and sanctums, between ruins and standing settlements
             draw_sites({3, 7});
+            draw_sites({10});  // P6-02 14.4: harbours just above mines
         }
         for (const SettlementMarker& m : markers.settlements) {
             if (pass_of(m) != pass) {
@@ -1209,6 +1271,69 @@ void draw_markers(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_
         canvas.draw(glyphs.get(GlyphKey{GLYPH_ARTIFACT, false, false}), a.x + d[0], a.y + d[1], MARKER_ARTIFACT);
     }
     draw_sites({4});
+}
+
+void draw_road_links(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height, std::uint32_t scale,
+                     std::span<const RoadLinkMarker> links) {
+    if (scale < MIN_RENDER_SCALE || scale > MAX_RENDER_SCALE) {
+        draw_fatal("scale " + num(scale) + " outside 1 to 16");
+    }
+    const std::uint64_t w = std::uint64_t{width} * scale;
+    const std::uint64_t h = std::uint64_t{height} * scale;
+    const bool overflow = w != 0 && h > (std::uint64_t{0xFFFFFFFFFFFFFFFFULL} / 3U) / w;
+    if (overflow || w * h * 3U != static_cast<std::uint64_t>(rgb.size())) {
+        draw_fatal("buffer of " + db::format_u64(rgb.size()) + " bytes, expected 3 x " + db::format_u64(w) + " x " +
+                   db::format_u64(h));
+    }
+    const auto plot = [&](std::int64_t x, std::int64_t y, Rgb c) {
+        if (x < 0 || y < 0 || x >= std::int64_t{width} || y >= std::int64_t{height}) {
+            return;
+        }
+        for (std::uint64_t dy = 0; dy < scale; ++dy) {
+            for (std::uint64_t dx = 0; dx < scale; ++dx) {
+                const std::uint64_t px = static_cast<std::uint64_t>(x) * scale + dx;
+                const std::uint64_t py = static_cast<std::uint64_t>(y) * scale + dy;
+                const std::size_t at = static_cast<std::size_t>((py * w + px) * 3U);
+                rgb[at] = c.r;
+                rgb[at + 1] = c.g;
+                rgb[at + 2] = c.b;
+            }
+        }
+    };
+    for (const RoadLinkMarker& l : links) {
+        const bool sea = l.way == 2;
+        const Rgb colour = sea ? MARKER_SEA_ROUTE : MARKER_ROAD;
+        for (std::size_t i = 1; i < l.cells.size(); ++i) {
+            const std::int64_t x0 = l.cells[i - 1][0], y0 = l.cells[i - 1][1];
+            const std::int64_t x1 = l.cells[i][0], y1 = l.cells[i][1];
+            const std::int64_t dx = x1 >= x0 ? x1 - x0 : x0 - x1, dy = y1 >= y0 ? y1 - y0 : y0 - y1;
+            const std::int64_t sx = x1 >= x0 ? 1 : -1, sy = y1 >= y0 ? 1 : -1;
+            const bool x_major = dx >= dy;
+            const std::int64_t major = x_major ? dx : dy, minor = x_major ? dy : dx;
+            std::int64_t x = x0, y = y0;
+            // Error doubled: err = 2 minor - major; a tie (err == 0) steps the minor axis, toward +y when y is minor.
+            std::int64_t err = 2 * minor - major;
+            for (std::int64_t k = 0; k <= major; ++k) {
+                if (!sea || k % 2 == 0) {
+                    plot(x, y, colour);
+                }
+                if (err > 0 || (err == 0 && (x_major ? sy > 0 : sx > 0))) {
+                    if (x_major) {
+                        y += sy;
+                    } else {
+                        x += sx;
+                    }
+                    err -= 2 * major;
+                }
+                if (x_major) {
+                    x += sx;
+                } else {
+                    y += sy;
+                }
+                err += 2 * minor;
+            }
+        }
+    }
 }
 
 }  // namespace worldgen::inspect

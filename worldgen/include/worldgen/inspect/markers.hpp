@@ -47,6 +47,8 @@ struct MarkerOptions {
     bool artifacts = true;  // P5-11 11.1
     bool guild_houses = true;  // FA-03 13.4: guild houses (kind 8)
     bool order_seats = true;   // FA-04 14.4: order seats (kind 9)
+    bool harbours = true;      // P6-02 14.4: harbours (kind 10)
+    bool roads = true;         // P6-02 14.4: road and sea-route links
 };
 
 struct SettlementMarker {
@@ -107,6 +109,20 @@ inline constexpr Rgb MARKER_GUILD_HOUSE{190, 120, 50};
 // its town or on its own cell in the wild.
 inline constexpr std::uint8_t GLYPH_ORDER_SEAT = 26;
 inline constexpr Rgb MARKER_ORDER_SEAT{80, 110, 170};
+// P6-02 14.4: a harbour, an anchor, drawn at its quay cell just above mines.
+inline constexpr std::uint8_t GLYPH_HARBOUR = 27;
+inline constexpr Rgb MARKER_HARBOUR{40, 90, 160};
+// P6-02 14.4: a road or sea route in force at Y as a chain of cells (a road:
+// the from town, the seed cells of the interior path regions, the to town;
+// a sea route: the two quay cells); way 1 road, 2 sea route.
+struct RoadLinkMarker {
+    std::int64_t opened = 0;
+    int way = 1;
+    std::vector<std::array<std::int64_t, 2>> cells;
+    friend bool operator==(const RoadLinkMarker&, const RoadLinkMarker&) = default;
+};
+inline constexpr Rgb MARKER_ROAD{120, 80, 40};
+inline constexpr Rgb MARKER_SEA_ROUTE{60, 110, 190};
 // P5-11 11.1 (part D reading): the glyph is drawn one glyph cell above its
 // cell when the place has a settlement, so that the settlement or ruin
 // glyph stays visible, else at its cell.
@@ -141,6 +157,7 @@ struct YearMarkers {
     std::vector<PlaceMarker> places;            // ascending smallest event id (3.4)
     std::vector<PassMarker> passes;             // ascending pass id (3.5)
     std::vector<ArtifactMarker> artifacts;      // ascending artifact id (P5-11 11.1)
+    std::vector<RoadLinkMarker> roads;          // by opening event id (P6-02 14.4)
     friend bool operator==(const YearMarkers&, const YearMarkers&) = default;
 };
 
@@ -227,6 +244,8 @@ private:
     std::vector<std::size_t> run_offsets_;
     // Events (index id - 1): the place cell and symbol (3.4).
     std::vector<EventPlace> event_places_;
+    // P6-02 14.4: region seed cells (index id - 1).
+    std::vector<std::array<std::int64_t, 2>> region_seeds_;
 };
 
 // Glyphs (section 5) and drawing (section 6).
@@ -269,5 +288,13 @@ inline constexpr Rgb MARKER_NO_OWNER{128, 128, 128};
 // a colour.
 void draw_markers(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height, std::uint32_t scale,
                   const YearMarkers& markers, std::span<const Rgb> colours);
+// P6-02 14.4: the links of markers.roads, each segment by integer Bresenham
+// (major axis steps; error doubled; ties toward +y), one pixel wide at scale
+// 1 (a k x k block at scale k): roads MARKER_ROAD, sea routes every other
+// pixel of a segment MARKER_SEA_ROUTE. Drawn before draw_markers (under every
+// glyph); cells outside the image are skipped. FatalError "draw_markers:
+// ..." for a bad buffer or scale.
+void draw_road_links(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height, std::uint32_t scale,
+                     std::span<const RoadLinkMarker> links);
 
 }  // namespace worldgen::inspect

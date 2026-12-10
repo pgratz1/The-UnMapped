@@ -76,6 +76,9 @@ inline constexpr std::size_t SUMMARY_GUILD_PINNED = 12;
 inline constexpr std::size_t SUMMARY_ORDER_PINNED = 12;  // FA-04a 3.2 (was 6)
 // FA-05 6 item 4: at most this many faith events (130, then 131) pinned to the summary floor.
 inline constexpr std::size_t SUMMARY_FAITH_PINNED = 4;
+// P6-02 11.2: |P_R|, the pinned road events; 14.1: the routes of [roads] at summary.
+inline constexpr std::size_t SUMMARY_ROADS_PINNED = 6;
+inline constexpr std::int64_t SUMMARY_ROADS_MAX = 8;
 // FA-01 10 F7 (b): a battle that cites a bearer_corrupted is a summary
 // candidate ranked at max(its salience, this).
 inline constexpr std::int64_t SUMMARY_BUTCHER_SALIENCE = 55;
@@ -116,6 +119,7 @@ struct RegionInfo {
     std::int64_t cells = 0;
     std::int64_t lake_cells = 0;
     std::int64_t walk_cells = 0;
+    std::int64_t landmass = 0;  // P6-02 14.1 item 6 (landmasses_peopled_at_end)
 };
 
 // The tables the report computes from, read once and checked. Rows in
@@ -318,6 +322,11 @@ struct HistoryDigest {
     std::int64_t order_summary_pinned = 0;
     // FA-05 6 item 4: |P_F|, the pinned faith events (faith_summary_pinned).
     std::int64_t faith_summary_pinned = 0;
+    // P6-02 14.1 item 6: the road statistics, printed after FA-05's (full
+    // only); some are texts.
+    std::vector<std::pair<std::string, std::string>> road_stats;
+    // P6-02 11.2: |P_R| (road_summary_pinned).
+    std::int64_t road_summary_pinned = 0;
 };
 
 // FA-01 16.1: the rebellions (events vassal_rebelled) and how their wars
