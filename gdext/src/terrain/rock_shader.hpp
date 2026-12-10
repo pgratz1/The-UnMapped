@@ -70,9 +70,9 @@ inline constexpr float CRACK_FADE[2] = {12.0f, 35.0f};
 // dead ends); near only. An area noise (.w of the area sample) leaves
 // stretches with no crack (FISSURE_AREA_EMPTY: none below, full above).
 inline constexpr float FISSURE_JOINT_BAND = 7.0f;
-inline constexpr float FISSURE_JOINT_KEEP = 0.62f;
+inline constexpr float FISSURE_JOINT_KEEP = 0.80f;  // r14: 0.62 in round 4
 inline constexpr float FISSURE_PARALLEL_BAND = 3.5f;
-inline constexpr float FISSURE_PARALLEL_KEEP = 0.35f;
+inline constexpr float FISSURE_PARALLEL_KEEP = 0.50f;  // r14: 0.35 in round 4
 inline constexpr float FISSURE_CROSS_BAND = 6.0f;
 inline constexpr float FISSURE_CROSS_KEEP = 0.6f;
 inline constexpr float FISSURE_CROSS_PIECE = 0.3f;
@@ -82,30 +82,37 @@ inline constexpr float FISSURE_AREA_EMPTY[2] = {0.25f, 0.40f};
 inline constexpr float FISSURE_JOINT_WARP[4] = {30.0f, 3.0f, 0.8f, 0.22f};  // at FISSURE_AREA_SCALE, 40, 9, 2.2 m
 inline constexpr float FISSURE_PARALLEL_WARP[2] = {0.6f, 0.2f};             // own, at 9 and 2.2 m
 inline constexpr float FISSURE_CROSS_WARP[3] = {8.0f, 0.7f, 0.2f};          // at FISSURE_AREA_SCALE, 9, 2.2 m
-// Half-width ranges (m), mixed per plane by a hash squared: the joints
-// (major), the parallel cracks (minor), the cross cracks; the groove's depth
-// as a multiple of the half-width (joints, parallel, cross); the one-step
-// parallax's fade (m from the camera, r13: full to 12 m, none from 20 m).
-inline constexpr float FISSURE_MAJOR_HALF_WIDTH[2] = {0.10f, 0.40f};
-inline constexpr float FISSURE_MINOR_HALF_WIDTH[2] = {0.025f, 0.10f};
-inline constexpr float FISSURE_CROSS_HALF_WIDTH[2] = {0.03f, 0.15f};
-inline constexpr float FISSURE_DEPTH[3] = {1.6f, 1.2f, 1.3f};
-inline constexpr float FISSURE_PARALLAX_FADE[2] = {12.0f, 20.0f};
+// r14 (round 5): every fissure is a narrow crack. Half-width ranges of the
+// dark core (m), mixed per plane by a hash squared: the joints (major, full
+// width 2.4 to 10 cm), the parallel cracks (minor), the cross cracks. Beyond
+// the core a soft shoulder FISSURE_SHOULDER[0] x the half-width +
+// FISSURE_SHOULDER[1] m wide, dipping FISSURE_SHOULDER[2] x its width (the
+// normal's tilt), darkening albedo and ambient occlusion by up to
+// FISSURE_SHOULDER_SHADE. No groove, floor, lip or parallax (round 4's).
+inline constexpr float FISSURE_MAJOR_HALF_WIDTH[2] = {0.012f, 0.05f};
+inline constexpr float FISSURE_MINOR_HALF_WIDTH[2] = {0.006f, 0.02f};
+inline constexpr float FISSURE_CROSS_HALF_WIDTH[2] = {0.008f, 0.03f};
+inline constexpr float FISSURE_SHOULDER[3] = {4.0f, 0.04f, 0.10f};
+inline constexpr float FISSURE_SHOULDER_SHADE[2] = {0.55f, 0.40f};
 inline constexpr float FISSURE_NEAR_FADE[2] = {50.0f, 90.0f};
 inline constexpr float FISSURE_FAR_FADE[2] = {250.0f, 420.0f};
-// r13: inside a groove the rock's texture gives way to the crack's own
-// material (linear albedo): the wall at the lip and deep down, the dust on
-// the floor.
-inline constexpr float FISSURE_WALL_ALBEDO[3] = {0.095f, 0.090f, 0.084f};
+// r17 (round 6): the core's least width on screen (pixels across the
+// trace) for the joints, the parallel and the cross cracks, drawn at full
+// darkness while the true width is under it (the minor sets pale below a
+// quarter of a pixel); and the pixel across the trace (m) over which every
+// set fades out (grazing views).
+inline constexpr float FISSURE_MIN_PX[3] = {1.75f, 1.0f, 1.0f};
+inline constexpr float FISSURE_PX_FADE[2] = {0.45f, 0.9f};
+// The crack's core replaces the rock's texture by its coverage of the
+// pixel (linear albedo).
 inline constexpr float FISSURE_DEEP_ALBEDO[3] = {0.030f, 0.028f, 0.026f};
-inline constexpr float FISSURE_DUST_ALBEDO[3] = {0.080f, 0.068f, 0.052f};
 // A set fades where the surface's rate across its (warped) planes falls
 // below this share of the full rate: a smear, not a trace.
-inline constexpr float FISSURE_ANGLE_FADE[2] = {0.60f, 0.80f};
+inline constexpr float FISSURE_ANGLE_FADE[2] = {0.35f, 0.55f};  // r17: {0.60, 0.80} in round 5
 // The noise texture the fissures sample (value, its two derivatives and an
 // independent value in .a), FISSURE_NOISE_SIZE square, FISSURE_NOISE_CELLS
 // gradient cells along each side; tileable. RGBA float, row-major.
-inline constexpr int FISSURE_NOISE_SIZE = 256;
+inline constexpr int FISSURE_NOISE_SIZE = 256;  // a power of two (the shader's exact filter masks)
 inline constexpr int FISSURE_NOISE_CELLS = 64;
 inline constexpr std::string_view FISSURE_NOISE_PARAM = "unm_fis_noise";
 [[nodiscard]] std::vector<float> fissure_noise_texels();
