@@ -2196,3 +2196,13 @@ Status: built in the viewer (`gdext/README.md`, "Headset feedback 3"); two point
 - Proposal: (L-1) keep the truce row without the note; only an abandoned search gives it. (L-2) Keep the citation. (L-3) Kinds 22 and 23 are unchanged; only the allied battle kinds 71 and 85 change their order clause. (L-4) The view returns the digest reader's first error for every file; tests that fed such files were corrected on the test side.
 - Interim choice: built as proposed in generator 0.43.0. No schema change and no new rule of history.
 - Status: accepted (lead rulings; no question for Paul)
+
+### P6-02 roads, passes and the sea
+
+- Date: 2026-12-10
+- Raised by: spec writer (P6-02 r2), lead, Paul
+- Design doc section: 4, 5, 13
+- Problem: the design has civilizations build roads, improve passes and meet by sea during history, but gives no rules: whether built crossings decay, whether roads carry armies, whether sea lanes run both ways, what trade over a route gives, and how the dwarves, who are otherwise hard to reach, stay defensible once a road leads to their gate.
+- Proposal: spec `docs/specs/p6-02-roads-passes-sea.md` r2 (generator 0.44.0, schema 21 with no DDL, history report v23), with the readings of its section 23 and the lead's rulings L-R1 to L-R6. Paul's answers of 2026-12-09: roads belong in the history, dwarves build roads for their trade routes with friendly or neutral neighbours, and a road, path or sea route enriches the peoples at both ends while they trade; no sea battles for now. Q-P6-02-1: built crossings stay ("agreed, keep it"). Q-P6-02-2: roads carry armies ("agreed, and exactly what I want. Dwarves should still retain some advantages since their homes are in the ground, so it should be tough but not impossible for an invader to attack them via a road"), which gives the gate rule of spec 9.7 (dwarves 350 per mille, attacker floor 20%). Q-P6-02-3: sea lanes run both ways. Q-P6-02-4: only trade over a built route enriches (15% more room per working route, at most 30%).
+- Interim choice: built as specified; calibration may tune the gate bonus but not the attacker's floor.
+- Status: accepted (Paul, 2026-12-09)
