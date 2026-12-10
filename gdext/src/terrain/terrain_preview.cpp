@@ -2024,6 +2024,7 @@ void TerrainPreview::apply_light() {
                               : terrain::sun_direction(terrain::SUN_AZIMUTH_DEG, terrain::SUN_ELEVATION_DEG);
     if (sun_ != nullptr) {
         sun_->set_basis(godot::Basis::looking_at(godot::Vector3(d[0], d[1], d[2]), godot::Vector3(0.0f, 1.0f, 0.0f)));
+        godot::RenderingServer::get_singleton()->global_shader_parameter_set(SUN_TOWARD_GLOBAL, -godot::Vector3(d[0], d[1], d[2]).normalized());
         sun_->set_param(godot::Light3D::PARAM_ENERGY,
                         !v4 ? terrain::V3D03_SUN_ENERGY : l7.light ? terrain::SUN7_ENERGY : terrain::SUN_ENERGY);
         sun_->set_shadow(l7.shadows);

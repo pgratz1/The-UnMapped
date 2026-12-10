@@ -301,6 +301,11 @@ uniform vec4 ref_top = vec4(0.5, 0.0, 0.5, 0.5);
 uniform vec3 backlight_colour : source_color = vec3(0.0);
 uniform float up_bend = 0.45;
 uniform float crown_shade = 0.94;
+// V3D-13 13x: a card seen against the sun is dimmed by up to backlit_dim
+// (IMPOSTOR_BACKLIT_DIM): the models' visible side is then their shaded
+// side, the card's bent normal stays lit from above.
+global uniform vec3 unmapped_sun_toward;
+uniform float backlit_dim = )" + std::to_string(terrain::IMPOSTOR_BACKLIT_DIM) + R"(;
 uniform float jitter = 0.10;
 uniform vec3 down_tint = vec3(1.06, 0.84, 1.12);
 uniform float card_top_hide = )" + std::to_string(terrain::IMPOSTOR_TOP_HIDE_DEG) + R"(;
@@ -311,8 +316,14 @@ varying vec3 vary;
 varying vec3 ctint;
 varying vec3 cbark;
 varying flat vec2 card_band;
+varying flat float backlit;
 void vertex() {
 	int cell = clamp(int(COLOR.a * 31.0 + 0.5), 0, 31);
+	{
+		vec2 tc = MODEL_MATRIX[3].xz - unmapped_camera.xz;
+		vec2 st = unmapped_sun_toward.xz;
+		backlit = length(tc) > 0.01 && length(st) > 0.01 ? max(0.0, dot(normalize(tc), normalize(st))) : 0.0;
+	}
 	vec4 d = cell_dims[cell];
 	// Headset feedback 3 (P): the cards by view angle (species.hpp,
 	// impostor_card_weights), per instance from the head centre to the
@@ -372,7 +383,7 @@ void fragment() {
 	// takes the bark's tint, as the model's bark does.
 	float leafy = smoothstep(1.04, 1.25, a.g / max(max(a.r, a.b), 0.002));
 	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
-	ALBEDO = a.rgb * mix(cbark, ctint, leafy) * COLOR.rgb * vary * crown_shade * mix(vec3(1.0), down_tint, clamp(dot(VIEW, up), 0.0, 1.0));
+	ALBEDO = a.rgb * mix(cbark, ctint, leafy) * COLOR.rgb * vary * crown_shade * (1.0 - backlit_dim * backlit) * mix(vec3(1.0), down_tint, clamp(dot(VIEW, up), 0.0, 1.0));
 	ALPHA = a.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;

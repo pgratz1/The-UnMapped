@@ -150,6 +150,15 @@ std::array<float, 3> sun_direction(float azimuth_deg, float elevation_deg) {
             static_cast<float>(std::cos(e) * std::cos(a))};
 }
 
+float card_backlit_factor(float dx, float dz, const std::array<float, 3>& sun_toward) noexcept {
+    const float lt = std::sqrt(dx * dx + dz * dz);
+    const float ls = std::sqrt(sun_toward[0] * sun_toward[0] + sun_toward[2] * sun_toward[2]);
+    if (lt <= 0.01f || ls <= 0.01f) {
+        return 1.0f;
+    }
+    return 1.0f - IMPOSTOR_BACKLIT_DIM * std::max(0.0f, (dx * sun_toward[0] + dz * sun_toward[2]) / (lt * ls));
+}
+
 PeakView peak_view(const Layout& layout, std::span<const std::int16_t> elevation, const GroundCells& cells) {
     const int n = layout.n;
     const std::size_t total = static_cast<std::size_t>(n) * static_cast<std::size_t>(n);

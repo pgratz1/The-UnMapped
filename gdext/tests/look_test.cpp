@@ -129,3 +129,43 @@ TEST_CASE("U39 peak_view") {
     v = peak_view(*layout, e, GroundCells{});
     CHECK_FALSE(v.found);
 }
+
+// V3D-13 13x (Paul's headset run of 2026-12-10: far trees a little light):
+// the cards' dimming against the sun, and the far/near brightness ratio it
+// gives at the two views measured (stereo-proxy light, quality vr, the
+// switching trees rendered all as models and all as cards; out/v3d13/x/
+// cards-c0 and cards-c3): seed 42 at 2048 `--at 914 1689 --heading 225`
+// (dead wood, looking toward the sun) and at 1024 `--at 512 896 --heading
+// 310` (alpine, the sun to the left).
+TEST_CASE("U272 far cards against the sun: the far/near ratio at both views") {
+    const std::array<float, 3> d = sun_direction(SUN_AZIMUTH_DEG, SUN7_ELEVATION_DEG);
+    const std::array<float, 3> toward{-d[0], -d[1], -d[2]};
+    constexpr float DEG = 3.14159265358979323846f / 180.0f;
+    // The view's forward (heading clockwise from north, north -Z).
+    auto factor = [&](float heading) { return card_backlit_factor(std::sin(heading * DEG), -std::cos(heading * DEG), toward); };
+    // Looking straight at the sun: the full dim; from the side and behind: none.
+    CHECK(factor(SUN_AZIMUTH_DEG) == doctest::Approx(1.0f - IMPOSTOR_BACKLIT_DIM).epsilon(1e-4));
+    CHECK(factor(SUN_AZIMUTH_DEG + 90.0f) == doctest::Approx(1.0f).epsilon(1e-4));
+    CHECK(factor(SUN_AZIMUTH_DEG + 180.0f) == 1.0f);
+    CHECK(card_backlit_factor(0.0f, 0.0f, toward) == 1.0f);
+    // Cards over models (mean linear luminance) before the dim, as measured.
+    struct View {
+        float heading;
+        float before;
+        float measured_after;
+    };
+    const View dead_grey{225.0f, 0.0299f / 0.0278f, 0.0278f / 0.0281f};
+    const View dead_green{225.0f, 0.0391f / 0.0350f, 0.0365f / 0.0355f};
+    const View alpine_green{310.0f, 0.0466f / 0.0500f, 0.0466f / 0.0500f};
+    for (const View& v : {dead_grey, dead_green, alpine_green}) {
+        CAPTURE(v.heading);
+        const float predicted = v.before * factor(v.heading);
+        CHECK(predicted >= 0.90f);
+        CHECK(predicted <= 1.05f);
+        CHECK(v.measured_after >= 0.90f);
+        CHECK(v.measured_after <= 1.05f);
+        // The measured change is smaller than the centre's factor (cards
+        // across the view lie off the sun's line): it never goes past it.
+        CHECK(v.measured_after >= predicted - 1e-4f);
+    }
+}
