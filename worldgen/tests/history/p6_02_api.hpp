@@ -38,7 +38,7 @@
 #include "fa_05_api.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_P602_API 1
+#define UNMAPPED_P602_API 1
 
 namespace p602api {
 

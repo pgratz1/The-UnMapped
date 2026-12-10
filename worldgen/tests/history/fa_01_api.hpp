@@ -48,7 +48,7 @@ inline constexpr const char* GENERATOR_SPEC = "0.34.0";
 inline constexpr std::int64_t SCHEMA_SPEC = 17;
 inline constexpr std::int64_t STREAMS_SPEC = 142;
 inline constexpr std::int64_t KINDS_SPEC = 131;
-inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v22";   // v15 at 0.34.0; v16 at 0.35.0 (FA-01a 4); v17 from 0.36.0 (FA-02 13.1)
+inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v23";   // v15 at 0.34.0; v16 at 0.35.0 (FA-01a 4); v17 from 0.36.0 (FA-02 13.1)
 inline constexpr std::int64_t K_SUBMITTED = 121, K_TRIBUTE = 122, K_JOINED = 123, K_REFUSED = 124, K_REBELLED = 125,
                               K_FREED = 126, K_ABSORBED = 127, K_DEFENDED = 128;
 inline constexpr std::int64_t HOW_WON = 0, HOW_TRUCE = 1, HOW_FELL = 2, HOW_BOWED = 3, HOW_WEAK = 4, HOW_RELEASED = 5,
@@ -70,7 +70,7 @@ inline bool engine_is_034() {
            worldgen::GENERATOR_VERSION == std::string_view("0.39.0") ||   // FA-04 integration part 2
            worldgen::GENERATOR_VERSION == std::string_view("0.40.0") ||     // P1-07: no history change
            worldgen::GENERATOR_VERSION == std::string_view("0.41.0") ||   // FA-04a
-           worldgen::GENERATOR_VERSION == std::string_view("0.43.0");   // FA-05 (0.42.0) and P6-01 (0.43.0, no history change)
+           worldgen::GENERATOR_VERSION == std::string_view("0.44.0");   // FA-05 (0.42.0) and P6-01 (0.43.0, no history change)
 }
 
 inline const std::vector<std::string>& streams() {   // 13.1, 133 to 139

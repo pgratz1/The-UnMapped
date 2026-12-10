@@ -93,6 +93,25 @@ struct RoadsTuning {
     std::int64_t n, std::span<const std::uint16_t> region_layer, std::span<const std::uint8_t> water_layer,
     std::span<const std::uint8_t> coastal, std::int64_t qx, std::int64_t qy, std::int64_t sail_cells);
 
+// 7.1: the quay of a settlement at `cell` (index y N + x) on an N x N map:
+// among land cells (water 0) with an ocean cell among their 8 neighbours,
+// within Chebyshev distance port_radius + 1, the one of smallest (distance,
+// cell index); -1 when none. A pure function (test seam; quay_of uses it).
+[[nodiscard]] std::int64_t harbour_quay(std::int64_t n, std::span<const std::uint8_t> water_layer, std::int64_t cell,
+                                        std::int64_t port_radius);
+
+// 5.1, 5.2: one edge (u, v, cost, kind, event) and the merge of step 11:
+// every edge in both directions, one per ordered pair, the smallest (cost,
+// kind, event); the lists index u - 1, ascending v. Edges with u = v or an
+// id outside 1 to region_count are dropped. A pure function (test seam;
+// rebuild uses it).
+struct OpenEdge {
+    std::int64_t u = 0, v = 0, cost = 0, kind = 0, event = 0;
+    friend bool operator==(const OpenEdge&, const OpenEdge&) = default;
+};
+[[nodiscard]] std::vector<std::vector<OpenEdge>> merge_open_graph(std::size_t region_count,
+                                                                  std::span<const OpenEdge> edges);
+
 // 6.4: the land path search on hand-made rows (test seam). `enterable`
 // (index region id - 1, 1 may be entered), `built` (index into borders, 1
 // in B), sources and targets ascending region ids. The path's regions in
@@ -109,6 +128,18 @@ struct RoadPath {
                                                 std::span<const std::uint8_t> built,
                                                 std::span<const std::int64_t> sources,
                                                 std::span<const std::int64_t> targets);
+
+// 6.4 with the refusal named (test seam): the path found without the limits
+// (none when no target is reached); `refused` "" when it stands, else "none",
+// "zero", "borders", "cost" or "cuts", tested in that order.
+struct RoadSearch {
+    std::optional<RoadPath> path;
+    std::string_view refused;
+};
+[[nodiscard]] RoadSearch road_search(const RoadsTuning& tuning, const PeoplesTuning& peoples,
+                                     std::span<const db::RegionBorderRow> borders, std::int64_t region_count,
+                                     std::span<const std::uint8_t> enterable, std::span<const std::uint8_t> built,
+                                     std::span<const std::int64_t> sources, std::span<const std::int64_t> targets);
 
 // Counts for the calibration sweep and the report: not stored in the world.
 struct RoadsStats {

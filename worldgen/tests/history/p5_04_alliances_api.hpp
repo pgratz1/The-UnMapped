@@ -42,10 +42,10 @@ using Pair = std::pair<std::int64_t, std::int64_t>;
 using Mine = std::tuple<std::int64_t, std::int64_t, std::int64_t, std::int64_t>;
 
 inline constexpr std::int64_t SUMMARY_ALLIANCES_MAX_SPEC = 10;   // 10.2
-inline constexpr std::uint32_t ALL_GROUPS_SPEC = 0xFFF;           // 11.2
+inline constexpr std::uint32_t ALL_GROUPS_SPEC = 0x1FFF;           // 11.2
 inline constexpr std::uint8_t GROUP_ALLIANCES = 7;                // 11.2
 inline constexpr std::uint8_t MINE_GLYPH = 19;                    // 11.3: 16 + site kind 3
-inline constexpr std::int64_t SCHEMA_SPEC = 20;                   // 9.2 (13 at 0.29.0; 18 at 0.37.0; 19 at 0.39.0)
+inline constexpr std::int64_t SCHEMA_SPEC = 21;                   // 9.2 (13 at 0.29.0; 18 at 0.37.0; 19 at 0.39.0)
 
 inline ins::EventGroup alliances_group() { return static_cast<ins::EventGroup>(GROUP_ALLIANCES); }
 

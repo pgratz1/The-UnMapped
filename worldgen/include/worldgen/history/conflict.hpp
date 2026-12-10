@@ -241,6 +241,18 @@ struct DefenceTerms {
                                        SettlementKind kind, bool capital, std::int64_t home_defense,
                                        std::int64_t biome_term);
 [[nodiscard]] std::int64_t siege_permille_of(std::int64_t attack_left, std::int64_t garrison);
+// P6-02 9.7, pure (test seams; ConflictSubsystem uses them): F, the floored
+// win chance of a gate battle with gate term g and floor `floor` (p_0 when g
+// is 0); the floored siege chance with the garrison g_g; the floored sack
+// chance; and the value `gate` (0 to 6) of a battle.
+[[nodiscard]] std::int64_t gate_battle_permille(std::int64_t attack, std::int64_t defend, std::int64_t def,
+                                                std::int64_t g, std::int64_t m_x, std::int64_t m_y,
+                                                std::int64_t floor);
+[[nodiscard]] std::int64_t gate_siege_permille(std::int64_t attack_left, std::int64_t garrison, std::int64_t g,
+                                               std::int64_t floor);
+[[nodiscard]] std::int64_t gate_sack_permille(std::int64_t sack_pm, std::int64_t g, std::int64_t floor);
+[[nodiscard]] std::int64_t gate_value_of(bool over_built_way, std::int64_t g, bool x_won, std::int64_t region,
+                                         std::int64_t year);
 // 7.4: the losses of each settlement (populations in ascending id) for
 // `dead`, already capped at the total; the remainder from the most populous
 // after the shares (then the first), at most its population.

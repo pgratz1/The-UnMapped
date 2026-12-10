@@ -94,25 +94,31 @@ std::vector<std::pair<std::int64_t, std::int64_t>> lane_list(std::int64_t n, std
     return out;
 }
 
-// 7.1 the quay of a settlement, none when it has none.
-std::optional<std::pair<std::int64_t, std::int64_t>> RoadsSubsystem::quay_of(const StepContext& ctx,
-                                                                             std::int64_t settlement) const {
-    const Settlement& t = ctx.state().settlement(settlement);
-    const std::int64_t r = peoples_tuning_.port_radius + 1;
-    std::optional<std::pair<std::int64_t, std::int64_t>> best;
+// 7.1 the quay of a cell: among land cells with an ocean cell among their 8
+// neighbours, within Chebyshev distance port_radius + 1, the smallest
+// (distance, cell index); -1 none.
+std::int64_t harbour_quay(std::int64_t n, std::span<const std::uint8_t> water_layer, std::int64_t cell,
+                          std::int64_t port_radius) {
+    const std::size_t cells = static_cast<std::size_t>(n) * static_cast<std::size_t>(n);
+    if (water_layer.size() != cells || cell < 0 || cell >= n * n) {
+        fail("history: roads: harbour_quay: layer or cell out of range");
+    }
+    const std::int64_t cx = cell % n, cy = cell / n;
+    const std::int64_t r = port_radius + 1;
+    std::int64_t best = -1;
     std::pair<std::int64_t, std::int64_t> best_key{0, 0};
-    for (std::int64_t y = std::max<std::int64_t>(0, t.y - r); y <= std::min(n_ - 1, t.y + r); ++y) {
-        for (std::int64_t x = std::max<std::int64_t>(0, t.x - r); x <= std::min(n_ - 1, t.x + r); ++x) {
-            const std::size_t i = static_cast<std::size_t>(y * n_ + x);
-            if (water_layer_[i] != 0) {
+    for (std::int64_t y = std::max<std::int64_t>(0, cy - r); y <= std::min(n - 1, cy + r); ++y) {
+        for (std::int64_t x = std::max<std::int64_t>(0, cx - r); x <= std::min(n - 1, cx + r); ++x) {
+            const std::size_t i = static_cast<std::size_t>(y * n + x);
+            if (water_layer[i] != 0) {
                 continue;
             }
             bool shore = false;
             for (std::int64_t dy = -1; dy <= 1 && !shore; ++dy) {
                 for (std::int64_t dx = -1; dx <= 1 && !shore; ++dx) {
                     const std::int64_t nx = x + dx, ny = y + dy;
-                    if ((dx != 0 || dy != 0) && nx >= 0 && ny >= 0 && nx < n_ && ny < n_ &&
-                        water_layer_[static_cast<std::size_t>(ny * n_ + nx)] == WATER_OCEAN) {
+                    if ((dx != 0 || dy != 0) && nx >= 0 && ny >= 0 && nx < n && ny < n &&
+                        water_layer[static_cast<std::size_t>(ny * n + nx)] == WATER_OCEAN) {
                         shore = true;
                     }
                 }
@@ -120,15 +126,26 @@ std::optional<std::pair<std::int64_t, std::int64_t>> RoadsSubsystem::quay_of(con
             if (!shore) {
                 continue;
             }
-            const std::pair<std::int64_t, std::int64_t> key{std::max(x >= t.x ? x - t.x : t.x - x, y >= t.y ? y - t.y : t.y - y),
-                                                            static_cast<std::int64_t>(i)};
-            if (!best || key < best_key) {
-                best = std::pair<std::int64_t, std::int64_t>{x, y};
+            const std::pair<std::int64_t, std::int64_t> key{
+                std::max(x >= cx ? x - cx : cx - x, y >= cy ? y - cy : cy - y), static_cast<std::int64_t>(i)};
+            if (best < 0 || key < best_key) {
+                best = static_cast<std::int64_t>(i);
                 best_key = key;
             }
         }
     }
     return best;
+}
+
+// 7.1 the quay of a settlement, none when it has none.
+std::optional<std::pair<std::int64_t, std::int64_t>> RoadsSubsystem::quay_of(const StepContext& ctx,
+                                                                             std::int64_t settlement) const {
+    const Settlement& t = ctx.state().settlement(settlement);
+    const std::int64_t q = harbour_quay(n_, water_layer_, t.y * n_ + t.x, peoples_tuning_.port_radius);
+    if (q < 0) {
+        return std::nullopt;
+    }
+    return std::pair<std::int64_t, std::int64_t>{q % n_, q / n_};
 }
 
 const std::vector<std::pair<std::int64_t, std::int64_t>>& RoadsSubsystem::lanes_of(std::int64_t qx, std::int64_t qy) {

@@ -1026,6 +1026,11 @@ bool catalogue_holds_value(const EventCatalogue& c, std::string_view kind, std::
     return k != nullptr && k->value_seq(value) > 0;
 }
 
+bool value_omitted_when_zero(std::string_view kind, std::string_view value) noexcept {
+    return (kind == "battle" || kind == "allied_battle" || kind == "battle_led") &&
+           (value == "landing" || value == "gate");
+}
+
 bool catalogue_holds_role(const EventCatalogue& c, std::string_view kind, std::string_view role) noexcept {
     const KindDef* k = c.find(kind);
     return k != nullptr && k->find_role(role) != nullptr;
@@ -1458,8 +1463,13 @@ db::Result<HistoryView> HistoryView::load(const db::WorldReader& world) {
         for (const db::EventValueRow& r : read(db::read_event_value_rows(world), db::EVENT_VALUE_TABLE)) {
             const std::string key = "(" + int_text(r.event) + ", " + int_text(r.seq) + ")";
             Event& e = event_of(r.event, db::EVENT_VALUE_TABLE, key);
-            if (r.seq != static_cast<std::int64_t>(e.values.size()) + 1 ||
-                e.values.size() >= v.catalogue_.find_id(e.row.kind)->values.size()) {
+            const KindDef& vk = *v.catalogue_.find_id(e.row.kind);
+            // L-R8: a value stored only where it applies reads as 0 when its row is missing.
+            while (r.seq > static_cast<std::int64_t>(e.values.size()) + 1 && e.values.size() < vk.values.size() &&
+                   value_omitted_when_zero(vk.key, vk.values[e.values.size()])) {
+                e.values.push_back(0);
+            }
+            if (r.seq != static_cast<std::int64_t>(e.values.size()) + 1 || e.values.size() >= vk.values.size()) {
                 view_fail("corrupt table 'event_value': row " + key + ": seq is not the next value key of the kind");
             }
             e.values.push_back(r.value);
@@ -1472,8 +1482,11 @@ db::Result<HistoryView> HistoryView::load(const db::WorldReader& world) {
             }
             e.causes.push_back(r.cause);
         }
-        for (const Event& e : v.events_) {
+        for (Event& e : v.events_) {
             const KindDef& kind = *v.catalogue_.find_id(e.row.kind);
+            while (e.values.size() < kind.values.size() && value_omitted_when_zero(kind.key, kind.values[e.values.size()])) {
+                e.values.push_back(0);  // L-R8
+            }
             if (e.values.size() != kind.values.size()) {
                 view_fail("corrupt table 'event_value': event " + int_text(e.row.id) + " lacks a value of its kind");
             }

@@ -55,18 +55,18 @@ namespace fa04api {
 namespace wd = worldgen::data;
 using p503api::V;
 
-inline constexpr const char* GENERATOR_SPEC = "0.43.0";
-inline constexpr std::int64_t SCHEMA_SPEC = 20;                              // 13.1
-inline constexpr std::int64_t STREAMS_SPEC = 158;                            // 11.1
-inline constexpr std::int64_t KINDS_SPEC = 141;                              // 12.1
-inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v22";  // 14.1 item 1
+inline constexpr const char* GENERATOR_SPEC = "0.44.0";
+inline constexpr std::int64_t SCHEMA_SPEC = 21;                              // 13.1
+inline constexpr std::int64_t STREAMS_SPEC = 161;                            // 11.1
+inline constexpr std::int64_t KINDS_SPEC = 148;                              // 12.1
+inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v23";  // 14.1 item 1
 inline constexpr std::int64_t K_FOUNDED = 136, K_FOUGHT = 137, K_SEAT_LOST = 138, K_BEREFT = 139, K_MASTER = 140,
                               K_CHAPTER = 141;
 inline constexpr std::int64_t FACTION_ORDER = 3, SITE_SEAT = 9;              // 13.1
 inline constexpr std::int64_t SERVING = 1, DISBANDED = 3, EXILE = 4, WATCH = 5, ENDING_DISBANDED = 3;
 inline constexpr std::int64_t SITE_ABANDONED = 7, SITE_TAKEN = 9;
 inline constexpr std::int64_t GLYPH_SEAT = 26;                               // 14.4
-inline constexpr std::int64_t GROUP_FACTIONS = 11, ALL_GROUPS = 0xFFF;       // 12.1
+inline constexpr std::int64_t GROUP_FACTIONS = 11, ALL_GROUPS = 0x1FFF;       // 12.1
 inline constexpr std::int64_t SUMMARY_ORDER_PINNED = 6;                      // 12.2 (FA-04's formula vectors; 0.41.0 pins 12 by FA-04a 3.2, fa04aapi)
 inline constexpr std::int64_t SUMMARY_LINES_MAX = 770;                       // 14.1 item 8
 inline constexpr std::int64_t ORDER_EVENTS_MAX = 150;                        // 16 item 13

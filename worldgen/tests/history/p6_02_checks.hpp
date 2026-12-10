@@ -950,7 +950,10 @@ inline bool r4_ok(const World& W, I64 e) {
         }
         if (!ok) return false;
     }
-    return W.owner_at(fr, y) == b && W.owner_at(to, y) == partner;
+    // Integration (G-11): F-I10's owner, as the spec's "(census, as FA-03 F-I10)" says: the census row at or before
+    // y, or the one before y, since a change later in the same year is booked at y.
+    const auto owned = [&W, y](I64 u, I64 c) { return W.owner_at(u, y) == c || W.owner_at(u, y - 1) == c; };
+    return owned(fr, b) && owned(to, partner);
 }
 
 inline bool r10_ok(const World& W, I64 e) {
@@ -1181,7 +1184,9 @@ inline std::vector<std::string> reader_problems(const World& W, bool first = fal
             for (const Row* q : W.rows(kx == "road_built" ? "road" : "sea_route")) {
                 if (I(*q, 7) == x) rows.push_back(q);
             }
-            bool ok = rows.size() == 1U && I(*rows[0], 5) <= y && (null_at(*rows[0], 6) || y < I(*rows[0], 6));
+            // L-R7 (reading I-22): in force at the event, so a row closed in the promotion's year by a later event serves it.
+            bool ok = rows.size() == 1U && I(*rows[0], 5) <= y &&
+                      (null_at(*rows[0], 6) || y < I(*rows[0], 6) || (y == I(*rows[0], 6) && I(*rows[0], 8) > e));
             if (ok) {
                 const Row& q = *rows[0];
                 std::vector<I64> ends;

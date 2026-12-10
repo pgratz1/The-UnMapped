@@ -97,6 +97,12 @@ struct EventCatalogue {
 // True when the catalogue's kind `kind` holds the value key `value` (or role `role`).
 // An absent kind gives false.
 [[nodiscard]] bool catalogue_holds_value(const EventCatalogue& c, std::string_view kind, std::string_view value) noexcept;
+// P6-02 10.2, lead ruling L-R8: the values `landing` and `gate` of the battle
+// kinds 22, 71 and 85 are stored only where they apply. A value for which
+// this holds is not written as an `event_value` row when it is 0, and a
+// reader takes a missing row of such a value as 0, so a world without roads
+// keeps the value rows of 0.43.0.
+[[nodiscard]] bool value_omitted_when_zero(std::string_view kind, std::string_view value) noexcept;
 [[nodiscard]] bool catalogue_holds_role(const EventCatalogue& c, std::string_view kind, std::string_view role) noexcept;
 // L-C3: the catalogue of 0.42.0 or later (kind 22 `battle` holds `ordered`).
 [[nodiscard]] bool catalogue_from_042(const EventCatalogue& c) noexcept;

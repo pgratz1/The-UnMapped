@@ -176,7 +176,8 @@ void refused(const std::string& name, const std::string& sql, const std::string&
 std::string set_value(I64 e, const std::string& key, I64 v) {
     const I64 kind = base().w().ev.at(e).kind;
     const I64 seq = base().w().value_seq.at(kind).at(key);
-    return "UPDATE event_value SET value = " + d(v) + " WHERE event = " + d(e) + " AND seq = " + d(seq) + ";";
+    // L-R8 (integration): `landing` and `gate` have no row when 0, so the corrupt copy inserts or replaces it.
+    return "INSERT OR REPLACE INTO event_value VALUES (" + d(e) + ", " + d(seq) + ", " + d(v) + ");";
 }
 
 }  // namespace
@@ -309,7 +310,9 @@ TEST_CASE("P6-02 10.3: every field refused just outside its bounds and when miss
         CAPTURE(f.name);
         for (const I64 x : {f.lo - 1, f.hi + 1}) {
             const auto ms = load_messages({{tuning_file(), with_line(tuning_file(), f.name, f.name + " = " + d(x))}});
-            CHECK_MESSAGE(any_has(ms, "history.roads " + f.name + " " + d(x) + " is outside " + d(f.lo) + " to " + d(f.hi)),
+            // Integration (T-3): the loader's own bound form, as every other tuning field.
+            CHECK_MESSAGE(any_has(ms, "'history.roads." + f.name + "' is " + d(x) + "; expected an integer from " + d(f.lo) +
+                                          " to " + d(f.hi)),
                           all_messages(ms));
         }
         CHECK_FALSE(load_messages({{tuning_file(), with_line(tuning_file(), f.name, "")}}).empty());
@@ -322,11 +325,11 @@ TEST_CASE("P6-02 10.3: the named checks (min below full disposition, pass build 
         return load_messages({{tuning_file(), with_line(tuning_file(), key, line)}});
     };
     CHECK(any_has(msg("road_min_disposition", "road_min_disposition = 150"),
-                  "roads road_min_disposition 150 is not below road_full_disposition"));
-    CHECK(any_has(msg("pass_build", "pass_build = 100"), "roads pass_build 100 is above road_max_cost"));
-    CHECK(any_has(msg("rich_permille", "rich_permille = 1000"), "roads rich_permille 1000 is above rich_max_permille"));
+                  "road_min_disposition 150 is not below road_full_disposition"));
+    CHECK(any_has(msg("pass_build", "pass_build = 100"), "pass_build 100 is above road_max_cost"));
+    CHECK(any_has(msg("rich_permille", "rich_permille = 1000"), "rich_permille 1000 is above rich_max_permille"));
     CHECK(any_has(msg("harbour_forms", "harbour_forms = [\"Harbour\", \"{settlement} Haven\"]"),
-                  "roads harbour_forms[0] 'Harbour' must contain {settlement} once"));
+                  "harbour_forms[0] 'Harbour' must contain {settlement} once"));
 }
 
 TEST_CASE("P6-02 10.2: the race fields of the shipped races (17.3: dwarves' gate within its band)") {
@@ -416,7 +419,10 @@ TEST_CASE("P6-02 13.2: corrupt copies of roads-small seed 0 are refused by both 
     if (!battles.empty()) {
         const I64 b = battles.front();
         refused("r11-landing", set_value(b, "landing", 1 - W.val(b, "landing").value_or(0)), "battle e" + d(b));
-        refused("r13-gate", set_value(b, "gate", W.val(b, "gate").value_or(0) == 0 ? 1 : 0), "battle e" + d(b));
+        // Integration (L-R8): a zero gate is an absent row, so R13 cannot see a gate taken away; corrupt by adding
+        // one (5 needs a road among the causes) or by flipping the parity of 1 to 4.
+        const I64 g = W.val(b, "gate").value_or(0);
+        refused("r13-gate", set_value(b, "gate", g == 0 ? 5 : (g <= 4 ? (g % 2 == 1 ? g + 1 : g - 1) : 1)), "battle e" + d(b));
     }
 }
 

@@ -128,6 +128,9 @@ temper_weights = { steady = 450, warlike = 100, peaceable = 250, grasping = 50, 
 general_permille = 500
 hero_permille = 100
 magic_permille = 1000
+road_permille = 300
+sea_permille = 500
+gate_defense_permille = 0
 )";
 
 inline constexpr std::string_view GOBLIN_TOML = R"([race.goblin]
@@ -177,6 +180,9 @@ temper_weights = { steady = 300, warlike = 300, peaceable = 50, grasping = 300, 
 general_permille = 250
 hero_permille = 40
 magic_permille = 150
+road_permille = 150
+sea_permille = 150
+gate_defense_permille = 0
 )";
 
 inline constexpr std::string_view DWARF_TOML = R"([race.dwarf]
@@ -225,6 +231,9 @@ temper_weights = { steady = 450, warlike = 150, peaceable = 100, grasping = 200,
 general_permille = 500
 hero_permille = 120
 magic_permille = 300
+road_permille = 1000
+sea_permille = 50
+gate_defense_permille = 350
 )";
 
 inline constexpr std::string_view FAERIE_TOML = R"([race.faerie]
@@ -275,6 +284,9 @@ temper_weights = { steady = 400, warlike = 50, peaceable = 350, grasping = 50, j
 general_permille = 150
 hero_permille = 60
 magic_permille = 900
+road_permille = 50
+sea_permille = 100
+gate_defense_permille = 0
 )";
 
 inline constexpr std::string_view HUMAN_TOML = R"([race.human]
@@ -324,6 +336,9 @@ temper_weights = { steady = 400, warlike = 175, peaceable = 175, grasping = 125,
 general_permille = 450
 hero_permille = 150
 magic_permille = 500
+road_permille = 600
+sea_permille = 700
+gate_defense_permille = 0
 )";
 
 inline constexpr std::string_view ORC_TOML = R"([race.orc]
@@ -374,6 +389,9 @@ temper_weights = { steady = 250, warlike = 500, peaceable = 50, grasping = 150, 
 general_permille = 400
 hero_permille = 80
 magic_permille = 150
+road_permille = 300
+sea_permille = 300
+gate_defense_permille = 0
 )";
 
 // --- Naming blocks (P3-02 5, verbatim) ---------------------------------------------
@@ -525,9 +543,9 @@ events = [
   { kind = "quiet_era", salience = 20, template = "{civilization} passed {years} quiet {years?year|years}, from {@year} to {@end_year}{generations?, under one generation of rulers|, in which one new generation of rulers came to power|, in which # new generations of rulers came to power}." },
   { kind = "flare_up", salience = 50, template = "In {@year} tensions flared into {years} {years?year|years} of upheaval." },
   { kind = "colony_founded", salience = 15, template = "{founder} sent settlers from {origin} to found {settlement} in {@region}." },
-  { kind = "became_village", salience = 10, template = "{settlement} grew into a village of {population}." },
-  { kind = "became_town", salience = 18, template = "{settlement} grew into a town of {population}." },
-  { kind = "became_city", salience = 45, template = "{settlement} in {@region} grew into a city." },
+  { kind = "became_village", salience = 10, template = "{@causes:road_built=trade on its road,sea_route_opened=trade by sea|With |, }{settlement} grew into a village of {population}." },
+  { kind = "became_town", salience = 18, template = "{@causes:road_built=trade on its road,sea_route_opened=trade by sea|With |, }{settlement} grew into a town of {population}." },
+  { kind = "became_city", salience = 45, template = "{@causes:road_built=trade on its road,sea_route_opened=trade by sea|With |, }{settlement} in {@region} grew into a city." },
   { kind = "settlement_dwindled", salience = 15, template = "{@causes:famine=famine,plague=plague,plague_outbreak=plague,plague_spread=plague,succession_crisis=strife,battle=war,battle_at_pass=war,allied_battle=war,battle_led=war,blight=blight,tribute=tribute,colony_founded=emigration|Weakened by |, }{settlement} dwindled to {population} souls." },
   { kind = "famine", salience = 25, template = "Famine struck {settlement}; {dead} died." },
   { kind = "plague", salience = 45, template = "Plague broke out in {settlement}; {dead} died." },
@@ -540,7 +558,7 @@ events = [
   { kind = "ruin_faded", salience = 10, template = "The ruins of {settlement} faded from memory." },
   { kind = "claim", salience = 35, template = "{@causes:artifact_corrupted=a dark gift|Goaded by |, }{claimant} laid claim to {@region}, held by {holder}." },
   { kind = "war_declared", salience = 70, template = "{attacker}{attacker:under} declared war on {defender} over {@region}{@causes:artifact_corrupted=goaded by a dark gift|, |}." },
-  { kind = "battle", salience = 30, template = "{@causes:arms_sold=new-bought arms|With |, }{winner} defeated {loser} in {@region}{ordered?, with |}{order:all}{ordered? at its side|}; {loser_dead?none|one|#} of the defeated{winner_dead? fell, and none of the victors| and one of the victors fell| and # of the victors fell}." },
+  { kind = "battle", salience = 30, template = "{@causes:arms_sold=new-bought arms|With |, }{winner} defeated {loser} in {@region}{ordered?, with |}{order:all}{ordered? at its side|}; {loser_dead?none|one|#} of the defeated{winner_dead? fell, and none of the victors| and one of the victors fell| and # of the victors fell}{landing?, having crossed the sea|}{gate?|, holding the gates of the hold|, and the delved gates stood|, forcing the gates of the hold|, and the delved gates were broken||}." },
   { kind = "battle_at_pass", salience = 35, template = "{@causes:arms_sold=new-bought arms|With |, }{winner} defeated {loser} at the pass into {@region}{ordered?, with |}{order:all}{ordered? at its side|}; {loser_dead?none|one|#} of the defeated{winner_dead? fell, and none of the victors| and one of the victors fell| and # of the victors fell}." },
   { kind = "siege", salience = 25, template = "{attacker} besieged {@settlement} of {defender}; it {fell?fell|held}." },
   { kind = "sacked", salience = 75, template = "{attacker} sacked {@settlement} of {defender}{@causes:bearer_corrupted=and took no prisoners| |}; {dead} died and {survivors} fled." },
@@ -589,7 +607,7 @@ events = [
   { kind = "ally_joined_war", salience = 40, template = "{ally} {side?joined the war of|came to the defence of} {partner} against {enemy}." },
   { kind = "ally_refused", salience = 30, template = "{motive?Loath to send its people to war|Weary of war|With a war of its own to fight|Fearing the strength of the foe|Grown cold toward its ally|Hoping to profit by its ally's losses|Nursing a claim on its ally's land|Remembering the spoils kept from it}, {ally}{ally:under} would not take up arms for {partner} against {enemy}{count?|, and its ally did not forget it|}." },
   { kind = "ally_withdrew", salience = 25, template = "Bled white, {ally} left the war of {partner} against {enemy}." },
-  { kind = "allied_battle", salience = 35, template = "{@causes:arms_sold=new-bought arms|With |, }{winner}{winner_ally:with} defeated {loser}{loser_ally:with} {pass?in|at the pass into|at the pass into} {@region}{ordered?, and |}{order:all}{ordered? fought on the winning side|}; {loser_dead?none|one|#} of the defeated{winner_dead? fell, and none of the victors| and one of the victors fell| and # of the victors fell}." },
+  { kind = "allied_battle", salience = 35, template = "{@causes:arms_sold=new-bought arms|With |, }{winner}{winner_ally:with} defeated {loser}{loser_ally:with} {pass?in|at the pass into|at the pass into} {@region}{ordered?, and |}{order:all}{ordered? fought on the winning side|}; {loser_dead?none|one|#} of the defeated{winner_dead? fell, and none of the victors| and one of the victors fell| and # of the victors fell}{landing?, having crossed the sea|}{gate?|, holding the gates of the hold|, and the delved gates stood|, forcing the gates of the hold|, and the delved gates were broken||}." },
   { kind = "trade_opened", salience = 20, template = "{@causes:peace=the peace,war_won=the war,truce=the truce,peoples_met=the first meeting of their peoples|After |, }{partner_a} and {partner_b} opened trade." },
   { kind = "trade_broken", salience = 15, template = "{@causes:war_declared=war came,alliance_betrayed=war came|When |, }the trade between {partner_a} and {partner_b} {reason?ended|dwindled as their friendship cooled|was lost with the roads between them}." },
   { kind = "spoils_shared", salience = 20, template = "{principal}{principal:under} gave {ally} its share of the spoils of {@region}, {share?no captives|one captive|# captives}." },
@@ -604,7 +622,7 @@ events = [
   { kind = "exiled", salience = 25, template = "{figure}, {driven?who had claimed the throne of|||the general of|the hero of} {civilization}, {driven?|||was driven out by its ruler and |was driven out by its ruler and }{hosted?went into exile with |fled into the wilds}{host:all}." },
   { kind = "reigned_at_end", salience = 10, template = "At the end of the age {civilization} was ruled by {figure}." },
   { kind = "general_appointed", salience = 15, template = "{figure} {again?again took|took} command of the armies of {civilization} against {enemy}." },
-  { kind = "battle_led", salience = 35, template = "{@causes:arms_sold=new-bought arms|With |, }{winner}{winner_general:under}{winner_ally:with} defeated {loser}{loser_general:under}{loser_ally:with} {pass?in|at the pass into|at the pass into} {@region}{@causes:bearer_corrupted=gave no quarter| and |}{ordered?, and |}{order:all}{ordered? fought on the winning side|}; {loser_dead?none|one|#} of the defeated{winner_dead? fell, and none of the victors| and one of the victors fell| and # of the victors fell}." },
+  { kind = "battle_led", salience = 35, template = "{@causes:arms_sold=new-bought arms|With |, }{winner}{winner_general:under}{winner_ally:with} defeated {loser}{loser_general:under}{loser_ally:with} {pass?in|at the pass into|at the pass into} {@region}{@causes:bearer_corrupted=gave no quarter| and |}{ordered?, and |}{order:all}{ordered? fought on the winning side|}; {loser_dead?none|one|#} of the defeated{winner_dead? fell, and none of the victors| and one of the victors fell| and # of the victors fell}{landing?, having crossed the sea|}{gate?|, holding the gates of the hold|, and the delved gates stood|, forcing the gates of the hold|, and the delved gates were broken||}." },
   { kind = "fell_in_battle", salience = 30, template = "{figure} of {civilization} fell in battle against {enemy} in {@region}." },
   { kind = "hero_rose", salience = 25, template = "{quiet?After the raids of |After the raids of |When, after # quiet years, }{monster}{quiet?|| raided again}, {figure} of {civilization} took up the hunt." },
   { kind = "monster_slain_by_hero", salience = 55, template = "{hero} of {slayer} hunted down and slew {monster}{monster:aside}{monster:where}." },
@@ -2687,7 +2705,8 @@ inline const std::vector<std::string_view>& race_fields() {
         "settlement_kinds", "culture", "stances",    // stances: P5-03 4.1 (generator 0.24.0)
         "origin_allies", "ally_join_permille", "mining_permille",   // P5-04 4.1 (generator 0.26.0)
         "temper_weights", "general_permille", "hero_permille", "magic_permille",   // P5-06 (generator 0.27.0)
-        "delving_permille"};   // P5-07 4.1 (generator 0.29.0): the last field, optional (absent = 0)
+        "delving_permille",    // P5-07 4.1 (generator 0.29.0): optional (absent = 0)
+        "road_permille", "sea_permille", "gate_defense_permille"};   // P6-02 10.2 (generator 0.44.0), optional (absent = 0)
     return v;
 }
 // P3-01 r8 (1): record race_cell_weights.

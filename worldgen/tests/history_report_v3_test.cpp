@@ -94,8 +94,8 @@ void check_corruptions(const std::vector<Corruption>& cases) {
 TEST_SUITE("history-report") {
 
 TEST_CASE("P3-07 r21 26.1: H12 is v3 at both levels") {
-    CHECK(hrtest::lines_of(text(HistoryLevel::summary)).front() == "# worldgen history v22");   // P5-02 12.1; P5-03a 9.1
-    CHECK(hrtest::lines_of(text(HistoryLevel::full)).front() == "# worldgen history v22");
+    CHECK(hrtest::lines_of(text(HistoryLevel::summary)).front() == "# worldgen history v23");   // P5-02 12.1; P5-03a 9.1
+    CHECK(hrtest::lines_of(text(HistoryLevel::full)).front() == "# worldgen history v23");
 }
 
 TEST_CASE("P3-07 r21 26.2, 26.8 item 2: renamed regions, a region renamed twice and one once") {
@@ -196,7 +196,7 @@ TEST_CASE("P3-07 r21 26.5 item 2: the four [stats] keys at full, 17 summary keys
     std::vector<std::string> tail;
     // P5-02 12.6 (v4): the seventeen keys of 12.6 follow; the four of r21 26.5 come right before them; P5-03 17.4
     // (v5): eighteen more after those; P5-03a 9.6 (v6): two more; P5-04 10.5 (v7): thirty more
-    for (std::size_t i = full.size() - 4 - 17 - 18 - 2 - 30 - 26 - 19 - 14 - 25 - 37 - 11 - 12 - 25 - 3 - 15 - 12 - 5 - 13 - 4 - 1; i < full.size() - 17 - 18 - 2 - 30 - 26 - 19 - 14 - 25 - 37 - 11 - 12 - 25 - 3 - 15 - 12 - 5 - 13 - 4 - 1; ++i) {   // FA-05 6 item 8: 1 more   // FA-04a 8 item 5: 4 more   // FA-04 14.1 item 7: 13 more   // FA-03a 4.5: 5 more   // P5-08 10: 25 more; FA-01a 4.5: 3 more; FA-02 13.1 item 8: 15 more
+    for (std::size_t i = full.size() - 4 - 17 - 18 - 2 - 30 - 26 - 19 - 14 - 25 - 37 - 11 - 12 - 25 - 3 - 15 - 12 - 5 - 13 - 4 - 1 - 26; i < full.size() - 17 - 18 - 2 - 30 - 26 - 19 - 14 - 25 - 37 - 11 - 12 - 25 - 3 - 15 - 12 - 5 - 13 - 4 - 1 - 26; ++i) {   // P6-02 14.1 item 6: 26 more   // FA-05 6 item 8: 1 more   // FA-04a 8 item 5: 4 more   // FA-04 14.1 item 7: 13 more   // FA-03a 4.5: 5 more   // P5-08 10: 25 more; FA-01a 4.5: 3 more; FA-02 13.1 item 8: 15 more
         tail.push_back(full[i].first);
     }
     CHECK(tail == std::vector<std::string>{"region_names", "regions_renamed", "refuges", "refuges_hidden"});

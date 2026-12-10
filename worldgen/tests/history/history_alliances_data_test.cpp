@@ -228,12 +228,13 @@ TEST_CASE("P5-04 4.1: the race fields after stances, shipped values, ranges and 
     for (const p504data::RaceFields& rf : p504data::race_fields()) {
         CAPTURE(std::string(rf.race));
         const wd::Record& r = record_of(*l.content, "race", std::string(rf.race).c_str());
-        REQUIRE(r.size() >= 9U);
-        CHECK(r.name_at(r.size() - 9U) == "stances");
-        CHECK(r.name_at(r.size() - 8U) == "origin_allies");
-        CHECK(r.name_at(r.size() - 7U) == "ally_join_permille");
-        CHECK(r.name_at(r.size() - 6U) == "mining_permille");
-        CHECK(r.name_at(r.size() - 1U) == "delving_permille");   // P5-07 4.1 (0.29.0): the last field
+        REQUIRE(r.size() >= 12U);   // P6-02 10.2: road_permille, sea_permille, gate_defense_permille last
+        CHECK(r.name_at(r.size() - 12U) == "stances");
+        CHECK(r.name_at(r.size() - 11U) == "origin_allies");
+        CHECK(r.name_at(r.size() - 10U) == "ally_join_permille");
+        CHECK(r.name_at(r.size() - 9U) == "mining_permille");
+        CHECK(r.name_at(r.size() - 4U) == "delving_permille");   // P5-07 4.1 (0.29.0)
+        CHECK(r.name_at(r.size() - 1U) == "gate_defense_permille");   // P6-02 10.2 (0.44.0): the last field
         CHECK(r.get_int("ally_join_permille") == rf.join);
         CHECK(r.get_int("mining_permille") == rf.mining);
         const std::string path = "races/" + std::string(rf.race) + ".toml";
@@ -340,8 +341,8 @@ TEST_CASE("P5-04 4: the 0.26.0 listing hashes to the reference's game/data value
     REQUIRE_MESSAGE(l.ok(), dump(l));
     CHECK(worldgen::data::content_hash_hex(*l.content) ==
           "c72ba69c2f3806ae4c023fbc3a3e7ca70f8706da3a8842c715a075d68579e492");   // p3-01-data.txt game/data at 0.43.0 (P6-01 1: the templates of 71 and 85; 0.42.0 (FA-05: two orders fields, the templates of 2.2 and 5; 0.41.0: be93286a...); at 0.41.0 after the FA-04a calibration (starting values: ad9d2a55...; FA-04a 7.1's four fields and 7.3's templates; 0.39.0: d399006a...); at 0.39.0 after the FA-04 calibration (0.38.0: cdc4517b...); at 0.38.0 after the FA-03a calibration, option B (before option B: ca21caa6...; 0.37.0: 59c090f1...; 0.36.0: 45dc378e...) (p3_data_reference.py golden)
-    CHECK(std::string(worldgen::GENERATOR_VERSION) == "0.43.0");   // P5-06
-    CHECK(worldgen::db::SCHEMA_VERSION == 20);
+    CHECK(std::string(worldgen::GENERATOR_VERSION) == "0.44.0");   // P5-06
+    CHECK(worldgen::db::SCHEMA_VERSION == 21);
 }
 
 TEST_CASE("P5-04 4.1 to 4.3: the shipped game/data and both fixture roots hold the 0.26.0 data") {

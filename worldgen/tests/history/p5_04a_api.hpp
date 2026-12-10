@@ -27,11 +27,11 @@ namespace p504a_api {
 
 namespace wd = worldgen::data;
 
-inline constexpr const char* GENERATOR_SPEC = "0.43.0";            // header
+inline constexpr const char* GENERATOR_SPEC = "0.44.0";            // header
 inline constexpr std::int64_t SCHEMA_SPEC = 14;                    // header (13 at 0.29.0)
 inline constexpr std::int64_t STREAMS_SPEC = 107;                   // 2: hist.alliances.renew, the 98th
-inline constexpr std::int64_t KINDS_SPEC = 141;   // 0.39.0 (FA-04 12.1); 135 at 0.37.0 (FA-03 11.1);
-inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v22";   // 12.1
+inline constexpr std::int64_t KINDS_SPEC = 148;   // 0.39.0 (FA-04 12.1); 135 at 0.37.0 (FA-03 11.1);
+inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v23";   // 12.1
 inline constexpr std::int64_t SUMMARY_MILESTONE_SALIENCE_SPEC = 40;           // 12.2 (digest.hpp)
 
 #if defined(UNMAPPED_P504A_API)

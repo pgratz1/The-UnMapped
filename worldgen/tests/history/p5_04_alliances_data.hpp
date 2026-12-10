@@ -290,6 +290,20 @@ inline std::string with_p506_templates(std::string t) {
                                : "{ordered?, with |}{order:all}{ordered? at its side|}");
         }
     }
+    // P6-02 11.2 (0.44.0, integration): a promotion opens with the road or sea route that enriched it (kinds 7 to 9)
+    if (t.rfind("{settlement}", 0) == 0 && t.find(" grew into a ") != std::string::npos)
+        t.insert(0, "{@causes:road_built=trade on its road,sea_route_opened=trade by sea|With |, }");
+    // P6-02 11.2: the landing and gate clauses after the victors' dead (kinds 22, 71 and 85; not 23)
+    {
+        const std::string fell = " and # of the victors fell}";
+        const std::size_t f = t.find(fell);
+        if (f != std::string::npos && t.find("{landing?") == std::string::npos &&
+            t.find(" defeated {loser} at the pass into ") == std::string::npos) {
+            t.insert(f + fell.size(),
+                     "{landing?, having crossed the sea|}{gate?|, holding the gates of the hold|, and the delved gates "
+                     "stood|, forcing the gates of the hold|, and the delved gates were broken||}");
+        }
+    }
     return t;
 }
 

@@ -32,6 +32,7 @@
 #include "worldgen/history/peoples.hpp"
 #include "worldgen/history/relations.hpp"
 #include "worldgen/history/renaming.hpp"
+#include "worldgen/history/roads.hpp"
 #include "worldgen/history/vassalage.hpp"
 #include "worldgen/stages/history.hpp"
 #include "worldgen/stages/stage.hpp"
@@ -55,6 +56,7 @@ struct Config {
     bool guilds = true;           // FA-03: GuildsSubsystem installed (as stages/history.cpp); off for FA-03's I0
     bool orders = true;           // FA-04: OrdersSubsystem installed (as stages/history.cpp); off for FA-04's I0
     bool order_view = true;       // FA-04a 1.8: conflict.set_orders(&orders); off for 6 items 1 and 12
+    bool roads = true;            // P6-02: RoadsSubsystem installed and set as the views (as stages/history.cpp); off for I0
 };
 
 struct Stop {};
@@ -148,10 +150,25 @@ inline wh::HistoryResult stage(const wd::ContentSet& content, const wh::HistoryI
     artifacts.set_relations(&relations);
     artifacts.set_pantheon(&pantheon);
     orders.set_artifacts(&artifacts);
+    // P6-02 3.1, 3.3, as stages/history.cpp; with cfg.roads false it is built but neither installed nor set as a
+    // view (19.2 item 14).
+    wh::RoadsSubsystem roads(peoples, content);
+    roads.set_conflict(&conflict);
+    roads.set_relations(&relations);
+    roads.set_sites(&monsters);
+    if (cfg.roads) {
+        peoples.set_roads(&roads);
+        conflict.set_roads(&roads);
+        relations.set_roads(&roads);
+    }
     StopAfter stop(artifacts.steps());
     wh::EngineConfig config;
     config.awakening = &awakening;
-    config.subsystems = {&peoples, &conflict, &renaming, &monsters, &relations, &alliances};
+    config.subsystems = {&peoples};
+    if (cfg.roads) config.subsystems.push_back(&roads);
+    for (wh::Subsystem* s : std::initializer_list<wh::Subsystem*>{&conflict, &renaming, &monsters, &relations, &alliances}) {
+        config.subsystems.push_back(s);
+    }
     if (vassalage) config.subsystems.push_back(&*vassalage);
     config.subsystems.push_back(&figures);
     config.subsystems.push_back(&pantheon);

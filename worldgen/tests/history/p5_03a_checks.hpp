@@ -93,7 +93,9 @@ inline std::vector<std::string> violations(const World& w) {
                                                    "settlement_overrun", "alliance_formed", "alliance_renewed",
                                                    "ally_joined_war", "spoils_shared", "arms_sold", "trade_opened",
                                                    // FA-01 8.7: +join_memory, +release_memory (126 how 5)
-                                                   "vassal_joined_war", "overlord_defended", "vassal_freed"};
+                                                   "vassal_joined_war", "overlord_defended", "vassal_freed",
+                                                   // P6-02 6.4 item 6, 7.4: +road_memory for a road or sea route
+                                                   "road_built", "sea_route_opened"};
     static const std::set<std::string> negative = {"war_won", "peace", "truce", "civ_conquered", "sacked",
                                                    "settlement_captured", "people_expelled", "ally_refused",
                                                    "alliance_betrayed", "spoils_withheld", "ally_withdrew",

@@ -451,7 +451,38 @@ inline std::vector<std::string> violations(const World& w, const Options& o = {}
         }
         const std::int64_t ru = at(*x.stl.at(u), 4), rf = at(*x.stl.at(from), 4);
         const auto hp = x.hops(rf);
-        if (hp.count(ru) == 0U || hp.at(ru) > mhops) out.push_back("5: e" + n(e) + " host beyond migrate_hops");
+        if (hp.count(ru) == 0U || hp.at(ru) > mhops) {
+            // P6-02 5, 9.6 (integration): peoples measure hops on the open graph, which a road or sea route in force
+            // joins end to end and a voyage's lanes join across the sea. The geographic graph plus the end regions of
+            // every road and sea_route row in force at y stands in; a world with a voyage by y is not judged
+            // (its lanes need the harbours' lane lists).
+            std::map<std::int64_t, std::vector<std::int64_t>> nb2 = x.nb;
+            bool voyage = false;
+            for (const std::int64_t v : x.events_of("voyage")) voyage = voyage || at(*x.ev.at(v), 1) <= y;
+            for (const Row& r : t.relation) {
+                if ((r[4].bytes != "road" && r[4].bytes != "sea_route") || at(r, 5) > y ||
+                    (!is_null(r.at(6)) && r.at(6).integer < y) || x.stl.count(at(r, 1)) == 0U ||
+                    x.stl.count(at(r, 3)) == 0U) {
+                    continue;
+                }
+                const std::int64_t ra = at(*x.stl.at(at(r, 1)), 4), rb = at(*x.stl.at(at(r, 3)), 4);
+                nb2[ra].push_back(rb);
+                nb2[rb].push_back(ra);
+            }
+            std::map<std::int64_t, std::int64_t> d{{rf, 0}};
+            std::vector<std::int64_t> fifo{rf};
+            for (std::size_t i = 0; i < fifo.size(); ++i) {
+                const auto it = nb2.find(fifo[i]);
+                if (it == nb2.end()) continue;
+                for (const std::int64_t r2 : it->second) {
+                    if (d.count(r2) == 0U) {
+                        d[r2] = d[fifo[i]] + 1;
+                        fifo.push_back(r2);
+                    }
+                }
+            }
+            if (!voyage && (d.count(ru) == 0U || d.at(ru) > mhops)) out.push_back("5: e" + n(e) + " host beyond migrate_hops");
+        }
         if (at(E, 5) != ru || at(E, 6) != u) out.push_back("8.1: e" + n(e) + " region or settlement is not the host's");
         if (x.val(e, 0) < mmin) out.push_back("5: e" + n(e) + " people below migrate_min");
         if ((x.val(e, 1) == p503api::RULING) != (g == x.civ_race(cu))) {

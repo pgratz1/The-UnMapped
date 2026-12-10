@@ -84,11 +84,30 @@ Adjacency adjacency_of(std::span<const db::RegionBorderRow> borders, std::int64_
     return adj;
 }
 
+// 6.4's refusals, in order; "" when the path stands.
+std::string_view refusal_of(const RoadsTuning& t, const RoadPath& path) {
+    const std::int64_t nb = static_cast<std::int64_t>(path.borders.size());
+    if (nb == 0) {
+        return "zero";
+    }
+    if (nb > t.road_max_borders) {
+        return "borders";
+    }
+    if (path.cost > t.road_max_cost) {
+        return "cost";
+    }
+    if (path.cuts > t.cuts_max) {
+        return "cuts";
+    }
+    return "";
+}
+
 // 6.4's search on an adjacency.
 std::optional<RoadPath> search_on(const RoadsTuning& t, const PeoplesTuning& pt,
                                   std::span<const db::RegionBorderRow> borders, const Adjacency& adj,
                                   std::span<const std::uint8_t> enterable, std::span<const std::uint8_t> built,
-                                  std::span<const std::int64_t> sources, std::span<const std::int64_t> targets) {
+                                  std::span<const std::int64_t> sources, std::span<const std::int64_t> targets,
+                                  bool refuse = true) {
     const std::size_t n = adj.size();
     std::vector<std::int64_t> cost(n, NONE), hops(n, NONE), pred(n, NONE);
     std::vector<std::size_t> via(n, 0);
@@ -172,8 +191,7 @@ std::optional<RoadPath> search_on(const RoadsTuning& t, const PeoplesTuning& pt,
             default: break;
         }
     }
-    const std::int64_t nb = static_cast<std::int64_t>(path.borders.size());
-    if (nb == 0 || nb > t.road_max_borders || path.cost > t.road_max_cost || path.cuts > t.cuts_max) {
+    if (refuse && !refusal_of(t, path).empty()) {
         return std::nullopt;
     }
     return path;
@@ -262,6 +280,58 @@ std::optional<RoadPath> road_path(const RoadsTuning& tuning, const PeoplesTuning
     }
     const Adjacency adj = adjacency_of(borders, region_count);
     return search_on(tuning, peoples, borders, adj, enterable, built, sources, targets);
+}
+
+RoadSearch road_search(const RoadsTuning& tuning, const PeoplesTuning& peoples,
+                       std::span<const db::RegionBorderRow> borders, std::int64_t region_count,
+                       std::span<const std::uint8_t> enterable, std::span<const std::uint8_t> built,
+                       std::span<const std::int64_t> sources, std::span<const std::int64_t> targets) {
+    if (static_cast<std::int64_t>(enterable.size()) != region_count || built.size() != borders.size()) {
+        fail("history: roads: road_search: enterable or built of the wrong size");
+    }
+    // The search without the limits finds the same first target (the cost
+    // bound only stops it early), so the refusal can be named.
+    RoadsTuning open = tuning;
+    open.road_max_cost = std::numeric_limits<std::int64_t>::max();
+    open.road_max_borders = std::numeric_limits<std::int64_t>::max();
+    open.cuts_max = std::numeric_limits<std::int64_t>::max();
+    const Adjacency adj = adjacency_of(borders, region_count);
+    RoadSearch out;
+    std::optional<RoadPath> raw = search_on(open, peoples, borders, adj, enterable, built, sources, targets, false);
+    if (!raw) {
+        out.refused = "none";
+        return out;
+    }
+    out.refused = refusal_of(tuning, *raw);
+    out.path = std::move(raw);
+    return out;
+}
+
+std::vector<std::vector<OpenEdge>> merge_open_graph(std::size_t region_count, std::span<const OpenEdge> edges) {
+    // (u - 1) -> v -> (cost, kind, event)
+    std::vector<std::map<std::int64_t, std::tuple<std::int64_t, std::int64_t, std::int64_t>>> best(region_count);
+    const std::int64_t nr = static_cast<std::int64_t>(region_count);
+    for (const OpenEdge& e : edges) {
+        if (e.u == e.v || e.u < 1 || e.v < 1 || e.u > nr || e.v > nr) {
+            continue;
+        }
+        for (const auto& [a, b] : {std::pair<std::int64_t, std::int64_t>{e.u, e.v}, {e.v, e.u}}) {
+            auto& m = best[static_cast<std::size_t>(a - 1)];
+            const std::tuple<std::int64_t, std::int64_t, std::int64_t> k{e.cost, e.kind, e.event};
+            const auto it = m.find(b);
+            if (it == m.end() || k < it->second) {
+                m[b] = k;
+            }
+        }
+    }
+    std::vector<std::vector<OpenEdge>> out(region_count);
+    for (std::size_t u = 0; u < region_count; ++u) {
+        for (const auto& [v, k] : best[u]) {  // ascending v
+            out[u].push_back(OpenEdge{static_cast<std::int64_t>(u) + 1, v, std::get<0>(k), std::get<1>(k),
+                                      std::get<2>(k)});
+        }
+    }
+    return out;
 }
 
 // --- The subsystem ---------------------------------------------------------------------------------
@@ -1177,20 +1247,9 @@ void RoadsSubsystem::working(StepContext& ctx) {
 
 void RoadsSubsystem::rebuild(StepContext& ctx) {
     const std::size_t nr = landmass_.size();
-    // (u - 1) -> v -> (cost, kind, event)
-    std::vector<std::map<std::int64_t, std::tuple<std::int64_t, std::int64_t, std::int64_t>>> best(nr);
+    std::vector<OpenEdge> offered;
     const auto offer = [&](std::int64_t u, std::int64_t v, std::int64_t cost, std::int64_t kind, std::int64_t event) {
-        if (u == v || u < 1 || v < 1 || static_cast<std::size_t>(u) > nr || static_cast<std::size_t>(v) > nr) {
-            return;
-        }
-        for (const auto& [a, b] : {std::pair<std::int64_t, std::int64_t>{u, v}, {v, u}}) {
-            auto& m = best[static_cast<std::size_t>(a - 1)];
-            const std::tuple<std::int64_t, std::int64_t, std::int64_t> k{cost, kind, event};
-            const auto it = m.find(b);
-            if (it == m.end() || k < it->second) {
-                m[b] = k;
-            }
-        }
+        offered.push_back(OpenEdge{u, v, cost, kind, event});
     };
     const std::vector<db::RegionBorderRow>& rows = ctx.inputs().region_borders;
     for (std::size_t i = 0; i < rows.size(); ++i) {
@@ -1201,7 +1260,6 @@ void RoadsSubsystem::rebuild(StepContext& ctx) {
             offer(b.a, b.b, *c, 0, 0);
         }
     }
-    const State& state = ctx.state();
     for (const auto& [id, r] : routes_) {
         if (r.way == 1) {
             offer(r.path.front(), r.path.back(), tuning_.road_cost, 1, id);
@@ -1224,13 +1282,13 @@ void RoadsSubsystem::rebuild(StepContext& ctx) {
             }
         }
     }
-    (void)state;
+    const std::vector<std::vector<OpenEdge>> merged = merge_open_graph(nr, offered);
     std::vector<std::vector<PeoplesNeighbour>> graph(nr);
     edges_.assign(nr, {});
     for (std::size_t u = 0; u < nr; ++u) {
-        for (const auto& [v, k] : best[u]) {  // ascending v
-            graph[u].push_back(PeoplesNeighbour{v, std::get<0>(k)});
-            edges_[u].emplace_back(v, Edge{std::get<1>(k), std::get<2>(k)});
+        for (const OpenEdge& e : merged[u]) {
+            graph[u].push_back(PeoplesNeighbour{e.v, e.cost});
+            edges_[u].emplace_back(e.v, Edge{e.kind, e.event});
         }
     }
     const std::vector<std::vector<PeoplesNeighbour>>& now = peoples_.geo().open_graph();

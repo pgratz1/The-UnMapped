@@ -430,8 +430,8 @@ TEST_CASE("P1-07 7, 10.2 T4: report v3 on seeds 0 to 9 at 512, against the v2 co
 // --- T5: schema 20 (6.1) ---------------------------------------------------------------------------
 
 TEST_CASE("P1-07 6.1, 10.2 T5: schema version 20 and generator 0.40.0") {
-    CHECK(worldgen::db::SCHEMA_VERSION == 20);
-    CHECK(worldgen::GENERATOR_VERSION == std::string_view("0.43.0"));
+    CHECK(worldgen::db::SCHEMA_VERSION == 21);
+    CHECK(worldgen::GENERATOR_VERSION == std::string_view("0.44.0"));
 }
 
 TEST_CASE("P1-07 5, 6.1: a generated world records schema 20 in meta and user_version, the rest of meta as before") {
@@ -446,11 +446,11 @@ TEST_CASE("P1-07 5, 6.1: a generated world records schema 20 in meta and user_ve
     REQUIRE(worldgen::generate_world(p, shipped(), path, worldgen::db::Overwrite::refuse).ok());
     dbtest::SqliteFile db(path);
     REQUIRE(db.ok());
-    CHECK(db.rows("PRAGMA user_version") == std::vector<std::vector<std::string>>{{"20"}});
+    CHECK(db.rows("PRAGMA user_version") == std::vector<std::vector<std::string>>{{"21"}});
     CHECK(db.rows("SELECT value FROM meta WHERE key = 'schema_version'") ==
-          std::vector<std::vector<std::string>>{{"20"}});
+          std::vector<std::vector<std::string>>{{"21"}});
     CHECK(db.rows("SELECT value FROM meta WHERE key = 'generator_version'") ==
-          std::vector<std::vector<std::string>>{{"0.43.0"}});
+          std::vector<std::vector<std::string>>{{"0.44.0"}});
     // content_hash is the shipped data's (no data file changes in P1-07, 2.2).
     CHECK(db.rows("SELECT value FROM meta WHERE key = 'content_hash'") ==
           std::vector<std::vector<std::string>>{{worldgen::to_hex(worldgen::data::content_hash(shipped()))}});

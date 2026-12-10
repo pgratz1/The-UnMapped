@@ -133,8 +133,8 @@ TEST_CASE("P5-08 9: the faction rows") {
 TEST_CASE("P5-08 9: the site, figure and monster rows") {
     P508_REQUIRE_INTEGRATED();
     const Base& b = base();
-    refused("S1", "UPDATE site SET kind = 10 WHERE id = " + n(b.shrine) + ";",
-            "corrupt table 'site': row " + n(b.shrine) + ": kind 10 not 1 to 9");
+    refused("S1", "UPDATE site SET kind = 11 WHERE id = " + n(b.shrine) + ";",   // P6-02 13.1: 10 is a harbour
+            "corrupt table 'site': row " + n(b.shrine) + ": kind 11 not 1 to 10");
     refused_prefix("S2", "UPDATE site SET ending = 4, ending_event = origin_event, ended_year = origin_year WHERE id = " +
                              n(b.shrine) + ";",
                    "corrupt table 'site': row " + n(b.shrine) + ": ending 4 is not ");
@@ -181,7 +181,7 @@ TEST_CASE("P5-08 9: a schema 13 world (as 0.29.0 writes) is refused with the ver
                                            "'schema_version';");
     auto r = db::WorldReader::open(p13);
     REQUIRE_FALSE(r.ok());
-    CHECK(r.error().message.find("world schema version 13, this build reads 20") != std::string::npos);
+    CHECK(r.error().message.find("world schema version 13, this build reads 21") != std::string::npos);
 }
 
 }  // TEST_SUITE

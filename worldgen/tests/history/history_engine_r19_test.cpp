@@ -240,7 +240,7 @@ TEST_CASE("P3-04 r19 22.1, 22.4 item 1: one number per clause as 21.1; the claus
 
 TEST_CASE("P3-04 r19 22.2: kinds 41 claim_dropped and 42 refuge_hidden in the compiled catalogue") {
     const auto& c = eng::compiled();
-    REQUIRE(c.kinds.size() == 141U)  /* P5-04 8.1 (0.26.0): kinds 63 to 78 */;  // P3-04 r21 23.2 (0.22.0): kind 43 appended; P5-02 10.1: 44 to 55
+    REQUIRE(c.kinds.size() == 148U)  /* P5-04 8.1 (0.26.0): kinds 63 to 78 */;  // P3-04 r21 23.2 (0.22.0): kind 43 appended; P5-02 10.1: 44 to 55
     const auto& k41 = c.kinds[40];
     CHECK(k41.id == 41);
     CHECK(k41.key == "claim_dropped");
@@ -291,7 +291,7 @@ TEST_CASE("P3-05 r18 24: became_city names its region without the figure; The lo
     const auto* k9 = c.find("became_city");
     REQUIRE(k9 != nullptr);
     CHECK(k9->salience == 45);
-    CHECK(k9->templ == "{settlement} in {@region} grew into a city.");
+    CHECK(k9->templ == "{@causes:road_built=trade on its road,sea_route_opened=trade by sea|With |, }{settlement} in {@region} grew into a city.");   // P6-02 11.2: the opener
     CHECK_FALSE(eng::template_problem(*k9, k9->templ).has_value());
     const std::vector<std::string> got =
         // roles settlement and civilization (both 1 to 1): the view refuses an event without its civilization

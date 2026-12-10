@@ -94,8 +94,8 @@ const char* const CLAUSE_043 = "{ordered?, and |}{order:all}{ordered? fought on 
 void check_root_templates(const wh::EventCatalogue& c, const std::string& what) {
     CAPTURE(what);
     const std::map<std::int64_t, std::string> ident = identity_templates();
-    REQUIRE(ident.size() == 141U);
-    REQUIRE(c.kinds.size() == 141U);
+    REQUIRE(ident.size() == 141U);   // 0.42.0's kinds (P6-02 adds 142 to 148, checked by its own tests)
+    REQUIRE(c.kinds.size() == 148U);
     for (const wh::KindDef& k : c.kinds) {
         CAPTURE(k.key);
         if (k.id == 71 || k.id == 85) {
@@ -103,14 +103,17 @@ void check_root_templates(const wh::EventCatalogue& c, const std::string& what) 
             CHECK(k.templ.find(CLAUSE_043) != std::string::npos);
             CHECK(k.templ.find(CLAUSE_042) == std::string::npos);
             CHECK(k.templ.find(" at its side") == std::string::npos);
-        } else {
-            CHECK(sha(k.templ) == ident.at(k.id));   // every other kind as at 0.42.0 (22 and 23 keep FA-05's clause, L-3)
+        } else if (k.id <= 141) {   // P6-02 (0.44.0): 7, 8, 9, 22, 71 and 85 change again, 142 to 148 are new
+            if (k.id != 7 && k.id != 8 && k.id != 9 && k.id != 22) CHECK(sha(k.templ) == ident.at(k.id));   // every other kind as at 0.42.0 (22 and 23 keep FA-05's clause, L-3)
         }
     }
     // the clause is the only change: the old template, put back, is 0.42.0's
     for (const std::int64_t id : {71, 85}) {
         std::string t = c.find_id(id)->templ;
         t.replace(t.find(CLAUSE_043), std::string(CLAUSE_043).size(), CLAUSE_042);
+        // P6-02 11.2 (0.44.0): take out the landing and gate clauses first
+        const std::size_t g = t.find("{landing?");
+        if (g != std::string::npos) t.erase(g, t.find("||}", g) + 3U - g);
         CHECK(sha(t) == ident.at(id));
     }
     const std::string t85 = c.find_id(85)->templ;

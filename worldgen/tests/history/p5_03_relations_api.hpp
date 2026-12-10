@@ -319,7 +319,10 @@ inline wd::ContentSet figures_zero_of(const wd::ContentSet& base0) {
     const wd::ContentSet gui = with_history(vas, "guilds", {{"enabled", V(0)}});
     // FA-04 (0.39.0), 11.3 and I0 of 16 item 14: the orders off, since the configurations "without" a subsystem
     // install no orders (integration part 2).
-    return with_history(gui, "orders", {{"enabled", V(0)}});
+    const wd::ContentSet ord = with_history(gui, "orders", {{"enabled", V(0)}});
+    // P6-02 (0.44.0), 10.3 and I0 of 19.2 item 14: the roads off, since the configurations "without" a subsystem
+    // install no roads (integration part 1).
+    return with_history(ord, "roads", {{"enabled", V(0)}});
 }
 inline wd::ContentSet alliances_zero_of(const wd::ContentSet& base) {
     return figures_zero_of(without_origin_allies(

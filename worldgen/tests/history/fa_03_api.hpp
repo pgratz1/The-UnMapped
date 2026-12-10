@@ -68,7 +68,7 @@ inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v18";  // 
 inline constexpr std::int64_t K_FOUNDED = 132, K_OPENED = 133, K_DRIVEN = 134, K_MOVED = 135;
 inline constexpr std::int64_t FACTION_GUILD = 2, SITE_HOUSE = 8, ROLE_FOUNDER = 9, ENDING_ABANDONED = 7;
 inline constexpr std::int64_t GLYPH_HOUSE = 25;                              // 13.4
-inline constexpr std::int64_t GROUP_FACTIONS = 11, ALL_GROUPS = 0xFFF;       // 11.1 (P4-05 4.4)
+inline constexpr std::int64_t GROUP_FACTIONS = 11, ALL_GROUPS = 0x1FFF;       // 11.1 (P4-05 4.4)
 inline constexpr std::int64_t SUMMARY_LINES_MAX = 770;                       // 13.1 item 8
 inline constexpr std::int64_t GUILD_EVENTS_MAX = 400;                        // 15 item 10
 
@@ -84,7 +84,7 @@ inline bool engine_is_037() {
            worldgen::GENERATOR_VERSION == std::string_view("0.39.0") ||   // FA-04 integration part 2
            worldgen::GENERATOR_VERSION == std::string_view("0.40.0") ||   // P1-07: no history change
            worldgen::GENERATOR_VERSION == std::string_view("0.41.0") ||   // FA-04a
-           worldgen::GENERATOR_VERSION == std::string_view("0.43.0");   // FA-05 (0.42.0) and P6-01 (0.43.0, no history change)
+           worldgen::GENERATOR_VERSION == std::string_view("0.44.0");   // FA-05 (0.42.0) and P6-01 (0.43.0, no history change)
 }
 
 inline const std::vector<std::string>& streams() {   // 10.1: 143 to 150, in this order

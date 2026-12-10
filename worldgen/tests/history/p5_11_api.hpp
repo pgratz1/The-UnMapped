@@ -45,12 +45,12 @@ namespace h = worldgen::history;
 namespace db = worldgen::db;
 using p503api::V;
 
-inline constexpr const char* GENERATOR_SPEC = "0.43.0";                     // header
+inline constexpr const char* GENERATOR_SPEC = "0.44.0";                     // header
 inline constexpr std::int64_t SCHEMA_SPEC = 15;                             // 9
 inline constexpr std::int64_t STREAMS_SPEC = 129;                           // 3: seven after hist.deep.warren_stir, (r2) 128, (r3) 129
 inline constexpr std::int64_t KINDS_SPEC = 118;                             // 8.1: 111 to 116, (r2) 117, (r3) 118
 inline constexpr std::int64_t TABLES_SPEC = 40;                             // 9
-inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v22";  // 10 item 1
+inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v23";  // 10 item 1
 inline constexpr std::int64_t K_MADE = 111, K_TAKEN = 112, K_LOST = 113, K_HOARDED = 114, K_RECOVERED = 115,
                               K_BURIED = 116, K_CORRUPTED = 117, K_BEARER_CORRUPTED = 118;
 inline constexpr std::int64_t ARMS = 1, ARMOUR = 2, REGALIA = 3, RELIC = 4, STAFF = 5;   // artifact_kind.class
@@ -60,7 +60,7 @@ inline constexpr std::int64_t ROLE_SMITH = 8, ROLE_CASTER = 5;   // figure.role
 inline constexpr std::int64_t ENTITY_GOD = 2, ENTITY_CIV = 3, ENTITY_SETTLEMENT = 4, ENTITY_REGION = 5,
                               ENTITY_FIGURE = 6, ENTITY_MONSTER = 8, ENTITY_SITE = 9, ENTITY_ARTIFACT = 10;
 inline constexpr std::int64_t SITE_LAIR = 1, SITE_MINE = 3, SITE_TOWER = 4, SITE_TEMPLE = 6, SITE_SANCTUM = 7;
-inline constexpr std::int64_t GROUP_ARTIFACTS = 10, ALL_GROUPS = 0xFFF;   // 11.1
+inline constexpr std::int64_t GROUP_ARTIFACTS = 10, ALL_GROUPS = 0x1FFF;   // 11.1
 inline constexpr std::int64_t GLYPH_ARTIFACT = 24;                        // 11.1
 inline constexpr std::int64_t SUMMARY_ARTIFACTS_MAX = 8;                  // 10 item 2
 

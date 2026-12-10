@@ -438,7 +438,13 @@ TEST_CASE("FA-05 12: a generated world's catalogue rows hold the appended role a
     for (const fa05api::BattleKind& k : fa05api::battle_kinds()) {
         CAPTURE(k.key);
         CHECK(last_role(k.id).first == "order");
-        CHECK(last_value(k.id).first == "ordered");
+        // P6-02 11.1 (0.44.0): `landing` and `gate` follow `ordered` on 22, 71 and 85.
+        if (k.id == 23) {
+            CHECK(last_value(k.id).first == "ordered");
+        } else {
+            CHECK(last_value(k.id).first == "gate");
+            CHECK(w.x.w.value_seq.at(k.id).at("ordered") == last_value(k.id).second - 2);
+        }
         for (const Row& r : w.x.w.rows("event_kind_role")) {
             if (I(r, 0) == k.id && S(r, 2) == "order") {
                 CHECK(I(r, 3) == fa05api::order_role().type);

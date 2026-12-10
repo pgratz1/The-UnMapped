@@ -111,7 +111,7 @@ void check_i1(const std::string& path, const std::string& name) {
     const std::map<std::int64_t, std::string> ident = identity_templates();
     auto rows = r.table_rows("event_kind");
     REQUIRE(rows.ok());
-    REQUIRE(rows.value().size() == 141U);
+    REQUIRE(rows.value().size() == 148U);
     std::int64_t expect_id = 1;
     for (const Row& k : rows.value()) {
         CHECK(I(k, 0) == expect_id++);
