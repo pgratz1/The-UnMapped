@@ -2166,3 +2166,12 @@ Status: built in the viewer (`gdext/README.md`, "Headset feedback 3"); two point
 - For the design doc: knightly orders belong to every people, the late ones included; an order's oath limits where it fights (a hunt order at its seat only); evil gods are active in most worlds, not all, and a world whose evil gods stay silent is a fair variation.
 - Open: evil gods act in exactly 80.0% of default worlds (89% at 0.33.0, 83.5% at 0.36.0), so the new floor has no margin; a slow drift no single stage caused, to be traced at P6 or the next change to the pantheon.
 - Status: decided and built
+
+### Factions stage approved
+
+- Date: 2026-12-09
+- Raised by: Paul
+- Design doc section: 5, 9 and 13
+- Problem: none; a record of the phase review.
+- Proposal: Paul reviewed the factions stage (vassalage, faiths, the six guilds, knightly orders; generator 0.42.0) in the viewer on seed 107 at 1024 and read the world critic's reviews: "The viewer worked great, I also read the world critics files. I think this looks great. Please carry on to the next step". The interim choices of the stage's questions stand as built. The open items of FA-05 (spec section 22) are follow-ups for P6, not blockers.
+- Status: accepted
