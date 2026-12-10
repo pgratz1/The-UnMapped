@@ -179,9 +179,9 @@ TEST_CASE("P3-04 r19 22.1: the seven rows of 22.1's table with the shipped templ
     quiet.year = 5000;
     quiet.end_year = 5682;
     const std::vector<Ev> evs = {
-        {"battle", "", {{"winner_dead", 7}, {"loser_dead", 24}}, {P{1, CIV, 1}, P{2, CIV, 2}}},
-        {"battle", "", {{"winner_dead", 3}, {"loser_dead", 8}}, {P{1, CIV, 1}, P{2, CIV, 2}}},
-        {"battle", "", {{"winner_dead", 1}, {"loser_dead", 24}}, {P{1, CIV, 1}, P{2, CIV, 2}}},
+        {"battle", "", {{"winner_dead", 7}, {"loser_dead", 24}, {"ordered", 0}}, {P{1, CIV, 1}, P{2, CIV, 2}}},
+        {"battle", "", {{"winner_dead", 3}, {"loser_dead", 8}, {"ordered", 0}}, {P{1, CIV, 1}, P{2, CIV, 2}}},
+        {"battle", "", {{"winner_dead", 1}, {"loser_dead", 24}, {"ordered", 0}}, {P{1, CIV, 1}, P{2, CIV, 2}}},
         {"sacked", "", {{"dead", 8}, {"survivors", 19}}, {P{1, CIV, 1}, P{2, CIV, 2}}},
         {"plague_outbreak", "", {{"dead", 30}, {"population", 100}, {"total", 1084}, {"reached", 2}},
          {P{1, STL, 1}, P{2, CIV, 1}}},
@@ -238,7 +238,7 @@ TEST_CASE("P3-04 r19 22.1, 22.4 item 1: one number per clause as 21.1; the claus
 
 TEST_CASE("P3-04 r19 22.2: kinds 41 claim_dropped and 42 refuge_hidden in the compiled catalogue") {
     const auto& c = eng::compiled();
-    REQUIRE(c.kinds.size() == 135U)  /* P5-04 8.1 (0.26.0): kinds 63 to 78 */;  // P3-04 r21 23.2 (0.22.0): kind 43 appended; P5-02 10.1: 44 to 55
+    REQUIRE(c.kinds.size() == 141U)  /* P5-04 8.1 (0.26.0): kinds 63 to 78 */;  // P3-04 r21 23.2 (0.22.0): kind 43 appended; P5-02 10.1: 44 to 55
     const auto& k41 = c.kinds[40];
     CHECK(k41.id == 41);
     CHECK(k41.key == "claim_dropped");

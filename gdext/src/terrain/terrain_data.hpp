@@ -21,6 +21,7 @@
 #include <vector>
 
 #include "worldgen/inspect/geography.hpp"
+#include "worldgen/stages/elevation.hpp"
 
 namespace unmapped::terrain {
 
@@ -91,19 +92,39 @@ struct CellHit {
 // one of the two triangulations that ground_low takes the lower of.
 [[nodiscard]] float ground_drawn_on(const Layout& layout, std::span<const float> heights, float X, float Z);
 
-// --- Relief preview (V3D-11, headset feedback 1) -------------------------------------
+// --- Heights and relief (V3D-11 headset feedback 1; P1-07, spec V3D-13 16) ---------
 
-// --relief k: a drawing-time preview of lower mountains; the world file is
-// unchanged. Heights above sea level (0 m, the sea plane) are drawn at
-// sea + (h - sea) k; heights at or below it (the sea floor, the shore line)
-// are unscaled. Lakes and rivers are part of the height field (a lake's
-// surface is e + depth), so they scale with the land they lie on. k = 1 is
-// the identity, exactly. Rules that classify by height or slope read the
-// world's own heights (unmap, or the elevation layer), so the same places
-// are snow, rock and forest at every k.
+// The frame the preview's rules work in: the relief reading of the world
+// file, a stored height unit read as a decimetre above and below sea level.
+// It is the frame the generator writes its own height and slope tuning in
+// (worldgen/stages/elevation.hpp: above sea level a value is a relief value,
+// true = 0.4 x relief), and the frame every height and slope threshold of
+// gdext/src/terrain/ was calibrated in (the `_DM` constants, the slope units
+// g). Since P1-07 the true height is worldgen::height_mm; the relief reading
+// is derived from it here and nowhere else: relief_mm(e) = height_mm(e) x
+// HEIGHT_SEA_MM / HEIGHT_LAND_MM above sea level, height_mm(e) below.
+[[nodiscard]] constexpr std::int64_t relief_mm(std::int64_t e) noexcept {
+    return e > 0 ? worldgen::height_mm(e) / worldgen::HEIGHT_LAND_MM * worldgen::HEIGHT_SEA_MM : worldgen::height_mm(e);
+}
+// The true height of a relief height above sea level, per unit: 0.4.
+inline constexpr float TRUE_K = static_cast<float>(worldgen::HEIGHT_LAND_MM) / static_cast<float>(worldgen::HEIGHT_SEA_MM);
+// The same in per mille (the slope rules' "target relief", 400).
+inline constexpr std::int32_t TRUE_KQ = static_cast<std::int32_t>(1000 * worldgen::HEIGHT_LAND_MM / worldgen::HEIGHT_SEA_MM);
+static_assert(relief_mm(1) == 100 && relief_mm(-3) == -300 && relief_mm(0) == 0 && TRUE_KQ == 400);
+
+// What is drawn: relief heights above sea level (0 m, the sea plane) at
+// sea + (h - sea) k, at or below it unscaled (the sea floor, the shore
+// line). Lakes and rivers are part of the height field (a lake's surface is
+// e + depth, both land units), so they scale with the land they lie on.
+// k = TRUE_K x --relief: at --relief 1 (the default) the drawn surface is
+// the true one, worldgen::height_mm; another --relief is a drawing-time
+// exaggeration of it (the world file is unchanged). k = 1 (--relief 2.5)
+// draws the relief reading itself, the look before P1-07. Rules that
+// classify by height or slope read the relief reading (unmap, or the
+// elevation layer), so the same places are snow, rock and forest at every k.
 inline constexpr float SEA_LEVEL_M = 0.0f;
-inline constexpr double RELIEF_MIN = 0.3;
-inline constexpr double RELIEF_MAX = 1.0;
+inline constexpr double RELIEF_MIN = 0.75;
+inline constexpr double RELIEF_MAX = 2.5;
 
 struct Relief {
     float k = 1.0f;
@@ -111,18 +132,27 @@ struct Relief {
     [[nodiscard]] float map(float h) const noexcept {
         return identity() || h <= SEA_LEVEL_M ? h : SEA_LEVEL_M + (h - SEA_LEVEL_M) * k;
     }
-    // The world's height of a drawn height (map's inverse; exact at k = 1).
+    // The relief height of a drawn height (map's inverse; exact at k = 1).
     [[nodiscard]] float unmap(float h) const noexcept {
         return identity() || h <= SEA_LEVEL_M ? h : SEA_LEVEL_M + (h - SEA_LEVEL_M) / k;
     }
 };
 
-// The value of --relief: a number from 0.3 to 1.0; nullopt with problem set
-// to "--relief <text>: a number from 0.3 to 1.0" otherwise.
+// The Relief of a --relief value (k = TRUE_K x option; TRUE_K exactly at 1).
+[[nodiscard]] Relief relief_of_option(float option) noexcept;
+// The --relief value of a Relief (k / TRUE_K; exactly 1 at TRUE_K).
+[[nodiscard]] float relief_option(const Relief& relief) noexcept;
+// The default: --relief 1, the true surface.
+[[nodiscard]] inline Relief true_relief() noexcept { return Relief{TRUE_K}; }
+
+// The value of --relief: a number from 0.75 to 2.5; nullopt with problem set
+// to "--relief <text>: a number from 0.75 to 2.5" otherwise.
 [[nodiscard]] std::optional<float> parse_relief(std::string_view text, std::string& problem);
 
 // k as printed: at most two decimals, no trailing zeros ("0.6", "0.35", "1").
 [[nodiscard]] std::string relief_label(float k);
+// relief_label of the --relief value of a Relief ("1" at the default).
+[[nodiscard]] std::string relief_option_label(const Relief& relief);
 
 // map() over every height (nothing at k = 1).
 void apply_relief(const Relief& relief, std::span<float> heights) noexcept;

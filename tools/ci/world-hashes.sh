@@ -71,7 +71,7 @@ set -u
 # are given in run_generate below.
 P0_CASES='empty-phrase empty-seed-0 empty-seed-0-512 empty-seed-1 empty-seed-42 empty-seed-max pattern-seed-0 pattern-seed-42'
 GEO_CASES='geo-phrase-512 geo-seed-0-512 geo-seed-1-1024 geo-seed-42-512'
-HIST_CASES='fa-faith-corruption-1024 fa-guilds-renegade-1024 hist-dense-1024 hist-races-elf-orc-1024 hist-span-2000-512 p5-monsters-high-1024'
+HIST_CASES='fa-faith-corruption-1024 fa-guilds-renegade-1024 fa-orders-exile-1024 hist-dense-1024 hist-races-elf-orc-1024 hist-span-2000-512 p5-monsters-high-1024'
 CASES="$P0_CASES $GEO_CASES $HIST_CASES"
 
 # The cases whose world has a history (P3-07 18.6: every case except empty-*
@@ -132,6 +132,20 @@ run_generate() {
         # 0 to 199 at 0.38.0 (seed 6 holds neither a fit 4 founder nor a
         # return any more).
         fa-guilds-renegade-1024) "$cli" generate --out "$2" --data "$data_dir" --seed 12 --map-size 1024 ;;
+        # FA-04 audit A6, re-picked for FA-05 (0.42.0; seed 255 of FA-04a holds no
+        # exile at the end any more): a default
+        # world with an order in exile at the end (status 4, a human border
+        # order), one keeping watch (5), six orders (charges border, holy and
+        # hunt; one holy order of the orcs), 16 fought records (137, two of
+        # them decisive), 39 battles naming an order, masters (140), a chapter
+        # of a holy order (141), seats lost (138) and bereft orders (139).
+        # Seed 138, one of the 17 seeds of 0 to 299 that hold an exile
+        # at the end, a battle naming an order and a decisive 137 and whose
+        # orders include a human and an orc one (16 and 138 do; 138 holds two
+        # decisive records). Missing: the record founding
+        # together with an exile (it exists only in a world with no other
+        # order) and a wild seat (172 has one but no human or orc order).
+        fa-orders-exile-1024) "$cli" generate --out "$2" --data "$data_dir" --seed 138 --map-size 1024 ;;
         *) echo "world-hashes: internal error: unknown case $1" >&2; return 1 ;;
     esac
 }

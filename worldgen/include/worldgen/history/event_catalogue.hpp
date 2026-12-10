@@ -316,6 +316,19 @@ private:
     std::vector<std::pair<std::int64_t, std::string>> artifact_kind_texts_;  // ascending artifact id
 };
 
+// P3-07 5.3 (FA-05 7 item 12, FA-04 audit A5): the generic checks of the
+// relation rows (entity types and ids, years, events), in primary-key order,
+// as "corrupt table 'relation': row (...): <reason>", or std::nullopt. Both
+// readers run it after the event checks and before the region_name checks.
+// The id lists are ascending; event_count the number of event rows (ids
+// 1 to event_count); end_year E.
+struct RelationIds {
+    std::span<const std::int64_t> races, gods, civilizations, settlements, regions;
+};
+[[nodiscard]] std::optional<std::string> relation_rows_problem(std::span<const db::RelationRow> rows,
+                                                               const RelationIds& ids, std::int64_t event_count,
+                                                               std::int64_t end_year);
+
 // P3-07 r21 26.6: the first problem of the region_name rows (primary-key
 // order), as "corrupt table 'region_name': row (<region>, <from_year>):
 // <reason>" or "corrupt table 'event': row <e>: region_renamed without a
@@ -451,6 +464,8 @@ struct VassalTables {
     std::span<const std::int64_t> civ_ids;
     std::span<const std::int64_t> civ_endings;
     const EventCatalogue* catalogue = nullptr;
+    // FA-05 13 (V14): the civilization rows, for the races of a rebel and its overlord.
+    std::span<const db::CivilizationRow> civilizations;
 };
 [[nodiscard]] std::optional<std::string> vassal_tables_problem(const VassalTables& t);
 
@@ -491,6 +506,28 @@ struct GuildTables {
     const EventCatalogue* catalogue = nullptr;
 };
 [[nodiscard]] std::optional<std::string> guild_tables_problem(const GuildTables& t);
+
+// FA-04 13.2 (schema 19): the reader checks O1 to O13 of the order factions,
+// the sworn, serves and order chapter rows, the order seats and kinds 136 to
+// 141, after the guild checks, one function for both history readers.
+// Spans in primary-key order as read; end_year E.
+struct OrderTables {
+    std::span<const db::EventRow> events;
+    std::span<const db::EventParticipantRow> participants;
+    std::span<const db::EventValueRow> values;
+    std::span<const db::EventCauseRow> causes;
+    std::span<const db::RelationRow> relations;
+    std::span<const db::FactionRow> factions;
+    std::span<const db::SiteRow> sites;
+    std::span<const db::FigureRow> figures;
+    std::span<const db::SettlementRow> settlements;
+    std::span<const db::SettlementCensusRow> census;
+    std::span<const db::CivilizationRow> civilizations;
+    std::span<const db::RegionBorderRow> borders;  // FA-04a 11 O14: table region_border, (a, b) order
+    std::int64_t end_year = 0;
+    const EventCatalogue* catalogue = nullptr;
+};
+[[nodiscard]] std::optional<std::string> order_tables_problem(const OrderTables& t);
 
 // FA-03a 1.1 (generator 0.38.0): the kinds of the eight occasion classes,
 // with the roles (one or two) that must name the founding realm; role_b

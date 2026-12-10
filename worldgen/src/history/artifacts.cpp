@@ -889,6 +889,18 @@ std::int64_t ArtifactsSubsystem::hoard_motive_permille(std::int64_t monster, std
 
 // --- Rows (9) --------------------------------------------------------------------------------------------
 
+// FA-04 3.4: the class of an artifact (0 for an unknown id).
+std::int64_t ArtifactsSubsystem::artifact_class(std::int64_t id) const {
+    if (id < 1 || static_cast<std::size_t>(id) > artifacts_.size()) {
+        return 0;
+    }
+    const std::int64_t k = artifacts_[static_cast<std::size_t>(id - 1)].kind;
+    if (k < 1 || static_cast<std::size_t>(k) > kinds_.size()) {
+        return 0;
+    }
+    return kinds_[static_cast<std::size_t>(k - 1)].artifact_class;
+}
+
 std::vector<db::ArtifactKindRow> ArtifactsSubsystem::artifact_kind_rows() const {
     std::vector<db::ArtifactKindRow> out;
     for (std::size_t k = 0; k < kinds_.size(); ++k) {

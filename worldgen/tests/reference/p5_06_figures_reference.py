@@ -454,7 +454,7 @@ def _one(w, ev, role):
 
 
 F3_DEED_KEYS = ("artifact_corrupted", "artifact_cast_out", "vassal_submitted", "vassal_rebelled", "vassal_freed",
-                "vassal_absorbed")   # FA-01 10 F3 (kinds 117, 119, 121, 125, 126, 127)
+                "vassal_absorbed", "order_founded")   # FA-04 L-O7: 136; FA-01 10 F3 (kinds 117, 119, 121, 125, 126, 127)
 
 
 class Figures:

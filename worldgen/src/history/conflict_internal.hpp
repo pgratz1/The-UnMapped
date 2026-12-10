@@ -10,6 +10,7 @@
 
 #include "worldgen/history/conflict.hpp"
 #include "worldgen/history/engine.hpp"
+#include "chance.hpp"
 
 namespace worldgen::history::conflict_detail {
 
@@ -17,8 +18,8 @@ namespace worldgen::history::conflict_detail {
 [[nodiscard]] std::string int_text(std::int64_t v);
 [[nodiscard]] bool standing(const Settlement& s) noexcept;
 [[nodiscard]] std::uint64_t word(std::int64_t v) noexcept;
-// chance_pm of P3-05 3.3.
-[[nodiscard]] bool chance_pm(std::uint64_t u, std::int64_t p);
+// chance_pm of P3-05 3.3 (FA-05 7 item 6: the one copy is chance.hpp).
+using chance_detail::chance_pm;
 [[nodiscard]] EventSpec point_event(const StepContext& ctx, std::string_view kind, std::int64_t region,
                                     std::int64_t settlement);
 [[nodiscard]] Participant civ_role(std::string_view role, std::int64_t civ);

@@ -139,9 +139,15 @@ EventCatalogue build_compiled() {
     };
     c.kinds.push_back(KindDef{20, "claim", true, 1, 0, two("claimant", "holder"), {}, 0, {}});
     c.kinds.push_back(KindDef{21, "war_declared", true, 1, 0, two("attacker", "defender"), {}, 0, {}});
-    c.kinds.push_back(KindDef{22, "battle", true, 1, 0, two("winner", "loser"), {"winner_dead", "loser_dead"}, 0, {}});
-    c.kinds.push_back(KindDef{23, "battle_at_pass", true, 1, 0, two("winner", "loser"),
-                              {"winner_dead", "loser_dead", "pass"}, 0, {}});
+    // FA-05 2.1, 12 (generator 0.42.0): role `order` (faction, 0 to 12) and value `ordered` on the battle kinds.
+    const auto battle_roles = [&two] {
+        std::vector<RoleDef> r = two("winner", "loser");
+        r.push_back(role(3, "order", EntityType::faction, 0, 12));
+        return r;
+    };
+    c.kinds.push_back(KindDef{22, "battle", true, 1, 0, battle_roles(), {"winner_dead", "loser_dead", "ordered"}, 0, {}});
+    c.kinds.push_back(KindDef{23, "battle_at_pass", true, 1, 0, battle_roles(),
+                              {"winner_dead", "loser_dead", "pass", "ordered"}, 0, {}});
     c.kinds.push_back(KindDef{24, "siege", true, 1, 1, two("attacker", "defender"), {"fell"}, 0, {}});
     c.kinds.push_back(KindDef{25, "sacked", true, 1, 1, two("attacker", "defender"), {"dead", "survivors"}, 0, {}});
     c.kinds.push_back(
@@ -292,8 +298,8 @@ EventCatalogue build_compiled() {
     c.kinds.push_back(KindDef{70, "ally_withdrew", true, 0, 0, call(), {}, 0, {}});
     c.kinds.push_back(KindDef{71, "allied_battle", true, 1, 0,
                               {civ(1, "winner"), civ(2, "loser"), civ(3, "winner_ally", 0, 16),
-                               civ(4, "loser_ally", 0, 16)},
-                              {"winner_dead", "loser_dead", "pass"}, 0, {}});
+                               civ(4, "loser_ally", 0, 16), role(5, "order", EntityType::faction, 0, 12)},
+                              {"winner_dead", "loser_dead", "pass", "ordered"}, 0, {}});  // FA-05 2.1
     c.kinds.push_back(KindDef{72, "trade_opened", true, 0, 0, pair_of("partner_a", "partner_b"), {}, 0, {}});
     c.kinds.push_back(KindDef{73, "trade_broken", true, 0, 0, pair_of("partner_a", "partner_b"), {"reason"}, 0, {}});
     c.kinds.push_back(KindDef{74, "spoils_shared", true, 1, 0, spoils(), {"share"}, 0, {}});
@@ -324,8 +330,8 @@ EventCatalogue build_compiled() {
     c.kinds.push_back(KindDef{85, "battle_led", true, 1, 0,
                               {civ(1, "winner"), civ(2, "loser"), civ(3, "winner_ally", 0, 16),
                                civ(4, "loser_ally", 0, 16), fig(5, "winner_general", 0, 1),
-                               fig(6, "loser_general", 0, 1)},
-                              {"winner_dead", "loser_dead", "pass"}, 0, {}});
+                               fig(6, "loser_general", 0, 1), role(7, "order", EntityType::faction, 0, 12)},
+                              {"winner_dead", "loser_dead", "pass", "ordered"}, 0, {}});  // FA-05 2.1
     c.kinds.push_back(KindDef{86, "fell_in_battle", true, 1, 0,
                               {fig(1, "figure"), civ(2, "civilization"), civ(3, "enemy")}, {}, 0, {}});
     c.kinds.push_back(KindDef{87, "hero_rose", true, 1, 1,
@@ -463,7 +469,8 @@ EventCatalogue build_compiled() {
     const auto guild = [](std::int64_t seq) { return role(seq, "guild", EntityType::faction, 1, 1); };
     c.kinds.push_back(KindDef{132, "guild_founded", true, 1, 1,
                               {guild(1), fig(2, "founder"), civ(3, "civilization"), town(4), site_role(5, "site")},
-                              {"fit", "renegade", "guild_kind", "telling", "occasion", "band"}, 0, {}});  // FA-03a 3.3
+                              {"fit", "renegade", "guild_kind", "telling", "occasion", "band", "opener"}, 0,
+                              {}});  // FA-03a 3.3; FA-05 5.3: opener
     c.kinds.push_back(KindDef{133, "chapter_opened", true, 1, 1,
                               {guild(1), civ(2, "civilization"), town(3), civ(4, "from", 0, 1)},
                               {"how", "link", "telling"}, 0, {}});
@@ -475,6 +482,33 @@ EventCatalogue build_compiled() {
                               {guild(1), civ(2, "civilization"), town(3), site_role(4, "site"), site_role(5, "former"),
                                role(6, "from_settlement", EntityType::settlement, 1, 1)},
                               {"how", "opened", "telling"}, 0, {}});
+    // FA-04 12.1 (generator 0.39.0): kinds 136 to 141, the knightly orders.
+    const auto order = [](std::int64_t seq) { return role(seq, "order", EntityType::faction, 1, 1); };
+    c.kinds.push_back(KindDef{136, "order_founded", true, 1, 2,
+                              {order(1), fig(2, "founder"), civ(3, "civilization"), site_role(4, "site"),
+                               role(5, "god", EntityType::god, 0, 1), site_role(6, "guarded", 0, 1),
+                               role(7, "artifact", EntityType::artifact, 0, 1), civ(8, "foe", 0, 1),
+                               role(9, "monster", EntityType::monster, 0, 1)},  // FA-04 r2: the hunt's monster
+                              {"charge", "fit", "record", "telling", "war"}, 0, {}});  // FA-04a 3.1: value 5 war
+    c.kinds.push_back(KindDef{137, "order_fought", true, 1, 0,
+                              {order(1), civ(2, "civilization"), civ(3, "enemy"), fig(4, "master", 0, 1)},
+                              {"won", "at_seat", "telling", "decisive", "strength", "clause"}, 0,
+                              {}});  // FA-04a 2; FA-05 5.1: clause
+    c.kinds.push_back(KindDef{138, "order_seat_lost", true, 1, 2,
+                              {order(1), civ(2, "civilization"), site_role(3, "former"), site_role(4, "site", 0, 1),
+                               civ(5, "taker", 0, 1)},
+                              {"how", "outcome", "telling", "ruin"}, 0, {}});  // FA-04a 3.3: value 4 ruin
+    c.kinds.push_back(KindDef{139, "order_bereft", true, 1, 2,
+                              {order(1), civ(2, "civilization"), site_role(3, "former"), civ(4, "host", 0, 1),
+                               site_role(5, "site", 0, 1)},
+                              {"outcome", "telling"}, 0, {}});
+    // FA-04a 3.7: role 4 former (the master whose vacancy this fills), value 3 vacancy.
+    c.kinds.push_back(KindDef{140, "order_master", true, 0, 0,
+                              {order(1), fig(2, "figure"), civ(3, "civilization"), fig(4, "former")},
+                              {"fit", "telling", "vacancy"}, 0, {}});
+    c.kinds.push_back(KindDef{141, "order_chapter", true, 1, 1,
+                              {order(1), civ(2, "civilization"), town(3), role(4, "god", EntityType::god, 1, 1)},
+                              {"telling"}, 0, {}});
     return c;
 }
 
@@ -715,7 +749,8 @@ std::optional<std::string> classify(const KindDef& kind, std::string_view body, 
             }
             from = bar + 1;
         }
-        if (words.size() > 9U) {  // P5-04a 8.5; P5-08 12.3 (lead ruling): up to nine
+        // P5-04a 8.5; P5-08 12.3 (lead ruling): up to nine; FA-05 5.3: up to seventeen (the 132's opener).
+        if (words.size() > 17U) {
             return "choice of " + size_text(words.size()) + " words" + where;
         }
         if (words.size() < 2U || kind.value_seq(name) == 0) {
@@ -1205,7 +1240,9 @@ db::Result<HistoryView> HistoryView::load(const db::WorldReader& world) {
             v.god_rows_.push_back(r);
         }
         std::vector<std::pair<std::int64_t, std::int64_t>> civ_endings;  // P5-04 9.1: (id, ending_event)
-        for (const db::CivilizationRow& r : read(db::read_civilization_rows(world), db::CIVILIZATION_TABLE)) {
+        const std::vector<db::CivilizationRow> civilization_rows =
+            read(db::read_civilization_rows(world), db::CIVILIZATION_TABLE);  // FA-04 13.2: O10
+        for (const db::CivilizationRow& r : civilization_rows) {
             v.civilizations_.emplace_back(r.id, r.name);
             v.civilization_info_.emplace_back(r.id, CivilizationInfo{r.race, r.founded_year});
             civ_endings.emplace_back(r.id, r.ending_event);  // P5-04 9.1
@@ -1400,6 +1437,33 @@ db::Result<HistoryView> HistoryView::load(const db::WorldReader& world) {
                 }
             }
         }
+        // FA-05 7 item 12 (FA-04 audit A5): the generic relation checks, at the point of the digest reader's
+        // sequence (after the event checks, before the region_name checks).
+        {
+            const auto ids = [](const auto& items) {
+                std::vector<std::int64_t> out;
+                out.reserve(items.size());
+                for (const auto& item : items) {
+                    out.push_back(item.first);
+                }
+                return out;
+            };
+            const std::vector<std::int64_t> races = ids(v.races_), gods = ids(v.gods_),
+                                            civs = ids(v.civilizations_), towns = ids(v.settlements_),
+                                            regions = ids(v.regions_);
+            std::int64_t end_year = 0;
+            if (const std::optional<std::string> text = world.meta(db::META_HISTORY_END_YEAR)) {
+                if (const std::optional<std::uint64_t> y = db::parse_canonical_u64(*text); y && *y <= 1000000000U) {
+                    end_year = static_cast<std::int64_t>(*y);
+                }
+            }
+            const std::vector<db::RelationRow> rows = read(db::read_relation_rows(world), db::RELATION_TABLE);
+            if (std::optional<std::string> why =
+                    relation_rows_problem(rows, RelationIds{races, gods, civs, towns, regions},
+                                          static_cast<std::int64_t>(v.events_.size()), end_year)) {
+                view_fail(*why);
+            }
+        }
         // r21 23.1 (schema 8): table region_name, checked as P3-07 r21 26.6.
         v.region_names_ = read(db::read_region_name_rows(world), db::REGION_NAME_TABLE);
         {
@@ -1571,6 +1635,7 @@ db::Result<HistoryView> HistoryView::load(const db::WorldReader& world) {
             vt.civ_ids = civ_ids;
             vt.civ_endings = ending_of;
             vt.catalogue = &v.catalogue_;
+            vt.civilizations = civilization_rows;  // FA-05 13 (V14)
             if (std::optional<std::string> why = vassal_tables_problem(vt)) {
                 view_fail(*why);
             }
@@ -1608,6 +1673,27 @@ db::Result<HistoryView> HistoryView::load(const db::WorldReader& world) {
                 gt.guild_kinds = v.guild_kind_rows_;
                 gt.catalogue = &v.catalogue_;
                 if (std::optional<std::string> why = guild_tables_problem(gt)) {
+                    view_fail(*why);
+                }
+                // FA-04 13.2 (schema 19), after the guild checks.
+                OrderTables ot;
+                ot.events = event_rows;
+                ot.participants = participants;
+                ot.values = values;
+                ot.causes = causes;
+                ot.relations = relation_rows;
+                ot.factions = v.faction_rows_;
+                ot.sites = v.site_rows_;
+                ot.figures = v.figure_rows_;
+                ot.settlements = settlement_rows;
+                ot.census = census;
+                ot.civilizations = civilization_rows;
+                const std::vector<db::RegionBorderRow> border_rows =
+                    read(db::read_region_border_rows(world), db::REGION_BORDER_TABLE);  // FA-04a 11 O14
+                ot.borders = border_rows;
+                ot.end_year = end_year;
+                ot.catalogue = &v.catalogue_;
+                if (std::optional<std::string> why = order_tables_problem(ot)) {
                     view_fail(*why);
                 }
             }
@@ -2818,7 +2904,7 @@ std::optional<std::string> monster_tables_problem(const MonsterTables& t) {
         if (r.id != static_cast<std::int64_t>(i) + 1) {
             return at + "id " + int_text(r.id) + " is not " + int_text(static_cast<std::int64_t>(i) + 1);
         }
-        if (r.kind < 1 || r.kind > 8) return at + "kind " + int_text(r.kind) + " not 1 to 8";  // P5-08 9; FA-03: 8
+        if (r.kind < 1 || r.kind > 9) return at + "kind " + int_text(r.kind) + " not 1 to 9";  // P5-08 9; FA-03: 8; FA-04: 9
         if (!sorted_has(t.region_ids, r.region)) return at + "unknown region " + int_text(r.region);
         if (r.x < 0 || r.y < 0 || r.x >= t.map_size || r.y >= t.map_size) {
             return at + "cell " + int_text(r.x) + " " + int_text(r.y) + " outside the map";
@@ -2847,6 +2933,9 @@ std::optional<std::string> monster_tables_problem(const MonsterTables& t) {
             if (!sorted_has(t.civ_ids, r.founder_civ)) return at + "unknown civilization " + int_text(r.founder_civ);
             if (r.monster != 0) return at + "guild house with a monster";
             if (r.settlement == 0) return at + "guild house without a settlement";
+        } else if (r.kind == 9) {  // FA-04 13.2: an order seat (a town or the wild)
+            if (!sorted_has(t.civ_ids, r.founder_civ)) return at + "unknown civilization " + int_text(r.founder_civ);
+            if (r.monster != 0) return at + "order seat with a monster";
         } else {  // P5-08 9: a shrine, temple or sanctum
             if (!sorted_has(t.civ_ids, r.founder_civ)) return at + "unknown civilization " + int_text(r.founder_civ);
             if (r.monster != 0) return at + "shrine, temple or sanctum with a monster";
@@ -2863,6 +2952,7 @@ std::optional<std::string> monster_tables_problem(const MonsterTables& t) {
             : r.kind == 6 ? (ok == "cult_founded" || ok == "cult_adopted" || ok == "faith_changed")
             : r.kind == 7 ? (ok == "cult_suppressed" || ok == "cult_uncovered")  // FA-02 r2: a refuge
             : r.kind == 8 ? (ok == "guild_founded" || ok == "guild_house_moved")  // FA-03 12.2
+            : r.kind == 9 ? (ok == "order_founded" || ok == "order_seat_lost" || ok == "order_bereft")  // FA-04 13.2
                           : (ok == "monster_appeared" || ok == "undead_rose" || ok == "settlement_overrun" ||
                              ok == "deep_woken" || ok == "outpost_built" || ok == "mine_opened" ||
                              ok == "tower_founded" || (r.kind == 1 && ok == "divine_monster"));
@@ -2883,7 +2973,7 @@ std::optional<std::string> monster_tables_problem(const MonsterTables& t) {
                        int_text(*r.ended_year);
             }
         }
-        if (r.ending < 0 || r.ending > 8) return at + "ending " + int_text(r.ending) + " outside 0 to 8";  // P5-08 9
+        if (r.ending < 0 || r.ending > 9) return at + "ending " + int_text(r.ending) + " outside 0 to 9";  // P5-08 9; FA-04: 9
         if (r.kind == 3 && r.ending != 0 && r.ending != 4 && r.ending != 5) {
             return at + "ending " + int_text(r.ending) + " is not 0, 4 or 5 for a mine";
         }
@@ -2897,6 +2987,12 @@ std::optional<std::string> monster_tables_problem(const MonsterTables& t) {
         }
         if (r.kind == 8 && r.ending != 0 && r.ending != 7) {  // FA-03 12.2
             return at + "ending " + int_text(r.ending) + " is not 0 or 7 for a guild house";
+        }
+        if (r.kind == 9 && r.ending != 0 && r.ending != 7 && r.ending != 9) {  // FA-04 13.2
+            return at + "ending " + int_text(r.ending) + " is not 0, 7 or 9 for an order seat";
+        }
+        if (r.kind != 9 && r.ending == 9) {
+            return at + "ending 9 outside 0 to 8";  // FA-04 13.2: code 9 is an order seat's only
         }
         if (r.kind == 6 && r.ending != 0 && r.ending != 4 && r.ending != 7 && r.ending != 8) {
             return at + "ending " + int_text(r.ending) + " is not 0, 4, 7 or 8 for a temple";

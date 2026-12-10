@@ -106,7 +106,7 @@ void TerrainPreview::trace_open() {
     terrain::TraceHeader h;
     h.world = to_utf8(world_path_);
     h.map = scene_.layout->n;
-    h.relief = static_cast<double>(relief_.k);
+    h.relief = static_cast<double>(relief_.k);  // the drawn scale of the relief reading: 0.4 at --relief 1
     h.quality = terrain::quality_name(quality_);
     if (vr_active_) {
         h.view = vr_session_.iface().is_valid() && vr_session_.iface()->get_name() != godot::StringName("OpenXR") ? "vr proxy" : "vr";
@@ -218,8 +218,8 @@ void TerrainPreview::replay_start() {
                                        scene_.layout->n);
     }
     if (std::abs(replay_file_.header.relief - static_cast<double>(relief_.k)) > 1.0e-3) {
-        godot::UtilityFunctions::print("TerrainPreview: replay: the trace was recorded with --relief ", replay_file_.header.relief,
-                                       "; this run has ", relief_.k, " (heights differ)");
+        godot::UtilityFunctions::print("TerrainPreview: replay: the trace was recorded at relief k ", replay_file_.header.relief,
+                                       " (0.4 is --relief 1); this run has ", relief_.k, " (heights differ)");
     }
     const auto& all = replay_file_.records;
     double t0 = all.empty() ? 0.0 : all.front().t_s();

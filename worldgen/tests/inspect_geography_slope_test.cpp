@@ -1,10 +1,11 @@
 // The step, slope and edge-run statistics of [geography] (spec P1-00
-// section 10.3, the five keys after max_step_m added on 2026-11-15, with
+// section 10.3, the five keys after max_step_m added on 2026-11-15, as
+// report v3 prints them (spec P1-07 section 7: true heights and tangents), with
 // appendix C items 6, 18 and 20): the three worked examples of 10.3 with
 // their intermediate values, the slope definition on hand-made grids (flat
 // land, planes in every direction, one-sided differences at grid edges,
 // ocean neighbours as 0), the exact thresholds on both sides, tan4, the
-// rank rule of step_p999_m, the thresholds of slope_p50_above_500m and
+// rank rule of step_p999_m, the thresholds of slope_p50_above_200m and
 // lowland_flat_share, edge-parallel runs, the empty cases, extremes, a
 // sweep of small layers of every shape against a reference written here
 // from the spec, and the whole section byte for byte.
@@ -79,8 +80,14 @@ std::ostream& operator<<(std::ostream& os, const Five& f) {
 }
 Five five_of(std::uint32_t w, std::uint32_t h, const Cells& e) {
     const std::string s = section_of(w, h, e);
-    return Five{value_of(s, "step_p999_m"), value_of(s, "slope_over"), value_of(s, "slope_p50_above_500m"),
+    return Five{value_of(s, "step_p999_m"), value_of(s, "slope_over"), value_of(s, "slope_p50_above_200m"),
                 value_of(s, "lowland_flat_share"), value_of(s, "edge_parallel_run_m")};
+}
+
+// The value of slope_p50_above_200m in the section (P1-07 7; read from the
+// section so that the test does not depend on the name of the library function).
+std::string p50_of(std::uint32_t w, std::uint32_t h, const Cells& e) {
+    return value_of(section_of(w, h, e), "slope_p50_above_200m");
 }
 
 std::size_t at(std::uint32_t w, std::uint32_t x, std::uint32_t y) {
@@ -168,6 +175,24 @@ std::uint64_t ref_run(const Seq& t) {
     return best;
 }
 
+// P1-07 7: the true tangent of slope_p50_above_200m, T = (r + 400) div 800.
+std::string ref_true_tan4(std::int64_t s2) {
+    const std::uint64_t r = ref_isqrt(static_cast<std::uint64_t>(s2) * 100000000U);
+    const std::uint64_t t = (r + 400U) / 800U;
+    std::string frac = std::to_string(t % 10000U);
+    frac.insert(0, 4 - frac.size(), '0');
+    return std::to_string(t / 10000U) + "." + frac;
+}
+
+// P1-07 3.2 height_text: e > 0 in centimetres (4 e) with two decimals; e <= 0 metres1.
+std::string ref_height_text(std::int64_t e) {
+    if (e <= 0) {
+        return wi::metres1(e);
+    }
+    const std::int64_t c = 4 * e;
+    return std::to_string(c / 100) + "." + (c % 100 < 10 ? "0" : "") + std::to_string(c % 100);
+}
+
 Five ref_five(const Cells& e, std::uint32_t w32, std::uint32_t h32) {
     const std::int64_t w = w32;
     const std::int64_t h = h32;
@@ -207,9 +232,9 @@ Five ref_five(const Cells& e, std::uint32_t w32, std::uint32_t h32) {
     Five f;
     std::sort(steps.begin(), steps.end());
     std::sort(high.begin(), high.end());
-    f.p999 = n == 0 ? "n/a" : wi::metres1(steps[std::min<std::uint64_t>(n - 1, 999 * n / 1000)]);
-    f.over = "35:" + wi::ratio4(s35, n) + " 45:" + wi::ratio4(s45, n);
-    f.p50 = high.empty() ? "n/a" : ref_tan4(high[std::min<std::size_t>(high.size() - 1, 50 * high.size() / 100)]);
+    f.p999 = n == 0 ? "n/a" : ref_height_text(steps[std::min<std::uint64_t>(n - 1, 999 * n / 1000)]);
+    f.over = "15.6:" + wi::ratio4(s35, n) + " 21.8:" + wi::ratio4(s45, n);   // P1-07 7: same cells, true labels
+    f.p50 = high.empty() ? "n/a" : ref_true_tan4(high[std::min<std::size_t>(high.size() - 1, 50 * high.size() / 100)]);
     f.flat = wi::ratio4(flat, low);
     // Edge sequences.
     std::uint64_t best = 0;
@@ -358,9 +383,9 @@ TEST_CASE("geography 10.3 slope: worked example 1 (7 x 6, ocean border)") {
     CHECK(!st.median_high_s2.has_value());
     CHECK(st.lowland == 20U);
     CHECK(st.lowland_flat == 4U);
-    CHECK(wi::slope_over(e, w, h) == "35:0.4500 45:0.4500");
+    CHECK(wi::slope_over(e, w, h) == "15.6:0.4500 21.8:0.4500");
     CHECK(wi::lowland_flat_share(e, w, h) == "0.2000");
-    CHECK(wi::slope_p50_above_500m(e, w, h) == "n/a");
+    CHECK(p50_of(w, h, e) == "n/a");
     // Cell steps sorted: eight 1s, then 97 197 198 300 300 397 397 398 400
     // 400 500 500.
     std::vector<std::int64_t> steps = wi::land_cell_steps(e, w, h);
@@ -377,7 +402,18 @@ TEST_CASE("geography 10.3 slope: worked example 1 (7 x 6, ocean border)") {
     CHECK(wi::edge_distances(e, w, h, wi::MapSide::west) == Seq{U, 1, 1, 1, 1, U});
     CHECK(wi::edge_distances(e, w, h, wi::MapSide::north) == Seq{U, 1, 1, 1, 1, 1, U});
     check_runs(e, w, h, 4, 4, 5, 5);
-    CHECK(five_of(w, h, e) == Five{"50.0", "35:0.4500 45:0.4500", "n/a", "0.2000", "80"});
+    CHECK(five_of(w, h, e) == Five{"20.00", "15.6:0.4500 21.8:0.4500", "n/a", "0.2000", "80"});
+    // P1-07 section 7, the worked example's v3 lines (v2 in the comments).
+    const std::string sec = section_of(w, h, e);
+    CHECK(value_of(sec, "elevation_m") == "0.04 0.04 0.08 0.08 0.12 16.00 28.00 36.00 36.00");  // 0.1 0.1 0.2 0.2 0.3 40.0 70.0 90.0 90.0
+    CHECK(value_of(sec, "land_above_m") == "20:0.1500 200:0.0000 400:0.0000 600:0.0000 800:0.0000");
+    CHECK(value_of(sec, "max_step_m") == "20.00");    // 50.0
+    CHECK(value_of(sec, "step_p999_m") == "20.00");   // 50.0
+    CHECK(value_of(sec, "slope_over") == "15.6:0.4500 21.8:0.4500");
+    CHECK(value_of(sec, "slope_p50_above_200m") == "n/a");
+    CHECK(value_of(sec, "lowland_flat_share") == "0.2000");
+    CHECK(value_of(sec, "depth_m") == "5.0 5.0 5.0");
+    CHECK(sec.find("slope_p50_above_500m") == std::string::npos);
 }
 
 TEST_CASE("geography 10.3 slope: worked example 2 (4 x 3, all land)") {
@@ -407,9 +443,9 @@ TEST_CASE("geography 10.3 slope: worked example 2 (4 x 3, all land)") {
     CHECK(st.high == 12U);
     CHECK(st.median_high_s2 == std::optional<std::int64_t>(26000));  // rank floor(600 / 100) = 6
     CHECK(st.lowland == 0U);
-    CHECK(wi::slope_over(e, w, h) == "35:0.3333 45:0.1667");
+    CHECK(wi::slope_over(e, w, h) == "15.6:0.3333 21.8:0.1667");
     CHECK(wi::tan4(26000) == "0.5039");  // r = 1612451, T = 1612611 div 320 = 5039
-    CHECK(wi::slope_p50_above_500m(e, w, h) == "0.5039");
+    CHECK(p50_of(w, h, e) == "0.2016");  // P1-07 7: (1612451 + 400) div 800 = 2016
     CHECK(wi::lowland_flat_share(e, w, h) == "n/a");
     // Not stated by the spec for this example: the largest pair step is
     // (2,2) 5150 / (3,2) 5320 = 170 (others: 5200 / 5320 120, 5080 / 5200
@@ -417,7 +453,7 @@ TEST_CASE("geography 10.3 slope: worked example 2 (4 x 3, all land)") {
     // 17.0. edge_parallel_run_m: all land, west and east t = 0 on 3 rows,
     // north and south t = 0 on 4 columns: 4, 64.
     check_runs(e, w, h, 3, 3, 4, 4);
-    CHECK(five_of(w, h, e) == Five{"17.0", "35:0.3333 45:0.1667", "0.5039", "n/a", "64"});
+    CHECK(five_of(w, h, e) == Five{"6.80", "15.6:0.3333 21.8:0.1667", "0.2016", "n/a", "64"});
 }
 
 TEST_CASE("geography 10.3 slope: worked example 3 (an edge run of 4)") {
@@ -456,7 +492,7 @@ TEST_CASE("geography 10.3 slope: flat land") {
     }
     // 1234 dm is not lowland: n/a; nothing high or steep. All land: west and
     // east t = 0 on 4 rows, north and south on 5 columns: 80.
-    CHECK(five_of(5, 4, e) == Five{"0.0", "35:0.0000 45:0.0000", "n/a", "n/a", "80"});
+    CHECK(five_of(5, 4, e) == Five{"0.0", "15.6:0.0000 21.8:0.0000", "n/a", "n/a", "80"});
     // The same at 123 dm: every cell lowland and flat.
     CHECK(five_of(5, 4, Cells(20, 123)).flat == "1.0000");
     // A plateau inside the ocean: only the cells whose four neighbours are
@@ -536,7 +572,7 @@ TEST_CASE("geography 10.3 slope: ocean neighbours count as 0, a cliff beside the
         // S2 250000 whatever the depth. Column 2: xa = 1, xb = 2, (500 - 500)
         // x 2 = 0.
         CHECK(land_s2(e, 3, 3) == std::vector<std::int64_t>{250000, 0, 250000, 0, 250000, 0});
-        CHECK(five_of(3, 3, e) == Five{"0.0", "35:0.5000 45:0.5000", "n/a", "0.5000", "48"});
+        CHECK(five_of(3, 3, e) == Five{"0.0", "15.6:0.5000 21.8:0.5000", "n/a", "0.5000", "48"});
     }
     // A land cell at the grid edge beside the ocean: (0,0) 300 with ocean at
     // (1,0): gx = (0 - 300) x 2 = -600.
@@ -582,8 +618,8 @@ TEST_CASE("geography 10.3 slope: the 35 degree threshold on both sides") {
     CHECK(land_s2(above, 5, 4) == std::vector<std::int64_t>(20, 50212));
     // tan4(50192): r = isqrt(5019200000000) = 2240357, T = 2240517 div 320 =
     // 7001; tan4(50212): r = 2240803, T = 2240963 div 320 = 7003.
-    CHECK(five_of(5, 4, below) == Five{"11.2", "35:0.0000 45:0.0000", "0.7001", "n/a", "80"});
-    CHECK(five_of(5, 4, above) == Five{"11.2", "35:1.0000 45:0.0000", "0.7003", "n/a", "80"});
+    CHECK(five_of(5, 4, below) == Five{"4.48", "15.6:0.0000 21.8:0.0000", "0.2800", "n/a", "80"});
+    CHECK(five_of(5, 4, above) == Five{"4.48", "15.6:1.0000 21.8:0.0000", "0.2801", "n/a", "80"});
 }
 
 TEST_CASE("geography 10.3 slope: the 45 degree threshold, S2 = 102400 is not steeper") {
@@ -596,12 +632,12 @@ TEST_CASE("geography 10.3 slope: the 45 degree threshold, S2 = 102400 is not ste
     const Cells over = plane(4, 3, 8000, 160, 1);
     CHECK(land_s2(exact, 4, 3) == std::vector<std::int64_t>(12, 102400));
     CHECK(land_s2(over, 4, 3) == std::vector<std::int64_t>(12, 102404));
-    CHECK(wi::slope_over(exact, 4, 3) == "35:1.0000 45:0.0000");
-    CHECK(wi::slope_over(over, 4, 3) == "35:1.0000 45:1.0000");
-    CHECK(wi::slope_p50_above_500m(exact, 4, 3) == "1.0000");  // r 3200000, T 10000
+    CHECK(wi::slope_over(exact, 4, 3) == "15.6:1.0000 21.8:0.0000");
+    CHECK(wi::slope_over(over, 4, 3) == "15.6:1.0000 21.8:1.0000");
+    CHECK(p50_of(4, 3, exact) == "0.4000");  // r 3200000, v2 T 10000; P1-07 7: 3200400 div 800 = 4000
     // tan4(102404): r = isqrt(10240400000000) = 3200062, T = 3200222 div 320
     // = 10000: still 1.0000, the four decimals do not show 45.0006 degrees.
-    CHECK(wi::slope_p50_above_500m(over, 4, 3) == "1.0000");
+    CHECK(p50_of(4, 3, over) == "0.4000");  // P1-07 7: 3200462 div 800 = 4000
 }
 
 TEST_CASE("geography 10.3 slope: the 0.5 degree threshold, S2 7 is flat and 8 is not") {
@@ -741,8 +777,8 @@ TEST_CASE("geography 10.3 step: step_p999_m at n = 1, 999, 1000, 1001, 2000 and 
         CHECK(wi::max_land_step(e, c.n, 1) == 1000U);
         CHECK(wi::land_step_p999(e, c.n, 1) == std::optional<std::int64_t>(c.want));
         const std::string s = section_of(c.n, 1, e);
-        CHECK(value_of(s, "max_step_m") == "100.0");
-        CHECK(value_of(s, "step_p999_m") == wi::metres1(c.want));
+        CHECK(value_of(s, "max_step_m") == "40.00");   // v2 100.0 (1000 units)
+        CHECK(value_of(s, "step_p999_m") == ref_height_text(c.want));
     }
     // n = 1: the only cell has no land neighbour: 0.
     CHECK(wi::land_step_p999(Cells{100}, 1, 1) == std::optional<std::int64_t>(0));
@@ -750,7 +786,7 @@ TEST_CASE("geography 10.3 step: step_p999_m at n = 1, 999, 1000, 1001, 2000 and 
     // below it (2001 x 2) is still 2001 land cells, 50.0.
     Cells two_rows = row(2001);
     two_rows.insert(two_rows.end(), 2001, -7);
-    CHECK(value_of(section_of(2001, 2, two_rows), "step_p999_m") == "50.0");
+    CHECK(value_of(section_of(2001, 2, two_rows), "step_p999_m") == "20.00");  // v2 50.0
     // With 2001 cells and a single 1000 step (no 500): the rank 1998 is 0.
     Cells one_step(2001, 100);
     one_step.back() = 1100;
@@ -778,9 +814,9 @@ TEST_CASE("geography 10.3 step: cell steps, equal steps, ocean and zero neighbou
     CHECK(!wi::land_step_p999(Cells{-1, 0}, 2, 1).has_value());
 }
 
-// --- slope_p50_above_500m and lowland_flat_share --------------------------------------------
+// --- slope_p50_above_200m and lowland_flat_share --------------------------------------------
 
-TEST_CASE("geography 10.3 slope: slope_p50_above_500m, the 500 m threshold and the median rank") {
+TEST_CASE("geography 10.3 slope: slope_p50_above_200m, the 500 m threshold and the median rank") {
     // 1-high rows; a high cell x between two low cells L and R has gx = R - L
     // (gy = 0), whatever its own height. Cells: (1, 5000, 101) gives the 5000
     // cell gx 100 -> S2 10000; (1, 6000, 201) gx 200 -> 40000; (1, 7000, 401)
@@ -792,30 +828,30 @@ TEST_CASE("geography 10.3 slope: slope_p50_above_500m, the 500 m threshold and t
     // 320 = 6250: 0.6250.
     CHECK(wi::slope_stats(three, 9, 1).high == 3U);
     CHECK(wi::slope_stats(three, 9, 1).median_high_s2 == std::optional<std::int64_t>(40000));
-    CHECK(wi::slope_p50_above_500m(three, 9, 1) == "0.6250");
+    CHECK(p50_of(9, 1, three) == "0.2500");  // P1-07 7: (2000000 + 400) div 800 = 2500
     // The same with 4999 instead of 5000: that cell drops out, n 2 (even),
     // S2 40000 160000, rank floor(100 / 100) = 1: 160000, r 4000000, T
     // 4000160 div 320 = 12500: 1.2500.
     Cells below = three;
     below[1] = 4999;
     CHECK(wi::slope_stats(below, 9, 1).high == 2U);
-    CHECK(wi::slope_p50_above_500m(below, 9, 1) == "1.2500");
+    CHECK(p50_of(9, 1, below) == "0.5000");  // P1-07 7: 4000400 div 800 = 5000
     // Four cells (even): 10000 40000 160000 2560000, rank 2: 160000, 1.2500.
     Cells four = three;
     for (const std::int16_t v : {std::int16_t{1}, std::int16_t{8000}, std::int16_t{1601}}) {
         four.push_back(v);
     }
     CHECK(wi::slope_stats(four, 12, 1).median_high_s2 == std::optional<std::int64_t>(160000));
-    CHECK(wi::slope_p50_above_500m(four, 12, 1) == "1.2500");
+    CHECK(p50_of(12, 1, four) == "0.5000");
     // One cell above: (1, 5000, 101): S2 10000, r 1000000, T 1000160 div 320
     // = 3125: 0.3125.
-    CHECK(wi::slope_p50_above_500m(Cells{1, 5000, 101}, 3, 1) == "0.3125");
+    CHECK(p50_of(3, 1, Cells{1, 5000, 101}) == "0.1250");  // P1-07 7: 1000400 div 800 = 1250
     // Land but none at or above 500 m: n/a.
-    CHECK(wi::slope_p50_above_500m(Cells{1, 4999, 101}, 3, 1) == "n/a");
+    CHECK(p50_of(3, 1, Cells{1, 4999, 101}) == "n/a");
     CHECK(!wi::slope_stats(Cells{1, 4999, 101}, 3, 1).median_high_s2.has_value());
     // In the section.
-    CHECK(value_of(section_of(9, 1, three), "slope_p50_above_500m") == "0.6250");
-    CHECK(value_of(section_of(3, 1, Cells{1, 4999, 101}), "slope_p50_above_500m") == "n/a");
+    CHECK(value_of(section_of(9, 1, three), "slope_p50_above_200m") == "0.2500");
+    CHECK(value_of(section_of(3, 1, Cells{1, 4999, 101}), "slope_p50_above_200m") == "n/a");
 }
 
 TEST_CASE("geography 10.3 slope: lowland_flat_share, the 100 m threshold") {
@@ -1013,7 +1049,7 @@ TEST_CASE("geography appendix C 6: the five keys with no land, no ocean, one cel
     // "45:" ratio4(0, 0), each n/a by appendix C 6 (the same reading as
     // land_above_m in item 18); no cell >= 500 m; lowland denominator 0; no
     // land, run 0.
-    const Five none{"n/a", "35:n/a 45:n/a", "n/a", "n/a", "0"};
+    const Five none{"n/a", "15.6:n/a 21.8:n/a", "n/a", "n/a", "0"};
     CHECK(five_of(3, 3, Cells(9, -5)) == none);
     CHECK(five_of(1, 1, Cells{-32768}) == none);
     CHECK(five_of(4, 2, Cells(8, 0)) == none);  // elevation 0 only: neither land nor ocean
@@ -1029,9 +1065,9 @@ TEST_CASE("geography appendix C 6: the five keys with no land, no ocean, one cel
     CHECK(!st.median_high_s2.has_value());
     // No ocean: 3 x 2 all 6000 -> steps 0, S2 0, high median tan4(0); no
     // lowland; every side t = 0: north and south 3, west and east 2: 48.
-    CHECK(five_of(3, 2, Cells(6, 6000)) == Five{"0.0", "35:0.0000 45:0.0000", "0.0000", "n/a", "48"});
+    CHECK(five_of(3, 2, Cells(6, 6000)) == Five{"0.0", "15.6:0.0000 21.8:0.0000", "0.0000", "n/a", "48"});
     // One land cell of 32767.
-    CHECK(five_of(1, 1, Cells{32767}) == Five{"0.0", "35:0.0000 45:0.0000", "0.0000", "n/a", "16"});
+    CHECK(five_of(1, 1, Cells{32767}) == Five{"0.0", "15.6:0.0000 21.8:0.0000", "0.0000", "n/a", "16"});
 }
 
 TEST_CASE("geography appendix C 3: elevation 0 cells are neither land nor a land neighbour") {
@@ -1044,7 +1080,7 @@ TEST_CASE("geography appendix C 3: elevation 0 cells are neither land nor a land
     const Cells e = {5, 0, 900};
     CHECK(wi::land_cell_steps(e, 3, 1) == std::vector<std::int64_t>{0, 0});
     CHECK(land_s2(e, 3, 1) == std::vector<std::int64_t>{100, 3240000});
-    CHECK(five_of(3, 1, e) == Five{"0.0", "35:0.5000 45:0.5000", "n/a", "0.0000", "16"});
+    CHECK(five_of(3, 1, e) == Five{"0.0", "15.6:0.5000 21.8:0.5000", "n/a", "0.0000", "16"});
     CHECK(wi::edge_distances(e, 3, 1, wi::MapSide::north) == Seq{0, U, 0});
 }
 
@@ -1058,13 +1094,13 @@ TEST_CASE("geography 10.3 slope: the widest i16 steps and slopes") {
     // 320 = 2896133: 289.6133. The two 1 dm cells are lowland, not flat.
     const Cells a = {1, 32767, 32767, 1};
     CHECK(land_s2(a, 2, 2) == std::vector<std::int64_t>(4, 8588886048));
-    CHECK(five_of(2, 2, a) == Five{"3276.6", "35:1.0000 45:1.0000", "289.6133", "0.0000", "32"});
+    CHECK(five_of(2, 2, a) == Five{"1310.64", "15.6:1.0000 21.8:1.0000", "115.8453", "0.0000", "32"});
     // The largest S2 possible: a land cell of 32767 at a grid corner whose two
     // neighbours are ocean (e' 0): gx = gy = (0 - 32767) x 2 = -65534, S2 2 x
     // 65534^2 = 8589410312 (< 2^33). tan4 289.6221. No land neighbour: step 0.
     const Cells b = {32767, -32768, -32768, -32768};
     CHECK(wi::cell_slope_s2(b, 2, 2, 0, 0) == 8589410312);
-    CHECK(five_of(2, 2, b) == Five{"0.0", "35:1.0000 45:1.0000", "289.6221", "n/a", "16"});
+    CHECK(five_of(2, 2, b) == Five{"0.0", "15.6:1.0000 21.8:1.0000", "115.8488", "n/a", "16"});
     // An inland cell between the sea and a 32767 peak: gx = 32767 - 0, not
     // doubled.
     CHECK(wi::cell_slope_s2(Cells{-32768, 1, 32767}, 3, 1, 1, 0) == std::int64_t{32767} * 32767);
@@ -1093,7 +1129,7 @@ TEST_CASE("geography 10.3 slope: a ridge one cell wide") {
     // the ridge stands 590 m above its flanks. Lowland: the 30 other cells,
     // flat those of columns 0, 1, 5, 6 = 20: 0.6667. All land: west and east
     // 5, north and south 7: 112.
-    CHECK(five_of(7, 5, e) == Five{"590.0", "35:0.2857 45:0.2857", "0.0000", "0.6667", "112"});
+    CHECK(five_of(7, 5, e) == Five{"236.00", "15.6:0.2857 21.8:0.2857", "0.0000", "0.6667", "112"});
 }
 
 TEST_CASE("geography 10.3 slope: nothing is fatal on any valid i16 layer, and every key matches the reference") {
@@ -1173,14 +1209,14 @@ TEST_CASE("geography 10.3 slope: the whole section of the slope world") {
     CHECK(five_of(w, h, e) == ref_five(e, w, h));
 }
 
-TEST_CASE("report v2: the whole report of the slope world") {
+TEST_CASE("report v3: the whole report of the slope world") {
     dbtest::TempDir dir("p100-report-slope");
     const std::string out = dir.file("w.db");
     const LayerGrid g = p100::grid(p100::SLW, p100::SLH, p100::SLOPE_ELEVATION);
     std::vector<FixtureLayer> layers;
     layers.push_back({"elevation", g, Codec::delta_varint});
     REQUIRE(worldgen::stages::testing::write_fixture_world(out, 11, layers).ok());
-    std::string expected = "# worldgen report v2\n[meta]\n";
+    std::string expected = "# worldgen report v3\n[meta]\n";
     for (const auto& [k, v] : p004::meta_rows(11, {}, "test_fixture")) {
         expected += v.empty() ? k + " =\n" : k + " = " + v + "\n";
     }

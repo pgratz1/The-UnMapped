@@ -31,9 +31,11 @@ struct DetailPlan;  // detail.hpp
 
 // --- Height calibration (3, 15) --------------------------------------------------------
 
-// The world's height scale against today's worlds, per mille: 1000 for every
-// world file today, 400 for the lower worlds of the coming generator change
-// (spec 15; the world gives no sign of it yet, 13 item 2).
+// The world's height scale of the stored units against the relief reading,
+// per mille: 1000 for every world file. P1-07 took mechanism (b): the stored
+// integers are unchanged and only the unit's true size moved (4 cm above sea
+// level), so the relief reading the where-constants were calibrated in is
+// the stored unit itself and 400 is never needed (spec 16, superseding 15).
 inline constexpr std::int32_t HEIGHT_CAL_PM_TODAY = 1000;
 // c(x) of 3: a where-constant calibrated on today's worlds, scaled.
 [[nodiscard]] constexpr std::int64_t height_cal(std::int64_t x, std::int32_t cal_pm) noexcept {

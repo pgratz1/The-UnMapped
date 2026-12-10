@@ -26,3 +26,7 @@ sanctum_forms = ["The Lost Bower of {god}"]
 sacred_forms = ["The Shining Ring of {god}"]
 profane_forms = ["The Black Ring of {god}"]
 artifact_forms = ["{root}", "The Moon-{title} of {root}", "The {title} of {root}"]
+# FA-04 11.5 (generator 0.39.0): the names of knightly orders and their seats.
+order_forms = ["The Thorn Wardens of the {emblem}", "The {emblem} Briarguard"]
+order_holy_forms = ["The Thorn Wardens of {god}"]
+order_seat_forms = ["The {emblem} Thicket", "The Hollow of the {emblem}"]

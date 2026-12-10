@@ -141,7 +141,7 @@ void check_resource_tuning(const ResourceTuning& tuning);
 // fr)). df in metres, rainfall in mm (0..65535).
 [[nodiscard]] std::uint8_t fresh_water_cell(std::int64_t df, std::int64_t rainfall, const ResourceTuning& tuning);
 
-// R4 fertility: fb the biome's fertility, S2 of G8, hand in decimetres.
+// R4 fertility: fb the biome's fertility, S2 of G8, hand in relief decimetres.
 [[nodiscard]] std::uint8_t fertility_cell(Fx fb, std::int64_t s2, std::int64_t hand, const ResourceTuning& tuning);
 
 // R4 timber: tb the biome's timber.
@@ -150,7 +150,7 @@ void check_resource_tuning(const ResourceTuning& tuning);
 // R4 forage: gb the biome's forage, dg the distance to fish water in metres.
 [[nodiscard]] std::uint8_t forage_cell(Fx gb, std::int64_t dg, const ResourceTuning& tuning);
 
-// R4 ore: elevation in decimetres (i16 range), noise the ore noise value.
+// R4 ore: elevation in relief decimetres (i16 range), noise the ore noise value.
 [[nodiscard]] std::uint8_t ore_cell(std::int64_t elevation, std::int64_t s2, Fx noise, const ResourceTuning& tuning);
 
 // The ore noise of R4 at cell (x, y): fbm_m(K_ore, from_int(16 x + 8),

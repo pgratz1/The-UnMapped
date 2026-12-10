@@ -1,7 +1,7 @@
 #pragma once
 
-// The text report of worldgen-cli report, format v2 (spec P0-04 section 7,
-// amendment 16c; P1-00 section 10.3).
+// The text report of worldgen-cli report, format v3 (spec P0-04 section 7,
+// amendment 16c; P1-00 section 10.3; P1-07 section 7).
 
 #include <string>
 #include <string_view>
@@ -16,17 +16,22 @@ namespace worldgen::inspect {
 inline constexpr std::string_view REPORT_HEADER_V1 = "# worldgen report v1";
 
 // First line of format v2, without its line feed (P1-00 10.3). This is the
-// format build_report emits.
+// format before P1-07; no longer emitted.
 inline constexpr std::string_view REPORT_HEADER_V2 = "# worldgen report v2";
+
+// First line of format v3, without its line feed (P1-07 7): v2 with the
+// heights of [geography] in true metres. This is the format build_report
+// emits.
+inline constexpr std::string_view REPORT_HEADER_V3 = "# worldgen report v3";
 
 // Text escaped for a report line (P0-04 7): a backslash becomes "\\", each
 // control byte (0x00-0x1F, 0x7F) becomes "\xHH" with upper-case hex, every
 // other byte (UTF-8 sequences included) is copied unchanged.
 [[nodiscard]] std::string escape_report_text(std::string_view text);
 
-// The whole report of an open world, format v2: UTF-8, LF line endings, no
+// The whole report of an open world, format v3: UTF-8, LF line endings, no
 // trailing spaces, ending with a line feed. The header line
-// REPORT_HEADER_V2, then the sections of v1 unchanged (P0-04 7): [meta]
+// REPORT_HEADER_V3, then the sections of v1 unchanged (P0-04 7): [meta]
 // (every meta row in key order, "<key> = <value>", or "<key> =" for an
 // empty value), [tables] (every non-sqlite_* table, ascending name,
 // "<table> = <rows>") and [layers] (one line per layer in id order,

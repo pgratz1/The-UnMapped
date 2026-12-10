@@ -12,6 +12,8 @@ Status: **r4 (2026-12-01)**, text only: 21.4 checked against the code as built (
 
 The form is that of P5-03a: the normative text is here, and P5-04, P5-03, P5-03a and P5-06 get a pointer. Figures marked *measured* are validation's at 0.26.0 or 0.27.0 as stated (seeds 0–99 / 100–199, 1024 defaults) or the critics' (16 worlds); every other figure is for the engineer's calibration and validation.
 
+**Amended 2026-12-09 by FA-05 r2** (`docs/specs/fa-05-stage-close.md` 4.2). 21.4 is read as: a tower ends when, at a figures pass, its town is not standing or not its realm's, or (a wild tower) its region is not its realm's. A loss and recovery between two passes leaves it open (P5-04a's audit A2, accepted; no reader or check sees a contradiction).
+
 ## 1. Items
 
 | # | Item (source) | In short | Section | Changes worlds |

@@ -590,10 +590,10 @@ std::vector<Pad> build_pads(std::span<const PadPlace> places, int n, std::span<c
             }
         }
         pad.rel_dm = hi - lo;
-        pad.p_mm = fdiv(100 * sum + count / 2, count);
-        const std::int64_t cut =
-            std::max(abs64(100 * static_cast<std::int64_t>(hi) - terrace_mm(pad, 100 * static_cast<std::int64_t>(hi))),
-                     abs64(100 * static_cast<std::int64_t>(lo) - terrace_mm(pad, 100 * static_cast<std::int64_t>(lo))));
+        // Relief mm (terrain_data.hpp; relief_mm is linear, 100 per unit).
+        pad.p_mm = fdiv(relief_mm(sum) + count / 2, count);
+        const std::int64_t cut = std::max(abs64(relief_mm(hi) - terrace_mm(pad, relief_mm(hi))),
+                                          abs64(relief_mm(lo) - terrace_mm(pad, relief_mm(lo))));
         pad.fall = static_cast<std::int32_t>(std::clamp<std::int64_t>(3 * ((cut + 999) / 1000) + 8, PAD_FALL, PAD_FALL_MAX));
         out.push_back(pad);
     }

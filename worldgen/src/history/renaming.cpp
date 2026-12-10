@@ -8,6 +8,7 @@
 #include <string>
 #include <utility>
 
+#include "chance.hpp"
 #include "worldgen/core/checked.hpp"
 #include "worldgen/core/error.hpp"
 #include "worldgen/core/fx.hpp"
@@ -40,12 +41,8 @@ std::uint64_t word(std::int64_t v) noexcept {
     return static_cast<std::uint64_t>(v);
 }
 
-// chance_pm of P3-05 3.3.
-bool chance_pm(std::uint64_t u, std::int64_t p) {
-    constexpr std::int64_t ONE_RAW = std::int64_t{1} << 32;
-    const std::int64_t raw = std::min(ONE_RAW, floor_div(checked_mul(std::max<std::int64_t>(0, p), ONE_RAW), 1000));
-    return chance(u, Fx::from_raw(raw));
-}
+// chance_pm of P3-05 3.3 (FA-05 7 item 6: chance.hpp).
+using chance_detail::chance_pm;
 
 std::vector<std::string> string_list(const data::Record& record, std::string_view field) {
     std::vector<std::string> out;

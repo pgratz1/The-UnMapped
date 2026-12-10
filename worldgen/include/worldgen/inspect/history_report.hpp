@@ -72,8 +72,17 @@ inline constexpr std::string_view HISTORY_REPORT_HEADER_V17 = "# worldgen histor
 // FA-03 13.1 (generator 0.37.0): format v18; no longer written from
 // generator 0.38.0.
 inline constexpr std::string_view HISTORY_REPORT_HEADER_V18 = "# worldgen history v18";
-// FA-03a 4 (generator 0.38.0): format v19, the one written.
+// FA-03a 4 (generator 0.38.0): format v19; no longer written from
+// generator 0.39.0.
 inline constexpr std::string_view HISTORY_REPORT_HEADER_V19 = "# worldgen history v19";
+// FA-04 14.1 (generator 0.39.0): format v20; no longer written from
+// generator 0.41.0.
+inline constexpr std::string_view HISTORY_REPORT_HEADER_V20 = "# worldgen history v20";
+// FA-04a 8 (generator 0.41.0): format v21; no longer written from generator
+// 0.42.0.
+inline constexpr std::string_view HISTORY_REPORT_HEADER_V21 = "# worldgen history v21";
+// FA-05 6 (generator 0.42.0): format v22, the one written.
+inline constexpr std::string_view HISTORY_REPORT_HEADER_V22 = "# worldgen history v22";
 
 enum class HistoryLevel : std::uint8_t { summary = 1, full = 2 };
 
@@ -142,6 +151,12 @@ using BlockLine = std::vector<Segment>;
                                                std::int64_t god);
 [[nodiscard]] std::vector<BlockLine> cult_block(const history::HistoryView& view, const history::HistoryTables& tables,
                                                 std::int64_t faction);
+// FA-04 14.3: the lines of any faction for the browser: a cult's [faiths]
+// line, a guild's [guilds] line with its chapter lines, an order's [orders]
+// line with its seat lines, each at the full level. FatalError
+// "faction_block: no faction <k>". cult_block is the same function's older name.
+[[nodiscard]] std::vector<BlockLine> faction_block(const history::HistoryView& view,
+                                                   const history::HistoryTables& tables, std::int64_t faction);
 
 // P5-11 11.1: the lines of artifact `artifact` for the browser: its
 // [artifacts] line (without the two leading spaces) and its "  held: ..."

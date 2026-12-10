@@ -614,13 +614,18 @@ class Pantheon:
 
     def t6(self):
         """6.10 and 6.12 item 5 (integration E3): in T6 of the last year, after every other subsystem, the endings
-        of the log after the T4 cursor are applied as a next step would, with no event and no draw."""
+        of the log after the T4 cursor are applied as a next step would, with no event and no draw. FA-04a 4: from
+        the realm-end cursor (end_cursor_), which apply_realm_ends may have moved past the regard cursor."""
         w = self.w
         if w.year != w.figures.E - 1:
             return
         self.realm_ends = []
         last = len(w.events)
-        for e in range(self.cursor, last + 1):
+        start = self.cursor
+        if APPLY_REALM_ENDS:
+            start = getattr(self, "end_cursor", 1)
+            self.end_cursor = last + 1
+        for e in range(start, last + 1):
             ev = w.events[e - 1]
             if ev["key"] in ("civ_ended", "civ_conquered"):
                 self.realm_ends.append((_one(w, ev, "civilization"), e))
@@ -633,7 +638,8 @@ class Pantheon:
         for c in sorted(self.ended_seen):   # 6.2: dropped at the step after the ending event was read
             for k in [k for k in self.pairs if k[1] == c]:
                 del self.pairs[k]
-        self.ended_seen = set()
+        self.ended_seen = set(getattr(self, "drop_later", ()))   # FA-04a 4, lead ruling L-B1 (reading I-3)
+        self.drop_later = set()
         self.realm_ends = []
         self.read_log()
         self.endings()
@@ -657,13 +663,18 @@ class Pantheon:
         last = len(w.events)
         first = self.cursor
         self.cursor = last + 1
-        for e in range(first, last + 1):
+        ends_from = getattr(self, "end_cursor", 1) if APPLY_REALM_ENDS else first   # FA-04a 4
+        if APPLY_REALM_ENDS:
+            self.end_cursor = last + 1
+        for e in range(min(first, ends_from), last + 1):
             ev = w.events[e - 1]
             key = ev["key"]
-            if key in ("civ_ended", "civ_conquered", "vassal_absorbed"):
+            if e >= ends_from and key in ("civ_ended", "civ_conquered", "vassal_absorbed"):
                 c = _one(w, ev, "vassal" if key == "vassal_absorbed" else "civilization")   # FA-01 6.4
                 self.realm_ends.append((c, e))
                 self.ended_seen.add(c)
+            if e < first:
+                continue
             for g, _i, d in self.deeds_by_kind.get(key, ()):
                 seq = _seq(w, key, d["role"])
                 against = [x for (_j, s, _t, x) in ev["participants"] if d["against"] and s == _seq(w, key,
@@ -1213,6 +1224,28 @@ class Pantheon:
                 self.live_cult[g] = 0
         self.log.append((w.year, "suppressed", k, c, hidden, s2, e))
 
+    # --- FA-04a 4: the realm ends the log holds past the realm-end cursor, applied before a deed's suppression
+    def apply_realm_ends(self):
+        """FA-04a 4 (amends P5-08 6.10): no draw. Lead ruling L-B1 (the engineer's reading I-3): the ended realms wait
+        in drop_later and join the drop set at the start of the pantheon's next pass, so their pairs drop at the pass
+        after it, as when read_log reads the ending (0.40.0's timing)."""
+        w = self.w
+        last = len(w.events)
+        ends = []
+        for e in range(getattr(self, "end_cursor", 1), last + 1):
+            ev = w.events[e - 1]
+            key = ev["key"]
+            if key in ("civ_ended", "civ_conquered", "vassal_absorbed"):
+                c = _one(w, ev, "vassal" if key == "vassal_absorbed" else "civilization")
+                ends.append((c, e))
+                if not hasattr(self, "drop_later"):
+                    self.drop_later = set()
+                self.drop_later.add(c)
+        self.end_cursor = last + 1
+        self.realm_ends = ends
+        self.endings()
+        self.log.append((w.year, "realm ends applied", tuple(ends)))
+
     # --- 6.10 endings and temples
     def endings(self):
         w = self.w
@@ -1276,6 +1309,9 @@ def _one(w, ev, role):
 # ---------------------------------------------------------------------------
 # Rows: the invariants of 13, the statistics of 10 item 8, the v11 blocks of 10 and the timeline reads of 11.1
 # ---------------------------------------------------------------------------
+
+APPLY_REALM_ENDS = False   # FA-04a 4 (generator 0.41.0): fa_04a_serve.use_041 sets it
+
 
 class X:
     """Indexes over a world's rows (a replay's res or a world file's tables)."""
@@ -1561,6 +1597,7 @@ def violations(res, gods_data, tuning, creator_title=None, region_names=(), age_
             if f[11] not in (ENDING_SUPPRESSED, ENDING_FELL):
                 out.append("8: ended faction %d ending %d" % (k, f[11]))
             for s in x.sites.values():
+                # FA-04a 4: no exemption (L-O10 is removed; the pantheon applies realm ends before a deed's suppression)
                 if s[2] == TEMPLE and _temple_cult(x, s) == k and (s[13] == 0 or s[11] > f[9]):
                     out.append("8: temple %d of ended faction %d open after %s" % (s[0], k, f[9]))
         if (f[12] < ENDED) != (f[11] == 0 and f[9] is None):

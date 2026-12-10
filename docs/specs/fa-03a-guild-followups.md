@@ -26,6 +26,8 @@ Normative text is here; FA-03 gets a pointer (10). "FA-03 4.1" means section 4.1
 - 11: both questions decided.
 - 12 (new): open after FA-03a.
 
+**Amended 2026-12-09 by FA-05 r2** (`docs/specs/fa-05-stage-close.md` 5.3, 13). 3.3: kind 132 gains the value `opener` (0 to 16; value 7): 0 with no occasion, the `occasion` when the cited occasion is at most `OCCASION_LATE_YEARS` (100) years older than the founding, else `occasion` + 8, which opens "In the years after ...". The template's opener choice has seventeen words. 12.2: the opener is checked in **G13** with G13's message (FA-05 r1 said G10).
+
 ## 0. Items
 
 | # | Source | In short | Section | Changes worlds |

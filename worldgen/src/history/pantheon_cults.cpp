@@ -430,9 +430,8 @@ void PantheonSubsystem::faiths(StepContext& ctx) {
             continue;
         }
         const std::int64_t tau = temper_of(c);
-        const auto temper_factor = [tau](const std::array<std::int64_t, 5>& t) {
-            return tau >= 0 && tau < 5 ? t[static_cast<std::size_t>(tau)] : 1000;
-        };
+        // FA-05 7 item 1: P5-08's fallback, 1000 (no lean).
+        const auto temper_factor = [tau](const std::array<std::int64_t, 5>& t) { return temper_or(tau, t, 1000); };
         const auto faith = faith_of_.find(c);
         // Faith (engineer's reading: the realm needs a standing capital, the
         // event's settlement).
@@ -612,6 +611,7 @@ std::int64_t PantheonSubsystem::suppress_target(const StepContext& ctx, std::int
 }
 
 std::int64_t PantheonSubsystem::deed_suppress(StepContext& ctx, std::int64_t k, std::int64_t c, std::int64_t cause) {
+    apply_realm_ends(ctx);  // FA-04a 4: a realm ended since the pantheon's last pass is applied first
     if (k == 0 || suppress_target(ctx, c) != k) {
         fail("history: pantheon: deed_suppress: faction " + int_text(k) + " of civilization " + int_text(c) +
              " cannot be put down");

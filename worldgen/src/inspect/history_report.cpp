@@ -24,6 +24,7 @@
 #include "worldgen/db/schema.hpp"
 #include "worldgen/history/digest.hpp"
 #include "worldgen/history/event_catalogue.hpp"
+#include "worldgen/history/timeline.hpp"
 
 namespace worldgen::inspect {
 
@@ -178,6 +179,12 @@ Segment artifact_ref(const HistoryView& v, const history::HistoryTables& t, Id a
     Segment s = entity_segment(v, t, 10, a);
     return tagged_ref(10, a, std::move(s.text));
 }
+
+// Defined below (FA-04: figure_line reads an order's founding).
+Id event_role(const HistoryView& v, const HistoryView::Event& e, std::string_view role);
+std::int64_t event_value(const HistoryView& v, const HistoryView::Event& e, std::string_view key, std::int64_t none);
+Segment named(const HistoryView& v, Id type, Id id);
+Id kind_id_of(const HistoryView& v, std::string_view key);
 
 // P5-06 10.2, 10.3: the figure row of id f, or nullptr (ids 1, 2, ..., 9.4 F1).
 const db::FigureRow* find_figure(const history::HistoryTables& t, Id f) {
@@ -434,6 +441,17 @@ BlockLine figure_line(const HistoryView& v, const history::HistoryTables& t, con
             }
         }
     }
+    // FA-04 14.1 item 5: a ruler recorded by the deed order (its founding of an order, fit 0).
+    if (f.role == 1) {
+        const Id founded_kind = kind_id_of(v, "order_founded");
+        for (const HistoryView::Event& e : v.events()) {
+            if (e.row.kind == founded_kind && event_role(v, e, "founder") == f.id && event_value(v, e, "fit", -1) == 0) {
+                deed();
+                l.push_back(lit("founded "));
+                l.push_back(named(v, 7, event_role(v, e, "order")));
+            }
+        }
+    }
     // P5-11a 8.6: every role, an event 119 naming the figure.
     for (const CastOut& x : cast_outs(v)) {
         if (x.figure == f.id) {
@@ -667,7 +685,7 @@ std::int64_t total_of(const std::array<std::int64_t, 5>& a) {
 const db::FactionRow* cult_of_god(const history::HistoryTables& t, Id g) {
     const db::FactionRow* out = nullptr;
     for (const db::FactionRow& f : t.factions) {
-        out = f.god == g ? &f : out;
+        out = f.god == g && f.kind == 1 ? &f : out;  // FA-04 19.3: a cult (kind 1), never a holy order's god
     }
     return out;
 }
@@ -886,6 +904,16 @@ const db::GuildKindRow* guild_kind_row(const history::HistoryTables& t, Id kind)
     return nullptr;
 }
 
+// FA-04: faction f is a guild (kind 2); the chapter rows of orders are not a guild's.
+bool is_guild_faction(const history::HistoryTables& t, Id f) {
+    for (const db::FactionRow& r : t.factions) {
+        if (r.id == f) {
+            return r.kind == 2;
+        }
+    }
+    return false;
+}
+
 // The open chapter rows of guild g at E, ascending settlement.
 std::vector<const db::RelationRow*> open_chapters(const history::HistoryTables& t, Id g) {
     std::vector<const db::RelationRow*> out;
@@ -1026,7 +1054,7 @@ std::vector<BlockLine> guild_chapter_lines(const HistoryView& v, const history::
 BlockLine realm_guilds_line(const HistoryView& /*v*/, const history::HistoryTables& t, const db::CivilizationRow& c) {
     std::map<Id, std::int64_t> count;
     for (const db::RelationRow& r : t.relations) {
-        if (r.kind != "chapter") {
+        if (r.kind != "chapter" || !is_guild_faction(t, r.a_id)) {  // FA-04: not an order's
             continue;
         }
         bool held = false;
@@ -1067,6 +1095,238 @@ BlockLine realm_guilds_line(const HistoryView& /*v*/, const history::HistoryTabl
         l.push_back(lit(" ("));
         l.push_back(txt(title));
         l.push_back(lit(") " + num(k)));
+    }
+    return l;
+}
+
+// --- FA-04 14.1: the knightly orders ---------------------------------------------------------------------
+
+// The kind 9 sites of order o (by the `order` role of their origin event), ascending id.
+std::vector<const db::SiteRow*> order_seats(const HistoryView& v, const history::HistoryTables& t, Id o) {
+    std::vector<const db::SiteRow*> out;
+    for (const db::SiteRow& s : t.sites) {
+        const HistoryView::Event* e = s.kind == 9 ? v.event(s.origin_event) : nullptr;
+        if (e != nullptr && event_role(v, *e, "order") == o) {
+            out.push_back(&s);
+        }
+    }
+    return out;
+}
+
+// The open chapter rows of order o at E, ascending settlement.
+std::vector<const db::RelationRow*> order_open_chapters(const history::HistoryTables& t, Id o) {
+    std::vector<const db::RelationRow*> out;
+    for (const db::RelationRow& r : t.relations) {
+        if (r.kind == "chapter" && r.a_type == static_cast<Id>(EntityType::faction) && r.a_id == o && !r.until) {
+            out.push_back(&r);
+        }
+    }
+    std::stable_sort(out.begin(), out.end(),
+                     [](const db::RelationRow* a, const db::RelationRow* b) { return a->b_id < b->b_id; });
+    return out;
+}
+
+// The serves row of order o in force at E, or nullptr.
+const db::RelationRow* order_serves_at_end(const history::HistoryTables& t, Id o) {
+    for (const db::RelationRow& r : t.relations) {
+        if (r.kind == "serves" && r.a_type == static_cast<Id>(EntityType::faction) && r.a_id == o && !r.until) {
+            return &r;
+        }
+    }
+    return nullptr;
+}
+
+constexpr std::array<std::string_view, 3> ORDER_FIT_WORDS = {"a ruler", "a hero", "a champion"};
+
+// 14.1 item 2: "fa<id> <name> (<charge word>): founded <year> e<id> by f<id> <name> (<fit word>) for c<id> <name>;
+// sworn to <tag> <name>; seat si<id> <name>[ in s<id> <name>]; <state>[; masters f<id> <name>[, ...]][; fought
+// <n>[, decisive <d>]][; chapters at E <k>: c<id> <name>[, ...]]" (FA-04a 8 item 2: the fought part).
+BlockLine order_line(const HistoryView& v, const history::HistoryTables& t, const db::FactionRow& f) {
+    const HistoryView::Event* founding = v.event(f.founding_event);
+    const std::int64_t fit = founding != nullptr ? event_value(v, *founding, "fit", 0) : 0;
+    BlockLine l{tagged_ref(7, f.id, f.name), lit(" (" + std::string(history::order_charge_word(f.subkind)) + "): founded " +
+                                                 num(f.founded_year) + " "),
+                event_ref(f.founding_event), lit(" by "), named(v, 6, f.founder),
+                lit(" (" + std::string(ORDER_FIT_WORDS[static_cast<std::size_t>(std::clamp<std::int64_t>(fit, 0, 2))]) +
+                    ") for "),
+                named(v, 3, f.civ), lit("; sworn to ")};
+    // The oath, by the sworn row (2.1).
+    Id oath_type = 0, oath = 0;
+    for (const db::RelationRow& r : t.relations) {
+        if (r.kind == "sworn" && r.a_type == static_cast<Id>(EntityType::faction) && r.a_id == f.id) {
+            oath_type = r.b_type;
+            oath = r.b_id;
+        }
+    }
+    l.push_back(oath_type == 10 ? artifact_ref(v, t, oath) : named(v, oath_type, oath));
+    // The seat: the open one at E, else the last.
+    const std::vector<const db::SiteRow*> seats = order_seats(v, t, f.id);
+    const db::SiteRow* seat = nullptr;
+    for (const db::SiteRow* s : seats) {
+        seat = !s->ended_year || seat == nullptr || seat->ended_year ? s : seat;
+    }
+    if (seat != nullptr) {
+        l.push_back(lit("; seat "));
+        l.push_back(named(v, 9, seat->id));
+        if (seat->settlement != 0) {
+            l.push_back(lit(" in "));
+            l.push_back(named(v, 4, seat->settlement));
+        }
+    }
+    const db::RelationRow* serves = order_serves_at_end(t, f.id);
+    if (f.status == 1 && serves != nullptr) {
+        l.push_back(lit("; serving "));
+        l.push_back(named(v, 3, serves->b_id));
+    } else if (f.status == 4 && serves != nullptr) {
+        l.push_back(lit("; in exile with "));
+        l.push_back(named(v, 3, serves->b_id));
+        l.push_back(lit(" since " + num(serves->since)));
+    } else if (f.status == 5) {
+        std::int64_t since = 0;
+        const Id bereft = kind_id_of(v, "order_bereft");
+        for (const HistoryView::Event& e : v.events()) {
+            if (e.row.kind == bereft && event_role(v, e, "order") == f.id && event_value(v, e, "outcome", -1) == 0) {
+                since = e.row.year;
+            }
+        }
+        l.push_back(lit("; keeping watch since " + num(since)));
+    } else if (f.status == 3) {
+        l.push_back(lit("; disbanded " + num(f.ended_year.value_or(0)) + " "));
+        l.push_back(event_ref(f.ending_event));
+    }
+    const Id master = kind_id_of(v, "order_master");
+    bool first = true;
+    for (const HistoryView::Event& e : v.events()) {
+        if (e.row.kind == master && event_role(v, e, "order") == f.id) {
+            l.push_back(lit(first ? "; masters " : ", "));
+            l.push_back(named(v, 6, event_role(v, e, "figure")));
+            first = false;
+        }
+    }
+    // FA-04a 8 item 2: the order's 137s and those with decisive 1.
+    const Id fought = kind_id_of(v, "order_fought");
+    std::int64_t n_fought = 0, n_decisive = 0;
+    for (const HistoryView::Event& e : v.events()) {
+        if (e.row.kind == fought && event_role(v, e, "order") == f.id) {
+            ++n_fought;
+            n_decisive += event_value(v, e, "decisive", 0) == 1 ? 1 : 0;
+        }
+    }
+    if (n_fought > 0) {
+        l.push_back(lit("; fought " + num(n_fought) + (n_decisive > 0 ? ", decisive " + num(n_decisive) : std::string())));
+    }
+    const std::vector<const db::RelationRow*> open = order_open_chapters(t, f.id);
+    if (!open.empty()) {
+        l.push_back(lit("; chapters at E " + num(static_cast<std::int64_t>(open.size()))));
+        bool first_realm = true;
+        for (const db::RelationRow* r : open) {
+            l.push_back(lit(first_realm ? ": " : ", "));
+            l.push_back(named(v, 3, settlement_owner(t, r->b_id)));
+            first_realm = false;
+        }
+    }
+    return l;
+}
+
+// 14.1 item 2 (full): "    si<id> <name> <from>-<to or E> (<ending word or open>)", ascending id.
+std::vector<BlockLine> order_seat_lines(const HistoryView& v, const history::HistoryTables& t, Id o) {
+    std::vector<BlockLine> out;
+    for (const db::SiteRow* s : order_seats(v, t, o)) {
+        const std::string to = s->ended_year ? num(*s->ended_year) : std::string("E");
+        const std::string how = !s->ended_year ? "open" : (s->ending == 9 ? "taken" : "abandoned");
+        out.push_back({lit("    "), named(v, 9, s->id), lit(" " + num(s->origin_year) + "-" + to + " (" + how + ")")});
+    }
+    return out;
+}
+
+// FA-05 6 item 7: M(o, Y) as the report reads it, the figure of o's latest 136 (founder) or 140 (figure) with year at
+// most y, when that figure has not died by y; 0 otherwise.
+Id report_master_of(const HistoryView& v, const history::HistoryTables& t, Id o, std::int64_t y) {
+    const Id founded = kind_id_of(v, "order_founded"), master = kind_id_of(v, "order_master");
+    Id m = 0;
+    for (const HistoryView::Event& e : v.events()) {  // ascending id
+        if (e.row.year > y || (e.row.kind != founded && e.row.kind != master) || e.row.kind == 0 ||
+            event_role(v, e, "order") != o) {
+            continue;
+        }
+        m = event_role(v, e, e.row.kind == founded ? "founder" : "figure");
+    }
+    for (const db::FigureRow& f : t.figures) {
+        if (f.id == m) {
+            return !f.died || *f.died > y ? m : 0;
+        }
+    }
+    return 0;
+}
+
+// 14.1 item 3: "  orders: fa<id> <name> (<charge word>)[, ...]" for the orders serving the realm at E (or in its
+// last year), then " sworn to it: fa<id> <name> (<state word>)[, ...]" for the orders of charge 1 or 6 sworn to it that
+// serve elsewhere or keep watch; empty when both are. FA-05 6 item 7: a serving order's entry reads
+// "fa<id> <name> (<charge word>, master f<id> <name>)" when M(o, Y) is not 0.
+BlockLine realm_orders_line(const HistoryView& v, const history::HistoryTables& t, const db::CivilizationRow& c) {
+    std::vector<Id> serving;
+    for (const db::RelationRow& r : t.relations) {
+        if (r.kind != "serves" || r.b_id != c.id) {
+            continue;
+        }
+        bool held = false;
+        if (!c.ended_year) {
+            held = !r.until;
+        } else {
+            const std::int64_t y = std::max<std::int64_t>(0, *c.ended_year - 1);
+            held = r.since <= y && (!r.until || y < *r.until);
+        }
+        if (held) {
+            serving.push_back(r.a_id);
+        }
+    }
+    std::stable_sort(serving.begin(), serving.end());
+    serving.erase(std::unique(serving.begin(), serving.end()), serving.end());
+    const std::int64_t y_read = c.ended_year ? std::max<std::int64_t>(0, *c.ended_year - 1) : t.end_year;
+    std::vector<Id> sworn;
+    for (const db::RelationRow& r : t.relations) {
+        if (r.kind == "sworn" && r.b_type == static_cast<Id>(EntityType::civilization) && r.b_id == c.id &&
+            std::find(serving.begin(), serving.end(), r.a_id) == serving.end()) {
+            const db::RelationRow* s = order_serves_at_end(t, r.a_id);
+            for (const db::FactionRow& f : t.factions) {
+                if (f.id == r.a_id && f.kind == 3 && (f.subkind == 1 || f.subkind == 6) && (f.status == 5 || (s != nullptr && s->b_id != c.id))) {
+                    sworn.push_back(f.id);
+                }
+            }
+        }
+    }
+    if (serving.empty() && sworn.empty()) {
+        return {};
+    }
+    const auto entry = [&v, &t, y_read](Id o, bool state) {
+        BlockLine x;
+        for (const db::FactionRow& f : t.factions) {
+            if (f.id == o) {
+                x.push_back(tagged_ref(7, o, f.name));
+                x.push_back(lit(" (" + std::string(state ? history::order_state_word(f.status) : history::order_charge_word(f.subkind))));
+                if (const Id m = state ? 0 : report_master_of(v, t, o, y_read); m != 0) {
+                    // integration ruling L-C5 (proposed): the master's display name (regnal number, epithets), as
+                    // the order block's masters and the reference
+                    x.push_back(lit(", master "));
+                    x.push_back(named(v, 6, m));
+                }
+                x.push_back(lit(")"));
+            }
+        }
+        return x;
+    };
+    BlockLine l{lit("  orders:")};
+    for (std::size_t i = 0; i < serving.size(); ++i) {
+        l.push_back(lit(i == 0 ? " " : ", "));
+        for (Segment& g : entry(serving[i], false)) {
+            l.push_back(std::move(g));
+        }
+    }
+    for (std::size_t i = 0; i < sworn.size(); ++i) {
+        l.push_back(lit(i == 0 ? (serving.empty() ? " sworn to it: " : "; sworn to it: ") : ", "));
+        for (Segment& g : entry(sworn[i], true)) {
+            l.push_back(std::move(g));
+        }
     }
     return l;
 }
@@ -1552,6 +1812,9 @@ public:
         if (BlockLine l = realm_guilds_line(v_, t_, c); !l.empty()) {  // FA-03 13.1 item 3
             add(std::move(l));
         }
+        if (BlockLine l = realm_orders_line(v_, t_, c); !l.empty()) {  // FA-04 14.1 item 3
+            add(std::move(l));
+        }
         // P5-08 10 item 4, 12.1 item 2: gods, faith and the deep; at summary
         // not with more than SUMMARY_LINES_CIVS civilizations.
         if (!summary || static_cast<std::int64_t>(t_.civilizations.size()) <= history::SUMMARY_LINES_CIVS) {
@@ -1755,10 +2018,18 @@ class Report {
 public:
     Report(const HistoryView& view, const history::HistoryTables& t, const history::HistoryDigest& d,
            HistoryLevel level, bool with_chronicle = true)
-        : v_(view), t_(t), d_(d), level_(level), with_chronicle_(with_chronicle) {}
+        : v_(view), t_(t), d_(d), level_(level), with_chronicle_(with_chronicle) {
+        // FA-05 7 item 7: event(id) indexes by id - 1; the readers keep this
+        // unreachable.
+        for (std::size_t i = 0; i < v_.events().size(); ++i) {
+            if (v_.events()[i].row.id != static_cast<Id>(i) + 1) {
+                throw FatalError("history: digest: event ids are not dense");
+            }
+        }
+    }
 
     std::string build() {
-        line(std::string(HISTORY_REPORT_HEADER_V19));  // FA-03a 4
+        line(std::string(HISTORY_REPORT_HEADER_V22));  // FA-05 6 item 1
         line(std::string("level = ") + (level_ == HistoryLevel::full ? "full" : "summary"));
         // r17 24.4: the chronicle before the civilization blocks; [phases]
         // at full only.
@@ -1784,6 +2055,7 @@ public:
         pantheon();   // P5-08 10 item 2
         faiths();     // FA-02 13.1 item 2 (P5-08 10 item 3's [cults])
         guilds();     // FA-03 13.1 item 2
+        orders();     // FA-04 14.1 item 2
         artifacts();  // P5-11 10 item 2
         stats();
         return std::move(out_);
@@ -2433,8 +2705,8 @@ private:
         if (level_ != HistoryLevel::full) {
             return;
         }
-        static constexpr std::array<std::string_view, 8> ENDING = {"slain", "died", "moved",     "lost",
-                                                                   "fell",  "quiet", "abandoned", "suppressed"};
+        static constexpr std::array<std::string_view, 9> ENDING = {"slain", "died",      "moved",      "lost", "fell",
+                                                                   "quiet", "abandoned", "suppressed", "taken"};
         // P5-07 10 item 3: per mine its final depth and its sealing event.
         std::vector<std::int64_t> depth(t_.sites.size(), 0);
         std::vector<const HistoryView::Event*> sealing(t_.sites.size(), nullptr);
@@ -2475,6 +2747,11 @@ private:
                     after = value_of(*o, "profane", 0) == 1 ? ", profane" : ", sacred";
                 } else if (x.kind == 8) {
                     what = "house of " + ref(7, role_of(*o, "guild"));  // FA-03 13.1 item 4
+                } else if (x.kind == 9) {
+                    // FA-04 14.1 item 4: "seat of <order> (fa<k>)".
+                    const Id ord = role_of(*o, "order");
+                    const std::string* n = v_.name(EntityType::faction, ord);
+                    what = "seat of " + escape_history_text(n != nullptr ? *n : std::string()) + " (fa" + num(ord) + ")";
                 } else if (x.kind == 6) {
                     what = "temple of " + ref(7, role_of(*o, "faction"));
                 } else if (kind_of(*o).key == "cult_uncovered") {
@@ -3263,7 +3540,9 @@ private:
                 }
             }
             if (k_tr > 0) {
-                l += "; tribute " + num(k_tr) + " times, " + num(people) + " people";
+                // FA-05 6 item 5: time/times, person/people.
+                l += "; tribute " + num(k_tr) + (k_tr == 1 ? " time, " : " times, ") + num(people) +
+                     (people == 1 ? " person" : " people");
             }
             if (k_join > 0 || k_ref > 0) {
                 l += "; joined " + num(k_join) + ", refused " + num(k_ref);
@@ -3495,7 +3774,7 @@ private:
         std::int64_t at_end = 0;
         std::set<Id> realms;
         for (const db::RelationRow& r : t_.relations) {
-            if (r.kind == "chapter" && !r.until) {
+            if (r.kind == "chapter" && !r.until && is_guild_faction(t_, r.a_id)) {  // FA-04: not an order's
                 ++at_end;
                 if (const Id o = settlement_owner(t_, r.b_id); o != 0) {
                     realms.insert(o);
@@ -3514,6 +3793,58 @@ private:
             line("  " + block_line_report_text(v_, guild_line(v_, t_, *f, level_)));
             if (level_ == HistoryLevel::full) {
                 for (const BlockLine& l : guild_chapter_lines(v_, t_, f->id)) {
+                    line(block_line_report_text(v_, l));
+                }
+            }
+        }
+    }
+
+    // FA-04 14.1 item 2: [orders], directly after [guilds].
+    void orders() {
+        line("[orders]");
+        std::vector<const db::FactionRow*> orders;
+        for (const db::FactionRow& f : t_.factions) {
+            if (f.kind == 3) {
+                orders.push_back(&f);
+            }
+        }
+        if (orders.empty()) {
+            line("orders: none");
+            return;
+        }
+        const Id founded = kind_id_of(v_, "order_founded"), lost = kind_id_of(v_, "order_seat_lost");
+        const Id master = kind_id_of(v_, "order_master");
+        std::array<std::int64_t, 3> by_fit{};
+        std::array<std::int64_t, 4> at_end{};  // serving, in exile, keeping watch, disbanded
+        std::int64_t record = 0, n_lost = 0, n_masters = 0;
+        for (const HistoryView::Event& e : v_.events()) {
+            if (e.row.kind == founded) {
+                const std::int64_t fit = value_of(e, "fit", 0);
+                if (fit >= 0 && fit <= 2) {
+                    ++by_fit[static_cast<std::size_t>(fit)];
+                }
+                record += value_of(e, "record", 0) == 1 ? 1 : 0;
+            } else if (e.row.kind == lost) {
+                ++n_lost;
+            } else if (e.row.kind == master) {
+                ++n_masters;
+            }
+        }
+        std::int64_t chapters = 0;
+        for (const db::FactionRow* f : orders) {
+            ++at_end[f->status == 1 ? 0 : (f->status == 4 ? 1 : (f->status == 5 ? 2 : 3))];
+            chapters += static_cast<std::int64_t>(order_open_chapters(t_, f->id).size());
+        }
+        line("orders: " + num(static_cast<std::int64_t>(orders.size())) + " (by rulers " + num(by_fit[0]) +
+             ", heroes " + num(by_fit[1]) + ", champions " + num(by_fit[2]) +
+             (record > 0 ? "; at the close of the age " + num(record) : std::string()) + "); at E serving " +
+             num(at_end[0]) + ", in exile " + num(at_end[1]) + ", keeping watch " + num(at_end[2]) + ", disbanded " +
+             num(at_end[3]) + "; seats lost " + num(n_lost) + "; masters " + num(n_masters) + "; chapters at E " +
+             num(chapters));
+        for (const db::FactionRow* f : orders) {
+            line("  " + block_line_report_text(v_, order_line(v_, t_, *f)));
+            if (level_ == HistoryLevel::full) {
+                for (const BlockLine& l : order_seat_lines(v_, t_, f->id)) {
                     line(block_line_report_text(v_, l));
                 }
             }
@@ -3751,6 +4082,10 @@ private:
             for (const auto& [key, value] : d_.guild_stats) {
                 line(escape_history_text(key) + " = " + escape_history_text(value));
             }
+            // FA-04 14.1 item 7: appended after the guild statistics.
+            for (const auto& [key, value] : d_.order_stats) {
+                line(escape_history_text(key) + " = " + escape_history_text(value));
+            }
         }
     }
 
@@ -3848,8 +4183,28 @@ std::vector<BlockLine> god_block(const HistoryView& view, const history::History
     throw FatalError("god_block: no god " + num(god));
 }
 
+std::vector<BlockLine> faction_block(const HistoryView& view, const history::HistoryTables& tables,
+                                     std::int64_t faction) {
+    for (const db::FactionRow& f : tables.factions) {
+        if (f.id == faction && f.kind == 3) {  // FA-04 14.3: an order's [orders] line with its seat lines
+            std::vector<BlockLine> out{order_line(view, tables, f)};
+            for (BlockLine& l : order_seat_lines(view, tables, f.id)) {
+                out.push_back(std::move(l));
+            }
+            return out;
+        }
+        if (f.id == faction) {
+            return cult_block(view, tables, faction);
+        }
+    }
+    throw FatalError("faction_block: no faction " + num(faction));
+}
+
 std::vector<BlockLine> cult_block(const HistoryView& view, const history::HistoryTables& tables, std::int64_t faction) {
     for (const db::FactionRow& f : tables.factions) {
+        if (f.id == faction && f.kind == 3) {  // FA-04 14.3: cult_block serves orders too
+            return faction_block(view, tables, faction);
+        }
         if (f.id == faction && f.kind == 2) {  // FA-03 13.3: a guild's [guilds] line at full, with its chapters
             std::vector<BlockLine> out{guild_line(view, tables, f, HistoryLevel::full)};
             for (BlockLine& l : guild_chapter_lines(view, tables, f.id)) {

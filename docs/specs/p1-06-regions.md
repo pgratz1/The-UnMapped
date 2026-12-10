@@ -1138,6 +1138,12 @@ An attempt rejected by V8 is an invalid attempt, as for V1 to V7: RG11 8 takes t
 
 **Amendment record.** r11 (2026-11-22): section 17 for P5-12. r12 (2026-11-23): 17.3's golden bullet corrected after the P5-12 integration (text only): one case, `shipped-512-phrase`, moves by V8 (region 11 `Tarden` → `Lichenknoll Forest`), and every history golden of `geo-phrase-512` with it.
 
+## 18. Revision r13 (2026-12-08): height units (P1-07, generator 0.40.0, schema 20)
+
+`docs/specs/p1-07-mountain-height.md` r2. No step, value or byte of this stage changes. Heights above sea level are in height units (P1-07 3.1: 4 cm per unit): the columns `region.elev_mean_dm`, `region.elev_max_dm` and `region_border.low_dm` hold land units and keep their names (P1-07 6.2, `schema.md` 1). The height fields of 4 are relief values, true = 0.4 × value: `hand_ref_m` 25 is 10 m; `name_traits.high_mean_m` 400 is 160 m (the trait `high` still tests `elev_mean_dm ≥ 10 ×` the value). `river_cost_m`, `ore_reach_m` and the `seed_*_m` fields are horizontal and unchanged.
+
+**Amendment record.** r13 (2026-12-08): section 18 for P1-07.
+
 ## Appendix B. Patch text for the P3 specs (to be applied by the P3 spec writer)
 
 Ready to apply to the newest text of each spec (`origin/p3/06-spec-fixes`), with the revision note each spec uses.

@@ -4,7 +4,7 @@
 // [history] section and hash --detail's thirteen table lines of golden
 // worlds against worldgen/tests/golden/p3-04-engine.txt (11.1, 11.2,
 // 16.4), the corrupt cases of 11.1 as exit 3 with nothing on stdout, an
-// unknown stage still exits 2, and world-hashes.sh with its eighteen cases
+// unknown stage still exits 2, and world-hashes.sh with its nineteen cases
 // including hist-dense-1024 (15).
 //
 // Written from the spec only. Slow checks (the 1024 worlds) are in the
@@ -81,7 +81,7 @@ TEST_CASE("cli P3-04 9.5, 11.1, 16.1 item 14, 16.4 (Y1): default run, --until hi
     CHECK(read_bytes(a) == read_bytes(b));
     CHECK(meta_of(a, "stages") == ALL_STAGES);
     CHECK(meta_of(a, "history_end_year") == "6000");
-    CHECK(meta_of(a, "schema_version") == "18");   // P5-03 16.1; FA-02 12.1
+    CHECK(meta_of(a, "schema_version") == "20");   // P5-03 16.1; FA-02 12.1
     // The shipped history stage is peoples since 0.15.0: the golden comparison of this world is
     // cli_history_peoples_test.cpp's (p3-05-peoples.txt); p3-04-engine.txt describes stub worlds, which the
     // CLI cannot generate.
@@ -93,7 +93,7 @@ TEST_CASE("cli P3-04 9.5, 11.1, 16.1 item 14, 16.4 (Y1): default run, --until hi
         {"UPDATE phase SET kind = 7 WHERE id = 2", "corrupt table 'phase': row 2: kind 7"},
         {"UPDATE phase SET end_year = 5998 WHERE id = (SELECT max(id) FROM phase)",
          "corrupt table 'phase': the last phase ends in 5998, expected 5999"},
-        {"UPDATE event SET kind = 136 WHERE id = 1", "corrupt table 'event': row 1: kind 136 is not an event kind"},
+        {"UPDATE event SET kind = 142 WHERE id = 1", "corrupt table 'event': row 1: kind 142 is not an event kind"},
         {"INSERT INTO event_cause VALUES (2, 5)", "corrupt table 'event_cause': row (2, 5): cause not below event"},
     };
     int k = 0;
@@ -132,7 +132,7 @@ TEST_CASE("cli P3-04 9.5: an unknown stage still exits 2") {
     CHECK(r.out.empty());
 }
 
-TEST_CASE("cli P3-04 15: world-hashes.sh lists eighteen cases, hist-dense-1024 with --seed 11 --history-detail dense") {
+TEST_CASE("cli P3-04 15: world-hashes.sh lists nineteen cases, hist-dense-1024 with --seed 11 --history-detail dense") {
     const std::string script = read_text(source_root() / "tools" / "ci" / "world-hashes.sh");
     CHECK(contains(script, "hist-dense-1024"));
     CHECK(contains(script, "--seed 11 --history-detail dense"));
@@ -157,7 +157,7 @@ TEST_CASE("cli P3-04 15: world-hashes.sh lists eighteen cases, hist-dense-1024 w
             i = sp + 1;
         }
     }
-    CHECK(cases.size() == 18U);
+    CHECK(cases.size() == 19U);
     CHECK(std::find(cases.begin(), cases.end(), "hist-dense-1024") != cases.end());
 }
 

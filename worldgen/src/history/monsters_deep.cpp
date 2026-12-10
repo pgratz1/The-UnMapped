@@ -23,6 +23,7 @@
 #include "worldgen/history/draw.hpp"
 #include "worldgen/history/monsters.hpp"
 #include "worldgen/history/relations.hpp"
+#include "chance.hpp"
 
 namespace worldgen::history {
 
@@ -39,21 +40,14 @@ std::uint64_t word(std::int64_t v) noexcept {
 // The nine streams of P5-07 3 (r2), in the order of deep_keys_.
 enum DeepStream : std::size_t { DELVE = 0, WAKE_DEEP, KIND, GATE, TAKE, AID, WARREN_DELVE, WARREN_WAKE, WARREN_KIND };
 
-constexpr std::int64_t ONE_RAW = std::int64_t{1} << 32;
 constexpr std::int64_t PPM = 1000000;
 constexpr std::int64_t DEEP = 3;  // MonsterKindDef::wake of a deep kind
 constexpr std::int64_t MINE = 3;  // site kind
 
-bool chance_scaled(std::uint64_t u, std::int64_t p, std::int64_t scale) {
-    const std::int64_t raw = std::min(ONE_RAW, floor_div(checked_mul(std::max<std::int64_t>(0, p), ONE_RAW), scale));
-    return chance(u, Fx::from_raw(raw));
-}
-bool chance_pm(std::uint64_t u, std::int64_t p) {
-    return chance_scaled(u, p, 1000);
-}
-bool chance_ppm(std::uint64_t u, std::int64_t p) {
-    return chance_scaled(u, p, PPM);
-}
+// FA-04 10 item 2: the shared chance tests of chance.hpp.
+using chance_detail::chance_pm;
+using chance_detail::chance_ppm;
+using chance_detail::chance_scaled;
 
 bool standing(const Settlement& s) noexcept {
     return s.status == SettlementStatus::thriving || s.status == SettlementStatus::declining;

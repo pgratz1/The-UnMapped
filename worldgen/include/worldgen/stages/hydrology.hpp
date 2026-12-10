@@ -5,9 +5,9 @@
 //
 // Analysis of the stored `elevation` layer (P1-00 5.1), which is not
 // changed. Its only seed-dependent input is the tie-break noise of H2
-// (stream geo.hydrology.flat), which orders cells inside a decimetre flat
+// (stream geo.hydrology.flat), which orders cells inside a relief decimetre flat
 // and never changes a lake or a water level. Steps H1 to H9: preconditions
-// (H1), the routing flood on decimetre levels with cells of one level popped
+// (H1), the routing flood on relief decimetre levels with cells of one level popped
 // lowest t first (H2; hydrology's own flood, not the shared G3), lakes as the G2 components of
 // the cells below their flood level (H3), G4 receivers with one outlet per
 // lake (H4), accumulation by Kahn's method (H5), per-cell classification
@@ -92,7 +92,7 @@ struct HydrologyTuning {
 
 // --- H1: preconditions -----------------------------------------------------------------
 
-// P1-02 section 2 and H1 on a W x H grid of decimetre heights: no cell is 0;
+// P1-02 section 2 and H1 on a W x H grid of relief decimetre heights: no cell is 0;
 // at least one cell is ocean (e < 0); every ocean cell is reached by a
 // 4-connected flood from the ocean cells on the grid edge. Fatal
 // ("hydrology: elevation precondition: ...") otherwise.
@@ -122,18 +122,18 @@ inline constexpr std::int32_t FLAT_TIE_BITS = 16;
 // The intermediate results of H2 to H5 (P1-02 8.1 test 1).
 struct HydrologyNetwork {
     std::vector<std::uint8_t> ocean;   // 1 where e < 0 (the mask O)
-    std::vector<std::int64_t> level_dm;   // H2: flood level L, decimetres (the minimax level)
+    std::vector<std::int64_t> level_dm;   // H2: flood level L, relief decimetres (the minimax level)
     std::vector<geo::Direction> parent;   // H2: flood parent, 8 on ocean
     std::vector<geo::CellIndex> order;    // H2: every cell in pop order (smallest (L x 2^16 + t, seq))
     std::vector<geo::Direction> g4;    // H4 step 1: G4 receivers before rerouting (8 on ocean)
     geo::Components lakes;             // H3: lake components (G2, 8-connected, equal L); label = lake id
-    std::vector<std::int64_t> lake_level;     // lake_level[k - 1]: the common L (decimetres) of lake k
+    std::vector<std::int64_t> lake_level;     // lake_level[k - 1]: the common L (relief decimetres) of lake k
     std::vector<geo::CellIndex> lake_outlet;  // lake_outlet[k - 1]: the outlet of lake k (H4 step 2)
     std::vector<geo::Direction> rcv;   // H4: final receivers (flow_dir), 8 on ocean
     std::vector<std::uint32_t> accum;  // H5: A, 0 on ocean
 };
 
-// H1 then H2 to H5 on a W x H grid of decimetre heights and tie values
+// H1 then H2 to H5 on a W x H grid of relief decimetre heights and tie values
 // (one per cell, ignored on ocean; an empty span means t = 0 everywhere,
 // which gives the routing of keys e alone, P1-02 H2 "t = 0"). Fatal if a
 // non-empty tie span has another length than grid.cells().
@@ -161,7 +161,7 @@ struct HydrologyLayers {
     std::vector<std::int16_t> coast_dist;
 };
 
-// H1 to H8 on a W x H grid of decimetre heights and tie values (as
+// H1 to H8 on a W x H grid of relief decimetre heights and tie values (as
 // hydrology_network; P1-02 8). The stage passes flat_tie(seed, ...).
 [[nodiscard]] HydrologyLayers hydrology_layers(geo::Grid grid, std::span<const std::int16_t> e,
                                                std::span<const std::uint16_t> tie, const HydrologyTuning& tuning,

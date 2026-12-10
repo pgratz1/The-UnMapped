@@ -6,6 +6,8 @@ This sub-stage gives generator **0.37.0**, schema **18** (a new table `guild_kin
 
 (r2, r3) The values that r1 marked *to calibrate* are now the shipped values of `fa-03-calibration.md`, as recalibrated on 2026-12-05 (10.2, 10.4; the files under `game/data/` are the truth); every other number is normative. Arithmetic is int64 with `div` floor division of non-negative values; no floating point anywhere. Where the overview or the design leaves a choice, this spec takes the simpler reading and says so (marked **simpler**); real design choices are put to Paul in section 24.
 
+**Amended 2026-12-09 by FA-05 r2** (`docs/specs/fa-05-stage-close.md` 5.2, 7 items 4 to 7). 11.2: kind 133's `how` 2 reads "came by word to", and kind 135's `how` 2 reads "fled" (was "was driven from"). 3.2: `FiguresSubsystem::figure_name` returns a string; the guild test seam's refusal of more than six definitions stands as FA-03a built it. Local copies of `chance_ppm` and kin are gone (lint rule `history-local-chance`), and `guild_returns_by_other` relies on a dense-id check.
+
 ## 0. Contents
 
 | Part | Sections |

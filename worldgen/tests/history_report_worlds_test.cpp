@@ -247,7 +247,11 @@ TEST_CASE("P3-07 r17 24.11 item 8: the seed 0 pair (c1, c2) has different milest
     // (c1) holds the battle led e165 of 3223 and the founding e61 of 2116, a company founded by its hero Saerigle
     // Wyrmbane; the Baskeeb Mob (c2) its declarations e111 of 2522 and e161 of 3222 (the full report text of
     // p3_report_reference.py on the 0.38.0 input seed-0-1024, equal to the engine's).
-    CHECK(std::find(a.begin(), a.end(), "    3223 e165 battle_led") != a.end());
+    // FA-04 (generator 0.39.0, integration part 2): the House of Nife (c1) holds the founding e61 of 2116 and, in the
+    // same year, its hero's hunt order e62 (the Long Bow Wardens), a second order e178 of 3239 and the sack e423 of
+    // 5018 (no battle led any more); the Baskeeb Mob (c2) its declarations e108 of 2522 and e169 of 3222 (the full
+    // report text of p3_report_reference.py on the 0.39.0 input seed-0-1024, equal to the engine's).
+    CHECK(std::find(a.begin(), a.end(), "    2116 e62 order_founded") != a.end());
     CHECK(std::find(a.begin(), a.end(), "    2116 e61 guild_founded") != a.end());
     std::int64_t declarations = 0;
     for (const std::string& x : b) declarations += x.find(" war_declared") != std::string::npos ? 1 : 0;

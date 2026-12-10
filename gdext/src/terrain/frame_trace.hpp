@@ -72,6 +72,9 @@ struct TraceHeader {
     int version = TRACE_VERSION;
     std::string world;
     int map = 0;
+    // Relief k: the drawn scale of the relief reading (terrain_data.hpp), 0.4
+    // at --relief 1 since P1-07, so traces recorded at --relief 0.4 before it
+    // replay on the same heights at the new default.
     double relief = 1.0;
     std::string quality;
     std::string view;  // "vr", "vr proxy" or "flat" (", stereo proxy")

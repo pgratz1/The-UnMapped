@@ -576,6 +576,8 @@ inline std::vector<std::string> violations(const World& w, const Tuning& t) {
         if (st == p508api::STATUS_ENDED) {
             if (I(*f, 11) != p508api::CULT_SUPPRESSED && I(*f, 11) != p508api::CULT_FELL) out.push_back("8: faction ending");
             for (const auto& [sid, s] : w.site) {
+                // FA-04a 4: no exemption (L-O10 is removed: the pantheon applies the realm ends the log holds
+                // before a dark deed's suppression, so no temple ends after its cult).
                 if (I(*s, 2) == p508api::SITE_TEMPLE && temple_cult(w, *s) == k &&
                     (I(*s, 13) == 0 || I(*s, 11) > I(*f, 9))) {
                     out.push_back("8: temple " + n(sid) + " of ended faction " + n(k) + " open");

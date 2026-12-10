@@ -57,7 +57,7 @@ inline constexpr std::int64_t REGION_MAX_ID = 65535;
 inline constexpr std::int64_t REGION_COST_INF = std::int64_t{1} << 62;
 
 // The largest height above drainage the step weight accepts (P1-06 7: the
-// largest |Delta S| of P1-05 7), decimetres.
+// largest |Delta S| of P1-05 7), relief decimetres.
 inline constexpr std::int64_t REGION_HAND_MAX_DM = 131070;
 
 // --- Tuning (P1-06 4) -----------------------------------------------------------------------
@@ -171,7 +171,7 @@ void check_region_tuning(const RegionTuning& tuning);
 struct RegionSite {
     geo::CellIndex cell = 0;
     std::int64_t habitability = 0;
-    std::int64_t surface = 0;  // S, decimetres
+    std::int64_t surface = 0;  // S, relief decimetres
     std::uint64_t hash = 0;
 
     friend bool operator==(const RegionSite&, const RegionSite&) = default;
@@ -241,7 +241,7 @@ struct RegionLandmasses {
 // --- RG7: flood -------------------------------------------------------------------------------
 
 // The owners and costs of RG7: owner = the seed number 1 .. seeds.size() on
-// land, 0 on ocean; cost in decimetres of level walking (REGION_COST_INF
+// land, 0 on ocean; cost in relief decimetres of level walking (REGION_COST_INF
 // where not reached, ocean included).
 struct RegionFlood {
     std::vector<std::uint32_t> owner;

@@ -243,7 +243,7 @@ TEST_CASE("FA-03 12.1: a schema 17 world is refused") {
         const auto r = worldgen::db::WorldReader::open(path);
         REQUIRE_FALSE(r.ok());
         CHECK(r.code() == worldgen::db::ErrorCode::unsupported_schema_version);
-        CHECK(r.error().message == "world schema version 17, this build reads 18");
+        CHECK(r.error().message == "world schema version 17, this build reads 20");
     }
 }
 

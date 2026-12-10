@@ -229,6 +229,25 @@ public:
     // G-R5); empty when none.
     [[nodiscard]] std::string guilds_text(std::int64_t settlement) const;
 
+    // --- Orders (spec FA-04 14.4) ----------------------------------------------
+    // The hover text of an order seat (site kind 9): "<name> (seat of <order
+    // name>), since <year>", then ", keeping watch" while the order keeps
+    // watch at Y, and ", taken in <year>" (ending 9), ", abandoned in <year>"
+    // (7) or ", ended in <year>" once the seat has ended by Y. The order is
+    // the one whose Timeline::order_seat_at(o, Y) is the site, else the
+    // `order` participant of the site's origin event. Empty for a site of
+    // another kind or an id the world lacks.
+    [[nodiscard]] std::string order_seat_text(std::int64_t site) const;
+    // The text a standing settlement's hover gains at Y: ", orders: <name>[,
+    // <name>]" for Timeline::orders_in(settlement, Y); empty when none.
+    [[nodiscard]] std::string orders_text(std::int64_t settlement) const;
+    // The state of order `id` at Y: "serving" (it serves its founding
+    // realm), "in exile" (another realm), "keeping watch" (none), "disbanded"
+    // (ended by Y); empty for an id that is no order.
+    [[nodiscard]] std::string order_state_at(std::int64_t id) const;
+    // The name of faction `id`, "<fallback> <id>" when it has none.
+    [[nodiscard]] std::string faction_name(std::int64_t id, const char* fallback) const;
+
     // --- Artifacts (spec P5-11 11.2) -----------------------------------------
     // The hover text of artifact `id` at Y (11.2 item 2): "<name>, <kind
     // form> (<state word>[ by <holder name>]), since <year>": " by <monster

@@ -250,6 +250,9 @@ public:
     [[nodiscard]] std::vector<db::ArtifactKindRow> artifact_kind_rows() const;
     [[nodiscard]] std::vector<db::ArtifactRow> artifact_rows() const;
     [[nodiscard]] std::vector<db::ArtifactHoldingRow> artifact_holding_rows() const;  // (artifact, seq)
+    // FA-04 3.4: the class 1 to 5 of an artifact made in an earlier step (0
+    // for an unknown id).
+    [[nodiscard]] std::int64_t artifact_class(std::int64_t artifact) const;
 
     // Inspection (tests, the calibration sweep).
     [[nodiscard]] const ArtifactsTuning& tuning() const noexcept { return tuning_; }

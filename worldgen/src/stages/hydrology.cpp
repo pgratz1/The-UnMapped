@@ -63,7 +63,7 @@ bool pops_after(const FloodEntry& a, const FloodEntry& b) noexcept {
 // G3). Pushes neighbour m of the popped cell c with L[m] = max(e[m], L[c])
 // and key L[m] x 2^16 + t[m]; pops the smallest (key, seq). Keys are not
 // monotone over the pops, so a binary heap is used (G3's radix heap would
-// be wrong here). Writes L (decimetres), parent and order.
+// be wrong here). Writes L (relief decimetres), parent and order.
 void tie_flood(Grid grid, std::span<const std::int16_t> e, std::span<const std::uint16_t> tie,
                std::span<const std::uint8_t> ocean, HydrologyNetwork& net) {
     const std::uint32_t n = grid.cells();
@@ -280,7 +280,7 @@ HydrologyNetwork hydrology_network(Grid grid, std::span<const std::int16_t> e, s
         net.lake_level[k - 1U] = level[net.lakes.order[net.lakes.start[k - 1U]]];
     }
 
-    // H4 step 1 (D1, G6 row blocks): G4 receivers on the decimetre levels,
+    // H4 step 1 (D1, G6 row blocks): G4 receivers on the relief decimetre levels,
     // the flood parent where no neighbour is strictly lower.
     net.g4 = geo::receivers(grid, level, net.parent, net.ocean, threads);
     net.rcv = net.g4;

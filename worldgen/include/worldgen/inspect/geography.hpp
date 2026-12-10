@@ -35,7 +35,9 @@ namespace worldgen::inspect {
 [[nodiscard]] std::string ratio4(std::uint64_t a, std::uint64_t b);
 
 // metres1(v), v in decimetres (P1-00 10.3): "-" if v < 0, then |v| div 10,
-// '.', |v| mod 10, e.g. "-12.5", "0.0", "2400.0". Any int64.
+// '.', |v| mod 10, e.g. "-12.5", "0.0", "2400.0". Any int64. For a stored
+// height above sea level (4 cm units, P1-07 3.1) use height_text
+// (layer_catalogue.hpp) instead.
 [[nodiscard]] std::string metres1(std::int64_t v);
 
 // The rank of percentile p (integer percent) of n values (P1-00 10.3):
@@ -47,7 +49,7 @@ namespace worldgen::inspect {
 inline constexpr std::string_view NOT_AVAILABLE = "n/a";
 
 // --- Elevation statistics (P1-00 10.3) -----------------------------------------
-// e is an elevation grid in decimetres, w x h cells, e.size() = w h; each
+// e is an elevation grid in height units (P1-07 3.1), w x h cells, e.size() = w h; each
 // function raises FatalError otherwise (or if w or h is 0).
 
 // Counts of land (e > 0) and ocean (e < 0) cells.
@@ -161,8 +163,14 @@ struct HullPoint {
 inline constexpr std::int64_t SLOPE_TAN4_35_DEG = 7002;
 inline constexpr std::int64_t SLOPE_TAN4_45_DEG = 10000;
 inline constexpr std::int64_t SLOPE_TAN4_HALF_DEG = 87;
-// Elevation bounds of slope_p50_above_500m (e >= 5000 dm) and
-// lowland_flat_share (e < 1000 dm), P1-00 10.3.
+// The labels of slope_over in report v3 (P1-07 7): the true angles, one
+// decimal, of the relief tangents 0.7002 and 1 (true tangents 0.28008 and
+// 0.4). The cells counted are those of the relief thresholds above.
+inline constexpr std::string_view SLOPE_TRUE_LABEL_35 = "15.6";
+inline constexpr std::string_view SLOPE_TRUE_LABEL_45 = "21.8";
+// Elevation bounds of slope_p50_above_200m (e >= 5000 height units, 200 m
+// true; v2's slope_p50_above_500m) and lowland_flat_share (e < 1000, 40 m
+// true), P1-00 10.3, P1-07 7.
 inline constexpr std::int64_t SLOPE_HIGH_DM = 5000;
 inline constexpr std::int64_t SLOPE_LOWLAND_DM = 1000;
 
@@ -187,13 +195,19 @@ inline constexpr std::int64_t SLOPE_LOWLAND_DM = 1000;
 
 // tan4(S2) (P1-00 10.3): r = isqrt_u64(S2 10^8), T = (r + 160) div 320,
 // printed as T div 10^4, '.', and T mod 10^4 in four digits, e.g. "0.5039".
-// FatalError if S2 < 0 or S2 >= 2^34.
+// FatalError if S2 < 0 or S2 >= 2^34. This is the relief tangent
+// sqrt(S2) / 320 (report v2's slope_p50_above_500m).
 [[nodiscard]] std::string tan4(std::int64_t s2);
+
+// The true tangent sqrt(S2) / 800 of report v3 (P1-07 7): r = isqrt_u64(S2
+// 10^8), T = (r + 400) div 800, printed as tan4 prints T, e.g. S2 = 9216
+// gives "0.1200". FatalError if S2 < 0 or S2 >= 2^34.
+[[nodiscard]] std::string true_tan4(std::int64_t s2);
 
 // The counts behind the three slope keys of [geography] (P1-00 10.3), from
 // one pass over the land cells:
-//   slope_over            = 35: ratio4(steeper_35, land) 45: ratio4(steeper_45, land)
-//   slope_p50_above_500m  = tan4(median_high_s2), n/a when it is nullopt
+//   slope_over            = 15.6: ratio4(steeper_35, land) 21.8: ratio4(steeper_45, land)
+//   slope_p50_above_200m  = true_tan4(median_high_s2), n/a when it is nullopt
 //   lowland_flat_share    = ratio4(lowland_flat, lowland)
 // median_high_s2 is kth over the S2 of land cells with e >= SLOPE_HIGH_DM at
 // percentile_rank(n, 50) (G1, value only), nullopt if there are none.
@@ -208,9 +222,13 @@ struct SlopeStats {
 };
 [[nodiscard]] SlopeStats slope_stats(std::span<const std::int16_t> e, std::uint32_t w, std::uint32_t h);
 
-// The value of each slope key as printed in [geography] (P1-00 10.3); each
-// computes slope_stats.
+// The value of each slope key as printed in [geography] of report v3
+// (P1-00 10.3, P1-07 7); each computes slope_stats. slope_p50_above_500m is
+// the value of report v2 (the relief tangent tan4 of the same cells), no
+// longer printed; kept for comparisons with v2.
 [[nodiscard]] std::string slope_over(std::span<const std::int16_t> e, std::uint32_t w, std::uint32_t h);
+[[nodiscard]] std::string slope_p50_above_200m(std::span<const std::int16_t> e, std::uint32_t w,
+                                               std::uint32_t h);
 [[nodiscard]] std::string slope_p50_above_500m(std::span<const std::int16_t> e, std::uint32_t w,
                                                std::uint32_t h);
 [[nodiscard]] std::string lowland_flat_share(std::span<const std::int16_t> e, std::uint32_t w, std::uint32_t h);

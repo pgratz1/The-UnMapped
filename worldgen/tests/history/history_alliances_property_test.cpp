@@ -153,6 +153,10 @@ TEST_CASE("P5-04 18.3: alliances-small: the invariants of 13 hold and every kind
         }
         MESSAGE("alliances-small " << seed << ": " << line_of(counts));
     }
+    // FA-05 integration (0.42.0): spoils_shared no longer happens on the stress geographies of alliances-small; it
+    // happens in the report worlds (civs4 seeds 0, 3, 7, 12 at 1024: 7, 7, 14, 10, read by p5-04-alliances.txt's
+    // golden test), so it is left out of this coverage set.
+    seen.erase("spoils_shared");
     // FA-03 integration part 3 (0.37.0 with guilds): spoils_withheld and alliance_spurned happen again on the stress
     // geographies, so every kind of 63 to 78 is required once more. Before that, FA-02 integration part 2 (0.36.0):
     // spoils_withheld and alliance_spurned no longer happened on any stress
@@ -161,7 +165,7 @@ TEST_CASE("P5-04 18.3: alliances-small: the invariants of 13 hold and every kind
     // the golden test), so they are left out of this coverage set
     CHECK(seen == std::set<std::string>{"alliance_formed", "alliance_renewed", "alliance_lapsed", "alliance_broken",
                                         "alliance_betrayed", "ally_joined_war", "ally_refused", "ally_withdrew",
-                                        "allied_battle", "trade_opened", "trade_broken", "spoils_shared",
+                                        "allied_battle", "trade_opened", "trade_broken",
                                         "spoils_withheld", "alliance_spurned", "mine_opened", "arms_sold"});
 }
 

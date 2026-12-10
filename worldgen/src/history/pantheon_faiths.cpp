@@ -17,6 +17,7 @@
 #include "conflict_internal.hpp"
 #include "pantheon_internal.hpp"
 #include "worldgen/core/checked.hpp"
+#include "worldgen/core/error.hpp"
 #include "worldgen/history/conflict.hpp"
 #include "worldgen/history/monsters.hpp"
 #include "worldgen/history/pantheon.hpp"
@@ -54,8 +55,9 @@ std::int64_t factor(std::int64_t p, std::int64_t f) {
     return std::min<std::int64_t>(1000000, floor_div(checked_mul(p, f), 1000));
 }
 
+// FA-05 7 item 1: FA-02's fallback, the `steady` entry t[0].
 std::int64_t temper_factor(std::int64_t tau, const std::array<std::int64_t, 5>& t) {
-    return t[static_cast<std::size_t>(tau >= 0 && tau < 5 ? tau : 0)];  // -1: steady
+    return temper_or(tau, t, t[0]);  // -1: steady
 }
 
 }  // namespace
@@ -322,6 +324,9 @@ void PantheonSubsystem::hidden_endings(StepContext& ctx) {
         std::int64_t ev = 0;
         if (!standing(s)) {
             ev = s.ruin_event;  // 1. the town fell
+            if (ev == 0) {  // FA-05 7 item 3 (FA-02 audit A3)
+                throw FatalError("history: pantheon: hidden row in a fallen town with no ruin event");
+            }
         } else if (const std::int64_t o = s.owner_civ; o != 0 && cult_in(k, o)) {
             ev = std::max(s.owner_event, cult_in_.at({k, o}));  // 2. open worship
         }
@@ -423,7 +428,7 @@ void PantheonSubsystem::uncoverings(StepContext& ctx) {
 
 // --- 2.2: the hidden reads -----------------------------------------------------------------------------------
 
-std::span<const std::int64_t> PantheonSubsystem::hidden_in(std::int64_t settlement) const {
+std::vector<std::int64_t> PantheonSubsystem::hidden_in(std::int64_t settlement) const {
     const auto it = hidden_by_settlement_.find(settlement);
     if (it == hidden_by_settlement_.end()) {
         return {};

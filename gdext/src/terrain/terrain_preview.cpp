@@ -621,7 +621,7 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             const godot::String text = args[++i];
             std::string problem;
             if (const std::optional<float> k = terrain::parse_relief(to_utf8(text), problem)) {
-                relief_.k = *k;
+                relief_ = terrain::relief_of_option(*k);
             } else {
                 refuse(to_godot(problem));
             }
@@ -1113,9 +1113,9 @@ bool TerrainPreview::open_world(const godot::String& path) {
         scene_.world_heights = scene_.heights;
         terrain::apply_relief(relief_, scene_.heights);
     }
-    if (!relief_.identity()) {
-        const godot::String line = to_godot("relief " + terrain::relief_label(relief_.k) +
-                                            ": land above sea level drawn at that share of its height (preview only; the world is unchanged)");
+    if (terrain::relief_option(relief_) != 1.0f) {
+        const godot::String line = to_godot("relief " + terrain::relief_option_label(relief_) +
+                                            ": land above sea level drawn at that multiple of its true height (preview only; the world is unchanged)");
         godot::UtilityFunctions::print("TerrainPreview: ", line);
         notes.push_back(line);
     }
@@ -2318,7 +2318,7 @@ std::string TerrainPreview::hud_at(float X, float Y, float Z, int fps) const {
 }
 
 godot::String TerrainPreview::relief_hud() const {
-    return relief_.identity() ? godot::String() : to_godot(", relief " + terrain::relief_label(relief_.k));
+    return terrain::relief_option(relief_) == 1.0f ? godot::String() : to_godot(", relief " + terrain::relief_option_label(relief_));
 }
 
 void TerrainPreview::update_hud() {
@@ -3371,7 +3371,7 @@ void TerrainPreview::build_rock_plan(const terrain::Layout& layout, int s) {
     scene_.plan->rock = scene_.rock.get();
     scene_.plan->ground_kinds = ground_kinds_ && scene_.real_textures;  // V3D-13 r5 4.7
     godot::UtilityFunctions::print("TerrainPreview: ", to_godot(terrain::rock_cover_text(scene_.rock_cover)), " (relief ",
-                                   to_godot(terrain::relief_label(relief_.k)), ")");
+                                   to_godot(terrain::relief_option_label(relief_)), ")");
     scene_.rock_stats.build_ms = static_cast<double>(now_usec() - t0) / 1000.0;
 }
 

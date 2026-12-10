@@ -72,7 +72,9 @@ struct Own {
     }
 };
 
-bool read_own(WorldFile& world, Own& own, godot::String& problem) {
+// own.h: the drawn heights, the relief reading (relief_mm) at the run's
+// relief, which at the default --relief 1 is the true surface (P1-07).
+bool read_own(WorldFile& world, const terrain::Relief& relief, Own& own, godot::String& problem) {
     const godot::Ref<WorldLayer> elevation = world.read_layer("elevation");
     if (elevation.is_null() || elevation->layer().grid.get_if<std::int16_t>() == nullptr) {
         problem = "the elevation layer cannot be read as i16";
@@ -92,7 +94,7 @@ bool read_own(WorldFile& world, Own& own, godot::String& problem) {
         const std::int32_t e = own.e[k];
         const std::int32_t d = own.d.empty() ? 0 : static_cast<std::int32_t>(own.d[k]);
         const bool lake = e > 0 && d > 0;
-        own.h[k] = lake ? static_cast<float>(e + d) / 10.0f : static_cast<float>(e) / 10.0f;
+        own.h[k] = relief.map(static_cast<float>(terrain::relief_mm(lake ? e + d : e)) / 1000.0f);
         if (lake && own.first_lake < 0) {
             own.first_lake = static_cast<int>(k);
         }
@@ -129,7 +131,7 @@ std::string expected_hud(const Own& own, const WorldFile& world, const TerrainSc
         text += sep + "ground " + worldgen::inspect::format_layer_value("elevation", e);
         const std::int64_t d = own.d.empty() ? 0 : own.d[k];
         if (e > 0 && d > 0) {
-            text += ", lake surface " + decimal1(static_cast<double>(e + d) / 10.0) + " m";
+            text += ", lake surface " + worldgen::inspect::height_text(e + d) + " m";  // both land units
         }
         if (!scene.biome.empty()) {
             const worldgen::inspect::BiomeRecord* record = world.find_biome(scene.biome[k]);
@@ -187,7 +189,7 @@ int run_terrain_check(TerrainPreview& preview, const TerrainCheckOptions& option
     WorldFile& world = *preview.world().ptr();
     Own own;
     godot::String problem;
-    if (!read_own(world, own, problem)) {
+    if (!read_own(world, preview.relief_option(), own, problem)) {
         c.check(false, "read the world: " + problem);
         godot::UtilityFunctions::print("UNMAPPED-TERRAIN-CHECK: FAIL");
         return 1;

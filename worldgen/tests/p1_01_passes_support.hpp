@@ -1135,7 +1135,17 @@ inline std::string metres1(std::int64_t v) {
     return std::string(v < 0 ? "-" : "") + std::to_string(a / 10) + "." + std::to_string(a % 10);
 }
 
-// The five pass lines of P1-00 10.3 for rows on an N x N layer e.
+// height_text of P1-07 3.2 (report v3, pass_col_m): e > 0: 4 e centimetres
+// with two decimals; e <= 0: metres1.
+inline std::string height_text(std::int64_t e) {
+    if (e <= 0) {
+        return metres1(e);
+    }
+    const std::int64_t c = 4 * e;
+    return std::to_string(c / 100) + "." + (c % 100 < 10 ? "0" : "") + std::to_string(c % 100);
+}
+
+// The five pass lines of P1-00 10.3 (report v3, P1-07 7) for rows on an N x N layer e.
 inline std::vector<std::string> report_pass_lines(Grid g, std::span<const std::int16_t> e,
                                                   const std::vector<PassRow>& rows) {
     std::int64_t lowered_n = 0, gaps = 0, capped = 0, walk = 0;
@@ -1162,7 +1172,7 @@ inline std::vector<std::string> report_pass_lines(Grid g, std::span<const std::i
         const auto cn = static_cast<std::int64_t>(cols.size());
         pc.clear();
         for (const std::int64_t p : {0, 50, 100}) {
-            pc += (pc.empty() ? "" : " ") + metres1(cols[static_cast<std::size_t>(std::min(cn - 1, p * cn / 100))]);
+            pc += (pc.empty() ? "" : " ") + height_text(cols[static_cast<std::size_t>(std::min(cn - 1, p * cn / 100))]);
         }
     }
     return {"passes = " + std::to_string(lowered_n), "natural_gaps = " + std::to_string(gaps),

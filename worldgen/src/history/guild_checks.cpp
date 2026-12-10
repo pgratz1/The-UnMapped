@@ -19,6 +19,7 @@
 
 #include "worldgen/db/schema.hpp"
 #include "worldgen/history/event_catalogue.hpp"
+#include "worldgen/history/guilds.hpp"
 
 namespace worldgen::history {
 
@@ -174,6 +175,7 @@ constexpr Range RANGES[] = {
     {"guild_founded", "telling", 0, 2},
     {"guild_founded", "occasion", 0, 8},  // FA-03a 3.3
     {"guild_founded", "band", 0, 8},
+    {"guild_founded", "opener", 0, 16},  // FA-05 12
     {"chapter_opened", "how", 0, 5},
     {"chapter_opened", "link", 0, 3},
     {"chapter_opened", "telling", 0, 2},
@@ -326,8 +328,10 @@ std::optional<std::string> guild_tables_problem(const GuildTables& t) {
     std::set<std::int64_t> subkinds;
     for (const db::FactionRow& r : t.factions) {
         const std::string at = "corrupt table 'faction': row " + text(r.id) + ": ";
+        // FA-04 13.2 (O2): kind 3, an order, with a charge 1 to 5; two orders may share one.
         const bool kind_ok = (r.kind == 1 && r.subkind == 0) ||
-                             (r.kind == 2 && kind_ids.count(r.subkind) != 0 && subkinds.insert(r.subkind).second);
+                             (r.kind == 2 && kind_ids.count(r.subkind) != 0 && subkinds.insert(r.subkind).second) ||
+                             (r.kind == 3 && r.subkind >= 1 && r.subkind <= 6);  // FA-04 r2: charge 6 hunt
         if (!kind_ok) {
             return at + "faction fa" + text(r.id) + " kind " + text(r.kind) + " subkind " + text(r.subkind) +
                    " is not allowed";
@@ -348,6 +352,10 @@ std::optional<std::string> guild_tables_problem(const GuildTables& t) {
     std::vector<const db::RelationRow*> chapters;
     for (const db::RelationRow& r : t.relations) {
         if (r.kind != "chapter") {
+            continue;
+        }
+        // FA-04 13.2: G4 to G6 apply to the chapter rows of guilds only; O5 checks an order's.
+        if (const db::FactionRow* of = faction(r.a_id); r.a_type == FACTION_TYPE && of != nullptr && of->kind == 3) {
             continue;
         }
         const std::string at = relation_at(r);
@@ -500,6 +508,7 @@ std::optional<std::string> guild_tables_problem(const GuildTables& t) {
         const std::int64_t b = log.value(e.id, "band");
         const std::int64_t c = log.role(e.id, "civilization");
         std::int64_t matching = 0;
+        std::int64_t occasion_year = 0;  // FA-05 13: the year of the qualifying cause of class o
         bool any_class = false;
         for (const std::int64_t x : log.causes(e.id)) {
             const std::string_view xk = log.key(x);
@@ -516,6 +525,7 @@ std::optional<std::string> guild_tables_problem(const GuildTables& t) {
                 any_class = true;
                 if (k.occasion == o) {
                     ++matching;
+                    occasion_year = log.year(x);
                 }
             }
         }
@@ -524,7 +534,12 @@ std::optional<std::string> guild_tables_problem(const GuildTables& t) {
         for (const db::GuildKindRow& r : t.guild_kinds) {
             side = r.id == kind ? r.side : side;
         }
-        const bool occasion_ok = o == 0 ? !any_class : matching == 1;
+        bool occasion_ok = o == 0 ? !any_class : matching == 1;
+        // FA-05 13 (the spec's "G10 (amended)", read as G13, impl reading I-4), when the catalogue holds opener:
+        // opener as 5.3 from occasion, the cited occasion's year and the 132's year.
+        if (const std::int64_t opener = log.value(e.id, "opener"); occasion_ok && opener != -1) {
+            occasion_ok = opener == guild_opener(o, occasion_year, e.year);
+        }
         if (!occasion_ok || b != guild_band(log.value(e.id, "fit"), kind, side)) {
             return event_at(e.id) + "guild_founded e" + text(e.id) + " occasion " + text(o) + " band " + text(b) +
                    " and its causes disagree";

@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <map>
 #include <span>
 #include <string>
 #include <string_view>
@@ -240,6 +241,22 @@ public:
     [[nodiscard]] std::int64_t guild_house_at(std::int64_t guild, std::int64_t year) const;
     // FA-03 13.2: the guild_kind rows, ascending id (title, noun, hidden).
     [[nodiscard]] std::span<const db::GuildKindRow> guild_kinds() const noexcept { return guild_kinds_; }
+    // FA-04 14.2, from the faction, site and relation rows and the events
+    // (in force: since <= Y < until, or open): the orders founded by Y and
+    // not ended before it (an order ending in Y is listed at Y; 14.2), ascending; an order's charge (0 not an order); its
+    // open seat at Y (0 none); the realm it serves at Y (0 none); its master
+    // at Y (the founder of its 136 or the figure of its latest 140 at or
+    // before Y while alive at Y; 0 none); the settlements of its chapters in
+    // force, ascending; the orders with a seat or a chapter at settlement u,
+    // ascending. FatalError "timeline: no faction <k>" for an id the world
+    // does not have, and the year check.
+    [[nodiscard]] std::vector<std::int64_t> orders_at(std::int64_t year) const;
+    [[nodiscard]] std::int64_t order_charge_of(std::int64_t faction) const;
+    [[nodiscard]] std::int64_t order_seat_at(std::int64_t order, std::int64_t year) const;
+    [[nodiscard]] std::int64_t order_serves_at(std::int64_t order, std::int64_t year) const;
+    [[nodiscard]] std::int64_t order_master_at(std::int64_t order, std::int64_t year) const;
+    [[nodiscard]] std::vector<std::int64_t> order_chapters_at(std::int64_t order, std::int64_t year) const;
+    [[nodiscard]] std::vector<std::int64_t> orders_in(std::int64_t settlement, std::int64_t year) const;
     // P5-11 11.1: an artifact at Y (ArtifactPlace); the artifacts whose
     // holding at Y has that holder (type and id), ascending; the artifacts in
     // states 3 to 6 at Y, ascending. FatalError "timeline: no artifact <a>"
@@ -365,6 +382,10 @@ private:
     // FA-03 13.2: the guild kinds and, per site (index id - 1), the guild of a house (0 otherwise).
     std::vector<db::GuildKindRow> guild_kinds_;
     std::vector<std::int64_t> site_guild_;
+    // FA-04 14.2: per site (index id - 1) the order of a seat (0 otherwise);
+    // per order, (year, figure) of its 136 founder and each 140, event order.
+    std::vector<std::int64_t> site_order_;
+    std::map<std::int64_t, std::vector<std::pair<std::int64_t, std::int64_t>>> order_masters_;
     // P5-11 11.1: the artifact rows (index id - 1) and their holdings in
     // (artifact, seq) order, artifact a's at holding_offsets_[a - 1] ..
     // holding_offsets_[a] - 1.
@@ -400,5 +421,10 @@ struct LoadedHistory {
 // FA-03 13.2: the word of a guild_kind side: "both", "bright", "dark"
 // (codes 0 to 2; "" otherwise).
 [[nodiscard]] std::string_view guild_side_word(std::int64_t side) noexcept;
+// FA-04 14.2: the word of an order's charge ("border", "pass", "holy",
+// "horror", "relic", "hunt" for 1 to 6) and of its faction status ("serving" 1,
+// "disbanded" 3, "in exile" 4, "keeping watch" 5); "?" otherwise.
+[[nodiscard]] std::string_view order_charge_word(std::int64_t charge) noexcept;
+[[nodiscard]] std::string_view order_state_word(std::int64_t status) noexcept;
 
 }  // namespace worldgen::history

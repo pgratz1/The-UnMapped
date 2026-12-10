@@ -18,7 +18,7 @@ namespace worldgen::geo {
 // G8 (P1-00 7.8, 10.3 "Cell slope"): S2 = gx^2 + gy^2 of cell (x, y) on the
 // stored elevation with e' = max(e, 0): xa = max(x - 1, 0), xb = min(x + 1,
 // W - 1), gx = (e'(xb, y) - e'(xa, y)) (2 div (xb - xa)), 0 if xb = xa; gy
-// likewise. In (decimetres per 32 m)^2, S2 < 2^33. Fatal if (x, y) is
+// likewise. In (relief decimetres per 32 m)^2, S2 < 2^33. Fatal if (x, y) is
 // outside the grid or a size is wrong.
 [[nodiscard]] std::int64_t cell_slope_s2(Grid grid, std::span<const std::int16_t> elevation, std::int32_t x,
                                          std::int32_t y);

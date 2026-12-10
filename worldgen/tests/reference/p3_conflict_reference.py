@@ -942,6 +942,12 @@ class World(pp.World):
         if conflict and self.pantheon is not None and getattr(dat, "guilds", None) is not None:
             import fa_03_guilds_reference as f03
             self.guilds = f03.Guilds(self, dat, inp)
+        # FA-04 3.1: the orders after the guilds, before the artifacts (fa_04_orders_reference.Orders), when the run's
+        # data carry the order data (fa_04_serve.attach_orders at 0.39.0)
+        self.orders = None
+        if conflict and self.pantheon is not None and getattr(dat, "orders", None) is not None:
+            import fa_04_orders_reference as f04
+            self.orders = f04.Orders(self, dat, inp)
         # P5-11: the artifacts subsystem, installed last (p5_11_artifacts_reference.Artifacts); its ArtifactView read
         # by conflict and the monsters (7.1, 7.2); None: no view (every read 0)
         self.artifacts = None
@@ -982,6 +988,8 @@ class World(pp.World):
             self.pantheon.t4()               # T4: pantheon (P5-08 6.12 item 3: last)
         if self.guilds is not None:
             self.guilds.t4()                 # T4: guilds (FA-03 3.1: after the pantheon)
+        if self.orders is not None:
+            self.orders.t4()                 # T4: orders (FA-04 3.1: after the guilds)
         if self.artifacts is not None:
             self.artifacts.step("T4")        # T4: artifacts (P5-11 6.1: last)
         self.begin()                         # T5
@@ -1006,6 +1014,8 @@ class World(pp.World):
             self.pantheon.t6()               # T6: pantheon, the finish (P5-08 6.10, integration E3)
         if self.guilds is not None:
             self.guilds.t6()                 # T6: guilds (FA-03 3.1: only in E - 1)
+        if self.orders is not None:
+            self.orders.t6()                 # T6: orders (FA-04 3.1: after the guilds)
         if self.artifacts is not None:
             self.artifacts.step("T6")        # T6: artifacts (P5-11 6.1: last)
         self.begin()                         # T7
@@ -1045,6 +1055,8 @@ class World(pp.World):
             self.pantheon.q4()              # Q4: pantheon (after figures)
         if self.guilds is not None:
             self.guilds.q4()                # Q4: guilds (FA-03 3.1)
+        if self.orders is not None:
+            self.orders.q4()                # Q4: orders (FA-04 3.1: after the guilds)
         if self.artifacts is not None:
             self.artifacts.step("Q4")       # Q4: artifacts (P5-11 6.1: last)
 
@@ -2306,7 +2318,20 @@ class World(pp.World):
         gx = gy = None
         if self.figures is not None:        # P5-06 7.6: the generals' skill in the win chance only
             gx, gy = self.figures.general_of(w, x), self.figures.general_of(w, y)
-        if gx is not None and (gx[0] or gy[0]):
+        ov = getattr(self, "order_view", None)   # FA-04a 1: the orders' view (fa_04_orders_reference.Orders at 0.41.0)
+        if ov is not None:
+            import fa_04_orders_reference as f04a
+            led = gx is not None and (gx[0] or gy[0])
+            av = self.artifacts
+            skx, sky = (gx[1], gy[1]) if led else (0, 0)
+            bx = av.battle_permille(gx[0]) if led and av is not None and gx[0] else 0
+            by = av.battle_permille(gy[0]) if led and av is not None and gy[0] else 0
+            lx, ly = ov.battle_terms(x, r), ov.battle_terms(y, r)       # 1.2
+            smax = ov.side_battle_max()
+            Tx = f04a.side_term(smax, [q["strength"] for q in lx])
+            Ty = f04a.side_term(smax, [q["strength"] for q in ly])
+            p = f04a.win_p(A, D, dv, f04a.multiplier(skx, bx, Tx), f04a.multiplier(sky, by, Ty))   # 1.3
+        elif gx is not None and (gx[0] or gy[0]):
             av = self.artifacts
             bx = av.battle_permille(gx[0]) if av is not None and gx[0] else 0   # P5-11 7.2: the general's arms
             by = av.battle_permille(gy[0]) if av is not None and gy[0] else 0
@@ -2315,7 +2340,8 @@ class World(pp.World):
             p = A1 * 1000 // (A1 + D2) if A1 + D2 > 0 else 500
         else:
             p = self.battle_p(A, D, dv)
-        xwin = chance_pm(self.draw("hist.conflict.battle_win", w, 0, 0), p)
+        u_win = self.draw("hist.conflict.battle_win", w, 0, 0)
+        xwin = chance_pm(u_win, p)
         W, L, FW, FL = (x, y, A, D) if xwin else (y, x, D, A)
         arms_c = self.arms_cause(W)          # P5-04a 9.2: the first battle won after a sale cites it
         bcauses = tuple(sorted({w, arms_c})) if arms_c else (w,)
@@ -2330,7 +2356,17 @@ class World(pp.World):
                                                                                dead_l, FL)
             if e_b:
                 bcauses = tuple(sorted(set(bcauses) | {e_b}))
+        if ov is not None:   # FA-04a 1.4, 1.5: decisiveness and the winner's orders cited
+            dec = f04a.decisive_of(u_win, A, D, dv, skx, bx, Tx, sky, by, Ty, xwin)
+            lw, ll = (lx, ly) if xwin else (ly, lx)
+            if lw:
+                bcauses = tuple(sorted(set(bcauses) | {q["service_event"] for q in lw}))
         some_ally = allied and (any(f > 0 for _z, f in fx[1]) or any(f > 0 for _z, f in fy[1]))
+        if "ordered" in self.cat_by_key["battle"]["values"]:   # FA-05 2.1: the winning side's orders, ascending
+            ow = sorted(q["order"] for q in lw) if ov is not None else []
+            po, vo = tuple(("order", pe.FACTION, o) for o in ow), (1 if ow else 0,)
+        else:
+            po, vo = (), ()
         if gx is not None and (gx[0] or gy[0]):
             fw, fl = ((fx, fy) if xwin else (fy, fx)) if allied else ((0, []), (0, []))
             gw, gl = (gx, gy) if xwin else (gy, gx)
@@ -2342,8 +2378,8 @@ class World(pp.World):
                             tuple(("winner_ally", CIV, z) for z, f in fw[1] if f > 0) +
                             tuple(("loser_ally", CIV, z) for z, f in fl[1] if f > 0) +
                             ((("winner_general", FIGURE, gw[0]),) if gw[0] else ()) +
-                            ((("loser_general", FIGURE, gl[0]),) if gl[0] else ()),
-                            values=(dead_w, dead_l, pass_id), causes=bcauses)
+                            ((("loser_general", FIGURE, gl[0]),) if gl[0] else ()) + po,
+                            values=(dead_w, dead_l, pass_id) + vo, causes=bcauses)
             if some_ally:
                 self.allied_casualties(W, dead_w, fw, e, war)
                 self.allied_casualties(L, dead_l, fl, e, war)
@@ -2352,19 +2388,27 @@ class World(pp.World):
             e = self.append("allied_battle", region=r,
                             participants=(("winner", CIV, W), ("loser", CIV, L)) +
                             tuple(("winner_ally", CIV, z) for z, f in fw[1] if f > 0) +
-                            tuple(("loser_ally", CIV, z) for z, f in fl[1] if f > 0),
-                            values=(dead_w, dead_l, pass_id), causes=bcauses)
+                            tuple(("loser_ally", CIV, z) for z, f in fl[1] if f > 0) + po,
+                            values=(dead_w, dead_l, pass_id) + vo, causes=bcauses)
             self.allied_casualties(W, dead_w, fw, e, war)
             self.allied_casualties(L, dead_l, fl, e, war)
         elif pass_id:
-            e = self.append("battle_at_pass", region=r, participants=(("winner", CIV, W), ("loser", CIV, L)),
-                            values=(dead_w, dead_l, pass_id), causes=bcauses)
+            e = self.append("battle_at_pass", region=r, participants=(("winner", CIV, W), ("loser", CIV, L)) + po,
+                            values=(dead_w, dead_l, pass_id) + vo, causes=bcauses)
         else:
-            e = self.append("battle", region=r, participants=(("winner", CIV, W), ("loser", CIV, L)),
-                            values=(dead_w, dead_l), causes=bcauses)
+            e = self.append("battle", region=r, participants=(("winner", CIV, W), ("loser", CIV, L)) + po,
+                            values=(dead_w, dead_l) + vo, causes=bcauses)
         if not some_ally:
             self.casualties(W, dead_w, e, war)
             self.casualties(L, dead_l, e, war)
+        if ov is not None:   # FA-04a 1.6: the records, winner's side first, ascending faction id within a side
+            wars_c = [c for c in self.events[e - 1]["causes"] if self.events[c - 1]["key"] == "war_declared"]
+            wid = min(wars_c) if wars_c else 0
+            for side, civ, enemy, won in ((lw, W, L, True), (ll, L, W, False)):
+                for q in side:
+                    self.order_parts.append(dict(battle=e, war=wid, civ=civ, enemy=enemy, order=q["order"],
+                                                 strength=q["strength"], at_seat=q["at_seat"], won=won,
+                                                 decisive=won and dec))
         war["fought"].add(r)
         war["won"][W] += 1
         war["battles"] += 1
@@ -3823,7 +3867,8 @@ def check_invariants(c, res, inp, w, label, last_refuge=True, threshold=None):
             extra = [x for x in cs if FLAGS["p511"] and (
                 KEY_OF[kind[x]] in ("divine_bless", "divine_curse") or
                 (key == "battle_led" and KEY_OF[kind[x]] == "artifact_made") or
-                (FLAGS["p511a"] and key == "battle_led" and KEY_OF[kind[x]] == "bearer_corrupted"))]
+                (FLAGS["p511a"] and key == "battle_led" and KEY_OF[kind[x]] == "bearer_corrupted")) or
+                KEY_OF[kind[x]] in ("order_founded", "order_bereft")]   # FA-04a 1.5: the winner's orders (O14)
             c.true("%s 11 e%d caused by its declaration" % (label, e[0]), len(decl) == 1 and len(arms) <= 1 and
                    len(cs) == 1 + len(arms) + len(extra) and (not arms or FLAGS["p504a"]))
         if key in ("claim", "claim_settlements"):

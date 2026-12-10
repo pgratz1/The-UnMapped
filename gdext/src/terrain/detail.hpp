@@ -52,6 +52,9 @@ inline constexpr std::int32_t SHORT_LAMBDA = 16;  // m
 //   is rough.
 // M = 1000 + M_GAIN mw / 1000 (r1: 1000 + m_rel + prox / 2, at most 2500).
 inline constexpr std::int32_t PROX_REACH = 384;  // chamfer units (3 per cell): 128 cells, 2,048 m
+// The *_DM values are relief decimetres, the stored height unit (4 cm true
+// above sea level since P1-07; terrain_data.hpp, relief_mm): the numbers are
+// those Paul reviewed and stay.
 inline constexpr std::int32_t REL_LO_DM = 80;
 inline constexpr std::int32_t REL_HI_DM = 1500;
 inline constexpr std::int32_t WIDE_R = 24;

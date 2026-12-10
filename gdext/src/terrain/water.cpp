@@ -133,7 +133,7 @@ Lakes build_lakes(const WaterInputs& in) {
     }
     auto level = [&in](std::size_t k) {
         const std::int64_t d = in.water_depth.empty() ? 0 : in.water_depth[k];
-        return 100 * (static_cast<std::int64_t>(in.elevation[k]) + d);
+        return relief_mm(static_cast<std::int64_t>(in.elevation[k]) + d);  // e and d in one unit (lake: land, sea: sea)
     };
     if (!in.lake.empty()) {
         std::map<std::uint32_t, std::size_t> first;

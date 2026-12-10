@@ -100,32 +100,40 @@ OLD_RUIN_YEARS = 1500   # P5-06 25.1 (e)
 
 
 def v027():
-    return GENERATOR_VERSION in ("0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0")
+    return GENERATOR_VERSION in ("0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0")
 
 
 def v030():
     """P5-08 11.1: shrines (kind 5), temples (6) and sanctums (7) are marker entries (the options are all on)."""
-    return GENERATOR_VERSION in ("0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0")
+    return GENERATOR_VERSION in ("0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0")
 
 
 def v031():
     """P5-11 11.1: glyph 24, the artifacts of artifacts_placed(Y), drawn last (the options are all on)."""
-    return GENERATOR_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0")
+    return GENERATOR_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0")
 
 
 def v037():
     """FA-03 9 item 1, 13.4: glyph 25 (guild houses, site kind 8, at (+7, -7) of their settlement) and the viewer's
     draw order (towers on top)."""
-    return GENERATOR_VERSION in ("0.37.0", "0.38.0")
+    return GENERATOR_VERSION in ("0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0")
 
 
 HOUSE_GLYPH = 25   # FA-03 13.4
+SEAT_GLYPH = 26    # FA-04 14.4: the order seat (site kind 9)
+SEAT_FILL = (80, 110, 170)   # MARKER_ORDER_SEAT
+
+
+def v039():
+    """FA-04 14.4: glyph 26 (order seats, site kind 9: a town seat at (+7, +7) of its settlement, a wild seat on its
+    own cell), drawn between the guild houses and the artifacts."""
+    return GENERATOR_VERSION in ("0.39.0", "0.41.0", "0.42.0")
 HOUSE_FILL = (190, 120, 50)   # MARKER_GUILD_HOUSE (reading K10: the spec gives no colour or cells)
 
 
 def site_kinds():
     """The site kinds that are marker entries: none before 0.26.0, mines at 0.26.0, mines and towers at 0.27.0."""
-    return (3, 4, 5, 6, 7, 8) if v037() else (3, 4, 5, 6, 7) if v030() else (3, 4) if v027() else (3,) if GENERATOR_VERSION == "0.26.0" else ()
+    return (3, 4, 5, 6, 7, 8, 9) if v039() else (3, 4, 5, 6, 7, 8) if v037() else (3, 4, 5, 6, 7) if v030() else (3, 4) if v027() else (3,) if GENERATOR_VERSION == "0.26.0" else ()
 # Glyph and colour rules: "p4-05" (default) is P4-05 r1 12.1 F3 (ruin radius 4, a thick X; faded radius 3 with a
 # halo around its fill) and F5 (plague ring (0, 190, 120)); "p4-04" is P4-04 r2 5.3 and 3.4 as first recorded
 # (`--rules p4-04 golden -` reproduces the 0.23.0 file of P5-02 byte for byte).
@@ -187,6 +195,16 @@ def use_version(v):
     elif v == "0.38.0":   # FA-03a: no marker change (houses and glyph 25 as at 0.37.0), report v19
         GENERATOR_VERSION = "0.38.0"
         prr.use_version("0.38.0")
+    elif v == "0.41.0":   # FA-04a 8: no marker change, report v21 (p3_report_reference serves 0.41.0)
+        GENERATOR_VERSION = "0.41.0"
+        prr.use_version("0.41.0")
+    elif v == "0.42.0":   # FA-05 6: no marker change, report v22 (FA-05 integration)
+        GENERATOR_VERSION = "0.42.0"
+        prr.use_version("0.42.0")
+    elif v == "0.39.0":   # FA-04 14.4: glyph 26 and order seats (kinds 136 to 141 plain), report v20 (integration
+        # part 2: p3_report_reference serves 0.39.0)
+        GENERATOR_VERSION = "0.39.0"
+        prr.use_version("0.39.0")
     elif v == "0.36.0":   # FA-02 13.4: no marker change (kinds 129 to 131 plain; a refuge is a kind 7 site), report v17
         GENERATOR_VERSION = "0.36.0"
         prr.use_version("0.36.0")
@@ -194,7 +212,7 @@ def use_version(v):
         GENERATOR_VERSION = "0.30.0"
         prr.use_version("0.30.0")
     elif v not in ("0.27.0", "0.28.0"):
-        raise SystemExit("--version: 0.22.0 to 0.38.0")
+        raise SystemExit("--version: 0.22.0 to 0.42.0")
 WORLD_CASES = tl.WORLD_CASES
 
 READINGS = """
@@ -278,7 +296,7 @@ def event_symbol(key):
     """key: bytes. P5-06 11.1: battle_led is a battle at 0.27.0."""
     if key == b"battle_led" and v027():
         return BATTLE
-    if key == b"hold_lost" and GENERATOR_VERSION in ("0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0"):   # P5-07 11.1: a lost hold is a sack's symbol
+    if key == b"hold_lost" and GENERATOR_VERSION in ("0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0"):   # P5-07 11.1: a lost hold is a sack's symbol
         return SACK
     return SYMBOL_KEYS.get(key, PLAIN)
 
@@ -596,6 +614,22 @@ def glyph(base, declining=False, capital=False):
             for dx, c in ((0, 2), (1, 2), (2, 3)):
                 cells[(dy + radius) * n + dx + radius] = c
         return radius, halo(radius, cells)
+    if base == SEAT_GLYPH and v039() and not declining and not capital:
+        # FA-04 14.4 (reading I-10): a shield, fill dx -1..1 by dy -2..1 and the point (0, 2); ink at every other cell
+        # at Chebyshev distance 1 from the shield; then the halo rule; radius 3
+        radius, n = 3, 7
+        cells = [0] * (n * n)
+
+        def shield(dx, dy):
+            return (-1 <= dx <= 1 and -2 <= dy <= 1) or (dx == 0 and dy == 2)
+        for dy in range(-radius, radius + 1):
+            for dx in range(-radius, radius + 1):
+                i = (dy + radius) * n + dx + radius
+                if shield(dx, dy):
+                    cells[i] = 2
+                elif any(shield(dx + a, dy + b) for a in (-1, 0, 1) for b in (-1, 0, 1)):
+                    cells[i] = 3
+        return radius, halo(radius, cells)
     if base == ARTIFACT_GLYPH and v031() and not declining and not capital:   # P5-11 11.1
         radius, n = 3, 7
         cells = [0] * (n * n)
@@ -653,6 +687,8 @@ def site_offset(x):
         return (-SITE_OFFSET, SITE_OFFSET)
     if x["kind"] == 7:
         return (0, 0)
+    if x["kind"] == 9:   # FA-04 14.4: a town seat at the free corner (+7, +7), a wild seat on its own cell
+        return (SITE_OFFSET, SITE_OFFSET) if x["settlement"] else (0, 0)
     return (SITE_OFFSET, -SITE_OFFSET)
 
 
@@ -727,7 +763,8 @@ def draw_list(m, colours):
             key, col = {4: ((TOWER_GLYPH, False, False), TOWER_FILL), 5: ((SHRINE_GLYPH, False, False), SHRINE_FILL),
                         6: ((TEMPLE_GLYPH, False, False), TEMPLE_FILL),
                         7: ((SANCTUM_GLYPH, False, False), SANCTUM_FILL),
-                        8: ((HOUSE_GLYPH, False, False), HOUSE_FILL)}.get(x["kind"], ((MINE_GLYPH, False, False),
+                        8: ((HOUSE_GLYPH, False, False), HOUSE_FILL),
+                        9: ((SEAT_GLYPH, False, False), SEAT_FILL)}.get(x["kind"], ((MINE_GLYPH, False, False),
                                                                                       MINE_FILL))
             o.append((x["x"] + dx, x["y"] + dy, key, col))
         return o
@@ -738,7 +775,7 @@ def draw_list(m, colours):
     out += [(s["x"], s["y"], glyph_of(s), fill(s)) for s in ss if s["type"] == "standing" and not s["capital"]]
     out += [(s["x"], s["y"], glyph_of(s), fill(s)) for s in ss if s["type"] == "standing" and s["capital"]]
     if v037():
-        out += sites((5, 6)) + sites((8,))
+        out += sites((5, 6)) + sites((8,)) + (sites((9,)) if v039() else [])   # FA-04 14.4: seats above houses
     for a in m.get("artifacts", ()):   # P5-11 11.1: above everything else; one glyph cell above a place with a settlement
         out.append((a["x"], a["y"] - (SITE_OFFSET if a["settlement"] else 0), (ARTIFACT_GLYPH, False, False),
                     ARTIFACT_FILL))

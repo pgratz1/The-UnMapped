@@ -46,7 +46,11 @@ godot::String cm(double metres) { return godot::String::num(metres * 100.0, 2) +
 }  // namespace
 
 // V3D-13: with the rock relief on, the relief runs are T142's (run_rock_checks).
-bool relief_run(const TerrainPreview& preview) { return !preview.relief_option().identity() && !preview.rock_relief_on(); }
+// P1-07: the default --relief 1 draws the true surface (k 0.4); T110 runs at
+// any other --relief, as it ran at any relief other than 1 before.
+bool relief_run(const TerrainPreview& preview) {
+    return terrain::relief_option(preview.relief_option()) != 1.0f && !preview.rock_relief_on();
+}
 
 void run_relief_check(TerrainPreview& preview, const TerrainCheckOptions& options, TerrainChecker& c) {
     const TerrainScene& scene = preview.scene();
@@ -56,7 +60,7 @@ void run_relief_check(TerrainPreview& preview, const TerrainCheckOptions& option
     const terrain::Layout& layout = *scene.layout;
     const int n = layout.n;
     const bool present = options.expect_terrain3d == "present";
-    c.check(field.relief.k == rel.k, "T110 the field carries relief " + godot::String(terrain::relief_label(rel.k).c_str()));
+    c.check(field.relief.k == rel.k, "T110 the field carries relief " + godot::String(terrain::relief_option_label(rel).c_str()));
     if (scene.plan == nullptr || scene.detail_spacing == 0) {
         c.check(false, "T110 needs a ground-detail run");
         return;
@@ -76,7 +80,7 @@ void run_relief_check(TerrainPreview& preview, const TerrainCheckOptions& option
         own_max = std::max(own_max, own.heights[k]);
         drawn_max = std::max(drawn_max, field.heights[k]);
     }
-    TerrainChecker::info("T110 relief " + godot::String(terrain::relief_label(rel.k).c_str()) + ": highest ground " +
+    TerrainChecker::info("T110 relief " + godot::String(terrain::relief_option_label(rel).c_str()) + ": highest ground " +
                          godot::String::num(static_cast<double>(own_max), 1) + " m in the world, " +
                          godot::String::num(static_cast<double>(drawn_max), 1) + " m drawn");
     c.check(worst_field <= 0.02, "T110 every vertex of the drawn field equals the mapped world height within 2 cm (worst " +
@@ -176,7 +180,7 @@ void run_relief_check(TerrainPreview& preview, const TerrainCheckOptions& option
         }
         if (bx >= 0) {
             lake = true;
-            const float surface = static_cast<float>(best) / 10.0f;
+            const float surface = static_cast<float>(terrain::relief_mm(best)) / 1000.0f;
             const terrain::Vec2 w = terrain::cell_to_world(layout, bx, by);
             const double drawn = static_cast<double>(terrain::ground_drawn(field, w.x + 1.3f, w.z + 2.9f));
             double t3 = drawn;
@@ -528,11 +532,11 @@ void run_rock_checks(TerrainPreview& preview, const TerrainCheckOptions& options
         const godot::String line = "rock cover: " + godot::String::num_int64(static_cast<int64_t>(count)) + " cells, strata " +
                                    godot::String::num_int64(spm) + " permille, ledges " + godot::String::num_int64(lpm) +
                                    " permille, gullies " + godot::String::num_int64(gpm) + " permille at relief " +
-                                   godot::String(terrain::relief_label(rel.k).c_str());
+                                   godot::String(terrain::relief_option_label(rel).c_str());
         c.check(count == scene.rock_cover.cells && spm == scene.rock_cover.strata_pm && lpm == scene.rock_cover.ledges_pm &&
                     gpm == scene.rock_cover.gullies_pm,
                 "T144 the check's own " + line + " equals the status's");
-        if (kq == 400) {
+        if (kq == terrain::TRUE_KQ) {  // the target: the true surface, --relief 1
             c.check(count >= 200, "T144 at least 200 cells with rk >= 500 (" + godot::String::num_int64(static_cast<int64_t>(count)) +
                                       "; fewer: this world is unfit for the check)");
             c.check(spm >= ST_COVER_MIN && lpm >= LEDGE_COVER_MIN && lpm <= LEDGE_COVER_MAX && gpm >= 800,

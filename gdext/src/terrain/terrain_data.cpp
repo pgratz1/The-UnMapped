@@ -72,8 +72,8 @@ std::vector<float> build_heights(const Layout& layout, std::span<const std::int1
     for (std::size_t k = 0; k < cells; ++k) {
         const std::int32_t e = elevation[k];
         const std::int32_t d = water_depth.empty() ? 0 : static_cast<std::int32_t>(water_depth[k]);
-        const std::int32_t dm = (e > 0 && d > 0) ? e + d : e;  // a lake's surface, else land or sea bed
-        heights[k] = static_cast<float>(dm) / 10.0f;
+        const std::int32_t dm = (e > 0 && d > 0) ? e + d : e;  // a lake's surface (land units), else land or sea bed
+        heights[k] = static_cast<float>(relief_mm(dm)) / 1000.0f;  // the relief reading (16)
     }
     return heights;
 }
@@ -214,11 +214,21 @@ std::optional<float> parse_relief(std::string_view text, std::string& problem) {
     const char* last = text.data() + text.size();
     const auto [ptr, ec] = std::from_chars(first, last, v, std::chars_format::fixed);
     if (text.empty() || ec != std::errc{} || ptr != last || !std::isfinite(v) || v < RELIEF_MIN || v > RELIEF_MAX) {
-        problem = "--relief " + std::string(text) + ": a number from 0.3 to 1.0";
+        problem = "--relief " + std::string(text) + ": a number from 0.75 to 2.5";
         return std::nullopt;
     }
     return static_cast<float>(v);
 }
+
+Relief relief_of_option(float option) noexcept {
+    return option == 1.0f ? true_relief() : Relief{option * TRUE_K};
+}
+
+float relief_option(const Relief& relief) noexcept {
+    return relief.k == TRUE_K ? 1.0f : relief.k / TRUE_K;
+}
+
+std::string relief_option_label(const Relief& relief) { return relief_label(relief_option(relief)); }
 
 std::string relief_label(float k) {
     char buf[32];
@@ -316,7 +326,7 @@ std::string hud_line(const HudWorld& world, float X, float Y, float Z, float spe
             text += sep + "ground " + worldgen::inspect::format_layer_value("elevation", e);
             const std::int64_t d = world.water_depth.empty() ? 0 : world.water_depth[k];
             if (e > 0 && d > 0) {
-                text += ", lake surface " + one_decimal(static_cast<double>(e + d) / 10.0) + " m";
+                text += ", lake surface " + worldgen::inspect::height_text(e + d) + " m";  // both land units
             }
         }
         if (!world.biome.empty() && world.biome_name) {

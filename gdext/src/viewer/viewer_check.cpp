@@ -47,6 +47,7 @@
 #include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
+#include "viewer/browser_state.hpp"
 #include "viewer/viewer_check_browser.hpp"
 #include "viewer/viewer_check_playback.hpp"
 #include "viewer/viewer_check_reference.hpp"
@@ -937,7 +938,7 @@ std::vector<std::string> expected_marker_legend(bool faded, bool events, bool pa
     if (mines) {
         rows.emplace_back("mine");   // P5-04 11.3
         rows.emplace_back("tower");  // P5-06 11.4
-        for (const char* label : {"shrine", "temple", "hidden sanctum", "guild house"}) {  // P5-08 11.2, FA-03 13.4
+        for (const char* label : {"shrine", "temple", "hidden sanctum", "guild house", "order seat"}) {  // P5-08 11.2, FA-03 13.4, FA-04 14.4
             rows.emplace_back(label);
         }
     }
@@ -1018,12 +1019,14 @@ std::vector<std::string> expected_marker_rows(const ViewerModel& model) {
                                     : site.kind == 6 ? "temple"
                                     : site.kind == 7 ? "sanctum"
                                     : site.kind == 8 ? "guild house"
+                                    : site.kind == 9 ? "order seat"  // FA-04 14.4
                                                      : "mine";
                 const worldgen::inspect::Rgb fill = site.kind == 4   ? worldgen::inspect::MARKER_TOWER
                                                     : site.kind == 5 ? worldgen::inspect::MARKER_SHRINE
                                                     : site.kind == 6 ? worldgen::inspect::MARKER_TEMPLE
                                                     : site.kind == 7 ? worldgen::inspect::MARKER_SANCTUM
                                                     : site.kind == 8 ? worldgen::inspect::MARKER_GUILD_HOUSE
+                                                    : site.kind == 9 ? worldgen::inspect::MARKER_ORDER_SEAT
                                                                      : worldgen::inspect::MARKER_MINE;
                 row("site", site.site, site.x, site.y, glyph, rgb(fill), false, true);
             }
@@ -1651,6 +1654,120 @@ void check_towers(Checker& check, ViewerScreen& screen, const LibraryWorld& lib)
                      "tower on its cell, hover '<name> (tower|library of <figure>), since <year>'; the mouse over " +
                      num(hovered_count) + " of them (first site " + num(hovered) + ") shows its text, drawn above "
                      "every other entry" + (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
+}
+
+// M24 (FA-05 16.5, --expect-ended-tower): the first tower (site of kind 4)
+// with an ending, ascending id: at its ending year - 1 an entry is drawn
+// with the hover text of M11 and the mouse over it shows that text (unless
+// another tower covers it); at its ending year there is no entry (markers
+// draw open sites only). Its browser block names the ending event: the
+// viewer has no site block, so the tower's link (si<id>) is followed, which
+// selects its place (its town, or its region for a wild tower), and the
+// place's events at the full level list the ending event.
+void check_ended_tower(Checker& check, ViewerScreen& screen, const ViewerCheckOptions& options) {
+    godot::Ref<ViewerModel> model = screen.get_model();
+    const LibraryWorld lib = open_library_world(model->get_world_path());
+    if (!lib.problem.empty()) {
+        check.expect(false, "M24 the check reads the world: " + to_godot(lib.problem));
+        return;
+    }
+    const int64_t start_year = model->get_year();
+    const worldgen::db::SiteRow* row = nullptr;
+    for (const auto& s : lib.history->tables.sites) {
+        if (row == nullptr && s.kind == 4 && s.ended_year && *s.ended_year > s.origin_year) {
+            row = &s;
+        }
+    }
+    if (row == nullptr) {
+        check.expect(!options.expect_ended_tower, godot::String("M24 an ended tower: none") +
+                                                      (options.expect_ended_tower ? " (--expect-ended-tower)" : ""));
+        return;
+    }
+    const int64_t ended = *row->ended_year;
+    std::string figure = "?";
+    if (const auto* origin = lib.history->view.event(row->origin_event)) {
+        for (const auto& p : origin->participants) {
+            if (p.entity_type == 6) {
+                for (const auto& f : lib.history->tables.figures) {
+                    figure = f.id == p.entity_id ? worldgen::history::figure_display_name(f) : figure;
+                }
+                break;
+            }
+        }
+    }
+    const bool library = row->settlement != 0;
+    const std::string want = row->name + (library ? " (library of " : " (tower of ") + figure + "), since " +
+                             std::to_string(row->origin_year);
+    const auto entry_of = [&model, row]() -> int64_t {
+        const godot::Array markers = model->get_markers();
+        for (int64_t i = 0; i < markers.size(); ++i) {
+            const godot::Dictionary m = markers[i];
+            if (godot::String(m["type"]) == "site" && int64_t(m["id"]) == row->id) {
+                return i;
+            }
+        }
+        return -1;
+    };
+    LayerMapView* view = screen.map_view();
+    model->set_year(ended - 1);
+    const int64_t before = entry_of();
+    std::string wrong;
+    if (before < 0) {
+        wrong = "no entry in " + std::to_string(ended - 1);
+    } else {
+        const godot::Dictionary m = model->get_markers()[before];
+        const std::string text = to_utf8(model->describe_marker(before));
+        const godot::Vector2i at = view->get_marker_screen_position(before);
+        if (godot::String(m["glyph"]) != "tower") {
+            wrong = "entry " + to_utf8(godot::Variant(m).stringify());
+        } else if (text != want) {
+            wrong = "hover text '" + text + "'";
+        } else if (at.x < 0) {
+            wrong = "not drawn on screen";
+        } else {
+            send_motion(screen, godot::Vector2(static_cast<float>(at.x), static_cast<float>(at.y)));
+            const int64_t got = view->get_hovered_marker();
+            const godot::Array markers = model->get_markers();
+            const bool other_tower = got >= 0 && got != before &&
+                                     godot::String(godot::Dictionary(markers[got])["glyph"]) == "tower";
+            if (!other_tower && (got != before || to_utf8(screen.cell_label()->get_text()) != want)) {
+                wrong = "the mouse over it shows '" + to_utf8(screen.cell_label()->get_text()) + "'";
+            }
+            screen.hover_cell(-1, -1);
+        }
+    }
+    model->set_year(ended);
+    const int64_t after = entry_of();
+    check.expect(wrong.empty() && after < 0,
+                 "M24 ended tower si" + num(row->id) + " (" + (library ? "library" : "wild tower") + ", ended " +
+                     num(ended) + " e" + num(row->ending_event) + ", ending " + num(row->ending) + ") is drawn in " +
+                     num(ended - 1) + " with hover '" + to_godot(want) + "' and not drawn in " + num(ended) +
+                     (wrong.empty() ? godot::String() : ": " + to_godot(wrong)) +
+                     (after < 0 ? godot::String() : godot::String(": still an entry in its ending year")));
+    // The browser: the tower's link selects its place, whose events name
+    // the ending event.
+    if (model->get_browser_available()) {
+        model->set_browser_level("full");
+        model->clear_selection();
+        const bool followed = model->follow_link("si" + num(row->id));
+        std::vector<int64_t> ids;
+        const godot::PackedInt64Array got = model->get_event_ids();
+        for (int64_t i = 0; i < got.size(); ++i) {
+            ids.push_back(got[i]);
+        }
+        const bool named = row->ending_event != 0 && std::find(ids.begin(), ids.end(), row->ending_event) != ids.end();
+        check.expect(followed && named,
+                     "M24 following si" + num(row->id) + " selects its " + (library ? "town s" + num(row->settlement)
+                                                                                    : "region rg" + num(row->region)) +
+                         ", whose events name the ending event e" + num(row->ending_event) +
+                         (followed ? godot::String() : godot::String(": the link not followed")) +
+                         (named ? godot::String() : ": not among its " + num(static_cast<int64_t>(ids.size())) + " events"));
+        model->clear_selection();
+        model->set_browser_level("summary");
+    } else {
+        check.expect(false, "M24 the browser is available");
+    }
+    model->set_year(start_year);
 }
 
 // M12 (P5-04a 21.7 item 4): a library, the site the script names
@@ -4265,6 +4382,17 @@ void check_markers(Checker& check, ViewerScreen& screen, const ViewerCheckOption
             }
             return out;
         };
+        // FA-04 14.4: the orders with a seat or a chapter in the settlement.
+        const auto order_suffix = [&lib, &model](int64_t id) {
+            std::string out;
+            if (lib.history) {
+                for (const int64_t o : lib.history->timeline.orders_in(id, model->get_year())) {
+                    const std::string* name = lib.history->view.name(worldgen::history::EntityType::faction, o);
+                    out += (out.empty() ? ", orders: " : ", ") + (name != nullptr ? *name : std::string("?"));
+                }
+            }
+            return out;
+        };
         const auto expected_text = [&](int64_t id) -> std::string {
             const auto it = by_id.find(id);
             const auto* m = model_settlement(*model.ptr(), id);
@@ -4280,7 +4408,7 @@ void check_markers(Checker& check, ViewerScreen& screen, const ViewerCheckOption
             return r.name + ", " + r.kind + (is_capital ? " (capital)" : "") + " of " + civ_name(r.owner) + ", " +
                    r.status + ", population " + std::to_string(r.population) + " recorded in " +
                    std::to_string(m->since) + ", founded in " + std::to_string(r.founded) + hidden_suffix(id) +
-                   guild_suffix(id) + faith_suffix(id);
+                   guild_suffix(id) + order_suffix(id) + faith_suffix(id);
         };
         const std::array<std::pair<const char*, int64_t>, 3> cases{
             {{"standing", standing}, {"standing", capital}, {"ruin", ruin}}};
@@ -4302,7 +4430,7 @@ void check_markers(Checker& check, ViewerScreen& screen, const ViewerCheckOption
             const int64_t got_kind =
                 got_type == "site" ? int64_t(godot::Dictionary(markers[got]).get("site_kind", int64_t{0})) : int64_t{0};
             const bool above = got != index && (got_type == "artifact" || got_kind == 4 || got_kind == 5 ||
-                                                got_kind == 6 || got_kind == 8);
+                                                got_kind == 6 || got_kind == 8 || got_kind == 9);
             check.expect(at.x >= 0 && (screen.cell_label()->get_text() == text ||
                                        (above && screen.cell_label()->get_text() == model->describe_marker(got))),
                          "M7 the mouse over s" + num(id) + " at " + godot::String(godot::Variant(at)) +
@@ -4567,21 +4695,38 @@ void check_markers(Checker& check, ViewerScreen& screen, const ViewerCheckOption
 
 // --- FA-03 13.4: guilds -----------------------------------------------------
 
-// The Factions tab's top row whose metadata is `target`, null none.
-godot::TreeItem* faction_tab_row(ViewerScreen& screen, const godot::String& target) {
+// FA-04 14.4: the Factions tab's section heading `title` ("Guilds",
+// "Orders"), null when the tab does not show it.
+godot::TreeItem* faction_section(ViewerScreen& screen, const char* title) {
     godot::TreeItem* root = screen.faction_list()->get_root();
     for (godot::TreeItem* row = root != nullptr ? root->get_first_child() : nullptr; row != nullptr;
          row = row->get_next()) {
-        if (godot::String(row->get_metadata(0)) == target) {
+        if (to_utf8(row->get_text(0)) == title && godot::String(row->get_metadata(0)).is_empty()) {
             return row;
         }
     }
     return nullptr;
 }
 
-int64_t faction_tab_rows(ViewerScreen& screen) {
-    godot::TreeItem* root = screen.faction_list()->get_root();
-    return root != nullptr ? root->get_child_count() : 0;
+// The Factions tab's guild or order row (a row directly under a section
+// heading) whose metadata is `target`, null none.
+godot::TreeItem* faction_tab_row(ViewerScreen& screen, const godot::String& target) {
+    for (const char* title : {"Guilds", "Orders"}) {
+        godot::TreeItem* section = faction_section(screen, title);
+        for (godot::TreeItem* row = section != nullptr ? section->get_first_child() : nullptr; row != nullptr;
+             row = row->get_next()) {
+            if (godot::String(row->get_metadata(0)) == target) {
+                return row;
+            }
+        }
+    }
+    return nullptr;
+}
+
+// The number of rows in the Factions tab's section `title`.
+int64_t faction_tab_rows(ViewerScreen& screen, const char* title = "Guilds") {
+    godot::TreeItem* section = faction_section(screen, title);
+    return section != nullptr ? section->get_child_count() : 0;
 }
 
 // The children of a Factions tab row with metadata `target` (any depth).
@@ -4695,7 +4840,7 @@ void check_guilds(Checker& check, ViewerScreen& screen, const ViewerCheckOptions
         const std::vector<int64_t> want = h.timeline.guilds_at(end);
         std::string wrong;
         int64_t i = 0;
-        godot::TreeItem* root = screen.faction_list()->get_root();
+        godot::TreeItem* root = faction_section(screen, "Guilds");  // FA-04 14.4: the Guilds section
         for (godot::TreeItem* row = root != nullptr ? root->get_first_child() : nullptr; row != nullptr;
              row = row->get_next(), ++i) {
             if (static_cast<std::size_t>(i) >= want.size()) {
@@ -5255,10 +5400,13 @@ void check_guilds(Checker& check, ViewerScreen& screen, const ViewerCheckOptions
                          (problem.empty() ? godot::String() : ": " + to_godot(problem)));
     }
 
-    // B20: the group factions.
+    // B20: the group factions; FA-04 14.4 (B21): with the order kinds 136
+    // to 141.
     {
         std::set<int64_t> kinds;
-        for (const char* key : {"guild_founded", "chapter_opened", "guild_driven_out", "guild_house_moved"}) {
+        for (const char* key : {"guild_founded", "chapter_opened", "guild_driven_out", "guild_house_moved",
+                                "order_founded", "order_fought", "order_seat_lost", "order_bereft", "order_master",
+                                "order_chapter"}) {
             if (const auto* k = v.catalogue().find(key)) {
                 kinds.insert(k->id);
             }
@@ -5275,13 +5423,813 @@ void check_guilds(Checker& check, ViewerScreen& screen, const ViewerCheckOptions
         menu->select(last);
         menu->emit_signal("item_selected", last);  // as a pick in the menu
         const std::vector<int64_t> got = ids_of();
-        check.expect(offered && kinds.size() == 4 && got == want && (!want.empty() || !options.expect_guilds) &&
+        check.expect(offered && kinds.size() == 10 && got == want && (!want.empty() || !options.expect_guilds) &&
                          godot::String(model->get_selection()["group"]) == "factions",
-                     "B20 the group 'factions' is the menu's last and lists the " +
-                         num(static_cast<int64_t>(want.size())) + " events of kinds 132 to 135 at full (got " +
+                     "B20 and B21 the group 'factions' is the menu's last and lists the " +
+                         num(static_cast<int64_t>(want.size())) + " events of kinds 132 to 141 at full (got " +
                          num(static_cast<int64_t>(got.size())) + ")");
         menu->select(0);
         menu->emit_signal("item_selected", 0);
+    }
+    model->clear_selection();
+    model->set_browser_level("summary");
+    model->set_year(start_year);
+}
+
+// --- FA-04 14.4: knightly orders -----------------------------------------------
+
+// O0 (--expect-orders): at E the Factions tab's Orders section lists every
+// order founded by E in id order, each with its charge, state, founding year
+// and its founder, oath, seat, served realm, master and chapter towns as
+// links; before the first founding it has no Orders section; selecting an
+// order selects it (its events, its [orders] line, frames on its seat's town
+// and chapter towns); searching its name lists it as an order; a town with
+// an order names it in its hover; a seat's entry, hover and glyph pixels
+// (against markers-<E>.png); the Order seats box. O1
+// (--expect-order-exile): an order_bereft (139) with outcome 1: the order's
+// row the year before and in its year (state, served realm, seat), the new
+// seat's hover, and the sentence links the host. O2
+// (--expect-order-watch): an order keeping watch at E: its row's state and
+// its seat drawn with ", keeping watch". O3 (--expect-seat-lost): an
+// order_seat_lost (138): the former seat drawn the year before, the new
+// seat (outcome 0) drawn in its year with its hover and on the order's row
+// in place of the former, or (outcome 1) the order disbanded. O4
+// (--expect-order-chapter): an order_chapter (141): the town on the order's
+// row in its year and not the year before, and in the town's hover. M23:
+// order seats are drawn and hit above guild houses and below artifacts, and
+// draw_markers agrees.
+void check_orders(Checker& check, ViewerScreen& screen, const ViewerCheckOptions& options) {
+    using worldgen::history::EntityType;
+    godot::Ref<ViewerModel> model = screen.get_model();
+    const LibraryWorld lib = open_library_world(model->get_world_path());
+    if (!lib.problem.empty()) {
+        check.expect(false, "O0 the check reads the world: " + to_godot(lib.problem));
+        return;
+    }
+    if (!model->get_browser_available()) {
+        check.expect(false, "O0 the browser is available");
+        return;
+    }
+    const auto& h = *lib.history;
+    const auto& v = h.view;
+    const int64_t start_year = model->get_year();
+    const int64_t end = model->get_end_year();
+    const auto kind_of = [&v](const char* key) { return v.catalogue().find(key); };
+    const auto value_of = [&v, &kind_of](int64_t event, const char* kind_key, const char* key) -> int64_t {
+        const auto* kind = kind_of(kind_key);
+        const auto* e = v.event(event);
+        if (kind == nullptr || e == nullptr) {
+            return -1;
+        }
+        const int64_t seq = kind->value_seq(key);
+        return seq >= 1 && static_cast<std::size_t>(seq) <= e->values.size() ? e->values[static_cast<std::size_t>(seq - 1)]
+                                                                              : -1;
+    };
+    const auto ids_of = [&model]() {
+        std::vector<int64_t> out;
+        const godot::PackedInt64Array ids = model->get_event_ids();
+        for (int64_t i = 0; i < ids.size(); ++i) {
+            out.push_back(ids[i]);
+        }
+        return out;
+    };
+    const auto faction_name = [&v](int64_t k) {
+        const std::string* name = v.name(EntityType::faction, k);
+        return name != nullptr && !name->empty() ? *name : "order " + std::to_string(k);
+    };
+    std::vector<const worldgen::db::FactionRow*> orders;
+    for (const auto& f : h.tables.factions) {
+        if (f.kind == 3) {
+            orders.push_back(&f);
+        }
+    }
+    const auto order_row = [&orders](int64_t o) -> const worldgen::db::FactionRow* {
+        for (const auto* f : orders) {
+            if (f->id == o) {
+                return f;
+            }
+        }
+        return nullptr;
+    };
+    const auto site_row = [&h](int64_t site) -> const worldgen::db::SiteRow* {
+        for (const auto& s : h.tables.sites) {
+            if (s.id == site) {
+                return &s;
+            }
+        }
+        return nullptr;
+    };
+    const auto state_at = [&](int64_t o, int64_t y) -> std::string {
+        const auto* f = order_row(o);
+        if (f == nullptr) {
+            return "?";
+        }
+        if (f->ended_year && *f->ended_year <= y) {
+            return "disbanded";
+        }
+        const int64_t serves = h.timeline.order_serves_at(o, y);
+        return serves == 0 ? "keeping watch" : serves == f->civ ? "serving" : "in exile";
+    };
+    const auto seat_text = [&](int64_t site, int64_t y) -> std::string {
+        const auto* row = site_row(site);
+        if (row == nullptr) {
+            return "?";
+        }
+        int64_t o = 0;
+        for (const int64_t k : h.timeline.orders_at(y)) {
+            o = o == 0 && h.timeline.order_seat_at(k, y) == site ? k : o;
+        }
+        if (o == 0) {
+            o = role_entity(v, v.event(row->origin_event), "order");
+        }
+        std::string text = row->name + " (seat of " + faction_name(o) + "), since " + std::to_string(row->origin_year);
+        if (row->ended_year && *row->ended_year <= y) {
+            text += (row->ending == 9 ? ", taken in " : row->ending == 7 ? ", abandoned in " : ", ended in ") +
+                    std::to_string(*row->ended_year);
+        } else if (o != 0 && state_at(o, y) == "keeping watch") {
+            text += ", keeping watch";
+        }
+        return text;
+    };
+    const auto orders_text = [&](int64_t u, int64_t y) {
+        std::string text;
+        for (const int64_t o : h.timeline.orders_in(u, y)) {
+            text += (text.empty() ? ", orders: " : ", ") + faction_name(o);
+        }
+        return text;
+    };
+    // What the order's row must show at y ("" when it does).
+    const auto row_problem = [&](godot::TreeItem* row, int64_t o, int64_t y) -> std::string {
+        const auto* f = order_row(o);
+        const std::string tag = "fa" + std::to_string(o);
+        if (row == nullptr || f == nullptr) {
+            return tag + " has no row in " + std::to_string(y);
+        }
+        const std::string charge = std::string(worldgen::history::order_charge_word(f->subkind)) + " order";
+        if (to_utf8(row->get_text(0)) != f->name || to_utf8(row->get_text(1)) != charge ||
+            to_utf8(row->get_text(2)) != state_at(o, y) || to_utf8(row->get_text(3)) != std::to_string(f->founded_year)) {
+            return tag + "'s row reads '" + to_utf8(row->get_text(0)) + "', '" + to_utf8(row->get_text(1)) + "', '" +
+                   to_utf8(row->get_text(2)) + "', '" + to_utf8(row->get_text(3)) + "' in " + std::to_string(y) +
+                   ", expected state '" + state_at(o, y) + "'";
+        }
+        const auto need = [&](const godot::String& target, const char* what) -> std::string {
+            return faction_row_has(row, target) ? std::string()
+                                                : tag + " lacks its " + what + " " + to_utf8(target) + " in " + std::to_string(y);
+        };
+        std::string p;
+        if (f->founder != 0 && (p = need("f" + num(f->founder), "founder")).size() > 0) {
+            return p;
+        }
+        for (const auto& r : h.tables.relations) {
+            if (r.a_type == static_cast<int64_t>(EntityType::faction) && r.a_id == o && r.kind == "sworn") {
+                const godot::String target = to_godot(browser_target(r.b_type, r.b_id));
+                if ((p = need(target, "oath")).size() > 0) {
+                    return p;
+                }
+                break;
+            }
+        }
+        const int64_t seat = h.timeline.order_seat_at(o, y);
+        if (seat != 0 && (p = need("si" + num(seat), "seat")).size() > 0) {
+            return p;
+        }
+        const int64_t serves = h.timeline.order_serves_at(o, y);
+        if (serves != 0 && (p = need("c" + num(serves), "served realm")).size() > 0) {
+            return p;
+        }
+        const int64_t master = h.timeline.order_master_at(o, y);
+        if (master != 0 && (p = need("f" + num(master), "master")).size() > 0) {
+            return p;
+        }
+        for (const int64_t u : h.timeline.order_chapters_at(o, y)) {
+            if ((p = need("s" + num(u), "chapter town")).size() > 0) {
+                return p;
+            }
+        }
+        return {};
+    };
+    const int64_t seat_fill = (int64_t{worldgen::inspect::MARKER_ORDER_SEAT.r} << 16) |
+                              (int64_t{worldgen::inspect::MARKER_ORDER_SEAT.g} << 8) |
+                              int64_t{worldgen::inspect::MARKER_ORDER_SEAT.b};
+    model->clear_selection();
+    model->set_browser_level("full");
+    model->set_browser_years(-1, -1);
+    model->set_browser_this_year(false);
+
+    // O0: the Orders section at E.
+    model->set_year(end);
+    {
+        std::vector<int64_t> want;
+        for (const auto* f : orders) {
+            if (f->founded_year <= end) {
+                want.push_back(f->id);
+            }
+        }
+        std::string wrong;
+        int64_t i = 0;
+        godot::TreeItem* section = faction_section(screen, "Orders");
+        for (godot::TreeItem* row = section != nullptr ? section->get_first_child() : nullptr; row != nullptr;
+             row = row->get_next(), ++i) {
+            if (static_cast<std::size_t>(i) >= want.size()) {
+                wrong = "more rows than orders";
+                break;
+            }
+            const int64_t o = want[static_cast<std::size_t>(i)];
+            if (godot::String(row->get_metadata(0)) != "fa" + num(o)) {
+                wrong = "row " + std::to_string(i) + " is " + to_utf8(row->get_metadata(0)) + ", expected fa" + std::to_string(o);
+            } else {
+                wrong = row_problem(row, o, end);
+            }
+            if (!wrong.empty()) {
+                break;
+            }
+        }
+        check.expect(wrong.empty() && i == static_cast<int64_t>(want.size()) && (!want.empty() || !options.expect_orders) &&
+                         (want.empty() || faction_section(screen, "Guilds") == nullptr ||
+                          faction_section(screen, "Guilds")->get_index() < section->get_index()),
+                     "O0 in " + num(end) + " the Factions tab's Orders section (below the guilds) lists the " +
+                         num(static_cast<int64_t>(want.size())) +
+                         " orders in id order with charge, state, founder, oath, seat, served realm, master and "
+                         "chapter towns (got " + num(i) + " rows)" + (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
+        int64_t first = -1;
+        for (const auto* f : orders) {
+            first = first < 0 || f->founded_year < first ? f->founded_year : first;
+        }
+        if (first > 0) {
+            model->set_year(first - 1);
+            const bool none = faction_section(screen, "Orders") == nullptr;
+            model->set_year(first);
+            const int64_t at = faction_tab_rows(screen, "Orders");
+            check.expect(none && at >= 1, "O0 in " + num(first - 1) + " (before the first founding) the Factions tab has "
+                                          "no Orders section, in " + num(first) + " " + num(at) + " rows");
+        } else {
+            check.expect(!options.expect_orders, "O0 a founding after year 0: none");
+        }
+        model->set_year(end);
+    }
+    // Selecting an order (the first with a seat at E, preferring one with chapters).
+    {
+        const worldgen::db::FactionRow* pick = nullptr;
+        for (const auto* f : orders) {
+            if (h.timeline.order_seat_at(f->id, end) != 0 &&
+                (pick == nullptr || (h.timeline.order_chapters_at(pick->id, end).empty() &&
+                                     !h.timeline.order_chapters_at(f->id, end).empty()))) {
+                pick = f;
+            }
+        }
+        if (pick == nullptr) {
+            check.expect(!options.expect_orders, "O0 an order with a seat at the present: none");
+        } else {
+            const int64_t o = pick->id;
+            const godot::String target = "fa" + num(o);
+            screen.entity_tabs()->set_current_tab(0);
+            screen.entity_tabs()->emit_signal("tab_changed", 0);
+            const bool followed = model->follow_link(target);
+            model->set_year(end);
+            const godot::Dictionary sel = model->get_selection();
+            godot::TreeItem* row = faction_tab_row(screen, target);
+            const bool selected = followed && int64_t(sel.get("entity_type", 0)) == 7 &&
+                                  int64_t(sel.get("entity_id", 0)) == o && screen.entity_tabs()->get_current_tab() == 4 &&
+                                  row != nullptr && screen.faction_list()->get_selected() == row;
+            std::vector<int64_t> want;
+            for (const auto& e : v.events()) {
+                for (const auto& p : e.participants) {
+                    if (p.entity_type == static_cast<int64_t>(EntityType::faction) && p.entity_id == o) {
+                        want.push_back(e.row.id);
+                        break;
+                    }
+                }
+            }
+            const std::vector<int64_t> got = ids_of();
+            bool founded = false;
+            for (const int64_t e : got) {
+                founded = founded || v.event(e)->row.kind == kind_of("order_founded")->id;
+            }
+            const godot::Array block = model->get_cult_block(o);
+            const std::string first_line = block.is_empty() ? std::string() : to_utf8(godot::Dictionary(block[0])["text"]);
+            const godot::Dictionary hl = model->get_highlight();
+            const godot::PackedInt64Array framed = hl.get("settlements", godot::PackedInt64Array());
+            std::vector<int64_t> frames;
+            for (int64_t i = 0; i < framed.size(); ++i) {
+                frames.push_back(framed[i]);
+            }
+            std::vector<int64_t> places = h.timeline.order_chapters_at(o, end);
+            const auto* seat = site_row(h.timeline.order_seat_at(o, end));
+            if (seat != nullptr && seat->settlement != 0) {
+                places.push_back(seat->settlement);
+            }
+            std::sort(places.begin(), places.end());
+            places.erase(std::unique(places.begin(), places.end()), places.end());
+            check.expect(selected && got == want && founded && first_line.find(pick->name) != std::string::npos &&
+                             frames == places,
+                         "O0 following " + target + " (" + to_godot(pick->name) +
+                             ") selects it on the Factions tab: its " + num(static_cast<int64_t>(want.size())) +
+                             " events (with its order_founded), its [orders] line, frames on its seat's town and "
+                             "chapter towns, " + num(static_cast<int64_t>(places.size())) + " (got " +
+                             num(static_cast<int64_t>(got.size())) + " events, " +
+                             num(static_cast<int64_t>(frames.size())) + " frames" +
+                             (selected ? godot::String() : godot::String(", not selected")) + ")");
+            const godot::Array found = model->search_names(to_godot(pick->name));
+            bool listed = false;
+            for (int64_t i = 0; i < found.size(); ++i) {
+                const godot::Dictionary r = found[i];
+                listed = listed || (godot::String(r["target"]) == target && godot::String(r["kind"]) == "order");
+            }
+            check.expect(listed, "O0 searching '" + to_godot(pick->name) + "' lists " + target + " (kind order)");
+            model->clear_selection();
+            screen.entity_tabs()->set_current_tab(0);
+            screen.entity_tabs()->emit_signal("tab_changed", 0);
+        }
+    }
+    // A standing town with an order: its hover names it.
+    {
+        int64_t town = 0;
+        for (const auto& s : h.tables.settlements) {
+            if (town == 0 && standing_at(h, s.id, end) && !h.timeline.orders_in(s.id, end).empty()) {
+                town = s.id;
+            }
+        }
+        if (town == 0) {
+            check.expect(!options.expect_orders, "O0 a standing town with an order's seat or chapter at the present: none");
+        } else {
+            std::string mouse;
+            const std::string text = standing_hover(screen, town, mouse);
+            const std::string want = orders_text(town, end);
+            check.expect(text.find(want) != std::string::npos && mouse.empty(),
+                         "O0 in " + num(end) + " the hover of s" + num(town) + " names its orders '" + to_godot(want) + "'" +
+                             (text.find(want) != std::string::npos ? godot::String() : ": got '" + to_godot(text) + "'") +
+                             (mouse.empty() ? godot::String() : ": " + to_godot(mouse)));
+        }
+    }
+    // A seat's entry, hover and pixels at E.
+    {
+        int64_t seat = 0;
+        for (const int64_t o : h.timeline.orders_at(end)) {
+            seat = seat == 0 ? h.timeline.order_seat_at(o, end) : seat;
+        }
+        const int64_t i = seat != 0 ? marker_entry(model, "site", seat) : -1;
+        if (seat == 0) {
+            check.expect(!options.expect_orders, "O0 an order seat at the present: none");
+        } else if (i < 0) {
+            check.expect(false, "O0 order seat si" + num(seat) + " has no entry in " + num(end));
+        } else {
+            const godot::Dictionary m = model->get_markers()[i];
+            const auto* row = site_row(seat);
+            const int64_t ox = row != nullptr && row->settlement != 0 ? 7 : 0;
+            const std::string want = seat_text(seat, end);
+            const bool entry = godot::String(m["glyph"]) == "order seat" && int64_t(m["fill"]) == seat_fill &&
+                               int64_t(m["offset_x"]) == ox && int64_t(m["offset_y"]) == ox &&
+                               int64_t(m["site_kind"]) == 9;
+            const std::string text = to_utf8(model->describe_marker(i));
+            godot::String pixels = "not compared (no reference image)";
+            const godot::String png = options.reference_dir.path_join("markers-" + num(end) + ".png");
+            if (options.expect_history == "loaded" && godot::FileAccess::file_exists(png)) {
+                screen.choose_view(model->get_territory_view());
+                model->set_year(end);
+                godot::String problem;
+                const godot::Ref<godot::Image> drawn = image_with_markers(screen.map_view()->get_image(), *model.ptr(), problem);
+                const godot::Ref<godot::Image> reference = godot::Image::load_from_file(png);
+                const godot::Dictionary glyph = model->get_marker_glyph("order seat");
+                const int64_t r = glyph.get("radius", int64_t{0});
+                const int64_t cx = int64_t(m["x"]) + ox;
+                const int64_t cy = int64_t(m["y"]) + ox;
+                int64_t differ = 0, filled = 0;
+                if (problem.is_empty() && drawn.is_valid() && reference.is_valid() &&
+                    drawn->get_size() == reference->get_size()) {
+                    for (int64_t y = cy - r; y <= cy + r; ++y) {
+                        for (int64_t x = cx - r; x <= cx + r; ++x) {
+                            if (x < 0 || y < 0 || x >= drawn->get_width() || y >= drawn->get_height()) {
+                                continue;
+                            }
+                            const godot::Color a = drawn->get_pixel(static_cast<int32_t>(x), static_cast<int32_t>(y));
+                            const godot::Color b = reference->get_pixel(static_cast<int32_t>(x), static_cast<int32_t>(y));
+                            differ += a.to_rgba32() != b.to_rgba32() ? 1 : 0;
+                            filled += (a.to_rgba32() >> 8U) == static_cast<uint32_t>(seat_fill) ? 1 : 0;
+                        }
+                    }
+                    pixels = differ == 0 && filled > 0 ? godot::String("equal")
+                                                       : num(differ) + " differ, " + num(filled) + " of its fill";
+                } else {
+                    pixels = problem.is_empty() ? godot::String("cannot compare") : problem;
+                }
+            }
+            check.expect(entry && text == want && (pixels == "equal" || pixels.begins_with("not compared")),
+                         "O0 order seat si" + num(seat) + " in " + num(end) + ": glyph 'order seat', its fill, offset (" +
+                             num(ox) + ", " + num(ox) + "), hover '" + to_godot(want) + "', pixels against markers-" +
+                             num(end) + ".png: " + pixels + (entry ? godot::String() : ": entry " + godot::Variant(m).stringify()) +
+                             (text == want ? godot::String() : ": hover '" + to_godot(text) + "'"));
+        }
+    }
+    // The Order seats box.
+    {
+        model->set_year(end);
+        const auto seats = [&model]() {
+            int64_t n = 0;
+            const godot::Array markers = model->get_markers();
+            for (int64_t i = 0; i < markers.size(); ++i) {
+                const godot::Dictionary m = markers[i];
+                n += godot::String(m["type"]) == "site" && int64_t(m.get("site_kind", int64_t{0})) == 9 ? 1 : 0;
+            }
+            return n;
+        };
+        const auto has_row = [&model]() {
+            const auto labels = legend_labels(model->get_marker_legend());
+            return std::find(labels.begin(), labels.end(), std::string("order seat")) != labels.end();
+        };
+        const int64_t total = model->get_markers().size();
+        const int64_t n = seats();
+        screen.mark_order_seats()->set_pressed(false);
+        const bool off = !model->get_marker_option("order_seats") && seats() == 0 &&
+                         model->get_markers().size() == total - n && !has_row();
+        screen.mark_order_seats()->set_pressed(true);
+        screen.mark_sites()->set_pressed(false);
+        const bool follows = screen.mark_order_seats()->is_disabled() && seats() == 0;
+        screen.mark_sites()->set_pressed(true);
+        const bool back = model->get_marker_option("order_seats") && model->get_markers().size() == total && has_row() &&
+                          !screen.mark_order_seats()->is_disabled();
+        check.expect(off && follows && back && (n > 0 || !options.expect_orders),
+                     "O0 in " + num(end) + " the Order seats box removes the " + num(n) +
+                         " seat entries and the key row 'order seat', follows Sites, and all come back");
+    }
+
+    // O1: an order gone into exile (139, outcome 1).
+    {
+        const auto* bereft = kind_of("order_bereft");
+        int64_t event = 0;
+        for (const auto& e : v.events()) {
+            if (event == 0 && bereft != nullptr && e.row.kind == bereft->id && e.row.year >= 1 &&
+                value_of(e.row.id, "order_bereft", "outcome") == 1) {
+                event = e.row.id;
+            }
+        }
+        if (event == 0) {
+            check.expect(!options.expect_order_exile, godot::String("O1 an order_bereft with outcome 1 (exile): none") +
+                                                          (options.expect_order_exile ? " (--expect-order-exile)" : ""));
+        } else {
+            const int64_t year = v.event(event)->row.year;
+            const int64_t o = event_role(v, event, "order");
+            const int64_t host = event_role(v, event, "host");
+            const int64_t former = event_role(v, event, "former");
+            const int64_t site = event_role(v, event, "site");
+            std::string wrong;
+            model->set_year(year - 1);
+            wrong = row_problem(faction_tab_row(screen, "fa" + num(o)), o, year - 1);
+            const bool before = state_at(o, year - 1) != "in exile" || h.timeline.order_serves_at(o, year - 1) != host;
+            model->set_year(year);
+            if (wrong.empty()) {
+                wrong = row_problem(faction_tab_row(screen, "fa" + num(o)), o, year);
+            }
+            const bool after = state_at(o, year) == "in exile" && h.timeline.order_serves_at(o, year) == host &&
+                               h.timeline.order_seat_at(o, year) == site;
+            const int64_t i = marker_entry(model, "site", site);
+            const std::string want = seat_text(site, year);
+            const std::string text = i >= 0 ? to_utf8(model->describe_marker(i)) : std::string("(no entry)");
+            const godot::Dictionary d = model->get_event_detail(event);
+            const godot::Array links = godot::Dictionary(d.get("sentence", godot::Dictionary())).get("links", godot::Array());
+            bool links_host = false;
+            for (int64_t j = 0; j < links.size(); ++j) {
+                links_host = links_host || godot::String(godot::Dictionary(links[j])["target"]) == "c" + num(host);
+            }
+            check.expect(wrong.empty() && before && after && text == want && links_host,
+                         "O1 order_bereft e" + num(event) + " (" + num(year) + "): fa" + num(o) + " leaves si" + num(former) +
+                             " for exile with c" + num(host) + " at si" + num(site) + "; its row in " + num(year - 1) +
+                             " and " + num(year) + ", the new seat's hover '" + to_godot(want) +
+                             "', the sentence links the host" +
+                             (text == want ? godot::String() : ": hover '" + to_godot(text) + "'") +
+                             (wrong.empty() ? godot::String() : ": " + to_godot(wrong)) +
+                             (links_host ? godot::String() : godot::String(": no link to the host")));
+        }
+    }
+
+    // O2: an order keeping watch at E.
+    {
+        model->set_year(end);
+        int64_t o = 0;
+        for (const int64_t k : h.timeline.orders_at(end)) {
+            o = o == 0 && state_at(k, end) == "keeping watch" && h.timeline.order_seat_at(k, end) != 0 ? k : o;
+        }
+        if (o == 0) {
+            check.expect(!options.expect_order_watch, godot::String("O2 an order keeping watch at the present: none") +
+                                                          (options.expect_order_watch ? " (--expect-order-watch)" : ""));
+        } else {
+            godot::TreeItem* row = faction_tab_row(screen, "fa" + num(o));
+            const std::string wrong = row_problem(row, o, end);
+            const int64_t seat = h.timeline.order_seat_at(o, end);
+            const int64_t i = marker_entry(model, "site", seat);
+            const std::string text = i >= 0 ? to_utf8(model->describe_marker(i)) : std::string("(no entry)");
+            const std::string want = seat_text(seat, end);
+            const std::string tail = ", keeping watch";
+            check.expect(wrong.empty() && row != nullptr && to_utf8(row->get_text(2)) == "keeping watch" && i >= 0 &&
+                             text == want && text.size() > tail.size() &&
+                             text.compare(text.size() - tail.size(), tail.size(), tail) == 0,
+                         "O2 fa" + num(o) + " keeps watch in " + num(end) + ": its row says so and its seat si" + num(seat) +
+                             " is drawn with hover '" + to_godot(want) + "'" +
+                             (text == want ? godot::String() : ": hover '" + to_godot(text) + "'") +
+                             (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
+        }
+    }
+
+    // O3: a seat lost (138).
+    {
+        const auto* lost = kind_of("order_seat_lost");
+        int64_t event = 0;
+        for (const auto& e : v.events()) {
+            // A rebuilt seat first (outcome 0), else any.
+            if (lost != nullptr && e.row.kind == lost->id && e.row.year >= 1 &&
+                (event == 0 || (value_of(event, "order_seat_lost", "outcome") != 0 &&
+                                value_of(e.row.id, "order_seat_lost", "outcome") == 0))) {
+                event = e.row.id;
+            }
+        }
+        if (event == 0) {
+            check.expect(!options.expect_seat_lost, godot::String("O3 an order_seat_lost: none") +
+                                                        (options.expect_seat_lost ? " (--expect-seat-lost)" : ""));
+        } else {
+            const int64_t year = v.event(event)->row.year;
+            const int64_t o = event_role(v, event, "order");
+            const int64_t former = event_role(v, event, "former");
+            const int64_t site = event_role(v, event, "site");
+            const int64_t outcome = value_of(event, "order_seat_lost", "outcome");
+            model->set_year(year - 1);
+            const bool before_former = marker_entry(model, "site", former) >= 0 || !h.timeline.site_at(former, year - 1).open;
+            std::string wrong = row_problem(faction_tab_row(screen, "fa" + num(o)), o, year - 1);
+            model->set_year(year);
+            if (wrong.empty()) {
+                wrong = row_problem(faction_tab_row(screen, "fa" + num(o)), o, year);
+            }
+            godot::TreeItem* row = faction_tab_row(screen, "fa" + num(o));
+            bool after = false;
+            std::string text = "(none)", want = "(none)";
+            if (outcome == 0) {
+                const int64_t i = marker_entry(model, "site", site);
+                text = i >= 0 ? to_utf8(model->describe_marker(i)) : std::string("(no entry)");
+                want = seat_text(site, year);
+                after = i >= 0 && text == want && row != nullptr && faction_row_has(row, "si" + num(site)) &&
+                        !faction_row_has(row, "si" + num(former));
+            } else {
+                after = row != nullptr && to_utf8(row->get_text(2)) == "disbanded";
+            }
+            check.expect(before_former && after && wrong.empty(),
+                         "O3 order_seat_lost e" + num(event) + " (" + num(year) + ", outcome " + num(outcome) + "): fa" +
+                             num(o) + "'s seat si" + num(former) + " drawn in " + num(year - 1) +
+                             (outcome == 0 ? ", si" + num(site) + " in " + num(year) + " with hover '" + to_godot(want) +
+                                                 "' on the order's row in its place"
+                                           : godot::String(", the order disbanded in its year")) +
+                             (text == want ? godot::String() : ": hover '" + to_godot(text) + "'") +
+                             (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
+        }
+    }
+
+    // O4: an order's chapter (141).
+    {
+        const auto* chapter = kind_of("order_chapter");
+        int64_t event = 0;
+        for (const auto& e : v.events()) {
+            if (event == 0 && chapter != nullptr && e.row.kind == chapter->id && e.row.year >= 1) {
+                const int64_t o = event_role(v, e.row.id, "order");
+                const int64_t u = event_role(v, e.row.id, "settlement");
+                const auto now = h.timeline.order_chapters_at(o, e.row.year);
+                const auto before = h.timeline.order_chapters_at(o, e.row.year - 1);
+                if (std::find(now.begin(), now.end(), u) != now.end() &&
+                    std::find(before.begin(), before.end(), u) == before.end() && standing_at(h, u, e.row.year)) {
+                    event = e.row.id;
+                }
+            }
+        }
+        if (event == 0) {
+            check.expect(!options.expect_order_chapter, godot::String("O4 an order_chapter in a standing town: none") +
+                                                            (options.expect_order_chapter ? " (--expect-order-chapter)" : ""));
+        } else {
+            const int64_t year = v.event(event)->row.year;
+            const int64_t o = event_role(v, event, "order");
+            const int64_t u = event_role(v, event, "settlement");
+            model->set_year(year - 1);
+            godot::TreeItem* row = faction_tab_row(screen, "fa" + num(o));
+            const bool before = row == nullptr || !faction_row_has(row, "s" + num(u)) ||
+                                h.timeline.order_seat_at(o, year - 1) != 0;  // a seat's town may be on the row
+            model->set_year(year);
+            row = faction_tab_row(screen, "fa" + num(o));
+            const std::string wrong = row_problem(row, o, year);
+            std::string mouse;
+            const std::string text = standing_hover(screen, u, mouse);
+            const std::string want = orders_text(u, year);
+            check.expect(before && wrong.empty() && row != nullptr && faction_row_has(row, "s" + num(u)) &&
+                             !want.empty() && text.find(want) != std::string::npos && mouse.empty(),
+                         "O4 order_chapter e" + num(event) + " (" + num(year) + "): s" + num(u) + " on fa" + num(o) +
+                             "'s row in its year, not the year before, and its hover names '" + to_godot(want) + "'" +
+                             (text.find(want) != std::string::npos ? godot::String() : ": got '" + to_godot(text) + "'") +
+                             (wrong.empty() ? godot::String() : ": " + to_godot(wrong)) +
+                             (mouse.empty() ? godot::String() : ": " + to_godot(mouse)));
+        }
+    }
+
+    // O5 (FA-04a 14.4): the first battle citing an order's service event (a
+    // 136, or a 139 that took the order into exile): the battle's detail
+    // lists it as a cause link; following that link selects the service
+    // event, whose sentence links the order; following that selects the
+    // order on the Factions tab with its events. And the first order_fought
+    // with decisive 1, when the world has one: listed among its order's
+    // events, its detail carrying decisive = 1.
+    {
+        model->set_year(end);
+        model->clear_selection();
+        const auto* founded = kind_of("order_founded");
+        const auto* bereft = kind_of("order_bereft");
+        const auto* fought = kind_of("order_fought");
+        std::vector<int64_t> battle_kinds;
+        for (const char* key : {"battle", "battle_at_pass", "allied_battle", "battle_led"}) {
+            if (const auto* k = kind_of(key)) {
+                battle_kinds.push_back(k->id);
+            }
+        }
+        int64_t battle = 0, service = 0;
+        for (const auto& e : v.events()) {
+            if (battle != 0 || std::find(battle_kinds.begin(), battle_kinds.end(), e.row.kind) == battle_kinds.end()) {
+                continue;
+            }
+            for (const int64_t c : e.causes) {
+                const auto* ce = v.event(c);
+                if (service == 0 && ce != nullptr &&
+                    ((founded != nullptr && ce->row.kind == founded->id) ||
+                     (bereft != nullptr && ce->row.kind == bereft->id))) {
+                    battle = e.row.id;
+                    service = c;
+                }
+            }
+        }
+        // Follows `link`, then returns the order selected on the Factions
+        // tab (0 none) and its listed events.
+        const auto follow_order = [&](int64_t o, std::vector<int64_t>& events) -> bool {
+            screen.entity_tabs()->set_current_tab(0);
+            screen.entity_tabs()->emit_signal("tab_changed", 0);
+            const bool followed = model->follow_link("fa" + num(o));
+            const godot::Dictionary sel = model->get_selection();
+            events = ids_of();
+            return followed && int64_t(sel.get("entity_type", 0)) == 7 && int64_t(sel.get("entity_id", 0)) == o &&
+                   screen.entity_tabs()->get_current_tab() == 4;
+        };
+        if (battle == 0) {
+            check.expect(!options.expect_order_battle, godot::String("O5 a battle citing an order: none") +
+                                                           (options.expect_order_battle ? " (--expect-order-battle)" : ""));
+        } else {
+            const int64_t o = event_role(v, service, "order");
+            const godot::Dictionary d = model->get_event_detail(battle);
+            const godot::Array causes = d.get("causes", godot::Array());
+            bool listed = false;
+            for (int64_t i = 0; i < causes.size(); ++i) {
+                listed = listed || godot::String(godot::Dictionary(causes[i])["target"]) == "e" + num(service);
+            }
+            model->select_event(battle);
+            const bool to_service = model->follow_link("e" + num(service)) &&
+                                    int64_t(model->get_selection().get("event", 0)) == service;
+            const godot::Dictionary sd = model->get_event_detail(service);
+            const godot::Array links = godot::Dictionary(sd.get("sentence", godot::Dictionary())).get("links", godot::Array());
+            bool links_order = false;
+            for (int64_t j = 0; j < links.size(); ++j) {
+                links_order = links_order || godot::String(godot::Dictionary(links[j])["target"]) == "fa" + num(o);
+            }
+            std::vector<int64_t> events;
+            const bool selected = links_order && follow_order(o, events);
+            const bool has_service = std::find(events.begin(), events.end(), service) != events.end();
+            check.expect(listed && to_service && selected && has_service,
+                         "O5 battle e" + num(battle) + " (" + num(v.event(battle)->row.year) + ") lists fa" + num(o) +
+                             "'s service event e" + num(service) +
+                             " as a cause link; following it selects that event, whose sentence links fa" + num(o) +
+                             ", which selects the order on the Factions tab with its events" +
+                             (listed ? godot::String() : godot::String(": not a cause in the detail")) +
+                             (to_service ? godot::String() : godot::String(": the cause link not followed")) +
+                             (links_order ? godot::String() : godot::String(": no order link in the sentence")) +
+                             (selected ? godot::String() : godot::String(": the order not selected")) +
+                             (has_service ? godot::String() : godot::String(": the service event not listed")));
+            model->clear_selection();
+        }
+        int64_t decisive = 0;
+        for (const auto& e : v.events()) {
+            if (decisive == 0 && fought != nullptr && e.row.kind == fought->id &&
+                value_of(e.row.id, "order_fought", "decisive") == 1) {
+                decisive = e.row.id;
+            }
+        }
+        if (decisive == 0) {
+            check.expect(true, godot::String("O5 an order_fought with decisive 1: none (information)"));
+        } else {
+            const int64_t o = event_role(v, decisive, "order");
+            std::vector<int64_t> events;
+            const bool selected = follow_order(o, events);
+            const bool has = std::find(events.begin(), events.end(), decisive) != events.end();
+            const godot::Array values = godot::Dictionary(model->get_event_detail(decisive)).get("values", godot::Array());
+            bool flagged = false;
+            for (int64_t i = 0; i < values.size(); ++i) {
+                const godot::Dictionary r = values[i];
+                flagged = flagged || (godot::String(r["key"]) == "decisive" && int64_t(r["value"]) == 1);
+            }
+            check.expect(selected && has && flagged,
+                         "O5 order_fought e" + num(decisive) + " (decisive) is among fa" + num(o) +
+                             "'s events and its detail has decisive = 1" +
+                             (selected ? godot::String() : godot::String(": the order not selected")) +
+                             (has ? godot::String() : godot::String(": not listed")) +
+                             (flagged ? godot::String() : godot::String(": no decisive value")));
+            model->clear_selection();
+        }
+        screen.entity_tabs()->set_current_tab(0);
+        screen.entity_tabs()->emit_signal("tab_changed", 0);
+
+        // O6 (FA-05 16.5): the first battle naming an order (participant
+        // role `order`, FA-05 2.1): the library's rendered sentence holds
+        // the order's name, the event detail lists the order as a
+        // participant link, and following that link selects the order on
+        // the Factions tab.
+        int64_t named = 0;
+        for (const auto& e : v.events()) {
+            if (named == 0 && std::find(battle_kinds.begin(), battle_kinds.end(), e.row.kind) != battle_kinds.end() &&
+                event_role(v, e.row.id, "order") != 0) {
+                named = e.row.id;
+            }
+        }
+        if (named == 0) {
+            check.expect(!options.expect_battle_order, godot::String("O6 a battle naming an order: none") +
+                                                           (options.expect_battle_order ? " (--expect-battle-order)" : ""));
+        } else {
+            const int64_t o = event_role(v, named, "order");
+            const std::string name = faction_name(o);
+            // A name opening with "The" reads "the" mid-sentence (P3-08).
+            const std::string mid = name.rfind("The ", 0) == 0 ? "t" + name.substr(1) : name;
+            const godot::Dictionary d = model->get_event_detail(named);
+            const std::string text =
+                to_utf8(godot::Dictionary(d.get("sentence", godot::Dictionary())).get("text", godot::String()));
+            const godot::Array participants = d.get("participants", godot::Array());
+            bool listed = false;
+            for (int64_t i = 0; i < participants.size(); ++i) {
+                const godot::Dictionary p = participants[i];
+                listed = listed || (godot::String(p["role"]) == "order" && godot::String(p["target"]) == "fa" + num(o));
+            }
+            model->select_event(named);
+            std::vector<int64_t> events;
+            const bool selected = listed && follow_order(o, events);
+            const bool in_text = text.find(name) != std::string::npos || text.find(mid) != std::string::npos;
+            check.expect(in_text && listed && selected,
+                         "O6 battle e" + num(named) + " (" + num(v.event(named)->row.year) + ") names fa" + num(o) +
+                             " '" + to_godot(name) + "' in its sentence, lists it as the participant link order=fa" +
+                             num(o) + ", and following it selects the order on the Factions tab" +
+                             (in_text ? godot::String() : ": sentence '" + to_godot(text) + "'") +
+                             (listed ? godot::String() : godot::String(": no order participant link")) +
+                             (selected || !listed ? godot::String() : godot::String(": the order not selected")));
+            model->clear_selection();
+            screen.entity_tabs()->set_current_tab(0);
+            screen.entity_tabs()->emit_signal("tab_changed", 0);
+        }
+    }
+
+    // M23: order seats above guild houses and below artifacts.
+    {
+        const int seat = LayerMapView::draw_layer("order seat");
+        const bool layers = LayerMapView::draw_layer("artifact") > seat && seat > LayerMapView::draw_layer("guild house") &&
+                            LayerMapView::draw_layer("tower") > LayerMapView::draw_layer("artifact");
+        constexpr uint32_t W = 40;
+        const auto shared_pixels = [](const worldgen::inspect::YearMarkers& lower, const worldgen::inspect::YearMarkers& upper,
+                                      int64_t& shared, int64_t& differ) {
+            worldgen::inspect::YearMarkers both = lower;
+            both.sites.insert(both.sites.end(), upper.sites.begin(), upper.sites.end());
+            both.artifacts.insert(both.artifacts.end(), upper.artifacts.begin(), upper.artifacts.end());
+            std::sort(both.sites.begin(), both.sites.end(),
+                      [](const auto& a, const auto& b) { return a.site < b.site; });
+            std::vector<std::uint8_t> a(W * W * 3, 0), b(W * W * 3, 0), c(W * W * 3, 0);
+            const std::vector<worldgen::inspect::Rgb> colours;
+            worldgen::inspect::draw_markers(a, W, W, 1U, both, colours);
+            worldgen::inspect::draw_markers(b, W, W, 1U, upper, colours);
+            worldgen::inspect::draw_markers(c, W, W, 1U, lower, colours);
+            for (std::size_t p = 0; p < W * W; ++p) {
+                const bool in_upper = b[3 * p] != 0 || b[3 * p + 1] != 0 || b[3 * p + 2] != 0;
+                const bool in_lower = c[3 * p] != 0 || c[3 * p + 1] != 0 || c[3 * p + 2] != 0;
+                if (in_upper && in_lower) {
+                    ++shared;
+                    differ += a[3 * p] != b[3 * p] || a[3 * p + 1] != b[3 * p + 1] || a[3 * p + 2] != b[3 * p + 2] ? 1 : 0;
+                }
+            }
+        };
+        // A wild seat (settlement 0, its own cell) and a guild house of a
+        // town at (13, 27) drawn at (+7, -7) = (20, 20); an artifact on the
+        // seat's cell (no settlement: its own cell).
+        worldgen::inspect::YearMarkers seat_only, house, artifact;
+        seat_only.sites.push_back(worldgen::inspect::SiteMarker{2, 20, 20, 9, 0, 0});
+        house.sites.push_back(worldgen::inspect::SiteMarker{1, 13, 27, 8, 0, 1});
+        artifact.artifacts.push_back(worldgen::inspect::ArtifactMarker{1, 20, 20, 4, 0, 0});
+        int64_t shared_house = 0, differ_house = 0, shared_artifact = 0, differ_artifact = 0;
+        std::string problem;
+        try {
+            shared_pixels(house, seat_only, shared_house, differ_house);
+            shared_pixels(seat_only, artifact, shared_artifact, differ_artifact);
+        } catch (const std::exception& e) {
+            problem = e.what();
+        }
+        check.expect(layers && problem.empty() && shared_house > 0 && differ_house == 0 && shared_artifact > 0 &&
+                         differ_artifact == 0,
+                     "M23 order seats are drawn and hit above guild houses and below artifacts (viewer layers " +
+                         num(LayerMapView::draw_layer("guild house")) + ", " + num(seat) + ", " +
+                         num(LayerMapView::draw_layer("artifact")) + "); draw_markers gives the " + num(shared_house) +
+                         " pixels a seat and a house share the seat's colour (" + num(differ_house) + " differ) and the " +
+                         num(shared_artifact) + " a seat and an artifact share the artifact's (" + num(differ_artifact) +
+                         " differ)" + (problem.empty() ? godot::String() : ": " + to_godot(problem)));
     }
     model->clear_selection();
     model->set_browser_level("summary");
@@ -5503,12 +6451,14 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
                      "leaving the map shows the prompt again");
         // Units of a few catalogue layers, in display form.
         if (region_index >= 0) {
-            check.expect(worldgen::inspect::format_layer_value("elevation", 1234) == "123.4 m" &&
+            check.expect(worldgen::inspect::format_layer_value("elevation", 1234) == "49.36 m" &&
+                             worldgen::inspect::format_layer_value("water_depth", 25, 2) == "1.00 m deep" &&
+                             worldgen::inspect::format_layer_value("water_depth", 25, 3) == "2.5 m deep" &&
                              worldgen::inspect::format_layer_value("temperature", -15) == "-1.5 \u00B0C" &&
                              worldgen::inspect::format_layer_value("water", 2) == "lake" &&
                              worldgen::inspect::format_layer_value("flow_dir", 8) == "none (ocean)" &&
                              worldgen::inspect::format_layer_value("coast_dist", -48) == "48 m offshore",
-                         "display units of elevation, temperature, water, flow_dir, coast_dist");
+                         "display units of elevation, water_depth, temperature, water, flow_dir, coast_dist");
         }
     }
 
@@ -5568,6 +6518,15 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
          options.expect_guild_return || options.expect_history == "loaded") &&
         model->has_history()) {
         check_guilds(check, screen, options);  // FA-03 13.4: K0 to K2, M22, B20; FA-03a: K3
+    }
+    if ((options.expect_orders || options.expect_order_exile || options.expect_order_watch ||
+         options.expect_seat_lost || options.expect_order_chapter || options.expect_order_battle ||
+         options.expect_battle_order || options.expect_history == "loaded") &&
+        model->has_history()) {
+        check_orders(check, screen, options);  // FA-04 14.4: O0 to O4, M23; FA-04a 14.4: O5; FA-05 16.5: O6
+    }
+    if ((options.expect_ended_tower || options.expect_history == "loaded") && model->has_history()) {
+        check_ended_tower(check, screen, options);  // FA-05 16.5: M24
     }
 
     // The reader's distinct errors reach Godot as code and message.

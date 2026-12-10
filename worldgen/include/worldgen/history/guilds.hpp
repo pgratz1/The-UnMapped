@@ -35,6 +35,18 @@
 
 namespace worldgen::history {
 
+// FA-05 5.3: a guild founding's occasion older than this many years opens "In
+// the years after" (value `opener` = occasion + 8). Report wording, not a rule.
+inline constexpr std::int64_t OCCASION_LATE_YEARS = 100;
+
+// FA-05 5.3: the 132's `opener` from its `occasion`, the cited occasion
+// event's year and the 132's year: 0 with no occasion, the occasion when the
+// event is at most OCCASION_LATE_YEARS old, else occasion + 8.
+[[nodiscard]] constexpr std::int64_t guild_opener(std::int64_t occasion, std::int64_t occasion_year,
+                                                 std::int64_t year) noexcept {
+    return occasion == 0 ? 0 : occasion_year >= year - OCCASION_LATE_YEARS ? occasion : occasion + 8;
+}
+
 class AllianceView;
 class ConflictSubsystem;
 class FiguresSubsystem;

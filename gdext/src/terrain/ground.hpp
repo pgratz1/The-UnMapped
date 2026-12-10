@@ -46,7 +46,8 @@ enum class GroundType : std::uint8_t {
 
 inline constexpr int GROUND_TYPE_COUNT = 17;
 
-// V3D-04 4.2 and 4.3.
+// V3D-04 4.2 and 4.3. ROCK_BAND_DM in relief decimetres, the stored height
+// unit (18 m true since P1-07; terrain_data.hpp, relief_mm).
 inline constexpr std::int32_t ROCK_BAND_DM = 450;
 inline constexpr std::array<std::uint8_t, 5> ROCK_SEQ = {11, 15, 11, 16, 15};
 inline constexpr std::int64_t SNOW_T0 = -10;           // 0.1 C: no snow line at or above
