@@ -2175,3 +2175,13 @@ Status: built in the viewer (`gdext/README.md`, "Headset feedback 3"); two point
 - Problem: none; a record of the phase review.
 - Proposal: Paul reviewed the factions stage (vassalage, faiths, the six guilds, knightly orders; generator 0.42.0) in the viewer on seed 107 at 1024 and read the world critic's reviews: "The viewer worked great, I also read the world critics files. I think this looks great. Please carry on to the next step". The interim choices of the stage's questions stand as built. The open items of FA-05 (spec section 22) are follow-ups for P6, not blockers.
 - Status: accepted
+
+### P6 overview
+
+- Date: 2026-12-09
+- Raised by: spec writer (P6-00 r1), lead
+- Design doc section: 4, 5, 6, 7, 9, 13
+- Problem: the design leaves several points of P6 open or in tension. (1) Section 13 calls P6 "derivation", while sections 4 and 5 have civilizations build roads and improve passes during history. (2) Section 6 has `event.site_id` joined "in phase P6", which would change a history table. (3) `spellbook.spell_id` needs spells, which are deferred. (4) `quest_hook.giver_id` needs townspeople, which are runtime. (5) Section 6 says coordinates are whole cells, while section 7 stores plans with walls and gates. (6) Section 7's land mark "extent" has no form. (7) A buried artifact has no place in history. (8) The P6 row of section 13 names P4 and P5 as dependencies, not the factions stage.
+- Proposal: (1) roads, improved passes and sea contact are a history stage (P6-02, the last that changes history bytes) and the polylines are derived after (P6-03). (2) A join table `event_site` written by derivation. (3) `spellbook` holds the `book` id until spells exist. (4) A hook's giver is an entity of the world file (realm, settlement, faction or living figure); the runtime picks the person. (5) Plan tables use integer plan units (interim one metre) from an anchor cell, an explicit exception for plans. (6) A land mark's extent is a centre cell and a radius in cells, or a whole region. (7) A derived grave site gives a buried artifact its place. (8) P6 also depends on the factions stage. Budget: P6 adds at most 14 s of processor time to a default 1024 world (40.4 s in all), under 2 minutes wall (interim).
+- Interim choice: the stage specs follow these readings and the recommendations of Q-P6-00-1 to 6 (questions file) until Paul decides.
+- Status: open

@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 1, decided 377, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 7, decided 377, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -20,6 +20,12 @@ None.
 
 | # | Question | Recommendation / what the build does now | Source | Answer |
 | --- | --- | --- | --- | --- |
+| Q-P6-00-1 | Roads in history, or roads drawn after history? Design 4 and 5 have roads and improved passes built during history, opening land; design 13 lists them under derivation. Building them in history moves wars, settlements and blocs and needs one more calibration of the conflict targets; drawing them afterwards leaves history as approved but the roads explain nothing. | In history (stage P6-02), with the polylines derived afterwards (P6-03). The build does this meanwhile. | `docs/specs/p6-00-derivation-polish-overview.md` 10 | open |
+| Q-P6-00-2 | How far does the sea reach? Peoples alone on a land mass can reach other lands by ship (decided); are ships also a way to trade, raid and make war across water? | A realm with a harbour reaches coasts within a sailing range for meeting, trade, colonies and war, as land reach does; no fleets or sea battles, only voyage and landfall events. The build does this meanwhile. | `docs/specs/p6-00-derivation-polish-overview.md` 10 | open |
+| Q-P6-00-3 | Which places get a stored site plan, and how detailed? | Every settlement that ever stood (ruins included) and every built site; footprint, walls, gates, districts, main streets and landmark plots (ruler's seat, temples, guild and order houses), not house plots, which the runtime lays out from `layout_seed`. The build does this meanwhile. | `docs/specs/p6-00-derivation-polish-overview.md` 10 | open |
+| Q-P6-00-4 | Spellbooks before spells: spell invention is deferred, so no spell table exists. Place copies of the books history wrote now, or wait? | Place them now by title and author; the spell a book teaches is attached when spell invention comes. The build does this meanwhile. | `docs/specs/p6-00-derivation-polish-overview.md` 10 | open |
+| Q-P6-00-5 | Quest hooks: who gives them, and which ones? | The giver is an entity of the world file (realm, settlement, guild, order, faith or living figure) and the runtime picks the person; P6 stores design 5's ready hooks and tensions resting on recorded facts only (no invented events; "a lost expedition" is a hero fallen to a monster at its lair); a per-template cap in data, none per world. The build does this meanwhile. | `docs/specs/p6-00-derivation-polish-overview.md` 10 | open |
+| Q-P6-00-6 | Review points in P6: one review at the end, or also a look after P6-02, the last change to history? | One review after P6-10, plus a short look at reports and maps after P6-02. The lead goes on after P6-02 unless you ask to look first. | `docs/specs/p6-00-derivation-polish-overview.md` 10 | open |
 | Q-V3D-08-11 | Written confirmation from the WOODLAND author that the permission for the model shapes covers this use (three vegetation sets keep WOODLAND geometry; no WOODLAND texture is used). | Not needed for the merge; wanted before a public release. The sets can be replaced if it does not come. | `docs/specs/v3d-08-ground-cover-and-models.md` 20, `v3d-09-vegetation-variety.md` 17 | open; Paul will ask the author (2026-11-30; the repository is already public) |
 
 (2026-11-30: Paul answered Q-P5-11a-5 to -8 and Q-P5-11b-1 to -5; the rows are in section 2.)
