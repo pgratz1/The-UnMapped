@@ -122,4 +122,40 @@ struct DrawnGroundMaps {
 [[nodiscard]] std::vector<float> boulder_buffer_toned(std::span<const Boulder> boulders, const std::array<std::array<float, 3>, 17>& tints,
                                                       const DrawnGroundMaps& g);
 
+// V3D-13 13x (Paul's headset run of 2026-12-10: pink and pale pieces "too
+// far from the texture of the underlying rock to read well"; "ok if the
+// rocks are not exactly the same texture"): the rock models' tone from the
+// drawn ground around them, on any ground. Read over the nine points of
+// drawn_rock_weights (every texture slot by the control's base and overlay
+// blend) and the colour map at the centre:
+//   R  the rock tone: the rock slots' (11, 15, 16, scree 17) tinted means by
+//      weight, or slot 11's where none is drawn, times the colour map;
+//   G  the ground's tone: every slot but snow (12) and water (13) by weight,
+//      or R where they hold under a tenth of the weight, times the colour map;
+//   s  the snow share: slot 12's weight over the total.
+// The piece's mean albedo is R's hue with BOULDER_OWN_HUE of the model's own
+// (luminance-normalised), at a luminance BOULDER_GROUND_PULL of the way from
+// R's to G's, times the boulder's own brightness 0.88 to 1.12 (its tint
+// byte); the instance colour is that over the model's texture mean (linear,
+// clamped 0.02 to 10). The snow share rides in the colour's alpha as 1 - s:
+// the rock material lays snow on up-facing parts by it (alpha 1: none).
+inline constexpr float BOULDER_OWN_HUE = 0.25f;
+inline constexpr float BOULDER_GROUND_PULL = 0.6f;
+struct BoulderTone {
+    std::array<std::array<float, 3>, 18> slot_lin{};   // each texture slot's tinted mean, linear
+    std::array<std::array<float, 3>, 3> model_mean{};  // the rock model sets' (slots 10 to 12) texture means, linear
+    bool ok = false;
+};
+struct BoulderGroundTone {
+    std::array<float, 3> rock{};    // R
+    std::array<float, 3> ground{};  // G
+    std::array<float, 3> piece{};   // the piece's mean albedo (instance colour times the model mean)
+    std::array<float, 3> colour{};  // the instance colour
+    float snow = 0.0f;              // s
+};
+[[nodiscard]] BoulderGroundTone boulder_ground_tone(const Boulder& b, int model, const DrawnGroundMaps& g, const BoulderTone& t) noexcept;
+// boulder_buffer with boulder_ground_tone for model set `model` (0 to 2).
+[[nodiscard]] std::vector<float> boulder_buffer_ground(std::span<const Boulder> boulders, int model, const DrawnGroundMaps& g,
+                                                       const BoulderTone& t);
+
 }  // namespace unmapped::terrain

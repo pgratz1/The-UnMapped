@@ -322,6 +322,9 @@ struct VariantModel {
     // Headset feedback 3 (N, O): a rock's sample points (rock_samples of
     // LOD 0) for the boulder footprints.
     std::vector<std::array<float, 3>> rock_samples;
+    // V3D-13 13x: the low branches of a tree, snag or dead tree (branch_profile
+    // of LOD 0's bark; empty for shrubs, stumps and rocks).
+    terrain::BranchProfile branches;
 };
 struct ImpostorClass {
     int cells = 0;
@@ -421,6 +424,7 @@ struct NearSlot {
     bool real = false;
     std::uint32_t mask = 0;
     const std::array<std::array<float, 3>, 17>* rock_tints = nullptr;
+    const terrain::BoulderTone* boulder_tone = nullptr;  // V3D-13 13x: the rock models' tone on any ground
     // The drawn ground: boulders on rock ground take its tone (boulder_drawn_tone).
     std::shared_ptr<const terrain::DrawnGroundMaps> ground;
     std::array<std::vector<float>, terrain::DRAW_SETS> buffers;
@@ -476,7 +480,7 @@ enum class Part { declarations, vertex, fragment };
 [[nodiscard]] std::string lod_fade_glsl(Part part);
 // Bark, rocks and hulls with the LOD dither. two_sided (V3D-09, the dead
 // trees' mirrored instances): no culling, the normal turned to the viewer.
-[[nodiscard]] std::string model_shader_code(bool two_sided = false);
+[[nodiscard]] std::string model_shader_code(bool two_sided = false, bool snow = false);
 // V3D-09 8.1: the impostor of a class: one unit 3-card mesh, the instance's
 // atlas cell in COLOR.a (cell / 31), cell sizes and tints in uniform arrays.
 [[nodiscard]] std::string impostor_class_shader_code();
@@ -528,6 +532,20 @@ struct RealModelSet {
     std::array<ImpostorClass, IMPOSTOR_CLASSES> classes;
     int packs = 0;
     std::string v9_problem;  // why the V3D-09 set cannot be drawn (empty: it can)
+    // V3D-13 13x (Paul, 2026-12-10: a branch through the slope): the model an
+    // instance of (slot, variant) is drawn with, f its 16 floats from
+    // instance_floats; sets f[7] (settle_foot) and returns the model. When
+    // its low branches would pass into the ground (branch_burial above
+    // BRANCH_TOUCH_M), the slot's other variants that the instance's 64 m
+    // tile already draws (caps.holds: the tile cap of V3D-09 8.2 D3 stays
+    // met) are tried in turn from the next one up, and the first that clears
+    // is drawn; none: nullptr (the
+    // tree is not drawn; a conifer in its place was tried and cleared almost
+    // none: their lowest whorls are as low). outcome: 0 as drawn, 1 another variant, 2 dropped.
+    // With branch_check off, or without a ground, the pick as it is.
+    bool branch_check = true;
+    [[nodiscard]] const VariantModel* clear_branches(const terrain::VegetationInputs& veg, const terrain::TileCapTable& caps, const terrain::Instance& in,
+                                                     int slot, int variant, float* f, int& outcome) const noexcept;
     [[nodiscard]] const VariantModel* variant(int slot, int v) const noexcept {
         if (slot < 0 || slot >= terrain::SPECIES_SLOTS || v < 0 || v >= terrain::MAX_VARIANTS) {
             return nullptr;
@@ -722,10 +740,14 @@ public:
     // V3D-13 4.10: the mountain frame when the tree line is on, else null.
     [[nodiscard]] const terrain::AlpineFrame* alpine_frame() const noexcept { return alpine_.on() ? &alpine_ : nullptr; }
     [[nodiscard]] bool no_boulders_option() const noexcept { return no_boulders_; }
+    [[nodiscard]] std::array<std::uint64_t, 3> branch_counts() const noexcept {
+        return {branch_counts_.trees, branch_counts_.changed, branch_counts_.dropped};
+    }
     [[nodiscard]] int detail_threads_option() const noexcept { return detail_threads_; }
     [[nodiscard]] bool boulders_on() const noexcept { return boulders_on_; }
     [[nodiscard]] godot::Node3D* boulders_root() const noexcept { return boulders_root_; }
     [[nodiscard]] const terrain::BoulderInputs& boulder_inputs() const noexcept { return boulder_inputs_; }
+    [[nodiscard]] const std::shared_ptr<const terrain::DrawnGroundMaps>& ground_maps() const noexcept { return ground_maps_; }
     [[nodiscard]] godot::Ref<godot::ArrayMesh> boulder_mesh(int shape, int lod) const;
     // V3D-13 part 13b: placed rock (terrain_preview_crags.cpp).
     [[nodiscard]] const CragScene* crag_scene() const noexcept { return crags_.get(); }
@@ -868,6 +890,9 @@ public:
     static void drop_stereo_interface(const godot::Ref<StereoProxyInterface>& iface);
     static constexpr const char* LOD_SCALE_GLOBAL = "unmapped_lod_scale";
     static constexpr const char* IMPOSTOR_SCALE_GLOBAL = "unmapped_impostor_scale";  // headset feedback 3 (M)
+    static constexpr const char* SUN_TOWARD_GLOBAL = "unmapped_sun_toward";  // V3D-13 13x: toward the sun (world, unit)
+    static constexpr const char* SNOW_GLOBAL = "unmapped_snow_colour";  // V3D-13 13x: snow on the rock models (linear)
+    [[nodiscard]] const terrain::BoulderTone& boulder_tone() const noexcept { return boulder_tone_; }
 
     // Key T: vegetation on or off (enabled on every mesh asset). Key G:
     // reopen the world with the other ground, keeping the camera. Both do
@@ -1393,6 +1418,7 @@ private:
     std::uint64_t gpu_tris_ = 0;
     std::uint64_t gpu_calls_ = 0;
     std::array<std::array<float, 3>, 17> rock_tints_{};
+    terrain::BoulderTone boulder_tone_;  // V3D-13 13x (compute_open_tints)
     std::unique_ptr<terrain::NearCells> cover_;
     godot::Node3D* cover_root_ = nullptr;
     bool cover_visible_ = true;
@@ -1528,6 +1554,15 @@ private:
     int ground_detail_ = terrain::DETAIL_DEFAULT_SPACING;  // 0: off
     int detail_off_saved_ = terrain::DETAIL_DEFAULT_SPACING;  // key J's spacing to return to
     bool no_boulders_ = false;
+    // V3D-13 13x: the whole map's trees through RealModelSet::clear_branches
+    // (the far pass; the near cells draw the same).
+    struct BranchCounts {
+        std::uint64_t trees = 0;
+        std::uint64_t changed = 0;
+        std::uint64_t dropped = 0;
+    };
+    BranchCounts branch_counts_;
+    bool branch_check_opt_ = true;  // --branch-check
     int detail_threads_ = terrain::DETAIL_DEFAULT_THREADS;
     bool boulders_on_ = false;
     terrain::BoulderInputs boulder_inputs_;

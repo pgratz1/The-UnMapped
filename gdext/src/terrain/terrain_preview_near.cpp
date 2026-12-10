@@ -86,15 +86,17 @@ void compute_slot_v9(NearSlot& s, int i, int j) {
             }
             continue;
         }
+        terrain::instance_floats(c.instance, p.slot, s.tint_mode, 1.0f, f);
+        int outcome = 0;
+        vm = s.models->clear_branches(*s.inputs, *s.caps, c.instance, p.slot, p.variant, f, outcome);  // V3D-13 13x
+        if (vm == nullptr) {
+            continue;
+        }
         const int index = static_cast<int>(vm - s.models->variants.data());
         int& k = slot_of[static_cast<std::size_t>(index)];
         if (k < 0) {
             k = static_cast<int>(s.v9_sets.size());
             s.v9_sets.emplace_back(index, std::vector<float>());
-        }
-        terrain::instance_floats(c.instance, p.slot, s.tint_mode, 1.0f, f);
-        if (s.inputs->ground != nullptr) {
-            f[7] = terrain::settle_foot(*s.inputs->ground, f, vm->foot[0], vm->foot[1], vm->foot_radius, c.instance.drawn, vm->ring, vm->lift);
         }
         for (std::size_t ch = 0; ch < 3; ++ch) {
             f[12 + ch] *= vm->tint[ch];
@@ -182,6 +184,9 @@ void compute_slot(NearSlot& s) {
                 }
                 if (k < 3 || s.rock_tints == nullptr) {
                     s.boulder_buffers[k] = terrain::boulder_buffer(split[k]);
+                } else if (s.ground && s.boulder_tone != nullptr && s.boulder_tone->ok) {
+                    // V3D-13 13x: toward the drawn ground on any ground, snow by its share.
+                    s.boulder_buffers[k] = terrain::boulder_buffer_ground(split[k], static_cast<int>(k) - 3, *s.ground, *s.boulder_tone);
                 } else if (s.ground) {
                     s.boulder_buffers[k] = terrain::boulder_buffer_toned(split[k], *s.rock_tints, *s.ground);
                 } else {
@@ -416,6 +421,7 @@ void TerrainPreview::near_frame() {
         fill.caps = &scene_.caps;
         fill.models = &models_;
         fill.rock_tints = &rock_tints_;
+        fill.boulder_tone = &boulder_tone_;
         fill.ground = ground_maps_;
         if (veg_threads_ == 0) {
             // --veg-threads 0: on the main thread, at most 2 cells a frame.

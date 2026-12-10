@@ -663,6 +663,74 @@ std::vector<std::array<float, 3>> lower_surface_points(std::span<const std::arra
     return out;
 }
 
+BranchProfile branch_profile(std::span<const std::array<float, 3>> vertices, std::span<const std::int32_t> indices, float trunk_r,
+                             float lift) {
+    BranchProfile out;
+    if (vertices.empty()) {
+        return out;
+    }
+    float lo = std::numeric_limits<float>::max();
+    for (const P3& p : vertices) {
+        lo = std::min(lo, p[1]);
+    }
+    out.base = lo;
+    const float r_min = std::max(BRANCH_MIN_R_M, 2.5f * trunk_r);
+    const float y_min = lo + std::max(0.0f, lift) + BRANCH_MIN_H_M;
+    const float y_max = lo + BRANCH_MAX_H_M;
+    constexpr int RINGS = 64;
+    std::vector<P3> bin(static_cast<std::size_t>(BRANCH_DIRS * RINGS), P3{0.0f, std::numeric_limits<float>::max(), 0.0f});
+    auto add = [&](const P3& p) {
+        if (p[1] < y_min || p[1] > y_max) {
+            return;
+        }
+        const float r = std::hypot(p[0], p[2]);
+        if (r < r_min) {
+            return;
+        }
+        constexpr float PI = 3.14159265358979323846f;
+        int d = static_cast<int>(std::floor((std::atan2(p[2], p[0]) + PI) / (2.0f * PI) * static_cast<float>(BRANCH_DIRS)));
+        d = std::clamp(d, 0, BRANCH_DIRS - 1);
+        const int ring = std::min(RINGS - 1, static_cast<int>(r / BRANCH_RING_M));
+        P3& b = bin[static_cast<std::size_t>(d * RINGS + ring)];
+        if (p[1] < b[1]) {
+            b = p;
+        }
+    };
+    for (const P3& p : vertices) {
+        add(p);
+    }
+    const std::size_t count = indices.empty() ? vertices.size() : indices.size();
+    auto vertex = [&](std::size_t i) -> const P3* {
+        const std::size_t k = indices.empty() ? i : static_cast<std::size_t>(indices[i]);
+        return k < vertices.size() ? &vertices[k] : nullptr;
+    };
+    for (std::size_t t = 0; t + 3 <= count; t += 3) {
+        const P3* v[3] = {vertex(t), vertex(t + 1), vertex(t + 2)};
+        if (v[0] == nullptr || v[1] == nullptr || v[2] == nullptr || std::min({(*v[0])[1], (*v[1])[1], (*v[2])[1]}) > y_max) {
+            continue;
+        }
+        for (int e = 0; e < 3; ++e) {
+            const P3& a = *v[e];
+            const P3& b = *v[(e + 1) % 3];
+            const float len = std::sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]) + (b[2] - a[2]) * (b[2] - a[2]));
+            const int pieces = std::min(200, static_cast<int>(std::ceil(len / BRANCH_STEP_M)));
+            for (int k = 1; k < pieces; ++k) {
+                const float w = static_cast<float>(k) / static_cast<float>(pieces);
+                add({a[0] + w * (b[0] - a[0]), a[1] + w * (b[1] - a[1]), a[2] + w * (b[2] - a[2])});
+            }
+        }
+    }
+    for (const P3& b : bin) {
+        if (b[1] == std::numeric_limits<float>::max()) {
+            continue;
+        }
+        out.points.push_back(b);
+        out.low = std::min(out.low, b[1] - lo);
+        out.reach = std::max(out.reach, std::hypot(b[0], b[2]));
+    }
+    return out;
+}
+
 GroundLine ground_line_at(std::span<const std::array<float, 3>> points, float lift) {
     GroundLine g;
     if (points.empty() || !(lift > 0.0f)) {

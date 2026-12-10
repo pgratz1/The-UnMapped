@@ -136,6 +136,18 @@ inline constexpr float SSAO_LIGHT_AFFECT = 0.0f;
 // Z south: (-cos e sin A, -sin e, cos e cos A).
 [[nodiscard]] std::array<float, 3> sun_direction(float azimuth_deg, float elevation_deg);
 
+// V3D-13 13x (Paul's headset run of 2026-12-10: far trees "a little off in
+// color in the distance, maybe make them a little bit darker"): a constant
+// per class only centres the card-to-model ratio; seen against the sun the
+// cards still drew 1.08 (dead) and 1.12 (conifers) times their models, from
+// the side 0.93. The class shader dims a card by IMPOSTOR_BACKLIT_DIM times
+// the cosine between the horizontal view direction to it and the
+// horizontal direction toward the sun (unmapped_sun_toward, minus
+// sun_direction), 0 from the side and behind: card_backlit_factor, the
+// class shader's term for a card at (dx, dz) from the camera.
+inline constexpr float IMPOSTOR_BACKLIT_DIM = 0.15f;
+[[nodiscard]] float card_backlit_factor(float dx, float dz, const std::array<float, 3>& sun_toward) noexcept;
+
 // Section 8: the start of --at-peak. The land cell (types 1 to 10, not
 // painted) of largest elevation, ties to the smaller row then column; the
 // camera cell (x, min(n - 1, y + 125)), 2,000 m south. No land (or no

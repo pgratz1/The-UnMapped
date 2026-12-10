@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "terrain/ground.hpp"
+#include "terrain/species.hpp"
 #include "terrain/terrain_data.hpp"
 #include "terrain/vegetation.hpp"
 
@@ -657,4 +658,66 @@ TEST_CASE("U143 model_foot: the lowest point of the low band in each direction")
         CHECK(std::abs(std::hypot(p[0], p[2]) - 0.5f) < 1e-4f);  // the rim is lower than the tips
     }
     CHECK(model_foot({}).empty());
+}
+
+// V3D-13 13x (Paul's headset run of 2026-12-10: a broadleaf's low branch
+// passing into the slope and out again): the low-branch profile and the
+// burial on a slope, uphill and downhill.
+TEST_CASE("U271 low branches: profile, and no branch under the ground uphill") {
+    // A trunk of radius 0.2 m to 6 m (rings every 0.5 m), roots below 0.3 m
+    // reaching 1.5 m, and one low branch from (0, 1.6, 0) out to (4, 1.0, 0).
+    std::vector<std::array<float, 3>> v;
+    std::vector<std::int32_t> idx;
+    auto tri = [&](std::array<float, 3> a, std::array<float, 3> b, std::array<float, 3> c) {
+        const auto base = static_cast<std::int32_t>(v.size());
+        v.push_back(a);
+        v.push_back(b);
+        v.push_back(c);
+        idx.insert(idx.end(), {base, base + 1, base + 2});
+    };
+    for (int k = 0; k < 12; ++k) {
+        const float y = 0.5f * static_cast<float>(k);
+        tri({0.2f, y, 0.0f}, {-0.2f, y, 0.0f}, {0.0f, y + 0.5f, 0.2f});
+    }
+    tri({0.0f, 0.0f, 0.0f}, {1.5f, 0.0f, 0.1f}, {0.2f, 0.3f, 0.0f});        // a root
+    tri({0.0f, 1.6f, 0.0f}, {4.0f, 1.0f, 0.05f}, {0.0f, 1.7f, 0.1f});      // the branch
+    const BranchProfile p = branch_profile(v, idx, 0.2f, 0.0f);
+    REQUIRE_FALSE(p.points.empty());
+    for (const auto& q : p.points) {
+        CHECK(std::hypot(q[0], q[2]) >= BRANCH_MIN_R_M - 1e-5f);  // no trunk
+        CHECK(q[1] >= BRANCH_MIN_H_M - 1e-5f);                    // no root
+    }
+    CHECK(p.low == doctest::Approx(1.0f).epsilon(0.02));
+    CHECK(p.reach == doctest::Approx(4.0f).epsilon(0.02));
+    // A stump-like model (trunk only): no profile.
+    std::vector<std::array<float, 3>> trunk(v.begin(), v.begin() + 36);
+    CHECK(branch_profile(trunk, {}, 0.2f, 0.0f).points.empty());
+
+    std::string problem;
+    const Layout layout = *layout_for(512, 512, problem);
+    const int n = layout.n;
+    // The ground rises 0.5 m per metre eastward (+X).
+    std::vector<float> plane(static_cast<std::size_t>(n) * static_cast<std::size_t>(n));
+    for (int y = 0; y < n; ++y) {
+        for (int x = 0; x < n; ++x) {
+            plane[static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x)] = 100.0f + 8.0f * static_cast<float>(x);
+        }
+    }
+    const GroundField sloped = coarse_field(layout, plane);
+    const GroundField flat = coarse_field(layout, std::vector<float>(plane.size(), 50.0f));
+    const float X = 3.3f, Z = -7.9f;
+    float f[16] = {1, 0, 0, X, 0, 1, 0, 0, 0, 0, 1, Z, 1, 1, 1, 1};
+    // Uphill: the branch's tip is 2 m up the slope and 1 m above the trunk's
+    // foot, so the ground passes 1 m over it.
+    const float y = ground_drawn(sloped, X, Z);
+    CHECK(branch_burial(sloped, f, y, p) > BRANCH_TOUCH_M);
+    CHECK(branch_burial(sloped, f, y, p, false) == doctest::Approx(1.0f).epsilon(0.05));
+    // Downhill (turned half round): clear, and the quick test agrees with the full one.
+    float g[16] = {-1, 0, 0, X, 0, 1, 0, 0, 0, 0, -1, Z, 1, 1, 1, 1};
+    CHECK(branch_burial(sloped, g, y, p) <= BRANCH_TOUCH_M);
+    CHECK(branch_burial(sloped, g, y, p, false) <= BRANCH_TOUCH_M);
+    // Flat ground: clear by the quick test alone (negative margin).
+    CHECK(branch_burial(flat, f, ground_drawn(flat, X, Z), p) < 0.0f);
+    // A branch that only touches (ground 0.1 m over it) is allowed.
+    CHECK(branch_burial(sloped, f, y + 0.9f, p, false) <= BRANCH_TOUCH_M);
 }
