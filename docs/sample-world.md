@@ -1,6 +1,6 @@
 # Sample world
 
-This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.42.0 (schema 20, world report format v3, history report format v22). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
+This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.43.0 (schema 20, world report format v3, history report format v22). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
 
 ## Generate, report, hash and render
 

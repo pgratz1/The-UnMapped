@@ -4,6 +4,15 @@ This file holds the detail of every merged stage of The Unmapped, newest first. 
 
 Entries are headed by the generator version where the stage changed the world, or by the date and stage name where it did not. The text of each entry is the stage's record from the README's former Status and Timeline sections.
 
+## 0.43.0 (2026-12-10): P6-01 Carried follow-ups
+
+- P6-01 merged on 2026-12-10 (generator 0.43.0, schema 20 and history report format v22 unchanged; spec `docs/specs/p6-01-carried-followups.md` r2, as built, with lead rulings L-1 to L-4). The first stage of P6: the small items carried from the factions stage that change no rule of history.
+- The only change a reader of a world sees is one sentence. An allied battle that names a knightly order no longer doubles "with": the templates of event kinds 71 and 85 now read ", and <order> fought on the winning side". Every history table of a 0.43.0 world is identical to 0.42.0 except `meta` and those two templates (checked on 25 worlds against a 0.42.0 build).
+- `history.orders.world_orders_max` is limited to 12, the most orders a battle can name. `HistoryView::load` now runs the digest reader's checks first and returns its first error, so both readers refuse the same files. The catalogue-version gate of reader check V14 is a named helper. The report builds its order-master index once and reads the relation table once. The height helpers take 32-bit arguments (the 64-bit overloads are deleted) and `format_layer_value("water_depth", v)` without a cell gives both the lake and the sea depth.
+- libstdc++ assertions (`-D_GLIBCXX_ASSERTIONS`) are on in the Linux debug and sanitizer presets (FA-04's audit item D-A1). All tests pass with them and no assertion fired.
+- Measured on default seeds 0 to 99 at 1024: the rebellion note "came to nothing" appears in 1 world, from an abandoned search (a truce never gives it); an evil god acts in 83 worlds; a world file is about 6.76 MB (median 6,756,352 bytes on seeds 0 to 9), the base for P6's size budget; a default world takes 25.7 s of processor time. All five Linux presets pass, the nineteen hash cases compare equal, and the determinism audit passes.
+- Open after it: the audit's advisories A1 (the report's `BlockBuilder` can be copied while holding a pointer to its own index) and A2 (the history tables are read up to three times on the report path); `fa_04_orders_reference.py` still bounds `world_orders_max` at 64; on the debug presets `-orders-fa04a-property-a` and `-close-property-a` take 617 to 716 s.
+
 ## 0.42.0 (2026-12-09): FA-05 Stage close
 
 - FA-05 merged on 2026-12-09 (generator 0.42.0, schema 20 unchanged, history report format v22; spec `docs/specs/fa-05-stage-close.md` r2, as built). The last sub-stage of the factions stage: it triages the 84 items carried from P5 and FA-01 to FA-04a (34 fixed, 33 accepted or restated, 14 deferred, 3 questions to Paul) and measures the stage's exit checks. The stage now goes to Paul for review.

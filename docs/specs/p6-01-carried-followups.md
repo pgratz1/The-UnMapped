@@ -1,6 +1,6 @@
 # P6-01 Carried follow-ups
 
-Status: **r1, 2026-12-09, for the lead's approval.** The first stage of P6 (`docs/specs/p6-00-derivation-polish-overview.md` r1, 3.1 row P6-01, 4, 5, 7). Written on `p6/01-followups` from main at fcc864b2: generator 0.42.0, schema 20, history report format v22, 141 event kinds, 158 streams, nineteen `world-hashes.sh` cases. Sources: FA-05 r2 (`fa-05-stage-close.md` 2.2, 6, 13, 16, 17.1, 22), `docs/reviews/fa-05-stage-close-audit.md` (A1, A3, A4, A5), `fa-05-stage-close-world-critic.md` (F1, F7), `fa-05-stage-close-validation.md` (F1), `p5-exit-check.md`, `fa-02-faiths-validation.md`, `p1-07-mountain-height-audit.md` (A1 to A3), FA-01 5.3 and the code named in each section.
+Status: **r2, 2026-12-10, as built** (r1 approved 2026-12-09 with lead rulings L-1 to L-3, section 17; L-4 at integration, section 5; the readings of `docs/reviews/p6-01-impl-notes.md` I-1 to I-9, `p6-01-tests-notes.md` T-1 to T-8 and `p6-01-integration-notes.md` are written into the sections they touch; what is left is section 18). The first stage of P6 (`docs/specs/p6-00-derivation-polish-overview.md` r1, 3.1 row P6-01, 4, 5, 7). Written on `p6/01-followups` from main at fcc864b2: generator 0.42.0, schema 20, history report format v22, 141 event kinds, 158 streams, nineteen `world-hashes.sh` cases. Sources: FA-05 r2 (`fa-05-stage-close.md` 2.2, 6, 13, 16, 17.1, 22), `docs/reviews/fa-05-stage-close-audit.md` (A1, A3, A4, A5), `fa-05-stage-close-world-critic.md` (F1, F7), `fa-05-stage-close-validation.md` (F1), `p5-exit-check.md`, `fa-02-faiths-validation.md`, `p1-07-mountain-height-audit.md` (A1 to A3), FA-01 5.3 and the code named in each section.
 
 This stage gives generator **0.43.0**. **Schema stays 20** (no table, column, code, key, kind, role, value or stream). **History report format stays v22**: no line form of the report changes; only the stored templates of two kinds change, and the report renders stored templates (R-5). It adds no rule of history: every history row other than the `template` column of `event_kind` rows 71 and 85 is byte-identical to 0.42.0 (invariant I1).
 
@@ -55,6 +55,8 @@ Samples (from sentences in `p3-06-conflict.txt` at 0.42.0):
 
 **Test data roots.** Every test data root whose `history/report.toml` is a copy of the shipped one (at least `worldgen/tests/data/geo/` and `worldgen/tests/data/geo-small/`; the test writer lists the rest with a grep for the old clause in `report.toml` files and C++ test headers such as `p5_04_alliances_data.hpp`'s `with_p506_templates`) takes the same two edits. The hand-built fixtures H22 to H31 keep the templates they store; they are files of their own catalogue and are not edited.
 
+As built (I-1, I-2): the edited roots are `game/data`, `worldgen/tests/data/geo/` and `geo-small/` (byte-identical copies of the shipped `report.toml`) and the C++ listing `worldgen/tests/p3_01_history_data.hpp`. `with_p506_templates` (`p5_04_alliances_data.hpp`) inserts 1's clause into a template that holds `{winner_ally:with}` (71 and 85) and FA-05's into the others. `fa_05_api.hpp` keeps `battle_templates_042()` as the 0.42.0 text and adds `ORDER_CLAUSE_ALLIED`, `order_clause_of(kind)` and `battle_templates_043()`, the shipped text, which the FA-05 tests of shipped data and generated worlds read.
+
 **What changes.** `meta.content_hash` and `meta.generator_version`; the `template` column of `event_kind` rows 71 and 85; the rendered text of every 71 and 85 with `ordered` 1 in the report, the browser and the viewer. No event, participant, value, cause, relation or other row; no draw (rendering is outside history). No line form of the report, so v22 stays (R-5). Summary length is unchanged (same lines).
 
 **Proof.** Template lines and render vectors in the golden (11.3); I1 by the identity golden (11.2); every 71 and 85 with `ordered` 1 of `geo-seed-42-512` (which has allied battles naming orders at 0.42.0, e.g. e295, e359, e564) rendered by C++ equals the reference, and no rendered 71 or 85 contains both `, with ` before the region and ` at its side`.
@@ -98,7 +100,9 @@ Each section leaves every byte of every shipped world unchanged; I2 (12) proves 
 
 **4.2 Fixtures.** `worldgen/tests/data/orders/orders-small.toml` and `orders-forced.toml` hold 24, and `fa_04_orders_reference.py` mirrors it (`world_orders_max=24`). All three become 12. The test writer first counts orders founded (stat `orders_founded`) in every world case of these tunings in the goldens (`fa-04-orders`, `fa-04a-orders`, `fa-05-close`) and in the property seeds at 0.42.0: if none exceeds 12, those worlds are unchanged but for `content_hash`; otherwise the changed cases are re-recorded from the reference and named in the tests notes.
 
-**Test.** A tuning with 13 is refused, with 12 accepted.
+As built (I-3, T-7): the two fixtures hold 12, and `fa_04_api.hpp`'s bound and `history_orders_data_test.cpp` follow. At 0.42.0 orders-small seeds 0 to 9 found at most 9 orders and orders-forced at most 10 but for seed 4 (14), which no test or golden uses; so no test or golden world moves, only the two fixtures' content hashes (`fa-04-orders.txt`, two `fixture` lines). `fa_04_orders_reference.py` sets its fixture value to 12 but keeps the bound 64 in its field table (18).
+
+**Test.** A tuning with 13 is refused, with 12 accepted (and 0 refused).
 
 ## 5. One first error for both history readers (item 13; audit A3)
 
@@ -109,6 +113,13 @@ Each section leaves every byte of every shipped world unchanged; I2 (12) proves 
 Callers that already call `read_history_tables` first (`load_history`, `build_history_report`) read the tables twice. Accepted: `report --history` on seed 0 at 1024 must stay under **0.05 s** (validation; 0.02 s at 0.42.0).
 
 **Tests.** For a 512 world, one corrupt copy per check of `Checks::run` before `relations` (regions, phases, events' phase, civilizations, settlements, census, region control), each also with a bad `relation` row: `HistoryView::load` and `read_history_tables` give the same code and message, the digest's message for the first defect. On a `--until regions` world and on a P0 empty world, `HistoryView::load` gives the result the test writer records from 0.42.0 (tests notes). Existing tests that expect a view-only message on a file the digest refuses earlier take the digest's message; the test writer lists them.
+
+As built (I-4, T-4): the digest reader runs at the very start of `load`, before the catalogue read. On a `--until regions` world and a P0 empty world the digest gives `history_missing` and `load` returns ok, as at 0.42.0.
+
+**Lead ruling L-4 (integration, 2026-12-09).** The rule also covers the converse r1 did not name: `HistoryView::load` returns the digest reader's first error for hand-made files the view used to accept (no generated world is such a file). No production seam is added; the affected tests were fixed on the test side:
+- `history_engine_property_test.cpp`: the stub worlds' synthetic `regions` stage also writes table `biome` from the shipped definitions, so the digest accepts them (it refused them with `biome 3 is not a biome`).
+- Cases whose point is an out-of-order year (`history_engine_r17_test.cpp`, an event of year 5 after events of 5999; the declaration-note case of `history_conflict_r19_test.cpp`) assert the refusal: the view's error equals the digest's first error (`corrupt table 'event'`).
+- Cases where the year is not the point date their rows 5999 (`history_engine_r19_test.cpp` 22.1 and 22.2, the flare-up case of `history_conflict_r19_test.cpp`).
 
 ## 6. Named catalogue-version gate (item 14; audit A4)
 
@@ -132,6 +143,8 @@ An absent kind gives false. V14 (`vassalage_checks.cpp`, the `tight` flag) uses 
 2. `HistoryView::load` reads table `relation` twice (the relation check and the later read); read it once and use the rows at both points.
 3. The 138 pin's `std::find` (`digest.cpp`) scans a list of at most `SUMMARY_ORDER_PINNED` = 12: **accepted**, no change.
 
+As built (I-5, I-6): the index `OrderMasters` (a `std::map` from order id to (year, figure) in ascending event id) is built once in `Report`'s constructor and passed to each `BlockBuilder`; a `BlockBuilder` made alone (`civilization_block`, the browser) builds its own once, on its first realm block that reaches the orders line (audit A1, 18). A 136 or 140 with no `order` participant lands under id 0, which no order has. The relation rows are read once at the relation check (the earlier point) and reused by the P5-04 9.1 block, so a read error surfaces where it did.
+
 **Proof.** Every report golden and fixture expected file unchanged.
 
 # Part 4. Tests, fixtures and documents
@@ -143,6 +156,8 @@ An absent kind gives false. V14 (`vassalage_checks.cpp`, the `tight` flag) uses 
 **8.2 Witnesses (item 17).** Re-pick at 0.43.0, searching seeds 0 to 49 at each fixture's usual size: `alliances-small` with a `spoils_withheld` and an `alliance_spurned`; `pantheon-report` with a certain act, a stir and a cult ended suppressed; `artifacts-h21` with a claim citing a corruption. Each found witness becomes an assertion in the property file (12). One not found is named in the tests notes with the golden case that still holds it.
 
 **8.3 Replay (item 18).** Validation runs `check-world --tuning shipped --replay` as FA-05 14 did, on shipped seeds 10 to 19 at 1024 and 5 to 9 at 512 at 0.43.0: 0 differences and 0 problems expected. A difference is reported to the lead, never tuned. The references learn 0.43.0 by version constants only (L-M1).
+
+**As built.** 8.1: the script builds on the 0.41.0 catalogue (`unuse_042()` then `use_041()`) and reproduces both files byte for byte; it still prints three PROBLEM lines and exits 1 (18). `fa_01a_h25_fixture.py`'s header says the wariness citation stays (L-2). 8.2 (T-6): alliances-small can be built by C++ only on the stress geographies (seeds 0 to 7, 9, 12 to 14); seeds 3, 5 and 7 hold both kinds, asserted in the property file. `pantheon-report` and `artifacts-h21` are built only by the references, so their witnesses are asserted by `p6_01_followups_reference.py witnesses` (run through `fa_05_serve.py`): pantheon-report seed 3 (a certain act, a stir and a cult ended suppressed), artifacts-h21 seed 1 (a claim citing a corruption). 8.3: the references learn 0.43.0 by `STAMP_043` and version aliases only.
 
 **8.4 Deferred (item 24).** H21 to H23 predate the `order` role and hold no clause this stage changes, so their scripts stay as they are (overview: "else def").
 
@@ -156,6 +171,8 @@ An absent kind gives false. V14 (`vassalage_checks.cpp`, the `tight` flag) uses 
 2. **`height_mm` range.** In `worldgen/include/worldgen/stages/elevation.hpp`: `height_mm(std::int32_t e)` and `water_depth_mm(std::int32_t d, std::uint8_t w)`, both returning `std::int64_t` and exact for every argument (|100 e| < 2^38); add deleted overloads `height_mm(std::int64_t) = delete` and `water_depth_mm(std::int64_t, std::uint8_t) = delete`, so a 64-bit argument does not compile on any compiler. The existing `static_assert`s stay. No caller exists outside the header at 0.42.0 (grep of `worldgen/src`, `gdext/src`, `tools/worldgen-cli`).
 
 **Tests.** The boundary values `height_mm(INT32_MAX)`, `height_mm(INT32_MIN)`, `water_depth_mm(65535, 2)` and `(65535, 3)`; `true_tan4(2^34 - 1)` returns, `true_tan4(2^34)` is fatal. The deleted overloads are checked at compile time (`requires` expression in the test).
+
+As built (I-7, T-5): a `std::uint32_t` argument is ambiguous and also does not compile (as are `long` on MSVC and `long long` on Linux); there is no caller. `p1_07_mountain_height_test.cpp` loops over `std::int32_t` values. `true_tan4(2^34 - 1)` gives `163.8400`; `2^34` and `-1` raise `FatalError`.
 
 ## 10. `water_depth` text without a cell (item 33; P1-07 A3; viewer engineer)
 
@@ -172,6 +189,8 @@ The three-argument form is unchanged. The header comment in `layer_catalogue.hpp
 
 **Tests.** The literals of `inspect_layer_catalogue_test.cpp` (`"25 units deep"` and the others) and `p1_07_mountain_height_test.cpp` become the new texts; a vector line in the golden (11.3).
 
+**As built (I-8).** The library text is in `worldgen/src/inspect/layer_catalogue.cpp` and its header comment; -5 gives `-0.5 m deep`. **No viewer code changed.** The headless check (`gdext/src/viewer/viewer_check.cpp`) gained two checks: the literal `format_layer_value("water_depth", 25) == "1.00 m deep in a lake, 2.5 m at sea"` beside the existing `format_layer_value` literals, and the `water_depth` legend's min and max rows containing ` m deep in a lake, ` or being the zero text. Check worlds unchanged.
+
 ## 11. Goldens
 
 **11.1 Re-recorded from references** (never from C++ output), after the cross-preset comparison: the files that carry the data's content hash, the version or the templates of 71 and 85, or sentences or hashes over them: at least `p3-01-data.txt` (`p3_data_reference.py`), `p3-06-conflict.txt` (`p3_conflict_reference.py`), `p3-07-report.txt` (`p3_report_reference.py`), `fa-05-close.txt` (template lines 71 and 85, `vector battle_template`, any `table history` line that covers `event_kind`; `fa_04_orders_reference.py`), and the version-stamped files per L-M1. Validation records `p0-worlds.txt`, `p1-worlds.txt`, `p3-worlds.txt` and the no-data hashes that move with `meta`. **Gate:** a diff of every golden file between 0.42.0 and 0.43.0 touches only lines that carry the version, a content hash, the templates of 71 or 85, a rendered 71 or 85 with `ordered` 1, a hash over any of these, or the cases of 4.2. Must not move: `core_vectors.txt`, `p3-02-names.txt`, `p3-03-chronology.txt`, `p1-07-identity.txt`'s lines.
@@ -180,6 +199,8 @@ The three-argument form is unchanged. The header comment in `layer_catalogue.hpp
 
 **11.3 Stage golden** `worldgen/tests/golden/p6-01-followups.txt` from the new reference `worldgen/tests/reference/p6_01_followups_reference.py` (it reuses `p3_engine_reference.py`'s renderer and `p3_data_reference.py`): `template 71 <sha>`, `template 85 <sha>`; `vector render_71_85 <n> <sha>` over hand-built events of both kinds (0, 1 and 2 orders; no ally, a winner ally, a loser ally, both; `pass` 0 to 2; for 85 the Butcher cause present or absent; `winner_dead` and `loser_dead` 0, 1 and 2); `vector water_depth_text <n> <sha>` for v in {0, 1, 15, 25, 1731, 32768, 65535, -5}; `bound world_orders_max 1 12`; world case `geo-seed-42-512`: `table allied_order_sentences <n> <sha>` (event id and rendered text of every 71 and 85 with `ordered` 1, ascending id).
 
+**As built.** `render_71_85` holds 972 lines (T-1: 2 kinds x 3 order counts x 4 ally sets x 3 passes x 1 or 2 Butcher states x 3 x 3 deaths; the Butcher cause is a `bearer_corrupted` event). It is checked by the reference only (T-2): since 5 the view refuses a hand-built battle with no war or civilization behind it, so C++ checks its renderer on the 29 sentences of the world case. I1's `event_kind` check (T-3) compares each row's template (71 and 85 against 11.3, the rest against 11.2) and the ids 1 to 141; the other `event_kind` columns are not covered. `hist-span-2000-512` is generated in C++ with the library's defaults for the other settings, which match the CLI's. Re-recorded (11.1 gate passes): `p3-01-data.txt` 3 lines, `p3-04-engine.txt` 10, `p3-05-peoples.txt` 34, `p3-06-conflict.txt` 165 (43 `table event_kind`, 122 sentences, each the old one with its last `, with X at its side;` turned into `, and X fought on the winning side;`), `p3-07-report.txt` 125, `p4-01-timeline.txt` 34, `p4-04-markers.txt` 2, `p4-05-browser.txt` 10, `fa-04-orders.txt` 2, `fa-05-close.txt` 3; the literals of `history_report_v3_test.cpp:316-317` re-taken from `p3_report_reference.py`. Validation recorded `p0-worlds.txt` (8), `p1-worlds.txt` (4), `p3-worlds.txt` (7) and six literals in `db_determinism_test.cpp` and `stages_pipeline_test.cpp`.
+
 ## 12. Invariants and tests
 
 **Invariants** (every seed):
@@ -187,6 +208,8 @@ The three-argument form is unchanged. The header comment in `layer_catalogue.hpp
 - **I2** No shipped world changes beyond I1 from sections 4 to 10.
 - **I3** Every `truce` ending a rebellion war is followed in the same year by a 126 with `how` 1 citing it, and the `vassal` row (V, O) is not in force after the truce's year (2).
 - **I4** No rendered 71 or 85 holds both `, with ` before its region and ` at its side`; every 71 and 85 with `ordered` 1 ends its order clause with ` fought on the winning side`.
+
+I3 is vacuous on both 512 cases (no rebellion war, T-8); it bites in the slow suite and in validation's count of 2.
 
 **CTest entries** (new only; nothing added to existing entries, overview 7.4):
 
@@ -240,8 +263,27 @@ For the lead:
 - **L-2** Keep H25's wariness citation under L-C3 (recommended) or rebuild H25 to H31 so that it cites a turn into hatred.
 - **L-3** Should kinds 22 and 23 also take 1's clause, for one wording everywhere? Recommended: no.
 
-**Lead rulings (2026-12-09, L-P1).** L-1: keep the truce row (no report change, v22 stays). L-2: keep H25's wariness citation; H25 to H31 are not rebuilt. L-3: no; kinds 22 and 23 keep FA-05's clause. The spec is approved for implementation with these.
+**Lead rulings (2026-12-09, L-P1).** L-1: keep the truce row (no report change, v22 stays). L-2: keep H25's wariness citation; H25 to H31 are not rebuilt. L-3: no; kinds 22 and 23 keep FA-05's clause. The spec is approved for implementation with these. L-4 (at integration): section 5.
+
+## 18. As built, and open after P6-01
+
+**Measured** (validation, `docs/reviews/p6-01-carried-followups-validation.md`; default worlds at 1024, `linux-gcc-release`):
+- "Came to nothing" (2): 1 in 100 worlds (seed 46, from a `search_abandoned`, e1201), only from an abandoned search; of 44 rebellion wars, 23 ended by peace, 10 by truce, 9 by `war_won`, 1 by `search_abandoned`, 1 open. Note count equals the 35 endings: accepted as rare.
+- Evil god acts (3): `divine_evil` > 0 in 83 of 100 worlds (seeds 0 to 99), not traced by validation; the trace of 3 (`docs/reviews/p6-01-evil-gods-trace.md`) is not in this branch.
+- I1 held on seeds 0 to 19 at 1024 and 100 to 104 at 512; all nineteen hash cases identical across five presets.
+- File size (8.6): median 6,756,352 bytes at 1024 (seeds 0 to 9; min 6,680,576, max 6,840,320); seed 0 identical to 0.42.0.
+- Processor time of `generate` at 1024: median 25.74 s (seeds 0 to 4; bound 27.1).
+- Debug entries above 600 s: `-orders-fa04a-property-a` 674 s (gcc) and 716 s (clang), `-close-property-a` 617 s and 653 s; as at FA-05, under 3600 s.
+
+**Merged with this stage:** `-D_GLIBCXX_ASSERTIONS` on the debug and asan presets (FA-04's audit D-A1, branch `build/glibcxx-assertions`).
+
+**Open:**
+- Audit A1 (`docs/reviews/p6-01-carried-followups-audit.md`): `BlockBuilder` keeps a pointer into itself (`masters_ = &own_masters_`) while it can be copied and moved; safe as used (temporaries only). Fix: delete its copy and move, or hold an `std::optional<OrderMasters>` and resolve at each use.
+- Audit A2: `HistoryView::load` discards the `HistoryTables` it builds, so the report path reads the tables three times and the viewer's load twice; a later stage may add a `load(world, const HistoryTables&)` form.
+- `fa_04_orders_reference.py` still bounds `world_orders_max` at 64 in its field table (no golden line depends on it); correct it at the next change to that reference.
+- Pre-existing (tests notes): `fa_04a_h30_fixture.py` prints three PROBLEM lines and exits 1 (its invariant 5 checks battle strengths 150 and 200 against the later calibrated bounds); `fa_04_orders_reference.py fixtures --version 0.42.0` stops with `KeyError 'orders-late'` after writing the two fixtures it needs.
 
 ## Revision notes
 
 - r1 (2026-12-09): first text, from P6-00 r1 (3.1, 4, 5, 7), FA-05 r2 (2.2, 6, 13, 16, 17.1, 22), the FA-05 audit, critic and validation reviews, `p5-exit-check.md`, `fa-02-faiths-validation.md`, the P1-07 audit, FA-01 5.3, and the code: `game/data/history/report.toml`, `event_catalogue.cpp` (catalogue, renderer, `HistoryView::load`), `digest_tables.cpp`, `digest.cpp` (`crushed_note`, the 138 pin), `conflict_war.cpp` (`end_war`, `abandon_search`), `vassalage.cpp` (`rebellion_ended`), `vassalage_checks.cpp`, `pantheon.cpp` (`is_candidate`, `best_candidate`, the act choice), `kinds_orders.cpp`, `history_report.cpp` (`report_master_of`), `geography.cpp`, `elevation.hpp`, `layer_catalogue.cpp`, `viewer_model.cpp`.
+- r2 (2026-12-10, as built): lead ruling L-4 (5); readings I-1 to I-9 and T-1 to T-8 and the integration notes written into 1, 4.2, 5, 7, 8, 9, 10, 11 and 12; section 10 as built (no viewer code, two headless checks); section 18 (measured values, `-D_GLIBCXX_ASSERTIONS`, open items).
