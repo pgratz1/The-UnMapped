@@ -30,6 +30,6 @@ Against the 0.42.0 CLI (`fa-05` build, `game/data` of that checkout, version con
 
 (a) "came to nothing": 1 in 100 default worlds (seed 46, kind 35 `search_abandoned`, `e1201`). Rebellion wars in the sweep: 44, ended by kind 27 peace 23, 28 truce 10, 34 war_won 9, 35 search_abandoned 1, open 1. Note count (1) equals the 35 endings (1); no truce gave the note. Accept as rare.
 (b) Evil god acts (`divine_evil` stat > 0): 83 of 100 worlds. Per-world count distribution 0:17, 1:26, 2:23, 3:14, 4:5, 5:9, 6:4, 7:2. Not traced (the trace is spec 3's, separate).
-(c) `world.db` size at 1024, seeds 0 to 9: min 6,680,576, median 6,795,264 (mean of the middle pair, 6,750,208 and 6,840,320), max 6,840,320 bytes. Seed 0 at 0.42.0: 6,840,320, identical to 0.43.0.
+(c) `world.db` size at 1024, seeds 0 to 9: min 6,680,576, median 6,756,352 (mean of the middle pair, 6,750,208 and 6,762,496), max 6,840,320 bytes. Seed 0 at 0.42.0: 6,840,320, identical to 0.43.0.
 (d) Processor time (user+sys) of default 1024 `generate`, seeds 0 to 4, gcc-release: 26.02, 25.74, 26.38, 25.73, 25.27 s; median 25.74 s (bound 27.1). Wall about 9.2 s.
 (e) Debug entries above 600 s: `-orders-fa04a-property-a` 674 s (gcc), 716 s (clang); `-close-property-a` 617 s, 653 s. Same as FA-05 (690 to 733 s and 638 to 681 s); under 3600 s.
