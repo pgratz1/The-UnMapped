@@ -116,8 +116,15 @@ TEST_CASE("U227 fissures: narrow cracks whose core replaces the surface, continu
     for (const std::string_view gone : {"UNM_FDUST", "UNM_FWALL", "UNM_FDEPTH", "UNM_FPAR", "unm_groove", "normalize(mat3(INV_VIEW_MATRIX) * VIEW)", "uf_lip", "fis_cz"}) {
         CHECK_MESSAGE(count_of(c, gone) == 0, gone);
     }
-    CHECK(count_of(c, "float c = clamp((min(ds + 0.5 * pxa, hw) - max(ds - 0.5 * pxa, -hw)) / pxa, 0.0, 1.0);") == 1);
-    CHECK(count_of(c, "float vis = on * smoothstep(0.25, 1.0, (2.0 * hw + sw) / pxa);") == 1);
+    // r17 (round 6): a least width on screen at full darkness, not a fade under a pixel; a fade on the pixel across the trace.
+    CHECK(count_of(c, "float vis = on * smoothstep(0.25, 1.0, (2.0 * hw + sw) / pxa);") == 0);
+    CHECK(count_of(c, "float he = max(hw, 0.5 * mp.x * pxa);") == 1);
+    CHECK(count_of(c, "float c = clamp((min(ds + 0.5 * pxa, he) - max(ds - 0.5 * pxa, -he)) / pxa, 0.0, 1.0);") == 1);
+    CHECK(count_of(c, "float pf = 1.0 - smoothstep(UNM_FPXFADE.x, UNM_FPXFADE.y, pxa);") == 1);
+    CHECK(count_of(c, "core = max(core, c * mix(on, smoothstep(0.0, 0.35, on), wn) * pf * dk);") == 1);  // a widened weak trace: dark, not grey
+    CHECK(count_of(c, "vec2(UNM_FMINPX.x, 0.0), fis_cv") == 1);  // the joints at full darkness
+    CHECK(count_of(c, "vec2(UNM_FMINPX.y, 1.0), fis_cv") == 1);  // the minor sets pale with their true width
+    CHECK(count_of(c, "vec2(UNM_FMINPX.z, 1.0), fis_cv") == 1);
     CHECK(count_of(c, "fis_mul = uf_tone * (1.0 - UNM_FSHADE.x * uf_sh);") == 1);
     // Continuous traces: no sideways step and no width change at another set's block edge (round 3's square cuts).
     CHECK(count_of(c, "0.16 * (h.x - 0.5)") == 0);
@@ -145,4 +152,20 @@ TEST_CASE("U227 fissures: round 5 widths, narrow only") {
     CHECK(FISSURE_SHOULDER_SHADE[0] < 0.6f);
     // Round 4 looked sparse on big faces: the joints a little denser.
     CHECK(FISSURE_JOINT_KEEP > 0.62f);
+}
+
+TEST_CASE("U227 fissures: round 6 least widths on screen") {
+    // Joints about 1.5 to 2 pixels from the middle distance, the minor sets thinner; never a band.
+    CHECK(FISSURE_MIN_PX[0] >= 1.5f);
+    CHECK(FISSURE_MIN_PX[0] <= 2.0f);
+    CHECK(FISSURE_MIN_PX[1] <= FISSURE_MIN_PX[0]);
+    CHECK(FISSURE_MIN_PX[2] <= FISSURE_MIN_PX[0]);
+    CHECK(FISSURE_MIN_PX[1] >= 0.5f);
+    // The pixel fade: after the far fade's reach on a face seen square (a pixel of about 0.3 m at 400 m), before planes 2.5 m apart merge.
+    CHECK(FISSURE_PX_FADE[0] < FISSURE_PX_FADE[1]);
+    CHECK(FISSURE_PX_FADE[0] >= 0.3f);
+    CHECK(FISSURE_PX_FADE[1] * FISSURE_MIN_PX[0] <= 2.5f);
+    // Traces on faces near their planes are lines (widths along the surface), so the angle fade sits below round 5's 0.60 to 0.80.
+    CHECK(FISSURE_ANGLE_FADE[1] <= 0.6f);
+    CHECK(FISSURE_ANGLE_FADE[0] >= 0.3f);
 }

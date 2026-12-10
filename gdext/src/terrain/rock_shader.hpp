@@ -96,12 +96,19 @@ inline constexpr float FISSURE_SHOULDER[3] = {4.0f, 0.04f, 0.10f};
 inline constexpr float FISSURE_SHOULDER_SHADE[2] = {0.55f, 0.40f};
 inline constexpr float FISSURE_NEAR_FADE[2] = {50.0f, 90.0f};
 inline constexpr float FISSURE_FAR_FADE[2] = {250.0f, 420.0f};
+// r17 (round 6): the core's least width on screen (pixels across the
+// trace) for the joints, the parallel and the cross cracks, drawn at full
+// darkness while the true width is under it (the minor sets pale below a
+// quarter of a pixel); and the pixel across the trace (m) over which every
+// set fades out (grazing views).
+inline constexpr float FISSURE_MIN_PX[3] = {1.75f, 1.0f, 1.0f};
+inline constexpr float FISSURE_PX_FADE[2] = {0.45f, 0.9f};
 // The crack's core replaces the rock's texture by its coverage of the
 // pixel (linear albedo).
 inline constexpr float FISSURE_DEEP_ALBEDO[3] = {0.030f, 0.028f, 0.026f};
 // A set fades where the surface's rate across its (warped) planes falls
 // below this share of the full rate: a smear, not a trace.
-inline constexpr float FISSURE_ANGLE_FADE[2] = {0.60f, 0.80f};
+inline constexpr float FISSURE_ANGLE_FADE[2] = {0.35f, 0.55f};  // r17: {0.60, 0.80} in round 5
 // The noise texture the fissures sample (value, its two derivatives and an
 // independent value in .a), FISSURE_NOISE_SIZE square, FISSURE_NOISE_CELLS
 // gradient cells along each side; tileable. RGBA float, row-major.

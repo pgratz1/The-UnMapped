@@ -89,6 +89,8 @@ std::string rock_shader_functions(const RockShaderParams& p) {
                   fissure_reach(FISSURE_CROSS_HALF_WIDTH[1]));
     s += cell;
     s += "const vec3 UNM_FDEEP = " + f3(FISSURE_DEEP_ALBEDO) + ";\n";
+    s += "const vec3 UNM_FMINPX = " + f3(FISSURE_MIN_PX) + ";\n";
+    s += "const vec2 UNM_FPXFADE = vec2(" + fmt(static_cast<double>(FISSURE_PX_FADE[0])) + ", " + fmt(static_cast<double>(FISSURE_PX_FADE[1])) + ");\n";
     s += "uniform sampler2D " + std::string(FISSURE_NOISE_PARAM) + " : filter_linear, repeat_enable;\n";
     s += "const float UNM_NZ_SIZE = " + std::to_string(FISSURE_NOISE_SIZE) + ".0;\nconst int UNM_NZ_MASK = " + std::to_string(FISSURE_NOISE_SIZE - 1) + ";\n";
     s += R"(float unm_h21(vec2 c) {
@@ -205,23 +207,37 @@ float unm_px_across(vec3 ua, vec3 dpx, vec3 dpy) {
 // filtered by the pixel's box across the trace (exact coverage: smooth
 // edges at any angle and distance, no steps); a soft darkened shoulder of
 // UNM_FSHOULDER.x x hw + UNM_FSHOULDER.y m beyond it, whose dip tilts the
-// normal a little towards the crack where it spans a few pixels. A crack
-// whose core and shoulder span under about a pixel fades out rather than
-// shimmer. No parallax, no floor, no lip.
-void unm_crack(float ds, float hw, float on, vec3 ua, float pxa, inout float core, inout float sh, inout vec3 grad) {
+// normal a little towards the crack where it spans a few pixels. No
+// parallax, no floor, no lip.
+// r17 (round 6): mp.x the core's least width on screen (pixels): a core
+// narrower than that is drawn that wide, still an exact coverage, at full
+// darkness (round 5 let it thin and pale under a pixel, and the cracks
+// vanished from the middle distance). mp.y 1 for the minor sets: at the
+// least width their darkness follows the true width below a quarter of a
+// pixel, so they fade sooner. Every set fades where a pixel across its
+// trace exceeds UNM_FPXFADE (m): grazing views, where planes metres apart
+// would merge into stripes. The shoulder only where it spans a pixel.
+void unm_crack(float ds, float hw, float on, vec3 ua, float pxa, vec2 mp, inout float core, inout float sh, inout vec3 grad) {
 	float sw = UNM_FSHOULDER.x * hw + UNM_FSHOULDER.y;
+	float he = max(hw, 0.5 * mp.x * pxa);
 	float ad = abs(ds);
-	if (on <= 0.0 || ad > hw + sw + pxa) {
+	if (on <= 0.0 || ad > max(hw + sw, he) + pxa) {
 		return;
 	}
-	float vis = on * smoothstep(0.25, 1.0, (2.0 * hw + sw) / pxa);
-	float c = clamp((min(ds + 0.5 * pxa, hw) - max(ds - 0.5 * pxa, -hw)) / pxa, 0.0, 1.0);
-	core = max(core, c * vis);
+	float pf = 1.0 - smoothstep(UNM_FPXFADE.x, UNM_FPXFADE.y, pxa);
+	float vis = on * pf;
+	// Widened (wn 1 where the true core is at most half the least width):
+	// the trace's weight only gates it, so a weak joint is not a grey hairline.
+	float wn = clamp(he / max(hw, 1e-5) - 1.0, 0.0, 1.0);
+	float dk = mix(1.0, clamp(8.0 * hw / pxa, 0.0, 1.0), mp.y);
+	float c = clamp((min(ds + 0.5 * pxa, he) - max(ds - 0.5 * pxa, -he)) / pxa, 0.0, 1.0);
+	core = max(core, c * mix(on, smoothstep(0.0, 0.35, on), wn) * pf * dk);
+	float svis = vis * smoothstep(0.5, 1.5, sw / pxa);
 	float sl = sw + pxa;
 	float t = clamp((ad - max(hw - 0.5 * pxa, 0.0)) / sl, 0.0, 1.0);
-	sh = max(sh, (1.0 - t) * (1.0 - t) * vis);
+	sh = max(sh, (1.0 - t) * (1.0 - t) * svis);
 	// The shoulder's dip, UNM_FSHOULDER.z x its width deep: the height's slope.
-	grad += ua * (sign(ds) * 2.0 * UNM_FSHOULDER.z * (1.0 - t) * sw / sl * vis * smoothstep(1.5, 4.0, sw / pxa));
+	grad += ua * (sign(ds) * 2.0 * UNM_FSHOULDER.z * (1.0 - t) * sw / sl * svis * smoothstep(1.5, 4.0, sw / pxa));
 }
 float unm_cracks(vec2 uv, float px) {
 	float n1 = unm_gnoise(uv * (1.0 / 1.6) + UNM_OFF);
@@ -352,7 +368,7 @@ std::string rock_shader_pixel_code(bool fissures) {
 				ud_on = ud_ang * ud_str * fis_w;
 				vec3 ud_h = unm_h3(vec3(ud_r.z, 0.0, 1.0));
 				float ud_hw = mix(UNM_FHW_D.x, UNM_FHW_D.y, ud_h.y * ud_h.y) * (0.7 + 0.6 * ud_c.w) * ud_str * sqrt(ud_str) * mix(1.0, 0.6, uf_gentle);
-				unm_crack(ud_r.x * UNM_FBAND.x / ud_gl, ud_hw, ud_on, ud_ua, ud_pxa, fis_cv, uf_sh, fis_grad);
+				unm_crack(ud_r.x * UNM_FBAND.x / ud_gl, ud_hw, ud_on, ud_ua, ud_pxa, vec2(UNM_FMINPX.x, 0.0), fis_cv, uf_sh, fis_grad);
 			}
 			// Block relief: the blocks either side of a joint differ in tone and
 			// tilt; none midway between two joints, on flat ground or where the
@@ -388,7 +404,7 @@ std::string rock_shader_pixel_code(bool fissures) {
 					float up_on = smoothstep(UNM_FIS_ANG.x, UNM_FIS_ANG.y, up_gl / length(up_G)) * up_str * uf_wn;
 					vec3 up_h = unm_h3(vec3(up_r.z, 0.0, 3.0));
 					float up_hw = mix(UNM_FHW_P.x, UNM_FHW_P.y, up_h.y * up_h.y) * (0.7 + 0.6 * up_c.w) * up_str * sqrt(up_str);
-					unm_crack(up_r.x * UNM_FBAND.y / up_gl, up_hw, up_on, up_ua, unm_px_across(up_ua, unm_dpx, unm_dpy), fis_cv, uf_sh, fis_grad);
+					unm_crack(up_r.x * UNM_FBAND.y / up_gl, up_hw, up_on, up_ua, unm_px_across(up_ua, unm_dpx, unm_dpy), vec2(UNM_FMINPX.y, 1.0), fis_cv, uf_sh, fis_grad);
 				}
 				// C, the cross cracks: oblique, in a share of the joint blocks only,
 				// ending at a joint (a T) or tapering out (a dead end).
@@ -417,7 +433,7 @@ std::string rock_shader_pixel_code(bool fissures) {
 					float uc_on = smoothstep(UNM_FIS_ANG.x, UNM_FIS_ANG.y, uc_gl / length(uc_G)) * uc_str * uf_wn;
 					vec3 uc_h = unm_h3(vec3(uc_r.z, ud_blk, 5.0));
 					float uc_hw = mix(UNM_FHW_C.x, UNM_FHW_C.y, uc_h.y * uc_h.y) * (0.7 + 0.6 * uc_c.w) * uc_str * sqrt(uc_str);
-					unm_crack(uc_r.x * UNM_FBAND.z / uc_gl, uc_hw, uc_on, uc_ua, unm_px_across(uc_ua, unm_dpx, unm_dpy), fis_cv, uf_sh, fis_grad);
+					unm_crack(uc_r.x * UNM_FBAND.z / uc_gl, uc_hw, uc_on, uc_ua, unm_px_across(uc_ua, unm_dpx, unm_dpy), vec2(UNM_FMINPX.z, 1.0), fis_cv, uf_sh, fis_grad);
 				}
 			}
 			// r14: the shoulder's soft darkening (the core is replaced below).

@@ -2313,3 +2313,11 @@ Status: open, for the lead and Paul.
 - **Cost.** Bench of `k4/bench` (two alternating runs, GPU ms at the four poses): round 4 6.37, 5.36, 6.75, 5.08; round 5 6.44, 5.38, 6.38, 5.15. Equal within noise: the removed groove paid for the exact filter.
 - **C++ friction.** None new. A constant `INV_VIEW_MATRIX` check failed because Terrain3D's own shader uses it: text checks on a patched shader must name the inserted line, not a bare identifier.
 - **Open.** Paul's headset verdict; the faint look of big faces from afar.
+
+### V3D-13 fissures round 6: a least width on screen (viewer engineer, 2026-12-09)
+
+- **What.** Spec `docs/specs/v3d-13-mountains.md` 4.8 r17. Round 5's narrow cracks thinned and paled below a pixel, so they were almost gone from the middle distance. Now a crack's core is drawn at least 1.75 pixels wide for joints and 1 pixel for the minor sets, as an exact box coverage. Joints keep full darkness to their far fade (250 to 420 m); the minor sets pale with their true width. A widened weak trace is gated, not greyed. Every set fades where a pixel across its trace exceeds 0.45 to 0.9 m, and the shoulder shows only where it spans a pixel. Up close nothing changes.
+- **Finding: the summit dome had no joints at all.** The faint lines seen from 131 m were the bedding seams. The dome's face lies near the joints' planes, and the angle fade (0.60 to 0.80, from the smear days of round 2) removed every joint there. Since round 5, widths are measured along the surface, so such a trace is a line, not a smear; the fade is now 0.35 to 0.55. On a dome the traces then read as stacked chevrons, close to contour lines. That is geometrically right for vertical joints, but Paul should judge it.
+- **Cost.** One alternating bench run, stereo proxy (GPU ms at the four poses): round 5 6.43, 5.36, 6.44, 5.21; round 6 6.51, 5.41, 6.38, 5.07. Equal within noise.
+- **C++ friction.** None new. Finding which term hid the joints needed a debug build that painted the pattern's inputs as colours, and each such probe is a rebuild. A runtime debug view of the shader terms (a uniform switch) would make such diagnoses one run.
+- **Open.** Paul's headset verdict; the chevron look on domes; gentle ground, where the joints' strength follows 9 m noise, can show short dashes from the middle distance.
