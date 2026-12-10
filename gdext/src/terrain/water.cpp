@@ -5233,6 +5233,15 @@ void joint_stones(const WaterModel& m, const GroundField& field, std::vector<Wat
     }
 }
 
+std::size_t stone_cap_for(int map_n) noexcept {
+    if (map_n <= 0) {
+        return STONE_CAP;
+    }
+    const auto n = static_cast<std::uint64_t>(map_n);
+    const auto r = static_cast<std::uint64_t>(STONE_CAP_REF_MAP);
+    return static_cast<std::size_t>((static_cast<std::uint64_t>(STONE_CAP) * n * n + r * r / 2) / (r * r));
+}
+
 float stone_cap_scale(std::size_t wanted, std::size_t cap) noexcept {
     return wanted <= cap || wanted == 0 ? 1.0f : static_cast<float>(static_cast<double>(cap) / static_cast<double>(wanted));
 }
@@ -6039,10 +6048,16 @@ bool filter_keeps(FilterKind kind, const FilterPoint& p) noexcept {
         if (p.ribbon && (*p.ribbon)[0] < (*p.ribbon)[1] + 600) {
             return false;
         }
+        if (p.ribbon && p.ribbon_rise && *p.ribbon_rise > -0.5f && (*p.ribbon)[0] < (*p.ribbon)[1] + RIBBON_REACH_MM + RIBBON_REACH_CLEAR_MM) {
+            return false;  // r18: on a low bank the strip's level surface reaches it
+        }
         return true;
     case FilterKind::cover:
         if (p.depth && *p.depth > 0.0f) {
             return false;
+        }
+        if (p.ribbon && p.ribbon_rise && *p.ribbon_rise > 0.0f && (*p.ribbon)[0] < (*p.ribbon)[1] + RIBBON_REACH_MM) {
+            return false;  // r18
         }
         return !(p.ribbon && (*p.ribbon)[0] < (*p.ribbon)[1] + COVER_RIBBON_CLEAR_MM);
     case FilterKind::reed:
@@ -6088,6 +6103,16 @@ bool WaterFilter::keep(FilterKind kind, float X, float Z) const {
                 wet = std::max(wet, width_at(rp, r.hit) / 2 + std::max(CANYON_FLOOR_MM, 3 * model->grid.s_mm / 2));
             }
             fp.ribbon = std::array<std::int64_t, 2>{r.hit.r, wet};
+            if (kind != FilterKind::reed && r.hit.r < wet + RIBBON_REACH_MM + RIBBON_REACH_CLEAR_MM) {
+                if (std::optional<float> surf = model->ribbon_surface_m(static_cast<std::uint32_t>(r.piece), r.hit)) {
+                    // A sunk stream's water lies at its bed's surface (r10).
+                    const WaterModel::SunkBed sb = model->sunk_bed(static_cast<std::uint32_t>(r.piece), r.hit);
+                    if (sb.sigma > 0.0f) {
+                        *surf = std::min(*surf, model->relief.map(static_cast<float>(sb.surf_mm) / 1000.0f));
+                    }
+                    fp.ribbon_rise = *surf - ground_drawn(*field, X, Z);
+                }
+            }
         }
     }
     return filter_keeps(kind, fp);

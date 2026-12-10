@@ -527,6 +527,39 @@ TEST_CASE("U160 (spec U153): what stays out of the water") {
     CHECK(wf.keep(FilterKind::tree, X, Z - 40.0f));
 }
 
+TEST_CASE("U261 V3D-12 r18: trees and cover stay off a ribbon's level surface on a low bank") {
+    FilterPoint rb;
+    const std::int64_t hw = 3600;
+    // 1.2 m past the half width (r9's 600 mm passed it): the strip's surface
+    // 0.24 m over the trunk's ground (the 2048 headset run's tree).
+    rb.ribbon = std::array<std::int64_t, 2>{hw + 1200, hw};
+    rb.ribbon_rise = 0.24f;
+    CHECK_FALSE(filter_keeps(FilterKind::tree, rb));
+    CHECK_FALSE(filter_keeps(FilterKind::cover, rb));
+    CHECK(filter_keeps(FilterKind::reed, rb));  // reeds stand in shallow water
+    // Within 0.5 m above the surface a tree still goes (the depth rule of
+    // inland water); cover only when the surface is over its ground.
+    rb.ribbon_rise = -0.45f;
+    CHECK_FALSE(filter_keeps(FilterKind::tree, rb));
+    CHECK(filter_keeps(FilterKind::cover, rb));
+    rb.ribbon_rise = -0.5f;
+    CHECK(filter_keeps(FilterKind::tree, rb));
+    // A bank that rises above the strip keeps its trees, and past the reach
+    // the level surface has ended (r6 A).
+    rb.ribbon_rise = 0.3f;
+    rb.ribbon = std::array<std::int64_t, 2>{hw + RIBBON_REACH_MM + RIBBON_REACH_CLEAR_MM, hw};
+    CHECK(filter_keeps(FilterKind::tree, rb));
+    rb.ribbon = std::array<std::int64_t, 2>{hw + RIBBON_REACH_MM, hw};
+    CHECK(filter_keeps(FilterKind::cover, rb));
+    rb.ribbon = std::array<std::int64_t, 2>{hw + RIBBON_REACH_MM - 1, hw};
+    CHECK_FALSE(filter_keeps(FilterKind::cover, rb));
+    // No level on the piece: the rules of r9 alone.
+    rb.ribbon_rise.reset();
+    rb.ribbon = std::array<std::int64_t, 2>{hw + 1200, hw};
+    CHECK(filter_keeps(FilterKind::tree, rb));
+    CHECK(filter_keeps(FilterKind::cover, rb));
+}
+
 TEST_CASE("U161 (spec U154): camera floors and wading") {
     CHECK(fly_floor_ground(10.0f, std::nullopt, 2.0f) == 10.0f);
     CHECK(fly_floor_ground(10.0f, 12.0f, 2.0f) == doctest::Approx(10.3f));
@@ -1692,6 +1725,17 @@ TEST_CASE("U191 V3D-12 r6.4: stones along a line: repeatable, inside their offse
     CHECK(idx.covers(3.6f, 4.0f, 0.2f));
     CHECK(stone_cap_scale(1000, STONE_CAP) == 1.0f);
     CHECK(stone_cap_scale(2 * STONE_CAP, STONE_CAP) == doctest::Approx(0.5f));
+}
+
+TEST_CASE("U260 V3D-12 r18: the stone cap is per area, STONE_CAP at 1024") {
+    CHECK(stone_cap_for(1024) == STONE_CAP);
+    CHECK(stone_cap_for(2048) == 4 * STONE_CAP);
+    CHECK(stone_cap_for(512) == STONE_CAP / 4);
+    CHECK(stone_cap_for(0) == STONE_CAP);
+    // The 2048 headset run wanted 138871: none dropped now; at 1024 the
+    // 53694 wanted were never capped.
+    CHECK(stone_cap_scale(138871, stone_cap_for(2048)) == 1.0f);
+    CHECK(stone_cap_scale(53694, stone_cap_for(1024)) == 1.0f);
 }
 
 TEST_CASE("U192 V3D-12 r6.2: a draped section lies on its ground, at most 1:2 above the centre") {

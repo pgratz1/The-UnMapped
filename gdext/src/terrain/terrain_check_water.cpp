@@ -1057,9 +1057,11 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
         }
         c.check(!st.empty() && floating == 0, "T131 " + num(static_cast<std::int64_t>(st.size())) + " stones: lowest point above the drawn ground under it: " +
                                                   num(floating) + " (worst " + m3(static_cast<double>(worst)) + " m" + worst_at + ")");
-        c.check(st.size() <= terrain::STONE_CAP && st.size() == wc.stones && (wc.stones_wanted <= terrain::STONE_CAP) == (preview.water_stone_scale() >= 1.0f),
+        // V3D-12 r18: the cap is per area (stone_cap_for the map).
+        const std::size_t cap = terrain::stone_cap_for(scene.layout ? scene.layout->n : 0);
+        c.check(st.size() <= cap && wc.stone_cap == cap && st.size() == wc.stones && (wc.stones_wanted <= cap) == (preview.water_stone_scale() >= 1.0f),
                 "T132 stones " + num(static_cast<std::int64_t>(st.size())) + " of " + num(static_cast<std::int64_t>(wc.stones_wanted)) + " wanted, cap " +
-                    num(static_cast<std::int64_t>(terrain::STONE_CAP)) + " (bank " + num(static_cast<std::int64_t>(wc.stone_kinds[0])) + ", stream " +
+                    num(static_cast<std::int64_t>(cap)) + " (bank " + num(static_cast<std::int64_t>(wc.stone_kinds[0])) + ", stream " +
                     num(static_cast<std::int64_t>(wc.stone_kinds[1])) + ", pool " + num(static_cast<std::int64_t>(wc.stone_kinds[2])) + ", spring " +
                     num(static_cast<std::int64_t>(wc.stone_kinds[3])) + ", scatter " + num(static_cast<std::int64_t>(wc.stone_kinds[4])) + ")");
         const terrain::PoolShore shore = terrain::pool_shore(m, scene.field);

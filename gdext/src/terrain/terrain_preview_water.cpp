@@ -886,6 +886,7 @@ void TerrainPreview::water_surface_open() {
                                    static_cast<int64_t>(water_counts_.sea_triangles), ", spring stones ",
                                    static_cast<int64_t>(water_counts_.spring_stones), " in ", static_cast<int64_t>(water_counts_.spring_nodes),
                                    " nodes, stones ", static_cast<int64_t>(water_counts_.stones), " of ", static_cast<int64_t>(water_counts_.stones_wanted),
+                                   " (cap ", static_cast<int64_t>(water_counts_.stone_cap), ")",
                                    " (bank ", static_cast<int64_t>(water_counts_.stone_kinds[0]), ", stream ", static_cast<int64_t>(water_counts_.stone_kinds[1]),
                                    ", pool ", static_cast<int64_t>(water_counts_.stone_kinds[2]), ", spring ", static_cast<int64_t>(water_counts_.stone_kinds[3]),
                                    ", scatter ", static_cast<int64_t>(water_counts_.stone_kinds[4]), ", tinted ",
@@ -907,21 +908,23 @@ void TerrainPreview::water_place_stones(std::vector<terrain::WaterStone> stones)
     // is kept when its keyed value lies under the scale) and the status line
     // says so. Plants give way to them (WaterFilter::stones).
     water_counts_.stones_wanted = stones.size();
-    stone_scale_ = terrain::stone_cap_scale(stones.size(), terrain::STONE_CAP);
+    const std::size_t cap = terrain::stone_cap_for(scene_.layout ? scene_.layout->n : terrain::STONE_CAP_REF_MAP);
+    water_counts_.stone_cap = cap;
+    stone_scale_ = terrain::stone_cap_scale(stones.size(), cap);
     if (stone_scale_ < 1.0f) {
-        // The cap's keyed share: the STONE_CAP stones of smallest keyed value
+        // The cap's keyed share: the `cap` stones of smallest keyed value
         // (ties: all of that value go), the same subset on every run.
         std::vector<float> keys;
         keys.reserve(stones.size());
         for (const terrain::WaterStone& st : stones) {
             keys.push_back(st.keep);
         }
-        std::nth_element(keys.begin(), keys.begin() + static_cast<std::ptrdiff_t>(terrain::STONE_CAP), keys.end());
-        const float sc = keys[terrain::STONE_CAP];
+        std::nth_element(keys.begin(), keys.begin() + static_cast<std::ptrdiff_t>(cap), keys.end());
+        const float sc = keys[cap];
         std::erase_if(stones, [sc](const terrain::WaterStone& st) { return st.keep >= sc; });
         status_lines_.push_back(to_godot("water stones: " + std::to_string(water_counts_.stones_wanted) + " wanted, scaled by " +
                                          terrain::one_decimal(100.0 * static_cast<double>(sc)) + " % to " + std::to_string(stones.size()) +
-                                         " (cap " + std::to_string(terrain::STONE_CAP) + ")"));
+                                         " (cap " + std::to_string(cap) + ")"));
     }
     water_stones_ = std::move(stones);
     for (const terrain::WaterStone& st : water_stones_) {

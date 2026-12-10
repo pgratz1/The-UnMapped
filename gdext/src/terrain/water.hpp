@@ -972,6 +972,13 @@ inline constexpr int WATER_FOAM_SIZE = 256;
 
 // 6.4: stones along water.
 inline constexpr std::size_t STONE_CAP = 60000;
+// V3D-12 r18 (2048 headset run: 60000 of 138871 kept): the cap is per area,
+// STONE_CAP for a map of 1024 cells a side and in proportion to the map's
+// area otherwise (240000 at 2048), so the density along water is a world's
+// own and not thinned by its size. The cost per frame stays bounded by the
+// stone nodes' visibility range, not by the count.
+inline constexpr int STONE_CAP_REF_MAP = 1024;
+[[nodiscard]] std::size_t stone_cap_for(int map_n) noexcept;
 // r9 (headset feedback 5, item 5): wider and lower, bedded boulders: drawn
 // 0.5 to 0.6 of their width high (r8: 0.9, read as spikes up close), sunk
 // by a third of their height on banks and in scatter, 0.4 in the stream and
@@ -1262,7 +1269,18 @@ struct FilterPoint {
     bool on_sea = false;
     std::optional<std::array<std::int64_t, 2>> channel;  // r, hc
     std::optional<std::array<std::int64_t, 2>> ribbon;   // r, hw
+    // r18: the nearest ribbon's drawn surface (rl_surf at the hit) less the
+    // drawn ground at the point (m); nullopt where the piece has no levels.
+    std::optional<float> ribbon_rise;
 };
+// r18 (V3D-13 r17, the 2048 headset run: a birch in a stream): a ribbon's
+// surface runs level past +-hw until the ground reaches it, up to
+// RIBBON_REACH_MM out (r6 A), so a tree hw + 600 mm out on a low bank stood
+// in drawn water. Within hw + RIBBON_REACH_MM + this margin a tree is also
+// dropped when the strip's surface stands within 0.5 m under its ground or
+// above it (the depth rule of inland water), and cover (not reeds) when the
+// surface stands above its ground.
+inline constexpr std::int64_t RIBBON_REACH_CLEAR_MM = 600;
 [[nodiscard]] bool filter_keeps(FilterKind kind, const FilterPoint& p) noexcept;
 
 // --- Cameras (7) ------------------------------------------------------------------
