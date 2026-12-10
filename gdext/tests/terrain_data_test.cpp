@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "terrain/rock_relief.hpp"
 #include "terrain/terrain_data.hpp"
 
 using namespace unmapped::terrain;
@@ -239,12 +240,30 @@ TEST_CASE("U141 relief mapping and --relief") {
     std::string problem;
     CHECK(parse_relief("1", problem).value() == 1.0f);
     CHECK(parse_relief("1.0", problem).value() == 1.0f);
-    CHECK(parse_relief("0.3", problem).value() == 0.3f);
-    CHECK(parse_relief("0.6", problem).value() == 0.6f);
-    for (const char* bad : {"0.29", "1.01", "0", "-0.6", "abc", "", "0.6x", "nan", "inf"}) {
+    CHECK(parse_relief("0.75", problem).value() == 0.75f);
+    CHECK(parse_relief("1.5", problem).value() == 1.5f);
+    CHECK(parse_relief("2.5", problem).value() == 2.5f);
+    for (const char* bad : {"0.74", "2.51", "0", "0.4", "-0.6", "abc", "", "0.6x", "nan", "inf"}) {
         problem.clear();
         CHECK_FALSE(parse_relief(bad, problem).has_value());
-        CHECK(problem == std::string("--relief ") + bad + ": a number from 0.3 to 1.0");
+        CHECK(problem == std::string("--relief ") + bad + ": a number from 0.75 to 2.5");
+    }
+    // P1-07 (spec V3D-13 16): --relief 1 is k 0.4 of the relief reading, which
+    // draws worldgen::height_mm (the true surface) exactly as --relief 0.4
+    // drew before; the option and its label round-trip.
+    CHECK(true_relief().k == 0.4f);
+    CHECK(relief_of_option(1.0f).k == TRUE_K);
+    CHECK(relief_option(true_relief()) == 1.0f);
+    CHECK(relief_option_label(true_relief()) == "1");
+    CHECK(relief_option_label(relief_of_option(1.5f)) == "1.5");
+    CHECK(relief_option_label(relief_of_option(2.5f)) == "2.5");
+    CHECK(relief_of_option(2.5f).identity());  // the relief reading itself
+    CHECK(relief_kq(true_relief().k) == TRUE_KQ);
+    for (const std::int64_t e : {-3005LL, -1LL, 0LL, 1LL, 7LL, 1234LL, 29990LL}) {
+        CHECK(relief_mm(e) == 100 * e);
+        const float drawn = true_relief().map(static_cast<float>(relief_mm(e)) / 1000.0f);
+        const float truth = static_cast<float>(worldgen::height_mm(e)) / 1000.0f;
+        CHECK(std::abs(drawn - truth) <= 1e-6f * std::max(1.0f, std::abs(truth)));
     }
     CHECK(relief_label(0.6f) == "0.6");
     CHECK(relief_label(0.35f) == "0.35");

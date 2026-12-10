@@ -310,7 +310,7 @@ void TerrainPreview::water_build(const terrain::Layout& layout, int s) {
         b.grid.origin_mm = -8000 * static_cast<std::int64_t>(n);
         const std::span<const std::int16_t> e = scene_.elevation;
         b.field = [e, n](int x, int y) {
-            return 100 * static_cast<std::int64_t>(e[static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x)]);
+            return terrain::relief_mm(e[static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x)]);
         };
     }
     water_ = terrain::build_water_model(b);
@@ -491,7 +491,7 @@ void TerrainPreview::water_surface_open() {
         if (detail) {
             return terrain::field_mm(*plan, x, y);
         }
-        return 100 * static_cast<std::int64_t>(e[static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x)]);
+        return terrain::relief_mm(e[static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x)]);
     };
     {
         // r3 A: the sea's thickness (and D: its weight under inland water) from data.

@@ -196,7 +196,7 @@ void TerrainPreview::print_foot_report() {
     auto line = [](const std::string& t) { godot::UtilityFunctions::print(to_godot("UNMAPPED-FOOT: " + t)); };
     char head[128];
     std::snprintf(head, sizeof head, "at (%.0f, %.0f), radius %.0f m, relief %s", static_cast<double>(start_.x),
-                  static_cast<double>(start_.z), static_cast<double>(FOOT_REPORT_RADIUS_M), terrain::relief_label(relief_.k).c_str());
+                  static_cast<double>(start_.z), static_cast<double>(FOOT_REPORT_RADIUS_M), terrain::relief_option_label(relief_).c_str());
     line(head);
     line("tree origin - drawn, before " + s.origin_old.text() + "; now " + s.origin_new.text());
     line("tree foot LOD 0 above drawn, before " + s.foot0_old.text() + "; now " + s.foot0_new.text());

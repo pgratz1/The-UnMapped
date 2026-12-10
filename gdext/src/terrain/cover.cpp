@@ -341,7 +341,7 @@ FreshWater fresh_water_near(const CoverInputs& in, double X, double Z, int reach
                 const std::int32_t e = in.elevation[c];
                 const std::int32_t d = (t == 2 && !in.water_depth.empty()) ? static_cast<std::int32_t>(in.water_depth[c]) : 0;
                 w.ring = r;
-                w.level = static_cast<float>(e + d) / 10.0f;
+                w.level = static_cast<float>(relief_mm(e + d)) / 1000.0f;  // relief metres (e and d land units)
                 return w;
             }
         }

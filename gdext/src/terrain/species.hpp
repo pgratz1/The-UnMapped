@@ -412,6 +412,8 @@ inline constexpr const char* AT_WOOD_REFUSAL = ": one of W, A, C, M, H, L, X";  
 // "north-facing", "steep" and "poor timber" flags are these bytes at or
 // above 128, i.e. an uphill gradient towards +Z of 0.2, a gradient of 0.4,
 // timber below 128).
+// The *_DM heights are relief decimetres, the stored height unit (true 0.4 x
+// above sea level since P1-07; terrain_data.hpp, relief_mm).
 inline constexpr std::int32_t PLACE_ALPINE_DM = 10000;
 inline constexpr std::int32_t PLACE_MONTANE_DM = 5000;
 inline constexpr std::int32_t PLACE_MONTANE_NORTH_DM = 3000;

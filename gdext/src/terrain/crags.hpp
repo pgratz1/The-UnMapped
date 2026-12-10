@@ -140,10 +140,11 @@ inline constexpr int CRAG_KINDS = 6;
 inline constexpr std::array<std::int64_t, CRAG_KINDS> CRAG_GRID_MM = {8000, 15000, 12000, 12000, 14000, 6000};
 // Acceptance at full weight and density, per mille.
 inline constexpr std::array<std::int64_t, CRAG_KINDS> CRAG_P = {1000, 600, 1000, 1000, 900, 450};
-// The slopes below are drawn slopes at the target relief (k 0.4 on today's
-// worlds, spec 3): world slope g x CRAG_TARGET_KQ / the height calibration,
-// so that placement is the same at every --relief (invariant 5).
-inline constexpr std::int64_t CRAG_TARGET_KQ = 400;
+// The slopes below are drawn slopes at the target relief, the true surface
+// (relief k 0.4 of the relief reading, --relief 1 since P1-07; spec 3 and
+// 16): relief slope g x CRAG_TARGET_KQ / the height calibration, so that
+// placement is the same at every --relief (invariant 5).
+inline constexpr std::int64_t CRAG_TARGET_KQ = TRUE_KQ;
 inline constexpr std::int64_t CRAG_GD_STEEP = 185;  // 30 deg drawn
 inline constexpr std::int64_t CRAG_GD_MID = 116;    // 20 deg
 inline constexpr std::int64_t CRAG_GD_A = 86;       // 15 deg: A from here

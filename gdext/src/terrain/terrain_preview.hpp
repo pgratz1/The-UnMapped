@@ -185,9 +185,10 @@ struct TerrainScene {
     std::optional<std::int64_t> wind_toward; // the climate row's code (V3D-12 3.1, W77)
     std::uint64_t seed = 0;                  // meta seed, 0 when absent
     bool seed_known = false;
-    std::vector<float> heights;              // as drawn: with --relief applied
-    // --relief other than 1: the world's own heights, read by the rules that
-    // classify by slope (vegetation); empty at 1, where heights are them.
+    std::vector<float> heights;              // as drawn: with the relief applied
+    // The relief reading (terrain_data.hpp), read by the rules that classify
+    // by slope (vegetation); empty at relief k 1 (--relief 2.5), where
+    // heights are them.
     std::vector<float> world_heights;
     [[nodiscard]] std::span<const float> class_heights() const noexcept {
         return world_heights.empty() ? std::span<const float>(heights) : std::span<const float>(world_heights);
@@ -578,7 +579,7 @@ public:
     [[nodiscard]] const terrain::FlyState& fly_state() const noexcept { return fly_; }
     // The first HUD line for a camera at (X, Y, Z), at the current speed and
     // the given frame rate.
-    // ", relief 0.6" when --relief is not 1, else empty (the HUD's first line).
+    // ", relief 1.5" when --relief is not 1, else empty (the HUD's first line).
     [[nodiscard]] godot::String relief_hud() const;
     [[nodiscard]] std::string hud_at(float X, float Y, float Z, int fps) const;
     [[nodiscard]] bool terrain3d_wanted() const noexcept { return !no_terrain3d_; }
@@ -1335,7 +1336,9 @@ private:
     bool no_trees_ = false;
     std::uint64_t instance_cap_ = terrain::DEFAULT_INSTANCE_CAP;
     std::optional<float> opt_above_;
-    terrain::Relief relief_;  // --relief (viewer-only preview, V3D-11 feedback)
+    // --relief (V3D-11 feedback; P1-07): k = 0.4 x the option, so the default
+    // --relief 1 draws the true surface (terrain_data.hpp).
+    terrain::Relief relief_ = terrain::true_relief();
     bool instance_cap_given_ = false;
     bool veg_whole_map_ = false;
     bool veg_radius_given_ = false;

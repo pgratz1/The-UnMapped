@@ -865,7 +865,7 @@ void apply_macro_coarse(const Layout& layout, std::span<const std::uint32_t> con
     auto h = [&](int x, int y) -> std::int64_t {
         x = std::clamp(x, 0, n - 1);
         y = std::clamp(y, 0, n - 1);
-        return 100 * static_cast<std::int64_t>(elevation[static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x)]);
+        return relief_mm(elevation[static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x)]);
     };
     for (int y = 0; y < n; ++y) {
         for (int x = 0; x < n; ++x) {

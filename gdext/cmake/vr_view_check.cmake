@@ -80,25 +80,28 @@ foreach(_part " --xr-mode on " " --resolution 960x540 " " -- ${WORK_DIR}/world.d
         message(FATAL_ERROR "T108 the command '${_cmd}' lacks '${_part}'")
     endif()
 endforeach()
-# T126 (V3D-12 headset feedback 3, finding 9): --relief 0.4 unless the caller gives --relief.
-string(FIND "${_cmd}" " --vr-move hand --relief 0.4" _at)
-if(_at LESS 0)
-    message(FATAL_ERROR "T126 the command '${_cmd}' lacks the default --relief 0.4")
+# T126 (V3D-12 headset feedback 3, finding 9; P1-07): the script adds no
+# --relief (the viewer's default --relief 1 is the true surface); a --relief
+# given is passed on once, unchanged.
+string(FIND "${_cmd}" "--relief" _at)
+if(NOT _at LESS 0)
+    message(FATAL_ERROR "T126 the command '${_cmd}' adds a --relief (the default is the viewer's own since P1-07)")
 endif()
 dry_run("relief given" 0 "XR_RUNTIME_JSON=${WORK_DIR}/active_runtime.json" "${SCRIPT}" --build-dir "${BUILD_DIR}" --dry-run
-    "${WORK_DIR}/world.db" --relief 0.7)
+    "${WORK_DIR}/world.db" --relief 1.5)
 set(_cmd2 "")
 if(RUN_TEXT MATCHES "vr_view.sh: command:([^\n]*)")
     set(_cmd2 "${CMAKE_MATCH_1}")
 endif()
-string(FIND "${_cmd2}" "--relief 0.7" _at)
-string(FIND "${_cmd2}" "--relief 0.4" _at2)
-if(_at LESS 0 OR NOT _at2 LESS 0)
-    message(FATAL_ERROR "T126 an explicit --relief must win: '${_cmd2}'")
+string(FIND "${_cmd2}" "--relief 1.5" _at)
+string(FIND "${_cmd2}" "--relief" _first)
+string(FIND "${_cmd2}" "--relief" _last REVERSE)
+if(_at LESS 0 OR NOT _first EQUAL _last)
+    message(FATAL_ERROR "T126 a --relief given must be passed on once: '${_cmd2}'")
 endif()
 # The frame trace: on by default, beside the log (out/vr/<stamp>.trace, the
 # log's stem), after the caller's options; --no-trace leaves it out.
-if(NOT _cmd MATCHES " --relief 0\\.4 --trace [^ ]*/out/vr/[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9]\\.trace$")
+if(NOT _cmd MATCHES " --vr-move hand --trace [^ ]*/out/vr/[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9][0-9][0-9]\\.trace$")
     message(FATAL_ERROR "trace: the command '${_cmd}' lacks --trace <root>/out/vr/<stamp>.trace at its end")
 endif()
 dry_run("no trace" 0 "XR_RUNTIME_JSON=${WORK_DIR}/active_runtime.json" "${SCRIPT}" --build-dir "${BUILD_DIR}" --dry-run --no-trace

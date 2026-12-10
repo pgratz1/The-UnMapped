@@ -49,7 +49,8 @@ struct VegetationDensity {
 extern const std::array<VegetationDensity, 11> VEGETATION_DENSITY;
 
 // 6.3: the expected counts (Q8 per cell) of the five kinds on a land type
-// with timber t at elevation E (decimetres).
+// with timber t at elevation E (relief decimetres: the stored unit,
+// terrain_data.hpp).
 [[nodiscard]] std::array<std::uint32_t, VEGETATION_KINDS> expected_counts(std::uint8_t type, int timber,
                                                                           std::int64_t elevation_dm);
 

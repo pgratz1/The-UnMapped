@@ -411,7 +411,15 @@ void run_detail_checks(TerrainPreview& preview, const TerrainCheckOptions& optio
         // T42 (images) and T52: the field equals the plain build bit for bit.
         const terrain::DetailBuffers one = terrain::build_detail_buffers(*scene.plan, 1, true);
         const std::uint64_t h_field = terrain::fnv1a64(field.heights.data(), field.heights.size() * sizeof(float));
-        const std::uint64_t h_own = terrain::fnv1a64(one.heights.data(), one.heights.size() * sizeof(float));
+        // P1-07: one band on one thread is the relief reading (no rock in these
+        // runs); the field is drawn at the run's relief (k 0.4 at --relief 1),
+        // so T52 maps it, and the rules of T43 and T44 read it as it is.
+        const std::vector<float>& world_h = one.heights;
+        std::vector<float> one_drawn = one.heights;
+        if (scene.plan->rock == nullptr) {
+            terrain::apply_relief(field.relief, one_drawn);
+        }
+        const std::uint64_t h_own = terrain::fnv1a64(one_drawn.data(), one_drawn.size() * sizeof(float));
         c.check(h_field == h_own, "T52 the field equals one band on one thread (FNV-1a 64 " + hex(h_field) + ")");
         const godot::Ref<godot::Image> hi = preview.height_image();
         const godot::Ref<godot::Image> ci = preview.control_image();
@@ -479,7 +487,7 @@ void run_detail_checks(TerrainPreview& preview, const TerrainCheckOptions& optio
             for (const auto& [x, y] : points) {
                 const std::size_t k = idx(fl.n, x, y);
                 const std::uint32_t got = control_at(k);
-                bad += got == own_control(*scene.plan, field.heights, x, y) ? 0u : 1u;
+                bad += got == own_control(*scene.plan, world_h, x, y) ? 0u : 1u;
                 const std::uint32_t base = got >> 27;
                 const std::uint32_t overlay = (got >> 22) & 0x1F;
                 bad_bits += ((base <= 10 || base == 13 || base == 14) && overlay <= 16 && (got & 0x3FFu) == 0) ? 0u : 1u;
@@ -488,7 +496,7 @@ void run_detail_checks(TerrainPreview& preview, const TerrainCheckOptions& optio
                     // V3D-07 T58 (tuning round): land, rock and shore vertices take the macro colour.
                     const int vv = fl.n;
                     const auto HH = [&](int xx, int yy) {
-                        return mm_of(field.heights[idx(vv, std::clamp(xx, 0, vv - 1), std::clamp(yy, 0, vv - 1))]);
+                        return mm_of(world_h[idx(vv, std::clamp(xx, 0, vv - 1), std::clamp(yy, 0, vv - 1))]);
                     };
                     const auto mb = own_macro_rgb(scene.plan->seed, static_cast<std::int64_t>(x) * scene.plan->s,
                                                   static_cast<std::int64_t>(y) * scene.plan->s, HH(x, y), HH(x - 1, y), HH(x + 1, y),
@@ -594,14 +602,14 @@ void run_detail_checks(TerrainPreview& preview, const TerrainCheckOptions& optio
                         for (int b = 0; b <= f; ++b) {
                             for (int a = 0; a <= f; ++a) {
                                 ++lake_n;
-                                lake_bad += mm_of(field.heights[idx(fl.n, x * f + a, y * f + b)]) == 100 * h0 ? 0u : 1u;
+                                lake_bad += mm_of(world_h[idx(fl.n, x * f + a, y * f + b)]) == terrain::relief_mm(h0) ? 0u : 1u;
                             }
                         }
                     }
                     if (wet_noise(x, y) && wet_noise(x - 1, y) && wet_noise(x, y - 1) && wet_noise(x - 1, y - 1) &&
                         !near_pad(16 * x, 16 * y)) {
                         ++wet_n;
-                        wet_bad += mm_of(field.heights[idx(fl.n, x * f, y * f)]) == 100 * h0 ? 0u : 1u;
+                        wet_bad += mm_of(world_h[idx(fl.n, x * f, y * f)]) == terrain::relief_mm(h0) ? 0u : 1u;
                     }
                 }
             }
@@ -624,7 +632,7 @@ void run_detail_checks(TerrainPreview& preview, const TerrainCheckOptions& optio
                         ++count;
                     }
                 }
-                const std::int64_t want_p = own_floor(100 * sum + count / 2, count);
+                const std::int64_t want_p = own_floor(terrain::relief_mm(sum) + count / 2, count);
                 bool alone = true;
                 for (std::size_t o = 0; o < p.pads.size(); ++o) {
                     if (o != i && std::max(std::llabs(p.pads[o].x - pad.x), std::llabs(p.pads[o].z - pad.z)) <
@@ -659,7 +667,7 @@ void run_detail_checks(TerrainPreview& preview, const TerrainCheckOptions& optio
                                                               : want_p;
                         ++pad_vertices;
                         pad_level += want_t == want_p ? 1u : 0u;
-                        pad_bad += mm_of(field.heights[idx(fl.n, xf, yf)]) == want_t ? 0u : 1u;
+                        pad_bad += mm_of(world_h[idx(fl.n, xf, yf)]) == want_t ? 0u : 1u;
                     }
                 }
             }

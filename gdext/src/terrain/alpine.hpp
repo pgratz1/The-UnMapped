@@ -31,7 +31,9 @@ struct GroundCells;
 inline constexpr int ALP_WINDOW = 96;
 inline constexpr int ALP_SMOOTH = 24;
 // The gate m: 0 where the mountain (summit less foot) is under ALP_H0_DM of
-// world height, 1000 from ALP_H1_DM (at --relief 0.4: 240 m and 400 m drawn).
+// relief height, 1000 from ALP_H1_DM (240 m and 400 m true, at --relief 1).
+// Every *_DM here is in relief decimetres, the stored height unit
+// (terrain_data.hpp, relief_mm; P1-07 keeps the numbers).
 // The body: the gate also rises from ALP_BODY_T0 to ALP_BODY_T1 of relative
 // height, so the plains round a mountain keep their own rules.
 inline constexpr std::int32_t ALP_H0_DM = 6000;

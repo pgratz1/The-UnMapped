@@ -235,7 +235,7 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
             ++lakes;
             const terrain::Vec2 w = terrain::cell_to_world(*scene.layout, static_cast<int>(deepest % static_cast<std::size_t>(m.n)),
                                                            static_cast<int>(deepest / static_cast<std::size_t>(m.n)));
-            const float bed = rel.map(static_cast<float>(in.elevation[deepest]) / 10.0f);
+            const float bed = rel.map(static_cast<float>(terrain::relief_mm(in.elevation[deepest])) / 1000.0f);
             const float g = data != nullptr ? t3d_height(data, w.x, w.z) : terrain::ground_drawn(scene.field, w.x, w.z);
             const std::optional<float> level = preview.water_level_at(w.x, w.z);
             const float want = rel.map(static_cast<float>(m.lakes.lakes[li].level_mm) / 1000.0f);
