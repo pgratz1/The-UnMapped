@@ -428,18 +428,17 @@ TEST_CASE("U215 the rock shader patch on Terrain3D's main.glsl") {
     CHECK(none.code.empty());
     CHECK(none.missing == std::string(ROCK_SHADER_ANCHOR));
     CHECK(patch_rock_shader(patch.code, params).missing == "already patched");
-    // r13 (round 4): three sets (joints, parallel, cross; U227 has the pattern); r14 (round 5): each a narrow crack, once a set.
-    CHECK(count(patch.code, "void unm_crack(float ds, float hw, float on,") == 1);
-    CHECK(count(patch.code, "unm_crack(") == 4);
-    CHECK(count(patch.code, "vec3 unm_near(float t, float keep, float salt, out vec2 all)") == 1);
-    CHECK(count(patch.code, "const vec4 UNM_FBAND = vec4(7.00, 3.50, 6.00, 0.30);") == 1);
-    CHECK(count(patch.code, "const vec2 UNM_FHW_D = vec2(0.012, 0.050);") == 1);
+    // r18 (round 7): two sets of joint discs (U227 has the pattern), the nearest of each drawn.
+    CHECK(count(patch.code, "vec4 unm_fis_disc(ivec3 c, vec4 st, uint salt, out vec3 ctr, out vec3 nrm)") == 1);
+    CHECK(count(patch.code, "unm_fis_nearest(") == 3);
+    CHECK(count(patch.code, "unm_crack(") == 0);
+    CHECK(count(patch.code, "const vec4 UNM_FJ = vec4(40.000000, 0.750000, 12.000000, 29.000000);") == 1);
     CHECK(count(patch.code, "normalize(mat3(INV_VIEW_MATRIX) * VIEW)") == 0);  // r14: no parallax
     CHECK(FISSURE_MAJOR_HALF_WIDTH[1] <= 0.075f);  // at most 15 cm wide
     CHECK(FISSURE_MINOR_HALF_WIDTH[1] <= FISSURE_MAJOR_HALF_WIDTH[1]);
-    CHECK(count(patch.code, "const vec2 UNM_FIS_ANG = vec2(0.35, 0.55);") == 1);  // r17 (round 6)
+    CHECK(count(patch.code, "const vec2 UNM_FIS_ANG = vec2(0.350000, 0.550000);") == 1);  // r17 (round 6)
     CHECK(count(patch.code, "const vec3 UNM_DH = vec3(1.000000, 0.000000, 0.000000);") == 1);
-    CHECK(count(patch.code, "const vec2 unm_fis_near = vec2(50.0, 90.0);") == 1);
+    CHECK(count(patch.code, "const vec2 unm_fis_near = vec2(20.0, 45.0);") == 1);
     CHECK(count(patch.code, "const vec2 unm_fis_far = vec2(250.0, 420.0);") == 1);
     CHECK(count(patch.code, "uniform sampler2D unm_fis_noise : filter_linear, repeat_enable;") == 1);
     CHECK(count(patch.code, "const vec3 UNM_ES = vec3(0.000000, 0.000000, 1.000000);") == 1);  // strike for the default dip direction +x
