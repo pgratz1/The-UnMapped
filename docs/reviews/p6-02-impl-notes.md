@@ -129,3 +129,14 @@ Markers:
 - `RoadLinkMarker`, `YearMarkers::roads`
 - `MarkerOptions::harbours` and `MarkerOptions::roads`
 - `draw_road_links(rgb, width, height, scale, links)`
+
+## Defect fixes after calibration
+
+Defects 1 to 4 of `p6-02-calibration.md` and the lead's ruling on I-17. Measured on default seeds 0 to 39 at 1024 (`linux-gcc-release`), before / after.
+
+- **R-H1 (defect 1, harbour closed by an older event).** Spec 7.1 asks only for a standing visible settlement of c; it does not say the region must be c's, while 7.5 closes on "R_t's owner not c" with R_t's `owner_event`. Reading: a harbour town must also lie in a region c holds (`state.region(R_t).owner == c`), so every closing event of 7.5 is later than the opening. `harbour_closings` now fails generation if a closing would cite an event older than the harbour's 144 (an invariant, never seen). Seed 13 with `harbour_permille` 40: `report --history` failed (`site row 81: ended_year 5611 before origin_year`), now clean; `report` and `report --history` clean on all 40 worlds.
+- **R-H2 (defect 2, only the largest coastal town tested).** Spec 7.1 says "t = c's harbour town with the largest population". Reading: t is the largest harbour town (then smaller id) whose quay gives a motive of the table; towns without one are skipped. No new stream. Effect on seeds 0 to 39 is nil for harbour worlds (18 / 18): the cause of calibration's "11 multi-landmass worlds without a harbour" is not this rule but spec 2's definition of a coastal region, which excludes islets (`GeoView::Region::islet`, `islet_max_dry_cells` 1172). In seeds 1, 2, 4 and 7 the only other landmasses are single islet regions (233 to 608 cells), so no lane list ever holds another landmass (debug trace: 0 of about 950 openings with another landmass in range). Every world of seeds 0 to 39 with two landmasses of coastal non-islet regions (18) has a harbour. RD6's denominator should be those worlds; 60% of all worlds cannot be met while islets are not coasts.
+- **Defect 3 (improved passes).** Not a defect: spec 2 makes a pass border one with `walk_pairs` = 0 and `pass_id` > 0, and only 21 of 40 worlds have one (1 or 2 each; 12 worlds have no `pass` row at all). Of those 21, 10 get a 143; of the other 11, 7 have a pass border with a side never held by any realm (mountain regions without towns) and 4 have both sides held but never by one realm at the same time, which 6.6 needs. So RD7's ceiling is about 52% of worlds and the probabilities cannot move it; worlds with an improved pass: 10 of 40 before and after.
+- **I-17.** The 142 template has `{partner:with}` after `{to}` as spec 11.2 (`game/data/history/report.toml` and the two fixture roots `worldgen/tests/data/geo*/history/report.toml`).
+
+Other counts, before / after: worlds with a voyage 18 / 18, with a sea route 3 / 2, landfalls 12 / 17.

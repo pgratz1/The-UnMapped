@@ -255,6 +255,12 @@ private:
                                                                                std::int64_t settlement) const;
     [[nodiscard]] const std::vector<std::pair<std::int64_t, std::int64_t>>& lanes_of(std::int64_t qx,
                                                                                    std::int64_t qy);
+    struct HarbourMotive {
+        std::int64_t motive = 0, factor = 0, cause = 0;
+    };
+    [[nodiscard]] HarbourMotive harbour_motive(const StepContext& context, std::int64_t c, std::int64_t t,
+                                               const std::vector<std::pair<std::int64_t, std::int64_t>>& lanes,
+                                               bool alone) const;
     void harbour_closings(StepContext& context);
     void harbours(StepContext& context);
     void voyages(StepContext& context);

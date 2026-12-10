@@ -12,6 +12,7 @@
 #include "conflict_internal.hpp"
 #include "roads_internal.hpp"
 #include "worldgen/core/checked.hpp"
+#include "worldgen/db/schema.hpp"
 #include "worldgen/history/conflict.hpp"
 #include "worldgen/history/monsters.hpp"
 #include "worldgen/history/relations.hpp"
@@ -187,12 +188,56 @@ void RoadsSubsystem::harbour_closings(StepContext& ctx) {
         if (ending == 0) {
             continue;
         }
+        if (event == 0 || event < h.event) {  // reading R-H1: a closing never cites an event older than the opening
+            fail("history: roads: harbour " + db::format_i64(site) + " closed by event " + db::format_i64(event) +
+                 " older than its opening " + db::format_i64(h.event));
+        }
         if (sites_ != nullptr) {
             sites_->end_site_seam(site, ctx.event_year(event), event, ending);
         }
         harbour_ended_[site] = event;
         harbours_.erase(site);
     }
+}
+
+// 7.1's motive table for town t of c with lane list lanes; motive 0 when none holds.
+RoadsSubsystem::HarbourMotive RoadsSubsystem::harbour_motive(
+    const StepContext& ctx, std::int64_t c, std::int64_t t,
+    const std::vector<std::pair<std::int64_t, std::int64_t>>& lanes, bool alone) const {
+    const State& state = ctx.state();
+    const std::int64_t nc = civ_count(state);
+    const Settlement& town = state.settlement(t);
+    const std::int64_t home = landmass(town.region);
+    bool other_mass = false;
+    for (const auto& [reg, d] : lanes) {
+        (void)d;
+        other_mass = other_mass || landmass(reg) != home;
+    }
+    const std::int64_t site_cause = std::max(town.founding_event, state.region(town.region).owner_event);
+    if (other_mass && alone) {
+        return HarbourMotive{1, tuning_.harbour_alone_permille, site_cause};
+    }
+    for (std::int64_t y = 1; y <= nc; ++y) {
+        const std::int64_t te = y != c ? trade_event(ctx, c, y) : 0;
+        if (te == 0 || has_route(c, y)) {
+            continue;
+        }
+        for (const auto& [site, h] : harbours_) {
+            (void)site;
+            if (h.civ != y) {
+                continue;
+            }
+            const bool in =
+                std::any_of(lanes.begin(), lanes.end(), [&](const auto& l) { return l.first == h.region; });
+            if (in) {
+                return HarbourMotive{2, tuning_.harbour_trade_permille, te};
+            }
+        }
+    }
+    if (other_mass) {
+        return HarbourMotive{3, 1000, site_cause};
+    }
+    return HarbourMotive{};
 }
 
 // 7.1 openings.
@@ -207,75 +252,46 @@ void RoadsSubsystem::harbours(StepContext& ctx) {
         if (!free_civ(ctx, c) || race_sea(ctx, c) <= 0 || open_harbours(c) >= tuning_.harbours_max) {
             continue;
         }
-        // t: the harbour town of largest population, then the smaller id.
+        // t: the harbour town of largest population, then the smaller id, among the
+        // towns whose quay gives a motive (reading R-H2), in a region c holds (reading R-H1).
         std::vector<std::int64_t> cands;
         for (const std::int64_t s : towns_of(ctx, c)) {
             const Settlement& t = state.settlement(s);
             if (static_cast<std::int64_t>(t.kind) >= tuning_.harbour_kind_min && g.near_sea(t.x, t.y) &&
-                harbour_towns_.count(s) == 0) {
+                harbour_towns_.count(s) == 0 && state.region(t.region).owner == c) {
                 cands.push_back(s);
             }
         }
         std::stable_sort(cands.begin(), cands.end(), [&](std::int64_t a, std::int64_t b) {
-            return state.settlement(a).population > state.settlement(b).population;
+            const std::int64_t pa = state.settlement(a).population, pb = state.settlement(b).population;
+            return pa != pb ? pa > pb : a < b;
         });
         std::int64_t t = 0;
         std::pair<std::int64_t, std::int64_t> q{0, 0};
+        std::vector<std::pair<std::int64_t, std::int64_t>> lanes;
+        std::int64_t motive = 0, factor = 0, cause = 0;
+        const bool alone = realms_on(ctx, home_landmass(ctx, c), c).empty();
         for (const std::int64_t s : cands) {
-            if (const auto qq = quay_of(ctx, s)) {
-                t = s;
-                q = *qq;
-                break;
+            const auto qq = quay_of(ctx, s);
+            if (!qq) {
+                continue;
             }
+            const HarbourMotive m = harbour_motive(ctx, c, s, lanes_of(qq->first, qq->second), alone);
+            if (m.motive == 0 || m.cause == 0) {
+                continue;
+            }
+            t = s;
+            q = *qq;
+            lanes = lanes_of(q.first, q.second);  // a copy
+            motive = m.motive;
+            factor = m.factor;
+            cause = m.cause;
+            break;
         }
         if (t == 0) {
             continue;
         }
         const Settlement& town = state.settlement(t);
-        const std::vector<std::pair<std::int64_t, std::int64_t>> lanes = lanes_of(q.first, q.second);  // a copy
-        const std::int64_t home = landmass(town.region);
-        bool other_mass = false;
-        for (const auto& [reg, d] : lanes) {
-            (void)d;
-            other_mass = other_mass || landmass(reg) != home;
-        }
-        const std::int64_t site_cause = std::max(town.founding_event, state.region(town.region).owner_event);
-        std::int64_t motive = 0, factor = 0, cause = 0;
-        if (other_mass && realms_on(ctx, home_landmass(ctx, c), c).empty()) {
-            motive = 1;
-            factor = tuning_.harbour_alone_permille;
-            cause = site_cause;
-        }
-        if (motive == 0) {
-            for (std::int64_t y = 1; y <= nc && motive == 0; ++y) {
-                const std::int64_t te = y != c ? trade_event(ctx, c, y) : 0;
-                if (te == 0 || has_route(c, y)) {
-                    continue;
-                }
-                for (const auto& [site, h] : harbours_) {
-                    (void)site;
-                    if (h.civ != y) {
-                        continue;
-                    }
-                    const bool in = std::any_of(lanes.begin(), lanes.end(),
-                                                [&](const auto& l) { return l.first == h.region; });
-                    if (in) {
-                        motive = 2;
-                        factor = tuning_.harbour_trade_permille;
-                        cause = te;
-                        break;
-                    }
-                }
-            }
-        }
-        if (motive == 0 && other_mass) {
-            motive = 3;
-            factor = 1000;
-            cause = site_cause;
-        }
-        if (motive == 0 || cause == 0) {
-            continue;
-        }
         const std::int64_t p = std::min<std::int64_t>(
             1000, over_step(ctx, std::min<std::int64_t>(
                                      1000, floor_pm(floor_pm(tuning_.harbour_permille, race_sea(ctx, c)), factor))));
