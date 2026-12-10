@@ -163,6 +163,8 @@ inline std::string battle_template_042(const std::string& t) {
     const std::size_t i = t.find(CASUALTY_OPEN);
     return i == std::string::npos ? t : t.substr(0, i) + std::string(ORDER_CLAUSE) + t.substr(i);
 }
+// FA-05 2.2 (0.42.0): every battle template with ORDER_CLAUSE. P6-01 1 (0.43.0) amends kinds 71 and 85 only
+// (battle_templates_043 below; 22 and 23 keep ORDER_CLAUSE, lead ruling L-3).
 inline const std::map<std::int64_t, std::string>& battle_templates_042() {
     static const std::map<std::int64_t, std::string> m = [] {
         std::map<std::int64_t, std::string> x;

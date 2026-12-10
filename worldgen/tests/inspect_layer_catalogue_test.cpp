@@ -368,7 +368,8 @@ TEST_CASE("P4-02 4.3: format_layer_value, a literal table") {
         {"water", 4, "category 4"},
         {"water", 255, "category 255"},
         {"water", -1, "category -1"},
-        // water_depth, the form without a cell (P1-07 8.2, P6-01 10): 0 / both readings / tenths when negative
+        // water_depth, the form without a cell (P1-07 8.2 as amended by P6-01 10): 0 / "<lake> m deep in a lake,
+        // <sea> m at sea" / tenths for v < 0
         {"water_depth", 0, "0 m (no standing water)"},
         {"water_depth", 1, "0.04 m deep in a lake, 0.1 m at sea"},
         {"water_depth", 15, "0.60 m deep in a lake, 1.5 m at sea"},
@@ -812,7 +813,7 @@ TEST_CASE("P4-02 4.4: gray legend on unsigned, signed, constant and invalid grid
     check_legend(wi::layer_legend("water_depth", Palette::gray, grid_of<std::uint16_t>(3, 1, {15, 0, 1731}), {}),
                  {{"0 m (no standing water) (min)", {0x000000}},
                   {"", strip},
-                  {"69.24 m deep in a lake, 173.1 m at sea (max)", {0xFFFFFF}}});   // P1-07 8.2, P6-01 10: no cell
+                  {"69.24 m deep in a lake, 173.1 m at sea (max)", {0xFFFFFF}}});   // P6-01 10: no cell, both units
     // signed
     check_legend(wi::layer_legend("elevation", Palette::gray, grid_of<std::int16_t>(2, 1, {1234, -5}), {}),
                  {{"-0.5 m (sea) (min)", {0x000000}}, {"", strip}, {"49.36 m (max)", {0xFFFFFF}}});   // P1-07 8.2

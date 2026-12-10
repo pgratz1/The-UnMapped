@@ -70,8 +70,7 @@ inline bool engine_is_034() {
            worldgen::GENERATOR_VERSION == std::string_view("0.39.0") ||   // FA-04 integration part 2
            worldgen::GENERATOR_VERSION == std::string_view("0.40.0") ||     // P1-07: no history change
            worldgen::GENERATOR_VERSION == std::string_view("0.41.0") ||   // FA-04a
-           worldgen::GENERATOR_VERSION == std::string_view("0.42.0") ||   // FA-05
-           worldgen::GENERATOR_VERSION == std::string_view("0.43.0");   // P6-01: no history change
+           worldgen::GENERATOR_VERSION == std::string_view("0.43.0");   // FA-05 (0.42.0) and P6-01 (0.43.0, no history change)
 }
 
 inline const std::vector<std::string>& streams() {   // 13.1, 133 to 139

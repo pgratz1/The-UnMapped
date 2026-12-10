@@ -139,7 +139,7 @@ geo-seed-0-512 table beast_population c7c48a0b18c9ec493de7db51d7d9c745b5f6f3d84f
 geo-seed-0-512 table civilization aff161c3cb882dc0676f07daec24b8983323497e45d776d0003f2bae534fe820
 geo-seed-0-512 table event f88a7a7ae54942a993f35f374869a682278151fb3b26db8d9d61cc2b0df964f7
 geo-seed-0-512 table event_cause f6bfc24b872b65403936b882263b05aeaec392b1917e64ff3f15353c39755786
-geo-seed-0-512 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+geo-seed-0-512 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 geo-seed-0-512 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 geo-seed-0-512 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 geo-seed-0-512 table event_participant 3e901b0f8089a715f371cfdb7c823446747b2a643683e4625e3ab9d53a62e9f2
@@ -988,7 +988,7 @@ geo-seed-0-512 e409 Clan Durgarin came to the defence of the House of Nife again
 geo-seed-0-512 e410 Miecie the Hammer again took command of the armies of the House of Nife against the Warband of Ghom.
 geo-seed-0-512 e411 The House of Nife under Miecie the Hammer, with Clan Durgarin, defeated the Warband of Ghom in the Brambled Shaw; 831 of the defeated and 234 of the victors fell.
 geo-seed-0-512 e412 The House of Nife raised the Spire of Ierenn in Wanderer's Wood against the Warband of Ghom.
-geo-seed-0-512 e413 The Warband of Ghom defeated the House of Nife under Miecie the Hammer, with Clan Durgarin, in West Wood, with the Sworn Band of the High Beacon at its side; 1,140 of the defeated and 224 of the victors fell.
+geo-seed-0-512 e413 The Warband of Ghom defeated the House of Nife under Miecie the Hammer, with Clan Durgarin, in West Wood, and the Sworn Band of the High Beacon fought on the winning side; 1,140 of the defeated and 224 of the victors fell.
 geo-seed-0-512 e414 Bled white, Clan Durgarin left the war of the House of Nife against the Warband of Ghom.
 geo-seed-0-512 e415 The Sworn Band of the High Beacon fought beside the Warband of Ghom against the House of Nife, before the gates it was sworn to keep, and its charge turned the day.
 geo-seed-0-512 e416 The House of Nife under Miecie the Hammer defeated the Warband of Ghom in the Brambled Shaw; 541 of the defeated and 71 of the victors fell.
@@ -1021,7 +1021,7 @@ geo-seed-0-512 e442 Duurk'zaald of the Warband of Ghom died at the age of 29.
 geo-seed-0-512 e443 The House of Nife raised the Spire of Ithglas in the Brambled Shaw against the Warband of Ghom.
 geo-seed-0-512 e444 The House of Nife, with Clan Durgarin, defeated the Warband of Ghom in the Brambled Shaw; 749 of the defeated and 285 of the victors fell.
 geo-seed-0-512 e445 The Dead of North Fells woke again in Brinehurst.
-geo-seed-0-512 e446 The Warband of Ghom defeated the House of Nife, with Clan Durgarin, in West Wood, with the Sworn Band of the High Beacon at its side; 1,237 of the defeated and 200 of the victors fell.
+geo-seed-0-512 e446 The Warband of Ghom defeated the House of Nife, with Clan Durgarin, in West Wood, and the Sworn Band of the High Beacon fought on the winning side; 1,237 of the defeated and 200 of the victors fell.
 geo-seed-0-512 e447 Bled white, Clan Durgarin left the war of the House of Nife against the Warband of Ghom.
 geo-seed-0-512 e448 The Sworn Band of the High Beacon fought beside the Warband of Ghom against the House of Nife, before the gates it was sworn to keep.
 geo-seed-0-512 e449 The Dead of Wanderer's Wood woke again in Wanderer's Wood.
@@ -1098,7 +1098,7 @@ geo-seed-42-512 table beast_population 50331012b2c5403dc7a9fd2ea355045af223b9344
 geo-seed-42-512 table civilization 43a6ac5a1067e78f517f85b71787cb8d3136edc1b706dc01e119294b804e95a3
 geo-seed-42-512 table event 5385bf03364b1bf75e69c0af50ee30ca592b84c014cbb46ac78156783db35593
 geo-seed-42-512 table event_cause 0879a5cd28af0208b7ca812933f7b425d9ca569be6c9b2d09564b46474db22ee
-geo-seed-42-512 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+geo-seed-42-512 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 geo-seed-42-512 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 geo-seed-42-512 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 geo-seed-42-512 table event_participant c45279840fdd7ba1fe42e743d3b0b5e74ca3c3cc12fef61a6a27d2537b6f92c6
@@ -1767,11 +1767,11 @@ geo-seed-42-512 e191 In answer to the coming of war, Nonkkreeb forged Skrignuk's
 geo-seed-42-512 e192 Plague broke out in Iennmo and spread to one other settlement; 144 died in all.
 geo-seed-42-512 e193 The plague spread to Laesiend; 11 died.
 geo-seed-42-512 e194 Gozz of the Grork Horde died at the age of 27.
-geo-seed-42-512 e195 The Realm of Ithieglie under Rerithe defeated the Grork Horde in the Brake of Antlers, with the Wardens of the Iron Gate at its side; 168 of the defeated and 34 of the victors fell.
+geo-seed-42-512 e195 The Realm of Ithieglie under Rerithe defeated the Grork Horde in the Brake of Antlers, and the Wardens of the Iron Gate fought on the winning side; 168 of the defeated and 34 of the victors fell.
 geo-seed-42-512 e196 The Wardens of the Iron Gate fought beside the Realm of Ithieglie against the Grork Horde, in defence of its own hall.
 geo-seed-42-512 e197 Plague broke out in Nank Pit; 463 died.
 geo-seed-42-512 e198 The Grork Horde defeated the Realm of Ithieglie under Rerithe in the Tainted Barrows; 117 of the defeated and 33 of the victors fell.
-geo-seed-42-512 e199 The Realm of Ithieglie under Rerithe defeated the Grork Horde in the Brake of Antlers, with the Wardens of the Iron Gate at its side; 168 of the defeated and 30 of the victors fell.
+geo-seed-42-512 e199 The Realm of Ithieglie under Rerithe defeated the Grork Horde in the Brake of Antlers, and the Wardens of the Iron Gate fought on the winning side; 168 of the defeated and 30 of the victors fell.
 geo-seed-42-512 e200 The Realm of Ithieglie prevailed over the Grork Horde after 12 years of war.
 geo-seed-42-512 e201 The Grork Horde paid tribute to the Realm of Ithieglie; 1,086 were carried off.
 geo-seed-42-512 e202 Nonkkreeb of the Grork Horde died at the age of 33.
@@ -1867,7 +1867,7 @@ geo-seed-42-512 e291 Famine struck Nank Pit; 361 died.
 geo-seed-42-512 e292 The Grork Horde raised Gogkeetch Lookout in West Wood against the Realm of Ithieglie.
 geo-seed-42-512 e293 The Hold of Dulimin raised Noudingum Watch in Northwest Fells against the Grork Horde.
 geo-seed-42-512 e294 Skadrirk the Dark of the Grork Horde died at the age of 35.
-geo-seed-42-512 e295 With new-bought arms, the Realm of Ithieglie, with the Hold of Dulimin, defeated the Grork Horde in the Brake of Antlers, with the Wardens of the Iron Gate at its side; 776 of the defeated and 207 of the victors fell.
+geo-seed-42-512 e295 With new-bought arms, the Realm of Ithieglie, with the Hold of Dulimin, defeated the Grork Horde in the Brake of Antlers, and the Wardens of the Iron Gate fought on the winning side; 776 of the defeated and 207 of the victors fell.
 geo-seed-42-512 e296 The Wardens of the Iron Gate fought beside the Realm of Ithieglie against the Grork Horde, before the gates it was sworn to keep.
 geo-seed-42-512 e297 Famine struck Minno; 39 died.
 geo-seed-42-512 e298 Plague broke out in Slikreek and spread to one other settlement; 764 died in all.
@@ -1876,7 +1876,7 @@ geo-seed-42-512 e300 Famine struck Iennmo; 92 died.
 geo-seed-42-512 e301 The Grork Horde defeated the Realm of Ithieglie, with the House of Finen, in Boughcombe Wood; 168 of the defeated and 59 of the victors fell.
 geo-seed-42-512 e302 The House of Finen raised the Spire of Glaefaell in Gull's Portion against the Grork Horde.
 geo-seed-42-512 e303 Famine struck Saelo; 28 died.
-geo-seed-42-512 e304 The Realm of Ithieglie, with the Hold of Dulimin, defeated the Grork Horde in the Brake of Antlers, with the Wardens of the Iron Gate at its side; 613 of the defeated and 196 of the victors fell.
+geo-seed-42-512 e304 The Realm of Ithieglie, with the Hold of Dulimin, defeated the Grork Horde in the Brake of Antlers, and the Wardens of the Iron Gate fought on the winning side; 613 of the defeated and 196 of the victors fell.
 geo-seed-42-512 e305 After the slaughter, the Host of the Brake of Antlers rose from their graves.
 geo-seed-42-512 e306 The Grork Horde defeated the Realm of Ithieglie, with the House of Finen, in Boughcombe Wood; 191 of the defeated and 69 of the victors fell.
 geo-seed-42-512 e307 The Realm of Ithieglie and the Grork Horde made peace after 20 years of war, neither the victor.
@@ -1931,7 +1931,7 @@ geo-seed-42-512 e355 The House of Finen under Aliell, with the Realm of Ithiegli
 geo-seed-42-512 e356 Weakened by war, Gleglana dwindled to 199 souls.
 geo-seed-42-512 e357 Weakened by war, Laesiend dwindled to 199 souls.
 geo-seed-42-512 e358 Gizuk of the Grork Horde died at the age of 26.
-geo-seed-42-512 e359 The Grork Horde defeated the House of Finen under Aliell, with the Realm of Ithieglie, in Boughcombe Wood, with the Sworn Band of the Broken Lance at its side; 164 of the defeated and 54 of the victors fell.
+geo-seed-42-512 e359 The Grork Horde defeated the House of Finen under Aliell, with the Realm of Ithieglie, in Boughcombe Wood, and the Sworn Band of the Broken Lance fought on the winning side; 164 of the defeated and 54 of the victors fell.
 geo-seed-42-512 e360 The Sworn Band of the Broken Lance fought beside the Grork Horde against the House of Finen, before the gates it was sworn to keep.
 geo-seed-42-512 e361 The House of Finen under Aliell, with the Realm of Ithieglie, defeated the Grork Horde in Gull's Portion; 313 of the defeated and 59 of the victors fell.
 geo-seed-42-512 e362 After its faithful put down, Muug'murk the Red Banner cursed the ground of the Withered Grove of Muug'murk.
@@ -1939,7 +1939,7 @@ geo-seed-42-512 e363 The House of Finen under Aliell, with the Realm of Ithiegli
 geo-seed-42-512 e364 The House of Finen besieged Gleglana of the Grork Horde; it fell.
 geo-seed-42-512 e365 The House of Finen sacked Gleglana of the Grork Horde; 59 died and 139 fled.
 geo-seed-42-512 e366 Laesiend grew into a village of 338.
-geo-seed-42-512 e367 The Grork Horde defeated the House of Finen under Aliell, with the Realm of Ithieglie, in Boughcombe Wood, with the Sworn Band of the Broken Lance at its side; 183 of the defeated and 52 of the victors fell.
+geo-seed-42-512 e367 The Grork Horde defeated the House of Finen under Aliell, with the Realm of Ithieglie, in Boughcombe Wood, and the Sworn Band of the Broken Lance fought on the winning side; 183 of the defeated and 52 of the victors fell.
 geo-seed-42-512 e368 Bled white, the Realm of Ithieglie left the war of the House of Finen against the Grork Horde.
 geo-seed-42-512 e369 The House of Finen and the Grork Horde made peace after 18 years of war, neither the victor.
 geo-seed-42-512 e370 Famine struck Saelo; 31 died.
@@ -2058,7 +2058,7 @@ geo-seed-42-512 e482 Hoping to profit by its ally's losses, the Realm of Ithiegl
 geo-seed-42-512 e483 After a call to arms refused, the alliance of the House of Finen and the Realm of Ithieglie was broken.
 geo-seed-42-512 e484 The Warrens of Gutch-Sluz joined the war of the Grork Horde against the House of Finen.
 geo-seed-42-512 e485 Bugreeb took command of the armies of the Grork Horde against the House of Finen.
-geo-seed-42-512 e486 The Grork Horde under Bugreeb, with the Warrens of Gutch-Sluz, defeated the House of Finen in Gull's Portion, with the Sworn Band of the Broken Lance at its side; 126 of the defeated and 43 of the victors fell.
+geo-seed-42-512 e486 The Grork Horde under Bugreeb, with the Warrens of Gutch-Sluz, defeated the House of Finen in Gull's Portion, and the Sworn Band of the Broken Lance fought on the winning side; 126 of the defeated and 43 of the victors fell.
 geo-seed-42-512 e487 The Grork Horde besieged Voeledell of the House of Finen; it fell.
 geo-seed-42-512 e488 The Grork Horde sacked Voeledell of the House of Finen; 425 died and 994 fled.
 geo-seed-42-512 e489 The seat of the House of Finen moved to Ciennfae.
@@ -2067,7 +2067,7 @@ geo-seed-42-512 e491 After the sack of a city, the Grork Horde took Onseth, a sw
 geo-seed-42-512 e492 The Company of the Silver Spur left the ruins of Voeledell and made its seat in Kirndrimm Hold of the Hold of Dulimin.
 geo-seed-42-512 e493 The College of the Iron Astrolabe left the ruins of Voeledell and made its seat in Toukmairk of the Hold of Dulimin.
 geo-seed-42-512 e494 The Wardens of Naecend lost the Bower of the Sacred Flame when its town was sacked, and raised a new seat at the Sacred Flame Watch.
-geo-seed-42-512 e495 The Grork Horde under Bugreeb, with the Warrens of Gutch-Sluz, defeated the House of Finen in Gull's Portion, with the Sworn Band of the Broken Lance at its side; 123 of the defeated and 29 of the victors fell.
+geo-seed-42-512 e495 The Grork Horde under Bugreeb, with the Warrens of Gutch-Sluz, defeated the House of Finen in Gull's Portion, and the Sworn Band of the Broken Lance fought on the winning side; 123 of the defeated and 29 of the victors fell.
 geo-seed-42-512 e496 The Grork Horde besieged Ciennfae of the House of Finen; it held.
 geo-seed-42-512 e497 The House of Finen sued the Grork Horde for peace after four years of war.
 geo-seed-42-512 e498 The House of Finen paid tribute to the Grork Horde; 229 were carried off.
@@ -2136,7 +2136,7 @@ geo-seed-42-512 e560 The Folded Knife came by word to Hent of the Duchy of Stin.
 geo-seed-42-512 e561 The Warrens of Gutch-Sluz under Slig declared war on the Gleevo Ring over Leper's Debt.
 geo-seed-42-512 e562 The House of Finen came to the defence of the Gleevo Ring against the Warrens of Gutch-Sluz.
 geo-seed-42-512 e563 After the outbreak of war, the Gleevo Ring and the Duchy of Stin swore to stand together against the Warrens of Gutch-Sluz.
-geo-seed-42-512 e564 The Grork Horde defeated the Gleevo Ring, with the House of Finen and the Realm of Ithieglie, in Leper's Debt, with the Sworn Band of the Broken Lance at its side; 166 of the defeated and 48 of the victors fell.
+geo-seed-42-512 e564 The Grork Horde defeated the Gleevo Ring, with the House of Finen and the Realm of Ithieglie, in Leper's Debt, and the Sworn Band of the Broken Lance fought on the winning side; 166 of the defeated and 48 of the victors fell.
 geo-seed-42-512 e565 The Grork Horde besieged Whietwia of the Gleevo Ring; it fell.
 geo-seed-42-512 e566 The Grork Horde sacked Whietwia of the Gleevo Ring; 299 died and 698 fled.
 geo-seed-42-512 e567 The seat of the Gleevo Ring moved to Wiasa Hollow.
@@ -2152,12 +2152,12 @@ geo-seed-42-512 e576 Kit grew into a village of 253.
 geo-seed-42-512 e577 Drob Pit grew into a town of 1,512.
 geo-seed-42-512 e578 The Warrens of Gutch-Sluz defeated the Gleevo Ring, with the House of Finen, in Gogg's Waste; 72 of the defeated and 24 of the victors fell.
 geo-seed-42-512 e579 The Realm of Ithieglie raised the Spire of Volaenn in Seredale Tangle against the Grork Horde.
-geo-seed-42-512 e580 The Grork Horde defeated the Gleevo Ring, with the House of Finen and the Realm of Ithieglie, in Leper's Debt, with the Sworn Band of the Broken Lance at its side; 137 of the defeated and 48 of the victors fell.
+geo-seed-42-512 e580 The Grork Horde defeated the Gleevo Ring, with the House of Finen and the Realm of Ithieglie, in Leper's Debt, and the Sworn Band of the Broken Lance fought on the winning side; 137 of the defeated and 48 of the victors fell.
 geo-seed-42-512 e581 The Grork Horde besieged Fieysha of the Gleevo Ring; it fell.
 geo-seed-42-512 e582 The Grork Horde sacked Fieysha of the Gleevo Ring; 288 died and 673 fled.
 geo-seed-42-512 e583 The seat of the Gleevo Ring moved to Taeman Glade.
 geo-seed-42-512 e584 Bled white, the Realm of Ithieglie left the war of the Gleevo Ring against the Grork Horde.
-geo-seed-42-512 e585 The Grork Horde defeated the Gleevo Ring, with the House of Finen, in Leper's Debt, with the Sworn Band of the Broken Lance at its side; 72 of the defeated and 24 of the victors fell.
+geo-seed-42-512 e585 The Grork Horde defeated the Gleevo Ring, with the House of Finen, in Leper's Debt, and the Sworn Band of the Broken Lance fought on the winning side; 72 of the defeated and 24 of the victors fell.
 geo-seed-42-512 e586 The Grork Horde besieged Taeman Glade of the Gleevo Ring; it fell.
 geo-seed-42-512 e587 The Grork Horde sacked Taeman Glade of the Gleevo Ring; 290 died and 677 fled.
 geo-seed-42-512 e588 The survivors of Taeman Glade fled into hiding and founded Lith in Sorreldown.
@@ -2287,7 +2287,7 @@ geo-seed-42-512 e711 After the outbreak of war, the Grork Horde and the Gadruzz 
 geo-seed-42-512 e712 The Host of the Brake of Antlers came out of the barrows against Saelo; 29 died.
 geo-seed-42-512 e713 For fear of the Host of the Brake of Antlers, the people of Saelo left their homes.
 geo-seed-42-512 e714 Saelo was abandoned; 218 survivors went to Mofaesi, and 30 were lost.
-geo-seed-42-512 e715 The Grork Horde defeated the Duchy of Stin under Ceam in the Plain of Shades, with the Sworn Band of the Broken Lance at its side; 91 of the defeated and 33 of the victors fell.
+geo-seed-42-512 e715 The Grork Horde defeated the Duchy of Stin under Ceam in the Plain of Shades, and the Sworn Band of the Broken Lance fought on the winning side; 91 of the defeated and 33 of the victors fell.
 geo-seed-42-512 e716 The Grork Horde besieged Hent of the Duchy of Stin; it fell.
 geo-seed-42-512 e717 The Grork Horde sacked Hent of the Duchy of Stin; 974 died and 2,275 fled.
 geo-seed-42-512 e718 The survivors of Hent fled into hiding and founded Sack in Blackstrand Wolds.
@@ -2380,13 +2380,13 @@ geo-seed-42-512 e804 Plague broke out in Grak-Kutch; 777 died.
 geo-seed-42-512 e805 Beex of the Warrens of Gutch-Sluz died at the age of 28.
 geo-seed-42-512 e806 The Gleevo Ring sent settlers from Lith to found Fienvia in Sorreldown.
 geo-seed-42-512 e807 A succession crisis at Sack shook the Duchy of Stin.
-geo-seed-42-512 e808 The House of Finen under Incae defeated the Grork Horde in Gull's Portion, with the Wardens of Naecend at its side; 221 of the defeated and 32 of the victors fell.
-geo-seed-42-512 e809 The Warrens of Gutch-Sluz defeated the Realm of Ithieglie under Faeithes in Seredale Tangle, with the Grey Tower Sworn at its side; 97 of the defeated and 26 of the victors fell.
+geo-seed-42-512 e808 The House of Finen under Incae defeated the Grork Horde in Gull's Portion, and the Wardens of Naecend fought on the winning side; 221 of the defeated and 32 of the victors fell.
+geo-seed-42-512 e809 The Warrens of Gutch-Sluz defeated the Realm of Ithieglie under Faeithes in Seredale Tangle, and the Grey Tower Sworn fought on the winning side; 97 of the defeated and 26 of the victors fell.
 geo-seed-42-512 e810 The Warrens of Gutch-Sluz besieged Mofaesi of the Realm of Ithieglie; it held.
 geo-seed-42-512 e811 Incae of the House of Finen fell in battle against the Grork Horde in Gull's Portion.
 geo-seed-42-512 e812 The Wardens of Naecend fought beside the House of Finen against the Grork Horde, beneath the walls of its seat, and its charge turned the day.
 geo-seed-42-512 e813 The Wardens of the Iron Gate stood in vain with the Realm of Ithieglie against the Warrens of Gutch-Sluz, beneath the walls of its seat.
-geo-seed-42-512 e814 The Realm of Ithieglie under Faeithes defeated the Warrens of Gutch-Sluz in Seredale Tangle, with the Wardens of the Iron Gate at its side; 124 of the defeated and 20 of the victors fell.
+geo-seed-42-512 e814 The Realm of Ithieglie under Faeithes defeated the Warrens of Gutch-Sluz in Seredale Tangle, and the Wardens of the Iron Gate fought on the winning side; 124 of the defeated and 20 of the victors fell.
 geo-seed-42-512 e815 The Grork Horde sent settlers from Skragg Pit to found Sleet in the Hungry Hurst.
 geo-seed-42-512 e816 Vieonn took command of the armies of the House of Finen against the Grork Horde.
 geo-seed-42-512 e817 Famine struck Skragg Pit; 140 died.
@@ -2394,16 +2394,16 @@ geo-seed-42-512 e818 The Realm of Ithieglie laid claim to the Forsaken Wood, hel
 geo-seed-42-512 e819 After long years of trade, the Grork Horde and the Gadruzz Horde swore friendship and alliance.
 geo-seed-42-512 e820 After the outbreak of war, the Warrens of Gutch-Sluz and the Gadruzz Horde swore to stand together against the Realm of Ithieglie.
 geo-seed-42-512 e821 Sluskix of the Grork Horde died at the age of 34.
-geo-seed-42-512 e822 The Realm of Ithieglie under Faeithes defeated the Warrens of Gutch-Sluz in Gogg's Waste, with the Wardens of the Iron Gate at its side; 141 of the defeated and 24 of the victors fell.
+geo-seed-42-512 e822 The Realm of Ithieglie under Faeithes defeated the Warrens of Gutch-Sluz in Gogg's Waste, and the Wardens of the Iron Gate fought on the winning side; 141 of the defeated and 24 of the victors fell.
 geo-seed-42-512 e823 The Realm of Ithieglie besieged Grak-Kutch of the Warrens of Gutch-Sluz; it held.
 geo-seed-42-512 e824 The Realm of Ithieglie prevailed over the Warrens of Gutch-Sluz after eight years of war.
 geo-seed-42-512 e825 The Warrens of Gutch-Sluz paid tribute to the Realm of Ithieglie; 514 were carried off.
 geo-seed-42-512 e826 The Grey Tower Sworn stood in vain with the Warrens of Gutch-Sluz against the Realm of Ithieglie, beneath the walls of its seat.
 geo-seed-42-512 e827 The Duchy of Stin under Tont put down the Grovellers of Sneegib.
-geo-seed-42-512 e828 The Grork Horde defeated the House of Finen under Vieonn in Central Downs, with the Sworn Band of the Broken Lance and the Sworn Band of the Silver Casket at its side; 132 of the defeated and 31 of the victors fell.
+geo-seed-42-512 e828 The Grork Horde defeated the House of Finen under Vieonn in Central Downs, and the Sworn Band of the Broken Lance and the Sworn Band of the Silver Casket fought on the winning side; 132 of the defeated and 31 of the victors fell.
 geo-seed-42-512 e829 The Grork Horde raised Krasleerk Lookout in Central Downs against the House of Finen.
 geo-seed-42-512 e830 The Sworn Band of the Silver Casket fought beside the Grork Horde against the House of Finen, beneath the walls of its seat.
-geo-seed-42-512 e831 The Grork Horde defeated the House of Finen under Vieonn in Gull's Portion, with the Sworn Band of the Silver Casket at its side; 104 of the defeated and 40 of the victors fell.
+geo-seed-42-512 e831 The Grork Horde defeated the House of Finen under Vieonn in Gull's Portion, and the Sworn Band of the Silver Casket fought on the winning side; 104 of the defeated and 40 of the victors fell.
 geo-seed-42-512 e832 The Grork Horde besieged Ciennfae of the House of Finen; it held.
 geo-seed-42-512 e833 The House of Finen and the Grork Horde made peace after 10 years of war, neither the victor.
 geo-seed-42-512 e834 Vieonn of the House of Finen fell in battle against the Grork Horde in Gull's Portion.
@@ -2429,7 +2429,7 @@ geo-seed-42-512 e853 Kuk of the Grork Horde died at the age of 27.
 geo-seed-42-512 e854 Gat of the Warrens of Gutch-Sluz died at the age of 26.
 geo-seed-42-512 e855 The Gleevo Ring, with the House of Finen, defeated the Grork Horde in Sorreldown; 282 of the defeated and 39 of the victors fell.
 geo-seed-42-512 e856 Famine struck Kirndrimm Hold; 579 died.
-geo-seed-42-512 e857 The Grork Horde defeated the Gleevo Ring, with the House of Finen, in Central Downs, with the Sworn Band of the Broken Lance and the Sworn Band of the Silver Casket at its side; 137 of the defeated and 39 of the victors fell.
+geo-seed-42-512 e857 The Grork Horde defeated the Gleevo Ring, with the House of Finen, in Central Downs, and the Sworn Band of the Broken Lance and the Sworn Band of the Silver Casket fought on the winning side; 137 of the defeated and 39 of the victors fell.
 geo-seed-42-512 e858 The Sworn Band of the Silver Casket fought beside the Grork Horde against the Gleevo Ring, before the gates it was sworn to keep.
 geo-seed-42-512 e859 After a faith taken up and its faithful put down, Muug'murk the Red Banner cursed the ground of the Cursed Ground of Muug'murk.
 geo-seed-42-512 e860 The Warrens of Gutch-Sluz defeated the Gleevo Ring, with the Realm of Ithieglie, in Sorreldown; 77 of the defeated and 28 of the victors fell.
@@ -2438,7 +2438,7 @@ geo-seed-42-512 e862 The Warrens of Gutch-Sluz sacked Lith of the Gleevo Ring; 2
 geo-seed-42-512 e863 The seat of the Gleevo Ring moved to Fienvia.
 geo-seed-42-512 e864 Muug'murk the Red Banner offered Asheard, a sword, to the Duchy of Stin under the mark it had set.
 geo-seed-42-512 e865 Fienvia grew into a village of 707.
-geo-seed-42-512 e866 The Grork Horde defeated the Gleevo Ring, with the House of Finen, in Sorreldown, with the Sworn Band of the Broken Lance and the Sworn Band of the Silver Casket at its side; 105 of the defeated and 45 of the victors fell.
+geo-seed-42-512 e866 The Grork Horde defeated the Gleevo Ring, with the House of Finen, in Sorreldown, and the Sworn Band of the Broken Lance and the Sworn Band of the Silver Casket fought on the winning side; 105 of the defeated and 45 of the victors fell.
 geo-seed-42-512 e867 The Grork Horde besieged Fienvia of the Gleevo Ring; it held.
 geo-seed-42-512 e868 Bled white, the House of Finen left the war of the Gleevo Ring against the Grork Horde.
 geo-seed-42-512 e869 The Gleevo Ring, with the Realm of Ithieglie, defeated the Warrens of Gutch-Sluz in Sorreldown; 158 of the defeated and 28 of the victors fell.
@@ -2589,7 +2589,7 @@ geo-seed-42-512 e1013 The House of Finen came to the defence of the Duchy of Sti
 geo-seed-42-512 e1014 The Warband of Uld'muu and the Zak-Neez Mob opened trade.
 geo-seed-42-512 e1015 Baz of the Zak-Neez Mob died at the age of 25.
 geo-seed-42-512 e1016 The Grovellers of Muug'murk spread from the Warrens of Gutch-Sluz into the Warband of Uld'muu along the bonds of alliance.
-geo-seed-42-512 e1017 The Duchy of Stin, with the House of Finen, defeated the Grork Horde in the Plain of Shades, with the Brotherhood of the Long Wall at its side; 639 of the defeated and 158 of the victors fell.
+geo-seed-42-512 e1017 The Duchy of Stin, with the House of Finen, defeated the Grork Horde in the Plain of Shades, and the Brotherhood of the Long Wall fought on the winning side; 639 of the defeated and 158 of the victors fell.
 geo-seed-42-512 e1018 The Brotherhood of the Long Wall fought beside the Duchy of Stin against the Grork Horde under Beal the Old, in defence of its own hall.
 geo-seed-42-512 e1019 Gogg of the Grork Horde died at the age of 32.
 geo-seed-42-512 e1020 Drizz grew into a village of 252.
@@ -2600,10 +2600,10 @@ geo-seed-42-512 e1024 The Duchy of Stin raised Rack Tower in Blackstrand Wolds a
 geo-seed-42-512 e1025 The Hold of Dulimin opened the Mines of Ellmoll in the Forsaken Wood.
 geo-seed-42-512 e1026 The Duchy of Stin under Beal the Old put down the Hammer of Krokzit.
 geo-seed-42-512 e1027 After the first meeting of their peoples, the Grork Horde and the Warband of Uld'muu opened trade.
-geo-seed-42-512 e1028 The Grork Horde defeated the Duchy of Stin, with the House of Finen, in Central Downs, with the Sworn Band of the Broken Lance and the Sworn Band of the Silver Casket at its side; 630 of the defeated and 174 of the victors fell.
+geo-seed-42-512 e1028 The Grork Horde defeated the Duchy of Stin, with the House of Finen, in Central Downs, and the Sworn Band of the Broken Lance and the Sworn Band of the Silver Casket fought on the winning side; 630 of the defeated and 174 of the victors fell.
 geo-seed-42-512 e1029 The Sworn Band of the Silver Casket fought beside the Grork Horde against the Duchy of Stin, before the gates it was sworn to keep.
 geo-seed-42-512 e1030 Ashil the Butcher of the Duchy of Stin died at the age of 59.
-geo-seed-42-512 e1031 The Grork Horde defeated the Duchy of Stin, with the House of Finen, in the Plain of Shades, with the Sworn Band of the Broken Lance at its side; 508 of the defeated and 135 of the victors fell.
+geo-seed-42-512 e1031 The Grork Horde defeated the Duchy of Stin, with the House of Finen, in the Plain of Shades, and the Sworn Band of the Broken Lance fought on the winning side; 508 of the defeated and 135 of the victors fell.
 geo-seed-42-512 e1032 The Grork Horde besieged Edeal of the Duchy of Stin; it fell.
 geo-seed-42-512 e1033 The Grork Horde took Edeal from the Duchy of Stin; 618 died.
 geo-seed-42-512 e1034 Bled white, the House of Finen left the war of the Duchy of Stin against the Grork Horde.
@@ -2727,12 +2727,12 @@ geo-seed-42-512 e1151 Kurk took command of the armies of the Warrens of Gutch-Sl
 geo-seed-42-512 e1152 In answer to the coming of war, Grutch forged the Black Shield of Slonk-Giz, a shield, for the Zak-Neez Mob.
 geo-seed-42-512 e1153 Mirthaimm of the Hold of Dulimin died at the age of 219.
 geo-seed-42-512 e1154 Snirk Pit grew into a village of 253.
-geo-seed-42-512 e1155 The Warrens of Gutch-Sluz under Kurk defeated the Zak-Neez Mob in Gogg's Waste, with the Grey Tower Sworn at its side; 160 of the defeated and 35 of the victors fell.
+geo-seed-42-512 e1155 The Warrens of Gutch-Sluz under Kurk defeated the Zak-Neez Mob in Gogg's Waste, and the Grey Tower Sworn fought on the winning side; 160 of the defeated and 35 of the victors fell.
 geo-seed-42-512 e1156 The Grey Tower Sworn fought beside the Warrens of Gutch-Sluz against the Zak-Neez Mob, beneath the walls of its seat.
 geo-seed-42-512 e1157 The Realm of Ithieglie under Elilli put down the Hammer of Krokzit.
 geo-seed-42-512 e1158 Outlawed by the Realm of Ithieglie, the faithful of the Hammer of Krokzit gathered in hidden rooms of Mofaesi.
 geo-seed-42-512 e1159 Outlawed by the Realm of Ithieglie, the faithful of the Hammer of Krokzit gathered in hidden rooms of Glalivedell.
-geo-seed-42-512 e1160 The Warrens of Gutch-Sluz under Kurk defeated the Zak-Neez Mob in Coldlow, with the Grey Tower Sworn at its side; 179 of the defeated and 37 of the victors fell.
+geo-seed-42-512 e1160 The Warrens of Gutch-Sluz under Kurk defeated the Zak-Neez Mob in Coldlow, and the Grey Tower Sworn fought on the winning side; 179 of the defeated and 37 of the victors fell.
 geo-seed-42-512 e1161 The Warrens of Gutch-Sluz besieged Drob Pit of the Zak-Neez Mob; it held.
 geo-seed-42-512 e1162 The Company of the Silver Spur opened a further house in Gudbrain of the Hold of Dulimin.
 geo-seed-42-512 e1163 Zal grew into a village of 252.
@@ -2780,7 +2780,7 @@ geo-seed-42-512 e1204 The Warband of Uld'muu under Ugukh declared war on the Duc
 geo-seed-42-512 e1205 Fearing the strength of the foe, the House of Finen would not take up arms for the Duchy of Stin against the Warband of Uld'muu.
 geo-seed-42-512 e1206 After a call to arms refused, the alliance of the House of Finen and the Duchy of Stin was broken.
 geo-seed-42-512 e1207 The Gleevo Ring came to the defence of the Duchy of Stin against the Warband of Uld'muu.
-geo-seed-42-512 e1208 The Grork Horde under Sleetch defeated the Warrens of Gutch-Sluz in Gogg's Waste, with the Sworn Band of the Broken Lance and the Sworn Band of the Silver Casket at its side; 133 of the defeated and 48 of the victors fell.
+geo-seed-42-512 e1208 The Grork Horde under Sleetch defeated the Warrens of Gutch-Sluz in Gogg's Waste, and the Sworn Band of the Broken Lance and the Sworn Band of the Silver Casket fought on the winning side; 133 of the defeated and 48 of the victors fell.
 geo-seed-42-512 e1209 The Grork Horde besieged Grak-Kutch of the Warrens of Gutch-Sluz; it fell.
 geo-seed-42-512 e1210 The Grork Horde sacked Grak-Kutch of the Warrens of Gutch-Sluz; 865 died and 2,021 fled.
 geo-seed-42-512 e1211 The seat of the Warrens of Gutch-Sluz moved to Nok Hole.
@@ -2800,15 +2800,15 @@ geo-seed-42-512 e1224 The Warrens of Gutch-Sluz sent settlers from Nok Hole to f
 geo-seed-42-512 e1225 Ugukh of the Warband of Uld'muu died at the age of 30.
 geo-seed-42-512 e1226 The Black School of the Seventh Curse returned to Snozz-Skink of the Grork Horde, long after it was driven out.
 geo-seed-42-512 e1227 The Black School of the Seventh Curse came to Nok Hole of the Warrens of Gutch-Sluz along the roads of trade.
-geo-seed-42-512 e1228 The Warrens of Gutch-Sluz defeated the Grork Horde under Sleetch in Gogg's Waste, with the Grey Tower Sworn at its side; 181 of the defeated and 31 of the victors fell.
+geo-seed-42-512 e1228 The Warrens of Gutch-Sluz defeated the Grork Horde under Sleetch in Gogg's Waste, and the Grey Tower Sworn fought on the winning side; 181 of the defeated and 31 of the victors fell.
 geo-seed-42-512 e1229 The Warband of Uld'muu defeated the Duchy of Stin, with the Gleevo Ring, in Blackstrand Wolds; 248 of the defeated and 114 of the victors fell.
 geo-seed-42-512 e1230 The Warband of Uld'muu besieged Sack of the Duchy of Stin; it held.
 geo-seed-42-512 e1231 Dribnox of the Grork Horde died at the age of 34.
 geo-seed-42-512 e1232 Mindful of a ruler turned by it, Sleetch the Unbowed of the Grork Horde saw the evil in the Black Sword of Skagoz, a sword of Sneegib the Burner of Halls, and cast it out into the wilds of the Tainted Barrows.
-geo-seed-42-512 e1233 The Grork Horde under Sleetch the Unbowed defeated the Warrens of Gutch-Sluz in Central Downs, with the Sworn Band of the Broken Lance and the Sworn Band of the Silver Casket at its side; 104 of the defeated and 29 of the victors fell.
+geo-seed-42-512 e1233 The Grork Horde under Sleetch the Unbowed defeated the Warrens of Gutch-Sluz in Central Downs, and the Sworn Band of the Broken Lance and the Sworn Band of the Silver Casket fought on the winning side; 104 of the defeated and 29 of the victors fell.
 geo-seed-42-512 e1234 The Sworn Band of the Silver Casket fought beside the Grork Horde against the Warrens of Gutch-Sluz, beneath the walls of its seat.
 geo-seed-42-512 e1235 After the outbreak of war, the House of Finen and the Duchy of Stin swore to stand together against the Warband of Uld'muu.
-geo-seed-42-512 e1236 The Grork Horde under Sleetch the Unbowed defeated the Warrens of Gutch-Sluz in Gogg's Waste, with the Sworn Band of the Broken Lance and the Sworn Band of the Silver Casket at its side; 114 of the defeated and 37 of the victors fell.
+geo-seed-42-512 e1236 The Grork Horde under Sleetch the Unbowed defeated the Warrens of Gutch-Sluz in Gogg's Waste, and the Sworn Band of the Broken Lance and the Sworn Band of the Silver Casket fought on the winning side; 114 of the defeated and 37 of the victors fell.
 geo-seed-42-512 e1237 The Grork Horde besieged Nok Hole of the Warrens of Gutch-Sluz; it fell.
 geo-seed-42-512 e1238 The Grork Horde took Nok Hole from the Warrens of Gutch-Sluz; 252 died.
 geo-seed-42-512 e1239 The seat of the Warrens of Gutch-Sluz moved to Snokeet Pit.
@@ -2916,7 +2916,7 @@ geo-phrase-512 table beast_population 62b08ac1e1e06915f4e73a5f389fc6b9212e730111
 geo-phrase-512 table civilization fdaa172403aec2724598f222692d2926acbf58f2d787c00ab3f050a473c3064c
 geo-phrase-512 table event ca2928d4f4ddec1500fffe7d03e8599af61f2cfddb3467e56998308ea9db9a84
 geo-phrase-512 table event_cause 65f02372472872c511122905c01b8844ef464f836b163a928cbd801a610ba63e
-geo-phrase-512 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+geo-phrase-512 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 geo-phrase-512 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 geo-phrase-512 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 geo-phrase-512 table event_participant 798c4516e83b53d3cc1378f14f25f0d048e7bbd2e42187d26895cbcc7c43f62f
@@ -3688,7 +3688,7 @@ geo-phrase-512 e322 With new-bought arms, the Liemouvie Ring under Vify, with th
 geo-phrase-512 e323 The Liemouvie Ring under Vify, with the Realm of Lecier and the Hold of Girinnam, defeated the Warrens of Skruz-Snugg, with the Gnokkirk Horde, in Southeast Fells; 800 of the defeated and 280 of the victors fell.
 geo-phrase-512 e324 The Liemouvie Ring besieged Gommku Hold of the Warrens of Skruz-Snugg; it fell.
 geo-phrase-512 e325 The Liemouvie Ring sacked Gommku Hold of the Warrens of Skruz-Snugg; 568 died and 1,327 fled.
-geo-phrase-512 e326 The Warrens of Skruz-Snugg defeated the Liemouvie Ring under Vify, with the Realm of Lecier and the Hold of Girinnam, in Sootsike Sward, with the Sworn Band of the Long Wall at its side; 874 of the defeated and 144 of the victors fell.
+geo-phrase-512 e326 The Warrens of Skruz-Snugg defeated the Liemouvie Ring under Vify, with the Realm of Lecier and the Hold of Girinnam, in Sootsike Sward, and the Sworn Band of the Long Wall fought on the winning side; 874 of the defeated and 144 of the victors fell.
 geo-phrase-512 e327 Bled white, the Hold of Girinnam left the war of the Liemouvie Ring against the Warrens of Skruz-Snugg.
 geo-phrase-512 e328 The Sworn Band of the Long Wall fought beside the Warrens of Skruz-Snugg against the Liemouvie Ring, beneath the walls of its seat.
 geo-phrase-512 e329 The Realm of Lecier raised Ennla Watch in Vaenies' Fall against the Warrens of Skruz-Snugg.
@@ -3706,7 +3706,7 @@ geo-phrase-512 e340 The Loaded Dice of Grorkbug Pit left the ruins of Grorkbug P
 geo-phrase-512 e341 The Brethren of the Hidden Thorn left the ruins of Grorkbug Pit and made its seat in Darnthraid Deep of the Hold of Girinnam.
 geo-phrase-512 e342 The Sworn Band of the Long Wall lost the Den of the Long Wall when its town was sacked, and raised a new seat at the Long Wall Redoubt.
 geo-phrase-512 e343 The Coven of the Weeping Eye came to Gnix of the Warrens of Skruz-Snugg along the bonds of alliance.
-geo-phrase-512 e344 The Warrens of Skruz-Snugg defeated the Liemouvie Ring under Vify, with the Realm of Lecier, in Sootsike Sward, with the Sworn Band of the Long Wall at its side; 123 of the defeated and 44 of the victors fell.
+geo-phrase-512 e344 The Warrens of Skruz-Snugg defeated the Liemouvie Ring under Vify, with the Realm of Lecier, in Sootsike Sward, and the Sworn Band of the Long Wall fought on the winning side; 123 of the defeated and 44 of the victors fell.
 geo-phrase-512 e345 Bled white, the Realm of Lecier left the war of the Liemouvie Ring against the Warrens of Skruz-Snugg.
 geo-phrase-512 e346 The Warrens of Skruz-Snugg and the Liemouvie Ring made peace after 11 years of war, neither the victor.
 geo-phrase-512 e347 Gatch of the Warrens of Skruz-Snugg died at the age of 30.
@@ -3776,7 +3776,7 @@ geo-phrase-512 e410 In answer to the coming of war, Badindid forged Boudinmu's R
 geo-phrase-512 e411 A succession crisis at Gnix shook the Warrens of Skruz-Snugg.
 geo-phrase-512 e412 The Restless of Vaenies came out of the barrows against Gnab Pit; 19 died.
 geo-phrase-512 e413 Keez of the Warrens of Skruz-Snugg died at the age of 19, and the succession was disputed.
-geo-phrase-512 e414 The Warrens of Skruz-Snugg defeated the Meald League, with the Hold of Girinnam, in the Wolds of Scythes, with the Sworn Band of the Long Wall at its side; 1,044 of the defeated and 148 of the victors fell.
+geo-phrase-512 e414 The Warrens of Skruz-Snugg defeated the Meald League, with the Hold of Girinnam, in the Wolds of Scythes, and the Sworn Band of the Long Wall fought on the winning side; 1,044 of the defeated and 148 of the victors fell.
 geo-phrase-512 e415 The Warrens of Skruz-Snugg besieged Montbury of the Meald League; it held.
 geo-phrase-512 e416 Bled white, the Hold of Girinnam left the war of the Meald League against the Warrens of Skruz-Snugg.
 geo-phrase-512 e417 A succession crisis at Skozz Hole shook the Gnokkirk Horde.
@@ -3869,13 +3869,13 @@ geo-phrase-512 e503 The Urom Horde sent settlers from Sharz'maa to found Daamgha
 geo-phrase-512 e504 The Urom Horde sent settlers from Sharz'maa to found Kugh'ugogh Camp in Spraydown.
 geo-phrase-512 e505 The Meald League under Asherd II declared war on the Warrens of Skruz-Snugg over South Downs.
 geo-phrase-512 e506 The Urom Horde came to the defence of the Warrens of Skruz-Snugg against the Meald League.
-geo-phrase-512 e507 The Warrens of Skruz-Snugg, with the Urom Horde, defeated the Meald League in South Downs, with the Sworn Band of the Long Wall at its side; 495 of the defeated and 164 of the victors fell.
+geo-phrase-512 e507 The Warrens of Skruz-Snugg, with the Urom Horde, defeated the Meald League in South Downs, and the Sworn Band of the Long Wall fought on the winning side; 495 of the defeated and 164 of the victors fell.
 geo-phrase-512 e508 Famine struck Sneeg-Bink Pit; 90 died.
 geo-phrase-512 e509 Plague broke out in Aethsor; 529 died.
 geo-phrase-512 e510 The Urom Horde sent settlers from Sharz'maa to found Grughza in the Barrows of Sheaves.
 geo-phrase-512 e511 With new-bought arms, the Meald League defeated the Warrens of Skruz-Snugg, with the Urom Horde, in the Wolds of Scythes; 878 of the defeated and 140 of the victors fell.
 geo-phrase-512 e512 Asherd II of the Meald League died at the age of 45.
-geo-phrase-512 e513 The Warrens of Skruz-Snugg, with the Urom Horde, defeated the Meald League in South Downs, with the Sworn Band of the Long Wall at its side; 394 of the defeated and 160 of the victors fell.
+geo-phrase-512 e513 The Warrens of Skruz-Snugg, with the Urom Horde, defeated the Meald League in South Downs, and the Sworn Band of the Long Wall fought on the winning side; 394 of the defeated and 160 of the victors fell.
 geo-phrase-512 e514 The Meald League defeated the Warrens of Skruz-Snugg, with the Urom Horde, in the Wolds of Scythes; 623 of the defeated and 125 of the victors fell.
 geo-phrase-512 e515 Bled white, the Urom Horde left the war of the Warrens of Skruz-Snugg against the Meald League.
 geo-phrase-512 e516 The Hold of Girinnam laid claim to South Downs, held by the Warrens of Skruz-Snugg.
@@ -3905,7 +3905,7 @@ geo-phrase-512 e539 Aag'grug Camp grew into a village of 250.
 geo-phrase-512 e540 The Split Tongue Warband came to Sharz'maa of the Urom Horde along the bonds of alliance.
 geo-phrase-512 e541 The Hold of Girinnam under Malikuk defeated the Warrens of Skruz-Snugg in South Downs; 423 of the defeated and 163 of the victors fell.
 geo-phrase-512 e542 The Hold of Girinnam besieged Kunk-Slitch Hole of the Warrens of Skruz-Snugg; it held.
-geo-phrase-512 e543 The Warrens of Skruz-Snugg defeated the Hold of Girinnam under Malikuk in South Downs, with the Sworn Band of the Long Wall at its side; 930 of the defeated and 124 of the victors fell.
+geo-phrase-512 e543 The Warrens of Skruz-Snugg defeated the Hold of Girinnam under Malikuk in South Downs, and the Sworn Band of the Long Wall fought on the winning side; 930 of the defeated and 124 of the victors fell.
 geo-phrase-512 e544 The Warrens of Skruz-Snugg and the Hold of Girinnam made peace after 11 years of war, neither the victor.
 geo-phrase-512 e545 The Dead of the Wolds of Scythes walked by night in Ethithien; 61 died.
 geo-phrase-512 e546 The Dead of the Wolds of Scythes drove the people from Ethithien and made it their lair; 604 escaped.
@@ -4032,7 +4032,7 @@ geo-seed-1-1024 table beast_population e3a6bc35e358fb3b0134dc4b8d7868e2cb945b8cb
 geo-seed-1-1024 table civilization 2b208022864a30b7fa1060c540a9f24c7fa5208e29d3fb18b5f9e10689b23215
 geo-seed-1-1024 table event c8ead62c447ebfa17644cd45494e199a201ecf840cc38fa69339a5b659928682
 geo-seed-1-1024 table event_cause 8799382682d245ad72db60e41b86aa50d088327fcc45af94ccef260b87992984
-geo-seed-1-1024 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+geo-seed-1-1024 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 geo-seed-1-1024 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 geo-seed-1-1024 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 geo-seed-1-1024 table event_participant 67f3f35bc8806bd69b18d3e1c693893a9876a8959a57a2bf55644a8b358c14a1
@@ -4924,12 +4924,12 @@ geo-seed-1-1024 e673 The Lousstwo Court came to the defence of the House of Glae
 geo-seed-1-1024 e674 The Warrens of Zeez joined the war of the Skreegg Horde against the House of Glaefaenn.
 geo-seed-1-1024 e675 The Warrens of Zeez raised Dreek Stockade in the Woods of Ashes against the House of Glaefaenn.
 geo-seed-1-1024 e676 The Brethren of the Velvet Noose came by word to Loull of the Lousstwo Court.
-geo-seed-1-1024 e677 The House of Glaefaenn defeated the Skreegg Horde, with the Warrens of Zeez, in the Grove of the Moon, with the Sable Hound Wardens at its side; 1,280 of the defeated and 268 of the victors fell.
+geo-seed-1-1024 e677 The House of Glaefaenn defeated the Skreegg Horde, with the Warrens of Zeez, in the Grove of the Moon, and the Sable Hound Wardens fought on the winning side; 1,280 of the defeated and 268 of the victors fell.
 geo-seed-1-1024 e678 The Sable Hound Wardens fought beside the House of Glaefaenn against the Skreegg Horde, in defence of its own hall.
 geo-seed-1-1024 e680 The Sworn Swords of the Green Mantle opened a further house in Khandi of the Khirnhu Throne.
 geo-seed-1-1024 e682 The Brotherhood of the Quiet Feet came to Neetdrink Hole of the Gub Horde along the roads of trade.
 geo-seed-1-1024 e683 The Skreegg Horde, with the Warrens of Zeez, defeated the House of Glaefaenn in the Long Hurst; 859 of the defeated and 246 of the victors fell.
-geo-seed-1-1024 e684 The House of Glaefaenn defeated the Skreegg Horde, with the Warrens of Zeez, in the Grove of the Moon, with the Sable Hound Wardens at its side; 922 of the defeated and 202 of the victors fell.
+geo-seed-1-1024 e684 The House of Glaefaenn defeated the Skreegg Horde, with the Warrens of Zeez, in the Grove of the Moon, and the Sable Hound Wardens fought on the winning side; 922 of the defeated and 202 of the victors fell.
 geo-seed-1-1024 e685 Skizzskuz of the Skreegg Horde died at the age of 32.
 geo-seed-1-1024 e686 The Skreegg Horde, with the Warrens of Zeez, defeated the House of Glaefaenn in the Long Hurst; 697 of the defeated and 237 of the victors fell.
 geo-seed-1-1024 e687 The House of Glaefaenn and the Skreegg Horde made peace after 11 years of war, neither the victor.
@@ -5222,7 +5222,7 @@ geo-seed-1-1024 e1111 The Warrens of Zeez came to the defence of the Skreegg Hor
 geo-seed-1-1024 e1112 Loath to send its people to war, the Warrens of Zutskreeb would not take up arms for the Skreegg Horde against the House of Glaefaenn, and its ally did not forget it.
 geo-seed-1-1024 e1113 The Skreegg Horde, with the Warrens of Zeez, defeated the House of Glaefaenn in the Long Hurst; 730 of the defeated and 242 of the victors fell.
 geo-seed-1-1024 e1114 The Sawy Ring rendered tribute to the Skreegg Horde in 82 souls.
-geo-seed-1-1024 e1115 The House of Glaefaenn defeated the Skreegg Horde, with the Warrens of Zeez, in Douredge Woods, with the Sable Hound Wardens at its side; 645 of the defeated and 233 of the victors fell.
+geo-seed-1-1024 e1115 The House of Glaefaenn defeated the Skreegg Horde, with the Warrens of Zeez, in Douredge Woods, and the Sable Hound Wardens fought on the winning side; 645 of the defeated and 233 of the victors fell.
 geo-seed-1-1024 e1116 The Kingdom of Alid laid claim to Outlaw's Shaw, held by the Lousstwo Court.
 geo-seed-1-1024 e1117 The Skreegg Horde, with the Warrens of Zeez, defeated the House of Glaefaenn in the Long Hurst; 906 of the defeated and 220 of the victors fell.
 geo-seed-1-1024 e1118 The House of Glaefaenn sued the Skreegg Horde for peace after four years of war.
@@ -5351,14 +5351,14 @@ geo-seed-1-1024 e1287 The Slizz Mob and the Warrens of Kratch swore friendship a
 geo-seed-1-1024 e1288 The Warrens of Zutskreeb under Buskeeb, with the Warrens of Zeez, defeated the House of Glaefaenn under Mevie in the Mute Wilds; 486 of the defeated and 140 of the victors fell.
 geo-seed-1-1024 e1289 Mevie of the House of Glaefaenn fell in battle against the Warrens of Zutskreeb in the Mute Wilds.
 geo-seed-1-1024 e1290 After the fall of its bearer, the Silver Shield of Igler, a shield, was lost to the House of Glaefaenn in the Mute Wilds.
-geo-seed-1-1024 e1291 The House of Glaefaenn defeated the Warrens of Zutskreeb under Buskeeb, with the Warrens of Zeez, in the Torn Hurst, with the Sable Hound Wardens at its side; 689 of the defeated and 197 of the victors fell.
+geo-seed-1-1024 e1291 The House of Glaefaenn defeated the Warrens of Zutskreeb under Buskeeb, with the Warrens of Zeez, in the Torn Hurst, and the Sable Hound Wardens fought on the winning side; 689 of the defeated and 197 of the victors fell.
 geo-seed-1-1024 e1292 Rievi took command of the armies of the House of Glaefaenn against the Warrens of Zutskreeb.
 geo-seed-1-1024 e1293 Plague broke out in Skrogg-Kob Pit and spread to one other settlement; 713 died in all.
 geo-seed-1-1024 e1295 The Warrens of Zutskreeb under Buskeeb, with the Warrens of Zeez, defeated the House of Glaefaenn under Rievi in the Mute Wilds; 373 of the defeated and 105 of the victors fell.
 geo-seed-1-1024 e1296 The Warrens of Zeez raised Beetzeerk Lookout in the Forsaken Wood against the House of Glaefaenn.
 geo-seed-1-1024 e1297 After the outbreak of war, the Skreegg Horde and the Warrens of Zutskreeb swore to stand together against the House of Glaefaenn.
 geo-seed-1-1024 e1299 Ellvon of the House of Glaefaenn died at the age of 280, and the succession was disputed.
-geo-seed-1-1024 e1301 The House of Glaefaenn under Rievi defeated the Warrens of Zutskreeb under Buskeeb, with the Warrens of Zeez, in the Torn Hurst, with the Sable Hound Wardens at its side; 525 of the defeated and 170 of the victors fell.
+geo-seed-1-1024 e1301 The House of Glaefaenn under Rievi defeated the Warrens of Zutskreeb under Buskeeb, with the Warrens of Zeez, in the Torn Hurst, and the Sable Hound Wardens fought on the winning side; 525 of the defeated and 170 of the victors fell.
 geo-seed-1-1024 e1302 The House of Glaefaenn prevailed over the Warrens of Zutskreeb after eight years of war.
 geo-seed-1-1024 e1303 The Warrens of Zutskreeb ceded the Mute Wilds to the House of Glaefaenn.
 geo-seed-1-1024 e1304 After the cession, in Zeerkkrib Hole the Elves ruled over the Goblins, who outnumbered them.
@@ -5706,7 +5706,7 @@ hist-span-2000-512 table beast_population 3bfa8a880189d37e506ffbd7af05c245d80c3c
 hist-span-2000-512 table civilization ed41dc00ca45db5ddd1c9c2c72418e58e583e11723810a4c647f543245817e71
 hist-span-2000-512 table event b1a3261623f4e77daa56e77ad789605371137b5369d24867c905fdbf576a79df
 hist-span-2000-512 table event_cause 772429a9078c08b56ceac6a67856418a7f6c21c3ef8826b8cdc88a7df8d95b86
-hist-span-2000-512 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+hist-span-2000-512 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 hist-span-2000-512 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 hist-span-2000-512 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 hist-span-2000-512 table event_participant d1f0eb90ae826e5763f4adbc7ce0c9498455b96b276827cd2a566ecad8f25014
@@ -6459,7 +6459,7 @@ hist-races-elf-orc-1024 table beast_population 2069eb6f308aec2d288ff4acfd4ffed8b
 hist-races-elf-orc-1024 table civilization 69f2f4a7c7d3aa36371aa69ea31d58e5699f9196ef1ae748a3e390e9d8ed8006
 hist-races-elf-orc-1024 table event e80651f28a6a54710ebd11fa46edc166795a06b367e2091309e7de6e763606bd
 hist-races-elf-orc-1024 table event_cause f5e8babf8ce257ab2fbc3ef287adb99b6b514e20e50c62393019b5a0b1690527
-hist-races-elf-orc-1024 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+hist-races-elf-orc-1024 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 hist-races-elf-orc-1024 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 hist-races-elf-orc-1024 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 hist-races-elf-orc-1024 table event_participant 7977f439b070ce7c9e8223c840f3895045498fe17cc05e09d759d2074cbbc29a
@@ -7067,9 +7067,9 @@ hist-races-elf-orc-1024 e271 The Shuuzthom Horde under Dakh declared war on the 
 hist-races-elf-orc-1024 e272 Ghold took command of the armies of the Shuuzthom Horde against the House of Roelaele.
 hist-races-elf-orc-1024 e273 Mifieglie took command of the armies of the House of Roelaele against the Shuuzthom Horde.
 hist-races-elf-orc-1024 e274 The Dead of Wormcombe Weald came out of the barrows against Korzkraz; 32 died.
-hist-races-elf-orc-1024 e275 The House of Roelaele under Mifieglie defeated the Shuuzthom Horde under Ghold in Mistlehowe Tangle, with the Wardens of the Red Rampart at its side; 1,336 of the defeated and 219 of the victors fell.
+hist-races-elf-orc-1024 e275 The House of Roelaele under Mifieglie defeated the Shuuzthom Horde under Ghold in Mistlehowe Tangle, and the Wardens of the Red Rampart fought on the winning side; 1,336 of the defeated and 219 of the victors fell.
 hist-races-elf-orc-1024 e276 Dakh of the Shuuzthom Horde died at the age of 38.
-hist-races-elf-orc-1024 e277 The Shuuzthom Horde under Ghold defeated the House of Roelaele under Mifieglie in Nettlebrake, with the Sworn Band of the Long Wall at its side; 715 of the defeated and 183 of the victors fell.
+hist-races-elf-orc-1024 e277 The Shuuzthom Horde under Ghold defeated the House of Roelaele under Mifieglie in Nettlebrake, and the Sworn Band of the Long Wall fought on the winning side; 715 of the defeated and 183 of the victors fell.
 hist-races-elf-orc-1024 e278 The Dead of Wormcombe Weald walked by night in Thal Camp; 139 died.
 hist-races-elf-orc-1024 e279 The Shuuzthom Horde under Ghold defeated the House of Roelaele under Mifieglie in Mistlehowe Tangle; 522 of the defeated and 155 of the victors fell.
 hist-races-elf-orc-1024 e280 The Shuuzthom Horde besieged Naevil of the House of Roelaele; it fell.
@@ -7113,7 +7113,7 @@ hist-dense-1024 table beast_population 1926292a49885592c2ebb18e7c577019f69eadfc9
 hist-dense-1024 table civilization f24570d13b296010893363de281279eb228f6e4901262667c6b6d69d8778e4f5
 hist-dense-1024 table event 3e9b943cea36f78d3ccc3d590b06df09807c76189aad805670db977b60a99868
 hist-dense-1024 table event_cause 9d270570613770cdbf3440ccef5ca50f6bad81f9a280f6d77326db5ee3abaef6
-hist-dense-1024 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+hist-dense-1024 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 hist-dense-1024 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 hist-dense-1024 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 hist-dense-1024 table event_participant f6291ea208b23d9a1a502076c47185b37edb2bd023b57fa4ccc4648575486b3d
@@ -8462,8 +8462,8 @@ hist-dense-1024 e1216 Kat of the Skagnink Mob died at the age of 27.
 hist-dense-1024 e1217 Snoz of the Zubgeeg Horde died at the age of 25.
 hist-dense-1024 e1220 Zarz'zam took the throne of the Warband of Kraagazarz against the claim of Uguuz'shuug, who broke away with the far lands.
 hist-dense-1024 e1221 Plague broke out in Gaird Deep; 175 died.
-hist-dense-1024 e1222 The Realm of Liesas, with the Hold of Hurktuli and the Kingdom of Wurdrom, defeated the Zubgeeg Horde under Slukrut in Floodholt, with the Iron Snare Wardens at its side; 151 of the defeated and 47 of the victors fell.
-hist-dense-1024 e1223 The Realm of Liesas, with the Kingdom of Wurdrom, defeated the Skagnink Mob in Floodholt, with the Iron Snare Wardens at its side; five of the defeated fell, and none of the victors.
+hist-dense-1024 e1222 The Realm of Liesas, with the Hold of Hurktuli and the Kingdom of Wurdrom, defeated the Zubgeeg Horde under Slukrut in Floodholt, and the Iron Snare Wardens fought on the winning side; 151 of the defeated and 47 of the victors fell.
+hist-dense-1024 e1223 The Realm of Liesas, with the Kingdom of Wurdrom, defeated the Skagnink Mob in Floodholt, and the Iron Snare Wardens fought on the winning side; five of the defeated fell, and none of the victors.
 hist-dense-1024 e1224 The Iron Snare Wardens fought beside the Realm of Liesas against the Zubgeeg Horde, beneath the walls of its seat.
 hist-dense-1024 e1225 The Iron Snare Wardens fought beside the Realm of Liesas against the Skagnink Mob, in defence of its own hall.
 hist-dense-1024 e1228 Gamdrun Stonegnawer came up out of the stone beneath Shaakh; 23 died.
@@ -8473,7 +8473,7 @@ hist-dense-1024 e1232 Plague broke out in Mildalusham; 3,374 died.
 hist-dense-1024 e1233 The Realm of Liesas, with the Hold of Hurktuli and the Kingdom of Wurdrom, defeated the Zubgeeg Horde under Slukrut in Rueholt; 146 of the defeated and 37 of the victors fell.
 hist-dense-1024 e1234 The Realm of Liesas besieged Thieoth of the Zubgeeg Horde; it fell.
 hist-dense-1024 e1235 The Realm of Liesas sacked Thieoth of the Zubgeeg Horde; 159 died and 373 fled.
-hist-dense-1024 e1236 The Realm of Liesas, with the Kingdom of Wurdrom, defeated the Skagnink Mob in Floodholt, with the Iron Snare Wardens at its side; five of the defeated fell, and none of the victors.
+hist-dense-1024 e1236 The Realm of Liesas, with the Kingdom of Wurdrom, defeated the Skagnink Mob in Floodholt, and the Iron Snare Wardens fought on the winning side; five of the defeated fell, and none of the victors.
 hist-dense-1024 e1238 The Realm of Liesas, with the Hold of Hurktuli and the Kingdom of Wurdrom, defeated the Zubgeeg Horde under Slukrut in Rueholt; 124 of the defeated and 39 of the victors fell.
 hist-dense-1024 e1239 The Realm of Liesas besieged Lelelo of the Zubgeeg Horde; it fell.
 hist-dense-1024 e1240 The Realm of Liesas sacked Lelelo of the Zubgeeg Horde; 225 died and 527 fled.
@@ -8628,7 +8628,7 @@ hist-conflict-42-1024 table beast_population b3952c73cc17c5bbe6eaebecda35b8ee5c0
 hist-conflict-42-1024 table civilization 50fd1968ab5e0fb57c3b5a095add0c7c50f9752a0d2e2d4b8afbd44f8933a13d
 hist-conflict-42-1024 table event f05813bf3e27891a05058d2feb9934c70a574414011935326b3df5c731152401
 hist-conflict-42-1024 table event_cause 17cc35da528bebbe14fbd2fe0554e6e2ea20abfb21ca96583963c664b5a5276d
-hist-conflict-42-1024 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+hist-conflict-42-1024 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 hist-conflict-42-1024 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 hist-conflict-42-1024 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 hist-conflict-42-1024 table event_participant ada0b1e9425a63cfb6894805e04d5ed1a27e00275e8c0eb13bcb8c9da8a4d148
@@ -9871,7 +9871,7 @@ hist-conflict-42-1024 e1098 In answer to the coming of war, Gleeskfla forged the
 hist-conflict-42-1024 e1099 Gnizzeezz came down by night on Fia Hollow; 23 died.
 hist-conflict-42-1024 e1102 The Zak-Neez Mob searched the Brake of Worms for the Flouo Ring and found no one; the war ended after three years.
 hist-conflict-42-1024 e1103 The Teeth of Edearbuck spread from the Ghuughzuz Horde into the Zak-Neez Mob along the bonds of alliance.
-hist-conflict-42-1024 e1104 The Grork Horde defeated the Zak-Neez Mob under Sluskix in Crookhorn Steppes, with the Sworn Band of the Wolfsbane at its side; 533 of the defeated and 196 of the victors fell.
+hist-conflict-42-1024 e1104 The Grork Horde defeated the Zak-Neez Mob under Sluskix in Crookhorn Steppes, and the Sworn Band of the Wolfsbane fought on the winning side; 533 of the defeated and 196 of the victors fell.
 hist-conflict-42-1024 e1105 The Sworn Band of the Wolfsbane fought beside the Grork Horde against the Zak-Neez Mob, before the gates it was sworn to keep.
 hist-conflict-42-1024 e1106 The Dead of Bromstead walked by night in Urok'shurk; 31 died.
 hist-conflict-42-1024 e1107 Nozz of the Zak-Neez Mob died at the age of 39.
@@ -9943,7 +9943,7 @@ hist-conflict-42-1024 e1182 The Ghuughzuz Horde under Dogh declared war on the D
 hist-conflict-42-1024 e1183 The House of Finen came to the defence of the Duchy of Dant against the Ghuughzuz Horde.
 hist-conflict-42-1024 e1184 Fearing the strength of the foe, the Duchy of Brel would not take up arms for the Duchy of Dant against the Ghuughzuz Horde, and its ally did not forget it.
 hist-conflict-42-1024 e1185 Dogh of the Ghuughzuz Horde died at the age of 28.
-hist-conflict-42-1024 e1186 The Ghuughzuz Horde defeated the Duchy of Dant, with the House of Finen, in Warlord's Rises, with the Blades of Edearbuck at its side; 455 of the defeated and 115 of the victors fell.
+hist-conflict-42-1024 e1186 The Ghuughzuz Horde defeated the Duchy of Dant, with the House of Finen, in Warlord's Rises, and the Blades of Edearbuck fought on the winning side; 455 of the defeated and 115 of the victors fell.
 hist-conflict-42-1024 e1187 The Ghuughzuz Horde besieged Brangedford of the Duchy of Dant; it fell.
 hist-conflict-42-1024 e1188 The Ghuughzuz Horde sacked Brangedford of the Duchy of Dant; 1,505 died and 3,513 fled.
 hist-conflict-42-1024 e1190 After the sack, Warlord's Rises became known as the Fallen Downs.
@@ -9961,13 +9961,13 @@ hist-conflict-42-1024 e1212 The Duchy of Brel laid claim to Barleylea, held by t
 hist-conflict-42-1024 e1213 The Grey Shield Company opened a further house in Solwilham of the Duchy of Dant.
 hist-conflict-42-1024 e1214 After long years of trade, the Grork Horde and the Slig Mob renewed their alliance.
 hist-conflict-42-1024 e1215 Kraag'shoz of the Ghuughzuz Horde died at the age of 43.
-hist-conflict-42-1024 e1216 The Ghuughzuz Horde defeated the Duchy of Dant, with the House of Finen, in the Fallen Downs, with the Blades of Edearbuck at its side; 365 of the defeated and 123 of the victors fell.
+hist-conflict-42-1024 e1216 The Ghuughzuz Horde defeated the Duchy of Dant, with the House of Finen, in the Fallen Downs, and the Blades of Edearbuck fought on the winning side; 365 of the defeated and 123 of the victors fell.
 hist-conflict-42-1024 e1217 The Ghuughzuz Horde besieged Rerdasherstead of the Duchy of Dant; it fell.
 hist-conflict-42-1024 e1218 The Ghuughzuz Horde sacked Rerdasherstead of the Duchy of Dant; 1,538 died and 3,590 fled.
 hist-conflict-42-1024 e1221 The Grey Shield Company followed the court and opened a house in Ashinton of the Duchy of Dant.
 hist-conflict-42-1024 e1222 The Hooded Lantern of Zugnob Hole followed the court and opened a house in Ashinton of the Duchy of Dant.
 hist-conflict-42-1024 e1223 Plague broke out in Nok Hole; 496 died.
-hist-conflict-42-1024 e1225 The Ghuughzuz Horde defeated the Duchy of Dant, with the House of Finen, in the Fallen Downs, with the Blades of Edearbuck at its side; 339 of the defeated and 96 of the victors fell.
+hist-conflict-42-1024 e1225 The Ghuughzuz Horde defeated the Duchy of Dant, with the House of Finen, in the Fallen Downs, and the Blades of Edearbuck fought on the winning side; 339 of the defeated and 96 of the victors fell.
 hist-conflict-42-1024 e1226 The Ghuughzuz Horde besieged Ashinton of the Duchy of Dant; it held.
 hist-conflict-42-1024 e1227 Bled white, the House of Finen left the war of the Duchy of Dant against the Ghuughzuz Horde.
 hist-conflict-42-1024 e1228 The Duchy of Dant sued the Ghuughzuz Horde for peace after 25 years of war.
@@ -10014,7 +10014,7 @@ hist-conflict-turbulent-512 table beast_population 6c9b9b0268415d6a6b237be66a4ae
 hist-conflict-turbulent-512 table civilization 9ca8e4f1cdcb6860ac5e60dc66cb04bda065ef3cc1157f3435dee1b11e04f37a
 hist-conflict-turbulent-512 table event ec48f4b1facc9b3da05fa6a265b69437efffce0fb5ca896d838fd798dd90dba5
 hist-conflict-turbulent-512 table event_cause 38743404f1faa68f768a8810855cc2a39e2bcc7ecbf424eebd5b1ba76a5298f1
-hist-conflict-turbulent-512 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+hist-conflict-turbulent-512 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 hist-conflict-turbulent-512 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 hist-conflict-turbulent-512 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 hist-conflict-turbulent-512 table event_participant 6ab50e2d580ad0d98c74906c35d6f48c4b103385a7432e1c41cdb65fdc3457dd
@@ -11175,10 +11175,10 @@ hist-conflict-turbulent-512 e675 When war came, the trade between the Grork Hord
 hist-conflict-turbulent-512 e676 Nursing a claim on its ally's land, the Warrens of Dribnark would not take up arms for the Grork Horde against the Hold of Dulimin, and its ally did not forget it.
 hist-conflict-turbulent-512 e677 The Realm of Ithieglie marched at the call of its overlord the Grork Horde against the Hold of Dulimin.
 hist-conflict-turbulent-512 e678 Famine struck Druk; 324 died.
-hist-conflict-turbulent-512 e679 The Hold of Dulimin defeated the Grork Horde, with the Realm of Ithieglie, in the Tainted Barrows, with the High Beacon Oathguard and the Oath-Guard of the Faithful Hand at its side; 579 of the defeated and 217 of the victors fell.
+hist-conflict-turbulent-512 e679 The Hold of Dulimin defeated the Grork Horde, with the Realm of Ithieglie, in the Tainted Barrows, and the High Beacon Oathguard and the Oath-Guard of the Faithful Hand fought on the winning side; 579 of the defeated and 217 of the victors fell.
 hist-conflict-turbulent-512 e680 The Hold of Dulimin besieged Snozz-Skink of the Grork Horde; it held.
 hist-conflict-turbulent-512 e681 The Duchy of Brel under Asheard took the Children of Naecend as the faith of the realm.
-hist-conflict-turbulent-512 e682 The Hold of Dulimin defeated the Grork Horde, with the Realm of Ithieglie, in the Tainted Barrows, with the High Beacon Oathguard and the Oath-Guard of the Faithful Hand at its side; 578 of the defeated and 185 of the victors fell.
+hist-conflict-turbulent-512 e682 The Hold of Dulimin defeated the Grork Horde, with the Realm of Ithieglie, in the Tainted Barrows, and the High Beacon Oathguard and the Oath-Guard of the Faithful Hand fought on the winning side; 578 of the defeated and 185 of the victors fell.
 hist-conflict-turbulent-512 e683 The Hold of Dulimin besieged Snozz-Skink of the Grork Horde; it fell.
 hist-conflict-turbulent-512 e684 The Hold of Dulimin took Snozz-Skink from the Grork Horde; 515 died.
 hist-conflict-turbulent-512 e685 The seat of the Grork Horde moved to Skreek Pit.
@@ -11649,7 +11649,7 @@ hist-conflict-turbulent-512 e1149 The Grork Horde besieged Snozz-Skink of the Ho
 hist-conflict-turbulent-512 e1150 Khomm Chosen of Edearbuck of the Hold of Dulimin fell in battle against the Grork Horde in the Tainted Barrows.
 hist-conflict-turbulent-512 e1151 After the fall of its bearer, the Grork Horde took the Hammer of Grilibrou, a hammer, from the Hold of Dulimin.
 hist-conflict-turbulent-512 e1152 Thramkhark took command of the armies of the Hold of Dulimin against the Grork Horde.
-hist-conflict-turbulent-512 e1153 The Hold of Dulimin under Thramkhark defeated the Grork Horde in the Tainted Barrows, with the High Beacon Oathguard and the Oath-Guard of the Faithful Hand at its side; 307 of the defeated and 73 of the victors fell.
+hist-conflict-turbulent-512 e1153 The Hold of Dulimin under Thramkhark defeated the Grork Horde in the Tainted Barrows, and the High Beacon Oathguard and the Oath-Guard of the Faithful Hand fought on the winning side; 307 of the defeated and 73 of the victors fell.
 hist-conflict-turbulent-512 e1154 Sleebskrok of the Grork Horde died at the age of 46.
 hist-conflict-turbulent-512 e1155 Plague broke out in Snugg; 230 died.
 hist-conflict-turbulent-512 e1156 The Grovellers of Krokzit spread from the Grork Horde into the Urumdug Horde along the roads of trade.
@@ -11661,7 +11661,7 @@ hist-conflict-turbulent-512 e1161 Year upon year, the Hold of Dulimin sank the s
 hist-conflict-turbulent-512 e1162 The Grork Horde defeated the Hold of Dulimin under Thramkhark the Butcher in Gogg's Waste; 560 of the defeated and 101 of the victors fell.
 hist-conflict-turbulent-512 e1163 After the death of the last master, Cieseli the Learned of the House of Finen raised Cieseli's White Tower in Gull's Portion.
 hist-conflict-turbulent-512 e1164 The Grovellers of Krokzit spread from the Urumdug Horde into the Grunk Horde along the bonds of alliance.
-hist-conflict-turbulent-512 e1165 The Hold of Dulimin under Thramkhark the Butcher defeated the Grork Horde in the Tainted Barrows and gave no quarter, with the High Beacon Oathguard and the Oath-Guard of the Faithful Hand at its side; 347 of the defeated and 79 of the victors fell.
+hist-conflict-turbulent-512 e1165 The Hold of Dulimin under Thramkhark the Butcher defeated the Grork Horde in the Tainted Barrows and gave no quarter, and the High Beacon Oathguard and the Oath-Guard of the Faithful Hand fought on the winning side; 347 of the defeated and 79 of the victors fell.
 hist-conflict-turbulent-512 e1166 The Grork Horde raised Krasleerk Lookout in the Hungry Hurst against the Hold of Dulimin.
 hist-conflict-turbulent-512 e1167 Plague broke out in Beegux Hole; 673 died.
 hist-conflict-turbulent-512 e1168 The Fellowship of the Narrow Stair came to Thuurkbash of the Urumdug Horde along the roads of trade.
@@ -11669,7 +11669,7 @@ hist-conflict-turbulent-512 e1169 The Grork Horde defeated the Hold of Dulimin u
 hist-conflict-turbulent-512 e1170 In Slikreek, the Hold of Dulimin tolerated the Goblins.
 hist-conflict-turbulent-512 e1171 In Kit, the Hold of Dulimin tolerated the Goblins.
 hist-conflict-turbulent-512 e1172 A succession crisis at Thuurkbash shook the Urumdug Horde.
-hist-conflict-turbulent-512 e1173 The Hold of Dulimin under Thramkhark the Butcher defeated the Grork Horde in the Tainted Barrows and gave no quarter, with the High Beacon Oathguard and the Oath-Guard of the Faithful Hand at its side; 333 of the defeated and 91 of the victors fell.
+hist-conflict-turbulent-512 e1173 The Hold of Dulimin under Thramkhark the Butcher defeated the Grork Horde in the Tainted Barrows and gave no quarter, and the High Beacon Oathguard and the Oath-Guard of the Faithful Hand fought on the winning side; 333 of the defeated and 91 of the victors fell.
 hist-conflict-turbulent-512 e1174 The Grork Horde and the Hold of Dulimin made peace after 30 years of war, neither the victor.
 hist-conflict-turbulent-512 e1175 The Grork Horde under Snosnik fought to a standstill and went free of the Hold of Dulimin.
 hist-conflict-turbulent-512 e1176 The Grork Horde laid claim to Blackstrand Wolds, held by the Duchy of Brel.
@@ -11850,12 +11850,12 @@ hist-conflict-turbulent-512 e1350 Bord of the Duchy of Brel died at the age of 5
 hist-conflict-turbulent-512 e1351 The Urumdug Horde defeated the Duchy of Brel, with the House of Finen, in Gogg's Waste; 766 of the defeated and 128 of the victors fell.
 hist-conflict-turbulent-512 e1352 The Restless of Sorreldown walked by night in Snozz-Skink; 95 died.
 hist-conflict-turbulent-512 e1353 The Duchy of Brel raised Eded Watch in Central Downs against the Urumdug Horde.
-hist-conflict-turbulent-512 e1354 The Duchy of Brel, with the House of Finen, defeated the Urumdug Horde in Central Downs, with the Brotherhood of the Iron Gate at its side; 493 of the defeated and 121 of the victors fell.
+hist-conflict-turbulent-512 e1354 The Duchy of Brel, with the House of Finen, defeated the Urumdug Horde in Central Downs, and the Brotherhood of the Iron Gate fought on the winning side; 493 of the defeated and 121 of the victors fell.
 hist-conflict-turbulent-512 e1355 The Brotherhood of the Iron Gate fought beside the Duchy of Brel against the Urumdug Horde, in defence of its own hall.
 hist-conflict-turbulent-512 e1356 The Grork Horde sent settlers from Sneeggnox Hole to found Snokeet Pit in the Hungry Hurst.
 hist-conflict-turbulent-512 e1357 The Realm of Ithieglie laid claim to the Tainted Barrows, held by the Grunk Horde.
 hist-conflict-turbulent-512 e1358 The Silver Needle Brotherhood came to Dugzuk of the Urumdug Horde along the bonds of alliance.
-hist-conflict-turbulent-512 e1359 The Duchy of Brel, with the House of Finen, defeated the Urumdug Horde in Gogg's Waste, with the Brotherhood of the Iron Gate at its side; 373 of the defeated and 105 of the victors fell.
+hist-conflict-turbulent-512 e1359 The Duchy of Brel, with the House of Finen, defeated the Urumdug Horde in Gogg's Waste, and the Brotherhood of the Iron Gate fought on the winning side; 373 of the defeated and 105 of the victors fell.
 hist-conflict-turbulent-512 e1360 The Duchy of Brel besieged Dugzuk of the Urumdug Horde; it held.
 hist-conflict-turbulent-512 e1361 The Urumdug Horde sued the Duchy of Brel for peace after 13 years of war.
 hist-conflict-turbulent-512 e1362 Bik-Skark of the Grork Horde died at the age of 38.
@@ -11944,7 +11944,7 @@ hist-conflict-turbulent-512 e1444 Uraagh of the Urumdug Horde died at the age of
 hist-conflict-turbulent-512 e1445 The College of the Seventh Star came to Shiglo Hollow of the Gleevo Ring.
 hist-conflict-turbulent-512 e1446 Thranthri took command of the armies of the Hold of Dulimin against the Urumdug Horde.
 hist-conflict-turbulent-512 e1447 The Hold of Dulimin under Thranthri defeated the Urumdug Horde, with the Grork Horde, in Coldlow; 588 of the defeated and 163 of the victors fell.
-hist-conflict-turbulent-512 e1448 The Hold of Dulimin under Thranthri defeated the Urumdug Horde, with the Grork Horde, in Gogg's Waste, with the High Beacon Oathguard and the Oath-Guard of the Faithful Hand at its side; 563 of the defeated and 192 of the victors fell.
+hist-conflict-turbulent-512 e1448 The Hold of Dulimin under Thranthri defeated the Urumdug Horde, with the Grork Horde, in Gogg's Waste, and the High Beacon Oathguard and the Oath-Guard of the Faithful Hand fought on the winning side; 563 of the defeated and 192 of the victors fell.
 hist-conflict-turbulent-512 e1449 The Hold of Dulimin besieged Dugzuk of the Urumdug Horde; it held.
 hist-conflict-turbulent-512 e1450 The Urumdug Horde sued the Hold of Dulimin for peace after nine years of war.
 hist-conflict-turbulent-512 e1451 After a war won, the Hold of Dulimin recovered Tairk's Rune-Sword, a sword, from the Urumdug Horde.
@@ -11973,7 +11973,7 @@ hist-conflict-turbulent-512 e1473 The College of the Seventh Star followed the c
 hist-conflict-turbulent-512 e1474 The Company of the Wolf's Head followed the court and opened a house in Kholikhu of the Grar Throne.
 hist-conflict-turbulent-512 e1475 The Fellowship of the Narrow Stair followed the court and opened a house in Kholikhu of the Grar Throne.
 hist-conflict-turbulent-512 e1476 The Silver Needle Brotherhood followed the court and opened a house in Kholikhu of the Grar Throne.
-hist-conflict-turbulent-512 e1477 The Duchy of Brel, with the House of Finen, defeated the Grunk Horde in the Tainted Barrows, with the Brotherhood of the Iron Gate at its side; 164 of the defeated and 56 of the victors fell.
+hist-conflict-turbulent-512 e1477 The Duchy of Brel, with the House of Finen, defeated the Grunk Horde in the Tainted Barrows, and the Brotherhood of the Iron Gate fought on the winning side; 164 of the defeated and 56 of the victors fell.
 hist-conflict-turbulent-512 e1478 The Duchy of Brel besieged Gruz-Keegg of the Grunk Horde; it fell.
 hist-conflict-turbulent-512 e1479 The Duchy of Brel sacked Gruz-Keegg of the Grunk Horde; 1,310 died and 3,059 fled.
 hist-conflict-turbulent-512 e1480 The seat of the Grunk Horde moved to Gnark Hole.
@@ -11985,7 +11985,7 @@ hist-conflict-turbulent-512 e1485 After the outbreak of war, the Realm of Ithieg
 hist-conflict-turbulent-512 e1486 Famine struck Hent; 946 died.
 hist-conflict-turbulent-512 e1487 The Duchy of Brel raised Dodmock Tower in the Plain of Shades against the Grunk Horde.
 hist-conflict-turbulent-512 e1488 The Black School of the Nailed Tongue came to Gnark Hole of the Grunk Horde along the bonds of alliance.
-hist-conflict-turbulent-512 e1489 The Duchy of Brel, with the House of Finen, defeated the Grunk Horde in the Tainted Barrows, with the Brotherhood of the Iron Gate at its side; 117 of the defeated and 45 of the victors fell.
+hist-conflict-turbulent-512 e1489 The Duchy of Brel, with the House of Finen, defeated the Grunk Horde in the Tainted Barrows, and the Brotherhood of the Iron Gate fought on the winning side; 117 of the defeated and 45 of the victors fell.
 hist-conflict-turbulent-512 e1490 The Duchy of Brel besieged Gnark Hole of the Grunk Horde; it fell.
 hist-conflict-turbulent-512 e1491 The Duchy of Brel sacked Gnark Hole of the Grunk Horde; 1,416 died and 3,307 fled.
 hist-conflict-turbulent-512 e1492 The seat of the Grunk Horde moved to Snugg.
@@ -11994,7 +11994,7 @@ hist-conflict-turbulent-512 e1494 The Horde of the Broken Skull left the ruins o
 hist-conflict-turbulent-512 e1495 The Fellowship of the Narrow Stair came to Dugzuk of the Urumdug Horde along the bonds of alliance.
 hist-conflict-turbulent-512 e1496 The Duchy of Brel defeated the Urumdug Horde in Central Downs, with the Brotherhood of the Iron Gate at its side; 332 of the defeated and 128 of the victors fell.
 hist-conflict-turbulent-512 e1497 The Duchy of Brel and the Urumdug Horde made peace after nine years of war, neither the victor.
-hist-conflict-turbulent-512 e1498 The Duchy of Brel, with the House of Finen, defeated the Grunk Horde in the Tainted Barrows, with the Brotherhood of the Iron Gate at its side; 122 of the defeated and 26 of the victors fell.
+hist-conflict-turbulent-512 e1498 The Duchy of Brel, with the House of Finen, defeated the Grunk Horde in the Tainted Barrows, and the Brotherhood of the Iron Gate fought on the winning side; 122 of the defeated and 26 of the victors fell.
 hist-conflict-turbulent-512 e1499 The Duchy of Brel besieged Snugg of the Grunk Horde; it fell.
 hist-conflict-turbulent-512 e1500 The Duchy of Brel took Snugg from the Grunk Horde; 490 died.
 hist-conflict-turbulent-512 e1501 The Grunk Horde under Bodrirk fell to the Duchy of Brel.
@@ -12018,7 +12018,7 @@ hist-conflict-civs4-512 table beast_population 7958367412a372290f79292a4e0502dbb
 hist-conflict-civs4-512 table civilization 19004f673d148c9fd0326c8f68b646a0846d18f0aa7c294c3018397ab90e20e0
 hist-conflict-civs4-512 table event 7cbcfb65313d6d132389ebbaccecf2614d63c7a4c00f1945877bc98a2cdfdf02
 hist-conflict-civs4-512 table event_cause 2a4b6d63d5ced47bd8ab99daf087278f18fc9b5c72192b28958d2f6b74d125a6
-hist-conflict-civs4-512 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+hist-conflict-civs4-512 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 hist-conflict-civs4-512 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 hist-conflict-civs4-512 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 hist-conflict-civs4-512 table event_participant 08223659c1662e797357186c5dd0e302699d6c106073b5117cfcc285b8bcad2d
@@ -13047,11 +13047,11 @@ hist-conflict-civs4-512 e546 The House of Finen came to the defence of the Realm
 hist-conflict-civs4-512 e547 Maithi took command of the armies of the Realm of Ithieglie against the Gidruz Horde.
 hist-conflict-civs4-512 e548 Nosnuk of the Gidruz Horde died at the age of 32.
 hist-conflict-civs4-512 e549 Bislag of the Grork Horde died at the age of 42.
-hist-conflict-civs4-512 e550 With new-bought arms, the Realm of Ithieglie under Maithi, with the House of Finen, defeated the Gidruz Horde in Seredale Tangle, with the Wardens of the Watchful Hound and the Broken Lance Wardens at its side; 160 of the defeated and 52 of the victors fell.
+hist-conflict-civs4-512 e550 With new-bought arms, the Realm of Ithieglie under Maithi, with the House of Finen, defeated the Gidruz Horde in Seredale Tangle, and the Wardens of the Watchful Hound and the Broken Lance Wardens fought on the winning side; 160 of the defeated and 52 of the victors fell.
 hist-conflict-civs4-512 e551 The Wardens of the Watchful Hound fought beside the Realm of Ithieglie against the Gidruz Horde under Aelaenn Wyrmbane, in defence of its own hall.
 hist-conflict-civs4-512 e552 Snink of the Grork Horde died at the age of 22.
 hist-conflict-civs4-512 e553 The Hand of the Bitter Cup came to Souwiesh Glade of the Circle of Seeskflie.
-hist-conflict-civs4-512 e554 The Realm of Ithieglie under Maithi, with the House of Finen, defeated the Gidruz Horde in Leper's Debt, with the Broken Lance Wardens at its side; 158 of the defeated and 47 of the victors fell.
+hist-conflict-civs4-512 e554 The Realm of Ithieglie under Maithi, with the House of Finen, defeated the Gidruz Horde in Leper's Debt, and the Broken Lance Wardens fought on the winning side; 158 of the defeated and 47 of the victors fell.
 hist-conflict-civs4-512 e555 The Realm of Ithieglie besieged Skognit Hole of the Gidruz Horde; it fell.
 hist-conflict-civs4-512 e556 The Realm of Ithieglie sacked Skognit Hole of the Gidruz Horde; 361 died and 845 fled.
 hist-conflict-civs4-512 e557 Drob Pit grew into a town of 1,774.
@@ -13061,7 +13061,7 @@ hist-conflict-civs4-512 e560 The Gidruz Horde defeated the Realm of Ithieglie un
 hist-conflict-civs4-512 e561 Weakened by war, Voeledell dwindled to 1,195 souls.
 hist-conflict-civs4-512 e562 The Hand of the Bitter Cup opened a further house in Drili Deep of the Narinthri Throne.
 hist-conflict-civs4-512 e563 Skrunk Pit grew into a town of 1,519.
-hist-conflict-civs4-512 e564 The Realm of Ithieglie under Maithi, with the House of Finen, defeated the Gidruz Horde in Seredale Tangle, with the Wardens of the Watchful Hound and the Broken Lance Wardens at its side; 121 of the defeated and 37 of the victors fell.
+hist-conflict-civs4-512 e564 The Realm of Ithieglie under Maithi, with the House of Finen, defeated the Gidruz Horde in Seredale Tangle, and the Wardens of the Watchful Hound and the Broken Lance Wardens fought on the winning side; 121 of the defeated and 37 of the victors fell.
 hist-conflict-civs4-512 e565 The Realm of Ithieglie prevailed over the Gidruz Horde after 12 years of war.
 hist-conflict-civs4-512 e566 The Gidruz Horde ceded Leper's Debt to the Realm of Ithieglie.
 hist-conflict-civs4-512 e567 After the cession, in Drob Pit the Elves ruled over the Goblins, who outnumbered them.
@@ -13171,12 +13171,12 @@ hist-conflict-civs4-512 e670 After a call to arms refused, the alliance of the H
 hist-conflict-civs4-512 e671 The Tourdbaim Throne came to the defence of the House of Finen against the Grork Horde.
 hist-conflict-civs4-512 e672 Drot-Gnazz took command of the armies of the Grork Horde against the House of Finen.
 hist-conflict-civs4-512 e673 After the death of its last master, Aliell's White Tower of the House of Finen stood empty.
-hist-conflict-civs4-512 e674 The House of Finen, with the Tourdbaim Throne, defeated the Grork Horde under Drot-Gnazz in Gull's Portion, with the Wardens of the Grey Tower at its side; 777 of the defeated and 156 of the victors fell.
+hist-conflict-civs4-512 e674 The House of Finen, with the Tourdbaim Throne, defeated the Grork Horde under Drot-Gnazz in Gull's Portion, and the Wardens of the Grey Tower fought on the winning side; 777 of the defeated and 156 of the victors fell.
 hist-conflict-civs4-512 e675 The Wardens of the Grey Tower fought beside the House of Finen against the Grork Horde, beneath the walls of its seat.
 hist-conflict-civs4-512 e676 Famine struck Drili Deep; 218 died.
 hist-conflict-civs4-512 e677 A succession crisis at Snozz-Skink shook the Grork Horde.
 hist-conflict-civs4-512 e678 Slig of the Grork Horde died at the age of 21, and the succession was disputed.
-hist-conflict-civs4-512 e679 The Grork Horde under Drot-Gnazz defeated the House of Finen, with the Tourdbaim Throne, in Central Downs, with the Sworn Band of the Long Wall at its side; 540 of the defeated and 151 of the victors fell.
+hist-conflict-civs4-512 e679 The Grork Horde under Drot-Gnazz defeated the House of Finen, with the Tourdbaim Throne, in Central Downs, and the Sworn Band of the Long Wall fought on the winning side; 540 of the defeated and 151 of the victors fell.
 hist-conflict-civs4-512 e680 Bled white, the Tourdbaim Throne left the war of the House of Finen against the Grork Horde.
 hist-conflict-civs4-512 e681 The Narinthri Throne laid claim to the Brake of Antlers, held by the Gadruzz Horde.
 hist-conflict-civs4-512 e682 The Grork Horde under Drot-Gnazz defeated the House of Finen in Gull's Portion; 157 of the defeated and 37 of the victors fell.
@@ -13212,16 +13212,16 @@ hist-conflict-civs4-512 e711 Faecaeithie took command of the armies of the Realm
 hist-conflict-civs4-512 e712 Gogg Stonehide woke again in Gogg's Shadow.
 hist-conflict-civs4-512 e713 Famine struck Mienore; 58 died.
 hist-conflict-civs4-512 e714 The Gidruz Horde laid claim to Gogg's Shadow, held by the Tourdbaim Throne.
-hist-conflict-civs4-512 e715 The Realm of Ithieglie under Faecaeithie defeated the Gidruz Horde in Seredale Tangle, with the Wardens of the Watchful Hound and the Broken Lance Wardens at its side; 85 of the defeated and 25 of the victors fell.
+hist-conflict-civs4-512 e715 The Realm of Ithieglie under Faecaeithie defeated the Gidruz Horde in Seredale Tangle, and the Wardens of the Watchful Hound and the Broken Lance Wardens fought on the winning side; 85 of the defeated and 25 of the victors fell.
 hist-conflict-civs4-512 e716 The Wardens of the Watchful Hound fought beside the Realm of Ithieglie against the Gidruz Horde, in defence of its own hall.
 hist-conflict-civs4-512 e717 The Gidruz Horde defeated the Realm of Ithieglie under Faecaeithie in the Forsaken Wood; 145 of the defeated and 21 of the victors fell.
-hist-conflict-civs4-512 e718 The Realm of Ithieglie under Faecaeithie defeated the Gidruz Horde in Seredale Tangle, with the Wardens of the Watchful Hound and the Broken Lance Wardens at its side; 74 of the defeated and 24 of the victors fell.
+hist-conflict-civs4-512 e718 The Realm of Ithieglie under Faecaeithie defeated the Gidruz Horde in Seredale Tangle, and the Wardens of the Watchful Hound and the Broken Lance Wardens fought on the winning side; 74 of the defeated and 24 of the victors fell.
 hist-conflict-civs4-512 e719 The Realm of Ithieglie sent settlers from Saelo to found Mondfedell in Seredale Tangle.
 hist-conflict-civs4-512 e720 Gogg Stonehide prowled the edges of Broumgrirk; 32 died.
 hist-conflict-civs4-512 e721 The Dead of Central Downs came out of the barrows against Bronbair; 42 died.
-hist-conflict-civs4-512 e722 The Realm of Ithieglie under Faecaeithie defeated the Gidruz Horde in the Forsaken Wood, with the Broken Lance Wardens at its side; 72 of the defeated and 21 of the victors fell.
+hist-conflict-civs4-512 e722 The Realm of Ithieglie under Faecaeithie defeated the Gidruz Horde in the Forsaken Wood, and the Broken Lance Wardens fought on the winning side; 72 of the defeated and 21 of the victors fell.
 hist-conflict-civs4-512 e723 The Realm of Ithieglie besieged Beedruzz of the Gidruz Horde; it held.
-hist-conflict-civs4-512 e724 The Realm of Ithieglie under Faecaeithie defeated the Gidruz Horde in the Forsaken Wood, with the Broken Lance Wardens at its side; 60 of the defeated and 25 of the victors fell.
+hist-conflict-civs4-512 e724 The Realm of Ithieglie under Faecaeithie defeated the Gidruz Horde in the Forsaken Wood, and the Broken Lance Wardens fought on the winning side; 60 of the defeated and 25 of the victors fell.
 hist-conflict-civs4-512 e725 The Realm of Ithieglie besieged Beedruzz of the Gidruz Horde; it held.
 hist-conflict-civs4-512 e726 The Gidruz Horde sued the Realm of Ithieglie for peace after eight years of war.
 hist-conflict-civs4-512 e727 The Gidruz Horde paid tribute to the Realm of Ithieglie; 310 were carried off.
@@ -13345,7 +13345,7 @@ hist-conflict-civs4-512 e844 Famine struck Mofaesi; 133 died.
 hist-conflict-civs4-512 e845 A succession crisis at Snozz-Skink shook the Grork Horde.
 hist-conflict-civs4-512 e846 Nikskreerk of the Grork Horde died at the age of 32, and the succession was disputed.
 hist-conflict-civs4-512 e847 Canla dwindled to 1,156 souls.
-hist-conflict-civs4-512 e848 The Grork Horde defeated the Tourdbaim Throne, with the Narinthri Throne, in the Tainted Barrows, with the Sworn Band of the Long Wall at its side; 1,347 of the defeated and 196 of the victors fell.
+hist-conflict-civs4-512 e848 The Grork Horde defeated the Tourdbaim Throne, with the Narinthri Throne, in the Tainted Barrows, and the Sworn Band of the Long Wall fought on the winning side; 1,347 of the defeated and 196 of the victors fell.
 hist-conflict-civs4-512 e849 Bled white, the Narinthri Throne left the war of the Tourdbaim Throne against the Grork Horde.
 hist-conflict-civs4-512 e850 The Tourdbaim Throne sued the Grork Horde for peace after six years of war.
 hist-conflict-civs4-512 e851 The Tourdbaim Throne paid tribute to the Grork Horde; 292 were carried off.
@@ -13389,17 +13389,17 @@ hist-conflict-civs4-512 e888 After the outbreak of a new war and the war they fo
 hist-conflict-civs4-512 e889 Sluskix took command of the armies of the Grork Horde against the Duchy of Dant.
 hist-conflict-civs4-512 e890 The Dead of Central Downs woke again in Central Downs.
 hist-conflict-civs4-512 e891 With new-bought arms, the Duchy of Dant, with the Narinthri Throne, defeated the Grork Horde under Sluskix in the Plain of Shades; 726 of the defeated and 221 of the victors fell.
-hist-conflict-civs4-512 e892 The Grork Horde under Sluskix defeated the Duchy of Dant, with the Narinthri Throne, in Central Downs, with the Sworn Band of the Long Wall at its side; 851 of the defeated and 222 of the victors fell.
+hist-conflict-civs4-512 e892 The Grork Horde under Sluskix defeated the Duchy of Dant, with the Narinthri Throne, in Central Downs, and the Sworn Band of the Long Wall fought on the winning side; 851 of the defeated and 222 of the victors fell.
 hist-conflict-civs4-512 e893 Bled white, the Narinthri Throne left the war of the Duchy of Dant against the Grork Horde.
 hist-conflict-civs4-512 e894 After the outbreak of war, the Tourdbaim Throne and the Duchy of Dant swore to stand together against the Grork Horde.
 hist-conflict-civs4-512 e895 Tievian the Learned wrote the Book of Moonmilk at Tievian's Moonspire.
 hist-conflict-civs4-512 e896 After the outbreak of war, the Grork Horde and the Zak-Neez Mob swore to stand together against the Duchy of Dant.
 hist-conflict-civs4-512 e897 The Restless of Skognit Hole crept into Beedrux Pit; 24 died.
-hist-conflict-civs4-512 e898 The Grork Horde under Sluskix defeated the Duchy of Dant in the Plain of Shades, with the Sworn Band of the Long Wall at its side; 56 of the defeated and 17 of the victors fell.
+hist-conflict-civs4-512 e898 The Grork Horde under Sluskix defeated the Duchy of Dant in the Plain of Shades, and the Sworn Band of the Long Wall fought on the winning side; 56 of the defeated and 17 of the victors fell.
 hist-conflict-civs4-512 e899 The Grork Horde besieged Gentstead of the Duchy of Dant; it held.
 hist-conflict-civs4-512 e900 The Duchy of Dant raised Meard Tower in the Plain of Shades against the Grork Horde.
 hist-conflict-civs4-512 e901 The Dead of Central Downs came out of the barrows against Dreeb Pit; 149 died.
-hist-conflict-civs4-512 e902 The Grork Horde under Sluskix defeated the Duchy of Dant in the Plain of Shades, with the Sworn Band of the Long Wall at its side; 54 of the defeated and 25 of the victors fell.
+hist-conflict-civs4-512 e902 The Grork Horde under Sluskix defeated the Duchy of Dant in the Plain of Shades, and the Sworn Band of the Long Wall fought on the winning side; 54 of the defeated and 25 of the victors fell.
 hist-conflict-civs4-512 e903 The Grork Horde besieged Gentstead of the Duchy of Dant; it held.
 hist-conflict-civs4-512 e904 The Duchy of Dant sued the Grork Horde for peace after 12 years of war.
 hist-conflict-civs4-512 e905 Kreezz of the Grork Horde died at the age of 37.
@@ -13577,14 +13577,14 @@ hist-conflict-civs4-512 e1076 Fearing the strength of the foe, the Circle of See
 hist-conflict-civs4-512 e1077 After a call to arms refused, the alliance of the Circle of Seeskflie and the Duchy of Dant was broken.
 hist-conflict-civs4-512 e1078 Hord took command of the armies of the Duchy of Dant against the Ghuughzuz Horde.
 hist-conflict-civs4-512 e1079 In answer to the coming of war, Khourbai forged Koukdad's Rune-Shield, a shield, for the Duchy of Dant at the forges of the Narinthri Throne.
-hist-conflict-civs4-512 e1080 The Ghuughzuz Horde, with the Grork Horde, defeated the Narinthri Throne under Korinhuk in the Brake of Antlers, with the Chief's Blades of the High Beacon at its side; 1,043 of the defeated and 319 of the victors fell.
+hist-conflict-civs4-512 e1080 The Ghuughzuz Horde, with the Grork Horde, defeated the Narinthri Throne under Korinhuk in the Brake of Antlers, and the Chief's Blades of the High Beacon fought on the winning side; 1,043 of the defeated and 319 of the victors fell.
 hist-conflict-civs4-512 e1081 The Narinthri Throne sued the Ghuughzuz Horde for peace after four years of war.
 hist-conflict-civs4-512 e1082 The Narinthri Throne paid tribute to the Ghuughzuz Horde; 1,025 were carried off.
 hist-conflict-civs4-512 e1083 The Duchy of Dant under Hord defeated the Ghuughzuz Horde in Blackstrand Wolds; 216 of the defeated and 63 of the victors fell.
 hist-conflict-civs4-512 e1084 The Ghuughzuz Horde under Ghaamugak gave the Grork Horde its share of the spoils of the Brake of Antlers, 410 captives.
 hist-conflict-civs4-512 e1085 The Chief's Blades of the High Beacon fought beside the Ghuughzuz Horde against the Narinthri Throne, before the gates it was sworn to keep.
 hist-conflict-civs4-512 e1086 After the war they fought together, the outbreak of a new war and the spoils they shared, the Grork Horde and the Ghuughzuz Horde renewed their alliance against the Duchy of Dant.
-hist-conflict-civs4-512 e1087 The Ghuughzuz Horde defeated the Duchy of Dant under Hord in the Brake of Antlers, with the Chief's Blades of the High Beacon at its side; 566 of the defeated and 162 of the victors fell.
+hist-conflict-civs4-512 e1087 The Ghuughzuz Horde defeated the Duchy of Dant under Hord in the Brake of Antlers, and the Chief's Blades of the High Beacon fought on the winning side; 566 of the defeated and 162 of the victors fell.
 hist-conflict-civs4-512 e1088 Hord of the Duchy of Dant fell in battle against the Ghuughzuz Horde in the Brake of Antlers.
 hist-conflict-civs4-512 e1089 The Chief's Blades of the High Beacon fought beside the Ghuughzuz Horde against the Duchy of Dant, beneath the walls of its seat.
 hist-conflict-civs4-512 e1090 After the fall of its bearer, the Ghuughzuz Horde took Koukdad's Rune-Shield, a shield, from the Duchy of Dant.
@@ -13604,7 +13604,7 @@ hist-conflict-civs4-512 e1103 After the conquest, in Kogh Fort the Humans ruled 
 hist-conflict-civs4-512 e1104 After the taking of a city, the Duchy of Dant took Koukdad's Rune-Shield, a shield, from the Ghuughzuz Horde.
 hist-conflict-civs4-512 e1105 After the outbreak of a new war, the Zak-Neez Mob and the Ghuughzuz Horde renewed their alliance against the Duchy of Dant.
 hist-conflict-civs4-512 e1106 The Chief's Blades of the High Beacon lost the High Beacon Stockade to the enemy, and raised a new seat at the War Hall of the High Beacon.
-hist-conflict-civs4-512 e1107 The Ghuughzuz Horde defeated the Duchy of Dant under Ashod in Coldlow, with the Chief's Blades of the High Beacon at its side; 26 of the defeated and 8 of the victors fell.
+hist-conflict-civs4-512 e1107 The Ghuughzuz Horde defeated the Duchy of Dant under Ashod in Coldlow, and the Chief's Blades of the High Beacon fought on the winning side; 26 of the defeated and 8 of the victors fell.
 hist-conflict-civs4-512 e1108 The Duchy of Dant under Ashod defeated the Ghuughzuz Horde in the Brake of Antlers; 374 of the defeated and 119 of the victors fell.
 hist-conflict-civs4-512 e1109 The Ghuughzuz Horde sued the Duchy of Dant for peace after 16 years of war.
 hist-conflict-civs4-512 e1110 The Ghuughzuz Horde paid tribute to the Duchy of Dant; 212 were carried off.
@@ -13680,7 +13680,7 @@ hist-conflict-civs4-512 e1179 In answer to the coming of war, Thramkhark forged 
 hist-conflict-civs4-512 e1180 The Sly Fox of Voeledell came to Roithano of the Ghuughzuz Horde along the bonds of alliance.
 hist-conflict-civs4-512 e1181 The Hand of the Bitter Cup came to Roithano of the Ghuughzuz Horde along the bonds of alliance.
 hist-conflict-civs4-512 e1182 The Ghuughzuz Horde under Baaldmokh declared war on the Duchy of Dant over the Brake of Antlers.
-hist-conflict-civs4-512 e1183 The Grork Horde defeated the Duchy of Dant, with the Narinthri Throne, in Blackstrand Wolds, with the Sworn Band of the Long Wall at its side; 1,184 of the defeated and 172 of the victors fell.
+hist-conflict-civs4-512 e1183 The Grork Horde defeated the Duchy of Dant, with the Narinthri Throne, in Blackstrand Wolds, and the Sworn Band of the Long Wall fought on the winning side; 1,184 of the defeated and 172 of the victors fell.
 hist-conflict-civs4-512 e1184 The Grork Horde besieged Beckford of the Duchy of Dant; it held.
 hist-conflict-civs4-512 e1185 Bled white, the Narinthri Throne left the war of the Duchy of Dant against the Grork Horde.
 hist-conflict-civs4-512 e1186 The Ghuughzuz Horde defeated the Duchy of Dant in the Brake of Antlers; 262 of the defeated and 79 of the victors fell.
@@ -13809,7 +13809,7 @@ hist-conflict-flight table beast_population caa7af37a10d19fe2898f54eca84d4004d96
 hist-conflict-flight table civilization 27894619d455df681bf3b0069ff561ad828566f0659c929f885216dfefe4d592
 hist-conflict-flight table event 56118d5b36fc8512b2cb62556b8ec02bb15cefe5f6aa480f7a6be15f555fd0ca
 hist-conflict-flight table event_cause 0295f6c137d311132f3d7340d6ab2cdf35ab615da19ef510088a8bf63538f7d3
-hist-conflict-flight table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+hist-conflict-flight table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 hist-conflict-flight table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 hist-conflict-flight table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 hist-conflict-flight table event_participant c64284d616e85a2951745fbf95fe54900c6cf88984603c102057fc5b106084a9
@@ -14522,7 +14522,7 @@ hist-conflict-flight e248 Laglima took command of the armies of the House of Gla
 hist-conflict-flight e249 The Skreegg Horde raised Sneez-Geeb Stockade in Central Downs against the Gub Horde.
 hist-conflict-flight e250 Kaggog the Faithless of the Skreegg Horde died at the age of 34.
 hist-conflict-flight e251 Gnunk of the Gub Horde died at the age of 32.
-hist-conflict-flight e252 The House of Glaefaenn under Laglima defeated the Gub Horde under Guslat in Elomaell's Fall, with the Wardens of the Broken Lance at its side; 44 of the defeated and 14 of the victors fell.
+hist-conflict-flight e252 The House of Glaefaenn under Laglima defeated the Gub Horde under Guslat in Elomaell's Fall, and the Wardens of the Broken Lance fought on the winning side; 44 of the defeated and 14 of the victors fell.
 hist-conflict-flight e253 Guslat of the Gub Horde fell in battle against the House of Glaefaenn in Elomaell's Fall.
 hist-conflict-flight e254 The Wardens of the Broken Lance fought beside the House of Glaefaenn against the Gub Horde under Elaeos, in defence of its own hall.
 hist-conflict-flight e255 After the fall of its bearer, the House of Glaefaenn took the Black Axe of Krobkeetch, an axe, from the Gub Horde.
@@ -14539,7 +14539,7 @@ hist-conflict-flight e265 Nobab took command of the armies of the Gub Horde agai
 hist-conflict-flight e266 Plague broke out in Neetdrink Hole and spread to two other settlements; 1,623 died in all.
 hist-conflict-flight e267 The plague spread to Gnot Pit; 272 died.
 hist-conflict-flight e268 The plague spread to Borksluzz; 584 died.
-hist-conflict-flight e269 The House of Glaefaenn under Laglima defeated the Gub Horde under Nobab in Elomaell's Fall, with the Wardens of the Broken Lance at its side; 31 of the defeated and 12 of the victors fell.
+hist-conflict-flight e269 The House of Glaefaenn under Laglima defeated the Gub Horde under Nobab in Elomaell's Fall, and the Wardens of the Broken Lance fought on the winning side; 31 of the defeated and 12 of the victors fell.
 hist-conflict-flight e270 The Gub Horde under Nobab defeated the House of Glaefaenn under Laglima in Sabletree Barrows; 126 of the defeated and 18 of the victors fell.
 hist-conflict-flight e271 The House of Glaefaenn sued the Gub Horde for peace after 16 years of war.
 hist-conflict-flight e272 The House of Glaefaenn paid tribute to the Gub Horde; 265 were carried off.
@@ -14709,7 +14709,7 @@ hist-conflict-flight e435 Kairnthoud took command of the armies of the Khirnhu T
 hist-conflict-flight e436 To keep a treasure of the realm, Skrognoz the Conqueror of the Skreegg Horde founded the Holy Relic Sworn, sworn to guard Skox's Crown, with its seat at the Holy Relic Redoubt.
 hist-conflict-flight e437 The Skreegg Horde laid claim to Southwest Steppe, held by the Lousstwo Court.
 hist-conflict-flight e438 The Khirnhu Throne under Kairnthoud defeated the Skreegg Horde in Southeast Wood; 814 of the defeated and 100 of the victors fell.
-hist-conflict-flight e439 The Skreegg Horde defeated the Khirnhu Throne under Kairnthoud in Sabletree Barrows, with the Sworn Band of the Stone March and the Holy Relic Sworn at its side; 315 of the defeated and 108 of the victors fell.
+hist-conflict-flight e439 The Skreegg Horde defeated the Khirnhu Throne under Kairnthoud in Sabletree Barrows, and the Sworn Band of the Stone March and the Holy Relic Sworn fought on the winning side; 315 of the defeated and 108 of the victors fell.
 hist-conflict-flight e440 The Skreegg Horde and the Khirnhu Throne made peace after three years of war, neither the victor.
 hist-conflict-flight e441 The Sworn Band of the Stone March fought beside the Skreegg Horde against the Khirnhu Throne, before the gates it was sworn to keep.
 hist-conflict-flight e442 Famine struck Bukrak; 410 died.
@@ -14827,16 +14827,16 @@ hist-conflict-flight e553 The Dwarves first met the Humans in Dunwell Rises, and
 hist-conflict-flight e554 The Faeries first met the Humans in Dunwell Rises, and were wary of them.
 hist-conflict-flight e555 After the outbreak of war, the Lousstwo Court and the Kingdom of Mald swore to stand together against the Skreegg Horde.
 hist-conflict-flight e556 After the conquests of their foe, the Khirnhu Throne and the Kingdom of Mald made common cause against the Skreegg Horde.
-hist-conflict-flight e557 With new-bought arms, the Skreegg Horde defeated the Lousstwo Court under Iama, with the Khirnhu Throne, in Southwest Steppe, with the Sworn Band of the Stone March at its side; 526 of the defeated and 206 of the victors fell.
+hist-conflict-flight e557 With new-bought arms, the Skreegg Horde defeated the Lousstwo Court under Iama, with the Khirnhu Throne, in Southwest Steppe, and the Sworn Band of the Stone March fought on the winning side; 526 of the defeated and 206 of the victors fell.
 hist-conflict-flight e558 The Skreegg Horde besieged Sysslae Glade of the Lousstwo Court; it held.
 hist-conflict-flight e559 Bled white, the Khirnhu Throne left the war of the Lousstwo Court against the Skreegg Horde.
 hist-conflict-flight e560 Plague broke out in Gnugbunk Pit; 803 died.
-hist-conflict-flight e561 The Skreegg Horde defeated the Lousstwo Court under Iama in Southwest Steppe, with the Sworn Band of the Stone March at its side; 12 of the defeated and 4 of the victors fell.
+hist-conflict-flight e561 The Skreegg Horde defeated the Lousstwo Court under Iama in Southwest Steppe, and the Sworn Band of the Stone March fought on the winning side; 12 of the defeated and 4 of the victors fell.
 hist-conflict-flight e562 The Skreegg Horde besieged Sysslae Glade of the Lousstwo Court; it fell.
 hist-conflict-flight e563 The Skreegg Horde sacked Sysslae Glade of the Lousstwo Court; 84 died and 198 fled.
 hist-conflict-flight e564 The seat of the Lousstwo Court moved to Fiask Hollow.
 hist-conflict-flight e565 Fiask Hollow grew into a village of 294.
-hist-conflict-flight e566 The Skreegg Horde defeated the Lousstwo Court under Iama in Southwest Steppe, with the Sworn Band of the Stone March at its side; nine of the defeated and two of the victors fell.
+hist-conflict-flight e566 The Skreegg Horde defeated the Lousstwo Court under Iama in Southwest Steppe, and the Sworn Band of the Stone March fought on the winning side; nine of the defeated and two of the victors fell.
 hist-conflict-flight e567 The Skreegg Horde besieged Fiask Hollow of the Lousstwo Court; with nowhere to flee, its people held on.
 hist-conflict-flight e568 The Lousstwo Court sued the Skreegg Horde for peace after four years of war.
 hist-conflict-flight e569 After the first meeting of their peoples, the Khirnhu Throne and the Kingdom of Mald opened trade.
@@ -14936,7 +14936,7 @@ hist-conflict-flight e662 After a call to arms refused, the alliance of the Lous
 hist-conflict-flight e663 Zeeb-Keerk took command of the armies of the Skreegg Horde against the Lousstwo Court.
 hist-conflict-flight e664 In answer to the coming of war, Khurk forged the Hauberk of Galihoumm, a hauberk, for the Lousstwo Court at the forges of the Khirnhu Throne.
 hist-conflict-flight e665 The Dead of Drax-Snagg Pit woke again in the White Wilds.
-hist-conflict-flight e666 The Skreegg Horde under Zeeb-Keerk defeated the Lousstwo Court, with the Khirnhu Throne, in Southwest Steppe, with the Sworn Band of the Stone March at its side; 456 of the defeated and 197 of the victors fell.
+hist-conflict-flight e666 The Skreegg Horde under Zeeb-Keerk defeated the Lousstwo Court, with the Khirnhu Throne, in Southwest Steppe, and the Sworn Band of the Stone March fought on the winning side; 456 of the defeated and 197 of the victors fell.
 hist-conflict-flight e667 The Skreegg Horde besieged Fiask Hollow of the Lousstwo Court; it fell.
 hist-conflict-flight e668 The Skreegg Horde sacked Fiask Hollow of the Lousstwo Court; 87 died and 204 fled.
 hist-conflict-flight e669 The seat of the Lousstwo Court moved to Whashaso.
@@ -14945,21 +14945,21 @@ hist-conflict-flight e671 After the sack of a city, the Skreegg Horde took the H
 hist-conflict-flight e672 Whashaso grew into a village of 302.
 hist-conflict-flight e673 Gneekslizz of the Skreegg Horde died at the age of 25.
 hist-conflict-flight e674 The Lousstwo Court raised Waellglie Watch in Southwest Steppe against the Skreegg Horde.
-hist-conflict-flight e675 The Skreegg Horde under Zeeb-Keerk defeated the Lousstwo Court in Southwest Steppe, with the Sworn Band of the Stone March at its side; eight of the defeated and two of the victors fell.
+hist-conflict-flight e675 The Skreegg Horde under Zeeb-Keerk defeated the Lousstwo Court in Southwest Steppe, and the Sworn Band of the Stone March fought on the winning side; eight of the defeated and two of the victors fell.
 hist-conflict-flight e676 The Skreegg Horde besieged Whashaso of the Lousstwo Court; with nowhere to flee, its people held on.
 hist-conflict-flight e677 Zeeb-Keerk of the Skreegg Horde fell in battle against the Lousstwo Court in Southwest Steppe.
 hist-conflict-flight e678 After the fall of its bearer, the Black Axe of Krobkeetch, an axe, was lost to the Skreegg Horde in Southwest Steppe.
 hist-conflict-flight e679 After the fall of its bearer, the Lousstwo Court took the Black Shield of Keekigg, a shield, from the Skreegg Horde.
 hist-conflict-flight e680 Snink-Slazz took command of the armies of the Skreegg Horde against the Lousstwo Court.
 hist-conflict-flight e681 The College of the Burning Glass came to Whashaso of the Lousstwo Court.
-hist-conflict-flight e682 The Skreegg Horde under Snink-Slazz defeated the Lousstwo Court in Southwest Steppe, with the Sworn Band of the Stone March at its side; eight of the defeated and two of the victors fell.
+hist-conflict-flight e682 The Skreegg Horde under Snink-Slazz defeated the Lousstwo Court in Southwest Steppe, and the Sworn Band of the Stone March fought on the winning side; eight of the defeated and two of the victors fell.
 hist-conflict-flight e683 The Skreegg Horde besieged Whashaso of the Lousstwo Court; with nowhere to flee, its people held on.
 hist-conflict-flight e684 Plague broke out in Geezink and spread to four other settlements; 2,674 died in all.
 hist-conflict-flight e685 The plague spread to Buskug; 904 died.
 hist-conflict-flight e686 The plague spread to Borksluzz; 532 died.
 hist-conflict-flight e687 The plague spread to Snonk-Girk; 218 died.
 hist-conflict-flight e688 The plague spread to Nank; 83 died.
-hist-conflict-flight e689 The Skreegg Horde under Snink-Slazz defeated the Lousstwo Court in Southwest Steppe, with the Sworn Band of the Stone March at its side; 11 of the defeated and 2 of the victors fell.
+hist-conflict-flight e689 The Skreegg Horde under Snink-Slazz defeated the Lousstwo Court in Southwest Steppe, and the Sworn Band of the Stone March fought on the winning side; 11 of the defeated and 2 of the victors fell.
 hist-conflict-flight e690 The Skreegg Horde besieged Whashaso of the Lousstwo Court; with nowhere to flee, its people held on.
 hist-conflict-flight e691 The Lousstwo Court sued the Skreegg Horde for peace after 19 years of war.
 hist-conflict-flight e692 After a war won, the Skreegg Horde recovered the Black Shield of Keekigg, a shield, from the Lousstwo Court.
@@ -15008,15 +15008,15 @@ hist-conflict-flight e734 Skruz dwindled to 1,150 souls.
 hist-conflict-flight e735 Plague broke out in Iennrer and spread to one other settlement; 741 died in all.
 hist-conflict-flight e736 The plague spread to Neetdrink Hole; 509 died.
 hist-conflict-flight e737 Famine struck Bix; 170 died.
-hist-conflict-flight e738 The Skreegg Horde defeated the Kingdom of Mald under Edant, with the Lousstwo Court, in Dunwell Rises, with the Sworn Band of the Stone March at its side; 174 of the defeated and 70 of the victors fell.
+hist-conflict-flight e738 The Skreegg Horde defeated the Kingdom of Mald under Edant, with the Lousstwo Court, in Dunwell Rises, and the Sworn Band of the Stone March fought on the winning side; 174 of the defeated and 70 of the victors fell.
 hist-conflict-flight e739 The Skreegg Horde besieged Tearford of the Kingdom of Mald; it held.
 hist-conflict-flight e740 Gnugg-Skrog of the Skreegg Horde died at the age of 36.
 hist-conflict-flight e741 With new-bought arms, the Kingdom of Mald under Edant, with the Lousstwo Court, defeated the Skreegg Horde in Dunwell Rises; 388 of the defeated and 56 of the victors fell.
 hist-conflict-flight e742 Plague broke out in Geezink and spread to two other settlements; 1,289 died in all.
 hist-conflict-flight e743 The plague spread to Skakragg Hole; 281 died.
 hist-conflict-flight e744 The plague spread to Bix; 240 died.
-hist-conflict-flight e745 The Skreegg Horde defeated the Kingdom of Mald under Edant, with the Lousstwo Court, in Dunwell Rises, with the Sworn Band of the Stone March at its side; 163 of the defeated and 60 of the victors fell.
-hist-conflict-flight e746 The Skreegg Horde defeated the Kingdom of Mald under Edant, with the Lousstwo Court, in Dunwell Rises, with the Sworn Band of the Stone March at its side; 196 of the defeated and 61 of the victors fell.
+hist-conflict-flight e745 The Skreegg Horde defeated the Kingdom of Mald under Edant, with the Lousstwo Court, in Dunwell Rises, and the Sworn Band of the Stone March fought on the winning side; 163 of the defeated and 60 of the victors fell.
+hist-conflict-flight e746 The Skreegg Horde defeated the Kingdom of Mald under Edant, with the Lousstwo Court, in Dunwell Rises, and the Sworn Band of the Stone March fought on the winning side; 196 of the defeated and 61 of the victors fell.
 hist-conflict-flight e747 The Skreegg Horde besieged Tearford of the Kingdom of Mald; with nowhere to flee, its people held on.
 hist-conflict-flight e748 Bled white, the Lousstwo Court left the war of the Kingdom of Mald against the Skreegg Horde.
 hist-conflict-flight e749 The Kingdom of Mald sued the Skreegg Horde for peace after 11 years of war.
@@ -15262,7 +15262,7 @@ hist-conflict-73-1024 table beast_population 4891d5684431dc9f2484eb3aaaa3c83e50c
 hist-conflict-73-1024 table civilization 3fcbf8de8cbb907e2dc95555dba930282ce00eace65a19cf3aebc8d8fad1cb40
 hist-conflict-73-1024 table event 3ba4c4d4d1846d0866ba77f6276a82ba1685b7944dccfde360337a90d04eb05d
 hist-conflict-73-1024 table event_cause 6d86a90cd76efad6d4b6715342560d23a7869827ffc1beac0cd6dae4f2104e30
-hist-conflict-73-1024 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+hist-conflict-73-1024 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 hist-conflict-73-1024 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 hist-conflict-73-1024 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 hist-conflict-73-1024 table event_participant 632e55682e12d33b63f70c80792ce382b15dfee15d8f797c3c26dd1c589db6f1
@@ -16063,7 +16063,7 @@ hist-conflict-73-1024 e526 The Warrens of Gink-Kraz raised Krizdrunk Stockade in
 hist-conflict-73-1024 e527 The Gank-Drat Horde laid claim to Drig-Nozz's Waste, held by the Snonugg Mob.
 hist-conflict-73-1024 e529 Plague broke out in Zix Pit and spread to two other settlements; 1,054 died in all.
 hist-conflict-73-1024 e532 The Warrens of Gink-Kraz raised Sneeskik Stockade in Roothowe Shaw against the Realm of Ielasie.
-hist-conflict-73-1024 e534 The Realm of Ielasie under Ithaeoe defeated the Warrens of Gink-Kraz in Bittershaw, with the Red Rampart Wardens at its side; 289 of the defeated and 70 of the victors fell.
+hist-conflict-73-1024 e534 The Realm of Ielasie under Ithaeoe defeated the Warrens of Gink-Kraz in Bittershaw, and the Red Rampart Wardens fought on the winning side; 289 of the defeated and 70 of the victors fell.
 hist-conflict-73-1024 e535 The Red Rampart Wardens fought beside the Realm of Ielasie against the Warrens of Gink-Kraz, beneath the walls of its seat.
 hist-conflict-73-1024 e536 The Warrens of Gink-Kraz defeated the Realm of Ielasie under Ithaeoe in Roothowe Shaw; 307 of the defeated and 92 of the victors fell.
 hist-conflict-73-1024 e537 The Droz Horde laid claim to Hailscar, held by Clan Mirntak.
@@ -16418,14 +16418,14 @@ hist-conflict-73-1024 e1030 The Realm of Ielasie under Raevire declared war on t
 hist-conflict-73-1024 e1031 Hoping to profit by its ally's losses, the Droz Horde under Krizzkig would not take up arms for the Warrens of Gink-Kraz against the Realm of Ielasie, and its ally did not forget it.
 hist-conflict-73-1024 e1032 Laond the Hammer took command of the armies of the Realm of Ielasie against the Warrens of Gink-Kraz.
 hist-conflict-73-1024 e1033 The Konkzagg Horde defeated the Warrens of Gink-Kraz in Spindlewood; 77 of the defeated and 22 of the victors fell.
-hist-conflict-73-1024 e1034 The Realm of Ielasie under Laond the Hammer defeated the Warrens of Gink-Kraz in Roothowe Shaw, with the Red Rampart Wardens at its side; 61 of the defeated and 23 of the victors fell.
+hist-conflict-73-1024 e1034 The Realm of Ielasie under Laond the Hammer defeated the Warrens of Gink-Kraz in Roothowe Shaw, and the Red Rampart Wardens fought on the winning side; 61 of the defeated and 23 of the victors fell.
 hist-conflict-73-1024 e1035 The Realm of Ielasie besieged Ondsin of the Warrens of Gink-Kraz; it fell.
 hist-conflict-73-1024 e1036 The Realm of Ielasie sacked Ondsin of the Warrens of Gink-Kraz; 249 died and 581 fled.
 hist-conflict-73-1024 e1037 The Konkzagg Horde defeated the Warrens of Gink-Kraz in Roothowe Shaw; 61 of the defeated and 27 of the victors fell.
 hist-conflict-73-1024 e1038 The Konkzagg Horde besieged Dragriz of the Warrens of Gink-Kraz; it fell.
 hist-conflict-73-1024 e1039 The Konkzagg Horde took Dragriz from the Warrens of Gink-Kraz; 121 died.
 hist-conflict-73-1024 e1040 The Warrens of Gink-Kraz laid claim to Adder's Weald, held by the Snonugg Mob.
-hist-conflict-73-1024 e1041 The Realm of Ielasie under Laond the Hammer defeated the Warrens of Gink-Kraz in Roothowe Shaw, with the Red Rampart Wardens at its side; 62 of the defeated and 19 of the victors fell.
+hist-conflict-73-1024 e1041 The Realm of Ielasie under Laond the Hammer defeated the Warrens of Gink-Kraz in Roothowe Shaw, and the Red Rampart Wardens fought on the winning side; 62 of the defeated and 19 of the victors fell.
 hist-conflict-73-1024 e1042 The Realm of Ielasie besieged Ziz-Beenk Pit of the Warrens of Gink-Kraz; it fell.
 hist-conflict-73-1024 e1043 The Realm of Ielasie sacked Ziz-Beenk Pit of the Warrens of Gink-Kraz; 99 died and 231 fled.
 hist-conflict-73-1024 e1046 The Konkzagg Horde defeated the Warrens of Gink-Kraz in Roothowe Shaw; 64 of the defeated and 20 of the victors fell.
@@ -16592,7 +16592,7 @@ hist-conflict-73-1024 e1242 Grozz of the Droz Horde died at the age of 29.
 hist-conflict-73-1024 e1243 Kux-Zogg of the Snonugg Mob died at the age of 41.
 hist-conflict-73-1024 e1244 In answer to the coming of war, Vieieto forged the Spear of Wia, a spear, for the Iavy Ring.
 hist-conflict-73-1024 e1245 The Black Spear of Skraz-Gnax, a spear, was laid in the grave of Kux-Zogg of the Snonugg Mob.
-hist-conflict-73-1024 e1246 The Realm of Ielasie under Lelielo defeated the Snonugg Mob under Bakrak Chosen of Sidashom in Roothowe Shaw, with the Red Rampart Wardens at its side; 524 of the defeated and 85 of the victors fell.
+hist-conflict-73-1024 e1246 The Realm of Ielasie under Lelielo defeated the Snonugg Mob under Bakrak Chosen of Sidashom in Roothowe Shaw, and the Red Rampart Wardens fought on the winning side; 524 of the defeated and 85 of the victors fell.
 hist-conflict-73-1024 e1247 Bakrak Chosen of Sidashom of the Snonugg Mob fell in battle against the Realm of Ielasie in Roothowe Shaw.
 hist-conflict-73-1024 e1248 After the fall of its bearer, the Realm of Ielasie took the Black Hauberk of Druzz, a hauberk, from the Snonugg Mob.
 hist-conflict-73-1024 e1250 Greeknonk of the Snonugg Mob died at the age of 30.
@@ -16603,7 +16603,7 @@ hist-conflict-73-1024 e1254 After the fall of its bearer, Drodinkon's Rune-Haube
 hist-conflict-73-1024 e1255 After the fall of its bearer, the Snonugg Mob took Hokgi, a sword, from the Realm of Ielasie.
 hist-conflict-73-1024 e1256 Zoz-Skrok took command of the armies of the Snonugg Mob against the Realm of Ielasie.
 hist-conflict-73-1024 e1257 Mavola took command of the armies of the Realm of Ielasie against the Snonugg Mob.
-hist-conflict-73-1024 e1258 The Realm of Ielasie under Mavola defeated the Snonugg Mob under Zoz-Skrok in Roothowe Shaw, with the Red Rampart Wardens at its side; 466 of the defeated and 101 of the victors fell.
+hist-conflict-73-1024 e1258 The Realm of Ielasie under Mavola defeated the Snonugg Mob under Zoz-Skrok in Roothowe Shaw, and the Red Rampart Wardens fought on the winning side; 466 of the defeated and 101 of the victors fell.
 hist-conflict-73-1024 e1259 Kreekrog the Conqueror of the Snonugg Mob died at the age of 38.
 hist-conflict-73-1024 e1260 Slonk the Grey prowled the edges of Nirk; 36 died.
 hist-conflict-73-1024 e1261 Plague broke out in Zix Pit and spread to two other settlements; 1,050 died in all.
@@ -16996,14 +16996,14 @@ hist-conflict-73-1024 e1842 Plague broke out in Zigrink Pit and spread to one ot
 hist-conflict-73-1024 e1844 The Snonugg Mob under Noggslab defeated the Kingdom of Edean under Stul, with the House of Fiegla, in the Drowned Hurst; 495 of the defeated and 175 of the victors fell.
 hist-conflict-73-1024 e1845 The Snonugg Mob besieged Romtidham of the Kingdom of Edean; it held.
 hist-conflict-73-1024 e1846 The Order of the Grey Tower stood in vain with the Kingdom of Edean against the Snonugg Mob, before the gates it was sworn to keep.
-hist-conflict-73-1024 e1848 The Kingdom of Edean under Stul, with the House of Fiegla, defeated the Snonugg Mob under Noggslab in the Drowned Hurst, with the Order of the Grey Tower at its side; 709 of the defeated and 193 of the victors fell.
+hist-conflict-73-1024 e1848 The Kingdom of Edean under Stul, with the House of Fiegla, defeated the Snonugg Mob under Noggslab in the Drowned Hurst, and the Order of the Grey Tower fought on the winning side; 709 of the defeated and 193 of the victors fell.
 hist-conflict-73-1024 e1849 Sloskeegg of the Snonugg Mob died at the age of 18.
 hist-conflict-73-1024 e1850 The Droz Horde defeated the Nunaz Horde in the Russet Vale; 155 of the defeated and 46 of the victors fell.
 hist-conflict-73-1024 e1851 The Droz Horde besieged Nok Pit of the Nunaz Horde; it fell.
 hist-conflict-73-1024 e1852 The Droz Horde took Nok Pit from the Nunaz Horde; 374 died.
 hist-conflict-73-1024 e1854 The Nunaz Horde sued the Droz Horde for peace after 31 years of war.
 hist-conflict-73-1024 e1855 After its defeat, the Nunaz Horde under Gritch bowed to the Droz Horde under Kiskrork and became its vassal.
-hist-conflict-73-1024 e1856 The Kingdom of Edean under Stul, with the House of Fiegla, defeated the Snonugg Mob under Noggslab in Mothwell Grove, with the Order of the Grey Tower at its side; 1,080 of the defeated and 185 of the victors fell.
+hist-conflict-73-1024 e1856 The Kingdom of Edean under Stul, with the House of Fiegla, defeated the Snonugg Mob under Noggslab in Mothwell Grove, and the Order of the Grey Tower fought on the winning side; 1,080 of the defeated and 185 of the victors fell.
 hist-conflict-73-1024 e1857 The Kingdom of Edean besieged Skrogg Hole of the Snonugg Mob; it fell.
 hist-conflict-73-1024 e1858 The Kingdom of Edean took Skrogg Hole from the Snonugg Mob; 172 died.
 hist-conflict-73-1024 e1859 After the conquest, in Skrogg Hole the Humans ruled over the Goblins, who outnumbered them.
@@ -17013,7 +17013,7 @@ hist-conflict-73-1024 e1863 The Brethren of the Bitter Cup came to Keenk Pit of 
 hist-conflict-73-1024 e1864 The Snonugg Mob under Noggslab defeated the Kingdom of Edean, with the House of Fiegla, in Mothwell Grove; 580 of the defeated and 207 of the victors fell.
 hist-conflict-73-1024 e1865 Bled white, the House of Fiegla left the war of the Kingdom of Edean against the Snonugg Mob.
 hist-conflict-73-1024 e1866 Bruck took command of the armies of the Kingdom of Edean against the Snonugg Mob.
-hist-conflict-73-1024 e1868 The Kingdom of Edean under Bruck defeated the Snonugg Mob under Noggslab in the Drowned Hurst, with the Order of the Grey Tower at its side; 604 of the defeated and 145 of the victors fell.
+hist-conflict-73-1024 e1868 The Kingdom of Edean under Bruck defeated the Snonugg Mob under Noggslab in the Drowned Hurst, and the Order of the Grey Tower fought on the winning side; 604 of the defeated and 145 of the victors fell.
 hist-conflict-73-1024 e1869 Plague broke out in Grum'kraak Fort; 734 died.
 hist-conflict-73-1024 e1870 The Snonugg Mob under Noggslab defeated the Kingdom of Edean under Bruck in Mothwell Grove; 447 of the defeated and 126 of the victors fell.
 hist-conflict-73-1024 e1871 The Snonugg Mob and the Kingdom of Edean made peace after nine years of war, neither the victor.
@@ -17038,7 +17038,7 @@ syn-0 table beast_population 669c288f466f91bebe2d0bd33b9199ed35aaafbad30cca779ac
 syn-0 table civilization be4eece0b5256649f342585fc7319988d9647361c2c18592c5643b3308c90ad8
 syn-0 table event 0abf77f6e83a84f050a85eca80599868362339e63215c2e59c38d71aa6f94d95
 syn-0 table event_cause 327fe5c4a44234d9ab5eccb90955ed3f13424a10ee214a197d29ad27ade6dda3
-syn-0 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+syn-0 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 syn-0 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 syn-0 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 syn-0 table event_participant 90fb8663d7cb51664ea2320d09070daf9a3cc7621ef3ed26399e39f7303f4a2b
@@ -17506,7 +17506,7 @@ syn-1 table beast_population eda880e9faf0341e0708e25eba9f4740d493d3054280446fa8f
 syn-1 table civilization def4503ee229412dcde1b1667921e6dea3fd14339c0f7e292c5708bcfeb3cf43
 syn-1 table event 0bd737f4934d025c1726c9f6cc164102a62617d7620d46bd8d21d1b8c12e4d07
 syn-1 table event_cause c95310b0682af47095fdaf3f16c5700c2ab9a7dbd6475a46125a1b9e3873f828
-syn-1 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+syn-1 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 syn-1 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 syn-1 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 syn-1 table event_participant 711173de8470f8563779f971d6d68bbfe47321ea2bc9e61faab67d20ea8845d9
@@ -17998,14 +17998,14 @@ syn-1 e53 The Gub Horde under Barkdrutch the Old declared war on the House of Gl
 syn-1 e54 Vacomo took command of the armies of the House of Glaefaenn against the Gub Horde.
 syn-1 e55 In answer to the coming of war, Skunkskrak forged Gneetziz's Sword, a sword, for the Gub Horde.
 syn-1 e56 Barkdrutch the Old of the Gub Horde died at the age of 35.
-syn-1 e57 The House of Glaefaenn under Vacomo defeated the Gub Horde in Synthetic 1, with the Last Stand Wardens at its side; 147 of the defeated and 61 of the victors fell.
+syn-1 e57 The House of Glaefaenn under Vacomo defeated the Gub Horde in Synthetic 1, and the Last Stand Wardens fought on the winning side; 147 of the defeated and 61 of the victors fell.
 syn-1 e58 The Last Stand Wardens fought beside the House of Glaefaenn against the Gub Horde, beneath the walls of its seat.
-syn-1 e59 The House of Glaefaenn under Vacomo defeated the Gub Horde in Synthetic 1, with the Last Stand Wardens at its side; 159 of the defeated and 48 of the victors fell.
+syn-1 e59 The House of Glaefaenn under Vacomo defeated the Gub Horde in Synthetic 1, and the Last Stand Wardens fought on the winning side; 159 of the defeated and 48 of the victors fell.
 syn-1 e60 The House of Glaefaenn besieged Gnib Hole of the Gub Horde; it held.
-syn-1 e61 The House of Glaefaenn under Vacomo defeated the Gub Horde in Synthetic 1, with the Last Stand Wardens at its side; 136 of the defeated and 55 of the victors fell.
+syn-1 e61 The House of Glaefaenn under Vacomo defeated the Gub Horde in Synthetic 1, and the Last Stand Wardens fought on the winning side; 136 of the defeated and 55 of the victors fell.
 syn-1 e62 The House of Glaefaenn besieged Gnib Hole of the Gub Horde; it held.
 syn-1 e63 The Gub Horde defeated the House of Glaefaenn under Vacomo in Synthetic 1; 236 of the defeated and 52 of the victors fell.
-syn-1 e64 The House of Glaefaenn under Vacomo defeated the Gub Horde in Synthetic 1, with the Last Stand Wardens at its side; 154 of the defeated and 46 of the victors fell.
+syn-1 e64 The House of Glaefaenn under Vacomo defeated the Gub Horde in Synthetic 1, and the Last Stand Wardens fought on the winning side; 154 of the defeated and 46 of the victors fell.
 syn-1 e65 The Gub Horde sued the House of Glaefaenn for peace after 11 years of war.
 syn-1 e66 After the slaughter, the Host of Synthetic 1 rose from their graves.
 syn-1 e67 Skunkskrak of the Gub Horde died at the age of 37.
@@ -18332,7 +18332,7 @@ syn-2 table beast_population eb67bdf694756309e0b23d1e5220ecce22eec13d56b45831b72
 syn-2 table civilization a8fd42123506f0191d33e8c32f6499372778cce02eb58f1746b94ea948aaef66
 syn-2 table event 8770f5c89eaedaa95159a7d46417631a2b3bc34bded57d193226c3da348bf225
 syn-2 table event_cause a35e6812e652a59f7f219bf2d923ec42455f4693d85a687d9b4793bda64d9222
-syn-2 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+syn-2 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 syn-2 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 syn-2 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 syn-2 table event_participant dac31a9df6c35a18e6b4a3894d1258e97e32f6b0d743f93abc3919b45512c7b0
@@ -18786,11 +18786,11 @@ syn-2 e136 The Court of Ienriend came to the defence of the House of Ithasfa aga
 syn-2 e137 Sosieco the Unbeaten took command of the armies of the House of Ithasfa against the Snoskrag Mob.
 syn-2 e138 Geeb of the Snoskrag Mob died at the age of 30.
 syn-2 e139 The Brethren of the Black Lily came by word to Skogneet of the Snoskrag Mob.
-syn-2 e140 The House of Ithasfa under Sosieco the Unbeaten, with the Court of Ienriend, defeated the Snoskrag Mob in Synthetic 6, with the Long Wall Wardens at its side; 253 of the defeated and 74 of the victors fell.
+syn-2 e140 The House of Ithasfa under Sosieco the Unbeaten, with the Court of Ienriend, defeated the Snoskrag Mob in Synthetic 6, and the Long Wall Wardens fought on the winning side; 253 of the defeated and 74 of the victors fell.
 syn-2 e141 The Long Wall Wardens fought beside the House of Ithasfa against the Snoskrag Mob, beneath the walls of its seat.
-syn-2 e142 The House of Ithasfa under Sosieco the Unbeaten, with the Court of Ienriend, defeated the Snoskrag Mob in the Ashes of Greeskrozz, with the Long Wall Wardens at its side; 339 of the defeated and 72 of the victors fell.
+syn-2 e142 The House of Ithasfa under Sosieco the Unbeaten, with the Court of Ienriend, defeated the Snoskrag Mob in the Ashes of Greeskrozz, and the Long Wall Wardens fought on the winning side; 339 of the defeated and 72 of the victors fell.
 syn-2 e143 The House of Ithasfa besieged Krik Pit of the Snoskrag Mob; it held.
-syn-2 e144 The House of Ithasfa under Sosieco the Unbeaten, with the Court of Ienriend, defeated the Snoskrag Mob in the Ashes of Greeskrozz, with the Long Wall Wardens at its side; 297 of the defeated and 62 of the victors fell.
+syn-2 e144 The House of Ithasfa under Sosieco the Unbeaten, with the Court of Ienriend, defeated the Snoskrag Mob in the Ashes of Greeskrozz, and the Long Wall Wardens fought on the winning side; 297 of the defeated and 62 of the victors fell.
 syn-2 e145 The House of Ithasfa besieged Krik Pit of the Snoskrag Mob; it held.
 syn-2 e146 The Snoskrag Mob sued the House of Ithasfa for peace after 10 years of war.
 syn-2 e147 The Snoskrag Mob ceded the Ashes of Greeskrozz to the House of Ithasfa.
@@ -18823,7 +18823,7 @@ syn-3 table beast_population 0f9215e5d8334c962103bdfa017f71b80cd42f720f84e64567e
 syn-3 table civilization 98137cb8b29953d5e669425e544e0c466e98ace86f0dd98f8810ad5639f71f6e
 syn-3 table event 5aec3fbdff5095763bd9e7c91b9adee6905dc2ee72822cf2424c000d663b6718
 syn-3 table event_cause 4a75386426ce769585d1d676143a06cc755882eefb40bfb1063960fc5b306c28
-syn-3 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+syn-3 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 syn-3 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 syn-3 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 syn-3 table event_participant 16289501a5c23cdcde7ccfa7f2573b4de9af6a66801210c4b8e152d2fbe63e04
@@ -19327,7 +19327,7 @@ syn-4 table beast_population 70ce1b4d0390f679ff15cbb80cf22bb297f582c54519c78ca7a
 syn-4 table civilization 978e46d3432c73c4fd166806ffda79872649a3867b94113ec94d5b410795625e
 syn-4 table event d3f12db3e70c716f7a798aeb6eb05338ef2d166b5b64ec5f934cd7758f168efc
 syn-4 table event_cause 3a98e9b0b36dff5c7f34ddbb6664fe3e6a10cd9f0302b746a009441cd43b7423
-syn-4 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+syn-4 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 syn-4 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 syn-4 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 syn-4 table event_participant dbf4e5f21aed785579684d3d57c975b3a67dbe8038e451441df2a2a601a290fd
@@ -19677,7 +19677,7 @@ syn-5 table beast_population 1b135595de2510d4e1a053a5689464e8b8d937c7c04bc5a575a
 syn-5 table civilization 3663285836b7af6adb86ff94ace4128ba7daa884d0d2cc83d4b1511ab86ba7b7
 syn-5 table event 385e38aff42e77c05ce6727ef3478704867a25690c60febcc1685ab14f3c684e
 syn-5 table event_cause 514a17abe8011e89a97e25f766f50555599077814a216e209c3cf88b8a353957
-syn-5 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+syn-5 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 syn-5 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 syn-5 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 syn-5 table event_participant 206c80b30638f02fbe96b327f48a9274095ecf25308873996f6c7340d8fe8405
@@ -20185,7 +20185,7 @@ syn-6 table beast_population 2fd4b3c9f5e167e7ab9f9116027d313f4139f11d32c4c6b0275
 syn-6 table civilization 7efdd73c72b60eb2b6305d99af735806423b1778a17ee583e8942609f75313d4
 syn-6 table event 86e78b236c86730f33c3c0b771d627e291b6cfe68e293e6bdeffae40c2314725
 syn-6 table event_cause 8b140bf753b633509ddec566376044c531dd1ef783dd3d7e6383f55749aaf741
-syn-6 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+syn-6 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 syn-6 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 syn-6 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 syn-6 table event_participant 5cad5e921c222f500d3051ca5ca9b9e2f60ce8abf1411d3fc215c5de174d75e9
@@ -20571,7 +20571,7 @@ syn-7 table beast_population aa419805c23a9c00a598d40b1a8ad9845db695e3a0fca90bac0
 syn-7 table civilization 597d4f658d0150b7b8fea9ddb797a04691aea3dbd8c2094d4864bcc119eaddca
 syn-7 table event 37a4db673ffba85f1a5d593bf6c075489665afc6116394863f47de81a1528340
 syn-7 table event_cause 19d4d2451c077e43ccfb1988a0cfff6c487fbdf14907b20b2b7106e8640c8bfa
-syn-7 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+syn-7 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 syn-7 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 syn-7 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 syn-7 table event_participant e076b5193b967cc8378c2cd3f067c22a9c5e23d3d635ed3808bcdfd05e7deaf5
@@ -21149,7 +21149,7 @@ syn-8 table beast_population 0e9f871f4c937ecceaffbafd536252bffa4fa79100ab6e7c4b0
 syn-8 table civilization cdd7e1938b5b042108d8b7edb0128c88d44ccc326ec58065a6828f48618cc70f
 syn-8 table event ae4df6ffc73dee287041334a25a226da3a65600236c208bcf43ddd5fa9925f60
 syn-8 table event_cause 0d2ecde3050bdd2afc1cd59b126cafa9285ac84086f168b8c95cc6a3343265d0
-syn-8 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+syn-8 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 syn-8 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 syn-8 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 syn-8 table event_participant b1fba78e652b108b1a386f1d6661f6ce4147d6a2b81925acbba6822e59eef4f9
@@ -21509,11 +21509,11 @@ syn-8 e41 The Zux Mob besieged Fierelodell of the Realm of Gliethil; it held.
 syn-8 e42 The Wardens of the Grey Notch stood in vain with the Realm of Gliethil against the Zux Mob under Aervae the Old, in defence of its own hall.
 syn-8 e43 The Zux Mob under Skub defeated the Realm of Gliethil in Synthetic 3; 21 of the defeated and 9 of the victors fell.
 syn-8 e44 The Zux Mob besieged Fierelodell of the Realm of Gliethil; it held.
-syn-8 e45 The Realm of Gliethil under Ennithin defeated the Kriskruzz Horde at the pass into Synthetic 3, with the Wardens of the Grey Notch at its side; 57 of the defeated and 9 of the victors fell.
+syn-8 e45 The Realm of Gliethil under Ennithin defeated the Kriskruzz Horde at the pass into Synthetic 3, and the Wardens of the Grey Notch fought on the winning side; 57 of the defeated and 9 of the victors fell.
 syn-8 e46 The Wardens of the Grey Notch fought beside the Realm of Gliethil against the Kriskruzz Horde under Aervae the Old, beneath the walls of its seat.
-syn-8 e47 The Realm of Gliethil defeated the Zux Mob under Skub in Synthetic 3, with the Wardens of the Grey Notch at its side; 53 of the defeated and 6 of the victors fell.
+syn-8 e47 The Realm of Gliethil defeated the Zux Mob under Skub in Synthetic 3, and the Wardens of the Grey Notch fought on the winning side; 53 of the defeated and 6 of the victors fell.
 syn-8 e48 The Kriskruzz Horde defeated the Realm of Gliethil under Ennithin at the pass into Synthetic 2; 23 of the defeated and 7 of the victors fell.
-syn-8 e49 The Realm of Gliethil defeated the Zux Mob under Skub in Synthetic 4, with the Wardens of the Grey Notch at its side; 45 of the defeated and 7 of the victors fell.
+syn-8 e49 The Realm of Gliethil defeated the Zux Mob under Skub in Synthetic 4, and the Wardens of the Grey Notch fought on the winning side; 45 of the defeated and 7 of the victors fell.
 syn-8 e50 The Realm of Gliethil besieged Nuzonk Pit of the Zux Mob; it held.
 syn-8 e51 After the outbreak of war, the Kriskruzz Horde and the Zux Mob swore to stand together against the Realm of Gliethil.
 syn-8 e52 The Kriskruzz Horde sent settlers from Geegg to found Keenk in Synthetic 1.
@@ -21569,7 +21569,7 @@ syn-8 e101 The Zux Mob laid claim to Synthetic 3, held by the Realm of Gliethil.
 syn-8 e102 The Zux Mob under Keezz declared war on the Realm of Gliethil over Synthetic 3.
 syn-8 e103 Clan Hairdgrork came to the defence of the Realm of Gliethil against the Zux Mob.
 syn-8 e104 The Zux Mob raised Gnabbot Lookout in Synthetic 5 against Clan Hairdgrork.
-syn-8 e105 With new-bought arms, the Realm of Gliethil, with Clan Hairdgrork, defeated the Zux Mob in Synthetic 3, with the Wardens of the Grey Notch at its side; 64 of the defeated and 25 of the victors fell.
+syn-8 e105 With new-bought arms, the Realm of Gliethil, with Clan Hairdgrork, defeated the Zux Mob in Synthetic 3, and the Wardens of the Grey Notch fought on the winning side; 64 of the defeated and 25 of the victors fell.
 syn-8 e106 The Wardens of the Grey Notch fought beside the Realm of Gliethil against the Zux Mob, beneath the walls of its seat.
 syn-8 e107 Keezz of the Zux Mob died at the age of 23.
 syn-8 e108 The Zux Mob defeated the Realm of Gliethil, with Clan Hairdgrork, in Synthetic 5; 125 of the defeated and 21 of the victors fell.
@@ -21657,7 +21657,7 @@ syn-8 e189 After the outbreak of war, the Realm of Gliethil and the Duchy of Bru
 syn-8 e190 The Kriskruzz Horde, with the Zux Mob, defeated the Realm of Gliethil in Synthetic 4; 89 of the defeated and 25 of the victors fell.
 syn-8 e191 The Kriskruzz Horde besieged Skreeskox Pit of the Realm of Gliethil; it held.
 syn-8 e192 Shaft by shaft, Clan Hairdgrork sank the shafts of the Delvings of Huringri Hold below the reach of daylight, and heard hammering where none worked.
-syn-8 e193 The Realm of Gliethil defeated the Kriskruzz Horde, with the Zux Mob, in Synthetic 4, with the Wardens of the Grey Notch at its side; 173 of the defeated and 22 of the victors fell.
+syn-8 e193 The Realm of Gliethil defeated the Kriskruzz Horde, with the Zux Mob, in Synthetic 4, and the Wardens of the Grey Notch fought on the winning side; 173 of the defeated and 22 of the victors fell.
 syn-8 e194 The Realm of Gliethil raised the Spire of Elaelela in Synthetic 3 against the Kriskruzz Horde.
 syn-8 e195 The Kriskruzz Horde, with the Zux Mob, defeated the Realm of Gliethil at the pass into Synthetic 2; 86 of the defeated and 24 of the victors fell.
 syn-8 e196 The Realm of Gliethil and the Kriskruzz Horde made peace after nine years of war, neither the victor.
@@ -21717,7 +21717,7 @@ syn-8 e249 After the war they fought together, the Realm of Gliethil and the Duc
 syn-8 e250 A succession crisis at Geegg shook the Kriskruzz Horde.
 syn-8 e251 Skrunk of the Kriskruzz Horde died at the age of 18, and the succession was disputed.
 syn-8 e252 The Duchy of Brus, with the Realm of Gliethil, defeated the Kriskruzz Horde in Synthetic 1; 140 of the defeated and 46 of the victors fell.
-syn-8 e253 The Kriskruzz Horde defeated the Duchy of Brus, with the Realm of Gliethil, in Synthetic 1, with the Sworn Band of the Cold Col and the Last Stand Sworn at its side; 154 of the defeated and 51 of the victors fell.
+syn-8 e253 The Kriskruzz Horde defeated the Duchy of Brus, with the Realm of Gliethil, in Synthetic 1, and the Sworn Band of the Cold Col and the Last Stand Sworn fought on the winning side; 154 of the defeated and 51 of the victors fell.
 syn-8 e254 Clan Hairdgrork under Groudingir declared war on the Zux Mob over Synthetic 5.
 syn-8 e255 When war came, the trade between the Zux Mob and Clan Hairdgrork ended.
 syn-8 e256 In answer to the coming of war, Turnna forged Khaimmkhou's Rune-Sword, a sword, for Clan Hairdgrork.
@@ -21749,7 +21749,7 @@ syn-8 e281 Famine struck Gnot; 292 died.
 syn-8 e282 The Fellowship of the Soft Step came by word to Huringri Hold of Clan Hairdgrork.
 syn-8 e283 The Duchy of Brus and the Warband of Ghugh made common cause against the Twossvie Ring.
 syn-8 e284 The Hand of the Velvet Noose came to Kum of the Warband of Ghugh along the bonds of alliance.
-syn-8 e285 The Kriskruzz Horde defeated the Duchy of Brus, with the Realm of Gliethil, in Synthetic 1, with the Sworn Band of the Cold Col and the Last Stand Sworn at its side; 122 of the defeated and 40 of the victors fell.
+syn-8 e285 The Kriskruzz Horde defeated the Duchy of Brus, with the Realm of Gliethil, in Synthetic 1, and the Sworn Band of the Cold Col and the Last Stand Sworn fought on the winning side; 122 of the defeated and 40 of the victors fell.
 syn-8 e286 Bled white, the Realm of Gliethil left the war of the Duchy of Brus against the Kriskruzz Horde.
 syn-8 e287 Famine struck Keenk; 87 died.
 syn-8 e288 The Kriskruzz Horde defeated the Duchy of Brus in Synthetic 1, with the Sworn Band of the Cold Col and the Last Stand Sworn at its side; 59 of the defeated and 17 of the victors fell.
@@ -21841,7 +21841,7 @@ syn-9 table beast_population 2cf0cee264af316dee3cfc3f0297696cc21a46b812d0161b3f1
 syn-9 table civilization 12a8aaf383ca9af65cd484d8c2edb9164458196d9f32ac7b14f2435a5e3863ce
 syn-9 table event 340fd2d9b0f6619d43bd444e80cff5353bf3174482dbcd9ba88115bd4acf274a
 syn-9 table event_cause 574826c7d58ab1d59132d70c81183c74873be5b94e71f31d5f3e067cadec091b
-syn-9 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+syn-9 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 syn-9 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 syn-9 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 syn-9 table event_participant e11fd331ca5396f7d52dc623fa081fc08ec3b594eec07b1aa662eba906db7ee2
@@ -22397,11 +22397,11 @@ syn-9 e118 The Dreek-Drox Mob defeated the House of Motheme under Mitheve in Syn
 syn-9 e119 The Dreek-Drox Mob besieged Ciendae of the House of Motheme; it held.
 syn-9 e120 The Wardens of the Stone March stood in vain with the House of Motheme against the Dreek-Drox Mob, in defence of its own hall.
 syn-9 e121 The College of the Quiet Lamp came to Fanvia of the Wigliesk Ring.
-syn-9 e122 The House of Motheme under Mitheve defeated the Dreek-Drox Mob in Synthetic 17, with the Wardens of the Stone March at its side; 25 of the defeated and 3 of the victors fell.
-syn-9 e123 The Dreek-Drox Mob defeated the House of Motheme under Mitheve in Synthetic 23, with the Grey Tower Sworn at its side; 12 of the defeated and 4 of the victors fell.
+syn-9 e122 The House of Motheme under Mitheve defeated the Dreek-Drox Mob in Synthetic 17, and the Wardens of the Stone March fought on the winning side; 25 of the defeated and 3 of the victors fell.
+syn-9 e123 The Dreek-Drox Mob defeated the House of Motheme under Mitheve in Synthetic 23, and the Grey Tower Sworn fought on the winning side; 12 of the defeated and 4 of the victors fell.
 syn-9 e124 The Grey Tower Sworn fought beside the Dreek-Drox Mob against the House of Motheme, beneath the walls of its seat.
 syn-9 e125 Edim of the Asheam League died at the age of 16.
-syn-9 e126 The House of Motheme under Mitheve defeated the Dreek-Drox Mob in Synthetic 17, with the Wardens of the Stone March at its side; 21 of the defeated and 4 of the victors fell.
+syn-9 e126 The House of Motheme under Mitheve defeated the Dreek-Drox Mob in Synthetic 17, and the Wardens of the Stone March fought on the winning side; 21 of the defeated and 4 of the victors fell.
 syn-9 e127 The House of Motheme prevailed over the Dreek-Drox Mob after 13 years of war.
 syn-9 e128 The Black Lily came to Rontwick of the Asheam League along the roads of trade.
 syn-9 e129 The Dreek-Drox Mob under Gnaz-Biz declared war on the Wigliesk Ring over Synthetic 17.
@@ -22410,7 +22410,7 @@ syn-9 e131 Greegg-Skut took command of the armies of the Dreek-Drox Mob against 
 syn-9 e132 The Dreek-Drox Mob under Greegg-Skut defeated the Wigliesk Ring, with the House of Motheme, in Synthetic 17; 23 of the defeated and 7 of the victors fell.
 syn-9 e133 The Dreek-Drox Mob besieged Fanvia of the Wigliesk Ring; with nowhere to flee, its people held on.
 syn-9 e134 The Wigliesk Ring, with the House of Motheme, defeated the Dreek-Drox Mob under Greegg-Skut in Synthetic 17; 18 of the defeated and 5 of the victors fell.
-syn-9 e135 The Dreek-Drox Mob under Greegg-Skut defeated the Wigliesk Ring, with the House of Motheme, in Synthetic 23, with the Grey Tower Sworn at its side; 23 of the defeated and 6 of the victors fell.
+syn-9 e135 The Dreek-Drox Mob under Greegg-Skut defeated the Wigliesk Ring, with the House of Motheme, in Synthetic 23, and the Grey Tower Sworn fought on the winning side; 23 of the defeated and 6 of the victors fell.
 syn-9 e136 Bled white, the House of Motheme left the war of the Wigliesk Ring against the Dreek-Drox Mob.
 syn-9 e137 The Grey Tower Sworn fought beside the Dreek-Drox Mob against the Wigliesk Ring, beneath the walls of its seat.
 syn-9 e138 Gnaz-Biz of the Dreek-Drox Mob died at the age of 27.
@@ -22525,7 +22525,7 @@ syn-10 table beast_population 543ec0ab06b1109b1293e5a455fcf48b85d9002554edc66827
 syn-10 table civilization 152b8661615c9b342685fd8f93da8633f9f5a50722813879064d9e292001b4e7
 syn-10 table event 496de8c9287e648bd1ce8e43eebc0f782234d87732b576baff6b2f1a54d89d74
 syn-10 table event_cause 76d489bd2dd8e6487e1e31e89d92c4c7e2f4575812a66f5878558be8c2ba60e2
-syn-10 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+syn-10 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 syn-10 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 syn-10 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 syn-10 table event_participant 9cd73a9b001f34023f6b233818ee234193f03714c51381104bd26a7178b98a31
@@ -22894,7 +22894,7 @@ syn-10 e59 Sefoth grew into a village of 260.
 syn-10 e60 After long years of peace, the Elves and the Goblins put aside their hatred of one another.
 syn-10 e61 The Skrugreegg Mob under Zirkskruz declared war on the Court of Innelaeth over Synthetic 4.
 syn-10 e62 Vietheli took command of the armies of the Court of Innelaeth against the Skrugreegg Mob.
-syn-10 e63 The Court of Innelaeth under Vietheli defeated the Skrugreegg Mob in Synthetic 4, with the High Beacon Wardens at its side; 153 of the defeated and 38 of the victors fell.
+syn-10 e63 The Court of Innelaeth under Vietheli defeated the Skrugreegg Mob in Synthetic 4, and the High Beacon Wardens fought on the winning side; 153 of the defeated and 38 of the victors fell.
 syn-10 e64 The High Beacon Wardens fought beside the Court of Innelaeth against the Skrugreegg Mob, in defence of its own hall.
 syn-10 e65 The Skrugreegg Mob defeated the Court of Innelaeth under Vietheli in Synthetic 2; 97 of the defeated and 41 of the victors fell.
 syn-10 e66 The Skrugreegg Mob defeated the Court of Innelaeth under Vietheli in Synthetic 4; 87 of the defeated and 27 of the victors fell.
@@ -22916,7 +22916,7 @@ syn-11 table beast_population a00bc0ba175ed4b4e0855c697bf53aea5d2692529229c8b1d9
 syn-11 table civilization a9ceeee27b587ed308e49acac18c60144d60fc818dab18e5ba21d0f8f7695a8d
 syn-11 table event 9baf646597f4ca692c4085e0b4494f4d7a96b3a3314c170561e9dcd6d6c3c6c5
 syn-11 table event_cause 987339d42659552b228d3b27a92e49849d3f70434ad28cb2cc68ab85b5ad1bd9
-syn-11 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+syn-11 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 syn-11 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 syn-11 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 syn-11 table event_participant e6f198418f24acac24363706cae175f1693b93e4cd0ef217a0310aa52c9054f6
@@ -23481,10 +23481,10 @@ syn-11 e113 The Grurk Mob under Bozz declared war on the Realm of Liesas over Sy
 syn-11 e114 Elefenn took command of the armies of the Realm of Liesas against the Grurk Mob.
 syn-11 e115 Bozz of the Grurk Mob died at the age of 25.
 syn-11 e116 The Realm of Liesas under Elefenn defeated the Grurk Mob in Synthetic 7; 76 of the defeated and 16 of the victors fell.
-syn-11 e117 The Grurk Mob defeated the Realm of Liesas under Elefenn in Synthetic 6, with the Sworn Band of the Grey Tower at its side; 53 of the defeated and 17 of the victors fell.
+syn-11 e117 The Grurk Mob defeated the Realm of Liesas under Elefenn in Synthetic 6, and the Sworn Band of the Grey Tower fought on the winning side; 53 of the defeated and 17 of the victors fell.
 syn-11 e118 The Sworn Band of the Grey Tower fought beside the Grurk Mob against the Realm of Liesas, before the gates it was sworn to keep.
 syn-11 e119 The Realm of Liesas under Elefenn defeated the Grurk Mob in Synthetic 7; 86 of the defeated and 19 of the victors fell.
-syn-11 e120 The Grurk Mob defeated the Realm of Liesas under Elefenn in Synthetic 6, with the Sworn Band of the Grey Tower at its side; 60 of the defeated and 18 of the victors fell.
+syn-11 e120 The Grurk Mob defeated the Realm of Liesas under Elefenn in Synthetic 6, and the Sworn Band of the Grey Tower fought on the winning side; 60 of the defeated and 18 of the victors fell.
 syn-11 e121 The Realm of Liesas and the Grurk Mob made peace after 20 years of war, neither the victor.
 syn-11 e122 When a long war ended with no victor, Thaemathae of the Realm of Liesas founded the Silver Bastion Wardens, sworn to the realm against the Grurk Mob, with its seat at the Silver Bastion Watch.
 syn-11 e123 Plague broke out in Slatch Pit; 124 died.
@@ -23545,7 +23545,7 @@ syn-12 table beast_population a9ff7f4db3d835156add004780aab9d313be07366761ebdc42
 syn-12 table civilization fe4e7c153a43a8b76e87b5f4c2b952ceea2f0e42a6eb51f64404e63b0969d288
 syn-12 table event ebe96466a1fb9b71aa797f41f21735816e07d8d7f48fb2095a6ae4336cb89691
 syn-12 table event_cause d91dcac871889bc810cb255568b723239c0f94254a63c3cdce15828b7e693fd3
-syn-12 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+syn-12 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 syn-12 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 syn-12 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 syn-12 table event_participant 00565597aefcba8c58e742e57cbbfb2049b9125245f7956045a9b795b0253495
@@ -23910,7 +23910,7 @@ syn-13 table beast_population 0a79ce5dbb8443954ec5d070090751265d58073d2551e89f17
 syn-13 table civilization 7a0f79a8b00e9ace21a47655a063d4964f8eccf0333c9f9aa2028102591a4630
 syn-13 table event cc0d0206593dd345a4cf88bb26ffed4ed75e8be151a8ba7e6e31fa7eaf354915
 syn-13 table event_cause 7f27406c73ee112d5a0ba3d21c6a45fb179dea33a369e561f4a7d150da83aaac
-syn-13 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+syn-13 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 syn-13 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 syn-13 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 syn-13 table event_participant b123d67d230801b22710fa70f1e3ff361d851075ce2088ff831459e492262211
@@ -24474,7 +24474,7 @@ syn-14 table beast_population 335c1176e8d7020bd3fd6d6b367ba202b0349b532114cf6ce9
 syn-14 table civilization 419e62d0bac370b3d330d28db5f4a04e610aa8cab43e40be39283f70013258c6
 syn-14 table event 3dabd12caa3459c86b70e505c03db92dbcf3e3fc59f52aa17a408a3bcef517dd
 syn-14 table event_cause 23a01428140712d9c7c03d4cf235738ca27a19dee3e345f79ea402c185457f1f
-syn-14 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+syn-14 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 syn-14 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 syn-14 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 syn-14 table event_participant 2e4a9dffece6f229ba77548564664f03abc8582cb60dec66518433bf7f2e9ef3
@@ -24949,7 +24949,7 @@ syn-14 e167 When war came, the trade between Clan Nairnnurd and the Wiaflia Ring
 syn-14 e168 Gilino took command of the armies of Clan Nairnnurd against the Wiaflia Ring.
 syn-14 e169 Plague broke out in Garmai; 195 died.
 syn-14 e170 Plague broke out in Toumdun; 569 died.
-syn-14 e171 Clan Nairnnurd under Gilino defeated the Wiaflia Ring in Synthetic 11, with the High Beacon Oathguard at its side; 29 of the defeated and 7 of the victors fell.
+syn-14 e171 Clan Nairnnurd under Gilino defeated the Wiaflia Ring in Synthetic 11, and the High Beacon Oathguard fought on the winning side; 29 of the defeated and 7 of the victors fell.
 syn-14 e172 Clan Nairnnurd besieged Fliafo of the Wiaflia Ring; it fell.
 syn-14 e173 Clan Nairnnurd sacked Fliafo of the Wiaflia Ring; 239 died and 558 fled.
 syn-14 e174 The survivors of Fliafo fled into hiding and founded Whishsia in Synthetic 14.
@@ -24980,7 +24980,7 @@ syn-15 table beast_population 61c1e83b8244b4f7b2cc8ba04365648ae06cef6761016683c9
 syn-15 table civilization 3ba23f7e67d2ac825f7c87bd2a331c23783c12560ee8b4294fd54cac92cc1918
 syn-15 table event 49a5770b4ceb6e4c7c60652944e2c2c9009d920217f94d1a050385aa9c8b79a5
 syn-15 table event_cause a7bc80f049db47abbbf15f78f8225fd26e1b89ba14e00afd1495319ba4c54fef
-syn-15 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+syn-15 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 syn-15 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 syn-15 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 syn-15 table event_participant bf8b7015c61dfe2bb67a45f7fad32723af5fd67f9b20e8e4c49de8335f0d6359
@@ -25536,7 +25536,7 @@ stress-0 table beast_population 4adb4e23613b3ca0532ef98a95e3dd6d4bb2fbb6d5ec9067
 stress-0 table civilization d34cb03676e4cb416eb9d6ee4e3c5a446355d2b56458331e26cd41bbd1e8a634
 stress-0 table event e3f8e1412546b8f521bfcf34d6301cc27129737ab2361164ce11acd23d825829
 stress-0 table event_cause 1197ebe2af8ad265f63fc431322e028474bc5870730378fc7e5a27aac8a3d77a
-stress-0 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+stress-0 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 stress-0 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 stress-0 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 stress-0 table event_participant d82341761628634eea97fcf45b6e2500667e31519f34a9bad59cfb92dd6d4649
@@ -25846,7 +25846,7 @@ stress-1 table beast_population d6c84f0ea3d23fcf3dfeecfdc58593fe92670536de52190e
 stress-1 table civilization f3092d2b47ccf0f2d1e0e54d9c04e8b471c953ceae9a6297c40fbe76ef67e090
 stress-1 table event 643f5a674b037cc685c56de1c2df7646155ff5f479e35983aa8ed056477ef375
 stress-1 table event_cause 46c85c8d382375157c431b7e6fb5b1037c0d84b5bd03035ba9cf3bf3bf3dd609
-stress-1 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+stress-1 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 stress-1 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 stress-1 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 stress-1 table event_participant 5918cc01f5bd064f74897170b9047980abb168a0c74fa1da1000c214980c4f88
@@ -26285,7 +26285,7 @@ stress-2 table beast_population 1c433f23f200fc0112d0de9b3c94a8ad41cd82059d81d496
 stress-2 table civilization 5a666410cdf4ca9cf85ce490083b50875773a3a623011ee10f3f968f80f48c69
 stress-2 table event 905937feb2cd00fd6c775eee2d97b02082183faec9fad857fd7ed28ef6af0709
 stress-2 table event_cause d48ad82971f938aa161dab474ca7cc1befd6b8d6ebfd3dae3f3918806f91b10e
-stress-2 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+stress-2 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 stress-2 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 stress-2 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 stress-2 table event_participant 022c5bb44e81fbbba600ad3a355666ca36689b025c80ae3d7b354f00dcbf5578
@@ -26599,7 +26599,7 @@ stress-3 table beast_population 0f9215e5d8334c962103bdfa017f71b80cd42f720f84e645
 stress-3 table civilization 11f00c77eeeb997bc7c2edd1ae2a201f41a0eb9a34ac3d22a57ead3727600b68
 stress-3 table event b07c883321957d5955efc35cabcc962e1417e828899a7f37ccccea086488a653
 stress-3 table event_cause 21759121d864c939159a6b03bf45e0915bcebe87de3bcc7e45fe8fd42a490859
-stress-3 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+stress-3 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 stress-3 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 stress-3 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 stress-3 table event_participant fdd9b5b2c5ec3c36d816d46dff9b5606fb58219da3392b8815233244d96d47ad
@@ -27049,7 +27049,7 @@ stress-4 table beast_population c9194b1bff458bf31c5d58b2e8a4038c71e76e94b933916e
 stress-4 table civilization 3df400e7ec1eb2c5e693819645c2f2644861c28c32c18f75ba2080425738a8c3
 stress-4 table event 8f0837524f0a20e54fe72524563dbba2f1dd25bbc64c0fbc91d0a1eed625c4a3
 stress-4 table event_cause 4547cb2e85088fb9deaa53d8a318639cca94188017715a22794177c753c6ab67
-stress-4 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+stress-4 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 stress-4 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 stress-4 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 stress-4 table event_participant f45f9d92c0c3aa142137636ab164efd1e6674e39bde0ea439db8a0b22fab1908
@@ -27356,7 +27356,7 @@ stress-5 table beast_population 93a8831c19f9f6a70e3f9fa0b73d6e3c9f448d1c2a994959
 stress-5 table civilization fd527c328863bd92f26070c2b03c9d4a7cdefbb2a2e2fef99025ef828bb70730
 stress-5 table event 88bd722639c817275dc71dae2aee1896a8a3801a3f9c9c349e6c52852f77f065
 stress-5 table event_cause c2c36198514eb2134f4ef58109dad28983696a4c399859c37b3a1e3a9f43e5ff
-stress-5 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+stress-5 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 stress-5 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 stress-5 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 stress-5 table event_participant 94ce3db8eb1cba3643522d2c41dec173a73eca8e32e05f8ee2581773df751616
@@ -27818,7 +27818,7 @@ stress-6 table beast_population 15f8edfb2169a1e0b2275dd3c7c70da49789afd12c50082a
 stress-6 table civilization 57ddb921d8ed324c2d10a90ebb857e8214fa04e09b08397f5f79417766484bfa
 stress-6 table event 4b7ee9bd3d49e85646d57661d66bbb938d95575c9eb56b7e11e5f1d8c0091e57
 stress-6 table event_cause 44ad6dc19e91ec9263653ca926574be7d5e1ee402853152bc1f420aaf1b91f0d
-stress-6 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+stress-6 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 stress-6 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 stress-6 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 stress-6 table event_participant 1454e6e7b16fcc0a107adde68b6a5d21d2e3c0f43d4533c5bbbb37867443c58c
@@ -28134,7 +28134,7 @@ stress-7 table beast_population 89ca9be1c182201cbae9072c22db9d7a500b490889a8afd6
 stress-7 table civilization bc4a4ee0e778e7b22f92a367264a7f795cea751b8c75c45f4e6aea1ff50647ba
 stress-7 table event b78cc49d99c85c9bbf96c68c9b233d3e871abcdd4e0766e3895f3ed76761b681
 stress-7 table event_cause 53fca4612f661fea5265333f6ea1752b3b0674781e23ef36c0800df8b87b09f8
-stress-7 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+stress-7 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 stress-7 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 stress-7 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 stress-7 table event_participant 85b014a78ace570934dfd0b69fa6a09ca309fa9d2fcfa33eda6e9c97731d2626
@@ -28604,7 +28604,7 @@ stress-9 table beast_population 2cf0cee264af316dee3cfc3f0297696cc21a46b812d0161b
 stress-9 table civilization aa1da8edbf20b252dc8c32e7afe8fa546404978152f41e108653c40af9c213be
 stress-9 table event 1cd16d8ec69b49b51edcb97594f07496fa9def8ea717f9659502533bf02a89dc
 stress-9 table event_cause 42cf713cf85bf015cd5874671112a4a501f717acc065377ea19e8e09c2bd7fc7
-stress-9 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+stress-9 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 stress-9 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 stress-9 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 stress-9 table event_participant 74ccb45cabbcc7e696df85117f36c8e1c488211ddbc467c5ce9cf54fd34e51ac
@@ -29037,7 +29037,7 @@ stress-12 table beast_population 947c3665d9bea85d865501c727a1ac7592ae23a1fe0a039
 stress-12 table civilization dbb98f2b8f19651066f3109858489a73e840820ad77bd86e8d35017d2a29a069
 stress-12 table event 5da19e7d2c6392b612fe1985f689a342f175b31a31ad0aa5c18a0974a1fea018
 stress-12 table event_cause 4843b3e27a30f78be8568ccc7ec029f602002a6e4449fa5a7c547d63027f73c1
-stress-12 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+stress-12 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 stress-12 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 stress-12 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 stress-12 table event_participant 6dd78ea16c7eb97f6fb586ee9200f75ba916fd35617172ead34add50cd15f3cd
@@ -29360,7 +29360,7 @@ stress-13 table beast_population c9e72d1c8f34d1adf91e4c4b3dedac44a9e90ee5a3a53e4
 stress-13 table civilization d1dabda11e860fb24f92bb4b41010efdb238c65a01c21793a89b829844294e3e
 stress-13 table event d991512b18b652a1ca541b2b5c2cbc82d7e63fa421d99a9ed2ae2fa73dd85c8d
 stress-13 table event_cause b3263e6ff810ffaddd4a352ef75ba0f61750a774daaac507e323a727528c967f
-stress-13 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+stress-13 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 stress-13 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 stress-13 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 stress-13 table event_participant b0d3a3fb367471373019f68abe66dfdfab4ff0d2814f0b87a68ab67877719da0
@@ -29834,7 +29834,7 @@ stress-14 table beast_population 02392195dbac36f9894d6cccfc816b3652ce0ec88aeea97
 stress-14 table civilization 2e3fef93962765d435013a4799f1c3ce6585e036165a08b6911b6864ae3056de
 stress-14 table event d69ea0418ad36697e7d9ec8b2d769150b811b8ece3d09cde75360529faccbe8b
 stress-14 table event_cause 997be13e921bd2ce3f1ce9e652cd7b3f8f8c7602db4a7c467525a7f3259b504e
-stress-14 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+stress-14 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 stress-14 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 stress-14 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 stress-14 table event_participant 6ba795a0164c3170af273c1041d24482368f4907ccc878dd0cf3eab736f07ba8
@@ -30183,7 +30183,7 @@ norefuge-5 table beast_population 2b38a87545169afc2aa7bb576e6d7a5cc077e8c76d84a6
 norefuge-5 table civilization d8a78b4e953e5cd01c33784b1873cf91aaa16778b3d24650d951febab21ae214
 norefuge-5 table event cd756eff2263afba9b9e08a0d27bb63c5b3a793dfbdd5f8dc8140471b27a4606
 norefuge-5 table event_cause 0537e9a1507fd5066ca29f8e98fd4a7a5755c17465a2cbcba611e482e3a5158c
-norefuge-5 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+norefuge-5 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 norefuge-5 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 norefuge-5 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 norefuge-5 table event_participant 68c7a7e8356709d7b08636cbf80bfa7f1f09dd821b9116d05f3cbc1b84a8c192
@@ -30638,7 +30638,7 @@ norefuge-12 table beast_population e7ae4b789b52c52f7e7494e0bb9a994ead1c3adf4ba17
 norefuge-12 table civilization 0eae849fe7e3badd484490cc0535392971c980798e15862d2bf00e1430a39bae
 norefuge-12 table event 8a512679c379a13e7a01bd13163c6a5717964ad8525a2ecdf02a1c8a1749e752
 norefuge-12 table event_cause bcd45bf8cda724699d93c3062df9bb9d968bc08edbbd15b42e175a1cb52b686e
-norefuge-12 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+norefuge-12 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 norefuge-12 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 norefuge-12 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 norefuge-12 table event_participant 89dc519baf83b92672c878b5581475b988f44cb1aee0b0101096eed35561c474
@@ -30958,7 +30958,7 @@ norefuge-13 table beast_population 1332e3cd619e2069035f0064c91146688a5154d0d607b
 norefuge-13 table civilization fda1dedfbfb8fa80111476ec7fbb7b4fd17305deb06a351724ba4e9367867361
 norefuge-13 table event 2bef79bb045b612dd378a96f36f544626a72e4ac85caaa72187ccdc86e8c1256
 norefuge-13 table event_cause 272ff08d6046e94bbb79c5acb1f9473e02df37dde05c3ef57a1836e14197c6ac
-norefuge-13 table event_kind ffb9136209636a842560a2a6e8acf0b0ed6eff885c603bfa7a81c2de1de2410b
+norefuge-13 table event_kind 6ab84989821d4c97d078d3e652bb2cec94ebfb91dcbec1bbcc983c7dbc3a308e
 norefuge-13 table event_kind_role 92adab64497af6a019061b08d9a7046c2985cc337beb1062ccb4729008f7f940
 norefuge-13 table event_kind_value 0d37c97b0019e035478445dab4b17638fa896468bdec9bc811497052063e73f1
 norefuge-13 table event_participant 956da691b98eb036f7e7167a9915768819c4fe23a3726325453e6d25890bcff5

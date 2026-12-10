@@ -74,9 +74,10 @@ TEST_CASE("P1-07 3.2, 10.2 T2: height_mm") {
     CHECK(height_mm(-3005) == -300500);
     CHECK(height_mm(0) == 0);
     // 3.1: e > 0 is 0.04 e m, e < 0 is 0.1 e m, cell by cell (the statement of Q1).
-    for (const std::int32_t e : {std::int32_t{2}, std::int32_t{1234}, std::int32_t{32767}}) {   // P6-01 9.2: 32-bit only
-        CHECK(height_mm(e) == 40 * e);
-        CHECK(height_mm(-e) == -100 * e);
+    // P6-01 9.2: height_mm takes std::int32_t (a std::int64_t argument is a deleted overload).
+    for (const std::int32_t e : {std::int32_t{2}, std::int32_t{1234}, std::int32_t{32767}}) {
+        CHECK(height_mm(e) == 40 * std::int64_t{e});
+        CHECK(height_mm(-e) == -100 * std::int64_t{e});
     }
     CHECK(height_mm(-32768) == -3276800);
     CHECK(height_mm(30000) == 1200000);

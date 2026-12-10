@@ -1,4 +1,4 @@
-# P4-04 marker golden values (docs/specs/p4-04-markers.md 10.3), generator 0.42.0, glyphs and colours of P4-05 12.1 F3 and F5, towers and old ruins of P5-06 11.4 and 25.1 (e).
+# P4-04 marker golden values (docs/specs/p4-04-markers.md 10.3), generator 0.43.0, glyphs and colours of P4-05 12.1 F3 and F5, towers and old ruins of P5-06 11.4 and 25.1 (e).
 # Written by worldgen/tests/reference/p4_markers_reference.py golden; never edited by hand.
 # Cases ascending: the world cases of tools/ci/world-hashes.sh with history, sample-42-1024 (generate
 # --seed 42 --map-size 1024), the P3-07 fixtures, T1 (t1-edges) and T2 (t2-markers).
@@ -1068,7 +1068,7 @@ t2-markers table figure 1023cd53096fa66c8a605b9cd21f77cb3f8cd12f855482b27c01e85c
 t2-markers table god 6cb9d25f62b4d3b98e72b16831878ed6de55db41a03c16e3a45eb86e1b0228ae
 t2-markers table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 t2-markers table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-t2-markers table meta b7ed214cdc16bad9660967a2179a6bba8409d090bbe1b2a1c6b56ac004a06545
+t2-markers table meta 51b8b48caed98ee1d053e4acc0eaf9d4721927e5b7f04170845a712b1e1125f7
 t2-markers table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 t2-markers table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 t2-markers table pass bd648d270bb6d891d6add37e417c3e62252c5981dd7e2ab61c2f352e4cbdc7ef

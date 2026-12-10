@@ -300,6 +300,8 @@ def use_version(v):
     """v2 at "0.21.0" (default), v1 at "0.20.0"; the conflict, peoples, engine, names and data references follow."""
     global GENERATOR_VERSION, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, DEFAULT_INPUTS, SUMMARY_STATS
     global V16, V17, V18, V19, V20, V21, V22
+    if v == "0.43.0":   # P6-01 (L-M1): the 0.42.0 rules and text, stamped 0.43.0 (STAMP_043); the templates of 71 and
+        v = "0.42.0"    # 85 come from the data root (docs/specs/p6-01-carried-followups.md 1, 11.1)
     if v == "0.42.0":
         # FA-05: the 0.41.0 rules and text with FA-05's (fa_05_serve: H1, the battles' orders, the templates of 5,
         # C1 and C2, V14, the 0.42.0 catalogue, fa_04_orders_reference.use_042's pins and master) and v22 (6)
@@ -446,11 +448,16 @@ def use_version(v):
 # no rule, layer, table or report line but the stamped versions, so the 0.39.0 rules run and only the versions written
 # into fixture meta, the [settings] line and the golden header read 0.40.0 and 20.
 STAMP_040 = True
+# P6-01 (docs/specs/p6-01-carried-followups.md r1, 11.1; L-M1 of P1-07): generator 0.43.0 changes no rule, table or
+# report line form; only the stored templates of kinds 71 and 85, which every replay reads from its data root. The
+# 0.42.0 rules run and the version written into meta, fixtures and golden headers reads 0.43.0 (schema stays 20).
+STAMP_043 = True
 
 
 def stamp_version():
-    """The generator version stamped into meta and printed: 0.40.0 over the 0.39.0 rules (L-M1)."""
-    return "0.42.0" if V22 else "0.41.0" if V21 else "0.40.0" if (V20 and STAMP_040) else GENERATOR_VERSION
+    """The generator version stamped into meta and printed: 0.40.0 over the 0.39.0 rules (L-M1); 0.43.0 over the
+    0.42.0 rules (P6-01)."""
+    return ("0.43.0" if STAMP_043 else "0.42.0") if V22 else "0.41.0" if V21 else "0.40.0" if (V20 and STAMP_040) else GENERATOR_VERSION
 
 
 def stamp_schema():
