@@ -8,6 +8,7 @@
 
 #include "worldgen/history/peoples.hpp"
 #include "worldgen/history/pantheon.hpp"
+#include "worldgen/history/roads.hpp"
 
 #include <algorithm>
 #include <functional>
@@ -180,6 +181,13 @@ const PeoplesGeo& PeoplesSubsystem::geo() const {
     return *geo_;
 }
 
+void PeoplesSubsystem::replace_graph(std::vector<std::vector<PeoplesNeighbour>> graph) {
+    if (!geo_) {
+        fail("history: peoples: used before the first step");
+    }
+    geo_->replace_graph(std::move(graph));
+}
+
 std::string PeoplesSubsystem::next_name(const StepContext& ctx, std::int64_t race, NameKind kind,
                                         std::int64_t entity) {
     const PeoplesRace& r = geo().race(race);
@@ -247,9 +255,15 @@ std::vector<std::int64_t> PeoplesSubsystem::shares(const State& state) const {
             continue;
         }
         const std::int64_t c = g.capacity(s.region, race_of_civ(state, s.owner_civ));
-        out[static_cast<std::size_t>(id - 1)] =
-            std::max<std::int64_t>(1, floor_div(checked_mul(c, weight[static_cast<std::size_t>(id - 1)]),
-                                                weight_of_region[static_cast<std::size_t>(s.region)]));
+        std::int64_t share = std::max<std::int64_t>(1, floor_div(checked_mul(c, weight[static_cast<std::size_t>(id - 1)]),
+                                                                weight_of_region[static_cast<std::size_t>(s.region)]));
+        // P6-02 9.2: a town at the end of a working route holds (1000 + e(s)) div 1000 more.
+        if (roads_ != nullptr) {
+            if (const std::int64_t e = roads_->enrich_permille(id); e > 0) {
+                share = floor_div(checked_mul(share, checked_add(1000, e)), 1000);
+            }
+        }
+        out[static_cast<std::size_t>(id - 1)] = share;
     }
     return out;
 }
@@ -577,6 +591,13 @@ void PeoplesSubsystem::change_kinds(StepContext& ctx) {
         e.values = {p};
         if (up) {
             e.causes = {s.founding_event};
+            // P6-02 9.3: a promotion of an enriched town cites its oldest working route.
+            if (roads_ != nullptr && roads_->enrich_permille(id) > 0) {
+                if (const std::int64_t route = roads_->enrich_cause(id); route != 0 && route != s.founding_event) {
+                    e.causes.push_back(route);
+                    std::stable_sort(e.causes.begin(), e.causes.end());
+                }
+            }
         } else if (const std::int64_t cause = dwindle_cause(ctx, id); cause != 0) {
             e.causes = {cause};  // r12 22.2 item 3
         }

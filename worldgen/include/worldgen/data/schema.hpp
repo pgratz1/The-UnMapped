@@ -529,6 +529,11 @@ inline constexpr std::string_view HISTORY_ORDERS_ID = "orders";
 [[nodiscard]] StringGrammar order_holy_form_grammar() noexcept;
 [[nodiscard]] std::vector<KindCheck> culture_order_kind_checks();
 
+// P6-02 10.3 (generator 0.44.0): definition history.roads with the checks
+// roads_dispositions, roads_forms, roads_costs and roads_rich.
+inline constexpr std::string_view HISTORY_ROADS_ID = "roads";
+[[nodiscard]] Schema history_roads_schema();
+
 // The schema of a race definition (P3-01 3): order int(1, 6); name, plural,
 // adjective string(32, word); camp enum(good, neutral, evil);
 // awakening_share fx(0, 1); lifespan_years int(1, 10000); generation_years

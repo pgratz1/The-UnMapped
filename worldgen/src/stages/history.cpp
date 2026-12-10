@@ -20,6 +20,7 @@
 #include "worldgen/history/pantheon.hpp"
 #include "worldgen/history/peoples.hpp"
 #include "worldgen/history/relations.hpp"
+#include "worldgen/history/roads.hpp"
 #include "worldgen/history/renaming.hpp"
 #include "worldgen/history/vassalage.hpp"
 
@@ -165,10 +166,18 @@ HistoryResult history_stage(const data::ContentSet& content, const history::Hist
     artifacts.set_relations(&relations);
     artifacts.set_pantheon(&pantheon);
     orders.set_artifacts(&artifacts);  // FA-04 3.4: the relic occasion
+    // P6-02 3.1, 3.3: the roads run after peoples and before conflict.
+    history::RoadsSubsystem roads(peoples, content);
+    roads.set_conflict(&conflict);
+    roads.set_relations(&relations);
+    roads.set_sites(&monsters);
+    peoples.set_roads(&roads);
+    conflict.set_roads(&roads);
+    relations.set_roads(&roads);
     history::EngineConfig config;
     config.awakening = &awakening;
-    config.subsystems = {&peoples,  &conflict, &renaming, &monsters, &relations, &alliances,
-                         &vassalage, &figures, &pantheon, &guilds,   &orders,    &artifacts};
+    config.subsystems = {&peoples,  &roads,   &conflict, &renaming, &monsters, &relations, &alliances,
+                         &vassalage, &figures, &pantheon, &guilds,   &orders,   &artifacts};
     config.tension = {&conflict, &monsters, &pantheon};
     config.interventions = &pantheon;
     config.applier = &pantheon;

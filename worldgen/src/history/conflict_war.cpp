@@ -19,6 +19,7 @@
 #include "worldgen/history/conflict.hpp"
 #include "worldgen/history/draw.hpp"
 #include "worldgen/history/pantheon.hpp"
+#include "worldgen/history/roads.hpp"
 
 namespace worldgen::history {
 
@@ -178,16 +179,38 @@ ConflictSubsystem::Fought ConflictSubsystem::battle(StepContext& ctx, std::size_
     // formulas when every term is 0).
     const std::int64_t m_x0 = checked_add(checked_add(1000, gx.skill), bx);
     const std::int64_t m_y0 = checked_add(checked_add(1000, gy.skill), by);
-    const std::int64_t p = led_battle_permille_of(attack, defend, def, checked_add(m_x0, t_x), checked_add(m_y0, t_y));
+    // P6-02 9.4, 9.7: the edge of the final step, a landing, a battle over a built way and the gate.
+    RoadsView::Edge way{};
+    if (roads_ != nullptr && target.from != region) {
+        way = roads_->edge(target.from, region);
+    }
+    const bool landing = way.kind == 2 || way.kind == 3;
+    const bool built_way = over_built_way(ctx, x, y, target);
+    const std::int64_t gate_g = built_way ? race_of_civ(ctx, y).gate_defense : 0;
+    // F of 9.7 for one pair of multipliers (p of 0.43.0 outside a gate battle).
+    const auto win_chance = [&](std::int64_t mx, std::int64_t my) {
+        const std::int64_t p0 = led_battle_permille_of(attack, defend, def, mx, my);
+        if (gate_g <= 0) {
+            return p0;
+        }
+        return gate_floored(led_battle_permille_of(attack, defend, checked_add(def, gate_g), mx, my), p0, gate_g);
+    };
+    const std::int64_t p = win_chance(checked_add(m_x0, t_x), checked_add(m_y0, t_y));
     const std::uint64_t u_win = ctx.draw(keys_[BATTLE_WIN], word(w0.declared), 0, 0);
     const bool x_wins = chance_pm(u_win, p);
     // FA-04a 1.4: the winner's orders were decisive when, without its term
     // (the other side's kept), the same draw would have lost.
     bool decisive = false;
     if (x_wins && t_x > 0) {
-        decisive = !chance_pm(u_win, led_battle_permille_of(attack, defend, def, m_x0, checked_add(m_y0, t_y)));
+        decisive = !chance_pm(u_win, win_chance(m_x0, checked_add(m_y0, t_y)));
     } else if (!x_wins && t_y > 0) {
-        decisive = chance_pm(u_win, led_battle_permille_of(attack, defend, def, checked_add(m_x0, t_x), m_y0));
+        decisive = chance_pm(u_win, win_chance(checked_add(m_x0, t_x), m_y0));
+    }
+    // 9.7: the value gate (0 to 6), t = (R + Y) mod 2.
+    std::int64_t gate_value = 0;
+    if (built_way) {
+        const std::int64_t t = (region + ctx.year()) % 2;
+        gate_value = gate_g > 0 ? (x_wins ? 3 + t : 1 + t) : (x_wins ? 6 : 5);
     }
     const std::int64_t winner = x_wins ? x : y;
     const std::int64_t loser = x_wins ? y : x;
@@ -255,6 +278,10 @@ ConflictSubsystem::Fought ConflictSubsystem::battle(StepContext& ctx, std::size_
         e.values.push_back(pass_id);
     }
     e.values.push_back(terms_w.empty() ? 0 : 1);
+    if (!at_pass || allied_battle || led) {  // P6-02 11.1: kinds 22, 71 and 85
+        e.values.push_back(landing ? 1 : 0);
+        e.values.push_back(gate_value);
+    }
     e.causes = {w0.declared};
     // P5-04a 9.2: the first battle a buyer of arms wins after a sale cites it.
     if (alliances_ != nullptr) {
@@ -284,6 +311,9 @@ ConflictSubsystem::Fought ConflictSubsystem::battle(StepContext& ctx, std::size_
     }
     if (butcher != 0) {
         e.causes.push_back(butcher);  // P5-11a L-11
+    }
+    if (way.event > 0) {
+        e.causes.push_back(way.event);  // P6-02 9.4: the road, route, lane or work of the final step
     }
     // FA-04a 1.5: the service events of the orders that fought beside the victor.
     for (const OrderTerm& t : terms_w) {
@@ -359,13 +389,45 @@ ConflictSubsystem::Fought ConflictSubsystem::battle(StepContext& ctx, std::size_
         }
     }
     if (x_wins && !seen_settlements(ctx, y, region).empty()) {  // r9: hidden ones are never besieged
-        siege(ctx, i, x, y, region, attack, side_dead[0], ev);  // P5-04 7.7: the side's force and dead
+        siege(ctx, i, x, y, region, attack, side_dead[0], ev,
+              gate_g > 0 ? gate_g : 0);  // P5-04 7.7: the side's force and dead; P6-02 9.7: the gate
     }
     return Fought::battle;
 }
 
+// P6-02 9.7: the gate never takes a chance below gate_floor_permille, and never raises one.
+std::int64_t ConflictSubsystem::gate_floored(std::int64_t p_gate, std::int64_t p_plain, std::int64_t g) const {
+    if (g <= 0 || roads_ == nullptr) {
+        return p_plain;
+    }
+    return std::max(p_gate, std::min(p_plain, roads_->gate_floor()));
+}
+
+// P6-02 9.7 conditions 1 to 3, tested in that order (3 only when 2 holds).
+bool ConflictSubsystem::over_built_way(const StepContext& ctx, std::int64_t x, std::int64_t y,
+                                       const FrontEntry& e) const {
+    if (roads_ == nullptr || e.from == e.region) {
+        return false;
+    }
+    const RoadsView::Edge way = roads_->edge(e.from, e.region);
+    bool built = way.kind == 1;
+    if (way.kind == 0 && way.event > 0) {
+        const auto it = border_.find(ordered(e.from, e.region));
+        if (it != border_.end()) {
+            const db::RegionBorderRow& b = ctx.inputs().region_borders[it->second];
+            built = b.walk_pairs == 0 && b.pass_id == 0;  // a cut
+        }
+    }
+    if (!built) {
+        return false;
+    }
+    const std::vector<std::int64_t> px = presence(ctx, x);
+    const ReachTable base = reach_from(base_graph_, px, front_hops(x, y));
+    return base.cost[static_cast<std::size_t>(e.region - 1)] == -1;
+}
+
 void ConflictSubsystem::siege(StepContext& ctx, std::size_t i, std::int64_t x, std::int64_t y, std::int64_t region,
-                              std::int64_t attack, std::int64_t dead_x, std::int64_t battle_event) {
+                              std::int64_t attack, std::int64_t dead_x, std::int64_t battle_event, std::int64_t gate) {
     const State& state = ctx.state();
     std::int64_t t = 0;
     for (const std::int64_t id : seen_settlements(ctx, y, region)) {
@@ -381,7 +443,11 @@ void ConflictSubsystem::siege(StepContext& ctx, std::size_t i, std::int64_t x, s
     const std::int64_t garrison = garrison_of(tuning_, population, ry.prowess, kind, capital, ry.home_defense,
                                               peoples_.view().biome_term(region, ry.id));
     const std::int64_t left = std::max<std::int64_t>(0, attack - dead_x);
-    const std::int64_t ps = siege_permille_of(left, garrison);
+    std::int64_t ps = siege_permille_of(left, garrison);
+    if (gate > 0) {  // P6-02 9.7: the garrison of a hold whose gates were forced
+        const std::int64_t g_g = floor_div(checked_mul(garrison, checked_add(1000, gate)), 1000);
+        ps = gate_floored(siege_permille_of(left, g_g), ps, gate);
+    }
     const std::int64_t w = wars_[i].declared;
     bool fell = chance_pm(ctx.draw(keys_[SIEGE], word(w), word(t), 0), ps);
     std::optional<Flight> flight;
@@ -406,7 +472,7 @@ void ConflictSubsystem::siege(StepContext& ctx, std::size_t i, std::int64_t x, s
     if (fell && flight) {
         flee(ctx, i, x, y, t, ev, *flight);
     } else if (fell) {
-        fall(ctx, i, x, y, t, ev);
+        fall(ctx, i, x, y, t, ev, gate);
     }
 }
 
@@ -583,7 +649,7 @@ void ConflictSubsystem::flee(StepContext& ctx, std::size_t i, std::int64_t x, st
 // --- Falls (7.5) and conquest (7.6) -----------------------------------------------------------------
 
 void ConflictSubsystem::fall(StepContext& ctx, std::size_t i, std::int64_t x, std::int64_t y, std::int64_t t,
-                             std::int64_t siege_event) {
+                             std::int64_t siege_event, std::int64_t gate) {
     State& state = ctx.state();
     if (!standing(state.settlement(t)) || state.settlement(t).owner_civ == 0) {
         fail("history: conflict: ruin of settlement " + int_text(t) + ", which is not standing");
@@ -618,7 +684,10 @@ void ConflictSubsystem::fall(StepContext& ctx, std::size_t i, std::int64_t x, st
             sack_sum = checked_add(sack_sum, artifacts_->corrupt_ruler_sack_permille());
         }
     }
-    const std::int64_t sack_pm = std::min<std::int64_t>(1000, sack_sum);
+    std::int64_t sack_pm = std::min<std::int64_t>(1000, sack_sum);
+    if (gate > 0) {  // P6-02 9.7: the sack of a hold whose gates were forced
+        sack_pm = gate_floored(floor_div(checked_mul(sack_pm, 1000), checked_add(1000, gate)), sack_pm, gate);
+    }
     const bool sack = chance_pm(ctx.draw(keys_[SACK], word(w), word(t), 0), sack_pm);
     std::int64_t ev = 0;
     if (sack) {

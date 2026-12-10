@@ -118,7 +118,7 @@ void read_regions(HistoryTables& t, const Rows& rows) {
     static constexpr std::size_t TEXT[] = {1};
     for (const Row& r : rows) {
         check_shape(db::REGION_TABLE, r, 28, TEXT);
-        t.regions.push_back(RegionInfo{i64(r, 0), r[1].bytes, i64(r, 2), i64(r, 10), i64(r, 11), i64(r, 15)});
+        t.regions.push_back(RegionInfo{i64(r, 0), r[1].bytes, i64(r, 2), i64(r, 10), i64(r, 11), i64(r, 15), i64(r, 9)});
     }
 }
 
@@ -243,8 +243,10 @@ void read_history_rows(HistoryTables& t, const inspect::HistoryTables& h) {
 class Checks {
 public:
     Checks(const HistoryTables& t, const inspect::HistoryTables& h, const Rows& cultures, std::int64_t map_size,
-           std::vector<db::RegionBorderRow> borders)
-        : t_(t), h_(h), cultures_(cultures), e_(t.end_year), map_size_(map_size), borders_(std::move(borders)) {}
+           std::vector<db::RegionBorderRow> borders, std::vector<db::RegionRow> region_rows = {},
+           std::vector<db::PassRow> passes = {})
+        : t_(t), h_(h), cultures_(cultures), e_(t.end_year), map_size_(map_size), borders_(std::move(borders)),
+          region_rows_(std::move(region_rows)), passes_(std::move(passes)) {}
 
     void run(const Rows& event_rows) const {
         regions();
@@ -800,6 +802,25 @@ private:
         if (std::optional<std::string> why = order_tables_problem(ot)) {
             throw Corrupt{*why};
         }
+        // P6-02 13.2 (schema 21), after the order checks.
+        RoadTables rt;
+        rt.events = events;
+        rt.participants = participants;
+        rt.values = values;
+        rt.causes = causes;
+        rt.relations = t_.relations;
+        rt.sites = t_.sites;
+        rt.settlements = t_.settlements;
+        rt.census = t_.census;
+        rt.civilizations = t_.civilizations;
+        rt.regions = region_rows_;
+        rt.borders = borders_;
+        rt.passes = passes_;
+        rt.end_year = e_;
+        rt.catalogue = &cat;
+        if (std::optional<std::string> why = road_tables_problem(rt)) {
+            throw Corrupt{*why};
+        }
     }
 
     void gods_and_races() const {
@@ -821,6 +842,8 @@ private:
     std::int64_t e_;
     std::int64_t map_size_;
     std::vector<db::RegionBorderRow> borders_;  // FA-04a 11 O14
+    std::vector<db::RegionRow> region_rows_;    // P6-02 13.2
+    std::vector<db::PassRow> passes_;           // P6-02 13.2
 };
 
 std::int64_t meta_integer(const db::WorldReader& world, std::string_view key) {
@@ -934,7 +957,16 @@ HistoryTables read_and_check(const db::WorldReader& world) {
     if (!borders.ok()) {
         throw borders.error();
     }
-    Checks(t, h, cultures, meta_integer(world, db::META_PARAM_MAP_SIZE), std::move(borders.value()))
+    db::Result<std::vector<db::RegionRow>> region_rows = db::read_region_rows(world);  // P6-02 13.2
+    if (!region_rows.ok()) {
+        throw region_rows.error();
+    }
+    std::vector<db::PassRow> passes;
+    if (std::optional<std::string> why = read_road_pass_rows(world, passes)) {
+        throw Corrupt{*why};
+    }
+    Checks(t, h, cultures, meta_integer(world, db::META_PARAM_MAP_SIZE), std::move(borders.value()),
+           std::move(region_rows.value()), std::move(passes))
         .run(h.rows[4]);
     return t;
 }

@@ -31,6 +31,7 @@
 namespace worldgen::history {
 
 class DivineView;  // P5-08 7.1 (pantheon.hpp)
+class RoadsView;   // P6-02 3.3 (roads.hpp)
 
 // --- Tuning (12.1) -------------------------------------------------------------------
 
@@ -237,6 +238,17 @@ public:
     // Breadth-first hop distances from `from` over open borders, index
     // region id - 1, -1 when unreachable.
     [[nodiscard]] const std::vector<std::int64_t>& hops(std::int64_t from) const;
+    // P6-02 3.3, 5.2: swaps the open graph (index region id - 1, each list
+    // ascending by region), clears the hops cache and increments
+    // graph_version(). The base graph (2) is the open graph built at load;
+    // replace_graph never changes it.
+    void replace_graph(std::vector<std::vector<PeoplesNeighbour>> graph);
+    [[nodiscard]] std::int64_t graph_version() const noexcept { return graph_version_; }
+    [[nodiscard]] const std::vector<std::vector<PeoplesNeighbour>>& base_graph() const noexcept { return base_; }
+    [[nodiscard]] const std::vector<std::vector<PeoplesNeighbour>>& open_graph() const noexcept { return neighbours_; }
+    // P6-02 7.1: the region and water layers (index y N + x).
+    [[nodiscard]] std::span<const std::uint16_t> region_layer() const noexcept { return region_layer_; }
+    [[nodiscard]] std::span<const std::uint8_t> water_layer() const noexcept { return water_; }
     [[nodiscard]] std::int64_t map_size() const noexcept { return n_; }
     [[nodiscard]] bool is_mouth(std::int64_t x, std::int64_t y) const;
     [[nodiscard]] bool near_mouth(std::int64_t x, std::int64_t y) const;
@@ -270,6 +282,8 @@ private:
     std::vector<std::int64_t> capacity_;
     std::vector<std::int64_t> biome_term_;           // B (4.2), same index
     std::vector<std::vector<PeoplesNeighbour>> neighbours_;
+    std::vector<std::vector<PeoplesNeighbour>> base_;  // P6-02 2: the open graph at load
+    std::int64_t graph_version_ = 0;                   // P6-02 3.3
     // One row per region, each empty until computed. The outer vector is
     // sized once, at construction, and never resized, so a reference
     // returned by hops() stays valid for the life of the geography (which
@@ -374,6 +388,11 @@ public:
     void set_figures(const FigureView* figures) noexcept { figures_ = figures; }
     // P5-08 7.1: the gods' effects, set once by the stage (nullptr: neutral).
     void set_divine(const DivineView* divine) noexcept { divine_ = divine; }
+    // P6-02 3.3: the roads' enrichment and promotion causes (set once by
+    // the stage; nullptr: none, as at 0.43.0).
+    void set_roads(const RoadsView* roads) noexcept { roads_ = roads; }
+    // P6-02 3.3: PeoplesGeo::replace_graph on the geography.
+    void replace_graph(std::vector<std::vector<PeoplesNeighbour>> graph);
     [[nodiscard]] PeopleLedger* ledger() const noexcept { return ledger_; }
     // P5-03 9.4: 8.5's abandonment of a standing settlement with `cause` as
     // the blow (items 1 to 6, the decline start added when declining).
@@ -536,6 +555,7 @@ private:
     const WildView* wild_ = nullptr;        // P5-02 7.1
     const FigureView* figures_ = nullptr;  // P5-06 7.1
     const DivineView* divine_ = nullptr;   // P5-08 7.1
+    const RoadsView* roads_ = nullptr;     // P6-02 3.3
     std::int64_t step_year_ = 0;           // P5-08 7.1: Y of the current step
     PeopleLedger* ledger_ = nullptr;        // P5-03 6.4.1
     std::int64_t intensity_ = 1000;

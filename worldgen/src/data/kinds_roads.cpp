@@ -1,0 +1,120 @@
+// The data of P6-02 (spec docs/specs/p6-02-roads-passes-sea.md 10.3):
+// definition history.roads with the checks roads_dispositions, roads_forms,
+// roads_costs and roads_rich.
+
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+#include "data/text.hpp"
+#include "worldgen/data/content.hpp"
+#include "worldgen/data/schema.hpp"
+
+namespace worldgen::data {
+
+namespace {
+
+using detail::int_text;
+
+// The number of times `slot` occurs in `text`.
+std::size_t count_of(std::string_view text, std::string_view slot) noexcept {
+    std::size_t n = 0;
+    for (std::size_t at = text.find(slot); at != std::string_view::npos; at = text.find(slot, at + slot.size())) {
+        ++n;
+    }
+    return n;
+}
+
+}  // namespace
+
+Schema history_roads_schema() {
+    // 10.3, in the table's order.
+    const auto i = [](std::string_view name, std::int64_t min, std::int64_t max) {
+        return Field::required(std::string(name), Type::integer(min, max));
+    };
+    std::vector<Field> fields{
+        i("enabled", 0, 1),
+        i("road_cost", 1, 10),
+        i("bridge_build", 1, 100),
+        i("pass_build", 1, 100),
+        i("cut_build", 1, 100),
+        i("cut_max_height", 0, 1000000),
+        i("cuts_max", 0, 15),
+        i("road_max_borders", 1, 15),
+        i("road_max_cost", 1, 1000),
+        i("road_min_disposition", -2000, 2000),
+        i("road_full_disposition", -2000, 2000),
+        i("road_after_war_years", 0, 100000),
+        i("trade_road_permille", 0, 1000),
+        i("opening_permille", 0, 1000),
+        i("realm_road_permille", 0, 1000),
+        i("pass_road_permille", 0, 1000),
+        i("realm_road_hops", 1, 16),
+        i("realm_roads_max", 0, 16),
+        i("roads_max", 0, 16),
+        i("idle_years", 1, 100000),
+        i("road_memory", 0, 1000),
+        i("rich_permille", 0, 1000),
+        i("rich_max_permille", 0, 1000),
+        i("coast_min_cells", 1, 100000000),
+        i("sail_cells", 1, 4096),
+        i("sea_cost", 1, 100),
+        i("harbour_permille", 0, 1000),
+        i("harbour_alone_permille", 0, 10000),
+        i("harbour_trade_permille", 0, 10000),
+        i("harbour_kind_min", 1, 5),
+        i("harbours_max", 0, 8),
+        i("voyages_first", 0, 8),
+        i("voyage_permille", 0, 1000),
+        i("landing_defense", 0, 10000),
+        i("gate_floor_permille", 0, 500),
+        Field::required("harbour_forms", Type::array(Type::string(64), 1, 4)),
+    };
+    std::vector<Check> checks{
+        Check{"roads_dispositions",
+              [](const Record& r) -> std::optional<std::string> {
+                  const std::int64_t a = r.get_int("road_min_disposition");
+                  const std::int64_t b = r.get_int("road_full_disposition");
+                  if (a < b) {
+                      return std::nullopt;
+                  }
+                  return "road_min_disposition " + int_text(a) + " is not below road_full_disposition " + int_text(b);
+              }},
+        Check{"roads_forms",
+              [](const Record& r) -> std::optional<std::string> {
+                  const std::vector<Value>& forms = r.get_array("harbour_forms");
+                  for (std::size_t k = 0; k < forms.size(); ++k) {
+                      const std::string& f = forms[k].as_string();
+                      if (count_of(f, "{settlement}") != 1) {
+                          return "harbour_forms[" + int_text(static_cast<std::int64_t>(k)) + "] '" + f +
+                                 "' must contain {settlement} once";
+                      }
+                  }
+                  return std::nullopt;
+              }},
+        Check{"roads_costs",
+              [](const Record& r) -> std::optional<std::string> {
+                  const std::int64_t a = r.get_int("pass_build");
+                  const std::int64_t b = r.get_int("road_max_cost");
+                  if (a <= b) {
+                      return std::nullopt;
+                  }
+                  return "pass_build " + int_text(a) + " is above road_max_cost " + int_text(b);
+              }},
+        Check{"roads_rich",
+              [](const Record& r) -> std::optional<std::string> {
+                  const std::int64_t a = r.get_int("rich_permille");
+                  const std::int64_t b = r.get_int("rich_max_permille");
+                  if (a <= b) {
+                      return std::nullopt;
+                  }
+                  return "rich_permille " + int_text(a) + " is above rich_max_permille " + int_text(b);
+              }},
+    };
+    return Schema(std::move(fields), std::move(checks));
+}
+
+}  // namespace worldgen::data

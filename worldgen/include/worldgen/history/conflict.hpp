@@ -144,6 +144,9 @@ struct ConflictRace {
     // r17 22.2 (P3-01 r13 3.6): the years a fled refuge of the race stays
     // hidden and its civilization lies low.
     std::int64_t hidden_years = 300;
+    // P6-02 10.2, 9.7: gate_defense_permille (absent 0), the defence of a
+    // people whose homes are in the ground against a host over a built way.
+    std::int64_t gate_defense = 0;
 };
 
 // One entry of front(x, y) (5.1): the region R of y's presence, the cost of
@@ -222,6 +225,9 @@ struct DefenceTerms {
     // biome term B(R, r_y); adds home_defense x max(0, B) div 1000.
     std::int64_t home_defense = 0;
     std::int64_t biome_term = 0;
+    // P6-02 9.4: the step into R is a sea route or a lane; adds landing_defense.
+    bool landing = false;
+    std::int64_t landing_defense = 0;
 };
 [[nodiscard]] std::int64_t defence_of(const ConflictTuning& t, const DefenceTerms& terms);
 // The win chance p of 7.3 item 3.
@@ -264,6 +270,8 @@ struct EndDecision {
 
 // P5-03 7.1: what conflict reads of the peoples' dispositions
 // (RelationsSubsystem). D(a, b) is symmetric, D(a, a) the camp value.
+class RoadsView;  // P6-02 3.3 (roads.hpp)
+
 class DispositionView {
 public:
     virtual ~DispositionView() = default;
@@ -495,6 +503,12 @@ public:
     // and the record of each order's part in a battle (1.6; callers copy
     // before a loop).
     void set_orders(const OrderBattleView* view) noexcept { orders_ = view; }
+    // P6-02 3.3, 9.4, 9.7: the roads' edges, landing defence and gate floor
+    // (nullptr: none, as at 0.43.0).
+    void set_roads(const RoadsView* view) noexcept { roads_ = view; }
+    // P6-02 3.1 (reading I-12): the roads run before conflict and read its
+    // state only once conflict has prepared (after its first step).
+    [[nodiscard]] bool prepared() const noexcept { return prepared_; }
     [[nodiscard]] const std::vector<OrderPart>& order_parts() const noexcept { return order_parts_; }
 
     // FA-01 2.3: vassalage's view and terms (set once by the stage; nullptr:
@@ -739,10 +753,17 @@ private:
     // War (conflict_war.cpp; 7.3 to 7.7).
     enum class Fought : std::uint8_t { no_front, no_battle, battle, ended };
     Fought battle(StepContext& context, std::size_t war);
+    // P6-02 9.7: `gate` is G(r_y) after a gate battle won by x, else 0.
     void siege(StepContext& context, std::size_t war, std::int64_t x, std::int64_t y, std::int64_t region,
-               std::int64_t attack, std::int64_t dead_x, std::int64_t battle_event);
+               std::int64_t attack, std::int64_t dead_x, std::int64_t battle_event, std::int64_t gate = 0);
     void fall(StepContext& context, std::size_t war, std::int64_t x, std::int64_t y, std::int64_t settlement,
-              std::int64_t siege_event);
+              std::int64_t siege_event, std::int64_t gate = 0);
+    // P6-02 9.7: the final step of entry e is a built way (condition 2), and
+    // the region lies outside x's reach in the base graph (condition 3).
+    [[nodiscard]] bool over_built_way(const StepContext& context, std::int64_t x, std::int64_t y,
+                                      const FrontEntry& e) const;
+    // P6-02 9.7: max(p_g, min(p_0, gate_floor)), p_0 when g is 0.
+    [[nodiscard]] std::int64_t gate_floored(std::int64_t p_gate, std::int64_t p_plain, std::int64_t g) const;
     void flee(StepContext& context, std::size_t war, std::int64_t x, std::int64_t y, std::int64_t settlement,
               std::int64_t siege_event, const Flight& plan);
     // `move_region` false: r17 22.5 item 3's foothold cession (the winner
@@ -786,6 +807,8 @@ private:
     std::int64_t intensity_ = 1000;
     std::vector<ConflictRace> races_;          // race row order (ascending id)
     ConflictGraph graph_;                      // open borders, index region - 1
+    ConflictGraph base_graph_;                 // P6-02 2: the base graph (9.7's condition 3)
+    std::int64_t graph_version_ = 0;           // P6-02 3.3: PeoplesGeo::graph_version of graph_
     std::map<Pair, std::size_t> border_;       // (min, max) region pair -> index of its first border row
     std::vector<std::int64_t> cover_biomes_;   // biome ids of temperate_forest, wet_woodland, fen, marsh
     std::int64_t non_islet_ = 0;
@@ -821,6 +844,7 @@ private:
     const ArtifactView* artifacts_ = nullptr;        // P5-11 7.2
     std::set<std::int64_t> arms_cited_;              // P5-04a 9.2: arms_sold events cited by a battle
     const VassalView* vassals_ = nullptr;            // FA-01 2.3
+    const RoadsView* roads_ = nullptr;               // P6-02 3.3
     VassalTerms* terms_ = nullptr;                   // FA-01 2.3
     const OrderBattleView* orders_ = nullptr;        // FA-04a 1.8
     std::vector<OrderPart> order_parts_;             // FA-04a 1.6, in battle order

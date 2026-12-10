@@ -9,6 +9,7 @@
 // only; every draw is keyed by ids and the year.
 
 #include "worldgen/history/conflict.hpp"
+#include "worldgen/history/roads.hpp"
 #include "worldgen/history/pantheon.hpp"
 #include "worldgen/history/artifacts.hpp"
 
@@ -514,6 +515,9 @@ std::int64_t defence_of(const ConflictTuning& t, const DefenceTerms& d) {
     if (d.fort) {
         def = checked_add(def, t.fort_defense);
     }
+    if (d.landing) {  // P6-02 9.4
+        def = checked_add(def, d.landing_defense);
+    }
     // r9 20.7 item 2: home defence.
     def = checked_add(def, floor_div(checked_mul(d.home_defense, std::max<std::int64_t>(0, d.biome_term)), 1000));
     return def;
@@ -649,6 +653,9 @@ void ConflictSubsystem::prepare(const StepContext& ctx) {
                                       d->record.get_int("conceal_min"), d->record.get_int("home_defense_permille"),
                                       d->record.get_int("odds_min_permille"), d->record.get_int("awakening_quarrel"),
                                       d->record.get_int("hidden_years")});
+        // P6-02 10.2: absent counts 0.
+        const data::Value* gate = d->record.find("gate_defense_permille");
+        races_.back().gate_defense = gate != nullptr ? gate->as_int() : 0;
     }
     const PeoplesGeo& g = peoples_.geo();
     const std::int64_t nr = g.region_count();
@@ -658,6 +665,8 @@ void ConflictSubsystem::prepare(const StepContext& ctx) {
         graph_[static_cast<std::size_t>(r - 1)].assign(nb.begin(), nb.end());
         non_islet_ += g.region(r).islet ? 0 : 1;
     }
+    graph_version_ = g.graph_version();  // P6-02 3.3
+    base_graph_ = g.base_graph();
     for (std::size_t i = 0; i < in.region_borders.size(); ++i) {
         const db::RegionBorderRow& b = in.region_borders[i];
         (void)border_.try_emplace(ordered(b.a, b.b), i);
@@ -1148,7 +1157,17 @@ std::pair<std::int64_t, std::int64_t> ConflictSubsystem::defence_at(const StepCo
     DefenceTerms terms;
     terms.cover = cover_of(peoples_.geo().region(region), cover_biomes_);
     std::int64_t pass_id = 0;
-    if (e.from != region) {
+    // P6-02 9.4: the open-graph edge of the step; a sea route or a lane is a landing (the border row is not read),
+    // a road link reads no border row (I-6); a border (with or without a work) reads it as at 0.43.0.
+    RoadsView::Edge way{};
+    if (roads_ != nullptr && e.from != region) {
+        way = roads_->edge(e.from, region);
+    }
+    if (way.kind == 2 || way.kind == 3) {
+        terms.landing = true;
+        terms.landing_defense = roads_->landing_defense();
+    }
+    if (e.from != region && way.kind == 0) {
         const auto it = border_.find(ordered(e.from, region));
         if (it != border_.end()) {
             const db::RegionBorderRow& b = ctx.inputs().region_borders[it->second];
@@ -1287,6 +1306,12 @@ std::vector<FrontEntry> ConflictSubsystem::live_front(const StepContext& ctx, st
 
 void ConflictSubsystem::run(StepContext& ctx) {
     prepare(ctx);
+    // P6-02 3.3: recopy the open graph when the roads changed it.
+    if (const PeoplesGeo& g = peoples_.geo(); g.graph_version() != graph_version_) {
+        const std::vector<std::vector<PeoplesNeighbour>>& open = g.open_graph();
+        graph_.assign(open.begin(), open.end());
+        graph_version_ = g.graph_version();
+    }
     switch (ctx.step()) {
         case Step::t2:
             housekeeping(ctx);

@@ -539,6 +539,31 @@ struct OrderTables {
 };
 [[nodiscard]] std::optional<std::string> order_tables_problem(const OrderTables& t);
 
+// P6-02 13.2 (schema 21): the reader checks R1 to R13 of the roads, one
+// function for both history readers, called after order_tables_problem, so
+// both give the same first error.
+struct RoadTables {
+    std::span<const db::EventRow> events;
+    std::span<const db::EventParticipantRow> participants;
+    std::span<const db::EventValueRow> values;
+    std::span<const db::EventCauseRow> causes;
+    std::span<const db::RelationRow> relations;
+    std::span<const db::SiteRow> sites;
+    std::span<const db::SettlementRow> settlements;
+    std::span<const db::SettlementCensusRow> census;
+    std::span<const db::CivilizationRow> civilizations;
+    std::span<const db::RegionRow> regions;        // table region, id order (landmass)
+    std::span<const db::RegionBorderRow> borders;  // table region_border, (a, b) order
+    std::span<const db::PassRow> passes;           // table pass, id order (capped)
+    std::int64_t end_year = 0;
+    const EventCatalogue* catalogue = nullptr;
+};
+[[nodiscard]] std::optional<std::string> road_tables_problem(const RoadTables& t);
+// The rows of table `pass` (P1-01 9.1) for the checks above; an error text
+// when a row is malformed.
+[[nodiscard]] std::optional<std::string> read_road_pass_rows(const db::WorldReader& world,
+                                                             std::vector<db::PassRow>& out);
+
 // FA-03a 1.1 (generator 0.38.0): the kinds of the eight occasion classes,
 // with the roles (one or two) that must name the founding realm; role_b
 // empty when one. In class order, then kind id.

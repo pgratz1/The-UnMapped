@@ -88,6 +88,8 @@ struct RelationsStats {
     std::int64_t expulsions = 0;
 };
 
+class RoadsView;  // P6-02 3.3 (roads.hpp)
+
 class RelationsSubsystem final : public Subsystem, public PeopleLedger, public DispositionView {
 public:
     // The shipped configuration: the tuning and race stances of `content`.
@@ -105,6 +107,9 @@ public:
 
     [[nodiscard]] std::span<const Step> steps() const override;
     void run(StepContext& context) override;
+    // P6-02 9.5: the roads' voyage causes of meetings across water (set once
+    // by the stage; nullptr: none, as at 0.43.0).
+    void set_roads(const RoadsView* roads) noexcept { roads_ = roads; }
 
     // 6.4.1 (PeopleLedger): record only.
     void moved(const State& state, std::int64_t from, std::int64_t to, std::int64_t people,
@@ -262,6 +267,7 @@ private:
 
     PeoplesSubsystem& peoples_;
     const ConflictSubsystem& conflict_;
+    const RoadsView* roads_ = nullptr;  // P6-02 9.5
     RelationsTuning tuning_;
     bool prepared_ = false;
     bool finished_ = false;
