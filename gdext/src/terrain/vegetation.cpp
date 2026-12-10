@@ -420,7 +420,8 @@ FarTier place_far_tier(const VegetationInputs& in, std::uint64_t budget) {
             far.push_back({c.instance, c.thin, c.kind});
         }
         if (c.kind <= 1 && c.instance.alpine > 0) {
-            tier.litter_trees.push_back({c.instance.x, c.instance.z, LIT_RADIUS_M * static_cast<float>(c.instance.scale_pm) / 1000.0f});
+            tier.litter_trees.push_back(
+                {c.instance.x, c.instance.z, LIT_RADIUS_M * static_cast<float>(c.instance.scale_pm) / 1000.0f, static_cast<std::uint8_t>(c.kind)});
         }
     });
     tier.placement.candidates = all;

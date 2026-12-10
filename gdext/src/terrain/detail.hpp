@@ -324,21 +324,27 @@ struct DetailBuffers {
 // drawn field with its R tiles and relief.
 [[nodiscard]] GroundField build_ground_field(const DetailPlan& plan);
 
-// V3D-13 4.10.3 (r15): leaf litter under groups of mountain trees, written
-// into the fine control and colour (v x v, plan.v) once the trees are
-// placed: litter_pm from the trees' sums (litter_sums), plan.alpine's gate,
-// the drawn heights' slope and hollow at the vertex, inserted by
-// insert_soil; where it is drawn over a coarse cell whose base is not
-// forest floor the colour is scaled by ALP_SOIL_RGB_PM x its share.
-// Nothing without plan.alpine.
+// V3D-13 4.10.6 (r17; r15's litter of 4.10.3 folded in): the floor of the
+// mountain stands, written into the fine control and colour (v x v,
+// plan.v) once the trees are placed: the wide and near sums (litter_sums
+// with FLOOR_RADIUS_M and LIT_RADIUS_M), floor_cover_pm with plan.alpine's
+// gate and the drawn heights' slope and hollow at the vertex, the kind from
+// floor_richness and floor_mix, inserted by insert_floor; the colour is
+// scaled by floor_colour_scale(after) / floor_colour_scale(before), own
+// base the nearest coarse corner's. Nothing without plan.alpine.
 struct LitterStats {
     std::uint64_t trees = 0;
-    std::uint64_t vertices = 0;       // vertices with any litter drawn
-    std::uint64_t mountain = 0;       // vertices with a mountain gate
-    std::uint64_t full = 0;           // vertices with litter at least 500
-    int densest_x = -1;               // the vertex of the largest sum on a mountain (diagnosis)
+    std::uint64_t vertices = 0;       // vertices with any floor drawn
+    std::uint64_t mountain = 0;       // vertices with a mountain gate within a tree's wide reach
+    std::uint64_t full = 0;           // vertices with cover at least 500
+    std::array<std::uint64_t, 4> kinds{};  // of those, by floor_kind: thin moss, mossy gravel, moss and litter, litter
+    std::uint64_t leaves = 0;         // of kinds 2 and 3, litter of leaves (the rest needles)
+    int densest_x = -1;               // the vertex of the largest near sum with cover at least 500 and m at least 500 (diagnosis)
     int densest_y = -1;
     std::int32_t densest_sum = 0;
+    int highest_x = -1;               // the highest vertex (t at most ALP_SPARSE_T, m at least 500) between trees (S 0) with cover at least 900
+    int highest_y = -1;
+    std::int32_t highest_t = -1;
 };
 LitterStats apply_mountain_litter(const DetailPlan& plan, std::span<const LitterTree> trees, std::span<const float> heights,
                                   std::span<std::uint32_t> control, std::span<std::uint8_t> colour);

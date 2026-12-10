@@ -913,7 +913,18 @@ LitterStats apply_mountain_litter(const DetailPlan& p, std::span<const LitterTre
     }
     st.trees = trees.size();
     const float half = 8.0f * static_cast<float>(p.n);
+    // r17: the near sum S of every tree and of the broadleaves, and the wide sum W.
     const std::vector<std::uint16_t> sums = litter_sums(v, p.s, half, trees);
+    std::vector<LitterTree> wide(trees.begin(), trees.end());
+    std::vector<LitterTree> broad;
+    for (LitterTree& t : wide) {
+        if (t.kind == 0) {
+            broad.push_back(t);
+        }
+        t.r *= FLOOR_RADIUS_M / LIT_RADIUS_M;
+    }
+    const std::vector<std::uint16_t> wsums = litter_sums(v, p.s, half, wide);
+    const std::vector<std::uint16_t> bsums = litter_sums(v, p.s, half, broad);
     const int reach = std::max(1, static_cast<int>(std::lround(LIT_HOLLOW_M / static_cast<float>(p.s))));
     const float inv2s = 1000.0f / (2.0f * static_cast<float>(p.s));
     auto h = [&](int x, int y) { return heights[at(v, std::clamp(x, 0, v - 1), std::clamp(y, 0, v - 1))]; };
@@ -922,7 +933,7 @@ LitterStats apply_mountain_litter(const DetailPlan& p, std::span<const LitterTre
             const std::size_t k = at(v, x, y);
             const std::int64_t xm = static_cast<std::int64_t>(x) * p.s;
             const std::int64_t zm = static_cast<std::int64_t>(y) * p.s;
-            if (sums[k] == 0) {
+            if (wsums[k] == 0) {
                 continue;
             }
             const AlpineAt a = alpine_at(*p.alpine, xm, zm);
@@ -930,41 +941,55 @@ LitterStats apply_mountain_litter(const DetailPlan& p, std::span<const LitterTre
                 continue;
             }
             ++st.mountain;
-            if (sums[k] > st.densest_sum) {
-                st.densest_sum = sums[k];
-                st.densest_x = x;
-                st.densest_y = y;
-            }
             const float hc = h(x, y);
             const float gx = (h(x + 1, y) - h(x - 1, y)) * inv2s;
             const float gz = (h(x, y + 1) - h(x, y - 1)) * inv2s;
             const auto slope = static_cast<std::int32_t>(std::min(100000.0f, std::sqrt(gx * gx + gz * gz)));
             const float mean = (h(x - reach, y) + h(x + reach, y) + h(x, y - reach) + h(x, y + reach)) / 4.0f;
             const auto hollow = static_cast<std::int32_t>(std::clamp((mean - hc) * 1000.0f, -100000.0f, 100000.0f));
-            const std::int32_t l = litter_pm(sums[k], p.seed, xm, zm, a.m, slope, hollow);
-            if (l <= 0) {
+            const std::int32_t cover = floor_cover_pm(wsums[k], p.seed, xm, zm, a.m, slope, hollow);
+            if (cover <= 0) {
                 continue;
             }
+            const std::int32_t rich = floor_richness(sums[k], cover, p.seed, xm, zm);
+            const std::int32_t leaf = sums[k] > 0 ? static_cast<std::int32_t>(std::int64_t{bsums[k]} * 1000 / sums[k]) : 0;
+            const FloorMix mix = floor_mix(rich, leaf, p.seed, xm, zm);
             const std::uint32_t before = control[k];
-            const std::uint32_t after = insert_soil(before, l);
+            const std::uint32_t after = insert_floor(before, cover, mix);
             if (after == before) {
                 continue;
             }
             control[k] = after;
             ++st.vertices;
-            st.full += l >= 500 ? 1u : 0u;
+            if (cover >= 500) {
+                ++st.full;
+                const int kind = floor_kind(mix);
+                ++st.kinds[static_cast<std::size_t>(kind)];
+                st.leaves += kind >= 2 && mix.b == FLOOR_LEAF_ID ? 1u : 0u;
+                if (a.m >= 500 && sums[k] > st.densest_sum) {
+                    st.densest_sum = sums[k];
+                    st.densest_x = x;
+                    st.densest_y = y;
+                }
+                if (a.m >= 500 && sums[k] == 0 && cover >= 900 && a.t <= ALP_SPARSE_T && a.t > st.highest_t) {
+                    st.highest_t = a.t;
+                    st.highest_x = x;
+                    st.highest_y = y;
+                }
+            }
             if (colour.size() == 4 * total) {
-                // The forest floor's colour where it is drawn over a coarse cell that is not forest.
+                // r17: the drawn pair's colour scale (floor_colour_scale), the old one divided out.
                 const Corners c = warped_corners(p, x, y);
                 std::size_t nearest = 0;
                 for (std::size_t q = 1; q < 4; ++q) {
                     nearest = c.w[q] > c.w[nearest] ? q : nearest;
                 }
-                const std::int64_t share = control_soil_share(after) - control_soil_share(before);
-                if (share > 0 && ((p.control[c.k[nearest]] >> 27) & 0x1Fu) != ALP_SOIL_ID) {
-                    for (std::size_t ch = 0; ch < 3; ++ch) {
-                        colour[4 * k + ch] = kind_dim_byte(colour[4 * k + ch], 1000 - share * (1000 - ALP_SOIL_RGB_PM[ch]) / 255);
-                    }
+                const std::uint32_t own = (p.control[c.k[nearest]] >> 27) & 0x1Fu;
+                for (std::size_t ch = 0; ch < 3; ++ch) {
+                    const std::int64_t old_scale = std::max<std::int64_t>(1, floor_colour_scale(before, ch, own));
+                    const std::int64_t new_scale = floor_colour_scale(after, ch, own);
+                    const std::int64_t byte = (std::int64_t{colour[4 * k + ch]} * new_scale + old_scale / 2) / old_scale;
+                    colour[4 * k + ch] = static_cast<std::uint8_t>(std::clamp<std::int64_t>(byte, 0, 255));
                 }
             }
         }

@@ -568,6 +568,8 @@ public:
     [[nodiscard]] godot::Ref<godot::Image> height_image() const { return height_image_; }
     [[nodiscard]] godot::Ref<godot::Image> control_image() const { return control_image_; }
     [[nodiscard]] godot::Ref<godot::Image> colour_image() const { return colour_image_; }
+    // V3D-13 4.10.6: the mountain trees the floor was drawn from (the terrain check redraws it, T142).
+    [[nodiscard]] const std::vector<terrain::LitterTree>& litter_trees() const { return litter_trees_; }
     // V3D-09: the colour map Terrain3D imported (with corruption, else colour_image).
     [[nodiscard]] godot::Ref<godot::Image> imported_colour_image() const { return colour_corrupted_.is_valid() ? colour_corrupted_ : colour_image_; }
     // The Terrain3D node, or null.
@@ -997,6 +999,7 @@ private:
     godot::PackedByteArray veg_control_;  // the fine control the placement reads (shared with control_image_)
     std::string alpine_status_;
     void mountain_litter(std::span<const terrain::LitterTree> trees);  // V3D-13 4.10.3 r15
+    std::vector<terrain::LitterTree> litter_trees_;
     std::string rock_shading_status_ = "rock shading: off";
     std::array<std::uint64_t, terrain::GROUND_KIND_COUNT> kind_counts_{};
     void install_rock_shader();

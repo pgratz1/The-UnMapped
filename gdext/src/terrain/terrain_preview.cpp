@@ -3277,6 +3277,7 @@ void TerrainPreview::mountain_litter(std::span<const terrain::LitterTree> trees)
     if (!alpine_.on() || scene_.plan == nullptr || scene_.detail_spacing == 0 || !control_image_.is_valid() || !colour_image_.is_valid()) {
         return;
     }
+    litter_trees_.assign(trees.begin(), trees.end());
     const std::uint64_t t0 = now_usec();
     const int v = scene_.field.layout.n;
     const std::size_t total = static_cast<std::size_t>(v) * static_cast<std::size_t>(v);
@@ -3291,13 +3292,16 @@ void TerrainPreview::mountain_litter(std::span<const terrain::LitterTree> trees)
         std::span<std::uint8_t>(colour.ptrw(), total * 4u));
     control_image_ = godot::Image::create_from_data(v, v, false, godot::Image::FORMAT_RF, control);
     colour_image_ = godot::Image::create_from_data(v, v, false, godot::Image::FORMAT_RGBA8, colour);
-    char b[260];
+    char b[420];
     const int s = scene_.detail_spacing;
-    std::snprintf(b, sizeof b, "mountain litter: %llu trees, %llu of %llu vertices near them (%llu at least half), densest at cell %.1f %.1f, %.0f ms",
+    std::snprintf(b, sizeof b, "mountain litter: %llu trees, %llu of %llu vertices near them (%llu at least half: thin moss %llu, mossy gravel %llu, moss and litter %llu, litter %llu, of litter leaves %llu), densest at cell %.1f %.1f, highest stand at cell %.1f %.1f, %.0f ms",
                   static_cast<unsigned long long>(st.trees), static_cast<unsigned long long>(st.vertices),
                   static_cast<unsigned long long>(st.mountain), static_cast<unsigned long long>(st.full),
-                  static_cast<double>(st.densest_x * s) / 16.0, static_cast<double>(st.densest_y * s) / 16.0,
-                  static_cast<double>(now_usec() - t0) / 1000.0);
+                  static_cast<unsigned long long>(st.kinds[0]), static_cast<unsigned long long>(st.kinds[1]),
+                  static_cast<unsigned long long>(st.kinds[2]), static_cast<unsigned long long>(st.kinds[3]),
+                  static_cast<unsigned long long>(st.leaves), static_cast<double>(st.densest_x * s) / 16.0,
+                  static_cast<double>(st.densest_y * s) / 16.0, static_cast<double>(st.highest_x * s) / 16.0,
+                  static_cast<double>(st.highest_y * s) / 16.0, static_cast<double>(now_usec() - t0) / 1000.0);
     godot::UtilityFunctions::print("TerrainPreview: ", b);
 }
 

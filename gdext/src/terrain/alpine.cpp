@@ -8,6 +8,7 @@
 
 #include "terrain/detail.hpp"
 #include "terrain/ground.hpp"
+#include "terrain/rock_relief.hpp"
 
 namespace unmapped::terrain {
 
@@ -356,6 +357,153 @@ std::uint32_t insert_soil(std::uint32_t control, std::int64_t soil) noexcept {
 std::int64_t control_soil_share(std::uint32_t control) noexcept {
     const std::int64_t b8 = (control >> 14) & 0xFFu;
     return ((control >> 27) & 0x1Fu) == ALP_SOIL_ID ? 255 - b8 : ((control >> 22) & 0x1Fu) == ALP_SOIL_ID ? b8 : 0;
+}
+
+std::int32_t floor_cover_pm(std::int32_t wide_sum, std::uint64_t seed, std::int64_t xm, std::int64_t zm, std::int32_t m,
+                            std::int32_t vertex_slope_pm, std::int32_t hollow_mm) noexcept {
+    if (wide_sum <= 0 || m <= 0) {
+        return 0;
+    }
+    const std::int64_t n0 = noise_octave(patch_key(seed, FLOOR_KEY), FLOOR_LAMBDA_M[0], xm, zm);
+    const std::int64_t n1 = noise_octave(patch_key(seed, FLOOR_KEY + 1), FLOOR_LAMBDA_M[1], xm, zm);
+    const std::int64_t w = wide_sum + fdiv(FLOOR_NOISE * fdiv(2 * n0 + n1, 3), 32768);
+    std::int64_t c = ramp(w, FLOOR_W0, FLOOR_W1);
+    c = c * std::min<std::int64_t>(1000, static_cast<std::int64_t>(m) * 1000 / LIT_GATE_M) / 1000;
+    c = c * (1000 - ramp(vertex_slope_pm, FLOOR_FACE_T0, FLOOR_FACE_T1)) / 1000;
+    c = c * (1000 - ramp(hollow_mm, LIT_HOLLOW_MM0, LIT_HOLLOW_MM1)) / 1000;
+    return static_cast<std::int32_t>(c);
+}
+
+std::int32_t floor_richness(std::int32_t near_sum, std::int32_t cover_pm, std::uint64_t seed, std::int64_t xm, std::int64_t zm) noexcept {
+    const std::int64_t n0 = noise_octave(patch_key(seed, RICH_KEY), RICH_LAMBDA_M[0], xm, zm);
+    const std::int64_t n1 = noise_octave(patch_key(seed, RICH_KEY + 1), RICH_LAMBDA_M[1], xm, zm);
+    const std::int64_t edge = RICH_EDGE * (1000 - std::clamp<std::int64_t>(cover_pm, 0, 1000)) / 1000;
+    return static_cast<std::int32_t>(near_sum + fdiv(RICH_NOISE * fdiv(3 * n0 + n1, 4), 32768) - edge);
+}
+
+FloorMix floor_mix(std::int32_t richness, std::int32_t leaf_pm, std::uint64_t seed, std::int64_t xm, std::int64_t zm) noexcept {
+    FloorMix f;
+    if (richness < RICH_THIN1) {
+        f.a = FLOOR_THIN_ID;
+        f.b = FLOOR_MOSS_ID;
+        f.b_pm = static_cast<std::int32_t>(ramp(richness, RICH_THIN0, RICH_THIN1));
+        f.share_pm = THIN_SHARE_PM + (1000 - THIN_SHARE_PM) * f.b_pm / 1000;
+        return f;
+    }
+    if (richness < RICH_MIX0) {
+        return f;
+    }
+    const std::int64_t n = noise_octave(patch_key(seed, LEAF_KEY), LEAF_LAMBDA_M, xm, zm);
+    const bool leaves = leaf_pm + fdiv(LEAF_NOISE * n, 32768) >= 500;
+    f.b = leaves ? FLOOR_LEAF_ID : FLOOR_NEEDLE_ID;
+    f.b_pm = static_cast<std::int32_t>(ramp(richness, RICH_MIX0, RICH_MIX1) * MIX_LITTER_PM / 1000 +
+                                       ramp(richness, RICH_LITTER0, RICH_LITTER1) * (1000 - MIX_LITTER_PM) / 1000);
+    return f;
+}
+
+int floor_kind(const FloorMix& f) noexcept {
+    if (f.a == FLOOR_THIN_ID) {
+        return f.b_pm < 500 ? 0 : 1;
+    }
+    if (f.a == f.b || f.b_pm < 200) {
+        return 1;
+    }
+    return f.b_pm < 800 ? 2 : 3;
+}
+
+std::uint32_t insert_floor(std::uint32_t control, std::int64_t cover, const FloorMix& f) noexcept {
+    const std::uint32_t base = (control >> 27) & 0x1Fu;
+    const std::uint32_t overlay = (control >> 22) & 0x1Fu;
+    const std::int64_t blend = (control >> 14) & 0xFFu;
+    cover = std::clamp<std::int64_t>(cover, 0, 1000) * std::clamp<std::int64_t>(f.share_pm, 0, 1000) / 1000;
+    if (cover == 0 || (overlay == 12 && blend >= 128)) {
+        return control;
+    }
+    // The shares (per mille) by id: at most four ids (base, overlay, a, b).
+    std::array<std::uint32_t, 4> ids{};
+    std::array<std::int64_t, 4> sh{};
+    std::size_t count = 0;
+    auto add = [&](std::uint32_t id, std::int64_t share) {
+        if (share <= 0) {
+            return;
+        }
+        for (std::size_t k = 0; k < count; ++k) {
+            if (ids[k] == id) {
+                sh[k] += share;
+                return;
+            }
+        }
+        ids[count] = id;
+        sh[count] = share;
+        ++count;
+    };
+    const std::int64_t sb = base == overlay ? 1000 : (255 - blend) * 1000 / 255;
+    const std::array<std::uint32_t, 2> own = {base, overlay};
+    const std::array<std::int64_t, 2> own_share = {sb, 1000 - sb};
+    std::int64_t taken = 0;
+    for (std::size_t k = 0; k < 2; ++k) {
+        const std::int64_t t = litter_takes(own[k]) ? own_share[k] * cover / 1000 : 0;
+        taken += t;
+        add(own[k], own_share[k] - t);
+    }
+    if (taken <= 0) {
+        return control;
+    }
+    const std::int64_t tb = taken * std::clamp<std::int64_t>(f.b_pm, 0, 1000) / 1000;
+    add(f.a, taken - tb);
+    add(f.b, tb);
+    // The two largest; on a tie the earlier (the vertex's own ids first).
+    std::size_t i0 = 0;
+    for (std::size_t k = 1; k < count; ++k) {
+        i0 = sh[k] > sh[i0] ? k : i0;
+    }
+    std::size_t i1 = count;
+    for (std::size_t k = 0; k < count; ++k) {
+        if (k != i0 && (i1 == count || sh[k] > sh[i1])) {
+            i1 = k;
+        }
+    }
+    std::uint32_t nb = ids[i0];
+    std::uint32_t no = ids[i0];
+    std::int64_t nblend = 0;
+    if (i1 < count && sh[i1] * 1000 >= 40 * (sh[i0] + sh[i1])) {
+        // The vertex's old base stays the base when it is one of the two (cover reads the base).
+        const bool swap = ids[i1] == base;
+        nb = swap ? ids[i1] : ids[i0];
+        no = swap ? ids[i0] : ids[i1];
+        const std::int64_t s_b = swap ? sh[i1] : sh[i0];
+        const std::int64_t s_o = swap ? sh[i0] : sh[i1];
+        nblend = (255 * s_o + (s_b + s_o) / 2) / (s_b + s_o);
+    }
+    return (control & 0x3FFFu) | (nb << 27) | (no << 22) | (static_cast<std::uint32_t>(nblend) << 14);
+}
+
+std::int64_t floor_colour_scale(std::uint32_t control, std::size_t ch, std::uint32_t own_base) noexcept {
+    ch = std::min<std::size_t>(ch, 2);
+    auto scale = [&](std::uint32_t id) -> std::int64_t {
+        if (id == own_base) {
+            return 1000;
+        }
+        switch (id) {
+        case FLOOR_THIN_ID:
+            return LICHEN_DIM_PM;
+        case FLOOR_MOSS_ID:
+            return TURF_DIM_PM;
+        case FLOOR_NEEDLE_ID:
+        case FLOOR_LEAF_ID:
+            return ALP_SOIL_RGB_PM[ch];
+        case 15:
+            return TONE_RGB_PM[1][ch];
+        case 16:
+            return TONE_RGB_PM[2][ch];
+        default:
+            return 1000;
+        }
+    };
+    const std::uint32_t base = (control >> 27) & 0x1Fu;
+    const std::uint32_t overlay = (control >> 22) & 0x1Fu;
+    const std::int64_t blend = base == overlay ? 0 : (control >> 14) & 0xFFu;
+    return (scale(base) * (255 - blend) + scale(overlay) * blend + 127) / 255;
 }
 
 std::vector<std::uint16_t> litter_sums(int v, int s, float half, std::span<const LitterTree> trees) {

@@ -399,6 +399,11 @@ void run_rock_checks(TerrainPreview& preview, const TerrainCheckOptions& options
             std::vector<std::uint8_t> oo(4 * total);
             for (const int y0 : {v / 4, v / 2, 3 * v / 4}) {
                 terrain::build_detail_band(off, y0, y0 + 16, hh, cc, oo);
+            }
+            // r17: the floor of the mountain stands (4.10.6) is a pass of its own after the trees, on the
+            // drawn heights; drawn here on the bands as the preview drew it.
+            terrain::apply_mountain_litter(off, preview.litter_trees(), preview.scene().field.heights, cc, oo);
+            for (const int y0 : {v / 4, v / 2, 3 * v / 4}) {
                 for (int y = y0 + 1; y < y0 + 15; ++y) {
                     for (int x = 1; x + 1 < v; ++x) {
                         bool calm = true;
