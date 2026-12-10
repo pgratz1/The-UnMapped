@@ -221,6 +221,7 @@ All flags are set in `cmake/UnmappedCompilerFlags.cmake`:
 - Project targets call `unmapped_project_target()`: `-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wsign-conversion -Wdouble-promotion` and more, or `/W4`, as errors. `-DUNMAPPED_WARNINGS_AS_ERRORS=OFF` turns off the error part for local experiments only.
 - Vendored targets call `unmapped_vendored_target()`: warnings suppressed. Their headers are `SYSTEM` includes.
 - SQLite compile options are set in one place only: the block marked `SQLITE CONFIGURATION` in `extern/CMakeLists.txt`. Runtime settings (page size, pragmas) belong in one place in `worldgen/src/db/`.
+- libstdc++ assertions (`-D_GLIBCXX_ASSERTIONS`) are on for every target in Debug and sanitizer builds (`linux-gcc-debug`, `linux-clang-debug`, `linux-clang-asan`) when the standard library is libstdc++, so an out-of-range `std::vector`, `std::array` or `std::span` index aborts; Release and MSVC are unchanged and no world byte moves.
 - ccache is used automatically when installed (`-DUNMAPPED_USE_CCACHE=OFF` to disable).
 
 ### Adding code

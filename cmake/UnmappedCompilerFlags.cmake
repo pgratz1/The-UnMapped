@@ -42,6 +42,18 @@ if(UNMAPPED_SANITIZE)
     add_link_options(-fsanitize=${UNMAPPED_SANITIZE})
 endif()
 
+# libstdc++ assertions (D-A1 of the FA-04 audit): an out-of-range index in
+# std::vector, std::array, std::span, ... aborts instead of passing silently.
+# Debug and sanitizer builds only; changes no output byte. Not for MSVC or
+# libc++, and not for Release.
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    include(CheckCXXSymbolExists)
+    check_cxx_symbol_exists(__GLIBCXX__ "cstddef" UNMAPPED_HAVE_LIBSTDCXX)
+    if(UNMAPPED_HAVE_LIBSTDCXX)
+        add_compile_definitions($<$<OR:$<CONFIG:Debug>,$<BOOL:${UNMAPPED_SANITIZE}>>:_GLIBCXX_ASSERTIONS>)
+    endif()
+endif()
+
 if(MSVC)
     # Source files are UTF-8; report the real __cplusplus value.
     add_compile_options(/utf-8 $<$<COMPILE_LANGUAGE:CXX>:/Zc:__cplusplus> $<$<COMPILE_LANGUAGE:CXX>:/permissive->)
