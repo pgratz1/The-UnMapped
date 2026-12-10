@@ -1,0 +1,131 @@
+# P6-02 roads, passes and the sea: implementation notes
+
+Generator engineer, 2026-12-10. Spec `docs/specs/p6-02-roads-passes-sea.md` r2, parts A and B of section 21.
+Generator 0.44.0, schema 21 (no DDL), history report v23, 161 streams, 148 event kinds.
+
+## Readings (I-n)
+
+Each is the most reasonable reading where the spec is silent or ambiguous; the ones marked **ruling** need the lead.
+
+- **I-1** The pass rows reach history through `HistoryInputs::passes` (copied from the pipeline context, or read from table `pass` on resume). The engine golden support (`p3_04_engine_golden_support.hpp`) compares them too.
+- **I-2** `defence_at` reads the `region_border` row only when the edge kind is 0 (an unbuilt border); a built border's cost is the road's.
+- **I-3** A sea lane can be cheaper than a pass plus a river border; the search takes the cheaper, as the cost rule says.
+- **I-4** A landfall's eligibility (the target landmass, the voyage it follows) is fixed when the voyage is scanned; later changes in the step do not reopen it.
+- **I-5** R8 accepts a founding year at or before the landfall's year (they share a step).
+- **I-6** H(c), the realm's home, is its capital's region, else the region of its first settlement when it has no capital.
+- **I-7** **ruling** The quiet-step budget of a 148 is charged to its builder, because the engine charges the first civilization participant and `builder` is role 1.
+- **I-8** **ruling** R11 binds battle kinds only. `RelationsSubsystem::credit` lets a `disposition_turned` cite a `road_built`, which the earlier, wider R11 refused ("battle e427 and its crossing disagree").
+- **I-9** P_R is added to the summary after P_O and P_F, each event alone (no units).
+- **I-10** `routes_working_at_end` counts a route open at E whose two realms hold an open `trade` row at E; `enriched_settlements_at_end` counts their end towns.
+- **I-11** In 6.2 a partner only needs fewer than `roads_max` open roads, not "no road this pass".
+- **I-12** **ruling** The roads run before conflict (L-R1) but read conflict's state (dispositions, lying low, wars). Conflict prepares in its first step, so the roads make no pass until then. Without this guard, seeds 2 to 4 at 1024 aborted with "conflict: race 1 does not exist". The cost is that no road is built in the first step of history.
+- **I-13** The Q4 budget must cover every event of one build (the 143s and the 142); otherwise the build is skipped.
+- **I-14** A road is refused when its relation key (a, b, kind `road`) is already open.
+- **I-15** A sea route does not count as "built this pass" for the per-pass limits of land roads.
+- **I-16** Harbour motive 1 ("another landmass") reads L(C) != L(R_t).
+- **I-17** The template of 142 puts `{partner:with}` after the builder ("X, with Y, built a road from A to B"). The spec's order produced "..., with Y,." at the end of the sentence.
+- **I-18** `draw_road_links` is a separate function, and the CLI calls it before `draw_markers`, so the links lie under every glyph. `draw_markers` does not draw links, so the viewer engineer decides where to call it. Bresenham ties: with x major a tie steps toward +y; with y major a tie steps toward +x (the spec names only +y). A sea route draws the even-indexed pixels of each segment.
+- **I-19** A harbour glyph has offset (0, 0) at its quay cell. Harbours draw in their own pass right after mines and sanctums, before standing settlements.
+- **I-20** In the `[roads]` route line, "ends grew p0/q0 to p1/q1" uses each town's latest census row at or before the opening year, and at or before the closing year (or E). It is printed for trade and opening roads and for sea routes; realm and pass roads have none.
+- **I-21** At summary level, `[roads]` lists only routes (motives 1 and 2, and sea routes), at most `SUMMARY_ROADS_MAX` (8), and every harbour with a landfall. At full level it lists every road and every harbour.
+
+- **I-22** **ruling** R12 reads "in force" at the event: a route row closed in the promotion's year by a later event still serves it. Section 9.2 has peoples read the working routes "as the last roads pass left them", so a promotion can cite a road that the same step's roads pass then abandons. Seed 7 at 1024 failed R12 as written ("promotion e468 cites a road that does not serve it").
+- **I-23** Fixture: `worldgen/tests/p3_01_history_data.hpp` gains `ROADS_TOML` (a copy of the shipped `roads.toml`) and the templates of kinds 142 to 148, so that the in-memory data roots load (`missing definition 'history.roads'`). This is the test writer's file; they may redo it.
+
+## Failing default entries (linux-gcc-release, 47 of 125), by cause
+
+All of these are expected movements; none is a behaviour break found so far.
+
+- **Version and count literals**:
+  - schema 20, 0.43.0, `# worldgen history v22`
+  - 141 kinds, 158 streams, 15 history ids, race field counts, relation kinds and relation types, the `ALL_GROUPS` value
+  - Entries: `-climate`, `-biomes`, `-resources`, `-regions`, `-chronology-property`, `-engine`, `-engine-r12`, `-followups-p601`, `-engineer-a`, `-engineer-b`, `-artifacts`, `-artifacts-reader`, `-depths` (part), and the CLI entries `passes-climate`, `biomes`, `resources-generate`, `regions`, `history-settings`, `chronology`, `engine`.
+- **Goldens, world bytes and history** (every history changes):
+  - Entries: `-engine-worlds`, `-peoples`, `-conflict`, `-conflict-worlds`, `-balance`, `-history-report`, `-timeline`, `-renaming`, `-monsters`, `-markers`, `-browser`, `-relations-golden`, `-alliances`, `-figures`, `-depths-golden`, `-pantheon`, `-artifacts-golden`, `-guilds-golden`, `-followups-p601-property`, `-other` (p0 worlds, the empty meta), and CLI `-conflict`, `-territory` (links drawn), `-other`.
+- **Old invariants that now see the new rows**:
+  - a relation is between two civilizations, or symmetric with a < b (road rows are settlement pairs, asymmetric)
+  - the relation-kind whitelists
+  - "host beyond migrate_hops" (P5-03 invariant 5, which measures hops on the geographic graph while roads open the graph)
+  - P5-03a 12a, a warming turn citing a `road_built` through `credit`
+  - Entries: `-conflict`, `-relations`, `-balance`.
+- **Harnesses that build their own subsystem list without roads**, so a configuration with the zero tuning no longer equals the one without the subsystem, and the world no longer equals the harness's stage:
+  - the I0 tests of alliances (`-alliances-property`) and relations
+  - `-engineer-c`: `history_stage` on synthetic inputs without `passes` (I-1)
+- **A bound**: `-pantheon-property-c` (195 against 194).
+
+## Files
+
+New:
+- `worldgen/include/worldgen/history/roads.hpp`
+- `worldgen/src/history/roads.cpp`
+- `worldgen/src/history/roads_sea.cpp`
+- `worldgen/src/history/roads_internal.hpp`
+- `worldgen/src/history/road_checks.cpp`
+- `worldgen/src/data/kinds_roads.cpp`
+- `game/data/history/roads.toml`, with copies in `worldgen/tests/data/geo{,-small}/history/`
+- `worldgen/tests/p6_02_engineer_test.cpp`
+
+Changed:
+- Core:
+  - `version.hpp` (0.44.0)
+  - `db/schema.hpp` (21)
+  - `core/streams.hpp` (159 to 161)
+  - `db/writer.hpp` (`PassRow ==`)
+- Data:
+  - `data/schema.hpp`, `kinds.cpp`, `kinds_history.cpp` (race fields `road_permille`, `sea_permille`, `gate_defense_permille`)
+  - `game/data/races/*.toml`
+  - `game/data/history/report.toml` and its two fixture copies
+- History:
+  - `event_catalogue.{hpp,cpp}` (kinds 142 to 148, `landing` and `gate` on 22, 71 and 85, site kind 10, `RoadTables`)
+  - `digest_tables.cpp`
+  - `inputs.{hpp,cpp}`
+  - `monsters.cpp` (the site seams take kind 10)
+  - `peoples.{hpp,cpp}`, `peoples_geo.cpp` (graph replacement, enrichment)
+  - `conflict.{hpp,cpp}`, `conflict_war.cpp` (landing, the gate, built-way battles)
+  - `relations.{hpp,cpp}` (`crossing_voyage`)
+  - `stages/history.cpp` (subsystem order)
+- Report and browsing:
+  - `digest.{hpp,cpp}`, `inspect/history_report.{hpp,cpp}` (v23)
+  - `timeline.{hpp,cpp}`
+  - `inspect/history_browser.{hpp,cpp}`
+  - `inspect/markers.{hpp,cpp}`
+  - `tools/worldgen-cli/cli.cpp`
+- Docs: `docs/specs/schema.md`
+
+## API names for the test writer's adapter
+
+Roads subsystem:
+- `worldgen::history::RoadsTuning` and `roads_tuning_from(const data::ContentSet&)`; code defaults have `enabled` 0.
+- `RoadsView`: `enrich_permille`, `enrich_cause`, `edge` (returns `Edge{kind, event}`), `landing_defense`, `gate_floor`, `crossing_voyage`.
+- `RoadsSubsystem(PeoplesSubsystem&, const data::ContentSet&)`:
+  - wiring: `set_conflict`, `set_relations`, `set_sites`
+  - reads: `tuning()`, `stats()` (`RoadsStats`), `built()`, `routes()` (`Route`)
+- Test seams:
+  - `lane_list(n, region_layer, water_layer, coastal, qx, qy, sail_cells)`
+  - `road_path(...)`, which returns `RoadPath{regions, borders, cost, bridges, passes, cuts}`
+
+Seams added to other subsystems:
+- `PeoplesGeo`: `base_graph()`, `open_graph()`, `graph_version()`, `replace_graph`
+- `PeoplesSubsystem::set_roads`, `ConflictSubsystem::set_roads`, `RelationsSubsystem::set_roads`
+- `ConflictSubsystem::prepared()`, `over_built_way`, `gate_floored(p_gate, p_plain, g)`
+
+Readers:
+- `road_tables_problem(const RoadTables&)` and `read_road_pass_rows` (`event_catalogue.hpp`)
+
+Timeline:
+- `RoadLink`, `roads_at(Y)`, `border_built_at(a, b, Y)`, `landmasses_voyaged(civ, Y)`
+
+Report:
+- `HISTORY_REPORT_HEADER_V23`
+- `SUMMARY_ROADS_PINNED` (6) and `SUMMARY_ROADS_MAX` (8)
+- `HistoryDigest::road_stats` and `road_summary_pinned`
+- `RegionInfo::landmass`
+
+Browser:
+- `EventGroup::roads` (12), `ALL_GROUPS` 0x1FFF
+
+Markers:
+- `GLYPH_HARBOUR` (27), `MARKER_HARBOUR`, `MARKER_ROAD`, `MARKER_SEA_ROUTE`
+- `RoadLinkMarker`, `YearMarkers::roads`
+- `MarkerOptions::harbours` and `MarkerOptions::roads`
+- `draw_road_links(rgb, width, height, scale, links)`

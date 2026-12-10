@@ -819,6 +819,7 @@ target_sources(worldgen-tests PRIVATE
     p4_04_engineer_test.cpp
     p4_05_engineer_test.cpp
     fa_04_engineer_test.cpp  # FA-04: the generator engineer's checks
+    p6_02_engineer_test.cpp  # P6-02: the generator engineer's smoke checks
 )
 # P1-07 mountain height (spec docs/specs/p1-07-mountain-height.md 10.2 T2 to
 # T5): the height unit, the catalogue texts, report v3 (a property over seeds

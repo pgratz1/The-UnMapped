@@ -671,6 +671,14 @@ events = [
   { kind = "order_bereft", salience = 55, template = "When {civilization} fell, {order} {outcome?kept its watch at|left|disbanded at} {former}{outcome?| for exile with |}{host:all}{outcome?, where its oath is kept still|| and its oath was broken with its realm}." },
   { kind = "order_master", salience = 25, template = "{vacancy?After the death of |After the fall of |After the exile of |When the mastery passed from }{former}, {figure}, {fit?a hero|a champion} of {civilization}, {telling?took up the mastery of|was raised to the mastery of|swore the oath as master of} {order}." },
   { kind = "order_chapter", salience = 20, template = "{order} {telling?opened a chapter house in|found welcome in|came to} {settlement} of {civilization}, where {god} was worshipped." },
+  # P6-02 12 (generator 0.44.0): kinds 142 to 148 (mirrors game/data; the engineer's fixture update).
+  { kind = "road_built", salience = 30, template = "{motive?|for the trade between them, |seeking trade beyond the heights, |to bind its realm together, |to master the pass, }{builder}{partner:with} {telling?built a road|laid a road|raised a road} from {from} to {to}{works?|, bridging the rivers on its way|, over the pass|, cutting a way through the heights}." },
+  { kind = "pass_improved", salience = 35, template = "{builder} {telling?made a road over|widened the way over|paved the way over} the pass between {region}{capped?, high among the peaks|}." },
+  { kind = "harbour_built", salience = 30, template = "{motive?|alone on its shores, |for its trade across the water, |looking to the sea, }{civilization} {telling?built|raised|founded} {site} at {settlement}." },
+  { kind = "voyage", salience = 40, template = "{telling?ships|sailors|a fleet} of {civilization} sailed from {site} to {@region}{peopled?, and met |, and found an empty shore}{met:all}." },
+  { kind = "landfall", salience = 55, template = "{telling?landing from |coming ashore from |crossing the sea from }{site}, {civilization} founded {settlement}{peopled? on a shore where others dwelt|, the first of its people in those lands}." },
+  { kind = "sea_route_opened", salience = 30, template = "{builder} and {partner} opened a sea route between {from} and {to}{telling?, their ships plying the water| for their trade|}." },
+  { kind = "road_abandoned", salience = 15, template = "{way?the road|the sea route} between {from} and {to} {reason?was abandoned when its town fell|was given up when its town was lost|fell out of use when its realm ended|fell into disuse}." },
 ]
 )";
 
@@ -2449,9 +2457,54 @@ inline void add_guild_files(std::map<std::string, std::string>& f) {
     f["guilds/warband.toml"] = std::string(GUILD_WARBAND_TOML);
 }
 
+// P6-02 12 (0.44.0): the required fixed id history.roads, a copy of game/data/history/roads.toml.
+inline constexpr std::string_view ROADS_TOML = R"(# Roads, passes and the sea (spec P6-02 10.3). Generator 0.44.0. The
+# starting values of the spec; calibration (P6-02 17.3) fixes them.
+# gate_floor_permille is Paul's floor ("tough but not impossible"), not a
+# calibration lever.
+[history.roads]
+enabled = 1
+road_cost = 1
+bridge_build = 3
+pass_build = 4
+cut_build = 8
+cut_max_height = 12500
+cuts_max = 2
+road_max_borders = 6
+road_max_cost = 24
+road_min_disposition = -100
+road_full_disposition = 150
+road_after_war_years = 50
+trade_road_permille = 30
+opening_permille = 10
+realm_road_permille = 4
+pass_road_permille = 10
+realm_road_hops = 3
+realm_roads_max = 2
+roads_max = 6
+idle_years = 300
+road_memory = 20
+rich_permille = 150
+rich_max_permille = 300
+coast_min_cells = 32
+sail_cells = 160
+sea_cost = 3
+harbour_permille = 8
+harbour_alone_permille = 3000
+harbour_trade_permille = 2000
+harbour_kind_min = 2
+harbours_max = 2
+voyages_first = 2
+voyage_permille = 20
+landing_defense = 600
+gate_floor_permille = 200
+harbour_forms = ["{settlement} Harbour", "The Quays of {settlement}", "{settlement} Haven"]
+)";
+
 // FA-04 11.3 (0.39.0): the required fixed id history.orders.
 inline void add_order_files(std::map<std::string, std::string>& f) {
     f["history/orders.toml"] = std::string(ORDERS_TOML);
+    f["history/roads.toml"] = std::string(ROADS_TOML);  // P6-02 12
 }
 
 inline void add_artifact_files(std::map<std::string, std::string>& f) {
