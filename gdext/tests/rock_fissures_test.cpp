@@ -1,4 +1,5 @@
-// U227: the fissures' pattern and material (spec V3D-13 4.8 r13, round 4).
+// U227: the fissures' pattern and material (spec V3D-13 4.8 r13, round 4;
+// r14, round 5: narrow cracks only).
 // Plain C++: the gaps between planes and the crossing angles come from the
 // mirrors of the shader's hashes and warps in rock_shader.cpp; the material
 // from the patched text of Terrain3D's main.glsl.
@@ -59,7 +60,9 @@ TEST_CASE("U227 fissures: irregular joints with empty stretches") {
     CHECK(med >= 6.0);             // fewer than round 3 (bands of 13 m and 11 m crossed, 4 and 5 m minor sets)
     CHECK(med <= 14.0);
     CHECK(cv >= 0.45);             // irregular, not a ruled spacing
-    CHECK(share_at_least(d, 20.0) >= 0.05);  // with the area mask: stretches of 20 m and more with no joint
+    // r14: denser joints (keep 0.80): gaps of 15 m and more at least 5 %, of 20 m at least 2 % (the area mask adds the long empty stretches).
+    CHECK(share_at_least(d, 15.0) >= 0.05);
+    CHECK(share_at_least(d, 20.0) >= 0.02);
     const std::vector<double> p = fissure_gaps(FISSURE_PARALLEL_BAND, FISSURE_PARALLEL_KEEP, 3, 8000);
     REQUIRE(p.size() > 1500);
     CHECK(*std::min_element(p.begin(), p.end()) >= 1.3);
@@ -88,7 +91,7 @@ TEST_CASE("U227 fissures: no grid, crossings near 90 degrees a small minority") 
     CHECK(FISSURE_CROSS_ANGLE_DEG <= 60.0f);
 }
 
-TEST_CASE("U227 fissures: the crack replaces the surface, continuous traces, no smear") {
+TEST_CASE("U227 fissures: narrow cracks whose core replaces the surface, continuous traces, no smear") {
     std::ifstream in(std::string(UNMAPPED_SOURCE_DIR) + "/extern/terrain3d/src/shaders/main.glsl", std::ios::binary);
     REQUIRE(in.good());
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
@@ -97,9 +100,9 @@ TEST_CASE("U227 fissures: the crack replaces the surface, continuous traces, no 
     const RockShaderPatch patch = patch_rock_shader(text, params);
     REQUIRE(patch.missing.empty());
     const std::string& c = patch.code;
-    // Inside a resolved groove: the crack's albedo, ao and roughness, the rock texture's normal flattened, after the darkening.
+    // The core, by its coverage of the pixel: the crack's albedo, ao and roughness, the rock texture's normal flattened, after the darkening.
     const std::size_t mul = c.find("mat.albedo_height.rgb *= (1.0 - dark) * fis_mul;");
-    const std::size_t rep = c.find("mat.albedo_height.rgb = mix(mat.albedo_height.rgb, fc, fis_cv);");
+    const std::size_t rep = c.find("mat.albedo_height.rgb = mix(mat.albedo_height.rgb, UNM_FDEEP, fis_cv);");
     const std::size_t flat = c.find("mat.normal_rough.xz *= 1.0 - fis_cv;");
     const std::size_t grad = c.find("mat.normal_rough.x -= dot(grad, w_tangent);");
     REQUIRE(mul != std::string::npos);
@@ -108,7 +111,14 @@ TEST_CASE("U227 fissures: the crack replaces the surface, continuous traces, no 
     CHECK(mul < rep);
     CHECK(flat < grad);  // the groove's own slope goes onto the flattened normal
     CHECK(count_of(c, "mat.normal_rough.a = mix(mat.normal_rough.a, 0.96, fis_cv);") == 1);
-    CHECK(count_of(c, "const vec3 UNM_FDUST = vec3(") == 1);
+    // r14 (round 5): no wide groove: no wall, floor or dust material, no lip, no parallax step; the core's edge is an exact
+    // box-filter coverage (no step function), and a crack under about a pixel fades rather than shimmer.
+    for (const std::string_view gone : {"UNM_FDUST", "UNM_FWALL", "UNM_FDEPTH", "UNM_FPAR", "unm_groove", "normalize(mat3(INV_VIEW_MATRIX) * VIEW)", "uf_lip", "fis_cz"}) {
+        CHECK_MESSAGE(count_of(c, gone) == 0, gone);
+    }
+    CHECK(count_of(c, "float c = clamp((min(ds + 0.5 * pxa, hw) - max(ds - 0.5 * pxa, -hw)) / pxa, 0.0, 1.0);") == 1);
+    CHECK(count_of(c, "float vis = on * smoothstep(0.25, 1.0, (2.0 * hw + sw) / pxa);") == 1);
+    CHECK(count_of(c, "fis_mul = uf_tone * (1.0 - UNM_FSHADE.x * uf_sh);") == 1);
     // Continuous traces: no sideways step and no width change at another set's block edge (round 3's square cuts).
     CHECK(count_of(c, "0.16 * (h.x - 0.5)") == 0);
     CHECK(count_of(c, "unm_h3(vec3(ud_r.z, 0.0, 1.0))") == 1);
@@ -119,4 +129,20 @@ TEST_CASE("U227 fissures: the crack replaces the surface, continuous traces, no 
     // Three sets: D to the far fade, P and C within the near fade only.
     CHECK(c.find("// P, the parallel cracks") > c.find("if (unm_dist < unm_fis_near.y && uf_area > 0.0)"));
     CHECK(c.find("// C, the cross cracks") > c.find("if (unm_dist < unm_fis_near.y && uf_area > 0.0)"));
+}
+
+TEST_CASE("U227 fissures: round 5 widths, narrow only") {
+    // Nothing one could step into: the widest core at most 15 cm, most a few centimetres (hash squared).
+    CHECK(2.0f * FISSURE_MAJOR_HALF_WIDTH[1] <= 0.15f);
+    CHECK(2.0f * FISSURE_MAJOR_HALF_WIDTH[0] <= 0.04f);
+    CHECK(2.0f * (FISSURE_MAJOR_HALF_WIDTH[0] + 0.25f * (FISSURE_MAJOR_HALF_WIDTH[1] - FISSURE_MAJOR_HALF_WIDTH[0])) <= 0.06f);  // the median plane
+    CHECK(FISSURE_MINOR_HALF_WIDTH[1] <= FISSURE_MAJOR_HALF_WIDTH[1]);
+    CHECK(FISSURE_CROSS_HALF_WIDTH[1] <= FISSURE_MAJOR_HALF_WIDTH[1]);
+    // The shoulder: soft and a little wider than the core, not a band.
+    const float shoulder = FISSURE_SHOULDER[0] * FISSURE_MAJOR_HALF_WIDTH[1] + FISSURE_SHOULDER[1];
+    CHECK(shoulder <= 0.25f);
+    CHECK(FISSURE_SHOULDER[2] <= 0.25f);
+    CHECK(FISSURE_SHOULDER_SHADE[0] < 0.6f);
+    // Round 4 looked sparse on big faces: the joints a little denser.
+    CHECK(FISSURE_JOINT_KEEP > 0.62f);
 }
