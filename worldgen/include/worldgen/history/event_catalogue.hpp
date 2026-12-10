@@ -91,6 +91,16 @@ struct EventCatalogue {
     friend bool operator==(const EventCatalogue&, const EventCatalogue&) = default;
 };
 
+// P6-01 6 (FA-05 audit A4): named catalogue-version gates. A check that is
+// tightened from a given version reads the catalogue through one of these, so
+// a world or fixture of an older catalogue keeps the older check.
+// True when the catalogue's kind `kind` holds the value key `value` (or role `role`).
+// An absent kind gives false.
+[[nodiscard]] bool catalogue_holds_value(const EventCatalogue& c, std::string_view kind, std::string_view value) noexcept;
+[[nodiscard]] bool catalogue_holds_role(const EventCatalogue& c, std::string_view kind, std::string_view role) noexcept;
+// L-C3: the catalogue of 0.42.0 or later (kind 22 `battle` holds `ordered`).
+[[nodiscard]] bool catalogue_from_042(const EventCatalogue& c) noexcept;
+
 // The compiled catalogue of P3-04 8.2 (structure only: salience 0, empty
 // templates). Its role and value keys are checked once, at first use
 // (distinct within a kind, [a-z][a-z0-9_]*).

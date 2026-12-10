@@ -391,8 +391,15 @@ std::string format_layer_value(std::string_view name, std::int64_t v) {
         return water_text(v);
     }
     if (name == "water_depth") {
-        // No cell, so no water code: the unit depends on it (P1-07 8.2).
-        return v == 0 ? std::string("0 m (no standing water)") : db::format_i64(v) + " units deep";
+        // No cell, so no water code: the unit depends on it (P1-07 8.2), so
+        // both readings are given (P6-01 10, P1-07 audit A3).
+        if (v == 0) {
+            return "0 m (no standing water)";
+        }
+        if (v > 0) {
+            return land_metres2(static_cast<std::uint64_t>(v)) + " m deep in a lake, " + tenths(v) + " m at sea";
+        }
+        return tenths(v) + " m deep";  // never in a valid world
     }
     if (name == "flow_dir") {
         return direction_text(v);

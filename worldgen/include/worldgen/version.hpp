@@ -86,8 +86,10 @@ namespace worldgen {
 // deed's suppression, schema 20 unchanged); 0.41.0 until FA-05 (stage
 // close: a 137 in its battle's year, battles naming their orders, values on
 // kinds 132 and 137, late order windows and hunt orders at their seat,
-// schema 20 unchanged); now 0.42.0.
-inline constexpr std::string_view GENERATOR_VERSION = "0.42.0";
+// schema 20 unchanged); 0.42.0 until P6-01 (carried follow-ups: the order
+// clause of kinds 71 and 85, schema 20 unchanged, history rows unchanged);
+// now 0.43.0.
+inline constexpr std::string_view GENERATOR_VERSION = "0.43.0";
 
 // Returns GENERATOR_VERSION (P0-02 5.5). A world is only guaranteed
 // reproducible under the same generator version (design doc section 4).

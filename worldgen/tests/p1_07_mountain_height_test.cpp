@@ -74,7 +74,7 @@ TEST_CASE("P1-07 3.2, 10.2 T2: height_mm") {
     CHECK(height_mm(-3005) == -300500);
     CHECK(height_mm(0) == 0);
     // 3.1: e > 0 is 0.04 e m, e < 0 is 0.1 e m, cell by cell (the statement of Q1).
-    for (const std::int64_t e : {std::int64_t{2}, std::int64_t{1234}, std::int64_t{32767}}) {
+    for (const std::int32_t e : {std::int32_t{2}, std::int32_t{1234}, std::int32_t{32767}}) {   // P6-01 9.2: 32-bit only
         CHECK(height_mm(e) == 40 * e);
         CHECK(height_mm(-e) == -100 * e);
     }
@@ -184,7 +184,7 @@ TEST_CASE("P1-07 8.2, 4.3, 10.2 T3: value texts of water_depth, with and without
     CHECK(wi::format_layer_value("water_depth", 15, std::uint8_t{1}) == "1.5 m deep");
     // Without a cell (legends).
     CHECK(wi::format_layer_value("water_depth", 0) == "0 m (no standing water)");
-    CHECK(wi::format_layer_value("water_depth", 25) == "25 units deep");
+    CHECK(wi::format_layer_value("water_depth", 25) == "1.00 m deep in a lake, 2.5 m at sea");   // P6-01 10
 }
 
 TEST_CASE("P1-07 8.2, 10.2 T3: the context form equals the two-argument form for every layer but water_depth") {
@@ -430,7 +430,7 @@ TEST_CASE("P1-07 7, 10.2 T4: report v3 on seeds 0 to 9 at 512, against the v2 co
 
 TEST_CASE("P1-07 6.1, 10.2 T5: schema version 20 and generator 0.40.0") {
     CHECK(worldgen::db::SCHEMA_VERSION == 20);
-    CHECK(worldgen::GENERATOR_VERSION == std::string_view("0.42.0"));
+    CHECK(worldgen::GENERATOR_VERSION == std::string_view("0.43.0"));
 }
 
 TEST_CASE("P1-07 5, 6.1: a generated world records schema 20 in meta and user_version, the rest of meta as before") {
@@ -449,7 +449,7 @@ TEST_CASE("P1-07 5, 6.1: a generated world records schema 20 in meta and user_ve
     CHECK(db.rows("SELECT value FROM meta WHERE key = 'schema_version'") ==
           std::vector<std::vector<std::string>>{{"20"}});
     CHECK(db.rows("SELECT value FROM meta WHERE key = 'generator_version'") ==
-          std::vector<std::vector<std::string>>{{"0.42.0"}});
+          std::vector<std::vector<std::string>>{{"0.43.0"}});
     // content_hash is the shipped data's (no data file changes in P1-07, 2.2).
     CHECK(db.rows("SELECT value FROM meta WHERE key = 'content_hash'") ==
           std::vector<std::vector<std::string>>{{worldgen::to_hex(worldgen::data::content_hash(shipped()))}});

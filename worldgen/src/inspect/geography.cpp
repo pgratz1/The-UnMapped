@@ -492,6 +492,8 @@ std::int64_t tangent_bound(std::int64_t tan4_value, const char* what) {
 }
 
 constexpr std::int64_t TAN_SCALE2 = 100000000;  // 10^8
+// P6-01 9.1 (P1-07 audit A1): 10^8 S2 fits in int64 for every S2 that require_s2 accepts (S2 < 2^34).
+static_assert(TAN_SCALE2 <= (std::numeric_limits<std::int64_t>::max() >> 34));
 
 // The thresholds in S2 terms quoted by P1-00 10.3, checked against the
 // definition so that the constants and the text cannot drift apart.

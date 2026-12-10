@@ -1239,17 +1239,33 @@ std::vector<BlockLine> order_seat_lines(const HistoryView& v, const history::His
     return out;
 }
 
-// FA-05 6 item 7: M(o, Y) as the report reads it, the figure of o's latest 136 (founder) or 140 (figure) with year at
-// most y, when that figure has not died by y; 0 otherwise.
-Id report_master_of(const HistoryView& v, const history::HistoryTables& t, Id o, std::int64_t y) {
+// P6-01 7 item 1 (FA-05 audit A5): for each order id, its 136 (founder) and 140 (figure) events in ascending id as
+// (year, figure), built in one pass over the events once per report.
+using OrderMasters = std::map<Id, std::vector<std::pair<std::int64_t, Id>>>;
+
+OrderMasters order_masters(const HistoryView& v) {
     const Id founded = kind_id_of(v, "order_founded"), master = kind_id_of(v, "order_master");
-    Id m = 0;
-    for (const HistoryView::Event& e : v.events()) {  // ascending id
-        if (e.row.year > y || (e.row.kind != founded && e.row.kind != master) || e.row.kind == 0 ||
-            event_role(v, e, "order") != o) {
+    OrderMasters out;
+    for (const HistoryView::Event& e : v.events()) {  // ascending id, non-decreasing year
+        if ((e.row.kind != founded && e.row.kind != master) || e.row.kind == 0) {
             continue;
         }
-        m = event_role(v, e, e.row.kind == founded ? "founder" : "figure");
+        out[event_role(v, e, "order")].emplace_back(e.row.year,
+                                                    event_role(v, e, e.row.kind == founded ? "founder" : "figure"));
+    }
+    return out;
+}
+
+// FA-05 6 item 7: M(o, Y) as the report reads it, the figure of o's latest 136 (founder) or 140 (figure) with year at
+// most y, when that figure has not died by y; 0 otherwise.
+Id report_master_of(const OrderMasters& masters, const history::HistoryTables& t, Id o, std::int64_t y) {
+    Id m = 0;
+    if (const auto it = masters.find(o); it != masters.end()) {
+        for (const auto& [year, figure] : it->second) {  // ascending id
+            if (year <= y) {
+                m = figure;
+            }
+        }
     }
     for (const db::FigureRow& f : t.figures) {
         if (f.id == m) {
@@ -1263,7 +1279,8 @@ Id report_master_of(const HistoryView& v, const history::HistoryTables& t, Id o,
 // last year), then " sworn to it: fa<id> <name> (<state word>)[, ...]" for the orders of charge 1 or 6 sworn to it that
 // serve elsewhere or keep watch; empty when both are. FA-05 6 item 7: a serving order's entry reads
 // "fa<id> <name> (<charge word>, master f<id> <name>)" when M(o, Y) is not 0.
-BlockLine realm_orders_line(const HistoryView& v, const history::HistoryTables& t, const db::CivilizationRow& c) {
+BlockLine realm_orders_line(const HistoryView& v, const history::HistoryTables& t, const OrderMasters& masters,
+                            const db::CivilizationRow& c) {
     std::vector<Id> serving;
     for (const db::RelationRow& r : t.relations) {
         if (r.kind != "serves" || r.b_id != c.id) {
@@ -1298,13 +1315,13 @@ BlockLine realm_orders_line(const HistoryView& v, const history::HistoryTables& 
     if (serving.empty() && sworn.empty()) {
         return {};
     }
-    const auto entry = [&v, &t, y_read](Id o, bool state) {
+    const auto entry = [&v, &t, &masters, y_read](Id o, bool state) {
         BlockLine x;
         for (const db::FactionRow& f : t.factions) {
             if (f.id == o) {
                 x.push_back(tagged_ref(7, o, f.name));
                 x.push_back(lit(" (" + std::string(state ? history::order_state_word(f.status) : history::order_charge_word(f.subkind))));
-                if (const Id m = state ? 0 : report_master_of(v, t, o, y_read); m != 0) {
+                if (const Id m = state ? 0 : report_master_of(masters, t, o, y_read); m != 0) {
                     // integration ruling L-C5 (proposed): the master's display name (regnal number, epithets), as
                     // the order block's masters and the reference
                     x.push_back(lit(", master "));
@@ -1729,8 +1746,10 @@ BlockLine realm_artifacts_line(const HistoryView& v, const history::HistoryTable
 // report's former Report::civilization written as segments.
 class BlockBuilder {
 public:
-    BlockBuilder(const HistoryView& view, const history::HistoryTables& t, HistoryLevel level)
-        : v_(view), t_(t), level_(level) {}
+    // `masters` is the report's index of order masters (P6-01 7 item 1); without one the builder makes its own.
+    BlockBuilder(const HistoryView& view, const history::HistoryTables& t, HistoryLevel level,
+                 const OrderMasters* masters = nullptr)
+        : v_(view), t_(t), level_(level), masters_(masters) {}
 
     std::vector<BlockLine> build(const db::CivilizationRow& c, const history::CivilizationDigest& d) {
         // r19 25.5: an ended realm's block at summary leaves out home, the
@@ -1812,7 +1831,11 @@ public:
         if (BlockLine l = realm_guilds_line(v_, t_, c); !l.empty()) {  // FA-03 13.1 item 3
             add(std::move(l));
         }
-        if (BlockLine l = realm_orders_line(v_, t_, c); !l.empty()) {  // FA-04 14.1 item 3
+        if (masters_ == nullptr) {  // P6-01 7 item 1
+            own_masters_ = order_masters(v_);
+            masters_ = &own_masters_;
+        }
+        if (BlockLine l = realm_orders_line(v_, t_, *masters_, c); !l.empty()) {  // FA-04 14.1 item 3
             add(std::move(l));
         }
         // P5-08 10 item 4, 12.1 item 2: gods, faith and the deep; at summary
@@ -2011,6 +2034,8 @@ private:
     const HistoryView& v_;
     const history::HistoryTables& t_;
     HistoryLevel level_;
+    const OrderMasters* masters_ = nullptr;  // P6-01 7 item 1: the report's index, or own_masters_
+    OrderMasters own_masters_;
     std::vector<BlockLine> lines_;
 };
 
@@ -2018,7 +2043,7 @@ class Report {
 public:
     Report(const HistoryView& view, const history::HistoryTables& t, const history::HistoryDigest& d,
            HistoryLevel level, bool with_chronicle = true)
-        : v_(view), t_(t), d_(d), level_(level), with_chronicle_(with_chronicle) {
+        : v_(view), t_(t), d_(d), level_(level), with_chronicle_(with_chronicle), masters_(order_masters(view)) {
         // FA-05 7 item 7: event(id) indexes by id - 1; the readers keep this
         // unreachable.
         for (std::size_t i = 0; i < v_.events().size(); ++i) {
@@ -2202,7 +2227,7 @@ private:
 
     // P4-05 4.2: printed from the block lines the browser shows.
     void civilization(const db::CivilizationRow& c, const history::CivilizationDigest& d) {
-        for (const BlockLine& l : BlockBuilder(v_, t_, level_).build(c, d)) {
+        for (const BlockLine& l : BlockBuilder(v_, t_, level_, &masters_).build(c, d)) {
             line(block_line_report_text(v_, l));
         }
     }
@@ -4094,6 +4119,7 @@ private:
     const history::HistoryDigest& d_;
     HistoryLevel level_;
     bool with_chronicle_ = true;  // false: only counting the lines outside it (history_report_digest)
+    OrderMasters masters_;        // P6-01 7 item 1: built once per report
     std::string out_;
     std::int64_t lines_ = 0;
     std::int64_t chronicle_lines_ = 0;

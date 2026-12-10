@@ -46,7 +46,7 @@ namespace fa05api {
 namespace wd = worldgen::data;
 using p503api::V;
 
-inline constexpr const char* GENERATOR_SPEC = "0.42.0";
+inline constexpr const char* GENERATOR_SPEC = "0.43.0";
 inline constexpr std::int64_t SCHEMA_SPEC = 20;                              // no schema change (12)
 inline constexpr std::int64_t STREAMS_SPEC = 158;                            // no new stream
 inline constexpr std::int64_t KINDS_SPEC = 141;                              // no kind added
@@ -133,6 +133,11 @@ inline const ValueAdd& clause_value() {
 
 // 2.2: the order clause, inserted immediately before the `; ` that opens the casualty clause.
 inline constexpr std::string_view ORDER_CLAUSE = "{ordered?, with |}{order:all}{ordered? at its side|}";
+// P6-01 1 (0.43.0): kinds 71 and 85, which name allies with the form `with`, take this clause instead.
+inline constexpr std::string_view ORDER_CLAUSE_ALLIED = "{ordered?, and |}{order:all}{ordered? fought on the winning side|}";
+inline constexpr std::string_view order_clause_of(std::int64_t kind) {
+    return kind == 71 || kind == 85 ? ORDER_CLAUSE_ALLIED : ORDER_CLAUSE;
+}
 inline constexpr std::string_view CASUALTY_OPEN = "; {loser_dead?";
 inline const std::map<std::int64_t, std::string>& battle_templates_041() {   // game/data at 0.41.0
     static const std::map<std::int64_t, std::string> m = {
@@ -162,6 +167,20 @@ inline const std::map<std::int64_t, std::string>& battle_templates_042() {
     static const std::map<std::int64_t, std::string> m = [] {
         std::map<std::int64_t, std::string> x;
         for (const auto& [k, t] : battle_templates_041()) x[k] = battle_template_042(t);
+        return x;
+    }();
+    return m;
+}
+// P6-01 1: the templates as shipped from 0.43.0 (71 and 85 with ORDER_CLAUSE_ALLIED).
+inline const std::map<std::int64_t, std::string>& battle_templates_043() {
+    static const std::map<std::int64_t, std::string> m = [] {
+        std::map<std::int64_t, std::string> x;
+        for (const auto& [k, t] : battle_templates_042()) {
+            std::string u = t;
+            const std::size_t i = u.find(ORDER_CLAUSE);
+            if (i != std::string::npos) u.replace(i, ORDER_CLAUSE.size(), order_clause_of(k));
+            x[k] = u;
+        }
         return x;
     }();
     return m;
