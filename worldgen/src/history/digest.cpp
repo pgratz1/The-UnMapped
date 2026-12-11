@@ -2430,9 +2430,11 @@ private:
             }
             return out;
         };
+        // P6-02 14.1 item 6 (lead ruling D-2): six counts, race ids 1 to 6,
+        // a zero for a race not present.
         std::vector<std::int64_t> races;
-        for (const db::RaceRow& r : t_.races) {
-            const auto it = by_race.find(r.id);
+        for (std::int64_t r = 1; r <= 6; ++r) {
+            const auto it = by_race.find(r);
             races.push_back(it == by_race.end() ? 0 : it->second);
         }
         d_.road_stats = {

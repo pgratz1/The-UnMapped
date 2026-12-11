@@ -2799,7 +2799,7 @@ private:
             std::string what = x.kind == 1   ? "lair"
                                : x.kind == 2 ? "outpost"
                                : x.kind == 3 ? "mine"
-                               : x.kind == 10 ? "harbour of " + civ(x.founder_civ)  // P6-02 14.1 item 4
+                               : x.kind == 10 ? "harbour of " + block_line_report_text(v_, BlockLine{named(v_, 3, x.founder_civ)})  // P6-02 14.1 item 4: c<id> <name>
                                : x.kind == 5 ? "shrine"  // P5-08 10 item 6
                                : x.kind == 6 ? "temple"
                                : x.kind == 7 ? "sanctum"
@@ -2809,7 +2809,9 @@ private:
             // 13.1 item 4: "temple of <following>", "sanctum of the hidden
             // cult <following>".
             std::string after;
-            if (const HistoryView::Event* o = x.kind >= 5 ? v_.event(x.origin_event) : nullptr) {
+            // A harbour (kind 10) keeps its head; only kinds 5 to 9 read their
+            // origin event here.
+            if (const HistoryView::Event* o = x.kind >= 5 && x.kind <= 9 ? v_.event(x.origin_event) : nullptr) {
                 if (x.kind == 5) {
                     after = value_of(*o, "profane", 0) == 1 ? ", profane" : ", sacred";
                 } else if (x.kind == 8) {

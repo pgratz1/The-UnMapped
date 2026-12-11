@@ -372,7 +372,7 @@ std::optional<std::string> road_tables_problem(const RoadTables& t) {
                       pass > 0 && passes_done.insert(key).second;
             if (ok) {
                 const auto pr = pass_of.find(pass);
-                ok = pr == pass_of.end() || pr->second->capped == log.value(e, "capped");
+                ok = pr != pass_of.end() && pr->second->capped == log.value(e, "capped");  // 13.2 R5: the row is required
             }
             if (!ok) {
                 return why;
