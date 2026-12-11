@@ -248,20 +248,29 @@ TEST_CASE("U227 fissures r18: slab edges with a dark core in the rock's own colo
                                         "normalize(mat3(INV_VIEW_MATRIX) * VIEW)", "uj_lip"}) {
         CHECK_MESSAGE(count_of(c, gone) == 0, gone);
     }
-    // Two sets of discs, the nearest of each; the slab edge's step and its tone; the core only where the gap opens.
+    // The joints' discs, the nearest drawn (r19: the minor set is not drawn); the slab edge's step and its tone; the core only where the gap opens.
     CHECK(count_of(c, "vec4 unm_fis_disc(ivec3 c, vec4 st, uint salt, out vec3 ctr, out vec3 nrm)") == 1);
     CHECK(count_of(c, "unm_fis_nearest(uf_p, UNM_FJ, 11u, UNM_FREACH.x,") == 1);
-    CHECK(count_of(c, "unm_fis_nearest(uf_p, UNM_FM, 21u, UNM_FREACH.y,") == 1);
+    CHECK(count_of(c, "unm_fis_nearest(uf_p, UNM_FM, 21u, UNM_FREACH.y,") == 0);
+    CHECK(count_of(c, "UNM_FM ") == 0);
     CHECK(count_of(c, "grad += ua * (side * st * 3.0 * t * (1.0 - t) / ra * on);") == 1);  // the step's slope
-    CHECK(count_of(c, "unm_fis_edge(") == 3);  // both sets
+    CHECK(count_of(c, "unm_fis_edge(") == 2);  // the joints only
     CHECK(count_of(c, "uf_tone = 1.0 + UNM_FTONE.x *") == 1);
     CHECK(count_of(c, "fis_mul = uf_tone * (1.0 - UNM_FLIP.x * uf_lip);") == 1);  // the shade under the proud slab's lip
     CHECK(count_of(c, "* uj_open * uj_along * (0.7 + 0.6 * uj_b.w);") == 1);
     CHECK(count_of(c, "unm_fis_core(") == 3);
-    // Widths against a pixel across the trace; the minor set within the near fade only.
-    CHECK(count_of(c, "unm_px_across(") == 3);
+    // Widths against a pixel across the trace.
+    CHECK(count_of(c, "unm_px_across(") == 2);
     CHECK(count_of(c, "float keep = step(0.8, unm_h21(vec2(cell, 17.0)));") == 1);  // r18: a fifth of the seams
-    CHECK(c.find("// M, the minor joints") > c.find("if (unm_dist < unm_fis_near.y && uf_area > 0.0)"));
+    // r19: distance viewing only, on ground too steep to walk on, on solid rock:
+    // the view gate on the joints' weight and on the seams (no 10 to 25 m fade of their own).
+    CHECK(count_of(c, "float unm_fis_view = smoothstep(UNM_FVIEW.x, UNM_FVIEW.y, unm_dist) * (1.0 - smoothstep(UNM_FSTEEP.x, UNM_FSTEEP.y, w_normal.y));") == 1);
+    CHECK(count_of(c, "float fis_w = smoothstep(UNM_FROCK.x, UNM_FROCK.y, unm_rock) * (1.0 - smoothstep(unm_fis_far.x, unm_fis_far.y, unm_dist)) * unm_fis_view;") == 1);
+    CHECK(count_of(c, "(keep * brk * f_seam * seam_ang * unm_fis_view)") == 1);
+    CHECK(count_of(c, "smoothstep(10.0, 25.0, unm_dist)") == 0);
+    CHECK(c.find("float unm_fis_view") < c.find("vec2 seam = unm_line("));
+    CHECK(count_of(c, "const vec2 UNM_FVIEW = vec2(40.000000, 80.000000);") == 1);
+    CHECK(count_of(c, "const vec2 UNM_FSTEEP = vec2(0.951000, 0.970000);") == 1);
 }
 
 TEST_CASE("U227 fissures r18: constants") {
@@ -285,4 +294,18 @@ TEST_CASE("U227 fissures r18: constants") {
     CHECK(FISSURE_PX_FADE[0] < FISSURE_PX_FADE[1]);
     CHECK(FISSURE_ANGLE_FADE[0] < FISSURE_ANGLE_FADE[1]);
     CHECK(FISSURE_AREA_EMPTY[0] < FISSURE_AREA_EMPTY[1]);
+    // r19: nothing within 40 m, full from 80 m (Paul: "leave it for just
+    // distance viewing"), so the minor joints' range lies inside the view fade;
+    // only ground steeper than the walk limit (35 degrees in the relief
+    // reading, 15.6 degrees on the true surface drawn at --relief 1) carries them.
+    CHECK(FISSURE_VIEW_NEAR[0] >= 40.0f);
+    CHECK(FISSURE_VIEW_NEAR[1] <= 80.0f);
+    CHECK(FISSURE_NEAR_FADE[1] <= FISSURE_VIEW_NEAR[0] + 5.0f);
+    CHECK(FISSURE_VIEW_NEAR[1] < FISSURE_FAR_FADE[0]);
+    CHECK(FISSURE_STEEP_NY[0] < FISSURE_STEEP_NY[1]);
+    CHECK(FISSURE_STEEP_NY[1] <= 0.9703f);  // none on ground under 14 degrees
+    CHECK(FISSURE_STEEP_NY[0] >= 0.9510f);  // full on ground over 18 degrees
+    CHECK(FISSURE_STEEP_NY[0] < 0.9632f);   // the walk limit, 15.6 degrees, lies between
+    CHECK(FISSURE_STEEP_NY[1] > 0.9632f);
+    CHECK(FISSURE_ROCK_SHARE[0] < FISSURE_ROCK_SHARE[1]);
 }

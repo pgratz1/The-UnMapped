@@ -329,8 +329,14 @@ const VariantModel* RealModelSet::clear_branches(const terrain::VegetationInputs
         f[7] = terrain::settle_foot(*ground, f, m->foot[0], m->foot[1], m->foot_radius, in.drawn, m->ring, m->lift);
         return f[7];
     };
+    // A model stands when no low branch passes into the ground (13x) and no
+    // stem's foot stands above it (r19: a leaning second stem on a bank).
+    auto clear = [&](const VariantModel* m, float y) {
+        return (m->branches.points.empty() || terrain::branch_burial(*ground, f, y, m->branches) <= terrain::BRANCH_TOUCH_M) &&
+               terrain::stem_float(*ground, f, y, m->stems) <= terrain::STEM_FLOAT_M;
+    };
     const float y0 = settle(vm);
-    if (!branch_check || vm->branches.points.empty() || terrain::branch_burial(*ground, f, y0, vm->branches) <= terrain::BRANCH_TOUCH_M) {
+    if (!branch_check || clear(vm, y0)) {
         return vm;
     }
     const std::array<int, 2> tile = terrain::instance_tile(*veg.layout, in);
@@ -341,7 +347,7 @@ const VariantModel* RealModelSet::clear_branches(const terrain::VegetationInputs
             continue;
         }
         const float y = settle(alt);
-        if (alt->branches.points.empty() || terrain::branch_burial(*ground, f, y, alt->branches) <= terrain::BRANCH_TOUCH_M) {
+        if (clear(alt, y)) {
             outcome = 1;
             return alt;
         }
@@ -386,6 +392,11 @@ void TerrainPreview::add_vegetation_v9(godot::Object* instancer) {
             ++branch_counts_.trees;
             branch_counts_.changed += outcome == 1 ? 1u : 0u;
             branch_counts_.dropped += outcome == 2 ? 1u : 0u;
+            if (vm != nullptr && veg_inputs_.ground != nullptr) {
+                const float fl = terrain::stem_float(*veg_inputs_.ground, it.f.data(), it.f[7], vm->stems);
+                branch_counts_.floating += fl > terrain::STEM_FLOAT_M ? 1u : 0u;
+                branch_counts_.worst_float = std::max(branch_counts_.worst_float, fl);
+            }
             if (vm == nullptr || vm->cls < 0 || vm->cls >= terrain::FAR_CLASSES || vm->cell < 0) {
                 continue;
             }

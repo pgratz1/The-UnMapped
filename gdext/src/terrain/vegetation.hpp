@@ -337,4 +337,18 @@ struct BranchProfile {
 [[nodiscard]] BranchProfile branch_profile(std::span<const std::array<float, 3>> vertices, std::span<const std::int32_t> indices,
                                            float trunk_r, float lift);
 
+// V3D-13 r19 (Paul's headset run of 2026-12-10 evening: thick leaning birch
+// trunks ending in an open cut a metre above a stream bank): a model with
+// several stems from the ground (the LOLIPOP birches 3 and 4: two stems whose
+// bases lie 1.1 to 1.9 m apart, the second 0.03 to 0.14 m above the lowest
+// point) stood on the foot of its lowest stem only (model_foot's band is
+// FOOT_BAND_M), so on a slope the other stem's cut floated. stem_feet splits
+// the bark (triangles, `indices` in threes or empty: the vertices in threes)
+// into pieces joined by shared positions; a piece whose lowest point is
+// within STEM_BASE_M of the model's lowest is a stem, and each stem gives the
+// model_foot of its own points. Branches start higher and are left out.
+inline constexpr float STEM_BASE_M = 0.5f;
+[[nodiscard]] std::vector<std::array<float, 3>> stem_feet(std::span<const std::array<float, 3>> vertices,
+                                                          std::span<const std::int32_t> indices, int* stems = nullptr);
+
 }  // namespace unmapped::terrain

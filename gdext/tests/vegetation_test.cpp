@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <limits>
 #include <string>
 #include <tuple>
 #include <vector>
@@ -720,4 +721,80 @@ TEST_CASE("U271 low branches: profile, and no branch under the ground uphill") {
     CHECK(branch_burial(flat, f, ground_drawn(flat, X, Z), p) < 0.0f);
     // A branch that only touches (ground 0.1 m over it) is allowed.
     CHECK(branch_burial(sloped, f, y + 0.9f, p, false) <= BRANCH_TOUCH_M);
+}
+
+// V3D-13 r19 (Paul's headset run of 2026-12-10 evening: thick leaning birch
+// trunks ending in an open cut a metre above a stream bank): a model with two
+// stems from the ground stands on the foot of each, and a stem's foot above
+// the ground is measured.
+TEST_CASE("U273 stem_feet: every stem from the ground, and none above it on a slope") {
+    // Two stems: A at the origin from y 0, B 1.9 m away along -Z from y 0.14,
+    // leaning; each a ring of 8 triangles (a closed band, welded by position)
+    // up 6 m. A branch from (0, 2, 0) is a third piece, starting high.
+    std::vector<std::array<float, 3>> v;
+    std::vector<std::int32_t> idx;
+    auto tri = [&](std::array<float, 3> a, std::array<float, 3> b, std::array<float, 3> c) {
+        const auto base = static_cast<std::int32_t>(v.size());
+        v.push_back(a);
+        v.push_back(b);
+        v.push_back(c);
+        idx.insert(idx.end(), {base, base + 1, base + 2});
+    };
+    auto stem = [&](float cx, float cz, float y0, float lean) {
+        for (int k = 0; k < 8; ++k) {
+            const float a0 = static_cast<float>(k) * 0.785398f, a1 = static_cast<float>(k + 1) * 0.785398f;
+            const std::array<float, 3> p0{cx + 0.2f * std::cos(a0), y0, cz + 0.2f * std::sin(a0)};
+            const std::array<float, 3> p1{cx + 0.2f * std::cos(a1), y0, cz + 0.2f * std::sin(a1)};
+            const std::array<float, 3> q0{cx + lean + 0.15f * std::cos(a0), y0 + 6.0f, cz + 0.15f * std::sin(a0)};
+            tri(p0, p1, q0);
+        }
+    };
+    stem(0.0f, 0.0f, 0.0f, 0.0f);
+    stem(0.0f, -1.9f, 0.14f, -1.5f);
+    tri({0.0f, 2.0f, 0.0f}, {2.0f, 3.0f, 0.0f}, {0.0f, 2.2f, 0.1f});  // a branch
+    int stems = -1;
+    const auto feet = stem_feet(v, idx, &stems);
+    CHECK(stems == 2);
+    bool near_a = false, near_b = false;
+    for (const auto& q : feet) {
+        CHECK(q[1] < 0.14f + FOOT_BAND_M + 1e-4f);
+        near_a = near_a || std::hypot(q[0], q[2]) < 0.25f;
+        near_b = near_b || std::hypot(q[0], q[2] + 1.9f) < 0.25f;
+    }
+    CHECK(near_a);
+    CHECK(near_b);
+    CHECK(feet.size() >= 8);  // each stem's cut in several directions about its own axis
+    // model_foot alone (the lowest band about the origin) misses stem B.
+    for (const auto& q : model_foot(v)) {
+        CHECK(std::hypot(q[0], q[2]) < 0.25f);
+    }
+    CHECK(stem_feet({}, {}, &stems).empty());
+    CHECK(stems == 0);
+
+    // On a slope falling 0.5 m per metre toward -Z (stem B downhill), standing
+    // on A's foot alone leaves B's foot about 1.1 m above the ground; settled
+    // on every stem's foot (settle_foot), B stands on the ground.
+    std::string problem;
+    const Layout layout = *layout_for(512, 512, problem);
+    const int n = layout.n;
+    std::vector<float> plane(static_cast<std::size_t>(n) * static_cast<std::size_t>(n));
+    for (int y = 0; y < n; ++y) {
+        for (int x = 0; x < n; ++x) {
+            plane[static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x)] = 100.0f + 8.0f * static_cast<float>(y);
+        }
+    }
+    const GroundField sloped = coarse_field(layout, plane);
+    const float X = 3.3f, Z = -7.9f;
+    const float f[16] = {1, 0, 0, X, 0, 1, 0, 0, 0, 0, 1, Z, 1, 1, 1, 1};
+    const float g = ground_drawn(sloped, X, Z);
+    const auto foot_a = model_foot(v);
+    const float y_a = settle_foot(sloped, f, foot_a, {}, 0.2f, g);
+    CHECK(stem_float(sloped, f, y_a, feet) > 0.8f);
+    float r = 0.0f;
+    for (const auto& q : feet) {
+        r = std::max(r, std::hypot(q[0], q[2]));
+    }
+    const float y_all = settle_foot(sloped, f, feet, {}, r, g);
+    CHECK(stem_float(sloped, f, y_all, feet) <= STEM_FLOAT_M);
+    CHECK(stem_float(sloped, f, y_all, {}) == -std::numeric_limits<float>::infinity());
 }

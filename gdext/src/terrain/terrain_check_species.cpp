@@ -407,6 +407,54 @@ void run_v9_checks(TerrainPreview& preview, TerrainChecker& c) {
                     godot::String::num(static_cast<double>(worst), 2) + " m); " + num(changed) + " drawn with another model, " + num(dropped) +
                     " dropped (the far pass's count: " + num(live[0]) + ", " + num(live[1]) + ", " + num(live[2]) + ")");
     }
+    // T173 (V3D-13 r19, Paul's headset run of 2026-12-10 evening: leaning
+    // birch trunks ending in an open cut a metre above a stream bank): every
+    // tree of the whole map, at its placed transform, has the foot of each of
+    // its stems (stem_feet: the lowest point in each direction about the
+    // stem's own axis) at or under the drawn ground beneath that point, within
+    // STEM_FLOAT_M. Also: models with more than one stem.
+    {
+        const terrain::VegetationInputs& vin = preview.vegetation_inputs();
+        std::uint64_t trees = 0, floating = 0, multi = 0;
+        float worst = -1e9f;
+        std::string worst_name;
+        if (vin.ground != nullptr && models.branch_check) {
+            for (const VariantModel& vm : models.variants) {
+                multi += vm.stem_count > 1 ? 1u : 0u;
+            }
+            const terrain::Placement& p = scene.placement;
+            for (int kind = 0; kind < terrain::VEGETATION_KINDS; ++kind) {
+                for (const terrain::Instance& in : p.kinds[static_cast<std::size_t>(kind)]) {
+                    terrain::Candidate cand;
+                    cand.instance = in;
+                    cand.kind = static_cast<std::uint8_t>(kind);
+                    const terrain::SpeciesPick pk = preview.v9_pick(cand);
+                    const VariantModel* vm = pk.drawn ? models.variant(pk.slot, pk.variant) : nullptr;
+                    if (vm == nullptr || vm->cls < 0 || vm->cls >= terrain::FAR_CLASSES || vm->cell < 0) {
+                        continue;
+                    }
+                    float f[16];
+                    terrain::instance_floats(in, pk.slot, 0, 0.0f, f);
+                    int outcome = 0;
+                    vm = models.clear_branches(vin, scene.caps, in, pk.slot, pk.variant, f, outcome);
+                    if (vm == nullptr || vm->stems.empty()) {
+                        continue;
+                    }
+                    ++trees;
+                    const float d = terrain::stem_float(*vin.ground, f, f[7], vm->stems);
+                    if (d > worst) {
+                        worst = d;
+                        worst_name = models.manifest.assets[vm->asset].name;
+                    }
+                    floating += d > terrain::STEM_FLOAT_M ? 1u : 0u;
+                }
+            }
+        }
+        c.check(trees > 0 && floating == 0,
+                "T173 stems on the ground: of " + num(trees) + " trees " + num(floating) + " with a stem's foot more than " +
+                    godot::String::num(terrain::STEM_FLOAT_M, 2) + " m above the ground (highest " + godot::String::num(static_cast<double>(worst), 2) + " m" +
+                    gs(worst_name.empty() ? std::string() : ", " + worst_name) + "); " + num(multi) + " models with more than one stem's foot");
+    }
     // T172 (V3D-13 13x: pink pieces on snow, pale stones on dark ground): the
     // rock models of the 32 filled near cells nearest the camera, each toned by
     // boulder_ground_tone: the piece's hue within BOULDER_OWN_HUE of the

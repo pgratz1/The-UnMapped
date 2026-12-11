@@ -1994,6 +1994,17 @@ float branch_burial(const GroundField& field, const float* f, float y, const Bra
     return worst;
 }
 
+float stem_float(const GroundField& field, const float* f, float y, std::span<const std::array<float, 3>> stems) noexcept {
+    float worst = -std::numeric_limits<float>::infinity();
+    for (const auto& q : stems) {
+        const float px = f[0] * q[0] + f[1] * q[1] + f[2] * q[2] + f[3];
+        const float py = f[4] * q[0] + f[5] * q[1] + f[6] * q[2] + y;
+        const float pz = f[8] * q[0] + f[9] * q[1] + f[10] * q[2] + f[11];
+        worst = std::max(worst, py - ground_drawn(field, px, pz));
+    }
+    return worst;
+}
+
 int cap_group(int slot) noexcept {
     if (slot < 0 || slot >= SPECIES_SLOTS) {
         return -1;

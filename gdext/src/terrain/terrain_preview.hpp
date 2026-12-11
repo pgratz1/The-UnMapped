@@ -325,6 +325,10 @@ struct VariantModel {
     // V3D-13 13x: the low branches of a tree, snag or dead tree (branch_profile
     // of LOD 0's bark; empty for shrubs, stumps and rocks).
     terrain::BranchProfile branches;
+    // V3D-13 r19: the feet of every stem of a tree, snag or dead tree
+    // (stem_feet of LOD 0's bark; also in foot[0]); empty for shrubs and rocks.
+    std::vector<std::array<float, 3>> stems;
+    int stem_count = 0;
 };
 struct ImpostorClass {
     int cells = 0;
@@ -1560,6 +1564,8 @@ private:
         std::uint64_t trees = 0;
         std::uint64_t changed = 0;
         std::uint64_t dropped = 0;
+        std::uint64_t floating = 0;  // V3D-13 r19: drawn with a stem's foot above the ground
+        float worst_float = 0.0f;
     };
     BranchCounts branch_counts_;
     bool branch_check_opt_ = true;  // --branch-check
