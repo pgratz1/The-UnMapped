@@ -1023,8 +1023,8 @@ std::array<std::int64_t, 2> site_glyph_offset(const SiteMarker& site) noexcept {
     if (site.kind == 7) {
         return {0, 0};
     }
-    if (site.kind == 10) {  // P6-02 14.4 with lead ruling L-R16: (-7, +7) from the quay cell
-        return {-SITE_GLYPH_OFFSET, SITE_GLYPH_OFFSET};
+    if (site.kind == 10) {  // P6-02 14.4 with lead ruling L-R16: (0, +7) from the quay cell (amended: clear of the temple at (-7, +7))
+        return {0, SITE_GLYPH_OFFSET};
     }
     if (site.kind == 9) {  // FA-04 14.4: the free corner of its town, or its own cell
         return site.settlement != 0 ? std::array<std::int64_t, 2>{SITE_GLYPH_OFFSET, SITE_GLYPH_OFFSET}
