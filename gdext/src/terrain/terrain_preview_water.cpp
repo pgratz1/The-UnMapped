@@ -279,6 +279,8 @@ void TerrainPreview::water_build(const terrain::Layout& layout, int s) {
     b.relief = relief_;
     b.detail = s != 0;
     b.seed = scene_.seed;  // r6.4: the stones
+    // Engineer's aid (r19): UNMAPPED_WATER_R18=1 builds the water without r19's pools on the drawn ground and canyon ends.
+    b.shore_r19 = godot::OS::get_singleton()->get_environment("UNMAPPED_WATER_R18") != "1";
     std::vector<std::int64_t> measured;
     if (s != 0) {
         b.grid.v = n * (16 / s);
@@ -721,6 +723,21 @@ void TerrainPreview::water_surface_open() {
             ++water_counts_.sheet_nodes;
         }
     }
+    // Engineer's aid (V3D-13 r19): UNMAPPED_WATER_ONLY="Inland Ribbons Sheet"
+    // keeps only the water nodes whose names start with one of the words.
+    if (const godot::String only = godot::OS::get_singleton()->get_environment("UNMAPPED_WATER_ONLY"); !only.is_empty() && inland_water_ != nullptr) {
+        const godot::PackedStringArray keep = only.split(" ", false);
+        for (int64_t i = 0; i < inland_water_->get_child_count(); ++i) {
+            auto* nd = godot::Object::cast_to<godot::Node3D>(inland_water_->get_child(static_cast<int32_t>(i)));
+            bool k = false;
+            for (int64_t j = 0; nd != nullptr && j < keep.size(); ++j) {
+                k = k || godot::String(nd->get_name()).begins_with(keep[j]);
+            }
+            if (nd != nullptr && !k) {
+                nd->set_visible(false);
+            }
+        }
+    }
     if (sea_ != nullptr) {
         const godot::Ref<godot::ArrayMesh> sm = sea_->get_mesh();
         water_counts_.sea_triangles = sm.is_valid() && sm->get_surface_count() > 0
@@ -753,6 +770,12 @@ void TerrainPreview::water_surface_open() {
                     line += " vtx up " + godot::String::num(water_.relief.map(static_cast<float>(up) / 1000.0f), 2) + " carved " +
                             godot::String::num(water_.relief.map(static_cast<float>(cv) / 1000.0f), 2);
                     const terrain::BedPaint bp = terrain::bed_paint(water_, water_.vertex_mm(xf, yf), cv);
+                    const std::int32_t lw = water_.level_at_vertex(xf, yf);
+                    const terrain::WaterModel::Cover wc = water_.water_cover(scene_.field, X, Z);
+                    line += " inland " + (lw == terrain::NO_LEVEL ? godot::String("-") : godot::String::num(water_.relief.map(static_cast<float>(lw) / 1000.0f), 2)) +
+                            " pool " + godot::String::num_int64(water_.pool_at_vertex(xf, yf) ? 1 : 0) + " outlet " +
+                            godot::String::num_int64(water_.pool_outlet_at_vertex(xf, yf) ? 1 : 0) + " lake " + godot::String::num_int64(water_.lake_of_vertex(xf, yf)) +
+                            " cover " + (wc.level ? godot::String::num(*wc.level, 2) : godot::String("-")) + "/" + godot::String::num(wc.vis, 2);
                     line += " paint " + godot::String::num_int64(static_cast<int64_t>(bp.kind)) + "/" + godot::String::num_int64(bp.blend) + " vxz " +
                             godot::String::num(static_cast<double>(water_.vertex_mm(xf, yf).x) / 1000.0, 1) + " " +
                             godot::String::num(static_cast<double>(water_.vertex_mm(xf, yf).z) / 1000.0, 1);
@@ -899,7 +922,12 @@ void TerrainPreview::water_surface_open() {
                                    static_cast<int64_t>(water_.dry_sections), "; data ",
                                    godot::String::num(static_cast<double>(t1 - t0) / 1000.0, 1), " ms, nodes ",
                                    godot::String::num(static_cast<double>(water_counts_.ribbon_usec) / 1000.0, 1), " ms; sunk sections carried ",
-                                   static_cast<int64_t>(water_.sink_carried), ", capped at the banks ", static_cast<int64_t>(water_.surf_capped), ", lowered to them ", static_cast<int64_t>(water_.surf_lowered), ", tributaries dropped to the receiver ", static_cast<int64_t>(water_.drops), " (", static_cast<int64_t>(water_.surf_dropped), " sections), settled ", static_cast<int64_t>(water_.surf_settled));
+                                   static_cast<int64_t>(water_.sink_carried), ", capped at the banks ", static_cast<int64_t>(water_.surf_capped), ", lowered to them ", static_cast<int64_t>(water_.surf_lowered), ", tributaries dropped to the receiver ", static_cast<int64_t>(water_.drops), " (", static_cast<int64_t>(water_.surf_dropped), " sections), settled ", static_cast<int64_t>(water_.surf_settled), "; r19: pools lowered to their drawn rim ", static_cast<int64_t>(water_.pools_rimmed), " (largest ", godot::String::num(static_cast<double>(water_.pool_rim_drop_mm) / 1000.0, 2), " m), dried ", static_cast<int64_t>(water_.pools_dried), ", shore vertices added ", static_cast<int64_t>(water_.pool_shore_added), " (made outlets toward a stream ", static_cast<int64_t>(water_.pool_relevel.outlets), "; lowered by a stream through them ", static_cast<int64_t>(water_.pool_relevel.by_drain), "; by under 0.1 m ", static_cast<int64_t>(water_.pool_relevel.drops[0]), ", 0.3 m ", static_cast<int64_t>(water_.pool_relevel.drops[1]), ", 1 m ", static_cast<int64_t>(water_.pool_relevel.drops[2]), ", more ", static_cast<int64_t>(water_.pool_relevel.drops[3]), ")", ", canyons ", static_cast<int64_t>(water_.canyon_runs), " (", static_cast<int64_t>(water_.canyon_sections), " sections)");
+    if (scene_.plan) {
+        const terrain::DetailPlan* pplan = scene_.plan.get();
+        const terrain::WaterModel::PoolEdgeStats pe = water_.pool_edge_stats([pplan](int x, int y) { return terrain::field_mm(*pplan, x, y); });
+        godot::UtilityFunctions::print("TerrainPreview: water: r19 pool edges ", pe.edge, ", over the drawn ground by more than 0.10 m ", pe.over10, ", 0.30 m ", pe.over30, " in ", pe.pools_over30, " pools; deepest ", godot::String::num(pe.worst_m, 2), " m at X ", godot::String::num(pe.worst_x, 1), " Z ", godot::String::num(pe.worst_z, 1), " (pools ", water_.pools, ")");
+    }
 }
 
 void TerrainPreview::water_place_stones(std::vector<terrain::WaterStone> stones) {

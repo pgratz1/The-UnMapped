@@ -492,6 +492,53 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
         c.check(m.pools == 0 || (pool_tris > 0 && tilted == 0),
                 "T127 " + num(m.pools) + " pools, " + num(pool_tris) + " pool triangles: every one flat (" + num(tilted) + " not; worst " +
                     m3(static_cast<double>(worst)) + " m)");
+        // T174 (r19, V3D-13 water round: Paul's 2048 run, slabs with straight
+        // edges and a step): a pool's drawn surface ends where its level
+        // meets the drawn ground. Every pool vertex with a neighbour outside
+        // its level (not beside one of its outlets) stands at most 0.10 m
+        // over its drawn (carved) ground, but for at most 6 % of them (a
+        // pool against a lake, channel or other pool, which r5 fades out
+        // over its last triangle). r18 left pools flooded before the
+        // canyons and cuts: this world 74 of 629 edges (11.8 %), seed 42
+        // at 2048 1,249 of 4,708 (26.5 %); r19 28 of 668 and 83 of 3,796.
+        const terrain::WaterModel::PoolEdgeStats pe = m.pool_edge_stats(uncarved);
+        c.check(pe.over10 * 100 <= 6 * pe.edge, "T174 pool edges " + num(pe.edge) + ": over the drawn ground by more than 0.10 m " + num(pe.over10) + ", by more than 0.30 m " +
+                                    num(pe.over30) + " in " + num(pe.pools_over30) + " pools (bound: over 0.10 m at most 6 % of the edges; deepest " + m3(static_cast<double>(pe.worst_m)) + " m at " +
+                                    m3(static_cast<double>(pe.worst_x)) + " " + m3(static_cast<double>(pe.worst_z)) + "); pools lowered to their rim " +
+                                    num(m.pools_rimmed) + ", dried " + num(m.pools_dried) + ", shore vertices added " + num(m.pool_shore_added));
+    }
+
+    // T174 (r19, second part): a canyon ends in a funnel. At every canyon
+    // section that is the first or last of its run, the floor's half width
+    // is the stream's half width + CANYON_FLOOR_MM (r18: + 1.5 s, a square
+    // cross wall where the floor ended).
+    {
+        std::int64_t ends = 0;
+        std::int64_t wide = 0;
+        for (std::size_t pi = 0; pi + 1 < m.rl_first.size() && pi < m.net.pieces.size(); ++pi) {
+            const terrain::Piece& p = m.net.pieces[pi];
+            if (p.kind != terrain::PieceKind::ribbon || m.rl_canyon_mm.size() != m.rl_u.size()) {
+                continue;
+            }
+            const std::size_t a = m.rl_first[pi];
+            const std::size_t e = m.rl_first[pi + 1];
+            for (std::size_t i = a; i < e; ++i) {
+                if (m.rl_canyon_mm[i] == terrain::NO_LEVEL || i >= m.rl_canyon_end_m.size() || m.rl_canyon_end_m[i] > 0.01f) {
+                    continue;
+                }
+                ++ends;
+                // The section's place on the piece (rl_u = j + a / b).
+                terrain::PieceHit h;
+                h.j = std::clamp(static_cast<int>(m.rl_u[i]), 0, 3);
+                h.b = 10000;
+                h.a = std::clamp<std::int64_t>(std::llround(static_cast<double>(m.rl_u[i] - static_cast<float>(h.j)) * 10000.0), 0, 10000);
+                const std::int64_t half = m.canyon_half_mm(static_cast<std::uint32_t>(pi), h);
+                wide += half > terrain::width_at(p, h) / 2 + terrain::CANYON_FLOOR_MM + 1 ? 1 : 0;
+            }
+        }
+        c.check(m.canyon_runs == 0 || (ends > 0 && wide == 0), "T174 canyons " + num(m.canyon_runs) + " (" + num(m.canyon_sections) + " sections): run ends " + num(ends) +
+                                                                   ", with a floor wider than the stream's half width + " +
+                                                                   num(terrain::CANYON_FLOOR_MM) + " mm " + num(wide) + " (bound 0)");
     }
 
     // T128 (r5, finding 2; r6 everywhere, not only next to other water): a

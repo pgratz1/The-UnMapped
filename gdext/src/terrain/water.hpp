@@ -290,6 +290,9 @@ inline constexpr std::int64_t RIBBON_CUT_FALL_MM = 2000;
 // the floor.
 inline constexpr std::int64_t CANYON_FLOOR_MM = 600;
 inline constexpr std::int64_t CANYON_REACH_MM = 9000;
+inline constexpr float CANYON_TAPER_M = 12.0f;  // r19: the floor narrows to its stream over this at each end of a canyon
+inline constexpr std::int64_t POOL_DRAIN_TOL_MM = 50;
+inline constexpr std::int64_t POOL_OVER_STREAM_MM = 20;  // r19: a drained pool stands this far over the stream through it  // r19: a stream this far under a pool, in a carved bed, drains it
 // r15 (headset feedback 11, item 1): a section hangs when its surface stands
 // more than its depth, its sink and this over its drawn ground.
 inline constexpr float DROP_HANG_M = 0.10f;
@@ -337,6 +340,47 @@ inline constexpr std::int64_t NO_SEED = INT64_MAX;
                                                      std::span<const std::uint8_t> cap, std::span<const std::int64_t> seed,
                                                      std::optional<std::int64_t> carry_in, std::vector<std::int64_t>& level,
                                                      std::vector<std::uint8_t>& cut);
+
+// r19 (V3D-13 water round): pools on the drawn ground. A pool's level was
+// found by its flood on the ground before the canyons, sunk beds and cuts
+// were carved; on the drawn (carved) ground each pool (8-connected vertices
+// of one level that are drawn as the pool) stands no higher than what its
+// water would spill into: at every vertex of the pool whose drawn ground
+// lies under the level and that is not an outlet, each neighbour outside
+// the pool limits the level to the larger of its drawn ground and any other
+// water there (another pool, `other`, a stream at or over the level); where
+// a stream whose bed reaches that neighbour runs lower (`stream`: the pool's
+// outflow, its bed cut through the ring) the vertex becomes an outlet (r5:
+// the pool fades out toward it) and the level stays; a stream held lower
+// through it in a
+// carved bed (`drain`, more than POOL_DRAIN_TOL_MM under) drains it to that
+// stream. A neighbour whose drawn ground stands at or above the rim joins
+// the pool's ring at the new level (the shore lies where the level meets
+// the ground); a pool left with less than POOL_MIN_DEPTH_MM of water over
+// its ground is removed. `pool` is ascending by vertex (y * v + x) and so
+// is the result.
+struct PoolPoint {
+    std::uint32_t vertex = 0;
+    std::int32_t level = 0;  // world mm
+    bool outlet = false;     // r5: a ring vertex whose ground lies under the level (the water leaves there)
+};
+struct PoolGround {
+    std::function<std::int64_t(int, int)> drawn;                  // drawn (carved) ground, world mm
+    std::function<std::optional<std::int64_t>(int, int)> other;   // standing or channel water at a vertex (channel, lake), world mm
+    std::function<std::optional<std::int64_t>(int, int)> stream;  // a ribbon whose bed reaches the vertex: its surface there, world mm
+    std::function<std::optional<std::int64_t>(int, int)> drain;   // a stream held in a carved bed at a vertex, world mm
+    std::function<bool(int, int)> excluded;                       // a vertex not drawn as a pool (a lake's, a channel's)
+};
+struct PoolRelevel {
+    std::int64_t rimmed = 0;   // pools lowered
+    std::int64_t dried = 0;    // pools removed
+    std::int64_t shore = 0;    // shore vertices added
+    std::int64_t drop_mm = 0;  // the largest lowering
+    std::int64_t by_drain = 0;  // of the pools lowered, by a stream held lower through them
+    std::int64_t outlets = 0;   // ring vertices made outlets toward a stream that leaves lower
+    std::array<std::int64_t, 4> drops{};  // lowered by under 0.10 m, 0.30 m, 1 m, more
+};
+PoolRelevel pools_on_ground(std::vector<PoolPoint>& pool, int v, const PoolGround& g);
 
 // --- The model (3.7) ----------------------------------------------------------------
 
@@ -489,6 +533,42 @@ struct WaterModel {
     std::int64_t rises_kept = 0;     // r14: rises left (into an entry, a channel or a lake)
     // r14: the canyon floor (world mm) of a ribbon piece at h; NO_LEVEL none.
     [[nodiscard]] std::int32_t canyon_floor_mm(std::uint32_t piece, const PieceHit& h) const noexcept;
+    // r19 (V3D-13 water round): the path distance (m) from each rl section
+    // with a canyon to the nearest section of its run without one, along the
+    // stream both ways (1e9 where none is known), and the floor's half width
+    // there: hw + max(CANYON_FLOOR_MM, 1.5 s) narrowing to hw +
+    // CANYON_FLOOR_MM over the last CANYON_TAPER_M of each end of the run,
+    // so a canyon ends in a funnel, not a square cross wall.
+    std::vector<float> rl_canyon_end_m;
+    [[nodiscard]] std::int64_t canyon_half_mm(std::uint32_t piece, const PieceHit& h) const noexcept;
+    // r19: pools on the drawn ground (pools_on_drawn_ground): pools lowered
+    // to the rim, the stream or the other water they would spill into on the
+    // carved ground, pools left dry, and shore vertices added to a pool
+    // whose water reached past its ring.
+    std::int64_t pools_rimmed = 0;
+    std::int64_t pools_dried = 0;
+    std::int64_t pool_shore_added = 0;
+    std::int64_t pool_rim_drop_mm = 0;  // the largest lowering (world mm)
+    PoolRelevel pool_relevel;  // r19: the whole tally
+    // r19 (T140): the depth of water at the edge of a pool's drawn surface:
+    // pool vertices (level grid) with a neighbour without their level, and
+    // of those how many stand more than 0.10 m and 0.30 m over their drawn
+    // ground (water ending in the air: a slab's edge), the deepest and where.
+    struct PoolEdgeStats {
+        std::int64_t edge = 0;
+        std::int64_t over10 = 0;
+        std::int64_t over30 = 0;
+        std::int64_t pools_over30 = 0;
+        float worst_m = 0.0f;
+        float worst_x = 0.0f;
+        float worst_z = 0.0f;
+    };
+    [[nodiscard]] PoolEdgeStats pool_edge_stats(const FieldMm& uncarved) const;
+    // r19: the pools' outlet vertices (y * v + x, ascending): where a pool's
+    // water leaves over falling ground (r5: not drawn; the pool fades out
+    // over its last triangle there). pool_edge_stats does not count an edge
+    // vertex beside one.
+    std::vector<std::uint32_t> pool_outlets;
 
     [[nodiscard]] PointMm vertex_mm(int xf, int yf) const noexcept {
         return {grid.origin_mm + xf * grid.s_mm, grid.origin_mm + yf * grid.s_mm};
@@ -563,6 +643,7 @@ struct WaterBuild {
     bool detail = true;            // ground detail on
     const std::vector<std::int64_t>* measured = nullptr;
     std::uint64_t seed = 0;        // r6: the world seed (stones are keyed by it)
+    bool shore_r19 = true;         // r19: pools on the drawn ground, canyon ends tapered (off: r18, an engineer's aid)
 };
 [[nodiscard]] WaterModel build_water_model(const WaterBuild& b);
 // The net with T and widths and kinds only (for level_nodes before the build).

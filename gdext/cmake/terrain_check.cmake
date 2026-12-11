@@ -343,7 +343,9 @@ if(NOT CMAKE_MATCH_1 STREQUAL _rock_water OR _rock_water STREQUAL "")
     message(FATAL_ERROR "terrain check: T139 the water's bytes differ with the rock relief on ('${_rock_water}') and off ('${CMAKE_MATCH_1}')")
 endif()
 message("---- T139 the water's meshes, sea texture and stones are byte-identical with the rock relief on and off (${_rock_water})")
-set(_v3d12_fields "e6dbc445e5d72a83 2d80c5bbe40af829 a7bee2455000baf5")
+# V3D-12 r19: the canyon floors narrow to their stream at the ends of a run,
+# which changes the carved field (was e6dbc445e5d72a83 2d80c5bbe40af829 a7bee2455000baf5).
+set(_v3d12_fields "848e7b135edf26fa 121e71c4d00ed1db b5b395484c12717d")
 if(NOT STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: field hashes ${_v3d12_fields}\n")
     string(REGEX MATCH "UNMAPPED-TERRAIN-CHECK: field hashes [^\n]*" _m "${STEP_OUTPUT}")
     message(FATAL_ERROR "terrain check: T143 --look-v3d12 mountains did not give V3D-12's field, control and colour ('${_m}', want '${_v3d12_fields}')")
