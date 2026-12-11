@@ -128,7 +128,9 @@ inline void lr_text_checks(const std::string& path, const worldgen::db::WorldRea
         const std::string* b = v.region_name_at_event(rs[1], e);
         REQUIRE((a != nullptr && b != nullptr));
         const std::string text = worldgen::history::render_event(v, e);
-        CHECK_MESSAGE(text.find("the pass between " + *a + " and " + *b) != std::string::npos, "L-R11: e" << e << ": " << text);
+        // a name's leading "The" is written "the" mid-sentence (P3-08)
+        const auto mid = [](const std::string& n) { return n.rfind("The ", 0) == 0 ? "t" + n.substr(1) : n; };
+        CHECK_MESSAGE(text.find("the pass between " + mid(*a) + " and " + mid(*b)) != std::string::npos, "L-R11: e" << e << ": " << text);
     }
 }
 

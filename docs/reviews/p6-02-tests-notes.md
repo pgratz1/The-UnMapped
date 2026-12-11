@@ -278,3 +278,89 @@ references, never from C++ output.
   | `-faiths-golden` | 521 s |
   | `-vassalage-fa01a-property-b` | 509 s |
   | `-vassalage-golden` | 504 s |
+
+## Round four
+
+After the engineer's fix round (7ae65bd1, with the lead's amendment of L-R16 in 61eb4f68 and 626fa537). Tests and
+references only. Every value comes from the Python references, never from C++ output.
+
+### References
+
+- The roads reference and model mirror the rule text of the impl notes' last section:
+  - L-R10 and L-R11: the 142 and 143 templates.
+  - L-R12: the value `opener` (seq 8, 0 to 10, always written) and `road_opener`. A builder is hewn when its race's
+    `gate_defense_permille` is above 0.
+  - L-R13: `summary_pins` in two parts, with `SUMMARY_ROADS_PINNED` 8 and `SUMMARY_FIRST_ROADS_PINNED` 4.
+  - L-R14: `harbour_min_years` (0 to 100000, start 100), the last test of the harbour-town filter.
+  - L-R15: the alliances pass's `trade_breaks` with the pair's watermark (`trade_breaks_044`, installed by the model).
+  - Audit A2: R11 reads a missing `landing` row as 0 when the catalogue has the value.
+- `lr_violations` (reference and C++ port) checks the fix round's rules in row form: the opener against the builder's
+  race, harbour age, and the shape of a road ending cited by a `trade_broken`.
+- `p4_markers_reference.site_offset` puts a kind-10 site at (0, +7) (L-R16 as amended). The first re-record missed
+  this, and `-slow-markers` caught it on the three 1024 report cases that have harbours.
+- The H32 fixture writes the opener. Its builder's race is read from the shipped data.
+
+### Readings taken from the engineer's diff (7ae65bd1)
+
+- L-R15, the watermark's moment: C++ sets it to `last_event_id()` when the pair passes both tests, and also in a quiet
+  step, because `read_log` runs in Q4 as well. Every 148 written before the alliances pass is therefore visible in both
+  step kinds. The reference reads 148s directly from the event list above the watermark, which is equivalent.
+- L-R15, an inert trade: the reference's `inert` is always false (P5-04 reading A8), as in C++, so every trade is
+  tested each pass.
+
+### Tests added
+
+- Unit (`history_roads_p602_unit_test.cpp`):
+  - L-R13 pins, hand-checked: order, the 8 and 4 caps, 12 in all, a builder's later road, input order.
+  - L-R12 opener, hand-checked for every motive and the hewn variant, in range; the catalogue row; the engine's
+    `road_opener` and digest caps against the port.
+- Property, on every P6-02 world through `p602_prop::check_world`:
+  - L-R10: no `,,`, `,.` or ` ,` in any report line at either level.
+  - L-R11: each 143 names both regions as they were called at the event. A leading "The" is written "the"
+    mid-sentence.
+  - `lr_violations`.
+  - New witness tags for the opener and for both L-R15 paths.
+- L-R14 (`-roads-property-b`): roads-sea seed 8 at 512, found by a sweep of seeds 0 to 39.
+  - With the shipped 100, the first harbour waits for year 100 on the town founded in year 0.
+  - With 99 it opens in year 99, with every earlier event the same.
+  - A negative value is refused by the field test of 10.3, which now lists `harbour_min_years`.
+- Slow (`-slow-roads`): both L-R15 paths and the openers 0 and 3 are witnessed on shipped 1024 seeds 0 to 19.
+  - Openers 5 to 10 are rare: 16 of 341 roads on 22 worlds.
+- `p3_01_history_data.hpp` follows the shipped `roads.toml` and the 142 and 143 templates.
+- The content hash of `game/data` in `history_alliances_data_test.cpp` is now 4ed09562... (from `p3-01-data.txt`).
+
+### Goldens and replay
+
+- Re-recorded through `p6_02_serve.py` and the 0.44.0 references:
+  - p3-01, p3-04 to p3-07, p4-01, p4-04 and p4-05;
+  - p5-02 to p5-04, p5-06 to p5-08, p5-11, p5-11a, p5-11b and p5-12;
+  - fa-01 to fa-05, fa-04a and p6-02;
+  - H32 and its expected lines.
+- The P6-02 world cases were recorded from C++ inputs of this head. The replay gave 0 differences on each.
+- `check-world --replay`: 0 differences on all 30 worlds (seeds 10 to 29 at 1024, 0 to 9 at 512).
+- No witness seed of an older test moved this round.
+
+### Results (two rounds)
+
+- Full round one: the `linux-gcc-release` default suite failed 5 of 132 entries and the slow suite 2 of 39. The
+  `linux-clang-debug` default suite failed 5 of 132. The test-side causes:
+  - the L-R11 check did not allow the mid-sentence "the";
+  - the stale content hash in `-alliances`;
+  - the markers reference's harbour offset in `-slow-markers`.
+- After the fixes, each failed entry was rerun on both presets. All pass except `worldgen-tests-other` and
+  `worldgen-cli-tests-other`. Those two wait for validation's world hashes:
+  - P0 empty and pattern worlds, and `cli_golden`;
+  - the `db_determinism` golden worlds and the two `stages_pipeline` whole-file hashes.
+- `linux-clang-debug` entries above 500 s:
+
+  | Entry | Time |
+  | --- | --- |
+  | `-orders-fa04a-property-a` | 725 s |
+  | `-close-property-a` | 664 s |
+  | `-guilds-fa03a-property-a` | 567 s |
+  | `-artifacts-property-b` | 525 s |
+  | `-faiths-golden` | 520 s |
+  | `-vassalage-fa01a-property-b` | 508 s |
+  | `-vassalage-golden` | 503 s |
+
+- No generator defect was found.

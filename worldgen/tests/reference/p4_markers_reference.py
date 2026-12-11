@@ -740,8 +740,10 @@ def site_offset(x):
         return (SITE_OFFSET, SITE_OFFSET) if x["settlement"] else (0, 0)
     if x["kind"] == 6:
         return (-SITE_OFFSET, SITE_OFFSET)
-    if x["kind"] in (7, 10):   # P6-02 14.4: a harbour at its quay cell
+    if x["kind"] == 7:
         return (0, 0)
+    if x["kind"] == 10:   # P6-02 14.4, lead ruling L-R16 (amended): a harbour at (0, +7) from its quay cell
+        return (0, SITE_OFFSET)
     if x["kind"] == 9:   # FA-04 14.4: a town seat at the free corner (+7, +7), a wild seat on its own cell
         return (SITE_OFFSET, SITE_OFFSET) if x["settlement"] else (0, 0)
     return (SITE_OFFSET, -SITE_OFFSET)
